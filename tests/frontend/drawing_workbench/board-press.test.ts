@@ -271,7 +271,10 @@ describe.each(BOTH)('%s 날짜 판', (_, run) => {
 
   it('스크립트가 다시 돌고 신호가 거듭 와도 한 번 누르면 한 번만 바뀐다', async () => {
     const { root } = await open([row(1, 'WAITING')]);
+    const marks = (): unknown[] => ['FomsB4Actions', 'FomsB4AsSearch'].map((name) => (window as unknown as Record<string, unknown>)[name]);
+    const first = marks();
     await run();
+    marks().forEach((mark, i) => { expect(mark).toBe(first[i]); });
     document.dispatchEvent(new Event(SWAPPED));
     click(root, '[data-b4-mine]');
     expect(stored()).toMatchObject({ mine: true });

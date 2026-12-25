@@ -60,6 +60,7 @@
 - 시험 세 개 씀(tests/frontend/drawing_workbench/board-*). 돌려 보며 고치는 중. 옛 결함: 다음 주 토일은 주말 칸과 '다음 주 뒤' 칸에 함께 셈
 - board-row.ts 로 나눔, 시험 115개 초록. 남음: by_hand 확인, clean_area, build, 틀린 사본(/tmp/r3a-wrong.json), 최종 재확인, 보고
 - 틀린 사본 돌리는 중: /tmp/r3a-wrong2.txt(뒤 68개), 앞 6개는 가벼워진 시험으로 다시 봐야 함. by_hand · clean · build 끝
+- 모두 끝남. 보고만 남음
 
 ## 작업 r3a — 작업실 목록의 보드 스크립트 네 개 옮기기(화면)
 사본: `git clone -q --shared -b clean/drawing /home/user/FOMS /tmp/r19-r3a`, `node_modules` 는 `/home/user/FOMS/node_modules` 를 링크로 건다(옮길 때 빼니 커밋 대상이 아니다).
