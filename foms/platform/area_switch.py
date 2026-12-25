@@ -4,7 +4,7 @@
 옛 코드다. 값을 읽지 못하거나 모르는 값이면 역시 옛 코드로 간다.
 
 요청 하나는 끝까지 같은 쪽으로 간다. 새 코드가 오류를 내도 옛 코드로 다시 부르지 않는다. 저장이 두 번 될 수 있어서다.
-워커와 밤 작업에는 쓰지 않는다. 그쪽은 배포로 되돌린다.
+요청이 없는 워커와 밤 작업은 :func:`uses_new_offline` 로 묻는다.
 """
 from __future__ import annotations
 
@@ -14,8 +14,9 @@ import time
 from functools import wraps
 from typing import Any, Callable, Mapping, NamedTuple
 
-from flask import Flask, current_app, g
-from sqlalchemy import select
+from flask import Flask, current_app, g, has_request_context
+from flask import session as login_session
+from sqlalchemy import Connection, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
@@ -33,6 +34,7 @@ REMEMBER_SECONDS = 3.0
 LOCAL_ENV = "FOMS_NEW_AREAS"
 
 _EXTENSION = "area_switch"
+_ENDPOINTS = "area_switch_endpoints"
 
 
 class Remembered(NamedTuple):
@@ -54,10 +56,18 @@ def install(app: Flask, area: str, title: str, new_views: Mapping[str, Callable[
         new_views: endpoint → 새 view.
 
     Raises:
-        KeyError: 없는 endpoint 를 적었다. 앱이 켜지지 않아 배포 전에 드러난다.
+        KeyError: 없는 endpoint 를 적었다.
+        ValueError: 다른 구역이 이미 단 endpoint 를 적었다. 두 번 감싸면 어느 스위치가 듣는지 알 수 없다.
+        어느 쪽이든 하나도 달지 않는다. 반쯤 달리면 화면은 새 코드인데 저장은 옛 코드인 구역이 생긴다.
     """
+    owners: dict[str, str] = app.extensions.setdefault(_ENDPOINTS, {})
+    if missing := sorted(new_views.keys() - app.view_functions.keys()):
+        raise KeyError(f"없는 endpoint: {', '.join(missing)}")
+    if taken := sorted(new_views.keys() & owners.keys()):
+        raise ValueError("다른 구역이 이미 단 endpoint: " + ", ".join(f"{endpoint}({owners[endpoint]})" for endpoint in taken))
     for endpoint, new_view in new_views.items():
         app.view_functions[endpoint] = _either(area, app.view_functions[endpoint], new_view)
+        owners[endpoint] = area
     app.extensions.setdefault(_EXTENSION, {})[area] = title
 
 
@@ -70,7 +80,7 @@ def _either(area: str, old_view: Callable[..., Any], new_view: Callable[..., Any
 
 
 def uses_new(area: str) -> bool:
-    """이 요청이 이 구역의 새 코드로 가는가."""
+    """이 요청이 이 구역의 새 코드로 가는가. 템플릿에서는 ``area_is_new("<구역>")`` 로 묻는다."""
     chosen: dict[str, bool] = g.setdefault("area_choice", {})
     if area not in chosen:
         chosen[area] = _choose(area)
@@ -78,10 +88,19 @@ def uses_new(area: str) -> bool:
 
 
 def _choose(area: str) -> bool:
+    if area not in current_app.extensions.get(_EXTENSION, {}):
+        return False  # 달지 못한 구역은 스위치가 켜져 있어도 옛 코드가 답한다. 템플릿도 옛 쪽을 그려야 짝이 맞는다
     if not is_railway() and area in os.environ.get(LOCAL_ENV, "").split(","):
         return True
     mode = _modes().get(area)
-    return mode == "all" or (mode == "admin" and getattr(g.get("current_user"), "role", None) == "ADMIN")
+    return mode == "all" or (mode == "admin" and _asked_by_admin())
+
+
+def _asked_by_admin() -> bool:
+    """관리자이거나, 관리자가 대신 들어간 계정인가. 협력사 화면처럼 그 계정으로만 열리는 곳도 먼저 확인할 수 있어야 한다."""
+    if getattr(g.get("current_user"), "role", None) == "ADMIN":
+        return True
+    return has_request_context() and bool(login_session.get("impersonating_from"))  # 대신 들어가기는 관리자만 할 수 있다
 
 
 def _modes() -> Mapping[str, str]:
@@ -97,11 +116,24 @@ def _read() -> Mapping[str, str]:
     """요청의 DB 세션과 따로 읽는다. 여기서 난 오류가 그 요청의 저장을 망치지 않게 한다."""
     try:
         with db.engine.connect() as connection:
-            value = connection.execute(select(SystemSetting.setting_value).filter_by(setting_key=SETTING_KEY)).scalar()
+            return _stored(connection)
     except SQLAlchemyError:
         logger.exception("구역 스위치를 읽지 못해 옛 코드로 갑니다")
         return {}
+
+
+def _stored(source: Connection | Session) -> Mapping[str, str]:
+    value = source.execute(select(SystemSetting.setting_value).filter_by(setting_key=SETTING_KEY)).scalar()
     return value if isinstance(value, dict) else {}
+
+
+def uses_new_offline(area: str, db: Session) -> bool:
+    """요청 없이 도는 일(워커 · 밤 작업)이 이 구역의 새 코드로 가는가.
+
+    누가 시켰는지 알 수 없으니 ``admin`` 은 옛 코드로 본다. 한 번 켜지면 오래 도는 일이라 값을 기억하지 않고 부를 때마다
+    읽는다. DB 오류는 삼키지 않는다. 받은 세션이 이미 못 쓰게 된 뒤라 옛 코드로 가도 그 일을 마칠 수 없다.
+    """
+    return _stored(db).get(area) == "all"
 
 
 def switches() -> list[tuple[str, str, str]]:
