@@ -3,7 +3,9 @@ from __future__ import annotations
 
 import pytest
 
-from foms.services.installer_pay.days import (
+from tests.support.crew_pay_paths import (
+    DayOverride,
+    Extra,
     KIND_FILL,
     KIND_FREIGHT,
     REASON_FILL_HELD,
@@ -12,23 +14,21 @@ from foms.services.installer_pay.days import (
     TAX_NONE,
     TAX_VAT_10,
     TAX_WITHHOLD_3_3,
-    DayOverride,
-    Extra,
     tax_breakdown,
 )
-from foms.services.installer_pay.lines import (
+from tests.support.crew_pay_paths import (
+    AsConfirm,
+    Dismissal,
+    LineOverride,
     REASON_NAME_SPLIT_FAILED,
     REASON_NO_CATEGORY,
     REASON_NO_WORKER,
     REASON_ORPHAN_OVERRIDE,
     REASON_UNKNOWN_NAME,
     REASON_ZERO_UNITS,
-    AsConfirm,
-    Dismissal,
-    LineOverride,
     Roster,
 )
-from foms.services.installer_pay.names import names_for_item, split_name
+from tests.support.crew_pay_paths import names_for_item, split_name
 from tests.domains._installer_pay_support import (
     AS_DAY,
     CONFIG,

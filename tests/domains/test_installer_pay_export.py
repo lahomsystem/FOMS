@@ -14,8 +14,7 @@ from xml.etree import ElementTree as ET
 import pytest
 
 from db import db_session
-from foms.services.installer_pay import month_view as mv
-from foms.services.installer_pay.export import build_export, export_file_names
+from tests.support.crew_pay_paths import build_export, export_file_names, month_view as mv
 from foms.services.installer_pay.workbook_writer import Cell, Sheet, build_workbook, clean_sheet_names
 from models import Order
 from tests.domains.test_auth_finance import _login, _make_user

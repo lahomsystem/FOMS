@@ -16,9 +16,15 @@ import pytest
 
 from db import db_session
 from foms.services.audit_message_display import ACTION_LABELS
-from foms.services.sales_commission import closing as closing_mod
-from foms.services.sales_commission.closing import close_month, closing_for_month, mark_paid
-from foms.services.sales_commission.export import HEADERS, build_closing_csv, export_filename
+from tests.support.commission_paths import (
+    HEADERS,
+    build_closing_csv,
+    close_month,
+    closing as closing_mod,
+    closing_for_month,
+    export_filename,
+    mark_paid,
+)
 from models import SecurityLog, User
 from tests.domains.test_auth_finance import _login, _make_user
 from tests.domains.test_sales_commission_api import MATCH, OTHER_MATCH, _add_freelancer, _input, _order

@@ -14,7 +14,7 @@ from datetime import date
 from types import SimpleNamespace
 
 from db import db_session
-from foms.services.installer_pay.adjust import month_adjustments
+from tests.support.crew_pay_paths import month_adjustments
 from models import Order
 from tests.domains.test_installer_pay_closing import (  # noqa: F401 — ctx · fakes 는 준비물
     MONTH,

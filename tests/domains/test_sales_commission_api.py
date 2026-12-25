@@ -8,7 +8,7 @@ from __future__ import annotations
 import pytest
 
 from db import db_session
-from foms.services.sales_commission.read_model import commission_row_for_order, commission_rows
+from tests.support.commission_paths import commission_row_for_order, commission_rows
 from foms.services.sales_commission.settings import add_rate, load_settings, save_freelancer
 from models import (
     ExternalOrderLink,

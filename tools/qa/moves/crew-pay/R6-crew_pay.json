@@ -69,7 +69,6 @@
         "foms/services/installer_pay/sized.py:SizedPrice",
         "foms/services/installer_pay/sized.py:house_fill",
         "foms/services/installer_pay/sized.py:_extra_price",
-        "foms/services/installer_pay/sized.py:_missing",
         "foms/services/installer_pay/sized.py:sized_price"
       ]
     },
@@ -100,7 +99,9 @@
     "foms/areas/crew_pay/service/lines.py": {
       "about": "한 달의 품목 줄 · AS 줄을 세운다.",
       "from": [
-        "foms/services/installer_pay/lines.py:*"
+        "foms/services/installer_pay/lines.py:__all__",
+        "foms/services/installer_pay/lines.py:_Builder",
+        "foms/services/installer_pay/lines.py:build_lines"
       ]
     },
     "foms/areas/crew_pay/service/entry_inputs.py": {
@@ -690,13 +691,29 @@
       "from": [
         "foms/services/installer_pay/adjust.py:WINDOW_MONTHS",
         "foms/services/installer_pay/adjust.py:shift_month",
-        "foms/services/installer_pay/adjust.py:months_around"
+        "foms/services/installer_pay/adjust.py:months_around",
+        "foms/services/installer_pay/lines.py:_in_month as in_month"
       ]
     },
     "foms/areas/crew_pay/schemas/worker_key.py": {
       "about": "기사님 이름을 견줄 때 쓰는 열쇠.",
       "from": [
         "foms/services/installer_pay/names.py:norm_name"
+      ]
+    },
+    "foms/areas/crew_pay/service/units.py": {
+      "about": "자(대수)와 원을 읽고 적는 셈",
+      "from": [
+        "foms/services/installer_pay/lines.py:to_fraction",
+        "foms/services/installer_pay/lines.py:units_text",
+        "foms/services/installer_pay/lines.py:round_won"
+      ]
+    },
+    "foms/areas/crew_pay/service/line_money.py": {
+      "about": "품목 줄 하나의 값과 직접 고친 값",
+      "from": [
+        "foms/services/installer_pay/lines.py:_same_units",
+        "foms/services/installer_pay/lines.py:_apply_override as apply_override"
       ]
     }
   },

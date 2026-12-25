@@ -11,7 +11,7 @@ from foms.areas.crew_pay.schemas.line_types import Check, LinesResult, NAME_REAS
 from foms.areas.crew_pay.service.classify import price_version
 from foms.areas.crew_pay.service.freight import freight_for_km, km_from_meters
 from foms.areas.crew_pay.service.freight_region import REASON_NO_REGION, region_freight, region_table
-from foms.areas.crew_pay.service.lines import round_won
+from foms.areas.crew_pay.service.units import round_won
 from foms.areas.crew_pay.service.manual_lines import fixed_money
 from foms.areas.crew_pay.schemas.worker_key import norm_name
 from foms.areas.crew_pay.service.sized import house_fill

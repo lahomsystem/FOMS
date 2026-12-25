@@ -5,8 +5,17 @@ from dataclasses import dataclass
 
 import pytest
 
-from foms.services.installer_pay.days import TAX_NONE, TAX_VAT_10, TAX_WITHHOLD_3_3, compute_days, person_totals
-from foms.services.installer_pay.lines import ItemIn, OrderIn, Roster, build_lines
+from tests.support.crew_pay_paths import (
+    ItemIn,
+    OrderIn,
+    Roster,
+    TAX_NONE,
+    TAX_VAT_10,
+    TAX_WITHHOLD_3_3,
+    build_lines,
+    compute_days,
+    person_totals,
+)
 
 
 M = "2026-12"

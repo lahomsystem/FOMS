@@ -71,8 +71,35 @@ def _extra_price(version: Mapping[str, Any], key: str) -> Optional[int]:
     return None
 
 
-def _missing(reason_no_rate: str) -> SizedPrice:
-    return SizedPrice(reason=reason_no_rate)
+def _priced(version: Mapping[str, Any], key: str, label: str, reason_no_rate: str) -> SizedPrice:
+    price = _extra_price(version, key)
+    return SizedPrice(reason=reason_no_rate) if price is None else SizedPrice(amount=price, label=label)
+
+
+def _gongtle_price(width_mm: int, version: Mapping[str, Any], reason_no_rate: str) -> SizedPrice:
+    """공틀도어 — 기본 폭까지는 기본값, 넘은 만큼은 한 자마다 더한다."""
+    base, step = _extra_price(version, "gongtle_1500"), _extra_price(version, "gongtle_extra")
+    if base is None or step is None:
+        return SizedPrice(reason=reason_no_rate)
+    steps = max(0, (width_mm - GONGTLE_BASE_MM) // GONGTLE_STEP_MM)
+    label = f"가로 {width_mm} · 기본" + (f" + {steps}자" if steps else "")
+    return SizedPrice(amount=base + steps * step, label=label)
+
+
+def _fridge_reform_price(width_mm: int, version: Mapping[str, Any], reason_no_rate: str) -> SizedPrice:
+    """냉장고장 리폼 — 폭이 들어가는 첫 구간의 값."""
+    for limit, key in FRIDGE_REFORM_TIERS:
+        if width_mm <= limit:
+            return _priced(version, key, f"가로 {width_mm} · {limit} 이하", reason_no_rate)
+    return SizedPrice(reason=REASON_SIZE_CHECK)
+
+
+def _move_price(units: Fraction, version: Mapping[str, Any], reason_no_rate: str) -> SizedPrice:
+    """이전 시공 — 자수가 들어가는 첫 구간의 값."""
+    for limit, key in MOVE_TIERS:
+        if units <= limit:
+            return _priced(version, key, f"{limit}자 이하", reason_no_rate)
+    return SizedPrice(reason=REASON_SIZE_CHECK)
 
 
 def sized_price(category: Optional[str], item_name: Any, width_mm: Optional[int], units: Fraction,
@@ -82,35 +109,18 @@ def sized_price(category: Optional[str], item_name: Any, width_mm: Optional[int]
     ``reason_no_rate`` 는 단가표에 그 열쇠가 없을 때 쓸 까닭 글(부르는 쪽의 '단가 없음').
     """
     two_products = "+" in str(item_name or "")
-    if category == "공틀도어":
+    if category in _PRICE_BY_WIDTH:
         if two_products or width_mm is None:
             return SizedPrice(reason=REASON_SIZE_CHECK)
-        base, step = _extra_price(version, "gongtle_1500"), _extra_price(version, "gongtle_extra")
-        if base is None or step is None:
-            return _missing(reason_no_rate)
-        steps = max(0, (width_mm - GONGTLE_BASE_MM) // GONGTLE_STEP_MM)
-        label = f"가로 {width_mm} · 기본" + (f" + {steps}자" if steps else "")
-        return SizedPrice(amount=base + steps * step, label=label)
-    if category == "냉장고장 리폼":
-        if two_products or width_mm is None:
-            return SizedPrice(reason=REASON_SIZE_CHECK)
-        for limit, key in FRIDGE_REFORM_TIERS:
-            if width_mm <= limit:
-                price = _extra_price(version, key)
-                return _missing(reason_no_rate) if price is None else SizedPrice(
-                    amount=price, label=f"가로 {width_mm} · {limit} 이하")
-        return SizedPrice(reason=REASON_SIZE_CHECK)
+        return _PRICE_BY_WIDTH[category](width_mm, version, reason_no_rate)
     if category == "이전 시공":
         if two_products or units <= 0:
             return SizedPrice(reason=REASON_SIZE_CHECK)
-        for limit, key in MOVE_TIERS:
-            if units <= limit:
-                price = _extra_price(version, key)
-                return _missing(reason_no_rate) if price is None else SizedPrice(
-                    amount=price, label=f"{limit}자 이하")
-        return SizedPrice(reason=REASON_SIZE_CHECK)
+        return _move_price(units, version, reason_no_rate)
     if category == "주문가구" and "홈바" in match_key(item_name) and 0 < units < HOMEBAR_MIN_UNITS:
-        price = _extra_price(version, "homebar_small")
-        return _missing(reason_no_rate) if price is None else SizedPrice(
-            amount=price, label=f"홈바장 {HOMEBAR_MIN_UNITS}자 미만")
+        return _priced(version, "homebar_small", f"홈바장 {HOMEBAR_MIN_UNITS}자 미만", reason_no_rate)
     return None
+
+
+#: 가로 폭으로 값이 정해지는 분류와 그 셈.
+_PRICE_BY_WIDTH = {"공틀도어": _gongtle_price, "냉장고장 리폼": _fridge_reform_price}

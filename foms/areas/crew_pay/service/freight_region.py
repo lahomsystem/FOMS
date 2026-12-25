@@ -18,21 +18,28 @@ def compact(text: Any) -> str:
     return "".join(str(text if text is not None else "").split())
 
 
+def _is_worker(worker: Any, worker_key: str) -> bool:
+    if not isinstance(worker, Mapping):
+        return False
+    return worker_key in {norm_name(x) for x in [worker.get("name"), *(worker.get("aliases") or [])] if norm_name(x)}
+
+
+def _region_row(row: Any) -> Optional[tuple[str, str, int]]:
+    """운임표 한 줄. 지역이 비었거나 금액을 못 읽으면 None."""
+    if not isinstance(row, Mapping) or not compact(row.get("region")) or isinstance(row.get("amount"), bool):
+        return None
+    try:
+        return compact(row["region"]), str(row["region"]).strip(), int(row["amount"])
+    except (TypeError, ValueError):
+        return None
+
+
 def region_table(config: Optional[Mapping[str, Any]], worker_key: str) -> RegionTable:
     """그 기사님(이름 또는 옛 이름이 ``worker_key`` 와 같은 줄)의 지역 운임표. 없으면 빈 목록 — 거리 운임을 쓴다."""
     for worker in (config or {}).get("workers") or ():
-        if not isinstance(worker, Mapping):
-            continue
-        if worker_key not in {norm_name(x) for x in [worker.get("name"), *(worker.get("aliases") or [])] if norm_name(x)}:
-            continue
-        out: RegionTable = []
-        for row in worker.get("freight_regions") or ():
-            if isinstance(row, Mapping) and compact(row.get("region")) and not isinstance(row.get("amount"), bool):
-                try:
-                    out.append((compact(row["region"]), str(row["region"]).strip(), int(row["amount"])))
-                except (TypeError, ValueError):
-                    continue
-        return sorted(out, key=lambda r: -len(r[0]))
+        if _is_worker(worker, worker_key):
+            rows = [row for row in map(_region_row, worker.get("freight_regions") or ()) if row is not None]
+            return sorted(rows, key=lambda r: -len(r[0]))
     return []
 
 

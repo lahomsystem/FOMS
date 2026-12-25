@@ -9,18 +9,17 @@ from __future__ import annotations
 
 import pytest
 
-from foms.services.installer_pay import settings as ips
-from foms.services.installer_pay.days import (
+from tests.support.crew_pay_paths import settings as ips
+from tests.support.crew_pay_paths import (
+    DayOverride,
     KIND_FREIGHT,
     REASON_FREIGHT_HELD,
     REASON_NO_DISTANCE,
     REASON_NO_REGION,
-    DayOverride,
     compute_days,
     person_totals,
 )
-from foms.services.installer_pay.issues import code_for_reason
-from foms.services.installer_pay.lines import build_lines
+from tests.support.crew_pay_paths import build_lines, code_for_reason
 from tests.domains._installer_pay_support import AS_DAY, CONFIG, D, M, ROSTER, _as_order, it, od
 
 TABLE = [{"region": "대구", "amount": 11_000}, {"region": "구미", "amount": 22_000},

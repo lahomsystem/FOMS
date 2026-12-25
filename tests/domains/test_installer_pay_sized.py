@@ -9,10 +9,14 @@ from fractions import Fraction
 
 import pytest
 
-from foms.services.installer_pay.classify import find_category, match_key
-from foms.services.installer_pay.lines import LineOverride
-from foms.services.installer_pay.order_input import item_width_mm
-from foms.services.installer_pay.sized import REASON_SIZE_CHECK, sized_price
+from tests.support.crew_pay_paths import (
+    LineOverride,
+    REASON_SIZE_CHECK,
+    find_category,
+    item_width_mm,
+    match_key,
+    sized_price,
+)
 from tests.domains._installer_pay_support import CONFIG, D, calc, it, lines_of, od
 
 BASE, STEP = 1_000, 100

@@ -7,7 +7,7 @@ from typing import Any, Callable, Mapping, Optional
 
 from foms.areas.crew_pay.schemas.line_types import CATEGORY_NOT_INSTALL, Roster
 from foms.areas.crew_pay.service.classify import price_version
-from foms.areas.crew_pay.service.lines import to_fraction
+from foms.areas.crew_pay.service.units import to_fraction
 from foms.areas.crew_pay.schemas.worker_key import norm_name
 from foms.areas.crew_pay.service.names import aliases_from_settings
 from foms.services.erp_template_filters import item_spec_w300_value

@@ -14,8 +14,8 @@ from sqlalchemy.orm import Query
 from sqlalchemy.orm.attributes import flag_modified
 
 from db import db_session
-from foms.services.sales_commission import closing as closing_mod
-from foms.services.sales_commission.closing import (
+from tests.support.commission_paths import closing as closing_mod
+from tests.support.commission_paths import (
     ClosingError,
     cancel_closing,
     close_month,
@@ -23,7 +23,7 @@ from foms.services.sales_commission.closing import (
     mark_paid,
     preview_closing,
 )
-from foms.services.sales_commission.read_model import closed_order_ids, commission_rows
+from tests.support.commission_paths import closed_order_ids, commission_rows
 from foms.services.sales_commission.settings import (
     FreelancerSettingsError,
     add_rate,

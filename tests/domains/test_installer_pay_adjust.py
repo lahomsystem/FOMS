@@ -16,8 +16,7 @@ from types import SimpleNamespace
 from sqlalchemy.orm.attributes import flag_modified
 
 from db import db_session
-from foms.services.installer_pay import month_view as mv
-from foms.services.installer_pay.adjust import month_adjustments, months_around, shift_month
+from tests.support.crew_pay_paths import month_adjustments, month_view as mv, months_around, shift_month
 from tests.domains.test_installer_pay_closing import (  # noqa: F401 — ctx · fakes 는 준비물
     MONTH,
     URL,

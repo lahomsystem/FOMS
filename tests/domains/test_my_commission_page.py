@@ -173,7 +173,7 @@ def test_tax_line_per_tax_type(app, tax_type, expected, absent):
 # 달 · 기준
 # --------------------------------------------------------------------------
 def test_default_month_is_previous_kst_month(app, monkeypatch):
-    import foms.web.sales_commission as page
+    from tests.support.commission_paths import my_page as page
     monkeypatch.setattr(page, "get_today_kst", lambda: datetime.date(2030, 4, 3))
     world = _seed()
     html = _html(_client(app, world["fl"]), "")
@@ -184,7 +184,7 @@ def test_default_month_is_previous_kst_month(app, monkeypatch):
 
 
 def test_month_and_basis_links(app, monkeypatch):
-    import foms.web.sales_commission as page
+    from tests.support.commission_paths import my_page as page
     monkeypatch.setattr(page, "get_today_kst", lambda: datetime.date(2030, 3, 20))
     world = _seed()
     content = _content(_html(_client(app, world["fl"])))
@@ -356,14 +356,14 @@ def test_deduction_notification_links_to_its_order_month():
 @pytest.fixture
 def closing_today(monkeypatch):
     """마감 서비스 오늘 = 2030-04-10, 화면 오늘 = 2030-04-03(지난달 = 2030-03)."""
-    import foms.web.sales_commission as page
-    from foms.services.sales_commission import closing as closing_mod
+    from tests.support.commission_paths import my_page as page
+    from tests.support.commission_paths import closing as closing_mod
     monkeypatch.setattr(closing_mod, "get_today_kst", lambda: datetime.date(2030, 4, 10))
     monkeypatch.setattr(page, "get_today_kst", lambda: datetime.date(2030, 4, 3))
 
 
 def _close(user_id: int, month: str = "2030-03"):
-    from foms.services.sales_commission.closing import close_month
+    from tests.support.commission_paths import close_month
     row = close_month(db_session, user_id, month, actor_user_id=None)
     db_session.commit()
     return row
@@ -407,7 +407,7 @@ def test_closed_month_shows_the_snapshot_as_confirmed(app, closing_today):
 
 
 def test_paid_closing_shows_paid_date_and_net_from_snapshot(app, closing_today):
-    from foms.services.sales_commission.closing import mark_paid
+    from tests.support.commission_paths import mark_paid
     world = _seed("WITHHOLD_3_3")
     row = _close(world["fl"].id)
     mark_paid(db_session, row.id, actor_user_id=None)
@@ -460,7 +460,7 @@ def test_accounting_view_of_closed_month_keeps_user_id(app, closing_today):
 
 def test_order_param_ignored_for_orders_the_viewer_cannot_read(app, monkeypatch):
     """남의 주문 번호로는 달도 알려 주지 않는다 — 읽을 수 없으면 기본 달(지난달)로 연다."""
-    import foms.web.sales_commission as page
+    from tests.support.commission_paths import my_page as page
     monkeypatch.setattr(page, "get_today_kst", lambda: datetime.date(2030, 6, 15))
     fl = _seed()["fl"]
     other = _order(customer="남의삼월", manager=OTHER_MATCH, orderer="하우드", construction="2030-03-20")

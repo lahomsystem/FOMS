@@ -2,8 +2,8 @@
 from __future__ import annotations
 
 from db import db_session
-from foms.services.installer_pay import home_card
-from foms.services.installer_pay.settings import SETTINGS_KEY
+from foms.services.installer_pay import home_card as construction_home_card  # 시공 홈이 부르는 칸
+from tests.support.crew_pay_paths import SETTINGS_KEY, home_card
 from models import SystemSetting
 from tests.domains.test_item_construction_screens import _env  # noqa: F401 — autouse fixture
 
@@ -25,7 +25,7 @@ def _spy(monkeypatch, result=CARD, boom=False) -> list[int]:
             raise RuntimeError("셈 실패")
         return result
 
-    monkeypatch.setattr(home_card, "_card", fake)
+    monkeypatch.setattr(construction_home_card, "_card", fake)
     return calls
 
 
@@ -64,7 +64,7 @@ def test_셈이_예외를_내도_홈은_200이고_칸만_숨는다(client, monke
 
 
 def test_이번_달_일이_없는_기사님도_칸이_0원으로_보인다(client, monkeypatch) -> None:
-    from foms.services.installer_pay import phone_view
+    from tests.support.crew_pay_paths import phone_view
     monkeypatch.setattr(phone_view, "_live_person", lambda db, month, keys: None)
     from tests.domains.test_item_construction_screens import _login
     user = _login(client, role="STAFF", team="CONSTRUCTION")

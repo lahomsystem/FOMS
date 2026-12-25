@@ -15,11 +15,9 @@ from xml.etree import ElementTree as ET
 
 import pytest
 
-from foms.services.installer_pay import month_view as mv
-from foms.services.installer_pay.export import build_export
-from foms.services.installer_pay.order_input import order_from_structured
+from tests.support.crew_pay_paths import build_export, month_view as mv, order_from_structured
 from foms.services.orders import remake_state as rs
-from foms.web import installer_pay as web
+from tests.support.crew_pay_paths import statement_words as web
 from tests.domains._installer_pay_support import D, M, calc, person
 
 RV_DAY = "2026-12-20"
@@ -137,7 +135,7 @@ def _sd_first(first_day=None, opened="2026-12-18T01:00:00", visit=True):
 
 
 def _rv(sd):
-    from foms.services.installer_pay.remake_lines import remake_visits_from
+    from tests.support.crew_pay_paths import remake_visits_from
     return remake_visits_from(sd, ())
 
 
@@ -150,7 +148,7 @@ def test_first_day_is_first_work_day_not_register_day(switch_on):
 
 
 def remake_visits_from_dates(sd, dates):
-    from foms.services.installer_pay.remake_lines import remake_visits_from
+    from tests.support.crew_pay_paths import remake_visits_from
     return remake_visits_from(sd, dates)[0].first_day
 
 
@@ -166,7 +164,7 @@ def test_reason_reaches_remake_line_and_screen_shows_it(switch_on):
 
 
 def test_open_cycle_without_visit_day_is_listed_for_first_line_chip(switch_on):
-    from foms.services.installer_pay.remake_lines import remake_open_info
+    from tests.support.crew_pay_paths import remake_open_info
     assert remake_open_info(_sd_first(visit=False))["remake_open"][0]["items"] == ["붙박이장 2번"]
     assert remake_open_info(_sd_first("2026-12-10")) == {}
     js = (ROOT / "static/js/settlement/installer-pay-detail-remake.js").read_text(encoding="utf-8")

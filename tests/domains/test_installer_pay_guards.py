@@ -19,10 +19,16 @@ from datetime import date, timedelta
 from types import SimpleNamespace
 
 from db import db_session
-from foms.services.installer_pay import entries as entries_mod
-from foms.services.installer_pay.days import DayOverride
-from foms.services.installer_pay.entry_inputs import entries_to_inputs
-from foms.services.installer_pay.lines import REASON_AS_CHECK, REASON_ORPHAN_OVERRIDE, AsConfirm, LineOverride, OrderIn
+from tests.support.crew_pay_paths import (
+    AsConfirm,
+    DayOverride,
+    LineOverride,
+    OrderIn,
+    REASON_AS_CHECK,
+    REASON_ORPHAN_OVERRIDE,
+    entries as entries_mod,
+    entries_to_inputs,
+)
 from models import Order
 from tests.domains._installer_pay_support import CONFIG, D, ROSTER, calc, day_of, it, lines_of, od, person
 from tests.domains.test_installer_pay_api import fakes  # noqa: F401 — 준비물(출고 설정 · 거리 가짜)

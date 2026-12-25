@@ -35,7 +35,8 @@ from foms.areas.crew_pay.service.issues import (
     code_for_reason,
     collect_issues,
 )
-from foms.areas.crew_pay.service.lines import build_lines, units_text
+from foms.areas.crew_pay.service.lines import build_lines
+from foms.areas.crew_pay.service.units import units_text
 from foms.areas.crew_pay.service.manual_lines import add_day_manuals, attach_manuals
 from foms.areas.crew_pay.service.month_extras import (
     NO_CUSTOMER,

@@ -9,9 +9,7 @@ from __future__ import annotations
 
 import pytest
 
-from foms.services.installer_pay.export import _line_note
-from foms.services.installer_pay.order_input import order_from_structured
-from foms.services.installer_pay.remake_lines import is_remake_item, remake_item_keys
+from tests.support.crew_pay_paths import _line_note, is_remake_item, order_from_structured, remake_item_keys
 from foms.services.orders import remake_state as rs
 from foms.services.orders.structured_item_uid import ITEM_UID_KEY
 from tests.domains._installer_pay_support import D, calc, day_of, it, lines_of, od

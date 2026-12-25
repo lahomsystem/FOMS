@@ -13,11 +13,7 @@ from __future__ import annotations
 import pytest
 
 from db import db_session
-from foms.services.installer_pay.adjust import amount_keys
-from foms.services.installer_pay.export import _day_rows
-from foms.services.installer_pay.month_extras import status_filter
-from foms.services.installer_pay.phone_view_lines import _day_lines
-from foms.services.installer_pay.statements import person_fingerprint
+from tests.support.crew_pay_paths import _day_lines, _day_rows, amount_keys, person_fingerprint, status_filter
 from models import InstallerPayEntry, SecurityLog
 from tests.domains.test_installer_pay_ticks import (  # noqa: F401
     DAY, DENIED, MONTH, ROOT, URL, _client, _order, _settings, _view, ctx, fakes)

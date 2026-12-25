@@ -11,13 +11,11 @@
 from __future__ import annotations
 
 import sys
-import types
 
 import pytest
 
 from db import db_session
-from foms.services.installer_pay.names import norm_name
-from foms.services.installer_pay.settings import SETTINGS_KEY
+from tests.support.crew_pay_paths import SETTINGS_KEY, norm_name, patch_target
 from models import InstallerPayInquiry, SystemSetting
 from tests.domains.test_auth_finance import _make_user
 from tests.support.client_helpers import client_logged_in_by_id
@@ -46,7 +44,7 @@ def _settings(workers: list[tuple[str, int | None]]) -> None:
 @pytest.fixture(autouse=True)
 def _no_line_check(monkeypatch):
     """이 파일은 가짜 줄로 묻는다 — 줄 확인 · 중복 확인은 ``test_installer_pay_inquiry_guard.py`` 가 따로 본다."""
-    monkeypatch.setattr("foms.services.installer_pay.inquiry_lines.assert_my_line", lambda *a, **k: None)
+    monkeypatch.setattr(*patch_target("assert_my_line"), lambda *a, **k: None)
 
 
 @pytest.fixture
@@ -73,6 +71,11 @@ def _rows():
     return db_session.query(InstallerPayInquiry).order_by(InstallerPayInquiry.id).all()
 
 
+def _set_notices(monkeypatch, *, created, answered) -> None:
+    monkeypatch.setattr(*patch_target("notify_inquiry_created"), created)
+    monkeypatch.setattr(*patch_target("notify_inquiry_answered"), answered)
+
+
 @pytest.fixture
 def notices(monkeypatch):
     """알림 모듈을 가짜로 바꿔 어떤 문의에 몇 번 불렸는지, 그때 이미 커밋돼 있었는지 센다."""
@@ -85,10 +88,7 @@ def notices(monkeypatch):
             return 1
         return fn
 
-    fake = types.ModuleType(NOTICE_MODULE)
-    fake.notify_inquiry_created = make("created")
-    fake.notify_inquiry_answered = make("answered")
-    monkeypatch.setitem(sys.modules, NOTICE_MODULE, fake)
+    _set_notices(monkeypatch, created=make("created"), answered=make("answered"))
     return calls
 
 
@@ -218,7 +218,11 @@ def test_answer_rejects_empty_unknown_and_non_accounting(world):
 # 알림은 저장을 막지 않는다
 # --------------------------------------------------------------------------- #
 def test_missing_notice_module_still_saves(world, monkeypatch):
-    monkeypatch.setitem(sys.modules, NOTICE_MODULE, None)  # import 하면 ImportError
+    def gone(db, inquiry, actor_user_id):
+        raise ImportError("알림 모듈이 없음")
+
+    _set_notices(monkeypatch, created=gone, answered=gone)  # 새 코드는 알림을 미리 import 해 둔다
+    monkeypatch.setitem(sys.modules, NOTICE_MODULE, None)  # 옛 코드는 부를 때 import 해서 ImportError
     res = _ask(_c(world, "me"))
     assert res.status_code == 201 and len(_rows()) == 1
     inq_id = res.get_json()["data"]["inquiry"]["id"]
@@ -229,9 +233,7 @@ def test_notice_failure_is_swallowed(world, monkeypatch):
     def boom(db, inquiry, actor_user_id):
         raise RuntimeError("알림이 터짐")
 
-    fake = types.ModuleType(NOTICE_MODULE)
-    fake.notify_inquiry_created = fake.notify_inquiry_answered = boom
-    monkeypatch.setitem(sys.modules, NOTICE_MODULE, fake)
+    _set_notices(monkeypatch, created=boom, answered=boom)
     res = _ask(_c(world, "me"))
     assert res.status_code == 201
     inq_id = res.get_json()["data"]["inquiry"]["id"]

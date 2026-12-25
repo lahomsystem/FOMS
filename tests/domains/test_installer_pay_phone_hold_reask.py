@@ -15,7 +15,7 @@ import pytest
 
 from db import db_session
 from models import InstallerPayInquiry, Order
-from foms.services.installer_pay.inquiries import answer_inquiry
+from tests.support.crew_pay_paths import answer_inquiry
 from tests.domains.test_installer_pay_closing import (  # noqa: F401 — fakes 는 픽스처로 쓴다
     DAY, MONTH, URL, _order, fakes,
 )
@@ -110,7 +110,7 @@ def test_hold_item_line_can_be_asked_about_and_server_knows_its_key(app, fakes):
 
 def test_not_install_line_stays_out_of_both_units_and_lines(app, fakes):
     """'시공비 아님'(철거비로 정한 줄)은 하루 자수에도 없으니 줄에도 없다 — 합이 서로 맞는다."""
-    from foms.services.installer_pay.phone_view_lines import _day_lines
+    from tests.support.crew_pay_paths import _day_lines
     day = {"day": DAY, "lines": [
         {"item_name": "철거비", "order_id": 5, "units": "2", "amount": 0, "checks": ["시공비 아님"], "counts_for_day": False},
         {"item_name": "분류전", "order_id": 5, "units": "2", "amount": None, "checks": ["분류 없음"], "counts_for_day": True},
