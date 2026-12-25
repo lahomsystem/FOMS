@@ -5,29 +5,35 @@ from __future__ import annotations
 import datetime
 import threading
 from concurrent.futures import ThreadPoolExecutor
-from types import SimpleNamespace
+from unittest import mock
 
 import gevent
 import pytest
-from flask import g, get_flashed_messages, session
+from flask import g, request_finished
+from sqlalchemy.exc import OperationalError
 
 import db as old_db
+import wdcalculator_db
 from foms.api.files import routes as old_files
-from foms.core import answers, auth, clock, company, files, jobs, money, order_doc, settings
+from foms.core import answers, clock, company, files, jobs, money, order_doc, settings
 from foms.core import db as core_db
+from foms.platform import db_lock_timeout
 from foms.services import (
     datetime_kst,
     erp_display,
     estimate_service,
-    security_log_writer,
+    feature_flags,
     settlement_aggregation,
-    settlement_channel_access,
+    shipment_reference,
 )
+from foms.services.brain import display as brain_display
+from foms.services.common import business_calendar
+from foms.services.cs_agent import image_preread, loop, memo, realtime
+from foms.services.integrations.naver_commerce import settle_sync_lock
 from foms.services.jobs import queue
 from foms.services.orders import revision
-from foms.web.auth import routes as old_auth
 from foms.web.cs import completion_dashboard
-from models import Order, SystemSetting
+from models import Order, SystemSetting, User
 
 
 # --- company ---------------------------------------------------------------
@@ -57,6 +63,12 @@ def test_company_names_the_models_that_mean_sliding_when_a_digit_follows():
     assert company.current_company().sliding_model_names == ("스와니", "루나", "모카")
 
 
+def test_company_has_its_korean_and_english_names():
+    now = company.current_company()
+
+    assert brain_display.BRAND_LABELS[now.english_name] == now.name == "하우드"
+
+
 def test_unknown_company_stops_instead_of_using_another_one():
     token = company.company_id.set(999)
     try:
@@ -77,6 +89,22 @@ def test_company_does_not_leak_between_threads():
     with ThreadPoolExecutor(2) as pool:
         assert list(pool.map(request, [1, 2])) == [1, 2]
     assert company.company_id.get() == 1
+
+
+def test_requests_without_login_and_background_work_run_as_the_first_company(app):
+    seen = []
+
+    def remember(_app, response):
+        seen.append((response.status_code, company.current_company().id))
+
+    with request_finished.connected_to(remember, app), app.test_client() as visitor:
+        visitor.post("/api/channel/webhooks", json={})
+        visitor.get("/s/no-such-token")
+    with ThreadPoolExecutor(1) as worker:
+        background = worker.submit(company.current_company).result(timeout=5)
+
+    assert seen == [(401, 1), (404, 1)]
+    assert background.id == 1
 
 
 def test_company_does_not_leak_between_greenlets():
@@ -107,6 +135,71 @@ def test_db_refuses_unknown_company(app):
             core_db.get_db()
     finally:
         company.company_id.reset(token)
+
+
+def test_db_hands_out_the_old_names(app):
+    assert (core_db.db_session, core_db.engine, core_db.Base) == (old_db.db_session, old_db.engine, old_db.Base)
+    with app.test_request_context("/"):
+        assert core_db.get_estimate_db() is wdcalculator_db.get_wdcalculator_db()
+
+
+def test_only_one_place_holds_a_named_lock_at_a_time():
+    db = old_db.db_session
+
+    with core_db.hold_lock(db, "core_base_test") as first, core_db.hold_lock(db, "core_base_test") as second:
+        with core_db.hold_lock(db, "core_base_other") as other:
+            assert (first, second, other) == (True, False, True)
+    with pytest.raises(ValueError), core_db.hold_lock(db, "core_base_test"):
+        raise ValueError
+    with core_db.hold_lock(db, "core_base_test") as again:
+        assert again is True
+
+
+def test_waiting_too_long_for_a_lock_is_told_like_the_old_way():
+    assert core_db.is_lock_wait_timeout is db_lock_timeout.is_lock_wait_timeout
+    assert core_db.lock_wait_timeout_payload is db_lock_timeout.lock_wait_timeout_payload
+
+
+def _postgres(got: bool, unlock: object) -> mock.MagicMock:
+    """잠금을 묻는 말에 `got`, 푸는 말에 `unlock` 을 답하는 가짜 PostgreSQL."""
+    bind = mock.MagicMock()
+    bind.dialect.name = "postgresql"
+    answers_in_turn = [mock.DEFAULT, mock.Mock(**{"scalar.return_value": got})]
+    failed = isinstance(unlock, Exception)
+    answers_in_turn.append(unlock if failed else mock.Mock(**{"scalar.return_value": unlock}))
+    bind.connect.return_value.__enter__.return_value.execute.side_effect = answers_in_turn
+    return bind
+
+
+def _said(bind: mock.MagicMock) -> list[tuple]:
+    conn = bind.connect.return_value.__enter__.return_value
+    return [(name, *map(str, args)) for name, args, _kwargs in conn.method_calls]
+
+
+@pytest.mark.parametrize(
+    ("name", "old_key"),
+    [
+        ("cs_agent_loop", loop.LEADER_LOCK_KEY),
+        ("cs_agent_realtime", realtime.REALTIME_LOCK_KEY),
+        ("cs_agent_image_read", image_preread.PREREAD_LOCK_KEY),
+        ("naver_settle_sync", settle_sync_lock.SETTLE_SYNC_LOCK_KEY),
+    ],
+)
+@pytest.mark.parametrize(
+    ("got", "unlock"),
+    [(True, True), (True, False), (False, None), (True, OperationalError("unlock", {}, Exception()))],
+)
+def test_named_lock_tells_postgres_the_same_words_as_the_old_lock(name, old_key, got, unlock):
+    old, new = _postgres(got, unlock), _postgres(got, unlock)
+
+    with loop.leader_lock(old, old_key) as old_held:
+        pass
+    with core_db.hold_lock(mock.Mock(**{"get_bind.return_value": new}), name) as new_held:
+        pass
+
+    assert new_held is old_held is got
+    assert _said(new) == _said(old)
+    assert (("invalidate",) in _said(new)) is (got and unlock is not True)
 
 
 # --- clock -----------------------------------------------------------------
@@ -234,93 +327,6 @@ def test_editing_leaves_the_order_alone_when_it_fails(app):
     assert order not in old_db.db_session.dirty
 
 
-# --- auth ------------------------------------------------------------------
-
-def _person(role="STAFF", team=None, is_active=True) -> SimpleNamespace:
-    return SimpleNamespace(role=role, team=team, is_active=is_active)
-
-
-def _visit(app, guard, path, user_id, user):
-    """`guard` 를 씌운 화면을 열어 보고 (답, 갈 주소, 알림 글, 남은 세션)을 돌려준다."""
-    with app.test_request_context(path):
-        if user_id is not None:
-            session["user_id"] = user_id
-        g.current_user = user
-        answer = guard(lambda number: f"화면 {number}")(7)
-        place = getattr(answer, "location", None)
-        body = answer if place is None else answer.status_code
-        return body, place, get_flashed_messages(with_categories=True), dict(session)
-
-
-@pytest.mark.parametrize(
-    "path", ["/", "/settlement?month=2026-04&q=%ED%95%9C%EA%B8%80", "/a?x=%FF"]
-)
-@pytest.mark.parametrize(
-    ("user_id", "user", "gets_in"),
-    [
-        (None, None, False),
-        (1, None, False),
-        (1, _person(is_active=False), False),
-        (1, _person(), True),
-    ],
-)
-def test_login_required_does_what_the_old_one_does(app, path, user_id, user, gets_in):
-    new = _visit(app, auth.login_required, path, user_id, user)
-
-    assert new == _visit(app, old_auth.login_required, path, user_id, user)
-    assert (new[0] == "화면 7") is gets_in
-
-
-def test_login_required_drops_broken_letters_from_the_address(app):
-    with app.test_request_context(environ_overrides={"QUERY_STRING": "q=가".encode()[:-1].decode("latin-1")}):
-        answer = auth.login_required(lambda: "화면")()
-
-    assert answer.location.endswith("next=/?q%3D")
-
-
-def test_login_required_keeps_the_view_name():
-    def settlement_page():
-        """정산 화면."""
-
-    assert auth.login_required(settlement_page).__name__ == "settlement_page"
-
-
-def test_current_user_is_the_person_the_request_loaded(app):
-    person = _person()
-    with app.test_request_context("/"):
-        assert auth.current_user() is None
-        g.current_user = person
-        assert auth.current_user() is person
-
-
-@pytest.mark.parametrize(
-    ("user", "allowed"),
-    [
-        (None, False),
-        (_person("ADMIN"), True),
-        (_person(" admin ", "CS"), True),
-        (_person("ADMIN", is_active=False), False),
-        (_person("STAFF", "ACCOUNTING"), True),
-        (_person("MANAGER", "accounting"), True),
-        (_person("MANAGER", "CS"), False),
-        (_person("STAFF"), False),
-        (_person("VIEWER", "ACCOUNTING"), False),
-        (_person("SALES", "ACCOUNTING"), False),
-        (_person("DRAWING", "ACCOUNTING"), False),
-        (_person(None, "ACCOUNTING"), False),
-        (SimpleNamespace(role="STAFF", team="ACCOUNTING"), True),
-    ],
-)
-def test_who_may_see_settlement(user, allowed):
-    assert auth.is_accounting_or_admin(user) is allowed
-
-
-def test_old_names_still_point_here():
-    assert settlement_channel_access.is_accounting_or_admin is auth.is_accounting_or_admin
-    assert settlement_channel_access.ACCOUNTING_TEAM == auth.ACCOUNTING_TEAM == "ACCOUNTING"
-    assert auth.log_access is security_log_writer.record_security_log
-
-
 # --- jobs ------------------------------------------------------------------
 
 def test_jobs_hands_out_the_old_functions():
@@ -346,6 +352,126 @@ def test_read_setting_gives_the_saved_value_or_nothing(app, stored, read):
 
     assert settings.read_setting(old_db.db_session, "core_base_test") == read
     assert settings.read_setting(old_db.db_session, "없는 이름") == {}
+
+
+def test_write_setting_keeps_its_own_copy_and_counts_versions(app):
+    db = old_db.db_session
+    value = {"목록": [1]}
+    settings.write_setting(db, "core_base_test", value)
+    value["목록"].append(2)
+    assert db.get(SystemSetting, "core_base_test").version == 1
+    db.commit()
+
+    now = settings.locked_setting(db, "core_base_test")
+    now["목록"].append(3)
+    assert settings.locked_setting(db, "core_base_test") == {"목록": [1]}
+    row = db.get(SystemSetting, "core_base_test")
+    settings.write_setting(db, "core_base_test", now)
+    now["목록"].append(4)
+    assert row.setting_value == {"목록": [1, 3]}
+    assert settings.locked_setting(db, "core_base_test") == {"목록": [1, 3]}
+    db.commit()
+    db.expire_all()
+
+    saved = db.get(SystemSetting, "core_base_test")
+    assert saved.setting_value == {"목록": [1, 3]}
+    assert saved.version == 2
+
+
+@pytest.mark.parametrize(("saved_times", "seen"), [(0, 0), (0, 1), (2, 2), (2, 1), (2, 3)])
+def test_a_stale_version_is_refused_like_the_old_shipment_settings(app, saved_times, seen):
+    db = old_db.db_session
+    old_key = shipment_reference.SHIPMENT_REFERENCE_SETTING_KEY
+    actor = User(username="core_base_actor", password="x", name="시험직원", role="ADMIN")
+    db.add(actor)
+    db.commit()
+
+    def old(version):
+        shipment_reference.update_shipment_reference_lists(
+            db, actor_user_id=actor.id, payload={}, if_match_version=version)
+
+    def new(version):
+        settings.write_setting(db, "core_base_test", {"판": version}, expected_version=version)
+
+    def answer(write, key):
+        """`seen` 판을 읽은 화면이 저장할 때의 (답, 상태, 까닭, 지금 판)과 그 뒤 저장된 판."""
+        for version in range(saved_times):
+            write(version)
+        db.commit()
+        refused = None
+        try:
+            write(seen)
+            db.commit()
+        except (settings.SettingConflictError, shipment_reference.ShipmentReferenceConflictError) as error:
+            db.rollback()
+            refused = (str(error), error.status_code, error.error_code, error.current_version)
+        return refused, getattr(db.get(SystemSetting, key, populate_existing=True), "version", 0)
+
+    got = answer(new, "core_base_test")
+
+    assert got == answer(old, old_key)
+    assert (got[0] is None) is (seen == saved_times)
+    if saved_times:
+        assert settings.read_setting(db, "core_base_test") == {"판": seen if got[0] is None else 1}
+
+
+def test_data_file_is_found_from_any_folder(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+
+    assert settings.data_file("holidays_kr_2026.json") == business_calendar.DATA_DIR / "holidays_kr_2026.json"
+    assert settings.data_file("products.json").is_file()
+
+
+def test_setting_changes_wait_for_the_caller_to_commit(app):
+    db = old_db.db_session
+    db.add(SystemSetting(setting_key="core_base_other"))
+    db.flush()  # SQLite 는 먼저 쓴 것이 있어야 안쪽 저장까지 함께 되돌린다.
+    assert settings.locked_setting(db, "core_base_test") == {}
+    settings.write_setting(db, "core_base_test", {"state": "ok"})
+    db.rollback()
+
+    assert db.get(SystemSetting, "core_base_test") is None
+
+
+def test_locked_setting_reads_what_someone_else_just_saved(app):
+    db = old_db.db_session
+    settings.write_setting(db, "core_base_test", {"state": "앞"})
+    db.commit()
+    assert settings.read_setting(db, "core_base_test") == {"state": "앞"}
+    table = SystemSetting.__table__
+    db.execute(table.update().where(table.c.setting_key == "core_base_test").values(setting_value={"state": "뒤"}))
+
+    assert settings.locked_setting(db, "core_base_test") == {"state": "뒤"}
+
+
+@pytest.mark.parametrize(("stored", "read"), [(None, "처음 값"), ("  ", "처음 값"), (" 값 ", "값")])
+def test_env_text_trims_and_falls_back(monkeypatch, stored, read):
+    monkeypatch.delenv("CORE_BASE_TEST", raising=False)
+    if stored is not None:
+        monkeypatch.setenv("CORE_BASE_TEST", stored)
+
+    assert settings.env_text("CORE_BASE_TEST", "처음 값") == read
+    assert settings.flag is settings.env_bool is feature_flags.env_bool
+
+
+@pytest.mark.parametrize(
+    ("project", "forced", "railway", "production"),
+    [
+        ("FOMS-PRODUCTION", "", "production", True),
+        ("FOMS-DEV", "", "production", False),
+        ("FOMS-DEV", "production", "production", False),
+        ("FOMS-PRODUCTION", "staging", "production", False),
+        ("foms-production", "", "production", False),
+        ("", "", "production", False),
+        ("", "", "", False),
+    ],
+)
+def test_production_is_judged_like_the_old_way(monkeypatch, project, forced, railway, production):
+    monkeypatch.setenv("RAILWAY_PROJECT_NAME", project)
+    monkeypatch.setenv("FOMS_ENV", forced)
+    monkeypatch.setenv("RAILWAY_ENVIRONMENT", railway)
+
+    assert settings.is_production() is memo.is_production() is production
 
 
 # --- answers ---------------------------------------------------------------

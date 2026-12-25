@@ -1,4 +1,4 @@
-"""지금 로그인한 사람, 로그인 요구, 정산을 볼 수 있는 사람, 기록 남기기."""
+"""지금 로그인한 사람, 사용자 찾기, 로그인과 역할로 막기, 비밀번호 확인, 기록 남기기."""
 
 from __future__ import annotations
 
@@ -7,17 +7,28 @@ from functools import wraps
 from typing import Any
 
 from flask import flash, g, redirect, request, session, url_for
+from werkzeug.security import check_password_hash
 
+from foms.core.access import ROLES, TEAMS, get_request_user, get_user_by_id, get_user_by_username, role_required
 from foms.services.orders.order_mutation_policy import normalize_team
 from foms.services.security_log_writer import record_security_log as log_access
 from models import User
 
 __all__ = [
     "ACCOUNTING_TEAM",
+    "ROLES",
+    "TEAMS",
+    "check_password",
     "current_user",
+    "get_request_user",
+    "get_user_by_id",
+    "get_user_by_username",
     "is_accounting_or_admin",
+    "is_platform_operator",
     "log_access",
     "login_required",
+    "role_required",
+    "user_team",
 ]
 
 #: 회계팀의 팀 코드.
@@ -55,6 +66,27 @@ def _to_login(message: str) -> Any:
     return redirect(url_for("auth.login", next=f"{path}?{query}" if query else path))
 
 
+def user_team(user: Any) -> str:
+    """사용자의 팀 코드를 돌려준다. 앞뒤 빈칸을 떼고 대문자로 맞추며, 팀이 없으면 빈 글이다.
+
+    옛 팀 코드 MEASURE(실측팀)는 영업팀(SALES)으로 돌려준다.
+    """
+    return normalize_team(getattr(user, "team", None))
+
+
+def is_platform_operator(user: Any) -> bool:
+    """서버 상태나 백업처럼 프로그램 자체를 돌보는 화면을 볼 수 있는 사람인지 판정한다.
+
+    지금은 관리자와 같다. 여러 회사가 쓰게 되면 회사 관리자와 프로그램 운영자를 여기서 가른다.
+    """
+    return getattr(user, "role", None) == "ADMIN"
+
+
+def check_password(user: User, raw: str) -> bool:
+    """입력한 비밀번호가 그 사람의 것인지 확인한다."""
+    return check_password_hash(user.password, raw)
+
+
 def is_accounting_or_admin(user: Any) -> bool:
     """정산 화면을 볼 수 있는 사람인지 판정한다.
 
@@ -68,4 +100,4 @@ def is_accounting_or_admin(user: Any) -> bool:
         return True
     if role not in _TEAM_CAPABLE_ROLES:
         return False
-    return normalize_team(getattr(user, "team", None)) == ACCOUNTING_TEAM
+    return user_team(user) == ACCOUNTING_TEAM
