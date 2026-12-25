@@ -26,7 +26,7 @@ from foms.core.cache import (
 from foms.core.db import get_db
 from foms.services.orders.order_mutation_policy import normalize_team, team_has_capability
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.api.shipment.dayoff")
 
 #: 알림 모듈 — 알림을 보낼 때 이름으로 불러, 부르지 못해도 처리 결과는 그대로 남긴다.
 _NOTICES_MODULE = "foms.services.notifications.installer_notices"

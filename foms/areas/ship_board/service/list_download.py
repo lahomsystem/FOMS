@@ -4,11 +4,11 @@ from __future__ import annotations
 
 from typing import Iterable, Optional, Sequence
 
+from foms.core.company import current_company
 from foms.services.erp_template_filters import format_phone_no_prefix
 from foms.services.installer_pay.workbook_writer import Cell, Sheet, build_workbook
 
-__all__ = ["DEFAULT_ORDERER", "HEAD", "build_shipment_xlsx", "export_file_names", "day_label"]
-DEFAULT_ORDERER = "라홈"  # noqa: FOMS1 — 발주사를 비운 주문의 대리점 칸에 옛 엑셀이 적던 글자이고, 회사별 기본 발주사 설정은 아직 없다
+__all__ = ["HEAD", "build_shipment_xlsx", "export_file_names", "day_label"]
 HEAD = ("일자", "대리점", "현장 주소", "고객 연락처")
 _WIDTHS = (12, 14, 56, 20)
 
@@ -34,7 +34,7 @@ def _contact(order) -> str:
 
 
 def _row(order, day: str) -> list:
-    orderer = _text(getattr(order, "orderer_name", "")) or DEFAULT_ORDERER
+    orderer = _text(getattr(order, "orderer_name", "")) or current_company().default_orderer
     return [day_label(day), orderer, _text(getattr(order, "address", "")) or "-", Cell(_contact(order), "wrap")]
 
 

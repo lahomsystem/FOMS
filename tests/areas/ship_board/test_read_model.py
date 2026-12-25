@@ -125,9 +125,9 @@ def test_nameless_worker_setting_is_never_assigned() -> None:
 def test_unreadable_day_is_logged_the_same_way(caplog: pytest.LogCaptureFixture) -> None:
     def _lines(module: Any) -> list[str]:
         caplog.clear()
-        with caplog.at_level(logging.DEBUG, logger=module.__name__):
+        with caplog.at_level(logging.DEBUG, logger=old.__name__):
             module.compute_shipment_panel_aggregates([_order(4, days=("날짜아님",))], START, END, WORKERS)
-        return [record.getMessage() for record in caplog.records if record.name == module.__name__]
+        return [record.getMessage() for record in caplog.records if record.name == old.__name__]
 
     assert _lines(new) == _lines(old)
     assert len(_lines(new)) == 2

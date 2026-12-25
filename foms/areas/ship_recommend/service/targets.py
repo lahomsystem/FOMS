@@ -18,7 +18,7 @@ from foms.areas.ship_recommend.service.nearby_items import (
 from foms.areas.ship_recommend.service.nearby_targets import (
     recommend_nearby_schedules_for_targets,
 )
-from foms.services.common.address_converter import FOMSAddressConverter
+from foms.core.address import FOMSAddressConverter
 from foms.services.common.ept_b7_profile import phase
 from foms.services.erp_shipment_settings import load_erp_shipment_settings
 from foms.services.geocode_helpers import get_order_display_address
@@ -33,7 +33,7 @@ from foms.services.shipment_as_recommendation_cache import (
 )
 from models import Order
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.api.shipment.recommendations")
 SHREC_SOURCE = "shipment_dashboard_as_recommendation"
 AS_STATUSES = ("AS", "AS_RECEIVED")
 SHIPMENT_AS_ROW_STATUSES = ("AS", "AS_RECEIVED", "AS_COMPLETED")

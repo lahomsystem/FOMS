@@ -25,7 +25,7 @@ from foms.services.orders.as_log import append_system_log
 from foms.services.orders.as_schedule_link import SOURCE_SHIPMENT, clear_link, read_link
 from models import Order, SecurityLog
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.shipment.as_recommendation_commit")
 
 
 def detach_as_recommendation(

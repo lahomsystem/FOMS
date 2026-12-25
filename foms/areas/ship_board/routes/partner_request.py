@@ -25,7 +25,7 @@ from foms.services.orders.construction_schedule import (
 from foms.services.orders.order_mutation_policy import POLICY_REGISTRY, evaluate_policy
 from foms.services.orders.revision import lock_order_row
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.api.shipment.partner_request")
 _SOURCE_BOARD = "shipment_partner_board"
 _SOURCE_ORDER = "order_construction_schedule"
 _SOURCE_REVERT = "shipment_partner_board_revert"

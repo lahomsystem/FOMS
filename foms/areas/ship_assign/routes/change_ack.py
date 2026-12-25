@@ -27,7 +27,7 @@ from foms.services.orders.audit_order_context import order_audit_context
 from foms.services.orders.revision import IDEMPOTENCY_REPLAY_WINDOW, READ_RECEIPT_TTL
 from models import Order, OrderEvent, OrderMutationReceipt
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.api.shipment.change_ack")
 
 #: REV-00 receipt 의 idempotency scope 식별자(free-form). AUTH 게이트는 §2.1 ``SHIPMENT_EDIT``
 #: 를 그대로 쓰며 이 문자열은 POLICY_REGISTRY 와 무관하다(생산 ack 와 동일 관례).

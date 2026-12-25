@@ -1,4 +1,5 @@
 {
+  "after": ["R15-s1.json"],
   "moves": {
     "foms/areas/ship_assign/service/change_alerts.py": {
       "about": "시공일이 바뀐 주문과 아직 확인하지 않은 변경을 읽는다.",

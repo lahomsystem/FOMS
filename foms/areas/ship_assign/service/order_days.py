@@ -15,7 +15,7 @@ from foms.services.orders.drawing_confirm_partial import active_items, drop_canc
 from foms.services.shipment.remake_board import remake_visit_dates, remake_visit_items
 from models import Order
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.shipment_dashboard_helpers")
 AS_SHIPMENT_STATUSES = ('AS', 'AS_RECEIVED', 'AS_COMPLETED')
 
 

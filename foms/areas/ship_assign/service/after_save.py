@@ -38,7 +38,7 @@ from models import Order
 
 __all__ = ["answer_data", "run_after_save"]
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.api.shipment.settings")
 
 
 def _invalidate_shipment_after_workers(order: Order) -> None:

@@ -27,7 +27,7 @@ from foms.services.orders.as_log import append_system_log
 from foms.services.orders.as_schedule_link import SOURCE_SHIPMENT, read_link
 from models import Order, SecurityLog
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.shipment.as_recommendation_sync")
 
 
 def _names(raw: Optional[List[Any]]) -> List[str]:

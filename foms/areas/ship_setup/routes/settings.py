@@ -28,7 +28,7 @@ from foms.services.erp_shipment_settings import (
     load_erp_shipment_settings,
 )
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.api.shipment.settings")
 
 
 def _current_settings_version() -> int:

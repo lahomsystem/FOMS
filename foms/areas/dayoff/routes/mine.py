@@ -18,7 +18,7 @@ from foms.areas.dayoff.service.requests import (
 from foms.core.auth import log_access
 from foms.core.db import get_db
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.api.construction.dayoff")
 
 
 MSG_LOGIN = "다시 로그인해 주세요."

@@ -16,7 +16,7 @@ from foms.areas.ship_recommend.service.nearby_items import (
     haversine_km,
 )
 from foms.core.threads import ThreadPoolExecutor
-from foms.services.common.address_converter import FOMSAddressConverter
+from foms.core.address import FOMSAddressConverter
 from foms.services.datetime_kst import get_today_kst
 from models import Order
 

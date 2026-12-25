@@ -10,7 +10,7 @@ from foms.areas.ship_assign.queries.change_events import events_of_orders
 from foms.services.erp_display import _ensure_dict, _normalize_date_to_yyyymmdd
 from models import Order, OrderEvent
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.shipment_change_alerts")
 
 __all__ = [
     "SHIPMENT_ACK_EVENT",

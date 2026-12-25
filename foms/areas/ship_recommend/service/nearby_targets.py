@@ -11,7 +11,7 @@ from foms.areas.ship_recommend.service.nearby_items import (
     haversine_km,
 )
 from foms.core.threads import ThreadPoolExecutor
-from foms.services.common.address_converter import FOMSAddressConverter
+from foms.core.address import FOMSAddressConverter
 from foms.services.common.ept_b7_profile import phase
 
 

@@ -26,7 +26,7 @@ from foms.services.orders.schedule_row_kind import (
 )
 from foms.services.shipment.remake_board import remake_visit_dates
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.shipment_read_model")
 
 
 def shipment_kind_days(order, cons, visits):

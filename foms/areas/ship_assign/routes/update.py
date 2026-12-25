@@ -22,7 +22,7 @@ from foms.core.db import get_db
 from foms.services.erp_permissions import shipment_edit_required
 from foms.services.orders.revision import RevisionError
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.api.shipment.settings")
 
 
 def _refuse(status: int, message: str, code: str):
