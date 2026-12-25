@@ -12,7 +12,7 @@ from db import db_session, engine
 from foms.areas.alimtalk.routes import failures as new
 from foms.areas.alimtalk.service import failures as rows
 from foms.web.admin import alimtalk_failures as old
-from models import DomainSideEffectOutbox, Order, OrderEvent
+from models import DomainSideEffectOutbox, Order, OrderEvent, User
 from tests.support.session_login import login_new_user
 
 NOW = datetime.datetime(2026, 9, 10, 3, 0, 0)
@@ -112,3 +112,22 @@ def test_one_row_words_same(event_type):
                          payload={"status": status, "error": error, "kind": kind, "manual": manual})
         for name in ("_is_failure", "_kind_label", "_reason_label", "_source_label"):
             assert getattr(rows, name)(one) == getattr(old, name)(one), (name, one.payload)
+
+
+def test_whole_row_same():
+    """지운 주문, 전화가 빠지거나 이상하게 남은 주문, 이름 없는 사람도 옛 코드와 똑같은 한 줄이 되는지 본다."""
+    people = {3: User(id=3, username="staff_a", name="이영희"), 4: User(id=4, username="staff_b", name="")}
+    shapes: list = [None, [], {}, {"parties": None}, {"parties": []}, {"parties": {"customer": None}}, {"parties": {"customer": "홍길동"}},
+                    {"parties": {"customer": {"phone": ""}}}, {"parties": {"customer": {"phone": " 010-0000-0002 "}}}]
+    orders = {i: Order(id=i, customer_name=name, phone=phone, structured_data=shape)
+              for i, (shape, (name, phone)) in enumerate(itertools.product(shapes, [("홍길동", "010-0000-0001"), ("", None), (None, "  ")]), start=1)}
+    states = {"a": "PENDING", "b": "DEAD", "c": "PROCESSING", "d": "FAILED", "e": "DONE", "": "PENDING"}
+    seen = set()
+    for number, by, key in itertools.product([None, *orders, 999], [None, 3, 4, 5], [None, *states, "없는 열쇠"]):
+        for event_type in ("ALIMTALK_FAILED", "SHARE_SMS"):
+            one = OrderEvent(id=1, order_id=number, event_type=event_type, payload={"error": "balance", "dedupe_key": key},
+                             created_by_user_id=by, created_at=NOW if by else None)
+            row = rows._row(one, orders, states, people)
+            assert row == old._row(one, orders, states, people), (number, by, key)
+            seen |= {row["state"], row["phone"], row["actor"], row["customer_name"]}
+    assert {"다시 시도 중", "최종 실패", "-", "010-0000-0001", "010-0000-0002", "이영희", "staff_b", "(삭제된 주문)"} <= seen
