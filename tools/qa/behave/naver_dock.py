@@ -14,8 +14,9 @@ ITEMS = ".erp-item-row"
 FAB = "#erpNaverDockFab"
 CHECK = "[data-naver-dock-check]"
 DONE = "[data-naver-dock-done]"
+#: 주문 화면의 다른 스크립트가 늦게 부르는 주소(견적 표 · 사진 목록)는 부르는 때가 돌릴 때마다 달라 견주지 않는다.
 LOOK = Look(page="/edit/5", screen=Screen(whole=(DOCK,), texts=(DOCK, ITEMS), unseen=("class", "style", "hidden"), styled=True, history=True, storage="naver"),
-            quiet=("/api/notices", "notif"), headers=True, rest=700)
+            quiet=("/api/notices", "notif", "favicon", "/api/wdcalculator/", "/attachments"), headers=True, rest=700)
 
 
 def open_dock(tab: Tab, order: int) -> None:
