@@ -66,7 +66,7 @@ class Writer:
         if type(value).__repr__ is object.__repr__ or dataclasses.is_dataclass(value):
             return self._block(name, list(getattr(value, "__dict__", {}).items()) or [
                 (slot, getattr(value, slot, None)) for slot in getattr(type(value), "__slots__", ())])
-        return self._hide(re.sub(r"0x[0-9a-f]+", "0x", repr(value)))
+        return self._hide(re.sub(r"0x[0-9a-fA-F]+", "0x", repr(value)))
 
     @staticmethod
     def _column(row: Any, key: str) -> Any:
