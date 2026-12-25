@@ -7,7 +7,7 @@ from pathlib import Path
 
 from tools.qa.code_tree import Tree
 
-KNOWN = {"moves", "keep_calling", "lift_imports", "drop_decorators", "assets", "loads"}
+KNOWN = {"moves", "keep_calling", "lift_imports", "drop_decorators", "assets", "loads", "leave", "screens"}
 #: 같은 표에 적지만 다른 도구가 읽는 새 파일. 템플릿과 CSS 는 move_template.py · move_css.py, 스크립트는 move_script.mjs 가 읽는다.
 OTHERS = (".html", ".css", ".ts", ".js", ".mjs")
 

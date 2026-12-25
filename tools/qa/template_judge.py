@@ -14,8 +14,9 @@ from tools.qa.template_scope import Tracer, reasons
 from tools.qa.template_table import HOME, Cut, TemplateTable, lines_of
 from tools.qa.template_tree import ENV, TEXT, Broken, Edge, Event, Page, Shelf, Slice, constant, exact, spaced
 
-SAME, DECLARED, SPACES, DIFFERENT, GONE, NEW = "같음", "표대로만 다름", "빈칸만 다름", "다름", "없어짐", "새것"
-VERDICTS = (SAME, DECLARED, SPACES, DIFFERENT, GONE, NEW)
+SAME, DECLARED, SPACES, REORDERED, DIFFERENT, GONE, NEW = "같음", "표대로만 다름", "빈칸만 다름", "차례만 다름", "다름", "없어짐", "새것"
+#: 차례만 다름은 CSS 에서만 쓴다.
+VERDICTS = (SAME, DECLARED, SPACES, REORDERED, DIFFERENT, GONE, NEW)
 #: 앞뒤의 빈칸을 지우는 꼴.
 OPENS, CLOSES = ("{%-", "{{-", "{#-"), ("-%}", "-}}", "-#}")
 _ORDER = {verdict: at for at, verdict in enumerate(VERDICTS)}
