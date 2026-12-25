@@ -58,10 +58,10 @@ def lists(tab: Tab) -> None:
 
 
 def tabs(tab: Tab) -> None:
-    """주문 · 계산기 · 견적서 탭을 오간다."""
+    """주문 · 계산기 · 견적서 탭을 오간다. 탭 안에 다른 화면이 통째로 실리므로 다 실릴 때까지 기다린다."""
     _open(tab)
     for nth in (1, 2, 0):
-        tab.click("[data-foms-tmf-tab]", nth, ms=1500)
+        tab.click("[data-foms-tmf-tab]", nth, ms=9000)
     tab.click(CARD, 2, ms=1500)
 
 
