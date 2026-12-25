@@ -10,5 +10,29 @@
   "default_token_cache": {
     "why": "몸은 그대로고, 로그를 남기는 곳이 새 파일이 됐다",
     "test": "tests/areas/naver/test_twin_c2.py::test_new_client_reads_its_settings"
+  },
+  "_header_text": {
+    "why": "대소문자를 가리지 않고 찾는 일을 작은 함수로 뺐다",
+    "test": "tests/areas/naver/test_twin_c2b.py::test_reading_a_header"
+  },
+  "_state": {
+    "why": "설정 줄을 직접 읽고 쓰던 것을 바탕의 설정 문으로 바꿨다. 부르는 곳이 없어 없앴다",
+    "test": "tests/areas/naver/test_twin_c2b.py::test_reading_the_last_day"
+  },
+  "read_expiry_date": {
+    "why": "설정 줄을 직접 읽고 쓰던 것을 바탕의 설정 문으로 바꿨다",
+    "test": "tests/areas/naver/test_twin_c2b.py::test_reading_the_last_day"
+  },
+  "set_expiry_date": {
+    "why": "설정 줄을 직접 읽고 쓰던 것을 바탕의 설정 문으로 바꿨다",
+    "test": "tests/areas/naver/test_twin_c2b.py::test_saving_the_last_day"
+  },
+  "_mark_notified": {
+    "why": "설정 줄을 직접 읽고 쓰던 것을 바탕의 설정 문으로 바꿨다",
+    "test": "tests/areas/naver/test_twin_c2b.py::test_when_the_warning_goes_out"
+  },
+  "check_and_notify": {
+    "why": "알림 만들기를 _notify_admins 로, 제목 짓기를 _title 로 나눴다",
+    "test": "tests/areas/naver/test_twin_c2b.py::test_when_the_warning_goes_out"
   }
 }

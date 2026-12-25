@@ -11,19 +11,14 @@ from foms.areas.naver.service.settle_enums import PERIOD_TYPES, SETTLE_DECISION_
 
 
 class SettleCalls:
-    """정산과 부가세 내역 읽기."""
+    """정산과 부가세 내역 읽기.
+
+    한 번에 한 쪽만 받아 네이버가 준 그대로 돌려준다. 금액을 다시 셈하지 않으며, 쪽을 넘기는 일은
+    부르는 쪽이 한다. 토큰을 따로 받지 않고 :meth:`_request` 를 거친다. 토큰 발급 규격을 어기면 발급이
+    시간당 한 번으로 묶이고 정산 호출까지 429 로 막힌다(네이버 공개 토론 #3751 · #3709).
+    """
 
     _request: Callable[..., dict]
-
-    # -- 정산(pay-settle) --------------------------------------------------- #
-    #
-    # 정산 5종은 **읽기 전용 GET** 이고 :meth:`_request` 를 그대로 쓴다. 새 토큰 경로를
-    # 만들지 않는 이유: 토큰 발급 규격을 어긴 앱은 발급이 시간당 1회로 묶이고 그 벌칙이
-    # 정산 API 429 로 번진다(커머스API Discussions #3751/#3709). 이미 규격을 지키는 이
-    # 클라이언트에 얹는 것이 곧 대응책이다.
-    #
-    # 페이지 순회는 호출자(정산 동기화) 몫이다 — 한 쪽만 돌려주고 ``pagination`` 을 원본
-    # 그대로 넘긴다. 응답 금액도 손대지 않는다(재계산 금지).
 
     def get_settle_daily(self, start_date: date, end_date: date, *, page: int = 1,
                          page_size: int = SETTLE_MAX_PAGE_SIZE) -> dict:
@@ -43,21 +38,14 @@ class SettleCalls:
         Raises:
             ValueError: 날짜 타입·페이지 범위가 규격을 벗어날 때.
         """
-        params: dict[str, Any] = {
-            "startDate": self._settle_date(start_date, "start_date"),
-            "endDate": self._settle_date(end_date, "end_date"),
-        }
-        params.update(self._settle_page_params(page, page_size))
+        params = self._settle_period_params(start_date, end_date, page, page_size)
         return self._request("GET", "/v1/pay-settle/settle/daily", params=params)
 
-    def get_settle_cases(self, search_date: date, *,
-                         period_type: str = DEFAULT_SETTLE_PERIOD_TYPE,
-                         settle_type: Optional[str] = None,
-                         settle_decision_type: Optional[str] = None,
-                         order_id: Optional[str] = None,
-                         product_order_id: Optional[str] = None,
-                         page: int = 1,
-                         page_size: int = SETTLE_MAX_PAGE_SIZE) -> dict:
+    def get_settle_cases(
+        self, search_date: date, *, period_type: str = DEFAULT_SETTLE_PERIOD_TYPE, settle_type: Optional[str] = None,
+        settle_decision_type: Optional[str] = None, order_id: Optional[str] = None, product_order_id: Optional[str] = None,
+        page: int = 1, page_size: int = SETTLE_MAX_PAGE_SIZE,
+    ) -> dict:
         """건별 정산 내역 한 쪽을 조회한다(``GET /v1/pay-settle/settle/case``).
 
         **기간 조회를 지원하지 않는다** — 하루(``searchDate``)씩 호출한다(Discussion #3709).
@@ -86,14 +74,11 @@ class SettleCalls:
         )
         return self._request("GET", "/v1/pay-settle/settle/case", params=params)
 
-    def get_settle_commission_details(self, search_date: date, *,
-                                      period_type: str = DEFAULT_SETTLE_PERIOD_TYPE,
-                                      settle_type: Optional[str] = None,
-                                      settle_decision_type: Optional[str] = None,
-                                      order_id: Optional[str] = None,
-                                      product_order_id: Optional[str] = None,
-                                      page: int = 1,
-                                      page_size: int = SETTLE_MAX_PAGE_SIZE) -> dict:
+    def get_settle_commission_details(
+        self, search_date: date, *, period_type: str = DEFAULT_SETTLE_PERIOD_TYPE, settle_type: Optional[str] = None,
+        settle_decision_type: Optional[str] = None, order_id: Optional[str] = None, product_order_id: Optional[str] = None,
+        page: int = 1, page_size: int = SETTLE_MAX_PAGE_SIZE,
+    ) -> dict:
         """수수료 상세 내역 한 쪽을 조회한다(``GET /v1/pay-settle/settle/commission-details``).
 
         파라미터는 건별 정산과 같다. 같은 상품 주문이 ``commissionType`` 별로 여러 줄로
@@ -141,11 +126,7 @@ class SettleCalls:
         Raises:
             ValueError: 날짜 타입·페이지 범위가 규격을 벗어날 때.
         """
-        params: dict[str, Any] = {
-            "startDate": self._settle_date(start_date, "start_date"),
-            "endDate": self._settle_date(end_date, "end_date"),
-        }
-        params.update(self._settle_page_params(page, page_size))
+        params = self._settle_period_params(start_date, end_date, page, page_size)
         return self._request("GET", "/v1/pay-settle/vat/daily", params=params)
 
     def get_vat_cases(self, start_date: date, end_date: date, *, page: int = 1,
@@ -166,12 +147,16 @@ class SettleCalls:
         Raises:
             ValueError: 날짜 타입·페이지 범위가 규격을 벗어날 때.
         """
-        params: dict[str, Any] = {
+        params = self._settle_period_params(start_date, end_date, page, page_size)
+        return self._request("GET", "/v1/pay-settle/vat/case", params=params)
+
+    def _settle_period_params(self, start_date: date, end_date: date, page: int, page_size: int) -> dict:
+        """시작일과 종료일로 묻는 세 호출이 함께 쓰는 요청 칸을 만든다."""
+        return {
             "startDate": self._settle_date(start_date, "start_date"),
             "endDate": self._settle_date(end_date, "end_date"),
+            **self._settle_page_params(page, page_size),
         }
-        params.update(self._settle_page_params(page, page_size))
-        return self._request("GET", "/v1/pay-settle/vat/case", params=params)
 
     def _settle_case_params(self, search_date: date, *, period_type: Optional[str],
                             settle_type: Optional[str], settle_decision_type: Optional[str],
