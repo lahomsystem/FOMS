@@ -74,6 +74,7 @@ BAD = {
     "빈 catch": ("frontend/sample/page.ts", "try { go(); } catch (e) {}\n", "빈 catch"),
     "전역 이름": ("frontend/sample/page.ts", "window.go = 1;\n", "window 에 매단"),
     "옛 크롬에 없는 함수": ("frontend/sample/page.ts", "box.replaceChildren(row);\n", "크롬 86 앞 판에 없는"),
+    "옛 사파리에 없는 함수": ("frontend/sample/page.ts", "const again = structuredClone(row);\n", "사파리 15.4 앞 판에 없는"),
     "회사 칸": (SERVICE, GOOD[SERVICE].replace("sum(prices)", "sum(p.company_id for p in prices)"), "회사 칸을 다룬다"),
     "환경변수": (SERVICE, "import os\n\n" + GOOD[SERVICE] + '\nKEY = os.environ["KEY"]\n', "환경변수를 읽는다"),
     "남의 화면 코드 부르기": ("frontend/sample/page.ts", "import { won } from '../other/lib/won';\n\nexport const go = (): string => won(1);\n", "다른 구역의 화면 코드"),
@@ -127,7 +128,7 @@ def test_a_function_that_has_not_moved_yet_may_be_borrowed(tmp_path: Path, line:
     assert any(says in line for line in lines) if says else not lines, lines
 
 
-@pytest.mark.parametrize("word", ["REV-00", "MULTI-MGR-01", "HB-S1", "T11", "T14-B", "P1-2", "R7-4"])
+@pytest.mark.parametrize("word", ["REV-00", "MULTI-MGR-01", "HB-S1", "T11", "T14-B", "P1-2", "R7-4", "D105", "w5-08"])
 def test_ticket_numbers_are_history(word: str) -> None:
     assert clean_area.HISTORY.search(f"고친 까닭({word}).")
 
