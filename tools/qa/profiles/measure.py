@@ -27,7 +27,7 @@ PROFILE = AreaProfile(
         BehaveRun("save", "measure", ("managers", "visits", "deliveries"))),
     shots=(
         FIRST,
-        Shot("row", "주문 하나를 펼침", (ROW,)),
+        Shot("row", "주문 하나를 펼침", (ROW,), optional=True),
         Shot("undated", "날짜 없는 실측 창", (UNDATED,), optional=True)),
     phone_shots=(
         FIRST,

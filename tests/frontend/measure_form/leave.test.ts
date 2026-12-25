@@ -50,9 +50,13 @@ beforeEach(async () => {
   await load('7', null);
 });
 
-afterEach(() => {
+afterEach(async () => {
+  // 떠난 화면이 다시 보내려고 듣고 있던 것을 다음 시험 전에 거두게 한다.
+  document.body.innerHTML = '';
   setState(null as unknown as OpenOrder);
   leaving.abort();
+  document.dispatchEvent(new Event(SWAPPED));
+  await settle();
   vi.unstubAllGlobals();
   vi.useRealTimers();
 });
@@ -142,6 +146,7 @@ describe('떠나며 하는 저장', () => {
     server.on('PUT /api/orders/7/structured', () => (online ? json({ success: true, mutation_version: 4 }) : cut));
     scheduleAutosave();
     leave();
+    document.body.innerHTML = '<main>다른 화면</main>';
     await settle();
     expect(state?.dirty).toBe(true);
     document.dispatchEvent(new Event(SWAPPED));
@@ -152,5 +157,29 @@ describe('떠나며 하는 저장', () => {
     await settle();
     expect(puts()).toHaveLength(3);
     expect(state?.dirty).toBe(false);
+  });
+
+  it('실측 화면이 다시 열려 있는 동안에는 보내지 않는다', async () => {
+    server.on('PUT /api/orders/7/structured', () => cut);
+    scheduleAutosave();
+    leave();
+    await settle();
+    document.dispatchEvent(new Event(SWAPPED));
+    window.dispatchEvent(new Event('pagehide'));
+    await settle();
+    expect(puts()).toHaveLength(1);
+  });
+
+  it('서버가 계속 거절하면 세 번까지만 다시 보낸다', async () => {
+    server.on('PUT /api/orders/7/structured', () => json({ success: false, message: '저장할 수 없습니다' }, 400));
+    scheduleAutosave();
+    leave();
+    document.body.innerHTML = '<main>다른 화면</main>';
+    await settle();
+    for (let turn = 0; turn < 6; turn += 1) {
+      document.dispatchEvent(new Event(SWAPPED));
+      await settle();
+    }
+    expect(puts()).toHaveLength(4);
   });
 });
