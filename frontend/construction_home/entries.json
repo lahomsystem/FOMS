@@ -1,0 +1,8 @@
+{
+  "screens": {
+    "construction-home": "main.ts"
+  },
+  "styles": {
+    "construction-home.css": "main.css"
+  }
+}
