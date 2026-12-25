@@ -2,6 +2,29 @@
  "area": "없음",
  "files": {},
  "tables": {
+  "ai": {
+   "pairs": {
+    "foms/services/brain/embeddings.py:API_URL → foms/core/ai.py:API_URL": {"old": "e810c437376b3efc", "new": "e810c437376b3efc", "verdict": "같음"},
+    "foms/services/brain/embeddings.py:EmbedUnavailable → foms/core/ai.py:EmbedUnavailable": {"old": "bab21c941cdc2910", "new": "bab21c941cdc2910", "verdict": "주석만 다름"},
+    "foms/services/brain/embeddings.py:KEY_ENV → foms/core/ai.py:VOYAGE_KEY_ENV": {"old": "3c57419d57196720", "new": "6a3a351611e64641", "verdict": "같음"},
+    "foms/services/brain/embeddings.py:MODEL → foms/core/ai.py:MODEL": {"old": "e73a68d715086242", "new": "e73a68d715086242", "verdict": "같음"},
+    "foms/services/brain/embeddings.py:voyage_embedder → foms/core/ai.py:voyage_embedder": {"old": "c9124c7601589ada", "new": "542d58e171b162ab", "verdict": "주석만 다름"},
+    "foms/services/cs_agent/brain.py:SDK_BODY_LOGGERS → foms/core/ai.py:SDK_BODY_LOGGERS": {"old": "e2e063d4af8030b3", "new": "e2e063d4af8030b3", "verdict": "주석만 다름"},
+    "foms/services/cs_agent/brain.py:_NEVER_SENT → foms/core/ai.py:NEVER_SENT": {"old": "4e841660ee90c520", "new": "e48a211c56612e4e", "verdict": "주석만 다름"},
+    "foms/services/cs_agent/brain.py:_body_logging_on → foms/core/ai.py:body_logging_on": {"old": "d59ce017d7179e33", "new": "d59ce017d7179e33", "verdict": "주석만 다름"},
+    "foms/services/cs_agent/brain.py:_default_client → foms/core/ai.py:new_client": {"old": "46fdd42d22d04612", "new": "41877690125e0062", "verdict": "다름"},
+    "foms/services/cs_agent/brain.py:_gevent_ssl → foms/core/ai.py:_gevent_ssl": {"old": "7a74a72882e8aa42", "new": "7a74a72882e8aa42", "verdict": "주석만 다름"}
+   },
+   "reads": {
+    "foms/core/ai.py": "4226976db30141c3",
+    "foms/persistence/brain/vectors.py": "a9447ce248bbdc52",
+    "foms/services/brain/embeddings.py": "6116efd162cd21ac",
+    "foms/services/cs_agent/brain.py": "5a20fb9188ca8761",
+    "foms/services/cs_agent/brain_spend.py": "81381c595f07f4e4"
+   },
+   "rest": {},
+   "text": "fa5fc42bc7564e5e"
+  },
   "auth_event": {
    "pairs": {
     "foms/services/order_date_sync.py:_resolve_event_actor_and_source → foms/core/auth.py:event_actor_and_source": {"old": "cd12bd556876a41d", "new": "58f163a6943d09ce", "verdict": "다름"}
