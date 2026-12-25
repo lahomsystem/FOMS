@@ -170,7 +170,7 @@ index 14941e5d7..1c51940cb 100644
 +  return prev && prev.classList.contains('grip-container') ? prev : null;
  }
 diff --git a/frontend/order_edit/estimate/columns.ts b/frontend/order_edit/estimate/columns.ts
-index 8605e0ad9..1cdf04782 100644
+index 8605e0ad9..54ac17acf 100644
 --- a/frontend/order_edit/estimate/columns.ts
 +++ b/frontend/order_edit/estimate/columns.ts
 @@ -1,6 +1,7 @@
@@ -198,7 +198,7 @@ index 8605e0ad9..1cdf04782 100644
 +let watchingWindow = false;
  
 -function destroyDesktopResizer(table) {
-+function destroyDesktopResizer(table: HTMLElement | null) {
++function destroyDesktopResizer(table: HTMLElement) {
    if (desktopResizer && typeof desktopResizer.destroy === 'function') {
      desktopResizer.destroy();
    }
@@ -274,7 +274,7 @@ index 8605e0ad9..1cdf04782 100644
    const table = getTable();
    if (!table) return;
  
-@@ -180,7 +182,23 @@ function setExportMode(isExporting) {
+@@ -180,7 +182,25 @@ function setExportMode(isExporting) {
    }
  }
  
@@ -289,16 +289,18 @@ index 8605e0ad9..1cdf04782 100644
 +  });
 +}
 +
-+/** 화면을 갈아 끼우면 표와 단추가 새것이므로 앞 화면의 손잡이를 떼고 처음부터 단다. */
++/** 화면을 갈아 끼우면 표와 단추가 새것이므로 앞 화면의 손잡이는 잊고 처음부터 단다. */
  export function startEstimateColumns(): void {
-+  destroyDesktopResizer(null);
++  detachDesktopResizeListener();
++  desktopResizer = null;
++  desktopResizeListener = null;
 +  lastViewportMode = null;
 +  resetBound = false;
 +
    offer('initEstimateTableColumns', initEstimateTableColumns, { forOldScripts: true });
    offer('refreshEstimateTableColumns', refreshEstimateTableColumns, { forOldScripts: true });
    offer('scheduleEstimateColumnRefresh', scheduleEstimateColumnRefresh, { forOldScripts: true });
-@@ -194,11 +212,6 @@ export function startEstimateColumns(): void {
+@@ -194,11 +214,6 @@ export function startEstimateColumns(): void {
      initEstimateTableColumns(true);
    }
  
@@ -1427,6 +1429,274 @@ index a3014bce7..5be6ad64d 100644
 +    openEstimate(view);
    }
  }
+diff --git a/tools/qa/moves/order/R20-e7.script.by_hand.json b/tools/qa/moves/order/R20-e7.script.by_hand.json
+index 0f2c3a2c9..252e63643 100644
+--- a/tools/qa/moves/order/R20-e7.script.by_hand.json
++++ b/tools/qa/moves/order/R20-e7.script.by_hand.json
+@@ -34,5 +34,153 @@
+   "static/js/orders/estimate-preview.js:_captureEstimateDataUrl": {
+     "why": "설정 고치기는 ask 로 묻고, 바깥 라이브러리 싣기는 새 파일의 ensureHtml2canvas 를 부른다.",
+     "test": "tests/frontend/order_edit/e7a.test.ts"
++  },
++  "static/js/orders/estimate-preview.js:_setMobilePreviewUrl": {
++    "why": "화면에 열린 견적서 값을 파일 맨 위에 흩어 두지 않고 한 묶음(view)으로 받는다. 주소를 놓아주는 기능은 모든 브라우저에 있어 있는지 묻지 않는다.",
++    "test": "tests/frontend/order_edit/e7b.test.ts"
++  },
++  "static/js/orders/estimate-preview.js:_setMobileCaptureFallback": {
++    "why": "화면에 열린 견적서 값을 파일 맨 위에 흩어 두지 않고 한 묶음(view)으로 받는다. 보이고 감추는 차례는 같다.",
++    "test": "tests/frontend/order_edit/e7b.test.ts"
++  },
++  "static/js/orders/estimate-preview.js:_applyEstimateViewMode": {
++    "why": "화면에 열린 견적서 값을 파일 맨 위에 흩어 두지 않고 한 묶음(view)으로 받는다. 같은 칸을 두 번 적던 갈래를 합쳤다.",
++    "test": "tests/frontend/order_edit/e7b.test.ts"
++  },
++  "static/js/orders/estimate-preview.js:_refreshMobilePreview": {
++    "why": "화면에 열린 견적서 값을 파일 맨 위에 흩어 두지 않고 한 묶음(view)으로 받는다. 그림을 뜨는 일은 captureForPhone 으로 나눴다.",
++    "test": "tests/frontend/order_edit/e7b.test.ts"
++  },
++  "static/js/orders/estimate-preview.js:_openEstimatePreviewModal": {
++    "why": "화면에 열린 견적서 값을 파일 맨 위에 흩어 두지 않고 한 묶음(view)으로 받는다. 창을 채우고 띄우는 일은 showImage 로 나눴다.",
++    "test": "tests/frontend/order_edit/e7b.test.ts"
++  },
++  "static/js/orders/estimate-preview.js:_setupEstimatePreviewSaveBtn": {
++    "why": "형을 달고 설명글을 쉬운 말로 고쳤다. 단추에 적는 값은 같다.",
++    "test": "tests/frontend/order_edit/e7b.test.ts"
++  },
++  "static/js/orders/estimate-preview.js:_shareEstimateImage": {
++    "why": "이어 부르던 것을 await 로 고쳐 적고 오류 글 고르는 줄을 errorText 로 뺐다. 알림 글은 같다.",
++    "test": "tests/frontend/order_edit/e7b.test.ts"
++  },
++  "static/js/orders/estimate-preview.js:_bindEstimateMobilePreview": {
++    "why": "화면에 열린 견적서 값을 파일 맨 위에 흩어 두지 않고 한 묶음(view)으로 받는다. 누르기와 글쇠가 하는 일은 같다.",
++    "test": "tests/frontend/order_edit/e7b.test.ts"
++  },
++  "static/js/orders/estimate-preview.js:_syncManualRowsToStructured": {
++    "why": "화면에 열린 견적서 값을 파일 맨 위에 흩어 두지 않고 한 묶음(view)으로 받는다. 주문에 적어 두는 값은 같다.",
++    "test": "tests/frontend/order_edit/e7b.test.ts"
++  },
++  "static/js/orders/estimate-preview.js:_scheduleManualRowsSave": {
++    "why": "화면에 열린 견적서 값을 파일 맨 위에 흩어 두지 않고 한 묶음(view)으로 받는다. 고친 표시를 하는 일을 합쳤고, 저장 함수는 불러다 쓰니 있는지 묻지 않는다.",
++    "test": "tests/frontend/order_edit/e7b.test.ts"
++  },
++  "static/js/orders/estimate-preview.js:_renderReadOnlyItemRow": {
++    "why": "되풀이되던 칸 만들기를 appendCell 로 뺐다. 만드는 줄은 같다.",
++    "test": "tests/frontend/order_edit/e7b.test.ts"
++  },
++  "static/js/orders/estimate-preview.js:_renderManualRowsForIndex": {
++    "why": "화면에 열린 견적서 값을 파일 맨 위에 흩어 두지 않고 한 묶음(view)으로 받는다. 줄을 고르는 일도 여기서 한다.",
++    "test": "tests/frontend/order_edit/e7b.test.ts"
++  },
++  "static/js/orders/estimate-preview.js:_renderItems": {
++    "why": "화면에 열린 견적서 값을 파일 맨 위에 흩어 두지 않고 한 묶음(view)으로 받는다. 그리는 차례는 같다.",
++    "test": "tests/frontend/order_edit/e7b.test.ts"
++  },
++  "static/js/orders/estimate-preview.js:_addManualRow": {
++    "why": "화면에 열린 견적서 값을 파일 맨 위에 흩어 두지 않고 한 묶음(view)으로 받는다. 다시 그리고 저장하는 일은 redrawAndSave 로 뺐다.",
++    "test": "tests/frontend/order_edit/e7b.test.ts"
++  },
++  "static/js/orders/estimate-preview.js:_deleteManualRow": {
++    "why": "화면에 열린 견적서 값을 파일 맨 위에 흩어 두지 않고 한 묶음(view)으로 받는다. 다시 그리고 저장하는 일은 redrawAndSave 로 뺐다.",
++    "test": "tests/frontend/order_edit/e7b.test.ts"
++  },
++  "static/js/orders/estimate-preview.js:_updateManualRow": {
++    "why": "화면에 열린 견적서 값을 파일 맨 위에 흩어 두지 않고 한 묶음(view)으로 받는다. 고치는 줄과 칸은 같다.",
++    "test": "tests/frontend/order_edit/e7b.test.ts"
++  },
++  "static/js/orders/estimate-preview.js:_bindManualRows": {
++    "why": "화면에 열린 견적서 값을 파일 맨 위에 흩어 두지 않고 한 묶음(view)으로 받는다. 누르기와 적기가 하는 일은 같다.",
++    "test": "tests/frontend/order_edit/e7b.test.ts"
++  },
++  "static/js/orders/estimate-preview.js:_captureEstimateBlob": {
++    "why": "형을 달고, 주소를 놓아주는 기능은 모든 브라우저에 있어 있는지 묻는 줄을 뺐다.",
++    "test": "tests/frontend/order_edit/e7b.test.ts"
++  },
++  "static/js/orders/estimate-preview.js:_runEstimateChannelPush": {
++    "why": "길어서 보내도 되는지 보기, 보내기, 다 보낸 표시를 나눴다. 묻는 때와 알림 글은 같다.",
++    "test": "tests/frontend/order_edit/e7b.test.ts"
++  },
++  "static/js/orders/estimate-preview.js:_bindChannelPushBtn": {
++    "why": "형을 달고 단추를 찾는 줄을 그에 맞게 고쳤다. 누르면 하는 일은 같다.",
++    "test": "tests/frontend/order_edit/e7b.test.ts"
++  },
++  "static/js/orders/estimate-preview.js:_bindExportBtn": {
++    "why": "화면에 열린 견적서 값을 파일 맨 위에 흩어 두지 않고 한 묶음(view)으로 받는다. 그림을 뜨고 저장하는 일은 exportEstimate 와 saveEstimateImage 로 나눴다.",
++    "test": "tests/frontend/order_edit/e7b.test.ts"
++  },
++  "static/js/orders/estimate-preview.js:window.erpApplyEstimateFactory2Variant": {
++    "why": "화면에 열린 견적서 값을 파일 맨 위에 흩어 두지 않고 한 묶음(view)으로 받는다. 회사와 계좌를 고르는 차례는 같다.",
++    "test": "tests/frontend/order_edit/e7b.test.ts"
++  },
++  "static/js/orders/estimate-preview.js:_afterEstimateRendered": {
++    "why": "화면에 열린 견적서 값을 파일 맨 위에 흩어 두지 않고 한 묶음(view)으로 받는다. 칸 너비 함수는 불러다 쓰니 있는지 묻지 않는다.",
++    "test": "tests/frontend/order_edit/e7b.test.ts"
++  },
++  "static/js/orders/estimate-preview.js:erpLoadEstimatePreview": {
++    "why": "화면에 열린 견적서 값을 파일 맨 위에 흩어 두지 않고 한 묶음(view)으로 받는다. 길어서 받기, 채우기, 단추 켜기를 나눴다.",
++    "test": "tests/frontend/order_edit/e7b.test.ts"
++  },
++  "static/js/orders/estimate-preview.js:window.erpInvalidateEstimateCache": {
++    "why": "화면에 열린 견적서 값을 파일 맨 위에 흩어 두지 않고 한 묶음(view)으로 받는다. 비우는 값은 같다.",
++    "test": "tests/frontend/order_edit/e7b.test.ts"
++  },
++  "static/js/orders/estimate-preview.js:_handleEstimateViewModeChange": {
++    "why": "화면에 열린 견적서 값을 파일 맨 위에 흩어 두지 않고 한 묶음(view)으로 받는다. 아직 열린 견적서가 없으면 아무 일도 하지 않는다.",
++    "test": "tests/frontend/order_edit/e7b.test.ts"
++  },
++  "static/js/orders/estimate-preview.js:_bindEstimateViewModeListener": {
++    "why": "화면을 갈아 끼워도 창 너비와 주문서 고치기는 한 번만 듣는다. 옛것은 갈아 끼울 때마다 듣기가 쌓였다.",
++    "test": "tests/frontend/order_edit/e7b.test.ts"
++  },
++  "static/js/orders/estimate-preview.js:_init": {
++    "why": "화면에 열린 견적서 값을 파일 맨 위에 흩어 두지 않고 한 묶음(view)으로 받는다. 탭을 열 때 하는 일은 openTab 으로, 주문서를 고칠 때 하는 일은 noticeEdit 로 나눴다.",
++    "test": "tests/frontend/order_edit/e7b.test.ts"
++  },
++  "static/js/orders/estimate-table-columns.js:setColumnWidth": {
++    "why": "칸 이름을 형으로 정해 두어 모르는 이름인지 묻는 줄을 뺐다.",
++    "test": "tests/frontend/order_edit/e7b.test.ts"
++  },
++  "static/js/orders/estimate-table-columns.js:applyWidthsToCols": {
++    "why": "너비 묶음은 늘 넘겨받으므로 비었는지 묻는 줄을 뺐다.",
++    "test": "tests/frontend/order_edit/e7b.test.ts"
++  },
++  "static/js/orders/estimate-table-columns.js:collectCurrentWidths": {
++    "why": "칸 이름 목록을 COLUMN_KEYS 하나로 쓴다. 셈은 같다.",
++    "test": "tests/frontend/order_edit/e7b.test.ts"
++  },
++  "static/js/orders/estimate-table-columns.js:applySchemaMinimums": {
++    "why": "칸 이름 목록을 COLUMN_KEYS 하나로 쓴다. 셈은 같다.",
++    "test": "tests/frontend/order_edit/e7b.test.ts"
++  },
++  "static/js/orders/estimate-table-columns.js:loadSavedWidths": {
++    "why": "빈 catch 에 까닭을 적고 형을 달았다. 깨진 글이면 처음 너비를 쓰는 것도 같다.",
++    "test": "tests/frontend/order_edit/e7b.test.ts"
++  },
++  "static/js/orders/estimate-table-columns.js:clearLibrarySessionStore": {
++    "why": "빈 catch 에 까닭을 적었다.",
++    "test": "tests/frontend/order_edit/e7b.test.ts"
++  },
++  "static/js/orders/estimate-table-columns.js:getResizerConstructor": {
++    "why": "손잡이 스크립트의 형을 달고 이름을 한 번만 읽는다.",
++    "test": "tests/frontend/order_edit/e7b.test.ts"
++  },
++  "static/js/orders/estimate-table-columns.js:getGripContainer": {
++    "why": "화면 요소에는 늘 classList 가 있어 있는지 묻는 줄을 뺐다.",
++    "test": "tests/frontend/order_edit/e7b.test.ts"
++  },
++  "static/js/orders/estimate-table-columns.js:viewportTimer": {
++    "why": "시계 번호가 숫자라 처음 값을 null 대신 0 으로 두었다.",
++    "test": "tests/frontend/order_edit/e7b.test.ts"
+   }
+ }
+diff --git a/tools/qa/moves/order/R20-e7.script.json b/tools/qa/moves/order/R20-e7.script.json
+index 53c9b4278..3ebb93b6a 100644
+--- a/tools/qa/moves/order/R20-e7.script.json
++++ b/tools/qa/moves/order/R20-e7.script.json
+@@ -55,58 +55,55 @@
+         "static/js/orders/estimate-preview.js:_captureEstimateDataUrl as captureEstimateDataUrl"
+       ]
+     },
++    "frontend/order_edit/estimate/mobile-preview.ts": {
++      "about": "견적서를 그림으로 떠서 휴대폰 화면과 큰 창에 보인다.",
++      "from": [
++        "static/js/orders/estimate-preview.js:_setMobilePreviewUrl as setImageUrl",
++        "static/js/orders/estimate-preview.js:_setMobileCaptureFallback as showOriginalInstead",
++        "static/js/orders/estimate-preview.js:_applyEstimateViewMode as applyEstimateViewMode",
++        "static/js/orders/estimate-preview.js:_refreshMobilePreview as refreshMobilePreview",
++        "static/js/orders/estimate-preview.js:_openEstimatePreviewModal as openEstimatePreviewModal",
++        "static/js/orders/estimate-preview.js:_setupEstimatePreviewSaveBtn as setupPhotoSaveButton",
++        "static/js/orders/estimate-preview.js:_shareEstimateImage as shareEstimateImage",
++        "static/js/orders/estimate-preview.js:_bindEstimateMobilePreview as bindMobilePreview"
++      ]
++    },
++    "frontend/order_edit/estimate/manual-rows.ts": {
++      "about": "견적서 품목 표를 그리고, 직접 넣은 줄을 더하고 지우고 고친다.",
++      "from": [
++        "static/js/orders/estimate-preview.js:_MANUAL_ROWS_SAVE_DELAY_MS as SAVE_DELAY_MS",
++        "static/js/orders/estimate-preview.js:_syncManualRowsToStructured as keepManualRows",
++        "static/js/orders/estimate-preview.js:_scheduleManualRowsSave as scheduleSave",
++        "static/js/orders/estimate-preview.js:_appendManualRow as appendManualRow",
++        "static/js/orders/estimate-preview.js:_appendAddControlRow as appendAddControlRow",
++        "static/js/orders/estimate-preview.js:_renderReadOnlyItemRow as renderReadOnlyItemRow",
++        "static/js/orders/estimate-preview.js:_renderManualRowsForIndex as renderManualRowsAfter",
++        "static/js/orders/estimate-preview.js:_renderItems as renderItems",
++        "static/js/orders/estimate-preview.js:_addManualRow as addManualRow",
++        "static/js/orders/estimate-preview.js:_deleteManualRow as deleteManualRow",
++        "static/js/orders/estimate-preview.js:_updateManualRow as updateManualRow",
++        "static/js/orders/estimate-preview.js:_bindManualRows as bindManualRows"
++      ]
++    },
++    "frontend/order_edit/estimate/send.ts": {
++      "about": "견적서 그림을 채널톡에 보내거나 파일로 저장한다.",
++      "from": [
++        "static/js/orders/estimate-preview.js:_captureEstimateBlob as captureEstimateBlob",
++        "static/js/orders/estimate-preview.js:_runEstimateChannelPush as pushEstimate",
++        "static/js/orders/estimate-preview.js:_bindChannelPushBtn as bindChannelPushButton",
++        "static/js/orders/estimate-preview.js:_bindExportBtn as bindExportButton"
++      ]
++    },
+     "frontend/order_edit/estimate/preview.ts": {
+-      "about": "견적서를 불러와 화면에 채우고 고친다.",
++      "about": "견적서를 불러와 화면에 채운다.",
+       "from": [
+-        "static/js/orders/estimate-preview.js:_estimateCacheLoaded",
+-        "static/js/orders/estimate-preview.js:_dirty",
+-        "static/js/orders/estimate-preview.js:_paymentInfoVariants",
+-        "static/js/orders/estimate-preview.js:_companyInfoVariants",
+-        "static/js/orders/estimate-preview.js:_lastIsLahom",
+-        "static/js/orders/estimate-preview.js:_lastFactory2",
+-        "static/js/orders/estimate-preview.js:_mobilePreviewBound",
+-        "static/js/orders/estimate-preview.js:_mobilePreviewDataUrl",
+-        "static/js/orders/estimate-preview.js:_mobilePreviewCapturePromise",
+-        "static/js/orders/estimate-preview.js:_mobilePreviewFallbackActive",
+-        "static/js/orders/estimate-preview.js:_estimateItems",
+-        "static/js/orders/estimate-preview.js:_estimateManualRows",
+-        "static/js/orders/estimate-preview.js:_manualRowsBound",
+-        "static/js/orders/estimate-preview.js:_manualRowsSaveTimer",
+-        "static/js/orders/estimate-preview.js:_MANUAL_ROWS_SAVE_DELAY_MS",
+-        "static/js/orders/estimate-preview.js:_setMobilePreviewUrl",
+-        "static/js/orders/estimate-preview.js:_setMobileCaptureFallback",
+-        "static/js/orders/estimate-preview.js:_applyEstimateViewMode",
+-        "static/js/orders/estimate-preview.js:_refreshMobilePreview",
+-        "static/js/orders/estimate-preview.js:_bindEstimatePreviewImageZoom",
+-        "static/js/orders/estimate-preview.js:_openEstimatePreviewModal",
+-        "static/js/orders/estimate-preview.js:_setupEstimatePreviewSaveBtn",
+-        "static/js/orders/estimate-preview.js:_shareEstimateImage",
+-        "static/js/orders/estimate-preview.js:_bindEstimateMobilePreview",
+-        "static/js/orders/estimate-preview.js:_bindEstimateViewModeListener",
+-        "static/js/orders/estimate-preview.js:_handleEstimateViewModeChange",
+-        "static/js/orders/estimate-preview.js:_syncManualRowsToStructured",
+-        "static/js/orders/estimate-preview.js:_setManualRowsDirty",
+-        "static/js/orders/estimate-preview.js:_scheduleManualRowsSave",
+-        "static/js/orders/estimate-preview.js:_getOriginalEstimateItems",
+-        "static/js/orders/estimate-preview.js:_getManualRowsForIndex",
+-        "static/js/orders/estimate-preview.js:_appendManualRow",
+-        "static/js/orders/estimate-preview.js:_appendAddControlRow",
+-        "static/js/orders/estimate-preview.js:_renderReadOnlyItemRow",
+-        "static/js/orders/estimate-preview.js:_renderManualRowsForIndex",
+-        "static/js/orders/estimate-preview.js:_renderItems",
+-        "static/js/orders/estimate-preview.js:_addManualRow",
+-        "static/js/orders/estimate-preview.js:_deleteManualRow",
+-        "static/js/orders/estimate-preview.js:_updateManualRow",
+-        "static/js/orders/estimate-preview.js:_bindManualRows",
+-        "static/js/orders/estimate-preview.js:window.erpApplyEstimateFactory2Variant",
+-        "static/js/orders/estimate-preview.js:_afterEstimateRendered",
+-        "static/js/orders/estimate-preview.js:erpLoadEstimatePreview",
+-        "static/js/orders/estimate-preview.js:window.erpInvalidateEstimateCache",
+-        "static/js/orders/estimate-preview.js:_captureEstimateBlob",
+-        "static/js/orders/estimate-preview.js:_runEstimateChannelPush",
+-        "static/js/orders/estimate-preview.js:_bindChannelPushBtn",
+-        "static/js/orders/estimate-preview.js:_bindExportBtn",
+-        "static/js/orders/estimate-preview.js:_init"
++        "static/js/orders/estimate-preview.js:window.erpApplyEstimateFactory2Variant as applyFactory2",
++        "static/js/orders/estimate-preview.js:_afterEstimateRendered as afterEstimateRendered",
++        "static/js/orders/estimate-preview.js:erpLoadEstimatePreview as loadEstimatePreview",
++        "static/js/orders/estimate-preview.js:window.erpInvalidateEstimateCache as forgetEstimate",
++        "static/js/orders/estimate-preview.js:_handleEstimateViewModeChange as followWidth",
++        "static/js/orders/estimate-preview.js:_bindEstimateViewModeListener as listenOnce",
++        "static/js/orders/estimate-preview.js:_init as openEstimate"
+       ]
+     },
+     "frontend/order_edit/estimate/sheet.ts": {
 diff --git a/frontend/order_edit/estimate/manual-rows.ts b/frontend/order_edit/estimate/manual-rows.ts
 new file mode 100644
 index 000000000..bf3905067
@@ -1615,10 +1885,10 @@ index 000000000..bf3905067
 +}
 diff --git a/frontend/order_edit/estimate/mobile-preview.ts b/frontend/order_edit/estimate/mobile-preview.ts
 new file mode 100644
-index 000000000..85d0da520
+index 000000000..3853d6acd
 --- /dev/null
 +++ b/frontend/order_edit/estimate/mobile-preview.ts
-@@ -0,0 +1,241 @@
+@@ -0,0 +1,239 @@
 +/** 견적서를 그림으로 떠서 휴대폰 화면과 큰 창에 보인다. */
 +import { ask } from '../../shell/hub';
 +import { captureEstimateDataUrl, waitForPreviewImageReady } from './capture';
@@ -1761,8 +2031,6 @@ index 000000000..85d0da520
 +  } catch (err) {
 +    console.error('[estimate-preview] mobile capture error:', err);
 +    showOriginalInstead(view, true, '이미지 미리보기 생성 중 오류가 발생하여 원본 견적서를 표시합니다.');
-+  } finally {
-+    view.capturing = null;
 +  }
 +}
 +
@@ -1778,12 +2046,12 @@ index 000000000..85d0da520
 +    showSection('est-viewport');
 +    return Promise.resolve();
 +  }
-+  view.capturing ??= captureForPhone(view, img);
++  view.capturing ??= captureForPhone(view, img).finally(() => { view.capturing = null; });
 +  return view.capturing;
 +}
 +
 +function showImage(modalEl: HTMLElement, body: HTMLElement, dataUrl: string, { hint, filename }: PreviewOptions): void {
-+  if (!dataUrl) return;
++
 +  body.innerHTML = (hint ? `<p class="text-muted small text-center mb-2">${hint}</p>` : '')
 +    + `<img src="${dataUrl}" alt="견적서" class="img-fluid rounded erp-attachment-preview-img" draggable="false">`;
 +  ask<BindImageZoom>('fomsBindAttachmentPreviewImageZoom')?.(body, { ensureModalReset: ensureEstimatePreviewModalZoomReset });
@@ -2053,3 +2321,736 @@ index 000000000..f93fcb136
 +  const btn = document.querySelector<HTMLButtonElement>('#btn-est-export');
 +  btn?.addEventListener('click', () => { void exportEstimate(view, btn); });
 +}
+diff --git a/tests/frontend/order_edit/e7b-both.ts b/tests/frontend/order_edit/e7b-both.ts
+new file mode 100644
+index 000000000..62cb51161
+--- /dev/null
++++ b/tests/frontend/order_edit/e7b-both.ts
+@@ -0,0 +1,298 @@
++/** 옛 견적서 스크립트를 주문 스크립트와 함께 돌린 화면과 새 코드로 연 화면을 견주는 도우미. */
++import { expect, vi } from 'vitest';
++import confirmScript from '../../../static/js/orders/erp-channel-push-confirm.js?raw';
++import sharedScript from '../../../static/js/orders/erp-order-shared.js?raw';
++import previewScript from '../../../static/js/orders/estimate-preview.js?raw';
++import columnsScript from '../../../static/js/orders/estimate-table-columns.js?raw';
++import { nextTurn } from '../support/turn';
++import { type Paper, paper } from './e3-8-both';
++import { alerts, asked, clean, reset } from './old-shared';
++
++type Answer = unknown;
++
++/** 가짜 서버와 브라우저. 답을 여러 개 주면 차례대로 쓰고 마지막 것을 되풀이한다. */
++export interface World {
++  /** 견적서를 물으면 주는 답. */
++  sheets?: Answer[];
++  /** 주소에 든 글로 고르는 다른 답. */
++  answers?: Record<string, Answer[]>;
++  /** 좁은 화면인지. */
++  phone?: boolean;
++  iphone?: boolean;
++  /** 다른 화면에 끼워 넣은 견적서. */
++  embedded?: boolean;
++  /** 그림을 뜨면 나오는 것. */
++  captures?: ('ok' | 'fail' | 'empty')[];
++  /** 뜬 그림을 화면에 띄우지 못한다. */
++  brokenImage?: boolean;
++  /** 공유 창을 여는 브라우저. */
++  share?: 'ok' | 'no' | 'abort' | 'fail';
++  noResizer?: boolean;
++  loading?: boolean;
++  /** 브라우저에 남겨 둔 칸 너비. */
++  widths?: string;
++}
++
++export interface Desk {
++  shot: (name: string) => void;
++  ready: () => void;
++  /** 본문만 새것으로 바꾸고 스크립트를 다시 싣는다. */
++  swap: (html: string) => Promise<void>;
++  settle: (ms?: number) => Promise<void>;
++  /** 창 너비를 휴대폰이나 PC 로 바꾼다. */
++  turnTo: (phone: boolean) => Promise<void>;
++  /** 마지막에 단 손잡이를 끌어 칸 너비를 바꾼 것처럼 한다. */
++  drag: (key: string, width: number) => void;
++}
++type Step = (desk: Desk) => unknown;
++
++/** 답을 늦게 주려면 이것을 답 자리에 넣고 `give` 를 부른다. 두 쪽이 저마다 새로 만든다. */
++export class Late {
++  give: () => void = () => undefined;
++  constructor(readonly answer: unknown) {}
++  wait(): Promise<unknown> { return new Promise((done) => { this.give = () => done(this.answer); }); }
++}
++export class Broken { constructor(readonly status: number) {} }
++
++const plainBody = (body: unknown) => (body instanceof FormData
++  ? [...body.entries()].map(([name, value]) => [name, typeof value === 'string' ? value : [value.name, value.size, value.type]])
++  : body);
++
++function fetchFrom(world: World) {
++  const left = Object.entries({ '/estimate-preview': world.sheets ?? [], ...world.answers }).map(([part, all]) => ({ part, answers: [...all] as unknown[] }));
++  return async (url: string, options?: RequestInit) => {
++    asked.push(['fetch', String(url), options?.method ?? 'GET', plainBody(options?.body)]);
++    if (/^(blob|data):/.test(url)) return new Response(new Blob(['그림'], { type: 'image/png' }));
++    const found = left.find(({ part }) => String(url).includes(part))?.answers ?? [];
++    let next = found.length > 1 ? found.shift() : found[0] ?? { success: true };
++    if (next instanceof Error) throw next;
++    if (next instanceof Broken) return new Response('{}', { status: next.status });
++    if (next instanceof Late) next = await next.wait();
++    return new Response(JSON.stringify(next));
++  };
++}
++
++let made = 0;
++let phone = false;
++let watchers: (() => void)[] = [];
++let grip: { options: { onResize: () => void }; table: HTMLElement } | null = null;
++
++/** 공용 손잡이 스크립트처럼 표 앞에 손잡이 칸을 두고 창 크기를 듣는다. */
++class FakeResizer {
++  onResize = () => { asked.push(['손잡이 맞춤']); };
++  constructor(table: HTMLElement, options: { onResize: () => void }) {
++    asked.push(['손잡이 닮', JSON.stringify(options)]);
++    table.insertAdjacentHTML('beforebegin', '<div class="grip-container"></div>');
++    window.addEventListener('resize', this.onResize);
++    grip = { options, table };
++  }
++  destroy() { asked.push(['손잡이 뗌']); }
++}
++
++function fakeImages(world: World): void {
++  const results = [...world.captures ?? []];
++  const canvas = { width: 1400, height: 2000, toBlob: (done: (blob: Blob) => void) => done(new Blob(['그림'], { type: 'image/png' })), toDataURL: () => 'data:image/png;base64,AAAA' };
++  const html2canvas = async (page: HTMLElement) => {
++    asked.push(['그림 뜸', page.outerHTML]);
++    const result = results.shift() ?? 'ok';
++    if (result === 'fail') throw new Error('못 뜸');
++    return result === 'empty' ? { ...canvas, toBlob: (done: (blob: Blob) => void) => done(new Blob([])) } : canvas;
++  };
++  Reflect.set(window, 'html2canvas', html2canvas);
++  made = 0;
++  vi.spyOn(URL, 'createObjectURL').mockImplementation(() => { made += 1; return `blob:${made}`; });
++  vi.spyOn(URL, 'revokeObjectURL').mockImplementation((url) => { asked.push(['놓아줌', url]); });
++  vi.spyOn(HTMLImageElement.prototype, 'complete', 'get').mockReturnValue(true);
++  vi.spyOn(HTMLImageElement.prototype, 'naturalWidth', 'get').mockReturnValue(world.brokenImage ? 0 : 10);
++  vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function clicked(this: HTMLAnchorElement) {
++    asked.push(['내려받음', this.download, this.getAttribute('href')]);
++  });
++}
++
++function fakeShare(kind: World['share']): void {
++  if (!kind) return;
++  const share = async ({ files, title }: { files: File[]; title: string }) => {
++    asked.push(['공유', files.map((file) => [file.name, file.type]), title]);
++    if (kind === 'abort') throw Object.assign(new Error('닫음'), { name: 'AbortError' });
++    if (kind === 'fail') throw new Error('공유 안 됨');
++  };
++  Object.defineProperty(navigator, 'share', { configurable: true, value: share });
++  Object.defineProperty(navigator, 'canShare', { configurable: true, value: () => kind !== 'no' });
++}
++
++function fakeScreen(world: World): void {
++  phone = !!world.phone;
++  watchers = [];
++  grip = null;
++  Reflect.set(window, 'innerWidth', phone ? 390 : 1400);
++  window.matchMedia = ((query: string) => ({
++    get matches() { return query.includes('max-width: 991') ? phone : !phone; },
++    addEventListener: (_: string, heard: () => void) => { watchers.push(heard); },
++    removeEventListener: () => undefined,
++  })) as unknown as typeof window.matchMedia; // noqa: FOMS1 — 쓰는 칸만 있는 가짜다
++  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(700);
++  if (world.iphone) vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('iPhone');
++  if (!world.noResizer) Reflect.set(window, 'ColumnResizer', FakeResizer);
++  localStorage.clear();
++  sessionStorage.setItem('erp-estimate-items-table', '낡은 너비');
++  if (world.widths !== undefined) localStorage.setItem('foms.estimatePane.columnWidths.v1', world.widths);
++}
++
++const modalOf = (el: Element) => ({
++  show: () => { asked.push(['창 띄움', el.id]); },
++  hide: () => { asked.push(['창 닫음', el.id]); el.dispatchEvent(new Event('hidden.bs.modal')); },
++});
++
++function fakes(world: World): void {
++  vi.useFakeTimers({
++    now: new Date(2026, 2, 5, 9, 20, 7),
++    toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'requestAnimationFrame', 'cancelAnimationFrame', 'Date'],
++  });
++  vi.spyOn(Math, 'random').mockReturnValue(0.123456789);
++  for (const name of ['warn', 'error'] as const) {
++    vi.spyOn(console, name).mockImplementation((...words) => { asked.push([name, ...words.map(String)]); });
++  }
++  vi.stubGlobal('fetch', fetchFrom(world));
++  vi.spyOn(document, 'readyState', 'get').mockReturnValue(world.loading ? 'loading' : 'interactive');
++  fakeImages(world);
++  fakeShare(world.share);
++  fakeScreen(world);
++  const page = {
++    flatpickr: () => undefined,
++    ErpDateMulti: { attach: () => ({ selectedDates: [], open: () => undefined, setDate: () => undefined, clear: () => undefined, redraw: () => undefined, formatDate: () => '' }) },
++    bootstrap: { Modal: Object.assign(function Modal(el: Element) { return modalOf(el); }, { getInstance: modalOf, getOrCreateInstance: modalOf }) },
++    fomsBindAttachmentPreviewImageZoom: (body: HTMLElement, hooks: { ensureModalReset: () => void }) => { asked.push(['확대', body.id]); hooks.ensureModalReset(); },
++    fomsBindAttachmentPreviewModalZoomReset: (modal: HTMLElement, body: string) => { asked.push(['확대 되돌림', modal.id, body]); },
++  };
++  for (const [name, value] of Object.entries(page)) Reflect.set(window, name, value);
++}
++
++/** 문서와 창에 건 듣기는 다음 판에 남지 않게 적어 두었다가 뗀다. */
++function watchListeners(): () => void {
++  const bound: [EventTarget, Parameters<EventTarget['addEventListener']>][] = [];
++  for (const target of [document, window] as EventTarget[]) {
++    const real = target.addEventListener.bind(target);
++    vi.spyOn(target, 'addEventListener').mockImplementation((...given: Parameters<EventTarget['addEventListener']>) => {
++      bound.push([target, given]);
++      real(...given);
++    });
++  }
++  return () => { for (const [target, [kind, heard, options]] of bound) target.removeEventListener(kind, heard, options); };
++}
++
++function look(name: string) {
++  const cells = [...document.querySelectorAll<HTMLInputElement>('input, select, textarea, button')];
++  return {
++    name,
++    html: document.body.innerHTML,
++    cells: cells.map((cell) => [cell.id, cell.value, cell.disabled, cell.hidden]),
++    asked: [...asked],
++    alerts: [...alerts],
++    seen: Reflect.get(window, '__erpLastStructuredData') as unknown,
++    widths: localStorage.getItem('foms.estimatePane.columnWidths.v1'),
++    oldWidths: sessionStorage.getItem('erp-estimate-items-table'),
++  };
++}
++
++// 진짜 화면에서는 맨 바깥 함수가 저절로 window 에 올라간다. 여기서는 함수 안에서 돌리므로 직접 올린다.
++const oldPage = [confirmScript, sharedScript, 'window.erpSaveStructured = erpSaveStructured;', previewScript, columnsScript].join('\n;');
++const runOld = () => { new Function(oldPage)(); };
++
++/** 시작 파일은 화면을 갈아 끼워도 처음 돈 묶음을 이어 쓴다. */
++async function openNew(): Promise<() => void> {
++  vi.resetModules();
++  const { startPushConfirm } = await import('../../../frontend/order_edit/panels/push-confirm');
++  const { startErpOrderShared } = await import('../../../frontend/order_edit/shared/start');
++  const { startEstimatePreview } = await import('../../../frontend/order_edit/estimate/preview');
++  const { startEstimateColumns } = await import('../../../frontend/order_edit/estimate/columns');
++  return () => { startPushConfirm(); startErpOrderShared(); startEstimatePreview(); startEstimateColumns(); };
++}
++
++async function run(html: string, step: Step, world: World, kind: 'old' | 'new') {
++  clean();
++  document.body.className = world.embedded ? 'foms-edit-embedded' : '';
++  const start = kind === 'old' ? runOld : await openNew();
++  fakes(world);
++  const unbind = watchListeners();
++  document.body.innerHTML = html;
++  const shots: ReturnType<typeof look>[] = [];
++  const settle = async (ms = 100) => {
++    for (let turn = 0; turn < 4; turn += 1) await nextTurn();
++    await vi.advanceTimersByTimeAsync(ms);
++    for (let turn = 0; turn < 4; turn += 1) await nextTurn();
++  };
++  const desk: Desk = {
++    shot: (name) => { shots.push(structuredClone(look(name))); },
++    ready: () => { document.dispatchEvent(new Event('DOMContentLoaded')); },
++    swap: async (next) => {
++      document.body.innerHTML = next;
++      start();
++      document.dispatchEvent(new Event('foms:main-content-swapped'));
++      await settle();
++    },
++    settle,
++    turnTo: async (next) => {
++      phone = next;
++      Reflect.set(window, 'innerWidth', phone ? 390 : 1400);
++      for (const heard of watchers) heard();
++      window.dispatchEvent(new Event('resize'));
++      await settle(400);
++    },
++    drag: (key, width) => {
++      grip!.table.querySelector<HTMLElement>(`col[data-col-key="${key}"]`)!.style.width = `${width}px`;
++      grip!.options.onResize();
++    },
++  };
++  try {
++    start();
++    desk.shot('실음');
++    await step(desk);
++    await settle();
++    desk.shot('끝');
++    return { shots, asked: [...asked], alerts: [...alerts], watching: watchers.length };
++  } finally {
++    unbind();
++    vi.clearAllTimers();
++    vi.useRealTimers();
++    for (const name of ['share', 'canShare']) Reflect.deleteProperty(navigator, name);
++    reset();
++  }
++}
++
++/** 같은 화면에서 옛것과 새것을 차례로 돌려 견주고 새것의 결과를 준다. */
++export async function same(html: string, step: Step, world: () => World = () => ({})) {
++  const before = await run(html, step, world(), 'old');
++  const after = await run(html, step, world(), 'new');
++  expect(after.shots).toEqual(before.shots);
++  return { ...after, text: JSON.stringify(after.shots) };
++}
++
++/** 옛것과 새것을 돌려 결과만 준다. 일부러 달라진 것을 볼 때 쓴다. */
++export const each = async (html: string, step: Step, world: () => World = () => ({})) => ({
++  before: await run(html, step, world(), 'old'),
++  after: await run(html, step, world(), 'new'),
++});
++
++const HIDDEN = 'erp-est-hidden';
++const marks = (tag: string, names: string) => names.split(' ').map((name) => `<${tag} id="est-${name}"></${tag}>`).join('');
++const KEYS = ['name', 'spec', 'color', 'qty', 'amount'];
++
++/** 견적서 칸. 고치기 전 템플릿에서 스크립트가 만지는 칸만 둔다. */
++export const pane = `
++<button id="erp-estimate-tab"></button>
++<input id="erp-free-input-text"><input id="erp-free-input-amount"><input id="erp-other"><input id="erp-field" data-erp="x">
++<div id="est-toolbar" class="${HIDDEN}"><button id="btn-est-reset-column-widths"></button>
++  <button id="btn-est-channel-push" class="erp-pro-btn--primary" disabled>보내기</button><button id="btn-est-export" disabled>저장</button></div>
++<div id="est-loading" class="${HIDDEN}"></div><div id="est-empty" class="${HIDDEN}"><p id="est-empty-msg">비었다</p></div>
++<div id="est-mobile-preview" class="${HIDDEN}"><img id="est-mobile-preview-img"></div>
++<div id="est-mobile-preview-fallback" class="${HIDDEN}"><p id="est-mobile-preview-fallback-msg"></p></div>
++<div id="est-viewport" class="${HIDDEN}"><div id="est-document"><img id="est-logo-img"><img id="est-stamp-img">
++  ${marks('span', 'estimate-number company-name company-ceo company-biznum company-address company-industry company-phone company-center customer-name customer-phone site-address estimate-date construction-date manager-name manager-phone')}
++  <table id="erp-estimate-items-table"><colgroup>${KEYS.map((key) => `<col data-col-key="${key}">`).join('')}</colgroup>
++    <thead><tr>${KEYS.map((key) => `<th data-col-key="${key}"></th>`).join('')}</tr></thead>
++    <tbody id="est-items-tbody"><tr id="est-items-empty"><td></td></tr></tbody></table>
++  ${marks('div', 'pay-accounts pay-notice total-amount free-input-rows deposit-row deposit-amount discount-row discount-amount balance-amount created-date legal-notice')}
++</div></div>
++<div id="erpEstimatePreviewModal"><div id="erp-estimate-preview-body"></div><button id="btn-est-preview-save" hidden>사진에 저장</button></div>`;
++
++export const page = (more: Paper = {}, inside = pane) => paper({ ...more, more: inside });
+diff --git a/tests/frontend/order_edit/e7b.test.ts b/tests/frontend/order_edit/e7b.test.ts
+new file mode 100644
+index 000000000..ea76c4d42
+--- /dev/null
++++ b/tests/frontend/order_edit/e7b.test.ts
+@@ -0,0 +1,423 @@
++// @vitest-environment happy-dom
++/** 견적서 불러오기 · 직접 넣은 줄 · 그림 뜨기 · 보내기 · 칸 너비가 옛 스크립트와 같은지 본다. */
++import { expect, it } from 'vitest';
++import { asked } from './old-shared';
++import { el, press, put } from './e3-8-both';
++import { Broken, Late, type Desk, type World, each, page, pane, same } from './e7b-both';
++
++const company = (name: string) => ({ name, ceo: '홍길동', business_number: '000-00-00000', address: '서울 어딘가 1', phone: '02-000-0000', customer_center: '1500-0000' });
++const bank = (name: string) => ({ bank: name, account: '000-000', holder: '홍길동', notice: '입금 안내' });
++const item = (name: string, more: object = {}) => ({ product_name: name, spec: '2400*600', color: '흰색', quantity: 2, amount: 500000, ...more });
++const row = (id: string, after: number) => ({ id, after_index: after, product_name: `줄 ${id}`, spec: '가', color: '나', quantity: '1', amount: '10', affects_total: false });
++const sheet = (more: object = {}) => ({
++  success: true,
++  data: {
++    estimate_number: 'E-1', is_lahom: true, factory2: false, customer_name: '이영희', customer_phone: '010-0000-0000', site_address: '서울 어딘가 2',
++    company_info: company('가 회사'), company_info_variants: { default: company('가 회사'), factory2: company('나 회사') },
++    payment_info: bank('가은행'), payment_info_variants: { default: bank('가은행'), factory2: bank('나은행') },
++    items: [item('붙박이장'), item('신발장', { amount: 0, unit_price: 7000 }), item('', { spec: '', color: '', quantity: 0, amount: 0 })],
++    estimate_preview: { manual_rows: [row('a', -1), row('b', 0)] },
++    total_amount: 1000000, deposit_amount: 100000, balance_amount: 900000, ...more,
++  },
++});
++const world = (more: World = {}) => () => ({ sheets: [sheet()], ...more });
++const saved = { success: true, mutation_version: 3, structured_data: { parties: { customer: { name: '이영희' } }, items: [] } };
++
++/** 주문을 다 읽은 다음 견적서 탭을 연다. */
++const showTab = async (desk: Desk, ms = 100) => { el('#erp-estimate-tab').dispatchEvent(new Event('shown.bs.tab')); await desk.settle(ms); };
++const open = (step: (desk: Desk) => unknown = () => undefined) => async (desk: Desk) => {
++  await desk.settle(500);
++  await showTab(desk);
++  desk.shot('견적서 엶');
++  await step(desk);
++};
++const fetched = (all: unknown[], part: string) => all.filter((one) => JSON.stringify(one).startsWith(`["fetch","`) && JSON.stringify(one).includes(part)).length;
++const named = (all: unknown[], name: string) => all.filter((one) => (one as unknown[])[0] === name);
++const last = <T>({ shots }: { shots: T[] }) => shots[shots.length - 1];
++const nameCustomer = (name = '이영희') => { el('#erp-customer-name').value = name; };
++
++it('견적서를 받아 채우고, 다시 열면 받지 않는다', async () => {
++  const result = await same(page(), open(async (desk) => { await showTab(desk); desk.shot('다시 엶'); }), world());
++  expect(result.text).toContain('가 회사');
++  expect(result.text).toContain('₩7,000');
++  expect(fetched(result.asked, '/estimate-preview')).toBe(1);
++});
++
++it('빈 견적서도 채우고 품목이 없으면 줄 더하기 단추만 둔다', async () => {
++  for (const answer of [{ success: true, data: {} }, { success: true }, sheet({ items: [], estimate_preview: null, company_info: null }),
++    sheet({ items: [], estimate_preview: { manual_rows: [row('a', -1)] } }), sheet({ items: [item('손', { source: 'manual', id: 'm' }), item('장')], estimate_preview: null })]) {
++    await same(page(), open(), world({ sheets: [answer] }));
++  }
++});
++
++it('받지 못하면 까닭을 보이고 다시 열면 다시 받는다', async () => {
++  for (const [bad, words] of [[new Broken(500), '비었다'], [{ success: false, error: '권한이 없습니다.' }, '권한이 없습니다.'],
++    [{ success: false }, '견적서 데이터를 불러올 수 없습니다.'], [new Error('끊김'), 'fetch error']] as const) {
++    const result = await same(page(), open(async (desk) => { await showTab(desk); desk.shot('다시 엶'); }), world({ sheets: [bad, sheet()] }));
++    expect(result.text).toContain(words);
++    expect(fetched(result.asked, '/estimate-preview')).toBe(2);
++  }
++});
++
++it('아직 저장하지 않은 주문 · 주문서를 쓰지 않는 화면 · 탭이나 견적서가 없는 화면', async () => {
++  for (const html of [page({ id: 0 }), page({ id: 0, draft: true }), page({ enabled: false })]) {
++    expect(fetched((await same(html, open(), world())).asked, '/estimate-preview')).toBe(0);
++  }
++  await same(page({}, '<p>견적서 없음</p>'), (desk) => desk.settle(), world());
++  await same(page({}, '<button id="erp-estimate-tab"></button>'), open(), world());
++});
++
++it('문서를 아직 읽는 중이면 다 읽은 뒤에 붙는다', async () => {
++  await same(page(), async (desk) => { await showTab(desk); desk.shot('읽는 중'); desk.ready(); await open()(desk); }, world({ loading: true }));
++});
++
++it('주문서를 고치고 열면 먼저 저장하고, 손님 이름이 없으면 저장하지 않는다', async () => {
++  for (const [name, times] of [['이영희', 1], ['  ', 0]] as const) {
++    const result = await same(page(), open(async (desk) => {
++      asked.length = 0;
++      put('#erp-other', '1');
++      await showTab(desk);
++      desk.shot('상관없는 칸');
++      expect(fetched(asked, '/estimate-preview')).toBe(0);
++      for (const id of ['#erp-free-input-text', '#erp-free-input-amount', '#erp-field']) {
++        nameCustomer(name);
++        put(id, '2');
++        await showTab(desk, 3000);
++        desk.shot(id);
++      }
++    }), world({ answers: { '/structured': [saved] } }));
++    expect(fetched(result.asked, '/estimate-preview')).toBe(3);
++    expect(result.asked.filter((one) => /structured","(PUT|POST|PATCH)/.test(JSON.stringify(one))).length > 0).toBe(times > 0);
++  }
++});
++
++it('저장이 막혀도 서버에 있던 견적서를 보인다', async () => {
++  const result = await same(page(), open(async (desk) => {
++    nameCustomer();
++    put('#erp-field', '2');
++    await showTab(desk, 5000);
++  }), world({ answers: { '/structured': [saved, new Error('끊김')] } }));
++  expect(fetched(result.asked, '/estimate-preview')).toBeGreaterThan(1);
++});
++
++it('제2공장으로 바꾸면 회사와 계좌만 바뀌고, 받아 둔 것을 잊으면 다시 받는다', async () => {
++  const call = (name: string, ...given: unknown[]) => (Reflect.get(window, name) as (...all: unknown[]) => void)(...given);
++  const step = open(async (desk) => {
++    for (const [name, on] of [['erpApplyEstimateFactory2Variant', true], ['erpApplyEstimatePaymentVariant', false], ['erpApplyEstimateFactory2Variant', 1]] as const) {
++      call(name, on);
++      desk.shot(`${name} ${on}`);
++    }
++    call('erpInvalidateEstimateCache');
++    call('erpApplyEstimateFactory2Variant', false);
++    desk.shot('잊음');
++    await showTab(desk);
++  });
++  const result = await same(page(), step, world());
++  expect(result.text).toContain('나은행');
++  expect(fetched(result.asked, '/estimate-preview')).toBe(2);
++  await same(page(), step, world({ sheets: [sheet({ is_lahom: false, factory2: true, company_info_variants: null, payment_info_variants: null })] }));
++});
++
++it('끼워 넣은 견적서는 탭을 열지 않아도 한 번 받고 넓은 견적서를 보인다', async () => {
++  const alone = await same(page(), (desk) => desk.settle(500), world({ embedded: true, phone: true }));
++  expect(fetched(alone.asked, '/estimate-preview')).toBe(1);
++  await same(page(), async (desk) => { await showTab(desk, 10); await desk.settle(500); }, world({ embedded: true }));
++});
++
++it('줄을 더하고 고치고 지우면 잠깐 뒤 한 번 저장한다', async () => {
++  const result = await same(page(), open(async (desk) => {
++    nameCustomer();
++    asked.length = 0;
++    press('[data-est-add-after-index="1"] i');
++    await desk.settle(100);
++    desk.shot('더함');
++    put('.erp-est-manual-row[data-est-manual-id^="mr_"] [data-est-manual-field="product_name"]', '새 줄');
++    put('[data-est-manual-id="a"] [data-est-manual-field="spec"]', '3000');
++    desk.shot('고침');
++    await desk.settle(550);
++    desk.shot('아직');
++    expect(fetched(asked, '/structured')).toBe(0);
++    await desk.settle(3000);
++    desk.shot('저장');
++    press('[data-est-delete-manual-id="b"]');
++    desk.shot('지움');
++    press('#est-items-empty');
++    await desk.settle(3000);
++    await showTab(desk, 3000);
++  }), world({ answers: { '/structured': [saved] } }));
++  expect(result.text).toContain('새 줄');
++  expect(result.shots.find((shot) => shot.name === '지움')?.html).not.toContain('data-est-manual-id="b"');
++});
++
++it('맨 위 더하기 단추 · 저장이 안 될 때', async () => {
++  await same(page(), open(async (desk) => {
++    nameCustomer();
++    press('[data-est-add-after-index="-1"]');
++    await desk.settle(5000);
++  }), world({ sheets: [sheet({ items: [], estimate_preview: null })], answers: { '/structured': [saved, new Error('끊김')] } }));
++});
++
++it('휴대폰에서는 그림을 떠서 보이고 누르면 크게 보인다', async () => {
++  const result = await same(page(), open(async (desk) => {
++    press('#est-mobile-preview');
++    desk.shot('크게');
++    for (const key of ['a', 'Enter', ' ']) {
++      const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
++      el('#est-mobile-preview').dispatchEvent(event);
++      expect(event.defaultPrevented).toBe(key !== 'a');
++    }
++    desk.shot('글쇠');
++    put('#erp-field', '2');
++    desk.shot('고쳐서 버림');
++    press('#est-mobile-preview');
++    await desk.settle();
++    desk.shot('새로 떠서 크게');
++    await showTab(desk);
++  }), world({ phone: true }));
++  expect(last(result)?.html).toContain('blob:');
++  expect(named(result.asked, '창 띄움')).toHaveLength(4);
++});
++
++it('그림을 뜨지 못하면 까닭을 적고 견적서를 그대로 보인다', async () => {
++  for (const [more, words] of [[{ captures: ['fail', 'ok'] }, '만들 수 없어'], [{ brokenImage: true }, '표시 중 오류']] as [World, string][]) {
++    const result = await same(page(), open(async (desk) => {
++      press('#est-mobile-preview');
++      await desk.settle();
++      desk.shot('누름');
++      await desk.turnTo(false);
++      desk.shot('넓힘');
++      await desk.turnTo(true);
++    }), world({ phone: true, ...more }));
++    expect(result.shots[1]?.html).toContain(words);
++  }
++});
++
++it('그림을 뜨는 동안 다시 열어도 한 번만 뜬다', async () => {
++  const result = await same(page(), open(async (desk) => {
++    asked.length = 0;
++    press('#est-mobile-preview');
++    el('#erp-estimate-tab').dispatchEvent(new Event('shown.bs.tab'));
++    el('#erp-estimate-tab').dispatchEvent(new Event('shown.bs.tab'));
++    await desk.settle();
++  }), world({ phone: true }));
++  expect(named(result.asked, '그림 뜸')).toHaveLength(1);
++});
++
++it('아이폰은 견적서를 보이고 그림을 미리 뜨지 않는다', async () => {
++  const result = await same(page(), open(async (desk) => { press('#est-mobile-preview'); await desk.settle(); }), world({ phone: true, iphone: true }));
++  expect(named(result.asked, '그림 뜸')).toHaveLength(0);
++});
++
++it('창 너비를 바꾸면 견적서와 그림이 서로 바뀐다', async () => {
++  const result = await same(page(), async (desk) => {
++    await desk.settle(500);
++    await desk.turnTo(true);
++    desk.shot('받기 전');
++    await desk.turnTo(false);
++    await showTab(desk);
++    for (const phone of [true, false]) { await desk.turnTo(phone); desk.shot(`좁음 ${phone}`); }
++  }, world());
++  expect(named(result.asked, '그림 뜸')).toHaveLength(1);
++});
++
++const exportNow = open(async (desk) => {
++  press('#btn-est-export');
++  desk.shot('저장 중');
++  await desk.settle();
++  desk.shot('저장됨');
++  await desk.settle(1500);
++});
++
++it('PC 는 그림 파일로 내려받는다', async () => {
++  const result = await same(page(), exportNow, world());
++  expect(named(result.asked, '내려받음')).toHaveLength(1);
++  expect(named(result.asked, '놓아줌')).toHaveLength(1);
++  expect((await same(page(), exportNow, world({ captures: ['fail'] }))).alerts).toEqual(['이미지 저장 중 오류가 발생했습니다.\n이미지 생성 실패']);
++  const gone = open(async (desk) => { el('#est-document').remove(); press('#btn-est-export'); await desk.settle(); });
++  expect((await same(page(), gone, world())).alerts).toEqual(['견적서가 로드되지 않았습니다.']);
++  const numbered = open(async (desk) => { el('#est-estimate-number').textContent = '  '; press('#btn-est-export'); await desk.settle(); });
++  expect(JSON.stringify((await same(page(), numbered, world())).asked)).toContain('견적서.png');
++});
++
++it('아이폰은 창에 띄우고 사진에 저장 단추로 공유한다', async () => {
++  const share = open(async (desk) => {
++    for (let turn = 0; turn < 2; turn += 1) {
++      press('#btn-est-export');
++      await desk.settle();
++      desk.shot('창');
++      press('#btn-est-preview-save');
++      desk.shot('누름');
++      await desk.settle();
++      desk.shot('공유');
++    }
++    delete el('#btn-est-preview-save').dataset.estImageUrl;
++    press('#btn-est-preview-save');
++  });
++  const alerts: unknown[] = [];
++  for (const kind of ['ok', 'no', 'abort', 'fail', undefined] as const) {
++    const result = await same(page(), share, world({ phone: true, iphone: true, ...(kind ? { share: kind } : {}) }));
++    alerts.push(result.alerts.length);
++    expect(result.text).toContain(kind ? '공유 시트' : '길게 눌러');
++    expect(named(result.asked, '공유')).toHaveLength(kind === 'no' || !kind ? 0 : 2);
++  }
++  expect(alerts).toEqual([0, 2, 0, 2, 0]);
++  expect((await same(page(), exportNow, world({ phone: true, iphone: true, captures: ['fail'] }))).text).toContain('캡처가 지연되어');
++});
++
++const push = open(async (desk) => {
++  press('#btn-est-channel-push');
++  desk.shot('보내는 중');
++  await desk.settle();
++  desk.shot('보냄');
++  await desk.settle(3100);
++});
++
++it('채널톡에 보내고 3초 뒤 단추를 되돌린다', async () => {
++  const result = await same(page(), push, world({ answers: { '/push-estimate': [{ success: true, base_mutation_version: 1, mutation_version: 2 }] } }));
++  expect(fetched(result.asked, '/push-estimate')).toBe(1);
++  expect(result.text).toContain('전송완료');
++  for (const [answer, words] of [[{ success: false, error: '방이 없습니다.' }, '방이 없습니다.'], [{ success: false, message: '안 됨' }, '안 됨'],
++    [{ success: false }, '알 수 없는 오류'], [new Error('끊김'), '끊김']] as const) {
++    expect(String((await same(page(), push, world({ answers: { '/push-estimate': [answer] } }))).alerts)).toContain(words);
++  }
++  expect(String((await same(page(), push, world({ captures: ['fail'] }))).alerts)).toContain('견적서 이미지 생성 실패');
++  expect(String((await same(page(), push, world({ captures: ['empty'], answers: { '/push-estimate': [{ success: true }] } }))).alerts)).toBe('');
++});
++
++it('저장하지 않은 주문과 견적서가 없는 화면은 보내지 않는다', async () => {
++  for (const html of [page({ id: 0 }), page({ id: 7, draft: true })]) {
++    const result = await same(html, async (desk) => { await desk.settle(500); el<HTMLButtonElement>('#btn-est-channel-push').disabled = false; press('#btn-est-channel-push'); await desk.settle(); }, world());
++    expect(fetched(result.asked, '/push-estimate')).toBe(0);
++    expect(result.alerts).toHaveLength(1);
++  }
++  const gone = open(async (desk) => { el('#est-document').remove(); press('#btn-est-channel-push'); await desk.settle(); });
++  expect((await same(page(), gone, world())).alerts).toEqual(['견적서가 로드되지 않았습니다.']);
++});
++
++const REFUSED = { success: false, error: '재전송 시 변경 내용을 적어 주세요.' };
++const answerNote = async (desk: Desk, note: string) => {
++  put('#erp-channel-push-resend-note', note);
++  if (note) press('#erp-channel-push-resend-send-btn');
++  else el('#erpChannelPushResendModal').dispatchEvent(new Event('hidden.bs.modal'));
++  await desk.settle();
++};
++
++it('전에 보낸 적이 있으면 바뀐 내용을 먼저 묻는다', async () => {
++  for (const note of ['색을 바꿈', '']) {
++    const result = await same(page(), open(async (desk) => {
++      press('#btn-est-channel-push');
++      await desk.settle(3500);
++      press('#btn-est-channel-push');
++      await desk.settle();
++      desk.shot('물음');
++      await answerNote(desk, note);
++    }), world({ answers: { '/push-estimate': [{ success: true }] } }));
++    expect(fetched(result.asked, '/push-estimate')).toBe(note ? 2 : 1);
++  }
++});
++
++it('다른 사람이 먼저 보냈으면 바뀐 내용을 묻고 한 번만 다시 보낸다', async () => {
++  for (const [answers, note, times] of [[[REFUSED, { success: true }], '색을 바꿈', 2], [[REFUSED], '색을 바꿈', 2], [[REFUSED], '', 1]] as const) {
++    const result = await same(page(), open(async (desk) => {
++      press('#btn-est-channel-push');
++      await desk.settle();
++      desk.shot('거절');
++      await answerNote(desk, note);
++      desk.shot('답함');
++      await desk.settle(3500);
++    }), world({ answers: { '/push-estimate': [...answers] } }));
++    expect(fetched(result.asked, '/push-estimate')).toBe(times);
++  }
++});
++
++it('칸 너비를 끌어 남기고, 되돌리고, 좁은 화면에서는 손잡이를 뗀다', async () => {
++  const result = await same(page(), open(async (desk) => {
++    desk.shot('손잡이');
++    desk.drag('spec', 300);
++    desk.drag('name', 10);
++    desk.shot('끌음');
++    await showTab(desk);
++    desk.shot('다시 엶');
++    await desk.turnTo(true);
++    await desk.turnTo(false);
++    desk.shot('넓힘');
++    press('#btn-est-reset-column-widths');
++    desk.shot('되돌림');
++    const page = window as unknown as Record<string, (on?: boolean) => unknown>; // noqa: FOMS1 — 옛 이름을 부른다
++    for (const force of [false, true]) asked.push(['처음부터', page.initEstimateTableColumns!(force)]);
++    asked.push(['다시 닮', page.refreshEstimateTableColumns!()]);
++    page.setEstimateTableExportMode!(true);
++    desk.shot('내보내기');
++    page.setEstimateTableExportMode!(false);
++  }), world());
++  expect(result.shots.find((shot) => shot.name === '끌음')?.widths).toContain('"name":72,"spec":300');
++});
++
++it('남겨 둔 너비가 깨졌거나 일부만 있거나 손잡이 스크립트가 없어도 그린다', async () => {
++  for (const more of [{ widths: '{깨짐' }, { widths: '3' }, { widths: '{"spec":250,"qty":1}' }, { noResizer: true }, { phone: true, widths: '{"spec":250}' }] as World[]) {
++    await same(page(), open(), world(more));
++  }
++});
++
++it('견적서가 보이는 채로 화면을 열면 바로 너비를 맞춘다', async () => {
++  await same(page({}, pane.replace('id="est-viewport" class="erp-est-hidden"', 'id="est-viewport"')), (desk) => desk.settle(), world());
++});
++
++it('화면을 갈아 끼우면 새 견적서를 처음부터 받고 새 단추가 듣는다', async () => {
++  const result = await same(page(), open(async (desk) => {
++    desk.drag('spec', 300);
++    await desk.swap(page());
++    desk.shot('갈아 끼움');
++    await open()(desk);
++    press('[data-est-add-after-index="0"]');
++    press('#btn-est-reset-column-widths');
++    press('#btn-est-export');
++    await desk.settle();
++    desk.shot('새 화면');
++  }), world());
++  expect(fetched(result.asked, '/estimate-preview')).toBe(2);
++});
++
++it('떠난 화면의 답은 새 화면의 견적서를 받은 것으로 치지 않는다', async () => {
++  const late: Late[] = [];
++  const result = await same(page(), async (desk) => {
++    await desk.settle(500);
++    await showTab(desk);
++    await desk.swap(page());
++    late[late.length - 1]!.give();
++    await desk.settle();
++    desk.shot('늦은 답');
++    await showTab(desk);
++    desk.shot('새로 받음');
++  }, () => {
++    late.push(new Late(sheet({ items: [item('앞 화면')] })));
++    return { sheets: [late[late.length - 1], sheet()] };
++  });
++  expect(fetched(result.asked, '/estimate-preview')).toBe(2);
++});
++
++it('저장을 기다리다 화면을 옮겨도 고친 줄을 저장한다', async () => {
++  await same(page(), open(async (desk) => {
++    nameCustomer();
++    put('[data-est-manual-id="a"] [data-est-manual-field="spec"]', '3000');
++    await desk.swap(page());
++    nameCustomer();
++    await desk.settle(3000);
++    desk.shot('저장');
++    await open()(desk);
++    put('[data-est-manual-id="a"] [data-est-manual-field="spec"]', '4000');
++    await desk.settle(3000);
++  }), world({ answers: { '/structured': [saved] } }));
++});
++
++it('문서와 창 듣기는 화면을 갈아 끼워도 한 번만 건다', async () => {
++  const { before, after } = await each(page(), open(async (desk) => {
++    await desk.swap(page());
++    await open()(desk);
++    asked.length = 0;
++    await desk.turnTo(true);
++  }), world());
++  expect([before.watching, after.watching]).toEqual([2, 1]);
++  expect([named(before.asked, '그림 뜸').length, named(after.asked, '그림 뜸').length]).toEqual([2, 1]);
++  expect(last(after)?.html).toBe(last(before)?.html.replace('blob:2', 'blob:1'));
++});
