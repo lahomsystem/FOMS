@@ -1,6 +1,7 @@
 """배포 로그로 확인하는 세 가지: 배포 직전 검사 · 새로 생긴 오류 · 밤 작업.
 
 로그에는 고객 이름이나 전화번호가 섞일 수 있다. 그래서 내용은 어디에도 출력하지 않고 앞머리 표시 · 시각 · 종류 · 줄 수만 보여 준다.
+새벽 견주기의 결과는 수만 적힌 줄이라 그대로 보여 준다(tools/cron/compare_areas.py).
 """
 
 from __future__ import annotations
@@ -30,6 +31,9 @@ _SETTING_NAME = re.compile(r"\b[A-Z]+(?:_[A-Z]+)+\b", re.ASCII)
 _ERROR_NAME = re.compile(r"\b[A-Z][A-Za-z]+(?:Error|Exception|Timeout|Warning)\b", re.ASCII)
 _RAISED = re.compile(r"(?:\w+\.)*[A-Z]\w*(?:Error|Exception|Timeout|Exit)(?=:|$)", re.ASCII)
 _NIGHT_DONE = re.compile(r"\[nightly\] done steps=(\d+) failed=([\w,]+)", re.ASCII)
+#: 새벽 견주기가 구역마다 남기는 줄. 꼴이 조금이라도 다르면 보여 주지 않는다.
+_COMPARED = re.compile(
+    r"미리 견주기 [a-z_]+: (?:비교 \d+ · 다름 \d+ · 그사이 바뀜 \d+ · 못 봄 \d+ · 저장하려 함 \d+|견주지 못함)", re.ASCII)
 
 _LOGS = """
 query($id: String!, $filter: String, $limit: Int) { deploymentLogs(deploymentId: $id, filter: $filter, limit: $limit) {
@@ -66,12 +70,17 @@ def night_job(target: str) -> int:
     now = "".join(commit_of(row) for row in _ran(target, cron)[:1])
     first, last = (korean_time(line["timestamp"]) for line in (lines[0], lines[-1]))
     print(f"  {first:%m-%d %H:%M} ~ {last:%H:%M} · 돈 버전 {ran[:9]} · 지금 버전 {now[:9] or '없음'}")
-    suspects = [
-        line for line in _logs(place["deploymentId"], _SUSPECT)
-        if line["tags"]["deploymentInstanceId"] == place["deploymentInstanceId"]
-    ]
-    print(f"  오류와 경고: {_told(_count_kinds(suspects))}")
+    print(f"  오류와 경고: {_told(_count_kinds(_that_night(place, _SUSPECT)))}")
+    for line in _that_night(place, '"미리 견주기"'):
+        if told := _COMPARED.match(line["message"].strip()):
+            print(f"  {told[0]}")
     return _judge_night(lines, is_current=ran == now)
+
+
+def _that_night(place: dict, wanted: str) -> list[dict]:
+    """그 밤 작업이 남긴 로그에서 ``wanted`` 에 걸리는 줄."""
+    return [line for line in _logs(place["deploymentId"], wanted)
+            if line["tags"]["deploymentInstanceId"] == place["deploymentInstanceId"]]
 
 
 def kind_of(message: str) -> str:

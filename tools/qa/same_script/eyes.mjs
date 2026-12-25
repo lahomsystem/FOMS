@@ -83,7 +83,7 @@ export function thingsToSee(oldFiles, newFiles, pairs) {
   const given = olds.map((file) => [file.path, givenToOthers(file)]).filter(([, names]) => names.length)
     .map(([path, names]) => `${path}: ${names.join(', ')}. 다른 스크립트나 화면이 이 이름을 쓰는지 찾아본다`);
   return [
-    ['파일을 읽자마자 도는 줄 — 옛 파일', olds.flatMap(loadLines)],
+    ['파일을 읽자마자 도는 줄 — 옛 파일', olds.flatMap((file) => loadLines(file.typed ?? file))],
     ['파일을 읽자마자 도는 줄 — 새 파일', news.flatMap((file) => loadLines(file.typed))],
     ['this 가 달라질 수 있는 곳', [...callerLines(pairs), ...shortened(pairs)]],
     ['엄격 모드', loose],

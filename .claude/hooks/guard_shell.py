@@ -5,7 +5,7 @@ stdin 으로 {"tool_name": "Bash", "tool_input": {"command": "..."}} 페이로�
 
 출력 스키마 (신 PreToolUse 계약):
   - deny  → hookSpecificOutput.permissionDecision="deny"  (실행 차단)
-  - ask   → hookSpecificOutput.permissionDecision="ask"   (사용자 확인)
+  - ask   → hookSpecificOutput.permissionDecision="ask"   (사용자 확인). 클라우드 세션에서는 deny 로 바꿔 낸다
   - allow → 무출력 (통과)
 
 레거시 top-level `decision` 키는 제거되었다(무확인 자동 승인 결함 제거).
@@ -20,6 +20,13 @@ if _dir not in sys.path:
     sys.path.insert(0, _dir)
 #: 읽기 명령 빠른 길(`bash_fast.early`)이 읽어 둔 훅 입력. 명령줄로 돌 때만 찬다.
 _EARLY: dict | None = None
+#: 클라우드에서 막을 때 함께 알려 줄 다른 길 — (판정 까닭의 앞머리, 안내).
+_CLOUD_HINTS = (
+    ("푸시 대상을 읽을 수 없음", "올릴 가지 이름을 변수로 쓰지 말고 `git push origin HEAD:refs/heads/clean/<가지> 2>&1 | tail -2` "
+     "처럼 그대로 적으십시오."),
+    ("checkout --", "방금 직접 고친 파일을 되돌리려는 것이면 `git restore <파일>` 을 쓰십시오."),
+    ("reset --hard", "직접 고친 파일만 골라 `git restore <파일>` 로 되돌리십시오."),
+)
 _RECORDED_ACTION_WORDS = ("commit", "cherry-pick", "revert", "merge")
 if __name__ == "__main__":
     try:
@@ -108,9 +115,24 @@ def _log_command(project_root: str, decision: str, label: str, command: str) -> 
         hook_log(f"SHELL_GUARD_LOG 기록 실패: {exc}", tag="guard_shell")
 
 
+def _in_cloud() -> bool:
+    """클로드의 클라우드 컴퓨터에서 도는 세션인가. 이 환경값은 클라우드에서만 `true` 로 들어온다(공식 문서 hooks)."""
+    return os.environ.get("CLAUDE_CODE_REMOTE", "").strip().lower() == "true"
+
+
+def _cloud_note(label: str) -> str:
+    """묻지 않고 막은 까닭과, 아는 것이면 대신할 방법."""
+    hint = next((text for head, text in _CLOUD_HINTS if label.startswith(head)), "")
+    return f"\n클라우드에는 허락해 줄 사람이 없어서 묻지 않고 막았습니다. {hint}".rstrip()
+
+
 def _output(decision: str, label: str, command: str) -> dict:
-    """PreToolUse 신스키마 판정 출력을 만든다."""
+    """PreToolUse 신스키마 판정 출력을 만든다. 클라우드에서는 묻는 창에서 멈추지 않도록 ask 를 deny 로 바꾼다."""
+    refused = decision == "ask" and _in_cloud()
+    decision = "deny" if refused else decision
     reason = f"[{'차단' if decision == 'deny' else '확인'}] {label}: {command[:100]}"
+    if refused:
+        reason += _cloud_note(label)
     return {
         "hookSpecificOutput": {
             "hookEventName": "PreToolUse",
@@ -146,8 +168,9 @@ def _decide(payload: dict, command: str) -> dict | None:
         return None
 
     normalized = " ".join(str(command).split())
-    _log_command(project_root, decision, label, normalized)
-    return _output(decision, label, normalized)
+    out = _output(decision, label, normalized)
+    _log_command(project_root, out["hookSpecificOutput"]["permissionDecision"], label, normalized)
+    return out
 
 
 def _note_time(payload: dict, command: str) -> None:

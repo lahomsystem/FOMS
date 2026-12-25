@@ -84,12 +84,15 @@ export function linesOf(unit) {
   return { from, count: lineAt(text, unit.owner.end) - from + 1 };
 }
 
-/** 새 파일의 줄. 타입을 지운 글이 아니라 원래 파일에서 찾는다. */
-export function typedLinesOf(unit) {
+/** 타입을 지우기 전의 글에서 같은 것. 타입이 없는 파일이면 그대로다. */
+export function writtenUnitOf(unit) {
+  if (!unit.file.typed) return unit;
   const order = unit.file.units.filter((one) => one.path === unit.path).indexOf(unit);
-  const typed = unit.file.typed.units.filter((one) => one.path === unit.path)[order];
-  return typed ? linesOf(typed) : linesOf(unit);
+  return unit.file.typed.units.filter((one) => one.path === unit.path)[order] ?? unit;
 }
+
+/** 원래 파일의 줄. 타입이 있는 파일이면 타입을 지운 글이 아니라 지우기 전의 글에서 찾는다. */
+export const typedLinesOf = (unit) => linesOf(writtenUnitOf(unit));
 
 const nameless = new WeakMap();
 
@@ -110,7 +113,7 @@ function startingAt(file, line) {
 export function findUnits(file, name) {
   const [plain, line] = name.split('@');
   if (!plain) return startingAt(file, Number(line));
-  const pick = (isNamed) => file.units.filter((unit) => isNamed(unit.path) && (!line || linesOf(unit).from === Number(line)));
+  const pick = (isNamed) => file.units.filter((unit) => isNamed(unit.path) && (!line || typedLinesOf(unit).from === Number(line)));
   const exact = pick((path) => path === plain || path === `window.${plain}`);
   return exact.length ? exact : pick((path) => path.endsWith(`.${plain}`));
 }

@@ -47,6 +47,9 @@ nodes = [n for n in ast.walk(tree) if isinstance(n, (ast.Import, ast.ImportFrom)
 for node in sorted(nodes, key=lambda n: n.lineno):
     names = {'__package__': getattr(module, '__package__', None) or '', '__name__': module.__name__}
     exec(compile(ast.Module([node], []), f'{path}:{node.lineno}', 'exec'), names)
+areas, holder = sys.modules.get('foms.platform.new_areas'), sys.modules.get('app', module)
+for name, why in (areas.failures(holder.app) if areas and hasattr(holder, 'app') else {}).items():
+    print('NEW_AREA_FAILED', name, why.partition(':')[0], file=sys.stderr, flush=True)
 os._exit(0)  # 다 읽었으면 여기서 끝낸다. 윈도우에서는 바깥 라이브러리가 정리하다 죽는 일이 가끔 있다.
 """
 
@@ -63,8 +66,12 @@ def entry_points(root: Path, services: tuple[str, ...] = tuple(STARTS)) -> list[
     return [*dict.fromkeys(listed), *(CALLED_BY_TEXT if "worker" in services else ())]
 
 
-def start_one(root: Path, target: str) -> tuple[str, str] | None:
-    """진입점 하나를 새 프로세스에서 읽어 들인다. 깨지면 (오류 이름, 설명)을 돌려준다."""
+def start_one(root: Path, target: str, failed_areas: list[tuple[str, str]] | None = None) -> tuple[str, str] | None:
+    """진입점 하나를 새 프로세스에서 읽어 들인다. 깨지면 (오류 이름, 설명)을 돌려준다.
+
+    Args:
+        failed_areas: 주면, 앱은 켜졌지만 새 코드를 달지 못한 구역의 (이름, 오류 이름)을 여기에 보탠다.
+    """
     for _ in range(3):  # 윈도우에서 가끔 아무 말 없이 죽는다. 그때만 다시 켠다(진짜 고장은 늘 말을 남긴다)
         try:
             done = subprocess.run([sys.executable, "-X", "utf8", "-c", ENTRY, str(root), target], capture_output=True,
@@ -72,6 +79,8 @@ def start_one(root: Path, target: str) -> tuple[str, str] | None:
         except subprocess.TimeoutExpired:
             return "Timeout", f"{target}: 3분 안에 켜지지 않았습니다"
         if done.returncode == 0:
+            if failed_areas is not None:
+                failed_areas += re.findall(r"^NEW_AREA_FAILED (\S+) (\S+)$", done.stderr, re.M)
             return None
         if done.stderr.strip():
             break
@@ -85,8 +94,9 @@ def start_one(root: Path, target: str) -> tuple[str, str] | None:
 def main(service: str) -> int:
     """서비스 하나의 진입점을 모두 켜 본다."""
     targets = entry_points(REPO_ROOT, (service,))
+    failed_areas: list[tuple[str, str]] = []
     with concurrent.futures.ThreadPoolExecutor(2) as pool:
-        results = list(pool.map(lambda target: start_one(REPO_ROOT, target), targets))
+        results = list(pool.map(lambda target: start_one(REPO_ROOT, target, failed_areas), targets))
     broken = 0
     for target, found in zip(targets, results):
         if found and found[0] in CODE_ERRORS:
@@ -94,6 +104,8 @@ def main(service: str) -> int:
             print(f"[start-check] 코드가 끊어졌습니다 — {found[1]}", file=sys.stderr)
         elif found:  # 접속 주소가 섞여 나올 수 있어 오류 이름만 적는다
             print(f"[start-check] 알림: {target} 이(가) 켜지지 않았습니다({found[0]}). 배포는 막지 않습니다.", file=sys.stderr)
+    for area, error in sorted(set(failed_areas)):  # 진입점 여럿이 같은 앱을 켜니 한 번만 적는다
+        print(f"[start-check] 알림: 새 구역 {area} 을(를) 달지 못해 옛 코드로만 돕니다({error}). 배포는 막지 않습니다.", file=sys.stderr)
     print(f"[start-check] {service}: {len(targets)}개를 켜 봤고 {broken}개가 끊어졌습니다.")
     return 1 if broken else 0
 
