@@ -23,6 +23,7 @@ from foms.services.notifications.installer_notice_text import TYPE_DONE, TYPE_UN
 from foms.services.notifications.partner_push import PARTNER_NOTIFICATION_TYPES
 from foms.services.production import floor_alarm_text
 from models import Notification, NotificationRecipientSource, NotificationUserState, Order, User
+from tests.support.notify_moved_sites import with_new_places
 from tests.support.session_login import login_user
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -33,26 +34,23 @@ _FLOOR_TYPES = frozenset(
     v for k, v in vars(floor_alarm_text).items()
     if k.isupper() and isinstance(v, str) and v.startswith(floor_alarm_text.PREFIX) and v != floor_alarm_text.PREFIX
 )
-DYNAMIC_SITES = {
+DYNAMIC_SITES = with_new_places({
     "foms/api/notifications/__init__.py": {"ANNOUNCEMENT", "URGENT_ANNOUNCEMENT"},
-    "foms/areas/alerts/routes/send.py": {"ANNOUNCEMENT", "URGENT_ANNOUNCEMENT"},
     "foms/services/cs_agent/report.py": {"CS_MORNING_REPORT", "CS_PROMISE_OVERDUE", "CS_WEBHOOK_PENDING",
                                          "CS_INBOUND_MISSING"},
     "foms/areas/assistant/service/report.py": {"CS_MORNING_REPORT", "CS_PROMISE_OVERDUE", "CS_WEBHOOK_PENDING",
                                                "CS_INBOUND_MISSING"},
     "foms/services/notifications/draft_send_reminder.py": {"DRAFT_SENT_NOT_REGISTERED", "DRAFT_NOT_REGISTERED"},
-    "foms/areas/notify/service/draft_reminder.py": {"DRAFT_SENT_NOT_REGISTERED", "DRAFT_NOT_REGISTERED"},
     "foms/services/partners/notify.py": set(PARTNER_NOTIFICATION_TYPES),
     "foms/areas/partner_portal/service/notify.py": set(PARTNER_NOTIFICATION_TYPES),
     "foms/services/production/floor_alarm.py": set(_FLOOR_TYPES),
     "foms/services/notifications/installer_notices.py": {TYPE_DONE, TYPE_UNDONE},
-    "foms/areas/notify/service/installer_notices.py": {TYPE_DONE, TYPE_UNDONE},
     "foms/services/notifications/remake_notice.py": {"REMAKE_REGISTERED", "REMAKE_TO_FACTORY", "REMAKE_MADE"},
     "foms/services/orders/as_drawing_notify.py": {"AS_DRAWING", "AS_DRAWING_REQUEST", "AS_DRAWING_TRANSFERRED",
                                                   "AS_DRAWING_REVISION"},
     "foms/services/security/account_requests.py": {"ACCOUNT_SIGNUP", "ACCOUNT_RESET_REQUEST"},
     "foms/services/worker_watchdog.py": {"WORKER_STALLED", "WORKER_RECOVERED"},
-}
+})
 
 _SITE = re.compile(r"""(?:\bnotification_type\s*=(?!=)|['"]notification_type['"]\s*:)\s*([^,)\n]+)""")
 _LITERAL = re.compile(r"""^['"]([A-Z][A-Z0-9_]*)['"]$""")

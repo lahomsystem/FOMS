@@ -6,7 +6,9 @@ import copy
 import logging
 from typing import Any, Optional
 
-from foms.services import kakao_alimtalk as base
+from foms.areas.alimtalk.schemas.template import _CONSULT, _UNDECIDED
+from foms.areas.alimtalk.service import send as base
+from foms.core.company import current_company
 from foms.services.audit_writer import normalize_security_detail
 from foms.services.auth.partner_scope import is_partner_order, is_partner_sd
 from foms.services.datetime_kst import now_utc_naive
@@ -22,9 +24,9 @@ __all__ = [
     "sent_for",
 ]
 
-# 초안이다 — 카카오 심사에 낼 글의 바탕(설계서 11절 남은 일 1). 실제 본문은 Solapi 에 등록된 심사 통과본이고 이 상수는
+# 초안이다 — 카카오 심사에 낼 글의 바탕. 실제 본문은 Solapi 에 등록된 심사 통과본이고 이 상수는
 # 미리 보기 · 길이 확인용 사본이다. 변수 이름(#{…})이 심사 글과 한 글자라도 다르면 보내기가 실패한다(template_mismatch).
-# **심사 글이 정해지면 이 글을 그 글로 맞춘다.** 팀 · 인원 글은 넣지 않는다(D211).
+# **심사 글이 정해지면 이 글을 그 글로 맞춘다.** 팀 · 인원 글은 넣지 않는다.
 ALIMTALK_TEMPLATE_CONSTRUCTION = """안녕하세요 #{고객명} 고객님,
 주문하신 가구의 시공 일정을 안내드립니다.
 
@@ -86,10 +88,10 @@ def build_construction_variables(sd: Any) -> dict[str, str]:
     """
     node = _node(sd, "schedule", "construction")
     return {
-        "#{고객명}": _clip(_node(sd, "parties", "customer").get("name")) or base.CONSULT_FALLBACK,
+        "#{고객명}": _clip(_node(sd, "parties", "customer").get("name")) or _CONSULT,
         "#{시공일}": base.korean_dates(node.get("date")),
-        "#{시간대}": _clip(node.get("time"), 20) or base.UNDECIDED_FALLBACK,
-        "#{주문처}": _clip(_node(sd, "parties", "orderer").get("name")) or base.DEFAULT_ORDERER,
+        "#{시간대}": _clip(node.get("time"), 20) or _UNDECIDED,
+        "#{주문처}": _clip(_node(sd, "parties", "orderer").get("name")) or current_company().default_orderer,
     }
 
 
@@ -120,7 +122,7 @@ def readiness_code(brand: str) -> Optional[str]:
 
 
 def is_construction_ready(brand: str) -> bool:
-    """스위치 + Solapi 설정 + 서식 번호 셋 다 있나(설계서 3.13 — 하나라도 없으면 나가지 않는다)."""
+    """스위치 + Solapi 설정 + 서식 번호 셋 다 있나(하나라도 없으면 나가지 않는다)."""
     return readiness_code(brand) is None
 
 
@@ -207,7 +209,7 @@ def _locked_order(session: Any, order_id: int) -> Optional[Order]:
     """주문 줄을 ``FOR UPDATE`` 로 잠근 최신 값(없으면 ``None``) — 판정 · 보내기 · 이력이 한 잠금 아래에 있게.
 
     겹친 두 보내기(같은 주문의 할 일 · 시공일 승인의 ``notify_customer`` · 되맞추기 뒤 다시 승인)는 여기서 줄을 서고, 뒤에 온
-    쪽은 앞쪽 이력이 커밋된 뒤 '이미 나감'(:func:`sent_for`)을 본다 — 같은 시공일로 두 통이 나가지 않는다(검수 R-12).
+    쪽은 앞쪽 이력이 커밋된 뒤 '이미 나감'(:func:`sent_for`)을 본다 — 같은 시공일로 두 통이 나가지 않는다.
     잠금은 벤더 왕복(Solapi — httpx 기본 5초 시간 제한)까지 이어진다.
     """
     return session.query(Order).filter(Order.id == int(order_id)).populate_existing().with_for_update().first()

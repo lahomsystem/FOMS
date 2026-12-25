@@ -1,0 +1,42 @@
+{
+  "foms/services/kakao_alimtalk.py:build_variables": {
+    "why": "기본 발주사 이름을 바탕의 회사 설정에서 읽는다.",
+    "test": "tests/domains/test_alimtalk_provider_same.py::test_brand_and_texts_same"
+  },
+  "foms/services/kakao_alimtalk.py:_BRANDS": {
+    "why": "회사 코드를 바탕의 회사 설정에서 읽는다.",
+    "test": "tests/domains/test_alimtalk_provider_same.py::test_brand_and_texts_same"
+  },
+  "foms/services/kakao_alimtalk.py:resolve_brand": {
+    "why": "회사 코드를 바탕의 회사 설정에서 읽는다.",
+    "test": "tests/domains/test_alimtalk_provider_same.py::test_brand_and_texts_same"
+  },
+  "foms/services/kakao_alimtalk.py:_env": {
+    "why": "환경변수를 바탕 함수로 읽는다.",
+    "test": "tests/domains/test_alimtalk_provider_same.py::test_settings_same"
+  },
+  "foms/services/kakao_alimtalk.py:is_configured": {
+    "why": "회사 코드를 바탕의 회사 설정에서 읽는다.",
+    "test": "tests/domains/test_alimtalk_provider_same.py::test_settings_same"
+  },
+  "foms/services/kakao_alimtalk.py:_solapi_send": {
+    "why": "접속과 보낸 번호 꺼내기를 따로 뽑았다.",
+    "test": "tests/domains/test_alimtalk_provider_same.py::test_send_same"
+  },
+  "foms/services/kakao_alimtalk.py:_solapi_send_text": {
+    "why": "접속과 보낸 번호 꺼내기를 따로 뽑았다.",
+    "test": "tests/domains/test_alimtalk_provider_same.py::test_send_same"
+  },
+  "foms/services/kakao_alimtalk.py:_solapi_lookup_channel": {
+    "why": "벤더에 묻는 앞부분을 따로 뽑았다.",
+    "test": "tests/domains/test_alimtalk_provider_same.py::test_lookup_same"
+  },
+  "foms/services/kakao_alimtalk.py:_solapi_lookup_status": {
+    "why": "벤더에 묻는 앞부분을 따로 뽑았다.",
+    "test": "tests/domains/test_alimtalk_provider_same.py::test_lookup_same"
+  },
+  "foms/services/kakao_alimtalk.py:confirm_channel": {
+    "why": "묻기 전 답과 저장을 따로 뽑았다.",
+    "test": "tests/domains/test_alimtalk_channel_same.py::test_vendor_answers_same"
+  }
+}

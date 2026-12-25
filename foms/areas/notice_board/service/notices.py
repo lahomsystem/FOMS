@@ -128,7 +128,7 @@ def pending_popups_from(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 
 def notice_alerts_off(user: Any) -> bool:
-    """관리자가 이 사람의 '사내 공지' 알림 줄을 껐는가 — 끄면 공지 창 · 안 읽은 수가 나가지 않는다(설계서 2026-12-18 §6-5).
+    """관리자가 이 사람의 '사내 공지' 알림 줄을 껐는가 — 끄면 공지 창 · 안 읽은 수가 나가지 않는다.
 
     공지 목록 화면에서 공지를 찾아 읽는 것은 그대로 된다(받는 알림만 막는다).
     """

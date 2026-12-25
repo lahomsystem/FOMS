@@ -14,7 +14,7 @@ NOTICE_TEAM_CODES: tuple[str, ...] = (
     "CS", "SALES", "DRAWING", "PRODUCTION", "CONSTRUCTION", "SHIPMENT", "ACCOUNTING",
 )
 
-# 팀 라벨 정본(``TEAM_LABELS``)에 없는 팀(2026-09-02 신설 회계팀)만 여기서 채운다.
+# 팀 라벨 정본(``TEAM_LABELS``)에 없는 팀(회계팀)만 여기서 채운다.
 _EXTRA_TEAM_LABELS = {"ACCOUNTING": "회계팀"}
 _NO_TEAM_LABEL = "팀 없음"
 

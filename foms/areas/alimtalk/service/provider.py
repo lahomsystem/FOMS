@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
-import os
+from typing import Any
 
 from foms.areas.alimtalk.schemas.template import _node
+from foms.core.company import current_company
+from foms.core.settings import env_text
 from foms.services.outbound_msg_guard import BLOCKED_ERROR_CODE, OutboundMessageBlocked, ensure_recipient_allowed
 
-#: 벤더 예외 → 이력 error 코드(스펙 §6.7). 위에서부터 먼저 맞는 것을 쓴다.
+#: 벤더 예외 → 이력 error 코드. 위에서부터 먼저 맞는 것을 쓴다.
 _ERROR_SIGNATURES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("auth", ("unauthorized", "invalidapikey", "apikey", "signature", "forbidden", "authenticat")),
     ("balance", ("balance", "잔액", "충전", "point")),
@@ -21,13 +23,10 @@ _ERROR_SIGNATURES: tuple[tuple[str, tuple[str, ...]], ...] = (
 #: 같은 본문을 10번 보내지 않는다. ``not_configured`` 는 SIDEFX env 누락일 수 있어 재시도.
 _RETRYABLE_SEND_ERRORS = frozenset({"network", "unknown", "balance", "auth", "not_configured"})
 
-#: 발신번호·발신프로필 env 접미사로 쓰는 브랜드 코드(:func:`resolve_brand` 반환값).
-_BRANDS = ("LAHOM", "HAUD")
-
 
 def _env(name: str) -> str:
     """환경변수를 strip 해서 읽는다(미설정이면 빈 문자열)."""
-    return (os.getenv(name) or "").strip()
+    return env_text(name)
 
 
 def _env_flag(name: str) -> bool:
@@ -41,7 +40,7 @@ def _mask_phone(digits: str) -> str:
 
 
 def sender_phone(brand: str) -> str:
-    """브랜드 발신번호를 결정한다(T14 — 라홈 1566-0792 / 하우드 1566-0703).
+    """브랜드 발신번호를 결정한다. 브랜드마다 대표번호가 다르다.
 
     Args:
         brand: :func:`resolve_brand` 결과(``LAHOM``/``HAUD``).
@@ -63,13 +62,13 @@ def is_configured(brand: str | None = None) -> bool:
 
     Returns:
         설정 완료 여부. 브랜드 발신프로필/템플릿은 여기서 보지 않는다 — 브랜드별
-        단계 가동(D3)을 위해 :func:`brand_config` 가 따로 판정한다.
+        단계 가동을 위해 :func:`brand_config` 가 따로 판정한다.
     """
     if not (_env("SOLAPI_API_KEY") and _env("SOLAPI_API_SECRET")):
         return False
     if brand:
         return bool(sender_phone(brand))
-    return bool(_env("SOLAPI_SENDER_PHONE") or any(sender_phone(b) for b in _BRANDS))
+    return bool(_env("SOLAPI_SENDER_PHONE") or any(sender_phone(b.code) for b in current_company().brands))
 
 
 def resolve_brand(sd: dict | None) -> str:
@@ -79,11 +78,13 @@ def resolve_brand(sd: dict | None) -> str:
         sd: 주문 structured_data.
 
     Returns:
-        ``parties.orderer.name`` 에 '라홈'이 있으면 ``'LAHOM'``, 그 외 전부 ``'HAUD'``
+        ``parties.orderer.name`` 에 회사 브랜드 낱말이 있으면 첫째 브랜드 코드, 그 외 전부 마지막 브랜드 코드
         (도면 로고 규칙 ``drawing_wizard_defaults._resolve_logo`` 와 동일 판정).
     """
     name = str(_node(sd, "parties", "orderer").get("name") or "")
-    return "LAHOM" if "라홈" in name else "HAUD"
+    company = current_company()
+    brands = company.brands
+    return brands[0].code if company.brand_keyword in name else brands[-1].code
 
 
 def brand_config(brand: str) -> dict[str, str] | None:
@@ -101,6 +102,21 @@ def brand_config(brand: str) -> dict[str, str] | None:
     if not (pf_id and template_id):
         return None
     return {"pf_id": pf_id, "template_id": template_id}
+
+
+def _service() -> Any:
+    """회사 열쇠로 벤더에 말을 거는 창구를 만든다."""
+    from solapi import SolapiMessageService  # noqa: PLC0415 — 무거운 묶음이라 서버를 켤 때가 아니라 보낼 때 부른다
+
+    return SolapiMessageService(_env("SOLAPI_API_KEY"), _env("SOLAPI_API_SECRET"))
+
+
+def _sent_id(response: Any) -> str | None:
+    """보낸 답에서 벤더 message id 를 꺼낸다. 없으면 group id, 그것도 없으면 ``None``."""
+    for item in getattr(response, "message_list", None) or []:
+        if getattr(item, "message_id", None):
+            return str(item.message_id)
+    return str(getattr(getattr(response, "group_info", None), "group_id", "") or "") or None
 
 
 def _solapi_send(
@@ -121,16 +137,15 @@ def _solapi_send(
         template_id: 심사 통과 템플릿 id.
         variables: ``{'#{고객명}': '임다슬', ...}`` 치환 변수.
         disable_sms: 카톡 실패 때 문자 대체발송을 끈다. 링크 없는 '상담 먼저' 템플릿은
-            문자로 가면 누를 버튼이 없어 쓸모가 없으므로 끈다(설계서 2026-10-20 Q4).
+            문자로 가면 누를 버튼이 없어 쓸모가 없으므로 끈다.
 
     Returns:
         벤더 message id(없으면 group id). 실패는 예외로 올라온다(시험 서버에서 막은 번호 포함).
     """
     ensure_recipient_allowed(to)
-    from solapi import SolapiMessageService
-    from solapi.model import KakaoOption, RequestMessage
+    from solapi.model import KakaoOption, RequestMessage  # noqa: PLC0415 — 무거운 묶음이라 서버를 켤 때가 아니라 보낼 때 부른다
 
-    service = SolapiMessageService(_env("SOLAPI_API_KEY"), _env("SOLAPI_API_SECRET"))
+    service = _service()
     # 끌 때만 넘긴다 — 기존 발송은 지금처럼 벤더 기본값(대체발송 켜짐)에 맡긴다.
     extra = {"disable_sms": True} if disable_sms else {}
     kakao_option = KakaoOption(pf_id=pf_id, template_id=template_id, variables=variables, **extra)
@@ -141,14 +156,11 @@ def _solapi_send(
             kakaoOptions=kakao_option,
         )
     )
-    for item in getattr(response, "message_list", None) or []:
-        if getattr(item, "message_id", None):
-            return str(item.message_id)
-    return str(getattr(getattr(response, "group_info", None), "group_id", "") or "") or None
+    return _sent_id(response)
 
 
 def _solapi_send_text(*, to: str, from_: str, text: str) -> str | None:
-    """Solapi 순수 문자(SMS/LMS) 호출부 — 공유 링크 발송(Phase A T8, 테스트 격리 지점).
+    """Solapi 순수 문자(SMS/LMS) 호출부 — 공유 링크 발송(테스트 격리 지점).
 
     KakaoOption 없음. 발신번호는 Solapi 사전 등록 전제 — 미등록 번호는 벤더 예외로
     올라와 ``_classify_error`` 가 표면화한다(조용한 실패 없음).
@@ -162,19 +174,15 @@ def _solapi_send_text(*, to: str, from_: str, text: str) -> str | None:
         벤더 message id(없으면 group id). 실패는 예외로 올라온다(시험 서버에서 막은 번호 포함).
     """
     ensure_recipient_allowed(to)
-    from solapi import SolapiMessageService
-    from solapi.model import RequestMessage
+    from solapi.model import RequestMessage  # noqa: PLC0415 — 무거운 묶음이라 서버를 켤 때가 아니라 보낼 때 부른다
 
-    service = SolapiMessageService(_env("SOLAPI_API_KEY"), _env("SOLAPI_API_SECRET"))
+    service = _service()
     response = service.send(RequestMessage(from_=from_, to=to, text=text))
-    for item in getattr(response, "message_list", None) or []:
-        if getattr(item, "message_id", None):
-            return str(item.message_id)
-    return str(getattr(getattr(response, "group_info", None), "group_id", "") or "") or None
+    return _sent_id(response)
 
 
 def _classify_error(exc: BaseException) -> str:
-    """벤더 예외를 이력 error 코드로 분류한다(스펙 §6.7, 미분류는 ``unknown``)."""
+    """벤더 예외를 이력 error 코드로 분류한다(미분류는 ``unknown``)."""
     if isinstance(exc, OutboundMessageBlocked):  # 보내지 않았다 — 재시도 대상 아님
         return BLOCKED_ERROR_CODE
     if isinstance(exc, (TimeoutError, OSError)):  # ConnectionError 포함
@@ -196,6 +204,22 @@ def is_alimtalk_retryable_error(error: str | None) -> bool:
 _SOLAPI_GROUP_ID_PREFIX = "G4V"
 
 
+def _ask_about(message_id: str) -> Any:
+    """벤더에 메시지 1건을 조회한 답을 그대로 돌려준다.
+
+    그룹 id 를 messageId 로 물으면 벤더가 ValidationError 로 거절한다. 측정 알림톡은
+    그룹당 수신자 1명이라 그룹 조회 = 그 1건이다.
+    """
+    from solapi.model.request.messages.get_messages import GetMessagesRequest  # noqa: PLC0415 — 무거운 묶음이라 서버를 켤 때가 아니라 보낼 때 부른다
+
+    service = _service()
+    if message_id.startswith(_SOLAPI_GROUP_ID_PREFIX):
+        request = GetMessagesRequest(group_id=message_id)
+    else:
+        request = GetMessagesRequest(message_id=message_id)
+    return service.get_messages(request)
+
+
 def _solapi_lookup_channel(message_id: str) -> str | None:
     """벤더에 메시지 1건을 조회해 실제 나간 채널(``type``)을 돌려준다.
 
@@ -210,17 +234,7 @@ def _solapi_lookup_channel(message_id: str) -> str | None:
         ``'ATA'``(카톡) · ``'SMS'``/``'LMS'``(문자 대체발송) 등 벤더 type. 벤더가 그
         메시지를 모르면 ``None``. 호출 실패는 예외로 올라온다.
     """
-    from solapi import SolapiMessageService
-    from solapi.model.request.messages.get_messages import GetMessagesRequest
-
-    service = SolapiMessageService(_env("SOLAPI_API_KEY"), _env("SOLAPI_API_SECRET"))
-    # 그룹 id 를 messageId 로 물으면 벤더가 ValidationError 로 거절한다(2026-08-19~10-01
-    # 운영 164건 전부 실패). 측정 알림톡은 그룹당 수신자 1명이라 그룹 조회 = 그 1건이다.
-    if message_id.startswith(_SOLAPI_GROUP_ID_PREFIX):
-        request = GetMessagesRequest(group_id=message_id)
-    else:
-        request = GetMessagesRequest(message_id=message_id)
-    response = service.get_messages(request)
+    response = _ask_about(message_id)
     for item in (getattr(response, "message_list", None) or {}).values():
         kind = getattr(item, "type", None)
         if kind:
@@ -241,15 +255,7 @@ def _solapi_lookup_status(message_id: str) -> str | None:
     Returns:
         결과 코드 문자열. 벤더가 그 메시지를 모르면 ``None``. 호출 실패는 예외로 올라온다.
     """
-    from solapi import SolapiMessageService
-    from solapi.model.request.messages.get_messages import GetMessagesRequest
-
-    service = SolapiMessageService(_env("SOLAPI_API_KEY"), _env("SOLAPI_API_SECRET"))
-    if message_id.startswith(_SOLAPI_GROUP_ID_PREFIX):
-        request = GetMessagesRequest(group_id=message_id)
-    else:
-        request = GetMessagesRequest(message_id=message_id)
-    response = service.get_messages(request)
+    response = _ask_about(message_id)
     for item in (getattr(response, "message_list", None) or {}).values():
         code = getattr(item, "status_code", None)
         if code:

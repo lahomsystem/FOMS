@@ -8,24 +8,19 @@ from typing import Any, Optional
 
 from flask import jsonify, session
 
-from foms.core.auth import login_required
+from foms.areas.alimtalk.schemas.template import render_preview
+from foms.areas.alimtalk.service.channel import confirm_channel, is_text_channel
+from foms.areas.alimtalk.service.provider import is_configured
+from foms.areas.alimtalk.service.send import _ineligible_reason, send_alimtalk
+from foms.core.auth import log_access, login_required, role_required
 from foms.core.db import get_db
 from foms.services.audit_message_display import describe_order_action
-from foms.services.kakao_alimtalk import (
-    _ineligible_reason,
-    confirm_channel,
-    is_configured,
-    is_text_channel,
-    render_preview,
-    send_alimtalk,
-)
 from foms.services.orders.audit_order_context import order_audit_context
-from foms.web.auth import log_access, role_required
 from models import Order
 
 logger = logging.getLogger("foms.api.kakao")
 
-#: push-manual 선례와 동일 권한(스펙 §6.4 L3). VIEWER 는 제외.
+#: push-manual 선례와 동일 권한. VIEWER 는 제외.
 _ALIMTALK_ROLES = ['ADMIN', 'MANAGER', 'STAFF']
 
 
@@ -79,7 +74,7 @@ def api_alimtalk_send_manual(order_id: int):
     """실측 예약 알림톡 수동 발송(요청 body 는 읽지 않는다).
 
     멱등키는 항상 새 ``...:manual:{uuid4}`` 다 — 자동 발송만 멱등키로 막고, 수동
-    재발송은 이력 확인 모달이 담당한다(스펙 D2). 발송자 user_id 는 감사용으로 이력에
+    재발송은 이력 확인 모달이 담당한다. 발송자 user_id 는 감사용으로 이력에
     남는다.
 
     Args:
@@ -88,7 +83,7 @@ def api_alimtalk_send_manual(order_id: int):
     Returns:
         성공/실패 모두 200 + ``data = {'sent': bool, 'error': str | None, 'last': dict}``.
         ``last`` 는 방금 기록된 발송 이력이다 — 화면의 발송 흔적 칩이 이걸로 즉시 갱신해
-        추가 조회를 하지 않는다(T15). 서버 미설정은 503, 대상 주문 없음은 404.
+        추가 조회를 하지 않는다. 서버 미설정은 503, 대상 주문 없음은 404.
     """
     if not is_configured():
         return _envelope(None, 'not_configured', 503)
@@ -165,3 +160,11 @@ def api_alimtalk_confirm_channel(order_id: int):
             detail={'channel': channel, 'template': 'measure', **context},
         )
     return _envelope(result, error)
+
+
+#: endpoint 이름 → 새 view.
+NEW_VIEWS = {
+    "kakao.api_alimtalk_preview": api_alimtalk_preview,
+    "kakao.api_alimtalk_send_manual": api_alimtalk_send_manual,
+    "kakao.api_alimtalk_confirm_channel": api_alimtalk_confirm_channel,
+}

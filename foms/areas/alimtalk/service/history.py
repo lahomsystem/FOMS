@@ -20,7 +20,7 @@ _EVENT_FAILED = "ALIMTALK_FAILED"
 
 #: 이 사유들은 **슬롯(outbox 행)을 소진하지 않고** 이력만 남긴다 — 원인(전화번호 오타·
 #: 브랜드 템플릿 미승인)이 해소되면 같은 일정이라도 다음 저장에서 자동 발송돼야 하기
-#: 때문이다(D3 단계 가동). 나머지 사유(미설정·draft·일정없음)는 이력도 남기지 않는다.
+#: 때문이다. 나머지 사유(미설정·draft·일정없음)는 이력도 남기지 않는다.
 _RECORDED_SKIP_REASONS = frozenset({"no_valid_phone", "brand_profile_missing"})
 
 
@@ -29,7 +29,7 @@ def _resolve_sender_name(session: Session, sent_by: int | None) -> str | None:
 
     화면의 발송 흔적 칩은 추가 요청 없이 ``structured_data`` 만 읽어 그리므로 읽기 시점에
     id 를 이름으로 바꿀 기회가 없다. 이름이 나중에 바뀌어도 '그때 보낸 사람'이 남는 편이
-    이력으로 옳다(T15).
+    이력으로 옳다.
 
     Args:
         session: 기록 트랜잭션의 세션.
@@ -48,9 +48,8 @@ def _resolve_sender_name(session: Session, sent_by: int | None) -> str | None:
 def _write_structured(order: Order, sd: dict[str, Any]) -> None:
     """이 모듈의 **유일한** ``Order.structured_data`` 쓰기 지점.
 
-    REV-99 writer 게이트는 ``flag_modified(<recv>, "structured_data")`` 자리를 파일 단위로
-    센다. 이력 종류가 늘 때마다 쓰기 지점을 새로 만들면 그때마다 EXTERNAL 이 하나씩 늘어
-    검토 기록이 흐려진다 — 이력 조립은 각자 하고, 굳히는 곳은 여기 하나로 모은다.
+    주문 값을 쓰는 자리는 파일마다 세어 검토한다. 이력 종류가 늘 때마다 쓰는 자리를 새로 만들면
+    검토할 곳이 하나씩 늘어난다 — 이력 조립은 각자 하고, 굳히는 곳은 여기 하나로 모은다.
 
     Args:
         order: 대상 주문.
@@ -63,10 +62,9 @@ def _write_structured(order: Order, sd: dict[str, Any]) -> None:
 SHARE_HISTORY_KEY = "alimtalk_share"
 
 #: 흔적을 남기는 공유 종류.
-#: 2026-09-01 사용자 결정은 묶음(bundle)만이었다. 2026-09-23 사용자 결정으로 뒤집는다 —
 #: 도면 단독·계약서(견적서) 단독 링크도 고객에게 나간 메시지라 흔적이 없으면 "보냈는지"를
-#: 화면에서 확인할 길이 없다. 세 종류가 같은 ``sd['alimtalk_share']`` 한 칸(마지막 발송)을
-#: 쓰고 ``kind`` 로 갈린다 — 레코드 모양은 그대로라 기존 묶음 이력과 호환된다(마이그레이션 없음).
+#: 화면에서 확인할 길이 없다. 묶음(bundle)까지 세 종류가 같은 ``sd['alimtalk_share']`` 한 칸(마지막 발송)을
+#: 쓰고 ``kind`` 로 갈린다.
 SHARE_TRACKED_KINDS = ("drawing", "estimate", "bundle")
 
 
@@ -87,7 +85,7 @@ def record_share_history(
     화면에서 갈리지 않는다.
 
     ``Order.structured_data`` 를 통째로 되쓰므로 **쓰기 직전 재조회**한다 — 벤더 왕복
-    사이에 다른 요청이 저장한 내용을 덮지 않기 위해서다(T15 에서 같은 구조로 밟은 함정).
+    사이에 다른 요청이 저장한 내용을 덮지 않기 위해서다.
 
     Args:
         session: 기록 트랜잭션의 세션.
@@ -201,7 +199,7 @@ def _already_sent(
     1. 멱등키 동일 — 같은 주문에서 같은 조건으로 다시 트리거된 자동 발송.
     2. 일정 서명 동일 — 성공 이력의 ``draft_schedule`` 이 현재 sd 의
        :func:`build_draft_schedule_signature` 와 같은 경우. 마법사 초안에서 등록 전에
-       보낸 안내를 승계한 이력이 여기 걸린다(WIZ-SEND-01 D4'). 초안 이력의 키는 주문
+       보낸 안내를 승계한 이력이 여기 걸린다. 초안 이력의 키는 주문
        id 를 모르는 ``draft`` 네임스페이스라 1번으로는 절대 맞지 않는데, 안내 내용은
        같으므로 그대로 두면 등록 직후 첫 저장의 **자동** 발송이 고객에게 두 번째
        문자를 보낸다. 일정이 바뀌면 서명이 달라져 자동 재발송이 정상 동작한다.
@@ -251,8 +249,7 @@ def build_draft_history_entry(
     제출 시 이 dict 를 새 주문 ``structured_data['alimtalk_measurement']`` 로 무변환
     복사하므로 정본 키(:func:`_record_history`)를 모두 담아야 한다(칩 렌더러가 sd 만
     읽어 그린다). 추가 키는 ``draft_schedule`` 하나뿐이며, 등록 후 자동 발송의
-    :func:`_already_sent` 가 "같은 실측 일정 안내를 이미 보냈다"를 판정하는 근거다
-    (WIZ-SEND-01 D4' — 주문 id 기반 멱등키 재작성을 대체한다).
+    :func:`_already_sent` 가 "같은 실측 일정 안내를 이미 보냈다"를 판정하는 근거다.
 
     Args:
         dedupe_key: 이 발송의 멱등키.

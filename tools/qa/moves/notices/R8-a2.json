@@ -4,17 +4,17 @@
       "about": "휴대폰이 보낸 알림 받기 값을 다듬는다.",
       "from": [
         "foms/api/notifications/push.py:MAX_ENDPOINT_LENGTH",
-        "foms/api/notifications/push.py:_endpoint_hash",
         "foms/api/notifications/push.py:_clip",
-        "foms/api/notifications/push.py:_validate_endpoint",
-        "foms/api/notifications/push.py:_apply_subscription_fields"
+        "foms/api/notifications/push.py:_endpoint_hash as endpoint_hash",
+        "foms/api/notifications/push.py:_validate_endpoint as validate_endpoint",
+        "foms/api/notifications/push.py:_apply_subscription_fields as apply_subscription_fields"
       ]
     },
     "foms/areas/alerts/queries/push.py": {
       "about": "이 사람의 켜진 기기와 안 읽은 알림 수.",
       "from": [
-        "foms/api/notifications/push.py:_latest_active_subscription",
-        "foms/api/notifications/push.py:_unread_count"
+        "foms/api/notifications/push.py:_latest_active_subscription as latest_active_subscription",
+        "foms/api/notifications/push.py:_unread_count as unread_on_phone"
       ]
     },
     "foms/areas/alerts/routes/push_guard.py": {
@@ -25,11 +25,11 @@
         "foms/api/notifications/push.py:PUSH_WRITE_HEADER",
         "foms/api/notifications/push.py:_TRUTHY",
         "foms/api/notifications/push.py:push_write_guard",
-        "foms/api/notifications/push.py:_web_push_enabled",
-        "foms/api/notifications/push.py:_vapid_public_key",
-        "foms/api/notifications/push.py:_current_user_id",
-        "foms/api/notifications/push.py:_is_admin",
-        "foms/api/notifications/push.py:require_web_push_enabled"
+        "foms/api/notifications/push.py:require_web_push_enabled",
+        "foms/api/notifications/push.py:_web_push_enabled as web_push_enabled",
+        "foms/api/notifications/push.py:_vapid_public_key as vapid_key",
+        "foms/api/notifications/push.py:_current_user_id as current_user_id",
+        "foms/api/notifications/push.py:_is_admin as is_admin"
       ]
     },
     "foms/areas/alerts/routes/push.py": {

@@ -1,0 +1,105 @@
+"""시공일 안내 한 통을 보내는 일이 옛 코드와 새 코드에서 같은지 본다. 벤더로 나가는 곳은 양쪽 모두 가짜다."""
+
+from __future__ import annotations
+
+import copy
+import datetime
+
+import pytest
+from sqlalchemy import event
+
+from db import db_session, engine
+from foms.areas.alimtalk.service import construction as new
+from foms.areas.alimtalk.service import send as new_send
+from foms.services import kakao_alimtalk as old_send
+from foms.services import kakao_alimtalk_construction as old
+from models import Order, PartnerOrg, SecurityLog
+
+NOW = datetime.datetime(2026, 9, 10, 3, 0, 0)
+READY = {"FOMS_GRAFT_CONSTRUCTION_ALIMTALK_ENABLED": "1", "SOLAPI_API_KEY": "k", "SOLAPI_API_SECRET": "s", "SOLAPI_SENDER_PHONE": "0200000000",
+         "SOLAPI_PF_ID_HAUD": "PF-H", "SOLAPI_TEMPLATE_CONSTRUCTION_ID_HAUD": "TPL-H"}
+SD = {"workflow": {"stage": "PRODUCTION"}, "parties": {"customer": {"name": "홍길동", "phone": "010-0000-0000"}, "orderer": {"name": "김철수"}},
+      "schedule": {"construction": {"date": "2026-09-20", "time": "오전"}}}
+
+
+@pytest.fixture
+def send(app, monkeypatch, caplog):
+    """같은 주문을 옛 코드와 새 코드로 보내고 답 · 나간 것 · 저장된 값 · 보안 기록 · 로그 · SQL 을 견준다."""
+    caplog.set_level("INFO", logger=old.logger.name)
+    for name in ("SOLAPI_SENDER_PHONE_HAUD", "SOLAPI_SENDER_PHONE_LAHOM"):
+        monkeypatch.delenv(name, raising=False)
+    for name, value in READY.items():
+        monkeypatch.setenv(name, value)
+    for home in (old, new):
+        monkeypatch.setattr(home, "now_utc_naive", lambda: NOW)
+
+    def run(home, reply, times, **columns):
+        order = Order(**{"received_date": NOW.date(), "customer_name": "홍길동", "phone": "010-0000-0000", "address": "서울", "product": "가구",
+                         "status": "PRODUCTION", "is_erp_order": True, "structured_data": copy.deepcopy(SD), **columns})
+        db_session.add(order)
+        db_session.commit()
+        number, sent, said = order.id, [], []
+
+        def fake(**kwargs):
+            sent.append(kwargs)
+            if isinstance(reply, Exception):
+                raise reply
+            return reply
+
+        for base in (old_send, new_send):
+            monkeypatch.setattr(base, "_solapi_send", fake)
+        caplog.clear()
+        block = home.order_block(order), home.block_reason(order)
+
+        def note(conn, cursor, statement, *rest):
+            said.append(statement)
+
+        event.listen(engine, "before_cursor_execute", note)
+        try:
+            answers = [home.send_construction_alimtalk(number, manual_by=None, dedupe_key="열쇠", source="erp_action:9") for _ in range(times)]
+        finally:
+            event.remove(engine, "before_cursor_execute", note)
+        db_session.expire_all()
+        audits = [(a.action, a.message.replace(f"#{number}", "#N"), a.detail) for a in db_session.query(SecurityLog).filter_by(target_id=number)]
+        logs = [(r.name, r.levelname, r.getMessage().replace(f"order={number}", "order=N")) for r in caplog.records]
+        return block, answers, sent, db_session.get(Order, number).structured_data, audits, logs, said
+
+    def both(reply="M1", times=1, **columns):
+        before, after = (run(home, reply, times, **columns) for home in (old, new))
+        assert after == before
+        return after
+
+    return both
+
+
+@pytest.mark.parametrize("reply, error", [("M1", None), (None, None), (TimeoutError("늦음"), "network"), (RuntimeError("모름"), "unknown")])
+def test_one_message_same(send, reply, error):
+    _, answers, sent, saved, audits, *_ = send(reply)
+    assert answers[0]["error"] == error == saved[new.HISTORY_KEY]["error"]
+    assert len(sent) == len(audits) == 1 and saved[new.HISTORY_KEY]["dedupe_key"] == "열쇠"
+
+
+def test_second_call_sends_nothing_same(send):
+    assert len(send(times=2)[2]) == 1
+
+
+@pytest.mark.parametrize("columns", [
+    {"status": "DELETED"}, {"status": "DRAFT"}, {"structured_data": {}}, {"structured_data": {**SD, "schedule": {}}},
+    {"structured_data": {**SD, "parties": {"customer": {"name": "홍길동", "phone": ""}}}},
+    {"structured_data": {**SD, "parties": {"customer": {"phone": "010-0000-0000"}, "orderer": {"name": "라홈"}}}}])
+def test_blocked_orders_same(send, columns):
+    (_, reason), answers, sent, *_ = send(**columns)
+    assert reason and answers[0] == {"sent": False, "error": reason} and sent == []
+
+
+def test_partner_order_same(send):
+    org = PartnerOrg(name="합성 협력사")
+    db_session.add(org)
+    db_session.commit()
+    assert send(partner_org_id=org.id)[0][0] == "partner_order"
+
+
+@pytest.mark.parametrize("missing", list(READY))
+def test_missing_setting_same(send, monkeypatch, missing):
+    monkeypatch.delenv(missing)
+    send()

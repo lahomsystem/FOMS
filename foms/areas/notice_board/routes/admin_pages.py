@@ -8,16 +8,15 @@ from flask import abort, render_template
 
 from foms.areas.notice_board.service.audience import audience_label
 from foms.areas.notice_board.service.images import MAX_IMAGES, admin_items
-from foms.core.auth import login_required
+from foms.core.auth import login_required, role_required
 from foms.core.db import get_db
 from foms.services.datetime_kst import format_datetime_kst
-from foms.web.auth import role_required
 from models import Notice
 
 #: 기존 ``/admin/notifications`` 와 같은 권한.
 ADMIN_ROLES = ["ADMIN", "MANAGER"]
 
-#: JSON API 접두(설계서 §4 블루프린트 ``notices_admin_api``).
+#: JSON API 접두(블루프린트 ``notices_admin_api``).
 API_BASE = "/api/admin/notices"
 
 #: 화면 주소 접두(스크립트가 ``/<id>/edit`` · ``/<id>/status`` 를 붙인다).
@@ -52,11 +51,11 @@ def _int_list(values: Any) -> list[int]:
 
 
 def notice_form_state(notice: Any) -> dict[str, Any]:
-    """고치기 화면에 미리 채울 값(설계서 §4 페이로드 모양 그대로).
+    """고치기 화면에 미리 채울 값(만들기 · 고치기 페이로드 모양 그대로).
 
     :param notice: ``Notice`` 한 줄.
     :return: ``{id, title, body, audience:{...}, display_mode, pinned, starts_at, ends_at, images:[...]}`` — 사진은
-        저장 항목 + 관리자 미리보기 주소(설계서 §8).
+        저장 항목 + 관리자 미리보기 주소.
     """
     return {
         "id": notice.id,
@@ -112,3 +111,12 @@ def notice_status(notice_id: int):
     get_db().rollback()
     return render_template("admin/notices/status.html", api_base=API_BASE, page_base=PAGE_BASE,
                            notice_id=notice_id, notice_title=title, audience_label=label)
+
+
+#: endpoint 이름 → 새 view.
+NEW_VIEWS = {
+    "notices_admin.notices_list": notices_list,
+    "notices_admin.notice_new": notice_new,
+    "notices_admin.notice_edit": notice_edit,
+    "notices_admin.notice_status": notice_status,
+}

@@ -1,0 +1,26 @@
+{
+  "foms/services/kakao_alimtalk_construction.py:build_construction_variables": {
+    "why": "보내는 함수와 기본값을 새 구역에서 가져온다.",
+    "test": "tests/domains/test_alimtalk_provider_same.py::test_brand_and_texts_same"
+  },
+  "foms/services/kakao_alimtalk_construction.py:construction_config": {
+    "why": "보내는 함수와 기본값을 새 구역에서 가져온다.",
+    "test": "tests/domains/test_alimtalk_provider_same.py::test_construction_settings_same"
+  },
+  "foms/services/kakao_alimtalk_construction.py:readiness_code": {
+    "why": "보내는 함수와 기본값을 새 구역에서 가져온다.",
+    "test": "tests/domains/test_alimtalk_provider_same.py::test_construction_settings_same"
+  },
+  "foms/services/kakao_alimtalk_construction.py:order_block": {
+    "why": "보내는 함수와 기본값을 새 구역에서 가져온다.",
+    "test": "tests/domains/test_alimtalk_construction_same.py::test_blocked_orders_same"
+  },
+  "foms/services/kakao_alimtalk_construction.py:_dispatch": {
+    "why": "보내는 함수와 기본값을 새 구역에서 가져온다.",
+    "test": "tests/domains/test_alimtalk_construction_same.py::test_one_message_same"
+  },
+  "foms/services/kakao_alimtalk_construction.py:send_construction_alimtalk": {
+    "why": "보내는 함수와 기본값을 새 구역에서 가져온다.",
+    "test": "tests/domains/test_alimtalk_construction_same.py::test_one_message_same"
+  }
+}

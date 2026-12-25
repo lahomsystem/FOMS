@@ -6,11 +6,12 @@ import re
 from typing import Any
 from uuid import uuid4
 
+from foms.core.company import current_company
 from foms.services.erp_display import erp_deposit_amount_from_structured
 from foms.services.order_date_sync import _normalize_date_str
 from foms.services.orders.drawing_confirm_partial import drop_cancelled
 
-#: 심사 승인본 미리보기 사본(2026-08-24 개정 템플릿). 승인 템플릿이 바뀌면 같이 바꾼다
+#: 심사 승인본 미리보기 사본. 승인 템플릿이 바뀌면 같이 바꾼다
 #: — 실제 발송 본문은 Solapi 쪽 승인본이고 이 상수는 ERP 미리보기·길이 가드용이다.
 ALIMTALK_TEMPLATE_MEASURE = """안녕하세요 #{고객명} 고객님, 실측 예약이 정상적으로 완료되었습니다.
 
@@ -31,13 +32,12 @@ ALIMTALK_TEMPLATE_MEASURE = """안녕하세요 #{고객명} 고객님, 실측 �
 
 예약금(선금) : #{예약금}"""
 
-#: 치환 후 본문 하드 상한(스펙 §5).
+#: 치환 후 본문 하드 상한.
 ALIMTALK_MAX_BODY_LEN = 1000
 
-#: 알림톡 변수는 비울 수 없어 빈값은 폴백 문구로 채운다(스펙 §5).
+#: 알림톡 변수는 비울 수 없어 빈값은 폴백 문구로 채운다.
 _CONSULT = "상담"
 _UNDECIDED = "미정"
-_DEFAULT_ORDERER = "라홈"
 _ISO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _PHONE_SPLIT_RE = re.compile(r"[/,;\n]")
 
@@ -118,7 +118,7 @@ def build_dedupe_key(order_id: int, sd: dict | None) -> str | None:
 
 
 def build_draft_schedule_signature(sd: dict | None) -> str | None:
-    """초안 발송 이력에 굳힐 실측 일정 서명을 만든다(WIZ-SEND-01 D4').
+    """초안 발송 이력에 굳힐 실측 일정 서명을 만든다.
 
     주문 id 를 뺀 :func:`build_dedupe_key` 의 의미 부분이다 — 초안 발송 시점에는 주문
     id 가 없으므로 "무엇을 안내했는가"만 남긴다. 이 값이 등록 후 새 주문 sd 의 서명과
@@ -222,7 +222,7 @@ def build_variables(sd: dict | None) -> dict[str, str]:
         "#{고객명}": str(customer.get("name") or "").strip() or _CONSULT,
         "#{실측일}": _korean_dates(measure.get("date")),
         "#{실측시간}": str(measure.get("time") or "").strip() or _UNDECIDED,
-        "#{발주사}": str(_node(sd, "parties", "orderer").get("name") or "").strip() or _DEFAULT_ORDERER,
+        "#{발주사}": str(_node(sd, "parties", "orderer").get("name") or "").strip() or current_company().default_orderer,
         "#{시공일}": _korean_dates(_node(sd, "schedule", "construction").get("date")),
         "#{주소}": str(site.get("address_full") or site.get("address_main") or "").strip() or _CONSULT,
         "#{연락처}": str(customer.get("phone") or "").strip() or _CONSULT,
@@ -251,7 +251,7 @@ def render_preview(sd: dict | None) -> str:
 def build_draft_dedupe_key(draft_key: str) -> str:
     """초안 수동 발송용 멱등키를 만든다.
 
-    수동 발송은 사용자가 누른 만큼 나가야 하므로(스펙 D2) 매번 새 키다 — 주문 정본
+    수동 발송은 사용자가 누른 만큼 나가야 하므로 매번 새 키다 — 주문 정본
     이력으로 승계될 때 자동 발송의 ``build_dedupe_key`` 값과 충돌하지 않도록
     ``draft`` 네임스페이스를 쓴다.
 

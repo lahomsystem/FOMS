@@ -5,6 +5,7 @@ from __future__ import annotations
 import copy
 import logging
 
+from sqlalchemy.orm import Session
 from sqlalchemy.orm.attributes import flag_modified
 
 from foms.areas.alimtalk.service.history import _parse_history_time
@@ -16,7 +17,7 @@ from models import Order
 logger = logging.getLogger("foms.services.kakao_alimtalk")
 
 #: 발송 직후엔 벤더가 아직 카톡→문자 전환을 결정하지 않았다(접수 시점 type=ATA). 이만큼
-#: 지난 뒤에 한 번 조회해야 실제 나간 채널을 알 수 있다(T15 ③ — 웹훅 아님, 사용자 결정).
+#: 지난 뒤에 한 번 조회해야 실제 나간 채널을 알 수 있다.
 ALIMTALK_CHANNEL_PROBE_DELAY_SEC = 60
 
 #: 벤더 조회 결과 ``type`` 이 이 집합이면 카톡이 실패해 문자로 대체발송된 것이다.
@@ -26,6 +27,47 @@ _TEXT_CHANNELS = frozenset({"SMS", "LMS", "MMS"})
 def is_text_channel(channel: object) -> bool:
     """이력의 channel 값이 '문자로 나갔다'를 뜻하는지 판정한다(화면 문구 SSOT)."""
     return str(channel or "").upper() in _TEXT_CHANNELS
+
+
+def _unconfirmed(error: str) -> dict:
+    """채널을 확정하지 못했다는 답."""
+    return {"channel": None, "checked": False, "cached": False, "error": error}
+
+
+def _answer_without_asking(sd: dict, history: dict) -> dict | None:
+    """벤더에 묻지 않고 바로 줄 답. 물어봐야 하면 ``None``."""
+    if history.get("error") is not None or not history.get("message_id"):
+        # 실패했거나 벤더 id 가 없는 건은 확인할 채널 자체가 없다.
+        return _unconfirmed("nothing_to_confirm")
+    if history.get("channel_checked_at"):
+        return {"channel": history.get("channel"), "checked": True, "cached": True, "error": None}
+    sent_at = _parse_history_time(history.get("sent_at"))
+    if sent_at is not None:
+        elapsed = (now_utc_naive() - sent_at).total_seconds()
+        if elapsed < ALIMTALK_CHANNEL_PROBE_DELAY_SEC:
+            return _unconfirmed("too_early")
+    if not is_configured(resolve_brand(sd)):
+        return _unconfirmed("not_configured")
+    return None
+
+
+def _save_channel(session: Session, order: Order, channel: str | None) -> None:
+    """알아낸 채널을 이력에 적고 커밋한다.
+
+    벤더 왕복 동안 사용자가 주문을 저장했을 수 있다. 그 사이의 저장본을 덮지 않도록
+    쓰기 직전에 다시 읽는다(structured_data 전체를 통째로 되쓰는 구조라 필수).
+    """
+    session.refresh(order)
+    now = now_utc_naive()
+    next_sd = copy.deepcopy(order.structured_data or {})
+    record = next_sd.get("alimtalk_measurement")
+    record = record if isinstance(record, dict) else {}
+    record["channel"] = channel
+    record["channel_checked_at"] = now.isoformat()
+    next_sd["alimtalk_measurement"] = record
+    order.structured_data = next_sd
+    flag_modified(order, "structured_data")
+    session.commit()
 
 
 def confirm_channel(order_id: int) -> dict:
@@ -50,50 +92,23 @@ def confirm_channel(order_id: int) -> dict:
     try:
         order = session.get(Order, order_id)
         if order is None:
-            return {"channel": None, "checked": False, "cached": False,
-                    "error": "order_not_found"}
+            return _unconfirmed("order_not_found")
         sd = order.structured_data or {}
         history = sd.get("alimtalk_measurement")
         history = history if isinstance(history, dict) else {}
-        message_id = history.get("message_id")
-        if history.get("error") is not None or not message_id:
-            # 실패했거나 벤더 id 가 없는 건은 확인할 채널 자체가 없다.
-            return {"channel": None, "checked": False, "cached": False,
-                    "error": "nothing_to_confirm"}
-        if history.get("channel_checked_at"):
-            return {"channel": history.get("channel"), "checked": True,
-                    "cached": True, "error": None}
-        sent_at = _parse_history_time(history.get("sent_at"))
-        if sent_at is not None:
-            elapsed = (now_utc_naive() - sent_at).total_seconds()
-            if elapsed < ALIMTALK_CHANNEL_PROBE_DELAY_SEC:
-                return {"channel": None, "checked": False, "cached": False,
-                        "error": "too_early"}
-        if not is_configured(resolve_brand(sd)):
-            return {"channel": None, "checked": False, "cached": False,
-                    "error": "not_configured"}
+        answer = _answer_without_asking(sd, history)
+        if answer is not None:
+            return answer
 
         try:
-            channel = _solapi_lookup_channel(str(message_id))
-        except Exception as exc:  # 조회 실패는 삼키지 않고 코드로 표면화(이력 미변경)
+            channel = _solapi_lookup_channel(str(history.get("message_id")))
+        except Exception as exc:  # noqa: BLE001 — 조회 실패는 삼키지 않고 코드로 답한다(이력은 그대로)
             code = _classify_error(exc)
             logger.warning("알림톡 채널 조회 실패 (order_id=%s, error=%s): %s",
                            order_id, code, exc)
-            return {"channel": None, "checked": False, "cached": False, "error": code}
+            return _unconfirmed(code)
 
-        # 벤더 왕복 동안 사용자가 주문을 저장했을 수 있다. 그 사이의 저장본을 덮지 않도록
-        # 쓰기 직전에 다시 읽는다(structured_data 전체를 통째로 되쓰는 구조라 필수).
-        session.refresh(order)
-        now = now_utc_naive()
-        next_sd = copy.deepcopy(order.structured_data or {})
-        record = next_sd.get("alimtalk_measurement")
-        record = record if isinstance(record, dict) else {}
-        record["channel"] = channel
-        record["channel_checked_at"] = now.isoformat()
-        next_sd["alimtalk_measurement"] = record
-        order.structured_data = next_sd
-        flag_modified(order, "structured_data")
-        session.commit()
+        _save_channel(session, order, channel)
         logger.info("알림톡 채널 확정 (order_id=%s, channel=%s)", order_id, channel)
         return {"channel": channel, "checked": True, "cached": False, "error": None}
     finally:

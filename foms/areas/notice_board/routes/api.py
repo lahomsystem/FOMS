@@ -34,7 +34,7 @@ def list_notices():
     if request.args.get("view") == "popup":
         return _ok(notice_summary(get_db(), user))
     items = visible_notices(get_db(), user)
-    if notice_alerts_off(user):  # 사내 공지 알림을 끈 사람 — 목록은 주고 창 · 안 읽은 수는 비운다(설계서 2026-12-18 §6-5)
+    if notice_alerts_off(user):  # 사내 공지 알림을 끈 사람 — 목록은 주고 창 · 안 읽은 수는 비운다
         return _ok({"items": items, "unread": 0, "pending": []})
     return _ok({
         "items": items,
@@ -93,3 +93,12 @@ def read_notice(notice_id: int):
         logger.warning("[NOTICE] 공지 읽음 저장 실패 id=%s", notice_id, exc_info=True)
         return _fail(500, _SAVE_FAILED)
     return _ok({"id": int(notice_id), "read": True, "unread": unread_count(db, user)})
+
+
+#: endpoint 이름 → 새 view.
+NEW_VIEWS = {
+    "notices_api.list_notices": list_notices,
+    "notices_api.notice_image": notice_image,
+    "notices_api.ack_notice": ack_notice,
+    "notices_api.read_notice": read_notice,
+}

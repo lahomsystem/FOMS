@@ -32,11 +32,11 @@ logger = logging.getLogger("foms.api.notices")
 
 
 def _push_after_commit(db, notice_id: int) -> None:
-    """커밋한 공지가 지금 게시 중이고 아직 안 보냈으면 폰으로 보낸다(설계서 §7). 실패해도 응답은 그대로 —
+    """커밋한 공지가 지금 게시 중이고 아직 안 보냈으면 폰으로 보낸다. 실패해도 응답은 그대로 —
     보내지 못한 공지는 SIDEFX 예약 스캔이 다시 본다."""
     try:
         push_notice_if_due(db, notice_id, enqueue=True)
-    except Exception:  # noqa: BLE001 - 공지는 이미 저장됐다
+    except Exception:  # noqa: BLE001 — 공지는 이미 저장됐다
         db.rollback()
         logger.warning("[NOTICE] 공지 폰 알림 준비 실패 id=%s", notice_id, exc_info=True)
 
@@ -179,3 +179,17 @@ def notice_status(notice_id: int):
     if status is None:
         return _fail(404, _NOT_FOUND)
     return _ok(status)
+
+
+#: endpoint 이름 → 새 view.
+NEW_VIEWS = {
+    "notices_admin_api.list_notices": admin_list_notices,
+    "notices_admin_api.audience_options": audience_options,
+    "notices_admin_api.upload_image": upload_image,
+    "notices_admin_api.image_file": admin_image_file,
+    "notices_admin_api.create_notice": api_create_notice,
+    "notices_admin_api.get_notice": get_notice,
+    "notices_admin_api.update_notice": api_update_notice,
+    "notices_admin_api.delete_notice": api_delete_notice,
+    "notices_admin_api.notice_status": notice_status,
+}

@@ -10,13 +10,12 @@
     "foms/areas/alerts/queries/bell.py": {
       "about": "종 알림 한 줄의 받는 사람 상태를 읽는다.",
       "from": [
-        "foms/api/notifications/__init__.py:_owner_state"
+        "foms/api/notifications/__init__.py:_owner_state as owner_state"
       ]
     },
     "foms/areas/alerts/routes/bell.py": {
       "about": "종 알림 목록 · 안 읽은 수 · 바로 띄울 알림을 주는 주소.",
       "from": [
-        "foms/api/notifications/__init__.py:_resolve_notification_deep_link",
         "foms/api/notifications/__init__.py:api_notifications_list",
         "foms/api/notifications/__init__.py:api_notifications_badge",
         "foms/api/notifications/__init__.py:_PENDING_INTERRUPT_TYPES",
@@ -41,19 +40,10 @@
       "about": "급한 호출을 보낼 사람을 고르고 보내는 주소.",
       "from": [
         "foms/api/notifications/__init__.py:_user_can_access_order_urgent",
-        "foms/api/notifications/__init__.py:_urgent_target_payload",
-        "foms/api/notifications/__init__.py:_freelancer_urgent_target_ok",
-        "foms/api/notifications/__init__.py:_urgent_targets_payload",
         "foms/api/notifications/__init__.py:api_urgent_targets",
-        "foms/api/notifications/__init__.py:URGENT_MENTION_RATE_PER_HOUR",
-        "foms/api/notifications/__init__.py:_urgent_input",
-        "foms/api/notifications/__init__.py:_urgent_rate_exceeded",
-        "foms/api/notifications/__init__.py:_create_urgent_receipts",
-        "foms/api/notifications/__init__.py:_queue_urgent_delivery",
-        "foms/api/notifications/__init__.py:_send_urgent_call",
         "foms/api/notifications/__init__.py:_turned_off_sentence",
-        "foms/api/notifications/__init__.py:_urgent_call_response",
-        "foms/api/notifications/__init__.py:api_urgent_call"
+        "foms/api/notifications/__init__.py:api_urgent_call",
+        "foms/api/notifications/__init__.py:_urgent_call_response as _call"
       ]
     },
     "foms/areas/alerts/routes/send.py": {
@@ -68,11 +58,44 @@
         "foms/web/notification_open.py:_mark_read",
         "foms/web/notification_open.py:open_notification"
       ]
+    },
+    "foms/areas/alerts/service/bell.py": {
+      "about": "종에 띄울 알림을 고르고 한 줄씩 다듬는다.",
+      "from": [
+        "foms/api/notifications/__init__.py:_resolve_notification_deep_link as bell_link"
+      ]
+    },
+    "foms/areas/alerts/service/urgent_targets.py": {
+      "about": "급하게 부를 수 있는 사람을 고른다.",
+      "from": [
+        "foms/api/notifications/__init__.py:_urgent_target_payload as _shown",
+        "foms/api/notifications/__init__.py:_freelancer_urgent_target_ok as _freelancer_may_call",
+        "foms/api/notifications/__init__.py:_urgent_targets_payload as urgent_targets"
+      ]
+    },
+    "foms/areas/alerts/schemas/urgent_call.py": {
+      "about": "급한 호출로 들어온 값을 읽는다.",
+      "from": [
+        "foms/api/notifications/__init__.py:_urgent_input as read_call"
+      ]
+    },
+    "foms/areas/alerts/service/urgent.py": {
+      "about": "급한 호출을 저장하고 보낸다.",
+      "from": [
+        "foms/api/notifications/__init__.py:_urgent_rate_exceeded as _too_many_calls",
+        "foms/api/notifications/__init__.py:_create_urgent_receipts",
+        "foms/api/notifications/__init__.py:_queue_urgent_delivery",
+        "foms/api/notifications/__init__.py:URGENT_MENTION_RATE_PER_HOUR",
+        "foms/api/notifications/__init__.py:_send_urgent_call as send_urgent_call"
+      ]
     }
   },
   "keep_calling": {
     "db:get_db": "foms.core.db:get_db",
-    "foms.web.auth:login_required": "foms.core.auth:login_required"
+    "foms.web.auth:login_required": "foms.core.auth:login_required",
+    "foms.web.auth:log_access": "foms.core.auth:log_access",
+    "foms.web.auth:TEAMS": "foms.core.auth:TEAMS",
+    "foms.web.auth:role_required": "foms.core.auth:role_required"
   },
   "lift_imports": true,
   "drop_decorators": [

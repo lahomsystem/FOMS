@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
+from sqlalchemy.orm import object_session
+
 from foms.areas.notice_board.queries.audience import _org_names, audience_pool
 from foms.areas.notice_board.schemas.audience import (
     PARTNER_ONLY_LABEL,
@@ -62,8 +64,6 @@ def viewer_audience_label(notice: Any, viewer: Any, org_names: Optional[dict[int
 
 
 def _names_from_session(notice: Any, ids: list[int]) -> dict[int, str]:
-    from sqlalchemy.orm import object_session
-
     session = object_session(notice) if isinstance(notice, Notice) else None
     if session is None:
         return {}

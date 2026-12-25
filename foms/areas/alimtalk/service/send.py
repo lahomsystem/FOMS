@@ -6,9 +6,8 @@ import logging
 from typing import Any, Optional
 
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.orm import Session, sessionmaker  # noqa: FOMS1 — 요청 밖 워커도 쓰고 주문 저장과 따로 커밋해, 바탕의 요청 세션을 못 쓴다
 
-from db import engine
 from foms.areas.alimtalk.schemas.template import (
     _korean_dates,
     _node,
@@ -38,6 +37,7 @@ from foms.areas.alimtalk.service.provider import (
     resolve_brand,
     sender_phone,
 )
+from foms.core.db import engine
 from foms.services.auth.partner_scope import is_partner_order, is_partner_sd
 from foms.services.sidefx_outbox import enqueue_side_effect
 from models import Order, OrderEvent
@@ -50,7 +50,7 @@ ALIMTALK_EFFECT_TYPE = "ALIMTALK_SEND"
 #: outbox one-of FK 매트릭스에서 이 side effect 가 매달리는 도메인.
 _SIDEFX_SOURCE_DOMAIN = "ORDER_EVENT"
 
-#: PARTNER-02: 협력사 주문 — 고객 연락은 협력사 몫이라 우리는 보내지 않는다. 재시도·이력 대상이
+#: 협력사 주문 — 고객 연락은 협력사 몫이라 우리는 보내지 않는다. 재시도·이력 대상이
 #: 아니다(:data:`_RETRYABLE_SEND_ERRORS`·:data:`_RECORDED_SKIP_REASONS` 에 넣지 않는다).
 PARTNER_ORDER_REASON = "partner_order"
 _session_factory = sessionmaker(bind=engine)
@@ -96,8 +96,7 @@ def _sd_ineligible_reason(sd: dict, *, order_draft: bool = False) -> str | None:
     Returns:
         미자격 사유 코드. 자격이면 ``None``.
     """
-    # PARTNER-02: 외부 협력사 주문의 고객에게는 우리가 보내지 않는다(협력사가 따로 연락한다 — 사용자
-    # 결정 2026-10-08). 설정보다 먼저 본다: 미설정(재시도 대상)으로 떨어지면 워커가 다시 보낸다.
+    # 외부 협력사 주문의 고객에게는 우리가 보내지 않는다(협력사가 따로 연락한다). 설정보다 먼저 본다: 미설정(재시도 대상)으로 떨어지면 워커가 다시 보낸다.
     if is_partner_sd(sd):
         return PARTNER_ORDER_REASON
     if not is_configured(resolve_brand(sd)):
@@ -117,7 +116,7 @@ def _ineligible_reason(order: Order | None, sd: dict) -> str | None:
     """발송 미자격 사유 코드를 반환한다(자격이면 ``None``).
 
     판정 순서 = 존재·삭제 → 설정 → draft → 일정 → 전화 → 브랜드 프로필. diff 비교는 쓰지
-    않는다 (draft autosave 가 이전 sd 를 선점하는 함정 회피 — 스펙 §6.2).
+    않는다 (draft autosave 가 이전 sd 를 선점하는 함정 회피).
 
     삭제 주문은 수동 API 와 같은 코드(``order_not_found``)를 돌려준다 — 사용자에게는 "발송
     대상이 아니다"로 같은 뜻이고, 화면 3곳의 사유 문구 맵에 이미 있는 코드다. 이 코드는
@@ -167,7 +166,7 @@ def _dispatch(sd: dict) -> tuple[str | None, str | None]:
             template_id=config["template_id"],
             variables=build_variables(sd),
         )
-    except Exception as exc:  # 벤더 예외는 삼키지 않고 코드로 분류해 이력에 남긴다
+    except Exception as exc:  # noqa: BLE001 — 벤더 예외는 삼키지 않고 코드로 분류해 이력에 남긴다
         code = _classify_error(exc)
         logger.warning("알림톡 발송 실패 (to=%s, error=%s): %s", _mask_phone(phone), code, exc)
         return None, code
@@ -226,7 +225,7 @@ def send_alimtalk(
         event_id: 자동 경로가 선점 단계에서 만든 앵커 OrderEvent id.
 
     Returns:
-        ``{'sent': bool, 'error': str | None}`` — error 는 스펙 §6.7 분류 코드.
+        ``{'sent': bool, 'error': str | None}`` — error 는 :func:`_classify_error` 의 분류 코드.
     """
     session = _session_factory()
     try:

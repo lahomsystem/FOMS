@@ -128,14 +128,8 @@ def clean_images(raw: Any) -> list[dict[str, Any]]:
     return out
 
 
-def parse_notice_payload(db, payload: Any) -> dict[str, Any]:
-    """페이로드를 검증해 ``Notice`` 칸 값 dict 로 바꾼다.
-
-    Raises:
-        NoticeInputError: 제목 없음 · 너무 김 · 받는 쪽 없음 · 보이는 방식 틀림 · 끝이 시작보다 앞섬 등.
-    """
-    if not isinstance(payload, dict):
-        raise NoticeInputError("보낸 내용이 맞지 않습니다.")
+def _title_and_body(payload: dict[str, Any]) -> dict[str, Any]:
+    """제목과 내용 칸. 제목이 없거나 어느 쪽이든 너무 길면 막는다."""
     title = str(payload.get("title") or "").strip()
     if not title:
         raise NoticeInputError("제목을 적어 주세요.")
@@ -144,8 +138,11 @@ def parse_notice_payload(db, payload: Any) -> dict[str, Any]:
     body = str(payload.get("body") or "").strip()
     if len(body) > BODY_MAX:
         raise NoticeInputError(f"내용은 {BODY_MAX}자까지 쓸 수 있습니다.")
+    return {"title": title, "body": body}
 
-    audience = payload.get("audience")
+
+def _audience(db, audience: Any) -> dict[str, Any]:
+    """받는 쪽 칸. 전체를 고른 쪽은 팀 · 협력사 목록을 보지 않는다."""
     if audience is None:
         audience = {}
     if not isinstance(audience, dict):
@@ -156,27 +153,44 @@ def parse_notice_payload(db, payload: Any) -> dict[str, Any]:
     partner_org_ids = [] if partner_all else _org_ids(db, audience.get("partner_org_ids"))
     if not (staff_all or staff_teams or partner_all or partner_org_ids):
         raise NoticeInputError("받는 사람을 하나 이상 골라 주세요.")
-
-    display_mode = str(payload.get("display_mode") or "").strip().upper()
-    if display_mode not in DISPLAY_MODES:
-        raise NoticeInputError("보이는 방식을 골라 주세요(확인 창 · 목록만).")
-
-    starts_at = _kst_input(payload.get("starts_at"), "게시 시작")
-    ends_at = _kst_input(payload.get("ends_at"), "게시 끝")
-    if starts_at is not None and ends_at is not None and ends_at <= starts_at:
-        raise NoticeInputError("게시 끝은 시작보다 뒤여야 합니다.")
-
-    values = {
-        "title": title,
-        "body": body,
+    return {
         "audience_staff_all": staff_all,
         "audience_staff_teams": staff_teams,
         "audience_partner_all": partner_all,
         "audience_partner_org_ids": partner_org_ids,
-        "display_mode": display_mode,
+    }
+
+
+def _display_mode(value: Any) -> str:
+    display_mode = str(value or "").strip().upper()
+    if display_mode not in DISPLAY_MODES:
+        raise NoticeInputError("보이는 방식을 골라 주세요(확인 창 · 목록만).")
+    return display_mode
+
+
+def _posting_times(payload: dict[str, Any]) -> dict[str, Any]:
+    """게시 시작 · 끝 칸(UTC). 비워 두면 None 이다."""
+    starts_at = _kst_input(payload.get("starts_at"), "게시 시작")
+    ends_at = _kst_input(payload.get("ends_at"), "게시 끝")
+    if starts_at is not None and ends_at is not None and ends_at <= starts_at:
+        raise NoticeInputError("게시 끝은 시작보다 뒤여야 합니다.")
+    return {"starts_at": starts_at, "ends_at": ends_at}
+
+
+def parse_notice_payload(db, payload: Any) -> dict[str, Any]:
+    """페이로드를 검증해 ``Notice`` 칸 값 dict 로 바꾼다.
+
+    Raises:
+        NoticeInputError: 제목 없음 · 너무 김 · 받는 쪽 없음 · 보이는 방식 틀림 · 끝이 시작보다 앞섬 등.
+    """
+    if not isinstance(payload, dict):
+        raise NoticeInputError("보낸 내용이 맞지 않습니다.")
+    values = {
+        **_title_and_body(payload),
+        **_audience(db, payload.get("audience")),
+        "display_mode": _display_mode(payload.get("display_mode")),
         "pinned": _flag(payload.get("pinned")),
-        "starts_at": starts_at,
-        "ends_at": ends_at,
+        **_posting_times(payload),
     }
     if "images" in payload:
         values["images"] = clean_images(payload.get("images"))

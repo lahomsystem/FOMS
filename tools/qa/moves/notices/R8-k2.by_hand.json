@@ -1,0 +1,6 @@
+{
+  "foms/web/admin/alimtalk_failures.py:alimtalk_failures": {
+    "why": "기록과 보낸 사람 읽기를 읽기 파일로 뽑았다.",
+    "test": "tests/domains/test_alimtalk_failures_same.py::test_screen_values_same"
+  }
+}

@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
+# 읽는 화면과 지우는 쪽이 같은 그릇을 봐야 하므로, 옛 코드가 남아 있는 동안은 옛 그릇을 함께 쓴다.
+from foms.services.notifications.badge_cache import _badge_cache
 from models import NotificationEvent
 
-# 배지 카운트 캐시: user_id -> (count, expiry_unix_ts). DB 부하 감소용.
-_badge_cache: dict = {}  # noqa: FOMS1 — 읽는 화면과 지우는 쪽이 한 프로세스에서 같은 그릇을 봐야 한다
 BADGE_CACHE_TTL_SECONDS = 30
 
 

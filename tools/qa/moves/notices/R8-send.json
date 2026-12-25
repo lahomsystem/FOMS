@@ -10,7 +10,10 @@
   },
   "keep_calling": {
     "db:get_db": "foms.core.db:get_db",
-    "foms.web.auth:login_required": "foms.core.auth:login_required"
+    "foms.web.auth:login_required": "foms.core.auth:login_required",
+    "foms.web.auth:log_access": "foms.core.auth:log_access",
+    "foms.web.auth:TEAMS": "foms.core.auth:TEAMS",
+    "foms.web.auth:role_required": "foms.core.auth:role_required"
   },
   "lift_imports": true,
   "drop_decorators": [

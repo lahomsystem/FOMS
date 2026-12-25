@@ -2,9 +2,8 @@
 
 from flask import jsonify, render_template
 
-from foms.core.auth import login_required
+from foms.core.auth import login_required, role_required
 from foms.core.db import get_db
-from foms.web.auth import role_required
 from models import User
 
 
@@ -31,5 +30,11 @@ def admin_api_users():
                 ],
             }
         )
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 — 어떤 오류든 화면에 까닭을 알려야 한다
         return jsonify({"success": False, "message": str(exc)}), 500
+
+
+NEW_VIEWS = {
+    "admin.admin_notifications": admin_notifications,
+    "admin.admin_api_users": admin_api_users,
+}

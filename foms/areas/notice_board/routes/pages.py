@@ -32,3 +32,9 @@ def notice_list():
         mobile_shell_show_back=True,
         mobile_shell_back_href=url_for("erp_dashboard.erp_dashboard"),
     )
+
+
+#: endpoint 이름 → 새 view.
+NEW_VIEWS = {
+    "notices_web.notice_list": notice_list,
+}

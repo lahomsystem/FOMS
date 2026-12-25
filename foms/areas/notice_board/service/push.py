@@ -73,7 +73,7 @@ def _deliver(db, notification_id: int, *, enqueue: bool) -> None:
         else:
             send_push_for_notification(notification_id, db=db)
             db.commit()
-    except Exception:  # noqa: BLE001 - 폰 발송 실패가 공지를 막지 않는다
+    except Exception:  # noqa: BLE001 — 폰 발송 실패가 공지를 막지 않는다
         db.rollback()
         logger.warning("[NOTICE] 공지 폰 알림 발송 실패 notification=%s", notification_id, exc_info=True)
 
@@ -152,7 +152,7 @@ def sweep_due_notice_pushes(db, now: Optional[datetime.datetime] = None) -> dict
     for notice in due:
         try:
             count = dispatch_notice_push(db, notice, now=now, enqueue=False)
-        except Exception:  # noqa: BLE001 - 다음 공지는 보낸다, 이 공지는 다음 스캔이 다시 본다
+        except Exception:  # noqa: BLE001 — 다음 공지는 보낸다, 이 공지는 다음 스캔이 다시 본다
             failed += 1
             logger.exception("[NOTICE] 예약 공지 폰 알림 실패 notice=%s", getattr(notice, "id", None))
             continue

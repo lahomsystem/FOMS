@@ -13,8 +13,8 @@ from urllib.parse import quote
 import pillow_heif
 from PIL import Image, ImageOps, UnidentifiedImageError
 
+from foms.core.files import get_storage
 from foms.services.datetime_kst import now_utc_naive
-from foms.services.storage import get_storage
 
 __all__ = [
     "IMAGE_EXTS", "KEY_PREFIX", "KEY_RE", "LONG_EDGE", "MAX_BYTES", "MAX_IMAGES", "MAX_PIXELS", "NAME_MAX",

@@ -1,0 +1,38 @@
+{
+  "foms/api/notifications/push.py:_unread_count": {
+    "why": "종의 안 읽은 수와 같은 조건을 함께 쓴다",
+    "test": "tests/domains/test_alerts_push_same.py::test_phone_events_same"
+  },
+  "foms/api/notifications/push.py:_web_push_enabled": {
+    "why": "환경변수를 foms.core.settings 로 읽는다",
+    "test": "tests/domains/test_alerts_push_same.py::test_server_settings_same"
+  },
+  "foms/api/notifications/push.py:_vapid_public_key": {
+    "why": "환경변수를 foms.core.settings 로 읽는다",
+    "test": "tests/domains/test_alerts_push_same.py::test_server_settings_same"
+  },
+  "foms/api/notifications/push.py:_handle_subscribe": {
+    "why": "저장은 service/push_subscriptions 로 옮기고 받기와 답만 남겼다",
+    "test": "tests/domains/test_alerts_push_same.py::test_devices_same"
+  },
+  "foms/api/notifications/push.py:_handle_unsubscribe": {
+    "why": "끄기는 service/push_subscriptions 로 옮기고 받기와 답만 남겼다",
+    "test": "tests/domains/test_alerts_push_same.py::test_devices_same"
+  },
+  "foms/api/notifications/push.py:_resolve_test_target": {
+    "why": "시험 알림 보내기 안으로 넣었다",
+    "test": "tests/domains/test_alerts_push_same.py::test_devices_same"
+  },
+  "foms/api/notifications/push.py:push_test": {
+    "why": "받을 기기 찾기와 보내기를 service/push_subscriptions 로 옮겼다",
+    "test": "tests/domains/test_alerts_push_same.py::test_devices_same"
+  },
+  "foms/api/notifications/push.py:push_event": {
+    "why": "값 읽기와 기록하기를 나눴다. 묻는 차례는 같다",
+    "test": "tests/domains/test_alerts_push_same.py::test_phone_events_same"
+  },
+  "foms/api/notifications/push.py:push_health": {
+    "why": "환경변수를 foms.core.settings 로 읽는다",
+    "test": "tests/domains/test_alerts_push_same.py::test_server_settings_same"
+  }
+}

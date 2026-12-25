@@ -62,8 +62,11 @@ def open_notification(notification_id: int):
 
     try:
         _mark_read(db, notification, state, user_id)
-    except Exception:
+    except Exception:  # noqa: BLE001 — 읽음을 못 적어도 화면은 열어야 한다
         # 읽음 적기가 실패해도 화면은 연다(종 목록에서 다시 읽음 처리할 수 있다).
         db.rollback()
         log_handled_exception()
     return redirect(url)
+
+
+NEW_VIEWS = {"notification_open.open_notification": open_notification}

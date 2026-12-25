@@ -48,7 +48,7 @@ def _image_response(key: str):
     """저장소 사진 응답 — 클라우드는 짧은 서명 주소로 302, 로컬(개발)은 바이트. 둘 다 캐시하지 않는다(권한 뒤 주소)."""
     try:
         target = image_target(key)
-    except Exception:  # noqa: BLE001 - 저장소 오류는 사진 없음으로 본다
+    except Exception:  # noqa: BLE001 — 저장소 오류는 사진 없음으로 본다
         logger.warning("[NOTICE] 공지 사진 주소 만들기 실패", exc_info=True)
         target = None
     if target is None:

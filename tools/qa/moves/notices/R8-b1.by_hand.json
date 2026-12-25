@@ -1,0 +1,6 @@
+{
+  "foms/services/notices/payload.py:parse_notice_payload": {
+    "why": "제목 · 받는 사람 · 보이는 방식 · 기간 읽기를 따로 뽑았다.",
+    "test": "tests/domains/test_notice_board_payload_same.py::test_every_value_and_pair_same"
+  }
+}

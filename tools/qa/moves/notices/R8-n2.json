@@ -30,7 +30,10 @@
     "foms/areas/notify/service/badge.py": {
       "about": "안 읽은 알림 수를 잠깐 기억해 두고, 바뀌면 지운다.",
       "from": [
-        "foms/services/notifications/badge_cache.py:*"
+        "foms/services/notifications/badge_cache.py:BADGE_CACHE_TTL_SECONDS",
+        "foms/services/notifications/badge_cache.py:_invalidate_badge_cache",
+        "foms/services/notifications/badge_cache.py:invalidate_badge_cache_for_user_ids",
+        "foms/services/notifications/badge_cache.py:record_event"
       ]
     },
     "foms/areas/notify/service/realtime.py": {
