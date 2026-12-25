@@ -6,26 +6,26 @@
 
 | 이름 | 옛 위치 | 자세히 | 새 위치 | 확인 |
 |---|---|---|---|---|
-| GET /admin | foms/web/admin/routes.py:20 | 권한 login_required, role_required(['ADMIN']) / 저장 · 표 security_logs, users | foms/areas/company_admin/routes/home.py |  |
+| GET /admin | foms/web/admin/routes.py:20 | 권한 login_required, role_required(['ADMIN']) / 저장 · 표 security_logs, users | foms/areas/company_admin/routes/home.py | 답 company_admin_read, 화면 company_admin_home |
 | POST /admin/update_menu | foms/web/admin/routes.py:28 | 권한 login_required, role_required(['ADMIN']), 정책 ADMIN_OPS, 안에서 log_access / 저장 · 표 security_logs, users | 뺌: 관리자 홈의 '메뉴 관리' 탭 | 빼기로 하심(2026-12-25) |
 | GET /admin/notifications | foms/web/admin/routes.py:58 | 권한 login_required, role_required(['ADMIN', 'MANAGER']) / 저장 · 표 security_logs, users | 뺌: 이 구역의 몫이 아님(알림 구역으로 넘긴다) | 옛 자리 그대로 |
 | GET /admin/api/users | foms/web/admin/routes.py:66 | 권한 login_required, role_required(['ADMIN', 'MANAGER']) / 저장 · 표 security_logs, users | 뺌: 이 구역의 몫이 아님(알림 구역으로 넘긴다) | 옛 자리 그대로 |
 | GET /admin/area-switches | foms/web/admin/area_switches.py:16 | 권한 login_required, role_required(['ADMIN']) / 저장 · 표 security_logs, system_settings, users | 뺌: 이 구역의 몫이 아님(스위치 화면은 어느 구역에도 넣지 않는다) | 옛 자리 그대로 |
 | POST /admin/area-switches | foms/web/admin/area_switches.py:24 | 권한 login_required, role_required(['ADMIN']), 정책 ADMIN_OPS, 안에서 log_access / 저장 · 표 security_logs, system_settings, users | 뺌: 이 구역의 몫이 아님(스위치 화면은 어느 구역에도 넣지 않는다) | 옛 자리 그대로 |
-| GET /change-logs | foms/web/admin/audit.py:436 | 권한 login_required / | foms/areas/records/routes/changes.py |  |
+| GET /change-logs | foms/web/admin/audit.py:436 | 권한 login_required / | foms/areas/records/routes/changes.py | 답 records_read, 답 records_write |
 | GET /admin/change-reasons | foms/web/admin/audit.py:443 | 권한 login_required, role_required(['ADMIN']) / 저장 · 표 security_logs, users | 뺌: 변경 사유 집계 화면 | 빼기로 하심(2026-12-25) |
-| GET /security_logs | foms/web/admin/audit.py:454 | 권한 login_required, role_required(['ADMIN']) / 저장 · 표 order_field_changes, orders, security_logs, users | foms/areas/records/routes/security.py |  |
-| GET /admin/file-access-logs | foms/web/admin/audit.py:522 | 권한 login_required, role_required(['ADMIN']) / 저장 · 표 access_logs, security_logs, users | foms/areas/records/routes/file_access.py |  |
-| GET /admin/backup-status | foms/web/admin/backup_status.py:29 | 권한 login_required, role_required(['ADMIN']) / 저장 · 표 security_logs, system_settings, users | foms/areas/operations/routes/backup.py |  |
-| GET/POST /admin/ops/approvals/<approval_id> | foms/web/admin/ops_approvals.py:58 | 권한 login_required, role_required(['ADMIN']), 정책 ADMIN_OPS, 안에서 log_access / 저장 · 표 ops_approval_requests, security_logs, security_principal_versions, users | foms/areas/operations/routes/approvals.py |  |
+| GET /security_logs | foms/web/admin/audit.py:454 | 권한 login_required, role_required(['ADMIN']) / 저장 · 표 order_field_changes, orders, security_logs, users | foms/areas/records/routes/security.py | 답 records_read, 답 records_write |
+| GET /admin/file-access-logs | foms/web/admin/audit.py:522 | 권한 login_required, role_required(['ADMIN']) / 저장 · 표 access_logs, security_logs, users | foms/areas/records/routes/file_access.py | 답 records_read, 누르기 records_changes |
+| GET /admin/backup-status | foms/web/admin/backup_status.py:29 | 권한 login_required, role_required(['ADMIN']) / 저장 · 표 security_logs, system_settings, users | foms/areas/operations/routes/backup.py | 답 operations_read, 누르기 operations_all |
+| GET/POST /admin/ops/approvals/<approval_id> | foms/web/admin/ops_approvals.py:58 | 권한 login_required, role_required(['ADMIN']), 정책 ADMIN_OPS, 안에서 log_access / 저장 · 표 ops_approval_requests, security_logs, security_principal_versions, users | foms/areas/operations/routes/approvals.py | 답 operations_read, 답 operations_write |
 | GET /admin/sales-freelancers | foms/web/admin/sales_freelancers.py:16 | 권한 login_required, 안에서 is_accounting_or_admin / | 뺌: 이 구역의 몫이 아님(수당 · 시공비 구역으로 넘긴다) | 옛 자리 그대로 |
-| GET /admin/sent-unregistered-drafts | foms/web/admin/sent_unregistered_drafts.py:56 | 권한 login_required, role_required(['ADMIN']) / 저장 · 표 order_drafts, security_logs, users | foms/areas/company_admin/routes/drafts.py |  |
-| POST /admin/sent-unregistered-drafts/<int:draft_id>/discard | foms/web/admin/sent_unregistered_drafts.py:87 | 권한 login_required, role_required(['ADMIN']), 정책 ADMIN_OPS, 안에서 log_access / 대기열 side_effect · 저장 · 표 domain_side_effect_outbox, order_drafts, security_logs, users | foms/areas/company_admin/routes/drafts.py |  |
-| POST /api/ops/backup-heartbeat | foms/web/admin/backup_status.py:45 | 권한 정책 __EXEMPT__ / 저장 · 표 security_logs, system_settings | foms/areas/operations/routes/backup.py |  |
-| POST /api/foms/rum | foms/api/foms_rum.py:247 | 권한 정책 __EXEMPT__ / | foms/areas/operations/routes/rum.py |  |
-| GET /api/foms/rum/report | foms/api/foms_rum.py:273 | 권한 함수 안에서 로그인 · 관리자 확인 / | foms/areas/operations/routes/rum.py |  |
-| GET /api/foms/ops/drift-audit | foms/api/ops_drift.py:133 | 권한 함수 안에서 로그인 · 관리자 확인 / 표 orders | foms/areas/operations/routes/checks.py |  |
-| GET /api/foms/ops/worker-heartbeats | foms/api/ops_worker_heartbeat.py:174 | 권한 함수 안에서 로그인 · 관리자 확인 / 표 domain_side_effect_outbox, side_effect_worker_heartbeats | foms/areas/operations/routes/checks.py |  |
+| GET /admin/sent-unregistered-drafts | foms/web/admin/sent_unregistered_drafts.py:56 | 권한 login_required, role_required(['ADMIN']) / 저장 · 표 order_drafts, security_logs, users | foms/areas/company_admin/routes/drafts.py | 답 company_admin_read, 답 company_admin_write |
+| POST /admin/sent-unregistered-drafts/<int:draft_id>/discard | foms/web/admin/sent_unregistered_drafts.py:87 | 권한 login_required, role_required(['ADMIN']), 정책 ADMIN_OPS, 안에서 log_access / 대기열 side_effect · 저장 · 표 domain_side_effect_outbox, order_drafts, security_logs, users | foms/areas/company_admin/routes/drafts.py | 답 company_admin_write, 누르기 company_admin_tools-pc |
+| POST /api/ops/backup-heartbeat | foms/web/admin/backup_status.py:45 | 권한 정책 __EXEMPT__ / 저장 · 표 security_logs, system_settings | foms/areas/operations/routes/backup.py | 답 operations_write |
+| POST /api/foms/rum | foms/api/foms_rum.py:247 | 권한 정책 __EXEMPT__ / | foms/areas/operations/routes/rum.py | 답 operations_write, 누르기 operations_all |
+| GET /api/foms/rum/report | foms/api/foms_rum.py:273 | 권한 함수 안에서 로그인 · 관리자 확인 / | foms/areas/operations/routes/rum.py | 답 operations_read |
+| GET /api/foms/ops/drift-audit | foms/api/ops_drift.py:133 | 권한 함수 안에서 로그인 · 관리자 확인 / 표 orders | foms/areas/operations/routes/checks.py | 답 operations_read |
+| GET /api/foms/ops/worker-heartbeats | foms/api/ops_worker_heartbeat.py:174 | 권한 함수 안에서 로그인 · 관리자 확인 / 표 domain_side_effect_outbox, side_effect_worker_heartbeats | foms/areas/operations/routes/checks.py | 답 operations_read |
 | GET /api/admin/sales-freelancers | foms/api/admin/sales_freelancers.py:112 | 권한 함수 안에서 로그인 · 관리자 · 경리 확인 / 표 system_settings, users | 뺌: 이 구역의 몫이 아님(수당 · 시공비 구역으로 넘긴다) | 옛 자리 그대로 |
 | POST /api/admin/sales-freelancers | foms/api/admin/sales_freelancers.py:124 | 권한 정책 ADMIN_OPS, 안에서 _admin / 저장 · 표 notification_events, notification_user_states, notifications, order_events, order_freelancer_links, orders, sales_commission_closings, security_logs, system_settings, users | 뺌: 이 구역의 몫이 아님(수당 · 시공비 구역으로 넘긴다) | 옛 자리 그대로 |
 | POST /api/admin/sales-freelancers/<int:user_id>/rates | foms/api/admin/sales_freelancers.py:163 | 권한 정책 ADMIN_OPS, 안에서 _admin / 저장 · 표 sales_commission_closings, security_logs, system_settings, users | 뺌: 이 구역의 몫이 아님(수당 · 시공비 구역으로 넘긴다) | 옛 자리 그대로 |
@@ -366,17 +366,17 @@
 
 | 이름 | 옛 위치 | 자세히 | 새 위치 | 확인 |
 |---|---|---|---|---|
-| audit-table-columns.js DOMContentLoaded | static/js/admin/audit-table-columns.js:141 |  | frontend/records/main.ts (페이지를 열 때 한 번 부름) |  |
-| audit-table-columns.js resize | static/js/admin/audit-table-columns.js:145 |  | frontend/records/table-columns.ts |  |
+| audit-table-columns.js DOMContentLoaded | static/js/admin/audit-table-columns.js:141 |  | frontend/records/main.ts (페이지를 열 때 한 번 부름) | 화면 records_screens |
+| audit-table-columns.js resize | static/js/admin/audit-table-columns.js:145 |  | frontend/records/table-columns.ts | 누르기 records_changes, 누르기 records_logs |
 | sales-freelancers.js click | static/js/admin/sales-freelancers.js:97, static/js/admin/sales-freelancers.js:110, static/js/admin/sales-freelancers.js:245 |  | 뺌: 이 구역의 몫이 아님(수당 · 시공비 구역으로 넘긴다) | 옛 자리 그대로 |
 | sales-freelancers.js submit | static/js/admin/sales-freelancers.js:242, static/js/admin/sales-freelancers.js:243 |  | 뺌: 이 구역의 몫이 아님(수당 · 시공비 구역으로 넘긴다) | 옛 자리 그대로 |
-| team-menus.js change | static/js/admin/team-menus.js:41 |  | frontend/company_admin/team-menus.ts, frontend/company_admin/users/menu-choice.ts |  |
-| team-menus.js click | static/js/admin/team-menus.js:50 |  | frontend/company_admin/team-menus.ts, frontend/company_admin/home.ts 등 6곳 |  |
-| team-menus.js DOMContentLoaded | static/js/admin/team-menus.js:82 |  | frontend/company_admin/main.ts (페이지를 열 때 한 번 부름) |  |
-| user-menu-choice.js change | static/js/admin/user-menu-choice.js:91 |  | frontend/company_admin/users/menu-choice.ts, frontend/company_admin/team-menus.ts |  |
-| user-menu-choice.js click | static/js/admin/user-menu-choice.js:102 |  | frontend/company_admin/users/menu-choice.ts, frontend/company_admin/home.ts 등 6곳 |  |
-| user-menu-choice.js submit | static/js/admin/user-menu-choice.js:120 |  | frontend/company_admin/users/menu-choice.ts |  |
-| user-menu-choice.js DOMContentLoaded | static/js/admin/user-menu-choice.js:145 |  | frontend/company_admin/main.ts (페이지를 열 때 한 번 부름) |  |
+| team-menus.js change | static/js/admin/team-menus.js:41 |  | frontend/company_admin/team-menus.ts, frontend/company_admin/users/menu-choice.ts | 누르기 company_admin_list-phone, 누르기 company_admin_look |
+| team-menus.js click | static/js/admin/team-menus.js:50 |  | frontend/company_admin/team-menus.ts, frontend/company_admin/home.ts 등 6곳 | 누르기 records_changes, 누르기 company_admin_list-pc |
+| team-menus.js DOMContentLoaded | static/js/admin/team-menus.js:82 |  | frontend/company_admin/main.ts (페이지를 열 때 한 번 부름) | 누르기 company_admin_tools-pc |
+| user-menu-choice.js change | static/js/admin/user-menu-choice.js:91 |  | frontend/company_admin/users/menu-choice.ts, frontend/company_admin/team-menus.ts | 누르기 company_admin_list-phone, 누르기 company_admin_look |
+| user-menu-choice.js click | static/js/admin/user-menu-choice.js:102 |  | frontend/company_admin/users/menu-choice.ts, frontend/company_admin/home.ts 등 6곳 | 누르기 records_changes, 누르기 company_admin_list-pc |
+| user-menu-choice.js submit | static/js/admin/user-menu-choice.js:120 |  | frontend/company_admin/users/menu-choice.ts | 누르기 company_admin_list-phone, 누르기 company_admin_look |
+| user-menu-choice.js DOMContentLoaded | static/js/admin/user-menu-choice.js:145 |  | frontend/company_admin/main.ts (페이지를 열 때 한 번 부름) | 누르기 company_admin_save-pc |
 | rum-baseline.js visibilitychange | static/js/foms/rum-baseline.js:83 |  | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 옛 자리 그대로 |
 | rum-baseline.js pagehide | static/js/foms/rum-baseline.js:86 |  | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 옛 자리 그대로 |
 | rum-baseline.js foms:erp-shell-fragment-swapped | static/js/foms/rum-baseline.js:88, static/js/foms/rum-baseline.js:173 |  | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 옛 자리 그대로 |
@@ -390,18 +390,18 @@
 |---|---|---|---|---|
 | sales-freelancers.js <button> class=btn btn-link btn-sm p-0 | static/js/admin/sales-freelancers.js:94 |  | 뺌: 이 구역의 몫이 아님(수당 · 시공비 구역으로 넘긴다) | 옛 자리 그대로 |
 | sales-freelancers.js <button> class=btn btn-outline-secondary btn-sm 고치기 | static/js/admin/sales-freelancers.js:108 |  | 뺌: 이 구역의 몫이 아님(수당 · 시공비 구역으로 넘긴다) | 옛 자리 그대로 |
-| admin.html <a> href={{ url_for('auth.user_list') }} 사용자 관리 | templates/admin/admin.html:18 |  | templates/company_admin/home.html (user_list) |  |
-| admin.html <a> href={{ url_for('admin.partners') }} | templates/admin/admin.html:19 |  | templates/company_admin/home.html (partners) |  |
-| admin.html <a> href={{ url_for('admin.sales_freelancers') }} | templates/admin/admin.html:20 |  | templates/company_admin/home.html (sales_freelancers) |  |
-| admin.html <a> href={{ url_for('admin.security_logs') }} 보안 로그 조회 | templates/admin/admin.html:21 |  | templates/company_admin/home.html (security_logs) |  |
-| admin.html <a> href={{ url_for('admin.file_access_logs') }} 파일 열람 기록 조회 | templates/admin/admin.html:22 |  | templates/company_admin/home.html (file_access_logs) |  |
-| admin.html <a> href={{ url_for('admin.alimtalk_failures') }} | templates/admin/admin.html:23 |  | templates/company_admin/home.html (alimtalk_failures) |  |
-| admin.html <a> href={{ url_for('admin.sent_unregistered_drafts') }} | templates/admin/admin.html:24 |  | templates/company_admin/home.html (sent_unregistered_drafts) |  |
-| admin.html <a> href={{ url_for('admin.admin_notifications') }} | templates/admin/admin.html:25 |  | templates/company_admin/home.html (admin_notifications) |  |
-| admin.html <a> data-notice-admin-entry | templates/admin/admin.html:26 |  | templates/company_admin/home.html |  |
-| admin.html <a> href={{ url_for('admin.backup_status') }} | templates/admin/admin.html:27 |  | templates/company_admin/home.html (backup_status) |  |
-| admin.html <a> href={{ url_for('admin.cs_agent_panel') }} | templates/admin/admin.html:28 |  | templates/company_admin/home.html (cs_agent_panel) |  |
-| admin.html <button> id=refreshChannelStats 새로고침 | templates/admin/admin.html:34 |  | templates/company_admin/home.html |  |
+| admin.html <a> href={{ url_for('auth.user_list') }} 사용자 관리 | templates/admin/admin.html:18 |  | templates/company_admin/home.html (user_list) | 화면 company_admin_home |
+| admin.html <a> href={{ url_for('admin.partners') }} | templates/admin/admin.html:19 |  | templates/company_admin/home.html (partners) | 화면 company_admin_home |
+| admin.html <a> href={{ url_for('admin.sales_freelancers') }} | templates/admin/admin.html:20 |  | templates/company_admin/home.html (sales_freelancers) | 화면 company_admin_home |
+| admin.html <a> href={{ url_for('admin.security_logs') }} 보안 로그 조회 | templates/admin/admin.html:21 |  | templates/company_admin/home.html (security_logs) | 화면 company_admin_home |
+| admin.html <a> href={{ url_for('admin.file_access_logs') }} 파일 열람 기록 조회 | templates/admin/admin.html:22 |  | templates/company_admin/home.html (file_access_logs) | 화면 company_admin_home |
+| admin.html <a> href={{ url_for('admin.alimtalk_failures') }} | templates/admin/admin.html:23 |  | templates/company_admin/home.html (alimtalk_failures) | 화면 company_admin_home |
+| admin.html <a> href={{ url_for('admin.sent_unregistered_drafts') }} | templates/admin/admin.html:24 |  | templates/company_admin/home.html (sent_unregistered_drafts) | 화면 company_admin_home |
+| admin.html <a> href={{ url_for('admin.admin_notifications') }} | templates/admin/admin.html:25 |  | templates/company_admin/home.html (admin_notifications) | 화면 company_admin_home |
+| admin.html <a> data-notice-admin-entry | templates/admin/admin.html:26 |  | templates/company_admin/home.html | 화면 company_admin_home |
+| admin.html <a> href={{ url_for('admin.backup_status') }} | templates/admin/admin.html:27 |  | templates/company_admin/home.html (backup_status) | 화면 company_admin_home |
+| admin.html <a> href={{ url_for('admin.cs_agent_panel') }} | templates/admin/admin.html:28 |  | templates/company_admin/home.html (cs_agent_panel) | 화면 company_admin_home |
+| admin.html <button> id=refreshChannelStats 새로고침 | templates/admin/admin.html:34 |  | templates/company_admin/home.html | 화면 company_admin_home |
 | admin.html <button> id=menu-tab 메뉴 관리 | templates/admin/admin.html:62 | type=button | 뺌: 관리자 홈의 '메뉴 관리' 탭 | 빼기로 하심(2026-12-25) |
 | admin.html <form> action={{ url_for('admin.update_menu') }} | templates/admin/admin.html:71 |  | 뺌: 관리자 홈의 '메뉴 관리' 탭 | 빼기로 하심(2026-12-25) |
 | admin.html <textarea> id=menu_config {{ menu ¦ tojson(indent=2) }} | templates/admin/admin.html:74 |  | 뺌: 관리자 홈의 '메뉴 관리' 탭 | 빼기로 하심(2026-12-25) |
@@ -409,29 +409,29 @@
 | area_switches.html <form> class=d-flex flex-wrap align-items-center gap-2 mb-3 | templates/admin/area_switches.html:11 |  | 뺌: 이 구역의 몫이 아님(스위치 화면은 어느 구역에도 넣지 않는다) | 옛 자리 그대로 |
 | area_switches.html <input> name=area | templates/admin/area_switches.html:12 | type=hidden | 뺌: 이 구역의 몫이 아님(스위치 화면은 어느 구역에도 넣지 않는다) | 옛 자리 그대로 |
 | area_switches.html <button> name=mode {{ label }} | templates/admin/area_switches.html:15 |  | 뺌: 이 구역의 몫이 아님(스위치 화면은 어느 구역에도 넣지 않는다) | 옛 자리 그대로 |
-| change_logs.html <button> id=btn-refresh-events | templates/admin/change_logs.html:12 | type=button | templates/records/changes.html |  |
-| change_logs.html <button> data-bs-dismiss=modal Close | templates/admin/change_logs.html:50 | type=button | templates/records/changes.html |  |
-| change_logs.html <textarea> id=revert-reason | templates/admin/change_logs.html:61 |  | templates/records/changes.html |  |
-| change_logs.html <button> data-bs-dismiss=modal 취소 | templates/admin/change_logs.html:66 | type=button | templates/records/changes.html |  |
-| change_logs.html <button> id=btn-confirm-revert | templates/admin/change_logs.html:67 | type=button | templates/records/changes.html |  |
+| change_logs.html <button> id=btn-refresh-events | templates/admin/change_logs.html:12 | type=button | templates/records/changes.html | 화면 records_screens, 누르기 records_changes |
+| change_logs.html <button> data-bs-dismiss=modal Close | templates/admin/change_logs.html:50 | type=button | templates/records/changes.html | 화면 records_screens, 화면 operations_screens_backup |
+| change_logs.html <textarea> id=revert-reason | templates/admin/change_logs.html:61 |  | templates/records/changes.html | 화면 records_screens, 누르기 records_changes |
+| change_logs.html <button> data-bs-dismiss=modal 취소 | templates/admin/change_logs.html:66 | type=button | templates/records/changes.html | 화면 records_screens, 화면 operations_screens_backup |
+| change_logs.html <button> id=btn-confirm-revert | templates/admin/change_logs.html:67 | type=button | templates/records/changes.html | 화면 records_screens, 누르기 records_changes |
 | change_reasons.html <select> data-role=days | templates/admin/change_reasons.html:13 |  | 뺌: 변경 사유 집계 화면 | 빼기로 하심(2026-12-25) |
-| file_access_logs.html <form> action={{ url_for('admin.file_access_logs') }} | templates/admin/file_access_logs.html:20 |  | templates/records/file_access.html (file_access_logs) |  |
-| file_access_logs.html <select> id=user_id | templates/admin/file_access_logs.html:23 |  | templates/records/parts.html |  |
-| file_access_logs.html <select> id=action | templates/admin/file_access_logs.html:34 |  | templates/records/file_access.html, templates/records/security.html |  |
-| file_access_logs.html <input> id=date_from | templates/admin/file_access_logs.html:43 | type=date | templates/records/parts.html (date_from) |  |
-| file_access_logs.html <input> id=date_to | templates/admin/file_access_logs.html:48 | type=date | templates/records/parts.html (date_to) |  |
-| file_access_logs.html <input> id=order_id | templates/admin/file_access_logs.html:53 | type=number | templates/records/file_access.html |  |
-| file_access_logs.html <input> id=storage_key | templates/admin/file_access_logs.html:58 | type=text | templates/records/file_access.html |  |
-| file_access_logs.html <input> id=include_legacy | templates/admin/file_access_logs.html:65 | type=checkbox | templates/records/file_access.html (include_legacy) |  |
-| file_access_logs.html <button> class=btn btn-primary 필터 적용 | templates/admin/file_access_logs.html:73 | type=submit | templates/records/parts.html, templates/company_admin/home.html 등 6곳 |  |
-| file_access_logs.html <a> href={{ url_for('admin.file_access_logs') }} 초기화 | templates/admin/file_access_logs.html:74 |  | templates/records/parts.html (endpoint) |  |
-| file_access_logs.html <a> href={{ url_for('order_edit.edit_order', order_id=row.order_id) }} #{{ row.order_id }} | templates/admin/file_access_logs.html:124 |  | templates/records/file_access.html (edit_order) |  |
-| file_access_logs.html <a> href={{ url_for('admin.file_access_logs', page=page-1, user_id=filters.user_id, action=filters.action or None, date_from=filters.date_from or None, date_to=filters.date_to or None, order_id=filters.order_id, storage_key=filters.storage_key or None, include_legacy=1 if filters.include_legacy else None) }} 이전 | templates/admin/file_access_logs.html:148 |  | templates/records/file_access.html, templates/records/security.html |  |
-| file_access_logs.html <a> href={{ url_for('admin.file_access_logs', page=page+1, user_id=filters.user_id, action=filters.action or None, date_from=filters.date_from or None, date_to=filters.date_to or None, order_id=filters.order_id, storage_key=filters.storage_key or None, include_legacy=1 if filters.include_legacy else None) }} 다음 | templates/admin/file_access_logs.html:156 |  | templates/records/file_access.html, templates/records/security.html |  |
-| ops_approval_review.html <form> action={{ url_for('admin.ops_approval_review', approval_id=detail.approval_id) }} | templates/admin/ops_approval_review.html:27 |  | templates/operations/approval.html (ops_approval_review) |  |
-| ops_approval_review.html <input> name=csrf_token | templates/admin/ops_approval_review.html:28 | type=hidden | templates/operations/approval.html, templates/company_admin/drafts.html |  |
-| ops_approval_review.html <input> id=current_password | templates/admin/ops_approval_review.html:31 | type=password | templates/operations/approval.html |  |
-| ops_approval_review.html <button> class=btn btn-danger 승인 | templates/admin/ops_approval_review.html:34 | type=submit | templates/operations/approval.html |  |
+| file_access_logs.html <form> action={{ url_for('admin.file_access_logs') }} | templates/admin/file_access_logs.html:20 |  | templates/records/file_access.html (file_access_logs) | 화면 records_screens, 누르기 records_changes |
+| file_access_logs.html <select> id=user_id | templates/admin/file_access_logs.html:23 |  | templates/records/parts.html | 화면 records_screens, 누르기 records_changes |
+| file_access_logs.html <select> id=action | templates/admin/file_access_logs.html:34 |  | templates/records/file_access.html, templates/records/security.html | 화면 records_screens, 누르기 records_changes |
+| file_access_logs.html <input> id=date_from | templates/admin/file_access_logs.html:43 | type=date | templates/records/parts.html (date_from) | 화면 records_screens, 누르기 records_changes |
+| file_access_logs.html <input> id=date_to | templates/admin/file_access_logs.html:48 | type=date | templates/records/parts.html (date_to) | 화면 records_screens, 누르기 records_changes |
+| file_access_logs.html <input> id=order_id | templates/admin/file_access_logs.html:53 | type=number | templates/records/file_access.html | 화면 records_screens, 누르기 records_changes |
+| file_access_logs.html <input> id=storage_key | templates/admin/file_access_logs.html:58 | type=text | templates/records/file_access.html | 화면 records_screens, 누르기 records_changes |
+| file_access_logs.html <input> id=include_legacy | templates/admin/file_access_logs.html:65 | type=checkbox | templates/records/file_access.html (include_legacy) | 화면 records_screens, 누르기 records_changes |
+| file_access_logs.html <button> class=btn btn-primary 필터 적용 | templates/admin/file_access_logs.html:73 | type=submit | templates/records/parts.html, templates/company_admin/home.html 등 6곳 | 화면 records_screens, 누르기 records_changes |
+| file_access_logs.html <a> href={{ url_for('admin.file_access_logs') }} 초기화 | templates/admin/file_access_logs.html:74 |  | templates/records/parts.html (endpoint) | 화면 records_screens, 누르기 records_changes |
+| file_access_logs.html <a> href={{ url_for('order_edit.edit_order', order_id=row.order_id) }} #{{ row.order_id }} | templates/admin/file_access_logs.html:124 |  | templates/records/file_access.html (edit_order) | 화면 records_screens, 누르기 records_changes |
+| file_access_logs.html <a> href={{ url_for('admin.file_access_logs', page=page-1, user_id=filters.user_id, action=filters.action or None, date_from=filters.date_from or None, date_to=filters.date_to or None, order_id=filters.order_id, storage_key=filters.storage_key or None, include_legacy=1 if filters.include_legacy else None) }} 이전 | templates/admin/file_access_logs.html:148 |  | templates/records/file_access.html, templates/records/security.html | 화면 records_screens, 누르기 records_logs |
+| file_access_logs.html <a> href={{ url_for('admin.file_access_logs', page=page+1, user_id=filters.user_id, action=filters.action or None, date_from=filters.date_from or None, date_to=filters.date_to or None, order_id=filters.order_id, storage_key=filters.storage_key or None, include_legacy=1 if filters.include_legacy else None) }} 다음 | templates/admin/file_access_logs.html:156 |  | templates/records/file_access.html, templates/records/security.html | 화면 records_screens, 누르기 records_changes |
+| ops_approval_review.html <form> action={{ url_for('admin.ops_approval_review', approval_id=detail.approval_id) }} | templates/admin/ops_approval_review.html:27 |  | templates/operations/approval.html (ops_approval_review) | 화면 operations_screens, 누르기 operations_all |
+| ops_approval_review.html <input> name=csrf_token | templates/admin/ops_approval_review.html:28 | type=hidden | templates/operations/approval.html, templates/company_admin/drafts.html | 화면 records_screens, 화면 operations_screens_backup |
+| ops_approval_review.html <input> id=current_password | templates/admin/ops_approval_review.html:31 | type=password | templates/operations/approval.html | 화면 operations_screens, 누르기 operations_all |
+| ops_approval_review.html <button> class=btn btn-danger 승인 | templates/admin/ops_approval_review.html:34 | type=submit | templates/operations/approval.html | 화면 operations_screens, 누르기 operations_all |
 | sales_freelancers.html <form> data-sf-form | templates/admin/sales_freelancers.html:30 |  | 뺌: 이 구역의 몫이 아님(수당 · 시공비 구역으로 넘긴다) | 옛 자리 그대로 |
 | sales_freelancers.html <select> data-sf-pick | templates/admin/sales_freelancers.html:32 |  | 뺌: 이 구역의 몫이 아님(수당 · 시공비 구역으로 넘긴다) | 옛 자리 그대로 |
 | sales_freelancers.html <input> name=match_name | templates/admin/sales_freelancers.html:34 |  | 뺌: 이 구역의 몫이 아님(수당 · 시공비 구역으로 넘긴다) | 옛 자리 그대로 |
@@ -446,60 +446,60 @@
 | sales_freelancers.html <form> data-sf-rate-form | templates/admin/sales_freelancers.html:63 |  | 뺌: 이 구역의 몫이 아님(수당 · 시공비 구역으로 넘긴다) | 옛 자리 그대로 |
 | sales_freelancers.html <input> name=effective_month | templates/admin/sales_freelancers.html:64 | type=month | 뺌: 이 구역의 몫이 아님(수당 · 시공비 구역으로 넘긴다) | 옛 자리 그대로 |
 | sales_freelancers.html <button> class=btn btn-primary btn-sm 요율 바꾸기 | templates/admin/sales_freelancers.html:68 | type=submit | 뺌: 이 구역의 몫이 아님(수당 · 시공비 구역으로 넘긴다) | 옛 자리 그대로 |
-| security_logs.html <form> action={{ url_for('admin.security_logs') }} | templates/admin/security_logs.html:19 |  | templates/records/security.html (security_logs) |  |
-| security_logs.html <input> id=action | templates/admin/security_logs.html:23 | type=text | templates/records/security.html, templates/records/file_access.html |  |
-| security_logs.html <input> id=target_type | templates/admin/security_logs.html:34 | type=text | templates/records/security.html |  |
-| security_logs.html <input> id=target_id | templates/admin/security_logs.html:39 | type=number | templates/records/security.html |  |
-| security_logs.html <select> id=user_id | templates/admin/security_logs.html:44 |  | templates/records/parts.html |  |
-| security_logs.html <input> id=search | templates/admin/security_logs.html:55 | type=text | templates/records/security.html |  |
-| security_logs.html <input> id=changed_field | templates/admin/security_logs.html:61 | type=text | templates/records/security.html |  |
-| security_logs.html <input> id=changed_value | templates/admin/security_logs.html:72 | type=text | templates/records/security.html |  |
-| security_logs.html <input> id=date_from | templates/admin/security_logs.html:78 | type=date | templates/records/parts.html (date_from) |  |
-| security_logs.html <input> id=date_to | templates/admin/security_logs.html:83 | type=date | templates/records/parts.html (date_to) |  |
-| security_logs.html <input> id=include_denied | templates/admin/security_logs.html:89 | type=checkbox | templates/records/security.html (include_denied) |  |
-| security_logs.html <button> class=btn btn-primary 필터 적용 | templates/admin/security_logs.html:97 | type=submit | templates/records/parts.html, templates/company_admin/home.html 등 6곳 |  |
-| security_logs.html <a> href={{ url_for('admin.security_logs') }} 초기화 | templates/admin/security_logs.html:98 |  | templates/records/parts.html (endpoint) |  |
-| security_logs.html <summary> class=small text-muted 변경 {{ row.change_total }}건 | templates/admin/security_logs.html:136 |  | templates/records/security.html, templates/company_admin/home.html 등 6곳 |  |
-| security_logs.html <summary> class= 기록 원문 | templates/admin/security_logs.html:150 |  | templates/records/security.html (summary) |  |
-| security_logs.html <summary> class=small text-muted 부가정보 {{ row.detail_keys }}개 | templates/admin/security_logs.html:162 |  | templates/records/security.html, templates/company_admin/home.html 등 6곳 |  |
-| security_logs.html <a> href={{ url_for('admin.security_logs', page=page-1, search=filters.search or None, action=filters.action or None, target_type=filters.target_type or None, target_id=filters.target_id, user_id=filters.user_id, date_from=filters.date_from or None, date_to=filters.date_to or None, include_denied=1 if filters.include_denied else None) }} 이전 | templates/admin/security_logs.html:191 |  | templates/records/security.html, templates/records/file_access.html |  |
-| security_logs.html <a> href={{ url_for('admin.security_logs', page=page+1, search=filters.search or None, action=filters.action or None, target_type=filters.target_type or None, target_id=filters.target_id, user_id=filters.user_id, date_from=filters.date_from or None, date_to=filters.date_to or None, include_denied=1 if filters.include_denied else None) }} 다음 | templates/admin/security_logs.html:200 |  | templates/records/security.html, templates/records/file_access.html |  |
-| sent_unregistered_drafts.html <form> data-discard-draft | templates/admin/sent_unregistered_drafts.html:51 |  | templates/company_admin/drafts.html (discard_sent_unregistered_draft) |  |
-| sent_unregistered_drafts.html <input> name=csrf_token | templates/admin/sent_unregistered_drafts.html:53 | type=hidden | templates/company_admin/drafts.html, templates/operations/approval.html |  |
-| sent_unregistered_drafts.html <button> class=btn btn-sm btn-outline-danger 버리기 | templates/admin/sent_unregistered_drafts.html:54 | type=submit | templates/company_admin/drafts.html, templates/company_admin/home.html 등 3곳 |  |
-| user_list.html <a> href={{ url_for('team_menus.team_menus_page') }} 팀 기본 메뉴 | templates/auth/user_list.html:34 |  | templates/company_admin/users.html (team_menus_page) |  |
-| user_list.html <a> href={{ url_for('auth.add_user') }} | templates/auth/user_list.html:35 |  | templates/company_admin/users.html (add_user) |  |
-| user_list.html <a> href={{ url_for('auth.user_list') }} 전체 | templates/auth/user_list.html:56 |  | templates/company_admin/users.html (user_list) |  |
-| user_list.html <a> href={{ url_for('auth.user_list', policy='legacy') }} LEGACY만 | templates/auth/user_list.html:58 |  | templates/company_admin/users.html (legacy) |  |
-| user_list.html <form> action={{ url_for('auth.approve_user', user_id=p.id) }} | templates/auth/user_list.html:91 |  | templates/company_admin/users.html (approve_user) |  |
-| user_list.html <select> name=role | templates/auth/user_list.html:93 |  | templates/company_admin/user_add.html, templates/company_admin/user_edit.html 등 3곳 |  |
-| user_list.html <select> name=team | templates/auth/user_list.html:98 |  | templates/company_admin/user_add.html, templates/company_admin/user_edit.html 등 4곳 |  |
-| user_list.html <input> name=production_parts {{ part_name }} | templates/auth/user_list.html:107 | type=checkbox | templates/company_admin/user_work_fields.html, templates/company_admin/users.html |  |
-| user_list.html <input> name=production_lead 반장 | templates/auth/user_list.html:109 | type=checkbox | templates/company_admin/user_work_fields.html, templates/company_admin/users.html |  |
-| user_list.html <button> class=btn btn-sm btn-success 승인 | templates/auth/user_list.html:111 | type=submit | templates/company_admin/users.html |  |
-| user_list.html <form> action={{ url_for('auth.reject_user', user_id=p.id) }} | templates/auth/user_list.html:113 |  | templates/company_admin/users.html (reject_user) |  |
-| user_list.html <button> class=btn btn-sm btn-outline-danger 거절 | templates/auth/user_list.html:114 | type=submit onclick=return confirm('이 가입 신청을 거절(삭제)하시겠습니까?'); | templates/company_admin/users.html, templates/company_admin/drafts.html 등 3곳 |  |
-| user_list.html <a> href={{ url_for('auth.edit_user', user_id=r.user.id) }} 비밀번호 재설정 | templates/auth/user_list.html:159 |  | templates/company_admin/users.html (edit_user) |  |
-| user_list.html <form> action={{ url_for('auth.handle_reset_request', request_id=r.id) }} | templates/auth/user_list.html:162, templates/auth/user_list.html:166 |  | templates/company_admin/users.html (handle_reset_request) |  |
-| user_list.html <input> name=action | templates/auth/user_list.html:163, templates/auth/user_list.html:167 | type=hidden | templates/company_admin/users.html, templates/records/file_access.html 등 3곳 |  |
-| user_list.html <button> class=btn btn-sm btn-success 처리 완료 | templates/auth/user_list.html:164 | type=submit | templates/company_admin/users.html |  |
-| user_list.html <button> class=btn btn-sm btn-outline-secondary 기각 | templates/auth/user_list.html:168 | type=submit | templates/company_admin/users.html, templates/company_admin/user_edit.html 등 3곳 |  |
-| user_list.html <a> href={{ url_for('team_menus.team_menus_page') }}#team-{{ team_key or '_NONE' }} 메뉴 고르기 | templates/auth/user_list.html:206 |  | templates/company_admin/users.html (team_menus_page) |  |
-| user_list.html <a> href={{ url_for('auth.edit_user', user_id=user.id) }} | templates/auth/user_list.html:241 |  | templates/company_admin/users.html (edit_user) |  |
-| user_list.html <form> action={{ url_for('auth.delete_user', user_id=user.id) }} | templates/auth/user_list.html:246 |  | templates/company_admin/users.html (delete_user) |  |
-| user_list.html <button> class=btn btn-sm btn-outline-danger 주문 배정 이력이 있는 계정은 삭제 대신 사용 중지를 이용하세요. | templates/auth/user_list.html:247 | type=submit onclick=return confirm('이 사용자를 삭제하시겠습니까?'); | templates/company_admin/users.html, templates/company_admin/drafts.html 등 3곳 |  |
+| security_logs.html <form> action={{ url_for('admin.security_logs') }} | templates/admin/security_logs.html:19 |  | templates/records/security.html (security_logs) | 화면 records_screens, 누르기 records_changes |
+| security_logs.html <input> id=action | templates/admin/security_logs.html:23 | type=text | templates/records/security.html, templates/records/file_access.html | 화면 records_screens, 누르기 records_changes |
+| security_logs.html <input> id=target_type | templates/admin/security_logs.html:34 | type=text | templates/records/security.html | 화면 records_screens, 누르기 records_changes |
+| security_logs.html <input> id=target_id | templates/admin/security_logs.html:39 | type=number | templates/records/security.html | 화면 records_screens, 누르기 records_changes |
+| security_logs.html <select> id=user_id | templates/admin/security_logs.html:44 |  | templates/records/parts.html | 화면 records_screens, 누르기 records_changes |
+| security_logs.html <input> id=search | templates/admin/security_logs.html:55 | type=text | templates/records/security.html | 화면 records_screens, 누르기 records_changes |
+| security_logs.html <input> id=changed_field | templates/admin/security_logs.html:61 | type=text | templates/records/security.html | 화면 records_screens, 누르기 records_changes |
+| security_logs.html <input> id=changed_value | templates/admin/security_logs.html:72 | type=text | templates/records/security.html | 화면 records_screens, 누르기 records_changes |
+| security_logs.html <input> id=date_from | templates/admin/security_logs.html:78 | type=date | templates/records/parts.html (date_from) | 화면 records_screens, 누르기 records_changes |
+| security_logs.html <input> id=date_to | templates/admin/security_logs.html:83 | type=date | templates/records/parts.html (date_to) | 화면 records_screens, 누르기 records_changes |
+| security_logs.html <input> id=include_denied | templates/admin/security_logs.html:89 | type=checkbox | templates/records/security.html (include_denied) | 화면 records_screens, 누르기 records_changes |
+| security_logs.html <button> class=btn btn-primary 필터 적용 | templates/admin/security_logs.html:97 | type=submit | templates/records/parts.html, templates/company_admin/home.html 등 6곳 | 화면 records_screens, 누르기 records_changes |
+| security_logs.html <a> href={{ url_for('admin.security_logs') }} 초기화 | templates/admin/security_logs.html:98 |  | templates/records/parts.html (endpoint) | 화면 records_screens, 누르기 records_changes |
+| security_logs.html <summary> class=small text-muted 변경 {{ row.change_total }}건 | templates/admin/security_logs.html:136 |  | templates/records/security.html, templates/company_admin/home.html 등 6곳 | 화면 records_screens, 누르기 records_changes |
+| security_logs.html <summary> class= 기록 원문 | templates/admin/security_logs.html:150 |  | templates/records/security.html (summary) | 화면 records_screens, 누르기 records_changes |
+| security_logs.html <summary> class=small text-muted 부가정보 {{ row.detail_keys }}개 | templates/admin/security_logs.html:162 |  | templates/records/security.html, templates/company_admin/home.html 등 6곳 | 화면 records_screens, 누르기 records_changes |
+| security_logs.html <a> href={{ url_for('admin.security_logs', page=page-1, search=filters.search or None, action=filters.action or None, target_type=filters.target_type or None, target_id=filters.target_id, user_id=filters.user_id, date_from=filters.date_from or None, date_to=filters.date_to or None, include_denied=1 if filters.include_denied else None) }} 이전 | templates/admin/security_logs.html:191 |  | templates/records/security.html, templates/records/file_access.html | 화면 records_screens, 누르기 records_logs |
+| security_logs.html <a> href={{ url_for('admin.security_logs', page=page+1, search=filters.search or None, action=filters.action or None, target_type=filters.target_type or None, target_id=filters.target_id, user_id=filters.user_id, date_from=filters.date_from or None, date_to=filters.date_to or None, include_denied=1 if filters.include_denied else None) }} 다음 | templates/admin/security_logs.html:200 |  | templates/records/security.html, templates/records/file_access.html | 화면 records_screens, 누르기 records_changes |
+| sent_unregistered_drafts.html <form> data-discard-draft | templates/admin/sent_unregistered_drafts.html:51 |  | templates/company_admin/drafts.html (discard_sent_unregistered_draft) | 누르기 company_admin_tools-pc, 누르기 company_admin_tools-phone |
+| sent_unregistered_drafts.html <input> name=csrf_token | templates/admin/sent_unregistered_drafts.html:53 | type=hidden | templates/company_admin/drafts.html, templates/operations/approval.html | 화면 records_screens, 화면 operations_screens_backup |
+| sent_unregistered_drafts.html <button> class=btn btn-sm btn-outline-danger 버리기 | templates/admin/sent_unregistered_drafts.html:54 | type=submit | templates/company_admin/drafts.html, templates/company_admin/home.html 등 3곳 | 화면 records_screens, 화면 company_admin_home |
+| user_list.html <a> href={{ url_for('team_menus.team_menus_page') }} 팀 기본 메뉴 | templates/auth/user_list.html:34 |  | templates/company_admin/users.html (team_menus_page) | 누르기 company_admin_list-pc, 누르기 company_admin_list-phone |
+| user_list.html <a> href={{ url_for('auth.add_user') }} | templates/auth/user_list.html:35 |  | templates/company_admin/users.html (add_user) | 누르기 company_admin_list-pc, 누르기 company_admin_list-phone |
+| user_list.html <a> href={{ url_for('auth.user_list') }} 전체 | templates/auth/user_list.html:56 |  | templates/company_admin/users.html (user_list) | 누르기 company_admin_list-pc, 누르기 company_admin_list-phone |
+| user_list.html <a> href={{ url_for('auth.user_list', policy='legacy') }} LEGACY만 | templates/auth/user_list.html:58 |  | templates/company_admin/users.html (legacy) | 누르기 company_admin_list-pc, 누르기 company_admin_list-phone |
+| user_list.html <form> action={{ url_for('auth.approve_user', user_id=p.id) }} | templates/auth/user_list.html:91 |  | templates/company_admin/users.html (approve_user) | 누르기 company_admin_list-pc, 누르기 company_admin_list-phone |
+| user_list.html <select> name=role | templates/auth/user_list.html:93 |  | templates/company_admin/user_add.html, templates/company_admin/user_edit.html 등 3곳 | 누르기 company_admin_list-pc, 누르기 company_admin_list-phone |
+| user_list.html <select> name=team | templates/auth/user_list.html:98 |  | templates/company_admin/user_add.html, templates/company_admin/user_edit.html 등 4곳 | 누르기 company_admin_list-pc, 누르기 company_admin_list-phone |
+| user_list.html <input> name=production_parts {{ part_name }} | templates/auth/user_list.html:107 | type=checkbox | templates/company_admin/user_work_fields.html, templates/company_admin/users.html | 누르기 company_admin_list-pc, 누르기 company_admin_list-phone |
+| user_list.html <input> name=production_lead 반장 | templates/auth/user_list.html:109 | type=checkbox | templates/company_admin/user_work_fields.html, templates/company_admin/users.html | 누르기 company_admin_list-pc, 누르기 company_admin_list-phone |
+| user_list.html <button> class=btn btn-sm btn-success 승인 | templates/auth/user_list.html:111 | type=submit | templates/company_admin/users.html | 누르기 company_admin_list-pc, 누르기 company_admin_list-phone |
+| user_list.html <form> action={{ url_for('auth.reject_user', user_id=p.id) }} | templates/auth/user_list.html:113 |  | templates/company_admin/users.html (reject_user) | 누르기 company_admin_list-pc, 누르기 company_admin_list-phone |
+| user_list.html <button> class=btn btn-sm btn-outline-danger 거절 | templates/auth/user_list.html:114 | type=submit onclick=return confirm('이 가입 신청을 거절(삭제)하시겠습니까?'); | templates/company_admin/users.html, templates/company_admin/drafts.html 등 3곳 | 화면 records_screens, 화면 company_admin_home |
+| user_list.html <a> href={{ url_for('auth.edit_user', user_id=r.user.id) }} 비밀번호 재설정 | templates/auth/user_list.html:159 |  | templates/company_admin/users.html (edit_user) | 누르기 company_admin_list-pc, 누르기 company_admin_list-phone |
+| user_list.html <form> action={{ url_for('auth.handle_reset_request', request_id=r.id) }} | templates/auth/user_list.html:162, templates/auth/user_list.html:166 |  | templates/company_admin/users.html (handle_reset_request) | 누르기 company_admin_list-pc, 누르기 company_admin_list-phone |
+| user_list.html <input> name=action | templates/auth/user_list.html:163, templates/auth/user_list.html:167 | type=hidden | templates/company_admin/users.html, templates/records/file_access.html 등 3곳 | 화면 records_screens, 누르기 records_changes |
+| user_list.html <button> class=btn btn-sm btn-success 처리 완료 | templates/auth/user_list.html:164 | type=submit | templates/company_admin/users.html | 누르기 company_admin_list-pc, 누르기 company_admin_list-phone |
+| user_list.html <button> class=btn btn-sm btn-outline-secondary 기각 | templates/auth/user_list.html:168 | type=submit | templates/company_admin/users.html, templates/company_admin/user_edit.html 등 3곳 | 화면 records_screens, 화면 operations_screens_backup |
+| user_list.html <a> href={{ url_for('team_menus.team_menus_page') }}#team-{{ team_key or '_NONE' }} 메뉴 고르기 | templates/auth/user_list.html:206 |  | templates/company_admin/users.html (team_menus_page) | 누르기 company_admin_list-pc, 누르기 company_admin_list-phone |
+| user_list.html <a> href={{ url_for('auth.edit_user', user_id=user.id) }} | templates/auth/user_list.html:241 |  | templates/company_admin/users.html (edit_user) | 누르기 company_admin_list-pc, 누르기 company_admin_list-phone |
+| user_list.html <form> action={{ url_for('auth.delete_user', user_id=user.id) }} | templates/auth/user_list.html:246 |  | templates/company_admin/users.html (delete_user) | 누르기 company_admin_list-pc, 누르기 company_admin_list-phone |
+| user_list.html <button> class=btn btn-sm btn-outline-danger 주문 배정 이력이 있는 계정은 삭제 대신 사용 중지를 이용하세요. | templates/auth/user_list.html:247 | type=submit onclick=return confirm('이 사용자를 삭제하시겠습니까?'); | templates/company_admin/users.html, templates/company_admin/drafts.html 등 3곳 | 화면 records_screens, 화면 company_admin_home |
 
 ## JS 누르는 자리 (7)
 
 | 이름 | 옛 위치 | 자세히 | 새 위치 | 확인 |
 |---|---|---|---|---|
-| team-menus.js [data-team-menu-item] | static/js/admin/team-menus.js:43 |  | frontend/company_admin/team-menus.ts |  |
-| team-menus.js [data-team-menu-box] | static/js/admin/team-menus.js:44, static/js/admin/team-menus.js:53 |  | frontend/company_admin/team-menus.ts |  |
-| team-menus.js [data-team-menu-first] | static/js/admin/team-menus.js:51 |  | frontend/company_admin/team-menus.ts |  |
-| user-menu-choice.js form | static/js/admin/user-menu-choice.js:39 |  | frontend/company_admin/users/menu-choice.ts (form) |  |
-| user-menu-choice.js .foms-menu-choice__row | static/js/admin/user-menu-choice.js:80 |  | frontend/company_admin/users/menu-choice.ts |  |
-| user-menu-choice.js [data-menu-reset] | static/js/admin/user-menu-choice.js:105 |  | frontend/company_admin/users/menu-choice.ts |  |
-| user-menu-choice.js [data-menu-zero-close] | static/js/admin/user-menu-choice.js:113 |  | frontend/company_admin/users/menu-choice.ts |  |
+| team-menus.js [data-team-menu-item] | static/js/admin/team-menus.js:43 |  | frontend/company_admin/team-menus.ts | 누르기 company_admin_tools-pc, 누르기 company_admin_tools-phone |
+| team-menus.js [data-team-menu-box] | static/js/admin/team-menus.js:44, static/js/admin/team-menus.js:53 |  | frontend/company_admin/team-menus.ts | 누르기 company_admin_tools-pc, 누르기 company_admin_tools-phone |
+| team-menus.js [data-team-menu-first] | static/js/admin/team-menus.js:51 |  | frontend/company_admin/team-menus.ts | 누르기 company_admin_tools-pc, 누르기 company_admin_tools-phone |
+| user-menu-choice.js form | static/js/admin/user-menu-choice.js:39 |  | frontend/company_admin/users/menu-choice.ts (form) | 누르기 company_admin_save-pc |
+| user-menu-choice.js .foms-menu-choice__row | static/js/admin/user-menu-choice.js:80 |  | frontend/company_admin/users/menu-choice.ts | 누르기 company_admin_list-pc, 누르기 company_admin_list-phone |
+| user-menu-choice.js [data-menu-reset] | static/js/admin/user-menu-choice.js:105 |  | frontend/company_admin/users/menu-choice.ts | 누르기 company_admin_list-pc, 누르기 company_admin_list-phone |
+| user-menu-choice.js [data-menu-zero-close] | static/js/admin/user-menu-choice.js:113 |  | frontend/company_admin/users/menu-choice.ts | 누르기 company_admin_list-pc, 누르기 company_admin_list-phone |
 
 ## JS 부르는 주소 (1)
 
@@ -542,42 +542,42 @@
 | users.team | foms/api/admin/sales_freelancers.py, foms/web/admin/routes.py |  | 뺌: 이 구역의 몫이 아님(수당 · 시공비 구역으로 넘긴다) | 옛 자리 그대로 |
 | users.is_active | foms/api/admin/sales_freelancers.py, foms/services/security/ops_approval.py |  | 뺌: 이 구역의 몫이 아님(수당 · 시공비 구역으로 넘긴다) | 옛 자리 그대로 |
 | users.partner_org_id | foms/api/admin/sales_freelancers.py |  | 뺌: 이 구역의 몫이 아님(수당 · 시공비 구역으로 넘긴다) | 옛 자리 그대로 |
-| access_logs.user_id | foms/services/audit_writer.py, foms/services/user_deletion.py, foms/web/admin/audit.py |  | foms/areas/company_admin/service/user_removal.py, foms/areas/records/queries/logs.py |  |
-| access_logs.action | foms/services/audit_writer.py, foms/web/admin/audit.py |  | foms/areas/records/queries/logs.py |  |
+| access_logs.user_id | foms/services/audit_writer.py, foms/services/user_deletion.py, foms/web/admin/audit.py |  | foms/areas/company_admin/service/user_removal.py, foms/areas/records/queries/logs.py | 누르기 company_admin_list-pc, 누르기 company_admin_list-phone |
+| access_logs.action | foms/services/audit_writer.py, foms/web/admin/audit.py |  | foms/areas/records/queries/logs.py | 누르기 records_changes, 누르기 records_logs |
 | access_logs.ip_address | foms/services/audit_writer.py |  | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 옛 자리 그대로 |
-| access_logs.user_agent | foms/services/audit_writer.py, foms/web/admin/audit.py |  | foms/areas/records/service/file_access.py |  |
-| access_logs.additional_data | foms/services/audit_writer.py, foms/web/admin/audit.py |  | foms/areas/records/queries/logs.py |  |
-| access_logs.detail | foms/services/audit_writer.py, foms/web/admin/audit.py |  | foms/areas/records/queries/logs.py |  |
-| access_logs.timestamp | foms/services/audit_writer.py, foms/web/admin/audit.py |  | foms/areas/records/queries/logs.py |  |
-| security_logs.timestamp | foms/services/audit_writer.py, foms/web/admin/audit.py |  | foms/areas/records/queries/logs.py |  |
-| system_settings.setting_key | foms/services/backup_status.py |  | foms/services/backup_status.py, foms/services/common/menu_choice.py 등 3곳 |  |
-| system_settings.setting_value | foms/services/backup_status.py |  | foms/services/backup_status.py, foms/services/common/menu_choice.py |  |
-| system_settings.description | foms/services/backup_status.py |  | foms/services/backup_status.py, foms/services/common/menu_choice.py |  |
+| access_logs.user_agent | foms/services/audit_writer.py, foms/web/admin/audit.py |  | foms/areas/records/service/file_access.py | 누르기 records_changes, 누르기 records_logs |
+| access_logs.additional_data | foms/services/audit_writer.py, foms/web/admin/audit.py |  | foms/areas/records/queries/logs.py | 누르기 records_logs, 누르기 records_new-year |
+| access_logs.detail | foms/services/audit_writer.py, foms/web/admin/audit.py |  | foms/areas/records/queries/logs.py | 누르기 records_logs, 누르기 records_new-year |
+| access_logs.timestamp | foms/services/audit_writer.py, foms/web/admin/audit.py |  | foms/areas/records/queries/logs.py | 누르기 records_changes, 누르기 records_logs |
+| security_logs.timestamp | foms/services/audit_writer.py, foms/web/admin/audit.py |  | foms/areas/records/queries/logs.py | 누르기 records_changes, 누르기 records_logs |
+| system_settings.setting_key | foms/services/backup_status.py |  | foms/services/backup_status.py, foms/services/common/menu_choice.py 등 3곳 | 답 operations_read, 답 company_admin_read |
+| system_settings.setting_value | foms/services/backup_status.py |  | foms/services/backup_status.py, foms/services/common/menu_choice.py | 답 company_admin_read, 누르기 company_admin_list-pc |
+| system_settings.description | foms/services/backup_status.py |  | foms/services/backup_status.py, foms/services/common/menu_choice.py | 누르기 company_admin_tools-pc, 누르기 company_admin_tools-phone |
 | order_events.order_id | foms/services/orders/admin_override.py |  | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 옛 자리 그대로 |
 | order_events.event_type | foms/services/orders/admin_override.py |  | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 옛 자리 그대로 |
 | order_events.payload | foms/services/orders/admin_override.py |  | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 옛 자리 그대로 |
 | order_events.created_by_user_id | foms/services/orders/admin_override.py |  | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 옛 자리 그대로 |
-| orders.id | foms/services/orders/erp_flat_audit.py, foms/web/admin/audit.py |  | foms/areas/records/queries/logs.py |  |
+| orders.id | foms/services/orders/erp_flat_audit.py, foms/web/admin/audit.py |  | foms/areas/records/queries/logs.py | 누르기 records_changes, 누르기 records_logs |
 | orders.phone | foms/services/orders/erp_flat_audit.py |  | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 옛 자리 그대로 |
 | orders.is_erp_order | foms/services/orders/erp_flat_audit.py |  | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 옛 자리 그대로 |
-| ops_approval_requests.id | foms/services/security/ops_approval.py, foms/services/user_deletion.py, foms/web/admin/ops_approvals.py |  | foms/areas/operations/queries/approvals.py |  |
-| ops_approval_requests.operation_type | foms/services/security/ops_approval.py, foms/web/admin/ops_approvals.py |  | foms/areas/operations/routes/approvals.py, foms/areas/operations/service/approvals.py |  |
-| ops_approval_requests.scope_sha256 | foms/services/security/ops_approval.py, foms/web/admin/ops_approvals.py |  | foms/areas/operations/service/approvals.py |  |
-| ops_approval_requests.artifact_sha256 | foms/services/security/ops_approval.py, foms/services/security/ops_approval_consume.py, foms/web/admin/ops_approvals.py |  | foms/areas/operations/service/approvals.py |  |
-| ops_approval_requests.expected_version | foms/services/security/ops_approval.py, foms/services/security/ops_approval_consume.py, foms/web/admin/ops_approvals.py |  | foms/areas/operations/service/approvals.py |  |
-| ops_approval_requests.expected_generation | foms/services/security/ops_approval.py, foms/services/security/ops_approval_consume.py, foms/web/admin/ops_approvals.py |  | foms/areas/operations/service/approvals.py |  |
+| ops_approval_requests.id | foms/services/security/ops_approval.py, foms/services/user_deletion.py, foms/web/admin/ops_approvals.py |  | foms/areas/operations/queries/approvals.py | 답 operations_read, 답 operations_write |
+| ops_approval_requests.operation_type | foms/services/security/ops_approval.py, foms/web/admin/ops_approvals.py |  | foms/areas/operations/routes/approvals.py, foms/areas/operations/service/approvals.py | 답 operations_read, 답 operations_write |
+| ops_approval_requests.scope_sha256 | foms/services/security/ops_approval.py, foms/web/admin/ops_approvals.py |  | foms/areas/operations/service/approvals.py | 답 operations_read, 답 operations_write |
+| ops_approval_requests.artifact_sha256 | foms/services/security/ops_approval.py, foms/services/security/ops_approval_consume.py, foms/web/admin/ops_approvals.py |  | foms/areas/operations/service/approvals.py | 답 operations_read, 답 operations_write |
+| ops_approval_requests.expected_version | foms/services/security/ops_approval.py, foms/services/security/ops_approval_consume.py, foms/web/admin/ops_approvals.py |  | foms/areas/operations/service/approvals.py | 답 operations_read, 답 operations_write |
+| ops_approval_requests.expected_generation | foms/services/security/ops_approval.py, foms/services/security/ops_approval_consume.py, foms/web/admin/ops_approvals.py |  | foms/areas/operations/service/approvals.py | 답 operations_read, 답 operations_write |
 | ops_approval_requests.nonce_hash | foms/services/security/ops_approval.py, foms/services/security/ops_approval_consume.py |  | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 옛 자리 그대로 |
-| ops_approval_requests.expires_at | foms/services/security/ops_approval.py, foms/web/admin/ops_approvals.py |  | foms/areas/operations/service/approvals.py |  |
-| ops_approval_requests.state | foms/services/security/ops_approval.py, foms/web/admin/ops_approvals.py |  | foms/areas/operations/service/approvals.py |  |
-| ops_approval_requests.approved_by_user_id | foms/services/security/ops_approval.py, foms/services/security/ops_approval_consume.py |  | foms/services/security/ops_approval.py |  |
-| ops_approval_requests.approved_principal_version | foms/services/security/ops_approval.py |  | foms/services/security/ops_approval.py |  |
-| ops_approval_requests.approved_at | foms/services/security/ops_approval.py, foms/web/admin/ops_approvals.py |  | foms/areas/operations/service/approvals.py |  |
+| ops_approval_requests.expires_at | foms/services/security/ops_approval.py, foms/web/admin/ops_approvals.py |  | foms/areas/operations/service/approvals.py | 답 operations_read, 답 operations_write |
+| ops_approval_requests.state | foms/services/security/ops_approval.py, foms/web/admin/ops_approvals.py |  | foms/areas/operations/service/approvals.py | 답 operations_read, 답 operations_write |
+| ops_approval_requests.approved_by_user_id | foms/services/security/ops_approval.py, foms/services/security/ops_approval_consume.py |  | foms/services/security/ops_approval.py | 답 operations_write, 누르기 operations_all |
+| ops_approval_requests.approved_principal_version | foms/services/security/ops_approval.py |  | foms/services/security/ops_approval.py | 답 operations_write, 누르기 operations_all |
+| ops_approval_requests.approved_at | foms/services/security/ops_approval.py, foms/web/admin/ops_approvals.py |  | foms/areas/operations/service/approvals.py | 답 operations_read, 답 operations_write |
 | ops_approval_requests.reservation_id | foms/services/security/ops_approval.py |  | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 옛 자리 그대로 |
 | ops_approval_requests.reserved_at | foms/services/security/ops_approval.py |  | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 옛 자리 그대로 |
 | ops_approval_requests.reservation_expires_at | foms/services/security/ops_approval.py |  | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 옛 자리 그대로 |
 | ops_approval_requests.consumed_at | foms/services/security/ops_approval.py |  | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 옛 자리 그대로 |
 | ops_approval_requests.result_sha256 | foms/services/security/ops_approval.py |  | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 옛 자리 그대로 |
-| ops_approval_requests.row_version | foms/services/security/ops_approval.py |  | foms/services/security/ops_approval.py |  |
+| ops_approval_requests.row_version | foms/services/security/ops_approval.py |  | foms/services/security/ops_approval.py | 답 operations_write, 누르기 operations_all |
 | ops_approval_target_audits.id | foms/services/security/ops_approval.py |  | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 옛 자리 그대로 |
 | ops_approval_target_audits.approval_id | foms/services/security/ops_approval.py |  | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 옛 자리 그대로 |
 | ops_approval_target_audits.reservation_id | foms/services/security/ops_approval.py |  | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 옛 자리 그대로 |
@@ -585,51 +585,51 @@
 | ops_approval_target_audits.operation_id | foms/services/security/ops_approval.py |  | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 옛 자리 그대로 |
 | ops_approval_target_audits.result_sha256 | foms/services/security/ops_approval.py |  | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 옛 자리 그대로 |
 | ops_approval_target_audits.committed_at | foms/services/security/ops_approval.py |  | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 옛 자리 그대로 |
-| security_principal_versions.user_id | foms/services/security/ops_approval.py, foms/services/user_deletion.py |  | foms/areas/company_admin/service/user_removal.py |  |
-| security_principal_versions.version | foms/services/security/ops_approval.py |  | foms/services/security/ops_approval.py |  |
+| security_principal_versions.user_id | foms/services/security/ops_approval.py, foms/services/user_deletion.py |  | foms/areas/company_admin/service/user_removal.py | 누르기 company_admin_list-pc, 누르기 company_admin_list-phone |
+| security_principal_versions.version | foms/services/security/ops_approval.py |  | foms/services/security/ops_approval.py | 답 operations_write, 누르기 operations_all |
 | users.last_login | foms/services/user_activity.py |  | 옛 자리 그대로(옛 코드를 지울 때 새 service 로 돌린다) | 옛 자리 그대로 |
-| access_logs.id | foms/services/user_deletion.py, foms/web/admin/audit.py |  | foms/areas/records/queries/logs.py |  |
-| address_learning_requests.id | foms/services/user_deletion.py |  | foms/areas/company_admin/service/user_removal.py |  |
-| auth_rate_key_state.id | foms/services/user_deletion.py |  | foms/areas/company_admin/service/user_removal.py |  |
-| channel_create_flag.id | foms/services/user_deletion.py |  | foms/areas/company_admin/service/user_removal.py |  |
-| channel_inbound_key_state.id | foms/services/user_deletion.py |  | foms/areas/company_admin/service/user_removal.py |  |
-| channel_manager_links.id | foms/services/user_deletion.py |  | foms/areas/company_admin/service/user_removal.py |  |
-| channel_manager_links.user_id | foms/services/user_deletion.py |  | foms/areas/company_admin/service/user_removal.py |  |
-| channel_manager_links.is_active | foms/services/user_deletion.py |  | foms/areas/company_admin/service/user_removal.py |  |
-| installation_workers.id | foms/services/user_deletion.py |  | foms/areas/company_admin/service/user_removal.py |  |
-| installation_workers.is_active | foms/services/user_deletion.py |  | foms/areas/company_admin/service/user_removal.py |  |
-| installation_workers.user_id | foms/services/user_deletion.py |  | foms/areas/company_admin/service/user_removal.py |  |
-| notifications.id | foms/services/user_deletion.py |  | foms/areas/company_admin/service/user_removal.py |  |
-| notification_events.id | foms/services/user_deletion.py |  | foms/areas/company_admin/service/user_removal.py |  |
-| notification_events.user_state_id | foms/services/user_deletion.py |  | foms/areas/company_admin/service/user_removal.py |  |
-| notification_push_subscriptions.id | foms/services/user_deletion.py |  | foms/areas/company_admin/service/user_removal.py |  |
-| notification_push_subscriptions.user_id | foms/services/user_deletion.py |  | foms/areas/company_admin/service/user_removal.py |  |
-| notification_user_states.id | foms/services/user_deletion.py |  | foms/areas/company_admin/service/user_removal.py |  |
-| notification_user_states.user_id | foms/services/user_deletion.py |  | foms/areas/company_admin/service/user_removal.py |  |
-| order_assignments.id | foms/services/user_deletion.py |  | foms/areas/company_admin/service/user_removal.py |  |
-| order_assignments.user_id | foms/services/user_deletion.py |  | foms/areas/company_admin/service/user_removal.py |  |
-| order_attachments.id | foms/services/user_deletion.py |  | foms/areas/company_admin/service/user_removal.py |  |
-| order_attachments.user_id | foms/services/user_deletion.py |  | foms/areas/company_admin/service/user_removal.py |  |
-| order_estimates.id | foms/services/user_deletion.py |  | foms/areas/company_admin/service/user_removal.py |  |
-| order_events.id | foms/services/user_deletion.py |  | foms/areas/company_admin/service/user_removal.py |  |
-| order_installation_assignments.id | foms/services/user_deletion.py |  | foms/areas/company_admin/service/user_removal.py |  |
-| order_mutation_receipts.id | foms/services/user_deletion.py |  | foms/areas/company_admin/service/user_removal.py |  |
-| order_tasks.id | foms/services/user_deletion.py |  | foms/areas/company_admin/service/user_removal.py |  |
-| security_signing_state.id | foms/services/user_deletion.py |  | foms/areas/company_admin/service/user_removal.py |  |
-| system_setting_receipts.id | foms/services/user_deletion.py |  | foms/areas/company_admin/service/user_removal.py |  |
-| upload_drafts.id | foms/services/user_deletion.py |  | foms/areas/company_admin/service/user_removal.py |  |
-| wdc_link_runtime_state.id | foms/services/user_deletion.py |  | foms/areas/company_admin/service/user_removal.py |  |
-| orders.customer_name | foms/web/admin/audit.py |  | foms/areas/records/queries/logs.py |  |
-| order_field_changes.id | foms/web/admin/audit.py |  | foms/areas/records/queries/changes.py |  |
-| order_field_changes.change_set_id | foms/web/admin/audit.py |  | foms/areas/records/queries/changes.py |  |
-| order_field_changes.order_id | foms/web/admin/audit.py |  | foms/areas/records/queries/logs.py (order_id) |  |
-| order_field_changes.path_template | foms/web/admin/audit.py |  | foms/areas/records/queries/changes.py |  |
-| order_field_changes.before_value | foms/web/admin/audit.py |  | foms/areas/records/queries/changes.py |  |
-| order_field_changes.after_value | foms/web/admin/audit.py |  | foms/areas/records/queries/changes.py |  |
-| order_drafts.id | foms/web/admin/sent_unregistered_drafts.py |  | foms/areas/company_admin/queries/drafts.py |  |
-| order_drafts.user_id | foms/web/admin/sent_unregistered_drafts.py |  | foms/areas/company_admin/service/drafts.py |  |
-| order_drafts.order_id | foms/web/admin/sent_unregistered_drafts.py |  | foms/areas/company_admin/queries/drafts.py |  |
-| order_drafts.draft_key | foms/web/admin/sent_unregistered_drafts.py |  | foms/areas/company_admin/service/drafts.py |  |
-| order_drafts.payload | foms/web/admin/sent_unregistered_drafts.py |  | foms/areas/company_admin/service/drafts.py |  |
-| order_drafts.updated_at | foms/web/admin/sent_unregistered_drafts.py |  | foms/areas/company_admin/service/drafts.py |  |
-| order_drafts.send_history | foms/web/admin/sent_unregistered_drafts.py |  | foms/areas/company_admin/service/drafts.py |  |
+| access_logs.id | foms/services/user_deletion.py, foms/web/admin/audit.py |  | foms/areas/records/queries/logs.py | 누르기 records_changes, 누르기 records_logs |
+| address_learning_requests.id | foms/services/user_deletion.py |  | foms/areas/company_admin/service/user_removal.py | 누르기 company_admin_list-pc, 누르기 company_admin_list-phone |
+| auth_rate_key_state.id | foms/services/user_deletion.py |  | foms/areas/company_admin/service/user_removal.py | 누르기 company_admin_list-pc, 누르기 company_admin_list-phone |
+| channel_create_flag.id | foms/services/user_deletion.py |  | foms/areas/company_admin/service/user_removal.py | 누르기 company_admin_list-pc, 누르기 company_admin_list-phone |
+| channel_inbound_key_state.id | foms/services/user_deletion.py |  | foms/areas/company_admin/service/user_removal.py | 누르기 company_admin_list-pc, 누르기 company_admin_list-phone |
+| channel_manager_links.id | foms/services/user_deletion.py |  | foms/areas/company_admin/service/user_removal.py | 누르기 company_admin_list-pc, 누르기 company_admin_list-phone |
+| channel_manager_links.user_id | foms/services/user_deletion.py |  | foms/areas/company_admin/service/user_removal.py | 누르기 company_admin_list-pc, 누르기 company_admin_list-phone |
+| channel_manager_links.is_active | foms/services/user_deletion.py |  | foms/areas/company_admin/service/user_removal.py | 누르기 company_admin_list-pc, 누르기 company_admin_list-phone |
+| installation_workers.id | foms/services/user_deletion.py |  | foms/areas/company_admin/service/user_removal.py | 누르기 company_admin_list-pc, 누르기 company_admin_list-phone |
+| installation_workers.is_active | foms/services/user_deletion.py |  | foms/areas/company_admin/service/user_removal.py | 누르기 company_admin_list-pc, 누르기 company_admin_list-phone |
+| installation_workers.user_id | foms/services/user_deletion.py |  | foms/areas/company_admin/service/user_removal.py | 누르기 company_admin_list-pc, 누르기 company_admin_list-phone |
+| notifications.id | foms/services/user_deletion.py |  | foms/areas/company_admin/service/user_removal.py | 누르기 company_admin_list-pc, 누르기 company_admin_list-phone |
+| notification_events.id | foms/services/user_deletion.py |  | foms/areas/company_admin/service/user_removal.py | 누르기 company_admin_list-pc, 누르기 company_admin_list-phone |
+| notification_events.user_state_id | foms/services/user_deletion.py |  | foms/areas/company_admin/service/user_removal.py | 시험 tests/postgres/test_user_deletion_fk.py |
+| notification_push_subscriptions.id | foms/services/user_deletion.py |  | foms/areas/company_admin/service/user_removal.py | 누르기 company_admin_list-pc, 누르기 company_admin_list-phone |
+| notification_push_subscriptions.user_id | foms/services/user_deletion.py |  | foms/areas/company_admin/service/user_removal.py | 누르기 company_admin_list-pc, 누르기 company_admin_list-phone |
+| notification_user_states.id | foms/services/user_deletion.py |  | foms/areas/company_admin/service/user_removal.py | 누르기 company_admin_list-pc, 누르기 company_admin_list-phone |
+| notification_user_states.user_id | foms/services/user_deletion.py |  | foms/areas/company_admin/service/user_removal.py | 누르기 company_admin_list-pc, 누르기 company_admin_list-phone |
+| order_assignments.id | foms/services/user_deletion.py |  | foms/areas/company_admin/service/user_removal.py | 누르기 company_admin_list-pc, 누르기 company_admin_list-phone |
+| order_assignments.user_id | foms/services/user_deletion.py |  | foms/areas/company_admin/service/user_removal.py | 누르기 company_admin_list-pc, 누르기 company_admin_list-phone |
+| order_attachments.id | foms/services/user_deletion.py |  | foms/areas/company_admin/service/user_removal.py | 누르기 company_admin_list-pc, 누르기 company_admin_list-phone |
+| order_attachments.user_id | foms/services/user_deletion.py |  | foms/areas/company_admin/service/user_removal.py | 누르기 company_admin_list-pc, 누르기 company_admin_list-phone |
+| order_estimates.id | foms/services/user_deletion.py |  | foms/areas/company_admin/service/user_removal.py | 누르기 company_admin_list-pc, 누르기 company_admin_list-phone |
+| order_events.id | foms/services/user_deletion.py |  | foms/areas/company_admin/service/user_removal.py | 누르기 company_admin_list-pc, 누르기 company_admin_list-phone |
+| order_installation_assignments.id | foms/services/user_deletion.py |  | foms/areas/company_admin/service/user_removal.py | 누르기 company_admin_list-pc, 누르기 company_admin_list-phone |
+| order_mutation_receipts.id | foms/services/user_deletion.py |  | foms/areas/company_admin/service/user_removal.py | 누르기 company_admin_list-pc, 누르기 company_admin_list-phone |
+| order_tasks.id | foms/services/user_deletion.py |  | foms/areas/company_admin/service/user_removal.py | 누르기 company_admin_list-pc, 누르기 company_admin_list-phone |
+| security_signing_state.id | foms/services/user_deletion.py |  | foms/areas/company_admin/service/user_removal.py | 누르기 company_admin_list-pc, 누르기 company_admin_list-phone |
+| system_setting_receipts.id | foms/services/user_deletion.py |  | foms/areas/company_admin/service/user_removal.py | 누르기 company_admin_list-pc, 누르기 company_admin_list-phone |
+| upload_drafts.id | foms/services/user_deletion.py |  | foms/areas/company_admin/service/user_removal.py | 누르기 company_admin_list-pc, 누르기 company_admin_list-phone |
+| wdc_link_runtime_state.id | foms/services/user_deletion.py |  | foms/areas/company_admin/service/user_removal.py | 누르기 company_admin_list-pc, 누르기 company_admin_list-phone |
+| orders.customer_name | foms/web/admin/audit.py |  | foms/areas/records/queries/logs.py | 누르기 records_changes, 누르기 records_logs |
+| order_field_changes.id | foms/web/admin/audit.py |  | foms/areas/records/queries/changes.py | 누르기 records_changes, 누르기 records_logs |
+| order_field_changes.change_set_id | foms/web/admin/audit.py |  | foms/areas/records/queries/changes.py | 누르기 records_logs, 누르기 records_new-year |
+| order_field_changes.order_id | foms/web/admin/audit.py |  | foms/areas/records/queries/logs.py (order_id) | 옛 감사 화면도 이 칸은 읽지 않음 |
+| order_field_changes.path_template | foms/web/admin/audit.py |  | foms/areas/records/queries/changes.py | 누르기 records_changes, 누르기 records_logs |
+| order_field_changes.before_value | foms/web/admin/audit.py |  | foms/areas/records/queries/changes.py | 누르기 records_logs, 누르기 records_new-year |
+| order_field_changes.after_value | foms/web/admin/audit.py |  | foms/areas/records/queries/changes.py | 누르기 records_logs, 누르기 records_new-year |
+| order_drafts.id | foms/web/admin/sent_unregistered_drafts.py |  | foms/areas/company_admin/queries/drafts.py | 답 company_admin_read, 누르기 company_admin_tools-pc |
+| order_drafts.user_id | foms/web/admin/sent_unregistered_drafts.py |  | foms/areas/company_admin/service/drafts.py | 답 company_admin_read, 누르기 company_admin_tools-pc |
+| order_drafts.order_id | foms/web/admin/sent_unregistered_drafts.py |  | foms/areas/company_admin/queries/drafts.py | 답 company_admin_read, 누르기 company_admin_tools-pc |
+| order_drafts.draft_key | foms/web/admin/sent_unregistered_drafts.py |  | foms/areas/company_admin/service/drafts.py | 누르기 company_admin_tools-pc, 누르기 company_admin_tools-phone |
+| order_drafts.payload | foms/web/admin/sent_unregistered_drafts.py |  | foms/areas/company_admin/service/drafts.py | 답 company_admin_read, 누르기 company_admin_tools-pc |
+| order_drafts.updated_at | foms/web/admin/sent_unregistered_drafts.py |  | foms/areas/company_admin/service/drafts.py | 답 company_admin_read, 누르기 company_admin_tools-pc |
+| order_drafts.send_history | foms/web/admin/sent_unregistered_drafts.py |  | foms/areas/company_admin/service/drafts.py | 답 company_admin_read, 누르기 company_admin_tools-pc |
