@@ -6,6 +6,7 @@ from tools.qa.area_profiles import ApiRun, AreaProfile
 PROFILE = AreaProfile(
     page="/brain?tab=agents",
     root="[data-ai-staff]",
+    new_mark=None,
     fixture="ai_staff",
     tests="ai_staff.txt",
     api=(
