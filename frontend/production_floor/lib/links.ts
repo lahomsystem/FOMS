@@ -26,13 +26,18 @@ export const words = (): Words | null => ask<Words>('FomsProdLang');
 export interface Board {
   cfg: BoardConfig;
   root: HTMLElement;
-  applyView: (pane: Element, view: string) => void;
+  /** 볼 칸을 정하지 않으면 지금 칸을 다시 그린다. */
+  applyView: (pane: Element | null, view?: string | null) => void;
   paneOf: (node: Element | null) => HTMLElement | null;
   cardsOf: (pane: Element) => Card[];
   closeViewer: () => void;
   srcOf: (card: Card) => string;
   go: (index: number) => void;
-  at: () => { list: Card[]; index: number; [name: string]: unknown };
+  at: () => { list: Card[]; index: number };
+  onEscape: () => void;
+  onCardUpdated: () => void;
+  /** 크게 보기에 열린 카드. 닫혀 있으면 null 이다. */
+  current: () => Card | null;
 }
 export const board = (): Board | null => ask<Board>('FomsPartsBoard');
 
@@ -48,10 +53,10 @@ export const zoom = (): Zoom | null => ask<Zoom>('FomsPartsZoom');
 
 /** 크게 보기의 옆으로 넘기기. */
 export interface Swipe {
-  list: (pane: Element) => Card[];
-  sheets: (list: Card[], index: number) => Card[];
-  leaveTo: (card: Card, pane: Element) => Card | null;
-  moved: (was: number, card: Card) => void;
+  list: (pane: Element | null) => Card[];
+  sheets: (list: Card[], index: number) => { card: Card; i: number }[];
+  leaveTo: (card: Card, pane: Element | null) => boolean;
+  moved: (was: Card | undefined, card: Card | undefined) => void;
   step: (direction: number) => void;
   onKey: (event: KeyboardEvent) => boolean;
 }
@@ -68,13 +73,28 @@ export interface CrewView {
   basic?: string;
   once?: boolean;
   others_left?: boolean;
-  people?: { uid: number | string; name: string; done?: boolean; [name: string]: unknown }[];
+  tag?: string;
+  people?: { uid: number | string; name: string; done?: boolean; subj?: string; at?: string; [name: string]: unknown }[];
   [name: string]: unknown;
 }
 
 /** 서버가 보내는 부품 표시 하나. */
 export interface Mark {
   crew?: CrewView;
+  picked_by_user_id?: number | string | null;
+  picked_day?: string | null;
+  picked_at?: string | null;
+  handed_from_name?: string | null;
+  handed_at?: string | null;
+  order_id?: number;
+  drawing_key?: string;
+  state?: string;
+  /** 이번에 바뀌었는지. */
+  changed?: boolean;
+  picked_by_name?: string | null;
+  done_by_name?: string | null;
+  done_by_user_id?: number | null;
+  basic_by_user_id?: number | null;
   [name: string]: unknown;
 }
 
@@ -82,35 +102,73 @@ export interface Mark {
 export interface Pending {
   action: string;
   cards: Card[];
+  /** 누른 단추의 글. */
+  run?: string;
+  busy?: boolean;
+  /** 사람을 골라야 하거나 창이 막 바뀌어 아직 누를 수 없다. */
+  locked?: boolean;
+  /** 자리를 내주거나 되돌려지는 사람. */
+  target?: number | string | null;
+  /** 넘겨받는 사람. */
+  to?: number | null;
+  /** 이어서 열 창. */
+  next?: string;
+  factory?: string | null;
+  /** [제작 완료도 같이]가 보였는지와 골랐는지. */
+  offered?: boolean;
+  finish?: boolean;
   [name: string]: unknown;
+}
+
+/** 이제 제작 완료할 수 있는 공장. */
+export interface ReadyFactory {
+  factory: string;
+  label: string;
+  message: string;
 }
 
 /** 확인 창에 적을 글. */
 export interface ModalPlan {
   title: string;
+  body?: string;
+  next?: string;
+  locked?: boolean;
+  /** 사람을 고르지 않아도 바로 시작할 수 있는 창. */
+  direct?: unknown;
   line?: string;
   note?: string;
   run?: string;
   tone?: string;
-  target?: number;
+  target?: number | string | null;
   [name: string]: unknown;
 }
 
 /** 카드를 고쳐 그리는 자리. */
 export interface Cards {
-  apply: (card: Card, mark: Mark) => void;
-  find: (orderId: number | string, key: string) => Card | null;
+  apply: (card: Card | null | undefined, mark: Mark | null | undefined) => void;
+  /** `key` 를 비우면 그 주문의 카드를 모두 찾는다. */
+  find: (orderId: number | string | undefined, key?: string | null) => Card[];
   held: (card: Card) => boolean;
   render: (card: Card) => void;
-  block: (card: Card, block: unknown) => void;
-  onEscape?: () => boolean;
+  block: (card: Card, block: { kind?: string; text?: string; why?: string; code?: string } | null | undefined) => void;
+  onEscape?: () => void;
 }
 export const cards = (): Cards | null => ask<Cards>('FomsPartsCards');
 
-/** 남이 맡은 카드. */
+/** 카드 단추 칸을 그릴 때 정해 주는 것. */
+export interface CellOptions {
+  writable: boolean;
+  /** 제 파트만 보는 직원의 화면. */
+  mine: boolean;
+  /** 파트 이름. */
+  label: string;
+  [name: string]: unknown;
+}
+
+/** 카드의 담당 칸과 말풍선. */
 export interface Claim {
-  special: (card: Card, box: Element, count: unknown) => boolean;
-  held: (card: Card, head: string, cls: string, small: string) => HTMLElement;
+  special: (card: Card, box: Element, options: CellOptions) => boolean;
+  held: (card: Card, head: string, cls: string, small?: string | null) => HTMLElement;
   renderTag: (card: Card, writable: boolean) => void;
   setMarkAttrs: (card: Card, mark: Mark) => void;
   busy: (card: Card) => boolean;
@@ -118,9 +176,7 @@ export interface Claim {
   heldNote: (card: Card) => string;
   sinceAt: (iso: string) => string;
   sinceText: (pickedDay: string) => string;
-  hideWhy: () => void;
   josa: (name: string, open: string, closed: string) => string;
-  say: (card: Card, text: string) => void;
   notice: (card: Card, text: string) => void;
 }
 export const claim = (): Claim | null => ask<Claim>('FomsPartsClaim');
@@ -155,22 +211,35 @@ export const finish = (): Finish | null => ask<Finish>('FomsPartsFinish');
 export type Near = (box: Element) => void;
 export const near = (): Near | null => ask<Near>('FomsPartsNear');
 
+/** 저장한 뒤 화면을 이어 고치는 부품이 걸어 두는 함수. */
+export interface Hooks {
+  /** 저장한 카드를 다른 탭으로 옮기고 알림 뒤에 붙일 글을 돌려준다. */
+  flowWrote?: (action: string, cards: Card[], data: unknown) => string;
+  /** 표시를 지금 다시 받는다. `true` 면 확인 창에 걸린 카드도 막힌 것으로 고친다. */
+  syncTick?: (now?: boolean) => unknown;
+}
+export const hooks = (): Hooks | null => ask<Hooks>('__FOMS_PROD_PARTS_BOUND');
+
 /** 도면 카드의 확인 창. */
 export interface Modal {
   plan: (action: string, card: Card) => ModalPlan;
   bulkPlan: (list: Card[]) => ModalPlan;
   ownerNote: (card: Card) => string;
   firstLine: (action: string, list: Card[]) => string;
-  listItem: (card: Card, line: string, tone?: string) => HTMLLIElement;
+  listItem: (card: Card, line: string | undefined, tone?: string) => HTMLLIElement;
   open: (plan: ModalPlan, items: Node[], opener: Element | null, card: Card | null) => void;
   close: () => void;
   busy: (on: boolean, runText?: string) => void;
+  /** 취소 창이 덧붙이는 셋. 취소하면 제작 시작도 취소되는지 물어 두고, 본 대로만 되게 한다. */
+  cancelLine?: (pending: Pending, plan: ModalPlan, bodyFor: (action: string, target?: number | null) => Record<string, unknown>) => void;
+  seenCancel?: (pending: Pending, body: Record<string, unknown>) => void;
+  staleCancel?: (pending: Pending, code: string | undefined, text: string) => boolean;
   error: (text: string) => void;
   lost: (text: string, nowLine: string) => void;
-  nowLine: (mark: Mark) => string;
-  complete: (card: Card, sheets: number, pending: Pending) => void;
+  nowLine: (mark: Mark | undefined) => string;
+  complete: (card: Card, sheets: number | string | ReadyFactory, pending: Pending) => void;
   pick: (button: Element) => void;
-  heldSince: (card: Card, subject: string, iso: string) => string;
+  heldSince: (card: Card | null, subject?: string, iso?: string) => string;
   heldTitle: (card: Card, names: string) => string;
   toward: (name: string) => string;
   turn: () => number;

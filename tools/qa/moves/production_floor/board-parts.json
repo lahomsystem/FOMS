@@ -1,0 +1,80 @@
+{
+  "about": "도면 카드를 고치고 저장하는 부품과, 알림 글을 누른 카드 가까이에 띄우는 부품. 옛 파일 foms-production-parts.js 와 foms-production-parts-near.js 를 나눴다. toArr 는 Array.from 으로, attr · el 은 lib/dom.ts 의 것으로, parts-near 의 zoom 은 frontend/shell/zoom.ts 의 pageZoom 으로 바꿨다.",
+  "moves": {
+    "frontend/production_floor/board/near.ts": {
+      "about": "알림 글을 누른 카드 가까이에 띄운다. 맨 아래에서 하던 일은 startNear 로 모았다.",
+      "from": [
+        "static/js/production/foms-production-parts-near.js:HIDE_MS",
+        "static/js/production/foms-production-parts-near.js:last",
+        "static/js/production/foms-production-parts-near.js:said",
+        "static/js/production/foms-production-parts-near.js:timer",
+        "static/js/production/foms-production-parts-near.js:watch",
+        "static/js/production/foms-production-parts-near.js:px",
+        "static/js/production/foms-production-parts-near.js:viewing",
+        "static/js/production/foms-production-parts-near.js:reset",
+        "static/js/production/foms-production-parts-near.js:gone as oldSpot",
+        "static/js/production/foms-production-parts-near.js:unwatch",
+        "static/js/production/foms-production-parts-near.js:later as hideLater",
+        "static/js/production/foms-production-parts-near.js:follow",
+        "static/js/production/foms-production-parts-near.js:place"
+      ]
+    },
+    "frontend/production_floor/board/parts-others.ts": {
+      "about": "화면을 열 때 찾아 두던 이웃 부품과 설정(board · cfg · BASIC · MINE · modal · claim · crew · give · M)을 others 하나로 모았다. IS_CUT 과 WRITABLE 은 쓰는 자리에서 바로 본다.",
+      "from": [
+        "static/js/production/foms-production-parts.js:asPart",
+        "static/js/production/foms-production-parts.js:findCard"
+      ]
+    },
+    "frontend/production_floor/board/parts-counts.ts": {
+      "about": "칸마다 세는 장수. bumpCounts 를 셋으로 나눴다.",
+      "from": [
+        "static/js/production/foms-production-parts.js:bulkable",
+        "static/js/production/foms-production-parts.js:membership as shareOf",
+        "static/js/production/foms-production-parts.js:bumpCounts"
+      ]
+    },
+    "frontend/production_floor/board/parts-cards.ts": {
+      "about": "표시와 막힘을 카드에 옮긴다. applyMark 를 셈과 그리기로 나눴다.",
+      "from": [
+        "static/js/production/foms-production-parts.js:renderAct",
+        "static/js/production/foms-production-parts.js:applyMark",
+        "static/js/production/foms-production-parts.js:BLOCK_ATTR",
+        "static/js/production/foms-production-parts.js:setBlock"
+      ]
+    },
+    "frontend/production_floor/board/parts-request.ts": {
+      "about": "저장 요청.",
+      "from": [
+        "static/js/production/foms-production-parts.js:OFFLINE",
+        "static/js/production/foms-production-parts.js:post",
+        "static/js/production/foms-production-parts.js:requestFor"
+      ]
+    },
+    "frontend/production_floor/board/parts-window.ts": {
+      "about": "확인 창 열고 닫기.",
+      "from": [
+        "static/js/production/foms-production-parts.js:pending",
+        "static/js/production/foms-production-parts.js:openModal",
+        "static/js/production/foms-production-parts.js:closeModal",
+        "static/js/production/foms-production-parts.js:setBusy"
+      ]
+    },
+    "frontend/production_floor/board/parts-answer.ts": {
+      "about": "저장한 답을 옮긴다. handle 을 됐을 때와 거절됐을 때로 나눴다. SAID 의 한 줄은 doneText 안에 적었다.",
+      "from": [
+        "static/js/production/foms-production-parts.js:STOP_CODES",
+        "static/js/production/foms-production-parts.js:setStatus",
+        "static/js/production/foms-production-parts.js:bulkDone as applyBulk",
+        "static/js/production/foms-production-parts.js:started as markStart",
+        "static/js/production/foms-production-parts.js:handle as takeAnswer"
+      ]
+    },
+    "frontend/production_floor/board/parts.ts": {
+      "about": "단추 누르기와 시작. 누르기를 받던 이름 없는 함수는 onClick 이 됐다.",
+      "from": [
+        "static/js/production/foms-production-parts.js:send"
+      ]
+    }
+  }
+}

@@ -1,0 +1,218 @@
+{
+  "static/js/production/foms-production-parts-viewer.js:viewer": {
+    "why": "타입을 붙이고 화면이 없을 때 null 이 되게 적었다. 찾는 창은 같다.",
+    "test": "tests/frontend/production_floor/viewer.test.ts::열고 넘기고 닫으면 연 단추로 초점이 돌아간다"
+  },
+  "static/js/production/foms-production-parts-viewer.js:vImg": {
+    "why": "창 안에서 찾는 일을 inViewer 로 묶고 이름을 picture 로 바꿨다. 찾는 그림은 같다.",
+    "test": "tests/frontend/production_floor/viewer.test.ts::못 받으면 그 자리에 글을 보이고, 다른 장으로 넘기면 되살린다"
+  },
+  "static/js/production/foms-production-parts-viewer.js:pbar": {
+    "why": "창 안에서 찾는 일을 inViewer 로 묶었다. 머리 줄이 없으면 그리지 않는 것은 같다.",
+    "test": "tests/frontend/production_floor/viewer-pen.test.ts::쓸 수 없는 화면과 머리 줄이 없는 화면도 같다"
+  },
+  "static/js/production/foms-production-parts-viewer.js:penEditing": {
+    "why": "전역 window.FomsPen 을 pen() 으로 읽는다. 그 이름이나 editing 이 없으면 쓰는 중이 아니라고 보는 것은 같다.",
+    "test": "tests/frontend/production_floor/viewer-pen.test.ts::쓰는 동안에는 다시 그리거나 닫지 않고, Escape 는 쓰기를 그만둔다"
+  },
+  "static/js/production/foms-production-parts-viewer.js:noted": {
+    "why": "물음표 점으로 줄였다. 카드가 없으면 거짓인 것은 같다.",
+    "test": "tests/frontend/production_floor/viewer-pen.test.ts::기록이 없는 장으로 가면 쓴 사람이 사라진다"
+  },
+  "static/js/production/foms-production-parts-viewer.js:viewable": {
+    "why": "빈 주소를 attr 로 빈 글과 견준다. 합친 그림이 지워졌으면 거짓인 것은 같다.",
+    "test": "tests/frontend/production_floor/viewer-pen.test.ts::합친 그림이 지워졌으면 원본만 보인다"
+  },
+  "static/js/production/foms-production-parts-viewer.js:showOf": {
+    "why": "한 줄에 겹친 고르기를 나눠 적었다. 누구 기록인지 고르는 스크립트가 있으면 먼저 맡기는 차례는 같다.",
+    "test": "tests/frontend/production_floor/viewer-pen.test.ts::기록이 있는 장은 기록부터 보이고 원본으로 바꿔 본다"
+  },
+  "static/js/production/foms-production-parts-viewer.js:srcOf": {
+    "why": "한 줄에 겹친 고르기를 나눠 적었다. 주소가 없으면 빈 글인 것은 같다.",
+    "test": "tests/frontend/production_floor/viewer-pen.test.ts::원본부터 보는 사람에게는 원본을 띄운다"
+  },
+  "static/js/production/foms-production-parts-viewer.js:zoomCall": {
+    "why": "전역 window.FomsPartsZoom 을 zoom() 으로 읽고, 함수인지 보던 식을 물음표 점으로 줄였다.",
+    "test": "tests/frontend/production_floor/zoom.test.ts::%s 새것이어도 장을 넘기거나 닫으면 한 배로 돌아오고, 카드가 바뀌면 남는다"
+  },
+  "static/js/production/foms-production-parts-viewer.js:markBroken": {
+    "why": "글 칸을 만드는 줄을 el 로 줄였다. 부르는 곳이 늘 그림을 넘겨 그림이 없는지 보던 식은 뺐다.",
+    "test": "tests/frontend/production_floor/viewer.test.ts::스크립트가 돌기 전에 실패한 작은 그림에도 글을 보인다"
+  },
+  "static/js/production/foms-production-parts-viewer.js:clearBroken": {
+    "why": "글 칸을 떼는 줄을 remove 로 줄였다. 그림은 늘 칸 안에 있다.",
+    "test": "tests/frontend/production_floor/viewer.test.ts::못 받으면 그 자리에 글을 보이고, 다른 장으로 넘기면 되살린다"
+  },
+  "static/js/production/foms-production-parts-viewer.js:EMPTY_TEXT": {
+    "why": "작업할 도면 칸의 글은 시작할 때 readEmptyText 가 채운다. 보이는 글은 같다.",
+    "test": "tests/frontend/production_floor/viewer.test.ts::칸 이름을 읽을 수 없으면 작업 중이라고 한다"
+  },
+  "static/js/production/foms-production-parts-viewer.js:needTab": {
+    "why": "단추를 찾아 두던 것과 그 글을 읽던 것을 한 함수로 묶었다. 읽는 글은 같다.",
+    "test": "tests/frontend/production_floor/viewer.test.ts::작업할 도면이 없으면 그 칸 단추의 이름으로 알린다"
+  },
+  "static/js/production/foms-production-parts-viewer.js:paneOf": {
+    "why": "받는 이름만 node 로 바꿨다.",
+    "test": "tests/frontend/production_floor/viewer.test.ts::고객과 품목 · 출고일 · 몇째 장인지 보인다"
+  },
+  "static/js/production/foms-production-parts-viewer.js:cardsOf": {
+    "why": "배열로 바꾸는 toArr 대신 Array.from 을 쓴다. 나오는 카드와 차례는 같다.",
+    "test": "tests/frontend/production_floor/viewer.test.ts::누른 칸의 카드만 보이고 단추에 표시한다"
+  },
+  "static/js/production/foms-production-parts-viewer.js:inView": {
+    "why": "속성을 attr 로 읽는다. 견주는 값은 같다.",
+    "test": "tests/frontend/production_floor/viewer.test.ts::누른 칸의 카드만 보이고 단추에 표시한다"
+  },
+  "static/js/production/foms-production-parts-viewer.js:applyView": {
+    "why": "단추 표시는 markTabs, 빈 글은 showEmpty 로 나눴다. 하는 차례와 붙이는 값은 같다.",
+    "test": "tests/frontend/production_floor/viewer.test.ts::누른 칸의 카드만 보이고 단추에 표시한다"
+  },
+  "static/js/production/foms-production-parts-viewer.js:cardText": {
+    "why": "글이 없으면 빈 글인 것을 물음표 두 개로 줄였다. 빈칸을 하나로 줄이는 것은 같다.",
+    "test": "tests/frontend/production_floor/viewer.test.ts::고객과 품목 · 출고일 · 몇째 장인지 보인다"
+  },
+  "static/js/production/foms-production-parts-viewer.js:fillActions": {
+    "why": "완료 줄을 고르는 일은 doneLine, 베낄 단추를 고르는 일은 actionsOf 로 나눴다. 고르는 조건과 놓는 차례는 같다.",
+    "test": "tests/frontend/production_floor/viewer.test.ts::누를 것이 없으면 딱지를 보인다"
+  },
+  "static/js/production/foms-production-parts-viewer.js:renderPen": {
+    "why": "장 단추는 drawSheets, 쓴 사람은 drawWriter 로 나눴다. 그리는 것은 같다.",
+    "test": "tests/frontend/production_floor/viewer-pen.test.ts::도면이 바뀌어 앞 기록만 남았으면 그렇다고 알린다"
+  },
+  "static/js/production/foms-production-parts-viewer.js:render": {
+    "why": "제목 · 아래 줄 · 그림 · 요청 단추를 drawTitle · drawFoot · drawPicture · drawRequest 로 나눴다. 다 그린 화면은 같다.",
+    "test": "tests/frontend/production_floor/viewer.test.ts::고객과 품목 · 출고일 · 몇째 장인지 보인다"
+  },
+  "static/js/production/foms-production-parts-viewer.js:addScript": {
+    "why": "태그를 만드는 make 대신 createElement 를 바로 쓴다. 붙이는 주소와 기다리는 이벤트는 같다.",
+    "test": "tests/frontend/production_floor/viewer-pen.test.ts::처음 누를 때 스크립트를 차례대로 받고 연다"
+  },
+  "static/js/production/foms-production-parts-viewer.js:openPen": {
+    "why": "받는 일은 loadPen, 여는 일은 startPen 으로 나눴다. 받는 중인 약속은 옛 표시 객체 대신 스크립트끼리 나누는 이름 FomsPenLoading 에 둔다.",
+    "test": "tests/frontend/production_floor/viewer-pen.test.ts::두 번 잇달아 눌러도 한 번만 받고, 다 받은 뒤에는 바로 연다"
+  },
+  "static/js/production/foms-production-parts-viewer.js:openViewer": {
+    "why": "여는 단추가 늘 있어 비었을 때를 보던 식을 뺐다. pickShow 는 한 줄이라 그 자리에 적었다.",
+    "test": "tests/frontend/production_floor/viewer.test.ts::열고 넘기고 닫으면 연 단추로 초점이 돌아간다"
+  },
+  "static/js/production/foms-production-parts-viewer.js:go": {
+    "why": "지금 장을 읽는 일을 shownCard 로 묶었다. 한 배로 되돌리고 그리는 차례는 같다.",
+    "test": "tests/frontend/production_floor/viewer.test.ts::머리 줄에서 같은 고객의 다른 장으로 간다"
+  },
+  "static/js/production/foms-production-parts-viewer.js:closeViewer": {
+    "why": "초점을 돌려줄 수 있는지 보던 식을 물음표 점으로 줄였다.",
+    "test": "tests/frontend/production_floor/viewer.test.ts::열고 넘기고 닫으면 연 단추로 초점이 돌아간다"
+  },
+  "static/js/production/foms-production-parts-viewer.js:openFile": {
+    "why": "지금 장을 shownCard 로, 주소를 attr 로 읽는다. 여는 주소와 방법은 같다.",
+    "test": "tests/frontend/production_floor/viewer.test.ts::그림이 아닌 파일은 새 창으로 열고, 그림은 열지 않는다"
+  },
+  "static/js/production/foms-production-parts-viewer.js:proxy": {
+    "why": "카드의 단추를 찾아 누르는 두 줄을 물음표 점으로 이었다.",
+    "test": "tests/frontend/production_floor/viewer.test.ts::카드의 단추를 대신 누른다"
+  },
+  "static/js/production/foms-production-parts-viewer.js:onEscape": {
+    "why": "쓰는 중인지 먼저 보고 확인 창은 그다음에 찾는다. 결과는 같다.",
+    "test": "tests/frontend/production_floor/viewer.test.ts::확인 창이 열려 있으면 크게 보기는 남는다"
+  },
+  "static/js/production/foms-production-parts-viewer.js:onCardUpdated": {
+    "why": "창이 닫혔으면 먼저 돌아가게 적었다.",
+    "test": "tests/frontend/production_floor/viewer.test.ts::열려 있는 크게 보기를 다시 그린다"
+  },
+  "static/js/production/foms-production-parts-zoom.js:stage": {
+    "why": "창 안에서 찾는 일을 inViewer 로 묶었다. 찾는 칸은 같다.",
+    "test": "tests/frontend/production_floor/zoom.test.ts::왼쪽 위를 기준으로 키우고 다시 누르면 되돌린다"
+  },
+  "static/js/production/foms-production-parts-zoom.js:big": {
+    "why": "창 안에서 찾는 일을 inViewer 로 묶었다. 단추가 없는 화면에서 지나가는 것은 같다.",
+    "test": "tests/frontend/production_floor/zoom.test.ts::단추가 없는 화면도 같다"
+  },
+  "static/js/production/foms-production-parts-zoom.js:s": {
+    "why": "한 객체에 모여 있던 것을 나눴다. 배율과 자리는 at, 잰 크기는 base, 손짓마다 쓰는 값은 zoom.ts 의 변수들이다.",
+    "test": "tests/frontend/production_floor/zoom.test.ts::다른 스크립트가 묻는 배율과 자리를 알려 준다"
+  },
+  "static/js/production/foms-production-parts-zoom.js:inking": {
+    "why": "전역 두 이름을 pen() · penTouch() 로 읽는다. 손날에 먼저 묻고 펜을 보는 차례는 같다.",
+    "test": "tests/frontend/production_floor/zoom.test.ts::손날은 손짓마다 묻는다"
+  },
+  "static/js/production/foms-production-parts-zoom.js:usable": {
+    "why": "손날에 먼저 묻는 것은 그대로 두고 나머지 조건을 두 줄로 나눴다.",
+    "test": "tests/frontend/production_floor/zoom.test.ts::그림을 못 받았거나 창이 닫혔으면 키우지 않는다"
+  },
+  "static/js/production/foms-production-parts-zoom.js:apply": {
+    "why": "화면 배율을 pageZoom 으로 읽는다. 전역 fomsUiZoom 과 같은 속성을 읽어 값이 같다.",
+    "test": "tests/frontend/production_floor/zoom.test.ts::옮긴 거리를 배율로 나눠 적는다"
+  },
+  "static/js/production/foms-production-parts-zoom.js:measure": {
+    "why": "잰 크기를 돌려주게 했다. 멈춘 뒤 재고 배율로 나누는 것은 같다.",
+    "test": "tests/frontend/production_floor/zoom.test.ts::다른 스크립트가 묻는 배율과 자리를 알려 준다"
+  },
+  "static/js/production/foms-production-parts-zoom.js:clamp": {
+    "why": "한 배로 되돌리는 줄을 backToOne 으로 묶었다. 가장자리를 셈하는 식은 같다.",
+    "test": "tests/frontend/production_floor/zoom.test.ts::키운 그림을 가장자리까지만 옮긴다"
+  },
+  "static/js/production/foms-production-parts-zoom.js:zoomTo": {
+    "why": "칸 가운데에서 재는 식을 fromCenter, 배율을 가두는 식을 limit 으로 꺼냈다. 셈은 같다.",
+    "test": "tests/frontend/production_floor/zoom.test.ts::휠로 키우고 줄인다"
+  },
+  "static/js/production/foms-production-parts-zoom.js:toggle": {
+    "why": "키우거나 되돌리는 일을 toggleAt 으로 꺼내 두 번 두드리기와 함께 쓴다.",
+    "test": "tests/frontend/production_floor/zoom.test.ts::왼쪽 위를 기준으로 키우고 다시 누르면 되돌린다"
+  },
+  "static/js/production/foms-production-parts-zoom.js:refit": {
+    "why": "잰 크기를 지우는 줄을 forgetSize 로 꺼냈다.",
+    "test": "tests/frontend/production_floor/zoom.test.ts::창 크기가 바뀌면 그림을 칸 안으로 맞춘다"
+  },
+  "static/js/production/foms-production-parts-zoom.js:dist": {
+    "why": "제곱근을 직접 셈하던 식을 같은 뜻의 짧은 식으로 적었다.",
+    "test": "tests/frontend/production_floor/zoom.test.ts::벌린 만큼 손가락 가운데를 기준으로 키운다"
+  },
+  "static/js/production/foms-production-parts-zoom.js:reset": {
+    "why": "배율과 자리는 backToOne 이, 잰 크기는 forgetSize 가 지운다. 지우는 값은 같다.",
+    "test": "tests/frontend/production_floor/zoom.test.ts::손가락으로 키운 것도 되돌린다"
+  },
+  "static/js/production/foms-production-parts-zoom.js:startPan": {
+    "why": "누른 자리와 그때 그림 자리를 한 객체에 담는다.",
+    "test": "tests/frontend/production_floor/zoom.test.ts::마우스로 끌고, 놓은 뒤에는 따라오지 않는다"
+  },
+  "static/js/production/foms-production-parts-zoom.js:panTo": {
+    "why": "자리를 한 점으로 받는다. 옮기는 셈은 같다.",
+    "test": "tests/frontend/production_floor/zoom.test.ts::키운 그림을 가장자리까지만 옮긴다"
+  },
+  "static/js/production/foms-production-parts-zoom.js:onTouchStart": {
+    "why": "벌리기 시작 때 잰 값을 한 객체에 담는다. 재는 차례와 값은 같다.",
+    "test": "tests/frontend/production_floor/zoom.test.ts::벌린 만큼 손가락 가운데를 기준으로 키운다"
+  },
+  "static/js/production/foms-production-parts-zoom.js:onTouchMove": {
+    "why": "벌리는 셈을 pinchTo 로 꺼냈다.",
+    "test": "tests/frontend/production_floor/zoom.test.ts::누르고 있다가 키워지면 그 자리부터 옮긴다"
+  },
+  "static/js/production/foms-production-parts-zoom.js:isTap": {
+    "why": "참 · 거짓 대신 두드린 자리를 돌려주고, 아니면 null 을 돌려준다. 보는 조건은 같다.",
+    "test": "tests/frontend/production_floor/zoom.test.ts::두드린 곳을 키우고 다시 두드리면 되돌린다"
+  },
+  "static/js/production/foms-production-parts-zoom.js:onTouchEnd": {
+    "why": "두 번째 두드림은 isSecondTap, 벌리기 끝은 endPinch 로 나눴다. 하는 차례는 같다.",
+    "test": "tests/frontend/production_floor/zoom.test.ts::한 손가락만 떼면 남은 손가락으로 옮긴다"
+  },
+  "static/js/production/foms-production-parts-zoom.js:onTouchCancel": {
+    "why": "한 배로 되돌리는 줄을 backToOne 으로 묶고, 두 갈래가 똑같이 부르던 apply 를 한 번만 적었다.",
+    "test": "tests/frontend/production_floor/zoom.test.ts::전화가 와서 끊겨도 키운 것은 남고, 거의 한 배면 되돌린다"
+  },
+  "static/js/production/foms-production-parts-zoom.js:onWheel": {
+    "why": "자리를 한 점으로 넘긴다. 키우고 줄이는 배율은 같다.",
+    "test": "tests/frontend/production_floor/zoom.test.ts::휠로 키우고 줄인다"
+  },
+  "static/js/production/foms-production-parts-zoom.js:onMouseDown": {
+    "why": "자리를 한 점으로 넘긴다. 왼쪽 단추만 받는 것은 같다.",
+    "test": "tests/frontend/production_floor/zoom.test.ts::마우스로 끌고, 놓은 뒤에는 따라오지 않는다"
+  },
+  "static/js/production/foms-production-parts-zoom.js:onMouseMove": {
+    "why": "늘 있는 preventDefault 를 있는지 보던 식을 뺐다.",
+    "test": "tests/frontend/production_floor/zoom.test.ts::마우스로 끌고, 놓은 뒤에는 따라오지 않는다"
+  },
+  "static/js/production/foms-production-parts-zoom.js:onMouseUp": {
+    "why": "손짓 이름을 담는 변수만 다르다.",
+    "test": "tests/frontend/production_floor/zoom.test.ts::마우스로 끌고, 놓은 뒤에는 따라오지 않는다"
+  }
+}

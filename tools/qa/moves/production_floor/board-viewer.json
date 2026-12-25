@@ -1,0 +1,94 @@
+{
+  "about": "생산 첫 화면의 도면 크게 보기와 확대. 옛 parts-viewer · parts-zoom 두 파일을 여러 파일로 나눴다. root · holder · cfg · safeJsonParse 는 lib/home.ts 가 맡고, toArr · make · pickShow 는 짧은 줄이라 쓰는 자리에 적었다. pen · uiZoom 은 cfg.pen 과 공용 pageZoom 을 쓴다. bound 는 두 번 실행되는 것을 막던 표시인데, 이제 화면마다 한 번만 시작하고 떠날 때 이벤트를 떼므로 필요 없다. 이름 없이 달던 이벤트는 viewer.ts 의 onClick · onKey · onPictureError · markFailedThumbs 와 zoom.ts 의 startZoom 이 맡는다.",
+  "moves": {
+    "frontend/production_floor/board/viewer-state.ts": {
+      "about": "크게 보기에 지금 띄운 장과 그림, 못 받은 그림 표시",
+      "from": [
+        "static/js/production/foms-production-parts-viewer.js:BROKEN_TEXT",
+        "static/js/production/foms-production-parts-viewer.js:viewer",
+        "static/js/production/foms-production-parts-viewer.js:vImg as picture",
+        "static/js/production/foms-production-parts-viewer.js:state",
+        "static/js/production/foms-production-parts-viewer.js:penEditing as isWriting",
+        "static/js/production/foms-production-parts-viewer.js:noted as hasNote",
+        "static/js/production/foms-production-parts-viewer.js:viewable as hasNotePicture",
+        "static/js/production/foms-production-parts-viewer.js:showOf as firstShown",
+        "static/js/production/foms-production-parts-viewer.js:srcOf",
+        "static/js/production/foms-production-parts-viewer.js:zoomCall as callZoom",
+        "static/js/production/foms-production-parts-viewer.js:markBroken",
+        "static/js/production/foms-production-parts-viewer.js:clearBroken"
+      ]
+    },
+    "frontend/production_floor/board/viewer-pane.ts": {
+      "about": "도면 판의 칸 단추",
+      "from": [
+        "static/js/production/foms-production-parts-viewer.js:EMPTY_TEXT as emptyText",
+        "static/js/production/foms-production-parts-viewer.js:needTab as readEmptyText",
+        "static/js/production/foms-production-parts-viewer.js:paneOf",
+        "static/js/production/foms-production-parts-viewer.js:cardsOf",
+        "static/js/production/foms-production-parts-viewer.js:inView",
+        "static/js/production/foms-production-parts-viewer.js:applyView"
+      ]
+    },
+    "frontend/production_floor/board/viewer-draw.ts": {
+      "about": "크게 보기를 지금 장으로 그리기",
+      "from": [
+        "static/js/production/foms-production-parts-viewer.js:OLD_TEXT as OLD_NOTE_TEXT",
+        "static/js/production/foms-production-parts-viewer.js:pbar as bar",
+        "static/js/production/foms-production-parts-viewer.js:cardText as textIn",
+        "static/js/production/foms-production-parts-viewer.js:fillActions as drawActions",
+        "static/js/production/foms-production-parts-viewer.js:renderPen as drawBar",
+        "static/js/production/foms-production-parts-viewer.js:render"
+      ]
+    },
+    "frontend/production_floor/board/viewer.ts": {
+      "about": "크게 보기를 열고 넘기고 닫기, 펜으로 쓰는 스크립트 받기, 이벤트 달기",
+      "from": [
+        "static/js/production/foms-production-parts-viewer.js:openViewer",
+        "static/js/production/foms-production-parts-viewer.js:go",
+        "static/js/production/foms-production-parts-viewer.js:closeViewer",
+        "static/js/production/foms-production-parts-viewer.js:openFile",
+        "static/js/production/foms-production-parts-viewer.js:proxy as pressOnCard",
+        "static/js/production/foms-production-parts-viewer.js:onEscape",
+        "static/js/production/foms-production-parts-viewer.js:onCardUpdated",
+        "static/js/production/foms-production-parts-viewer.js:addScript",
+        "static/js/production/foms-production-parts-viewer.js:openPen"
+      ]
+    },
+    "frontend/production_floor/board/zoom-scale.ts": {
+      "about": "그림의 배율과 자리",
+      "from": [
+        "static/js/production/foms-production-parts-zoom.js:stage",
+        "static/js/production/foms-production-parts-zoom.js:big as bigButton",
+        "static/js/production/foms-production-parts-zoom.js:s as at",
+        "static/js/production/foms-production-parts-zoom.js:MAX",
+        "static/js/production/foms-production-parts-zoom.js:TAP_ZOOM",
+        "static/js/production/foms-production-parts-zoom.js:inking as isPenHand",
+        "static/js/production/foms-production-parts-zoom.js:usable",
+        "static/js/production/foms-production-parts-zoom.js:apply",
+        "static/js/production/foms-production-parts-zoom.js:measure",
+        "static/js/production/foms-production-parts-zoom.js:clamp",
+        "static/js/production/foms-production-parts-zoom.js:zoomTo",
+        "static/js/production/foms-production-parts-zoom.js:toggle as pressBig",
+        "static/js/production/foms-production-parts-zoom.js:refit"
+      ]
+    },
+    "frontend/production_floor/board/zoom.ts": {
+      "about": "손가락 · 휠 · 마우스 손짓과 이벤트 달기",
+      "from": [
+        "static/js/production/foms-production-parts-zoom.js:dist as gapOf",
+        "static/js/production/foms-production-parts-zoom.js:reset",
+        "static/js/production/foms-production-parts-zoom.js:startPan",
+        "static/js/production/foms-production-parts-zoom.js:panTo",
+        "static/js/production/foms-production-parts-zoom.js:onTouchStart",
+        "static/js/production/foms-production-parts-zoom.js:onTouchMove",
+        "static/js/production/foms-production-parts-zoom.js:isTap as tapPoint",
+        "static/js/production/foms-production-parts-zoom.js:onTouchEnd",
+        "static/js/production/foms-production-parts-zoom.js:onTouchCancel",
+        "static/js/production/foms-production-parts-zoom.js:onWheel",
+        "static/js/production/foms-production-parts-zoom.js:onMouseDown",
+        "static/js/production/foms-production-parts-zoom.js:onMouseMove",
+        "static/js/production/foms-production-parts-zoom.js:onMouseUp"
+      ]
+    }
+  }
+}

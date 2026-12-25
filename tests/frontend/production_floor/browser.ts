@@ -1,5 +1,6 @@
 /** 스크립트를 돌릴 브라우저 흉내. 시계 · 요청 · 알림 · 주소 이동을 붙잡아 일어난 일을 차례대로 적는다. */
 import { vi } from 'vitest';
+import sharedWriter from '../../../static/js/foms/foms-write.js?raw';
 
 /** [상태 번호, 본문]. 본문이 글이면 JSON 이 아닌 답이고, 'cut' 은 인터넷이 끊긴 것이다. */
 export type Answer = [status: number, body: unknown] | 'cut';
@@ -48,7 +49,10 @@ function stubNetwork(browser: Browser, log: Log): void {
   };
   vi.stubGlobal('fetch', (url: unknown, init: unknown) => reply('fetch', url, init));
   if (browser.noWriter) return;
-  for (const name of ['fomsMutationFetch', 'fomsWriteFetch']) vi.stubGlobal(name, (url: unknown, init: unknown) => reply(name, url, init));
+  // 공용 저장 함수는 답을 정리해서 돌려준다. 흉내 내지 않고 실제 것을 돌린다.
+  vi.stubGlobal('fomsMutationFetch', undefined);
+  vi.stubGlobal('fomsWriteFetch', undefined);
+  new Function(sharedWriter)();
 }
 
 function stubAddress(url: string, log: Log): void {
