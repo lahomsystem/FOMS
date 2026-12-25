@@ -1,0 +1,4 @@
+{
+  "foms/api/shipment/partner_request.py:_save": {"why": "주문 잠그기 · 쓰기 · 기록 남기기와 답 만들기를 service/request_board_save.py 로 옮기고, 주소에는 권한과 오류 답만 남겼다.", "test": "tests/areas/ship_board/test_request_board.py::test_누가_무엇을_바꿨는지_같은_값으로_남긴다"},
+  "build_request_board": {"why": "날짜 범위 · 요청 칩 · 날짜 칸 · 기록 한 줄 만들기를 작은 함수로 나눴다.", "test": "tests/areas/ship_board/test_request_board.py::test_진짜_기록으로도_같다"}
+}

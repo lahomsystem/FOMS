@@ -81,7 +81,7 @@ def _item_factory_any(orders: Iterable[Any]) -> bool:
 
 def _day_part(rows: list, *, worker_settings: list, settings: dict, day: Optional[str]) -> dict[str, Any]:
     """하루 출고표 몫 — 라우트가 칸을 붙인 줄로 하루치 출고표 묶음을 만들어 화면 묶음으로 편다(쿼리 0)."""
-    # 이름판 '별도 시공' 묶음(설계서 2026-12-03-separate-install-count §8.1) — PC · 태블릿처럼 별도 상자 이름을 넘겨야
+    # 이름판 '별도 시공' 묶음 — PC · 태블릿처럼 별도 상자 이름을 넘겨야
     # 폰 세부 창 이름판에도 별도 이름이 sep 표식과 함께 실린다(빠지면 폰에서 별도 시공을 고를 수 없다).
     sheet = build_tablet_day_sheet(rows, worker_settings, day, as_technicians=settings.get('as_technicians'),
                                    separate=True,
@@ -120,19 +120,49 @@ def _phone_rows(ship_phone: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 def hide_balance(ship_phone: dict[str, Any]) -> dict[str, Any]:
-    """잔금 표기를 볼 수 없는 사람(시공 기사님 · 프리랜서)의 줄에서 '잔금 완료'를 뺀다(사장님 2026-12-24)."""
+    """잔금 표기를 볼 수 없는 사람(시공 기사님 · 프리랜서)의 줄에서 '잔금 완료'를 뺀다."""
     for row in _phone_rows(ship_phone):
         row['paid'] = None
     return ship_phone
 
 
 def hide_outsource(ship_phone: dict[str, Any]) -> dict[str, Any]:
-    """시공 기사님 화면 목록 줄에서 외주 시공 표시를 뺀다 — '외주 시공' 배지 · '외주 …' 이름(사장님 2026-12-11
-    '기사님 화면 목록 줄에서만 빼기'). 세부 창 · 출고 담당 화면은 그대로 둔다. 줄 사전을 그 자리에서 고친다."""
+    """시공 기사님 화면 목록 줄에서 외주 시공 표시를 뺀다 — '외주 시공' 배지 · '외주 …' 이름. 세부 창 · 출고 담당 화면은 그대로 둔다. 줄 사전을 그 자리에서 고친다."""
     for row in _phone_rows(ship_phone):
         row['badges'] = [b for b in row.get('badges') or [] if b[0] != 'outsource']
         row['outsource'] = []
     return ship_phone
+
+
+def _search_part(pairs: list[tuple], *, preload: Callable[[list], None], mine_user: Any, today: datetime.date,
+                 sep_map: dict, known: Any) -> dict[str, Any]:
+    """검색 결과 화면. 짝이 상한까지 찼는지는 내 것만 남기기 전에 본다."""
+    capped = len(pairs) >= SEARCH_LIMIT
+    if mine_user is not None:
+        pairs = [(o, d) for o, d in pairs
+                 if is_order_related_to_user(o, mine_user) and not not_my_day(o, d, mine_user, sep_map)]
+    orders = list({id(o): o for o, _d in pairs}.values())
+    preload(orders)
+    return {'mode': 'search', 'capped': capped, 'days': search_days(pairs, today=today, sep_map=sep_map, known=known),
+            'packing_split': _packing_split_any(orders), 'item_factory': _item_factory_any(orders)}
+
+
+def _mine_part(rows: list, pending: Iterable[tuple], *, date_range: tuple[str, str], today: datetime.date,
+               sep_map: dict, known: Any, mine_user: Any) -> dict[str, Any]:
+    """'내 주문' 화면. 시공일 없는 협력사 주문(``pending``)도 희망일 줄로 편다."""
+    mine = mine_days(rows, pending, date_from=date_range[0], date_to=date_range[1], today=today,
+                     sep_map=sep_map, known=known, user=mine_user)
+    return {'mode': 'mine', 'days': mine['days'],
+            'mine': {key: mine[key] for key in ('count', 'late', 'load_plan', 'load_notices')},
+            'packing_split': _packing_split_any(rows),
+            'item_factory': _item_factory_any([*rows, *(o for o, _d in pending)])}
+
+
+def _day_screen_part(rows: list, *, worker_settings: list, settings: dict, day: Optional[str]) -> dict[str, Any]:
+    """하루 출고표 화면. 기간 보기면 ``day`` 가 None 이고 기간 전체가 한 표다."""
+    part = _day_part(rows, worker_settings=worker_settings, settings=settings, day=day)
+    return {'day': part, 'people': part['people'], 'packing_split': _packing_split_any(rows),
+            'item_factory': _item_factory_any(rows)}
 
 
 def build_ship_phone(*, rows: list, search_q: str, selected_date: str, date_range: Optional[tuple[str, str]],
@@ -140,26 +170,26 @@ def build_ship_phone(*, rows: list, search_q: str, selected_date: str, date_rang
                      search: Optional[Callable[[], list[tuple]]] = None,
                      preload: Optional[Callable[[list], None]] = None, mine_user: Any = None,
                      scope: Optional[PhoneScope] = None, pending: Iterable[tuple] = ()) -> dict[str, Any]:
-    """폰 출고 화면 자료 — ``{mode, day, days, capped, label, range, packing_split, people, tabs, view, keep, mine}``.
+    """폰 출고 화면 자료. 검색어가 있으면 검색 결과, 아니면 '내 주문' 이나 하루 출고표를 만든다.
 
     Args:
         rows: 라우트가 고른 그날(기간) 줄 — 그날 품목 · 줄 종류 · 별도 판정 · 준비 배지가 붙은 것.
-        search_q: 검색어(있으면 검색 결과 모드).
+        search_q: 검색어.
         selected_date: 보는 날('YYYY-MM-DD').
-        date_range: 기간 보기 (시작, 끝) — 기간 주소면 그 기간을 한 표로, '내 주문' 화면이면 라우트가 정한 2주(오늘 ~ 패널 끝).
+        date_range: 기간 보기 (시작, 끝). '내 주문' 화면이면 라우트가 정한 2주(오늘 ~ 패널 끝).
         today: KST 오늘.
         worker_settings: 출고 설정 시공자(묶음 차례).
-        settings: 출고 설정(AS 기사).
+        settings: 출고 설정(AS 기사 · 별도 시공 이름).
         sep_map: 별도 시공 상자 지도.
         known: 설정이 아는 이름.
         search: 검색 짝을 고르는 함수(쿼리 한 번) — 검색어가 있을 때만 부른다.
-        preload: 검색 결과 주문에 일정 줄을 배치로 싣는 함수(AS 주문만 — 줄 종류 판정).
-        mine_user: '내 작업만'일 때 사람(검색 결과도 지금 목록처럼 내 것만 남긴다), 아니면 None.
-        scope: '내 주문 | 전체' 범위(:func:`~foms.services.shipment.phone_scope.phone_scope`). None 이면 '전체'만(탭 없음).
-        pending: 기간 줄 가운데 시공일 없는 협력사 주문의 (주문, 희망일) — '내 주문' 화면이 그날 줄로 편다.
+        preload: 검색 결과 주문에 일정 줄을 한꺼번에 싣는 함수(AS 주문만).
+        mine_user: '내 작업만'일 때 사람. 아니면 None.
+        scope: '내 주문 | 전체' 범위. None 이면 '전체'만(탭 없음).
+        pending: 기간 줄 가운데 시공일 없는 협력사 주문의 (주문, 희망일).
 
     Returns:
-        템플릿 ``ship_phone`` — ``mode`` = 'day' · 'mine'(내 주문 2주) · 'search', ``mine`` = 탭 숫자 ``{count, late}``('내 주문' 화면만).
+        템플릿 ``ship_phone``. ``mode`` 는 'day' · 'mine' · 'search' 이고 ``mine`` 은 '내 주문' 화면의 탭 숫자다.
     """
     scope = scope or PhoneScope(view=VIEW_ALL, tabs=False, mine_only=mine_user is not None)
     out: dict[str, Any] = {'mode': 'day', 'day': None, 'days': [], 'capped': False, 'tabs': scope.tabs,
@@ -167,30 +197,12 @@ def build_ship_phone(*, rows: list, search_q: str, selected_date: str, date_rang
                            'label': day_label(selected_date, today), 'range': date_range, 'packing_split': False, 'item_factory': False,
                            'people': _settings_people(worker_settings, settings.get('separate_installers'))}
     if search_q and search and preload is not None:
-        pairs = search()
-        out['capped'] = len(pairs) >= SEARCH_LIMIT
-        if mine_user is not None:
-            pairs = [(o, d) for o, d in pairs
-                     if is_order_related_to_user(o, mine_user) and not not_my_day(o, d, mine_user, sep_map)]
-        orders = list({id(o): o for o, _d in pairs}.values())
-        preload(orders)
-        out.update(mode='search', days=search_days(pairs, today=today, sep_map=sep_map, known=known),
-                   packing_split=_packing_split_any(orders), item_factory=_item_factory_any(orders))
-        return out
+        return out | _search_part(search(), preload=preload, mine_user=mine_user, today=today, sep_map=sep_map, known=known)
     if scope.view == VIEW_MINE and date_range:
-        mine = mine_days(rows, pending, date_from=date_range[0], date_to=date_range[1], today=today,
-                         sep_map=sep_map, known=known, user=mine_user)
-        out.update(mode='mine', days=mine['days'], mine={'count': mine['count'], 'late': mine['late'], 'load_plan': mine['load_plan'],
-                             'load_notices': mine['load_notices']},
-                   packing_split=_packing_split_any(rows),
-                   item_factory=_item_factory_any([*rows, *(o for o, _d in pending)]))
-        return out
-    out['day'] = _day_part(rows, worker_settings=worker_settings, settings=settings,
-                           day=None if date_range else selected_date)
-    out['people'] = out['day']['people']
-    out['packing_split'] = _packing_split_any(rows)
-    out['item_factory'] = _item_factory_any(rows)
-    return out
+        return out | _mine_part(rows, pending, date_range=date_range, today=today, sep_map=sep_map, known=known,
+                                mine_user=mine_user)
+    return out | _day_screen_part(rows, worker_settings=worker_settings, settings=settings,
+                                  day=None if date_range else selected_date)
 
 
 __all__ = ['build_ship_phone', 'hide_balance', 'hide_outsource', 'search_pairs']

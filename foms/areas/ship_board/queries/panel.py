@@ -1,6 +1,7 @@
 """출고 일정판에 올릴 주문을 DB 에서 읽는다."""
 
 from sqlalchemy import inspect
+from sqlalchemy.orm import load_only
 from sqlalchemy.orm.attributes import set_committed_value
 
 from foms.areas.ship_assign.service.order_days import (
@@ -19,14 +20,14 @@ from models import Order, OrderScheduleDate
 
 # 출고 목록 행(패널 · 목록 fallback 쿼리 공용)이 읽는 Order 칼럼 — 빠지면 행마다 칼럼 하나씩 지연 로드(N+1)가 난다.
 # structured_data 는 64KB JSONB 라 패널에선 빼고 _hydrate_structured_data 로 필요한 행만 배치 주입한다.
-# 실측(2026-11-16): 폰이 98문 · 태블릿 37문이던 원인. 아래 뒤쪽 칼럼을 읽는 곳 —
+# 폰이 98문 · 태블릿 37문이던 원인이었다. 아래 뒤쪽 칼럼을 읽는 곳 —
 #   partner_org_id      : 이 라우트 unpaid_order_ids 대상 고르기
 #   is_self_measurement : dashboard_main.html 고객 칸 '자가실측' 표시
 #   product             : dashboard_main.html · tablet_ship_grid.html 품목 칸, 모바일 큐 product_subtitle 폴백
 #   received_date · measurement_completed · lat · lng : 모바일 큐 행 빌더(erp_mobile_order_display.build_mobile_queue_order_row)
 #   erp_stage_code      : 줄 종류 판정(schedule_row_kind — AS 상태 주문의 본 흐름이 열렸는가) · 패널 집계
-#   is_regional · shipping_scheduled_date : 별도 시공 '지방 상차' 판정(separate_install — 지방 주문 + 상차 예정일, 설계서
-#                         2026-12-03-separate-install-count §7 캐시 · 쿼리) · 패널 집계 · 줄 판정
+#   is_regional · shipping_scheduled_date : 별도 시공 '지방 상차' 판정(separate_install — 지방 주문 + 상차 예정일)
+#                         · 패널 집계 · 줄 판정
 _SHIPMENT_ROW_COLUMNS = (
     Order.id, Order.scheduled_date, Order.as_received_date, Order.as_completed_date,
     Order.status, Order.is_erp_order,
@@ -106,7 +107,7 @@ def _erp_order_search_filter(query, q):
 def _partner_pending_orders(scoped_orders_query, dates: list[str], current_user, mine_only: bool) -> list[tuple]:
     """dates 에 희망 시공일이 든 시공일 없는 협력사 주문 (주문, 희망일, 제작 완료 뒤 포함) — 그날 건수 · 자수 · 목록에.
 
-    협력사는 주문 · 실측까지만 하고 시공은 우리가 한다(사용자 결정 2026-10-28 · 10-29). 내 담당만(mine · 시공팀)이면
+    협력사는 주문 · 실측까지만 하고 시공은 우리가 한다. 내 담당만(mine · 시공팀)이면
     패널과 같은 ``is_order_related_to_user`` 로 거른다. 목록 칸 표시용으로 ``partner_request_text`` 를 붙인다.
     """
     pairs = pending_request_orders(scoped_orders_query, dates)
@@ -116,3 +117,23 @@ def _partner_pending_orders(scoped_orders_query, dates: list[str], current_user,
         sd = _ensure_dict(order.structured_data)
         order.partner_request_text = request_text(wish_day_request(sd, order.erp_stage_code or ""))
     return pairs
+
+
+def construction_orders_on(db, day: str) -> list[Order]:
+    """그날 시공 일정이 있는 주문을 주문마다 한 번씩만 읽는다. 자수를 셀 때 쓰는 칼럼만 싣는다."""
+    return (
+        db.query(Order)
+        .filter(Order.active_filter())
+        .filter(_shipment_dashboard_order_scope())
+        .join(OrderScheduleDate, Order.id == OrderScheduleDate.order_id)
+        .filter(
+            OrderScheduleDate.kind == 'construction',
+            OrderScheduleDate.date == day,
+        )
+        # 주문 번호로만 겹침을 지워 큰 JSON 을 견주지 않는다. Postgres 는 DISTINCT ON 의 칼럼이 ORDER BY 맨 앞에 와야 한다.
+        .order_by(Order.id)
+        .distinct(Order.id)
+        # scheduled_date 는 자수를 셀 때 시공일을 찾느라 읽는다. 빠지면 주문마다 한 번씩 더 읽는다.
+        .options(load_only(Order.id, Order.structured_data, Order.is_erp_order, Order.scheduled_date))
+        .all()
+    )

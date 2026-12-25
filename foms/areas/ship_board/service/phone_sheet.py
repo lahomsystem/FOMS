@@ -4,9 +4,7 @@ from __future__ import annotations
 
 import datetime
 from types import SimpleNamespace
-from typing import Any, Optional
-
-from flask import url_for
+from typing import Any, Callable, Optional
 
 from foms.areas.ship_assign.service.item_load import (
     _visible_refs,
@@ -82,7 +80,8 @@ def _site_extra(shipment: dict[str, Any]) -> list[str]:
     return out
 
 
-def _todo(card: dict[str, Any], order_id: int, detail_href: str) -> Optional[dict[str, str]]:
+def _todo(card: dict[str, Any], order_id: int, detail_href: str,
+          link: Callable[..., str]) -> Optional[dict[str, str]]:
     """할 일 단추(생산 단계로 넘기기 · 도면 창구 · 막힌 까닭).
 
     승인 · 다시 넘기기는 주문 화면의 같은 칸(``#foms-detail-quest``)으로 보낸다 — 권한 · 확인 창은 거기서.
@@ -100,7 +99,7 @@ def _todo(card: dict[str, Any], order_id: int, detail_href: str) -> Optional[dic
         return {'href': detail_href + '#foms-detail-quest', 'label': quest['approve_label'], 'reason': reason or ''}
     if drawing:
         label = board.get('link_label') if board_drawing else '도면 창구'
-        return {'href': url_for(_DRAWING_WORKBENCH, order_id=order_id), 'label': label or '도면 창구',
+        return {'href': link(_DRAWING_WORKBENCH, order_id=order_id), 'label': label or '도면 창구',
                 'reason': (board.get('title') if board_drawing else '') or reason or ''}
     if quest.get('is_done') and quest.get('can_retransition') and not board:
         return {'href': detail_href + '#foms-detail-quest', 'label': quest.get('retransition_label') or '',
@@ -130,9 +129,9 @@ def _people(card: dict[str, Any], sd: dict[str, Any], shipment: dict[str, Any], 
             is_as: bool, day: str = '') -> dict[str, Any]:
     """담당 셋 · 현장추가 — 영업(카드와 같은 이름 · 전화 숫자) · 도면 담당 · 시공자(출고 칸) · 현장 추가 정보.
 
-    화면 시공자 글은 그날 품목(``items``)의 시공자만(시공일이 나뉜 주문 — 사장님 2026-12-11 '담당 줄도 그날 것만').
+    화면 시공자 글은 그날 품목(``items``)의 시공자만(시공일이 나뉜 주문은 담당 줄도 그날 것만 보인다).
     품목마다 시공자를 안 나눈 주문은 주문 시공자 그대로다(``day_item_names`` 읽기 규칙). AS 를 받은 주문의 시공 줄은 화면 글만
-    본 시공자 칸으로 읽는다(``names_sd`` — 설계서 2026-12-15-as-main-installer-and-as-pay §2.3). 다만 그 줄 날(``day``)이
+    본 시공자 칸으로 읽는다(``names_sd``). 다만 그 줄 날(``day``)이
     본 시공자 칸을 적은 AS 접수 날 뒤면(다시 시공) 지금 시공자 칸이다. 고르기 단추(``workers``)는 고치는 칸인 지금 시공자 칸 그대로다.
     """
     manager = card.get('manager_name')
@@ -146,10 +145,10 @@ def _people(card: dict[str, Any], sd: dict[str, Any], shipment: dict[str, Any], 
         'manager': manager if manager not in (None, '', '-') else '',
         'manager_tel': ''.join(ch for ch in str(card.get('manager_phone') or '') if ch.isdigit()),
         'drawing_managers': _names(shipment, 'drawing_managers', 'drawing_manager'),
-        'drawing_tels': _drawing_tels(),  # {이름: 전화 숫자} — 도면 · 시공 담당 이름을 누르면 전화(사장님 2026-12-21)
+        'drawing_tels': _drawing_tels(),  # {이름: 전화 숫자} — 도면 · 시공 담당 이름을 누르면 전화
         'worker_tels': _worker_tels(),
         'workers': workers,  # 시공자 고르기 단추가 그대로 받는 전체 목록
-        'workers_ours': ours,  # 화면 글 — 우리 시공자만, 외주 시공 이름은 끝에 따로(사장님 2026-12-11)
+        'workers_ours': ours,  # 화면 글 — 우리 시공자만, 외주 시공 이름은 끝에 따로
         'workers_out': outsource,
         'site_extra': _site_extra(shipment),
     }
@@ -186,7 +185,7 @@ def _product_names(items: list) -> str:
 def _load_view(db, order: Any, sd: dict[str, Any], *, is_as: bool, editable: bool, target_date: str) -> dict[str, Any]:
     """세부 창 상차 칸 자료 — 그날 시공하는 제품 줄(``item_load_lines`` 중 그날 품목) · 들르는 곳 · 바뀌면 알림을 받을 시공자 이름.
 
-    시공일이 나뉜 주문(11일 · 14일 이틀)은 연 날짜에 시공하는 제품만 싣는다(사장님 2026-12-11) — PC 세부 창 ``day_load_lines`` 와 같은
+    시공일이 나뉜 주문(11일 · 14일 이틀)은 연 날짜에 시공하는 제품만 싣는다 — PC 세부 창 ``day_load_lines`` 와 같은
     그날 품목(``visible_items_for_dates``)을 지금 ``structured_data`` 사본에서 다시 골라 객체 동일성으로 맞춘다. 외주 품목 줄은 '외주'로 남는다.
     AS 줄 · 제품 없음은 빈 칸. 알림 이름은 주문 시공자 + 제품별 시공자 전부 중 실제로 받는 사람이 있는 이름(쿼리 0~2 — 고칠 수 없는 사람은 알림 이름을 안 읽는다).
     """
@@ -206,13 +205,46 @@ def _load_view(db, order: Any, sd: dict[str, Any], *, is_as: bool, editable: boo
 
 
 def _is_installer(user: Any) -> bool:
-    """시공팀 사람인가(관리자 뺌) — 세부 창에서 할 일 단추(도면 창구 등) · [QR 라벨] · 아래 [주문 열기] 줄을 뺀다(사장님 2026-12-10)."""
+    """시공팀 사람인가(관리자 뺌) — 세부 창에서 할 일 단추(도면 창구 등) · [QR 라벨] · 아래 [주문 열기] 줄을 뺀다."""
     return bool(user) and getattr(user, 'role', None) != 'ADMIN' and normalize_team(getattr(user, 'team', None)) == 'CONSTRUCTION'
 
 
+def _order_view(order: Any, user: Any, card: dict[str, Any], sd: dict[str, Any], *, unpaid: bool, target_date: str,
+                today: datetime.date) -> dict[str, Any]:
+    """창 머리에 보일 그날 글 · 주문한 사람 · 잔금 · 협력사 요청."""
+    return {
+        'day': day_label(target_date, today) if target_date else None, 'date': target_date or '',
+        'orderer': card.get('orderer_name') or '',
+        'urgent': bool((card.get('alerts') or {}).get('urgent')),
+        'unpaid': unpaid,
+        'paid': balance_paid(order, user),
+        'partner_request': request_text(wish_day_request(sd, order.erp_stage_code or '')),
+    }
+
+
+def _separate_view(sheet_sep: Any, is_as: bool) -> dict[str, Any]:
+    """별도 시공 배지. '외주 시공' 배지는 담당 칸과 상차 칸이 이미 알려 주므로 뺀다."""
+    return {
+        'badges': [b for b in getattr(sheet_sep, 'badges', ()) or () if b[0] != 'outsource'],
+        'load_mark': getattr(sheet_sep, 'load_mark', None),
+        'separate': bool(getattr(sheet_sep, 'separate', False)) and not is_as,
+    }
+
+
+def _order_links(order: Any, link: Callable[..., str], can_edit_order: bool) -> dict[str, str]:
+    """주문 상세와 주문 수정 주소. 고칠 수 없는 사람에게는 수정 주소가 빈 글자다."""
+    back = 'erp_shipment_dashboard'
+    return {
+        'detail_href': link('erp_dashboard.erp_order_mobile_detail', order_id=order.id, return_to=back),
+        'edit_href': (link('order_edit.edit_order', order_id=order.id, open='erp-order', return_to=back)
+                      if can_edit_order else ''),
+    }
+
+
 def phone_sheet_context(db, order: Any, user: Any, *, target_date: str, settings: dict[str, Any], sheet_sep: Any,
-                        is_as: bool, can_edit_order: bool, today: datetime.date, items: list) -> dict[str, Any]:
-    """폰 세부 창 ``phone`` 자료(라우트가 이미 읽은 주문 · 설정 · 별도 판정을 받는다).
+                        is_as: bool, can_edit_order: bool, today: datetime.date, items: list,
+                        link: Callable[..., str]) -> dict[str, Any]:
+    """폰 세부 창 ``phone`` 자료. 이미 읽은 주문 · 설정 · 별도 판정을 받는다.
 
     Args:
         db: 세션.
@@ -224,7 +256,8 @@ def phone_sheet_context(db, order: Any, user: Any, *, target_date: str, settings
         is_as: 그날 AS 방문 줄인가.
         can_edit_order: 주문 수정 링크를 보일 사람인가(목록과 같은 판정).
         today: KST 오늘.
-        items: 그날 품목(라우트가 고른 것).
+        items: 그날 품목.
+        link: endpoint 이름과 값을 받아 주소를 만드는 함수.
 
     Returns:
         템플릿 ``phone`` 사전. ``run_ids`` 는 준비 칸이 다시 묻지 않게 넘긴다.
@@ -233,7 +266,7 @@ def phone_sheet_context(db, order: Any, user: Any, *, target_date: str, settings
     shipment = sd.get('shipment') if isinstance(sd.get('shipment'), dict) else {}
     card, run_ids, drawings = _card(db, order, user, settings)
     enrich_shipment_rows([order])
-    detail_href = url_for('erp_dashboard.erp_order_mobile_detail', order_id=order.id, return_to='erp_shipment_dashboard')
+    links = _order_links(order, link, can_edit_order)
     time = row_time_text(order)
     unpaid = bool(getattr(order, 'partner_org_id', None)) and order.id in unpaid_order_ids(db, [order.id])
     installer = _is_installer(user)
@@ -242,33 +275,23 @@ def phone_sheet_context(db, order: Any, user: Any, *, target_date: str, settings
     return {
         'installer': installer,
         'insp': field_view(order, photos, user=user, day=target_date or '', product=product),  # 공장 검수 사진(쿼리 1번)
-        'day': day_label(target_date, today) if target_date else None, 'date': target_date or '',
-        'orderer': card.get('orderer_name') or '',
-        'urgent': bool((card.get('alerts') or {}).get('urgent')),
-        'unpaid': unpaid,
-        'paid': balance_paid(order, user),
-        'partner_request': request_text(wish_day_request(sd, order.erp_stage_code or '')),
+        **_order_view(order, user, card, sd, unpaid=unpaid, target_date=target_date, today=today),
         'product': product,
         'time': time, 'tone': time_tone(time), 'as_visit_too': row_as_visit_too(order),
         **_people(card, sd, shipment, items, is_as, target_date),
-        # 이름 옆 '외주 시공' 배지는 뺀다 — 담당 칸 '외주 …' 이름 · 상차 칸 '외주' 표가 이미 알려 준다(사장님 2026-12-14 "외주시공 뱃지가 필요없지").
-        'badges': [b for b in getattr(sheet_sep, 'badges', ()) or () if b[0] != 'outsource'],
-        'load_mark': getattr(sheet_sep, 'load_mark', None),
+        **_separate_view(sheet_sep, is_as),
         'load': _load_view(db, order, sd, is_as=is_as, editable=can_edit_shipment(user), target_date=target_date),
-        'separate': bool(getattr(sheet_sep, 'separate', False)) and not is_as,
         'drawing_count': max(0, drawings - len(_hidden_views(order, user, target_date))),  # 시공팀은 그날 내 품목 도면 수
         'packing': _packing(sd),
         'rec_link': getattr(order, 'shipment_as_recommendation_link', None),
-        'todo': None if installer else _todo(card, order.id, detail_href),
-        'detail_href': detail_href,
-        'edit_href': url_for('order_edit.edit_order', order_id=order.id, open='erp-order',
-                             return_to='erp_shipment_dashboard') if can_edit_order else '',
+        'todo': None if installer else _todo(card, order.id, links['detail_href'], link),
+        **links,
         'run_ids': run_ids,
     }
 
 
 def _hidden_views(order: Any, user: Any, day: str) -> set[str]:
-    """시공팀이면 그날 다른 사람 품목 도면(시공 탭 현장 도면과 같은 규칙 — 사장님 2026-12-14). 그 밖은 빈 묶음."""
+    """시공팀이면 그날 다른 사람 품목 도면(시공 탭 현장 도면과 같은 규칙). 그 밖은 빈 묶음."""
     return other_people_drawing_views(order, user, day) if day and _is_installer(user) else set()
 
 
@@ -293,7 +316,7 @@ def phone_assign_view(order: Any, items: list, sheet_sep: Any, sep_map: dict[str
     Returns:
         ``{'lines', 'json', 'multi', 'single_ref', 'main', 'main_workers'}`` — ``lines`` = 품목 줄(참조 · 제품 이름 · 자수 · 이름)
         또는 빈 목록(AS 줄 · 판정 없음), ``json`` = 이름판 체크 목록 자료, ``multi`` = 품목마다 단추를 둘 주문.
-        ``main`` = 본 시공자를 보이는 끝난 시공 줄 — 고르면 본 시공자 칸만 고친다(``main_row``, AS 담당은 그대로 · 사장님 2026-12-17),
+        ``main`` = 본 시공자를 보이는 끝난 시공 줄 — 고르면 본 시공자 칸만 고친다(``main_row``, AS 담당은 그대로),
         ``main_workers`` = 그 줄 단추가 받을 본 시공자 이름.
     """
     if not can_edit_shipment(user) or is_list_freelancer(user):

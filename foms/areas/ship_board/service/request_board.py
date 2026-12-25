@@ -50,6 +50,51 @@ def _md_dow(day: str) -> str:
     return f"{day[5:]} ({DOW[d.weekday()]})"
 
 
+def _board_span(today: datetime.date) -> tuple[str, str]:
+    """판이 보여 주는 첫날(내일)과 마지막 날."""
+    return ((today + datetime.timedelta(days=1)).isoformat(),
+            (today + datetime.timedelta(days=BOARD_DAYS)).isoformat())
+
+
+def _request_chips(db, pending: list[dict[str, Any]], partner_pending: list[tuple[Any, str]],
+                   single_partner: str) -> list[dict[str, Any]]:
+    """요청마다 자수와 공장 꼬리표를 붙인 칩. 이미 읽은 주문을 먼저 쓰고 거기 없는 주문만 한 번에 읽는다."""
+    units = {int(o.id): round(order_spec_units(o, target_date=day), 1) for o, day in partner_pending}
+    tags = {int(o.id): _tag_of(o) for o, _day in partner_pending}
+    units.update(pending_units(db, {p["id"] for p in pending if p["id"] not in units}, tags))
+    return [{**p, "units": units.get(p["id"], 0.0), "label_partner": "" if single_partner else p["partner_name"],
+             "factory_tag": tags.get(p["id"], "")} for p in pending]
+
+
+def _day_cell(panel_day: dict[str, Any], tomorrow: str, chips: list[dict[str, Any]]) -> dict[str, Any]:
+    """판의 하루 칸 — 남은 자수와 찬 만큼(0~100), 그날을 바란 칩."""
+    day = panel_day.get("date") or ""
+    total = float(panel_day.get("total_capacity") or 0)
+    used = float(panel_day.get("used_capacity") or 0)
+    remaining = round(total - used, 1)
+    return {
+        "date": day, "label": _md_dow(day), "is_tomorrow": day == tomorrow,
+        "is_off": bool(panel_day.get("is_weekend") or panel_day.get("is_holiday")),
+        "is_holiday": bool(panel_day.get("is_holiday")),
+        "remaining": remaining, "tight": remaining < TIGHT_UNITS,
+        "fill": int(max(0, min(100, (used / total * 100) if total > 0 else 0))),
+        "items": [chip for chip in chips if chip["date"] == day],
+    }
+
+
+def _history_line(change: dict[str, Any]) -> dict[str, Any]:
+    """'최근 정한 기록' 한 줄에 보일 글을 붙인다. ``moved`` 는 처음 정하면서 희망일과 다른 날을 고른 것이다."""
+    at = change["at"] + _KST if isinstance(change["at"], datetime.datetime) else None
+    hope, before, after = change["hope"], change["before"], change["after"]
+    team = f"({team_label(change['actor_team'])})" if change["actor_team"] else ""
+    return {
+        **change, "at_text": at.strftime("%m-%d %H:%M") if at else "",
+        "hope_text": _md_dow(hope), "after_text": _md_dow(after), "before_text": _md_dow(before),
+        "moved": bool(hope) and bool(after) and not before and hope != after,
+        "actor": " ".join(part for part in (change["actor_name"], team) if part),
+    }
+
+
 def build_request_board(
     db,
     pending: list[dict[str, Any]],
@@ -58,54 +103,13 @@ def build_request_board(
     today: datetime.date,
 ) -> dict[str, Any]:
     """판 자료 ``{days, later, single_partner, history, history_more, count}``. pending 은 ``shipment_pending_requests``."""
-    units = {int(o.id): round(order_spec_units(o, target_date=day), 1) for o, day in partner_pending}
-    # 공장 꼬리표(시안 2 넷째) — 이미 읽은 주문 JSON 에서만. 판 밖 주문은 위 자수 쿼리가 주문째 읽으니 거기서 같이 채운다.
-    tags = {int(o.id): _tag_of(o) for o, _day in partner_pending}
-    missing = {p["id"] for p in pending if p["id"] not in units}
-    units.update(pending_units(db, missing, tags))
     partners = {p["partner_name"] for p in pending if p["partner_name"]}
     single = next(iter(partners)) if len(partners) == 1 else ""
-
-    first = (today + datetime.timedelta(days=1)).isoformat()
-    last = (today + datetime.timedelta(days=BOARD_DAYS)).isoformat()
-    tomorrow = first
-    by_date: dict[str, list[dict[str, Any]]] = {}
-    later: list[dict[str, Any]] = []
-    for p in pending:
-        chip = {**p, "units": units.get(p["id"], 0.0), "label_partner": "" if single else p["partner_name"],
-                "factory_tag": tags.get(p["id"], "")}
-        if p["date"] and first <= p["date"] <= last:
-            by_date.setdefault(p["date"], []).append(chip)
-        else:
-            later.append(chip)
-
-    days = []
-    for item in remaining_panel_dates:
-        day = item.get("date") or ""
-        if not (first <= day <= last):
-            continue
-        total = float(item.get("total_capacity") or 0)
-        used = float(item.get("used_capacity") or 0)
-        remaining = round(total - used, 1)
-        days.append({
-            "date": day, "label": _md_dow(day), "is_tomorrow": day == tomorrow,
-            "is_off": bool(item.get("is_weekend") or item.get("is_holiday")),
-            "is_holiday": bool(item.get("is_holiday")),
-            "remaining": remaining, "tight": remaining < TIGHT_UNITS,
-            "fill": int(max(0, min(100, (used / total * 100) if total > 0 else 0))),
-            "items": by_date.get(day, []),
-        })
-
-    history = []
-    for h in recent_partner_schedule_changes(db):
-        at = h["at"] + _KST if isinstance(h["at"], datetime.datetime) else None
-        history.append({
-            **h, "at_text": at.strftime("%m-%d %H:%M") if at else "",
-            "hope_text": _md_dow(h["hope"]) if h["hope"] else "", "after_text": _md_dow(h["after"]) if h["after"] else "",
-            "before_text": _md_dow(h["before"]) if h["before"] else "",
-            "moved": bool(h["hope"]) and bool(h["after"]) and not h["before"] and h["hope"] != h["after"],
-            "actor": " ".join(x for x in (h["actor_name"], f"({team_label(h['actor_team'])})" if h["actor_team"] else "") if x),
-        })
+    chips = _request_chips(db, pending, partner_pending, single)
+    first, last = _board_span(today)
+    later = [chip for chip in chips if not (chip["date"] and first <= chip["date"] <= last)]
+    days = [_day_cell(item, first, chips) for item in remaining_panel_dates if first <= (item.get("date") or "") <= last]
+    history = [_history_line(change) for change in recent_partner_schedule_changes(db)]
     return {
         "count": len(pending), "days": days, "later": later, "single_partner": single,
         "history": history[:HISTORY_SHOWN], "history_more": history[HISTORY_SHOWN:],

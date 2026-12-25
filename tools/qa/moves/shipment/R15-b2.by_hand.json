@@ -1,0 +1,10 @@
+{
+  "_ship_phone_v2_on": {"why": "표만 받는 요청인지를 주소에서 직접 읽지 않고 부르는 쪽이 pc_table_only 로 넘긴다.", "test": "tests/areas/ship_board/test_phone_parts.py::test_새_화면을_그릴_요청인가"},
+  "_compute_shipment_team_group_meta": {"why": "묶음 열쇠 정하기 · 더하기 · 한 묶음 만들기를 작은 함수로 나눴다.", "test": "tests/areas/ship_board/test_team_groups.py::test_묶음_머리는_옛것과_같다"},
+  "compute_team_remaining_units_for_date": {"why": "그날 주문 읽기는 queries/panel.py 로, 사람마다 나눈 자수 세기는 작은 함수로 나눴다.", "test": "tests/areas/ship_board/test_team_groups.py::test_남은_자수는_옛것과_같은_쿼리로_같은_값을_낸다"},
+  "erp_shipment_dashboard": {"why": "_ship_phone_v2_on 에 표만 받는 요청인지를 넘긴다.", "test": "tests/areas/ship_board/test_phone_parts.py::test_표만_받는_요청은_새_화면을_안_그린다"},
+  "erp_shipment_tablet_sheet": {"why": "주문 읽기는 queries/sheet.py, 보일 값 만들기는 service/tablet_sheet.py 로 옮기고 주소에는 요청 읽기와 답만 남겼다.", "test": "tests/areas/ship_board/test_tablet_sheet.py::test_기기와_사람마다_같은_창"},
+  "_todo": {"why": "주소를 만드는 함수를 flask 에서 직접 가져오지 않고 link 로 받는다.", "test": "tests/areas/ship_board/test_phone_parts.py::test_할_일_단추는_옛것과_같다"},
+  "phone_sheet_context": {"why": "머리 값 · 별도 시공 배지 · 주문 주소 만들기를 작은 함수로 나누고, 주소를 만드는 함수를 link 로 받는다.", "test": "tests/areas/ship_board/test_phone_parts.py::test_세부_창_머리와_검수_사진은_옛것과_같다"},
+  "build_ship_phone": {"why": "검색 · 내 주문 · 하루 화면을 작은 함수로 나눴다.", "test": "tests/areas/ship_board/test_phone_parts.py::test_휴대폰_화면은_옛것과_같다"}
+}

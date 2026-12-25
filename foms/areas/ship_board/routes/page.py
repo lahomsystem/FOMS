@@ -65,6 +65,7 @@ from foms.areas.ship_board.service.read_model import (
     our_spec_units,
 )
 from foms.areas.ship_board.service.readiness import attach_ship_readiness
+from foms.areas.ship_board.service.request_board import build_request_board
 from foms.areas.ship_board.service.rows import (
     attach_shipment_row_kinds,
     attach_shipment_separate,
@@ -116,7 +117,6 @@ from foms.services.feature_flags import (
     wants_wide_viewport_surfaces,
 )
 from foms.services.partners.payments import unpaid_order_ids
-from foms.services.partners.request_board import build_request_board
 from foms.services.partners.schedule_request import shipment_pending_requests
 from foms.services.production.inspect_photo_field import attach_row_counts
 from foms.services.shipment.remake_board import (
@@ -157,7 +157,7 @@ def erp_shipment_dashboard():
     # 폰 새 화면 '내 주문 | 전체'(설계서 2026-12-03-mobile-shipment-my-schedule §4.3 · ④, 사장님 답 4) — 폰만.
     # 탭 값(ship_view)을 지금 mine_only 로 바꿔 넣어 패널 거르기 · 캐시 열쇠를 그대로 탄다('내 주문' 판정은 지금 그대로).
     # '내 주문'은 기간 보기(오늘 ~ 패널 끝)로 돌아 14일 패널에서 줄을 뽑는다(답 2 "2주만 보이기" — 추가 쿼리 없음).
-    ship_phone_v2 = _ship_phone_v2_on(current_user)
+    ship_phone_v2 = _ship_phone_v2_on(current_user, pc_table_only=request.args.get('ship_pc_table') == '1')
     phone_search = ship_phone_v2 and bool(search_q and search_q.strip())
     ship_scope = (
         phone_scope(current_user, freelancer=freelancer_viewer, global_mine=mine_only,
