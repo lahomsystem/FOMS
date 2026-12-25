@@ -9,20 +9,20 @@ from flask import request
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from foms.areas.crew_pay.routes.access import accounting_user, fail, ok
+from foms.areas.crew_pay.service import live_cache
 from foms.areas.crew_pay.service.distance import measure_now, origin_from_settings
+from foms.areas.crew_pay.service.distance_refresh import mark_for_refresh
 from foms.areas.crew_pay.service.freight import freight_for_km
-from foms.areas.crew_pay.service.settings import InstallerPaySettingsError, load_settings, save_settings
+from foms.areas.crew_pay.service.settings import InstallerPaySettingsError, MSG_STALE, load_settings, save_settings
 from foms.areas.crew_pay.service.settings_phone import worker_account_choices
 from foms.core.db import get_db
 from foms.services.common.address_converter import FOMSAddressConverter
-from foms.areas.crew_pay.service import live_cache
-from models import InstallerPayDistance, Order, SecurityLog
+from models import Order, SecurityLog
 
 logger = logging.getLogger(__name__)
 KM_MAX = 10_000
 REFRESH_MAX = 200
 _SAVE_FAILED = "저장하지 못했습니다. 잠시 뒤 다시 해 주세요."
-_STALE = "그사이 다른 사람이 설치 시공비 설정을 저장했습니다. 화면을 새로 고친 뒤 다시 해 주세요."
 _ORIGIN_NOT_FOUND = "기준 주소의 위치를 찾지 못했습니다. 주소를 도로명이나 지번까지 정확히 적어 주세요."
 _ORIGIN_LOOKUP_FAILED = "기준 주소의 위치를 지금 찾을 수 없습니다. 잠시 뒤 다시 저장해 주세요."
 
@@ -102,7 +102,7 @@ def api_save_settings():
         return fail(exc.status, str(exc))
     except IntegrityError:  # 줄이 없던 때 첫 저장이 동시에 두 번 — 나중 것은 낡은 화면이다
         db.rollback()
-        return fail(409, _STALE)
+        return fail(409, MSG_STALE)
     except SQLAlchemyError:
         db.rollback()
         logger.exception("[INSTALLER_PAY] 설정 저장 실패")
@@ -158,54 +158,28 @@ def api_refresh_distances():
         if origin is None:
             db.rollback()
             return fail(400, "본사 주소의 좌표를 설정에 먼저 넣어 주세요.")
-        orders = db.query(Order.id, Order.address_hash).filter(Order.id.in_(ids), Order.active_filter()).all()
-        by_hash: dict[str, list[int]] = {}
-        for oid, address_hash in orders:
-            if address_hash:
-                by_hash.setdefault(address_hash, []).append(int(oid))
-        rows = db.query(InstallerPayDistance).filter(
-            InstallerPayDistance.origin_key == origin[0],
-            InstallerPayDistance.address_hash.in_(list(by_hash) or [""]),
-        ).all() if by_hash else []
-        refreshed = 0
-        manual: list[int] = []
-        for row in rows:
-            if row.status == "MANUAL":
-                # 사람이 직접 넣은 거리는 밤 재기가 덮지 않는다 — 건너뛴 것으로 알린다.
-                manual.extend(by_hash.get(row.address_hash, []))
-                continue
-            if row.status != "REFRESH":
-                if row.distance_m is not None:
-                    row.prev_distance_m = row.distance_m
-                row.status = "REFRESH"
-                row.attempts = 0
-                row.last_error = None
-            refreshed += 1
-        seen = {r.address_hash for r in rows}
-        waiting = sorted(oid for h, oids in by_hash.items() if h not in seen for oid in oids)
-        skipped = sorted((set(ids) - {oid for oids in by_hash.values() for oid in oids}) | set(manual))
-        db.add(SecurityLog(
-            user_id=int(actor.id), action="INSTALLER_PAY_DISTANCE_REFRESH", target_type="installer_pay_distance",
-            target_id=None, message=f"설치 시공비 거리 다시 재기 표시: 주소 {refreshed}곳",
-            detail={"order_ids": ids, "refreshed": refreshed, "not_measured_yet": waiting, "skipped": skipped},
-        ))
+        marked = mark_for_refresh(db, ids, origin_key=origin[0], actor_user_id=int(actor.id))
         db.commit()
     except SQLAlchemyError:
         db.rollback()
         logger.exception("[INSTALLER_PAY] 거리 다시 재기 표시 실패")
         return fail(500, _SAVE_FAILED)
-    manual_set = set(manual)
-    measure_ids = sorted(oid for oids in by_hash.values() for oid in oids if oid not in manual_set)
-    measured = {"ok": [], "later": list(measure_ids), "route_fail": []}
-    if measure_ids:
+    measured = _measure_marked(db, marked.to_measure, origin)
+    live_cache.drop()   # 거리는 주문에 붙어 어느 달인지 모른다 — 전부 지운다
+    return ok({"refreshed": marked.refreshed, "not_measured_yet": marked.waiting, "skipped": marked.skipped,
+               "measured": measured})
+
+
+def _measure_marked(db, order_ids: list[int], origin) -> dict[str, list[int]]:
+    """표시해 둔 주문을 바로 잰다. 재다가 깨지면 모두 '나중에'로 답한다."""
+    if order_ids:
         try:
-            targets = db.query(Order).filter(Order.id.in_(measure_ids)).all()
-            measured = measure_now(db, targets, origin=origin, converter=_route_converter())
+            targets = db.query(Order).filter(Order.id.in_(order_ids)).all()
+            return measure_now(db, targets, origin=origin, converter=_route_converter())
         except Exception:  # 표시는 이미 저장됐다 — 바로 재기가 깨져도 밤 일꾼이 잰다
             db.rollback()
             logger.exception("[INSTALLER_PAY] 거리 바로 재기 실패 — 밤에 잼")
-    live_cache.drop()   # 거리는 주문에 붙어 어느 달인지 모른다 — 전부 지운다
-    return ok({"refreshed": refreshed, "not_measured_yet": waiting, "skipped": skipped, "measured": measured})
+    return {"ok": [], "later": list(order_ids), "route_fail": []}
 
 
 #: endpoint 이름 → 새 view.

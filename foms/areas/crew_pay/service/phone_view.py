@@ -7,7 +7,10 @@ import copy
 from datetime import date
 from typing import Any, Callable, Mapping, Optional
 
+from foms.areas.crew_pay.schemas.month_kinds import CLOSED_STATUSES, STATUS_PAID
+from foms.areas.crew_pay.schemas.month_names import shift_month
 from foms.areas.crew_pay.schemas.settings_key import SETTINGS_KEY
+from foms.areas.crew_pay.service import live_cache
 from foms.areas.crew_pay.service.classify import match_key
 from foms.areas.crew_pay.service.days import DEFAULT_MIN_DAY_UNITS
 from foms.areas.crew_pay.service.inquiries import OPEN, list_mine
@@ -33,12 +36,10 @@ from foms.areas.crew_pay.service.settings_phone import (
     clean_pay_day,
     clean_phone_level,
 )
-from foms.areas.crew_pay.schemas.month_kinds import CLOSED_STATUSES, STATUS_PAID
-from foms.areas.crew_pay.schemas.month_names import shift_month
 from foms.areas.crew_pay.service.statements import add_filled_units
+from foms.core.settings import saved_setting
 from foms.services.datetime_kst import format_datetime_kst
-from foms.areas.crew_pay.service import live_cache
-from models import InstallerPayStatement, SystemSetting
+from models import InstallerPayStatement
 
 RECENT_MONTHS = 6
 INQUIRY_API = "/api/installer-pay/my/inquiries"
@@ -58,8 +59,8 @@ _KIND_CARRY = "carry"
 # 본인 판정 · 읽기(굳힌 user_id 로 가린다)
 # --------------------------------------------------------------------------
 def settings_value(db: Any) -> Any:
-    return (db.query(SystemSetting.setting_value)
-            .filter(SystemSetting.setting_key == SETTINGS_KEY).scalar())
+    """저장된 시공비 설정 값. 줄이 없으면 None 이다."""
+    return saved_setting(db, SETTINGS_KEY).value
 
 
 def linked_keys(db: Any, linked_name: Optional[str]) -> Optional[frozenset[str]]:
@@ -275,14 +276,11 @@ def hidden_view() -> dict[str, Any]:
             "reasons": []}
 
 
-def build(db: Any, *, user_id: int, keys: Optional[frozenset[str]], month: str, this_month: str,
-          months: list[Mapping[str, Any]], row: Any, month_closed: bool, ask: Any, today: date,
-          link: Callable[[str], str], unlinked: bool = False) -> dict[str, Any]:
-    """폰 화면 자료 한 벌. 칸 목록은 모듈 머리글과 설계서 §3 을 본다."""
-    level, office_phone, pay_day = _phone_settings(db)
-    show_all = level == "all"
+def _blank_view(*, level: str, office_phone: str, month: str, this_month: str, months: list[Mapping[str, Any]],
+                link: Callable[[str], str]) -> dict[str, Any]:
+    """달 이동과 문의 단추만 있고 내역은 빈 화면 자료."""
     next_month = shift_month(month, 1)
-    view: dict[str, Any] = {
+    return {
         "state": STATE_UNLINKED, "level": level, "month": month, "month_label": month_label(month),
         "prev_url": link(shift_month(month, -1)), "next_url": link(next_month) if next_month <= this_month else "",
         "office_phone": office_phone, "inquiry_api": INQUIRY_API, "focus_ask": None, "month_asks": [], "month_waiting": False,
@@ -290,36 +288,54 @@ def build(db: Any, *, user_id: int, keys: Optional[frozenset[str]], month: str, 
         "hero": None, "steps": [], "stats": None, "hold": {"count": 0, "text": ""}, "summary": None, "days": [],
         "adjustments": [], "past": _past(months, month, link),
     }
+
+
+def _month_person(db: Any, row: Any, month: str, keys: Optional[frozenset[str]],
+                  month_closed: bool) -> tuple[Optional[dict[str, Any]], str]:
+    """그 달 이 기사님의 자료와 화면 상태. 마감한 달은 굳힌 명세서에서, 아니면 지금 셈에서 읽는다."""
+    if row is not None:
+        return _closed_person(row), STATE_CLOSED
+    person = None if month_closed else _live_person(db, month, keys)
+    return person, STATE_EMPTY if person is None else STATE_LIVE
+
+
+def _asked_focus(ask: Any, inquiries: list[Mapping[str, Any]]) -> Optional[dict[str, Any]]:
+    """알림에서 누르고 들어온 문의와 그 문의가 가리키는 날. 내 문의가 아니면 None."""
+    if not str(ask or "").isdigit():
+        return None
+    hit = next((q for q in inquiries if int(q["id"]) == int(ask)), None)
+    return None if hit is None else {"id": hit["id"], "day": (hit.get("line_ref") or {}).get("day")}
+
+
+def _progress(person: Mapping[str, Any], state: str) -> tuple[str, int]:
+    """딱지 종류와 지금 몇 번째 단계인지."""
+    if state == STATE_LIVE:
+        return ("check", 1) if person.get("checked") and not person.get("check_stale") else ("wait", 0)
+    return ("paid", 4) if person.get("status") == STATUS_PAID else ("closed", 2)
+
+
+def build(db: Any, *, user_id: int, keys: Optional[frozenset[str]], month: str, this_month: str,
+          months: list[Mapping[str, Any]], row: Any, month_closed: bool, ask: Any, today: date,
+          link: Callable[[str], str], unlinked: bool = False) -> dict[str, Any]:
+    """폰 화면 자료 한 벌. 칸 목록은 모듈 머리글과 설계서 §3 을 본다."""
+    level, office_phone, pay_day = _phone_settings(db)
+    show_all = level == "all"
+    view = _blank_view(level=level, office_phone=office_phone, month=month, this_month=this_month, months=months, link=link)
     if unlinked:
         view.update(prev_url="", next_url="")
         return view
-    if row is not None:
-        person, state = _closed_person(row), STATE_CLOSED
-    elif month_closed:
-        person, state = None, STATE_EMPTY
-    else:
-        person = _live_person(db, month, keys)
-        state = STATE_LIVE if person is not None else STATE_EMPTY
-    view["state"] = state
+    person, state = _month_person(db, row, month, keys, month_closed)
     inquiries = list_mine(db, user_id=user_id, month=month)
     # 달 전체 문의는 줄이 없으니 날짜 줄에 못 붙는다 — 내역이 없는 달이어도 달 화면 아래에 따로 보인다
     month_wide = [q for q in inquiries if is_month_wide(q.get("line_ref") or {})]
-    view.update(month_asks=[inquiry_cell(q, REASON_CHIPS, today) for q in month_wide],
+    focus = _asked_focus(ask, inquiries)
+    view.update(state=state, focus_ask=focus, month_asks=[inquiry_cell(q, REASON_CHIPS, today) for q in month_wide],
                 month_waiting=any(q.get("status") == OPEN for q in month_wide))
-    focus = None
-    if str(ask or "").isdigit():
-        hit = next((q for q in inquiries if int(q["id"]) == int(ask)), None)
-        if hit is not None:
-            focus = {"id": hit["id"], "day": (hit.get("line_ref") or {}).get("day")}
-    view["focus_ask"] = focus
     if person is None:
         return view
     days, tally = build_days(person, show_all=show_all, inquiries=inquiries, reasons=REASON_CHIPS, today=today,
                              focus_day=focus["day"] if focus else None)
-    if state == STATE_LIVE:
-        kind, now = ("check", 1) if person.get("checked") and not person.get("check_stale") else ("wait", 0)
-    else:
-        kind, now = ("paid", 4) if person.get("status") == STATUS_PAID else ("closed", 2)
+    kind, now = _progress(person, state)
     summary = _summary(person, tally, show_all=show_all)
     past = state == STATE_LIVE and month < today.strftime("%Y-%m")   # 마감 전인데 달이 이미 지났다
     view.update(

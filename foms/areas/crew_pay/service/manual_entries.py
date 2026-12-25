@@ -9,15 +9,14 @@ from foms.areas.crew_pay.service.entries import (
     EntryError,
     NAME_MAX,
     _CLOSED_MSG,
-    _check_order_exists,
-    _lock_then_check_month,
+    ready_values,
     _money,
     _order_id,
     _text,
     _units,
     _work_date,
 )
-from foms.areas.crew_pay.service.entry_guards import DOUBLE_TAP_SECONDS, canon_values
+from foms.areas.crew_pay.service.entry_guards import DOUBLE_TAP_SECONDS
 from foms.areas.crew_pay.service.manual_lines import KIND_MANUAL
 from foms.areas.crew_pay.service.month_extras import order_info
 from foms.areas.crew_pay.service.settings import load_settings_locked
@@ -72,12 +71,7 @@ def _just_added(db, values: Mapping[str, Any], actor_user_id: int, now) -> bool:
 
 def create_manual(db, payload: Any, *, actor_user_id: int) -> tuple[InstallerPayEntry, Optional[InstallerPayEntry]]:
     """직접 넣는 줄 하나 → ``(새 줄, 같이 지운 앞 줄 또는 None)``. 커밋은 부르는 쪽."""
-    if not isinstance(payload, Mapping):
-        raise EntryError("보낸 값을 읽지 못했습니다.")
-    values = _values(payload)
-    settings = _lock_then_check_month(db, values["work_date"])
-    canon_values(values, settings)   # 기사님 이름을 계산과 같은 규칙(옛 이름 → 지금 이름)으로
-    _check_order_exists(db, values["order_id"])
+    values = ready_values(db, payload, _values)
     now = now_utc_naive()
     old = None
     if payload.get("replaces") not in (None, ""):

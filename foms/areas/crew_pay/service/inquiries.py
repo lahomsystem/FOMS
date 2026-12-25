@@ -10,8 +10,9 @@ from foms.areas.crew_pay.schemas.settings_key import SETTINGS_KEY
 from foms.areas.crew_pay.schemas.worker_key import norm_name
 from foms.areas.crew_pay.service.settings import load_settings
 from foms.areas.crew_pay.service.settings_phone import linked_names_from_value
+from foms.core.settings import saved_setting
 from foms.services.datetime_kst import format_datetime_kst, now_utc_naive
-from models import InstallerPayInquiry, SystemSetting
+from models import InstallerPayInquiry
 
 OPEN, DONE = "OPEN", "DONE"
 
@@ -57,13 +58,20 @@ def valid_month(month: Any) -> bool:
 
 def linked_worker_name(db: Any, user_id: int) -> Optional[str]:
     """계정이 붙은 기사님 이름(시공비 설정을 바로 읽음). 기존 내 시공비 화면과 같은 함수를 쓴다. 없으면 None."""
-    value = (db.query(SystemSetting.setting_value)
-             .filter(SystemSetting.setting_key == SETTINGS_KEY).scalar())
-    return linked_names_from_value(value).get(int(user_id))
+    return linked_names_from_value(saved_setting(db, SETTINGS_KEY).value).get(int(user_id))
 
 
 def _text(value: Any, limit: int) -> str:
     return str(value or "").strip()[:limit]
+
+
+def _whole_number(value: Any) -> int:
+    if isinstance(value, bool) or not isinstance(value, (int, float, str)):
+        raise InquiryError(MSG_BAD_LINE)
+    try:
+        return int(value)
+    except ValueError as exc:
+        raise InquiryError(MSG_BAD_LINE) from exc
 
 
 def clean_line_ref(raw: Any, month: str) -> dict[str, Any]:
@@ -83,14 +91,8 @@ def clean_line_ref(raw: Any, month: str) -> dict[str, Any]:
         out["kind"] = kind
     for key in ("order_id", "amount"):
         value = raw.get(key)
-        if value in (None, ""):
-            continue
-        if isinstance(value, bool) or not isinstance(value, (int, float, str)):
-            raise InquiryError(MSG_BAD_LINE)
-        try:
-            out[key] = int(value)
-        except ValueError as exc:
-            raise InquiryError(MSG_BAD_LINE) from exc
+        if value not in (None, ""):
+            out[key] = _whole_number(value)
     for key, limit in (("item_ref", 80), ("item_name", 120)):
         if raw.get(key) not in (None, ""):
             out[key] = _text(raw.get(key), limit)

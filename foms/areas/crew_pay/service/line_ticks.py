@@ -12,12 +12,10 @@ from foms.areas.crew_pay.service.entries import (
     REF_MAX,
     _CLOSED_MSG,
     _DUP_MSG,
-    _check_order_exists,
-    _lock_then_check_month,
+    ready_values,
     _text,
     _work_date,
 )
-from foms.areas.crew_pay.service.entry_guards import canon_values
 from foms.areas.crew_pay.service.settings import load_settings_locked
 from foms.areas.crew_pay.service.statements import is_month_closed
 from foms.services.datetime_kst import now_utc_naive
@@ -83,12 +81,7 @@ def _replaced_tick(db, replaces: Any, values: Mapping[str, Any]) -> InstallerPay
 
 def create_tick(db, payload: Any, *, actor_user_id: int) -> tuple[InstallerPayEntry, Optional[InstallerPayEntry]]:
     """체크 한 건 넣기 → ``(새 체크, 같이 푼 앞 체크 또는 None)``. 커밋은 부르는 쪽."""
-    if not isinstance(payload, Mapping):
-        raise EntryError("보낸 값을 읽지 못했습니다.")
-    values = _tick_values(payload)
-    settings = _lock_then_check_month(db, values["work_date"])
-    canon_values(values, settings)   # 기사님 이름을 계산과 같은 규칙(옛 이름 → 지금 이름)으로
-    _check_order_exists(db, values["order_id"])
+    values = ready_values(db, payload, _tick_values)
     now = now_utc_naive()
     old = None
     if payload.get("replaces") not in (None, ""):

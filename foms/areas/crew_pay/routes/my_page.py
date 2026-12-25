@@ -4,14 +4,14 @@ from __future__ import annotations
 
 from flask import abort, g, render_template, request, url_for
 
-from foms.areas.crew_pay.service.linked import _current_linked_name, _settings_value
+from foms.areas.crew_pay.routes.linked import current_linked_name
+from foms.areas.crew_pay.service import phone_view
 from foms.areas.crew_pay.service.settings_phone import phone_is_hidden
 from foms.areas.crew_pay.service.statement_words import _MONTH_RE
 from foms.areas.crew_pay.service.statements import is_month_closed
 from foms.core.auth import login_required
 from foms.core.db import get_db
 from foms.services import datetime_kst
-from foms.areas.crew_pay.service import phone_view
 
 
 # --------------------------------------------------------------------------
@@ -27,10 +27,10 @@ def my_installer_pay():
     if user is None or getattr(user, "partner_org_id", None) is not None:
         abort(403)
     db = get_db()
-    if phone_is_hidden(_settings_value(db)):   # 막아 두었으면 옛 명세서도 읽지 않고 안내 한 줄만 보인다
+    if phone_is_hidden(phone_view.settings_value(db)):   # 막아 두었으면 옛 명세서도 읽지 않고 안내 한 줄만 보인다
         return render_template("installer_pay/my_statement.html", view=phone_view.hidden_view())
     user_id = int(user.id)
-    linked_name = _current_linked_name(fresh=True)
+    linked_name = current_linked_name(db)
     keys = phone_view.linked_keys(db, linked_name)
     months = phone_view.my_months(db, user_id, keys)
     today = datetime_kst.get_today_kst()

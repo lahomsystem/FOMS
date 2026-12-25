@@ -480,23 +480,16 @@
         "foms/services/installer_pay/settings.py:_phone_fields",
         "foms/services/installer_pay/settings.py:_with_defaults",
         "foms/services/installer_pay/settings.py:normalize_settings",
-        "foms/services/installer_pay/settings.py:_version",
-        "foms/services/installer_pay/settings.py:_value_from_row",
         "foms/services/installer_pay/settings.py:load_settings",
         "foms/services/installer_pay/settings.py:load_settings_locked",
-        "foms/services/installer_pay/settings.py:save_settings"
+        "foms/services/installer_pay/settings.py:save_settings",
+        "foms/services/installer_pay/settings.py:_value_from_row as _filled"
       ]
     },
     "foms/areas/crew_pay/schemas/settings_key.py": {
       "about": "시공비 설정이 저장된 줄의 이름.",
       "from": [
         "foms/services/installer_pay/settings.py:SETTINGS_KEY"
-      ]
-    },
-    "foms/areas/crew_pay/queries/settings.py": {
-      "about": "시공비 설정 줄을 DB 에서 읽는다.",
-      "from": [
-        "foms/services/installer_pay/settings.py:_row as settings_row"
       ]
     },
     "foms/areas/crew_pay/service/inquiries.py": {
@@ -588,20 +581,6 @@
       "from": [
         "foms/services/installer_pay/inquiries.py:_names_by_user as names_by_user",
         "foms/services/notifications/installer_pay_inquiry_notice.py:_desk_user_ids as desk_user_ids"
-      ]
-    },
-    "foms/areas/crew_pay/service/linked.py": {
-      "about": "로그인한 계정이 어느 기사님 줄에 붙었는지 찾는다.",
-      "from": [
-        "foms/web/installer_pay.py:_G_LINKED_ATTR",
-        "foms/web/installer_pay.py:_settings_value",
-        "foms/web/installer_pay.py:_linked_keys",
-        "foms/web/installer_pay.py:_linked_names",
-        "foms/web/installer_pay.py:_LINKED_CACHE_TTL_SEC",
-        "foms/web/installer_pay.py:_LINKED_CACHE",
-        "foms/web/installer_pay.py:reset_linked_cache_for_tests",
-        "foms/web/installer_pay.py:_cached_linked_names",
-        "foms/web/installer_pay.py:_current_linked_name"
       ]
     },
     "foms/areas/crew_pay/routes/access.py": {
@@ -745,6 +724,14 @@
         "foms/services/installer_pay/days.py:PersonTotal",
         "foms/services/installer_pay/days.py:_tax_types",
         "foms/services/installer_pay/days.py:person_totals"
+      ]
+    },
+    "foms/areas/crew_pay/routes/linked.py": {
+      "about": "로그인한 계정이 어느 기사님 줄에 붙었는지 찾는다.",
+      "from": [
+        "foms/web/installer_pay.py:_G_LINKED_ATTR",
+        "foms/web/installer_pay.py:_linked_names",
+        "foms/web/installer_pay.py:_current_linked_name as current_linked_name"
       ]
     }
   },

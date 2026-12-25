@@ -131,15 +131,10 @@ class OrderIn:
     remake_items: frozenset[str] = frozenset()      # 재시공으로 접수된 품목 열쇠('uid:…' · 'ref:…') — 처음 시공비 절반
 
 
-@dataclass(frozen=True)
-class RemakeVisit:
-    """재시공 건 하나의 재방문(``sd['remake'].cycles[].visit`` · ``pay``). ``amount`` 가 없으면 아직 안 정했다."""
+@dataclass(frozen=True, kw_only=True)
+class RemakeDetail:
+    """재시공 접수 내용. 방문과 내역 줄이 함께 갖는다."""
 
-    cycle_id: str
-    no: int
-    day: str
-    workers: tuple[str, ...]
-    amount: Optional[int] = None
     items: tuple[str, ...] = ()
     reason: str = ""
     first_day: str = ""
@@ -148,7 +143,18 @@ class RemakeVisit:
 
 
 @dataclass(frozen=True)
-class RemakeLine:
+class RemakeVisit(RemakeDetail):
+    """재시공 건 하나의 재방문(``sd['remake'].cycles[].visit`` · ``pay``). ``amount`` 가 없으면 아직 안 정했다."""
+
+    cycle_id: str
+    no: int
+    day: str
+    workers: tuple[str, ...]
+    amount: Optional[int] = None
+
+
+@dataclass(frozen=True)
+class RemakeLine(RemakeDetail):
     """재시공 재방문 줄(기사님 내역 목록의 '재시공' 줄). 정하기 전에는 합계에 안 들고 운임에는 든다."""
 
     worker: str
@@ -158,11 +164,6 @@ class RemakeLine:
     no: int
     amount: int = 0
     decided: bool = False
-    items: tuple[str, ...] = ()
-    reason: str = ""
-    first_day: str = ""
-    first_workers: tuple[str, ...] = ()
-    refs: tuple[str, ...] = ()
     #: 금액이 실리는 사람(명단에 있는 첫 시공자). 이 사람 줄만 금액 칸 · [정하기]가 있다.
     payer: str = ""
 

@@ -8,12 +8,10 @@ from urllib.parse import quote
 from flask import Response, request
 from sqlalchemy.exc import SQLAlchemyError
 
-from foms.areas.crew_pay.routes.access import accounting_user, fail
-from foms.areas.crew_pay.routes.read import MONTH_RE
+from foms.areas.crew_pay.routes.access import accounting_month, fail
 from foms.areas.crew_pay.service.export import build_export, export_file_names
 from foms.areas.crew_pay.service.month_view import month_view
 from foms.core.db import get_db
-from foms.services.datetime_kst import get_today_kst
 
 logger = logging.getLogger(__name__)
 _NAME_MAX = 40
@@ -28,12 +26,9 @@ def _disposition(month: str, worker: str | None) -> str:
 
 def api_export():
     """그 달 엑셀 — 사람마다 한 장. ``worker`` 가 있으면 그 기사님 한 장만."""
-    _actor, denied = accounting_user()
+    month, denied = accounting_month()
     if denied:
         return denied
-    month = (request.args.get("month") or "").strip() or get_today_kst().strftime("%Y-%m")
-    if not MONTH_RE.match(month):
-        return fail(400, "달은 2026-11 처럼 연도-월로 적어 주세요.")
     worker = (request.args.get("worker") or "").strip()[:_NAME_MAX] or None
     db = get_db()
     try:

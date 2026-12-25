@@ -287,6 +287,38 @@ def _short(text: Any, limit: int = 500) -> str:
     return str(text or "")[:limit]
 
 
+def _find_route(converter: Any, start: tuple[float, float], target: MeasureTarget) -> Mapping[str, Any]:
+    """길 찾기 답. 변환기는 예외를 결과로 돌려주지만, 대역 · 새 코드가 던져도 밤 전체를 죽이지 않는다."""
+    try:
+        result = converter.calculate_route(*start, target.lat, target.lng, priority=ROUTE_PRIORITY)
+    except Exception as exc:
+        logger.warning("[INSTALLER_PAY] 길 찾기 예외 — 다음 밤에 다시 잼", exc_info=True)
+        return {"status": "error", "message": f"길 찾기 예외: {exc}", "failure_kind": "TRANSIENT"}
+    return result if isinstance(result, Mapping) else {"status": "error", "message": "길 찾기 답이 비었습니다"}
+
+
+def _write_result(row: InstallerPayDistance, result: Mapping[str, Any], now: Any) -> str:
+    """길 찾기 답을 거리 줄에 옮겨 적고 줄의 새 상태를 돌려준다."""
+    meters = result.get("distance_m")
+    if result.get("status") == "success" and isinstance(meters, int) and not isinstance(meters, bool) and meters >= 0:
+        outcome = "OK"
+        if row.distance_m is not None:
+            row.prev_distance_m = row.distance_m
+        row.distance_m = meters
+        row.last_error = None
+    elif result.get("status") == "success":
+        outcome = "ROUTE_FAIL"
+        row.last_error = "카카오가 거리를 주지 않았습니다"
+    else:
+        outcome = "ROUTE_FAIL" if result.get("failure_kind") == "NO_ROUTE" else "RETRY"
+        row.last_error = _short(result.get("message"))
+    row.status = outcome
+    row.priority = ROUTE_PRIORITY
+    row.measured_at = now
+    row.attempts = int(row.attempts or 0) + 1
+    return outcome
+
+
 def measure_target(
     db: Any,
     target: MeasureTarget,
@@ -303,14 +335,7 @@ def measure_target(
     * 잠깐 실패(``failure_kind`` 가 TRANSIENT 이거나 모를 때)는 ``RETRY`` — 다음 밤에 다시. 앞 값은 지우지 않는다.
     * 길 없음(NO_ROUTE)과 카카오가 거리를 안 준 답은 ``ROUTE_FAIL`` — 담당자가 다시 재기를 누르거나 km 를 넣을 때까지 그대로.
     """
-    try:
-        result = converter.calculate_route(
-            origin_lat, origin_lng, target.lat, target.lng, priority=ROUTE_PRIORITY)
-    except Exception as exc:  # 변환기는 예외를 결과로 돌려주지만, 대역 · 새 코드가 던져도 밤 전체를 죽이지 않는다
-        logger.warning("[INSTALLER_PAY] 길 찾기 예외 — 다음 밤에 다시 잼", exc_info=True)
-        result = {"status": "error", "message": f"길 찾기 예외: {exc}", "failure_kind": "TRANSIENT"}
-    result = result if isinstance(result, Mapping) else {"status": "error", "message": "길 찾기 답이 비었습니다"}
-
+    result = _find_route(converter, (origin_lat, origin_lng), target)
     row = (
         db.query(InstallerPayDistance)
         .filter(InstallerPayDistance.origin_key == origin_key, InstallerPayDistance.address_hash == target.address_hash)
@@ -323,33 +348,28 @@ def measure_target(
     if created:
         row = InstallerPayDistance(origin_key=origin_key, address_hash=target.address_hash, attempts=0)
 
-    meters = result.get("distance_m")
-    if result.get("status") == "success" and isinstance(meters, int) and not isinstance(meters, bool) and meters >= 0:
-        outcome = "OK"
-        if row.distance_m is not None:
-            row.prev_distance_m = row.distance_m
-        row.distance_m = meters
-        row.last_error = None
-    elif result.get("status") == "success":
-        outcome = "ROUTE_FAIL"
-        row.last_error = "카카오가 거리를 주지 않았습니다"
-    elif result.get("failure_kind") == "NO_ROUTE":
-        outcome = "ROUTE_FAIL"
-        row.last_error = _short(result.get("message"))
-    else:
-        outcome = "RETRY"
-        row.last_error = _short(result.get("message"))
-    row.status = outcome
-    row.priority = ROUTE_PRIORITY
-    row.measured_at = now
-    row.attempts = int(row.attempts or 0) + 1
-
+    outcome = _write_result(row, result, now)
     if created:
         try:
             with db.begin_nested():
                 db.add(row)
         except IntegrityError:
             return "SKIPPED"  # 같은 시각에 다른 일꾼이 같은 행을 만들었다 — 그쪽 값을 둔다
+    return outcome
+
+
+def _measure_and_commit(db: Any, target: MeasureTarget, *, origin: tuple[str, float, float], converter: Any, now: Any,
+                        failed_note: str) -> Optional[str]:
+    """주소 하나를 재고 바로 커밋한다. 저장하지 못했으면 되돌리고 기록을 남긴 뒤 None."""
+    origin_key, o_lat, o_lng = origin
+    try:
+        outcome = measure_target(db, target, origin_key=origin_key, origin_lat=o_lat, origin_lng=o_lng,
+                                 converter=converter, now=now or now_utc_naive())
+        db.commit()
+    except Exception:
+        db.rollback()
+        logger.exception("%s order_id=%s", failed_note, target.order_id)
+        return None
     return outcome
 
 
@@ -371,7 +391,6 @@ def measure_now(
     (행은 ``REFRESH`` · ``RETRY`` 로 남거나 아직 없으므로 :func:`pick_targets` 가 고른다).
     손으로 넣은 거리(``MANUAL``)는 부르는 쪽이 미리 뺀다 — 여기서도 :func:`measure_target` 이 건너뛴다.
     """
-    origin_key, o_lat, o_lng = origin
     by_hash: dict[str, list[Any]] = {}
     for order in orders:
         by_hash.setdefault(getattr(order, "address_hash", None) or "", []).append(order)
@@ -387,15 +406,9 @@ def measure_now(
             continue
         done += 1
         target = MeasureTarget(address_hash, float(first.lat), float(first.lng), int(first.id), "REFRESH")
-        try:
-            outcome = measure_target(db, target, origin_key=origin_key, origin_lat=o_lat, origin_lng=o_lng,
-                                     converter=converter, now=now or now_utc_naive())
-            db.commit()
-        except Exception:
-            db.rollback()
-            logger.exception("[INSTALLER_PAY] 바로 재기 저장 실패 order_id=%s", target.order_id)
-            outcome = "RETRY"
-        key = {"OK": "ok", "ROUTE_FAIL": "route_fail"}.get(outcome, "later")
+        outcome = _measure_and_commit(db, target, origin=origin, converter=converter, now=now,
+                                      failed_note="[INSTALLER_PAY] 바로 재기 저장 실패")
+        key = {"OK": "ok", "ROUTE_FAIL": "route_fail"}.get(outcome or "", "later")
         out[key].extend(ids)
     for key in out:
         out[key].sort()
@@ -422,8 +435,7 @@ def run_nightly(
     origin = origin_from_settings(settings)
     if origin is None:
         return {"status": "no_origin", "pending": 0, "measured": 0}
-    origin_key, o_lat, o_lng = origin
-    targets, pending = pick_targets(db, origin_key, today or get_today_kst(), limit=max_per_night)
+    targets, pending = pick_targets(db, origin[0], today or get_today_kst(), limit=max_per_night)
     summary: dict[str, Any] = {"status": "done", "pending": pending, "measured": 0, "ok": 0, "retry": 0,
                                "route_fail": 0, "skipped": 0, "left": pending, "applied": bool(apply)}
     if not apply or not targets:
@@ -435,22 +447,11 @@ def run_nightly(
         if clock() - started >= time_budget_seconds:
             summary["status"] = "time_budget"
             break
-        try:
-            outcome = measure_target(db, target, origin_key=origin_key, origin_lat=o_lat, origin_lng=o_lng,
-                                     converter=converter, now=now or now_utc_naive())
-            db.commit()
-        except Exception:
-            db.rollback()
-            logger.exception("[installer_pay_distances] 거리 저장 실패 order_id=%s", target.order_id)
-            summary["skipped"] += 1
-            continue
-        summary["measured"] += 1
-        key = {"OK": "ok", "RETRY": "retry", "ROUTE_FAIL": "route_fail"}.get(outcome)
-        if key:
-            summary[key] += 1
-        else:
-            summary["skipped"] += 1
-            summary["measured"] -= 1
+        outcome = _measure_and_commit(db, target, origin=origin, converter=converter, now=now,
+                                      failed_note="[installer_pay_distances] 거리 저장 실패")
+        key = {"OK": "ok", "RETRY": "retry", "ROUTE_FAIL": "route_fail"}.get(outcome or "", "skipped")
+        summary[key] += 1
+        summary["measured"] += 0 if key == "skipped" else 1
     summary["left"] = max(0, pending - summary["ok"] - summary["route_fail"])
     return summary
 

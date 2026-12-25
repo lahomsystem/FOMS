@@ -2,14 +2,10 @@
 
 from __future__ import annotations
 
-import copy
 import re
 from datetime import date
 from typing import Any, Optional
 
-from sqlalchemy.orm.attributes import flag_modified
-
-from foms.areas.crew_pay.queries.settings import settings_row
 from foms.areas.crew_pay.schemas.settings_key import SETTINGS_KEY
 from foms.areas.crew_pay.service.classify import DEFAULT_CATEGORY_RULES, DEFAULT_HEIGHT_RULES, HEIGHT_MAX_MM, match_key
 from foms.areas.crew_pay.service.days import DEFAULT_MIN_DAY_UNITS
@@ -21,8 +17,9 @@ from foms.areas.crew_pay.service.settings_phone import (
     saved_worker_pairs,
     worker_account_team_error,
 )
+from foms.core.settings import SettingConflictError, locked_setting, saved_setting, write_setting
 from foms.services.datetime_kst import now_kst
-from models import SystemSetting, User
+from models import User
 
 #: 지급 방식 값 이름은 영업 수수료와 같다(``sales_commission.settings.TAX_TYPES``).
 TAX_TYPES: tuple[str, ...] = ("WITHHOLD_3_3", "VAT_10", "NONE")
@@ -38,6 +35,7 @@ DEFAULT_EXTRA_UNIT = "건"
 #: 하루 최소 자수 — 비면 :data:`DEFAULT_MIN_DAY_UNITS`(5), 0 초과 이 값 이하, 0.5 단위.
 MIN_DAY_UNITS_MAX = 20
 _DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+MSG_STALE = "그사이 다른 사람이 설치 시공비 설정을 저장했습니다. 화면을 새로 고친 뒤 다시 해 주세요."
 
 
 class InstallerPaySettingsError(ValueError):
@@ -282,6 +280,56 @@ def _clean_freight_regions(raw: Any, name: str) -> list[dict[str, Any]]:
     return out
 
 
+def _clean_aliases(item: dict[str, Any], name: str) -> list[str]:
+    """옛 이름들. 빈 것 · 지금 이름과 같은 것 · 두 번 적은 것은 뺀다."""
+    raw = item.get("aliases") or []
+    if not isinstance(raw, list):
+        raise InstallerPaySettingsError(f"'{name}' 의 옛 이름 모양이 맞지 않아요.")
+    aliases: list[str] = []
+    for alias in raw:
+        text = _text(alias, "옛 이름", required=False)
+        if text and match_key(text) != match_key(name) and text not in aliases:
+            aliases.append(text)
+    return aliases
+
+
+def _claim_names(names: dict[str, str], name: str, aliases: list[str]) -> None:
+    """이름과 옛 이름을 이 기사님 것으로 적는다. 다른 기사님과 겹치면 거절한다."""
+    for label in [name, *aliases]:
+        key = match_key(label)
+        if key in names and names[key] != name:
+            raise InstallerPaySettingsError(f"'{label}' 이름을 '{names[key]}' 기사님과 '{name}' 기사님이 같이 쓰고 있습니다.")
+        if key in names and label == name:
+            raise InstallerPaySettingsError(f"기사님 '{name}' 이 두 번 있습니다.")
+        names[key] = name
+
+
+def _clean_tax_type(raw: Any, name: str) -> Optional[str]:
+    tax_type = str(raw).strip().upper() if raw not in (None, "") else None
+    if tax_type is not None and tax_type not in TAX_TYPES:
+        raise InstallerPaySettingsError(f"'{name}' 의 지급 방식을 다시 골라 주세요.")
+    return tax_type
+
+
+def _clean_account(db, raw: Any, name: str, *, owners: dict[int, str], previous: Any) -> Optional[int]:
+    """기사님 줄에 붙인 로그인 계정. 한 계정은 한 분에게만 붙는다."""
+    if raw in (None, ""):
+        return None
+    user_id = _int_or_none(raw)
+    if user_id is None:
+        raise InstallerPaySettingsError(f"'{name}' 에 붙인 계정을 다시 골라 주세요.")
+    if user_id in owners:
+        raise InstallerPaySettingsError(
+            f"같은 계정을 '{owners[user_id]}' 기사님과 '{name}' 기사님에게 함께 붙일 수 없습니다.")
+    account = db.get(User, user_id)
+    if account is None:
+        raise InstallerPaySettingsError(f"'{name}' 에 붙인 계정을 찾을 수 없습니다.")
+    if (name, user_id) not in saved_worker_pairs(previous) and (team_error := worker_account_team_error(account, name)):
+        raise InstallerPaySettingsError(team_error)
+    owners[user_id] = name
+    return user_id
+
+
 def _clean_workers(db, raw: Any, previous: Any = None) -> list[dict[str, Any]]:
     if not isinstance(raw, list):
         raise InstallerPaySettingsError("기사님 목록 모양이 맞지 않아요.")
@@ -292,40 +340,10 @@ def _clean_workers(db, raw: Any, previous: Any = None) -> list[dict[str, Any]]:
         if not isinstance(item, dict):
             raise InstallerPaySettingsError("기사님 목록 모양이 맞지 않아요.")
         name = _text(item.get("name"), "기사님 이름")
-        aliases_raw = item.get("aliases") or []
-        if not isinstance(aliases_raw, list):
-            raise InstallerPaySettingsError(f"'{name}' 의 옛 이름 모양이 맞지 않아요.")
-        aliases: list[str] = []
-        for alias in aliases_raw:
-            text = _text(alias, "옛 이름", required=False)
-            if text and match_key(text) != match_key(name) and text not in aliases:
-                aliases.append(text)
-        for label in [name, *aliases]:
-            key = match_key(label)
-            if key in names and names[key] != name:
-                raise InstallerPaySettingsError(f"'{label}' 이름을 '{names[key]}' 기사님과 '{name}' 기사님이 같이 쓰고 있습니다.")
-            if key in names and label == name:
-                raise InstallerPaySettingsError(f"기사님 '{name}' 이 두 번 있습니다.")
-            names[key] = name
-        tax_raw = item.get("tax_type")
-        tax_type = str(tax_raw).strip().upper() if tax_raw not in (None, "") else None
-        if tax_type is not None and tax_type not in TAX_TYPES:
-            raise InstallerPaySettingsError(f"'{name}' 의 지급 방식을 다시 골라 주세요.")
-        user_id = None
-        if item.get("user_id") not in (None, ""):
-            user_id = _int_or_none(item.get("user_id"))
-            if user_id is None:
-                raise InstallerPaySettingsError(f"'{name}' 에 붙인 계정을 다시 골라 주세요.")
-            if user_id in owners:
-                raise InstallerPaySettingsError(
-                    f"같은 계정을 '{owners[user_id]}' 기사님과 '{name}' 기사님에게 함께 붙일 수 없습니다.")
-            account = db.get(User, user_id)
-            if account is None:
-                raise InstallerPaySettingsError(f"'{name}' 에 붙인 계정을 찾을 수 없습니다.")
-            if (name, user_id) not in saved_worker_pairs(previous) and (team_error := worker_account_team_error(account, name)):
-                raise InstallerPaySettingsError(team_error)
-            owners[user_id] = name
-        worker = {"name": name, "aliases": aliases, "tax_type": tax_type, "user_id": user_id}
+        aliases = _clean_aliases(item, name)
+        _claim_names(names, name, aliases)
+        worker = {"name": name, "aliases": aliases, "tax_type": _clean_tax_type(item.get("tax_type"), name),
+                  "user_id": _clean_account(db, item.get("user_id"), name, owners=owners, previous=previous)}
         if regions := _clean_freight_regions(item.get("freight_regions"), name):
             worker["freight_regions"] = regions
         out.append(worker)
@@ -417,30 +435,22 @@ def normalize_settings(db, payload: Any, *, previous: Optional[dict[str, Any]] =
     }
 
 
-def _version(row: Optional[SystemSetting]) -> int:
-    return int(row.version or 1) if row is not None else 0
-
-
-def _value_from_row(row: Optional[SystemSetting]) -> dict[str, Any]:
-    """저장된 값에 빠진 칸을 처음 값으로 채워 돌려준다(저장된 값은 건드리지 않는 사본)."""
-    out = default_settings()
-    stored = row.setting_value if row is not None and isinstance(row.setting_value, dict) else {}
-    for key in out:
-        if key in stored and stored[key] is not None:
-            out[key] = copy.deepcopy(stored[key])
-    return out
+def _filled(stored: Any) -> dict[str, Any]:
+    """저장된 값에 빠진 칸을 처음 값으로 채워 돌려준다. ``stored`` 는 이미 사본이다."""
+    kept = stored if isinstance(stored, dict) else {}
+    return {key: value if kept.get(key) is None else kept[key] for key, value in default_settings().items()}
 
 
 def load_settings(db) -> tuple[int, dict[str, Any]]:
     """``(version, 설정)``. 줄이 없으면 ``(0, 처음 값)``."""
-    row = settings_row(db)
-    return _version(row), _value_from_row(row)
+    saved = saved_setting(db, SETTINGS_KEY)
+    return saved.version, _filled(saved.value)
 
 
 def load_settings_locked(db) -> tuple[int, dict[str, Any]]:
     """설정 줄을 ``FOR UPDATE`` 로 잡고 읽는다(마감이 트랜잭션 맨 앞에서 부른다)."""
-    row = settings_row(db, lock=True)
-    return _version(row), _value_from_row(row)
+    saved = locked_setting(db, SETTINGS_KEY)
+    return saved.version, _filled(saved.value)
 
 
 # --------------------------------------------------------------------------
@@ -451,18 +461,12 @@ def save_settings(db, payload: Any, *, base_version: Any, actor_user_id: Any) ->
 
     ``base_version`` 은 화면이 읽을 때 본 version(줄이 없던 때는 0). 지금 값과 다르면 409 를 던진다.
     """
-    row = settings_row(db, lock=True)
-    current = _version(row)
-    base = _int_or_none(base_version)
-    if base is None or base != current:
-        raise InstallerPaySettingsError("그사이 다른 사람이 설치 시공비 설정을 저장했습니다. 화면을 새로 고친 뒤 다시 해 주세요.", 409)
-    cleaned = normalize_settings(db, payload, previous=_value_from_row(row), actor_user_id=actor_user_id)
-    if row is None:
-        row = SystemSetting(setting_key=SETTINGS_KEY, description="설치 시공비 설정", version=1)
-        db.add(row)
-    else:
-        row.version = current + 1
-    row.setting_value = cleaned
-    flag_modified(row, "setting_value")
-    db.flush()
-    return int(row.version), cleaned
+    current, previous = load_settings_locked(db)
+    if _int_or_none(base_version) != current:
+        raise InstallerPaySettingsError(MSG_STALE, 409)
+    cleaned = normalize_settings(db, payload, previous=previous, actor_user_id=actor_user_id)
+    try:
+        write_setting(db, SETTINGS_KEY, cleaned, expected_version=current, description="설치 시공비 설정")
+    except SettingConflictError as error:
+        raise InstallerPaySettingsError(MSG_STALE, 409) from error
+    return current + 1, cleaned

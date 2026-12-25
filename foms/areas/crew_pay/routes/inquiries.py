@@ -8,7 +8,7 @@ from typing import Any, Callable
 from flask import g, request
 from sqlalchemy.exc import SQLAlchemyError
 
-from foms.areas.crew_pay.routes.access import accounting_user, fail, ok
+from foms.areas.crew_pay.routes.access import accounting_month, accounting_user, asked_month, fail, ok
 from foms.areas.crew_pay.service.inquiries import (
     InquiryError,
     MSG_BAD_MONTH,
@@ -26,7 +26,6 @@ from foms.areas.crew_pay.service.inquiry_notice import notify_inquiry_answered, 
 from foms.areas.crew_pay.service.phone_view import settings_value
 from foms.areas.crew_pay.service.settings_phone import MSG_PHONE_HIDDEN, phone_is_hidden
 from foms.core.db import get_db
-from foms.services.datetime_kst import get_today_kst
 from models import InstallerPayInquiry, SecurityLog
 
 logger = logging.getLogger(__name__)
@@ -94,7 +93,7 @@ def api_my_inquiries():
     user, denied = _my_user()
     if denied:
         return denied
-    month = (request.args.get("month") or "").strip() or get_today_kst().strftime("%Y-%m")
+    month = asked_month()
     if not valid_month(month):
         return fail(400, MSG_BAD_MONTH)
     db = get_db()
@@ -112,12 +111,9 @@ def api_my_inquiries():
 
 def api_month_inquiries():
     """회계용 — 그 달 문의와 기사님마다 기다리는 문의 수."""
-    _actor, denied = accounting_user()
+    month, denied = accounting_month()
     if denied:
         return denied
-    month = (request.args.get("month") or "").strip() or get_today_kst().strftime("%Y-%m")
-    if not valid_month(month):
-        return fail(400, MSG_BAD_MONTH)
     worker = (request.args.get("worker") or "").strip()[:_NAME_MAX] or None
     db = get_db()
     try:

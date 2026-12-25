@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Callable, Mapping
 from datetime import date
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from typing import Any, Optional
@@ -73,14 +74,18 @@ def _text(value: Any, label: str, *, max_len: int, required: bool = False) -> Op
     return text
 
 
-def _money(value: Any, label: str) -> int:
-    """0 이상의 정수(원). 글자 · 음수 · 소수 · 너무 큰 값은 거절한다."""
+def _number(value: Any, label: str) -> Decimal:
     if isinstance(value, bool) or value is None or value == "":
         raise EntryError(f"{label}을 숫자로 적어 주세요.")
     try:
-        number = Decimal(str(value).strip().replace(",", ""))
+        return Decimal(str(value).strip().replace(",", ""))
     except InvalidOperation:
         raise EntryError(f"{label}을 숫자로 적어 주세요.") from None
+
+
+def _money(value: Any, label: str) -> int:
+    """0 이상의 정수(원). 글자 · 음수 · 소수 · 너무 큰 값은 거절한다."""
+    number = _number(value, label)
     if not number.is_finite() or number != number.to_integral_value():
         raise EntryError(f"{label}은 원 단위 정수로 적어 주세요.")
     if number < 0:
@@ -92,12 +97,7 @@ def _money(value: Any, label: str) -> int:
 
 def _units(value: Any, label: str) -> Decimal:
     """0 이상 소수 둘째 자리까지의 수(자수 · 수량)."""
-    if isinstance(value, bool) or value is None or value == "":
-        raise EntryError(f"{label}을 숫자로 적어 주세요.")
-    try:
-        number = Decimal(str(value).strip().replace(",", ""))
-    except InvalidOperation:
-        raise EntryError(f"{label}을 숫자로 적어 주세요.") from None
+    number = _number(value, label)
     if not number.is_finite() or number < 0:
         raise EntryError(f"{label}은 0 이상으로 적어 주세요.")
     if number > UNITS_MAX:
@@ -311,6 +311,17 @@ def _lock_then_check_month(db, work_date: date) -> dict[str, Any]:
 def _check_order_exists(db, order_id: Optional[int]) -> None:
     if order_id is not None and db.get(Order, order_id) is None:
         raise EntryError("그 주문을 찾을 수 없습니다.", 404)
+
+
+def ready_values(db, payload: Any, read: Callable[[Mapping[str, Any]], dict[str, Any]]) -> dict[str, Any]:
+    """보낸 값을 ``read`` 로 읽고, 달을 잠가 확인한 뒤, 기사님 이름을 맞추고 주문이 있는지 본다."""
+    if not isinstance(payload, Mapping):
+        raise EntryError("보낸 값을 읽지 못했습니다.")
+    values = read(payload)
+    settings = _lock_then_check_month(db, values["work_date"])
+    canon_values(values, settings)   # 기사님 이름을 계산과 같은 규칙(옛 이름 → 지금 이름)으로
+    _check_order_exists(db, values["order_id"])
+    return values
 
 
 # --------------------------------------------------------------------------

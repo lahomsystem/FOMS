@@ -112,7 +112,8 @@ def _decided_remake(day: Mapping[str, Any]) -> list[Mapping[str, Any]]:
     return [r for r in day.get("remake_lines") or [] if isinstance(r, Mapping) and r.get("decided") and _int(r.get("amount"))]
 
 
-def _day_view(day: Mapping[str, Any]) -> Optional[dict[str, Any]]:
+def _work_rows(day: Mapping[str, Any]) -> tuple[list[dict[str, str]], int]:
+    """제품 · AS 방문 · 재시공 줄과 그 금액의 합."""
     rows: list[dict[str, str]] = []
     total = 0
     for line in day.get("lines") or []:
@@ -128,6 +129,11 @@ def _day_view(day: Mapping[str, Any]) -> Optional[dict[str, Any]]:
         rows.append({"name": "재시공", "meta": " · ".join(p for p in (_order_no(line.get("order_id")), names) if p),
                      "won": _won(line.get("amount"))})
         total += _int(line.get("amount"))
+    return rows, total
+
+
+def _day_view(day: Mapping[str, Any]) -> Optional[dict[str, Any]]:
+    rows, total = _work_rows(day)
     jobs = len(rows)   # 시안 ⑤ 날짜 줄 "2건 · 12.6자" — 건수는 제품 · AS 방문 줄만(채움 · 운임 · 추가 금액 줄은 뺀다)
     if _int(day.get("fill")):
         floor = _units(day.get("min_units") or DEFAULT_MIN_DAY_UNITS)   # 그날 단가표 판의 최소 자수(옛 사본은 5자)
@@ -169,15 +175,8 @@ def _adjust_view(adjustments: Iterable[Any]) -> list[dict[str, str]]:
     return out
 
 
-def _statement_view(row: Any) -> dict[str, Any]:
-    """명세 행 하나 → 화면 칸. 돈 칸(합계 · 세금 · 받을 돈)은 행에 굳힌 값을 그대로 쓴다(엑셀 · PC 탭과 같은 숫자)."""
-    person = dict(row.lines) if isinstance(row.lines, Mapping) else {}   # 얕은 사본 — 행의 JSON 을 고치지 않는다
-    person["days"] = [d for d in person.get("days") or [] if isinstance(d, Mapping) and "day" in d]
-    add_filled_units(person)   # 옛 사본에는 units_filled 가 없다 — PC 탭과 같은 함수로 다시 센다
-    days = person["days"]
-    gross, net = _int(row.gross), _int(row.net)
-    tax_type = row.tax_type if row.tax_type in _TAX_LABELS else TAX_NONE
-
+def _summary_rows(person: Mapping[str, Any], days: list[Mapping[str, Any]]) -> list[dict[str, str]]:
+    """무엇으로 얼마를 벌었는지 — 0원인 줄은 빼되 첫 줄은 늘 보인다."""
     fill = sum(_int(d.get("fill")) for d in days)
     as_total = sum(_int(a.get("amount")) for d in days for a in d.get("as_lines") or []
                    if isinstance(a, Mapping) and _counted(a) and not a.get("absent") and a.get("worker"))
@@ -189,17 +188,30 @@ def _statement_view(row: Any) -> dict[str, Any]:
              ("재시공", remake_total, False),
              (fill_name, fill, False), ("운임", _int(person.get("freight")), False),
              ("추가", _int(person.get("extras")), False), ("지난달 조정", _int(person.get("adjustment")), True)]
-    summary = [{"name": name, "won": _signed_won(value) if signed else _won(value)}
-               for index, (name, value, signed) in enumerate(parts) if value or index == 0]
+    return [{"name": name, "won": _signed_won(value) if signed else _won(value)}
+            for index, (name, value, signed) in enumerate(parts) if value or index == 0]
 
-    taxes: list[dict[str, str]] = []
+
+def _tax_rows(row: Any, gross: int, tax_type: str) -> list[dict[str, str]]:
+    """떼거나 더하는 세금 줄. 합계가 0 이하면 뗄 세금이 없다 — "소득세 −0원" 줄을 만들지 않는다."""
     if gross <= 0:
-        taxes = []   # 합계가 0 이하면 뗄 세금이 없다 — "소득세 −0원" 줄을 만들지 않는다
-    elif tax_type == TAX_WITHHOLD:
-        taxes = [{"name": "소득세 3%", "won": f"− {_int(row.tax_income):,}원"},   # 시안 ⑤ "− 30,480원" — 기호 뒤 한 칸
-                 {"name": "지방소득세 0.3%", "won": f"− {_int(row.tax_local):,}원"}]
-    elif tax_type == TAX_VAT:
-        taxes = [{"name": "부가세 10%", "won": f"+ {_int(row.vat):,}원"}]
+        return []
+    if tax_type == TAX_WITHHOLD:
+        return [{"name": "소득세 3%", "won": f"− {_int(row.tax_income):,}원"},   # 시안 ⑤ "− 30,480원" — 기호 뒤 한 칸
+                {"name": "지방소득세 0.3%", "won": f"− {_int(row.tax_local):,}원"}]
+    if tax_type == TAX_VAT:
+        return [{"name": "부가세 10%", "won": f"+ {_int(row.vat):,}원"}]
+    return []
+
+
+def _statement_view(row: Any) -> dict[str, Any]:
+    """명세 행 하나 → 화면 칸. 돈 칸(합계 · 세금 · 받을 돈)은 행에 굳힌 값을 그대로 쓴다(엑셀 · PC 탭과 같은 숫자)."""
+    person = dict(row.lines) if isinstance(row.lines, Mapping) else {}   # 얕은 사본 — 행의 JSON 을 고치지 않는다
+    person["days"] = [d for d in person.get("days") or [] if isinstance(d, Mapping) and "day" in d]
+    add_filled_units(person)   # 옛 사본에는 units_filled 가 없다 — PC 탭과 같은 함수로 다시 센다
+    days = person["days"]
+    gross, net = _int(row.gross), _int(row.net)
+    tax_type = row.tax_type if row.tax_type in _TAX_LABELS else TAX_NONE
 
     paid = row.status == STATUS_PAID
     paid_day = _kst_md(row.paid_at) if paid else ""
@@ -208,9 +220,9 @@ def _statement_view(row: Any) -> dict[str, Any]:
         "closed_text": f"{_kst_md(row.closed_at)} 마감함" if row.closed_at else "마감함",
         "paid": paid,
         "paid_text": f"돈 드림 · {paid_day}" if paid_day else ("돈 드림" if paid else "돈 드리기 전"),
-        "summary": summary,
+        "summary": _summary_rows(person, days),
         "gross": _won(gross),
-        "taxes": taxes,
+        "taxes": _tax_rows(row, gross, tax_type),
         "net_label": "세금계산서 금액" if tax_type == TAX_VAT else "받을 금액",
         "net": _won(net),
         "short_note": (f"이번 달은 받을 금액이 없습니다. 모자란 {abs(gross):,}원은 다음 달 시공비에서 뺍니다."

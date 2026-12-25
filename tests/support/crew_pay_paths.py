@@ -382,7 +382,7 @@ _CODE = {
     "statement_words": ("foms.web.installer_pay", "foms.areas.crew_pay.service.statement_words"),
     "reset_linked_cache_for_tests": (
         "foms.web.installer_pay:reset_linked_cache_for_tests",
-        "foms.areas.crew_pay.service.linked:reset_linked_cache_for_tests",
+        "foms.web.installer_pay:reset_linked_cache_for_tests",
     ),
 }
 

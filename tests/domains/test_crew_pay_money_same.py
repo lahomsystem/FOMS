@@ -515,7 +515,6 @@ def forget() -> None:
     """프로세스 안에 담아 둔 셈을 버린다."""
     old("live_cache").drop()
     new("live_cache").drop()
-    new("linked").reset_linked_cache_for_tests()
 
 
 def stored(models=_STORED) -> dict:

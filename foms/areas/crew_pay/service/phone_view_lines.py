@@ -177,8 +177,8 @@ def _remake_line(day: str, ln: Mapping[str, Any]) -> dict[str, Any]:
                  order_id=ln.get("order_id"), meta=meta, hold=hold)
 
 
-def _day_lines(d: Mapping[str, Any], show_all: bool) -> list[dict[str, Any]]:
-    day = str(d.get("day") or "")
+def _work_lines(day: str, d: Mapping[str, Any], show_all: bool) -> list[dict[str, Any]]:
+    """시공한 품목 줄과 하루 채움 줄."""
     rows: list[dict[str, Any]] = []
     for ln in d.get("lines") or []:
         if not isinstance(ln, Mapping):
@@ -188,15 +188,19 @@ def _day_lines(d: Mapping[str, Any], show_all: bool) -> list[dict[str, Any]]:
         elif ln.get("counts_for_day", True):   # 하루 자수에 든 줄은 금액을 못 정했어도 '확인 중' 줄로 보인다('시공비 아님' 줄은 자수에도 없다)
             rows.append(_item_hold_line(day, ln))
     fill = _fill_line(day, d, show_all)
-    if fill:
-        rows.append(fill)
-    for ln in d.get("as_lines") or []:
-        one = _as_line(day, ln) if isinstance(ln, Mapping) else None
-        if one:
-            rows.append(one)
-    for ln in d.get("remake_lines") or []:
-        if isinstance(ln, Mapping):
-            rows.append(_remake_line(day, ln))
+    return [*rows, fill] if fill else rows
+
+
+def _visit_lines(day: str, d: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """AS 줄과 재시공 줄."""
+    as_rows = [_as_line(day, ln) for ln in d.get("as_lines") or [] if isinstance(ln, Mapping)]
+    remakes = [_remake_line(day, ln) for ln in d.get("remake_lines") or [] if isinstance(ln, Mapping)]
+    return [row for row in as_rows if row] + remakes
+
+
+def _manual_lines(day: str, d: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """사무실이 직접 넣은 줄과 그 줄의 운임."""
+    rows: list[dict[str, Any]] = []
     for ln in day_manuals(d):
         units = units_text(ln.get("units")) if _dec(ln.get("units")) > 0 else ""
         no = order_no(ln.get("order_id"))
@@ -204,6 +208,12 @@ def _day_lines(d: Mapping[str, Any], show_all: bool) -> list[dict[str, Any]]:
                           order_id=ln.get("order_id"), meta=" · ".join(p for p in (no, units) if p)))
         if to_int(ln.get("freight")):
             rows.append(_line(day, KIND_FREIGHT, "운임", ln.get("freight"), order_id=ln.get("order_id"), meta=no))
+    return rows
+
+
+def _freight_and_extras(day: str, d: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """그날 운임과 추가 금액."""
+    rows: list[dict[str, Any]] = []
     if to_int(d.get("freight")):
         km = d.get("far_km")
         rows.append(_line(day, KIND_FREIGHT, "운임", d.get("freight"), meta=f"가장 먼 곳 {km}km" if km else ""))
@@ -212,6 +222,11 @@ def _day_lines(d: Mapping[str, Any], show_all: bool) -> list[dict[str, Any]]:
             rows.append(_line(day, KIND_EXTRA, "추가", extra.get("amount"), order_id=extra.get("order_id"),
                               meta=order_no(extra.get("order_id"))))
     return rows
+
+
+def _day_lines(d: Mapping[str, Any], show_all: bool) -> list[dict[str, Any]]:
+    day = str(d.get("day") or "")
+    return [*_work_lines(day, d, show_all), *_visit_lines(day, d), *_manual_lines(day, d), *_freight_and_extras(day, d)]
 
 
 # --------------------------------------------------------------------------
@@ -248,6 +263,66 @@ def inquiry_cell(inq: Mapping[str, Any], reasons: Mapping[str, str], today: date
 # --------------------------------------------------------------------------
 # 날
 # --------------------------------------------------------------------------
+def _attach_asks(lines: list[dict[str, Any]], asked: Mapping[tuple, list[Mapping[str, Any]]],
+                 reasons: Mapping[str, str], today: date) -> None:
+    """줄마다 내가 보낸 문의를 붙인다. 여럿이면 보낸 차례대로 모두 붙이고(옛 답도 남긴다), inquiry 는 가장 최근 것이다."""
+    for ln in lines:
+        hits = asked.get(_ref_key(ln["ref"]))
+        if hits:
+            ln["inquiries"] = [inquiry_cell(h, reasons, today) for h in reversed(hits)]
+            ln["inquiry"] = ln["inquiries"][-1]
+
+
+def _tally_lines(lines: list[dict[str, Any]], md: str, tally: dict[str, Any]) -> int:
+    """줄 금액을 셈 묶음에 더하고 그날 합계를 돌려준다. 확인 중인 줄은 더하지 않고 따로 모은다."""
+    total = 0
+    for ln in lines:
+        if ln["hold"]:
+            tally["hold"].append((ln["kind"], md))
+            continue
+        amount = to_int(ln["ref"]["amount"])
+        total += amount
+        if ln["kind"] in (KIND_FILL, KIND_AS, KIND_REMAKE):
+            tally[ln["kind"]] += amount
+        tally["as_count"] += 1 if ln["kind"] == KIND_AS else 0
+    return total
+
+
+def _day_chips(lines: list[dict[str, Any]]) -> list[dict[str, str]]:
+    chips = []
+    if any(ln["mates"] for ln in lines):
+        chips.append({"kind": "check", "text": "같이 시공"})
+    if any(ln["kind"] == KIND_AS for ln in lines):
+        chips.append({"kind": "peach", "text": "AS"})
+    holds = sum(1 for ln in lines if ln["hold"])
+    if holds:
+        chips.append({"kind": "closed", "text": f"확인 중 {holds}"})
+    return chips
+
+
+def _day_cell(d: Mapping[str, Any], lines: list[dict[str, Any]], tally: dict[str, Any]) -> dict[str, Any]:
+    """하루 칸 하나. 금액은 셈 묶음에도 더한다."""
+    dd, sub, md = day_parts(d.get("day"))
+    total = _tally_lines(lines, md, tally)
+    places = len({ln["ref"]["order_id"] for ln in lines if ln["ref"]["order_id"] is not None})
+    filled = d.get("units_filled", d.get("units"))
+    return {"key": str(d.get("day")), "dd": dd, "sub": sub, "places": f"{places}곳" if places else "",
+            "units": units_text(filled) if _dec(filled) > 0 else "", "won": won(total), "open": False,
+            "chips": _day_chips(lines), "lines": lines}
+
+
+def _ordered(cells: list[dict[str, Any]], focus_day: Optional[str]) -> list[dict[str, Any]]:
+    """최근 날 먼저. 문의한 날이 있으면 그날을 맨 위로 올리고, 맨 위 칸을 펼친다."""
+    out = sorted(cells, key=lambda x: x["key"], reverse=True)
+    focus = next((x for x in out if focus_day and x["key"] == focus_day), None)
+    if focus is not None:
+        out.remove(focus)
+        out.insert(0, focus)
+    if out:
+        out[0]["open"] = True
+    return out
+
+
 def build_days(person: Mapping[str, Any], *, show_all: bool, inquiries: Iterable[Mapping[str, Any]],
                reasons: Mapping[str, str], today: date, focus_day: Optional[str]) -> tuple[list[dict], dict[str, Any]]:
     """날짜별 칸(최근 날 먼저) · 셈 묶음(채움 · AS · 재시공 금액, AS 건수, 확인 중 줄)."""
@@ -255,48 +330,15 @@ def build_days(person: Mapping[str, Any], *, show_all: bool, inquiries: Iterable
     for inq in inquiries:   # 내 문의 — 보낸 차례 거꾸로라 처음 것이 가장 최근
         asked.setdefault(_ref_key(inq.get("line_ref") or {}), []).append(inq)
     tally: dict[str, Any] = {"fill": 0, "as": 0, "remake": 0, "as_count": 0, "hold": []}
-    out: list[dict[str, Any]] = []
+    cells: list[dict[str, Any]] = []
     for d in person.get("days") or []:
         if not isinstance(d, Mapping) or "day" not in d:
             continue
         lines = _day_lines(d, show_all)
-        if not lines:
-            continue
-        dd, sub, md = day_parts(d.get("day"))
-        total = 0
-        for ln in lines:
-            hits = asked.get(_ref_key(ln["ref"]))
-            if hits:   # 한 줄에 문의가 여럿이면 보낸 차례대로 모두(옛 답도 남긴다). inquiry 는 가장 최근 것
-                ln["inquiries"] = [inquiry_cell(h, reasons, today) for h in reversed(hits)]
-                ln["inquiry"] = ln["inquiries"][-1]
-            if ln["hold"]:
-                tally["hold"].append((ln["kind"], md))
-                continue
-            total += to_int(ln["ref"]["amount"])
-            if ln["kind"] in (KIND_FILL, KIND_AS, KIND_REMAKE):
-                tally[ln["kind"]] += to_int(ln["ref"]["amount"])
-            tally["as_count"] += 1 if ln["kind"] == KIND_AS else 0
-        holds = sum(1 for ln in lines if ln["hold"])
-        chips = []
-        if any(ln["mates"] for ln in lines):
-            chips.append({"kind": "check", "text": "같이 시공"})
-        if any(ln["kind"] == KIND_AS for ln in lines):
-            chips.append({"kind": "peach", "text": "AS"})
-        if holds:
-            chips.append({"kind": "closed", "text": f"확인 중 {holds}"})
-        places = len({ln["ref"]["order_id"] for ln in lines if ln["ref"]["order_id"] is not None})
-        filled = d.get("units_filled", d.get("units"))
-        out.append({"key": str(d.get("day")), "dd": dd, "sub": sub, "places": f"{places}곳" if places else "",
-                    "units": units_text(filled) if _dec(filled) > 0 else "", "won": won(total), "open": False,
-                    "chips": chips, "lines": lines})
-    out.sort(key=lambda x: x["key"], reverse=True)
-    focus = next((x for x in out if focus_day and x["key"] == focus_day), None)
-    if focus is not None:   # 시안 ⑤ — 문의한 날을 맨 위에 펼친다
-        out.remove(focus)
-        out.insert(0, focus)
-    if out:
-        out[0]["open"] = True
-    return out, tally
+        if lines:
+            _attach_asks(lines, asked, reasons, today)
+            cells.append(_day_cell(d, lines, tally))
+    return _ordered(cells, focus_day), tally
 
 
 def hold_text(holds: list[tuple[str, str]]) -> str:

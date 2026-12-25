@@ -1,0 +1,254 @@
+{
+  "foms/services/installer_pay/line_types.py:RemakeVisit": {
+    "why": "방문과 줄이 함께 갖는 다섯 칸을 부모로 뺐다. 자리 차례로 넣던 칸은 그대로다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_as_and_remake_lines_same"
+  },
+  "foms/services/installer_pay/line_types.py:RemakeLine": {
+    "why": "방문과 줄이 함께 갖는 다섯 칸을 부모로 뺐다. 자리 차례로 넣던 칸은 그대로다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_as_and_remake_lines_same"
+  },
+  "foms/services/installer_pay/names.py:__all__": {
+    "why": "나눠 옮긴 이름을 내주는 목록에서 뺐거나 더했다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_small_rules_same"
+  },
+  "foms/services/installer_pay/classify.py:__all__": {
+    "why": "나눠 옮긴 이름을 내주는 목록에서 뺐거나 더했다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_small_rules_same"
+  },
+  "foms/services/installer_pay/freight_region.py:region_table": {
+    "why": "겹 if 를 앞에서 거르는 꼴로 폈다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_days_and_totals_same"
+  },
+  "foms/services/installer_pay/sized.py:__all__": {
+    "why": "나눠 옮긴 이름을 내주는 목록에서 뺐거나 더했다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_small_rules_same"
+  },
+  "foms/services/installer_pay/sized.py:sized_price": {
+    "why": "값 고르기를 품목마다 함수로 나눴다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_lines_same"
+  },
+  "foms/services/installer_pay/lines.py:__all__": {
+    "why": "나눠 옮긴 이름을 내주는 목록에서 뺐거나 더했다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_small_rules_same"
+  },
+  "foms/services/installer_pay/lines.py:_Builder": {
+    "why": "단가 셈을 line_money 와 as_lines 로 나눴다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_lines_same"
+  },
+  "foms/services/installer_pay/lines.py:build_lines": {
+    "why": "단가 셈을 line_money 와 as_lines 로 나눴다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_lines_same"
+  },
+  "foms/services/installer_pay/days.py:__all__": {
+    "why": "나눠 옮긴 이름을 내주는 목록에서 뺐거나 더했다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_small_rules_same"
+  },
+  "foms/services/installer_pay/days.py:compute_days": {
+    "why": "하루 셈과 사람 합계를 짧은 함수로 나누고 person_totals 로 뺐다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_days_and_totals_same"
+  },
+  "foms/services/installer_pay/adjust.py:__all__": {
+    "why": "나눠 옮긴 이름을 내주는 목록에서 뺐거나 더했다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_small_rules_same"
+  },
+  "foms/services/installer_pay/adjust.py:_issued": {
+    "why": "조정 줄 만들기를 함수로 뺐다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_adjustment_rules_same"
+  },
+  "foms/services/installer_pay/live_cache.py:month": {
+    "why": "직접 만든 기억 대신 foms.core.memo 를 쓴다. 시간과 개수는 같다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_remembered_month_same"
+  },
+  "foms/services/installer_pay/live_cache.py:drop": {
+    "why": "직접 만든 기억 대신 foms.core.memo 를 쓴다. 시간과 개수는 같다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_remembered_month_same"
+  },
+  "foms/services/installer_pay/advances.py:_tax_types": {
+    "why": "세금 갈래 찾기를 짧게 폈다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_closing_and_carry_same"
+  },
+  "foms/services/installer_pay/statements.py:__all__": {
+    "why": "나눠 옮긴 이름을 내주는 목록에서 뺐거나 더했다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_small_rules_same"
+  },
+  "foms/services/installer_pay/month_extras.py:_missing_entry_ids": {
+    "why": "겹 고리를 이어 쓰기로 폈다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_month_same"
+  },
+  "foms/services/installer_pay/month_view.py:month_view": {
+    "why": "달 자료 읽기와 셈을 차례대로 함수로 나눴다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_month_same"
+  },
+  "foms/services/installer_pay/month_view.py:_earlier_rows": {
+    "why": "달 자료 읽기와 셈을 차례대로 함수로 나눴다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_month_same"
+  },
+  "foms/services/installer_pay/entries.py:_money": {
+    "why": "숫자 읽기의 같은 앞부분을 _number 로 뺐다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_line_entries_by_address_same"
+  },
+  "foms/services/installer_pay/entries.py:_units": {
+    "why": "숫자 읽기의 같은 앞부분을 _number 로 뺐다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_line_entries_by_address_same"
+  },
+  "foms/services/installer_pay/line_ticks.py:create_tick": {
+    "why": "값 확인 차례를 entries.ready_values 하나로 모았다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_accounting_addresses_same"
+  },
+  "foms/services/installer_pay/manual_entries.py:create_manual": {
+    "why": "값 확인 차례를 entries.ready_values 하나로 모았다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_accounting_addresses_same"
+  },
+  "foms/services/installer_pay/distance.py:measure_target": {
+    "why": "길 찾기 · 결과 적기 · 재고 커밋하기를 함수로 나눴다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_distances_same"
+  },
+  "foms/services/installer_pay/distance.py:measure_now": {
+    "why": "길 찾기 · 결과 적기 · 재고 커밋하기를 함수로 나눴다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_distances_same"
+  },
+  "foms/services/installer_pay/distance.py:run_nightly": {
+    "why": "길 찾기 · 결과 적기 · 재고 커밋하기를 함수로 나눴다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_distances_same"
+  },
+  "foms/services/installer_pay/phone_view_lines.py:_day_lines": {
+    "why": "하루 줄과 칸 만들기를 종류마다 함수로 나눴다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_phone_live_month_same"
+  },
+  "foms/services/installer_pay/phone_view_lines.py:build_days": {
+    "why": "하루 줄과 칸 만들기를 종류마다 함수로 나눴다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_phone_live_month_same"
+  },
+  "foms/services/installer_pay/settings.py:_clean_workers": {
+    "why": "옛 이름 · 이름 겹침 · 지급 방식 · 계정 확인을 함수로 나눴다. 거절하는 차례는 같다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_settings_same"
+  },
+  "foms/services/installer_pay/settings.py:load_settings": {
+    "why": "설정 읽기 · 잠그기 · 저장을 foms.core.settings 로 한다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_settings_same"
+  },
+  "foms/services/installer_pay/settings.py:load_settings_locked": {
+    "why": "설정 읽기 · 잠그기 · 저장을 foms.core.settings 로 한다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_settings_same"
+  },
+  "foms/services/installer_pay/settings.py:save_settings": {
+    "why": "설정 읽기 · 잠그기 · 저장을 foms.core.settings 로 한다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_settings_same"
+  },
+  "foms/services/installer_pay/settings.py:_value_from_row": {
+    "why": "설정 읽기 · 잠그기 · 저장을 foms.core.settings 로 한다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_settings_same"
+  },
+  "foms/services/installer_pay/inquiries.py:linked_worker_name": {
+    "why": "설정은 foms.core.settings 로 읽고 숫자 확인을 함수로 뺐다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_inquiries_same"
+  },
+  "foms/services/installer_pay/inquiries.py:clean_line_ref": {
+    "why": "설정은 foms.core.settings 로 읽고 숫자 확인을 함수로 뺐다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_inquiries_same"
+  },
+  "foms/services/installer_pay/phone_view.py:settings_value": {
+    "why": "빈 화면 · 달 자료 고르기 · 단계 정하기를 함수로 나누고 설정은 foms.core.settings 로 읽는다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_phone_live_month_same"
+  },
+  "foms/services/installer_pay/phone_view.py:build": {
+    "why": "빈 화면 · 달 자료 고르기 · 단계 정하기를 함수로 나누고 설정은 foms.core.settings 로 읽는다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_phone_live_month_same"
+  },
+  "foms/api/installer_pay/read.py:MONTH_RE": {
+    "why": "권한과 달 확인을 accounting_month 하나로 모았다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_accounting_addresses_same"
+  },
+  "foms/api/installer_pay/read.py:api_month": {
+    "why": "권한과 달 확인을 accounting_month 하나로 모았다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_accounting_addresses_same"
+  },
+  "foms/api/installer_pay/read.py:api_issues": {
+    "why": "권한과 달 확인을 accounting_month 하나로 모았다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_accounting_addresses_same"
+  },
+  "foms/api/installer_pay/manual_api.py:_SAVE_FAILED": {
+    "why": "저장하고 되돌리는 차례를 save_or_refuse 하나로 모았다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_accounting_addresses_same"
+  },
+  "foms/api/installer_pay/manual_api.py:api_create_manual": {
+    "why": "저장하고 되돌리는 차례를 save_or_refuse 하나로 모았다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_accounting_addresses_same"
+  },
+  "foms/api/installer_pay/manual_api.py:api_void_manual": {
+    "why": "저장하고 되돌리는 차례를 save_or_refuse 하나로 모았다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_accounting_addresses_same"
+  },
+  "foms/api/installer_pay/ticks_api.py:_SAVE_FAILED": {
+    "why": "저장하고 되돌리는 차례를 save_or_refuse 하나로 모았다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_accounting_addresses_same"
+  },
+  "foms/api/installer_pay/ticks_api.py:api_create_tick": {
+    "why": "저장하고 되돌리는 차례를 save_or_refuse 하나로 모았다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_accounting_addresses_same"
+  },
+  "foms/api/installer_pay/ticks_api.py:api_void_tick": {
+    "why": "저장하고 되돌리는 차례를 save_or_refuse 하나로 모았다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_accounting_addresses_same"
+  },
+  "foms/api/installer_pay/settings_api.py:_STALE": {
+    "why": "설정 서비스의 같은 글을 쓴다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_settings_same"
+  },
+  "foms/api/installer_pay/settings_api.py:api_refresh_distances": {
+    "why": "표시하기를 distance_refresh 로, 바로 재기를 함수로 뺐다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_distance_addresses_same"
+  },
+  "foms/api/installer_pay/export_api.py:api_export": {
+    "why": "권한과 달 확인을 accounting_month 하나로 모았다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_accounting_addresses_same"
+  },
+  "foms/api/installer_pay/inquiries_api.py:_NOTICE_MODULE": {
+    "why": "달 확인을 함께 쓰고, 알림 함수를 파일 맨 위에서 가져온다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_my_addresses_same"
+  },
+  "foms/api/installer_pay/inquiries_api.py:_notify": {
+    "why": "달 확인을 함께 쓰고, 알림 함수를 파일 맨 위에서 가져온다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_my_addresses_same"
+  },
+  "foms/api/installer_pay/inquiries_api.py:api_create_my_inquiry": {
+    "why": "달 확인을 함께 쓰고, 알림 함수를 파일 맨 위에서 가져온다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_my_addresses_same"
+  },
+  "foms/api/installer_pay/inquiries_api.py:api_my_inquiries": {
+    "why": "달 확인을 함께 쓰고, 알림 함수를 파일 맨 위에서 가져온다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_my_addresses_same"
+  },
+  "foms/api/installer_pay/inquiries_api.py:api_month_inquiries": {
+    "why": "달 확인을 함께 쓰고, 알림 함수를 파일 맨 위에서 가져온다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_my_addresses_same"
+  },
+  "foms/api/installer_pay/inquiries_api.py:api_answer_inquiry": {
+    "why": "달 확인을 함께 쓰고, 알림 함수를 파일 맨 위에서 가져온다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_my_addresses_same"
+  },
+  "foms/web/installer_pay.py:my_installer_pay": {
+    "why": "기사님 찾기는 요청에 한 번만 한다. 서랍용 60초 표는 옛 자리에 둔다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_my_addresses_same"
+  },
+  "foms/web/installer_pay.py:_day_view": {
+    "why": "돈이 되는 줄 모으기를 함수로 뺐다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_phone_closed_month_same"
+  },
+  "foms/web/installer_pay.py:_statement_view": {
+    "why": "요약 줄과 세금 줄을 함수로 뺐다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_phone_closed_month_same"
+  },
+  "foms/services/installer_pay/days.py:person_totals": {
+    "why": "하루 셈과 사람 합계를 짧은 함수로 나누고 person_totals 로 뺐다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_days_and_totals_same"
+  },
+  "foms/web/installer_pay.py:_current_linked_name": {
+    "why": "기사님 찾기는 요청에 한 번만 한다. 서랍용 60초 표는 옛 자리에 둔다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_my_addresses_same"
+  },
+  "foms/web/installer_pay.py:_linked_names": {
+    "why": "설정을 구역의 load_settings 로 읽는다. 이름을 고르는 셈은 그대로다",
+    "test": "tests/domains/test_crew_pay_money_same.py::test_my_addresses_same"
+  }
+}
