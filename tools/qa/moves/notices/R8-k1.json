@@ -113,26 +113,6 @@
       "from": [
         "foms/services/alimtalk_delivery_handler.py:*"
       ]
-    },
-    "foms/areas/alimtalk/queries/link_sms.py": {
-      "about": "공유 링크 문자를 다시 볼 주문을 DB 에서 찾는다.",
-      "from": [
-        "foms/api/share_sms_fallback.py:FIRST_CHECK_AFTER",
-        "foms/api/share_sms_fallback.py:GIVE_UP_AFTER",
-        "foms/api/share_sms_fallback.py:_candidates"
-      ]
-    },
-    "foms/areas/alimtalk/service/link_sms.py": {
-      "about": "공유 링크 알림톡이 안 갔으면 문자로 한 번 더 보낸다.",
-      "from": [
-        "foms/api/share_sms_fallback.py:_DELIVERED",
-        "foms/api/share_sms_fallback.py:_PENDING",
-        "foms/api/share_sms_fallback.py:_ROUND_TAGS",
-        "foms/api/share_sms_fallback.py:_mark",
-        "foms/api/share_sms_fallback.py:_send_link_sms",
-        "foms/api/share_sms_fallback.py:_judge_one",
-        "foms/api/share_sms_fallback.py:run_consult_sms_sweep"
-      ]
     }
   },
   "keep_calling": {

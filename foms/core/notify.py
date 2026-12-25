@@ -7,10 +7,8 @@
 from __future__ import annotations
 
 from foms.core.notify_people import resolve_notification_recipient_user_ids
-from foms.services.notifications.badge_cache import invalidate_badge_cache_for_user_ids
-from foms.services.notifications.push_sender import enqueue_push_for_notification
-from foms.services.notifications.realtime_notifications import emit_erp_notification_to_users
-from foms.services.notifications.recipients import fan_out_new_notification
+from foms.core.old_place import look_up_each_time
+from foms.services.notifications import badge_cache, push_sender, realtime_notifications, recipients
 
 __all__ = [
     "emit_erp_notification_to_users",
@@ -19,3 +17,8 @@ __all__ = [
     "invalidate_badge_cache_for_user_ids",
     "resolve_notification_recipient_user_ids",
 ]
+
+fan_out_new_notification = look_up_each_time(recipients, recipients.fan_out_new_notification)
+enqueue_push_for_notification = look_up_each_time(push_sender, push_sender.enqueue_push_for_notification)
+emit_erp_notification_to_users = look_up_each_time(realtime_notifications, realtime_notifications.emit_erp_notification_to_users)
+invalidate_badge_cache_for_user_ids = look_up_each_time(badge_cache, badge_cache.invalidate_badge_cache_for_user_ids)

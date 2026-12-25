@@ -13,6 +13,7 @@ import time
 from typing import Any, Callable
 
 from tools.qa.before_after import PC_UA, Client, Visit
+from tools.qa.cdn_shelf import send
 from tools.qa.fixtures import FixtureServer
 from tools.qa.same_styles import CDN, LOAD_LIMIT_MS, MEASURING, wait_for_ports
 
@@ -51,7 +52,7 @@ def carry_cookies(context: Any, client: Client) -> None:
 def _let_through(route: Any, base: str) -> None:
     url = route.request.url
     if url.startswith((base, "data:", "blob:", *CDN)) and not url.startswith(tuple(base + path for path in MEASURING)):
-        route.continue_()
+        send(route)
     else:
         route.abort()
 

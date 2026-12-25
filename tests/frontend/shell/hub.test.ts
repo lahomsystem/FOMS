@@ -1,6 +1,6 @@
 /** 구역 사이에 내놓고 찾기. 화면마다 따로 묶인 스크립트처럼 모듈을 두 번 따로 싣고 본다. */
 
-import { beforeEach, expect, it, vi } from 'vitest';
+import { beforeEach, expect, it, onTestFinished, vi } from 'vitest';
 
 const NAME = 'FomsAsFinishAsk';
 type Hub = typeof import('../../../frontend/shell/hub');
@@ -79,4 +79,26 @@ it('그만 기다리면 나중에 내놓아도 부르지 않는다', () => {
   giver.offer(NAME, 'late');
 
   expect(listener).not.toHaveBeenCalled();
+});
+
+it('이름이 같은 화면 요소나 브라우저가 가진 함수는 내놓은 것이 아니다', () => {
+  document.body.innerHTML = `<div id="${NAME}"></div>`;
+  onTestFinished(() => { document.body.innerHTML = ''; });
+  vi.stubGlobal('scrollBy', Math.max);
+  onTestFinished(() => { vi.unstubAllGlobals(); });
+
+  expect(taker.ask(NAME)).toBeNull();
+  expect(taker.ask('scrollBy')).toBeNull();
+  expect(taker.ask('parseInt')).toBeNull();
+  expect(taker.ask('Math')).toBeNull();
+});
+
+it.each([
+  ['bind 로 만든 함수', { value: Math.max.bind(null, 1) }, true],
+  ['읽을 때마다 정해 주는 것', { get: () => 'old' }, true],
+  ['브라우저가 읽을 때 정해 주는 것', { get: Math.random }, false],
+])('window 에 걸린 %s 을 가려낸다', (_what, property, found) => {
+  Object.defineProperty(window, NAME, { ...property, configurable: true, enumerable: true });
+
+  expect(taker.ask(NAME) !== null).toBe(found);
 });

@@ -1,0 +1,94 @@
+{
+  "moves": {
+    "foms/areas/notify/service/brain_ask_push.py": {
+      "about": "회사 지식에 답이 필요할 때 알린다.",
+      "from": [
+        "foms/services/notifications/brain_ask_push.py:*"
+      ]
+    },
+    "foms/areas/notify/service/brain_change_notice.py": {
+      "about": "회사 지식이 바뀌었다고 알린다.",
+      "from": [
+        "foms/services/notifications/brain_change_notice.py:*"
+      ]
+    },
+    "foms/areas/notify/service/drawing_factory_request_push.py": {
+      "about": "공장이 도면을 고쳐 달라고 하면 알린다.",
+      "from": [
+        "foms/services/notifications/drawing_factory_request_push.py:*"
+      ]
+    },
+    "foms/areas/notify/service/drawing_handoff_due.py": {
+      "about": "도면을 넘길 날이 다가오면 알린다.",
+      "from": [
+        "foms/services/notifications/drawing_handoff_due.py:*"
+      ]
+    },
+    "foms/areas/notify/service/link_target_shipment.py": {
+      "about": "출고 알림을 누르면 열 자리.",
+      "from": [
+        "foms/services/notifications/link_target_shipment.py:*"
+      ]
+    },
+    "foms/areas/notify/service/measure_same_day.py": {
+      "about": "당일 실측이 잡히거나 바뀌면 알린다.",
+      "from": [
+        "foms/services/notifications/measure_same_day.py:*"
+      ]
+    },
+    "foms/areas/notify/service/measure_same_day_payload.py": {
+      "about": "당일 실측 알림에 담을 글.",
+      "from": [
+        "foms/services/notifications/measure_same_day_payload.py:*"
+      ]
+    },
+    "foms/areas/notify/service/partner_push.py": {
+      "about": "협력사 폰으로 보내는 알림.",
+      "from": [
+        "foms/services/notifications/partner_push.py:*"
+      ]
+    },
+    "foms/areas/notify/service/shipment_change.py": {
+      "about": "출고가 바뀌면 알린다.",
+      "from": [
+        "foms/services/notifications/shipment_change.py:*"
+      ]
+    },
+    "foms/areas/notify/service/shipment_change_items.py": {
+      "about": "출고 바뀜 알림에 담을 제품 줄.",
+      "from": [
+        "foms/services/notifications/shipment_change_items.py:*"
+      ]
+    },
+    "foms/areas/notify/service/shipment_load_change.py": {
+      "about": "싣는 차례가 바뀌면 알린다.",
+      "from": [
+        "foms/services/notifications/shipment_load_change.py:*"
+      ]
+    },
+    "foms/areas/alerts/routes/admin_send.py": {
+      "about": "관리자가 알림을 보내는 화면과 받을 사람 목록.",
+      "from": [
+        "foms/web/admin/routes.py:admin_notifications",
+        "foms/web/admin/routes.py:admin_api_users"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db",
+    "foms.web.auth:login_required": "foms.core.auth:login_required"
+  },
+  "lift_imports": true,
+  "drop_decorators": [
+    "admin_bp.route",
+    "kakao_bp.route",
+    "notices_admin_api_bp.route",
+    "notices_admin_bp.route",
+    "notices_api_bp.route",
+    "notices_web_bp.route",
+    "notification_open_bp.route",
+    "notifications_bp.route",
+    "push_bp.route",
+    "push_state_bp.route"
+  ]
+}

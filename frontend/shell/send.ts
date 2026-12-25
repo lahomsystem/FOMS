@@ -1,5 +1,7 @@
 /** 저장을 보낸다. 실패해도 던지지 않으므로 부르는 쪽은 `ok` 만 보면 된다. */
 
+import { reasonText } from './api';
+
 export interface SendOptions extends Omit<RequestInit, 'headers'> {
   headers?: Record<string, string>;
   timeoutMs?: number;
@@ -43,7 +45,7 @@ async function sendDirectly<T extends object>(url: string, options: SendOptions)
     const { status } = response;
     const body = await response.json().catch(() => null) as (T & Refusal) | null;
     if (body && response.ok && body.success !== false) return { ok: true, kind: 'ok', status, data: body, message: '' };
-    return { ok: false, kind: 'error', status, data: body ?? {}, message: String(body?.error || body?.message || '') };
+    return { ok: false, kind: 'error', status, data: body ?? {}, message: reasonText(body?.error) || reasonText(body?.message) };
   } catch {
     return { ok: false, kind: 'network', status: 0, data: {}, message: '네트워크 오류가 발생했습니다. 다시 시도하세요.' };
   }

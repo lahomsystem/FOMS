@@ -1,0 +1,69 @@
+"""이 프로그램이 이 컴퓨터 밖으로 붙으려는 것을 막고, 막을 때마다 어디로 가려 했는지 알린다.
+
+파이썬이 소켓을 쓸 때마다 내는 감사 알림(`sys.addaudithook`)에서 막는다. `socket` 의 함수를 바꿔 끼우면 gevent 처럼
+제 소켓을 쓰는 것과, 먼저 함수를 꺼내 둔 코드가 빠져나간다. 한번 켜면 프로그램이 끝날 때까지 꺼지지 않는다.
+
+파이썬 소켓을 쓰지 않는 것은 보이지 않는다. DB 드라이버와, 따로 띄운 프로그램(브라우저 · node · 다른 파이썬)이 그렇다.
+"""
+from __future__ import annotations
+
+import asyncio
+import ipaddress
+import socket
+import sys
+from collections.abc import Callable
+from typing import Any
+
+FIND_NAME = {"socket.getaddrinfo", "socket.gethostbyname"}
+#: 이미 붙은 소켓으로 보낼 때는 주소가 None 이다. 그 주소는 붙을 때 보았다.
+REACH = {"socket.connect", "socket.sendto", "socket.sendmsg"}
+
+
+def is_local(host: Any) -> bool:
+    """이 컴퓨터 안을 가리키는 이름이나 주소인지."""
+    if isinstance(host, bytes):
+        host = host.decode("utf-8", "ignore")
+    if host in (None, "", "localhost"):
+        return True
+    try:
+        return ipaddress.ip_address(str(host).strip("[]")).is_loopback
+    except ValueError:
+        return False
+
+
+def block_outbound(on_try: Callable[[str, str], str]) -> None:
+    """바깥으로 가려는 것을 모두 막는다.
+
+    Args:
+        on_try: 막기 바로 앞에 부른다. 하려던 일(`DNS` · `CONNECT`)과 갈 곳을 받고, 오류에 적을 말을 돌려준다.
+    """
+    def look_up(host: Any) -> None:
+        if not is_local(host):
+            target = host.decode("utf-8", "ignore") if isinstance(host, bytes) else str(host)
+            raise socket.gaierror(socket.EAI_NONAME, on_try("DNS", target))
+
+    def reach(address: Any) -> None:
+        # 이 컴퓨터 안의 프로그램끼리 쓰는 유닉스 소켓은 주소가 (호스트, 포트)가 아니라 파일 이름이다.
+        if isinstance(address, tuple) and not is_local(address[0]):
+            raise ConnectionRefusedError(on_try("CONNECT", f"{address[0]}:{address[1]}"))
+
+    def hook(event: str, args: tuple[Any, ...]) -> None:
+        if event in FIND_NAME:
+            look_up(args[0])
+        elif event in REACH:
+            reach(args[1])
+
+    sys.addaudithook(hook)
+    if sys.platform == "win32":
+        _watch_windows_asyncio(reach)
+
+
+def _watch_windows_asyncio(reach: Callable[[Any], None]) -> None:
+    """윈도우의 asyncio 는 운영체제에 바로 붙어 달라고 해서 감사 알림이 나지 않는다."""
+    real_connect = asyncio.IocpProactor.connect
+
+    def connect(self: Any, conn: Any, address: Any) -> Any:
+        reach(address)
+        return real_connect(self, conn, address)
+
+    asyncio.IocpProactor.connect = connect

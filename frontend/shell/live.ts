@@ -44,13 +44,13 @@ export function onNotification(listener: (note: Notification) => void): Stop {
 
 /** 종의 숫자가 늘 때마다 부른다. 소켓으로 오지 않는 알림도 있다. */
 export function onBadge(listener: (count: number) => void): Stop {
-  let calls = 0;
+  // 듣기 시작하면 종이 지금 숫자를 바로 알려 준다. 문서를 읽는 중이면 아직 0 이고, 그다음에 오는 것이 화면을 열 때의 숫자다.
+  let toSkip = document.readyState === 'complete' ? 1 : 2;
   let last = 0;
   // 종은 이름이 같으면 먼저 듣던 쪽을 지우므로 겹칠 수 없는 이름을 쓴다.
   const stop = (window as WithBell).FOMSNotificationBadge?.subscribe?.(Symbol('bell'), (count) => {
-    calls += 1;
-    // 처음 두 번은 화면을 열 때의 숫자다.
-    if (calls > 2 && count > last) listener(count);
+    if (toSkip > 0) toSkip = count > 0 ? 0 : toSkip - 1;
+    else if (count > last) listener(count);
     last = count;
   });
   return stop ?? (() => {});
