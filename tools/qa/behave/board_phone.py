@@ -137,8 +137,8 @@ def queue(tab: Tab) -> None:
     tab.click("[data-foms-lastcall-filter]")
     tab.click("[data-foms-lastcall-filter]")
     tab.go(f"{PAGE}?view=queue&stage=DRAWING&sort=schedule")
-    tap(tab, "[data-foms-mobile-filter-open]")
     leave_and_return(tab, f"{CARD} a[href^='/']", 0)
+    tap(tab, "[data-foms-mobile-filter-open]")
     tab.go(f"{PAGE}?q=%EC%97%86%EB%8A%94%EB%A7%90", "없는 말")
     tab.go(f"{PAGE}?view=queue&focus_order=158", "지난 주문을 짚음")
 
