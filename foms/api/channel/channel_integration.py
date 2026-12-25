@@ -813,7 +813,7 @@ def run_manual_push(db, payload: dict, actor, *, pushed_by_name: str | None = No
 
         # 전송 성공 후 push 결과·metadata 를 typed command 로 원자 기록한다(push_kind별 분리):
         # structured_data 이력 + mutation_version bump + receipt + OrderEvent 1 + dedupe enqueue.
-        _record_push_metadata(
+        outcome = _record_push_metadata(
             db,
             order=order,
             history_key=kind_config['history_key'],
@@ -834,7 +834,7 @@ def run_manual_push(db, payload: dict, actor, *, pushed_by_name: str | None = No
                             manager_room_group_id=manager_room_group_id,
                             manager_room_group_ids=(manager_room_group_ids or None),
                             manager_room_sent=(manager_room_sent if push_kind == 'drawing_room' else None))
-        response = {'success': True, 'files_count': len(files)}
+        response = {'success': True, 'files_count': len(files), **outcome.version_step()}
         if push_kind == 'drawing_room':
             response['manager_room_sent'] = manager_room_sent
             if manager_room_note:
@@ -1238,7 +1238,7 @@ def api_channel_push_estimate():
 
         # 전송 성공 후 push 결과·metadata 를 typed command 로 원자 기록한다:
         # structured_data 이력 + mutation_version bump + receipt + OrderEvent 1 + dedupe enqueue.
-        _record_push_metadata(
+        outcome = _record_push_metadata(
             db,
             order=order,
             history_key=_ESTIMATE_PUSH_HISTORY_KEY,
@@ -1253,7 +1253,7 @@ def api_channel_push_estimate():
 
         _audit_channel_push(order, 'estimate', is_resend,
                             actor_user_id=current_user.id if current_user else None)
-        return jsonify({'success': True})
+        return jsonify({'success': True, **outcome.version_step()})
 
     except RuntimeError as e:
         err_msg = str(e)
