@@ -28,17 +28,18 @@
 
 명령은 모두 작업 폴더에서, `PYTHONUTF8=1` 로 돌린다. 도구마다 맨 위에 쓰는 법이 적혀 있다.
 
-1. **경계와 기능 목록.** 이 구역의 파일은 `python -X utf8 tools/qa/areas.py --list "<구역 이름>"` 으로 뽑는다. 목록은 `python -X utf8 tools/qa/feature_list.py "<구역 이름>" --out docs/plans/areas/<구역>.md` 로 만들고, 실제 화면에 있는데 빠진 것이 없는지 `python -X utf8 -W ignore tools/qa/screen_features.py "<구역 이름>" --data <준비물> --as admin --urls <주소 목록>` 으로 맞춰 본다. '새 위치' 칸은 '주소'와 '뒤에서 도는 일' 절만 빈칸 없이 채운다. 나머지 절은 견주기 장면에서 빠뜨린 것이 없는지 맞춰 보는 목록이다.
+1. **경계와 기능 목록.** 이 구역의 파일은 `python -X utf8 tools/qa/areas.py --list "<구역 이름>"` 으로 뽑는다. 목록은 `python -X utf8 tools/qa/feature_list.py "<구역 이름>" --out docs/plans/areas/<구역>.md` 로 만들고, 실제 화면에 있는데 빠진 것이 없는지 `python -X utf8 -W ignore tools/qa/screen_features.py "<구역 이름>" --data <준비물> --as admin --urls <주소 목록>` 으로 맞춰 본다. 처음에는 '주소'와 '뒤에서 도는 일' 절의 '새 위치' 칸만 채운다. 어디로 옮길지 정하는 데 쓴다. 나머지 칸은 새 코드를 다 쓴 뒤 6번에서 채운다.
 2. **준비물이 가장 먼저다.** 견주기 도구가 읽는 표 `tools/qa/profiles/<구역>.py`(쓰는 법은 `tools/qa/area_profiles.py` 맨 위), 자료 심기(`tools/qa/fixtures/`), 주소와 누를 장면(`tools/qa/urls/`), 시험 목록 `tools/qa/test_lists/<구역>.txt`, 시험이 옛 자리와 새 자리를 고르는 표(`tests/support/<구역>_paths.py`). 옛 코드끼리 견줘 다른 것이 0 이고 **빈 장면이 없는지** 본다. 아무것도 못 누른 장면은 '같음'이 아니라 실패다.
 3. **바탕.** `foms/core/` 에 모자란 것, 구역의 빈 틀, `foms/platform/new_areas.py`, `vite.config.mjs` 의 엔트리. 한 사람이 한 번에 한다(여럿이 함께 고치는 파일이다). `foms/core` 는 `foms/web` 과 `foms/api` 를 부르지 못하니, 거기 있는 것이 필요하면 본체를 아래로 옮기고 옛 자리가 불러오게 한다. 준비물과 바탕을 나눠 만들었으면 바탕 → 시험 표 → 견주기 표 차례로 합쳐 한 번에 올린다(도구 시험이 표마다 새 구역 폴더와 시험 목록이 있는지 본다).
 4. **새 코드.** 옛 코드 1,000줄 안팎(화면 하나의 서버 · 템플릿 · CSS · TS)을 일꾼 하나에게 준다. 더 잘게 나누면 합치는 일이 더 커진다. 여럿이 함께 만들 때 `routes/__init__.py` 는 바탕에서 다 만들어 두고, `main.ts` · `main.css` · 시험 표에는 일꾼이 넣을 줄만 보고하면 메인이 모아 넣는다. 기준은 `python -X utf8 tools/qa/clean_area.py <구역>`.
 5. **시험이 정말 잡는지.** 만든 일꾼이 그 자리에서 코드를 일부러 틀리게 바꿔 시험이 빨개지는지 본다: `tools/qa/wrong_copies.py make <목록> <파일…>` → `… try <목록> --area <구역>`. 돈 · 권한 · 저장 · 날짜 · 개인정보 가리기부터. 나중에 몰아서 하면 같은 일을 두 번 한다.
-6. **견주기.** 다섯 가지를 모두 한다.
+6. **견주기.** 여섯 가지를 모두 한다.
    - 답 · 화면 모양 · 눌러 본 결과: `python -X utf8 tools/qa/compare_area.py <구역> <사본 폴더> all`(GitHub 에서 나눠 돈다). 사본은 `git clone --shared <작업 폴더> <새 폴더>` 로 뜬다. 작업 폴더를 그대로 주면 도구가 거절한다. 커밋하지 않은 파일까지 공개되기 때문이다. 새 화면에서 일부러 뺀 부분은 표의 `ScreenRun` 에 `without` 으로 적으면 양쪽에서 지우고 견준다.
    - 시험을 옛 코드로 한 번, 새 코드로 한 번: `tools/qa/area_tests.py <구역>`.
    - 나란히 붙인 그림: `tools/qa/side_by_side.py <구역> <그림 폴더>`.
    - 스위치를 바꾸는 순간 열려 있던 탭: `tools/qa/switch_moment.py <구역>`.
    - 배포 전에 열어 둔 탭: `tools/qa/open_tabs.py <운영 커밋> <올릴 커밋>`.
+   - 빠진 기능: 위의 견주기는 장면에 나온 것만 본다. 장면에 한 번도 안 나온 기능은 기능 목록으로 찾는다. `python -X utf8 -W ignore tools/qa/feature_seen.py <구역> --out <폴더>/<구역>` 으로 새 화면에 나온 것을 모으고(완료 40분, 정산 1시간 반), `python -X utf8 -W ignore tools/qa/feature_match.py <구역> --seen <폴더>/<구역> --write` 로 목록의 '새 위치'와 '확인' 칸을 채운다. 도구가 못 채운 줄은 옛 코드와 새 코드를 읽어 손으로 적고, 정말 없는 기능이면 새 코드에 넣는다. **이 도구의 종료 코드가 0 이 되기 전에는 운영에서 켜지 않는다**(빈칸이 없다는 뜻이다). '확인' 칸은 그 장면에 나왔다는 뜻이지 눌러 봤다는 뜻은 아니다. 누르는 자리는 누르기 묶음에 있는지 따로 본다.
 7. **검토.** reviewer(Opus)에게 코드만 주고 내 결론은 주지 않는다. 돈 · 저장 · 권한이 걸리면 Fable 검토를 한 번 더 붙인다.
 8. **스테이징.** 4절의 차례대로 올린 뒤 `tools/qa/stage_same.py <구역> both --out <저장소 밖 폴더>` 로 스테이징의 자료에서 한 번 더 견준다. 도는 동안에는 스테이징을 보는 사람 모두가 새 화면을 본다. 받은 내용에는 손님 정보가 있으니 다 보면 바로 지운다.
 9. **적기.** 계획서의 작업표와 견준 결과, `docs/AI_STATUS.md`. 옛 결함은 고치지 않고 그대로 옮긴 뒤 목록으로 따로 말씀드린다. 고칠지는 사장님이 정하신다.

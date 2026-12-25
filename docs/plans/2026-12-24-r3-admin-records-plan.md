@@ -9,7 +9,7 @@
 2. 그래서 이번에는 **화면과 주소만** 새로 짓는다. 기록을 남기는 도구(2,096줄)와 운영 명령 승인 도구(1,079줄)는 옮기지 않고 공용 틀(21번) 차례로 넘긴다.
 3. 구역 파일은 56개 10,778줄이다(`areas.py --list` 로 셈). 경계를 다시 정하면 새로 짓는 것은 옛 코드 6,400줄쯤이다.
 4. 스위치는 셋으로 나눈다: `records`(기록 보기) · `operations`(운영 점검) · `company_admin`(회사 관리). 앞의 둘은 저장이 거의 없고, 셋째는 계정과 권한을 저장한다.
-5. 작업은 모두 18개다: 경계 1 · 준비물과 시험 2 · 바탕 1 · 새 코드 7 · 비교 3 · 켜기 3 · 정리 1 (6절).
+5. 작업은 모두 19개다: 경계 1 · 준비물과 시험 2 · 바탕 1 · 새 코드 7 · 비교 4 · 켜기 3 · 정리 1 (6절).
 6. 운영은 기록 보기 → 운영 점검 → 회사 관리 차례로 켠다. 스위치 화면(`/admin/area-switches`)은 어느 스위치 뒤에도 두지 않는다.
 
 ## 1. 구역 경계
@@ -151,16 +151,16 @@
 - 답이 HTML 인 주소는 `compare_area.py` 와 `stage_same.py` 가 '화면 HTML' 로 따로 센다(확인). 새 틀로 그려 늘 다르기 때문이다. 내려받는 CSV 와 `/admin/api/…` 의 답은 '내용'으로 세니, 거기서 나온 다름은 까닭을 끝까지 찾는다. HTML 이 달라도 새 코드가 SQL 을 더 부르면 '다름 SQL' 이 따로 한 줄 나온다.
 - 지금 있는 시험(주소 글자로 센 것 — 확인): 보안 로그 35 · 사용자 23 · 측정 5 · 파일 열람 4 · 어긋남 점검 4. 백업 상태 · 승인 화면 · 메뉴 저장 · 변경 기록은 0 이라 R3-b2 에서 먼저 만든다.
 
-## 6. 작업 목록 (모두 18개)
+## 6. 작업 목록 (모두 19개)
 
 끝났다는 기준의 줄임말: [앱] `python -c "import app; print(\"APP_OK\")"` · [깨끗] `python -X utf8 tools/qa/clean_area.py <구역>` 종료 0 · [시험] `FOMS_NEW_AREAS=<구역> python -m pytest <파일> -q` · [틀림] 코드를 일부러 틀리게 고쳐 시험이 빨개지는 것을 본 뒤 되돌림(권한 · 저장 · 날짜 · 개인정보 가리기 차례로, 본 것을 보고에 적는다) · [빌드] `npm run build` 와 `npm test` · [비교] `before_after.py` 에서 다른 것 0 · [화면] `same_styles.py` 에서 다른 것 0.
-새 코드를 옛 코드와 견주는 방법은 지침서 3절 6번의 다섯 가지가 정본이다. [비교]와 [화면]은 그 첫째에 들어 있고 `compare_area.py` 가 함께 돌린다. 옛 코드끼리 견줄 때(R3-b1)는 두 도구를 바로 돌린다. `compare_area.py` 는 늘 한쪽에 새 코드를 켠다. 이 도구에는 `git clone --shared` 로 뜬 사본을 준다. 작업 폴더를 그대로 주면 거절한다.
+새 코드를 옛 코드와 견주는 방법은 지침서 3절 6번의 여섯 가지가 정본이다. [비교]와 [화면]은 그 첫째에 들어 있고 `compare_area.py` 가 함께 돌린다. 옛 코드끼리 견줄 때(R3-b1)는 두 도구를 바로 돌린다. `compare_area.py` 는 늘 한쪽에 새 코드를 켠다. 이 도구에는 `git clone --shared` 로 뜬 사본을 준다. 작업 폴더를 그대로 주면 거절한다.
 새 코드와 견주면 화면이 같아도 '다름'으로 나오는 것이 둘 있다(`compare_area.py` 맨 위). 화면 주소의 HTML(새 틀로 그려서 늘 다르다)과 CSS 규칙 목록(요소마다 잰 모양은 모두 같을 때)이다. [비교]와 [화면]의 0 은 이 둘을 빼고 센 것이다.
 새 코드 작업은 모두 [앱] · [깨끗] · [틀림] 을 함께 채운다. 화면 코드는 크롬 80 · 사파리 14 에 있는 기능만 쓰고, `startScreen` 으로 시작하며, 다른 구역의 화면 코드를 부르지 않는다. 옛 결함은 고치지 않고 8절에 더한다.
 
 | 번호 | 할 일 | 만드는 · 고치는 파일 | 끝났다는 기준 | 앞선 작업 | 누구 |
 |---|---|---|---|---|---|
-| R3-a1 | 경계를 도구에 옮긴다. 1절대로 넣고 빼고, 기능 목록을 다시 뽑고, '주소'와 '뒤에서 도는 일' 절의 '새 위치' 칸을 채운다(나머지 절은 앞선 두 구역처럼 비워 둔다. 옮길 자리는 3절과 4-2 의 표에 있다). 새 폴더 셋(`foms/areas/` · `frontend/` · `templates/` 아래의 `records` · `operations` · `company_admin`)을 이 구역으로 세는 줄을 `AREAS` 맨 앞에 더한다(꼴: `^(?:foms/areas|frontend|templates)/(?:records|operations|company_admin)/`). 지금은 `operations/service/drift.py` 나 `records/routes/changes.py` 가 공용 틀로 세어진다. 한 파일에 섞인 곳은 1절의 표로 나눈다 | `tools/qa/areas.py` · 기능 목록 · 이 계획 1절 | `areas.py --list` 에 1절에서 넣기로 한 파일이 모두 있고 빼기로 한 파일은 없다 · 한 파일에 섞인 곳마다 어느 함수가 이 구역 것인지 1절 표에 적혀 있고 지금 코드와 맞다 · 두 절의 '새 위치'에 빈칸이 없다 · `area_of` 에 3절 표의 새 파일 이름을 넣으면 모두 이 구역이 나온다 | — | fixer(Sonnet) medium |
+| R3-a1 | 경계를 도구에 옮긴다. 1절대로 넣고 빼고, 기능 목록을 다시 뽑고, '주소'와 '뒤에서 도는 일' 절의 '새 위치' 칸을 채운다(옮길 자리는 3절과 4-2 의 표에 있다. 나머지 칸은 R3-d3 다음에 도구가 채운다). 새 폴더 셋(`foms/areas/` · `frontend/` · `templates/` 아래의 `records` · `operations` · `company_admin`)을 이 구역으로 세는 줄을 `AREAS` 맨 앞에 더한다(꼴: `^(?:foms/areas|frontend|templates)/(?:records|operations|company_admin)/`). 지금은 `operations/service/drift.py` 나 `records/routes/changes.py` 가 공용 틀로 세어진다. 한 파일에 섞인 곳은 1절의 표로 나눈다 | `tools/qa/areas.py` · 기능 목록 · 이 계획 1절 | `areas.py --list` 에 1절에서 넣기로 한 파일이 모두 있고 빼기로 한 파일은 없다 · 한 파일에 섞인 곳마다 어느 함수가 이 구역 것인지 1절 표에 적혀 있고 지금 코드와 맞다 · 두 절의 '새 위치'에 빈칸이 없다 · `area_of` 에 3절 표의 새 파일 이름을 넣으면 모두 이 구역이 나온다 | — | fixer(Sonnet) medium |
 | R3-b1 | 준비물 · 주소 목록 여덟 · 견주기 표 셋 · 눌러 보는 묶음을 만든다(5절). 옛 코드끼리 견줘 다른 것이 0 이고 빈 장면이 없는지 본다 | `tools/qa/fixtures/admin_records.py` · `tools/qa/urls/` 여덟 · `tools/qa/profiles/` 셋 · `tools/qa/behave/` | 옛 대 옛 [비교] · [화면] 0, `screen_features.py` 0, 5절 갈래마다 장면이 있다 | a1 | fixer(Opus) high |
 | R3-b2 | 시험 표 셋과 시험 목록 셋을 만들고 지금 있는 시험을 표로 돌린다. 시험이 없는 넷(백업 상태 · 승인 · 메뉴 저장 · 변경 기록)과 1절 '지켜야 할 것'을 옛 코드에 대고 시험으로 고정한다. 측정은 가짜 Redis 를 끼워 받기부터 보고까지 보는 시험을 더한다(7절 작은 시험 3). 서명이 맞는 백업 심박이 설정 줄에 남기는 값도 시험으로 본다(5절). 메뉴 저장 시험은 `monkeypatch.chdir(tmp_path)` 로 임시 폴더에서 돌린다. 저장소의 파일을 고쳐 쓰기 때문이다(5절) | `tests/support/{records,operations,company_admin}_paths.py` · `tools/qa/test_lists/` 셋 · 새 시험(자리는 시범을 따른다) | 옛 코드로 모두 초록, 지켜야 할 것마다 시험 이름이 있다 | a1 | fixer(Opus) high |
 | R3-c0 | 바탕. 4-3 을 만들고 세 구역의 빈 틀을 놓는다: 폴더 · 3절 표대로 나눈 `routes/` 파일과 그것을 모으는 `routes/__init__.py` · `new_areas.py` 세 줄 · `vite.config.mjs` 엔트리와 그 엔트리가 가리키는 빈 `main.ts` · `main.css`. 빈 표는 `NEW_VIEWS = MappingProxyType({})` 로 적는다(`{}` 는 `clean_area.py` 가 '모듈 전역에 자료를 담는다'로 막는다. 확인). 스위치 화면의 endpoint 가 어느 `NEW_VIEWS` 에도 없다는 시험을 단다. 감사 범위 도구가 새 구역의 저장 주소까지 셈에 넣게 고친다(7절 작은 시험 1). 뒤에 옮기는 구역도 이것으로 지킨다 | `foms/core/{auth,settings,cache}.py` · `foms/web/auth/routes.py` · `foms/services/order_draft_attachments.py` · `foms/api/erp_order_draft.py` · `foms/web/admin/sent_unregistered_drafts.py` · 세 구역의 빈 틀 · `foms/platform/new_areas.py` · `vite.config.mjs` · `tools/harness/audit_coverage_scan.py` · `tests/domains/test_audit_coverage_inventory.py` | [앱] · [깨끗] core 와 새 구역 셋 · [빌드] · [틀림] · 스위치 셋이 스위치 화면에 보인다 · 새 코드에서 기록을 일부러 빼면 감사 범위 시험이 빨개진다(`roles_required` 를 단 주소도) | a1 | fixer(Opus) high |
@@ -171,10 +171,11 @@
 | R3-c5 | 관리자 홈 · 메뉴 저장 · 미등록 초안 · 팀 메뉴 | 3-3 의 첫째 ~ 셋째 줄 | [시험] · [빌드] · [비교] · [화면] 0. '메뉴 관리' 탭을 빼기로 하셨으면 관리자 홈 장면만 따로 `ScreenRun` 하나로 두고 `without=("#adminTabs", "#adminTabContent")` 를 적어 나머지가 0 인지 본다. 이때 `company_admin` 표의 `page` 는 `/admin/users` 로 적고(사용자 목록이 `dist/company-admin.js` 를 싣는다), 관리자 홈은 `shots` · `presses` · `stage_steps` · `root` 에서 빼서 그 `ScreenRun` 하나로만 본다. `POST /admin/update_menu` 는 새 표에 넣지 않는다. 스위치를 켜도 옛 코드가 답하고, R3-f1 에서 옛 코드와 함께 없앤다 | b1 · b2 · c0 · 10절 1번의 답 | fixer(Sonnet) high |
 | R3-c6 | 사용자 목록 · 추가 · 승인 · 거절 · 재설정 처리 · 지우기 | 3-3 의 `routes/users.py` · `service/user_form.py` · `user_requests.py` · `user_removal.py` · `queries/users.py` · `users.html` · `user_add.html` · `css/users.css` | [시험] · [빌드] · [비교] · [화면] 0(PC · 휴대폰). 마지막 관리자 · 자기 자신 · 걸린 자료를 [틀림] 으로 본다 | b1 · b2 · c0 | fixer(Opus) high |
 | R3-c7 | 사용자 고치기 | `routes/user_edit.py` · `service/user_save.py` · `menu_choice_form.py` · `user_edit.html` · `users/menu-choice.ts` | 위와 같다. `--must-run` 으로 돌지 않은 갈래가 없다 | c6 | fixer(Opus) high(모자라면 올린다) |
-| R3-d1 | 기록 보기 비교: 지침서 3절 6번의 다섯 가지 · 계정 넷의 거절 장면 | 고치지 않는다(보고만) | 다른 것 0, 보고에 본 장면 수를 적는다 | c1 · c2 | reviewer(Opus) high |
+| R3-d1 | 기록 보기 비교: 지침서 3절 6번의 여섯 가지(빠진 기능은 R3-d3 다음에 한 번에) · 계정 넷의 거절 장면 | 고치지 않는다(보고만) | 다른 것 0, 보고에 본 장면 수를 적는다 | c1 · c2 | reviewer(Opus) high |
 | R3-d2 | 운영 점검 비교: 위와 같고 바깥에서 읽는 보고 주소 셋을 더 본다. 스테이징에서는 '모두'로 켜고 본다(2절) | 〃 | 〃 | c3 · c4 | reviewer(Opus) high |
 | R3-d3 | 회사 관리 비교: 위와 같고 저장 뒤 DB 모든 줄 · 남은 기록 · 휴대폰 크기를 더 본다 | 〃 | 〃. Fable 검토를 한 번 더 붙인다(계정 · 권한) | c5 · c6 · c7 | reviewer(Opus) high → planner(Fable) high |
-| R3-e1 | 기록 보기를 켠다(9절 차례) | 스위치 값만 | 운영 '모두'로 이틀 탈 없음 | d1 | 총괄 |
+| R3-d4 | 기능 목록의 빈칸을 모두 채운다. 덩이마다 `feature_seen.py` 로 모은 뒤 `feature_match.py records operations company_admin --list admin-records --seen <폴더> --write` 를 한 번에 돌린다(목록이 하나라 셋을 함께 적어야 빈칸이 0 이 된다. 도구는 폴더 둘까지만 돌려 봤다). 못 채운 줄은 옛 코드와 새 코드를 읽어 손으로 적고, 없는 기능이면 새 코드에 넣는다 | `docs/plans/areas/admin-records.md` | 같은 명령을 `--write` 없이 돌려 종료 0. 새 코드에 없는 기능은 '메뉴 관리' 탭처럼 빼기로 하신 것뿐이다 | d1 ~ d3 | fixer(Opus) high |
+| R3-e1 | 기록 보기를 켠다(9절 차례) | 스위치 값만 | 운영 '모두'로 이틀 탈 없음 | d1 · d4 | 총괄 |
 | R3-e2 | 운영 점검을 켠다. 켜기 전에 백업 상태 화면의 마지막 심박 시각과 측정 보고의 수를 적어 두고, '모두'로 켠 다음 날 아침에 심박이 새로 왔는지 · 수가 늘었는지 본다 | 스위치 값만 | 〃 | d2 · e1 | 총괄 |
 | R3-e3 | 회사 관리를 켠다. 켜기 전에 스테이징에서 '모두'로 켠 채 스위치 화면에서 되돌려 본다 | 스위치 값만 | 운영 '모두'로 나흘 탈 없음 | d3 · e2 | 총괄 |
 | R3-f1 | 옛 코드를 지우고, 다른 구역이 부르는 옛 자리는 새 service 를 가리키는 한 줄로 바꾸고, 시험 표의 옛 자리를 걷는다 | 3절의 옛 파일 · `tests/support/*_paths.py` | `PARTIAL` 값 없이 [시험] 초록 · `open_tabs.py` 0. 스위치 화면이 기대는 것(옛 틀 · `area_switch.py`)은 남아 있다 | e1 ~ e3 | fixer(Sonnet) medium + reviewer(Opus) high |
@@ -185,8 +186,9 @@
 2. R3-b1 ∥ R3-b2 ∥ R3-c0. 고치는 파일은 겹치지 않지만 서로 기댄다. 도구 시험(`tests/harness/test_area_tools.py`)이 표마다 새 구역 폴더(c0)와 시험 목록(b2)이 있는지 보기 때문이다. c0 → b2 → b1 차례로 합치고, 셋을 다 합친 뒤 한 번에 올린다. `area_tests.py` 도 셋이 합쳐진 뒤에야 돈다
 3. R3-c1 ∥ R3-c2 ∥ R3-c3 ∥ R3-c4 ∥ R3-c5 ∥ R3-c6 → R3-c7 (여섯을 함께 돌려도 된다. c7 만 c6 뒤)
    - 같은 덩이의 작업이 함께 손대는 파일은 셋이다: `main.ts` · `main.css` · `tests/support/<구역>_paths.py`. 일꾼은 자기 사본에서 자기 줄만 넣어 돌려 보고 그 줄을 보고에 적는다. 총괄이 합칠 때 모아 넣는다. `routes/__init__.py` 는 c0 이 다 만들어 두므로 손대지 않는다
-4. R3-d1 ∥ R3-d2 → R3-e1 → R3-e2. 그동안 R3-d3 → R3-e3
-5. R3-f1 (덩이마다 자리 잡은 뒤 한 번에)
+4. R3-d1 ∥ R3-d2 ∥ R3-d3 → R3-d4. 여기까지가 만들기 창의 일이다
+5. R3-e1 → R3-e2 → R3-e3 (켜기 창)
+6. R3-f1 (덩이마다 자리 잡은 뒤 한 번에. 지우기 창)
 
 ## 7. 위험한 곳과 막는 방법
 
