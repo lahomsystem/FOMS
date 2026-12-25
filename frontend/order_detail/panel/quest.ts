@@ -1,136 +1,114 @@
-/** 할 일 표시와 승인. */
+/** 할 일을 승인한다. */
+import { shell } from '../../shell/bridges/shell';
+import { ask } from '../../shell/hub';
 import { STAGE_LABELS, TEAM_LABELS, label } from './core';
+import { needed } from './needed';
+import type { OrderId } from './types';
 
-function renderBadges(alerts) {
-          const a = alerts || {};
-          const out = [];
-          if (a.urgent) out.push('<span class="badge bg-danger me-1">긴급</span>');
-          if (a.drawing_overdue) out.push('<span class="badge bg-danger me-1">도면48h</span>');
-          if (a.measurement_d4) out.push('<span class="badge bg-warning text-dark me-1">실측D-4</span>');
-          if (a.construction_d3) out.push('<span class="badge bg-warning text-dark me-1">시공D-3</span>');
-          if (a.production_d2) out.push('<span class="badge bg-warning text-dark me-1">생산D-2</span>');
-          return out.join('') || '<span class="text-muted small">경보 없음</span>';
-        }
+interface ApproveAnswer {
+  success?: boolean;
+  code?: string;
+  message?: string;
+  error?: string;
+  /** 확인은 적었지만 보류나 AS 때문에 완료로 넘어가지 못했다. */
+  completion_blocked?: { message: string };
+  retransitioned?: boolean;
+  auto_transitioned?: boolean;
+  next_stage?: string;
+  all_approved?: boolean;
+  missing_teams?: string[];
+}
 
-// 승인 버튼 공통 전처리: 서버가 준 확인 문구(data-confirm)가 있으면 묻고, 연타를 막기 위해
-// 버튼을 잠근다. 고객 컨펌 승인은 이제 단계 전이(→생산)라 실수 클릭이 되돌리기 어렵다.
-function beginQuestApprove(btn) {
-  if (btn && btn.disabled) return false;
-  const confirmText = btn && btn.dataset ? btn.dataset.confirm : '';
-  if (confirmText && !window.confirm(confirmText)) return false;
-  if (btn) btn.disabled = true;
+interface Approval {
+  url: string;
+  method: 'POST';
+  headers: Record<string, string>;
+  body: { team?: string };
+}
+
+/** 관리자 강제 진행 창(다른 구역이 내놓는다). */
+interface AdminOverride {
+  retry?: (request: Approval & { code: string; message: string }) => Promise<{ ok?: boolean; data?: ApproveAnswer | null } | null>;
+}
+
+/** 다음 단계로 넘어가는 승인은 되돌리기 어려워 먼저 묻고, 두 번 눌리지 않게 단추를 잠근다. */
+function beginQuestApprove(btn: HTMLButtonElement): boolean {
+  if (btn.disabled) return false;
+  const question = btn.dataset.confirm;
+  if (question && !window.confirm(question)) return false;
+  btn.disabled = true;
   return true;
 }
 
-/**
- * 업무 게이트 거부를 관리자 강제 진행으로 한 번만 다시 보낸다(ADMIN-OVERRIDE-01).
- * 뚫렸으면 새 응답을, 아니면 null 을 돌려주고 호출부가 원래 오류를 띄운다.
- */
-async function punchQuestApprove(orderId, body, data) {
-  const ctl = window.FomsAdminOverride;
-  if (!ctl || typeof ctl.retry !== 'function') return null;
-  const again = await ctl.retry({
-    url: `/api/orders/${orderId}/quest/approve`,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: body,
-    code: (data && data.code) || '',
-    message: (data && (data.message || data.error)) || ''
+/** 막힌 승인을 관리자가 까닭을 적고 한 번만 다시 보낸다. 그래도 안 되면 null 이다. */
+async function punchQuestApprove(approval: Approval, refused: ApproveAnswer): Promise<ApproveAnswer | null> {
+  const again = await ask<AdminOverride>('FomsAdminOverride')?.retry?.({
+    ...approval, code: refused.code || '', message: refused.message || refused.error || ''
   });
-  return (again && again.ok && again.data && again.data.success) ? again.data : null;
+  return again?.ok && again.data?.success ? again.data : null;
 }
 
-function failQuestApprove(btn, data) {
-  if (btn) btn.disabled = false;
-  const detail = data && data.code ? ' (' + data.code + ')' : '';
-  alert('처리하지 못했습니다: ' + ((data && (data.message || data.error)) || '알 수 없는 오류') + detail);
+function failQuestApprove(btn: HTMLButtonElement, refused: ApproveAnswer): void {
+  btn.disabled = false;
+  const code = refused.code ? ` (${refused.code})` : '';
+  alert(`처리하지 못했습니다: ${refused.message || refused.error || '알 수 없는 오류'}${code}`);
 }
 
-export async function approveQuestTeam(orderId, team, btn) {
+/** 승인한 뒤 알릴 말. 아직 승인할 팀이 남았으면 undefined 다. */
+function doneMessage(answer: ApproveAnswer): string | undefined {
+  if (answer.completion_blocked) return answer.completion_blocked.message;
+  if ((answer.retransitioned || answer.auto_transitioned) && answer.next_stage) {
+    return `${label(STAGE_LABELS, answer.next_stage, answer.next_stage)} 단계로 넘겼습니다`;
+  }
+  return answer.all_approved ? '기록했습니다' : undefined;
+}
+
+function teamsLeftMessage(answer: ApproveAnswer): string {
+  const teams = needed(answer.missing_teams, 'missing_teams').map((team) => label(TEAM_LABELS, team, team));
+  return `기록했습니다 — 남은 팀: ${teams.join(', ')}`;
+}
+
+function say(message: string): void {
+  const flash = ask<(text: string) => void>('fomsFlashToast') ?? alert;
+  flash(message);
+}
+
+async function sendApproval(approval: Approval): Promise<ApproveAnswer> {
+  const { url, method, headers, body } = approval;
+  const response = await fetch(url, { method, headers, body: JSON.stringify(body) });
+  return response.json();
+}
+
+async function approve(orderId: OrderId, body: Approval['body'], btn: HTMLButtonElement, tell: (answer: ApproveAnswer) => void): Promise<void> {
   if (!beginQuestApprove(btn)) return;
+  const approval: Approval = {
+    url: `/api/orders/${orderId}/quest/approve`, method: 'POST', headers: { 'Content-Type': 'application/json' }, body
+  };
   try {
-    const res = await fetch(`/api/orders/${orderId}/quest/approve`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ team: team })
-    });
-    let data = await res.json();
-
-    if (!data.success) {
-      const punched = await punchQuestApprove(orderId, { team: team }, data);
-      if (!punched) {
-        failQuestApprove(btn, data);
-        return;
-      }
-      data = punched;
+    const first = await sendApproval(approval);
+    const answer = first.success ? first : await punchQuestApprove(approval, first);
+    if (!answer) {
+      failQuestApprove(btn, first);
+      return;
     }
-
-    if (window.FOMS_ERP_SHELL && typeof window.FOMS_ERP_SHELL.invalidatePrimaryNavFragmentCache === 'function') {
-      window.FOMS_ERP_SHELL.invalidatePrimaryNavFragmentCache();
-    }
-
-    let _toastMsg;
-    if (data.completion_blocked) {
-      // CS 확인은 기록됐지만 보류·AS 등으로 완료에 못 간 경우 — 서버 문구 그대로.
-      _toastMsg = data.completion_blocked.message;
-    } else if ((data.retransitioned || data.auto_transitioned) && data.next_stage) {
-      _toastMsg = label(STAGE_LABELS, data.next_stage, data.next_stage) + ' 단계로 넘겼습니다';
-    } else if (data.all_approved) {
-      _toastMsg = '기록했습니다';
-    } else {
-      const missingTeams = data.missing_teams.map(t => label(TEAM_LABELS, t, t)).join(', ');
-      _toastMsg = '기록했습니다 — 남은 팀: ' + missingTeams;
-    }
-    if (window.fomsFlashToast) { window.fomsFlashToast(_toastMsg); } else { alert(_toastMsg); }
-
+    shell()?.invalidatePrimaryNavFragmentCache?.();
+    tell(answer);
     window.location.reload();
   } catch (err) {
-    if (btn) btn.disabled = false;
+    btn.disabled = false;
     console.error('승인 실패:', err);
     alert('처리 중 오류가 발생했습니다.');
   }
 }
 
-export async function approveQuestAssignee(orderId, btn) {
-  if (!beginQuestApprove(btn)) return;
-  try {
-    const res = await fetch(`/api/orders/${orderId}/quest/approve`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({})
-    });
-    let data = await res.json();
+export function approveQuestTeam(orderId: OrderId, team: string | undefined, btn: HTMLButtonElement): Promise<void> {
+  return approve(orderId, { team }, btn, (answer) => say(doneMessage(answer) ?? teamsLeftMessage(answer)));
+}
 
-    if (!data.success) {
-      const punched = await punchQuestApprove(orderId, {}, data);
-      if (!punched) {
-        failQuestApprove(btn, data);
-        return;
-      }
-      data = punched;
-    }
-
-    if (window.FOMS_ERP_SHELL && typeof window.FOMS_ERP_SHELL.invalidatePrimaryNavFragmentCache === 'function') {
-      window.FOMS_ERP_SHELL.invalidatePrimaryNavFragmentCache();
-    }
-
-    let _toastMsg;
-    if (data.completion_blocked) {
-      // CS 확인은 기록됐지만 보류·AS 등으로 완료에 못 간 경우 — 서버 문구 그대로.
-      _toastMsg = data.completion_blocked.message;
-    } else if ((data.retransitioned || data.auto_transitioned) && data.next_stage) {
-      _toastMsg = label(STAGE_LABELS, data.next_stage, data.next_stage) + ' 단계로 넘겼습니다';
-    } else if (data.all_approved) {
-      _toastMsg = '기록했습니다';
-    }
-    if (_toastMsg) {
-      if (window.fomsFlashToast) { window.fomsFlashToast(_toastMsg); } else { alert(_toastMsg); }
-    }
-
-    window.location.reload();
-  } catch (err) {
-    if (btn) btn.disabled = false;
-    console.error('승인 실패:', err);
-    alert('처리 중 오류가 발생했습니다.');
-  }
+/** 담당자 승인은 남은 팀을 따지지 않는다. 알릴 말이 없으면 바로 다시 연다. */
+export function approveQuestAssignee(orderId: OrderId, btn: HTMLButtonElement): Promise<void> {
+  return approve(orderId, {}, btn, (answer) => {
+    const message = doneMessage(answer);
+    if (message) say(message);
+  });
 }

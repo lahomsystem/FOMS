@@ -170,5 +170,57 @@
   "USE_DIRECT_UPLOAD": {
     "why": "불러오기만 해서는 화면을 읽지 않게, 시작할 때 directUpload 가 정해 같은 이름으로 내놓는다",
     "test": "tests/frontend/order_detail/d3b-drawing.test.ts::바로 올리기를 껐거나 먼저 정한 값이 있으면 그대로 따른다"
+  },
+  "beginQuestApprove": {
+    "why": "단추를 늘 받으므로 단추가 없을 때의 갈림을 없앴다. 묻기와 잠그기는 같다",
+    "test": "tests/frontend/order_detail/d3c-quest.test.ts::먼저 묻고, 그만두거나 이미 눌렀으면 보내지 않는다"
+  },
+  "punchQuestApprove": {
+    "why": "강제 진행 창을 구역끼리 이름을 주고받는 통로에서 찾고 형을 달았다",
+    "test": "tests/frontend/order_detail/d3c-quest.test.ts::관리자가 까닭을 적으면 한 번 더 보내고 그 답으로 알린다"
+  },
+  "failQuestApprove": {
+    "why": "단추와 답을 늘 받으므로 없을 때의 갈림을 없앴다. 알리는 글은 같다",
+    "test": "tests/frontend/order_detail/d3c-quest.test.ts::막히면 까닭을 알리고 단추를 푼다"
+  },
+  "approveQuestTeam": {
+    "why": "담당자 승인과 똑같던 보내기와 뒷일을 approve 하나로 모았다. 남은 팀 알림만 여기 남는다",
+    "test": "tests/frontend/order_detail/d3c-quest.test.ts::남은 팀이 오지 않으면 팀 승인만 잘못됐다고 알린다"
+  },
+  "approveQuestAssignee": {
+    "why": "팀 승인과 똑같던 보내기와 뒷일을 approve 하나로 모았다",
+    "test": "tests/frontend/order_detail/d3c-quest.test.ts::무엇이 됐는지 서버 답대로 알린다"
+  },
+  "initErpDashboardBoundaryResize": {
+    "why": "너비 손잡이를 구역끼리 이름을 주고받는 통로에서 찾는다. 넘기는 값은 같다",
+    "test": "tests/frontend/order_detail/d3c.test.ts::너비 되돌리기를 누르면 기억해 둔 너비를 지운다"
+  },
+  "fomsErpDashboardInitMain": {
+    "why": "길던 함수를 하는 일마다 파일로 나눴다. 거는 차례와 다시 거는 때는 같다",
+    "test": "tests/frontend/order_detail/d3c.test.ts::새 화면의 단추에 다시 걸고 문서의 클릭 듣기는 한 번만 한다"
+  },
+  "chainUrls": {
+    "why": "형을 달고 목록이 없을 때를 짧게 적었다",
+    "test": "tests/frontend/order_detail/d3c-quest.test.ts::대시보드가 없으면 기다리고, 목록이 없으면 알린 뒤 다음 화면에서 또 찾는다"
+  },
+  "loads": {
+    "why": "불러오기만 해서는 창을 건드리지 않게 함수로 바꿨다. 창에 두는 이름은 같다",
+    "test": "tests/frontend/order_detail/d3c-quest.test.ts::한꺼번에 차례대로 넣고 모두 끝나야 다 실은 것으로 친다"
+  },
+  "loadScript": {
+    "why": "형을 달고, 이미 싣는 파일인지 보는 줄을 합쳤다",
+    "test": "tests/frontend/order_detail/d3c-quest.test.ts::하나가 실패하면 다음에 그 파일만 새 주소로 다시 넣는다"
+  },
+  "hasDashboardRoot": {
+    "why": "같은 요소를 두 번 찾던 것을 한 번으로 줄였다",
+    "test": "tests/frontend/order_detail/d3c-quest.test.ts::대시보드가 없으면 기다리고, 목록이 없으면 알린 뒤 다음 화면에서 또 찾는다"
+  },
+  "ensureBundle": {
+    "why": "싣고 기다리는 일을 loadAll 로 나눴다. 돌려주던 약속은 받는 곳이 없어 뺐다",
+    "test": "tests/frontend/order_detail/d3c-quest.test.ts::하나가 실패하면 다음에 그 파일만 새 주소로 다시 넣는다"
+  },
+  "renderBadges": {
+    "why": "부르는 곳이 없어 옮기지 않았다",
+    "test": "tests/frontend/order_detail/d3c-quest.test.ts::무엇이 됐는지 서버 답대로 알린다"
   }
 }
