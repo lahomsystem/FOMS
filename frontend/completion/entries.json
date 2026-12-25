@@ -1,0 +1,4 @@
+{
+  "screens": { "completion": "main.ts" },
+  "styles": { "completion.css": "main.css" }
+}

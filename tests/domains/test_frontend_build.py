@@ -1,6 +1,9 @@
 """TypeScript 빌드 결과(static/dist)를 부르는 템플릿과 빌드 설정이 서로 맞는지, 다시 빌드할 때를 제대로 아는지 본다."""
+import json
 import os
 import re
+import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -9,16 +12,21 @@ from tools.ops import build_frontend
 
 ROOT = Path(__file__).resolve().parents[2]
 DIST_TAG = re.compile(r"<(?:script|link)[^>]*asset_url\('dist/([\w.-]+)'\)[^>]*>")
-VITE_GROUP = re.compile(r"^const (SHARED_SCRIPTS|SCREEN_SCRIPTS|STYLES) = \{\n(.*?)^\};", re.MULTILINE | re.DOTALL)
-VITE_ENTRY = re.compile(r"'([\w.-]+)': '(frontend/[\w./-]+\.(?:ts|css))'")
+GROUPS = ("shared", "screens", "styles")
+# 빌드 설정의 표 읽기와 이름 검사만 부른다. argv[1] 은 표를 둔 폴더다.
+CHECK_TABLES = ("import { checkNames, readEntries } from './vite.config.mjs';"
+                "try { checkNames(readEntries(process.argv[1])); } catch (e) { console.log(e.message); process.exit(1); }")
 
 
 def _vite_entries() -> dict[str, dict[str, str]]:
-    """빌드 설정의 묶음 이름 → {빌드 파일 이름: 소스}."""
-    config = (ROOT / "vite.config.mjs").read_text(encoding="utf-8")
-    groups = {name: dict(VITE_ENTRY.findall(body)) for name, body in VITE_GROUP.findall(config)}
-    return {name: {built if name == "STYLES" else f"{built}.js": source for built, source in entries.items()}
-            for name, entries in groups.items()}
+    """빌드 표의 칸 → {빌드 파일 이름: 소스}. 표는 frontend/<폴더>/entries.json 이다."""
+    groups: dict[str, dict[str, str]] = {group: {} for group in GROUPS}
+    for table in sorted((ROOT / "frontend").glob("*/entries.json")):
+        for group, files in json.loads(table.read_text(encoding="utf-8")).items():
+            for name, file in files.items():
+                built = name if group == "styles" else f"{name}.js"
+                groups[group][built] = f"frontend/{table.parent.name}/{file}"
+    return groups
 
 
 def _dist_tags() -> list[tuple[str, str]]:
@@ -31,11 +39,11 @@ def _wrong_tags(tags: list[tuple[str, str]], entries: dict[str, dict[str, str]])
     """빌드 설정에 없는 파일을 부르거나, 묶음에 맞지 않게 싣는 태그."""
     def fits(name: str, tag: str) -> bool:
         module = 'type="module"' in tag
-        if name in entries["SHARED_SCRIPTS"]:
+        if name in entries["shared"]:
             return module  # ES 모듈이라 type="module" 이 없으면 안의 이름이 전역으로 샌다
-        if name in entries["SCREEN_SCRIPTS"]:
+        if name in entries["screens"]:
             return " defer" in tag and not module  # 모듈로 실으면 화면을 다시 열 때 돌지 않는다
-        return name in entries["STYLES"] and 'rel="stylesheet"' in tag
+        return name in entries["styles"] and 'rel="stylesheet"' in tag
     return [tag for name, tag in tags if not fits(name, tag)]
 
 
@@ -52,7 +60,7 @@ def test_every_built_file_is_called_by_a_template():
 
 def test_every_vite_entry_has_a_source():
     entries = _vite_entries()
-    assert sorted(entries) == ["SCREEN_SCRIPTS", "SHARED_SCRIPTS", "STYLES"]
+    assert sorted(entries) == sorted(GROUPS)
     assert all(entries.values())
     assert [source for group in entries.values() for source in group.values() if not (ROOT / source).is_file()] == []
 
@@ -73,13 +81,46 @@ def test_wrong_tags_are_caught(tag: str, right: bool):
 
 def test_screen_scripts_run_again_when_loaded_twice():
     """화면 스크립트는 한 덩어리 보통 스크립트여야 셸이 다시 만들 때마다 돈다."""
-    built = [ROOT / "static/dist" / name for name in _vite_entries()["SCREEN_SCRIPTS"]]
+    built = [ROOT / "static/dist" / name for name in _vite_entries()["screens"]]
     if not all(path.is_file() for path in built):
         pytest.skip("화면 코드를 아직 빌드하지 않음: python tools/ops/build_frontend.py")
     for path in built:
         code = path.read_text(encoding="utf-8").strip()
         assert code.startswith('"use strict";'), path.name
         assert not re.search(r"(?:^|[;}])\s*(?:import\s*[\w{*\"'`]|export\s*[{*])", code), path.name
+
+
+def _check_tables(root: Path, tables: dict[str, str]) -> subprocess.CompletedProcess[str]:
+    """root 에 표와 소스를 만들고, 빌드가 쓰는 검사를 node 로 돌린다."""
+    node = shutil.which("node")
+    if node is None or not (ROOT / "node_modules/vite").is_dir():
+        pytest.skip("node 나 화면 패키지가 없음: npm ci")
+    for folder, table in tables.items():
+        _write(root / "frontend" / folder / "main.ts", at=100)
+        (root / "frontend" / folder / "entries.json").write_text(table, encoding="utf-8")
+    return subprocess.run([node, "--input-type=module", "-e", CHECK_TABLES, str(root)],
+                          cwd=ROOT, capture_output=True, encoding="utf-8")
+
+
+def test_right_tables_pass(tmp_path: Path):
+    result = _check_tables(tmp_path, {
+        "shell": '{"shared": {"overlay-fab": "main.ts"}}',
+        "my_tasks": '{"screens": {"my-tasks": "main.ts", "my-tasks-desk": "main.ts"}}',
+    })
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
+@pytest.mark.parametrize(("tables", "reason"), [
+    ({"my": '{"screens": {"my-tasks": "main.ts"}}', "my_tasks": '{"shared": {"my-tasks": "main.ts"}}'}, "겹칩니다"),
+    ({"completion": '{"screens": {"settlement": "main.ts"}}'}, "시작해야 합니다"),
+    ({"completion": '{"screens": {"completionist": "main.ts"}}'}, "시작해야 합니다"),
+    ({"completion": '{"screens": {"completion": "no-such.ts"}}'}, "없습니다"),
+    ({"completion": '{"screen": {"completion": "main.ts"}}'}, "모르는 칸"),
+])
+def test_wrong_tables_stop_the_build(tmp_path: Path, tables: dict[str, str], reason: str):
+    result = _check_tables(tmp_path, tables)
+    assert result.returncode == 1, result.stdout + result.stderr
+    assert reason in result.stdout
 
 
 @pytest.fixture
