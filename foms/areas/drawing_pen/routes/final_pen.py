@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 from dataclasses import dataclass, field
 from typing import Any, Callable, NamedTuple, Optional
 
@@ -18,6 +19,8 @@ from foms.services.error_logging import log_handled_exception
 from foms.services.orders.revision import lock_order_row
 from foms.services.production.drawing_note_write import MAX_INK_BYTES
 from models import Order
+
+logger = logging.getLogger(__name__)
 
 #: ``payload`` 글 상한(검사 전 — 기록 원본 8MB 는 검사가 따로 잰다, 생산 펜과 같은 값). 넘으면 413.
 MAX_PAYLOAD_CHARS = 12_000_000
@@ -179,6 +182,7 @@ def api_order_final_pen_put(order_id: int):
         pen.discard_picture(*made.uploaded)
         return _refused(refusal)
     except Exception:  # noqa: BLE001 — 전달 길의 예기치 못한 실패는 저장됐는지 다시 보고 답한다
+        logger.warning('최종 펜 전달이 도중에 멈춤', exc_info=True)
         return _after_crash(db, order_id, made)
     if not payload.get("success"):
         db.rollback()

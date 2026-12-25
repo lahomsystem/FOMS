@@ -15,9 +15,7 @@ import json
 import pytest
 from PIL import Image, ImageDraw
 
-import foms.api.drawing.final_pen as final_pen_api
 from db import db_session
-from foms.services.orders import final_pen_save
 from models import Order
 from tests.support.drawing_fix_transfer_seed import (  # noqa: F401 — quiet · team 은 픽스처
     CapturingStorage,
@@ -28,6 +26,7 @@ from tests.support.drawing_fix_transfer_seed import (  # noqa: F401 — quiet ·
     sd_of,
     team,
 )
+from tests.support.drawing_pen_paths import final_pen_save, lock_order_row, patch_target
 
 
 def _png(size=(200, 140), *, top_only: bool = False) -> bytes:
@@ -63,14 +62,14 @@ def events() -> list[str]:
 def storage(monkeypatch, events):
     monkeypatch.setenv("FOMS_DRAWING_FINAL_PEN", "1")
     fake = _Storage(events)
-    monkeypatch.setattr("foms.services.orders.final_pen_save.get_storage", lambda: fake)
-    real_lock = final_pen_api.lock_order_row
+    monkeypatch.setattr(final_pen_save, "get_storage", lambda: fake)
+    real_lock = lock_order_row
 
     def lock(db, order_id):
         events.append("lock")
         return real_lock(db, order_id)
 
-    monkeypatch.setattr(final_pen_api, "lock_order_row", lock)
+    monkeypatch.setattr(*patch_target("lock_order_row"), lock)
     return fake
 
 
@@ -127,7 +126,7 @@ def test_failure_before_commit_removes_the_picture(client, quiet, team, storage,
     def boom(*_a, **_k):
         raise RuntimeError("가짜 쓰기 실패")
 
-    monkeypatch.setattr("foms.api.drawing.erp_orders_drawing.execute_single_order_write", boom)
+    monkeypatch.setattr(*patch_target("execute_single_order_write"), boom)
     login(client, team.drawer)
     resp = _put(client, oid, key(oid, "s0"))
     assert resp.status_code == 500
@@ -141,7 +140,7 @@ def test_failure_after_commit_keeps_the_final_picture(client, quiet, team, stora
     def boom(*_a, **_k):
         raise RuntimeError("가짜 알림 실패")
 
-    monkeypatch.setattr("foms.api.drawing.erp_orders_drawing.notify_partner_drawing_ready", boom)
+    monkeypatch.setattr(*patch_target("notify_partner_drawing_ready"), boom)
     login(client, team.drawer)
     resp = _put(client, oid, key(oid, "s0"))
     body = resp.get_json()

@@ -16,7 +16,6 @@ from sqlalchemy.orm.attributes import flag_modified
 
 from db import db_session
 from foms.services.orders.drawing_factory import sheet_factory
-from foms.services.orders.final_pen_save import keep_picked_identity
 from models import Order
 from tests.support.drawing_fix_transfer_seed import (  # noqa: F401 — quiet · team 은 픽스처
     key,
@@ -29,6 +28,7 @@ from tests.support.drawing_fix_transfer_seed import (  # noqa: F401 — quiet ·
     send,
     team,
 )
+from tests.support.drawing_pen_paths import keep_picked_identity
 
 
 def _seed_second_factory(oid: int, by: str) -> None:

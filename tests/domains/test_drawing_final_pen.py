@@ -21,6 +21,7 @@ from db import db_session
 from foms.services.orders.drawing_factory import sheet_factory
 from foms.services.orders.final_drawing_gate import final_drawing_progress, final_upload_keys
 from models import Order
+from tests.support import drawing_pen_paths
 from tests.support.drawing_fix_transfer_seed import (  # noqa: F401 — quiet · team 은 픽스처
     CapturingStorage,
     key,
@@ -36,10 +37,10 @@ from tests.support.drawing_tab_send_pc_helpers import _bar, _inject, _order, _pa
 from tests.support.policy_fixtures import policy_on  # noqa: F401 — fixture
 
 ROOT = Path(__file__).resolve().parents[2]
-JS = ROOT / "static/js/drawing/foms-drawing-final-pen.js"
-ZOOM_JS = ROOT / "static/js/drawing/foms-drawing-final-pen-zoom.js"
-NOTE_JS = ROOT / "static/js/drawing/foms-drawing-final-pen-note.js"
-PEN_PARTIAL = ROOT / "templates/drawing/partials/workbench_final_pen.html"
+JS = ROOT / "static" / drawing_pen_paths.PEN_SCRIPT
+ZOOM_JS = ROOT / "static" / drawing_pen_paths.ZOOM_SCRIPT
+NOTE_JS = ROOT / "static" / drawing_pen_paths.NOTE_SCRIPT
+PEN_PARTIAL = ROOT / "templates" / drawing_pen_paths.PEN_TEMPLATE
 
 
 def _png(size=(200, 140), *, fill=(30, 60, 200, 255), top_only: bool = False) -> bytes:
@@ -60,7 +61,7 @@ def switch_on(monkeypatch):
 def storage(monkeypatch):
     """원본 그림을 가진 가짜 저장소 — 합친 그림도 여기에 올라간다."""
     fake = CapturingStorage()
-    monkeypatch.setattr("foms.services.orders.final_pen_save.get_storage", lambda: fake)
+    monkeypatch.setattr(drawing_pen_paths.final_pen_save, "get_storage", lambda: fake)
     return fake
 
 

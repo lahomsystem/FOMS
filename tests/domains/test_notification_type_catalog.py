@@ -44,6 +44,8 @@ DYNAMIC_SITES = {
     "foms/services/notifications/remake_notice.py": {"REMAKE_REGISTERED", "REMAKE_TO_FACTORY", "REMAKE_MADE"},
     "foms/services/orders/as_drawing_notify.py": {"AS_DRAWING", "AS_DRAWING_REQUEST", "AS_DRAWING_TRANSFERRED",
                                                   "AS_DRAWING_REVISION"},
+    "foms/areas/drawing_as/service/drawing_notify.py": {"AS_DRAWING", "AS_DRAWING_REQUEST", "AS_DRAWING_TRANSFERRED",
+                                                        "AS_DRAWING_REVISION"},
     "foms/services/security/account_requests.py": {"ACCOUNT_SIGNUP", "ACCOUNT_RESET_REQUEST"},
     "foms/services/worker_watchdog.py": {"WORKER_STALLED", "WORKER_RECOVERED"},
 }

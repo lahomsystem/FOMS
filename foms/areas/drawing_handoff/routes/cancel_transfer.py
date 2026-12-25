@@ -81,6 +81,7 @@ def api_order_cancel_transfer(order_id):
                 try:
                     can_cancel = int(latest_transfer.get('by_user_id')) == int(current_user.id)
                 except Exception:  # noqa: BLE001 — 번호를 못 읽으면 취소할 수 없는 것으로 본다
+                    logger.warning('마지막 전달 실행자 번호를 못 읽음', exc_info=True)
                     can_cancel = False
 
         if not can_cancel:

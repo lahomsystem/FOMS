@@ -150,6 +150,7 @@ def perform_drawing_transfer(
             try:
                 s_data = json.loads(order.structured_data)
             except Exception:  # noqa: BLE001 — 옛 기록을 못 읽으면 빈 기록으로 본다
+                logger.warning('주문 기록을 못 읽어 빈 기록으로 봄', exc_info=True)
                 s_data = {}
 
     # 생산·시공 단계 = 도면팀이 보내면 영업 확인 없이 바로 최종(바로 반영).

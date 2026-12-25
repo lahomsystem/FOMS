@@ -1,6 +1,7 @@
 """도면 담당 지정과 수령 확인의 주소."""
 
 import copy
+import logging
 
 from flask import jsonify, request, session
 from sqlalchemy.orm.attributes import flag_modified
@@ -19,6 +20,8 @@ from foms.services.erp_display import _ensure_dict
 from foms.services.erp_policy import can_modify_domain
 from foms.services.error_logging import log_handled_exception
 from models import Order, OrderEvent, User
+
+logger = logging.getLogger(__name__)
 
 
 @login_required
@@ -102,6 +105,7 @@ def api_orders_batch_assign_draftsman():
                 success_count += 1
 
             except Exception as e:  # noqa: BLE001 — 한 건이 막혀도 나머지는 이어 간다
+                logger.warning('도면 담당 일괄 지정에서 한 건이 막힘', exc_info=True)
                 failed_orders.append(f"#{order.id}: {str(e)}")
                 continue
 
@@ -244,4 +248,5 @@ def assign_draftsman_from_payload(order_id, data, user_id):
         return jsonify({'success': True, 'message': f'도면 담당자가 지정되었습니다: {names}'})
 
     except Exception as e:  # noqa: BLE001 — 무엇이 나도 500 으로 답한다
+        logger.warning('도면 담당 지정 실패', exc_info=True)
         return jsonify({'success': False, 'message': str(e)}), 500

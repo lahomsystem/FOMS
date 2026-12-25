@@ -177,6 +177,7 @@ def api_drawing_gateway_upload(order_id):
             }
         })
     except Exception as e:  # noqa: BLE001 — 무엇이 나도 500 으로 답한다
+        logger.warning('도면 파일 올리기 실패', exc_info=True)
         return jsonify({'success': False, 'message': str(e)}), 500
 
 

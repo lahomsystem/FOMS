@@ -13,6 +13,10 @@
 | R19-a1 경계 | 부탁으로 넘김 | `tools/qa/areas.py` 는 전체 총괄 파일이라 고치지 않았다. 아래 '전체 총괄에게 부탁'에 적었다 |
 | R19-c0 빈 틀 | 파이썬만 됨 | 파이썬 폴더 열 개와 스위치 아홉. 화면 틀(`frontend/drawing_*`)은 화면 작업과 함께 넣는다 |
 | R19-m0 파이썬 옮기기 | 됨 | 새 파일 145개. 주소 62개가 모두 새 함수와 이어졌다 |
+| R19-n1 그림 판 서버 | 됨 | 저장 함수를 다섯으로 나눴다. 옛 저장과 26가지 경우로 견줬다. `clean_area.py drawing_pen` 모두 지킴 |
+| AI 도면팀원 서버 | 하는 중 | 표 R19-g1 의 몫 |
+| R19-p1 준비물 | 하는 중 | 첫 몫은 AI 도면팀원 · 그림 판 |
+| R19-p2 시험 표 | 첫 몫 됨 | 덩이마다 시험 목록 아홉, 자리표 둘. 나머지 자리는 `drawing-test-paths.tsv` 에 적어 두었다 |
 | 나머지 | 아직 | 옮긴 그대로라 `clean_area.py` 에 걸리는 것이 많다. 손보는 작업에서 없앤다 |
 
 ## 정한 것과 까닭
@@ -27,6 +31,11 @@
 
 아직 없다.
 
+## 옛 코드를 지울 때 할 일
+
+- 단계 쓰기 고리 `STAGE_WRITE_HOOKS` 는 생산 구역도 함께 쓰는 목록이라 새 코드가 옛 모듈의 것을 그대로 쓴다. 생산 구역과 함께 옮긴다.
+- 밤 작업 `tools/cron/drawing_agent_note.py` 는 옛 `foms.services.drawing_agent_notes` 를 부른다. 스위치를 켜도 옛 코드로 돈다.
+
 ## 옛 코드에서 본 것(고치지 않음)
 
 - `foms.api.drawing.as_drawing` 만 먼저 불러오면 `foms.services.channel_send` 와 서로 물고 돌아 넘어진다. 앱으로 띄우면 괜찮다. 옮긴 새 파일 셋도 똑같다.
@@ -34,14 +43,21 @@
 ## 전체 총괄에게 부탁
 
 - `tools/qa/areas.py`: 도면 규칙이 `request` · `open_` 글자에 걸려 남의 파일을 데려온다(계획서 R19-a1). 새 폴더 열 개도 더해 달라.
-- `tools/qa/in_step.py` · `tools/qa/leave_names.py` · `tests/support/moved_in_place.py` · `foms/core/area.py` 가 `clean/base` 에 없다. 올라오면 장부를 만들고, 함수로 갈아 끼우는 자리의 갈림 줄을 넣겠다.
+
+## 새 코드가 옛 코드와 일부러 다른 것
+
+- 예외를 삼키던 여섯 곳에 기록 한 줄을 더했다(주고받기 다섯 · 그림 판 하나). 기록 없는 예외를 더 늘리지 못하게 막는 시험 때문이다. 답과 저장은 그대로다.
 
 ## 확인 결과
 
-- `same_code.py R19-m0.json`: 옛 함수 · 클래스 999개 가운데 같음 738 · 주석만 다름 161 · 표대로만 다름 44 · 부르는 것이 다름 55 · 다름 1. 상수 573개 가운데 같음 524 · 주석만 다름 47 · 다름 2(위 `__all__` 둘)
-  - '부르는 것이 다름' 55의 뿌리는 모두 `logger` 하나다. 파일을 나누면서 로거가 파일마다 생겼는데, 표는 `logger` 를 한 가지로만 적을 수 있어 표에 담지 못했다. 바뀌는 것은 기록에 찍히는 모듈 이름뿐이다.
-  - '다름' 1(`api_order_transfer_drawing`)은 함수 안의 import 를 파일 위로 올린 것이다.
-- `clean_area.py` 에 걸린 줄: as 19 · base 26 · confirm 45 · detail 21 · fix 12 · handoff 46 · wizard 57 · workbench 21(합 247, 옮긴 직후에는 442). `drawing_agent` · `drawing_pen` 은 손보는 중이라 따로 잰다. 남은 것은 거의 긴 함수, 같은 코드, 까닭 없는 `noqa` 다.
-- `pytest test_rev_99.py test_new_areas.py`: 74 passed
+- `same_code.py R19-m0.json`: 옛 함수 · 클래스 999개 가운데 같음 718 · 주석만 다름 173 · 표대로만 다름 42 · 부르는 것이 다름 53 · 다름 13. 상수 573개 가운데 같음 522 · 주석만 다름 48 · 다름 2 · 없어짐 1(`STAGE_WRITE_HOOKS`, 위에 적었다)
+  - '부르는 것이 다름'의 뿌리는 `logger` 하나다. 바뀌는 것은 기록에 찍히는 모듈 이름뿐이다.
+  - '다름' 13은 함수 안의 import 를 파일 위로 올린 것, 위에 적은 기록 한 줄, 환경 값을 `env_text` 로 읽게 한 것 하나, 나눈 저장 함수 하나다.
+- `in_step.py`: 옛 코드와 새 코드가 맞습니다
+- `clean_area.py` 에 걸린 줄: agent 11 · pen 0 · as 10 · base 16 · confirm 25 · detail 10 · fix 8 · handoff 27 · wizard 45 · workbench 17
 - `ruff check .`: All checks passed / `import app`: APP_OK
-- `smoke_select.py --run`: 도는 중. 80% 까지 실패가 한 건 보였고, 끝나면 무엇인지 확인해 적는다
+- `smoke_select.py --run`: 14 failed, 14058 passed, 146 skipped. 실패를 하나씩 살폈다.
+  - 바탕에서도 똑같이 나는 것 5: `test_settlement_channel_export_scope.py::test_stopping_partway_closes_the_database_cursor`, `test_mockup_compare_fill.py::test_outside_lets_only_look_files_through` 넷
+  - 고쳐서 이제 지나가는 것 4: 알림 종류 명단, AS 기록 명단, 기록 없는 예외, 도면 알림 규칙의 자리. 앞의 둘과 마지막은 명단에 새 자리 한 줄씩을 더했다
+  - 다시 돌리니 지나가는 것 2: `test_new_areas.py` · `test_drawing_workbench_production_tab.py`
+  - 아직 빨간 것 3: 깨끗한 코드 기준, 100줄 넘는 함수 14개, 500줄 넘는 파일 4개. 손보는 작업(h1 · h2 · k1 · w1 · w2 · b3 · r1 · d1)에서 나누면 없어진다. 기준선은 올리지 않는다

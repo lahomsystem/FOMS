@@ -16,8 +16,8 @@ import pytest
 from werkzeug.security import generate_password_hash
 
 from db import db_session
-from foms.services import drawing_agent_digest as agent_digest
 from models import DrawingPartMemory, Order, User
+from tests.support.drawing_agent_paths import agent_digest
 
 TOKEN = "t0k3n-" + "x" * 40
 URL = "/api/drawing-agent/digest"

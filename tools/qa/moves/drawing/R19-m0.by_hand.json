@@ -1,0 +1,6 @@
+{
+ "foms/api/drawing/final_pen.py:api_order_final_pen_put": {
+  "why": "긴 함수 하나를 준비 · 바꿔 넣기 · 멈춘 뒤 되돌리기로 나눴다. 답 · 저장 · 올린 파일은 옛것과 같고, 전달이 도중에 멈추면 기록 한 줄을 더 남긴다",
+  "test": "tests/areas/drawing_pen/test_same_save.py::test_save_is_the_same"
+ }
+}

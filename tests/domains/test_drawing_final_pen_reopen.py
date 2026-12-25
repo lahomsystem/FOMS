@@ -16,9 +16,8 @@ import pytest
 from PIL import Image
 
 from foms.services.orders.final_drawing_gate import final_drawing_progress, final_upload_keys
-from foms.services.orders.final_pen_save import PEN_BASE_FIELD, PEN_NOTE_FIELD
 from foms.services.production.drawing_note_write import MAX_OBJECTS, MAX_POINTS
-from tests.domains.test_drawing_final_pen import JS, NOTE_JS, ZOOM_JS, _FAKE_DOM, _node, _png
+from tests.domains.test_drawing_final_pen import JS, NOTE_JS, ROOT, ZOOM_JS, _FAKE_DOM, _node, _png
 from tests.support.asset_urls import asset_url_call
 from tests.support.drawing_fix_transfer_seed import (  # noqa: F401 — quiet · team 은 픽스처
     CapturingStorage,
@@ -28,6 +27,14 @@ from tests.support.drawing_fix_transfer_seed import (  # noqa: F401 — quiet ·
     quiet,
     sd_of,
     team,
+)
+from tests.support.drawing_pen_paths import (
+    NOTE_SCRIPT,
+    PEN_BASE_FIELD,
+    PEN_NOTE_FIELD,
+    PEN_TEMPLATE,
+    final_pen_save,
+    patch_target,
 )
 
 RED = (225, 29, 29, 255)
@@ -51,7 +58,7 @@ class NumberedStorage(CapturingStorage):
 def storage(monkeypatch):
     monkeypatch.setenv("FOMS_DRAWING_FINAL_PEN", "1")
     fake = NumberedStorage()
-    monkeypatch.setattr("foms.services.orders.final_pen_save.get_storage", lambda: fake)
+    monkeypatch.setattr(final_pen_save, "get_storage", lambda: fake)
     return fake
 
 
@@ -157,7 +164,7 @@ def test_refused_transfer_discards_picture_and_json(client, quiet, team, storage
     oid = _order(storage)
     before = set(storage.store)
     login(client, team.drawer)
-    monkeypatch.setattr("foms.api.drawing.final_pen.perform_drawing_transfer",
+    monkeypatch.setattr(*patch_target("perform_drawing_transfer"),
                         lambda *a, **k: ({"success": False, "code": "NOPE", "message": "막힘"}, 409))
 
     resp = _put(client, oid, key(oid, "s0"), objects=[LINE])
@@ -224,5 +231,5 @@ def test_note_js_size_and_safe_fetch():
     assert len(js.splitlines()) <= 300 and len(JS.read_text(encoding="utf-8").splitlines()) <= 300
     assert ".innerHTML" not in js and ".style." not in js and "jQuery" not in js and "$(" not in js
     assert "body.success === true" in js and "catch" in js
-    partial = (JS.parents[3] / "templates/drawing/partials/workbench_final_pen.html").read_text(encoding="utf-8")
-    assert asset_url_call("js/drawing/foms-drawing-final-pen-note.js") in partial and "data-js-note" in partial
+    partial = (ROOT / "templates" / PEN_TEMPLATE).read_text(encoding="utf-8")
+    assert asset_url_call(NOTE_SCRIPT) in partial and "data-js-note" in partial
