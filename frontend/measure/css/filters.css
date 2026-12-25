@@ -1,9 +1,9 @@
 /* 날짜 · 검색을 고르는 줄과 그 단추. */
-.measurement-panel-item {
+:where(.erp-measurement-dashboard) .measurement-panel-item {
   scroll-margin-top: 16px;
 }
 
-.badge-count:not(.erp-scheduler-count) {
+:where(.erp-measurement-dashboard) .badge-count:not(.erp-scheduler-count) {
   background-color: #0d6efd;
   color: #ffffff;
   font-size: 0.95rem;
@@ -38,7 +38,7 @@
 }
 
 @media (max-width: 768px) {
-  .card-header .row.g-2:not(.measurement-filter-row)>[class^="col-"] {
+  :where(.erp-measurement-dashboard) .card-header .row.g-2:not(.measurement-filter-row)>[class^="col-"] {
     width: 100%;
     max-width: 100%;
     flex: 0 0 100%;
@@ -50,17 +50,17 @@
     flex: 0 0 50%;
   }
 
-  .card-header .row.g-2 .d-flex {
+  :where(.erp-measurement-dashboard) .card-header .row.g-2 .d-flex {
     flex-wrap: wrap;
     gap: 8px;
   }
 
-  .card-header .row.g-2 .d-flex .btn {
+  :where(.erp-measurement-dashboard) .card-header .row.g-2 .d-flex .btn {
     flex: 1 1 auto;
     min-width: 140px;
   }
 
-  .measurement-panel-list {
+  :where(.erp-measurement-dashboard) .measurement-panel-list {
     max-height: 240px;
   }
 }

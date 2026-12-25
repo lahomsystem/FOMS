@@ -32,8 +32,8 @@
     "test": "tests/frontend/measure/image-export.test.ts::번호 · 제목 · 담당자 틈을 넣은 표를 찍는다"
   },
   "IN_TABLET_APP": {
-    "why": "화면 틀의 저장 함수를 타입을 붙인 이름으로 부른다.",
-    "test": "tests/frontend/measure/image-export.test.ts::저장을 두 번 눌러도 한 번만 한다"
+    "why": "파일을 읽는 순간 저장 스크립트를 부르면 그것을 못 받은 날 실측 화면 전체가 멈춘다. 쓰는 때에 묻는 함수 inTabletApp 으로 바꿨다.",
+    "test": "tests/frontend/measure/image-export.test.ts::저장 스크립트를 받지 못했어도 파일을 읽을 수 있고, 저장을 누르면 까닭을 알린다"
   },
   "canShareFile": {
     "why": "보내기가 되는 기기인지 함수의 꼴로 본다.",
@@ -66,5 +66,9 @@
   "static/js/measurement/image-export-table.js:attachStyles": {
     "why": "표 스타일이 화면 조각에 박혀 있지 않고 dist/measure.css 로 늘 실려 있어 베껴 붙일 것이 없다.",
     "test": "tests/frontend/measure/image-export.test.ts::번호 · 제목 · 담당자 틈을 넣은 표를 찍는다"
+  },
+  "IS_INAPP": {
+    "why": "같은 까닭으로 함수 inOtherApp 으로 바꿨다. 답은 같다.",
+    "test": "tests/frontend/measure/image-export.test.ts::저장 스크립트를 받지 못했어도 파일을 읽을 수 있고, 저장을 누르면 까닭을 알린다"
   }
 }

@@ -15,15 +15,8 @@ import { startShareStatus } from './share-status';
 import { initRegionalShippingExport } from './shipping-image';
 import { startStatusChecks } from './status-check';
 
-interface Board {
-  searchQuery?: string;
-  today?: string;
-}
-
-const utils = (window as Window & { ERPUtils?: { safeJsonParse(raw: string | undefined, fallback: Board): Board } }).ERPUtils;
-
 function start(root: HTMLElement): void {
-  const board: Board = utils?.safeJsonParse(root.dataset.board, {}) ?? {};
+  const { searchQuery = '', today = '' } = root.dataset;
   // 화면을 떠나면 문서에 단 것을 모두 거둔다. 남아 있으면 다시 왔을 때 알림톡이 두 번 나간다.
   const leaving = new AbortController();
   stopWhenRemoved(root, [() => leaving.abort()]);
@@ -33,10 +26,10 @@ function start(root: HTMLElement): void {
   initJumpbar(leaving.signal);
   // 폰에서는 접힌 칸의 메모 높이를 재지 않도록 카드를 메모보다 먼저 만든다.
   startPhoneCards(leaving.signal);
-  startHighlight(board.searchQuery ?? '');
+  startHighlight(searchQuery);
   startStatusChecks();
   startMemos();
-  startDateEdits(board.today ?? '', leaving.signal);
+  startDateEdits(today, leaving.signal);
   applyShippingDateColors();
   startInlineEdits(leaving.signal);
   startFilters(root);

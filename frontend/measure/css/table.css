@@ -3,7 +3,7 @@
   border-bottom: 1px solid #e9ecef;
 }
 
-.table-responsive {
+:where(.erp-measurement-dashboard) .table-responsive {
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
 }
@@ -63,15 +63,15 @@
   position: relative;
 }
 
-.grip-container {
+:where(.erp-measurement-dashboard) .grip-container {
   z-index: 12;
 }
 
-.grip-handle {
+:where(.erp-measurement-dashboard) .grip-handle {
   z-index: 16 !important;  /* noqa: FOMS1 — 손잡이 스크립트가 문서에 넣는 스타일보다 위에 둔다 */
 }
 
-.grip-handle .measurement-col-resizer-grip {
+:where(.erp-measurement-dashboard) .grip-handle .measurement-col-resizer-grip {
   position: absolute;
   top: 7px;
   bottom: 7px;
@@ -85,8 +85,8 @@
   pointer-events: none;
 }
 
-.grip-handle:hover .measurement-col-resizer-grip,
-.grip-handle.measurement-col-resizer-active .measurement-col-resizer-grip {
+:where(.erp-measurement-dashboard) .grip-handle:hover .measurement-col-resizer-grip,
+:where(.erp-measurement-dashboard) .grip-handle.measurement-col-resizer-active .measurement-col-resizer-grip {
   opacity: 1;
   background: rgba(13, 110, 253, 0.56);
 }

@@ -103,6 +103,7 @@ function openScreen(set: Setting): string[] {
     },
     canShare: () => set.canShare ?? false,
   })) Object.defineProperty(navigator, name, { value, configurable: true });
+  page.FomsTabletApp = set.tablet ? { app: '0.5.0' } : undefined;
   page.FomsSaveImage = {
     inTabletApp: () => set.tablet ?? false,
     fromBlob: (file: File, name: string) => {
@@ -304,4 +305,16 @@ describe('저장 창', () => {
     } });
     expect(told.split('마지막')[1]).toContain('foms-meas-save-sheet__card');
   });
+});
+
+it('저장 스크립트를 받지 못했어도 파일을 읽을 수 있고, 저장을 누르면 까닭을 알린다', async () => {
+  const page = window as unknown as Record<string, unknown>;
+  page.FomsSaveImage = undefined;
+  page.FomsTabletApp = { app: '0.5.0' };
+  vi.resetModules();
+  const { open } = await import('../../../frontend/measure/export/save-sheet');
+  open({ file: new File(['png'], '실측.png'), downloadName: '실측.png', returnFocus: null });
+  need<HTMLElement>(document, PRIMARY).click();
+  await vi.waitFor(() => { expect(document.body.textContent).toContain('이미지를 저장하지 못했습니다. 화면을 새로 고친 뒤 다시 눌러 주세요.'); });
+  page.FomsTabletApp = undefined;
 });

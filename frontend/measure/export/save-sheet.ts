@@ -1,9 +1,6 @@
 /** 찍은 그림을 저장하거나 보내는 창을 띄운다. */
 
-/** 화면 틀이 싣는 저장 함수. 공장 태블릿 앱에서는 이것으로만 저장된다. */
-const saveImage = (window as unknown as {
-    FomsSaveImage: { inTabletApp(): boolean; fromBlob(file: File, name: string): Promise<void> };
-}).FomsSaveImage;
+import { saveImage } from '../../shell/bridges/save-image';
 
 /** 창을 열 때 받는 것: 그림 파일, 내려받을 이름, 닫은 뒤 초점을 돌려줄 단추. */
 type SheetOptions = { file: File; downloadName: string; returnFocus: HTMLElement | null };
@@ -14,10 +11,17 @@ const ROOT_ID = 'foms-meas-save-sheet';
 const ua = navigator.userAgent || '';
 const IS_IOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const IS_ANDROID = /Android/i.test(ua);
+
+/** 공장 태블릿 앱 안인가. 앱이 화면에 넣어 주는 값으로 안다. */
+function inTabletApp(): boolean {
+    return !!(window as Window & { FomsTabletApp?: unknown }).FomsTabletApp;
+}
+
 // 앱 안 브라우저(카카오톡·안드로이드 웹뷰)는 blob 다운로드가 조용히 실패하고 공유도 없다.
 // 공장 태블릿 앱도 웹뷰지만 화면 틀의 저장 함수로 바로 저장된다.
-const IN_TABLET_APP = saveImage.inTabletApp();
-const IS_INAPP = !IN_TABLET_APP && (/KAKAOTALK/i.test(ua) || (IS_ANDROID && /; wv\)/.test(ua)));
+function inOtherApp(): boolean {
+    return !inTabletApp() && (/KAKAOTALK/i.test(ua) || (IS_ANDROID && /; wv\)/.test(ua)));
+}
 
 let current: Sheet | null = null;
 
@@ -87,15 +91,16 @@ function onPrimary(): void {
         }
         return;
     }
-    if (IS_INAPP) {
+    if (inOtherApp()) {
         setMsg('이 앱 안에서는 바로 저장이 안 돼요. 위 사진을 길게 눌러 "이미지 저장"을 누르거나, 크롬·삼성 인터넷으로 열어 주세요.', 'warn');
         return;
     }
     if (current.busy) return; // 두 번 누르면 "(1)" 사본이 생긴다.
     current.busy = true;
     const state = current;
-    if (IN_TABLET_APP) {
-        saveImage.fromBlob(file, current.downloadName).then(function () {
+    if (inTabletApp()) {
+        saveImage(file, current.downloadName).then(function (saved) {
+            if (!saved) throw new Error('화면을 새로 고친 뒤 다시 눌러 주세요.');
             setMsg('저장을 시작했습니다. 태블릿의 다운로드 폴더에서 볼 수 있습니다.', 'ok');
         }).catch(function (err) {
             setMsg('이미지를 저장하지 못했습니다. ' + (err && err.message ? err.message : ''), 'warn');
@@ -145,7 +150,7 @@ function previewFrame(url: string, downloadName: string): HTMLElement {
 /** 저장 단추. 기기마다 되는 방법이 달라 단추 글도 다르다. */
 function primaryButton(): HTMLButtonElement {
     const primary = el('button', 'foms-meas-save-sheet__btn foms-meas-save-sheet__btn--primary',
-        IS_IOS ? '사진 앱에 저장' : (IS_INAPP ? '저장 방법 보기' : (IS_ANDROID ? '갤러리에 저장' : '이미지 다운로드')));
+        IS_IOS ? '사진 앱에 저장' : (inOtherApp() ? '저장 방법 보기' : (IS_ANDROID ? '갤러리에 저장' : '이미지 다운로드')));
     primary.type = 'button';
     primary.addEventListener('click', onPrimary);
     return primary;

@@ -1,23 +1,23 @@
 /* 좁은 화면과 손가락으로 쓰는 화면에서 달라지는 것. */
 @media (max-width: 992px) {
-  .measurement-panel-item {
+  :where(.erp-measurement-dashboard) .measurement-panel-item {
     min-height: 44px;
     display: flex;
     align-items: center;
   }
 
-  .erp-pro .row.g-3>[class*="col-"] {
+  .erp-pro:where(.erp-measurement-dashboard) .row.g-3>[class*="col-"] {
     flex: 0 0 100%;
     max-width: 100%;
   }
 
-  .erp-pro .row.g-3.erp-measurement-layout>.erp-scheduler-panel-col {
+  .erp-pro:where(.erp-measurement-dashboard) .row.g-3.erp-measurement-layout>.erp-scheduler-panel-col {
     flex: 0 0 auto;
     width: min(var(--erp-scheduler-panel-width), 100%);
     max-width: 100%;
   }
 
-  .erp-pro .row.g-3.erp-measurement-layout>.erp-measurement-table-col {
+  .erp-pro:where(.erp-measurement-dashboard) .row.g-3.erp-measurement-layout>.erp-measurement-table-col {
     flex: 0 0 100%;
     max-width: 100%;
   }
@@ -44,7 +44,7 @@
 }
 
 @media (hover: none) and (pointer: coarse) {
-  .grip-container {
+  :where(.erp-measurement-dashboard) .grip-container {
     display: none !important;  /* noqa: FOMS1 — 손가락으로 쓰는 화면에서는 손잡이를 늘 감춘다 */
   }
 }

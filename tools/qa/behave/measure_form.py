@@ -18,6 +18,11 @@ SEARCH = "[data-foms-tablet-measure-search]"
 SAVE = "[data-foms-tablet-measure-save]"
 #: 고친 뒤 1.5초가 지나면 스스로 저장한다. 저장하고 다시 읽을 때까지 기다린다.
 SAVED = 3500
+NO_ALERT = """addEventListener('DOMContentLoaded', () => {
+  const hide = new CSSStyleSheet();
+  hide.replaceSync('#foms-drawing-alert { display: none !important; }');
+  document.adoptedStyleSheets = [...document.adoptedStyleSheets, hide];
+});"""
 
 
 def _field(name: str) -> str:
@@ -35,6 +40,8 @@ def _write(tab: Tab, target: str, value: str, nth: int = 0) -> None:
 
 
 def _open(tab: Tab) -> None:
+    """양식을 가리는 급한 알림 창은 감추고 연다."""
+    tab.page.add_init_script(NO_ALERT)
     tab.go(PAGE)
     tab.click(CARD, 1, ms=1500)
 
@@ -59,12 +66,9 @@ def tabs(tab: Tab) -> None:
 
 
 def cards(tab: Tab) -> None:
-    """접어 둔 묶음을 펴고, 사진을 크게 보고, 공유 창을 연다."""
+    """접어 둔 묶음을 편다. 공유 단추는 문자까지 보내므로 누르지 않는다."""
     _open(tab)
     tab.click_each("[data-foms-tmf] summary", 4, 400)
-    tab.click("[data-tmf-photo]", ms=1200)
-    tab.key("Escape", "사진을 닫는다")
-    tab.click("[data-tmf-share-open]", ms=1200)
 
 
 def order_fields(tab: Tab) -> None:

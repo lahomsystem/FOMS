@@ -14,7 +14,7 @@ SELF = "/self_measurement_dashboard"
 LOOK = Look(page=PAGE, screen=Screen(
     whole=(".regional-dashboard", ".self-measurement-dashboard", "#status-toast"), texts=("body",),
     unseen=("class", "style", "hidden", "onclick", "data-regional-filter", "data-choice", "data-regional-fold", "data-regional-blueprint",
-            "data-board", "data-factory2-label"),
+            "data-search-query", "data-today", "data-factory2-label"),
     styled=True, history=True), rest=900)
 SECTIONS = ("#section-shipping", "#section-pending", "#section-scheduled", "#section-completed")
 STILL = """addEventListener('DOMContentLoaded', () => {
