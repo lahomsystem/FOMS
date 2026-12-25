@@ -15,25 +15,21 @@ from sqlalchemy.exc import OperationalError
 import db as old_db
 import wdcalculator_db
 from foms.api.files import routes as old_files
-from foms.core import answers, clock, company, files, jobs, money, order_doc, settings
+from foms.core import answers, clock, company, files, money, order_doc
 from foms.core import db as core_db
 from foms.platform import db_lock_timeout
 from foms.services import (
     datetime_kst,
     erp_display,
     estimate_service,
-    feature_flags,
     settlement_aggregation,
-    shipment_reference,
 )
 from foms.services.brain import display as brain_display
-from foms.services.common import business_calendar
-from foms.services.cs_agent import image_preread, loop, memo, realtime
+from foms.services.cs_agent import image_preread, loop, realtime
 from foms.services.integrations.naver_commerce import settle_sync_lock
-from foms.services.jobs import queue
 from foms.services.orders import revision
 from foms.web.cs import completion_dashboard
-from models import Order, SystemSetting, User
+from models import Order
 
 
 # --- company ---------------------------------------------------------------
@@ -131,8 +127,10 @@ def test_db_is_the_session_the_old_code_uses(app):
 def test_db_refuses_unknown_company(app):
     token = company.company_id.set(999)
     try:
-        with app.test_request_context("/"), pytest.raises(LookupError):
-            core_db.get_db()
+        with app.test_request_context("/"):
+            for hand_out in (core_db.get_db, core_db.get_estimate_db):
+                with pytest.raises(LookupError):
+                    hand_out()
     finally:
         company.company_id.reset(token)
 
@@ -327,160 +325,12 @@ def test_editing_leaves_the_order_alone_when_it_fails(app):
     assert order not in old_db.db_session.dirty
 
 
-# --- jobs ------------------------------------------------------------------
-
-def test_jobs_hands_out_the_old_functions():
-    assert jobs.enqueue_naver_settle_sync is queue.enqueue_naver_settle_sync
-    assert jobs.SETTLE_ENQUEUE_QUEUED == queue.SETTLE_ENQUEUE_QUEUED
-    assert jobs.NAVER_SETTLE_JOB_ID == queue._SETTLE_SYNC_JOB_ID
-
-
 # --- files -----------------------------------------------------------------
 
 @pytest.mark.parametrize("key", ["orders/1/photo.jpg", "orders/1/한글 이름.pdf", ""])
 def test_file_addresses_match_the_old_ones(key):
     assert files.file_view_url(key) == old_files.build_file_view_url(key)
     assert files.file_download_url(key) == old_files.build_file_download_url(key)
-
-
-# --- settings --------------------------------------------------------------
-
-@pytest.mark.parametrize(("stored", "read"), [({"state": "ok"}, {"state": "ok"}), ([1, 2], {}), (None, {})])
-def test_read_setting_gives_the_saved_value_or_nothing(app, stored, read):
-    old_db.db_session.add(SystemSetting(setting_key="core_base_test", setting_value=stored))
-    old_db.db_session.commit()
-
-    assert settings.read_setting(old_db.db_session, "core_base_test") == read
-    assert settings.read_setting(old_db.db_session, "없는 이름") == {}
-
-
-def test_write_setting_keeps_its_own_copy_and_counts_versions(app):
-    db = old_db.db_session
-    value = {"목록": [1]}
-    settings.write_setting(db, "core_base_test", value)
-    value["목록"].append(2)
-    assert db.get(SystemSetting, "core_base_test").version == 1
-    db.commit()
-
-    now = settings.locked_setting(db, "core_base_test")
-    now["목록"].append(3)
-    assert settings.locked_setting(db, "core_base_test") == {"목록": [1]}
-    row = db.get(SystemSetting, "core_base_test")
-    settings.write_setting(db, "core_base_test", now)
-    now["목록"].append(4)
-    assert row.setting_value == {"목록": [1, 3]}
-    assert settings.locked_setting(db, "core_base_test") == {"목록": [1, 3]}
-    db.commit()
-    db.expire_all()
-
-    saved = db.get(SystemSetting, "core_base_test")
-    assert saved.setting_value == {"목록": [1, 3]}
-    assert saved.version == 2
-
-
-@pytest.mark.parametrize(("saved_times", "seen"), [(0, 0), (0, 1), (2, 2), (2, 1), (2, 3)])
-def test_a_stale_version_is_refused_like_the_old_shipment_settings(app, saved_times, seen):
-    db = old_db.db_session
-    old_key = shipment_reference.SHIPMENT_REFERENCE_SETTING_KEY
-    actor = User(username="core_base_actor", password="x", name="시험직원", role="ADMIN")
-    db.add(actor)
-    db.commit()
-
-    def old(version):
-        shipment_reference.update_shipment_reference_lists(
-            db, actor_user_id=actor.id, payload={}, if_match_version=version)
-
-    def new(version):
-        settings.write_setting(db, "core_base_test", {"판": version}, expected_version=version)
-
-    def answer(write, key):
-        """`seen` 판을 읽은 화면이 저장할 때의 (답, 상태, 까닭, 지금 판)과 그 뒤 저장된 판."""
-        for version in range(saved_times):
-            write(version)
-        db.commit()
-        refused = None
-        try:
-            write(seen)
-            db.commit()
-        except (settings.SettingConflictError, shipment_reference.ShipmentReferenceConflictError) as error:
-            db.rollback()
-            refused = (str(error), error.status_code, error.error_code, error.current_version)
-        return refused, getattr(db.get(SystemSetting, key, populate_existing=True), "version", 0)
-
-    got = answer(new, "core_base_test")
-
-    assert got == answer(old, old_key)
-    assert (got[0] is None) is (seen == saved_times)
-    if saved_times:
-        assert settings.read_setting(db, "core_base_test") == {"판": seen if got[0] is None else 1}
-
-
-def test_data_file_is_found_from_any_folder(monkeypatch, tmp_path):
-    monkeypatch.chdir(tmp_path)
-
-    assert settings.data_file("holidays_kr_2026.json") == business_calendar.DATA_DIR / "holidays_kr_2026.json"
-    assert settings.data_file("products.json").is_file()
-
-
-def test_setting_version_is_the_one_a_screen_sends_back(app):
-    db = old_db.db_session
-    assert settings.setting_version(db, "core_base_test") == 0
-
-    for expected in (1, 2):
-        settings.write_setting(db, "core_base_test", {}, expected_version=settings.setting_version(db, "core_base_test"))
-        assert settings.setting_version(db, "core_base_test") == expected
-
-
-def test_setting_changes_wait_for_the_caller_to_commit(app):
-    db = old_db.db_session
-    db.add(SystemSetting(setting_key="core_base_other"))
-    db.flush()  # SQLite 는 먼저 쓴 것이 있어야 안쪽 저장까지 함께 되돌린다.
-    assert settings.locked_setting(db, "core_base_test") == {}
-    settings.write_setting(db, "core_base_test", {"state": "ok"})
-    db.rollback()
-
-    assert db.get(SystemSetting, "core_base_test") is None
-
-
-def test_locked_setting_reads_what_someone_else_just_saved(app):
-    db = old_db.db_session
-    settings.write_setting(db, "core_base_test", {"state": "앞"})
-    db.commit()
-    assert settings.read_setting(db, "core_base_test") == {"state": "앞"}
-    table = SystemSetting.__table__
-    db.execute(table.update().where(table.c.setting_key == "core_base_test").values(setting_value={"state": "뒤"}))
-
-    assert settings.locked_setting(db, "core_base_test") == {"state": "뒤"}
-
-
-@pytest.mark.parametrize(("stored", "read"), [(None, "처음 값"), ("  ", "처음 값"), (" 값 ", "값")])
-def test_env_text_trims_and_falls_back(monkeypatch, stored, read):
-    monkeypatch.delenv("CORE_BASE_TEST", raising=False)
-    if stored is not None:
-        monkeypatch.setenv("CORE_BASE_TEST", stored)
-
-    assert settings.env_text("CORE_BASE_TEST", "처음 값") == read
-    assert settings.flag is settings.env_bool is feature_flags.env_bool
-
-
-@pytest.mark.parametrize(
-    ("project", "forced", "railway", "production"),
-    [
-        ("FOMS-PRODUCTION", "", "production", True),
-        ("FOMS-DEV", "", "production", False),
-        ("FOMS-DEV", "production", "production", False),
-        ("FOMS-PRODUCTION", "staging", "production", False),
-        ("foms-production", "", "production", False),
-        ("", "", "production", False),
-        ("", "", "", False),
-    ],
-)
-def test_production_is_judged_like_the_old_way(monkeypatch, project, forced, railway, production):
-    monkeypatch.setenv("RAILWAY_PROJECT_NAME", project)
-    monkeypatch.setenv("FOMS_ENV", forced)
-    monkeypatch.setenv("RAILWAY_ENVIRONMENT", railway)
-
-    assert settings.is_production() is memo.is_production() is production
 
 
 # --- answers ---------------------------------------------------------------

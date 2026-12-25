@@ -47,6 +47,13 @@ export async function getData<T>(url: string, refusalText: RefusalText): Promise
   throw new Refused(refusalText(response, body), response.status);
 }
 
+/** 답을 통째로 받아 온다. 내용을 `data` 에 담지 않고 답의 바깥 칸에 늘어놓는 옛 주소에 쓴다. `success` 칸이 없으면 받아들인 것으로 본다. */
+export async function getWhole<T extends object>(url: string, refusalText: RefusalText): Promise<T> {
+  const { response, body } = await call<unknown>(url, { headers: { Accept: 'application/json' } });
+  if (response.ok && body && body.success !== false) return body as T;
+  throw new Refused(refusalText(response, body), response.status);
+}
+
 /** 저장을 부탁한다. 위조 요청을 막는 표시는 셸이 `fetch` 에 붙여 주므로 여기서 적지 않는다. */
 export async function postData<T>(url: string, payload: object, refusalText: RefusalText): Promise<T | null> {
   const { response, body } = await call<T>(url, {

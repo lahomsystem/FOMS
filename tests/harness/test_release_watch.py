@@ -225,6 +225,15 @@ def test_night_job(server: FakeServer, lines: list[str], image: str, expected: i
     assert release_watch.main(["--target", "staging", "night-job"]) == expected
 
 
+def test_night_job_shows_how_the_comparison_went(server: FakeServer, capsys: pytest.CaptureFixture[str]) -> None:
+    counted = "미리 견주기 completion: 비교 93 · 다름 0 · 그사이 바뀜 2 · 못 봄 0 · 저장하려 함 1"
+    server.night = ["[nightly] done steps=19 failed=none"]
+    server.new_logs = [counted, f"미리 견주기 flow: 견주지 못함 ({CUSTOMER})", f"미리 견주기 {CUSTOMER}"]
+    assert release_watch.main(["--target", "staging", "night-job"]) == 0
+    said = capsys.readouterr().out
+    assert counted in said and "미리 견주기 flow: 견주지 못함\n" in said and "홍길동" not in said
+
+
 @pytest.mark.parametrize(("conclusions", "expected"), [
     (["success"] * 4, 0),
     (["success"] * 3 + ["cancelled"], 1),

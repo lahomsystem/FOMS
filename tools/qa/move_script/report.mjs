@@ -68,7 +68,7 @@ export function writePreview(plan, there) {
 /** 보고 전체. `found` 는 다 쓴 글을 견준 결과, `errors` 는 타입 오류들이다. */
 export function writeReport(plan, found, errors) {
   const files = [...found.files.newFiles.values()].map((file) => `${file.path} ${file.typed.text.trimEnd().split('\n').length}줄`);
-  const left = found.left.map(({ unit, isPart }) => `${unit.file.path}:${linesOf(unit).from} ${unit.path}${isPart ? ' 의 나머지' : ''}`);
+  const left = found.left.map(({ unit, isPart }) => `${unit.file.path}:${typedLinesOf(unit).from} ${unit.path}${isPart ? ' 의 나머지' : ''}`);
   return [
     ...section('새 파일', files),
     ...section('표에 없어 옮기지 않은 것', left),
@@ -76,7 +76,7 @@ export function writeReport(plan, found, errors) {
     ...section('이름이 겹치는 것 (표에서 "as 새이름" 으로 다른 이름을 준다)', hiddenLines(plan.pieces)),
     ...section('다른 파일로 갈라져 값을 넣을 수 없는 변수', plan.writtenFromOthers.map(({ piece, unit }) => `${unit.path}: ${piece.entry.target} 의 ${piece.entry.newName} 이 값을 넣는다`)),
     ...section('var 로 둔 것 (바꾸면 뜻이 달라질 수 있다)', keptLines(plan.kept)),
-    ...section('옛 파일을 읽자마자 돌던 줄 (옮기지 않았다. 새 파일에 직접 적는다)', [...plan.oldFiles.values()].flatMap(loadLines)),
+    ...section('옛 파일을 읽자마자 돌던 줄 (옮기지 않았다. 새 파일에 직접 적는다)', [...plan.oldFiles.values()].flatMap((file) => loadLines(file.typed ?? file))),
     ...typeSection(errors),
     ...section('옛것과 다른 값', valueLines(found.pairs)),
     ...section('손볼 함수 (자리 | 크기 | 옛것과 견준 판정 | 까닭)', handLines(found)),

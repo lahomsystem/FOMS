@@ -12,15 +12,18 @@ export class Source {
   /** 원문의 변수 선언들. `now` 는 새 파일에 적을 선언 낱말이다. */
   declarations = [];
   #holders = [];
+  /** 선언 → 그것을 밖으로 내놓는 export 문장. */
+  #exports = new Map();
   #texts = [];
 
   constructor({ path, text, program }) {
-    const parsed = parseSync(path, text, { lang: 'js', sourceType: program.sourceType });
+    const parsed = parseSync(path, text, { lang: path.endsWith('.ts') ? 'ts' : 'js', sourceType: program.sourceType });
     Object.assign(this, { path, text, comments: parsed.comments });
     const heads = new Set();
     walk(parsed.program, (node) => {
       if (EACH.has(node.type)) heads.add(node.left);
       if (HOLDER.test(node.type)) this.#holders.push(node);
+      if (node.declaration) this.#exports.set(node.declaration, node);
       if (isText(node) && text.slice(node.start, node.end).includes('\n')) this.#texts.push(node);
       if (node.type === 'VariableDeclaration') this.declarations.push({ node, now: node.kind, isEach: heads.has(node) });
     });
@@ -29,6 +32,15 @@ export class Source {
   /** 그 자리를 담은 가장 안쪽 문장(객체 안이면 그 항목). */
   holderOf({ start, end }) {
     return this.#holders.filter((node) => node.start <= start && node.end >= end).at(-1);
+  }
+
+  /** 문장이 시작하는 자리. 앞에 export 가 있으면 거기부터다. */
+  startOf(holder) {
+    return (this.#exports.get(holder) ?? holder).start;
+  }
+
+  isExported(holder) {
+    return this.#exports.has(holder);
   }
 
   declarationOf(node) {

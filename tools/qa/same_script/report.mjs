@@ -5,17 +5,18 @@ import { linesOf, typedLinesOf } from './units.mjs';
 
 const label = (unit, lines) => `${unit.file.path}:${lines.from} ${unit.path}`;
 const total = (list) => list.reduce((sum, one) => sum + one, 0);
-const oldLines = (pairs) => total(pairs.map(({ old }) => linesOf(old).count));
+const oldLines = (pairs) => total(pairs.map(({ old }) => typedLinesOf(old).count));
 
 function spotLines({ old, now }, { reason, old: before, now: after }) {
   const show = (unit, node) => (node ? snippet(unit.file.text, node) : '(없음)');
-  const line = before ? ` (옛 ${old.file.path}:${linesOf({ file: old.file, owner: before }).from})` : '';
+  // 타입이 있는 옛 파일은 안쪽 마디의 원래 줄을 알 수 없어, 함수의 줄만 적는다.
+  const line = before && !old.file.typed ? ` (옛 ${old.file.path}:${linesOf({ file: old.file, owner: before }).from})` : '';
   return [`    - ${reason}${line}`, `        옛: ${show(old, before)}`, `        새: ${show(now, after)}`];
 }
 
 function pairLines(pair, showAll) {
   const { old, now, verdict, spots, pairs } = pair;
-  const lines = [`  [${verdict}] ${label(old, linesOf(old))} → ${label(now, typedLinesOf(now))}`];
+  const lines = [`  [${verdict}] ${label(old, typedLinesOf(old))} → ${label(now, typedLinesOf(now))}`];
   for (const { from, to, isProven } of pairs) lines.push(`    ${from} → ${to}${isProven ? ' (같은 것이 맞다)' : ' (같은 일을 하는지 직접 본다)'}`);
   for (const spot of showAll ? spots : spots.slice(0, 1)) lines.push(...spotLines(pair, spot));
   if (!showAll && spots.length > 1) lines.push(`    - 이 밖에 ${spots.length - 1}곳 (--show 로 모두 본다)`);
@@ -40,7 +41,7 @@ export const countLines = (pairs) => [
 function unmatchedLines({ gone, left, added }) {
   return [
     ...gone.map(({ entry }) => `  [없어짐] ${entry.path}:${entry.name} → ${entry.target} 에 ${entry.newName} 이 없다`),
-    ...left.map(({ unit, isPart }) => `  [표에 없음] ${label(unit, linesOf(unit))}${isPart ? ' 의 나머지 줄 (안의 일부만 옮겼다)' : ''}`),
+    ...left.map(({ unit, isPart }) => `  [표에 없음] ${label(unit, typedLinesOf(unit))}${isPart ? ' 의 나머지 줄 (안의 일부만 옮겼다)' : ''}`),
     ...added.map((unit) => `  [새것] ${label(unit, typedLinesOf(unit))}`),
   ];
 }
