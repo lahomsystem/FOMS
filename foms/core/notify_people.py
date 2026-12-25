@@ -15,19 +15,16 @@ def resolve_notification_recipient_user_ids(
     db, target_type=None, target_team=None, target_manager_name=None,
     target_user_ids=None, include_admin=True, target_role=None, order_id=None
 ):
-    """알림 타겟 기준으로 수신 사용자 ID 집합을 계산(실시간 소켓 전송 · 배지 무효화 대상).
+    """알림을 받을 사용자 번호를 모은다. 실시간으로 보낼 사람과 알림 개수를 새로 셀 사람을 여기서 정한다.
 
-    target_type:
-      ALL  -> 전체 활성 사용자
-      ROLE -> target_role 역할의 활성 사용자 (NOTIF-ROLE-01)
-      TEAM -> target_team 기준
-      USER -> target_user_ids 직접 지정
-      ORDER/None -> 기존 방식 (target_team/target_manager_name)
+    알림을 저장할 때 받는 사람을 정하는 규칙(``foms.services.notifications.recipients``)과 같은 함수를 써서
+    둘이 어긋나지 않는다. 전체 · 역할 · 팀으로 보낼 때는 협력사와 프리랜서가 빠진다.
 
-    `resolve_recipients_for_notification`(state 물질화)과 같은 공통 규칙(``recipients.broad_recipient_ids`` ·
-    ``recipients.manager_name_recipient_ids``)만 쓴다 — 넓은 경로는 협력사 · 켜진 프리랜서를 빼고, 담당 이름
-    경로의 프리랜서는 ``order_id`` 주문에 연결 줄이 있어야 받는다(FCOMM-01 겹 5 · 검수 A4). 그래야 소켓 전송 ·
-    배지 무효화 대상이 실제 state 수신자와 어긋나지 않는다. ``include_admin`` 은 관리자(ADMIN)를 더한다.
+    Args:
+        target_type: ``ALL`` 은 켜진 계정 모두, ``ROLE`` 은 ``target_role`` 인 사람, ``USER`` 는 ``target_user_ids`` 의
+            사람이다. 나머지는 ``target_team`` 과 ``target_manager_name`` 으로 고른다.
+        include_admin: 팀이나 담당 이름으로 고를 때 관리자도 더한다.
+        order_id: 담당 이름으로 고를 때, 프리랜서는 이 주문에 이어져 있어야 받는다.
     """
     ttype = (target_type or "").strip().upper()
 
@@ -47,7 +44,7 @@ def resolve_notification_recipient_user_ids(
                 continue
         return out
 
-    # MEASURE 표기 계정도 영업(SALES)으로 받는다 — recipients 팀 경로와 같은 집합(배지 무효화 일치).
+    # 옛 팀 코드 MEASURE 인 사람도 영업팀으로 받는다.
     broad = []
     team_cond = team_condition(target_team)
     if team_cond is not None:
@@ -55,6 +52,6 @@ def resolve_notification_recipient_user_ids(
     if include_admin:
         broad.append(User.role == "ADMIN")
     out = broad_recipient_ids(db, or_(*broad)) if broad else set()
-    # MULTI-MGR-01: "김의종, 한용희" = 담당자 여러 명(recipients 와 같은 규칙).
+    # 담당 이름 칸에는 쉼표로 여러 사람이 적혀 있을 수 있다.
     out |= manager_name_recipient_ids(db, target_manager_name, order_id)
     return out
