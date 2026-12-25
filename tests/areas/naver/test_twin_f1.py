@@ -222,6 +222,8 @@ def test_같은_집만_묶는다(twin) -> None:
 
 def test_집_열쇠를_만든다(twin, caplog) -> None:
     rows = [_link("A1"), _link("A2", home=ELSEWHERE), _link("A3", raw={}), _link("A4", raw=["깨진 값"])]
+    half = _link("A5", home={"baseAddress": HOME["baseAddress"]})
+    assert twin.same(OLD + "household_key", half).result[0] == "N-1", "열쇠의 한 칸이 비어도 집은 묶인다"
     keys = [twin.same(OLD + "household_key", row).result for row in rows]
     assert keys[0][0] == "N-1" and keys[0] != keys[1]
     assert keys[2] == ("__ungrouped__", str(rows[2].id), "") and keys[3][0] == "__ungrouped__"
@@ -263,6 +265,26 @@ def test_진행_중인_교환이_있는지(twin) -> None:
 
     assert _answers(twin, "household_exchange_in_flight", [([house], {}) for house in houses]) == [
         False, False, True, False, True, False, False, True]
+
+
+def test_클레임과_처리_상태로_할_수_있는_일을_가른다(twin) -> None:
+    claims = [{}, *[{"claim": f"{kind}_{state}"} for kind in ("CANCEL", "RETURN", "EXCHANGE")
+                    for state in ("REQUEST", "DONE", "REJECT")], {"claim": "COLLECTING", "kind": "RETURN"}]
+    marks = [None, {"fulfillment": CANCELED}, {"fulfillment": PARTIAL}, {"fulfillment": {"dispatched_at": "x"}},
+             {"return": {"requested_at": "2026-09-14T01:00:00"}}]
+    rows = [_link(f"A{one}-{two}", triage=mark, **claim)
+            for one, claim in enumerate(claims) for two, mark in enumerate(marks)]
+    rows.append(_link("SENT", sent="2026-09-13T09:30:00.0+09:00"))
+    one_each = [([row], {}) for row in rows]
+
+    for name in ("is_return_pending", "return_sendable", "cancel_sendable", "is_partial_canceled",
+                 "is_purchase_decided"):
+        answers = _answers(twin, name, one_each)
+        assert name == "is_purchase_decided" or {True, False} == set(answers), name
+    assert _answers(twin, "claim_blocked_rows", [([rows], {})])[0]
+    inside = frozenset({"A0-0"})
+    covered = _answers(twin, "addon_return_covered", [([row, inside], {}) for row in rows])
+    assert covered[0] is True and covered[-1] is False
 
 
 # ---- 처리 상태 적기 ----

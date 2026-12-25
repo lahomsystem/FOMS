@@ -2,14 +2,12 @@
 
 from __future__ import annotations
 
-import copy
 from typing import Any, Optional
 
 from sqlalchemy.orm import Session
-from sqlalchemy.orm.attributes import flag_modified
 
 from foms.areas.naver.service.return_reject import RETURN_REJECT_FILLS, RETURN_REJECT_REASON_MAX
-from models import SystemSetting
+from foms.core.settings import SettingConflictError, locked_setting, saved_setting, write_setting
 
 #: 글 틀을 저장하는 설정 이름.
 REJECT_TEMPLATES_KEY = "naver_return_reject_templates"
@@ -63,30 +61,15 @@ def sanitize_templates(value: Any) -> list[dict[str, str]]:
     return [by_label[label] for label in order]
 
 
-def _saved_row(session: Session, *, lock: bool = False) -> Optional[SystemSetting]:
-    """저장된 글 틀 줄. ``lock`` 이면 잠그고 읽는다."""
-    query = session.query(SystemSetting).filter(SystemSetting.setting_key == REJECT_TEMPLATES_KEY)
-    return (query.with_for_update() if lock else query).first()
-
-
 def load_templates(session: Session) -> list[dict[str, str]]:
     """지금 쓰는 글 틀. 저장한 것이 없으면 기본 글 틀을 준다."""
-    row = _saved_row(session)
-    if row is not None and row.setting_value:
-        cleaned = sanitize_templates(row.setting_value)
-        if cleaned:
-            return cleaned
-    return [dict(item) for item in RETURN_REJECT_FILLS]
+    cleaned = sanitize_templates(saved_setting(session, REJECT_TEMPLATES_KEY).value)
+    return cleaned or [dict(item) for item in RETURN_REJECT_FILLS]
 
 
 def templates_version(session: Session) -> int:
     """저장된 글 틀의 판 번호. 저장한 것이 없으면 0."""
-    return _version_of(_saved_row(session))
-
-
-def _version_of(row: Optional[SystemSetting]) -> int:
-    """줄의 판 번호. 줄이 없으면 0."""
-    return int(getattr(row, "version", 0) or 0) if row is not None else 0
+    return saved_setting(session, REJECT_TEMPLATES_KEY).version
 
 
 def save_templates(session: Session, *, items: Any, actor_user_id: Optional[int] = None,
@@ -109,21 +92,19 @@ def save_templates(session: Session, *, items: Any, actor_user_id: Optional[int]
             "저장할 문장이 없습니다 — 이름과 문장을 모두 채우세요"
             "(전부 지우려면 문장을 하나만 남기세요).")
 
-    row = _saved_row(session, lock=True)
-    current = _version_of(row)
+    current = locked_setting(session, REJECT_TEMPLATES_KEY).version
     if if_match_version is not None and int(if_match_version) != current:
-        raise RejectTemplateConflict(
-            "다른 관리자가 먼저 저장했습니다 — 화면을 새로 고친 뒤 다시 저장하세요.",
-            current_version=current)
-
-    if row is None:
-        row = SystemSetting(setting_key=REJECT_TEMPLATES_KEY,
-                            setting_value=copy.deepcopy(cleaned),
-                            description="네이버 반품 거부 상용구(전역 공유, 관리자만 수정)")
-        session.add(row)
-    else:
-        row.setting_value = copy.deepcopy(cleaned)
-        flag_modified(row, "setting_value")
-    row.version = current + 1
-    session.flush()
+        raise _conflict(current)
+    try:
+        write_setting(session, REJECT_TEMPLATES_KEY, cleaned,
+                      description="네이버 반품 거부 상용구(전역 공유, 관리자만 수정)")
+    except SettingConflictError as exc:
+        raise _conflict(exc.current_version) from exc
     return {"templates": cleaned, "version": current + 1}
+
+
+def _conflict(current: int) -> RejectTemplateConflict:
+    """먼저 저장된 판 번호를 실은 충돌 오류."""
+    return RejectTemplateConflict(
+        "다른 관리자가 먼저 저장했습니다 — 화면을 새로 고친 뒤 다시 저장하세요.",
+        current_version=current)

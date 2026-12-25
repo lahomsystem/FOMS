@@ -1,0 +1,14 @@
+{
+  "NaverCommerceClient": {
+    "why": "긴 메서드를 나누고 클레임 요청과 바탕을 다른 파일로 나눴다",
+    "test": "tests/areas/naver/test_twin_c2.py::test_every_method_takes_the_same_arguments"
+  },
+  "RedisTokenCache": {
+    "why": "몸은 그대로고, 로그를 남기는 곳이 새 파일이 됐다",
+    "test": "tests/areas/naver/test_twin_c2.py::test_new_client_reads_its_settings"
+  },
+  "default_token_cache": {
+    "why": "몸은 그대로고, 로그를 남기는 곳이 새 파일이 됐다",
+    "test": "tests/areas/naver/test_twin_c2.py::test_new_client_reads_its_settings"
+  }
+}

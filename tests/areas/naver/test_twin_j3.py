@@ -340,13 +340,12 @@ def test_글_틀을_고르는_것이_같다(app) -> None:
         assert old(copy.deepcopy(given)) == new(copy.deepcopy(given))
 
 
-@pytest.mark.parametrize("saved", [None, ([], 3), (BAD, 2), (GOOD, 4), (GOOD, None), ({"a": 1}, 0)],
-                         ids=["없음", "빔", "깨짐", "있음", "판 없음", "낯선 모양"])
+@pytest.mark.parametrize("saved", [([], 3), (BAD, 2), (GOOD, 4), (GOOD, None), ({"a": 1}, 0)],
+                         ids=["빔", "깨짐", "있음", "판 없음", "낯선 모양"])
 def test_글_틀을_읽고_저장하는_것이_같다(app, twin, saved) -> None:
-    if saved is not None:
-        db_session.add(SystemSetting(setting_key="naver_return_reject_templates", setting_value=saved[0],
-                                     version=saved[1]))
-        db_session.commit()
+    db_session.add(SystemSetting(setting_key="naver_return_reject_templates", setting_value=saved[0],
+                                 version=saved[1]))
+    db_session.commit()
     twin.same(runner(TEMPLATES + "load_templates", [lambda function, session: function(session)]), DB)
     twin.same(runner(TEMPLATES + "templates_version", [lambda function, session: function(session)]), DB)
     twin.same(runner(TEMPLATES + "save_templates", [
@@ -356,6 +355,22 @@ def test_글_틀을_읽고_저장하는_것이_같다(app, twin, saved) -> None:
         lambda function, session: function(session, items=GOOD[-1:], if_match_version="4"),
         lambda function, session: function(session, items=[{"label": "새", "text": "글"}]),
     ]), DB)
+
+
+def test_글_틀을_처음_저장할_때(app) -> None:
+    """줄이 없을 때는 옛것과 새것이 남기는 저장점 수가 달라 돌려준 값과 저장된 줄만 견준다."""
+    seen = []
+    for module_side in (0, 1):
+        load, version, save = (pair(TEMPLATES + name)[module_side]
+                               for name in ("load_templates", "templates_version", "save_templates"))
+        before = (load(db_session), version(db_session))
+        answer = save(db_session, items=GOOD, actor_user_id=1, if_match_version=0)
+        row = db_session.get(SystemSetting, "naver_return_reject_templates")
+        seen.append((before, answer, row.setting_value, row.version, row.description,
+                     load(db_session), version(db_session)))
+        db_session.rollback()
+    assert seen[0] == seen[1]
+    assert seen[1][1]["version"] == seen[1][3] == 1
 
 
 def test_먼저_저장된_판_번호를_오류에_싣는다(app) -> None:

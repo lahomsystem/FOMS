@@ -20,19 +20,12 @@ logger = logging.getLogger(__name__)
 @login_required
 @role_required(["ADMIN"])
 def naver_ingest_save_reject_templates():
-    """반품 거부 **상용구 문장**을 저장한다 — 회사 전체가 쓰는 한 벌 (T8-S3).
+    """반품을 거부할 때 고르는 글 틀을 저장한다. 회사 전체가 한 벌을 함께 쓴다.
 
-    거부 실행은 ``ADMIN``·``MANAGER`` 인데 **문장 편집은 ``ADMIN`` 만**이다
-    (사용자 결정 2026-09-01). 문장은 구매자에게 그대로 가므로, 쓰는 사람과 정하는
-    사람을 나눈다.
-
-    **목록 전체를 덮어쓴다.** 항목 단위 병합은 삭제를 표현하지 못한다.
-    동시 저장은 ``version`` 으로 막는다 — 관리자 둘이 각자 저장하면 뒤에 누른 쪽이
-    앞사람 문장을 조용히 지운다(409 로 되돌려보내고 화면이 새로 고치라고 말한다).
-
-    네이버로 나가는 호출은 **0** 이다. 우리 설정만 바꾼다.
+    거부는 관리자와 매니저가 하지만 글을 고치는 것은 관리자만 한다. 구매자에게 그대로 가는 글이기 때문이다.
+    받은 목록으로 통째로 바꾼다. 하나씩 합치면 지운 것을 알 수 없다. 둘이 함께 고치면 나중에 저장한 쪽에
+    409 를 돌려주어 앞사람의 글이 지워지지 않게 한다. 네이버로 보내는 것은 없다.
     """
-
     if not is_naver_workbench_enabled(session.get("user_id")):
         return jsonify({"success": False, "data": None,
                         "error": "이 화면에서는 문장을 저장할 수 없습니다."}), 403
@@ -57,7 +50,7 @@ def naver_ingest_save_reject_templates():
     except RejectTemplateError as exc:
         db.rollback()
         return jsonify({"success": False, "data": None, "error": str(exc)}), 400
-    except Exception as exc:  # noqa: BLE001 - 실패 사유를 사람에게 그대로 보여준다
+    except Exception as exc:  # noqa: BLE001 — 어떤 까닭으로 실패했든 누른 사람에게 알린다
         db.rollback()
         logger.warning("[NAVER] 거부 상용구 저장 실패: %s", exc, exc_info=True)
         return jsonify({"success": False, "data": None, "error": _failure_reason(exc)}), 400
