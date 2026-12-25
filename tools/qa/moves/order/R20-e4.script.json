@@ -38,7 +38,7 @@
         "static/js/orders/erp-order-autosave.js:getCheck",
         "static/js/orders/erp-order-autosave.js:constructionType",
         "static/js/orders/erp-order-autosave.js:collectPayload",
-        "static/js/orders/erp-order-autosave.js:autosaveCoerceAmount",
+        "static/js/orders/erp-order-autosave.js:autosaveCoerceAmount as hasAmount",
         "static/js/orders/erp-order-autosave.js:autosaveTextValue",
         "static/js/orders/erp-order-autosave.js:hasPaymentContent",
         "static/js/orders/erp-order-autosave.js:hasEstimatePreviewContent",
@@ -54,44 +54,69 @@
         "static/js/orders/erp-order-autosave.js:SERVER_DEBOUNCE_MS",
         "static/js/orders/erp-order-autosave.js:AUTOSAVE_URL",
         "static/js/orders/erp-order-autosave.js:GET_DRAFT_URL",
-        "static/js/orders/erp-order-autosave.js:DISCARD_URL",
         "static/js/orders/erp-order-autosave.js:_localTimer as localTimer",
         "static/js/orders/erp-order-autosave.js:_serverTimer as serverTimer",
-        "static/js/orders/erp-order-autosave.js:_lastServerJson",
-        "static/js/orders/erp-order-autosave.js:_started",
-        "static/js/orders/erp-order-autosave.js:_editBaselineJson as editBaselineJson",
-        "static/js/orders/erp-order-autosave.js:_unsent",
-        "static/js/orders/erp-order-autosave.js:_suspended as suspended",
-        "static/js/orders/erp-order-autosave.js:_loading as loading",
-        "static/js/orders/erp-order-autosave.js:_waiting as waiting",
-        "static/js/orders/erp-order-autosave.js:_serverSaving",
-        "static/js/orders/erp-order-autosave.js:_versionBeforeSave",
-        "static/js/orders/erp-order-autosave.js:_savingJson",
-        "static/js/orders/erp-order-autosave.js:_typedWhileSaving",
-        "static/js/orders/erp-order-autosave.js:updateWaiting",
-        "static/js/orders/erp-order-autosave.js:captureEditBaseline",
-        "static/js/orders/erp-order-autosave.js:isEditPayloadDirty",
-        "static/js/orders/erp-order-autosave.js:hasUnsavedEdits",
-        "static/js/orders/erp-order-autosave.js:serverPayloadJson",
+        "static/js/orders/erp-order-autosave.js:_lastServerJson as lastServerJson",
+        "static/js/orders/erp-order-autosave.js:_unsent as unsent",
+        "static/js/orders/erp-order-autosave.js:_serverSaving as serverSaving",
+        "static/js/orders/erp-order-autosave.js:_typedWhileSaving as typedWhileSaving",
         "static/js/orders/erp-order-autosave.js:serverBody",
         "static/js/orders/erp-order-autosave.js:saveServer",
         "static/js/orders/erp-order-autosave.js:resendUnsent",
         "static/js/orders/erp-order-autosave.js:beaconFlush",
         "static/js/orders/erp-order-autosave.js:schedule",
-        "static/js/orders/erp-order-autosave.js:showRestoreBanner",
-        "static/js/orders/erp-order-autosave.js:setTypedAside",
-        "static/js/orders/erp-order-autosave.js:pageDraft",
-        "static/js/orders/erp-order-autosave.js:findOpenDraft",
-        "static/js/orders/erp-order-autosave.js:resumeServerDraft",
+        "static/js/orders/erp-order-autosave.js:isDirty",
+        "static/js/orders/erp-order-autosave.js:serverPayloadJson"
+      ]
+    },
+    "frontend/order_edit/autosave/hold.ts": {
+      "about": "저절로 저장하기를 잠시 멈춰 두었는지 기억한다.",
+      "from": [
+        "static/js/orders/erp-order-autosave.js:_suspended as suspended",
+        "static/js/orders/erp-order-autosave.js:_loading as loading"
+      ]
+    },
+    "frontend/order_edit/autosave/baseline.ts": {
+      "about": "저장된 주문을 열었을 때의 양식을 기억해 두고, 그 뒤로 고친 것이 있는지 본다.",
+      "from": [
+        "static/js/orders/erp-order-autosave.js:_editBaselineJson as editBaselineJson",
+        "static/js/orders/erp-order-autosave.js:captureEditBaseline",
+        "static/js/orders/erp-order-autosave.js:isEditPayloadDirty",
+        "static/js/orders/erp-order-autosave.js:hasUnsavedEdits",
+        "static/js/orders/erp-order-autosave.js:recaptureBaseline"
+      ]
+    },
+    "frontend/order_edit/autosave/waiting.ts": {
+      "about": "이어쓸지 묻고 아직 답을 못 받은 작업본을 맡아 둔다.",
+      "from": [
+        "static/js/orders/erp-order-autosave.js:_waiting as waiting",
+        "static/js/orders/erp-order-autosave.js:updateWaiting",
         "static/js/orders/erp-order-autosave.js:collectWaiting",
         "static/js/orders/erp-order-autosave.js:offerWaiting",
         "static/js/orders/erp-order-autosave.js:addWaiting",
         "static/js/orders/erp-order-autosave.js:dropWaiting",
-        "static/js/orders/erp-order-autosave.js:settleEditSnaps",
-        "static/js/orders/erp-order-autosave.js:start",
-        "static/js/orders/erp-order-autosave.js:isDirty",
-        "static/js/orders/erp-order-autosave.js:recaptureBaseline",
         "static/js/orders/erp-order-autosave.js:followRecordVersion"
+      ]
+    },
+    "frontend/order_edit/autosave/resume.ts": {
+      "about": "이어쓸지 묻는 안내 띠의 [이어쓰기]와 [버리기]가 하는 일.",
+      "from": [
+        "static/js/orders/erp-order-autosave.js:DISCARD_URL",
+        "static/js/orders/erp-order-autosave.js:showRestoreBanner",
+        "static/js/orders/erp-order-autosave.js:setTypedAside",
+        "static/js/orders/erp-order-autosave.js:pageDraft",
+        "static/js/orders/erp-order-autosave.js:findOpenDraft",
+        "static/js/orders/erp-order-autosave.js:resumeServerDraft"
+      ]
+    },
+    "frontend/order_edit/autosave/start.ts": {
+      "about": "저절로 저장하기를 시작하고, [저장]을 누를 때 멈추고 정리한다.",
+      "from": [
+        "static/js/orders/erp-order-autosave.js:_started as started",
+        "static/js/orders/erp-order-autosave.js:_versionBeforeSave as versionBeforeSave",
+        "static/js/orders/erp-order-autosave.js:_savingJson as savingJson",
+        "static/js/orders/erp-order-autosave.js:settleEditSnaps",
+        "static/js/orders/erp-order-autosave.js:start"
       ]
     },
     "frontend/order_edit/autosave/restore.ts": {
