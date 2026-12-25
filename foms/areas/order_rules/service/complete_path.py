@@ -17,7 +17,7 @@ from foms.areas.order_rules.service.stage_moves import MAIN_PIPELINE_CODES
 from foms.areas.order_rules.service.state_axes import read_hold, read_main_stage, read_state_axes
 from foms.services.erp_permissions import can_edit_erp
 from foms.services.orders.remake_state import REMAKE_ACTIVE_CODE, remake_open
-from foms.services.orders.state_axes import read_as_status
+from foms.services.orders.as_axis_read import read_as_status
 
 COMPLETE_LABEL = "완료"
 COMPLETE_CONFIRM = "이 주문을 완료 처리할까요? 완료된 주문 섹션으로 이동합니다."
