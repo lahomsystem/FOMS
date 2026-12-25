@@ -118,9 +118,9 @@ function startsStrict(body) {
   return body.length > 0 && body.every((node) => startsStrict(calledAtOnce(node)?.body.body ?? []));
 }
 
-/** 옛 스크립트. 보통 스크립트로 읽히지 않으면 모듈로 읽는다. 벌써 타입이 있는 파일이면 새 파일과 똑같이 읽는다. */
-export async function parseOld(path, text) {
-  if (path.endsWith('.ts')) return parseNew(path, text);
+/** 옛 스크립트. 보통 스크립트로 읽히지 않으면 모듈로 읽는다. `isModule` 이면 처음부터 모듈로 읽는다. */
+export function parseOld(path, text, isModule = false) {
+  if (isModule) return parse(path, text, { lang: 'js', sourceType: 'module' });
   try {
     return parse(path, text, { lang: 'js', sourceType: 'script' });
   } catch (error) {
