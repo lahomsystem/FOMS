@@ -43,7 +43,7 @@ _ACTIONABLE = (STATUS_OPEN, STATUS_FAILED)
 _TITLE_LIMIT = 80
 _SOURCE_LABELS = {"cs_turn": "고객 상담에서 나온 제안", "sweep": "주문 확인 규칙에서 나온 제안"}
 
-#: 이미 처리된 제안의 결과 글(점검 2차 w1-03 — 옆 창이 단추 대신 보인다). 열림 · 실패는 결정할 수 있어 없다.
+#: 이미 처리된 제안의 결과 글(옆 창이 단추 대신 보인다). 열림 · 실패는 결정할 수 있어 없다.
 _DONE_LABELS = {STATUS_EXECUTED: "승인되어 처리 완료", STATUS_EXECUTING: "승인되어 처리 중",
                 STATUS_REJECTED: "거절", STATUS_EXPIRED: "기한이 지나 닫힘",
                 STATUS_SUPERSEDED: "같은 주문의 새 제안으로 대체됨"}
@@ -99,7 +99,7 @@ def _chip(item: dict[str, Any], order_id: Optional[int]) -> dict[str, Any]:
 
 def card(row: ErpActionProposal, order: Any, now: datetime.datetime,
          brain_keys: Optional[set[str]] = None) -> dict[str, Any]:
-    """카드 하나(설계서 3.6 카드 칸 + ``status`` · ``snoozed``). ``brain_keys`` 밖의 회사 지식 근거는 뺀다."""
+    """카드 하나(카드 칸 + ``status`` · ``snoozed``). ``brain_keys`` 밖의 회사 지식 근거는 뺀다."""
     spec, agent = ACTIONS[row.action], agent_of(row.proposed_by)
     stored = list(row.preview or [])
     first = stored[0] if stored else {}
@@ -144,7 +144,7 @@ def badge_off() -> dict[str, Any]:
     """볼 수 없는 사람의 수 — :func:`badge` 와 같은 꼴, 칸 모두 꺼짐 · 수 0(DB 를 읽지 않는다).
 
     칸 빈 자리는 전역 스위치로 모든 화면에 그려져 화면마다 이 길을 부른다 — 볼 수 없는 직원에게 404 면 화면을 열 때마다 콘솔
-    오류 · 404 기록이 남았다(점검 2차 w4-03). 이 길은 물건을 찾는 길이 아니라 '없음 = 볼 수 없음' 원칙과 부딪히지 않는다.
+    오류 · 404 기록이 남았다. 이 길은 물건을 찾는 길이 아니라 '없음 = 볼 수 없음' 원칙과 부딪히지 않는다.
     """
     return {"on": {"actions": False, "pc": False, "tablet": False, "mobile": False},
             "actions": 0, "knowledge": 0, "total": 0, "labels": []}
@@ -161,10 +161,10 @@ def _ro(word: str) -> str:
 
 
 def value_label(row: ErpActionProposal) -> str:
-    """PC 칩 값 글(판 NowPC ① — 'AI 제안 · 토 11-21 로 옮기기') — 날짜를 넣는 할 일이면 '<날(요일)> <시간대>로 <할 일 끝말>'.
+    """PC 칩 값 글('AI 제안 · 토 11-21 로 옮기기') — 날짜를 넣는 할 일이면 '<날(요일)> <시간대>로 <할 일 끝말>'.
 
-    날짜를 넣지 않는 할 일 · 날짜가 비었거나 못 읽는 제안은 빈 글(칩은 할 일 이름을 보인다). 글은 날짜 + 시간대만(D211 —
-    시공 팀 · 인원 없음). 시간대는 정한 고를 값일 때만 붙인다.
+    날짜를 넣지 않는 할 일 · 날짜가 비었거나 못 읽는 제안은 빈 글(칩은 할 일 이름을 보인다). 글은 날짜 + 시간대만(시공
+    팀 · 인원은 넣지 않는다). 시간대는 정한 고를 값일 때만 붙인다.
 
     Returns:
         예: '11-21(토) 오전으로 옮기기' · '11-20(금)으로 잡기' · '11-24(월)로 옮기기'(시간대 없음) · ''.
@@ -209,7 +209,7 @@ def open_for_orders(session: Any, user: Any, order_ids: Iterable[int], *,
 def decidable_count(session: Any, user: Any, now: Optional[datetime.datetime] = None) -> int:
     """이 사람이 지금 결정할 AI 할 일 제안 수(접히지 않은 열림 · 실패 — 승인 대기 칸 ``counts.total`` 과 같은 조건, 질의 하나).
 
-    ``/brain`` 첫 화면 고르기(설계서 7.9 — 결정할 제안이 있으면 승인 대기, 점검 2차 w1-02)가 지식 제안 수와 더한다.
+    ``/brain`` 첫 화면 고르기(결정할 제안이 있으면 승인 대기)가 지식 제안 수와 더한다.
     할 일 스위치가 꺼진 사람 · 실행할 수 있는 할 일이 없는 사람은 0(질의 없음)."""
     if not enabled("actions", user) or not runnable_actions(user):
         return 0
@@ -235,7 +235,7 @@ def inbox(session: Any, user: Any, now: datetime.datetime) -> dict[str, Any]:
 
 
 def hidden_notice(row: ErpActionProposal, order: Any) -> str:
-    """승인하면 손님에게 나가는데 카드 첫 칸에는 안 보이는 알림톡 줄(검수 R-02 — 시공일 두 할 일의 ``notify_customer`` 등).
+    """승인하면 손님에게 나가는데 카드 첫 칸에는 안 보이는 알림톡 줄(시공일 두 할 일의 ``notify_customer`` 등).
 
     알림톡 보내기 할 일은 카드 첫 칸이 곧 손님 알림톡이라 빈 글이다. 쓸 수 없는 상태(스위치 끔 등)면 '승인하면 차례로'(지금
     주문으로 계산)에 그 줄이 없어 빈 글이다(지금과 같다).
@@ -257,7 +257,7 @@ def quick_view(row: ErpActionProposal, order: Any) -> dict[str, Any]:
     """빠른 승인 자리(태블릿 상세 'AI 제안' 상자)의 판정 — 승인 길(``run``) 할 일만 본다.
 
     Returns:
-        ``{"needs_input", "notice"}`` — ``needs_input`` 은 꼭 넣을 값이 비었거나 사유를 물을 변경(검수 R-01 — [승인] 대신
+        ``{"needs_input", "notice"}`` — ``needs_input`` 은 꼭 넣을 값이 비었거나 사유를 물을 변경([승인] 대신
         [고쳐서]만) · ``notice`` 는 :func:`hidden_notice`(상자에 그 한 줄을 보인다).
     """
     spec = ACTIONS.get(row.action)
@@ -295,7 +295,7 @@ def detail(session: Any, user: Any, proposal_id: Any, now: datetime.datetime) ->
 
 
 def _done(session: Any, row: ErpActionProposal) -> Optional[dict[str, Any]]:
-    """이미 처리된 제안(열림 · 실패 밖)의 누가 · 언제 · 결과 — 결정할 수 있으면 ``None``(점검 2차 w1-03).
+    """이미 처리된 제안(열림 · 실패 밖)의 누가 · 언제 · 결과 — 결정할 수 있으면 ``None``.
 
     누구는 결정한 사람의 FOMS 계정 이름(사람 결정이 없으면 — 기한 지남 · 새 제안으로 바뀜 · 주문 화면에서 처리 — 빈 글)."""
     if row.status in _ACTIONABLE:

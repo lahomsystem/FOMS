@@ -73,7 +73,7 @@ _VERBS = {AUDIT_APPROVED: "승인", AUDIT_REJECTED: "거절", AUDIT_EXECUTED: "�
 _DECIDABLE = (STATUS_OPEN, STATUS_FAILED)
 _KST = datetime.timedelta(hours=9)
 
-#: 제안한 AI 직원의 지금 수준이 0 이면 승인을 막는 말(수준을 내린 뒤 남은 열린 제안 — 검수 R-10).
+#: 제안한 AI 직원의 지금 수준이 0 이면 승인을 막는 말(수준을 내린 뒤 남은 열린 제안).
 LEVEL_ZERO_REASON = "AI 직원의 수준이 0(읽기만)으로 바뀌어 승인할 수 없습니다."
 
 
@@ -243,7 +243,7 @@ def propose(session: Any, *, action: str, proposed_by: str, order: Any, params: 
         return None
     keys = [proof["ref"] for proof in proofs if proof["kind"] == "brain"]
     record_uses(session, keys, READER_ERP_ACTION, "proposal", row.id, now)
-    proposal_created(session, row)  # 새 줄일 때만 — 승인할 사람 폰 알림(설계서 3.14 · 스위치 끔이면 아무것도 안 함)
+    proposal_created(session, row)  # 새 줄일 때만 — 승인할 사람에게 폰 알림(스위치가 꺼져 있으면 아무것도 안 함)
     return row
 
 
@@ -263,7 +263,7 @@ def _effective(spec: ActionSpec, row: ErpActionProposal, edits: Any) -> tuple[di
 
 
 def _change_reason(code: Any, note: Any) -> tuple[Optional[str], Optional[str]]:
-    """승인 창 사유(지금 사유 원장 코드) — 없으면 (None, None), 틀리면 ``ACTION_SHAPE``."""
+    """승인 창 사유(지금 사유 기록 코드) — 없으면 (None, None), 틀리면 ``ACTION_SHAPE``."""
     if code in (None, ""):
         return None, None
     if code not in REASON_CODES:
@@ -311,9 +311,9 @@ def _begin(session: Any, proposal_id: Any, *, actor: Any, runners: Mapping[str, 
     row, spec, order = _decidable(session, proposal_id, actor, lock_order=True)
     if row.status not in _DECIDABLE:
         raise ActionError("ACTION_NOT_OPEN")
-    if row.expires_at is not None and row.expires_at <= now:  # 밤 정리(expire_due) 전이라도 실행하지 않는다(F-13)
+    if row.expires_at is not None and row.expires_at <= now:  # 밤 정리(expire_due) 전이라도 실행하지 않는다
         raise ActionError("ACTION_NOT_OPEN", reason=freshness.EXPIRED_REASON)
-    if freshness.is_stale(row, order):  # 실측 일정 · 시공일이 바뀐 옛 제안 — 바뀐 일정으로 나가지 않게 닫는다(w6-01 ③)
+    if freshness.is_stale(row, order):  # 실측 일정 · 시공일이 바뀐 옛 제안 — 바뀐 일정으로 나가지 않게 닫는다
         row.status = STATUS_SUPERSEDED
         session.commit()
         raise ActionError("ACTION_NOT_OPEN", reason=freshness.stale_reason(row.action))
@@ -380,7 +380,7 @@ def approve(session: Any, proposal_id: Any, *, actor: Any, runners: Mapping[str,
     Args:
         proposal_id: 제안 번호. actor: 승인하는 로그인 사용자. runners: 할 일 이름 → 실행기(화면 ``RUNNERS`` · 작은 창
             ``SERVICE_RUNNERS``). base_version: 카드에 보인 기준 판. edits: 고친 넣을 값. reason_code · reason_note: 지금
-            사유 원장 코드 · 메모. view_ms: 본 시간(밀리초). now: UTC naive.
+            사유 기록 코드 · 메모. view_ms: 본 시간(밀리초). now: UTC naive.
 
     Returns:
         ``{"status": "executed" | "failed", "code", "message", "result"}``.
@@ -394,7 +394,7 @@ def approve(session: Any, proposal_id: Any, *, actor: Any, runners: Mapping[str,
     request = _begin(session, proposal_id, actor=actor, runners=runners, base_version=base_version, edits=edits,
                      reason=reason, view_ms=view_ms, now=now)
     outcome = _execute(session, runners[request.action], request)
-    if notice_retry.wanted(request.action, outcome):  # 시공일은 됐고 손님 안내만 못 나감 — 다시 보내기 제안(w6-08)
+    if notice_retry.wanted(request.action, outcome):  # 시공일은 됐고 손님 안내만 못 나감 — 다시 보내기 제안
         outcome = notice_retry.leave(session, request, outcome, propose)
     return _finish(session, request, outcome)
 

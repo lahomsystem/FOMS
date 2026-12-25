@@ -31,23 +31,23 @@ _BLANK_ADDRESSES = frozenset({"", "-"})
 def resolve_order_owner(
     session: Session, *, actor: Any, requested_owner_user_id: Optional[int]
 ) -> int:
-    """생성 주문의 SALES owner user_id 를 role 정책으로 판정한다(§ORDER-CREATE-01).
+    """새 주문의 영업 담당을 만드는 사람의 역할에 따라 정한다.
 
-    * STAFF: 항상 self(본인 id). ``requested_owner_user_id`` 가 본인과 다르면 타 STAFF
-      명의 생성으로 보고 거부한다.
-    * ADMIN/MANAGER: ``requested_owner_user_id`` 필수. 본인 지정(admin owner) 금지,
-      대상은 **활성 SALES** 사용자여야 한다(team 은 MEASURE→SALES 정규화).
+    * STAFF: 늘 본인. ``requested_owner_user_id`` 가 다른 사람이면 남의 이름으로 만드는 것이라 거절한다.
+    * ADMIN · MANAGER: ``requested_owner_user_id`` 가 꼭 있어야 한다. 본인은 안 되고,
+      **활성 영업팀** 사용자여야 한다(MEASURE 팀은 SALES 로 본다).
 
     Args:
-        session: DB 세션(owner 후보 조회용).
-        actor: 요청 주체 User(``role``/``id`` 필요).
-        requested_owner_user_id: 폼/JSON 이 지정한 owner user_id(없으면 None).
+        session: DB 세션(담당 후보를 읽는다).
+        actor: 주문을 만드는 사용자.
+        requested_owner_user_id: 화면이나 요청이 고른 담당 번호(없으면 None).
 
     Returns:
-        확정된 owner user_id.
+        정해진 담당의 사용자 번호.
 
     Raises:
-        OwnerPolicyError: role 부재·타 STAFF 명의·admin self-owner·비활성/비SALES owner.
+        OwnerPolicyError: 역할이 없거나, STAFF 가 남을 골랐거나, 관리자가 본인을 골랐거나, 고른 사람이
+            활성 영업팀이 아닐 때.
     """
     role = (getattr(actor, "role", None) or "").strip().upper()
     actor_id = int(getattr(actor, "id"))
@@ -107,7 +107,7 @@ def _prepare_structured(
 
 
 def _mint_item_identities(session: Session, order_id: int, sd: dict) -> None:
-    """structured_data['items'] 각 슬롯에 안정 UUID identity 를 발급한다(ITEM-ID-00, 멱등)."""
+    """``structured_data['items']`` 의 품목마다 바뀌지 않는 번호를 준다. 이미 있으면 그대로 둔다."""
     items = sd.get("items")
     if not isinstance(items, list):
         return
@@ -176,24 +176,23 @@ def create_order(
     is_erp_order: bool = False,
     now: Optional[datetime.datetime] = None,
 ) -> Order:
-    """canonical Order 를 한 tx 로 조립한다(호출자가 commit).
+    """주문 하나를 한 트랜잭션 안에서 만든다. 커밋은 부르는 쪽이 한다.
 
-    scalar 컬럼(``order_fields``) 위에 version=1, SALES owner 배정, ORDER_CREATED event,
-    (ERP 면) RECEIVED quest seed·item identity·server totals·flat projection, 그리고
-    주소가 있으면 GEOCODE outbox 예약을 원자적으로 더한다. 어느 단계가 실패하면 호출자
-    tx 롤백으로 전부 되돌아간다(부분 생성 없음).
+    주문 칸(``order_fields``)에 판 번호 1 · 영업 담당 배정 · ``ORDER_CREATED`` 이벤트를 더하고, ERP 주문이면
+    접수 quest · 품목 번호 · 합계 · 주문 칸에 옮겨 적기까지, 주소가 있으면 좌표 찾기 예약까지 한다.
+    어느 하나라도 실패하면 부르는 쪽이 되돌릴 때 모두 없어진다.
 
     Args:
-        session: business transaction 세션(호출자 소유, 커밋 미수행).
-        actor_user_id: 생성 주체 user id(event author·배정 assigned_by).
-        owner_user_id: SALES owner user id(:func:`resolve_order_owner` 로 확정된 값).
-        order_fields: :class:`~models.Order` scalar 컬럼 kwargs(customer_name/phone/... ).
-        structured_data: ERP 주문의 구조화 데이터(legacy 폼이면 None).
-        is_erp_order: ERP 주문이면 True(quest/item/projection 을 적용).
-        now: 테스트용 시각 주입(기본 now_utc_naive()).
+        session: 부르는 쪽의 DB 세션.
+        actor_user_id: 만드는 사람 번호(이벤트 작성자 · 배정한 사람).
+        owner_user_id: :func:`resolve_order_owner` 가 정한 영업 담당 번호.
+        order_fields: :class:`~models.Order` 의 칸 값(customer_name · phone · …).
+        structured_data: ERP 주문의 문서(옛 폼이면 None).
+        is_erp_order: ERP 주문이면 True.
+        now: 시험에서 넣는 시각(없으면 지금).
 
     Returns:
-        flush 된 :class:`~models.Order` (id 채워짐; 커밋은 호출자).
+        flush 까지 한 :class:`~models.Order`. 번호가 채워져 있다.
     """
     now = now or now_utc_naive()
     sd = _prepare_structured(structured_data, owner_user_id, now) if is_erp_order else None

@@ -20,7 +20,7 @@ from foms.services.feature_flags import wizard_new_order_enabled
 
 
 def _wizard_enabled() -> bool:
-    # 렌더 게이트(order_pages.add_order)와 동일 기준: 전역 플래그 OR 모바일 v2 코호트.
+    # 새 주문 화면을 보여 줄 때와 같은 기준이다. 전체 스위치가 켜졌거나 휴대폰 새 화면을 쓰는 사람이면 된다.
     return wizard_new_order_enabled(_user_id())
 
 
@@ -88,8 +88,8 @@ def api_get_order_draft(uid: int, draft_key: str) -> tuple[Any, int]:
 def api_list_order_drafts() -> tuple[Any, int]:
     """아직 주문이 되지 않은 내 초안 목록(작성 중인 주문).
 
-    게이트는 초안 라우트 5종과 같다. 남의 초안·이미 주문이 된 초안·만료분은 서비스
-    계층에서 걸러진다(:func:`list_open_drafts`).
+    볼 수 있는 사람은 다른 초안 주소와 같다. 남의 초안 · 이미 주문이 된 초안 · 기한이 지난 초안은
+    :func:`list_open_drafts` 가 뺀다.
     """
     blocked = _require_wizard()
     if blocked is not None:

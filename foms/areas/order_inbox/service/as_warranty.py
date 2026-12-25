@@ -8,7 +8,7 @@ from typing import Any, Optional
 
 from foms.services.erp_actions.as_warranty import IN, OVER, UNKNOWN
 
-#: 회사 무상 AS 기간(D224 — 시공일로부터 1년).
+#: 회사 무상 AS 기간(시공일로부터 1년).
 FREE_AS_YEARS = 1
 _SPLIT = re.compile(r"[,|]")
 

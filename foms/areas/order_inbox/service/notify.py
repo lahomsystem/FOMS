@@ -29,7 +29,7 @@ from models import Notification, Order, User
 logger = logging.getLogger(__name__)
 MAX_RECIPIENTS = 20
 
-#: 할 일 팀과 상관없이 모든 제안 알림을 받는 역할(D221 — '관리자는 전부').
+#: 할 일 팀과 상관없이 모든 제안 알림을 받는 역할('관리자는 전부').
 ADMIN_ROLE = "ADMIN"
 
 #: 커밋 뒤 폰으로 보낼 알림 번호를 쌓아 두는 세션 ``info`` 열쇠.
@@ -67,10 +67,10 @@ def _in_order(*groups: list[int]) -> list[int]:
 
 
 def recipients(session: Any, proposal: Any) -> list[int]:
-    """폰 알림을 받을 사람 번호(D215 · D221) — 주문 담당 → 관리자 → (결정할 수 있는 담당이 없을 때만) 할 일의 팀들.
+    """폰 알림을 받을 사람 번호 — 주문 담당 → 관리자 → (결정할 수 있는 담당이 없을 때만) 할 일의 팀들.
 
     모두 :func:`.access.can_run` 을 지나야 한다. '결정할 수 있는 담당'은 :func:`.access.can_settle`(감싼 본체도 받는 담당) —
-    도면 담당 맡기기처럼 담당 영업이 결정할 수 없는 할 일은 담당이 있어도 팀(도면팀)이 받는다(w6-03). 겹친 사람은 처음 나온
+    도면 담당 맡기기처럼 담당 영업이 결정할 수 없는 할 일은 담당이 있어도 팀(도면팀)이 받는다. 겹친 사람은 처음 나온
     무리에 한 번만. :data:`MAX_RECIPIENTS` 명까지 — 상한에 닿으면 뒤 무리(팀)부터 빠진다.
 
     Args:

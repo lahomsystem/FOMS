@@ -45,7 +45,7 @@ def validate_draft_attachment_upload(filename: str, file_size: int) -> str | Non
 
 
 def is_own_draft_attachment_key(tmp_key: str, user_id: int | None) -> bool:
-    """``tmp_key`` 가 부른 사람의 초안 폴더(``order-drafts/<나>/``) 아래 정규형 key 인가(검수 R8).
+    """``tmp_key`` 가 부른 사람의 초안 폴더(``order-drafts/<나>/``) 아래의 바른 key 인가.
 
     마법사 첨부 올리기(:func:`draft_attachment_folder`)가 만드는 key 는 언제나 이 꼴이다. 그 밖의 key — 남의 초안 ·
     다른 주문 파일 · ``..`` 로 폴더를 벗어나는 key — 를 새 주문 첨부 줄로 만들면 남의 파일이 내 주문에 붙는다.

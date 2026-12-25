@@ -36,7 +36,7 @@ def day_of(value: Any) -> Optional[str]:
 
 
 def action_key(order_id: int, day: Optional[str], proposal_id: int) -> str:
-    """중복 막기 열쇠 ``alimtalk:construction:<주문>:<시공일>:action:<제안 번호>``(설계서 3.13 '한 번만')."""
+    """중복 막기 열쇠 ``alimtalk:construction:<주문>:<시공일>:action:<제안 번호>``. 같은 제안으로 두 번 보내지 않는다."""
     return f"alimtalk:construction:{int(order_id)}:{day or '-'}:action:{int(proposal_id)}"
 
 

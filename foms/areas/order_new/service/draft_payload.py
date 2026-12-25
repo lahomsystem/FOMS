@@ -35,7 +35,7 @@ def draft_flags(data: dict[str, Any]) -> dict[str, Any]:
     """draft_v1.data.flags 를 정규화한다(주문 구분: 지방주문·두 번째 공장·긴급).
 
     Args:
-        data: draft_v1 payload 의 data 객체.
+        data: 초안 ``payload.data``.
 
     Returns:
         {"regional_order": bool, "regional_construction_type": str,
@@ -62,7 +62,7 @@ def draft_load_date(data: dict[str, Any], flags: dict[str, Any]) -> str:
     """지방주문 상차일(YYYY-MM-DD)을 뽑는다.
 
     Args:
-        data: draft_v1 payload 의 data 객체.
+        data: 초안 ``payload.data``.
         flags: :func:`draft_flags` 결과.
 
     Returns:
@@ -145,7 +145,7 @@ def _apply_draft_flags_and_money(
 ) -> None:
     """긴급·공장 표시와 예약금·합계를 적는다."""
     # flags.urgent 는 sync_erp_flat_columns 가 order.erp_urgent 로, factory2 는
-    # 대시보드의 두 번째 공장 배지가 읽는 canonical 키다. 지방주문은 Order 컬럼이라 여기 없다.
+    # 대시보드의 두 번째 공장 배지가 읽는 자리다. 지방주문은 주문 칸이라 여기 없다.
     flags = draft_flags(data)
     structured["flags"] = {
         "urgent": flags["urgent"],
@@ -200,7 +200,7 @@ def draft_payload_to_structured(data: dict[str, Any]) -> dict[str, Any]:
         "meta": {"wizard_v1": True},
     }
     if orderer:
-        # canonical: parties.orderer = {"name": ...} (erp_display/listing이 .name으로 읽음).
+        # 발주사는 {"name": …} 꼴로 담는다. 주문 표시와 목록이 name 을 읽는다.
         structured.setdefault("parties", {})["orderer"] = {"name": orderer}
     _apply_draft_dates(structured["schedule"], schedule_in, data)
     _apply_draft_managers_and_notes(structured, schedule_in)
@@ -223,13 +223,12 @@ def first_product_name(structured_data: dict[str, Any]) -> str:
 def draft_list_row(row: OrderDraft) -> dict[str, Any]:
     """초안 1건을 목록 카드 한 줄로 줄인다.
 
-    고객명·주소는 등록(submit)이 읽는 것과 **같은 변환**(:func:`draft_payload_to_structured`)
-    으로 뽑는다. 두 경로가 갈리면 목록에 보이는 이름과 등록되는 이름이 달라진다.
+    고객명 · 주소는 등록할 때와 **같은 함수**(:func:`draft_payload_to_structured`)로 뽑는다. 서로 다르면 목록에 보이는 이름과 등록되는 이름이 달라진다.
     어느 칸이든 비어 있을 수 있으므로(초안이다) 없으면 ``None`` 이다.
 
-    ``files_count`` 는 **payload 에 적힌** 첨부 수다 — 스토리지 실재 확인은 하지 않는다
-    (목록 한 번에 수십 번의 객체 조회가 붙는다). 카드의 참고 숫자일 뿐이고, 실제 전송·승격
-    판정은 여전히 ``collect_draft_measure_files``·``promote_draft_attachments`` 가 한다.
+    ``files_count`` 는 **payload 에 적힌** 첨부 수다 — 저장소에 파일이 정말 있는지는 보지 않는다
+    (목록을 한 번 열 때마다 수십 번 물어야 한다). 카드에 보일 참고 숫자이고, 보내거나 주문으로 옮길 때는
+    ``collect_draft_measure_files`` · ``promote_draft_attachments`` 가 다시 확인한다.
     """
     payload = row.payload if isinstance(row.payload, dict) else {}
     data = payload.get("data") if isinstance(payload.get("data"), dict) else {}
@@ -296,19 +295,18 @@ def _draft_attachment_tmp_keys(payload: Any, folder_prefix: str) -> list[str]:
 
 
 def enqueue_draft_attachment_cleanup(db: Any, uid: int, draft_key: str, row: Any) -> int:
-    """Enqueue one STORAGE_DELETE outbox row per orphaned draft attachment (enqueue only).
+    """버리는 초안의 첨부마다 저장소에서 지우라는 예약(STORAGE_DELETE)을 한 줄씩 넣는다.
 
-    The wizard draft is a WIZARD_PENDING side-effect source; the actual R2 delete is
-    performed by the SIDEFX worker's STORAGE_DELETE handler (not here).
+    실제 삭제는 뒷일을 맡은 서버(SIDEFX)가 한다. 여기서는 예약만 한다.
 
     Args:
-        db: business transaction session (caller owns commit).
-        uid: owning user id (draft storage folder scope).
-        draft_key: draft key (storage folder scope).
-        row: the OrderDraft row being discarded.
+        db: 부르는 쪽의 DB 세션. 커밋도 부르는 쪽이 한다.
+        uid: 초안 주인 번호(첨부 폴더 범위).
+        draft_key: 초안 키(첨부 폴더 범위).
+        row: 버리는 초안 줄.
 
     Returns:
-        Number of STORAGE_DELETE rows enqueued.
+        넣은 예약 수.
     """
     folder_prefix = draft_attachment_folder(uid, draft_key) + "/"
     keys = _draft_attachment_tmp_keys(row.payload, folder_prefix)
@@ -328,29 +326,26 @@ def enqueue_draft_attachment_cleanup(db: Any, uid: int, draft_key: str, row: Any
 def inherit_draft_send_history(
     db: Session, *, draft_key: str, user_id: int, structured_data: dict[str, Any]
 ) -> dict[str, Any]:
-    """초안 발송 이력을 **새 주문 sd 로 병합한 새 dict 를 돌려준다**(WIZ-SEND-01 D4').
+    """초안에서 보낸 기록을 새 주문 문서에 옮겨 담은 새 dict 를 돌려준다.
 
-    초안 행은 제출 끝에서 삭제되므로 여기서 옮기지 않으면 "등록 전에 보낸 안내"의 흔적이
-    통째로 사라진다(화면 발송 흔적 칩·중복 발송 차단이 둘 다 이 키를 읽는다).
+    초안은 등록이 끝나면 지워진다. 여기서 옮기지 않으면 "등록 전에 보낸 안내" 기록이 사라져, 화면의 보냄
+    표시와 두 번 보내기 막기가 모두 어긋난다.
 
-    **ORM 을 만지지 않는다.** ``create_order`` 앞에서 순수 dict 병합으로 끝내는 이유는
-    두 가지다. (1) ``create_order`` 뒤에서 ``flag_modified(order, 'structured_data')`` 를
-    하면 새 EXTERNAL order-mutation writer 로 잡혀 REV-99 릴리스 게이트가 red 가 된다.
-    (2) ``_prepare_structured`` 는 sd 를 deepcopy 후 **가산만** 하므로 여기서 얹은 미지의
-    최상위 키가 그대로 보존된다(foms/services/orders/order_create.py).
+    주문 객체는 만지지 않고 ``create_order`` 를 부르기 전에 dict 로만 합친다. 주문을 만든 뒤 문서를 다시
+    고치면 주문을 고치는 자리가 하나 더 생긴다. ``create_order`` 는 받은 문서에 더하기만 하므로 여기서
+    넣은 칸은 그대로 남는다.
 
-    이력은 성공·실패 구분 없이 **무변환 복사**한다. 멱등키를 새 주문 id 로 재작성하던
-    옛 D4 는 폐기됐다 — 중복 차단은 이제 이력의 ``draft_schedule`` 서명이 담당한다
+    성공 · 실패를 가리지 않고 **그대로** 옮긴다. 두 번 보내기는 기록의 ``draft_schedule`` 값으로 막는다
     (:func:`kakao_alimtalk._already_sent`).
 
     Args:
-        db: 활성 세션(초안 이력 조회 전용 — 쓰기 없음).
-        draft_key: 제출된 초안 키.
-        user_id: 초안 소유자(= 제출자).
-        structured_data: ``create_order`` 에 넘길 새 주문 structured_data.
+        db: DB 세션(읽기만 한다).
+        draft_key: 초안 키.
+        user_id: 초안 주인.
+        structured_data: ``create_order`` 에 넘길 새 주문 문서.
 
     Returns:
-        승계 키가 얹힌 structured_data. 승계할 이력이 없으면 인자를 그대로 돌려준다.
+        보낸 기록이 더해진 문서. 옮길 것이 없으면 받은 것을 그대로 돌려준다.
     """
     history = get_draft_send_history(db, draft_key=draft_key, user_id=user_id)
     if not history:

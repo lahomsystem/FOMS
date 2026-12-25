@@ -42,12 +42,12 @@ HUMAN_LABEL = "직원만"
 STATUSES: tuple[str, ...] = (STATUS_OPEN, STATUS_EXECUTING, STATUS_EXECUTED, STATUS_FAILED, STATUS_REJECTED,
                              STATUS_EXPIRED, STATUS_SUPERSEDED)
 
-# ── 제안 칸 상한 · 근거 · 출처(설계서 3.4) ─────────────────────────────────
+# ── 제안 칸 상한 · 근거 · 출처 ─────────────────────────────────
 MAX_REASON = 500
 MAX_EVIDENCE = 8
 EVIDENCE_KINDS: tuple[str, ...] = ("brain", "order", "cs_turn", "visit")
 
-#: 출처 ``proposal`` — 사람이 승인한 제안의 뒷일 제안(시공일 승인 뒤 못 나간 손님 안내 다시 보내기 — 점검 2차 w6-08).
+#: 출처 ``proposal`` — 사람이 승인한 제안의 뒷일 제안(시공일 승인 뒤 못 나간 손님 안내 다시 보내기).
 SOURCE_PROPOSAL = "proposal"
 SOURCE_KINDS: tuple[str, ...] = ("cs_turn", "sweep", SOURCE_PROPOSAL)
 
@@ -96,7 +96,7 @@ class Param:
 
 @dataclass(frozen=True)
 class ActionSpec:
-    """할 일 하나(설계서 3.3 표 한 줄)."""
+    """할 일 하나."""
 
     name: str
     label: str
@@ -108,15 +108,15 @@ class ActionSpec:
     wraps: str  # 감싼 지금 기능(글)
     phone_ok: bool = False
     wam_inline: bool = False
-    notify_teams: tuple[str, ...] = ()  # 폰 알림 — 승인할 수 있는 주문 담당이 없을 때 받는 팀들(설계서 3.14 · D215 · D221)
+    notify_teams: tuple[str, ...] = ()  # 폰 알림 — 승인할 수 있는 주문 담당이 없을 때 받는 팀들
 
 
 _SLOT = Param("time", KIND_TIME_SLOT, "시간대", required=False, choices=TIME_SLOTS)
 
-#: 시공일 쓰기와 같이 손님에게 시공일 안내 알림톡을 보낼까(D213 — 처음 값 참, 고쳐서 승인에서 끈다).
+#: 시공일 쓰기와 같이 손님에게 시공일 안내 알림톡을 보낼까(처음 값 참, 고쳐서 승인에서 끈다).
 NOTIFY_CUSTOMER = Param("notify_customer", KIND_FLAG, "손님 알림톡(시공일 안내)", required=False, default=True)
 
-#: 폰 알림 받는 팀(D221 — 사용자 글). 관리자(ADMIN 역할)는 팀과 상관없이 늘 받는다(:mod:`.notify`).
+#: 폰 알림 받는 팀(사용자 글). 관리자(ADMIN 역할)는 팀과 상관없이 늘 받는다(:mod:`.notify`).
 _SALES_SHIPMENT = ("SALES", "SHIPMENT")
 _SALES_CS = ("SALES", "CS")
 
@@ -279,7 +279,7 @@ def dedupe_key(action: Any, order_id: Optional[int], params: Optional[Mapping[st
 
     값 지문은 칸 이름 순으로 맞춘 JSON 의 sha256 앞 16자다(칸 순서가 달라도 같은 값). 주문이 없으면 ``-``.
     ``scope`` 는 넣을 값이 없는 할 일의 '상황'(실측 일정 · 단계 · 시공일 — 훑기 규칙이 준다)이다. 주면 지문 재료에
-    ``_scope`` 로 들어가 상황이 바뀌면 열쇠가 달라진다(거절된 뒤 날짜 · 단계가 바뀌면 다시 제안 — 원장 F-08). ``None`` 이면
+    ``_scope`` 로 들어가 상황이 바뀌면 열쇠가 달라진다(거절된 뒤 날짜 · 단계가 바뀌면 다시 제안). ``None`` 이면
     지금 열쇠 그대로.
     """
     spec = get(action)

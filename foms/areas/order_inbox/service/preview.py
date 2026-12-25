@@ -115,7 +115,7 @@ def _row(field: str, before: str, after: str) -> list[dict[str, str]]:
 
 
 def _gate(order: Any) -> Optional[str]:
-    """모든 할 일의 공통 막는 조건 — 없는 주문 · 삭제된 주문 · 승격 전 초안 주문."""
+    """모든 할 일의 공통 막는 조건 — 없는 주문 · 삭제된 주문 · 아직 정식 주문이 아닌 초안 주문."""
     if order is None:
         return "주문을 찾을 수 없습니다."
     if read_deleted(order) == "DELETED":
@@ -241,7 +241,7 @@ def _check_register_as(order: Any, params: Params) -> Optional[str]:
 
 
 def _preview_register_as(order: Any, params: Params) -> list[dict[str, str]]:
-    """AS 건 줄 + 무상 AS 줄(시공일로부터 1년 — 지남 · 모름이면 무상 · 유상은 미정으로 접수, D224 · D235)."""
+    """AS 건 줄 + 무상 AS 줄(시공일로부터 1년 — 지남 · 모름이면 무상 · 유상은 미정으로 접수)."""
     content = " ".join(_text(params.get("as_content")).split())
     snippet = content if len(content) <= _SNIPPET else content[:_SNIPPET] + "…"
     free = as_warranty.billing_for_register(order, get_today_kst()) == "free"
@@ -258,7 +258,7 @@ def _verify_register_as(order: Any, params: Params) -> bool:
 
 # ── 알림톡 보내기(실측 예약) — 나머지 함수는 :mod:`.measure_notice` ───────────────
 def _check_alimtalk(order: Any, _params: Params) -> Optional[str]:
-    """삭제 · 초안 · 발송 자격(자동 발송과 같은 정본) → 실측일이 지났나 · 지금 일정으로 이미 나갔나(점검 2차 w6-01)."""
+    """삭제 · 초안 · 발송 자격(자동 발송과 같은 기준) → 실측일이 지났나 · 지금 일정으로 이미 나갔나."""
     gate = _gate(order)
     code = None if gate else _ineligible_reason(order, _sd(order))
     if gate or code:
@@ -272,7 +272,7 @@ def _preview_note(order: Any, params: Params) -> list[dict[str, str]]:
     return _row("시공 메모", f"{count}줄" if count else NONE_LABEL, f"+ {_text(params.get('note'))}")
 
 
-# ── 단계 넘기기 · 도면 담당 맡기기 · 방문 옮기기(실측) — 요청에서 떼어 낸 지금 처리기 본체(D206) ─────────
+# ── 단계 넘기기 · 도면 담당 맡기기 · 방문 옮기기(실측) — 요청에서 떼어 낸 지금 처리기 본체 ─────────
 def _stage(order: Any) -> str:
     return _text(getattr(order, "erp_stage_code", "")).upper()
 
@@ -291,7 +291,7 @@ def _stuck(order: Any) -> bool:
 
 
 def _check_advance(order: Any, _params: Params) -> Optional[str]:
-    """승인 본체의 재전이 길만 지난다(설계서 3.10 O2) — 사람 대신 팀 승인을 새로 적는 길은 열지 않는다."""
+    """이미 승인된 일을 다음 단계로 다시 넘기는 길만 쓴다. 사람 대신 팀 승인을 새로 적는 길은 열지 않는다."""
     gate = _gate(order)
     if gate:
         return gate
@@ -454,7 +454,7 @@ def scope(action: Any, order: Any) -> Optional[str]:
 
 
 def reason_required(action: Any, order: Any, params: Params) -> bool:
-    """승인하면 지금 사유 원장이 사유를 물을 변경인가(시공일 쓰기 두 할 일만 — 그 밖은 거짓)."""
+    """승인하면 지금 사유 기록이 사유를 물을 변경인가(시공일 쓰기 두 할 일만 — 그 밖은 거짓)."""
     if action not in ("schedule_construction", "move_construction") or order is None:
         return False
     return _schedule_reason_required(order, params, first=action == "schedule_construction")

@@ -109,7 +109,7 @@ def erp_actions_badge() -> tuple[Any, int]:
     """위 아이콘 · 레일 · 폰 칸 수(이 사람 기준).
 
     볼 수 없는 사람에게는 404 가 아니라 200 + 꺼진 값(:func:`badge_off`) — 칸 빈 자리는 모든 화면에 있어 화면을 열 때마다
-    부른다(점검 2차 w4-03). 물건을 찾는 길(/open · /inbox · 자세히 · 결정)은 지금처럼 404 · 로그인 안 함은 401.
+    부른다. 물건을 찾는 길(/open · /inbox · 자세히 · 결정)은 지금처럼 404 · 로그인 안 함은 401.
     """
     user = getattr(g, "current_user", None)
     if user is not None and not actions_viewer(user):

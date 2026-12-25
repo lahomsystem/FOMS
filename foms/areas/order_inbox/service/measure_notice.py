@@ -31,7 +31,7 @@ def md_weekday_label(value: Any) -> str:
 
 
 def action_key(order_id: int, proposal_id: int) -> str:
-    """할 일 알림톡의 중복 막기 열쇠 — ``alimtalk:measure:<주문>:action:<제안 번호>``(설계서 3.4 '한 번만')."""
+    """할 일 알림톡의 중복 막기 열쇠 — ``alimtalk:measure:<주문>:action:<제안 번호>``. 같은 제안으로 두 번 보내지 않는다."""
     return f"alimtalk:measure:{int(order_id)}:action:{int(proposal_id)}"
 
 
@@ -52,7 +52,7 @@ def measure_sent(order_id: int, sd: dict[str, Any]) -> bool:
     나감 = :func:`sent`. 실패 · 건너뜀 기록은 안 보냄이다. 일정은 기록이 가진 만큼 견준다 — 자동 발송 열쇠
     (``alimtalk:measure:<주문>:<날짜>:<시간>``)는 지금 일정의 열쇠와 같아야, 마법사 초안 이력은 ``draft_schedule`` 이 지금 일정
     서명과 같아야 한다. 사람이 누른 발송(``manual`` · 할 일 ``action`` 열쇠)은 일정을 싣지 않아 나감 그대로 본다(손님에게 두 번
-    가지 않는 쪽으로 — 원장 F-19).
+    가지 않는 쪽으로).
     """
     value = sd.get("alimtalk_measurement")
     if not isinstance(value, dict) or not sent(value):

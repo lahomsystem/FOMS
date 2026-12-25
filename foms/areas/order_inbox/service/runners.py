@@ -134,10 +134,10 @@ def _add_audit(session: Any, req: RunRequest, order: Any, *, action: str, messag
 
 # ── 시공 잡기 · 방문 옮기기(시공) ─────────────────────────────────────────
 def _attach_reason(session: Any, order: Any, result: ScheduleWrite, req: RunRequest) -> bool:
-    """사유를 물을 변경이고 승인 창에서 사유를 받았으면 지금 사유 원장에 남긴다(같은 트랜잭션)."""
+    """사유를 물을 변경이고 승인 창에서 사유를 받았으면 지금 사유 기록에 남긴다(같은 트랜잭션)."""
     if not (result.reason_required and req.reason_code):
         return False
-    session.flush()  # 원장 줄을 같은 변경 묶음으로 찾으려면(autoflush 꺼진 세션) 먼저 내보낸다
+    session.flush()  # 바뀐 기록을 같은 변경 묶음으로 찾으려면(autoflush 꺼진 세션) 먼저 내보낸다
     role = str(getattr(req.actor, "role", "") or "").strip().upper()
     attach_reason(session, order_id=int(order.id), change_set_id=result.change_set_id, code=req.reason_code,
                   note=req.reason_note, actor_user_id=req.actor_id, is_admin=role == "ADMIN")
@@ -228,7 +228,7 @@ def run_schedule_construction(session: Any, req: RunRequest) -> RunOutcome:
 
 
 def run_move_construction(session: Any, req: RunRequest) -> RunOutcome:
-    """방문 옮기기(시공일이 이미 있는 주문) — 사유가 필요한 변경이면 승인 창 사유를 원장에."""
+    """방문 옮기기(시공일이 이미 있는 주문) — 사유가 필요한 변경이면 승인 창 사유를 기록에 남긴다."""
     return _run_schedule(session, req, first=False)
 
 

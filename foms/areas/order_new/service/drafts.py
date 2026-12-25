@@ -28,8 +28,8 @@ _DRAFT_V1_REQUIRED = frozenset({"schema_version", "step", "data"})
 _NEW_DRAFT_TTL_DAYS = 7
 _EDIT_DRAFT_TTL_HOURS = 24
 
-#: WIZ-SEND-01 D3 — 초안 발송 이력 kind. 값은 주문 ``structured_data`` 의 정본 키와 같다.
-#: 승계(submit)가 **무변환 복사**이므로 두 이름이 갈리면 이력이 조용히 사라진다.
+#: 초안에서 보낸 기록의 종류. 주문 ``structured_data`` 의 열쇠와 같다.
+#: 등록할 때 이름을 바꾸지 않고 옮기므로, 두 이름이 달라지면 기록이 소리 없이 사라진다.
 SEND_KIND_ALIMTALK = "alimtalk_measurement"
 SEND_KIND_CHANNEL_MEASURE = "channeltalk_push_measure_room"
 _SEND_KINDS = frozenset({SEND_KIND_ALIMTALK, SEND_KIND_CHANNEL_MEASURE})
@@ -369,21 +369,21 @@ def record_draft_send(
     kind: str,
     entry: dict[str, Any],
 ) -> None:
-    """초안 발송 이력 1건을 ``OrderDraft.send_history[kind]`` 에 굳힌다(서버 전용 쓰기).
+    """초안에서 보낸 기록 한 건을 ``OrderDraft.send_history[kind]`` 에 적는다. 서버만 쓴다.
 
-    ``entry`` 는 주문 ``structured_data`` 의 정본 이력 모양 그대로 넣는다 — 승계(submit)가
-    무변환 복사이기 때문이다. 커밋은 호출자 몫(flush 까지만 한다).
+    등록할 때 그대로 옮기므로 ``entry`` 는 주문 문서에 들어가는 모양 그대로 넣는다. flush 까지만 하고
+    커밋은 부르는 쪽이 한다.
 
     Args:
-        db: 활성 세션.
+        db: DB 세션.
         draft_key: 초안 키.
-        user_id: 초안 소유자. 다른 사용자의 초안에는 절대 쓰지 않는다.
+        user_id: 초안 주인. 다른 사용자의 초안에는 절대 쓰지 않는다.
         kind: :data:`SEND_KIND_ALIMTALK` 또는 :data:`SEND_KIND_CHANNEL_MEASURE`.
-        entry: 이력 dict(깊은 복사해서 저장한다).
+        entry: 보낸 기록(깊은 복사해서 저장한다).
 
     Raises:
-        ValueError: 허용되지 않은 ``kind`` 이거나 ``entry`` 가 dict 가 아닐 때.
-        OrderDraftNotFoundError: 그 사용자 소유의 초안이 없을 때.
+        ValueError: 정해진 ``kind`` 가 아니거나 ``entry`` 가 dict 가 아닐 때.
+        OrderDraftNotFoundError: 그 사용자의 초안이 없을 때.
     """
     if kind not in _SEND_KINDS:
         raise ValueError(f"unsupported send kind: {kind!r}")
