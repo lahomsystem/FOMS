@@ -398,5 +398,145 @@
   "static/js/brain/ds/ds-inbox-table.js:collect": {
     "why": "Array.prototype.slice.call 대신 Array.from 을 쓴다.",
     "test": "tests/frontend/knowledge/inbox-card-same.test.ts::화면 · 모두 고르기 · 고른 줄 모으기가 같다"
+  },
+  "static/js/brain/ds/ds-inbox-act.js:create": {
+    "why": "create 안에 있던 함수들을 파일의 함수로 꺼내고 누름 갈래는 표 하나로 바꿨다. 보내는 요청과 차례, 화면은 같다.",
+    "test": "tests/frontend/knowledge/inbox-act-same.test.ts::승인 · 고치기 · 거절 · 고르기 · 표 · 한꺼번에 승인이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-phone.js:titleText": {
+    "why": "다시 보기 코드 값을 전역 묶음 대신 import 한 상수로 본다. 나오는 제목은 같다.",
+    "test": "tests/frontend/knowledge/inbox-act-same.test.ts::그리기 · 더 보기 · 펼치기 · 남이 넣은 카드 세기가 같다"
+  },
+  "static/js/brain/ds/ds-inbox-phone.js:moreBox": {
+    "why": "긴 함수를 뜻대로 작은 함수로 나눴다. 그리는 모양과 보내는 것은 옛 함수와 같다.",
+    "test": "tests/frontend/knowledge/inbox-act-same.test.ts::그리기 · 더 보기 · 펼치기 · 남이 넣은 카드 세기가 같다"
+  },
+  "static/js/brain/ds/ds-inbox-phone.js:build": {
+    "why": "긴 함수를 뜻대로 작은 함수로 나눴다. 그리는 모양과 보내는 것은 옛 함수와 같다.",
+    "test": "tests/frontend/knowledge/inbox-act-same.test.ts::그리기 · 더 보기 · 펼치기 · 남이 넣은 카드 세기가 같다"
+  },
+  "static/js/brain/ds/ds-inbox-phone.js:parts": {
+    "why": "찾기 도우미를 둬서 같은 다섯 줄을 줄였다. 찾는 곳과 돌려주는 값은 같다.",
+    "test": "tests/frontend/knowledge/inbox-act-same.test.ts::그리기 · 더 보기 · 펼치기 · 남이 넣은 카드 세기가 같다"
+  },
+  "static/js/brain/ds/ds-inbox-phone.js:fold": {
+    "why": "목록 한 칸의 변수 이름만 바꾸고 아이콘 함수를 import 해서 부른다. 감추는 카드와 글은 같다.",
+    "test": "tests/frontend/knowledge/inbox-act-same.test.ts::그리기 · 더 보기 · 펼치기 · 남이 넣은 카드 세기가 같다"
+  },
+  "static/js/brain/ds/ds-inbox-phone.js:render": {
+    "why": "긴 함수를 뜻대로 작은 함수로 나눴다. 그리는 모양과 보내는 것은 옛 함수와 같다.",
+    "test": "tests/frontend/knowledge/inbox-act-same.test.ts::그리기 · 더 보기 · 펼치기 · 남이 넣은 카드 세기가 같다"
+  },
+  "static/js/brain/ds/ds-inbox-phone.js:watch": {
+    "why": "MutationObserver 가 있는지 먼저 한 번만 보고 두 목록을 지켜본다. 지켜보는 조건은 같다.",
+    "test": "tests/frontend/knowledge/inbox-act-same.test.ts::그리기 · 더 보기 · 펼치기 · 남이 넣은 카드 세기가 같다"
+  },
+  "static/js/brain/ds/ds-inbox-question.js:answerButton": {
+    "why": "바깥 함수 이름과 겹치지 않게 인자 이름을 바꿨다. 만드는 단추는 같다.",
+    "test": "tests/frontend/knowledge/inbox-act-same.test.ts::카드 · 답 누르기 · 보내는 본문이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-question.js:editor": {
+    "why": "긴 함수를 뜻대로 작은 함수로 나눴다. 그리는 모양과 보내는 것은 옛 함수와 같다.",
+    "test": "tests/frontend/knowledge/inbox-act-same.test.ts::적는 동안 멈추면 바뀌는 곳을 같게 다시 그린다"
+  },
+  "static/js/brain/ds/ds-inbox-question.js:plainText": {
+    "why": "쉬운 말로 바꾸는 함수를 늘 import 해서 부른다. 옛 화면에서도 늘 함께 실려 있어 나오는 글은 같다.",
+    "test": "tests/frontend/knowledge/inbox-act-same.test.ts::카드 · 답 누르기 · 보내는 본문이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-question.js:build": {
+    "why": "긴 함수를 뜻대로 작은 함수로 나눴다. 그리는 모양과 보내는 것은 옛 함수와 같다.",
+    "test": "tests/frontend/knowledge/inbox-act-same.test.ts::카드 · 답 누르기 · 보내는 본문이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-question.js:lock": {
+    "why": "Array.prototype.slice 대신 Array.from 으로 단추를 모은다. 잠그는 단추는 같다.",
+    "test": "tests/frontend/knowledge/inbox-act-same.test.ts::카드 · 답 누르기 · 보내는 본문이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-question.js:answer": {
+    "why": "긴 함수를 뜻대로 작은 함수로 나눴다. 그리는 모양과 보내는 것은 옛 함수와 같다.",
+    "test": "tests/frontend/knowledge/inbox-act-same.test.ts::카드 · 답 누르기 · 보내는 본문이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-act.js:dom": {
+    "why": "옛 파일이 바깥에서 받아 두던 이름이다. 새 파일은 import 해서 바로 부르므로 따로 둘 것이 없다.",
+    "test": "tests/frontend/knowledge/inbox-act-same.test.ts::승인 · 고치기 · 거절 · 고르기 · 표 · 한꺼번에 승인이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-act.js:review": {
+    "why": "옛 파일이 바깥에서 받아 두던 이름이다. 새 파일은 import 해서 바로 부르므로 따로 둘 것이 없다.",
+    "test": "tests/frontend/knowledge/inbox-act-same.test.ts::승인 · 고치기 · 거절 · 고르기 · 표 · 한꺼번에 승인이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-act.js:iv": {
+    "why": "옛 파일이 바깥에서 받아 두던 이름이다. 새 파일은 import 해서 바로 부르므로 따로 둘 것이 없다.",
+    "test": "tests/frontend/knowledge/inbox-act-same.test.ts::승인 · 고치기 · 거절 · 고르기 · 표 · 한꺼번에 승인이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-act.js:tableKit": {
+    "why": "옛 파일이 바깥에서 받아 두던 이름이다. 새 파일은 import 해서 바로 부르므로 따로 둘 것이 없다.",
+    "test": "tests/frontend/knowledge/inbox-act-same.test.ts::승인 · 고치기 · 거절 · 고르기 · 표 · 한꺼번에 승인이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-act.js:clock": {
+    "why": "옛 파일이 바깥에서 받아 두던 이름이다. 새 파일은 import 해서 바로 부르므로 따로 둘 것이 없다.",
+    "test": "tests/frontend/knowledge/inbox-act-same.test.ts::승인 · 고치기 · 거절 · 고르기 · 표 · 한꺼번에 승인이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-act.js:cardKit": {
+    "why": "옛 파일이 바깥에서 받아 두던 이름이다. 새 파일은 import 해서 바로 부르므로 따로 둘 것이 없다.",
+    "test": "tests/frontend/knowledge/inbox-act-same.test.ts::승인 · 고치기 · 거절 · 고르기 · 표 · 한꺼번에 승인이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-act.js:pickKit": {
+    "why": "옛 파일이 바깥에서 받아 두던 이름이다. 새 파일은 import 해서 바로 부르므로 따로 둘 것이 없다.",
+    "test": "tests/frontend/knowledge/inbox-act-same.test.ts::승인 · 고치기 · 거절 · 고르기 · 표 · 한꺼번에 승인이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-act.js:RECHECK": {
+    "why": "같은 값의 상수를 kit 파일에서 import 해서 쓴다.",
+    "test": "tests/frontend/knowledge/inbox-act-same.test.ts::승인 · 고치기 · 거절 · 고르기 · 표 · 한꺼번에 승인이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-phone.js:dom": {
+    "why": "옛 파일이 바깥에서 받아 두던 이름이다. 새 파일은 import 해서 바로 부르므로 따로 둘 것이 없다.",
+    "test": "tests/frontend/knowledge/inbox-act-same.test.ts::그리기 · 더 보기 · 펼치기 · 남이 넣은 카드 세기가 같다"
+  },
+  "static/js/brain/ds/ds-inbox-phone.js:review": {
+    "why": "옛 파일이 바깥에서 받아 두던 이름이다. 새 파일은 import 해서 바로 부르므로 따로 둘 것이 없다.",
+    "test": "tests/frontend/knowledge/inbox-act-same.test.ts::그리기 · 더 보기 · 펼치기 · 남이 넣은 카드 세기가 같다"
+  },
+  "static/js/brain/ds/ds-inbox-phone.js:iv": {
+    "why": "옛 파일이 바깥에서 받아 두던 이름이다. 새 파일은 import 해서 바로 부르므로 따로 둘 것이 없다.",
+    "test": "tests/frontend/knowledge/inbox-act-same.test.ts::그리기 · 더 보기 · 펼치기 · 남이 넣은 카드 세기가 같다"
+  },
+  "static/js/brain/ds/ds-inbox-phone.js:kit": {
+    "why": "옛 파일이 바깥에서 받아 두던 이름이다. 새 파일은 import 해서 바로 부르므로 따로 둘 것이 없다.",
+    "test": "tests/frontend/knowledge/inbox-act-same.test.ts::그리기 · 더 보기 · 펼치기 · 남이 넣은 카드 세기가 같다"
+  },
+  "static/js/brain/ds/ds-inbox-phone.js:cardKit": {
+    "why": "옛 파일이 바깥에서 받아 두던 이름이다. 새 파일은 import 해서 바로 부르므로 따로 둘 것이 없다.",
+    "test": "tests/frontend/knowledge/inbox-act-same.test.ts::그리기 · 더 보기 · 펼치기 · 남이 넣은 카드 세기가 같다"
+  },
+  "static/js/brain/ds/ds-inbox-phone.js:questionKit": {
+    "why": "옛 파일이 바깥에서 받아 두던 이름이다. 새 파일은 import 해서 바로 부르므로 따로 둘 것이 없다.",
+    "test": "tests/frontend/knowledge/inbox-act-same.test.ts::그리기 · 더 보기 · 펼치기 · 남이 넣은 카드 세기가 같다"
+  },
+  "static/js/brain/ds/ds-inbox-phone.js:askKit": {
+    "why": "옛 파일이 바깥에서 받아 두던 이름이다. 새 파일은 import 해서 바로 부르므로 따로 둘 것이 없다.",
+    "test": "tests/frontend/knowledge/inbox-act-same.test.ts::그리기 · 더 보기 · 펼치기 · 남이 넣은 카드 세기가 같다"
+  },
+  "static/js/brain/ds/ds-inbox-phone.js:el": {
+    "why": "예전에 파일 위에 받아 두던 el · node 이름은 import 한 el 을 바로 쓴다. 만드는 요소는 같다.",
+    "test": "tests/frontend/knowledge/inbox-act-same.test.ts::그리기 · 더 보기 · 펼치기 · 남이 넣은 카드 세기가 같다"
+  },
+  "static/js/brain/ds/ds-inbox-phone.js:node": {
+    "why": "예전에 파일 위에 받아 두던 el · node 이름은 import 한 el 을 바로 쓴다. 만드는 요소는 같다.",
+    "test": "tests/frontend/knowledge/inbox-act-same.test.ts::그리기 · 더 보기 · 펼치기 · 남이 넣은 카드 세기가 같다"
+  },
+  "static/js/brain/ds/ds-inbox-question.js:dom": {
+    "why": "옛 파일이 바깥에서 받아 두던 이름이다. 새 파일은 import 해서 바로 부르므로 따로 둘 것이 없다.",
+    "test": "tests/frontend/knowledge/inbox-act-same.test.ts::카드 · 답 누르기 · 보내는 본문이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-question.js:kit": {
+    "why": "옛 파일이 바깥에서 받아 두던 이름이다. 새 파일은 import 해서 바로 부르므로 따로 둘 것이 없다.",
+    "test": "tests/frontend/knowledge/inbox-act-same.test.ts::카드 · 답 누르기 · 보내는 본문이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-question.js:iv": {
+    "why": "옛 파일이 바깥에서 받아 두던 이름이다. 새 파일은 import 해서 바로 부르므로 따로 둘 것이 없다.",
+    "test": "tests/frontend/knowledge/inbox-act-same.test.ts::카드 · 답 누르기 · 보내는 본문이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-question.js:el": {
+    "why": "예전에 파일 위에 받아 두던 el · node 이름은 import 한 el 을 바로 쓴다. 만드는 요소는 같다.",
+    "test": "tests/frontend/knowledge/inbox-act-same.test.ts::카드 · 답 누르기 · 보내는 본문이 같다"
   }
 }
