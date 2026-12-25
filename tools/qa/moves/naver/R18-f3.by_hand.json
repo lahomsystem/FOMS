@@ -1,0 +1,50 @@
+{
+  "request_return": {
+    "why": "막기 · 한 건씩 보내기 · 적기 · 실패 알리기를 함수로 나눴다",
+    "test": "tests/areas/naver/test_twin_f3.py::test_접수한_것만_이어서_승인한다"
+  },
+  "_approve_returns": {
+    "why": "고리의 몸을 한 건 승인하는 함수로 빼고, 승인하면 안 되는 까닭을 가리는 일을 나눴다",
+    "test": "tests/areas/naver/test_twin_f3.py::test_접수한_것만_이어서_승인한다"
+  },
+  "_return_household_scope": {
+    "why": "보낼 줄과 막힌 줄을 가르는 차례를 짧게 고쳤다",
+    "test": "tests/areas/naver/test_twin_f3.py::test_막힌_줄은_빼고_나머지를_보낸_뒤_실패로_알린다"
+  },
+  "_return_scope": {
+    "why": "몸은 그대로고, 부르는 함수가 새 구역의 것이 됐다",
+    "test": "tests/areas/naver/test_twin_f3.py::test_고른_줄만_접수한다"
+  },
+  "reject_return": {
+    "why": "상태가 바뀐 줄 빼기와 한 건씩 보내기를 claim_calls.py 로 나눴다",
+    "test": "tests/areas/naver/test_twin_f3.py::test_네이버의_답대로_적는다"
+  },
+  "approve_cancel": {
+    "why": "상태가 바뀐 줄 빼기와 한 건씩 보내기를 claim_calls.py 로, 결과 적기를 함수로 나눴다",
+    "test": "tests/areas/naver/test_twin_f3.py::test_일부만_상태가_바뀌었을_때"
+  },
+  "approve_return": {
+    "why": "못 한 승인을 적는 일을 반품 접수와 함께 쓰는 함수로 옮겼다",
+    "test": "tests/areas/naver/test_twin_f3.py::test_네이버의_답대로_적는다"
+  },
+  "_buyer_claim_superseded": {
+    "why": "몸은 그대로고, 부르는 함수가 새 구역의 것이 됐다",
+    "test": "tests/areas/naver/test_twin_f3.py::test_지금_상태로_다시_가린다"
+  },
+  "fresh_claim_statuses": {
+    "why": "몸은 그대로고, 부르는 함수가 새 구역의 것이 됐다",
+    "test": "tests/areas/naver/test_twin_f3.py::test_지금_상태로_다시_가린다"
+  },
+  "is_return_rejectable": {
+    "why": "몸은 그대로고, 부르는 함수가 새 구역의 것이 됐다",
+    "test": "tests/areas/naver/test_twin_f3.py::test_보낼_줄인지_가린다"
+  },
+  "is_cancel_approvable": {
+    "why": "몸은 그대로고, 부르는 함수가 새 구역의 것이 됐다",
+    "test": "tests/areas/naver/test_twin_f3.py::test_보낼_줄인지_가린다"
+  },
+  "is_return_approvable": {
+    "why": "몸은 그대로고, 부르는 함수가 새 구역의 것이 됐다",
+    "test": "tests/areas/naver/test_twin_f3.py::test_보낼_줄인지_가린다"
+  }
+}
