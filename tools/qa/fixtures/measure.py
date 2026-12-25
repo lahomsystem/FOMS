@@ -112,12 +112,27 @@ def seed_partner(board: Board) -> None:
     board.order("시험손님협력사날짜없음", None, columns={"partner_org_id": org.id})
 
 
+def seed_deliveries(board: Board) -> None:
+    """실측 가는 길에 함께 전할 AS 물건 — 아직인 것 둘과 전한 것 하나, 담당을 고를 이름 둘."""
+    from foms.services.erp_shipment_settings import save_erp_shipment_settings
+    from foms.services.orders.sales_delivery_link import mark_delivered, write_link
+
+    save_erp_shipment_settings({"measurement_manager": [SALES, OTHER_MANAGER]})
+    for name, house in (("시험손님전할것", "시험손님오늘오후"), ("시험손님전할것둘", "시험손님오늘물건둘"),
+                        ("시험손님전한것", "시험손님오늘오후")):
+        data = {"shipment": {"sales_delivery": True, "as_content": "상판 마감캡 6개"}}
+        write_link(data, ref_order_id=board.desk.ids[house], ref_date=TODAY, ref_manager=SALES, actor_user_id=1, actor_name=SALES)
+        if name == "시험손님전한것":
+            mark_delivered(data, by=SALES)
+        board.order(name, None, stage="AS", columns={"status": "AS_RECEIVED", "as_received_date": YESTERDAY}, **data)
+
+
 def seed(ctx: Any) -> None:
     """계정을 채우고 갈래마다 주문을 만든다."""
     people.finish(ctx)
     desk = Desk(ctx)
     board = Board(desk)
-    for part in (seed_today, seed_other_days, seed_kinds, seed_undated, seed_partner):
+    for part in (seed_today, seed_other_days, seed_kinds, seed_undated, seed_partner, seed_deliveries):
         part(board)
     ctx.flask_app.config["WRITE_GUARD_ENABLED"] = True
     print("SEEDED measure " + " ".join(f"{name}={number}" for name, number in desk.ids.items()), flush=True)

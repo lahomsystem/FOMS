@@ -31,5 +31,5 @@ PROFILE = AreaProfile(
     phone_shots=(
         FIRST,
         Shot("card", "주문 카드를 펼침", (CARD,))),
-    presses=(OTHERS, OTHERS, click(".memo-toggle-btn"), click(".memo-toggle-btn")),
+    presses=(OTHERS, OTHERS, JUMP),
     phone_presses=(CARD, JUMP, CARD))

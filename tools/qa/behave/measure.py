@@ -17,6 +17,9 @@ LOOK = Look(page=PAGE, screen=Screen(
 ROW_OPEN = ".measurement-chevron"
 MANAGER = "td.manager-cell"
 SHEET_STEP = "[data-meas-sheet-step]"
+OPEN_ALL = "[data-meas-glance-all]"
+VISIT = "[data-meas-visit-toggle]"
+DELIVERY_ROW = "tr:has(.meas-sd-badge) .measurement-chevron"
 
 
 def rows(tab: Tab) -> None:
@@ -62,20 +65,25 @@ def managers(tab: Tab) -> None:
 
 
 def visits(tab: Tab) -> None:
-    """방문 표시를 켜고 끈다. 거절되면 되돌아간다."""
+    """폰의 한눈 목록에서 방문 표시를 켜고 끈다. 거절되면 되돌아간다."""
     tab.go(PAGE)
+    tab.click(OPEN_ALL)
     for _ in range(2):
-        tab.click("[data-meas-visit-toggle]", ms=1500)
+        tab.click(VISIT, ms=1500)
     tab.answer("**/api/**", 500, "{}")
-    tab.click("[data-meas-visit-toggle]", name="거절된 방문 표시", ms=1500)
+    tab.click(VISIT, name="거절된 방문 표시", ms=1500)
 
 
 def deliveries(tab: Tab) -> None:
-    """함께 가져다줄 AS 건의 담당자와 전달 완료."""
+    """함께 가져다줄 AS 건의 담당자와 전달 완료. 거절되면 까닭이 뜬다."""
     tab.go(PAGE)
+    tab.click(DELIVERY_ROW)
     tab.pick("[data-meas-sd-manager-select]", 1, ms=1500)
     tab.click("[data-meas-sd-deliver]", ms=1500)
     tab.reload()
+    tab.click(DELIVERY_ROW, 1)
+    tab.answer("**/sales-delivery", 500, "{}")
+    tab.click("[data-meas-sd-deliver]", name="거절된 전달 완료", ms=1500)
 
 
 def glance(tab: Tab) -> None:
@@ -91,6 +99,7 @@ def glance(tab: Tab) -> None:
 def sheet(tab: Tab) -> None:
     """줄을 눌러 아래 창을 열고, 옆 주문으로 넘기고, 뒤로 가기로 닫는다."""
     tab.go(PAGE)
+    tab.click(OPEN_ALL)
     tab.click("[data-meas-glance-row]")
     tab.click(SHEET_STEP, 1)
     tab.click(SHEET_STEP)
@@ -105,7 +114,11 @@ def leave_and_return(tab: Tab) -> None:
     tab.go(PAGE)
     tab.go("/regional_dashboard", "지방 주문판")
     tab.back()
-    tab.click("[data-meas-visit-toggle]", ms=1500)
+    if tab.visible(OPEN_ALL).count():
+        tab.click(OPEN_ALL)
+        tab.click(VISIT, ms=1500)
+    else:
+        tab.click(ROW_OPEN)
 
 
 def tablet_list(tab: Tab) -> None:
@@ -114,7 +127,7 @@ def tablet_list(tab: Tab) -> None:
     tab.click_each("[data-measure-bucket]", 4, 600)
 
 
-ACTS = (rows, search, undated, managers, visits, deliveries, leave_and_return)
+ACTS = (rows, search, undated, managers, deliveries, leave_and_return)
 RUNS = [
     *(Run("admin", "pc", act) for act in ACTS),
     *(Run("admin", "phone", act) for act in (glance, sheet, visits, leave_and_return)),
