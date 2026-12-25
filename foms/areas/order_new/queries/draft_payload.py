@@ -7,13 +7,14 @@ import datetime
 from sqlalchemy import exists
 from sqlalchemy.orm import Session
 
-from foms.areas.order_new.service.create import CREATED_EVENT
 from models import Order, OrderEvent
 
+#: 주문을 만들 때 남기는 이벤트 이름.
+CREATED_EVENT = "ORDER_CREATED"
+
 # 같은 초안을 다시 등록하면 새 주문을 만들지 않고 먼저 만든 주문 번호를 돌려준다.
-# 2026-10-20~22 운영 중복 4쌍: "등록하고 실측 PUSH" 뒤 화면 이동 전(1.2초)에
-# [주문 등록] 이 한 번 더 눌려, 초안 행이 이미 지워진 상태에서 body.payload 로
-# 새 주문이 또 만들어졌다. 초안 키는 새 주문 meta 에 남겨 두고 그걸로 찾는다.
+# 화면이 넘어가기 전에 [주문 등록] 이 한 번 더 눌리면, 초안 줄이 이미 지워진 뒤에도
+# body.payload 로 새 주문이 또 만들어진다. 초안 키는 새 주문 meta 에 남겨 두고 그걸로 찾는다.
 WIZARD_DRAFT_KEY_META = "wizard_draft_key"
 _RESUBMIT_LOOKBACK = datetime.timedelta(days=1)
 

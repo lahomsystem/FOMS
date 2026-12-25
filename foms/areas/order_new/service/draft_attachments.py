@@ -6,12 +6,13 @@ import logging
 import os
 import posixpath
 import re
+from collections.abc import Iterator
 from typing import Any
 
 from sqlalchemy.orm import Session
 
 from foms.api.files.common import allowed_erp_attachment_file, get_erp_media_max_size
-from foms.services.storage import get_storage
+from foms.core.files import get_storage
 from models import OrderAttachment
 
 _DRAFT_KEY_SAFE = re.compile(r"[^a-zA-Z0-9._-]+")
@@ -54,6 +55,59 @@ def is_own_draft_attachment_key(tmp_key: str, user_id: int | None) -> bool:
     return posixpath.normpath(tmp_key) == tmp_key and tmp_key.startswith(f"order-drafts/{int(user_id)}/")
 
 
+def iter_item_attachments(items: list[Any]) -> Iterator[tuple[int, dict[str, Any]]]:
+    """품목마다 붙은 첨부를 (품목 순번, 첨부) 로 차례대로 내준다. 모양이 틀린 것은 건너뛴다."""
+    for item_index, item in enumerate(items):
+        if not isinstance(item, dict):
+            continue
+        attachments = item.get("attachments")
+        if not isinstance(attachments, list):
+            continue
+        for raw in attachments:
+            if isinstance(raw, dict):
+                yield item_index, raw
+
+
+def _local_file_size(storage: Any, tmp_key: str) -> int:
+    """로컬 저장소에 있는 파일 크기. 로컬 저장소가 아니거나 파일이 없으면 0."""
+    if storage.storage_type != "local":
+        return 0
+    upload_folder = getattr(storage, "upload_folder", None)
+    if not upload_folder:
+        return 0
+    local_path = os.path.join(upload_folder, tmp_key)
+    return os.path.getsize(local_path) if os.path.exists(local_path) else 0
+
+
+def _draft_attachment_row(
+    storage: Any, raw: dict[str, Any], *, order_id: int, item_index: int, user_id: int | None
+) -> OrderAttachment | None:
+    """초안 첨부 하나로 주문 첨부 줄을 만든다. 옮기면 안 되는 것이면 None."""
+    tmp_key = str(raw.get("tmp_key") or "").strip()
+    filename = str(raw.get("filename") or "").strip()
+    if not tmp_key or not filename:
+        return None
+    if not is_own_draft_attachment_key(tmp_key, user_id):
+        logger.warning("초안 폴더 밖 첨부 key 를 승격하지 않음 (order_id=%s, user_id=%s)", order_id, user_id)
+        return None
+    if not storage.object_exists(tmp_key):
+        return None
+    file_type = storage.get_file_type(filename)
+    if file_type not in ("image", "video"):
+        return None
+    return OrderAttachment(
+        order_id=order_id,
+        filename=filename,
+        file_type=file_type,
+        category="measurement",
+        item_index=item_index,
+        file_size=_local_file_size(storage, tmp_key),
+        storage_key=tmp_key,
+        thumbnail_key=None,
+        user_id=user_id,
+    )
+
+
 def promote_draft_attachments(
     db: Session,
     *,
@@ -66,44 +120,7 @@ def promote_draft_attachments(
     부른 사람의 초안 폴더 밖 key 는 건너뛴다(:func:`is_own_draft_attachment_key`).
     """
     storage = get_storage()
-    for item_index, item in enumerate(items):
-        if not isinstance(item, dict):
-            continue
-        attachments = item.get("attachments")
-        if not isinstance(attachments, list):
-            continue
-        for raw in attachments:
-            if not isinstance(raw, dict):
-                continue
-            tmp_key = str(raw.get("tmp_key") or "").strip()
-            filename = str(raw.get("filename") or "").strip()
-            if not tmp_key or not filename:
-                continue
-            if not is_own_draft_attachment_key(tmp_key, user_id):
-                logger.warning("초안 폴더 밖 첨부 key 를 승격하지 않음 (order_id=%s, user_id=%s)", order_id, user_id)
-                continue
-            if not storage.object_exists(tmp_key):
-                continue
-            file_type = storage.get_file_type(filename)
-            if file_type not in ("image", "video"):
-                continue
-            file_size = 0
-            if storage.storage_type == "local":
-                upload_folder = getattr(storage, "upload_folder", None)
-                if upload_folder:
-                    local_path = os.path.join(upload_folder, tmp_key)
-                    if os.path.exists(local_path):
-                        file_size = os.path.getsize(local_path)
-            db.add(
-                OrderAttachment(
-                    order_id=order_id,
-                    filename=filename,
-                    file_type=file_type,
-                    category="measurement",
-                    item_index=item_index,
-                    file_size=file_size,
-                    storage_key=tmp_key,
-                    thumbnail_key=None,
-                    user_id=user_id,
-                )
-            )
+    for item_index, raw in iter_item_attachments(items):
+        row = _draft_attachment_row(storage, raw, order_id=order_id, item_index=item_index, user_id=user_id)
+        if row is not None:
+            db.add(row)

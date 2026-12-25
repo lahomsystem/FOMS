@@ -8,23 +8,21 @@ from typing import Any, Optional
 
 from sqlalchemy.orm import Session
 
-from foms.services.datetime_kst import now_utc_naive
-from foms.services.erp_sync_columns import sync_erp_flat_columns
+from foms.areas.order_new.queries.draft_payload import CREATED_EVENT
+from foms.areas.order_rules.service.item_uid import ensure_item_uids, get_or_create_identity
+from foms.areas.order_rules.service.quest_policy import create_quest_from_template
+from foms.areas.order_rules.service.sync_columns import sync_erp_flat_columns
+from foms.core.auth import normalize_team
+from foms.core.clock import now_utc_naive
 from foms.services.order_geocode_outbox import enqueue_order_address_geocode
 from foms.services.orders.drawing_factory import strip_client_factory_state
-from foms.services.orders.erp_policy_quests import create_quest_from_template
-from foms.services.orders.item_identity import get_or_create_identity
 from foms.services.orders.open_order_lookup import created_event_payload
-from foms.services.orders.order_mutation_policy import normalize_team
 from foms.services.orders.structured_form_projection import recompute_totals
-from foms.services.orders.structured_item_uid import ensure_item_uids
 from foms.services.shipment.packing_factory import strip_client_packing_state
 from models import Order, OrderAssignment, OrderEvent, User
 
 #: 주소 없음/placeholder 로 취급해 geocode 를 예약하지 않는 값.
 _BLANK_ADDRESSES = frozenset({"", "-"})
-CREATED_EVENT = "ORDER_CREATED"
-
 
 class OrderCreateError(RuntimeError):
     """ORDER-CREATE-01 계약 위반 베이스(호출자가 status_code 로 HTTP 매핑)."""
@@ -91,7 +89,7 @@ def _prepare_structured(
     원본을 복사(``copy.deepcopy``)해 반환하며 호출자의 입력을 건드리지 않는다. workflow
     stage 가 없으면 RECEIVED 로 seed 하고, 그 stage 의 quest 가 없으면 템플릿으로 seed 한다.
     도면 장의 공장(``drawing_factory``) · 공장 완료 표지(``production.factory_done``)는 서버 소유라 만들기 길(``/add`` 의
-    ``structured_data_json`` 등)이 실어 와도 버린다(설계서 2026-11-23 §6-3 · §4-14 — 새 주문은 도면도 없다). 출고 패킹
+    ``structured_data_json`` 등)이 실어 와도 버린다(새 주문은 도면도 없다). 출고 패킹
     (``shipment.packing`` — 체크 · 출발 보고 · 공장 상차 완료)도 패킹 API 만 쓰므로 버린다(새 주문은 상차 전이다).
     """
     sd = copy.deepcopy(structured_data or {})
@@ -128,6 +126,56 @@ def _mint_item_identities(session: Session, order_id: int, sd: dict) -> None:
             get_or_create_identity(session, order_id, index)
 
 
+def _build_order(
+    order_fields: dict[str, Any], sd: Optional[dict], is_erp_order: bool, now: datetime.datetime
+) -> Order:
+    """아직 저장하지 않은 주문 줄을 만든다."""
+    order = Order(
+        **order_fields,
+        is_erp_order=is_erp_order,
+        structured_data=sd,
+        mutation_version=1,
+    )
+    if is_erp_order:
+        order.structured_schema_version = 1
+        order.structured_updated_at = now
+    return order
+
+
+def _record_owner_and_event(
+    session: Session, order: Order, *, owner_user_id: int, actor_user_id: int, now: datetime.datetime
+) -> None:
+    """영업 담당자 배정과 주문 생성 이벤트를 남긴다."""
+    session.add(
+        OrderAssignment(
+            order_id=order.id, domain="SALES", user_id=owner_user_id,
+            source="INITIAL_OWNER", active=True, assigned_at=now,
+            assigned_by_user_id=actor_user_id,
+        )
+    )
+    session.add(
+        OrderEvent(
+            order_id=order.id, event_type=CREATED_EVENT,
+            payload=created_event_payload(
+                session, order, {"owner_user_id": owner_user_id, "status": order.status}
+            ),
+            created_by_user_id=actor_user_id, created_at=now,
+        )
+    )
+    session.flush()
+
+
+def _reserve_geocode(
+    session: Session, order: Order, *, actor_user_id: int, now: datetime.datetime
+) -> None:
+    """주소가 있으면 좌표 찾기를 예약한다."""
+    address = (order.address or "").strip()
+    if address not in _BLANK_ADDRESSES:
+        enqueue_order_address_geocode(
+            session, order, address=address, actor_user_id=actor_user_id, now=now
+        )
+
+
 def create_order(
     session: Session,
     *,
@@ -160,19 +208,10 @@ def create_order(
     now = now or now_utc_naive()
     sd = _prepare_structured(structured_data, owner_user_id, now) if is_erp_order else None
     if sd is not None:
-        # 품목 uid(ORDER-ITEM-UID)를 처음부터 단다 — 예전엔 ERP 폼 저장 때만 생겨, 마법사로 만든
-        # 주문은 도면 확정 창에서 품목을 uid 로 가리킬 수 없었다(DRAWING-PARTIAL-CONFIRM).
+        # 품목 uid 를 처음부터 단다. 없으면 도면 확정 창에서 품목을 uid 로 가리킬 수 없다.
         ensure_item_uids({}, sd)
 
-    order = Order(
-        **order_fields,
-        is_erp_order=is_erp_order,
-        structured_data=sd,
-        mutation_version=1,
-    )
-    if is_erp_order:
-        order.structured_schema_version = 1
-        order.structured_updated_at = now
+    order = _build_order(order_fields, sd, is_erp_order, now)
     session.add(order)
     session.flush()  # order.id 확보(배정/event/identity FK 참조)
 
@@ -180,27 +219,8 @@ def create_order(
         _mint_item_identities(session, order.id, sd)
         sync_erp_flat_columns(order, sd)
 
-    session.add(
-        OrderAssignment(
-            order_id=order.id, domain="SALES", user_id=owner_user_id,
-            source="INITIAL_OWNER", active=True, assigned_at=now,
-            assigned_by_user_id=actor_user_id,
-        )
+    _record_owner_and_event(
+        session, order, owner_user_id=owner_user_id, actor_user_id=actor_user_id, now=now
     )
-    session.add(
-        OrderEvent(
-            order_id=order.id, event_type=CREATED_EVENT,
-            payload=created_event_payload(
-                session, order, {"owner_user_id": owner_user_id, "status": order.status}
-            ),
-            created_by_user_id=actor_user_id, created_at=now,
-        )
-    )
-    session.flush()
-
-    address = (order.address or "").strip()
-    if address not in _BLANK_ADDRESSES:
-        enqueue_order_address_geocode(
-            session, order, address=address, actor_user_id=actor_user_id, now=now
-        )
+    _reserve_geocode(session, order, actor_user_id=actor_user_id, now=now)
     return order

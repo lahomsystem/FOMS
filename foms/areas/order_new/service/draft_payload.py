@@ -7,17 +7,17 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
-from foms.areas.order_new.service.draft_attachments import draft_attachment_folder
+from foms.areas.order_new.service.draft_attachments import draft_attachment_folder, iter_item_attachments
 from foms.areas.order_new.service.drafts import (
     SEND_KIND_ALIMTALK,
     SEND_KIND_CHANNEL_MEASURE,
     format_updated_at,
     get_draft_send_history,
 )
-from foms.services.datetime_kst import format_datetime_kst, now_utc_naive
+from foms.areas.order_rules.service.construction_type import normalize_regional_construction_type
+from foms.areas.order_rules.service.initial_stage import resolve_initial_workflow_stage
+from foms.core.clock import format_datetime_kst, now_utc_naive
 from foms.services.estimate_service import _parse_money_amount
-from foms.services.orders.construction_type import normalize_regional_construction_type
-from foms.services.orders.initial_workflow_stage import resolve_initial_workflow_stage
 from foms.services.sidefx_outbox import enqueue_side_effect
 from models import OrderDraft
 
@@ -32,7 +32,7 @@ def _items_total_from_draft_items(items: list[dict[str, Any]]) -> int:
 
 
 def _draft_flags(data: dict[str, Any]) -> dict[str, Any]:
-    """draft_v1.data.flags 를 정규화한다(주문 구분: 지방주문·라홈시스템·긴급).
+    """draft_v1.data.flags 를 정규화한다(주문 구분: 지방주문·두 번째 공장·긴급).
 
     Args:
         data: draft_v1 payload 의 data 객체.
@@ -74,101 +74,78 @@ def _draft_load_date(data: dict[str, Any], flags: dict[str, Any]) -> str:
     return str(schedule.get("load_date") or "").strip()
 
 
-def _draft_payload_to_structured(data: dict[str, Any]) -> dict[str, Any]:
-    """Map draft_v1.data to ERP structured_data for order creation."""
-    items_in = data.get("items") if isinstance(data.get("items"), list) else []
-    items: list[dict[str, Any]] = []
-    for raw in items_in:
-        if not isinstance(raw, dict):
-            continue
-        spec_rows = raw.get("spec_rows") if isinstance(raw.get("spec_rows"), list) else []
-        normalized_specs: list[dict[str, str]] = []
-        for spec in spec_rows:
-            if not isinstance(spec, dict):
-                continue
-            normalized_specs.append(
-                {
-                    "spec_width": str(spec.get("spec_width") or "").strip(),
-                    "spec_depth": str(spec.get("spec_depth") or "").strip(),
-                    "spec_height": str(spec.get("spec_height") or "").strip(),
-                }
-            )
-        items.append(
-            {
-                "product_name": str(raw.get("product_name") or "").strip(),
-                "spec_rows": normalized_specs,
-                "internal": str(raw.get("internal") or "").strip(),
-                "color": str(raw.get("color") or "").strip(),
-                "option_detail": str(raw.get("option_detail") or "").strip(),
-                "handle": str(raw.get("handle") or "").strip(),
-                "misc": str(raw.get("misc") or "").strip(),
-                "price": str(raw.get("price") or "").strip(),
-                "measurement_date": str(raw.get("measurement_date") or "").strip(),
-                "construction_date": str(raw.get("construction_date") or "").strip(),
-                "extra_input": str(raw.get("extra_input") or "").strip(),
-                "attachments": raw.get("attachments") if isinstance(raw.get("attachments"), list) else [],
-            }
-        )
+def _text(value: Any) -> str:
+    """빈 값은 빈 문자열로 바꾸고 앞뒤 빈칸을 없앤 글자."""
+    return str(value or "").strip()
 
-    schedule_in = data.get("schedule") if isinstance(data.get("schedule"), dict) else {}
-    orderer = str(data.get("orderer") or "").strip()
-    initial_stage = resolve_initial_workflow_stage(
-        orderer=orderer,
-        schedule=schedule_in,
-        items=items_in if isinstance(items_in, list) else [],
-    )
-    structured: dict[str, Any] = {
-        "parties": {
-            "customer": {
-                "name": str(data.get("customer_name") or "").strip(),
-                "phone": str(data.get("phone") or "").strip(),
-            }
-        },
-        "site": {
-            "address_full": str(data.get("address") or "").strip(),
-        },
-        "items": items,
-        "workflow": {
-            "stage": initial_stage,
-            "stage_updated_at": now_utc_naive().isoformat(),
-        },
-        "schedule": {},
-        "meta": {"wizard_v1": True},
+
+_SPEC_FIELDS = ("spec_width", "spec_depth", "spec_height")
+_ITEM_HEAD_FIELDS = ("internal", "color", "option_detail", "handle", "misc", "price")
+_ITEM_TAIL_FIELDS = ("measurement_date", "construction_date", "extra_input")
+
+
+def _draft_spec_rows(raw: dict[str, Any]) -> list[dict[str, str]]:
+    """초안 품목의 규격 줄을 가로·깊이·높이 글자로 맞춘다."""
+    spec_rows = raw.get("spec_rows") if isinstance(raw.get("spec_rows"), list) else []
+    return [
+        {field: _text(spec.get(field)) for field in _SPEC_FIELDS}
+        for spec in spec_rows
+        if isinstance(spec, dict)
+    ]
+
+
+def _draft_item(raw: dict[str, Any]) -> dict[str, Any]:
+    """초안 품목 하나를 주문 문서의 품목으로 바꾼다. 칸 차례가 저장 결과에 그대로 남는다."""
+    return {
+        "product_name": _text(raw.get("product_name")),
+        "spec_rows": _draft_spec_rows(raw),
+        **{field: _text(raw.get(field)) for field in _ITEM_HEAD_FIELDS},
+        **{field: _text(raw.get(field)) for field in _ITEM_TAIL_FIELDS},
+        "attachments": raw.get("attachments") if isinstance(raw.get("attachments"), list) else [],
     }
-    if orderer:
-        # canonical: parties.orderer = {"name": ...} (erp_display/listing이 .name으로 읽음).
-        structured.setdefault("parties", {})["orderer"] = {"name": orderer}
-    meas = str(schedule_in.get("measurement_date") or "").strip()
-    cons = str(schedule_in.get("construction_date") or "").strip()
-    if meas:
-        structured["schedule"]["measurement"] = {"date": meas}
-        if schedule_in.get("measurement_time"):
-            structured["schedule"]["measurement"]["time"] = str(schedule_in.get("measurement_time")).strip()
-    if cons:
-        structured["schedule"]["construction"] = {"date": cons}
-        if schedule_in.get("construction_time"):
-            structured["schedule"]["construction"]["time"] = str(schedule_in.get("construction_time")).strip()
+
+
+def _apply_draft_dates(
+    schedule: dict[str, Any], schedule_in: dict[str, Any], data: dict[str, Any]
+) -> None:
+    """실측·시공·상차 날짜와 시각을 주문 문서의 schedule 에 적는다."""
+    for kind in ("measurement", "construction"):
+        date = _text(schedule_in.get(f"{kind}_date"))
+        if not date:
+            continue
+        schedule[kind] = {"date": date}
+        if schedule_in.get(f"{kind}_time"):
+            schedule[kind]["time"] = _text(schedule_in.get(f"{kind}_time"))
     # 상차일은 지방주문 전용 — 비지방 주문에 남은 값이 흘러들지 않게 여기서 잘라낸다.
     load_date = (
-        str(schedule_in.get("load_date") or "").strip()
+        _text(schedule_in.get("load_date"))
         if bool((data.get("flags") or {}).get("regional_order"))
         else ""
     )
     if load_date:
-        structured["schedule"]["load"] = {"date": load_date}
-    sales_mgr = str(schedule_in.get("sales_manager") or "").strip()
+        schedule["load"] = {"date": load_date}
+
+
+def _apply_draft_managers_and_notes(structured: dict[str, Any], schedule_in: dict[str, Any]) -> None:
+    """영업·시공 담당자와 메모를 적는다. 값이 없으면 칸을 만들지 않는다."""
+    sales_mgr = _text(schedule_in.get("sales_manager"))
     if sales_mgr:
         # parties.manager.name → sync_erp_flat_columns가 order.manager_name으로 동기화.
         structured.setdefault("parties", {}).setdefault("manager", {})["name"] = sales_mgr
-    cons_mgr = str(schedule_in.get("construction_manager") or "").strip()
+    cons_mgr = _text(schedule_in.get("construction_manager"))
     if cons_mgr:
         structured.setdefault("assignments", {})["construction_manager"] = cons_mgr
-    notes = str(schedule_in.get("notes") or "").strip()
+    notes = _text(schedule_in.get("notes"))
     if notes:
         structured["notes"] = notes
 
+
+def _apply_draft_flags_and_money(
+    structured: dict[str, Any], data: dict[str, Any], items: list[dict[str, Any]]
+) -> None:
+    """긴급·공장 표시와 예약금·합계를 적는다."""
     # flags.urgent 는 sync_erp_flat_columns 가 order.erp_urgent 로, factory2 는
-    # 대시보드 배지(라홈시스템)가 읽는 canonical 키다. 지방주문은 Order 컬럼이라 여기 없다.
+    # 대시보드의 두 번째 공장 배지가 읽는 canonical 키다. 지방주문은 Order 컬럼이라 여기 없다.
     flags = _draft_flags(data)
     structured["flags"] = {
         "urgent": flags["urgent"],
@@ -190,6 +167,44 @@ def _draft_payload_to_structured(data: dict[str, Any]) -> dict[str, Any]:
         "balance_amount": balance_amount,
         "final_amount": balance_amount,
     }
+
+
+def _draft_payload_to_structured(data: dict[str, Any]) -> dict[str, Any]:
+    """Map draft_v1.data to ERP structured_data for order creation."""
+    items_in = data.get("items") if isinstance(data.get("items"), list) else []
+    items = [_draft_item(raw) for raw in items_in if isinstance(raw, dict)]
+
+    schedule_in = data.get("schedule") if isinstance(data.get("schedule"), dict) else {}
+    orderer = _text(data.get("orderer"))
+    initial_stage = resolve_initial_workflow_stage(
+        orderer=orderer,
+        schedule=schedule_in,
+        items=items_in,
+    )
+    structured: dict[str, Any] = {
+        "parties": {
+            "customer": {
+                "name": _text(data.get("customer_name")),
+                "phone": _text(data.get("phone")),
+            }
+        },
+        "site": {
+            "address_full": _text(data.get("address")),
+        },
+        "items": items,
+        "workflow": {
+            "stage": initial_stage,
+            "stage_updated_at": now_utc_naive().isoformat(),
+        },
+        "schedule": {},
+        "meta": {"wizard_v1": True},
+    }
+    if orderer:
+        # canonical: parties.orderer = {"name": ...} (erp_display/listing이 .name으로 읽음).
+        structured.setdefault("parties", {})["orderer"] = {"name": orderer}
+    _apply_draft_dates(structured["schedule"], schedule_in, data)
+    _apply_draft_managers_and_notes(structured, schedule_in)
+    _apply_draft_flags_and_money(structured, data, items)
     return structured
 
 
@@ -273,18 +288,10 @@ def _draft_attachment_tmp_keys(payload: Any, folder_prefix: str) -> list[str]:
     keys: list[str] = []
     if not isinstance(items, list):
         return keys
-    for item in items:
-        if not isinstance(item, dict):
-            continue
-        attachments = item.get("attachments")
-        if not isinstance(attachments, list):
-            continue
-        for raw in attachments:
-            if not isinstance(raw, dict):
-                continue
-            tmp_key = str(raw.get("tmp_key") or "").strip()
-            if tmp_key and tmp_key.startswith(folder_prefix):
-                keys.append(tmp_key)
+    for _, raw in iter_item_attachments(items):
+        tmp_key = str(raw.get("tmp_key") or "").strip()
+        if tmp_key and tmp_key.startswith(folder_prefix):
+            keys.append(tmp_key)
     return keys
 
 

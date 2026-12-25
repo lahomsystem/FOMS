@@ -5,6 +5,9 @@ from __future__ import annotations
 import uuid
 from typing import Any
 
+# 품목 번호 줄 발급은 이 문으로 내준다. 다른 구역은 service 만 부를 수 있다.
+from foms.areas.order_rules.queries.item_identity import get_or_create_identity as get_or_create_identity
+
 #: 품목 dict 안의 식별자 키.
 ITEM_UID_KEY = "uid"
 

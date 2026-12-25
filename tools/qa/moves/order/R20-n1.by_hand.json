@@ -1,0 +1,34 @@
+{
+  "foms/services/orders/order_create.py:CREATED_EVENT": {
+    "why": "값은 그대로 queries/draft_payload.py 로 옮기고 service/create.py 는 거기서 불러온다(아래 층이 위 층을 부르지 않게)",
+    "test": "tests/areas/order_new/test_same_n1a.py::test_resubmit_lookup_uses_same_event_name"
+  },
+  "_prepare_structured": {
+    "why": "할 일 만들기를 주문 규칙 구역의 새 함수로 부르고 설명글의 날짜 · 계획서 번호를 지움",
+    "test": "tests/areas/order_new/test_same_n1a.py::test_create_order"
+  },
+  "create_order": {
+    "why": "주문 줄 만들기 · 담당 배정과 이벤트 · 좌표 예약을 함수로 꺼내고 규칙 · 바탕의 새 이름을 부름",
+    "test": "tests/areas/order_new/test_same_n1a.py::test_create_order"
+  },
+  "promote_draft_attachments": {
+    "why": "첨부 훑기 · 로컬 파일 크기 · 첨부 줄 만들기를 함수로 꺼내고 저장소를 foms.core.files 에서 얻음",
+    "test": "tests/areas/order_new/test_same_n1a.py::test_promote_attachments"
+  },
+  "_draft_payload_to_structured": {
+    "why": "품목 · 날짜 · 담당과 메모 · 표시와 금액을 함수로 꺼내고 규칙 · 바탕의 새 이름을 부름",
+    "test": "tests/areas/order_new/test_same_n1a.py::test_payload_to_structured"
+  },
+  "_draft_attachment_tmp_keys": {
+    "why": "첨부 훑기를 첨부 옮기기와 함께 쓰는 iter_item_attachments 로 바꿈",
+    "test": "tests/areas/order_new/test_same_n1a.py::test_attachment_keys_and_cleanup"
+  },
+  "_draft_list_row": {
+    "why": "본문은 그대로이고 부르는 시각 함수와 바꾸기 함수가 새 자리 것",
+    "test": "tests/areas/order_new/test_same_n1a.py::test_draft_list_row"
+  },
+  "_enqueue_draft_attachment_cleanup": {
+    "why": "본문은 그대로이고 부르는 첨부 key 모으기가 바뀜",
+    "test": "tests/areas/order_new/test_same_n1a.py::test_attachment_keys_and_cleanup"
+  }
+}
