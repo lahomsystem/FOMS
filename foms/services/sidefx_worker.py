@@ -32,6 +32,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
+from foms.core.area import one_job
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.db_url_resolver import sqlalchemy_url
 from foms.services.sidefx_outbox import purge_retention
@@ -245,7 +246,8 @@ def dispatch(row: DomainSideEffectOutbox) -> None:
     handler = _HANDLERS.get(row.effect_type)
     if handler is None:
         raise NoHandlerError(f"no handler registered for effect_type {row.effect_type!r}")
-    handler(row)
+    with one_job():
+        handler(row)
 
 
 # --------------------------------------------------------------------------- #

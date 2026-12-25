@@ -26,6 +26,7 @@ class Company:
             소문자로, 빈칸 없이 적는다. 제품명을 그렇게 다듬어 견준다.
         name: 회사 이름.
         english_name: 회사의 영문 이름.
+        cs_team_label: 상담팀(CS)이 화면에 보이는 이름.
     """
 
     id: int
@@ -36,6 +37,7 @@ class Company:
     sliding_model_names: tuple[str, ...]
     name: str = ""
     english_name: str = ""
+    cs_team_label: str = "CS"
 
 
 _FIRST_SERIES_RULES = (
@@ -67,6 +69,7 @@ _COMPANIES = {
         id=1,
         name="하우드",
         english_name="HAUD",
+        cs_team_label="CS(라홈팀/하우드팀)",
         brand_keyword="라홈",
         brand_label="라홈",
         other_label="일반",
