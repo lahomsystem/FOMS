@@ -26,7 +26,8 @@
 | R20-r8 표시 칸 | 됨 | `test_same_r8.py` 9 passed. 열여덟 군데를 틀리게 바꿔 모두 잡혔다(결과가 같은 바꿈 하나는 뺐다) |
 | R20-r7 카드 | 됨 | `test_same_r7a.py` · `test_same_r7b.py` 52 passed. 둘째 몫은 스물한 군데를 틀리게 바꿔 모두 잡혔다. 첨부와 지난 일을 묶어 읽는 일은 `queries/card_files.py` 에 있다 |
 | R20-r9 시공일 · 완료 | 됨 | `test_same_r9a.py` 15 passed · `test_same_r9b.py` 44 passed. 틀리게 바꾼 서른한 군데가 모두 잡혔다. 완료로 보내는 함수들의 답은 응답 객체가 아니라 `(본문, 번호)` 다. 부르는 쪽(t · q2 · f1)에서 맞춘다 |
-| R20-q1 할 일 규칙 | 하는 중 | 둘로 나눠 한다(할 일 표시 · 규칙 / 승인 권한 · 단계 넘기기) |
+| R20-q1 할 일 규칙 | 하는 중 | 둘로 나눠 한다. 승인 권한 · 단계 넘기기는 됨(`test_same_q1b.py` 105 passed). 할 일 표시 · 규칙은 하는 중 |
+| R20-q2 할 일 승인 | 하는 중 | 둘로 나눠 한다(승인 본체 / 주소) |
 | 나머지 | 아직 | 차례는 계획서 6절. 옮긴 그대로라 `clean_area.py` 에는 아직 810줄이 걸린다. 손보는 작업에서 없앤다 |
 
 ## 전체 총괄이 알린 것
@@ -45,7 +46,7 @@
 - `parts` 라는 폴더는 `.gitignore` 가 무시한다. 그래서 `templates/order_rules/shared/` 와 `templates/order_edit/panels/` 로 이름을 바꾸고 계획서와 작업표도 고쳤다.
 - 잔금 배지 조각(`order_rules/shared/deposit_coin_badge.html`)은 회사 이름을 값 `brand_label` 로 받는다. 끼우는 화면이 `current_company().brand_label` 을 넘겨야 한다. 이 조각을 새로 끼우는 다른 구역도 같다.
 - `if_match_enforced` 는 요청 설정을 읽어서 `order_save/routes/if_match.py` 로 보냈다(`flask` 는 `routes` 에서만 쓸 수 있다). 부르는 곳은 주문 저장 하나뿐이다. 옛 파일에 이름만 남길 때는 그 이름을 거기서 다시 내보내면 된다.
-
+- 규칙 구역(`order_rules`)의 오류 클래스는 한 벌만 둔다. 스위치를 덩이마다 켜면 새 규칙이 낸 오류를 옛 라우트가 받는 때가 있는데, 클래스가 두 벌이면 `except` 가 받지 못해 500 이 난다. 그래서 지금은 새 파일이 옛 모듈의 클래스를 불러 쓴다(`tests/areas/order_rules/test_errors_one_body.py`). 옛 파일에 이름만 남길 때(y1)는 클래스 본체를 새 파일로 먼저 옮겨야 서로 불러 멈추는 일이 없다.
 - 팀 이름표를 한 곳에서만 쓰는지 보는 시험(`tests/contracts/runtime/test_team_labels_single_source.py`)을 고쳤다. 옛 자리와 새 자리 둘을 모두 정본으로 보고, 둘의 내용이 같은지 견준다.
 
 ## 알고 있는 실패(손보는 작업이 끝나면 v1 에서 맞춘다)
