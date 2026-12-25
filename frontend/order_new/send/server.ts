@@ -1,12 +1,59 @@
 /** 서버에 묻고 답을 읽는다. */
+import { ask } from '../../shell/hub';
+import type { LastSend } from './trace';
 
-export const state = {
+/** 서버 답에서 이 창이 읽는 칸. */
+export interface Reply {
+  success?: boolean;
+  error?: string;
+  message?: string;
+  data?: ReplyData | null;
+}
+
+export interface ReplyData {
+  error?: string;
+  sent?: boolean;
+  last?: LastSend | null;
+  text?: string;
+  configured?: boolean;
+  eligible?: boolean;
+  ineligible_reason?: string;
+  files_count?: number | string;
+}
+
+export interface Answer {
+  status: number;
+  body: Reply | null;
+}
+
+/** 주문 등록 답에서 읽는 칸. */
+export interface SubmitReply {
+  success?: boolean;
+  error?: string;
+  fields?: string[];
+  data?: { order_id?: number | string } | null;
+}
+
+/** 마법사가 내놓는 초안 손잡이. */
+export interface DraftClient {
+  flush?: () => Promise<unknown>;
+  submitOrder?: () => Promise<{ data?: SubmitReply | null } | null>;
+}
+
+interface SendState {
+  kind: string | null;
+  busy: boolean;
+  sendable: boolean;
+  resend: boolean;
+  sentPendingSubmit: boolean;
+}
+
+export const state: SendState = {
   kind: null,
   busy: false,
   sendable: false,
   resend: false,
-  // 이 화면에서 발송이 성공했는데 아직 등록하지 않은 상태인가.
-  // 발송만 하고 이탈해 주문이 통째로 유실된 사고가 있었다(2026-09-10, 초안 푸시 54건 중 3건).
+  // 이 화면에서 발송에 성공했는데 아직 등록하지 않았는가. 발송만 하고 나가면 주문이 사라지므로
   // wizard.js 의 닫기 확인창이 이 값을 읽는다.
   sentPendingSubmit: false,
 };
@@ -15,7 +62,7 @@ export const state = {
  * 마법사 루트 엘리먼트.
  * @returns {HTMLElement|null}
  */
-function root() {
+function root(): HTMLElement | null {
   return document.getElementById("foms-wizard-root");
 }
 
@@ -23,7 +70,7 @@ function root() {
  * 현재 초안 키.
  * @returns {string} 없으면 빈 문자열.
  */
-export function draftKey() {
+export function draftKey(): string {
   const el = root();
   return (el && el.getAttribute("data-draft-key")) || "";
 }
@@ -33,10 +80,10 @@ export function draftKey() {
  * @param {Response} res fetch 응답.
  * @returns {Promise<{status:number, body:Object|null}>}
  */
-export function readBody(res) {
+export function readBody(res: Response): Promise<Answer> {
   return res
     .json()
-    .then(function (body) {
+    .then(function (body: Reply | null) {
       return { status: res.status, body: body };
     })
     .catch(function () {
@@ -50,7 +97,7 @@ export function readBody(res) {
  * @param {Object|null} body 응답 본문.
  * @returns {string} 사유 코드.
  */
-export function errorCode(status, body) {
+export function errorCode(status: number, body: Reply | null): string {
   if (body && body.error) {
     return String(body.error);
   }
@@ -77,13 +124,13 @@ export function errorCode(status, body) {
  *
  * @returns {Promise<boolean>} 굳히기 성공 여부.
  */
-export function flushDraft() {
-  const client = window.fomsWizardDraftClient;
+export function flushDraft(): Promise<boolean> {
+  const client = ask<DraftClient>('fomsWizardDraftClient');
   if (!client || typeof client.flush !== "function") {
     return Promise.resolve(false);
   }
   return client.flush().then(
-    function (ok) {
+    function (ok: unknown) {
       return !!ok;
     },
     function () {
