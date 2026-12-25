@@ -48,6 +48,7 @@ from redis import Redis  # noqa: E402
 from rq import Queue, Worker  # noqa: E402
 
 from db import engine  # noqa: E402
+from foms.core.area import one_job  # noqa: E402
 from foms.services.datetime_kst import now_utc_naive  # noqa: E402
 from foms.services.loop_heartbeat import emit_heartbeat, init_sentry_once  # noqa: E402
 from foms.services.sidefx_worker import WORKER_KIND_RQ_WORKER  # noqa: E402
@@ -240,7 +241,8 @@ class HeartbeatWorker(HeartbeatWorkerMixin, Worker):
         drop_inherited_storage_connections()
         # 자식은 자기 시각으로 다시 센다(부모가 방금 썼다는 표식을 물려받으면 안 된다).
         self._last_db_heartbeat_at = None
-        return super().main_work_horse(*args, **kwargs)
+        with one_job():
+            return super().main_work_horse(*args, **kwargs)
 
 
 def _parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:

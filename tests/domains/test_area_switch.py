@@ -1,13 +1,11 @@
-"""구역 스위치: 켜고 끄기 · 관리자만 켜기 · DB 를 못 읽을 때 옛 코드로 가기."""
+"""구역 스위치: 켜고 끄기 · 관리자만 켜기. 한 작업의 처음과 끝은 test_area_job.py 가 본다."""
 from __future__ import annotations
 
 from types import SimpleNamespace
 
 import pytest
 from flask import Flask, g
-from sqlalchemy.exc import OperationalError
 
-import db
 from db import db_session
 from foms.platform import area_switch
 from models import SecurityLog, SystemSetting
@@ -72,24 +70,6 @@ def test_other_servers_follow_within_seconds(monkeypatch, small) -> None:
     assert ask(small) == "old a"
 
 
-def test_unreadable_db_means_old_code(monkeypatch, small, caplog) -> None:
-    def broken() -> None:
-        raise OperationalError("select", {}, Exception("끊김"))
-
-    monkeypatch.setattr(area_switch, "_remembered", area_switch.Remembered(float("-inf"), {"sample": "all"}))
-    monkeypatch.setattr(db, "engine", SimpleNamespace(connect=broken))
-    assert ask(small, ADMIN) == "old a"
-    assert "옛 코드로 갑니다" in caplog.text
-
-
-def test_one_request_stays_on_one_side(monkeypatch, small) -> None:
-    answers = iter([{"sample": "all"}, {}])
-    monkeypatch.setattr(area_switch, "REMEMBER_SECONDS", 0)
-    monkeypatch.setattr(area_switch, "_read", lambda: next(answers))
-    with small.test_request_context("/x/a"):
-        assert area_switch.uses_new("sample") and area_switch.uses_new("sample")
-
-
 def test_local_env_is_ignored_on_railway(monkeypatch, small) -> None:
     monkeypatch.setattr(area_switch, "_read", dict)
     monkeypatch.setenv(area_switch.LOCAL_ENV, "other,sample")
@@ -98,7 +78,7 @@ def test_local_env_is_ignored_on_railway(monkeypatch, small) -> None:
     assert ask(small) == "old a"
 
 
-def test_unknown_address_stops_the_app(small) -> None:
+def test_unknown_address_is_refused(small) -> None:
     with pytest.raises(KeyError):
         area_switch.install(small, "sample", "견본", {"nowhere": lambda: ""})
 
@@ -113,6 +93,21 @@ def test_page_turns_the_switch_and_leaves_a_record(app, auth_client, monkeypatch
     auth_client.post("/admin/area-switches", data={"area": "nowhere", "mode": "all"})
     db_session.expire_all()
     assert db_session.get(SystemSetting, area_switch.SETTING_KEY).setting_value == {"sample": "admin"}
+
+
+def test_page_names_broken_areas_without_the_message(app, auth_client, monkeypatch) -> None:
+    assert "불러오지 못한 구역" not in auth_client.get("/admin/area-switches").text
+    monkeypatch.setitem(app.extensions, "foms_area_failures", {"sample": "OperationalError: postgresql://user:secret@host/db"})
+    page = auth_client.get("/admin/area-switches").text
+    assert "sample: OperationalError" in page
+    assert "secret" not in page
+
+
+@pytest.mark.parametrize(("endpoints", "told"), [({}, True), ({"old_page": "sample"}, False)])
+def test_page_tells_what_admin_only_means_without_pages(app, auth_client, monkeypatch, endpoints, told) -> None:
+    monkeypatch.setitem(app.extensions, "area_switch", {"sample": "견본"})
+    monkeypatch.setitem(app.extensions, "area_switch_endpoints", endpoints)
+    assert ("화면이 따로 없는 구역" in auth_client.get("/admin/area-switches").text) is told
 
 
 def test_page_is_for_admins_only(client) -> None:

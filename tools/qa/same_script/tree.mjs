@@ -118,8 +118,9 @@ function startsStrict(body) {
   return body.length > 0 && body.every((node) => startsStrict(calledAtOnce(node)?.body.body ?? []));
 }
 
-/** 옛 스크립트. 보통 스크립트로 읽히지 않으면 모듈로 읽는다. */
-export function parseOld(path, text) {
+/** 옛 스크립트. 보통 스크립트로 읽히지 않으면 모듈로 읽는다. 벌써 타입이 있는 파일이면 새 파일과 똑같이 읽는다. */
+export async function parseOld(path, text) {
+  if (path.endsWith('.ts')) return parseNew(path, text);
   try {
     return parse(path, text, { lang: 'js', sourceType: 'script' });
   } catch (error) {
@@ -128,7 +129,7 @@ export function parseOld(path, text) {
   }
 }
 
-/** 타입을 지운 새 스크립트. `typed` 는 줄 번호를 찾을 때만 쓰는, 타입이 남은 나무다. */
+/** 타입을 지운 스크립트. `typed` 는 줄 번호를 찾을 때만 쓰는, 타입이 남은 나무다. */
 export async function parseNew(path, text) {
   const typed = parse(path, text, { lang: 'ts', sourceType: 'module' });
   const { code } = await transformWithOxc(text, path, { target: 'esnext', tsconfig: false, sourcemap: false });

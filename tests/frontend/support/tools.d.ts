@@ -10,7 +10,7 @@ declare module '*/tools/qa/same_script/report.mjs' {
 declare module '*/tools/qa/same_script/table.mjs' {
   export class WrongTable extends Error {}
   export function readMoves(table: unknown, path: string): unknown[];
-  export function readOldFiles(entries: unknown[], readText: (path: string) => string): Map<string, unknown>;
+  export function readOldFiles(entries: unknown[], readText: (path: string) => string): Promise<Map<string, unknown>>;
 }
 declare module '*/tools/qa/move_script/plan.mjs' {
   export class Plan {

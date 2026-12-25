@@ -91,7 +91,7 @@ def _typing_only(node: ast.stmt) -> bool:
 
 def read_module(path: str, text: str) -> Module:
     """파일의 글을 이름마다 나눈다."""
-    tree = ast.parse(text)
+    tree = ast.parse(text, path)
     module = Module(path, text, path.rpartition("/")[0].replace("/", "."), tree)
     for node in tree.body:
         if isinstance(node, (ast.Import, ast.ImportFrom)):
@@ -150,6 +150,11 @@ class Tree:
             text = self.raw(path).removeprefix("\ufeff").replace("\r\n", "\n") if self.has(path) else None
             self._modules[path] = None if text is None else read_module(path, text)
         return self._modules[path]
+
+    @property
+    def opened(self) -> list[str]:
+        """지금까지 읽은 파일."""
+        return [path for path, module in self._modules.items() if module]
 
     def path_of(self, dotted: str) -> str:
         """모듈 이름의 파일 경로. 이 저장소에 없으면 빈 글."""
