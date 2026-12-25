@@ -62,5 +62,9 @@
   "foms/web/construction/dashboard.py:_split_ids": {
     "why": "화면 갈래를 따로따로 받지 않고 묶음으로 받는다. 묻지 않는 조건과 묻는 쿼리는 그대로다",
     "test": "tests/areas/test_construction_home_page.py::test_pc_screen_is_the_same"
+  },
+  "foms/services/construction_workmode_fields.py:_workmode_display_fields": {
+    "why": "이름이나 규격을 만들다 터지면 서버 기록에 한 줄 남긴다. 돌려주는 값은 같다",
+    "test": "tests/areas/test_construction_home_rows.py::test_workmode_fields_are_the_same"
   }
 }

@@ -13,8 +13,10 @@ from foms.areas.construction_home.queries import orders as new_orders
 from foms.areas.construction_home.queries import previews as new_previews
 from foms.areas.construction_home.service import drawing_glance
 from foms.areas.construction_home.service import rows as new_rows
+from foms.areas.construction_home.service import workmode_fields as new_fields
 from foms.services import construction_dashboard_display as old_rows
 from foms.services import construction_read_model as old_read
+from foms.services import construction_workmode_fields as old_fields
 from foms.services.construction import pc_list_wait as old_wait
 from foms.services.estimate_service import build_measurement_manager_phone_map
 from models import Order, OrderAttachment
@@ -299,3 +301,18 @@ def test_drawing_check_is_open_to_other_areas() -> None:
     entries = (_DRAWING, {"key": "orders/1/attachments/m.jpg"}, {"key": "orders/1/photo/p.jpg"}, {}, {"key": None})
     for entry in entries:
         assert drawing_glance.is_drawing_file_entry(entry) == old_rows._is_drawing_file_entry(entry)
+
+
+def _break(*_args: Any) -> None:
+    raise ValueError("이상한 품목")
+
+
+@pytest.mark.parametrize("broken", [(), ("product_subtitle_from_sd",), ("_production_first_item",)])
+def test_workmode_fields_are_the_same(broken: tuple[str, ...], monkeypatch: pytest.MonkeyPatch) -> None:
+    """작업 화면 줄의 이름과 규격이 같고, 만들다 터져도 터진 칸만 똑같이 비운다."""
+    for name in broken:
+        monkeypatch.setattr(old_fields, name, _break)
+        monkeypatch.setattr(new_fields, name, _break)
+    old = old_fields._workmode_display_fields(_doc("CONSTRUCTION"))
+    assert new_fields.workmode_display_fields(_doc("CONSTRUCTION")) == old
+    assert old.count("") == len(broken)
