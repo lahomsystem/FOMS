@@ -1,0 +1,31 @@
+{
+  "moves": {
+    "frontend/regional/css/missing.css": {
+      "about": "빠진 주문을 접어 두는 안내 상자.",
+      "from": [
+        "static/css/measurement/regional-missing-orders.css"
+      ]
+    },
+    "frontend/regional/css/phone.css": {
+      "about": "휴대폰에서 표를 주문마다 한 줄 카드로 바꾼다.",
+      "from": [
+        "static/css/measurement/regional-dashboard-mobile.css"
+      ]
+    }
+  },
+  "loads": {
+    "old": [
+      "static/css/measurement/regional-missing-orders.css",
+      "static/css/measurement/complete-order-btn.css",
+      "static/css/measurement/regional-dashboard-mobile.css"
+    ],
+    "new": [
+      "static/css/measurement/complete-order-btn.css",
+      "frontend/regional/main.css"
+    ]
+  },
+  "screens": [
+    "templates/regional/*.html",
+    "frontend/regional/*.ts"
+  ]
+}

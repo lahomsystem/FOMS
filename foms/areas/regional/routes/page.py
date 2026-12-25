@@ -34,7 +34,7 @@ def regional_dashboard() -> str:
     today = get_today_kst()
     sections = regional_sections(orders, today)
     return render_template(
-        "measurement/regional_dashboard.html",
+        "regional/page.html",
         drawing_ctas=build_drawing_transfer_ctas(db, orders, user),
         # 완료 버튼의 경로 · 막는 까닭은 서버가 정한다. 화면과 서버가 같은 잣대를 쓴다.
         complete_ctas=build_complete_ctas(orders, user),

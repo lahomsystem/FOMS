@@ -36,6 +36,11 @@ function start(root: HTMLElement): void {
   const leaving = new AbortController();
   stopWhenRemoved(root, [() => leaving.abort()]);
 
+  initRegionalShippingExport();
+  startShareStatus(leaving.signal);
+  initJumpbar(leaving.signal);
+  // 폰에서는 접힌 칸의 메모 높이를 재지 않도록 카드를 메모보다 먼저 만든다.
+  startPhoneCards(leaving.signal);
   startHighlight(board.searchQuery ?? '');
   startStatusChecks();
   startMemos();
@@ -45,10 +50,6 @@ function start(root: HTMLElement): void {
   startFilters(root);
   startBlueprintButtons(root);
   startOrderButtons(leaving.signal);
-  initRegionalShippingExport();
-  initJumpbar(leaving.signal);
-  startPhoneCards(leaving.signal);
-  startShareStatus(leaving.signal);
 }
 
 startScreen('.regional-dashboard', 'FomsRegional', start);

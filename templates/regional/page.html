@@ -4,10 +4,9 @@
 {% block title %}지방 주문 관리 대시보드{% endblock %}
 
 {% block styles %}
-<link rel="stylesheet" href="{{ asset_url('css/measurement/regional-missing-orders.css') }}">
 {{ super() }}
 <link rel="stylesheet" href="{{ asset_url('css/measurement/complete-order-btn.css') }}">
-<link rel="stylesheet" href="{{ asset_url('css/measurement/regional-dashboard-mobile.css') }}">
+<link rel="stylesheet" href="{{ asset_url('dist/regional.css') }}">
 {% endblock %}
 
 {% block content %}{% include 'regional/body.html' %}{% endblock %}
