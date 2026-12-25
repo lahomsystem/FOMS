@@ -5,14 +5,15 @@
 ## 지금
 
 - 12-25 클라우드 총괄이 시작했다. 컴퓨터 준비를 마쳤다(`cloud_ready.sh` 43초, `APP_OK`).
-- 서버 코드를 옮길 표 여섯(`tools/qa/moves/partner/R5-*.json`)은 미리 보기에서 모두 종료 0 이다. 스크립트를 옮길 표는 아직 없다.
-- 다음은 스크립트 표(R5-a0), 준비물(R5-q1), 시험 표(R5-q2), 빈 틀(R5-c0)이다. 그다음 서버 코드를 한꺼번에 옮긴다(R5-m0).
+- R5-m0 끝: 서버 코드를 표 여섯대로 세 폴더에 옮겼다(`same_code.py` 여섯 모두 종료 0). 스위치는 아직 켜지 않았다.
+- R5-a1 코드 끝: 협력사 관리의 서버 코드를 다듬었다. `clean_area.py partner_admin` 에 남은 것은 `SystemSetting` 한 줄뿐이고, 바탕을 기다린다. 틀린 사본 시험과 옛 · 새 견주기는 준비물이 나오면 돌린다.
+- 일꾼이 하는 중: 준비물(R5-q1) · 시험 표(R5-q2) · 협력사 관리 화면(R5-a2). 총괄이 하는 중: 거래명세서 서버(R5-b1 · b2).
 
 | 덩이(스위치) | 주소 | 상태 |
 |---|---|---|
-| `partner_admin` | 17 | 시작 전 |
-| `partner_bills` | 29 | 시작 전 |
-| `partner_portal` | 33 | 시작 전 |
+| `partner_admin` | 17 | 서버 다듬음, 화면 하는 중 |
+| `partner_bills` | 29 | 서버 옮김, 다듬는 중 |
+| `partner_portal` | 33 | 서버 옮김 |
 
 ## 정한 것과 까닭
 
@@ -22,7 +23,8 @@
 
 ## 남은 것
 
-- 작업 19개 모두.
+- 확인까지 끝난 작업은 m0 하나다. 나머지는 위 '지금'을 본다.
+- 바탕을 기다리는 것: 설정 한 줄을 잠그고 읽고 쓰는 창구. 세 파일(`partner_admin/service/statement_profile.py` · `partner_bills/service/statement_reminder.py` · `width_presets.py`)이 `SystemSetting` 을 바로 쓴다. 계층 규칙은 예외를 적어 넘길 수 없어, 이 창구가 생기기 전에는 `clean_area.py` 가 두 덩이에서 종료 1 이다.
 
 ## 안내서에서 막히거나 모호했던 것 (12-25)
 

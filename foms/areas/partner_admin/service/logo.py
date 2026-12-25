@@ -19,7 +19,7 @@ LOGO_MIMETYPES = {
 }
 MAX_LOGO_BYTES = 2 * 1024 * 1024
 
-# 도면 마법사 defaults.logo 값(기존 'lahom'/'haud' 옆에 둘을 더한다).
+# 도면 마법사 defaults.logo 값(우리 브랜드 로고 값 옆에 둘을 더한다).
 LOGO_PARTNER = "partner"
 LOGO_NONE = "none"
 
@@ -58,7 +58,7 @@ def read_partner_logo(storage: Any, org: PartnerOrg | None) -> tuple[bytes, str]
 
 
 def partner_logo_mode(order: Any) -> str | None:
-    """협력사 주문이면 ``'partner'``(로고 있음) / ``'none'``, 아니면 None(기존 라홈·하우드 규칙).
+    """협력사 주문이면 ``'partner'``(로고 있음) / ``'none'``, 아니면 None(우리 브랜드 로고 규칙을 따른다).
 
     협력사 주문일 때만 그 주문의 세션으로 협력사 행 하나를 읽는다(우리 주문은 쿼리 0).
     """

@@ -13,7 +13,7 @@ SETTINGS_KEY = "partner_statement_profile"
 DEFAULT_PREFIX = "HD"
 DEFAULT_DEADLINE = "출고 전날 16:00"
 
-#: 세금계산서 안내를 비워 두면 쓰는 글(사용자 결정 2026-11-05 — 달마다 한 번).
+#: 세금계산서 안내를 비워 두면 쓰는 글(달마다 한 번).
 DEFAULT_TAX_NOTICE = "세금계산서는 달마다 말일 기준으로 한 번에 발행합니다."
 
 #: (이름, 화면 이름, 최대 글자 수, 여러 줄)
@@ -88,7 +88,7 @@ def receiver_block(profile: dict[str, Any], org: Any) -> dict[str, str]:
 
 
 def doc_prefix_for(profile: dict[str, Any], org_id: Any) -> str:
-    """문서번호 머리 — 협력사마다 정한 것, 없으면 공급자 것(사용자 결정 2026-11-05: 협력사마다 다르게)."""
+    """문서번호 머리 — 협력사마다 정한 것, 없으면 공급자 것."""
     own = (profile["receivers"].get(str(org_id)) or {}).get("doc_prefix") or ""
     return own or profile["supplier"]["doc_prefix"]
 

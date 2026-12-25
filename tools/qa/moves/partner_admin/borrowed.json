@@ -1,0 +1,3 @@
+{
+  "foms.web.auth.role_required": "로그인 구역이 옮기면 foms.core.auth 가 내주는 역할 확인으로 바꾼다. 막혔을 때 보내는 곳과 글이 같은지 견준다."
+}

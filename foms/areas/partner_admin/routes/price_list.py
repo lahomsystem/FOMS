@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
+import logging
 from typing import Any, Optional
 
 from flask import g, jsonify, request
 from sqlalchemy.exc import SQLAlchemyError
 
-from foms.api.partner_price_list import logger
 from foms.areas.partner_admin.queries.price_list import active_price_list, list_versions
 from foms.areas.partner_admin.service.price_list import (
     MAX_HTML_BYTES,
@@ -27,6 +27,8 @@ from foms.areas.partner_admin.service.statement_profile import (
 )
 from foms.core.db import get_db
 from models import PartnerOrg, PartnerPriceList, SecurityLog, User
+
+logger = logging.getLogger(__name__)
 
 _SAVE_FAILED = "저장하지 못했습니다. 잠시 뒤 다시 해 주세요."
 

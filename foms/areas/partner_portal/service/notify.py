@@ -5,7 +5,7 @@ from __future__ import annotations
 import datetime as dt
 from typing import Any
 
-from foms.areas.partner_portal.queries.notify import partner_staff_ids
+from foms.areas.partner_portal.queries.notify import partner_push_device_counts, partner_staff_ids
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.error_logging import log_handled_exception
 from foms.services.notifications.partner_push import (
@@ -23,6 +23,11 @@ from models import Notification, Order
 
 # 같은 주문 · 같은 일 · 같은 문장이 이 시간 안에 이미 나갔으면 다시 만들지 않는다(두 번 누름 · 훅 중복).
 DEDUPE_WINDOW = dt.timedelta(minutes=10)
+
+
+def push_device_counts(db) -> dict[int, int]:
+    """협력사 직원마다 알림을 받는 기기가 몇 대인지. 협력사 관리 화면이 쓴다."""
+    return partner_push_device_counts(db)
 
 
 def _customer(order: Order) -> str:

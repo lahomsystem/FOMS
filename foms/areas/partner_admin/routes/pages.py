@@ -13,11 +13,11 @@ from foms.areas.partner_admin.service.orgs import (
     reset_partner_user_password,
     update_partner_user_phone,
 )
-from foms.areas.partner_portal.queries.notify import partner_push_device_counts
-from foms.core.auth import login_required
+from foms.areas.partner_portal.service.notify import push_device_counts
+from foms.core.auth import log_access, login_required
 from foms.core.db import get_db
-from foms.services.storage import get_storage
-from foms.web.auth import log_access, role_required
+from foms.core.files import get_storage
+from foms.web.auth import role_required
 from models import PartnerOrg
 
 
@@ -41,15 +41,14 @@ def partners():
     return render_template(
         "admin/partners.html",
         rows=list_partner_orgs_with_users(db),
-        push_devices=partner_push_device_counts(db),
+        push_devices=push_device_counts(db),
     )
 
 
 @login_required
 @role_required(["ADMIN"])
 def partner_price_list(org_id: int):
-    """협력사 단가표 편집 화면(설계서 2026-11-03-partner-statement §5.1). 값은 static/js/admin/partner-price-list*.js 가
-    ``/api/admin/partners/<id>/price-lists`` 에서 읽고 보낸다."""
+    """협력사 단가표 편집 화면. 값은 화면 스크립트가 ``/api/admin/partners/<id>/price-lists`` 에서 읽고 보낸다."""
     org = _org_or_none(get_db(), org_id)
     if org is None:
         abort(404)
@@ -60,8 +59,8 @@ def partner_price_list(org_id: int):
 @login_required
 @role_required(["ADMIN"])
 def partner_statement_profile(org_id: int):
-    """거래명세서 양식 정보(공급자 · 공급받는자 블록 · 계좌 · 안내 문구 — 설계서 2026-11-03-partner-statement §5.8).
-    값은 static/js/admin/partner-statement-profile.js 가 ``/api/admin/partners/<id>/statement-profile`` 에서 읽고 보낸다."""
+    """거래명세서 양식 정보(공급자 · 공급받는자 블록 · 계좌 · 안내 문구).
+    값은 화면 스크립트가 ``/api/admin/partners/<id>/statement-profile`` 에서 읽고 보낸다."""
     org = _org_or_none(get_db(), org_id)
     if org is None:
         abort(404)
