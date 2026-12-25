@@ -671,9 +671,13 @@
        대시보드 옆 칸(?pane=1)은 바깥 화면이 이미 알리므로 알림 · 소켓을 싣지 않는다. #}
     {% if current_user and request.args.get('pane') != '1' %}
     {% if area_is_new('alerts') %}<link rel="stylesheet" href="{{ asset_url('dist/alerts-urgent.css') }}">{% else %}<link rel="stylesheet" href="{{ asset_url('css/components/foms-urgent-alert.css') }}">{% endif %}
+    {% if area_is_new('alerts') %}
+    <script type="module" src="{{ asset_url('dist/alerts-urgent.js') }}"></script>
+    {% else %}
     <script src="{{ asset_url('js/foms/urgent-sound.js') }}" defer></script>
     <script src="{{ asset_url('js/foms/foms-urgent-keytrap.js') }}" defer></script>
     <script src="{{ asset_url('js/foms/foms-urgent-alert.js') }}" defer></script>
+    {% endif %}
     <script src="{{ asset_url('js/erp-sub-nav-sticky.js') }}" defer></script>
     {% endif %}
     <!-- 전역 Socket.IO 초기화 (서버가 Socket.IO 제공 시 로드. 로컬 socketio.run / 원격 gunicorn gevent) -->

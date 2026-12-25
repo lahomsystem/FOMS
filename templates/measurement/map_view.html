@@ -1559,9 +1559,13 @@
          write helper 는 확인(ack) POST 의 same-origin 헤더용. -->
     <script src="https://cdn.socket.io/4.5.4/socket.io.min.js" defer integrity="sha384-/KNQL8Nu5gCHLqwqfQjA689Hhoqgi2S84SNUxC3roTe4EhJ9AfLkp8QiQcU8AMzI" crossorigin="anonymous"></script>
     {% if area_is_new('alerts') %}<script type="module" src="{{ asset_url('dist/alerts-write.js') }}"></script>{% else %}<script src="{{ asset_url('js/foms/notification-write.js') }}" defer></script>{% endif %}
+    {% if area_is_new('alerts') %}
+    <script type="module" src="{{ asset_url('dist/alerts-urgent.js') }}"></script>
+    {% else %}
     <script src="{{ asset_url('js/foms/urgent-sound.js') }}" defer></script>
     <script src="{{ asset_url('js/foms/foms-urgent-keytrap.js') }}" defer></script>
     <script src="{{ asset_url('js/foms/foms-urgent-alert.js') }}" defer></script>
+    {% endif %}
     <script src="{{ asset_url('js/measurement/map-urgent-bridge.js') }}" defer></script>
 
     <script>

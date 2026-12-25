@@ -1,3 +1,0 @@
-a4a: 표 만드는 스크립트 /tmp/a4a_table.py. 새 ts 여섯(urgent_tones 더함)을 손으로 쓰는 중. 다음: 갈림 줄, 시험, by_hand, 견주기
-갈림 줄 넷 · 표 끝. 남은 일: pytest, 견주기(/tmp/a4a.urls), tests/frontend/alerts/urgent*.test.ts, by_hand.json
-견주기는 --clock 2026-12-16T14:00:00+09:00 있어야 급한 창이 뜬다. map_view 는 뺀다

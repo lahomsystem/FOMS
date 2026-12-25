@@ -33,6 +33,8 @@ _PATCHES: dict[str, tuple[str, str]] = {
 _FILES: dict[str, tuple[str, str]] = {
     "urgent_style": ("css/components/foms-urgent-alert.css", "dist/alerts-urgent.css"),
     "write_script": ("js/foms/notification-write.js", "dist/alerts-write.js"),
+    "sound_script": ("js/foms/urgent-sound.js", "dist/alerts-urgent.js"),
+    "urgent_script": ("js/foms/foms-urgent-alert.js", "dist/alerts-urgent.js"),
     "panel_script": ("js/foms/mobile-notification.js", "dist/alerts-panel.js"),
 }
 

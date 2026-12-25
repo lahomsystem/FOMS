@@ -1,0 +1,158 @@
+{
+  "kindOf": {
+    "why": "이어진 조건식을 짧게 적었다. 종류마다 고르는 소리는 같다.",
+    "test": "tests/frontend/alerts/urgent_sound.test.ts::종류마다 고르는 소리와 되풀이하는 때가 같다"
+  },
+  "plan": {
+    "why": "되풀이할 때를 고르는 글만 짧게 적었다. 울리는 때와 길이는 같다.",
+    "test": "tests/frontend/alerts/urgent_sound.test.ts::종류마다 고르는 소리와 되풀이하는 때가 같다"
+  },
+  "state": {
+    "why": "조건식을 if 로 풀었다. 돌려주는 값은 같다.",
+    "test": "tests/frontend/alerts/urgent_sound.test.ts::시험 소리와 소리 단추"
+  },
+  "sync": {
+    "why": "소리 단추와 안내 글을 고치는 글만 짧게 적었다.",
+    "test": "tests/frontend/alerts/urgent_sound.test.ts::시험 소리와 소리 단추"
+  },
+  "release": {
+    "why": "소리를 끊는 차례는 두고 글만 짧게 적었다.",
+    "test": "tests/frontend/alerts/urgent_sound.test.ts::확인하면 울리던 소리와 남은 되풀이가 그친다"
+  },
+  "clearTimers": {
+    "why": "되풀이를 지우는 글만 짧게 적었다.",
+    "test": "tests/frontend/alerts/urgent_sound.test.ts::확인하면 울리던 소리와 남은 되풀이가 그친다"
+  },
+  "stop": {
+    "why": "부르는 차례는 같고 글만 짧게 적었다.",
+    "test": "tests/frontend/alerts/urgent_sound.test.ts::확인하면 울리던 소리와 남은 되풀이가 그친다"
+  },
+  "tone": {
+    "why": "사이렌 음색과 높낮이 만드는 일을 urgent_tones 로 나눴다. 장치에 시키는 일은 차례까지 같다.",
+    "test": "tests/frontend/alerts/urgent_sound.test.ts::다섯 분 동안 똑같이 울린다: %s"
+  },
+  "ring": {
+    "why": "종류마다 다른 가락 만들기를 urgent_tones 로 나눴다.",
+    "test": "tests/frontend/alerts/urgent_sound.test.ts::다섯 분 동안 똑같이 울린다: %s"
+  },
+  "schedule": {
+    "why": "되풀이를 거는 글만 짧게 적었다. 늦게 켠 때 한 번 더 울리는 조건도 같다.",
+    "test": "tests/frontend/alerts/urgent_sound.test.ts::끈 동안 온 생산 알람은 소리를 켜면 이어서 울린다"
+  },
+  "make": {
+    "why": "장치를 만들고 상태를 듣는 글만 짧게 적었다.",
+    "test": "tests/frontend/alerts/urgent_sound.test.ts::브라우저가 장치를 닫았으면 다음에 누를 때 새로 만들고, 옛 장치의 말은 듣지 않는다"
+  },
+  "wake": {
+    "why": "소리 장치가 있는 브라우저인지 묻는 일을 함수로 나눴다.",
+    "test": "tests/frontend/alerts/urgent_sound.test.ts::멈춰 있던 장치는 누르지 않아도 깨워 본다: %s"
+  },
+  "start": {
+    "why": "멈춘 장치를 깨우는 일을 wakeSleeping 으로 나눴다.",
+    "test": "tests/frontend/alerts/urgent_sound.test.ts::멈춰 있던 장치는 누르지 않아도 깨워 본다: %s"
+  },
+  "prepare": {
+    "why": "깨어난 뒤 어떤 소리를 낼지 고르는 일을 playReady 로 나눴다. 누른 그 순간에 깨우는 것은 같다.",
+    "test": "tests/frontend/alerts/urgent_sound.test.ts::장치가 깨어나기 전에 여러 번 눌러도 한 번만 울린다"
+  },
+  "test": {
+    "why": "기다리지 않고 부른다고 적은 것만 다르다.",
+    "test": "tests/frontend/alerts/urgent_sound.test.ts::시험 소리와 소리 단추"
+  },
+  "toggle": {
+    "why": "조건식을 if 로 풀었다.",
+    "test": "tests/frontend/alerts/urgent_sound.test.ts::시험 소리와 소리 단추"
+  },
+  "prime": {
+    "why": "이름을 onPress 로 바꾸고 이어진 조건을 나눠 적었다.",
+    "test": "tests/frontend/alerts/urgent_sound.test.ts::급한 알림은 누르기 전에는 소리가 나지 않고, 누르면 바로 울린다"
+  },
+  "@248": {
+    "why": "이름 없는 함수에 onFloorWindowPress 라는 이름을 붙였다.",
+    "test": "tests/frontend/alerts/urgent_sound.test.ts::알림 창을 누르면 생산 알람일 때만 장치를 깨운다: %s"
+  },
+  "static/js/foms/urgent-sound.js:@253": {
+    "why": "이름 없는 함수에 onPageHide 라는 이름을 붙였다.",
+    "test": "tests/frontend/alerts/urgent_sound.test.ts::화면을 떠나면 장치를 닫고, 돌아오거나 화면 조각이 바뀌면 소리 단추가 있을 때만 다시 만든다"
+  },
+  "create": {
+    "why": "Tab 으로 도는 일을 focusNext 로 나눴다. 막는 키와 초점이 가는 차례는 같다.",
+    "test": "tests/frontend/alerts/urgent.test.ts::창이 떠 있는 동안 키는 뒤 화면으로 가지 않고 Tab 은 창 안에서 돈다"
+  },
+  "idOf": {
+    "why": "norm 을 안으로 합쳤다. 빈 번호는 전처럼 빈 글자다.",
+    "test": "tests/frontend/alerts/urgent.test.ts::번호 없는 경고는 요청 없이 닫는다"
+  },
+  "el": {
+    "why": "id 와 이름표를 한꺼번에 받게 했다. 만들어지는 요소는 같다.",
+    "test": "tests/frontend/alerts/urgent.test.ts::여러 건은 줄을 세워 하나씩 띄우고, 확인해야 다음 것이 나온다"
+  },
+  "buildOverlay": {
+    "why": "50줄이 넘어 바깥 틀 · 단추 만들기로 나눴다. 요소와 클래스, 이름표는 같다.",
+    "test": "tests/frontend/alerts/urgent.test.ts::여러 건은 줄을 세워 하나씩 띄우고, 확인해야 다음 것이 나온다"
+  },
+  "UNTHROTTLED": {
+    "why": "참만 적힌 묶음을 이름 목록으로 바꿨다. 이름 둘은 같다.",
+    "test": "tests/frontend/alerts/urgent.test.ts::놓친 알림은 30초에 한 번만 받아 오고, 소켓이 붙으면 바로 받는다"
+  },
+  "acked": {
+    "why": "이름만 담는 묶음을 Set 으로 바꿨다.",
+    "test": "tests/frontend/alerts/urgent.test.ts::다른 탭에서 확인하면 여기서도 닫히고 나중에 와도 뜨지 않는다"
+  },
+  "indexOfId": {
+    "why": "for 를 findIndex 로 바꿨다.",
+    "test": "tests/frontend/alerts/urgent.test.ts::여러 건은 줄을 세워 하나씩 띄우고, 확인해야 다음 것이 나온다"
+  },
+  "toggleKeys": {
+    "why": "같은 묶음의 함수를 곧바로 불러 쓴다. 키를 가두는 때는 같다.",
+    "test": "tests/frontend/alerts/urgent.test.ts::창이 떠 있는 동안 키는 뒤 화면으로 가지 않고 Tab 은 창 안에서 돈다"
+  },
+  "render": {
+    "why": "50줄이 넘어 열기 · 닫기 · 한 건 적기로 나눴다. 그리는 것과 초점, 소리, 신호의 차례는 같다.",
+    "test": "tests/frontend/alerts/urgent.test.ts::주문 열기는 열 곳이 있을 때만 보인다"
+  },
+  "removeId": {
+    "why": "없는 번호면 먼저 돌아가게 적었다.",
+    "test": "tests/frontend/alerts/urgent.test.ts::다른 탭에서 확인하면 여기서도 닫히고 나중에 와도 뜨지 않는다"
+  },
+  "showError": {
+    "why": "글을 적는 일을 writeError 로 나눴다.",
+    "test": "tests/frontend/alerts/urgent.test.ts::확인에 온 답대로 닫거나 오류 글을 보인다: %s"
+  },
+  "postAck": {
+    "why": "머리글을 한 번만 만들게 적었다. 보내는 요청은 같다.",
+    "test": "tests/frontend/alerts/urgent.test.ts::확인 요청을 똑같이 보낸다: %s"
+  },
+  "confirmCurrent": {
+    "why": "이어 부르던 then 을 await 로 바꾸고 확인된 뒤의 일을 finish 로 나눴다. 요청이 떠나기 전에 난 오류도 오류 글로 보인다.",
+    "test": "tests/frontend/alerts/urgent.test.ts::확인을 보내는 동안은 다시 눌러도 한 번만 보내고, 뒤에 하나가 더 와도 풀리지 않는다"
+  },
+  "dismiss": {
+    "why": "norm 을 안으로 합쳤다.",
+    "test": "tests/frontend/alerts/urgent.test.ts::dismiss 는 줄에서 빼고, handle 과 옛 이름은 급한 것만 띄운다"
+  },
+  "broadcastAck": {
+    "why": "통로가 있는지 묻는 글만 짧게 적었다.",
+    "test": "tests/frontend/alerts/urgent.test.ts::여러 건은 줄을 세워 하나씩 띄우고, 확인해야 다음 것이 나온다"
+  },
+  "show": {
+    "why": "글은 같고 확인한 번호를 Set 에서 찾는다.",
+    "test": "tests/frontend/alerts/urgent.test.ts::dismiss 는 줄에서 빼고, handle 과 옛 이름은 급한 것만 띄운다"
+  },
+  "handle": {
+    "why": "조건식만 짧게 적었다.",
+    "test": "tests/frontend/alerts/urgent.test.ts::dismiss 는 줄에서 빼고, handle 과 옛 이름은 급한 것만 띄운다"
+  },
+  "resync": {
+    "why": "이어 부르던 then 을 await 로 바꿨다. 보내는 때와 요청은 같다.",
+    "test": "tests/frontend/alerts/urgent.test.ts::놓친 알림은 30초에 한 번만 받아 오고, 소켓이 붙으면 바로 받는다"
+  },
+  "openFromPush": {
+    "why": "앞으로 옮기는 글만 짧게 적었다.",
+    "test": "tests/frontend/alerts/urgent.test.ts::기기 알림을 누르면 그 알림이 맨 앞에 오고, 없으면 받아 온다"
+  },
+  "bindSocket": {
+    "why": "기다리지 않고 부른다고 적은 것만 다르다.",
+    "test": "tests/frontend/alerts/urgent.test.ts::소켓에는 한 번만 걸고, 온 것 가운데 급한 것만 띄운다"
+  }
+}

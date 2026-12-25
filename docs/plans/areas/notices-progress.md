@@ -1,10 +1,10 @@
 # 알림 — 진행 글
 
-**지금 하는 것:** 서버 쪽, 공지 화면, 알림톡 화면은 끝났다. 알림(alerts) 화면을 옮기고 있다. 휴대폰 알림 창은 끝났고, 급한 알림 창과 소리(a4a) · 급한 호출 창(a4b) · 알림 짚어 주기와 창 모양(a3c)을 만들고 있다.
+**지금 하는 것:** 서버 쪽, 공지 화면, 알림톡 화면은 끝났다. 알림(alerts) 화면을 옮기고 있다. 휴대폰 알림 창과 급한 알림 창 · 소리는 끝났고, 급한 호출 창(a4b) · 알림 짚어 주기와 창 모양(a3c)을 만들고 있다.
 
 **다음에 할 것:**
 
-1. a4a → a4b → a3c 차례로 합치고 시험한다.
+1. a4b → a3c 차례로 합치고 시험한다.
 2. a3b(휴대폰 알림 켜기 · 여러 탭 맞추기)와 a4c(관리자 보내기 화면 · PC 종)를 옮긴다. 지시 글은 `notices-wip/briefs/` 에 있다.
 3. 기능 목록 `notices.md` 의 빈 '새 위치' 칸을 `notices-wip/tools/fill_places.py` 로 채운다.
 4. 구역 전체를 견주고 관문(`area_gate.py`)을 통과시킨다.
@@ -13,7 +13,6 @@
 
 | 조각 | 만든 바탕 | 상태 |
 |---|---|---|
-| `a4a.patch` 급한 알림 창 · 소리 | `b8733bf4b` | 만들기와 견주기가 끝남. 합치면 됨 |
 | `a4b.patch` 급한 호출 창 | `8a56e78d8` | 만드는 중 |
 | `a3c.patch` 알림 짚어 주기 · `panel.css` | `586797cad` | 만드는 중 |
 
@@ -47,7 +46,7 @@
 | a1 종 알림 주소 | 끝. 옛 함수와 견주는 시험이 있음 |
 | a2 휴대폰 알림 받기 | 끝. 옛 함수와 견주는 시험이 있음 |
 | a3 알림 패널 | 휴대폰 알림 창은 끝. 알림 짚어 주기를 옮기는 중. 휴대폰 알림 켜기 · 여러 탭 맞추기가 남음 |
-| a4 급한 알림 창 · 관리자 알림 보내기 | 급한 알림 창의 CSS 는 끝. 창과 소리 스크립트를 옮기는 중. 급한 호출 창 · 보내기 화면이 남음 |
+| a4 급한 알림 창 · 관리자 알림 보내기 | 급한 알림 창과 소리는 끝(지도 화면과 회사 지식 화면은 창이 뜬 모습을 견주지 못해 스테이징에서 한 번 볼 것). 급한 호출 창을 옮기는 중. 보내기 화면 · PC 종이 남음 |
 | b1 공지 서버 | 끝. 옛 함수와 견주는 시험이 있음 |
 | b2 관리자 공지 화면 | 끝. 규칙 목록에서 다른 13건은 까닭이 있음(옮기지 않은 단추 규칙 2 · `[hidden]` 의 `!important` 5쌍 · 차례 1). 요소 모양은 하나도 다르지 않음 |
 | b3 직원 공지 창 · 목록 | 끝 |
@@ -81,6 +80,7 @@
 | `templates/partials/shared/layout_scripts.html:64` · `templates/drawing/wizard.html:806` · `templates/brain/ds/layout.html:29` · `templates/measurement/map_view.html:1561` | 알림 쓰기 도움 | `alerts` |
 | `templates/partials/shared/layout_scripts.html:80,81` | 휴대폰 알림 창과 스크립트 | `alerts` |
 
+| `templates/partials/shared/layout_head.html:674` · `templates/drawing/wizard.html:808` · `templates/brain/ds/layout.html:30` · `templates/measurement/map_view.html:1562` | 급한 알림 창과 소리 스크립트 | `alerts` |
 ## 전체 총괄이 알아 둘 것
 
 - 관리자 첫 화면(`/admin`): 옛 화면은 `contexts/admin/notices.css` 를 통째로 실어 머리띠의 안 읽은 공지 수(`.foms-notice-badge`)가 회색으로 보인다. `company_admin` 스위치를 켜면 이 CSS 를 싣지 않아 다른 화면과 같은 빨간색이 된다. 코드로만 확인했다.

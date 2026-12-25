@@ -1,0 +1,97 @@
+{
+  "moves": {
+    "frontend/alerts/urgent_tones.ts": {
+      "about": "급한 알림과 생산 알람이 어떤 소리로 언제 다시 울리는지 정한다.",
+      "from": [
+        "static/js/foms/urgent-sound.js:SOUNDS",
+        "static/js/foms/urgent-sound.js:FLOOR_GAIN",
+        "static/js/foms/urgent-sound.js:REPEAT",
+        "static/js/foms/urgent-sound.js:LIMIT",
+        "static/js/foms/urgent-sound.js:kindOf",
+        "static/js/foms/urgent-sound.js:frequencyCurve",
+        "static/js/foms/urgent-sound.js:plan"
+      ]
+    },
+    "frontend/alerts/urgent_sound.ts": {
+      "about": "급한 알림의 사이렌과 생산 알람 소리를 낸다.",
+      "from": [
+        "static/js/foms/urgent-sound.js:ctx",
+        "static/js/foms/urgent-sound.js:wave",
+        "static/js/foms/urgent-sound.js:voice",
+        "static/js/foms/urgent-sound.js:active",
+        "static/js/foms/urgent-sound.js:generation",
+        "static/js/foms/urgent-sound.js:status",
+        "static/js/foms/urgent-sound.js:kind",
+        "static/js/foms/urgent-sound.js:since",
+        "static/js/foms/urgent-sound.js:timers",
+        "static/js/foms/urgent-sound.js:muted",
+        "static/js/foms/urgent-sound.js:running",
+        "static/js/foms/urgent-sound.js:state",
+        "static/js/foms/urgent-sound.js:sync",
+        "static/js/foms/urgent-sound.js:report",
+        "static/js/foms/urgent-sound.js:release",
+        "static/js/foms/urgent-sound.js:clearTimers",
+        "static/js/foms/urgent-sound.js:stop",
+        "static/js/foms/urgent-sound.js:tone as siren",
+        "static/js/foms/urgent-sound.js:ring",
+        "static/js/foms/urgent-sound.js:schedule",
+        "static/js/foms/urgent-sound.js:make",
+        "static/js/foms/urgent-sound.js:wake",
+        "static/js/foms/urgent-sound.js:arm",
+        "static/js/foms/urgent-sound.js:start",
+        "static/js/foms/urgent-sound.js:prepare",
+        "static/js/foms/urgent-sound.js:test",
+        "static/js/foms/urgent-sound.js:toggle",
+        "static/js/foms/urgent-sound.js:prime as onPress",
+        "static/js/foms/urgent-sound.js:FOMSUrgentSound.play as play",
+        "static/js/foms/urgent-sound.js:@248 as onFloorWindowPress",
+        "static/js/foms/urgent-sound.js:@253 as onPageHide"
+      ]
+    },
+    "frontend/alerts/urgent_keytrap.ts": {
+      "about": "급한 알림 창이 떠 있는 동안 키를 창 안에 가둔다.",
+      "from": [
+        "static/js/foms/foms-urgent-keytrap.js:KEY_EVENTS",
+        "static/js/foms/foms-urgent-keytrap.js:create"
+      ]
+    },
+    "frontend/alerts/urgent_view.ts": {
+      "about": "급한 알림 창의 모양을 만든다.",
+      "from": [
+        "static/js/foms/foms-urgent-alert.js:idOf",
+        "static/js/foms/foms-urgent-alert.js:el as add",
+        "static/js/foms/foms-urgent-alert.js:buildOverlay as buildWindow"
+      ]
+    },
+    "frontend/alerts/urgent.ts": {
+      "about": "급한 알림을 줄 세워 하나씩 띄우고 확인을 받는다.",
+      "from": [
+        "static/js/foms/foms-urgent-alert.js:MIN_INTERVAL_MS",
+        "static/js/foms/foms-urgent-alert.js:UNTHROTTLED as ALWAYS",
+        "static/js/foms/foms-urgent-alert.js:queue",
+        "static/js/foms/foms-urgent-alert.js:acked",
+        "static/js/foms/foms-urgent-alert.js:lastResyncAt",
+        "static/js/foms/foms-urgent-alert.js:inFlight",
+        "static/js/foms/foms-urgent-alert.js:overlay as current",
+        "static/js/foms/foms-urgent-alert.js:prevFocus",
+        "static/js/foms/foms-urgent-alert.js:busy",
+        "static/js/foms/foms-urgent-alert.js:shownItem",
+        "static/js/foms/foms-urgent-alert.js:indexOfId",
+        "static/js/foms/foms-urgent-alert.js:toggleKeys",
+        "static/js/foms/foms-urgent-alert.js:render",
+        "static/js/foms/foms-urgent-alert.js:removeId",
+        "static/js/foms/foms-urgent-alert.js:showError",
+        "static/js/foms/foms-urgent-alert.js:postAck",
+        "static/js/foms/foms-urgent-alert.js:confirmCurrent",
+        "static/js/foms/foms-urgent-alert.js:channel",
+        "static/js/foms/foms-urgent-alert.js:dismiss",
+        "static/js/foms/foms-urgent-alert.js:broadcastAck",
+        "static/js/foms/foms-urgent-alert.js:show",
+        "static/js/foms/foms-urgent-alert.js:handle",
+        "static/js/foms/foms-urgent-alert.js:resync",
+        "static/js/foms/foms-urgent-alert.js:openFromPush",
+        "static/js/foms/foms-urgent-alert.js:bindSocket"
+      ]
+    }
+  }
+}

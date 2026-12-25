@@ -15,7 +15,7 @@ from tests.domains.test_erp_add_order_autosave import _login
 from tests.support import alerts_paths
 
 #: 바깥 화면이 이미 맡아서, 옆 칸에 또 있으면 두 번 울리거나 두 번 뜨는 것.
-OUTER_ONLY = ("foms-urgent-alert.js", "foms-alert-sync.js", "foms-drawing-alert.js", alerts_paths.panel_script, "overlay-fab")
+OUTER_ONLY = (alerts_paths.urgent_script, "foms-alert-sync.js", "foms-drawing-alert.js", alerts_paths.panel_script, "overlay-fab")
 
 
 @pytest.fixture()

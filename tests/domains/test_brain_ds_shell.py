@@ -108,7 +108,8 @@ def test_new_frame_has_its_places_and_no_global_bundle(app, ids, monkeypatch):
         if "https://cdn.socket.io/4.5.4/socket.io.min.js" in tag:  # 긴급 호출 소켓 — 바깥 꾸러미는 integrity 로 핀
             assert " defer" in tag and 'integrity="sha384-' in tag and 'crossorigin="anonymous"' in tag, tag
             continue
-        if any(script.startswith("dist/") and script in tag for script in (notice_paths.popup_script, alerts_paths.write_script)):
+        moved = (notice_paths.popup_script, alerts_paths.write_script, alerts_paths.urgent_script)
+        if any(script.startswith("dist/") and script in tag for script in moved):
             assert 'type="module"' in tag, tag  # 새로 옮긴 것은 module 이라 defer 없이도 늦게 돈다
             continue
         assert " defer" in tag and re.search(r"\?v=[0-9a-f]{12}\"", tag), tag
@@ -127,7 +128,7 @@ def test_urgent_red_popup_and_notice_popup_are_wired(app, ids, monkeypatch):
     urgent_css = alerts_paths.urgent_style
     assert asset_url_call(urgent_css) in LAYOUT_HEAD.read_text(encoding="utf-8")
     assert (urgent_css if urgent_css.startswith("dist/") else hashed_asset_ref(urgent_css)) in head  # 전역 머리와 같은 파일 · 같은 주소(w6-13)
-    assert head.index("js/foms/urgent-sound.js") < head.index("js/foms/foms-urgent-alert.js")
+    assert head.index(alerts_paths.sound_script) <= head.index(alerts_paths.urgent_script)
     assert alerts_paths.write_script in head
     assert "data-foms-notice-popup" in body and "/api/notices?view=popup" in body
     script = next(tag for tag in re.findall(r"<script\b[^>]*>", body) if notice_paths.popup_script in tag)
