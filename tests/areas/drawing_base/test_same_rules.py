@@ -137,6 +137,14 @@ def test_order_change_rows_are_the_same() -> None:
         _same(old_change.compute_drawing_relevant_changes, new_diff.compute_drawing_relevant_changes, odd, {})
 
 
+def test_spec_rows_in_another_key_order_are_not_a_change() -> None:
+    """스펙 줄의 칸 차례만 바뀐 저장은 옛것도 새것도 바뀐 것으로 치지 않는다."""
+    before = {"spec_rows": [{"width": "1", "height": "2"}]}
+    same, other = {"spec_rows": [{"height": "2", "width": "1"}]}, {"spec_rows": [{"height": "3", "width": "1"}]}
+    assert _same(old_change.compute_drawing_relevant_changes, new_diff.compute_drawing_relevant_changes, before, same) == []
+    assert _same(old_change.compute_drawing_relevant_changes, new_diff.compute_drawing_relevant_changes, before, other)
+
+
 def _drawing_file(rnd: random.Random) -> Any:
     """도면 파일 한 줄. 시트 신원이 없거나 틀린 것도 섞는다."""
     if rnd.random() < 0.05:
@@ -231,6 +239,17 @@ def test_partial_confirm_is_the_same(monkeypatch: pytest.MonkeyPatch) -> None:
     assert codes >= {"INVALID_CANCEL_ITEMS", "INVALID_CANCEL_REASON", "CANCEL_NOTE_REQUIRED", "UNKNOWN_ITEM",
                      "ITEM_ALREADY_CANCELLED", "NO_ITEMS_LEFT", "INVALID_FINAL_DRAWINGS", "UNKNOWN_DRAWING",
                      "CANCELLED_ITEM_DRAWING_SELECTED", "NO_FINAL_DRAWING"}
+
+
+@pytest.mark.parametrize("wanted", [[" k1 "], ["k1", " k2 "], [" ", "k1"], [" 없음 "]])
+def test_spaces_around_a_chosen_drawing_are_read_the_same(wanted: list[str]) -> None:
+    """고른 도면 이름 앞뒤에 빈칸이 붙어 와도 옛것과 같은 도면을 고른다."""
+    doc = {"items": [{"item_uid": "u1"}], "drawing_current_files": [{"key": "k1"}, {"key": "k2"}]}
+
+    def run(module: Any, doc: Any, wanted: Any) -> Any:
+        return vars(module.plan_partial_confirm(doc, wanted, []))
+
+    _same(lambda *a: run(old_partial, *a), lambda *a: run(new_partial, *a), doc, wanted)
 
 
 def test_superseded_keys_are_the_same() -> None:

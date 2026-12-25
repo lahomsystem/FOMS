@@ -1,0 +1,134 @@
+{# 고객에게 도면을 보내는 창. 움직임은 frontend/drawing_base/customer/send.ts 에 있다. #}{% if 'send' in cs_keys or 'resend' in cs_keys %}
+{# 도면을 받을 번호와 보낼 글, 보내는 길을 고른다. #}
+<div class="modal fade" id="dwCustomerSendModal" tabindex="-1" aria-hidden="true" aria-labelledby="dwCustomerSendTitle"
+  data-order-id="{{ order.id }}"
+  data-round="{{ cs.round|default(0) }}"
+  data-round-label="{{ cs_round_label }}"
+  data-customer-name="{{ cs_customer }}"
+  data-structured-updated-at="{{ cs_stamp }}"
+  data-has-phone="{{ 'true' if cs.has_phone else 'false' }}"
+  data-phone-masked="{{ cs.phone_masked|default('') }}"
+  data-can-change-phone="{{ 'true' if cs.can_change_phone else 'false' }}"
+  data-can-save-phone="{{ 'true' if cs.can_save_phone else 'false' }}"
+  data-sent-this-round="{{ 'true' if cs.sent_this_round else 'false' }}"
+  data-sent-text="{{ cs.sent_text|default('') }}"
+  data-doc-label-drawing="{{ cs.doc_label_drawing|default('도면') }}"
+  data-doc-label-bundle="{{ cs.doc_label_bundle|default('도면·계약서') }}"
+  data-doc-label-estimate="계약서"
+  data-bundle-both-template="{{ 'true' if cs.bundle_both_template else 'false' }}"
+  data-consult-template="{{ 'true' if cs.consult_template else 'false' }}">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-fullscreen-sm-down">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="dwCustomerSendTitle"><i class="fas fa-paper-plane"></i>
+          {% if cs_customer %}{{ cs_customer }} {% endif %}고객님께 {{ cs_round_label }} 도면 보내기</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="닫기"></button>
+      </div>
+      <div class="modal-body">
+        {% if (cs.round|default(0)) >= 2 %}
+        <div class="alert alert-primary py-2 small mb-2" data-foms-no-autodismiss>고객이 예전 링크를 눌러도 이제 {{ cs_round_label }}만 보여요.</div>
+        {% endif %}
+        <div class="alert alert-warning py-2 small mb-2 d-none" data-send-again data-foms-no-autodismiss>
+          <span data-send-again-text>{{ cs.sent_text|default('') }}</span> — 한 번 더 보낼까요? 새 링크가 가지만 예전 링크도 똑같이 최신 도면을 보여 줘요.
+        </div>
+        {% if cs.failed_text %}
+        <div class="small text-danger mb-2">{{ cs.failed_text }}</div>
+        {% endif %}
+
+        <div class="mb-3">
+          <div class="small fw-semibold text-muted mb-1">받는 분</div>
+          <div class="d-flex align-items-center gap-2 flex-wrap">
+            <span data-send-phone-label>{% if cs.has_phone %}{{ cs_customer or '고객' }} · {{ cs.phone_masked }}{% else %}고객 휴대폰 번호가 없어요{% endif %}</span>
+            {% if cs.can_change_phone %}
+            <button type="button" class="btn btn-link btn-sm p-0" data-send-phone-toggle aria-expanded="false">번호 바꾸기</button>
+            {% else %}
+            <a class="small" href="{{ url_for('order_edit.edit_order', order_id=order.id) }}">번호가 틀리면 주문 화면에서 고쳐요</a>
+            {% endif %}
+          </div>
+          {% if cs.can_change_phone %}
+          <div class="border rounded p-2 mt-2 d-none" data-send-phone-edit>
+            <label class="form-label small mb-1" for="dw-send-phone">이번에 보낼 번호</label>
+            <input type="tel" class="form-control form-control-sm" id="dw-send-phone" inputmode="tel" autocomplete="off"
+              maxlength="20" placeholder="010-0000-0000">{# noqa: FOMS1 — 실제 번호가 아니라 적는 꼴을 보여 주는 글 #}
+            <div class="form-text">이번 발송에만 이 번호로 보내요.</div>
+            {% if cs.can_save_phone %}
+            <div class="form-check mt-1">
+              <input class="form-check-input" type="checkbox" id="dw-send-save-phone">
+              <label class="form-check-label small" for="dw-send-save-phone">주문 고객 번호도 이 번호로 저장</label>
+            </div>
+            {% endif %}
+          </div>
+          {% endif %}
+        </div>
+
+        <div class="mb-3">
+          <div class="small fw-semibold text-muted mb-1">보낼 것</div>
+          {% if drawing_files %}
+          <div class="d-flex gap-2 flex-wrap mb-2">
+            {% for f in drawing_files %}
+            {% set fkey = (f.get('key') if f is mapping else '') or '' %}
+            {% set fname = (f.get('filename') if f is mapping else '') or '-' %}
+            {% set lower = fname|lower %}
+            {% if fkey and (lower.endswith('.jpg') or lower.endswith('.jpeg') or lower.endswith('.png') or lower.endswith('.webp') or lower.endswith('.gif')) %}
+            <img class="img-thumbnail" src="/api/files/view/{{ fkey }}" alt="{{ loop.index }}번 도면" height="64" loading="lazy">
+            {% else %}
+            <span class="badge text-bg-light border">{{ loop.index }}번 · {{ fname }}</span>
+            {% endif %}
+            {% endfor %}
+          </div>
+          {% endif %}
+          {# 상담 글은 도면만 · 계약서만 · 둘 다, 세 가지다. 고객이 받는 모습은
+             고른 칸의 data-consult-preview 를 그대로 보여 준다. #}
+          <div class="btn-group flex-wrap dw-send-choice" role="group" aria-label="보낼 것">
+            <input type="radio" class="btn-check" name="dw-send-kind" id="dw-send-kind-drawing" value="drawing" autocomplete="off" checked
+                   data-consult-preview="링크 없는 알림톡이 가요. 고객이 [문서 받기]를 누르면 상담방에 [도면 보기] 버튼이 가요.">
+            <label class="btn btn-outline-primary btn-sm" for="dw-send-kind-drawing">도면만</label>
+            {% if cs.consult_template %}
+            <input type="radio" class="btn-check" name="dw-send-kind" id="dw-send-kind-estimate" value="estimate" autocomplete="off"
+                   data-consult-preview="링크 없는 알림톡이 가요. 고객이 [문서 받기]를 누르면 상담방에 [계약서 보기] 버튼이 가요.">
+            <label class="btn btn-outline-primary btn-sm" for="dw-send-kind-estimate">계약서만</label>
+            {% endif %}
+            <input type="radio" class="btn-check" name="dw-send-kind" id="dw-send-kind-bundle" value="bundle" autocomplete="off"
+                   data-consult-preview="링크 없는 알림톡이 가요. 고객이 [문서 받기]를 누르면 상담방에 [도면 보기][계약서 보기] 버튼이 함께 가요.">
+            <label class="btn btn-outline-primary btn-sm" for="dw-send-kind-bundle">도면+계약서</label>
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <div class="small fw-semibold text-muted mb-1">보내는 방법</div>
+          <div class="btn-group flex-wrap" role="group" aria-label="보내는 방법">
+            <input type="radio" class="btn-check" name="dw-send-channel" id="dw-send-channel-kakao" value="kakao" autocomplete="off" checked>
+            <label class="btn btn-outline-secondary btn-sm" for="dw-send-channel-kakao">카카오 알림톡</label>
+            {# 내 폰 문자: 휴대폰은 문자 앱을 바로 열고, PC 는 아래 [data-self-sms-box] 에
+               문자 내용과 복사 · 문자 앱 열기를 보여 준다. #}
+            <input type="radio" class="btn-check" name="dw-send-channel" id="dw-send-channel-mine" value="mine" autocomplete="off">
+            <label class="btn btn-outline-secondary btn-sm" for="dw-send-channel-mine">내 폰 문자</label>
+          </div>
+        </div>
+
+        <div class="mb-2">
+          <div class="small fw-semibold text-muted mb-1">고객이 받는 모습</div>
+          <div class="small border rounded p-2 bg-light" data-send-preview>문서 이름: {{ cs.doc_label_drawing|default('도면') }}</div>
+        </div>
+        <div class="small text-danger d-none" data-send-nophone>고객 휴대폰 번호가 없어요</div>
+        <div class="alert alert-danger py-2 small mt-2 mb-0 d-none" role="alert" data-send-error data-foms-no-autodismiss></div>
+        <div class="alert alert-success py-2 small mt-2 mb-0 d-none" role="status" data-send-status data-foms-no-autodismiss></div>
+        <div class="border rounded p-2 mt-2 d-none" data-self-sms-box>
+          <div class="small fw-semibold mb-1">내 휴대폰으로 보낼 문자 · 받는 분 <span data-self-sms-to></span></div>
+          <label class="visually-hidden" for="dw-self-sms-text">보낼 문자 내용</label>
+          <textarea class="form-control form-control-sm" id="dw-self-sms-text" rows="8" readonly></textarea>
+          <div class="d-flex gap-2 flex-wrap mt-2">
+            <button type="button" class="btn btn-primary btn-sm" data-self-sms-copy>문자 내용 복사</button>
+            <a class="btn btn-outline-secondary btn-sm" href="#" data-self-sms-open>문자 앱 열기</a>
+          </div>
+          <div class="form-text">PC 에 '휴대폰과 연결'이 있으면 [문자 앱 열기]로 바로 보낼 수 있어요. 없으면 복사해서 휴대폰 문자로 보내 주세요.</div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">닫기</button>
+        <button type="button" class="btn btn-primary" data-send-submit>알림톡 보내기</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}

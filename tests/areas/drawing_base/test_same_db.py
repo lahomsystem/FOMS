@@ -111,6 +111,10 @@ def test_superseded_rows_are_the_same(shelves: tuple[list[int], dict[int, Any]])
 
 def test_stray_rows_are_the_same(shelves: tuple[list[int], dict[int, Any]]) -> None:
     ids, docs = shelves
+    db_session.add(OrderAttachment(
+        order_id=ids[0], filename="빈칸.png", file_type="image", category="drawing",
+        storage_key=f" {_file(ids[0], '옛')['key']} ", created_at=NOW))
+    db_session.commit()
     found = []
     for oid in ids:
         old, new = ([r.id for r in side.stray_drawing_rows(db_session, oid, docs[oid])]
@@ -124,9 +128,16 @@ def test_deletable_keys_are_the_same(shelves: tuple[list[int], dict[int, Any]]) 
     ids, docs = shelves
     oid = ids[0]
     photo = f"orders/{oid}/production/검수.jpg"
+    # 다른 주문의 줄만 가리키는 파일은 이 주문이 쓰는 파일이 아니다.
+    lone, lone_photo = _file(oid, "남이쓴것")["key"], f"orders/{oid}/production/남이쓴검수.jpg"
+    db_session.add(OrderAttachment(order_id=ids[1], filename="a.png", file_type="image", category="drawing",
+                                   storage_key=lone, created_at=NOW))
+    db_session.add(ProductionInspectPhoto(order_id=ids[1], drawing_ident="가", drawing_key="가", factory=1,
+                                          filename="p.jpg", file_size=1, storage_key=lone_photo))
+    db_session.commit()
     keys = [_file(oid, n)["key"] for n in ("새", "옛", "둘", "참고", "따로", "없음", "작은1", "작은3", "작은5")]
     keys += [photo, list_thumb_key(photo), f"orders/{oid}/production/지운검수.jpg", f"orders/{ids[1]}/drawing/새.png",
-             "", None, f" {photo} ", f"orders/{oid}/../x.png"]
+             "", None, f" {photo} ", f"orders/{oid}/../x.png", lone, lone_photo]
     row_ids = [r.id for r in db_session.query(OrderAttachment).filter(OrderAttachment.order_id == oid)]
     reasons: set[str] = set()
     rnd = random.Random(6)
@@ -214,7 +225,7 @@ def test_order_change_alert_is_the_same(
 
     made = set()
     for change in CHANGES:
-        for actor in (me, None):
+        for actor in (me, other, None):
             for stage in ("DRAWING", "MEASURE"):
                 want = run(old_alert, change, actor, stage)
                 assert run(new_alert, change, actor, stage) == want, (change, actor, stage)

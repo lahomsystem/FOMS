@@ -1,20 +1,112 @@
 {
  "moves": {
+  "templates/drawing_base/workbench_customer_send_modals.html": {
+   "about": "고객에게 도면을 보내고 확인받는 창 모음.",
+   "from": [
+    "templates/drawing/partials/workbench_customer_send_modals.html"
+   ]
+  },
+  "templates/drawing_base/customer_send_modal.html": {
+   "about": "고객에게 도면을 보내는 창.",
+   "from": [
+    "templates/drawing/partials/workbench_customer_send_modals.html:14-147"
+   ]
+  },
+  "frontend/drawing_base/customer/dom.ts": {
+   "about": "고객 창들이 함께 쓰는 작은 도구.",
+   "from": [
+    "static/js/foms/drawing-customer-ok.js:q",
+    "static/js/foms/drawing-customer-ok.js:attr",
+    "static/js/foms/drawing-customer-ok.js:show",
+    "static/js/foms/drawing-customer-ok.js:postJson"
+   ]
+  },
+  "frontend/drawing_base/customer/signal.ts": {
+   "about": "고객 창에서 일이 끝났다고 화면에 알리는 신호.",
+   "from": [
+    "static/js/foms/drawing-customer-signal.js:DONE",
+    "static/js/foms/drawing-customer-signal.js:waiting",
+    "static/js/foms/drawing-customer-signal.js:finished"
+   ]
+  },
+  "frontend/drawing_base/customer/send-words.ts": {
+   "about": "보내기 창의 글과 전화번호 모양.",
+   "from": [
+    "static/js/foms/drawing-customer-send.js:ERROR_LABELS",
+    "static/js/foms/drawing-customer-send.js:CHANNEL_LABELS",
+    "static/js/foms/drawing-customer-send.js:SUBMIT_LABELS",
+    "static/js/foms/drawing-customer-send.js:label",
+    "static/js/foms/drawing-customer-send.js:normalizePhone",
+    "static/js/foms/drawing-customer-send.js:hyphenPhone",
+    "static/js/foms/drawing-customer-send.js:smsHref",
+    "static/js/foms/drawing-customer-send.js:UNSURE"
+   ]
+  },
+  "frontend/drawing_base/customer/save-phone.ts": {
+   "about": "바꾼 번호를 주문에 저장하기.",
+   "from": [
+    "static/js/foms/drawing-customer-send.js:savePhone"
+   ]
+  },
+  "frontend/drawing_base/customer/send-sheet.ts": {
+   "about": "보내기 창의 상태와 그리기.",
+   "from": [
+    "static/js/foms/drawing-customer-send.js:states",
+    "static/js/foms/drawing-customer-send.js:newState",
+    "static/js/foms/drawing-customer-send.js:stateOf",
+    "static/js/foms/drawing-customer-send.js:checked",
+    "static/js/foms/drawing-customer-send.js:lockButtons",
+    "static/js/foms/drawing-customer-send.js:refresh",
+    "static/js/foms/drawing-customer-send.js:resetSheet",
+    "static/js/foms/drawing-customer-send.js:overridePhone as otherPhone"
+   ]
+  },
+  "frontend/drawing_base/customer/send.ts": {
+   "about": "고객에게 도면 보내기.",
+   "from": [
+    "static/js/foms/drawing-customer-send-self-sms.js:modal",
+    "static/js/foms/drawing-customer-send.js:MODAL_ID",
+    "static/js/foms/drawing-customer-send.js:PRE_SEND_FAIL",
+    "static/js/foms/drawing-customer-send.js:revokeShare",
+    "static/js/foms/drawing-customer-send.js:finishSaved",
+    "static/js/foms/drawing-customer-send.js:showToast",
+    "static/js/foms/drawing-customer-send.js:submit",
+    "static/js/foms/drawing-customer-send.js:send",
+    "static/js/foms/drawing-customer-send.js:onEdit"
+   ]
+  },
+  "frontend/drawing_base/customer/send-self-sms.ts": {
+   "about": "내 폰으로 문자 보내기.",
+   "from": [
+    "static/js/foms/drawing-customer-send-self-sms.js:MODAL_ID",
+    "static/js/foms/drawing-customer-send-self-sms.js:WIDE",
+    "static/js/foms/drawing-customer-send-self-sms.js:copied"
+   ]
+  },
+  "frontend/drawing_base/customer/ok-scope.ts": {
+   "about": "확정할 제품과 도면 고르기.",
+   "from": [
+    "static/js/foms/drawing-ok-scope.js:state",
+    "static/js/foms/drawing-ok-scope.js:el",
+    "static/js/foms/drawing-ok-scope.js:box",
+    "static/js/foms/drawing-ok-scope.js:onlyCancelled",
+    "static/js/foms/drawing-ok-scope.js:summary",
+    "static/js/foms/drawing-ok-scope.js:itemRow",
+    "static/js/foms/drawing-ok-scope.js:drawingRow",
+    "static/js/foms/drawing-ok-scope.js:render",
+    "static/js/foms/drawing-ok-scope.js:reset",
+    "static/js/foms/drawing-ok-scope.js:collect"
+   ]
+  },
   "frontend/drawing_base/customer/ok.ts": {
-   "about": "고객에게 도면 보내기와 고객 확인 — drawing-customer-ok.",
+   "about": "고객 확인 완료와 생산으로 넘기기.",
    "from": [
     "static/js/foms/drawing-customer-ok.js:OK_ID",
     "static/js/foms/drawing-customer-ok.js:HANDOVER_ID",
     "static/js/foms/drawing-customer-ok.js:PENDING",
     "static/js/foms/drawing-customer-ok.js:busy",
-    "static/js/foms/drawing-customer-ok.js:signal",
-    "static/js/foms/drawing-customer-ok.js:q",
-    "static/js/foms/drawing-customer-ok.js:attr",
-    "static/js/foms/drawing-customer-ok.js:show",
-    "static/js/foms/drawing-customer-ok.js:notify",
     "static/js/foms/drawing-customer-ok.js:stayUrl",
     "static/js/foms/drawing-customer-ok.js:randomKey",
-    "static/js/foms/drawing-customer-ok.js:postJson",
     "static/js/foms/drawing-customer-ok.js:approve",
     "static/js/foms/drawing-customer-ok.js:okMode",
     "static/js/foms/drawing-customer-ok.js:resetOk",
@@ -25,90 +117,13 @@
     "static/js/foms/drawing-customer-ok.js:approveFromBar"
    ]
   },
-  "frontend/drawing_base/customer/send-self-sms.ts": {
-   "about": "고객에게 도면 보내기와 고객 확인 — drawing-customer-send-self-sms.",
-   "from": [
-    "static/js/foms/drawing-customer-send-self-sms.js:MODAL_ID",
-    "static/js/foms/drawing-customer-send-self-sms.js:WIDE",
-    "static/js/foms/drawing-customer-send-self-sms.js:modal",
-    "static/js/foms/drawing-customer-send-self-sms.js:wide",
-    "static/js/foms/drawing-customer-send-self-sms.js:copied"
-   ]
-  },
-  "frontend/drawing_base/customer/send.ts": {
-   "about": "고객에게 도면 보내기와 고객 확인 — drawing-customer-send.",
-   "from": [
-    "static/js/foms/drawing-customer-send.js:MODAL_ID",
-    "static/js/foms/drawing-customer-send.js:PRE_SEND_FAIL",
-    "static/js/foms/drawing-customer-send.js:ERROR_LABELS",
-    "static/js/foms/drawing-customer-send.js:CHANNEL_LABELS",
-    "static/js/foms/drawing-customer-send.js:SUBMIT_LABELS",
-    "static/js/foms/drawing-customer-send.js:states",
-    "static/js/foms/drawing-customer-send.js:newState",
-    "static/js/foms/drawing-customer-send.js:stateOf",
-    "static/js/foms/drawing-customer-send.js:signal",
-    "static/js/foms/drawing-customer-send.js:finished",
-    "static/js/foms/drawing-customer-send.js:label",
-    "static/js/foms/drawing-customer-send.js:modal",
-    "static/js/foms/drawing-customer-send.js:q",
-    "static/js/foms/drawing-customer-send.js:attr",
-    "static/js/foms/drawing-customer-send.js:checked",
-    "static/js/foms/drawing-customer-send.js:show",
-    "static/js/foms/drawing-customer-send.js:normalizePhone",
-    "static/js/foms/drawing-customer-send.js:hyphenPhone",
-    "static/js/foms/drawing-customer-send.js:overridePhone",
-    "static/js/foms/drawing-customer-send.js:lockButtons",
-    "static/js/foms/drawing-customer-send.js:refresh",
-    "static/js/foms/drawing-customer-send.js:resetSheet",
-    "static/js/foms/drawing-customer-send.js:postJson",
-    "static/js/foms/drawing-customer-send.js:revokeShare",
-    "static/js/foms/drawing-customer-send.js:smsHref",
-    "static/js/foms/drawing-customer-send.js:savePhone",
-    "static/js/foms/drawing-customer-send.js:finishSaved",
-    "static/js/foms/drawing-customer-send.js:showToast",
-    "static/js/foms/drawing-customer-send.js:UNSURE",
-    "static/js/foms/drawing-customer-send.js:settle",
-    "static/js/foms/drawing-customer-send.js:submit",
-    "static/js/foms/drawing-customer-send.js:send",
-    "static/js/foms/drawing-customer-send.js:onEdit"
-   ]
-  },
-  "frontend/drawing_base/customer/signal.ts": {
-   "about": "고객에게 도면 보내기와 고객 확인 — drawing-customer-signal.",
-   "from": [
-    "static/js/foms/drawing-customer-signal.js:DONE",
-    "static/js/foms/drawing-customer-signal.js:finished",
-    "static/js/foms/drawing-customer-signal.js:waiting"
-   ]
-  },
-  "frontend/drawing_base/customer/ok-scope.ts": {
-   "about": "고객에게 도면 보내기와 고객 확인 — drawing-ok-scope.",
-   "from": [
-    "static/js/foms/drawing-ok-scope.js:state",
-    "static/js/foms/drawing-ok-scope.js:safeJsonParse",
-    "static/js/foms/drawing-ok-scope.js:el",
-    "static/js/foms/drawing-ok-scope.js:box",
-    "static/js/foms/drawing-ok-scope.js:onlyCancelled",
-    "static/js/foms/drawing-ok-scope.js:summary",
-    "static/js/foms/drawing-ok-scope.js:itemRow",
-    "static/js/foms/drawing-ok-scope.js:drawingRow",
-    "static/js/foms/drawing-ok-scope.js:render",
-    "static/js/foms/drawing-ok-scope.js:reset",
-    "static/js/foms/drawing-ok-scope.js:collect",
-    "static/js/foms/drawing-ok-scope.js:rootOf"
-   ]
-  },
   "frontend/drawing_base/customer/revision-edit.ts": {
-   "about": "고객에게 도면 보내기와 고객 확인 — drawing-revision-edit.",
+   "about": "도면 요청 고치기.",
    "from": [
     "static/js/foms/drawing-revision-edit.js:MODAL_ID",
     "static/js/foms/drawing-revision-edit.js:MAX_REVISION_FILES",
     "static/js/foms/drawing-revision-edit.js:prefill",
     "static/js/foms/drawing-revision-edit.js:busy",
-    "static/js/foms/drawing-revision-edit.js:safeJsonParse",
-    "static/js/foms/drawing-revision-edit.js:q",
-    "static/js/foms/drawing-revision-edit.js:attr",
-    "static/js/foms/drawing-revision-edit.js:show",
     "static/js/foms/drawing-revision-edit.js:list",
     "static/js/foms/drawing-revision-edit.js:renderFiles",
     "static/js/foms/drawing-revision-edit.js:reset",
@@ -117,14 +132,9 @@
    ]
   },
   "frontend/drawing_base/customer/urgent-call-pc.ts": {
-   "about": "고객에게 도면 보내기와 고객 확인 — drawing-urgent-call-pc.",
+   "about": "긴급 호출과 전달 취소 경고.",
    "from": [
     "static/js/foms/drawing-urgent-call-pc.js:WARN_ID",
-    "static/js/foms/drawing-urgent-call-pc.js:q",
-    "static/js/foms/drawing-urgent-call-pc.js:attr",
-    "static/js/foms/drawing-urgent-call-pc.js:show",
-    "static/js/foms/drawing-urgent-call-pc.js:modalApi",
-    "static/js/foms/drawing-urgent-call-pc.js:notify",
     "static/js/foms/drawing-urgent-call-pc.js:openUrgent",
     "static/js/foms/drawing-urgent-call-pc.js:handleOpener",
     "static/js/foms/drawing-urgent-call-pc.js:openCancelWarn",
