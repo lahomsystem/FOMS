@@ -6,14 +6,18 @@ import hashlib
 import json
 from typing import Any
 
-from flask import jsonify, request
+from foms.areas.order_rules.service.transition_commands import StageConflictError
+from foms.areas.order_stage.service.admin_override import Answer
 
-from foms.services.orders.order_transition_service import StageConflictError
 
+def _idempotency_key(header: str | None, body: dict[str, Any]) -> str | None:
+    """같은 요청이 두 번 와도 한 번만 처리하게 하는 열쇠(≤64자). 없으면 None(중복을 거르지 않는다).
 
-def _idempotency_key(body: dict[str, Any]) -> str | None:
-    """요청 idempotency key(헤더 우선, body fallback, ≤64자). 없으면 None(중복제거 안 함)."""
-    key = request.headers.get("Idempotency-Key") or body.get("idempotency_key")
+    Args:
+        header: ``Idempotency-Key`` 머리글 값. 있으면 본문보다 먼저 쓴다.
+        body: 요청 본문. 머리글이 비었을 때 ``idempotency_key`` 를 본다.
+    """
+    key = header or body.get("idempotency_key")
     key = str(key).strip() if key is not None else ""
     return key[:64] if key else None
 
@@ -29,12 +33,12 @@ def _request_hash(body: dict[str, Any]) -> str:
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
-def _transition_error_response(exc: Exception):
-    """전이 엔진/REV helper 예외를 route JSON 오류로 매핑(stage 불일치는 INVALID_STAGE)."""
+def _transition_error_response(exc: Exception) -> Answer:
+    """단계 바꾸기 · 판 번호 예외를 ``(본문, 상태 번호)`` 로 바꾼다(단계가 어긋나면 INVALID_STAGE)."""
     code = (
         "INVALID_STAGE"
         if isinstance(exc, StageConflictError)
         else getattr(exc, "error_code", "TRANSITION_ERROR")
     )
     status = getattr(exc, "status_code", 409)
-    return jsonify({"success": False, "code": code, "message": str(exc)}), status
+    return {"success": False, "code": code, "message": str(exc)}, status

@@ -1,0 +1,46 @@
+{
+  "update_order_status": {
+    "why": "본문 · 머리글 · 세션 값을 여기서 읽어 넘기고, 받은 (본문, 상태 번호)를 응답으로 바꾼다. 되감기 · 기록 · 500 답도 여기로 옮겼다",
+    "test": "tests/areas/order_stage/test_same_t1a.py::test_breaks_midway"
+  },
+  "update_order_status_response": {
+    "why": "flask 를 쓰지 않게 값을 받아 (본문, 상태 번호)를 돌려주고, 쓰기 없이 줄 답 · 문 판정 · 완료 · 단계 옮기기 · 커밋을 함수로 나눴다. 이 함수가 답을 돌려받는 두 줄은 이미 (dict, 번호)에 맞췄고 test_same_t2b.py::test_plain_status_refuses_punch 가 그것을 본다",
+    "test": "tests/areas/order_stage/test_same_t1a.py::test_every_stage_pair"
+  },
+  "bulk_update_order_status_response": {
+    "why": "부르는 함수가 (본문, 상태 번호)를 주게 되어 응답으로 바꾸는 줄과 열쇠를 넘기는 줄만 맞췄다",
+    "test": "tests/areas/order_stage/test_same_t1a.py::test_bulk_lines"
+  },
+  "should_canonicalize_main_status": {
+    "why": "판정하는 줄은 그대로고, 부르는 규칙 함수만 새 order_rules 것이다",
+    "test": "tests/areas/order_stage/test_same_t1a.py::test_every_stage_pair"
+  },
+  "apply_canonical_main_stage": {
+    "why": "응답 대신 (본문, 상태 번호)를 돌려주고, 머리글을 읽는 대신 열쇠를 받는다",
+    "test": "tests/areas/order_stage/test_same_t1a.py::test_same_key_again"
+  },
+  "_sync_erp_stage": {
+    "why": "쓰는 줄은 그대로고, 부르는 규칙 함수만 새 것이다",
+    "test": "tests/areas/order_stage/test_same_t1a.py::test_plain_steps_write"
+  },
+  "_idempotency_key": {
+    "why": "머리글 값을 받아 flask 없이 고른다. 완료 주소에 있던 같은 함수와 하나로 합쳤다",
+    "test": "tests/areas/order_stage/test_same_t1a.py::test_key_reading"
+  },
+  "_transition_error_response": {
+    "why": "응답 대신 (본문, 상태 번호)를 돌려준다",
+    "test": "tests/areas/order_stage/test_same_t1a.py::test_error_answers"
+  },
+  "apply_canonical_logistics": {
+    "why": "응답 대신 (본문, 상태 번호)를 돌려주고, 열쇠를 쓸지 말지 대신 열쇠를 받는다. 일괄은 None 을 준다",
+    "test": "tests/areas/order_stage/test_same_t1a.py::test_same_key_again"
+  },
+  "close_logistics_or_error": {
+    "why": "하는 일은 그대로고, 물류를 닫는 함수와 오류 답 함수가 새 것이다",
+    "test": "tests/areas/order_stage/test_same_t1a.py::test_closing_logistics_fails"
+  },
+  "completed_logistics_response": {
+    "why": "응답 대신 (본문, 상태 번호)를 돌려준다",
+    "test": "tests/areas/order_stage/test_same_t1a.py::test_every_stage_pair"
+  }
+}

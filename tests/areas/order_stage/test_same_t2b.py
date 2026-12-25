@@ -19,9 +19,9 @@ from foms.api.orders import stage_override as old_service
 from foms.api.orders import stage_override_targets as old_targets
 from foms.api.orders import status as old_status
 from foms.areas.order_stage.routes import override as new_views
+from foms.areas.order_stage.routes import status as new_status_views
 from foms.areas.order_stage.service import override as new_service
 from foms.areas.order_stage.service import override_targets as new_targets
-from foms.areas.order_stage.service import status as new_status
 from foms.areas.order_stage.service import status_bulk as new_status_bulk
 from foms.services.orders.as_cycle_service import ASCycleError
 from foms.services.orders.revision import RevisionError
@@ -400,12 +400,14 @@ def test_plain_status_refuses_punch(app: Any, trace: list[str], caplog: Any, bul
         views = tuple(lambda m=m: m.bulk_update_order_status_response(get_today_kst_func=datetime.date.today)
                       for m in (old_status, new_status_bulk))
     else:
-        views = tuple(lambda order_id, m=m: _status_of(m) for m in (old_status, new_status))
+        views = tuple(lambda order_id, m=m: _status_of(m) for m in (old_status, new_status_views))
     seen = _status_both(app, trace, caplog, views, bulk, punch)
     assert seen[0] in (400, 403, 422) and "ADMIN_OVERRIDE_DENIED" in seen[2]
 
 
 def _status_of(module: Any) -> Any:
+    if module is new_status_views:  # 새 주소는 답을 스스로 응답으로 바꾼다
+        return inspect.unwrap(module.update_order_status)()
     return module.update_order_status_response(get_today_kst_func=datetime.date.today)
 
 

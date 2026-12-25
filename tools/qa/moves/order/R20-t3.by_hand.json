@@ -14,5 +14,9 @@
   "_fail": {
     "why": "응답 대신 (본문, 상태 번호, 빈 헤더)를 돌려준다",
     "test": "tests/areas/order_stage/test_same_t3.py::test_undo"
+  },
+  "_idempotency_key": {
+    "why": "service/status_common.py 의 같은 함수와 하나로 합쳤다. 부르는 쪽이 머리글 값을 넘긴다",
+    "test": "tests/areas/order_stage/test_same_t1a.py::test_key_reading"
   }
 }

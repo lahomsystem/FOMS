@@ -20,6 +20,7 @@ from foms.areas.order_stage.service.status import (
     apply_canonical_main_stage,
     should_canonicalize_main_status,
 )
+from foms.areas.order_stage.service.status_common import _idempotency_key
 from foms.areas.order_stage.service.status_logistics import apply_canonical_logistics, close_logistics_or_error
 from foms.core.auth import get_user_by_id, log_access
 from foms.core.db import get_db
@@ -293,30 +294,30 @@ def bulk_update_order_status_response(
             # 본 단계 쓰기 앞에서 물류 표시를 닫는다(단건과 같은 규칙). 실패는 세션을 되감았다 — 전체 중단.
             err = close_logistics_or_error(db, order, new_status, actor_user_id=user_id)
             if err is not None:
-                return err
+                return jsonify(err[0]), err[1]
             if should_canonicalize_logistics_status(order, new_status):
                 # 물류 값 → 정식 전환(일괄은 키를 나눠 쓰지 않는다 · 같은 값이면 아무것도 안 함).
                 err = apply_canonical_logistics(
                     db, order, new_status, actor_user_id=user_id,
-                    body={"order_id": order.id, "status": new_status}, use_request_key=False,
+                    body={"order_id": order.id, "status": new_status}, idempotency_key=None,
                 )
                 if err is not None:
-                    return err
+                    return jsonify(err[0]), err[1]
                 _bulk_audit(order, old_status, new_status, user_id)
                 updated += 1
                 continue
 
             if should_canonicalize_main_status(order, new_status):
-                # 순수 메인 파이프라인 전이 → canonical 엔진 경유(벌크는 batch 공유 key 금지 →
-                # idempotency_key=None; scope_hash 는 order_id 별로 distinct).
+                # 순수 메인 파이프라인 전이 → canonical 엔진 경유(머리글에 열쇠가 있으면 묶음이
+                # 그 열쇠를 함께 쓴다. scope_hash 는 주문마다 다르다).
                 err = apply_canonical_main_stage(
                     db, order, normalize_main_stage(new_status),
                     actor_user_id=user_id,
                     body={"order_id": order.id, "status": new_status},
-                    idempotency_key=None,
+                    idempotency_key=_idempotency_key(request.headers.get("Idempotency-Key"), {}),
                 )
                 if err is not None:
-                    return err
+                    return jsonify(err[0]), err[1]
                 if override is not None and punched:
                     record_admin_override_event(
                         db, order, override=override, gates=punched,

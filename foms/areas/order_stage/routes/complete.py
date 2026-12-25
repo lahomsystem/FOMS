@@ -14,6 +14,7 @@ from foms.areas.order_stage.service.admin_override import (
     resolve_admin_override,
 )
 from foms.areas.order_stage.service.item_done_undo import item_construction_done_undo_response
+from foms.areas.order_stage.service.status_common import _idempotency_key
 from foms.core.auth import get_user_by_id, login_required
 from foms.core.db import get_db
 from foms.services.erp_permissions import erp_edit_required
@@ -21,13 +22,6 @@ from models import Order
 
 _POLICY_CS_COMPLETE = POLICY_CS_COMPLETE
 _CS_STAGES = CS_STAGES
-
-
-def _idempotency_key(body: dict[str, Any]) -> Optional[str]:
-    """요청 idempotency key(헤더 우선, body fallback, ≤64자). 없으면 None."""
-    key = request.headers.get("Idempotency-Key") or body.get("idempotency_key")
-    key = str(key).strip() if key is not None else ""
-    return key[:64] if key else None
 
 
 def _expected_version() -> tuple[Optional[int], bool]:
@@ -100,7 +94,8 @@ def api_cs_complete(order_id):
         from_stage = read_main_stage(order)
         failed = complete_order_as_cs(
             db, order, actor_user=user, actor_user_id=user_id, body=body,
-            idempotency_key=_idempotency_key(body), override=override, punched=punched,
+            idempotency_key=_idempotency_key(request.headers.get("Idempotency-Key"), body),
+            override=override, punched=punched,
             expected_version=expected_version,
         )
         if failed is not None:
