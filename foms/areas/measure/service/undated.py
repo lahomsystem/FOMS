@@ -44,9 +44,9 @@ def is_measurement_undated(order: Any) -> bool:
 
 
 def resolve_manager_name(order: Any) -> str:
-    """담당자 표시명을 해석한다(실측 대시보드 담당자 필터와 동일 규칙).
+    """화면에 보일 담당자 이름을 고른다. 실측 대시보드의 담당자 필터와 규칙이 같다.
 
-    ERP 주문은 structured_data.parties.manager 를 우선하고 Order.manager_name 을 폴백한다.
+    ERP 주문은 structured_data.parties.manager 를 먼저 보고, 비어 있으면 Order.manager_name 을 쓴다.
 
     파라미터:
         order: Order ORM 행.
@@ -54,9 +54,8 @@ def resolve_manager_name(order: Any) -> str:
         정규화된 담당자명(없으면 빈 문자열).
     """
     sd = getattr(order, 'structured_data', None)
-    # truthiness 로 판정한다 — 대시보드 get_manager_name_for_sort 와 1:1 일치시키기 위함.
-    # isinstance 로 보면 sd == {} 인 ERP 주문이 ERP 분기로 들어가, 대시보드는 raw
-    # manager_name 을 쓰는데 여기만 사용자 id 를 이름으로 해석해 집합이 갈린다.
+    # 주문 문서가 비어 있으면({}) manager_name 을 그대로 쓴다. 대시보드의
+    # get_manager_name_for_sort 도 그렇게 하므로, 다르게 하면 같은 주문의 담당자가 서로 달라진다.
     if getattr(order, 'is_erp_order', False) and isinstance(sd, dict) and sd:
         parties = sd.get('parties')
         raw_manager = parties.get('manager') if isinstance(parties, dict) else None
@@ -67,7 +66,7 @@ def resolve_manager_name(order: Any) -> str:
 
 
 def resolve_measurement_undated_status_label(order: Any) -> str:
-    """목록에 표시할 상태 라벨(ERP 주문은 단계, 그 외는 legacy 상태).
+    """목록에 표시할 상태 이름. ERP 주문은 지금 단계를, 그 밖의 주문은 주문 상태를 쓴다.
 
     파라미터:
         order: Order ORM 행.

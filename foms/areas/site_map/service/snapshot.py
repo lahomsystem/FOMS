@@ -33,20 +33,20 @@ def _extract_order_display_fields(order):
 
 
 def _canonicalize_geocode_status(order, lat, lng, has_address):
-    """DB geocode_status를 success|pending|failed 3상태로 정규화.
+    """저장된 좌표 상태를 화면이 아는 세 가지(success · pending · failed)로 맞춘다.
 
-    ``address_error``(지도에서 찾지 못하는 주소)는 ``failed`` 로 접는다 —
-    화면 배지·필터가 아는 값은 3개뿐이고, 사용자에게 필요한 안내도 같다("주소 오류").
+    지도에서 찾지 못하는 주소(``address_error``)는 ``failed`` 로 본다. 화면에서 할 안내가
+    "주소 오류"로 같기 때문이다.
     """
     raw = canonicalize_status(getattr(order, 'geocode_status', None))
     if raw in ('success', 'pending', 'failed'):
         return raw
     if lat is not None and lng is not None:
         return 'success'
-    # 주소 있으나 좌표 없음: pending(변환 중)만 노란색, NULL/기타는 failed(분홍색)
+    # 주소는 있고 좌표가 없을 때: 찾는 중이면 노란색, 나머지는 못 찾은 것으로 보고 분홍색
     if has_address and raw == 'pending':
         return 'pending'
-    return 'failed'  # geocode_status NULL 등 → 좌표 변환 실패로 간주
+    return 'failed'  # 상태가 비어 있어도 못 찾은 것으로 본다
 
 
 def _format_date(val):
@@ -61,7 +61,7 @@ def _format_date(val):
 
 
 def _normalize_location_key(value):
-    """Normalize grouping keys for duplicate metadata."""
+    """같은 위치 · 같은 주소끼리 묶을 수 있게 앞뒤 빈칸을 떼고 이어진 빈칸을 하나로 줄인다."""
     if value is None:
         return ''
     text = str(value).strip()
@@ -80,7 +80,7 @@ def _duplicate_location_key(lat, lng):
 
 
 def _annotate_duplicate_groups(items, *, key_fn, group_prefix, hint_field='marker_render_hint'):
-    """Attach duplicate-group metadata to snapshot rows."""
+    """값이 같은 줄끼리 묶어, 묶음의 크기와 그 안에서 몇 번째인지를 줄마다 적는다."""
     groups = {}
     for index, item in enumerate(items):
         group_key = _normalize_location_key(key_fn(item))
@@ -103,7 +103,7 @@ def _annotate_duplicate_groups(items, *, key_fn, group_prefix, hint_field='marke
 
 
 def _annotate_marker_metadata(orders_list, markers):
-    """Attach duplicate location and duplicate address metadata."""
+    """위치나 주소가 겹치는 주문을 표시하고, 겹치면 핀을 분홍색으로 칠하게 한다."""
     _annotate_duplicate_groups(
         orders_list,
         key_fn=lambda item: _duplicate_location_key(item.get('latitude'), item.get('longitude')),

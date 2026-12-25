@@ -134,5 +134,117 @@
   "static/js/foms/tablet-measure-form.js:_requestShareSaved": {
     "why": "요청을 보내고 답을 확인하는 부분을 askServer 로 나눴다. 요청과 물음은 같다.",
     "test": "tests/frontend/measure_form/send.test.ts::주소를 만들어 복사하고 문자로 보낸다"
+  },
+  "static/js/foms/tablet-measure-form.js:renderActiveTab": {
+    "why": "알림톡 기록을 다시 그리는 함수를 전역에서 바로 읽지 않고 이름으로 찾는다. 있을 때만 부르는 것은 같다.",
+    "test": "tests/frontend/measure_form/tabs.test.ts::다른 탭을 누를 때만 다시 그리고, 그때마다 알림톡 기록을 다시 그리게 한다"
+  },
+  "static/js/foms/tablet-measure-form.js:refreshItemBody": {
+    "why": "화면을 여러 번 찾던 것을 한 번 찾아 쓴다. 다시 그리는 자리와 제품 수 글은 같다.",
+    "test": "tests/frontend/measure_form/tabs.test.ts::제품 · 규격 · 자수 · 금액만 다시 그린 화면이 옛것과 같다"
+  },
+  "static/js/foms/tablet-measure-form.js:refreshSpecPanel": {
+    "why": "화면을 여러 번 찾던 것을 한 번 찾아 쓴다. 다시 그리는 자리는 같다.",
+    "test": "tests/frontend/measure_form/tabs.test.ts::제품 · 규격 · 자수 · 금액만 다시 그린 화면이 옛것과 같다"
+  },
+  "static/js/foms/tablet-measure-form.js:renderPhotos": {
+    "why": "사진 놓을 자리를 찾는 일과 사진 단추 하나를 만드는 일을 따로 나눴다. 그린 화면은 같다.",
+    "test": "tests/frontend/measure_form/photos.test.ts::사진과 동영상 칸이 옛것과 같다"
+  },
+  "static/js/foms/tablet-measure-form.js:openPhoto": {
+    "why": "크게 보는 창을 이름으로 찾고, 넘길 사진 값을 만드는 일을 따로 나눴다. 넘기는 값은 같다.",
+    "test": "tests/frontend/measure_form/photos.test.ts::크게 보는 창에 같은 사진을 넘기고, 창이 없으면 새 탭에 연다"
+  },
+  "static/js/foms/tablet-measure-form.js:uploadFiles": {
+    "why": "자기를 다시 부르며 한 장씩 올리던 것을 차례로 도는 반복문으로 바꾸고, 줄이기 · 보내기 · 되묻기를 나눴다. 보내는 값과 차례는 같다.",
+    "test": "tests/frontend/measure_form/photos.test.ts::고른 차례대로 한 장씩, 종류와 제품 번호를 붙여 올린다"
+  },
+  "static/js/foms/tablet-measure-form.js:buildPayload": {
+    "why": "지방 주문 여부와 시공 구분을 짝으로 넣는 일을 따로 나눴다. 보내는 값은 같다.",
+    "test": "tests/frontend/measure_form/save.test.ts::문서 밖의 칸은 바뀐 것만 보내고, 지방 여부와 시공 구분은 짝으로 보낸다"
+  },
+  "static/js/foms/tablet-measure-form.js:scheduleAutosave": {
+    "why": "예약을 없애는 한 줄에 이름을 붙여 함께 쓴다. 예약하는 때는 같다.",
+    "test": "tests/frontend/measure_form/save.test.ts::마지막으로 고치고 1.5초 뒤에 한 번 저장한다"
+  },
+  "static/js/foms/tablet-measure-form.js:refreshBaseline": {
+    "why": "문서 밖의 칸을 꺼내는 일은 주문을 열 때 쓰는 함수를 함께 쓴다. 꺼낸 값은 같다.",
+    "test": "tests/frontend/measure_form/save.test.ts::새 번호로 맞춰 다음 저장에 싣고, 서버가 다듬은 값을 처음 값으로 삼는다"
+  },
+  "static/js/foms/tablet-measure-form.js:showConflictBanner": {
+    "why": "예약을 없애는 한 줄에 이름을 붙여 함께 쓴다. 띠를 보이고 저장을 멈추는 것은 같다.",
+    "test": "tests/frontend/measure_form/save.test.ts::%s 뒤의 글 · 띠 · 다음 저장이 옛것과 같다"
+  },
+  "static/js/foms/tablet-measure-form.js:saveNow": {
+    "why": "긴 함수를 막을 때 · 저장한 뒤 · 저장하지 못한 뒤 · 끝낼 때로 나눴다. 요청과 안내 글, 하는 차례는 같다.",
+    "test": "tests/frontend/measure_form/save.test.ts::또 고치면 끝난 뒤 새 번호로 한 번 더 저장한다"
+  },
+  "static/js/foms/tablet-measurement.js:populateContext": {
+    "why": "긴 함수를 단계 표시(showStage) · 전화와 길 찾기 링크(showLink) · 감춰 둔 것 보이기(reveal)로 나눴다. 채우는 글과 감추는 조건은 같다.",
+    "test": "tests/frontend/measure_form/list.test.ts::손님을 누르면 이름 · 단계 · 전화 · 길 찾기를 채우고 없는 것은 감춘다"
+  },
+  "static/js/foms/tablet-measurement.js:formApi": {
+    "why": "옛 양식을 window 에서 찾던 함수다. 이제 양식의 함수를 바로 불러 오므로 필요 없다.",
+    "test": "tests/frontend/measure_form/list.test.ts::탭과 아래쪽 단추는 제 일만 시킨다"
+  },
+  "static/js/foms/tablet-measurement.js:triggerSave": {
+    "why": "옛 양식을 window 에서 찾아 부르던 함수다. 이제 양식의 함수를 바로 불러 와 단추 표에 적었다. 누르면 하는 일은 같다.",
+    "test": "tests/frontend/measure_form/list.test.ts::탭과 아래쪽 단추는 제 일만 시킨다"
+  },
+  "static/js/foms/tablet-measurement.js:triggerComplete": {
+    "why": "옛 양식을 window 에서 찾아 부르던 함수다. 이제 양식의 함수를 바로 불러 와 단추 표에 적었다. 누르면 하는 일은 같다.",
+    "test": "tests/frontend/measure_form/list.test.ts::탭과 아래쪽 단추는 제 일만 시킨다"
+  },
+  "static/js/foms/tablet-measurement.js:triggerDraft": {
+    "why": "옛 양식을 window 에서 찾아 부르던 함수다. 이제 양식의 함수를 바로 불러 와 단추 표에 적었다. 누르면 하는 일은 같다.",
+    "test": "tests/frontend/measure_form/list.test.ts::탭과 아래쪽 단추는 제 일만 시킨다"
+  },
+  "static/js/foms/tablet-measurement.js:triggerChannel": {
+    "why": "옛 양식을 window 에서 찾아 부르던 함수다. 이제 양식의 함수를 바로 불러 와 단추 표에 적었다. 누르면 하는 일은 같다.",
+    "test": "tests/frontend/measure_form/list.test.ts::탭과 아래쪽 단추는 제 일만 시킨다"
+  },
+  "static/js/foms/tablet-measurement.js:triggerTab": {
+    "why": "옛 양식을 window 에서 찾아 부르던 함수다. 이제 양식의 함수를 바로 불러 와 단추 표에 적었다. 누르면 하는 일은 같다.",
+    "test": "tests/frontend/measure_form/list.test.ts::탭과 아래쪽 단추는 제 일만 시킨다"
+  },
+  "static/js/foms/tablet-measurement.js:markActive": {
+    "why": "늘 카드를 받으므로 카드가 있는지 묻던 부분을 뺐다. 고른 카드에만 표시가 남는 것은 같다.",
+    "test": "tests/frontend/measure_form/list.test.ts::손님을 누르면 이름 · 단계 · 전화 · 길 찾기를 채우고 없는 것은 감춘다"
+  },
+  "static/js/foms/tablet-measurement.js:selectCard": {
+    "why": "양식이 실렸는지 묻던 부분을 뺐다. 이제 양식을 바로 불러 온다. 주문을 여는 값은 같다.",
+    "test": "tests/frontend/measure_form/list.test.ts::손님을 누르면 이름 · 단계 · 전화 · 길 찾기를 채우고 없는 것은 감춘다"
+  },
+  "static/js/foms/tablet-measure-form.js:withinForm": {
+    "why": "받은 것이 화면 요소인지 instanceof 로 확인한다. 답은 같다.",
+    "test": "tests/frontend/measure_form/edits.test.ts::모르는 칸과 양식 밖의 칸은 건드리지 않는다"
+  },
+  "static/js/foms/tablet-measure-form.js:applyOrdererEdit": {
+    "why": "칸을 찾는 차례만 바꾸고 이름 정하는 식을 짧게 적었다. 넣는 값과 보이는 칸은 같다.",
+    "test": "tests/frontend/measure_form/edits.test.ts::체크하는 %s 칸이 옛것과 같이 들어간다"
+  },
+  "static/js/foms/tablet-measure-form.js:applyFieldEdit": {
+    "why": "갈래가 많아 칸 이름마다 할 일을 적은 표 FIELD_EDITS 로 나눴다. 넣는 값과 화면은 같다.",
+    "test": "tests/frontend/measure_form/edits.test.ts::%s 칸에 적은 글이 옛것과 같이 들어간다"
+  },
+  "static/js/foms/tablet-measure-form.js:applyTimeSelect": {
+    "why": "시공 원문 칸을 채우는 줄을 fillConstructionRaw 로 나누고 두 갈래를 하나로 합쳤다. 넣는 값과 보이는 칸은 같다.",
+    "test": "tests/frontend/measure_form/edits.test.ts::고르는 %s 칸이 옛것과 같이 들어간다"
+  },
+  "static/js/foms/tablet-measure-form.js:applyRegionalToggle": {
+    "why": "켠 때는 먼저 돌아가게 해 깊이를 줄였다. 넣는 값과 화면은 같다.",
+    "test": "tests/frontend/measure_form/edits.test.ts::체크하는 %s 칸이 옛것과 같이 들어간다"
+  },
+  "static/js/foms/tablet-measure-form.js:applyUrgentToggle": {
+    "why": "켠 때는 먼저 돌아가게 해 깊이를 줄였다. 넣는 값과 화면은 같다.",
+    "test": "tests/frontend/measure_form/edits.test.ts::체크하는 %s 칸이 옛것과 같이 들어간다"
+  },
+  "static/js/foms/tablet-measure-form.js:applyItemFieldEdit": {
+    "why": "금액과 다른 칸에 똑같이 있던 넣는 줄을 하나로 합쳤다. 넣는 값과 셈은 같다.",
+    "test": "tests/frontend/measure_form/edits.test.ts::제품 칸이 옛것과 같이 들어간다(%j)"
+  },
+  "static/js/foms/tablet-measure-form.js:applySpecEdit": {
+    "why": "줄 찾기를 specRowAt, 규격 글 만들기를 writeSpecText 로 나눴다. 넣는 값은 같다.",
+    "test": "tests/frontend/measure_form/edits.test.ts::규격 칸이 옛것과 같이 들어간다(%j)"
   }
 }

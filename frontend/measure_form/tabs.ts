@@ -1,4 +1,5 @@
 /** 주문 · 계산기 · 견적 탭을 그리고 고친 칸만 다시 그린다. */
+import { ask } from '../shell/hub';
 import { escapeHtml, formatWon, itemJasuDisplay, recomputeTotals } from './amounts';
 import { renderItemBody, renderItemSpec, renderItemsCard } from './item-cards';
 import {
@@ -15,7 +16,7 @@ import { renderPhotos } from './photos';
 import { calcIframeSrc, estimateIframeSrc, formEl, injectEl, isEditable, state, syncTabButtons } from './state';
 
 // ── 렌더: 탭별 ─────────────────────────────────────────────────────
-function renderNotice(inj) {
+function renderNotice(inj: HTMLElement): void {
   const editHref = state.ctx && state.ctx.editUrl ? escapeHtml(state.ctx.editUrl) : "";
   inj.innerHTML =
     '<div class="foms-tmf" data-foms-tmf>' +
@@ -27,7 +28,7 @@ function renderNotice(inj) {
     "</div></div>";
 }
 
-function renderOrderTab(inj) {
+function renderOrderTab(inj: HTMLElement): void {
   const formCol =
     '<div class="foms-tmf__ordercol">' +
     renderContextCard() +
@@ -48,8 +49,7 @@ function renderOrderTab(inj) {
     '<span><button type="button" class="foms-btn foms-btn--sm foms-btn--primary" data-tmf-overwrite>내 입력으로 저장</button> ' +
     '<button type="button" class="foms-btn foms-btn--sm foms-btn--secondary" data-tmf-refresh>최신 내용 불러오기</button></span>' +
     "</div>" +
-    // 도면 단계 이후 수정 안내 — 서버가 PUT /structured 에서 도면팀 알림 + 이력을 자동 기록한다
-    // (apply_drawing_order_change_alert). 조건 불충족이면 [hidden](기존 배너 관례).
+    // 도면 단계부터는 저장할 때 서버가 도면팀에 알리고 기록도 남긴다. 그 전 단계에서는 숨겨 둔다.
     '<div class="foms-tmf__banner foms-tmf__banner--notify" data-tmf-drawing-notice' +
     (isPostDrawingStage() ? "" : " hidden") +
     '><span>도면 진행 중 — 여기서 수정하면 도면팀에 변경 내용이 자동 통지됩니다.</span></div>' +
@@ -59,16 +59,16 @@ function renderOrderTab(inj) {
   renderPhotos();
 }
 
-function renderCalcTab(inj) {
+function renderCalcTab(inj: HTMLElement): void {
   inj.innerHTML =
     '<div class="foms-tmf foms-tmf--fullpane" data-foms-tmf>' +
     '<iframe class="foms-tmf__calcframe foms-tmf__calcframe--full" src="' +
-    escapeHtml(calcIframeSrc(state.orderId, partyValue("customer", "name") || (state.ctx && state.ctx.customerName))) +
+    escapeHtml(calcIframeSrc(state.orderId, partyValue("customer", "name") || ((state.ctx && state.ctx.customerName) as string | undefined))) +
     '" title="WD 계산기" loading="lazy"></iframe>' +
     "</div>";
 }
 
-function renderEstimateTab(inj) {
+function renderEstimateTab(inj: HTMLElement): void {
   const orderId = state && state.orderId;
   if (!orderId) {
     inj.innerHTML =
@@ -83,7 +83,7 @@ function renderEstimateTab(inj) {
     "</div>";
 }
 
-export function renderActiveTab() {
+export function renderActiveTab(): void {
   const inj = injectEl();
   if (!inj) return;
   if (!isEditable() && state.activeTab === "order") {
@@ -99,32 +99,35 @@ export function renderActiveTab() {
     renderOrderTab(inj);
   }
   syncTabButtons();
-  // 탭 재렌더는 칩 자리를 새로 만든다(innerHTML) — 칩 모듈에 다시 그리라고 알린다.
-  if (typeof window.erpAlimtalkTraceRender === "function") window.erpAlimtalkTraceRender();
+  // 탭을 다시 그리면 알림톡 보낸 기록이 놓일 자리도 새로 생긴다. 그 자리를 채우는 스크립트에 다시 그리라고 한다.
+  const renderTrace = ask<() => void>("erpAlimtalkTraceRender");
+  if (typeof renderTrace === "function") renderTrace();
 }
 
-function refreshItemBody() {
-  const host = formEl() ? formEl().querySelector("[data-tmf-item-body]") : null;
+export function refreshItemBody(): void {
+  const form = formEl();
+  const host = form ? form.querySelector("[data-tmf-item-body]") : null;
   if (host) host.innerHTML = renderItemBody();
   // 제품 항목 수 라벨 갱신(항목 추가/삭제 시).
-  const sections = formEl() ? formEl().querySelectorAll(".foms-tmf__title") : [];
-  Array.prototype.forEach.call(sections, function (h) {
+  const sections = form ? form.querySelectorAll(".foms-tmf__title") : [];
+  Array.prototype.forEach.call(sections, function (h: Element) {
     if (/^실측 기록 · 제품 항목/.test(h.textContent || "")) {
       h.textContent = "실측 기록 · 제품 항목 " + itemsList().length;
     }
   });
 }
 
-function refreshSpecPanel() {
-  const host = formEl() ? formEl().querySelector("[data-tmf-spec-panel]") : null;
+export function refreshSpecPanel(): void {
+  const form = formEl();
+  const host = form ? form.querySelector("[data-tmf-spec-panel]") : null;
   if (host) host.innerHTML = renderItemSpec();
 }
 
-function refreshJasuOnly() {
+export function refreshJasuOnly(): void {
   const form = formEl();
   if (!form) return;
   const item = itemsList()[state.activeItem];
-  const wrap = form.querySelector(".foms-tmf__jasu");
+  const wrap = form.querySelector<HTMLElement>(".foms-tmf__jasu");
   if (!wrap) return;
   const strong = wrap.querySelector("strong");
   const jasu = itemJasuDisplay(item);
@@ -132,7 +135,7 @@ function refreshJasuOnly() {
   wrap.hidden = !jasu;
 }
 
-export function updateDerivedAmounts() {
+export function updateDerivedAmounts(): void {
   const form = formEl();
   if (!form) return;
   const t = recomputeTotals();
@@ -142,7 +145,7 @@ export function updateDerivedAmounts() {
   if (balEl) balEl.textContent = formatWon(t.balance_amount);
 }
 
-function switchTab(tab) {
+export function switchTab(tab: string): void {
   if (!state) return;
   if (tab !== "order" && tab !== "calc" && tab !== "estimate") return;
   if (state.activeTab === tab) return;

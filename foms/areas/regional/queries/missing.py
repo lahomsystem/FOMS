@@ -60,8 +60,8 @@ def missing_regional_candidates(start: dt.datetime, end: dt.datetime, *, postgre
         )
     )
     if postgres:
-        # Keep the ordered-ID probes bounded by the two recent indexes. A flat join can
-        # hash the candidate list and scan all historical orders despite the date index.
+        # 후보 주문을 번호로 한 건씩 찾게 한다. 그냥 조인하면 날짜 인덱스가 있어도
+        # 지난 주문을 모두 훑을 수 있어 느리다.
         matched = by_id.correlate(candidates).limit(1).lateral()
         return select(*matched.c).select_from(candidates.join(matched, true()))
     return by_id

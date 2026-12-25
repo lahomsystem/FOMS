@@ -28,7 +28,7 @@ CODE_TO_STAGE_NAME = {v: k for k, v in STAGE_NAME_TO_CODE.items()}
 
 
 def _hidden() -> dict:
-    """숨김 항목의 정본 형태(키 5개 고정)."""
+    """단추를 숨길 때 주는 값. 보일 때와 똑같이 키 다섯 개를 모두 담는다."""
     return {
         "visible": False,
         "enabled": False,
@@ -39,21 +39,21 @@ def _hidden() -> dict:
 
 
 def build_drawing_transfer_ctas(db, orders, current_user) -> dict[int, dict]:
-    """주문 id → 도면 전달 CTA dict.
+    """주문마다 '도면 단계로 넘기기' 단추를 어떻게 보일지 정한다.
 
-    모든 주문에 대해 항상 한 항목을 만든다(숨김도 항목은 있다). 값의 키는 정확히
-    ``visible`` / ``enabled`` / ``label`` / ``confirm`` / ``blocked_reason`` 5개다.
+    단추를 숨길 주문도 빠뜨리지 않고 한 항목씩 준다. 값의 키는 언제나
+    ``visible`` / ``enabled`` / ``label`` / ``confirm`` / ``blocked_reason`` 다섯 개다.
 
-    추가 DB 쿼리는 0회다 — MEASURE 가 아닌 행은 stage 판정에서 끊기고, MEASURE 행의
+    DB 를 더 읽지 않는다. 실측 단계가 아닌 주문은 단계만 보고 끝내고, 실측 단계 주문의
     :func:`authorize_quest_approve` 는 ``CONSTRUCTION`` 일 때만 DB 를 본다.
 
     Args:
-        db: DB 세션(권한 술어에 그대로 넘긴다).
-        orders: 라우트가 이미 로드한 Order 목록(재조회하지 않는다).
+        db: DB 세션(권한을 확인하는 함수에 그대로 넘긴다).
+        orders: 이미 읽어 둔 Order 목록(다시 읽지 않는다).
         current_user: 현재 로그인 사용자(없으면 전부 숨김).
 
     Returns:
-        ``{order.id: cta dict}``.
+        ``{주문 번호: 단추 값}``.
     """
     orders = list(orders or [])
 
@@ -79,10 +79,9 @@ def _measure_stage(order, sd: dict) -> str:
     if STAGE_NAME_TO_CODE.get(raw_stage, raw_stage) != "MEASURE" or read_main_stage(order) != "MEASURE":
         return ""
 
-    # 3-b. AS 축이 열려 있으면 숨긴다. AS 접수/진행 중인 주문은 stage 가 MEASURE 로
-    #      남아 있어도 되돌리기 어려운 도면 전이를 붙이면 안 된다.
-    #      read_as_status 는 as_lifecycle 이 없는 레거시 주문도 status=AS_RECEIVED 에서
-    #      'RECEIVED' 를 돌려주고, 추가 DB 쿼리도 없다.
+    # 3-b. AS 를 접수했거나 처리하는 중이면 숨긴다. 단계가 MEASURE 로 남아 있어도, 되돌리기
+    #      어려운 도면 단계로 넘기게 두면 안 된다. read_as_status 는 as_lifecycle 이 없는
+    #      옛 주문도 status 가 AS_RECEIVED 면 'RECEIVED' 를 주고, DB 를 더 읽지 않는다.
     return "" if read_as_status(order) in OPEN_AS_STATUSES else raw_stage
 
 

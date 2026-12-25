@@ -29,7 +29,7 @@ interface OrderReply extends Partial<TopFields> {
   can_toggle_factory2_flag?: boolean;
 }
 
-function topFieldsOf(data: OrderReply): TopFields {
+export function topFieldsOf(data: OrderReply): TopFields {
   return {
     received_date: data.received_date || "",
     received_time: data.received_time || "",

@@ -42,11 +42,11 @@ def compute_measurement_main_rows_blob(
     focus_order_id,
     partner_org: str = '',
 ) -> dict:
-    """JSON DTO for measurement main_rows micro-cache.
+    """메인 목록에 올릴 주문 번호와 전체 건수를 캐시에 담을 꼴로 만든다.
 
-    ``total_count`` 는 표시 상한(:data:`MEASUREMENT_MAIN_DISPLAY_CAP`) 적용 **전** 모집단이다.
-    3개월 범위 조회처럼 모집단이 상한을 넘으면 화면이 조용히 잘리므로(운영 실측: 92일
-    조회 1069건 중 300건), 잘렸다는 사실을 화면과 로그에 남기기 위해 함께 캐시한다.
+    ``total_count`` 는 표시 상한(:data:`MEASUREMENT_MAIN_DISPLAY_CAP`)을 적용하기 **전**의 건수다.
+    기간을 길게 잡아 상한을 넘으면 뒤쪽 주문이 화면에서 빠진다. 빠진 줄 모르고 지나치지 않게
+    화면과 로그에 알리려고 함께 담는다.
     """
     total_count = int(list_query.order_by(None).count() or 0)
     if total_count > MEASUREMENT_MAIN_DISPLAY_CAP:
@@ -86,10 +86,10 @@ def hydrate_measurement_main_rows(
     date_from: str,
     date_to: str,
 ) -> tuple[list, list[int]]:
-    """Rehydrate cached main rows via base_query (not date-joined list_query).
+    """캐시에 담긴 주문 번호로 주문을 다시 읽어 목록 줄을 만든다.
 
-    Blob order_ids are authoritative on cache hit — focus_order deep-links may sit
-    outside the selected date window and must not be dropped by schedule join filters.
+    날짜 조건이 걸리지 않은 ``base_query`` 로 읽는다. 링크로 바로 연 주문은 고른 날짜
+    밖에 있을 수 있어, 날짜로 다시 거르면 목록에서 빠진다.
     """
     order_ids = [int(x) for x in (blob.get("order_ids") or [])]
     row_fallback_added_ids = [int(x) for x in (blob.get("row_fallback_added_ids") or [])]

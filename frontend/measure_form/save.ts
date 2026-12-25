@@ -1,44 +1,89 @@
 /** 고친 것을 저장한다. 다른 사람이 먼저 고쳤으면 알린다. */
+import { ask } from '../shell/hub';
 import { recomputeTotals } from './amounts';
 import { normalizedConstructionType } from './choices';
+import { topFieldsOf } from './load';
+import type { OrderDoc, TopFields } from './model';
 import { normalizeItemsForSave } from './order-values';
 import { AUTOSAVE_DEBOUNCE_MS, formEl, isEditable, setStatus, showAutosaveBadge, state, structuredUrl } from './state';
 
-function buildPayload() {
+/** 저장할 때 보내는 것. 문서 밖의 칸은 바뀐 것만 넣는다. */
+interface SavePayload extends Partial<TopFields> {
+  structured_data: OrderDoc;
+  structured_schema_version: number;
+  notes: string;
+  structured_confidence?: unknown;
+}
+
+interface SaveOptions {
+  /** 직원이 [저장]을 눌렀거나, 보내기 · 완료 전에 하는 저장. */
+  explicit?: boolean;
+  /** [임시 저장]. */
+  draft?: boolean;
+}
+
+/** 서버의 답. 빈 답이 올 수도 있다. */
+type SaveAnswer = {
+  success?: boolean;
+  message?: string;
+  mutation_version?: unknown;
+  change_reason_required?: boolean;
+  change_set?: unknown;
+} | null;
+
+interface SaveResult {
+  ok: boolean;
+  status: number;
+  data: SaveAnswer;
+}
+
+interface ReasonScript {
+  prompt?: (detail: object) => unknown;
+}
+
+/** 지방 주문 여부와 시공 구분은 짝이라, 하나만 바뀌어도 둘 다 보낸다. */
+function addRegionalPair(payload: SavePayload): void {
+  const b = state.topBaseline;
+  const t = state.top;
+  const ctype = normalizedConstructionType();
+  const regionalChanged = !!t.is_regional !== !!b.is_regional;
+  const ctypeChanged = ctype !== String(b.construction_type || "").trim();
+  if (!regionalChanged && !ctypeChanged) return;
+  // 지방 주문인데 구분을 아직 고르지 않았으면 서버가 저장을 거절하므로 둘 다 뺀다.
+  if (t.is_regional && !ctype) return;
+  payload.is_regional = !!t.is_regional;
+  payload.construction_type = t.is_regional ? ctype : "";
+}
+
+function buildPayload(): SavePayload {
   recomputeTotals();
   normalizeItemsForSave();
-  const payload = {
+  const payload: SavePayload = {
     structured_data: state.structured,
     structured_schema_version: state.schemaVersion || 1,
     notes: state.notes != null ? state.notes : "",
   };
   if (state.confidence != null) payload.structured_confidence = state.confidence;
 
-  // top-level 컬럼: baseline 과 다를 때만 포함(키 부재=서버 보존, GET 원값 에코=안전).
+  // 문서 밖의 칸은 처음 값과 다를 때만 넣는다. 보내지 않은 칸은 서버에 있던 값이 그대로 남는다.
   const b = state.topBaseline;
   const t = state.top;
   if (t.received_date !== b.received_date) payload.received_date = t.received_date;
   if (t.received_time !== b.received_time) payload.received_time = t.received_time;
   if (t.is_self_measurement !== b.is_self_measurement) payload.is_self_measurement = !!t.is_self_measurement;
-
-  // is_regional / construction_type 쌍 계약: 하나라도 변경 시 둘 다 함께 포함.
-  // 단, 지방 ON + 구분 미선택(무효 쌍)이면 생략(서버 400 방지) — 명시 저장은 사전 가드에서 차단.
-  const regionalChanged = !!t.is_regional !== !!b.is_regional;
-  const ctypeChanged = normalizedConstructionType() !== String(b.construction_type || "").trim();
-  if (regionalChanged || ctypeChanged) {
-    const validPair = !t.is_regional || (t.is_regional && normalizedConstructionType());
-    if (validPair) {
-      payload.is_regional = !!t.is_regional;
-      payload.construction_type = t.is_regional ? normalizedConstructionType() : "";
-    }
-  }
+  addRegionalPair(payload);
   return payload;
 }
 
-export function scheduleAutosave() {
+/** 저장을 예약해 둔 것이 있으면 없앤다. */
+function cancelTimer(): void {
+  window.clearTimeout(state.saveTimer ?? undefined);
+}
+
+export function scheduleAutosave(): void {
   if (!state) return;
   state.dirty = true;
-  window.clearTimeout(state.saveTimer);
+  cancelTimer();
   if (state.conflict) return; // 부딪힌 동안은 자동 저장을 멈추고 띠에서 고르게 한다.
   state.saveTimer = window.setTimeout(function () {
     saveNow({ explicit: false });
@@ -46,9 +91,9 @@ export function scheduleAutosave() {
   setStatus("변경됨", "");
 }
 
-// 판 번호를 맞추는 단 하나의 길. 순서가 뒤바뀌어 돌아온 옛 번호로 덮지 않도록
+// 판 번호는 여기서만 바꾼다. 늦게 온 옛 번호가 새 번호를 덮지 않도록
 // 지금 가진 번호보다 클 때만 바꾼다(force: [내 입력으로 저장] 때만 받은 값 그대로).
-function applyVersion(ver, force) {
+function applyVersion(ver: unknown, force?: boolean): void {
   if (!state || typeof ver !== "number") return;
   if (force || typeof state.mutationVersion !== "number" || ver > state.mutationVersion) {
     state.mutationVersion = ver;
@@ -56,37 +101,27 @@ function applyVersion(ver, force) {
 }
 
 // setVersion: 저장 응답에 새 판 번호가 없을 때(또는 [내 입력으로 저장] 직전) 서버의 최신 번호로 맞춘다.
-function refreshBaseline(orderId, setVersion, force) {
+export function refreshBaseline(orderId: string, setVersion?: boolean, force?: boolean): Promise<void> {
   return fetch(structuredUrl(orderId), { credentials: "same-origin" })
     .then(function (res) {
       return res.json();
     })
-    .then(function (data) {
+    .then(function (data: (Partial<TopFields> & { success?: boolean; mutation_version?: unknown }) | null) {
       if (data && data.success && state && state.orderId === orderId) {
         if (setVersion) applyVersion(data.mutation_version, force);
-        // top-level baseline 재동기화(서버가 정규화한 값 반영 → 다음 저장 clobber 방지).
-        state.topBaseline = {
-          received_date: data.received_date || "",
-          received_time: data.received_time || "",
-          is_self_measurement: !!data.is_self_measurement,
-          is_regional: !!data.is_regional,
-          construction_type: data.construction_type || "",
-        };
-        state.top = {
-          received_date: state.top.received_date,
-          received_time: state.top.received_time,
-          is_self_measurement: state.top.is_self_measurement,
-          is_regional: state.top.is_regional,
-          construction_type: state.top.construction_type,
-        };
+        // 서버가 다듬어 저장한 값을 처음 값으로 삼는다. 그래야 다음 저장이 바뀌지 않은 칸을 보내지 않는다.
+        state.topBaseline = topFieldsOf(data);
+        state.top = { ...state.top };
       }
     })
-    .catch(function () {});
+    .catch(function () {
+      // 저장은 이미 끝났다. 번호를 못 맞췄으면 다음 저장 때 서버가 충돌로 알려 준다.
+    });
 }
 
-function putStructured(orderId, payload) {
+function putStructured(orderId: string, payload: SavePayload): Promise<SaveResult> {
   // 자동 · 임시 · 직접 저장이 모두 이 한 곳을 지난다 — 판 번호를 If-Match 로 싣는다.
-  const headers = { "Content-Type": "application/json" };
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
   if (state && typeof state.mutationVersion === "number") headers["If-Match"] = String(state.mutationVersion);
   return fetch(structuredUrl(orderId), {
     method: "PUT",
@@ -94,61 +129,108 @@ function putStructured(orderId, payload) {
     headers: headers,
     body: JSON.stringify(payload),
   }).then(function (res) {
-    return res.json().then(function (data) {
+    return res.json().then(function (data: SaveAnswer) {
       return { ok: res.ok, status: res.status, data: data };
     });
   });
 }
 
-export function showConflictBanner() {
+export function showConflictBanner(): void {
   const form = formEl();
-  const banner = form ? form.querySelector("[data-tmf-banner]") : null;
+  const banner = form ? form.querySelector<HTMLElement>("[data-tmf-banner]") : null;
   if (banner) banner.hidden = false;
   if (state) {
     state.conflict = true;
-    window.clearTimeout(state.saveTimer);
+    cancelTimer();
   }
   setStatus("충돌 — 저장 중단", "conflict");
 }
 
 // 판 번호 충돌 응답(409 번호 불일치 · 428 번호 없음).
-function isVersionConflict(result) {
+function isVersionConflict(result: SaveResult): boolean {
   return !!result && (result.status === 409 || result.status === 428);
 }
 
-// 오래된 번호를 들고 있던 자기 행동(PUSH 발송 등) 뒤 번호를 서버 최신으로 맞춘다.
-export function syncVersion(orderId) {
+// 채널톡 보내기처럼 이 화면이 한 일로 서버의 번호가 올라갔을 때 최신 번호로 맞춘다.
+export function syncVersion(orderId: string): void {
   if (state && state.orderId === orderId && !state.conflict) refreshBaseline(orderId, true);
 }
 
-// 저장 성공 여부로 resolve 되는 Promise 를 반환한다(실측 완료가 "저장 성공 후에만 승인 호출"
-// 을 체이닝하는 데 사용 — 실패 시 승인 금지).
-export function saveNow(opts) {
-  opts = opts || {};
-  if (!state || !isEditable()) return Promise.resolve(false);
-  const explicit = !!opts.explicit;
-  const isDraft = !!opts.draft;
+/** 지방 주문인데 시공 구분을 고르지 않았으면 알리고 그 칸으로 데려간다. */
+function isMissingConstructionType(): boolean {
+  if (!state.top.is_regional || normalizedConstructionType()) return false;
+  setStatus("지방주문 구분(하우드/협력사)을 선택해주세요.", "error");
+  const form = formEl();
+  const ctypeSel = form ? form.querySelector<HTMLElement>('[data-tmf-field="construction_type"]') : null;
+  if (ctypeSel && typeof ctypeSel.focus === "function") ctypeSel.focus();
+  return true;
+}
 
-  // 지방 ON + 구분 미선택 → 명시 저장/실측완료 차단(서버 쌍 400 방지, PC 미러).
-  if (explicit && state.top.is_regional && !normalizedConstructionType()) {
-    setStatus("지방주문 구분(하우드/협력사)을 선택해주세요.", "error");
-    const ctypeSel = formEl() ? formEl().querySelector('[data-tmf-field="construction_type"]') : null;
-    if (ctypeSel && typeof ctypeSel.focus === "function") ctypeSel.focus();
-    return Promise.resolve(false);
-  }
-
+/** 지금 저장을 보내면 안 되는가. 이미 저장하는 중이면, 끝난 뒤 한 번 더 저장하게 적어 둔다. */
+function isHeldBack(explicit: boolean): boolean {
+  if (explicit && isMissingConstructionType()) return true;
   if (state.conflict) {
     showConflictBanner();
-    return Promise.resolve(false);
+    return true;
   }
   if (state.saving) {
     state.pendingSave = true;
-    return Promise.resolve(false);
+    return true;
   }
-  window.clearTimeout(state.saveTimer);
+  return false;
+}
+
+/** 금액이나 일정이 바뀌면 서버가 까닭을 받으라고 알려 준다. 한 손으로 쓰는 화면이라 창 대신 한 번에 누르는 띠로 묻는다. */
+function askChangeReason(orderId: string, answer: SaveAnswer): void {
+  if (!answer || answer.change_reason_required !== true || !answer.change_set) return;
+  const reasonDetail = { orderId: orderId, changeSet: answer.change_set, mode: "inline" };
+  const script = ask<ReasonScript>("FomsChangeReason");
+  if (script && typeof script.prompt === "function") {
+    script.prompt(reasonDetail);
+  } else {
+    document.dispatchEvent(new CustomEvent("foms:change-reason-required", { detail: reasonDetail }));
+  }
+}
+
+function showSaved(orderId: string, answer: SaveAnswer, explicit: boolean, isDraft: boolean): void {
+  state.dirty = false;
+  setStatus(isDraft ? "임시 저장됨" : "저장됨", "saved");
+  showAutosaveBadge((isDraft || !explicit ? "자동저장됨" : "저장됨") + " · 방금");
+  // 저장 응답의 새 번호로 맞춘다(없으면 다시 읽어 맞춤) — 안 맞추면 다음 저장이 409 가 된다.
+  const newVer = answer ? answer.mutation_version : undefined;
+  applyVersion(newVer, false);
+  refreshBaseline(orderId, typeof newVer !== "number");
+  // 자동 · 임시 저장은 아직 값을 고치는 중이라 까닭을 묻지 않는다.
+  if (explicit && !isDraft) askChangeReason(orderId, answer);
+}
+
+function showNotSaved(result: SaveResult): void {
+  if (isVersionConflict(result)) {
+    showConflictBanner(); // 입력(state)은 그대로 둔다. 고르는 것은 띠 단추.
+    return;
+  }
+  setStatus((result.data && result.data.message) || "저장 실패", "error");
+}
+
+/** 저장하는 동안 또 저장하라고 했으면 이어서 한 번 더 저장한다. */
+function finishSave(orderId: string): void {
+  if (!state || state.orderId !== orderId) return;
+  state.saving = false;
+  if (!state.pendingSave) return;
+  state.pendingSave = false;
+  saveNow({ explicit: false });
+}
+
+/** 저장했는지를 돌려준다. 실측 완료와 보내기는 참일 때만 다음 일을 한다. */
+export function saveNow(opts: SaveOptions = {}): Promise<boolean> {
+  if (!state || !isEditable()) return Promise.resolve(false);
+  const explicit = !!opts.explicit;
+  const isDraft = !!opts.draft;
+  if (isHeldBack(explicit)) return Promise.resolve(false);
+
+  cancelTimer();
   const orderId = state.orderId;
   let saved = false;
-
   state.saving = true;
   setStatus(isDraft ? "임시 저장 중…" : "저장 중…", "saving");
 
@@ -158,73 +240,47 @@ export function saveNow(opts) {
       return putStructured(orderId, buildPayload());
     })
     .then(function (result) {
-      if (result == null) return;
       if (!state || state.orderId !== orderId) return;
-      if (result.data && result.data.success) {
-        saved = true;
-        state.dirty = false;
-        setStatus(isDraft ? "임시 저장됨" : "저장됨", "saved");
-        showAutosaveBadge((isDraft || !explicit ? "자동저장됨" : "저장됨") + " · 방금");
-        // 저장 응답의 새 번호로 맞춘다(없으면 다시 읽어 맞춤) — 안 맞추면 다음 저장이 409 가 된다.
-        const newVer = result.data.mutation_version;
-        applyVersion(newVer, false);
-        refreshBaseline(orderId, typeof newVer !== "number");
-        // ORDER-REASON-00: 금액·일정이 바뀐 저장이면 서버가 표시해서 보낸다. 태블릿은
-        // 현장에서 한 손으로 쓰는 화면이라 모달이 아니라 배너(1탭)로 받는다. 임시/자동
-        // 저장은 아직 값을 만지는 중이므로 묻지 않는다(explicit 저장만).
-        if (explicit && !isDraft
-            && result.data.change_reason_required === true && result.data.change_set) {
-          const reasonDetail = {
-            orderId: orderId, changeSet: result.data.change_set, mode: "inline",
-          };
-          if (window.FomsChangeReason && typeof window.FomsChangeReason.prompt === "function") {
-            window.FomsChangeReason.prompt(reasonDetail);
-          } else {
-            document.dispatchEvent(new CustomEvent("foms:change-reason-required",
-                                                   { detail: reasonDetail }));
-          }
-        }
-      } else if (isVersionConflict(result)) {
-        showConflictBanner(); // 입력(state)은 그대로 둔다. 고르는 것은 띠 단추.
-      } else {
-        const msg = (result.data && result.data.message) || "저장 실패";
-        setStatus(msg, "error");
-      }
+      saved = !!(result.data && result.data.success);
+      if (saved) showSaved(orderId, result.data, explicit, isDraft);
+      else showNotSaved(result);
     })
     .catch(function () {
       setStatus("네트워크 오류 — 저장 실패", "error");
     })
     .then(function () {
-      if (state && state.orderId === orderId) {
-        state.saving = false;
-        if (state.pendingSave) {
-          state.pendingSave = false;
-          saveNow({ explicit: false });
-        }
-      }
+      finishSave(orderId);
       return saved;
     });
 }
 
-export function flushPending() {
+export function flushPending(): void {
   if (state && state.dirty && !state.saving && isEditable()) {
     saveNow({ explicit: false });
   }
 }
 
 // 입력이 저장되지 못한 채 부딪힌 상태인지(옮기거나 새로 불러오면 입력이 사라진다).
-export function hasUnsavedConflict() {
+export function hasUnsavedConflict(): boolean {
   return !!(state && state.conflict && state.dirty);
 }
 
-function requestSave() {
+export function requestSave(): void {
   if (!state) return;
   saveNow({ explicit: true });
 }
 
-function requestDraft() {
+/** 지금까지 적은 것을 바로 저장한다. 자동 저장과 같은 길이고 보이는 글만 다르다. */
+export function requestDraft(): void {
   if (!state) return;
-  // 기존 주문(비-draft) 편집이라 신규주문 draft_token 플로우는 부적합. "임시 저장"은 진행분을
-  // 즉시(비-충돌게이트, last-write-wins) 저장한다 — 자동저장과 같은 경로, 사용자 트리거 라벨만 다름.
   saveNow({ explicit: false, draft: true });
+}
+
+/** 다른 앱으로 가거나, 창을 닫거나, 다른 화면으로 옮기면 아직 저장하지 않은 것을 바로 보낸다. */
+export function startSaving(leaving: AbortSignal): void {
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "hidden") flushPending();
+  }, { signal: leaving });
+  window.addEventListener("pagehide", flushPending, { signal: leaving });
+  leaving.addEventListener("abort", flushPending, { once: true });
 }

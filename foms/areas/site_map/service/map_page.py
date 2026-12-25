@@ -70,7 +70,7 @@ class FOMSMapGenerator:
         status_colors = {
             'RECEIVED': '#007bff',      # 파란색 - 접수
             'MEASURE': '#28a745',       # 초록색 - 실측
-            'MEASURED': '#28a745',      # 레거시 - 실측
+            'MEASURED': '#28a745',      # 초록색 - 실측(옛 상태 값)
             'DRAWING': '#6f42c1',       # 보라색 - 도면
             'CONFIRM': '#0d6efd',       # 파란색 - 고객컨펌
             'PRODUCTION': '#fd7e14',    # 주황색 - 생산

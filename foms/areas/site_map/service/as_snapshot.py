@@ -11,11 +11,11 @@ from foms.areas.site_map.service.snapshot import build_measurement_snapshot
 def _build_as_map_snapshot(db, *, search_query: str, manager_filter: str,
                            bucket: str, limit: int, enqueue: bool,
                            avail_days: str = '', avail_time: str = ''):
-    """AS 미완료 주문 조회 + 지오코딩 트리거 + snapshot 조립 (공용 내부 헬퍼).
+    """끝나지 않은 AS 주문을 읽어 지도 자료를 만든다. 좌표가 없는 주문은 좌표 찾기도 맡긴다.
 
     Returns:
-        (snapshot, truncated, unknown_excluded): canonical DTO, limit 잘림 여부,
-        가능시간 필터로 제외된 미기입 건수(필터 미사용 시 0 — 묵시 누락 금지 고지용).
+        (snapshot, truncated, unknown_excluded): 지도 자료, 상한에 걸려 잘렸는지,
+        가능 시간을 적지 않아 필터에서 빠진 건수(필터를 쓰지 않으면 0).
     """
     query = build_as_incomplete_map_query(
         db, search_query, manager_filter, bucket=bucket,
@@ -24,16 +24,16 @@ def _build_as_map_snapshot(db, *, search_query: str, manager_filter: str,
     orders = query.all()
     if enqueue:
         _enqueue_missing_measurement_geocodes(db, orders)
-    # AS 모집단은 실측 담당자 설정과 무관 — 마커는 상태색(use_manager_colors=False)
+    # AS 주문은 실측 담당자와 상관이 없어 핀을 담당자 색이 아니라 상태 색으로 칠한다.
     snapshot = build_measurement_snapshot(
         orders, manager_filter, use_manager_colors=False
     )
-    # v3: AS 정보 표면(버킷·방문일 D-day·내용 요약·유무상·접수일) 보강 — as 모드 전용.
+    # AS 지도에만 보이는 값(구분 · 방문일까지 남은 날 · 내용 요약 · 유상/무상 · 접수일)을 더한다.
     apply_as_map_display_fields(snapshot, orders, db)
     truncated = len(orders) >= limit
 
-    # '가능' 필터가 켜졌을 때 미기입(availability 부재) 건수 — 초기엔 전건 미기입이라
-    # 필터 결과가 비면 "없다"가 아니라 "아직 안 적었다"임을 화면에 고지해야 한다.
+    # 가능 시간으로 거를 때, 가능 시간을 적지 않아 빠진 주문을 센다. 결과가 비었을 때
+    # 맞는 주문이 없는 것인지 아직 적지 않은 것인지 화면에서 알려 주려는 것이다.
     unknown_excluded = 0
     filtering = (avail_days or '').strip().lower() in ('weekday', 'weekend') or \
         (avail_time or '').strip().lower() in ('am', 'pm', 'evening')

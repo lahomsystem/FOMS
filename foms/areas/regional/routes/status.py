@@ -34,12 +34,12 @@ REGIONAL_ALLOWED_FIELDS = [
 ]
 _REGIONAL_ALLOWED = frozenset(REGIONAL_ALLOWED_FIELDS)
 
-#: 체크리스트/메모 write 정책 — 전 STAFF 팀 업무, VIEWER deny(§2.1 STAFF_MUTATION).
+#: 체크 칸과 메모를 고칠 수 있는 사람. 직원이면 어느 팀이든 고치고, 보기만 하는 계정은 고치지 못한다.
 REGIONAL_POLICY_ID = "STAFF_MUTATION"
 _MEMO_MAX = 2000
 
-#: 감사 detail 에 남길 메모 발췌 상한. 원장은 본문 저장소가 아니다 — 무엇이 바뀌었는지
-#: 알아볼 만큼만 남기고, 전문은 주문 화면이 정본이다.
+#: 바뀐 기록에 남길 메모 글자 수의 상한. 무엇이 바뀌었는지 알아볼 만큼만 남긴다.
+#: 메모 전체는 주문 화면에서 본다.
 _MEMO_AUDIT_MAX = 200
 
 

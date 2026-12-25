@@ -32,23 +32,22 @@ def _apply_mine_filter(orders, *, mine, current_user):
     return [o for o in orders if is_order_related_to_user(o, current_user)]
 
 
-#: ``geocode_status='failed'`` 주문을 다시 큐에 넣기까지 기다리는 최소 간격.
-#:
-#: 간격은 :mod:`foms.services.geocode_retry` 가 정한다.
+#: 좌표를 찾지 못한(``failed``) 주문을 다시 맡기기까지 기다리는 시간.
+#: 값은 :mod:`foms.services.geocode_retry` 에서 정한다.
 FAILED_GEOCODE_REQUEUE_INTERVAL = FAILED_RETRY_INTERVAL
 
 
 def _should_requeue_geocode(order: Any, *, now: datetime.datetime) -> bool:
-    """좌표 없는 주문을 지금 지오코딩 큐에 다시 넣어야 하는지 판정한다.
+    """좌표 없는 주문의 좌표 찾기를 지금 다시 맡겨야 하는지 정한다.
 
     Args:
         order: 좌표가 없고 주소는 있는 Order.
-        now: 백오프 판정 기준 시각(naive UTC — ``geocoded_at`` 저장 규약과 같은 축).
+        now: 기다린 시간을 잴 기준 시각(시간대 표시가 없는 UTC. ``geocoded_at`` 과 같은 꼴).
 
     Returns:
-        :func:`foms.services.geocode_retry.should_retry_geocode` 판정 그대로.
-        ``pending``(최근 예약)·``address_error``(주소가 조회되지 않는 건)는 False,
-        ``failed`` 는 24시간 백오프를 지났을 때만 True.
+        :func:`foms.services.geocode_retry.should_retry_geocode` 의 답 그대로.
+        조금 전에 맡긴 주문(``pending``)과 지도에서 찾지 못하는 주소(``address_error``)는 False,
+        찾지 못한 주문(``failed``)은 24시간이 지났을 때만 True.
     """
     return should_retry_geocode(order, now=now)
 

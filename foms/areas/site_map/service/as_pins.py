@@ -8,7 +8,7 @@ from foms.services.erp_display import get_today_kst
 from foms.services.orders.as_log import build_as_timeline_view
 from foms.services.orders.as_schedule_link import read_as_visit_date
 
-# AS 탭 요약 pill 라벨과 동일(as_dashboard_body.html) — 지도 카드/팝업 배지 표기 SSOT.
+# 지도 카드와 말풍선의 배지에 적는 이름. AS 화면 위쪽 요약(as_dashboard_body.html)의 이름과 똑같이 맞춘다.
 AS_MAP_BUCKET_LABELS = {
     'visit_confirmed': '방문 확정',
     'pending': '미결',
@@ -40,24 +40,24 @@ def _as_content_preview(shipment):
 
 
 def _as_recent_log_preview(sd):
-    """as_log 최신 기록 1건 → 60자 요약 (AS 대시보드 cell_recent_text와 동일 소스).
+    """가장 최근 AS 기록 하나를 60자로 줄인다. AS 대시보드의 '최근 기록' 칸과 같은 기록을 본다.
 
-    접수 앵커·legacy 항목은 제외(as_content_preview가 담당) — 기록이 없으면 빈 문자열.
+    접수 내용과 옛 방식으로 적힌 기록은 _as_content_preview 가 보여 주므로 여기서는 뺀다.
 
     Args:
         sd: 주문 structured_data dict.
 
     Returns:
-        최신 기록 텍스트 요약 또는 ''.
+        줄인 글. 기록이 없으면 빈 문자열.
     """
 
-    # system 자동 기록(가능시간·방문일 확정 등)은 제외 — 지도 카드/팝업의 전용 행과
-    # 중복되는 노이즈(스테이징 실증: 최근 기록 행 == 가능시간 행). 사람 기록만 추종.
+    # 가능 시간이나 방문일을 정할 때 저절로 남는 기록은 뺀다. 지도 카드와 말풍선에
+    # 그 값을 보이는 줄이 따로 있어 같은 내용이 두 번 나온다.
     view = build_as_timeline_view(sd, recent_limit=8)
     recent = next((e for e in view['stream'] if e.get('type') != 'system'), None)
     if not recent:
         return ''
-    # as_log 항목 text는 저장 시점에 이미 sanitize 통과(as_dashboard_display._timeline_cell_text 동형)
+    # 기록의 글은 저장할 때 이미 위험한 태그를 걸러 두었다.
     return _truncate_preview(as_content_html_to_text(recent.get('text'), already_sanitized=True))
 
 

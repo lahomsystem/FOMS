@@ -1,0 +1,254 @@
+/* 손님 목록 · 검색 · 갈래 단추. */
+/* 눕힌 터치 태블릿에서만 왼쪽에 손님 목록, 오른쪽에 입력 양식을 나란히 둔다. 휴대폰 · 세운 태블릿 · 컴퓨터에서는 숨기고
+   원래 목록과 표를 보인다. 나란히 보이는 규칙과 표를 숨기는 규칙을 한 @media 에 두어, 둘 다 숨어 빈 화면이 되는 일을 막는다. */
+
+/* 처음에는 숨겨 두고, 눕힌 터치 태블릿에서만 보인다. */
+.foms-tablet-measure-split {
+  display: none;
+}
+
+@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
+  /* 나란히 놓은 화면을 보이고 컴퓨터용 표를 숨긴다. */
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tablet-measure-split {
+    display: flex;
+    flex-direction: row;
+    gap: var(--foms-space-3, 0.75rem);
+    align-items: stretch;
+    min-height: calc(calc(100dvh / var(--foms-ui-zoom, 1)) - 2rem);
+    max-height: calc(calc(100dvh / var(--foms-ui-zoom, 1)) - 2rem);
+    padding: var(--foms-space-3, 0.75rem);
+    box-sizing: border-box;
+  }
+
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .erp-measurement-desktop-shell {
+    display: none !important; /* noqa: FOMS1 — 셸이 이 표를 !important 로 보이게 한 것을 이겨야 한다 */
+  }
+
+  /* 좌: 고객 리스트(고정 300px, 내부 스크롤) */
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tablet-measure-list {
+    flex: 0 0 300px;
+    width: 300px;
+    min-height: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    gap: var(--foms-space-2, 0.5rem);
+    padding: var(--foms-space-2, 0.5rem);
+    background: var(--foms-surface-raised, #f7f8fa);
+    border: 1px solid var(--foms-border-subtle, #dde1e6);
+    border-radius: var(--foms-radius-md, 8px);
+  }
+
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tablet-measure-list__head {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--foms-space-2, 0.5rem);
+    min-height: 56px;
+    padding: 0 var(--foms-space-3, 0.75rem);
+    border-bottom: 1px solid var(--foms-border-subtle, #dde1e6);
+  }
+
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tablet-measure-list__title {
+    font-size: var(--foms-font-size-base, 1rem);
+    font-weight: var(--foms-font-weight-bold, 700);
+    color: var(--foms-text-primary);
+  }
+
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tablet-measure-list__count {
+    font-size: var(--foms-font-size-sm, 0.875rem);
+    color: var(--foms-text-secondary);
+  }
+
+  /* 찾기 칸. 받아 둔 카드 가운데서만 찾는다. */
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tablet-measure-list__search {
+    position: relative;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+  }
+
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tablet-measure-list__search > i {
+    position: absolute;
+    left: var(--foms-space-3, 0.75rem);
+    color: var(--foms-text-tertiary);
+    font-size: var(--foms-font-size-sm, 0.875rem);
+    pointer-events: none;
+  }
+
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tablet-measure-list__search-input {
+    width: 100%;
+    min-height: var(--foms-touch-target-comfortable, 44px);
+    padding: var(--foms-space-2, 0.5rem) var(--foms-space-3, 0.75rem);
+    padding-left: calc(var(--foms-space-3, 0.75rem) + 1.25rem);
+    background: var(--foms-surface-base, #fff);
+    border: 1px solid var(--foms-border-subtle, #dde1e6);
+    border-radius: var(--foms-radius-md, 8px);
+    color: var(--foms-text-primary);
+    font-size: var(--foms-font-size-sm, 0.875rem);
+  }
+
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tablet-measure-list__search-input:focus {
+    outline: none;
+    border-color: var(--foms-interactive-primary, #5a67d8);
+    box-shadow: 0 0 0 3px var(--foms-color-brand-100, rgba(90, 103, 216, 0.18));
+  }
+
+  /* 실측 날짜로 거르는 단추: 전체 · 오늘 · 이번 주 · 날짜 없음. */
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tablet-measure-list__chips {
+    flex-shrink: 0;
+    display: flex;
+    gap: var(--foms-space-2, 0.5rem);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tablet-measure-list__chips::-webkit-scrollbar {
+    display: none;
+  }
+
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tablet-measure-chip {
+    flex-shrink: 0;
+    padding: var(--foms-space-1, 0.25rem) var(--foms-space-3, 0.75rem);
+    min-height: var(--foms-touch-target-min, 32px);
+    font-size: var(--foms-font-size-xs, 0.75rem);
+    font-weight: var(--foms-font-weight-medium, 500);
+    color: var(--foms-text-secondary);
+    background: var(--foms-surface-base, #fff);
+    border: 1px solid var(--foms-border-subtle, #dde1e6);
+    border-radius: var(--foms-radius-full, 999px);
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tablet-measure-chip.is-active {
+    background: var(--foms-interactive-primary, #5a67d8);
+    border-color: var(--foms-interactive-primary, #5a67d8);
+    color: var(--foms-text-on-primary, #fff);
+    font-weight: var(--foms-font-weight-semibold, 600);
+  }
+
+  /* 카드 스크롤 영역: head/검색/칩/foot 고정, items 만 내부 스크롤. */
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tablet-measure-list__items {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    display: flex;
+    flex-direction: column;
+    gap: var(--foms-space-2, 0.5rem);
+  }
+
+  /* 하단 "지도로 보기" 버튼(실측 지도 = open_map redirect). */
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tablet-measure-list__foot {
+    flex-shrink: 0;
+    padding-top: var(--foms-space-1, 0.25rem);
+  }
+
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tablet-measure-list__map {
+    width: 100%;
+    justify-content: center;
+  }
+
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tablet-measure-list__empty--filter {
+    margin-top: var(--foms-space-4, 1rem);
+  }
+
+  /* 리스트 카드 = 탭 타깃(버튼). 최소 높이 = 편안한 터치 타깃.
+     flex:0 0 auto — 근본수정: __items(flex column, overflow-y:auto) 안에서 기본 flex-shrink:1 이
+     콘텐츠가 컨테이너를 넘칠 때 모든 카드를 압축해 텍스트 줄이 겹치던 원인. 카드는 절대 수축 금지,
+     콘텐츠 높이 그대로 유지하고 넘치면 컨테이너가 스크롤한다. */
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tablet-measure-card {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: column;
+    gap: var(--foms-space-1, 0.25rem);
+    width: 100%;
+    min-height: var(--foms-touch-target-comfortable, 44px);
+    padding: var(--foms-space-2, 0.5rem) var(--foms-space-3, 0.75rem);
+    text-align: left;
+    background: var(--foms-surface-base, #fff);
+    border: 1px solid var(--foms-border-subtle, #dde1e6);
+    border-radius: var(--foms-radius-md, 8px);
+    color: var(--foms-text-primary);
+    cursor: pointer;
+    transition: border-color var(--foms-duration-fast, 120ms) var(--foms-ease-standard, ease),
+      background var(--foms-duration-fast, 120ms) var(--foms-ease-standard, ease);
+  }
+
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tablet-measure-card:hover {
+    border-color: var(--foms-interactive-primary, #5a67d8);
+  }
+
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tablet-measure-card.is-active {
+    background: var(--foms-color-brand-50, #f3f4ff);
+    border-color: var(--foms-interactive-primary, #5a67d8);
+    box-shadow: inset 3px 0 0 var(--foms-interactive-primary, #5a67d8);
+  }
+
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tablet-measure-card__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--foms-space-2, 0.5rem);
+  }
+
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tablet-measure-card__time {
+    font-size: var(--foms-font-size-sm, 0.875rem);
+    font-weight: var(--foms-font-weight-semibold, 600);
+    color: var(--foms-text-primary);
+  }
+
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tablet-measure-card__customer {
+    font-size: var(--foms-font-size-base, 1rem);
+    font-weight: var(--foms-font-weight-semibold, 600);
+    color: var(--foms-text-primary);
+  }
+
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tablet-measure-card__product {
+    font-size: var(--foms-font-size-sm, 0.875rem);
+    color: var(--foms-text-tertiary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* 카드의 전화와 주소. */
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tablet-measure-card__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--foms-space-1, 0.25rem) var(--foms-space-3, 0.75rem);
+    font-size: var(--foms-font-size-xs, 0.75rem);
+    color: var(--foms-text-tertiary);
+  }
+
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tablet-measure-card__meta-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tablet-measure-card__meta-item--addr {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tablet-measure-card__meta-item i {
+    color: var(--foms-text-tertiary);
+    font-size: 0.7em;
+  }
+
+  /* 실측이나 주문이 끝난 카드는 흐리게. */
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tablet-measure-card.is-completed {
+    opacity: 0.55;
+  }
+
+  /* 검색·칩 필터로 숨겨진 카드. */
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tablet-measure-card.is-filtered-out {
+    display: none;
+  }
+}

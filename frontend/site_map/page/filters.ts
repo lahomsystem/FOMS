@@ -122,9 +122,7 @@ export function updateHeaderTitle({ date, status, manager, search }: Filters): v
   const title = document.querySelector('.header-title') as HTMLElement;
   const managerText = manager ? ` / 담당자: ${manager}` : '';
   const searchText = search ? ` / 검색: "${search}"` : '';
-  setHtml(title, html`
-    <i class="fas fa-map-marked-alt"></i>
-    ${mapName(date, status)}${managerText}${searchText}`);
+  setHtml(title, html`<i class="fas fa-map-marked-alt"></i> ${mapName(date, status)}${managerText}${searchText}`);
 }
 
 function configureStatusFilter(): void {

@@ -1,147 +1,184 @@
 /** 사진을 보이고 올린다. */
+import { ask } from '../shell/hub';
 import { escapeHtml } from './amounts';
+import type { Photo } from './model';
 import { attachmentsUploadUrl, attachmentsUrl, formEl, isEditable, setStatus, state } from './state';
 
-// ── 사진(갤러리 + 업로드) ───────────────────────────────────────────
-export function renderPhotos() {
-  const host = formEl() ? formEl().querySelector("[data-tmf-photos]") : null;
-  if (!host) return;
+/** 서버가 주는 사진 한 장. */
+interface PhotoFile extends Photo {
+  url?: string | null;
+  view_url?: string | null;
+  small_url?: string | null;
+  download_url?: string | null;
+  filename?: string | null;
+  key?: string | null;
+  storage_key?: string | null;
+}
+
+interface BigViewer {
+  open?: (files: object[], index: number) => void;
+}
+
+type Shrink = (file: File, options: { quality: number; pngToJpeg: boolean }) => Promise<File | null | undefined>;
+
+/** 한 번에 고른 사진들을 어디에 올리는지. */
+interface UploadPlan {
+  orderId: string;
+  category: string;
+  itemIndex: number | null;
+  /** 최종 도면이 있어도 올리겠다고 직원이 답했다. 남은 사진은 다시 묻지 않는다. */
+  ackDrawingFinal: boolean;
+}
+
+type UploadAnswer = { success?: boolean; error?: unknown; message?: string } | null;
+
+const VIDEO = /\.(mp4|webm|ogg|mov)$/i;
+
+const isOpen = (orderId: string): boolean => !!state && state.orderId === orderId;
+
+function photosHost(): HTMLElement | null {
+  const form = formEl();
+  return form ? form.querySelector<HTMLElement>("[data-tmf-photos]") : null;
+}
+
+// ── 사진 보이기 ───────────────────────────────────────────
+function photoButton(att: PhotoFile, idx: number): string {
+  const url = att.view_url || att.url || "";
+  const name = att.filename || "사진";
+  // 칸에는 작은 그림을 보이고, 눌러서 크게 볼 때(openPhoto) 원본을 연다.
+  const inner = VIDEO.test(url) || VIDEO.test(name)
+    ? '<span class="foms-tmf__photo-video"><i class="fas fa-play" aria-hidden="true"></i></span>'
+    : '<img src="' + escapeHtml(att.small_url || url) + '" alt="' + escapeHtml(name) + '" loading="lazy">';
+  return (
+    '<button type="button" class="foms-tmf__photo" data-tmf-photo="' +
+    idx +
+    '" title="' +
+    escapeHtml(name) +
+    '">' +
+    inner +
+    "</button>"
+  );
+}
+
+export function renderPhotos(): void {
+  if (!photosHost()) return;
   const orderId = state.orderId;
   fetch(attachmentsUrl(orderId), { credentials: "same-origin" })
     .then(function (res) {
       return res.json();
     })
-    .then(function (data) {
-      if (!state || state.orderId !== orderId) return;
-      const host2 = formEl() ? formEl().querySelector("[data-tmf-photos]") : null;
-      if (!host2) return;
-      const list = data && data.success && Array.isArray(data.attachments) ? data.attachments : [];
-      state.photos = list;
-      if (!list.length) {
-        host2.innerHTML = '<div class="foms-tmf__photo-empty">등록된 실측 사진이 없습니다.</div>';
-        return;
-      }
-      host2.innerHTML = list
-        .map(function (att, idx) {
-          const url = att.view_url || att.url || "";
-          const name = att.filename || "사진";
-          const isVideo = /\.(mp4|webm|ogg|mov)$/i.test(url) || /\.(mp4|webm|ogg|mov)$/i.test(name);
-          // 칸(110px~ 4:3) = 320px 작은 그림(small_url, SPEC 2026-11-19). 눌러 크게 보기(openPhoto)는 view_url 원본.
-          const inner = isVideo
-            ? '<span class="foms-tmf__photo-video"><i class="fas fa-play" aria-hidden="true"></i></span>'
-            : '<img src="' + escapeHtml(att.small_url || url) + '" alt="' + escapeHtml(name) + '" loading="lazy">';
-          return (
-            '<button type="button" class="foms-tmf__photo" data-tmf-photo="' +
-            idx +
-            '" title="' +
-            escapeHtml(name) +
-            '">' +
-            inner +
-            "</button>"
-          );
-        })
-        .join("");
+    .then(function (data: { success?: boolean; attachments?: unknown } | null) {
+      const host = photosHost();
+      if (!isOpen(orderId) || !host) return;
+      const list: PhotoFile[] = data && data.success && Array.isArray(data.attachments) ? data.attachments : [];
+      state.photos = list as Photo[];
+      host.innerHTML = list.length
+        ? list.map(photoButton).join("")
+        : '<div class="foms-tmf__photo-empty">등록된 실측 사진이 없습니다.</div>';
     })
     .catch(function () {
-      if (!state || state.orderId !== orderId) return;
-      const host3 = formEl() ? formEl().querySelector("[data-tmf-photos]") : null;
-      if (host3) host3.innerHTML = '<div class="foms-tmf__photo-empty">사진을 불러오지 못했습니다.</div>';
+      const host = photosHost();
+      if (isOpen(orderId) && host) host.innerHTML = '<div class="foms-tmf__photo-empty">사진을 불러오지 못했습니다.</div>';
     });
 }
 
-function openPhoto(idx) {
-  const list = state && Array.isArray(state.photos) ? state.photos : [];
+function viewerFile(att: PhotoFile): object {
+  return {
+    url: att.view_url || att.url || "",
+    view_url: att.view_url || att.url || "",
+    download_url: att.download_url || "",
+    filename: att.filename || "사진",
+    key: att.key || att.storage_key || null,
+  };
+}
+
+/** 사진을 크게 본다. 크게 보는 창이 화면에 없으면 새 탭에 연다. */
+export function openPhoto(idx: number): void {
+  const list = (state && Array.isArray(state.photos) ? state.photos : []) as PhotoFile[];
   if (!list.length) return;
-  if (window.GlobalImageViewer && typeof window.GlobalImageViewer.open === "function") {
-    const files = list.map(function (att) {
-      return {
-        url: att.view_url || att.url || "",
-        view_url: att.view_url || att.url || "",
-        download_url: att.download_url || "",
-        filename: att.filename || "사진",
-        key: att.key || att.storage_key || null,
-      };
-    });
-    window.GlobalImageViewer.open(files, idx);
+  const viewer = ask<BigViewer>("GlobalImageViewer");
+  if (viewer && typeof viewer.open === "function") {
+    viewer.open(list.map(viewerFile), idx);
     return;
   }
   const one = list[idx];
-  if (one && (one.view_url || one.url)) window.open(one.view_url || one.url, "_blank", "noopener");
+  const url = one && (one.view_url || one.url);
+  if (url) window.open(url, "_blank", "noopener");
 }
 
-// 카메라/갤러리 파일 → 순차 업로드(멀티파트). scene=현장 사진(카테고리 select), item=활성 항목(item_index).
-function uploadFiles(input) {
-  if (!state || !isEditable()) return;
-  const files = input && input.files ? Array.prototype.slice.call(input.files) : [];
-  if (!files.length) return;
-  const kind = input.getAttribute("data-tmf-upload");
-  const orderId = state.orderId;
+// ── 사진 올리기 ───────────────────────────────────────────
+/** 휴대폰 · 태블릿 사진은 커서 다른 화면처럼 줄여 올린다. 줄이지 못하면 원본을 올린다. */
+async function shrinkOne(file: File, category: string): Promise<File> {
+  const shrink = ask<Shrink>("compressImageFile");
+  if (typeof shrink !== "function") return file;
+  const isPhoto = ask<(category: string) => boolean>("fomsIsPhotoCategory");
+  try {
+    return (await shrink(file, { quality: 0.8, pngToJpeg: !!(isPhoto && isPhoto(category)) })) || file;
+  } catch {
+    return file;
+  }
+}
+
+async function sendPhoto(plan: UploadPlan, file: File): Promise<UploadAnswer> {
+  const fd = new FormData();
+  fd.append("file", file);
+  fd.append("category", plan.category);
+  if (plan.itemIndex != null) fd.append("item_index", String(plan.itemIndex));
+  if (plan.ackDrawingFinal) fd.append("ack_drawing_final", "1");
+  const res = await fetch(attachmentsUploadUrl(plan.orderId), { method: "POST", credentials: "same-origin", body: fd });
+  return res.json();
+}
+
+/** 도면팀의 최종 도면이 이미 있으면 서버가 되묻는다. 직원에게 한 번 묻고, 올리겠다고 하면 같은 사진을 다시 보낸다. */
+async function uploadOne(plan: UploadPlan, file: File): Promise<boolean> {
+  const small = await shrinkOne(file, plan.category);
+  let answer = await sendPhoto(plan, small);
+  if (answer && answer.error === "DRAWING_FINAL_EXISTS" && !plan.ackDrawingFinal) {
+    const askText = (answer.message || "도면팀 최종 도면이 이미 있습니다.") + " 그래도 올릴까요?";
+    if (window.confirm(askText)) {
+      plan.ackDrawingFinal = true;
+      answer = await sendPhoto(plan, small);
+    }
+  }
+  return !!(answer && answer.success);
+}
+
+/** 제품 사진은 지금 고른 제품에, 현장 사진은 직원이 고른 종류로 올린다. */
+function uploadPlan(input: HTMLInputElement): UploadPlan {
   const form = formEl();
-  const catEl = form ? form.querySelector("[data-tmf-photo-cat]") : null;
-  const category = kind === "item" ? "measurement" : (catEl && catEl.value) || "measurement";
-  const itemIndex = kind === "item" ? state.activeItem : null;
+  const catEl = form ? form.querySelector<HTMLSelectElement>("[data-tmf-photo-cat]") : null;
+  const ofItem = input.getAttribute("data-tmf-upload") === "item";
+  return {
+    orderId: state.orderId,
+    category: (!ofItem && catEl && catEl.value) || "measurement",
+    itemIndex: ofItem ? state.activeItem : null,
+    ackDrawingFinal: false,
+  };
+}
+
+function showUploadResult(total: number, failed: number): void {
+  if (failed) setStatus("사진 " + (total - failed) + "/" + total + " 업로드 (실패 " + failed + ")", failed === total ? "error" : "saved");
+  else setStatus("사진 " + total + "장 업로드 완료", "saved");
+  renderPhotos();
+}
+
+/** 고른 사진을 한 장씩 차례로 올린다. 한 장이 실패해도 나머지는 계속 올린다. */
+export async function uploadFiles(input: HTMLInputElement): Promise<void> {
+  if (!state || !isEditable()) return;
+  const files = Array.from((input && input.files) || []);
+  if (!files.length) return;
+  const plan = uploadPlan(input);
   const total = files.length;
-  let done = 0;
   let failed = 0;
   setStatus("사진 업로드 중… (0/" + total + ")", "saving");
-
-  // 도면팀 최종본이 있는 주문의 '도면' 업로드는 서버가 409 로 확인을 요구한다 — 한 번 묻고
-  // 승인하면 남은 파일까지 확인 플래그를 싣는다(drawing_upload_guard).
-  let ackDrawingFinal = false;
-  // 폰 · 태블릿 원본(3~8MB)을 그대로 올리던 길 — 다른 화면과 같이 줄여 올린다(긴 변 1920px · 품질 0.8, 사진 종류의 큰 PNG 는 JPG).
-  const shrunk = [];
-  function shrinkOne(i) {
-    if (shrunk[i]) return Promise.resolve(shrunk[i]);
-    if (typeof window.compressImageFile !== "function") return Promise.resolve(files[i]);
-    const photo = !!(window.fomsIsPhotoCategory && window.fomsIsPhotoCategory(category));
-    return window.compressImageFile(files[i], { quality: 0.8, pngToJpeg: photo })
-      .catch(function () { return files[i]; })
-      .then(function (f) { shrunk[i] = f || files[i]; return shrunk[i]; });
-  }
-  function uploadOne(i) {
-    if (i >= files.length) {
-      input.value = "";
-      if (!state || state.orderId !== orderId) return;
-      if (failed) setStatus("사진 " + (total - failed) + "/" + total + " 업로드 (실패 " + failed + ")", failed === total ? "error" : "saved");
-      else setStatus("사진 " + total + "장 업로드 완료", "saved");
-      renderPhotos();
-      return;
+  for (const [i, file] of files.entries()) {
+    try {
+      if (!(await uploadOne(plan, file))) failed += 1;
+      if (isOpen(plan.orderId)) setStatus("사진 업로드 중… (" + (i + 1) + "/" + total + ")", "saving");
+    } catch {
+      failed += 1;
     }
-    shrinkOne(i)
-      .then(function (file) {
-        const fd = new FormData();
-        fd.append("file", file);
-        fd.append("category", category);
-        if (itemIndex != null) fd.append("item_index", String(itemIndex));
-        if (ackDrawingFinal) fd.append("ack_drawing_final", "1");
-        return fetch(attachmentsUploadUrl(orderId), { method: "POST", credentials: "same-origin", body: fd });
-      })
-      .then(function (res) {
-        return res.json().then(function (d) {
-          return { ok: res.ok, data: d };
-        });
-      })
-      .then(function (r) {
-        if (r.data && r.data.error === "DRAWING_FINAL_EXISTS" && !ackDrawingFinal) {
-          const askText = (r.data.message || "도면팀 최종 도면이 이미 있습니다.") + " 그래도 올릴까요?";
-          if (window.confirm(askText)) {
-            ackDrawingFinal = true;
-            uploadOne(i);
-            return;
-          }
-        }
-        if (!r.data || !r.data.success) failed += 1;
-        done += 1;
-        if (state && state.orderId === orderId) {
-          setStatus("사진 업로드 중… (" + done + "/" + total + ")", "saving");
-        }
-        uploadOne(i + 1);
-      })
-      .catch(function () {
-        failed += 1;
-        done += 1;
-        uploadOne(i + 1);
-      });
   }
-  uploadOne(0);
+  input.value = "";
+  if (isOpen(plan.orderId)) showUploadResult(total, failed);
 }

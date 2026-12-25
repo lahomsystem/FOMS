@@ -14,7 +14,7 @@ __all__ = [
     "mark_checklist_flag",
 ]
 
-#: 체크리스트 write 의 legacy OrderEvent 타입. 두 표면이 같은 값을 써야 감사가 한 축이다.
+#: 체크 칸을 바꿨을 때 남기는 OrderEvent 종류. 체크 칸을 고치는 화면은 모두 이 값을 써야 기록이 한데 모인다.
 REGIONAL_CHECKLIST_EVENT = "REGIONAL_CHECKLIST_UPDATED"
 
 
@@ -27,23 +27,23 @@ def mark_checklist_flag(
     actor_user_id: Any,
     change_set_id: str,
 ) -> bool:
-    """체크리스트 불리언 1개를 설정하고 event·원장을 같은 tx 에 남긴다.
+    """체크 칸 하나를 켜거나 끄고, 이벤트와 바뀐 기록을 함께 남긴다.
 
-    원장 비교 기준은 ``setattr`` **전에** 뜬다. 컬럼이 NULL 인 낡은 행이 있어 불리언으로
-    정규화한다 — NULL 은 '체크 안 됨'이지 별개 값이 아니다(NULL→False 저장이 변경으로
-    남으면 진짜 토글이 묻힌다).
+    바뀌기 전 값은 ``setattr`` **전에** 읽는다. 옛 주문은 칸이 NULL 일 수 있는데, 이것도
+    '체크 안 됨'으로 본다. 따로 보면 NULL 에서 False 로 저장한 것까지 바뀐 기록으로 남아
+    진짜로 바꾼 기록이 묻힌다.
 
     Args:
-        session: 호출자 소유 세션(커밋하지 않는다).
-        order: 대상 ``Order``. 지방/자가실측 판정은 **호출자 책임**이다.
-        field: 체크리스트 컬럼명(예: ``measurement_completed``).
-        value: 설정할 불리언.
-        actor_user_id: 행위자 user id(event·원장 author).
-        change_set_id: 감사 헤더(``security_logs.detail['change_set']``)와 원장을 잇는 열쇠.
-            호출자가 같은 값을 ``log_access`` 에도 넣어야 감사 화면이 조인한다.
+        session: 부르는 쪽의 세션(여기서 커밋하지 않는다).
+        order: 고칠 ``Order``. 지방 · 자가실측 주문인지는 **부르는 쪽이** 확인한다.
+        field: 체크 칸의 컬럼 이름(예: ``measurement_completed``).
+        value: 넣을 값.
+        actor_user_id: 바꾼 사람의 user id. 이벤트와 바뀐 기록에 적는다.
+        change_set_id: 접속 기록(``security_logs.detail['change_set']``)과 바뀐 기록을 잇는 값.
+            부르는 쪽이 ``log_access`` 에도 같은 값을 넣어야 기록 화면에서 둘이 이어진다.
 
     Returns:
-        값이 실제로 바뀌었으면 True, 같은 값 재저장이면 False(원장 행을 만들지 않았다).
+        값이 바뀌었으면 True, 그대로면 False(바뀐 기록을 남기지 않는다).
     """
     before_flag = bool(getattr(order, field, None))
     setattr(order, field, value)

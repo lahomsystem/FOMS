@@ -1,14 +1,18 @@
 /** 왼쪽 손님 목록에서 고르고 맨 위 단추를 양식에 잇는다. */
+import { requestComplete } from './complete';
+import { load } from './load';
+import { requestDraft, requestSave } from './save';
+import { requestChannelPush } from './send';
+import { switchTab } from './tabs';
 
 const MQ = window.matchMedia(
   "(min-width: 992px) and (orientation: landscape) and (pointer: coarse)"
 );
 
-// 코호트 게이트 = MQ AND CSS 마커(--foms-tablet-ui:ready). 마커는 시트 CSS가
-// body.erp-mobile-v2-layout 에 정의(v2 번들 로드 여부에서 파생 — defect 1, 이중 정의 금지).
+// 화면 크기가 맞아도 태블릿용 CSS 가 실려야 이 화면을 쓴다. 그 CSS 가 body 에 --foms-tablet-ui: ready 를 적는다.
 let _uiReady = false;
 
-function tabletUiReady() {
+function tabletUiReady(): boolean {
   if (_uiReady) return true;
   const body = document.body;
   if (!body) return false;
@@ -17,7 +21,8 @@ function tabletUiReady() {
   return _uiReady;
 }
 
-function cohortActive() {
+/** 가로로 든 태블릿에서만 참이다. 폰 · 세로 · PC 에서는 이 목록의 단추가 아무 일도 하지 않는다. */
+export function cohortActive(): boolean {
   return MQ.matches && tabletUiReady();
 }
 
@@ -28,7 +33,7 @@ export const CHIP_SELECTOR = ".foms-tablet-measure-chip[data-measure-bucket]";
 export const SEARCH_SELECTOR = "[data-foms-tablet-measure-search]";
 export const FILTER_EMPTY_SELECTOR = "[data-foms-tablet-measure-filter-empty]";
 
-// 컨텍스트 바 / 액션바 앵커·컨트롤(카드 선택 시 채움 / 전용 폼 모듈 트리거).
+// 고른 손님을 보여 주는 위쪽 막대와 아래쪽 단추 줄.
 const CONTEXT_SELECTOR = "[data-foms-tablet-measure-context]";
 const CONTEXT_NAME_SELECTOR = "[data-foms-tablet-measure-context-name]";
 const CONTEXT_STAGE_SELECTOR = "[data-foms-tablet-measure-context-stage]";
@@ -37,137 +42,120 @@ const CONTEXT_NAV_SELECTOR = "[data-foms-tablet-measure-context-nav]";
 const ACTIONS_SELECTOR = "[data-foms-tablet-measure-actions]";
 const SAVE_BTN_SELECTOR = "[data-foms-tablet-measure-save]";
 const COMPLETE_BTN_SELECTOR = "[data-foms-tablet-measure-complete]";
-// 목업 frame13 크롬(상단 바 탭 / 하단 채널톡·임시저장) — 폼 공개 API 로 위임.
 const TABS_NAV_SELECTOR = "[data-foms-tmf-tabs]";
 const TAB_SELECTOR = "[data-foms-tmf-tab]";
 const CHANNEL_SELECTOR = "[data-foms-tmf-channel]";
 const DRAFT_SELECTOR = "[data-foms-tmf-draft]";
 
-// 카드 data-* → 컨텍스트 바 채움. 전화=tel: 링크, 내비=naver map 웹 URL(새 탭).
-// 값이 없으면 해당 버튼/배지를 숨긴다.
-function populateContext(card) {
+const attributeOf = (card: Element, name: string): string => (card.getAttribute(name) || "").trim();
+
+function showStage(ctx: Element, card: Element): void {
+  const stageEl = ctx.querySelector<HTMLElement>(CONTEXT_STAGE_SELECTOR);
+  if (!stageEl) return;
+  const label = attributeOf(card, "data-stage-label");
+  const modifier = card.getAttribute("data-stage-modifier") || "--received";
+  stageEl.textContent = label;
+  stageEl.className = "foms-stage-badge foms-stage-badge" + modifier + " foms-tablet-measure-context__stage";
+  stageEl.hidden = !label;
+}
+
+// 갈 곳이 없는 단추는 감춘다.
+function showLink(ctx: Element, selector: string, href: string): void {
+  const link = ctx.querySelector<HTMLAnchorElement>(selector);
+  if (!link) return;
+  if (href) link.href = href;
+  else link.removeAttribute("href");
+  link.hidden = !href;
+}
+
+function reveal(section: Element, selector: string): void {
+  const el = section.querySelector<HTMLElement>(selector);
+  if (el) el.hidden = false;
+}
+
+// 고른 손님의 이름 · 단계 · 전화 · 길 찾기를 위쪽 막대에 채우고, 감춰 둔 탭과 아래쪽 단추를 보인다.
+function populateContext(card: Element): void {
   const section = document.querySelector(DETAIL_SELECTOR);
-  if (!section) return;
-  const ctx = section.querySelector(CONTEXT_SELECTOR);
-  if (!ctx) return;
-  const name = card.getAttribute("data-customer-name") || "-";
-  const phone = (card.getAttribute("data-phone") || "").trim();
-  const addr = (card.getAttribute("data-nav-address") || "").trim();
-  const stageLbl = (card.getAttribute("data-stage-label") || "").trim();
-  const stageMod = card.getAttribute("data-stage-modifier") || "--received";
-
+  const ctx = section?.querySelector<HTMLElement>(CONTEXT_SELECTOR);
+  if (!section || !ctx) return;
+  const phone = attributeOf(card, "data-phone");
+  const addr = attributeOf(card, "data-nav-address");
   const nameEl = ctx.querySelector(CONTEXT_NAME_SELECTOR);
-  if (nameEl) nameEl.textContent = name;
-
-  const stageEl = ctx.querySelector(CONTEXT_STAGE_SELECTOR);
-  if (stageEl) {
-    stageEl.textContent = stageLbl;
-    stageEl.className =
-      "foms-stage-badge foms-stage-badge" + stageMod + " foms-tablet-measure-context__stage";
-    stageEl.hidden = !stageLbl;
-  }
-
-  const callEl = ctx.querySelector(CONTEXT_CALL_SELECTOR);
-  if (callEl) {
-    if (phone) {
-      callEl.href = "tel:" + phone.replace(/[^0-9+]/g, "");
-      callEl.hidden = false;
-    } else {
-      callEl.removeAttribute("href");
-      callEl.hidden = true;
-    }
-  }
-
-  const navEl = ctx.querySelector(CONTEXT_NAV_SELECTOR);
-  if (navEl) {
-    if (addr) {
-      navEl.href = "https://map.naver.com/v5/search/" + encodeURIComponent(addr);
-      navEl.hidden = false;
-    } else {
-      navEl.removeAttribute("href");
-      navEl.hidden = true;
-    }
-  }
-
+  if (nameEl) nameEl.textContent = card.getAttribute("data-customer-name") || "-";
+  showStage(ctx, card);
+  showLink(ctx, CONTEXT_CALL_SELECTOR, phone && "tel:" + phone.replace(/[^0-9+]/g, ""));
+  showLink(ctx, CONTEXT_NAV_SELECTOR, addr && "https://map.naver.com/v5/search/" + encodeURIComponent(addr));
   ctx.hidden = false;
-  const actions = section.querySelector(ACTIONS_SELECTOR);
-  if (actions) actions.hidden = false;
-  // 외부 탭(주문/계산기/견적서) 크롬 노출 — 탭 활성 상태·계산기 토글 표시는 폼 모듈이 소유.
-  const tabs = section.querySelector(TABS_NAV_SELECTOR);
-  if (tabs) tabs.hidden = false;
+  reveal(section, ACTIONS_SELECTOR);
+  reveal(section, TABS_NAV_SELECTOR);
 }
 
-// [저장] → 전용 폼 모듈의 명시 저장(read-merge-write PUT + 충돌 가드). 상태 표시는 폼 모듈 소유.
-function triggerSave() {
-  if (window.FomsTabletMeasureForm && typeof window.FomsTabletMeasureForm.requestSave === "function") {
-    window.FomsTabletMeasureForm.requestSave();
-  } else {
-    console.warn("[foms-tablet-measure] FomsTabletMeasureForm 미로드 — 저장 트리거 불가");
-  }
-}
-
-// [실측 완료] → 전용 폼 모듈이 2-tap 확인 후 저장 → MEASURE 퀘스트 승인 API 호출(서버가 단계 전환).
-function triggerComplete() {
-  if (window.FomsTabletMeasureForm && typeof window.FomsTabletMeasureForm.requestComplete === "function") {
-    window.FomsTabletMeasureForm.requestComplete();
-  } else {
-    console.warn("[foms-tablet-measure] FomsTabletMeasureForm 미로드 — 실측 완료 트리거 불가");
-  }
-}
-
-// 목업 frame13 크롬 → 폼 공개 API 위임(폼 모듈이 렌더·데이터·상태 소유). 미로드 시 무동작(방어).
-function formApi(name) {
-  return window.FomsTabletMeasureForm && typeof window.FomsTabletMeasureForm[name] === "function"
-    ? window.FomsTabletMeasureForm[name]
-    : null;
-}
-
-function triggerDraft() {
-  const fn = formApi("requestDraft");
-  if (fn) fn();
-}
-
-function triggerChannel() {
-  const fn = formApi("requestChannelPush");
-  if (fn) fn();
-}
-
-function triggerTab(tab) {
-  const fn = formApi("switchTab");
-  if (fn) fn(tab);
-}
-
-function markActive(card) {
+function markActive(card: Element): void {
   const cards = document.querySelectorAll(CARD_SELECTOR);
-  Array.prototype.forEach.call(cards, function (el) {
+  Array.prototype.forEach.call(cards, function (el: Element) {
     el.classList.remove("is-active");
   });
-  if (card) card.classList.add("is-active");
+  card.classList.add("is-active");
 }
 
-function selectCard(card) {
-  if (!card) return;
+function selectCard(card: Element): void {
   const orderId = card.getAttribute("data-order-id");
   if (!orderId) return;
-  if (!window.FomsTabletMeasureForm || typeof window.FomsTabletMeasureForm.load !== "function") {
-    console.error("[foms-tablet-measure] FomsTabletMeasureForm 미로드 — 실측 폼 로드 중단");
-    return;
-  }
   markActive(card);
   populateContext(card);
-  // 전용 폼 모듈이 detail 스크롤 영역에 GET /structured 로 폼을 렌더한다(컨텍스트 바·액션바는 형제라 생존).
-  window.FomsTabletMeasureForm.load(orderId, {
+  void load(orderId, {
     editUrl: card.getAttribute("data-edit-url") || "",
     customerName: card.getAttribute("data-customer-name") || "",
   });
 }
 
-// 최초 진입/리스트 재렌더 시 첫 카드 자동 선택(빈 detail 방지).
-function autoSelect() {
+/** 화면을 열면 첫 손님을 골라 오른쪽이 비어 있지 않게 한다. */
+export function autoSelect(): void {
   if (!cohortActive()) return;
   const list = document.querySelector(LIST_SELECTOR);
   if (!list) return;
-  if (document.querySelector(CARD_SELECTOR + ".is-active")) return; // 이미 선택됨
+  if (document.querySelector(CARD_SELECTOR + ".is-active")) return; // 이미 고른 손님이 있다
   const first = document.querySelector(CARD_SELECTOR);
   if (first) selectCard(first);
+}
+
+// 양식 바깥에 있는 단추. 전화와 길 찾기는 그냥 링크라 여기서 다루지 않는다.
+const BUTTONS: readonly [selector: string, run: (button: Element) => void][] = [
+  [TAB_SELECTOR, (button) => { switchTab(button.getAttribute("data-foms-tmf-tab") ?? ""); }],
+  [SAVE_BTN_SELECTOR, () => { requestSave(); }],
+  [COMPLETE_BTN_SELECTOR, () => { requestComplete(); }],
+  [DRAFT_SELECTOR, () => { requestDraft(); }],
+  [CHANNEL_SELECTOR, () => { requestChannelPush(); }],
+];
+
+function onClick(ev: MouseEvent): void {
+  const target = ev.target;
+  if (!cohortActive() || !(target instanceof Element)) return;
+  for (const [selector, run] of BUTTONS) {
+    const button = target.closest(selector);
+    if (!button?.closest(DETAIL_SELECTOR)) continue;
+    ev.preventDefault();
+    run(button);
+    return;
+  }
+  const card = target.closest(CARD_SELECTOR);
+  if (!card?.closest(LIST_SELECTOR)) return;
+  ev.preventDefault();
+  selectCard(card);
+}
+
+// Ctrl(⌘)+S 는 브라우저의 저장 창 대신 주문을 저장한다. 양식이 열려 있을 때만 가로챈다.
+function onKeydown(ev: KeyboardEvent): void {
+  if (!cohortActive()) return;
+  const key = ev.key || "";
+  if (!(ev.ctrlKey || ev.metaKey) || (key !== "s" && key !== "S")) return;
+  if (!document.querySelector(DETAIL_SELECTOR)?.querySelector("[data-foms-tmf]")) return;
+  ev.preventDefault();
+  requestSave();
+}
+
+/** 손님 카드 · 탭 · 저장 · 실측 완료 · 임시 저장 · 채널톡 단추와 Ctrl+S 를 듣는다. */
+export function startList(leaving: AbortSignal): void {
+  document.addEventListener("click", onClick, { signal: leaving });
+  document.addEventListener("keydown", onKeydown, { capture: true, signal: leaving });
 }

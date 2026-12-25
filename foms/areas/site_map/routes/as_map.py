@@ -39,7 +39,7 @@ def as_map_data_response(*, search_query: str, manager_filter: str,
 def as_generate_map_response(*, search_query: str, manager_filter: str,
                              bucket: str, limit: int, title: str,
                              avail_days: str = '', avail_time: str = ''):
-    """JSON response for `/api/generate_map` when `dashboard=as` (folium 폴백)."""
+    """`/api/generate_map` 에 `dashboard=as` 로 물었을 때의 답. 서버가 그린 지도를 준다."""
     db = get_db()
     snapshot, truncated, _unknown = _build_as_map_snapshot(
         db, search_query=search_query, manager_filter=manager_filter,

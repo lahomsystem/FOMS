@@ -5,6 +5,7 @@ from tools.qa.area_profiles import ApiRun, AreaProfile, BehaveRun, ScreenRun
 
 PROFILE = AreaProfile(
     page="/map_view",
+    new_mark="dist/site-map.js",
     root="body",
     fixture="site_map",
     tests="site_map.txt",

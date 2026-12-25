@@ -23,7 +23,7 @@ def shipment_map_data_response(*, date_filter: str | None, marks_raw: str | None
     payload = _build_map_payload(orders, manager_filter=manager_filter, search_query=search_query,
                                  enqueue_missing=enqueue, result_limit=limit)
     if enqueue and payload.get("to_geocode"):
-        # 일반 지도의 동기 폴백은 실측 · 일반 쿼리로 다시 읽어 출고 집이 바뀐다 — 큐에 넣기만 하고 지금 목록을 그대로 쓴다.
+        # 좌표 찾기를 맡기기만 하고 지금 목록을 그대로 쓴다. 일반 지도처럼 다시 읽으면 출고할 집이 아닌 주문으로 바뀐다.
         _queue_geocodes(db, payload)
     by_id = {o.id: o for o in orders}
     decorate_ship_items(payload["map_data"], by_id, marks)

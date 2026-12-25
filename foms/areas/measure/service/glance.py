@@ -10,7 +10,10 @@ from foms.areas.measure.schemas.visit_time import measurement_glance_time_key
 
 
 def _manager_key(name: Any) -> str:
-    """PC 이미지 저장의 ``normalizeExportManagerKey`` 와 같다: trim → lower, '-' 는 ''."""
+    """담당자를 묶을 때 쓰는 이름. 앞뒤 빈칸을 떼고 소문자로 바꾸며 '-' 는 빈 글자로 본다.
+
+    PC 이미지 저장의 ``normalizeExportManagerKey`` 와 규칙이 같아야 한다.
+    """
     return manager_color_key(name)
 
 

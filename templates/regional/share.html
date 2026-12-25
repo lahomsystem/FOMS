@@ -1,7 +1,7 @@
 {# 도면 · 계약서를 보냈는지 알리는 표시와 다시 보낼지 묻는 창.
 #}{#
-  지방 주문 대시보드 '도면·계약서 보냄' 표시 — 상태 칸 배지 줄 + 확인 창.
-  표시값은 foms/services/orders/regional_auto_share.py 의 build_share_status 가 만든 사전(st)만 읽는다.
+  지방 주문 대시보드의 상태 칸에 붙는다. 보일 값(st)은
+  foms/services/orders/regional_auto_share.py 의 build_share_status 가 만든다.
   단추를 누르면 하는 일은 frontend/regional/share-status.ts 에 있다. 값은 data-* 로 넘긴다.
 #}
 {%- macro regional_share_line(order, st) -%}

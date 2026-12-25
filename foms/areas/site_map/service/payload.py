@@ -80,7 +80,7 @@ def _geocode_state(order, *, enqueue_missing, now):
         and should_retry_geocode(order, now=now)
     ):
         return 'pending', True
-    # 화면은 success · pending · failed 셋만 안다.
+    # 화면에는 찾음(success) · 찾는 중(pending) · 못 찾음(failed) 셋만 있다.
     return canonicalize_status(getattr(order, 'geocode_status', None)) or 'failed', False
 
 

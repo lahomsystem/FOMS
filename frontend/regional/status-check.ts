@@ -101,10 +101,9 @@ function checkAllCompleted(checkbox: HTMLInputElement): void {
         // 모든 필요한 체크박스가 체크된 경우 - 설치예정 상태로 변경
         updateOrderStatus(orderId, 'SCHEDULED', '설치 예정');
     } else if (anyRequiredUnchecked && row.classList.contains('scheduled-order-row')) {
-        // 설치 예정 행에서 체크가 풀리면 진행 중으로 되돌린다. 상태 드롭다운이
-        // 사라졌으므로(섹션=상태 개편) 판정 근거는 행이 속한 섹션 클래스다.
-        // 되돌림 값은 MEASURED — 'PENDING' 은 STATUS SSOT 에 없는 코드라
-        // stage-override 가드에 403 으로 막히던 사문이었다.
+        // 설치 예정 칸에 있는 주문의 체크를 풀면 진행 중으로 되돌린다. 지금 어느 칸에 있는지는
+        // 줄의 클래스로 안다. 'PENDING' 은 주문 상태에 없는 값이라 서버가 받지 않으므로
+        // 'MEASURED' 로 되돌린다.
         updateOrderStatus(orderId, 'MEASURED', '진행 중');
     }
 }

@@ -15,7 +15,7 @@ PROFILE = AreaProfile(
         ApiRun("read-phone", "measure_read.txt", phone=True),
         ApiRun("write", "measure_write.txt"),
         ApiRun("write-pg", "measure_write.txt", pg=True)),
-    screens=(ScreenRun("main", "measure_screens.txt"),),
+    screens=(ScreenRun("main", "measure_screens.txt", without=("#foms-chain-measurement-entry",)),),
     behave=(
         BehaveRun("look", "measure", ("rows", "search", "undated", "glance", "sheet", "tablet_list", "leave_and_return")),
         BehaveRun("save", "measure", ("managers", "visits", "deliveries"))))

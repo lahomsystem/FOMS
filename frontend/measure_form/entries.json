@@ -1,0 +1,4 @@
+{
+  "screens": { "measure-form": "main.ts" },
+  "styles": { "measure-form.css": "main.css" }
+}

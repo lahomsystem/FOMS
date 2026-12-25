@@ -128,7 +128,7 @@ def annotate_measurement_case_groups(cases: list[dict]) -> None:
     ① 시/도 생략형("수원시 …")은 같은 날짜에 시/도가 붙은 같은 시·군·구
        ("경기 수원시 …")가 있으면 그 시/도를 물려받아 한 묶음이 된다.
        후보 시/도가 둘 이상이면(중구 등 동명 시군구) 합치지 않는다.
-    ② 권역 구분 SSOT는 주문의 `is_regional`. 한 지역 안에서 값이 섞이면
+    ② 수도권인지 지방인지는 주문의 `is_regional` 로 정한다. 한 지역 안에서 값이 섞이면
        묶음이 쪼개지지 않도록 **전부 지방일 때만** 지방으로 본다.
 
     :param cases: panel_dates[].cases (제자리 변경)
@@ -183,10 +183,10 @@ def measurement_case_sort_key(case: dict) -> tuple:
     """
     패널·모달 실측 목록 정렬 키: 수도권 먼저 → 지역 묶음 → 방문시각 이른 순.
 
-    시각은 자유 텍스트("오전", "2시30분", "오후 3시이후")라 문자열 비교로는
-    시간순이 되지 않는다. 정렬 SSOT인 `parse_measurement_time_minutes`로
-    분 단위 정수로 환산해 쓴다(파서 실패=시각 미상 → 지역 안에서 맨 뒤).
-    지역을 판정할 수 없는 건('지역 미상')은 권역 안에서 맨 뒤로 보낸다.
+    시각은 직원이 자유롭게 적은 글("오전", "2시30분", "오후 3시이후")이라 글자끼리 견주면
+    시간순이 되지 않는다. `parse_measurement_time_minutes`로 분 단위 숫자로 바꿔 견준다.
+    시각을 읽을 수 없으면 그 지역의 맨 뒤에 둔다.
+    지역을 알 수 없는 건('지역 미상')은 수도권 · 지방 안에서 맨 뒤로 보낸다.
 
     :param case: panel_dates[].cases 항목(annotate_measurement_case_groups 선행 필요)
     :return: 정렬 튜플

@@ -32,22 +32,21 @@ def apply_measurement_dashboard_order_scope(query):
 
 
 def measurement_schedule_on_dates(dates) -> object:
-    """실측 일정이 ``dates`` 중 하루라도 걸리는 주문 EXISTS 술어.
+    """실측 일정이 ``dates`` 가운데 하루라도 걸리는 주문을 찾는 조건.
 
-    날짜 술어의 정본은 **복수 일정을 행으로 펼친** ``order_schedule_dates`` 다
-    (싱크 컬럼 ``measurement_date`` 는 콤마 복수 중 첫 날짜만 담는다). 같은 술어를
-    관제탑이 이미 쓴다 — `foms.services.orders.dashboard_control_tower._sched_any`.
-    행은 `order_date_sync` 리스너가 쓰기마다 갱신하고, 부분 인덱스
-    ``(date, order_id) WHERE kind='measurement'`` 가 이 조회를 받는다.
+    날짜는 일정을 하루에 한 줄씩 펼쳐 둔 ``order_schedule_dates`` 에서 찾는다. 주문의
+    ``measurement_date`` 컬럼에는 날짜가 여럿이어도 첫 날짜만 들어 있다. 이 표는 주문을 저장할
+    때마다 `order_date_sync` 가 맞추고, ``(date, order_id) WHERE kind='measurement'`` 인덱스가
+    있어 빨리 찾는다. `foms.services.orders.dashboard_control_tower._sched_any` 도 같은 조건을 쓴다.
 
-    ``date`` 컬럼이 varchar 라 범위 비교 대신 **정확 일치 IN** 을 쓴다 — 컬럼에 섞인
-    비-ISO 오염값('미정' 등)이 술어에 걸리지 않는다.
+    ``date`` 컬럼은 글자라서 '미정' 같은 값이 섞여 있다. 앞뒤로 견주면 이런 값까지 걸릴 수 있어
+    날짜가 **똑같은 것만** 찾는다.
 
     Args:
         dates: 'YYYY-MM-DD' 문자열 목록.
 
     Returns:
-        SQLAlchemy EXISTS 술어.
+        SQLAlchemy EXISTS 조건.
     """
     return Order.schedule_dates.any(
         and_(
@@ -57,14 +56,14 @@ def measurement_schedule_on_dates(dates) -> object:
     )
 
 
-# 메인 목록 표시 상한(정책) + seed 캡. 둘은 항상 같은 값이어야 한다 — seed 가 더 작으면
-# 표시 상한에 닿기 전에 행이 사라지고, 더 크면 뽑아놓고 버린다.
+# 메인 목록에 보일 상한과 DB 에서 처음 읽어 올 상한. 둘은 늘 같아야 한다. 덜 읽으면 보여야 할
+# 주문이 빠지고, 더 읽으면 읽어 놓고 버린다.
 MEASUREMENT_MAIN_DISPLAY_CAP = 300
 MEASUREMENT_MAIN_SEED_LIMIT = MEASUREMENT_MAIN_DISPLAY_CAP
 
 
 def fetch_measurement_main_seed_rows(list_query) -> list:
-    """Seed rows for main table (cap matches [:300] display cut)."""
+    """메인 목록에 올릴 주문을 새 주문부터 표시 상한만큼 읽는다."""
     rows = (
         list_query.options(selectinload(Order.schedule_dates))
         .order_by(Order.id.desc())
@@ -88,7 +87,7 @@ def _build_measurement_raw_match_filter(date_values):
 
     conditions = []
     for value in values:
-        conditions.append(Order.measurement_date.ilike(f'%{value}%'))  # perf-ok: bounded measurement date filter cold path
+        conditions.append(Order.measurement_date.ilike(f'%{value}%'))  # perf-ok: 일정표에 빠진 주문을 찾을 때만 쓰고 읽는 건수에 상한이 있다
         conditions.append(Order.erp_measurement_date == value)
     return or_(*conditions) if conditions else None
 

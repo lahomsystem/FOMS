@@ -11,17 +11,17 @@ logger = logging.getLogger(__name__)
 
 
 def _fetch_legacy_dashboard_orders(query, *, label: str, cap: int = LEGACY_DASHBOARD_ORDER_LIMIT) -> list:
-    """캡 뒤 파이썬 분류를 쓰는 legacy 보드 전용 조회 — 조용한 누락을 막는다.
+    """주문을 상한까지만 읽고, 상한을 넘으면 로그에 남긴다.
 
-    이 보드들은 SQL 로 모집단을 좁힌 뒤 파이썬에서 상태·날짜로 섹션을 나눈다.
-    캡이 모집단보다 작으면 특정 섹션이 통째로 비므로, 캡이 걸리면 로그에 남긴다.
+    이 주문판들은 읽어 온 주문을 파이썬에서 상태와 날짜로 나눈다. 상한에 걸려 빠진 주문이
+    있으면 어떤 칸은 통째로 빌 수 있어, 모르고 지나치지 않게 남긴다.
 
-    ``cap + 1`` 을 뽑아 초과를 판정하므로 count 쿼리를 추가하지 않는다.
+    상한보다 한 건 더 읽어 넘쳤는지 알아내므로 건수를 따로 세지 않는다.
 
     Args:
         query: 정렬까지 끝난 ``Order`` 쿼리.
         label: 로그에 남길 화면 이름.
-        cap: 렌더 상한(폭주 가드).
+        cap: 화면에 올릴 주문 수의 상한.
 
     Returns:
         최대 ``cap`` 개의 ``Order``.

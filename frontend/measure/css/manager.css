@@ -103,7 +103,7 @@ div.table-responsive table tbody tr:hover td.manager-cell[data-manager-bg-color]
   background-color: #e8f5e9;
 }
 
-/* hover 시 tr:hover 전역 회색 오버라이드(.measurement-table.table-hover>tbody>tr:hover>*)에 덮이지 않도록 유지 */
+/* 줄에 마우스를 올리면 줄 전체가 회색이 된다(.measurement-table.table-hover>tbody>tr:hover>*). 시간 칸은 제 색을 지킨다. */
 .table-hover tbody tr:hover td.meas-time-cell[data-daypart="am"],
 .measurement-table tbody tr:hover td.meas-time-cell[data-daypart="am"] {
   background-color: #e3f2fd !important;  /* noqa: FOMS1 — 마우스를 올려도 정해 둔 배경과 글자색을 지킨다 */

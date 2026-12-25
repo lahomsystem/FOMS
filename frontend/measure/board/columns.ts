@@ -121,6 +121,9 @@ export function startColumns(leaving: AbortSignal): void {
       applyState();
     }, VIEWPORT_WAIT_MS);
   }, { signal: leaving });
+  // 글꼴이 실리면 표의 폭이 조금 바뀐다. 손잡이를 바뀐 폭에 다시 맞춘다.
+  void document.fonts?.ready.then(() => { if (!leaving.aborted) syncDesktopGripPositions(); });
+
   leaving.addEventListener('abort', function () {
     window.clearTimeout(viewportTimer);
     destroyDesktopResizer();

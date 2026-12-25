@@ -86,5 +86,9 @@
   "as_generate_map_response": {
     "why": "지도를 만드는 줄을 함께 쓰는 함수로 모았다. 나오는 HTML 은 같다.",
     "test": "tests/domains/test_site_map_same_as_old.py::test_listed_urls_answer_the_same"
+  },
+  "foms/api/erp_map.py:map_view": {
+    "why": "새 템플릿 site_map/page.html 을 연다. 넘기는 값은 그대로다.",
+    "test": "tests/domains/test_site_map_same_as_old.py::test_listed_urls_answer_the_same"
   }
 }

@@ -16,7 +16,7 @@ from foms.services.orders.audit_order_context import order_audit_context
 from foms.services.orders.revision import RevisionError, execute_order_mutation
 from models import Order
 
-#: 주소 수정 mutation 의 receipt idempotency scope 식별자(auth 는 erp_edit_required 담당).
+#: 같은 주소 수정이 두 번 처리되지 않게 가려내는 이름. 고칠 권한은 erp_edit_required 가 확인한다.
 UPDATE_ADDRESS_POLICY_ID = 'ERP_EDIT'
 
 

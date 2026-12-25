@@ -29,12 +29,12 @@ def _has_date(erp_date) -> bool:
 
 
 def extract_all_measurement_dates(order):
-    """주문에서 대표 실측일 + 항목별 실측일을 모두 추출.
+    """주문의 대표 실측일과 품목별 실측일을 겹치지 않게 모두 모은다.
 
-    원칙:
-    - 우선 schedule_dates read model을 읽는다.
-    - ERP 주문은 structured schedule의 실측일을 canonical로 본다.
-    - stale/누락 데이터에 대비해 legacy 컬럼과 structured_data 원본도 합친다.
+    - 일정표(schedule_dates)에 적힌 날짜부터 읽는다.
+    - ERP 주문의 실측 칸에 날짜가 있으면 그 날짜를 믿는다. 이때 옛 실측일 컬럼과
+      거기서 일정표로 옮겨 온 날짜는 보지 않는다.
+    - 일정표에 빠진 날짜가 있을 수 있어 ERP 주문은 주문 문서의 날짜도 합친다.
     """
     dates = []
     seen_dates = set()

@@ -19,11 +19,9 @@ logger = logging.getLogger(__name__)
 #: 날짜가 빈 주문을 맨 뒤로 보내는 값.
 _NO_DATE = "9999-12-31"
 
-# 지방 대시보드 "상차 예정 알림" 지역(시/도) 정렬용 상수.
-# export JS(static/js/measurement/regional-shipping-export.js)의
-# REGION_ORDER/REGION_CANON을 그대로 포팅 — 화면 대시보드와 이미지 저장이
-# 같은 순서를 내도록 한 기준으로 통일한다. 순서가 어긋나면 두 출력이 갈리므로
-# export JS 상수를 정본으로 삼아 동일하게 유지해야 한다.
+# 지방 대시보드 '상차 예정 알림'을 늘어놓는 시/도 순서. 이미지 저장
+# (frontend/regional/shipping-rows.ts)의 REGION_ORDER 와 똑같아야 한다. 어긋나면 화면과
+# 저장한 이미지의 순서가 달라진다.
 _REGIONAL_REGION_ORDER = [
     "서울", "부산", "대구", "인천", "광주", "대전", "울산", "세종",
     "경기", "강원", "충북", "충남", "전북", "전남", "경북", "경남", "제주",
@@ -31,12 +29,10 @@ _REGIONAL_REGION_ORDER = [
 
 
 def _regional_region_index(address: str | None) -> int:
-    """주소 첫 공백토큰 → 시/도(canonical) → 정렬 인덱스. 미인식·빈주소는 999.
+    """주소의 시/도가 몇 번째 순서인지 준다. 이미지 저장과 순서가 같아야 한다.
 
-    export JS regionOf+regionIndex와 동일 규칙(양쪽 정렬 순서 일치 필수).
-
-    :param address: 주문 주소 문자열(None 가능).
-    :returns: REGION_ORDER 인덱스(0~16), 미인식/빈값은 999.
+    :param address: 주문 주소(None 가능).
+    :returns: 시/도 순서(0~16). 주소가 비었거나 시/도를 알 수 없으면 999.
     """
     canon = address_region(address)
     if canon is None:

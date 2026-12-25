@@ -63,10 +63,10 @@ def _measurement_search_filter(query, q):
 
 
 def _measurement_date_prefix_expr(db, date_column):
-    """Return the first 8 normalized digits from a schedule-date column.
+    """일정 날짜에서 숫자만 뽑아 앞 여덟 자리를 준다.
 
-    PostgreSQL keeps the legacy `regexp_replace` path. SQLite falls back to nested
-    `replace()` calls so local dev/test QA can execute the same query family.
+    PostgreSQL 은 `regexp_replace` 로 뽑는다. SQLite 에는 이 함수가 없어 `replace()` 를
+    겹쳐 쓴다. 그래야 개발 PC 와 시험에서도 같은 조회를 돌릴 수 있다.
     """
     trimmed = func.trim(date_column)
     if _dialect_name(db) == "postgresql":
@@ -111,9 +111,9 @@ def _on_measurement_day(db, query, date):
 
 def build_measurement_map_query(db, date, q, manager, dashboard, limit=500):
     """
-    실측 지도/대시보드 공통 주문 검색 쿼리.
-    measurement 지도/동선이 사용하던 legacy query 규칙을 유지한다.
-    화면 본문의 recent-only `dashboard_active_filter(days=60)`는 여기 적용하지 않는다.
+    실측 지도와 동선에 올릴 주문을 찾는다.
+    실측 화면 본문은 최근 60일 주문만 보지만(`dashboard_active_filter(days=60)`),
+    여기서는 기간을 자르지 않는다.
 
     Args:
         db: DB 세션
