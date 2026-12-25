@@ -11,10 +11,23 @@ OPEN_CARD = ".erp-as-mobile-card__detail-toggle"
 #: 파일을 붙일 때 쓰는 아주 작은 그림(점 하나).
 DOT = bytes.fromhex("89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c489"
                     "0000000d49444154789c6360606060000000050001a5f645400000000049454e44ae426082")
+#: 저장한 뒤 그 주문을 찾아 목록을 다시 여는 단추는 이만큼 기다린다. 찾은 줄을 칠했다가 지우기까지 3초쯤 걸린다.
+REOPEN_MS = 5000
+#: 화면이 뽑는 무작위 수를 차례가 정해진 수로 바꾼다. 올리는 파일마다 붙이는 이름표가 옛것과 새것에서 같게 나온다.
+STEADY_RANDOM = """Math.random = () => {
+    const turn = Number(sessionStorage.getItem('qa-random') || 0) + 1;
+    sessionStorage.setItem('qa-random', String(turn));
+    return (turn * 0.6180339887498949) % 1;
+};"""
 SET_VALUE = """(box, value) => {
     box.value = value;
     for (const kind of ['input', 'change']) box.dispatchEvent(new Event(kind, {bubbles: true}));
 }"""
+
+
+def steady_random(tab: Tab) -> None:
+    """파일을 올리는 묶음 맨 앞에서 부른다."""
+    tab.page.add_init_script(STEADY_RANDOM)
 
 
 def row(number: int) -> str:
