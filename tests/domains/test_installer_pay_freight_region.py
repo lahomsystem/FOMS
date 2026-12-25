@@ -93,6 +93,12 @@ def test_empty_address_is_not_in_table():
     assert _day(days).freight_held == REASON_NO_REGION
 
 
+def test_only_the_address_of_a_site_is_matched():
+    """주소 사전에 든 다른 칸의 글에 지역 이름이 있어도 그 지역으로 보지 않는다."""
+    days, _c, _p = _run([od(1, it("a", 5))], addresses={1: {"address": "충북 청주시 가상로 4", "note": "대구 창고"}})
+    assert _day(days).freight_held == REASON_NO_REGION
+
+
 def test_no_distance_hold_is_not_raised_for_table_workers():
     days, _c, _p = _run([od(1, it("a", 5))], distances={})   # 거리를 하나도 못 잼
     assert (_day(days).freight, _day(days).freight_held) == (11_000, None)

@@ -112,7 +112,7 @@ def office_detail(tab: Tab) -> None:
     tab.go(f"{TAB}&ip_month=2026-10")
     tab.click(of("나래"), name="나래 내역")
     panel = "[data-settlement-ip-panel]"
-    for button in ("시공비 직접 고치기", "운임 직접 고치기", "추가 금액 넣기", "금액 직접 넣기"):
+    for button in ("시공비 직접 고치기", "운임 직접 고치기", "+ 추가"):
         target = f'{panel} button:is(:text-is("{button}"), [title*="{button}"], [aria-label*="{button}"])'
         if tab.click(target, name=button):
             tab.click(OK, name=f"{button}: 빈 채로 저장")

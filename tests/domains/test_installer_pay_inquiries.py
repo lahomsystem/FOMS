@@ -170,6 +170,14 @@ def test_only_accounting_reads_month_list(world, who):
     assert _c(world, who).get(f"{URL}/inquiries?month={MONTH}").status_code == 403
 
 
+def test_accounting_list_shows_the_name_as_written_in_settings(world):
+    """문의에는 소문자로 바꾼 이름이 저장되지만 회계 목록에는 설정에 적힌 이름이 보인다."""
+    _settings([("Hong 홍길동", world["me"])])
+    _ask(_c(world, "me"))
+    row = _c(world, "acct").get(f"{URL}/inquiries?month={MONTH}").get_json()["data"]["inquiries"][0]
+    assert (row["worker_key"], row["worker_name"]) == ("hong 홍길동", "Hong 홍길동")
+
+
 def test_accounting_list_open_by_worker_and_worker_filter(world):
     _ask(_c(world, "me"))
     _ask(_c(world, "me"), reason="MATE")
