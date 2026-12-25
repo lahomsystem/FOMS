@@ -34,7 +34,10 @@ export function expand(button: HTMLElement, person: FindPerson): HTMLElement {
 /** 펼친 줄을 다시 접는다. 저장한 것이 있으면 곧 화면을 다시 받으니 그대로 둔다. */
 export function foldBack(changed: boolean): void {
   if (folded && !changed && folded.row.isConnected) {
-    for (const [part, first] of folded.keep) part.replaceChildren(...first.childNodes);
+    for (const [part, first] of folded.keep) {
+      part.textContent = '';
+      part.append(...first.childNodes);
+    }
     folded.row.classList.remove('is-items');
   }
   folded = null;

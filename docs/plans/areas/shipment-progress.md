@@ -4,7 +4,9 @@
 
 ## 지금 하는 것
 
-검토에서 나온 열 가지를 모두 고쳤고, 남은 확인은 `smoke_select.py --since-ref 123bc64b067815ff34422cdd31e3426cc2c3be61 --run` 하나다. 지금 돌고 있다.
+검토에서 나온 열 가지를 모두 고쳤고, 남은 확인은 `smoke_select.py --since-ref 123bc64b067815ff34422cdd31e3426cc2c3be61 --run` 하나다. 첫 번째는 6 실패 · 16304 통과였다. 저장소를 훑는 시험 여섯이 새 파일을 몰랐거나 고칠 자리를 짚은 것이라 모두 고쳤고, 고친 코드로 다시 돌린다.
+
+끝 확인 `area_gate.py`(다섯 스위치, `--skip smoke`)는 통과 10 · 실패 2 였다. 실패 둘(`clean_area` · `area_tests`)은 옛 크롬에 없는 함수를 쓴 두 줄 때문이었고, 고친 뒤 `clean_area` 는 "모두 지킴"이다. `area_tests` 는 그 하나 말고 옛 코드 · 새 코드 모두 3586 통과였다.
 
 - 일정판 시험 `area_tests.py ship_board`: "옛 코드 통과 · 새 코드 통과".
 - 휴무 · 추천 · 배정 시험 `area_tests.py dayoff ship_recommend ship_assign`: 옛 코드 2621 통과, 새 코드 2621 통과. "옛 코드 통과 · 새 코드 통과".

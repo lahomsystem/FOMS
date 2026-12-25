@@ -116,7 +116,8 @@ async function onExport(exportBtn: HTMLButtonElement): Promise<void> {
         alert('이미지 저장 중 오류가 발생했습니다.\n' + (err instanceof Error && err.message ? err.message : String(err)));
     } finally {
         stopNotice();
-        exportBtn.replaceChildren(...face);
+        exportBtn.textContent = '';
+        exportBtn.append(...face);
         exportBtn.disabled = false;
     }
 }

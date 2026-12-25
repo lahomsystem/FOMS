@@ -1309,7 +1309,7 @@
     "frontend/ship_board/item-load/staged.ts": "b9c3924f2832cf21",
     "frontend/ship_board/item-load/summary.ts": "eb25719f4fb72832",
     "frontend/ship_board/item-workers/cells.ts": "7cc8cdaef99ef6a4",
-    "frontend/ship_board/item-workers/fold.ts": "e1e74a94b3072f05",
+    "frontend/ship_board/item-workers/fold.ts": "1b5bce458f36beb7",
     "frontend/ship_board/item-workers/items.ts": "4726dd7fcb412379",
     "frontend/ship_board/item-workers/panel.ts": "4c0c2195afb404a3",
     "frontend/ship_board/item-workers/pick.ts": "cfa15e08b51dc784",
@@ -1694,7 +1694,7 @@
    "reads": {
     "frontend/ship_board/image-export/cell-text.ts": "710dda786ac9420f",
     "frontend/ship_board/image-export/draw-table.ts": "4b4a36595374fe21",
-    "frontend/ship_board/image-export/export.ts": "843eda80cb59025a",
+    "frontend/ship_board/image-export/export.ts": "94709a3ecdfa15e6",
     "frontend/ship_board/image-export/fill-cells.ts": "e29bb55a1c0d4cfd",
     "frontend/ship_board/image-export/late-table.ts": "8ef6905726beaa6e",
     "frontend/ship_board/image-export/read-rows.ts": "b0c4a560dd3349e9",
