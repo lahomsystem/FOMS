@@ -533,16 +533,16 @@
 | erp-order-shared.js focusout | static/js/orders/erp-order-shared.js:5710 |  | 뺌: 주문 몫 | 그 구역에서 확인 |
 | erp-order-shared.js visibilitychange | static/js/orders/erp-order-shared.js:6701 |  | 뺌: 주문 몫 | 그 구역에서 확인 |
 | erp-order-shared.js foms:main-content-swapped | static/js/orders/erp-order-shared.js:6797 |  | 뺌: 주문 몫 | 그 구역에서 확인 |
-| erp-share.js click | static/js/orders/erp-share.js:654 |  |  |  |
-| share-contract.js load | static/js/orders/share-contract.js:120 |  |  |  |
-| share-contract.js error | static/js/orders/share-contract.js:121, static/js/orders/share-contract.js:394 |  |  |  |
-| share-contract.js click | static/js/orders/share-contract.js:404 |  |  |  |
-| share-contract.js resize | static/js/orders/share-contract.js:436 |  |  |  |
-| share-contract.js DOMContentLoaded | static/js/orders/share-contract.js:440 |  |  |  |
-| share-view.js error | static/js/orders/share-view.js:31 |  |  |  |
-| share-view.js click | static/js/orders/share-view.js:52, static/js/orders/share-view.js:116, static/js/orders/share-view.js:149 |  |  |  |
-| share-view.js pageshow | static/js/orders/share-view.js:68 |  |  |  |
-| share-view.js DOMContentLoaded | static/js/orders/share-view.js:163 |  |  |  |
+| erp-share.js click | static/js/orders/erp-share.js:654 |  | frontend/share/contract-page.ts, frontend/share/drawing-page.ts 등 3곳 |  |
+| share-contract.js load | static/js/orders/share-contract.js:120 |  | frontend/share/contract-capture.ts |  |
+| share-contract.js error | static/js/orders/share-contract.js:121, static/js/orders/share-contract.js:394 |  | frontend/share/contract-capture.ts, frontend/share/contract-page.ts 등 3곳 |  |
+| share-contract.js click | static/js/orders/share-contract.js:404 |  | frontend/share/contract-page.ts, frontend/share/drawing-page.ts 등 3곳 |  |
+| share-contract.js resize | static/js/orders/share-contract.js:436 |  | frontend/share/contract-page.ts |  |
+| share-contract.js DOMContentLoaded | static/js/orders/share-contract.js:440 |  | frontend/share/contract-page.ts, frontend/share/drawing-page.ts |  |
+| share-view.js error | static/js/orders/share-view.js:31 |  | frontend/share/contract-capture.ts, frontend/share/contract-page.ts 등 3곳 |  |
+| share-view.js click | static/js/orders/share-view.js:52, static/js/orders/share-view.js:116, static/js/orders/share-view.js:149 |  | frontend/share/contract-page.ts, frontend/share/drawing-page.ts 등 3곳 |  |
+| share-view.js pageshow | static/js/orders/share-view.js:68 |  | frontend/share/drawing-page.ts |  |
+| share-view.js DOMContentLoaded | static/js/orders/share-view.js:163 |  | frontend/share/contract-page.ts, frontend/share/drawing-page.ts |  |
 | upload-progress.js progress | static/js/runtime/upload-progress.js:18 |  | 뺌: 공용 틀 · 로그인 몫 | 그 구역에서 확인 |
 | upload-progress.js load | static/js/runtime/upload-progress.js:25 |  | 뺌: 공용 틀 · 로그인 몫 | 그 구역에서 확인 |
 | upload-progress.js error | static/js/runtime/upload-progress.js:42 |  | 뺌: 공용 틀 · 로그인 몫 | 그 구역에서 확인 |
@@ -567,20 +567,20 @@
 | erp-order-shared.js button,a,input,select,textarea | static/js/orders/erp-order-shared.js:5703 |  | 뺌: 주문 몫 | 그 구역에서 확인 |
 | erp-order-shared.js [data-erp-measure-day-close] | static/js/orders/erp-order-shared.js:6061 |  | 뺌: 주문 몫 | 그 구역에서 확인 |
 | erp-order-shared.js .card[data-order-id] | static/js/orders/erp-order-shared.js:6271 |  | 뺌: 주문 몫 | 그 구역에서 확인 |
-| erp-share.js .erp-share-open-btn:not([data-tmf-share-open]) | static/js/orders/erp-share.js:657 |  |  |  |
-| erp-share.js .erp-share-sms-self-btn | static/js/orders/erp-share.js:662 |  |  |  |
-| erp-share.js #erp-share-create-btn | static/js/orders/erp-share.js:668 |  |  |  |
-| erp-share.js #erp-share-copy-btn | static/js/orders/erp-share.js:673 |  |  |  |
-| erp-share.js #erp-share-kakao-btn | static/js/orders/erp-share.js:678 |  |  |  |
-| erp-share.js #erp-share-sms-btn | static/js/orders/erp-share.js:683 |  |  |  |
-| erp-share.js #erp-share-alimtalk-btn | static/js/orders/erp-share.js:688 |  |  |  |
-| erp-share.js .erp-share-alimtalk-quick-btn | static/js/orders/erp-share.js:693 |  |  |  |
-| erp-share.js [data-share-history] | static/js/orders/erp-share.js:699 |  |  |  |
-| erp-share.js [data-share-history-open] | static/js/orders/erp-share.js:705 |  |  |  |
-| erp-share.js [data-share-revoke] | static/js/orders/erp-share.js:713 |  |  |  |
-| share-contract.js [data-share-copy] | static/js/orders/share-contract.js:405 |  |  |  |
-| share-contract.js [data-share-contract-save] | static/js/orders/share-contract.js:411 |  |  |  |
-| share-contract.js [data-share-print] | static/js/orders/share-contract.js:417 |  |  |  |
+| erp-share.js .erp-share-open-btn:not([data-tmf-share-open]) | static/js/orders/erp-share.js:657 |  | frontend/share/send-modal.ts |  |
+| erp-share.js .erp-share-sms-self-btn | static/js/orders/erp-share.js:662 |  | frontend/share/send-modal.ts |  |
+| erp-share.js #erp-share-create-btn | static/js/orders/erp-share.js:668 |  | frontend/share/send-modal.ts (erp-share-create-btn) |  |
+| erp-share.js #erp-share-copy-btn | static/js/orders/erp-share.js:673 |  | frontend/share/send-modal.ts (erp-share-copy-btn) |  |
+| erp-share.js #erp-share-kakao-btn | static/js/orders/erp-share.js:678 |  | frontend/share/send-modal.ts (erp-share-kakao-btn) |  |
+| erp-share.js #erp-share-sms-btn | static/js/orders/erp-share.js:683 |  | frontend/share/send-modal.ts (erp-share-sms-btn) |  |
+| erp-share.js #erp-share-alimtalk-btn | static/js/orders/erp-share.js:688 |  | frontend/share/send-modal.ts (erp-share-alimtalk-btn) |  |
+| erp-share.js .erp-share-alimtalk-quick-btn | static/js/orders/erp-share.js:693 |  | frontend/share/send-modal.ts |  |
+| erp-share.js [data-share-history] | static/js/orders/erp-share.js:699 |  | frontend/share/send-modal.ts |  |
+| erp-share.js [data-share-history-open] | static/js/orders/erp-share.js:705 |  | frontend/share/send-modal.ts |  |
+| erp-share.js [data-share-revoke] | static/js/orders/erp-share.js:713 |  | frontend/share/send-modal.ts |  |
+| share-contract.js [data-share-copy] | static/js/orders/share-contract.js:405 |  | frontend/share/contract-page.ts |  |
+| share-contract.js [data-share-contract-save] | static/js/orders/share-contract.js:411 |  | frontend/share/contract-page.ts |  |
+| share-contract.js [data-share-print] | static/js/orders/share-contract.js:417 |  | frontend/share/contract-page.ts |  |
 
 ## 화면 요소 (235)
 
@@ -638,18 +638,18 @@
 | erp-order-shared.js <div> data-erp-workers-lock 품목마다 다르게 정한 주문이에요. 출고표에서 고쳐 주세요 | static/js/orders/erp-order-shared.js:581 |  | 뺌: 주문 몫 | 그 구역에서 확인 |
 | erp-order-shared.js <input> class= | static/js/orders/erp-order-shared.js:1411, static/js/orders/erp-order-shared.js:1715, static/js/orders/erp-order-shared.js:2039, static/js/orders/erp-order-shared.js:2063, static/js/orders/erp-order-shared.js:2122, static/js/orders/erp-order-shared.js:2146, static/js/orders/erp-order-shared.js:2273, static/js/orders/erp-order-shared.js:3671, static/js/orders/erp-order-shared.js:3725, static/js/orders/erp-order-shared.js:3741, static/js/orders/erp-order-shared.js:3846, static/js/orders/erp-order-shared.js:4368, static/js/orders/erp-order-shared.js:6438 |  | 뺌: 주문 몫 | 그 구역에서 확인 |
 | erp-order-shared.js <button> class=list-group-item list-group-item-action | static/js/orders/erp-order-shared.js:3776 |  | 뺌: 주문 몫 | 그 구역에서 확인 |
-| erp-share.js <button> data-share-revoke= + item.share_id + 회수 | static/js/orders/erp-share.js:134 | type=button |  |  |
-| erp-share.js <button> data-share-history= + item.share_id + 고객이 본 내용 | static/js/orders/erp-share.js:139 | type=button |  |  |
-| erp-share.js <button> data-share-history-open= + row.snapshot_id + 그때 화면 보기 | static/js/orders/erp-share.js:169 | type=button |  |  |
-| erp-share.js <form> class= 조상이 없어 같은 name 이 문서 전체 * 한 묶음이 되고, 파싱 중 | static/js/orders/erp-share.js:621 |  |  |  |
-| share-contract.js <a> class= ` 의 href 로 지원하지 않아(WebKit 216918) 클릭해도 아 | static/js/orders/share-contract.js:158 |  |  |  |
-| share-contract.js <a> class= 로 저장이 실제로 되는 환경인가. */ function downloadS | static/js/orders/share-contract.js:194 |  |  |  |
-| share-contract.js <a> class= | static/js/orders/share-contract.js:196 |  |  |  |
-| share-contract.js <a> class= 만드는 중… | static/js/orders/share-contract.js:224 |  |  |  |
-| share-contract.js <textarea> class= | static/js/orders/share-contract.js:303 |  |  |  |
-| share-view.js <a> class= 저장도 시도한다. */ (function () { 'use strict' | static/js/orders/share-view.js:13 |  |  |  |
-| share-view.js <button> class= 의 **형제**라 지금 배선에서는 lightbox 로 이벤트가 // 새지 | static/js/orders/share-view.js:144 |  |  |  |
-| share-view.js <a> data-share-sheet-label | static/js/orders/share-view.js:104 |  |  |  |
+| erp-share.js <button> data-share-revoke= + item.share_id + 회수 | static/js/orders/erp-share.js:134 | type=button | frontend/share/send-list.ts, frontend/share/send-modal.ts |  |
+| erp-share.js <button> data-share-history= + item.share_id + 고객이 본 내용 | static/js/orders/erp-share.js:139 | type=button | frontend/share/send-list.ts, frontend/share/send-modal.ts |  |
+| erp-share.js <button> data-share-history-open= + row.snapshot_id + 그때 화면 보기 | static/js/orders/erp-share.js:169 | type=button | frontend/share/send-list.ts, frontend/share/send-modal.ts |  |
+| erp-share.js <form> class= 조상이 없어 같은 name 이 문서 전체 * 한 묶음이 되고, 파싱 중 | static/js/orders/erp-share.js:621 |  | 없앰: 옛 설명글에 적힌 글자라 화면에 나오지 않음 | 코드를 읽어 확인 |
+| share-contract.js <a> class= ` 의 href 로 지원하지 않아(WebKit 216918) 클릭해도 아 | static/js/orders/share-contract.js:158 |  | 없앰: 옛 설명글에 적힌 글자라 화면에 나오지 않음 | 코드를 읽어 확인 |
+| share-contract.js <a> class= 로 저장이 실제로 되는 환경인가. */ function downloadS | static/js/orders/share-contract.js:194 |  | 없앰: 옛 설명글에 적힌 글자라 화면에 나오지 않음 | 코드를 읽어 확인 |
+| share-contract.js <a> class= | static/js/orders/share-contract.js:196 |  | frontend/share/contract-save.ts (createElement) |  |
+| share-contract.js <a> class= 만드는 중… | static/js/orders/share-contract.js:224 |  | frontend/share/contract-save.ts (createElement) |  |
+| share-contract.js <textarea> class= | static/js/orders/share-contract.js:303 |  | frontend/share/contract-page.ts (createElement) |  |
+| share-view.js <a> class= 저장도 시도한다. */ (function () { 'use strict' | static/js/orders/share-view.js:13 |  | 없앰: 옛 설명글에 적힌 글자라 화면에 나오지 않음 | 코드를 읽어 확인 |
+| share-view.js <button> class= 의 **형제**라 지금 배선에서는 lightbox 로 이벤트가 // 새지 | static/js/orders/share-view.js:144 |  | 없앰: 옛 설명글에 적힌 글자라 화면에 나오지 않음 | 코드를 읽어 확인 |
+| share-view.js <a> data-share-sheet-label | static/js/orders/share-view.js:104 |  | frontend/share/drawing-page.ts |  |
 | save-image.js <a> class= | static/js/runtime/save-image.js:30 |  | 뺌: 공용 틀 · 로그인 몫 | 그 구역에서 확인 |
 | storage_dashboard.html <a> href={{ url_for('order_pages.add_order') }} | templates/admin/storage_dashboard.html:33 |  | 뺌: 주문 몫 | 그 구역에서 확인 |
 | storage_dashboard.html <form> action={{ url_for('storage_dashboard.storage_dashboard') }} | templates/admin/storage_dashboard.html:43 |  | 뺌: 주문 몫 | 그 구역에서 확인 |
@@ -661,15 +661,15 @@
 | storage_dashboard.html <select> data-order-id={{ order.id }} | templates/admin/storage_dashboard.html:97, templates/admin/storage_dashboard.html:185, templates/admin/storage_dashboard.html:260 |  | 뺌: 주문 몫 | 그 구역에서 확인 |
 | storage_dashboard.html <input> data-order-id={{ order.id }} | templates/admin/storage_dashboard.html:105, templates/admin/storage_dashboard.html:177, templates/admin/storage_dashboard.html:193, templates/admin/storage_dashboard.html:268 | type=date | 뺌: 주문 몫 | 그 구역에서 확인 |
 | storage_dashboard.html <a> href={{ url_for('order_edit.edit_order', order_id=order.id, return_to='storage_dashboard') }} 수정 | templates/admin/storage_dashboard.html:110, templates/admin/storage_dashboard.html:198, templates/admin/storage_dashboard.html:273 |  | 뺌: 주문 몫 | 그 구역에서 확인 |
-| erp_share_modal.html <button> data-bs-dismiss=modal 닫기 | templates/orders/partials/erp_share_modal.html:12, templates/orders/partials/erp_share_modal.html:67 | type=button |  |  |
-| erp_share_modal.html <input> id=erp-share-kind-drawing | templates/orders/partials/erp_share_modal.html:19 | type=radio |  |  |
-| erp_share_modal.html <input> id=erp-share-kind-estimate | templates/orders/partials/erp_share_modal.html:24 | type=radio |  |  |
-| erp_share_modal.html <button> id=erp-share-create-btn | templates/orders/partials/erp_share_modal.html:29 | type=button |  |  |
-| erp_share_modal.html <input> id=erp-share-url | templates/orders/partials/erp_share_modal.html:34 | type=text |  |  |
-| erp_share_modal.html <button> id=erp-share-copy-btn 공유 주소를 클립보드에 복사합니다 | templates/orders/partials/erp_share_modal.html:38 | type=button |  |  |
-| erp_share_modal.html <button> id=erp-share-kakao-btn 카카오톡으로 열람 링크를 공유합니다 | templates/orders/partials/erp_share_modal.html:42 | type=button |  |  |
-| erp_share_modal.html <button> id=erp-share-sms-btn 고객 휴대폰으로 열람 링크를 문자(LMS)로 보냅니다 | templates/orders/partials/erp_share_modal.html:46 | type=button |  |  |
-| erp_share_modal.html <button> id=erp-share-alimtalk-btn 고객 휴대폰으로 알림톡을 보냅니다 (실패 시 자동으로 문자 대체발송) | templates/orders/partials/erp_share_modal.html:51 | type=button |  |  |
+| erp_share_modal.html <button> data-bs-dismiss=modal 닫기 | templates/orders/partials/erp_share_modal.html:12, templates/orders/partials/erp_share_modal.html:67 | type=button | templates/share/send_modal.html |  |
+| erp_share_modal.html <input> id=erp-share-kind-drawing | templates/orders/partials/erp_share_modal.html:19 | type=radio | templates/share/send_modal.html |  |
+| erp_share_modal.html <input> id=erp-share-kind-estimate | templates/orders/partials/erp_share_modal.html:24 | type=radio | templates/share/send_modal.html |  |
+| erp_share_modal.html <button> id=erp-share-create-btn | templates/orders/partials/erp_share_modal.html:29 | type=button | templates/share/send_modal.html |  |
+| erp_share_modal.html <input> id=erp-share-url | templates/orders/partials/erp_share_modal.html:34 | type=text | templates/share/send_modal.html |  |
+| erp_share_modal.html <button> id=erp-share-copy-btn 공유 주소를 클립보드에 복사합니다 | templates/orders/partials/erp_share_modal.html:38 | type=button | templates/share/send_modal.html |  |
+| erp_share_modal.html <button> id=erp-share-kakao-btn 카카오톡으로 열람 링크를 공유합니다 | templates/orders/partials/erp_share_modal.html:42 | type=button | templates/share/send_modal.html |  |
+| erp_share_modal.html <button> id=erp-share-sms-btn 고객 휴대폰으로 열람 링크를 문자(LMS)로 보냅니다 | templates/orders/partials/erp_share_modal.html:46 | type=button | templates/share/send_modal.html |  |
+| erp_share_modal.html <button> id=erp-share-alimtalk-btn 고객 휴대폰으로 알림톡을 보냅니다 (실패 시 자동으로 문자 대체발송) | templates/orders/partials/erp_share_modal.html:51 | type=button | templates/share/send_modal.html |  |
 | erp_mobile_bottom_nav.html <a> data-foms-nav-id={{ item.id }} | templates/partials/shared/erp_mobile_bottom_nav.html:3 |  | 뺌: 공용 틀 · 로그인 몫 | 그 구역에서 확인 |
 | erp_mobile_bottom_nav.html <a> href={{ url_for('wdcalculator.wdcalculator') }} aria-label=가구 견적 계산기 가구 견적 계산기 | templates/partials/shared/erp_mobile_bottom_nav.html:14 |  | 뺌: 공용 틀 · 로그인 몫 | 그 구역에서 확인 |
 | erp_mobile_bottom_nav.html <button> data-bs-toggle=offcanvas 더보기 메뉴 | templates/partials/shared/erp_mobile_bottom_nav.html:21 | type=button | 뺌: 공용 틀 · 로그인 몫 | 그 구역에서 확인 |
@@ -859,8 +859,8 @@
 | erp-order-shared.js data-erp-free-input-text-bound | static/js/orders/erp-order-shared.js:4367 |  | 뺌: 주문 몫 | 그 구역에서 확인 |
 | erp-order-shared.js data-erp-ready | static/js/orders/erp-order-shared.js:6311 |  | 뺌: 주문 몫 | 그 구역에서 확인 |
 | erp-order-shared.js data-erp-order-mounted | static/js/orders/erp-order-shared.js:6359 |  | 뺌: 주문 몫 | 그 구역에서 확인 |
-| share-contract.js data-share-copy-busy | static/js/orders/share-contract.js:353 |  |  |  |
-| share-view.js data-share-sheet-label | static/js/orders/share-view.js:114 |  |  |  |
+| share-contract.js data-share-copy-busy | static/js/orders/share-contract.js:353 |  | frontend/share/contract-page.ts |  |
+| share-view.js data-share-sheet-label | static/js/orders/share-view.js:114 |  | frontend/share/drawing-page.ts |  |
 
 ## JS 부르는 주소 (35)
 
@@ -890,13 +890,13 @@
 | erp-order-shared.js /api/erp/measurement/summary | static/js/orders/erp-order-shared.js:6119 |  | 뺌: 주문 몫 | 그 구역에서 확인 |
 | erp-order-shared.js /erp/dashboard/construction-day-counts?month= | static/js/orders/erp-order-shared.js:6383 |  | 뺌: 주문 몫 | 그 구역에서 확인 |
 | erp-order-shared.js /api/channel/push-manual | static/js/orders/erp-order-shared.js:6627 |  | 뺌: 주문 몫 | 그 구역에서 확인 |
-| erp-share.js /api/share/history/ | static/js/orders/erp-share.js:186, static/js/orders/erp-share.js:709 |  |  |  |
-| erp-share.js /api/share/list/ | static/js/orders/erp-share.js:228 |  |  |  |
-| erp-share.js /api/share/create/ | static/js/orders/erp-share.js:275, static/js/orders/erp-share.js:464, static/js/orders/erp-share.js:529 |  |  |  |
-| erp-share.js /api/share/send-sms/ | static/js/orders/erp-share.js:404 |  |  |  |
-| erp-share.js /api/share/send-alimtalk/ | static/js/orders/erp-share.js:540, static/js/orders/erp-share.js:576 |  |  |  |
-| erp-share.js /api/share/revoke/ | static/js/orders/erp-share.js:601 |  |  |  |
-| erp-share.js /page | static/js/orders/erp-share.js:710 |  |  |  |
+| erp-share.js /api/share/history/ | static/js/orders/erp-share.js:186, static/js/orders/erp-share.js:709 |  | frontend/share/send-list.ts, frontend/share/send-modal.ts |  |
+| erp-share.js /api/share/list/ | static/js/orders/erp-share.js:228 |  | frontend/share/send-list.ts |  |
+| erp-share.js /api/share/create/ | static/js/orders/erp-share.js:275, static/js/orders/erp-share.js:464, static/js/orders/erp-share.js:529 |  | frontend/share/send-create.ts, frontend/share/send-message.ts |  |
+| erp-share.js /api/share/send-sms/ | static/js/orders/erp-share.js:404 |  | frontend/share/send-message.ts (send-) |  |
+| erp-share.js /api/share/send-alimtalk/ | static/js/orders/erp-share.js:540, static/js/orders/erp-share.js:576 |  | frontend/share/send-message.ts (send-) |  |
+| erp-share.js /api/share/revoke/ | static/js/orders/erp-share.js:601 |  | frontend/share/send-list.ts |  |
+| erp-share.js /page | static/js/orders/erp-share.js:710 |  | frontend/share/send-modal.ts |  |
 | save-image.js /api/files/image-handoff?name= | static/js/runtime/save-image.js:41 |  | 뺌: 공용 틀 · 로그인 몫 | 그 구역에서 확인 |
 | upload-progress.js /api/upload/session/batch | static/js/runtime/upload-progress.js:399 |  | 뺌: 공용 틀 · 로그인 몫 | 그 구역에서 확인 |
 | upload-progress.js /api/orders/ | static/js/runtime/upload-progress.js:464, static/js/runtime/upload-progress.js:472, static/js/runtime/upload-progress.js:515, static/js/runtime/upload-progress.js:574 |  | 뺌: 공용 틀 · 로그인 몫 | 그 구역에서 확인 |
@@ -908,7 +908,7 @@
 |---|---|---|---|---|
 | erp-order-shared.js foms:erp-structured-loaded | static/js/orders/erp-order-shared.js:2413 |  | 뺌: 주문 몫 | 그 구역에서 확인 |
 | erp-order-shared.js foms:change-reason-required | static/js/orders/erp-order-shared.js:3535 |  | 뺌: 주문 몫 | 그 구역에서 확인 |
-| erp-share.js foms:share-trace-update | static/js/orders/erp-share.js:510 |  |  |  |
+| erp-share.js foms:share-trace-update | static/js/orders/erp-share.js:510 |  | frontend/share/send-message.ts (share-trace-update) |  |
 
 ## JS 기억해 두는 값 (1)
 
@@ -920,7 +920,7 @@
 
 | 이름 | 옛 위치 | 자세히 | 새 위치 | 확인 |
 |---|---|---|---|---|
-| erp_share_modal.html data-share-logo-url | templates/orders/partials/erp_share_modal.html | {{ url_for('static', filename='images/lahom-logo.png', _external=True) }} |  |  |
+| erp_share_modal.html data-share-logo-url | templates/orders/partials/erp_share_modal.html | {{ url_for('static', filename='images/lahom-logo.png', _external=True) }} | templates/share/send_modal.html |  |
 | erp_mobile_queue_card_v2.html data-foms-erp-attachment-view-url | templates/partials/shared/erp_mobile_queue_card_v2.html | {{ url }} | 뺌: 공용 틀 · 로그인 몫 | 그 구역에서 확인 |
 | erp_mobile_queue_card_v2.html data-foms-erp-attachment-download-url | templates/partials/shared/erp_mobile_queue_card_v2.html | {{ url }} | 뺌: 공용 틀 · 로그인 몫 | 그 구역에서 확인 |
 | erp_mobile_shell_header.html data-foms-shell-back-href | templates/partials/shared/erp_mobile_shell_header.html | {{ mobile_shell_back_href }} | 뺌: 공용 틀 · 로그인 몫 | 그 구역에서 확인 |
@@ -933,11 +933,11 @@
 
 | 이름 | 옛 위치 | 자세히 | 새 위치 | 확인 |
 |---|---|---|---|---|
-| USE_DIRECT_UPLOAD | foms/api/files/blueprint.py |  |  |  |
+| USE_DIRECT_UPLOAD | foms/api/files/blueprint.py |  | 없앰: 첨부 주소는 이 값을 읽지 않음. 화면에 넘기는 값은 context_processors.py 가 따로 읽음 | 코드를 읽어 확인 |
 | FOMS_CPU_OFFLOAD | foms/services/files/cpu_offload.py |  | 뺌: 공용 틀 · 로그인 몫 | 그 구역에서 확인 |
-| REDIS_URL | foms/services/image_handoff.py |  |  |  |
-| ORDER_ATTACHMENT_THUMBNAIL_WORKERS | foms/services/order_attachment_thumbnail.py |  |  |  |
-| FOMS_SHARE_TOKEN_DAYS | foms/services/order_share.py |  |  |  |
+| REDIS_URL | foms/services/image_handoff.py |  | 뺌: 새 코드도 옛 image_handoff.py 가 연 연결을 함께 씀 | 옛 코드를 지울 때 옮긴다 |
+| ORDER_ATTACHMENT_THUMBNAIL_WORKERS | foms/services/order_attachment_thumbnail.py |  | 뺌: 새 코드도 옛 order_attachment_thumbnail.py 의 일꾼 줄을 함께 씀 | 옛 코드를 지울 때 옮긴다 |
+| FOMS_SHARE_TOKEN_DAYS | foms/services/order_share.py |  | foms/areas/share/service/token.py (FOMS_SHARE_TOKEN_DAYS) | 시험으로 확인 |
 | R2_ACCOUNT_ID | foms/services/storage.py |  | 뺌: 공용 틀 · 로그인 몫 | 그 구역에서 확인 |
 | R2_ACCESS_KEY_ID | foms/services/storage.py |  | 뺌: 공용 틀 · 로그인 몫 | 그 구역에서 확인 |
 | R2_SECRET_ACCESS_KEY | foms/services/storage.py |  | 뺌: 공용 틀 · 로그인 몫 | 그 구역에서 확인 |
@@ -958,20 +958,20 @@
 
 | 이름 | 옛 위치 | 자세히 | 새 위치 | 확인 |
 |---|---|---|---|---|
-| orders.id | foms/api/files/direct_upload.py, foms/api/files/order_routes.py, foms/api/files/routes.py, foms/api/files/search.py, foms/api/share.py, foms/services/files/legacy_attachment_audit.py, foms/services/order_attachment_heic.py, foms/services/order_storage_cleanup.py, foms/services/orders/share_bundle_send.py, foms/services/orders/share_send_variables.py, foms/services/orders/upload_ticket.py, foms/services/share_consult.py, foms/services/storage_delete_handler.py, foms/web/admin/storage.py |  | foms/areas/attachments/routes/direct_upload.py, foms/areas/attachments/routes/edit.py 등 16곳 |  |
-| order_attachments.id | foms/api/files/direct_upload.py, foms/api/files/order_routes.py, foms/api/files/routes.py, foms/api/files/search.py, foms/api/share.py, foms/services/files/legacy_attachment_audit.py, foms/services/order_attachment_heic.py, foms/services/order_attachment_thumbnail.py, foms/services/order_storage_cleanup.py, foms/services/orders/upload_ticket.py |  | foms/areas/attachments/routes/edit.py, foms/areas/attachments/routes/remove.py 등 7곳 |  |
+| orders.id | foms/api/files/direct_upload.py, foms/api/files/order_routes.py, foms/api/files/routes.py, foms/api/files/search.py, foms/api/share.py, foms/services/files/legacy_attachment_audit.py, foms/services/order_attachment_heic.py, foms/services/order_storage_cleanup.py, foms/services/orders/share_bundle_send.py, foms/services/orders/share_send_variables.py, foms/services/orders/upload_ticket.py, foms/services/share_consult.py, foms/services/storage_delete_handler.py, foms/web/admin/storage.py |  | foms/areas/attachments/queries/upload.py, foms/areas/attachments/routes/common.py 등 11곳 |  |
+| order_attachments.id | foms/api/files/direct_upload.py, foms/api/files/order_routes.py, foms/api/files/routes.py, foms/api/files/search.py, foms/api/share.py, foms/services/files/legacy_attachment_audit.py, foms/services/order_attachment_heic.py, foms/services/order_attachment_thumbnail.py, foms/services/order_storage_cleanup.py, foms/services/orders/upload_ticket.py |  | foms/areas/attachments/queries/upload.py, foms/areas/attachments/routes/common.py 등 7곳 |  |
 | order_attachments.order_id | foms/api/files/direct_upload.py, foms/api/files/order_routes.py, foms/api/files/routes.py, foms/api/files/search.py, foms/api/share.py, foms/services/attachment_sort.py, foms/services/files/legacy_attachment_audit.py, foms/services/order_attachment_heic.py, foms/services/order_draft_attachments.py, foms/services/order_storage_cleanup.py, foms/services/orders/upload_ticket.py |  | foms/areas/attachments/routes/direct_upload.py, foms/areas/attachments/routes/edit.py 등 10곳 |  |
-| order_attachments.filename | foms/api/files/direct_upload.py, foms/api/files/order_routes.py, foms/api/files/search.py, foms/api/share.py, foms/services/order_attachment_heic.py, foms/services/order_draft_attachments.py, foms/services/orders/upload_ticket.py |  | foms/areas/attachments/routes/direct_upload.py, foms/areas/attachments/routes/search.py 등 4곳 |  |
-| order_attachments.file_type | foms/api/files/direct_upload.py, foms/api/files/order_routes.py, foms/api/files/search.py, foms/services/order_attachment_heic.py, foms/services/order_draft_attachments.py, foms/services/orders/upload_ticket.py |  | foms/areas/attachments/routes/direct_upload.py, foms/areas/attachments/routes/search.py 등 4곳 |  |
-| order_attachments.category | foms/api/files/direct_upload.py, foms/api/files/order_routes.py, foms/api/files/search.py, foms/api/share.py, foms/services/attachment_sort.py, foms/services/order_attachment_heic.py, foms/services/order_draft_attachments.py, foms/services/orders/upload_ticket.py |  | foms/areas/attachments/routes/direct_upload.py, foms/areas/attachments/routes/edit.py 등 8곳 |  |
-| order_attachments.item_index | foms/api/files/direct_upload.py, foms/api/files/order_routes.py, foms/api/files/search.py, foms/services/order_draft_attachments.py, foms/services/orders/upload_ticket.py |  | foms/areas/attachments/routes/direct_upload.py, foms/areas/attachments/routes/listing.py 등 4곳 |  |
-| order_attachments.as_log_id | foms/api/files/direct_upload.py, foms/api/files/order_routes.py, foms/services/attachment_sort.py |  | foms/areas/attachments/routes/direct_upload.py, foms/areas/attachments/routes/edit.py 등 4곳 |  |
-| order_attachments.sort_order | foms/api/files/direct_upload.py, foms/api/files/order_routes.py, foms/services/attachment_sort.py |  | foms/areas/attachments/routes/direct_upload.py, foms/areas/attachments/routes/upload.py 등 3곳 |  |
-| order_attachments.as_kind | foms/api/files/direct_upload.py, foms/api/files/order_routes.py |  | foms/areas/attachments/routes/direct_upload.py, foms/areas/attachments/routes/upload.py |  |
-| order_attachments.file_size | foms/api/files/direct_upload.py, foms/api/files/order_routes.py, foms/api/files/search.py, foms/services/order_attachment_heic.py, foms/services/order_draft_attachments.py, foms/services/orders/upload_ticket.py |  | foms/areas/attachments/routes/direct_upload.py, foms/areas/attachments/routes/upload.py 등 3곳 |  |
-| order_attachments.storage_key | foms/api/files/direct_upload.py, foms/api/files/order_routes.py, foms/api/files/routes.py, foms/api/files/search.py, foms/api/share.py, foms/services/order_attachment_heic.py, foms/services/order_draft_attachments.py, foms/services/order_storage_cleanup.py, foms/services/orders/upload_ticket.py |  | foms/areas/attachments/routes/direct_upload.py, foms/areas/attachments/routes/upload.py 등 5곳 |  |
-| order_attachments.thumbnail_key | foms/api/files/direct_upload.py, foms/api/files/order_routes.py, foms/api/files/routes.py, foms/api/files/search.py, foms/services/files/legacy_attachment_audit.py, foms/services/order_attachment_heic.py, foms/services/order_attachment_thumbnail.py, foms/services/order_draft_attachments.py, foms/services/order_storage_cleanup.py, foms/services/orders/upload_ticket.py |  | foms/areas/attachments/routes/direct_upload.py, foms/areas/attachments/service/order_cleanup.py 등 4곳 |  |
-| order_attachments.user_id | foms/api/files/direct_upload.py, foms/api/files/order_routes.py, foms/api/files/routes.py, foms/api/files/search.py, foms/api/share.py, foms/services/order_draft_attachments.py, foms/services/orders/upload_ticket.py |  | foms/areas/attachments/routes/direct_upload.py, foms/areas/attachments/routes/upload.py 등 3곳 |  |
+| order_attachments.filename | foms/api/files/direct_upload.py, foms/api/files/order_routes.py, foms/api/files/search.py, foms/api/share.py, foms/services/order_attachment_heic.py, foms/services/order_draft_attachments.py, foms/services/orders/upload_ticket.py |  | foms/areas/attachments/service/listing.py, foms/areas/attachments/service/upload.py 등 3곳 |  |
+| order_attachments.file_type | foms/api/files/direct_upload.py, foms/api/files/order_routes.py, foms/api/files/search.py, foms/services/order_attachment_heic.py, foms/services/order_draft_attachments.py, foms/services/orders/upload_ticket.py |  | foms/areas/attachments/service/listing.py, foms/areas/attachments/service/upload.py 등 3곳 |  |
+| order_attachments.category | foms/api/files/direct_upload.py, foms/api/files/order_routes.py, foms/api/files/search.py, foms/api/share.py, foms/services/attachment_sort.py, foms/services/order_attachment_heic.py, foms/services/order_draft_attachments.py, foms/services/orders/upload_ticket.py |  | foms/areas/attachments/schemas/sort.py, foms/areas/attachments/service/edit.py 등 6곳 |  |
+| order_attachments.item_index | foms/api/files/direct_upload.py, foms/api/files/order_routes.py, foms/api/files/search.py, foms/services/order_draft_attachments.py, foms/services/orders/upload_ticket.py |  | foms/areas/attachments/service/listing.py, foms/areas/attachments/service/upload.py 등 3곳 |  |
+| order_attachments.as_log_id | foms/api/files/direct_upload.py, foms/api/files/order_routes.py, foms/services/attachment_sort.py |  | foms/areas/attachments/schemas/sort.py, foms/areas/attachments/service/edit.py 등 3곳 |  |
+| order_attachments.sort_order | foms/api/files/direct_upload.py, foms/api/files/order_routes.py, foms/services/attachment_sort.py |  | foms/areas/attachments/schemas/sort.py, foms/areas/attachments/service/upload.py |  |
+| order_attachments.as_kind | foms/api/files/direct_upload.py, foms/api/files/order_routes.py |  | foms/areas/attachments/service/upload.py |  |
+| order_attachments.file_size | foms/api/files/direct_upload.py, foms/api/files/order_routes.py, foms/api/files/search.py, foms/services/order_attachment_heic.py, foms/services/order_draft_attachments.py, foms/services/orders/upload_ticket.py |  | foms/areas/attachments/service/upload.py, foms/areas/attachments/service/upload_ticket.py |  |
+| order_attachments.storage_key | foms/api/files/direct_upload.py, foms/api/files/order_routes.py, foms/api/files/routes.py, foms/api/files/search.py, foms/api/share.py, foms/services/order_attachment_heic.py, foms/services/order_draft_attachments.py, foms/services/order_storage_cleanup.py, foms/services/orders/upload_ticket.py |  | foms/areas/attachments/queries/upload.py, foms/areas/attachments/service/order_cleanup.py 등 5곳 |  |
+| order_attachments.thumbnail_key | foms/api/files/direct_upload.py, foms/api/files/order_routes.py, foms/api/files/routes.py, foms/api/files/search.py, foms/services/files/legacy_attachment_audit.py, foms/services/order_attachment_heic.py, foms/services/order_attachment_thumbnail.py, foms/services/order_draft_attachments.py, foms/services/order_storage_cleanup.py, foms/services/orders/upload_ticket.py |  | foms/areas/attachments/service/order_cleanup.py, foms/areas/attachments/service/upload_ticket.py 등 3곳 |  |
+| order_attachments.user_id | foms/api/files/direct_upload.py, foms/api/files/order_routes.py, foms/api/files/routes.py, foms/api/files/search.py, foms/api/share.py, foms/services/order_draft_attachments.py, foms/services/orders/upload_ticket.py |  | foms/areas/attachments/service/upload.py, foms/areas/attachments/service/upload_ticket.py |  |
 | domain_side_effect_outbox.id | foms/api/files/order_routes.py, foms/services/orders/share_bundle_send.py, foms/services/storage_delete_handler.py |  | foms/areas/share/service/bundle_send.py |  |
 | domain_side_effect_outbox.source_domain | foms/api/files/order_routes.py, foms/services/orders/share_bundle_send.py, foms/services/storage_delete_handler.py |  | foms/areas/attachments/service/purge.py, foms/areas/attachments/service/storage_delete.py 등 3곳 |  |
 | domain_side_effect_outbox.effect_type | foms/api/files/order_routes.py, foms/services/orders/share_bundle_send.py |  | foms/areas/attachments/service/purge.py, foms/areas/share/service/bundle_send.py |  |
@@ -979,14 +979,14 @@
 | domain_side_effect_outbox.dedupe_key | foms/api/files/order_routes.py, foms/services/orders/share_bundle_send.py |  | foms/areas/attachments/service/purge.py, foms/areas/share/service/bundle_send.py |  |
 | domain_side_effect_outbox.status | foms/api/files/order_routes.py, foms/services/orders/share_bundle_send.py |  | foms/areas/share/service/bundle_send.py |  |
 | domain_side_effect_outbox.available_at | foms/api/files/order_routes.py |  | foms/areas/attachments/service/purge.py |  |
-| domain_side_effect_outbox.created_at | foms/api/files/order_routes.py |  |  |  |
-| orders.status | foms/api/files/order_routes.py, foms/api/files/search.py, foms/api/share.py, foms/services/orders/share_bundle_send.py, foms/web/admin/storage.py |  | foms/areas/attachments/routes/search.py |  |
-| orders.deleted_at | foms/api/files/order_routes.py, foms/api/files/routes.py, foms/api/files/search.py, foms/services/order_attachment_heic.py |  | foms/areas/attachments/routes/search.py |  |
-| orders.created_at | foms/api/files/order_routes.py, foms/api/files/search.py, foms/api/share.py, foms/services/order_attachment_heic.py, foms/services/orders/upload_ticket.py |  | foms/areas/attachments/routes/listing.py, foms/areas/attachments/routes/search.py 등 8곳 |  |
+| domain_side_effect_outbox.created_at | foms/api/files/order_routes.py |  | 없앰: 옛 코드도 이 칸을 읽지 않음(주문 기록의 created_at 을 잘못 읽은 줄) | 코드를 읽어 확인 |
+| orders.status | foms/api/files/order_routes.py, foms/api/files/search.py, foms/api/share.py, foms/services/orders/share_bundle_send.py, foms/web/admin/storage.py |  | foms/areas/attachments/service/listing.py |  |
+| orders.deleted_at | foms/api/files/order_routes.py, foms/api/files/routes.py, foms/api/files/search.py, foms/services/order_attachment_heic.py |  | foms/areas/attachments/service/listing.py |  |
+| orders.created_at | foms/api/files/order_routes.py, foms/api/files/search.py, foms/api/share.py, foms/services/order_attachment_heic.py, foms/services/orders/upload_ticket.py |  | foms/areas/attachments/service/events.py, foms/areas/attachments/service/heic.py 등 7곳 |  |
 | orders.structured_data | foms/api/files/order_routes.py, foms/api/share.py, foms/services/order_attachment_heic.py, foms/services/order_storage_cleanup.py, foms/services/orders/share_bundle_send.py, foms/services/orders/share_send_variables.py, foms/services/share_consult.py, foms/services/storage_delete_handler.py |  | foms/areas/attachments/service/order_cleanup.py |  |
-| order_attachments.created_at | foms/api/files/order_routes.py, foms/api/files/search.py, foms/api/share.py, foms/services/order_attachment_heic.py, foms/services/orders/upload_ticket.py |  | foms/areas/attachments/routes/listing.py, foms/areas/attachments/routes/search.py |  |
+| order_attachments.created_at | foms/api/files/order_routes.py, foms/api/files/search.py, foms/api/share.py, foms/services/order_attachment_heic.py, foms/services/orders/upload_ticket.py |  | foms/areas/attachments/service/listing.py |  |
 | order_attachments.deleted_at | foms/api/files/order_routes.py, foms/api/files/routes.py, foms/api/files/search.py, foms/services/attachment_visibility.py, foms/services/order_attachment_heic.py |  | foms/areas/files/service/access.py |  |
-| order_attachments.deleted_by_user_id | foms/api/files/order_routes.py |  | foms/areas/attachments/routes/remove.py |  |
+| order_attachments.deleted_by_user_id | foms/api/files/order_routes.py |  | foms/areas/attachments/service/remove.py |  |
 | order_events.id | foms/api/files/order_routes.py, foms/api/share.py, foms/services/order_attachment_heic.py, foms/services/orders/share_bundle_send.py, foms/services/share_consult.py, foms/web/admin/storage.py |  | foms/areas/attachments/service/purge.py, foms/areas/share/service/consult.py 등 5곳 |  |
 | order_events.order_id | foms/api/files/order_routes.py, foms/api/share.py, foms/services/order_attachment_heic.py, foms/services/orders/share_bundle_send.py, foms/services/share_consult.py, foms/web/admin/storage.py |  | foms/areas/attachments/service/events.py, foms/areas/attachments/service/heic.py 등 9곳 |  |
 | order_events.event_type | foms/api/files/order_routes.py, foms/api/share.py, foms/services/order_attachment_heic.py, foms/services/orders/share_bundle_send.py, foms/services/share_consult.py, foms/web/admin/storage.py |  | foms/areas/attachments/service/events.py, foms/areas/attachments/service/heic.py 등 9곳 |  |
