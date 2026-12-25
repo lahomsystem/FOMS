@@ -83,6 +83,10 @@
 - 확인: `npx tsc --noEmit`, `npx vitest run tests/frontend/drawing_detail`, `npm run build`, `clean_area.py drawing_detail`, `moved_same.py drawing_detail --tables tools/qa/moves/drawing --kind ts`(까닭은 `R19-d2d.by_hand.json`, indent 1), 틀린 사본(60~100곳, 고친 파일에 맞는 시험 파일만 돌려 가볍게. 시험이나 코드를 고쳤으면 그 파일 몫은 다시 돌린다).
 - `dist` 로 만든 파일은 옮겨 담지 않는다. 사본이 늘 돌아가는 상태가 되게 작게 고치고 `/tmp/r19-d2d-memo.md` 에 한 것과 남은 것을 그때그때 적는다(10분마다 총괄이 사본을 옮겨 올린다). 초안 파일을 저장소 안에 두지 않는다.
 
+## 일꾼 메모 r3c
+
+- [시작] 사본 만들고 옛 스크립트를 읽었다. 옛것은 __FOMS_DRAWING_GALLERY_BOUND 로 문서에 한 번만 묶이므로 shared 로 만든다.
+
 ## 작업 r3c — 작업실 태블릿 갤러리 스크립트 옮기기(화면)
 사본: `git clone -q --shared -b clean/drawing /home/user/FOMS /tmp/r19-r3c`, `node_modules` 는 `/home/user/FOMS/node_modules` 를 링크로 건다(옮길 때 뺀다).
 대상: (455줄) `static/js/foms/tablet-drawing-gallery.js` → `frontend/drawing_workbench/list/tablet-gallery*.ts`(크기 고르기 · 고르기 막대 · 전달 · 누르기 · 시작으로 나눈다)(300줄을 넘거나 덩어리가 크면 더 나눈다. 시작 파일은 `…-main.ts`). 표는 `tools/qa/moves/drawing/R19-r3.json` 에서 이 파일 몫만 떼어 `R19-r3c.json` 으로 만들고, `R19-r3.json` 에는 `tablet-drawing-review.js` 를 남긴다. `about` 은 쉬운 한글로 적는다.
