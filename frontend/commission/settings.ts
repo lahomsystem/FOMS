@@ -86,7 +86,7 @@ class SettingsScreen {
   /** 저장하고 받은 목록을 돌려준다. 저장하지 못했으면 까닭을 보이고 null 을 돌려준다. */
   private async save(url: string, payload: object): Promise<Settings | null> {
     this.say(SAVING);
-    const answer = await saveSettings(url, { ...payload, version: this.settings.version });
+    const answer = await saveSettings(url, payload);
     if (answer.ok) return answer.settings;
     this.say(answer.message, true);
     if (answer.stale) void this.reload(false);
@@ -94,7 +94,7 @@ class SettingsScreen {
   }
 
   private async savePerson(): Promise<void> {
-    const profile = this.person?.read() ?? '';
+    const profile = this.person?.read(this.settings.version) ?? '';
     if (typeof profile === 'string') {
       this.say(profile, true);
       return;
@@ -116,7 +116,9 @@ class SettingsScreen {
       this.say(rates, true);
       return;
     }
-    const saved = await this.save(`${this.url}/${this.selected}/rates`, { ...rates, effective_month: month });
+    const saved = await this.save(`${this.url}/${this.selected}/rates`, {
+      ...rates, effective_month: month, version: this.settings.version,
+    });
     if (!saved) return;
     form.reset();
     this.take(saved);

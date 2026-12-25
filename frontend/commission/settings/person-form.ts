@@ -19,6 +19,7 @@ export interface PersonPayload {
   start_month: string;
   tax_type: string;
   active: boolean;
+  version: number;
   rate?: Rate & { effective_month?: string };
 }
 
@@ -64,7 +65,7 @@ export class PersonForm {
   }
 
   /** 저장할 내용을 읽는다. 덜 적었으면 직원에게 보일 글을 돌려준다. 요율은 새로 넣을 때만 함께 보낸다. */
-  read(): PersonPayload | string {
+  read(version: number): PersonPayload | string {
     const userId = this.editing ?? parseInt(this.field('user_id').value, 10);
     if (!userId) return '계정을 골라 주세요.';
     const startMonth = this.field('start_month').value;
@@ -74,6 +75,7 @@ export class PersonForm {
       start_month: startMonth,
       tax_type: this.field('tax_type').value,
       active: this.field<HTMLInputElement>('active').checked,
+      version,
     };
     if (this.editing !== null) return profile;
     const rates = readRates(this.form);
