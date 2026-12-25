@@ -9,8 +9,7 @@ from types import SimpleNamespace
 import pytest
 
 from db import db_session
-from foms.services.installer_pay.as_duty import as_duty_keys
-from foms.services.installer_pay.home_card import home_pay_card
+from tests.support.crew_pay_paths import as_duty_keys, home_pay_card
 from models import Order, User
 from tests.domains.test_auth_finance import _make_user
 from tests.domains.test_installer_pay_ticks import DAY, MONTH, URL, _client, _settings, fakes  # noqa: F401

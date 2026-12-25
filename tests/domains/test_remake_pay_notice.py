@@ -12,8 +12,7 @@ import pytest
 from werkzeug.security import generate_password_hash
 
 from db import db_session
-from foms.services.installer_pay.order_input import order_from_structured
-from foms.services.installer_pay.remake_lines import decided_total, remake_visits_from
+from tests.support.crew_pay_paths import decided_total, order_from_structured, remake_visits_from
 from foms.services.notifications import remake_notice
 from foms.services.notifications.recipients import resolve_recipients_for_notification
 from foms.services.orders import remake_state as rs

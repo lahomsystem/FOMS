@@ -9,7 +9,7 @@ test_installer_pay_api.py · test_installer_pay_distance.py 가 500줄 래칫에
 from __future__ import annotations
 
 from db import db_session
-from foms.services.installer_pay import distance as dist
+from tests.support.crew_pay_paths import distance as dist
 from models import InstallerPayDistance
 from tests.domains.test_installer_pay_api import PAY_SETTINGS, URL, _client, _order, _save_settings
 from tests.domains.test_installer_pay_distance import (
@@ -31,7 +31,7 @@ class _RouteSpy:
 
 
 def test_refresh_distances_marks_rows_and_leaves_unready_for_night(app, monkeypatch):
-    from foms.api.installer_pay import settings_api
+    from tests.support.crew_pay_paths import settings_api
     spy = _RouteSpy()
     monkeypatch.setattr(settings_api, "_route_converter", lambda: spy)
     client, _ = _client(app)
@@ -41,7 +41,7 @@ def test_refresh_distances_marks_rows_and_leaves_unready_for_night(app, monkeypa
     origin_key = client.get(f"{URL}/settings").get_json()["data"]["settings"]["origin"]
     assert origin_key["lat"] == 37.1
 
-    from foms.services.installer_pay.distance import origin_from_settings
+    from tests.support.crew_pay_paths import origin_from_settings
     key = origin_from_settings({"origin": origin_key})[0]
     measured = _order("잰 곳", address_hash="h" * 64)
     waiting = _order("안 잰 곳", address_hash="w" * 64)
@@ -77,9 +77,9 @@ def test_refresh_distances_marks_rows_and_leaves_unready_for_night(app, monkeypa
 
 def test_refresh_distances_measures_right_away(app, monkeypatch):
     """사장님 12-15 "바로 재고, 안 되면 밤에" — 좌표가 준비된 주소는 누른 자리에서 재서 OK 로 쓴다."""
-    from foms.api.installer_pay import settings_api
+    from tests.support.crew_pay_paths import settings_api
     from foms.services.geocode_helpers import compute_address_hash, extract_address_from_order
-    from foms.services.installer_pay.distance import origin_from_settings
+    from tests.support.crew_pay_paths import origin_from_settings
     spy = _RouteSpy()
     monkeypatch.setattr(settings_api, "_route_converter", lambda: spy)
     client, _ = _client(app)

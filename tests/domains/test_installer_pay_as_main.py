@@ -1,6 +1,6 @@
 """설치 시공비 — AS 난 주문: 본 시공 줄은 본 시공자, AS 줄은 AS 담당(설계서 2026-12-15-as-main-installer-and-as-pay §2.4~2.6).
 
-사장님 12-15 "주문 1건에 대해 as 발생 될 경우 본 시공자, as 나간 시공자" · "김대수 에게 시공비를 주는 건 회계 담당자가
+사장님 12-15 "주문 1건에 대해 as 발생 될 경우 본 시공자, as 나간 시공자" · "○○○ 에게 시공비를 주는 건 회계 담당자가
 내역을 보고 판단 해" · "시공자 잘 못 이면 as 시공비 없이 무상 처리 함" · "대신 나간 사람은 받음".
 
 단가 · 이름은 꾸민 것이다(저장소 공개). 월급 AS 기사님은 시험 명단의 '최에이'.
@@ -10,11 +10,17 @@ from __future__ import annotations
 from dataclasses import replace
 from types import SimpleNamespace
 
-from foms.services.installer_pay.as_cases import as_case_dict, as_cases_from_structured, case_for
-from foms.services.installer_pay.issues import ISSUE_KINDS
-from foms.services.installer_pay.lines import REASON_AS_CHECK, REASON_WORKERS_CHANGED, AsConfirm, build_lines
-from foms.services.installer_pay.line_types import REASON_AS_PAY_DECIDE, AsCase
-from foms.services.installer_pay.order_input import order_from_structured
+from tests.support.crew_pay_paths import (
+    AsConfirm,
+    ISSUE_KINDS,
+    REASON_AS_CHECK,
+    REASON_WORKERS_CHANGED,
+    as_case_dict,
+    as_cases_from_structured,
+    build_lines,
+    case_for,
+)
+from tests.support.crew_pay_paths import AsCase, REASON_AS_PAY_DECIDE, order_from_structured
 from tests.domains._installer_pay_support import AS_DAY, CONFIG, D, M, ROSTER, _as_order, _load_app_or_skip, it, od
 
 
@@ -170,7 +176,7 @@ def test_sales_delivery_order_has_no_as_line_but_keeps_main_line():
 def test_month_view_main_line_uses_main_installer():
     """정산 화면 읽기: 본 시공 줄 이름은 본 시공자 칸, AS 줄 이름은 지금 칸(AS 담당)."""
     _load_app_or_skip()
-    from foms.services.installer_pay.month_view import _order_in
+    from tests.support.crew_pay_paths import _order_in
 
     sd = _sd(["김일"], cycles=[_cycle("c2", AS_DAY)], billing={"type": "free"}, now=("최에이",))
     sd["schedule"]["as_visit"] = {"date": AS_DAY}
@@ -197,7 +203,7 @@ def test_fault_own_without_main_cell_uses_current_workers():
 def test_month_view_reinstall_after_reception_uses_current_workers():
     """본 시공자 칸은 그 칸을 적은 AS 접수 날까지만 — 그 뒤 새 시공일(다시 시공) 품목은 지금 시공자 칸이다."""
     _load_app_or_skip()
-    from foms.services.installer_pay.month_view import _order_in
+    from tests.support.crew_pay_paths import _order_in
 
     sd = _sd(["김일"], cycles=[_cycle("c2")], now=("이이",))
     sd["shipment"]["main_installers_until"] = "2026-12-05"

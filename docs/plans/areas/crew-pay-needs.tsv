@@ -11,4 +11,4 @@
 화면 묶음에 엔트리 더하기	frontend/crew_pay · frontend/commission 의 main.ts · main.css · my.ts · my.css 를 묶음에 더한다	두 구역의 화면 작업	vite.config.mjs(여러 구역이 함께 고치는 파일)
 화면 공용 도우미	자료를 주고받는 fetch 도우미 · 토스트 · 그림 크게 보기를 import 로 쓴다	두 탭과 본인 화면 둘의 TS	window.fomsShowToast · GlobalImageViewer · CSRF 를 덧씌운 fetch, frontend/shell/
 쓰기 권한이 새 view 에도 걸리는지	INSTALLER_PAY_WRITE · SALES_COMMISSION_WRITE · CONSTRUCTION_EDIT 정책이 스위치 뒤 새 함수에도 그대로 걸리는지 시험 하나	두 구역 routes	셋째 구역 R3-c0 의 권한 꾸밈
-화면 조각만 가르는 스위치	폴더가 없는 이름(crew_pay_tab · commission_tab)도 스위치로 받아 템플릿에서 물을 수 있게 한다. 주소는 달지 않는다	정산 화면이 싣는 두 탭의 자산을 서버 스위치와 따로 켜고 끌 때(R6-x1)	area_switch.install 에 빈 표를 주면 될 듯하다(확인 못 함). 안 되면 서버 스위치 하나로 묶는다
+정산 화면이 탭 자산을 고르는 줄	정산 템플릿 둘(templates/settlement/body.html · templates/cs/partials/settlement_dashboard_body.html)에서 area_is_new("crew_pay") · area_is_new("commission") 으로 새 탭과 옛 탭 가운데 하나만 싣는다	수당 · 시공비의 탭 화면(R6-x1 · m3 · c6 · c7)	두 템플릿은 정산 구역의 것이라 이 구역에서 고치지 않는다. 넣을 줄은 진행 글에 적어 둔다

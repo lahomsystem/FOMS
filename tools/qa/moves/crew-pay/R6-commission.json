@@ -3,7 +3,37 @@
     "foms/areas/commission/service/calc.py": {
       "about": "수수료 한 줄의 대상 여부 · 요율 · 금액 · 세금을 셈한다.",
       "from": [
-        "foms/services/sales_commission/calc.py:*"
+        "foms/services/sales_commission/calc.py:DEAL_LAHOM",
+        "foms/services/sales_commission/calc.py:DEAL_HAUD",
+        "foms/services/sales_commission/calc.py:DEAL_PERSONAL",
+        "foms/services/sales_commission/calc.py:DEAL_MANUAL",
+        "foms/services/sales_commission/calc.py:DEAL_TYPES",
+        "foms/services/sales_commission/calc.py:RATE_FIELD_BY_DEAL",
+        "foms/services/sales_commission/calc.py:COMPLETED_STAGES",
+        "foms/services/sales_commission/calc.py:TAX_WITHHOLD_3_3",
+        "foms/services/sales_commission/calc.py:TAX_VAT_10",
+        "foms/services/sales_commission/calc.py:TAX_NONE",
+        "foms/services/sales_commission/calc.py:TAX_TYPES",
+        "foms/services/sales_commission/calc.py:_LAHOM_KEYWORD",
+        "foms/services/sales_commission/calc.py:_HAUD_KEYWORD",
+        "foms/services/sales_commission/calc.py:_SALES_DEPARTMENT",
+        "foms/services/sales_commission/calc.py:_DATE_PREFIX_RE",
+        "foms/services/sales_commission/calc.py:_MONTH_RE",
+        "foms/services/sales_commission/calc.py:_to_ymd",
+        "foms/services/sales_commission/calc.py:eligibility_date",
+        "foms/services/sales_commission/calc.py:is_eligible",
+        "foms/services/sales_commission/calc.py:completion_month",
+        "foms/services/sales_commission/calc.py:measurement_month",
+        "foms/services/sales_commission/calc.py:_nested",
+        "foms/services/sales_commission/calc.py:extract_order_fields",
+        "foms/services/sales_commission/calc.py:_normalized_match_map",
+        "foms/services/sales_commission/calc.py:resolve_owner",
+        "foms/services/sales_commission/calc.py:commission_shipping_price",
+        "foms/services/sales_commission/calc.py:sales_deduction_total",
+        "foms/services/sales_commission/calc.py:rate_bp_for",
+        "foms/services/sales_commission/calc.py:commission_amount",
+        "foms/services/sales_commission/calc.py:line_commission",
+        "foms/services/sales_commission/calc.py:tax_breakdown"
       ]
     },
     "foms/areas/commission/service/read_model.py": {
@@ -100,12 +130,7 @@
         "foms/api/sales_commission.py:BP_MAX",
         "foms/api/sales_commission.py:INSTALL_COST_MAX",
         "foms/api/sales_commission.py:_MONTH_RE",
-        "foms/api/sales_commission.py:_INPUT_FIELDS",
         "foms/api/sales_commission.py:_STALE",
-        "foms/api/sales_commission.py:_SAVE_FAILED",
-        "foms/api/sales_commission.py:_ok",
-        "foms/api/sales_commission.py:_fail",
-        "foms/api/sales_commission.py:_accounting_user",
         "foms/api/sales_commission.py:_last_month",
         "foms/api/sales_commission.py:api_list_freelancers",
         "foms/api/sales_commission.py:api_list_rows",
@@ -161,6 +186,55 @@
         "foms/web/sales_commission.py:_line_view",
         "foms/web/sales_commission.py:_recent_view"
       ]
+    },
+    "foms/areas/commission/schemas/numbers.py": {
+      "about": "저장된 값을 정수로 읽는다.",
+      "from": [
+        "foms/services/sales_commission/calc.py:_as_int as as_int"
+      ]
+    },
+    "foms/areas/commission/service/input_save.py": {
+      "about": "시공비 · 회계팀이 정한 요율 · 메모를 저장한다.",
+      "from": [
+        "foms/api/sales_commission.py:_INPUT_FIELDS"
+      ]
+    },
+    "foms/areas/commission/routes/settings.py": {
+      "about": "수수료 받는 사람과 요율을 정하는 주소.",
+      "from": [
+        "foms/api/admin/sales_freelancers.py:logger",
+        "foms/api/admin/sales_freelancers.py:_SAVE_FAILED",
+        "foms/api/admin/sales_freelancers.py:_ok",
+        "foms/api/admin/sales_freelancers.py:_fail",
+        "foms/api/admin/sales_freelancers.py:_reader",
+        "foms/api/admin/sales_freelancers.py:_admin",
+        "foms/api/admin/sales_freelancers.py:_body",
+        "foms/api/admin/sales_freelancers.py:api_list_freelancers",
+        "foms/api/admin/sales_freelancers.py:api_save_freelancer",
+        "foms/api/admin/sales_freelancers.py:api_add_rate"
+      ]
+    },
+    "foms/areas/commission/routes/settings_page.py": {
+      "about": "수수료 설정 화면.",
+      "from": [
+        "foms/web/admin/sales_freelancers.py:sales_freelancers"
+      ]
+    },
+    "foms/areas/commission/routes/access.py": {
+      "about": "수수료 주소가 함께 쓰는 답 꼴과 권한 확인.",
+      "from": [
+        "foms/api/sales_commission.py:_ok as ok",
+        "foms/api/sales_commission.py:_fail as fail",
+        "foms/api/sales_commission.py:_accounting_user as accounting_user",
+        "foms/api/sales_commission.py:_SAVE_FAILED as SAVE_FAILED",
+        "foms/api/admin/sales_freelancers.py:_user as signed_in_user"
+      ]
+    },
+    "foms/areas/commission/service/freelancers.py": {
+      "about": "수수료 설정 화면이 받는 한 덩어리.",
+      "from": [
+        "foms/api/admin/sales_freelancers.py:_state as settings_state"
+      ]
     }
   },
   "keep_calling": {
@@ -169,9 +243,11 @@
   },
   "lift_imports": true,
   "drop_decorators": [
+    "admin_bp.route",
     "installer_pay_api_bp.route",
-    "sales_commission_api_bp.route",
     "installer_pay_web_bp.route",
-    "sales_commission_web_bp.route"
+    "sales_commission_api_bp.route",
+    "sales_commission_web_bp.route",
+    "sales_freelancers_admin_api_bp.route"
   ]
 }

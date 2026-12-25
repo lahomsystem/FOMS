@@ -3,19 +3,39 @@
     "foms/areas/crew_pay/schemas/line_types.py": {
       "about": "시공비 셈이 주고받는 줄 · 확인 사유의 꼴.",
       "from": [
-        "foms/services/installer_pay/line_types.py:*"
+        "foms/services/installer_pay/line_types.py:*",
+        "foms/services/installer_pay/classify.py:CATEGORY_NOT_INSTALL",
+        "foms/services/installer_pay/sized.py:REASON_SIZE_CHECK"
       ]
     },
     "foms/areas/crew_pay/service/names.py": {
       "about": "시공자 칸에 적힌 글에서 기사님 이름을 가려낸다.",
       "from": [
-        "foms/services/installer_pay/names.py:*"
+        "foms/services/installer_pay/names.py:__all__",
+        "foms/services/installer_pay/names.py:_SKIP",
+        "foms/services/installer_pay/names.py:aliases_from_settings",
+        "foms/services/installer_pay/names.py:_lower_same_len",
+        "foms/services/installer_pay/names.py:NamePart",
+        "foms/services/installer_pay/names.py:SplitResult",
+        "foms/services/installer_pay/names.py:ItemNames",
+        "foms/services/installer_pay/names.py:_roster_index",
+        "foms/services/installer_pay/names.py:split_name",
+        "foms/services/installer_pay/names.py:names_for_item"
       ]
     },
     "foms/areas/crew_pay/service/classify.py": {
       "about": "품목 이름과 높이로 시공비 분류와 자당 값을 찾는다.",
       "from": [
-        "foms/services/installer_pay/classify.py:*"
+        "foms/services/installer_pay/classify.py:__all__",
+        "foms/services/installer_pay/classify.py:DEFAULT_CATEGORY_RULES",
+        "foms/services/installer_pay/classify.py:DEFAULT_HEIGHT_RULES",
+        "foms/services/installer_pay/classify.py:HEIGHT_MAX_MM",
+        "foms/services/installer_pay/classify.py:_SPACE_RE",
+        "foms/services/installer_pay/classify.py:match_key",
+        "foms/services/installer_pay/classify.py:find_category",
+        "foms/services/installer_pay/classify.py:height_category",
+        "foms/services/installer_pay/classify.py:price_version",
+        "foms/services/installer_pay/classify.py:unit_price"
       ]
     },
     "foms/areas/crew_pay/service/freight.py": {
@@ -39,7 +59,17 @@
     "foms/areas/crew_pay/service/sized.py": {
       "about": "크기로 값이 정해지는 품목의 시공비를 셈한다.",
       "from": [
-        "foms/services/installer_pay/sized.py:*"
+        "foms/services/installer_pay/sized.py:__all__",
+        "foms/services/installer_pay/sized.py:GONGTLE_BASE_MM",
+        "foms/services/installer_pay/sized.py:GONGTLE_STEP_MM",
+        "foms/services/installer_pay/sized.py:FRIDGE_REFORM_TIERS",
+        "foms/services/installer_pay/sized.py:MOVE_TIERS",
+        "foms/services/installer_pay/sized.py:HOMEBAR_MIN_UNITS",
+        "foms/services/installer_pay/sized.py:is_sized_item",
+        "foms/services/installer_pay/sized.py:SizedPrice",
+        "foms/services/installer_pay/sized.py:house_fill",
+        "foms/services/installer_pay/sized.py:_extra_price",
+        "foms/services/installer_pay/sized.py:sized_price"
       ]
     },
     "foms/areas/crew_pay/service/as_cases.py": {
@@ -69,7 +99,9 @@
     "foms/areas/crew_pay/service/lines.py": {
       "about": "한 달의 품목 줄 · AS 줄을 세운다.",
       "from": [
-        "foms/services/installer_pay/lines.py:*"
+        "foms/services/installer_pay/lines.py:__all__",
+        "foms/services/installer_pay/lines.py:_Builder",
+        "foms/services/installer_pay/lines.py:build_lines"
       ]
     },
     "foms/areas/crew_pay/service/entry_inputs.py": {
@@ -85,15 +117,57 @@
       ]
     },
     "foms/areas/crew_pay/service/days.py": {
-      "about": "날마다 채움 · 운임 · 추가를 셈하고 사람마다 한 달 돈을 더한다.",
+      "about": "날마다 채움 · 운임 · 추가를 셈한다.",
       "from": [
-        "foms/services/installer_pay/days.py:*"
+        "foms/services/installer_pay/days.py:__all__",
+        "foms/services/installer_pay/days.py:DEFAULT_MIN_DAY_UNITS",
+        "foms/services/installer_pay/days.py:KIND_FREIGHT",
+        "foms/services/installer_pay/days.py:KIND_FILL",
+        "foms/services/installer_pay/days.py:REASON_NO_DISTANCE",
+        "foms/services/installer_pay/days.py:REASON_FILL_HELD",
+        "foms/services/installer_pay/days.py:REASON_FREIGHT_HELD",
+        "foms/services/installer_pay/days.py:day_min_units",
+        "foms/services/installer_pay/days.py:usable_distance_m",
+        "foms/services/installer_pay/days.py:DayOverride",
+        "foms/services/installer_pay/days.py:Extra",
+        "foms/services/installer_pay/days.py:DayResult",
+        "foms/services/installer_pay/days.py:_extra_amount",
+        "foms/services/installer_pay/days.py:_site_km",
+        "foms/services/installer_pay/days.py:_DayKey",
+        "foms/services/installer_pay/days.py:_day_overrides_map",
+        "foms/services/installer_pay/days.py:_hold_clash",
+        "foms/services/installer_pay/days.py:_apply_fill",
+        "foms/services/installer_pay/days.py:_apply_freight",
+        "foms/services/installer_pay/days.py:compute_days"
       ]
     },
     "foms/areas/crew_pay/service/adjust.py": {
       "about": "마감 뒤에 바뀐 금액을 다음 달 조정 줄로 만든다.",
       "from": [
-        "foms/services/installer_pay/adjust.py:*"
+        "foms/services/installer_pay/adjust.py:__all__",
+        "foms/services/installer_pay/adjust.py:_PAID",
+        "foms/services/installer_pay/adjust.py:_CLOSED",
+        "foms/services/installer_pay/adjust.py:_CLOSED_STATUSES",
+        "foms/services/installer_pay/adjust.py:NOTICE_UNPAID",
+        "foms/services/installer_pay/adjust.py:NOTICE_UNSURE",
+        "foms/services/installer_pay/adjust.py:NOTICE_NO_BASIS",
+        "foms/services/installer_pay/adjust.py:NOTICE_OLD_UNPAID",
+        "foms/services/installer_pay/adjust.py:KIND_CARRY",
+        "foms/services/installer_pay/adjust.py:Key",
+        "foms/services/installer_pay/adjust.py:_month_label",
+        "foms/services/installer_pay/adjust.py:basis_of",
+        "foms/services/installer_pay/adjust.py:amount_keys",
+        "foms/services/installer_pay/adjust.py:_issued",
+        "foms/services/installer_pay/adjust.py:_person_diffs",
+        "foms/services/installer_pay/adjust.py:_unpaid_notice",
+        "foms/services/installer_pay/adjust.py:_unsure_notice",
+        "foms/services/installer_pay/adjust.py:_no_basis_notice",
+        "foms/services/installer_pay/adjust.py:_old_unpaid_notice",
+        "foms/services/installer_pay/adjust.py:_used_later",
+        "foms/services/installer_pay/adjust.py:_one_month",
+        "foms/services/installer_pay/adjust.py:_carry_taken",
+        "foms/services/installer_pay/adjust.py:_carry",
+        "foms/services/installer_pay/adjust.py:month_adjustments"
       ]
     },
     "foms/areas/crew_pay/service/as_duty.py": {
@@ -111,15 +185,21 @@
     "foms/areas/crew_pay/service/live_cache.py": {
       "about": "마감 전 달의 셈 결과를 잠깐 기억한다.",
       "from": [
-        "foms/services/installer_pay/live_cache.py:*"
+        "foms/services/installer_pay/live_cache.py:logger",
+        "foms/services/installer_pay/live_cache.py:TTL_SECONDS",
+        "foms/services/installer_pay/live_cache.py:month",
+        "foms/services/installer_pay/live_cache.py:drop"
       ]
     },
     "foms/areas/crew_pay/schemas/month_kinds.py": {
       "about": "한 달 셈과 읽기가 함께 쓰는 종류 이름.",
       "from": [
         "foms/services/installer_pay/advances.py:ADVANCE_KIND",
-        "foms/services/installer_pay/month_view.py:CLOSED_STATUSES",
-        "foms/services/installer_pay/month_view.py:_SCHEDULE_KINDS"
+        "foms/services/installer_pay/month_view.py:_SCHEDULE_KINDS",
+        "foms/services/installer_pay/statements.py:CLOSED_STATUSES",
+        "foms/services/installer_pay/statements.py:STATUS_OPEN",
+        "foms/services/installer_pay/statements.py:STATUS_CLOSED",
+        "foms/services/installer_pay/statements.py:STATUS_PAID"
       ]
     },
     "foms/areas/crew_pay/service/advances.py": {
@@ -148,7 +228,30 @@
     "foms/areas/crew_pay/service/statements.py": {
       "about": "마감 사본에 굳힐 값과 마감을 막는 까닭을 만든다.",
       "from": [
-        "foms/services/installer_pay/statements.py:*"
+        "foms/services/installer_pay/statements.py:__all__",
+        "foms/services/installer_pay/statements.py:_GROUP_UNSET",
+        "foms/services/installer_pay/statements.py:_TAX_TYPES",
+        "foms/services/installer_pay/statements.py:BLOCK_CLOSED",
+        "foms/services/installer_pay/statements.py:BLOCK_NOT_OVER",
+        "foms/services/installer_pay/statements.py:BLOCK_NO_SETTINGS",
+        "foms/services/installer_pay/statements.py:BLOCK_NO_PEOPLE",
+        "foms/services/installer_pay/statements.py:BLOCK_CHECKS",
+        "foms/services/installer_pay/statements.py:BLOCK_UNCHECKED",
+        "foms/services/installer_pay/statements.py:is_month_closed",
+        "foms/services/installer_pay/statements.py:month_is_over",
+        "foms/services/installer_pay/statements.py:_sorted",
+        "foms/services/installer_pay/statements.py:_day_part",
+        "foms/services/installer_pay/statements.py:person_fingerprint",
+        "foms/services/installer_pay/statements.py:_iso",
+        "foms/services/installer_pay/statements.py:_statement_fields",
+        "foms/services/installer_pay/statements.py:apply_state",
+        "foms/services/installer_pay/statements.py:closing_block",
+        "foms/services/installer_pay/statements.py:add_filled_units",
+        "foms/services/installer_pay/statements.py:_tax_part",
+        "foms/services/installer_pay/statements.py:_SUM_KEYS",
+        "foms/services/installer_pay/statements.py:summary_of",
+        "foms/services/installer_pay/statements.py:_snapshot_person",
+        "foms/services/installer_pay/statements.py:snapshot_payload"
       ]
     },
     "foms/areas/crew_pay/service/month_extras.py": {
@@ -202,8 +305,6 @@
       "from": [
         "foms/services/installer_pay/year_view.py:MONTH_SUM_KEYS",
         "foms/services/installer_pay/year_view.py:year_months",
-        "foms/services/installer_pay/year_view.py:_units",
-        "foms/services/installer_pay/year_view.py:_one_decimal",
         "foms/services/installer_pay/year_view.py:_empty_month",
         "foms/services/installer_pay/year_view.py:_month_row",
         "foms/services/installer_pay/year_view.py:_add_people",
@@ -379,23 +480,16 @@
         "foms/services/installer_pay/settings.py:_phone_fields",
         "foms/services/installer_pay/settings.py:_with_defaults",
         "foms/services/installer_pay/settings.py:normalize_settings",
-        "foms/services/installer_pay/settings.py:_version",
-        "foms/services/installer_pay/settings.py:_value_from_row",
         "foms/services/installer_pay/settings.py:load_settings",
         "foms/services/installer_pay/settings.py:load_settings_locked",
-        "foms/services/installer_pay/settings.py:save_settings"
+        "foms/services/installer_pay/settings.py:save_settings",
+        "foms/services/installer_pay/settings.py:_value_from_row as _filled"
       ]
     },
     "foms/areas/crew_pay/schemas/settings_key.py": {
       "about": "시공비 설정이 저장된 줄의 이름.",
       "from": [
         "foms/services/installer_pay/settings.py:SETTINGS_KEY"
-      ]
-    },
-    "foms/areas/crew_pay/queries/settings.py": {
-      "about": "시공비 설정 줄을 DB 에서 읽는다.",
-      "from": [
-        "foms/services/installer_pay/settings.py:_row as settings_row"
       ]
     },
     "foms/areas/crew_pay/service/inquiries.py": {
@@ -407,7 +501,6 @@
         "foms/services/installer_pay/inquiries.py:LINE_KINDS",
         "foms/services/installer_pay/inquiries.py:MAX_MESSAGE",
         "foms/services/installer_pay/inquiries.py:MAX_ANSWER",
-        "foms/services/installer_pay/inquiries.py:_MONTH_RE",
         "foms/services/installer_pay/inquiries.py:_DAY_RE",
         "foms/services/installer_pay/inquiries.py:MSG_UNLINKED",
         "foms/services/installer_pay/inquiries.py:MSG_BAD_MONTH",
@@ -419,7 +512,6 @@
         "foms/services/installer_pay/inquiries.py:MSG_NOT_FOUND",
         "foms/services/installer_pay/inquiries.py:MSG_ALREADY_DONE",
         "foms/services/installer_pay/inquiries.py:InquiryError",
-        "foms/services/installer_pay/inquiries.py:valid_month",
         "foms/services/installer_pay/inquiries.py:linked_worker_name",
         "foms/services/installer_pay/inquiries.py:_text",
         "foms/services/installer_pay/inquiries.py:clean_line_ref",
@@ -435,7 +527,40 @@
     "foms/areas/crew_pay/service/phone_view.py": {
       "about": "기사님 폰 화면에 보일 한 달을 만든다(본인 명세만 읽는다).",
       "from": [
-        "foms/services/installer_pay/phone_view.py:*"
+        "foms/services/installer_pay/phone_view.py:RECENT_MONTHS",
+        "foms/services/installer_pay/phone_view.py:INQUIRY_API",
+        "foms/services/installer_pay/phone_view.py:STATE_LIVE",
+        "foms/services/installer_pay/phone_view.py:STATE_CLOSED",
+        "foms/services/installer_pay/phone_view.py:STATE_EMPTY",
+        "foms/services/installer_pay/phone_view.py:STATE_UNLINKED",
+        "foms/services/installer_pay/phone_view.py:STATE_HIDDEN",
+        "foms/services/installer_pay/phone_view.py:TAX_WITHHOLD",
+        "foms/services/installer_pay/phone_view.py:TAX_VAT",
+        "foms/services/installer_pay/phone_view.py:TAX_NONE",
+        "foms/services/installer_pay/phone_view.py:_TAX_LABELS",
+        "foms/services/installer_pay/phone_view.py:_STEPS",
+        "foms/services/installer_pay/phone_view.py:REASON_CHIPS",
+        "foms/services/installer_pay/phone_view.py:_KIND_CARRY",
+        "foms/services/installer_pay/phone_view.py:settings_value",
+        "foms/services/installer_pay/phone_view.py:linked_keys",
+        "foms/services/installer_pay/phone_view.py:is_mine",
+        "foms/services/installer_pay/phone_view.py:my_months",
+        "foms/services/installer_pay/phone_view.py:my_statement",
+        "foms/services/installer_pay/phone_view.py:_closed_person",
+        "foms/services/installer_pay/phone_view.py:_live_person",
+        "foms/services/installer_pay/phone_view.py:month_label",
+        "foms/services/installer_pay/phone_view.py:_month_end",
+        "foms/services/installer_pay/phone_view.py:_kst_md",
+        "foms/services/installer_pay/phone_view.py:badge",
+        "foms/services/installer_pay/phone_view.py:_steps",
+        "foms/services/installer_pay/phone_view.py:_summary",
+        "foms/services/installer_pay/phone_view.py:_md",
+        "foms/services/installer_pay/phone_view.py:_adjustments",
+        "foms/services/installer_pay/phone_view.py:_past",
+        "foms/services/installer_pay/phone_view.py:_hero",
+        "foms/services/installer_pay/phone_view.py:_phone_settings",
+        "foms/services/installer_pay/phone_view.py:hidden_view",
+        "foms/services/installer_pay/phone_view.py:build"
       ]
     },
     "foms/areas/crew_pay/service/inquiry_notice.py": {
@@ -454,20 +579,6 @@
       "from": [
         "foms/services/installer_pay/inquiries.py:_names_by_user as names_by_user",
         "foms/services/notifications/installer_pay_inquiry_notice.py:_desk_user_ids as desk_user_ids"
-      ]
-    },
-    "foms/areas/crew_pay/service/linked.py": {
-      "about": "로그인한 계정이 어느 기사님 줄에 붙었는지 찾는다.",
-      "from": [
-        "foms/web/installer_pay.py:_G_LINKED_ATTR",
-        "foms/web/installer_pay.py:_settings_value",
-        "foms/web/installer_pay.py:_linked_keys",
-        "foms/web/installer_pay.py:_linked_names",
-        "foms/web/installer_pay.py:_LINKED_CACHE_TTL_SEC",
-        "foms/web/installer_pay.py:_LINKED_CACHE",
-        "foms/web/installer_pay.py:reset_linked_cache_for_tests",
-        "foms/web/installer_pay.py:_cached_linked_names",
-        "foms/web/installer_pay.py:_current_linked_name"
       ]
     },
     "foms/areas/crew_pay/routes/access.py": {
@@ -538,33 +649,66 @@
         "foms/web/installer_pay.py:my_installer_pay"
       ]
     },
-    "foms/areas/crew_pay/service/statement_words.py": {
-      "about": "옛 명세서의 글 셈(재시공 시험이 부른다).",
+    "foms/areas/crew_pay/schemas/month_names.py": {
+      "about": "달 이름(YYYY-MM)의 꼴을 보고, 앞뒤로 옮긴다.",
       "from": [
-        "foms/web/installer_pay.py:_MONTH_RE",
-        "foms/web/installer_pay.py:TAX_WITHHOLD",
-        "foms/web/installer_pay.py:TAX_VAT",
-        "foms/web/installer_pay.py:TAX_NONE",
-        "foms/web/installer_pay.py:_DAY_RE",
-        "foms/web/installer_pay.py:_WEEKDAYS",
-        "foms/web/installer_pay.py:_TAX_LABELS",
-        "foms/web/installer_pay.py:_ADJ_WHAT",
-        "foms/web/installer_pay.py:_KIND_CARRY",
-        "foms/web/installer_pay.py:_int",
-        "foms/web/installer_pay.py:_won",
-        "foms/web/installer_pay.py:_signed_won",
-        "foms/web/installer_pay.py:_month_word",
-        "foms/web/installer_pay.py:_day_label",
-        "foms/web/installer_pay.py:_units",
-        "foms/web/installer_pay.py:_positive",
-        "foms/web/installer_pay.py:_order_no",
-        "foms/web/installer_pay.py:_kst_md",
-        "foms/web/installer_pay.py:_counted",
-        "foms/web/installer_pay.py:_product_row",
-        "foms/web/installer_pay.py:_decided_remake",
-        "foms/web/installer_pay.py:_day_view",
-        "foms/web/installer_pay.py:_adjust_view",
-        "foms/web/installer_pay.py:_statement_view"
+        "foms/services/installer_pay/adjust.py:WINDOW_MONTHS",
+        "foms/services/installer_pay/adjust.py:shift_month",
+        "foms/services/installer_pay/adjust.py:months_around",
+        "foms/services/installer_pay/lines.py:_in_month as in_month",
+        "foms/services/installer_pay/inquiries.py:_MONTH_RE",
+        "foms/services/installer_pay/inquiries.py:valid_month"
+      ]
+    },
+    "foms/areas/crew_pay/schemas/worker_key.py": {
+      "about": "기사님 이름을 견줄 때 쓰는 열쇠.",
+      "from": [
+        "foms/services/installer_pay/names.py:norm_name"
+      ]
+    },
+    "foms/areas/crew_pay/service/units.py": {
+      "about": "자(대수)와 원을 읽고 적는 셈",
+      "from": [
+        "foms/services/installer_pay/lines.py:to_fraction",
+        "foms/services/installer_pay/lines.py:units_text",
+        "foms/services/installer_pay/lines.py:round_won",
+        "foms/services/installer_pay/statements.py:_units as units_number",
+        "foms/services/installer_pay/statements.py:_one_decimal as one_decimal"
+      ]
+    },
+    "foms/areas/crew_pay/service/line_money.py": {
+      "about": "품목 줄 하나의 값과 직접 고친 값",
+      "from": [
+        "foms/services/installer_pay/lines.py:_same_units",
+        "foms/services/installer_pay/lines.py:_apply_override as apply_override"
+      ]
+    },
+    "foms/areas/crew_pay/service/person_totals.py": {
+      "about": "사람마다 한 달 돈을 더하고 세금을 셈한다.",
+      "from": [
+        "foms/services/installer_pay/days.py:REASON_NO_TAX_TYPE",
+        "foms/services/installer_pay/days.py:TAX_WITHHOLD_3_3",
+        "foms/services/installer_pay/days.py:TAX_VAT_10",
+        "foms/services/installer_pay/days.py:TAX_NONE",
+        "foms/services/installer_pay/days.py:TAX_TYPES",
+        "foms/services/installer_pay/days.py:tax_breakdown",
+        "foms/services/installer_pay/days.py:PersonTotal",
+        "foms/services/installer_pay/days.py:_tax_types",
+        "foms/services/installer_pay/days.py:person_totals"
+      ]
+    },
+    "foms/areas/crew_pay/routes/linked.py": {
+      "about": "로그인한 계정이 어느 기사님 줄에 붙었는지 찾는다.",
+      "from": [
+        "foms/web/installer_pay.py:_G_LINKED_ATTR",
+        "foms/web/installer_pay.py:_linked_names",
+        "foms/web/installer_pay.py:_current_linked_name as current_linked_name"
+      ]
+    },
+    "foms/areas/crew_pay/service/workbook_writer.py": {
+      "about": "수당 엑셀 파일을 쓴다.",
+      "from": [
+        "foms/services/installer_pay/workbook_writer.py:*"
       ]
     }
   },
@@ -575,8 +719,8 @@
   "lift_imports": true,
   "drop_decorators": [
     "installer_pay_api_bp.route",
-    "sales_commission_api_bp.route",
     "installer_pay_web_bp.route",
+    "sales_commission_api_bp.route",
     "sales_commission_web_bp.route"
   ]
 }

@@ -14,7 +14,7 @@ from datetime import date
 from types import SimpleNamespace
 
 from db import db_session
-from foms.services.installer_pay.adjust import month_adjustments
+from tests.support.crew_pay_paths import month_adjustments
 from models import Order
 from tests.domains.test_installer_pay_closing import (  # noqa: F401 — ctx · fakes 는 준비물
     MONTH,
@@ -119,6 +119,18 @@ def test_carry_is_not_taken_twice(ctx):
     assert _statements(MAY)["가가"].gross == 20_000
     june = _view(ctx.client, JUNE)
     assert all(not _carries(p) for p in june["people"])
+
+
+def test_carry_skips_a_month_whose_closing_was_undone(ctx):
+    """5월은 마감했다가 풀었으니 마지막 마감 달은 4월이다. 석 달보다 뒤인 9월에도 4월의 모자란 돈이 넘어온다."""
+    _negative_april(ctx)
+    _close_month(ctx, APRIL, date(2031, 5, 2))
+    _close_month(ctx, MAY, date(2031, 6, 2))
+    resp = ctx.client.post(f"{URL}/closings/{MAY}/reopen", json={"reason": "다시 봄"})
+    assert resp.status_code == 200, resp.get_json()
+    _paid(ctx.client, "가가", APRIL)   # 돈까지 드린 달은 안 드린 달 알림으로 찾을 수 없다
+    ctx.today["value"] = date(2031, 10, 2)
+    assert _carries(_person(_view(ctx.client, "2031-09"), "가가")) == [(APRIL, -10_000)]
 
 
 def test_carry_rows_show_in_excel(ctx):

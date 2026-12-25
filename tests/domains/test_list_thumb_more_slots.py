@@ -27,6 +27,7 @@ from werkzeug.security import generate_password_hash
 from db import db_session
 from foms.services.files.list_thumb import is_list_thumb_source
 from models import Order, User
+from tests.support import commission_paths
 from tests.support.thumb_seed import attach_file as _attach, make_thumb_order as _order
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -284,7 +285,7 @@ def test_my_commission_drawings_small_and_viewer_original():
     assert by_key[png]["thumb_url"] == _thumb(png) and by_key[png]["view_url"] == _view(png)
     assert by_key[kor]["thumb_url"] == _thumb(kor)
     assert by_key["orders/9/drawing/final.pdf"]["thumb_url"] == _view("orders/9/drawing/final.pdf")
-    tpl = _read("templates/sales_commission/my_commission.html")
+    tpl = _read(f"templates/{commission_paths.MY_TEMPLATE}")
     assert '<img src="{{ f.thumb_url or f.view_url }}"' in tpl
     assert 'data-view-url="{{ f.view_url }}"' in tpl  # 크게 보기(my-commission-drawings.js) = 원본
 
