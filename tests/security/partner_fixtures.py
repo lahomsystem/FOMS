@@ -1,13 +1,14 @@
 """협력사 화면 테스트 공용 준비물(PARTNER-02·03) — test_partner_portal*.py 가 같이 쓴다."""
 from __future__ import annotations
 
+import hashlib
 import io
 import itertools
 
 import pytest
 
 from db import db_session
-from models import Order, PartnerOrg, User
+from models import Order, OrderMutationReceipt, PartnerOrg, User
 from tests.support import partner_admin_paths, partner_portal_paths
 from tests.support.client_helpers import client_for_user_or_anon as _client
 
@@ -160,3 +161,9 @@ def logo_storage(monkeypatch):
 @pytest.fixture
 def quiet_push(monkeypatch):
     monkeypatch.setattr(*partner_portal_paths.patch_target("revision_push"), lambda *a, **k: None)
+
+
+def moved_by(order_id: int, command: str) -> int:
+    """이 주문을 그 이름의 일로 다음 단계에 보낸 기록의 수."""
+    scope = hashlib.sha256(f"{command}:{order_id}".encode("utf-8")).hexdigest()
+    return db_session.query(OrderMutationReceipt).filter_by(scope_hash=scope).count()

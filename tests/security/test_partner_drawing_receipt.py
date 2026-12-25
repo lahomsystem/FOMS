@@ -17,6 +17,7 @@ from tests.security.partner_fixtures import (  # noqa: F401 â€” pytest fixture ì
     _create,
     _to_stage,
     fake_storage,
+    moved_by,
     quiet_push,
     world,
 )
@@ -64,6 +65,7 @@ def test_partner_receipt_moves_to_confirm_then_approve_to_production(app, world,
     assert approve_btn in page and receipt_btn not in page
     assert client.post(f"/api/partner/orders/{order_id}/approve-drawing", json={"idempotency_key": "r1"}).status_code == 200
     db_session.expire_all()
+    assert moved_by(order_id, "PARTNER_DRAWING_APPROVE") == 1
     assert db_session.get(Order, order_id).erp_stage_code == "PRODUCTION"
 
 

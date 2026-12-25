@@ -13,7 +13,7 @@ import uuid
 from db import db_session
 from foms.services.orders.item_identity import resolve_active_item_id
 from foms.web.orders.edit import _build_erp_order_bootstrap
-from models import Notification, Order, OrderAttachment, SecurityLog, User
+from models import Notification, Order, OrderAttachment, OrderMutationReceipt, SecurityLog, User
 from tests.security.partner_fixtures import (  # noqa: F401 — pytest fixture 재노출
     _PAYLOAD,
     _client,
@@ -131,6 +131,7 @@ def test_edit_keeps_uid_and_staff_keys_and_records_original(app, world):
     assert edit["by_user_id"] == world["partner_a"] and [it["product_name"] for it in edit["before"]] == ["안방 붙박이장", "화장대"]
     assert order.product == "안방 붙박이장 ㄱ자"
     assert db_session.query(SecurityLog).filter_by(action="PARTNER_ORDER_ITEMS_EDITED", target_id=order_id).count() == 1
+    assert db_session.query(OrderMutationReceipt).filter_by(policy_id="PARTNER_ITEMS_EDIT").count() == 1
     assert db_session.query(Notification).filter_by(
         order_id=order_id, notification_type="PARTNER_ORDER_ITEMS_EDITED", target_team="DRAWING").count() == 1  # 도면 단계 = 작업 중인 도면팀
 
