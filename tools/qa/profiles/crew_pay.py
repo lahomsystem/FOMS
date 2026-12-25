@@ -4,9 +4,10 @@
 """
 from __future__ import annotations
 
-import datetime
+import json
+from typing import Any
 
-from tools.qa.area_profiles import NEW_YEAR, ApiRun, AreaProfile, BehaveRun, Get, ScreenRun, Shot
+from tools.qa.area_profiles import NEW_YEAR, ApiRun, AreaProfile, BehaveRun, Get, ScreenRun, Shot, recent_months
 from tools.qa.page_steps import Step, click, fill, go, key, narrow
 
 PAGE = "/erp/settlement"
@@ -15,6 +16,7 @@ MINE = "/erp/my-installer-pay"
 API = "/api/installer-pay"
 OPEN_WORKER = "[data-settlement-ip-open]"
 CLOSE_PANEL = "[data-settlement-ip-pclose]"
+SEARCH = "[data-settlement-ip-q]"
 #: 정산 화면이 창 크기가 바뀌는 사이에 재는 머리줄 높이. 재는 때에 따라 1px 오르내린다.
 UNSEEN = ("--s-ip-stick",)
 
@@ -33,30 +35,39 @@ SHOTS = (
     Shot("settings", "설정", (month("2026-10"), click("[data-settlement-ip-settings-open]"))))
 PRESSES = (
     click('[data-settlement-tab="installer-pay"]'), click('[data-settlement-ip-quick="prev"]'), click('[data-settlement-ip-view="unchecked"]'),
-    click('[data-settlement-ip-view="all"]'), fill("[data-settlement-ip-q]", "마루"), fill("[data-settlement-ip-q]", ""),
+    click('[data-settlement-ip-view="all"]'), fill(SEARCH, "마루"), fill(SEARCH, ""),
     click(OPEN_WORKER), key("Escape"), click("[data-settlement-ip-charts-toggle]"), narrow(-240), narrow(240),
     click('[data-settlement-ip-mode="year"]'), click('[data-settlement-ip-mode="month"]'),
     click("[data-settlement-ip-settings-open]"), click("[data-settlement-ip-settings-back]"))
-
-
-def _months(count: int) -> list[str]:
-    """이번 달까지 이어지는 `count` 달(`2026-12` 꼴)."""
-    today = datetime.date.today()
-    last = today.year * 12 + today.month
-    return [f"{number // 12}-{number % 12 + 1:02}" for number in range(last - count, last)]
+PHONE_PRESSES = (*PRESSES[:2], click(OPEN_WORKER), key("Escape"))
 
 
 def stage_addresses(_get: Get) -> list[str]:
-    """최근 다섯 달의 달 화면 · 확인할 것 · 마감 미리 보기와, 한 해 · 설정을 묻는다. 모두 읽기만 한다."""
-    months = _months(5)
+    """최근 여덟 달의 달 화면 · 확인할 것 · 마감 미리 보기와, 한 해 · 설정을 묻는다. 모두 읽기만 한다."""
+    months = recent_months(8)
     asks = [f"{API}/{name}?month={one}" for one in months for name in ("month", "issues", "closings/preview")]
     years = [f"{API}/year?year={year}" for year in sorted({one[:4] for one in months})]
     return [PAGE, TAB, *asks, *years, f"{API}/settings", *(f"{MINE}?month={one}" for one in months)]
 
 
-def stage_steps(_get: Get, size: str) -> list[Step]:
-    """저장하지 않는 단추만 누른다. 휴대폰은 탭과 기사님 내역 창까지만 본다."""
-    return list(PRESSES[:2] + (click(OPEN_WORKER), key("Escape")) if size == "phone" else PRESSES)
+def _fullest_month(get: Get) -> tuple[str, list[dict[str, Any]]]:
+    """최근 여덟 달 가운데 기사님이 가장 많은 달과 그 달의 기사님들."""
+    people = {name: json.loads(get(f"{API}/month?month={name}")[1])["data"]["people"] for name in recent_months(8)}
+    fullest = max(people, key=lambda name: len(people[name]))
+    if not people[fullest]:
+        raise RuntimeError("최근 여덟 달에 시공비 내역이 없어 견줄 것이 없습니다")
+    return fullest, people[fullest]
+
+
+def stage_steps(get: Get, size: str) -> list[Step]:
+    """저장하지 않는 단추만 누른다. 기사님이 가장 많은 달에서 누르고, 휴대폰은 기사님 내역 창까지만 본다.
+
+    스테이징에서는 창이 늦게 열려 Esc 가 먼저 눌린다. 그래서 창이 뜰 때까지 기다리는 닫기 단추로 닫는다.
+    """
+    name, people = _fullest_month(get)
+    instead = {key("Escape"): click(CLOSE_PANEL), fill(SEARCH, "마루"): fill(SEARCH, people[0]["worker"][:2])}
+    steps = PHONE_PRESSES if size == "phone" else PRESSES
+    return [*steps[:2], month(name), *(instead.get(step, step) for step in steps[2:])]
 
 
 PROFILE = AreaProfile(
@@ -83,6 +94,6 @@ PROFILE = AreaProfile(
     shots=SHOTS,
     phone_shots=SHOTS,
     presses=PRESSES,
-    phone_presses=(*PRESSES[:2], click(OPEN_WORKER), key("Escape")),
+    phone_presses=PHONE_PRESSES,
     stage_addresses=stage_addresses,
     stage_steps=stage_steps)
