@@ -1,0 +1,46 @@
+{
+  "static/js/measurement/manual-rows.js:storageKey": {
+    "why": "글자로 바꾸는 일을 뺐다. 표의 값은 이미 글자다.",
+    "test": "tests/frontend/measure/manual-rows.test.ts::%s / 날짜 \"%s\""
+  },
+  "static/js/measurement/manual-rows.js:findBlockEndForAnchor": {
+    "why": "이어지는 줄을 내려가는 되풀이 둘을 함수 하나로 모았다. 고르는 줄은 같다.",
+    "test": "tests/frontend/measure/manual-rows.test.ts::%s / 날짜 \"%s\""
+  },
+  "static/js/measurement/manual-rows.js:scrapeManualRow": {
+    "why": "타입만 더했다.",
+    "test": "tests/frontend/measure/manual-rows.test.ts::%s / 날짜 \"%s\""
+  },
+  "static/js/measurement/manual-rows.js:persistManualRows": {
+    "why": "차례 글자가 없으면 빈 글자를 읽는다. 둘 다 0 이 된다.",
+    "test": "tests/frontend/measure/manual-rows.test.ts::%s / 날짜 \"%s\""
+  },
+  "static/js/measurement/manual-rows.js:recomputeManualAnchors": {
+    "why": "글자로 바꾸는 일을 뺐다. 표의 값은 이미 글자다.",
+    "test": "tests/frontend/measure/manual-rows.test.ts::%s / 날짜 \"%s\""
+  },
+  "static/js/measurement/manual-rows.js:isMainDetailPair": {
+    "why": "글자로 바꾸는 일을 뺐다. 표의 값은 이미 글자다.",
+    "test": "tests/frontend/measure/manual-rows.test.ts::높이마다 옛것과 같은 자리에 넣거나 넣지 않는다"
+  },
+  "static/js/measurement/manual-rows.js:anchorOrderIdAfterPrev": {
+    "why": "글자로 바꾸는 일을 뺐다. 표의 값은 이미 글자다.",
+    "test": "tests/frontend/measure/manual-rows.test.ts::줄이 하나면 넣지 않고, 손 줄 아래에는 그 줄의 위 주문을 잇는다"
+  },
+  "static/js/measurement/manual-rows.js:tryInsertAtRowBoundaryClick": {
+    "why": "줄 사이인지 보는 셈을 함수로 떼고, 처음 맞는 줄을 찾는 꼴로 적었다. 넣는 자리는 같다.",
+    "test": "tests/frontend/measure/manual-rows.test.ts::높이마다 옛것과 같은 자리에 넣거나 넣지 않는다"
+  },
+  "static/js/measurement/manual-rows.js:escapeHtml": {
+    "why": "바탕의 html 이 값을 글자로만 넣으므로 없앴다.",
+    "test": "tests/frontend/measure/manual-rows.test.ts::%s / 날짜 \"%s\""
+  },
+  "static/js/measurement/manual-rows.js:createManualRowElement": {
+    "why": "자리 값을 한 묶음으로 받고 바탕의 html 로 그린다. 인라인 테두리 · 너비는 클래스로 바꿨다.",
+    "test": "tests/frontend/measure/manual-rows.test.ts::%s / 날짜 \"%s\""
+  },
+  "static/js/measurement/manual-rows.js:initManualRows": {
+    "why": "startManualRows · restoreFromStorage · loadStored · deleteManualRow 로 나눴다. 전역 함수로 잇던 다시 세우기는 인자로 받는다.",
+    "test": "tests/frontend/measure/manual-rows.test.ts::묻는 창에 %s"
+  }
+}
