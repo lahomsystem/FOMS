@@ -178,7 +178,8 @@
     "foms/services/measurement_time.py",
     "foms/services/measurement/visit_check.py",
     "foms/api/measurement/routes.py(지역 묶기 11개)",
-    "foms/services/measurement_dashboard_filters.py · measurement_dates.py · measurement_manager_colors.py · measurement/manager_color.py · same_day_mark.py · site_memo.py"
+    "foms/services/measurement_dashboard_filters.py · measurement_dates.py · measurement_manager_colors.py · measurement/manager_color.py · same_day_mark.py · site_memo.py",
+    "foms/services/measurement/drawing_transfer_cta.py"
    ],
    "new_files": [
     "foms/areas/measure/schemas/(filters · visit_time · dates · region · visit_marks · color_slots).py",
@@ -312,7 +313,9 @@
    "old_files": [
     "foms/api/erp_map.py",
     "foms/api/measurement/map.py",
-    "foms/services/map_snapshot.py(실측 몫)"
+    "foms/services/map_snapshot.py(실측 몫)",
+    "foms/api/cs/as_map.py",
+    "foms/api/shipment/ship_map.py"
    ],
    "new_files": [
     "foms/areas/site_map/schemas/map_filters.py",
@@ -396,7 +399,15 @@
     "templates/measurement/partials/dashboard_scripts.html · tablet_split_body.html · sales_delivery_cards.html · dashboard_fragment.html",
     "static/js/measurement/dashboard.js",
     "static/js/measurement/manager-rows.js · dashboard-columns.js · manual-rows.js · mobile.js · measurement-sales-delivery.js · measurement-entry.js",
-    "static/css/contexts/measurement/measurement-sales-delivery.css"
+    "static/css/contexts/measurement/measurement-sales-delivery.css",
+    "templates/measurement/dashboard.html",
+    "templates/measurement/layout.html",
+    "templates/measurement/partials/scheduler_count_badges.html",
+    "templates/partials/shared/js_chains/measurement-entry.html",
+    "static/js/measurement/drawing-transfer-btn.js",
+    "static/js/measurement/complete-order-btn.js",
+    "static/css/measurement/complete-order-btn.css",
+    "static/js/runtime/common_utils.js"
    ],
    "new_files": [
     "templates/measure/(page · fragment · filters · table · tablet · sales_delivery …).html",
@@ -512,7 +523,8 @@
     "templates/measurement/regional_dashboard.html",
     "templates/measurement/partials/regional_missing_orders.html · regional_share_status.html",
     "static/js/measurement/regional-jumpbar.js · regional-mobile-cards.js · regional-share-status.js",
-    "static/css/measurement/regional-dashboard-mobile.css · regional-missing-orders.css"
+    "static/css/measurement/regional-dashboard-mobile.css · regional-missing-orders.css",
+    "static/js/measurement/regional-shipping-export.js"
    ],
    "new_files": [
     "templates/regional/(regional · filters · table · missing · share_status …).html",
@@ -535,7 +547,7 @@
     "옛 화면이 시안이다. 나란히 찍어 맞춘다",
     "style= 83곳 · on= 17곳을 CSS 와 TS 로 옮기되 모양과 동작은 그대로",
     "받아쓰지 않는다. 안쪽 스크립트도 도구로 옮긴다",
-    "complete-order-btn.js/css 는 옮기지 않고 옛 파일을 그대로 싣는다",
+    "complete-order-btn.js/css 는 measure 가 새로 만든다(owners.md). 그것이 나올 때까지만 옛 파일을 싣는다",
     "12-10 뒤 이 템플릿이 10번 고쳐졌다. 시작할 때와 올리기 직전에 옛 템플릿의 git log 를 본다",
     "공유 보내기는 스테이징에서 누르지 않는다",
     "옛 결함은 고치지 않고 계획서 8절에 더한다. 옛 파일은 한 줄도 고치지 않는다",
