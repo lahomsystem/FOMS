@@ -1,0 +1,165 @@
+/* 네이버 정산 탭의 장부: 단추, 거르는 칸, 표, 쪽 단추. */
+
+/* 장부 단추와 거르는 칸 */
+.foms-settle .s-ch-ledger-switch {
+  display: flex; gap: 6px; flex-wrap: wrap; align-items: center;
+  background: var(--s-surface); border: 1px solid var(--s-line);
+  border-radius: var(--s-ch-radius); padding: 8px 12px;
+}
+.foms-settle .s-ch-swbtn { border-radius: 999px; padding: 4px 14px; color: var(--s-muted); }
+.foms-settle .s-ch-swbtn:hover { color: var(--s-text); }
+.foms-settle .s-ch-swbtn[aria-pressed="true"] {
+  background: var(--s-accent); border-color: var(--s-accent); color: var(--s-ch-on-accent);
+}
+.foms-settle .s-ch-switch-count { font-variant-numeric: tabular-nums; opacity: .85; }
+.foms-settle .s-ch-switch-tools {
+  display: inline-flex; align-items: center; gap: 8px; margin-left: auto; flex: none;
+}
+.foms-settle .s-ch-ledger {
+  container-type: inline-size;
+  background: var(--s-surface); border: 1px solid var(--s-line);
+  border-radius: var(--s-ch-radius); min-width: 0;
+}
+.foms-settle .s-ch-tools {
+  display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+  padding: 9px 12px; border-bottom: 1px solid var(--s-line-soft);
+}
+.foms-settle .s-ch-tools-lbl { font-weight: 800; font-size: calc(13px * var(--s-fs, 1)); margin-right: 4px; }
+.foms-settle .s-ch-tools .s-ch-input { flex: 1; }
+.foms-settle .s-ch-ledger-body { padding: 10px 12px 4px; display: grid; gap: 10px; min-width: 0; }
+
+/* 날짜 묶음 */
+.foms-settle .s-ch-group { border: 1px solid var(--s-line-soft); border-radius: 8px; min-width: 0; }
+.foms-settle .s-ch-group[open] { border-color: var(--s-line); }
+.foms-settle .s-ch-group-sum {
+  display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;
+  padding: 7px 10px; cursor: pointer; font-size: calc(12.5px * var(--s-fs, 1));
+}
+.foms-settle .s-ch-group-sum:hover { background: var(--s-surface-soft); }
+.foms-settle .s-ch-group-sum b { font-variant-numeric: tabular-nums; }
+.foms-settle .s-ch-group-meta { color: var(--s-muted); font-size: calc(11.5px * var(--s-fs, 1)); }
+
+/* 표 */
+.foms-settle .s-ch-tablewrap { overflow-x: auto; max-height: 620px; overflow-y: auto; }
+.foms-settle .s-ch-table { width: 100%; border-collapse: collapse; font-size: calc(12px * var(--s-fs, 1)); }
+.foms-settle .s-ch-table th,
+.foms-settle .s-ch-table td {
+  padding: 5px 9px; border-bottom: 1px solid var(--s-line-soft); text-align: left;
+  white-space: nowrap; vertical-align: top;
+}
+.foms-settle .s-ch-table thead th {
+  position: sticky; top: 0; z-index: 2; background: var(--s-surface-soft);
+  font-size: calc(11px * var(--s-fs, 1)); color: var(--s-muted); font-weight: 700; border-bottom: 1px solid var(--s-line);
+}
+.foms-settle .s-ch-table tbody tr:hover { background: var(--s-surface-soft); }
+.foms-settle .s-ch-num { text-align: right; font-variant-numeric: tabular-nums; }
+.foms-settle .s-ch-id { font-variant-numeric: tabular-nums; color: var(--s-muted); }
+.foms-settle .s-ch-total th,
+.foms-settle .s-ch-total td {
+  position: sticky; bottom: 0; z-index: 3; background: var(--s-surface-soft);
+  border-top: 2px solid var(--s-line); font-weight: 800;
+}
+
+/* 원본 값 */
+.foms-settle .s-ch-raw { font-size: calc(11px * var(--s-fs, 1)); }
+.foms-settle .s-ch-raw > summary { color: var(--s-accent); cursor: pointer; font-weight: 600; }
+.foms-settle .s-ch-raw-tbl { border-collapse: collapse; margin-top: 4px; }
+.foms-settle .s-ch-raw-tbl th,
+.foms-settle .s-ch-raw-tbl td {
+  border: 1px solid var(--s-line-soft); padding: 2px 6px; font-size: calc(11px * var(--s-fs, 1));
+  text-align: left; font-weight: 500; white-space: normal; word-break: break-all;
+}
+.foms-settle .s-ch-raw-tbl th { color: var(--s-muted); background: var(--s-surface-soft); }
+
+/* 건수와 쪽 단추 */
+.foms-settle .s-ch-foot {
+  display: flex; gap: 14px; align-items: center; flex-wrap: wrap;
+  color: var(--s-muted); font-size: calc(11.5px * var(--s-fs, 1)); padding: 8px 2px;
+  border-top: 1px solid var(--s-line-soft);
+}
+.foms-settle .s-ch-pager {
+  display: flex; gap: 4px; align-items: center; flex-wrap: wrap;
+  padding: 8px 0 12px; justify-content: center;
+}
+.foms-settle .s-ch-page {
+  border: 1px solid var(--s-line); background: var(--s-surface); color: var(--s-muted);
+  min-width: 28px; padding: 3px 8px; border-radius: 6px; font: inherit; font-size: calc(11.5px * var(--s-fs, 1));
+  cursor: pointer; font-variant-numeric: tabular-nums;
+}
+.foms-settle .s-ch-page:hover { background: var(--s-surface-soft); }
+.foms-settle .s-ch-page:focus-visible { outline: 2px solid var(--s-accent); outline-offset: 1px; }
+.foms-settle .s-ch-page[aria-current="page"] {
+  background: var(--s-accent); border-color: var(--s-accent); color: var(--s-ch-on-accent); font-weight: 700;
+}
+.foms-settle .s-ch-page[disabled] { opacity: .4; cursor: default; }
+.foms-settle .s-ch-page-gap { color: var(--s-faint); padding: 0 2px; font-size: calc(11.5px * var(--s-fs, 1)); }
+
+/* 수수료 */
+.foms-settle .s-ch-share {
+  display: flex; height: 16px; border-radius: 999px; overflow: hidden; background: var(--s-line-soft);
+}
+.foms-settle .s-ch-share-seg {
+  width: var(--s-ch-seg-pct, 0%); background: var(--s-ch-seg-color, var(--s-accent)); flex: none;
+}
+.foms-settle .s-ch-ranks { display: grid; gap: 3px; }
+.foms-settle .s-ch-rank {
+  display: grid; grid-template-columns: minmax(90px, 160px) minmax(0, 1fr) auto;
+  gap: 10px; align-items: center; padding: 2px 0; font-size: calc(12px * var(--s-fs, 1));
+}
+.foms-settle .s-ch-rank-lbl {
+  color: var(--s-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.foms-settle .s-ch-rank-track { min-width: 0; height: 14px; display: flex; align-items: center; }
+.foms-settle .s-ch-rank-bar {
+  height: 14px; border-radius: 0 4px 4px 0; min-width: 2px;
+  width: var(--s-ch-bar-pct, 0%); background: var(--s-ch-bar-color, var(--s-accent));
+}
+.foms-settle .s-ch-rank-val { font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.foms-settle .s-ch-rank-share { color: var(--s-faint); font-weight: 600; }
+.foms-settle .s-ch-meter-row { display: grid; gap: 4px; margin-top: 4px; }
+.foms-settle .s-ch-meter-head {
+  display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: calc(12px * var(--s-fs, 1));
+}
+.foms-settle .s-ch-meter-head b { font-variant-numeric: tabular-nums; }
+.foms-settle .s-ch-meter-none { color: var(--s-faint); font-weight: 600; }
+.foms-settle .s-ch-meter { height: 8px; border-radius: 999px; background: var(--s-meter-track); overflow: hidden; }
+.foms-settle .s-ch-meter-fill {
+  height: 100%; border-radius: 999px; background: var(--s-accent); width: var(--s-ch-meter-pct, 0%);
+}
+
+/* 부가세 안내 */
+.foms-settle .s-ch-banner {
+  border: 1px solid var(--s-ch-warn-line); background: var(--s-ch-warn-soft); color: var(--s-ch-warn);
+  border-radius: 8px; padding: 7px 11px; font-size: calc(12px * var(--s-fs, 1)); line-height: 1.6;
+}
+.foms-settle .s-ch-banner b { font-weight: 800; }
+
+/* 좁으면 표의 줄이 카드로 접히고, 칸마다 달아 둔 열 이름이 앞에 붙는다. */
+@container (max-width: 720px) {
+  .foms-settle .s-ch-rank { grid-template-columns: minmax(0, 1fr) auto; }
+  .foms-settle .s-ch-rank-track { display: none; }
+  .foms-settle .s-ch-tablewrap { max-height: none; }
+  .foms-settle .s-ch-table thead { display: none; }
+  .foms-settle .s-ch-table,
+  .foms-settle .s-ch-table tbody,
+  .foms-settle .s-ch-table tfoot,
+  .foms-settle .s-ch-table tr,
+  .foms-settle .s-ch-table th,
+  .foms-settle .s-ch-table td { display: block; width: auto; }
+  .foms-settle .s-ch-table tbody tr,
+  .foms-settle .s-ch-table tfoot tr {
+    border: 1px solid var(--s-line); border-radius: 8px; padding: 6px 8px; margin-bottom: 8px;
+  }
+  .foms-settle .s-ch-table td,
+  .foms-settle .s-ch-table tfoot th {
+    border-bottom: none; padding: 2px 0; white-space: normal; text-align: left;
+    display: flex; justify-content: space-between; gap: 12px;
+  }
+  .foms-settle .s-ch-table td[data-label]::before {
+    content: attr(data-label); color: var(--s-faint); font-size: calc(11px * var(--s-fs, 1)); flex: none;
+  }
+  .foms-settle .s-ch-total th,
+  .foms-settle .s-ch-total td { position: static; }
+  .foms-settle .s-ch-ledger-switch { overflow-x: auto; flex-wrap: nowrap; }
+  .foms-settle .s-ch-switch-tools { margin-left: 8px; }
+}

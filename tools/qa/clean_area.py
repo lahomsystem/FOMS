@@ -4,6 +4,7 @@
 
 보는 자리는 ``foms/areas/<구역>/`` · ``frontend/<구역>/`` · ``templates/<구역>/`` 와, 모두가 쓰는 ``foms/core/`` 다.
 꼭 필요한 예외는 그 줄에 ``# noqa: 규칙 — 까닭`` 으로 적는다. 까닭이 없으면 걸린다.
+글자를 찾아 막는 것(회사 이름 · ``!important`` …)의 규칙 이름은 ``FOMS1`` 이다. CSS 는 ``/* noqa: FOMS1 — 까닭 */`` 으로 적는다.
 종료 코드: 0 모두 지킴 · 1 어긴 곳이 있음 · 2 없는 구역.
 
 여기서 보지 못해 사람이 읽어야 하는 것: 이름이 하는 일을 말하는가, 시험이 동작을 보는가, 목록 화면이 주문 문서를 통째로 읽는가.
@@ -27,6 +28,8 @@ from pygments.token import Comment, Text
 
 ROOT = Path(__file__).resolve().parents[2]
 CORE = "core"
+#: 모든 구역의 화면이 함께 쓰는 조각. 규칙은 core 와 함께 본다.
+SHELL = "frontend/shell"
 LONGEST_FILE = {".py": 500, ".ts": 300, ".tsx": 300, ".css": 500, ".html": 300}
 LONGEST_FUNCTION = 50
 SAME_WORDS, SAME_LINES = 50, 5
@@ -38,7 +41,7 @@ FORBIDDEN = {
               (r"\sstyle=", "style= 로 적은 모양"), (r"\son\w+=\"", "on…= 으로 적은 움직임"), (r"\?v=\d", "손으로 적은 버전 번호")],
     ".css": [(r"!important", "!important")],
     ".ts": [(r"catch\s*(?:\([^)]*\))?\s*\{\s*\}", "빈 catch"), (r"\bwindow(?:\.\w+|\[[^\]]+\])\s*=(?!=)", "window 에 매단 전역 이름"),
-            (r"@ts-ignore|@ts-nocheck|:\s*any\b|\bas any\b", "타입 검사를 끈 곳")],
+            (r"@ts-ignore|@ts-nocheck|:\s*any\b|\bas any\b", "타입 검사를 끈 곳"), (r"\.replaceChildren\(", "크롬 86 앞 판에 없는 함수")],
 }
 FORBIDDEN[".tsx"] = FORBIDDEN[".ts"]
 #: 여러 회사가 함께 쓰게 하려고 구역 코드에만 막는 것. 회사를 정하고 거르는 일은 foms/core 가 한다.
@@ -46,16 +49,19 @@ OUR_OWN = (r"\b0\d{1,2}-\d{3,4}-\d{4}\b|\b1[568]\d\d-\d{4}\b|\b\d{3}-\d{2}-\d{5}
 ONE_COMPANY = {
     ".py": [OUR_OWN, (r"\bcompany_id\b", "구역 코드가 회사 칸을 다룬다"),
             (r"\bos\.(?:environ|getenv)\b|\bfrom os import .*(?:environ|getenv)", "회사 설정을 거치지 않고 환경변수를 읽는다"),
-            (r"[\"']foms[:_]", "캐시 · 방 이름을 직접 지었다"), (r"\blru_cache\b|\bfunctools\.cache\b|^@cache\b", "모듈 전역에 자료를 담는다")],
+            (r"[\"']foms(?::|_\w*[:{])", "캐시 · 방 이름을 직접 지었다"), (r"\blru_cache\b|\bfunctools\.cache\b|^@cache\b", "모듈 전역에 자료를 담는다")],
     ".html": [OUR_OWN], ".ts": [OUR_OWN], ".tsx": [OUR_OWN],
 }
 ONLY_THROUGH_CORE = ("db", "redis", "rq", "flask_socketio", "boto3", "threading", "concurrent.futures", "sqlalchemy.create_engine",
                      "sqlalchemy.orm.sessionmaker", "foms.services.storage", "foms.services.jobs", "models.SystemSetting")
 #: 이력은 커밋 메시지에 적는다.
 HISTORY = re.compile(r"\b20\d\d-\d\d-\d\d\b|사장님")
-BARE_NOQA = re.compile(r"#\s*noqa(?!:\s*[A-Z0-9, ]+\s+—\s*\S)")
+BARE_NOQA = re.compile(r"(?:#|//|/\*)\s*noqa(?!:\s*[A-Z0-9, ]+\s+—\s*[^\s*])")
+EXCUSED_WORD = re.compile(r"(?:#|//|/\*)\s*noqa:\s*FOMS1\s+—\s*[^\s*]")
 #: 구역 안에서 부르는 차례. 뒤의 것이 앞의 것을 부르면 안 된다.
 LAYERS = ("routes", "service", "queries", "schemas")
+#: 화면 코드가 다른 화면 코드를 부르는 줄.
+SCREEN_IMPORT = re.compile(r"""\bfrom\s+['"](\.[^'"]+)['"]""")
 
 
 class Area:
@@ -63,7 +69,7 @@ class Area:
 
     def __init__(self, root: Path, name: str) -> None:
         self.root, self.name = root, name
-        folders = [root / "foms/core"] if name == CORE else [root / part / name for part in ("foms/areas", "frontend", "templates")]
+        folders = [root / "foms/core", root / SHELL] if name == CORE else [root / part / name for part in ("foms/areas", "frontend", "templates")]
         self.files = {f: f.read_text(encoding="utf-8") for folder in folders for f in sorted(folder.rglob("*")) if f.suffix in LONGEST_FILE}
         self.trees = {f: ast.parse(text) for f, text in self.files.items() if f.suffix == ".py"}
 
@@ -96,9 +102,12 @@ class Area:
     def _words(self) -> Iterator[str]:
         for path, text in self.files.items():
             company = ONE_COMPANY.get(path.suffix, []) if self.name != CORE else []
+            lines = text.split("\n")
             for shape, what in [*FORBIDDEN.get(path.suffix, []), *company]:
                 for found in re.finditer(shape, text, re.M):
-                    yield f"{self._at(path, text.count(chr(10), 0, found.start()) + 1)} {what}"
+                    line = text.count("\n", 0, found.start())
+                    if not EXCUSED_WORD.search(lines[line]):
+                        yield f"{self._at(path, line + 1)} {what}"
 
     def _globals(self) -> Iterator[str]:
         """모듈 맨 위에 만들어 두고 나중에 채우는 빈 그릇. 서버 하나를 여러 회사가 쓰면 자료가 섞인다."""
@@ -133,6 +142,12 @@ class Area:
             for line, module in imports(self.root, path, tree):
                 if wrong := self._wrong_import(path.relative_to(self.root).with_suffix("").parts, module.split(".")):
                     yield f"{self._at(path, line)} {wrong}({module})"
+        mine = {SHELL, f"frontend/{self.name}"}
+        for path, text in self.files.items():
+            for found in SCREEN_IMPORT.finditer(text) if path.suffix == ".ts" else ():
+                there = (path.parent / found[1]).resolve().relative_to(self.root.resolve()).parts
+                if "/".join(there[:2]) not in mine:
+                    yield f"{self._at(path, text.count(chr(10), 0, found.start()) + 1)} 다른 구역의 화면 코드를 부른다({found[1]})"
 
     def _wrong_import(self, here: tuple[str, ...], there: list[str]) -> str | None:
         layer = next((part for part in here[3:] if part in LAYERS), "") if self.name != CORE else ""

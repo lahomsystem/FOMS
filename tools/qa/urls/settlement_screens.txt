@@ -1,0 +1,125 @@
+# 정산 화면에서 누르는 장면. 탭 여섯을 두루 보고, 집중 보기는 여기에서만 본다. 휴대폰에는 그 단추가 없어 PC · 태블릿 크기로 돌린다.
+#   python -X utf8 tools/qa/compare_area.py settlement <새 코드 폴더> screens --only 'screens-main-*'
+# 저장하거나 밖으로 보내는 단추(발행 확인 · 마감하기 · 동기화 · 내려받기)는 누르지 않는다. 저장은 다른 목록이 본다.
+# 한 계정 · 한 크기의 장면은 같은 브라우저를 이어 쓴다. 집중 보기와 글자 크기는 브라우저에 남으므로
+# 맨 뒤에 두고 누른 만큼 되돌린다.
+
+# 화면 열기: 계정과 주소
+/erp/settlement
+@accounting /erp/settlement
+@accounting_staff /erp/settlement
+@accounting_staff /erp/settlement >> [data-settlement-tab="analytics"]
+/erp/settlement?tab=analytics
+/erp/settlement?tab=channel
+
+# 탭 옮기기
+/erp/settlement >> [data-settlement-tab="ops"]
+/erp/settlement >> [data-settlement-tab="analytics"]
+/erp/settlement >> [data-settlement-tab="products"]
+/erp/settlement >> [data-settlement-tab="channel"]
+/erp/settlement >> [data-settlement-tab="commission"]
+/erp/settlement >> [data-settlement-tab="installer-pay"]
+/erp/settlement >> [data-settlement-tab="analytics"] >> [data-settlement-tab="summary"]
+
+# 요약 · 분석: 기간 · 단위 · 비교 · 누적 · 표로 보기 · 그래프
+/erp/settlement >> [data-settlement-preset="last_month"]
+/erp/settlement >> [data-settlement-preset="last_3_months"]
+/erp/settlement >> [data-settlement-preset="this_year"]
+/erp/settlement >> [data-settlement-preset="last_month"] >> [data-settlement-granularity="week"]
+/erp/settlement >> [data-settlement-preset="last_3_months"] >> [data-settlement-granularity="month"]
+/erp/settlement >> [data-settlement-preset="last_3_months"] >> [data-settlement-tab="analytics"] >> [data-settlement-granularity="month"]
+/erp/settlement >> [data-settlement-preset="this_year"] >> [data-settlement-compare]
+/erp/settlement >> [data-settlement-compare]
+/erp/settlement >> [data-settlement-preset="last_month"] >> [data-settlement-cumulative]
+/erp/settlement >> [data-settlement-preset="last_month"] >> [data-settlement-tab="analytics"] >> [data-settlement-cumulative]
+/erp/settlement >> [data-settlement-compare] >> [data-settlement-cumulative]
+/erp/settlement >> #foms-settle-pane-summary .s-tblv summary
+/erp/settlement >> [data-settlement-tab="analytics"] >> #foms-settle-pane-analytics .s-tblv summary
+/erp/settlement >> rect.s-ghit
+
+# 실무: 구간 · 거르기 · 쪽 넘기기 · 발행 입력창
+/erp/settlement >> [data-settlement-tab="ops"] >> [data-settlement-ops-bucket="LE7"]
+/erp/settlement >> [data-settlement-tab="ops"] >> [data-settlement-ops-bucket="LE7"] >> [data-settlement-ops-bucket-clear]
+/erp/settlement >> [data-settlement-tab="ops"] >> [data-settlement-ops-value="pending"]
+/erp/settlement >> [data-settlement-tab="ops"] >> [data-settlement-ops-value="issued"]
+/erp/settlement >> [data-settlement-tab="ops"] >> [data-settlement-ops-value="일반"]
+/erp/settlement >> [data-settlement-tab="ops"] >> [data-settlement-ops-value="NAVER"]
+/erp/settlement >> [data-settlement-tab="ops"] >> button.s-ops-page[data-settlement-ops-page="2"]
+/erp/settlement >> [data-settlement-tab="ops"] >> [data-settlement-ops-issue]
+/erp/settlement >> [data-settlement-tab="ops"] >> [data-settlement-ops-issue] >> [data-settlement-ops-issue-cancel]
+
+# 제품별: 정렬 · 보기 바꾸기 · 제품 고르기
+/erp/settlement >> [data-settlement-tab="products"] >> [data-products-sort="actual"]
+/erp/settlement >> [data-settlement-tab="products"] >> [data-products-sort="orders"]
+/erp/settlement >> [data-settlement-tab="products"] >> [data-products-ch="expected"]
+/erp/settlement >> [data-settlement-tab="products"] >> [data-products-se="expected"]
+/erp/settlement >> [data-settlement-tab="products"] >> [data-products-tr="expected"]
+/erp/settlement >> [data-settlement-tab="products"] >> [data-products-tr="actual"]
+/erp/settlement >> [data-settlement-tab="products"] >> [data-products-trscale]
+/erp/settlement >> [data-settlement-tab="products"] >> button.s-pr-name
+/erp/settlement >> [data-settlement-tab="products"] >> button.s-pr-name[data-products-fam="SWING"]
+/erp/settlement >> [data-settlement-tab="products"] >> rect.s-pr-hit
+
+# 네이버: 장부 · 단위 · 보류 칸 · 묶음 펼치기 · 내보내기 차림표
+/erp/settlement >> [data-settlement-tab="channel"] >> [data-settlement-ch-export-btn]
+/erp/settlement >> [data-settlement-tab="channel"] >> summary.s-ch-group-sum
+/erp/settlement >> [data-settlement-tab="channel"] >> .s-ch-raw summary
+/erp/settlement >> [data-settlement-tab="channel"] >> [data-settlement-ch-ledger="commission"]
+/erp/settlement >> [data-settlement-tab="channel"] >> [data-settlement-ch-ledger="vat"]
+/erp/settlement >> [data-settlement-tab="channel"] >> [data-settlement-ch-ledger="exceptions"]
+/erp/settlement >> [data-settlement-tab="channel"] >> [data-settlement-ch-ledger="commission"] >> [data-settlement-ch-ledger="case"]
+/erp/settlement >> [data-settlement-tab="channel"] >> [data-settlement-ch-kpi]
+/erp/settlement >> [data-settlement-tab="channel"] >> rect.s-ch-ghit
+
+# 영업 수수료: 기준 · 마감 창 · 주문 창
+/erp/settlement >> [data-settlement-tab="commission"] >> [data-settlement-cm-basis="measurement"]
+/erp/settlement >> [data-settlement-tab="commission"] >> [data-settlement-cm-basis="measurement"] >> [data-settlement-cm-basis="completion"]
+/erp/settlement >> [data-settlement-tab="commission"] >> [data-settlement-cm-close-open]
+/erp/settlement >> [data-settlement-tab="commission"] >> [data-settlement-cm-close-open] >> [data-settlement-cm-close-cancel]
+
+# 설치 시공비: 기간 · 거르기 · 설정 · 확인 필요 · 그래프 · 시공자 옆 창
+/erp/settlement >> [data-settlement-tab="installer-pay"] >> [data-settlement-ip-mode="year"]
+/erp/settlement >> [data-settlement-tab="installer-pay"] >> [data-settlement-ip-mode="day"]
+/erp/settlement >> [data-settlement-tab="installer-pay"] >> [data-settlement-ip-quick="prev"]
+/erp/settlement >> [data-settlement-tab="installer-pay"] >> [data-settlement-ip-workers] summary
+/erp/settlement >> [data-settlement-tab="installer-pay"] >> [data-settlement-ip-view="unchecked"]
+/erp/settlement >> [data-settlement-tab="installer-pay"] >> [data-settlement-ip-settings-open]
+/erp/settlement >> [data-settlement-tab="installer-pay"] >> [data-settlement-ip-settings-open] >> [data-settlement-ip-settings-back]
+/erp/settlement >> [data-settlement-tab="installer-pay"] >> [data-settlement-ip-settings-open] >> [data-ip-history]
+/erp/settlement >> [data-settlement-tab="installer-pay"] >> [data-settlement-ip-settings-open] >> [data-ip-add-rate]
+/erp/settlement >> [data-settlement-tab="installer-pay"] >> [data-settlement-ip-settings-open] >> [data-ip-add-extra]
+/erp/settlement >> [data-settlement-tab="installer-pay"] >> [data-settlement-ip-settings-open] >> [data-ip-add-rule]
+/erp/settlement >> [data-settlement-tab="installer-pay"] >> [data-settlement-ip-settings-open] >> [data-ip-add-as]
+/erp/settlement >> [data-settlement-tab="installer-pay"] >> [data-settlement-ip-settings-open] >> details.s-ip-region summary >> [data-ip-region-add]
+/erp/settlement >> [data-settlement-tab="installer-pay"] >> [data-settlement-ip-checks]
+/erp/settlement >> [data-settlement-tab="installer-pay"] >> [data-settlement-ip-checks] >> .s-ipi-more
+/erp/settlement >> [data-settlement-tab="installer-pay"] >> [data-settlement-ip-issues-for]
+/erp/settlement >> [data-settlement-tab="installer-pay"] >> [data-settlement-ip-charts-toggle]
+/erp/settlement >> [data-settlement-tab="installer-pay"] >> [data-settlement-ip-charts-toggle] >> g.s-ipc-hit
+/erp/settlement >> [data-settlement-tab="installer-pay"] >> button[data-settlement-ip-open]
+/erp/settlement >> [data-settlement-tab="installer-pay"] >> button[data-settlement-ip-open] >> [data-settlement-ip-pclose]
+/erp/settlement >> [data-settlement-tab="installer-pay"] >> button[data-settlement-ip-open] >> button.s-ipa-open
+/erp/settlement >> [data-settlement-tab="installer-pay"] >> button[data-settlement-ip-open] >> button.s-ipp-pend-go
+/erp/settlement >> [data-settlement-tab="installer-pay"] >> button[data-settlement-ip-open] >> button.s-ipp-addbtn:not(.s-ipp-pend-go)
+/erp/settlement >> [data-settlement-tab="installer-pay"] >> button[data-settlement-ip-open] >> button.s-ipp-chipbtn
+/erp/settlement >> [data-settlement-tab="installer-pay"] >> button[data-settlement-ip-open] >> button.s-ipp-chipbtn >> [data-settlement-ip-dcancel]
+
+# 집중 보기 · 글자 크기(브라우저에 남으므로 맨 뒤)
+/erp/settlement >> [data-settlement-focus]
+/erp/settlement >> [data-settlement-focus-exit]
+/erp/settlement >> [data-settlement-tab="analytics"] >> [data-settlement-focus]
+/erp/settlement >> [data-settlement-focus-exit]
+/erp/settlement >> [data-settlement-tab="ops"] >> [data-settlement-focus]
+/erp/settlement >> [data-settlement-focus-exit]
+/erp/settlement >> [data-settlement-tab="products"] >> [data-settlement-focus]
+/erp/settlement >> [data-settlement-focus-exit]
+/erp/settlement >> [data-settlement-tab="channel"] >> [data-settlement-focus]
+/erp/settlement >> [data-settlement-focus-exit]
+/erp/settlement >> [data-settlement-fs-step="1"]
+/erp/settlement >> [data-settlement-fs-step="-1"]
+/erp/settlement
+
+# 협력사 고르기(쿠키가 남아 뒤의 화면까지 거른다. 맨 끝에 두고 빈 값으로 푼다)
+/erp/settlement?partner_org=1
+/erp/settlement?partner_org=1 >> [data-settlement-tab="analytics"]
+/erp/settlement?partner_org=

@@ -2,6 +2,7 @@
 
     python -X utf8 tools/qa/same_styles.py --old <옛 코드 폴더> --new <새 코드 폴더> --data phone_sheets --as admin \\
         --urls <주소 목록 파일> [--sizes pc,tablet,phone] [--db pg] [--new-env 이름=값] [--must-run foms/areas/...]
+        [--without '#지운-창']
 
 주소 목록은 한 줄에 하나씩 적는다. 눌러야 나오는 화면은 누를 곳(CSS 선택자)을 `>>` 로 잇는다:
     /erp/shipment?date=2026-12-24
@@ -10,17 +11,21 @@
 네 가지를 본다.
 1. 화면에 걸린 규칙 목록(조건 · 선택자 · 선언). 마우스를 올렸을 때처럼 지금 안 보이는 모양까지 잡는다.
 2. 모든 요소의 계산된 모양(::before · ::after 포함)과 요소에 든 글 · 입력 값.
-3. 화면이 보낸 저장 요청(GET 이 아닌 것)의 주소와 내용, 스크립트 오류.
+3. 화면이 보낸 저장 요청(GET 이 아닌 것)의 주소와 내용, 우리 서버가 거절한 요청(404 같은 것), 스크립트 오류.
 4. 끝난 뒤 DB 의 모든 줄과 밖으로 나간 일.
-종료 코드: 0 같음 · 1 다른 것이 있거나 누를 곳이 없음 · 2 서버가 못 뜸 · 로그인 실패.
+종료 코드: 0 같음 · 1 다른 것이 있거나 누르지 못한 곳이 있음 · 2 서버가 못 뜸 · 로그인 실패.
 같은 규칙이 두 번 있다가 한 번이 된 것은 다름으로 치지 않는다(겹친 CSS 를 합치면 그렇게 된다).
+일부러 지운 부분이 있으면 `--without` 에 그 선택자를 적는다. 요소 수가 다르면 나머지를 견주지 못하므로, 양쪽에서 빼고 비교한다.
 """
 from __future__ import annotations
 
 import argparse
 import datetime
+import os
 import re
+import subprocess
 import sys
+import time
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
@@ -40,6 +45,11 @@ MEASURING = ("/api/foms/rum",)
 SETTLE_MS = 900
 #: 화면 하나가 뜨기를 기다리는 시간. 컴퓨터가 바쁘면 30초(기본값)를 넘기고, 그러면 비교 전체가 멈춘다.
 LOAD_LIMIT_MS = 240_000
+#: 단추 하나를 누르려고 기다리는 시간. 넘으면 맨 위에 있는지 직접 보고 누른다
+PRESS_LIMIT_MS = 10_000
+#: Windows 는 연결 번호를 16,384개만 나눠 주고, 한 번 쓴 번호는 2분 동안 다시 주지 않는다. 화면 하나가 200개쯤 쓴다.
+BUSY_PORTS = 10_000
+PAGES_PER_CHECK = 5
 
 COLLECT = r"""() => {
   const rules = [], els = [];
@@ -103,11 +113,56 @@ class Scene:
         return cls(found[1] or who, found[2], clicks, size, step)
 
 
+def wait_for_ports() -> None:
+    """쓰고 난 연결 번호가 많이 쌓였으면 풀릴 때까지 기다린다(Windows 만).
+
+    비교를 여럿 함께 돌리면 번호가 바닥나고, 그러면 화면이 `ERR_NO_BUFFER_SPACE` 로 열리지 않아 비교 전체가 멈춘다.
+    """
+    while os.name == "nt":
+        table = subprocess.run(["netstat", "-an", "-p", "TCP"], capture_output=True, check=False).stdout
+        if table.count(b"TIME_WAIT") < BUSY_PORTS:
+            return
+        time.sleep(10)
+
+
+PRESS_IF_ON_TOP = """el => {
+  el.scrollIntoView({block: "center"});
+  const box = el.getBoundingClientRect();
+  const top = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+  if (!top || !el.contains(top)) return false;
+  top.dispatchEvent(new MouseEvent("click", {bubbles: true, cancelable: true, view: window}));
+  return true;
+}"""
+
+
+def press(page: Any, selector: str) -> str:
+    """보이는 첫 번째 것을 누른다. 누르지 못하면 까닭을, 눌렀으면 빈 글을 돌려준다."""
+    from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
+
+    target = page.locator(selector).locator("visible=true")
+    if not target.count():
+        return f"{selector} 없음"
+    try:
+        target.first.click()
+    except PlaywrightTimeoutError as err:
+        # 휴대폰에서 화면이 옆으로 넘치면 Playwright 가 누를 자리를 잘못 짚는다. 맨 위에 있으면 눌림을 직접 보낸다
+        if target.first.evaluate(PRESS_IF_ON_TOP):
+            return ""
+        cover = re.findall(r"(<[^>]+>).* intercepts pointer events", str(err))
+        return f"{selector} 가려짐({cover[-1]})" if cover else f"{selector} 눌리지 않음"
+    return ""
+
+
 class Browser:
     """서버 하나를 여는 브라우저. 스레드마다 하나씩 쓴다."""
 
-    def __init__(self, server: Any, clock: str) -> None:
-        self.server, self.base = server, server.base_url
+    def __init__(self, server: Any, clock: str, without: tuple[str, ...] = ()) -> None:
+        """Args:
+            server: 화면을 내주는 서버.
+            clock: 화면의 시계를 멈춰 둘 시각.
+            without: 재기 전에 화면에서 뺄 요소의 선택자.
+        """
+        self.server, self.base, self.without = server, server.base_url, without
         self.moment = datetime.datetime.fromisoformat(clock)
         self.cookies: dict[str, dict[str, str]] = {}
 
@@ -122,6 +177,7 @@ class Browser:
         from tools.qa.mockup_extract import make_context
 
         context = make_context(pw, scene.size)
+        context.set_default_timeout(PRESS_LIMIT_MS)
         context.set_default_navigation_timeout(LOAD_LIMIT_MS)
         context.add_cookies([{"name": k, "value": v, "url": self.base} for k, v in self.cookies[scene.who].items()])
         return context
@@ -144,7 +200,9 @@ class Browser:
 
         out, contexts = [], {}
         with sync_playwright() as pw:
-            for scene, script, arg in jobs:
+            for n, (scene, script, arg) in enumerate(jobs):
+                if n % PAGES_PER_CHECK == 0:
+                    wait_for_ports()
                 key = (scene.who, scene.size)
                 if key not in contexts:
                     contexts[key] = self._open_context(pw, scene)
@@ -154,6 +212,7 @@ class Browser:
     def _visit_one(self, page: Any, scene: Scene, script: str, arg: Any) -> dict[str, Any]:
         sent: list[str] = []
         page.on("request", lambda r: self._note_request(sent, r))
+        page.on("response", lambda r: self._note_refusal(sent, r))
         page.on("pageerror", lambda err: sent.append(f"스크립트 오류 {err}"))
         page.route("**/*", lambda route: self._route(route, scene.step))
         page.clock.set_fixed_time(self.moment + datetime.timedelta(minutes=scene.step))
@@ -161,22 +220,26 @@ class Browser:
         page.goto(self.base + scene.path, wait_until="load")
         page.add_style_tag(content="*,*::before,*::after{animation:none!important;transition:none!important}")
         page.wait_for_timeout(SETTLE_MS)
-        missing = ""
+        stuck = ""
         for selector in scene.clicks:
-            target = page.locator(selector).locator("visible=true")
-            if not target.count():
-                missing = selector
+            stuck = press(page, selector)
+            if stuck:
                 break
-            target.first.click()
             page.wait_for_timeout(SETTLE_MS)
+        for selector in self.without:
+            page.locator(selector).evaluate_all("found => found.forEach(el => el.remove())")
         seen = page.evaluate(script, arg)
         page.close()
-        return {"seen": seen, "sent": sorted(clean(x, self.base) for x in sent), "missing": missing}
+        return {"seen": seen, "sent": sorted(clean(x, self.base) for x in sent), "stuck": stuck}
 
     def _note_request(self, sent: list[str], request: Any) -> None:
         if request.method != "GET" and request.url.startswith(self.base) and not request.url.endswith(MEASURING):
             body = (request.post_data_buffer or b"").decode("utf-8", "replace")
             sent.append(f"{request.method} {request.url} {body}")
+
+    def _note_refusal(self, sent: list[str], response: Any) -> None:
+        if response.status >= 400 and response.url.startswith(self.base):
+            sent.append(f"실패 {response.status} {response.url}")
 
 
 def both(browsers: list[Browser], jobs: list) -> list[tuple]:
@@ -234,8 +297,8 @@ def compare_scene(scene: Scene, pair: tuple, browsers: list[Browser], show: int)
         pair = both(browsers, [(scene, COLLECT, None)])[0]
     left, right = (elements(r, b) for r, b in zip(pair, browsers))
     old, new = pair
-    if old["missing"] or new["missing"]:
-        return False, f"누를 곳이 없음: 옛 화면 {old['missing'] or '있음'} · 새 화면 {new['missing'] or '있음'}", []
+    if old["stuck"] or new["stuck"]:
+        return False, f"누르지 못함: 옛 화면 {old['stuck'] or '눌림'} · 새 화면 {new['stuck'] or '눌림'}", []
     rules, lines = compare_rules(old["seen"]["rules"], new["seen"]["rules"])
     lines = lines[:show]
     lines += [f"보낸 요청 {sign} {x[:200]}" for sign, a, b in (("-", old, new), ("+", new, old)) for x in a["sent"] if x not in b["sent"]]
@@ -252,12 +315,13 @@ def main(argv: list[str] | None = None) -> int:
     add_common_arguments(ap)
     ap.add_argument("--urls", required=True)
     ap.add_argument("--sizes", default="pc,tablet,phone")
+    ap.add_argument("--without", action="append", default=[], metavar="선택자", help="양쪽 화면에서 빼고 비교할 부분")
     args = ap.parse_args(argv)
     try:
         wanted = [(size, line) for size in args.sizes.split(",") for line in read_list(args.urls)]
         scenes = [Scene.parse(line, args.who, size, step) for step, (size, line) in enumerate(wanted, 1)]
         with running_pair(args) as servers:
-            browsers = [Browser(s, args.clock) for s in servers]
+            browsers = [Browser(s, args.clock, tuple(args.without)) for s in servers]
             for who in dict.fromkeys(s.who for s in scenes):
                 for browser in browsers:
                     browser.login(who)

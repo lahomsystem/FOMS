@@ -14,10 +14,9 @@ import datetime
 from types import SimpleNamespace
 from typing import Any, Optional
 
-from foms.services import settlement_aggregation, settlement_rows
 from foms.services.erp_display import _ensure_dict, erp_shipping_price_from_structured
-from foms.services.settlement_source import ARRAY_ITEMS
 from models import Order
+from tests.support import settlement_paths
 from tests.support.spec_tree import spec_without  # noqa: F401
 
 #: 정산이 안 읽는 큰 갈래 — 투영이 떨어뜨려야 할 것들.
@@ -154,8 +153,8 @@ def row_for(sd: Any, attrs: Optional[dict[str, Any]] = None) -> SimpleNamespace:
 
 #: 행 1건을 받는 판정 소비자 전부 — 이 투영을 읽는 함수가 늘면 여기에 더한다.
 CONSUMERS = {
-    "aggregation._settlement_row": lambda row: settlement_aggregation._settlement_row(row, "일반"),
-    "rows._settlement_row": lambda row: settlement_rows._settlement_row(
+    "aggregation._settlement_row": lambda row: settlement_paths.aggregation_row(row, "일반"),
+    "rows._settlement_row": lambda row: settlement_paths.list_row(
         row, "NAVER", _TODAY, include_naver_settlement=True, naver_settle=None),
     "stages.shipping_price": lambda row: erp_shipping_price_from_structured(
         _ensure_dict(row.structured_data)),
@@ -198,7 +197,7 @@ def uncovered_reads(ops: set, spec: dict) -> set:
             missing.add((path, op))
             continue
         if op in _WHOLE_OPS:
-            is_array = isinstance(node, dict) and ARRAY_ITEMS in node
+            is_array = isinstance(node, dict) and settlement_paths.ARRAY_ITEMS in node
             if node is not None and not (is_array and op in _ARRAY_OK_OPS):
                 missing.add((path, op))
     return missing

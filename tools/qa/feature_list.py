@@ -1,6 +1,6 @@
 """한 구역의 기능 목록을 뽑는다. 새 코드로 옮길 때 빠뜨린 것이 없는지 이 목록으로 센다.
 
-    python -X utf8 -W ignore tools/qa/feature_list.py "정산 · 완료" --out docs/plans/areas/settlement.md
+    python -X utf8 -W ignore tools/qa/feature_list.py "정산" --out docs/plans/areas/settlement.md
 
 - 주소: 서버에 실제로 등록된 것. 권한 장식과, 그 주소에서 닿는 DB 표 · 대기열 · 실시간 신호 · 바깥 발송을 함께 적는다.
 - 뒤에서 도는 일: 대기열 작업 · 워커 · 밤 작업 · 실시간 신호 가운데 이 구역 코드에 닿는 것.

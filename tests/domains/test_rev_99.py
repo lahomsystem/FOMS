@@ -32,6 +32,7 @@ each is owned by a downstream packet and pinned here for owner review.
 
 import importlib.util
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -198,6 +199,27 @@ def test_no_new_external_writers(fresh_scan):
         f"EXTERNAL order-mutation writers shrank {_EXTERNAL_BASELINE} -> {len(external)}. "
         f"Good -- lock the win in: set _EXTERNAL_BASELINE = {len(external)}."
     )
+
+
+def _unlocked_edits(root: Path) -> list[str]:
+    """공통 도우미 ``editing`` 으로 주문 문서를 고치면서 주문을 잠그는 함수는 부르지 않는 파일."""
+    found = []
+    for path in sorted(root.rglob("*.py")):
+        text = path.read_text(encoding="utf-8")
+        if ("foms.core.order_doc" in text and re.search(r"\bediting\(", text)
+                and not re.search(r"\bexecute_order_mutation\(", text)):
+            found.append(path.relative_to(root).as_posix())
+    return found
+
+
+def test_editing_is_only_used_where_the_order_is_locked(tmp_path):
+    """명단은 파일마다 따지므로, ``foms/core/order_doc.py`` 를 불러 쓰는 쪽은 여기서 따로 본다."""
+    write = "from foms.core.order_doc import editing\n\nwith editing(order) as doc:\n    doc.clear()\n"
+    (tmp_path / "unlocked.py").write_text(write, encoding="utf-8")
+    (tmp_path / "locked.py").write_text(write + "execute_order_mutation(db)\n", encoding="utf-8")
+
+    assert _unlocked_edits(tmp_path) == ["unlocked.py"]
+    assert _unlocked_edits(_REPO_ROOT / "foms") == []
 
 
 def test_every_external_site_has_owner(inventory):

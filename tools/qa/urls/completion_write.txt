@@ -1,0 +1,39 @@
+# 완료 화면에서 누르는 저장 주소. tools/qa/fixtures/completion.py 자료와 함께 쓴다.
+# 비교 시각은 2026-12-16T14:00:00+09:00 이다. 위에서 아래로 차례대로 돌려야 한다.
+# 셋 다 다른 구역(정산 · AS · 파일)의 주소다. 저장한 뒤 완료 목록이 같은 답을 내는지 보려고 넣었다.
+# 완료 구역의 저장 주소인 현금영수증 발행과, 내려받기 · 옆 창은 없애기로 해서 넣지 않았다.
+
+# 저장하기 전의 목록
+@accounting /api/orders/completion?focus_order=543
+@sales /api/orders/completion?period=recent
+
+# 비용 청구: 화면은 금액을 음수로 보낸다. 잔금이 남은 주문, 영업이 넣는 것, 글 금액 차감이 섞인 주문
+@accounting POST /api/orders/543/settlement/issue {"department": "SALES", "amount": -50000, "reason": "흠집 보상", "charge_to_user_id": 5}
+@sales POST /api/orders/544/settlement/issue {"department": "CUSTOMER", "amount": -10000, "reason": "손님 부담"}
+@accounting POST /api/orders/546/settlement/issue {"department": "PRODUCTION", "amount": -20000, "reason": "부품 값"}
+@installer POST /api/orders/545/settlement/issue {"department": "CUSTOMER", "amount": -1000, "reason": "시공팀"} => 403
+@accounting /api/orders/completion?focus_order=543
+@accounting /api/orders/completion?focus_order=546
+
+# AS 접수: 영업이 접수, 이미 접수한 주문에 덧붙임(영업 · 매니저), 권한 없는 계정, 내용 없음, 없는 주문
+# 시공팀 계정의 저장은 넣지 않았다. 비교 도구가 첫 화면에서 CSRF 토큰을 받는데, 시공팀은 첫 화면이
+# 출고 화면으로 넘어가 토큰을 받지 못한다(정책 거절 403 만 뜻이 있다).
+@sales POST /api/orders/547/as/register {"as_content": "문짝이 처집니다", "source_screen": "erp_completion_dashboard"}
+@sales POST /api/orders/548/as/register {"as_content": "서랍이 걸립니다", "source_screen": "erp_completion_dashboard"}
+@cs_manager POST /api/orders/548/as/register {"as_content": "사무실이 덧붙인 내용", "source_screen": "erp_completion_dashboard"}
+@accounting POST /api/orders/547/as/register {"as_content": "회계가 덧붙인 내용", "source_screen": "erp_completion_dashboard"}
+@viewer POST /api/orders/547/as/register {"as_content": "권한 없음", "source_screen": "erp_completion_dashboard"} => 403
+@sales POST /api/orders/549/as/register {"as_content": "", "source_screen": "erp_completion_dashboard"}
+@sales POST /api/orders/999999/as/register {"as_content": "없는 주문", "source_screen": "erp_completion_dashboard"} => 404
+@sales /api/orders/completion?period=recent
+@installer /api/orders/completion?focus_order=548
+
+# 사진 더 올리기: 영업, 회계, 올릴 수 없는 계정, 파일 없음, 갈래 틀림, 없는 주문
+@accounting POST /api/orders/550/attachments form {"category": "construction", "file": "@png"}
+@sales POST /api/orders/551/attachments form {"category": "construction", "file": "@png"}
+@viewer POST /api/orders/550/attachments form {"category": "construction", "file": "@png"} => 403
+@sales POST /api/orders/550/attachments form {"category": "construction"} => 400
+@sales POST /api/orders/550/attachments form {"category": "아무거나", "file": "@png"} => 400
+@sales POST /api/orders/999999/attachments form {"category": "construction", "file": "@png"} => 404
+@accounting /api/orders/completion?focus_order=550
+@sales /api/orders/completion?focus_order=551

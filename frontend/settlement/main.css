@@ -1,0 +1,5 @@
+/* 정산 화면의 스타일을 싣는 차례대로 모은다. */
+@import "./css/shell.css";
+@import "./css/summary.css";
+@import "./css/ops.css";
+@import "./css/products.css";

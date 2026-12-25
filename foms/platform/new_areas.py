@@ -1,0 +1,21 @@
+"""새로 쓴 구역을 앱에 단다. 스위치를 켜기 전까지는 옛 코드가 답한다."""
+
+from __future__ import annotations
+
+from flask import Flask
+
+from foms.areas.completion import routes as completion
+from foms.areas.settlement import routes as settlement
+from foms.platform import area_switch
+
+__all__ = ["install_new_areas"]
+
+
+def install_new_areas(app: Flask) -> None:
+    """구역마다 새 view 를 옛 주소에 나란히 단다. 옛 주소를 모두 등록한 뒤에 부른다.
+
+    Raises:
+        KeyError: 새 view 표에 없는 endpoint 를 적었다. 앱이 켜지지 않는다.
+    """
+    area_switch.install(app, "settlement", "정산", settlement.NEW_VIEWS)
+    area_switch.install(app, "completion", "완료", completion.NEW_VIEWS)

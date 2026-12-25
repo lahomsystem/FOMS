@@ -17,7 +17,6 @@ from pathlib import Path
 import pytest
 
 from foms.api.production import pen_rec
-from foms.services.datetime_kst import get_today_kst
 from tests.domains.test_admin_user_production_part import (  # noqa: F401 — _reset_rate_limits 는 자동 fixture
     _login,
     _make_user,
@@ -29,6 +28,8 @@ URL = "/api/production/pen-rec"
 STATE = "/api/production/pen-rec/state"
 ENDPOINT = "production_pen_rec.api_production_pen_rec"
 SID = "abcdef123456"
+#: 녹화를 받는 기간 안의 하루. 진짜 오늘을 쓰면 기간이 끝난 다음 날부터 시험이 모두 깨진다.
+TODAY = date(2026, 12, 20)
 GOOD_TEXT = "D,100,200,5\nM,101,201,6\nU,102,202\n"
 
 
@@ -55,6 +56,7 @@ class FakeStorage:
 def _fresh_state(monkeypatch):
     pen_rec._recent.clear()
     monkeypatch.delenv("FOMS_PEN_REC_USER_IDS", raising=False)
+    monkeypatch.setattr(pen_rec, "get_today_kst", lambda: TODAY)
     yield
     pen_rec._recent.clear()
 
@@ -128,7 +130,7 @@ def test_good_chunk_is_stored_unchanged_with_exact_key(app, monkeypatch, store, 
         resp = _client(app, uid).post(URL, json=body)
     assert resp.status_code == 200 and resp.get_json() == {"success": True, "data": {"seq": 2}, "error": None}
     key, data, ctype = store.puts[0]
-    assert key == f"diag/pen-rec/{get_today_kst().isoformat()}/{uid}-{SID}/002.csv.gz"
+    assert key == f"diag/pen-rec/{TODAY.isoformat()}/{uid}-{SID}/002.csv.gz"
     assert data == base64.b64decode(body["gz"]) and ctype == "application/gzip"
     lines = _rec_lines(caplog)
     assert len(lines) == 1 and lines[0].startswith("foms_pen_rec") and f"user={uid}" in lines[0] and "D,100" not in lines[0]
@@ -223,9 +225,8 @@ def test_old_folders_cleaned_only_on_seq_zero(app, monkeypatch, store):
     assert client.post(URL, json=_body(seq=1)).status_code == 200
     assert store.deleted == []
     assert client.post(URL, json=_body(seq=0)).status_code == 200
-    today = get_today_kst()
-    assert store.deleted == [f"diag/pen-rec/{today - timedelta(days=n)}/" for n in range(31, 38)]
-    assert f"diag/pen-rec/{today - timedelta(days=30)}/" not in store.deleted  # 30일 안은 남긴다
+    assert store.deleted == [f"diag/pen-rec/{TODAY - timedelta(days=n)}/" for n in range(31, 38)]
+    assert f"diag/pen-rec/{TODAY - timedelta(days=30)}/" not in store.deleted  # 30일 안은 남긴다
 
 
 def test_cleanup_failure_does_not_fail_the_request(app, monkeypatch, caplog):

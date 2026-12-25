@@ -1,0 +1,171 @@
+"""배포 로그로 확인하는 세 가지: 배포 직전 검사 · 새로 생긴 오류 · 밤 작업.
+
+로그에는 고객 이름이나 전화번호가 섞일 수 있다. 그래서 내용은 어디에도 출력하지 않고 앞머리 표시 · 시각 · 종류 · 줄 수만 보여 준다.
+"""
+
+from __future__ import annotations
+
+import re
+from collections import Counter
+from datetime import datetime, timedelta, timezone
+
+from tools.ops.railway_api import LIVE, TARGETS, commit_of, deployment, graphql
+from tools.ops.release_common import TRIES, Service, korean_time, list_services, recent
+
+#: 배포 직전 검사가 남기는 앞머리(predeploy.sh). web 은 마이그레이션을 하고, 나머지는 그것을 기다렸다가 켜 본다.
+_WEB_MARKS = ("[preflight_env]", "[migrate]", "[predeploy]")
+_OTHER_MARKS = ("[preflight_env]", "[wait_for_schema]", "[start-check]")
+#: Railway 는 대소문자를 가리지 않고 넉넉하게 걸러 준다. 받은 줄은 kind_of 로 다시 고른다.
+_SUSPECT = "ERROR OR CRITICAL OR Traceback OR WARN OR Exception OR Timeout"
+_NOT_A_WARNING = ("Traceback", "CRITICAL", "ERROR")
+_MOST_LINES = 1000
+#: 밤 작업은 하루에 한 번 돌고 단계마다 한 줄씩 남긴다. 한 단계는 길어야 20분이다(tools/cron/nightly.py).
+_NIGHTLY_LINES = 40
+_ONE_NIGHT = timedelta(hours=25)
+_LONGEST_SILENCE = timedelta(minutes=30)
+
+_LEVEL = re.compile(r"\b(?:Traceback|CRITICAL|ERROR|WARNING|WARN)\b", re.ASCII)
+_APP_LINE = re.compile(r"\d{4}-\S+ \S+ [A-Z]+ \[[^\]]*\] ([\w.]+)", re.ASCII)  # 날짜 시각 수준 [요청 번호] 모듈 이름
+_SETTING_NAME = re.compile(r"\b[A-Z]+(?:_[A-Z]+)+\b", re.ASCII)
+_ERROR_NAME = re.compile(r"\b[A-Z][A-Za-z]+(?:Error|Exception|Timeout|Warning)\b", re.ASCII)
+_RAISED = re.compile(r"(?:\w+\.)*[A-Z]\w*(?:Error|Exception|Timeout|Exit)(?=:|$)", re.ASCII)
+_NIGHT_DONE = re.compile(r"\[nightly\] done steps=(\d+) failed=([\w,]+)", re.ASCII)
+
+_LOGS = """
+query($id: String!, $filter: String, $limit: Int) { deploymentLogs(deploymentId: $id, filter: $filter, limit: $limit) {
+  message timestamp tags { deploymentInstanceId } } }
+"""
+_NIGHTLY = """
+query($environment: String!, $filter: String, $now: String, $count: Int) { environmentLogs(
+  environmentId: $environment, filter: $filter, anchorDate: $now, beforeLimit: $count) {
+  message timestamp tags { deploymentId deploymentInstanceId } } }
+"""
+
+
+def check_logs(target: str) -> bool:
+    """배포 직전 검사가 네 서비스에서 모두 돌았고 새로 생긴 오류가 없으면 참."""
+    ran = {service: _ran(target, service) for service in list_services(target)}
+    print("배포 직전 검사")
+    checked = [_check_predeploy(service, rows) for service, rows in ran.items()]
+    print("오류와 경고 (종류마다 몇 줄인지)")
+    # 밤 작업은 하루에 한 번만 돌아서 night-job 으로 따로 본다.
+    clean = [_compare_errors(service, rows) for service, rows in ran.items() if service.key != "cron"]
+    return all(checked) and all(clean)
+
+
+def night_job(target: str) -> int:
+    """마지막 밤 작업이 지금 버전으로 끝났는지 본다. 끝났으면 0, 문제가 있으면 1, 지금 버전으로는 아직이면 4."""
+    cron = next(service for service in list_services(target) if service.key == "cron")
+    lines = _last_night(target, cron)
+    print(f"밤 작업 ({target})")
+    if not lines:
+        print("실패: 지난 25시간 안에 돌지 않았다.")
+        return 1
+    place = lines[-1]["tags"]
+    ran = commit_of(deployment(place["deploymentId"], tries=TRIES))
+    now = "".join(commit_of(row) for row in _ran(target, cron)[:1])
+    first, last = (korean_time(line["timestamp"]) for line in (lines[0], lines[-1]))
+    print(f"  {first:%m-%d %H:%M} ~ {last:%H:%M} · 돈 버전 {ran[:9]} · 지금 버전 {now[:9] or '없음'}")
+    suspects = [
+        line for line in _logs(place["deploymentId"], _SUSPECT)
+        if line["tags"]["deploymentInstanceId"] == place["deploymentInstanceId"]
+    ]
+    print(f"  오류와 경고: {_told(_count_kinds(suspects))}")
+    return _judge_night(lines, is_current=ran == now)
+
+
+def kind_of(message: str) -> str:
+    """로그 한 줄의 종류. 수준과, 코드에서 쓰는 이름만 남긴다. 오류도 경고도 아니면 빈 문자열."""
+    raised, level, name = _RAISED.match(message), _LEVEL.search(message), _ERROR_NAME.search(message)
+    if raised:
+        return f"Traceback {raised[0]}"
+    if not level:
+        return name[0] if name else ""
+    app_line, setting = _APP_LINE.match(message), _SETTING_NAME.search(message)
+    place = app_line[1] if app_line else setting[0] if setting else ""
+    return " ".join(filter(None, (level[0], place, name[0] if name else "")))
+
+
+def _ran(target: str, service: Service) -> list[dict]:
+    """지금 돌고 있는 배포와 그 앞에 돌던 배포. 돌고 있는 것이 없으면 빈 목록."""
+    rows = [row for row in recent(target, service, 20) if row["status"] in LIVE or row["status"] == "REMOVED"]
+    while rows and rows[0]["status"] not in LIVE:
+        rows.pop(0)
+    return rows[:2]
+
+
+def _logs(number: str, wanted: str) -> list[dict]:
+    """그 배포의 로그에서 ``wanted`` 에 걸리는 줄. 오래된 것부터."""
+    return graphql(_LOGS, {"id": number, "filter": wanted, "limit": _MOST_LINES}, tries=TRIES)["deploymentLogs"]
+
+
+def _check_predeploy(service: Service, rows: list[dict]) -> bool:
+    if not rows:
+        print(f"  {service.name:<10} 돌고 있는 배포가 없다")
+        return False
+    marks = _WEB_MARKS if service.key == "web" else _OTHER_MARKS
+    seen: dict[str, str] = {}
+    for line in _logs(rows[0]["id"], " OR ".join(f'"{mark}"' for mark in marks)):
+        for mark in marks:
+            if line["message"].lstrip().startswith(mark):
+                seen[mark] = f"{korean_time(line['timestamp']):%H:%M:%S}"
+    told = " · ".join(f"{mark} {seen.get(mark, '없음')}" for mark in marks)
+    print(f"  {service.name:<10} {commit_of(rows[0])[:9]}  {told}")
+    return len(seen) == len(marks)
+
+
+def _compare_errors(service: Service, rows: list[dict]) -> bool:
+    """새 배포와 앞 배포를 나란히 보여 준다. 새 배포에서 처음 나온 오류가 있으면 거짓."""
+    logs = [_logs(row["id"], _SUSPECT) for row in rows]
+    counts = [_count_kinds(lines) for lines in logs]
+    for label, row, kinds in zip(("새 배포", "앞 배포"), rows, counts):
+        deployed = f"{korean_time(row['createdAt']):%m-%d %H:%M}"
+        print(f"  {service.name:<10} {label} {commit_of(row)[:9]} ({deployed})  {_told(kinds)}")
+    if len(counts) < 2:
+        return bool(counts)
+    fresh = [kind for kind in counts[0] if kind not in counts[1] and kind.startswith(_NOT_A_WARNING)]
+    for kind in fresh:
+        first = next(line["timestamp"] for line in logs[0] if kind_of(line["message"].strip()) == kind)
+        print(f"    앞 배포에는 없던 오류: {kind} ({korean_time(first):%H:%M:%S} 에 처음). 내용은 Railway 로그에서 본다.")
+    return not fresh
+
+
+def _count_kinds(lines: list[dict]) -> Counter[str]:
+    return Counter(kind for line in lines if (kind := kind_of(line["message"].strip())))
+
+
+def _told(kinds: Counter[str]) -> str:
+    return " · ".join(f"{kind} {times}줄" for kind, times in kinds.most_common()) or "없음"
+
+
+def _last_night(target: str, cron: Service) -> list[dict]:
+    """가장 최근 밤 작업이 남긴 줄. 그 뒤로 배포가 여러 번 바뀌었어도 찾는다. 하루가 지났으면 빈 목록."""
+    now = datetime.now(timezone.utc)
+    lines = graphql(_NIGHTLY, {
+        "environment": TARGETS[target].environment, "filter": f'@service:{cron.id} "[nightly]"',
+        "now": now.isoformat(), "count": _NIGHTLY_LINES,
+    }, tries=TRIES)["environmentLogs"]
+    if not lines or now - korean_time(lines[-1]["timestamp"]) > _ONE_NIGHT:
+        return []
+    return [line for line in lines if line["tags"] == lines[-1]["tags"]]
+
+
+def _judge_night(lines: list[dict], is_current: bool) -> int:
+    """밤 작업이 어떻게 끝났는지 알려 주고 종료 코드를 정한다."""
+    done = next((found for line in lines if (found := _NIGHT_DONE.search(line["message"]))), None)
+    if any("schema not ready" in line["message"] for line in lines):
+        print("실패: 데이터베이스가 새 버전으로 바뀌지 않아 한 단계도 돌지 않았다.")
+        return 1
+    if done is None:
+        finished = sum(" rc=" in line["message"] for line in lines)
+        stopped = datetime.now(timezone.utc) - korean_time(lines[-1]["timestamp"]) > _LONGEST_SILENCE
+        print(f"실패: 단계 {finished}개를 마친 뒤 멈췄다." if stopped else f"아직 도는 중이다. 단계 {finished}개를 마쳤다.")
+        return 1 if stopped else 4
+    if done[2] != "none":
+        print(f"실패: 단계 {done[1]}개 가운데 실패한 단계가 있다 — {done[2]}")
+        return 1
+    if not is_current:
+        print(f"단계 {done[1]}개를 모두 마쳤지만 옛 버전으로 돌았다. 지금 버전은 새벽 2시가 지난 뒤에 다시 확인한다.")
+        return 4
+    print(f"성공: 지금 버전으로 단계 {done[1]}개를 모두 마쳤다.")
+    return 0

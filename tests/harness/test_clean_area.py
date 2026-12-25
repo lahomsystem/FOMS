@@ -67,14 +67,20 @@ BAD = {
     "onclick": ("templates/sample/page.html", GOOD["templates/sample/page.html"] + '<p onclick="go()"></p>\n', "on…= 으로"),
     "버전 번호": ("templates/sample/page.html", GOOD["templates/sample/page.html"] + '<link href="/a.css?v=3">\n', "버전 번호"),
     "!important": ("frontend/sample/page.css", ".sample-total { color: red !important; }\n", "!important"),
+    "까닭 없는 !important": ("frontend/sample/page.css", ".sample-total { color: red !important; /* noqa: FOMS1 — */ }\n", "까닭이 없다"),
     "안 쓰는 CSS": ("frontend/sample/page.css", GOOD["frontend/sample/page.css"] + ".nobody { color: red; }\n", "쓰는 화면이 없는 .nobody"),
     "빈 catch": ("frontend/sample/page.ts", "try { go(); } catch (e) {}\n", "빈 catch"),
     "전역 이름": ("frontend/sample/page.ts", "window.go = 1;\n", "window 에 매단"),
+    "옛 크롬에 없는 함수": ("frontend/sample/page.ts", "box.replaceChildren(row);\n", "크롬 86 앞 판에 없는"),
     "회사 칸": (SERVICE, GOOD[SERVICE].replace("sum(prices)", "sum(p.company_id for p in prices)"), "회사 칸을 다룬다"),
     "환경변수": (SERVICE, "import os\n\n" + GOOD[SERVICE] + '\nKEY = os.environ["KEY"]\n', "환경변수를 읽는다"),
+    "남의 화면 코드 부르기": ("frontend/sample/page.ts", "import { won } from '../other/lib/won';\n\nexport const go = (): string => won(1);\n", "다른 구역의 화면 코드"),
+    "공용 조각이 구역 부르기": ("frontend/shell/start.ts", "import { won } from '../sample/page';\n\nexport const go = (): string => won(1);\n", "다른 구역의 화면 코드"),
     "바탕을 건너뛴 DB": (SERVICE, "from db import db_session\n" + GOOD[SERVICE] + "\nX = db_session\n", "foms/core 를 거치지"),
     "글자로 쓴 SQL": (SERVICE, "from sqlalchemy import text\n" + GOOD[SERVICE] + '\nX = text("select 1")\n', "foms/core 를 거치지"),
     "직접 지은 캐시 이름": (SERVICE, GOOD[SERVICE] + '\nKEY = "foms:sample"\n', "이름을 직접 지었다"),
+    "밑줄로 이은 캐시 이름": (SERVICE, GOOD[SERVICE] + '\nKEY = "foms_sample:list"\n', "이름을 직접 지었다"),
+    "값을 끼운 방 이름": (SERVICE, GOOD[SERVICE] + '\nKEY = f"foms_sample_{total}"\n', "이름을 직접 지었다"),
     "전역에 담은 자료": (SERVICE, GOOD[SERVICE] + "\nSEEN: dict[int, str] = {}\n", "전역에 자료를"),
     "함수에 붙인 기억": (SERVICE, "from functools import lru_cache\n" + GOOD[SERVICE] + "\nX = lru_cache\n", "전역에 자료를"),
     "global": (SERVICE, "TOTAL = 0\n\n\ndef total(prices):\n    global TOTAL\n    TOTAL = sum(prices)\n    return TOTAL\n", "PLW0603"),
@@ -90,6 +96,10 @@ def test_each_rule_catches_its_example(tmp_path: Path, path: str, text: str, say
     assert any(says in line for line in lines), lines
 
 
+def test_a_column_name_is_not_taken_for_a_cache_name(tmp_path: Path) -> None:
+    assert not found(build(tmp_path, {**GOOD, SERVICE: GOOD[SERVICE] + '\nKEY = "foms_order_id"\n'}))
+
+
 def test_core_and_queries_may_do_what_areas_may_not(tmp_path: Path) -> None:
     core = "import os\n\nfrom db import db_session\n\nKEY = os.environ.get('KEY')\nSESSION = db_session\nCACHE: dict[str, str] = {}\n"
     query = 'from sqlalchemy import text\n\nALL = text("select 1")\nNAMES = {1: "가"}\n'
@@ -99,3 +109,12 @@ def test_core_and_queries_may_do_what_areas_may_not(tmp_path: Path) -> None:
 def test_an_exception_with_a_reason_passes(tmp_path: Path) -> None:
     text = 'def total(prices):\n    import json  # noqa: PLC0415 — 처음 부를 때만 필요하고 무겁다\n    return json.dumps(prices)\n'
     assert not found(build(tmp_path, {**GOOD, SERVICE: text, "foms/core/money.py": ""}))
+
+
+@pytest.mark.parametrize("path, text", [
+    (SERVICE, GOOD[SERVICE] + '\nKEY = "lahom"  # noqa: FOMS1 — 화면이 읽는 답의 이름이다\n'),
+    ("frontend/sample/page.css", ".sample-total { color: red !important; } /* noqa: FOMS1 — Bootstrap 이 강제한다 */\n"),
+    ("frontend/sample/page.ts", 'export const go = (): string => "lahom"; // noqa: FOMS1 — 서버가 주는 이름이다\n'),
+])
+def test_a_forbidden_word_with_a_reason_passes(tmp_path: Path, path: str, text: str) -> None:
+    assert not found(build(tmp_path, {**GOOD, path: text}))

@@ -52,7 +52,13 @@ from pathlib import Path
 import pytest
 
 from db import db_session
-from foms.services.settlement_rows import (
+from models import ExternalOrderLink, NaverSettleCase
+
+# --- 권한 매트릭스·시드 SSOT 재사용(복제 금지) ---------------------------------
+from tests.domains.test_auth_finance import _login, _make_user  # noqa: E402
+from tests.domains.test_settlement_aggregation import _money, _seed_order  # noqa: E402
+from tests.support.query_count import count_queries as _count_queries
+from tests.support.settlement_paths import (
     NAVER_SETTLE_PENDING,
     NAVER_SETTLE_SETTLED,
     NAVER_SETTLE_UNMATCHED,
@@ -60,12 +66,6 @@ from foms.services.settlement_rows import (
     _naver_settle_map,
     list_settlement_rows,
 )
-from models import ExternalOrderLink, NaverSettleCase
-
-# --- 권한 매트릭스·시드 SSOT 재사용(복제 금지) ---------------------------------
-from tests.domains.test_auth_finance import _login, _make_user  # noqa: E402
-from tests.domains.test_settlement_aggregation import _money, _seed_order  # noqa: E402
-from tests.support.query_count import count_queries as _count_queries
 
 ROWS_URL = "/api/settlement/rows"
 

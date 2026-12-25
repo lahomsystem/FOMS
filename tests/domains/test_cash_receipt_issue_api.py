@@ -14,8 +14,8 @@ from datetime import date
 
 
 from db import db_session
-from foms.web.cs.completion_dashboard import _cash_receipt_issued, _cash_receipt_state
 from models import Order, OrderEvent
+from tests.support.completion_paths import _cash_receipt_issued, _cash_receipt_state
 from tests.support.session_login import login_user as _login
 from functools import partial
 from tests.support.users import make_user

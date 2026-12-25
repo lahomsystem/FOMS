@@ -1,0 +1,207 @@
+/* 정산 화면의 틀: 색과 글자 크기, 탭 줄, 집중 모드, 기간 바, 상태 안내, 툴팁.
+   Bootstrap 과 이름이 겹치지 않게 클래스와 변수 이름을 모두 s- 로 시작한다. */
+.foms-settle {
+  color-scheme: light;
+  --s-bg: #eef2f7;
+  --s-surface: #fff;
+  --s-surface-soft: #f6f8fb;
+  --s-text: #111827;
+  --s-muted: #6b7280;
+  --s-faint: #9aa3af;
+  --s-line: #dbe1ea;
+  --s-line-soft: #edf1f6;
+  --s-grid: #edf1f6;
+  --s-axis: #d6dce6;
+  --s-accent: #2a78d6;
+  --s-accent-soft: #eaf2fc;
+  --s-series-2: #eb6834;
+  --s-ctx: #8a94a3;           /* 견주는 앞 기간 */
+  --s-zero-bar: #d9e0ea;      /* 매출이 0원인 날의 바닥 표시 */
+  --s-meter-track: #cde2fb;   /* 비율 막대의 빈 부분 */
+  --s-good: #006300;
+  --s-bad: #b91c1c;
+  --s-amber: #b45309;
+  --s-amber-soft: #fdf3e3;
+  --s-critical: #d03b3b;
+  --s-radius: 10px;
+
+  /* 글자 크기 단추가 바꾸는 배율. 정산 화면의 글자 크기는 모두 이 값을 곱한다. */
+  --s-fs: 1;
+
+  background: var(--s-bg);
+  color: var(--s-text);
+  font-size: calc(14px * var(--s-fs, 1));
+  font-family: Pretendard, -apple-system, BlinkMacSystemFont, "Segoe UI", "Malgun Gothic", sans-serif;
+
+  /* 한글 낱말 가운데서는 줄을 바꾸지 않고, 긴 숫자와 영문만 칸 끝에서 끊는다. */
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+.foms-settle *,
+.foms-settle *::before,
+.foms-settle *::after { box-sizing: border-box; }
+.foms-settle svg text { font-family: inherit; }
+
+/* 스크립트가 붙였다 떼는 클래스라 아래의 어떤 display 규칙보다 앞서야 한다. */
+.foms-settle.foms-settlement-root .s-hidden { display: none; }
+
+/* 탭 줄 */
+.foms-settle .s-tabs {
+  display: flex; align-items: stretch; flex-wrap: wrap; gap: 2px;
+  background: var(--s-surface); border-bottom: 1px solid var(--s-line);
+  padding: 0 24px;
+}
+.foms-settle .s-tabs-list { display: flex; align-items: stretch; flex-wrap: wrap; gap: 2px; min-width: 0; }
+.foms-settle .s-tab {
+  display: inline-flex; align-items: baseline; gap: 6px;
+  border: none; border-bottom: 2px solid transparent; margin-bottom: -1px;
+  background: none; color: var(--s-muted); font: inherit; font-size: calc(14px * var(--s-fs, 1)); font-weight: 800;
+  padding: 11px 14px 9px; cursor: pointer;
+}
+.foms-settle .s-tab:hover { color: var(--s-text); }
+.foms-settle .s-tab[aria-selected="true"] { color: var(--s-accent); border-bottom-color: var(--s-accent); }
+.foms-settle .s-tab:focus-visible { outline: 2px solid var(--s-accent); outline-offset: -3px; }
+.foms-settle .s-tab-hint { font-size: calc(12px * var(--s-fs, 1)); font-weight: 600; color: var(--s-faint); }
+.foms-settle .s-tab[aria-selected="true"] .s-tab-hint { color: var(--s-accent); }
+.foms-settle .s-tabs-meta { margin-left: auto; display: flex; align-items: center; gap: 12px; padding-left: 12px; min-width: 0; }
+.foms-settle .s-who { color: var(--s-muted); font-size: calc(12px * var(--s-fs, 1)); }
+.foms-settle .s-stamp { color: var(--s-faint); font-size: calc(12px * var(--s-fs, 1)); font-variant-numeric: tabular-nums; }
+.foms-settle .s-tab--focus { color: var(--s-accent); font-weight: 700; font-size: calc(13px * var(--s-fs, 1)); }
+.foms-settle .s-tab--focus[aria-pressed="true"] { border-bottom-color: transparent; background: var(--s-accent-soft); border-radius: 6px 6px 0 0; }
+
+/* 글자 크기 단추. 누르는 동안 단추가 움직이지 않게 이 단추만 크기를 고정한다. */
+.foms-settle .s-fs { display: inline-flex; align-items: center; align-self: center; gap: 2px; margin-left: 6px; }
+.foms-settle .s-fs__btn {
+  width: 22px; height: 22px; line-height: 1; padding: 0;
+  border: 1px solid var(--s-line); border-radius: 5px;
+  background: var(--s-surface); color: var(--s-muted);
+  font: inherit; font-size: 13px; cursor: pointer;
+}
+.foms-settle .s-fs__btn:hover:not(:disabled) { background: var(--s-surface-soft); color: var(--s-text); }
+.foms-settle .s-fs__btn:focus-visible { outline: 2px solid var(--s-accent); outline-offset: 1px; }
+.foms-settle .s-fs__btn:disabled { opacity: .35; cursor: default; }
+.foms-settle .s-fs__now { min-width: 34px; text-align: center; font-size: 12px; color: var(--s-muted); font-variant-numeric: tabular-nums; }
+
+/* 집중 모드: 공용 메뉴를 접고 화면 이름과 돌아가는 단추만 남긴다.
+   정산 화면이 떠 있을 때만 접어서, 탭으로 다른 화면에 가면 메뉴가 저절로 돌아온다. */
+.foms-settle .s-focusbar {
+  display: none; align-items: center; gap: 14px; flex-wrap: wrap;
+  background: var(--s-surface); border-bottom: 1px solid var(--s-line); padding: 8px 24px;
+}
+.foms-settle .s-focusbar b { font-size: calc(15px * var(--s-fs, 1)); font-weight: 800; }
+.foms-settle .s-focusbar .s-fb-hint { color: var(--s-muted); font-size: calc(12px * var(--s-fs, 1)); }
+.foms-settle .s-focusbar .s-fb-exit {
+  margin-left: auto; border: 1px solid var(--s-line); background: var(--s-surface); color: var(--s-text);
+  border-radius: 8px; font: inherit; font-size: calc(12px * var(--s-fs, 1)); font-weight: 700; padding: 6px 12px; cursor: pointer;
+}
+.foms-settle .s-focusbar .s-fb-exit:hover { background: var(--s-surface-soft); }
+body.foms-settle-focus:has(.foms-settlement-root) .s-focusbar { display: flex; }
+body.foms-settle-focus:has(.foms-settlement-root) .erp-settlement > .erp-pro-header,
+body.foms-settle-focus:has(.foms-settlement-root) .erp-settlement > .erp-pro-nav { display: none; }
+/* 공용 머리 줄과 메뉴는 Bootstrap 의 d-flex · d-lg-block 이 display 를 강제하므로 여기서도 강제해야 접힌다. */
+body.foms-settle-focus:has(.foms-settlement-root) header.bg-light,
+body.foms-settle-focus:has(.foms-settlement-root) nav.layout-global-nav { display: none !important; } /* noqa: FOMS1 — Bootstrap 의 d-flex · d-lg-block 이 display 를 강제한다 */
+
+/* 탭 내용 */
+.foms-settle .s-pane[hidden] { display: none; }
+.foms-settle .s-pane-mount { padding: 16px 24px 34px; }
+
+/* 기간 바 */
+.foms-settle .s-filterbar {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  background: var(--s-surface); border-bottom: 1px solid var(--s-line);
+  padding: 9px 24px;
+}
+.foms-settle .s-seg {
+  display: inline-flex; background: var(--s-surface-soft);
+  border: 1px solid var(--s-line); border-radius: 8px; padding: 2px;
+}
+.foms-settle .s-seg button {
+  border: none; background: none; color: var(--s-muted); font: inherit; font-size: calc(12px * var(--s-fs, 1)); font-weight: 700;
+  padding: 5px 14px; border-radius: 6px; cursor: pointer;
+}
+.foms-settle .s-seg button[aria-pressed="true"] { background: var(--s-accent); color: #fff; }
+.foms-settle .s-seg button:not([aria-pressed="true"]):hover { color: var(--s-text); }
+.foms-settle .s-seg button:focus-visible { outline: 2px solid var(--s-accent); outline-offset: 1px; }
+.foms-settle .s-toggle {
+  display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
+  border: 1px solid var(--s-line); background: var(--s-surface); border-radius: 8px;
+  padding: 5px 12px; color: var(--s-muted); font: inherit; font-size: calc(12px * var(--s-fs, 1)); font-weight: 700;
+}
+.foms-settle .s-toggle .s-knob {
+  width: 26px; height: 15px; border-radius: 999px; background: #cbd5e1;
+  position: relative; transition: background .15s; flex: none;
+}
+.foms-settle .s-toggle .s-knob::after {
+  content: ""; position: absolute; top: 2px; left: 2px; width: 11px; height: 11px;
+  border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(16, 24, 40, .25); transition: left .15s;
+}
+.foms-settle .s-toggle[aria-pressed="true"] { color: var(--s-text); }
+.foms-settle .s-toggle[aria-pressed="true"] .s-knob { background: var(--s-accent); }
+.foms-settle .s-toggle[aria-pressed="true"] .s-knob::after { left: 13px; }
+.foms-settle .s-toggle[disabled] { opacity: .4; cursor: not-allowed; }
+.foms-settle .s-filterbar .s-scope { color: var(--s-muted); font-size: calc(12px * var(--s-fs, 1)); }
+.foms-settle .s-fb-label { font-size: calc(13px * var(--s-fs, 1)); font-weight: 800; }
+.foms-settle .s-fb-chart { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.foms-settle .s-daterange { display: inline-flex; align-items: center; gap: 6px; color: var(--s-muted); }
+.foms-settle .s-date {
+  border: 1px solid var(--s-line); border-radius: 8px; background: var(--s-surface); color: var(--s-text);
+  font: inherit; font-size: calc(13px * var(--s-fs, 1)); font-variant-numeric: tabular-nums; padding: 4px 8px;
+}
+.foms-settle .s-date:focus-visible { outline: 2px solid var(--s-accent); outline-offset: 1px; }
+.foms-settle .s-range-error { color: var(--s-bad); font-size: calc(12px * var(--s-fs, 1)); font-weight: 700; }
+.foms-settle .s-filterbar .s-note { color: var(--s-faint); font-size: calc(12px * var(--s-fs, 1)); margin-left: auto; }
+/* 그래프 단추는 요약 · 분석 탭에서만 쓴다. */
+.foms-settle[data-settlement-active-tab="ops"] .s-fb-chart,
+.foms-settle[data-settlement-active-tab="channel"] .s-fb-chart,
+.foms-settle[data-settlement-active-tab="products"] .s-fb-chart { display: none; }
+
+/* 집계를 불러오는 중 · 실패 · 권한 없음 */
+.foms-settle .s-state {
+  margin: 14px 24px 0; padding: 14px 16px;
+  border-radius: var(--s-radius); font-size: calc(13px * var(--s-fs, 1)); line-height: 1.6;
+  border: 1px solid var(--s-line); background: var(--s-surface); color: var(--s-text);
+}
+.foms-settle .s-state-title { font-weight: 800; font-size: calc(13px * var(--s-fs, 1)); margin-bottom: 4px; }
+.foms-settle .s-state-detail { color: var(--s-muted); font-size: calc(12px * var(--s-fs, 1)); }
+.foms-settle .s-state--loading { color: var(--s-muted); }
+.foms-settle .s-state--error { border-color: #f0c2c2; background: #fdf1f1; }
+.foms-settle .s-state--error .s-state-title { color: var(--s-bad); }
+.foms-settle .s-state--denied { border-color: #d9a44a; background: var(--s-amber-soft); }
+.foms-settle .s-state--denied .s-state-title { color: var(--s-amber); }
+.foms-settle .s-retry {
+  margin-top: 8px; border: 1px solid var(--s-line); background: var(--s-surface);
+  color: var(--s-text); font: inherit; font-size: calc(12px * var(--s-fs, 1)); font-weight: 700;
+  padding: 5px 14px; border-radius: 8px; cursor: pointer;
+}
+.foms-settle .s-retry:hover { background: var(--s-surface-soft); }
+
+/* 툴팁. 자리는 스크립트가 --s-tt-x · --s-tt-y 로 넣는다. */
+.foms-settle .s-tt {
+  position: fixed; z-index: 50; display: none; pointer-events: none;
+  left: var(--s-tt-x, 0px); top: var(--s-tt-y, 0px);
+  background: var(--s-surface); border: 1px solid var(--s-line); border-radius: 8px;
+  box-shadow: 0 6px 20px rgba(16, 24, 40, .13); padding: 8px 11px; font-size: calc(12px * var(--s-fs, 1)); min-width: 120px;
+}
+.foms-settle .s-tt.s-on { display: block; }
+.foms-settle .s-tt-title { color: var(--s-muted); font-size: calc(12px * var(--s-fs, 1)); font-weight: 700; margin-bottom: 4px; white-space: nowrap; }
+.foms-settle .s-tt-row { display: flex; align-items: center; gap: 6px; margin-top: 3px; white-space: nowrap; }
+.foms-settle .s-tt-key { width: 12px; height: 3px; border-radius: 2px; flex: none; background: var(--s-key-color, transparent); }
+.foms-settle .s-tt-val { font-weight: 800; font-variant-numeric: tabular-nums; }
+.foms-settle .s-tt-lbl { color: var(--s-muted); }
+
+@media (max-width: 720px) {
+  .foms-settle .s-tab--focus,
+  .foms-settle .s-tabs-meta { display: none; }
+  .foms-settle .s-filterbar .s-note { margin-left: 0; }
+  /* 조회 기간 글은 다 받은 뒤 두 줄로 늘어난다. 맨 끝에 두어 위 칸이 밀리지 않게 한다. */
+  .foms-settle .s-filterbar .s-scope,
+  .foms-settle .s-filterbar .s-range-error { order: 1; }
+  .foms-settle .s-seg { flex-wrap: wrap; max-width: 100%; padding: 1px; }
+  .foms-settle .s-daterange { flex: 1 1 100%; min-width: 0; }
+  .foms-settle .s-daterange .s-date { flex: 1 1 0; min-width: 0; }
+  /* 손가락으로 누르기 좋은 높이. 날짜 글자가 16px 보다 작으면 아이폰이 화면을 확대한다. */
+  .foms-settle .s-seg button { min-height: 40px; }
+  .foms-settle .s-toggle { min-height: 44px; }
+  .foms-settle .s-date { min-height: 44px; font-size: max(16px, calc(16px * var(--s-fs, 1))); }
+}

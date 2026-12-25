@@ -22,6 +22,7 @@ import contextlib
 import importlib
 import ipaddress
 import os
+import re
 import secrets
 import socket
 import subprocess
@@ -170,6 +171,8 @@ def serve(seed: Callable[[Any], None], argv: Optional[list[str]] = None,
 
     users = _make_role_users(User, db_session, logins or {})
     seed(SimpleNamespace(flask_app=flask_app, db_session=db_session, user=user, users=users))
+    if recorders:
+        compare_server.move_settings_to_db()
     db_session.remove()
     print(f"SEEDED in {time.perf_counter() - t0:.1f}s", flush=True)
 
@@ -205,13 +208,14 @@ class FixtureServer:
         self.log_path = ""
 
     def start(self) -> "FixtureServer":
-        """프로세스를 띄우고 포트가 열릴 때까지 기다린다."""
+        """프로세스를 띄우고, 서버가 스스로 받은 번호를 로그에 적을 때까지 기다린다.
+
+        번호를 미리 골라 넘기거나 두드려 보지 않는다. 윈도우는 빈 번호를 모든 프로그램에 차례로 나눠 주어서, 서버가 뜨는
+        수십 초 사이 같은 번호가 남에게 갈 수 있다. 그 문이 열린 것을 우리 서버로 알면 첫 요청이 거부된다.
+        """
         env = {**os.environ, "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8", **self._prepare_roles(), **self.extra_env}
-        with socket.socket() as probe:
-            probe.bind(("127.0.0.1", 0))
-            port = probe.getsockname()[1]
         self.log_path = str(Path(self._tmp.name) / "server.log")
-        cmd = [sys.executable, "-m", f"tools.qa.fixtures.{self.name}", "--tree", self.tree, "--port", str(port),
+        cmd = [sys.executable, "-m", f"tools.qa.fixtures.{self.name}", "--tree", self.tree,
                "--db", self.db_path, "--egress-log", self.egress_log, "--database-url", self.database_url]
         # 출력은 파일로 보낸다. 관(PIPE)으로 잡고 안 읽으면 요청이 쌓여 관이 차고 서버가 멈춘다.
         self._log = open(self.log_path, "wb")
@@ -220,15 +224,21 @@ class FixtureServer:
         while time.monotonic() - started < self.timeout:
             if self._proc.poll() is not None:
                 break
-            if port_is_open(port):
-                self.port = port
-                self.base_url = f"http://127.0.0.1:{port}"
+            self.port = self._served_port()
+            if self.port:
+                self.base_url = f"http://127.0.0.1:{self.port}"
                 return self
             time.sleep(0.2)
         code, waited, tail = self._proc.poll(), time.monotonic() - started, self._log_tail()
         self.stop()
         why = "아직 안 뜸" if code is None else f"종료 코드 {code}"
         raise RuntimeError(f"준비물 서버가 뜨지 못했습니다({why}, {waited:.0f}초):\n{tail}")
+
+    def _served_port(self) -> int:
+        """서버가 로그에 적은 제 번호. 아직 안 적었으면 0."""
+        log = Path(self.log_path).read_text(encoding="utf-8", errors="replace")
+        found = re.search(rf"{_READY}(\d+) ready_after=", log)
+        return int(found.group(1)) if found else 0
 
     def _prepare_roles(self) -> dict[str, str]:
         """준비물 모듈의 `LOGINS` · `ENV` 를 읽어 역할 계정 목록을 정하고 서버에 줄 환경 변수를 돌려준다."""

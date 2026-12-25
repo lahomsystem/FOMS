@@ -1,0 +1,240 @@
+/* 요약 탭과 분석 탭: 카드, 숫자 카드, 그래프, 표, 막대. 카드 · 표 · 빈 안내는 다른 정산 탭도 쓴다. */
+
+/* 카드 자리 */
+.foms-settle .s-grid {
+  display: grid; grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 16px; padding: 18px 24px 8px;
+}
+.foms-settle .s-card {
+  background: var(--s-surface); border: 1px solid var(--s-line);
+  border-radius: var(--s-radius); padding: 16px 20px 18px; min-width: 0;
+}
+.foms-settle .s-card-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.foms-settle .s-card-title { font-size: calc(15px * var(--s-fs, 1)); font-weight: 800; }
+.foms-settle .s-card-sub { font-size: calc(13px * var(--s-fs, 1)); color: var(--s-muted); font-weight: 500; }
+.foms-settle .s-card-head .s-head-right { margin-left: auto; display: flex; gap: 12px; align-items: center; }
+.foms-settle .s-card--main { grid-column: 1 / 10; grid-row: 2 / 4; }
+.foms-settle .s-side { grid-column: 10 / 13; grid-row: 2; display: grid; gap: 16px; align-content: start; }
+.foms-settle .s-card--aging { grid-column: 1 / 6; grid-row: 4; }
+.foms-settle .s-card--stages { grid-column: 6 / 13; grid-row: 4; }
+.foms-settle .s-card--channel { grid-column: 10 / 13; grid-row: 3; }
+/* 집계를 불러오는 동안 요약 카드와 각주를 감춘다. 빈 카드가 먼저 보이면 내용이 들어올 때 화면이 튄다. */
+.foms-settle:has([data-settlement-loading]:not(.s-hidden)) [data-settlement-grid],
+.foms-settle:has([data-settlement-loading]:not(.s-hidden)) .s-foot { display: none; }
+
+/* 숫자 카드 */
+.foms-settle .s-kpis {
+  grid-column: 1 / -1; display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px;
+}
+.foms-settle .s-kpi {
+  background: var(--s-surface); border: 1px solid var(--s-line);
+  border-radius: var(--s-radius); padding: 15px 18px 14px; min-width: 0;
+}
+.foms-settle .s-kpi.s-fam { border-top: 3px solid var(--s-fam, var(--s-line)); background: var(--s-fam-tint, var(--s-surface)); }
+.foms-settle .s-kpis.s-kpis--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.foms-settle .s-kpi-meter { margin-top: 10px; }
+.foms-settle .s-kpi-label { font-size: calc(13px * var(--s-fs, 1)); font-weight: 700; color: var(--s-muted); }
+.foms-settle .s-kpi-mid { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; margin-top: 5px; }
+.foms-settle .s-kpi-value { font-size: calc(30px * var(--s-fs, 1)); font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; white-space: nowrap; }
+.foms-settle .s-kpi-value i { font-style: normal; font-size: calc(13px * var(--s-fs, 1)); font-weight: 700; color: var(--s-muted); margin-left: 1px; }
+.foms-settle .s-kpi-spark { flex: none; line-height: 0; }
+.foms-settle .s-kpi-delta { margin-top: 8px; font-size: calc(13px * var(--s-fs, 1)); font-weight: 800; }
+.foms-settle .s-kpi-delta span { color: var(--s-faint); font-weight: 600; margin-left: 3px; }
+.foms-settle .s-kpi-delta.s-good { color: var(--s-good); }
+.foms-settle .s-kpi-delta.s-bad { color: var(--s-bad); }
+.foms-settle .s-kpi-delta.s-flat { color: var(--s-faint); font-weight: 600; }
+.foms-settle .s-kpi-sub { margin-top: 3px; font-size: calc(12px * var(--s-fs, 1)); color: var(--s-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* 그래프 */
+.foms-settle .s-legend { display: flex; gap: 12px; font-size: calc(13px * var(--s-fs, 1)); color: var(--s-muted); font-weight: 600; flex-wrap: wrap; }
+.foms-settle .s-legend .s-lg { display: inline-flex; align-items: center; gap: 5px; }
+.foms-settle .s-lg-line { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
+.foms-settle .s-lg-rect { width: 10px; height: 10px; border-radius: 3px; display: inline-block; background: var(--s-lg-color, var(--s-accent)); }
+.foms-settle .s-meter { flex: 1; min-width: 90px; height: 8px; border-radius: 999px; background: var(--s-meter-track); overflow: hidden; }
+.foms-settle .s-meter-fill { height: 100%; background: var(--s-accent); border-radius: 999px; width: var(--s-meter-pct, 0%); }
+.foms-settle .s-chart-host { line-height: 0; min-height: 24px; }
+.foms-settle .s-axis-t { font-size: calc(12px * var(--s-fs, 1)); fill: var(--s-faint); font-variant-numeric: tabular-nums; }
+.foms-settle .s-axis-sub { font-size: calc(12px * var(--s-fs, 1)); fill: var(--s-faint); }
+.foms-settle .s-cap-t { font-size: calc(12px * var(--s-fs, 1)); font-weight: 700; fill: var(--s-muted); font-variant-numeric: tabular-nums; }
+/* 견주는 선이 그래프 위로 넘어간 자리 */
+.foms-settle .s-clip-mark { pointer-events: none; }
+.foms-settle .s-cgrp path { transition: filter .12s; }
+.foms-settle .s-cgrp.s-on path { filter: brightness(1.12); }
+.foms-settle .s-hit:focus,
+.foms-settle .s-ghit:focus { outline: 1.5px solid var(--s-accent); outline-offset: -1.5px; }
+.foms-settle .s-hit,
+.foms-settle .s-ghit { cursor: crosshair; }
+
+/* 표 */
+.foms-settle .s-tblv { margin-top: 6px; }
+.foms-settle .s-tblv summary { font-size: calc(12px * var(--s-fs, 1)); color: var(--s-muted); cursor: pointer; font-weight: 600; }
+.foms-settle .s-tblwrap { max-height: 190px; overflow: auto; margin-top: 6px; border: 1px solid var(--s-line-soft); border-radius: 8px; }
+.foms-settle .s-dt { width: 100%; border-collapse: collapse; font-size: calc(12px * var(--s-fs, 1)); }
+.foms-settle .s-dt th,
+.foms-settle .s-dt td { padding: 4px 10px; border-bottom: 1px solid var(--s-line-soft); text-align: right; font-variant-numeric: tabular-nums; }
+.foms-settle .s-dt th:first-child,
+.foms-settle .s-dt td:first-child { text-align: left; }
+.foms-settle .s-dt thead th { position: sticky; top: 0; background: var(--s-surface-soft); color: var(--s-muted); font-size: calc(12px * var(--s-fs, 1)); }
+.foms-settle .s-dt .s-dt-sub td { color: var(--s-muted); }
+.foms-settle .s-dt-sub .s-sw {
+  display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px;
+  background: var(--s-sw-color, var(--s-accent));
+}
+/* 좁은 카드에서는 표만 가로로 움직인다. */
+.foms-settle .s-atbl { max-height: none; overflow-x: auto; }
+
+/* 정산 처리 현황 */
+.foms-settle .s-srow { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: calc(13px * var(--s-fs, 1)); }
+.foms-settle .s-srow b { font-weight: 800; }
+.foms-settle .s-srow .s-pct { font-weight: 800; font-size: calc(13px * var(--s-fs, 1)); }
+.foms-settle .s-srow-sub { margin-top: 5px; font-size: calc(12px * var(--s-fs, 1)); color: var(--s-faint); }
+.foms-settle .s-fact { display: flex; align-items: baseline; gap: 7px; font-size: calc(13px * var(--s-fs, 1)); margin-top: 9px; color: var(--s-muted); }
+.foms-settle .s-fact b { color: var(--s-text); font-weight: 800; }
+.foms-settle .s-fdot { width: 7px; height: 7px; border-radius: 50%; flex: none; align-self: center; background: var(--s-dot, var(--s-faint)); }
+.foms-settle .s-fact .s-tail { color: var(--s-faint); font-size: calc(12px * var(--s-fs, 1)); }
+
+/* 미수금 aging */
+.foms-settle .s-aging-note { display: flex; align-items: center; gap: 7px; margin-top: 8px; font-size: calc(13px * var(--s-fs, 1)); color: var(--s-muted); }
+.foms-settle .s-aging-note .s-fdot { background: var(--s-critical); }
+.foms-settle .s-aging-note b { color: var(--s-text); }
+
+/* 진행 단계별 물린 금액 */
+.foms-settle .s-stages { margin-top: 12px; display: grid; gap: 7px; }
+.foms-settle .s-stage-row { display: grid; grid-template-columns: 66px 1fr; align-items: center; gap: 8px; border-radius: 6px; padding: 1px 4px; }
+.foms-settle .s-stage-row:hover { background: var(--s-surface-soft); }
+.foms-settle .s-stage-lbl { font-size: calc(13px * var(--s-fs, 1)); font-weight: 700; color: var(--s-muted); }
+.foms-settle .s-stage-track { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.foms-settle .s-stage-bar { height: 18px; border-radius: 0 4px 4px 0; background: var(--s-accent); flex: none; width: var(--s-bar-pct, 0%); }
+.foms-settle .s-stage-val { font-size: calc(13px * var(--s-fs, 1)); font-weight: 700; color: var(--s-text); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.foms-settle .s-stage-val span { color: var(--s-faint); font-weight: 600; }
+
+/* 채널별 매출 비중 */
+.foms-settle .s-chbar { display: flex; gap: 2px; height: 34px; border-radius: 7px; overflow: hidden; margin-top: 12px; }
+.foms-settle .s-chseg {
+  display: flex; align-items: center; justify-content: center; color: #fff;
+  font-weight: 800; font-size: calc(12px * var(--s-fs, 1)); min-width: 0;
+  width: var(--s-seg-pct, 0%); background: var(--s-seg-color, var(--s-accent));
+}
+.foms-settle .s-chseg.s-chseg--host { justify-content: flex-start; }
+/* 우리 이름으로 판 조각 안의 네이버 몫. 앞의 흰 선이 경계를 나타낸다. */
+.foms-settle .s-chseg-own {
+  flex: 1 1 auto; min-width: 0; height: 100%; display: flex; align-items: center; justify-content: center;
+  overflow: hidden; white-space: nowrap;
+}
+.foms-settle .s-chseg-inner {
+  flex: none; width: var(--s-inner-pct, 0%); height: 100%; min-width: 3px;
+  display: flex; align-items: center; justify-content: center; overflow: hidden; white-space: nowrap;
+  background: #03c75a; color: #fff; box-shadow: inset 2px 0 0 var(--s-surface);
+}
+/* 예상 매출은 같은 색을 옅게 칠한다. 투명하게 하면 글자까지 옅어져 바탕색만 섞는다. */
+.foms-settle .s-chbar--plan .s-chseg {
+  background: color-mix(in srgb, var(--s-seg-color, var(--s-accent)) 32%, var(--s-surface)); color: var(--s-text);
+}
+.foms-settle .s-chbar--plan .s-chseg-inner { background: color-mix(in srgb, #03c75a 38%, var(--s-surface)); color: var(--s-text); }
+.foms-settle .s-chhead {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-top: 12px;
+  font-size: calc(13px * var(--s-fs, 1)); color: var(--s-muted); font-variant-numeric: tabular-nums;
+}
+.foms-settle .s-chhead b { color: var(--s-text); font-weight: 800; }
+.foms-settle .s-chhead + .s-chbar { margin-top: 6px; }
+.foms-settle .s-chlegend { margin-top: 11px; display: grid; gap: 7px; }
+.foms-settle .s-chrow { display: flex; align-items: center; gap: 7px; font-size: calc(13px * var(--s-fs, 1)); color: var(--s-muted); flex-wrap: wrap; }
+.foms-settle .s-chrow b { color: var(--s-text); font-weight: 800; }
+.foms-settle .s-chrow .s-sw { width: 10px; height: 10px; border-radius: 3px; flex: none; background: var(--s-sw-color, var(--s-accent)); }
+.foms-settle .s-chrow--sub { padding-left: 14px; }
+
+/* 각주와 빈 안내 */
+.foms-settle .s-foot { padding: 6px 24px 34px; color: var(--s-faint); font-size: calc(12px * var(--s-fs, 1)); }
+.foms-settle .s-cardnote { margin-top: 9px; font-size: calc(13px * var(--s-fs, 1)); color: var(--s-muted); }
+.foms-settle .s-cardnote b { color: var(--s-text); font-weight: 800; }
+.foms-settle .s-empty {
+  margin-top: 12px; padding: 14px 12px; border: 1px dashed var(--s-line);
+  border-radius: 8px; background: var(--s-surface-soft);
+  color: var(--s-muted); font-size: calc(12px * var(--s-fs, 1)); line-height: 1.55; text-align: center;
+}
+.foms-settle .s-empty b { color: var(--s-text); font-weight: 800; }
+
+/* 분석 탭 */
+.foms-settle .s-agrid {
+  display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 14px;
+}
+.foms-settle .s-agrid > .s-span8 { grid-column: span 8; }
+.foms-settle .s-agrid > .s-span4 { grid-column: span 4; }
+.foms-settle .s-agrid > .s-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.foms-settle .s-anote {
+  grid-column: 1 / -1; margin: 0; color: var(--s-muted); font-size: calc(12px * var(--s-fs, 1)); line-height: 1.6;
+}
+
+/* 가로 막대 목록. 이름 칸의 너비를 고정해 막대가 한 줄에서 시작한다. */
+.foms-settle .s-blist { margin-top: 12px; display: grid; gap: 7px; }
+.foms-settle .s-brow {
+  display: grid; grid-template-columns: 84px 1fr auto; align-items: center; gap: 9px;
+  border-radius: 6px; padding: 1px 4px;
+}
+.foms-settle .s-brow:hover { background: var(--s-surface-soft); }
+.foms-settle .s-blab {
+  font-size: calc(12px * var(--s-fs, 1)); font-weight: 700; color: var(--s-muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.foms-settle .s-btrack { min-width: 0; height: 15px; }
+.foms-settle .s-bbar {
+  height: 15px; border-radius: 0 4px 4px 0;
+  width: var(--s-bar-pct, 0%); background: var(--s-bar-color, var(--s-accent));
+}
+.foms-settle .s-bval {
+  font-size: calc(12px * var(--s-fs, 1)); font-weight: 700; color: var(--s-text);
+  white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+.foms-settle .s-bval span { color: var(--s-faint); font-weight: 600; }
+
+/* 두세 칸으로 나눈 숫자 상자 */
+.foms-settle .s-duo { margin-top: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.foms-settle .s-duo--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.foms-settle .s-dbox { background: var(--s-surface-soft); border-radius: 8px; padding: 9px 11px; min-width: 0; }
+.foms-settle .s-dbox--col { background: #eefaf5; border-left: 3px solid #1baf7a; }
+.foms-settle .s-dbox-label { color: var(--s-muted); font-size: calc(12px * var(--s-fs, 1)); font-weight: 700; }
+.foms-settle .s-dbox-val { font-size: calc(17px * var(--s-fs, 1)); font-weight: 800; margin-top: 2px; letter-spacing: -0.02em; white-space: nowrap; }
+.foms-settle .s-dbox-val i { font-style: normal; font-size: calc(12px * var(--s-fs, 1)); font-weight: 700; color: var(--s-muted); margin-left: 1px; }
+.foms-settle .s-dbox-sub { color: var(--s-faint); font-size: calc(12px * var(--s-fs, 1)); margin-top: 1px; }
+
+/* 비율 막대 한 줄 */
+.foms-settle .s-mrow { margin-top: 12px; }
+.foms-settle .s-mlab {
+  display: flex; justify-content: space-between; gap: 8px;
+  color: var(--s-muted); font-size: calc(12px * var(--s-fs, 1)); margin-bottom: 5px;
+}
+.foms-settle .s-mlab b { color: var(--s-text); font-weight: 800; }
+.foms-settle .s-mrow .s-meter { flex: none; width: 100%; }
+
+@media (max-width: 1500px) {
+  .foms-settle .s-kpis { grid-template-columns: repeat(auto-fit, minmax(calc(190px * var(--s-fs, 1)), 1fr)); }
+  .foms-settle .s-card--main { grid-column: 1 / 9; }
+  .foms-settle .s-side,
+  .foms-settle .s-card--channel { grid-column: 9 / 13; }
+}
+@media (max-width: 1120px) {
+  .foms-settle .s-kpis { grid-template-columns: repeat(auto-fit, minmax(calc(200px * var(--s-fs, 1)), 1fr)); }
+  .foms-settle .s-agrid > .s-kpis { grid-template-columns: repeat(auto-fit, minmax(calc(200px * var(--s-fs, 1)), 1fr)); }
+  .foms-settle .s-agrid > .s-span8,
+  .foms-settle .s-agrid > .s-span4 { grid-column: span 6; }
+  /* 정해 둔 줄 번호를 풀어 문서 차례대로 흐르게 한다. 남겨 두면 빈 줄이 생긴다. */
+  .foms-settle .s-card--main { grid-column: 1 / -1; grid-row: auto; }
+  .foms-settle .s-side { grid-column: 1 / -1; grid-row: auto; }
+  .foms-settle .s-card--aging,
+  .foms-settle .s-card--stages { grid-column: span 6; grid-row: auto; }
+  .foms-settle .s-card--channel { grid-column: 1 / -1; grid-row: auto; }
+}
+@media (max-width: 720px) {
+  .foms-settle .s-side { grid-template-columns: 1fr; }
+  .foms-settle .s-kpis.s-kpis--3 { grid-template-columns: 1fr; }
+  .foms-settle .s-card--aging,
+  .foms-settle .s-card--stages { grid-column: 1 / -1; }
+  .foms-settle .s-kpi-mid { flex-wrap: wrap; }
+  .foms-settle .s-agrid > .s-span8,
+  .foms-settle .s-agrid > .s-span4 { grid-column: 1 / -1; }
+  .foms-settle .s-brow { grid-template-columns: 72px 1fr auto; gap: 7px; }
+  .foms-settle .s-duo--3 { grid-template-columns: 1fr; }
+  /* 자리가 모자라면 금액만 막대 아래로 내린다. */
+  .foms-settle .s-stage-track { flex-wrap: wrap; row-gap: 2px; }
+}

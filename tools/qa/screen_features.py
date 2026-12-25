@@ -1,6 +1,6 @@
 """실제 화면을 띄워, 기능 목록(feature_list.py)에 빠진 것이 없는지 하나씩 맞춰 본다.
 
-    python -X utf8 -W ignore tools/qa/screen_features.py "정산 · 완료" --data phone_sheets --as admin --urls <주소 목록 파일>
+    python -X utf8 -W ignore tools/qa/screen_features.py "정산" --data phone_sheets --as admin --urls <주소 목록 파일>
 
 주소 목록의 꼴은 same_styles.py 와 같다. 장면마다 세 가지를 본다.
 1. 화면에 있는 단추 · 입력 칸 · 링크(지금 안 보이는 것도). 이 구역이나 다른 구역의 템플릿 · JS 에 적힌 것이어야 한다.
@@ -151,8 +151,8 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     listed = Listed()
     for scene, result in zip(scenes, results):
-        if result["missing"]:
-            missing.setdefault("누를 곳이 없음 " + result["missing"], scene.text)
+        if result["stuck"]:
+            missing.setdefault("누를 곳이 없음 " + result["stuck"], scene.text)
         for line in check(a.area, listed, result["seen"], own):
             missing.setdefault(line, scene.text)
     for line, where in missing.items():

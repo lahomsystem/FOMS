@@ -6,15 +6,19 @@
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
+from itsdangerous import URLSafeTimedSerializer
 
 from tools.qa import local_pg
-from tools.qa.before_after import changed_lines, clean
+from tools.qa.before_after import Client, Visit, changed_lines, clean, flashed, is_html, verdicts
+from tools.qa.compare_area import judge
+from tools.qa.compare_server import SQL_HEADER
 
 ROOT = Path(__file__).resolve().parents[2]
 BASE = "http://127.0.0.1:1"
@@ -30,9 +34,10 @@ POST /qa-probe/queue {}
 POST /qa-probe/outbound {}
 """
 WRONG_CODE = "POST /qa-probe/denied {} => 200\n"
-#: 심은 오류 → 그것을 알리는 줄에 들어 있어야 하는 글.
-CAUGHT = {"save": "PUT /qa-probe/order", "form": "POST /qa-probe/form form", "clock": "/qa-probe/clock",
-          "pg": "POST /qa-probe/only-pg", "queue": "밖으로 나간 일", "outbound": "밖으로 나간 일"}
+#: 심은 오류 → 그것을 알리는 줄의 꼴. save 는 답에도, extra 와 sql 은 같은 화면에 심는다(답이 달라도 저장과 늘어난 SQL 이 드러나야 한다).
+CAUGHT = {"save": "저장된 줄 +PUT /qa-probe/order", "form": "저장된 줄 +POST /qa-probe/form form", "flash": "머리글 +POST /qa-probe/form form",
+          "clock": "/qa-probe/clock", "pg": "POST /qa-probe/only-pg", "queue": "밖으로 나간 일", "outbound": "밖으로 나간 일",
+          "extra": "다름 200 HTML ", "sql": "다름 SQL "}
 
 
 def _run(folder: Path, visits: str, *more: str) -> tuple[int, str]:
@@ -83,6 +88,51 @@ def test_long_row_shows_the_place_that_differs() -> None:
     assert max(map(len, lines)) < 450
 
 
+@pytest.mark.parametrize(
+    ("kind", "body", "shown"),
+    [
+        ("text/html; charset=utf-8", "\n<!doctype html><p>가", True),
+        ("text/html; charset=utf-8", "저장했습니다", False),
+        ("text/csv; charset=utf-8", "가,<나>", False),
+        ("application/json", '{"html": "<p>"}', False),
+    ],
+)
+def test_only_a_screen_counts_as_html(kind: str, body: str, shown: bool) -> None:
+    """화면의 HTML 은 늘 다르다고 넘긴다. 내려받는 파일이나 API 의 답까지 화면으로 보면 진짜로 다른 것이 묻힌다."""
+    assert is_html({"content-type": kind}, body) is is_html({"Content-Type": kind}, body) is shown
+
+
+def test_a_screen_is_told_from_a_file_and_more_queries_show_either_way() -> None:
+    """이 도구가 적는 꼴과 compare_area 가 읽는 꼴이 어긋나면, 진짜로 다른 답이 늘 다른 화면 사이에 묻힌다."""
+    lines = []
+    for kind, end in (("text/html; charset=utf-8", "?tab=a"), ("text/csv", ".csv"), ("application/json", "/data")):
+        old, new = ((200, {"Content-Type": kind, SQL_HEADER: count}, f"<p>{word}") for word, count in (("옛", "17"), ("새", "18")))
+        lines += [f"{said:<44} /erp/x{end}" for said, _ in verdicts(Visit.parse(f"/erp/x{end}"), old, new)]
+    assert lines[:2] == [f"{'다름 200 HTML 4자 -> 4자 SQL 17->18':<44} /erp/x?tab=a", f"{'다름 SQL 17번 -> 18번':<44} /erp/x?tab=a"]
+    assert judge(1, lines) == ("다름 6", "견줌 3 · SQL 횟수 3 · 내용 2 · 화면 HTML 1")
+
+
+def test_a_changed_header_does_not_hide_more_queries() -> None:
+    old, new = ((200, {"Vary": word, SQL_HEADER: count}, "{}") for word, count in (("Cookie", "1"), ("Origin", "2")))
+    assert [said for said, _ in verdicts(Visit.parse("/x"), old, new)] == ["다름 머리글", "다름 SQL 1번 -> 2번"]
+
+
+@pytest.mark.parametrize("notice", ["저장했습니다", "저장했습니다. " * 40])
+def test_the_notice_after_saving_is_read_from_the_session(notice: str) -> None:
+    """짧은 세션은 그대로, 긴 세션은 줄여서 쿠키에 실린다."""
+    session = URLSafeTimedSerializer("key")
+    assert notice in flashed(session.dumps({"user_id": 1, "_flashes": [["success", notice]]}))
+    assert [flashed(other) for other in (session.dumps({"user_id": 1}), "theme-dark", "")] == ["", "", ""]
+
+
+@pytest.mark.parametrize(("heads", "entered"), [
+    ({"Location": "/"}, True), ({"location": "/"}, True), ({"location": "/login?next=/"}, False), ({}, False)])
+def test_login_reads_the_answer_whatever_the_case_of_its_headers(monkeypatch: pytest.MonkeyPatch, heads: dict[str, str], entered: bool) -> None:
+    """스테이징은 머리글 이름을 소문자로 보낸다. 들어갔는데 못 들어갔다고 하면 도구가 거기서 멈춘다."""
+    monkeypatch.setattr(Client, "send", lambda *_: (302, heads, ""))
+    assert Client(BASE, "").login("a", "b") is entered
+
+
 def test_same_code_is_reported_as_the_same(runs: dict[str, tuple[int, str]]) -> None:
     """같은 코드끼리 견주면 저장 · 폼 · 시각 · 대기열 · 바깥 요청이 모두 같다고 나온다."""
     code, out = runs["same"]
@@ -94,7 +144,7 @@ def test_planted_difference_is_caught(runs: dict[str, tuple[int, str]], plant: s
     """심은 오류마다 그 자리를 짚어 다르다고 한다."""
     code, out = runs["planted"]
     assert code == 1, out
-    assert [line for line in out.splitlines() if line.startswith("다름") and CAUGHT[plant] in line], out
+    assert [line for line in out.splitlines() if line.startswith("다름") and re.search(CAUGHT[plant], line)], out
 
 
 def test_outbound_and_queue_differences_show_their_content(runs: dict[str, tuple[int, str]]) -> None:

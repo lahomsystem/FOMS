@@ -10,6 +10,7 @@ from db import db_session
 from models import PartnerOrg
 from foms.services.datetime_kst import get_today_kst
 from tests.domains.test_settlement_aggregation import _money, _seed_order
+from tests.support import settlement_paths
 
 
 @pytest.fixture
@@ -138,12 +139,9 @@ def test_completion_api_and_csv_use_cookie_scope(auth_client, scoped_orders):
 
 @pytest.mark.parametrize("service", ["aggregate", "rows", "products"])
 def test_financial_queries_scope_before_projection_without_extra_queries(auth_client, scoped_orders, service):
-    from foms.services.settlement_aggregation import aggregate_settlement
-    from foms.services.settlement_rows import list_settlement_rows
-    from foms.services.settlement_products import aggregate_products
-
     orgs, ids = scoped_orders
-    calls = {"aggregate": aggregate_settlement, "rows": list_settlement_rows, "products": aggregate_products}
+    calls = {"aggregate": settlement_paths.aggregate_settlement, "rows": settlement_paths.list_settlement_rows,
+             "products": settlement_paths.aggregate_products}
     statements = []
     engine = db_session.get_bind()
     month = get_today_kst().strftime("%Y-%m")
@@ -176,12 +174,10 @@ def test_financial_queries_scope_before_projection_without_extra_queries(auth_cl
 
 @pytest.mark.parametrize("path", ["/api/settlement/aggregates", "/api/settlement/rows", "/api/settlement/products"])
 def test_financial_endpoints_forward_persisted_company(auth_client, scoped_orders, monkeypatch, path):
-    from foms.api.cs import settlement
-
     orgs, _ = scoped_orders
     seen = []
-    for name in ("aggregate_settlement", "list_settlement_rows", "aggregate_products"):
-        monkeypatch.setattr(settlement, name, lambda *a, **kw: seen.append(kw["partner_org"]) or {})
+    for name in ("api.aggregate_settlement", "api.list_settlement_rows", "api.aggregate_products"):
+        monkeypatch.setattr(*settlement_paths.patch_target(name), lambda *a, **kw: seen.append(kw["partner_org"]) or {})
     auth_client.get(f"/erp/settlement?partner_org={orgs[0]}")
     assert auth_client.get(path).status_code == 200
     assert seen == [str(orgs[0])]

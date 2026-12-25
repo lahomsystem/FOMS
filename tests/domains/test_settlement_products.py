@@ -2,8 +2,7 @@
 
 이 스위트가 red 로 잡아야 하는 것:
 
-1. 분류 규칙 이탈 — 운영 데이터로 검증한 정본 순서(비용 먼저·리폼 원문 판정·무몰딩 먼저·
-   수납장은 옷장 낱말 없을 때만·도어 좁은 규칙)가 깨지는 것.
+1. 분류 규칙 이탈 — ``test_settlement_product_rules.py`` 가 본다.
 2. 배분 오차 — 제품군 합이 요약 탭 예상 매출(``forecast.expected_revenue``)과, 실제 합이
    ``kpi.revenue`` 와 1원이라도 갈리는 것. 같은 구간·같은 주문이라 항등식이어야 한다.
 3. 투영 누락 — 이 탭의 판정이 :data:`PRODUCTS_SD_SPEC` 밖 경로를 읽기 시작하는 것.
@@ -19,12 +18,8 @@ import json
 import pytest
 
 from db import db_session
-from foms.services import settlement_products as sp
-from foms.services import settlement_source as ss
 from foms.services.datetime_kst import get_today_kst
 from foms.services.erp_display import _ensure_dict, erp_shipping_price_from_structured
-from foms.services.settlement_aggregation import aggregate_settlement, brand_channel_of
-from foms.services.settlement_product_rules import FAMILY_CODES, SERIES_CODES, family, series
 from tests.domains.settlement_source_helpers import (
     SHAPES,
     row_for,
@@ -39,6 +34,13 @@ from tests.domains.test_settlement_aggregation import (  # noqa: E402
     _seed_order,
 )
 from tests.services.integrations.naver_list_snapshot_helpers import traced
+from tests.support import settlement_paths as paths
+from tests.support.settlement_paths import (
+    FAMILY_CODES,
+    SERIES_CODES,
+    aggregate_settlement,
+    brand_channel_of,
+)
 
 API_URL = "/api/settlement/products"
 FROM, TO = "2026-09-01", "2026-09-30"
@@ -85,46 +87,16 @@ def _period_sum(data: dict, field: str) -> int:
 
 
 # ==========================================================================
-# 1. 분류 규칙
+# 1. 배분 (분류 규칙은 test_settlement_product_rules.py)
 # ==========================================================================
-@pytest.mark.parametrize("name,expected_family,expected_series", [
-    ("로라 무몰딩 여닫이", "NOMOLD_SWING", "LORA"),
-    ("보테가 슬라이딩", "SLIDING", "BOTTEGA"),
-    ("아라 무몰딩 붙박이장", "NOMOLD_SWING", "ARA"),
-    ("냉장고장(리폼)", "REFRIG_REFORM", "BASIC"),
-    ("냉장고장", "REFRIG", "BASIC"),
-    ("철거비", "EXTRA", "BASIC"),
-    ("붙박이장 철거", "EXTRA", "BASIC"),
-    ("발주방 등록 전", "PLACEHOLDER", "BASIC"),
-    ("외 3건", "PLACEHOLDER", "BASIC"),
-    ("", "PLACEHOLDER", "BASIC"),
-    (None, "PLACEHOLDER", "BASIC"),
-    ("수납장", "STORAGE", "BASIC"),
-    ("시스템 붙박이장", "SWING", "BASIC"),
-    ("투도어 무몰딩 붙박이장", "NOMOLD_SWING", "BASIC"),
-    ("도어 교체", "DOOR", "BASIC"),
-    ("공틀", "DOOR", "BASIC"),
-    ("모카 1000 슬라이딩", "SLIDING", "MOCHA"),
-    ("스와니1200", "SLIDING", "SWANY"),
-    ("몰딩 여닫이 120cm", "MOLD_SWING", "BASIC"),
-    ("TV월 플렉스", "TV_WALL", "BASIC"),
-    ("led 선반장", "STORAGE", "LED"),
-    ("알수없는물건", "OTHER", "BASIC"),
-])
-def test_family_and_series_rules(name, expected_family, expected_series):
-    """정본 규칙의 대표 이름 — 순서 의존 갈래(비용·리폼·무몰딩·도어·수납) 포함."""
-    assert family(name) == expected_family
-    assert series(name) == expected_series
-
-
 def test_allocate_is_exact_largest_remainder():
     """몫 합이 정확히 총액이고, 남은 원은 나머지 큰 순(같으면 앞)으로 간다."""
-    assert sp.allocate(1_000_001, [1, 1, 1]) == [333_334, 333_334, 333_333]
-    assert sp.allocate(100, [1, 2]) == [33, 67]
-    assert sp.allocate(0, [5, 5]) == [0, 0]
-    assert sp.allocate(10, [0, 0]) is None
+    assert paths.allocate(1_000_001, [1, 1, 1]) == [333_334, 333_334, 333_333]
+    assert paths.allocate(100, [1, 2]) == [33, 67]
+    assert paths.allocate(0, [5, 5]) == [0, 0]
+    assert paths.allocate(10, [0, 0]) is None
     for total in (1, 7, 999_999, 12_345_678):
-        assert sum(sp.allocate(total, [3, 7, 11, 0, 13])) == total
+        assert sum(paths.allocate(total, [3, 7, 11, 0, 13])) == total
 
 
 # ==========================================================================
@@ -133,7 +105,7 @@ def test_allocate_is_exact_largest_remainder():
 def test_family_sums_equal_summary_forecast_and_kpi(app):
     """Σ 제품군 예상 == forecast.expected_revenue, Σ 실제 == kpi.revenue, 채널·시리즈 합도 같다."""
     _seed_mix()
-    data = sp.aggregate_products(db_session, date_from=FROM, date_to=TO)
+    data = paths.aggregate_products(db_session, date_from=FROM, date_to=TO)
     summary = aggregate_settlement(db_session, date_from=FROM, date_to=TO, granularity="day")
 
     expected = summary["forecast"]["expected_revenue"]
@@ -158,7 +130,7 @@ def test_family_sums_equal_summary_forecast_and_kpi(app):
 def test_allocation_details_per_family(app):
     """나머지 1원·품목 없는 주문·단가 합 0·품목합 우선이 계약대로 배분된다."""
     _seed_mix()
-    period = sp.aggregate_products(db_session, date_from=FROM, date_to=TO)["period"]
+    period = paths.aggregate_products(db_session, date_from=FROM, date_to=TO)["period"]
 
     # 1주문: 출고가 = 3,000,000 + 1,000,000 − 2,000,000 = 2,000,000 → 1:1:1 최대 잔여
     # (나머지 2원은 같은 나머지끼리 앞 품목부터).
@@ -185,7 +157,7 @@ def test_allocation_details_per_family(app):
 def test_series_counts_items_and_naver_sits_inside_lahom(app):
     """시리즈 품목 수는 품목 줄 수(수량 곱 없음), 네이버는 라홈 칸 안의 부분값이다."""
     _seed_mix()
-    period = sp.aggregate_products(db_session, date_from=FROM, date_to=TO)["period"]
+    period = paths.aggregate_products(db_session, date_from=FROM, date_to=TO)["period"]
 
     assert period["SLIDING"]["series"]["MOCHA"] == {
         "expected": 333_333, "actual": 333_333, "expected_items": 1, "actual_items": 1}
@@ -199,7 +171,7 @@ def test_series_counts_items_and_naver_sits_inside_lahom(app):
 def test_names_trend_and_coverage(app):
     """대표 품명은 앞뒤 공백만 뗀 원문, 추이는 구간 끝 달로 끝나는 12개월, 미분류 비중."""
     _seed_mix()
-    data = sp.aggregate_products(db_session, date_from=FROM, date_to=TO)
+    data = paths.aggregate_products(db_session, date_from=FROM, date_to=TO)
 
     assert ["투도어 무몰딩 붙박이장", 1] in data["top_names"]["NOMOLD_SWING"]
     assert data["unmapped_top"] == [["알수없는물건", 1, 10]]
@@ -219,7 +191,7 @@ def test_names_trend_and_coverage(app):
 
 def test_empty_range_has_every_key_at_zero(app):
     """주문이 없는 구간도 모든 제품군·시리즈 키가 0 으로 있다."""
-    data = sp.aggregate_products(db_session, date_from="2030-01-01", date_to="2030-02-15")
+    data = paths.aggregate_products(db_session, date_from="2030-01-01", date_to="2030-02-15")
 
     assert list(data["period"]) == list(FAMILY_CODES)
     assert [f["code"] for f in data["families"]] == list(FAMILY_CODES)
@@ -236,13 +208,13 @@ def test_empty_range_has_every_key_at_zero(app):
 def test_default_range_is_this_month_and_one_sided_range_raises(app):
     """날짜가 둘 다 없으면 이번 달(KST), 한쪽만 오면 ValueError."""
     today = get_today_kst()
-    data = sp.aggregate_products(db_session)
+    data = paths.aggregate_products(db_session)
     assert data["range"]["date_from"] == today.replace(day=1).isoformat()
     assert data["range"]["date_to"][:7] == today.isoformat()[:7]
     with pytest.raises(ValueError):
-        sp.aggregate_products(db_session, date_from="2026-09-01")
+        paths.aggregate_products(db_session, date_from="2026-09-01")
     with pytest.raises(ValueError):
-        sp.aggregate_products(db_session, date_from="2026-09-30", date_to="2026-09-01")
+        paths.aggregate_products(db_session, date_from="2026-09-30", date_to="2026-09-01")
 
 
 # ==========================================================================
@@ -255,7 +227,7 @@ def _consume(row) -> dict:
     shipping = erp_shipping_price_from_structured(sd)
     shipping = shipping if isinstance(shipping, int) else 0
     return {"day": day, "brand": brand_channel_of(sd, "일반"),
-            "lines": sp._order_lines(sd, shipping)}
+            "lines": paths._order_lines(sd, shipping)}
 
 
 def _trace() -> set:
@@ -268,10 +240,10 @@ def _trace() -> set:
 def test_products_reads_only_projected_paths_with_negative_control():
     """읽힌 자리가 전부 투영 안 — 품명 경로를 뺀 투영이면 같은 측정이 짚는다."""
     ops = _trace()
-    name_path = ("items", ss.ARRAY_ITEMS, "product_name")
+    name_path = ("items", paths.ARRAY_ITEMS, "product_name")
     assert ((name_path, "get") in ops and (("parties", "orderer", "name"), "get") in ops)
-    assert not uncovered_reads(ops, sp.PRODUCTS_SD_SPEC)
-    assert (name_path, "get") in uncovered_reads(ops, spec_without(sp.PRODUCTS_SD_SPEC, name_path))
+    assert not uncovered_reads(ops, paths.PRODUCTS_SD_SPEC)
+    assert (name_path, "get") in uncovered_reads(ops, spec_without(paths.PRODUCTS_SD_SPEC, name_path))
 
 
 def test_projection_answers_equal_full_document(app, monkeypatch):
@@ -280,15 +252,15 @@ def test_projection_answers_equal_full_document(app, monkeypatch):
     _seed_mix()
 
     def run() -> str:
-        return json.dumps(sp.aggregate_products(db_session, date_from="2025-10-07",
-                                                date_to="2026-10-07"), ensure_ascii=False)
+        return json.dumps(paths.aggregate_products(db_session, date_from="2025-10-07",
+                                                   date_to="2026-10-07"), ensure_ascii=False)
 
     projected = run()
-    monkeypatch.setattr(ss, "project_settlement_sd", lambda raw, spec=None: raw)
+    monkeypatch.setattr(*paths.patch_target("products.project_settlement_sd"), lambda raw, spec=None: raw)
     full = run()
     assert projected == full
-    dropped = spec_without(sp.PRODUCTS_SD_SPEC, ("items", ss.ARRAY_ITEMS, "product_name"))
-    monkeypatch.setattr(ss, "project_settlement_sd", lambda raw, spec=None: ss._project(raw, dropped))
+    dropped = spec_without(paths.PRODUCTS_SD_SPEC, ("items", paths.ARRAY_ITEMS, "product_name"))
+    monkeypatch.setattr(*paths.patch_target("products.project_settlement_sd"), lambda raw, spec=None: paths._project(raw, dropped))
     assert run() != full
 
 
