@@ -1,0 +1,12 @@
+# 휴지통. 보관 기간이 지난 주문도 있다. 찾는 말마다 · 계정마다
+/trash
+/trash?search=trash
+/trash?search=%EC%8B%9C%ED%97%98trash_old
+/trash?search=15
+/trash?search=010-0000-0000
+/trash?search=%EC%97%86%EB%8A%94%EB%A7%90
+@accounting /trash
+@sales /trash => 302
+@viewer /trash => 302
+@partner /trash => 302
+@freelancer /trash => 302

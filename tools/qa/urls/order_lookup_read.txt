@@ -1,0 +1,75 @@
+# 가까운 주문. 자리 없음 · 좌표 · 종류 · 날짜 · 빼기
+/api/orders/nearby => 400
+/api/orders/nearby?address=%EC%84%9C%EC%9A%B8%20%EC%96%B4%EB%94%98%EA%B0%80%201 => 500
+/api/orders/nearby?lat=37.5&lng=127.0 => 400
+/api/orders/nearby?address=%EC%84%9C%EC%9A%B8%20%EC%96%B4%EB%94%98%EA%B0%80%201&lat=37.5&lng=127.0&kind=construction => 500
+/api/orders/nearby?address=%EC%84%9C%EC%9A%B8%20%EC%96%B4%EB%94%98%EA%B0%80%201&lat=37.5&lng=127.0&kind=measurement
+/api/orders/nearby?address=%EC%84%9C%EC%9A%B8%20%EC%96%B4%EB%94%98%EA%B0%80%201&lat=37.5&lng=127.0&kind=as => 400
+/api/orders/nearby?address=%EC%84%9C%EC%9A%B8%20%EC%96%B4%EB%94%98%EA%B0%80%201&lat=37.5&lng=127.0&kind=%EC%95%84%EB%AC%B4%EA%B1%B0%EB%82%98 => 400
+/api/orders/nearby?address=%EC%84%9C%EC%9A%B8%20%EC%96%B4%EB%94%98%EA%B0%80%201&lat=37.5&lng=127.0&date=2026-12-18 => 500
+/api/orders/nearby?address=%EC%84%9C%EC%9A%B8%20%EC%96%B4%EB%94%98%EA%B0%80%201&lat=37.5&lng=127.0&date=%EB%AA%A8%EB%A0%88 => 500
+/api/orders/nearby?address=%EC%84%9C%EC%9A%B8%20%EC%96%B4%EB%94%98%EA%B0%80%201&lat=37.5&lng=127.0&exclude_id=29 => 500
+/api/orders/nearby?address=%EC%84%9C%EC%9A%B8%20%EC%96%B4%EB%94%98%EA%B0%80%201&lat=%EA%B8%80%EC%9E%90&lng=127 => 500
+/api/orders/nearby?address=%EC%84%9C%EC%9A%B8%20%EC%96%B4%EB%94%98%EA%B0%80%201&lat=37.5 => 500
+/api/orders/nearby?address=%EC%84%9C%EC%9A%B8%20%EC%96%B4%EB%94%98%EA%B0%80%201&kind=construction&date=2026-12-18 => 500
+# 달력 자료. 기간 · 단계 · 수
+/api/orders
+/api/orders?start=2026-12-01&end=2026-12-31
+/api/orders?start=2026-12-01T00:00:00&end=2027-01-01T00:00:00
+/api/orders?start=2026-12-01&end=2026-12-31&status=CS
+/api/orders?start=2026-12-01&end=2026-12-31&status=MEASURED
+/api/orders?start=2026-12-01&end=2026-12-31&status=RECEIVED,CS
+/api/orders?start=2026-12-01&end=2026-12-31&limit=3
+/api/orders?start=2026-12-01&end=2026-12-31&limit=%EA%B8%80%EC%9E%90
+/api/orders?start=2026-12-01
+/api/orders?end=2026-12-31
+/api/orders?start=%EC%96%B4%EC%A0%9C&end=%EB%AA%A8%EB%A0%88
+/api/orders?start=2025-01-01&end=2025-01-31
+# 같은 손님의 열린 주문
+/api/orders/open-for-customer
+/api/orders/open-for-customer?phone=010-0000-0000
+/api/orders/open-for-customer?phone=01000000000
+/api/orders/open-for-customer?phone=0000
+/api/orders/open-for-customer?name=%EC%8B%9C%ED%97%98cs
+/api/orders/open-for-customer?name=%EC%8B%9C%ED%97%98cs&phone=010-0000-0000
+/api/orders/open-for-customer?address=%EC%84%9C%EC%9A%B8%20%EC%96%B4%EB%94%98%EA%B0%80%201
+/api/orders/open-for-customer?phone=010-0000-0000&name=%EC%8B%9C%ED%97%98cs&address=%EC%84%9C%EC%9A%B8%20%EC%96%B4%EB%94%98%EA%B0%80%201&exclude_order_id=7
+/api/orders/open-for-customer?phone=010-9999-9999
+/api/orders/open-for-customer?phone=010-0000-0000&exclude_order_id=%EA%B8%80%EC%9E%90
+# 수납장 대시보드
+/storage_dashboard
+/storage_dashboard?search_query=%EC%8B%9C%ED%97%98cabinet
+/storage_dashboard?search_query=%EC%97%86%EB%8A%94%EC%86%90%EB%8B%98
+/storage_dashboard?search_query=28
+@sales /api/orders/nearby?address=%EC%84%9C%EC%9A%B8%20%EC%96%B4%EB%94%98%EA%B0%80%201&lat=37.5&lng=127.0 => 500
+@sales /api/orders?start=2026-12-01&end=2026-12-31
+@sales /api/orders/open-for-customer?phone=010-0000-0000
+@sales /storage_dashboard
+@accounting /api/orders/nearby?address=%EC%84%9C%EC%9A%B8%20%EC%96%B4%EB%94%98%EA%B0%80%201&lat=37.5&lng=127.0 => 500
+@accounting /api/orders?start=2026-12-01&end=2026-12-31
+@accounting /api/orders/open-for-customer?phone=010-0000-0000
+@accounting /storage_dashboard
+@production /api/orders/nearby?address=%EC%84%9C%EC%9A%B8%20%EC%96%B4%EB%94%98%EA%B0%80%201&lat=37.5&lng=127.0 => 500
+@production /api/orders?start=2026-12-01&end=2026-12-31
+@production /api/orders/open-for-customer?phone=010-0000-0000
+@production /storage_dashboard
+@installer /api/orders/nearby?address=%EC%84%9C%EC%9A%B8%20%EC%96%B4%EB%94%98%EA%B0%80%201&lat=37.5&lng=127.0 => 500
+@installer /api/orders?start=2026-12-01&end=2026-12-31
+@installer /api/orders/open-for-customer?phone=010-0000-0000
+@installer /storage_dashboard => 302
+@drawing /api/orders/nearby?address=%EC%84%9C%EC%9A%B8%20%EC%96%B4%EB%94%98%EA%B0%80%201&lat=37.5&lng=127.0 => 500
+@drawing /api/orders?start=2026-12-01&end=2026-12-31
+@drawing /api/orders/open-for-customer?phone=010-0000-0000
+@drawing /storage_dashboard
+@viewer /api/orders/nearby?address=%EC%84%9C%EC%9A%B8%20%EC%96%B4%EB%94%98%EA%B0%80%201&lat=37.5&lng=127.0 => 500
+@viewer /api/orders?start=2026-12-01&end=2026-12-31
+@viewer /api/orders/open-for-customer?phone=010-0000-0000 => 302
+@viewer /storage_dashboard
+@partner /api/orders/nearby?address=%EC%84%9C%EC%9A%B8%20%EC%96%B4%EB%94%98%EA%B0%80%201&lat=37.5&lng=127.0 => 403
+@partner /api/orders?start=2026-12-01&end=2026-12-31 => 403
+@partner /api/orders/open-for-customer?phone=010-0000-0000 => 403
+@partner /storage_dashboard => 302
+@freelancer /api/orders/nearby?address=%EC%84%9C%EC%9A%B8%20%EC%96%B4%EB%94%98%EA%B0%80%201&lat=37.5&lng=127.0 => 403
+@freelancer /api/orders?start=2026-12-01&end=2026-12-31 => 403
+@freelancer /api/orders/open-for-customer?phone=010-0000-0000 => 403
+@freelancer /storage_dashboard => 302

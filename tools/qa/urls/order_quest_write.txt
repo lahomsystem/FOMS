@@ -1,0 +1,39 @@
+# 할 일 만들기. 도면 단계 · 이미 있음 · 없는 단계 · 없는 주문은 거절
+POST /api/orders/1/quest {"stage":"RECEIVED","owner_person":"시험영업"}
+POST /api/orders/1/quest {"stage":"RECEIVED"} => 400
+POST /api/orders/2/quest {}
+POST /api/orders/3/quest {"stage":"DRAWING"} => 400
+POST /api/orders/4/quest {"stage":"없는단계"} => 400
+POST /api/orders/999999/quest {"stage":"RECEIVED"} => 404
+@viewer POST /api/orders/4/quest {"stage":"CONFIRM"} => 403
+@partner POST /api/orders/4/quest {"stage":"CONFIRM"} => 403
+# 담당자 · 진행 상태 바꾸기
+PUT /api/orders/38/quest/status {"status":"IN_PROGRESS","owner_person":"시험상담장"}
+PUT /api/orders/38/quest/status {"status":"아무거나"} => 400
+PUT /api/orders/38/quest/status {"status":"COMPLETED"} => 400
+@sales PUT /api/orders/38/quest/status {"status":"COMPLETED","reason":"다 했음"} => 403
+PUT /api/orders/39/quest/status {"status":"COMPLETED","reason":"전화로 확인"}
+PUT /api/orders/5/quest/status {"status":"OPEN"} => 404
+PUT /api/orders/999999/quest/status {"status":"OPEN"} => 404
+@viewer PUT /api/orders/38/quest/status {"status":"OPEN"} => 403
+# 승인. 팀 승인 · 담당자 승인 · 권한 없음 · 단계가 이미 넘어감 · 전용 단계 · 초안 · 넘어가지 못한 단계 다시 넘기기
+@production POST /api/orders/38/quest/approve {"team":"CS"} => 403
+@viewer POST /api/orders/38/quest/approve {"team":"CS"} => 403
+@cs_manager POST /api/orders/38/quest/approve {"team":"CS"}
+@cs_manager POST /api/orders/38/quest/approve {"team":"CS"}
+POST /api/orders/37/quest/approve {"team":"CS"}
+@sales POST /api/orders/36/quest/approve {"team":"SALES"}
+POST /api/orders/34/quest/approve {"team":"SALES","emergency_override":true,"override_reason":"담당자가 쉬는 날"}
+POST /api/orders/24/quest/approve {"team":"SALES","emergency_override":true} => 422
+POST /api/orders/3/quest/approve {"team":"DRAWING"} => 409
+POST /api/orders/4/quest/approve {"team":"SALES"} => 409
+POST /api/orders/4/quest/approve {"team":"SALES","admin_override":true,"override_reason":"도면을 직접 확인함"}
+POST /api/orders/5/quest/approve {"team":"PRODUCTION"}
+POST /api/orders/6/quest/approve {"team":"CONSTRUCTION"}
+POST /api/orders/7/quest/approve {"team":"CS"}
+POST /api/orders/8/quest/approve {"team":"CS"}
+POST /api/orders/14/quest/approve {}
+POST /api/orders/15/quest/approve {"team":"CS"}
+POST /api/orders/18/quest/approve {"team":"CS"} => 409
+POST /api/orders/999999/quest/approve {"team":"CS"} => 404
+@partner POST /api/orders/20/quest/approve {"team":"SALES"} => 403

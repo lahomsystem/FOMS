@@ -1,0 +1,63 @@
+# 주문 목록. 옛 주소 · 단계 거르기 · 지방 · 찾기 · 쪽
+/orders => 302
+/orders/ => 302
+/orders?status=MEASURE => 302
+/
+/?page=2
+/?page=99
+/?page=%EA%B8%80%EC%9E%90
+/?status=%EC%95%84%EB%AC%B4%EA%B1%B0%EB%82%98
+/?status=RECEIVED
+/?status=MEASURE
+/?status=MEASURED
+/?status=DRAWING
+/?status=CONFIRM
+/?status=PRODUCTION
+/?status=CONSTRUCTION
+/?status=CS
+/?status=COMPLETED
+/?status=AS_RECEIVED
+/?status=AS_COMPLETED
+/?status=CANCELLED
+/?status=SCHEDULED
+/?status=SHIPPED_PENDING
+/?status=ON_HOLD
+/?status=ALL
+/?region=metro
+/?region=regional
+/?region=regional&status=RECEIVED
+/?search=%EC%8B%9C%ED%97%98received
+/?search=010-0000
+/?search=%EC%84%9C%EC%9A%B8
+/?search=%EC%97%86%EB%8A%94%EC%86%90%EB%8B%98
+/?search=19
+/?q=%EC%8B%9C%ED%97%98cs
+/?search=%EC%8B%9C%ED%97%98&page=2
+/?filter_id=19
+/?filter_customer_name=%EC%8B%9C%ED%97%98cs
+/?filter_phone=0000
+/?filter_address=%EB%B6%80%EC%82%B0
+/?filter_product=%EB%B6%99%EB%B0%95%EC%9D%B4%EC%9E%A5
+/?filter_status=CS
+/?filter_manager_name=%EC%8B%9C%ED%97%98
+/?filter_received_date=2026-12
+/?filter_measurement_date=2026-12
+/?filter_scheduled_date=2026-12
+/?filter_notes=%EB%A9%94%EB%AA%A8
+/?filter_options=%ED%9D%B0%EC%83%89
+/?filter_payment_amount=1000
+/?sort_by=id&sort_order=asc
+/?sort_by=customer_name&sort_order=desc
+/?sort_by=%EC%97%86%EB%8A%94%EC%B9%B8
+@sales /
+@accounting /
+@production / => 302
+@installer / => 302
+@drawing /
+@viewer /
+@partner / => 302
+@freelancer / => 302
+@production /?status=PRODUCTION => 302
+@partner /orders => 302
+@freelancer /?search=%EC%8B%9C%ED%97%98freelancer => 302
+@freelancer /?search=%EC%8B%9C%ED%97%98cs => 302

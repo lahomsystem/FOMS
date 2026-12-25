@@ -1,0 +1,52 @@
+# 버리기(폼). 까닭이 있는 것 · 없는 것 · 틀린 것 · 단계가 막는 것 · 권한 없음 · 없는 주문
+POST /delete/32 form {"reason_code":"customer_request"} => 302
+POST /delete/33 form {"reason_code":"other"} => 302
+POST /delete/33 form {"reason_code":"other","reason_note":"두 번 넣음"} => 302
+POST /delete/36 form {} => 302
+POST /restore_orders form {"selected_order":"36"} => 302
+POST /delete/34 form {"reason_code":"아무거나"} => 302
+POST /delete/8 form {"reason_code":"customer_request"} => 302
+POST /delete/18 form {"reason_code":"input_correction"} => 302
+POST /delete/15 form {"reason_code":"customer_request"} => 302
+POST /delete/999999 form {"reason_code":"customer_request"} => 302
+@sales POST /delete/1 form {"reason_code":"customer_request"} => 302
+@accounting POST /delete/25 form {"reason_code":"input_correction"} => 302
+@viewer POST /delete/1 form {"reason_code":"customer_request"} => 302
+/trash
+POST /bulk_action form {"action":"delete","selected_order":"3"} => 302
+# 되살리기(폼). 빈 선택 · 됨 · 보관 기간이 지난 것 · 초안 · 버리지 않은 것 · 권한 없음
+POST /restore_orders form {} => 302
+@sales POST /restore_orders form {"selected_order":"15"} => 302
+POST /restore_orders form {"selected_order":"15"} => 302
+POST /restore_orders form {"selected_order":"16"} => 302
+POST /restore_orders form {"selected_order":"40"} => 302
+POST /restore_orders form {"selected_order":"1"} => 302
+POST /restore_orders form {"selected_order":"999999"} => 302
+@viewer POST /restore_orders form {"selected_order":"17"} => 302
+/trash
+# 휴대폰에서 버리기. 까닭 없음 · 틀림 · 메모 없음 · 버전 다름 · 됨 · 다시 · 단계가 막음 · 권한 없음
+POST /api/orders/36/mobile-delete {"reason_code":"아무거나"} => 400
+POST /api/orders/36/mobile-delete {"reason_code":"other"} => 400
+POST /api/orders/36/mobile-delete {"reason_code":"customer_request","mutation_version":999} => 409
+POST /api/orders/5/mobile-delete {} => 400
+POST /api/orders/36/mobile-delete {"reason_code":"other","reason_note":"두 번 넣음"}
+POST /api/orders/36/mobile-delete {"reason_code":"customer_request"} => 404
+POST /api/orders/5/mobile-delete {"reason_code":"customer_request"}
+POST /api/orders/7/mobile-delete {"reason_code":"customer_request"} => 409
+POST /api/orders/8/mobile-delete {"reason_code":"customer_request"} => 404
+POST /api/orders/999999/mobile-delete {"reason_code":"customer_request"} => 404
+@sales POST /api/orders/2/mobile-delete {"reason_code":"customer_request"}
+@production POST /api/orders/3/mobile-delete {"reason_code":"customer_request"} => 403
+@viewer POST /api/orders/3/mobile-delete {"reason_code":"customer_request"} => 403
+@partner POST /api/orders/20/mobile-delete {"reason_code":"customer_request"} => 403
+# 휴대폰에서 되살리기. 됨 · 다시 · 초안 · 한꺼번에 버린 것 · 없는 주문 · 권한 없음
+POST /api/orders/36/mobile-restore {}
+POST /api/orders/36/mobile-restore {} => 404
+POST /api/orders/17/mobile-restore {}
+POST /api/orders/33/mobile-restore {}
+POST /api/orders/3/mobile-restore {} => 409
+POST /api/orders/40/mobile-restore {} => 409
+POST /api/orders/999999/mobile-restore {} => 404
+@viewer POST /api/orders/2/mobile-restore {} => 403
+@sales POST /api/orders/2/mobile-restore {}
+/trash

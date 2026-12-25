@@ -1,0 +1,9 @@
+# 휴대폰은 대시보드로 넘긴다
+/ => 302
+/?status=CS => 302
+/orders => 302
+@sales / => 302
+@production / => 302
+@viewer / => 302
+@freelancer / => 302
+@partner / => 302

@@ -1,0 +1,59 @@
+# 한꺼번에 하기. 고르지 않음 · 할 일 없음 · 모르는 할 일 · 없는 주문
+POST /bulk_action form {} => 302
+POST /bulk_action form {"action":"delete"} => 302
+POST /bulk_action form {"selected_order":"33"} => 302
+POST /bulk_action form {"selected_order":"33","action":"아무거나"} => 302
+POST /bulk_action form {"selected_order":"글자","action":"delete"} => 302
+POST /bulk_action form {"selected_order":"999999","action":"delete"} => 302
+POST /bulk_action form {"selected_order":"999999","action":"copy"} => 302
+POST /bulk_action form {"selected_order":"999999","action":"status_CS"} => 302
+POST /bulk_action form {"selected_order":"33","action":"status_NOPE"} => 302
+POST /bulk_action?status=CS&page=2 form {} => 302
+# 단계 바꾸기. AS 접수 중 · 남은 제품 시공 · 같은 단계 · 물류 표시가 있는 주문
+POST /bulk_action?status=RECEIVED form {"selected_order":"33","action":"status_MEASURE"} => 302
+POST /bulk_action?status=RECEIVED form {"selected_order":"33","action":"status_MEASURE"} => 302
+POST /bulk_action form {"selected_order":"9","action":"status_COMPLETED"} => 302
+POST /bulk_action form {"selected_order":"27","action":"status_COMPLETED"} => 302
+POST /bulk_action form {"selected_order":"26","action":"status_CS"} => 302
+POST /bulk_action form {"selected_order":"25","action":"status_SCHEDULED"} => 302
+POST /bulk_action form {"selected_order":"25","action":"status_SHIPPED_PENDING"} => 302
+POST /bulk_action form {"selected_order":"25","action":"status_RECEIVED"} => 302
+POST /bulk_action form {"selected_order":"7","action":"status_AS_RECEIVED"} => 302
+POST /bulk_action form {"selected_order":"18","action":"status_MEASURE"} => 302
+POST /bulk_action form {"selected_order":"15","action":"status_MEASURE"} => 302
+# 복사와 버리기
+POST /bulk_action form {"selected_order":"30","action":"copy"} => 302
+POST /bulk_action form {"selected_order":"30","action":"copy","sales_owner_id":"3"} => 302
+POST /bulk_action form {"selected_order":"30","action":"copy","sales_owner_id":"글자"} => 302
+POST /bulk_action form {"selected_order":"15","action":"copy"} => 302
+POST /bulk_action form {"selected_order":"18","action":"copy"} => 302
+POST /bulk_action form {"selected_order":"25","action":"copy"} => 302
+POST /bulk_action form {"selected_order":"34","action":"delete"} => 302
+POST /bulk_action form {"selected_order":"34","action":"delete"} => 302
+# 계정마다
+@sales POST /bulk_action form {"selected_order":"33","action":"status_DRAWING"} => 302
+@accounting POST /bulk_action form {"selected_order":"33","action":"status_DRAWING"} => 302
+@production POST /bulk_action form {"selected_order":"33","action":"status_DRAWING"} => 302
+@installer POST /bulk_action form {"selected_order":"33","action":"status_DRAWING"} => 302
+@drawing POST /bulk_action form {"selected_order":"33","action":"status_DRAWING"} => 302
+@viewer POST /bulk_action form {"selected_order":"33","action":"status_DRAWING"} => 302
+@partner POST /bulk_action form {"selected_order":"33","action":"status_DRAWING"} => 403
+@freelancer POST /bulk_action form {"selected_order":"33","action":"status_DRAWING"} => 403
+# 복사 API
+POST /api/orders/copy {} => 400
+POST /api/orders/copy {"order_ids":[]} => 400
+POST /api/orders/copy {"order_ids":"30"} => 400
+POST /api/orders/copy {"order_ids":["글자"]} => 400
+POST /api/orders/copy {"order_ids":[999999]} => 403
+POST /api/orders/copy {"order_ids":[30,999999]} => 403
+POST /api/orders/copy {"order_ids":[15]} => 403
+POST /api/orders/copy {"order_ids":[30],"owner_user_id":"글자"} => 400
+POST /api/orders/copy {"order_ids":[30],"owner_user_id":999999} => 403
+POST /api/orders/copy {"order_ids":[30]} => 403
+POST /api/orders/copy {"order_ids":[30,13,21,27,25]} => 403
+POST /api/orders/copy {"order_ids":[30],"owner_user_id":3} => 403
+@sales POST /api/orders/copy {"order_ids":[30]}
+@production POST /api/orders/copy {"order_ids":[30]}
+@viewer POST /api/orders/copy {"order_ids":[30]} => 403
+@partner POST /api/orders/copy {"order_ids":[20]} => 403
+@freelancer POST /api/orders/copy {"order_ids":[22]} => 403

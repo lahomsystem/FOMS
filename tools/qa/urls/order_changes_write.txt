@@ -1,0 +1,38 @@
+# 바뀐 까닭 적기. 틀린 코드 · 기타인데 메모 없음 · 없는 묶음 · 남의 것 · 하루 지남 · 이미 적음 · 됨
+POST /api/orders/31/change-reason {"change_set":"00000000-0000-4000-9000-000000000001","code":"아무거나"} => 400
+POST /api/orders/31/change-reason {"change_set":"00000000-0000-4000-9000-000000000001","code":"other"} => 400
+POST /api/orders/31/change-reason {"code":"customer_request"} => 404
+@sales POST /api/orders/31/change-reason {"change_set":"00000000-0000-4000-9000-000000000001","code":"customer_request"} => 403
+POST /api/orders/31/change-reason {"change_set":"00000000-0000-4000-9000-000000000999","code":"customer_request"} => 404
+POST /api/orders/31/change-reason {"change_set":"00000000-0000-4000-9000-000000000002","code":"customer_request"}
+POST /api/orders/31/change-reason {"change_set":"00000000-0000-4000-9000-000000000003","code":"customer_request"} => 410
+POST /api/orders/31/change-reason {"change_set":"00000000-0000-4000-9000-000000000005","code":"customer_request"} => 409
+POST /api/orders/31/change-reason {"change_set":"00000000-0000-4000-9000-000000000001","code":"other","note":"손님이 번호를 바꿈"}
+@sales POST /api/orders/31/change-reason {"change_set":"00000000-0000-4000-9000-000000000002","code":"site_condition"} => 409
+@viewer POST /api/orders/31/change-reason {"change_set":"00000000-0000-4000-9000-000000000001","code":"customer_request"} => 403
+/api/orders/change-reason-stats
+# 도면 담당 기록 되돌리기. 까닭 없음 · 없는 기록 · 남의 것 · 되돌릴 수 없는 종류 · 지금 값이 다름 · 됨 · 다시
+POST /api/orders/31/change-events/1/compensate {} => 400
+POST /api/orders/31/change-events/999999/compensate {"reason":"잘못 넣음"} => 404
+@sales POST /api/orders/31/change-events/40/compensate {"reason":"잘못 넣음"} => 403
+POST /api/orders/31/change-events/43/compensate {"reason":"잘못 넣음"} => 400
+POST /api/orders/31/change-events/42/compensate {"reason":"잘못 넣음"}
+@viewer POST /api/orders/31/change-events/40/compensate {"reason":"잘못 넣음"} => 403
+POST /api/orders/31/change-events/40/compensate {"reason":"잘못 넣음"}
+POST /api/orders/31/change-events/40/compensate {"reason":"또 누름"} => 409
+/api/orders/31/change-events
+# 바뀐 칸 하나 되돌리기. 까닭 없음 · 없는 기록 · 남의 것 · 됨 · 다시 · 그새 값이 바뀜
+POST /api/orders/31/field-changes/83/restore {} => 400
+POST /api/orders/31/field-changes/999999/restore {"reason":"잘못 넣음"} => 404
+@sales POST /api/orders/31/field-changes/83/restore {"reason":"잘못 넣음"} => 403
+POST /api/orders/31/field-changes/83/restore {"reason":"잘못 넣음"} => 400
+POST /api/orders/31/field-changes/83/restore {"reason":"또 누름"} => 400
+POST /api/orders/31/field-changes/84/restore {"reason":"잘못 넣음"} => 400
+@sales POST /api/orders/31/field-changes/85/restore {"reason":"주소를 잘못 적음"} => 400
+POST /api/orders/31/field-changes/86/restore {"reason":"날짜를 잘못 적음"}
+POST /api/orders/31/field-changes/87/restore {"reason":"시간을 잘못 적음"} => 409
+POST /api/orders/31/field-changes/88/restore {"reason":"메모를 잘못 적음"} => 400
+@viewer POST /api/orders/31/field-changes/83/restore {"reason":"잘못 넣음"} => 403
+@partner POST /api/orders/31/field-changes/83/restore {"reason":"잘못 넣음"} => 403
+/api/orders/31/field-changes
+/api/orders/31/events

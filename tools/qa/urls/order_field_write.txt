@@ -1,0 +1,74 @@
+# 칸 하나 바꾸기. 바꿀 수 있는 칸을 하나씩
+POST /api/update_order_field {"order_id":1,"field":"manager_name","value":"시험영업"}
+POST /api/update_order_field {"order_id":25,"field":"scheduled_date","value":"2026-12-24"}
+POST /api/update_order_field {"order_id":6,"field":"scheduled_date","value":"2026-12-24"}
+POST /api/update_order_field {"order_id":6,"field":"scheduled_date","value":""}
+POST /api/update_order_field {"order_id":23,"field":"shipping_scheduled_date","value":"2026-12-18"}
+POST /api/update_order_field {"order_id":25,"field":"completion_date","value":"2026-12-16"}
+POST /api/update_order_field {"order_id":7,"field":"completion_date","value":"2026-12-16"}
+POST /api/update_order_field {"order_id":24,"field":"measurement_completed","value":true}
+POST /api/update_order_field {"order_id":24,"field":"measurement_completed","value":false}
+POST /api/update_order_field {"order_id":23,"field":"regional_sales_order_upload","value":true}
+POST /api/update_order_field {"order_id":23,"field":"regional_blueprint_sent","value":true}
+POST /api/update_order_field {"order_id":23,"field":"regional_order_upload","value":true}
+POST /api/update_order_field {"order_id":23,"field":"regional_cargo_sent","value":true}
+POST /api/update_order_field {"order_id":23,"field":"regional_construction_info_sent","value":true}
+POST /api/update_order_field {"order_id":23,"field":"regional_memo","value":"화물로 보냄"}
+POST /api/update_order_field {"order_id":9,"field":"as_received_date","value":"2026-12-15"}
+POST /api/update_order_field {"order_id":9,"field":"as_visit_date","value":"2026-12-18"}
+POST /api/update_order_field {"order_id":9,"field":"as_visit_date","value":"모레"} => 400
+POST /api/update_order_field {"order_id":9,"field":"as_visit_date","value":""}
+POST /api/update_order_field {"order_id":9,"field":"as_visit_availability","value":"오전만"} => 409
+POST /api/update_order_field {"order_id":9,"field":"as_pending","value":true}
+POST /api/update_order_field {"order_id":9,"field":"as_pending","value":false}
+POST /api/update_order_field {"order_id":9,"field":"as_blueprint","value":true}
+POST /api/update_order_field {"order_id":9,"field":"sales_delivery","value":true}
+POST /api/update_order_field {"order_id":9,"field":"as_completed_date","value":"2026-12-16"}
+POST /api/update_order_field {"order_id":10,"field":"as_completed_date","value":""}
+POST /api/update_order_field {"order_id":2,"field":"measurement_date","value":"2026-12-20"}
+POST /api/update_order_field {"order_id":2,"field":"measurement_date","value":""}
+POST /api/update_order_field {"order_id":1,"field":"measurement_date","value":"2026-12-20"}
+POST /api/update_order_field {"order_id":25,"field":"measurement_date","value":"2026-12-20"}
+POST /api/update_order_field {"order_id":23,"field":"construction_type","value":"협력사"}
+POST /api/update_order_field {"order_id":5,"field":"is_cabinet","value":true}
+POST /api/update_order_field {"order_id":6,"field":"construction_workers","value":"시험기사"}
+POST /api/update_order_field {"order_id":6,"field":"construction_workers","value":"시험기사, 시험둘째"}
+POST /api/update_order_field {"order_id":6,"field":"construction_workers","value":""}
+POST /api/update_order_field {"order_id":1,"field_name":"manager_name","new_value":"시험현장"}
+# 막히는 것. 칸 없음 · 모르는 칸 · 없는 주문 · 초안의 단계 · 휴지통
+POST /api/update_order_field {} => 404
+POST /api/update_order_field {"order_id":1} => 400
+POST /api/update_order_field {"order_id":"글자","field":"manager_name","value":"가"} => 404
+POST /api/update_order_field {"order_id":1,"field":"customer_name","value":"바꿈"} => 400
+POST /api/update_order_field {"order_id":1,"field":"deleted_at","value":""} => 400
+POST /api/update_order_field {"order_id":999999,"field":"manager_name","value":"가"} => 404
+POST /api/update_order_field {"order_id":18,"field":"status","value":"MEASURE"} => 409
+POST /api/update_order_field {"order_id":18,"field":"manager_name","value":"가"}
+POST /api/update_order_field {"order_id":15,"field":"manager_name","value":"가"}
+POST /api/update_order_field {"order_id":15,"field":"status","value":"MEASURE","admin_override":true,"override_reason":"급함"} => 404
+# 단계 칸. 옛 방식 · 한 칸 앞 · 건너뜀 · 완료 바로 쓰기 · 관리자가 까닭을 적고 넘김 · 까닭 없음 · 틀린 단계
+POST /api/update_order_field {"order_id":25,"field":"status","value":"MEASURED"}
+POST /api/update_order_field {"order_id":1,"field":"status","value":"MEASURE"}
+POST /api/update_order_field {"order_id":3,"field":"status","value":"COMPLETED"} => 409
+POST /api/update_order_field {"order_id":5,"field":"status","value":"CONSTRUCTION"}
+POST /api/update_order_field {"order_id":26,"field":"status","value":"COMPLETED"} => 409
+POST /api/update_order_field {"order_id":26,"field":"status","value":"CS"}
+POST /api/update_order_field {"order_id":4,"field":"status","value":"COMPLETED","admin_override":true} => 422
+POST /api/update_order_field {"order_id":4,"field":"status","value":"PRODUCTION","admin_override":true,"override_reason":"급함"}
+POST /api/update_order_field {"order_id":13,"field":"status","value":"CONSTRUCTION","admin_override":true,"override_reason":"급함"}
+POST /api/update_order_field {"order_id":1,"field":"status","value":"아무거나"}
+POST /api/update_order_field {"order_id":1,"field":"status","value":""}
+POST /api/update_order_field {"order_id":9,"field":"status","value":"CS"} => 403
+# 계정마다
+@sales POST /api/update_order_field {"order_id":2,"field":"measurement_date","value":"2026-12-21"}
+@sales POST /api/update_order_field {"order_id":2,"field":"status","value":"DRAWING"}
+@production POST /api/update_order_field {"order_id":5,"field":"manager_name","value":"가"} => 403
+@installer POST /api/update_order_field {"order_id":6,"field":"construction_workers","value":"시험기사"}
+@drawing POST /api/update_order_field {"order_id":3,"field":"manager_name","value":"가"} => 403
+@viewer POST /api/update_order_field {"order_id":1,"field":"manager_name","value":"가"} => 403
+@partner POST /api/update_order_field {"order_id":20,"field":"measurement_date","value":"2026-12-21"} => 403
+@freelancer POST /api/update_order_field {"order_id":22,"field":"measurement_date","value":"2026-12-21"} => 403
+@freelancer POST /api/update_order_field {"order_id":2,"field":"measurement_date","value":"2026-12-21"} => 403
+@accounting POST /api/update_order_field {"order_id":9,"field":"as_visit_date","value":"2026-12-19"}
+/api/orders/9/events
+/api/orders/23/events

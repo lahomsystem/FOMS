@@ -1,0 +1,70 @@
+# 주문 고치기 화면. 단계마다 · 돈 · 휴지통 · 초안 · 지방 · 협력사 · 옛 방식 주문
+/edit/1
+/edit/2
+/edit/3
+/edit/4
+/edit/5
+/edit/6
+/edit/7
+/edit/8
+/edit/9
+/edit/10
+/edit/11
+/edit/12
+/edit/13
+/edit/14
+/edit/18
+/edit/19
+/edit/20
+/edit/21
+/edit/22
+/edit/23
+/edit/24
+/edit/25
+/edit/26
+/edit/27
+/edit/28
+/edit/31
+/edit/36
+/edit/15 => 302
+/edit/999999 => 302
+/edit/4?open=erp-order
+/edit/4?open=erp-order&return_to=/erp/dashboard
+/edit/25?return_to=/
+@sales /edit/4
+@accounting /edit/14
+@viewer /edit/4 => 302
+@production /edit/5 => 302
+@installer /edit/6 => 302
+@drawing /edit/3 => 302
+@freelancer /edit/22
+@freelancer /edit/4 => 404
+@partner /edit/20 => 302
+# 옛 주소에서 고치기 화면으로 넘기기
+/erp/orders/4 => 302
+/erp/orders/15 => 302
+/erp/orders/999999 => 302
+@sales /erp/orders/4 => 302
+@partner /erp/orders/20 => 302
+@freelancer /erp/orders/4 => 404
+# 옆 창 조각
+/api/foms/fragment/order/1/edit
+/api/foms/fragment/order/2/edit
+/api/foms/fragment/order/4/edit
+/api/foms/fragment/order/5/edit
+/api/foms/fragment/order/6/edit
+/api/foms/fragment/order/8/edit
+/api/foms/fragment/order/9/edit
+/api/foms/fragment/order/14/edit
+/api/foms/fragment/order/18/edit
+/api/foms/fragment/order/21/edit
+/api/foms/fragment/order/23/edit
+/api/foms/fragment/order/25/edit
+/api/foms/fragment/order/27/edit
+/api/foms/fragment/order/31/edit
+/api/foms/fragment/order/15/edit => 404
+/api/foms/fragment/order/999999/edit => 404
+@sales /api/foms/fragment/order/4/edit
+@viewer /api/foms/fragment/order/4/edit => 302
+@freelancer /api/foms/fragment/order/4/edit => 404
+@partner /api/foms/fragment/order/20/edit => 403

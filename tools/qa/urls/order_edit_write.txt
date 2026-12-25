@@ -1,0 +1,51 @@
+# 저장. 그대로 · 이름과 전화 · 주소(좌표 일이 생긴다) · 제품과 메모 · 날짜마다
+POST /edit/25 form {"received_date":"2026-12-10","customer_name":"시험old_order","phone":"010-0000-0000","address":"서울 어딘가 1","product":"붙박이장","notes":"옛 방식 주문","status":"RECEIVED"} => 302
+POST /edit/25 form {"received_date":"2026-12-10","customer_name":"시험바꿈","phone":"010-0000-0009","address":"서울 어딘가 1","product":"붙박이장","notes":"옛 방식 주문","status":"RECEIVED"} => 302
+POST /edit/25 form {"received_date":"2026-12-10","customer_name":"시험old_order","phone":"010-0000-0000","address":"서울 어딘가 77","product":"붙박이장","notes":"옛 방식 주문","status":"RECEIVED"} => 302
+POST /edit/25 form {"received_date":"2026-12-10","customer_name":"시험old_order","phone":"010-0000-0000","address":"서울 어딘가 1","product":"냉장고장","notes":"메모를 바꿈","status":"RECEIVED"} => 302
+POST /edit/25 form {"received_date":"2026-12-10","customer_name":"시험old_order","phone":"010-0000-0000","address":"서울 어딘가 1","product":"붙박이장","notes":"옛 방식 주문","status":"RECEIVED","measurement_date":"2026-12-21","measurement_time":"14:00","manager_name":"시험영업"} => 302
+POST /edit/25 form {"received_date":"2026-12-10","customer_name":"시험old_order","phone":"010-0000-0000","address":"서울 어딘가 1","product":"붙박이장","notes":"옛 방식 주문","status":"RECEIVED","scheduled_date":"2026-12-24","completion_date":"2026-12-28","shipping_scheduled_date":"2026-12-23"} => 302
+# 빠진 칸 · 빈 칸 · 틀린 날짜
+POST /edit/25 form {} => 302
+POST /edit/25 form {"received_date":"2026-12-10","customer_name":"","phone":"010-0000-0000","address":"서울 어딘가 1","product":"붙박이장","notes":"옛 방식 주문","status":"RECEIVED"} => 302
+POST /edit/25 form {"received_date":"2026-12-10","customer_name":"시험old_order","phone":"","address":"","product":"붙박이장","notes":"옛 방식 주문","status":"RECEIVED"} => 302
+POST /edit/25 form {"received_date":"어제","customer_name":"시험old_order","phone":"010-0000-0000","address":"서울 어딘가 1","product":"붙박이장","notes":"옛 방식 주문","status":"RECEIVED"} => 302
+POST /edit/25 form {"received_date":"2026-12-10","customer_name":"시험old_order","phone":"010-0000-0000","address":"서울 어딘가 1","product":"붙박이장","notes":"옛 방식 주문","status":"아무거나"} => 302
+# 상품 입력 두 길과 표시들
+POST /edit/25 form {"received_date":"2026-12-10","customer_name":"시험old_order","phone":"010-0000-0000","address":"서울 어딘가 1","product":"붙박이장","notes":"옛 방식 주문","status":"RECEIVED","option_type":"direct","direct_product_name":"붙박이장 3단","direct_standard":"2400","direct_internal":"기본","direct_color":"흰색","direct_option_detail":"거울","direct_handle":"손잡이 없음","direct_misc":"기타","direct_quote":"1200000"} => 302
+POST /edit/25 form {"received_date":"2026-12-10","customer_name":"시험old_order","phone":"010-0000-0000","address":"서울 어딘가 1","product":"붙박이장","notes":"옛 방식 주문","status":"RECEIVED","option_type":"online","options_online":"색상 흰색 / 폭 2400"} => 302
+POST /edit/25 form {"received_date":"2026-12-10","customer_name":"시험old_order","phone":"010-0000-0000","address":"서울 어딘가 1","product":"붙박이장","notes":"옛 방식 주문","status":"RECEIVED","is_regional":"on","construction_type":"하우드"} => 302
+POST /edit/25 form {"received_date":"2026-12-10","customer_name":"시험old_order","phone":"010-0000-0000","address":"서울 어딘가 1","product":"붙박이장","notes":"옛 방식 주문","status":"RECEIVED","is_regional":"on"} => 302
+POST /edit/25 form {"received_date":"2026-12-10","customer_name":"시험old_order","phone":"010-0000-0000","address":"서울 어딘가 1","product":"붙박이장","notes":"옛 방식 주문","status":"RECEIVED","is_self_measurement":"on","measurement_completed":"on"} => 302
+POST /edit/25 form {"received_date":"2026-12-10","customer_name":"시험old_order","phone":"010-0000-0000","address":"서울 어딘가 1","product":"붙박이장","notes":"옛 방식 주문","status":"RECEIVED","payment_amount":"500000"} => 302
+POST /edit/25 form {"received_date":"2026-12-10","customer_name":"시험old_order","phone":"010-0000-0000","address":"서울 어딘가 1","product":"붙박이장","notes":"옛 방식 주문","status":"RECEIVED","payment_amount":"많이"}
+# 단계. 옛 방식 주문 · ERP 주문 · AS 접수 중 · 시공이 덜 끝난 품목 · AS 날짜
+POST /edit/25 form {"received_date":"2026-12-10","customer_name":"시험old_order","phone":"010-0000-0000","address":"서울 어딘가 1","product":"붙박이장","notes":"옛 방식 주문","status":"MEASURE"} => 302
+POST /edit/25 form {"received_date":"2026-12-10","customer_name":"시험old_order","phone":"010-0000-0000","address":"서울 어딘가 1","product":"붙박이장","notes":"옛 방식 주문","status":"SCHEDULED"} => 302
+POST /edit/25 form {"received_date":"2026-12-10","customer_name":"시험old_order","phone":"010-0000-0000","address":"서울 어딘가 1","product":"붙박이장","notes":"옛 방식 주문","status":"SHIPPED_PENDING"} => 302
+POST /edit/25 form {"received_date":"2026-12-10","customer_name":"시험old_order","phone":"010-0000-0000","address":"서울 어딘가 1","product":"붙박이장","notes":"옛 방식 주문","status":"ON_HOLD"} => 302
+POST /edit/25 form {"received_date":"2026-12-10","customer_name":"시험old_order","phone":"010-0000-0000","address":"서울 어딘가 1","product":"붙박이장","notes":"옛 방식 주문","status":"AS_RECEIVED"} => 302
+POST /edit/25 form {"received_date":"2026-12-10","customer_name":"시험old_order","phone":"010-0000-0000","address":"서울 어딘가 1","product":"붙박이장","notes":"옛 방식 주문","status":"AS_COMPLETED"} => 302
+POST /edit/25 form {"received_date":"2026-12-10","customer_name":"시험old_order","phone":"010-0000-0000","address":"서울 어딘가 1","product":"붙박이장","notes":"옛 방식 주문","status":"COMPLETED"} => 302
+POST /edit/1 form {"received_date":"2026-12-10","customer_name":"시험received","phone":"010-0000-0000","address":"서울 어딘가 1","product":"싱크대","status":"MEASURE"} => 302
+POST /edit/4 form {"received_date":"2026-12-10","customer_name":"시험confirm","phone":"010-0000-0000","address":"서울 어딘가 1","product":"싱크대","status":"PRODUCTION"} => 302
+POST /edit/5 form {"received_date":"2026-12-10","customer_name":"시험production","phone":"010-0000-0000","address":"서울 어딘가 1","product":"싱크대","status":"CONSTRUCTION"} => 302
+POST /edit/9 form {"received_date":"2026-12-10","customer_name":"시험as_received","phone":"010-0000-0000","address":"서울 어딘가 1","product":"싱크대","status":"COMPLETED"} => 302
+POST /edit/26 form {"received_date":"2026-12-10","customer_name":"시험split","phone":"010-0000-0000","address":"서울 어딘가 1","product":"싱크대","status":"COMPLETED"} => 302
+POST /edit/27 form {"received_date":"2026-12-10","customer_name":"시험split_half","phone":"010-0000-0000","address":"서울 어딘가 1","product":"싱크대","status":"CS"} => 302
+POST /edit/36 form {"received_date":"2026-12-10","customer_name":"시험urgent","phone":"010-0000-0000","address":"서울 어딘가 1","product":"싱크대","status":"COMPLETED"} => 302
+POST /edit/9 form {"received_date":"2026-12-10","customer_name":"시험as_received","phone":"010-0000-0000","address":"서울 어딘가 1","product":"싱크대","as_received_date":"2026-12-14","as_completed_date":"2026-12-16"} => 302
+# ERP 주문의 다른 칸 · 시공일만 고치는 사람 · 권한 없음 · 없는 주문
+@sales POST /edit/4 form {"received_date":"2026-12-10","customer_name":"시험confirm","phone":"010-0000-0000","address":"서울 어딘가 1","product":"싱크대","notes":"영업이 적음"} => 302
+POST /edit/23 form {"received_date":"2026-12-10","customer_name":"시험regional","phone":"010-0000-0000","address":"부산 어딘가 2","product":"싱크대","is_regional":"on","construction_type":"협력사","shipping_scheduled_date":"2026-12-18"} => 302
+POST /edit/23 form {"received_date":"2026-12-10","customer_name":"시험regional","phone":"010-0000-0000","address":"부산 어딘가 2","product":"싱크대","is_regional":"on","construction_type":"하우드","shipping_scheduled_date":"곧"} => 302
+@production POST /edit/5 form {"received_date":"2026-12-10","customer_name":"시험production","phone":"010-0000-0000","address":"서울 어딘가 1","product":"싱크대","scheduled_date":"2026-12-22"} => 302
+@installer POST /edit/6 form {"received_date":"2026-12-10","customer_name":"시험received","phone":"010-0000-0000","address":"서울 어딘가 1","product":"싱크대","scheduled_date":"2026-12-22"} => 302
+@viewer POST /edit/4 form {"received_date":"2026-12-10","customer_name":"시험received","phone":"010-0000-0000","address":"서울 어딘가 1","product":"싱크대"} => 302
+@drawing POST /edit/3 form {"received_date":"2026-12-10","customer_name":"시험drawing","phone":"010-0000-0000","address":"서울 어딘가 1","product":"싱크대"} => 302
+@partner POST /edit/20 form {"received_date":"2026-12-10","customer_name":"시험received","phone":"010-0000-0000","address":"서울 어딘가 1","product":"싱크대"} => 403
+@freelancer POST /edit/4 form {"received_date":"2026-12-10","customer_name":"시험received","phone":"010-0000-0000","address":"서울 어딘가 1","product":"싱크대"} => 404
+POST /edit/15 form {"received_date":"2026-12-10","customer_name":"시험received","phone":"010-0000-0000","address":"서울 어딘가 1","product":"싱크대"} => 302
+POST /edit/18 form {"received_date":"2026-12-10","customer_name":"시험draft","phone":"010-0000-0000","address":"서울 어딘가 1","product":"싱크대","status":"MEASURE"} => 302
+POST /edit/999999 form {"received_date":"2026-12-10","customer_name":"시험received","phone":"010-0000-0000","address":"서울 어딘가 1","product":"싱크대"} => 302
+/api/orders/25/events

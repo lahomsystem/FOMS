@@ -1,0 +1,31 @@
+# 막히는 것. 볼 수 없는 사람 · 바탕 번호 없음 · 끝난 제안 · 기간 지남 · 바탕이 달라짐 · 단계가 안 맞음
+@drawing POST /api/erp-actions/proposals/1/approve {"base_version":0,"reason_code":"customer_request","view_ms":1200} => 404
+@viewer POST /api/erp-actions/proposals/1/approve {"base_version":0,"reason_code":"customer_request","view_ms":1200} => 403
+@partner POST /api/erp-actions/proposals/1/approve {"base_version":0,"reason_code":"customer_request","view_ms":1200} => 403
+@freelancer POST /api/erp-actions/proposals/1/approve {"base_version":0,"reason_code":"customer_request","view_ms":1200} => 403
+POST /api/erp-actions/proposals/1/approve {} => 400
+POST /api/erp-actions/proposals/1/approve {"base_version":"글자"} => 400
+POST /api/erp-actions/proposals/999/approve {"base_version":0,"reason_code":"customer_request","view_ms":1200} => 404
+POST /api/erp-actions/proposals/10/approve {"base_version":0,"reason_code":"customer_request","view_ms":1200} => 409
+POST /api/erp-actions/proposals/11/approve {"base_version":0,"reason_code":"customer_request","view_ms":1200} => 409
+POST /api/erp-actions/proposals/12/approve {"base_version":0,"reason_code":"customer_request","view_ms":1200} => 409
+# 고친 값과 까닭이 틀림
+POST /api/erp-actions/proposals/1/approve {"base_version":0,"reason_code":"customer_request","view_ms":1200,"edits":{"없는칸":"가"}} => 409
+POST /api/erp-actions/proposals/1/approve {"base_version":0,"reason_code":"customer_request","view_ms":1200,"edits":{"date":"모레"}} => 409
+POST /api/erp-actions/proposals/1/approve {"base_version":0,"reason_code":"아무거나"} => 400
+POST /api/erp-actions/proposals/1/approve {"base_version":0} => 409
+# 승인. 할 일마다 · 값을 고쳐서 · 두 번 누름
+POST /api/erp-actions/proposals/1/approve {"base_version":0,"reason_code":"customer_request","view_ms":1200,"edits":{"date":"2026-12-24"}} => 409
+POST /api/erp-actions/proposals/1/approve {"base_version":0,"reason_code":"customer_request","view_ms":1200} => 409
+POST /api/erp-actions/proposals/2/approve {"base_version":0,"reason_code":"customer_request","view_ms":1200} => 409
+POST /api/erp-actions/proposals/3/approve {"base_version":0,"reason_code":"customer_request","view_ms":1200} => 409
+POST /api/erp-actions/proposals/4/approve {"base_version":0,"reason_code":"customer_request","view_ms":1200} => 409
+POST /api/erp-actions/proposals/5/approve {"base_version":0,"reason_code":"customer_request","view_ms":1200} => 409
+POST /api/erp-actions/proposals/6/approve {"base_version":0,"reason_code":"customer_request","view_ms":1200} => 409
+POST /api/erp-actions/proposals/7/approve {"base_version":0,"reason_code":"customer_request","view_ms":1200} => 409
+POST /api/erp-actions/proposals/8/approve {"base_version":0,"reason_code":"customer_request","view_ms":1200} => 409
+POST /api/erp-actions/proposals/9/approve {"base_version":0,"reason_code":"customer_request","view_ms":1200} => 409
+POST /api/erp-actions/proposals/9/approve {"base_version":0,"reason_code":"customer_request","view_ms":1200} => 409
+/api/orders/19/events
+/api/erp-actions/badge
+/api/erp-actions/inbox

@@ -1,0 +1,20 @@
+# 통화 기록. 결과 넷 · 틀린 결과 · 틀린 날짜 · 없는 주문 · 권한 없음
+POST /api/orders/1/call-log {"result":"connected","memo":"통화함"}
+POST /api/orders/1/call-log {"result":"no_answer"}
+POST /api/orders/1/call-log {"result":"callback","memo":"저녁에 다시"}
+POST /api/orders/1/call-log {"result":"schedule_confirmed","measurement_date":"2026-12-19"}
+POST /api/orders/2/call-log {"result":"schedule_confirmed"}
+POST /api/orders/1/call-log {"result":"아무거나"} => 400
+POST /api/orders/1/call-log {"result":"connected","memo":["글이 아님"]} => 400
+POST /api/orders/1/call-log {"result":"schedule_confirmed","measurement_date":"12월 19일"} => 400
+POST /api/orders/999999/call-log {"result":"connected"} => 404
+@sales POST /api/orders/2/call-log {"result":"connected","memo":"영업 통화"}
+@production POST /api/orders/2/call-log {"result":"connected"} => 403
+@viewer POST /api/orders/2/call-log {"result":"connected"} => 403
+@partner POST /api/orders/20/call-log {"result":"connected"} => 403
+@freelancer POST /api/orders/22/call-log {"result":"connected"}
+@freelancer POST /api/orders/2/call-log {"result":"connected"} => 404
+POST /api/orders/15/call-log {"result":"connected"}
+POST /api/orders/18/call-log {"result":"connected"}
+/api/foms/fragment/order/1/timeline
+/erp/orders/1/mobile
