@@ -1,0 +1,66 @@
+{
+  "ensureHtml2canvas": {
+    "why": "바깥 도구를 window 대신 타입을 붙인 page 에서 찾는다. page 는 window 와 같은 것이다.",
+    "test": "tests/frontend/measure/image-export.test.ts::그림 도구를 싣는다"
+  },
+  "buildExportColumnWidths": {
+    "why": "너비의 합을 열쇠로 찾는 대신 값만 돌며 더한다. 합은 같다.",
+    "test": "tests/frontend/measure/image-export.test.ts::번호 · 제목 · 담당자 틈을 넣은 표를 찍는다"
+  },
+  "prepareExportTable": {
+    "why": "긴 함수를 하는 일마다 나눴다. 줄과 열을 고치는 차례는 그대로다.",
+    "test": "tests/frontend/measure/image-export.test.ts::번호 · 제목 · 담당자 틈을 넣은 표를 찍는다"
+  },
+  "measureOffscreenScale": {
+    "why": "화면 배율 함수를 타입을 붙인 page 에서 찾는다.",
+    "test": "tests/frontend/measure/image-export.test.ts::표가 길면 작게 찍는다"
+  },
+  "captureMeasurementTable": {
+    "why": "그림 도구와 배율 함수를 타입을 붙인 이름으로 부른다.",
+    "test": "tests/frontend/measure/image-export.test.ts::화면 배율 %s"
+  },
+  "openSaveSheet": {
+    "why": "저장 창이 늘 함께 실리므로, 창이 없을 때 바로 내려받던 갈래를 뺐다.",
+    "test": "tests/frontend/measure/image-export.test.ts::저장을 두 번 눌러도 한 번만 한다"
+  },
+  "runExport": {
+    "why": "표 구하는 함수를 window 가 아니라 import 로 부르고, 오류 글을 꺼낼 때 오류인지 먼저 본다.",
+    "test": "tests/frontend/measure/image-export.test.ts::찍다가 터지면 알리고 단추를 되돌린다"
+  },
+  "initMeasurementImageExport": {
+    "why": "PC 단추를 찾는 방법만 다르다(getElementById → querySelector).",
+    "test": "tests/frontend/measure/image-export.test.ts::번호 · 제목 · 담당자 틈을 넣은 표를 찍는다"
+  },
+  "IN_TABLET_APP": {
+    "why": "화면 틀의 저장 함수를 타입을 붙인 이름으로 부른다.",
+    "test": "tests/frontend/measure/image-export.test.ts::저장을 두 번 눌러도 한 번만 한다"
+  },
+  "canShareFile": {
+    "why": "보내기가 되는 기기인지 함수의 꼴로 본다.",
+    "test": "tests/frontend/measure/image-export.test.ts::보내기 %s"
+  },
+  "downloadBlob": {
+    "why": "열린 창 대신 주소를 넘겨받는다. 쓰지 않던 파일 매개변수를 뺐다.",
+    "test": "tests/frontend/measure/image-export.test.ts::저장을 두 번 눌러도 한 번만 한다"
+  },
+  "shareFile": {
+    "why": "열린 창을 매개변수로 받는다.",
+    "test": "tests/frontend/measure/image-export.test.ts::보내기 %s"
+  },
+  "onPrimary": {
+    "why": "보내기 · 내려받기에 열린 창과 주소를 넘긴다.",
+    "test": "tests/frontend/measure/image-export.test.ts::저장을 두 번 눌러도 한 번만 한다"
+  },
+  "onShare": {
+    "why": "보내기에 열린 창을 넘긴다.",
+    "test": "tests/frontend/measure/image-export.test.ts::보내기 %s"
+  },
+  "open": {
+    "why": "창을 만드는 긴 함수를 미리보기 · 단추 · 안내 줄로 나눴다. 넣는 차례는 그대로다.",
+    "test": "tests/frontend/measure/image-export.test.ts::저장을 두 번 눌러도 한 번만 한다"
+  },
+  "resolve": {
+    "why": "다른 파일에서 부르므로 findExportTable 로 이름을 바꿨다.",
+    "test": "tests/frontend/measure/image-export.test.ts::서버 답 $status"
+  }
+}
