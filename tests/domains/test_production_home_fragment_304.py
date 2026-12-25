@@ -167,10 +167,19 @@ def fresh_request_limits(app):
     _empty()
 
 
+@pytest.fixture
+def templates_read(app, monkeypatch):
+    """화면을 그리며 읽은 템플릿 이름."""
+    names: list[str] = []
+    load = app.jinja_env._load_template
+    monkeypatch.setattr(app.jinja_env, "_load_template", lambda name, env_globals: names.append(name) or load(name, env_globals))
+    return names
+
+
 @pytest.mark.usefixtures("fresh_request_limits")
 @pytest.mark.parametrize("device", [PC, TABLET, PHONE], ids=["pc", "tablet", "phone"])
 @pytest.mark.parametrize("who", list(_PEOPLE))
-def test_new_home_answers_the_same(client, cohort, monkeypatch, who, device):
+def test_new_home_answers_the_same(client, cohort, monkeypatch, templates_read, who, device):
     ids = _seed_every_kind()
     login(client, _PEOPLE[who]())
     set_cookies(client, device)
@@ -183,7 +192,10 @@ def test_new_home_answers_the_same(client, cohort, monkeypatch, who, device):
         monkeypatch.setenv("FOMS_NEW_AREAS", _OTHER_AREAS)
         old = _answers(client, url)
         monkeypatch.setenv("FOMS_NEW_AREAS", f"{_OTHER_AREAS},production_floor")
+        templates_read.clear()
         new = _answers(client, url)
+        old_files = {name for name in templates_read if name.startswith("production/")}
+        assert not old_files, f"새 화면이 옛 템플릿을 읽는다: {url} {sorted(old_files)}"
         gap = [line for line in difflib.unified_diff(old[-1], new[-1], "old", "new", n=0, lineterm="")]
         assert new[:-1] == old[:-1] and not gap, "\n".join([url, str(old[:-1]), str(new[:-1]), *gap[:20]])
         seen.add(old[0])

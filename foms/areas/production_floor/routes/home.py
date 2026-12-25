@@ -86,7 +86,7 @@ def _counts_response(db, user, rows: list, partner_org: str, door=None):
 def _day_pane_response(ask: HomeAsk, pane: dict[str, Any], screen: dict[str, Any]):
     """고른 날의 장 하나만 보낸다."""
     started = time.perf_counter()
-    pane_tpl = 'production_floor/partials/home_pc_day_pane.html' if ask.pc_view else 'production/partials/home_day_pane.html'
+    pane_tpl = 'production_floor/partials/home_pc_day_pane.html' if ask.pc_view else 'production_floor/partials/home_day_pane.html'
     response = make_response(render_template(pane_tpl, tab=ask.tab, d=pane, **screen, **ask.flags))
     response.headers[DAY_PANE_HEADER] = pane['key']
     response.headers['Cache-Control'] = 'no-store'
