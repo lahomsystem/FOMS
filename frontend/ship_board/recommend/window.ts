@@ -5,7 +5,7 @@ import { pressFirst } from '../lib/listen';
 import { addLink, removeLink } from './link';
 import { openRecommendations } from './load';
 import { openMap } from './map';
-import { moveModalsOut, recommendModal } from './modals';
+import { dropMovedModals, moveModalsOut, recommendModal } from './modals';
 import { warmUpSoon } from './prewarm';
 import { shared } from './shared';
 
@@ -45,6 +45,7 @@ export function startRecommendations(root: HTMLElement): void {
   stopWhenRemoved(root, [
     () => document.removeEventListener('click', onClick, true),
     () => document.removeEventListener(SWAPPED, onSwapped),
+    dropMovedModals,
   ]);
   warmUpSoon();
 }

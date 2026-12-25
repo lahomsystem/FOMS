@@ -134,7 +134,14 @@ describe('받는 동안', () => {
     const seen = await play({
       markup: screen(table([1])),
       answers: (server) => server.on(ASK, oneEach),
-      act: async (watch) => { await openWindow(watch); await watch.step(() => swap('<div>다른 화면</div>')); },
+      act: async (watch) => {
+        await openWindow(watch);
+        await watch.step(() => {
+          swap('<div>다른 화면</div>');
+          // 새것은 떠날 때 닫힌 지도 창을 치운다(leave.test.ts). 옛것은 보이지 않게 남긴다.
+          document.getElementById('scheduleMapModal')?.remove();
+        });
+      },
     });
     expect(seen.requests).toHaveLength(1);
   });

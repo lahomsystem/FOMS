@@ -1,4 +1,5 @@
 /** 추천 창과 지도 창을 화면이 바뀌어도 남는 자리로 옮긴다. */
+import { shared } from './shared';
 
 const RECOMMEND = 'shipmentAsRecommendModal';
 const MAP = 'scheduleMapModal';
@@ -19,6 +20,7 @@ function moveOut(main: HTMLElement, id: string, keepOpen: boolean): void {
   }
   kept?.remove();
   document.body.appendChild(fresh);
+  shared().moved.add(fresh);
 }
 
 export function moveModalsOut(): void {
@@ -26,6 +28,20 @@ export function moveModalsOut(): void {
   if (!main) return;
   moveOut(main, RECOMMEND, true);
   moveOut(main, MAP, false);
+}
+
+/**
+ * 다른 화면으로 갔으면 옮겨 둔 창을 치운다. 남겨 두면 스위치를 옛 코드로 돌린 뒤 이 탭으로 돌아왔을 때
+ * 이름이 같은 창이 둘이 되어, 옛 코드가 채우지 않은 빈 창이 열린다.
+ */
+export function dropMovedModals(): void {
+  if (document.querySelector('.erp-dashboard-shipment')) return;
+  const { moved } = shared();
+  for (const modal of moved) {
+    if (modal.classList.contains('show')) continue;
+    modal.remove();
+    moved.delete(modal);
+  }
 }
 
 export function recommendModal(): HTMLElement | null {

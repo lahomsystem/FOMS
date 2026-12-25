@@ -33,9 +33,9 @@
 
 | 이름 | 옛 위치 | 자세히 | 새 위치 | 확인 |
 |---|---|---|---|---|
-| run_domain_side_effect_outbox.main | tools/ops/run_domain_side_effect_outbox.py:360 | 닿는 파일 foms/services/erp_shipment_settings.py, foms/services/shipment_reference.py |  |  |
-| installer_pay_distances.main | tools/cron/installer_pay_distances.py:79 | 닿는 파일 foms/services/shipment_dashboard_helpers.py |  |  |
-| tasks.process_channeltalk_inbound | foms/services/jobs/tasks.py:230 | 닿는 파일 foms/services/erp_shipment_settings.py, foms/services/shipment_reference.py |  |  |
+| run_domain_side_effect_outbox.main | tools/ops/run_domain_side_effect_outbox.py:360 | 닿는 파일 foms/services/erp_shipment_settings.py, foms/services/shipment_reference.py | 뺌: 이 구역의 몫이 아님(뒤에서 도는 일은 옛 이름으로 설정을 읽는다) | 옛 자리 그대로 |
+| installer_pay_distances.main | tools/cron/installer_pay_distances.py:79 | 닿는 파일 foms/services/shipment_dashboard_helpers.py | 뺌: 이 구역의 몫이 아님(수당 · 시공비 구역으로 넘긴다) | 옛 자리 그대로 |
+| tasks.process_channeltalk_inbound | foms/services/jobs/tasks.py:230 | 닿는 파일 foms/services/erp_shipment_settings.py, foms/services/shipment_reference.py | 뺌: 이 구역의 몫이 아님(뒤에서 도는 일은 옛 이름으로 설정을 읽는다) | 옛 자리 그대로 |
 
 ## 빌려 쓰는 곳 (198)
 
@@ -297,16 +297,16 @@
 | dayoff-admin.js <div> data-fdo-pop 휴무 신청 | static/js/shipment/dayoff-admin.js:154 |  |  |  |
 | dayoff-admin.js <div> data-fdo-layer=admin-reject | static/js/shipment/dayoff-admin.js:170 |  |  |  |
 | image-export.js <div> class=foms-alpine-toast 이미지를 만들고 있습니다. 잠시만 기다려 주세요. | static/js/shipment/image-export.js:757 |  |  |  |
-| orderer-logos.js <input> class= | static/js/shipment/orderer-logos.js:49 |  |  |  |
+| orderer-logos.js <input> class= | static/js/shipment/orderer-logos.js:49 |  | frontend/ship_setup/logos.ts (input) | tests/frontend/ship_setup/logos.test.ts |
 | orderer-logos.js <li> data-ol-id | static/js/shipment/orderer-logos.js:62 |  |  |  |
 | orderer-logos.js <input> aria-label=발주사 이름 발주사 이름 | static/js/shipment/orderer-logos.js:68 |  |  |  |
 | orderer-logos.js <button> class=btn btn-sm btn-outline-danger 지우기 | static/js/shipment/orderer-logos.js:78 |  |  |  |
 | pc-ship-sheet.js <a> class=foms-pc-ship-drawer__open 주문 열기 | static/js/shipment/pc-ship-sheet.js:43 |  |  |  |
 | pc-ship-sheet.js <button> data-pc-ship-close 닫기 | static/js/shipment/pc-ship-sheet.js:46 |  |  |  |
 | pc-ship-sheet.js <button> class=foms-pc-ship-drawer__retry 다시 시도 | static/js/shipment/pc-ship-sheet.js:62 |  |  |  |
-| pc-ship-sheet.js <button> class= | static/js/shipment/pc-ship-sheet.js:114 |  |  |  |
+| pc-ship-sheet.js <button> class= | static/js/shipment/pc-ship-sheet.js:114 |  | frontend/ship_board/side-sheet/for-pc.ts (button) | tests/frontend/ship_board/side-sheet |
 | phone-ship-sheet.js <button> class=ship-ph-btn 다시 불러오기 | static/js/shipment/phone-ship-sheet.js:38 |  |  |  |
-| phone-ship-sheet.js <button> class= | static/js/shipment/phone-ship-sheet.js:137 |  |  |  |
+| phone-ship-sheet.js <button> class= | static/js/shipment/phone-ship-sheet.js:137 |  | frontend/ship_board/phone/sheet.ts (submitByButton) | tests/frontend/ship_board/phone |
 | ship-item-workers.js <button> data-ship-worker-cell | static/js/shipment/ship-item-workers.js:127 | type=button |  |  |
 | ship-item-workers.js <button> data-iw-chk= + k + ' + ' | static/js/shipment/ship-item-workers.js:140 | type=button |  |  |
 | ship-item-workers.js <div> aria-label=넣을 품목 넣을 품목 | static/js/shipment/ship-item-workers.js:163 |  |  |  |
@@ -314,7 +314,7 @@
 | shipment-as-note.js <textarea> aria-label=AS 내용 AS 내용 | static/js/shipment/shipment-as-note.js:55 |  |  |  |
 | shipment-as-note.js <button> data-as-note-save 저장 | static/js/shipment/shipment-as-note.js:57 | type=button |  |  |
 | shipment-as-note.js <button> data-as-note-pick | static/js/shipment/shipment-as-note.js:73 |  |  |  |
-| shipment-change-alert.js <button> class= | static/js/shipment/shipment-change-alert.js:286 |  |  |  |
+| shipment-change-alert.js <button> class= | static/js/shipment/shipment-change-alert.js:286 |  | 뺌: 화면 요소가 아니라 옛 파일의 설명글 | 옛 자리 그대로 |
 | shipment-dashboard.js <button> class=btn btn-sm btn-outline-danger line-remove-btn &times; | static/js/shipment/shipment-dashboard.js:504, static/js/shipment/shipment-dashboard.js:832 | type=button |  |  |
 | shipment-dashboard.js <input> data-key=erp_shipment_site_extra ' + ' | static/js/shipment/shipment-dashboard.js:506, static/js/shipment/shipment-dashboard.js:834 | type=text |  |  |
 | shipment-dashboard.js <select> class=form-select form-select-sm site-extra-color ' + ' | static/js/shipment/shipment-dashboard.js:507, static/js/shipment/shipment-dashboard.js:835 |  |  |  |
@@ -338,15 +338,15 @@
 | tablet-ship-assign.js <button> data-ship-act=write 직접 쓰기 | static/js/shipment/tablet-ship-assign.js:193 | type=button |  |  |
 | tablet-ship-assign.js <button> data-ship-act=clear 비우기 | static/js/shipment/tablet-ship-assign.js:194 | type=button |  |  |
 | tablet-ship-assign.js <div> aria-label=시공자 고르기 시공자 고르기 | static/js/shipment/tablet-ship-assign.js:180 |  |  |  |
-| tablet-ship-datebar.js <a> href=?date=… 라 누르면 셸(erp-shell.js 의 a[href] 가로채기)이 조각 | static/js/shipment/tablet-ship-datebar.js:4 |  |  |  |
-| tablet-ship-expand.js <button> class= ) 한 번 더 누르면 접는다(close(false) 가 처음 HTML 을 | static/js/shipment/tablet-ship-expand.js:3 |  |  |  |
+| tablet-ship-datebar.js <a> href=?date=… 라 누르면 셸(erp-shell.js 의 a[href] 가로채기)이 조각 | static/js/shipment/tablet-ship-datebar.js:4 |  | 뺌: 화면 요소가 아니라 옛 파일의 설명글 | 옛 자리 그대로 |
+| tablet-ship-expand.js <button> class= ) 한 번 더 누르면 접는다(close(false) 가 처음 HTML 을 | static/js/shipment/tablet-ship-expand.js:3 |  | 뺌: 화면 요소가 아니라 옛 파일의 설명글 | 옛 자리 그대로 |
 | tablet-ship-expand.js <button> data-ship-collapse 제품 줄 접기 | static/js/shipment/tablet-ship-expand.js:27 |  |  |  |
 | tablet-ship-sheet.js <button> data-ship-as-log-state=loading 다시 불러오기 | static/js/shipment/tablet-ship-sheet.js:73 |  |  |  |
 | dashboard_main.html <button> data-fdo-admin-open | templates/shipment/partials/dashboard_main.html:38 | type=button |  |  |
 | dashboard_main.html <button> id=btn-reset-column-widths 컬럼 폭을 기본값으로 초기화 | templates/shipment/partials/dashboard_main.html:43 |  |  |  |
 | dashboard_main.html <button> id=btn-export-image | templates/shipment/partials/dashboard_main.html:47 |  |  |  |
 | dashboard_main.html <a> id=btn-export-xlsx 지금 보는 날짜의 출고 목록을 엑셀로 저장 | templates/shipment/partials/dashboard_main.html:52 |  |  |  |
-| dashboard_main.html <a> href={{ url_for('erp_shipment.erp_shipment_settings') }} | templates/shipment/partials/dashboard_main.html:58, templates/shipment/partials/dashboard_main.html:406 |  |  |  |
+| dashboard_main.html <a> href={{ url_for('erp_shipment.erp_shipment_settings') }} | templates/shipment/partials/dashboard_main.html:58, templates/shipment/partials/dashboard_main.html:406 |  | templates/ship_board/head_pc.html (erp_shipment_settings), templates/ship_board/spare_strip.html (erp_shipment_settings) | tests/areas/ship_board/test_page_html.py |
 | dashboard_main.html <button> data-ship-days-nav=-1 &#9664; | templates/shipment/partials/dashboard_main.html:108 | type=button |  |  |
 | dashboard_main.html <a> data-ship-day={{ selected_date }} {{ selected_date }} | templates/shipment/partials/dashboard_main.html:111 |  |  |  |
 | dashboard_main.html <a> data-ship-day={{ d.date }} {{ d.date }} {{ _ship_wdn[d.weekday] }}요 | templates/shipment/partials/dashboard_main.html:114 |  |  |  |
@@ -370,14 +370,14 @@
 | dashboard_main.html <button> id=shipment-as-recommend-btn 현재 표시된 출고 건 기준 인근 AS 일정 추천 | templates/shipment/partials/dashboard_main.html:197 | type=button |  |  |
 | dashboard_main.html <button> data-bs-dismiss=modal Close | templates/shipment/partials/dashboard_main.html:212, templates/shipment/partials/dashboard_main.html:240 | type=button |  |  |
 | dashboard_main.html <button> data-bs-dismiss=modal 닫기 | templates/shipment/partials/dashboard_main.html:228 | type=button |  |  |
-| dashboard_main.html <a> href={{ url_for('erp_shipment_page.erp_shipment_dashboard', date=today_date, q=search_q or '') }} | templates/shipment/partials/dashboard_main.html:287 |  |  |  |
+| dashboard_main.html <a> href={{ url_for('erp_shipment_page.erp_shipment_dashboard', date=today_date, q=search_q or '') }} | templates/shipment/partials/dashboard_main.html:287 |  | templates/ship_board/body.html (erp-shipment-mobile-summary__action) | tests/areas/ship_board/test_page_html.py |
 | dashboard_main.html <button> class=erp-shipment-mobile-summary__action erp-shipment-mobile-summary__action--secondary js-shipment-export-trigger | templates/shipment/partials/dashboard_main.html:291 | type=button |  |  |
-| dashboard_main.html <a> href={{ url_for('erp_shipment_page.erp_shipment_dashboard') }} 초기화 | templates/shipment/partials/dashboard_main.html:304 |  |  |  |
-| dashboard_main.html <a> href={{ url_for('erp_shipment_page.erp_shipment_dashboard', date=today_date, q=search_q or '') }} 오늘 | templates/shipment/partials/dashboard_main.html:306 |  |  |  |
-| dashboard_main.html <a> id=date-{{ item.date }} | templates/shipment/partials/dashboard_main.html:316 |  |  |  |
-| dashboard_main.html <a> href={{ url_for('erp_shipment_page.erp_shipment_dashboard', date=item.date, q=search_q or '') }}#date-{{ item.date }} | templates/shipment/partials/dashboard_main.html:395 |  |  |  |
+| dashboard_main.html <a> href={{ url_for('erp_shipment_page.erp_shipment_dashboard') }} 초기화 | templates/shipment/partials/dashboard_main.html:304 |  | templates/ship_board/days_left.html (erp_shipment_dashboard) | tests/areas/ship_board/test_page_html.py |
+| dashboard_main.html <a> href={{ url_for('erp_shipment_page.erp_shipment_dashboard', date=today_date, q=search_q or '') }} 오늘 | templates/shipment/partials/dashboard_main.html:306 |  | templates/ship_board/days_left.html (today_date) | tests/areas/ship_board/test_page_html.py |
+| dashboard_main.html <a> id=date-{{ item.date }} | templates/shipment/partials/dashboard_main.html:316 |  | templates/ship_board/days_left.html (date-) | tests/areas/ship_board/test_page_html.py |
+| dashboard_main.html <a> href={{ url_for('erp_shipment_page.erp_shipment_dashboard', date=item.date, q=search_q or '') }}#date-{{ item.date }} | templates/shipment/partials/dashboard_main.html:395 |  | templates/ship_board/days_left.html (search_q), templates/ship_board/spare_strip.html (search_q) | tests/areas/ship_board/test_page_html.py |
 | dashboard_main.html <button> aria-label=컬럼 크기 조절 컬럼 크기 조절 | templates/shipment/partials/dashboard_main.html:451, templates/shipment/partials/dashboard_main.html:452, templates/shipment/partials/dashboard_main.html:453, templates/shipment/partials/dashboard_main.html:454, templates/shipment/partials/dashboard_main.html:455, templates/shipment/partials/dashboard_main.html:456, templates/shipment/partials/dashboard_main.html:457, templates/shipment/partials/dashboard_main.html:458, templates/shipment/partials/dashboard_main.html:459, templates/shipment/partials/dashboard_main.html:460, templates/shipment/partials/dashboard_main.html:461, templates/shipment/partials/dashboard_main.html:462 |  |  |  |
-| dashboard_main.html <a> href={{ url_for('order_edit.edit_order', order_id=r.id, return_to='erp_shipment_dashboard') }}?open=erp-order 주문 상세 | templates/shipment/partials/dashboard_main.html:628 |  |  |  |
+| dashboard_main.html <a> href={{ url_for('order_edit.edit_order', order_id=r.id, return_to='erp_shipment_dashboard') }}?open=erp-order 주문 상세 | templates/shipment/partials/dashboard_main.html:628 |  | templates/ship_board/pc_row_customer.html (edit_order) | tests/areas/ship_board/test_pc_table_html.py |
 | dashboard_main.html <button> data-shipment-order-id={{ r.shipment_as_recommendation_link.shipment_order_id }} 추천 취소 | templates/shipment/partials/dashboard_main.html:632 | type=button |  |  |
 | dashboard_main.html <button> data-as-note-open {{ r.as_note_text or '입력' }} | templates/shipment/partials/dashboard_main.html:669 | type=button |  |  |
 | dashboard_main.html <button> data-as-seq-move=-1 ▲ | templates/shipment/partials/dashboard_main.html:693 | type=button |  |  |
@@ -402,7 +402,7 @@
 | orderer_logos_tab.html <input> name=name aria-label=새 발주사 이름 새 발주사 이름 | templates/shipment/partials/orderer_logos_tab.html:11 | type=text |  |  |
 | orderer_logos_tab.html <input> name=file aria-label=로고 그림 로고 그림 | templates/shipment/partials/orderer_logos_tab.html:12 | type=file |  |  |
 | orderer_logos_tab.html <button> class=btn btn-sm btn-outline-success | templates/shipment/partials/orderer_logos_tab.html:13 | type=submit |  |  |
-| settings_body.html <a> href={{ url_for('erp_shipment_page.erp_shipment_dashboard') }} | templates/shipment/partials/settings_body.html:5 |  |  |  |
+| settings_body.html <a> href={{ url_for('erp_shipment_page.erp_shipment_dashboard') }} | templates/shipment/partials/settings_body.html:5 |  | templates/ship_setup/body.html (erp_shipment_dashboard) | tests/areas/ship_setup/test_page_html.py |
 | settings_body.html <button> id=tab-basic 기본 설정 | templates/shipment/partials/settings_body.html:16 | type=button |  |  |
 | settings_body.html <button> id=tab-workers 시공자 | templates/shipment/partials/settings_body.html:19 | type=button |  |  |
 | settings_body.html <button> id=tab-orderer-logos 발주사 로고 | templates/shipment/partials/settings_body.html:22 | type=button |  |  |
@@ -460,20 +460,20 @@
 | shipment_mobile_edit_sheet.html <textarea> name=site_extra | templates/shipment/partials/shipment_mobile_edit_sheet.html:31 |  |  |  |
 | shipment_mobile_edit_sheet.html <button> data-shipment-mobile-edit-submit 저장 | templates/shipment/partials/shipment_mobile_edit_sheet.html:34 | type=submit |  |  |
 | shipment_phone.html <button> data-fdo-admin-bar | templates/shipment/partials/shipment_phone.html:13 | type=button |  |  |
-| shipment_phone_day.html <a> href={{ url_for('erp_shipment_page.erp_shipment_dashboard', date=today_date, **_keep) }} 오늘 | templates/shipment/partials/shipment_phone_day.html:13 |  |  |  |
-| shipment_phone_day.html <a> href={{ url_for('erp_shipment_page.erp_shipment_dashboard', date=d.date, **_keep) }} aria-label={{ d.date[5:7]¦int }}/{{ d.date[8:10]¦int }} {{ _wdn[d.weekday] }} 오늘 출고 {{ d.count }}건 AS {{ d.as_count }}건 별도 {{ d.separate_count }}건 {{ d.date[5:7]¦int }}/{{ d.date[8:10]¦in | templates/shipment/partials/shipment_phone_day.html:17 |  |  |  |
+| shipment_phone_day.html <a> href={{ url_for('erp_shipment_page.erp_shipment_dashboard', date=today_date, **_keep) }} 오늘 | templates/shipment/partials/shipment_phone_day.html:13 |  | templates/ship_board/phone_day.html (erp_shipment_dashboard) | tests/areas/ship_board/test_phone_html.py |
+| shipment_phone_day.html <a> href={{ url_for('erp_shipment_page.erp_shipment_dashboard', date=d.date, **_keep) }} aria-label={{ d.date[5:7]¦int }}/{{ d.date[8:10]¦int }} {{ _wdn[d.weekday] }} 오늘 출고 {{ d.count }}건 AS {{ d.as_count }}건 별도 {{ d.separate_count }}건 {{ d.date[5:7]¦int }}/{{ d.date[8:10]¦in | templates/shipment/partials/shipment_phone_day.html:17 |  | templates/ship_board/phone_day.html (erp_shipment_dashboard) | tests/areas/ship_board/test_phone_html.py |
 | shipment_phone_day.html <form> data-ship-ph-other | templates/shipment/partials/shipment_phone_day.html:19 |  |  |  |
-| shipment_phone_day.html <input> name={{ _k }} | templates/shipment/partials/shipment_phone_day.html:20 | type=hidden |  |  |
+| shipment_phone_day.html <input> name={{ _k }} | templates/shipment/partials/shipment_phone_day.html:20 | type=hidden | templates/ship_board/phone_day.html (hidden) | tests/areas/ship_board/test_phone_html.py |
 | shipment_phone_day.html <input> data-ship-ph-other-date 다른 날 고르기 | templates/shipment/partials/shipment_phone_day.html:21 | type=date |  |  |
 | shipment_phone_head.html <form> action={{ url_for('erp_shipment_page.erp_shipment_dashboard') }} aria-label=출고 찾기 출고 찾기 | templates/shipment/partials/shipment_phone_head.html:16 |  |  |  |
-| shipment_phone_head.html <input> name={{ _k }} | templates/shipment/partials/shipment_phone_head.html:17 | type=hidden |  |  |
+| shipment_phone_head.html <input> name={{ _k }} | templates/shipment/partials/shipment_phone_head.html:17 | type=hidden | templates/ship_board/phone_head.html (hidden) | tests/areas/ship_board/test_phone_html.py |
 | shipment_phone_head.html <input> name=q aria-label=찾을 말 찾을 말 | templates/shipment/partials/shipment_phone_head.html:19 | type=search |  |  |
 | shipment_phone_head.html <a> href={{ _back_href }} aria-label=찾기 닫기 찾기 닫기 | templates/shipment/partials/shipment_phone_head.html:20 |  |  |  |
 | shipment_phone_head.html <button> data-shipment-as-recommend-open AS추천 | templates/shipment/partials/shipment_phone_head.html:23 | type=button |  |  |
-| shipment_phone_head.html <button> aria-label=출고표 그림으로 저장 저장 | templates/shipment/partials/shipment_phone_head.html:24 | type=button |  |  |
+| shipment_phone_head.html <button> aria-label=출고표 그림으로 저장 저장 | templates/shipment/partials/shipment_phone_head.html:24 | type=button | templates/ship_board/phone_head.html (js-shipment-export-trigger) | tests/areas/ship_board/test_phone_html.py |
 | shipment_phone_head.html <a> href={{ url_for('order_pages.add_order', open='erp-order', wizard=1) }} aria-label=주문 생성 주문 생성 | templates/shipment/partials/shipment_phone_head.html:26 |  |  |  |
-| shipment_phone_head.html <a> href={{ url_for('erp_shipment_page.erp_shipment_dashboard', ship_view='mine', q=_q) }} | templates/shipment/partials/shipment_phone_head.html:31 |  |  |  |
-| shipment_phone_head.html <a> href={{ url_for('erp_shipment_page.erp_shipment_dashboard', ship_view='all', date=(selected_date if (_sp.view == 'all' and not search_q) else none), q=_q) }} 전체 | templates/shipment/partials/shipment_phone_head.html:32 |  |  |  |
+| shipment_phone_head.html <a> href={{ url_for('erp_shipment_page.erp_shipment_dashboard', ship_view='mine', q=_q) }} | templates/shipment/partials/shipment_phone_head.html:31 |  | templates/ship_board/phone_head.html (ship_view) | tests/areas/ship_board/test_phone_html.py |
+| shipment_phone_head.html <a> href={{ url_for('erp_shipment_page.erp_shipment_dashboard', ship_view='all', date=(selected_date if (_sp.view == 'all' and not search_q) else none), q=_q) }} 전체 | templates/shipment/partials/shipment_phone_head.html:32 |  | templates/ship_board/phone_head.html (ship_view) | tests/areas/ship_board/test_phone_html.py |
 | shipment_phone_mine.html <input> name=date | templates/shipment/partials/shipment_phone_mine.html:9 | type=hidden |  |  |
 | shipment_phone_rows.html <button> data-ship-ph-row={{ r.id }} | templates/shipment/partials/shipment_phone_rows.html:27, templates/shipment/partials/shipment_phone_rows.html:35 | type=button |  |  |
 | shipment_phone_sheet.html <button> data-foms-tl-open={{ order.id }} 주문 진행 타임라인 열기 | templates/shipment/partials/shipment_phone_sheet.html:25 | type=button |  |  |
@@ -487,13 +487,13 @@
 | shipment_phone_sheet.html <button> data-ship-worker-cell {{ '시공자 바꾸기' if _wk_names else '시공자 고르기' | templates/shipment/partials/shipment_phone_sheet.html:69 | type=button |  |  |
 | shipment_phone_sheet.html <button> data-insp-at={{ _at.n }} 검수 사진 {{ _at.n + 1 }} 크게 보기 | templates/shipment/partials/shipment_phone_sheet.html:85 | type=button |  |  |
 | shipment_phone_sheet.html <button> data-load-save 저장 | templates/shipment/partials/shipment_phone_sheet.html:124 | type=button |  |  |
-| shipment_phone_sheet.html <a> href={{ _p.todo.href }} {{ _p.todo.label }} | templates/shipment/partials/shipment_phone_sheet.html:140 |  |  |  |
-| shipment_phone_sheet.html <button> data-foms-pf-triggerdata-foms-packing-trigger | templates/shipment/partials/shipment_phone_sheet.html:144 | type=button |  |  |
+| shipment_phone_sheet.html <a> href={{ _p.todo.href }} {{ _p.todo.label }} | templates/shipment/partials/shipment_phone_sheet.html:140 |  | templates/ship_board/phone_sheet.html (todo) | tests/areas/ship_board/test_phone_sheet_html.py |
+| shipment_phone_sheet.html <button> data-foms-pf-triggerdata-foms-packing-trigger | templates/shipment/partials/shipment_phone_sheet.html:144 | type=button | templates/ship_board/phone_sheet.html (data-foms-packing-trigger) | tests/areas/ship_board/test_phone_sheet_html.py |
 | shipment_phone_sheet.html <button> data-ship-ph-drawings={{ url_for('erp_shipment_page.erp_shipment_tablet_sheet', order_id=order.id, face='phone', part='drawings', date=_p.date or None) }} 도면 {{ _p.drawing_count }}장 | templates/shipment/partials/shipment_phone_sheet.html:146 | type=button |  |  |
-| shipment_phone_sheet.html <a> href={{ url_for('erp_dashboard.erp_order_label', order_id=order.id) }} QR 라벨 | templates/shipment/partials/shipment_phone_sheet.html:149 |  |  |  |
+| shipment_phone_sheet.html <a> href={{ url_for('erp_dashboard.erp_order_label', order_id=order.id) }} QR 라벨 | templates/shipment/partials/shipment_phone_sheet.html:149 |  | templates/ship_board/phone_sheet.html (erp_order_label) | tests/areas/ship_board/test_phone_sheet_html.py |
 | shipment_phone_sheet.html <button> data-shipment-order-id={{ _p.rec_link.shipment_order_id }} 추천 취소 | templates/shipment/partials/shipment_phone_sheet.html:152 | type=button |  |  |
-| shipment_phone_sheet.html <a> href={{ _p.detail_href }} 주문 열기 | templates/shipment/partials/shipment_phone_sheet.html:159 |  |  |  |
-| shipment_phone_sheet.html <a> href={{ _p.edit_href }} 주문 수정 | templates/shipment/partials/shipment_phone_sheet.html:161 |  |  |  |
+| shipment_phone_sheet.html <a> href={{ _p.detail_href }} 주문 열기 | templates/shipment/partials/shipment_phone_sheet.html:159 |  | templates/ship_board/phone_sheet.html (detail_href) | tests/areas/ship_board/test_phone_sheet_html.py |
+| shipment_phone_sheet.html <a> href={{ _p.edit_href }} 주문 수정 | templates/shipment/partials/shipment_phone_sheet.html:161 |  | templates/ship_board/phone_sheet.html (edit_href) | tests/areas/ship_board/test_phone_sheet_html.py |
 | shipment_phone_sheet.html <button> data-shipment-mobile-edit-trigger 출고 정보 수정 | templates/shipment/partials/shipment_phone_sheet.html:164 | type=button |  |  |
 | tablet_sheet.html <a> href=tel:{{ phone_digits }} 전화 걸기 | templates/shipment/partials/tablet_sheet.html:30 |  |  |  |
 | tablet_sheet.html <a> href=https://map.kakao.com/?q={{ _addr¦urlencode }} 지도 | templates/shipment/partials/tablet_sheet.html:35 |  |  |  |
@@ -515,24 +515,24 @@
 |---|---|---|---|---|
 | dayoff-mine.js click | static/js/construction/dayoff-mine.js:144 |  |  |  |
 | dayoff-mine.js pageshow | static/js/construction/dayoff-mine.js:166 |  |  |  |
-| dayoff-mine.js DOMContentLoaded | static/js/construction/dayoff-mine.js:169 |  |  |  |
+| dayoff-mine.js DOMContentLoaded | static/js/construction/dayoff-mine.js:169 |  | frontend/dayoff/worker/start.ts (startWorkerDayoff) | tests/frontend/dayoff/worker |
 | dayoff-sheet.js click | static/js/construction/dayoff-sheet.js:230 |  |  |  |
 | dayoff-sheet.js keydown | static/js/construction/dayoff-sheet.js:250 |  |  |  |
 | regional-shipping-export.js click | static/js/measurement/regional-shipping-export.js:520 |  |  |  |
-| regional-shipping-export.js DOMContentLoaded | static/js/measurement/regional-shipping-export.js:580 |  |  |  |
+| regional-shipping-export.js DOMContentLoaded | static/js/measurement/regional-shipping-export.js:580 |  | 뺌: 이 구역의 몫이 아님(실측 구역으로 넘긴다) | 옛 자리 그대로 |
 | dashboard-columns.js mousedown | static/js/shipment/dashboard-columns.js:88 |  |  |  |
 | dashboard-columns.js mousemove | static/js/shipment/dashboard-columns.js:131 |  |  |  |
 | dashboard-columns.js mouseup | static/js/shipment/dashboard-columns.js:132 |  |  |  |
 | dashboard-columns.js click | static/js/shipment/dashboard-columns.js:140 |  |  |  |
-| dashboard-columns.js DOMContentLoaded | static/js/shipment/dashboard-columns.js:166 |  |  |  |
+| dashboard-columns.js DOMContentLoaded | static/js/shipment/dashboard-columns.js:166 |  | frontend/ship_board/main.ts (startScreen) | tests/frontend/ship_board/order.test.ts |
 | dashboard-columns.js foms:erp-shell-fragment-swapped | static/js/shipment/dashboard-columns.js:172 |  |  |  |
 | dashboard-columns.js foms:ship-pc-table-loaded | static/js/shipment/dashboard-columns.js:174 |  |  |  |
 | dayoff-admin.js click | static/js/shipment/dayoff-admin.js:208 |  |  |  |
 | dayoff-admin.js keydown | static/js/shipment/dayoff-admin.js:233 |  |  |  |
-| dayoff-admin.js DOMContentLoaded | static/js/shipment/dayoff-admin.js:256 |  |  |  |
+| dayoff-admin.js DOMContentLoaded | static/js/shipment/dayoff-admin.js:256 |  | frontend/dayoff/admin/start.ts (startAdminDayoff) | tests/frontend/dayoff/admin |
 | dayoff-admin.js load | static/js/shipment/dayoff-admin.js:259 |  |  |  |
 | image-export.js click | static/js/shipment/image-export.js:770 |  |  |  |
-| image-export.js DOMContentLoaded | static/js/shipment/image-export.js:832 |  |  |  |
+| image-export.js DOMContentLoaded | static/js/shipment/image-export.js:832 |  | frontend/ship_board/main.ts (startScreen) | tests/frontend/ship_board/order.test.ts |
 | image-export.js foms:erp-shell-fragment-swapped | static/js/shipment/image-export.js:838 |  |  |  |
 | orderer-logos.js change | static/js/shipment/orderer-logos.js:53, static/js/shipment/orderer-logos.js:74 |  |  |  |
 | orderer-logos.js click | static/js/shipment/orderer-logos.js:80 |  |  |  |
@@ -550,12 +550,12 @@
 | phone-ship-sheet.js foms:ship-phone-edit-saved | static/js/shipment/phone-ship-sheet.js:253 |  |  |  |
 | phone-ship-sheet.js hidden.bs.offcanvas | static/js/shipment/phone-ship-sheet.js:258 |  |  |  |
 | phone-ship-sheet.js foms:erp-shell-fragment-swapped | static/js/shipment/phone-ship-sheet.js:261 |  |  |  |
-| phone-ship-sheet.js DOMContentLoaded | static/js/shipment/phone-ship-sheet.js:267 |  |  |  |
+| phone-ship-sheet.js DOMContentLoaded | static/js/shipment/phone-ship-sheet.js:267 |  | frontend/ship_board/main.ts (startScreen) | tests/frontend/ship_board/order.test.ts |
 | ship-item-load-both.js click | static/js/shipment/ship-item-load-both.js:30 |  |  |  |
-| ship-item-load.js foms:ship-refs-changed | static/js/shipment/ship-item-load.js:266 |  |  |  |
-| ship-item-load.js foms:ship-load-saved | static/js/shipment/ship-item-load.js:272 |  |  |  |
+| ship-item-load.js foms:ship-refs-changed | static/js/shipment/ship-item-load.js:266 |  | frontend/ship_board/item-workers/refs-event.ts (CHANGED) | tests/frontend/ship_board/item-load |
+| ship-item-load.js foms:ship-load-saved | static/js/shipment/ship-item-load.js:272 |  | 없앰: 저장한 뒤 새 코드는 함수를 바로 부른다(신호를 주고받던 두 파일이 한 묶음이 됨) | tests/frontend/ship_board/item-load |
 | ship-item-load.js click | static/js/shipment/ship-item-load.js:274 |  |  |  |
-| ship-item-workers.js foms:ship-refs-changed | static/js/shipment/ship-item-workers.js:257 |  |  |  |
+| ship-item-workers.js foms:ship-refs-changed | static/js/shipment/ship-item-workers.js:257 |  | frontend/ship_board/item-workers/refs-event.ts (CHANGED) | tests/frontend/ship_board/item-workers |
 | shipment-as-note.js click | static/js/shipment/shipment-as-note.js:193 |  |  |  |
 | shipment-as-note.js keydown | static/js/shipment/shipment-as-note.js:213 |  |  |  |
 | shipment-change-alert.js click | static/js/shipment/shipment-change-alert.js:271 |  |  |  |
@@ -565,7 +565,7 @@
 | shipment-dashboard.js click | static/js/shipment/shipment-dashboard.js:299, static/js/shipment/shipment-dashboard.js:388, static/js/shipment/shipment-dashboard.js:417, static/js/shipment/shipment-dashboard.js:449, static/js/shipment/shipment-dashboard.js:474, static/js/shipment/shipment-dashboard.js:496, static/js/shipment/shipment-dashboard.js:514, static/js/shipment/shipment-dashboard.js:525, static/js/shipment/shipment-dashboard.js:532, static/js/shipment/shipment-dashboard.js:543, static/js/shipment/shipment-dashboard.js:548, static/js/shipment/shipment-dashboard.js:717, static/js/shipment/shipment-dashboard.js:736, static/js/shipment/shipment-dashboard.js:820, static/js/shipment/shipment-dashboard.js:859, static/js/shipment/shipment-dashboard.js:860, static/js/shipment/shipment-dashboard.js:871, static/js/shipment/shipment-dashboard.js:1256, static/js/shipment/shipment-dashboard.js:1457 |  |  |  |
 | shipment-dashboard.js change | static/js/shipment/shipment-dashboard.js:465, static/js/shipment/shipment-dashboard.js:526, static/js/shipment/shipment-dashboard.js:852 |  |  |  |
 | shipment-dashboard.js foms:main-content-swapped | static/js/shipment/shipment-dashboard.js:815, static/js/shipment/shipment-dashboard.js:1369 |  |  |  |
-| shipment-entry.js DOMContentLoaded | static/js/shipment/shipment-entry.js:90 |  |  |  |
+| shipment-entry.js DOMContentLoaded | static/js/shipment/shipment-entry.js:90 |  | frontend/ship_board/main.ts (startScreen) | tests/frontend/ship_board/order.test.ts |
 | shipment-entry.js foms:erp-shell-fragment-swapped | static/js/shipment/shipment-entry.js:97 |  |  |  |
 | shipment-focus-mark.js click | static/js/shipment/shipment-focus-mark.js:55 |  |  |  |
 | tablet-prb-drop.js click | static/js/shipment/tablet-prb-drop.js:41 |  |  |  |
@@ -605,8 +605,8 @@
 | dayoff-sheet.js [data-fdo-go] | static/js/construction/dayoff-sheet.js:244 |  |  |  |
 | dayoff-sheet.js [data-fdo-mine] | static/js/construction/dayoff-sheet.js:246 |  |  |  |
 | dayoff-sheet.js [data-fdo-close] | static/js/construction/dayoff-sheet.js:247 |  |  |  |
-| regional-shipping-export.js .shipping-alert-card | static/js/measurement/regional-shipping-export.js:517 |  |  |  |
-| dashboard-columns.js th | static/js/shipment/dashboard-columns.js:101 |  |  |  |
+| regional-shipping-export.js .shipping-alert-card | static/js/measurement/regional-shipping-export.js:517 |  | 뺌: 이 구역의 몫이 아님(실측 구역으로 넘긴다) | 옛 자리 그대로 |
+| dashboard-columns.js th | static/js/shipment/dashboard-columns.js:101 |  | frontend/ship_board/board/columns.ts (closest) | tests/frontend/ship_board/board |
 | dayoff-admin.js [data-fdo-layer] | static/js/shipment/dayoff-admin.js:190, static/js/shipment/dayoff-admin.js:218, static/js/shipment/dayoff-admin.js:230 |  |  |  |
 | dayoff-admin.js [data-fdo-admin-bar] | static/js/shipment/dayoff-admin.js:212 |  |  |  |
 | dayoff-admin.js [data-fdo-admin-open] | static/js/shipment/dayoff-admin.js:213 |  |  |  |
@@ -615,13 +615,13 @@
 | dayoff-admin.js [data-fdo-reject-close] | static/js/shipment/dayoff-admin.js:216 |  |  |  |
 | dayoff-admin.js [data-fdo-chip] | static/js/shipment/dayoff-admin.js:217 |  |  |  |
 | dayoff-admin.js [data-fdo-send-reject] | static/js/shipment/dayoff-admin.js:222 |  |  |  |
-| dayoff-admin.js [data-fdo-pop],[data-fdo-layer="admin-list"],[data-fdo-admin-settings] | static/js/shipment/dayoff-admin.js:223 |  |  |  |
+| dayoff-admin.js [data-fdo-pop],[data-fdo-layer="admin-list"],[data-fdo-admin-settings] | static/js/shipment/dayoff-admin.js:223 |  | frontend/dayoff/admin/start.ts (DECIDE_PLACES) | tests/frontend/dayoff/admin |
 | dayoff-admin.js [data-fdo-approve] | static/js/shipment/dayoff-admin.js:225 |  |  |  |
 | dayoff-admin.js [data-fdo-reject] | static/js/shipment/dayoff-admin.js:226 |  |  |  |
 | dayoff-admin.js [data-fdo-past] | static/js/shipment/dayoff-admin.js:227 |  |  |  |
 | pc-ship-sheet.js [data-pc-ship-close], [data-tablet-sheet-action="sheet-cancel"] | static/js/shipment/pc-ship-sheet.js:232 |  |  |  |
 | pc-ship-sheet.js [data-tablet-sheet-action="shipment-save"] | static/js/shipment/pc-ship-sheet.js:233 |  |  |  |
-| pc-ship-sheet.js tr.shipment-row, .foms-ship-names, .modal, .dropdown-menu | static/js/shipment/pc-ship-sheet.js:238 |  |  |  |
+| pc-ship-sheet.js tr.shipment-row, .foms-ship-names, .modal, .dropdown-menu | static/js/shipment/pc-ship-sheet.js:238 |  | frontend/ship_board/side-sheet/sheet.ts (KEEPS_OPEN) | tests/frontend/ship_board/side-sheet |
 | pc-ship-sheet.js input, textarea, select, [contenteditable="true"] | static/js/shipment/pc-ship-sheet.js:248 |  |  |  |
 | phone-ship-sheet.js .ship-ph-sheet | static/js/shipment/phone-ship-sheet.js:106 |  |  |  |
 | phone-ship-sheet.js [data-ship-ph-row] | static/js/shipment/phone-ship-sheet.js:186 |  |  |  |
@@ -629,7 +629,7 @@
 | phone-ship-sheet.js [data-ship-ph-drawings] | static/js/shipment/phone-ship-sheet.js:189 |  |  |  |
 | phone-ship-sheet.js [data-ship-ph-other-date] | static/js/shipment/phone-ship-sheet.js:194 |  |  |  |
 | phone-ship-sheet.js [data-ship-ph-drawer] | static/js/shipment/phone-ship-sheet.js:216 |  |  |  |
-| phone-ship-sheet.js input, textarea, select | static/js/shipment/phone-ship-sheet.js:219 |  |  |  |
+| phone-ship-sheet.js input, textarea, select | static/js/shipment/phone-ship-sheet.js:219 |  | frontend/ship_board/phone/drag.ts (closest) | tests/frontend/ship_board/phone |
 | phone-ship-sheet.js .ship-ph-sheet__scroll | static/js/shipment/phone-ship-sheet.js:220 |  |  |  |
 | ship-item-load-both.js [data-load-both] | static/js/shipment/ship-item-load-both.js:31 |  |  |  |
 | ship-item-load.js [data-load-mode] | static/js/shipment/ship-item-load.js:26, static/js/shipment/ship-item-load.js:31, static/js/shipment/ship-item-load.js:38 |  |  |  |
@@ -638,10 +638,10 @@
 | ship-item-load.js [data-version] | static/js/shipment/ship-item-load.js:44 |  |  |  |
 | ship-item-load.js .ship-load | static/js/shipment/ship-item-load.js:80, static/js/shipment/ship-item-load.js:186 |  |  |  |
 | ship-item-load.js .ship-ph-sheet | static/js/shipment/ship-item-load.js:229 |  |  |  |
-| ship-item-load.js [data-load-pick], [data-load-all], [data-load-save] | static/js/shipment/ship-item-load.js:275 |  |  |  |
+| ship-item-load.js [data-load-pick], [data-load-all], [data-load-save] | static/js/shipment/ship-item-load.js:275 |  | frontend/ship_board/item-load/pick.ts (data-load-save) | tests/frontend/ship_board/item-load |
 | ship-item-workers.js [data-items] | static/js/shipment/ship-item-workers.js:35 |  |  |  |
 | ship-item-workers.js .foms-tablet-shipgrid-wrap | static/js/shipment/ship-item-workers.js:106, static/js/shipment/ship-item-workers.js:119 |  |  |  |
-| ship-item-workers.js tr | static/js/shipment/ship-item-workers.js:120 |  |  |  |
+| ship-item-workers.js tr | static/js/shipment/ship-item-workers.js:120 |  | frontend/ship_board/item-workers/panel.ts (closest) | tests/frontend/ship_board/item-workers |
 | ship-item-workers.js [data-order-id] | static/js/shipment/ship-item-workers.js:186, static/js/shipment/ship-item-workers.js:267 |  |  |  |
 | shipment-as-note.js tr.shipment-row | static/js/shipment/shipment-as-note.js:151 |  |  |  |
 | shipment-as-note.js [data-as-note-open] | static/js/shipment/shipment-as-note.js:197 |  |  |  |
@@ -651,12 +651,12 @@
 | shipment-as-note.js [data-as-seq-move] | static/js/shipment/shipment-as-note.js:208 |  |  |  |
 | shipment-as-note.js [data-as-seq-fast] | static/js/shipment/shipment-as-note.js:209 |  |  |  |
 | shipment-as-note.js [data-ship-map-open] | static/js/shipment/shipment-as-note.js:210 |  |  |  |
-| shipment-change-alert.js #shipment-dashboard-table, #foms-tablet-ship-grid | static/js/shipment/shipment-change-alert.js:182 |  |  |  |
-| shipment-dashboard.js button | static/js/shipment/shipment-dashboard.js:389 |  |  |  |
-| shipment-dashboard.js input | static/js/shipment/shipment-dashboard.js:389 |  |  |  |
-| shipment-dashboard.js select | static/js/shipment/shipment-dashboard.js:389 |  |  |  |
-| shipment-dashboard.js li | static/js/shipment/shipment-dashboard.js:418, static/js/shipment/shipment-dashboard.js:428, static/js/shipment/shipment-dashboard.js:450, static/js/shipment/shipment-dashboard.js:460, static/js/shipment/shipment-dashboard.js:477, static/js/shipment/shipment-dashboard.js:511, static/js/shipment/shipment-dashboard.js:549 |  |  |  |
-| shipment-dashboard.js ul | static/js/shipment/shipment-dashboard.js:498, static/js/shipment/shipment-dashboard.js:824 |  |  |  |
+| shipment-change-alert.js #shipment-dashboard-table, #foms-tablet-ship-grid | static/js/shipment/shipment-change-alert.js:182 |  | frontend/ship_board/change-alert/jump.ts (shipment-dashboard-table) | tests/frontend/ship_board/change-alert |
+| shipment-dashboard.js button | static/js/shipment/shipment-dashboard.js:389 |  | frontend/ship_board/board/add-buttons.ts (closest) | tests/frontend/ship_board/board |
+| shipment-dashboard.js input | static/js/shipment/shipment-dashboard.js:389 |  | frontend/ship_board/board/add-buttons.ts (closest) | tests/frontend/ship_board/board |
+| shipment-dashboard.js select | static/js/shipment/shipment-dashboard.js:389 |  | frontend/ship_board/board/add-buttons.ts (closest) | tests/frontend/ship_board/board |
+| shipment-dashboard.js li | static/js/shipment/shipment-dashboard.js:418, static/js/shipment/shipment-dashboard.js:428, static/js/shipment/shipment-dashboard.js:450, static/js/shipment/shipment-dashboard.js:460, static/js/shipment/shipment-dashboard.js:477, static/js/shipment/shipment-dashboard.js:511, static/js/shipment/shipment-dashboard.js:549 |  | frontend/ship_board/board/text-cells.ts (ROW), frontend/ship_board/board/site-extra.ts (closest) | tests/frontend/ship_board/board |
+| shipment-dashboard.js ul | static/js/shipment/shipment-dashboard.js:498, static/js/shipment/shipment-dashboard.js:824 |  | frontend/ship_board/board/text-cells.ts (LIST), frontend/ship_board/board/site-extra.ts (closest) | tests/frontend/ship_board/board |
 | shipment-dashboard.js .shipment-edit-list[data-order-id][data-field] | static/js/shipment/shipment-dashboard.js:558 |  |  |  |
 | shipment-dashboard.js .shipment-text-row | static/js/shipment/shipment-dashboard.js:702, static/js/shipment/shipment-dashboard.js:724, static/js/shipment/shipment-dashboard.js:739, static/js/shipment/shipment-dashboard.js:769, static/js/shipment/shipment-dashboard.js:797 |  |  |  |
 | shipment-dashboard.js .btn-remove-shipment-text-row, .shipment-btn-load-saved-text-row | static/js/shipment/shipment-dashboard.js:722 |  |  |  |
@@ -666,9 +666,9 @@
 | shipment-dashboard.js .btn-remove-shipment-text-row | static/js/shipment/shipment-dashboard.js:766 |  |  |  |
 | shipment-dashboard.js .shipment-btn-load-saved-text-row | static/js/shipment/shipment-dashboard.js:784 |  |  |  |
 | shipment-dashboard.js .shipment-text-input | static/js/shipment/shipment-dashboard.js:795 |  |  |  |
-| shipment-dashboard.js #shipment-as-recommend-btn, [data-shipment-as-recommend-open] | static/js/shipment/shipment-dashboard.js:1257 |  |  |  |
+| shipment-dashboard.js #shipment-as-recommend-btn, [data-shipment-as-recommend-open] | static/js/shipment/shipment-dashboard.js:1257 |  | frontend/ship_board/recommend/window.ts (shipment-as-recommend-btn) | tests/frontend/ship_board/recommend |
 | shipment-dashboard.js .js-shipment-as-rec-cancel | static/js/shipment/shipment-dashboard.js:1265 |  |  |  |
-| shipment-dashboard.js #shipmentAsRecommendModal | static/js/shipment/shipment-dashboard.js:1283 |  |  |  |
+| shipment-dashboard.js #shipmentAsRecommendModal | static/js/shipment/shipment-dashboard.js:1283 |  | frontend/ship_board/recommend/window.ts (shipmentAsRecommendModal) | tests/frontend/ship_board/recommend |
 | shipment-dashboard.js .js-shipment-as-rec-map | static/js/shipment/shipment-dashboard.js:1286 |  |  |  |
 | shipment-dashboard.js .js-shipment-as-rec-apply | static/js/shipment/shipment-dashboard.js:1314 |  |  |  |
 | shipment-dashboard.js .js-asrec-card | static/js/shipment/shipment-dashboard.js:1317 |  |  |  |
@@ -691,7 +691,7 @@
 | tablet-ship-datebar.js [data-ship-pop] | static/js/shipment/tablet-ship-datebar.js:71 |  |  |  |
 | tablet-ship-datebar.js [data-ship-cap-toggle], .js-shipment-export-trigger | static/js/shipment/tablet-ship-datebar.js:77 |  |  |  |
 | tablet-ship-expand.js [data-ship-people] | static/js/shipment/tablet-ship-expand.js:12 |  |  |  |
-| tablet-ship-expand.js tr | static/js/shipment/tablet-ship-expand.js:22 |  |  |  |
+| tablet-ship-expand.js tr | static/js/shipment/tablet-ship-expand.js:22 |  | frontend/ship_board/tablet/expand.ts (closest) | tests/frontend/ship_board/tablet |
 | tablet-ship-expand.js [data-ship-expand], [data-ship-collapse] | static/js/shipment/tablet-ship-expand.js:39 |  |  |  |
 | tablet-ship-sheet.js .foms-tablet-shipgrid-wrap tr[data-foms-sheet-url] | static/js/shipment/tablet-ship-sheet.js:27 |  |  |  |
 | tablet-ship-sheet.js .foms-ship-sheet | static/js/shipment/tablet-ship-sheet.js:40, static/js/shipment/tablet-ship-sheet.js:41 |  |  |  |
@@ -714,9 +714,9 @@
 | shipment-dashboard.js /api/erp/shipment-settings | static/js/shipment/shipment-dashboard.js:229 |  |  |  |
 | shipment-dashboard.js /api/erp/shipment/update/ | static/js/shipment/shipment-dashboard.js:332 |  |  |  |
 | shipment-dashboard.js /api/erp/shipment/as-recommendations | static/js/shipment/shipment-dashboard.js:1171 |  |  |  |
-| shipment-dashboard.js /api/erp/shipment/as-recommendations/apply | static/js/shipment/shipment-dashboard.js:1229 |  |  |  |
-| shipment-dashboard.js /api/erp/shipment/as-recommendations/cancel | static/js/shipment/shipment-dashboard.js:1242 |  |  |  |
-| shipment-dashboard.js /api/erp/shipment/as-recommendations/prewarm | static/js/shipment/shipment-dashboard.js:1426 |  |  |  |
+| shipment-dashboard.js /api/erp/shipment/as-recommendations/apply | static/js/shipment/shipment-dashboard.js:1229 |  | frontend/ship_board/recommend/link.ts (apply) | tests/frontend/ship_board/recommend |
+| shipment-dashboard.js /api/erp/shipment/as-recommendations/cancel | static/js/shipment/shipment-dashboard.js:1242 |  | frontend/ship_board/recommend/link.ts (cancel) | tests/frontend/ship_board/recommend |
+| shipment-dashboard.js /api/erp/shipment/as-recommendations/prewarm | static/js/shipment/shipment-dashboard.js:1426 |  | frontend/ship_board/recommend/prewarm.ts (prewarm) | tests/frontend/ship_board/recommend |
 | tablet-ship-assign.js /api/erp/shipment/update/ | static/js/shipment/tablet-ship-assign.js:112 |  |  |  |
 
 ## JS 붙이는 표지 (37)
@@ -726,8 +726,8 @@
 | dayoff-mine.js data-fdo-layer | static/js/construction/dayoff-mine.js:74 |  |  |  |
 | dayoff-sheet.js data-fdo-toast | static/js/construction/dayoff-sheet.js:66 |  |  |  |
 | dayoff-sheet.js data-fdo-layer | static/js/construction/dayoff-sheet.js:218 |  |  |  |
-| dashboard-columns.js data-ship-resize-bound | static/js/shipment/dashboard-columns.js:85 |  |  |  |
-| dashboard-columns.js data-foms-ship-reset-bound | static/js/shipment/dashboard-columns.js:139 |  |  |  |
+| dashboard-columns.js data-ship-resize-bound | static/js/shipment/dashboard-columns.js:85 |  | 없앰: 두 번 거는 것을 표지 대신 기억(WeakSet)으로 막는다. frontend/ship_board/board/columns.ts (wireOnce) | tests/frontend/ship_board/board |
+| dashboard-columns.js data-foms-ship-reset-bound | static/js/shipment/dashboard-columns.js:139 |  | 없앰: 두 번 거는 것을 표지 대신 기억(WeakSet)으로 막는다. frontend/ship_board/board/columns.ts (wireOnce) | tests/frontend/ship_board/board |
 | dayoff-admin.js data-fdo-admin-toast | static/js/shipment/dayoff-admin.js:46 |  |  |  |
 | dayoff-admin.js data-fdo-wait-cnt | static/js/shipment/dayoff-admin.js:121 |  |  |  |
 | dayoff-admin.js data-fdo-layer | static/js/shipment/dayoff-admin.js:140, static/js/shipment/dayoff-admin.js:172 |  |  |  |
@@ -765,17 +765,17 @@
 
 | 이름 | 옛 위치 | 자세히 | 새 위치 | 확인 |
 |---|---|---|---|---|
-| image-export.js foms:ship-pc-table-loaded | static/js/shipment/image-export.js:744 |  |  |  |
-| ship-item-load.js foms:ship-refs-changed | static/js/shipment/ship-item-load.js:136 |  |  |  |
-| ship-item-load.js foms:ship-load-saved | static/js/shipment/ship-item-load.js:137 |  |  |  |
-| ship-item-workers.js foms:ship-refs-changed | static/js/shipment/ship-item-workers.js:270 |  |  |  |
-| tablet-ship-assign.js foms:ship-phone-edit-saved | static/js/shipment/tablet-ship-assign.js:205 |  |  |  |
+| image-export.js foms:ship-pc-table-loaded | static/js/shipment/image-export.js:744 |  | frontend/ship_board/image-export/late-table.ts (TABLE_LOADED) | tests/frontend/ship_board/image-export |
+| ship-item-load.js foms:ship-refs-changed | static/js/shipment/ship-item-load.js:136 |  | frontend/ship_board/item-workers/refs-event.ts (CHANGED) | tests/frontend/ship_board/item-load |
+| ship-item-load.js foms:ship-load-saved | static/js/shipment/ship-item-load.js:137 |  | 없앰: 저장한 뒤 새 코드는 함수를 바로 부른다(신호를 주고받던 두 파일이 한 묶음이 됨) | tests/frontend/ship_board/item-load |
+| ship-item-workers.js foms:ship-refs-changed | static/js/shipment/ship-item-workers.js:270 |  | frontend/ship_board/item-workers/refs-event.ts (CHANGED) | tests/frontend/ship_board/item-workers |
+| tablet-ship-assign.js foms:ship-phone-edit-saved | static/js/shipment/tablet-ship-assign.js:205 |  | frontend/ship_board/tablet/name-panel.ts (CustomEvent) | tests/frontend/ship_board/tablet |
 
 ## 화면이 넘기는 주소 (5)
 
 | 이름 | 옛 위치 | 자세히 | 새 위치 | 확인 |
 |---|---|---|---|---|
-| shipment-entry.html data-urls | templates/partials/shared/js_chains/shipment-entry.html | {{ asset_url('js/runtime/save-image.js') }} {{ asset_url('js/shipment/image-export.js') }} {{ asset_url('js/shipment/dashboard-columns.js') }} {# 생산 첫 화면(home_body.html) · 작업 시트(sheet.html)와 같은 파일 · 같은 주소 — 캐시 한 벌을 나눠 쓰고, 여러 화면에서 실려도 모듈 싱글턴(__FOMS_DOMAIN_SHEETS_BOUND)이 두 번째 실행을 막는다. #} {{ asset_url('js/foms/tablet-domain-sheets.js') }} {# 협력사 희망 시공일 2주 판(설계서 2026-11-04-shipment-partner-request-board). #} {{ asset_url('js/shipment/partner-request-board.js') }} {# 상차지 고르기 [1][2](PC · 태블릿 · 폰 시트 공용, 설계서 2026-12-07 ship-load) — 문서 위임 싱글턴. #} {{ asset_url('js/shipment/ship-item-load.js') }} {# 같은 줄 [두 곳 싣기](값 12) · 태블릿 제품명 펼치기 — ship-item-load.js 의 window.FomsShipLoad 를 나눠 쓴다(그 파일 300줄 래칫으로 뗐다). #} {{ asset_url('js/shipment/ship-item-load-both.js') }} {{ asset_url('js/shipment/tablet-ship-expand.js') }} {# 태블릿 가로 위 줄 [협력사 희망 N] — 같은 판을 위에서 내려오는 서랍으로 여닫기(§14.8) — 문서 위임 싱글턴. #} {{ asset_url('js/shipment/tablet-prb-drop.js') }} {# 이름판 '별도 시공' 묶음(설계서 2026-12-03-separate-install-count §8.1) — 아래 이름판이 부른다(그 파일 300줄 래칫으로 뗐다). #} {{ asset_url('js/shipment/tablet-ship-assign-sep.js') }} {# 이름판 품목마다 고르기 · 태블릿 접힌 줄 펼치기 · 판 자리 잡기(설계서 2026-12-04-per-item-installer §8.2 · §8.3) — 아래 이름판이 부른다. #} {{ asset_url('js/shipment/ship-item-workers.js') }} {# 태블릿 가로 하루치 출고표 시공자 칸 이름판(설계서 tablet-production-ui §14.3) — 문서 위임 싱글턴. #} {{ asset_url('js/shipment/tablet-ship-assign.js') }} {# 태블릿 가로 왼쪽 '날짜별 남은 자수' 띠 여닫기(열림 기억) — 문서 위임 싱글턴. #} {{ asset_url('js/shipment/tablet-ship-capstrip.js') }} {# 태블릿 가로 위 줄 날짜 버튼 띠 넘기기 · 돋보기 · [더보기] 여닫기(§14.10 P14-8) — 문서 위임 싱글턴. #} {{ asset_url('js/shipment/tablet-ship-datebar.js') }} {# 태블릿 가로 줄 누름 세부정보 서랍 보조(시간 단추 · AS 탭 기록 불러 붙이기, §14.3 P14-4) — 문서 위임 싱글턴. #} {{ asset_url('js/shipment/tablet-ship-sheet.js') }} {# PC(마우스) 표 줄 누름 세부 창(설계서 2026-11-23-pc-shipment-card-table §4.2) — 문서 위임 싱글턴. 시간 단추는 위 파일이 맡는다. 세부 창 품목 [별도 시공] 켜기(ship-sep-items.js)는 걷어냈다(제품별 시공자 §8.4). #} {{ asset_url('js/shipment/pc-ship-sheet.js') }} {# 폰 출고 새 화면(③ 하루 출고표) 줄 누름 세부 창 · [도면 n장] · [다른 날](설계서 2026-12-03-mobile-shipment-my-schedule §5) — 문서 위임 싱글턴. 폰 조각에만 [data-ship-ph] 가 있어 그 밖 화면에서는 하는 일이 없다. #} {{ asset_url('js/shipment/phone-ship-sheet.js') }} {# 출고 패킹 서랍(카드 [data-foms-packing-trigger]) — 예전엔 온전한 페이지(dashboard.html scripts 블록)만 실어 다른 탭에서 셸 스왑으로 들어오면 단추가 죽었다(2026-11-18). 시공 탭 '출발 전 자재 확인' (construction/partials/dashboard_body.html)과 같은 파일 · 같은 주소 — 둘 다 실려도 __FOMS_PACKING_BOUND 가 두 번째 실행을 막는다. #} {{ asset_url('js/shipment/foms-packing.js') }} |  |  |
+| shipment-entry.html data-urls | templates/partials/shared/js_chains/shipment-entry.html | {{ asset_url('js/runtime/save-image.js') }} {{ asset_url('js/shipment/image-export.js') }} {{ asset_url('js/shipment/dashboard-columns.js') }} {# 생산 첫 화면(home_body.html) · 작업 시트(sheet.html)와 같은 파일 · 같은 주소 — 캐시 한 벌을 나눠 쓰고, 여러 화면에서 실려도 모듈 싱글턴(__FOMS_DOMAIN_SHEETS_BOUND)이 두 번째 실행을 막는다. #} {{ asset_url('js/foms/tablet-domain-sheets.js') }} {# 협력사 희망 시공일 2주 판(설계서 2026-11-04-shipment-partner-request-board). #} {{ asset_url('js/shipment/partner-request-board.js') }} {# 상차지 고르기 [1][2](PC · 태블릿 · 폰 시트 공용, 설계서 2026-12-07 ship-load) — 문서 위임 싱글턴. #} {{ asset_url('js/shipment/ship-item-load.js') }} {# 같은 줄 [두 곳 싣기](값 12) · 태블릿 제품명 펼치기 — ship-item-load.js 의 window.FomsShipLoad 를 나눠 쓴다(그 파일 300줄 래칫으로 뗐다). #} {{ asset_url('js/shipment/ship-item-load-both.js') }} {{ asset_url('js/shipment/tablet-ship-expand.js') }} {# 태블릿 가로 위 줄 [협력사 희망 N] — 같은 판을 위에서 내려오는 서랍으로 여닫기(§14.8) — 문서 위임 싱글턴. #} {{ asset_url('js/shipment/tablet-prb-drop.js') }} {# 이름판 '별도 시공' 묶음(설계서 2026-12-03-separate-install-count §8.1) — 아래 이름판이 부른다(그 파일 300줄 래칫으로 뗐다). #} {{ asset_url('js/shipment/tablet-ship-assign-sep.js') }} {# 이름판 품목마다 고르기 · 태블릿 접힌 줄 펼치기 · 판 자리 잡기(설계서 2026-12-04-per-item-installer §8.2 · §8.3) — 아래 이름판이 부른다. #} {{ asset_url('js/shipment/ship-item-workers.js') }} {# 태블릿 가로 하루치 출고표 시공자 칸 이름판(설계서 tablet-production-ui §14.3) — 문서 위임 싱글턴. #} {{ asset_url('js/shipment/tablet-ship-assign.js') }} {# 태블릿 가로 왼쪽 '날짜별 남은 자수' 띠 여닫기(열림 기억) — 문서 위임 싱글턴. #} {{ asset_url('js/shipment/tablet-ship-capstrip.js') }} {# 태블릿 가로 위 줄 날짜 버튼 띠 넘기기 · 돋보기 · [더보기] 여닫기(§14.10 P14-8) — 문서 위임 싱글턴. #} {{ asset_url('js/shipment/tablet-ship-datebar.js') }} {# 태블릿 가로 줄 누름 세부정보 서랍 보조(시간 단추 · AS 탭 기록 불러 붙이기, §14.3 P14-4) — 문서 위임 싱글턴. #} {{ asset_url('js/shipment/tablet-ship-sheet.js') }} {# PC(마우스) 표 줄 누름 세부 창(설계서 2026-11-23-pc-shipment-card-table §4.2) — 문서 위임 싱글턴. 시간 단추는 위 파일이 맡는다. 세부 창 품목 [별도 시공] 켜기(ship-sep-items.js)는 걷어냈다(제품별 시공자 §8.4). #} {{ asset_url('js/shipment/pc-ship-sheet.js') }} {# 폰 출고 새 화면(③ 하루 출고표) 줄 누름 세부 창 · [도면 n장] · [다른 날](설계서 2026-12-03-mobile-shipment-my-schedule §5) — 문서 위임 싱글턴. 폰 조각에만 [data-ship-ph] 가 있어 그 밖 화면에서는 하는 일이 없다. #} {{ asset_url('js/shipment/phone-ship-sheet.js') }} {# 출고 패킹 서랍(카드 [data-foms-packing-trigger]) — 예전엔 온전한 페이지(dashboard.html scripts 블록)만 실어 다른 탭에서 셸 스왑으로 들어오면 단추가 죽었다(2026-11-18). 시공 탭 '출발 전 자재 확인' (construction/partials/dashboard_body.html)과 같은 파일 · 같은 주소 — 둘 다 실려도 __FOMS_PACKING_BOUND 가 두 번째 실행을 막는다. #} {{ asset_url('js/shipment/foms-packing.js') }} | 없앰: 옛 스크립트를 차례로 부르던 목록. 새 코드는 묶음 하나로 싣는다. templates/ship_board/page.html | tests/areas/ship_board/test_page_same.py |
 | dashboard_main.html data-fdo-settings-url | templates/shipment/partials/dashboard_main.html | {{ url_for('erp_shipment.erp_shipment_settings', tab='workers') }} |  |  |
 | dashboard_main.html data-foms-sheet-url | templates/shipment/partials/dashboard_main.html | {{ url_for('erp_shipment_page.erp_shipment_tablet_sheet', order_id=r.id) }} |  |  |
 | tablet_sheet.html data-ship-as-log-url | templates/shipment/partials/tablet_sheet.html | {{ url_for('erp_as_page.erp_as_timeline', order_id=order.id) }}?readonly=1 |  |  |
@@ -822,7 +822,7 @@
 | orders.structured_updated_at | foms/api/shipment/settings.py, foms/services/shipment_as_recommendation_cache.py |  |  |  |
 | system_settings.setting_key | foms/api/shipment/settings.py, foms/services/erp_shipment_settings.py, foms/services/installer_dayoff.py, foms/services/shipment/orderer_logos.py, foms/services/shipment_reference.py |  |  |  |
 | system_settings.version | foms/api/shipment/settings.py, foms/services/installer_dayoff.py, foms/services/shipment/orderer_logos.py, foms/services/shipment_reference.py |  |  |  |
-| orders.geocoded_at | foms/api/shipment/ship_map.py |  |  |  |
+| orders.geocoded_at | foms/api/shipment/ship_map.py |  | 뺌: 이 구역의 몫이 아님(지도 구역이 쓰는 ship_map.py 에 있는 칸) | 옛 자리 그대로 |
 | order_schedule_dates.id | foms/api/shipment/ship_map.py, foms/services/installer_dayoff_schedule.py, foms/services/schedule_recommendations.py, foms/services/shipment/separate_day_counts.py, foms/web/shipment/dashboard.py, foms/web/shipment/phone_view.py |  |  |  |
 | order_schedule_dates.order_id | foms/api/shipment/ship_map.py, foms/services/installer_dayoff_schedule.py, foms/services/schedule_recommendations.py, foms/services/shipment/separate_day_counts.py, foms/web/shipment/dashboard.py, foms/web/shipment/phone_view.py |  |  |  |
 | order_schedule_dates.kind | foms/api/shipment/ship_map.py, foms/services/installer_dayoff_schedule.py, foms/services/schedule_recommendations.py, foms/services/shipment/separate_day_counts.py, foms/web/shipment/dashboard.py, foms/web/shipment/phone_view.py |  |  |  |

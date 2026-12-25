@@ -6,6 +6,8 @@ interface Shared {
   needsReload: boolean;
   /** 미리 계산해 달라고 부탁하는 중인 것. */
   warming: Set<string>;
+  /** 본문 밖으로 옮겨 둔 창. */
+  moved: Set<Element>;
 }
 
 const NAME = 'shipRecommend';
@@ -13,7 +15,7 @@ const NAME = 'shipRecommend';
 export function shared(): Shared {
   const kept = ask<Shared>(NAME);
   if (kept) return kept;
-  const made: Shared = { needsReload: false, warming: new Set() };
+  const made: Shared = { needsReload: false, warming: new Set(), moved: new Set() };
   offer(NAME, made);
   return made;
 }
