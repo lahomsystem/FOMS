@@ -1,0 +1,38 @@
+{
+  "static/js/brain/brain3d-core.js:api": {
+    "why": "전역 객체로 내놓던 이름을 하나씩 export 하게 바꿨다.",
+    "test": "tests/frontend/knowledge/map3d-same.test.ts::씨앗 · 부위 · 색 · 밝기 계산이 옛것과 같다"
+  },
+  "static/js/brain/brain3d-layout.js:core": {
+    "why": "전역에서 꺼내 쓰던 계산 묶음을 import 로 바꿔 변수가 없어졌다.",
+    "test": "tests/frontend/knowledge/map3d-same.test.ts::점 자리 · 줄 곡선 · 주름 잡음이 옛것과 같다"
+  },
+  "static/js/brain/brain3d-layout.js:api": {
+    "why": "전역 객체로 내놓던 이름을 하나씩 export 하게 바꿨다.",
+    "test": "tests/frontend/knowledge/map3d-same.test.ts::점 자리 · 줄 곡선 · 주름 잡음이 옛것과 같다"
+  },
+  "static/js/brain/brain3d-layout.js:CORTEX": {
+    "why": "쓰지 않는 첫 매개변수 이름 앞에 밑줄만 붙였다.",
+    "test": "tests/frontend/knowledge/map3d-same.test.ts::점 자리 · 줄 곡선 · 주름 잡음이 옛것과 같다"
+  },
+  "static/js/brain/brain3d-shell.js:create": {
+    "why": "껍데기 조각을 만드는 일을 작은 함수들로 나누고, 자리 계산은 인자로 받지 않고 import 해서 쓴다.",
+    "test": "tests/frontend/knowledge/map3d-same.test.ts::껍데기의 점 · 법선 · 재질이 옛것과 같다"
+  },
+  "static/js/brain/brain3d-nodes.js:create": {
+    "why": "속성 달기 · 점 놓기 · 줄과 빛 흐름을 함수와 작은 클래스로 나누고, 계산 묶음은 인자로 받지 않고 import 해서 쓴다.",
+    "test": "tests/frontend/knowledge/map3d-same.test.ts::점 · 고른 줄 · 빛 흐름의 속성 값이 옛것과 같다"
+  },
+  "static/js/brain/brain3d-labels.js:create": {
+    "why": "이름표 만들기 · 후보 자리 · 자리 놓기를 create 밖의 함수로 나눴다.",
+    "test": "tests/frontend/knowledge/map3d-same.test.ts::이름표 마크업 · 자리가 옛것과 같다"
+  },
+  "static/js/brain/brain3d-layout.js:typeAnchor": {
+    "why": "몸은 그대로이고, 전역에서 꺼내 쓰던 계산을 import 한 core 모듈에서 부른다.",
+    "test": "tests/frontend/knowledge/map3d-same.test.ts::점 자리 · 줄 곡선 · 주름 잡음이 옛것과 같다"
+  },
+  "static/js/brain/brain3d-layout.js:positionFor": {
+    "why": "몸은 그대로이고, 전역에서 꺼내 쓰던 계산을 import 한 core 모듈에서 부른다.",
+    "test": "tests/frontend/knowledge/map3d-same.test.ts::점 자리 · 줄 곡선 · 주름 잡음이 옛것과 같다"
+  }
+}
