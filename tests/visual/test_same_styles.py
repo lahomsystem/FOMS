@@ -13,7 +13,7 @@ from playwright.sync_api import sync_playwright
 from tools.qa import same_styles
 from tools.qa.mockup_extract import make_context
 from tools.qa.motion import compare_motion, read_motion
-from tools.qa.states import STATES
+from tools.qa.states import STATES, in_state
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -66,6 +66,24 @@ def test_a_look_that_shows_only_in_another_state_is_seen(tmp_path: Path) -> None
     for found in ("움직임 p#motion | transition-property: color -> all; transition-duration: 0.2s -> 0s", "인쇄 p#print | ", "rgb(1, 2, 3) -> rgb(0, 0, 0)",
                   "크기 바꿈 p#size | ", "font-size: 13px -> 16px", "어두운 화면 p#dark | ", "rgb(4, 5, 6) -> rgb(0, 0, 0)"):
         assert found in out, out
+
+
+def test_a_menu_measured_again_a_moment_later_is_read_after_that() -> None:
+    """글자 크기가 바뀌고 0.12초 뒤에 메뉴 높이를 다시 재는 화면은, 바꿨을 때도 되돌렸을 때도 다 잰 뒤에 읽는다."""
+    with sync_playwright() as pw:
+        page = make_context(pw, "pc").new_page()
+        page.set_content('''<nav style="font-size: calc(10px * var(--foms-fs, 1)); height: 10em"></nav><script>
+            const nav = document.querySelector("nav");
+            const measure = () => { document.title = nav.offsetHeight; };
+            let timer = 0;
+            new ResizeObserver(() => { clearTimeout(timer); timer = setTimeout(measure, 120); }).observe(nav);
+            measure();
+        </script>''')
+        titles = [page.title()]
+        with in_state(page, "크기 바꿈"):
+            titles.append(page.title())
+        titles.append(page.title())
+    assert titles == ["100", "130", "100"]
 
 
 def test_an_element_that_only_changed_its_class_name_looks_the_same() -> None:

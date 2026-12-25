@@ -27,6 +27,8 @@ SETTLE = """async () => {
     running.forEach(one => one.finish());
   }
 }"""
+# 글자 크기가 바뀌면 메뉴 높이를 잠깐 기다렸다가 다시 재는 화면이 있다(가장 긴 것이 0.25초). 재기 전과 잰 뒤를 섞어 읽지 않는다.
+MEASURED_AGAIN_MS = 300
 
 
 def _media(page: Any, on: bool) -> None:
@@ -35,6 +37,7 @@ def _media(page: Any, on: bool) -> None:
 
 def _sizes(page: Any, on: bool) -> None:
     page.evaluate(RESIZE, [["foms-fs", "1.3" if on else ""], ["foms-ui-zoom", "0.8" if on else ""]])
+    page.wait_for_timeout(MEASURED_AGAIN_MS)
 
 
 def _dark(page: Any, on: bool) -> None:
