@@ -1,0 +1,95 @@
+# 영업 수수료의 저장 주소. tools/qa/fixtures/commission.py 자료와 함께 쓴다.
+# 비교 시각은 2026-12-16T14:00:00+09:00 하나만 쓴다. 차감 번호가 시각으로 지어져서, 다른 시각으로 돌리면 차감 취소가 404 가 된다.
+# 앞의 저장이 뒤의 장면에 영향을 주므로 차례를 바꾸지 않는다. 첫 줄의 번호(DED-14-1797397260000)는 첫 줄이라서 정해진 것이다.
+# 마감 번호: 9월 지급 1, 10월 마감 2, 여기서 만드는 둘째 프리랜서 11월 3, 첫 프리랜서 11월 4. 지운 뒤에 새로 받는 번호는
+# DB 종류마다 달라서 쓰지 않는다. 여기서 보낼 수 없는 장면: 로그인하지 않은 401.
+
+# 차감: 프리랜서에게 물리면 본인에게 알림이 간다. 직원에게 물리면 수수료 알림이 없다. 넣었다가 취소하면 수수료가 돌아온다
+@accounting POST /api/orders/14/settlement/issue {"department": "SALES", "amount": 10000, "reason": "시험 차감 넣기", "charge_to_user_id": 9}
+@accounting POST /api/orders/39/settlement/issue {"department": "SALES", "amount": 15000, "reason": "둘째 프리랜서", "charge_to_user_id": 13}
+@accounting POST /api/orders/15/settlement/issue {"department": "SALES", "amount": 20000, "reason": "영업 직원", "charge_to_user_id": 5}
+/api/sales-commission/rows?user_id=9&month=2026-11
+@accounting POST /api/orders/14/settlement/deductions/DED-14-1797397260000/void {"reason": "잘못 넣음"}
+/api/sales-commission/rows?user_id=9&month=2026-11
+
+# 원가 · 요율 · 메모 저장: 빈 줄을 채우고, 적지 않은 칸은 그대로 두고, 비우기도 한다
+@accounting PUT /api/sales-commission/inputs/21 {"install_cost": 280000, "version": 1}
+@accounting_staff PUT /api/sales-commission/inputs/20 {"rate_override_bp": 425, "version": 1}
+PUT /api/sales-commission/inputs/20 {"note": "요율은 팀장과 정했습니다", "version": 2}
+PUT /api/sales-commission/inputs/20 {"install_cost": null, "version": 3}
+PUT /api/sales-commission/inputs/20 {"install_cost": 310000, "rate_override_bp": 10000, "note": "", "version": 4}
+PUT /api/sales-commission/inputs/43 {"install_cost": 0, "rate_override_bp": 0, "note": "처음 저장", "version": 0}
+PUT /api/sales-commission/inputs/42 {"version": 1}
+# 이미 마감한 달의 주문도 고칠 수 있고, 다음 마감에서 조정 줄이 된다
+PUT /api/sales-commission/inputs/3 {"install_cost": 450000, "version": 1}
+# 프리랜서 주문이 아니어도, 끝나지 않은 주문이어도 저장된다
+PUT /api/sales-commission/inputs/37 {"install_cost": 100000, "version": 0}
+PUT /api/sales-commission/inputs/44 {"install_cost": 100000, "version": 0}
+# 거절: 판 번호가 어긋남, 판 번호가 없음, 값이 틀림
+PUT /api/sales-commission/inputs/21 {"install_cost": 1, "version": 1} => 409
+PUT /api/sales-commission/inputs/41 {"install_cost": 1, "version": 0} => 409
+PUT /api/sales-commission/inputs/21 {"install_cost": 1} => 409
+PUT /api/sales-commission/inputs/21 {"install_cost": -1, "version": 2} => 400
+PUT /api/sales-commission/inputs/21 {"install_cost": "300000", "version": 2} => 400
+PUT /api/sales-commission/inputs/21 {"install_cost": true, "version": 2} => 400
+PUT /api/sales-commission/inputs/21 {"install_cost": 1000000000001, "version": 2} => 400
+PUT /api/sales-commission/inputs/21 {"rate_override_bp": 10001, "version": 2} => 400
+PUT /api/sales-commission/inputs/21 {"rate_override_bp": 3.5, "version": 2} => 400
+PUT /api/sales-commission/inputs/21 {"note": 5, "version": 2} => 400
+# 거절: 협력사 주문, 지운 주문, 초안, 없는 주문, 권한이 없는 계정
+PUT /api/sales-commission/inputs/34 {"install_cost": 1, "version": 0} => 404
+PUT /api/sales-commission/inputs/35 {"install_cost": 1, "version": 0} => 404
+PUT /api/sales-commission/inputs/36 {"install_cost": 1, "version": 0} => 404
+PUT /api/sales-commission/inputs/99999 {"install_cost": 1, "version": 0} => 404
+@sales PUT /api/sales-commission/inputs/21 {"install_cost": 1, "version": 2} => 403
+@freelancer PUT /api/sales-commission/inputs/21 {"install_cost": 1, "version": 2} => 403
+@cs_manager PUT /api/sales-commission/inputs/21 {"install_cost": 1, "version": 2} => 403
+/api/sales-commission/rows?user_id=9&month=2026-11
+/api/sales-commission/closings/preview?user_id=9&month=2026-11
+
+# 마감 거절: 앞으로 올 달, 이미 마감한 달, 뒤 달이 마감된 달, 줄 돈이 없는 달, 프리랜서가 아닌 사람, 틀린 값, 권한
+POST /api/sales-commission/closings {"user_id": 9, "month": "2027-01"} => 400
+POST /api/sales-commission/closings {"user_id": 9, "month": "2026-10"} => 409
+POST /api/sales-commission/closings {"user_id": 9, "month": "2026-08"} => 409
+POST /api/sales-commission/closings {"user_id": 13, "month": "2026-10"} => 400
+POST /api/sales-commission/closings {"user_id": 5, "month": "2026-11"} => 404
+POST /api/sales-commission/closings {"user_id": 9, "month": "11월"} => 400
+POST /api/sales-commission/closings {"month": "2026-11"} => 400
+@sales POST /api/sales-commission/closings {"user_id": 9, "month": "2026-11"} => 403
+@freelancer POST /api/sales-commission/closings {"user_id": 9, "month": "2026-11"} => 403
+
+# 둘째 프리랜서(부가세): 마감 → 지급 완료. 지급은 한 번만 되고, 지급한 달은 취소할 수 없다
+@accounting POST /api/sales-commission/closings {"user_id": 13, "month": "2026-11"} => 201
+@freelancer_two /erp/my-commission?month=2026-11
+@freelancer POST /api/sales-commission/closings/3/paid {} => 403
+@accounting POST /api/sales-commission/closings/3/paid {}
+@accounting POST /api/sales-commission/closings/3/paid {} => 409
+POST /api/sales-commission/closings/99999/paid {} => 404
+DELETE /api/sales-commission/closings/3 {"reason": "지급한 달"} => 409
+@accounting /api/sales-commission/export.csv?user_id=13&month=2026-11
+@freelancer_two /erp/my-commission?month=2026-11
+
+# 첫 프리랜서(원천징수): 조정 줄이 든 11월을 마감하고, 같은 달을 두 번 마감하지 못한다
+@accounting_staff POST /api/sales-commission/closings {"user_id": 9, "month": "2026-11"} => 201
+@accounting_staff POST /api/sales-commission/closings {"user_id": 9, "month": "2026-11"} => 409
+/api/sales-commission/export.csv?user_id=9&month=2026-11
+/api/sales-commission/closings?user_id=9
+/api/sales-commission/closings/preview?user_id=9&month=2026-12
+@freelancer /erp/my-commission?month=2026-11
+@accounting /erp/my-commission?user_id=9&month=2026-11
+
+# 마감 취소: 가장 최근 달부터만 된다. 까닭을 적어야 하고, 지급한 달에서 멈춘다
+DELETE /api/sales-commission/closings/2 {"reason": "11월이 남아 있다"} => 409
+DELETE /api/sales-commission/closings/4 {"reason": "  "} => 400
+DELETE /api/sales-commission/closings/4 {} => 400
+@sales DELETE /api/sales-commission/closings/4 {"reason": "권한이 없다"} => 403
+@accounting DELETE /api/sales-commission/closings/4 {"reason": "시공비를 다시 확인합니다"}
+@accounting DELETE /api/sales-commission/closings/4 {"reason": "두 번 취소"} => 404
+@accounting DELETE /api/sales-commission/closings/2 {"reason": "10월도 다시 셈합니다"}
+DELETE /api/sales-commission/closings/1 {"reason": "지급한 달"} => 409
+/api/sales-commission/closings?user_id=9
+/api/sales-commission/rows?user_id=9&month=2026-10
+# 취소한 달을 다시 마감한다
+POST /api/sales-commission/closings {"user_id": 9, "month": "2026-10"} => 201
+/api/sales-commission/export.csv?user_id=9&month=2026-10
+@freelancer /erp/my-commission?month=2026-10

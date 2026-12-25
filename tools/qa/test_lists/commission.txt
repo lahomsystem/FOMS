@@ -1,0 +1,6 @@
+# 영업 수수료 구역의 시험. 옛 코드로 한 번, 새 코드로 한 번 돌린다(tools/qa/area_tests.py).
+tests/domains/test_sales_commission_*.py
+tests/domains/test_my_commission_*.py
+tests/domains/test_settlement_commission_render.py
+tests/domains/test_settlement_deductions_notify.py
+tests/postgres/test_sales_commission_source_pg.py
