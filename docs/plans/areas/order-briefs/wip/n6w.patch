@@ -1,6 +1,6 @@
 # base 2d4d5e60993d0e1915f1ca7c79d9d0066f3279f3
 diff --git a/frontend/order_new/draft/client.ts b/frontend/order_new/draft/client.ts
-index 883dba0a9..c9705a442 100644
+index 883dba0a9..e9acbb4c3 100644
 --- a/frontend/order_new/draft/client.ts
 +++ b/frontend/order_new/draft/client.ts
 @@ -1,67 +1,131 @@
@@ -116,7 +116,7 @@ index 883dba0a9..c9705a442 100644
 +    this._saving = false;
 +    this._flushPromise = null;
 +    this._queuedFlush = false;
-+    this._lastKeepaliveAt = 1;
++    this._lastKeepaliveAt = 0;
 +    // 등록하면 서버의 초안이 지워진다. 그 뒤 화면을 떠나며 나가는 저장이 초안을 되살리지 않게 막는다.
 +    this._submitted = false;
 +    this._submitResult = null;

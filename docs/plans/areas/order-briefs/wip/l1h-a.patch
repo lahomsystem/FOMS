@@ -1,0 +1,1926 @@
+# base 74b6b9c49b116e4c73c5c616c524bf2f37a98279
+diff --git a/frontend/order_list/page/list-page.css b/frontend/order_list/page/list-page.css
+deleted file mode 100644
+index 7e413d832..000000000
+--- a/frontend/order_list/page/list-page.css
++++ /dev/null
+@@ -1,545 +0,0 @@
+-/* ============================================
+-   Order List Page - 전체 주문 목록 스타일
+-   ============================================ */
+-
+-
+-/* 라홈 주문 로고 (고객명 옆, ERP 작업 큐와 동일) */
+-.order-list-container .erp-lahom-logo {
+-  height: 1.25em;
+-  width: auto;
+-  vertical-align: middle;
+-  flex-shrink: 0;
+-}
+-
+-/* 페이지 헤더 */
+-.order-list-page-header {
+-  display: flex;
+-  justify-content: space-between;
+-  align-items: center;
+-  padding: var(--erp-space-md) var(--erp-space-lg);
+-  background: var(--erp-bg-card);
+-  border-bottom: 1px solid var(--erp-border);
+-  margin-bottom: var(--erp-space-md);
+-}
+-
+-.order-list-page-header__title {
+-  display: flex;
+-  align-items: center;
+-  gap: var(--erp-space-sm);
+-  font-size: var(--erp-font-size-xl);
+-  font-weight: 600;
+-  color: var(--erp-text-primary);
+-  margin: 0;
+-}
+-
+-.order-list-page-header__title i {
+-  color: var(--erp-primary);
+-}
+-
+-.order-list-page-header__actions {
+-  display: flex;
+-  gap: var(--erp-space-sm);
+-  flex-wrap: wrap;
+-}
+-
+-/* 도구바 (검색 + 일괄작업) - 스크롤 시 상단 고정 */
+-.order-list-toolbar {
+-  display: flex;
+-  justify-content: space-between;
+-  align-items: center;
+-  gap: var(--erp-space-md);
+-  padding: var(--erp-space-sm) var(--erp-space-md);
+-  background: var(--erp-bg-card);
+-  border-radius: var(--erp-radius-lg);
+-  border: 1px solid var(--erp-border-light);
+-  margin-bottom: var(--erp-space-md);
+-  flex-wrap: wrap;
+-  /* 스크롤 시 고정 */
+-  position: sticky;
+-  top: 0;
+-  z-index: 100;
+-  box-shadow: var(--erp-shadow-sm);
+-}
+-
+-/* 일괄 작업 영역 */
+-.order-list-bulk-actions {
+-  display: flex;
+-  align-items: center;
+-  gap: var(--erp-space-sm);
+-  flex-wrap: wrap;
+-}
+-
+-.order-list-bulk-actions__label {
+-  font-size: var(--erp-font-size-sm);
+-  font-weight: 500;
+-  color: var(--erp-text-secondary);
+-  white-space: nowrap;
+-}
+-
+-.order-list-bulk-actions select,
+-.order-list-bulk-actions input {
+-  padding: var(--erp-space-xs) var(--erp-space-sm);
+-  font-size: var(--erp-font-size-sm);
+-  border: 1px solid var(--erp-border);
+-  border-radius: var(--erp-radius);
+-  background: var(--erp-bg-card);
+-  color: var(--erp-text-primary);
+-  min-height: 34px;
+-}
+-
+-.order-list-bulk-actions select:focus,
+-.order-list-bulk-actions input:focus {
+-  outline: none;
+-  border-color: var(--erp-primary);
+-  box-shadow: 0 0 0 2px var(--erp-primary-bg);
+-}
+-
+-/* 검색 영역 */
+-.order-list-search {
+-  display: flex;
+-  align-items: center;
+-  gap: var(--erp-space-xs);
+-  flex: 1;
+-  max-width: 320px;
+-}
+-
+-.order-list-search input {
+-  flex: 1;
+-  padding: var(--erp-space-xs) var(--erp-space-md);
+-  font-size: var(--erp-font-size-sm);
+-  border: 1px solid var(--erp-border);
+-  border-radius: var(--erp-radius);
+-  background: var(--erp-bg-sidebar);
+-  color: var(--erp-text-primary);
+-  min-height: 36px;
+-  transition: all var(--erp-transition-fast);
+-}
+-
+-.order-list-search input:focus {
+-  outline: none;
+-  border-color: var(--erp-primary);
+-  background: var(--erp-bg-card);
+-  box-shadow: 0 0 0 2px var(--erp-primary-bg);
+-}
+-
+-.order-list-search input::placeholder {
+-  color: var(--erp-text-muted);
+-}
+-
+-/* 마우스 PC 돋보기 단추가 30x22px 로 옆 입력칸(36px)보다 작았다(디자인 점검 2026-11-06).
+-   입력칸과 같은 36px 정사각으로 맞춘다 — 검색 칸 높이는 이미 36px 라 줄 높이는 그대로다. */
+-@media (min-width: 992px) and (hover: hover) and (pointer: fine) {
+-  .order-list-search .erp-pro-btn {
+-    min-width: 36px;
+-    min-height: 36px;
+-  }
+-}
+-
+-.order-list-filter-actions {
+-  display: flex;
+-  align-items: center;
+-  gap: var(--erp-space-xs);
+-}
+-
+-.order-list-filter-actions a {
+-  text-decoration: none;
+-}
+-
+-/* 테이블 컨테이너 - 내부에서 가로 스크롤 */
+-.order-list-table-container {
+-  background: var(--erp-bg-card);
+-  border-radius: var(--erp-radius-lg);
+-  border: 1px solid var(--erp-border-light);
+-  overflow: hidden;
+-  max-width: 100%;
+-}
+-
+-/* 테이블 스타일 개선 - 세로/가로 스크롤, 겹침 방지용 stacking context */
+-.order-list-table-container .table-fixed-header {
+-  max-height: calc(calc(100vh / var(--foms-ui-zoom, 1)) - 280px);
+-  overflow: auto;
+-  overflow-x: auto;
+-  overflow-y: auto;
+-  -webkit-overflow-scrolling: touch;
+-  border-bottom: none;
+-  isolation: isolate;
+-}
+-
+-/* 2026-11-05 점검 A6(PC 표 화면만 — 992px 이하는 카드 목록이라 그대로):
+-   calc(100vh / var(--foms-ui-zoom, 1))-280px 이면 표 상자 바닥(가로 막대)이 화면 아래 105px 밖에 있었다(1440x900, 네이버 띠 있을 때
+-   표 위끝 385px). 400px 를 빼면 바닥이 885px 로 화면 안에 든다. 낮은 화면에서도 줄이 몇 개는 보이게
+-   320px 아래로는 줄이지 않는다. 또 표는 상자 안에서 스크롤하는데 .erp-pro 의 min-height:calc(100vh / var(--foms-ui-zoom, 1)) 가
+-   목록 위끝부터 화면 높이를 다시 채워 페이지 전체가 그만큼 더 내려가며 표 아래 빈 바탕만 보였다 — 내용 높이만 쓴다. */
+-@media (min-width: 993px) {
+-  .order-list-table-container .table-fixed-header {
+-    max-height: max(320px, calc(calc(100vh / var(--foms-ui-zoom, 1)) - 400px));
+-  }
+-
+-  .erp-pro.order-list-container {
+-    min-height: 0;
+-  }
+-}
+-
+-.order-list-table-container .table {
+-  margin-bottom: 0;
+-  font-size: var(--erp-font-size-sm);
+-  table-layout: auto; /* min-width 적용 후 가로 스크롤로 전체 확인 */
+-}
+-
+-/* 테이블 헤더 - 스크롤 시 고정, 주문건 겹침 방지(z-index 우선) */
+-.order-list-table-container thead th {
+-  position: sticky;
+-  top: 0;
+-  background: #f8f9fa !important;
+-  z-index: 100 !important;
+-  isolation: isolate;
+-  font-weight: 600;
+-  color: var(--erp-text-primary);
+-  white-space: nowrap;
+-  padding: var(--erp-space-sm) var(--erp-space-md);
+-  vertical-align: middle;
+-  line-height: 1.2;
+-  box-shadow: 0 1px 0 #dee2e6;
+-  min-height: 38px;
+-  box-sizing: border-box;
+-}
+-/* 2026-11-05 점검 A2·A11: 위 padding 은 전역 `.table thead th { padding: 12px !important }`
+-   (style-pro-max)에 져서 머리 줄이 56px(옵션·비고 펼침 단추 32px + 위아래 12px)였다.
+-   필터 줄 sticky top 이 38px 라 내리면 필터 줄이 머리 줄 아래 18px 를 덮었다.
+-   머리 줄을 38px 로 맞추고(단추 32 + 3·3), 좌우 16px 은 본문 칸과 같게 둔다.
+-   값은 왼쪽 정렬인데 머리만 가운데(템플릿 <style>)라 칸 머리와 값의 시작선이 어긋났다 —
+-   체크·작업 칸(가운데 아이콘)만 빼고 왼쪽으로 맞춘다. */
+-.order-list-table-container .table-fixed-header thead > tr:first-child > th {
+-  padding: 3px var(--erp-space-md) !important;
+-  height: 38px;
+-}
+-.order-list-table-container .table-fixed-header thead > tr:first-child > th:not(.th-select):not(.th-actions),
+-.order-list-table-container .table-fixed-header thead > tr:first-child > th:not(.th-select):not(.th-actions) > div {
+-  text-align: left;
+-}
+-.order-list-table-container thead th.th-actions,
+-.order-list-table-container .column-filter-row th.filter-buttons-cell {
+-  position: sticky !important;
+-}
+-/* 작업 헤더: 양옆 thead th와 완전 동일 */
+-.order-list-table-container thead th.th-actions {
+-  top: 0 !important;
+-  z-index: 101 !important;
+-  padding: var(--erp-space-sm) var(--erp-space-md) !important;
+-  overflow: hidden !important;
+-  background: #f8f9fa !important;
+-  box-shadow: 0 1px 0 #dee2e6 !important;
+-  isolation: isolate;
+-}
+-/* 작업 열 필터 셀: 양옆과 동일한 배경·언더라인·그림자 */
+-.order-list-table-container .column-filter-row th.filter-buttons-cell {
+-  top: 38px !important;
+-  z-index: 99 !important;
+-  background: #ffffff !important;
+-  border-bottom: 1px solid var(--erp-border) !important;
+-  box-shadow: 0 1px 2px rgba(0,0,0,0.04) !important;
+-}
+-
+-/* 필터 행 - 헤더 아래 고정, 주문건 아래에 그리기(z-index 99) */
+-.order-list-table-container .column-filter-row th {
+-  position: sticky;
+-  top: 38px;
+-  z-index: 99 !important;
+-  background: #ffffff !important;
+-  border-bottom: 1px solid var(--erp-border);
+-  padding: 2px 3px;
+-  min-height: 34px;
+-  height: 34px;
+-  vertical-align: middle;
+-  box-sizing: border-box;
+-  box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+-  isolation: isolate;
+-}
+-
+-.order-list-table-container .column-filter-row input,
+-.order-list-table-container .column-filter-row select {
+-  width: 100%;
+-  padding: 4px 6px;
+-  font-size: 0.8125rem;
+-  border: 1px solid var(--erp-border);
+-  border-radius: var(--erp-radius-sm);
+-  background: var(--erp-bg-sidebar);
+-  color: var(--erp-text-primary);
+-  height: 32px;
+-  min-height: 32px;
+-}
+-/* 2026-11-05 점검 A2: 위 두 규칙의 padding · 글자는 전역 `.table thead th`(12px !important)와
+-   `.form-control/.form-select`(12px 16px · 1rem !important, style-pro-max)에 졌다 —
+-   필터 줄이 56px, 32px 칸 안에 16px 글자가 들어가 '접수시간' 이 '접<' 로 잘렸다.
+-   칸은 32px 그대로 두고 셀 여백 2·3px, 글자 13px · 여백 4px 8px 로 되돌린다.
+-   글자가 작아지면 칸의 기본 폭(size=20)도 줄어 전화번호 · 실측시간 같은 열이 같이 좁아진다.
+-   select 는 ▾ 자리(오른쪽 6~22px)만큼 오른쪽 여백을 남긴다. */
+-.order-list-table-container .table-fixed-header .column-filter-row > th {
+-  padding: 2px 3px !important;
+-}
+-.order-list-table-container .table-fixed-header .column-filter-row .form-control.column-filter,
+-.order-list-table-container .table-fixed-header .column-filter-row .form-select.column-filter {
+-  padding: 4px 8px !important;
+-  font-size: 0.875rem !important; /* 11-06 사용자 '작아졌다' — 13 → 14px(32px 칸 안에 그대로 든다) */
+-  line-height: 1.3;
+-}
+-.order-list-table-container .table-fixed-header .column-filter-row .form-select.column-filter {
+-  padding-right: 26px !important;
+-  background-position: right 6px center;
+-}
+-
+-.order-list-table-container .column-filter-row input:focus,
+-.order-list-table-container .column-filter-row select:focus {
+-  outline: none;
+-  border-color: var(--erp-primary);
+-  background: var(--erp-bg-card);
+-}
+-
+-/* 필터 버튼 셀 (작업 컬럼): 옆 필터 셀과 동일한 패딩·높이, 내용만 비움 */
+-/* .order-list-table-container .filter-buttons-cell 은 상위 .column-filter-row th 스타일을 그대로 상속 */
+-
+-.order-list-table-container .filter-buttons-cell button,
+-.order-list-table-container .filter-buttons-cell a {
+-  padding: 4px 8px;
+-  font-size: var(--erp-font-size-xs);
+-  border-radius: var(--erp-radius-sm);
+-}
+-
+-/* 테이블 본문 - 스크롤 시 헤더/필터행 아래에 그리기 (겹침 방지) */
+-.order-list-table-container tbody tr {
+-  transition: background var(--erp-transition-fast);
+-  position: relative;
+-  z-index: 0 !important;
+-}
+-
+-.order-list-table-container tbody td {
+-  position: relative;
+-  z-index: 0 !important;
+-}
+-
+-.order-list-table-container tbody tr:hover {
+-  background: var(--erp-bg-hover) !important;
+-}
+-
+-.order-list-table-container tbody tr.selected {
+-  background: var(--erp-primary-bg) !important;
+-}
+-
+-/* 2026-11-05 점검 A12: 상태 배지가 Bootstrap 기본(.75em × 본문 14px)으로 10.5px 였다(100줄 전부).
+-   12px 로 올린다(복사 배지도 같은 크기). */
+-.order-list-table-container tbody .badge {
+-  font-size: 0.75rem;
+-}
+-
+-.order-list-table-container tbody td {
+-  padding: var(--erp-space-sm) var(--erp-space-md);
+-  vertical-align: middle;
+-  border-bottom: 1px solid var(--erp-border-light);
+-}
+-
+-/* 컬럼 min-width: 정보가 보이도록, 가로 슬라이드로 전체 확인 */
+-.order-list-table-container .th-address,
+-.order-list-table-container td.th-address,
+-.order-list-table-container td.td-address {
+-  min-width: 280px !important;
+-}
+-/* 2026-11-05 점검 A1: 주소 칸은 한 줄(nowrap)이라 주소에 제품 글이 붙은 행 하나(#4487)가
+-   열 전체를 1475px 로 벌려 표가 4052px 였다. 첫 화면 100건 주소 글 폭은 가운데 348px ·
+-   98% 559px 라 칸(좌우 여백 16px 포함, border-box)을 600px 에서 자르고 넘치는 것만 … 로 끝낸다
+-   (전체 주소는 칸 title 툴팁). */
+-.order-list-table-container td.td-address {
+-  max-width: 600px;
+-}
+-.order-list-table-container .th-product,
+-.order-list-table-container td.th-product {
+-  min-width: 220px !important;
+-  white-space: normal !important;
+-  word-wrap: break-word !important;
+-  word-break: break-word !important;
+-}
+-.order-list-table-container .th-options,
+-.order-list-table-container td.th-options,
+-.order-list-table-container td.options-cell {
+-  min-width: 320px !important;
+-}
+-.order-list-table-container .th-notes,
+-.order-list-table-container td.th-notes,
+-.order-list-table-container td.notes-cell {
+-  min-width: 280px !important;
+-}
+-.order-list-table-container .th-payment-amount,
+-.order-list-table-container td.td-payment-amount { min-width: 100px !important; }
+-.order-list-table-container .th-measurement-date,
+-.order-list-table-container td.td-measurement-date { min-width: 100px !important; }
+-.order-list-table-container .th-measurement-time,
+-.order-list-table-container td.th-measurement-time { min-width: 90px !important; }
+-.order-list-table-container .th-scheduled-date,
+-.order-list-table-container td.th-scheduled-date { min-width: 105px !important; }
+-.order-list-table-container .th-manager-name,
+-.order-list-table-container td.th-manager-name { min-width: 85px !important; }
+-.order-list-table-container .th-status,
+-.order-list-table-container td.th-status { min-width: 80px !important; }
+-.order-list-table-container .th-received-date,
+-.order-list-table-container td.th-received-date { min-width: 100px !important; }
+-.order-list-table-container .th-received-time,
+-.order-list-table-container td.th-received-time { min-width: 80px !important; }
+-.order-list-table-container .th-customer-name,
+-.order-list-table-container td.th-customer-name { min-width: 110px !important; }
+-
+-/* 고객명 셀: 폭 제한은 **이름에만** 건다.
+-   예전에는 이름+아이콘을 감싼 flex 줄 전체에 max-width:100px 이 걸려 있어서,
+-   네이버 마크(22px)·라홈 로고(47px)·지방 아이콘이 붙는 행에서 그 셋이 100px 를
+-   나눠 갖고 이름 몫이 한 글자도 안 남았다. 캡을 안쪽 이름 span 으로 옮기면
+-   이름은 늘 100px 를 쓰고 아이콘은 그 옆에 붙는다.
+-   줄은 접지 않는다(flex-nowrap) — 아이콘이 이름 아래로 떨어지면 행 높이가 들쭉날쭉해진다.
+-   열 폭은 이 페이지의 자동 계산 JS 가 내용에 맞춰 다시 잡는다(th-customer-name 에 +40px). */
+-.order-list-container .erp-customer-name-wrap {
+-  max-width: none;
+-  min-width: 0;
+-}
+-
+-.order-list-container .erp-customer-name-text {
+-  min-width: 0;
+-  max-width: 100px;
+-}
+-.order-list-table-container .th-phone,
+-.order-list-table-container td.th-phone { min-width: 120px !important; }
+-/* 작업 컬럼: 수정·삭제 아이콘 두 개만 딱 들어가는 최소 폭, 접수일 침범 없음 */
+-.order-list-table-container .th-actions,
+-.order-list-table-container td.th-actions {
+-  width: 72px !important;
+-  min-width: 72px !important;
+-  max-width: 72px !important;
+-  vertical-align: middle !important;
+-  box-sizing: border-box !important;
+-}
+-.order-list-table-container td.th-actions {
+-  padding: 4px !important;
+-}
+-.order-list-table-container thead th.th-actions {
+-  vertical-align: middle !important;
+-  line-height: 1.2 !important;
+-}
+-.order-list-table-container tbody td.th-actions {
+-  overflow: hidden !important;
+-}
+-.order-list-table-container .th-actions .btn-group {
+-  display: inline-flex;
+-  flex-wrap: nowrap;
+-  gap: 6px;
+-  max-width: 100%;
+-  justify-content: center;
+-}
+-.order-list-table-container .th-actions .btn-group .btn {
+-  padding: 4px 6px !important;
+-  font-size: 0.875rem !important;
+-  min-width: 32px !important;
+-  width: auto !important;
+-  min-height: 32px !important;
+-  display: inline-flex !important;
+-  align-items: center !important;
+-  justify-content: center !important;
+-  box-sizing: border-box !important;
+-  flex-shrink: 0 !important;
+-}
+-.order-list-table-container .th-actions .btn-group .btn i {
+-  margin: 0 !important;
+-}
+-.order-list-table-container .th-id,
+-.order-list-table-container td.th-id {
+-  min-width: 90px !important;
+-}
+-.order-list-table-container .th-select,
+-.order-list-table-container td.th-select {
+-  min-width: 44px !important;
+-}
+-
+-/* 액션 버튼 그룹 */
+-.order-list-table-container .btn-group .btn {
+-  padding: 6px 8px;
+-  font-size: var(--erp-font-size-xs);
+-}
+-
+-#toggle-all-options,
+-#toggle-all-notes,
+-.toggle-options,
+-.toggle-notes {
+-  min-width: 32px;
+-  min-height: 32px;
+-  display: inline-flex !important;
+-  align-items: center;
+-  justify-content: center;
+-}
+-
+-/* 반응형 */
+-@media (max-width: 992px) {
+-  .order-list-toolbar {
+-    flex-direction: column;
+-    align-items: stretch;
+-    gap: var(--erp-space-sm);
+-  }
+-  
+-  .order-list-search {
+-    max-width: none;
+-  }
+-  
+-  .order-list-bulk-actions {
+-    justify-content: flex-start;
+-  }
+-  
+-  .order-list-page-header {
+-    flex-direction: column;
+-    align-items: flex-start;
+-    gap: var(--erp-space-sm);
+-  }
+-  
+-  .order-list-page-header__actions {
+-    width: 100%;
+-  }
+-  
+-  .order-list-page-header__actions .erp-pro-btn {
+-    flex: 1;
+-    justify-content: center;
+-  }
+-}
+-
+-@media (max-width: 576px) {
+-  .order-list-page-header {
+-    padding: var(--erp-space-sm) var(--erp-space-md);
+-  }
+-  
+-  .order-list-page-header__title {
+-    font-size: var(--erp-font-size-base);
+-  }
+-  
+-  .order-list-toolbar {
+-    padding: var(--erp-space-sm);
+-  }
+-  
+-  .order-list-bulk-actions select,
+-  .order-list-bulk-actions input {
+-    font-size: 0.875rem;
+-    min-height: 36px;
+-    padding: var(--erp-space-xs);
+-  }
+-  
+-  .order-list-bulk-actions__label {
+-    font-size: var(--erp-font-size-xs);
+-  }
+-  
+-  .order-list-table-container .table-fixed-header {
+-    max-height: calc(calc(100vh / var(--foms-ui-zoom, 1)) - 320px);
+-  }
+-  
+-  .order-list-table-container .column-filter-row th {
+-    top: 38px;
+-  }
+-}
+-
+-@media (prefers-reduced-motion: reduce) {
+-  .erp-pro *,
+-  .order-list-table-container * {
+-    animation: none !important;
+-    transition: none !important;
+-  }
+-}
+diff --git a/templates/order_list/index.html b/templates/order_list/index.html
+index c6e4d17d2..1963d0175 100644
+--- a/templates/order_list/index.html
++++ b/templates/order_list/index.html
+@@ -2,611 +2,10 @@
+ 
+ {% block head %}
+ <title>가구 주문 목록 - 가구 주문 관리 시스템</title>
+-<style>
+-    /* 테이블 및 컬럼 관련 스타일 */
+-    .table-fixed-header {
+-        max-height: 70vh;
+-        border-bottom: 1px solid #dee2e6;
+-        position: relative;
+-        isolation: isolate;
+-        /* 스크롤 시 겹침 방지 stacking context */
+-    }
+-
+-    .table-fixed-header table {
+-        min-width: 100%;
+-        table-layout: auto;
+-        /* 열마다 min-width 적용되어 가로 스크롤 가능 */
+-        border-collapse: separate;
+-        border-spacing: 0;
+-    }
+-
+-    .table-fixed-header thead th {
+-        position: sticky;
+-        top: 0;
+-        background-color: #f8f9fa;
+-        z-index: 100 !important;
+-        isolation: isolate;
+-        box-shadow: 0 1px 0 #dee2e6;
+-        overflow: hidden;
+-        white-space: nowrap;
+-        padding: 0.75rem;
+-        text-align: center;
+-        vertical-align: middle;
+-        line-height: 1.2;
+-    }
+-
+-    /* 작업 헤더: 양옆 thead th와 동일 */
+-    .table-fixed-header thead th.th-actions {
+-        padding: 0.75rem !important;
+-        overflow: hidden !important;
+-        z-index: 101 !important;
+-        background-color: #f8f9fa !important;
+-        box-shadow: 0 1px 0 #dee2e6 !important;
+-        isolation: isolate;
+-    }
+-
+-    .table-fixed-header td {
+-        padding: 0.75rem;
+-        vertical-align: top;
+-        white-space: nowrap;
+-        overflow: hidden;
+-        text-overflow: ellipsis;
+-    }
+-
+-    /* 스크롤 다운 시 주문건이 헤더 위에 겹치지 않도록 본문 레이어 최하단 유지 */
+-    .table-fixed-header tbody tr {
+-        position: relative;
+-        z-index: 0 !important;
+-    }
+-
+-    .table-fixed-header tbody td {
+-        position: relative;
+-        z-index: 0 !important;
+-    }
+-
+-    /* 작업 컬럼: 셀 경계 안에서만 표시(접수일 침범 방지) */
+-    .table-fixed-header td.th-actions {
+-        overflow: hidden !important;
+-        white-space: nowrap;
+-    }
+-
+-    /* 특정 컬럼은 줄바꿈 허용 (옵션, 메모 등) */
+-    .table-fixed-header td.options-cell,
+-    .table-fixed-header td.notes-cell {
+-        white-space: normal;
+-        word-wrap: break-word;
+-    }
+-
+-    /* 테이블 헤더의 div 요소도 가운데 정렬 */
+-    .table-fixed-header th div {
+-        text-align: center;
+-    }
+-
+-    /* 전화번호 셀 스타일 */
+-    td.th-phone {
+-        white-space: nowrap;
+-    }
+-
+-    /* 옵션 관련 스타일 */
+-    .options-cell,
+-    .notes-cell {
+-        position: relative;
+-        overflow: visible !important;
+-    }
+-
+-    .options-cell {
+-        width: 300px !important;
+-        max-width: 400px !important;
+-    }
+-
+-    .notes-cell {
+-        width: 350px !important;
+-        /* 비고 너비 증가 */
+-        max-width: 400px !important;
+-        font-size: 1rem !important;
+-        /* 폰트 사이즈 증가 */
+-    }
+-
+-    /* 비고 셀 내부의 모든 텍스트 */
+-    .notes-cell * {
+-        font-size: 1rem !important;
+-    }
+-
+-    /* 옵션/비고 펼침 시 같은 행 내에서만 위에 표시, 헤더에는 겹치지 않음 */
+-    .options-cell.expanded,
+-    .notes-cell.expanded {
+-        z-index: 1;
+-        position: relative;
+-    }
+-
+-    .options-summary-container,
+-    .notes-summary-container {
+-        display: flex;
+-        align-items: center;
+-        gap: 6px;
+-        width: 100%;
+-    }
+-
+-    /* 온라인 옵션 요약 상세: \n 을 HTML <br> 대신 CSS 줄바꿈으로 표시 (P0-20) */
+-    .options-online-summary {
+-        white-space: pre-line;
+-    }
+-
+-    /* 옵션 요약만 적용 */
+-    .options-summary {
+-        flex-grow: 1;
+-        overflow: hidden;
+-        text-overflow: ellipsis;
+-        white-space: nowrap;
+-        /* 줄바꿈 방지 - 한 줄만 표시 */
+-        padding: 4px 6px;
+-        background-color: #f8f9fa;
+-        border-radius: 4px;
+-        font-size: 0.9rem;
+-        color: #495057;
+-    }
+-
+-    /* 비고 요약 박스 - 구체적 선택자로 우선순위 높임 */
+-    .notes-summary-container .notes-summary,
+-    span.notes-summary {
+-        flex-grow: 1;
+-        background-color: #fff3cd !important;
+-        border: 1px solid #ffc107 !important;
+-        font-size: 1rem !important;
+-        /* 텍스트 크기 */
+-        line-height: 1.5 !important;
+-        /* 줄간격 증가 */
+-        padding: 8px 10px !important;
+-        /* 패딩 증가로 높이 확보 */
+-        display: block !important;
+-        width: 100% !important;
+-        /* 컨테이너 너비에 맞게 확장 */
+-        box-sizing: border-box !important;
+-
+-        /* 한 줄만 표시 - 중요! */
+-        white-space: nowrap !important;
+-        overflow: hidden !important;
+-        text-overflow: ellipsis !important;
+-        height: auto !important;
+-        /* 자동 높이 - 1줄이 완전히 보이도록 */
+-    }
+-
+-    /* 비고 요약 내부 텍스트 */
+-    .notes-summary * {
+-        font-size: 1rem !important;
+-    }
+-
+-    .options-full-content,
+-    .notes-full-content {
+-        display: none;
+-        white-space: normal;
+-        word-break: break-word;
+-        padding: 12px;
+-        border: 1px solid #dee2e6;
+-        background-color: #ffffff;
+-        margin-top: 8px;
+-        border-radius: 6px;
+-        min-width: 300px;
+-        max-width: 500px;
+-        max-height: 200px;
+-        overflow-y: auto;
+-        line-height: 1.5;
+-        font-size: 0.9rem;
+-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+-        position: relative;
+-        z-index: 1;
+-    }
+-
+-    .notes-full-content {
+-        background-color: #fffbf0;
+-        border-color: #ffc107;
+-        font-size: 1rem !important;
+-        /* 비고 요약과 동일한 폰트 사이즈 */
+-        line-height: 1.5 !important;
+-    }
+-
+-    /* 비고 전체 내용 내부 텍스트 */
+-    .notes-full-content * {
+-        font-size: 1rem !important;
+-    }
+-
+-    /* 비고 전체 내용 텍스트 */
+-    .notes-content-text {
+-        white-space: pre-wrap;
+-        word-break: break-all;
+-        font-size: 1rem !important;
+-        line-height: 1.5;
+-    }
+-
+-    /* 옵션 + / 비고 꺾쇠 버튼: 스크롤 시 헤더 위로 겹치지 않도록 z-index 0 */
+-    .toggle-options,
+-    .toggle-notes {
+-        flex-shrink: 0;
+-        padding: 6px 8px !important;
+-        line-height: 1.2 !important;
+-        font-size: 0.85rem !important;
+-        border-radius: 4px !important;
+-        position: relative;
+-        z-index: 0 !important;
+-        cursor: pointer !important;
+-        pointer-events: auto !important;
+-        display: flex !important;
+-        align-items: center !important;
+-        justify-content: center !important;
+-        min-height: 28px !important;
+-    }
+-
+-    /* 비고 토글 버튼 - 구체적 선택자 */
+-    button.toggle-notes,
+-    .notes-summary-container button.toggle-notes {
+-        background-color: #ffc107 !important;
+-        color: #000 !important;
+-        border: 1px solid #ffc107 !important;
+-        padding: 6px 8px !important;
+-    }
+-
+-    button.toggle-notes:hover,
+-    .notes-summary-container button.toggle-notes:hover {
+-        background-color: #e0a800 !important;
+-        border-color: #d39e00 !important;
+-    }
+-
+-    .toggle-notes i,
+-    button.toggle-notes i {
+-        font-size: 0.85rem !important;
+-    }
+-
+-    /* 헤더의 전체 토글 버튼 */
+-    #toggle-all-notes {
+-        padding: 2px 6px !important;
+-        font-size: 0.75rem !important;
+-        line-height: 1 !important;
+-    }
+-
+-    #toggle-all-notes i {
+-        font-size: 0.75rem !important;
+-    }
+-
+-    /* 리사이즈 핸들 */
+-    .resize-handle {
+-        position: absolute;
+-        top: 0;
+-        right: -2px;
+-        /* 경계선 위에 위치하도록 조정 */
+-        bottom: 0;
+-        width: 5px;
+-        cursor: col-resize;
+-        z-index: 11;
+-    }
+-
+-    .resize-handle:hover,
+-    .resizing .resize-handle {
+-        /* 핸들 드래그 시 시각적 피드백 강화 */
+-        border-right: 2px solid #0d6efd;
+-        /* 파란색 선으로 표시 */
+-    }
+-
+-    /* 드래그 중 사용자 선택 방지 */
+-    body.resizing {
+-        user-select: none;
+-        -webkit-user-select: none;
+-        -moz-user-select: none;
+-        -ms-user-select: none;
+-    }
+-
+-    /* 컬럼 필터 행: 스크롤 다운 시 고정, 주문건 아래에 그리기 */
+-    .table-fixed-header .column-filter-row th {
+-        position: sticky !important;
+-        top: 38px !important;
+-        z-index: 99 !important;
+-    }
+-
+-    /* 필터 셀 공통 스타일 - 모든 필터 th 동일 */
+-    .column-filter-row th {
+-        padding: 2px 3px;
+-        min-height: 28px;
+-        height: 30px;
+-        vertical-align: middle;
+-        box-sizing: border-box;
+-        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+-        isolation: isolate;
+-        background: #ffffff !important;
+-        border-bottom: 1px solid var(--erp-border, #dee2e6);
+-    }
+-
+-    /* 작업 열 필터 셀: 양옆과 동일한 배경·언더라인·그림자 */
+-    .column-filter-row th.filter-buttons-cell {
+-        background: #ffffff !important;
+-        border-bottom: 1px solid var(--erp-border, #dee2e6) !important;
+-        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04) !important;
+-    }
+-
+-    .column-filter-row input,
+-    .column-filter-row select {
+-        font-size: 0.7rem;
+-        padding: 2px 4px;
+-        width: 100%;
+-        height: 22px;
+-        min-height: 22px;
+-    }
+-
+-    .filter-buttons-cell button,
+-    .filter-buttons-cell a {
+-        font-size: 0.65rem;
+-        padding: 2px 4px;
+-        height: 22px;
+-    }
+-
+-    .customer-name-cell .badge {
+-        font-size: 0.7em;
+-        /* 배지 크기 살짝 줄이기 */
+-        vertical-align: middle;
+-        /* 이름과 수직 정렬 */
+-    }
+-
+-    /* 체크박스 열 스타일 추가 */
+-    .th-select {
+-        padding: 0.5rem;
+-        text-align: center;
+-    }
+-
+-    /* 각 컬럼별 반응형 스타일 */
+-    .th-select {
+-        text-align: center;
+-    }
+-
+-    .th-actions {
+-        text-align: center;
+-    }
+-
+-    /* === 컬럼 가로폭: PC에서만 적용 (모바일은 erp-mobile-card-table 카드 전환) === */
+-    @media (min-width: 993px) {
+-    .th-select,
+-    th.th-select,
+-    td.th-select {
+-        min-width: 44px !important;
+-    }
+-
+-    .th-id,
+-    th.th-id,
+-    td.th-id {
+-        min-width: 90px !important;
+-    }
+-
+-    .th-received-date,
+-    th.th-received-date,
+-    td.th-received-date {
+-        min-width: 100px !important;
+-    }
+-
+-    .th-received-time,
+-    th.th-received-time,
+-    td.th-received-time {
+-        min-width: 80px !important;
+-    }
+-
+-    .th-customer-name,
+-    th.th-customer-name,
+-    td.th-customer-name {
+-        min-width: 110px !important;
+-    }
+-
+-    .th-phone,
+-    th.th-phone,
+-    td.th-phone {
+-        min-width: 120px !important;
+-    }
+-
+-    .th-address,
+-    th.th-address,
+-    td.th-address,
+-    td.td-address {
+-        min-width: 280px !important;
+-    }
+-
+-    .th-product,
+-    th.th-product,
+-    td.th-product {
+-        min-width: 220px !important;
+-        white-space: normal !important;
+-        word-wrap: break-word !important;
+-        word-break: break-word !important;
+-        overflow: visible !important;
+-        text-overflow: clip !important;
+-    }
+-
+-    .th-options,
+-    th.th-options,
+-    td.th-options,
+-    td.options-cell {
+-        min-width: 320px !important;
+-    }
+-
+-    .th-notes,
+-    th.th-notes,
+-    td.th-notes,
+-    td.notes-cell {
+-        min-width: 280px !important;
+-    }
+-
+-    .th-payment-amount,
+-    th.th-payment-amount,
+-    td.td-payment-amount {
+-        min-width: 100px !important;
+-    }
+-
+-    .th-measurement-date,
+-    th.th-measurement-date,
+-    td.td-measurement-date {
+-        min-width: 100px !important;
+-    }
+-
+-    .th-measurement-time,
+-    th.th-measurement-time,
+-    td.th-measurement-time {
+-        min-width: 90px !important;
+-    }
+-
+-    .th-scheduled-date,
+-    th.th-scheduled-date,
+-    td.th-scheduled-date {
+-        min-width: 105px !important;
+-    }
+-
+-    .th-manager-name,
+-    th.th-manager-name,
+-    td.th-manager-name {
+-        min-width: 85px !important;
+-    }
+-
+-    .th-status,
+-    th.th-status,
+-    td.th-status {
+-        min-width: 80px !important;
+-    }
+-
+-    /* 작업 컬럼: 수정·삭제 아이콘 두 개만 딱 들어가는 최소 폭 */
+-    .th-actions,
+-    th.th-actions,
+-    td.th-actions {
+-        width: 72px !important;
+-        min-width: 72px !important;
+-        max-width: 72px !important;
+-        vertical-align: middle !important;
+-        box-sizing: border-box !important;
+-    }
+-
+-    .table-fixed-header tbody td.th-actions {
+-        padding: 4px !important;
+-        overflow: hidden !important;
+-    }
+-
+-    .table-fixed-header thead th.th-actions {
+-        vertical-align: middle !important;
+-        line-height: 1.2 !important;
+-    }
+-
+-    .th-actions .btn-group {
+-        display: inline-flex;
+-        flex-wrap: nowrap;
+-        gap: 6px;
+-        max-width: 100%;
+-        justify-content: center;
+-    }
+-
+-    .th-actions .btn-group .btn {
+-        padding: 4px 3px !important;
+-        font-size: 0.8rem !important;
+-        min-width: 0 !important;
+-        width: auto !important;
+-        min-height: 26px !important;
+-        display: inline-flex !important;
+-        align-items: center !important;
+-        justify-content: center !important;
+-        box-sizing: border-box !important;
+-        flex-shrink: 0 !important;
+-    }
+-
+-    .th-actions .btn-group .btn i {
+-        margin: 0 !important;
+-    }
+-    }
+-
+-    /* 모바일: 상단 헤더/툴바 터치 44px 및 스택 */
+-    @media (max-width: 992px) {
+-        .order-list-page-header {
+-            flex-wrap: wrap;
+-            gap: 0.75rem;
+-        }
+-        .order-list-page-header__actions {
+-            width: 100%;
+-            display: flex;
+-            flex-wrap: wrap;
+-            gap: 0.5rem;
+-        }
+-        .order-list-page-header__actions .erp-pro-btn {
+-            min-height: 44px;
+-            flex: 1 1 auto;
+-        }
+-        .order-list-toolbar {
+-            flex-direction: column;
+-            align-items: stretch;
+-            gap: 0.75rem;
+-        }
+-        .order-list-toolbar .order-list-search input,
+-        .order-list-toolbar .order-list-search button,
+-        .order-list-toolbar .erp-pro-btn,
+-        .order-list-toolbar .form-control,
+-        .order-list-toolbar .form-select {
+-            min-height: 44px;
+-        }
+-    }
+-
+-    /* 고객명 셀 truncate 완화 (컬럼 폭으로 더 보이게) */
+-    .customer-name-cell .text-truncate {
+-        max-width: none !important;
+-    }
+-
+-    /* 보라색 뱃지 */
+-    .bg-purple {
+-        background-color: #9b59b6 !important;
+-        color: #fff !important;
+-        border: 1px solid #7d3c98 !important;
+-    }
+-
+-    /* 행 클릭 선택 관련 스타일 */
+-    tbody tr {
+-        transition: background-color 0.2s ease;
+-    }
+-
+-    tbody tr:hover {
+-        background-color: #f8f9fa !important;
+-    }
+-
+-    tbody tr.selected {
+-        background-color: #e3f2fd !important;
+-    }
+-
+-    /* 네이버 수집 인박스 스트립 (T14-A) — 대기>0 일 때만 렌더 */
+-    .naver-inbox-strip {
+-        display: flex;
+-        align-items: center;
+-        gap: 12px;
+-        background-color: #e4f6ec;
+-        border: 1px solid #059a54;
+-        border-radius: 10px;
+-        padding: 9px 16px;
+-        margin-bottom: 12px;
+-    }
+-
+-    .naver-inbox-strip__count {
+-        font-size: calc(19px * var(--foms-fs, 1));
+-        font-weight: 800;
+-        color: #059a54;
+-    }
+-
+-    .naver-inbox-strip__text {
+-        flex: 1;
+-        min-width: 0;
+-    }
+-
+-    .naver-inbox-strip__title {
+-        font-weight: 700;
+-        font-size: calc(13.5px * var(--foms-fs, 1));
+-    }
+-
+-    .naver-inbox-strip__sub {
+-        font-size: calc(12px * var(--foms-fs, 1));
+-        color: #475569;
+-    }
+-
+-    .naver-inbox-strip__btn {
+-        white-space: nowrap;
+-    }
+-</style>
+ {% endblock %}
+ 
+ {% block content %}
++<link rel="stylesheet" href="{{ asset_url('dist/order-list.css') }}">
+ {% from 'partials/shared/channel_mark.html' import channel_mark %}
+ {% from 'partials/shared/channel_mark.html' import partner_mark %}
+ <div class="erp-pro order-list-container">
+diff --git a/frontend/order_list/page/columns.css b/frontend/order_list/page/columns.css
+new file mode 100644
+index 000000000..a870d277d
+--- /dev/null
++++ b/frontend/order_list/page/columns.css
+@@ -0,0 +1,144 @@
++/* 주문 목록 표의 열: 글이 잘리지 않을 만큼 너비를 잡고, 넘치면 가로로 민다. */
++
++:where(.order-list-container) .order-list-table-container .th-select {
++  min-width: 44px;
++  text-align: center;
++}
++
++:where(.order-list-container) .order-list-table-container .th-id {
++  min-width: 90px;
++}
++
++:where(.order-list-container) .order-list-table-container .th-received-date {
++  min-width: 100px;
++}
++
++:where(.order-list-container) .order-list-table-container .th-received-time {
++  min-width: 80px;
++}
++
++:where(.order-list-container) .order-list-table-container .th-customer-name {
++  min-width: 110px;
++}
++
++:where(.order-list-container) .order-list-table-container .th-phone {
++  min-width: 120px;
++}
++
++/* 주소는 한 줄로 보이고 600px 에서 자른다. 자른 주소는 마우스를 올리면 모두 보인다. */
++:where(.order-list-container) .order-list-table-container .th-address {
++  min-width: 280px;
++}
++
++:where(.order-list-container) .order-list-table-container td.td-address {
++  max-width: 600px;
++}
++
++:where(.order-list-container) .order-list-table-container .th-product {
++  min-width: 220px;
++  white-space: normal;
++  overflow-wrap: break-word;
++  word-break: break-word;
++}
++
++@media (min-width: 993px) {
++  :where(.order-list-container) .order-list-table-container .th-product {
++    overflow: visible;
++    text-overflow: clip;
++  }
++}
++
++:where(.order-list-container) .order-list-table-container .th-options {
++  min-width: 320px;
++}
++
++:where(.order-list-container) .order-list-table-container .th-notes {
++  min-width: 280px;
++}
++
++:where(.order-list-container) .order-list-table-container .th-payment-amount,
++:where(.order-list-container) .order-list-table-container .td-payment-amount,
++:where(.order-list-container) .order-list-table-container .th-measurement-date,
++:where(.order-list-container) .order-list-table-container .td-measurement-date {
++  min-width: 100px;
++}
++
++:where(.order-list-container) .order-list-table-container .th-measurement-time {
++  min-width: 90px;
++}
++
++:where(.order-list-container) .order-list-table-container .th-scheduled-date {
++  min-width: 105px;
++}
++
++:where(.order-list-container) .order-list-table-container .th-manager-name {
++  min-width: 85px;
++}
++
++:where(.order-list-container) .order-list-table-container .th-status {
++  min-width: 80px;
++}
++
++/* 고객명: 이름만 100px 에서 자르고, 뒤에 붙는 표시는 자르지도 아래로 내리지도 않는다.
++   줄 전체의 너비를 막으면 표시가 자리를 다 차지해 이름이 한 글자도 안 보인다. */
++:where(.order-list-container) .erp-customer-name-wrap {
++  max-width: none;
++  min-width: 0;
++}
++
++:where(.order-list-container) .customer-name-cell .erp-customer-name-text {
++  max-width: none;
++  min-width: 0;
++}
++
++:where(.order-list-container) .customer-name-cell .badge {
++  vertical-align: middle;
++}
++
++/* 라홈 주문 표시 */
++.order-list-container .erp-lahom-logo {
++  height: 1.25em;
++  width: auto;
++  vertical-align: middle;
++  flex-shrink: 0;
++}
++
++/* 작업: 수정 · 삭제 단추 두 개가 딱 들어가는 너비로 묶어 옆의 접수일을 덮지 않게 한다. */
++:where(.order-list-container) .order-list-table-container .th-actions {
++  width: 72px;
++  min-width: 72px;
++  max-width: 72px;
++  box-sizing: border-box;
++  text-align: center;
++  vertical-align: middle;
++}
++
++:where(.order-list-container) .order-list-table-container td.th-actions {
++  padding: 4px;
++  overflow: hidden;
++}
++
++:where(.order-list-container) .order-list-table-container .th-actions .btn-group {
++  display: inline-flex;
++  flex-wrap: nowrap;
++  gap: 6px;
++  max-width: 100%;
++  justify-content: center;
++}
++
++:where(.order-list-container) .order-list-table-container .th-actions .btn-group .btn {
++  display: inline-flex;
++  flex-shrink: 0;
++  align-items: center;
++  justify-content: center;
++  box-sizing: border-box;
++  width: auto;
++  min-width: 32px;
++  min-height: 32px;
++  padding: 4px 6px !important;
++  font-size: 0.875rem;
++}
++
++:where(.order-list-container) .order-list-table-container .th-actions .btn-group .btn i {
++  margin: 0;
++}
+diff --git a/frontend/order_list/page/long-text.css b/frontend/order_list/page/long-text.css
+new file mode 100644
+index 000000000..678cfecb2
+--- /dev/null
++++ b/frontend/order_list/page/long-text.css
+@@ -0,0 +1,154 @@
++/* 주문 목록의 옵션 · 비고 칸: 한 줄로 줄여 보이고, 단추를 누르면 아래에 모두 펼친다. */
++
++:where(.order-list-container) .options-cell,
++:where(.order-list-container) .notes-cell {
++  max-width: 400px;
++}
++
++:where(.order-list-container) .options-cell {
++  width: 300px;
++}
++
++:where(.order-list-container) .notes-cell {
++  width: 350px;
++}
++
++:where(.order-list-container) .table-fixed-header td.options-cell,
++:where(.order-list-container) .table-fixed-header td.notes-cell {
++  overflow: visible;
++  white-space: normal;
++  overflow-wrap: break-word;
++}
++
++/* 비고 칸의 글은 배지까지 모두 16px 다. */
++:where(.order-list-container) .order-list-table-container .table-fixed-header .notes-cell,
++:where(.order-list-container) .order-list-table-container .table-fixed-header .notes-cell * {
++  font-size: 1rem;
++}
++
++:where(.order-list-container) .options-summary-container,
++:where(.order-list-container) .notes-summary-container {
++  display: flex;
++  align-items: center;
++  gap: 6px;
++  width: 100%;
++}
++
++/* 온라인에서 고른 옵션은 받은 글의 줄바꿈을 그대로 보인다. */
++:where(.order-list-container) .options-online-summary {
++  white-space: pre-line;
++}
++
++:where(.order-list-container) .options-summary {
++  flex-grow: 1;
++  overflow: hidden;
++  text-overflow: ellipsis;
++  white-space: nowrap;
++  padding: 4px 6px;
++  background-color: #f8f9fa;
++  border-radius: 4px;
++  font-size: 0.9rem;
++  color: #495057;
++}
++
++:where(.order-list-container) .notes-summary {
++  display: block !important;
++  flex-grow: 1;
++  box-sizing: border-box;
++  width: 100%;
++  height: auto;
++  padding: 8px 10px;
++  overflow: hidden;
++  text-overflow: ellipsis;
++  white-space: nowrap;
++  line-height: 1.5;
++  background-color: #fff3cd;
++  border: 1px solid #ffc107;
++}
++
++/* 펼친 글 */
++:where(.order-list-container) .options-full-content,
++:where(.order-list-container) .notes-full-content {
++  position: relative;
++  z-index: 1;
++  display: none;
++  min-width: 300px;
++  max-width: 500px;
++  max-height: 200px;
++  margin-top: 8px;
++  padding: 12px;
++  overflow-y: auto;
++  white-space: normal;
++  word-break: break-word;
++  line-height: 1.5;
++  font-size: 0.9rem;
++  background-color: #ffffff;
++  border: 1px solid #dee2e6;
++  border-radius: 6px;
++  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
++}
++
++:where(.order-list-container) .notes-full-content {
++  background-color: #fffbf0;
++  border-color: #ffc107;
++}
++
++:where(.order-list-container) .notes-content-text {
++  white-space: pre-wrap;
++  word-break: break-all;
++  line-height: 1.5;
++}
++
++/* 펼치고 접는 단추 */
++:where(.order-list-container) .toggle-options,
++:where(.order-list-container) .toggle-notes {
++  position: relative;
++  z-index: 0;
++  display: flex;
++  flex-shrink: 0;
++  align-items: center;
++  justify-content: center;
++  min-width: 32px;
++  min-height: 28px;
++  padding: 6px 8px !important;
++  line-height: 1.2;
++  font-size: 0.85rem;
++  border-radius: 4px !important;
++  cursor: pointer;
++  pointer-events: auto;
++}
++
++:where(.order-list-container) .order-list-table-container .table-fixed-header button.toggle-notes,
++:where(.order-list-container) .order-list-table-container .table-fixed-header button.toggle-notes i {
++  font-size: 0.85rem;
++}
++
++:where(.order-list-container) button.toggle-notes {
++  background-color: #ffc107;
++  color: #000;
++  border: 1px solid #ffc107;
++}
++
++:where(.order-list-container) button.toggle-notes:hover {
++  background-color: #e0a800;
++  border-color: #d39e00;
++}
++
++/* 머리 줄에서 한꺼번에 펼치고 접는 단추 */
++:where(.order-list-container) #toggle-all-options,
++:where(.order-list-container) #toggle-all-notes {
++  display: inline-flex;
++  align-items: center;
++  justify-content: center;
++  min-width: 32px;
++  min-height: 32px;
++}
++
++:where(.order-list-container) #toggle-all-notes {
++  padding: 2px 6px !important;
++  line-height: 1;
++}
++
++:where(.order-list-container) #toggle-all-notes i {
++  font-size: 0.75rem;
++}
+diff --git a/frontend/order_list/page/table.css b/frontend/order_list/page/table.css
+new file mode 100644
+index 000000000..a3075906d
+--- /dev/null
++++ b/frontend/order_list/page/table.css
+@@ -0,0 +1,200 @@
++/* 주문 목록 표의 틀: 상자 안에서 가로 · 세로로 밀고, 머리 줄과 거르기 줄은 위에 붙어 있다. */
++
++:where(.order-list-container) .order-list-table-container {
++  background: var(--erp-bg-card);
++  border-radius: var(--erp-radius-lg);
++  border: 1px solid var(--erp-border-light);
++  overflow: hidden;
++  max-width: 100%;
++}
++
++:where(.order-list-container) .order-list-table-container .table-fixed-header {
++  position: relative;
++  max-height: calc(calc(100vh / var(--foms-ui-zoom, 1)) - 280px);
++  overflow: auto;
++  -webkit-overflow-scrolling: touch;
++  border-bottom: none;
++  isolation: isolate;
++}
++
++/* PC 표: 가로 막대가 화면 안에 들어오게 400px 를 빼되, 낮은 화면에서도 줄이 몇 개는 보이게 320px 는 남긴다.
++   표가 상자 안에서 움직이므로 화면 전체는 내용만큼만 높인다. 더 좁은 화면은 카드 목록이다. */
++@media (min-width: 993px) {
++  :where(.order-list-container) .order-list-table-container .table-fixed-header {
++    max-height: max(320px, calc(calc(100vh / var(--foms-ui-zoom, 1)) - 400px));
++  }
++
++  .erp-pro.order-list-container {
++    min-height: 0;
++  }
++}
++
++@media (max-width: 576px) {
++  :where(.order-list-container) .order-list-table-container .table-fixed-header {
++    max-height: calc(calc(100vh / var(--foms-ui-zoom, 1)) - 320px);
++  }
++}
++
++:where(.order-list-container) .order-list-table-container .table {
++  min-width: 100%;
++  margin-bottom: 0;
++  font-size: var(--erp-font-size-sm);
++  table-layout: auto;
++  border-collapse: separate;
++  border-spacing: 0;
++}
++
++/* 머리 줄과 거르기 줄에 함께 걸리는 모양 */
++:where(.order-list-container) .order-list-table-container thead th {
++  position: sticky;
++  top: 0;
++  z-index: 100;
++  isolation: isolate;
++  overflow: hidden;
++  background: #f8f9fa !important;
++  box-shadow: 0 1px 0 #dee2e6;
++  box-sizing: border-box;
++  min-height: 38px;
++  font-weight: 600;
++  line-height: 1.2;
++  color: var(--erp-text-primary);
++  white-space: nowrap;
++  text-align: center;
++  vertical-align: middle;
++}
++
++/* 머리 줄은 38px 다. 거르기 줄이 38px 아래에 붙으므로 둘을 함께 바꾼다. */
++:where(.order-list-container) .order-list-table-container .table-fixed-header thead > tr:first-child > th {
++  padding: 3px var(--erp-space-md) !important;
++  height: 38px;
++}
++
++/* 값이 왼쪽에서 시작하므로 머리글도 왼쪽에 맞춘다. 고르기 칸과 작업 칸만 가운데다. */
++:where(.order-list-container) .order-list-table-container .table-fixed-header thead > tr:first-child > th:not(.th-select):not(.th-actions) {
++  text-align: left;
++}
++
++:where(.order-list-container) .order-list-table-container thead th.th-actions {
++  z-index: 101;
++}
++
++/* 열 너비를 끄는 손잡이 */
++:where(.order-list-container) .resize-handle {
++  position: absolute;
++  top: 0;
++  right: -2px;
++  bottom: 0;
++  width: 5px;
++  cursor: col-resize;
++  z-index: 11;
++}
++
++:where(.order-list-container) .resize-handle:hover,
++.resizing :where(.order-list-container) .resize-handle,
++:where(.order-list-container) .resizing .resize-handle {
++  border-right: 2px solid #0d6efd;
++}
++
++/* 너비를 끄는 동안 글자가 골라지지 않게 한다. */
++body.resizing:where(:has(.order-list-container)) {
++  -webkit-user-select: none;
++  user-select: none;
++}
++
++/* 거르기 줄 */
++:where(.order-list-container) .order-list-table-container .column-filter-row th {
++  top: 38px;
++  z-index: 99;
++  isolation: isolate;
++  box-sizing: border-box;
++  height: 34px;
++  min-height: 34px;
++  vertical-align: middle;
++  background: #ffffff !important;
++  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
++}
++
++:where(.order-list-container) .order-list-table-container .table-fixed-header .column-filter-row > th {
++  padding: 2px 3px !important;
++}
++
++:where(.order-list-container) .order-list-table-container .column-filter-row th.filter-buttons-cell {
++  border-bottom: 1px solid var(--erp-border) !important;
++}
++
++:where(.order-list-container) .order-list-table-container .column-filter-row input,
++:where(.order-list-container) .order-list-table-container .column-filter-row select {
++  width: 100%;
++  height: 32px;
++  min-height: 32px;
++  border: 1px solid var(--erp-border);
++  border-radius: var(--erp-radius-sm);
++  background: var(--erp-bg-sidebar);
++  color: var(--erp-text-primary);
++}
++
++:where(.order-list-container) .order-list-table-container .table-fixed-header .column-filter-row .form-control.column-filter,
++:where(.order-list-container) .order-list-table-container .table-fixed-header .column-filter-row .form-select.column-filter {
++  padding: 4px 8px !important;
++  font-size: 0.875rem !important;
++  line-height: 1.3;
++}
++
++/* 고르는 칸은 오른쪽 화살표 자리를 남긴다. */
++:where(.order-list-container) .order-list-table-container .table-fixed-header .column-filter-row .form-select.column-filter {
++  padding-right: 26px !important;
++  background-position: right 6px center;
++}
++
++:where(.order-list-container) .order-list-table-container .column-filter-row input:focus,
++:where(.order-list-container) .order-list-table-container .column-filter-row select:focus {
++  outline: none;
++  border-color: var(--erp-primary);
++  background: var(--erp-bg-card);
++}
++
++/* 주문 줄: 위에 붙은 머리 줄 아래로 지나가게 층을 맨 밑에 둔다. */
++:where(.order-list-container) .order-list-table-container tbody tr {
++  position: relative;
++  z-index: 0;
++  transition: background var(--erp-transition-fast);
++}
++
++:where(.order-list-container) .order-list-table-container tbody tr:hover {
++  background: var(--erp-bg-hover) !important;
++}
++
++:where(.order-list-container) .order-list-table-container tbody tr.selected {
++  background: var(--erp-primary-bg) !important;
++}
++
++:where(.order-list-container) .order-list-table-container tbody td {
++  position: relative;
++  z-index: 0;
++  padding: var(--erp-space-sm) var(--erp-space-md);
++  vertical-align: middle;
++  border-bottom: 1px solid var(--erp-border-light);
++}
++
++:where(.order-list-container) .table-fixed-header td {
++  overflow: hidden;
++  text-overflow: ellipsis;
++  white-space: nowrap;
++}
++
++:where(.order-list-container) .order-list-table-container tbody .badge {
++  font-size: 0.75rem;
++}
++
++:where(.order-list-container) .bg-purple {
++  background-color: #9b59b6;
++  color: #fff !important;
++  border: 1px solid #7d3c98;
++}
++
++@media (prefers-reduced-motion: reduce) {
++  .order-list-container * {
++    animation: none !important;
++    transition: none !important;
++  }
++}
+diff --git a/frontend/order_list/page/toolbar.css b/frontend/order_list/page/toolbar.css
+new file mode 100644
+index 000000000..06266c4c4
+--- /dev/null
++++ b/frontend/order_list/page/toolbar.css
+@@ -0,0 +1,235 @@
++/* 주문 목록의 위쪽: 네이버 새 수집 띠 · 화면 머리 · 도구바(일괄 작업, 검색, 거르기). */
++
++/* 네이버 새 수집 띠: 확인을 기다리는 것이 있을 때만 나온다. */
++:where(.order-list-container) .naver-inbox-strip {
++  display: flex;
++  align-items: center;
++  gap: 12px;
++  background-color: #e4f6ec;
++  border: 1px solid #059a54;
++  border-radius: 10px;
++  padding: 9px 16px;
++  margin-bottom: 12px;
++}
++
++:where(.order-list-container) .naver-inbox-strip__count {
++  font-size: calc(19px * var(--foms-fs, 1));
++  font-weight: 800;
++  color: #059a54;
++}
++
++:where(.order-list-container) .naver-inbox-strip__text {
++  flex: 1;
++  min-width: 0;
++}
++
++:where(.order-list-container) .naver-inbox-strip__title {
++  font-weight: 700;
++  font-size: calc(13.5px * var(--foms-fs, 1));
++}
++
++:where(.order-list-container) .naver-inbox-strip__sub {
++  font-size: calc(12px * var(--foms-fs, 1));
++  color: #475569;
++}
++
++:where(.order-list-container) .naver-inbox-strip__btn {
++  white-space: nowrap;
++}
++
++/* 화면 머리 */
++:where(.order-list-container) .order-list-page-header {
++  display: flex;
++  justify-content: space-between;
++  align-items: center;
++  padding: var(--erp-space-md) var(--erp-space-lg);
++  background: var(--erp-bg-card);
++  border-bottom: 1px solid var(--erp-border);
++  margin-bottom: var(--erp-space-md);
++}
++
++:where(.order-list-container) .order-list-page-header__title {
++  display: flex;
++  align-items: center;
++  gap: var(--erp-space-sm);
++  font-size: var(--erp-font-size-xl);
++  font-weight: 600;
++  color: var(--erp-text-primary);
++  margin: 0;
++}
++
++:where(.order-list-container) .order-list-page-header__title i {
++  color: var(--erp-primary);
++}
++
++:where(.order-list-container) .order-list-page-header__actions {
++  display: flex;
++  gap: var(--erp-space-sm);
++  flex-wrap: wrap;
++}
++
++/* 도구바: 화면을 내려도 위에 붙어 있다. */
++:where(.order-list-container) .order-list-toolbar {
++  display: flex;
++  justify-content: space-between;
++  align-items: center;
++  gap: var(--erp-space-md);
++  padding: var(--erp-space-sm) var(--erp-space-md);
++  background: var(--erp-bg-card);
++  border-radius: var(--erp-radius-lg);
++  border: 1px solid var(--erp-border-light);
++  margin-bottom: var(--erp-space-md);
++  flex-wrap: wrap;
++  position: sticky;
++  top: 0;
++  z-index: 100;
++  box-shadow: var(--erp-shadow-sm);
++}
++
++/* 일괄 작업 */
++:where(.order-list-container) .order-list-bulk-actions {
++  display: flex;
++  align-items: center;
++  gap: var(--erp-space-sm);
++  flex-wrap: wrap;
++}
++
++:where(.order-list-container) .order-list-bulk-actions__label {
++  font-size: var(--erp-font-size-sm);
++  font-weight: 500;
++  color: var(--erp-text-secondary);
++  white-space: nowrap;
++}
++
++:where(.order-list-container) .order-list-bulk-actions select,
++:where(.order-list-container) .order-list-bulk-actions input {
++  padding: var(--erp-space-xs) var(--erp-space-sm);
++  font-size: var(--erp-font-size-sm);
++  border: 1px solid var(--erp-border);
++  border-radius: var(--erp-radius);
++  background: var(--erp-bg-card);
++  color: var(--erp-text-primary);
++  min-height: 34px;
++}
++
++:where(.order-list-container) .order-list-bulk-actions select:focus,
++:where(.order-list-container) .order-list-bulk-actions input:focus {
++  outline: none;
++  border-color: var(--erp-primary);
++  box-shadow: 0 0 0 2px var(--erp-primary-bg);
++}
++
++/* 검색 */
++:where(.order-list-container) .order-list-search {
++  display: flex;
++  align-items: center;
++  gap: var(--erp-space-xs);
++  flex: 1;
++  max-width: 320px;
++}
++
++:where(.order-list-container) .order-list-search input {
++  flex: 1;
++  padding: var(--erp-space-xs) var(--erp-space-md);
++  font-size: var(--erp-font-size-sm);
++  border: 1px solid var(--erp-border);
++  border-radius: var(--erp-radius);
++  background: var(--erp-bg-sidebar);
++  color: var(--erp-text-primary);
++  min-height: 36px;
++  transition: all var(--erp-transition-fast);
++}
++
++:where(.order-list-container) .order-list-search input:focus {
++  outline: none;
++  border-color: var(--erp-primary);
++  background: var(--erp-bg-card);
++  box-shadow: 0 0 0 2px var(--erp-primary-bg);
++}
++
++:where(.order-list-container) .order-list-search input::placeholder {
++  color: var(--erp-text-muted);
++}
++
++/* 마우스를 쓰는 PC 에서는 돋보기 단추를 옆의 입력칸과 같은 36px 로 맞춘다. */
++@media (min-width: 992px) and (hover: hover) and (pointer: fine) {
++  :where(.order-list-container) .order-list-search .erp-pro-btn {
++    min-width: 36px;
++    min-height: 36px;
++  }
++}
++
++:where(.order-list-container) .order-list-filter-actions {
++  display: flex;
++  align-items: center;
++  gap: var(--erp-space-xs);
++}
++
++:where(.order-list-container) .order-list-filter-actions a {
++  text-decoration: none;
++}
++
++/* 좁은 화면: 머리와 도구바를 세로로 쌓고, 손가락으로 누르기 쉽게 44px 로 키운다. */
++@media (max-width: 992px) {
++  :where(.order-list-container) .order-list-page-header {
++    flex-flow: column wrap;
++    align-items: flex-start;
++    gap: 0.75rem;
++  }
++
++  :where(.order-list-container) .order-list-page-header__actions {
++    width: 100%;
++    gap: 0.5rem;
++  }
++
++  :where(.order-list-container) .order-list-page-header__actions .erp-pro-btn {
++    flex: 1 1 auto;
++    justify-content: center;
++    min-height: 44px;
++  }
++
++  :where(.order-list-container) .order-list-toolbar {
++    flex-direction: column;
++    align-items: stretch;
++    gap: 0.75rem;
++  }
++
++  :where(.order-list-container) .order-list-bulk-actions {
++    justify-content: flex-start;
++  }
++
++  :where(.order-list-container) .order-list-search {
++    max-width: none;
++  }
++
++  :where(.order-list-container) .order-list-toolbar .order-list-search input,
++  :where(.order-list-container) .order-list-toolbar .order-list-search button,
++  :where(.order-list-container) .order-list-toolbar .erp-pro-btn {
++    min-height: 44px;
++  }
++}
++
++@media (max-width: 576px) {
++  :where(.order-list-container) .order-list-page-header {
++    padding: var(--erp-space-sm) var(--erp-space-md);
++  }
++
++  :where(.order-list-container) .order-list-page-header__title {
++    font-size: var(--erp-font-size-base);
++  }
++
++  :where(.order-list-container) .order-list-toolbar {
++    padding: var(--erp-space-sm);
++  }
++
++  :where(.order-list-container) .order-list-bulk-actions select,
++  :where(.order-list-container) .order-list-bulk-actions input {
++    font-size: 0.875rem;
++    min-height: 36px;
++    padding: var(--erp-space-xs);
++  }
++
++  :where(.order-list-container) .order-list-bulk-actions__label {
++    font-size: var(--erp-font-size-xs);
++  }
++}
