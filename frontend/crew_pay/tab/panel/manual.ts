@@ -3,7 +3,8 @@
 import { add, chip, make, orderLink } from '../dom';
 import { canWrite } from '../state';
 import type { Tab } from '../state';
-import type { ManualLine, Person } from '../types';
+import type { ManualLine } from '../line-types';
+import type { Person } from '../types';
 import { unitsExact, won } from '../words';
 import { editedNote } from './edited';
 import { askDrop } from './manual-dialog';

@@ -1,7 +1,7 @@
 /** 줄마다 누가 언제 무엇을 고쳤는지 보이는 작은 글. */
 
 import { add, make } from '../dom';
-import type { EditRecord } from '../types';
+import type { EditRecord } from '../line-types';
 import { shortDay } from '../words';
 
 export interface Edit {

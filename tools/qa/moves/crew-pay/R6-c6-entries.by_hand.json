@@ -1,0 +1,154 @@
+{
+  "P.buildFreightBox": {
+    "why": "출발지 줄, 운임표, 계산해 보는 칸을 함수로 나눴다",
+    "test": "tests/frontend/crew_pay/settings-freight.test.ts"
+  },
+  "collectFreight": {
+    "why": "꼴 있는 코드로 썼다. 틀린 칸을 빼고 모으는 것도 같다",
+    "test": "tests/frontend/crew_pay/settings-freight.test.ts"
+  },
+  "explain": {
+    "why": "계산 과정을 적는 글을 함수로 나눴다",
+    "test": "tests/frontend/crew_pay/settings-freight.test.ts"
+  },
+  "schedule": {
+    "why": "FreightPreview.runSoon 이 맡는다. 화면을 떠나면 기다리던 계산을 거둔다",
+    "test": "tests/frontend/crew_pay/settings-freight.test.ts"
+  },
+  "P.runFreightPreview": {
+    "why": "FreightPreview.run 이 맡는다. 보내는 값과 보이는 글은 같다",
+    "test": "tests/frontend/crew_pay/settings-freight.test.ts"
+  },
+  "asRow": {
+    "why": "공용 함수로 줄을 만든다",
+    "test": "tests/frontend/crew_pay/settings-boxes.test.ts"
+  },
+  "asEmpty": {
+    "why": "빈 줄을 넣고 빼는 일을 꼴 있는 코드로 썼다",
+    "test": "tests/frontend/crew_pay/settings-boxes.test.ts"
+  },
+  "P.buildAsBox": {
+    "why": "공용 표 함수를 쓰고 안내 글을 함수로 나눴다",
+    "test": "tests/frontend/crew_pay/settings-boxes.test.ts"
+  },
+  "payNote": {
+    "why": "받는 값의 꼴을 정했다",
+    "test": "tests/frontend/crew_pay/settings-boxes.test.ts"
+  },
+  "accountPick": {
+    "why": "이름이 같은 계정 찾기와 항목 만들기를 함수로 나눴다",
+    "test": "tests/frontend/crew_pay/settings-boxes.test.ts"
+  },
+  "workerRow": {
+    "why": "지급 방식 칸을 함수로 나눴다",
+    "test": "tests/frontend/crew_pay/settings-boxes.test.ts"
+  },
+  "P.buildWorkersBox": {
+    "why": "계정과 이름을 값으로 넘겨받는다",
+    "test": "tests/frontend/crew_pay/settings-boxes.test.ts"
+  },
+  "historyList": {
+    "why": "줄 만들기와 표 그리기를 함수로 나눴다",
+    "test": "tests/frontend/crew_pay/settings-boxes.test.ts"
+  },
+  "S": {
+    "why": "이름공간에서 찾지 않고 kit.ts 의 함수를 바로 가져다 쓴다",
+    "test": "tests/frontend/crew_pay/settings-boxes.test.ts"
+  },
+  "onClick": {
+    "why": "extraBoxes 의 누르기 처리로 옮겼다",
+    "test": "tests/frontend/crew_pay/settings-boxes.test.ts"
+  },
+  "onChange": {
+    "why": "extraBoxes 와 showPayNote 가 맡는다",
+    "test": "tests/frontend/crew_pay/settings-boxes.test.ts"
+  },
+  "P.bindSettingsExtra": {
+    "why": "상자를 만들고 누르기를 받는 함수 extraBoxes 로 모았다",
+    "test": "tests/frontend/crew_pay/settings-boxes.test.ts"
+  },
+  "P.collectSettingsExtra": {
+    "why": "collectFreight, collectOrigin, collectAsItems, collectWorkers 로 나눴다. 보내는 값은 옛것과 견준다",
+    "test": "tests/frontend/crew_pay/settings-boxes.test.ts"
+  },
+  "P.loadCatalog": {
+    "why": "그날 쓰는 단가표 고르기를 함수로 나눴다",
+    "test": "tests/frontend/crew_pay/entries-extra.test.ts"
+  },
+  "dayExtras": {
+    "why": "savedExtras 하나로 합쳤다",
+    "test": "tests/frontend/crew_pay/entries-extra.test.ts"
+  },
+  "lineExtras": {
+    "why": "savedExtras 하나로 합쳤다",
+    "test": "tests/frontend/crew_pay/entries-extra.test.ts"
+  },
+  "logText": {
+    "why": "줄의 글을 만드는 일을 꼴 있는 코드로 썼다",
+    "test": "tests/frontend/crew_pay/entries-extra.test.ts"
+  },
+  "optionText": {
+    "why": "받는 값의 꼴을 정했다",
+    "test": "tests/frontend/crew_pay/entries-extra.test.ts"
+  },
+  "stepper": {
+    "why": "단추 만들기를 함수로 나눴다",
+    "test": "tests/frontend/crew_pay/entries-extra.test.ts"
+  },
+  "P.openExtra": {
+    "why": "창의 칸은 ExtraForm 이 맡고, 보내기는 함수로 나눴다",
+    "test": "tests/frontend/crew_pay/entries-extra.test.ts"
+  },
+  "TITLES": {
+    "why": "고칠 대상의 꼴을 정했다",
+    "test": "tests/frontend/crew_pay/entries-override.test.ts"
+  },
+  "radio": {
+    "why": "공용 함수로 만든다",
+    "test": "tests/frontend/crew_pay/entries-override.test.ts"
+  },
+  "needMoney": {
+    "why": "창이 틀린 칸을 먼저 막아 닿을 수 없는 확인이라 뺐다",
+    "test": "tests/frontend/crew_pay/entries-override.test.ts"
+  },
+  "coInfo": {
+    "why": "FixForm 이 함께 시공한 분을 들고 있는다",
+    "test": "tests/frontend/crew_pay/entries-override.test.ts"
+  },
+  "signed": {
+    "why": "words.ts 의 signed 를 쓴다",
+    "test": "tests/frontend/crew_pay/entries-override.test.ts"
+  },
+  "contextLines": {
+    "why": "받는 값의 꼴을 정했다",
+    "test": "tests/frontend/crew_pay/entries-override.test.ts"
+  },
+  "autoText": {
+    "why": "받는 값의 꼴을 정했다",
+    "test": "tests/frontend/crew_pay/entries-override.test.ts"
+  },
+  "splitStart": {
+    "why": "되짚는 두 갈래를 같은 함수로 확인한다",
+    "test": "tests/frontend/crew_pay/entries-override.test.ts"
+  },
+  "perPerson": {
+    "why": "UnitsFields.perPerson 이 맡는다",
+    "test": "tests/frontend/crew_pay/entries-override.test.ts"
+  },
+  "openFix": {
+    "why": "창의 칸과 미리 보기는 FixForm 이 맡는다. 창이 먼저 막아 닿을 수 없는 확인은 뺐다",
+    "test": "tests/frontend/crew_pay/entries-override.test.ts"
+  },
+  "fixButton": {
+    "why": "단추를 만드는 공용 함수를 쓴다. 클래스는 같다",
+    "test": "tests/frontend/crew_pay/entries-override.test.ts"
+  },
+  "P.lineFixButton": {
+    "why": "줄의 값을 꺼내 openFix 에 넘기는 것은 같다",
+    "test": "tests/frontend/crew_pay/entries-override.test.ts"
+  },
+  "P.dayFixButton": {
+    "why": "운임과 채움의 값을 만드는 일을 함수로 나눴다",
+    "test": "tests/frontend/crew_pay/entries-override.test.ts"
+  }
+}

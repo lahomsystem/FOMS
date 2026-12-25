@@ -3,7 +3,10 @@
 import { stopWhenRemoved } from '../shell/screen';
 import { startScreen } from '../shell/start';
 import { readAddress } from './tab/address';
+import { chartsPart } from './tab/charts/part';
 import { listenToClosing } from './tab/closing/actions';
+import { barPart } from './tab/closing/bar';
+import { filtersPart } from './tab/filters/part';
 import { listenToTable, loadWhenActive } from './tab/screen';
 import { settingsPart } from './tab/settings/part';
 import { createTab } from './tab/state';
@@ -17,7 +20,10 @@ startScreen('[data-foms-settlement-installer-pay]', 'FomsSettleInstallerPay', (r
   listenToClosing(tab);
   tab.parts.table = tablePart(tab);
   tab.parts.totals = totalsPart(tab);
+  tab.parts.charts = chartsPart(tab);
   tab.parts.settings = settingsPart(tab);
+  tab.parts.filters = filtersPart(tab);
+  tab.parts.closing = barPart(tab);
   loadWhenActive(tab);
   stopWhenRemoved(root, tab.stops);
 });

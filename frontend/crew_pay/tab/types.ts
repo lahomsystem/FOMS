@@ -1,5 +1,8 @@
 /** 서버가 주는 답의 모양. 화면 조각이 쓰는 칸만 적는다. */
 
+import type { ExtraLine } from './entries/types';
+import type { Adjustment, Advance, Amount, DayLine, ManualLine, YearMonth } from './line-types';
+
 export type TaxType = 'WITHHOLD_3_3' | 'VAT_10' | 'NONE' | 'UNSET';
 
 /** 하루에 간 현장. 옛 달의 자료에는 글로 들어 있다. */
@@ -21,10 +24,23 @@ export interface Day {
   freight?: Amount;
   extras_total?: Amount;
   total?: Amount;
+  product_amount?: Amount;
   lines?: DayLine[];
   as_lines?: DayLine[];
   /** 직접 넣은 줄. */
   manuals?: ManualLine[];
+  /** 그날 넣은 추가 금액. */
+  extras?: ExtraLine[];
+  /** 그날 가장 먼 현장까지의 거리(km). */
+  far_km?: Amount;
+  /** 하루 최소 자수까지 채운 금액. */
+  fill?: Amount;
+  /** 고치기 전에 자동으로 계산한 금액. */
+  fill_auto?: Amount;
+  freight_auto?: Amount;
+  /** 직접 고친 기록의 번호. 고치지 않았으면 비어 있다. */
+  fill_entry_id?: number | null;
+  freight_entry_id?: number | null;
 }
 
 /** 한 달에 일한 한 사람. */
@@ -46,6 +62,7 @@ export interface Person {
   /** 확인이 필요한 까닭. */
   checks?: string[];
   checked?: boolean;
+  checked_at?: string | null;
   can_check?: boolean;
   /** 확인 끝을 누른 뒤 내용이 바뀌었다. */
   check_stale?: boolean;
@@ -54,10 +71,11 @@ export interface Person {
   paid?: boolean;
   status?: string | null;
   paid_at?: string | null;
+  closed_at?: string | null;
   /** 마감할 때 굳힌 명세의 번호. */
   statement_id?: number | null;
   /** 지난달 조정. */
-  adjustments?: unknown[];
+  adjustments?: Adjustment[];
   /** 이 달에 미리 준 돈. */
   advances?: Advance[];
   advance_total?: Amount;
@@ -67,6 +85,7 @@ export interface Person {
 
 /** 한 달 화면의 답. */
 export interface Month {
+  month?: string;
   closed?: boolean;
   /** 0 이면 단가와 기사님을 아직 한 번도 저장하지 않았다. */
   settings_version?: number;
@@ -93,44 +112,8 @@ export interface YearPerson {
 export interface Year {
   people?: YearPerson[];
   year?: number | string;
-  months?: { month: string; closed?: boolean; total?: Amount }[];
+  months?: YearMonth[];
   summary?: YearSummary;
-}
-
-/** 서버의 숫자 칸. 소수는 글로 오기도 하고, 모르는 값은 비어 온다. */
-type Amount = number | string | null | undefined;
-
-/** 하루에 한 일 한 줄. */
-export interface DayLine {
-  customer_name?: string | null;
-}
-
-export interface ManualLine extends DayLine {
-  units?: Amount;
-  work?: Amount;
-  freight?: Amount;
-  id?: number | null;
-  order_id?: number;
-  item_name?: string;
-  address?: string | null;
-  /** 시공비와 운임을 더한 값. */
-  total?: Amount;
-  record?: EditRecord | null;
-}
-
-/** 누가 언제 왜 고쳤는지. */
-export interface EditRecord {
-  reason?: string | null;
-  created_by?: string | null;
-  created_at?: string | null;
-}
-
-/** 시공비를 미리 준 돈. */
-export interface Advance {
-  id: number;
-  date: string;
-  amount?: Amount;
-  memo?: string | null;
 }
 
 export interface Tax {

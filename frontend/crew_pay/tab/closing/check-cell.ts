@@ -8,7 +8,7 @@ import { actButton, CHECK } from './buttons';
 import { noticesOf, noticeText } from './notices';
 import { isPaid } from './paid';
 
-const CHECK_FIRST = '확인 필요를 먼저 처리해야 누를 수 있습니다.';
+export const CHECK_FIRST = '확인 필요를 먼저 처리해야 누를 수 있습니다.';
 
 function boxTitle({ disabled, checked }: HTMLInputElement): string {
   if (disabled) return CHECK_FIRST;

@@ -3,7 +3,8 @@
 import { request } from '../server';
 import type { RequestFailed } from '../server';
 import type { Tab } from '../state';
-import type { ManualLine, Person } from '../types';
+import type { ManualLine } from '../line-types';
+import type { Person } from '../types';
 import { readDecimal, readWon } from '../words';
 
 export type Key = 'date' | 'order' | 'item' | 'units' | 'work' | 'freight';

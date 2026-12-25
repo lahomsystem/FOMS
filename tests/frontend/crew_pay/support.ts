@@ -15,18 +15,11 @@ import type { Reply, Sent, Server } from '../support/server';
  * 조각을 옮기면 그 줄을 지운다. 다 지워지면 탭 전체를 견주는 것이다.
  */
 const NOT_MOVED = [
-  '[data-settlement-ip-filters]', // filters
-  '[data-settlement-ip-ckhead]', // footbar
-  '.s-ip-tblhead', // close · footbar
-  '[data-settlement-ip-progtxt]', // footbar
-  '[data-settlement-ip-progbar]', // footbar
-  '[data-settlement-ip-view]', // filters
-  '[data-settlement-ip-footbar]', // footbar
-  '[data-settlement-ip-charts-toggle]', // charts
-  '[data-settlement-ip-charts]', // charts
   '[data-settlement-ip-issues]', // issues
   '[data-settlement-ip-panel]', // detail
 ];
+/** 이음 자리에 적기만 하는 시험에서는 거르기 조각이 처음에 스스로 맞추는 칸을 견주지 않는다. */
+const DRAWN_BY_PARTS = ['[data-settlement-ip-filters]', '[data-settlement-ip-view]'];
 /** 아직 옮기지 않은 조각이 탭 틀에 적는 속성. */
 const NOT_MOVED_ATTRIBUTES = ['style']; // detail 의 창 높이
 /** 아직 옮기지 않은 조각이 보내는 요청. */
@@ -98,6 +91,7 @@ export interface Opened {
   server: Server;
   /** 조각을 부른 차례. `watchParts` 일 때만 적힌다. */
   calls: unknown[][];
+  watchParts: boolean;
 }
 
 export interface Setup {
@@ -110,7 +104,7 @@ export interface Setup {
   replies?: Record<string, Reply>;
 }
 
-function openScreen({ search = '', tab = 'installer-pay', isAdmin = false, replies = {} }: Setup): Opened {
+function openScreen({ search = '', tab = 'installer-pay', isAdmin = false, watchParts = false, replies = {} }: Setup): Opened {
   window.history.replaceState({ kept: 1 }, '', START_PATH + search);
   const server = startServer();
   server.on(`GET ${MONTH_API}`, () => good(monthData()));
@@ -120,7 +114,7 @@ function openScreen({ search = '', tab = 'installer-pay', isAdmin = false, repli
   const shell = openShell(TEMPLATE, { tab });
   giveHeadRows(shell);
   need(shell, ROOT).setAttribute('data-settlement-ip-admin', isAdmin ? '1' : '0');
-  return { root: shell.querySelector<HTMLElement>(ROOT) as HTMLElement, shell, server, calls: [] };
+  return { root: shell.querySelector<HTMLElement>(ROOT) as HTMLElement, shell, server, calls: [], watchParts };
 }
 
 /** 시험용 화면에는 표 머리의 줄 목록이 없어 채워 준다. 옛 표와 새 표가 함께 쓴다. */
@@ -216,10 +210,9 @@ export async function openBoth(): Promise<{ old: { names: OldNames; tab: OldTab;
 const isMoved = (sent: Sent): boolean => !NOT_MOVED_REQUESTS.includes(sent.path);
 
 /** 화면에 남은 것과 보낸 요청. 어느 쪽이 켰는지 적어 둔 표시는 뺀다. */
-export function outcomeOf({ root, server, calls }: Opened): object {
+export function outcomeOf({ root, server, calls, watchParts }: Opened): object {
   const copy = root.cloneNode(true) as HTMLElement;
-  for (const selector of NOT_MOVED) for (const node of copy.querySelectorAll(selector)) node.remove();
-  need(copy, '[data-settlement-ip-grid]').classList.remove('is-closed'); // footbar
+  for (const selector of [...NOT_MOVED, ...(watchParts ? DRAWN_BY_PARTS : [])]) for (const node of copy.querySelectorAll(selector)) node.remove();
   for (const name of ['data-started', 'data-settlement-ip-mounted', ...NOT_MOVED_ATTRIBUTES]) copy.removeAttribute(name);
   return { html: copy.outerHTML.replace(/ class=""/g, '').split('\n'), requests: server.requests.filter(isMoved), calls };
 }

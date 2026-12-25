@@ -9,10 +9,12 @@ import { request } from '../server';
 import type { RequestFailed } from '../server';
 import { personOf, sayClosing } from '../state';
 import type { Tab } from '../state';
+import { saveStatements } from '../statement/save';
 import { toast } from '../toast';
 import type { Closing, MonthSummary, Person } from '../types';
 import { monthLabel, netPay, won } from '../words';
 import { ACT, CHECK, KEY } from './buttons';
+import { downloadExcel } from './excel';
 import { blockText } from './notices';
 import { unpaidPeople } from './paid';
 
@@ -165,14 +167,26 @@ function askPaidUndo(tab: Tab, person: Person): void {
   });
 }
 
-function runAct(tab: Tab, button: HTMLButtonElement): void {
-  const act = button.getAttribute(ACT);
+type Act = (tab: Tab, button: HTMLButtonElement) => void;
+
+/** 단추가 가리키는 기사님에게 하는 일. 그사이 표에서 사라졌으면 아무 일도 하지 않는다. */
+const forPerson = (run: (tab: Tab, person: Person) => void): Act => (tab, button) => {
   const person = personOf(tab, button.getAttribute(KEY) ?? '');
-  if (act === 'close') void closeMonth(tab, button);
-  else if (act === 'reopen') askReopen(tab);
-  else if (act === 'paid-all') askPaidAll(tab);
-  else if (act === 'paid' && person) askPaid(tab, person);
-  else if (act === 'paid-undo' && person) askPaidUndo(tab, person);
+  if (person) run(tab, person);
+};
+
+const ACTS: Readonly<Record<string, Act>> = {
+  close: (tab, button) => { void closeMonth(tab, button); },
+  reopen: askReopen,
+  'paid-all': askPaidAll,
+  paid: forPerson(askPaid),
+  'paid-undo': forPerson(askPaidUndo),
+  statements: (tab, button) => { void saveStatements(tab, button); },
+  excel: (tab, button) => { void downloadExcel(tab, button.getAttribute('data-settlement-ip-for') ?? '', button); },
+};
+
+function runAct(tab: Tab, button: HTMLButtonElement): void {
+  ACTS[button.getAttribute(ACT) ?? '']?.(tab, button);
 }
 
 /** 표 · 마감 띠 · 내역 창의 상자와 단추는 다시 그려지므로 탭 전체에서 듣는다. */

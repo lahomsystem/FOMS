@@ -7,15 +7,16 @@ import { good, openNew, openOld, outcomeOf } from './support';
 import type { Opened, Setup } from './support';
 
 export const SETTINGS_API = '/api/installer-pay/settings';
-const PREVIEW_API = `${SETTINGS_API}/freight-preview`;
+export const PREVIEW_API = `${SETTINGS_API}/freight-preview`;
 export const BODY = '[data-settlement-ip-settings-body]';
 export const OPEN = '[data-settlement-ip-settings-open]';
 export const BACK = '[data-settlement-ip-settings-back]';
 export const SAVE = '[data-ip-save]';
-/** 아직 옮기지 않은 상자의 제목 첫머리. extra-boxes.ts 를 채우면 여기서 지운다. */
-const NOT_MOVED_BOXES = ['③', '⑤', '기사님별'];
 /** 옛 화면이 귀를 한 번만 달려고 적어 두던 표시. */
 const OLD_MARKS = ['data-ip-bound', 'data-ip-fr-bound', 'data-ip-ex-bound'];
+
+// 한 시험에서 화면을 여러 번 여니, 다른 일과 함께 돌 때도 넉넉히 기다린다.
+vi.setConfig({ testTimeout: 30_000 });
 
 /** 칸을 모두 채운 설정. 이름과 번호는 지어낸 것이다. */
 export function settingsData(extra: object = {}): Record<string, unknown> {
@@ -50,15 +51,9 @@ export const answer = (settings: unknown = settingsData(), version = 7): Reply =
   version, settings, accounts: [{ id: 11, name: '가나다', username: 'test-a' }],
 });
 
-const isMovedBox = (box: Element): boolean => {
-  const title = box.querySelector('h3')?.textContent ?? '';
-  return !NOT_MOVED_BOXES.some((start) => title.startsWith(start));
-};
-
 /** 칸에 적힌 값과 잠긴 단추처럼 태그에는 남지 않는 것. */
 function fieldsOf(root: Element): unknown[] {
-  const boxes = [...root.querySelectorAll(`${BODY} > section`)].filter(isMovedBox);
-  const fields = boxes.flatMap((box) => [...box.querySelectorAll<HTMLInputElement>('input, select, button')]);
+  const fields = [...root.querySelectorAll<HTMLInputElement>(`${BODY} > section :is(input, select, button)`)];
   return fields.map(({ type, value, checked, disabled, hidden }) => [type, value, !!checked, disabled, hidden]);
 }
 
@@ -71,11 +66,8 @@ function focusOf(): string {
 /** 지금 보이는 설정 화면과 보낸 요청. */
 export function look(opened: Opened): object {
   const root = opened.root.cloneNode(true) as HTMLElement;
-  for (const box of root.querySelectorAll(`${BODY} > section`)) if (!isMovedBox(box)) box.remove();
   for (const mark of OLD_MARKS) need(root, BODY).removeAttribute(mark);
-  const outcome = outcomeOf({ ...opened, root }) as { requests: Sent[] };
-  const requests = outcome.requests.filter((sent) => sent.path !== PREVIEW_API);
-  return { ...outcome, requests, fields: fieldsOf(opened.root), focus: focusOf() };
+  return { ...outcomeOf({ ...opened, root }), fields: fieldsOf(opened.root), focus: focusOf() };
 }
 
 type Act = (opened: Opened) => Promise<unknown> | void;
@@ -91,8 +83,9 @@ export async function expectSame(setup: Setup | (() => Setup), act: Act): Promis
     const seen = await act(opened);
     await settled();
     results.push({ ...look(opened), seen });
-    // 옛 화면은 창을 떠날 때 묻는 귀를 떼지 않으므로, 닫힌 것으로 해 둔다.
+    // 옛 화면은 떠날 때 묻는 귀도, 미리 계산을 기다리던 것도 끝내지 않는다. 다음 화면에 섞이지 않게 여기서 끝낸다.
     need(opened.root, '[data-settlement-ip-settings-view]').hidden = true;
+    if (open === openOld) opened.root.querySelector('[data-ip-calc-out]')?.remove();
     opened.shell.remove();
     document.dispatchEvent(new Event('foms:main-content-swapped'));
   }

@@ -51,7 +51,7 @@ function hasCustomer({ days = [] }: Listed, query: string): boolean {
     [...lines ?? [], ...asLines ?? [], ...manuals ?? []].some((line) => String(line.customer_name || '').includes(query)));
 }
 
-/** 시공자 고르기만 거친 사람. 숫자 칸과 그래프도 쓴다. */
+/** 시공자 고르기만 거친 사람. 숫자 칸도 쓴다. */
 export function pickedPeople<T extends Listed>({ state: { picked } }: Tab, people: readonly T[]): T[] {
   return people.filter((person) => !picked || picked.includes(nameOf(person)));
 }

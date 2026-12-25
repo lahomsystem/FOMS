@@ -2,7 +2,11 @@
 
 import type { Tab } from '../state';
 import type { AsItem, CrewAccount, Origin, PriceVersion, Settings, WorkerSetting } from '../types';
-import { versionToEdit } from './version';
+import { addAsRow, asBox, collectAsItems, removeAsRow } from './as-box';
+import { collectFreight, collectOrigin, freightBox } from './freight-box';
+import { FreightPreview } from './freight-preview';
+import { toggleHistory } from './history';
+import { collectWorkers, showPayNote, workersBox } from './workers-box';
 
 /** 상자를 그릴 때 쓰는 값. */
 export interface Draft {
@@ -35,26 +39,38 @@ export interface ExtraBoxes {
   collect(settings: Settings): ExtraValues;
 }
 
-/** 칸이 없는 값은 저장해 둔 그대로 다시 보내 지워지지 않게 한다. */
-function keepSaved(settings: Settings): ExtraValues {
-  const { workers = [], origin = {} } = settings;
-  const last = versionToEdit(settings);
-  return {
-    as_items: last.as_items ?? [],
-    freight: last.freight ?? {},
-    workers,
-    origin: { address: origin.address ?? '', lat: origin.lat ?? null, lng: origin.lng ?? null },
-  };
-}
-
 /** 화면을 켤 때 한 번 만든다. `form` 은 설정 칸이 모두 들어가는 자리이고, 다시 그려도 바뀌지 않는다. */
-export function extraBoxes(_tab: Tab, _form: HTMLElement): ExtraBoxes {
+export function extraBoxes(tab: Tab, form: HTMLElement): ExtraBoxes {
+  const preview = new FreightPreview(tab, form);
+  /** 화면에 그려 둔 설정. 지난 버전 목록이 읽는다. */
+  let shown: Settings = {};
+  const onClick = (event: Event): void => {
+    const target = event.target as Element;
+    const removing = target.closest('[data-ip-as-del]');
+    const history = target.closest('[data-ip-history]');
+    if (target.closest('[data-ip-add-as]')) addAsRow(form);
+    else if (removing) removeAsRow(removing);
+    else if (history) toggleHistory(form, history, shown.price_versions ?? []);
+  };
   return {
-    listen: () => undefined,
-    freight: () => null,
-    asItems: () => null,
-    workers: () => null,
-    drawn: () => undefined,
-    collect: keepSaved,
+    listen: () => {
+      preview.listen();
+      form.addEventListener('click', onClick);
+      form.addEventListener('change', (event) => { showPayNote(event.target as Element); });
+    },
+    freight: ({ settings, version }) => freightBox(version.freight ?? {}, settings.origin ?? {}),
+    asItems: ({ version }) => asBox(version),
+    workers: ({ settings, names, accounts }) => workersBox(settings.workers ?? [], names, accounts),
+    drawn: ({ settings }) => {
+      shown = settings;
+      void preview.run();
+    },
+    // 위에 있는 상자의 틀린 칸부터 알린다. 운임은 틀린 칸을 빼고 보내므로 알릴 것이 없다.
+    collect: (settings) => ({
+      as_items: collectAsItems(form),
+      workers: collectWorkers(form, settings),
+      origin: collectOrigin(form, settings.origin ?? {}),
+      freight: collectFreight(form),
+    }),
   };
 }

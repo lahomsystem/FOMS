@@ -8,7 +8,8 @@ import { request } from '../server';
 import { canWrite } from '../state';
 import type { Tab } from '../state';
 import { toast } from '../toast';
-import type { Advance, Person } from '../types';
+import type { Advance } from '../line-types';
+import type { Person } from '../types';
 import { readWon, won } from '../words';
 import { dateCell, dayRange, detailRows, koreanToday, placeRow, textButton } from './small-table';
 
