@@ -120,7 +120,7 @@
     "foms/services/cs_agent/drafting.py:*"
    ]
   },
-  "foms/areas/assistant/service/drafting/pass.py": {
+  "foms/areas/assistant/service/drafting/round.py": {
    "about": "초안 차례 한 바퀴의 재료와 쓰기 도우미.",
    "from": [
     "foms/services/cs_agent/drafting_pass.py:*"
@@ -1131,6 +1131,7 @@
  "lift_imports": true,
  "drop_decorators": [
   "cs_agent_admin_api_bp.route",
+  "admin_bp.route",
   "ai_staff_api_bp.route",
   "cs_agent_edit_api_bp.route",
   "cs_agent_fix_api_bp.route",

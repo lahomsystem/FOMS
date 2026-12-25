@@ -274,7 +274,7 @@
     "foms/services/cs_agent/drafting.py:_check_and_place"
    ]
   },
-  "foms/areas/assistant/service/drafting/pass.py": {
+  "foms/areas/assistant/service/drafting/round.py": {
    "about": "초안 차례 한 바퀴의 재료와 쓰기 도우미.",
    "from": [
     "foms/services/cs_agent/drafting_pass.py:*"
