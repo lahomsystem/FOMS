@@ -1,0 +1,388 @@
+/* 작업 시트. 가로 태블릿은 왼쪽이 도면, 오른쪽이 내용이고 좁은 화면은 위아래로 쌓인다. */
+.foms-prod-page {
+  --fpp-bg: #eef0f3;
+  --fpp-surface: #ffffff;
+  --fpp-raised: #f7f8fa;
+  --fpp-line: #dde1e6;
+  /* 흐린 글과 빨강 글은 대비 4.5 이상, 테두리는 3 이상이다. */
+  --fpp-line2: #7f8794;
+  --fpp-text: #14171c;
+  --fpp-text2: #4b525d;
+  --fpp-text3: #626a76;
+  --fpp-brand: #5a67d8;
+  --fpp-brand-dark: #4a55b8;
+  --fpp-brand-50: #f3f4ff;
+  --fpp-danger: #b91c1c;
+  --fpp-danger-50: #fef2f2;
+  --fpp-warn: #d97706;
+  --fpp-warn-50: #fffbeb;
+  --fpp-amber-text: #68550d; /* 미정 호박색 */
+  /* 보류 색. 첫 화면의 --fph-hold-* 와 같은 값이다. */
+  --fpp-hold-50: #fed7aa;
+  --fpp-hold-300: #fb923c;
+  --fpp-hold-700: #7c2d12;
+  /* 완료 글과 바뀐 기록, 까닭 상자의 색. */
+  --fpp-ok-dark: #047857;
+  --fpp-warn-soft: #fcd34d;
+  --fpp-taken-10: var(--fpp-brand-50); /* 바뀐 기록은 작업 중 남색 */
+  --fpp-taken-50: #c5c9ff;
+  --fpp-taken-700: #3a4490;
+  --fpp-ok: #059669;
+  --fpp-dwg: #2b2f36;
+  /* 어두운 도면 칸 위에 쓰는 마감 글 색. 첫 화면의 --fph-dw-* 를 밝게 한 값이다. */
+  --fpp-dw-late-on-dark: #fca5a5;
+  --fpp-dw-soon-on-dark: var(--fpp-dw-late-on-dark); /* 빠듯도 경고 색을 쓴다 */
+  --fpp-dwg-dim: rgba(0, 0, 0, .35);
+  background: var(--fpp-bg);
+  color: var(--fpp-text);
+  font-variant-numeric: tabular-nums;
+}
+.foms-prod-page * { box-sizing: border-box; }
+.foms-prod-page svg { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+
+/* 위 막대 */
+.foms-prod-page__bar {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  min-height: 64px;
+  padding: 8px 16px;
+  background: var(--fpp-surface);
+  border-bottom: 1px solid var(--fpp-line);
+}
+.foms-prod-page__back { display: inline-flex; align-items: center; gap: 4px; min-height: 48px; padding: 0 10px 0 4px; font-size: calc(16px * var(--foms-fs, 1)); font-weight: 700; color: var(--fpp-text2); text-decoration: none; white-space: nowrap; }
+.foms-prod-page__back svg { font-size: calc(22px * var(--foms-fs, 1)); }
+.foms-prod-page__back:hover, .foms-prod-page__back:focus-visible { color: var(--fpp-brand-dark); text-decoration: none; }
+.foms-prod-page__title { margin: 0; font-size: calc(20px * var(--foms-fs, 1)); font-weight: 800; line-height: 1.2; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fpp-text); } /* 기기가 어두운 화면이어도 밝은 색을 쓴다 */
+.foms-prod-page__title small { font-size: calc(15px * var(--foms-fs, 1)); font-weight: 700; color: var(--fpp-text3); }
+.foms-prod-page__title-prod { font-weight: 700; color: var(--fpp-text2); }
+.foms-prod-page__due { padding: 6px 12px; border-radius: 8px; background: var(--fpp-brand-50); color: var(--fpp-brand-dark); font-size: calc(16px * var(--foms-fs, 1)); font-weight: 800; white-space: nowrap; }
+.foms-prod-page__badge { padding: 4px 10px; border-radius: 999px; font-size: calc(13px * var(--foms-fs, 1)); font-weight: 800; color: #fff; background: var(--fpp-text3); white-space: nowrap; }
+.foms-prod-page__badge--hold { background: var(--fpp-hold-50); color: var(--fpp-hold-700); }
+.foms-prod-page__badge--rework { background: var(--fpp-danger); }
+/* 품목 하나만 취소된 주문의 표. */
+.foms-prod-page__badge--cancel { background: var(--fpp-danger); }
+.foms-prod-page__badge--drawing { background: var(--fpp-hold-50); color: var(--fpp-hold-700); } /* 도면 고치는 중은 막힘 색 */
+.foms-prod-page__sp { flex: 1; }
+
+/* 단추 공통 */
+.foms-prod-page__btn {
+  min-height: 56px;
+  padding: 0 18px;
+  border: 1px solid var(--fpp-line2);
+  border-radius: 10px;
+  background: var(--fpp-surface);
+  color: var(--fpp-text);
+  font: inherit;
+  font-size: calc(16px * var(--foms-fs, 1));
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.foms-prod-page__btn svg { font-size: calc(20px * var(--foms-fs, 1)); }
+/* 알림 종은 왼쪽 메뉴가 보이는 가로 태블릿에서만 보인다. 이름은 알림 종 조각이 foms_prod_bell_ns 로 이어 붙인다. */
+.foms-prod-page__btn.foms-prod-page__bell { display: none; position: relative; width: 56px; padding: 0; flex-shrink: 0; } /* 긴 손님 이름에 눌리지 않게 한다 */ /* noqa: FOMS1 — 알림 종 조각이 이름을 이어 붙여 만든다 */
+.foms-prod-page__bell i { font-size: calc(20px * var(--foms-fs, 1)); } /* noqa: FOMS1 — 알림 종 조각이 이름을 이어 붙여 만든다 */
+.foms-prod-page__bell-badge { position: absolute; top: 7px; right: 9px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px; background: var(--fpp-danger); color: #fff; font-size: calc(10px * var(--foms-fs, 1)); font-weight: 700; line-height: 16px; text-align: center; } /* noqa: FOMS1 — 알림 종 조각이 이름을 이어 붙여 만든다 */
+.foms-prod-page__bell-badge[hidden] { display: none; } /* noqa: FOMS1 — 알림 종 조각이 이름을 이어 붙여 만든다 */
+.foms-prod-page__btn:hover, .foms-prod-page__btn:focus-visible { background: var(--fpp-brand-50); color: var(--fpp-brand-dark); text-decoration: none; outline: none; }
+.foms-prod-page__btn--pri { background: var(--fpp-brand); border-color: var(--fpp-brand); color: #fff; }
+.foms-prod-page__btn--pri:hover, .foms-prod-page__btn--pri:focus-visible { background: var(--fpp-brand-dark); border-color: var(--fpp-brand-dark); color: #fff; }
+.foms-prod-page__btn--big { min-height: 64px; font-size: calc(20px * var(--foms-fs, 1)); border-radius: 12px; flex: 1; }
+.foms-prod-page__btn--ghost { border-color: transparent; background: transparent; color: var(--fpp-text2); }
+.foms-prod-page__btn--bad { border-color: var(--fpp-danger); color: var(--fpp-danger); background: var(--fpp-danger-50); }
+.foms-prod-page__btn--bad:hover, .foms-prod-page__btn--bad:focus-visible { background: var(--fpp-danger); color: #fff; }
+.foms-prod-page__btn--warn { background: var(--fpp-warn); border-color: var(--fpp-warn); }
+.foms-prod-page__btn.is-active { background: var(--fpp-hold-50); border-color: var(--fpp-hold-300); color: var(--fpp-hold-700); } /* [보류 해제] */
+.foms-prod-page__btn:disabled { opacity: .55; cursor: default; }
+/* 아직 누를 수 없는 [제작 완료]. */
+.foms-prod-page__btn--off, .foms-prod-page__btn--off:disabled, .foms-prod-page__btn--off:hover { opacity: 1; background: var(--fpp-raised); border-color: var(--fpp-line); color: var(--fpp-text3); }
+.foms-prod-page__btn:disabled > * { pointer-events: none; } /* 안의 글을 눌러도 단추를 누른 것으로 친다 */
+.foms-prod-page__btn b { font-weight: inherit; }
+.foms-prod-page__off-hint { font-weight: 700; white-space: normal; word-break: keep-all; } /* 자리가 모자라면 단추째 다음 줄로 간다 */
+.foms-prod-page__off-hint[hidden] { display: none; }
+
+/* 본문 두 단 */
+.foms-prod-page__body { display: grid; grid-template-columns: minmax(0, 1fr) 500px; min-height: calc(100dvh / var(--foms-ui-zoom, 1) - 64px); }
+
+/* 도면 */
+.foms-prod-page__dwg { position: relative; background: var(--fpp-dwg); color: #fff; min-height: 420px; display: flex; flex-direction: column; overflow: hidden; }
+/* 나눠 시공하는 주문의 날짜 단추. */
+.foms-prod-page__days { flex: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 10px 12px 0; }
+.foms-prod-page__day { display: inline-flex; align-items: center; gap: 6px; min-height: 48px; padding: 0 18px; border: 2px solid rgba(255, 255, 255, .45); border-radius: 999px; color: #fff; font-size: calc(16px * var(--foms-fs, 1)); font-weight: 700; text-decoration: none; }
+.foms-prod-page__day b { font-size: calc(18px * var(--foms-fs, 1)); font-weight: 800; }
+.foms-prod-page__day.is-on { border-color: #bfdbfe; background: #dbeafe; color: #1e3a8a; }
+.foms-prod-page__day:hover { color: #fff; }
+.foms-prod-page__day.is-on:hover { color: #1e3a8a; }
+.foms-prod-page__cap { margin: 0; padding: 12px 16px 0; text-align: center; font-size: calc(17px * var(--foms-fs, 1)); font-weight: 700; }
+.foms-prod-page__main-btn { flex: 1; min-height: 0; border: 0; background: transparent; padding: 12px 90px; cursor: zoom-in; display: flex; align-items: center; justify-content: center; touch-action: pan-y pinch-zoom; } /* 옆으로 미는 손짓만 스크립트가 맡는다 */
+.foms-prod-page__main { max-width: 100%; max-height: calc(100dvh / var(--foms-ui-zoom, 1) - 64px - 160px); object-fit: contain; background: #fff; border-radius: 4px; }
+.foms-prod-page__nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, .35);
+  background: rgba(255, 255, 255, .14);
+  color: #fff;
+  font-size: calc(40px * var(--foms-fs, 1));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.foms-prod-page__nav:hover, .foms-prod-page__nav:focus-visible { background: rgba(255, 255, 255, .3); outline: none; }
+.foms-prod-page__nav--prev { left: 12px; }
+.foms-prod-page__nav--next { right: 12px; }
+.foms-prod-page__nodwg { flex: 1; margin: 0; display: flex; align-items: center; justify-content: center; font-size: calc(18px * var(--foms-fs, 1)); color: rgba(255, 255, 255, .7); }
+/* 도면이 아직 안 내려온 주문의 글. 그림이 있으면 그림 위에 띠로 보인다. */
+.foms-prod-page__nodwg.is-wait { flex-direction: column; gap: 10px; padding: 0 24px; text-align: center; color: #fff; }
+.foms-prod-page__nodwg.is-wait b { font-size: calc(24px * var(--foms-fs, 1)); font-weight: 800; }
+.foms-prod-page__nodwg.is-wait span { font-size: calc(18px * var(--foms-fs, 1)); font-weight: 700; color: rgba(255, 255, 255, .85); }
+.foms-prod-page__nodwg.is-wait small { margin-top: 4px; padding: 6px 14px; border-radius: 999px; background: rgba(255, 255, 255, .12); font-size: calc(16px * var(--foms-fs, 1)); font-weight: 700; color: rgba(255, 255, 255, .9); }
+.foms-prod-page__dwband { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 2px 14px; margin: 0; padding: 10px 16px; border-bottom: 1px solid rgba(255, 255, 255, .18); background: rgba(0, 0, 0, .28); text-align: center; color: #fff; }
+.foms-prod-page__dwband b { font-size: calc(18px * var(--foms-fs, 1)); font-weight: 800; }
+.foms-prod-page__dwband span { font-size: calc(16px * var(--foms-fs, 1)); font-weight: 700; color: rgba(255, 255, 255, .85); }
+.foms-prod-page__dwband small { font-size: calc(14px * var(--foms-fs, 1)); font-weight: 700; color: rgba(255, 255, 255, .9); }
+.foms-prod-page__dwband.is-as { flex: none; align-items: flex-start; gap: 6px 14px; padding: 14px 18px; border-bottom: 3px solid #5b21b6; background: #7c3aed; }
+.foms-prod-page__dwband.is-as b, .foms-prod-page__nodwg.is-as b { flex: none; padding: 4px 14px; border-radius: 999px; background: #fff; font-size: calc(20px * var(--foms-fs, 1)); font-weight: 800; color: #6d28d9; }
+.foms-prod-page__dwband.is-as span { flex: 1 1 0; min-width: 0; text-align: left; overflow-wrap: anywhere; font-size: calc(22px * var(--foms-fs, 1)); font-weight: 800; line-height: 1.35; color: #fff; } /* 적은 줄마다 줄을 바꿔 자르지 않고 보인다 */
+.foms-prod-page__dwband.is-as span i { display: block; font-style: normal; }
+.foms-prod-page__dwband.is-as span i + i { margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(255, 255, 255, .28); }
+.foms-prod-page__nodwg.is-as p { margin: 0; max-width: 100%; padding: 16px 20px; border-radius: 12px; background: #7c3aed; white-space: pre-wrap; overflow-wrap: anywhere; text-align: left; font-size: calc(24px * var(--foms-fs, 1)); font-weight: 800; line-height: 1.4; color: #fff; }
+.foms-prod-page__nodwg.is-wait .is-late, .foms-prod-page__dwband .is-late,
+.foms-prod-page__nodwg.is-wait .is-none, .foms-prod-page__dwband .is-none { color: var(--fpp-dw-late-on-dark); font-style: normal; }
+.foms-prod-page__nodwg.is-wait .is-soon, .foms-prod-page__dwband .is-soon { color: var(--fpp-dw-soon-on-dark); }
+.foms-prod-page__thumbs { display: flex; gap: 12px; justify-content: center; align-items: center; padding: 10px 12px; background: var(--fpp-dwg-dim); overflow-x: auto; }
+.foms-prod-page__th {
+  position: relative;
+  flex: 0 0 auto;
+  width: 112px;
+  height: 76px;
+  border-radius: 8px;
+  border: 2px solid transparent;
+  background: #3a3f48;
+  color: #cfd4dc;
+  padding: 0;
+  overflow: hidden;
+  cursor: pointer;
+  text-decoration: none;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-start;
+}
+.foms-prod-page__th img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.foms-prod-page__th span { position: relative; z-index: 1; padding: 2px 8px; font-size: calc(13px * var(--foms-fs, 1)); font-weight: 800; background: rgba(0, 0, 0, .55); color: #fff; border-radius: 0 6px 0 0; }
+.foms-prod-page__th.is-on { border-color: #9ea4ff; }
+/* 작은 그림 위의 공장 칩. */
+.foms-prod-page__th .fpp-fac { position: absolute; z-index: 1; top: 4px; right: 4px; padding: 0; border-radius: 0; background: none; color: inherit; font-size: calc(13px * var(--foms-fs, 1)); line-height: 1; } /* 자리만 정한다. 모양은 공장 칩 CSS 를 따른다 */
+.foms-prod-page__th--file { flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-style: dashed; border-color: #8b929e; }
+.foms-prod-page__th--file span { position: static; background: transparent; padding: 0; font-size: calc(15px * var(--foms-fs, 1)); }
+.foms-prod-page__th--file small { font-size: calc(12px * var(--foms-fs, 1)); font-weight: 700; }
+
+/* 오른쪽 내용 */
+.foms-prod-page__side { background: var(--fpp-surface); border-left: 1px solid var(--fpp-line); padding: 14px 18px 18px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.foms-prod-page__box { border: 1px solid var(--fpp-line); border-radius: 12px; padding: 10px 14px 12px; }
+.foms-prod-page__box--alert { border-color: var(--fpp-danger); background: var(--fpp-danger-50); }
+.foms-prod-page__h { margin: 0 0 6px; font-size: calc(14px * var(--foms-fs, 1)); font-weight: 800; color: var(--fpp-text3); letter-spacing: .02em; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.foms-prod-page__h small { font-size: calc(14px * var(--foms-fs, 1)); font-weight: 700; color: var(--fpp-text2); }
+.foms-prod-page__row { display: flex; align-items: center; gap: 12px; min-height: 48px; }
+.foms-prod-page__row + .foms-prod-page__row { border-top: 1px solid var(--fpp-line); padding-top: 6px; margin-top: 6px; }
+.foms-prod-page__v { flex: 1; min-width: 0; font-size: calc(18px * var(--foms-fs, 1)); font-weight: 800; }
+.foms-prod-page__v small { display: block; font-size: calc(14px * var(--foms-fs, 1)); font-weight: 500; color: var(--fpp-text2); white-space: normal; }
+.foms-prod-page__v--addr { font-size: calc(16px * var(--foms-fs, 1)); font-weight: 600; color: var(--fpp-text); }
+.foms-prod-page__items { margin: 0; padding: 0; list-style: none; }
+/* 품목 한 줄. 자리가 모자라면 치수가 다음 줄로 간다. */
+.foms-prod-page__item { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; padding: 4px 0; font-size: calc(16px * var(--foms-fs, 1)); }
+.foms-prod-page__item span:first-child { font-weight: 700; }
+.foms-prod-page__item span:last-child { margin-left: auto; color: var(--fpp-text2); text-align: right; }
+/* 취소한 품목은 이미 자른 판을 골라낼 수 있게 빨간 줄만 긋는다. */
+.foms-prod-page__item.is-x span { color: var(--fpp-text3); text-decoration: line-through 2px var(--fpp-danger); }
+.foms-prod-page__clr { margin: 6px 0 0; font-size: calc(14px * var(--foms-fs, 1)); color: var(--fpp-text3); }
+.foms-prod-page__muted { margin: 0; font-size: calc(15px * var(--foms-fs, 1)); color: var(--fpp-text3); align-self: center; }
+.foms-prod-page__notes { margin: 0; font-size: calc(16px * var(--foms-fs, 1)); font-weight: 700; color: var(--fpp-danger); white-space: pre-wrap; }
+.foms-prod-page__changes { margin: 0 0 10px; padding-left: 18px; font-size: calc(16px * var(--foms-fs, 1)); display: grid; gap: 4px; }
+.foms-prod-page__changes b { color: var(--fpp-danger); }
+.foms-prod-page__callout { margin: 0; padding: 10px 14px; border-left: 4px solid var(--fpp-hold-300); background: var(--fpp-hold-50); color: var(--fpp-hold-700); border-radius: 6px; font-size: calc(15px * var(--foms-fs, 1)); }
+.foms-prod-page__callout--rework { border-left-color: var(--fpp-danger); background: var(--fpp-danger-50); color: var(--fpp-danger); }
+
+/* 공정 칸 사이를 띄우고 안의 글과 그림은 누름을 받지 않는다. 붙어 있으면 옆 칸이 눌린다. */
+.foms-prod-page__steps { display: flex; flex-direction: column; gap: 8px; }
+.foms-prod-page__step > * { pointer-events: none; }
+.foms-prod-page__step {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 50px;
+  padding: 0 4px;
+  border: 0;
+  border-top: 1px solid var(--fpp-line);
+  background: transparent;
+  color: var(--fpp-text);
+  font: inherit;
+  font-size: calc(18px * var(--foms-fs, 1));
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+.foms-prod-page__step:first-child { border-top: 0; }
+.foms-prod-page__step:focus-visible { outline: 3px solid var(--fpp-brand); outline-offset: -3px; border-radius: 8px; }
+.foms-prod-page__step i { width: 44px; height: 44px; border-radius: 10px; border: 2px solid var(--fpp-line2); display: flex; align-items: center; justify-content: center; color: transparent; font-size: calc(24px * var(--foms-fs, 1)); flex-shrink: 0; }
+.foms-prod-page__step span { flex: 1; }
+.foms-prod-page__step small { font-size: calc(14px * var(--foms-fs, 1)); font-weight: 500; color: var(--fpp-text3); white-space: nowrap; }
+.foms-prod-page__step.is-done i { background: var(--fpp-ok-dark); border-color: var(--fpp-ok-dark); color: #fff; } /* 완료 초록 */
+.foms-prod-page__step.is-now { color: var(--fpp-brand-dark); }
+.foms-prod-page__step.is-now i { border: 3px solid var(--fpp-brand); background: var(--fpp-brand-50); }
+.foms-prod-page__step:disabled { opacity: .6; cursor: wait; }
+/* 터치 기기에서는 끝난 공정 칸을 초록으로 칠한다. */
+@media (pointer: coarse) {
+  .foms-prod-page__step.is-done i { background: var(--fpp-ok-dark); border-color: var(--fpp-ok-dark); }
+}
+/* 공정을 볼 수만 있는 사람의 칸. 흐리게 하지 않고, 누르면 까닭을 알린다. */
+.foms-prod-page__step.is-locked[aria-disabled="true"] { opacity: 1; cursor: default; }
+.foms-prod-page__steps-note { margin: 6px 0 0; font-size: calc(14px * var(--foms-fs, 1)); font-weight: 700; color: var(--fpp-text3); }
+.foms-prod-page__defect-recent { margin: 0; font-size: calc(14px * var(--foms-fs, 1)); font-weight: 700; color: var(--fpp-danger); }
+.foms-prod-page__box > .foms-prod-page__defect-recent { margin-top: 8px; }
+.foms-prod-page__chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.foms-prod-page__chip { min-height: 48px; padding: 0 16px; border: 1px solid var(--fpp-danger); border-radius: 999px; background: var(--fpp-surface); color: var(--fpp-danger); font: inherit; font-size: calc(15px * var(--foms-fs, 1)); font-weight: 700; cursor: pointer; }
+.foms-prod-page__chip:hover, .foms-prod-page__chip:focus-visible { background: var(--fpp-danger); color: #fff; outline: none; }
+.foms-prod-page__chip:disabled { opacity: .5; cursor: wait; }
+
+/* 위의 내용은 굴러가고 아래 단추 줄은 그대로 있다. */
+.foms-prod-page__side-scroll { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.foms-prod-page__foot { margin-top: auto; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.foms-prod-page__pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+.foms-prod-page__foot .foms-prod-page__chips[hidden] { display: none; }
+
+/* 아래 단추는 모두 같은 높이와 같은 글 크기다. 한 줄에 다 안 들어가면 단추째 다음 줄로 간다. */
+.foms-prod-page__acts { display: flex; flex-wrap: wrap; gap: 10px; align-items: stretch; }
+.foms-prod-page__acts > .foms-prod-page__btn { flex: 1 1 auto; min-height: 64px; border-radius: 12px; font-size: calc(20px * var(--foms-fs, 1)); }
+.foms-prod-page__acts > .foms-prod-page__btn--ghost { border-color: var(--fpp-line2); background: var(--fpp-surface); }
+/* 바로 위 규칙이 마우스와 키보드로 고른 모양까지 덮어서 다시 살린다. */
+.foms-prod-page__acts > .foms-prod-page__btn--ghost:hover,
+.foms-prod-page__acts > .foms-prod-page__btn--ghost:focus-visible { background: var(--fpp-brand-50); border-color: var(--fpp-brand); color: var(--fpp-brand-dark); }
+.foms-prod-page__acts > .foms-prod-page__btn:has(> .foms-prod-page__off-hint:not([hidden])) { flex-direction: column; gap: 0; }
+.foms-prod-page__statusrow { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; min-height: 20px; }
+.foms-prod-page__status { margin: 0; min-height: 20px; font-size: calc(14px * var(--foms-fs, 1)); color: var(--fpp-text3); text-align: right; }
+.foms-prod-page__statusrow .foms-prod-page__status { text-align: left; }
+.foms-prod-page__status.is-bad { color: var(--fpp-danger); font-weight: 700; }
+.foms-prod-page__status.is-ok { color: var(--fpp-ok); font-weight: 700; }
+.foms-prod-page__net { flex-shrink: 0; font-size: calc(14px * var(--foms-fs, 1)); color: var(--fpp-text3); white-space: nowrap; }
+.foms-prod-page__net.is-bad { color: var(--fpp-danger); font-weight: 700; }
+
+/* 가로 태블릿은 화면 높이에 맞추고 오른쪽만 굴러간다. 도면은 늘 보인다. */
+@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
+  /* 머리 줄은 한 줄이고 긴 제목만 줄어든다. 본문은 나머지 높이를 쓴다. */
+  .foms-prod-page { height: calc(100dvh / var(--foms-ui-zoom, 1)); display: flex; flex-direction: column; }
+  .foms-prod-page__bar { flex-wrap: nowrap; flex-shrink: 0; }
+  .foms-prod-page__body { flex: 1 1 auto; height: auto; min-height: 0; }
+  .foms-prod-page__dwg { min-height: 0; }
+  /* 아래 단추 줄은 바닥에 붙고 위의 내용만 굴러간다. */
+  .foms-prod-page__side { overflow: hidden; padding-bottom: 12px; }
+  .foms-prod-page__side-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0 -6px; padding: 0 6px 4px; }
+  .foms-prod-page__foot { flex-shrink: 0; margin-top: 0; padding-top: 10px; border-top: 1px solid var(--fpp-line); }
+  /* 작은 단추와 큰 단추는 폭이 되면 한 줄에 선다. 저장 · 연결 줄은 알릴 것이 있을 때만 자리를 차지한다. 없을 때도 화면 읽기 프로그램에는 남겨 둔다. */
+  .foms-prod-page__foot { flex-direction: row; flex-wrap: wrap; align-items: stretch; gap: 8px 10px; }
+  .foms-prod-page__foot > .foms-prod-page__pair, .foms-prod-page__foot > .foms-prod-page__acts { display: contents; }
+  .foms-prod-page__pair > .foms-prod-page__btn { flex: 1 1 0; } /* 작은 단추끼리는 폭이 같다 */
+  .foms-prod-page__acts > .foms-prod-page__btn { flex: 2 1 auto; }
+  .foms-prod-page__foot > .foms-prod-page__chips, .foms-prod-page__foot > .foms-prod-page__statusrow { flex: 1 0 100%; }
+  .foms-prod-page__statusrow:has(> .foms-prod-page__status:empty):has(> .foms-prod-page__net.is-ok) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .foms-prod-page__main-btn { padding: 12px 86px; }
+  .foms-prod-page__dwband.is-as span { max-height: calc(28dvh / var(--foms-ui-zoom, 1)); overflow-y: auto; overscroll-behavior: contain;
+    background: linear-gradient(#7c3aed, #7c3aed) bottom / 100% 28px no-repeat local, linear-gradient(transparent, rgba(30, 8, 70, .75)) bottom / 100% 24px no-repeat scroll; } /* 아래에 그늘이 보이면 글이 더 있다는 뜻이다 */
+  .foms-prod-page__days ~ .foms-prod-page__main-btn .foms-prod-page__main,
+  .foms-prod-page__dwband.is-as ~ .foms-prod-page__main-btn .foms-prod-page__main { max-height: 100%; } /* AS 글이 길면 도면을 남은 높이에 맞춘다 */
+  /* 이 화면에서는 왼쪽 메뉴의 계산기 · 회사 지식 · 알림을 숨기고 알림 종은 위 줄에 둔다. 메뉴 조각은 모든 화면이 함께 쓰므로 고치지 않고 이 화면이 떠 있을 때만 숨긴다. */
+  body:has(.foms-prod-page-wrap) .foms-tablet-rail__menu > a[href="/wdcalculator"],
+  body:has(.foms-prod-page-wrap) .foms-tablet-rail > .foms-graft-rail,
+  body:has(.foms-prod-page-wrap) .foms-tablet-rail > .foms-tablet-rail__notify { display: none; }
+  body:has(.foms-tablet-rail) .foms-prod-page__btn.foms-prod-page__bell { display: inline-flex; } /* noqa: FOMS1 — 알림 종 조각이 이름을 이어 붙여 만든다 */
+}
+
+/* 세로 화면과 폰은 위아래로 쌓는다 */
+@media (max-width: 991.98px) {
+  .foms-prod-page__bar { padding: 8px 12px; }
+  .foms-prod-page__title-prod, .foms-prod-page__badge--drawing { display: none; }
+  .foms-prod-page__body { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+  .foms-prod-page__dwg { min-height: 0; }
+  .foms-prod-page__main-btn { padding: 8px 56px; }
+  .foms-prod-page__dwband.is-as span { flex-basis: 100%; } /* 폰에서는 AS 글이 한 줄을 다 쓴다 */
+  .foms-prod-page__dwband.is-as ~ .foms-prod-page__nav { top: auto; bottom: 166px; transform: none; } /* 글이 길어도 화살표는 도면 옆에 둔다 */
+  .foms-prod-page__main { max-height: calc(44dvh / var(--foms-ui-zoom, 1)); } /* 화면 크기 배율로 나눈다 */
+  .foms-prod-page__nav { width: 56px; height: 56px; font-size: calc(30px * var(--foms-fs, 1)); }
+  .foms-prod-page__side { border-left: 0; border-top: 1px solid var(--fpp-line); padding: 12px 12px 90px; }
+}
+
+/* 공정 칸 옆의 진행 글과 막힌 까닭, 바뀐 기록 */
+.foms-prod-page__step small.fpp-note { display: block; font-size: calc(15px * var(--foms-fs, 1)); font-weight: 800; line-height: 1.25; color: var(--fpp-text2); white-space: normal; word-break: keep-all; }
+.foms-prod-page__step small.fpp-note.is-miss { color: var(--fpp-amber-text); }
+.foms-prod-page__step small.fpp-note.is-ok { color: var(--fpp-ok-dark); }
+/* 도면이 있는 주문의 공정 줄은 보기만 한다. 누르면 도면 화면으로 간다. */
+.foms-prod-page__step small.fpp-note.is-run { color: var(--fpp-brand-dark); }
+.foms-prod-page__step.is-line { cursor: default; }
+a.foms-prod-page__step.is-line, a.foms-prod-page__step.is-line:hover, a.foms-prod-page__step.is-line:focus-visible { color: var(--fpp-text); text-decoration: none; cursor: pointer; }
+a.foms-prod-page__step.is-line.is-now { color: var(--fpp-brand-dark); }
+a.foms-prod-page__step.is-line:hover, a.foms-prod-page__step.is-line:focus-visible { background: var(--fpp-brand-50); border-radius: 8px; }
+/* 공정 이름은 한 줄로 두고 긴 진행 글만 두 줄이 된다. */
+.foms-prod-page__step.is-line > span, .foms-prod-page__step.is-hand > span { flex: 0 0 auto; white-space: nowrap; }
+.foms-prod-page__step.is-line small.fpp-note, .foms-prod-page__step.is-hand small.fpp-note { flex: 1 1 auto; min-width: 0; text-align: right; }
+.foms-prod-page__step[hidden] { display: none; }
+/* 공정 칸이나 [제작 완료]를 못 누르는 까닭 상자. */
+.fpp-stepmsg, .fpp-why { margin: 8px 0 0; padding: 8px 10px; border: 1px solid var(--fpp-hold-300); border-radius: 9px; background: var(--fpp-hold-50); color: var(--fpp-hold-700); font-size: calc(15px * var(--foms-fs, 1)); font-weight: 800; line-height: 1.4; text-align: left; word-break: keep-all; }
+.fpp-stepmsg[hidden], .fpp-why[hidden] { display: none; }
+.fpp-why { display: block; margin: 0; padding: 6px 10px; font-size: calc(16px * var(--foms-fs, 1)); }
+/* [바뀐 기록 보기] */
+.fpp-loglink { display: inline-flex; align-items: center; min-height: 44px; margin-top: 6px; padding: 0 12px; border: 1px solid var(--fpp-line2); border-radius: 9px; background: var(--fpp-surface); color: var(--fpp-brand-dark); font: inherit; font-size: calc(15px * var(--foms-fs, 1)); font-weight: 800; text-decoration: none; cursor: pointer; }
+.fpp-loglink:hover, .fpp-loglink:focus-visible { background: var(--fpp-brand-50); color: var(--fpp-brand-dark); text-decoration: none; }
+.fpp-loglink:focus-visible { outline: 3px solid var(--fpp-brand); outline-offset: 2px; }
+.fpp-loglink:active { background: var(--fpp-brand-50); }
+/* 바뀐 기록 목록. */
+.fpp-log { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.fpp-log[hidden] { display: none; }
+.fpp-log li { padding: 6px 10px; border: 1px solid var(--fpp-taken-50); border-radius: 9px; background: var(--fpp-taken-10); color: var(--fpp-text); font-size: calc(15px * var(--foms-fs, 1)); font-weight: 700; line-height: 1.4; word-break: keep-all; }
+.fpp-log li b { font-weight: 800; color: var(--fpp-taken-700); }
+.fpp-log li.is-miss { border-color: var(--fpp-warn-soft); background: var(--fpp-warn-50); }
+.fpp-log li.is-miss b { color: var(--fpp-amber-text); }
+@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
+  .fpp-loglink { min-height: calc(44px / var(--foms-ui-zoom, 1)); }
+}
+
+/* 확인 창. 겉모양은 공용 사유 창이고 여기에는 제목과 누름 칸 크기만 둔다. */
+.fpp-confirm .foms-reason-sheet__title { font-size: calc(20px * var(--foms-fs, 1)); line-height: 1.4; word-break: keep-all; }
+.fpp-confirm .foms-reason-sheet__actions > .foms-btn { min-height: 48px; font-size: calc(17px * var(--foms-fs, 1)); }
+.fpp-confirm-body { margin: 0 0 14px; font-size: calc(17px * var(--foms-fs, 1)); font-weight: 600; line-height: 1.5; color: var(--fpp-text); word-break: keep-all; }
+@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
+  .fpp-confirm .foms-reason-sheet__actions { gap: max(8px, calc(8px / var(--foms-ui-zoom, 1))); }
+  .fpp-confirm .foms-reason-sheet__actions > .foms-btn { min-height: calc(48px / var(--foms-ui-zoom, 1)); }
+}
+
+/* [수정 제작] 고르기 창. 고른 도면은 테두리와 체크로 보인다. 다른 공장 도면은 흐리고 고를 수 없다. */
+.fpp-rwk__list { display: grid; gap: 8px; margin: 0 0 12px; }
+.fpp-rwk__list--steps { grid-template-columns: 1fr 1fr; }
+.fpp-rwk__row { display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 6px 10px; border: 2px solid var(--fpp-line2); border-radius: 10px; background: var(--fpp-surface); color: var(--fpp-text); font: inherit; font-size: calc(17px * var(--foms-fs, 1)); font-weight: 700; line-height: 1.3; text-align: left; cursor: pointer; }
+.fpp-rwk__row img, .fpp-rwk__file { flex: 0 0 auto; width: 72px; height: 48px; border-radius: 6px; object-fit: cover; background: var(--fpp-raised); }
+.fpp-rwk__file { display: flex; align-items: center; justify-content: center; overflow: hidden; padding: 0 4px; color: var(--fpp-text2); font-size: calc(13px * var(--foms-fs, 1)); font-weight: 700; word-break: break-all; }
+.fpp-rwk__name { flex: 1 1 auto; min-width: 0; word-break: keep-all; }
+.fpp-rwk__name b { font-weight: 800; }
+.fpp-rwk__row i { flex: 0 0 auto; display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border: 2px solid var(--fpp-line2); border-radius: 8px; color: transparent; font-size: calc(20px * var(--foms-fs, 1)); }
+.fpp-rwk__row[aria-pressed="true"] { border-color: var(--fpp-brand); background: var(--fpp-brand-50); }
+.fpp-rwk__row[aria-pressed="true"] i { border-color: var(--fpp-brand); background: var(--fpp-brand); color: #fff; }
+.fpp-rwk__row:focus-visible { outline: 3px solid var(--fpp-brand); outline-offset: 2px; }
+.fpp-rwk__row.is-locked { opacity: .5; cursor: default; }
+.fpp-rwk [data-foms-rework-next]:disabled { opacity: .45; cursor: default; }
+.fpp-rwk__hint { margin: 10px 0 0; color: var(--fpp-text2); font-size: calc(15px * var(--foms-fs, 1)); font-weight: 700; line-height: 1.4; word-break: keep-all; }
+.fpp-rwk__hint[hidden] { display: none; }
+/* 사유 창 위에 얹는 '도면 1 · 3번을 다시 만들어요' 한 줄. */
+.fpp-rwk-note { margin: 0 0 12px; font-size: calc(17px * var(--foms-fs, 1)); font-weight: 600; line-height: 1.5; word-break: keep-all; }

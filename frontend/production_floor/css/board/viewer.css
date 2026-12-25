@@ -1,0 +1,110 @@
+/* 크게 보기와 확인 창. */
+/* 판 아래의 빈 글과 도면 기다림 */
+.pp-empty { margin: 0; padding: 28px 8px; text-align: center; font-size: calc(17px * var(--foms-fs, 1)); color: var(--fph-text3); }
+.pp-cap { margin: 0; padding: 8px 4px; font-size: calc(15px * var(--foms-fs, 1)); font-weight: 700; color: var(--fph-text2); } /* 더 있다는 안내 글 */
+.pp-wait-g { margin-top: 10px; }
+.fph-wi.pp-wait { background: var(--fph-wait-50); border-color: var(--fph-wait-300); color: var(--fph-wait-700); }
+.fph-wi.pp-wait small { color: var(--fph-wait-700); }
+
+/* 크게 보기. 왼쪽 메뉴보다 위, 확인 창보다 아래에 뜬다. */
+.pp-view { position: fixed; inset: 0; z-index: 1065; display: flex; flex-direction: column; background: var(--fph-bg); }
+.pp-view[hidden] { display: none; }
+.foms-prod-home .pp-vtop { position: static; }
+.pp-vimg { flex: 1; min-height: 0; margin: 12px 16px; padding: 0; background: #fff; border: 1px solid var(--fph-line); border-radius: 12px; display: flex; align-items: center; justify-content: center; overflow: hidden; cursor: default; }
+.pp-vimg img { display: block; max-width: 100%; max-height: 100%; object-fit: contain; }
+/* 손가락으로 키우고 옮기는 일은 스크립트가 맡는다. will-change 를 두면 키운 치수 글자가 흐려진다. */
+.pp-vimg { touch-action: none; -webkit-user-select: none; user-select: none; }
+.pp-vimg img { transform-origin: center center; -webkit-touch-callout: none; -webkit-user-drag: none; }
+.pp-vimg.is-zoomed { cursor: grab; }
+.pp-vimg.is-anim img { transition: transform 0.22s ease; }
+/* 새 그림이 뜨기 전에는 앞 도면을 감춘다. */
+.pp-vimg img.is-wait { opacity: 0; }
+.pp-vflash { position: absolute; left: 50%; top: 84px; z-index: 3; transform: translateX(-50%); padding: 10px 24px; border-radius: 999px; background: var(--fph-brand); color: #fff; font-size: calc(24px * var(--foms-fs, 1)); font-weight: 800; white-space: nowrap; opacity: 0; pointer-events: none; }
+.pp-vflash.is-on { animation: pp-vflash 1.4s ease-out; }
+@keyframes pp-vflash { 0%, 65% { opacity: 1; } 100% { opacity: 0; } }
+.pp-vbot { min-height: 92px; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px 14px; padding: 10px 16px; background: var(--fph-surface); border-top: 1px solid var(--fph-line); }
+.pp-nav { min-width: 64px; font-size: calc(20px * var(--foms-fs, 1)); }
+.pp-nav:disabled { opacity: .4; }
+.pp-page { min-width: 80px; text-align: center; font-size: calc(24px * var(--foms-fs, 1)); font-weight: 800; }
+.pp-vbot .pp-by { margin-left: 8px; flex: 1 1 calc(124px * var(--foms-fs, 1)); max-width: max-content; }
+.pp-vbot .fph-by { font-size: calc(15px * var(--foms-fs, 1)); }
+.pp-vsp { margin-left: auto; }
+/* 글자를 키우면 아래 줄의 여백을 줄여 그림 칸을 지킨다. 담당 글은 남는 폭만 쓰고 두 줄까지 보인다. */
+.pp-vbot { --pp-vk: max(0, calc(var(--foms-fs, 1) - 1)); gap: 10px max(6px, calc(14px - 16px * var(--pp-vk))); padding: 10px max(8px, calc(16px - 16px * var(--pp-vk))); }
+.pp-vbot .pp-by { margin: 0 0 0 max(2px, calc(8px - 12px * var(--pp-vk))); flex-basis: 0; min-width: calc(72px * var(--foms-fs, 1)); max-height: calc(45px * var(--foms-fs, 1) + 2px); overflow: hidden; column-gap: max(8px, calc(14px - 12px * var(--pp-vk))); }
+.pp-vbot .pp-nav, .pp-vbot .pp-vbig { padding: 0 max(10px, calc(18px - 16px * var(--pp-vk))); }
+/* [크게]를 누른 동안에는 단추 글이 길어져 담당 글을 세 줄까지 보인다. */
+.pp-vbot:has(> .pp-vbig[aria-pressed="true"]) .pp-by { max-height: calc(69px * var(--foms-fs, 1) + 2px); }
+/* '내 작업' 표시는 맨 앞에 둔다. 뒤에 두면 잘려 안 보인다. */
+.pp-vbot .pp-by .pp-tag { order: -1; flex: 0 1 auto; max-width: 100%; margin-left: 0; text-align: left; }
+/* [크게]와 [도면 수정 요청]. 자리가 모자라면 담당 글이 먼저 두 줄이 되고, 그래도 모자라면 뒤 단추가 다음 줄로 간다. */
+.pp-vbig { min-width: 64px; }
+.pp-view:has([data-pp-v-img][hidden]) .pp-vbig { display: none; }
+.pp-vbot .pp-vreq { padding: 0 max(8px, calc(14px - 12px * var(--pp-vk))); color: var(--fph-text2); font-size: calc(15px * var(--foms-fs, 1)); font-weight: 700; }
+.pp-vbot .pp-vreq:hover, .pp-vbot .pp-vreq:focus { color: var(--fph-brand-dark); }
+.pp-vbot .pp-vreq:active { background: var(--fph-brand-50); }
+.pp-close { min-width: 130px; font-size: calc(19px * var(--foms-fs, 1)); font-weight: 800; }
+.pp-vact { display: flex; align-items: center; gap: max(6px, calc(10px - 8px * var(--pp-vk, 0))); }
+.pp-vact .pp-two { display: flex; }
+.pp-vact .foms-prod-home__btn, .pp-vact .fph-qr__done { width: auto; min-width: 170px; min-height: 56px; padding: 0 22px; font-size: calc(22px * var(--foms-fs, 1)); font-weight: 800; }
+.pp-vact .foms-prod-home__btn--pri { min-width: 250px; }
+.pp-vact .fph-qr__done { min-height: 56px; }
+/* 완료 단추를 옆 단추와 같은 크기로 맞춘다. */
+.foms-prod-home .pp-vact .pp-fin.fph-qr__done { min-height: 56px; font-size: calc(22px * var(--foms-fs, 1)); }
+.pp-vact .fph-wi { width: auto; min-width: 200px; min-height: 56px; padding: 0 18px; }
+.pp-vact .pp-st-basic .pp-held__who { flex-direction: row; align-items: baseline; gap: .3em; } /* 기본으로 맡은 사람 한 줄 */
+.pp-vact .fph-wi.pp-st-basic .pp-held__who small { font-size: calc(17px * var(--foms-fs, 1)); font-weight: 800; }
+
+/* 확인 창 */
+.foms-prod-home .pp-modal .foms-prod-change-modal__dialog { max-width: 640px; }
+.foms-prod-home .pp-modal .foms-prod-change-modal__title { font-size: calc(22px * var(--foms-fs, 1)); font-weight: 800; }
+.foms-prod-home .pp-modal .foms-prod-change-modal__count { font-size: calc(16px * var(--foms-fs, 1)); }
+.foms-prod-home .pp-modal .pp-mitem { align-items: center; gap: 14px; padding: 10px; }
+.pp-mimg { flex: 0 0 auto; width: 220px; height: 132px; background: #fff; border: 1px solid var(--fph-line); border-radius: 8px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.pp-mimg img { display: block; max-width: 100%; max-height: 100%; object-fit: contain; }
+.pp-mimg b { font-size: calc(20px * var(--foms-fs, 1)); color: var(--fph-brand-dark); }
+.pp-modal.is-many .pp-mimg { width: 180px; height: 124px; }
+.foms-prod-home .pp-modal .foms-prod-change-modal__item-customer { font-size: calc(19px * var(--foms-fs, 1)); }
+.foms-prod-home .pp-modal .foms-prod-change-modal__item-customer small { font-size: calc(14px * var(--foms-fs, 1)); color: var(--fph-text3); }
+.foms-prod-home .pp-modal .foms-prod-change-modal__item-id { font-size: calc(16px * var(--foms-fs, 1)); }
+.foms-prod-home .pp-modal .foms-prod-change-modal__alert-detail { font-size: calc(15px * var(--foms-fs, 1)); }
+.foms-prod-home .pp-modal .foms-prod-change-modal__alert { font-size: calc(16px * var(--foms-fs, 1)); border-left-width: 4px; }
+.foms-prod-home .pp-modal .pp-al--need { border-left-color: var(--fph-brand-dark); color: var(--fph-need-700); }
+.foms-prod-home .pp-modal .pp-al--done { border-left-color: var(--fph-done-700); color: var(--fph-done-800); }
+.foms-prod-home .pp-modal .pp-al--basic { border-left-color: var(--fph-basic-700); color: var(--fph-basic-700); }
+.foms-prod-home .pp-modal .pp-al--unbasic { border-left-color: var(--fph-brand); color: var(--fph-need-700); }
+.pp-mnote { margin: 10px 16px 0; padding: 8px 12px; border-radius: 9px; background: var(--fph-taken-50); color: var(--fph-taken-700); font-size: calc(16px * var(--foms-fs, 1)); font-weight: 800; }
+.pp-merr { margin: 0 16px 10px; font-size: calc(16px * var(--foms-fs, 1)); font-weight: 700; color: var(--fph-danger); word-break: keep-all; overflow-wrap: anywhere; } /* 낱말 가운데서 꺾이지 않는다 */
+.foms-prod-home .pp-modal .pp-mbtn { min-height: 60px; font-size: calc(19px * var(--foms-fs, 1)); font-weight: 800; }
+.foms-prod-home .pp-modal .pp-mbtn:disabled { opacity: .6; cursor: wait; }
+.foms-prod-home .pp-modal .pp-mgo { flex: 1.4; color: #fff; }
+/* 일을 끝내는 단추는 초록, 나머지는 모두 시작 색이다. */
+.foms-prod-home .pp-modal .pp-mgo--need, .foms-prod-home .pp-modal .pp-mgo--basic, .foms-prod-home .pp-modal .pp-mgo--unbasic,
+.foms-prod-home .pp-modal .pp-mgo--taken, .foms-prod-home .pp-modal .pp-mgo--release, .foms-prod-home .pp-modal .pp-mgo--join { background: var(--fph-brand-dark); border-color: var(--fph-brand-dark); }
+.foms-prod-home .pp-modal .pp-mgo--done { background: var(--fph-done-700); border-color: var(--fph-done-700); }
+
+/* 창 안의 글. 태블릿 공용 CSS 의 창 규칙을 이기게 앞에 .foms-prod-home 을 붙인다. */
+.foms-prod-home .pp-modal .pp-mbody { margin: 6px 18px 4px; font-size: calc(17px * var(--foms-fs, 1)); font-weight: 600; line-height: 1.5; color: var(--fph-text); word-break: keep-all; }
+.foms-prod-home .pp-modal .pp-mbody[hidden] { display: none; }
+.foms-prod-home .pp-modal .foms-prod-change-modal__list[hidden] { display: none; } /* 목록이 없는 창은 빈 줄을 두지 않는다 */
+.foms-prod-home .pp-modal .pp-mbody b { font-weight: 800; }
+.foms-prod-home .pp-modal .pp-al--taken { border-left-color: var(--fph-taken-700); color: var(--fph-taken-700); }
+.foms-prod-home .pp-modal .pp-al--release { border-left-color: var(--fph-release-700); color: var(--fph-release-700); }
+/* 다른 사람이 먼저 눌렀으면 지금 담당과 까닭을 창 안에 보인다. */
+.foms-prod-home .pp-modal .pp-al--now { border-left-color: var(--fph-taken-700); color: var(--fph-taken-700); background: var(--fph-taken-10); }
+.foms-prod-home .pp-modal.is-lost .pp-merr { padding: 8px 12px; border: 1px solid var(--fph-old-300); border-radius: 9px; background: var(--fph-danger-50); color: var(--fph-dw-late); font-weight: 800; }
+/* 반장과 관리자가 다른 사람이 맡은 칸에서 고르는 단추. */
+.foms-prod-home .pp-modal .pp-mchoices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 8px 16px 0; }
+.foms-prod-home .pp-modal .pp-mchoices[hidden] { display: none; }
+/* 되돌리는 단추와 끝내는 단추 사이는 더 넓게 띄운다. */
+.foms-prod-home .pp-modal .pp-mchoices:has(.pp-mgo--release):has(.pp-mgo--done) { row-gap: 16px; }
+/* 시작하지 않고 바로 완료하는 글. 실수로 누르지 않게 단추로 보이지 않게 한다. */
+.foms-prod-home .pp-modal .pp-mdirect { align-self: flex-end; display: inline-flex; align-items: center; min-height: 44px; margin: -10px 16px 8px; padding: 0 6px; border: 0; border-radius: 8px; background: transparent; color: var(--fph-text2); font: inherit; font-size: calc(16px * var(--foms-fs, 1)); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.foms-prod-home .pp-modal .pp-mdirect[hidden] { display: none; }
+.foms-prod-home .pp-modal .pp-mdirect:focus-visible { outline: 3px solid var(--fph-brand); outline-offset: 0; }
+.foms-prod-home .pp-modal .pp-mdirect:active { background: var(--fph-brand-50); }
+.foms-prod-home .pp-modal .pp-mdirect:disabled { opacity: .6; cursor: wait; }
+/* 도면이 없는 주문의 카드. 누를 수 없다. */
+.pp-img.pp-none { cursor: default; font-size: calc(18px * var(--foms-fs, 1)); font-weight: 800; color: var(--fph-text3); }
+/* 창이 열린 동안 뒤 페이지는 굴러가지 않는다. */
+body:has(.pp-modal:not([hidden])) { overflow: hidden; }

@@ -1,0 +1,52 @@
+/* '내 공정'과 '작업 중' 탭의 묶음 머리와 띠. 카드는 도면 카드 CSS 를, 왼쪽 띠는 날짜 탭의 규칙을 함께 쓴다. */
+
+/* 가로 태블릿에서만 보인다. 세로로 들면 가로로 돌리라는 글이 보인다. */
+.fpf-mine { display: none; }
+@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
+  .fpf-mine { display: grid; }
+}
+
+/* 날짜를 고르는 왼쪽 띠 */
+.fpf-mine .fph-sd__n small { margin-left: 1px; }
+
+/* 묶음 머리 */
+.fpf-pane { padding-top: 4px; }
+.fpf-day, .fpf-order, .fpf-done, .fpf-who, .fpf-none { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.fpf-g { margin: 8px 0 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; font-size: calc(18px * var(--foms-fs, 1)); font-weight: 800; line-height: 1.3; color: var(--fph-text); }
+.fpf-g small { font-size: calc(14px * var(--foms-fs, 1)); font-weight: 700; color: var(--fph-text3); }
+.fpf-o { margin: 0; font-size: calc(15px * var(--foms-fs, 1)); font-weight: 800; line-height: 1.3; color: var(--fph-text2); }
+.fpf-o small { font-size: calc(14px * var(--foms-fs, 1)); font-weight: 700; color: var(--fph-text3); }
+.fpf-done { margin-top: 10px; padding-top: 4px; border-top: 1px solid var(--fph-line); }
+/* 한 줄에 세 칸이다. 카드가 한 장인 주문은 한 칸, 둘 이상이면 한 줄을 다 쓴다. 같은 줄의 카드는 키가 같다. */
+.fpf-day__orders { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 10px; }
+.fpf-day__orders > .is-full { grid-column: 1 / -1; }
+.fpf-day__orders > .fpf-order { display: grid; grid-template-rows: auto 1fr; }
+.fpf-order:not(.is-full) .pp-grid { grid-template-columns: minmax(0, 1fr); }
+/* 고른 날이 아닌 카드는 숨긴다. */
+.fph-parts .pp-card.fpf-off { display: none; }
+/* 도면이 바뀌어 다시 시작할 카드의 단추. 좁으면 낱말에서만 두 줄이 된다. */
+.fpf-mine .pp-restart { padding: 0 8px; white-space: normal; word-break: keep-all; line-height: 1.15; text-align: center; }
+
+/* 작업 중 탭의 세 칸 */
+.fpf-crew { padding: 4px 16px 24px 12px; }
+.fpf-crew__groups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 10px; align-items: start; }
+.fpf-crew__groups > .is-full { grid-column: 1 / -1; }
+.fpf-who:not(.is-full) .pp-grid { grid-template-columns: minmax(0, 1fr); }
+/* 이 탭에는 칸 단추가 없어 담당 칸과 완료 단추를 함께 보인다. */
+.fpf-crew .pp-grid .pp-only-need { display: inline-flex; }
+.fpf-crew .pp-actbox:has(> .pp-held + .pp-only-need) { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 8px; align-items: stretch; }
+.fpf-crew .pp-actbox:has(> .pp-held + .pp-only-need) > .pp-undo-row { grid-column: 1 / -1; }
+.foms-prod-home .fpf-crew .pp-actbox > .pp-fin.fph-qr__done { min-height: 56px; font-size: calc(18px * var(--foms-fs, 1)); }
+.fpf-none__btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.fpf-none__btn { min-height: 48px; padding: 0 16px; font-size: calc(17px * var(--foms-fs, 1)); font-weight: 800; white-space: nowrap; }
+/* 글자를 키워 좁아지면 한 줄에 둘만 둔다. */
+@media (min-width: 992px) {
+  .fpf-crew { container: fph-pane / inline-size; }
+  @container fph-pane (max-width: calc(38rem - 0.02px)) {
+    .fpf-crew__groups, .fpf-day__orders { grid-template-columns: repeat(2, minmax(0, 1fr)); } /* 내 공정 탭은 날짜 칸 안에 있다 */
+  }
+}
+@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
+  .fpf-none__btn { min-height: max(48px, calc(44px / var(--foms-ui-zoom, 1))); }
+  .fpf-none__btns { gap: max(8px, calc(8px / var(--foms-ui-zoom, 1))); }
+}

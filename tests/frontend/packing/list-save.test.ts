@@ -19,11 +19,11 @@ it('항목을 체크하고 풀면 옛것과 같은 요청을 보내고 받은 �
 it.each<[string, Answer, string]>([
   ['거절', refuse('이미 출발했습니다.'), '이미 출발했습니다.'],
   ['message 로 온 거절', [200, { success: false, message: '권한 없음' }], '권한 없음'],
-  ['객체로 온 거절', refuse({ code: 'X' }, 400), '[object Object]'],
+  ['객체로 온 거절', refuse({ code: 'X' }, 400), '요청에 실패했습니다.'],
   ['글이 아닌 답', [502, '<html>'], '요청에 실패했습니다.'],
   ['끊김', 'cut', 'Failed to fetch'],
 ])('체크를 저장하지 못하면(%s) 옛것처럼 체크를 되돌리고 까닭을 적는다', async (_name, answer, text) => {
-  await same({ answers: [START, answer], steps: [click('#list1'), check('b')] });
+  await same({ answers: [START, answer], steps: [click('#list1'), check('b')] }, text);
   expect(need<HTMLInputElement>(document, '[data-key="b"] input').checked).toBe(false);
   expect(textOf(document, '[data-foms-packing-error]')).toBe(text);
 });

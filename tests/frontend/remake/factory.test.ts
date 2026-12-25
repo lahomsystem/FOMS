@@ -14,7 +14,7 @@ const page = (status = '<p data-foms-home-status></p>', chip = '<a class="fph-rm
   old,
   fresh: () => import('../../../frontend/remake/factory/main'),
 });
-const run = (scene: Scene, screen = page()) => same(screen, scene);
+const run = (scene: Scene, screen = page(), reason = '') => same(screen, scene, reason);
 const START = '#c7 [data-foms-remake-step="start"]';
 const DONE7 = '#c7 [data-foms-remake-step="done"] i';
 const DONE8 = '#c8 [data-foms-remake-step="done"]';
@@ -39,11 +39,11 @@ const REFUSED = '저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.'
 test.each<[string, Answer, string]>([
   ['까닭', [409, { success: false, error: '이미 넘어갔어요' }], '이미 넘어갔어요'],
   ['message 는 안 봄', [409, { success: false, message: '안 봄' }], REFUSED],
-  ['까닭이 묶음', [409, { success: false, error: { code: 1 } }], '[object Object]'],
+  ['까닭이 묶음', [409, { success: false, error: { code: 1 } }], REFUSED],
   ['JSON 아님', [502, '<html>'], REFUSED],
   ['끊김', 'cut', '연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요.'],
 ])('못 하면 까닭을 10초 띄우고 단추를 되돌린다: %s', async (_name, answer, text) => {
-  await run({ answers: [answer, answer, ok(), answer, answer], steps: [click(START), wait(9999), wait(1), click(DONE7), click(DONE7), click(DONE8)] });
+  await run({ answers: [answer, answer, ok(), answer, answer], steps: [click(START), wait(9999), wait(1), click(DONE7), click(DONE7), click(DONE8)] }, page(), text);
   expect(status()).toBe(text);
   expect(need<HTMLButtonElement>(document, START).disabled).toBe(true);
 });

@@ -1,0 +1,84 @@
+/* 누름 칸 크기 · 카드 높이 맞춤 · 최종 검수 사진. */
+/* 화면 크기를 줄여도 누름 칸은 44px, 옆 칸과의 틈은 8px 로 보이게 배율로 나눈다. */
+@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
+  /* 이름 줄의 키는 그대로 두고 보이지 않는 누름 칸만 아래로 넓힌다. */
+  .pp-sheetlink::after { bottom: min(0px, calc(100% - 44px / var(--foms-ui-zoom, 1))); }
+  /* 그림과 이름 줄 사이 틈을 8px 로 맞춘다. */
+  .pp-card .pp-img + .pp-sheetlink { margin-top: max(0px, calc(8px / var(--foms-ui-zoom, 1) - 7px)); }
+  .pp-grid.is-need .pp-img + .pp-sheetlink { margin-top: 0; }
+  .pp-two.is-mine { gap: max(8px, calc(8px / var(--foms-ui-zoom, 1))); }
+  .pp-mchip, .pp-mpop a { min-height: calc(44px / var(--foms-ui-zoom, 1)); }
+  .pp-mpop { gap: max(8px, calc(8px / var(--foms-ui-zoom, 1))); }
+  .foms-prod-home .pp-modal .foms-prod-change-modal__foot, .foms-prod-home .pp-modal .pp-mchoices { gap: max(8px, calc(8px / var(--foms-ui-zoom, 1))); }
+  /* 되돌리는 단추와 끝내는 단추 사이는 더 넓게 띄운다. */
+  .foms-prod-home .pp-modal .pp-mchoices:has(.pp-mgo--release):has(.pp-mgo--done) { row-gap: max(16px, calc(16px / var(--foms-ui-zoom, 1))); }
+  /* 판 머리의 거르기 단추. */
+  .pp-tabs .foms-prod-home__tab { min-height: calc(44px / var(--foms-ui-zoom, 1)); }
+  .pp-tabs .foms-prod-home__tab.is-on small { opacity: 1; }
+  /* 파트 고르기 단추. */
+  .pp-pick { min-height: calc(44px / var(--foms-ui-zoom, 1)); }
+  .pp-picks { gap: max(8px, calc(8px / var(--foms-ui-zoom, 1))); }
+  /* 공장 고르기 단추. */
+  .pp-parts--fac .pp-part { min-height: calc(44px / var(--foms-ui-zoom, 1)); }
+  .pp-parts--fac { gap: max(8px, calc(8px / var(--foms-ui-zoom, 1))); }
+  .pp-rq__pick, .foms-prod-home .pp-rq .pp-rq__add { min-height: max(48px, calc(44px / var(--foms-ui-zoom, 1))); }
+  .pp-rq__picks { gap: max(8px, calc(8px / var(--foms-ui-zoom, 1))); }
+  /* 창 안의 바로 완료 글. */
+  .foms-prod-home .pp-modal .pp-mdirect { min-height: calc(44px / var(--foms-ui-zoom, 1)); }
+}
+
+/* 글자를 키워 판이 좁아지면 한 줄에 도면을 둘만 둔다. 이름 줄은 꺾지 않아 옆 카드와 줄이 맞고, 아주 좁을 때만 '도면 1/3'이 다음 줄로 간다. */
+@media (min-width: 992px) {
+  @container fph-pane (max-width: calc(38rem - 0.02px)) {
+    .pp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @container fph-pane (min-width: 30rem) {
+    .pp-card .pp-ln { flex-wrap: nowrap; }
+  }
+}
+/* 한 판의 카드는 모두 같은 키다. 저장한 뒤 단추나 글이 바뀌어도 키가 흔들리지 않게, 나올 수 있는 가장 큰 모양만큼 단추 칸을 미리 비워 둔다. 화면 밖 카드의 짐작 키는 실제보다 작게 둔다. 크면 판 전체가 그 키에 붙잡힌다. */
+@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
+  .pp-grid[data-pp-grid] { grid-auto-rows: 1fr; }
+  .pp-grid[data-pp-grid] .pp-card { contain-intrinsic-size: 344px; }
+  .pp-grid[data-pp-grid].is-need .pp-card { contain-intrinsic-size: 300px; }
+  .pp-grid[data-pp-grid]:not(.is-need) .pp-card { --pp-tagline: calc(19.5px * var(--foms-fs, 1) + 2px); --pp-act-min: calc(60px + var(--pp-tagline)); }
+  .pp-grid[data-pp-grid]:not(.is-need) .pp-card:has([data-pp-tag]) { --pp-act-min: 60px; }
+  .pp-grid[data-pp-grid]:not(.is-need) .pp-actbox { min-height: var(--pp-act-min); justify-content: flex-end; }
+  .pp-grid[data-pp-grid]:not(.is-need) .pp-why { bottom: 62px; }
+}
+/* 글자를 키운 화면에서는 치수와 색이 잘리지 않게 세 줄까지 보인다. */
+@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
+  html[data-foms-fs]:not([data-foms-fs^="0."]) .pp-card .fph-dr__pr { -webkit-line-clamp: 3; line-clamp: 3; }
+}
+/* 창 폭은 글자 크기를 따라 넓어진다. */
+.foms-prod-home .pp-modal.pp-rq .foms-prod-change-modal__dialog { max-width: min(calc(640px * var(--foms-fs, 1)), calc(100vw / var(--foms-ui-zoom, 1) - 32px)); }
+
+/* 최종 검수 사진 */
+.pp-insp { display: flex; align-items: center; gap: 6px; min-height: 52px; margin-top: 8px; }
+.pp-insp[hidden], .pp-insw[hidden] { display: none; }
+.pp-insp__th { position: relative; flex: none; width: 52px; height: 52px; padding: 0; overflow: hidden; border: 1px solid var(--fph-line); border-radius: 8px; background: #fff; cursor: pointer; }
+.pp-insp__th img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.pp-insp__more { position: absolute; inset: 0; display: grid; place-items: center; background: rgb(20 23 28 / .62); color: #fff; font-size: calc(16px * var(--foms-fs, 1)); font-weight: 800; }
+.foms-prod-home .pp-insp__add { flex: 1; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 52px; padding-inline: 8px; font-size: calc(15px * var(--foms-fs, 1)); white-space: nowrap; }
+.pp-insp svg, .pp-insw svg { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.pp-insw { padding: 4px 20px 14px; }
+.pp-insw__h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; margin: 6px 0 8px; font-size: calc(16px * var(--foms-fs, 1)); font-weight: 800; }
+.pp-insw__h small { font-size: calc(14px * var(--foms-fs, 1)); font-weight: 500; color: var(--fph-text2); }
+.pp-insw__pick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pp-insw__pick label { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 60px; margin: 0; border: 1px solid var(--fph-brand); border-radius: 10px; background: var(--fph-brand-50); color: var(--fph-brand-dark); font-size: calc(17px * var(--foms-fs, 1)); font-weight: 800; cursor: pointer; }
+.pp-insw__pick input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.pp-insw__pick label:focus-within { outline: 3px solid var(--fph-brand); outline-offset: 2px; }
+.pp-insw__grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 12px; }
+.pp-insw__ph { position: relative; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 10px; background: var(--fph-bg); }
+.pp-insw__ph > button:first-child { display: block; width: 100%; height: 100%; padding: 0; border: 0; cursor: pointer; }
+.pp-insw__ph img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.pp-insw__x { position: absolute; top: 0; right: 0; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; }
+.pp-insw__x span { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: rgb(20 23 28 / .78); color: #fff; font-size: calc(19px * var(--foms-fs, 1)); line-height: 1; }
+.pp-insw__new { position: absolute; left: 6px; bottom: 6px; padding: 2px 7px; border-radius: 6px; background: var(--fph-brand); color: #fff; font-size: calc(13px * var(--foms-fs, 1)); font-weight: 700; }
+.pp-insw__none { margin: 12px 0 0; padding: 16px; border: 1px dashed var(--fph-line2); border-radius: 10px; text-align: center; font-size: calc(15px * var(--foms-fs, 1)); color: var(--fph-text2); }
+.pp-modal [data-pp-insp-save][aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
+.foms-prod-home .pp-modal .pp-mgo--del { border-color: #b42318; background: #b42318; color: #fff; }
+/* [검수 완료] 창은 도면 줄과 사진 칸만 보인다. 늦어서 거절된 때만 지금 담당을 함께 보인다. */
+.pp-modal.is-insp:not(.is-lost) .foms-prod-change-modal__alert, .pp-modal.is-insp .foms-prod-change-modal__count { display: none; }
+.pp-modal.is-insp.is-lost .pp-insw { display: none; }
+.foms-prod-home .pp-modal.pp-insdel { z-index: 1095; }

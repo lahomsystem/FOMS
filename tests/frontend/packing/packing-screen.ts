@@ -142,11 +142,17 @@ async function play(kind: 'old' | 'new', scene: Scene): Promise<Seen> {
   return seen;
 }
 
+/** 옛 화면이 까닭을 `[object Object]` 로 적던 자리. 새 화면은 읽을 수 있는 글을 적으므로 그 글자만 바꿔 놓고 견준다. */
+function readable(seen: Seen, reason: string): Seen {
+  return JSON.parse(JSON.stringify(seen).replaceAll('[object Object]', reason)) as Seen;
+}
+
 /** 옛것과 새것이 같은지 보고, 새것이 한 일을 돌려준다. 이때 문서에는 새것이 그린 마지막 화면이 남아 있다. */
-export async function same(scene: Scene): Promise<Seen> {
+export async function same(scene: Scene, reason = ''): Promise<Seen> {
   const old = await play('old', scene);
   const now = await play('new', scene);
-  expect(now).toEqual(old);
+  if (reason) expect(readable(now, reason)).toEqual(readable(old, reason));
+  else expect(now).toEqual(old);
   expect(now.left).toEqual([]);
   expect(now.shots).toHaveLength(scene.steps.length);
   return now;

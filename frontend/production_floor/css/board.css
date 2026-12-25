@@ -1,0 +1,5 @@
+/* 도면 카드 판. 뒤의 파일이 앞의 규칙을 덮으므로 차례를 바꾸지 않는다. */
+@import './board/cards.css';
+@import './board/viewer.css';
+@import './board/people.css';
+@import './board/sizes.css';

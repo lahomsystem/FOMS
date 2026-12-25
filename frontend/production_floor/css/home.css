@@ -1,0 +1,8 @@
+/* 생산 첫 화면. 뒤의 파일이 앞의 규칙을 덮으므로 차례를 바꾸지 않는다. */
+@import './home/bar.css';
+@import './home/rows.css';
+@import './home/date.css';
+@import './home/steps.css';
+@import './home/sizes.css';
+@import './home/panel.css';
+@import './home/notices.css';

@@ -1,0 +1,92 @@
+/* '시공만' 알림 줄 · 별도 시공 · 취소 줄 · 폰의 도구 줄. */
+/* '시공만' 알림 줄. 할 일이 아니라 누를 수 없으므로 점선 테두리로 그린다. */
+.fph-wi.is-notice, .fpc-r.is-notice { border: 2px dashed var(--fph-text3); background: var(--fph-surface); box-shadow: none; color: var(--fph-text); cursor: default; }
+.fph-wi.is-notice:hover, .fpc-r.is-notice:hover { border-color: var(--fph-text3); box-shadow: none; color: var(--fph-text); }
+.fph-wi.is-notice > small { flex: 1 1 7em; color: var(--fph-text2); } /* 좁은 칸에서는 번호와 품목이 다음 줄로 넘어간다 */
+.fpc-r.is-notice .fpc-st b { color: var(--fph-text); }
+.fph-pane__g.is-notice { margin-top: 10px; color: var(--fph-text); }
+/* 그날 시공하는 재시공(갈색)과 AS(보라) 묶음의 머리. */
+.fph-pane__g.is-remake, .fph-pane__g.is-asvisit { margin-top: 10px; padding-top: 8px; border-top: 2px solid; }
+.fph-pane__g.is-remake { color: #7c2d12; border-top-color: #7c2d12; }
+.fph-pane__g.is-asvisit { color: #7c3aed; border-top-color: #7c3aed; }
+/* 날짜가 없는 AS 묶음은 점선으로 가른다. */
+.fph-pane__g.is-asnodate { margin-top: 10px; padding-top: 8px; border-top: 2px dashed #7c3aed; color: #7c3aed; }
+.fph-pane__g.is-asnodate small { color: #64748b; font-weight: 700; }
+.fpc-r.is-remake .fpc-st b { color: #7c2d12; }
+.fpc-r.is-asvisit .fpc-st b { color: #7c3aed; }
+/* 재시공과 AS 줄의 안쪽. 이름과 품목은 작업 시트로, 도면 칸은 장마다 새 창으로 간다. */
+.fph-rv__go { display: contents; color: inherit; text-decoration: none; }
+/* 덮개를 씌워 줄의 빈 자리를 눌러도 열린다. 도면 링크와 완료 칸은 덮개 위에 둔다. */
+.fph-dr[data-foms-home-revisit] { position: relative; }
+.fph-rv__go::after { content: ""; position: absolute; inset: 0; border-radius: 9px; }
+.fph-dr .fph-rvdw > a, .fph-dr .fph-asdone-cell > * { position: relative; z-index: 1; }
+/* 재시공과 AS 줄은 만들 것 줄과 같은 칸을 쓴다. 사유는 줄이지 않고 다 보인다. */
+.fph-dr.is-asvisit .fph-dr__sg { color: #7c3aed; }
+.fph-dr.is-remake .fph-dr__sg { color: #7c2d12; }
+.fph-dr__why { font-size: calc(14px * var(--foms-fs, 1)); font-weight: 700; color: var(--fph-wait-700); word-break: keep-all; overflow-wrap: anywhere; }
+.fph-dr__why > span { display: block; } /* 적은 줄마다 줄을 바꿔 보여 준다 */
+.fph-rvby { display: block; font-size: calc(15px * var(--foms-fs, 1)); color: var(--fph-text2, #4b5563); word-break: keep-all; } /* AS 를 맡은 기사 */
+.fph-rvby i { font-style: normal; font-weight: 700; }
+.fph-rvby b { font-weight: 800; color: #7c3aed; }
+.fph-rvby b.is-none { color: var(--fph-wait-700); }
+.fph-dr .fph-asdone-cell { margin: 0; width: auto; }
+.fph-dr .fph-rvdw { justify-content: flex-end; }
+.fph-dr .fph-rvdw > a { padding: 6px 0; }
+.fph-rvdw { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: calc(13px * var(--foms-fs, 1)); font-weight: 800; white-space: nowrap; }
+.fph-rvdw > b { padding: 0 6px; border-radius: 5px; border: 1px solid currentColor; }
+.fph-rvdw.is-fix > b { background: #fff7ed; color: #7c2d12; border-color: #fb923c; }
+.fph-rvdw.is-wait > b { background: #fffbeb; color: #68550d; border-color: #fcd34d; }
+.fph-rvdw.is-fixed > b, .fph-rvdw.is-keep > b { background: #ecfdf5; color: #065f46; border-color: #6ee7b7; }
+.fph-rvdw.is-has > b { background: #f3f4ff; color: #3a4490; border-color: #c5c9ff; }
+.fph-rvdw.is-none > b { background: #fef2f2; color: #b91c1c; border-color: #fca5a5; }
+.fph-rvdw > a { color: var(--fph-brand); text-decoration: underline; }
+.fph-rvdw > small { color: var(--fph-text3); font-weight: 700; }
+/* [AS 생산 완료]와 그 결과 글. PC 에서도 줄 아래 한 줄을 쓴다. */
+.fph-asdone{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border-radius:10px;border:0;background:#7c3aed;color:#fff;font-weight:800;font-size:calc(16px * var(--foms-fs, 1));white-space:nowrap;cursor:pointer}
+.fph-asdone svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:3}
+.fph-asok{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;font-size:calc(15px * var(--foms-fs, 1))}
+.fph-asok b{color:#047857;background:#d1fae5;border-radius:8px;padding:6px 10px;font-weight:800}
+.fph-asok small{color:#475569}
+.fph-asok button{min-height:40px;padding:0 12px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;color:#334155;font-weight:700}
+.fph-asdone-cell{display:flex;align-items:center;margin-top:8px;width:max-content}
+/* 이름 링크의 덮개가 줄 전체를 덮으므로 단추와 도면 링크를 그 위로 올린다. */
+.fpc-r .fph-asdone-cell{grid-column:1/-1;flex:0 0 auto;margin:4px 0 0 2px;position:relative;z-index:1}
+.fpc-r .fph-rvdw > a{position:relative;z-index:1}
+.fph-asdone:disabled, .fph-asok button:disabled { opacity: .6; cursor: progress; }
+a.fpc-who { color: inherit; text-decoration: none; }
+
+/* 별도 시공의 종류 배지. 출고 화면과 같은 색이다. */
+.fph-kb { display: inline-flex; align-items: center; flex-shrink: 0; padding: 0 6px; border: 1px solid; border-radius: 6px; font-size: calc(14px * var(--foms-fs, 1)); font-style: normal; font-weight: 700; line-height: 1.4; letter-spacing: 0; white-space: nowrap; }
+.fph-kb[data-sep-kind="load"] { background: #f1e4d3; color: #6b3a14; border-color: #c9a27a; }
+.fph-kb[data-sep-kind="partner"] { background: #e3f5c4; color: #365314; border-color: #9ccc4f; }
+.fph-kb[data-sep-kind="outsource"] { background: #ece6fd; color: #4c1d95; border-color: #b9a5f5; }
+.fph-dr__ln > .fph-kb { align-self: center; }
+.fph-sd__ld .is-sep, .fph-sep-n { color: #0f766e; font-weight: 800; }
+.fph-sd__ld .is-as, .fph-as-n { color: #7c3aed; font-weight: 800; } /* 그날 AS 방문 수 */
+.fph-wi__out { flex-shrink: 0; font-weight: 800; color: var(--fph-text); }
+.fpc-r.is-notice .fpc-st--out b { overflow-wrap: anywhere; }
+
+/* 취소된 주문의 칸. 누를 수 없으므로 흐린 회색으로 그리고 이름에 줄을 긋는다. '주문 취소' 표만 빨강이다. */
+.fph-cx { display: inline-flex; align-items: center; flex-shrink: 0; padding: 0 6px; border: 1px solid var(--fph-old-300); border-radius: 6px; background: var(--fph-danger-50); color: var(--fph-danger); font-size: calc(12px * var(--foms-fs, 1)); font-style: normal; font-weight: 800; line-height: 1.5; white-space: nowrap; }
+.fph-sd__ld .is-cancel, .fph-sf small.is-cancel { color: var(--fph-danger); }
+.fph-wi.is-cancel, .fpc-r.is-cancel { border-color: var(--fph-line); background: var(--fph-raised); box-shadow: none; color: var(--fph-text3); cursor: default; }
+.fph-wi.is-cancel:hover, .fpc-r.is-cancel:hover { border-color: var(--fph-line); box-shadow: none; color: var(--fph-text3); }
+.fph-wi.is-cancel .fph-wi__nm, .fpc-r.is-cancel .fpc-nm b { color: var(--fph-text2); text-decoration: line-through 2px var(--fph-danger); } /* 얇은 회색 줄은 한글 획에 묻혀 안 보인다 */
+.fph-wi.is-cancel > small { flex: 1 1 7em; } /* 좁은 칸에서는 번호와 품목이 다음 줄로 넘어간다 */
+.fph-wi.is-cancel .fph-wi__why { color: var(--fph-text3); } /* 까닭 글은 조각마다 한 덩이로 넘어간다 */
+.fpc-r.is-cancel .fpc-st small span { white-space: nowrap; } /* '엣지까지 함'이 떨어지지 않는다 */
+.fpc-r.is-cancel .fpc-st b.fph-cx { display: inline-flex; color: var(--fph-danger); font-size: calc(14px * var(--foms-fs, 1)); } /* PC 의 단계 글 규칙을 이긴다 */
+.fph-pane__g.is-cancel { margin-top: 10px; }
+
+/* 폰의 도구 줄은 한 줄에 들어가게 그림만 남긴다. 글은 가려 둘 뿐이라 화면 읽기 프로그램은 그대로 읽는다. */
+@media (max-width: 599.98px) {
+  .foms-prod-home__tools { gap: 6px; flex: 1 1 100%; }
+  .foms-prod-home__tools .foms-prod-home__sync { flex: 0 0 10px; min-width: 10px; gap: 0; font-size: 0; }
+  .foms-prod-home__tools .foms-prod-lang__btn { min-width: 36px; padding: 0 6px; }
+  .foms-prod-home__tools .foms-prod-home__btn { min-height: 44px; min-width: 44px; padding: 0; }
+  .foms-prod-home__tools .foms-prod-home__mat { display: none; } /* 글로 된 단추는 폰에서 뺀다 */
+  .foms-prod-home__tools .foms-floor-sound [data-foms-floor-sound-label] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .foms-prod-home__tools .foms-fs__label { display: none; }
+  .foms-prod-home__tools .foms-prod-home__btn[data-foms-home-reload] { margin-left: auto; font-size: 0; }
+  .foms-prod-home__tools .foms-prod-home__btn[data-foms-home-reload] .foms-prod-home__btn-ic { display: block; font-size: calc(22px * var(--foms-fs, 1)); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+}

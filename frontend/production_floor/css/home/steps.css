@@ -1,0 +1,57 @@
+/* 곧 올 주문 · [공정 끝] 확인 창 · 언어 단추. */
+.fph-q .foms-prod-home__empty { padding: 14px 4px; text-align: left; }
+.fph-q__next { margin: 10px 0 0; padding: 10px 4px 0; border-top: 1px dashed var(--fph-line2); display: flex; align-items: baseline; gap: 8px; font-size: calc(15px * var(--foms-fs, 1)); font-weight: 800; color: var(--fph-text2); }
+.fph-q__next b { color: var(--fph-text); }
+.fph-q__next small { font-size: calc(13px * var(--foms-fs, 1)); font-weight: 700; color: var(--fph-text3); }
+.fph-q__nextlist { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.fph-nx { min-height: 56px; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 10px; padding: 6px 12px; border: 1px dashed var(--fph-line2); border-radius: 10px; background: var(--fph-raised); color: inherit; text-decoration: none; }
+.fph-nx:hover, .fph-nx:focus-visible { border-color: var(--fph-brand); color: inherit; text-decoration: none; outline: none; }
+.fph-nx.is-chg { border-color: var(--fph-danger); }
+/* 긴 이름만 줄이고 주문 번호는 늘 보인다. */
+.fph-nx b { min-width: 0; display: flex; align-items: baseline; gap: 6px; font-size: calc(17px * var(--foms-fs, 1)); font-weight: 800; white-space: nowrap; overflow: hidden; }
+.fph-nx b i { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-style: normal; }
+.fph-nx b small { flex-shrink: 0; font-size: calc(13px * var(--foms-fs, 1)); font-weight: 700; color: var(--fph-text3); }
+.fph-nx span { grid-column: 1; font-size: calc(13px * var(--foms-fs, 1)); color: var(--fph-text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fph-nx em { grid-column: 2; grid-row: 1 / 3; font-style: normal; font-size: calc(14px * var(--foms-fs, 1)); font-weight: 800; color: var(--fph-text2); white-space: nowrap; }
+/* 날짜 칸 안의 지방 상차 표. 줄의 큰 글 모양을 물려받지 않게 푼다. */
+.fph-nx em > .fph-due { margin-left: 6px; padding: 0 5px; font-size: calc(13px * var(--foms-fs, 1)); color: var(--fph-brand-dark); overflow: visible; }
+.fph-nx em > .fph-due.is-today { color: #fff; }
+.fph-nx em > .fph-due.is-past { color: var(--fph-dw-late); }
+.fph-nx em > .fph-due b { display: inline; font-size: calc(13px * var(--foms-fs, 1)); }
+
+/* [공정 끝] 확인 창. 작업 시트와 같은 조각을 쓰지만 이 화면은 작업 시트 CSS 를 싣지 않아 값을 여기에도 둔다. */
+.foms-prod-home .fpp-confirm-body { margin: 0 0 14px; font-size: calc(17px * var(--foms-fs, 1)); font-weight: 600; line-height: 1.5; color: var(--fph-text); word-break: keep-all; }
+.foms-prod-home .fpp-confirm .foms-reason-sheet__title { font-size: calc(20px * var(--foms-fs, 1)); line-height: 1.4; word-break: keep-all; } /* [보류 해제]를 물을 때의 제목 */
+.foms-prod-home .fpp-confirm .foms-reason-sheet__actions > .foms-btn { min-height: 48px; font-size: calc(17px * var(--foms-fs, 1)); }
+@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) { .foms-prod-home .fpp-confirm .foms-reason-sheet__actions { gap: max(8px, calc(8px / var(--foms-ui-zoom, 1))); } .foms-prod-home .fpp-confirm .foms-reason-sheet__actions > .foms-btn { min-height: calc(48px / var(--foms-ui-zoom, 1)); } }
+/* 한국어 · 영어 단추 */
+.foms-prod-lang { display: inline-flex; flex-shrink: 0; border: 1px solid var(--fph-line2); border-radius: 10px; overflow: hidden; background: var(--fph-surface); }
+.foms-prod-lang__btn { min-width: 48px; height: 44px; padding: 0 12px; border: 0; border-right: 1px solid var(--fph-line2); background: var(--fph-surface); color: var(--fph-text2); font: inherit; font-size: calc(16px * var(--foms-fs, 1)); font-weight: 800; line-height: 1; cursor: pointer; }
+.foms-prod-lang__btn:last-child { border-right: 0; }
+.foms-prod-lang__btn[aria-pressed="true"] { background: var(--fph-brand); color: #fff; cursor: default; }
+.foms-prod-lang__btn:focus-visible { outline: 3px solid var(--fph-brand-dark); outline-offset: -3px; }
+.foms-prod-lang--rail { display: none; } /* 왼쪽 메뉴가 보이는 가로 태블릿에서만 쓴다 */
+/* 왼쪽 메뉴가 보이면 언어 단추를 메뉴 바닥에 띄우고 위 줄의 것은 숨긴다. 위 줄에 두면 탭이 가려진다. */
+@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
+  .foms-prod-lang__btn { height: calc(44px / var(--foms-ui-zoom, 1)); min-width: max(48px, calc(44px / var(--foms-ui-zoom, 1))); }
+  @supports selector(:has(*)) {
+    .foms-prod-lang--twin { display: none; }
+    .foms-prod-lang--rail { display: inline-flex; position: fixed; z-index: 1041; left: 8px; bottom: 68px; width: 56px; flex-direction: column; }
+    .foms-prod-lang--rail .foms-prod-lang__btn { width: 100%; min-width: 0; padding: 0; border-right: 0; border-bottom: 1px solid var(--fph-line2); }
+    .foms-prod-lang--rail .foms-prod-lang__btn:last-child { border-bottom: 0; } }
+  /* 영어는 글이 길어 위 줄의 여백을 줄인다. */
+  .foms-prod-home-page[lang="en"] .foms-prod-home__bar:not(.pp-vtop), .foms-prod-home-page[lang="en"] .foms-prod-home__tools { column-gap: 8px; }
+  .foms-prod-home-page[lang="en"] .foms-prod-home__navtab { padding: 0 8px; }
+  /* 탭이 여섯이면 더 줄여야 한 줄에 들어간다. */
+  .foms-prod-home-page[lang="en"] .foms-prod-home__nav--tight .foms-prod-home__navtab { padding: 0 5px; }
+  .foms-prod-home-page[lang="en"] .foms-prod-home__btn.foms-floor-sound { padding: 0 12px; }
+  .foms-prod-home-page[lang="en"] .foms-fs__label { padding: 0 6px; }
+  .foms-prod-home-page[lang="en"] .foms-fs__now { min-width: max(52px, calc(44px / var(--foms-ui-zoom, 1))); } }
+/* 영어로 보면 오른쪽 묶음과 탭 줄을 다음 줄로 내려 탭이 가려지지 않게 한다. */
+@media screen and (min-width: 992px) {
+  .foms-prod-home-page[lang="en"] .foms-prod-home__bar:not(.pp-vtop) { flex-wrap: wrap; }
+  .foms-prod-home-page[lang="en"] .foms-prod-home__nav { flex-shrink: 0; max-width: 100%; } }
+/* 영어 화면은 숫자 뒤의 단위를 뺀다. */
+.foms-prod-home-page[lang="en"] .foms-prod-home__navtab small[data-unit]::after { content: none; }
+/* 영어 공정 이름은 네모 칸보다 길어 글자를 줄이고 양옆으로 넘치게 둔다. */
+.foms-prod-home-page[lang="en"] .fph-pane__sl span, .foms-prod-home-page[lang="en"] .fph-dr__steps:not(.has-hd) .fph-dr__st { display: flex; justify-content: center; white-space: nowrap; font-size: calc(10px * var(--foms-fs, 1)); letter-spacing: -.02em; }

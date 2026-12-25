@@ -1,0 +1,361 @@
+/* PC 로 보는 첫 화면과 작업 시트. 태블릿과 폰은 이 파일을 받지 않는다. 글자는 고른 글자 크기를 따른다. */
+.foms-prod-home.is-pc, .foms-prod-page {
+  --fpc-brand: #5a67d8;
+  --fpc-brand-dark: #4a55b8;
+  --fpc-brand-50: #f3f4ff;
+  --fpc-line: #dde1e6;
+  --fpc-line2: #7f8794; /* 흐린 글은 대비 4.5 이상, 테두리는 3 이상 */
+  --fpc-text: #14171c;
+  --fpc-text2: #4b525d;
+  --fpc-text3: #626a76;
+  --fpc-danger: #dc2626;
+  --fpc-danger-ink: #b91c1c;
+  --fpc-danger-50: #fef2f2;
+  --fpc-danger-line: #fca5a5;
+  --fpc-warn: #d97706;
+  --fpc-warn-line: #f59e0b;
+  --fpc-warn-ink: #68550d; /* 미정 호박색. 태블릿의 --fph-holder-none 과 같은 값 */
+  --fpc-warn-50: #fffbeb;
+  --fpc-warn-soft: #fcd34d;
+  --fpc-teal: #0f766e;
+  --fpc-teal-50: #ecfdf5;
+  --fpc-teal-line: #5eead4;
+  --fpc-ok-dark: #047857;
+  /* 막힘 색. 태블릿의 --fph-hold-* 와 같은 값이다. */
+  --fpc-hold: #7c2d12;
+  --fpc-hold-50: #fed7aa;
+  --fpc-hold-line: #fb923c;
+  --fpc-pre-50: #fef08a; /* 남은 장이 있어 지금은 못 누름 */
+  --fpc-pre-300: #eab308;
+  --fpc-pre-700: #805a36; /* 태블릿의 --fph-pre-700 과 같은 값 */
+  --fpc-tip: #1f2329;
+  --fpc-old-700: var(--fpc-danger-ink); /* 어제부터 맡은 사람은 경고 색 */
+  /* 도면 목록 창의 상태 색. 이 화면은 도면 카드 CSS 를 싣지 않아 같은 값을 여기에도 둔다. */
+  --fpc-need-50: #c5c9ff;
+  --fpc-need-700: #3a4490;
+  --fpc-done-50: #a7f3d0;
+  --fpc-done-800: #065f46;
+  --fpc-basic-50: #ccedff;
+  --fpc-basic-700: #075985;
+}
+
+/* 제목 줄의 보기 전용 표 · [고치기] · 주황 띠 */
+.fpc-view { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 14px; border: 1.5px solid var(--fpc-teal-line); border-radius: 999px; background: var(--fpc-teal-50); color: var(--fpc-teal); font-size: calc(15px * var(--foms-fs, 1)); font-weight: 800; white-space: nowrap; }
+.fpc-view svg, .fpc-edit svg, .fpc-band svg { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+.fpc-edit { display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 0 18px; border: 1.5px solid var(--fpc-warn-line); border-radius: 10px; background: #fff; color: var(--fpc-warn-ink); font: inherit; font-size: calc(16px * var(--foms-fs, 1)); font-weight: 800; white-space: nowrap; cursor: pointer; }
+.fpc-edit:hover, .fpc-edit:focus-visible { background: var(--fpc-warn-50); color: var(--fpc-warn-ink); }
+.fpc-edit.is-on, .fpc-edit.is-on:hover, .fpc-edit.is-on:focus-visible { background: var(--fpc-warn); border-color: var(--fpc-warn); color: #fff; }
+.fpc-edit:disabled { opacity: .6; cursor: wait; }
+.foms-prod-home.is-editing .foms-prod-home__bar { box-shadow: inset 0 -3px 0 var(--fpc-warn-line); }
+/* 영어는 글이 길어 위 줄의 틈과 탭 여백을 줄인다. */
+.foms-prod-home-page[lang="en"] .foms-prod-home.is-pc .foms-prod-home__bar,
+.foms-prod-home-page[lang="en"] .foms-prod-home.is-pc .foms-prod-home__tools { column-gap: 8px; }
+.foms-prod-home-page[lang="en"] .foms-prod-home.is-pc .foms-prod-home__navtab { padding-left: 12px; padding-right: 12px; }
+/* 불량 탭까지 있으면 더 줄여야 한 줄에 들어간다. */
+.foms-prod-home-page[lang="en"] .foms-prod-home.is-pc .foms-prod-home__nav--tight .foms-prod-home__navtab { padding-left: 6px; padding-right: 6px; }
+.fpc-band { margin: 0; min-height: 56px; display: flex; align-items: center; gap: 12px; padding: 6px 22px; background: var(--fpc-warn-50); border-bottom: 2px solid var(--fpc-warn-line); color: var(--fpc-warn-ink); font-size: calc(17px * var(--foms-fs, 1)); font-weight: 800; }
+.fpc-band__off { margin-left: auto; min-height: 44px; padding: 0 18px; border: 1.5px solid var(--fpc-warn); border-radius: 10px; background: #fff; color: var(--fpc-warn-ink); font: inherit; font-size: calc(16px * var(--foms-fs, 1)); font-weight: 800; cursor: pointer; }
+.fpc-band__off:hover, .fpc-band__off:focus-visible { background: var(--fpc-warn); color: #fff; }
+
+/* 시공일 칸 */
+.fpc-due { min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; line-height: 1.15; color: var(--fpc-text); }
+.fpc-due b { flex: 1 1 100%; font-size: calc(22px * var(--foms-fs, 1)); font-weight: 800; letter-spacing: -.01em; white-space: nowrap; }
+.fpc-due > span { margin-top: 3px; font-size: calc(16px * var(--foms-fs, 1)); font-weight: 800; color: var(--fpc-brand-dark); white-space: nowrap; }
+.fpc-due small { font-size: calc(14px * var(--foms-fs, 1)); font-weight: 700; color: var(--fpc-text3); white-space: nowrap; }
+.fpc-due em { flex: 1 1 100%; font-style: normal; font-size: calc(14px * var(--foms-fs, 1)); font-weight: 700; color: var(--fpc-text3); white-space: nowrap; }
+.fpc-due.is-past > span { color: var(--fpc-danger-ink); }
+.fpc-due.is-none b { font-size: calc(17px * var(--foms-fs, 1)); color: var(--fpc-warn-ink); }
+.is-late > .fpc-due b, .is-late > .fpc-due > span { color: var(--fpc-danger-ink); }
+.is-tight > .fpc-due b, .is-tight > .fpc-due > span { color: var(--fpc-danger-ink); } /* 빠듯도 경고 색을 쓴다 */
+
+/* 주문 줄. 좁은 창에서는 접혀 있고 넓은 창에서는 여섯 칸이다. */
+.fpc-r, .fpc-q { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-height: 78px; padding: 8px 14px 8px 12px; margin: 0; background: #fff; border: 1px solid var(--fpc-line); border-radius: 10px; color: var(--fpc-text); word-break: keep-all; overflow-wrap: anywhere; } /* 한글은 낱말에서만 꺾인다 */
+.fpc-r + .fpc-r, .fpc-q + .fpc-q, .fpc-r + .fpc-q, .fpc-q + .fpc-r { margin-top: 8px; }
+.fpc-r--mini { min-height: 58px; background: #fafbfc; }
+.fpc-r:hover, .fpc-q:hover { border-color: var(--fpc-brand); box-shadow: 0 0 0 2px var(--fpc-brand-50); }
+.fpc-r.is-late, .fpc-q.is-late { background: var(--fpc-danger-50); border-color: var(--fpc-danger-line); box-shadow: inset 6px 0 0 var(--fpc-danger); }
+.fpc-r.is-tight, .fpc-q.is-tight { background: var(--fpc-danger-50); border-color: var(--fpc-danger-line); box-shadow: inset 6px 0 0 var(--fpc-danger-line); } /* 빠듯은 경고 색이고 띠만 옅다 */
+.fpc-r.is-chg, .fpc-q.is-chg { outline: 2px solid #f87171; outline-offset: -1px; }
+/* 알림이나 검색에서 바로 온 주문. 바뀜의 빨간 테두리보다 뒤에 둬야 이긴다. */
+.fpc-r.is-focus, .fpc-q.is-focus { outline: 3px solid var(--fpc-brand); outline-offset: 2px; }
+.fpc-r[hidden] { display: none; }
+.fpc-pane > .fph-pane__g + .fpc-r, .fpc-qs > .fph-pane__g + .fpc-q { margin-top: 0; }
+
+/* 상태 칸 */
+.fpc-st { min-width: 0; line-height: 1.2; }
+.fpc-st b { display: block; font-size: calc(18px * var(--foms-fs, 1)); font-weight: 800; color: var(--fpc-brand-dark); }
+.fpc-st.is-w b { color: var(--fpc-warn-ink); }
+.fpc-st.is-h b { color: var(--fpc-hold); }
+.fpc-st.is-f b { color: var(--fpc-ok-dark); }
+.fpc-st small { display: block; margin-top: 3px; font-size: calc(14px * var(--foms-fs, 1)); font-weight: 700; line-height: 1.3; color: var(--fpc-text2); }
+.is-late > .fpc-st small { color: var(--fpc-danger-ink); }
+.is-tight > .fpc-st small { color: var(--fpc-danger-ink); }
+
+/* 손님과 품목. 이름 링크가 줄 전체를 덮는다. 마우스를 올리면 글이 뜨는 칸은 그 위에 둔다. */
+.fpc-who { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.fpc-nm { display: flex; align-items: baseline; gap: 6px; min-width: 0; color: inherit; text-decoration: none; font-size: calc(20px * var(--foms-fs, 1)); font-weight: 800; line-height: 1.2; }
+.fpc-nm::after { content: ""; position: absolute; inset: 0; border-radius: 10px; }
+.fpc-nm:hover, .fpc-nm:focus-visible { color: var(--fpc-brand-dark); text-decoration: none; outline: none; }
+.fpc-nm:focus-visible::after { outline: 3px solid var(--fpc-brand); outline-offset: -2px; }
+.fpc-nm b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: inherit; }
+.fpc-nm small { flex-shrink: 0; font-size: calc(14px * var(--foms-fs, 1)); font-weight: 700; color: var(--fpc-text3); }
+.fpc-pr { font-size: calc(15px * var(--foms-fs, 1)); color: var(--fpc-text2); overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+.fpc-pr.is-fac { display: block; -webkit-line-clamp: unset; line-clamp: unset; } /* 제품마다 공장 칩이 붙는 줄은 모두 보인다 */
+/* '수정 제작' 표. */
+.fpc-pr em.fph-rwk { padding: 0 5px; border-radius: 5px; background: var(--fpc-danger-50); color: var(--fpc-danger-ink); font-style: normal; font-weight: 800; white-space: nowrap; }
+/* AS 주문의 보라 칩과 AS 내용. 내용은 세 줄까지 보인다. */
+.fpc-pr em.fph-as { padding: 0 6px; border-radius: 5px; background: #7c3aed; color: #fff; font-style: normal; font-weight: 800; white-space: nowrap; }
+.fpc-dw.is-as { white-space: normal; line-height: 1.2; text-align: left; justify-self: end; max-width: 100%; }
+.fpc-dw.is-as .fph-as-tx { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; word-break: keep-all; padding: 4px 8px; border-radius: 6px; background: #7c3aed; font-size: calc(15px * var(--foms-fs, 1)); font-weight: 800; line-height: 1.3; color: #fff; }
+.fpc-cl { font-size: calc(14px * var(--foms-fs, 1)); font-weight: 700; color: var(--fpc-danger-ink); }
+/* 막힌 까닭과 담당 한 줄. */
+.fpc-why { font-size: calc(14px * var(--foms-fs, 1)); font-weight: 700; color: var(--fpc-text2); }
+.fpc-why b { font-weight: 800; color: var(--fpc-hold); } /* 막힌 까닭은 막힘 색 */
+.fpc-why b.is-none { color: var(--fpc-danger-ink); }
+
+/* 공정 네 칸. 칸 안의 날짜는 아주 넓은 화면에서만 보인다. */
+.fpc-steps { min-width: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.fpc-s { height: 56px; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 4px; border: 2px solid var(--fpc-line2); border-radius: 9px; background: #fff; color: #3b4250; font-size: calc(15px * var(--foms-fs, 1)); font-weight: 800; line-height: 1.15; cursor: default; }
+.fpc-s__lb { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.fpc-s__m { display: none; max-width: 100%; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(14px * var(--foms-fs, 1)); font-weight: 700; opacity: .95; }
+.fpc-s.is-done { background: var(--fpc-ok-dark); border-color: var(--fpc-ok-dark); color: #fff; } /* 완료 초록 */
+.fpc-s.is-now { border: 3px solid var(--fpc-brand); background: var(--fpc-brand-50); color: var(--fpc-brand-dark); }
+.fpc-s.is-stop { border: 3px solid var(--fpc-hold-line); background: var(--fpc-hold-50); color: var(--fpc-hold); }
+.fpc-s__m.is-old { color: var(--fpc-old-700); }
+/* 공정 칸의 둘째 줄. 사람 이름만 줄이고 '외 1' 같은 꼬리는 줄이지 않는다. */
+.fpc-steps.has-hd .fpc-s__m { display: flex; justify-content: center; max-width: 100%; margin-top: 3px; overflow: visible; text-overflow: clip; white-space: nowrap; font-size: calc(14px * var(--foms-fs, 1)); font-weight: 800; }
+.fpc-s__m > b { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: inherit; }
+.fpc-s__m > span { flex-shrink: 0; margin-left: .25em; }
+.fpc-s__m > .fpc-s__at { display: none; flex-shrink: 0; margin-left: .25em; font-size: calc(14px * var(--foms-fs, 1)); font-weight: 700; } /* 완료한 날은 아주 넓을 때만 보인다 */
+.fpc-s .fpc-s__m.is-none { color: var(--fpc-warn-ink); } /* 미정 호박색 */
+.fpc-s.is-done .fpc-s__m.is-old { color: inherit; } /* 초록 칸 위에는 빨강 글자를 쓰지 않는다 */
+
+/* 발주 · 담당 칸과 도면 칸 */
+.fpc-by { min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: calc(15px * var(--foms-fs, 1)); line-height: 1.35; }
+.fpc-by .fph-by { font-size: calc(15px * var(--foms-fs, 1)); }
+.fpc-by .fph-by i { font-size: calc(14px * var(--foms-fs, 1)); margin-right: 3px; }
+.fpc-dw { text-align: right; font-size: calc(15px * var(--foms-fs, 1)); font-weight: 800; color: #2f3540; white-space: nowrap; }
+/* 두 공장이 섞인 주문의 도면 칸. 공장마다 한 줄이다. */
+.fpc-dw.is-split { justify-self: end; white-space: normal; line-height: 1.2; text-align: left; } /* 칩이 세로로 한 줄에 서게 왼쪽을 맞춘다 */
+.fpc-dw.is-split .fph-fac { display: block; font-size: calc(14px * var(--foms-fs, 1)); font-weight: 700; color: var(--fpc-text2); white-space: nowrap; }
+.fpc-dw.is-split .fph-fac + .fph-fac { margin-top: 3px; }
+.fpc-dw.is-split .fph-fac.is-me { font-weight: 800; color: var(--fpc-text); }
+.fpc-dw .is-ok { font-weight: 800; color: var(--fpc-ok-dark); }
+
+/* 남은 공정 줄 */
+.fpc-prev { min-width: 0; font-size: calc(15px * var(--foms-fs, 1)); line-height: 1.4; color: var(--fpc-text2); }
+.fpc-prev i { font-style: normal; font-size: calc(14px * var(--foms-fs, 1)); color: var(--fpc-text3); }
+.fpc-prev b { font-weight: 800; color: var(--fpc-text); }
+.fpc-done { position: relative; z-index: 1; min-height: 60px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 16px; border: 0; border-radius: 10px; background: var(--fpc-ok-dark); color: #fff; font: inherit; font-size: calc(19px * var(--foms-fs, 1)); font-weight: 800; cursor: pointer; }
+.fpc-done:hover, .fpc-done:focus-visible { background: #065f46; outline: none; }
+.fpc-done:disabled { opacity: .6; cursor: wait; }
+.fpc-hold { position: relative; z-index: 1; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 4px 12px; border: 2px solid var(--fpc-hold-line); border-radius: 10px; background: #fff; color: var(--fpc-hold); font-size: calc(16px * var(--foms-fs, 1)); font-weight: 800; }
+.fpc-prev .fpc-hold { display: flex; width: fit-content; min-height: 0; margin-top: 4px; padding: 2px 10px; font-size: calc(14px * var(--foms-fs, 1)); }
+/* [끝]을 못 누르는 까닭 둘. 남은 장이 있으면 노랑이고 누르면 그 주문의 도면 판으로 간다. 모두 다른 공장 도면이면 흰 바탕이다. */
+.fpc-hold.is-cards { border-color: var(--fpc-pre-300); background: var(--fpc-pre-50); color: var(--fpc-pre-700); text-decoration: none; }
+.fpc-hold.is-cards:hover, .fpc-hold.is-cards:focus { color: var(--fpc-pre-700); text-decoration: none; }
+.fpc-hold.is-cards:focus-visible { outline: 3px solid var(--fpc-brand); outline-offset: 2px; }
+.fpc-hold.is-elsewhere { border-color: var(--fpc-line2); color: var(--fpc-text); }
+.fpc-qs > .fph-q__next { margin-bottom: 8px; }
+
+/* 마우스를 올리면 뜨는 글. 키보드로 골라도 뜬다. */
+.foms-prod-home.is-pc [data-tip] { position: relative; z-index: 1; }
+.foms-prod-home.is-pc [data-tip]:hover, .foms-prod-home.is-pc [data-tip]:focus-visible { z-index: 6; outline: none; }
+.foms-prod-home.is-pc [data-tip]:focus-visible { box-shadow: 0 0 0 3px var(--fpc-brand-dark); border-radius: 9px; }
+.foms-prod-home.is-pc [data-tip]:hover::after, .foms-prod-home.is-pc [data-tip]:focus-visible::after {
+  content: attr(data-tip);
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 10px);
+  transform: translateX(-50%);
+  padding: 8px 12px;
+  border-radius: 9px;
+  background: var(--fpc-tip);
+  color: #fff;
+  font-size: calc(15px * var(--foms-fs, 1));
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .25);
+  pointer-events: none;
+}
+.foms-prod-home.is-pc [data-tip]:hover::before, .foms-prod-home.is-pc [data-tip]:focus-visible::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% - 6px);
+  margin-left: -8px;
+  border: 8px solid transparent;
+  border-top-color: var(--fpc-tip);
+  pointer-events: none;
+}
+.foms-prod-home.is-pc .fpc-due[data-tip]:hover::after, .foms-prod-home.is-pc .fpc-due[data-tip]:focus-visible::after,
+.foms-prod-home.is-pc .fpc-st[data-tip]:hover::after, .foms-prod-home.is-pc .fpc-st[data-tip]:focus-visible::after { left: 0; transform: none; }
+.foms-prod-home.is-pc .fpc-due[data-tip]:hover::before, .foms-prod-home.is-pc .fpc-due[data-tip]:focus-visible::before,
+.foms-prod-home.is-pc .fpc-st[data-tip]:hover::before, .foms-prod-home.is-pc .fpc-st[data-tip]:focus-visible::before { left: 24px; }
+
+/* 바뀐 것 카드의 시공일 칸 */
+.fph-al.fpc-al { grid-template-columns: 8.5rem minmax(0, 1fr) auto; gap: 4px 14px; word-break: keep-all; overflow-wrap: anywhere; }
+/* 태블릿보다 글 칸을 좁게 잡아 한 줄에 카드 둘이 들어가게 한다. */
+.foms-prod-home.is-pc .fph-inbox--page { --fph-al-min: calc(58px + 8.5rem + max(128px, 5rem + 38px) + 10.5rem); }
+.fph-al.fpc-al.is-late { border-color: var(--fpc-danger-line); box-shadow: inset 6px 0 0 var(--fpc-danger); }
+.fph-al.fpc-al.is-tight { border-color: var(--fpc-danger-line); box-shadow: inset 6px 0 0 var(--fpc-danger-line); }
+
+/* 넓은 창의 여섯 칸 줄. 화면 크기 배율은 미디어 쿼리가 모르므로 줄을 담은 칸의 폭을 재서 접는다. */
+.fpc-due { flex: 0 0 8.5rem; }
+.fpc-st { flex: 0 0 7rem; }
+.fpc-who { flex: 1 1 12rem; }
+.fpc-steps { flex: 1 1 100%; }
+.fpc-by { flex: 1 1 9rem; }
+.fpc-prev { flex: 1 1 12rem; }
+@media (min-width: 992px) {
+  .fpc-pane, .foms-prod-home__list.fpc-list, .fph-q.fpc-qs { container: fpc / inline-size; }
+  /* 마지막 칸은 섞인 주문의 '2공장 12장 완료'가 한 줄에 들어가는 폭이다. */
+  .fpc-r { display: grid; grid-template-columns: 8.5rem 7rem minmax(14rem, 1.3fr) minmax(19rem, 2fr) minmax(7.5rem, .8fr) 6.75rem; gap: 10px; }
+  .fpc-r--mini { grid-template-columns: 8.5rem 7rem minmax(15rem, 1fr) minmax(8rem, .6fr); }
+  .fpc-q { display: grid; grid-template-columns: 8.5rem minmax(12rem, 1.4fr) minmax(10rem, 1.2fr) minmax(7rem, .8fr); gap: 14px; min-height: 80px; }
+  .fpc-q.is-act { grid-template-columns: 8.5rem minmax(12rem, 1.4fr) minmax(10rem, 1.2fr) minmax(7rem, .8fr) 11.5rem; }
+  /* 조금 좁으면 발주와 담당을 이름 아래로 내린다. */
+  @container fpc (max-width: calc(62.75rem + 78px - 0.02px)) {
+    .fpc-r:not(.fpc-r--mini) { grid-template-columns: 8.5rem 7rem minmax(10rem, 1fr) minmax(15rem, 1.5fr) 6.75rem; }
+    .fpc-r:not(.fpc-r--mini) > .fpc-due { grid-column: 1; grid-row: 1 / 3; }
+    .fpc-r:not(.fpc-r--mini) > .fpc-st { grid-column: 2; grid-row: 1 / 3; }
+    .fpc-r:not(.fpc-r--mini) > .fpc-who { grid-column: 3; grid-row: 1; }
+    .fpc-r:not(.fpc-r--mini) > .fpc-by { grid-column: 3; grid-row: 2; flex-direction: row; flex-wrap: wrap; column-gap: 14px; }
+    .fpc-r:not(.fpc-r--mini) > .fpc-steps { grid-column: 4; grid-row: 1 / 3; }
+    .fpc-r:not(.fpc-r--mini) > .fpc-dw { grid-column: 5; grid-row: 1 / 3; }
+    .fpc-r--mini { grid-template-columns: 8.5rem 7rem minmax(10rem, 1fr) minmax(7rem, .6fr); }
+  }
+  /* 아주 좁으면 공정 칸을 다음 줄로 내린다. */
+  @container fpc (max-width: calc(47.25rem + 68px - 0.02px)) {
+    .fpc-r:not(.fpc-r--mini) { display: flex; }
+  }
+  @container fpc (max-width: calc(32.5rem + 58px - 0.02px)) {
+    .fpc-r--mini { display: flex; }
+  }
+  /* 아주 넓으면 공정 칸 안에 사람과 날짜를 함께 쓴다. */
+  @container fpc (min-width: 1500px) {
+    .fpc-r:not(.fpc-r--mini) { grid-template-columns: 9rem 8rem minmax(14rem, 1fr) minmax(19rem, 2.4fr) minmax(7.5rem, .8fr) 6.75rem; }
+    .fpc-r--mini { grid-template-columns: 9rem 8rem minmax(15rem, 1fr) minmax(8rem, .6fr); }
+    .fpc-s { height: 62px; }
+    .fpc-s__m { display: block; }
+    .fpc-s__m > .fpc-s__at { display: inline; } /* '김철수 11/21' 한 줄 */
+  }
+  /* 영어는 상태 글이 길어 상태 칸을 넓히고, 접는 폭도 그만큼 키운다. */
+  .foms-prod-home-page[lang="en"] .fpc-r { grid-template-columns: 8.5rem 11rem minmax(14rem, 1.5fr) minmax(19rem, 1.8fr) minmax(7.5rem, .8fr) 6.75rem; }
+  .foms-prod-home-page[lang="en"] .fpc-r--mini { grid-template-columns: 8.5rem 11rem minmax(15rem, 1fr) minmax(8rem, .6fr); }
+  @container fpc (max-width: calc(66.75rem + 78px - 0.02px)) {
+    .foms-prod-home-page[lang="en"] .fpc-r:not(.fpc-r--mini) { grid-template-columns: 8.5rem 11rem minmax(10rem, 1.3fr) minmax(15rem, 1.2fr) 6.75rem; }
+    .foms-prod-home-page[lang="en"] .fpc-r:not(.fpc-r--mini) > .fpc-due { grid-column: 1; grid-row: 1 / 3; }
+    .foms-prod-home-page[lang="en"] .fpc-r:not(.fpc-r--mini) > .fpc-st { grid-column: 2; grid-row: 1 / 3; }
+    .foms-prod-home-page[lang="en"] .fpc-r:not(.fpc-r--mini) > .fpc-who { grid-column: 3; grid-row: 1; }
+    .foms-prod-home-page[lang="en"] .fpc-r:not(.fpc-r--mini) > .fpc-by { grid-column: 3; grid-row: 2; flex-direction: row; flex-wrap: wrap; column-gap: 14px; }
+    .foms-prod-home-page[lang="en"] .fpc-r:not(.fpc-r--mini) > .fpc-steps { grid-column: 4; grid-row: 1 / 3; }
+    .foms-prod-home-page[lang="en"] .fpc-r:not(.fpc-r--mini) > .fpc-dw { grid-column: 5; grid-row: 1 / 3; }
+    .foms-prod-home-page[lang="en"] .fpc-r--mini { grid-template-columns: 8.5rem 11rem minmax(10rem, 1fr) minmax(7rem, .6fr); }
+  }
+  @container fpc (max-width: calc(51.25rem + 68px - 0.02px)) {
+    .foms-prod-home-page[lang="en"] .fpc-r:not(.fpc-r--mini) { display: flex; }
+  }
+  @container fpc (max-width: calc(36.5rem + 58px - 0.02px)) {
+    .foms-prod-home-page[lang="en"] .fpc-r--mini { display: flex; }
+  }
+  @container fpc (min-width: 1500px) {
+    .foms-prod-home-page[lang="en"] .fpc-r:not(.fpc-r--mini) { grid-template-columns: 9rem 12rem minmax(14rem, 1.2fr) minmax(19rem, 2.1fr) minmax(7.5rem, .8fr) 6.75rem; }
+    .foms-prod-home-page[lang="en"] .fpc-r--mini { grid-template-columns: 9rem 12rem minmax(15rem, 1fr) minmax(8rem, .6fr); }
+  }
+}
+
+/* 날짜 띠의 작은 글. 화면을 줄여 쓰는 PC 에서도 읽히게 키운다. */
+.foms-prod-home.is-pc .fph-strip__h small,
+.foms-prod-home.is-pc .fph-sd__n small,
+.foms-prod-home.is-pc .fph-sf small { font-size: calc(14px * var(--foms-fs, 1)); }
+.foms-prod-home.is-pc .fph-sd__d small { font-size: calc(14px * var(--foms-fs, 1)); }
+/* PC 에서는 14px 보다 작은 글을 쓰지 않는다. */
+.foms-prod-home.is-pc .fph-sd__dw,
+.foms-prod-home.is-pc .fph-sf,
+.foms-prod-home.is-pc .fph-pane__g small,
+.foms-prod-home.is-pc .fph-q__next small { font-size: calc(14px * var(--foms-fs, 1)); }
+/* 날짜와 숫자 칸을 글이 한 줄에 들어가는 폭으로 넓힌다. */
+@media (min-width: 992px) { .foms-prod-home.is-pc .fph-sd { grid-template-columns: calc(94px * var(--foms-fs, 1)) minmax(0, 1fr) calc(75px * var(--foms-fs, 1)); } } /* 좁은 창은 태블릿과 같은 가로 띠다 */
+
+/* PC 로 보는 작업 시트 */
+.fpc-sheet-due b { font-weight: 800; }
+.fpc-sheet-due.is-past b { color: var(--fpc-danger-ink); }
+.fpc-sheet-due.is-none { background: var(--fpc-warn-50); color: var(--fpc-warn-ink); }
+.foms-prod-page .fpc-edit { min-height: 48px; }
+.foms-prod-page .fpc-view { min-height: 44px; }
+.foms-prod-page__step.is-view { cursor: default; }
+
+/* 공정 칸을 누르면 뜨는 도면 목록 창. 겉틀은 공용 사유 창이고 여기에는 폭과 도면 줄만 둔다. */
+.fpc-s[data-foms-pc-sheet] { cursor: pointer; }
+.foms-reason-sheet.fpc-sheet { justify-content: center; padding: 24px 16px; } /* 공용 사유 창의 규칙을 이기게 클래스를 둘 쓴다 */
+.fpc-sheet .fpc-sheet__panel { display: flex; flex-direction: column; width: 100%; max-width: 960px; max-height: calc(100vh / var(--foms-ui-zoom, 1) - 48px); padding: 0; overflow: hidden; border-radius: 14px; color: var(--fpc-text); }
+.fpc-sheet .fpc-sheet__head { flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 0; padding: 14px 18px; border-bottom: 1px solid var(--fpc-line); }
+.fpc-sheet .fpc-sheet__title { font-size: calc(21px * var(--foms-fs, 1)); font-weight: 800; color: var(--fpc-text); }
+.fpc-sheet__sub { min-width: 0; font-size: calc(16px * var(--foms-fs, 1)); font-weight: 700; color: var(--fpc-text2); }
+.fpc-sheet__tools { display: inline-flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+.fpc-sheet__tools:empty { display: none; }
+.fpc-sheet .fpc-sheet__x { min-height: 46px; padding: 0 16px; font-size: calc(16px * var(--foms-fs, 1)); }
+.fpc-sheet__tools:empty + .fpc-sheet__x { margin-left: auto; }
+.fpc-sheet .fpc-sheet__btn { min-height: 46px; padding: 0 16px; font-size: calc(16px * var(--foms-fs, 1)); font-weight: 800; white-space: nowrap; }
+.fpc-sheet .fpc-sheet__btn.is-wait, .fpc-sheet .fpc-sheet__x.is-wait { opacity: .6; cursor: wait; } /* 저장하는 동안에는 닫기도 잠근다 */
+.fpc-sheet__body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 12px 18px 18px; }
+.fpc-sheet__note, .fpc-sheet__msg { margin: 0 0 10px; font-size: calc(15px * var(--foms-fs, 1)); font-weight: 800; line-height: 1.4; word-break: keep-all; }
+.fpc-sheet__note { padding: 8px 12px; border: 1px solid var(--fpc-pre-300); border-radius: 9px; background: var(--fpc-pre-50); color: var(--fpc-pre-700); } /* 남은 장 안내 */
+.fpc-sheet__note[hidden], .fpc-sheet__lh[hidden], .fpc-sheet__log[hidden], .fpc-sheet__err[hidden] { display: none; }
+.fpc-sheet__msg { color: var(--fpc-text2); }
+.fpc-sheet__msg:empty { display: none; }
+.fpc-sheet__rows { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.fpc-sheet__row { display: grid; grid-template-columns: 112px minmax(0, 1fr) auto auto; align-items: center; gap: 8px 14px; padding: 8px 12px 8px 8px; border: 1px solid var(--fpc-line); border-radius: 10px; background: #fff; word-break: keep-all; overflow-wrap: anywhere; }
+.fpc-sheet__pic { display: flex; align-items: center; justify-content: center; width: 112px; height: 80px; overflow: hidden; border: 1px solid var(--fpc-line); border-radius: 8px; background: var(--fpc-brand-50); color: var(--fpc-brand-dark); text-decoration: none; }
+.fpc-sheet__pic img { width: 100%; height: 100%; object-fit: contain; background: #fff; }
+.fpc-sheet__pic.is-file b, .fpc-sheet__broken { padding: 4px; font-size: calc(15px * var(--foms-fs, 1)); font-weight: 800; text-align: center; line-height: 1.25; }
+.fpc-sheet__pic:focus-visible { outline: 3px solid var(--fpc-brand-dark); outline-offset: 2px; }
+.fpc-sheet__main { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.fpc-sheet__main p { margin: 0; }
+.fpc-sheet__nm { font-size: calc(17px * var(--foms-fs, 1)); line-height: 1.3; color: var(--fpc-text); }
+.fpc-sheet__nm b { margin-right: 8px; font-weight: 800; white-space: nowrap; }
+.fpc-sheet__nm span { font-weight: 600; color: var(--fpc-text2); }
+/* 엣지 도면 줄의 색 이름. 태블릿 카드와 같은 모양이다. */
+.fpc-sheet__color { font-size: calc(22px * var(--foms-fs, 1)); font-weight: 800; line-height: 1.25; color: var(--fpc-text); letter-spacing: -.01em; }
+.fpc-sheet__color b { font-weight: inherit; }
+.fpc-sheet__color .is-rare { color: var(--fpc-danger-ink); }
+.fpc-sheet__color.is-none { font-size: calc(16px * var(--foms-fs, 1)); font-weight: 700; color: var(--fpc-text2); letter-spacing: 0; }
+/* 도면마다 붙는 공장 칩. */
+.fpc-sheet__nm .foms-fac { margin-left: 8px; font-size: calc(15px * var(--foms-fs, 1)); }
+.fpc-sheet__meta { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: calc(15px * var(--foms-fs, 1)); font-weight: 700; color: var(--fpc-text2); }
+.fpc-sheet__chg { font-size: calc(15px * var(--foms-fs, 1)); font-weight: 800; color: var(--fpc-old-700); }
+.fpc-sheet__blk { width: fit-content; padding: 2px 10px; border: 1px solid var(--fpc-pre-300); border-radius: 8px; background: var(--fpc-pre-50); color: var(--fpc-pre-700); font-size: calc(15px * var(--foms-fs, 1)); font-weight: 800; }
+.fpc-sheet__blk.is-hold { border-color: var(--fpc-hold-line); background: var(--fpc-hold-50); color: var(--fpc-hold); }
+.fpc-sheet__blk.is-revise { border-color: var(--fpc-hold-line); background: var(--fpc-hold-50); color: var(--fpc-hold); } /* 보류와 도면 고치는 중은 막힘 색 */
+.fpc-sheet__err { padding: 6px 10px; border: 1px solid var(--fpc-danger-line); border-radius: 8px; background: var(--fpc-danger-50); color: var(--fpc-danger-ink); font-size: calc(15px * var(--foms-fs, 1)); font-weight: 800; line-height: 1.4; }
+/* 도면의 상태. 아직 안 한 것은 배지 없이 글만 둔다. */
+.fpc-sheet__st { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; min-width: 7.5rem; min-height: 44px; padding: 4px 12px; border-radius: 9px; font-size: calc(16px * var(--foms-fs, 1)); font-weight: 800; line-height: 1.2; text-align: center; color: var(--fpc-text3); }
+.fpc-sheet__st small { font-size: calc(15px * var(--foms-fs, 1)); font-weight: 700; }
+.fpc-sheet__st.is-need { background: var(--fpc-need-50); color: var(--fpc-need-700); }
+.fpc-sheet__st.is-done, .fpc-sheet__st.is-hand { background: var(--fpc-done-50); color: var(--fpc-done-800); }
+.fpc-sheet__st.is-basic { background: var(--fpc-basic-50); color: var(--fpc-basic-700); }
+/* 바뀐 기록 */
+.fpc-sheet__lh { margin: 16px 0 8px; font-size: calc(17px * var(--foms-fs, 1)); font-weight: 800; color: var(--fpc-text); }
+.fpc-sheet__log { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.fpc-sheet__log li { padding: 6px 10px; border: 1px solid var(--fpc-line); border-radius: 9px; background: var(--fpc-brand-50); font-size: calc(15px * var(--foms-fs, 1)); font-weight: 700; line-height: 1.4; color: var(--fpc-text); word-break: keep-all; }
+.fpc-sheet__log li b { font-weight: 800; color: var(--fpc-brand-dark); }
+/* 첫 도면을 체크하면 제작이 시작된다는 안내는 파랑, 제작 완료를 묻는 글은 완료 색이다. */
+.fpc-sheet__note.is-start { border-color: var(--fpc-brand); background: var(--fpc-brand-50); color: var(--fpc-brand-dark); }
+.fpc-sheet__ask { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0 0 12px; padding: 12px 14px; border: 2px solid var(--fpc-ok-dark); border-radius: 10px; background: var(--fpc-teal-50); }
+.fpc-sheet__ask[hidden] { display: none; }
+.fpc-sheet__asktitle { flex: 1 1 100%; font-size: calc(19px * var(--foms-fs, 1)); font-weight: 800; color: var(--fpc-text); }
+.fpc-sheet__askbody { flex: 1 1 20rem; margin: 0; font-size: calc(16px * var(--foms-fs, 1)); font-weight: 600; line-height: 1.5; color: var(--fpc-text); word-break: keep-all; }
+.fpc-sheet__askbtns { display: inline-flex; gap: 8px; margin-left: auto; }
+/* 작업 시트에서 연 창의 단추. 이 화면은 첫 화면 CSS 를 싣지 않아 같은 모양을 여기에도 둔다. */
+.foms-prod-page .fpc-sheet__btn, .foms-prod-page .fpc-sheet__x { display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--fpc-line2); border-radius: 10px; background: #fff; color: var(--fpc-text); font-family: inherit; text-decoration: none; cursor: pointer; }
+.foms-prod-page .fpc-sheet__btn:hover, .foms-prod-page .fpc-sheet__x:hover, .foms-prod-page .fpc-sheet__btn:focus-visible, .foms-prod-page .fpc-sheet__x:focus-visible { background: var(--fpc-brand-50); color: var(--fpc-brand-dark); }
+.foms-prod-page .fpc-sheet .foms-prod-home__btn--pri, .foms-prod-page .fpc-sheet .foms-prod-home__btn--pri:hover, .foms-prod-page .fpc-sheet .foms-prod-home__btn--pri:focus-visible { background: var(--fpc-brand); border-color: var(--fpc-brand); color: #fff; }
+/* [제작 완료]는 완료 색. 두 화면의 단추 규칙을 이기게 클래스를 셋 쓴다. */
+.fpc-sheet .fpc-sheet__btn.fpc-sheet__go, .fpc-sheet .fpc-sheet__btn.fpc-sheet__go:hover, .fpc-sheet .fpc-sheet__btn.fpc-sheet__go:focus-visible { background: var(--fpc-ok-dark); border-color: var(--fpc-ok-dark); color: #fff; }
+.fpc-sheet .fpc-sheet__btn.fpc-sheet__go[aria-disabled="true"] { opacity: .6; cursor: wait; }
+.foms-prod-page__step[data-foms-pc-sheet], .foms-prod-page__step.is-view[data-foms-pc-sheet] { cursor: pointer; } /* 테두리는 작업 시트의 칸 규칙을 따른다 */
+/* [모두 체크] 확인 창. PC 첫 화면은 작업 시트 CSS 를 싣지 않아 값을 여기에도 둔다. */
+.foms-prod-home .fpp-confirm-body { margin: 0 0 14px; font-size: calc(17px * var(--foms-fs, 1)); font-weight: 600; line-height: 1.5; color: var(--fpc-text); word-break: keep-all; }
+.foms-prod-home .fpp-confirm .foms-reason-sheet__actions > .foms-btn { font-size: calc(17px * var(--foms-fs, 1)); }

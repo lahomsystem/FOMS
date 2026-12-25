@@ -1,0 +1,142 @@
+/* 화면 폭과 글자 크기에 따라 줄을 접고 펴는 규칙. */
+/* 넓은 화면의 제목 줄은 늘 한 줄이다. 글자가 커져도 높이가 같아 아래 단추가 움직이지 않는다. 넘치면 날짜 글이 먼저 줄고 그다음 탭 줄이 옆으로 밀린다. */
+@media (min-width: 992px) {
+  .foms-prod-home__bar { flex-wrap: nowrap; }
+  .foms-prod-home__title, .foms-prod-home__tools { flex-shrink: 0; }
+  .foms-prod-home__date { flex: 0 100 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .foms-prod-home__nav { flex: 0 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+  .foms-prod-home__nav::-webkit-scrollbar { display: none; }
+}
+
+/* 가로 태블릿의 날짜 띠는 하루에 한 줄이고 왼쪽 칸을 위에서 아래까지 채운다. 다 들어가면 줄 키를 44px 까지 줄여 꼭 맞추고, 안 들어가면 48px 그대로 띠 안에서 굴린다. 화면 크기 배율은 미디어 쿼리가 모르므로 상자의 키를 잰다. */
+.fph-stripbox { display: contents; }
+@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
+  .fph-stripbox {
+    display: block;
+    position: sticky;
+    top: var(--fph-bar-h, 73px);
+    height: calc(100dvh / var(--foms-ui-zoom, 1) - var(--fph-bar-h, 73px));
+    container: fph-strip / size;
+  }
+  .fph-stripbox > .fph-strip { position: static; height: 100%; max-height: none; }
+  .fph-sd { flex-grow: 1; }
+}
+@container fph-strip (min-height: calc(max(40px, 1.375rem + 2px) + 13 * max(44px, 2.0125rem + 5px) + max(49px, 2.34rem))) {
+  .fph-sd { flex-shrink: 1; min-height: max(44px, 2.0125rem + 5px); }
+}
+/* 색 설명 줄이 있으면 그 키까지 들어갈 때만 줄인다. */
+@container fph-strip (max-height: calc(max(40px, 1.375rem + 2px) + 13 * max(44px, 2.0125rem + 5px) + max(49px, 2.34rem) + 13px + 0.9375rem - 0.02px)) {
+  .fph-strip:has(> .fph-lg) .fph-sd { flex-shrink: 0; min-height: 48px; }
+}
+
+/* 화면이나 글자를 키우면 이름 칸이 가장 먼저 좁아진다. 이름이 열두 글자보다 좁아지는 폭에서 줄을 두 줄로 바꾼다. 화면 크기 배율은 미디어 쿼리가 모르므로 줄을 담은 칸의 폭을 잰다. */
+@media (min-width: 992px) {
+  .fph-panes { container: fph-pane / inline-size; }
+  .foms-prod-home__list { container: fph-list / inline-size; }
+  .fph-q { container: fph-q / inline-size; }
+  /* 날짜 탭 줄의 정해진 칸 폭을 모두 더하고 이름 열두 글자를 더한 값. */
+  @container fph-pane (max-width: calc(196px + 4 * max(34px, 1.5rem) + 21.75rem - 0.02px)) {
+    .fph-dr { grid-template-columns: 128px minmax(0, 1fr) auto; grid-template-rows: auto auto; padding-bottom: 8px; contain-intrinsic-size: auto calc(140px * var(--foms-fs, 1)); }
+    .fph-dr__sg { grid-row: 1 / 3; }
+    .fph-dr__who { grid-column: 2 / 4; padding-bottom: 2px; }
+    .fph-dr__steps { grid-column: 2; grid-row: 2; }
+    .fph-dr__dw { grid-column: 3; grid-row: 2; }
+    .fph-pane__g.has-sl { grid-template-columns: 128px minmax(0, 1fr) auto; }
+    .fph-pane__sl { grid-column: 2; }
+    /* 두 줄 꼴에서는 네 칸이 폭을 똑같이 나눈다. */
+    .fph-dr__steps.has-hd, .fph-pane__sl { display: grid; grid-template-columns: repeat(3, minmax(0, var(--fph-step-w))); gap: 6px; }
+    .fph-dr__steps.has-hd .fph-dr__st, .fph-pane__sl span { max-width: 100%; }
+  }
+  /* 찾기 탭 줄도 같은 셈이다. */
+  @container fph-list (max-width: calc(636px + 16.5rem - 0.02px)) {
+    .foms-prod-home__job { grid-template-columns: 150px minmax(0, 1fr) auto; grid-template-rows: auto auto; padding-bottom: 10px; }
+    .foms-prod-home__stage { grid-row: 1 / 3; }
+    .foms-prod-home__who { grid-column: 2 / 4; padding-bottom: 4px; }
+    .foms-prod-home__steps { grid-column: 2; grid-row: 2; padding-left: 22px; }
+    .foms-prod-home__dw { grid-column: 3; grid-row: 2; }
+  }
+  /* 내 공정 줄도 같은 셈이다. */
+  @container fph-q (max-width: calc(302px + 25.875rem - 0.02px)) {
+    .fph-qr { grid-template-columns: 64px minmax(0, 1fr) 190px; grid-template-rows: auto auto; padding-bottom: 10px; }
+    .fph-qr__n { grid-row: 1 / 3; }
+    .fph-qr__who { grid-column: 2 / 4; }
+    .fph-qr__due { grid-column: 2; grid-row: 2; flex-direction: row; align-items: baseline; gap: 6px; text-align: left; }
+    .fph-qr__done, .fph-qr__hold { grid-column: 3; grid-row: 2; }
+  }
+}
+
+/* 세로 화면과 폰에서는 두 줄로 접는다. */
+@media (max-width: 991.98px) {
+  .foms-prod-home__bar { padding: 8px 12px; }
+  .foms-prod-home__date { display: none; }
+  .foms-prod-home__tab { min-width: 0; flex: 1; padding: 0 12px; }
+  .foms-prod-home__tabs { flex: 1 1 100%; }
+  .foms-prod-home__search { flex-basis: 100%; }
+  .foms-prod-home__ctl { padding: 6px 12px 0; }
+  .foms-prod-home__list { padding: 4px 10px 24px; }
+  /* 탭이 많아 폰 폭을 넘으면 탭 줄 안에서만 옆으로 민다. 문서가 넓어지면 폰이 화면을 통째로 줄인다. */
+  .foms-prod-home__nav { flex: 1 1 100%; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+  .foms-prod-home__nav::-webkit-scrollbar { display: none; }
+  .foms-prod-home__navtab { flex: 1; justify-content: center; padding: 0 8px; }
+  /* 오른쪽 묶음이 넘치면 받은 시각 글만 줄어든다. */
+  .foms-prod-home__tools { min-width: 0; max-width: 100%; flex-wrap: wrap; }
+  /* 받은 시각 글은 폭을 0 으로 쳐서 줄을 나눈다. 글꼴이 늦게 와도 줄 수가 바뀌지 않는다. */
+  .foms-prod-home__sync { min-width: 0; overflow: hidden; flex: 1 1 0; }
+  .foms-prod-home__filters { padding: 8px 12px 0; }
+  .fph-inbox--page, .fph-inbox--page:has(> div.fph-al:nth-of-type(2):last-of-type) { column-count: 1; padding: 12px 12px 90px; }
+  .fph-steptab { min-height: 60px; font-size: calc(16px * var(--foms-fs, 1)); gap: 6px; flex-direction: column; }
+  .fph-steptab small { min-width: 26px; height: 26px; font-size: calc(14px * var(--foms-fs, 1)); }
+  .fph-qr { grid-template-columns: 44px minmax(0, 1fr); grid-template-rows: auto auto; padding: 0 12px 10px 0; }
+  .fph-qr__n { font-size: calc(20px * var(--foms-fs, 1)); }
+  .fph-qr__due { grid-column: 2; flex-direction: row; gap: 6px; text-align: left; align-items: baseline; }
+  .fph-qr__done, .fph-qr__hold { grid-column: 1 / 3; justify-self: stretch; margin: 0 0 0 12px; }
+  .foms-prod-home__job { grid-template-columns: 120px minmax(0, 1fr); grid-template-rows: auto auto; padding: 0 0 10px; }
+  .foms-prod-home__stage { grid-row: 1 / 3; }
+  .foms-prod-home__who { padding: 10px 14px 4px; }
+  .foms-prod-home__steps { grid-column: 2; padding: 0 14px; gap: 6px; }
+  .foms-prod-home__st { width: 48px; font-size: calc(12px * var(--foms-fs, 1)); }
+  .foms-prod-home__st i { width: 44px; height: 44px; font-size: calc(22px * var(--foms-fs, 1)); }
+  .foms-prod-home__dw { grid-column: 2; flex-direction: row; justify-content: flex-end; align-items: center; gap: 6px; padding: 6px 14px 0; }
+  .foms-prod-home__dw b { font-size: calc(16px * var(--foms-fs, 1)); }
+  .fph-date { grid-template-columns: minmax(0, 1fr); }
+  .fph-strip { position: static; max-height: none; flex-direction: row; overflow-x: auto; overflow-y: hidden; border-right: 0; border-bottom: 1px solid var(--fph-line); }
+  .fph-strip__h { display: none; }
+  .fph-sd { flex: 0 0 calc(152px * var(--foms-fs, 1)); width: auto; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; gap: 4px 6px; padding: 6px 10px; border-bottom: 0; border-right: 1px solid var(--fph-line); }
+  .fph-sd.is-on { box-shadow: inset 0 -4px 0 var(--fph-brand); }
+  /* 날짜 칸은 제 글보다 좁아지지 않는다. 폭이 모자라면 숫자 아래 작은 글이 꺾인다. */
+  .fph-sd:has(.fph-sd__ld) { grid-template-columns: minmax(min-content, 1fr) auto; }
+  .foms-prod-home .fph-sd__bar { grid-column: 1 / 3; grid-row: 2; height: 10px; }
+  .fph-sd__mid { grid-column: 1 / 3; grid-row: 2; gap: 2px; } /* 도면 글이 있으면 막대와 함께 둘째 줄에 둔다 */
+  .fph-strip__f { margin-top: 0; display: flex; border-top: 0; }
+  .fph-sf { flex: 0 0 calc(124px * var(--foms-fs, 1)); border-left: 1px solid var(--fph-line); }
+  .fph-lg { position: static; flex: 0 0 auto; display: grid; grid-template-columns: auto auto; align-content: center; border-top: 0; border-left: 1px solid var(--fph-line); } /* 세로 태블릿에서 옆으로 굴리는 띠의 마지막 칸 */
+  .fph-panes { padding: 4px 10px 90px; }
+  .fph-dr { grid-template-columns: 96px minmax(0, 1fr); grid-template-rows: auto auto; padding: 0 10px 8px 0; contain-intrinsic-size: auto calc(140px * var(--foms-fs, 1)); }
+  .fph-dr__sg { grid-row: 1 / 3; font-size: calc(16px * var(--foms-fs, 1)); }
+  .fph-dr__who { padding: 8px 0 2px; }
+  .fph-dr__steps { grid-column: 2; }
+  .fph-dr__dw { display: none; }
+  .fph-dr[data-foms-home-revisit] .fph-dr__sg { grid-row: 1 / 4; }
+  .fph-dr[data-foms-home-revisit] .fph-dr__dw { display: block; grid-column: 2; margin-top: 6px; text-align: left; } /* 폰에서는 도면을 사유와 단추 아래 줄에 둔다 */
+  .fph-dr .fph-rvdw { justify-content: flex-start; }
+  .fph-dr .fph-asdone-cell, .fph-dr .fph-asok { flex-wrap: wrap; justify-content: flex-start; min-width: 0; max-width: 100%; white-space: normal; }
+  .fph-dr[data-foms-home-revisit] .fph-dr__steps { min-width: 0; }
+  .fph-dr.is-remake .fph-dr__steps { display: none; } /* 재시공은 누를 단추가 없다 */
+  /* 공정 칸은 폭을 똑같이 나눠 위아래 줄의 열이 맞는다. */
+  .fph-dr__steps.has-hd, .fph-pane__sl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .fph-dr__steps.has-hd .fph-dr__st, .fph-pane__sl span { width: auto; min-width: 0; }
+  .fph-pane__g.has-sl { grid-template-columns: 96px minmax(0, 1fr); padding-right: 11px; }
+  .fph-pane__sl { grid-column: 2; }
+  /* 좁은 칸에서는 이름을 줄이지 않고 시공일 표를 다음 줄로 내린다. */
+  .fph-dr__nm, .foms-prod-home__name { flex-wrap: wrap; row-gap: 2px; }
+  .fph-wi { flex-wrap: wrap; row-gap: 2px; padding-block: 5px; }
+  .fph-wg { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fph-q__nextlist { grid-template-columns: minmax(0, 1fr); }
+  /* 폰에서 글자를 아주 키우면 공정 칸을 줄 전체로 펴서 네 칸이 한 줄에 선다. 이름 셋과 '미정' 하나가 안 들어가는 폭에서만 걸린다. */
+  .fph-panes { container: fph-pane / inline-size; }
+  @container fph-pane (max-width: calc(138px + 9.4rem)) {
+    .fph-dr:has(> .fph-dr__steps.has-hd) .fph-dr__sg { grid-row: 1; }
+    .fph-dr__steps.has-hd { grid-column: 1 / 3; padding-left: 10px; }
+    .fph-pane__sl { grid-column: 1 / 3; grid-row: 2; padding-left: 10px; }
+  }
+}
