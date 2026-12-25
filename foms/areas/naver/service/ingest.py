@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import logging
-
 from datetime import datetime
 from typing import Any, Optional
 
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from foms.areas.naver.queries.collected_links import link_by_external_id
+from foms.areas.naver.service import app_expiry, watermark as wm
 from foms.areas.naver.service.claim_refresh import refresh_claims
 from foms.areas.naver.service.client import NaverCommerceClient
 from foms.areas.naver.service.client_base import KST
@@ -18,19 +19,13 @@ from foms.areas.naver.service.ingest_feed import (
     CHANNEL,
     SyncResult,
     _feed_status_map,
-    _group_key_value,
-    _match_key_values,
+    _new_link,
     _partition_feed,
-    _place_status_value,
     _record_pending,
-    _safe_unwrap,
     existing_external_ids,
 )
-from foms.areas.naver.service.link_mirror import claim_mirror_values
 from foms.areas.naver.service.order_fields import map_detail
 from foms.services.datetime_kst import get_today_kst, now_utc_naive
-from foms.services.integrations.naver_commerce import app_expiry, watermark as wm
-from models import ExternalOrderLink
 
 logger = logging.getLogger(__name__)
 
@@ -39,17 +34,10 @@ def ingest_detail(
     session: Session, detail: dict, *, today: str, now: Optional[datetime] = None,
     reviewed: bool = False, reviewed_reason: str = "backfill",
 ) -> str:
-    """상세 1건을 **링크로만** 보관한다(주문은 만들지 않는다). 결과 코드를 돌려준다.
+    """상세 1건을 **링크로만** 보관한다. 결과 코드를 돌려준다.
 
-    T12 에서 수집과 주문 생성을 분리했다. 스윕은 원본을 그대로 남기고(``COLLECTED``),
-    ``create_order()`` 는 사람이 관리 화면에서 "주문 만들기"를 누를 때
-    :mod:`~foms.services.integrations.naver_commerce.promotion` 이 부른다.
-
-    왜: 결제완료가 곧 FOMS 주문은 아니다. 자동 생성은 사람이 보기도 전에 대시보드·퀘스트·
-    지오코딩 큐를 채워 되돌리기가 비싸다. 수집은 놓치면 안 되고(자동), 생성은 판단이다(수동).
-
-    매핑은 이 시점에도 한 번 돌린다 — 필수값이 없으면 ``PENDING_REVIEW`` 로 남겨
-    "나중에 주문 만들기를 눌렀는데 그제서야 실패"하는 상황을 막는다.
+    주문은 사람이 "주문 만들기"를 누를 때 만든다. 그래도 필수값이 다 있는지는 여기서 미리
+    보고, 없으면 ``PENDING_REVIEW`` 로 남긴다.
 
     Args:
         session: 호출자 소유 세션(커밋은 호출자).
@@ -57,15 +45,14 @@ def ingest_detail(
         today: 접수일 대체값(매핑 검증용).
         now: 테스트용 시각 주입.
         reviewed: True 면 만든 링크를 **확인 완료로 표시**해 처리 큐에 넣지 않는다.
-            과거 구간 소급 수집이 쓰는 자리다 — 백필은 "과거 원본을 확보"하는 일이지 "지금
-            처리할 일"이 아니다. 표시하지 않으면 90일치 전 주문이 통째로 처리 탭에 쌓인다
-            (스테이징 실측 2026-09-01: 링크 1,560건 = 798집이 큐에 밀려들었다).
-            정기 스윕이 뒤늦게 처음 본 비결제완료 건도 같은 규율로 넣는다.
         reviewed_reason: ``reviewed`` 표식을 남길 때 쓸 ``triage_state`` 키
             (``"backfill"`` = 과거 긁어오기, ``"sweep_unknown"`` = 스윕이 처음 본 건).
 
     Returns:
         ``"collected"`` / ``"skipped"`` / ``"pending_review"``.
+
+    Raises:
+        NaverMappingError: 상품주문번호가 없어 링크를 만들 수 없을 때.
     """
     external_id = extract_external_id(detail)
     if not external_id:
@@ -78,36 +65,13 @@ def ingest_detail(
         _record_pending(session, external_id=external_id, detail=detail, reason=str(exc))
         return "pending_review"
 
-    order_no = str((_safe_unwrap(detail)[0] or {}).get("orderId") or "") or None
-    # 백필 표식은 **두 벌**이다: 큐를 비우는 ``reviewed_at`` 과, 나중에 "이건 소급분"임을
-    # 되짚을 ``triage_state.backfill``. 시각만 남기면 사람이 확인한 것과 구분되지 않는다.
-    match_keys = _match_key_values(detail)
+    # 확인 시각만 남기면 사람이 확인한 것과 구분되지 않아 까닭도 함께 남긴다.
     stamp = now_utc_naive() if reviewed else None
     state = {reviewed_reason: {"at": stamp.isoformat()}} if reviewed else None
     savepoint = session.begin_nested()
     try:
-        session.add(
-            ExternalOrderLink(
-                channel=CHANNEL,
-                external_id=external_id,
-                order_id=None,
-                external_order_no=order_no,
-                raw_snapshot=detail,
-                sync_status="COLLECTED",
-                # 발주 상태 사본 — 목록 필터가 JSONB 를 스캔하지 않게 한다(T16-B).
-                place_order_status=_place_status_value(detail),
-                # 묶음키 사본 — 이력 표가 확인 큐와 같은 정의로 집을 셀 수 있게 한다.
-                group_key=_group_key_value(detail),
-                # 매칭 축 사본 — 없으면 "안 붙은 집" 매칭이 300행 캡 스캔으로 떨어진다.
-                recipient_name=match_keys["recipient_name"],
-                recipient_phone_digits=match_keys["recipient_phone_digits"],
-                orderer_phone_digits=match_keys["orderer_phone_digits"],
-                # 클레임 축 사본 — 스냅샷 TOAST 를 안 읽고 판정하게 한다(NVMIRROR-01).
-                **claim_mirror_values(detail),
-                reviewed_at=stamp,
-                triage_state=state,
-            )
-        )
+        session.add(_new_link(external_id, detail, sync_status="COLLECTED",
+                              reviewed_at=stamp, triage_state=state))
         session.flush()
         savepoint.commit()
     except IntegrityError:
@@ -128,26 +92,15 @@ def sync_naver_orders(
 
     Args:
         session: DB 세션.
-        client: :class:`~foms.services.integrations.naver_commerce.client.NaverCommerceClient`.
+        client: 네이버 클라이언트.
         start: 구간 시작(워터마크).
         end: 구간 끝(보통 지금).
         dry_run: True 면 조회까지만 하고 링크를 만들지 않는다.
         now: 테스트용 시각 주입.
-        notify_claims: False 면 취소·반품 상태는 반영하되 **알림을 만들지 않는다**
-            (과거 구간 소급 수집 — 지난 클레임으로 알림을 대량 발송하지 않기 위해).
-        collect_all: True 면 **상태로 거르지 않고** 변경 목록에 뜬 상품주문을 전부 후보로
-            삼는다. 과거 구간 소급 수집 전용이다 — 변경 피드의 ``productOrderStatus`` 는
-            이벤트 당시가 아니라 **현재 상태**라서(스테이징 실측 2026-09-01: 06-04~08-16
-            이벤트 1,300건 중 PAYED 0건), 오래된 주문은 이미 배송완료·구매확정으로 넘어가
-            결제완료 필터에 하나도 안 걸린다. 결과가 "긁었는데 0건"이라 조용히 실패한다.
-            ``lastChangedType`` 으로 이벤트 축을 좁히는 길도 있으나 그 enum 값이 공개
-            문서에 없어(지어내지 않는다) 상세 조회 결과를 정본으로 삼는다.
-        mark_reviewed: True 면 만든 링크를 확인 완료로 표시해 처리 큐에 넣지 않는다
-            (:func:`ingest_detail` 의 ``reviewed``).
-
-    수집 술어는 :func:`_partition_feed` 가 정본이다. ``PAYED`` 는 종전대로 처리 큐 안으로
-    가고, **처음 보는** 상품주문번호는 상태와 무관하게 큐 밖(확인 완료 표시)으로 받는다.
-    이미 아는 번호의 비결제완료 이벤트는 상세를 조회하지 않고 상태별로 세기만 한다.
+        notify_claims: False 면 취소·반품 상태는 반영하되 **알림을 만들지 않는다**.
+        collect_all: True 면 **상태로 거르지 않고** 전부 후보로 삼는다(과거 구간 소급 수집).
+            변경 목록에는 **지금** 상태가 실려서, 오래된 주문은 결제완료로 거르면 안 걸린다.
+        mark_reviewed: True 면 만든 링크를 모두 확인 완료로 표시해 처리 큐에 넣지 않는다.
 
     Returns:
         :class:`SyncResult` 집계.
@@ -155,25 +108,15 @@ def sync_naver_orders(
     result = SyncResult()
     changed = client.get_last_changed_statuses(start, end)
     result.changed = len(changed)
-
-    # 수집 **이후** 생긴 취소·반품 반영 (T14-F). 같은 변경 목록을 재사용하므로
-    # 바뀐 게 없으면 추가 호출도 0회다. dry-run 은 읽기만 하는 모드라 건너뛴다.
     if not dry_run:
+        # 이미 모은 주문에 뒤늦게 생긴 취소·반품을 같은 변경 목록으로 반영한다.
         claim_stats = refresh_claims(session, client=client, changed=changed, now=now,
                                      notify=notify_claims)
         result.claims_refreshed = claim_stats["refreshed"]
         result.claims_flagged = claim_stats["claimed"]
         result.claims_notified = claim_stats["notified"]
 
-    folded = _feed_status_map(changed)
-    known = existing_external_ids(session, list(folded.keys()))
-    candidate_ids, quiet_ids, dropped = _partition_feed(folded, known, collect_all=collect_all)
-    result.candidates = len(candidate_ids)
-    result.dropped_by_status = dropped
-
-    already = {oid for oid in candidate_ids if oid in known}
-    result.skipped += len(already)
-    fresh_ids = [oid for oid in candidate_ids if oid not in already]
+    fresh_ids, quiet_ids = _pick_fresh(session, result, changed, collect_all=collect_all)
     if not fresh_ids:
         return result
 
@@ -183,35 +126,55 @@ def sync_naver_orders(
         logger.info("[NAVER] dry-run — 상세 %d건 조회, 저장 없음", len(details))
         return result
 
-    # 시스템 계정은 **주문 생성 시점**에만 필요하다(promotion). 수집은 계정이 없어도
-    # 멈추면 안 된다 — 못 받은 주문은 되돌릴 수 없고, 계정 문제는 나중에 고칠 수 있다.
     today = get_today_kst().strftime("%Y-%m-%d")
     for detail in details:
         quiet = extract_external_id(detail) in quiet_ids
-        try:
-            outcome = ingest_detail(session, detail, today=today, now=now,
-                                    reviewed=mark_reviewed or quiet,
-                                    reviewed_reason="sweep_unknown" if quiet else "backfill")
-        except NaverMappingError as exc:
-            result.errors.append(str(exc))
-            continue
-        if outcome == "collected":
-            result.collected += 1
-            if quiet:
-                result.quiet_collected += 1
-            link = (
-                session.query(ExternalOrderLink)
-                .filter(ExternalOrderLink.channel == CHANNEL,
-                        ExternalOrderLink.external_id == extract_external_id(detail))
-                .first()
-            )
-            if link:
-                result.link_ids.append(int(link.id))
-        elif outcome == "skipped":
-            result.skipped += 1
-        else:
-            result.pending_review += 1
+        _keep_detail(session, result, detail, today=today, now=now, quiet=quiet,
+                     reviewed=mark_reviewed or quiet)
     return result
+
+
+def _pick_fresh(
+    session: Session, result: SyncResult, changed: list[dict], *, collect_all: bool,
+) -> tuple[list[str], set[str]]:
+    """변경 목록에서 상세를 받아 올 새 번호를 고르고, 거른 수를 집계에 적는다.
+
+    Returns:
+        ``(새 번호 목록, 그중 처리 큐에 넣지 않을 번호)``. 가르는 규칙은 :func:`_partition_feed` 에 있다.
+    """
+    folded = _feed_status_map(changed)
+    known = existing_external_ids(session, list(folded.keys()))
+    candidate_ids, quiet_ids, dropped = _partition_feed(folded, known, collect_all=collect_all)
+    result.candidates = len(candidate_ids)
+    result.dropped_by_status = dropped
+    fresh_ids = [oid for oid in candidate_ids if oid not in known]
+    result.skipped += len(candidate_ids) - len(fresh_ids)
+    return fresh_ids, quiet_ids
+
+
+def _keep_detail(
+    session: Session, result: SyncResult, detail: dict, *, today: str, now: Optional[datetime],
+    quiet: bool, reviewed: bool,
+) -> None:
+    """상세 1건을 보관하고 결과를 집계에 더한다. 번호가 없는 건은 오류로 적고 넘어간다."""
+    try:
+        outcome = ingest_detail(session, detail, today=today, now=now, reviewed=reviewed,
+                                reviewed_reason="sweep_unknown" if quiet else "backfill")
+    except NaverMappingError as exc:
+        result.errors.append(str(exc))
+        return
+    if outcome == "skipped":
+        result.skipped += 1
+        return
+    if outcome == "pending_review":
+        result.pending_review += 1
+        return
+    result.collected += 1
+    if quiet:
+        result.quiet_collected += 1
+    link = link_by_external_id(session, extract_external_id(detail), channel=CHANNEL)
+    if link:
+        result.link_ids.append(int(link.id))
 
 
 def run_sweep(
@@ -233,7 +196,6 @@ def run_sweep(
     Returns:
         집계 dict(``window`` 구간 + :meth:`SyncResult.as_dict`).
     """
-
     current = now or datetime.now(KST)
     start, end = wm.resolve_window(session, now=current)
     payload: dict[str, Any] = {
@@ -270,9 +232,8 @@ def _check_app_expiry(session: Session, current: datetime) -> Optional[int]:
     수집은 이미 성공했고 워터마크도 전진했다. 부가 알림 실패로 예외를 올리면 호출자가
     tx 를 롤백해 **성공한 수집이 통째로 사라진다** — 부가 기능이 본체를 죽이는 구조는 금지.
     """
-
     try:
         return app_expiry.check_and_notify(session, today=current.date(), now=now_utc_naive())
-    except Exception as exc:  # noqa: BLE001 - 부가 알림 실패가 수집을 되돌리지 않게
+    except Exception as exc:  # noqa: BLE001 — 부가 알림 실패가 수집을 되돌리지 않게
         logger.warning("[NAVER] 앱 만료 알림 실패(수집은 유지): %s", exc, exc_info=True)
         return None

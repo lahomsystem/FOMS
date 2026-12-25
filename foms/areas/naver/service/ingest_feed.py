@@ -3,29 +3,32 @@
 from __future__ import annotations
 
 import logging
-
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
 from sqlalchemy.orm import Session
 
+from foms.areas.naver.queries.collected_links import collected_external_ids
 from foms.areas.naver.service.accounts import (
     IngestAccountError as _IngestAccountError,
     resolve_ingest_account_ids as _resolve_ingest_account_ids,
 )
+from foms.areas.naver.service.axes import extract_place_status
 from foms.areas.naver.service.constants import (
     ACTOR_USERNAME as _ACTOR_USERNAME,
     CHANNEL as _CHANNEL,
     OWNER_USERNAME as _OWNER_USERNAME,
 )
 from foms.areas.naver.service.detail import COLLECTIBLE_STATUS, unwrap_detail
+from foms.areas.naver.service.household_facts import _snapshot_keys
 from foms.areas.naver.service.link_mirror import claim_mirror_values
+from foms.areas.naver.service.order_fields import group_key_text
 from models import ExternalOrderLink
 
 logger = logging.getLogger(__name__)
 
-# 상수 정본은 constants.py 다(의존성 없는 모듈). web 화면도 같은 값을 알아야 하는데 이 모듈을
-# import 하면 web 이 수집 파이프라인을 끌어오게 되어 WORKER 단일 출구 계약이 흐려진다.
+# 값은 constants.py 에 있다. 화면 코드는 거기서 읽는다. 이 모듈을 부르면 워커만 써야 할 수집 코드가
+# 웹까지 딸려 온다.
 CHANNEL = _CHANNEL
 ACTOR_USERNAME = _ACTOR_USERNAME
 OWNER_USERNAME = _OWNER_USERNAME
@@ -38,14 +41,14 @@ class SyncResult:
     changed: int = 0            # 변경분 이벤트 총건수
     candidates: int = 0         # 그중 결제완료(PAYED) 후보
     fetched: int = 0            # 상세를 실제로 받아온 건수
-    collected: int = 0          # 링크로 보관한 건수(T12 — 주문은 만들지 않는다)
+    collected: int = 0          # 링크로 보관한 건수(주문은 만들지 않는다)
     skipped: int = 0            # 이미 수집된 건(멱등 skip)
     pending_review: int = 0     # 매핑 실패로 보류한 건
-    claims_refreshed: int = 0   # 수집 후 변경분 재조회로 원본을 갱신한 건 (T14-F)
+    claims_refreshed: int = 0   # 수집 후 변경분 재조회로 원본을 갱신한 건
     claims_flagged: int = 0     # 그중 취소·반품 상태인 건
     claims_notified: int = 0    # 그로 인해 보낸 알림 건수
-    quiet_collected: int = 0    # 처음 본 비결제완료 건(큐 밖으로 수집 — D1)
-    dropped_by_status: dict[str, int] = field(default_factory=dict)  # 상태별 버린 건수(D3)
+    quiet_collected: int = 0    # 처음 본 비결제완료 건(큐 밖으로 수집)
+    dropped_by_status: dict[str, int] = field(default_factory=dict)  # 상태별 버린 건수
     link_ids: list[int] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
 
@@ -73,8 +76,7 @@ class SyncResult:
         }
 
 
-# 계정 해석기는 ``accounts`` 로 옮겼다(주문 생성이 web 에서도 일어나므로 — WORKER 단일 출구
-# 계약 때문에 web 이 이 모듈을 import 하면 안 된다). 기존 호출자·테스트를 위해 이름만 남긴다.
+# 계정을 찾는 코드는 ``accounts`` 에 있다. 이 모듈의 이름으로 부르는 곳을 위해 이름만 둔다.
 IngestAccountError = _IngestAccountError
 resolve_ingest_accounts = _resolve_ingest_account_ids
 
@@ -83,44 +85,39 @@ def existing_external_ids(session: Session, external_ids: list[str]) -> set[str]
     """이미 링크된 ``productOrderId`` 집합을 배치 조회로 구한다(N+1 금지)."""
     if not external_ids:
         return set()
-    rows = (
-        session.query(ExternalOrderLink.external_id)
-        .filter(
-            ExternalOrderLink.channel == CHANNEL,
-            ExternalOrderLink.external_id.in_(external_ids),
-        )
-        .all()
-    )
-    return {row[0] for row in rows}
+    return collected_external_ids(session, external_ids, channel=CHANNEL)
 
 
 def _record_pending(session: Session, *, external_id: str, detail: dict, reason: str) -> None:
-    """매핑 실패 건을 주문 없이 보류 링크로 남긴다(원본 보존).
-
-    보류분도 매칭 축 사본을 채운다 — 보류라고 해서 "안 붙은 집" 짚기에서 빠지면,
-    사람이 손볼 건일수록 화면이 조용해진다.
-    """
-    _order, product_order, _shipping = _safe_unwrap(detail)
-    match_keys = _match_key_values(detail)
-    session.add(
-        ExternalOrderLink(
-            channel=CHANNEL,
-            external_id=external_id,
-            order_id=None,
-            external_order_no=str((_order or {}).get("orderId") or "") or None,
-            raw_snapshot=detail,
-            sync_status="PENDING_REVIEW",
-            place_order_status=_place_status_value(detail),
-            group_key=_group_key_value(detail),
-            recipient_name=match_keys["recipient_name"],
-            recipient_phone_digits=match_keys["recipient_phone_digits"],
-            orderer_phone_digits=match_keys["orderer_phone_digits"],
-            # 클레임 축 사본 — 유령 스캔·다시 읽기 판정이 TOAST 를 안 읽게 한다(NVMIRROR-01).
-            **claim_mirror_values(detail),
-            failure_reason=reason[:2000],
-        )
-    )
+    """매핑 실패 건을 주문 없이 보류 링크로 남긴다(원본 보존)."""
+    session.add(_new_link(external_id, detail, sync_status="PENDING_REVIEW", failure_reason=reason[:2000]))
     session.flush()
+
+
+def _new_link(external_id: str, detail: dict, **own: Any) -> ExternalOrderLink:
+    """상세 1건을 담을 연결 줄을 만든다(세션에는 넣지 않는다).
+
+    원본과 함께, 목록 · 집 묶기 · 안 붙은 집 찾기 · 클레임 판정이 원본을 펼치지 않고 읽을 값을
+    칸마다 베껴 둔다. 보류한 건도 똑같이 채워야 찾기에서 빠지지 않는다.
+
+    Args:
+        external_id: 상품주문번호.
+        detail: 상품주문 상세 1건.
+        own: 보관과 보류가 저마다 다르게 채우는 칸.
+    """
+    order = _safe_unwrap(detail)[0] or {}
+    return ExternalOrderLink(
+        channel=CHANNEL,
+        external_id=external_id,
+        order_id=None,
+        external_order_no=str(order.get("orderId") or "") or None,
+        raw_snapshot=detail,
+        place_order_status=_place_status_value(detail),
+        group_key=_group_key_value(detail),
+        **_match_key_values(detail),
+        **claim_mirror_values(detail),
+        **own,
+    )
 
 
 def _place_status_value(detail: dict) -> Optional[str]:
@@ -136,8 +133,6 @@ def _place_status_value(detail: dict) -> Optional[str]:
         상태 문자열(최대 20자) 또는 None.
     """
     try:
-        from foms.services.integrations.naver_commerce.mapping import extract_place_status
-
         status = extract_place_status(detail)["status"]
     except (ValueError, TypeError, AttributeError, KeyError) as exc:  # 표시용 값이라 흐름을 막지 않는다
         logger.warning("[NAVER] 발주 상태 추출 실패(무시): %s", exc)
@@ -162,10 +157,8 @@ def _match_key_values(detail: dict) -> dict[str, Optional[str]]:
     empty = {"recipient_name": None, "recipient_phone_digits": None,
              "orderer_phone_digits": None}
     try:
-        from foms.services.integrations.naver_commerce.order_candidates import _snapshot_keys
-
         keys = _snapshot_keys(detail)
-    except (ValueError, TypeError, AttributeError, KeyError, ImportError) as exc:
+    except (ValueError, TypeError, AttributeError, KeyError) as exc:
         logger.warning("[NAVER] 매칭 축 사본 추출 실패(무시): %s", exc)
         return empty
     return {
@@ -189,8 +182,6 @@ def _group_key_value(detail: dict) -> Optional[str]:
         묶음키 문자열 또는 None.
     """
     try:
-        from foms.services.integrations.naver_commerce.mapping import group_key_text
-
         return group_key_text(detail) or None
     except (ValueError, TypeError, AttributeError, KeyError) as exc:  # 표시용 사본이라 흐름을 막지 않는다
         logger.warning("[NAVER] 묶음키 계산 실패(무시): %s", exc)
@@ -199,15 +190,14 @@ def _group_key_value(detail: dict) -> Optional[str]:
 
 def _safe_unwrap(detail: dict) -> tuple[dict, dict, dict]:
     """매핑 모듈의 unwrap 을 쓰되 실패해도 흐름을 막지 않는다."""
-
     try:
         return unwrap_detail(detail)
-    except Exception as exc:  # noqa: BLE001 - 보류 기록 경로라 실패해도 진행한다
+    except Exception as exc:  # noqa: BLE001 — 보류 기록 경로라 실패해도 진행한다
         logger.warning("[NAVER] 상세 unwrap 실패(보류 기록은 계속): %s", exc, exc_info=True)
         return ({}, {}, {})
 
 
-#: 상태 문자열이 아예 없는 변경 이벤트를 셀 때 쓰는 자리표시 키(D3 카운터용).
+#: 상태 문자열이 아예 없는 변경 이벤트를 셀 때 쓰는 자리표시 키.
 UNKNOWN_STATUS = "UNKNOWN"
 
 
@@ -239,14 +229,14 @@ def _feed_status_map(changed: list[dict]) -> dict[str, str]:
 def _partition_feed(
     folded: dict[str, str], known: set[str], *, collect_all: bool,
 ) -> tuple[list[str], set[str], dict[str, int]]:
-    """변경 피드를 후보/조용한 후보/버린 것으로 가른다 (D1·D3).
+    """변경 피드를 후보/조용한 후보/버린 것으로 가른다.
 
     규칙 세 줄이 전부다:
 
     * ``PAYED`` 는 지금까지와 똑같이 후보다(처리 큐 안).
     * **우리가 모르는** 상품주문번호는 상태와 무관하게 후보로 삼되 '조용한' 쪽에 넣는다.
       결제가 스윕 시작보다 앞서고 그 뒤 상태 변경만 있는 주문은 결제완료 이벤트를 영영
-      다시 주지 않아, 상태로 거르면 어느 경로에도 안 걸린다(운영 실측 2026-09-02).
+      다시 주지 않아, 상태로 거르면 어느 경로에도 안 걸린다.
       수집 대상 상태를 열거하는 방식은 쓰지 않는다 — 관측하지 못한 상태에서 같은 누락이
       되풀이된다.
     * 이미 아는 번호의 비결제완료 이벤트는 지금처럼 상세를 조회하지 않는다(호출량 불변).

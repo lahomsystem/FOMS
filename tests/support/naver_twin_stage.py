@@ -25,6 +25,7 @@ import time_machine
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 
+from foms.core import settings as core_settings
 from tests.support.naver_twin_text import real_now
 
 if TYPE_CHECKING:
@@ -36,6 +37,7 @@ _QUEUE_HOME = "foms.services.jobs.queue"
 _PUSH = "foms.services.notifications.push_sender:enqueue_push_for_notification"
 _OUR_MODULES = {"foms", "services", "app", "db", "models"}
 _REAL_SLEEP = time.sleep
+_ADD_SETTING = core_settings._add_row
 #: ``time_machine`` 이 멈추지 않는 시계들. 멈춘 ``time.time`` 을 따르게 한다.
 _LOOSE_CLOCKS = {name: (getattr(time, name), clock) for name, clock in {
     "monotonic": lambda: time.time(), "perf_counter": lambda: time.time(),
@@ -289,6 +291,15 @@ def _forget(side: Side) -> None:
 def journal(seen: Seen) -> Iterator[None]:
     """commit · rollback · 저장점이 언제 일어났는지 적는다."""
     inside = [False]
+    making_setting = [False]
+
+    def make_setting(*args: Any) -> None:
+        """바탕의 설정 문은 새 줄을 저장점 안에서 넣는다. 옛 코드에는 없던 것이라 적지 않는다."""
+        making_setting[0] = True
+        try:
+            _ADD_SETTING(*args)
+        finally:
+            making_setting[0] = False
 
     def before_commit(session: Any) -> None:
         inside[0] = not session.in_nested_transaction()
@@ -307,7 +318,7 @@ def journal(seen: Seen) -> Iterator[None]:
         seen.order.append("rollback")
 
     def noted(text: str) -> Callable:
-        return lambda *_args: seen.order.append(text)
+        return lambda *_args: None if making_setting[0] else seen.order.append(text)
 
     events = [
         (Session, "before_commit", before_commit), (Session, "after_commit", after_commit),
@@ -318,7 +329,8 @@ def journal(seen: Seen) -> Iterator[None]:
     for target, name, listener in events:
         sa.event.listen(target, name, listener)
     try:
-        yield
+        with mock.patch.object(core_settings, "_add_row", make_setting):
+            yield
     finally:
         for target, name, listener in events:
             sa.event.remove(target, name, listener)

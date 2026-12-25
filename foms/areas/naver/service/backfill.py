@@ -3,18 +3,20 @@
 from __future__ import annotations
 
 import logging
-
 import time
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
+from functools import partial
 from typing import Any, Callable, Optional
 
 from sqlalchemy.orm import Session
 
+from foms.areas.naver.queries.job_state import saved_state
 from foms.areas.naver.service.client import NaverCommerceClient
 from foms.areas.naver.service.client_base import KST, MAX_WINDOW, iter_time_windows
 from foms.areas.naver.service.ingest import sync_naver_orders
-from models import SystemSetting
+from foms.areas.naver.service.ingest_feed import SyncResult
+from foms.core.settings import write_setting
 
 logger = logging.getLogger(__name__)
 
@@ -22,7 +24,7 @@ logger = logging.getLogger(__name__)
 #: 행이다 — 백필이 정상 수집의 전진 기록을 건드리면 안 된다.
 SETTING_KEY = "naver_backfill_state"
 
-#: 한 번의 백필이 훑을 수 있는 최대 길이(사용자 결정 2026-09-01: 90일).
+#: 한 번의 백필이 훑을 수 있는 최대 길이.
 #: 넘겨서 부르면 실행하지 않고 거절한다 — 조용히 잘라 주면 "다 긁었다"로 읽힌다.
 MAX_RANGE = timedelta(days=90)
 
@@ -71,9 +73,8 @@ class BackfillRangeError(ValueError):
 def read_window_start(session: Session) -> str:
     """마지막 소급 수집이 **어디서부터** 훑었는지(``ISO`` 문자열, 없으면 빈 문자열).
 
-    이 접근자가 따로 있는 이유: 발송 선별 모듈(``bulk_dispatch``)은 화면 필터 상속 금지
-    계약 때문에 소스에 ``request`` 라는 글자를 담을 수 없다(계약 테스트가 소스를 훑는다).
-    키 문자열은 상태를 소유한 이 모듈에 둔다.
+    발송할 주문을 고르는 코드는 화면 요청을 읽지 못하게 막혀 있어 ``request`` 라는 글자도
+    담을 수 없다. 그래서 칸 이름은 상태를 가진 이 모듈만 안다.
 
     Args:
         session: DB 세션.
@@ -93,23 +94,13 @@ def read_state(session: Session) -> dict[str, Any]:
     Returns:
         상태 dict.
     """
-    row = session.get(SystemSetting, SETTING_KEY)
-    value = row.setting_value if row is not None else None
-    return dict(value) if isinstance(value, dict) else {}
+    return saved_state(session, SETTING_KEY)
 
 
 def _write_state(session: Session, state: dict[str, Any]) -> None:
     """백필 상태 행을 만들거나 갱신한다(커밋은 호출자)."""
-    row = session.get(SystemSetting, SETTING_KEY)
-    if row is None:
-        session.add(SystemSetting(
-            setting_key=SETTING_KEY, setting_value=state,
-            description="네이버 과거 주문 소급 수집(백필) 상태 (NAVER-INGEST-BACKFILL)",
-        ))
-    else:
-        row.setting_value = state
-        row.version = int(row.version or 1) + 1
-    session.flush()
+    write_setting(session, SETTING_KEY, state,
+                  description="네이버 과거 주문 소급 수집(백필) 상태 (NAVER-INGEST-BACKFILL)")
 
 
 def _aware(value: datetime) -> datetime:
@@ -164,12 +155,11 @@ def run_backfill(
         sleep: 호출 간격 대기 함수(테스트 주입용).
 
     Returns:
-        구간·집계 dict.
+        구간·집계 dict. 한 창이 실패하면 거기서 멈추고 ``failed`` 에 까닭을 담는다.
 
     Raises:
         BackfillRangeError: 구간 규칙 위반(네이버 호출 0회).
     """
-
     current = _aware(now or datetime.now(KST))
     begin, finish = validate_range(start, end, now=current)
     api = client if client is not None else NaverCommerceClient()
@@ -182,6 +172,26 @@ def run_backfill(
     _mark_running(session, begin=begin, finish=finish, now=current, dry_run=dry_run)
     session.commit()
 
+    record = partial(_record, session, result, begin=begin, finish=finish, now=current, dry_run=dry_run)
+    failed = _sweep_windows(session, result, record, api=api, begin=begin, finish=finish,
+                            now=current, dry_run=dry_run, sleep=sleep)
+    record(finished=True, failed=failed)
+    session.commit()
+    payload.update(result.as_dict())
+    if failed is not None:
+        payload["failed"] = failed
+    return payload
+
+
+def _sweep_windows(
+    session: Session, result: BackfillResult, record: Callable[..., None], *, api: Any,
+    begin: datetime, finish: datetime, now: datetime, dry_run: bool, sleep: Callable[[float], Any],
+) -> Optional[str]:
+    """창을 차례로 훑으며 하나 끝날 때마다 커밋한다.
+
+    Returns:
+        끝까지 갔으면 ``None``. 실패했으면 그 창을 되돌린 뒤의 까닭이고, 뒤 창은 훑지 않는다.
+    """
     for index, (window_start, window_end) in enumerate(
         iter_time_windows(begin, finish, MAX_WINDOW), start=1
     ):
@@ -191,44 +201,37 @@ def run_backfill(
         try:
             window_result = sync_naver_orders(
                 session, client=api, start=window_start, end=window_end,
-                dry_run=dry_run, now=current, notify_claims=False,
+                dry_run=dry_run, now=now, notify_claims=False,
                 collect_all=True, mark_reviewed=True,
             )
-        except Exception as exc:  # noqa: BLE001 - 한 창의 실패가 앞 창의 성과를 지우지 않게
+        except Exception as exc:  # noqa: BLE001 — 한 창의 실패가 앞 창의 성과를 지우지 않게
             session.rollback()
             result.errors.append(f"{window_start.isoformat()}~{window_end.isoformat()}: {exc}")
             logger.error("[NAVER][백필] 창 실패 %s ~ %s: %s",
                          window_start.isoformat(), window_end.isoformat(), exc, exc_info=True)
-            _record(session, result, begin=begin, finish=finish, now=current,
-                    dry_run=dry_run, finished=True, failed=str(exc))
-            session.commit()
-            payload.update(result.as_dict())
-            payload["failed"] = str(exc)
-            return payload
-
-        result.windows += 1
-        result.changed += window_result.changed
-        result.candidates += window_result.candidates
-        result.fetched += window_result.fetched
-        result.collected += window_result.collected
-        result.skipped += window_result.skipped
-        result.pending_review += window_result.pending_review
-        result.claims_refreshed += window_result.claims_refreshed
-        result.claims_flagged += window_result.claims_flagged
-        result.errors.extend(window_result.errors)
-        result.done_through = window_end.isoformat()
-        _record(session, result, begin=begin, finish=finish, now=current,
-                dry_run=dry_run, finished=False)
+            return str(exc)
+        _add_window(result, window_result, window_end)
+        record(finished=False)
         session.commit()
         logger.info("[NAVER][백필] 창 %d 완료 %s ~ %s — 신규 %d건(누적 %d)",
                     index, window_start.isoformat(), window_end.isoformat(),
                     window_result.collected, result.collected)
+    return None
 
-    _record(session, result, begin=begin, finish=finish, now=current,
-            dry_run=dry_run, finished=True)
-    session.commit()
-    payload.update(result.as_dict())
-    return payload
+
+def _add_window(result: BackfillResult, window: SyncResult, window_end: datetime) -> None:
+    """창 하나의 집계를 전체 집계에 더하고 어디까지 끝냈는지 적는다."""
+    result.windows += 1
+    result.changed += window.changed
+    result.candidates += window.candidates
+    result.fetched += window.fetched
+    result.collected += window.collected
+    result.skipped += window.skipped
+    result.pending_review += window.pending_review
+    result.claims_refreshed += window.claims_refreshed
+    result.claims_flagged += window.claims_flagged
+    result.errors.extend(window.errors)
+    result.done_through = window_end.isoformat()
 
 
 def _mark_running(session: Session, *, begin: datetime, finish: datetime,

@@ -3,14 +3,14 @@
 from __future__ import annotations
 
 import logging
-
 from datetime import datetime, timedelta
 from typing import Any, Optional
 
 from sqlalchemy.orm import Session
 
+from foms.areas.naver.queries.job_state import saved_state
 from foms.areas.naver.service.client_base import KST
-from models import SystemSetting
+from foms.core.settings import write_setting
 
 logger = logging.getLogger(__name__)
 
@@ -25,16 +25,9 @@ DEFAULT_LOOKBACK = timedelta(hours=24)
 END_SAFETY_MARGIN = timedelta(minutes=1)
 
 
-def _row(session: Session) -> Optional[SystemSetting]:
-    """워터마크 setting 행(없으면 None)."""
-    return session.get(SystemSetting, SETTING_KEY)
-
-
 def read_state(session: Session) -> dict[str, Any]:
     """저장된 수집 상태를 준다(없으면 빈 dict)."""
-    row = _row(session)
-    value = row.setting_value if row is not None else None
-    return dict(value) if isinstance(value, dict) else {}
+    return saved_state(session, SETTING_KEY)
 
 
 def read_watermark(session: Session) -> Optional[datetime]:
@@ -106,14 +99,5 @@ def record_failure(session: Session, *, error: str, now: Optional[datetime] = No
 
 
 def _write(session: Session, state: dict[str, Any]) -> None:
-    """setting 행을 만들거나 갱신한다(행이 없으면 생성)."""
-    row = _row(session)
-    if row is None:
-        session.add(SystemSetting(
-            setting_key=SETTING_KEY, setting_value=state,
-            description="네이버 스마트스토어 수집 워터마크 (NAVER-INGEST-01)",
-        ))
-    else:
-        row.setting_value = state
-        row.version = int(row.version or 1) + 1
-    session.flush()
+    """수집 상태를 적는다. 줄이 없으면 만든다(커밋은 호출자)."""
+    write_setting(session, SETTING_KEY, state, description="네이버 스마트스토어 수집 워터마크 (NAVER-INGEST-01)")
