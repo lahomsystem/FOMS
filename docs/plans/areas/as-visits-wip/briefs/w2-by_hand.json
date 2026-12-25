@@ -1,0 +1,30 @@
+{
+  "api_as_billing": {
+    "why": "기준보다 길어 요청을 읽고 틀린 값을 가리는 부분을 read_billing_decision 으로 뗐고, 잠그고 저장하는 부분은 기록 주소와 함께 save_document 를 쓴다. 답과 저장하는 값은 전과 같다.",
+    "test": "tests/areas/as_visits/test_billing_fault_same.py::test_billing"
+  },
+  "api_as_fault": {
+    "why": "누가 바꿀 수 있는지는 _may_mark_fault, 저장하지 못했을 때의 답은 _save_error 로 뗐다. 답 · 권한 · 로그 글은 전과 같다.",
+    "test": "tests/areas/as_visits/test_billing_fault_same.py::test_fault"
+  },
+  "api_as_cancel": {
+    "why": "실패 답을 만드는 줄이 되풀이돼 _cancel_fail 과 _cancel_error 로 모았다. 문구와 상태 번호는 전과 같다.",
+    "test": "tests/areas/as_visits/test_visit_same.py::test_failure_is_rolled_back"
+  },
+  "api_as_log_append": {
+    "why": "네 기록 주소에 되풀이되던 저장은 save_document, 감사 글 · 그리기 · 확정 · 캐시 비우기 · 답은 finish_entry 로 모았다. 차례는 전과 같다.",
+    "test": "tests/areas/as_visits/test_log_same.py::test_every_change_draws_then_saves_then_clears_caches"
+  },
+  "api_as_verdict": {
+    "why": "요청 읽기는 read_verdict, 문서 고치기는 add_verdict 로 뗐고, 저장과 답은 다른 기록 주소와 같은 함수를 쓴다.",
+    "test": "tests/areas/as_visits/test_log_same.py::test_verdict_and_the_pending_mark"
+  },
+  "api_as_log_patch": {
+    "why": "문서 고치기를 rewrite_log_entry 로 뗐고, 저장과 답은 다른 기록 주소와 같은 함수를 쓴다.",
+    "test": "tests/areas/as_visits/test_log_same.py::test_symptom_follows_the_current_reception"
+  },
+  "api_as_log_delete": {
+    "why": "문서 고치기를 hide_log_entry, 저장하고 요약 칸을 그려 답하는 부분을 _hide_and_answer 로 뗐다. 차례는 전과 같다.",
+    "test": "tests/areas/as_visits/test_log_same.py::test_hiding_every_reception_empties_the_symptom"
+  }
+}

@@ -1,0 +1,1569 @@
+diff --git a/foms/areas/as_visits/routes/billing.py b/foms/areas/as_visits/routes/billing.py
+index 81a72cdaa..78e8d8748 100644
+--- a/foms/areas/as_visits/routes/billing.py
++++ b/foms/areas/as_visits/routes/billing.py
+@@ -4,10 +4,11 @@ from typing import Any
+ 
+ from flask import jsonify, request, session
+ 
+-from foms.areas.as_visits.routes.answers import _as_error_response, _load_active_order, _run_sd_mutation
++from foms.areas.as_visits.routes.answers import _load_active_order
++from foms.areas.as_visits.routes.log_save import refuse, save_document
+ from foms.areas.as_visits.routes.pieces import _as_billing_state_text, _render_as_billing_badge, _render_as_log_entry
+ from foms.areas.as_visits.schemas.policies import POLICY_AS_BILLING
+-from foms.areas.as_visits.service.billing import _AS_BILLING_TYPES, _apply_billing_decision, _coerce_billing_amount
++from foms.areas.as_visits.service.billing import _apply_billing_decision, read_billing_decision
+ from foms.areas.as_visits.service.save import _audit_as, _invalidate_shipment_asrec_caches
+ from foms.core.auth import get_user_by_id, login_required
+ from foms.core.db import get_db
+@@ -23,39 +24,22 @@ def api_as_billing(order_id: int):
+     if err:
+         return err
+     data = request.get_json(silent=True) or {}
+-    # 확정 API는 관대한 폴백(_coerce_billing_type의 free 강등)을 쓰지 않는다.
+-    # 오타 하나가 조용히 "무상 확정"으로 굳으면 매출 판정이 바뀐다.
+-    new_type = str(data.get("type") or "").strip().lower()
+-    if new_type not in _AS_BILLING_TYPES:
+-        return jsonify({
+-            "success": False,
+-            "message": f"판정 유형이 올바르지 않습니다. ({'/'.join(_AS_BILLING_TYPES)} 중 하나)",
+-        }), 400
+-    reason = str(data.get("reason") or "").strip()
+-    prev = ((order.structured_data or {}).get("shipment") or {}).get("as_billing")
+-    prev = prev if isinstance(prev, dict) else {}
+-    if prev.get("confirmed") is True and str(prev.get("type") or "free") != new_type and not reason:
+-        return jsonify({"success": False, "message": "판정 전환 시 사유는 필수입니다."}), 400
+-    if new_type == "paid" and "amount" in data:
+-        try:
+-            # 입력 검증 실패는 400. 409는 낙관/무결성 전용(structured_data 로드 실패 등).
+-            _coerce_billing_amount(data["amount"])
+-        except ValueError as e:
+-            return jsonify({"success": False, "message": str(e)}), 400
++    try:
++        # 입력 검증 실패는 400. 409는 낙관/무결성 전용(structured_data 로드 실패 등).
++        new_type, reason = read_billing_decision(order.structured_data or {}, data)
++    except ValueError as e:
++        return refuse(str(e))
+ 
+     user_id = session.get("user_id")
+     user = get_user_by_id(user_id)
+     captured: dict[str, Any] = {}
+-
+-    try:
+-        _run_sd_mutation(
+-            db, order_id=order_id, actor_user_id=user_id, policy_id=POLICY_AS_BILLING,
+-            command_id="AS_BILLING", body=data,
+-            apply=lambda sd, _order: captured.update(_apply_billing_decision(
+-                sd, data=data, new_type=new_type, reason=reason, user=user)),
+-        )
+-    except Exception as exc:  # noqa: BLE001
+-        return _as_error_response(db, exc)
++    failed = save_document(
++        db, order_id, user_id=user_id, policy_id=POLICY_AS_BILLING, command_id="AS_BILLING", body=data,
++        apply=lambda sd, _order: captured.update(_apply_billing_decision(
++            sd, data=data, new_type=new_type, reason=reason, user=user)),
++    )
++    if failed:
++        return failed
+ 
+     billing = captured["billing"]
+     # 응답 html은 낙관적 DOM 삽입용(재조회 금지). 렌더는 commit 앞 — append/patch와 같은 이유.
+diff --git a/foms/areas/as_visits/routes/fault.py b/foms/areas/as_visits/routes/fault.py
+index cd48c1ac9..463fee48a 100644
+--- a/foms/areas/as_visits/routes/fault.py
++++ b/foms/areas/as_visits/routes/fault.py
+@@ -6,6 +6,7 @@ import logging
+ from typing import Any, Optional
+ 
+ from flask import g, jsonify, request, session
++from sqlalchemy.orm import Session
+ 
+ from foms.areas.as_visits.routes.answers import _as_error_response, _load_active_order, _run_sd_mutation
+ from foms.areas.as_visits.routes.pieces import _render_as_timeline_cell
+@@ -57,6 +58,22 @@ def _apply_fault(sd: dict, *, cycle_id: str, value: bool, user_id: Any, at: str)
+     return True
+ 
+ 
++def _may_mark_fault(user: Any) -> bool:
++    """주문을 고칠 수 있거나 우리 회사 회계팀인가."""
++    if user is None:
++        return False
++    accounting = is_accounting_or_admin(user) and getattr(user, "partner_org_id", None) is None
++    return bool(can_edit_erp(user) or accounting)
++
++
++def _save_error(db: Session, exc: Exception, order_id: int, cycle_id: str):
++    """까닭을 로그에 남기고, 되돌린 뒤의 오류 답을 이 주소의 모양으로 바꾼다."""
++    logger.warning("api_as_fault 저장 실패 order=%s cycle=%s", order_id, cycle_id, exc_info=True)
++    resp, status = _as_error_response(db, exc)
++    body = resp.get_json() or {}
++    return _fail(str(body.get("message") or "저장하지 못했습니다."), status)
++
++
+ @login_required
+ def api_as_fault(order_id: int):
+     """AS 건의 '시공 잘못' 표시를 켜거나 끈다.
+@@ -64,9 +81,7 @@ def api_as_fault(order_id: int):
+     본문 ``{cycle_id, value(bool)}`` → ``{'success', 'data': {cycle_id, installer_fault, changed, cell_html}, 'error'}``.
+     ``cell_html`` 은 AS 탭 표의 'AS 내용' 요약 칸을 새로 그린 것(방금 남긴 기록 한 줄이 바로 보이게).
+     """
+-    user = getattr(g, "current_user", None)
+-    accounting = user is not None and is_accounting_or_admin(user) and getattr(user, "partner_org_id", None) is None
+-    if user is None or not (can_edit_erp(user) or accounting):
++    if not _may_mark_fault(getattr(g, "current_user", None)):
+         return _fail("시공 잘못 표시는 주문 수정 권한이 있거나 회계팀만 바꿀 수 있습니다.", 403)
+     db = get_db()
+     order, err = _load_active_order(db, order_id)
+@@ -92,11 +107,8 @@ def api_as_fault(order_id: int):
+             apply=lambda sd, _order: captured.update(
+                 changed=_apply_fault(sd, cycle_id=cycle_id, value=value, user_id=user_id, at=at), sd=sd),
+         )
+-    except Exception as exc:  # noqa: BLE001 - 계약 위반은 409, 그 밖은 500 (as_orders 와 같은 매핑)
+-        logger.warning("api_as_fault 저장 실패 order=%s cycle=%s", order_id, cycle_id, exc_info=True)
+-        resp, status = _as_error_response(db, exc)
+-        body = resp.get_json() or {}
+-        return _fail(str(body.get("message") or "저장하지 못했습니다."), status)
++    except Exception as exc:  # noqa: BLE001 — 어떤 오류든 되돌리고 409 · 500 답으로 바꾼다
++        return _save_error(db, exc, order_id, cycle_id)
+ 
+     if captured.get("changed"):
+         _audit_as(order, "AS_FAULT_MARKED", user_id, note=("on" if value else "off"),
+diff --git a/foms/areas/as_visits/routes/log.py b/foms/areas/as_visits/routes/log.py
+index 630794028..abdce4d5d 100644
+--- a/foms/areas/as_visits/routes/log.py
++++ b/foms/areas/as_visits/routes/log.py
+@@ -1,43 +1,33 @@
+ """기록을 쓰고 고치고 지우는 주소, 해결 · 미해결을 적는 주소."""
+ 
+ import logging
+-from typing import Any, Dict
++from typing import Any
+ 
+ from flask import jsonify, request, session
+ from sqlalchemy.exc import DBAPIError
++from sqlalchemy.orm import Session
+ 
+ from foms.areas.as_visits.routes.answers import (
+     _as_error_response,
+     _load_active_order,
+-    _run_sd_mutation,
+     ensure_as_upload_anchor_on_order,
+ )
+-from foms.areas.as_visits.routes.pieces import _render_as_log_entry, _render_as_timeline_cell
++from foms.areas.as_visits.routes.log_save import finish_entry, log_entries, refuse, save_document
++from foms.areas.as_visits.routes.pieces import _render_as_timeline_cell
+ from foms.areas.as_visits.schemas.policies import (
+     POLICY_AS_LOG_APPEND,
+     POLICY_AS_LOG_DELETE,
+     POLICY_AS_LOG_PATCH,
+     POLICY_AS_VERDICT,
+ )
+-from foms.areas.as_visits.service.content import sanitize_as_content_html
+-from foms.areas.as_visits.service.log import (
+-    AS_LOG_TEXT_MAX,
+-    append_client_log,
+-    append_verdict_log,
+-    coerce_client_log_type,
+-    current_as_cycle_id,
+-    current_as_round,
+-    current_reception_entry,
+-    sync_as_pending_with_verdict,
+-)
+-from foms.areas.as_visits.service.log_edit import _clean_as_log_text, _guard_as_log_raw_size, _resolve_as_log_entry
++from foms.areas.as_visits.service.log import append_client_log, coerce_client_log_type
++from foms.areas.as_visits.service.log_change import add_verdict, hide_log_entry, rewrite_log_entry
++from foms.areas.as_visits.service.log_edit import _clean_as_log_text, _resolve_as_log_entry, read_verdict
+ from foms.areas.as_visits.service.save import _audit_as, _invalidate_shipment_asrec_caches
+-from foms.areas.as_visits.service.status import AS_COMPLETED, current_cycle, cycle_status
+ from foms.core.auth import get_user_by_id, login_required
+ from foms.core.db import get_db
+ from foms.platform.db_lock_timeout import SAVE_FAILED_MESSAGE, is_lock_wait_timeout, lock_wait_timeout_payload
+ from foms.services.attachment_sort import next_attachment_sort_order
+-from foms.services.datetime_kst import now_utc_naive
+ from foms.services.erp_permissions import erp_edit_required
+ from foms.services.orders.revision import RevisionError
+ from models import Order
+@@ -45,6 +35,12 @@ from models import Order
+ logger = logging.getLogger("foms.api.cs.as_orders")
+ 
+ 
++def _writer() -> tuple[Any, Any]:
++    """지금 로그인한 직원의 번호와 그 사람."""
++    user_id = session.get("user_id")
++    return user_id, get_user_by_id(user_id)
++
++
+ @login_required
+ @erp_edit_required
+ def api_as_upload_anchor(order_id: int):
+@@ -101,34 +97,19 @@ def api_as_log_append(order_id: int):
+         text = _clean_as_log_text(data.get("text"))
+     except ValueError as ve:
+         # 검증 실패는 400. 409는 낙관/무결성 전용(structured_data 로드 실패 등).
+-        return jsonify({"success": False, "message": str(ve)}), 400
+-
+-    user_id = session.get("user_id")
+-    user = get_user_by_id(user_id)
+-    captured: dict[str, Any] = {}
+-
+-    def _append(sd: Dict[str, Any], _order: Order) -> None:
+-        """append_client_log 는 최초 append 시 legacy(as_content)를 as_log 로 영구화한다."""
+-        captured["entry"] = append_client_log(
++        return refuse(str(ve))
++
++    user_id, user = _writer()
++    saved: dict[str, Any] = {}
++    # append_client_log 는 최초 append 시 legacy(as_content)를 as_log 로 영구화한다.
++    failed = save_document(
++        db, order_id, user_id=user_id, policy_id=POLICY_AS_LOG_APPEND, command_id="AS_LOG_APPEND", body=data,
++        apply=lambda sd, _order: saved.update(entry=append_client_log(
+             sd, log_type=log_type, text=text,
+-            by=(user.name if user else ""), by_id=(user.id if user else None))
+-
+-    try:
+-        _run_sd_mutation(
+-            db, order_id=order_id, actor_user_id=user_id, policy_id=POLICY_AS_LOG_APPEND,
+-            command_id="AS_LOG_APPEND", apply=_append, body=data,
+-        )
+-    except Exception as exc:  # noqa: BLE001
+-        return _as_error_response(db, exc)
+-
+-    _audit_as(order, "AS_LOG_ADDED", user_id, extra={"log_type": log_type})
+-    # 렌더는 commit 앞에서 — 템플릿 오류가 "저장은 됐는데 500"이 되면
+-    # 클라 재시도가 append-only 리스트에 중복 항목을 남긴다.
+-    entry = captured["entry"]
+-    html = _render_as_log_entry(entry)
+-    db.commit()
+-    _invalidate_shipment_asrec_caches("api_as_log_append", record_only=True)
+-    return jsonify({"success": True, "entry": entry, "html": html})
++            by=(user.name if user else ""), by_id=(user.id if user else None))),
++    )
++    return failed or finish_entry(db, order, saved, action="AS_LOG_ADDED", user_id=user_id,
++                                  reason="api_as_log_append", extra={"log_type": log_type})
+ 
+ 
+ @login_required
+@@ -136,10 +117,10 @@ def api_as_log_append(order_id: int):
+ def api_as_verdict(order_id: int):
+     """회차 판정(완결/미결) append. body {verdict, text?}.
+ 
+-    T15 회차 규약 — 판정은 quick-add 가 아니라 이 전용 경로만 만든다(coerce 가 verdict
+-    유형을 400 으로 거부). 미결 판정이 저장되는 순간 current_as_round 파생값이 1 올라
+-    이후 기록이 자동으로 다음 회차 스탬프를 받는다(round+1, 별도 상태 없음). 판정의
+-    정정은 수정/삭제가 아니라 새 판정 append 다(_resolve_as_log_entry 가드와 대칭).
++    판정은 quick-add 가 아니라 이 전용 경로만 만든다(coerce 가 verdict 유형을 400 으로
++    거부). 미결 판정이 저장되는 순간 current_as_round 파생값이 1 올라 이후 기록이 자동으로
++    다음 회차 스탬프를 받는다(round+1, 별도 상태 없음). 판정의 정정은 수정/삭제가 아니라
++    새 판정 append 다(_resolve_as_log_entry 가드와 대칭).
+ 
+     Args:
+         order_id: 대상 주문 PK.
+@@ -153,52 +134,20 @@ def api_as_verdict(order_id: int):
+     if err:
+         return err
+     data = request.get_json(silent=True) or {}
+-    verdict = str(data.get("verdict") or "").strip().lower()
+     try:
+-        # 사유는 선택 — 빈 값 허용이라 _clean_as_log_text(빈 값 400)를 그대로 못 쓴다.
+-        _guard_as_log_raw_size(data.get("text"))
+-        text = sanitize_as_content_html(data.get("text"))
+-        if text and len(text) > AS_LOG_TEXT_MAX:
+-            raise ValueError("내용이 너무 깁니다.")
+-        if verdict not in ("resolved", "unresolved"):
+-            raise ValueError("판정은 완결(resolved)/미결(unresolved)만 허용됩니다.")
++        verdict, text = read_verdict(data)
+     except ValueError as ve:
+-        return jsonify({"success": False, "message": str(ve)}), 400
++        return refuse(str(ve))
+ 
+-    user_id = session.get("user_id")
+-    user = get_user_by_id(user_id)
+-    captured: dict[str, Any] = {}
+-
+-    def _append(sd: Dict[str, Any], _order: Order) -> None:
+-        """append_verdict_log 가 판정 대상 회차 스탬프·값 검증을 소유한다."""
+-        case_closed = cycle_status(current_cycle(sd)) == AS_COMPLETED
+-        captured["entry"] = append_verdict_log(
+-            sd, verdict=verdict, text=text,
+-            by=(user.name if user else ""), by_id=(user.id if user else None))
+-        # 목록 미결 배지도 같이 바꾼다(ASINST-01 §5 — 폰 판정 경로와 같은 도우미).
+-        # 단 이미 끝난 AS 에 미결을 붙일 때는 배지를 다시 켜지 않는다(끝난 건이 미결 목록에 되살아나지 않게).
+-        if verdict == "resolved" or not case_closed:
+-            sync_as_pending_with_verdict(sd, verdict)
+-        captured["current_round"] = current_as_round(sd)
+-
+-    try:
+-        _run_sd_mutation(
+-            db, order_id=order_id, actor_user_id=user_id, policy_id=POLICY_AS_VERDICT,
+-            command_id="AS_VERDICT", apply=_append, body=data,
+-        )
+-    except Exception as exc:  # noqa: BLE001
+-        return _as_error_response(db, exc)
+-
+-    _audit_as(order, "AS_ROUND_VERDICT", user_id, note=verdict, extra={"verdict": verdict})
+-    entry = captured["entry"]
+-    html = _render_as_log_entry(entry)  # commit 앞 렌더(append 와 동일 이유)
+-    db.commit()
+-    # 판정이 shipment.as_pending 투영을 바꾸므로 분류 토글처럼 출고 family 도 비운다(ASINST-01 §5).
+-    _invalidate_shipment_asrec_caches("api_as_verdict", record_only=True, shipment=True)
+-    return jsonify({
+-        "success": True, "entry": entry, "html": html,
+-        "current_round": captured["current_round"],
+-    })
++    user_id, user = _writer()
++    saved: dict[str, Any] = {}
++    failed = save_document(
++        db, order_id, user_id=user_id, policy_id=POLICY_AS_VERDICT, command_id="AS_VERDICT", body=data,
++        apply=lambda sd, _order: saved.update(add_verdict(sd, verdict, text, user)),
++    )
++    # 판정이 shipment.as_pending 투영을 바꾸므로 분류 토글처럼 출고 family 도 비운다.
++    return failed or finish_entry(db, order, saved, action="AS_ROUND_VERDICT", user_id=user_id, note=verdict,
++                                  reason="api_as_verdict", extra={"verdict": verdict}, shipment=True)
+ 
+ 
+ @login_required
+@@ -211,53 +160,27 @@ def api_as_log_patch(order_id: int, log_id: str):
+         return err
+     # legacy는 읽기 전용. 영구화 전(lazy) 항목도 같은 id로 노출되므로 조회 전에 막는다.
+     if log_id.startswith("al_legacy_"):
+-        return jsonify({"success": False, "message": "이전 기록은 수정할 수 없습니다."}), 400
++        return refuse("이전 기록은 수정할 수 없습니다.")
+ 
+     data = request.get_json(silent=True) or {}
+     try:
+         text = _clean_as_log_text(data.get("text"))
+     except ValueError as ve:
+-        return jsonify({"success": False, "message": str(ve)}), 400
++        return refuse(str(ve))
+ 
+-    user_id = session.get("user_id")
+-    user = get_user_by_id(user_id)
+-    log = ((order.structured_data or {}).get("shipment") or {}).get("as_log") or []
++    user_id, user = _writer()
++    log = log_entries(order)
+     _target, perm_err = _resolve_as_log_entry(log, log_id, user, verb="수정")
+     if perm_err:
+-        return jsonify({"success": False, "message": perm_err[0]}), perm_err[1]
+-
+-    captured: dict[str, Any] = {}
+-
+-    def _patch(sd: Dict[str, Any], _order: Order) -> None:
+-        """잠긴 사본에서 항목을 다시 찾아 본문·수정자를 갱신한다(위 검증과 같은 계약)."""
+-        entries = (sd.get("shipment") or {}).get("as_log") or []
+-        locked = next((e for e in entries if isinstance(e, dict) and e.get("id") == log_id), None)
+-        if locked is None:
+-            raise ValueError("항목을 찾을 수 없습니다.")
+-        locked["text"] = text
+-        locked["edited_at"] = now_utc_naive().isoformat()
+-        locked["edited_by"] = user.name if user else ""
+-        # 현재 건의 접수 원문을 고치면 화면 상단 "증상"(shipment.as_content)도 따라가야 한다 —
+-        # 안 그러면 기록은 고쳐졌는데 증상 줄은 처음 문구 그대로 남는다.
+-        if locked.get("type") == "reception" and locked.get("cycle_id") and (
+-                locked.get("cycle_id") == current_as_cycle_id(sd)):
+-            sd["shipment"]["as_content"] = text
+-        captured["entry"] = locked
++        return refuse(*perm_err)
+ 
+-    try:
+-        _run_sd_mutation(
+-            db, order_id=order_id, actor_user_id=user_id, policy_id=POLICY_AS_LOG_PATCH,
+-            command_id=f"AS_LOG_PATCH:{log_id}", apply=_patch, body=data,
+-        )
+-    except Exception as exc:  # noqa: BLE001
+-        return _as_error_response(db, exc)
+-
+-    _audit_as(order, "AS_LOG_UPDATED", user_id, extra={"log_id": str(log_id)})
+-    entry = captured["entry"]
+-    html = _render_as_log_entry(entry)  # commit 앞 렌더(append와 동일 이유)
+-    db.commit()
+-    _invalidate_shipment_asrec_caches("api_as_log_patch", record_only=True)
+-    return jsonify({"success": True, "entry": entry, "html": html})
++    saved: dict[str, Any] = {}
++    failed = save_document(
++        db, order_id, user_id=user_id, policy_id=POLICY_AS_LOG_PATCH, command_id=f"AS_LOG_PATCH:{log_id}", body=data,
++        apply=lambda sd, _order: saved.update(entry=rewrite_log_entry(sd, log_id, text, user)),
++    )
++    return failed or finish_entry(db, order, saved, action="AS_LOG_UPDATED", user_id=user_id,
++                                  reason="api_as_log_patch", extra={"log_id": str(log_id)})
+ 
+ 
+ @login_required
+@@ -265,12 +188,8 @@ def api_as_log_patch(order_id: int, log_id: str):
+ def api_as_log_delete(order_id: int, log_id: str):
+     """AS 타임라인 항목 소프트 삭제. 작성자 본인 · 관리자 · CS팀 · 회계팀.
+ 
+-    DELETE 메서드·물리 삭제를 쓰지 않는 이유 — as_log 는 AS 분쟁 시 "언제 누가 뭘 했는지"의
+-    증거라 append-only 가 원칙이다(스펙 §8). 화면과 집계에서만 감추고 원문·작성자·시각은
+-    sd 에 그대로 남긴다. 감추기는 build_as_timeline_view 한 곳이 담당한다.
+-
+-    상태축을 건드리지 않으므로 cycle 전이가 아니라 _run_sd_mutation(REV-00)으로 감싼다
+-    — append·patch 와 같은 계층이다. text 를 만지지 않으므로 sanitize 대상도 아니다.
++    as_log 는 AS 분쟁 때 "언제 누가 뭘 했는지"의 증거라 물리 삭제하지 않는다. 화면과 집계에서만
++    감추고(build_as_timeline_view 한 곳이 담당) 원문·작성자·시각은 sd 에 그대로 남긴다.
+ 
+     Args:
+         order_id: 대상 주문 PK.
+@@ -285,53 +204,38 @@ def api_as_log_delete(order_id: int, log_id: str):
+         return err
+     # legacy 는 영구화 전(lazy) 항목도 같은 id 로 노출되므로 조회 전에 막는다(PATCH 와 동일).
+     if log_id.startswith("al_legacy_"):
+-        return jsonify({"success": False, "message": "이전 기록은 삭제할 수 없습니다."}), 400
++        return refuse("이전 기록은 삭제할 수 없습니다.")
+ 
+-    user_id = session.get("user_id")
+-    user = get_user_by_id(user_id)
+-    log = ((order.structured_data or {}).get("shipment") or {}).get("as_log") or []
++    user_id, user = _writer()
++    log = log_entries(order)
+     target, perm_err = _resolve_as_log_entry(log, log_id, user, verb="삭제")
+     if perm_err:
+-        return jsonify({"success": False, "message": perm_err[0]}), perm_err[1]
++        return refuse(*perm_err)
+     if target.get("deleted") is True:
+-        # 멱등: 이미 지운 항목 재요청(연타·뒤늦은 재시도)은 성공으로 흘리고 셀만 다시 준다.
+-        # mutation 을 돌리지 않으므로 무변경에 REV bump·receipt 를 남기지 않는다.
+-        return jsonify({
+-            "success": True,
+-            "cell_html": _render_as_timeline_cell(order_id, order.structured_data or {}),
+-        })
+-
+-    body = request.get_json(silent=True) or {}
+-    captured: dict[str, Any] = {}
+-
+-    def _delete(sd: Dict[str, Any], _order: Order) -> None:
+-        """잠긴 사본에서 항목을 다시 찾아 삭제 플래그만 세운다(위 검증과 같은 계약)."""
+-        entries = (sd.get("shipment") or {}).get("as_log") or []
+-        locked = next((e for e in entries if isinstance(e, dict) and e.get("id") == log_id), None)
+-        if locked is None:
+-            raise ValueError("항목을 찾을 수 없습니다.")
+-        locked["deleted"] = True
+-        locked["deleted_at"] = now_utc_naive().isoformat()
+-        locked["deleted_by"] = user.name if user else ""
+-        # 현재 건의 접수 글을 지우면 화면 위 "증상"(shipment.as_content)도 따라가야 한다 — 수정
+-        # (_patch)과 같은 규칙. 안 그러면 글은 지웠는데 증상 줄 · 출고 표 · 지도에는 옛 글이
+-        # 그대로 남는다(운영 5687, 2026-11-20). 남은 접수 글이 있으면 그 글, 없으면 빈 값.
+-        if locked.get("type") == "reception" and locked.get("cycle_id") and (
+-                locked.get("cycle_id") == current_as_cycle_id(sd)):
+-            remaining = current_reception_entry(sd)
+-            sd["shipment"]["as_content"] = str(remaining.get("text") or "") if remaining else ""
+-        captured["sd"] = sd
+-
+-    try:
+-        _run_sd_mutation(
+-            db, order_id=order_id, actor_user_id=user_id, policy_id=POLICY_AS_LOG_DELETE,
+-            command_id=f"AS_LOG_DELETE:{log_id}", apply=_delete, body=body,
+-        )
+-    except Exception as exc:  # noqa: BLE001
+-        return _as_error_response(db, exc)
+-
++        # 이미 지운 항목을 다시 지우라는 요청(연타·뒤늦은 재시도)은 성공으로 흘리고 셀만 다시 준다.
++        # 바뀐 것이 없으니 주문 버전을 올리거나 요청 기록을 남기지 않는다.
++        cell_html = _render_as_timeline_cell(order_id, order.structured_data or {})
++        return jsonify({"success": True, "cell_html": cell_html})
++    return _hide_and_answer(db, order, log_id, user_id, user)
++
++
++def _hide_and_answer(db: Session, order: Order, log_id: str, user_id: Any, user: Any):
++    """기록 한 줄을 감춰 저장하고, 새로 그린 요약 칸을 답한다. 칸은 저장을 확정하기 전에 그린다."""
++    order_id = order.id
++    saved: dict[str, Any] = {}
++
++    def _hide(sd: dict[str, Any], _order: Order) -> None:
++        hide_log_entry(sd, log_id, user)
++        saved["sd"] = sd
++
++    failed = save_document(
++        db, order_id, user_id=user_id, policy_id=POLICY_AS_LOG_DELETE, command_id=f"AS_LOG_DELETE:{log_id}",
++        body=request.get_json(silent=True) or {}, apply=_hide,
++    )
++    if failed:
++        return failed
+     _audit_as(order, "AS_LOG_DELETED", user_id, extra={"log_id": str(log_id)})
+-    cell_html = _render_as_timeline_cell(order_id, captured["sd"])  # commit 앞 렌더
++    cell_html = _render_as_timeline_cell(order_id, saved["sd"])
+     db.commit()
+     _invalidate_shipment_asrec_caches("api_as_log_delete", record_only=True)
+     return jsonify({"success": True, "cell_html": cell_html})
+diff --git a/foms/areas/as_visits/routes/log_save.py b/foms/areas/as_visits/routes/log_save.py
+new file mode 100644
+index 000000000..bdb8bce97
+--- /dev/null
++++ b/foms/areas/as_visits/routes/log_save.py
+@@ -0,0 +1,80 @@
++"""기록 · 비용 주소가 함께 쓰는 저장과 답."""
++
++from __future__ import annotations
++
++from typing import Any, Callable, Dict, List, Optional, Tuple
++
++from flask import Response, jsonify
++from sqlalchemy.orm import Session
++
++from foms.areas.as_visits.routes.answers import _as_error_response, _run_sd_mutation
++from foms.areas.as_visits.routes.pieces import _render_as_log_entry
++from foms.areas.as_visits.service.save import _audit_as, _invalidate_shipment_asrec_caches
++from models import Order
++
++Answer = Tuple[Response, int]
++
++
++def refuse(message: str, status: int = 400) -> Answer:
++    """저장하지 않고 까닭만 알리는 답."""
++    return jsonify({"success": False, "message": message}), status
++
++
++def log_entries(order: Order) -> List[Any]:
++    """주문에 적힌 AS 기록. 잠그기 전에 읽은 값이다."""
++    return ((order.structured_data or {}).get("shipment") or {}).get("as_log") or []
++
++
++def save_document(
++    db: Session, order_id: int, *, user_id: Any, policy_id: str, command_id: str,
++    body: Dict[str, Any], apply: Callable[[Dict[str, Any], Order], None],
++) -> Optional[Answer]:
++    """주문을 잠그고 문서를 고친다. 저장을 확정하는 일은 부른 쪽이 한다.
++
++    Args:
++        db: 요청 세션.
++        order_id: 대상 주문 PK.
++        user_id: 저장하는 직원 번호.
++        policy_id: 요청 기록에 남길 정책 이름.
++        command_id: 같은 요청인지 가릴 때 쓰는 이름.
++        body: 요청 본문.
++        apply: 잠긴 문서 사본을 고치는 함수.
++
++    Returns:
++        실패하면 되돌린 뒤의 오류 답, 잘 되면 None.
++    """
++    try:
++        _run_sd_mutation(
++            db, order_id=order_id, actor_user_id=user_id, policy_id=policy_id,
++            command_id=command_id, apply=apply, body=body,
++        )
++    except Exception as exc:  # noqa: BLE001 — 어떤 오류든 되돌리고 409 · 500 답으로 바꾼다
++        return _as_error_response(db, exc)
++    return None
++
++
++def finish_entry(
++    db: Session, order: Order, saved: Dict[str, Any], *, action: str, user_id: Any, reason: str,
++    extra: Dict[str, Any], note: Optional[str] = None, shipment: bool = False,
++) -> Response:
++    """감사 글을 남기고 저장을 확정한 뒤, 적은 줄과 그 줄의 HTML 을 답한다.
++
++    HTML 은 확정하기 전에 그린다. 템플릿 오류가 "저장은 됐는데 500" 이 되면 화면이 다시 보내
++    같은 기록이 두 번 남는다.
++
++    Args:
++        db: 요청 세션.
++        order: 대상 주문.
++        saved: 저장하며 담아 둔 값. ``entry`` 는 적은 줄이고 나머지 칸은 답에 그대로 싣는다.
++        action: 감사 글의 행위 이름.
++        user_id: 저장한 직원 번호.
++        reason: 캐시를 비우는 까닭으로 남길 주소 이름.
++        extra: 감사 글에 함께 남길 값.
++        note: 감사 글에 덧붙일 말.
++        shipment: 출고 화면 캐시도 비울지.
++    """
++    _audit_as(order, action, user_id, note=note, extra=extra)
++    html = _render_as_log_entry(saved["entry"])
++    db.commit()
++    _invalidate_shipment_asrec_caches(reason, record_only=True, shipment=shipment)
++    return jsonify({"success": True, "entry": saved["entry"], "html": html, **saved})
+diff --git a/foms/areas/as_visits/routes/visit.py b/foms/areas/as_visits/routes/visit.py
+index eb8420d50..c44a70fe3 100644
+--- a/foms/areas/as_visits/routes/visit.py
++++ b/foms/areas/as_visits/routes/visit.py
+@@ -4,6 +4,7 @@ import datetime
+ import logging
+ 
+ from flask import jsonify, request, session
++from sqlalchemy.orm import Session
+ 
+ from foms.areas.as_visits.routes.answers import _as_error_response, _idempotency_key, _load_active_order
+ from foms.areas.as_visits.service.cancel_policy import CANCEL_FORBIDDEN_MESSAGE, user_may_cancel_as
+@@ -70,7 +71,7 @@ def api_as_schedule(order_id):
+                 legacy_bridge=True,
+             )
+             message, result_date = f"AS 방문일이 {visit_date}로 확정되었습니다.", visit_date
+-    except Exception as exc:  # noqa: BLE001
++    except Exception as exc:  # noqa: BLE001 — 어떤 오류든 되돌리고 409 · 500 답으로 바꾼다
+         return _as_error_response(db, exc)
+ 
+     _audit_as(order, "AS_SCHEDULED" if result_date else "AS_SCHEDULE_CANCELED", user_id,
+@@ -97,7 +98,7 @@ def api_as_start(order_id):
+             cycle_id=data.get("cycle_id"), scope_hash=_scope_hash("AS_START", order_id),
+             request_hash=_request_hash(data), idempotency_key=_idempotency_key(data),
+         )
+-    except Exception as exc:  # noqa: BLE001
++    except Exception as exc:  # noqa: BLE001 — 어떤 오류든 되돌리고 409 · 500 답으로 바꾼다
+         return _as_error_response(db, exc)
+     _audit_as(order, "AS_STARTED", user_id, note=str(data.get("reason") or "") or None,
+               extra={"reason": str(data.get("reason") or "") or None})
+@@ -124,7 +125,7 @@ def api_as_complete(order_id):
+             sd_hook=lambda sd: append_system_log(sd, text="AS 완료"),
+             legacy_bridge=True,
+         )
+-    except Exception as exc:  # noqa: BLE001
++    except Exception as exc:  # noqa: BLE001 — 어떤 오류든 되돌리고 409 · 500 답으로 바꾼다
+         return _as_error_response(db, exc)
+     _audit_as(order, "AS_COMPLETED", user_id, note=str(data.get("note") or "") or None)
+     db.commit()
+@@ -150,7 +151,7 @@ def api_as_reopen(order_id):
+             request_hash=_request_hash(data), idempotency_key=_idempotency_key(data),
+             sd_hook=lambda sd: append_system_log(sd, text="AS 완료 취소"),
+         )
+-    except Exception as exc:  # noqa: BLE001
++    except Exception as exc:  # noqa: BLE001 — 어떤 오류든 되돌리고 409 · 500 답으로 바꾼다
+         return _as_error_response(db, exc)
+     _audit_as(order, "AS_REOPENED", user_id, note=str(data.get("reason") or "") or None,
+               extra={"reason": str(data.get("reason") or "") or None})
+@@ -159,14 +160,28 @@ def api_as_reopen(order_id):
+     return jsonify({"success": True, "message": "AS가 재개봉되었습니다.", "new_status": order.status})
+ 
+ 
++def _cancel_fail(message: str, status: int):
++    """취소하지 못한 까닭을 알리는 답."""
++    return jsonify({"success": False, "data": None, "error": message}), status
++
++
++def _cancel_error(db: Session, exc: Exception):
++    """되돌린 뒤의 오류 답. 계약 위반은 409, 그 밖은 500 이다(다른 AS 명령과 같은 갈래)."""
++    db.rollback()
++    if isinstance(exc, (ValueError, RevisionError)):
++        return _cancel_fail(str(exc), 409)
++    logger.error("AS cancel failed", exc_info=True)
++    return _cancel_fail(str(exc), 500)
++
++
+ @login_required
+ @erp_edit_required
+ def api_as_cancel(order_id: int):
+     """AS 접수 취소: 잘못 접수한 현재 건(접수 상태)을 걷어 내고 주문을 접수 전 모습으로 되돌린다.
+ 
+-    설계서 2026-11-20-multi-item-split-schedule §4.4. 관리자 · CS 능력(회계팀 포함)만, 사유 필수.
++    관리자 · CS 능력(회계팀 포함)만, 사유 필수.
+     처리 중 · 완료된 AS, 열린 AS 도면 요청이 걸린 건, 접수 전 상태를 알 수 없는 건은 409 로 막는다.
+-    사유가 비었거나 500자를 넘으면 400. AS 방 · 협력사에는 알리지 않는다(M12).
++    사유가 비었거나 500자를 넘으면 400. AS 방 · 협력사에는 알리지 않는다.
+ 
+     Args:
+         order_id: 대상 주문 PK. 본문 ``{reason}``(필수) · ``cycle_id``(선택 — 현재 건과 같아야 한다).
+@@ -177,18 +192,17 @@ def api_as_cancel(order_id: int):
+     db = get_db()
+     order, err = _load_active_order(db, order_id)
+     if err:
+-        return jsonify({"success": False, "data": None, "error": "주문을 찾을 수 없습니다."}), 404
++        return _cancel_fail("주문을 찾을 수 없습니다.", 404)
+     data = request.get_json(silent=True) or {}
+     user_id = session.get("user_id")
+     user = get_user_by_id(user_id)
+     if not user_may_cancel_as(user):
+-        return jsonify({"success": False, "data": None, "error": CANCEL_FORBIDDEN_MESSAGE}), 403
++        return _cancel_fail(CANCEL_FORBIDDEN_MESSAGE, 403)
+     reason = str(data.get("reason") or "").strip()
+     if not reason:
+-        return jsonify({"success": False, "data": None, "error": "취소 사유를 적어 주세요."}), 400
++        return _cancel_fail("취소 사유를 적어 주세요.", 400)
+     if len(reason) > CANCEL_REASON_MAX:
+-        return jsonify({"success": False, "data": None,
+-                        "error": f"취소 사유는 {CANCEL_REASON_MAX}자까지 적을 수 있어요."}), 400
++        return _cancel_fail(f"취소 사유는 {CANCEL_REASON_MAX}자까지 적을 수 있어요.", 400)
+     try:
+         cancel_as_cycle(
+             db, order_id=order_id, actor_user_id=user_id, reason=reason,
+@@ -196,12 +210,8 @@ def api_as_cancel(order_id: int):
+             cycle_id=data.get("cycle_id"), scope_hash=_scope_hash("AS_CANCEL", order_id),
+             request_hash=_request_hash(data), idempotency_key=_idempotency_key(data),
+         )
+-    except Exception as exc:  # noqa: BLE001 — 계약 위반은 409, 그 외 500 (다른 AS 명령과 같은 갈래)
+-        db.rollback()
+-        if isinstance(exc, (ValueError, RevisionError)):
+-            return jsonify({"success": False, "data": None, "error": str(exc)}), 409
+-        logger.error("AS cancel failed", exc_info=True)
+-        return jsonify({"success": False, "data": None, "error": str(exc)}), 500
++    except Exception as exc:  # noqa: BLE001 — 어떤 오류든 되돌리고 409 · 500 답으로 바꾼다
++        return _cancel_error(db, exc)
+     _audit_as(order, "AS_CANCELLED", user_id, note=reason, extra={"reason": reason})
+     db.commit()
+     _invalidate_shipment_asrec_caches("api_as_cancel")
+diff --git a/foms/areas/as_visits/service/billing.py b/foms/areas/as_visits/service/billing.py
+index 4d1eb1fdb..cdea1f41d 100644
+--- a/foms/areas/as_visits/service/billing.py
++++ b/foms/areas/as_visits/service/billing.py
+@@ -19,7 +19,7 @@ _AS_BILLING_FIRST_EVENTS = {"free": "무상 확정", "paid": "유상 확정", "u
+ def _prior_cycle_billing_sealed(sd: dict) -> bool:
+     """현재(방금 발급된) 건 **직전** cycle 에 그 시점 비용 판정이 봉인돼 있는가.
+ 
+-    새 건 접수의 비용 재시드(S4)는 "지난 건 판정이 다른 곳에 남아 있다"가 전제다
++    새 건 접수의 비용 재시드는 "지난 건 판정이 다른 곳에 남아 있다"가 전제다
+     (cycle.billing_snapshot — as_cycle_service._seal_billing_snapshot 이 새 cycle 발급·
+     완료 시 봉인). 레거시 AS 주문(as_lifecycle 없이 status 만 AS_*)은 직전 건이 cycle 로
+     존재하지 않아 봉인분도 없다 — 그런 주문에서 덮으면 확정된 유상 판정이 흔적 없이
+@@ -75,6 +75,32 @@ def _coerce_billing_amount(raw: object) -> int | None:
+     return amount
+ 
+ 
++def read_billing_decision(sd: dict, data: dict) -> tuple[str, str]:
++    """비용 판정 요청에서 (유형, 사유)를 읽고 검사한다.
++
++    확정할 때는 관대한 폴백(_coerce_billing_type 의 free 강등)을 쓰지 않는다. 오타 하나가
++    조용히 "무상 확정"으로 굳으면 매출 판정이 바뀐다.
++
++    Args:
++        sd: 잠그기 전에 읽은 structured_data.
++        data: 요청 본문.
++
++    Raises:
++        ValueError: 유형이 틀렸거나, 확정한 판정을 사유 없이 바꾸거나, 금액이 틀렸다(호출부에서 400).
++    """
++    new_type = str(data.get("type") or "").strip().lower()
++    if new_type not in _AS_BILLING_TYPES:
++        raise ValueError(f"판정 유형이 올바르지 않습니다. ({'/'.join(_AS_BILLING_TYPES)} 중 하나)")
++    reason = str(data.get("reason") or "").strip()
++    prev = (sd.get("shipment") or {}).get("as_billing")
++    prev = prev if isinstance(prev, dict) else {}
++    if prev.get("confirmed") is True and str(prev.get("type") or "free") != new_type and not reason:
++        raise ValueError("판정 전환 시 사유는 필수입니다.")
++    if new_type == "paid" and "amount" in data:
++        _coerce_billing_amount(data["amount"])
++    return new_type, reason
++
++
+ def _write_as_billing(sd: dict, *, billing_type: str, amount: int | None,
+                       confirmed: bool, reason: str, user) -> dict:
+     """sd['shipment']['as_billing']를 기존값 병합 후 갱신하고 반환."""
+diff --git a/foms/areas/as_visits/service/log_change.py b/foms/areas/as_visits/service/log_change.py
+new file mode 100644
+index 000000000..3b7eaf6c5
+--- /dev/null
++++ b/foms/areas/as_visits/service/log_change.py
+@@ -0,0 +1,101 @@
++"""잠근 주문 문서에서 기록 한 줄을 고치거나 감추고, 해결 · 미해결을 적는다."""
++
++from __future__ import annotations
++
++from typing import Any, Dict
++
++from foms.areas.as_visits.service.log import (
++    append_verdict_log,
++    current_as_cycle_id,
++    current_as_round,
++    current_reception_entry,
++    sync_as_pending_with_verdict,
++)
++from foms.areas.as_visits.service.status import AS_COMPLETED, current_cycle, cycle_status
++from foms.services.datetime_kst import now_utc_naive
++
++
++def _locked_entry(sd: Dict[str, Any], log_id: str) -> Dict[str, Any]:
++    """잠긴 사본에서 그 줄을 다시 찾는다. 그사이 사라졌으면 ValueError(호출부에서 409)."""
++    entries = (sd.get("shipment") or {}).get("as_log") or []
++    locked = next((e for e in entries if isinstance(e, dict) and e.get("id") == log_id), None)
++    if locked is None:
++        raise ValueError("항목을 찾을 수 없습니다.")
++    return locked
++
++
++def _is_current_reception(sd: Dict[str, Any], entry: Dict[str, Any]) -> bool:
++    """지금 건의 접수 글인가. 화면 위 "증상"(shipment.as_content)은 이 글을 따라간다."""
++    cycle_id = entry.get("cycle_id")
++    return bool(entry.get("type") == "reception" and cycle_id and cycle_id == current_as_cycle_id(sd))
++
++
++def rewrite_log_entry(sd: Dict[str, Any], log_id: str, text: str, user: Any) -> Dict[str, Any]:
++    """기록 한 줄의 글과 고친 사람을 바꾸고 그 줄을 돌려준다.
++
++    지금 건의 접수 글을 고치면 "증상"도 함께 바꾼다. 안 그러면 기록은 고쳐졌는데 증상 줄은
++    처음 문구 그대로 남는다.
++
++    Args:
++        sd: 잠긴 structured_data 사본.
++        log_id: 고칠 줄 id.
++        text: 위험한 태그를 뺀 새 글.
++        user: 고치는 직원(None 가능).
++
++    Raises:
++        ValueError: 그 줄이 없다.
++    """
++    locked = _locked_entry(sd, log_id)
++    locked["text"] = text
++    locked["edited_at"] = now_utc_naive().isoformat()
++    locked["edited_by"] = user.name if user else ""
++    if _is_current_reception(sd, locked):
++        sd["shipment"]["as_content"] = text
++    return locked
++
++
++def hide_log_entry(sd: Dict[str, Any], log_id: str, user: Any) -> None:
++    """기록 한 줄에 지웠다는 표시만 적는다. 글 · 쓴 사람 · 시각은 그대로 남는다.
++
++    지금 건의 접수 글을 지우면 "증상"은 남은 접수 글로, 없으면 빈 값으로 바꾼다. 안 그러면
++    글은 지웠는데 증상 줄 · 출고 표 · 지도에는 옛 글이 그대로 남는다.
++
++    Args:
++        sd: 잠긴 structured_data 사본.
++        log_id: 지울 줄 id.
++        user: 지우는 직원(None 가능).
++
++    Raises:
++        ValueError: 그 줄이 없다.
++    """
++    locked = _locked_entry(sd, log_id)
++    locked["deleted"] = True
++    locked["deleted_at"] = now_utc_naive().isoformat()
++    locked["deleted_by"] = user.name if user else ""
++    if _is_current_reception(sd, locked):
++        remaining = current_reception_entry(sd)
++        sd["shipment"]["as_content"] = str(remaining.get("text") or "") if remaining else ""
++
++
++def add_verdict(sd: Dict[str, Any], verdict: str, text: str, user: Any) -> Dict[str, Any]:
++    """해결 · 미해결 한 줄을 적고 목록의 미결 표시를 맞춘다.
++
++    이미 끝난 AS 에 미결을 붙일 때는 미결 표시를 다시 켜지 않는다. 끝난 건이 미결 목록에
++    되살아나지 않게 하려는 것이다.
++
++    Args:
++        sd: 잠긴 structured_data 사본.
++        verdict: ``resolved`` 또는 ``unresolved``.
++        text: 위험한 태그를 뺀 사유. 비어 있어도 된다.
++        user: 적는 직원(None 가능).
++
++    Returns:
++        ``{"entry": 적은 줄, "current_round": 적은 뒤의 회차}``.
++    """
++    case_closed = cycle_status(current_cycle(sd)) == AS_COMPLETED
++    entry = append_verdict_log(
++        sd, verdict=verdict, text=text,
++        by=(user.name if user else ""), by_id=(user.id if user else None))
++    if verdict == "resolved" or not case_closed:
++        sync_as_pending_with_verdict(sd, verdict)
++    return {"entry": entry, "current_round": current_as_round(sd)}
+diff --git a/foms/areas/as_visits/service/log_edit.py b/foms/areas/as_visits/service/log_edit.py
+index 48388aa47..69ef6f46e 100644
+--- a/foms/areas/as_visits/service/log_edit.py
++++ b/foms/areas/as_visits/service/log_edit.py
+@@ -27,6 +27,26 @@ def _clean_as_log_text(raw: object) -> str:
+     return text
+ 
+ 
++def read_verdict(data: dict) -> tuple[str, str]:
++    """해결 · 미해결 요청에서 (판정, 사유)를 읽는다. 사유는 비어 있어도 된다.
++
++    Args:
++        data: 요청 본문.
++
++    Raises:
++        ValueError: 사유가 너무 길거나 판정 값이 틀렸다(호출부에서 400).
++    """
++    verdict = str(data.get("verdict") or "").strip().lower()
++    # 빈 사유를 받아야 해서 _clean_as_log_text(빈 값 400)를 그대로 못 쓴다.
++    _guard_as_log_raw_size(data.get("text"))
++    text = sanitize_as_content_html(data.get("text"))
++    if text and len(text) > AS_LOG_TEXT_MAX:
++        raise ValueError("내용이 너무 깁니다.")
++    if verdict not in ("resolved", "unresolved"):
++        raise ValueError("판정은 완결(resolved)/미결(unresolved)만 허용됩니다.")
++    return verdict, text
++
++
+ def _resolve_as_log_entry(
+     log: list, log_id: str, user, *, verb: str
+ ) -> tuple[dict | None, tuple[str, int] | None]:
+@@ -56,7 +76,7 @@ def _resolve_as_log_entry(
+         return None, (f"시스템 기록은 {verb}할 수 없습니다.", 400)
+     if target.get("type") == "verdict":
+         # 판정 수는 current_as_round 파생의 근거다 — 지우거나 고치면 이미 스탬프된
+-        # 이후 항목들의 round 와 어긋난다. 정정은 새 판정 append(T15 회차 규약).
++        # 이후 항목들의 round 와 어긋난다. 정정은 새 판정 append.
+         return None, (f"판정 기록은 {verb}할 수 없습니다. 정정은 새 판정으로 남겨주세요.", 400)
+     if not _can_edit_others_as_log(user) and target.get("by_id") != (user.id if user else None):
+         return None, (f"본인 · 관리자 · CS팀 · 회계팀만 {verb}할 수 있습니다.", 403)
+@@ -64,7 +84,7 @@ def _resolve_as_log_entry(
+ 
+ 
+ def _can_edit_others_as_log(user) -> bool:
+-    """남이 쓴 AS 기록을 고치거나 지울 수 있는가 — 관리자 · CS팀 · 회계팀(사용자 결정 2026-11-20).
++    """남이 쓴 AS 기록을 고치거나 지울 수 있는가 — 관리자 · CS팀 · 회계팀.
+ 
+     영업이 접수한 AS 를 CS 가 이어받아 정리하는 게 실제 흐름인데, 작성자 본인과 관리자만
+     되던 때는 CS 가 접수 글 하나 못 고쳤다. 회계팀은 CS 권한 별칭(``team_has_capability``)으로
+diff --git a/tests/areas/as_visits/test_billing_fault_same.py b/tests/areas/as_visits/test_billing_fault_same.py
+new file mode 100644
+index 000000000..0aa0ca6ff
+--- /dev/null
++++ b/tests/areas/as_visits/test_billing_fault_same.py
+@@ -0,0 +1,105 @@
++"""AS 비용과 시공 잘못 표시를 저장하는 주소를 옛 코드와 새 코드로 견준다."""
++
++from __future__ import annotations
++
++import pytest
++
++from foms.areas.as_visits.service.billing import read_billing_decision
++from tests.areas.as_visits.visit_pair import (
++    add_case,
++    ask,
++    broken,
++    pair,  # noqa: F401 — pytest 가 이름으로 찾는 준비
++    staff,  # noqa: F401 — pytest 가 이름으로 찾는 준비
++)
++from tests.support.users import create_user
++
++PAID = {"type": "paid", "confirmed": True, "amount": 50000, "reason": "부품 값"}
++FAILS = [ValueError("맞지 않음"), RuntimeError("멈춤")]
++
++
++@pytest.mark.parametrize("before", [None, "글자", {"type": "paid", "amount": 3}, PAID, {"confirmed": True}])
++@pytest.mark.parametrize("data", [
++    {}, {"type": "공짜"}, {"type": "free"}, {"type": " PAID "}, {"type": "paid", "amount": 7000},
++    {"type": "paid", "amount": None}, {"type": "paid", "amount": -1}, {"type": "paid", "amount": "많이"},
++    {"type": "free", "amount": "많이"}, {"type": "undecided", "reason": " 확인 중 "}, {"type": "free", "reason": "서비스"},
++    {"type": "paid", "amount": "0", "reason": "<b>값</b>"}])
++def test_billing(pair, staff, before, data):  # noqa: F811 — pytest 준비를 받는다
++    add_case(**({} if before is None else {"as_billing": before}))
++    left = pair(staff["office"], ask("billing", **data))
++    if left.status == 200:
++        order = [call[0] for call in left.journal]
++        assert order.index("_audit_as") < order.index("_invalidate_shipment_asrec_caches")
++        assert order[-1] == "_render_as_billing_badge" and "저장" in order
++    else:
++        assert left.status == 400 and not left.calls("_audit_as")
++
++
++def test_billing_of_a_finished_case_is_sealed_again(pair, staff):  # noqa: F811 — pytest 준비를 받는다
++    add_case("COMPLETED")
++    left = pair(staff["office"], ask("billing", type="paid", amount=9000))
++    assert left.document["as_lifecycle"]["cycles"][1]["billing_snapshot"]["amount"] == 9000
++
++
++@pytest.mark.parametrize("err", FAILS, ids=["409", "500"])
++@pytest.mark.parametrize("path", ["billing", "fault"])
++def test_failed_save_is_rolled_back(pair, staff, path, err):  # noqa: F811 — pytest 준비를 받는다
++    add_case()
++    left = pair(staff["office"], broken("_load_order_structured_data_for_update", err),
++                ask(path, type="paid", cycle_id="c1", value=True))
++    assert left.status == (409 if isinstance(err, ValueError) else 500)
++    assert not left.calls("_audit_as") and not left.calls("_invalidate_shipment_asrec_caches")
++
++
++@pytest.mark.parametrize("path", ["billing", "fault"])
++def test_missing_order(pair, staff, path):  # noqa: F811 — pytest 준비를 받는다
++    assert pair(staff["office"], ask(path, order_id=9, type="paid", cycle_id="c1", value=True)).status == 404
++
++
++def test_same_billing_request_twice(app, pair, staff):  # noqa: F811 — pytest 준비를 받는다
++    app.config["PROPAGATE_EXCEPTIONS"] = False
++    add_case()
++    again = ask("billing", key="k", type="paid", amount=1)
++    left = pair(staff["office"], again, again)
++    assert [status for status, _ in left.answers[1:]] == [200, 500] and len(left.calls("_audit_as")) == 1
++
++
++@pytest.mark.parametrize("data", [
++    {}, {"cycle_id": "c1"}, {"cycle_id": "c1", "value": "yes"}, {"cycle_id": "c1", "value": 3}, {"value": True},
++    {"cycle_id": "없음", "value": True}, {"cycle_id": "c1", "value": True}, {"cycle_id": "c1", "value": "false"},
++    {"cycle_id": "c0", "value": True}, {"cycle_id": "c1", "value": 1}])
++def test_fault(pair, staff, data):  # noqa: F811 — pytest 준비를 받는다
++    add_case()
++    pair(staff["office"], ask("fault", **data))
++
++
++def test_fault_on_same_and_off(pair, staff):  # noqa: F811 — pytest 준비를 받는다
++    add_case()
++    left = pair(staff["office"], *[ask("fault", cycle_id="c1", value=value) for value in (True, True, False)])
++    assert [body["data"]["changed"] for _, body in left.answers[1:]] == [True, False, True]
++    assert len(left.calls("_audit_as")) == 2
++
++
++@pytest.mark.parametrize(("role", "team", "status"), [
++    ("STAFF", "ACCOUNTING", 200), ("VIEWER", "ACCOUNTING", 200), ("STAFF", "CONSTRUCTION", None),
++    ("VIEWER", "CS", None), ("ADMIN", None, 200), ("STAFF", "DRAWING", None)])
++def test_who_may_mark_a_fault(pair, staff, role, team, status):  # noqa: F811 — pytest 준비를 받는다
++    add_case()
++    user = create_user("someone", "홍길동", role=role, team=team)
++    left = pair(user.id, ask("fault", cycle_id="c1", value=True))
++    assert status in (None, left.status)
++    assert left.status in (200, 403)
++
++
++@pytest.mark.parametrize(("data", "message"), [
++    ({"type": "x"}, r"\(free/paid/undecided 중 하나\)"), ({"type": "free"}, "사유는 필수"),
++    ({"type": "paid", "amount": -1}, "0 이상")])
++def test_billing_requests_that_are_refused(data, message):
++    with pytest.raises(ValueError, match=message):
++        read_billing_decision({"shipment": {"as_billing": PAID}}, data)
++
++
++def test_billing_request_values():
++    assert read_billing_decision({}, {"type": " Free ", "reason": " 가 ", "amount": "x"}) == ("free", "가")
++    assert read_billing_decision({"shipment": {"as_billing": PAID}}, {"type": "free", "reason": "가"}) == ("free", "가")
++    assert read_billing_decision({"shipment": {"as_billing": {"confirmed": True}}}, {"type": "free"}) == ("free", "")
+diff --git a/tests/areas/as_visits/test_log_change.py b/tests/areas/as_visits/test_log_change.py
+new file mode 100644
+index 000000000..fbc2aa37d
+--- /dev/null
++++ b/tests/areas/as_visits/test_log_change.py
+@@ -0,0 +1,99 @@
++"""기록 한 줄을 고치고, 감추고, 판정을 적는 함수를 문서만 주고 바로 불러 본다."""
++
++from __future__ import annotations
++
++from datetime import datetime
++from types import SimpleNamespace
++
++import pytest
++
++from foms.areas.as_visits.service.billing import read_billing_decision
++from foms.areas.as_visits.service.log_change import add_verdict, hide_log_entry, rewrite_log_entry
++from foms.areas.as_visits.service.log_edit import read_verdict
++
++WHO = SimpleNamespace(id=7, name="김철수")
++
++
++def _document(state: str = "RECEIVED") -> dict:
++    """지난 건과 지금 건의 기록이 섞인 문서. 줄이 아닌 값도 하나 끼어 있다."""
++    return {
++        "as_lifecycle": {"current_cycle_id": "c1", "cycles": [{"cycle_id": "c1", "transitions": [{"to": state}]}]},
++        "shipment": {"as_content": "처음", "as_log": [
++            "글자",
++            {"id": "old", "type": "reception", "cycle_id": "c0", "text": "지난 접수"},
++            {"id": "first", "type": "reception", "cycle_id": "c1", "text": "첫 접수"},
++            {"id": "memo", "type": "memo", "cycle_id": "c1", "text": "메모"},
++            {"id": "last", "type": "reception", "cycle_id": "c1", "text": "다시 접수"},
++        ]},
++    }
++
++
++@pytest.mark.parametrize(("log_id", "symptom"), [("old", "처음"), ("memo", "처음"), ("last", "새 글")])
++def test_rewriting_moves_the_symptom_only_for_the_current_reception(log_id, symptom):
++    sd = _document()
++    line = rewrite_log_entry(sd, log_id, "새 글", WHO)
++    assert line is next(e for e in sd["shipment"]["as_log"][1:] if e["id"] == log_id)
++    assert (line["text"], line["edited_by"]) == ("새 글", "김철수")
++    assert datetime.fromisoformat(line["edited_at"])
++    assert sd["shipment"]["as_content"] == symptom
++
++
++@pytest.mark.parametrize(("log_id", "symptom"), [("old", "처음"), ("memo", "처음"), ("last", "첫 접수")])
++def test_hiding_moves_the_symptom_to_the_reception_that_is_left(log_id, symptom):
++    sd = _document()
++    hide_log_entry(sd, log_id, WHO)
++    line = next(e for e in sd["shipment"]["as_log"][1:] if e["id"] == log_id)
++    assert (line["deleted"], line["deleted_by"]) == (True, "김철수") and line["text"]
++    assert datetime.fromisoformat(line["deleted_at"])
++    assert sd["shipment"]["as_content"] == symptom
++
++
++@pytest.mark.parametrize(("left_text", "symptom"), [(None, ""), (12, "12")])
++def test_symptom_is_always_text(left_text, symptom):
++    sd = _document()
++    sd["shipment"]["as_log"][2]["text"] = left_text
++    hide_log_entry(sd, "last", WHO)
++    assert sd["shipment"]["as_content"] == symptom
++    hide_log_entry(sd, "first", WHO)
++    assert sd["shipment"]["as_content"] == ""
++
++
++@pytest.mark.parametrize(("state", "verdict", "pending"), [
++    ("RECEIVED", "unresolved", True), ("RECEIVED", "resolved", False),
++    ("COMPLETED", "unresolved", None), ("COMPLETED", "resolved", False)])
++def test_finished_case_is_not_marked_pending_again(state, verdict, pending):
++    sd = _document(state)
++    entry = add_verdict(sd, verdict, "부품 없음", WHO)["entry"]
++    assert (entry["text"], entry["by"], entry["by_id"]) == ("부품 없음", "김철수", 7)
++    assert sd["shipment"].get("as_pending") is pending
++
++
++def test_missing_line_is_told_in_plain_words():
++    for change in (lambda sd: rewrite_log_entry(sd, "none", "가", WHO), lambda sd: hide_log_entry(sd, "none", WHO)):
++        with pytest.raises(ValueError, match=r"^항목을 찾을 수 없습니다\.$"):
++            change(_document())
++
++
++def test_billing_reason_is_needed_only_after_it_was_confirmed():
++    before = {"shipment": {"as_billing": {"type": "paid", "amount": 3, "confirmed": False}}}
++    assert read_billing_decision(before, {"type": "free", "reason": 5}) == ("free", "5")
++    assert read_billing_decision(before, {"type": "free"}) == ("free", "")
++    assert read_billing_decision(before, {"type": "paid"}) == ("paid", "")
++    before["shipment"]["as_billing"]["confirmed"] = True
++    with pytest.raises(ValueError, match=r"^판정 전환 시 사유는 필수입니다\.$"):
++        read_billing_decision(before, {"type": "free"})
++    for wrong in ({}, {"type": 7}):
++        with pytest.raises(ValueError, match="판정 유형이 올바르지 않습니다"):
++            read_billing_decision(before, wrong)
++
++
++@pytest.mark.parametrize(("data", "message"), [
++    ({}, "판정은 완결(resolved)/미결(unresolved)만 허용됩니다."),
++    ({"verdict": 7}, "판정은 완결(resolved)/미결(unresolved)만 허용됩니다."),
++    ({"verdict": "resolved", "text": "가" * 20_000}, "내용이 너무 깁니다."),
++    ({"verdict": "resolved", "text": " " * 100_001}, "내용이 너무 깁니다."),
++])
++def test_verdict_requests_that_are_refused(data, message):
++    with pytest.raises(ValueError) as refused:
++        read_verdict(data)
++    assert str(refused.value) == message
+diff --git a/tests/areas/as_visits/test_log_same.py b/tests/areas/as_visits/test_log_same.py
+new file mode 100644
+index 000000000..15ca99857
+--- /dev/null
++++ b/tests/areas/as_visits/test_log_same.py
+@@ -0,0 +1,175 @@
++"""AS 기록을 적고 · 고치고 · 지우고 · 해결 여부를 남기는 주소를 옛 코드와 새 코드로 견준다."""
++
++from __future__ import annotations
++
++import pytest
++
++from foms.areas.as_visits.service.log import AS_LOG_TEXT_MAX
++from foms.areas.as_visits.service.log_change import add_verdict, hide_log_entry, rewrite_log_entry
++from foms.areas.as_visits.service.log_edit import AS_LOG_RAW_MAX, read_verdict
++from tests.areas.as_visits.register_pair import add_order
++from tests.areas.as_visits.visit_pair import (
++    add_case,
++    ask,
++    broken,
++    emptied,
++    hide,
++    pair,  # noqa: F401 — pytest 가 이름으로 찾는 준비
++    rewrite,
++    staff,  # noqa: F401 — pytest 가 이름으로 찾는 준비
++)
++
++LONG = "가" * (AS_LOG_TEXT_MAX + 1)
++HUGE = "<b></b>" * (AS_LOG_RAW_MAX // 7 + 1)
++CHANGES = [ask("log", type="memo", text="메모"), ask("verdict", verdict="resolved"), rewrite("m1", "고침"), hide("m1")]
++NAMES = ["적기", "판정", "고치기", "지우기"]
++#: 저장을 확정한 뒤에는 캐시만 비운다. 그리는 일은 확정하기 앞이다.
++ENDING = {"적기": "_render_as_log_entry", "판정": "_render_as_log_entry", "고치기": "_render_as_log_entry",
++          "지우기": "_render_as_timeline_cell"}
++
++
++def _line(left, log_id):
++    """저장된 기록 한 줄."""
++    return next(line for line in left.document["shipment"]["as_log"] if line["id"] == log_id)
++
++
++@pytest.mark.parametrize(("change", "name"), zip(CHANGES, NAMES), ids=NAMES)
++def test_every_change_draws_then_saves_then_clears_caches(pair, staff, change, name):  # noqa: F811 — pytest 준비를 받는다
++    add_case()
++    left = pair(staff["office"], change)
++    assert left.status == 200 and left.body["success"] is True
++    order = [call[0] for call in left.journal]
++    drawn, cleared = order.index(ENDING[name]), order.index("_invalidate_shipment_asrec_caches")
++    assert order.index("_audit_as") < drawn < cleared == len(order) - 1
++    assert "저장" in order[drawn:cleared]
++    assert left.journal[-1][1][-1] is (name == "판정")
++
++
++@pytest.mark.parametrize("change", CHANGES, ids=NAMES)
++@pytest.mark.parametrize("who", ["drawing", "installer", "admin", "sales"])
++def test_every_change_by_other_people(pair, staff, change, who):  # noqa: F811 — pytest 준비를 받는다
++    add_case()
++    pair(staff[who], change)
++
++
++@pytest.mark.parametrize("change", [
++    ask("log", order_id=9, text="메모"), ask("verdict", order_id=9, verdict="resolved"),
++    rewrite("m1", "고침", order_id=9), hide("m1", order_id=9)], ids=NAMES)
++def test_missing_order(pair, staff, change):  # noqa: F811 — pytest 준비를 받는다
++    assert pair(staff["office"], change).status == 404
++
++
++@pytest.mark.parametrize("change", CHANGES, ids=NAMES)
++@pytest.mark.parametrize("err", [ValueError("맞지 않음"), RuntimeError("멈춤")], ids=["409", "500"])
++def test_failed_save_is_rolled_back(pair, staff, change, err):  # noqa: F811 — pytest 준비를 받는다
++    add_case()
++    left = pair(staff["office"], broken("_load_order_structured_data_for_update", err), change)
++    assert left.status == (409 if isinstance(err, ValueError) else 500)
++    assert not left.calls("_audit_as") and not left.calls("_invalidate_shipment_asrec_caches")
++
++
++@pytest.mark.parametrize("change", [rewrite("m1", "고침"), hide("m1")], ids=["고치기", "지우기"])
++def test_line_that_vanished_before_the_lock(pair, staff, change):  # noqa: F811 — pytest 준비를 받는다
++    add_case()
++    left = pair(staff["office"], emptied, change)
++    assert (left.status, left.body["message"]) == (409, "항목을 찾을 수 없습니다.")
++
++
++@pytest.mark.parametrize("log_id", ["al_legacy_1", "none", "old", "s1", "v1", "m2", "gone"])
++@pytest.mark.parametrize("who", ["office", "sales"])
++@pytest.mark.parametrize("way", [lambda log_id: rewrite(log_id, "고침"), hide], ids=["고치기", "지우기"])
++def test_lines_that_may_not_change(pair, staff, way, who, log_id):  # noqa: F811 — pytest 준비를 받는다
++    add_case()
++    left = pair(staff[who], way(log_id))
++    if log_id == "none":
++        assert left.status == 404
++    elif log_id == "m2":
++        assert left.status == (200 if who == "office" else 403)
++    elif log_id != "gone":
++        assert left.status == 400
++
++
++def test_hiding_twice_saves_once(pair, staff):  # noqa: F811 — pytest 준비를 받는다
++    add_case()
++    left = pair(staff["office"], hide("m1"), hide("m1"))
++    assert [status for status, _ in left.answers[1:]] == [200, 200]
++    assert len(left.calls("_audit_as")) == 1 and left.answers[1][1] == left.answers[2][1]
++    assert _line(left, "m1")["text"] == "전화함" and _line(left, "m1")["deleted_by"] == "이영희"
++
++
++@pytest.mark.parametrize("text", [None, "", "<p></p>", LONG, HUGE, "<b>굵게</b><script>x()</script>", 7])
++@pytest.mark.parametrize("way", ["log", "verdict", "patch"])
++def test_text_rules(pair, staff, way, text):  # noqa: F811 — pytest 준비를 받는다
++    add_case()
++    change = rewrite("m1", text) if way == "patch" else ask(way, type="memo", verdict="unresolved", text=text)
++    left = pair(staff["office"], change)
++    assert left.status == (400 if text in (LONG, HUGE) or (way != "verdict" and not text) else 200)
++
++
++@pytest.mark.parametrize("kind", [None, "memo", "MEMO ", "call", "system", "verdict", "production", "action"])
++def test_kinds_people_may_write(pair, staff, kind):  # noqa: F811 — pytest 준비를 받는다
++    add_case()
++    pair(staff["office"], ask("log", type=kind, text="메모"))
++
++
++def test_first_line_keeps_the_old_text(pair, staff):  # noqa: F811 — pytest 준비를 받는다
++    add_order("COMPLETED", shipment={"as_content": "옛 글"})
++    left = pair(staff["office"], ask("log", type="memo", text="메모"))
++    assert len(left.document["shipment"]["as_log"]) == 2
++
++
++@pytest.mark.parametrize(("change", "symptom"), [
++    (rewrite("r1", "새 글"), "새 글"), (rewrite("r0", "새 글"), "문이 안 닫힘"), (rewrite("m1", "새 글"), "문이 안 닫힘"),
++    (hide("r1"), "서랍도 흔들림"), (hide("r0"), "문이 안 닫힘"), (hide("m1"), "문이 안 닫힘")])
++def test_symptom_follows_the_current_reception(pair, staff, change, symptom):  # noqa: F811 — pytest 준비를 받는다
++    add_case()
++    assert pair(staff["office"], change).document["shipment"]["as_content"] == symptom
++
++
++def test_hiding_every_reception_empties_the_symptom(pair, staff):  # noqa: F811 — pytest 준비를 받는다
++    add_case()
++    assert pair(staff["office"], hide("r1"), hide("r2")).document["shipment"]["as_content"] == ""
++
++
++@pytest.mark.parametrize("status", ["RECEIVED", "COMPLETED"])
++@pytest.mark.parametrize("verdict", ["resolved", "unresolved", " Resolved ", "", "maybe", None])
++@pytest.mark.parametrize("pending", [True, False])
++def test_verdict_and_the_pending_mark(pair, staff, status, verdict, pending):  # noqa: F811 — pytest 준비를 받는다
++    add_case(status, as_pending=pending)
++    left = pair(staff["office"], ask("verdict", verdict=verdict, text="부품 없음"))
++    if verdict in ("", "maybe", None):
++        assert left.status == 400
++        return
++    answers = {"resolved": False, "unresolved": True if status == "RECEIVED" else pending}
++    assert bool(left.document["shipment"]["as_pending"]) is answers[verdict.strip().lower()]
++    assert left.body["entry"]["text"] == "부품 없음" and left.body["current_round"] >= 1
++
++
++@pytest.mark.parametrize("change", [
++    ask("log", key="k", type="memo", text="메모"), ask("verdict", key="k", verdict="resolved"),
++    rewrite("m1", "고침", key="k")], ids=NAMES[:3])
++def test_same_request_twice(app, pair, staff, change):  # noqa: F811 — pytest 준비를 받는다
++    app.config["PROPAGATE_EXCEPTIONS"] = False
++    add_case()
++    left = pair(staff["office"], change, change)
++    assert [status for status, _ in left.answers[1:]] == [200, 500]
++
++
++def test_document_changes_without_a_person():
++    sd = {"shipment": {"as_log": [{"id": "a", "type": "reception", "text": "가"}], "as_content": "가"}}
++    line = rewrite_log_entry(sd, "a", "나", None)
++    assert (line["text"], line["edited_by"], sd["shipment"]["as_content"]) == ("나", "", "가")
++    hide_log_entry(sd, "a", None)
++    assert (line["deleted"], line["deleted_by"], sd["shipment"]["as_content"]) == (True, "", "가")
++    added = add_verdict(sd, "unresolved", "", None)
++    assert (added["entry"]["by"], added["entry"]["by_id"], added["current_round"]) == ("", None, 2)
++    for change in (rewrite_log_entry, hide_log_entry):
++        with pytest.raises(ValueError, match="항목을 찾을 수 없습니다."):
++            change({}, "a", *(("나", None) if change is rewrite_log_entry else (None,)))
++
++
++def test_verdict_text_is_checked_before_the_verdict():
++    assert read_verdict({"verdict": " RESOLVED "}) == ("resolved", "")
++    assert read_verdict({"verdict": "unresolved", "text": "가" * AS_LOG_TEXT_MAX})[1] == "가" * AS_LOG_TEXT_MAX
++    with pytest.raises(ValueError, match="너무 깁니다"):
++        read_verdict({"verdict": "maybe", "text": LONG})
+diff --git a/tests/areas/as_visits/test_visit_same.py b/tests/areas/as_visits/test_visit_same.py
+new file mode 100644
+index 000000000..c4c6ca54f
+--- /dev/null
++++ b/tests/areas/as_visits/test_visit_same.py
+@@ -0,0 +1,86 @@
++"""AS 방문일 · 시작 · 완료 · 되돌리기 · 취소 · 방문 없이 종료 주소를 옛 코드와 새 코드로 견준다."""
++
++from __future__ import annotations
++
++import pytest
++
++from tests.areas.as_visits.register_pair import FINISH, START, add_order, press
++from tests.areas.as_visits.visit_pair import (
++    ask,
++    broken,
++    pair,  # noqa: F401 — pytest 가 이름으로 찾는 준비
++    staff,  # noqa: F401 — pytest 가 이름으로 찾는 준비
++)
++
++OPEN = press("register", as_content="문이 안 닫힘")
++VISIT = {"visit_date": "2026-04-10", "visit_time": "14:00"}
++BEGIN = {"reason": "방문", "description": "문짝 조정"}
++WORK = {"schedule_as_cycle": ("schedule", VISIT), "unschedule_as_cycle": ("schedule", {"visit_date": ""}),
++        "start_as_cycle": ("start", BEGIN), "complete_as_cycle": ("complete", {"note": "고침"}),
++        "reopen_as_cycle": ("reopen", {"reason": "다시 고장"}), "cancel_as_cycle": ("cancel", {"reason": "잘못 접수"}),
++        "close_as_without_visit": ("close-no-visit", {"reason": "전화로 해결"})}
++PATHS = ["schedule", "start", "complete", "reopen", "cancel", "close-no-visit"]
++FULL = {**VISIT, **BEGIN, "note": "고침"}
++
++
++@pytest.mark.parametrize("path", PATHS)
++@pytest.mark.parametrize("before", [(), (OPEN,), (OPEN, START), (OPEN, *FINISH)], ids=["없음", "접수", "진행", "완료"])
++def test_every_button_at_every_stage(pair, staff, path, before):  # noqa: F811 — pytest 준비를 받는다
++    add_order()
++    left = pair(staff["office"], *before, ask(path, **FULL))
++    if left.status == 200:
++        order = [call[0] for call in left.journal]
++        assert order.index("_audit_as") < order.index("_invalidate_shipment_asrec_caches") == len(order) - 1
++        assert order[-2] == "저장"
++    else:
++        assert left.status in (400, 409) and not left.calls("_audit_as")
++
++
++@pytest.mark.parametrize("path", PATHS)
++def test_empty_request_missing_order_and_wrong_case(pair, staff, path):  # noqa: F811 — pytest 준비를 받는다
++    add_order()
++    left = pair(staff["office"], ask(path, order_id=9, **FULL), OPEN, ask(path, cycle_id="없음", **FULL), ask(path))
++    assert left.answers[1][0] == 404
++
++
++@pytest.mark.parametrize("path", PATHS)
++@pytest.mark.parametrize("who", ["drawing", "installer", "admin"])
++def test_other_people(pair, staff, path, who):  # noqa: F811 — pytest 준비를 받는다
++    add_order()
++    pair(staff["office"], OPEN)
++    left = pair(staff[who], ask(path, **FULL))
++    if path in ("cancel", "close-no-visit"):
++        assert left.status == (200 if who == "admin" else 403)
++
++
++@pytest.mark.parametrize("path", ["cancel", "close-no-visit"])
++@pytest.mark.parametrize(("reason", "status"), [("  ", 400), ("가" * 500, 200), ("가" * 501, 400), (7, 200)])
++def test_reason_rules(pair, staff, path, reason, status):  # noqa: F811 — pytest 준비를 받는다
++    add_order()
++    assert pair(staff["office"], OPEN, ask(path, reason=reason)).status == status
++
++
++def test_visit_date_is_set_then_cleared(pair, staff):  # noqa: F811 — pytest 준비를 받는다
++    add_order()
++    left = pair(staff["office"], OPEN, ask("schedule", **VISIT), ask("schedule", visit_date="", reason="연기"),
++                ask("schedule", visit_date="내일"))
++    assert [status for status, _ in left.answers[2:]] == [200, 200, 400]
++
++
++@pytest.mark.parametrize("path", PATHS)
++def test_same_request_twice(pair, staff, path):  # noqa: F811 — pytest 준비를 받는다
++    add_order()
++    before = (OPEN, *FINISH) if path == "reopen" else (OPEN,)
++    again = ask(path, key="k", **FULL)
++    left = pair(staff["office"], *before, again, again)
++    assert left.answers[-1][0] == left.answers[-2][0]
++
++
++@pytest.mark.parametrize("name", WORK)
++@pytest.mark.parametrize("err", [ValueError("맞지 않음"), RuntimeError("멈춤")], ids=["409", "500"])
++def test_failure_is_rolled_back(pair, staff, name, err):  # noqa: F811 — pytest 준비를 받는다
++    add_order()
++    path, data = WORK[name]
++    left = pair(staff["office"], OPEN, broken(name, err), ask(path, **data))
++    assert left.status == (409 if isinstance(err, ValueError) else 500)
++    assert left.journal[-1][0] == "되돌리기" and not left.calls("_audit_as")
+diff --git a/tests/areas/as_visits/visit_pair.py b/tests/areas/as_visits/visit_pair.py
+new file mode 100644
+index 000000000..26979d497
+--- /dev/null
++++ b/tests/areas/as_visits/visit_pair.py
+@@ -0,0 +1,133 @@
++"""방문 · 비용 · 기록 · 불량 주소를 옛 코드와 새 코드로 견줄 때 쓰는 준비와 요청."""
++
++from __future__ import annotations
++
++import inspect
++from collections.abc import Callable
++from types import ModuleType
++from typing import Any
++
++import pytest
++
++from foms.api.cs import as_close_no_visit_route, as_fault_routes, as_orders
++from foms.areas.as_visits.routes import answers, billing, close_no_visit, fault, log, log_save, visit
++from foms.areas.as_visits.service import log as new_log
++from foms.areas.as_visits.service import log_change, log_view
++from foms.services.orders import as_log as old_log
++from tests.areas.as_visits.register_pair import NOW, Left, Side, Step, add_order, add_people, compare, new_run
++from tests.support.users import create_user
++
++OLD = (as_orders, as_close_no_visit_route, as_fault_routes)
++NEW = (billing, close_no_visit, fault, log, log_save, visit)
++#: 저장을 확정하기 앞뒤로 부르는 일. 앞의 둘은 받은 값까지, 나머지는 그린 글까지 적는다.
++CALLED = ("_audit_as", "_invalidate_shipment_asrec_caches", "_render_as_log_entry", "_render_as_timeline_cell",
++          "_render_as_billing_badge")
++REAL = {(place, name): getattr(place, name) for place in (*OLD, *NEW) for name in CALLED if hasattr(place, name)}
++
++#: 처음 접수한 글, 이영희가 쓴 글, 남이 쓴 글, 고칠 수 없는 글, 지운 글.
++LINES = [
++    {"id": "r1", "type": "reception", "text": "문이 안 닫힘", "by": "이영희", "by_id": 1, "cycle_id": "c1", "round": 1},
++    {"id": "r2", "type": "reception", "text": "서랍도 흔들림", "by": "이영희", "by_id": 1, "cycle_id": "c1", "round": 1},
++    {"id": "r0", "type": "reception", "text": "지난 건 글", "by": "이영희", "by_id": 1, "cycle_id": "c0", "round": 1},
++    {"id": "m1", "type": "memo", "text": "전화함", "by": "이영희", "by_id": 1, "cycle_id": "c1", "round": 1},
++    {"id": "m2", "type": "memo", "text": "부품 주문", "by": "김철수", "by_id": 3, "cycle_id": "c1", "round": 1},
++    {"id": "s1", "type": "system", "text": "AS 접수", "cycle_id": "c1", "round": 1},
++    {"id": "v1", "type": "verdict", "verdict": "resolved", "text": "", "by_id": 1, "cycle_id": "c1", "round": 1},
++    {"id": "old", "type": "memo", "text": "예전 글", "legacy": True},
++    {"id": "gone", "type": "memo", "text": "지운 글", "by_id": 1, "deleted": True, "cycle_id": "c1", "round": 1},
++]
++
++
++def _record(real: Callable[..., Any], name: str, journal: list[Any]) -> Callable[..., Any]:
++    """부른 것을 적는 함수. 넘기지 않은 인자는 기본값으로 채워, 드러내 넘긴 것과 같게 본다."""
++    def recorded(*args: Any, **kwargs: Any) -> Any:
++        given = inspect.signature(real).bind(*args, **kwargs)
++        given.apply_defaults()
++        answer = real(*args, **kwargs)
++        values = [value if isinstance(value, (str, int, dict, type(None))) else type(value).__name__
++                  for value in given.arguments.values()]
++        journal.append((name, answer if name.startswith("_render") else values))
++        return answer
++
++    return recorded
++
++
++def watch(side: Side) -> tuple[int, Any]:
++    """이 뒤로 부르는 일을 적고, 고치는 시각을 고정한다."""
++    for (place, name), real in REAL.items():
++        side.patch.setattr(place, name, _record(real, name, side.journal))
++    for place in (as_fault_routes, fault, log_change, log_view, new_log, old_log):
++        side.patch.setattr(place, "now_utc_naive", lambda: NOW)
++    return 0, None
++
++
++def ask(path: str, method: str = "POST", key: str | None = None, order_id: int = 1, **data: Any) -> Step:
++    """주소 하나로 보내는 요청."""
++    def step(side: Side) -> tuple[int, Any]:
++        headers = {"Idempotency-Key": key} if key else {}
++        answer = side.client.open(f"/api/orders/{order_id}/as/{path}", method=method, json=data, headers=headers)
++        return answer.status_code, answer.get_json(silent=True)
++
++    return step
++
++
++def rewrite(log_id: str, text: str, **options: Any) -> Step:
++    """기록 한 줄을 고치는 요청."""
++    return ask(f"log/{log_id}", "PATCH", text=text, **options)
++
++
++def hide(log_id: str, **options: Any) -> Step:
++    """기록 한 줄을 지우는 요청."""
++    return ask(f"log/{log_id}/delete", **options)
++
++
++def _places(side: Side, name: str) -> list[ModuleType]:
++    """그쪽 코드에서 ``name`` 을 들고 있는 모듈."""
++    return [place for place in ((answers, *NEW) if side.run is new_run else OLD) if hasattr(place, name)]
++
++
++def broken(name: str, err: Exception) -> Step:
++    """이 뒤로 ``name`` 을 부르면 ``err`` 가 난다."""
++    def step(side: Side) -> tuple[int, Any]:
++        def fail(*_args: Any, **_kwargs: Any) -> None:
++            raise err
++
++        places = _places(side, name)
++        assert places, name
++        for place in places:
++            side.patch.setattr(place, name, fail)
++        return 0, None
++
++    return step
++
++
++def emptied(side: Side) -> tuple[int, Any]:
++    """잠그고 다시 읽으니 기록이 모두 사라져 있다."""
++    name = "_load_order_structured_data_for_update"
++    for place in _places(side, name):
++        side.patch.setattr(place, name, lambda _order: {"shipment": {}})
++    return 0, None
++
++
++def add_case(status: str = "RECEIVED", **shipment: Any) -> None:
++    """지난 건이 하나 있고 지금 건이 ``status`` 인 AS 주문."""
++    cycles = [{"cycle_id": "c0", "transitions": [{"to": "COMPLETED"}]},
++              {"cycle_id": "c1", "transitions": [{"to": status}]}]
++    add_order("COMPLETED", as_lifecycle={"current_cycle_id": "c1", "cycles": cycles},
++              shipment={"as_content": "문이 안 닫힘", "as_log": [dict(line) for line in LINES], **shipment})
++
++
++@pytest.fixture
++def staff(app):
++    """주소를 부르는 사람들의 번호. 사무실이 1번, 시공팀이 3번이고, 영업팀은 남의 글을 고치지 못한다."""
++    people = add_people()
++    return {**people, "sales": create_user("sales", "홍길동", role="STAFF", team="SALES").id}
++
++
++@pytest.fixture
++def pair(app, monkeypatch, caplog):
++    """두 코드를 견주는 함수. 첫 인자는 부르는 사람이고, 나머지는 보내는 요청이다."""
++    def run(user_id: int, *steps: Step) -> Left:
++        return compare(app, monkeypatch, caplog, user_id, watch, *steps)
++
++    return run
+diff --git a/tests/domains/test_as_timeline_contract.py b/tests/domains/test_as_timeline_contract.py
+index 9967ca2cd..9c01f76bb 100644
+--- a/tests/domains/test_as_timeline_contract.py
++++ b/tests/domains/test_as_timeline_contract.py
+@@ -325,7 +325,7 @@ _AS_LOG_WRITE_CALL_SITES = {
+     ("foms/areas/as_board/service/round_entries.py", "_legacy_entries_from_content"),
+     ("foms/areas/as_visits/routes/fault.py", "append_system_log"),
+     ("foms/areas/as_visits/routes/log.py", "append_client_log"),
+-    ("foms/areas/as_visits/routes/log.py", "append_verdict_log"),
++    ("foms/areas/as_visits/service/log_change.py", "append_verdict_log"),
+     ("foms/areas/as_visits/service/register_records.py", "append_client_log"),
+     ("foms/areas/as_visits/service/register_records.py", "append_system_log"),
+     ("foms/areas/as_visits/routes/sales_delivery.py", "append_system_log"),
+diff --git a/tests/support/as_visits_paths.py b/tests/support/as_visits_paths.py
+index a9f1264db..16f6ff0fd 100644
+--- a/tests/support/as_visits_paths.py
++++ b/tests/support/as_visits_paths.py
+@@ -48,7 +48,7 @@ _CODE = {
+     "as_axis_read": (f"{_ORDERS}.as_axis_read", f"{_SERVICE}.axis"),
+     "as_content_safety": (_CONTENT, f"{_SERVICE}.content"),
+     "as_log": (_LOG, f"{_SERVICE}.log"),
+-    "log_route": (_API, f"{_ROUTES}.log"),
++    "log_route": (_API, f"{_SERVICE}.log_edit"),
+     # AS 내용 글
+     **same_names(
+         _CONTENT,
+@@ -161,7 +161,7 @@ _PATCHES = {
+     **same_names(_API, f"{_ROUTES}.log", "_load_active_order get_user_by_id ensure_as_upload_anchor_on_order"),
+     **same_names(_FAULT_API, f"{_ROUTES}.fault", "can_edit_erp is_accounting_or_admin"),
+     # 옛 코드는 한 모듈에서 다 읽고, 새 코드는 기록 쓰기와 접수가 따로 읽는다.
+-    "log_route_sanitize": (f"{_API}:sanitize_as_content_html", f"{_ROUTES}.log:sanitize_as_content_html"),
++    "log_route_sanitize": (f"{_API}:sanitize_as_content_html", f"{_SERVICE}.log_edit:sanitize_as_content_html"),
+     "register_sanitize": (f"{_API}:sanitize_as_content_html", f"{_ROUTES}.register_run:sanitize_as_content_html"),
+     **same_names(_LOG, f"{_SERVICE}.log", "now_utc_naive new_as_log_id"),
+     "BeautifulSoup": (f"{_CONTENT}:BeautifulSoup", f"{_SERVICE}.content:BeautifulSoup"),
+@@ -198,12 +198,14 @@ _TABLE = AreaPaths(
+                         "billing",
+                         "visit",
+                         "log",
++                        "log_save",
+                         "schedule_link_plan",
+                         "schedule_link",
+                         "sales_delivery_plan",
+                         "sales_delivery",
+                     )
+                 ),
++                f"{_NEW}/service/log_change.py",
+             ],
+             f"{_PARTIALS}/as_card_macros.html": [
+                 f"{_NEW_TEMPLATES}/macros_cells.html",
