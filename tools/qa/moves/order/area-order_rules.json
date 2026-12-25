@@ -1,0 +1,1241 @@
+{
+  "moves": {
+    "foms/areas/order_rules/service/mutation.py": {
+      "about": "주문을 바꾸는 하나뿐인 문. 같은 요청이 두 번 와도 한 번만 바꾸고, 그사이 남이 바꿨으면 알린다.",
+      "from": [
+        "foms/services/orders/revision.py:READ_RECEIPT_TTL",
+        "foms/services/orders/revision.py:IDEMPOTENCY_REPLAY_WINDOW",
+        "foms/services/orders/revision.py:MAX_RESOURCES",
+        "foms/services/orders/revision.py:NO_STORE_HEADERS",
+        "foms/services/orders/revision.py:IF_MATCH_ENFORCED_CONFIG",
+        "foms/services/orders/revision.py:MutationCallable",
+        "foms/services/orders/revision.py:RevisionError",
+        "foms/services/orders/revision.py:RevisionConflictError",
+        "foms/services/orders/revision.py:PreconditionRequiredError",
+        "foms/services/orders/revision.py:IdempotencyKeyExpiredError",
+        "foms/services/orders/revision.py:IdempotencyKeyConflictError",
+        "foms/services/orders/revision.py:OrderNotFoundError",
+        "foms/services/orders/revision.py:MutationResult",
+        "foms/services/orders/revision.py:_replay",
+        "foms/services/orders/revision.py:if_match_enforced",
+        "foms/services/orders/revision.py:_record_dashboard_cache_intent",
+        "foms/services/orders/revision.py:_expire_clean_cached_orders",
+        "foms/services/orders/revision.py:bump_mutation_version",
+        "foms/services/orders/revision.py:execute_single_order_write",
+        "foms/services/orders/revision.py:execute_order_mutation"
+      ]
+    },
+    "foms/areas/order_rules/queries/mutation.py": {
+      "about": "주문을 바꾸는 하나뿐인 문. 같은 요청이 두 번 와도 한 번만 바꾸고, 그사이 남이 바꿨으면 알린다 — DB 를 읽고 쓰는 곳.",
+      "from": [
+        "foms/services/orders/revision.py:_lookup_receipt",
+        "foms/services/orders/revision.py:lock_order_row"
+      ]
+    },
+    "foms/areas/order_rules/service/policy.py": {
+      "about": "누가 주문의 무엇을 바꿀 수 있는지 정한 표와 그 판정.",
+      "from": [
+        "foms/services/orders/order_mutation_policy.py:_TEAM_NORMALIZE",
+        "foms/services/orders/order_mutation_policy.py:_TEAM_CAPABILITY_ALIASES",
+        "foms/services/orders/order_mutation_policy.py:_WRITE_METHODS",
+        "foms/services/orders/order_mutation_policy.py:ANCILLARY_ALLOWLIST",
+        "foms/services/orders/order_mutation_policy.py:Policy",
+        "foms/services/orders/order_mutation_policy.py:_p",
+        "foms/services/orders/order_mutation_policy.py:POLICY_REGISTRY",
+        "foms/services/orders/order_mutation_policy.py:Decision",
+        "foms/services/orders/order_mutation_policy.py:_ALLOW",
+        "foms/services/orders/order_mutation_policy.py:normalize_team",
+        "foms/services/orders/order_mutation_policy.py:team_capabilities",
+        "foms/services/orders/order_mutation_policy.py:team_has_capability",
+        "foms/services/orders/order_mutation_policy.py:_resolve_gate",
+        "foms/services/orders/order_mutation_policy.py:_GATE_CACHE",
+        "foms/services/orders/order_mutation_policy.py:_FREELANCER_CHECK",
+        "foms/services/orders/order_mutation_policy.py:_FREELANCER_ORDER_CHECK",
+        "foms/services/orders/order_mutation_policy.py:_is_active_freelancer",
+        "foms/services/orders/order_mutation_policy.py:evaluate_policy",
+        "foms/services/orders/order_mutation_policy.py:_int_or_none",
+        "foms/services/orders/order_mutation_policy.py:user_can_read_order"
+      ]
+    },
+    "foms/areas/order_rules/service/policy_request.py": {
+      "about": "들어온 요청이 주문을 바꿔도 되는지 문 앞에서 가린다.",
+      "from": [
+        "foms/services/orders/order_mutation_policy.py:_REPO_ROOT",
+        "foms/services/orders/order_mutation_policy.py:_MANIFEST_PATH",
+        "foms/services/orders/order_mutation_policy.py:_ROUTE_POLICY",
+        "foms/services/orders/order_mutation_policy.py:_FALLBACK_POLICY",
+        "foms/services/orders/order_mutation_policy.py:_EXEMPT",
+        "foms/services/orders/order_mutation_policy.py:load_policy_manifest",
+        "foms/services/orders/order_mutation_policy.py:policy_id_for_endpoint",
+        "foms/services/orders/order_mutation_policy.py:user_can",
+        "foms/services/orders/order_mutation_policy.py:_policy_active",
+        "foms/services/orders/order_mutation_policy.py:_is_json_namespace",
+        "foms/services/orders/order_mutation_policy.py:_current_user",
+        "foms/services/orders/order_mutation_policy.py:_order_id_from_request",
+        "foms/services/orders/order_mutation_policy.py:_active_ids_for",
+        "foms/services/orders/order_mutation_policy.py:_deny_response",
+        "foms/services/orders/order_mutation_policy.py:_audit",
+        "foms/services/orders/order_mutation_policy.py:enforce_order_mutation_policy",
+        "foms/services/orders/order_mutation_policy.py:register_order_mutation_policy",
+        "foms/services/orders/order_mutation_policy.py:_template_policy_can"
+      ]
+    },
+    "foms/areas/order_rules/service/permissions.py": {
+      "about": "주문 한 건을 누가 고칠 수 있는지 팀과 담당으로 가린다.",
+      "from": [
+        "foms/services/orders/erp_policy_permissions.py:get_assignee_ids",
+        "foms/services/orders/erp_policy_permissions.py:can_modify_domain",
+        "foms/services/orders/erp_policy_permissions.py:is_partner_order_cs_staff",
+        "foms/services/orders/erp_policy_permissions.py:can_modify_by_team_policy",
+        "foms/services/orders/erp_policy_permissions.py:is_drawing_workbench_participant",
+        "foms/services/orders/erp_policy_permissions.py:can_transfer_drawing",
+        "foms/services/orders/erp_policy_permissions.py:_is_active_internal",
+        "foms/services/orders/erp_policy_permissions.py:is_drawing_team_member",
+        "foms/services/orders/erp_policy_permissions.py:can_set_sheet_factory",
+        "foms/services/orders/erp_policy_permissions.py:has_pending_unchecked_drawing_revision_requests"
+      ]
+    },
+    "foms/areas/order_rules/service/policy_data.py": {
+      "about": "단계와 할 일을 정한 정책 파일을 읽는다.",
+      "from": [
+        "foms/services/orders/erp_policy_data_access.py:_CACHE",
+        "foms/services/orders/erp_policy_data_access.py:_safe_read_json",
+        "foms/services/orders/erp_policy_data_access.py:_get_mtime",
+        "foms/services/orders/erp_policy_data_access.py:get_policy",
+        "foms/services/orders/erp_policy_data_access.py:get_task_templates",
+        "foms/services/orders/erp_policy_data_access.py:get_quest_templates",
+        "foms/services/orders/erp_policy_data_access.py:get_stage",
+        "foms/services/orders/erp_policy_data_access.py:recommend_owner_team"
+      ]
+    },
+    "foms/areas/order_rules/service/policy_constants.py": {
+      "about": "단계 · 팀 · 할 일의 이름.",
+      "from": [
+        "foms/services/orders/erp_policy_constants.py:ORDER_SETTLEMENT_ALERT_TARGET_STATUSES",
+        "foms/services/orders/erp_policy_constants.py:STAGE_LABELS",
+        "foms/services/orders/erp_policy_constants.py:DEFAULT_OWNER_TEAM_BY_STAGE",
+        "foms/services/orders/erp_policy_constants.py:STAGE_NAME_TO_CODE",
+        "foms/services/orders/erp_policy_constants.py:STAGE_SQL_FILTER_MAP",
+        "foms/services/orders/erp_policy_constants.py:STAGES_REQUIRING_TEAM",
+        "foms/services/orders/erp_policy_constants.py:_REPO_ROOT",
+        "foms/services/orders/erp_policy_constants.py:_DATA_DIR",
+        "foms/services/orders/erp_policy_constants.py:_POLICY_PATH",
+        "foms/services/orders/erp_policy_constants.py:_TEMPLATES_PATH",
+        "foms/services/orders/erp_policy_constants.py:_QUEST_TEMPLATES_PATH"
+      ]
+    },
+    "foms/areas/order_rules/service/flag_permissions.py": {
+      "about": "주문에 붙는 표시를 누가 바꿀 수 있는지 가린다.",
+      "from": [
+        "foms/services/orders/order_flag_permissions.py:ORDER_FLAG_ALLOWED_ROLES",
+        "foms/services/orders/order_flag_permissions.py:ORDER_FLAG_ALLOWED_TEAMS",
+        "foms/services/orders/order_flag_permissions.py:FACTORY2_FLAG_ALLOWED_TEAMS",
+        "foms/services/orders/order_flag_permissions.py:can_toggle_order_flags",
+        "foms/services/orders/order_flag_permissions.py:can_toggle_factory2_flag"
+      ]
+    },
+    "foms/areas/order_rules/service/auto_tasks.py": {
+      "about": "단계에 맞춰 저절로 생기는 할 일과 마감일을 정한다.",
+      "from": [
+        "foms/services/orders/erp_policy_tasks.py:_KST",
+        "foms/services/orders/erp_policy_tasks.py:_kst_date",
+        "foms/services/orders/erp_policy_tasks.py:_today_kst",
+        "foms/services/orders/erp_policy_tasks.py:_business_days_until",
+        "foms/services/orders/erp_policy_tasks.py:AutoTaskSpec",
+        "foms/services/orders/erp_policy_tasks.py:_parse_date",
+        "foms/services/orders/erp_policy_tasks.py:_schedule_dates",
+        "foms/services/orders/erp_policy_tasks.py:_due_text",
+        "foms/services/orders/erp_policy_tasks.py:build_auto_tasks",
+        "foms/services/orders/erp_policy_tasks.py:_resolve_due_date",
+        "foms/services/orders/erp_policy_tasks.py:build_stage_template_tasks"
+      ]
+    },
+    "foms/areas/order_rules/service/transition_commands.py": {
+      "about": "단계를 옮기는 명령의 이름과 그 명령이 바꾸는 축.",
+      "from": [
+        "foms/services/orders/order_transition_service.py:_SIDEFX_SOURCE_DOMAIN",
+        "foms/services/orders/order_transition_service.py:TransitionError",
+        "foms/services/orders/order_transition_service.py:UnknownTransitionCommandError",
+        "foms/services/orders/order_transition_service.py:InvalidTransitionError",
+        "foms/services/orders/order_transition_service.py:StageConflictError",
+        "foms/services/orders/order_transition_service.py:DrawingGateBlockedError",
+        "foms/services/orders/order_transition_service.py:ItemsConstructionOpenError",
+        "foms/services/orders/order_transition_service.py:_apply_main",
+        "foms/services/orders/order_transition_service.py:_apply_logistics",
+        "foms/services/orders/order_transition_service.py:_apply_hold",
+        "foms/services/orders/order_transition_service.py:_AXIS_WRITERS",
+        "foms/services/orders/order_transition_service.py:TransitionCommand",
+        "foms/services/orders/order_transition_service.py:_cmd",
+        "foms/services/orders/order_transition_service.py:COMMAND_REGISTRY",
+        "foms/services/orders/order_transition_service.py:get_command",
+        "foms/services/orders/order_transition_service.py:_AXIS_ATTR",
+        "foms/services/orders/order_transition_service.py:_axis_value",
+        "foms/services/orders/order_transition_service.py:_changed_families"
+      ]
+    },
+    "foms/areas/order_rules/service/transition.py": {
+      "about": "명령 하나로 주문의 단계를 옮긴다.",
+      "from": [
+        "foms/services/orders/order_transition_service.py:TransitionResult",
+        "foms/services/orders/order_transition_service.py:transition_order"
+      ]
+    },
+    "foms/areas/order_rules/service/stage_moves.py": {
+      "about": "단계의 앞뒤를 가리고 건너뛰어도 되는지 본다.",
+      "from": [
+        "foms/services/orders/stage_override.py:STAGE_FORWARD_RANK",
+        "foms/services/orders/stage_override.py:MAIN_PIPELINE_CODES",
+        "foms/services/orders/stage_override.py:OVERRIDE_TARGET_CODES",
+        "foms/services/orders/stage_override.py:AS_TARGET_TO_AXIS",
+        "foms/services/orders/stage_override.py:OVERRIDE_ALLOWED_ROLES",
+        "foms/services/orders/stage_override.py:OVERRIDE_BLOCK_MESSAGE",
+        "foms/services/orders/stage_override.py:DEDICATED_COMMAND_MOVES",
+        "foms/services/orders/stage_override.py:DEDICATED_COMMAND_MESSAGE",
+        "foms/services/orders/stage_override.py:AS_OVERLAY_STATUSES",
+        "foms/services/orders/stage_override.py:AS_OVERLAY_BLOCK_MESSAGE",
+        "foms/services/orders/stage_override.py:as_overlay_status",
+        "foms/services/orders/stage_override.py:stage_forward_rank",
+        "foms/services/orders/stage_override.py:normalize_main_stage",
+        "foms/services/orders/stage_override.py:normalize_override_target",
+        "foms/services/orders/stage_override.py:classify_stage_move",
+        "foms/services/orders/stage_override.py:requires_privileged_override",
+        "foms/services/orders/stage_override.py:requires_dedicated_command",
+        "foms/services/orders/stage_override.py:is_production_complete_move",
+        "foms/services/orders/stage_override.py:current_stage_for_order",
+        "foms/services/orders/stage_override.py:structured_measurement_date",
+        "foms/services/orders/stage_override.py:override_pins_stage"
+      ]
+    },
+    "foms/areas/order_rules/service/stage_override.py": {
+      "about": "단계를 건너뛰어 옮긴다.",
+      "from": [
+        "foms/services/orders/stage_override.py:_reopen_completed_stage_quest",
+        "foms/services/orders/stage_override.py:apply_stage_override"
+      ]
+    },
+    "foms/areas/order_rules/service/state_axes.py": {
+      "about": "주문의 상태를 단계 · 출고 · 보류 · AS · 지움 축으로 읽는다.",
+      "from": [
+        "foms/services/orders/state_axes.py:AXIS_MAIN",
+        "foms/services/orders/state_axes.py:AXIS_LOGISTICS",
+        "foms/services/orders/state_axes.py:AXIS_HOLD",
+        "foms/services/orders/state_axes.py:AXIS_AS",
+        "foms/services/orders/state_axes.py:AXIS_DELETE",
+        "foms/services/orders/state_axes.py:AXIS_CONSTRUCTION",
+        "foms/services/orders/state_axes.py:LOGISTICS_VALUES",
+        "foms/services/orders/state_axes.py:HOLD_VALUES",
+        "foms/services/orders/state_axes.py:DELETE_VALUES",
+        "foms/services/orders/state_axes.py:CONSTRUCTION_VALUES",
+        "foms/services/orders/state_axes.py:LEGACY_STATUS_ALIAS",
+        "foms/services/orders/state_axes.py:LEGACY_DISPLAY_ALIAS",
+        "foms/services/orders/state_axes.py:_AS_TO_LEGACY",
+        "foms/services/orders/state_axes.py:_AS_TERMINAL",
+        "foms/services/orders/state_axes.py:OrderStateAxes",
+        "foms/services/orders/state_axes.py:_structured",
+        "foms/services/orders/state_axes.py:_status_text",
+        "foms/services/orders/state_axes.py:read_main_stage",
+        "foms/services/orders/state_axes.py:read_logistics",
+        "foms/services/orders/state_axes.py:read_hold",
+        "foms/services/orders/state_axes.py:erp_row_is_on_hold",
+        "foms/services/orders/state_axes.py:derive_as_axis_status",
+        "foms/services/orders/state_axes.py:as_overlay_outranks_status_write",
+        "foms/services/orders/state_axes.py:open_as_outranks_main_status_write",
+        "foms/services/orders/state_axes.py:read_deleted",
+        "foms/services/orders/state_axes.py:read_construction",
+        "foms/services/orders/state_axes.py:read_state_axes",
+        "foms/services/orders/state_axes.py:legacy_status_projection",
+        "foms/services/orders/state_axes.py:classify_status_to_axes",
+        "foms/services/orders/state_axes.py:is_legacy_display_alias"
+      ]
+    },
+    "foms/areas/order_rules/service/status_constants.py": {
+      "about": "주문 상태의 이름과 묶음.",
+      "from": [
+        "foms/services/orders/status_constants.py:STATUS",
+        "foms/services/orders/status_constants.py:LOGISTICS_BOARD_STATUS",
+        "foms/services/orders/status_constants.py:LOGISTICS_BOARD_CODES",
+        "foms/services/orders/status_constants.py:SELF_BOARD_STATUS",
+        "foms/services/orders/status_constants.py:METRO_BOARD_STATUS",
+        "foms/services/orders/status_constants.py:LOGISTICS_STATUS_PRESERVE_WORKFLOW_STAGE",
+        "foms/services/orders/status_constants.py:AS_OVERLAY_PRESERVE_WORKFLOW_STAGE",
+        "foms/services/orders/status_constants.py:STATUS_WRITE_PRESERVE_WORKFLOW_STAGE",
+        "foms/services/orders/status_constants.py:is_logistics_board_status",
+        "foms/services/orders/status_constants.py:should_sync_workflow_stage_on_status",
+        "foms/services/orders/status_constants.py:CABINET_STATUS",
+        "foms/services/orders/status_constants.py:BULK_ACTION_STATUS"
+      ]
+    },
+    "foms/areas/order_rules/service/complete_path.py": {
+      "about": "주문을 완료로 보낼 수 있는지와 막혔을 때 갈 곳을 정한다.",
+      "from": [
+        "foms/services/orders/complete_path_policy.py:COMPLETE_LABEL",
+        "foms/services/orders/complete_path_policy.py:COMPLETE_CONFIRM",
+        "foms/services/orders/complete_path_policy.py:CS_PATH_MESSAGE",
+        "foms/services/orders/complete_path_policy.py:TERMINAL_STATUSES",
+        "foms/services/orders/complete_path_policy.py:OPEN_AS_STATUSES",
+        "foms/services/orders/complete_path_policy.py:REMAKE_ACTIVE_MESSAGE",
+        "foms/services/orders/complete_path_policy.py:_NO_PERMISSION_MESSAGE",
+        "foms/services/orders/complete_path_policy.py:BLOCKED_LINK_LABELS",
+        "foms/services/orders/complete_path_policy.py:_deeplink",
+        "foms/services/orders/complete_path_policy.py:_quest_deeplink",
+        "foms/services/orders/complete_path_policy.py:_order_deeplink",
+        "foms/services/orders/complete_path_policy.py:_as_deeplink",
+        "foms/services/orders/complete_path_policy.py:_cs_quest_missing_teams",
+        "foms/services/orders/complete_path_policy.py:uses_regional_completion",
+        "foms/services/orders/complete_path_policy.py:complete_block_reason",
+        "foms/services/orders/complete_path_policy.py:rejects_completed_field_write",
+        "foms/services/orders/complete_path_policy.py:_hidden",
+        "foms/services/orders/complete_path_policy.py:_legacy_cta",
+        "foms/services/orders/complete_path_policy.py:_build_one",
+        "foms/services/orders/complete_path_policy.py:use_cs_complete_response_body",
+        "foms/services/orders/complete_path_policy.py:build_complete_ctas"
+      ]
+    },
+    "foms/areas/order_rules/service/hold_release.py": {
+      "about": "보류를 푼다.",
+      "from": [
+        "foms/services/orders/hold_axis_release.py:release_hold_axis_in_sd",
+        "foms/services/orders/hold_axis_release.py:reproject_legacy_status"
+      ]
+    },
+    "foms/areas/order_rules/service/initial_stage.py": {
+      "about": "새 주문이 처음 서는 단계를 정한다.",
+      "from": [
+        "foms/services/orders/initial_workflow_stage.py:_has_measurement_date",
+        "foms/services/orders/initial_workflow_stage.py:resolve_initial_workflow_stage"
+      ]
+    },
+    "foms/areas/order_rules/queries/gates.py": {
+      "about": "단계를 넘기 전에 보는 문 — DB 를 읽고 쓰는 곳.",
+      "from": [
+        "foms/services/orders/gate_helpers.py:idempotency_receipt_exists"
+      ]
+    },
+    "foms/areas/order_rules/service/gates.py": {
+      "about": "단계를 넘기 전에 보는 문.",
+      "from": [
+        "foms/services/orders/gate_helpers.py:punch_or_return"
+      ]
+    },
+    "foms/areas/order_rules/service/glance.py": {
+      "about": "한눈에 볼 표시를 정하는 규칙.",
+      "from": [
+        "foms/services/orders/glance_rules.py:INSTALL_READY_CODES",
+        "foms/services/orders/glance_rules.py:business_window_dates",
+        "foms/services/orders/glance_rules.py:items_label",
+        "foms/services/orders/glance_rules.py:man_label"
+      ]
+    },
+    "foms/areas/order_rules/service/logistics_overlay.py": {
+      "about": "출고 상태를 단계 위에 겹쳐 보인다.",
+      "from": [
+        "foms/services/orders/logistics_overlay.py:ORDER_COMPLETED_CODE",
+        "foms/services/orders/logistics_overlay.py:_plain_main_order",
+        "foms/services/orders/logistics_overlay.py:_logistics_write",
+        "foms/services/orders/logistics_overlay.py:completed_logistics_block",
+        "foms/services/orders/logistics_overlay.py:should_canonicalize_logistics_status",
+        "foms/services/orders/logistics_overlay.py:close_logistics_before_main"
+      ]
+    },
+    "foms/areas/order_rules/service/board_state.py": {
+      "about": "목록에 보일 상태 이름을 정한다.",
+      "from": [
+        "foms/services/orders/board_state_display.py:construction_display_stage",
+        "foms/services/orders/board_state_display.py:production_run_ids_for",
+        "foms/services/orders/board_state_display.py:_state",
+        "foms/services/orders/board_state_display.py:build_board_state"
+      ]
+    },
+    "foms/areas/order_rules/service/date_specs.py": {
+      "about": "주문 문서에서 일정 날짜를 모은다.",
+      "from": [
+        "foms/services/order_date_sync.py:logger",
+        "foms/services/order_date_sync.py:_CONSTRUCTION_EVENT_GUARD",
+        "foms/services/order_date_sync.py:_CONSTRUCTION_EVENT_STATE",
+        "foms/services/order_date_sync.py:_DASHCACHE_DATES_KEY",
+        "foms/services/order_date_sync.py:_DASHCACHE_MEMBERSHIP_KEY",
+        "foms/services/order_date_sync.py:_DASHCACHE_ALL",
+        "foms/services/order_date_sync.py:_MEMBERSHIP_COLUMNS",
+        "foms/services/order_date_sync.py:_normalize_date_str",
+        "foms/services/order_date_sync.py:collect_order_schedule_date_specs",
+        "foms/services/order_date_sync.py:_schedule_date_signature",
+        "foms/services/order_date_sync.py:_spec_signature",
+        "foms/services/order_date_sync.py:_resolve_item_id_map",
+        "foms/services/order_date_sync.py:sync_order_dates",
+        "foms/services/order_date_sync.py:_dates_from_rows",
+        "foms/services/order_date_sync.py:_construction_dates_from_rows",
+        "foms/services/order_date_sync.py:_committed_is_draft",
+        "foms/services/order_date_sync.py:_workflow_stage",
+        "foms/services/order_date_sync.py:_order_membership_changed"
+      ]
+    },
+    "foms/areas/order_rules/service/date_sync.py": {
+      "about": "주문이 저장될 때 일정 표를 맞추고 시공일이 바뀐 것을 적는다.",
+      "from": [
+        "foms/services/order_date_sync.py:_collect_dashcache_scope",
+        "foms/services/order_date_sync.py:_join_construction_dates",
+        "foms/services/order_date_sync.py:_resolve_event_actor_and_source",
+        "foms/services/order_date_sync.py:_pending_event_state",
+        "foms/services/order_date_sync.py:pending_construction_date_changes",
+        "foms/services/order_date_sync.py:_discard_pending_event",
+        "foms/services/order_date_sync.py:_emit_construction_date_event",
+        "foms/services/order_date_sync.py:_sync_order_and_emit_event",
+        "foms/services/order_date_sync.py:_detect_measure_same_day",
+        "foms/services/order_date_sync.py:_run_date_sync_flush",
+        "foms/services/order_date_sync.py:register_date_sync_listener"
+      ]
+    },
+    "foms/areas/order_rules/service/payment_sync.py": {
+      "about": "주문이 저장될 때 입금이 바뀐 것을 적는다.",
+      "from": [
+        "foms/services/order_payment_sync.py:logger",
+        "foms/services/order_payment_sync.py:PAYMENT_CHANGED_EVENT",
+        "foms/services/order_payment_sync.py:PAYMENT_CHANGED_FIELDS",
+        "foms/services/order_payment_sync.py:_FREE_INPUT_AMOUNT_KEY",
+        "foms/services/order_payment_sync.py:_PAYMENT_EVENT_GUARD",
+        "foms/services/order_payment_sync.py:_PAYMENT_ORIGIN_STATE",
+        "foms/services/order_payment_sync.py:_PAYMENT_EVENT_STATE",
+        "foms/services/order_payment_sync.py:_LISTENERS_REGISTERED",
+        "foms/services/order_payment_sync.py:_payment_text_value",
+        "foms/services/order_payment_sync.py:_payment_bool_value",
+        "foms/services/order_payment_sync.py:_payment_snapshot",
+        "foms/services/order_payment_sync.py:_is_draft_structured_data",
+        "foms/services/order_payment_sync.py:_resolve_event_actor_and_source",
+        "foms/services/order_payment_sync.py:_origin_state",
+        "foms/services/order_payment_sync.py:_pending_event_state",
+        "foms/services/order_payment_sync.py:_payment_dirty_orders",
+        "foms/services/order_payment_sync.py:_load_committed_structured_data",
+        "foms/services/order_payment_sync.py:_event_payload",
+        "foms/services/order_payment_sync.py:_apply_field_change",
+        "foms/services/order_payment_sync.py:_diff_and_emit",
+        "foms/services/order_payment_sync.py:_run_payment_sync_flush",
+        "foms/services/order_payment_sync.py:register_payment_sync_listener"
+      ]
+    },
+    "foms/areas/order_rules/service/sync_columns.py": {
+      "about": "주문 문서의 값을 목록용 칸에 맞춘다.",
+      "from": [
+        "foms/services/erp_sync_columns.py:is_placeholder_phone",
+        "foms/services/erp_sync_columns.py:sync_identity_phone_column",
+        "foms/services/erp_sync_columns.py:_parse_stage_updated_at",
+        "foms/services/erp_sync_columns.py:sync_as_axis_column",
+        "foms/services/erp_sync_columns.py:sync_erp_flat_columns"
+      ]
+    },
+    "foms/areas/order_rules/service/schedule_row_kind.py": {
+      "about": "일정 한 줄이 본 시공인지 AS 인지 가린다.",
+      "from": [
+        "foms/services/orders/schedule_row_kind.py:CONSTRUCTION_STAGE_CODES",
+        "foms/services/orders/schedule_row_kind.py:MAIN_FLOW_OPEN_STAGE_CODES",
+        "foms/services/orders/schedule_row_kind.py:BEFORE_PRODUCTION_STAGE_CODES",
+        "foms/services/orders/schedule_row_kind.py:SHIPMENT_OPEN_STAGE_CODES",
+        "foms/services/orders/schedule_row_kind.py:AS_ORDER_STATUSES",
+        "foms/services/orders/schedule_row_kind.py:MAIN_INSTALLERS_KEY",
+        "foms/services/orders/schedule_row_kind.py:AS_VISIT_TOO_TEXT",
+        "foms/services/orders/schedule_row_kind.py:ROW_IS_AS_ATTR",
+        "foms/services/orders/schedule_row_kind.py:ROW_AS_VISIT_TOO_ATTR",
+        "foms/services/orders/schedule_row_kind.py:ROW_AS_VISIT_TEXT_ATTR",
+        "foms/services/orders/schedule_row_kind.py:ROW_DAY_ATTR",
+        "foms/services/orders/schedule_row_kind.py:ROW_AS_KEEPS_UNITS_ATTR",
+        "foms/services/orders/schedule_row_kind.py:RowKind",
+        "foms/services/orders/schedule_row_kind.py:is_as_status",
+        "foms/services/orders/schedule_row_kind.py:is_main_flow_open",
+        "foms/services/orders/schedule_row_kind.py:has_main_installers",
+        "foms/services/orders/schedule_row_kind.py:as_hides_main_flow",
+        "foms/services/orders/schedule_row_kind.py:row_kind",
+        "foms/services/orders/schedule_row_kind.py:row_is_as",
+        "foms/services/orders/schedule_row_kind.py:row_as_visit_too",
+        "foms/services/orders/schedule_row_kind.py:row_as_keeps_units",
+        "foms/services/orders/schedule_row_kind.py:as_visit_text",
+        "foms/services/orders/schedule_row_kind.py:as_status_clause",
+        "foms/services/orders/schedule_row_kind.py:not_as_status_clause",
+        "foms/services/orders/schedule_row_kind.py:main_installers_clause",
+        "foms/services/orders/schedule_row_kind.py:construction_line_clause",
+        "foms/services/orders/schedule_row_kind.py:remake_visit_line_clause",
+        "foms/services/orders/schedule_row_kind.py:kind_pair_case"
+      ]
+    },
+    "foms/areas/order_rules/service/balance_due.py": {
+      "about": "받을 잔금을 셈한다.",
+      "from": [
+        "foms/services/orders/balance_due.py:to_int",
+        "foms/services/orders/balance_due.py:balance_remaining",
+        "foms/services/orders/balance_due.py:balance_due"
+      ]
+    },
+    "foms/areas/order_rules/service/balance_payment_method.py": {
+      "about": "잔금을 받는 방법을 읽는다.",
+      "from": [
+        "foms/services/orders/balance_payment_method.py:BALANCE_METHOD_PRESETS",
+        "foms/services/orders/balance_payment_method.py:BALANCE_METHOD_CUSTOM",
+        "foms/services/orders/balance_payment_method.py:BALANCE_METHOD_TEXT_MAX_LEN",
+        "foms/services/orders/balance_payment_method.py:_TRUTHY_STRINGS",
+        "foms/services/orders/balance_payment_method.py:_confirmed",
+        "foms/services/orders/balance_payment_method.py:normalize_balance_method",
+        "foms/services/orders/balance_payment_method.py:balance_method_label",
+        "foms/services/orders/balance_payment_method.py:balance_confirmed_suffix"
+      ]
+    },
+    "foms/areas/order_rules/service/diff_values.py": {
+      "about": "주문 문서의 값을 견주기 좋게 다듬는다.",
+      "from": [
+        "foms/services/orders/structured_diff.py:SCALAR_PATHS",
+        "foms/services/orders/structured_diff.py:ITEM_FIELDS",
+        "foms/services/orders/structured_diff.py:NUMERIC_PATH_SUFFIXES",
+        "foms/services/orders/structured_diff.py:MAX_CHANGES",
+        "foms/services/orders/structured_diff.py:ITEM_DETAIL_TEMPLATES",
+        "foms/services/orders/structured_diff.py:STAGE_TEMPLATES",
+        "foms/services/orders/structured_diff.py:CONSTRUCTION_SCHEDULE_TEMPLATES",
+        "foms/services/orders/structured_diff.py:CONFIRMED_STAGES",
+        "foms/services/orders/structured_diff.py:AMOUNT_PATH_TEMPLATES",
+        "foms/services/orders/structured_diff.py:SENSITIVE_ITEM_TEMPLATE",
+        "foms/services/orders/structured_diff.py:SENSITIVE_ITEM_OPS",
+        "foms/services/orders/structured_diff.py:SITE_EXTRA_PATH",
+        "foms/services/orders/structured_diff.py:_SITE_EXTRA_UNIT",
+        "foms/services/orders/structured_diff.py:CONTENT_MODIFIED_MARK",
+        "foms/services/orders/structured_diff.py:_EMPTY_TOKENS",
+        "foms/services/orders/structured_diff.py:_VALUE_LIMIT",
+        "foms/services/orders/structured_diff.py:_TAG_RE",
+        "foms/services/orders/structured_diff.py:_WS_RE",
+        "foms/services/orders/structured_diff.py:_MARKUP_TEXT_PATHS",
+        "foms/services/orders/structured_diff.py:_JSON_TEXT_PATHS",
+        "foms/services/orders/structured_diff.py:DiffResult",
+        "foms/services/orders/structured_diff.py:_is_numeric_path",
+        "foms/services/orders/structured_diff.py:_prune_empty",
+        "foms/services/orders/structured_diff.py:_is_unset",
+        "foms/services/orders/structured_diff.py:_normalize",
+        "foms/services/orders/structured_diff.py:_get_path",
+        "foms/services/orders/structured_diff.py:get_path",
+        "foms/services/orders/structured_diff.py:normalize_for_ledger",
+        "foms/services/orders/structured_diff.py:strip_markup",
+        "foms/services/orders/structured_diff.py:_compact_json_text",
+        "foms/services/orders/structured_diff.py:_display_for_ledger",
+        "foms/services/orders/structured_diff.py:_clip",
+        "foms/services/orders/structured_diff.py:_op_of",
+        "foms/services/orders/structured_diff.py:_change"
+      ]
+    },
+    "foms/areas/order_rules/service/diff.py": {
+      "about": "주문 문서 둘을 견줘 바뀐 칸을 찾는다.",
+      "from": [
+        "foms/services/orders/structured_diff.py:_items_of",
+        "foms/services/orders/structured_diff.py:_item_name",
+        "foms/services/orders/structured_diff.py:_spec_rows_summary",
+        "foms/services/orders/structured_diff.py:_site_extra_summary",
+        "foms/services/orders/structured_diff.py:_diff_site_extra",
+        "foms/services/orders/structured_diff.py:_diff_item_pair",
+        "foms/services/orders/structured_diff.py:_diff_items_by_uid",
+        "foms/services/orders/structured_diff.py:_diff_items",
+        "foms/services/orders/structured_diff.py:ITEM_WORKERS_FIELD",
+        "foms/services/orders/structured_diff.py:_is_split_doc",
+        "foms/services/orders/structured_diff.py:_item_workers_of",
+        "foms/services/orders/structured_diff.py:_diff_item_workers",
+        "foms/services/orders/structured_diff.py:ITEM_LOAD_FIELD",
+        "foms/services/orders/structured_diff.py:_diff_item_load",
+        "foms/services/orders/structured_diff.py:_all_have_uid",
+        "foms/services/orders/structured_diff.py:diff_structured"
+      ]
+    },
+    "foms/areas/order_rules/service/item_uid.py": {
+      "about": "품목마다 바뀌지 않는 번호를 붙인다.",
+      "from": [
+        "foms/services/orders/structured_item_uid.py:ITEM_UID_KEY",
+        "foms/services/orders/structured_item_uid.py:_UID_LENGTH",
+        "foms/services/orders/structured_item_uid.py:_items_of",
+        "foms/services/orders/structured_item_uid.py:item_uid_of",
+        "foms/services/orders/structured_item_uid.py:ensure_item_uids"
+      ]
+    },
+    "foms/areas/order_rules/service/readers.py": {
+      "about": "주문 문서에서 자주 읽는 값을 꺼낸다.",
+      "from": [
+        "foms/services/orders/structured_data_readers.py:_TRAILING_DIGITS",
+        "foms/services/orders/structured_data_readers.py:strip_worker_name_digits",
+        "foms/services/orders/structured_data_readers.py:first_product_name_from_structured_data",
+        "foms/services/orders/structured_data_readers.py:normalize_construction_workers"
+      ]
+    },
+    "foms/areas/order_rules/queries/item_identity.py": {
+      "about": "품목 번호 표를 읽고 쓴다 — DB 를 읽고 쓰는 곳.",
+      "from": [
+        "foms/services/orders/item_identity.py:ItemIdentityError",
+        "foms/services/orders/item_identity.py:get_or_create_identity",
+        "foms/services/orders/item_identity.py:resolve_active_item_id"
+      ]
+    },
+    "foms/areas/order_rules/service/field_change_writer.py": {
+      "about": "바뀐 칸을 바뀐 내역에 적는다.",
+      "from": [
+        "foms/services/orders/order_field_change_writer.py:logger",
+        "foms/services/orders/order_field_change_writer.py:_ITEM_PATH_RE",
+        "foms/services/orders/order_field_change_writer.py:_PATH_LIMIT",
+        "foms/services/orders/order_field_change_writer.py:_NAME_LIMIT",
+        "foms/services/orders/order_field_change_writer.py:_UID_LIMIT",
+        "foms/services/orders/order_field_change_writer.py:path_template_of",
+        "foms/services/orders/order_field_change_writer.py:_item_index_of",
+        "foms/services/orders/order_field_change_writer.py:_text",
+        "foms/services/orders/order_field_change_writer.py:ledger_text",
+        "foms/services/orders/order_field_change_writer.py:build_change_rows",
+        "foms/services/orders/order_field_change_writer.py:record_field_changes"
+      ]
+    },
+    "foms/areas/order_rules/service/discount_items.py": {
+      "about": "할인 줄을 셈한다.",
+      "from": [
+        "foms/services/orders/discount_items.py:MAX_DISCOUNT_ITEMS",
+        "foms/services/orders/discount_items.py:MAX_DISCOUNT_LABEL_LEN",
+        "foms/services/orders/discount_items.py:DEFAULT_DISCOUNT_LABEL",
+        "foms/services/orders/discount_items.py:_coerce_amount",
+        "foms/services/orders/discount_items.py:_EXPR_ALLOWED",
+        "foms/services/orders/discount_items.py:_EXPR_TOKEN",
+        "foms/services/orders/discount_items.py:eval_discount_expr",
+        "foms/services/orders/discount_items.py:clean_discount_items",
+        "foms/services/orders/discount_items.py:normalize_payment_discounts"
+      ]
+    },
+    "foms/areas/order_rules/queries/product_items.py": {
+      "about": "주문의 품목 줄을 읽는다 — DB 를 읽고 쓰는 곳.",
+      "from": [
+        "foms/services/erp_product_items.py:build_product_items_for_order"
+      ]
+    },
+    "foms/areas/order_rules/service/product_items.py": {
+      "about": "주문의 품목 줄을 읽는다.",
+      "from": [
+        "foms/services/erp_product_items.py:build_product_items_for_orders"
+      ]
+    },
+    "foms/areas/order_rules/service/json_default.py": {
+      "about": "날짜 같은 값을 글자로 바꿔 담는다.",
+      "from": [
+        "foms/services/orders/json_default.py:json_default"
+      ]
+    },
+    "foms/areas/order_rules/service/manager_names.py": {
+      "about": "담당 이름을 읽고 견준다.",
+      "from": [
+        "foms/services/orders/manager_names.py:MANAGER_NAMES_SEPARATOR",
+        "foms/services/orders/manager_names.py:_SEPARATORS",
+        "foms/services/orders/manager_names.py:_LEGACY_SEPARATORS",
+        "foms/services/orders/manager_names.py:_split_outside_parens",
+        "foms/services/orders/manager_names.py:normalize_name_list",
+        "foms/services/orders/manager_names.py:_legacy_names",
+        "foms/services/orders/manager_names.py:order_manager_names",
+        "foms/services/orders/manager_names.py:order_manager_label",
+        "foms/services/orders/manager_names.py:order_manager_match_names",
+        "foms/services/orders/manager_names.py:normalize_manager_party",
+        "foms/services/orders/manager_names.py:manager_label_from_parties",
+        "foms/services/orders/manager_names.py:manager_label_filter"
+      ]
+    },
+    "foms/areas/order_rules/service/team_labels.py": {
+      "about": "팀의 이름.",
+      "from": [
+        "foms/services/orders/team_labels.py:TEAM_LABELS",
+        "foms/services/orders/team_labels.py:team_label"
+      ]
+    },
+    "foms/areas/order_rules/service/assignment.py": {
+      "about": "주문의 담당을 정하고 푼다.",
+      "from": [
+        "foms/services/orders/assignment.py:MAX_ASSIGNEES",
+        "foms/services/orders/assignment.py:MIN_ASSIGNEES",
+        "foms/services/orders/assignment.py:REASON_MAX",
+        "foms/services/orders/assignment.py:AssignmentError",
+        "foms/services/orders/assignment.py:AssignmentValidationError",
+        "foms/services/orders/assignment.py:AssignmentNotActiveError",
+        "foms/services/orders/assignment.py:_validate_domain",
+        "foms/services/orders/assignment.py:_clean_reason",
+        "foms/services/orders/assignment.py:resolve_assignee_ids",
+        "foms/services/orders/assignment.py:_emit_event",
+        "foms/services/orders/assignment.py:_replace_active",
+        "foms/services/orders/assignment.py:_families",
+        "foms/services/orders/assignment.py:set_sales_assignee",
+        "foms/services/orders/assignment.py:replace_sales_owner_in_tx",
+        "foms/services/orders/assignment.py:_set_assignees",
+        "foms/services/orders/assignment.py:set_construction_assignees",
+        "foms/services/orders/assignment.py:release_assignment",
+        "foms/services/orders/assignment.py:active_assignee_ids",
+        "foms/services/orders/assignment.py:is_assignee",
+        "foms/services/orders/assignment.py:can_release_assignment"
+      ]
+    },
+    "foms/areas/order_rules/queries/assignment.py": {
+      "about": "주문의 담당을 정하고 푼다 — DB 를 읽고 쓰는 곳.",
+      "from": [
+        "foms/services/orders/assignment.py:_active_query"
+      ]
+    },
+    "foms/areas/order_rules/service/order_flags.py": {
+      "about": "주문에 붙는 표시를 읽는다.",
+      "from": [
+        "foms/services/erp_order_flags.py:is_erp_order_record",
+        "foms/services/erp_order_flags.py:is_erp_draft_structured_data",
+        "foms/services/erp_order_flags.py:is_erp_order_draft"
+      ]
+    },
+    "foms/areas/order_rules/service/deeplink.py": {
+      "about": "주문 화면으로 바로 가는 주소를 만든다.",
+      "from": [
+        "foms/services/erp_order_deeplink.py:STAGE_DASHBOARD_URL",
+        "foms/services/erp_order_deeplink.py:RETURN_TO_BACK_ENDPOINT",
+        "foms/services/erp_order_deeplink.py:resolve_edit_return_back_endpoint",
+        "foms/services/erp_order_deeplink.py:resolve_order_stage_code",
+        "foms/services/erp_order_deeplink.py:load_focus_order_only",
+        "foms/services/erp_order_deeplink.py:build_order_queue_focus_href"
+      ]
+    },
+    "foms/areas/order_rules/service/draft_guard.py": {
+      "about": "쓰다 만 주문이 업무 화면에 섞이지 않게 막는다.",
+      "from": [
+        "foms/services/orders/draft_guard.py:DRAFT_NOT_PROMOTED_CODE",
+        "foms/services/orders/draft_guard.py:DRAFT_NOT_PROMOTED_MESSAGE",
+        "foms/services/orders/draft_guard.py:DRAFT_NOT_RESTORABLE_CODE",
+        "foms/services/orders/draft_guard.py:DRAFT_NOT_RESTORABLE_LABEL",
+        "foms/services/orders/draft_guard.py:DRAFT_NOT_RESTORABLE_MESSAGE",
+        "foms/services/orders/draft_guard.py:DRAFT_FLAG_ALLOWED_STATUSES",
+        "foms/services/orders/draft_guard.py:DraftNotPromotedError",
+        "foms/services/orders/draft_guard.py:is_unpromoted_draft",
+        "foms/services/orders/draft_guard.py:ensure_order_promoted",
+        "foms/services/orders/draft_guard.py:draft_not_promoted_body",
+        "foms/services/orders/draft_guard.py:is_unrestorable_trashed_draft",
+        "foms/services/orders/draft_guard.py:violates_draft_flag_rule",
+        "foms/services/orders/draft_guard.py:hidden_draft_shape_filter"
+      ]
+    },
+    "foms/areas/order_rules/service/sales_delivery_link.py": {
+      "about": "영업이 직접 배송하는 주문을 잇는다.",
+      "from": [
+        "foms/services/orders/sales_delivery_link.py:LINK_PATH",
+        "foms/services/orders/sales_delivery_link.py:METHOD_KEY",
+        "foms/services/orders/sales_delivery_link.py:PARCEL_KEY",
+        "foms/services/orders/sales_delivery_link.py:REF_KIND",
+        "foms/services/orders/sales_delivery_link.py:SOURCE_MODAL",
+        "foms/services/orders/sales_delivery_link.py:METHOD_SALES",
+        "foms/services/orders/sales_delivery_link.py:METHOD_PARCEL",
+        "foms/services/orders/sales_delivery_link.py:METHODS",
+        "foms/services/orders/sales_delivery_link.py:STATUS_ASSIGNED",
+        "foms/services/orders/sales_delivery_link.py:STATUS_DELIVERED",
+        "foms/services/orders/sales_delivery_link.py:_DATE_PREFIX_RE",
+        "foms/services/orders/sales_delivery_link.py:_norm_date",
+        "foms/services/orders/sales_delivery_link.py:_shipment",
+        "foms/services/orders/sales_delivery_link.py:read_link",
+        "foms/services/orders/sales_delivery_link.py:write_link",
+        "foms/services/orders/sales_delivery_link.py:clear_link",
+        "foms/services/orders/sales_delivery_link.py:ack_link",
+        "foms/services/orders/sales_delivery_link.py:set_ref_manager",
+        "foms/services/orders/sales_delivery_link.py:mark_delivered",
+        "foms/services/orders/sales_delivery_link.py:unmark_delivered",
+        "foms/services/orders/sales_delivery_link.py:read_method",
+        "foms/services/orders/sales_delivery_link.py:set_method",
+        "foms/services/orders/sales_delivery_link.py:evaluate_drift",
+        "foms/services/orders/sales_delivery_link.py:_drift_state",
+        "foms/services/orders/sales_delivery_link.py:derive_display_state"
+      ]
+    },
+    "foms/areas/order_rules/service/sales_delivery_map.py": {
+      "about": "영업 직접 배송을 지도에 올릴 값.",
+      "from": [
+        "foms/services/orders/sales_delivery_map.py:_ITEM_TEXT_MAX",
+        "foms/services/orders/sales_delivery_map.py:_INCLUDED_STATES",
+        "foms/services/orders/sales_delivery_map.py:_dialect_name",
+        "foms/services/orders/sales_delivery_map.py:_item_text_of",
+        "foms/services/orders/sales_delivery_map.py:_row_to_item",
+        "foms/services/orders/sales_delivery_map.py:build_sales_delivery_by_ref"
+      ]
+    },
+    "foms/areas/order_rules/service/sales_delivery_staff.py": {
+      "about": "영업 직접 배송을 맡는 사람.",
+      "from": [
+        "foms/services/orders/sales_delivery_staff.py:freelancer_names",
+        "foms/services/orders/sales_delivery_staff.py:is_freelancer_name",
+        "foms/services/orders/sales_delivery_staff.py:drop_freelancer_items",
+        "foms/services/orders/sales_delivery_staff.py:assignable_manager_names",
+        "foms/services/orders/sales_delivery_staff.py:resolve_assignable_manager"
+      ]
+    },
+    "foms/areas/order_rules/service/card_attachments.py": {
+      "about": "주문 카드에 보일 첨부 그림의 주소를 고른다.",
+      "from": [
+        "foms/services/erp_mobile_order_display.py:_MEASUREMENT_PRIORITY_STAGE_CODES",
+        "foms/services/erp_mobile_order_display.py:_CONSTRUCTION_PRIORITY_STAGE_CODES",
+        "foms/services/erp_mobile_order_display.py:_MOBILE_ATTACHMENT_CATEGORY_ORDER",
+        "foms/services/erp_mobile_order_display.py:_IMAGE_SUFFIXES",
+        "foms/services/erp_mobile_order_display.py:_MAX_QUEUE_PREVIEW_COUNT",
+        "foms/services/erp_mobile_order_display.py:_QUEUE_DRAWING_CATEGORIES",
+        "foms/services/erp_mobile_order_display.py:_mobile_timeline_event_dict",
+        "foms/services/erp_mobile_order_display.py:mobile_timeline_events",
+        "foms/services/erp_mobile_order_display.py:_is_image_filename",
+        "foms/services/erp_mobile_order_display.py:_attachment_thumbnail_url",
+        "foms/services/erp_mobile_order_display.py:_attachment_full_view_url",
+        "foms/services/erp_mobile_order_display.py:_attachment_small_url",
+        "foms/services/erp_mobile_order_display.py:_attachment_image_url",
+        "foms/services/erp_mobile_order_display.py:_queue_preview_item_from_attachment",
+        "foms/services/erp_mobile_order_display.py:batch_resolve_queue_attachment_preview_items",
+        "foms/services/erp_mobile_order_display.py:_group_attachments_by_item_index",
+        "foms/services/erp_mobile_order_display.py:mobile_attachment_categories"
+      ]
+    },
+    "foms/areas/order_rules/service/card_detail.py": {
+      "about": "휴대폰 주문 상세의 품목 · 금액 · 첨부를 만든다.",
+      "from": [
+        "foms/services/erp_mobile_order_display.py:mobile_product_items",
+        "foms/services/erp_mobile_order_display.py:mobile_amount_summary",
+        "foms/services/erp_mobile_order_display.py:_mobile_attachment_item_dict",
+        "foms/services/erp_mobile_order_display.py:mobile_attachment_items"
+      ]
+    },
+    "foms/areas/order_rules/service/card_badges.py": {
+      "about": "주문 카드의 단계 표시와 일정 한 줄을 만든다.",
+      "from": [
+        "foms/services/erp_mobile_order_display.py:stage_badge_modifier",
+        "foms/services/erp_mobile_order_display.py:stage_badge_label",
+        "foms/services/erp_mobile_order_display.py:_normalize_queue_stage_code",
+        "foms/services/erp_mobile_order_display.py:_normalize_schedule_date",
+        "foms/services/erp_mobile_order_display.py:resolve_queue_card_schedule",
+        "foms/services/erp_mobile_order_display.py:format_queue_card_schedule_summary",
+        "foms/services/erp_mobile_order_display.py:product_subtitle_from_sd",
+        "foms/services/erp_mobile_order_display.py:_attachment_count",
+        "foms/services/erp_mobile_order_display.py:_single_attachment_count",
+        "foms/services/erp_mobile_order_display.py:resolve_manager_phone_for_queue"
+      ]
+    },
+    "foms/areas/order_rules/service/card_rows.py": {
+      "about": "주문 카드 여러 장에 쓸 자료를 한 번에 모아 한 줄씩 만든다.",
+      "from": [
+        "foms/services/erp_mobile_order_display.py:MobileQueueBatchContext",
+        "foms/services/erp_mobile_order_display.py:_batch_attachment_counts",
+        "foms/services/erp_mobile_order_display.py:drawing_attachment_counts",
+        "foms/services/erp_mobile_order_display.py:_batch_mobile_attachment_items",
+        "foms/services/erp_mobile_order_display.py:_batch_mobile_timeline_events",
+        "foms/services/erp_mobile_order_display.py:build_mobile_queue_batch_context",
+        "foms/services/erp_mobile_order_display.py:build_mobile_queue_order_row"
+      ]
+    },
+    "foms/areas/order_rules/service/timeline.py": {
+      "about": "주문이 지나온 길을 단계로 묶는다.",
+      "from": [
+        "foms/services/order_timeline_v3.py:STAGE_SEQUENCE",
+        "foms/services/order_timeline_v3.py:_STAGE_INDEX",
+        "foms/services/order_timeline_v3.py:_STAGE_LABEL",
+        "foms/services/order_timeline_v3.py:STATUS_TO_STAGE",
+        "foms/services/order_timeline_v3.py:_canonical_stage",
+        "foms/services/order_timeline_v3.py:_sd",
+        "foms/services/order_timeline_v3.py:_current_stage_code",
+        "foms/services/order_timeline_v3.py:_STAGE_EVENT_TYPES",
+        "foms/services/order_timeline_v3.py:_stage_reach_events",
+        "foms/services/order_timeline_v3.py:_stage_notes",
+        "foms/services/order_timeline_v3.py:_customer_name",
+        "foms/services/order_timeline_v3.py:build_order_timeline",
+        "foms/services/order_timeline_v3.py:load_order_timeline"
+      ]
+    },
+    "foms/areas/order_rules/service/display_utils.py": {
+      "about": "주문을 화면에 보일 때 쓰는 작은 도구.",
+      "from": [
+        "foms/services/order_display_utils.py:_ensure_dict",
+        "foms/services/order_display_utils.py:format_options_for_display"
+      ]
+    },
+    "foms/areas/order_rules/service/display_names.py": {
+      "about": "담당 이름과 날짜 글을 화면에 보일 꼴로 다듬는다.",
+      "from": [
+        "foms/services/erp_display.py:_normalize_for_search",
+        "foms/services/erp_display.py:self_measurement_four_checks_done",
+        "foms/services/erp_display.py:_extract_name_candidate",
+        "foms/services/erp_display.py:_manager_candidates",
+        "foms/services/erp_display.py:_lookup_user_name_from_candidate",
+        "foms/services/erp_display.py:manager_display_name",
+        "foms/services/erp_display.py:normalize_manager_name",
+        "foms/services/erp_display.py:clean_dict_like_name",
+        "foms/services/erp_display.py:_ensure_dict",
+        "foms/services/erp_display.py:_normalize_date_to_yyyymmdd"
+      ]
+    },
+    "foms/areas/order_rules/service/display_fields.py": {
+      "about": "주문 한 줄에 보일 금액 · 단계 · 알림 표시를 붙인다.",
+      "from": [
+        "foms/services/erp_display.py:_erp_coerce_item_price_krw",
+        "foms/services/erp_display.py:_erp_coerce_items_total_krw",
+        "foms/services/erp_display.py:_erp_coerce_payment_deposit_krw",
+        "foms/services/erp_display.py:erp_deposit_amount_from_structured",
+        "foms/services/erp_display.py:erp_payment_amount_from_structured",
+        "foms/services/erp_display.py:erp_shipping_price_from_structured",
+        "foms/services/erp_display.py:apply_erp_display_fields",
+        "foms/services/erp_display.py:_erp_get_urgent_flag",
+        "foms/services/erp_display.py:_erp_get_stage",
+        "foms/services/erp_display.py:_erp_has_media",
+        "foms/services/erp_display.py:_erp_alerts",
+        "foms/services/erp_display.py:_sales_domain_fallback_match",
+        "foms/services/erp_display.py:_can_modify_sales_domain",
+        "foms/services/erp_display.py:_drawing_status_label",
+        "foms/services/erp_display.py:_drawing_next_action_text",
+        "foms/services/erp_display.py:apply_erp_display_fields_to_orders"
+      ]
+    },
+    "foms/areas/order_rules/service/inline_patch.py": {
+      "about": "줄에서 바로 고친 값을 주문 문서에 넣는다.",
+      "from": [
+        "foms/services/erp_inline_patch.py:CRITICAL_FIELD_SUFFIXES",
+        "foms/services/erp_inline_patch.py:_ITEM_FIELD_RE",
+        "foms/services/erp_inline_patch.py:is_critical_field",
+        "foms/services/erp_inline_patch.py:_ensure_dict",
+        "foms/services/erp_inline_patch.py:_ensure_items",
+        "foms/services/erp_inline_patch.py:apply_field_patch"
+      ]
+    },
+    "foms/areas/order_rules/service/measure_progress.py": {
+      "about": "실측이 어디까지 됐는지 가린다.",
+      "from": [
+        "foms/services/orders/measure_progress.py:MEASURE_AFTER",
+        "foms/services/orders/measure_progress.py:MEASURE_BEFORE",
+        "foms/services/orders/measure_progress.py:MEASURE_NONE",
+        "foms/services/orders/measure_progress.py:_LABEL_BY_CODE",
+        "foms/services/orders/measure_progress.py:_BASIS_TEXT",
+        "foms/services/orders/measure_progress.py:_STAGE_ORDER",
+        "foms/services/orders/measure_progress.py:_MEASURE_ORDER",
+        "foms/services/orders/measure_progress.py:MeasureProgress",
+        "foms/services/orders/measure_progress.py:_screen_text",
+        "foms/services/orders/measure_progress.py:_notice_text",
+        "foms/services/orders/measure_progress.py:_build",
+        "foms/services/orders/measure_progress.py:_stage_order",
+        "foms/services/orders/measure_progress.py:judge_measure_progress"
+      ]
+    },
+    "foms/areas/order_rules/service/partner_push_marks.py": {
+      "about": "협력사에 보낸 표시를 만든다.",
+      "from": [
+        "foms/services/orders/partner_push_marks.py:_MEASURE_KEY",
+        "foms/services/orders/partner_push_marks.py:_DRAWING_KEY",
+        "foms/services/orders/partner_push_marks.py:partner_channel_push_marks",
+        "foms/services/orders/partner_push_marks.py:partner_requested_construction_mark",
+        "foms/services/orders/partner_push_marks.py:partner_measure_pending_mark",
+        "foms/services/orders/partner_push_marks.py:_push_slot",
+        "foms/services/orders/partner_push_marks.py:_send_ordinal",
+        "foms/services/orders/partner_push_marks.py:_shown_label",
+        "foms/services/orders/partner_push_marks.py:_fields"
+      ]
+    },
+    "foms/areas/order_rules/service/as_round_images.py": {
+      "about": "AS 차수마다의 사진을 고른다.",
+      "from": [
+        "foms/services/orders/as_round_images.py:_file_view",
+        "foms/services/orders/as_round_images.py:_sent_label",
+        "foms/services/orders/as_round_images.py:as_round_images",
+        "foms/services/orders/as_round_images.py:add_as_rounds"
+      ]
+    },
+    "foms/areas/order_rules/service/construction_dates.py": {
+      "about": "주문 문서에서 시공일을 읽는다.",
+      "from": [
+        "foms/services/orders/construction_dates.py:_DATE_TOKEN_RE",
+        "foms/services/orders/construction_dates.py:_COUNT_WORDS",
+        "foms/services/orders/construction_dates.py:split_date_text",
+        "foms/services/orders/construction_dates.py:all_construction_dates",
+        "foms/services/orders/construction_dates.py:remaining_construction_dates",
+        "foms/services/orders/construction_dates.py:short_date_label",
+        "foms/services/orders/construction_dates.py:remaining_construction_note",
+        "foms/services/orders/construction_dates.py:_split_remaining_dates",
+        "foms/services/orders/construction_dates.py:attach_remaining_construction_notes",
+        "foms/services/orders/construction_dates.py:production_split_note",
+        "foms/services/orders/construction_dates.py:pick_nearest_date"
+      ]
+    },
+    "foms/areas/order_rules/service/construction_schedule.py": {
+      "about": "시공일을 저장한다.",
+      "from": [
+        "foms/services/orders/construction_schedule.py:TIME_CHOICES",
+        "foms/services/orders/construction_schedule.py:ScheduleInputError",
+        "foms/services/orders/construction_schedule.py:ScheduleWrite",
+        "foms/services/orders/construction_schedule.py:_construction",
+        "foms/services/orders/construction_schedule.py:DATE_JOIN",
+        "foms/services/orders/construction_schedule.py:FROM_DATE_MISSING_MESSAGE",
+        "foms/services/orders/construction_schedule.py:_remaining_days",
+        "foms/services/orders/construction_schedule.py:_text_order_days",
+        "foms/services/orders/construction_schedule.py:first_order_date",
+        "foms/services/orders/construction_schedule.py:nearest_order_date",
+        "foms/services/orders/construction_schedule.py:visit_order_date",
+        "foms/services/orders/construction_schedule.py:one_day_move_applies",
+        "foms/services/orders/construction_schedule.py:sync_items_for_whole_write",
+        "foms/services/orders/construction_schedule.py:_replace_day",
+        "foms/services/orders/construction_schedule.py:_date_lists",
+        "foms/services/orders/construction_schedule.py:move_construction_date",
+        "foms/services/orders/construction_schedule.py:move_preview_day",
+        "foms/services/orders/construction_schedule.py:move_landed",
+        "foms/services/orders/construction_schedule.py:move_first_date_for_field",
+        "foms/services/orders/construction_schedule.py:reschedule_text_after_fail",
+        "foms/services/orders/construction_schedule.py:validate_schedule_input",
+        "foms/services/orders/construction_schedule.py:write_construction_schedule",
+        "foms/services/orders/construction_schedule.py:finalize_schedule_notifications",
+        "foms/services/orders/construction_schedule.py:ScheduleConflict",
+        "foms/services/orders/construction_schedule.py:confirm_partner_request",
+        "foms/services/orders/construction_schedule.py:revert_to_partner_request"
+      ]
+    },
+    "foms/areas/order_rules/service/construction_note.py": {
+      "about": "주문 메모에 시공 메모 한 줄을 더한다.",
+      "from": [
+        "foms/services/orders/construction_note.py:NOTE_KEY",
+        "foms/services/orders/construction_note.py:NOTE_LIMIT",
+        "foms/services/orders/construction_note.py:NOTE_SCOPE",
+        "foms/services/orders/construction_note.py:_TEXT_NOTES",
+        "foms/services/orders/construction_note.py:NoteInputError",
+        "foms/services/orders/construction_note.py:NoteWrite",
+        "foms/services/orders/construction_note.py:clean_note_line",
+        "foms/services/orders/construction_note.py:notes_block",
+        "foms/services/orders/construction_note.py:note_lines",
+        "foms/services/orders/construction_note.py:note_problem",
+        "foms/services/orders/construction_note.py:_alert_drawing_team",
+        "foms/services/orders/construction_note.py:_apply",
+        "foms/services/orders/construction_note.py:add_construction_note",
+        "foms/services/orders/construction_note.py:finalize_note_notifications"
+      ]
+    },
+    "foms/areas/order_rules/service/construction_type.py": {
+      "about": "시공 종류의 이름.",
+      "from": [
+        "foms/services/orders/construction_type.py:REGIONAL_CONSTRUCTION_TYPES",
+        "foms/services/orders/construction_type.py:normalize_regional_construction_type",
+        "foms/services/orders/construction_type.py:PARTNER_CONSTRUCTION_TYPE",
+        "foms/services/orders/construction_type.py:partner_load_date"
+      ]
+    },
+    "foms/areas/order_rules/service/construction_time_mirror.py": {
+      "about": "시공 시간을 주문 칸에 맞춰 적는다.",
+      "from": [
+        "foms/services/orders/construction_time_mirror.py:_times",
+        "foms/services/orders/construction_time_mirror.py:mirrored_construction_time",
+        "foms/services/orders/construction_time_mirror.py:mirror_construction_time"
+      ]
+    },
+    "foms/areas/order_rules/service/construction_visit.py": {
+      "about": "제품별로 나눠 시공하는 집인지 가린다.",
+      "from": [
+        "foms/services/orders/construction_visit.py:PARTIAL_VISIT_NOTE_PREFIX",
+        "foms/services/orders/construction_visit.py:VISITED_STATUS",
+        "foms/services/orders/construction_visit.py:_PRODUCTION_STAGES",
+        "foms/services/orders/construction_visit.py:split_flow_active",
+        "foms/services/orders/construction_visit.py:split_production_start_allowed",
+        "foms/services/orders/construction_visit.py:names_for_uids",
+        "foms/services/orders/construction_visit.py:remaining_dates_after",
+        "foms/services/orders/construction_visit.py:remaining_entries",
+        "foms/services/orders/construction_visit.py:done_entries",
+        "foms/services/orders/construction_visit.py:partial_visit_note"
+      ]
+    },
+    "foms/areas/order_rules/service/item_construction_done.py": {
+      "about": "제품마다 시공이 끝났는지 읽고 적는다.",
+      "from": [
+        "foms/services/orders/item_construction_done.py:DONE_KEY",
+        "foms/services/orders/item_construction_done.py:SOURCE_VISIT",
+        "foms/services/orders/item_construction_done.py:SOURCE_ADMIN_OVERRIDE",
+        "foms/services/orders/item_construction_done.py:_NAME_KEYS",
+        "foms/services/orders/item_construction_done.py:ItemLine",
+        "foms/services/orders/item_construction_done.py:_sd",
+        "foms/services/orders/item_construction_done.py:_raw_items",
+        "foms/services/orders/item_construction_done.py:order_construction_dates",
+        "foms/services/orders/item_construction_done.py:done_map",
+        "foms/services/orders/item_construction_done.py:_item_name",
+        "foms/services/orders/item_construction_done.py:item_lines",
+        "foms/services/orders/item_construction_done.py:has_done_marks",
+        "foms/services/orders/item_construction_done.py:is_split_order",
+        "foms/services/orders/item_construction_done.py:remaining_lines",
+        "foms/services/orders/item_construction_done.py:is_partial_open",
+        "foms/services/orders/item_construction_done.py:remaining_summary",
+        "foms/services/orders/item_construction_done.py:blocked_message",
+        "foms/services/orders/item_construction_done.py:visit_candidates",
+        "foms/services/orders/item_construction_done.py:apply_done_marks",
+        "foms/services/orders/item_construction_done.py:remove_done_mark"
+      ]
+    },
+    "foms/areas/order_rules/service/item_construction_view.py": {
+      "about": "제품마다의 시공 끝 표시를 화면에 보일 꼴로 만든다.",
+      "from": [
+        "foms/services/orders/item_construction_view.py:FAIL_NOTE_PREFIX",
+        "foms/services/orders/item_construction_view.py:_START_NOTE",
+        "foms/services/orders/item_construction_view.py:PRODUCTION_STAGE_CODES",
+        "foms/services/orders/item_construction_view.py:_UNDO_MAIN_STAGES",
+        "foms/services/orders/item_construction_view.py:UNDO_POLICY_NAME",
+        "foms/services/orders/item_construction_view.py:SPLIT_PRODUCTION_STAGE_TEXT",
+        "foms/services/orders/item_construction_view.py:SPLIT_PRODUCTION_NOTE",
+        "foms/services/orders/item_construction_view.py:_sd",
+        "foms/services/orders/item_construction_view.py:_label",
+        "foms/services/orders/item_construction_view.py:_last_note_indexes",
+        "foms/services/orders/item_construction_view.py:partial_visit_closed",
+        "foms/services/orders/item_construction_view.py:visit_open",
+        "foms/services/orders/item_construction_view.py:_remaining_dates_text",
+        "foms/services/orders/item_construction_view.py:partial_board_label",
+        "foms/services/orders/item_construction_view.py:done_item_uids",
+        "foms/services/orders/item_construction_view.py:_is_production",
+        "foms/services/orders/item_construction_view.py:production_split_listed",
+        "foms/services/orders/item_construction_view.py:split_production_candidate_ids",
+        "foms/services/orders/item_construction_view.py:VISIT_DAY_LOOKBACK_DAYS",
+        "foms/services/orders/item_construction_view.py:visit_day",
+        "foms/services/orders/item_construction_view.py:split_production_note",
+        "foms/services/orders/item_construction_view.py:annotate_split_rows",
+        "foms/services/orders/item_construction_view.py:user_may_undo_item_done",
+        "foms/services/orders/item_construction_view.py:order_item_done_view"
+      ]
+    },
+    "foms/areas/order_rules/service/items_construction_gate.py": {
+      "about": "시공이 남은 제품이 있으면 단계를 넘기지 못하게 막는다.",
+      "from": [
+        "foms/services/orders/items_construction_gate.py:ITEMS_CONSTRUCTION_OPEN",
+        "foms/services/orders/items_construction_gate.py:CLOSING_STAGES",
+        "foms/services/orders/items_construction_gate.py:ItemsConstructionOpen",
+        "foms/services/orders/items_construction_gate.py:closing_stage_code",
+        "foms/services/orders/items_construction_gate.py:items_gate_blocks",
+        "foms/services/orders/items_construction_gate.py:items_gate_message",
+        "foms/services/orders/items_construction_gate.py:order_stage",
+        "foms/services/orders/items_construction_gate.py:items_gate_blocks_locked",
+        "foms/services/orders/items_construction_gate.py:items_open_error",
+        "foms/services/orders/items_construction_gate.py:_body",
+        "foms/services/orders/items_construction_gate.py:items_open_body",
+        "foms/services/orders/items_construction_gate.py:items_open_response",
+        "foms/services/orders/items_construction_gate.py:items_open_bulk_body",
+        "foms/services/orders/items_construction_gate.py:close_remaining_items"
+      ]
+    },
+    "foms/areas/order_rules/service/construction_finish.py": {
+      "about": "시공 완료 처리.",
+      "from": [
+        "foms/services/orders/construction_finish_service.py:POLICY_CONSTRUCTION_COMPLETE",
+        "foms/services/orders/construction_finish_service.py:CLOSABLE_STAGES",
+        "foms/services/orders/construction_finish_service.py:OPEN_AS_STATUSES",
+        "foms/services/orders/construction_finish_service.py:FINISH_GATE_MESSAGES",
+        "foms/services/orders/construction_finish_service.py:finish_gate_code",
+        "foms/services/orders/construction_finish_service.py:finish_gate_response",
+        "foms/services/orders/construction_finish_service.py:can_close_main_flow",
+        "foms/services/orders/construction_finish_service.py:asks_finish_on_as_register",
+        "foms/services/orders/construction_finish_service.py:close_main_flow",
+        "foms/services/orders/construction_finish_service.py:AS_REGISTER_CLOSE_NOTE",
+        "foms/services/orders/construction_finish_service.py:close_before_as_register"
+      ]
+    },
+    "foms/areas/order_rules/service/cs_complete.py": {
+      "about": "시공 뒤 완료 단계로 넘기는 규칙.",
+      "from": [
+        "foms/services/orders/cs_complete_service.py:POLICY_CS_COMPLETE",
+        "foms/services/orders/cs_complete_service.py:POLICY_REGIONAL_COMPLETE",
+        "foms/services/orders/cs_complete_service.py:CS_STAGES",
+        "foms/services/orders/cs_complete_service.py:_GATE_MESSAGES",
+        "foms/services/orders/cs_complete_service.py:scope_hash",
+        "foms/services/orders/cs_complete_service.py:request_hash",
+        "foms/services/orders/cs_complete_service.py:_cs_quest_missing_teams",
+        "foms/services/orders/cs_complete_service.py:cs_gate_code",
+        "foms/services/orders/cs_complete_service.py:_cs_gate_block",
+        "foms/services/orders/cs_complete_service.py:_apply_cs_complete_side_effects",
+        "foms/services/orders/cs_complete_service.py:apply_cs_complete_side_effects",
+        "foms/services/orders/cs_complete_service.py:transition_error_response",
+        "foms/services/orders/cs_complete_service.py:cs_complete_replay",
+        "foms/services/orders/cs_complete_service.py:_completion_gate",
+        "foms/services/orders/cs_complete_service.py:_close_logistics_on_complete",
+        "foms/services/orders/cs_complete_service.py:close_logistics_on_complete",
+        "foms/services/orders/cs_complete_service.py:_validate_regional_replay",
+        "foms/services/orders/cs_complete_service.py:complete_order_as_cs"
+      ]
+    },
+    "foms/areas/order_rules/service/quest_display.py": {
+      "about": "지금 단계의 할 일과 승인 상태를 화면에 보일 꼴로 만든다.",
+      "from": [
+        "foms/services/erp_quest_display.py:logger",
+        "foms/services/erp_quest_display.py:ACTIVE_QUEST_STATUSES",
+        "foms/services/erp_quest_display.py:_stage_aliases",
+        "foms/services/erp_quest_display.py:resolve_current_quest",
+        "foms/services/erp_quest_display.py:_apply_lahom_cs_override",
+        "foms/services/erp_quest_display.py:_compute_approval_state",
+        "foms/services/erp_quest_display.py:_assignee_display_names",
+        "foms/services/erp_quest_display.py:_join_display_names",
+        "foms/services/erp_quest_display.py:resolve_order_role_assignees",
+        "foms/services/erp_quest_display.py:_compute_can_assignee_approve",
+        "foms/services/erp_quest_display.py:build_current_quest_payload",
+        "foms/services/erp_quest_display.py:assignee_user_ids_from_sd",
+        "foms/services/erp_quest_display.py:_user_id_name_map",
+        "foms/services/erp_quest_display.py:load_assignee_user_map",
+        "foms/services/erp_quest_display.py:load_assignee_user_map_batch"
+      ]
+    },
+    "foms/areas/order_rules/service/quest_policy.py": {
+      "about": "단계마다의 할 일 틀과 승인할 팀.",
+      "from": [
+        "foms/services/orders/erp_policy_quests.py:ASSIGNEE_MISSING_TOKEN",
+        "foms/services/orders/erp_policy_quests.py:get_quest_template_for_stage",
+        "foms/services/orders/erp_policy_quests.py:get_required_approval_teams_for_stage",
+        "foms/services/orders/erp_policy_quests.py:get_next_stage_for_completed_quest",
+        "foms/services/orders/erp_policy_quests.py:check_quest_approvals_complete",
+        "foms/services/orders/erp_policy_quests.py:LAHOM_CS_OWNER_STAGES",
+        "foms/services/orders/erp_policy_quests.py:resolve_required_approval_teams",
+        "foms/services/orders/erp_policy_quests.py:cs_owns_orderer_stages",
+        "foms/services/orders/erp_policy_quests.py:create_quest_from_template"
+      ]
+    },
+    "foms/areas/order_rules/service/quest_approve_authz.py": {
+      "about": "누가 승인할 수 있는지 가린다.",
+      "from": [
+        "foms/services/orders/quest_approve_authz.py:QUEST_APPROVE_ROLES",
+        "foms/services/orders/quest_approve_authz.py:_int_or_none",
+        "foms/services/orders/quest_approve_authz.py:find_stage_quest",
+        "foms/services/orders/quest_approve_authz.py:required_teams_for_stage",
+        "foms/services/orders/quest_approve_authz.py:actor_teams_for",
+        "foms/services/orders/quest_approve_authz.py:quest_approve_allowed",
+        "foms/services/orders/quest_approve_authz.py:approvable_teams_for",
+        "foms/services/orders/quest_approve_authz.py:display_team_axes",
+        "foms/services/orders/quest_approve_authz.py:authorize_quest_approve",
+        "foms/services/orders/quest_approve_authz.py:_slot_approved",
+        "foms/services/orders/quest_approve_authz.py:approval_slot_team"
+      ]
+    },
+    "foms/areas/order_rules/service/quest_approve_cta.py": {
+      "about": "승인 단추를 보일지 가린다.",
+      "from": [
+        "foms/services/orders/quest_approve_cta.py:_QUEST_TASK_LABELS",
+        "foms/services/orders/quest_approve_cta.py:_QUEST_APPROVE_CONFIRM_HEADS",
+        "foms/services/orders/quest_approve_cta.py:_APPROVE_COMPLETES_STAGE",
+        "foms/services/orders/quest_approve_cta.py:_done_label",
+        "foms/services/orders/quest_approve_cta.py:display_quest_title",
+        "foms/services/orders/quest_approve_cta.py:_order_confirm_context",
+        "foms/services/orders/quest_approve_cta.py:approve_blocked_for",
+        "foms/services/orders/quest_approve_cta.py:build_approve_cta"
+      ]
+    },
+    "foms/areas/order_rules/service/quest_transition.py": {
+      "about": "할 일이 끝나면 다음 단계로 넘긴다.",
+      "from": [
+        "foms/services/orders/quest_transition_service.py:StandaloneStageAdvanceError",
+        "foms/services/orders/quest_transition_service.py:QuestIncompleteError",
+        "foms/services/orders/quest_transition_service.py:OrderNotFoundError",
+        "foms/services/orders/quest_transition_service.py:_STAGE_ADVANCE",
+        "foms/services/orders/quest_transition_service.py:_COMMAND_REQUIRED_STAGES",
+        "foms/services/orders/quest_transition_service.py:stage_advance_target",
+        "foms/services/orders/quest_transition_service.py:is_command_required_stage",
+        "foms/services/orders/quest_transition_service.py:_find_stage_quest",
+        "foms/services/orders/quest_transition_service.py:find_stage_quest_for_approve",
+        "foms/services/orders/quest_transition_service.py:_stage_quest_complete",
+        "foms/services/orders/quest_transition_service.py:_append_next_stage_quest",
+        "foms/services/orders/quest_transition_service.py:advance_stage_on_quest_completion"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db",
+    "foms.web.auth:login_required": "foms.core.auth:login_required"
+  },
+  "lift_imports": true,
+  "drop_decorators": [
+    "order_pages_bp.route",
+    "order_edit_bp.route",
+    "order_trash_bp.route",
+    "orders_bp.route",
+    "erp_orders_structured_bp.route",
+    "erp_order_draft_bp.route",
+    "erp_order_draft_send_bp.route",
+    "erp_orders_blueprint_bp.route",
+    "erp_actions_api_bp.route",
+    "erp_dashboard_bp.route",
+    "events_bp.route",
+    "foms_fragment_bp.route",
+    "storage_dashboard_bp.route",
+    "quest_bp.route",
+    "erp_orders_cs_bp.route"
+  ]
+}

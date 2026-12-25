@@ -1,0 +1,126 @@
+{
+  "moves": {
+    "foms/areas/drawing_confirm/service/remove_one.py": {
+      "about": "확정 도면 한 장 빼기의 규칙.",
+      "from": [
+        "foms/services/orders/drawing_remove_one.py:*"
+      ]
+    },
+    "foms/areas/drawing_confirm/service/customer_send.py": {
+      "about": "고객에게 도면 보내기의 규칙.",
+      "from": [
+        "foms/services/orders/drawing_customer_send.py:*"
+      ]
+    },
+    "foms/areas/drawing_confirm/service/customer_send_bar.py": {
+      "about": "고객에게 보내기 줄의 규칙.",
+      "from": [
+        "foms/services/orders/drawing_customer_send_bar.py:*"
+      ]
+    },
+    "foms/areas/drawing_confirm/service/customer_send_view.py": {
+      "about": "고객에게 보내기 창에 보일 값의 규칙.",
+      "from": [
+        "foms/services/orders/drawing_customer_send_view.py:*"
+      ]
+    },
+    "foms/areas/drawing_confirm/service/customer_sent_state.py": {
+      "about": "고객에게 보낸 상태의 규칙.",
+      "from": [
+        "foms/services/orders/drawing_customer_sent_state.py:FALLBACK_SMS_LABEL",
+        "foms/services/orders/drawing_customer_sent_state.py:_CHANNEL_LABELS",
+        "foms/services/orders/drawing_customer_sent_state.py:_SEND_EVENT_TYPES",
+        "foms/services/orders/drawing_customer_sent_state.py:_DRAWING_KINDS",
+        "foms/services/orders/drawing_customer_sent_state.py:_EVENT_LIMIT",
+        "foms/services/orders/drawing_customer_sent_state.py:_TOKEN_LIMIT",
+        "foms/services/orders/drawing_customer_sent_state.py:_LEGACY_PAIR_WINDOW",
+        "foms/services/orders/drawing_customer_sent_state.py:Send",
+        "foms/services/orders/drawing_customer_sent_state.py:SentState",
+        "foms/services/orders/drawing_customer_sent_state.py:load_send_records",
+        "foms/services/orders/drawing_customer_sent_state.py:_int_or_none",
+        "foms/services/orders/drawing_customer_sent_state.py:_link_ids",
+        "foms/services/orders/drawing_customer_sent_state.py:_sends",
+        "foms/services/orders/drawing_customer_sent_state.py:_attempt_state",
+        "foms/services/orders/drawing_customer_sent_state.py:_round_transfer_times",
+        "foms/services/orders/drawing_customer_sent_state.py:in_window",
+        "foms/services/orders/drawing_customer_sent_state.py:_earlier_send",
+        "foms/services/orders/drawing_customer_sent_state.py:_link_only_tokens",
+        "foms/services/orders/drawing_customer_sent_state.py:_last_viewed",
+        "foms/services/orders/drawing_customer_sent_state.py:read_sent_state"
+      ]
+    },
+    "foms/areas/drawing_confirm/queries/customer_sent_state.py": {
+      "about": "고객에게 보낸 상태에 쓸 자료를 DB 에서 읽는다.",
+      "from": [
+        "foms/services/orders/drawing_customer_sent_state.py:_latest_per_order"
+      ]
+    },
+    "foms/areas/drawing_confirm/service/partial_view.py": {
+      "about": "제품별 확정 표시의 규칙.",
+      "from": [
+        "foms/services/orders/drawing_confirm_partial_view.py:*"
+      ]
+    },
+    "foms/areas/drawing_confirm/service/handover_view.py": {
+      "about": "도면 넘기기 표시의 규칙.",
+      "from": [
+        "foms/services/orders/drawing_handover_view.py:*"
+      ]
+    },
+    "foms/areas/drawing_confirm/service/remove.py": {
+      "about": "확정 도면 한 장 빼기의 규칙.",
+      "from": [
+        "foms/api/drawing/erp_orders_drawing_remove.py:_hashes"
+      ]
+    },
+    "foms/areas/drawing_confirm/queries/remove.py": {
+      "about": "확정 도면 한 장 빼기에 쓸 자료를 DB 에서 읽는다.",
+      "from": [
+        "foms/api/drawing/erp_orders_drawing_remove.py:_release_wizard_storage"
+      ]
+    },
+    "foms/areas/drawing_confirm/routes/remove.py": {
+      "about": "확정 도면 한 장 빼기의 주소.",
+      "from": [
+        "foms/api/drawing/erp_orders_drawing_remove.py:api_drawing_remove_one"
+      ]
+    },
+    "foms/areas/drawing_confirm/routes/item_cancel.py": {
+      "about": "제품 취소의 주소.",
+      "from": [
+        "foms/api/drawing/erp_orders_item_cancel.py:ITEM_CANCEL_POLICY_ID",
+        "foms/api/drawing/erp_orders_item_cancel.py:api_order_item_cancel_after_confirm"
+      ]
+    },
+    "foms/areas/drawing_confirm/service/item_cancel.py": {
+      "about": "제품 취소의 규칙.",
+      "from": [
+        "foms/api/drawing/erp_orders_item_cancel.py:_cancelled_item_names",
+        "foms/api/drawing/erp_orders_item_cancel.py:_audit",
+        "foms/api/drawing/erp_orders_item_cancel.py:_hashes"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db",
+    "foms.web.auth:login_required": "foms.core.auth:login_required"
+  },
+  "lift_imports": true,
+  "drop_decorators": [
+    "drawing_agent_bp.route",
+    "drawing_as_search_bp.route",
+    "drawing_request_drawer_bp.route",
+    "erp_drawing_workbench_bp.route",
+    "erp_orders_as_drawing_bp.route",
+    "erp_orders_as_drawing_files_bp.route",
+    "erp_orders_draftsman_bp.route",
+    "erp_orders_drawing_bp.route",
+    "erp_orders_drawing_fix_bp.route",
+    "erp_orders_drawing_remove_bp.route",
+    "erp_orders_drawing_wizard_bp.route",
+    "erp_orders_final_pen_bp.route",
+    "erp_orders_item_cancel_bp.route",
+    "erp_orders_revision_bp.route",
+    "erp_orders_sheet_factory_bp.route"
+  ]
+}

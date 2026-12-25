@@ -1,0 +1,14 @@
+{
+  "moves": {
+    "foms/core/time_kst.py": {
+      "about": "한국 시간과 DB 에 적는 시간을 서로 바꾼다.",
+      "from": [
+        "foms/services/datetime_kst.py:*"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db"
+  },
+  "lift_imports": true
+}

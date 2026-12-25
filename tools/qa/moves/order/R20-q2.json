@@ -1,0 +1,66 @@
+{
+  "moves": {
+    "foms/areas/order_quest/routes/api.py": {
+      "about": "단계 할 일을 읽고 만들고 승인하는 주소.",
+      "from": [
+        "foms/api/quest.py:api_order_quest_get",
+        "foms/api/quest.py:api_order_quest_create",
+        "foms/api/quest.py:api_order_quest_approve",
+        "foms/api/quest.py:api_order_quest_update_status"
+      ]
+    },
+    "foms/areas/order_quest/service/approve.py": {
+      "about": "승인 한 번을 처리한다.",
+      "from": [
+        "foms/api/quest.py:approve_quest_from_payload"
+      ]
+    },
+    "foms/areas/order_quest/service/approve_steps.py": {
+      "about": "승인 뒤에 이어지는 일(단계 넘기기 · 알림 닫기 · 승인 적기).",
+      "from": [
+        "foms/api/quest.py:_audit_quest",
+        "foms/api/quest.py:_COMMAND_REQUIRED_STAGES",
+        "foms/api/quest.py:_QUEST_APPROVE_COMMAND",
+        "foms/api/quest.py:_MEASURE_DONE_FIELD",
+        "foms/api/quest.py:_has_measurement_checklist",
+        "foms/api/quest.py:_idempotency_key",
+        "foms/api/quest.py:_scope_hash",
+        "foms/api/quest.py:_request_hash",
+        "foms/api/quest.py:_already_transitioned_into",
+        "foms/api/quest.py:_complete_cs_after_approve",
+        "foms/api/quest.py:_CS_COMPLETE_BLOCK_MESSAGES",
+        "foms/api/quest.py:_transition_error_response",
+        "foms/api/quest.py:_advance_after_approve",
+        "foms/api/quest.py:_handed_alert_rows",
+        "foms/api/quest.py:_finalize_handed_alert",
+        "foms/api/quest.py:_record_assignee_approval",
+        "foms/api/quest.py:_record_team_approval",
+        "foms/api/quest.py:_complete_quest_record",
+        "foms/api/quest.py:_mark_measure_done_after_approve",
+        "foms/api/quest.py:_approved_next_stage_name"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db",
+    "foms.web.auth:login_required": "foms.core.auth:login_required"
+  },
+  "lift_imports": true,
+  "drop_decorators": [
+    "order_pages_bp.route",
+    "order_edit_bp.route",
+    "order_trash_bp.route",
+    "orders_bp.route",
+    "erp_orders_structured_bp.route",
+    "erp_order_draft_bp.route",
+    "erp_order_draft_send_bp.route",
+    "erp_orders_blueprint_bp.route",
+    "erp_actions_api_bp.route",
+    "erp_dashboard_bp.route",
+    "events_bp.route",
+    "foms_fragment_bp.route",
+    "storage_dashboard_bp.route",
+    "quest_bp.route",
+    "erp_orders_cs_bp.route"
+  ]
+}

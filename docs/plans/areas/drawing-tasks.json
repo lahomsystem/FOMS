@@ -1,0 +1,2033 @@
+{
+ "area": "drawing",
+ "switches": [
+  "drawing_agent",
+  "drawing_pen",
+  "drawing_as",
+  "drawing_fix",
+  "drawing_wizard",
+  "drawing_handoff",
+  "drawing_confirm",
+  "drawing_workbench",
+  "drawing_detail"
+ ],
+ "tasks": [
+  {
+   "id": "R19-a1",
+   "title": "경계를 도구에 옮긴다: tools/qa/areas.py 의 도면 규칙이 request · open_ 글자에 걸려 남의 파일 73개를 데려오는 것을 고치고, 새 폴더 열 줄(drawing_base 와 스위치 아홉)을 더하고, 11번 목록의 AI 도면팀원 넷을 도면으로 가져온다",
+   "depends": [],
+   "old_lines": 0,
+   "by_hand": 80,
+   "old_files": [
+    "tools/qa/areas.py"
+   ],
+   "new_files": [],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "python -X utf8 tools/qa/areas.py --list 가 docs/plans/areas/drawing-boundary.tsv 와 같다",
+    "python -X utf8 tools/qa/clean_area.py drawing_base 가 없는 구역이라고 하지 않는다"
+   ],
+   "watch": [
+    "areas.py 는 모든 구역이 함께 고치는 파일이다. 총괄이 구역마다의 줄을 모아 한 번에 넣는다",
+    "새 폴더 이름을 drawing 으로 짓지 않는다(옛 templates/drawing 이 새 구역으로 세어진다)"
+   ]
+  },
+  {
+   "id": "R19-p1",
+   "title": "준비물과 장면: 도면 단계마다의 주문(도면 대기 · 작업 중 · 전달 · 고객 확인 · 확정 · 수정 요청 · 다시 전달), 마법사 저장 값이 든 주문(옛 틀 · 새 틀 · 임시본 있음), AS 도면, 고치기 요청, 공장이 둘인 주문, 한 장 빠진 주문, 취소된 제품, 담당 없는 주문, 프리랜서 영업. 바깥으로 나가는 길(채널톡 · 폰 알림 · 파일 삭제 예약 · 저장소 · 실시간 신호 · 공유 문자와 알림톡 · 바깥 스크립트 받기)을 막고 부른 횟수를 세는 자리를 만든다",
+   "depends": [
+    "R19-a1",
+    "바탕: 바깥 막기 스위치(11번 구역의 바탕에 더할 것과 같은 것)"
+   ],
+   "old_lines": 0,
+   "by_hand": 900,
+   "old_files": [],
+   "new_files": [
+    "tools/qa/fixtures/drawing.py",
+    "tools/qa/scenarios/drawing_*.json(덩이마다)",
+    "tools/qa/behave/drawing_*/(화면 누르기 장면)"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "옛 대 옛으로 before_after.py · side_by_side.py 다른 것 0(준비물이 흔들리지 않는다)",
+    "장면을 다 돌린 뒤 바깥 막기 자리에 진짜로 나간 횟수 0",
+    "docs/plans/areas/drawing.md 의 주소 68개 가운데 도면 것 58개마다 장면이 하나 이상 붙었다"
+   ],
+   "watch": [
+    "실제 고객 · 직원 이름을 준비물에 쓰지 않는다",
+    "30일 동안 한 번도 안 쓰인 주소(전달 취소 · 한꺼번에 담당 지정 · 노트 화면)도 장면을 만든다",
+    "마법사 저장 값은 운영 값의 모양을 본떠 만든다(키 차례까지)"
+   ]
+  },
+  {
+   "id": "R19-p2",
+   "title": "시험 표: 덩이마다 견주기 표(tools/qa/profiles/drawing_<덩이>.py)와 시험 목록(tools/qa/test_lists/drawing_<덩이>.txt)을 쓰고, 시험이 옛 모듈 길을 글자로 적은 67곳(get_storage · perform_drawing_transfer · execute_single_order_write 바꿔 끼우기)을 표로 만든다",
+   "depends": [
+    "R19-a1"
+   ],
+   "old_lines": 0,
+   "by_hand": 500,
+   "old_files": [],
+   "new_files": [
+    "tools/qa/profiles/drawing_agent.py",
+    "tools/qa/profiles/drawing_pen.py",
+    "tools/qa/profiles/drawing_as.py",
+    "tools/qa/profiles/drawing_fix.py",
+    "tools/qa/profiles/drawing_wizard.py",
+    "tools/qa/profiles/drawing_handoff.py",
+    "tools/qa/profiles/drawing_confirm.py",
+    "tools/qa/profiles/drawing_workbench.py",
+    "tools/qa/profiles/drawing_detail.py",
+    "tools/qa/test_lists/drawing_agent.txt",
+    "tools/qa/test_lists/drawing_pen.txt",
+    "tools/qa/test_lists/drawing_as.txt",
+    "tools/qa/test_lists/drawing_fix.txt",
+    "tools/qa/test_lists/drawing_wizard.txt",
+    "tools/qa/test_lists/drawing_handoff.txt",
+    "tools/qa/test_lists/drawing_confirm.txt",
+    "tools/qa/test_lists/drawing_workbench.txt",
+    "tools/qa/test_lists/drawing_detail.txt"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "옛 코드로 목록의 시험이 모두 초록",
+    "python -X utf8 tools/qa/area_profiles.py 가 아홉 표를 읽는다"
+   ],
+   "watch": [
+    "시험이 글자로 바꿔 끼우는 옛 길은 지우는 창까지 살아 있어야 한다",
+    "생산 시험 묶음과 겹치는 도면 시험은 생산 창과 나눈다"
+   ]
+  },
+  {
+   "id": "R19-c0",
+   "title": "빈 틀과 등록: foms/areas/drawing_base 와 덩이 아홉의 빈 패키지(routes · service · queries · schemas), frontend/drawing_* 엔트리, foms/platform/new_areas.py 에 스위치 아홉 등록(모두 old 로 시작), 새 템플릿을 데우는 목록과 주문 문서 쓰기 허용 목록에 올릴 자리 마련",
+   "depends": [
+    "R19-a1",
+    "바탕: docs/plans/areas/drawing-needs.tsv 의 주문 문서 잠그고 고치기 · 정책 이름 붙은 쓰기 문 · 접근 기록 · 켬끔 값 읽기 · 폰 알림 넣기 · 실시간 신호 · 파일 삭제 예약 · 저장소(없는 동안은 옛 자리에서 그대로 부른다)"
+   ],
+   "old_lines": 0,
+   "by_hand": 200,
+   "old_files": [],
+   "new_files": [
+    "foms/areas/drawing_base/__init__.py",
+    "foms/areas/drawing_agent/__init__.py",
+    "foms/areas/drawing_pen/__init__.py",
+    "foms/areas/drawing_as/__init__.py",
+    "foms/areas/drawing_fix/__init__.py",
+    "foms/areas/drawing_wizard/__init__.py",
+    "foms/areas/drawing_handoff/__init__.py",
+    "foms/areas/drawing_confirm/__init__.py",
+    "foms/areas/drawing_workbench/__init__.py",
+    "foms/areas/drawing_detail/__init__.py",
+    "frontend/drawing_base/main.ts"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "python -c \"import app; print('APP_OK')\"",
+    "python -X utf8 tools/qa/clean_area.py drawing_base 종료 0",
+    "스위치 아홉이 모두 old 일 때 before_after.py 다른 것 0"
+   ],
+   "watch": [
+    "new_areas.py 는 모든 구역이 함께 고치는 파일이다. 총괄이 모아 넣는다",
+    "스위치 이름은 폴더 이름과 같다. 이미 있는 이름과 겹치지 않는다"
+   ]
+  },
+  {
+   "id": "R19-m0",
+   "title": "파이썬을 도구로 한 번에 옮긴다(표 한 장 R19-m0.json, 새 파일 139개). 손으로는 덩이마다 routes/__init__.py 의 NEW_VIEWS 와 패키지 파일만 쓴다. same_code.py 를 자동 검사로 붙인다",
+   "depends": [
+    "R19-c0"
+   ],
+   "old_lines": 19066,
+   "by_hand": 300,
+   "old_files": [
+    "foms/api/drawing/as_drawing.py",
+    "foms/api/drawing/as_drawing_files.py",
+    "foms/api/drawing/as_search.py",
+    "foms/api/drawing/erp_orders_draftsman.py",
+    "foms/api/drawing/erp_orders_drawing.py",
+    "foms/api/drawing/erp_orders_drawing_fix.py",
+    "foms/api/drawing/erp_orders_drawing_fix_read.py",
+    "foms/api/drawing/erp_orders_drawing_remove.py",
+    "foms/api/drawing/erp_orders_item_cancel.py",
+    "foms/api/drawing/erp_orders_revision.py",
+    "foms/api/drawing/erp_orders_sheet_factory.py",
+    "foms/api/drawing/final_pen.py",
+    "foms/api/drawing/request_drawer.py",
+    "foms/api/drawing/wizard.py",
+    "foms/api/drawing_agent.py",
+    "foms/services/drawing/as_search.py",
+    "foms/services/drawing/receipt_authz.py",
+    "foms/services/drawing/request_drawer.py",
+    "foms/services/drawing/request_drawer_as.py",
+    "foms/services/drawing/request_drawer_rows.py",
+    "foms/services/drawing/sales_side_rights.py",
+    "foms/services/drawing/tablet_pc_same.py",
+    "foms/services/drawing_agent_account.py",
+    "foms/services/drawing_agent_digest.py",
+    "foms/services/drawing_agent_notes.py",
+    "foms/services/drawing_confirm_cleanup.py",
+    "foms/services/drawing_fix_progress.py",
+    "foms/services/drawing_fix_requests_view.py",
+    "foms/services/drawing_wizard_bom_rules.py",
+    "foms/services/drawing_wizard_defaults.py",
+    "foms/services/drawing_wizard_part_memory.py",
+    "foms/services/drawing_wizard_presets.py",
+    "foms/services/drawing_workbench_as_rows.py",
+    "foms/services/drawing_workbench_display.py",
+    "foms/services/drawing_workbench_production.py",
+    "foms/services/drawing_workbench_read_model.py",
+    "foms/services/notifications/drawing_customer_confirmed.py",
+    "foms/services/notifications/drawing_file_removed.py",
+    "foms/services/notifications/drawing_handed_to_production.py",
+    "foms/services/notifications/drawing_notice_target.py",
+    "foms/services/notifications/drawing_order_change.py",
+    "foms/services/orders/as_drawing.py",
+    "foms/services/orders/as_drawing_drafts.py",
+    "foms/services/orders/as_drawing_files.py",
+    "foms/services/orders/as_drawing_notify.py",
+    "foms/services/orders/as_drawing_sent.py",
+    "foms/services/orders/as_drawing_views.py",
+    "foms/services/orders/confirm_drawing_gate.py",
+    "foms/services/orders/drawing_assignee_write.py",
+    "foms/services/orders/drawing_blank_cleanup.py",
+    "foms/services/orders/drawing_blank_sheet.py",
+    "foms/services/orders/drawing_confirm_partial.py",
+    "foms/services/orders/drawing_confirm_partial_view.py",
+    "foms/services/orders/drawing_customer_send.py",
+    "foms/services/orders/drawing_customer_send_bar.py",
+    "foms/services/orders/drawing_customer_send_view.py",
+    "foms/services/orders/drawing_customer_sent_state.py",
+    "foms/services/orders/drawing_factory.py",
+    "foms/services/orders/drawing_factory_items.py",
+    "foms/services/orders/drawing_factory_view.py",
+    "foms/services/orders/drawing_fix.py",
+    "foms/services/orders/drawing_fix_marks.py",
+    "foms/services/orders/drawing_fix_requests.py",
+    "foms/services/orders/drawing_fix_transfer.py",
+    "foms/services/orders/drawing_gate_followups.py",
+    "foms/services/orders/drawing_handover_view.py",
+    "foms/services/orders/drawing_hotfix_factory.py",
+    "foms/services/orders/drawing_key_safety.py",
+    "foms/services/orders/drawing_receipt_command.py",
+    "foms/services/orders/drawing_remove_one.py",
+    "foms/services/orders/drawing_revision_edit.py",
+    "foms/services/orders/drawing_revision_files.py",
+    "foms/services/orders/drawing_revision_source.py",
+    "foms/services/orders/drawing_transfer.py",
+    "foms/services/orders/drawing_transfer_plan.py",
+    "foms/services/orders/drawing_wizard_pending.py",
+    "foms/services/orders/final_drawing_gate.py",
+    "foms/services/orders/final_pen_save.py",
+    "foms/services/orders/item_no_drawing.py",
+    "foms/services/orders/stage_override_drawing.py",
+    "foms/web/drawing/agent_note.py",
+    "foms/web/drawing/tablet_sheet.py",
+    "foms/web/drawing/wizard.py",
+    "foms/web/drawing/workbench.py",
+    "foms/web/drawing/workbench_board.py",
+    "foms/web/drawing/workbench_handover_badge.py"
+   ],
+   "new_files": [
+    "foms/areas/drawing_agent/routes/agent.py",
+    "foms/areas/drawing_agent/routes/note_page.py",
+    "foms/areas/drawing_agent/service/account.py",
+    "foms/areas/drawing_agent/service/digest.py",
+    "foms/areas/drawing_agent/service/note_page.py",
+    "foms/areas/drawing_agent/service/notes.py",
+    "foms/areas/drawing_as/routes/drawing.py",
+    "foms/areas/drawing_as/routes/drawing_files.py",
+    "foms/areas/drawing_as/service/drawing.py",
+    "foms/areas/drawing_as/service/drawing_drafts.py",
+    "foms/areas/drawing_as/service/drawing_files.py",
+    "foms/areas/drawing_as/service/drawing_files_steps.py",
+    "foms/areas/drawing_as/service/drawing_notify.py",
+    "foms/areas/drawing_as/service/drawing_sent.py",
+    "foms/areas/drawing_as/service/drawing_steps.py",
+    "foms/areas/drawing_as/service/drawing_views.py",
+    "foms/areas/drawing_base/queries/confirm_cleanup.py",
+    "foms/areas/drawing_base/queries/order_change_alert.py",
+    "foms/areas/drawing_base/service/confirm_cleanup.py",
+    "foms/areas/drawing_base/service/confirm_drawing_gate.py",
+    "foms/areas/drawing_base/service/confirm_partial.py",
+    "foms/areas/drawing_base/service/factory.py",
+    "foms/areas/drawing_base/service/file_removed.py",
+    "foms/areas/drawing_base/service/final_drawing_gate.py",
+    "foms/areas/drawing_base/service/fix.py",
+    "foms/areas/drawing_base/service/gate_followups.py",
+    "foms/areas/drawing_base/service/handed_to_production.py",
+    "foms/areas/drawing_base/service/item_no_drawing.py",
+    "foms/areas/drawing_base/service/key_safety.py",
+    "foms/areas/drawing_base/service/notice_target.py",
+    "foms/areas/drawing_base/service/order_change_alert.py",
+    "foms/areas/drawing_base/service/order_change_diff.py",
+    "foms/areas/drawing_base/service/order_change_text.py",
+    "foms/areas/drawing_base/service/receipt_authz.py",
+    "foms/areas/drawing_base/service/sales_side_rights.py",
+    "foms/areas/drawing_base/service/stage_override_drawing.py",
+    "foms/areas/drawing_base/service/transfer.py",
+    "foms/areas/drawing_base/service/turn.py",
+    "foms/areas/drawing_confirm/queries/customer_sent_state.py",
+    "foms/areas/drawing_confirm/queries/remove.py",
+    "foms/areas/drawing_confirm/routes/item_cancel.py",
+    "foms/areas/drawing_confirm/routes/receipt.py",
+    "foms/areas/drawing_confirm/routes/remove.py",
+    "foms/areas/drawing_confirm/routes/revision.py",
+    "foms/areas/drawing_confirm/service/customer_confirmed.py",
+    "foms/areas/drawing_confirm/service/customer_send.py",
+    "foms/areas/drawing_confirm/service/customer_send_bar.py",
+    "foms/areas/drawing_confirm/service/customer_send_view.py",
+    "foms/areas/drawing_confirm/service/customer_sent_state.py",
+    "foms/areas/drawing_confirm/service/handover_view.py",
+    "foms/areas/drawing_confirm/service/item_cancel.py",
+    "foms/areas/drawing_confirm/service/partial_view.py",
+    "foms/areas/drawing_confirm/service/receipt.py",
+    "foms/areas/drawing_confirm/service/receipt_command.py",
+    "foms/areas/drawing_confirm/service/remove.py",
+    "foms/areas/drawing_confirm/service/remove_one.py",
+    "foms/areas/drawing_confirm/service/revision.py",
+    "foms/areas/drawing_confirm/service/revision_edit.py",
+    "foms/areas/drawing_confirm/service/revision_files.py",
+    "foms/areas/drawing_confirm/service/revision_source.py",
+    "foms/areas/drawing_detail/queries/detail_page.py",
+    "foms/areas/drawing_detail/routes/detail_page.py",
+    "foms/areas/drawing_detail/service/detail_page.py",
+    "foms/areas/drawing_fix/queries/transfer.py",
+    "foms/areas/drawing_fix/routes/fix.py",
+    "foms/areas/drawing_fix/routes/read.py",
+    "foms/areas/drawing_fix/routes/sheet_factory.py",
+    "foms/areas/drawing_fix/service/factory_items.py",
+    "foms/areas/drawing_fix/service/factory_view.py",
+    "foms/areas/drawing_fix/service/fix.py",
+    "foms/areas/drawing_fix/service/hotfix_factory.py",
+    "foms/areas/drawing_fix/service/marks.py",
+    "foms/areas/drawing_fix/service/progress.py",
+    "foms/areas/drawing_fix/service/read.py",
+    "foms/areas/drawing_fix/service/requests.py",
+    "foms/areas/drawing_fix/service/requests_view.py",
+    "foms/areas/drawing_fix/service/sheet_factory.py",
+    "foms/areas/drawing_fix/service/transfer.py",
+    "foms/areas/drawing_handoff/queries/draftsman.py",
+    "foms/areas/drawing_handoff/routes/cancel_transfer.py",
+    "foms/areas/drawing_handoff/routes/draftsman.py",
+    "foms/areas/drawing_handoff/routes/revision_check.py",
+    "foms/areas/drawing_handoff/routes/transfer.py",
+    "foms/areas/drawing_handoff/service/assignee_write.py",
+    "foms/areas/drawing_handoff/service/transfer.py",
+    "foms/areas/drawing_handoff/service/transfer_hotfix.py",
+    "foms/areas/drawing_handoff/service/transfer_marks.py",
+    "foms/areas/drawing_handoff/service/transfer_plan.py",
+    "foms/areas/drawing_pen/routes/final_pen.py",
+    "foms/areas/drawing_pen/service/final_pen.py",
+    "foms/areas/drawing_pen/service/final_pen_save.py",
+    "foms/areas/drawing_wizard/queries/bom_rules.py",
+    "foms/areas/drawing_wizard/queries/common.py",
+    "foms/areas/drawing_wizard/queries/part_memory.py",
+    "foms/areas/drawing_wizard/queries/pending.py",
+    "foms/areas/drawing_wizard/queries/presets.py",
+    "foms/areas/drawing_wizard/queries/state.py",
+    "foms/areas/drawing_wizard/routes/assets.py",
+    "foms/areas/drawing_wizard/routes/common.py",
+    "foms/areas/drawing_wizard/routes/page.py",
+    "foms/areas/drawing_wizard/routes/pending.py",
+    "foms/areas/drawing_wizard/routes/presets.py",
+    "foms/areas/drawing_wizard/routes/state.py",
+    "foms/areas/drawing_wizard/service/assets.py",
+    "foms/areas/drawing_wizard/service/blank_cleanup.py",
+    "foms/areas/drawing_wizard/service/blank_sheet.py",
+    "foms/areas/drawing_wizard/service/bom_rules.py",
+    "foms/areas/drawing_wizard/service/common.py",
+    "foms/areas/drawing_wizard/service/defaults.py",
+    "foms/areas/drawing_wizard/service/page.py",
+    "foms/areas/drawing_wizard/service/part_memory.py",
+    "foms/areas/drawing_wizard/service/pending.py",
+    "foms/areas/drawing_wizard/service/pending_delete.py",
+    "foms/areas/drawing_wizard/service/pending_versions.py",
+    "foms/areas/drawing_wizard/service/presets.py",
+    "foms/areas/drawing_wizard/service/state.py",
+    "foms/areas/drawing_wizard/service/validate.py",
+    "foms/areas/drawing_workbench/queries/as_rows.py",
+    "foms/areas/drawing_workbench/queries/request_drawer.py",
+    "foms/areas/drawing_workbench/routes/as_search.py",
+    "foms/areas/drawing_workbench/routes/board.py",
+    "foms/areas/drawing_workbench/routes/list_page.py",
+    "foms/areas/drawing_workbench/routes/request_drawer.py",
+    "foms/areas/drawing_workbench/routes/tablet_sheet.py",
+    "foms/areas/drawing_workbench/service/as_rows.py",
+    "foms/areas/drawing_workbench/service/as_search.py",
+    "foms/areas/drawing_workbench/service/board.py",
+    "foms/areas/drawing_workbench/service/display.py",
+    "foms/areas/drawing_workbench/service/handover_badge.py",
+    "foms/areas/drawing_workbench/service/list_filter.py",
+    "foms/areas/drawing_workbench/service/list_rows.py",
+    "foms/areas/drawing_workbench/service/list_status.py",
+    "foms/areas/drawing_workbench/service/production.py",
+    "foms/areas/drawing_workbench/service/read_model.py",
+    "foms/areas/drawing_workbench/service/request_drawer.py",
+    "foms/areas/drawing_workbench/service/request_drawer_as.py",
+    "foms/areas/drawing_workbench/service/request_drawer_rows.py",
+    "foms/areas/drawing_workbench/service/tablet_pc_same.py",
+    "foms/areas/drawing_workbench/service/tablet_sheet.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "python -X utf8 tools/qa/move_code.py tools/qa/moves/drawing/R19-m0.json --write 종료 0(미리 보기는 종료 0 을 확인했다)",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/drawing/R19-m0.json 다름 0",
+    "python -c \"import app; print('APP_OK')\"",
+    "스위치가 모두 old 일 때 지금 시험이 그대로 초록"
+   ],
+   "watch": [
+    "옛 파일은 지우지 않는다(워커 · 밤 작업 · 다른 구역이 옛 자리를 부른다)",
+    "미리 보기가 알려 준 눈으로 볼 것 235줄을 읽는다: 모듈에 담아 둔 값 101 · 옛 자리를 글자로 적은 곳 37 · 읽을 때 도는 줄 3 · 파일 자리에 따라 달라지는 값 10",
+    "요즘 자주 바뀌는 옛 파일(workbench.py · erp_orders_drawing.py · request_drawer_rows.py)은 손보기를 시작하기 바로 앞에 다시 옮긴다"
+   ]
+  },
+  {
+   "id": "R19-b1",
+   "title": "손보기 — 바닥 — 확정 규칙 열 파일: 도구가 옮긴 새 파일 11개에서 손볼 함수 5개를 나눈다 — plan_partial_confirm(72) · apply_partial_confirm(57) · superseded_drawing_keys(26) · _attachment_keys_in_use(24) · _inspect_photo_keys_in_use(14). service 에 남은 DB 읽기 2개를 queries 로 내린다",
+   "depends": [
+    "R19-m0",
+    "R19-p1",
+    "R19-p2"
+   ],
+   "old_lines": 1304,
+   "by_hand": 193,
+   "old_files": [
+    "foms/services/drawing/receipt_authz.py",
+    "foms/services/drawing/sales_side_rights.py",
+    "foms/services/drawing_confirm_cleanup.py",
+    "foms/services/orders/confirm_drawing_gate.py",
+    "foms/services/orders/drawing_confirm_partial.py",
+    "foms/services/orders/drawing_gate_followups.py",
+    "foms/services/orders/drawing_key_safety.py",
+    "foms/services/orders/final_drawing_gate.py",
+    "foms/services/orders/item_no_drawing.py",
+    "foms/services/orders/stage_override_drawing.py"
+   ],
+   "new_files": [
+    "foms/areas/drawing_base/queries/confirm_cleanup.py",
+    "foms/areas/drawing_base/service/confirm_cleanup.py",
+    "foms/areas/drawing_base/service/confirm_drawing_gate.py",
+    "foms/areas/drawing_base/service/confirm_partial.py",
+    "foms/areas/drawing_base/service/final_drawing_gate.py",
+    "foms/areas/drawing_base/service/gate_followups.py",
+    "foms/areas/drawing_base/service/item_no_drawing.py",
+    "foms/areas/drawing_base/service/key_safety.py",
+    "foms/areas/drawing_base/service/receipt_authz.py",
+    "foms/areas/drawing_base/service/sales_side_rights.py",
+    "foms/areas/drawing_base/service/stage_override_drawing.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/clean_area.py drawing_base 에서 이 작업 파일의 걸림 0",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/drawing/R19-m0.json 에서 다름이 이 작업에서 손보는 함수뿐",
+    "나눈 함수마다 옛것과 같은 자료로 답을 견주는 시험이 초록",
+    "before_after.py 로 이 작업 주소의 옛 · 새 답이 다른 것 0",
+    "python -c \"import app; print('APP_OK')\""
+   ],
+   "watch": [
+    "밤 작업(생산으로 자동 넘김)과 생산 · 주문 · 협력사가 옛 자리의 확정 규칙을 계속 부른다. 옛 파일과 새 파일이 한 글자라도 어긋나면 같은 주문을 두 규칙이 다르게 본다",
+    "받아쓰지 않는다. 걸린 함수만 나누고 나머지는 도구가 옮긴 글자 그대로 둔다"
+   ]
+  },
+  {
+   "id": "R19-b2",
+   "title": "손보기 — 바닥 — 공장 고르기 · 고치기 · 전달 기록: 도구가 옮긴 새 파일 3개에서 손볼 함수 1개를 나눈다 — replace_same_sheet_files(60).",
+   "depends": [
+    "R19-m0",
+    "R19-p1",
+    "R19-p2"
+   ],
+   "old_lines": 929,
+   "by_hand": 60,
+   "old_files": [
+    "foms/services/orders/drawing_factory.py",
+    "foms/services/orders/drawing_fix.py",
+    "foms/services/orders/drawing_transfer.py"
+   ],
+   "new_files": [
+    "foms/areas/drawing_base/service/factory.py",
+    "foms/areas/drawing_base/service/fix.py",
+    "foms/areas/drawing_base/service/transfer.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "python -X utf8 tools/qa/clean_area.py drawing_base 에서 이 작업 파일의 걸림 0",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/drawing/R19-m0.json 에서 다름이 이 작업에서 손보는 함수뿐",
+    "나눈 함수마다 옛것과 같은 자료로 답을 견주는 시험이 초록",
+    "before_after.py 로 이 작업 주소의 옛 · 새 답이 다른 것 0",
+    "python -c \"import app; print('APP_OK')\""
+   ],
+   "watch": [
+    "생산이 공장 칩 규칙을 함께 쓴다",
+    "받아쓰지 않는다. 걸린 함수만 나누고 나머지는 도구가 옮긴 글자 그대로 둔다"
+   ]
+  },
+  {
+   "id": "R19-b3",
+   "title": "손보기 — 바닥 — 도면 알림(주문이 바뀜 · 한 장 빠짐 · 생산으로 넘어감): 도구가 옮긴 새 파일 7개에서 손볼 함수 7개를 나눈다 — compute_drawing_relevant_changes(148) · apply_drawing_order_change_alert(116) · _append_item_field_changes(86) · format_value_for_display(55) · finalize_drawing_order_change_alert(41) · format_spec_rows_display(35) 밖에 1개. service 에 남은 DB 읽기 2개를 queries 로 내린다",
+   "depends": [
+    "R19-m0",
+    "R19-p1",
+    "R19-p2"
+   ],
+   "old_lines": 1452,
+   "by_hand": 508,
+   "old_files": [
+    "foms/services/notifications/drawing_file_removed.py",
+    "foms/services/notifications/drawing_handed_to_production.py",
+    "foms/services/notifications/drawing_notice_target.py",
+    "foms/services/notifications/drawing_order_change.py"
+   ],
+   "new_files": [
+    "foms/areas/drawing_base/queries/order_change_alert.py",
+    "foms/areas/drawing_base/service/file_removed.py",
+    "foms/areas/drawing_base/service/handed_to_production.py",
+    "foms/areas/drawing_base/service/notice_target.py",
+    "foms/areas/drawing_base/service/order_change_alert.py",
+    "foms/areas/drawing_base/service/order_change_diff.py",
+    "foms/areas/drawing_base/service/order_change_text.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/clean_area.py drawing_base 에서 이 작업 파일의 걸림 0",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/drawing/R19-m0.json 에서 다름이 이 작업에서 손보는 함수뿐",
+    "나눈 함수마다 옛것과 같은 자료로 답을 견주는 시험이 초록",
+    "before_after.py 로 이 작업 주소의 옛 · 새 답이 다른 것 0",
+    "python -c \"import app; print('APP_OK')\""
+   ],
+   "watch": [
+    "drawing_order_change 를 세 조각으로 가른 자리는 돌고 도는 import 를 풀어 놓은 것이다. 이름을 옮길 때 다시 재 본다",
+    "한 장 빠짐 알림은 채널톡을 직접 부른다. 시험에서는 막는 자리로만 나가게 한다",
+    "알림 글은 한 글자도 바꾸지 않는다",
+    "받아쓰지 않는다. 걸린 함수만 나누고 나머지는 도구가 옮긴 글자 그대로 둔다"
+   ]
+  },
+  {
+   "id": "R19-n1",
+   "title": "손보기 — 도면 그림 판(확정 도면 펜) 서버: 도구가 옮긴 새 파일 3개에서 손볼 함수 1개를 나눈다 — api_order_final_pen_put(58).",
+   "depends": [
+    "R19-m0",
+    "R19-p1",
+    "R19-p2"
+   ],
+   "old_lines": 399,
+   "by_hand": 58,
+   "old_files": [
+    "foms/api/drawing/final_pen.py",
+    "foms/services/orders/final_pen_save.py"
+   ],
+   "new_files": [
+    "foms/areas/drawing_pen/routes/final_pen.py",
+    "foms/areas/drawing_pen/service/final_pen.py",
+    "foms/areas/drawing_pen/service/final_pen_save.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "python -X utf8 tools/qa/clean_area.py drawing_pen 에서 이 작업 파일의 걸림 0",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/drawing/R19-m0.json 에서 다름이 이 작업에서 손보는 함수뿐",
+    "나눈 함수마다 옛것과 같은 자료로 답을 견주는 시험이 초록",
+    "before_after.py 로 이 작업 주소의 옛 · 새 답이 다른 것 0",
+    "python -c \"import app; print('APP_OK')\""
+   ],
+   "watch": [
+    "옛 파일을 읽을 때 템플릿 전역(drawing_final_pen_on)을 등록하는 줄은 옮겨지지 않는다. 옛 등록을 그대로 쓴다",
+    "켬끔 값 FOMS_DRAWING_FINAL_PEN 은 지금 동작 그대로",
+    "그림 저장은 저장소로 나간다. 시험은 get_storage 를 바꿔 끼운다",
+    "받아쓰지 않는다. 걸린 함수만 나누고 나머지는 도구가 옮긴 글자 그대로 둔다"
+   ]
+  },
+  {
+   "id": "R19-s1",
+   "title": "손보기 — AS 도면 서버 여덟 파일: 도구가 옮긴 새 파일 10개에서 손볼 함수 5개를 나눈다 — apply_sheet_lock(75) · notify_as_drawing(70) · api_as_drawing_start(61) · open_round(54) · api_as_drawing_request(51). service 에 남은 DB 읽기 1개를 queries 로 내린다",
+   "depends": [
+    "R19-m0",
+    "R19-p1",
+    "R19-p2"
+   ],
+   "old_lines": 1260,
+   "by_hand": 311,
+   "old_files": [
+    "foms/api/drawing/as_drawing.py",
+    "foms/api/drawing/as_drawing_files.py",
+    "foms/services/orders/as_drawing.py",
+    "foms/services/orders/as_drawing_drafts.py",
+    "foms/services/orders/as_drawing_files.py",
+    "foms/services/orders/as_drawing_notify.py",
+    "foms/services/orders/as_drawing_sent.py",
+    "foms/services/orders/as_drawing_views.py"
+   ],
+   "new_files": [
+    "foms/areas/drawing_as/routes/drawing.py",
+    "foms/areas/drawing_as/routes/drawing_files.py",
+    "foms/areas/drawing_as/service/drawing.py",
+    "foms/areas/drawing_as/service/drawing_drafts.py",
+    "foms/areas/drawing_as/service/drawing_files.py",
+    "foms/areas/drawing_as/service/drawing_files_steps.py",
+    "foms/areas/drawing_as/service/drawing_notify.py",
+    "foms/areas/drawing_as/service/drawing_sent.py",
+    "foms/areas/drawing_as/service/drawing_steps.py",
+    "foms/areas/drawing_as/service/drawing_views.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/clean_area.py drawing_as 에서 이 작업 파일의 걸림 0",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/drawing/R19-m0.json 에서 다름이 이 작업에서 손보는 함수뿐",
+    "나눈 함수마다 옛것과 같은 자료로 답을 견주는 시험이 초록",
+    "before_after.py 로 이 작업 주소의 옛 · 새 답이 다른 것 0",
+    "python -c \"import app; print('APP_OK')\""
+   ],
+   "watch": [
+    "AS 도면 읽기의 실패 답은 글과 상태 값도 그대로",
+    "as_log 에 새로 쓰는 길은 호출부 목록 시험에 올린다",
+    "받아쓰지 않는다. 걸린 함수만 나누고 나머지는 도구가 옮긴 글자 그대로 둔다"
+   ]
+  },
+  {
+   "id": "R19-f1",
+   "title": "손보기 — 도면 고치기 서버 열한 파일: 도구가 옮긴 새 파일 15개에서 손볼 함수 1개를 나눈다 — api_order_sheet_factory(55). service 에 남은 DB 읽기 7개를 queries 로 내린다",
+   "depends": [
+    "R19-m0",
+    "R19-p1",
+    "R19-p2"
+   ],
+   "old_lines": 1550,
+   "by_hand": 55,
+   "old_files": [
+    "foms/api/drawing/erp_orders_drawing_fix.py",
+    "foms/api/drawing/erp_orders_drawing_fix_read.py",
+    "foms/api/drawing/erp_orders_sheet_factory.py",
+    "foms/services/drawing_fix_progress.py",
+    "foms/services/drawing_fix_requests_view.py",
+    "foms/services/orders/drawing_factory_items.py",
+    "foms/services/orders/drawing_factory_view.py",
+    "foms/services/orders/drawing_fix_marks.py",
+    "foms/services/orders/drawing_fix_requests.py",
+    "foms/services/orders/drawing_fix_transfer.py",
+    "foms/services/orders/drawing_hotfix_factory.py"
+   ],
+   "new_files": [
+    "foms/areas/drawing_fix/queries/transfer.py",
+    "foms/areas/drawing_fix/routes/fix.py",
+    "foms/areas/drawing_fix/routes/read.py",
+    "foms/areas/drawing_fix/routes/sheet_factory.py",
+    "foms/areas/drawing_fix/service/factory_items.py",
+    "foms/areas/drawing_fix/service/factory_view.py",
+    "foms/areas/drawing_fix/service/fix.py",
+    "foms/areas/drawing_fix/service/hotfix_factory.py",
+    "foms/areas/drawing_fix/service/marks.py",
+    "foms/areas/drawing_fix/service/progress.py",
+    "foms/areas/drawing_fix/service/read.py",
+    "foms/areas/drawing_fix/service/requests.py",
+    "foms/areas/drawing_fix/service/requests_view.py",
+    "foms/areas/drawing_fix/service/sheet_factory.py",
+    "foms/areas/drawing_fix/service/transfer.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/clean_area.py drawing_fix 에서 이 작업 파일의 걸림 0",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/drawing/R19-m0.json 에서 다름이 이 작업에서 손보는 함수뿐",
+    "나눈 함수마다 옛것과 같은 자료로 답을 견주는 시험이 초록",
+    "before_after.py 로 이 작업 주소의 옛 · 새 답이 다른 것 0",
+    "python -c \"import app; print('APP_OK')\""
+   ],
+   "watch": [
+    "공장 고르기 주소는 실패 답도 견준다",
+    "고친 도면은 생산 화면에 바로 보인다(실시간 신호)",
+    "받아쓰지 않는다. 걸린 함수만 나누고 나머지는 도구가 옮긴 글자 그대로 둔다"
+   ]
+  },
+  {
+   "id": "R19-w3",
+   "title": "손보기 — 마법사 — 자재 셈 규칙 · 기본값 · 조각 기억 · 양식 묶음과 화면 주소: 도구가 옮긴 새 파일 9개에서 손볼 함수 6개를 나눈다 — build_wizard_defaults(75) · update_wizard_presets(60) · _resolve_manager_phone(33) · parse_items(33) · follow(28) · load_policy(14). service 에 남은 DB 읽기 6개를 queries 로 내린다",
+   "depends": [
+    "R19-m0",
+    "R19-p1",
+    "R19-p2"
+   ],
+   "old_lines": 1150,
+   "by_hand": 243,
+   "old_files": [
+    "foms/services/drawing_wizard_bom_rules.py",
+    "foms/services/drawing_wizard_defaults.py",
+    "foms/services/drawing_wizard_part_memory.py",
+    "foms/services/drawing_wizard_presets.py",
+    "foms/web/drawing/wizard.py"
+   ],
+   "new_files": [
+    "foms/areas/drawing_wizard/queries/bom_rules.py",
+    "foms/areas/drawing_wizard/queries/part_memory.py",
+    "foms/areas/drawing_wizard/queries/presets.py",
+    "foms/areas/drawing_wizard/routes/page.py",
+    "foms/areas/drawing_wizard/service/bom_rules.py",
+    "foms/areas/drawing_wizard/service/defaults.py",
+    "foms/areas/drawing_wizard/service/page.py",
+    "foms/areas/drawing_wizard/service/part_memory.py",
+    "foms/areas/drawing_wizard/service/presets.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/clean_area.py drawing_wizard 에서 이 작업 파일의 걸림 0",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/drawing/R19-m0.json 에서 다름이 이 작업에서 손보는 함수뿐",
+    "나눈 함수마다 옛것과 같은 자료로 답을 견주는 시험이 초록",
+    "before_after.py 로 이 작업 주소의 옛 · 새 답이 다른 것 0",
+    "python -c \"import app; print('APP_OK')\""
+   ],
+   "watch": [
+    "조각 기억의 _INDEX · DEFAULT_POLICY 는 모듈에 담아 둔 값이다. 옛 · 새 코드가 함께 도는 동안 두 벌이 되지 않게 한 벌만 쓴다",
+    "설정을 어디에 쓰는지 먼저 읽는다(확인 못 함)",
+    "받아쓰지 않는다. 걸린 함수만 나누고 나머지는 도구가 옮긴 글자 그대로 둔다"
+   ]
+  },
+  {
+   "id": "R19-w1",
+   "title": "손보기 — 마법사 — 읽기 · 저장과 검사: 도구가 옮긴 새 파일 7개에서 손볼 함수 6개를 나눈다 — api_put_drawing_wizard(144) · _validate_sheet(50) · _validate_object(34) · _validate_pen_object(33) · _validate_form(25) · _validate_calc_inputs(21).",
+   "depends": [
+    "R19-m0",
+    "R19-p1",
+    "R19-p2"
+   ],
+   "old_lines": 849,
+   "by_hand": 307,
+   "old_files": [
+    "foms/api/drawing/wizard.py"
+   ],
+   "new_files": [
+    "foms/areas/drawing_wizard/queries/common.py",
+    "foms/areas/drawing_wizard/queries/state.py",
+    "foms/areas/drawing_wizard/routes/common.py",
+    "foms/areas/drawing_wizard/routes/state.py",
+    "foms/areas/drawing_wizard/service/common.py",
+    "foms/areas/drawing_wizard/service/state.py",
+    "foms/areas/drawing_wizard/service/validate.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/clean_area.py drawing_wizard 에서 이 작업 파일의 걸림 0",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/drawing/R19-m0.json 에서 다름이 이 작업에서 손보는 함수뿐",
+    "나눈 함수마다 옛것과 같은 자료로 답을 견주는 시험이 초록",
+    "before_after.py 로 이 작업 주소의 옛 · 새 답이 다른 것 0",
+    "python -c \"import app; print('APP_OK')\""
+   ],
+   "watch": [
+    "저장 값은 주문 문서의 drawing_wizard 아래에 들어간다. 키 이름 · 키 차례 · 값 꼴을 한 글자도 바꾸지 않는다(되돌리면 옛 코드가 읽는다)",
+    "검사 함수 400줄은 가르되 실패 글과 상태 값은 그대로",
+    "저장은 자주 쓰인다. 느려지면 안 된다",
+    "받아쓰지 않는다. 걸린 함수만 나누고 나머지는 도구가 옮긴 글자 그대로 둔다"
+   ]
+  },
+  {
+   "id": "R19-w2",
+   "title": "손보기 — 마법사 — 그림 · 임시본 · 양식 묶음 주소: 도구가 옮긴 새 파일 10개에서 손볼 함수 9개를 나눈다 — api_post_drawing_wizard_sheet_png(116) · api_delete_drawing_wizard_pending(84) · api_post_drawing_wizard_transfer_pending(80) · api_post_drawing_wizard_asset(64) · api_post_drawing_wizard_import_attachment(62) · stage_pending_snapshot(59) 밖에 3개. service 에 남은 DB 읽기 9개를 queries 로 내린다",
+   "depends": [
+    "R19-m0",
+    "R19-p1",
+    "R19-p2"
+   ],
+   "old_lines": 1399,
+   "by_hand": 577,
+   "old_files": [
+    "foms/api/drawing/wizard.py",
+    "foms/services/orders/drawing_blank_cleanup.py",
+    "foms/services/orders/drawing_blank_sheet.py",
+    "foms/services/orders/drawing_wizard_pending.py"
+   ],
+   "new_files": [
+    "foms/areas/drawing_wizard/queries/pending.py",
+    "foms/areas/drawing_wizard/routes/assets.py",
+    "foms/areas/drawing_wizard/routes/pending.py",
+    "foms/areas/drawing_wizard/routes/presets.py",
+    "foms/areas/drawing_wizard/service/assets.py",
+    "foms/areas/drawing_wizard/service/blank_cleanup.py",
+    "foms/areas/drawing_wizard/service/blank_sheet.py",
+    "foms/areas/drawing_wizard/service/pending.py",
+    "foms/areas/drawing_wizard/service/pending_delete.py",
+    "foms/areas/drawing_wizard/service/pending_versions.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/clean_area.py drawing_wizard 에서 이 작업 파일의 걸림 0",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/drawing/R19-m0.json 에서 다름이 이 작업에서 손보는 함수뿐",
+    "나눈 함수마다 옛것과 같은 자료로 답을 견주는 시험이 초록",
+    "before_after.py 로 이 작업 주소의 옛 · 새 답이 다른 것 0",
+    "python -c \"import app; print('APP_OK')\""
+   ],
+   "watch": [
+    "transfer_pending_as 는 flask 에서 읽는 값을 인자로 받게 가른다(도면 전달이 service 로 부른다)",
+    "파일 삭제 예약 이름(WIZARD_PENDING · ORDER_EVENT · STORAGE_DELETE)은 글자 그대로. 이미 쌓인 예약을 옛 워커가 읽는다",
+    "시트 그림 받기는 실패 답도 견준다",
+    "받아쓰지 않는다. 걸린 함수만 나누고 나머지는 도구가 옮긴 글자 그대로 둔다"
+   ]
+  },
+  {
+   "id": "R19-k2",
+   "title": "손보기 — 확인과 확정 — 한 장 빼기 · 제품 취소 · 고객 보내기 표시: 도구가 옮긴 새 파일 13개에서 손볼 함수 7개를 나눈다 — api_order_item_cancel_after_confirm(94) · build_customer_send_view(92) · api_drawing_remove_one(88) · apply_remove_one(75) · build_customer_send_bar(64) · _sales_items(43) 밖에 1개.",
+   "depends": [
+    "R19-m0",
+    "R19-p1",
+    "R19-p2"
+   ],
+   "old_lines": 1254,
+   "by_hand": 459,
+   "old_files": [
+    "foms/api/drawing/erp_orders_drawing_remove.py",
+    "foms/api/drawing/erp_orders_item_cancel.py",
+    "foms/services/orders/drawing_confirm_partial_view.py",
+    "foms/services/orders/drawing_customer_send.py",
+    "foms/services/orders/drawing_customer_send_bar.py",
+    "foms/services/orders/drawing_customer_send_view.py",
+    "foms/services/orders/drawing_customer_sent_state.py",
+    "foms/services/orders/drawing_handover_view.py",
+    "foms/services/orders/drawing_remove_one.py"
+   ],
+   "new_files": [
+    "foms/areas/drawing_confirm/queries/customer_sent_state.py",
+    "foms/areas/drawing_confirm/queries/remove.py",
+    "foms/areas/drawing_confirm/routes/item_cancel.py",
+    "foms/areas/drawing_confirm/routes/remove.py",
+    "foms/areas/drawing_confirm/service/customer_send.py",
+    "foms/areas/drawing_confirm/service/customer_send_bar.py",
+    "foms/areas/drawing_confirm/service/customer_send_view.py",
+    "foms/areas/drawing_confirm/service/customer_sent_state.py",
+    "foms/areas/drawing_confirm/service/handover_view.py",
+    "foms/areas/drawing_confirm/service/item_cancel.py",
+    "foms/areas/drawing_confirm/service/partial_view.py",
+    "foms/areas/drawing_confirm/service/remove.py",
+    "foms/areas/drawing_confirm/service/remove_one.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/clean_area.py drawing_confirm 에서 이 작업 파일의 걸림 0",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/drawing/R19-m0.json 에서 다름이 이 작업에서 손보는 함수뿐",
+    "나눈 함수마다 옛것과 같은 자료로 답을 견주는 시험이 초록",
+    "before_after.py 로 이 작업 주소의 옛 · 새 답이 다른 것 0",
+    "python -c \"import app; print('APP_OK')\""
+   ],
+   "watch": [
+    "켬끔 값 FOMS_INLINE_EDIT_ENABLED(제품 바로 고치기) · FOMS_SHARE_ROUND_DOC_LABEL 은 지금 동작 그대로 옮긴다. 값 읽는 자리만 바탕으로 돌린다",
+    "알림톡 모듈은 전화번호 확인 · 가리기와 템플릿 이름 읽기에만 쓴다(보내지 않는다). 보내기는 브라우저가 공유 주소를 불러서 한다",
+    "내 할 일 · 협력사 · 공유가 이 이름들을 빌린다",
+    "받아쓰지 않는다. 걸린 함수만 나누고 나머지는 도구가 옮긴 글자 그대로 둔다"
+   ]
+  },
+  {
+   "id": "R19-k1",
+   "title": "손보기 — 확인과 확정 — 수정 요청 · 수령 확인: 도구가 옮긴 새 파일 9개에서 손볼 함수 6개를 나눈다 — api_order_request_revision(188) · api_order_cancel_revision_request(147) · api_order_confirm_drawing_receipt(123) · record_drawing_receipt(104) · api_order_edit_revision_request(84) · apply_revision_edit(57). service 에 남은 DB 읽기 1개를 queries 로 내린다",
+   "depends": [
+    "R19-m0",
+    "R19-p1",
+    "R19-p2"
+   ],
+   "old_lines": 1291,
+   "by_hand": 703,
+   "old_files": [
+    "foms/api/drawing/erp_orders_draftsman.py",
+    "foms/api/drawing/erp_orders_revision.py",
+    "foms/services/notifications/drawing_customer_confirmed.py",
+    "foms/services/orders/drawing_receipt_command.py",
+    "foms/services/orders/drawing_revision_edit.py",
+    "foms/services/orders/drawing_revision_files.py",
+    "foms/services/orders/drawing_revision_source.py"
+   ],
+   "new_files": [
+    "foms/areas/drawing_confirm/routes/receipt.py",
+    "foms/areas/drawing_confirm/routes/revision.py",
+    "foms/areas/drawing_confirm/service/customer_confirmed.py",
+    "foms/areas/drawing_confirm/service/receipt.py",
+    "foms/areas/drawing_confirm/service/receipt_command.py",
+    "foms/areas/drawing_confirm/service/revision.py",
+    "foms/areas/drawing_confirm/service/revision_edit.py",
+    "foms/areas/drawing_confirm/service/revision_files.py",
+    "foms/areas/drawing_confirm/service/revision_source.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/clean_area.py drawing_confirm 에서 이 작업 파일의 걸림 0",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/drawing/R19-m0.json 에서 다름이 이 작업에서 손보는 함수뿐",
+    "나눈 함수마다 옛것과 같은 자료로 답을 견주는 시험이 초록",
+    "before_after.py 로 이 작업 주소의 옛 · 새 답이 다른 것 0",
+    "python -c \"import app; print('APP_OK')\""
+   ],
+   "watch": [
+    "수령 확인 명령은 옛 파일을 읽을 때 등록된다(COMMAND_REGISTRY.setdefault). 새 파일이 같은 이름으로 한 번 더 등록하지 않게 옛 등록을 쓴다",
+    "수정 요청은 영업 · 도면 담당에게 폰 알림이 나간다",
+    "받아쓰지 않는다. 걸린 함수만 나누고 나머지는 도구가 옮긴 글자 그대로 둔다"
+   ]
+  },
+  {
+   "id": "R19-h2",
+   "title": "손보기 — 도면 주고받기 — 전달 취소 · 담당 지정 · 수정 확인 · 변경 확인: 도구가 옮긴 새 파일 5개에서 손볼 함수 5개를 나눈다 — api_order_cancel_transfer(291) · api_orders_batch_assign_draftsman(111) · assign_draftsman_from_payload(108) · api_order_request_revision_check(96) · api_ack_drawing_order_change(80).",
+   "depends": [
+    "R19-m0",
+    "R19-p1",
+    "R19-p2"
+   ],
+   "old_lines": 820,
+   "by_hand": 686,
+   "old_files": [
+    "foms/api/drawing/erp_orders_draftsman.py",
+    "foms/api/drawing/erp_orders_drawing.py",
+    "foms/api/drawing/erp_orders_revision.py",
+    "foms/services/orders/drawing_assignee_write.py"
+   ],
+   "new_files": [
+    "foms/areas/drawing_handoff/queries/draftsman.py",
+    "foms/areas/drawing_handoff/routes/cancel_transfer.py",
+    "foms/areas/drawing_handoff/routes/draftsman.py",
+    "foms/areas/drawing_handoff/routes/revision_check.py",
+    "foms/areas/drawing_handoff/service/assignee_write.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/clean_area.py drawing_handoff 에서 이 작업 파일의 걸림 0",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/drawing/R19-m0.json 에서 다름이 이 작업에서 손보는 함수뿐",
+    "나눈 함수마다 옛것과 같은 자료로 답을 견주는 시험이 초록",
+    "before_after.py 로 이 작업 주소의 옛 · 새 답이 다른 것 0",
+    "python -c \"import app; print('APP_OK')\""
+   ],
+   "watch": [
+    "전달 취소(291줄)는 30일 동안 한 번도 안 쓰였다. 장면으로만 견줄 수 있으니 갈래마다 장면을 만든다",
+    "주문의 erp_action_runners 가 담당 지정 규칙을 옛 자리에서 부른다",
+    "받아쓰지 않는다. 걸린 함수만 나누고 나머지는 도구가 옮긴 글자 그대로 둔다"
+   ]
+  },
+  {
+   "id": "R19-h1",
+   "title": "손보기 — 도면 주고받기 — 도면 전달(perform_drawing_transfer 435줄): 도구가 옮긴 새 파일 5개에서 손볼 함수 6개를 나눈다 — perform_drawing_transfer(435) · api_order_transfer_drawing(84) · plan_transfer_files(54) · _register_transfer_drawing_files(48) · api_drawing_gateway_complete(42) · api_drawing_gateway_upload(40).",
+   "depends": [
+    "R19-m0",
+    "R19-p1",
+    "R19-p2"
+   ],
+   "old_lines": 1001,
+   "by_hand": 703,
+   "old_files": [
+    "foms/api/drawing/erp_orders_drawing.py",
+    "foms/services/orders/drawing_transfer_plan.py"
+   ],
+   "new_files": [
+    "foms/areas/drawing_handoff/routes/transfer.py",
+    "foms/areas/drawing_handoff/service/transfer.py",
+    "foms/areas/drawing_handoff/service/transfer_hotfix.py",
+    "foms/areas/drawing_handoff/service/transfer_marks.py",
+    "foms/areas/drawing_handoff/service/transfer_plan.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "xhigh",
+   "done": [
+    "python -X utf8 tools/qa/clean_area.py drawing_handoff 에서 이 작업 파일의 걸림 0",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/drawing/R19-m0.json 에서 다름이 이 작업에서 손보는 함수뿐",
+    "나눈 함수마다 옛것과 같은 자료로 답을 견주는 시험이 초록",
+    "before_after.py 로 이 작업 주소의 옛 · 새 답이 다른 것 0",
+    "python -c \"import app; print('APP_OK')\""
+   ],
+   "watch": [
+    "마법사 · 그림 판이 이 함수를 부른다. 고치는 차례(문서 고치기 → 저장 → 실시간 신호 → 폰 알림)를 바꾸지 않는다",
+    "옛 파일 erp_orders_drawing.py 는 보름에 11번 바뀌었다. 시작하기 바로 앞에 다시 옮기고 same_code.py 로 본다",
+    "시험이 옛 길(foms.api.drawing.erp_orders_drawing.*)을 글자로 바꿔 끼운다",
+    "받아쓰지 않는다. 걸린 함수만 나누고 나머지는 도구가 옮긴 글자 그대로 둔다"
+   ]
+  },
+  {
+   "id": "R19-r2",
+   "title": "손보기 — 작업판 목록 — 읽기 모델 · 요청 서랍 · AS 찾기 · 태블릿 옆 창: 도구가 옮긴 새 파일 15개에서 손볼 함수 7개를 나눈다 — erp_drawing_workbench_tablet_sheet(78) · build_items(63) · resolve_row_image_list(61) · _item(55) · build_drawing_queue_filter(51) · _team_notes(47) 밖에 1개. service 에 남은 DB 읽기 5개를 queries 로 내린다",
+   "depends": [
+    "R19-m0",
+    "R19-p1",
+    "R19-p2"
+   ],
+   "old_lines": 1736,
+   "by_hand": 374,
+   "old_files": [
+    "foms/api/drawing/as_search.py",
+    "foms/api/drawing/request_drawer.py",
+    "foms/services/drawing/as_search.py",
+    "foms/services/drawing/request_drawer.py",
+    "foms/services/drawing/request_drawer_as.py",
+    "foms/services/drawing/request_drawer_rows.py",
+    "foms/services/drawing/tablet_pc_same.py",
+    "foms/services/drawing_workbench_as_rows.py",
+    "foms/services/drawing_workbench_display.py",
+    "foms/services/drawing_workbench_production.py",
+    "foms/services/drawing_workbench_read_model.py",
+    "foms/web/drawing/tablet_sheet.py"
+   ],
+   "new_files": [
+    "foms/areas/drawing_workbench/queries/as_rows.py",
+    "foms/areas/drawing_workbench/queries/request_drawer.py",
+    "foms/areas/drawing_workbench/routes/as_search.py",
+    "foms/areas/drawing_workbench/routes/request_drawer.py",
+    "foms/areas/drawing_workbench/routes/tablet_sheet.py",
+    "foms/areas/drawing_workbench/service/as_rows.py",
+    "foms/areas/drawing_workbench/service/as_search.py",
+    "foms/areas/drawing_workbench/service/display.py",
+    "foms/areas/drawing_workbench/service/production.py",
+    "foms/areas/drawing_workbench/service/read_model.py",
+    "foms/areas/drawing_workbench/service/request_drawer.py",
+    "foms/areas/drawing_workbench/service/request_drawer_as.py",
+    "foms/areas/drawing_workbench/service/request_drawer_rows.py",
+    "foms/areas/drawing_workbench/service/tablet_pc_same.py",
+    "foms/areas/drawing_workbench/service/tablet_sheet.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/clean_area.py drawing_workbench 에서 이 작업 파일의 걸림 0",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/drawing/R19-m0.json 에서 다름이 이 작업에서 손보는 함수뿐",
+    "나눈 함수마다 옛것과 같은 자료로 답을 견주는 시험이 초록",
+    "before_after.py 로 이 작업 주소의 옛 · 새 답이 다른 것 0",
+    "python -c \"import app; print('APP_OK')\""
+   ],
+   "watch": [
+    "켬끔 값 FOMS_DRAWING_REQUEST_DRAWER · FOMS_DRAWING_TABLET_PC 는 지금 동작 그대로",
+    "요청 서랍 줄(request_drawer_rows.py)은 보름에 7번 바뀌었다",
+    "내 할 일(새 구역)이 읽기 모델을 빌린다",
+    "받아쓰지 않는다. 걸린 함수만 나누고 나머지는 도구가 옮긴 글자 그대로 둔다"
+   ]
+  },
+  {
+   "id": "R19-r1",
+   "title": "손보기 — 작업판 목록 — 목록 주소와 보드: 도구가 옮긴 새 파일 8개에서 손볼 함수 10개를 나눈다 — erp_drawing_workbench_dashboard(207) · _build_workbench_row(99) · _row_latest_fields(60) · _build_drawing_turn(56) · build_board_b4(54) · _filter_workbench_rows(49) 밖에 4개.",
+   "depends": [
+    "R19-m0",
+    "R19-p1",
+    "R19-p2"
+   ],
+   "old_lines": 1309,
+   "by_hand": 602,
+   "old_files": [
+    "foms/web/drawing/workbench.py",
+    "foms/web/drawing/workbench_board.py",
+    "foms/web/drawing/workbench_handover_badge.py"
+   ],
+   "new_files": [
+    "foms/areas/drawing_base/service/turn.py",
+    "foms/areas/drawing_workbench/routes/board.py",
+    "foms/areas/drawing_workbench/routes/list_page.py",
+    "foms/areas/drawing_workbench/service/board.py",
+    "foms/areas/drawing_workbench/service/handover_badge.py",
+    "foms/areas/drawing_workbench/service/list_filter.py",
+    "foms/areas/drawing_workbench/service/list_rows.py",
+    "foms/areas/drawing_workbench/service/list_status.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/clean_area.py drawing_workbench 에서 이 작업 파일의 걸림 0",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/drawing/R19-m0.json 에서 다름이 이 작업에서 손보는 함수뿐",
+    "나눈 함수마다 옛것과 같은 자료로 답을 견주는 시험이 초록",
+    "before_after.py 로 이 작업 주소의 옛 · 새 답이 다른 것 0",
+    "python -c \"import app; print('APP_OK')\""
+   ],
+   "watch": [
+    "목록은 아주 많이 쓰이는 가장 바쁜 주소다. 조각 답과 조각 버전 머리글을 그대로",
+    "옛 파일 workbench.py 는 보름에 17번 바뀌었다. 덩이 가운데 맨 뒤에 시작하고, 시작하기 바로 앞에 다시 옮긴다",
+    "목록과 상세가 함께 쓰는 셋은 drawing_base/service/turn.py 에 있다",
+    "받아쓰지 않는다. 걸린 함수만 나누고 나머지는 도구가 옮긴 글자 그대로 둔다"
+   ]
+  },
+  {
+   "id": "R19-d1",
+   "title": "손보기 — 작업판 상세 — 상세 주소: 도구가 옮긴 새 파일 3개에서 손볼 함수 4개를 나눈다 — erp_drawing_workbench_detail(289) · _detail_button_permissions(64) · _build_handoff_thread(63) · _history_file_names(12).",
+   "depends": [
+    "R19-m0",
+    "R19-p1",
+    "R19-p2"
+   ],
+   "old_lines": 844,
+   "by_hand": 428,
+   "old_files": [
+    "foms/web/drawing/workbench.py"
+   ],
+   "new_files": [
+    "foms/areas/drawing_detail/queries/detail_page.py",
+    "foms/areas/drawing_detail/routes/detail_page.py",
+    "foms/areas/drawing_detail/service/detail_page.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/clean_area.py drawing_detail 에서 이 작업 파일의 걸림 0",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/drawing/R19-m0.json 에서 다름이 이 작업에서 손보는 함수뿐",
+    "나눈 함수마다 옛것과 같은 자료로 답을 견주는 시험이 초록",
+    "before_after.py 로 이 작업 주소의 옛 · 새 답이 다른 것 0",
+    "python -c \"import app; print('APP_OK')\""
+   ],
+   "watch": [
+    "옛 파일 workbench.py 는 보름에 17번 바뀌었다. 모든 작업 가운데 맨 뒤에 시작한다",
+    "상세가 템플릿에 넘기는 값 이름을 바꾸지 않는다(옛 템플릿 조각도 읽는다)",
+    "받아쓰지 않는다. 걸린 함수만 나누고 나머지는 도구가 옮긴 글자 그대로 둔다"
+   ]
+  },
+  {
+   "id": "R19-g2",
+   "title": "AI 도면팀원 노트 화면(서버 표 R19-g1 은 손볼 것 0): 스크립트 1개를 표 R19-g2.json 으로 옮기고(손볼 함수 0개, 읽자마자 도는 줄 2곳은 엔트리에 직접 적는다), 템플릿 · CSS 2개를 새 자리로 옮기며 안에 적힌 script · style · style= · on…= · !important 를 걷어 낸다. 타입을 달고 전역 이름(window.X)을 import 나 내놓는 자리로 바꾼다",
+   "depends": [
+    "R19-c0",
+    "R19-p1",
+    "R19-m0"
+   ],
+   "old_lines": 233,
+   "by_hand": 6,
+   "old_files": [
+    "static/js/drawing/agent-note.js",
+    "static/css/contexts/drawing/agent-note.css",
+    "templates/drawing/agent_note.html"
+   ],
+   "new_files": [
+    "frontend/drawing_agent/note/main.ts",
+    "frontend/drawing_agent/css/agent-note.css",
+    "templates/drawing_agent/agent_note.html"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "cd <사본> && node tools/qa/move_script.mjs tools/qa/moves/drawing/R19-g2.json 종료 0(작은 사본에서 종료 0 을 확인했다)",
+    "node tools/qa/same_script.mjs tools/qa/moves/drawing/R19-g2.json 에서 다름이 손볼 함수뿐",
+    "npm run build 와 npm test 초록(타입 오류 0)",
+    "python -X utf8 tools/qa/clean_area.py drawing_agent 에서 이 작업 파일의 걸림 0",
+    "side_by_side.py 로 이 화면의 옛 · 새 그림이 PC · 휴대폰 · 태블릿에서 다른 것 0",
+    "누르기 장면이 옛 · 새에서 같은 답"
+   ],
+   "watch": [
+    "노트 저장 자리는 옛 파일의 __file__ 로 잡는다. 옮기면 자리가 달라지니 옛 값을 그대로 쓰게 한다",
+    "밤 작업(drawing_agent_note)은 옛 자리에 둔다. 노트 화면은 30일 동안 한 번도 안 쓰였다",
+    "화면 글 · data-* · id · class 는 한 글자도 바꾸지 않는다",
+    "이 화면(조각)은 이 작업 한 일꾼만 만진다"
+   ]
+  },
+  {
+   "id": "R19-x1",
+   "title": "바닥 조각 — 고객에게 도면 보내기와 고객 확인: 스크립트 7개를 표 R19-x1.json 으로 옮기고(손볼 함수 6개, 읽자마자 도는 줄 34곳은 엔트리에 직접 적는다), 템플릿 · CSS 1개를 새 자리로 옮기며 안에 적힌 script · style · style= · on…= · !important 를 걷어 낸다. 타입을 달고 전역 이름(window.X)을 import 나 내놓는 자리로 바꾼다",
+   "depends": [
+    "R19-c0",
+    "R19-p1"
+   ],
+   "old_lines": 1401,
+   "by_hand": 302,
+   "old_files": [
+    "static/js/foms/drawing-customer-ok.js",
+    "static/js/foms/drawing-customer-send-self-sms.js",
+    "static/js/foms/drawing-customer-send.js",
+    "static/js/foms/drawing-customer-signal.js",
+    "static/js/foms/drawing-ok-scope.js",
+    "static/js/foms/drawing-revision-edit.js",
+    "static/js/foms/drawing-urgent-call-pc.js",
+    "templates/drawing/partials/workbench_customer_send_modals.html"
+   ],
+   "new_files": [
+    "frontend/drawing_base/customer/ok.ts",
+    "frontend/drawing_base/customer/send-self-sms.ts",
+    "frontend/drawing_base/customer/send.ts",
+    "frontend/drawing_base/customer/signal.ts",
+    "frontend/drawing_base/customer/ok-scope.ts",
+    "frontend/drawing_base/customer/revision-edit.ts",
+    "frontend/drawing_base/customer/urgent-call-pc.ts",
+    "templates/drawing_base/workbench_customer_send_modals.html"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "cd <사본> && node tools/qa/move_script.mjs tools/qa/moves/drawing/R19-x1.json 종료 0(작은 사본에서 종료 0 을 확인했다)",
+    "node tools/qa/same_script.mjs tools/qa/moves/drawing/R19-x1.json 에서 다름이 손볼 함수뿐",
+    "npm run build 와 npm test 초록(타입 오류 0)",
+    "python -X utf8 tools/qa/clean_area.py drawing_base 에서 이 작업 파일의 걸림 0",
+    "side_by_side.py 로 이 화면의 옛 · 새 그림이 PC · 휴대폰 · 태블릿에서 다른 것 0",
+    "누르기 장면이 옛 · 새에서 같은 답"
+   ],
+   "watch": [
+    "이 조각은 문자 · 알림톡 · 공유 링크를 부른다(/api/share/*). 시험에서는 막는 자리로만 나가게 한다",
+    "내 할 일 화면도 이 스크립트를 싣는다. 내 할 일이 싣는 자리는 도구가 나중에 돌린다",
+    "화면 글 · data-* · id · class 는 한 글자도 바꾸지 않는다",
+    "이 화면(조각)은 이 작업 한 일꾼만 만진다"
+   ]
+  },
+  {
+   "id": "R19-x3",
+   "title": "바닥 조각 — 고친 도면 보내기 · 공장 칩 · 도면방 보내기: 스크립트 5개를 표 R19-x3.json 으로 옮기고(손볼 함수 4개, 읽자마자 도는 줄 14곳은 엔트리에 직접 적는다), 템플릿 · CSS 3개를 새 자리로 옮기며 안에 적힌 script · style · style= · on…= · !important 를 걷어 낸다. 타입을 달고 전역 이름(window.X)을 import 나 내놓는 자리로 바꾼다",
+   "depends": [
+    "R19-c0",
+    "R19-p1"
+   ],
+   "old_lines": 1592,
+   "by_hand": 304,
+   "old_files": [
+    "static/js/drawing/as-room-push.js",
+    "static/js/drawing/drawing-fix-picks.js",
+    "static/js/drawing/drawing-fix-send.js",
+    "static/js/drawing/hotfix-factory-pick.js",
+    "static/js/drawing/sheet-factory.js",
+    "static/css/contexts/drawing/hotfix-factory-pick.css",
+    "static/css/contexts/drawing/sheet-factory.css",
+    "static/css/contexts/drawing/workbench-fix.css"
+   ],
+   "new_files": [
+    "frontend/drawing_base/fix/as-room-push.ts",
+    "frontend/drawing_base/fix/picks.ts",
+    "frontend/drawing_base/fix/send.ts",
+    "frontend/drawing_base/fix/hotfix-factory-pick.ts",
+    "frontend/drawing_base/fix/sheet-factory.ts",
+    "frontend/drawing_base/css/hotfix-factory-pick.css",
+    "frontend/drawing_base/css/sheet-factory.css",
+    "frontend/drawing_base/css/workbench-fix.css"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "high",
+   "done": [
+    "cd <사본> && node tools/qa/move_script.mjs tools/qa/moves/drawing/R19-x3.json 종료 0(작은 사본에서 종료 0 을 확인했다)",
+    "node tools/qa/same_script.mjs tools/qa/moves/drawing/R19-x3.json 에서 다름이 손볼 함수뿐",
+    "npm run build 와 npm test 초록(타입 오류 0)",
+    "python -X utf8 tools/qa/clean_area.py drawing_base 에서 이 작업 파일의 걸림 0",
+    "side_by_side.py 로 이 화면의 옛 · 새 그림이 PC · 휴대폰 · 태블릿에서 다른 것 0",
+    "누르기 장면이 옛 · 새에서 같은 답"
+   ],
+   "watch": [
+    "도면방 보내기는 채널톡으로 나간다(/api/channel/push-manual). 스테이징 방도 운영의 진짜 방이다. 시험에서 막는다",
+    "공장 칩은 생산 스크립트도 쓴다. 누가 주인인지는 총괄이 정한다",
+    "화면 글 · data-* · id · class 는 한 글자도 바꾸지 않는다",
+    "이 화면(조각)은 이 작업 한 일꾼만 만진다"
+   ]
+  },
+  {
+   "id": "R19-x4",
+   "title": "바닥 조각 — 제품 취소 · 한 장 빼기와 화면 틀: 스크립트 2개를 표 R19-x4.json 으로 옮기고(손볼 함수 2개, 읽자마자 도는 줄 9곳은 엔트리에 직접 적는다), 템플릿 · CSS 5개를 새 자리로 옮기며 안에 적힌 script · style · style= · on…= · !important 를 걷어 낸다. 타입을 달고 전역 이름(window.X)을 import 나 내놓는 자리로 바꾼다",
+   "depends": [
+    "R19-c0",
+    "R19-p1"
+   ],
+   "old_lines": 1139,
+   "by_hand": 102,
+   "old_files": [
+    "static/js/foms/drawing-item-cancel.js",
+    "static/js/foms/drawing-remove-one.js",
+    "static/css/contexts/drawing/workbench-as.css",
+    "static/css/contexts/drawing/workbench-final-handover.css",
+    "static/css/contexts/drawing/workbench-remake.css",
+    "templates/drawing/layout.html",
+    "templates/drawing/partials/workbench_item_cancel_modal.html"
+   ],
+   "new_files": [
+    "frontend/drawing_base/items/item-cancel.ts",
+    "frontend/drawing_base/items/remove-one.ts",
+    "frontend/drawing_base/css/workbench-as.css",
+    "frontend/drawing_base/css/workbench-final-handover.css",
+    "frontend/drawing_base/css/workbench-remake.css",
+    "templates/drawing_base/layout.html",
+    "templates/drawing_base/workbench_item_cancel_modal.html"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "high",
+   "done": [
+    "cd <사본> && node tools/qa/move_script.mjs tools/qa/moves/drawing/R19-x4.json 종료 0(작은 사본에서 종료 0 을 확인했다)",
+    "node tools/qa/same_script.mjs tools/qa/moves/drawing/R19-x4.json 에서 다름이 손볼 함수뿐",
+    "npm run build 와 npm test 초록(타입 오류 0)",
+    "python -X utf8 tools/qa/clean_area.py drawing_base 에서 이 작업 파일의 걸림 0",
+    "side_by_side.py 로 이 화면의 옛 · 새 그림이 PC · 휴대폰 · 태블릿에서 다른 것 0",
+    "누르기 장면이 옛 · 새에서 같은 답"
+   ],
+   "watch": [
+    "주문 편집 화면도 이 스크립트를 싣는다",
+    "workbench-final-handover.css 는 보름에 9번 바뀌었다",
+    "화면 글 · data-* · id · class 는 한 글자도 바꾸지 않는다",
+    "이 화면(조각)은 이 작업 한 일꾼만 만진다"
+   ]
+  },
+  {
+   "id": "R19-x2",
+   "title": "바닥 조각 — 요청 서랍: 스크립트 4개를 표 R19-x2.json 으로 옮기고(손볼 함수 2개, 읽자마자 도는 줄 14곳은 엔트리에 직접 적는다), 템플릿 · CSS 2개를 새 자리로 옮기며 안에 적힌 script · style · style= · on…= · !important 를 걷어 낸다. 타입을 달고 전역 이름(window.X)을 import 나 내놓는 자리로 바꾼다",
+   "depends": [
+    "R19-c0",
+    "R19-p1"
+   ],
+   "old_lines": 655,
+   "by_hand": 83,
+   "old_files": [
+    "static/js/drawing/workbench-request-drawer-as.js",
+    "static/js/drawing/workbench-request-drawer-dismiss.js",
+    "static/js/drawing/workbench-request-drawer-live.js",
+    "static/js/drawing/workbench-request-drawer.js",
+    "static/css/contexts/drawing/workbench-request-drawer.css",
+    "templates/drawing/partials/workbench_request_drawer.html"
+   ],
+   "new_files": [
+    "frontend/drawing_base/request_drawer/as.ts",
+    "frontend/drawing_base/request_drawer/dismiss.ts",
+    "frontend/drawing_base/request_drawer/live.ts",
+    "frontend/drawing_base/request_drawer/main.ts",
+    "frontend/drawing_base/css/workbench-request-drawer.css",
+    "templates/drawing_base/workbench_request_drawer.html"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "high",
+   "done": [
+    "cd <사본> && node tools/qa/move_script.mjs tools/qa/moves/drawing/R19-x2.json 종료 0(작은 사본에서 종료 0 을 확인했다)",
+    "node tools/qa/same_script.mjs tools/qa/moves/drawing/R19-x2.json 에서 다름이 손볼 함수뿐",
+    "npm run build 와 npm test 초록(타입 오류 0)",
+    "python -X utf8 tools/qa/clean_area.py drawing_base 에서 이 작업 파일의 걸림 0",
+    "side_by_side.py 로 이 화면의 옛 · 새 그림이 PC · 휴대폰 · 태블릿에서 다른 것 0",
+    "누르기 장면이 옛 · 새에서 같은 답"
+   ],
+   "watch": [
+    "요청 서랍 템플릿과 스크립트는 보름에 11번 · 9번 바뀌었다. 바닥 조각 가운데 맨 뒤에 한다",
+    "내 할 일이 서랍 CSS 를 함께 싣는다",
+    "화면 글 · data-* · id · class 는 한 글자도 바꾸지 않는다",
+    "이 화면(조각)은 이 작업 한 일꾼만 만진다"
+   ]
+  },
+  {
+   "id": "R19-w4",
+   "title": "마법사 몸통(wizard.js 7,428줄, 한 함수가 통째로 감싼 꼴)을 가를 자리를 정한다: 함수 418개 · 바깥 값 173개를 새 파일 서른쯤에 나누는 표 셋(R19-w5 · w6 · w7.json)을 쓰고, 여러 파일이 값을 넣는 변수가 한 파일에 모이게 묶는다. 그래도 갈라지는 변수는 상태 자리(frontend/drawing_wizard/core/state.ts)에 넣는다",
+   "depends": [
+    "R19-c0",
+    "R19-p1"
+   ],
+   "old_lines": 0,
+   "by_hand": 500,
+   "old_files": [
+    "static/js/drawing/wizard.js"
+   ],
+   "new_files": [
+    "tools/qa/moves/drawing/R19-w5.json",
+    "tools/qa/moves/drawing/R19-w6.json",
+    "tools/qa/moves/drawing/R19-w7.json",
+    "frontend/drawing_wizard/core/state.ts"
+   ],
+   "worker": "general-purpose",
+   "model": "fable",
+   "effort": "xhigh",
+   "done": [
+    "cd <사본> && node tools/qa/move_script.mjs 로 표 셋이 종료 0",
+    "도구 보고의 '다른 파일로 갈라져 값을 넣을 수 없는 변수'가 상태 자리로 옮긴 것뿐(차례대로 끊은 시험 표에서는 66개 · 162곳이었다)",
+    "표 셋의 새 파일이 서로 겹치지 않는다"
+   ],
+   "watch": [
+    "차례대로 240줄씩 끊은 시험 표는 종료 0 이었다: 같음 152 · 선언만 다름 263 · 손볼 함수 55개 2,691줄",
+    "sheetIndexById 가 두 번 적혀 있다(4,496줄 · 5,571줄). 지금은 뒤의 것이 이긴다. 뒤의 것을 옮기고 따로 보고한다",
+    "wireStatic 한 함수가 598줄이다. 가르는 법을 표에 적는다",
+    "저장하는 값의 모양을 만드는 함수(save · load)는 한 파일에 둔다"
+   ]
+  },
+  {
+   "id": "R19-w5",
+   "title": "마법사 몸통 1/3: R19-w4 가 쓴 표 R19-w5.json 으로 wizard.js 의 셋 가운데 한 묶음을 옮기고 손볼 함수를 나눈다",
+   "depends": [
+    "R19-w4"
+   ],
+   "old_lines": 2476,
+   "by_hand": 900,
+   "old_files": [
+    "static/js/drawing/wizard.js"
+   ],
+   "new_files": [
+    "frontend/drawing_wizard/core/(R19-w5.json 의 새 파일)"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "cd <사본> && node tools/qa/move_script.mjs tools/qa/moves/drawing/R19-w5.json 종료 0",
+    "node tools/qa/same_script.mjs tools/qa/moves/drawing/R19-w5.json 에서 다름이 손볼 함수뿐",
+    "npm run build 와 npm test 초록",
+    "python -X utf8 tools/qa/clean_area.py drawing_wizard 에서 이 작업 파일의 걸림 0"
+   ],
+   "watch": [
+    "상태 자리(state.ts)는 R19-w4 가 만든 것을 쓰기만 한다. 고쳐야 하면 R19-w4 일꾼에게 돌려보낸다",
+    "저장 요청에 싣는 값의 키 이름 · 키 차례를 바꾸지 않는다",
+    "그림 굽는 도구(html2canvas)는 바깥에서 받아 온다. 시험에서는 막는다"
+   ]
+  },
+  {
+   "id": "R19-w6",
+   "title": "마법사 몸통 2/3: R19-w4 가 쓴 표 R19-w6.json 으로 wizard.js 의 셋 가운데 한 묶음을 옮기고 손볼 함수를 나눈다",
+   "depends": [
+    "R19-w4"
+   ],
+   "old_lines": 2476,
+   "by_hand": 900,
+   "old_files": [
+    "static/js/drawing/wizard.js"
+   ],
+   "new_files": [
+    "frontend/drawing_wizard/core/(R19-w6.json 의 새 파일)"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "cd <사본> && node tools/qa/move_script.mjs tools/qa/moves/drawing/R19-w6.json 종료 0",
+    "node tools/qa/same_script.mjs tools/qa/moves/drawing/R19-w6.json 에서 다름이 손볼 함수뿐",
+    "npm run build 와 npm test 초록",
+    "python -X utf8 tools/qa/clean_area.py drawing_wizard 에서 이 작업 파일의 걸림 0"
+   ],
+   "watch": [
+    "상태 자리(state.ts)는 R19-w4 가 만든 것을 쓰기만 한다. 고쳐야 하면 R19-w4 일꾼에게 돌려보낸다",
+    "저장 요청에 싣는 값의 키 이름 · 키 차례를 바꾸지 않는다",
+    "그림 굽는 도구(html2canvas)는 바깥에서 받아 온다. 시험에서는 막는다"
+   ]
+  },
+  {
+   "id": "R19-w7",
+   "title": "마법사 몸통 3/3: R19-w4 가 쓴 표 R19-w7.json 으로 wizard.js 의 셋 가운데 한 묶음을 옮기고 손볼 함수를 나눈다",
+   "depends": [
+    "R19-w4"
+   ],
+   "old_lines": 2476,
+   "by_hand": 900,
+   "old_files": [
+    "static/js/drawing/wizard.js"
+   ],
+   "new_files": [
+    "frontend/drawing_wizard/core/(R19-w7.json 의 새 파일)"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "cd <사본> && node tools/qa/move_script.mjs tools/qa/moves/drawing/R19-w7.json 종료 0",
+    "node tools/qa/same_script.mjs tools/qa/moves/drawing/R19-w7.json 에서 다름이 손볼 함수뿐",
+    "npm run build 와 npm test 초록",
+    "python -X utf8 tools/qa/clean_area.py drawing_wizard 에서 이 작업 파일의 걸림 0"
+   ],
+   "watch": [
+    "상태 자리(state.ts)는 R19-w4 가 만든 것을 쓰기만 한다. 고쳐야 하면 R19-w4 일꾼에게 돌려보낸다",
+    "저장 요청에 싣는 값의 키 이름 · 키 차례를 바꾸지 않는다",
+    "그림 굽는 도구(html2canvas)는 바깥에서 받아 온다. 시험에서는 막는다"
+   ]
+  },
+  {
+   "id": "R19-w8",
+   "title": "마법사 새 틀(v2) 스크립트: 스크립트 15개를 표 R19-w8.json 으로 옮기고(손볼 함수 34개, 읽자마자 도는 줄 30곳은 엔트리에 직접 적는다). 타입을 달고 전역 이름(window.X)을 import 나 내놓는 자리로 바꾼다",
+   "depends": [
+    "R19-c0",
+    "R19-p1",
+    "R19-w4"
+   ],
+   "old_lines": 3230,
+   "by_hand": 871,
+   "old_files": [
+    "static/js/drawing/v2-check.js",
+    "static/js/drawing/v2-chrome.js",
+    "static/js/drawing/v2-fill.js",
+    "static/js/drawing/v2-hero.js",
+    "static/js/drawing/v2-layout.js",
+    "static/js/drawing/v2-left.js",
+    "static/js/drawing/v2-notes.js",
+    "static/js/drawing/v2-pack.js",
+    "static/js/drawing/v2-paper.js",
+    "static/js/drawing/v2-plan.js",
+    "static/js/drawing/v2-right.js",
+    "static/js/drawing/v2-shell.js",
+    "static/js/drawing/v2-size.js",
+    "static/js/drawing/v2-slots.js",
+    "static/js/drawing/v2-text.js"
+   ],
+   "new_files": [
+    "frontend/drawing_wizard/v2/check.ts",
+    "frontend/drawing_wizard/v2/chrome.ts",
+    "frontend/drawing_wizard/v2/fill.ts",
+    "frontend/drawing_wizard/v2/hero.ts",
+    "frontend/drawing_wizard/v2/layout.ts",
+    "frontend/drawing_wizard/v2/left.ts",
+    "frontend/drawing_wizard/v2/notes.ts",
+    "frontend/drawing_wizard/v2/pack.ts",
+    "frontend/drawing_wizard/v2/paper.ts",
+    "frontend/drawing_wizard/v2/plan.ts",
+    "frontend/drawing_wizard/v2/right.ts",
+    "frontend/drawing_wizard/v2/shell.ts",
+    "frontend/drawing_wizard/v2/size.ts",
+    "frontend/drawing_wizard/v2/slots.ts",
+    "frontend/drawing_wizard/v2/text.ts"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "high",
+   "done": [
+    "cd <사본> && node tools/qa/move_script.mjs tools/qa/moves/drawing/R19-w8.json 종료 0(작은 사본에서 종료 0 을 확인했다)",
+    "node tools/qa/same_script.mjs tools/qa/moves/drawing/R19-w8.json 에서 다름이 손볼 함수뿐",
+    "npm run build 와 npm test 초록(타입 오류 0)",
+    "python -X utf8 tools/qa/clean_area.py drawing_wizard 에서 이 작업 파일의 걸림 0",
+    "side_by_side.py 로 이 화면의 옛 · 새 그림이 PC · 휴대폰 · 태블릿에서 다른 것 0",
+    "누르기 장면이 옛 · 새에서 같은 답"
+   ],
+   "watch": [
+    "전역 이름(window.FomsV2*)으로 몸통과 주고받는 자리는 R19-w4 가 정한 내놓는 자리를 따른다",
+    "JS 300줄 한도가 꽉 차 있던 파일들이다. 타입을 달다 300줄을 넘으면 파일을 가른다",
+    "화면 글 · data-* · id · class 는 한 글자도 바꾸지 않는다",
+    "이 화면(조각)은 이 작업 한 일꾼만 만진다"
+   ]
+  },
+  {
+   "id": "R19-w9",
+   "title": "마법사 그림 조각(part) 스크립트: 스크립트 11개를 표 R19-w9.json 으로 옮기고(손볼 함수 19개, 읽자마자 도는 줄 22곳은 엔트리에 직접 적는다). 타입을 달고 전역 이름(window.X)을 import 나 내놓는 자리로 바꾼다",
+   "depends": [
+    "R19-c0",
+    "R19-p1",
+    "R19-w4"
+   ],
+   "old_lines": 2126,
+   "by_hand": 477,
+   "old_files": [
+    "static/js/drawing/part-ai.js",
+    "static/js/drawing/part-arrange.js",
+    "static/js/drawing/part-badge-spot.js",
+    "static/js/drawing/part-badges.js",
+    "static/js/drawing/part-layout.js",
+    "static/js/drawing/part-memory.js",
+    "static/js/drawing/part-pack.js",
+    "static/js/drawing/part-pair.js",
+    "static/js/drawing/part-split.js",
+    "static/js/drawing/part-status.js",
+    "static/js/drawing/part-textsize.js"
+   ],
+   "new_files": [
+    "frontend/drawing_wizard/part/ai.ts",
+    "frontend/drawing_wizard/part/arrange.ts",
+    "frontend/drawing_wizard/part/badge-spot.ts",
+    "frontend/drawing_wizard/part/badges.ts",
+    "frontend/drawing_wizard/part/layout.ts",
+    "frontend/drawing_wizard/part/memory.ts",
+    "frontend/drawing_wizard/part/pack.ts",
+    "frontend/drawing_wizard/part/pair.ts",
+    "frontend/drawing_wizard/part/split.ts",
+    "frontend/drawing_wizard/part/status.ts",
+    "frontend/drawing_wizard/part/textsize.ts"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "high",
+   "done": [
+    "cd <사본> && node tools/qa/move_script.mjs tools/qa/moves/drawing/R19-w9.json 종료 0(작은 사본에서 종료 0 을 확인했다)",
+    "node tools/qa/same_script.mjs tools/qa/moves/drawing/R19-w9.json 에서 다름이 손볼 함수뿐",
+    "npm run build 와 npm test 초록(타입 오류 0)",
+    "python -X utf8 tools/qa/clean_area.py drawing_wizard 에서 이 작업 파일의 걸림 0",
+    "side_by_side.py 로 이 화면의 옛 · 새 그림이 PC · 휴대폰 · 태블릿에서 다른 것 0",
+    "누르기 장면이 옛 · 새에서 같은 답"
+   ],
+   "watch": [
+    "조각 분류기(part-ai)는 바깥에서 모델을 받아 온다. 시험에서는 막는다",
+    "part-layout 의 fill 안 변수 sc 는 var 로 둔다(도구가 알려 준 자리)",
+    "화면 글 · data-* · id · class 는 한 글자도 바꾸지 않는다",
+    "이 화면(조각)은 이 작업 한 일꾼만 만진다"
+   ]
+  },
+  {
+   "id": "R19-w10",
+   "title": "마법사 자재 셈 · 저장 · 검토 · 그림 다듬기 · 머리 줄 스크립트: 스크립트 22개를 표 R19-w10.json 으로 옮기고(손볼 함수 23개, 읽자마자 도는 줄 60곳은 엔트리에 직접 적는다). 타입을 달고 전역 이름(window.X)을 import 나 내놓는 자리로 바꾼다",
+   "depends": [
+    "R19-c0",
+    "R19-p1",
+    "R19-w4"
+   ],
+   "old_lines": 3399,
+   "by_hand": 713,
+   "old_files": [
+    "static/js/drawing/blank-sheet.js",
+    "static/js/drawing/bom-calc.js",
+    "static/js/drawing/bom-form.js",
+    "static/js/drawing/bom-panel.js",
+    "static/js/drawing/bom-results.js",
+    "static/js/drawing/bom-rules-dialog.js",
+    "static/js/drawing/bom-rules.js",
+    "static/js/drawing/image-crop.js",
+    "static/js/drawing/image-smooth.js",
+    "static/js/drawing/review-card.js",
+    "static/js/drawing/review-memo.js",
+    "static/js/drawing/save-send.js",
+    "static/js/drawing/save-status.js",
+    "static/js/drawing/sheet-ids.js",
+    "static/js/drawing/wizard-alert-bridge.js",
+    "static/js/drawing/wizard-appbar.js",
+    "static/js/drawing/wizard-as.js",
+    "static/js/drawing/wizard-chrome.js",
+    "static/js/drawing/wizard-factory.js",
+    "static/js/drawing/wizard-toast.js",
+    "static/js/drawing/wizard-ui-switch.js",
+    "static/js/drawing/zoom-sharp.js"
+   ],
+   "new_files": [
+    "frontend/drawing_wizard/sheet/blank.ts",
+    "frontend/drawing_wizard/bom/calc.ts",
+    "frontend/drawing_wizard/bom/form.ts",
+    "frontend/drawing_wizard/bom/panel.ts",
+    "frontend/drawing_wizard/bom/results.ts",
+    "frontend/drawing_wizard/bom/rules-dialog.ts",
+    "frontend/drawing_wizard/bom/rules.ts",
+    "frontend/drawing_wizard/image/crop.ts",
+    "frontend/drawing_wizard/image/smooth.ts",
+    "frontend/drawing_wizard/review/card.ts",
+    "frontend/drawing_wizard/review/memo.ts",
+    "frontend/drawing_wizard/save/send.ts",
+    "frontend/drawing_wizard/save/status.ts",
+    "frontend/drawing_wizard/sheet/ids.ts",
+    "frontend/drawing_wizard/frame/alert-bridge.ts",
+    "frontend/drawing_wizard/frame/appbar.ts",
+    "frontend/drawing_wizard/frame/as.ts",
+    "frontend/drawing_wizard/frame/chrome.ts",
+    "frontend/drawing_wizard/frame/factory.ts",
+    "frontend/drawing_wizard/frame/toast.ts",
+    "frontend/drawing_wizard/frame/ui-switch.ts",
+    "frontend/drawing_wizard/image/zoom-sharp.ts"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "high",
+   "done": [
+    "cd <사본> && node tools/qa/move_script.mjs tools/qa/moves/drawing/R19-w10.json 종료 0(작은 사본에서 종료 0 을 확인했다)",
+    "node tools/qa/same_script.mjs tools/qa/moves/drawing/R19-w10.json 에서 다름이 손볼 함수뿐",
+    "npm run build 와 npm test 초록(타입 오류 0)",
+    "python -X utf8 tools/qa/clean_area.py drawing_wizard 에서 이 작업 파일의 걸림 0",
+    "side_by_side.py 로 이 화면의 옛 · 새 그림이 PC · 휴대폰 · 태블릿에서 다른 것 0",
+    "누르기 장면이 옛 · 새에서 같은 답"
+   ],
+   "watch": [
+    "save-send 는 저장하고 보내는 길이다. 화면의 시트가 그대로 나가야 한다(옛 도면이 다시 나가는 사고가 있었다)",
+    "wizard-as 는 AS 도면 주소를 부른다",
+    "화면 글 · data-* · id · class 는 한 글자도 바꾸지 않는다",
+    "이 화면(조각)은 이 작업 한 일꾼만 만진다"
+   ]
+  },
+  {
+   "id": "R19-w11",
+   "title": "도면 마법사 화면(보이는 것 전부): 템플릿 · CSS 8개를 새 자리로 옮기며 안에 적힌 script · style · style= · on…= · !important 를 걷어 낸다. 타입을 달고 전역 이름(window.X)을 import 나 내놓는 자리로 바꾼다",
+   "depends": [
+    "R19-w5",
+    "R19-w6",
+    "R19-w7",
+    "R19-w8",
+    "R19-w9",
+    "R19-w10",
+    "R19-w3"
+   ],
+   "old_lines": 4960,
+   "by_hand": 405,
+   "old_files": [
+    "static/css/contexts/drawing/wizard-as.css",
+    "static/css/contexts/drawing/wizard-v2.css",
+    "static/css/contexts/drawing/wizard.css",
+    "templates/drawing/partials/wizard_v2_canvas.html",
+    "templates/drawing/partials/wizard_v2_form.html",
+    "templates/drawing/partials/wizard_v2_left.html",
+    "templates/drawing/partials/wizard_v2_right.html",
+    "templates/drawing/wizard.html"
+   ],
+   "new_files": [
+    "frontend/drawing_wizard/css/wizard-as.css",
+    "frontend/drawing_wizard/css/wizard-v2.css",
+    "frontend/drawing_wizard/css/wizard.css",
+    "templates/drawing_wizard/wizard_v2_canvas.html",
+    "templates/drawing_wizard/wizard_v2_form.html",
+    "templates/drawing_wizard/wizard_v2_left.html",
+    "templates/drawing_wizard/wizard_v2_right.html",
+    "templates/drawing_wizard/wizard.html"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "npm run build 와 npm test 초록(타입 오류 0)",
+    "python -X utf8 tools/qa/clean_area.py drawing_wizard 에서 이 작업 파일의 걸림 0",
+    "side_by_side.py 로 이 화면의 옛 · 새 그림이 PC · 휴대폰 · 태블릿에서 다른 것 0",
+    "누르기 장면이 옛 · 새에서 같은 답"
+   ],
+   "watch": [
+    "CSS 4,033줄은 500줄 넘지 않게 가르되 규칙 차례를 바꾸지 않는다(차례가 바뀌면 모양이 바뀐다)",
+    "wizard.html 은 스크립트 60개를 차례대로 싣는다. 새 엔트리 하나가 같은 차례로 돌게 한다",
+    "태블릿 펜으로 쓰는 화면이다. 옛 · 새를 태블릿 크기로도 찍어 견준다",
+    "wizard.html 은 보름에 19번 바뀌었다. 마법사 가운데 맨 뒤에 한다",
+    "화면 글 · data-* · id · class 는 한 글자도 바꾸지 않는다",
+    "이 화면(조각)은 이 작업 한 일꾼만 만진다"
+   ]
+  },
+  {
+   "id": "R19-r3",
+   "title": "도면 작업판 목록 화면(보이는 것 전부): 스크립트 7개를 표 R19-r3.json 으로 옮기고(손볼 함수 11개, 읽자마자 도는 줄 34곳은 엔트리에 직접 적는다), 템플릿 · CSS 15개를 새 자리로 옮기며 안에 적힌 script · style · style= · on…= · !important 를 걷어 낸다. 타입을 달고 전역 이름(window.X)을 import 나 내놓는 자리로 바꾼다",
+   "depends": [
+    "R19-c0",
+    "R19-p1",
+    "R19-x2",
+    "R19-r1"
+   ],
+   "old_lines": 3976,
+   "by_hand": 1107,
+   "old_files": [
+    "static/js/drawing/workbench-board-actions.js",
+    "static/js/drawing/workbench-board-as-search.js",
+    "static/js/drawing/workbench-board-data.js",
+    "static/js/drawing/workbench-board-render.js",
+    "static/js/drawing/workbench-dashboard.js",
+    "static/js/foms/tablet-drawing-gallery.js",
+    "static/js/foms/tablet-drawing-review.js",
+    "static/css/contexts/drawing/handover-badge.css",
+    "static/css/contexts/drawing/workbench-board-b4.css",
+    "templates/drawing/partials/_mobile_filter_drawer.html",
+    "templates/drawing/partials/drawing_mobile_controls.html",
+    "templates/drawing/partials/tablet_gallery_body.html",
+    "templates/drawing/partials/tablet_sheet_body.html",
+    "templates/drawing/partials/workbench_board_b4.html",
+    "templates/drawing/partials/workbench_dashboard_body.html",
+    "templates/drawing/partials/workbench_dashboard_fragment.html",
+    "templates/drawing/partials/workbench_dashboard_macros.html",
+    "templates/drawing/partials/workbench_dashboard_styles.html",
+    "templates/drawing/partials/workbench_mobile_queue.html",
+    "templates/drawing/partials/workbench_mobile_queue_card.html",
+    "templates/drawing/partials/workbench_mobile_queue_chunk.html",
+    "templates/drawing/workbench_dashboard.html"
+   ],
+   "new_files": [
+    "frontend/drawing_workbench/list/board-actions.ts",
+    "frontend/drawing_workbench/list/board-as-search.ts",
+    "frontend/drawing_workbench/list/board-data.ts",
+    "frontend/drawing_workbench/list/board-render.ts",
+    "frontend/drawing_workbench/list/dashboard.ts",
+    "frontend/drawing_workbench/list/tablet-gallery.ts",
+    "frontend/drawing_workbench/list/tablet-review.ts",
+    "frontend/drawing_workbench/css/handover-badge.css",
+    "frontend/drawing_workbench/css/workbench-board-b4.css",
+    "templates/drawing_workbench/_mobile_filter_drawer.html",
+    "templates/drawing_workbench/drawing_mobile_controls.html",
+    "templates/drawing_workbench/tablet_gallery_body.html",
+    "templates/drawing_workbench/tablet_sheet_body.html",
+    "templates/drawing_workbench/workbench_board_b4.html",
+    "templates/drawing_workbench/workbench_dashboard_body.html",
+    "templates/drawing_workbench/workbench_dashboard_fragment.html",
+    "templates/drawing_workbench/workbench_dashboard_macros.html",
+    "templates/drawing_workbench/workbench_dashboard_styles.html",
+    "templates/drawing_workbench/workbench_mobile_queue.html",
+    "templates/drawing_workbench/workbench_mobile_queue_card.html",
+    "templates/drawing_workbench/workbench_mobile_queue_chunk.html",
+    "templates/drawing_workbench/workbench_dashboard.html"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "cd <사본> && node tools/qa/move_script.mjs tools/qa/moves/drawing/R19-r3.json 종료 0(작은 사본에서 종료 0 을 확인했다)",
+    "node tools/qa/same_script.mjs tools/qa/moves/drawing/R19-r3.json 에서 다름이 손볼 함수뿐",
+    "npm run build 와 npm test 초록(타입 오류 0)",
+    "python -X utf8 tools/qa/clean_area.py drawing_workbench 에서 이 작업 파일의 걸림 0",
+    "side_by_side.py 로 이 화면의 옛 · 새 그림이 PC · 휴대폰 · 태블릿에서 다른 것 0",
+    "누르기 장면이 옛 · 새에서 같은 답"
+   ],
+   "watch": [
+    "목록 템플릿과 보드 CSS 는 보름에 16번 · 10번 바뀌었다",
+    "workbench_dashboard_styles.html 은 style 425줄이 통째로 들어 있다. CSS 파일로 옮긴다",
+    "휴대폰 새 틀과 태블릿 갤러리 갈래를 모두 찍어 견준다",
+    "새 템플릿을 데우는 목록에 올린다",
+    "화면 글 · data-* · id · class 는 한 글자도 바꾸지 않는다",
+    "이 화면(조각)은 이 작업 한 일꾼만 만진다"
+   ]
+  },
+  {
+   "id": "R19-d2",
+   "title": "작업판 상세의 카드 스크립트(그림 판 · AS 카드 · 고치기 카드 · 공장 요청 · 재제작): 스크립트 15개를 표 R19-d2.json 으로 옮기고(손볼 함수 10개, 읽자마자 도는 줄 56곳은 엔트리에 직접 적는다). 타입을 달고 전역 이름(window.X)을 import 나 내놓는 자리로 바꾼다",
+   "depends": [
+    "R19-c0",
+    "R19-p1",
+    "R19-x1",
+    "R19-x3",
+    "R19-x4"
+   ],
+   "old_lines": 2381,
+   "by_hand": 427,
+   "old_files": [
+    "static/js/drawing/drawing-item-link.js",
+    "static/js/drawing/foms-drawing-final-pen-note.js",
+    "static/js/drawing/foms-drawing-final-pen-zoom.js",
+    "static/js/drawing/foms-drawing-final-pen.js",
+    "static/js/drawing/order-change-banner.js",
+    "static/js/drawing/workbench-as-files.js",
+    "static/js/drawing/workbench-as.js",
+    "static/js/drawing/workbench-drawing-fix.js",
+    "static/js/drawing/workbench-factory-request.js",
+    "static/js/drawing/workbench-remake.js",
+    "static/js/drawing/workbench-sheet-factory.js",
+    "static/js/drawing/workbench-transfer-fix.js",
+    "static/js/foms/drawing-cancel-warn-mobile.js",
+    "static/js/foms/drawing-handoff.js",
+    "static/js/foms/drawing-stray-files.js"
+   ],
+   "new_files": [
+    "frontend/drawing_detail/cards/item-link.ts",
+    "frontend/drawing_detail/cards/final-pen-note.ts",
+    "frontend/drawing_detail/cards/final-pen-zoom.ts",
+    "frontend/drawing_detail/cards/final-pen.ts",
+    "frontend/drawing_detail/cards/order-change-banner.ts",
+    "frontend/drawing_detail/cards/as-files.ts",
+    "frontend/drawing_detail/cards/as.ts",
+    "frontend/drawing_detail/cards/fix.ts",
+    "frontend/drawing_detail/cards/factory-request.ts",
+    "frontend/drawing_detail/cards/remake.ts",
+    "frontend/drawing_detail/cards/sheet-factory.ts",
+    "frontend/drawing_detail/cards/transfer-fix.ts",
+    "frontend/drawing_detail/cards/cancel-warn-mobile.ts",
+    "frontend/drawing_detail/cards/handoff.ts",
+    "frontend/drawing_detail/cards/stray-files.ts"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "high",
+   "done": [
+    "cd <사본> && node tools/qa/move_script.mjs tools/qa/moves/drawing/R19-d2.json 종료 0(작은 사본에서 종료 0 을 확인했다)",
+    "node tools/qa/same_script.mjs tools/qa/moves/drawing/R19-d2.json 에서 다름이 손볼 함수뿐",
+    "npm run build 와 npm test 초록(타입 오류 0)",
+    "python -X utf8 tools/qa/clean_area.py drawing_detail 에서 이 작업 파일의 걸림 0",
+    "side_by_side.py 로 이 화면의 옛 · 새 그림이 PC · 휴대폰 · 태블릿에서 다른 것 0",
+    "누르기 장면이 옛 · 새에서 같은 답"
+   ],
+   "watch": [
+    "그림 판은 생산의 펜 스크립트를 옛 자리에서 그대로 싣는다(생산이 주인)",
+    "drawing-item-link 의 drawRow 안 변수 del 은 var 로 둔다(도구가 알려 준 자리)",
+    "foms-production-pen-native.js 는 보름에 12번 바뀌었다(생산 창)",
+    "화면 글 · data-* · id · class 는 한 글자도 바꾸지 않는다",
+    "이 화면(조각)은 이 작업 한 일꾼만 만진다"
+   ]
+  },
+  {
+   "id": "R19-d3",
+   "title": "도면 작업판 상세 화면(보이는 것 전부): 템플릿 · CSS 13개를 새 자리로 옮기며 안에 적힌 script · style · style= · on…= · !important 를 걷어 낸다. 타입을 달고 전역 이름(window.X)을 import 나 내놓는 자리로 바꾼다",
+   "depends": [
+    "R19-d1",
+    "R19-d2",
+    "R19-x1",
+    "R19-x2",
+    "R19-x3",
+    "R19-x4"
+   ],
+   "old_lines": 4668,
+   "by_hand": 2257,
+   "old_files": [
+    "static/css/contexts/drawing/drawing-item-link.css",
+    "static/css/contexts/drawing/workbench-stray-files.css",
+    "templates/drawing/partials/sheet_factory_macros.html",
+    "templates/drawing/partials/workbench_as_card.html",
+    "templates/drawing/partials/workbench_confirm_result.html",
+    "templates/drawing/partials/workbench_detail_body.html",
+    "templates/drawing/partials/workbench_final_pen.html",
+    "templates/drawing/partials/workbench_fix_progress.html",
+    "templates/drawing/partials/workbench_fix_requests.html",
+    "templates/drawing/partials/workbench_mobile_handoff.html",
+    "templates/drawing/partials/workbench_remake_card.html",
+    "templates/drawing/workbench_detail.html",
+    "templates/drawing/workbench_detail_fragment.html"
+   ],
+   "new_files": [
+    "frontend/drawing_detail/css/drawing-item-link.css",
+    "frontend/drawing_detail/css/workbench-stray-files.css",
+    "templates/drawing_detail/sheet_factory_macros.html",
+    "templates/drawing_detail/workbench_as_card.html",
+    "templates/drawing_detail/workbench_confirm_result.html",
+    "templates/drawing_detail/workbench_detail_body.html",
+    "templates/drawing_detail/workbench_final_pen.html",
+    "templates/drawing_detail/workbench_fix_progress.html",
+    "templates/drawing_detail/workbench_fix_requests.html",
+    "templates/drawing_detail/workbench_mobile_handoff.html",
+    "templates/drawing_detail/workbench_remake_card.html",
+    "templates/drawing_detail/workbench_detail.html",
+    "templates/drawing_detail/workbench_detail_fragment.html"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "xhigh",
+   "done": [
+    "npm run build 와 npm test 초록(타입 오류 0)",
+    "python -X utf8 tools/qa/clean_area.py drawing_detail 에서 이 작업 파일의 걸림 0",
+    "side_by_side.py 로 이 화면의 옛 · 새 그림이 PC · 휴대폰 · 태블릿에서 다른 것 0",
+    "누르기 장면이 옛 · 새에서 같은 답"
+   ],
+   "watch": [
+    "workbench_detail_body.html 은 3,566줄이고 안에 script 1,299줄 · style 889줄이 적혀 있다. 도구가 떼어 주지 못한다. 템플릿 값(Jinja)이 섞인 줄은 data-* 로 넘긴다",
+    "이 템플릿은 보름에 35번 바뀌었다. 모든 작업 가운데 맨 뒤에 하고, 하는 동안 옛 파일이 바뀌면 그 차이만 다시 옮긴다",
+    "안에 적힌 스크립트가 만드는 전역 이름(큰 그림 보기 따위)을 다른 스크립트가 부른다. 부르는 곳을 먼저 센다",
+    "새 템플릿을 데우는 목록에 올린다",
+    "화면 글 · data-* · id · class 는 한 글자도 바꾸지 않는다",
+    "이 화면(조각)은 이 작업 한 일꾼만 만진다"
+   ]
+  },
+  {
+   "id": "R19-e1",
+   "title": "기능 목록의 빈칸을 채운다: docs/plans/areas/drawing.md 의 기능마다 견줄 장면 · 견준 결과를 붙이고, 30일 동안 한 번도 안 쓰인 주소와 켬끔 값마다의 갈래를 장면으로 만든다",
+   "depends": [
+    "R19-p1"
+   ],
+   "old_lines": 0,
+   "by_hand": 300,
+   "old_files": [],
+   "new_files": [
+    "docs/plans/areas/drawing.md"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "python -X utf8 tools/qa/feature_match.py 가 도면 기능마다 장면이 있다고 한다",
+    "빈칸 0"
+   ],
+   "watch": [
+    "켬끔 값은 켠 갈래와 끈 갈래를 둘 다 장면으로 만든다"
+   ]
+  },
+  {
+   "id": "R19-z1",
+   "title": "전체 견주기와 검토 — 작은 덩이 넷(AI 도면팀원 · 그림 판 · AS 도면 · 도면 고치기): 주소 · 화면이 옛 코드와 같은지, 바깥으로 진짜 나간 적이 없는지, 스위치를 넘기는 순간 열려 있던 화면이 깨지지 않는지 본다",
+   "depends": [
+    "R19-g2",
+    "R19-n1",
+    "R19-s1",
+    "R19-f1",
+    "R19-b1",
+    "R19-b2",
+    "R19-b3"
+   ],
+   "old_lines": 0,
+   "by_hand": 0,
+   "old_files": [],
+   "new_files": [],
+   "worker": "reviewer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "before_after.py · side_by_side.py 다른 것 0",
+    "python -X utf8 tools/qa/feature_match.py 종료 0",
+    "python -X utf8 tools/qa/clean_area.py drawing_agent 종료 0",
+    "python -X utf8 tools/qa/clean_area.py drawing_pen 종료 0",
+    "python -X utf8 tools/qa/clean_area.py drawing_as 종료 0",
+    "python -X utf8 tools/qa/clean_area.py drawing_fix 종료 0",
+    "스위치를 old → admin → all → old 로 넘기며 열린 탭에서 한 번씩 눌러 본다(switch_moment.py)",
+    "보고에 본 장면 수와 못 본 것을 적는다"
+   ],
+   "watch": [
+    "고치지 않는다(보고만)"
+   ]
+  },
+  {
+   "id": "R19-z2",
+   "title": "전체 견주기와 검토 — 도면 마법사(저장 값 모양 견주기까지): 주소 · 화면이 옛 코드와 같은지, 바깥으로 진짜 나간 적이 없는지, 스위치를 넘기는 순간 열려 있던 화면이 깨지지 않는지 본다",
+   "depends": [
+    "R19-w1",
+    "R19-w2",
+    "R19-w3",
+    "R19-w11"
+   ],
+   "old_lines": 0,
+   "by_hand": 0,
+   "old_files": [],
+   "new_files": [],
+   "worker": "reviewer",
+   "model": "opus",
+   "effort": "xhigh",
+   "done": [
+    "before_after.py · side_by_side.py 다른 것 0",
+    "python -X utf8 tools/qa/feature_match.py 종료 0",
+    "python -X utf8 tools/qa/clean_area.py drawing_wizard 종료 0",
+    "스위치를 old → admin → all → old 로 넘기며 열린 탭에서 한 번씩 눌러 본다(switch_moment.py)",
+    "보고에 본 장면 수와 못 본 것을 적는다"
+   ],
+   "watch": [
+    "고치지 않는다(보고만)",
+    "새 코드로 저장한 주문을 옛 코드로 열고, 옛 코드로 저장한 주문을 새 코드로 연다. 저장된 문서를 글자 단위로 견준다(키 차례까지)",
+    "새 코드로 만든 임시본 · 삭제 예약을 옛 워커가 처리하는지 본다"
+   ]
+  },
+  {
+   "id": "R19-z3",
+   "title": "전체 견주기와 검토 — 도면 주고받기와 확인 · 확정: 주소 · 화면이 옛 코드와 같은지, 바깥으로 진짜 나간 적이 없는지, 스위치를 넘기는 순간 열려 있던 화면이 깨지지 않는지 본다",
+   "depends": [
+    "R19-h1",
+    "R19-h2",
+    "R19-k1",
+    "R19-k2"
+   ],
+   "old_lines": 0,
+   "by_hand": 0,
+   "old_files": [],
+   "new_files": [],
+   "worker": "reviewer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "before_after.py · side_by_side.py 다른 것 0",
+    "python -X utf8 tools/qa/feature_match.py 종료 0",
+    "python -X utf8 tools/qa/clean_area.py drawing_handoff 종료 0",
+    "python -X utf8 tools/qa/clean_area.py drawing_confirm 종료 0",
+    "스위치를 old → admin → all → old 로 넘기며 열린 탭에서 한 번씩 눌러 본다(switch_moment.py)",
+    "보고에 본 장면 수와 못 본 것을 적는다"
+   ],
+   "watch": [
+    "고치지 않는다(보고만)",
+    "전달 → 받음 → 다시 전달 · 수정 요청 → 확인 차례를 옛 · 새를 섞어서 밟는다(한 주문을 두 코드가 번갈아 고친다)"
+   ]
+  },
+  {
+   "id": "R19-z4",
+   "title": "전체 견주기와 검토 — 도면 작업판 목록과 상세: 주소 · 화면이 옛 코드와 같은지, 바깥으로 진짜 나간 적이 없는지, 스위치를 넘기는 순간 열려 있던 화면이 깨지지 않는지 본다",
+   "depends": [
+    "R19-r1",
+    "R19-r2",
+    "R19-r3",
+    "R19-d3",
+    "R19-e1"
+   ],
+   "old_lines": 0,
+   "by_hand": 0,
+   "old_files": [],
+   "new_files": [],
+   "worker": "reviewer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "before_after.py · side_by_side.py 다른 것 0",
+    "python -X utf8 tools/qa/feature_match.py 종료 0",
+    "python -X utf8 tools/qa/clean_area.py drawing_workbench 종료 0",
+    "python -X utf8 tools/qa/clean_area.py drawing_detail 종료 0",
+    "스위치를 old → admin → all → old 로 넘기며 열린 탭에서 한 번씩 눌러 본다(switch_moment.py)",
+    "보고에 본 장면 수와 못 본 것을 적는다"
+   ],
+   "watch": [
+    "고치지 않는다(보고만)"
+   ]
+  }
+ ]
+}

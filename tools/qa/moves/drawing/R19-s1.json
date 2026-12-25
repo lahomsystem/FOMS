@@ -1,0 +1,111 @@
+{
+  "moves": {
+    "foms/areas/drawing_as/service/drawing.py": {
+      "about": "AS 도면 주고받기의 규칙.",
+      "from": [
+        "foms/services/orders/as_drawing.py:*"
+      ]
+    },
+    "foms/areas/drawing_as/service/drawing_drafts.py": {
+      "about": "AS 도면 임시본의 규칙.",
+      "from": [
+        "foms/services/orders/as_drawing_drafts.py:*"
+      ]
+    },
+    "foms/areas/drawing_as/service/drawing_files.py": {
+      "about": "AS 도면 파일의 규칙.",
+      "from": [
+        "foms/services/orders/as_drawing_files.py:*"
+      ]
+    },
+    "foms/areas/drawing_as/service/drawing_notify.py": {
+      "about": "AS 도면 알림의 규칙.",
+      "from": [
+        "foms/services/orders/as_drawing_notify.py:*"
+      ]
+    },
+    "foms/areas/drawing_as/service/drawing_sent.py": {
+      "about": "보낸 AS 도면의 규칙.",
+      "from": [
+        "foms/services/orders/as_drawing_sent.py:*"
+      ]
+    },
+    "foms/areas/drawing_as/service/drawing_views.py": {
+      "about": "AS 도면 카드에 보일 값의 규칙.",
+      "from": [
+        "foms/services/orders/as_drawing_views.py:*"
+      ]
+    },
+    "foms/areas/drawing_as/routes/drawing.py": {
+      "about": "AS 도면 주고받기의 주소.",
+      "from": [
+        "foms/api/drawing/as_drawing.py:DRAWING_POLICY_ID",
+        "foms/api/drawing/as_drawing.py:CONFIRM_POLICY_ID",
+        "foms/api/drawing/as_drawing.py:RECEIPT_POLICY_ID",
+        "foms/api/drawing/as_drawing.py:_fail",
+        "foms/api/drawing/as_drawing.py:_guard",
+        "foms/api/drawing/as_drawing.py:_load_order",
+        "foms/api/drawing/as_drawing.py:_run",
+        "foms/api/drawing/as_drawing.py:api_as_drawing_get",
+        "foms/api/drawing/as_drawing.py:api_as_drawing_start",
+        "foms/api/drawing/as_drawing.py:api_as_drawing_request",
+        "foms/api/drawing/as_drawing.py:run_as_transfer",
+        "foms/api/drawing/as_drawing.py:api_as_drawing_transfer",
+        "foms/api/drawing/as_drawing.py:api_as_drawing_confirm",
+        "foms/api/drawing/as_drawing.py:api_as_drawing_request_revision",
+        "foms/api/drawing/as_drawing.py:api_as_drawing_cancel"
+      ]
+    },
+    "foms/areas/drawing_as/service/drawing_steps.py": {
+      "about": "AS 도면 주고받기의 규칙.",
+      "from": [
+        "foms/api/drawing/as_drawing.py:_hashes",
+        "foms/api/drawing/as_drawing.py:_AUDIT_ACTIONS",
+        "foms/api/drawing/as_drawing.py:_audit",
+        "foms/api/drawing/as_drawing.py:_invalidate",
+        "foms/api/drawing/as_drawing.py:_actor",
+        "foms/api/drawing/as_drawing.py:_now",
+        "foms/api/drawing/as_drawing.py:_open_as_view"
+      ]
+    },
+    "foms/areas/drawing_as/routes/drawing_files.py": {
+      "about": "AS 도면 파일의 주소.",
+      "from": [
+        "foms/api/drawing/as_drawing_files.py:_UPLOAD_FAILED",
+        "foms/api/drawing/as_drawing_files.py:api_as_drawing_files_add",
+        "foms/api/drawing/as_drawing_files.py:api_as_drawing_file_remove"
+      ]
+    },
+    "foms/areas/drawing_as/service/drawing_files_steps.py": {
+      "about": "AS 도면 파일의 규칙.",
+      "from": [
+        "foms/api/drawing/as_drawing_files.py:_inspect",
+        "foms/api/drawing/as_drawing_files.py:_delete_keys",
+        "foms/api/drawing/as_drawing_files.py:_delete_unused",
+        "foms/api/drawing/as_drawing_files.py:_store"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db",
+    "foms.web.auth:login_required": "foms.core.auth:login_required"
+  },
+  "lift_imports": true,
+  "drop_decorators": [
+    "drawing_agent_bp.route",
+    "drawing_as_search_bp.route",
+    "drawing_request_drawer_bp.route",
+    "erp_drawing_workbench_bp.route",
+    "erp_orders_as_drawing_bp.route",
+    "erp_orders_as_drawing_files_bp.route",
+    "erp_orders_draftsman_bp.route",
+    "erp_orders_drawing_bp.route",
+    "erp_orders_drawing_fix_bp.route",
+    "erp_orders_drawing_remove_bp.route",
+    "erp_orders_drawing_wizard_bp.route",
+    "erp_orders_final_pen_bp.route",
+    "erp_orders_item_cancel_bp.route",
+    "erp_orders_revision_bp.route",
+    "erp_orders_sheet_factory_bp.route"
+  ]
+}
