@@ -1,7 +1,9 @@
 """네이버 수집에서 견줄 것. 보는 곳은 `area_profiles.py` 맨 위에 있다. 옛 네이버 코드를 지울 때 함께 지운다."""
 from __future__ import annotations
 
-from tools.qa.area_profiles import FIRST, ApiRun, AreaProfile, BehaveRun, Shot
+import re
+
+from tools.qa.area_profiles import FIRST, ApiRun, AreaProfile, BehaveRun, Get, Shot
 from tools.qa.page_steps import click, fill, go, narrow
 
 FIND = "#wb-find"
@@ -10,8 +12,16 @@ CLOSE = click(".modal.show [data-bs-dismiss=modal]")
 #: 휴대폰은 줄 어디를 눌러도 원본이 열린다.
 LINE = click(".wb-hist tbody tr[data-find]")
 
+
+def stage_addresses(get: Get) -> list[str]:
+    """이력 첫 쪽에 있는 줄마다 네이버가 준 원본."""
+    lines = dict.fromkeys(re.findall(r"link_id=(\d+)", get(HISTORY.target)[1]))
+    return [f"/admin/naver-ingest/{line}/snapshot" for line in list(lines)[:40]]
+
+
 PROFILE = AreaProfile(
     page="/admin/naver-ingest/triage",
+    stage_addresses=stage_addresses,
     root=".naver-workbench",
     fixture="naver_ingest",
     tests="naver.txt",

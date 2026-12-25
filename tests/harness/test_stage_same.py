@@ -2,10 +2,13 @@
 from __future__ import annotations
 
 import argparse
+from dataclasses import replace
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
+from tools.qa import stage_same
 from tools.qa.area_profiles import profile_of
 from tools.qa.stage_same import Reply, Stage, TooMany, back_to_old, masked, outline, outside_repository, redrawn, walk
 
@@ -65,3 +68,16 @@ def test_스테이징_견주기는_본문을_못_찾은_장면을_적는다(body
             return [*body, "초점=BODY", "주소=/x"] if screen else None
 
     assert walk(Page(), profile_of("completion"), [], []).blank == blank
+
+
+def test_the_first_page_on_staging_uses_a_number_that_exists_there(monkeypatch):
+    """준비물의 번호가 든 첫 화면은 스테이징에 없다. 표가 찾아 준 주소로 스위치를 확인하고 화면도 연다."""
+    opened = []
+    profile = replace(profile_of("completion"), page="/edit/12", stage_page=lambda get: f"/edit/{get('/list')[1]}")
+    monkeypatch.setattr(stage_same, "profile_of", lambda _area: profile)
+    monkeypatch.setattr(stage_same, "Stage", lambda: SimpleNamespace(get=lambda _path: (200, "4841")))
+    monkeypatch.setattr(stage_same, "AreaSwitch",
+                        lambda _boss, _area, page, _mark, viewer: opened.append(page) or SimpleNamespace(turn=lambda *_, **__: None))
+    monkeypatch.setattr(stage_same, "compare_api", lambda _stage, _turn, chosen, _folder: opened.append(chosen.page) or 0)
+    assert stage_same.run("completion", "api", [], Path()) == 0
+    assert opened == ["/edit/4841", "/edit/4841"]

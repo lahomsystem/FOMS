@@ -1,7 +1,7 @@
 """네이버 작업대에서 누르는 일에서 견줄 것. 보는 곳은 `area_profiles.py` 맨 위에 있다. 옛 네이버 코드를 지울 때 함께 지운다."""
 from __future__ import annotations
 
-from tools.qa.area_profiles import FIRST, ApiRun, AreaProfile, BehaveRun, ScreenRun, Shot
+from tools.qa.area_profiles import FIRST, ApiRun, AreaProfile, BehaveRun, Get, ScreenRun, Shot
 from tools.qa.page_steps import Step, click, go
 
 #: 네이버 기능 스위치를 모두 끈 판.
@@ -19,9 +19,19 @@ def house(link_id: int) -> Step:
     return go(f"/admin/naver-ingest/triage?tab=work&link_id={link_id}")
 
 
-def stage_steps(_get: object, size: str) -> list[Step]:
-    """진짜 자료에는 준비물의 집이 없으므로 목록에서 고른 집의 창을 열고 닫는다. 보내는 단추는 누르지 않는다."""
-    return [*BULK, CLOSE] if size == "phone" else [*BULK, CLOSE, click("#wb-bulk-clear"), click(".wb-row", 1), click(".wb-row", 3)]
+#: 스테이징의 멈춘 자료에서 실측 화면에 발송 띠가 뜨는 날.
+STRIP_DAYS = ("2026-07-07", "2026-07-01", "2026-06-29", "2026-06-11")
+
+
+def stage_addresses(_get: Get) -> list[str]:
+    """발송 띠가 뜨는 날의 실측 화면."""
+    return [f"/erp/measurement?date={day}" for day in STRIP_DAYS]
+
+
+def stage_steps(get: Get, size: str) -> list[Step]:
+    """진짜 자료에는 준비물의 집이 없으므로 목록에서 고른 집의 창을 열고 닫고, 발송 띠를 편다. 보내는 단추는 누르지 않는다."""
+    desk = [*BULK, CLOSE] if size == "phone" else [*BULK, CLOSE, click("#wb-bulk-clear"), click(".wb-row", 1), click(".wb-row", 3)]
+    return [*desk, *(step for address in stage_addresses(get)[:2] for step in (go(address), STRIP))]
 
 
 PROFILE = AreaProfile(
@@ -67,4 +77,5 @@ PROFILE = AreaProfile(
     phone_presses=(
         house(1), click("#wb-layer-primary"), CLOSE, click(".wb-attach[data-relation=ADDON]"), click(".wb-plan-close"),
         house(97), click("#wb-layer-primary"), CLOSE),
+    stage_addresses=stage_addresses,
     stage_steps=stage_steps)

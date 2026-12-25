@@ -1,7 +1,10 @@
 """네이버 작업대의 읽기 화면에서 견줄 것. 보는 곳은 `area_profiles.py` 맨 위에 있다. 옛 네이버 코드를 지울 때 함께 지운다."""
 from __future__ import annotations
 
-from tools.qa.area_profiles import FIRST, NEW_YEAR, ApiRun, AreaProfile, BehaveRun, ScreenRun, Shot
+import re
+from functools import cache
+
+from tools.qa.area_profiles import FIRST, NEW_YEAR, ApiRun, AreaProfile, BehaveRun, Get, ScreenRun, Shot
 from tools.qa.page_steps import click, fill, key, narrow
 
 #: 네이버 기능 스위치를 모두 끈 판.
@@ -10,9 +13,31 @@ OFF = tuple(f"FOMS_NAVER_{name}_ENABLED=0" for name in (
 #: 다른 탭으로 넘어갈 때 잠깐 도는 표시. 찍는 때에 따라 남아 있기도 해서 견주지 않는다.
 SPINNER = (".spinner-border.spinner-border-sm.text-primary",)
 FIND = "#wb-find"
+DESK = "/admin/naver-ingest/triage"
+#: 스테이징에서 하나씩 열어 볼 집의 수.
+HOUSES = 30
+
+
+@cache
+def houses(get: Get) -> tuple[str, ...]:
+    """스테이징 작업대에 떠 있는 집의 연결 번호를 고르게 고른다. 준비물의 번호는 거기에 없다."""
+    found = list(dict.fromkeys(re.findall(r'data-group-id="(\d+)"', get(DESK)[1])))
+    return tuple(found[::max(1, len(found) // HOUSES)][:HOUSES])
+
+
+def stage_addresses(get: Get) -> list[str]:
+    """목록을 거르는 주소와, 작업대에 떠 있는 집마다 여는 창. '나만 보기'는 남아 있으므로 맨 끝에 묻고 푼다."""
+    works = [f"{DESK}?tab=work{more}" for more in ("", "&f=place", "&f=rel", "&f=claim", "&s=due", "&s=new")]
+    past = [f"{DESK}?tab=all{more}" for more in ("", "&page=2", "&status=LINKED", "&status=PENDING_REVIEW", "&rel=ADDON_REPAY",
+                                                "&place=PENDING", "&dispatch=PENDING", "&q=010")]
+    opened = [f"{DESK}/{what}?link_id={house}" for house in houses(get) for what in ("pane", "detail", "fulfillment-state")]
+    plans = [f"/admin/naver-ingest/{house}/claim-plan?action={what}" for house in houses(get)[:10] for what in ("cancel", "return")]
+    return [*works, *past, *opened, *plans, f"{DESK}/pending-count", f"{DESK}?tab=work&mine=1", f"{DESK}?tab=work&mine=0"]
+
 
 PROFILE = AreaProfile(
-    page="/admin/naver-ingest/triage",
+    page=DESK,
+    stage_addresses=stage_addresses,
     root=".naver-workbench",
     fixture="naver_ingest",
     tests="naver_desk.txt",

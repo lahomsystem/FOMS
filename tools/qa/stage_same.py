@@ -21,7 +21,7 @@ import sys
 import tempfile
 import time
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, Callable, NamedTuple
 
@@ -259,6 +259,8 @@ def run(area: str, what: str, sizes: list[str], folder: Path) -> int:
     stage = Stage()
     if profile.stage_enter:
         profile.stage_enter(stage)
+    if profile.stage_page:
+        profile = replace(profile, page=profile.stage_page(stage.get))
     boss = Stage() if profile.stage_enter else stage
     switch = AreaSwitch(boss, area, profile.page, profile.new_mark, viewer=stage)
 
