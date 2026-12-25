@@ -590,5 +590,37 @@
  "foms/services/orders/drawing_customer_send_view.py:build_customer_send_view": {
   "why": "주문으로 정하는 칸, 발송 기록으로 정하는 칸, 상태 글과 취소 경고를 만드는 부분을 함수로 나눴다.",
   "test": "tests/areas/drawing_confirm/test_same_customer_send_view.py::test_sent_every_way"
+ },
+ "foms/services/orders/drawing_remove_one.py:apply_remove_one": {
+  "why": "긴 함수에서 마법사 시트를 빼는 부분을 _drop_wizard_sheet 로 나눔. 문서를 고치는 차례와 돌려주는 값은 같다.",
+  "test": "tests/areas/drawing_confirm/test_same_remove.py::test_strange_document"
+ },
+ "foms/api/drawing/erp_orders_drawing_remove.py:_hashes": {
+  "why": "이름을 remove_hashes 로 바꾸고 읽은 요청을 통째로 받게 함. 만드는 값은 같다.",
+  "test": "tests/areas/drawing_confirm/test_same_remove.py::test_same_key_again"
+ },
+ "foms/api/drawing/erp_orders_drawing_remove.py:_release_wizard_storage": {
+  "why": "삭제 예약을 부르는 함수라 queries 에서 service/remove.py 로 옮기고, 첨부를 찾는 부분만 queries 의 find_attachment 로 나눔.",
+  "test": "tests/areas/drawing_confirm/test_same_remove.py::test_attached_drawing"
+ },
+ "foms/api/drawing/erp_orders_drawing_remove.py:api_drawing_remove_one": {
+  "why": "긴 함수를 요청 읽기 · 저장 · 알림으로 나눔. 하는 일의 차례와 커밋하는 때는 같다.",
+  "test": "tests/areas/drawing_confirm/test_same_remove.py::test_order_of_work"
+ },
+ "foms/api/drawing/erp_orders_item_cancel.py:_hashes": {
+  "why": "이름을 cancel_hashes 로 바꾸고 읽은 요청을 통째로 받게 함. 만드는 값은 같다.",
+  "test": "tests/areas/drawing_confirm/test_same_item_cancel.py::test_same_key_again"
+ },
+ "foms/api/drawing/erp_orders_item_cancel.py:_audit": {
+  "why": "주문 기록 줄과 보안 기록 줄을 함께 남기는 queries/order_records.py 의 add_order_records 로 합침. 남기는 줄은 같다.",
+  "test": "tests/areas/drawing_confirm/test_same_item_cancel.py::test_what_is_saved"
+ },
+ "foms/api/drawing/erp_orders_item_cancel.py:_cancelled_item_names": {
+  "why": "문서가 dict 인지 다시 묻는 부분을 뺌. 부르기 전에 이미 dict 로 만든 문서만 들어온다.",
+  "test": "tests/areas/drawing_confirm/test_same_item_cancel.py::test_item_name_in_notice"
+ },
+ "foms/api/drawing/erp_orders_item_cancel.py:api_order_item_cancel_after_confirm": {
+  "why": "긴 함수를 요청 읽기 · 저장 · 알림으로 나눔. 하는 일의 차례와 커밋하는 때는 같다.",
+  "test": "tests/areas/drawing_confirm/test_same_item_cancel.py::test_order_of_work"
  }
 }

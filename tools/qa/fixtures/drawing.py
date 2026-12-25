@@ -16,7 +16,7 @@ from typing import Any
 from tools.qa.fixtures import completion, drawing_desk, people, serve
 from tools.qa.fixtures.drawing_as_fix import hold_menu_defaults, number_as_files, seed_as_more, seed_fix_more
 from tools.qa.fixtures.drawing_learning import TOKEN, accept_token_in_address, seed_learning
-from tools.qa.fixtures.drawing_orders import seed_as, seed_factory, seed_final, seed_stages
+from tools.qa.fixtures.drawing_orders import seed_as, seed_factory, seed_final, seed_final_two, seed_stages
 from tools.qa.fixtures.drawing_pen_orders import seed_pen
 from tools.qa.fixtures.drawing_wizard_state import seed_wizard
 
@@ -48,7 +48,7 @@ def seed(ctx: Any) -> None:
     os.environ.update(dict.fromkeys(SWITCHES, "1"))  # 끈 쪽을 볼 때도 자료는 같게 만든다
     with completion._numbered_uuids():
         for part in (seed_pen, seed_learning, seed_stages, seed_final, seed_factory, seed_as, seed_wizard, seed_as_more,
-                     seed_fix_more):
+                     seed_fix_more, seed_final_two):
             part(desk)
     os.environ.update({name: ENV[name] for name in SWITCHES})
     ctx.flask_app.config["WRITE_GUARD_ENABLED"] = True

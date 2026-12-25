@@ -1,0 +1,11 @@
+# 휴대폰에서 연 전달 장면. 주문의 뜻은 drawing_handoff_screens.txt 에 있다.
+@drawing /erp/drawing-workbench
+@drawing /erp/drawing-workbench/10
+@drawing /erp/drawing-workbench/11
+@drawing /erp/drawing-workbench/14
+@drawing /erp/drawing-workbench/16
+@drawing /erp/drawing-workbench/21
+@drawing /erp/drawing-workbench/23
+@drawing /erp/drawing-workbench/42
+@sales /erp/drawing-workbench/10
+/erp/drawing-workbench/14

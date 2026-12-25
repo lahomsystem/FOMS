@@ -1,0 +1,14 @@
+# 화면에서 바로 고치기와 차수 이름을 끈 서버. 표가 FOMS_INLINE_EDIT_ENABLED=0 · FOMS_SHARE_ROUND_DOC_LABEL=0 을 준다.
+# tools/qa/fixtures/drawing.py 자료와 함께 쓴다. 비교 시각은 2026-12-16T14:00:00+09:00 이다. 위에서 아래로 차례대로 돌려야 한다.
+# 주문: 14 전달 · 16 수정 요청 · 20 고객 확인 · 21 확정 · 23 공장 둘.
+@sales POST /api/orders/14/request-revision {"note": "손잡이를 바꿔 주세요", "target_drawing_keys": ["orders/14/drawing/plan-1.png"]}
+@sales POST /api/orders/14/request-revision/edit {"note": "손잡이를 다시 바꿔 주세요"}
+@sales POST /api/orders/14/cancel-revision-request {"reason": "그대로 진행"}
+@sales POST /api/orders/14/confirm-drawing-receipt {"customer_ok": true, "customer_ok_via": "PHONE"}
+@sales POST /api/orders/23/items/00000000-0000-4000-8000-000000000002/cancel {"reason": "customer_change"}
+@drawing POST /api/orders/21/drawing/files/remove {"key": "orders/21/drawing/plan-2.png", "reason": "확정한 도면에서 빼요"} => 409
+/erp/drawing-workbench/14
+/erp/drawing-workbench/16
+/erp/drawing-workbench/20
+/erp/drawing-workbench/21
+/erp/drawing-workbench/23

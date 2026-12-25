@@ -65,6 +65,13 @@ def seed_final(desk: DrawingDesk) -> None:
              note="신발장은 빼기로 했어요", exclude_drawing_keys=[f"orders/{cancelled}/drawing/plan-2.png"])
 
 
+def seed_final_two(desk: DrawingDesk) -> None:
+    """확정했고 제품이 둘 남은 주문 — 확정한 뒤 제품 하나를 취소할 수 있다."""
+    order_id = desk.drawing_order("확정둘", items=TWO_ITEMS)
+    desk.send(order_id, "2026-12-14T15:30", 1, 2)
+    desk.confirm(order_id, "2026-12-15T09:30")
+
+
 def _to_factory(desk: DrawingDesk, name: str, *numbers: int, items: list[dict] | None = None) -> int:
     """도면을 확정해 생산 단계로 넘어간 주문. 도면팀이 고객컨펌을 승인한다."""
     order_id = desk.drawing_order(name, **({"items": items} if items else {}))

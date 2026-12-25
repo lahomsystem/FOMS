@@ -10,6 +10,8 @@ _REVISION = "foms.api.drawing.erp_orders_revision"
 _RECEIPT = "foms.api.drawing.erp_orders_draftsman"
 _NEW_RECEIPT = "foms.areas.drawing_confirm.service.receipt"
 _NEW_RECEIPT_ROUTE = "foms.areas.drawing_confirm.routes.receipt"
+_REMOVE = "foms.api.drawing.erp_orders_drawing_remove"
+_NEW_REMOVE = "foms.areas.drawing_confirm.service.remove"
 _NEW_NOTIFY = "foms.areas.drawing_confirm.service.revision_notify"
 
 _CODE: dict[str, tuple[str, str]] = {}
@@ -26,6 +28,10 @@ _PATCHES = {
                                f"{_NEW_RECEIPT}:finalize_drawing_customer_confirmed_alert"),
     "receipt_advance_stage": (f"{_RECEIPT}:advance_receipt_stage", f"{_NEW_RECEIPT_ROUTE}:advance_receipt_stage"),
     "receipt_lock_order_row": (f"{_RECEIPT}:lock_order_row", f"{_NEW_RECEIPT_ROUTE}:lock_order_row"),
+    "remove_apply_alert": (f"{_REMOVE}:apply_drawing_file_removed_alert", f"{_NEW_REMOVE}:apply_drawing_file_removed_alert"),
+    "remove_finalize_alert": (f"{_REMOVE}:finalize_drawing_file_removed_alert",
+                              f"{_NEW_REMOVE}:finalize_drawing_file_removed_alert"),
+    "remove_room_message": (f"{_REMOVE}:send_drawing_room_message", f"{_NEW_REMOVE}:send_drawing_room_message"),
 }
 
 _TABLE = AreaPaths("drawing_confirm", _CODE, _PATCHES, {})

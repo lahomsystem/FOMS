@@ -285,10 +285,10 @@
       "reason": "새 코드 구역이 함께 쓰는 editing — 주문 문서의 깊은 복사 · 재대입 · flag_modified 를 한곳에 모았다. REV-00 execute_order_mutation(정책 + 행 잠금 + version bump + receipt) 콜백 안에서만 쓰고 커밋하지 않는다. 잠그지 않고 쓰는 파일은 test_rev_99.py 의 test_editing_is_only_used_where_the_order_is_locked 가 막는다."
     },
     {
-      "path": "foms/areas/drawing_confirm/routes/remove.py",
+      "path": "foms/areas/drawing_confirm/service/remove.py",
       "classification": "CANONICAL",
       "owner": "DRAWING-REMOVE-ONE",
-      "reason": "foms/api/drawing/erp_orders_drawing_remove.py 를 글자 그대로 옮긴 새 자리. 컨펌 전 도면 한 장 빼기(설계서 2026-12-08-drawing-remove-one-before-confirm) — structured_data 깊은 복사 · 재대입 · flag_modified 는 REV-00 execute_order_mutation(DRAWING_REMOVE_ONE 정책 + If-Match + version bump + receipt) 콜백 안에서만 한다."
+      "reason": "foms/api/drawing/erp_orders_drawing_remove.py 의 도면 한 장 빼기를 옮긴 새 자리. remove_drawing 이 주문 문서의 깊은 사본을 고쳐 다시 넣고 flag_modified 를 부른다. routes/order_write.py 의 save_order_write 가 execute_order_mutation(DRAWING_REMOVE_ONE 정책 · 잠금 · 판 번호 · 영수증) 콜백 안에서만 부르고, 저장(commit)도 거기서 한다."
     },
     {
       "path": "foms/areas/drawing_confirm/service/revision.py",

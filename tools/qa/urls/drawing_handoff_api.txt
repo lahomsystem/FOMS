@@ -1,0 +1,135 @@
+# 도면을 넘기는 주소(담당 지정 · 파일 올리기 · 전달 · 다시 전달 · 최종 도면 올리기 · 전달 취소 · 수정 반영 체크 · 주문 바뀜 확인).
+# tools/qa/fixtures/drawing.py 자료와 함께 쓴다. 비교 시각은 2026-12-16T14:00:00+09:00 이다. 위에서 아래로 차례대로 돌려야 한다.
+# 주문: 10 도면 대기 · 11 담당 없음 · 12 담당이 다른 도면팀 · 14 전달(장 1 · 2) · 15 전달 취소 · 16 수정 요청(대상 1번 장) · 17 요청 취소 ·
+#       18 다시 전달 · 19 한 장 빠짐 · 20 고객 확인 · 21 확정(장 1 · 2) · 23 공장 둘(품목 둘 · 장 둘) · 24 고치기 요청 · 25 고치는 중 ·
+#       26 고치기 반려 · 27 AS 도면 요청 · 33 마법사 임시본 · 34 마법사로 보냄 · 40 1번 도면을 재단 중 · 41 한 공장이 끝냄 · 42 시공 대기.
+# 계정 번호: 5 영업 · 13 도면 · 14 도면 둘.
+
+# 담당 지정: 거절 · 지정 · 같은 사람 다시 · 둘 · 도면팀이 아닌 사람 · 없는 사람
+POST /api/orders/9999/assign-draftsman {"user_ids": [13]} => 404
+POST /api/orders/10/assign-draftsman {"user_ids": []} => 400
+@sales POST /api/orders/10/assign-draftsman {"user_ids": [13]} => 403
+@cs_manager POST /api/orders/11/assign-draftsman {"user_ids": [13]} => 403
+@cs_manager POST /api/orders/11/assign-draftsman {"user_ids": [13], "emergency_override": true, "override_reason": "담당이 쉬는 날"}
+@viewer POST /api/orders/11/assign-draftsman {"user_ids": [13]} => 403
+@partner POST /api/orders/11/assign-draftsman {"user_ids": [13]} => 403
+POST /api/orders/11/assign-draftsman {"user_ids": [9999]} => 400
+POST /api/orders/11/assign-draftsman {"user_ids": [5]} => 400
+POST /api/orders/11/assign-draftsman {"user_ids": ["글자"]} => 400
+@drawing POST /api/orders/11/assign-draftsman {"user_ids": [13]}
+@drawing POST /api/orders/11/assign-draftsman {"user_ids": [13]}
+@drawing POST /api/orders/11/assign-draftsman {"user_ids": [13, 14]}
+POST /api/orders/12/assign-draftsman {"user_ids": [13]}
+/erp/drawing-workbench/11
+/erp/drawing-workbench?list=1
+
+# 한꺼번에 담당 지정: 거절 · 지정 · 없는 주문이 섞임
+@drawing POST /api/orders/batch-assign-draftsman {"order_ids": [], "user_ids": [13]} => 400
+@drawing POST /api/orders/batch-assign-draftsman {"order_ids": [10], "user_ids": []} => 400
+@sales POST /api/orders/batch-assign-draftsman {"order_ids": [10], "user_ids": [13]} => 403
+@drawing POST /api/orders/batch-assign-draftsman {"order_ids": [10], "user_ids": [5]} => 400
+@drawing POST /api/orders/batch-assign-draftsman {"order_ids": [10], "user_ids": [9999]} => 400
+@drawing POST /api/orders/batch-assign-draftsman {"order_ids": [10, 9999], "user_ids": [13]} => 400
+@drawing POST /api/orders/batch-assign-draftsman {"order_ids": [10, 12, 14], "user_ids": [14]}
+POST /api/orders/batch-assign-draftsman {"order_ids": [10, 12, 14], "user_ids": [13]}
+
+# 파일 올리기: 거절 · 올림 · 올렸다고 알림
+POST /api/orders/10/drawing-gateway-upload form {} => 400
+@viewer POST /api/orders/10/drawing-gateway-upload form {"file": "@png"} => 403
+@sales POST /api/orders/9999/drawing-gateway-upload form {"file": "@png"} => 404
+@drawing POST /api/orders/10/drawing-gateway-upload form {"file": "@png"} => 403
+@sales POST /api/orders/10/drawing-gateway-upload form {"file": "@png"}
+@sales POST /api/orders/10/drawing-gateway/complete {} => 400
+@sales POST /api/orders/10/drawing-gateway/complete {"key": "orders/11/drawing_gateway/a.png", "filename": "a.png"} => 400
+@sales POST /api/orders/10/drawing-gateway/complete {"key": "orders/10/drawing_gateway/none.png", "filename": "none.png"} => 404
+@viewer POST /api/orders/10/drawing-gateway/complete {"key": "orders/10/drawing_gateway/a.png", "filename": "a.png"} => 403
+
+# 전달 거절: 없는 주문 · 사람마다 · 파일 없음 · 남의 주문 파일 · 도면이 아닌 자리
+POST /api/orders/9999/transfer-drawing {} => 404
+@sales POST /api/orders/10/transfer-drawing {"files": [{"key": "orders/10/drawing/a.png", "filename": "a.png"}]} => 403
+@viewer POST /api/orders/10/transfer-drawing {"files": []} => 403
+@partner POST /api/orders/10/transfer-drawing {"files": []} => 403
+@cs_manager POST /api/orders/10/transfer-drawing {"files": [{"key": "orders/10/drawing/a.png", "filename": "a.png"}]} => 403
+@drawing POST /api/orders/10/transfer-drawing {"files": []} => 400
+@drawing POST /api/orders/10/transfer-drawing {"files": [{"key": "orders/11/drawing/a.png", "filename": "a.png"}]} => 400
+@drawing POST /api/orders/10/transfer-drawing {"files": [{"key": "orders/10/photos/a.png", "filename": "a.png"}]} => 400
+@drawing POST /api/orders/10/transfer-drawing {"keep_current": true} => 400
+@drawing POST /api/orders/10/transfer-drawing {"pending_sheet_ids": ["none"]} => 400
+
+# 처음 전달 · 이어서 전달 · 관리자가 까닭을 적고 전달
+@drawing POST /api/orders/10/transfer-drawing {"note": "첫 도면이에요", "files": [{"key": "orders/10/drawing/a.png", "filename": "a.png"}, {"key": "orders/10/drawing/b.png", "filename": "b.png"}]}
+@drawing POST /api/orders/10/transfer-drawing {"note": "한 장 더", "files": [{"key": "orders/10/drawing/c.png", "filename": "c.png"}]}
+@drawing POST /api/orders/10/transfer-drawing {"note": "모두 바꿔요", "mode": "REPLACE_ALL", "files": [{"key": "orders/10/drawing/d.png", "filename": "d.png"}]}
+@cs_manager POST /api/orders/12/transfer-drawing {"note": "급해요", "emergency_override": true, "override_reason": "담당이 쉬는 날", "files": [{"key": "orders/12/drawing/a.png", "filename": "a.png"}]}
+/erp/drawing-workbench/10
+/erp/drawing-workbench/12
+
+# 수정 반영 체크: 거절 · 체크 · 풀기 · 다시 체크
+@drawing POST /api/orders/16/request-revision-check {} => 400
+@drawing POST /api/orders/9999/request-revision-check {"request_at": "2026-12-14 00:30:00", "checked": true} => 404
+@sales POST /api/orders/16/request-revision-check {"request_at": "2026-12-14 00:30:00", "by_user_id": 5, "checked": true} => 403
+@drawing POST /api/orders/11/request-revision-check {"request_at": "2026-12-14 00:30:00", "checked": true} => 404
+@drawing POST /api/orders/16/request-revision-check {"request_at": "2026-12-14 09:99:00", "by_user_id": 5, "checked": true} => 404
+@drawing POST /api/orders/16/request-revision-check {"request_at": "2026-12-14 00:30:00", "by_user_id": 6, "checked": true} => 404
+@drawing POST /api/orders/16/transfer-drawing {"note": "아직 체크 전", "is_retransfer": true, "replace_target_keys": ["orders/16/drawing/plan-1.png"], "files": [{"key": "orders/16/drawing/fix.png", "filename": "fix.png"}]} => 400
+@drawing POST /api/orders/16/request-revision-check {"request_at": "2026-12-14 00:30:00", "by_user_id": 5, "checked": true}
+@drawing POST /api/orders/16/request-revision-check {"request_at": "2026-12-14 00:30:00", "by_user_id": 5, "checked": false}
+@drawing POST /api/orders/16/request-revision-check {"request_at": "2026-12-14 00:30:00", "by_user_id": 5, "checked": true}
+
+# 다시 전달: 바꿀 장을 안 고름 · 없는 장 · 파일 없음 · 한 장 바꿈 · 한 장뿐인 주문
+@drawing POST /api/orders/16/transfer-drawing {"note": "안 고름", "is_retransfer": true, "files": [{"key": "orders/16/drawing/fix.png", "filename": "fix.png"}]} => 400
+@drawing POST /api/orders/16/transfer-drawing {"note": "없는 장", "is_retransfer": true, "replace_target_keys": ["orders/16/drawing/none.png"], "files": [{"key": "orders/16/drawing/fix.png", "filename": "fix.png"}]} => 400
+@drawing POST /api/orders/16/transfer-drawing {"note": "파일 없음", "is_retransfer": true, "replace_target_keys": ["orders/16/drawing/plan-1.png"], "files": []} => 400
+@drawing POST /api/orders/16/transfer-drawing {"note": "왼쪽으로 옮겼어요", "is_retransfer": true, "replace_target_keys": ["orders/16/drawing/plan-1.png"], "files": [{"key": "orders/16/drawing/fix.png", "filename": "fix.png"}]}
+@drawing POST /api/orders/17/transfer-drawing {"note": "한 장을 바꿔요", "is_retransfer": true, "replace_target_key": "orders/17/drawing/plan-1.png", "files": [{"key": "orders/17/drawing/fix.png", "filename": "fix.png"}]}
+@drawing POST /api/orders/19/transfer-drawing {"note": "두 장을 바꿔요", "is_retransfer": true, "replace_target_keys": ["orders/19/drawing/plan-1.png", "orders/19/drawing/plan-3.png"], "files": [{"key": "orders/19/drawing/x.png", "filename": "x.png"}, {"key": "orders/19/drawing/y.png", "filename": "y.png"}]}
+/erp/drawing-workbench/16
+
+# 전달 취소: 거절 · 처음 전달로 되돌림 · 다시 전달을 되돌림 · 한 번 더
+POST /api/orders/9999/cancel-transfer {} => 404
+@sales POST /api/orders/14/cancel-transfer {"note": "영업"} => 403
+@viewer POST /api/orders/14/cancel-transfer {} => 403
+@drawing POST /api/orders/15/cancel-transfer {"note": "이미 취소"} => 400
+@drawing POST /api/orders/14/cancel-transfer {"note": "잘못 보냈어요"}
+@drawing POST /api/orders/14/cancel-transfer {"note": "한 번 더"} => 400
+@drawing POST /api/orders/18/cancel-transfer {"note": "바꾸기 전으로"}
+POST /api/orders/17/cancel-transfer {}
+@drawing POST /api/orders/16/cancel-transfer {"note": "되돌려요"}
+/erp/drawing-workbench/14
+/erp/drawing-workbench/18
+
+# 고객컨펌 단계의 최종 도면: 기존 유지 · 바꿀 장을 고름 · 같은 장을 두 번 고름 · 새 장으로 더함 · 되돌림
+@sales POST /api/orders/20/transfer-drawing {"keep_current": true, "note": "그대로"} => 403
+@drawing_other POST /api/orders/20/transfer-drawing {"keep_current": true, "note": "그대로 최종이에요"}
+@drawing POST /api/orders/21/transfer-drawing {"note": "겹침", "files": [{"key": "orders/21/drawing/x.png", "filename": "x.png", "replace_of": "orders/21/drawing/plan-1.png"}, {"key": "orders/21/drawing/y.png", "filename": "y.png", "replace_of": "orders/21/drawing/plan-1.png"}]} => 400
+@drawing POST /api/orders/21/transfer-drawing {"note": "최종이에요", "files": [{"key": "orders/21/drawing/x.png", "filename": "x.png", "replace_of": "orders/21/drawing/plan-1.png"}, {"key": "orders/21/drawing/y.png", "filename": "y.png", "replace_of": "NEW"}]}
+/erp/drawing-workbench/21
+@drawing POST /api/orders/21/cancel-transfer {"note": "최종을 되돌려요"}
+
+# 생산 · 시공 단계의 바로 반영: 글 없음 · 바꿀 장 없음 · 요청 있는 주문 · 재단 중인 장 확인 · 공장과 품목을 고름
+@drawing POST /api/orders/23/transfer-drawing {"files": [{"key": "orders/23/drawing/x.png", "filename": "x.png", "replace_of": "orders/23/drawing/plan-1.png"}]} => 400
+@drawing POST /api/orders/23/transfer-drawing {"note": "바꿀 장이 없음", "files": [{"key": "orders/23/drawing/x.png", "filename": "x.png"}]} => 400
+@drawing POST /api/orders/23/transfer-drawing {"note": "공장을 고름", "files": [{"key": "orders/23/drawing/x.png", "filename": "x.png", "replace_of": "orders/23/drawing/plan-1.png"}], "sheet_factories": [{"key": "orders/23/drawing/x.png", "factory": 1}], "item_links": {"orders/23/drawing/x.png": ["00000000-0000-4000-8000-000000000001"]}}
+@drawing_other POST /api/orders/24/transfer-drawing {"note": "고쳤어요", "files": [{"key": "orders/24/drawing/x.png", "filename": "x.png", "replace_of": "orders/24/drawing/plan-1.png"}]} => 400
+@drawing POST /api/orders/24/drawing/fix/requests/fr_000000000000/check {"checked": true}
+@drawing_other POST /api/orders/24/transfer-drawing {"note": "고쳤어요", "files": [{"key": "orders/24/drawing/x.png", "filename": "x.png", "replace_of": "orders/24/drawing/plan-1.png"}]}
+@drawing POST /api/orders/25/transfer-drawing {"note": "고쳤어요", "files": [{"key": "orders/25/drawing/x.png", "filename": "x.png", "replace_of": "orders/25/drawing/plan-1.png"}]} => 400
+@drawing POST /api/orders/25/drawing/fix/requests/fr_000000000000/check {"checked": true}
+@drawing POST /api/orders/25/transfer-drawing {"note": "고쳤어요", "files": [{"key": "orders/25/drawing/x.png", "filename": "x.png", "replace_of": "orders/25/drawing/plan-1.png"}]}
+@drawing POST /api/orders/26/transfer-drawing {"note": "새 장을 더해요", "files": [{"key": "orders/26/drawing/x.png", "filename": "x.png", "replace_of": "NEW"}]}
+@drawing POST /api/orders/40/transfer-drawing {"note": "재단 중인 장", "files": [{"key": "orders/40/drawing/x.png", "filename": "x.png", "replace_of": "orders/40/drawing/plan-1.png"}]} => 409
+@drawing POST /api/orders/40/transfer-drawing {"note": "재단 중인 장", "ack_worked": ["file:orders/40/drawing/plan-1.png"], "ack_order_made": true, "files": [{"key": "orders/40/drawing/x.png", "filename": "x.png", "replace_of": "orders/40/drawing/plan-1.png"}]}
+@drawing POST /api/orders/41/transfer-drawing {"note": "한 공장이 끝남", "ack_worked": ["file:orders/41/drawing/plan-1.png"], "ack_order_made": true, "files": [{"key": "orders/41/drawing/x.png", "filename": "x.png", "replace_of": "orders/41/drawing/plan-1.png"}]}
+@drawing POST /api/orders/42/transfer-drawing {"note": "시공 전에 바꿈", "ack_worked": ["file:orders/42/drawing/plan-1.png"], "ack_order_made": true, "files": [{"key": "orders/42/drawing/x.png", "filename": "x.png", "replace_of": "orders/42/drawing/plan-1.png"}]}
+/erp/drawing-workbench/23
+/erp/drawing-workbench/40
+
+# 마법사 임시본을 보냄 · 시공이 끝난 주문에는 마법사 도면을 최종으로 못 보냄
+@drawing POST /api/orders/33/transfer-drawing {"note": "임시본", "pending_sheet_ids": ["none"]} => 400
+@drawing POST /api/orders/27/transfer-drawing {"note": "AS 주문", "files": [{"key": "orders/27/drawing/x.png", "filename": "x.png", "sheet_id": "s1"}]} => 400
+
+# 주문이 바뀐 것을 봤다고 적기: 사람마다 · 바뀐 적 없는 주문
+POST /api/orders/9999/drawing/ack-order-change {} => 404
+@viewer POST /api/orders/14/drawing/ack-order-change {} => 403
+@drawing POST /api/orders/14/drawing/ack-order-change {}
+/erp/drawing-workbench?list=1

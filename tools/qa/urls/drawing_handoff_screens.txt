@@ -1,0 +1,15 @@
+# 도면을 보내기 앞뒤의 작업실 장면. tools/qa/fixtures/drawing.py 자료와 함께 쓴다. 저장은 drawing_handoff_api.txt 가 본다.
+# 주문: 10 도면 대기 · 11 담당 없음 · 12 담당이 다른 도면팀 · 14 전달 · 16 수정 요청 · 18 다시 전달 · 21 확정 · 23 공장 둘 · 24 고치기 요청 · 42 시공 대기.
+@drawing /erp/drawing-workbench
+@drawing /erp/drawing-workbench/10
+@drawing /erp/drawing-workbench/11
+@drawing /erp/drawing-workbench/12
+@drawing /erp/drawing-workbench/14
+@drawing /erp/drawing-workbench/16
+@drawing /erp/drawing-workbench/18
+@drawing /erp/drawing-workbench/21
+@drawing /erp/drawing-workbench/23
+@drawing /erp/drawing-workbench/24
+@drawing /erp/drawing-workbench/42
+@sales /erp/drawing-workbench/10
+/erp/drawing-workbench/14

@@ -1,0 +1,11 @@
+# 휴대폰에서 연 확정 장면. 주문의 뜻은 drawing_confirm_screens.txt 에 있다.
+@sales /erp/drawing-workbench/14
+@sales /erp/drawing-workbench/16
+@sales /erp/drawing-workbench/17
+@sales /erp/drawing-workbench/18
+@sales /erp/drawing-workbench/20
+@sales /erp/drawing-workbench/21
+@sales /erp/drawing-workbench/22
+@sales /erp/drawing-workbench/23
+@drawing /erp/drawing-workbench/14
+/erp/drawing-workbench/16

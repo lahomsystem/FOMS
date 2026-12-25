@@ -1,0 +1,111 @@
+# 도면을 확인하는 주소(수정 요청 · 고치기 · 취소, 고객컨펌 완료, 확정 뒤 제품 취소, 도면 한 장 빼기).
+# tools/qa/fixtures/drawing.py 자료와 함께 쓴다. 비교 시각은 2026-12-16T14:00:00+09:00 이다. 위에서 아래로 차례대로 돌려야 한다.
+# 주문: 10 도면 대기 · 13 프리랜서 영업 · 14 전달(장 1 · 2) · 15 전달 취소 · 16 수정 요청(대상 1번 장) · 17 요청 취소 · 18 다시 전달 ·
+#       19 한 장 빠짐 · 20 고객 확인 · 21 확정(장 1 · 2) · 22 제품 하나를 취소함 · 23 공장 둘(품목 둘 · 장 둘) · 24 고치기 요청 ·
+#       28 AS 도면 전달 · 39 지운 주문 · 40 1번 도면을 재단 중. 품목 번호 끝의 1 · 2 는 첫 품목 · 둘째 품목이다.
+
+# 수정 요청 거절: 사람마다 · 때가 아닌 주문 · 없는 장 · 틀린 출처
+POST /api/orders/9999/request-revision {"note": "없는 주문"} => 404
+@drawing POST /api/orders/39/request-revision {"note": "지운 주문"} => 403
+@viewer POST /api/orders/14/request-revision {"note": "보기만"} => 403
+@foreman POST /api/orders/14/request-revision {"note": "현장"} => 403
+@partner POST /api/orders/14/request-revision {"note": "협력사"} => 403
+@freelancer POST /api/orders/14/request-revision {"note": "남의 주문"} => 404
+@sales POST /api/orders/10/request-revision {"note": "아직 도면이 없음"} => 400
+@sales POST /api/orders/15/request-revision {"note": "전달을 되돌림"} => 400
+@sales POST /api/orders/14/request-revision {"note": "장을 안 고름"} => 400
+@sales POST /api/orders/14/request-revision {"note": "없는 장", "target_drawing_keys": ["orders/14/drawing/none.png"]} => 400
+@sales POST /api/orders/14/request-revision {"note": "틀린 출처", "source": "none", "target_drawing_keys": ["orders/14/drawing/plan-1.png"]} => 400
+@sales POST /api/orders/14/request-revision {"note": "", "target_drawing_keys": ["orders/14/drawing/plan-1.png"]}
+
+# 수정 요청: 두 장 · 한 장뿐인 주문 · 이미 확정한 주문 · 옛 칸 이름 · 붙인 파일
+@sales POST /api/orders/18/request-revision {"note": "손잡이를 바꿔 주세요", "target_drawing_keys": ["orders/18/drawing/plan-2.png", "orders/18/drawing/plan-3.png"]}
+@sales POST /api/orders/17/request-revision {"note": "높이를 다시 낮춰 주세요"}
+@sales POST /api/orders/21/request-revision {"note": "확정했지만 바꿔요", "target_drawing_key": "orders/21/drawing/plan-1.png"}
+@sales POST /api/orders/19/request-revision {"note": "사진대로", "target_drawing_keys": ["orders/19/drawing/plan-1.png"], "files": [{"key": "orders/19/drawing_gateway/photo.png", "filename": "plan-3.png"}]}
+/erp/drawing-workbench/18
+/erp/drawing-workbench/21
+
+# 요청 고치기: 거절 · 글만 · 대상만 · 파일만
+@sales POST /api/orders/14/request-revision/edit {"note": "빈 요청을 채움"}
+@sales POST /api/orders/22/request-revision/edit {"note": "요청이 없는 주문"} => 409
+@viewer POST /api/orders/16/request-revision/edit {"note": "보기만"} => 403
+@sales POST /api/orders/9999/request-revision/edit {"note": "없는 주문"} => 404
+@sales POST /api/orders/16/request-revision/edit {} => 400
+@sales POST /api/orders/16/request-revision/edit {"note": "   "} => 400
+@sales POST /api/orders/16/request-revision/edit {"target_drawing_keys": ["orders/16/drawing/none.png"]} => 400
+@sales POST /api/orders/16/request-revision/edit {"note": "손잡이 위치를 오른쪽으로"}
+@sales POST /api/orders/16/request-revision/edit {"target_drawing_keys": ["orders/16/drawing/plan-2.png"]}
+@sales POST /api/orders/16/request-revision/edit {"files": [{"key": "orders/16/drawing/plan-1.png", "filename": "plan-1.png"}]} => 400
+@sales POST /api/orders/16/request-revision/edit {"files": [{"key": "orders/16/drawing_gateway/photo.png", "filename": "photo.png"}]}
+/erp/drawing-workbench/16
+
+# 요청 취소: 거절 · 전달한 상태로 돌아감 · 확정한 상태로 돌아감
+@viewer POST /api/orders/16/cancel-revision-request {"reason": "보기만"} => 403
+@drawing POST /api/orders/16/cancel-revision-request {"reason": "도면팀"} => 403
+@sales POST /api/orders/14/cancel-revision-request {"reason": "처음대로"}
+@sales POST /api/orders/22/cancel-revision-request {"reason": "요청이 없음"} => 400
+@sales POST /api/orders/9999/cancel-revision-request {"reason": "없는 주문"} => 404
+@sales POST /api/orders/16/cancel-revision-request {"reason": "그대로 진행"}
+POST /api/orders/21/cancel-revision-request {}
+/erp/drawing-workbench/16
+/erp/drawing-workbench/21
+
+# 고객컨펌 완료 거절: 사람마다 · 때가 아닌 주문 · 없는 장
+@viewer POST /api/orders/14/confirm-drawing-receipt {} => 403
+@foreman POST /api/orders/14/confirm-drawing-receipt {} => 403
+@partner POST /api/orders/14/confirm-drawing-receipt {} => 403
+@freelancer POST /api/orders/14/confirm-drawing-receipt {} => 404
+@sales POST /api/orders/9999/confirm-drawing-receipt {} => 404
+@sales POST /api/orders/10/confirm-drawing-receipt {} => 400
+@sales POST /api/orders/18/confirm-drawing-receipt {} => 400
+@sales POST /api/orders/10/confirm-drawing-receipt {"emergency_override": true, "override_reason": "영업은 못 건너뜀"} => 400
+@sales POST /api/orders/10/confirm-drawing-receipt {"admin_override": true, "override_reason": "영업은 못 건너뜀"} => 403
+POST /api/orders/10/confirm-drawing-receipt {"admin_override": true} => 422
+@sales POST /api/orders/14/confirm-drawing-receipt {"final_drawing_keys": ["orders/14/drawing/none.png"]} => 400
+@sales POST /api/orders/14/confirm-drawing-receipt {"final_drawing_keys": []} => 400
+@sales POST /api/orders/14/confirm-drawing-receipt {"cancel_items": [{"uid": "none", "reason": "other"}]} => 400
+
+# 고객컨펌 완료: 한 장만 확정 · 고객이 확인함 · 관리자가 건너뜀 · 두 번 누름
+@sales POST /api/orders/14/confirm-drawing-receipt {"customer_ok": true, "customer_ok_via": "PHONE", "customer_ok_note": "통화로 확인", "final_drawing_keys": ["orders/14/drawing/plan-1.png"]}
+@sales POST /api/orders/14/confirm-drawing-receipt {"customer_ok": true, "customer_ok_via": "PHONE"} => 400
+@drawing POST /api/orders/16/confirm-drawing-receipt {}
+POST /api/orders/17/confirm-drawing-receipt {"admin_override": true, "override_reason": "고객이 바로 확정"}
+/erp/drawing-workbench/14
+/erp/drawing-workbench/16
+/erp/drawing-workbench/17
+
+# 확정 뒤 제품 취소: 거절
+POST /api/orders/9999/items/00000000-0000-4000-8000-000000000002/cancel {"reason": "customer_change"} => 404
+@viewer POST /api/orders/23/items/00000000-0000-4000-8000-000000000002/cancel {"reason": "customer_change"} => 403
+@foreman POST /api/orders/23/items/00000000-0000-4000-8000-000000000002/cancel {"reason": "customer_change"} => 403
+@sales POST /api/orders/23/items/none/cancel {"reason": "customer_change"} => 400
+@sales POST /api/orders/23/items/00000000-0000-4000-8000-000000000002/cancel {"reason": "none"} => 400
+@sales POST /api/orders/23/items/00000000-0000-4000-8000-000000000002/cancel {"reason": "other"} => 400
+@sales POST /api/orders/23/items/00000000-0000-4000-8000-000000000002/cancel {"reason": "customer_change", "exclude_drawing_keys": ["orders/23/drawing/none.png"]} => 400
+@sales POST /api/orders/22/items/00000000-0000-4000-8000-000000000002/cancel {"reason": "customer_change"} => 400
+@sales POST /api/orders/22/items/00000000-0000-4000-8000-000000000001/cancel {"reason": "customer_change"} => 400
+@sales POST /api/orders/14/items/00000000-0000-4000-8000-000000000001/cancel {"reason": "customer_change"} => 400
+
+# 확정 뒤 제품 취소: 생산에 간 주문에서 도면 한 장과 함께 · 두 번 누름
+@sales POST /api/orders/23/items/00000000-0000-4000-8000-000000000002/cancel {"reason": "other", "note": "신발장은 빼기로 했어요", "exclude_drawing_keys": ["orders/23/drawing/plan-2.png"]}
+@sales POST /api/orders/23/items/00000000-0000-4000-8000-000000000002/cancel {"reason": "other", "note": "한 번 더"} => 400
+/erp/drawing-workbench/23
+/erp/production/home
+
+# 한 장 빼기: 거절 · 까닭 없음 · 뺌 · 두 번 누름 · 마지막 한 장 · 확정한 주문 · 재단 중인 장 · 생산에 간 주문
+@viewer POST /api/orders/18/drawing/files/remove {"key": "orders/18/drawing/plan-2.png", "reason": "보기만"} => 403
+@partner POST /api/orders/18/drawing/files/remove {"key": "orders/18/drawing/plan-2.png", "reason": "협력사"} => 403
+@drawing POST /api/orders/9999/drawing/files/remove {"key": "orders/9999/drawing/plan-1.png", "reason": "없는 주문"} => 404
+@drawing POST /api/orders/19/drawing/files/remove {"key": "", "reason": "빈 이름"} => 400
+@drawing POST /api/orders/19/drawing/files/remove {"key": "orders/19/drawing/none.png", "reason": "없는 장"} => 404
+@drawing POST /api/orders/19/drawing/files/remove {"key": "orders/19/drawing/plan-3.png"} => 400
+@drawing POST /api/orders/19/drawing/files/remove {"key": "orders/19/drawing/plan-3.png", "reason": "두 번 올렸어요"}
+@drawing POST /api/orders/19/drawing/files/remove {"key": "orders/19/drawing/plan-3.png", "reason": "두 번 누름"} => 404
+@drawing POST /api/orders/19/drawing/files/remove {"key": "orders/19/drawing/plan-1.png", "reason": "마지막 한 장"} => 409
+@drawing POST /api/orders/21/drawing/files/remove {"key": "orders/21/drawing/plan-2.png", "reason": "확정한 도면에서 빼요"} => 409
+@drawing POST /api/orders/40/drawing/files/remove {"key": "orders/40/drawing/plan-1.png", "reason": "재단 중인 장"} => 409
+@drawing POST /api/orders/24/drawing/files/remove {"key": "orders/24/drawing/plan-2.png", "reason": "생산에 간 주문"} => 409
+/erp/drawing-workbench/19
+/erp/drawing-workbench/21
+/erp/drawing-workbench/24
