@@ -1,26 +1,30 @@
 {
  "moves": {
-  "frontend/drawing_detail/cards/item-link.ts": {
-   "about": "도면 작업판 상세의 카드 — drawing-item-link.",
+  "frontend/drawing_detail/cards/item-link-rows.ts": {
+   "about": "전달 창에서 어느 제품 도면인지 물을 줄을 고른다.",
    "from": [
     "static/js/drawing/drawing-item-link.js:IMAGE",
-    "static/js/drawing/drawing-item-link.js:chosen",
-    "static/js/drawing/drawing-item-link.js:opened",
-    "static/js/drawing/drawing-item-link.js:tried",
     "static/js/drawing/drawing-item-link.js:urls",
-    "static/js/drawing/drawing-item-link.js:drawn",
     "static/js/drawing/drawing-item-link.js:byId",
-    "static/js/drawing/drawing-item-link.js:cfg",
-    "static/js/drawing/drawing-item-link.js:active",
+    "static/js/drawing/drawing-item-link.js:cfg as config",
     "static/js/drawing/drawing-item-link.js:mode",
     "static/js/drawing/drawing-item-link.js:uploads",
     "static/js/drawing/drawing-item-link.js:checked",
-    "static/js/drawing/drawing-item-link.js:fixPicks",
+    "static/js/drawing/drawing-item-link.js:fixPicks as pickedTargets",
     "static/js/drawing/drawing-item-link.js:targets",
-    "static/js/drawing/drawing-item-link.js:remain",
+    "static/js/drawing/drawing-item-link.js:remain as remaining",
     "static/js/drawing/drawing-item-link.js:inherited",
     "static/js/drawing/drawing-item-link.js:uploadRows",
-    "static/js/drawing/drawing-item-link.js:currentRows",
+    "static/js/drawing/drawing-item-link.js:currentRows"
+   ]
+  },
+  "frontend/drawing_detail/cards/item-link.ts": {
+   "about": "도면 전달 창의 '어느 제품 도면인가요?'.",
+   "from": [
+    "static/js/drawing/drawing-item-link.js:chosen as choices",
+    "static/js/drawing/drawing-item-link.js:tried",
+    "static/js/drawing/drawing-item-link.js:drawn",
+    "static/js/drawing/drawing-item-link.js:active",
     "static/js/drawing/drawing-item-link.js:el",
     "static/js/drawing/drawing-item-link.js:button",
     "static/js/drawing/drawing-item-link.js:thumb",
@@ -29,82 +33,103 @@
     "static/js/drawing/drawing-item-link.js:render",
     "static/js/drawing/drawing-item-link.js:check",
     "static/js/drawing/drawing-item-link.js:links",
-    "static/js/drawing/drawing-item-link.js:soon"
+    "static/js/drawing/drawing-item-link.js:soon as redrawSoon",
+    "static/js/drawing/drawing-item-link.js:opened"
    ]
   },
   "frontend/drawing_detail/cards/final-pen-note.ts": {
-   "about": "도면 작업판 상세의 카드 — foms-drawing-final-pen-note.",
+   "about": "펜으로 저장한 장을 다시 열어 고칠 때 쓰는 기록.",
    "from": [
-    "static/js/drawing/foms-drawing-final-pen-note.js:get",
-    "static/js/drawing/foms-drawing-final-pen-note.js:body",
-    "static/js/drawing/foms-drawing-final-pen-note.js:saved"
+    "static/js/drawing/foms-drawing-final-pen-note.js:get as readNote",
+    "static/js/drawing/foms-drawing-final-pen-note.js:body as noteToSend",
+    "static/js/drawing/foms-drawing-final-pen-note.js:saved as markSaved",
+    "static/js/drawing/foms-drawing-final-pen.js:load as readSheets"
    ]
   },
   "frontend/drawing_detail/cards/final-pen-zoom.ts": {
-   "about": "도면 작업판 상세의 카드 — foms-drawing-final-pen-zoom.",
+   "about": "확정 도면 펜 화면에서 그림의 배율과 자리.",
    "from": [
     "static/js/drawing/foms-drawing-final-pen-zoom.js:MAX",
-    "static/js/drawing/foms-drawing-final-pen-zoom.js:TAP_ZOOM",
-    "static/js/drawing/foms-drawing-final-pen-zoom.js:el",
     "static/js/drawing/foms-drawing-final-pen-zoom.js:s",
-    "static/js/drawing/foms-drawing-final-pen-zoom.js:uiZoom",
-    "static/js/drawing/foms-drawing-final-pen-zoom.js:inking",
+    "static/js/drawing/foms-drawing-final-pen-zoom.js:inking as isWriting",
     "static/js/drawing/foms-drawing-final-pen-zoom.js:usable",
-    "static/js/drawing/foms-drawing-final-pen-zoom.js:label",
     "static/js/drawing/foms-drawing-final-pen-zoom.js:apply",
     "static/js/drawing/foms-drawing-final-pen-zoom.js:measure",
     "static/js/drawing/foms-drawing-final-pen-zoom.js:clamp",
     "static/js/drawing/foms-drawing-final-pen-zoom.js:zoomTo",
     "static/js/drawing/foms-drawing-final-pen-zoom.js:reset",
     "static/js/drawing/foms-drawing-final-pen-zoom.js:refit",
-    "static/js/drawing/foms-drawing-final-pen-zoom.js:dist",
+    "static/js/drawing/foms-drawing-final-pen-zoom.js:el",
+    "static/js/drawing/foms-drawing-final-pen-zoom.js:uiZoom",
+    "static/js/drawing/foms-drawing-final-pen-zoom.js:label"
+   ]
+  },
+  "frontend/drawing_detail/cards/final-pen-gestures.ts": {
+   "about": "확정 도면 펜 화면의 그림을 키우고 옮기는 손짓.",
+   "from": [
+    "static/js/drawing/foms-drawing-final-pen-zoom.js:TAP_ZOOM",
+    "static/js/drawing/foms-drawing-final-pen-zoom.js:dist as distance",
     "static/js/drawing/foms-drawing-final-pen-zoom.js:startPan",
     "static/js/drawing/foms-drawing-final-pen-zoom.js:panTo",
     "static/js/drawing/foms-drawing-final-pen-zoom.js:onTouchStart",
     "static/js/drawing/foms-drawing-final-pen-zoom.js:onTouchMove",
-    "static/js/drawing/foms-drawing-final-pen-zoom.js:isTap",
+    "static/js/drawing/foms-drawing-final-pen-zoom.js:isTap as tapOf",
     "static/js/drawing/foms-drawing-final-pen-zoom.js:onTouchEnd",
     "static/js/drawing/foms-drawing-final-pen-zoom.js:onTouchCancel",
     "static/js/drawing/foms-drawing-final-pen-zoom.js:onWheel",
     "static/js/drawing/foms-drawing-final-pen-zoom.js:onMouseDown",
     "static/js/drawing/foms-drawing-final-pen-zoom.js:onMouseMove",
     "static/js/drawing/foms-drawing-final-pen-zoom.js:onMouseUp",
-    "static/js/drawing/foms-drawing-final-pen-zoom.js:attach"
+    "static/js/drawing/foms-drawing-final-pen-zoom.js:attach",
+    "static/js/drawing/foms-drawing-final-pen.js:zoom as penZoom"
    ]
   },
-  "frontend/drawing_detail/cards/final-pen.ts": {
-   "about": "도면 작업판 상세의 카드 — foms-drawing-final-pen.",
+  "frontend/drawing_detail/cards/final-pen-words.ts": {
+   "about": "확정 도면 펜 화면이 띄우는 글.",
    "from": [
     "static/js/drawing/foms-drawing-final-pen.js:TEXT",
-    "static/js/drawing/foms-drawing-final-pen.js:REFUSE",
-    "static/js/drawing/foms-drawing-final-pen.js:JS_KEYS",
-    "static/js/drawing/foms-drawing-final-pen.js:cur",
+    "static/js/drawing/foms-drawing-final-pen.js:REFUSE as REFUSED"
+   ]
+  },
+  "frontend/drawing_detail/cards/final-pen-engines.ts": {
+   "about": "확정 도면 펜이 빌려 쓰는 생산 펜 스크립트.",
+   "from": [
+    "static/js/drawing/foms-drawing-final-pen.js:JS_KEYS as SCRIPTS",
     "static/js/drawing/foms-drawing-final-pen.js:loading",
-    "static/js/drawing/foms-drawing-final-pen.js:toastTimer",
-    "static/js/drawing/foms-drawing-final-pen.js:q",
-    "static/js/drawing/foms-drawing-final-pen.js:toArr",
-    "static/js/drawing/foms-drawing-final-pen.js:put",
-    "static/js/drawing/foms-drawing-final-pen.js:zoom",
-    "static/js/drawing/foms-drawing-final-pen.js:notes",
-    "static/js/drawing/foms-drawing-final-pen.js:say",
     "static/js/drawing/foms-drawing-final-pen.js:addCss",
     "static/js/drawing/foms-drawing-final-pen.js:addScript",
-    "static/js/drawing/foms-drawing-final-pen.js:engines",
-    "static/js/drawing/foms-drawing-final-pen.js:send",
-    "static/js/drawing/foms-drawing-final-pen.js:load",
+    "static/js/drawing/foms-drawing-final-pen.js:engines as loadScripts"
+   ]
+  },
+  "frontend/drawing_detail/cards/final-pen-bar.ts": {
+   "about": "확정 도면 펜 화면의 머리 줄과 안내 글.",
+   "from": [
+    "static/js/drawing/foms-drawing-final-pen.js:toastTimer",
+    "static/js/drawing/foms-drawing-final-pen.js:q",
+    "static/js/drawing/foms-drawing-final-pen.js:put as setOff",
+    "static/js/drawing/foms-drawing-final-pen.js:say",
     "static/js/drawing/foms-drawing-final-pen.js:press",
     "static/js/drawing/foms-drawing-final-pen.js:sync",
     "static/js/drawing/foms-drawing-final-pen.js:drawSheets",
-    "static/js/drawing/foms-drawing-final-pen.js:bars",
+    "static/js/drawing/foms-drawing-final-pen.js:bars as showBar"
+   ]
+  },
+  "frontend/drawing_detail/cards/final-pen.ts": {
+   "about": "확정 도면을 펜으로 확인하고 저장하는 화면.",
+   "from": [
+    "static/js/drawing/foms-drawing-final-pen.js:cur as pen",
+    "static/js/drawing/foms-drawing-final-pen.js:toArr",
+    "static/js/drawing/foms-drawing-final-pen.js:notes as mountNote",
+    "static/js/drawing/foms-drawing-final-pen.js:send as sendPicture",
     "static/js/drawing/foms-drawing-final-pen.js:stash",
     "static/js/drawing/foms-drawing-final-pen.js:openSheet",
-    "static/js/drawing/foms-drawing-final-pen.js:firstTodo",
+    "static/js/drawing/foms-drawing-final-pen.js:firstTodo as firstLeft",
     "static/js/drawing/foms-drawing-final-pen.js:close",
     "static/js/drawing/foms-drawing-final-pen.js:cancel",
-    "static/js/drawing/foms-drawing-final-pen.js:pick",
-    "static/js/drawing/foms-drawing-final-pen.js:done",
+    "static/js/drawing/foms-drawing-final-pen.js:pick as pickSheet",
+    "static/js/drawing/foms-drawing-final-pen.js:done as showResult",
     "static/js/drawing/foms-drawing-final-pen.js:save",
-    "static/js/drawing/foms-drawing-final-pen.js:bind",
+    "static/js/drawing/foms-drawing-final-pen.js:bind as listen",
     "static/js/drawing/foms-drawing-final-pen.js:start"
    ]
   }

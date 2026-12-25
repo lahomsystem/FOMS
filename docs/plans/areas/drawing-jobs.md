@@ -34,6 +34,10 @@
 - 네 옛 파일은 모두 문서에 한 번만 도는 것이라 entries.json 의 shared 로 만든다
 - item-link(-rows,-main).ts 씀. 다음: final-pen 넷
 - final-pen 7개 파일 씀. 다음: tsc, 시험
+- 시험 tests/frontend/drawing_detail/{document,pen-screen}.ts 씀. 다음: final-pen.test · pen-zoom.test · item-link.test
+- final-pen.test 통과, pen-zoom.test 씀. 다음 item-link.test
+- 107개 통과. 틀린 사본 도는 중 /tmp/r19-d2a-w.txt (목록 -wrong.json). 다음: moved_same by_hand, build, 놓친 자리 메우기
+- moved_same rc=0 (표·by_hand 다 씀). 시험 4개 더함(ok 안 봄·들고 있던 것 버림·닫은 뒤 온 답). 다음: 틀린 사본 끝까지 보고 놓친 것만 다시, tsc/vitest/clean_area, 보고.
 
 ## 작업 d2a — 작업실 상세의 카드 스크립트 넷 옮기기(화면)
 사본: `git clone -q --shared -b clean/drawing /home/user/FOMS /tmp/r19-d2a`, `node_modules` 는 `/home/user/FOMS/node_modules` 를 링크로 건다.

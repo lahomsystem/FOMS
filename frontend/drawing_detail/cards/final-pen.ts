@@ -76,7 +76,9 @@ function openSheet(mine: Pen, index: number): void {
   const engine = penInk();
   if (!sheet || !engine) return;
   mine.ink?.destroy();
-  Object.assign(mine, { ink: null, index, isReady: false, seenKey: sheet.key });
+  mine.index = index;
+  mine.isReady = false;
+  mine.seenKey = sheet.key;
   drawSheets(mine);
   showBar(mine, 'edit');
   penZoom()?.reset();
@@ -182,7 +184,6 @@ async function save(mine: Pen): Promise<void> {
 
 /** 도구 · 색 · 지우개 크기 · 화이트 모양을 고른다. */
 function choose(mine: Pen, choice: Element): void {
-  if (mine.isSaving) return;
   ['tool', 'eraser', 'color', 'wmode'].forEach((name) => {
     if (choice.hasAttribute(`data-pp-${name}`)) mine.ink?.set(name, choice.getAttribute(`data-pp-${name}`));
   });
@@ -261,21 +262,27 @@ function openPen(host: HTMLElement, opener: HTMLButtonElement, orderId: string, 
   q(viewer, '[data-pp-pen="cancel"]')?.focus();
 }
 
-/** 펜 스크립트와 도면 목록을 함께 받고 펜 화면을 연다. */
+/** 펜 스크립트와 도면 목록을 함께 받는다. 하나라도 받지 못했으면 null 이다. */
+async function loadAll(host: HTMLElement, orderId: string): Promise<Sheet[] | null> {
+  try {
+    const [sheets] = await Promise.all([readSheets(orderId), loadScripts(host).then(startZoom)]);
+    return sheets;
+  } catch {
+    return null;
+  }
+}
+
+/** 단추가 있는 주문의 펜 화면을 연다. 이미 연 펜 화면이 있으면 아무 일도 하지 않는다. */
 export async function start(opener: HTMLButtonElement): Promise<void> {
   const orderId = opener.getAttribute('data-order-id') ?? '';
   const host = document.querySelector<HTMLElement>(`[data-dw-final-pen][data-order-id="${orderId}"]`);
   if (pen || !host || opener.disabled) return;
   opener.disabled = true;
   loadStyles(host);
-  const [isLoaded, sheets] = await Promise.all([loadScripts(host).then(() => true, () => false), readSheets(orderId)]);
+  const sheets = await loadAll(host, orderId);
   opener.disabled = false;
-  if (!isLoaded || !sheets?.length || !penInk()) {
-    window.alert(TEXT.loadFail);
-    return;
-  }
-  startZoom();
-  openPen(host, opener, orderId, sheets);
+  if (sheets?.length && penInk()) openPen(host, opener, orderId, sheets);
+  else window.alert(TEXT.loadFail);
 }
 
 export function startFinalPen(): void {

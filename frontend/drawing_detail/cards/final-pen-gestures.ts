@@ -11,6 +11,7 @@ interface Zoom {
   attach(viewer: Element): boolean;
   reset(): void;
   refit(): void;
+  state(): { scale: number; tx: number; ty: number };
 }
 
 type WithZoom = Window & { FomsPartsZoom?: Partial<Zoom> };
@@ -198,10 +199,12 @@ export function penZoom(): Zoom | null {
   return zoom?.attach ? zoom as Zoom : null;
 }
 
-/** 확대를 켠다. 돋보기 스크립트가 옛 이름으로 찾는다. */
+const state = (): ReturnType<Zoom['state']> => ({ scale: s.scale, tx: s.tx, ty: s.ty });
+
+/** 확대를 켠다. 생산의 돋보기는 `refit` 을, 장 넘기기는 `state` 를 옛 이름으로 찾는다. */
 export function startZoom(): void {
   if ((window as WithZoom).FomsPartsZoom) return;
-  offer<Zoom>('FomsPartsZoom', { attach, reset, refit }, { forOldScripts: true });
+  offer<Zoom>('FomsPartsZoom', { attach, reset, refit, state }, { forOldScripts: true });
   document.addEventListener('mousemove', onMouseMove);
   document.addEventListener('mouseup', onMouseUp);
   window.addEventListener('resize', refit);
