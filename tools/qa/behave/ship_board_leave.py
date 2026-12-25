@@ -53,11 +53,11 @@ def open_and_go_back(tab: Tab) -> bool:
 
 
 def leave_recommend(tab: Tab) -> None:
-    """AS 추천 창을 연 채 뒤로 간다. 남은 창에서 지도와 추가, 삭제가 눌린다."""
+    """AS 추천 창을 연 채 뒤로 간다. 남은 창에서 추가와 삭제, 지도가 눌린다. 지도 창이 덮으므로 마지막에 누른다."""
     if not open_and_go_back(tab):
         return
-    tab.click(MAP, ms=2500)
     tab.click(APPLY, ms=3000)
     if open_and_go_back(tab):
         tab.click(f"{MODAL} {CANCEL}", ms=3000)
+        tab.click(MAP, ms=2500)
     tab.go(PAGE, "뺀 뒤")

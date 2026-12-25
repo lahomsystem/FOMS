@@ -48,8 +48,8 @@ export function newExtraRow(orderId: string, text: string): HTMLLIElement {
     <button type="button" class="btn btn-sm btn-outline-danger line-remove-btn" title="삭제">&times;</button>
     <div class="site-extra-edit d-flex gap-1 align-items-center flex-wrap flex-grow-1">
       <input type="text" class="form-control form-control-sm shipment-input site-extra-input flex-grow-1 site-extra-color-black"
-        data-key="erp_shipment_site_extra" data-color="black"${text ? html` value="${text}"` : NOTHING} placeholder="추가 주소" style="min-width: 80px;">
-      <select class="form-select form-select-sm site-extra-color" style="width: 70px; flex-shrink: 0;" title="글자색">${Object.entries(COLORS).map(colorOption)}</select>
+        data-key="erp_shipment_site_extra" data-color="black"${text ? html` value="${text}"` : NOTHING} placeholder="추가 주소">
+      <select class="form-select form-select-sm site-extra-color" title="글자색">${Object.entries(COLORS).map(colorOption)}</select>
       <button type="button" class="btn btn-sm btn-outline-secondary shipment-btn-load-saved-site-extra-row" data-order-id="${orderId}" title="저장된 주소 불러오기"><i class="fas fa-list"></i></button>
       <button type="button" class="btn btn-sm btn-outline-danger btn-remove-site-extra" title="삭제">&times;</button>
     </div>`);

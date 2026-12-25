@@ -18,7 +18,8 @@ PROFILE = AreaProfile(
     windows="[data-fdo-pop], [data-fdo-layer], .modal.show, dialog[open]",
     fixture="shipment",
     tests="dayoff.txt",
-    away="/erp/construction/dashboard",
+    new_mark="dist/dayoff-",  # 묶음이 둘이다(관리자 dayoff-admin.js, 시공팀 dayoff-worker.js)
+    away="/erp/dashboard",
     api=(
         ApiRun("all", "dayoff_api.txt"),
         ApiRun("all-pg", "dayoff_api.txt", pg=True),

@@ -11,7 +11,7 @@ interface Reply {
   data: { success?: boolean; message?: string; data?: SavedLoad };
 }
 
-/** 저장하고 있는 주문. */
+/** 저장하고 있는 주문. 처음 실린 묶음이 계속 일하므로(`main.ts`) 화면을 옮겨 다녀도 남는다. */
 const busy = new Set<string>();
 /** 저장하는 동안 누른 것. 주문마다 한데 모은다. */
 const later = new Map<string, { from: Element; changes: Loads }>();

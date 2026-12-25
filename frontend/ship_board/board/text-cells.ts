@@ -7,7 +7,7 @@ import { isSavedKind, remember } from './saved-values';
 import { sortRowsSoon } from './sort-rows';
 import { emptyRow, INPUT, isSingle, LIST, LOAD, REMOVE, ROW, showTyped } from './text-row';
 
-/** 화면을 옮겨 다녀도 줄 하나로 보낸다. 떠나기 직전에 고친 값이 다음 화면의 저장과 뒤바뀌지 않는다. */
+/** 처음 실린 묶음이 계속 일하므로(`main.ts`) 화면을 옮겨 다녀도 줄이 하나다. 떠나기 직전에 고친 값이 다음 화면의 저장과 뒤바뀌지 않는다. */
 const saveCell = makeSaver();
 
 interface Place {

@@ -112,6 +112,9 @@ interface Play {
   act?: (watch: Watch) => Promise<void>;
 }
 
+/** 옛 코드가 새 줄에 바로 적던 너비. 새 코드는 같은 값을 `styles/table-edit.css` 에 둔다. */
+const withoutWidths = (html: string): string => html.replace(/ style="(min-width: 80px|width: 70px; flex-shrink: 0);"/g, '');
+
 /** 옛것과 같은지 보고, 새것에서 본 것을 돌려준다. 탭을 새로 연 것처럼 새 코드를 처음부터 읽는다. */
 export async function play({ markup, answers, kept = {}, act }: Play): Promise<Seen> {
   vi.resetModules();
@@ -139,7 +142,7 @@ export async function play({ markup, answers, kept = {}, act }: Play): Promise<S
       vi.clearAllTimers();
     },
   });
-  expect(after).toEqual(before);
+  expect(after).toEqual({ ...before, html: withoutWidths(before.html), steps: before.steps.map(withoutWidths) });
   return after;
 }
 
