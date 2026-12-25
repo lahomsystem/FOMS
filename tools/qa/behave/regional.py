@@ -58,7 +58,6 @@ def jumps(tab: Tab) -> None:
     """바로가기 줄로 옮겨 다닌다."""
     _open(tab, PAGE)
     tab.click_each("#regional-jumpbar a", 5, 900)
-    tab.back()
 
 
 def search(tab: Tab) -> None:
@@ -84,20 +83,22 @@ def checks(tab: Tab) -> None:
 def dates(tab: Tab) -> None:
     """날짜 칸을 고치고 비운다."""
     _open(tab, PAGE)
-    for section in ("#section-pending", "#section-as", "#section-shipping"):
+    for section in ("#section-pending", "#section-scheduled", "#section-shipping"):
         _write(tab, f"{section} input.editable-date", "2026-12-22")
     _write(tab, "#section-pending input.editable-date", "")
     tab.reload()
 
 
 def memos(tab: Tab) -> None:
-    """메모를 펴서 적고 접는다."""
-    for path in (PAGE, SELF):
-        _open(tab, path)
-        tab.click(".memo-toggle-btn")
-        _write(tab, "textarea", "문 앞에 두기 <b>")
-        tab.click(".memo-toggle-btn")
-        tab.reload()
+    """메모를 적는다. 자가실측은 메모를 펴고 접는 단추도 누른다."""
+    _open(tab, PAGE)
+    _write(tab, "textarea", "문 앞에 두기 <b>")
+    tab.reload()
+    _open(tab, SELF)
+    tab.click(".memo-toggle-btn")
+    _write(tab, "textarea", "문 앞에 두기 <b>")
+    tab.click(".memo-toggle-btn")
+    tab.reload()
 
 
 def drawings(tab: Tab) -> None:
@@ -147,9 +148,19 @@ def phone_cards(tab: Tab) -> None:
     tab.click("#regional-jumpbar a", 2)
 
 
+def phone_checks(tab: Tab) -> None:
+    """폰: 카드를 펴고 체크 칸을 켜고 끈다. 저장하면 화면이 새로 읽혀 카드가 접히므로 그때마다 다시 편다."""
+    _open(tab, PAGE)
+    for section in SECTIONS[:3]:
+        for nth in (0, 0):
+            tab.click(f"{section} table.regional-mcards > tbody > tr", ms=500)
+            tab.click(f"{section} table.regional-mcards > tbody > tr input[type=checkbox]", nth, ms=RELOADED)
+    tab.reload()
+
+
 ACTS = (filters, jumps, search, checks, dates, memos, drawings, share, self_board, refused)
 RUNS = [
     *(Run("admin", "pc", act) for act in ACTS),
-    *(Run("admin", "phone", act) for act in (phone_cards, filters, checks, self_board)),
+    *(Run("admin", "phone", act) for act in (phone_cards, filters, phone_checks, self_board)),
     *(Run("viewer", "pc", act) for act in (checks, memos)),
 ]

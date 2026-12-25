@@ -19,6 +19,8 @@ ENV = {"ERP_MOBILE_V2_ENABLED": "1", "FOMS_V3_SHELL_COHORT": "all", "FOMS_SHELL_
        "FOMS_SHELL_V3_COHORT": "all", "FLASK_USE_RELOADER": "0", "STORAGE_TYPE": "local"}
 
 BEFORE, TODAY, TOMORROW, NEW_YEAR = "2026-12-10", "2026-12-16", "2026-12-17", "2027-01-01"
+#: 도면 단추가 나오게 하는 그림 주소.
+BLUEPRINT = "/static/icons/foms-icon-512.png"
 FIRST_ORDER_AT = datetime(2026, 11, 1, 1, 0)
 #: 주문을 전달한 도면 기록과, 그 뒤에 손님이 수정을 부탁한 기록.
 SENT_DRAWING = {"action": "TRANSFER", "transferred_at": "2026-12-06T10:00:00"}
@@ -55,7 +57,8 @@ def seed_regional(boards: Boards) -> None:
     boards.regional("시험손님지방접수", regional_memo="문 앞에 두기", construction_type="하우드 시공")
     boards.regional("시험손님옛지방", erp=False, construction_type="협력사 시공", notes="예전 주문")
     boards.regional("시험손님지방도면", "DRAWING", **done)
-    boards.regional("시험손님상차오늘", "PRODUCTION", shipping_scheduled_date=TODAY, address="경남 창원시 1", **done)
+    boards.regional("시험손님상차오늘", "PRODUCTION", shipping_scheduled_date=TODAY, address="경남 창원시 1",
+                    blueprint_image_url=BLUEPRINT, **done)
     boards.regional("시험손님상차오늘대구", "PRODUCTION", shipping_scheduled_date=TODAY, address="대구 달서구 1",
                     scheduled_date="2026-12-20", **done)
     boards.regional("시험손님상차오늘모름", "PRODUCTION", shipping_scheduled_date=TODAY, address="어딘가 1", **done)
@@ -129,7 +132,7 @@ def seed_self(boards: Boards) -> None:
         return boards.order(name, stage, is_self_measurement=True, **more)
 
     home("시험손님자가접수", "RECEIVED", regional_memo="치수 받음", measurement_date=BEFORE)
-    home("시험손님자가도면", "DRAWING")
+    home("시험손님자가도면", "DRAWING", blueprint_image_url=BLUEPRINT)
     home("시험손님자가설치", "SCHEDULED", scheduled_date="2026-12-19")
     home("시험손님자가시에스", "CS")
     home("시험손님자가에이에스", "AS_RECEIVED")
