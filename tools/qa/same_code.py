@@ -83,6 +83,20 @@ class Judge:
 
     def results(self) -> list[Result]:
         """표의 짝마다 판정하고, 옛 짝이 없는 새 함수를 뒤에 붙인다."""
+        self._settle()
+        return [*(self._result(pair) for pair in self.table.moves.items()), *self._new_ones()]
+
+    def every_pair(self) -> dict[Pair, Result]:
+        """표의 짝과, 표에 없어도 그 짝들이 부르는 짝까지 모두의 판정."""
+        self._settle()
+        return {pair: self._result(pair) for pair in self.facts}
+
+    def unproven(self, pair: Pair) -> dict[str, Pair | None]:
+        """이 짝이 부르는 것 가운데 같다고 증명되지 않은 것. 값은 그것을 이루는 짝이고, 짝지을 수 없으면 None."""
+        return {f"{need[0].text} → {need[1].target}": self._pair(need) for need in self.facts[pair].needs if self._level(need) == UNPROVEN}
+
+    def _settle(self) -> None:
+        """짝을 하나씩 떼어 본 뒤, 부르는 것까지 따라가 증명된 정도를 정한다."""
         waiting: list[Pair] = list(self.table.moves.items())
         while waiting:
             pair = waiting.pop()
@@ -90,7 +104,6 @@ class Judge:
                 self.facts[pair] = self._fact(pair)
                 waiting += [p for need in self.facts[pair].type_needs + self.facts[pair].needs if (p := self._pair(need))]
         self._spread()
-        return [*(self._result(pair) for pair in self.table.moves.items()), *self._new_ones()]
 
     def _spread(self) -> None:
         """부르는 것이 증명되지 않으면 부르는 쪽도 증명되지 않는다. 더 바뀌는 것이 없을 때까지 옮긴다."""

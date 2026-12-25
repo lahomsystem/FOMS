@@ -2,6 +2,9 @@
 import { childrenOf, isFunction } from './tree.mjs';
 
 const BLOCKS = new Set(['BlockStatement', 'ForStatement', 'ForInStatement', 'ForOfStatement', 'SwitchStatement', 'StaticBlock']);
+/** 타입만 적은 마디인가. 거기 적힌 이름은 값이 아니다. `x as Y` 처럼 식에 덧댄 것은 안의 식을 보아야 하니 아니다. */
+const isType = (node) => node.type.startsWith('TS') && !node.expression;
+
 const NO_NAMES = new Set(['BreakStatement', 'ContinueStatement', 'MetaProperty', 'ExportAllDeclaration']);
 
 class Scopes {
@@ -58,7 +61,7 @@ class Scopes {
     if (isFunction(node)) this.#function(node, scope);
     else if (node.type.startsWith('Import') && node.local) this.#declare(node.local, 'import', node, scope);
     else if (this.#special[node.type]) this.#special[node.type](node, scope);
-    else if (!NO_NAMES.has(node.type)) this.#visitAll(childrenOf(node), BLOCKS.has(node.type) ? this.#open(node, scope) : scope);
+    else if (!NO_NAMES.has(node.type) && !isType(node)) this.#visitAll(childrenOf(node), BLOCKS.has(node.type) ? this.#open(node, scope) : scope);
   }
 
   #function(node, scope) {
@@ -106,7 +109,7 @@ class Scopes {
     } else if (node.type === 'Property') {
       if (node.computed) this.#visit(node.key, scope);
       next(node.value);
-    } else childrenOf(node).forEach(next);
+    } else childrenOf(node).filter((child) => !isType(child)).forEach(next);
   }
 
   /** 선언한 뒤에 값을 다시 넣는 이름을 표시한다. */
