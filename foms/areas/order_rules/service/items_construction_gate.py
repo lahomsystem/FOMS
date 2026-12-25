@@ -21,26 +21,13 @@ from foms.services.datetime_kst import get_today_kst, now_kst
 from foms.services.feature_flags import is_item_construction_done_enabled
 from models import SecurityLog
 
+# 오류는 본체가 하나여야 옛 코드의 except 로도 잡힌다. 그래서 옛 모듈의 클래스를 불러 쓴다.
+from foms.services.orders.items_construction_gate import ItemsConstructionOpen
+
 ITEMS_CONSTRUCTION_OPEN = "ITEMS_CONSTRUCTION_OPEN"
 
 #: 문지기가 지키는 목표 단계 — 여기로 가는 쓰기는 남은 제품이 있으면 막힌다.
 CLOSING_STAGES = frozenset({"CS", "COMPLETED"})
-
-
-class ItemsConstructionOpen(Exception):
-    """부분 시공 중인 주문을 CS · 완료로 옮기려 했다(409 ``ITEMS_CONSTRUCTION_OPEN``).
-
-    전이 엔진은 이 클래스와 ``TransitionError`` 를 함께 이은 하위 클래스를 던진다 — 엔진 예외를
-    받는 라우트들(``except TransitionError``)이 고치지 않고도 같은 코드 · 같은 상태로 답한다.
-    """
-
-    status_code = 409
-    error_code = ITEMS_CONSTRUCTION_OPEN
-
-    def __init__(self, message: str, *, order_id: Optional[int] = None, remaining: str = ""):
-        super().__init__(message)
-        self.order_id = order_id
-        self.remaining = remaining
 
 
 def closing_stage_code(target: Any) -> Optional[str]:

@@ -2,17 +2,19 @@
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any
 
 from sqlalchemy import and_, or_
 
-from foms.areas.order_rules.service.mutation import RevisionError
 from foms.areas.order_rules.service.order_flags import (
     is_erp_draft_structured_data,
     is_erp_order_draft,
     is_erp_order_record,
 )
 from models import Order
+
+# 오류는 본체가 하나여야 옛 코드의 except 로도 잡힌다. 그래서 옛 모듈의 클래스를 불러 쓴다.
+from foms.services.orders.draft_guard import DraftNotPromotedError
 
 DRAFT_NOT_PROMOTED_CODE = "DRAFT_NOT_PROMOTED"
 
@@ -30,23 +32,6 @@ DRAFT_NOT_RESTORABLE_MESSAGE = (
 
 #: 표식이 참인 행이 가질 수 있는 status 전부(규칙 본문).
 DRAFT_FLAG_ALLOWED_STATUSES = ("DRAFT", "DELETED")
-
-
-class DraftNotPromotedError(RevisionError):
-    """잠금 아래 백스톱: 아직 승격하지 않은 초안에 단계·상태를 쓰려 했다(409).
-
-    ``RevisionError`` 를 상속하는 이유: 단계 쓰기 라우트는 모두 이미 ``RevisionError`` 를
-    ``(error_code, status_code)`` 로 응답에 옮긴다(``except (TransitionError, RevisionError)`` 또는
-    ``except RevisionError``). ``TransitionError`` 를 상속하면 정본 전이 모듈과 이 모듈이 서로를
-    import 하게 된다.
-    """
-
-    status_code = 409
-    error_code = DRAFT_NOT_PROMOTED_CODE
-
-    def __init__(self, order_id: Optional[int] = None):
-        super().__init__(DRAFT_NOT_PROMOTED_MESSAGE)
-        self.order_id = order_id
 
 
 def is_unpromoted_draft(order: Any) -> bool:

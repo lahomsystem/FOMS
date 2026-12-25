@@ -21,6 +21,9 @@ from foms.services.notifications.drawing_order_change import (
     finalize_drawing_order_change_alert,
 )
 
+# 오류는 본체가 하나여야 옛 코드의 except 로도 잡힌다. 그래서 옛 모듈의 클래스를 불러 쓴다.
+from foms.services.orders.construction_note import NoteInputError
+
 #: ``structured_data.notes`` 안 시공 메모 칸 이름.
 NOTE_KEY = "construction_note"
 
@@ -30,10 +33,6 @@ NOTE_LIMIT = 200
 #: REV-00 영수증의 범위 글(정책 표 이름이 아니다 — AS 전이의 ``STATE_AS_*`` 와 같은 쓰임).
 NOTE_SCOPE = "CONSTRUCTION_NOTE_ADD"
 _TEXT_NOTES = "주문 메모가 글 한 칸이라 시공 메모를 따로 더할 수 없어요 — 주문 화면에서 적어 주세요."
-
-
-class NoteInputError(ValueError):
-    """더할 수 없는 메모(빈 글 · 너무 김 · 가림 검사 걸림 · 메모 칸이 글 한 칸) — 글은 코드가 정한 말만."""
 
 
 @dataclass

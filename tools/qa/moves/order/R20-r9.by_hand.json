@@ -66,5 +66,21 @@
   "foms/services/orders/construction_note.py:_apply": {
     "why": "시공일 저장과 겹치던 대목을 함께 쓰는 함수로 모았다",
     "test": "tests/areas/order_rules/test_same_r9a.py::test_add_note"
+  },
+  "NoteInputError": {
+    "why": "옮기지 않고 옛 모듈의 클래스를 불러 쓴다. 오류의 본체가 둘이면 옛 코드의 except 가 새 코드의 오류를 놓친다",
+    "test": "tests/areas/order_rules/test_errors_one_body.py"
+  },
+  "ScheduleInputError": {
+    "why": "옮기지 않고 옛 모듈의 클래스를 불러 쓴다. 오류의 본체가 둘이면 옛 코드의 except 가 새 코드의 오류를 놓친다",
+    "test": "tests/areas/order_rules/test_errors_one_body.py"
+  },
+  "ItemsConstructionOpen": {
+    "why": "옮기지 않고 옛 모듈의 클래스를 불러 쓴다. 오류의 본체가 둘이면 옛 코드의 except 가 새 코드의 오류를 놓친다",
+    "test": "tests/areas/order_rules/test_errors_one_body.py"
+  },
+  "ScheduleConflict": {
+    "why": "옮기지 않고 옛 모듈의 클래스를 불러 쓴다. 오류의 본체가 둘이면 옛 코드의 except 가 새 코드의 오류를 놓친다",
+    "test": "tests/areas/order_rules/test_errors_one_body.py"
   }
 }

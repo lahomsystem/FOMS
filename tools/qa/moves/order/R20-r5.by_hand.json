@@ -10,5 +10,9 @@
   "build_product_items_for_orders": {
     "why": "DB 읽기와 줄 만들기를 나눴다",
     "test": "tests/areas/order_rules/test_same_r5.py::test_product_items_on_rows"
+  },
+  "ItemIdentityError": {
+    "why": "옮기지 않고 옛 모듈의 클래스를 불러 쓴다. 오류의 본체가 둘이면 옛 코드의 except 가 새 코드의 오류를 놓친다",
+    "test": "tests/areas/order_rules/test_errors_one_body.py"
   }
 }

@@ -13,39 +13,16 @@ from foms.areas.order_rules.service.policy import team_has_capability
 from foms.services.datetime_kst import now_utc_naive
 from models import ORDER_ASSIGNMENT_DOMAINS, OrderAssignment, OrderEvent, User
 
+# 오류는 본체가 하나여야 옛 코드의 except 로도 잡힌다. 그래서 옛 모듈의 클래스를 불러 쓴다.
+from foms.services.orders.assignment import (
+    AssignmentError as AssignmentError,
+    AssignmentNotActiveError,
+    AssignmentValidationError,
+)
+
 MAX_ASSIGNEES = 20
 MIN_ASSIGNEES = 1
 REASON_MAX = 500
-
-
-# --------------------------------------------------------------------------- #
-# errors (호출자가 status_code 로 HTTP 매핑; REV-00 error 계열과 함께 처리)
-# --------------------------------------------------------------------------- #
-class AssignmentError(RuntimeError):
-    """ASSIGNMENT-00 계약 위반 베이스."""
-
-    status_code = 409
-    error_code = "ASSIGNMENT_ERROR"
-
-
-class AssignmentValidationError(AssignmentError):
-    """입력 검증 실패(count/reason/중복/비활성 target). 422."""
-
-    status_code = 422
-    error_code = "ASSIGNMENT_VALIDATION"
-
-
-class AssignmentNotActiveError(AssignmentError):
-    """release 대상 active 배정 row 가 없음(또는 이미 inactive). 409."""
-
-    status_code = 409
-    error_code = "ASSIGNMENT_NOT_ACTIVE"
-
-    def __init__(self, order_id: int, domain: str, user_id: int):
-        super().__init__(
-            f"no active {domain} assignment for order {order_id}, user {user_id}."
-        )
-        self.order_id, self.domain, self.user_id = order_id, domain, user_id
 
 
 # --------------------------------------------------------------------------- #

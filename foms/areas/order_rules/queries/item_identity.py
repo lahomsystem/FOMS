@@ -10,9 +10,8 @@ from sqlalchemy.orm import Session
 from foms.services.datetime_kst import now_utc_naive
 from models import OrderItemIdentity
 
-
-class ItemIdentityError(RuntimeError):
-    """identity 존재/상태 계약 위반(없는 identity 은퇴 시도 등)."""
+# 오류는 본체가 하나여야 옛 코드의 except 로도 잡힌다. 그래서 옛 모듈의 클래스를 불러 쓴다.
+from foms.services.orders.item_identity import ItemIdentityError
 
 
 def get_or_create_identity(

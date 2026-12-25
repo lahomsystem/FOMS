@@ -57,8 +57,7 @@ def required_teams_for_stage(current_quest: dict | None, stage_code: str) -> lis
         정규화된 팀 코드 목록.
     """
 
-    # 저장값을 그대로 믿지 않는다 — 옛 규칙으로 좁게 저장된 quest 를 SSOT 가 정책으로
-    # 덮는다(2026-09-13: 라홈 실측이 ["CS"] 로 저장돼 영업이 못 누르던 것).
+    # 저장값을 그대로 믿지 않는다 — 승인 팀이 정책보다 좁게 저장된 quest 는 정책이 이긴다.
     teams = [normalize_team(t) for t in resolve_required_approval_teams(stage_code, current_quest) if t]
     if not teams:
         default = DEFAULT_OWNER_TEAM_BY_STAGE.get(stage_code)
@@ -112,8 +111,7 @@ def actor_teams_for(
     if role.upper() == "ADMIN":
         return list(teams)
     if stage_code == "CONFIRM":
-        # 고객컨펌 → 생산 넘기기는 도면팀 몫이다(2026-12-15 사장님: "최종 도면을 올리고,
-        # 도면팀이 생산으로 넘기게"). 영업·CS 는 고객컨펌 완료(도면 확정)까지만 한다.
+        # 고객컨펌 → 생산 넘기기는 최종 도면을 올린 도면팀 몫이다. 영업·CS 는 고객컨펌 완료(도면 확정)까지만 한다.
         # 도면팀은 필수 팀 칸(영업·CS) 대신 서므로 슬롯 이름은 필수 팀 그대로 돌려준다.
         return list(teams) if team_has_capability(actor_team, ("DRAWING",)) else []
     return [t for t in teams if team_has_capability(actor_team, [t])]
@@ -203,6 +201,25 @@ def display_team_axes(
     return approvable, can_retransition
 
 
+def _authorize_override(role: str, override_reason: str) -> tuple[bool, int, str]:
+    """긴급 오버라이드를 허락할지. 관리자만, 까닭을 적었을 때만 된다."""
+    if role not in ("ADMIN", "MANAGER"):
+        return (False, 403, "긴급 오버라이드는 관리자만 가능합니다.")
+    if not override_reason:
+        return (False, 422, "오버라이드 승인은 사유(override_reason)가 필수입니다.")
+    return (True, 200, "")
+
+
+def _authorize_construction(db, user, order, stage_code: str, current_quest: dict | None) -> tuple[bool, int, str]:
+    """시공 승인을 허락할지. 배정된 사람이 있으면 그 사람만, 아무도 없으면 팀 자격으로 본다."""
+    assigned = active_assignee_ids(db, order.id, "CONSTRUCTION")
+    if quest_approve_allowed(user, order, stage_code, current_quest, construction_assignee_ids=assigned):
+        return (True, 200, "")
+    if assigned:
+        return (False, 403, "이 주문에 배정된 시공 담당자만 승인할 수 있습니다.")
+    return (False, 403, "시공 승인 권한이 없는 팀입니다.")
+
+
 def authorize_quest_approve(
     db, user, order, stage_code: str, current_quest: dict | None, *,
     emergency_override: bool = False,
@@ -230,27 +247,15 @@ def authorize_quest_approve(
 
     # 관리자 오버라이드: 사유 필수(감사). role/team 불일치를 override_reason 으로만 뚫는다.
     if emergency_override:
-        if role not in ("ADMIN", "MANAGER"):
-            return (False, 403, "긴급 오버라이드는 관리자만 가능합니다.")
-        if not override_reason:
-            return (False, 422, "오버라이드 승인은 사유(override_reason)가 필수입니다.")
-        return (True, 200, "")
+        return _authorize_override(role, override_reason)
 
     # ADMIN 정상 command 통과(§2.1 role bypass).
     if role == "ADMIN":
         return (True, 200, "")
 
-    # 시공: ASSIGNMENT-00 user-ID row 기반(JSONB 이름 미사용). 판정은 actor_teams_for 가 한다.
+    # 시공: ASSIGNMENT-00 user-ID row 기반(JSONB 이름 미사용).
     if stage_code == "CONSTRUCTION":
-        assigned = active_assignee_ids(db, order.id, "CONSTRUCTION")
-        if quest_approve_allowed(
-            user, order, stage_code, current_quest, construction_assignee_ids=assigned
-        ):
-            return (True, 200, "")
-        if assigned:
-            return (False, 403, "이 주문에 배정된 시공 담당자만 승인할 수 있습니다.")
-        # 배정 0(backfill 미완) → 팀 capability 폴백(lock-out 방지)까지 실패한 경우.
-        return (False, 403, "시공 승인 권한이 없는 팀입니다.")
+        return _authorize_construction(db, user, order, stage_code, current_quest)
 
     # 일반: actor team = 현 단계 필수 승인 팀(dynamic). 화면과 같은 술어를 쓴다.
     if quest_approve_allowed(user, order, stage_code, current_quest):
@@ -265,6 +270,30 @@ def _slot_approved(quest: dict | None, team: str) -> bool:
     return bool(record.get("approved")) if isinstance(record, dict) else bool(record)
 
 
+def _slot_candidates(db, user, order, stage_code: str, quest: dict | None) -> list[str]:
+    """승인을 적을 수 있는 칸 — 아직 승인 안 된 자격 팀. 이미 승인된 칸은 넣지 않는다.
+
+    승인 기록은 덮어쓰지 않는다. CS·영업 두 팀이 필요한 quest 에서 CS 가 이미 승인했는데 CS
+    자격만 가진 다른 사람이 또 누르면, CS 칸을 돌려줄 때 먼저 승인한 사람과 시각이 지워진다.
+    """
+    construction_assignee_ids = None
+    if stage_code == "CONSTRUCTION":
+        construction_assignee_ids = active_assignee_ids(db, order.id, "CONSTRUCTION")
+
+    cands = approvable_teams_for(
+        user, order, stage_code, quest,
+        construction_assignee_ids=construction_assignee_ids,
+    )
+    if cands:
+        return cands
+    # approvable_teams_for 는 담당자 승인 방식이면 늘 비어 있다. 그때도 칸은 자격 팀에서 고른다.
+    teams = actor_teams_for(
+        user, order, stage_code, quest,
+        construction_assignee_ids=construction_assignee_ids,
+    )
+    return [t for t in teams if not _slot_approved(quest, t)]
+
+
 def approval_slot_team(
     db,
     user,
@@ -277,26 +306,9 @@ def approval_slot_team(
 ) -> str | None:
     """승인 기록을 적을 슬롯 팀 — actor 의 소속 팀이 아니라 **필수 팀 중 actor 가 자격을 갖는 팀**.
 
-    완료 판정(:func:`check_quest_approvals_complete`)은 필수 팀 이름으로 정확 일치만 본다.
-    그래서 경리팀(ACCOUNTING)이 CS 필수 quest 를 승인하면 슬롯을 ``ACCOUNTING`` 으로 적을
-    때 그 칸은 영원히 비어 보인다. 자격(capability)으로 고른 **필수 팀 이름**을 슬롯 키로
-    쓰면 읽기 술어를 건드리지 않고도 같은 답이 된다. 실제로 누른 팀은 라우트가 슬롯 값의
-    ``by_team`` 에 따로 남긴다.
-
-    규칙:
-        1. ADMIN 이거나 긴급 오버라이드이고 payload 팀이 있으면 그 팀(현행 유지).
-        2. 후보 = 아직 승인 안 된 자격 팀(:func:`approvable_teams_for`), 없으면
-           **아직 승인 안 된** 자격 팀 전체(:func:`actor_teams_for` 에서 이미 approved 인
-           팀을 뺀 것). 시공 단계는 배정 user id 를 :func:`authorize_quest_approve` 와
-           같은 방식으로 넘긴다.
-        3. payload 팀이 후보 안에 있으면 그 팀, 아니면 후보 첫 번째.
-        4. 후보가 비면 ``None`` — 라우트가 기존 actor 팀으로 폴백한다(새 400 을 만들지 않는다).
-
-    폴백에서 이미 승인된 팀을 빼는 이유: 승인 원장은 덮어쓰지 않는다. 필수 2팀(CS·SALES)
-    중 CS 만 승인된 quest 를 CS 자격만 가진 다른 사람이 다시 누르면, 폴백이 CS 를 그대로
-    돌려줄 때 먼저 승인한 사람의 ``approved_by``·``approved_by_name``·``approved_at`` 이
-    새 값으로 덮여 "누가 언제 승인했는가" 가 사라진다. 남은 후보가 없으면 ``None`` 을
-    돌려 라우트가 actor 팀 슬롯에 적게 한다(필수 칸은 건드리지 않는다).
+    완료 판정(:func:`check_quest_approvals_complete`)은 필수 팀 이름이 정확히 같은지만 본다.
+    경리팀이 CS 필수 quest 를 승인할 때 칸을 ``ACCOUNTING`` 으로 적으면 CS 칸은 계속 비어
+    보인다. 실제로 누른 팀은 라우트가 슬롯 값의 ``by_team`` 에 따로 남긴다.
 
     Args:
         db: DB 세션(시공 배정 조회용).
@@ -304,35 +316,19 @@ def approval_slot_team(
         order: 대상 주문.
         stage_code: 현재 단계 영문 코드.
         quest: 현재 단계 quest dict.
-        payload_team: 요청 본문이 지정한 팀(정규화 전 원문).
+        payload_team: 요청 본문이 지정한 팀(정규화 전 원문). ADMIN 이나 긴급 오버라이드면 그대로
+            쓰고, 나머지는 후보에 있을 때만 쓴다.
         emergency_override: 관리자 오버라이드 요청 여부.
 
     Returns:
-        슬롯 키로 쓸 팀 코드, 또는 후보가 없으면 ``None``.
+        슬롯 키로 쓸 팀 코드. 후보가 없으면 ``None`` 이고, 라우트가 actor 팀 칸에 적는다.
     """
     role = (getattr(user, "role", None) or "").strip().upper()
     wanted = normalize_team(payload_team)
     if (role == "ADMIN" or emergency_override) and wanted:
         return wanted
 
-    construction_assignee_ids = None
-    if stage_code == "CONSTRUCTION":
-        construction_assignee_ids = active_assignee_ids(db, order.id, "CONSTRUCTION")
-
-    cands = approvable_teams_for(
-        user, order, stage_code, quest,
-        construction_assignee_ids=construction_assignee_ids,
-    )
-    if not cands:
-        # 폴백도 좁게 — 이미 approved 인 슬롯은 후보에서 뺀다(승인 원장 덮어쓰기 금지).
-        cands = [
-            t
-            for t in actor_teams_for(
-                user, order, stage_code, quest,
-                construction_assignee_ids=construction_assignee_ids,
-            )
-            if not _slot_approved(quest, t)
-        ]
+    cands = _slot_candidates(db, user, order, stage_code, quest)
     if not cands:
         return None
     if wanted and wanted in cands:

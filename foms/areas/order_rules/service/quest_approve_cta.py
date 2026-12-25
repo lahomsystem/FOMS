@@ -66,6 +66,47 @@ def approve_blocked_for(user: Any, cta: dict[str, Any]) -> bool:
     return str(getattr(user, "role", "") or "").strip().upper() != "ADMIN"
 
 
+def _drawing_gate(stage_code: str | None, order: Any, sd: Any) -> dict[str, Any]:
+    """고객컨펌에서 도면 때문에 막혔는지와 그 까닭. 서버 승인 라우트와 같은 판정을 쓴다."""
+    block = None
+    if sd is not None and normalize_stage_code(stage_code) == "CONFIRM":
+        block = confirm_exit_block(sd) or final_drawing_block(order, sd=sd, stage="CONFIRM")
+    return {"approve_blocked": block is not None,
+            "approve_blocked_reason": block.reason if block is not None else ""}
+
+
+def _confirm_text(stage_code: str | None, order: Any, stage_label: str, next_stage_label: str) -> str:
+    """확인 창에 띄울 글. ``next_stage_label`` 이 비면 단계를 옮기지 않는 승인이다."""
+    if next_stage_label:
+        head = _QUEST_APPROVE_CONFIRM_HEADS.get(
+            stage_code or "", f"{stage_label} 확인을 마치고 {next_stage_label} 단계로 넘길까요?"
+        )
+    else:
+        # 단계를 옮기지 않는 stage(생산·AS): 승인 기록만 남는다는 사실을 그대로 말한다.
+        head = f"{stage_label} 확인을 기록할까요?\n단계는 '{stage_label}' 그대로 유지됩니다."
+    context_line = _order_confirm_context(order)
+    return f"{head}\n\n{context_line}" if context_line else head
+
+
+def _button_texts(stage_code: str | None, order: Any, label: str | None, stage_label: str) -> dict[str, Any]:
+    """승인 버튼과 다시 넘기기 버튼의 글. ``label`` 이 없으면 버튼이 없으니 모두 비운다."""
+    if not label:
+        return {"approve_label": None, "approve_confirm": "", "advances_stage": False, "next_stage_label": "",
+                "retransition_label": "", "retransition_confirm": ""}
+    next_stage_code = stage_advance_target(stage_code) or _APPROVE_COMPLETES_STAGE.get(stage_code or "")
+    next_stage_label = STAGE_LABELS.get(next_stage_code, next_stage_code or "")
+    approve_label = f"{next_stage_label} 단계로 넘기기" if next_stage_code else label
+    confirm = _confirm_text(stage_code, order, stage_label, next_stage_label)
+    return {
+        "approve_label": approve_label,
+        "approve_confirm": confirm,
+        "advances_stage": bool(next_stage_code),
+        "next_stage_label": next_stage_label,
+        "retransition_label": approve_label if next_stage_code else "",
+        "retransition_confirm": confirm if next_stage_code else "",
+    }
+
+
 def build_approve_cta(stage_code: str | None, order: Any, *, sd: Any = None) -> dict[str, Any]:
     """승인 버튼 문구·확인 문장·단계 이동 여부를 한 곳에서 만든다.
 
@@ -74,66 +115,28 @@ def build_approve_cta(stage_code: str | None, order: Any, *, sd: Any = None) -> 
 
     :param stage_code: 영문 stage 코드.
     :param order: 확인 문구에 넣을 고객명/주문번호 출처 Order.
-    :param sd: 도면 게이트 판정용 structured_data. 고객컨펌(한글 단계 포함)이고 도면이 수령
-        확정이 아니거나 최종 도면을 다 올리지 않았으면 ``approve_blocked=True``·``approve_blocked_reason`` 을 더한다(서버 승인
-        라우트와 같은 :func:`confirm_exit_block` · :func:`final_drawing_block`). ``None`` 이면 막지 않는다(확인 문구만 쓰는 호출).
+    :param sd: 도면 게이트 판정용 structured_data. ``None`` 이면 막지 않는다(확인 문구만 쓰는 호출).
     :returns: ``task_label`` (현재 작업 이름, 없으면 None), ``approve_label`` (없으면 None =
-        버튼 미노출), ``approve_confirm``,
-        ``advances_stage``, ``next_stage_label``, ``command_required``,
-        ``done_label`` (승인이 끝난 quest 의 완료 배지 문구 — 항상 채운다),
-        ``retransition_label``·``retransition_confirm`` (완료 quest 를 다음 단계로 다시
-        넘기는 버튼 문구·확인 문장 — 승인 버튼과 같다. 단계를 옮기지 않는 stage 는 빈 문자열).
+        버튼 미노출), ``approve_confirm``, ``advances_stage``, ``next_stage_label``,
+        ``command_required``, ``done_label`` (승인이 끝난 quest 의 완료 배지 문구 — 항상 채운다),
+        ``retransition_label``·``retransition_confirm`` (완료 quest 를 다음 단계로 다시 넘기는
+        버튼 문구·확인 문장 — 승인 버튼과 같다), ``approve_blocked``·``approve_blocked_reason``.
     """
-    gated = sd is not None and normalize_stage_code(stage_code) == "CONFIRM"
-    # 확정 뒤엔 최종 도면을 다 올렸는지도 본다(2026-12-15 — 승인 라우트와 같은 판정).
-    block = (confirm_exit_block(sd) or final_drawing_block(order, sd=sd, stage="CONFIRM")) if gated else None
-    gate = {"approve_blocked": block is not None,
-            "approve_blocked_reason": block.reason if block is not None else ""}
+    gate = _drawing_gate(stage_code, order, sd)
     command_required = is_command_required_stage(stage_code)
     label = None if command_required else _QUEST_TASK_LABELS.get(stage_code or "")
     stage_label = STAGE_LABELS.get(stage_code or "", stage_code or "")
     done_label = _done_label(label, stage_label)
-    if not label:
-        return {
-            "task_label": None,
-            "approve_label": None,
-            "approve_confirm": "",
-            "advances_stage": False,
-            "next_stage_label": "",
-            "command_required": command_required,
-            "done_label": done_label,
-            "retransition_label": "",
-            "retransition_confirm": "",
-            **gate,
-        }
-
-    next_stage_code = stage_advance_target(stage_code) or _APPROVE_COMPLETES_STAGE.get(stage_code or "")
-    next_stage_label = STAGE_LABELS.get(next_stage_code, next_stage_code or "")
-    approve_label = f"{next_stage_label} 단계로 넘기기" if next_stage_code else label
-
-    if next_stage_code:
-        head = _QUEST_APPROVE_CONFIRM_HEADS.get(
-            stage_code or "", f"{stage_label} 확인을 마치고 {next_stage_label} 단계로 넘길까요?"
-        )
-    else:
-        # 단계를 옮기지 않는 stage(생산·AS): 승인 기록만 남는다는 사실을 그대로 말한다.
-        head = f"{stage_label} 확인을 기록할까요?\n단계는 '{stage_label}' 그대로 유지됩니다."
-
-    context_line = _order_confirm_context(order)
-    confirm = f"{head}\n\n{context_line}" if context_line else head
-
-    # 재전이 버튼 = 승인 버튼과 같은 이름·확인창(2026-09-23). 단계를 옮기지 않는 stage 는 비운다.
-    retransition_label = approve_label if next_stage_code else ""
-    retransition_confirm = confirm if next_stage_code else ""
+    texts = _button_texts(stage_code, order, label, stage_label)
     return {
         "task_label": label,
-        "approve_label": approve_label,
-        "approve_confirm": confirm,
-        "advances_stage": bool(next_stage_code),
-        "next_stage_label": next_stage_label,
+        "approve_label": texts["approve_label"],
+        "approve_confirm": texts["approve_confirm"],
+        "advances_stage": texts["advances_stage"],
+        "next_stage_label": texts["next_stage_label"],
         "command_required": command_required,
         "done_label": done_label,
-        "retransition_label": retransition_label,
-        "retransition_confirm": retransition_confirm,
+        "retransition_label": texts["retransition_label"],
+        "retransition_confirm": texts["retransition_confirm"],
         **gate,
     }

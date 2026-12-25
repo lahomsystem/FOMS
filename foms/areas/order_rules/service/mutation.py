@@ -21,6 +21,16 @@ from foms.services.common.dashboard_cache import MUTATION_CACHE_INTENT_KEY
 from foms.services.datetime_kst import now_utc_naive
 from models import Order, OrderMutationReceipt
 
+# 오류는 본체가 하나여야 옛 코드의 except 로도 잡힌다. 그래서 옛 모듈의 클래스를 불러 쓴다.
+from foms.services.orders.revision import (
+    IdempotencyKeyConflictError,
+    IdempotencyKeyExpiredError,
+    OrderNotFoundError,
+    PreconditionRequiredError,
+    RevisionConflictError,
+    RevisionError as RevisionError,
+)
+
 # read-after-write window: initiator 가 X-FOMS-Mutation-Receipt 로 자기 write 를 확실히
 # 보는 시간. cleanup 은 REV-CLEANUP-01.
 READ_RECEIPT_TTL = datetime.timedelta(minutes=2)
@@ -34,52 +44,6 @@ NO_STORE_HEADERS = {"Cache-Control": "private, no-store"}
 # mutation 콜러블: 잠근 Order 목록을 받아 업무 변경을 수행하고, order_id → changed cache
 # family 목록을 돌려준다(REV-00 은 family 를 계산하지 않고 보관만 한다). None/누락은 [].
 MutationCallable = Callable[[Session, "list[Order]"], "Optional[Mapping[int, Sequence[str]]]"]
-
-
-class RevisionError(RuntimeError):
-    """REV-00 helper 계약 위반의 베이스(호출자는 status_code 로 HTTP 매핑)."""
-
-    status_code = 409
-    error_code = "REVISION_ERROR"
-
-
-class RevisionConflictError(RevisionError):
-    """If-Match(mutation_version) 불일치. stale → 409 + 최신 version 반환."""
-
-    status_code = 409
-    error_code = "REVISION_CONFLICT"
-
-    def __init__(self, current_versions: Mapping[int, int]):
-        super().__init__(f"mutation_version mismatch; current={dict(current_versions)}")
-        self.current_versions = dict(current_versions)
-
-
-class PreconditionRequiredError(RevisionError):
-    """require_if_match 인데 해당 order 의 expected_version 누락. 428."""
-
-    status_code = 428
-    error_code = "PRECONDITION_REQUIRED"
-
-
-class IdempotencyKeyExpiredError(RevisionError):
-    """같은 idempotency key 가 24시간 replay window 를 넘김. 409."""
-
-    status_code = 409
-    error_code = "IDEMPOTENCY_KEY_EXPIRED"
-
-
-class IdempotencyKeyConflictError(RevisionError):
-    """같은 key 를 다른 request_hash 로 재사용(replay 아님). 409."""
-
-    status_code = 409
-    error_code = "IDEMPOTENCY_KEY_CONFLICT"
-
-
-class OrderNotFoundError(RevisionError):
-    """요청 order_id 중 존재하지 않는 것이 있음. 404."""
-
-    status_code = 404
-    error_code = "ORDER_NOT_FOUND"
 
 
 @dataclass(frozen=True)

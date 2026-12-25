@@ -13,29 +13,13 @@ from foms.areas.order_rules.service.policy_constants import STAGE_LABELS, STAGE_
 from foms.areas.order_rules.service.policy_data import get_stage
 from foms.areas.order_rules.service.quest_policy import check_quest_approvals_complete, create_quest_from_template
 from foms.areas.order_rules.service.transition import TransitionResult, transition_order
-from foms.areas.order_rules.service.transition_commands import TransitionError
+# 옛 코드와 함께 도는 동안 예외 클래스가 두 벌이면 except 가 못 잡는다. 그래서 옛 모듈의 것을 그대로 쓴다.
+from foms.services.orders.quest_transition_service import (
+    OrderNotFoundError,
+    QuestIncompleteError,
+    StandaloneStageAdvanceError,
+)
 from models import Order
-
-
-class StandaloneStageAdvanceError(TransitionError):
-    """DRAWING 을 standalone quest 승인으로 전이하려는 시도 — 전용 command 필요(409)."""
-
-    status_code = 409
-    error_code = "STAGE_COMMAND_REQUIRED"
-
-
-class QuestIncompleteError(TransitionError):
-    """현 stage quest 가 존재하나 필수 승인이 미완 — 최종 승인 전이라 전이 거부(409)."""
-
-    status_code = 409
-    error_code = "QUEST_INCOMPLETE"
-
-
-class OrderNotFoundError(TransitionError):
-    """전이 대상 order 가 없음(404)."""
-
-    status_code = 404
-    error_code = "ORDER_NOT_FOUND"
 
 
 # stage(영문 코드) → (transition command, expected_from, target_value, 다음 stage quest 생성 여부).
@@ -85,7 +69,7 @@ def _find_stage_quest(
     if not isinstance(quests, list):
         return None
     # SSOT(check_quest_approvals_complete)와 같은 별칭 집합 — 한글 저장형('고객컨펌')을
-    # 코드('CONFIRM')로 찾을 때 놓치면 '없음 → True' 로 새어 나간다(2026-09-20 P2).
+    # 코드('CONFIRM')로 찾을 때 놓치면 '없음 → True' 로 새어 나간다.
     aliases = {
         stage, stage_code, STAGE_LABELS.get(stage_code, ""),
         STAGE_NAME_TO_CODE.get(stage or "", ""), STAGE_NAME_TO_CODE.get(stage_code, ""),
@@ -103,7 +87,7 @@ def find_stage_quest_for_approve(
     같은 단계 quest 가 여럿(강제 단계 변경 뒤 COMPLETED 옆에 새 OPEN 등)이면 표시 SSOT
     (``erp_quest_display.resolve_current_quest``)와 같은 규칙 — (1) OPEN/IN_PROGRESS 중 created_at·
     updated_at 최신, (2) 없으면 COMPLETED 중 completed_at·updated_at·created_at 최신, (3) 그 밖은 첫
-    일치. 화면이 버튼을 그린 quest 를 서버도 잡아야 재전이로 잘못 빠지지 않는다(2026-09-20 리뷰 P2).
+    일치. 화면이 버튼을 그린 quest 를 서버도 잡아야 재전이로 잘못 빠지지 않는다.
     """
     quests = sd.get("quests") if isinstance(sd.get("quests"), list) else []
     aliases = {
@@ -171,6 +155,29 @@ def _append_next_stage_quest(
     flag_modified(order, "structured_data")
 
 
+def _advance_rule(order: Order) -> Optional[Tuple[str, str, str, bool]]:
+    """이 주문을 어느 명령으로 어디로 옮길지(:data:`_STAGE_ADVANCE` 한 줄). 옮기지 않는 단계면 None.
+
+    Raises:
+        StandaloneStageAdvanceError: 전용 command 로만 옮기는 단계(DRAWING).
+        QuestIncompleteError: 현 stage quest 가 있는데 필수 승인이 덜 됨.
+    """
+    sd = order.structured_data or {}
+    stage = get_stage(sd)
+    stage_code = STAGE_NAME_TO_CODE.get(stage, stage) if stage else None
+
+    if stage_code in _COMMAND_REQUIRED_STAGES:
+        raise StandaloneStageAdvanceError(
+            f"{stage_code} 단계는 standalone quest 승인이 아니라 전용 command 로만 전이합니다."
+        )
+    advance = _STAGE_ADVANCE.get(stage_code) if stage_code else None
+    if advance is not None and not _stage_quest_complete(sd, stage, stage_code):
+        raise QuestIncompleteError(
+            f"{stage_code} 단계 quest 의 필수 승인이 완료되지 않아 전이할 수 없습니다."
+        )
+    return advance
+
+
 def advance_stage_on_quest_completion(
     session: Session,
     *,
@@ -187,73 +194,31 @@ def advance_stage_on_quest_completion(
 ) -> Optional[TransitionResult]:
     """현 stage quest 의 최종 승인이 stage 전이를 유발하면 :func:`transition_order` 로 전이한다.
 
-    RECEIVED/MEASURE/CONFIRM 만 stage 를 advance 한다(다음 stage 로 canonical 전이 + 필요 시
-    fresh quest). DRAWING 은 전용 command 전용이라 standalone 전이를 거부하고, 그 밖의 stage
-    (PRODUCTION/CONSTRUCTION/CS/…)는 prerequisite-only 라 stage 를 쓰지 않는다(None). 전이는
-    order_transition_service 경유이며 version bump·receipt·legacy OrderEvent·tx내 outbox 는
-    엔진이 원자 보장한다. ``session.commit()`` 은 호출자 소유(REV-00).
-
-    Args:
-        session: business transaction 세션(호출자 소유, 커밋 미수행).
-        order_id: 전이 대상 Order id.
-        actor_user_id: 요청 actor(event/receipt author, fresh quest owner hint).
-        scope_hash: 요청 scope sha256 hex(receipt 저장).
-        request_hash: 요청 payload sha256 hex(same-key/different-hash 감지).
-        expected_version: If-Match mutation_version. None 이면 precondition 없음.
-        idempotency_key: UUID 문자열(≤64자) 또는 None(같은 key replay 는 전이/side-effect 없음).
-        reason: 전이 사유(event payload 보존, 선택).
-        source_screen: 요청 화면(event payload 보존, 선택).
-        now: 테스트용 시각 주입(기본 now_utc_naive()).
-        drawing_gate_waived: 전이 엔진 도면 방어선에 그대로 넘긴다(관리자가 뚫었을 때만 True).
+    RECEIVED/MEASURE/CONFIRM 만 옮기고 필요하면 다음 단계의 quest 를 더한다. 나머지 인자는
+    :func:`transition_order` 에 그대로 넘긴다. ``session.commit()`` 은 호출자가 한다.
 
     Returns:
-        stage 를 advance 했으면 :class:`TransitionResult`, prerequisite-only stage 면 None.
+        옮겼으면 :class:`TransitionResult`, 승인만 남기는 단계(PRODUCTION/CONSTRUCTION/CS/…)면 None.
 
     Raises:
-        OrderNotFoundError: order_id 미존재(404).
-        StandaloneStageAdvanceError: stage 가 DRAWING(전용 command 필요, 409).
-        QuestIncompleteError: 현 stage quest 가 존재하나 미완(409).
-        TransitionError/RevisionError: 전이 엔진/REV helper 예외 전파.
+        OrderNotFoundError: 주문이 없음(404).
+        StandaloneStageAdvanceError · QuestIncompleteError: :func:`_advance_rule` 참고(409).
+        TransitionError · RevisionError: 전이 엔진과 쓰기 문의 예외를 그대로 넘긴다.
     """
     order = session.get(Order, order_id)
     if order is None:
         raise OrderNotFoundError(f"order {order_id} not found.")
-
-    sd = order.structured_data or {}
-    stage = get_stage(sd)
-    stage_code = STAGE_NAME_TO_CODE.get(stage, stage) if stage else None
-
-    if stage_code in _COMMAND_REQUIRED_STAGES:
-        raise StandaloneStageAdvanceError(
-            f"{stage_code} 단계는 standalone quest 승인이 아니라 전용 command 로만 전이합니다."
-        )
-
-    advance = _STAGE_ADVANCE.get(stage_code) if stage_code else None
+    advance = _advance_rule(order)
     if advance is None:
-        # prerequisite-only(PRODUCTION/CONSTRUCTION/CS/…): stage 를 쓰지 않는다.
         return None
-
-    if not _stage_quest_complete(sd, stage, stage_code):
-        raise QuestIncompleteError(
-            f"{stage_code} 단계 quest 의 필수 승인이 완료되지 않아 전이할 수 없습니다."
-        )
 
     command_id, expected_from, target_value, make_next_quest = advance
     result = transition_order(
-        session,
-        command_id=command_id,
-        order_id=order_id,
-        actor_user_id=actor_user_id,
-        expected_from=expected_from,
-        target_value=target_value,
-        scope_hash=scope_hash,
-        request_hash=request_hash,
-        expected_version=expected_version,
-        idempotency_key=idempotency_key,
-        reason=reason,
-        source_screen=source_screen,
-        now=now,
-        drawing_gate_waived=drawing_gate_waived,
+        session, command_id=command_id, order_id=order_id, actor_user_id=actor_user_id,
+        expected_from=expected_from, target_value=target_value,
+        scope_hash=scope_hash, request_hash=request_hash,
+        expected_version=expected_version, idempotency_key=idempotency_key,
+        reason=reason, source_screen=source_screen, now=now, drawing_gate_waived=drawing_gate_waived,
     )
     if make_next_quest and not result.replayed:
         _append_next_stage_quest(order, target_value, actor_user_id)

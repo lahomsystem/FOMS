@@ -6,7 +6,6 @@ import datetime
 from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
-from foms.areas.order_rules.service.items_construction_gate import ItemsConstructionOpen
 from foms.areas.order_rules.service.stage_moves import MAIN_PIPELINE_CODES
 from foms.areas.order_rules.service.state_axes import (
     AXIS_AS,
@@ -20,61 +19,20 @@ from foms.areas.order_rules.service.state_axes import (
 )
 from models import Order
 
+# 오류는 본체가 하나여야 옛 코드의 except 로도 잡힌다. 그래서 옛 모듈의 클래스를 불러 쓴다.
+from foms.services.orders.order_transition_service import (
+    DrawingGateBlockedError as DrawingGateBlockedError,
+    InvalidTransitionError as InvalidTransitionError,
+    ItemsConstructionOpenError as ItemsConstructionOpenError,
+    StageConflictError as StageConflictError,
+    TransitionError as TransitionError,
+    UnknownTransitionCommandError,
+)
+
 # 전이가 outbox 에 넣는 side-effect 는 Order command notification/cache/geocode 이므로
 # source_domain 은 ORDER_EVENT 다(§2.3: "Order command notification/cache/geocode→ORDER_EVENT").
 # 전이가 만든 OrderEvent row 를 source 로 참조해 one-of FK 매트릭스를 만족한다.
 _SIDEFX_SOURCE_DOMAIN = "ORDER_EVENT"
-
-
-# --------------------------------------------------------------------------- #
-# 예외 (호출자는 status_code 로 HTTP 매핑; RevisionConflictError 는 helper 가 던진다)
-# --------------------------------------------------------------------------- #
-class TransitionError(RuntimeError):
-    """전이 계약 위반의 베이스(호출자는 ``status_code`` 로 HTTP 매핑)."""
-
-    status_code = 409
-    error_code = "TRANSITION_ERROR"
-
-
-class UnknownTransitionCommandError(TransitionError):
-    """registry 에 없는 command_id. silent no-op 금지 — 명시적 거부(422)."""
-
-    status_code = 422
-    error_code = "UNKNOWN_TRANSITION_COMMAND"
-
-
-class InvalidTransitionError(TransitionError):
-    """command 이 이 from/to 를 허용하지 않음(비인접 전이·잘못된 target). 409."""
-
-    status_code = 409
-    error_code = "INVALID_TRANSITION"
-
-
-class StageConflictError(TransitionError):
-    """actual axis 값이 caller 의 expected-from 과 불일치. 409(상태 불변)."""
-
-    status_code = 409
-    error_code = "STAGE_CONFLICT"
-
-    def __init__(self, axis: str, expected: Optional[str], actual: Optional[str]):
-        super().__init__(
-            f"{axis} expected-from {expected!r} but actual is {actual!r}."
-        )
-        self.axis = axis
-        self.expected = expected
-        self.actual = actual
-
-
-class DrawingGateBlockedError(TransitionError):
-    """고객컨펌→생산 전이 도면 방어선(2a-2) — 확정 전이면 DRAWING_STATUS, 최종 도면 덜 올림이면 FINAL_DRAWING_PENDING. 409."""
-    status_code = 409
-    def __init__(self, message: str, code: str = "DRAWING_STATUS"):
-        super().__init__(message)
-        self.error_code = code
-
-
-class ItemsConstructionOpenError(ItemsConstructionOpen, TransitionError):
-    """부분 시공 중(남은 제품)인데 본 흐름을 CS · 완료로 옮기는 전이 — 잠금 아래 문지기(2단계 7절). 409."""
 
 
 # --------------------------------------------------------------------------- #

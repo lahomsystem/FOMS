@@ -1,0 +1,30 @@
+{
+  "authorize_quest_approve": {
+    "why": "긴급 오버라이드 판정과 시공 배정 판정을 함수로 꺼냈다. 묻는 차례와 거절 글 · 번호는 그대로다",
+    "test": "tests/areas/order_rules/test_same_q1b.py::test_who_may_approve"
+  },
+  "approval_slot_team": {
+    "why": "적을 수 있는 칸을 모으는 일을 함수로 꺼내고 설명글을 줄였다",
+    "test": "tests/areas/order_rules/test_same_q1b.py::test_which_team_slot"
+  },
+  "build_approve_cta": {
+    "why": "도면 막힘 · 확인 창 글 · 버튼 글을 만드는 일을 함수로 꺼냈다. 칸과 칸 차례는 그대로다",
+    "test": "tests/areas/order_rules/test_same_q1b.py::test_button_words"
+  },
+  "advance_stage_on_quest_completion": {
+    "why": "어디로 옮길지 정하는 일을 함수로 꺼내고 설명글을 줄였다. 막는 차례는 그대로다",
+    "test": "tests/areas/order_rules/test_same_q1b.py::test_move_from_each_stage"
+  },
+  "StandaloneStageAdvanceError": {
+    "why": "예외가 옛것과 새것 두 벌이면 except 가 못 잡아서, 새 파일은 옛 모듈의 클래스를 그대로 불러 쓴다",
+    "test": "tests/areas/order_rules/test_same_q1b.py::test_one_class_for_each_error"
+  },
+  "QuestIncompleteError": {
+    "why": "예외가 옛것과 새것 두 벌이면 except 가 못 잡아서, 새 파일은 옛 모듈의 클래스를 그대로 불러 쓴다",
+    "test": "tests/areas/order_rules/test_same_q1b.py::test_one_class_for_each_error"
+  },
+  "OrderNotFoundError": {
+    "why": "예외가 옛것과 새것 두 벌이면 except 가 못 잡아서, 새 파일은 옛 모듈의 클래스를 그대로 불러 쓴다",
+    "test": "tests/areas/order_rules/test_same_q1b.py::test_one_class_for_each_error"
+  }
+}

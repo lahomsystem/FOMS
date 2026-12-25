@@ -29,12 +29,14 @@ from foms.services.orders.drawing_confirm_partial import is_item_cancelled
 from foms.services.partners.schedule_request import REQUEST_CLOSED_STAGES, clean_date, request_open
 from foms.services.shipment_change_alerts import _dates_to_md
 
+# 오류는 본체가 하나여야 옛 코드의 except 로도 잡힌다. 그래서 옛 모듈의 클래스를 불러 쓴다.
+from foms.services.orders.construction_schedule import (
+    ScheduleConflict,
+    ScheduleInputError,
+)
+
 #: 판 · 주문 화면에서 고르는 시공시간(주문 화면의 '직접 입력'은 CS · 영업 폼 저장으로만).
 TIME_CHOICES = ("", "오전", "오후", "종일")
-
-
-class ScheduleInputError(ValueError):
-    """날짜 · 시간 값이 틀렸다(400)."""
 
 
 @dataclass
@@ -396,10 +398,6 @@ def finalize_schedule_notifications(db, result: ScheduleWrite) -> None:
                 finalize_production_change_alert(db, notif, created_new=created)
         except Exception:  # noqa: BLE001 — 커밋은 끝났다, 알림 마무리 실패는 기록만
             log_handled_exception("construction schedule notify finalize")
-
-
-class ScheduleConflict(RuntimeError):
-    """다른 사람이 먼저 정했거나 더는 정할 수 없는 주문(409)."""
 
 
 def confirm_partner_request(db, order: Any, user: Any, *, date: Any, time: Any) -> ScheduleWrite:
