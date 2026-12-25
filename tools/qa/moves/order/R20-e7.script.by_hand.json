@@ -1,0 +1,38 @@
+{
+  "static/js/orders/estimate-preview.js:_getOrderId": {
+    "why": "공용 주문 스크립트가 두던 전역 주문 번호를 같은 묶음의 값으로 가져온다.",
+    "test": "tests/frontend/order_edit/e7a.test.ts"
+  },
+  "static/js/orders/estimate-preview.js:_isErpEnabled": {
+    "why": "공용 주문 스크립트가 두던 전역 사용 여부를 같은 묶음의 값으로 가져온다.",
+    "test": "tests/frontend/order_edit/e7a.test.ts"
+  },
+  "static/js/orders/estimate-preview.js:_ensureEstimatePreviewModalZoomReset": {
+    "why": "화면 틀의 확대 되돌리기 함수를 전역 대신 ask 로 물어 부른다.",
+    "test": "tests/frontend/order_edit/e7a.test.ts"
+  },
+  "static/js/orders/estimate-preview.js:_getEstimatePreviewState": {
+    "why": "저장해 둔 값을 형이 있는 이름으로 한 번 받아 쓴다. 읽고 고치는 자리는 같다.",
+    "test": "tests/frontend/order_edit/e7a.test.ts"
+  },
+  "static/js/orders/estimate-preview.js:_makeCellInput": {
+    "why": "한 줄 칸과 여러 줄 칸을 만든 요소의 종류로 가른다.",
+    "test": "tests/frontend/order_edit/e7a.test.ts"
+  },
+  "static/js/orders/estimate-preview.js:_withEstimateExportMode": {
+    "why": "내보내기 모양을 바꾸는 함수를 전역 대신 ask 로 물어 부른다.",
+    "test": "tests/frontend/order_edit/e7a.test.ts"
+  },
+  "static/js/orders/estimate-preview.js:_waitForEstimateImages": {
+    "why": "형을 맞추려고 decode 를 변수에 받아 보고, 타이머를 const 로 두고, 빈 catch 에 까닭을 적었다.",
+    "test": "tests/frontend/order_edit/e7a.test.ts"
+  },
+  "static/js/orders/estimate-preview.js:_waitForPreviewImageReady": {
+    "why": "그림 요소가 있다는 형 표시만 붙였다.",
+    "test": "tests/frontend/order_edit/e7a.test.ts"
+  },
+  "static/js/orders/estimate-preview.js:_captureEstimateDataUrl": {
+    "why": "설정 고치기는 ask 로 묻고, 바깥 라이브러리 싣기는 새 파일의 ensureHtml2canvas 를 부른다.",
+    "test": "tests/frontend/order_edit/e7a.test.ts"
+  }
+}

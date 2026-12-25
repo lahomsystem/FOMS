@@ -1,7 +1,57 @@
 /** 견적서의 회사, 손님, 결제 칸을 채운다. */
 import { fmtDate, fmtMoney, setText, todayStr } from './words';
 
-function _normalizeLogoOpts(logoOpts) {
+/** 도장과 로고를 고르는 값. 참 · 거짓 하나만 넘기면 라홈인지를 뜻한다. */
+export type LogoOpts = boolean | { isLahom?: unknown; factory2?: unknown } | null | undefined;
+
+type Text = string | null | undefined;
+
+export interface CompanyInfo {
+    name?: Text;
+    ceo?: Text;
+    business_number?: Text;
+    address?: Text;
+    industry?: Text;
+    phone?: Text;
+    customer_center?: Text;
+}
+
+export interface CustomerInfo {
+    customer_name?: Text;
+    customer_phone?: Text;
+    site_address?: Text;
+    construction_date?: Text;
+    manager_name?: Text;
+    manager_phone?: Text;
+}
+
+export interface FreeInputLine {
+    label?: Text;
+    amount?: number | string | null;
+}
+
+export interface PaymentSummary {
+    shipping_price?: number | string | null;
+    total_amount?: number | string | null;
+    discount_amount?: number | string | null;
+    free_input_lines?: (FreeInputLine | null)[] | null;
+    deposit_amount?: number | null;
+    balance_amount?: number | string | null;
+    legal_notice?: Text;
+}
+
+export interface PayAccount {
+    bank?: Text;
+    account?: Text | string[];
+    holder?: Text;
+}
+
+export interface PaymentInfo extends PayAccount {
+    accounts?: (PayAccount | null)[] | null;
+    notice?: Text;
+}
+
+function _normalizeLogoOpts(logoOpts: LogoOpts) {
     if (typeof logoOpts === 'boolean') {
         return { isLahom: logoOpts, factory2: false };
     }
@@ -11,9 +61,9 @@ function _normalizeLogoOpts(logoOpts) {
     };
 }
 
-export function applyEstimateLogo(logoOpts) {
+export function applyEstimateLogo(logoOpts: LogoOpts) {
     const opts = _normalizeLogoOpts(logoOpts);
-    const logoEl = document.getElementById('est-logo-img');
+    const logoEl = document.getElementById('est-logo-img') as HTMLImageElement | null;
     if (!logoEl) {
         return;
     }
@@ -27,20 +77,21 @@ export function applyEstimateLogo(logoOpts) {
         logoEl.classList.add('erp-est-logo--lahom');
         return;
     }
+    // 그림 주소는 화면 틀이 늘 적어 둔다. 빠졌을 때도 옛 코드처럼 그대로 넣는다.
     if (opts.isLahom) {
-        logoEl.src = lahomSrc;
+        logoEl.src = lahomSrc!;
         logoEl.classList.remove('erp-est-logo--haud');
         logoEl.classList.add('erp-est-logo--lahom');
         return;
     }
-    logoEl.src = haudSrc || lahomSrc;
+    logoEl.src = (haudSrc || lahomSrc)!;
     logoEl.classList.remove('erp-est-logo--lahom');
     logoEl.classList.add('erp-est-logo--haud');
 }
 
-export function applyEstimateStamp(logoOpts) {
+export function applyEstimateStamp(logoOpts: LogoOpts) {
     const opts = _normalizeLogoOpts(logoOpts);
-    const stampEl = document.getElementById('est-stamp-img');
+    const stampEl = document.getElementById('est-stamp-img') as HTMLImageElement | null;
     if (!stampEl) {
         return;
     }
@@ -57,7 +108,7 @@ export function applyEstimateStamp(logoOpts) {
     stampEl.classList.remove('erp-est-hidden');
 }
 
-export function applyCompanyInfo(ci, logoOpts) {
+export function applyCompanyInfo(ci: CompanyInfo, logoOpts: LogoOpts) {
     setText('est-company-name', ci.name);
     setText('est-company-ceo', ci.ceo);
     setText('est-company-biznum', ci.business_number);
@@ -70,7 +121,7 @@ export function applyCompanyInfo(ci, logoOpts) {
     applyEstimateStamp(logoOpts);
 }
 
-export function applyCustomerInfo(d) {
+export function applyCustomerInfo(d: CustomerInfo) {
     setText('est-customer-name', d.customer_name);
     setText('est-customer-phone', d.customer_phone);
     setText('est-site-address', d.site_address);
@@ -85,9 +136,8 @@ export function applyCustomerInfo(d) {
     setText('est-created-date', today);
 }
 
-/** @param {HTMLElement} accountsWrap */
-function _renderPaymentAccounts(accountsWrap, pi) {
-    let list = [];
+function _renderPaymentAccounts(accountsWrap: HTMLElement, pi: PaymentInfo | null | undefined) {
+    let list: (PayAccount | null)[] = [];
     if (pi && Array.isArray(pi.accounts) && pi.accounts.length > 0) {
         list = pi.accounts;
     } else if (pi && pi.bank) {
@@ -121,7 +171,7 @@ function _renderPaymentAccounts(accountsWrap, pi) {
     });
 }
 
-function _renderFreeInputRows(lines) {
+function _renderFreeInputRows(lines: PaymentSummary['free_input_lines']) {
     const wrap = document.getElementById('est-free-input-rows');
     if (!wrap) return;
     wrap.innerHTML = '';
@@ -134,7 +184,7 @@ function _renderFreeInputRows(lines) {
         lineEl.className = 'erp-est-sum-row erp-est-sum-free-input';
         const labelEl = document.createElement('span');
         labelEl.className = 'erp-est-sum-label';
-        // 배송 등 자유입력은 출고가에 이미 포함됨을 명시(정보성 표기, 삭제 금지).
+        // 배송 같은 자유 입력 금액은 출고가에 이미 들어 있다고 알려 주는 글이다. 지우지 않는다.
         labelEl.textContent = String(row.label || '추가') + ' (총견적 포함)';
         const valueEl = document.createElement('span');
         valueEl.className = 'erp-est-sum-value erp-est-sum-free-input-val';
@@ -145,9 +195,9 @@ function _renderFreeInputRows(lines) {
     });
 }
 
-export function applyPaymentInfo(d, pi) {
-    // 출고가(grand total) = 품목합 + 배송(자유입력) - 할인. 서버가 shipping_price로 내려준다.
-    // 구버전 payload 폴백: total_amount - discount_amount (동일 공식).
+export function applyPaymentInfo(d: PaymentSummary, pi: PaymentInfo | null | undefined) {
+    // 출고가 = 품목 합 + 배송(자유 입력) - 할인. 서버가 shipping_price 로 내려 준다.
+    // 이 값이 없는 옛 답은 total_amount - discount_amount 로 같은 셈을 한다.
     let shippingPrice = d.shipping_price;
     if (shippingPrice == null || shippingPrice === '') {
         shippingPrice = Math.max(0, Number(d.total_amount || 0) - Number(d.discount_amount || 0));
@@ -163,7 +213,7 @@ export function applyPaymentInfo(d, pi) {
         if (depositRow) depositRow.classList.add('erp-est-hidden');
     }
 
-    // 할인은 출고가에 이미 흡수됨 → 읽기전용 요약에서는 항상 숨긴다(별도 라인 없음).
+    // 할인은 출고가에서 이미 빠졌으므로 읽기만 하는 요약에서는 할인 줄을 늘 숨긴다.
     const discountRow = document.getElementById('est-discount-row');
     if (discountRow) discountRow.classList.add('erp-est-hidden');
 
@@ -178,7 +228,7 @@ export function applyPaymentInfo(d, pi) {
     setText('est-legal-notice', d.legal_notice);
 }
 
-export function applyPaymentAccountsOnly(pi) {
+export function applyPaymentAccountsOnly(pi: PaymentInfo | null | undefined) {
     const accountsWrap = document.getElementById('est-pay-accounts');
     if (accountsWrap) {
         _renderPaymentAccounts(accountsWrap, pi);

@@ -1,15 +1,25 @@
 /** 견적서를 그림으로 뜬다. */
+import { ask } from '../../shell/hub';
+import { type Html2canvasOptions, ensureHtml2canvas } from './html2canvas';
 import { isIosLike, isMobileEstimateView } from './words';
+
+type SetExportMode = (on: boolean) => void;
+
+declare global {
+    interface Window {
+        /** 화면 틀이 둔다. 화면 크기를 바꾼 사람에게 맞게 설정을 고쳐 준다. */
+        fomsH2cOptions?: (options: Html2canvasOptions) => Html2canvasOptions;
+    }
+}
 
 const _EST_EXPORT_WIDTH = 700;
 export const MOBILE_ESTIMATE_MQ = '(max-width: 991.98px)';
 const _MOBILE_CANVAS_MAX_SIDE = 4096;
 const _MOBILE_CANVAS_MAX_PIXELS = 16000000;
-const _HTML2CANVAS_LOAD_TIMEOUT_MS = 10000;
 const _HTML2CANVAS_RENDER_TIMEOUT_MS = 10000;
 
-function _withTimeout(promise, timeoutMs, message) {
-    return new Promise(function (resolve, reject) {
+function _withTimeout<T>(promise: Promise<T>, timeoutMs: number, message: string): Promise<T> {
+    return new Promise<T>(function (resolve, reject) {
         let settled = false;
         const timer = window.setTimeout(function () {
             if (settled) return;
@@ -31,14 +41,14 @@ function _withTimeout(promise, timeoutMs, message) {
     });
 }
 
-function _withEagerLazyMedia(run) {
+function _withEagerLazyMedia<T>(run: () => Promise<T>): Promise<T> {
     if (!isIosLike()) {
         return Promise.resolve().then(run);
     }
 
-    // html2canvas 1.4.1 can hang forever on iOS Safari when any lazy image
-    // exists in the cloned document. Flip only images, not lazy iframes, to
-    // avoid waking unrelated embedded tools during an estimate save.
+    // 아이폰 사파리에서는 복제한 문서에 늦게 싣는 그림(loading="lazy")이 있으면 html2canvas 1.4.1 이
+    // 끝없이 멈춰 있을 수 있다. 그림만 바로 싣게 바꾼다. 늦게 싣는 틀(iframe)까지 바꾸면
+    // 견적서를 저장하다가 상관없는 도구가 깨어난다.
     const changed = Array.from(document.querySelectorAll('img[loading="lazy"]'));
     changed.forEach(function (el) {
         el.setAttribute('data-est-prev-loading', 'lazy');
@@ -57,9 +67,9 @@ function _withEagerLazyMedia(run) {
         });
 }
 
-/** PC 견적서(700px) 오프스크린 클론 — export/html2canvas용 */
-function _buildExportClone(sourceEl) {
-    const clone = sourceEl.cloneNode(true);
+/** 그림으로 뜰 PC 너비(700px) 견적서를 화면 밖에 하나 복제해 둔다. */
+function _buildExportClone(sourceEl: HTMLElement) {
+    const clone = sourceEl.cloneNode(true) as HTMLElement;
     clone.removeAttribute('id');
     clone.querySelectorAll('[id]').forEach(function (node) {
         node.removeAttribute('id');
@@ -69,16 +79,17 @@ function _buildExportClone(sourceEl) {
     return clone;
 }
 
-function _removeExportClone(cloneEl) {
+function _removeExportClone(cloneEl: HTMLElement | null) {
     if (cloneEl && cloneEl.parentNode) {
         cloneEl.parentNode.removeChild(cloneEl);
     }
 }
 
-function _withEstimateExportMode(run) {
+function _withEstimateExportMode<T>(run: () => Promise<T>): Promise<T> {
     const itemsTable = document.getElementById('erp-estimate-items-table');
-    if (typeof window.setEstimateTableExportMode === 'function') {
-        window.setEstimateTableExportMode(true);
+    const setMode = ask<SetExportMode>('setEstimateTableExportMode');
+    if (typeof setMode === 'function') {
+        setMode(true);
     } else if (itemsTable) {
         itemsTable.classList.add('erp-est-exporting');
     }
@@ -86,62 +97,16 @@ function _withEstimateExportMode(run) {
     return Promise.resolve()
         .then(run)
         .finally(function () {
-            if (typeof window.setEstimateTableExportMode === 'function') {
-                window.setEstimateTableExportMode(false);
+            const restore = ask<SetExportMode>('setEstimateTableExportMode');
+            if (typeof restore === 'function') {
+                restore(false);
             } else if (itemsTable) {
                 itemsTable.classList.remove('erp-est-exporting');
             }
         });
 }
 
-// html2canvas는 견적서 내보내기 시에만 필요 → 첫 사용 시 1회 동적 로드.
-// (모든 ERP 페이지에서 CDN 동기 로드로 렌더를 차단하던 문제 제거)
-const _HTML2CANVAS_SRC = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
-let _html2canvasPromise = null;
-
-function _ensureHtml2canvas() {
-    if (typeof window.html2canvas === 'function') return Promise.resolve();
-    if (_html2canvasPromise) return _html2canvasPromise;
-    _html2canvasPromise = new Promise(function (resolve, reject) {
-        let settled = false;
-        const timer = window.setTimeout(function () {
-            if (settled) return;
-            settled = true;
-            _html2canvasPromise = null;
-            reject(new Error('html2canvas load timed out'));
-        }, _HTML2CANVAS_LOAD_TIMEOUT_MS);
-        function finish(ok, err) {
-            if (settled) return;
-            settled = true;
-            window.clearTimeout(timer);
-            if (ok) {
-                resolve();
-                return;
-            }
-            _html2canvasPromise = null;
-            reject(err);
-        }
-        const s = document.createElement('script');
-        s.src = _HTML2CANVAS_SRC;
-        s.integrity = 'sha384-ZZ1pncU3bQe8y31yfZdMFdSpttDoPmOZg2wguVK9almUodir1PghgT0eY7Mrty8H';
-        s.crossOrigin = 'anonymous';
-        s.async = true;
-        s.onload = function () {
-            if (typeof window.html2canvas === 'function') {
-                finish(true);
-            } else {
-                finish(false, new Error('html2canvas loaded but global missing'));
-            }
-        };
-        s.onerror = function () {
-            finish(false, new Error('html2canvas load failed'));
-        };
-        document.head.appendChild(s);
-    });
-    return _html2canvasPromise;
-}
-
-function _getEstimateCaptureMetrics(exportEl) {
+function _getEstimateCaptureMetrics(exportEl: HTMLElement) {
     const width = _EST_EXPORT_WIDTH;
     const height = Math.max(
         1,
@@ -166,51 +131,54 @@ function _getEstimateCaptureMetrics(exportEl) {
     };
 }
 
-function _waitForEstimateImages(exportEl) {
+function _waitForEstimateImages(exportEl: HTMLElement) {
     const images = Array.from(exportEl.querySelectorAll('img'));
     if (images.length === 0) return Promise.resolve();
 
     return Promise.all(images.map(function (img) {
         if (img.complete) return Promise.resolve();
-        if (typeof img.decode === 'function') {
+        // 옛 브라우저에는 decode 가 없다.
+        const decode: unknown = img.decode;
+        if (typeof decode === 'function') {
             return Promise.race([
-                img.decode().catch(function () {}),
-                new Promise(function (resolve) {
+                img.decode().catch(function () { /* 못 풀어도 넘어간다. */ }),
+                new Promise<void>(function (resolve) {
                     window.setTimeout(resolve, 4000);
                 })
             ]);
         }
-        return new Promise(function (resolve) {
+        return new Promise<void>(function (resolve) {
             function done() {
                 window.clearTimeout(timer);
                 resolve();
             }
-            var timer = window.setTimeout(done, 4000);
+            const timer = window.setTimeout(done, 4000);
             img.onload = done;
             img.onerror = done;
         });
     })).then(function () {});
 }
 
-export function waitForPreviewImageReady(img, url) {
-    return new Promise(function (resolve) {
+export function waitForPreviewImageReady(img: HTMLImageElement | null, url: string): Promise<boolean> {
+    return new Promise<boolean>(function (resolve) {
         if (!img || !url) {
             resolve(false);
             return;
         }
 
         let settled = false;
-        let timer = null;
-        function finish(ok) {
+        let timer: number | undefined;
+        function finish(ok: boolean) {
             if (settled) return;
             settled = true;
             window.clearTimeout(timer);
-            img.removeEventListener('load', onLoad);
-            img.removeEventListener('error', onError);
+            // 바로 위에서 그림 요소가 없으면 이미 끝냈다.
+            img!.removeEventListener('load', onLoad);
+            img!.removeEventListener('error', onError);
             resolve(ok);
         }
         function onLoad() {
-            finish(!!img.naturalWidth);
+            finish(!!img!.naturalWidth);
         }
         function onError() {
             finish(false);
@@ -231,7 +199,7 @@ export function waitForPreviewImageReady(img, url) {
     });
 }
 
-function _canvasToImageUrl(canvas, preferBlobUrl) {
+function _canvasToImageUrl(canvas: HTMLCanvasElement | null, preferBlobUrl: boolean): Promise<string> {
     if (!canvas || !canvas.width || !canvas.height) {
         return Promise.reject(new Error('empty canvas'));
     }
@@ -242,7 +210,7 @@ function _canvasToImageUrl(canvas, preferBlobUrl) {
         && typeof URL !== 'undefined'
         && typeof URL.createObjectURL === 'function'
     ) {
-        return new Promise(function (resolve, reject) {
+        return new Promise<string>(function (resolve, reject) {
             let settled = false;
             const timer = window.setTimeout(function () {
                 if (settled) return;
@@ -270,19 +238,19 @@ function _canvasToImageUrl(canvas, preferBlobUrl) {
     return Promise.resolve(dataUrl);
 }
 
-export function captureEstimateDataUrl(options) {
+export function captureEstimateDataUrl(options?: { preferBlobUrl?: boolean }): Promise<string> {
     const docEl = document.getElementById('est-document');
     if (!docEl) return Promise.resolve('');
     const preferBlobUrl = !!(options && options.preferBlobUrl);
 
     return _withEstimateExportMode(function () {
         const exportEl = _buildExportClone(docEl);
-        return _ensureHtml2canvas().then(function () {
+        return ensureHtml2canvas().then(function () {
             return _waitForEstimateImages(exportEl);
         }).then(function () {
             const metrics = _getEstimateCaptureMetrics(exportEl);
             return _withEagerLazyMedia(function () {
-                let h2cOpts = {
+                let h2cOpts: Html2canvasOptions = {
                     scale: metrics.scale,
                     useCORS: true,
                     imageTimeout: 8000,
@@ -293,9 +261,11 @@ export function captureEstimateDataUrl(options) {
                     windowWidth: metrics.width,
                     windowHeight: metrics.height
                 };
-                // 화면 크기(배율) 를 바꾼 사람도 원래 크기로 찍히게 — layout_head 의 fomsH2cOptions
-                if (typeof window.fomsH2cOptions === 'function') h2cOpts = window.fomsH2cOptions(h2cOpts);
-                return _withTimeout(html2canvas(exportEl, h2cOpts), _HTML2CANVAS_RENDER_TIMEOUT_MS, 'html2canvas render timed out');
+                // 화면 크기(배율)를 바꾼 사람도 원래 크기로 찍히게 화면 틀이 설정을 고쳐 준다.
+                const adjust = ask<NonNullable<Window['fomsH2cOptions']>>('fomsH2cOptions');
+                if (typeof adjust === 'function') h2cOpts = adjust(h2cOpts);
+                // 바로 앞에서 라이브러리를 실었다.
+                return _withTimeout(window.html2canvas!(exportEl, h2cOpts), _HTML2CANVAS_RENDER_TIMEOUT_MS, 'html2canvas render timed out');
             }).then(function (canvas) {
                 return _canvasToImageUrl(canvas, preferBlobUrl);
             });

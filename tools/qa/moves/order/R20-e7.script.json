@@ -26,6 +26,15 @@
         "static/js/orders/estimate-preview.js:_appendManualCell as appendManualCell"
       ]
     },
+    "frontend/order_edit/estimate/html2canvas.ts": {
+      "about": "화면을 그림으로 뜨는 바깥 라이브러리를 실어 온다.",
+      "from": [
+        "static/js/orders/estimate-preview.js:_HTML2CANVAS_LOAD_TIMEOUT_MS",
+        "static/js/orders/estimate-preview.js:_HTML2CANVAS_SRC",
+        "static/js/orders/estimate-preview.js:_html2canvasPromise",
+        "static/js/orders/estimate-preview.js:_ensureHtml2canvas as ensureHtml2canvas"
+      ]
+    },
     "frontend/order_edit/estimate/capture.ts": {
       "about": "견적서를 그림으로 뜬다.",
       "from": [
@@ -33,16 +42,12 @@
         "static/js/orders/estimate-preview.js:_MOBILE_ESTIMATE_MQ as MOBILE_ESTIMATE_MQ",
         "static/js/orders/estimate-preview.js:_MOBILE_CANVAS_MAX_SIDE",
         "static/js/orders/estimate-preview.js:_MOBILE_CANVAS_MAX_PIXELS",
-        "static/js/orders/estimate-preview.js:_HTML2CANVAS_LOAD_TIMEOUT_MS",
         "static/js/orders/estimate-preview.js:_HTML2CANVAS_RENDER_TIMEOUT_MS",
         "static/js/orders/estimate-preview.js:_withTimeout",
         "static/js/orders/estimate-preview.js:_withEagerLazyMedia",
         "static/js/orders/estimate-preview.js:_buildExportClone",
         "static/js/orders/estimate-preview.js:_removeExportClone",
         "static/js/orders/estimate-preview.js:_withEstimateExportMode",
-        "static/js/orders/estimate-preview.js:_HTML2CANVAS_SRC",
-        "static/js/orders/estimate-preview.js:_html2canvasPromise",
-        "static/js/orders/estimate-preview.js:_ensureHtml2canvas",
         "static/js/orders/estimate-preview.js:_getEstimateCaptureMetrics",
         "static/js/orders/estimate-preview.js:_waitForEstimateImages",
         "static/js/orders/estimate-preview.js:_waitForPreviewImageReady as waitForPreviewImageReady",
