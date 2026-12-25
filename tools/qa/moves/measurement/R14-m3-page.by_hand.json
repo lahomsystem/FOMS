@@ -30,5 +30,9 @@
   "templates/measurement/partials/dashboard_main.html:991-1127": {
     "why": "금액 줄의 너비를 meas-amount-row 클래스로 바꿨다. 할인과 잔금 줄의 display: none 은 d-flex 의 !important 에 져서 옛 화면에서도 늘 보였으므로 뗐다. 첨부 사진의 onclick 은 data-meas-photo 로 바꿨다.",
     "test": "tests/domains/test_measure_same_as_old_views.py::test_drawn_page_and_fragment_are_the_same"
+  },
+  "templates/measurement/partials/tablet_split_body.html": {
+    "why": "새 양식이 회사마다 다른 이름을 읽을 수 있게 data-default-orderer · data-factory2-label · data-cs-team-short 를 더했다.",
+    "test": "tests/domains/test_measure_same_as_old_views.py::test_drawn_page_and_fragment_are_the_same"
   }
 }

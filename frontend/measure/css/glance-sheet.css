@@ -1,0 +1,260 @@
+/* 줄을 누르면 올라오는 주문 창. */
+.foms-meas-sheet {
+  position: fixed;
+  inset: 0;
+  /* 화면 아래 탭(1030)은 덮고, 주문 진행 창(1045)과 사진 미리보기(10600)보다는 아래에 둔다. */
+  z-index: 1041;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+.foms-meas-sheet[hidden] {
+  display: none;
+}
+.foms-meas-sheet__scrim {
+  position: absolute;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.5);
+}
+.foms-meas-sheet__panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100% - var(--foms-shell-header-h, 48px) - var(--foms-safe-area-top, 0px) - 16px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  background: var(--foms-surface-base, #fff);
+  border-radius: 20px 20px 0 0;
+  box-shadow: 0 -8px 24px rgba(15, 23, 42, 0.18);
+  outline: none;
+}
+.foms-meas-sheet__grab {
+  display: grid;
+  place-items: center;
+  height: 20px;
+}
+.foms-meas-sheet__grab i {
+  width: 40px;
+  height: 5px;
+  background: var(--foms-color-neutral-300);
+  border-radius: 99px;
+}
+.foms-meas-sheet__bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px 8px 16px;
+  border-bottom: 1px solid var(--foms-color-neutral-100);
+}
+.foms-meas-sheet__mgr {
+  overflow: hidden;
+  font-size: calc(13.5px * var(--foms-fs, 1));
+  font-weight: 800;
+  color: var(--foms-color-brand-700);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.foms-meas-sheet__pos {
+  flex: none;
+  font-size: calc(13px * var(--foms-fs, 1));
+  font-weight: 700;
+  color: var(--foms-color-neutral-600);
+  font-variant-numeric: tabular-nums;
+}
+.foms-meas-sheet__nav {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  margin-left: auto;
+}
+.foms-meas-sheet__ibtn {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font-size: calc(15px * var(--foms-fs, 1));
+  color: var(--foms-color-neutral-700);
+  background: var(--foms-surface-base, #fff);
+  border: 1px solid var(--foms-color-neutral-300);
+  border-radius: var(--foms-radius-md, 8px);
+  cursor: pointer;
+}
+.foms-meas-sheet__ibtn[disabled] {
+  color: var(--foms-color-neutral-300);
+  background: var(--foms-color-neutral-50);
+  border-color: var(--foms-color-neutral-200);
+  cursor: default;
+}
+.foms-meas-sheet__ibtn--ghost {
+  border-color: transparent;
+}
+.foms-meas-sheet__body {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 12px 16px 16px;
+  -webkit-overflow-scrolling: touch;
+}
+.foms-meas-sheet__vcheck {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  margin: 12px 0 4px;
+  padding: 0 14px 0 12px;
+  font: inherit;
+  font-size: calc(15px * var(--foms-fs, 1));
+  font-weight: 800;
+  text-align: left;
+  color: var(--foms-color-neutral-900);
+  background: var(--foms-surface-base, #fff);
+  border: 1px solid var(--foms-color-neutral-300);
+  border-radius: var(--foms-radius-md, 8px);
+  cursor: pointer;
+}
+.foms-meas-sheet__vbox {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  font-size: calc(12px * var(--foms-fs, 1));
+  color: transparent;
+  border: 2px solid var(--foms-color-brand-400);
+  border-radius: 7px;
+  box-sizing: border-box;
+}
+.foms-meas-sheet__vcheck em {
+  margin-left: auto;
+  font-size: calc(13px * var(--foms-fs, 1));
+  font-style: normal;
+  font-weight: 700;
+  color: var(--foms-color-neutral-600);
+}
+.foms-meas-sheet__vcheck[aria-pressed="true"] {
+  background: var(--foms-color-success-50, #ecfdf5);
+  border-color: var(--foms-color-success-600);
+}
+.foms-meas-sheet__vcheck[aria-pressed="true"] .foms-meas-sheet__vbox {
+  color: #fff;
+  background: var(--foms-color-success-600);
+  border-color: var(--foms-color-success-600);
+}
+.foms-meas-sheet__vcheck[aria-pressed="true"] em {
+  color: var(--foms-color-success-700, #047857);
+}
+.foms-meas-sheet__vcheck:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* 주문 창 안에서는 카드의 테두리와 그림자를 없앤다. */
+.erp-measurement-dashboard[data-erp-mobile-v2='true'] .foms-meas-sheet__slot > .erp-measurement-mobile-card {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.foms-meas-sheet__slot .foms-queue-card-v2.queue-card {
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+}
+
+/* 실측 사진을 가로 한 줄로 크게 보인다. 사진이 없으면 스크립트가 숨긴다. */
+.foms-meas-sheet__slot .queue-card__attachments.foms-queue-card-v2__attachments {
+  gap: 8px;
+  margin: 6px -16px 0;
+  padding: 12px 16px 4px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: 16px;
+  scrollbar-width: none;
+  border-top: 1px solid var(--foms-color-neutral-100);
+}
+.foms-meas-sheet__slot .queue-card__attachments.foms-queue-card-v2__attachments::-webkit-scrollbar {
+  display: none;
+}
+.foms-meas-sheet__slot .queue-card__attachments[hidden] {
+  display: none;
+}
+.foms-meas-sheet__slot .queue-card__attachments .foms-queue-card-v2__attach-thumb {
+  flex: none;
+  width: 84px;
+  height: 84px;
+  object-fit: cover;
+  scroll-snap-align: start;
+}
+.foms-meas-sheet__slot .queue-card__attachments .foms-queue-card-v2__attach-thumb--gallery-only {
+  display: none;
+}
+
+html.foms-meas-sheet-open,
+html.foms-meas-sheet-open body {
+  overflow: hidden;
+}
+html.foms-meas-sheet-open .foms-shell-fab {
+  visibility: hidden;
+}
+
+/* 다른 주문으로 넘겨도 단추 자리가 움직이지 않게 높이를 못 박고 본문만 스크롤한다. */
+.foms-meas-sheet__panel {
+  height: calc(100% - var(--foms-shell-header-h, 48px) - var(--foms-safe-area-top, 0px) - 16px);
+}
+.foms-meas-sheet__body {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+/* 주소 · 연락처 · 담당 링크를 누르기 쉽게 44px 로 넓힌다. */
+.foms-meas-sheet__slot .queue-card__meta a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+/* 실측 사진의 제목. 사진 칸은 스크립트가 주소와 연락처 아래로 옮긴다. */
+.foms-meas-sheet__ph-h {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--foms-color-neutral-100);
+}
+.foms-meas-sheet__ph-h[hidden] {
+  display: none;
+}
+.foms-meas-sheet__ph-title {
+  margin: 0;
+  font-size: calc(14px * var(--foms-fs, 1));
+  font-weight: 800;
+  color: var(--foms-color-neutral-900);
+}
+.foms-meas-sheet__ph-count {
+  font-size: calc(12.5px * var(--foms-fs, 1));
+  font-weight: 700;
+  color: var(--foms-color-neutral-600);
+  font-variant-numeric: tabular-nums;
+}
+.foms-meas-sheet__ph-h + .queue-card__attachments.foms-queue-card-v2__attachments {
+  margin-top: 0;
+  padding-top: 8px;
+  border-top: 0;
+}
+/* 실측을 마친 주문은 단추 줄에 완료 표시를 한 줄로 보인다. */
+.foms-meas-sheet__slot .queue-card__action > .foms-measure-done {
+  flex: 1 1 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 48px;
+  margin: 0;
+}
+/* 오른쪽 아래의 더하기 단추가 마지막 줄을 가리지 않게 여백을 둔다. */
+.foms-meas-glance--unified .foms-meas-glance__panel {
+  padding-bottom: 88px;
+}
+/* 이미지 저장 단추를 누르기 쉽게 44px 로 넓힌다. */
+.foms-meas-glance--unified .foms-meas-glance__save {
+  min-height: 44px;
+}
