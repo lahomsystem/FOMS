@@ -70,10 +70,8 @@
   "static/js/shipment/phone-ship-sheet.js": ["3787cc18056c0806", "d4ee098e237d9116"],
   "static/js/shipment/shipment-entry.js": ["c3ceaf84d40d2489", "22fe722f28f0211b"],
   "static/js/shipment/tablet-prb-drop.js": ["a85d85a6c53a9af4", "e0e30010c21f2cce"],
-  "static/js/shipment/tablet-ship-assign.js": ["5f3e2995406c3da8", "ea6156aa24aba779"],
   "static/js/shipment/tablet-ship-capstrip.js": ["daa9bb4b90724842", "e18f6a5571bb43d5"],
   "static/js/shipment/tablet-ship-datebar.js": ["407089fb51428080", "8e009e4f91676ef3"],
-  "static/js/shipment/tablet-ship-expand.js": ["cb185cace355beee", "a3cff78d5600b4f0"],
   "static/js/shipment/tablet-ship-sheet.js": ["155bdc48042deeb8", "d0b6e530c05c6f21"],
   "templates/partials/shared/css_bundles/foms-load-split.html": ["dd43c39891a501c7", "6a2daf8e50cfc081"],
   "templates/partials/shared/js_chains/shipment-entry.html": ["60f194120a96d377", "92af45414708f068"],
@@ -907,7 +905,7 @@
    "reads": {
     "frontend/ship_board/board/row-order.ts": "05840ec8a9e3ea28",
     "frontend/ship_board/recommend/cards.ts": "3a2e2e2cac1b0451",
-    "frontend/ship_board/recommend/link.ts": "8450ea0e39e3d6ca",
+    "frontend/ship_board/recommend/link.ts": "0afd1e2d589c522d",
     "frontend/ship_board/recommend/load.ts": "1e54627244c1d7d7",
     "frontend/ship_board/recommend/modals.ts": "a2eb8f6d3c96776f",
     "frontend/ship_board/recommend/prewarm.ts": "c057ae0e6d288d9e",
@@ -1353,7 +1351,7 @@
     "static/js/shipment/ship-item-load-both.js": "15156bba9ab1c8ba",
     "static/js/shipment/ship-item-load.js": "e0ea3b392d704686",
     "static/js/shipment/ship-item-workers.js": "7712183f7421af7c",
-    "static/js/shipment/tablet-ship-assign-sep.js": "cefb60df5cecdbed"
+    "static/js/shipment/tablet-ship-assign-sep.js": "2d2f63f726e1225f"
    },
    "text": "d28292206b525ef7"
   },
@@ -1466,6 +1464,71 @@
     "static/js/shipment/shipment-focus-mark.js": "3e18d263972825b3"
    },
    "text": "ea11ea8196810cdf"
+  },
+  "R15-b7a1": {
+   "pairs": {
+    "static/js/shipment/tablet-ship-assign-sep.js:KIND_LABELS → frontend/ship_board/tablet/name-buttons.ts:KIND": {"old": "96f7ae79a2a98308", "new": "5f84cc1b2c94f02c", "verdict": "선언만 다름"},
+    "static/js/shipment/tablet-ship-assign-sep.js:esc → frontend/ship_board/tablet/name-buttons.ts:esc": {"old": "a0212efaadc511e9", "new": "", "verdict": "없어짐"},
+    "static/js/shipment/tablet-ship-assign-sep.js:groupHtml → frontend/ship_board/tablet/name-buttons.ts:separateGroup": {"old": "d0669a4177a3e5ca", "new": "51d26ac54a74154e", "verdict": "다름"},
+    "static/js/shipment/tablet-ship-assign-sep.js:inMain → frontend/ship_board/tablet/name-people.ts:inMain": {"old": "763edfe89186952b", "new": "b16c47ae23cf8dd3", "verdict": "다름"},
+    "static/js/shipment/tablet-ship-assign-sep.js:isSep → frontend/ship_board/tablet/name-people.ts:isSep": {"old": "aa2099d27f4bd5a0", "new": "", "verdict": "없어짐"},
+    "static/js/shipment/tablet-ship-assign-sep.js:nameOf → frontend/ship_board/tablet/name-people.ts:nameOf": {"old": "bbafa17eb461c2d3", "new": "b0c671f572dfcec4", "verdict": "다름"},
+    "static/js/shipment/tablet-ship-assign-sep.js:ourHeadHtml → frontend/ship_board/tablet/name-buttons.ts:ourHead": {"old": "e40cc9328cf55c7b", "new": "736f63349ec10601", "verdict": "다름"},
+    "static/js/shipment/tablet-ship-assign-sep.js:render → frontend/ship_board/tablet/name-buttons.ts:drawSeparate": {"old": "16bdd98f8b3722ba", "new": "1222778e9b038275", "verdict": "다름"},
+    "static/js/shipment/tablet-ship-assign.js:@250 → frontend/ship_board/tablet/name-board.ts:onClick": {"old": "9410f02caca02432", "new": "81ce4fb35a6503f6", "verdict": "다름"},
+    "static/js/shipment/tablet-ship-assign.js:@274 → frontend/ship_board/tablet/name-board.ts:onKey": {"old": "113efa070cec0ddd", "new": "8f70902cf6a56695", "verdict": "다름"},
+    "static/js/shipment/tablet-ship-assign.js:@285 → frontend/ship_board/tablet/name-board.ts:onScroll": {"old": "8c778fdefef9608e", "new": "8da2f20569d4d8f5", "verdict": "다름"},
+    "static/js/shipment/tablet-ship-assign.js:@291 → frontend/ship_board/tablet/name-board.ts:onSwapped": {"old": "808170d1d3f5d8ba", "new": "4533d3c12a952d7e", "verdict": "다름"},
+    "static/js/shipment/tablet-ship-assign.js:I → frontend/ship_board/tablet/name-board.ts:I": {"old": "3d2851be5a64bfeb", "new": "", "verdict": "없어짐"},
+    "static/js/shipment/tablet-ship-assign.js:MAX_WORKERS → frontend/ship_board/tablet/name-board.ts:MAX": {"old": "97f705aa93534627", "new": "", "verdict": "없어짐"},
+    "static/js/shipment/tablet-ship-assign.js:applyCounts → frontend/ship_board/tablet/name-people.ts:applyCounts": {"old": "d04f5e3e023245e7", "new": "ab2a080922f5aece", "verdict": "다름"},
+    "static/js/shipment/tablet-ship-assign.js:busy → frontend/ship_board/tablet/name-panel.ts:busy": {"old": "e579ca1265a2c5b7", "new": "", "verdict": "없어짐"},
+    "static/js/shipment/tablet-ship-assign.js:cell → frontend/ship_board/tablet/name-panel.ts:cell": {"old": "3499bc3e4d7e9e04", "new": "", "verdict": "없어짐"},
+    "static/js/shipment/tablet-ship-assign.js:cellNames → frontend/ship_board/tablet/name-people.ts:cellNames": {"old": "89c3bbd2e0926568", "new": "3ddf9ba72e463fb6", "verdict": "다름"},
+    "static/js/shipment/tablet-ship-assign.js:changed → frontend/ship_board/tablet/name-panel.ts:changed": {"old": "1c5b8cb20fa0af24", "new": "", "verdict": "없어짐"},
+    "static/js/shipment/tablet-ship-assign.js:close → frontend/ship_board/tablet/name-panel.ts:closeBoard": {"old": "fb44f204221675f7", "new": "3e71b16b21a048cb", "verdict": "다름"},
+    "static/js/shipment/tablet-ship-assign.js:ctx → frontend/ship_board/tablet/name-board.ts:forItems": {"old": "58d289d16cd3f903", "new": "3e891c0ac2e38d5f", "verdict": "다름"},
+    "static/js/shipment/tablet-ship-assign.js:ensurePerson → frontend/ship_board/tablet/name-people.ts:ensurePerson": {"old": "009e55c923be0dd4", "new": "778b6b9e46289686", "verdict": "다름"},
+    "static/js/shipment/tablet-ship-assign.js:esc → frontend/ship_board/tablet/name-board.ts:esc": {"old": "a0212efaadc511e9", "new": "", "verdict": "없어짐"},
+    "static/js/shipment/tablet-ship-assign.js:newKey → frontend/ship_board/tablet/name-save.ts:newKey": {"old": "b85e4a69f443b077", "new": "506014ca3a307853", "verdict": "다름"},
+    "static/js/shipment/tablet-ship-assign.js:onPopClick → frontend/ship_board/tablet/name-board.ts:pressPanel": {"old": "bc452eaa47056997", "new": "31d4202fd57d6498", "verdict": "다름"},
+    "static/js/shipment/tablet-ship-assign.js:open → frontend/ship_board/tablet/name-board.ts:open": {"old": "0d8bb6f60ee9303b", "new": "c2191b9039c0ebd0", "verdict": "다름"},
+    "static/js/shipment/tablet-ship-assign.js:people → frontend/ship_board/tablet/name-people.ts:people": {"old": "d9adc0dbd88f8574", "new": "d9adc0dbd88f8574", "verdict": "선언만 다름"},
+    "static/js/shipment/tablet-ship-assign.js:personLine → frontend/ship_board/tablet/name-buttons.ts:personLine": {"old": "15df402e9984c5e7", "new": "a26238fa5dff4ed4", "verdict": "다름"},
+    "static/js/shipment/tablet-ship-assign.js:place → frontend/ship_board/tablet/name-panel.ts:placeBoard": {"old": "c6e26d7ce11c6264", "new": "5efe835dd609913d", "verdict": "다름"},
+    "static/js/shipment/tablet-ship-assign.js:pop → frontend/ship_board/tablet/name-panel.ts:board": {"old": "d5223cd135c18a44", "new": "919b4d9dec84b9a0", "verdict": "다름"},
+    "static/js/shipment/tablet-ship-assign.js:post → frontend/ship_board/tablet/name-save.ts:post": {"old": "9958b3d1c7dc55ab", "new": "065ad5565690ecdd", "verdict": "다름"},
+    "static/js/shipment/tablet-ship-assign.js:refreshDay → frontend/ship_board/tablet/name-panel.ts:refreshDay": {"old": "d1b2363e0d21ba89", "new": "5eb3b471e994c8bb", "verdict": "다름"},
+    "static/js/shipment/tablet-ship-assign.js:renderCell → frontend/ship_board/tablet/name-buttons.ts:drawCell": {"old": "80fc33c80701ba62", "new": "a0c75d68503d3ece", "verdict": "다름"},
+    "static/js/shipment/tablet-ship-assign.js:renderGrid → frontend/ship_board/tablet/name-buttons.ts:drawNames": {"old": "9a96f1dc2cf37571", "new": "322f52c862efb65d", "verdict": "다름"},
+    "static/js/shipment/tablet-ship-assign.js:safeJsonParse → frontend/ship_board/tablet/name-people.ts:listIn": {"old": "fc18ddecab4600a0", "new": "3dec8652e84d1d4f", "verdict": "다름"},
+    "static/js/shipment/tablet-ship-assign.js:save → frontend/ship_board/tablet/name-save.ts:save": {"old": "e07d58aa261668f0", "new": "2c7ffe265d44f790", "verdict": "다름"},
+    "static/js/shipment/tablet-ship-assign.js:setBusy → frontend/ship_board/tablet/name-panel.ts:setBusy": {"old": "253df944a0a659d4", "new": "b8d163d4c2dba185", "verdict": "다름"},
+    "static/js/shipment/tablet-ship-assign.js:setMsg → frontend/ship_board/tablet/name-panel.ts:say": {"old": "4d1a031fa6fe5a17", "new": "f5764d1e2483cb3e", "verdict": "다름"},
+    "static/js/shipment/tablet-ship-assign.js:shownPeople → frontend/ship_board/tablet/name-people.ts:shownPeople": {"old": "62406b59cbfb071f", "new": "2ca0de4b887e2650", "verdict": "다름"},
+    "static/js/shipment/tablet-ship-assign.js:toggle → frontend/ship_board/tablet/name-board.ts:toggle": {"old": "a73632f162052a24", "new": "38e0b2b2728f9417", "verdict": "다름"},
+    "static/js/shipment/tablet-ship-expand.js:@38 → frontend/ship_board/tablet/expand.ts:startExpand": {"old": "9a1245fc79d119f1", "new": "4ffa18878297de44", "verdict": "다름"},
+    "static/js/shipment/tablet-ship-expand.js:collapse → frontend/ship_board/tablet/expand.ts:collapse": {"old": "f3f902ddc11716fe", "new": "dd0d70b424b76a23", "verdict": "다름"},
+    "static/js/shipment/tablet-ship-expand.js:onExpand → frontend/ship_board/tablet/expand.ts:onExpand": {"old": "f2f558b35400f475", "new": "60df39549cbd4571", "verdict": "다름"},
+    "static/js/shipment/tablet-ship-expand.js:personOf → frontend/ship_board/tablet/expand.ts:personOf": {"old": "515c4e26fec0e73a", "new": "4012d543608af316", "verdict": "다름"}
+   },
+   "reads": {
+    "frontend/ship_board/tablet/expand.ts": "361d3fb45d3ac2a2",
+    "frontend/ship_board/tablet/name-board.ts": "e17b08aa4beeaef2",
+    "frontend/ship_board/tablet/name-buttons.ts": "379447d09daa1937",
+    "frontend/ship_board/tablet/name-panel.ts": "73de6cbf4b851759",
+    "frontend/ship_board/tablet/name-people.ts": "81d27434181efa4b",
+    "frontend/ship_board/tablet/name-save.ts": "ece7e8410102c383",
+    "static/js/shipment/tablet-ship-assign-sep.js": "ce712e22830cfd80",
+    "static/js/shipment/tablet-ship-assign.js": "5f3e2995406c3da8",
+    "static/js/shipment/tablet-ship-expand.js": "cb185cace355beee"
+   },
+   "rest": {
+    "static/js/shipment/tablet-ship-assign-sep.js": "2d2f63f726e1225f",
+    "static/js/shipment/tablet-ship-assign.js": "3d4efbb0310d1686",
+    "static/js/shipment/tablet-ship-expand.js": "9bf7f16791fe863a"
+   },
+   "text": "3cf0870d924f66d1"
   },
   "R15-b9": {
    "pairs": {

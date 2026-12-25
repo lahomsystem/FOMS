@@ -1,5 +1,5 @@
 /** 추천받은 AS 를 출고 일정에 넣고 뺀다. */
-import { shell } from '../../shell/bridges/shell';
+import { reloadScreen } from '../lib/reload-screen';
 import { shared } from './shared';
 import { post } from './targets';
 
@@ -35,13 +35,7 @@ function pairOn(button: Element): object {
 /** 바뀐 일정이 보이게 화면을 새로 받는다. 창은 화면이 온 뒤에 다시 받는다. */
 function refreshScreen(): void {
   shared().needsReload = true;
-  const erpShell = shell();
-  if (typeof erpShell?.navigateByShell !== 'function') {
-    window.location.reload();
-    return;
-  }
-  const { pathname, search, hash } = window.location;
-  void erpShell.navigateByShell(pathname + search + hash, { bypassCache: true });
+  reloadScreen();
 }
 
 export async function removeLink(button: HTMLButtonElement): Promise<void> {
