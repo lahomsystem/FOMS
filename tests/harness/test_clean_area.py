@@ -55,7 +55,8 @@ BAD = {
     "막아 둔 코드": (SERVICE, GOOD[SERVICE] + "\n# total = sum(prices)\n", "ERA001"),
     "안 쓰는 import": (SERVICE, "import json\n" + GOOD[SERVICE], "F401"),
     "안 쓰는 함수": (SERVICE, GOOD[SERVICE] + "\n\ndef nobody_calls() -> None:\n    pass\n", "아무도 부르지 않는 nobody_calls"),
-    "이력을 적은 설명글": (SERVICE, GOOD[SERVICE].replace("합계.", "합계(2026-12-23 바꿈)."), "날짜나 정한 사람"),
+    "이력을 적은 설명글": (SERVICE, GOOD[SERVICE].replace("합계.", "합계(2026-12-23 바꿈)."), "날짜 · 정한 사람"),
+    "옛 작업 번호를 적은 설명글": (SERVICE, GOOD[SERVICE].replace("합계.", "합계(REV-00)."), "옛 작업 번호"),
     "service 에서 flask": (SERVICE, "from flask import request\n" + GOOD[SERVICE] + "\nX = request\n", "routes 밖에서 flask"),
     "거꾸로 부르기": (SERVICE, "from foms.areas.sample import routes\n" + GOOD[SERVICE] + "\nX = routes\n", "아래 계층이 위 계층을"),
     "옛 화면 부르기": (SERVICE, "from foms.web.admin import x\n" + GOOD[SERVICE] + "\nX = x\n", "아래 계층이 위 계층을"),
@@ -124,6 +125,16 @@ def test_a_function_that_has_not_moved_yet_may_be_borrowed(tmp_path: Path, line:
     loans = {"tools/qa/moves/sample/borrowed.json": json.dumps(loan)}
     lines = found(build(tmp_path, {**GOOD, **loans, SERVICE: f"{line}\n{GOOD[SERVICE]}\nX = x\n"}))
     assert any(says in line for line in lines) if says else not lines, lines
+
+
+@pytest.mark.parametrize("word", ["REV-00", "MULTI-MGR-01", "HB-S1", "T11", "T14-B", "P1-2", "R7-4"])
+def test_ticket_numbers_are_history(word: str) -> None:
+    assert clean_area.HISTORY.search(f"고친 까닭({word}).")
+
+
+@pytest.mark.parametrize("word", ["UTF-8", "SHA-256", "ISO-8601", "T00:00", "A4", "R2", "2027-01-W1", "KST"])
+def test_words_that_only_look_like_ticket_numbers_pass(word: str) -> None:
+    assert not clean_area.HISTORY.search(f"{word} 로 적는다.")
 
 
 def test_an_exception_with_a_reason_passes(tmp_path: Path) -> None:
