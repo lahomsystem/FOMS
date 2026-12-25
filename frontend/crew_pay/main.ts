@@ -3,13 +3,19 @@
 import { stopWhenRemoved } from '../shell/screen';
 import { startScreen } from '../shell/start';
 import { readAddress } from './tab/address';
+import { listenToClosing } from './tab/closing/actions';
 import { listenToTable, loadWhenActive } from './tab/screen';
 import { createTab } from './tab/state';
+import { tablePart } from './tab/table/part';
+import { totalsPart } from './tab/table/totals';
 
 startScreen('[data-foms-settlement-installer-pay]', 'FomsSettleInstallerPay', (root) => {
   const tab = createTab(root);
   readAddress(tab);
   listenToTable(tab);
+  listenToClosing(tab);
+  tab.parts.table = tablePart(tab);
+  tab.parts.totals = totalsPart(tab);
   loadWhenActive(tab);
   stopWhenRemoved(root, tab.stops);
 });

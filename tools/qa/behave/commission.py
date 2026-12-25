@@ -165,7 +165,8 @@ def fill(tab: Tab, form: str, **values: str) -> None:
 def settings_look(tab: Tab) -> None:
     """프리랜서 두 사람의 요율 이력을 본다."""
     tab.go(SETTINGS)
-    tab.click_each("[data-sf-list] .btn-link", 3)
+    for order in range(2):  # 단추 색이 다 바뀐 뒤에 찍는다. 바뀌는 도중이면 같은 화면도 색이 달라 보인다.
+        tab.click("[data-sf-list] .btn-link", order, f"{order}번째 사람", 900)
 
 
 def settings_edit(tab: Tab) -> None:

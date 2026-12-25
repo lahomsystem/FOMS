@@ -6,7 +6,7 @@ import { emptyParts } from '../../../frontend/crew_pay/tab/parts';
 import type { Parts } from '../../../frontend/crew_pay/tab/parts';
 import { createTab } from '../../../frontend/crew_pay/tab/state';
 import type { Tab } from '../../../frontend/crew_pay/tab/state';
-import { openShell, settled } from '../support/screen';
+import { need, openShell, settled } from '../support/screen';
 import { json, startServer } from '../support/server';
 import type { Reply, Sent, Server } from '../support/server';
 
@@ -16,8 +16,7 @@ import type { Reply, Sent, Server } from '../support/server';
  */
 const NOT_MOVED = [
   '[data-settlement-ip-filters]', // filters
-  '[data-settlement-ip-kpis]', // kpis
-  '[data-settlement-ip-grid]', // rows · close
+  '[data-settlement-ip-ckhead]', // footbar
   '.s-ip-tblhead', // close · footbar
   '[data-settlement-ip-progtxt]', // footbar
   '[data-settlement-ip-progbar]', // footbar
@@ -108,10 +107,11 @@ export interface Setup {
   tab?: string;
   /** 조각을 부르는 차례만 적고 조각은 돌리지 않는다. */
   watchParts?: boolean;
+  isAdmin?: boolean;
   replies?: Record<string, Reply>;
 }
 
-function openScreen({ search = '', tab = 'installer-pay', replies = {} }: Setup): Opened {
+function openScreen({ search = '', tab = 'installer-pay', isAdmin = false, replies = {} }: Setup): Opened {
   window.history.replaceState({ kept: 1 }, '', START_PATH + search);
   const server = startServer();
   server.on(`GET ${MONTH_API}`, () => good(monthData()));
@@ -120,6 +120,7 @@ function openScreen({ search = '', tab = 'installer-pay', replies = {} }: Setup)
   for (const [route, reply] of Object.entries(replies)) server.on(route, reply);
   const shell = openShell(TEMPLATE, { tab });
   giveHeadRows(shell);
+  need(shell, ROOT).setAttribute('data-settlement-ip-admin', isAdmin ? '1' : '0');
   return { root: shell.querySelector<HTMLElement>(ROOT) as HTMLElement, shell, server, calls: [] };
 }
 
@@ -219,6 +220,7 @@ const isMoved = (sent: Sent): boolean => !NOT_MOVED_REQUESTS.includes(sent.path)
 export function outcomeOf({ root, server, calls }: Opened): object {
   const copy = root.cloneNode(true) as HTMLElement;
   for (const selector of NOT_MOVED) for (const node of copy.querySelectorAll(selector)) node.remove();
+  need(copy, '[data-settlement-ip-grid]').classList.remove('is-closed'); // footbar
   for (const name of ['data-started', 'data-settlement-ip-mounted', ...NOT_MOVED_ATTRIBUTES]) copy.removeAttribute(name);
   return { html: copy.outerHTML.replace(/ class=""/g, '').split('\n'), requests: server.requests.filter(isMoved), calls };
 }
