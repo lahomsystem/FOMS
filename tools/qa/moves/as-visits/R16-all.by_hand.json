@@ -1,0 +1,18 @@
+{
+  "build_as_timeline_view": {
+    "why": "57줄이라 기록을 첫 접수 · 옛 글 · 나머지로 가르는 부분을 _sort_entries 로 뗐다. 차례와 세는 법은 전과 같다.",
+    "test": "tests/areas/as_visits/test_log_view_same.py::test_timeline_is_the_same"
+  },
+  "current_cycle_status": {
+    "why": "마지막 전이에서 상태를 읽는 줄이 cycle_status 와 겹쳐 last_state 하나로 모았다.",
+    "test": "tests/areas/as_visits/test_log_view_same.py::test_state_of_one_visit_is_the_same"
+  },
+  "cycle_status": {
+    "why": "마지막 전이에서 상태를 읽는 줄이 current_cycle_status 와 겹쳐 last_state 하나로 모았다.",
+    "test": "tests/areas/as_visits/test_log_view_same.py::test_state_of_one_visit_is_the_same"
+  },
+  "foms/services/orders/as_round_visit.py:current_cycle": {
+    "why": "똑같은 함수가 service/status.py 에 있어 그것을 가져다 쓴다.",
+    "test": "tests/areas/as_visits/test_log_view_same.py::test_current_visit_is_the_same"
+  }
+}

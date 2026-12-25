@@ -43,7 +43,7 @@ def decorate_entry(entry: dict) -> dict:
     out["is_system"] = entry.get("type") == "system"
     out["is_legacy"] = entry.get("legacy") is True
     out["is_edited"] = bool(entry.get("edited_at"))
-    # round 없는 구항목은 1회차로 간주(T15 이전 기록 소급 스탬프 없음 — append-only).
+    # round 없는 구항목은 1회차로 간주(회차가 생기기 전 기록에는 번호를 거슬러 찍지 않았다).
     raw_round = entry.get("round")
     out["round"] = raw_round if isinstance(raw_round, int) and raw_round >= 1 else 1
     out["is_verdict"] = entry.get("type") == "verdict"
@@ -91,6 +91,27 @@ def latest_client_log_text(
     return best_text
 
 
+def _sort_entries(entries: list) -> tuple[dict | None, list[dict], list[tuple[str, int, dict]]]:
+    """기록을 첫 접수 · 옛 글에서 옮긴 줄 · 나머지(시각, 자리, 기록)로 가른다."""
+    reception: dict | None = None
+    legacy: list[dict] = []
+    ranked: list[tuple[str, int, dict]] = []
+    for idx, e in enumerate(entries):
+        # 소프트 삭제: 화면·집계에서만 감추고 원문은 sd에 남긴다(as_log는 append-only —
+        # AS 분쟁 시 "언제 뭘 했는지"의 증거라 물리 삭제하지 않는다).
+        # 여기 한 곳이 앵커·legacy·스트림·count를 모두 덮는다 — 표면마다 거르면
+        # 배지 수와 실제 노출이 갈린다.
+        if not isinstance(e, dict) or e.get("deleted") is True:
+            continue
+        if e.get("legacy") is True:
+            legacy.append(decorate_entry(e))
+        elif e.get("type") == "reception" and reception is None:
+            reception = decorate_entry(e)
+        else:
+            ranked.append((e.get("ts") or "", idx, e))  # 두 번째 접수부터는 여기로 온다
+    return reception, legacy, ranked
+
+
 def build_as_timeline_view(
     sd: dict | None,
     *,
@@ -110,28 +131,10 @@ def build_as_timeline_view(
     """
     shipment = (sd or {}).get("shipment") or {}
     entries = shipment.get("as_log")
-    reception: dict | None = None
-    legacy: list[dict] = []
-    ranked: list[tuple[str, int, dict]] = []
     if isinstance(entries, list) and entries:
-        for idx, e in enumerate(entries):
-            if not isinstance(e, dict):
-                continue
-            # 소프트 삭제: 화면·집계에서만 감추고 원문은 sd에 남긴다(as_log는 append-only —
-            # AS 분쟁 시 "언제 뭘 했는지"의 증거라 물리 삭제하지 않는다).
-            # 여기 한 곳이 앵커·legacy·스트림·count를 모두 덮는다 — 표면마다 거르면
-            # 배지 수와 실제 노출이 갈린다(T9 리뷰에서 이미 한 번 난 회귀 유형).
-            if e.get("deleted") is True:
-                continue
-            if e.get("legacy") is True:
-                legacy.append(decorate_entry(e))
-            elif e.get("type") == "reception" and reception is None:
-                reception = decorate_entry(e)
-            elif e.get("type") == "reception":
-                ranked.append((e.get("ts") or "", idx, e))  # 두 번째 접수 이후는 스트림
-            else:
-                ranked.append((e.get("ts") or "", idx, e))
+        reception, legacy, ranked = _sort_entries(entries)
     else:
+        reception, ranked = None, []
         legacy = [decorate_entry(x) for x in _legacy_entries_from_content(shipment, sanitized)]
     # ts 동률이면 삽입 인덱스로 tie-break. stable sort에 맡기면 동률 그룹이
     # 삽입 순서(오래된 것 우선)로 남아 recent_limit 절단 시 최신 항목이 탈락한다.

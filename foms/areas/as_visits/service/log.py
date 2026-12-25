@@ -16,12 +16,12 @@ AS_LOG_TYPES = frozenset({
     "plan", "verdict", "completion", "production",
 })
 
-# T15 회차 개편으로 입력이 퇴역한 유형. _TYPE_LABELS 는 남긴다 — 기존 기록의 배지는
+# 회차로 바꾸면서 더는 받지 않는 유형. _TYPE_LABELS 는 남긴다 — 기존 기록의 배지는
 # 계속 렌더돼야 한다. 조용히 memo 로 강등하면 구 클라이언트 입력이 무경고로 유형을
 # 잃으므로 coerce 가 명시적으로 거부한다(라우트에서 400).
 _RETIRED_CLIENT_TYPES = frozenset({"action", "schedule"})
 
-# production = 생산 탭 [AS 생산 완료] 한 줄(서버 전용, 2026-12-22) — POST /as/log 로는 못 만든다.
+# production = 생산 탭 [AS 생산 완료] 한 줄(서버 전용) — POST /as/log 로는 못 만든다.
 _SERVER_ONLY_TYPES = frozenset({"system", "verdict", "completion", "production"})
 _CLIENT_TYPES = AS_LOG_TYPES - _SERVER_ONLY_TYPES - _RETIRED_CLIENT_TYPES
 _DEFAULT_TYPE = "memo"
@@ -184,7 +184,7 @@ def current_reception_entry(sd: dict | None) -> dict | None:
 
     같은 건 재접수(``_apply_reregistration``)는 cycle 을 새로 열지 않고 접수 항목을 하나 더
     쌓는다 — 그래서 **마지막** 접수가 지금 내용이다. 첫 항목을 고르면 재접수로 고친
-    문구가 PUSH 에 실리지 않는다(운영 #5736, 2026-10-26).
+    문구가 PUSH 에 실리지 않는다.
     """
     cycle_id = current_as_cycle_id(sd)
     if not cycle_id:
@@ -314,7 +314,7 @@ def append_verdict_log(sd: dict, *, verdict: str, text: str, by: str, by_id: int
 
 
 def sync_as_pending_with_verdict(sd: dict, verdict: str) -> bool:
-    """판정에 맞춰 '미결' 표시를 같이 바꾼다(ASINST-01 설계서 §5) — 미결이면 켜고 완결이면 끈다.
+    """판정에 맞춰 '미결' 표시를 같이 바꾼다 — 미결이면 켜고 완결이면 끈다.
 
     PC 목록의 미결 배지 · 거르기는 ``shipment.as_pending``(현재 건 분류의 읽기 사본)을 본다. 그래서 현재 건
     분류 ``classification.as_pending`` 과 사본을 함께 고친다(``as_cycle_service._apply_classification_projection``

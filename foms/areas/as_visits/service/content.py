@@ -68,7 +68,7 @@ def sanitize_as_content_html(value: Any) -> str:
     같은 입력 문자열은 항상 같은 결과를 내는 순수 함수라 프로세스 로컬 LRU로
     메모이즈한다(:func:`_sanitize_as_content_html_cached`). AS 대시보드는 한 요청에
     행 100개 × 2필드를 정리하는데 저장된 내용은 거의 안 바뀌므로, 웜 상태에서
-    BeautifulSoup 파싱이 사실상 사라진다(2026-08-13 스테이징 실측 rd_sanitize 18ms).
+    BeautifulSoup 파싱이 사실상 사라진다.
     """
     raw_html = '' if value is None else str(value)
     if not raw_html.strip():

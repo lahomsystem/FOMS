@@ -6,6 +6,7 @@ import datetime
 from typing import Any
 
 from foms.areas.as_visits.service.log import AS_VERDICT_UNRESOLVED, current_as_cycle_id
+from foms.areas.as_visits.service.status import current_cycle
 
 
 def as_visit_date(sd: dict | None) -> str:
@@ -22,18 +23,6 @@ def _kst_date(ts: Any) -> str:
     except ValueError:
         return ""
     return (moment + datetime.timedelta(hours=9)).date().isoformat()
-
-
-def current_cycle(sd: dict) -> dict | None:
-    """현재 건(lifecycle 을 직접 읽는다)."""
-    lifecycle = sd.get("as_lifecycle")
-    if not isinstance(lifecycle, dict):
-        return None
-    current_id = lifecycle.get("current_cycle_id")
-    cycles = lifecycle.get("cycles")
-    if not current_id or not isinstance(cycles, list):
-        return None
-    return next((c for c in cycles if isinstance(c, dict) and c.get("cycle_id") == current_id), None)
 
 
 def round_visit_date(sd: dict | None) -> str:

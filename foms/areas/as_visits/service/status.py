@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Dict, Optional
 
-from foms.areas.as_visits.service.axis import AS_VALUES
+from foms.areas.as_visits.service.axis import last_state
 
 # AS cycle 상태(§2.2 AS axis read-model). NONE 은 cycle 미보유.
 AS_NONE = "NONE"
@@ -32,11 +32,4 @@ def cycle_status(cycle: Optional[Dict[str, Any]]) -> str:
     """cycle 의 현재 상태 projection(마지막 transition ``to``, 없으면 RECEIVED, cycle 없으면 NONE)."""
     if not isinstance(cycle, dict):
         return AS_NONE
-    transitions = cycle.get("transitions")
-    if isinstance(transitions, list) and transitions:
-        last = transitions[-1]
-        if isinstance(last, dict):
-            to = str(last.get("to") or "").strip()
-            if to in AS_VALUES:
-                return to
-    return AS_RECEIVED
+    return last_state(cycle)
