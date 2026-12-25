@@ -169,8 +169,22 @@ def _ask(app, monkeypatch, new, method, path, *, storage=None, who=None, agent="
     return SimpleNamespace(status=response.status_code, headers=headers, data=data, left=left, asked=list(storage.asked))
 
 
+#: 옛 화면이 싣던 파일과 새 화면이 싣는 파일. 이름만 다르고 자리는 같아야 한다.
+SAME_ASSETS = {
+    b"css/orders/foms-share-view.css": b"dist/share-page.css",
+    b"css/orders/foms-share-contract.css": b"dist/share-contract.css",
+    b"js/orders/share-view.js": b"dist/share-drawing.js",
+    b"js/orders/share-contract.js": b"dist/share-contract.js",
+}
+
+
 def _plain(data):
-    """부를 때마다 달라지는 글자(nonce · 방금 회수한 시각)를 지운다."""
+    """부를 때마다 달라지는 글자(nonce · 방금 회수한 시각)와 파일 이름을 같게 맞춘다."""
+    if b"<html" in data[:300]:
+        for old, new in SAME_ASSETS.items():
+            data = data.replace(old, new)
+        data = re.sub(rb'(/static/dist/share-[a-z]+)[^"?]*(\.css|\.js)(\?[^"]*)?"', rb'\1\2"', data)
+        data = re.sub(rb"[ \t]+\n", b"\n", data)
     data = re.sub(rb'"revoked_at":\s*"[^"]+"', b"revoked", data)
     return re.sub(rb'nonce="[^"]*"|nonce-[\w+/=-]+', b"nonce", data)
 
@@ -179,6 +193,8 @@ def _both(app, monkeypatch, method, path, **given):
     old = _ask(app, monkeypatch, False, method, path, **given)
     new = _ask(app, monkeypatch, True, method, path, **given)
     drop = {"Content-Security-Policy", "Content-Security-Policy-Report-Only"}
+    if b"<html" in old.data[:300]:
+        drop.add("Content-Length")  # 싣는 파일 이름의 길이가 달라서. 본문은 아래에서 견준다.
     assert new.status == old.status, path
     assert {k: v for k, v in new.headers.items() if k not in drop} == {k: v for k, v in old.headers.items() if k not in drop}
     if old.data[:2] == b"PK":

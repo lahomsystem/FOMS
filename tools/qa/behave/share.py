@@ -1,0 +1,116 @@
+"""고객이 여는 공유 화면에서 하는 일들. 공유 링크 구역의 옛 코드를 지울 때 함께 지운다.
+
+    python -X utf8 tools/qa/same_actions.py share --data files_share …      부르는 법은 same_actions.py 맨 위
+"""
+from __future__ import annotations
+
+import hashlib
+from pathlib import Path
+
+from tools.qa.behave.tab import Look, Run, Tab
+from tools.qa.page_text import Screen
+
+ESTIMATE, DRAWING, BUNDLE = "/s/qa-estimate-1", "/s/qa-drawing-1", "/s/qa-bundle-1"
+SAVE, COPY, PRINT = "[data-share-contract-save]", "[data-share-copy]", "[data-share-print]"
+SHEET, ZIP = "[data-share-sheet]", "[data-share-zip]"
+KAKAO = "Object.defineProperty(navigator, 'userAgent', {get: () => 'Mozilla/5.0 (Linux; Android 14) KAKAOTALK 11.0'})"
+#: 복사한 글을 받아 적는다. `how` 가 fail 이면 거절하고 hang 이면 답하지 않는다.
+CLIPBOARD = """window.copied = [];
+Object.defineProperty(navigator, 'clipboard', {get: () => ({writeText: (text) => {
+  window.copied.push(text);
+  return '%s' === 'ok' ? Promise.resolve() : '%s' === 'fail' ? Promise.reject(new Error('막힘')) : new Promise(() => undefined);
+}})});"""
+LOOK = Look(page=BUNDLE, screen=Screen(whole=("body",), texts=("body",)), rest=900)
+
+
+def _saved(tab: Tab, target: str, name: str) -> None:
+    """누르고 받은 파일의 이름과 크기, 내용의 지문을 적는다."""
+    with tab.page.expect_download(timeout=20_000) as coming:
+        tab.press(target, ms=0)
+    data = Path(coming.value.path()).read_bytes()
+    tab.snap(name, 1200)
+    tab.note("받은 파일", coming.value.suggested_filename, len(data), hashlib.sha256(data).hexdigest())
+
+
+def contract_save(tab: Tab) -> None:
+    tab.go(ESTIMATE)
+    _saved(tab, SAVE, "그림으로 저장")
+    _saved(tab, SAVE, "한 번 더 저장")
+
+
+def contract_save_in_kakao(tab: Tab) -> None:
+    tab.new_page(ESTIMATE, lambda one: one.page.add_init_script(KAKAO))
+    _saved(tab, SAVE, "카카오톡 안에서 저장")
+
+
+def contract_save_fails(tab: Tab) -> None:
+    tab.new_page(ESTIMATE, lambda one: one.answer("**/*html2canvas*", 0, ""))
+    tab.click(SAVE, name="그림 도구를 못 받음", ms=1500)
+
+
+def _copy(tab: Tab, how: str) -> None:
+    tab.new_page(ESTIMATE, lambda one: one.page.add_init_script(CLIPBOARD % (how, how)))
+    tab.click(COPY, name=f"복사 {how}", ms=1100)
+    tab.note("복사한 글", *tab.page.evaluate("window.copied"))
+    tab.snap("글이 돌아온 뒤", 1700)
+
+
+def copy_account(tab: Tab) -> None:
+    for how in ("ok", "fail", "hang"):
+        _copy(tab, how)
+
+
+def print_page(tab: Tab) -> None:
+    tab.new_page(BUNDLE, lambda one: one.page.add_init_script("window.printed = 0; window.print = () => { window.printed += 1; };"))
+    tab.click(PRINT, name="인쇄")
+    tab.note("인쇄를 부른 수", tab.page.evaluate("window.printed"))
+    tab.page.evaluate("window.print = () => { throw new Error('막힘'); }")
+    tab.click(PRINT, name="인쇄가 막힘")
+
+
+def printed_look(tab: Tab) -> None:
+    """종이에 찍힐 모양. 화면용 단추와 안내가 빠져야 한다."""
+    for page in (ESTIMATE, BUNDLE, DRAWING):
+        tab.go(page)
+        tab.page.emulate_media(media="print")
+        tab.snap("인쇄 모양", 300)
+        tab.note("그림 지문", hashlib.sha256(tab.page.screenshot(full_page=True)).hexdigest())
+        tab.page.emulate_media(media="screen")
+
+
+def drawing_sheet(tab: Tab) -> None:
+    tab.go(DRAWING)
+    _saved(tab, SHEET, "한 장으로 받기")
+
+
+def drawing_sheet_fails(tab: Tab) -> None:
+    tab.new_page(BUNDLE, lambda one: one.answer("**/drawings-sheet.png*", 503, "", "text/plain"))
+    tab.click(SHEET, name="한 장으로 만들지 못함", ms=1500)
+    tab.real_answer("**/drawings-sheet.png*")
+    _saved(tab, SHEET, "다시 누름")
+
+
+def drawing_zip(tab: Tab) -> None:
+    """단추를 가리지 않고 보이는 묶음 받기를 누르고, 8초 뒤에 풀리는지 본다."""
+    tab.go("/s/qa-drawing-4")
+    if not tab.visible(ZIP).count():
+        tab.page.evaluate("document.querySelector('[data-share-zip]')?.removeAttribute('hidden')")
+    tab.click(ZIP, name="묶음 받기", ms=1000)
+    tab.snap("풀린 뒤", 7600)
+
+
+def big_photo(tab: Tab) -> None:
+    tab.go(DRAWING)
+    tab.click(".foms-share-view img", name="큰 사진")
+    tab.key("ArrowRight")
+    tab.key("Escape")
+
+
+def broken_photo(tab: Tab) -> None:
+    tab.new_page(DRAWING, lambda one: one.answer("**/qa-storage/**", 404, "", "text/plain"))
+    tab.snap("사진을 못 받음")
+
+
+ACTS = (contract_save, contract_save_in_kakao, contract_save_fails, copy_account, print_page, printed_look, drawing_sheet,
+        drawing_sheet_fails, drawing_zip, big_photo, broken_photo)
+RUNS = [Run("admin", size, act) for act in ACTS for size in ("pc", "phone")]

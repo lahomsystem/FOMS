@@ -1,0 +1,409 @@
+/* 고객 화면의 틀과 도면 저장 카드. 로그인 없이 여는 독립 문서다.
+   ERP 셸 밖이라 자체 최소 레이아웃만 정의한다 — 갤러리 카드/라이트박스는
+   foms-drawing-mobile.css / foms-lightbox.css 소관. */
+.foms-share-view {
+  margin: 0;
+  padding: 0 16px 48px;
+  max-width: 720px;
+  margin-inline: auto;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Malgun Gothic", sans-serif;
+  color: #1f2937;
+  background: #f9fafb;
+}
+
+.foms-share-view__header {
+  padding: 24px 0 8px;
+}
+
+.foms-share-view__title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.foms-share-view__hint {
+  margin: 4px 0 0;
+  font-size: 0.85rem;
+  color: #6b7280;
+}
+
+.foms-share-view__file-list {
+  margin: 16px 0 0;
+  padding-left: 20px;
+}
+
+.foms-share-view__file-list li {
+  margin: 6px 0;
+  word-break: break-all;
+}
+
+.foms-share-view__empty {
+  margin: 40px 0;
+  text-align: center;
+  color: #6b7280;
+}
+
+.foms-share-view__expiry-note {
+  margin: 16px 0 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-size: 0.9rem;
+}
+
+.foms-share-view__expiry-note[hidden] {
+  display: none;
+}
+
+/* ── 도면 + 계약서 통합 열람(kind='bundle') ─────────────────────
+   한 페이지에 두 문서가 이어 붙으므로 어디까지가 도면이고 어디부터 계약서인지
+   구분선과 제목으로 갈라 준다. 고객이 스크롤하다 길을 잃지 않게. */
+.foms-share-bundle__part + .foms-share-bundle__part {
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid #e5e7eb;
+}
+
+.foms-share-bundle__part-title {
+  margin: 0 0 0.75rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #111827;
+}
+
+@media print {
+  /* 인쇄는 계약서만 — 도면은 이미지 presign 이라 인쇄본에 의미가 없다. */
+  .foms-share-bundle .foms-share-view__header,
+  .foms-share-bundle [aria-label="도면"] {
+    display: none;
+  }
+}
+
+/* ── 도면 저장 카드 ────────────────────────────────────────────
+   카톡으로 링크를 받은 고객이 폰에서 누른다. 주 버튼(일괄 저장) 하나가 위계의
+   꼭대기고, 개별 저장은 <details> 로 접어 시각 소음을 낮춘다.
+   터치 타깃은 최소 44px(애플 HIG·머티리얼 공통 하한). */
+.foms-share-dl {
+  margin-top: 20px;
+  padding: 16px;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(17, 24, 39, 0.06);
+}
+
+.foms-share-dl__title {
+  margin: 0 0 12px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #111827;
+}
+
+.foms-share-dl__primary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: #111827;
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.foms-share-dl__primary:active {
+  background: #374151;
+}
+
+.foms-share-dl__primary.is-busy {
+  background: #6b7280;
+  pointer-events: none;
+}
+
+.foms-share-dl__status {
+  margin: 10px 0 0;
+  font-size: 0.85rem;
+  color: #4b5563;
+  text-align: center;
+}
+
+.foms-share-dl__status[hidden] {
+  display: none;
+}
+
+.foms-share-dl__inapp {
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #fffbeb;
+  color: #92400e;
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
+.foms-share-dl__each {
+  margin-top: 12px;
+  border-top: 1px solid #f3f4f6;
+  padding-top: 8px;
+}
+
+.foms-share-dl__each-summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-size: 0.85rem;
+  color: #6b7280;
+  cursor: pointer;
+}
+
+.foms-share-dl__list {
+  margin: 4px 0 0;
+  padding-left: 20px;
+}
+
+.foms-share-dl__list li {
+  margin: 8px 0;
+  word-break: break-all;
+  font-size: 0.85rem;
+}
+
+.foms-share-dl__list a {
+  display: inline-block;
+  min-height: 44px;
+  line-height: 44px;
+  color: #1d4ed8;
+}
+
+@media print {
+  .foms-share-dl {
+    display: none;
+  }
+}
+
+/* ── 공유 열람 도면 미리보기 크기 ──────────────────────────────
+   공용 갤러리 CSS(foms-drawing-mobile.css)는 ERP 큐 화면 기준이라 카드 하한이
+   140px 다 — 고객 페이지에서는 PC 에서 우표만 하게 보인다. 여기서만 덮어쓴다
+   (공용 파일을 고치면 ERP 큐 카드가 같이 커진다).
+
+   `minmax(min(100%, 300px), 1fr)` 이 장수에 따라 알아서 나뉜다: 1장이면 한 칸을
+   가득, 2장이면 좁은 화면에서 세로로 쌓이고 넓은 화면에서 나란히. */
+.foms-share-view .foms-drawing-mobile-v2 {
+  padding: 0;
+}
+
+.foms-share-view .foms-drawing-card-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 10px;
+}
+
+.foms-share-view .foms-drawing-card {
+  aspect-ratio: 4 / 3;
+}
+
+/* 1장뿐이면 비율을 고정하지 않는다 — 세로로 긴 도면이 16:9 안에서 쭈그러들지 않게
+   원본 비율대로 두고 화면 높이로만 상한을 건다. */
+.foms-share-view .foms-drawing-card-grid > .foms-drawing-card:only-child {
+  aspect-ratio: auto;
+  max-height: 72vh;
+  /* 카드가 이미지에 맞춰 줄어들게 — 세로 도면 옆에 흰 카드가 넓게 남지 않는다.
+     이미지가 안 뜨는 경우(presign 만료)에도 카드가 0 으로 접히지 않게 하한을 둔다. */
+  width: fit-content;
+  min-width: 160px;
+  min-height: 160px;
+  max-width: 100%;
+  margin-inline: auto;
+}
+
+.foms-share-view .foms-drawing-card-grid > .foms-drawing-card:only-child
+  .foms-drawing-card__img {
+  height: auto;
+  max-height: 72vh;
+}
+
+/* 1장뿐일 때 세로 도면이 좌우 흰 여백을 만들지 않게 이미지 폭을 내용에 맞춘다. */
+.foms-share-view .foms-drawing-card-grid > .foms-drawing-card:only-child
+  .foms-drawing-card__img {
+  width: auto;
+  max-width: 100%;
+  margin-inline: auto;
+}
+
+/* 저장 버튼 — 화면 폭을 다 먹는 검은 덩어리는 과하다. 터치 하한(44px)은 지키고
+   폭은 내용에 맞춰 가운데로.
+
+   이 페이지는 ERP 셸 밖이라 CSS 리셋이 없다 → 기본이 `content-box` 다. box-sizing 을
+   안 걸면 max-width 340 이 패딩만큼 커져 380 으로 나온다(실측). */
+.foms-share-dl,
+.foms-share-dl *,
+.foms-share-dl *::before,
+.foms-share-dl *::after {
+  box-sizing: border-box;
+}
+
+.foms-share-dl__primary {
+  min-height: 44px;
+  max-width: 340px;
+  margin-inline: auto;
+  padding: 10px 20px;
+  font-size: 0.94rem;
+}
+
+.foms-share-dl {
+  padding: 14px;
+}
+
+/* ── 모바일 = 합본 사진 · PC = ZIP ─────────────────────────────
+   폰(카톡 인앱)에는 ZIP 을 풀 수단이 없다 — 눌러도 아무 일이 안 일어나는 버튼이라
+   감춘다. 반대로 PC 는 파일 관리자가 있어 ZIP 이 낫고 합본 사진은 군더더기다.
+   둘 다 마크업에 두고 breakpoint 로만 갈라 낸다(UA 스니핑 금지).
+
+   `--zip` 수식어는 합본 버튼이 실제로 있을 때만 붙는다(템플릿) — PDF 뿐이라
+   합본이 없는 주문에서 ZIP 까지 감추면 폰에 일괄 저장 수단이 하나도 안 남는다. */
+@media (max-width: 599.98px) {
+  .foms-share-view .foms-share-dl__primary--zip {
+    display: none;
+  }
+}
+
+@media (min-width: 600px) {
+  .foms-share-view .foms-share-dl__primary--sheet {
+    display: none;
+  }
+
+  .foms-share-view .foms-share-sheet {
+    display: none;
+  }
+}
+
+.foms-share-dl__status--error {
+  color: #b91c1c;
+}
+
+/* 합본 결과 — 길게 눌러 저장해야 하므로 화면에 그대로 떠 있어야 한다.
+   높이를 자르지 않는다(잘린 부분은 저장물에도 없다고 오해한다). */
+.foms-share-sheet {
+  margin: 12px 0 0;
+}
+
+.foms-share-sheet[hidden] {
+  display: none;
+}
+
+.foms-share-sheet__img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.foms-share-sheet__note {
+  margin: 8px 0 0;
+  font-size: 0.85rem;
+  color: #4b5563;
+  text-align: center;
+}
+
+/* ── 카드마다 저장 아이콘 ──────────────────────────────────────
+   카드는 <button>(lightbox) 이라 그 안에 <a> 를 넣을 수 없다 — 아이콘은 카드의
+   형제고, 이 래퍼가 위치 기준이다. 공유 페이지에서만 렌더되는 마크업이지만
+   규칙도 `.foms-share-view` 스코프에 가둔다(공용 갤러리 CSS 무변경). */
+.foms-share-view .foms-share-card-wrap {
+  position: relative;
+  min-width: 0;
+}
+
+.foms-share-view .foms-share-card-wrap > .foms-drawing-card {
+  width: 100%;
+}
+
+/* 1장뿐일 때 규칙은 래퍼 기준으로도 성립해야 한다 — 카드가 더 이상 그리드의
+   직계 자식이 아니라서 위쪽 `> .foms-drawing-card:only-child` 가 안 걸린다. */
+.foms-share-view .foms-drawing-card-grid > .foms-share-card-wrap:only-child {
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+}
+
+.foms-share-view .foms-drawing-card-grid > .foms-share-card-wrap:only-child
+  > .foms-drawing-card {
+  aspect-ratio: auto;
+  width: fit-content;
+  min-width: 160px;
+  min-height: 160px;
+  max-width: 100%;
+  max-height: 72vh;
+  margin-inline: auto;
+}
+
+.foms-share-view .foms-drawing-card-grid > .foms-share-card-wrap:only-child
+  .foms-drawing-card__img {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 72vh;
+  margin-inline: auto;
+}
+
+.foms-share-view .foms-share-card-save {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 32px;
+  height: 32px;
+  border: 1px solid rgba(17, 24, 39, 0.12);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #374151;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* 터치 타깃 44px — 겉모양(32px 알약)은 그대로 두고 히트 영역만 넓힌다
+   (foms-share-contract.css 의 복사 버튼과 같은 기법). */
+.foms-share-view .foms-share-card-save::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 44px;
+  height: 44px;
+  transform: translate(-50%, -50%);
+}
+
+.foms-share-view .foms-share-card-save:active {
+  background: #f3f4f6;
+}
+
+.foms-share-view .foms-share-card-save:focus-visible {
+  outline: 2px solid #1d4ed8;
+  outline-offset: 2px;
+}
+
+.foms-share-view .foms-share-card-save__icon {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@media print {
+  .foms-share-view .foms-share-card-save,
+  .foms-share-view .foms-share-sheet {
+    display: none;
+  }
+}

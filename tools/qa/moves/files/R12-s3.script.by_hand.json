@@ -1,0 +1,42 @@
+{
+  "bindImages": {
+    "why": "형을 적었다. 합본 사진을 빼고 만료 안내를 띄우는 것은 전과 같다.",
+    "test": "tests/frontend/share/drawing-page.test.ts::합본 사진을 못 불러온 것은 주소 만료로 알리지 않는다"
+  },
+  "bindZipButton": {
+    "why": "형을 적었다. 8초 잠금과 돌아왔을 때 풀리는 것은 전과 같다.",
+    "test": "tests/frontend/share/drawing-page.test.ts::묶음 받기는 8초 동안 두 번 눌리지 않는다"
+  },
+  "bindSheetButton": {
+    "why": "한 함수가 길어 화면 조각 찾기 · 잠그기 · 풀기 · 저장 · 보이기로 나눴다. 하는 차례는 전과 같다.",
+    "test": "tests/frontend/share/drawing-page.test.ts::한 장으로 받기는 사진이 뜬 뒤에만 저장한다"
+  },
+  "bindCardSaveIcons": {
+    "why": "형을 적었다. 저장 아이콘이 큰 사진 보기를 함께 열지 않는 것은 전과 같다.",
+    "test": "tests/frontend/share/drawing-page.test.ts::카드의 저장 아이콘을 눌러도 큰 사진 보기가 함께 열리지 않는다"
+  },
+  "waitForImages": {
+    "why": "형을 적었다. 기다리는 시간과 조건은 전과 같다.",
+    "test": "tests/frontend/share/contract-page.test.ts::PC 에서는 700 폭 사본을 그림으로 만들어 파일로 받는다"
+  },
+  "buildExportClone": {
+    "why": "형을 적었다. 사본의 이름표와 지우는 id 는 전과 같다.",
+    "test": "tests/frontend/share/contract-page.test.ts::PC 에서는 700 폭 사본을 그림으로 만들어 파일로 받는다"
+  },
+  "savePng": {
+    "why": "긴 함수를 그리기 · 내어주기 · 찍기로 나누고 async 로 적었다. 실패했을 때 사본을 치우고 알리는 차례는 전과 같다.",
+    "test": "tests/frontend/share/contract-page.test.ts::그림을 만들지 못하면 사본을 치우고 알린다"
+  },
+  "refreshScrollHints": {
+    "why": "형을 적었다. 넘침을 재는 기준 2점은 전과 같다.",
+    "test": "tests/frontend/share/contract-page.test.ts::로고를 못 불러오면 감추고, 표가 옆으로 넘치면 안내를 켠다"
+  },
+  "bindImageFallbacks": {
+    "why": "형을 적었다. 못 불러온 로고를 감추는 것은 전과 같다.",
+    "test": "tests/frontend/share/contract-page.test.ts::로고를 못 불러오면 감추고, 표가 옆으로 넘치면 안내를 켠다"
+  },
+  "init": {
+    "why": "누름을 나누는 일과 인쇄를 따로 뺐다. 화면마다 스크립트를 한 번만 실으므로 두 번 붙는 것을 막던 표지는 뺐다.",
+    "test": "tests/frontend/share/contract-page.test.ts::인쇄가 막히면 이미지로 저장하라고 알린다"
+  }
+}

@@ -1,0 +1,74 @@
+# 링크 만들기 · 문자 · 알림톡 · 회수. 위에서 아래로 차례대로 돌려야 한다. 보낸 것은 모두 준비물의 가짜가 받는다.
+# 첫 두 줄은 방금 보낸 링크를 또 보내는 것이다(시계에 맞춰 두었으므로 차례를 바꾸지 않는다).
+POST /api/share/send-sms/1 {"token": "qa-drawing-1"} => 409
+POST /api/share/send-alimtalk/1 {"token": "qa-drawing-1"} => 409
+POST /admin/partners/users/10/toggle form {} => 302
+@guest /api/share/list/1 => 302
+
+# 만들기. 새 링크의 번호는 34 부터다.
+@guest POST /api/share/create/1 {"kind": "drawing"} => 401
+POST /api/share/create/1 {"kind": "drawing"}
+@manager POST /api/share/create/1 {"kind": "estimate"}
+@sales POST /api/share/create/1 {"kind": "bundle"}
+@installer POST /api/share/create/4 {"kind": "drawing"}
+@freelancer POST /api/share/create/2 {"kind": "bundle"}
+@freelancer POST /api/share/create/1 {"kind": "drawing"} => 404
+@sales POST /api/share/create/5 {"kind": "estimate"}
+POST /api/share/create/1 {"kind": "none"} => 400
+POST /api/share/create/1 {}
+POST /api/share/create/6 {"kind": "drawing"} => 404
+POST /api/share/create/99 {"kind": "drawing"} => 404
+@viewer POST /api/share/create/1 {"kind": "drawing"} => 403
+@a1 POST /api/share/create/5 {"kind": "drawing"} => 403
+
+# 문자. 2번 주문은 대표 번호가 실패해 예비 번호로 다시 보낸다.
+@guest POST /api/share/send-sms/2 {"token": "qa-estimate-1"} => 401
+@sales POST /api/share/send-sms/2 {"token": "qa-estimate-1"}
+@sales POST /api/share/send-sms/3 {"token": "qa-bundle-1", "to_phone": "010-0000-0001"}
+@freelancer POST /api/share/send-sms/19 {"token": "qa-drawing-2"}
+@freelancer POST /api/share/send-sms/2 {"token": "qa-estimate-1"} => 404
+@sales POST /api/share/send-sms/19 {"token": "qa-drawing-2", "to_phone": "010-0000-0999"}
+@sales POST /api/share/send-sms/25 {"token": "qa-drawing-4"}
+POST /api/share/send-sms/2 {"token": "qa-drawing-1"} => 400
+POST /api/share/send-sms/2 {} => 400
+POST /api/share/send-sms/2 {"token": "qa-estimate-1", "to_phone": "글"} => 400
+POST /api/share/send-sms/23 {"token": "qa-estimate-3"} => 400
+POST /api/share/send-sms/10 {"token": "qa-drawing-over"} => 410
+POST /api/share/send-sms/13 {"token": "qa-drawing-back"} => 410
+POST /api/share/send-sms/16 {"token": "qa-drawing-trash"} => 404
+POST /api/share/send-sms/28 {"token": "qa-drawing-5"} => 409
+POST /api/share/send-sms/999 {"token": "qa-drawing-1"} => 404
+@viewer POST /api/share/send-sms/2 {"token": "qa-estimate-1"} => 403
+@a1 POST /api/share/send-sms/28 {"token": "qa-drawing-5"} => 403
+
+# 알림톡. 1번 주문은 상담 먼저, 2번 주문은 링크 바로.
+@guest POST /api/share/send-alimtalk/2 {"token": "qa-estimate-1"} => 401
+@sales POST /api/share/send-alimtalk/2 {"token": "qa-estimate-1"}
+@sales POST /api/share/send-alimtalk/3 {"token": "qa-bundle-1", "split": true}
+@sales POST /api/share/send-alimtalk/1 {"token": "qa-drawing-1", "consult": false}
+@freelancer POST /api/share/send-alimtalk/21 {"token": "qa-bundle-2"}
+@freelancer POST /api/share/send-alimtalk/20 {"token": "qa-estimate-2"}
+@freelancer POST /api/share/send-alimtalk/2 {"token": "qa-estimate-1"} => 404
+@sales POST /api/share/send-alimtalk/19 {"token": "qa-drawing-2", "to_phone": "010-0000-0999"}
+@sales POST /api/share/send-alimtalk/25 {"token": "qa-drawing-4"}
+POST /api/share/send-alimtalk/2 {"token": "qa-drawing-1"} => 400
+POST /api/share/send-alimtalk/23 {"token": "qa-estimate-3"} => 400
+POST /api/share/send-alimtalk/10 {"token": "qa-drawing-over"} => 410
+POST /api/share/send-alimtalk/16 {"token": "qa-drawing-trash"} => 404
+POST /api/share/send-alimtalk/28 {"token": "qa-drawing-5"} => 409
+POST /api/share/send-alimtalk/999 {"token": "qa-drawing-1"} => 404
+@viewer POST /api/share/send-alimtalk/2 {"token": "qa-estimate-1"} => 403
+@a1 POST /api/share/send-alimtalk/28 {"token": "qa-drawing-5"} => 403
+
+# 회수. 회수한 뒤에는 손님도 못 열고 보내지도 못한다.
+@guest POST /api/share/revoke/2 {} => 401
+@viewer POST /api/share/revoke/2 {} => 403
+@freelancer POST /api/share/revoke/2 {} => 404
+@a1 POST /api/share/revoke/28 {} => 403
+@sales POST /api/share/revoke/2 {}
+@sales POST /api/share/revoke/2 {}
+@freelancer POST /api/share/revoke/19 {}
+POST /api/share/revoke/999 {} => 404
+@guest /s/qa-estimate-1 => 410
+@sales POST /api/share/send-sms/2 {"token": "qa-estimate-1"} => 410
+/api/share/list/1

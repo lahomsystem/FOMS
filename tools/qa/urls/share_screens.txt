@@ -1,0 +1,15 @@
+# 공유 화면. 견적 · 도면 · 묶음과, 열 수 없을 때의 안내 화면을 본다.
+/s/qa-estimate-1 >> body
+/s/qa-estimate-2 >> body
+/s/qa-estimate-5 >> body
+/s/qa-drawing-1 >> body
+/s/qa-drawing-2 >> body
+/s/qa-drawing-4 >> body
+/s/qa-bundle-1 >> body
+/s/qa-bundle-4 >> body
+/s/qa-bundle-7 >> body
+/s/qa-estimate-over >> body
+/s/qa-drawing-over >> body
+/s/qa-bundle-back >> body
+/s/qa-drawing-trash >> body
+/s/qa-nothing >> body

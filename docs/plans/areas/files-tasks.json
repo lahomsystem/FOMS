@@ -467,12 +467,21 @@
     "static/css/orders/foms-share-contract.css"
    ],
    "new_files": [
-    "templates/share/",
+    "templates/share/drawing.html",
+    "templates/share/contract.html",
+    "templates/share/bundle.html",
+    "templates/share/partials/drawing_body.html",
+    "templates/share/partials/contract_body.html",
+    "templates/share/partials/drawing_gallery.html",
+    "frontend/share/entries.json",
     "frontend/share/drawing-page.ts",
     "frontend/share/contract-capture.ts",
     "frontend/share/contract-save.ts",
     "frontend/share/contract-page.ts",
-    "frontend/share/share.css"
+    "frontend/share/css/page.css",
+    "frontend/share/css/contract.css",
+    "frontend/share/css/contract-paper.css",
+    "frontend/share/css/contract-parts.css"
    ],
    "worker": "fixer",
    "model": "sonnet",

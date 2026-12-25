@@ -1,0 +1,96 @@
+# 첨부 올리기 · 고치기 · 차례 바꾸기 · 지우기 · 되살리기 · 바로 올리기. 위에서 아래로 차례대로 돌려야 한다.
+# 새로 올린 첨부의 번호는 25 부터다. 큰 파일과 아이폰 사진은 바로 올리기의 이름과 크기로 본다.
+POST /admin/partners/users/10/toggle form {} => 302
+@guest /api/orders/1/attachments => 302
+
+# 올리기
+@guest POST /api/orders/1/attachments form {"file": "@png", "category": "measurement"} => 401
+@sales POST /api/orders/1/attachments form {"file": "@png", "category": "measurement", "item_index": "1"}
+@installer POST /api/orders/1/attachments form {"file": "@png", "category": "construction"}
+@installer POST /api/orders/8/attachments form {"file": "@png", "category": "as", "as_log_id": "al_1", "sort_order": "3"}
+@freelancer POST /api/orders/2/attachments form {"file": "@png", "category": "measurement"}
+@freelancer POST /api/orders/1/attachments form {"file": "@png", "category": "measurement"} => 404
+@viewer POST /api/orders/1/attachments form {"file": "@png", "category": "measurement"} => 403
+@installer POST /api/orders/1/attachments form {"file": "@png", "category": "drawing"} => 403
+@a1 POST /api/orders/5/attachments form {"file": "@png", "category": "drawing"} => 403
+@sales POST /api/orders/1/attachments form {"file": "@png", "category": "drawing"} => 409
+@sales POST /api/orders/1/attachments form {"file": "@png", "category": "drawing", "ack_drawing_final": "1"}
+@drawer POST /api/orders/1/attachments form {"file": "@png", "category": "drawing"}
+POST /api/orders/1/attachments form {"category": "measurement"} => 400
+POST /api/orders/1/attachments form {"file": "@png", "category": "none"} => 400
+POST /api/orders/6/attachments form {"file": "@png", "category": "measurement"}
+POST /api/orders/99/attachments form {"file": "@png", "category": "measurement"} => 404
+
+# 고치기
+@guest PATCH /api/orders/1/attachments/11 {"item_index": 1} => 401
+@sales PATCH /api/orders/1/attachments/11 {"item_index": 1}
+@sales PATCH /api/orders/1/attachments/11 {"item_index": null}
+@drawer PATCH /api/orders/1/attachments/11 {"item_index": 1} => 403
+@sales PATCH /api/orders/1/attachments/11 {"item_index": "글"} => 400
+@sales PATCH /api/orders/1/attachments/11 {"as_kind": "drawing"} => 400
+@sales PATCH /api/orders/8/attachments/22 {"as_kind": "drawing"}
+@sales PATCH /api/orders/8/attachments/22 {"as_kind": null}
+@viewer PATCH /api/orders/1/attachments/11 {"item_index": 1} => 403
+@freelancer PATCH /api/orders/1/attachments/11 {"item_index": 1} => 404
+@sales PATCH /api/orders/2/attachments/11 {"item_index": 1} => 404
+
+# 차례 바꾸기. 묶음에는 처음 두 장과 방금 올린 한 장(27)이 있다.
+@guest POST /api/orders/8/attachments/reorder {"as_log_id": "al_1", "ids": [23, 22, 27]} => 401
+@sales POST /api/orders/8/attachments/reorder {"as_log_id": "al_1", "ids": [27, 23, 22]}
+@installer POST /api/orders/8/attachments/reorder {"as_log_id": "al_1", "ids": [22, 27, 23]}
+@sales POST /api/orders/8/attachments/reorder {"as_log_id": null, "ids": [24]}
+@sales POST /api/orders/8/attachments/reorder {"as_log_id": "al_1", "ids": [23]} => 400
+@sales POST /api/orders/8/attachments/reorder {"as_log_id": "al_1", "ids": "글"} => 400
+@viewer POST /api/orders/8/attachments/reorder {"as_log_id": "al_1", "ids": [23, 22, 27]} => 403
+@freelancer POST /api/orders/8/attachments/reorder {"as_log_id": "al_1", "ids": [23, 22, 27]} => 404
+
+# 지우기와 되살리기. 15 는 지웠지만 되살릴 수 있고 16 은 파일까지 지웠다.
+@guest DELETE /api/orders/1/attachments/12 => 401
+@viewer DELETE /api/orders/1/attachments/12 => 403
+@drawer DELETE /api/orders/1/attachments/12 => 403
+@freelancer DELETE /api/orders/1/attachments/12 => 404
+@a1 DELETE /api/orders/5/attachments/21 => 403
+@sales DELETE /api/orders/1/attachments/1 => 409
+@sales DELETE /api/orders/1/attachments/12
+@sales DELETE /api/orders/1/attachments/12 => 404
+@drawer DELETE /api/orders/1/attachments/14
+@freelancer DELETE /api/orders/2/attachments/19
+DELETE /api/orders/1/attachments/999 => 404
+@guest POST /api/orders/1/attachments/12/restore {} => 401
+@viewer POST /api/orders/1/attachments/12/restore {} => 403
+@freelancer POST /api/orders/1/attachments/12/restore {} => 404
+@sales POST /api/orders/1/attachments/12/restore {}
+@sales POST /api/orders/1/attachments/12/restore {} => 404
+POST /api/orders/1/attachments/15/restore {}
+POST /api/orders/1/attachments/16/restore {} => 409
+/api/orders/1/attachments?include_deleted=1
+
+# 바로 올리기: 자리 받기 → 끝내기
+@guest POST /api/upload/session {"filename": "a.png", "size": 1000, "folder": "orders/1/attachments", "category": "measurement"} => 401
+@sales POST /api/upload/session {"filename": "a.png", "size": 1000, "folder": "orders/1/attachments", "category": "measurement"}
+@sales POST /api/upload/session {"filename": "IMG_0001.HEIC", "size": 3000000, "folder": "orders/1/attachments", "category": "measurement"}
+@sales POST /api/upload/session {"filename": "a.mp4", "size": 90000000, "folder": "orders/1/attachments", "category": "measurement"}
+@sales POST /api/upload/session {"filename": "a.mp4", "size": 99000000000, "folder": "orders/1/attachments", "category": "measurement"} => 400
+@sales POST /api/upload/session {"filename": "a.exe", "size": 1000, "folder": "orders/1/attachments", "category": "measurement"} => 400
+@sales POST /api/upload/session {"filename": "a.png", "size": 1000, "folder": "elsewhere", "category": "measurement"} => 400
+@sales POST /api/upload/session {} => 400
+@viewer POST /api/upload/session {"filename": "a.png", "size": 1000, "folder": "orders/1/attachments", "category": "measurement"} => 403
+@freelancer POST /api/upload/session {"filename": "a.png", "size": 1000, "folder": "orders/1/attachments", "category": "measurement"} => 404
+@a1 POST /api/upload/session {"filename": "a.png", "size": 1000, "folder": "orders/5/attachments", "category": "drawing"} => 403
+@guest POST /api/upload/session/batch {"files": [{"filename": "a.png", "size": 1000, "client_id": "1"}], "folder": "orders/1/attachments"} => 401
+@sales POST /api/upload/session/batch {"files": [{"filename": "a.png", "size": 1000, "client_id": "1"}, {"filename": "b.jpg", "size": 2000, "client_id": "2"}], "folder": "orders/1/attachments"}
+@sales POST /api/upload/session/batch {"files": [{"filename": "a.png", "size": 1000, "client_id": "1"}, {"filename": "b.exe", "size": 2000, "client_id": "2"}], "folder": "orders/1/attachments"}
+@sales POST /api/upload/session/batch {"files": [], "folder": "orders/1/attachments"} => 400
+@viewer POST /api/upload/session/batch {"files": [{"filename": "a.png", "size": 1000, "client_id": "1"}], "folder": "orders/1/attachments"} => 403
+@guest POST /api/orders/1/attachments/complete {"key": "orders/1/attachments/direct.png", "filename": "direct.png", "category": "measurement", "size": 1000} => 401
+@sales POST /api/orders/1/attachments/complete {"key": "orders/1/attachments/direct.png", "filename": "direct.png", "category": "measurement", "size": 1000}
+@sales POST /api/orders/1/attachments/complete {"key": "orders/1/attachments/direct.png", "filename": "direct.png", "category": "measurement", "size": 1000}
+@drawer POST /api/orders/1/attachments/complete {"key": "orders/1/drawing/direct.pdf", "filename": "direct.pdf", "category": "drawing", "size": 1000}
+@sales POST /api/orders/1/attachments/complete {"key": "orders/1/drawing/direct.pdf", "filename": "direct.pdf", "category": "drawing", "size": 1000} => 409
+@freelancer POST /api/orders/2/attachments/complete {"key": "orders/2/attachments/direct.png", "filename": "direct.png", "category": "measurement", "size": 1000}
+@sales POST /api/orders/1/attachments/complete {"key": "orders/2/attachments/direct.png", "filename": "direct.png", "category": "measurement", "size": 1000} => 400
+@sales POST /api/orders/1/attachments/complete {"key": "orders/1/attachments/nothing.png", "filename": "nothing.png", "category": "measurement", "size": 1000} => 404
+@sales POST /api/orders/1/attachments/complete {} => 400
+@viewer POST /api/orders/1/attachments/complete {"key": "orders/1/attachments/direct.png", "filename": "direct.png", "category": "measurement", "size": 1000} => 403
+@freelancer POST /api/orders/1/attachments/complete {"key": "orders/1/attachments/direct.png", "filename": "direct.png", "category": "measurement", "size": 1000} => 404
+/api/orders/1/attachments

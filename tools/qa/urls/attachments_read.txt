@@ -1,0 +1,35 @@
+# 첨부 목록과 파일 찾기. 앞의 `@` 는 로그인할 사람이고 없으면 관리자다. 첫 줄에서 guest 계정을 꺼 로그인을 푼다.
+POST /admin/partners/users/10/toggle form {} => 302
+@guest /api/orders/1/attachments => 302
+@guest /api/search?q=png => 302
+/api/orders/1/attachments
+@manager /api/orders/1/attachments
+@sales /api/orders/1/attachments
+@installer /api/orders/1/attachments
+@viewer /api/orders/1/attachments
+@freelancer /api/orders/2/attachments
+@freelancer /api/orders/1/attachments => 404
+@a1 /api/orders/5/attachments => 403
+/api/orders/3/attachments
+/api/orders/4/attachments
+/api/orders/8/attachments?category=as
+/api/orders/8/attachments?as_log_id=al_1
+/api/orders/6/attachments
+/api/orders/99/attachments => 404
+/api/orders/1/attachments?include_deleted=1
+@manager /api/orders/1/attachments?include_deleted=1 => 403
+@viewer /api/orders/1/attachments?include_deleted=1 => 403
+/api/orders/1/attachments?include_superseded=1&category=drawing
+/api/orders/1/attachments?category=drawing
+/api/orders/1/attachments?category=measurement&item_index=0
+/api/orders/1/attachments?category=none => 400
+
+/api/search?q=png
+/api/search
+/api/search?q=d1&category=drawing&file_type=image
+/api/search?order_id=1&page=2&per_page=3
+/api/search?q=%EC%97%86%EB%8A%94%ED%8C%8C%EC%9D%BC
+@sales /api/search?q=memo
+@freelancer /api/search?q=png => 403
+@a1 /api/search?q=png => 403
+/api/search?page=x&per_page=9999

@@ -203,7 +203,7 @@ def api_share_history_page(snapshot_id: int):
                 'kind': row.kind, 'source': row.source, 'viewed_at': viewed_at},
     )
     return render_template(
-        'orders/share_estimate_view.html',
+        'share/contract.html',
         snap=row.snapshot,
         # 이 값이 있을 때만 템플릿이 열람 기록 머리줄을 그린다. 고객 화면은 넘기지 않는다.
         history_meta={

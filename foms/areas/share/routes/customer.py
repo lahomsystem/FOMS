@@ -102,7 +102,7 @@ def view_shared_order(token: str):
             return error_page(MSG_UNAVAILABLE, 503)
     if row.kind == 'estimate':
         _count_view(row, order, snapshot, source)
-        return render_template('orders/share_estimate_view.html', snap=snapshot)
+        return render_template('share/contract.html', snap=snapshot)
     return _drawing_page(token, row, order, snapshot, source)
 
 
@@ -120,7 +120,7 @@ def _drawing_page(token: str, row: OrderShareToken, order: Order, snapshot: dict
 
     _count_view(row, order, snapshot, source)
     return render_template(
-        'orders/share_bundle_view.html' if row.kind == 'bundle' else 'orders/share_view.html',
+        'share/bundle.html' if row.kind == 'bundle' else 'share/drawing.html',
         share_kind=row.kind,
         snap=snapshot,
         drawing_preview_cards=links.cards,

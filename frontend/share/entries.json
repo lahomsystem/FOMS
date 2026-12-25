@@ -1,0 +1,4 @@
+{
+  "screens": { "share-contract": "contract-page.ts", "share-drawing": "drawing-page.ts" },
+  "styles": { "share-contract.css": "css/contract.css", "share-page.css": "css/page.css" }
+}

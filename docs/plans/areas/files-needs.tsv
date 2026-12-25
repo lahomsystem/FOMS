@@ -16,3 +16,4 @@ foms.platform.area_switch: 템플릿에서 이 요청이 새 코드인지 묻기
 구역 스위치를 요청 밖에서 묻기	워커가 한 번 돌 때 새 코드를 부를지 묻는다. 있으면 R12-w1 을 배포가 아니라 스위치로 되돌릴 수 있다	files · attachments · share 의 워커 함수 열	상담 AI 구역(11)이 같은 것을 청했다. area_switch.uses_new 는 요청 안에서만 된다
 frontend/shell: 글 복사 · 파일로 받기 · 큰 사진 보기	고객 화면과 직원 창이 쓰는 복사(옛 브라우저 길까지) · 내려받기 · 큰 사진 보기	share: frontend/share	static/js/foms/lightbox.js · static/js/orders/share-contract.js 의 copyText · legacyCopy. 지금 frontend/shell 에는 dates · html · overlay-fab · shared-scripts · start 뿐이다
 foms.core.company: 브랜드마다 대표번호 칸	담당자 연락처가 없을 때 알림톡과 문자에 넣는 번호를 회사 설정에서 읽는다	share: service/send_variables(지금은 두 줄에 noqa 까닭을 적고 번호를 그대로 둔다)	foms/services/orders/share_send_variables.py 의 _REGIONAL_CONTACT_PHONE_DEFAULTS
+foms.core.company: 브랜드마다 계약서 로고와 인감 그림 칸	계약서 화면이 회사 로고와 인감을 회사 설정에서 읽는다	share: templates/share/partials/contract_body.html(지금은 네 줄에 noqa 까닭을 적고 그대로 둔다)	templates/orders/partials 의 계약서 조각. Brand 에는 code · label · channel_id · open_hours · logo 뿐이다
