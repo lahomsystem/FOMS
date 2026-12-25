@@ -324,6 +324,19 @@ def test_send_trouble_is_recorded_the_same(client, both, monkeypatch, sent):
     assert [call for call in sent if call != "push"] == [("failure", "admin_ask", "send_exception")] * 2
 
 
+def test_trouble_before_sending_leaves_no_failure(client, both, monkeypatch, sent):
+    """보내기를 시작하기 전에 난 DB 오류는 '보내지 못함' 으로 적지 않는다."""
+    login_new_user(client, "qa_save", "ADMIN")
+
+    def _broken(*_args, **_kwargs):
+        raise SQLAlchemyError("시험")
+
+    monkeypatch.setattr(ras, "latest_bundle_state", _broken)
+    answers, _left = both(SEND, "/api/regional-share/{id}/send", ({}, {}))
+    assert answers[0][0] == 500
+    assert [call for call in sent if call != "push"] == []
+
+
 @pytest.mark.parametrize("asked", [True, False])
 def test_dismiss_is_the_same(client, both, sent, asked):
     login_new_user(client, "qa_save", "ADMIN")
