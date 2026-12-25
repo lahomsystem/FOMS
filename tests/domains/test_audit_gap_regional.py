@@ -21,8 +21,8 @@
 import pytest
 
 from db import db_session
-from foms.api.orders.regional import REGIONAL_ALLOWED_FIELDS
 from models import Order, OrderEvent, OrderFieldChange, SecurityLog
+from tests.support.regional_paths import REGIONAL_ALLOWED_FIELDS
 from tests.support.session_login import login_new_user as _login
 from tests.support.order_queries import field_change_ledger as _ledger
 

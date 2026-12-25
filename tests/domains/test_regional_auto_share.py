@@ -345,12 +345,17 @@ def test_retransfer_after_sent_asks_instead_of_auto_send(enqueued, pushed):
 
 
 # ── 결함 (8) · 가벼운 것 ────────────────────────────────────────────────────
-def test_dashboard_passes_only_rendered_sections():
-    import pathlib
-    src = (pathlib.Path(__file__).resolve().parents[2] / "foms/web/measurement/dashboard.py").read_text(encoding="utf-8")
-    assert "build_share_status(db, share_orders, current_user)" in src
-    assert "build_share_status(db, all_regional_orders" not in src
-    assert "(*pending_orders, *shipping_alerts, *scheduled_orders)" in src
+def test_dashboard_passes_only_rendered_sections(client, monkeypatch):
+    """보냄 표시를 그리는 진행 중 · 상차 예정 · 설치 예정 주문만 그 차례로 넘긴다. 완료 · AS 주문은 빠진다."""
+    made = {status: _mk_order(status=status, **more).id for status, more in (
+        ("SCHEDULED", {}), ("COMPLETED", {}), ("AS_RECEIVED", {}), ("AS_COMPLETED", {}), ("MEASURED", {}),
+        ("SHIPPED_PENDING", {"measurement_completed": True, "shipping_scheduled_date": "2099-01-02"}))}
+    uid = _login(client, "ADMIN")
+    seen: list[tuple] = []
+    monkeypatch.setattr(ras, "build_share_status",
+                        lambda db, orders, user: seen.append(([o.id for o in orders], user.id)) or {})
+    assert client.get("/regional_dashboard").status_code == 200
+    assert seen == [([made["MEASURED"], made["SHIPPED_PENDING"], made["SCHEDULED"]], uid)]
 
 
 def test_phone_tail_prefers_event_payload(app):

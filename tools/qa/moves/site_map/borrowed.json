@@ -1,0 +1,3 @@
+{
+ "foms.api.erp_map._get_address_converter": "실측 구역의 주소 좌표 변환기다(needs 표의 address_converter). 공용 틀에 foms.core.address_converter 문이 생기면 그 문의 get_address_converter 로 바꾸고 이 줄을 지운다"
+}

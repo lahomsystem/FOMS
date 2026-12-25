@@ -1,0 +1,32 @@
+# 지도 화면에서 누르는 장면. tools/qa/fixtures/site_map.py 자료와 함께 쓴다.
+#   python -X utf8 tools/qa/compare_area.py site_map <새 코드 폴더> screens --here 3
+# 바깥 지도는 막혀 있어서 서버가 만든 지도로 그린 모습이 나온다. 주소를 저장하는 단추는 누르지 않는다.
+
+# 화면 열기: 계정마다
+/map_view
+@accounting /map_view
+@cs_manager /map_view
+@sales /map_view
+@production /map_view
+@installer /map_view
+@viewer /map_view
+@measurer /map_view
+
+# 실측 · AS · 출고 · 전체 지도
+/map_view?dashboard=measurement&date=2026-12-16
+/map_view?dashboard=measurement&date=2026-12-18
+/map_view?dashboard=measurement&date=2030-01-01
+@measurer /map_view?dashboard=measurement&date=2026-12-16&mine=1
+/map_view?dashboard=as
+/map_view?dashboard=as&bucket=pending
+/map_view?dashboard=shipment&date=2026-12-24
+/map_view?date=2026-12-16
+
+# 주문 고르기 · 자세히 닫기 · 주소 고치는 창 열고 닫기
+/map_view?dashboard=measurement&date=2026-12-16 >> #order-list-content [data-order-id]
+/map_view?dashboard=measurement&date=2026-12-16 >> #order-list-content .btn-edit-address
+/map_view?dashboard=measurement&date=2026-12-16 >> #order-list-content .btn-edit-address >> #mapAddressSearchModal .btn-close
+/map_view?dashboard=as >> #order-list-content [data-order-id]
+/map_view?dashboard=as >> #order-list-content .btn-edit-address
+/map_view?dashboard=shipment&date=2026-12-24 >> #order-list-content [data-order-id]
+/map_view >> #order-list-content [data-order-id]

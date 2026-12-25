@@ -1,0 +1,18 @@
+# 지방 · 자가실측 · 수도권 주문판의 시험. 옛 코드로 한 번, 새 코드로 한 번 돌린다(tools/qa/area_tests.py).
+tests/domains/test_regional_*.py
+tests/domains/test_audit_gap_regional.py
+tests/domains/test_audit_gap_ghost_rows.py
+tests/domains/test_audit_gap_edit_form.py
+tests/domains/test_self_measurement_cs_bucket.py
+tests/domains/test_order_audit_structured_writes.py
+tests/domains/test_orders_boundary_contract.py
+tests/domains/test_measurement_drawing_transfer_button.py
+tests/domains/test_measurement_search_xss.py
+tests/domains/test_cs_complete_from_measure_board.py
+tests/domains/test_confirm_drawing_gate_screens.py
+tests/domains/test_state_controls.py
+tests/domains/test_admin_override_ui.py
+tests/domains/test_dashboard_cap_disclosure.py
+tests/domains/test_partner_filter_all_tabs.py
+tests/domains/test_erp_template_filters.py
+tests/postgres/test_data_measurement.py

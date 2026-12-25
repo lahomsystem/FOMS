@@ -36,14 +36,25 @@
         "foms/web/measurement/dashboard.py:_fetch_legacy_dashboard_orders"
       ]
     },
-    "foms/areas/regional/routes/page.py": {
-      "about": "지방 주문판과 자가실측 주문판 화면의 주소.",
+    "foms/areas/regional/service/boards.py": {
+      "about": "지방 · 자가실측 주문판에 올린 주문을 칸마다 나누고 줄을 세운다.",
       "from": [
         "foms/web/measurement/dashboard.py:_REGIONAL_REGION_ORDER",
         "foms/web/measurement/dashboard.py:_regional_region_index",
-        "foms/web/measurement/dashboard.py:_drawing_workbench_ids",
+        "foms/web/measurement/dashboard.py:_drawing_workbench_ids"
+      ]
+    },
+    "foms/areas/regional/routes/page.py": {
+      "about": "지방 주문판과 자가실측 주문판 화면의 주소.",
+      "from": [
         "foms/web/measurement/dashboard.py:regional_dashboard",
         "foms/web/measurement/dashboard.py:self_measurement_dashboard"
+      ]
+    },
+    "foms/areas/regional/service/memo.py": {
+      "about": "지방 주문 메모를 고치고 기록을 남긴다.",
+      "from": [
+        "foms/api/orders/regional.py:REGIONAL_MEMO_EVENT"
       ]
     },
     "foms/areas/regional/routes/status.py": {
@@ -52,7 +63,6 @@
         "foms/api/orders/regional.py:REGIONAL_ALLOWED_FIELDS",
         "foms/api/orders/regional.py:_REGIONAL_ALLOWED",
         "foms/api/orders/regional.py:REGIONAL_POLICY_ID",
-        "foms/api/orders/regional.py:REGIONAL_MEMO_EVENT",
         "foms/api/orders/regional.py:_MEMO_MAX",
         "foms/api/orders/regional.py:_MEMO_AUDIT_MAX",
         "foms/api/orders/regional.py:_coerce_checklist_bool",
@@ -83,7 +93,13 @@
   "keep_calling": {
     "db:get_db": "foms.core.db:get_db",
     "foms.web.auth:login_required": "foms.core.auth:login_required",
-    "foms.web.auth:log_access": "foms.core.auth:log_access"
+    "foms.web.auth:log_access": "foms.core.auth:log_access",
+    "foms.web.auth:get_user_by_id": "foms.core.auth:get_user_by_id",
+    "foms.web.auth:role_required": "foms.core.auth:role_required",
+    "foms.api.drawing.erp_orders_drawing:log_access": "foms.core.auth:log_access",
+    "foms.web.measurement.dashboard:logger": "foms.areas.regional.queries.orders:logger",
+    "foms.api.orders.regional:logger": "foms.areas.regional.routes.status:logger",
+    "foms.api.regional_share:logger": "foms.areas.regional.routes.share:logger"
   },
   "lift_imports": true,
   "drop_decorators": [

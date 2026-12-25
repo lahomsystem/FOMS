@@ -15,3 +15,4 @@ move_script: 템플릿 안 스크립트	templates/x.html 의 N번째 script 덩�
 move_code: 앞 표가 옮긴 이름	같은 옛 파일을 두 표가 나눠 가질 때 뒤 표가 앞 표의 새 자리를 부르게 한다	큰 옛 파일을 작업 둘로 나누는 구역 모두	지금은 keep_calling 이 import 만 바꾼다. 그래서 표를 스위치마다 하나로 합쳤다
 tools/qa/areas.py AREAS	새 폴더 줄 넷(measure · regional · site_map · measure_form)	feature_list · feature_match	completion · settlement 줄
 fixture: 바깥 막기	준비물 서버가 카카오 주소 · 길 찾기 요청을 막고 적어 둔 답을 돌려준다(api/address.py 는 변환기를 안 거친다)	견주기 전부	tests/support/geocode_stubs.install_fake_converter · compare_server.py effects.jsonl
+geocode_order_now	주문 하나의 좌표를 그 자리에서 찾아 저장한다(대기열이 안 될 때)	site_map service/geocode_queue.py (지금은 같은 차례를 구역 안에 다시 적었다)	foms/services/jobs/tasks.py geocode_order_address

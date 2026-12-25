@@ -1,0 +1,18 @@
+"""지방 · 자가실측 · 수도권 주문판에서 견줄 것. 보는 곳은 `area_profiles.py` 맨 위에 있다. 옛 코드를 지울 때 함께 지운다."""
+from __future__ import annotations
+
+from tools.qa.area_profiles import NEW_YEAR, ApiRun, AreaProfile, ScreenRun
+
+PROFILE = AreaProfile(
+    page="/regional_dashboard",
+    root=".regional-dashboard, .self-measurement-dashboard, .metropolitan-dashboard",
+    fixture="regional",
+    tests="regional.txt",
+    api=(
+        ApiRun("read", "regional_read.txt"),
+        ApiRun("read-new-year", "regional_read.txt", NEW_YEAR),
+        ApiRun("read-pg", "regional_read.txt", NEW_YEAR, pg=True),
+        ApiRun("read-phone", "regional_read.txt", phone=True),
+        ApiRun("write", "regional_write.txt"),
+        ApiRun("write-pg", "regional_write.txt", pg=True)),
+    screens=(ScreenRun("main", "regional_screens.txt"),))
