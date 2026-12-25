@@ -282,6 +282,18 @@ def test_margin_at_the_limit(kind: str, off: int) -> None:
     assert (was and (was.data, was.width, was.height)) == (now and (now.data, now.width, now.height))
 
 
+@pytest.mark.parametrize("save", [{}, {"transparency": 0}])
+def test_margin_of_indexed_colors(save: dict[str, Any]) -> None:
+    """색 번호로 적은 PNG 도 자른다. 투명한 색을 정해 두었는지와 상관없다."""
+    image = Image.new("P", (120, 80), 0)
+    image.putpalette([255, 255, 255, 9, 9, 9])
+    image.paste(1, (20, 20, 80, 60))
+    out = io.BytesIO()
+    image.save(out, format="PNG", **save)
+    was, now = (one.trim_uniform_margins(out.getvalue(), ext=".png") for one in (old_trim, new_trim))
+    assert (now.width, now.height) == (60, 40) and was.data == now.data
+
+
 @pytest.mark.parametrize("kwargs", [{}, {"json": {}}, {"json": {"key": ""}}, {"json": {"key": 5}}, {"json": {"key": None}},
                                     {"json": []}, {"json": ["글"]}, {"json": "글"}, {"data": "{", "content_type": "application/json"}])
 def test_import_wrong_body(ask: Any, kwargs: dict[str, Any]) -> None:

@@ -34,5 +34,9 @@
  "foms/api/erp_orders_blueprint.py:api_delete_blueprint": {
   "why": "조회를 queries 로 옮겼다",
   "test": "tests/areas/drawing_detail/test_same_blueprint.py::test_replacing_and_deleting_are_the_same"
+ },
+ "foms/web/drawing/workbench.py:_collect_order_change_events": {
+  "why": "함수의 글자는 그대로이고, 부르는 두 함수(바뀐 줄을 사람 말로 바꾸기 · 한 줄로 줄이기)가 drawing_base 구역의 다시 쓴 것으로 바뀌었다",
+  "test": "tests/areas/drawing_detail/test_same_page.py::test_every_scene_is_the_same_for_everyone"
  }
 }

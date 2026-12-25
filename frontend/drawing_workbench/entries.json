@@ -1,0 +1,5 @@
+{
+  "shared": {
+    "drawing-workbench-board": "list/board-main.ts"
+  }
+}

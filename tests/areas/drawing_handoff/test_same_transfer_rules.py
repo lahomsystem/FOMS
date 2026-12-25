@@ -18,7 +18,11 @@ import foms.areas.drawing_handoff.service.transfer_hotfix as new_hotfix
 import foms.areas.drawing_handoff.service.transfer_job as new_job
 import foms.areas.drawing_handoff.service.transfer_plan as new_plan
 import foms.services.orders.drawing_transfer_plan as old_plan
+from db import db_session
+from foms.areas.drawing_handoff.queries.transfer import add_drawing_attachments
 from foms.services.notifications import remake_notice
+from foms.services.notifications.drawing_notice_target import ADMIN_HANDLED_MANAGER_KEYWORD
+from models import OrderAttachment
 from tests.areas.drawing_handoff.transfer_sides import crew, drawn_order, sheets, transfer  # noqa: F401 — 준비물
 from tests.support.drawing_fix_transfer_seed import key, put_mark, seed_pending
 
@@ -149,3 +153,31 @@ def test_factory_work_left_on_earlier_stage(transfer: Any, crew: Any, stage: str
     put_mark(oid, key(oid, "s0"), "edge", "DONE", name="김철수", sheet_id="s0")
     seen = transfer.send(crew.drawer, oid, {"files": sheets(oid, "s0"), "mode": "APPEND", "sheet_factories": "글자"})
     assert seen["answer"][0][0] == 200, seen["answer"]
+
+
+@pytest.mark.parametrize("filename", [None, "", "  ", " 도면.png ", "가" * 300 + ".png", "도면.pdf"])
+def test_drawings_become_attachments(transfer: Any, crew: Any, filename: str | None) -> None:
+    oid = drawn_order("PENDING", crew.drawer)
+    db_session.add(OrderAttachment(
+        order_id=oid, filename="사진.png", file_type="image", category="photo", storage_key="둘/사진.png", file_size=3))
+    db_session.commit()
+    files = [{"key": " 하나/둘/셋.png ", "filename": filename}, {"key": "둘/사진.png"}, {"key": "하나/둘/셋.png", "filename": "또.png"}]
+
+    def old_side() -> None:
+        old._register_transfer_drawing_files(
+            db_session, {}, oid, crew.drawer.id, new_files=files, old_files=[], updated_files=files, now_str="")
+        db_session.commit()
+
+    def new_side() -> None:
+        add_drawing_attachments(db_session, oid, crew.drawer.id, files)
+        db_session.commit()
+
+    lines = transfer.compare(old_side, new_side)["tables"]["order_attachments"]
+    assert [line["category"] for line in lines if line["order_id"] == oid] == ["drawing", "drawing"]
+
+
+@pytest.mark.parametrize("stage", ["DRAWING", "PRODUCTION"])
+def test_order_the_admins_handle(transfer: Any, crew: Any, stage: str) -> None:
+    oid = drawn_order("CONFIRMED", crew.drawer, stage=stage, extra={"parties": {"manager": {"name": ADMIN_HANDLED_MANAGER_KEYWORD}}})
+    seen = transfer.send(crew.drawer, oid, {"files": sheets(oid, "s0"), "note": "고침", "mode": "APPEND"})
+    assert "ADMIN" in [n["target_role"] for n in seen["tables"]["notifications"]]

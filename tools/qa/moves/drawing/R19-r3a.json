@@ -1,7 +1,7 @@
 {
  "moves": {
   "frontend/drawing_workbench/list/board-actions.ts": {
-   "about": "도면 작업판 목록 — workbench-board-actions.",
+   "about": "날짜 판에서 누르고 적는 일.",
    "from": [
     "static/js/drawing/workbench-board-actions.js:D",
     "static/js/drawing/workbench-board-actions.js:R",
@@ -18,7 +18,7 @@
    ]
   },
   "frontend/drawing_workbench/list/board-as-search.ts": {
-   "about": "도면 작업판 목록 — workbench-board-as-search.",
+   "about": "판에 없는 지난 주문을 찾는다.",
    "from": [
     "static/js/drawing/workbench-board-as-search.js:ROOT_SEL",
     "static/js/drawing/workbench-board-as-search.js:API",
@@ -36,37 +36,20 @@
    ]
   },
   "frontend/drawing_workbench/list/board-data.ts": {
-   "about": "도면 작업판 목록 — workbench-board-data.",
+   "about": "날짜 판의 셈.",
    "from": [
-    "static/js/drawing/workbench-board-data.js:ORDER",
-    "static/js/drawing/workbench-board-data.js:ST",
-    "static/js/drawing/workbench-board-data.js:NEXT",
-    "static/js/drawing/workbench-board-data.js:MSG",
-    "static/js/drawing/workbench-board-data.js:LATE_ST",
-    "static/js/drawing/workbench-board-data.js:WD",
     "static/js/drawing/workbench-board-data.js:STORE_KEY",
-    "static/js/drawing/workbench-board-data.js:colOf",
-    "static/js/drawing/workbench-board-data.js:colRows",
-    "static/js/drawing/workbench-board-data.js:isDone",
     "static/js/drawing/workbench-board-data.js:safeJsonParse",
-    "static/js/drawing/workbench-board-data.js:pad",
-    "static/js/drawing/workbench-board-data.js:iso",
-    "static/js/drawing/workbench-board-data.js:parse",
-    "static/js/drawing/workbench-board-data.js:md",
-    "static/js/drawing/workbench-board-data.js:diff",
-    "static/js/drawing/workbench-board-data.js:addDays",
-    "static/js/drawing/workbench-board-data.js:prepare",
     "static/js/drawing/workbench-board-data.js:defaultState",
     "static/js/drawing/workbench-board-data.js:loadState",
     "static/js/drawing/workbench-board-data.js:saveState",
     "static/js/drawing/workbench-board-data.js:firstDay",
     "static/js/drawing/workbench-board-data.js:compute",
-    "static/js/drawing/workbench-board-data.js:sortRows",
     "static/js/drawing/workbench-board-data.js:pickList"
    ]
   },
   "frontend/drawing_workbench/list/board-render.ts": {
-   "about": "도면 작업판 목록 — workbench-board-render.",
+   "about": "날짜 판을 그린다.",
    "from": [
     "static/js/drawing/workbench-board-render.js:D",
     "static/js/drawing/workbench-board-render.js:esc",
@@ -88,6 +71,28 @@
     "static/js/drawing/workbench-board-render.js:paneHtml",
     "static/js/drawing/workbench-board-render.js:setPressed",
     "static/js/drawing/workbench-board-render.js:render"
+   ]
+  },
+  "frontend/drawing_workbench/list/board-row.ts": {
+   "about": "날짜 판의 줄과 글, 날짜.",
+   "from": [
+    "static/js/drawing/workbench-board-data.js:ORDER",
+    "static/js/drawing/workbench-board-data.js:ST",
+    "static/js/drawing/workbench-board-data.js:NEXT",
+    "static/js/drawing/workbench-board-data.js:MSG",
+    "static/js/drawing/workbench-board-data.js:LATE_ST",
+    "static/js/drawing/workbench-board-data.js:WD",
+    "static/js/drawing/workbench-board-data.js:colOf",
+    "static/js/drawing/workbench-board-data.js:colRows",
+    "static/js/drawing/workbench-board-data.js:isDone",
+    "static/js/drawing/workbench-board-data.js:pad",
+    "static/js/drawing/workbench-board-data.js:iso",
+    "static/js/drawing/workbench-board-data.js:parse",
+    "static/js/drawing/workbench-board-data.js:md",
+    "static/js/drawing/workbench-board-data.js:diff",
+    "static/js/drawing/workbench-board-data.js:addDays",
+    "static/js/drawing/workbench-board-data.js:prepare",
+    "static/js/drawing/workbench-board-data.js:sortRows"
    ]
   }
  }

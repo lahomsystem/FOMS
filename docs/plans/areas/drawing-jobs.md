@@ -16,6 +16,7 @@
 - 놓친 자리 메움: 올릴 권한 없음(Forbidden), 전달 기록 없는 전달 상태. 바꿔도 같은 자리: detail_buttons:36(관리자는 늘 전달할 수 있다)
 - 옛 시험 두 갈래 1913개씩 모두 통과(옛 1050초 · 새 1041초). test_same_rules.py 더함. 올리기(bp) 틀린 사본은 시험을 고친 뒤 다시 돌린다
 - 틀린 사본은 bash /tmp/r19-d1-w.sh 로 다시 돌림(bp · bt · p1~p3)
+- moved_same 통과, by_hand 10줄. 남은 것: 틀린 사본 결과 보기, 두 갈래 고친 시험, 보고
 
 ## 작업 d1 — 작업실 상세 화면 주소와 도면 한 장 주소 나누기(서버)
 사본: `git clone -q --shared -b clean/drawing /home/user/FOMS /tmp/r19-d1`. npm 은 필요 없다.
@@ -51,6 +52,9 @@
 
 # r3a 메모
 - 표를 R19-r3a.json 으로 떼고 도구로 옮김. 다음: 타입, entries.json(shared: drawing-workbench-board), 시험, by_hand.
+- 네 파일 + board-main.ts + entries.json(shared) 손으로 정리함. 다음: tsc, 시험, by_hand, clean_area, moved_same, build, 틀린 사본
+- 시험 세 개 씀(tests/frontend/drawing_workbench/board-*). 돌려 보며 고치는 중. 옛 결함: 다음 주 토일은 주말 칸과 '다음 주 뒤' 칸에 함께 셈
+- board-row.ts 로 나눔, 시험 115개 초록. 남음: by_hand 확인, clean_area, build, 틀린 사본(/tmp/r3a-wrong.json), 최종 재확인, 보고
 
 ## 작업 r3a — 작업실 목록의 보드 스크립트 네 개 옮기기(화면)
 사본: `git clone -q --shared -b clean/drawing /home/user/FOMS /tmp/r19-r3a`, `node_modules` 는 `/home/user/FOMS/node_modules` 를 링크로 건다(옮길 때 빼니 커밋 대상이 아니다).
