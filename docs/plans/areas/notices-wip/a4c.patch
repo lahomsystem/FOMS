@@ -358,7 +358,7 @@ index 000000000..d98bad158
 +}
 diff --git a/frontend/alerts/pc_bell_main.ts b/frontend/alerts/pc_bell_main.ts
 new file mode 100644
-index 000000000..e879dd332
+index 000000000..6be2819ee
 --- /dev/null
 +++ b/frontend/alerts/pc_bell_main.ts
 @@ -0,0 +1,16 @@
@@ -375,9 +375,9 @@ index 000000000..e879dd332
 +  notificationPanelOpen: false,
 +  loadNotificationBadge, loadNotifications, toggleNotificationPanel, handleNotificationClick, markAllNotificationsRead,
 +});
-+document.body.addEventListener('click', onItemClick);
-+document.addEventListener('DOMContentLoaded', subscribeBadge);
-+document.addEventListener('click', onOutsideClick);
++document.body.addEventListener('click', onItemClick); // perf-ok: 문서마다 한 번만 실린다
++document.addEventListener('DOMContentLoaded', subscribeBadge); // perf-ok: 문서마다 한 번만 실린다
++document.addEventListener('click', onOutsideClick); // perf-ok: 문서마다 한 번만 실린다
 diff --git a/frontend/alerts/send.ts b/frontend/alerts/send.ts
 new file mode 100644
 index 000000000..b99f5bf64
@@ -1198,11 +1198,39 @@ index 000000000..25ccca410
 +}
 diff --git a/tools/qa/moves/notices/R8-a4-send.by_hand.json b/tools/qa/moves/notices/R8-a4-send.by_hand.json
 new file mode 100644
-index 000000000..7a6e1a44d
+index 000000000..ea771ce5d
 --- /dev/null
 +++ b/tools/qa/moves/notices/R8-a4-send.by_hand.json
-@@ -0,0 +1,70 @@
+@@ -0,0 +1,98 @@
 +{
++  "templates/admin/notifications_send.html": {
++    "why": "안에 적혀 있던 스크립트와 표 스크립트를 dist/alerts-send.js 하나로 싣고, 주석을 지금 코드에 맞춰 고쳤다. 화면 태그와 글자는 그대로다.",
++    "test": "tests/frontend/alerts/send.test.ts::직원마다 한 줄씩 그리고, 못 받는 사람은 색으로 알린다"
++  },
++  "templates/admin/notifications_send.html#1:form": {
++    "why": "document.getElementById 를 짧은 이름 find 로 부른다.",
++    "test": "tests/frontend/alerts/send.test.ts::모두에게 보내면 적은 것을 비우고 서버가 준 글을 보인다"
++  },
++  "templates/admin/notifications_send.html#1:teamWrap": {
++    "why": "document.getElementById 를 짧은 이름 find 로 부른다.",
++    "test": "tests/frontend/alerts/send.test.ts::모두에게 보내면 적은 것을 비우고 서버가 준 글을 보인다"
++  },
++  "templates/admin/notifications_send.html#1:userWrap": {
++    "why": "document.getElementById 를 짧은 이름 find 로 부른다.",
++    "test": "tests/frontend/alerts/send.test.ts::모두에게 보내면 적은 것을 비우고 서버가 준 글을 보인다"
++  },
++  "templates/admin/notifications_send.html#1:userSelect": {
++    "why": "document.getElementById 를 짧은 이름 find 로 부른다.",
++    "test": "tests/frontend/alerts/send.test.ts::모두에게 보내면 적은 것을 비우고 서버가 준 글을 보인다"
++  },
++  "templates/admin/notifications_send.html#1:resultDiv": {
++    "why": "document.getElementById 를 짧은 이름 find 로 부른다.",
++    "test": "tests/frontend/alerts/send.test.ts::모두에게 보내면 적은 것을 비우고 서버가 준 글을 보인다"
++  },
++  "templates/admin/notifications_send.html#1:sendBtn": {
++    "why": "document.getElementById 를 짧은 이름 find 로 부른다.",
++    "test": "tests/frontend/alerts/send.test.ts::모두에게 보내면 적은 것을 비우고 서버가 준 글을 보인다"
++  },
 +  "templates/admin/notifications_send.html#1:loadUsers": {
 +    "why": "고르는 칸 한 줄 만들기를 userOption 으로 뗐다.",
 +    "test": "tests/frontend/alerts/send.test.ts::못 받으면 다시 고를 때 또 묻는다"
