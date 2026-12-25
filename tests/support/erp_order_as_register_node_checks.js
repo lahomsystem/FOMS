@@ -4,7 +4,7 @@
  * 고치던 것이 없는 화면은 접수한 뒤 저장하지 않고 최신 내용을 다시 읽는다. 고치던 것이 있으면 이어서 저장하되, 그사이 다른
  * 직원이 고쳤으면 덮어쓸지 묻는다. 접수 단추를 진짜로 눌러 본다(erp_order_page_sandbox.js).
  */
-const { NAME, assertEq, browserWithUnsavedName, makeServer, openOrder } = require("./erp_order_page_sandbox.js");
+const { NAME, assertEq, browserWithUnsavedName, fakeElement, makeServer, openOrder } = require("./erp_order_page_sandbox.js");
 
 const CONFLICT = "다른 사용자가 이 주문을 먼저 수정했습니다.";
 const colleagueEdits = (server) => server.edit((sd) => { sd.parties.customer.name = "다른직원이고친이름"; });
@@ -151,6 +151,19 @@ async function scenarioWaitingWorkSurvivesAsRegister() {
     assertEq(again.asked, [CONFLICT], "접수가 주문을 바꿨으니, 이어쓴 것을 저장할 때는 덮어쓸지 묻는다");
 }
 
+/** 끝난 AS 를 다시 접수하면 열린 AS 다. 화면을 그릴 때 적힌 '완료'가 남으면 새로 고칠 때까지 'AS 완료'로 보인다. */
+async function scenarioRegisteringAfterCompletedAs() {
+    for (const typed of [false, true]) {
+        const page = await openOrder();
+        const stage = page.elements["erp-workflow-stage"];
+        Object.assign(stage.dataset, { erpAsActive: "1", erpAsLabel: "완료" });
+        const badge = page.elements["[data-erp-as-status].badge, .erp-mobile-stage-row__as"] = fakeElement("badge", { textContent: "AS: 완료" });
+        if (typed) await page.edit("erp-notes", "접수하며 쓴 비고");
+        await page.registerAs();
+        assertEq([stage.dataset.erpAsLabel, stage.title.split(" · ")[0], badge.textContent], ["접수", "AS 접수 중", "AS: 접수"], "단계 칸과 배지가 새 접수로 보인다");
+    }
+}
+
 /** 저장이 서버를 다녀오는 동안 쓴 글은 그 저장에 실리지 않았다. '저장된 것'으로 여기면 접수 뒤에 화면에서도 지워진다. */
 async function scenarioTypingWhileSaving() {
     const [server, browser] = [makeServer(), new Map()];
@@ -184,5 +197,6 @@ async function scenarioTypingWhileSaving() {
     await scenarioWhatRegisteringChangedStays();
     await scenarioRegisteringAgainAfterPush();
     await scenarioWaitingWorkSurvivesAsRegister();
+    await scenarioRegisteringAfterCompletedAs();
     console.log("ok");
 })().catch((error) => { console.error(error); process.exit(1); });

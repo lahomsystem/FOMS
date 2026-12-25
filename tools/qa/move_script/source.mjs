@@ -1,5 +1,6 @@
 /** 옛 파일의 원문에서 자리를 찾는다. 견줄 때 쓰는 나무는 꼴을 맞추느라 바뀌어 있어서, 여기서는 원문을 그대로 읽은 나무를 쓴다. */
 import { parseSync } from 'vite';
+import { readEdits } from './reads.mjs';
 import { walk } from '../same_script/tree.mjs';
 
 const HOLDER = /Statement$|Declaration$|^(?:Property|MethodDefinition|PropertyDefinition)$/;
@@ -16,8 +17,9 @@ export class Source {
   #exports = new Map();
   #texts = [];
 
-  constructor({ path, text, program }) {
-    const parsed = parseSync(path, text, { lang: path.endsWith('.ts') ? 'ts' : 'js', sourceType: program.sourceType });
+  constructor(file) {
+    const { path, text, program } = file;
+    const parsed = parseSync(path, file.covered ?? text, { lang: path.endsWith('.ts') ? 'ts' : 'js', sourceType: program.sourceType });
     Object.assign(this, { path, text, comments: parsed.comments });
     const heads = new Set();
     walk(parsed.program, (node) => {
@@ -27,6 +29,8 @@ export class Source {
       if (isText(node) && text.slice(node.start, node.end).includes('\n')) this.#texts.push(node);
       if (node.type === 'VariableDeclaration') this.declarations.push({ node, now: node.kind, isEach: heads.has(node) });
     });
+    /** 템플릿에서 떼어 낼 때 Jinja 자리를 바꾸는 고침들. */
+    this.reads = readEdits(file, parsed);
   }
 
   /** 그 자리를 담은 가장 안쪽 문장(객체 안이면 그 항목). */
@@ -77,7 +81,7 @@ export class Source {
   #unindent(start, end, width) {
     const edits = [];
     for (let at = this.text.indexOf('\n', start) + 1; at > 0 && at < end; at = this.text.indexOf('\n', at) + 1) {
-      if (this.#texts.some((node) => node.start < at && at <= node.end)) continue;
+      if ([...this.#texts, ...this.reads].some((node) => node.start < at && at <= node.end)) continue;
       edits.push({ start: at, end: at + Math.min(width, this.indentAt(at)), text: '' });
     }
     return edits;

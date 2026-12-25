@@ -15,7 +15,7 @@ from tools.qa.same_code import CALLS, DECLARED, NOTES, SAME
 
 RUN = "python -X utf8 tools/qa/in_step.py"
 #: 증명된 정도. 여기에 없는 판정은 사람이 새로 쓴 것이다.
-GRADES = {SAME: 0, NOTES: 0, DECLARED: 0, "선언만 다름": 0, CALLS: 1, "부르는 이름만 다름": 1}
+GRADES = {SAME: 0, NOTES: 0, DECLARED: 0, "선언만 다름": 0, "화면 값만 다름": 0, CALLS: 1, "부르는 이름만 다름": 1}
 REWRITTEN = 2
 INSTALL = "이 컴퓨터에 node 를 깔고 `npm ci` 를 한 번 돌리십시오."
 
@@ -192,7 +192,7 @@ class AreaLook:
             return Gap(key, f"새로 생긴 짝인데 옛것과 새것이 같지 않습니다({pair.verdict}): {key}", todo)
         if was.new and not pair.new:
             return self._gone(table, key, was)
-        path = old.partition(":")[0]
+        path = old.partition(":")[0].partition("#")[0]
         diff = self._diff(path, before.reads.get(path, "")) if was.old != pair.old else []
         if grade(was) == REWRITTEN:
             todo = f"새 코드 {new} 도 같은 뜻으로 고친 뒤 장부에 적으십시오." if pair.new else "새 코드에는 이 이름이 없습니다. 같은 일을 하는 새 코드가 있으면 함께 고친 뒤 장부에 적으십시오."

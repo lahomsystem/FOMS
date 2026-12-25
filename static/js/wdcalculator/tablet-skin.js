@@ -448,7 +448,7 @@
     //  - 선택: 카탈로그 그리드(단가 병기) pick → sel.value + change.
     //  - CUSTOM: 행을 manual 모드로 전환 → 시트 닫고 행 제품명 입력 포커스.
     //  - 직접입력: [항목명][금액][추가] → fee 추가 + 행을 direct 모드로 명시 전환(T4 일원화).
-    function openProductSheet(engineRow, idx, prodBtn) {
+    function openProductSheet(engineRow, idx) {
       var sel = engineRow.querySelector('.base-product-select');
       if (!sel) { return; }
       pickerTitle.textContent = '제품 선택';
@@ -488,10 +488,7 @@
         btn.addEventListener('click', function () {
           sel.value = o.value;
           fireChange(sel);
-          var lbl = prodBtn && prodBtn.querySelector('.wdc2-prodbtn__nm');
-          if (lbl) { lbl.textContent = baseProductLabel(engineRow); }
           closePicker();
-          refreshBasePrices();
         });
         catalog.appendChild(btn);
       });
@@ -777,7 +774,7 @@
         prodBtn.innerHTML = '<span class="wdc2-prodbtn__nm">' + escapeText(baseProductLabel(engineRow)) +
           '</span><span class="wdc2-caret">▾</span>';
         prodBtn.addEventListener('click', function () {
-          openProductSheet(engineRow, idx, prodBtn);
+          openProductSheet(engineRow, idx);
         });
         row.appendChild(prodBtn);
         row.appendChild(buildWidthCell(engineRow));
@@ -821,6 +818,16 @@
       });
       refreshBasePrices();
       syncCounts();
+    }
+
+    // 엔진의 제품이 바뀌면(시트에서 고름 · 늦게 온 제품 목록이 채움) 제품 이름과 단가를 맞춘다.
+    function syncBaseProducts(e) {
+      if (!baseGridEl || !e.target.classList.contains('base-product-select')) { return; }
+      Array.prototype.forEach.call(engineBaseRows(), function (engineRow, i) {
+        var lbl = baseGridEl.children[i] && baseGridEl.children[i].querySelector('.wdc2-prodbtn__nm');
+        if (lbl) { lbl.textContent = baseProductLabel(engineRow); }
+      });
+      refreshBasePrices();
     }
 
     function refreshBasePrices() {
@@ -1252,6 +1259,7 @@
           { childList: true, characterData: true, subtree: true });
       }
     }
+    if (baseContainer) { baseContainer.addEventListener('change', syncBaseProducts); }
     if (couponInput) { couponInput.addEventListener('input', syncStrip); }
     if (shipCostInput) { shipCostInput.addEventListener('input', syncStrip); }
     if (shipInclInput) { shipInclInput.addEventListener('change', syncStrip); }

@@ -95,6 +95,18 @@ def test_locked_setting_reads_what_someone_else_just_saved(db):
     assert settings.locked_setting(db, KEY).value == {"state": "뒤"}
 
 
+def test_saved_setting_reads_the_database_again_only_when_asked_to(db):
+    settings.write_setting(db, KEY, {"state": "앞"})
+    db.commit()
+    kept = db.get(SystemSetting, KEY)
+    table = SystemSetting.__table__
+    db.execute(table.update().where(table.c.setting_key == KEY).values(setting_value={"state": "뒤"}, version=2))
+
+    assert settings.saved_setting(db, KEY) == settings.SavedSetting({"state": "앞"}, 1)
+    assert settings.saved_setting(db, KEY, fresh=True) == settings.SavedSetting({"state": "뒤"}, 2)
+    assert kept.version == 2
+
+
 # --- 쓰기 ------------------------------------------------------------------
 
 def test_write_setting_keeps_its_own_copy_and_counts_versions(db):

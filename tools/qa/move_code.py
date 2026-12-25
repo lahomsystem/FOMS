@@ -11,10 +11,12 @@
                           "foms/services/other.py:*"]}},                          # 그 파일의 모두
      "keep_calling": {"db:get_db": "foms.core.db:get_db", "foms.web.auth": "foms.core.auth"},   # 불러오는 곳을 바꾼다
      "lift_imports": true,                        # 함수 안의 import 를 파일 위로 올린다(아래 두 가지는 빼고)
-     "drop_decorators": ["history_bp.route"]}     # 떼고 옮길 데코레이터
+     "drop_decorators": ["history_bp.route"],     # 떼고 옮길 데코레이터
+     "after": ["rules.json", "../core/time.json"]}  # 먼저 옮긴 표. 거기서 옮긴 이름은 새 자리에서 부른다
 
-함수 · 클래스 · 상수의 원문을 데코레이터와 바로 위 주석까지 그대로 옮기고, 필요한 import 만 새로 적는다. 함께 옮기는 이름은 새 자리에서,
+함수 · 클래스 · 상수의 원문을 데코레이터와 바로 위 주석까지 그대로 옮기고, 필요한 import 만 새로 적는다. 함께 옮기거나 앞 표가 옮긴 이름은 새 자리에서,
 아직 안 옮긴 이름은 옛 자리에서 부른다. 다 옮긴 뒤에는 same_code.py 로 같은지 본다.
+옛 파일의 로거는 표에 적지 않아도 새 파일마다 옛 이름 그대로 둔다.
 함수 안에서 가져오던 바깥 패키지는 lift_imports 를 켜도 그 자리에 둔다. 올리면 그 패키지가 없는 서버에서 새 파일이 통째로 뜨지 않는다.
 올리면 돌고 도는 import 가 생기는 줄도 그대로 두고 알려 준다. 그대로 둔 줄에는 ``# noqa: PLC0415 — 까닭`` 을 달아야 clean_area.py 를 통과한다.
 종료 코드: 0 옮길 수 있음(또는 옮김) · 1 표가 틀렸거나 풀 것이 남아 만들지 않음.
@@ -35,10 +37,11 @@ sys.path.insert(0, str(ROOT))
 
 from tools.qa.code_eyes import every_eye  # noqa: E402
 from tools.qa.code_names import Import, full_name  # noqa: E402
-from tools.qa.code_shape import decorator_name  # noqa: E402
+from tools.qa.code_shape import decorator_name, shape_of  # noqa: E402
 from tools.qa.code_tree import OWN_PLACE, Module, Tree, Unit  # noqa: E402
 from tools.qa.move_table import Place, Table, TableError, read_table  # noqa: E402
 from tools.qa.old_callers import dotted_of, load_way, loaded_with  # noqa: E402
+from tools.qa.old_loggers import logger_line, logger_name, old_name_edits  # noqa: E402
 
 LONGEST_LINE = 120
 #: (줄, 시작 바이트, 끝 바이트, 넣을 글). ast 의 자리는 바이트로 센다.
@@ -54,6 +57,7 @@ class NewFile:
     Attributes:
         imports: 파일 위에 적을 import. 쓰는 이름 → 가져올 것.
         blocks: 옮긴 토막의 글과, 그 토막이 만드는 이름 · 파일을 읽을 때 바로 쓰는 이름.
+        loggers: 이 파일에 따로 두는 로거. 변수 이름 → 기록에 남는 옛 이름.
         still_old: 아직 옛 자리에서 부르는 이름.
         wrong: 사람이 풀어야 하는 것. 하나라도 있으면 만들지 않는다.
         notes: 글자 그대로가 아닌 곳.
@@ -63,6 +67,7 @@ class NewFile:
     about: str
     imports: dict[str, Import] = field(default_factory=dict)
     blocks: list[tuple[str, set[str], set[str], bool]] = field(default_factory=list)
+    loggers: dict[str, str] = field(default_factory=dict)
     still_old: dict[str, str] = field(default_factory=dict)
     wrong: list[str] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
@@ -78,6 +83,10 @@ class NewFile:
             self.imports[name] = source
         return True
 
+    def keep_logger(self, name: str, logger: str) -> bool:
+        """옛 이름의 로거를 이 파일에도 둔다. 이름이 다른 로거가 같은 변수를 이미 쓰고 있으면 두지 않고 False."""
+        return self.loggers.setdefault(name, logger) == logger and self.bring("logging", Import("logging", loads="logging"))
+
 
 class Mover:
     """표대로 새 파일의 글을 만든다."""
@@ -85,6 +94,7 @@ class Mover:
     def __init__(self, table: Table, tree: Tree) -> None:
         self.table, self.tree = table, tree
         self.files = {path: NewFile(path, about) for path, about in table.about.items()}
+        self.made_before = {dotted_of(path): path for path in table.made_before}
 
     def build(self, only: Container[Place] | None = None) -> list[NewFile]:
         """새 파일을 모두 만든다. 글로 쓰지는 않는다. ``only`` 를 주면 그 옛 자리의 토막만 만든다."""
@@ -116,6 +126,11 @@ class Mover:
             made = {self._new_name(module, name, new) for name in unit.names}
             early = {self._new_name(module, name, new) for name in unit.uses.early if name in module.units}
             new.blocks.append((_edited(module, unit, renames, cuts), made, early - made, unit.kind == "상수"))
+            new.notes += self._through_modules(module, unit)
+        new.notes += self._to_check(new.path, new.imports)
+        new.wrong += [f"옮긴 이름과 로거가 겹침: {name} ({logger}). 표에 as 로 다른 이름을 적을 것"
+                      for name, logger in new.loggers.items() if any(name in names for _, names, _, _ in new.blocks)]
+        new.blocks[:0] = [(logger_line(*logger), {logger[0]}, set(), True) for logger in new.loggers.items()]
         for name, source in new.imports.items():
             if any(name in names for _, names, _, _ in new.blocks):
                 new.wrong.append(f"옮긴 이름과 import 한 이름이 겹침: {name} ({source.module}). 표에 as 로 다른 이름을 적을 것")
@@ -139,7 +154,7 @@ class Mover:
                 after = self._brought(new, module, name)
             if after != name:
                 renamed[name] = after
-        return self._renames(new, module, unit, renamed)
+        return [*self._renames(new, module, unit, renamed), *old_name_edits(module, unit)]
 
     def _wanted(self, unit: Unit) -> set[str]:
         """이 토막이 쓰는 바깥 이름. 떼는 데코레이터만 쓰는 이름은 뺀다."""
@@ -149,12 +164,16 @@ class Mover:
 
     def _own(self, new: NewFile, module: Module, name: str) -> str:
         """옛 파일이 스스로 만든 이름. 새 파일에서 쓸 이름을 준다."""
-        moved = self.table.moves.get(Place(module.path, name))
+        moved = self.table.home(Place(module.path, name))
         if moved and moved.path == new.path:
             return moved.name
+        place = moved or Place(module.path, name)
+        if logger := logger_name(module, module.units[name]):
+            if not new.keep_logger(place.name, logger):
+                new.wrong.append(f"새 파일에서 로거의 변수 이름이 겹침: {place.name} ({logger}). 표에 as 로 다른 이름을 적을 것")
+            return place.name
         if moved is None:
             new.still_old[name] = f"{module.path}:{name}"
-        place = moved or Place(module.path, name)
         self._bring(new, place.name, Import(dotted_of(place.path), place.name))
         return place.name
 
@@ -170,17 +189,39 @@ class Mover:
         return name
 
     def _source(self, source: Import) -> Import:
-        """이 이름을 이제 어디서 가져올지. 함께 옮긴 것이면 새 자리, 표에 바꾸라고 적었으면 그 자리다."""
+        """이 이름을 이제 어디서 가져올지. 함께 옮긴 것, 이 표에 바꾸라고 적은 것, 앞 표가 옮긴 것 차례로 본다."""
         target = self.tree.resolve(source)
-        moved = self.table.moves.get(Place(target.place, target.name)) if target.kind == "unit" else None
-        if moved:
-            return Import(dotted_of(moved.path), moved.name, typing_only=source.typing_only)
+        place = Place(target.place, target.name)
         module, _, name = self.table.redirect(f"{source.module}.{source.name}".removesuffix(".")).rpartition(".")
-        return Import(module, name, typing_only=source.typing_only) if module else source
+        if module and place not in self.table.moves:
+            return Import(module, name, typing_only=source.typing_only)
+        moved = self.table.home(place) if target.kind == "unit" else None
+        return Import(dotted_of(moved.path), moved.name, typing_only=source.typing_only) if moved else source
 
     def _bring(self, new: NewFile, name: str, source: Import) -> None:
         if not new.bring(name, source):
             new.wrong.append(f"이름 하나가 두 가지를 가리킴: {name} ({source.module} 과 {new.imports[name].module}). 표에 as 로 다른 이름을 적을 것")
+
+    # 옮기되 알릴 것
+
+    def _through_modules(self, module: Module, unit: Unit) -> Iterator[str]:
+        """앞 표가 옮겼는데도 ``모듈.이름`` 으로 불러 옛 자리에 남는 것."""
+        for ref in shape_of(self.tree, module, unit, loose=True).refs:
+            moved = self.table.moved_before.get(Place(ref.target.place, ref.target.name)) if ref.target.kind == "unit" else None
+            if moved and "." in ref.text and not self.table.redirect(ref.asked):
+                yield f"모듈째 가져와 옛 자리에서 부름: {module.path}:{unit.names[0]} 의 {ref.text} — 새 자리는 {moved}. 바꾸려면 keep_calling 에 모듈을 적을 것"
+
+    def _to_check(self, path: str, sources: dict[str, Import]) -> Iterator[str]:
+        """새 파일이 가져오는 것 가운데 사람이 볼 것."""
+        area = path.split("/")[:3]
+        for source in sources.values():
+            there = source.module.split(".")
+            if area[:2] == there[:2] == ["foms", "areas"] and there[2:3] != area[2:] and [*there, source.name][3:4] != ["service"]:
+                yield f"다른 구역은 service 만 불러야 함: {path} → {source.module}.{source.name}".removesuffix(".")
+            home = self.made_before.get(source.module, "")
+            module = self.tree.file(home) if home else None
+            if home and source.name and not (module and self.tree.named(module, source.name)):
+                yield f"앞 표의 새 자리에 아직 없는 이름: {home}:{source.name} — 앞 표부터 옮길 것"
 
     # 글자를 고치는 자리
 
@@ -223,6 +264,7 @@ class Mover:
                 new.notes.append(f"함수 안에 그대로 둔 import: {where} ({stays})")
             if sources != names or getattr(node, "level", 0):
                 new.notes.append(f"함수 안의 import 를 새 자리로 바꿈: {where}")
+                new.notes += self._to_check(new.path, sources)
                 yield node, _import_in_place(module, node, sources)
         for node in (n for part in unit.nodes for n in ast.walk(part) if isinstance(n, ast.ImportFrom) and n.level):
             if node not in unit.uses.lazy:
@@ -389,7 +431,8 @@ def report(files: list[NewFile], tree: Tree, show: bool) -> Iterator[str]:
     """무엇을 만드는지."""
     for new in files:
         text = text_of(new, tree)
-        yield f"{new.path}: 옮길 것 {len(new.blocks)}개, {text.count(chr(10))}줄, import {len(new.imports)}개"
+        yield f"{new.path}: 옮길 것 {len(new.blocks) - len(new.loggers)}개, {text.count(chr(10))}줄, import {len(new.imports)}개"
+        yield from (f"  로거를 옛 이름으로 둠: {name} — {logger}" for name, logger in new.loggers.items())
         yield from (f"  아직 옛 자리에서 부름: {place}" for place in new.still_old.values())
         yield from (f"  {note}" for note in new.notes)
         yield from (f"  풀어야 함: {line}" for line in new.wrong)
