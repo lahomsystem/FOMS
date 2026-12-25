@@ -1,30 +1,10 @@
 /** 명세서 한 장. 금액을 고치고, 발행하고, 가로에서 폭을 뺀다. */
 
 import { expect, it } from 'vitest';
-import template from '../../../templates/partner_bills/statement_edit.html?raw';
-import type { Statement } from '../../../frontend/partner_bills/statement/types';
 import { need, settled, textOf, textsOf } from '../support/screen';
 import { delayed, json } from '../support/server';
-import type { Server } from '../support/server';
-import { answerWith, API, buttonNamed, customLine, line, mount, open, pressNamed, statement, type, watchLeaving } from './bills-screen';
-
-const ONE = `${API}/7`;
-const SAVE = `POST ${ONE}/save`;
-const STATUS = '[data-pse-status]';
-
-async function openStatement(stmt: Statement = statement(), prepare: (server: Server) => void = () => undefined) {
-  const root = mount(template, '[data-pse-root]', { 'data-api': API, 'data-id': '7', 'data-list': '/list', 'data-print': '/print' });
-  const server = await open(() => import('../../../frontend/partner_bills/statement/main'), (s) => {
-    s.on(`GET ${ONE}`, () => json({ success: true, data: stmt }));
-    prepare(s);
-  });
-  return { root, server, field: (label: string) => need<HTMLInputElement>(root, `[aria-label="${label}"]`),
-    width: (name: string) => need<HTMLInputElement>(root, `[data-pse-w="${name}"]`) };
-}
-
-const answer = (stmt: Statement) => () => json({ success: true, data: stmt });
-const cut = (minus: number, reason: string, version: number): Statement =>
-  statement({ version, groups: [{ ...statement().groups[0]!, lines: [line({ width_minus: minus, width_reason: reason })] }] });
+import { answerWith, buttonNamed, customLine, pressNamed, statement, type, watchLeaving } from './bills-screen';
+import { answer, cut, ONE, openStatement, SAVE, STATUS } from './statement-screen';
 
 it('서버가 준 금액을 그대로 보인다', async () => {
   const { root } = await openStatement(statement({ prev_balance: 1000, after_balance: 1251000 }));

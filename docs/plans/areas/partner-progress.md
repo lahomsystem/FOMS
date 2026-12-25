@@ -6,10 +6,10 @@
 
 - 12-25 클라우드 총괄이 시작했다. 컴퓨터 준비를 마쳤다(`cloud_ready.sh` 43초, `APP_OK`).
 - R5-m0 끝: 서버 코드를 표 여섯대로 세 폴더에 옮겼다(`same_code.py` 여섯 모두 종료 0). 스위치는 아직 켜지 않았다.
-- R5-a1 코드 끝: 협력사 관리의 서버 코드를 다듬었다. `clean_area.py partner_admin` 에 남은 것은 `SystemSetting` 한 줄뿐이고, 바탕을 기다린다. 틀린 사본 시험과 옛 · 새 견주기는 준비물이 나오면 돌린다.
-- R5-b1 · b2 코드 끝: 거래명세서의 서버 코드를 다듬었다. 나눈 함수 셋(옵션 고치기 · 옵션 채우기 · 뺀 폭 이어 붙이기)은 `tests/security/test_partner_bills_split.py` 가 옛 함수와 답 · 저장한 값 · 오류 글까지 견준다. `clean_area.py partner_bills` 에 남은 것은 `SystemSetting` 두 줄이다.
+- R5-a1 코드 끝: 협력사 관리의 서버 코드를 다듬었다. `clean_area.py partner_admin` 모두 지킴. 틀린 사본 시험과 옛 · 새 견주기는 준비물이 나오면 돌린다.
+- R5-b1 · b2 코드 끝: 거래명세서의 서버 코드를 다듬었다. 나눈 함수 셋(옵션 고치기 · 옵션 채우기 · 뺀 폭 이어 붙이기)은 `tests/security/test_partner_bills_split.py` 가 옛 함수와 답 · 저장한 값 · 오류 글까지 견준다. `clean_area.py partner_bills` 모두 지킴.
 - R5-p1 · p2 · p3 코드 끝: 협력사 화면의 서버 코드를 다듬었다. `clean_area.py partner_portal` 모두 지킴, `same_code.py` 셋 모두 종료 0. 나눈 함수는 `tests/security/test_partner_portal_split.py` 가 옛 함수와 답 · 저장한 값을 견준다. 틀린 사본 126개 가운데 99개를 이 시험 하나로 잡았고, 놓친 27개는 시험 표(R5-q2)를 넣어 다시 잰다.
-- R5-b3 코드 끝: 직원이 쓰는 거래명세서 화면 다섯을 옮겼다. 화면 시험 42개 통과. 옛 · 새 화면을 브라우저로 견주는 일은 PC 의 목록 · 한꺼번에 발행 · 입금 · 초안 · 발행본과 휴대폰의 목록까지 다름 0 이고, 나머지를 돌리는 중이다. 뜻한 차이는 일자 이름표의 클래스 하나다(`!important` 를 없애려고 바꿨고 모양은 같다).
+- R5-b3 코드 끝: 직원이 쓰는 거래명세서 화면 다섯을 옮겼다. 화면 시험 57개 통과. 옛 · 새 화면을 브라우저로 견주는 일은 PC 의 목록 · 한꺼번에 발행 · 입금 · 초안 · 발행본과 휴대폰의 목록까지 다름 0 이고, 나머지를 돌리는 중이다. 뜻한 차이는 일자 이름표의 클래스 하나다(`!important` 를 없애려고 바꿨고 모양은 같다).
 - 양식 정보 · 빼는 폭 단추 · 재촉한 날의 저장을 바탕의 `locked_setting` · `write_setting` 으로 바꿨다. `clean_area.py` 가 `partner_admin` · `partner_bills` 모두 지킴으로 바뀌었다. 바탕이 답한 항목은 `partner-needs.tsv` 에서 지웠다.
 - 일꾼이 하는 중: 준비물(R5-q1) · 시험 표(R5-q2) · 협력사 관리 화면(R5-a2). 총괄이 하는 중: R5-b3 의 나머지 견주기.
 
@@ -29,7 +29,7 @@
 ## 남은 것
 
 - 확인까지 끝난 작업은 m0 하나다. 나머지는 위 '지금'을 본다.
-- 바탕을 기다리는 것: 설정 한 줄을 잠그고 읽고 쓰는 창구. 세 파일(`partner_admin/service/statement_profile.py` · `partner_bills/service/statement_reminder.py` · `width_presets.py`)이 `SystemSetting` 을 바로 쓴다. 계층 규칙은 예외를 적어 넘길 수 없어, 이 창구가 생기기 전에는 `clean_area.py` 가 두 덩이에서 종료 1 이다.
+- 바탕을 기다리는 것은 없다.
 
 ## 안내서에서 막히거나 모호했던 것 (12-25)
 
