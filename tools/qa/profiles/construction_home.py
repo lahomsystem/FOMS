@@ -7,6 +7,8 @@ from tools.qa.page_steps import click, go, narrow
 PAGE = "/erp/construction/dashboard"
 READ = "construction_home_read.txt"
 EXPAND = click('[data-bs-toggle="collapse"]')
+#: 여는 단추가 없어 한 번도 보이지 않던 옛 알림 칸. 새 화면에는 없다.
+GONE = ("#notification-panel",)
 WEEK_DAY = click('.fld-week__day[data-date="2026-12-17"]')
 
 PROFILE = AreaProfile(
@@ -22,9 +24,9 @@ PROFILE = AreaProfile(
         ApiRun("read-phone", READ, phone=True),
         ApiRun("read-new-year", READ, NEW_YEAR)),
     screens=(
-        ScreenRun("desk", "construction_home_screens_pc.txt", ("pc",)),
-        ScreenRun("table", "construction_home_screens_tablet.txt", ("tablet",)),
-        ScreenRun("hand", "construction_home_screens_phone.txt", ("phone",))),
+        ScreenRun("desk", "construction_home_screens_pc.txt", ("pc",), without=GONE),
+        ScreenRun("table", "construction_home_screens_tablet.txt", ("tablet",), without=GONE),
+        ScreenRun("hand", "construction_home_screens_phone.txt", ("phone",), without=GONE)),
     behave=(
         BehaveRun("pc", "construction_home", ("pc_*",)),
         BehaveRun("tablet", "construction_home", ("tablet_*",)),
