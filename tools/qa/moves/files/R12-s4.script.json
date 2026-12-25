@@ -1,62 +1,79 @@
 {
  "moves": {
-  "frontend/share/send-modal.ts": {
-   "about": "직원 보내기 창. 열기 · 안내 글 · 종류 고르기.",
+  "frontend/share/send-parts.ts": {
+   "about": "직원 보내기 창의 여러 파일이 함께 쓰는 것. 방금 만든 링크 · 안내 글 · 서버에 보내기.",
    "from": [
-    "static/js/orders/erp-share.js:_label",
-    "static/js/orders/erp-share.js:_modalEl",
-    "static/js/orders/erp-share.js:_modal",
-    "static/js/orders/erp-share.js:_setNotice",
-    "static/js/orders/erp-share.js:_orderId",
-    "static/js/orders/erp-share.js:_showIssued",
-    "static/js/orders/erp-share.js:_syncKakaoButton",
-    "static/js/orders/erp-share.js:_ensureKindChecked",
-    "static/js/orders/erp-share.js:erpOpenShareModal",
-    "static/js/orders/erp-share.js:@654 as bindShareModal"
+    "static/js/orders/erp-share.js:_label as errorLabel",
+    "static/js/orders/erp-share.js:_modalEl as modalElement",
+    "static/js/orders/erp-share.js:_setNotice as setNotice",
+    "static/js/orders/erp-share.js:_orderId as currentOrderId",
+    "static/js/orders/erp-share.js:_showIssued as showIssued",
+    "static/js/orders/erp-share.js:_syncKakaoButton as syncKakaoButton",
+    "static/js/orders/erp-share.js:_flashSent as flash"
+   ]
+  },
+  "frontend/share/send-modal.ts": {
+   "about": "직원 보내기 창. 열기 · 종류 고르기 · 단추 잇기.",
+   "from": [
+    "static/js/orders/erp-share.js:_ensureKindChecked as ensureKindChosen",
+    "static/js/orders/erp-share.js:erpOpenShareModal as openShareModal",
+    "static/js/orders/erp-share.js:@654 as onClick"
    ]
   },
   "frontend/share/send-list.ts": {
    "about": "보낸 링크 목록 · 고객이 본 기록 · 회수.",
    "from": [
-    "static/js/orders/erp-share.js:_toKstMinute",
-    "static/js/orders/erp-share.js:_itemHtml",
-    "static/js/orders/erp-share.js:_won",
-    "static/js/orders/erp-share.js:_historyItemHtml",
-    "static/js/orders/erp-share.js:_openHistory",
-    "static/js/orders/erp-share.js:_renderList",
-    "static/js/orders/erp-share.js:_refreshList",
-    "static/js/orders/erp-share.js:_revoke"
+    "static/js/orders/erp-share.js:_toKstMinute as koreanMinute",
+    "static/js/orders/erp-share.js:_itemHtml as linkRow",
+    "static/js/orders/erp-share.js:_won as won",
+    "static/js/orders/erp-share.js:_historyItemHtml as seenRow",
+    "static/js/orders/erp-share.js:_openHistory as openHistory",
+    "static/js/orders/erp-share.js:_renderList as renderList",
+    "static/js/orders/erp-share.js:_refreshList as refreshList",
+    "static/js/orders/erp-share.js:_revoke as revoke"
    ]
   },
   "frontend/share/send-create.ts": {
    "about": "링크 만들기와 주소 복사.",
    "from": [
-    "static/js/orders/erp-share.js:_ensureSaved",
-    "static/js/orders/erp-share.js:_create",
-    "static/js/orders/erp-share.js:_copy",
-    "static/js/orders/erp-share.js:_copyFallback",
-    "static/js/orders/erp-share.js:_flashCopied"
+    "static/js/orders/erp-share.js:_ensureSaved as ensureSaved",
+    "static/js/orders/erp-share.js:_create as createLink",
+    "static/js/orders/erp-share.js:_copy as copyLink",
+    "static/js/orders/erp-share.js:_copyFallback as copyBySelecting"
    ]
   },
   "frontend/share/send-kakao.ts": {
    "about": "카카오톡으로 공유하기.",
    "from": [
-    "static/js/orders/erp-share.js:_ensureKakao",
-    "static/js/orders/erp-share.js:_shareKakao"
+    "static/js/orders/erp-share.js:_ensureKakao as readyKakao",
+    "static/js/orders/erp-share.js:_shareKakao as shareByKakao"
    ]
   },
   "frontend/share/send-message.ts": {
    "about": "문자 · 알림톡 보내기.",
    "from": [
-    "static/js/orders/erp-share.js:_sendSms",
-    "static/js/orders/erp-share.js:_flashSmsSent",
-    "static/js/orders/erp-share.js:_flashSent",
-    "static/js/orders/erp-share.js:_selfSms",
-    "static/js/orders/erp-share.js:_smsHref",
-    "static/js/orders/erp-share.js:_publishShareTrace",
-    "static/js/orders/erp-share.js:_quickAlimtalk",
-    "static/js/orders/erp-share.js:_sendAlimtalk"
+    "static/js/orders/erp-share.js:_sendSms as sendIssued",
+    "static/js/orders/erp-share.js:_selfSms as sendByOwnPhone",
+    "static/js/orders/erp-share.js:_smsHref as smsAddress",
+    "static/js/orders/erp-share.js:_publishShareTrace as publishTrace",
+    "static/js/orders/erp-share.js:_quickAlimtalk as sendQuickAlimtalk"
+   ]
+  },
+  "templates/share/send_modal.html": {
+   "about": "직원 보내기 창.",
+   "from": [
+    "templates/orders/partials/erp_share_modal.html"
+   ]
+  },
+  "frontend/share/css/send.css": {
+   "about": "직원 보내기 창의 모양.",
+   "from": [
+    "static/css/orders/erp-share.css"
    ]
   }
+ },
+ "assets": {
+  "css/orders/erp-share.css": "dist/share-send.css",
+  "js/orders/erp-share.js": "dist/share-send.js"
  }
 }

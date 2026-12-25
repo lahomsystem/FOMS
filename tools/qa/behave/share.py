@@ -40,12 +40,16 @@ def contract_save(tab: Tab) -> None:
 
 def contract_save_in_kakao(tab: Tab) -> None:
     tab.new_page(ESTIMATE, lambda one: one.page.add_init_script(KAKAO))
+    tab.snap("카카오톡 안에서 연 계약서")
     _saved(tab, SAVE, "카카오톡 안에서 저장")
+    _saved(tab, SAVE, "카카오톡 안에서 한 번 더")
 
 
 def contract_save_fails(tab: Tab) -> None:
     tab.new_page(ESTIMATE, lambda one: one.answer("**/*html2canvas*", 0, ""))
     tab.click(SAVE, name="그림 도구를 못 받음", ms=1500)
+    tab.snap("안내가 사라진 뒤", 3500)
+    tab.click(SAVE, name="다시 눌러도 못 받음", ms=1500)
 
 
 def _copy(tab: Tab, how: str) -> None:
@@ -64,8 +68,9 @@ def print_page(tab: Tab) -> None:
     tab.new_page(BUNDLE, lambda one: one.page.add_init_script("window.printed = 0; window.print = () => { window.printed += 1; };"))
     tab.click(PRINT, name="인쇄")
     tab.note("인쇄를 부른 수", tab.page.evaluate("window.printed"))
-    tab.page.evaluate("window.print = () => { throw new Error('막힘'); }")
+    tab.page.evaluate("() => { window.print = () => { throw new Error('막힘'); }; }")
     tab.click(PRINT, name="인쇄가 막힘")
+    tab.snap("인쇄가 막힌 뒤", 3500)
 
 
 def printed_look(tab: Tab) -> None:
@@ -81,6 +86,7 @@ def printed_look(tab: Tab) -> None:
 def drawing_sheet(tab: Tab) -> None:
     tab.go(DRAWING)
     _saved(tab, SHEET, "한 장으로 받기")
+    _saved(tab, SHEET, "한 장으로 한 번 더 받기")
 
 
 def drawing_sheet_fails(tab: Tab) -> None:
@@ -92,9 +98,7 @@ def drawing_sheet_fails(tab: Tab) -> None:
 
 def drawing_zip(tab: Tab) -> None:
     """단추를 가리지 않고 보이는 묶음 받기를 누르고, 8초 뒤에 풀리는지 본다."""
-    tab.go("/s/qa-drawing-4")
-    if not tab.visible(ZIP).count():
-        tab.page.evaluate("document.querySelector('[data-share-zip]')?.removeAttribute('hidden')")
+    tab.go("/s/qa-drawing-7")
     tab.click(ZIP, name="묶음 받기", ms=1000)
     tab.snap("풀린 뒤", 7600)
 
@@ -109,8 +113,48 @@ def big_photo(tab: Tab) -> None:
 def broken_photo(tab: Tab) -> None:
     tab.new_page(DRAWING, lambda one: one.answer("**/qa-storage/**", 404, "", "text/plain"))
     tab.snap("사진을 못 받음")
+    tab.click(".foms-share-view", name="못 받은 사진을 누름")
+    tab.snap("누른 뒤", 1500)
 
 
-ACTS = (contract_save, contract_save_in_kakao, contract_save_fails, copy_account, print_page, printed_look, drawing_sheet,
-        drawing_sheet_fails, drawing_zip, big_photo, broken_photo)
-RUNS = [Run("admin", size, act) for act in ACTS for size in ("pc", "phone")]
+def _open_send(tab: Tab) -> None:
+    """고치기 화면의 주문 탭을 열고 링크 창을 띄운다."""
+    tab.go("/edit/1?open=erp-order")
+    tab.page.evaluate("document.querySelector('#erp-share-open-btn, #erp-share-open-btn-sheet').click()")
+    tab.snap("링크 창", 1500)
+
+
+def send_link(tab: Tab) -> None:
+    """종류를 고르고 만들고 복사하고 이력을 펴고 회수한다."""
+    tab.new_page("/edit/1?open=erp-order", lambda one: one.page.add_init_script(CLIPBOARD % ("ok", "ok")))
+    _open_send(tab)
+    tab.click('label[for="erp-share-kind-estimate"]', name="견적서")
+    tab.click("#erp-share-create-btn", name="링크 만들기", ms=1500)
+    tab.click("#erp-share-copy-btn", name="복사", ms=300)
+    tab.click("[data-share-history]", name="고객이 본 기록", ms=1000)
+    tab.click("[data-share-revoke]", name="회수", ms=1500)
+
+
+def send_message(tab: Tab) -> None:
+    """만든 링크를 문자와 알림톡으로 보낸다. 보내는 곳은 가짜다."""
+    _open_send(tab)
+    tab.click("#erp-share-sms-btn", name="만들기 전에 문자")
+    tab.click("#erp-share-create-btn", name="링크 만들기", ms=1500)
+    tab.click("#erp-share-sms-btn", name="문자", ms=2500)
+    tab.click("#erp-share-alimtalk-btn", name="알림톡", ms=2500)
+
+
+def send_fails(tab: Tab) -> None:
+    """서버가 거절하거나 끊긴다."""
+    _open_send(tab)
+    tab.answer("**/api/share/create/**", 409, '{"success": false, "data": null, "error": "partner_order"}')
+    tab.click("#erp-share-create-btn", name="거절", ms=1500)
+    tab.answer("**/api/share/create/**", 502, "<html></html>", "text/html")
+    tab.click("#erp-share-create-btn", name="오류 화면", ms=1500)
+
+
+BOTH = (contract_save, contract_save_in_kakao, contract_save_fails, copy_account, printed_look, drawing_zip, big_photo,
+        broken_photo, send_link, send_message, send_fails)
+PHONE = (drawing_sheet, drawing_sheet_fails)  # 한 장으로 받기는 좁은 화면에만 있다
+RUNS = [Run("admin", size, act) for act in BOTH for size in ("pc", "phone")]
+RUNS += [Run("admin", "pc", print_page), *(Run("admin", "phone", act) for act in PHONE)]

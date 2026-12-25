@@ -525,7 +525,12 @@
     "frontend/share/send-create.ts",
     "frontend/share/send-kakao.ts",
     "frontend/share/send-message.ts",
-    "frontend/share/send.css"
+    "frontend/share/send.css",
+    "frontend/share/send-parts.ts",
+    "frontend/share/css/send.css",
+    "tests/frontend/share/send-support.ts",
+    "tests/frontend/share/send-modal.test.ts",
+    "tests/frontend/share/send-message.test.ts"
    ],
    "worker": "fixer",
    "model": "sonnet",

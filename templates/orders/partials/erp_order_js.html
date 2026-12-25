@@ -22,8 +22,8 @@
 <link rel="stylesheet" href="{{ asset_url('css/orders/erp-send-trace.css') }}">
 <script src="{{ asset_url('js/orders/erp-send-trace.js') }}" defer></script>
 <script src="{{ asset_url('js/orders/erp-alimtalk-send.js') }}" defer></script>
-<link rel="stylesheet" href="{{ asset_url('css/orders/erp-share.css') }}">
-<script src="{{ asset_url('js/orders/erp-share.js') }}" defer></script>
+{% if area_is_new('share') %}<link rel="stylesheet" href="{{ asset_url('dist/share-send.css') }}">{% else %}<link rel="stylesheet" href="{{ asset_url('css/orders/erp-share.css') }}">{% endif %}
+{% if area_is_new('share') %}<script src="{{ asset_url('dist/share-send.js') }}" defer></script>{% else %}<script src="{{ asset_url('js/orders/erp-share.js') }}" defer></script>{% endif %}
 <script src="{{ asset_url('js/foms/drawing-item-cancel.js') }}" defer></script>
 {# 컨펌 전 도면 한 장 [빼기] 창(2026-12-08) — 첨부 '도면' 칸 카드의 단추가 연다. #}
 <script src="{{ asset_url('js/foms/drawing-remove-one.js') }}" defer></script>

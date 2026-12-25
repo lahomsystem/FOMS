@@ -1,0 +1,126 @@
+{
+  "_label": {
+    "why": "모르는 글이 들어올 때를 형으로 적었다. 보이는 글은 전과 같다.",
+    "test": "tests/frontend/share/send-modal.test.ts::만들지 못하면 까닭을 한글로 알린다"
+  },
+  "_modalEl": {
+    "why": "형을 적었다.",
+    "test": "tests/frontend/share/send-modal.test.ts::창을 열면 도면을 고르고 보낸 목록을 받은 뒤에 띄운다"
+  },
+  "_setNotice": {
+    "why": "형을 적었다.",
+    "test": "tests/frontend/share/send-modal.test.ts::만들지 못하면 까닭을 한글로 알린다"
+  },
+  "_orderId": {
+    "why": "전역 값을 틀의 ask 로 찾는다.",
+    "test": "tests/frontend/share/send-modal.test.ts::주문 번호가 없으면 창을 열지 않는다"
+  },
+  "_showIssued": {
+    "why": "형을 적었다.",
+    "test": "tests/frontend/share/send-modal.test.ts::링크를 만들면 주소를 보이고 목록을 다시 받는다"
+  },
+  "_syncKakaoButton": {
+    "why": "만든 링크를 여러 파일이 함께 보는 자리에서 읽는다.",
+    "test": "tests/frontend/share/send-modal.test.ts::카카오톡 단추는 열쇠와 링크가 모두 있어야 눌린다"
+  },
+  "_flashSent": {
+    "why": "글이 같은 셋을 하나로 합쳐 바꿀 글을 받는다.",
+    "test": "tests/frontend/share/send-message.test.ts::만든 링크를 문자로 보내고 보낸 기록을 알린다"
+  },
+  "_ensureKindChecked": {
+    "why": "형을 적었다. 고르는 차례는 전과 같다.",
+    "test": "tests/frontend/share/send-modal.test.ts::이미 고른 종류는 다시 열어도 그대로다"
+  },
+  "erpOpenShareModal": {
+    "why": "창을 띄우는 것은 틀의 showModal 이 한다. 부르는 곳이 없어 전역 이름은 내놓지 않는다.",
+    "test": "tests/frontend/share/send-modal.test.ts::창을 열면 도면을 고르고 보낸 목록을 받은 뒤에 띄운다"
+  },
+  "@654": {
+    "why": "선택자와 할 일을 표로 적고 차례대로 찾는다. 차례는 전과 같다.",
+    "test": "tests/frontend/share/send-modal.test.ts::태블릿 실측 화면의 단추는 건드리지 않는다"
+  },
+  "_toKstMinute": {
+    "why": "형을 적었다. 시각을 읽는 법은 전과 같다.",
+    "test": "tests/frontend/share/send-modal.test.ts::보낸 목록을 한국 시각과 상태로 보인다"
+  },
+  "_itemHtml": {
+    "why": "글자를 이어 붙이던 것을 html 도우미로 바꾸고 단추를 나눴다.",
+    "test": "tests/frontend/share/send-modal.test.ts::보낸 목록을 한국 시각과 상태로 보인다"
+  },
+  "_won": {
+    "why": "형을 적었다.",
+    "test": "tests/frontend/share/send-modal.test.ts::고객이 본 기록을 펴고 그때 화면을 새 탭으로 연다"
+  },
+  "_historyItemHtml": {
+    "why": "글자를 이어 붙이던 것을 html 도우미로 바꿨다.",
+    "test": "tests/frontend/share/send-modal.test.ts::고객이 본 기록을 펴고 그때 화면을 새 탭으로 연다"
+  },
+  "_openHistory": {
+    "why": "받은 답을 목록으로 바꾸는 것을 나눴다.",
+    "test": "tests/frontend/share/send-modal.test.ts::고객이 본 기록을 받지 못하면 그 자리에 알린다"
+  },
+  "_renderList": {
+    "why": "html 도우미로 바꿨다.",
+    "test": "tests/frontend/share/send-modal.test.ts::보낸 목록을 한국 시각과 상태로 보인다"
+  },
+  "_refreshList": {
+    "why": "await 로 바꿨다.",
+    "test": "tests/frontend/share/send-modal.test.ts::목록을 받지 못해도 창은 뜬다"
+  },
+  "_revoke": {
+    "why": "await 로 바꿨다.",
+    "test": "tests/frontend/share/send-modal.test.ts::회수하면 만든 주소를 지우고 목록을 다시 받는다"
+  },
+  "_ensureSaved": {
+    "why": "전역 함수를 틀의 ask 로 찾는다.",
+    "test": "tests/frontend/share/send-modal.test.ts::먼저 저장하지 못하면 링크를 만들지 않는다"
+  },
+  "_create": {
+    "why": "저장 · 번호 확인과 서버에 보내기를 나눴다.",
+    "test": "tests/frontend/share/send-modal.test.ts::만드는 동안 다시 눌러도 한 번만 만든다"
+  },
+  "_copy": {
+    "why": "복사와 결과 알리기를 나눴다.",
+    "test": "tests/frontend/share/send-modal.test.ts::주소를 복사하고 막히면 옛 방법으로 복사한다"
+  },
+  "_copyFallback": {
+    "why": "성공했는지를 돌려준다.",
+    "test": "tests/frontend/share/send-modal.test.ts::주소를 복사하고 막히면 옛 방법으로 복사한다"
+  },
+  "_ensureKakao": {
+    "why": "싣기를 나눴다.",
+    "test": "tests/frontend/share/send-message.test.ts::카카오 스크립트는 누를 때 한 번만 싣는다"
+  },
+  "_shareKakao": {
+    "why": "견적서와 도면의 글을 한 자리에 모았다.",
+    "test": "tests/frontend/share/send-message.test.ts::카카오 스크립트는 누를 때 한 번만 싣는다"
+  },
+  "_sendSms": {
+    "why": "문자와 알림톡이 한 함수를 쓴다.",
+    "test": "tests/frontend/share/send-message.test.ts::만든 링크를 문자로 보내고 보낸 기록을 알린다"
+  },
+  "_sendAlimtalk": {
+    "why": "문자와 알림톡이 한 함수를 쓴다.",
+    "test": "tests/frontend/share/send-message.test.ts::보내지 못하면 까닭을 알리고 단추를 푼다"
+  },
+  "_selfSms": {
+    "why": "문자 앱을 여는 것을 나눴다.",
+    "test": "tests/frontend/share/send-message.test.ts::내 휴대폰으로 보내기는 문자 앱을 연다"
+  },
+  "_smsHref": {
+    "why": "형을 적었다.",
+    "test": "tests/frontend/share/send-message.test.ts::내 휴대폰으로 보내기는 문자 앱을 연다"
+  },
+  "_publishShareTrace": {
+    "why": "형을 적었다.",
+    "test": "tests/frontend/share/send-message.test.ts::만든 링크를 문자로 보내고 보낸 기록을 알린다"
+  },
+  "_quickAlimtalk": {
+    "why": "만들어 보내기를 나눴다.",
+    "test": "tests/frontend/share/send-message.test.ts::바로 보내기는 확인을 받고 만들어 보낸다"
+  },
+  "templates/orders/partials/erp_share_modal.html": {
+    "why": "설명글만 고쳤다.",
+    "test": "tests/frontend/share/send-modal.test.ts::창을 열면 도면을 고르고 보낸 목록을 받은 뒤에 띄운다"
+  }
+}
