@@ -13,9 +13,9 @@ from datetime import date
 import pytest
 from sqlalchemy.orm.attributes import flag_modified
 
-import foms.api.drawing.wizard as wizard_api
 from db import db_session
 from models import Order
+from tests.support.drawing_wizard_paths import patch_storage
 from tests.support.users import create_user
 
 def _user(username, role, team):
@@ -42,7 +42,7 @@ class _Storage:
 @pytest.fixture
 def storage(monkeypatch):
     fake = _Storage()
-    monkeypatch.setattr(wizard_api, "get_storage", lambda: fake)
+    patch_storage(monkeypatch, lambda: fake)
     return fake
 
 

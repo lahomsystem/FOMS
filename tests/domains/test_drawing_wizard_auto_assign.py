@@ -16,9 +16,9 @@ import pytest
 from sqlalchemy.orm.attributes import flag_modified
 from werkzeug.security import generate_password_hash
 
-import foms.api.drawing.wizard as wizard_api
 from db import db_session
 from models import Order, OrderEvent, User
+from tests.support.drawing_wizard_paths import patch_storage
 
 _AUTO_NOTE_PREFIX = "도면 담당자 자동 지정:"
 
@@ -34,7 +34,7 @@ class _Storage:
 @pytest.fixture
 def storage(monkeypatch):
     fake = _Storage()
-    monkeypatch.setattr(wizard_api, "get_storage", lambda: fake)
+    patch_storage(monkeypatch, lambda: fake)
     return fake
 
 

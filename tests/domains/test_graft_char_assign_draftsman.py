@@ -17,10 +17,10 @@ from __future__ import annotations
 import pytest
 
 from db import db_session
-from foms.api.drawing import erp_orders_draftsman as draftsman_api
 from foms.services.orders.drawing_assignee_write import apply_drawing_assignees
 from models import OrderAssignment
 from tests.support import graft_char as gc
+from tests.support.drawing_handoff_paths import patch_target
 
 SD = ("assignments", "drawing_assignees", "shipment", "workflow")
 FLAT = ("status", "erp_stage_code", "manager_name", "structured_updated_at", "deleted_at")
@@ -237,7 +237,7 @@ def test_정책_가드를_켜면_조회_전용은_처리기_앞에서_403(client
 # 대조군 — 옆 효과 하나를 시험 안에서 없애면 같은 견주기가 빨개져야 자국이 못박힌 것이다.
 # --------------------------------------------------------------------------- #
 def test_대조군_감사_줄을_빼면_견주기가_빨개진다(client, out, monkeypatch):
-    monkeypatch.setattr(draftsman_api, "_audit_draftsman_assign", lambda *a, **k: None)
+    monkeypatch.setattr(*patch_target("draftsman_audit"), lambda *a, **k: None)
     _, drawer, _, resp, d, _ = _run_admin_one(client)
     assert resp.status_code == 200 and d != _assigned([drawer], "da-admin 직원") and "audit" not in d
 
@@ -248,6 +248,6 @@ def test_대조군_단계_이력_한_줄을_빼면_견주기가_빨개진다(cli
         sd["workflow"].pop("history", None)
         return result
 
-    monkeypatch.setattr(draftsman_api, "apply_drawing_assignees", _no_history)
+    monkeypatch.setattr(*patch_target("draftsman_apply"), _no_history)
     _, drawer, _, resp, d, _ = _run_admin_one(client)
     assert resp.status_code == 200 and d != _assigned([drawer], "da-admin 직원") and "workflow" not in d["sd"]

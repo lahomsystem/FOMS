@@ -49,6 +49,9 @@ _PATCHES = {
     "assets_storage": (f"{_OLD_API}:get_storage", f"{_NEW}.routes.assets:get_storage"),
     "pending_storage": (f"{_OLD_API}:get_storage", f"{_NEW}.routes.pending:get_storage"),
     "versions_storage": (f"{_OLD_API}:get_storage", f"{_NEW}.service.pending_versions:get_storage"),
+    # 저장해도 되는 사람인지도 옛 코드는 한 파일에서, 새 코드는 네 파일에서 묻는다.
+    **{f"{name}_can_save": (f"{_OLD_API}:_can_save_wizard", f"{_NEW}.routes.{name}:_can_save_wizard")
+       for name in ("assets", "pending", "presets", "state")},
 }
 
 _TABLE = AreaPaths("drawing_wizard", _CODE, _PATCHES, {})
@@ -67,3 +70,9 @@ def patch_storage(patch: Any, get_storage: Any) -> None:
     """저장소를 부르는 자리를 모두 ``get_storage`` 로 바꾼다."""
     for name in ("assets_storage", "pending_storage", "versions_storage"):
         patch.setattr(*patch_target(name), get_storage)
+
+
+def patch_can_save(patch: Any, can_save: Any) -> None:
+    """저장해도 되는 사람인지 묻는 자리를 모두 ``can_save`` 로 바꾼다."""
+    for name in ("assets", "pending", "presets", "state"):
+        patch.setattr(*patch_target(f"{name}_can_save"), can_save)

@@ -29,13 +29,13 @@ import pytest
 from botocore.exceptions import ClientError
 from werkzeug.security import generate_password_hash
 
-import foms.api.drawing.erp_orders_drawing as drawing_routes
 import foms.api.files.order_routes as order_routes
 import foms.services.storage as storage_module
 from db import db_session
 from foms.services.construction_dashboard_display import _collect_preview_items
 from foms.services.order_attachment_thumbnail import _generate_order_attachment_thumbnail_background
 from models import Order, OrderAttachment, User
+from tests.support import drawing_handoff_paths as handoff
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -87,7 +87,8 @@ def storage(monkeypatch):
     fake = _Storage()
     monkeypatch.setattr(storage_module, "_storage_instance", fake)
     monkeypatch.setattr(order_routes, "schedule_order_attachment_thumbnail_generation", lambda *a: fake.scheduled.append(a))
-    monkeypatch.setattr(drawing_routes, "emit_erp_notification_to_users", lambda *a, **k: None)
+    monkeypatch.setattr(*handoff.patch_target("transfer_emit"), lambda *a, **k: None)
+    monkeypatch.setattr(*handoff.patch_target("cancel_emit"), lambda *a, **k: None)
     return fake
 
 

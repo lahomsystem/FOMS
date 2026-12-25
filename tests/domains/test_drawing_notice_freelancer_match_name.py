@@ -22,7 +22,6 @@ from types import SimpleNamespace
 import pytest
 from sqlalchemy.orm.attributes import flag_modified
 
-import foms.api.drawing.erp_orders_drawing as drawing_api
 from db import db_session
 from foms.services.notifications import drawing_notice_target as target_mod
 from foms.services.orders import as_drawing_notify
@@ -37,6 +36,7 @@ from tests.domains.test_as_drawing_round import _order as _as_order
 from tests.domains.test_as_drawing_round import _put, _sheet_png, _start, storage  # noqa: F401 - storage 는 fixture
 from tests.domains.test_drawing_collab_fixes import _login, _make_order, _make_user, _transferred_order
 from tests.support import drawing_deadline_seed as deadline
+from tests.support import drawing_handoff_paths as handoff
 from tests.support.freelancer_designate import designate as _designate
 
 MATCH = "가짜프리M"        # 프리랜서 설정의 맞출 이름 — 주문 담당 칸에 이 이름이 들어간다
@@ -57,7 +57,8 @@ def _no_outside_send(monkeypatch):
     monkeypatch.setattr(push_sender, "enqueue_push_for_notification", no_push)
     monkeypatch.setattr(as_drawing_notify, "enqueue_push_for_notification", no_push)
     monkeypatch.setattr(realtime_notifications, "emit_erp_notification_to_users", no_emit)
-    monkeypatch.setattr(drawing_api, "emit_erp_notification_to_users", no_emit)
+    monkeypatch.setattr(*handoff.patch_target("transfer_emit"), no_emit)
+    monkeypatch.setattr(*handoff.patch_target("cancel_emit"), no_emit)
 
 
 @pytest.fixture()

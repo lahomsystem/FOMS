@@ -315,16 +315,10 @@
       "reason": "foms/api/drawing/erp_orders_sheet_factory.py 를 글자 그대로 옮긴 새 자리. 도면 장의 공장 지정(설계서 2026-11-23-production-self-claim-and-factory2 §6-3 · §7) — 서버 소유 칸 structured_data.drawing_factory 를 REV-00 execute_order_mutation 콜백 안에서만 deepcopy → 재대입 → flag_modified 로 쓴다(If-Match · 행 잠금 · 버전 +1 · 멱등 영수증). 같은 값이면 쓰지 않고 되감는다."
     },
     {
-      "path": "foms/areas/drawing_handoff/routes/cancel_transfer.py",
+      "path": "foms/areas/drawing_handoff/service/cancel_transfer_save.py",
       "classification": "VERSIONED_DIRECT",
       "owner": "WIZ-TRANSFER-01",
-      "reason": "foms/api/drawing/erp_orders_drawing.py 를 글자 그대로 옮긴 새 자리. 도면 전달·작업실 대기 전달(perform_drawing_transfer)은 lock_order_row 로 첫 조회를 잠그고 REV-00 execute_order_mutation 콜백(execute_single_order_write) 안에서 쓴다. 전달 취소는 같은 FOR UPDATE 잠금 아래에서 mutation_version 을 직접 bump 한다(회수 파일 유무와 무관, OrderEvent source outbox 예약과 같은 business tx — REV-00 계약 동등 metadata)."
-    },
-    {
-      "path": "foms/areas/drawing_handoff/routes/revision_check.py",
-      "classification": "CANONICAL",
-      "owner": "STATE-DRAWING-01",
-      "reason": "foms/api/drawing/erp_orders_revision.py 를 글자 그대로 옮긴 새 자리. 수정요청·취소·반영 체크를 REV-00 execute_order_mutation 경유로 수행한다 — 세 라우트 모두 첫 조회를 lock_order_row(FOR UPDATE)로 잠그고, structured_data 재대입·flag_modified 는 execute_single_order_write 콜백 안에서만 한다(version bump + receipt)."
+      "reason": "foms/api/drawing/erp_orders_drawing.py 의 전달 취소를 나눈 새 자리. routes/cancel_transfer.py 가 lock_order_row 로 잠근 주문을 넘기고, save_cancel 이 그 잠금 아래에서 문서를 다시 넣고 판 번호(mutation_version)를 직접 1 올린다. 거둬들인 파일이 없어도 올리며, 파일 지우기 예약도 같은 저장에 묶인다."
     },
     {
       "path": "foms/areas/drawing_handoff/service/transfer.py",

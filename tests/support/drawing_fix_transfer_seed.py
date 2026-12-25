@@ -14,11 +14,11 @@ import pytest
 from sqlalchemy.orm.attributes import flag_modified
 from werkzeug.security import generate_password_hash
 
-import foms.api.drawing.erp_orders_drawing as drawing_routes
 from db import db_session
 from foms.services.datetime_kst import get_today_kst
 from foms.services.orders.drawing_fix import fix_ident
 from models import Order, ProductionPartMark, User
+from tests.support import drawing_handoff_paths as handoff
 from tests.support.order_seed_helpers import patch_structured_data as patch  # noqa: F401
 
 _seq = count(1)
@@ -145,7 +145,8 @@ class CapturingStorage:
 @pytest.fixture
 def quiet(monkeypatch):
     """폰 · 실시간 알림은 끄고(실제 발송 없음) 버전 스냅샷은 가짜 저장소로."""
-    monkeypatch.setattr(drawing_routes, "emit_erp_notification_to_users", lambda *a, **k: None)
+    monkeypatch.setattr(*handoff.patch_target("transfer_emit"), lambda *a, **k: None)
+    monkeypatch.setattr(*handoff.patch_target("cancel_emit"), lambda *a, **k: None)
     monkeypatch.setattr("foms.services.notifications.realtime_notifications.emit_erp_notification_to_users",
                         lambda *a, **k: None)
     monkeypatch.setattr("foms.services.notifications.push_sender.enqueue_push_for_notification", lambda *a, **k: None)

@@ -7,9 +7,9 @@ from __future__ import annotations
 
 import pytest
 
-import foms.api.drawing.erp_orders_drawing as drawing_api
 from foms.services.notifications import push_sender, realtime_notifications
 from foms.services.orders import as_drawing_notify
+from tests.support import drawing_handoff_paths as handoff
 
 
 @pytest.fixture(autouse=True)
@@ -26,5 +26,6 @@ def no_outside_send(monkeypatch):
     monkeypatch.setattr(push_sender, "enqueue_push_for_notification", no_push)
     monkeypatch.setattr(as_drawing_notify, "enqueue_push_for_notification", no_push)
     monkeypatch.setattr(realtime_notifications, "emit_erp_notification_to_users", keep_emit)
-    monkeypatch.setattr(drawing_api, "emit_erp_notification_to_users", keep_emit)
+    monkeypatch.setattr(*handoff.patch_target("transfer_emit"), keep_emit)
+    monkeypatch.setattr(*handoff.patch_target("cancel_emit"), keep_emit)
     return sent

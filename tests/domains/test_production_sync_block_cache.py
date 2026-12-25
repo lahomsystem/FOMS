@@ -21,6 +21,7 @@ from foms.services.datetime_kst import now_utc_naive
 from foms.services.production.part_mark_gates import HOLD_LEAD_MESSAGE, REVISING_MESSAGE
 from models import Order, PartnerOrg, ProductionPartMark, ProductionRun
 from tests.domains.test_drawing_production_hotfix import _order as hotfix_order, _send, _user as hotfix_user
+from tests.support import drawing_handoff_paths as handoff
 from tests.support import production_words_complete as complete_words
 from tests.support.drawing_fix_workbench_seed import key, login, make_order, make_user, patch
 
@@ -38,7 +39,8 @@ def quiet(monkeypatch):
     """폰 알림 · 실시간 알림을 끈다(발송 없음)."""
     monkeypatch.setattr("foms.services.notifications.push_sender.enqueue_push_for_notification", lambda *a, **k: None)
     monkeypatch.setattr("foms.api.drawing.erp_orders_revision.emit_erp_notification_to_users", lambda *a, **k: None)
-    monkeypatch.setattr("foms.api.drawing.erp_orders_drawing.emit_erp_notification_to_users", lambda *a, **k: None)
+    monkeypatch.setattr(*handoff.patch_target("transfer_emit"), lambda *a, **k: None)
+    monkeypatch.setattr(*handoff.patch_target("cancel_emit"), lambda *a, **k: None)
     monkeypatch.setattr("foms.services.notifications.realtime_notifications.emit_erp_notification_to_users",
                         lambda *a, **k: None)
 

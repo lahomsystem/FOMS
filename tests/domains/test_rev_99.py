@@ -63,7 +63,8 @@ _H = "a" * 64  # sha256-hex placeholder for scope/request hashes
 #: 도구가 자동으로 다시 만들어 새 EXTERNAL 이 그대로 기준이 됐다(9월 11일 24 → 11월 30일 34).
 #: 2026-12-25: 34 → 40. 도면 구역을 새 폴더로 복제하는 동안 같은 쓰기가 두 벌이 된다. 여섯 모두 옛 자리도
 #: EXTERNAL 인 것의 사본이다(AS 도면 · 주문 바뀜 알림 · 제품 취소 · 도면 파일 · 담당 지정 둘). 옛 코드를 지우면 내린다.
-_EXTERNAL_BASELINE = 40
+#: 40 → 39. 새 코드에서 도면 담당을 한 주문에 지정할 때와 여러 주문에 지정할 때의 쓰기를 한 함수로 모았다.
+_EXTERNAL_BASELINE = 39
 
 
 def _load_scanner():

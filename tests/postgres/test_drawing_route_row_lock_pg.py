@@ -38,9 +38,9 @@ from sqlalchemy.orm.attributes import flag_modified
 from werkzeug.security import generate_password_hash
 
 import foms.api.drawing.erp_orders_drawing as drawing_api
-import foms.api.drawing.erp_orders_revision as revision_api
 from models import Order, User
 from tests.postgres._helpers import pg_session as _session, wait_until_someone_waits
+from tests.support import drawing_handoff_paths as handoff
 from tests.support.drawing_confirm_paths import patch_target
 from tests.support.pg_row_lock_race import pg_app  # noqa: F401
 from tests.support.pg_row_lock_race import final_state as _final
@@ -171,7 +171,7 @@ def test_revision_check_waits_for_concurrent_revision_request(pg_engine, pg_app,
     ]
     oid, _sales, drafter = _seed(pg_engine, stage="DRAWING", drawing_status="TRANSFERRED",
                                  history=history)
-    a_read = _arm_plain(monkeypatch, revision_api, mode)
+    a_read = _arm_plain(monkeypatch, handoff.patch_target("check_lock_order_row")[0], mode)
 
     def _b_revision(sd):
         sd["drawing_status"] = "RETURNED"
@@ -261,7 +261,7 @@ def test_cancel_transfer_waits_for_concurrent_receipt(pg_engine, pg_app, monkeyp
                 "previous_current_files": []}]
     oid, _sales, drafter = _seed(pg_engine, stage="CONFIRM", drawing_status="TRANSFERRED",
                                  history=history)
-    a_read = _arm_plain(monkeypatch, drawing_api, mode)
+    a_read = _arm_plain(monkeypatch, handoff.patch_target("cancel_lock_order_row")[0], mode)
 
     def _b_confirm(sd):
         sd["drawing_status"] = "CONFIRMED"
@@ -362,7 +362,7 @@ def test_ack_order_change_waits_for_concurrent_revision_request(pg_engine, pg_ap
     ]
     oid, _sales, drafter = _seed(pg_engine, stage="CONFIRM", drawing_status="TRANSFERRED",
                                  history=history)
-    a_read = _arm_plain(monkeypatch, revision_api, mode)
+    a_read = _arm_plain(monkeypatch, handoff.patch_target("check_lock_order_row")[0], mode)
 
     def _b_revision(sd):
         sd["drawing_status"] = "RETURNED"

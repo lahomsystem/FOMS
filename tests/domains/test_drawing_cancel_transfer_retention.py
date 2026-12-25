@@ -16,13 +16,13 @@ from datetime import date
 import pytest
 from werkzeug.security import generate_password_hash
 
-import foms.api.drawing.erp_orders_revision as revision_api
 import foms.services.storage_delete_handler as handler_mod
 from db import db_session
 from foms.services.files.list_thumb import list_thumb_sibling_keys
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.storage_delete_handler import handle_storage_delete
 from models import DomainSideEffectOutbox, Order, OrderAttachment, User
+from tests.support.drawing_confirm_paths import patch_target
 
 
 class _Storage:
@@ -38,7 +38,7 @@ class _Storage:
 def storage(monkeypatch):
     fake = _Storage()
     monkeypatch.setattr(handler_mod, "get_storage", lambda: fake)
-    monkeypatch.setattr(revision_api, "emit_erp_notification_to_users", lambda *a, **k: None)
+    monkeypatch.setattr(*patch_target("revision_emit"), lambda *a, **k: None)
     return fake
 
 

@@ -6,18 +6,21 @@ from datetime import datetime
 from types import SimpleNamespace
 from typing import Iterable, Optional
 
-from foms.services.orders.erp_policy_permissions import get_assignee_ids
-from models import OrderEvent
+from sqlalchemy.orm import Session
 
-#: 자동 지정 OrderEvent·감사의 change_method 값.
+from foms.areas.drawing_handoff.queries.draftsman import add_assignee_event
+from foms.services.orders.erp_policy_permissions import get_assignee_ids
+from models import User
+
+#: 이벤트 줄에 남기는, 마법사가 스스로 지정했다는 표시.
 WIZARD_AUTO_ASSIGN_METHOD = 'WIZARD_AUTO'
 
 
 def apply_drawing_assignees(sd: dict, assigned_users: Iterable, *, user_ids: list,
                             actor_name: str, note: str) -> dict:
-    """``sd`` 에 도면 담당자 지정 모양을 쓴다(in-place). 이전 값을 돌려준다.
+    """``sd`` 에 도면 담당을 적고, 적기 전의 담당을 돌려준다.
 
-    :param sd: 호출자가 deepcopy 한 structured_data dict.
+    :param sd: 부르는 쪽이 깊이 베껴 둔 주문 문서. 여기에 바로 적는다.
     :param assigned_users: 지정할 :class:`~models.User` 목록(id·name·team).
     :param user_ids: ``assignments.drawing_assignee_user_ids`` 에 그대로 넣을 id 목록.
     :param actor_name: 이력의 ``updated_by``.
@@ -62,7 +65,7 @@ def apply_drawing_assignees(sd: dict, assigned_users: Iterable, *, user_ids: lis
             'names': ', '.join(u.name for u in users)}
 
 
-def should_auto_assign_wizard_saver(sd: dict, user) -> bool:
+def should_auto_assign_wizard_saver(sd: dict, user: User | None) -> bool:
     """도면 담당이 비었고 ``user`` 가 도면팀 활성 사용자이면 참."""
     if user is None or not getattr(user, 'is_active', False):
         return False
@@ -71,11 +74,10 @@ def should_auto_assign_wizard_saver(sd: dict, user) -> bool:
     return not get_assignee_ids(SimpleNamespace(structured_data=sd), 'DRAWING_DOMAIN')
 
 
-def maybe_auto_assign_wizard_saver(session, order_id: int, sd: dict, user) -> Optional[dict]:
-    """조건이 맞으면 ``sd`` 에 ``user`` 를 도면 담당으로 쓰고 OrderEvent 를 같은 세션에 싣는다.
+def maybe_auto_assign_wizard_saver(session: Session, order_id: int, sd: dict, user: User | None) -> Optional[dict]:
+    """도면 담당이 없는 주문을 도면팀이 마법사로 저장하면 그 사람을 담당으로 적고 이벤트 줄을 더한다.
 
-    잠근 최신 ``sd`` 위에서 불러야 한다(같은 트랜잭션·같은 버전 +1). 알림은 보내지 않는다 —
-    수동 지정 API 도 알림을 보내지 않는다.
+    잠근 주문에서 읽은 ``sd`` 를 넘겨야 한다. 손으로 지정할 때처럼 알림은 보내지 않는다.
 
     :returns: 지정했으면 ``{'user_id', 'name'}``, 아니면 None.
     """
@@ -85,23 +87,15 @@ def maybe_auto_assign_wizard_saver(session, order_id: int, sd: dict, user) -> Op
         sd, [user], user_ids=[int(user.id)], actor_name=user.name,
         note=f'도면 담당자 자동 지정: {user.name} (마법사 저장)',
     )
-    session.add(OrderEvent(
-        order_id=int(order_id),
-        event_type='DRAWING_ASSIGNEE_SET',
-        payload={
-            'domain': 'DRAWING_DOMAIN',
-            'action': 'DRAWING_ASSIGNEE_SET',
-            'target': 'assignments.drawing_assignee_user_ids',
-            'before': ', '.join(before['old_names']) if before['old_names'] else 'None',
-            'after': user.name,
-            'before_ids': before['old_ids'],
-            'after_ids': [int(user.id)],
-            'assignee_names': [user.name],
-            'assignee_user_ids': [int(user.id)],
-            'change_method': WIZARD_AUTO_ASSIGN_METHOD,
-            'source_screen': 'drawing_wizard',
-            'reason': '도면 담당자 자동 지정(마법사 저장)',
-        },
-        created_by_user_id=int(user.id),
-    ))
+    add_assignee_event(session, int(order_id), int(user.id), {
+        'before': ', '.join(before['old_names']) if before['old_names'] else 'None',
+        'after': user.name,
+        'before_ids': before['old_ids'],
+        'after_ids': [int(user.id)],
+        'assignee_names': [user.name],
+        'assignee_user_ids': [int(user.id)],
+        'change_method': WIZARD_AUTO_ASSIGN_METHOD,
+        'source_screen': 'drawing_wizard',
+        'reason': '도면 담당자 자동 지정(마법사 저장)',
+    })
     return {'user_id': int(user.id), 'name': user.name}

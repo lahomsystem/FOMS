@@ -18,19 +18,20 @@ import pytest
 from bs4 import BeautifulSoup
 from werkzeug.security import generate_password_hash
 
-import foms.api.drawing.erp_orders_drawing as drawing_routes
 from db import db_session
 from foms.services.notifications.production_change import NOTIFICATION_TYPE
 from foms.services.orders.confirm_drawing_gate import revision_in_flight_block
 from foms.services.production_change_alerts import _build_change_lists
 from models import Notification, NotificationUserState, Order, OrderAttachment, OrderEvent, User
+from tests.support import drawing_handoff_paths as handoff
 
 
 @pytest.fixture
 def pushes(monkeypatch):
     """폰 알림 줄 넣기를 기록한다(실제 발송 없음). 실시간 알림도 끈다."""
     sent: list[int] = []
-    monkeypatch.setattr(drawing_routes, "emit_erp_notification_to_users", lambda *a, **k: None)
+    monkeypatch.setattr(*handoff.patch_target("transfer_emit"), lambda *a, **k: None)
+    monkeypatch.setattr(*handoff.patch_target("cancel_emit"), lambda *a, **k: None)
     monkeypatch.setattr(
         "foms.services.notifications.realtime_notifications.emit_erp_notification_to_users",
         lambda *a, **k: None,

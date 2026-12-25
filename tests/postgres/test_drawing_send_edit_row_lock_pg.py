@@ -20,13 +20,13 @@ import time
 import pytest
 from werkzeug.security import generate_password_hash
 
-import foms.api.drawing.erp_orders_revision as revision_api
 import foms.api.erp_orders_structured as structured_api
 import foms.api.share as share_api
 from foms.services import kakao_alimtalk as ka
 from foms.services import order_share as osvc
 from models import Order, User
 from tests.postgres._helpers import pg_session as _session
+from tests.support.drawing_confirm_paths import patch_target
 from tests.support.pg_row_lock_race import pg_app  # noqa: F401
 from tests.support.pg_row_lock_race import final_state as _final
 from tests.support.pg_row_lock_race import hold_and_write as _hold_and_write
@@ -109,7 +109,7 @@ def test_edit_waits_for_concurrent_revision_check(pg_engine, pg_app, monkeypatch
             a_read.set()
             return row
 
-        monkeypatch.setattr(revision_api, "lock_order_row", _plain_fetch)
+        monkeypatch.setattr(*patch_target("revision_lock_order_row"), _plain_fetch)
 
     def _b_check(sd):
         sd["drawing_transfer_history"][-1]["review_check"] = {"checked": True, "checked_by_name": "도면"}

@@ -1,4 +1,8 @@
-"""그림 둘레의 빈 여백을 잘라 낸다."""
+"""그림 둘레의 빈 여백을 잘라 낸다.
+
+여백이 아닌 곳을 자르면 원본을 잃으므로, 여백인지 분명하지 않으면 자르지 않는다. 투명한 곳이 있는 그림은 투명한
+곳만 여백으로 보고, 없으면 네 모서리의 색이 같을 때만 그 색을 여백으로 본다.
+"""
 
 from __future__ import annotations
 
@@ -6,34 +10,35 @@ import io
 import logging
 from typing import NamedTuple, Optional
 
-try:  # Pillow 는 requirements 에 있으나, 없더라도 업로드 자체는 살아야 한다.
+try:  # Pillow 가 없어도 그림 올리기는 되어야 한다.
     from PIL import Image, ImageChops
 
     PILLOW_AVAILABLE = True
-except ImportError:  # pragma: no cover - 배포 환경엔 항상 있다
+except ImportError:  # pragma: no cover — 서버에는 늘 있다
     PILLOW_AVAILABLE = False
+
 logger = logging.getLogger(__name__)
 __all__ = ["TrimResult", "trim_uniform_margins", "MIN_SIDE", "MAX_KEEP_RATIO"]
 
-#: 풀기 전에 머리글로 보는 화소 상한(펜 기록이 받는 도면 크기와 같은 4천만). 넘으면 자르지 않고 원본 유지.
+#: 이보다 화소가 많은 그림은 풀다가 메모리가 모자랄 수 있어 자르지 않는다. 펜 기록이 받는 도면 크기와 같다.
 MAX_TRIM_PIXELS = 40_000_000
 
-#: 잘라낸 결과의 최소 한 변(px). 이보다 작아지면 배경 오판으로 보고 원본을 유지한다.
+#: 자른 그림의 한 변이 이보다 짧으면(px) 여백을 잘못 본 것으로 치고 자르지 않는다.
 MIN_SIDE = 32
 
-#: 잘라낸 넓이가 원본의 이 비율 이상이면 "여백이 없다"고 보고 원본을 유지한다.
+#: 자르고 남은 넓이가 원본의 이 비율 이상이면 여백이 없는 것으로 치고 자르지 않는다.
 MAX_KEEP_RATIO = 0.98
 
-#: 네 모서리 색이 같다고 볼 채널별 허용 오차(0-255). JPEG 재압축 잡티를 흡수한다.
+#: 네 모서리의 색이 이만큼까지 달라도 같은 색으로 본다(0-255). JPEG 는 저장할 때마다 색이 조금씩 달라진다.
 CORNER_TOLERANCE = 6
 
-#: 배경색과의 차이가 이 값 이하인 픽셀은 배경으로 본다(0-255).
+#: 여백 색과 이만큼까지 다른 점은 여백으로 본다(0-255).
 BACKGROUND_TOLERANCE = 10
 
-#: 알파가 이 값 이하인 픽셀은 투명(여백)으로 본다(0-255).
+#: 불투명도가 이 값 이하인 점은 투명한 것으로 본다(0-255).
 ALPHA_TOLERANCE = 8
 
-#: 트림 대상 확장자. GIF 는 애니메이션 프레임이 있어 제외한다.
+#: 여백을 자르는 그림의 확장자. GIF 는 움직이는 그림일 수 있어 뺀다.
 TRIMMABLE_EXTENSIONS = ('.png', '.jpg', '.jpeg', '.webp')
 
 _FORMAT_BY_EXT = {
@@ -45,15 +50,7 @@ _FORMAT_BY_EXT = {
 
 
 class TrimResult(NamedTuple):
-    """트림 결과.
-
-    Attributes:
-        data: 잘라낸 이미지 바이트(원본과 같은 포맷).
-        width: 잘라낸 뒤 가로 픽셀.
-        height: 잘라낸 뒤 세로 픽셀.
-        original_width: 원본 가로 픽셀.
-        original_height: 원본 세로 픽셀.
-    """
+    """여백을 자른 그림. ``data`` 는 원본과 같은 형식의 내용이고, 크기는 자른 뒤와 자르기 전의 것이다(px)."""
 
     data: bytes
     width: int
@@ -63,19 +60,19 @@ class TrimResult(NamedTuple):
 
 
 def _alpha_bbox(image: "Image.Image") -> Optional[tuple]:
-    """알파 채널 기준 내용 bbox. 알파가 없으면 None."""
+    """투명하지 않은 부분의 자리(왼쪽 · 위 · 오른쪽 · 아래). 투명한 곳이 없거나 모두 투명하면 None."""
     if image.mode not in ('RGBA', 'LA') and 'transparency' not in image.info:
         return None
     rgba = image.convert('RGBA')
     alpha = rgba.getchannel('A')
     if alpha.getextrema()[0] > ALPHA_TOLERANCE:
-        return None  # 전부 불투명 = 알파로는 여백을 못 가린다(단색 판정으로 넘긴다)
+        return None  # 투명한 곳이 없으니 모서리 색으로 가린다
     mask = alpha.point(lambda a: 255 if a > ALPHA_TOLERANCE else 0)
     return mask.getbbox()
 
 
 def _uniform_background_bbox(image: "Image.Image") -> Optional[tuple]:
-    """네 모서리가 같은 색일 때 그 색을 배경으로 보고 내용 bbox 를 구한다."""
+    """네 모서리의 색이 같으면 그 색이 아닌 부분의 자리를 준다. 모서리가 제각각이거나 모두 그 색이면 None."""
     rgb = image.convert('RGB')
     width, height = rgb.size
     if width < 2 or height < 2:
@@ -89,7 +86,7 @@ def _uniform_background_bbox(image: "Image.Image") -> Optional[tuple]:
     for channel in range(3):
         values = [c[channel] for c in corners]
         if max(values) - min(values) > CORNER_TOLERANCE:
-            return None  # 모서리가 제각각 = 배경이라 부를 단색이 없다
+            return None  # 사진처럼 여백이라 부를 색이 없다
     background = tuple(sum(c[i] for c in corners) // 4 for i in range(3))
     diff = ImageChops.difference(rgb, Image.new('RGB', rgb.size, background))
     mask = diff.convert('L').point(lambda v: 255 if v > BACKGROUND_TOLERANCE else 0)
@@ -97,7 +94,7 @@ def _uniform_background_bbox(image: "Image.Image") -> Optional[tuple]:
 
 
 def _encode(image: "Image.Image", fmt: str, original: "Image.Image") -> bytes:
-    """잘라낸 이미지를 원본 포맷으로 다시 인코딩한다."""
+    """자른 그림을 원본과 같은 형식으로 다시 저장한다."""
     buffer = io.BytesIO()
     if fmt == 'JPEG':
         image.convert('RGB').save(buffer, format='JPEG', quality=92, optimize=True)
@@ -111,16 +108,28 @@ def _encode(image: "Image.Image", fmt: str, original: "Image.Image") -> bytes:
     return buffer.getvalue()
 
 
+def _content_box(image: "Image.Image") -> Optional[tuple]:
+    """여백을 뺀 그림의 자리. 여백이 없거나 여백인지 분명하지 않으면 None."""
+    if image.width <= 0 or image.height <= 0:
+        return None
+    box = _alpha_bbox(image)
+    if box is None:
+        box = _uniform_background_bbox(image)
+    if not box:
+        return None
+    width, height = box[2] - box[0], box[3] - box[1]
+    if width < MIN_SIDE or height < MIN_SIDE:
+        return None
+    kept = (width * height) / float(image.width * image.height)
+    return None if kept >= MAX_KEEP_RATIO else box
+
+
 def trim_uniform_margins(data: bytes, *, ext: str) -> Optional[TrimResult]:
-    """이미지 테두리의 균일 여백을 잘라낸다.
+    """그림 둘레의 빈 여백을 자른다.
 
-    Args:
-        data: 원본 이미지 바이트.
-        ext: 소문자 확장자(``.png`` 등). 트림 대상 판별에 쓴다.
-
-    Returns:
-        잘라낸 :class:`TrimResult`. 여백이 없거나 판정이 서지 않으면 ``None``
-        (호출측은 원본을 그대로 저장해야 한다).
+    :param data: 원본 그림의 내용.
+    :param ext: 확장자(``.png`` 처럼 점 포함). 자를 수 있는 그림인지 가린다.
+    :returns: 자른 그림. 자르지 않았으면 None 이고, 부르는 쪽은 원본을 그대로 쓴다.
     """
     if not PILLOW_AVAILABLE or not data:
         return None
@@ -130,36 +139,14 @@ def trim_uniform_margins(data: bytes, *, ext: str) -> Optional[TrimResult]:
     try:
         with Image.open(io.BytesIO(data)) as image:
             if image.width * image.height > MAX_TRIM_PIXELS:
-                return None  # 풀면 터질 만큼 큰 그림 — load() 전에 원본 그대로
+                return None  # 그림을 풀기 전에 멈춘다
             image.load()
-            original_width, original_height = image.size
-            if original_width <= 0 or original_height <= 0:
+            box = _content_box(image)
+            if box is None:
                 return None
-
-            bbox = _alpha_bbox(image)
-            if bbox is None:
-                bbox = _uniform_background_bbox(image)
-            if not bbox:
-                return None  # None(판정 불가) 과 빈 bbox(전부 배경) 둘 다 원본 유지
-
-            left, top, right, bottom = bbox
-            width, height = right - left, bottom - top
-            if width < MIN_SIDE or height < MIN_SIDE:
-                return None
-            area_ratio = (width * height) / float(original_width * original_height)
-            if area_ratio >= MAX_KEEP_RATIO:
-                return None  # 여백이라 부를 만큼 잘리지 않는다
-
-            fmt = _FORMAT_BY_EXT.get(ext, 'PNG')
-            encoded = _encode(image.crop(bbox), fmt, image)
+            cropped = image.crop(box)
+            encoded = _encode(cropped, _FORMAT_BY_EXT.get(ext, 'PNG'), image)
+            return TrimResult(encoded, *cropped.size, *image.size)
     except Exception:
         logger.warning("image margin trim failed (원본 유지)", exc_info=True)
         return None
-
-    return TrimResult(
-        data=encoded,
-        width=width,
-        height=height,
-        original_width=original_width,
-        original_height=original_height,
-    )

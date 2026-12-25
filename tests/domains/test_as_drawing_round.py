@@ -15,7 +15,6 @@ from types import SimpleNamespace
 import pytest
 from werkzeug.security import generate_password_hash
 
-import foms.api.drawing.wizard as wizard_api
 from db import db_session
 from foms.api.erp_orders_structured import _OPERATIONAL_TOP_LEVEL_KEYS
 from foms.services.orders import as_drawing as asd
@@ -23,6 +22,7 @@ from foms.services.orders.drawing_key_safety import drawing_keys_in_use
 from foms.services.orders.structured_form_projection import lock_server_owned_keys
 from models import Notification, Order, User
 from tests.support.dashboard_cache_reset import reset_dashboard_cache as _reset_cache_runtime  # noqa: F401 — autouse fixture
+from tests.support.drawing_wizard_paths import patch_storage
 
 ORIGINAL_FILES = [{"key": "orders/{oid}/drawing_wizard/exports/orig.png", "filename": "orig.png",
                    "sheet_id": "s-1"}]
@@ -39,7 +39,7 @@ class _Storage:
 @pytest.fixture
 def storage(monkeypatch):
     fake = _Storage()
-    monkeypatch.setattr(wizard_api, "get_storage", lambda: fake)
+    patch_storage(monkeypatch, lambda: fake)
     return fake
 
 

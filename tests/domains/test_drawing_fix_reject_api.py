@@ -28,6 +28,7 @@ from foms.services.orders.order_mutation_policy import load_policy_manifest
 from foms.services.production_change_alerts import collect_production_change_alerts
 from foms.services.request_write_guard import load_write_guard_manifest
 from models import Notification, NotificationUserState, Order, OrderEvent, SecurityLog, User
+from tests.support import drawing_handoff_paths as handoff
 from tests.support.drawing_fix_paths import patch_target
 from tests.support.drawing_fix_transfer_seed import send
 from tests.support.drawing_fix_workbench_seed import day, login, make_order, people, sales_request, sd_of
@@ -48,7 +49,8 @@ def sent(monkeypatch):
     box = SimpleNamespace(push=[], emits=[])
     monkeypatch.setattr(*patch_target("enqueue_push"), lambda nid, **k: box.push.append(nid))
     monkeypatch.setattr(*patch_target("emit_to_users"), lambda ids, data: box.emits.append((set(ids), data)))
-    monkeypatch.setattr("foms.api.drawing.erp_orders_drawing.emit_erp_notification_to_users", lambda *a, **k: None)
+    monkeypatch.setattr(*handoff.patch_target("transfer_emit"), lambda *a, **k: None)
+    monkeypatch.setattr(*handoff.patch_target("cancel_emit"), lambda *a, **k: None)
     monkeypatch.setattr("foms.services.notifications.realtime_notifications.emit_erp_notification_to_users", lambda *a, **k: None)
     monkeypatch.setattr("foms.services.notifications.push_sender.enqueue_push_for_notification", lambda *a, **k: None)
     return box

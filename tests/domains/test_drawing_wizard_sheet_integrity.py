@@ -17,6 +17,7 @@ import pytest
 import foms.api.drawing.wizard as wizard_api
 from tests.domains.test_drawing_wizard_save_reopen import JS, RELOAD_RUNNER, ROOT, SS_PATH, _calls, _fn, _node
 from tests.domains.test_drawing_wizard_sheet_png_key_safety import _Storage, _as, _sd, _setup
+from tests.support.drawing_wizard_paths import patch_storage
 
 IDS_PATH = ROOT / "static/js/drawing/sheet-ids.js"
 TPL = (ROOT / "templates/drawing/wizard.html").read_text(encoding="utf-8")
@@ -25,7 +26,7 @@ TPL = (ROOT / "templates/drawing/wizard.html").read_text(encoding="utf-8")
 @pytest.fixture
 def storage(monkeypatch):
     fake = _Storage()
-    monkeypatch.setattr(wizard_api, "get_storage", lambda: fake)
+    patch_storage(monkeypatch, lambda: fake)
     return fake
 
 
