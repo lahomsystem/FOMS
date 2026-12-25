@@ -214,8 +214,10 @@ class OldNames:
         """옛 모듈의 로그 이름에 건 기준이 새 모듈에도 먹게 한다. 새 파일은 함수를 가장 많이 받은 옛 모듈 아래에 단다."""
         for name, module in self.new.items():
             came_from = Counter(old.module for old, new in self.places.items() if new.module == name)
-            if came_from and isinstance(getattr(module, "logger", None), logging.Logger):
-                module.logger.parent = logging.getLogger(came_from.most_common(1)[0][0])
+            logger = getattr(module, "logger", None)
+            # 옛 이름을 그대로 쓰는 로거는 이미 옛 기준을 따른다. 다시 달면 자기 자신을 부모로 두어 끝없이 돈다.
+            if came_from and isinstance(logger, logging.Logger) and logger.name not in self.old:
+                logger.parent = logging.getLogger(came_from.most_common(1)[0][0])
 
     # --- 가짜 넘기기
 
