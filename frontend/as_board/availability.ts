@@ -24,7 +24,6 @@ const DAY_OPTS: Choice[] = [['any', '무관'], ['weekday', '평일'], ['weekend'
 const TIME_OPTS: Choice[] = [['any', '무관'], ['am', '오전'], ['pm', '오후'], ['evening', '저녁']];
 const DAY_LABELS: Record<string, string> = { any: '요일무관', weekday: '평일', weekend: '주말' };
 const TIME_LABELS: Record<string, string> = { any: '시간무관', am: '오전', pm: '오후', evening: '저녁' };
-let pop: HTMLElement | null = null;
 
 function availLabel(v: Availability): string {
   const parts = [DAY_LABELS[v.days] || '', TIME_LABELS[v.time] || ''].filter(Boolean);
@@ -33,9 +32,25 @@ function availLabel(v: Availability): string {
   return label;
 }
 
+/** 열려 있는 창. body 에 붙어 화면을 갈아 끼워도 남으므로, 다시 켠 스크립트도 화면에서 찾는다. */
+function openedPop(): HTMLElement | null {
+  return document.querySelector<HTMLElement>('.erp-as-avail-pop');
+}
+
 function closePop(): void {
-  pop?.remove();
-  pop = null;
+  openedPop()?.remove();
+  document.removeEventListener('click', closeOnOutside);
+  document.removeEventListener('keydown', closeOnEscape);
+}
+
+/** 가능시간 단추를 누른 것은 `onAvailabilityClick` 이 맡는다. */
+function closeOnOutside(e: MouseEvent): void {
+  if (closestOf(e, '.erp-as-avail-chip') || openedPop()?.contains(e.target as Node)) return;
+  closePop();
+}
+
+function closeOnEscape(e: KeyboardEvent): void {
+  if (e.key === 'Escape') closePop();
 }
 
 function segmentHtml(name: string, opts: Choice[], current: string): string {
@@ -119,8 +134,10 @@ function openPop(chip: HTMLElement, orderId: string): void {
   const note = box.querySelector<HTMLInputElement>('.erp-as-avail-pop__note');
   if (note) note.value = state.note || '';
   document.body.appendChild(box);
-  pop = box;
   placeUnder(chip, box);
+  // 화면을 떠나도 창이 남아 있는 동안은 닫을 수 있어야 해서, 화면이 아니라 창이 닫힐 때 뗀다.
+  document.addEventListener('click', closeOnOutside);
+  document.addEventListener('keydown', closeOnEscape);
   box.addEventListener('click', (e) => {
     const seg = closestOf(e, '[data-seg]');
     if (seg) {
@@ -137,20 +154,13 @@ function openPop(chip: HTMLElement, orderId: string): void {
   });
 }
 
-/** 단추를 누르면 창을 열고, 같은 단추를 또 누르거나 바깥을 누르면 닫는다. */
+/** 단추를 누르면 창을 열고, 같은 단추를 또 누르면 닫는다. */
 export function onAvailabilityClick(e: MouseEvent): void {
   const chip = closestOf(e, '.erp-as-avail-chip');
-  if (!chip) {
-    if (pop && !pop.contains(e.target as Node)) closePop();
-    return;
-  }
+  if (!chip) return;
   e.preventDefault();
   e.stopPropagation();
   const orderId = orderIdOf(chip);
-  if (pop?.dataset.forOrder === orderId) closePop();
+  if (openedPop()?.dataset.forOrder === orderId) closePop();
   else openPop(chip, orderId);
-}
-
-export function onAvailabilityKey(e: KeyboardEvent): void {
-  if (e.key === 'Escape') closePop();
 }

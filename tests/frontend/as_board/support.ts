@@ -20,9 +20,14 @@ const OLD_NAMES = [
 ];
 const SETTINGS = { success: true, settings: { construction_workers: ['김철수', '이영희'], as_technicians: ['홍길동'] } };
 
-type Answer = () => Response;
+type Answer = () => Response | Promise<Response>;
 /** 답 하나, 또는 차례대로 줄 답 여럿. 마지막 답은 계속 쓴다. */
 export type Answers = Record<string, Answer | Answer[]>;
+
+/** 시계를 `ms` 만큼 돌린 뒤에야 오는 답. */
+export function late(ms: number, answer: () => Response): Answer {
+  return () => new Promise((resolve) => { setTimeout(() => { resolve(answer()); }, ms); });
+}
 
 export interface Options {
   html: string;
@@ -55,6 +60,8 @@ export interface Stage {
   key(selector: string, name: string, more?: KeyboardEventInit): Promise<void>;
   /** 이벤트 하나를 보낸다. 막혔으면 거짓이다. */
   send(selector: string, event: Event): Promise<boolean>;
+  /** 셸처럼 본문만 갈아 끼운다. body 에 따로 붙은 창은 남고, AS 화면이면 스크립트가 처음부터 다시 돈다. */
+  swap(html: string): Promise<void>;
 }
 
 export interface Seen {
@@ -180,7 +187,23 @@ function found(selector: string): HTMLElement {
   return element;
 }
 
-function stageOf(screens: string[]): Stage {
+/** 본문을 갈아 끼우는 함수를 만든다. 처음 있던 것이 본문이고, 나중에 body 에 붙은 것은 창이다. */
+function swapper(start: () => Promise<void>): (html: string) => Promise<void> {
+  let main = [...document.body.childNodes];
+  return async (html) => {
+    const next = document.createElement('template');
+    next.innerHTML = html;
+    const nodes = [...next.content.childNodes];
+    main.forEach((node) => { node.remove(); });
+    document.body.prepend(...nodes);
+    main = nodes;
+    if (document.querySelector('.erp-as-dashboard')) await start();
+    document.dispatchEvent(new Event('foms:main-content-swapped'));
+    await settle();
+  };
+}
+
+function stageOf(screens: string[], swap: Stage['swap']): Stage {
   const send = async (selector: string, event: Event): Promise<boolean> => {
     const passed = found(selector).dispatchEvent(event);
     await settle();
@@ -189,6 +212,7 @@ function stageOf(screens: string[]): Stage {
   return {
     settle,
     send,
+    swap,
     keep: () => { screens.push(snapshot()); },
     pass: async (ms) => { await vi.advanceTimersByTimeAsync(ms); await settle(); },
     press: async (selector) => { found(selector).click(); await settle(); },
@@ -243,9 +267,10 @@ async function play(start: () => Promise<void>, act: Act, options: Options): Pro
   fakeServer(options.answers ?? {}, log, missing);
   fakeBrowser(options, log);
   options.before?.();
+  const swap = swapper(start);
   await start();
   await settle();
-  const stage = stageOf(screens);
+  const stage = stageOf(screens, swap);
   await act(stage);
   await settle();
   stage.keep();

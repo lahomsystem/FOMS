@@ -3,7 +3,7 @@
  * 한 번 누르면 여러 함수가 차례로 불리고 앞 함수가 화면을 고치기도 하므로 적힌 차례를 지킨다.
  */
 import { onChannelPush, onPhotosClick, onUploadChange, onUploadClick } from './attachment-modal';
-import { onAvailabilityClick, onAvailabilityKey } from './availability';
+import { onAvailabilityClick } from './availability';
 import { onBillingBadgeClick, onBillingBadgeKey, onBillingCancel, onBillingEdit } from './billing';
 import { onCardRetry, onCardToggle } from './card-lazy';
 import { onDockChange, onDockPick, onFileDragLeave, onFileDragOver, onFileDrop, onPaste } from './chart-dock';
@@ -36,7 +36,6 @@ import { onCellClick, onMoreLogs } from './timeline';
 /** 목록의 단추 · 기록 · 비용 · 상태. */
 function listenToRows(): void {
   listen(document, 'click', onAvailabilityClick);
-  listen(document, 'keydown', onAvailabilityKey);
   listen(document, 'toggle', onCardToggle, true);
   listen(document, 'click', onCardRetry);
   listen(document, 'click', onBillingBadgeClick);
