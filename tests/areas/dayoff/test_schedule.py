@@ -9,7 +9,7 @@ import pytest
 from db import db_session
 from foms.areas.dayoff.service import schedule as new
 from foms.services import installer_dayoff_schedule as old
-from models import Order
+from models import Order, OrderScheduleDate
 from tests.areas.dayoff.seeds import ME, OTHER, add_work
 from tests.areas.ship_assign.seeds import add_order
 
@@ -48,3 +48,11 @@ def test_시공이_잡힌_날(work, name, start, end) -> None:
     assert dates == old.worker_work_dates(db_session, name, start, end)
     if name == ME.name and start.day == 1:
         assert {"2026-12-23", "2026-12-28", "2026-12-29"} <= set(dates)
+
+
+def test_한_주문이_그날_줄을_여러_개_가져도_한_곳으로_센다(client) -> None:
+    order_id = add_order(days=("2026-12-23",), workers=[ME.name])
+    db_session.add(OrderScheduleDate(order_id=order_id, kind="construction", date="2026-12-23", source="beta_item", item_index=1))
+    db_session.commit()
+    counted = new.worker_day_counts(db_session, ["2026-12-23"])
+    assert counted == old.worker_day_counts(db_session, ["2026-12-23"]) == {"2026-12-23": {ME.name: 1}}

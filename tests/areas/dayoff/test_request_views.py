@@ -7,12 +7,14 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
+from sqlalchemy import JSON
 
 from db import db_session
 from foms.areas.dayoff.service import requests as new_code
 from foms.services import installer_dayoff as old_code
 from models import InstallerDayoffRequest, User
 from tests.areas.dayoff.seeds import ME, OTHER, add_work
+from tests.areas.ship_assign.seeds import add_order
 
 TODAY = datetime.date(2026, 12, 16)
 
@@ -83,6 +85,25 @@ def test_출고_담당_목록(people, monkeypatch, status, off_dates) -> None:
     assert len(listed["requests"]) == (4 if status == "WAITING" else 6)
     clashes = {(row["worker_name"], clash["date"]): clash["count"] for row in listed["requests"] for clash in row["clashes"]}
     assert clashes[(ME.name, "2026-12-23")] == 2
+
+
+def test_이달_첫날_시공부터_보여_준다(people, monkeypatch) -> None:
+    _settings(monkeypatch, [])
+    add_order(days=("2026-11-30",), workers=[ME.name])
+    add_order(days=("2026-12-01",), workers=[ME.name])
+    seen = new_code.worker_view(db_session, people["me"], TODAY)
+    assert seen == old_code.worker_view(db_session, people["me"], TODAY)
+    assert "2026-11-30" not in seen["work_dates"]
+    assert seen["work_dates"][0] == "2026-12-01"
+
+
+def test_날짜가_없이_남은_신청도_목록에_나온다(people, monkeypatch) -> None:
+    _settings(monkeypatch, [])
+    db_session.add(InstallerDayoffRequest(user_id=people["other"].id, worker_name=OTHER.name, status="WAITING", dates=JSON.NULL))
+    db_session.commit()
+    listed = new_code.shipment_list(db_session)
+    assert listed == old_code.shipment_list(db_session)
+    assert len(listed["requests"]) == 5
 
 
 def test_시공자_목록이_아예_없을_때(people, monkeypatch) -> None:

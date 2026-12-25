@@ -9,7 +9,7 @@ import pytest
 from db import db_session
 from foms.api.shipment import dayoff as old_view
 from foms.areas.dayoff.routes import admin as new_view
-from foms.services.erp_shipment_settings import ERP_SHIPMENT_SETTINGS_KEY
+from foms.services.erp_shipment_settings import DEFAULT_ERP_WORKER_CAPACITY, ERP_SHIPMENT_SETTINGS_KEY
 from foms.services.notifications import installer_notices
 from models import SystemSetting
 from tests.areas.dayoff.seeds import (
@@ -124,6 +124,20 @@ def test_쉬는_날_칸이_빈_기사님도_받아_준다(pair) -> None:
         add_request(1, ["2026-12-24"])
 
     assert _statuses(pair(seed, [_approve(1)])) == [200]
+
+
+def test_이름만_적힌_옛_설정은_칸을_펼쳐_쉬는_날을_넣는다(pair) -> None:
+    def seed() -> None:
+        value = {"construction_workers": [OTHER.name, f" {ME.name} "]}
+        db_session.add(SystemSetting(setting_key=ERP_SHIPMENT_SETTINGS_KEY, setting_value=value, version=1))
+        add_request(1, ["2026-12-25", "2026-12-24"])
+
+    assert _statuses(pair(seed, [_approve(1)])) == [200]
+    db_session.expire_all()
+    setting = db_session.query(SystemSetting).filter_by(setting_key=ERP_SHIPMENT_SETTINGS_KEY).one()
+    entry = setting.setting_value["construction_workers"][1]
+    assert (entry["name"], entry["capacity"], entry["off_dates"]) == (
+        ME.name, DEFAULT_ERP_WORKER_CAPACITY, ["2026-12-24", "2026-12-25"])
 
 
 @pytest.mark.parametrize("reason, status", [("가짜 거절", 200), (" 가짜 거절 ", 200), ("", 400), ("  ", 400), (None, 400),
