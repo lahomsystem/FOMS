@@ -1,0 +1,210 @@
+# AS 저장 주소 17개. tools/qa/fixtures/as_visits.py 자료와 함께 쓴다.
+# 위에서 아래로 차례대로 돌려야 한다. 앞줄이 저장한 것을 뒷줄이 이어 쓴다. 비교 시각은 2026-12-16 14:00 과 2027-01-01 00:30.
+# 주문 번호 · AS 건 번호 · 기록 번호는 준비물이 뜰 때 찍는 SEEDED 줄에서 옮겼다. 준비물의 차례를 바꾸면 여기도 고친다.
+# 시공팀 계정의 저장은 준비물에서 한다. 비교 도구가 시공팀의 CSRF 토큰을 받지 못하기 때문이다.
+# "남이 저장 중"(11번 주문)은 PostgreSQL 에만 줄 잠금이 있어 SQLite 로 돌리면 답이 달라진다.
+
+# ── 접수 ──
+# 접수: "시공 완료로 처리할까요"를 물을 주문인가(끝난 주문 · 안 끝난 주문 · 시공일이 아직 안 온 주문 · 권한 없음 · 없는 주문)
+@cs_manager /api/orders/1/as/finish-ask
+@cs_manager /api/orders/2/as/finish-ask
+@cs_manager /api/orders/3/as/finish-ask
+@viewer /api/orders/2/as/finish-ask => 403
+@cs_manager /api/orders/999999/as/finish-ask => 404
+
+# 접수: 시공이 끝난 주문
+@sales POST /api/orders/1/as/register {"as_content": "문짝이 처집니다", "as_worker_names": ["시험기사"], "source_screen": "erp_as_dashboard"}
+# 접수: 안 끝난 주문을 시공 완료로 처리하며 / 시공일이 아직 안 온 주문
+@cs_manager POST /api/orders/2/as/register {"as_content": "손잡이가 빠졌습니다", "finish_construction": true}
+@cs_manager POST /api/orders/3/as/register {"as_content": "문이 안 맞습니다", "finish_construction": true}
+# 접수: 끝난 AS 뒤의 두 번째 접수(다시 생긴 문제), 열린 건에 덧붙이는 접수
+@cs_manager POST /api/orders/4/as/register {"as_content": "경첩이 다시 휘었습니다", "recurrence": true}
+@sales POST /api/orders/5/as/register {"as_content": "서랍도 걸립니다"}
+# 접수: 협력사가 접수한 건에 사무실이 덧붙임, 시공팀이 접수한 건에 덧붙임, 남의 회사 주문
+@cs_manager POST /api/orders/6/as/register {"as_content": "부품을 주문했습니다"}
+@partner POST /api/partner/orders/6/as {"content": "문도 처집니다"} => 409
+@partner POST /api/partner/orders/1/as {"content": "남의 주문"} => 404
+@cs_manager POST /api/orders/10/as/register {"as_content": "시공팀 접수를 확인했습니다"}
+# 접수: 사진을 먼저 올린 접수
+@cs_manager POST /api/orders/7/as/register {"as_content": "사진과 같이 접수합니다", "reception_attachment_ids": [1]}
+# 접수: 도면 부탁을 함께 / 출고 예정일을 함께
+@cs_manager POST /api/orders/8/as/register {"as_content": "문짝을 새로 만들어야 합니다", "drawing_request": {"memo": "왼쪽 문 도면을 부탁합니다"}, "shipping_scheduled_date": "2027-01-08"}
+# 접수: 유상으로, 그 뒤 비용 갈래를 바꿈
+@cs_manager POST /api/orders/9/as/register {"as_content": "선반을 더 답니다", "billing_type": "paid", "amount": 50000}
+@cs_manager POST /api/orders/9/as/billing {"type": "free"}
+@cs_manager POST /api/orders/9/as/billing {"type": "paid", "amount": 50000} => 400
+@sales POST /api/orders/9/as/billing {"type": "paid", "amount": 70000, "reason": "손님이 원한 추가 일"}
+@cs_manager POST /api/orders/9/as/billing {"type": "free", "reason": "우리 잘못이었습니다"}
+@cs_manager POST /api/orders/9/as/billing {"type": "아무거나"} => 400
+@cs_manager POST /api/orders/9/as/billing {"type": "paid", "amount": "많이", "reason": "금액 틀림"} => 400
+@viewer POST /api/orders/9/as/billing {"type": "free", "reason": "권한 없음"} => 403
+@cs_manager POST /api/orders/999999/as/billing {"type": "free"} => 404
+# 접수: 같은 요청 두 번, 같은 열쇠에 다른 내용
+@sales POST /api/orders/1/as/register {"as_content": "두 번 눌렀습니다", "idempotency_key": "as-register-twice"}
+@sales POST /api/orders/1/as/register {"as_content": "두 번 눌렀습니다", "idempotency_key": "as-register-twice"}
+@sales POST /api/orders/1/as/register {"as_content": "다른 내용입니다", "idempotency_key": "as-register-twice"} => 409
+# 접수: 남이 저장 중일 때(기다리다 끊겨 500, 사진 붙일 자리 만들기는 기다려 달라는 503)
+@cs_manager POST /api/orders/11/as/upload-anchor {} => 503
+@cs_manager POST /api/orders/11/as/register {"as_content": "남이 저장 중입니다"} => 500
+# 접수: 권한 없음, 금액 틀림, 날짜 틀림, 너무 긴 내용, 없는 주문, 지운 주문
+@viewer POST /api/orders/1/as/register {"as_content": "권한 없음"} => 403
+@cs_manager POST /api/orders/12/as/register {"as_content": "금액 틀림", "billing_type": "paid", "amount": "많이"} => 400
+@cs_manager POST /api/orders/12/as/register {"as_content": "날짜 틀림", "shipping_scheduled_date": "내일"} => 409
+@cs_manager POST /api/orders/12/as/register {"as_content": "&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&"} => 400
+@cs_manager POST /api/orders/999999/as/register {"as_content": "없는 주문"} => 404
+@cs_manager POST /api/orders/29/as/register {"as_content": "지운 주문"} => 404
+
+# ── 방문 흐름 ──
+# 방문: 방문일 잡기(날짜 틀림 · 권한 없음 · 없는 주문), 옮기기, 비우기, 다시 잡기
+@cs_manager POST /api/orders/12/as/schedule {"visit_date": "내일"} => 400
+@cs_manager POST /api/orders/12/as/schedule {"visit_date": "2026-12-17", "visit_time": "오전"} => 409
+@viewer POST /api/orders/12/as/schedule {"visit_date": "2026-12-17"} => 403
+@cs_manager POST /api/orders/999999/as/schedule {"visit_date": "2026-12-17"} => 404
+@cs_manager POST /api/orders/12/as/schedule {"visit_date": "2026-12-17", "visit_time": "10:00"}
+@cs_manager POST /api/orders/12/as/schedule {"visit_date": "2026-12-18", "visit_time": "14:30", "reason": "손님 부탁"}
+@cs_manager POST /api/orders/12/as/schedule {"visit_date": "", "reason": "손님이 미룸"}
+@cs_manager POST /api/orders/12/as/schedule {"visit_date": "2026-12-19", "idempotency_key": "as-schedule-twice"}
+@cs_manager POST /api/orders/12/as/schedule {"visit_date": "2026-12-19", "idempotency_key": "as-schedule-twice"}
+# 방문: 출발 전에 끝내기는 막힘, 출발, 완료, 다시 열기
+@cs_manager POST /api/orders/12/as/complete {"note": "아직 안 갔습니다"} => 409
+@viewer POST /api/orders/12/as/start {"reason": "권한 없음", "description": "권한 없음"} => 403
+@cs_manager POST /api/orders/12/as/start {} => 409
+@cs_manager POST /api/orders/999999/as/start {"reason": "없는 주문", "description": "없는 주문"} => 404
+@cs_manager POST /api/orders/12/as/start {"reason": "현장 도착", "description": "경첩이 휘었습니다"}
+@cs_manager POST /api/orders/12/as/start {"reason": "두 번째", "description": "두 번째"} => 409
+@viewer POST /api/orders/12/as/complete {"note": "권한 없음"} => 403
+@cs_manager POST /api/orders/999999/as/complete {"note": "없는 주문"} => 404
+@cs_manager POST /api/orders/12/as/complete {"note": "경첩을 바꿨습니다"}
+@viewer POST /api/orders/12/as/reopen {"reason": "권한 없음"} => 403
+@cs_manager POST /api/orders/999999/as/reopen {"reason": "없는 주문"} => 404
+@cs_manager POST /api/orders/12/as/reopen {"reason": "다시 처집니다"}
+@cs_manager POST /api/orders/12/as/reopen {"reason": "열린 건을 또 엶"} => 409
+# 방문: 접수 취소(사유 없음 · 너무 긴 사유 · 영업 · 없는 주문), 같은 요청 두 번, 이미 취소한 건
+@cs_manager POST /api/orders/13/as/cancel {"reason": ""} => 400
+@cs_manager POST /api/orders/13/as/cancel {"reason": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가"} => 400
+@sales POST /api/orders/13/as/cancel {"reason": "영업은 못 합니다"} => 403
+@cs_manager POST /api/orders/999999/as/cancel {"reason": "없는 주문"} => 404
+@cs_manager POST /api/orders/13/as/cancel {"reason": "손님이 괜찮다고 합니다", "idempotency_key": "as-cancel-twice"}
+@cs_manager POST /api/orders/13/as/cancel {"reason": "손님이 괜찮다고 합니다", "idempotency_key": "as-cancel-twice"}
+@cs_manager POST /api/orders/13/as/cancel {"reason": "한 번 더"} => 409
+# 방문: 일정을 이어 둔 접수를 취소, 도면 부탁이 열린 접수는 막힘
+@accounting POST /api/orders/14/as/cancel {"reason": "잘못 받은 접수입니다"}
+@cs_manager POST /api/orders/8/as/cancel {"reason": "도면을 부탁해 둔 접수"} => 409
+# 방문: 방문 없이 종료(사유 없음 · 영업 · 없는 주문 · 이미 끝난 건)
+@cs_manager POST /api/orders/16/as/close-no-visit {"reason": ""} => 400
+@sales POST /api/orders/16/as/close-no-visit {"reason": "영업은 못 합니다"} => 403
+@cs_manager POST /api/orders/999999/as/close-no-visit {"reason": "없는 주문"} => 404
+@cs_manager POST /api/orders/16/as/close-no-visit {"reason": "전화로 풀었습니다"}
+@cs_manager POST /api/orders/16/as/close-no-visit {"reason": "한 번 더"} => 409
+# 방문: 시공 불량 표시 켜기 · 같은 값 · 끄기(값 틀림 · 건 번호 없음 · 없는 건 · 권한 없음 · 없는 주문)
+@cs_manager POST /api/orders/17/as/fault {"cycle_id": "00000000-0000-4000-8000-0000000000a3", "value": true}
+@cs_manager POST /api/orders/17/as/fault {"cycle_id": "00000000-0000-4000-8000-0000000000a3", "value": true}
+@cs_manager POST /api/orders/17/as/fault {"cycle_id": "00000000-0000-4000-8000-0000000000a3", "value": false}
+@cs_manager POST /api/orders/17/as/fault {"cycle_id": "00000000-0000-4000-8000-0000000000a3", "value": "아마도"} => 400
+@cs_manager POST /api/orders/17/as/fault {"value": true} => 400
+@cs_manager POST /api/orders/17/as/fault {"cycle_id": "없는건", "value": true} => 404
+@viewer POST /api/orders/17/as/fault {"cycle_id": "00000000-0000-4000-8000-0000000000a3", "value": true} => 403
+@cs_manager POST /api/orders/999999/as/fault {"cycle_id": "00000000-0000-4000-8000-0000000000a3", "value": true} => 404
+
+# ── 기록 ──
+# 기록: 쓰기, 같은 요청 두 번(저장은 한 번이고 두 번째 답은 500), 빈 글, 너무 긴 글, 모르는 갈래, 권한 없음, 없는 주문
+@sales POST /api/orders/18/as/log {"type": "memo", "text": "손님과 통화했습니다"}
+@cs_manager POST /api/orders/18/as/log {"type": "memo", "text": "두 번 눌렀습니다", "idempotency_key": "as-log-twice"}
+@cs_manager POST /api/orders/18/as/log {"type": "memo", "text": "두 번 눌렀습니다", "idempotency_key": "as-log-twice"} => 500
+@sales POST /api/orders/18/as/log {"type": "memo", "text": ""} => 400
+@sales POST /api/orders/18/as/log {"type": "memo", "text": "&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&"} => 400
+@sales POST /api/orders/18/as/log {"type": "verdict", "text": "판정은 따로"} => 400
+@viewer POST /api/orders/18/as/log {"type": "memo", "text": "권한 없음"} => 403
+@sales POST /api/orders/999999/as/log {"type": "memo", "text": "없는 주문"} => 404
+# 기록: 사진을 붙일 자리 만들기
+@sales POST /api/orders/18/as/upload-anchor {}
+@viewer POST /api/orders/18/as/upload-anchor {} => 403
+@sales POST /api/orders/999999/as/upload-anchor {} => 404
+# 기록: 내 글 고치기, 남의 글 고치기(권한 있음 · 없음), 빈 글, 너무 긴 글, 없는 기록, 없는 주문
+@sales PATCH /api/orders/18/as/log/al_1797051600000_001d {"text": "영업이 고친 글"}
+@cs_manager PATCH /api/orders/18/as/log/al_1797051600000_001d {"text": "상담장이 고친 영업 글"}
+@sales PATCH /api/orders/18/as/log/al_1797048000000_001c {"text": "남의 글"} => 403
+@sales PATCH /api/orders/18/as/log/al_1797051600000_001d {"text": ""} => 400
+@sales PATCH /api/orders/18/as/log/al_1797051600000_001d {"text": "&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&"} => 400
+@cs_manager PATCH /api/orders/18/as/log/al_0_none {"text": "없는 기록"} => 404
+@cs_manager PATCH /api/orders/999999/as/log/al_1797051600000_001d {"text": "없는 주문"} => 404
+# 기록: 지우기(남의 글 권한 없음 · 사진 포함 · 이미 지운 글 · 지운 글 고치기 · 내 글 · 옛 글 · 없는 기록 · 없는 주문)
+@sales POST /api/orders/18/as/log/al_1797055200000_001e/delete {} => 403
+@admin POST /api/orders/18/as/log/al_1797055200000_001e/delete {}
+@admin POST /api/orders/18/as/log/al_1797055200000_001e/delete {}
+@cs_manager PATCH /api/orders/18/as/log/al_1797055200000_001e {"text": "지운 글을 고침"}
+@sales POST /api/orders/18/as/log/al_1797051600000_001d/delete {}
+@cs_manager POST /api/orders/18/as/log/al_legacy_1/delete {} => 400
+@cs_manager POST /api/orders/18/as/log/al_0_none/delete {} => 404
+@cs_manager POST /api/orders/999999/as/log/al_1797048000000_001c/delete {} => 404
+# 기록: 미해결, 해결, 모르는 판정, 권한 없음, 없는 주문
+@cs_manager POST /api/orders/18/as/verdict {"verdict": "unresolved", "text": "부품을 기다립니다"}
+@cs_manager POST /api/orders/18/as/verdict {"verdict": "resolved", "text": "부품을 달았습니다"}
+@cs_manager POST /api/orders/18/as/verdict {"verdict": "아마도"} => 400
+@viewer POST /api/orders/18/as/verdict {"verdict": "resolved"} => 403
+@cs_manager POST /api/orders/999999/as/verdict {"verdict": "resolved"} => 404
+
+# ── 일정 연결 ──
+# 일정 연결: 연결 없이 바꿔 잇기 · 확인 · 풀기, 값 틀림, 권한 없음
+@cs_manager POST /api/orders/19/as/schedule-link {"action": "relink"} => 409
+@cs_manager POST /api/orders/19/as/schedule-link {"action": "ack"} => 409
+@cs_manager POST /api/orders/19/as/schedule-link {"action": "unlink"}
+@cs_manager POST /api/orders/19/as/schedule-link {"action": "아무거나"} => 400
+@cs_manager POST /api/orders/19/as/schedule-link {"action": "link"} => 400
+@cs_manager POST /api/orders/19/as/schedule-link {"action": "link", "ref_order_id": 19} => 400
+@cs_manager POST /api/orders/19/as/schedule-link {"action": "link", "ref_order_id": 22} => 400
+@cs_manager POST /api/orders/19/as/schedule-link {"action": "link", "ref_order_id": 999999} => 404
+@viewer POST /api/orders/19/as/schedule-link {"action": "link", "ref_order_id": 15} => 403
+@cs_manager POST /api/orders/999999/as/schedule-link {"action": "link", "ref_order_id": 15} => 404
+# 일정 연결: 볼 권한이 없는 주문에 잇기(남의 주문을 기준으로 · 남의 AS 를)
+@freelancer POST /api/orders/28/as/schedule-link {"action": "link", "ref_order_id": 15} => 404
+@freelancer POST /api/orders/19/as/schedule-link {"action": "link", "ref_order_id": 15} => 404
+# 일정 연결: 잇기, 기준 시공일이 바뀐 뒤 확인 · 바꿔 잇기, 다른 주문으로 옮기기, 다 풀기
+@cs_manager POST /api/orders/19/as/schedule-link {"action": "link", "ref_order_id": 15}
+@admin POST /api/update_order_field {"order_id": 15, "field": "scheduled_date", "value": "2026-12-23"}
+@cs_manager POST /api/orders/19/as/schedule-link {"action": "ack"}
+@cs_manager POST /api/orders/19/as/schedule-link {"action": "relink"}
+@cs_manager POST /api/orders/19/as/schedule-link {"action": "link", "ref_order_id": 21} => 409
+@cs_manager POST /api/orders/19/as/schedule-link {"action": "link", "ref_order_id": 21, "force": true}
+@cs_manager POST /api/orders/19/as/schedule-link {"action": "unlink"}
+# 일정 연결: 방문일이 이미 있는 AS(막힘 → 그대로 바꿈), 이은 뒤 방문일을 손으로 바꾸면 연결만 풀기
+@cs_manager POST /api/orders/20/as/schedule-link {"action": "link", "ref_order_id": 21} => 409
+@cs_manager POST /api/orders/20/as/schedule-link {"action": "link", "ref_order_id": 21, "force": true}
+@cs_manager POST /api/orders/20/as/schedule {"visit_date": "2026-12-28", "reason": "손으로 바꿈"}
+@cs_manager POST /api/orders/20/as/schedule-link {"action": "unlink"}
+
+# ── 영업 택배 ──
+# 영업 택배: 연결 없이 다시 배정 · 확인 · 전달 · 전달 취소 · 담당, 값 틀림, 권한 없음
+@cs_manager POST /api/orders/23/sales-delivery {"action": "reassign"} => 409
+@cs_manager POST /api/orders/23/sales-delivery {"action": "ack"} => 409
+@cs_manager POST /api/orders/23/sales-delivery {"action": "deliver"} => 409
+@cs_manager POST /api/orders/23/sales-delivery {"action": "undeliver"} => 409
+@cs_manager POST /api/orders/23/sales-delivery {"action": "set_manager", "manager_name": "시험영업"} => 409
+@cs_manager POST /api/orders/23/sales-delivery {"action": "아무거나"} => 400
+@cs_manager POST /api/orders/23/sales-delivery {"action": "assign"} => 400
+@cs_manager POST /api/orders/23/sales-delivery {"action": "assign", "ref_order_id": 23} => 400
+@cs_manager POST /api/orders/23/sales-delivery {"action": "assign", "ref_order_id": 22} => 400
+@cs_manager POST /api/orders/23/sales-delivery {"action": "assign", "ref_order_id": 27} => 400
+@cs_manager POST /api/orders/23/sales-delivery {"action": "assign", "ref_order_id": 999999} => 404
+@viewer POST /api/orders/23/sales-delivery {"action": "assign", "ref_order_id": 25} => 403
+@freelancer POST /api/orders/28/sales-delivery {"action": "assign", "ref_order_id": 25} => 404
+@cs_manager POST /api/orders/999999/sales-delivery {"action": "assign", "ref_order_id": 25} => 404
+# 영업 택배: 배정, 실측일이 바뀐 뒤 확인 · 다시 배정, 다른 실측으로 옮기기
+@cs_manager POST /api/orders/23/sales-delivery {"action": "assign", "ref_order_id": 25}
+@admin POST /api/update_order_field {"order_id": 25, "field": "measurement_date", "value": "2026-12-24"}
+@cs_manager POST /api/orders/23/sales-delivery {"action": "ack"}
+@cs_manager POST /api/orders/23/sales-delivery {"action": "reassign"}
+@cs_manager POST /api/orders/23/sales-delivery {"action": "assign", "ref_order_id": 26}
+# 영업 택배: 담당 바꾸기(명단 밖은 막힘), 전달(같은 요청 두 번이면 저장은 한 번이고 두 번째 답은 500), 전달 뒤에는 담당을 못 바꿈, 전달 취소, 배정 풀기
+@cs_manager POST /api/orders/23/sales-delivery {"action": "set_manager", "manager_name": "홍길동"} => 400
+@cs_manager POST /api/orders/23/sales-delivery {"action": "set_manager", "manager_name": "시험영업"}
+@sales POST /api/orders/23/sales-delivery {"action": "deliver", "idempotency_key": "as-deliver-twice"}
+@sales POST /api/orders/23/sales-delivery {"action": "deliver", "idempotency_key": "as-deliver-twice"} => 500
+@cs_manager POST /api/orders/23/sales-delivery {"action": "set_manager", "manager_name": "시험영업"} => 409
+@sales POST /api/orders/23/sales-delivery {"action": "undeliver"}
+@cs_manager POST /api/orders/23/sales-delivery {"action": "unassign"}
+@cs_manager POST /api/orders/23/sales-delivery {"action": "unassign"}
+# 영업 택배: 택배로 보내기와 취소
+@cs_manager POST /api/orders/24/sales-delivery {"action": "parcel", "carrier": "시험택배", "tracking_no": "0000-0000"}
+@cs_manager POST /api/orders/24/sales-delivery {"action": "parcel_cancel"}
+@cs_manager POST /api/orders/24/sales-delivery {"action": "parcel_cancel"}

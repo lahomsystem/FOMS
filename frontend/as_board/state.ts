@@ -14,3 +14,13 @@ export function showFeedback(message: string, isError = false): void {
   toast ??= newToast(box, 2000);
   toast.show();
 }
+
+/** 오류에 적힌 글. 없으면 빈 글이다. */
+export function messageOf(error: unknown): string {
+  return (error as { message?: string } | null | undefined)?.message || '';
+}
+
+/** 오류에 적힌 글. 없으면 오류를 글로 바꾼 것이다. */
+export function errorText(error: unknown): string {
+  return messageOf(error) || String(error || '');
+}

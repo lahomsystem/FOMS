@@ -1,69 +1,76 @@
 /** 방문할 수 있는 요일과 시간을 고르는 작은 창. */
+import { pageZoom } from '../shell/zoom';
+import { closestOf } from './listen';
 import { findInOrderScopes, orderIdOf } from './orders';
-import { showFeedback } from './state';
+import { refreshRoundChart } from './round-chart';
+import { messageOf, showFeedback } from './state';
 
-const DAY_OPTS = [['any', '무관'], ['weekday', '평일'], ['weekend', '주말']];
-const TIME_OPTS = [['any', '무관'], ['am', '오전'], ['pm', '오후'], ['evening', '저녁']];
-const DAY_LABELS = { any: '요일무관', weekday: '평일', weekend: '주말' };
-const TIME_LABELS = { any: '시간무관', am: '오전', pm: '오후', evening: '저녁' };
-let pop = null;
+/** 방문할 수 있는 때. */
+interface Availability {
+  days: string;
+  time: string;
+  note?: string;
+}
 
-function availLabel(v) {
-  if (!v) return '';
+interface AvailabilityAnswer {
+  success?: boolean;
+  message?: string;
+  normalized_value?: Availability | '';
+}
+
+type Choice = [string, string];
+
+const DAY_OPTS: Choice[] = [['any', '무관'], ['weekday', '평일'], ['weekend', '주말']];
+const TIME_OPTS: Choice[] = [['any', '무관'], ['am', '오전'], ['pm', '오후'], ['evening', '저녁']];
+const DAY_LABELS: Record<string, string> = { any: '요일무관', weekday: '평일', weekend: '주말' };
+const TIME_LABELS: Record<string, string> = { any: '시간무관', am: '오전', pm: '오후', evening: '저녁' };
+let pop: HTMLElement | null = null;
+
+function availLabel(v: Availability): string {
   const parts = [DAY_LABELS[v.days] || '', TIME_LABELS[v.time] || ''].filter(Boolean);
   let label = parts.join('·');
   if (v.note) label = label ? `${label} (${v.note})` : `(${v.note})`;
   return label;
 }
 
-function closePop() {
-  if (pop) { pop.remove(); pop = null; }
+function closePop(): void {
+  pop?.remove();
+  pop = null;
 }
 
-function segmentHtml(name, opts, current) {
+function segmentHtml(name: string, opts: Choice[], current: string): string {
   return opts.map(([val, label]) =>
     `<button type="button" class="erp-as-avail-pop__opt${val === current ? ' is-active' : ''}"
              data-seg="${name}" data-val="${val}">${label}</button>`).join('');
 }
 
-function applyChipState(orderId, value) {
+/** 휴대폰 카드의 단추는 앞에 붙일 글과 비었을 때의 글을 스스로 들고 있다. */
+function applyChipState(orderId: string, value: Availability | null): void {
   findInOrderScopes(orderId, '.erp-as-avail-chip').forEach((chip) => {
     chip.dataset.availDays = value ? value.days : '';
     chip.dataset.availTime = value ? value.time : '';
-    chip.dataset.availNote = value && value.note ? value.note : '';
+    chip.dataset.availNote = value?.note || '';
     chip.classList.toggle('erp-as-avail-chip--set', !!value);
     const labelEl = chip.querySelector('.erp-as-avail-chip__label');
-    // 모바일 v2 카드 칩만 문구가 길다('방문 가능 · 평일·오후' / '방문 가능 시간 입력') —
-    // 칩이 data-avail-label-* 로 들고 온다. 없으면 PC·회차 차트 기존 문구 그대로.
     const prefix = chip.dataset.availLabelPrefix || '';
     const emptyText = chip.dataset.availLabelEmpty || '가능시간';
     if (labelEl) labelEl.textContent = value ? `${prefix}${availLabel(value)}` : emptyText;
   });
 }
 
-async function saveAvailability(orderId, value) {
+async function saveAvailability(orderId: string, value: Availability | null): Promise<AvailabilityAnswer> {
   const res = await fetch('/api/update_order_field', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ order_id: orderId, field: 'as_visit_availability', value })
+    body: JSON.stringify({ order_id: orderId, field: 'as_visit_availability', value }),
   });
-  const data = await res.json();
+  const data = (await res.json()) as AvailabilityAnswer;
   if (!data.success) throw new Error(data.message || '가능시간 저장 실패');
   return data;
 }
 
-function openPop(chip) {
-  closePop();
-  const orderId = orderIdOf(chip);
-  const state = {
-    days: chip.dataset.availDays || 'any',
-    time: chip.dataset.availTime || 'any',
-    note: chip.dataset.availNote || ''
-  };
-  pop = document.createElement('div');
-  pop.className = 'erp-as-avail-pop';
-  pop.innerHTML =
-    `<div class="erp-as-avail-pop__row"><span class="erp-as-avail-pop__label">요일</span>
+function popHtml(state: Availability): string {
+  return `<div class="erp-as-avail-pop__row"><span class="erp-as-avail-pop__label">요일</span>
              <div class="erp-as-avail-pop__seg">${segmentHtml('days', DAY_OPTS, state.days)}</div></div>
            <div class="erp-as-avail-pop__row"><span class="erp-as-avail-pop__label">시간</span>
              <div class="erp-as-avail-pop__seg">${segmentHtml('time', TIME_OPTS, state.time)}</div></div>
@@ -73,62 +80,77 @@ function openPop(chip) {
              <button type="button" class="erp-pro-btn erp-pro-btn--ghost" data-act="clear">초기화</button>
              <button type="button" class="erp-pro-btn erp-pro-btn--primary" data-act="save">저장</button>
            </div>`;
-  pop.querySelector('.erp-as-avail-pop__note').value = state.note;
-  document.body.appendChild(pop);
-  const rect = chip.getBoundingClientRect();
-  // 화면 크기(--foms-ui-zoom)가 붙으면 rect · scroll · innerWidth 는 보이는 px, style 은 배율 전 px 다.
-  const uiZoom = (window.fomsUiZoom ? window.fomsUiZoom() : 1);
-  const popW = (pop.offsetWidth || 240) * uiZoom;
-  const left = Math.max(8, Math.min(window.scrollX + rect.left, window.scrollX + window.innerWidth - popW - 8));
-  pop.style.top = `${(window.scrollY + rect.bottom + 4) / uiZoom}px`;
-  pop.style.left = `${left / uiZoom}px`;
+}
 
-  pop.addEventListener('click', async (e) => {
-    const seg = e.target.closest('[data-seg]');
+/** 단추 바로 아래에 놓는다. 화면을 키우면 재는 값은 키운 뒤의 크기, 적는 값은 키우기 전 크기라 배율로 나눈다. */
+function placeUnder(chip: HTMLElement, box: HTMLElement): void {
+  const rect = chip.getBoundingClientRect();
+  const uiZoom = pageZoom();
+  const popW = (box.offsetWidth || 240) * uiZoom;
+  const left = Math.max(8, Math.min(window.scrollX + rect.left, window.scrollX + window.innerWidth - popW - 8));
+  box.style.top = `${(window.scrollY + rect.bottom + 4) / uiZoom}px`;
+  box.style.left = `${left / uiZoom}px`;
+}
+
+async function saveAndClose(orderId: string, value: Availability | null): Promise<void> {
+  try {
+    const data = await saveAvailability(orderId, value);
+    const saved = data.normalized_value;
+    applyChipState(orderId, saved && typeof saved === 'object' ? saved : null);
+    void refreshRoundChart(orderId);
+    showFeedback(value ? '가능시간을 저장했습니다.' : '가능시간을 초기화했습니다.');
+  } catch (err) {
+    showFeedback(messageOf(err) || '가능시간 저장 실패', true);
+  }
+  closePop();
+}
+
+function openPop(chip: HTMLElement, orderId: string): void {
+  closePop();
+  const state: Availability = {
+    days: chip.dataset.availDays || 'any',
+    time: chip.dataset.availTime || 'any',
+    note: chip.dataset.availNote || '',
+  };
+  const box = document.createElement('div');
+  box.className = 'erp-as-avail-pop';
+  box.dataset.forOrder = orderId;
+  box.innerHTML = popHtml(state);
+  const note = box.querySelector<HTMLInputElement>('.erp-as-avail-pop__note');
+  if (note) note.value = state.note || '';
+  document.body.appendChild(box);
+  pop = box;
+  placeUnder(chip, box);
+  box.addEventListener('click', (e) => {
+    const seg = closestOf(e, '[data-seg]');
     if (seg) {
-      state[seg.dataset.seg] = seg.dataset.val;
-      seg.parentElement.querySelectorAll('.erp-as-avail-pop__opt').forEach((b) =>
-        b.classList.toggle('is-active', b === seg));
+      state[seg.dataset.seg as 'days' | 'time'] = seg.dataset.val || '';
+      seg.parentElement?.querySelectorAll('.erp-as-avail-pop__opt').forEach((b) => {
+        b.classList.toggle('is-active', b === seg);
+      });
       return;
     }
-    const act = e.target.closest('[data-act]');
+    const act = closestOf(e, '[data-act]');
     if (!act) return;
     const isClear = act.dataset.act === 'clear';
-    const value = isClear ? null : {
-      days: state.days,
-      time: state.time,
-      note: pop.querySelector('.erp-as-avail-pop__note').value.trim()
-    };
-    try {
-      const data = await saveAvailability(orderId, value);
-      // 서버 에코 키는 normalized_value (초기화면 "")
-      const saved = (data.normalized_value && typeof data.normalized_value === 'object')
-        ? data.normalized_value : null;
-      applyChipState(orderId, saved);
-      // 회차 차트가 열려 있으면 상태 카드 현재값·이력(system 로그)도 함께 갱신.
-      if (typeof window.__fomsRefreshRoundChart === 'function') {
-        window.__fomsRefreshRoundChart(orderId);
-      }
-      showFeedback(isClear ? '가능시간을 초기화했습니다.' : '가능시간을 저장했습니다.');
-    } catch (err) {
-      showFeedback(err.message || '가능시간 저장 실패', true);
-    }
-    closePop();
+    void saveAndClose(orderId, isClear ? null : { ...state, note: note?.value.trim() || '' });
   });
 }
 
-const onAvailabilityClick = (e) => {
-  const chip = e.target.closest('.erp-as-avail-chip');
-  if (chip) {
-    e.preventDefault();
-    e.stopPropagation();
-    const chipOrderId = orderIdOf(chip);
-    if (pop && pop.dataset.forOrder === chipOrderId) { closePop(); return; }
-    openPop(chip);
-    if (pop) pop.dataset.forOrder = chipOrderId;
+/** 단추를 누르면 창을 열고, 같은 단추를 또 누르거나 바깥을 누르면 닫는다. */
+export function onAvailabilityClick(e: MouseEvent): void {
+  const chip = closestOf(e, '.erp-as-avail-chip');
+  if (!chip) {
+    if (pop && !pop.contains(e.target as Node)) closePop();
     return;
   }
-  if (pop && !pop.contains(e.target)) closePop();
-};
+  e.preventDefault();
+  e.stopPropagation();
+  const orderId = orderIdOf(chip);
+  if (pop?.dataset.forOrder === orderId) closePop();
+  else openPop(chip, orderId);
+}
 
-const onAvailabilityKey = (e) => { if (e.key === 'Escape') closePop(); };
+export function onAvailabilityKey(e: KeyboardEvent): void {
+  if (e.key === 'Escape') closePop();
+}

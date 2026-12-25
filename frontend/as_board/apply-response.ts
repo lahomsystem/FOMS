@@ -2,67 +2,79 @@
 import { syncDateFieldVisuals } from './date-tiles';
 import { setAsBlueprintCheckboxes, setAsPendingButtonState, setSalesDeliveryButtons } from './marks';
 import { getCardForOrder, getTableRowForOrder } from './orders';
+import type { OrderAnswer } from './save-field';
 
-export function applyOrderUiFromResponse(orderId, data = {}, options = {}) {
-  const updatedField = options.updatedField || '';
-  const row = getTableRowForOrder(orderId);
-  const card = getCardForOrder(orderId);
-  const asPending = data.as_pending === true;
+interface StatusLook {
+  isCompleted: boolean;
+  text: string;
+  color: string;
+}
+
+function statusLook(data: OrderAnswer): StatusLook {
   const status = data.status || 'AS_RECEIVED';
-  const statusLabel = data.status_label || (status === 'AS_COMPLETED' ? 'AS 완료' : 'AS 접수');
-  const badgeClass = asPending
-    ? 'erp-pro-badge erp-pro-badge--pending'
-    : (status === 'AS_COMPLETED' ? 'erp-pro-badge erp-pro-badge--success' : 'erp-pro-badge erp-pro-badge--info');
-  const badgeText = asPending ? '미결' : statusLabel;
+  const isCompleted = status === 'AS_COMPLETED';
+  if (data.as_pending === true) return { isCompleted, text: '미결', color: 'erp-pro-badge--pending' };
+  return {
+    isCompleted,
+    text: data.status_label || (isCompleted ? 'AS 완료' : 'AS 접수'),
+    color: isCompleted ? 'erp-pro-badge--success' : 'erp-pro-badge--info',
+  };
+}
 
-  const rowBadge = row ? row.querySelector('.erp-as-status-cell .erp-pro-badge') : null;
-  const cardBadge = card ? card.querySelector('.erp-as-status-badge') : null;
-  const cardStageBadge = card ? card.querySelector('.foms-stage-badge[data-order-id]') : null;
-  if (rowBadge) {
-    rowBadge.textContent = badgeText;
-    rowBadge.className = badgeClass;
+/** 단계 배지는 완료면 완료 색, 그 밖(접수 · 미결)은 CS 색이다. 처음 그릴 때 서버가 쓰는 규칙과 같다. */
+function paintCardBadge(badge: Element, look: StatusLook): void {
+  badge.textContent = look.text;
+  if (badge.classList.contains('foms-stage-badge')) {
+    badge.classList.toggle('foms-stage-badge--cs', !look.isCompleted);
+    badge.classList.toggle('foms-stage-badge--completed', look.isCompleted);
+  } else {
+    badge.className = `erp-pro-badge erp-as-status-badge ${look.color}`;
   }
-  if (cardBadge) {
-    if (cardBadge.classList.contains('foms-stage-badge')) {
-      cardBadge.textContent = badgeText;
-      // 서버 규칙(as_stage_badge_modifier)과 한 벌: 완료면 --completed, 그 밖(접수·미결)은 --cs.
-      // 예전엔 미결일 때만 --cs 를 켜서 방문일 저장 직후 'AS접수' 배지가 색을 잃고 사라졌다.
-      cardBadge.classList.toggle('foms-stage-badge--cs', status !== 'AS_COMPLETED');
-      cardBadge.classList.toggle('foms-stage-badge--completed', status === 'AS_COMPLETED');
-    } else {
-      cardBadge.textContent = badgeText;
-      cardBadge.className = `erp-pro-badge erp-as-status-badge ${badgeClass.replace('erp-pro-badge ', '')}`;
-    }
-  }
-  if (cardStageBadge && cardStageBadge !== cardBadge) {
-    cardStageBadge.textContent = badgeText;
-  }
+}
 
-  if (row) {
-    const customerTd = row.querySelector('td:nth-child(7)');
-    if (customerTd) customerTd.classList.toggle('erp-as-customer-cell--pending', asPending);
+function paintRow(row: Element, look: StatusLook, asPending: boolean): void {
+  const badge = row.querySelector('.erp-as-status-cell .erp-pro-badge');
+  if (badge) {
+    badge.textContent = look.text;
+    badge.className = `erp-pro-badge ${look.color}`;
   }
-  if (card) {
-    card.classList.toggle('is-pending', asPending);
-    const customerRow = card.querySelector('.erp-pro-order-card__body .erp-pro-order-card__row')
-      || card.querySelector('.erp-as-mobile-card__head');
-    if (customerRow) customerRow.classList.toggle('erp-as-customer-row--pending', asPending);
-  }
+  row.querySelector('td:nth-child(7)')?.classList.toggle('erp-as-customer-cell--pending', asPending);
+}
 
-  // 미결(as_pending)만 바꿀 때는 응답에 포함된 as_visit_date로 동기화하면 안 된다.
-  // 서버 flat 컬럼이 비어 있는데 화면 입력에는 방문일이 있는 경우 syncVisitPendingButtons가 미결 버튼을 DOM에서 제거한다.
-  if (updatedField !== 'as_pending' && Object.prototype.hasOwnProperty.call(data, 'as_visit_date')) {
+function paintCard(card: Element, look: StatusLook, asPending: boolean): void {
+  const badge = card.querySelector('.erp-as-status-badge');
+  const stageBadge = card.querySelector('.foms-stage-badge[data-order-id]');
+  if (badge) paintCardBadge(badge, look);
+  if (stageBadge && stageBadge !== badge) stageBadge.textContent = look.text;
+  card.classList.toggle('is-pending', asPending);
+  const customerRow =
+    card.querySelector('.erp-pro-order-card__body .erp-pro-order-card__row') ||
+    card.querySelector('.erp-as-mobile-card__head');
+  customerRow?.classList.toggle('erp-as-customer-row--pending', asPending);
+}
+
+/** 답에 들어 있는 값만 옮긴다. */
+function paintSavedValues(orderId: string, data: OrderAnswer, updatedField: string): void {
+  // 미결만 바꾼 답의 방문일은 쓰지 않는다. 비어서 오면 방금 누른 미결 단추가 화면에서 사라진다.
+  if (updatedField !== 'as_pending' && 'as_visit_date' in data) {
     syncDateFieldVisuals(orderId, 'as_visit_date', data.as_visit_date || '');
   }
-  if (Object.prototype.hasOwnProperty.call(data, 'as_completed_date')) {
-    syncDateFieldVisuals(orderId, 'as_completed_date', data.as_completed_date || '');
-  }
-  if (Object.prototype.hasOwnProperty.call(data, 'sales_delivery')) {
-    setSalesDeliveryButtons(orderId, data.sales_delivery === true);
-  }
-  if (Object.prototype.hasOwnProperty.call(data, 'as_blueprint')) {
-    setAsBlueprintCheckboxes(orderId, data.as_blueprint === true);
-  }
+  if ('as_completed_date' in data) syncDateFieldVisuals(orderId, 'as_completed_date', data.as_completed_date || '');
+  if ('sales_delivery' in data) setSalesDeliveryButtons(orderId, data.sales_delivery === true);
+  if ('as_blueprint' in data) setAsBlueprintCheckboxes(orderId, data.as_blueprint === true);
+}
 
+export function applyOrderUiFromResponse(
+  orderId: string,
+  data: OrderAnswer = {},
+  options: { updatedField?: string } = {},
+): void {
+  const asPending = data.as_pending === true;
+  const look = statusLook(data);
+  const row = getTableRowForOrder(orderId);
+  const card = getCardForOrder(orderId);
+  if (row) paintRow(row, look, asPending);
+  if (card) paintCard(card, look, asPending);
+  paintSavedValues(orderId, data, options.updatedField || '');
   setAsPendingButtonState(orderId, asPending);
 }

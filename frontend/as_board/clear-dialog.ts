@@ -1,34 +1,28 @@
 /** 완료일을 지울 때 다시 열지, 새로 접수할지 묻는 창. */
 import { getDateFieldSaveState } from './date-fields';
+import { closestOf } from './listen';
 import { orderIdOf } from './orders';
 
-// ───────── 완료일 비우기 확인 팝업 (AS 건 상태별) ─────────
-// 서버는 완료일이 비워질 때 그 AS 건 상태로 길이 갈린다
-// (foms/api/orders/field_update.py _bridge_as_completed_date):
-//   RECEIVED/IN_PROGRESS → clear_as_completed_date (잘못 남은 날짜만 삭제)
-//   그 외(COMPLETED·건 없음) → reopen_as_cycle (완료 되돌리기)
-// 화면이 한 가지 질문만 하면 열린 건에서 "되돌릴까요"라는 거짓말을 하게 되므로
-// 서버와 **같은 술어**로 가른다. 판정값은 행이 실어 준다(data-as-cycle-status, 추가 fetch 0).
+/** 무엇을 물을지. 끝난 건은 되돌릴지, 열린 건은 날짜만 지울지 묻는다. */
+type ClearKind = 'reopen' | 'clear';
+
+export type ClearChoice = ClearKind | 'new' | 'cancel';
+
+// 서버도 완료일이 비면 같은 상태 이름으로 길을 가른다. 다르면 열린 건에 되돌릴지 묻게 된다.
 const AS_OPEN_CYCLE_STATUSES = ['RECEIVED', 'IN_PROGRESS'];
 
-/**
- * 완료일 비우기에 확인이 필요한 유형을 판정한다.
- * @param {HTMLInputElement} input .editable-date-as
- * @returns {'reopen'|'clear'|null} null = 확인 없이 기존 저장 경로 그대로
- */
-export function getAsCompletedClearKind(input) {
-  if (!input || input.dataset.field !== 'as_completed_date') return null;
+/** 묻지 않고 바로 저장할 때는 null 이다. */
+export function getAsCompletedClearKind(input: HTMLInputElement): ClearKind | null {
+  if (input.dataset.field !== 'as_completed_date') return null;
   if ((input.value || '').trim() !== '') return null;
-  // 건 상태를 안 실어 주는 표면(모바일/태블릿 대조 등)은 기존 동작을 그대로 둔다.
+  // 휴대폰 카드와 태블릿 견주기는 건의 상태를 싣지 않는다. 묻지 않고 저장한다.
   const status = (input.dataset.asCycleStatus || '').trim();
   if (!status) return null;
-  // 원래 비어 있던 칸은 지울 것이 없다(saveDateField 도 skip 한다).
   if (!getDateFieldSaveState(input).savedValue) return null;
   return AS_OPEN_CYCLE_STATUSES.indexOf(status) >= 0 ? 'clear' : 'reopen';
 }
 
-// 팝업 마크업. 문구는 목업(docs/design/mockups/as-reintake-workbench.html §1-C) 그대로.
-// .alert 를 쓰지 않는다 — 전역 자동 닫힘(5초)이 확인 팝업을 삼킨다.
+// alert 클래스를 쓰면 5초 뒤 저절로 닫힌다.
 const AS_CLEAR_DIALOG_HTML = {
   reopen: [
     '<div class="erp-as-clear-dialog__card" role="dialog" aria-modal="true" aria-labelledby="as-clear-dialog-title">',
@@ -68,8 +62,8 @@ const AS_CLEAR_DIALOG_HTML = {
   ].join('')
 };
 
-/** 팝업 부제("주문 #123 · 김서연 · 2번째 AS · 2026-06-11 완료"). 값은 전부 textContent 로 넣는다. */
-function buildAsClearDialogWho(input) {
+/** 어느 주문인지 적은 줄("주문 #123 · 홍길동 · 2번째 AS · 2026-01-02 완료"). */
+function buildAsClearDialogWho(input: HTMLInputElement): string {
   const parts = ['주문 #' + (orderIdOf(input) || '')];
   const name = (input.dataset.asCustomerName || '').trim();
   if (name) parts.push(name);
@@ -80,21 +74,15 @@ function buildAsClearDialogWho(input) {
   return parts.join(' · ');
 }
 
-function closeAsClearDialog() {
+function closeAsClearDialog(): void {
   document.querySelectorAll('.erp-as-clear-dialog').forEach((el) => el.remove());
 }
 
-/**
- * 완료일 비우기 확인 팝업을 띄우고 사용자의 선택을 돌려준다.
- * @param {HTMLInputElement} input 완료일 인풋
- * @param {'reopen'|'clear'} kind getAsCompletedClearKind 판정값
- * @returns {Promise<'reopen'|'new'|'clear'|'cancel'>}
- */
-export function openAsCompletedClearDialog(input, kind) {
+/** 창을 띄우고 고른 것을 돌려준다. */
+export function openAsCompletedClearDialog(input: HTMLInputElement, kind: ClearKind): Promise<ClearChoice> {
   closeAsClearDialog();
   const overlay = document.createElement('div');
   overlay.className = 'erp-as-clear-dialog';
-  // 상시 안내 블록이라 전역 .alert 자동 닫힘 대상이 되면 안 된다(방어적 표식).
   overlay.dataset.fomsNoAutodismiss = '1';
   overlay.innerHTML = AS_CLEAR_DIALOG_HTML[kind];
   const who = overlay.querySelector('.erp-as-clear-dialog__who');
@@ -105,36 +93,35 @@ export function openAsCompletedClearDialog(input, kind) {
     if (no > 0) nextBadge.textContent = (no + 1) + '번째 AS';
     else nextBadge.remove();
   }
-  // 편집 권한이 없으면 딥링크가 안 실린다 → '새로 접수' 갈래 자체를 내지 않는다.
+  // 고칠 권한이 없으면 접수 화면 주소가 안 실린다. 새로 접수하는 길을 보이지 않는다.
   const newChoice = overlay.querySelector('[data-as-clear-choice="new"]');
   if (newChoice && !input.dataset.asReintakeUrl) newChoice.remove();
   document.body.appendChild(overlay);
   return waitForAsClearDialogChoice(overlay);
 }
 
-/** 팝업 이벤트(선택/배경 클릭/Esc)를 한 번만 해소해 선택 문자열로 resolve 한다. */
-function waitForAsClearDialogChoice(overlay) {
+/** 단추, 바깥, Esc 가운데 먼저 온 것을 고른 것으로 친다. */
+function waitForAsClearDialogChoice(overlay: HTMLElement): Promise<ClearChoice> {
   return new Promise((resolve) => {
     let settled = false;
-    function finish(choice) {
+    function finish(choice: ClearChoice): void {
       if (settled) return;
       settled = true;
       document.removeEventListener('keydown', onKeydown, true);
       closeAsClearDialog();
       resolve(choice);
     }
-    function onKeydown(e) {
+    function onKeydown(e: KeyboardEvent): void {
       if (e.key !== 'Escape') return;
       e.preventDefault();
       finish('cancel');
     }
     overlay.addEventListener('click', (e) => {
-      const btn = e.target && e.target.closest('[data-as-clear-choice]');
-      if (btn) { finish(btn.dataset.asClearChoice || 'cancel'); return; }
-      if (e.target === overlay) finish('cancel');
+      const btn = closestOf(e, '[data-as-clear-choice]');
+      if (btn) finish((btn.dataset.asClearChoice || 'cancel') as ClearChoice);
+      else if (e.target === overlay) finish('cancel');
     });
     document.addEventListener('keydown', onKeydown, true);
-    const first = overlay.querySelector('[data-as-clear-choice]');
-    if (first && first.focus) first.focus();
+    overlay.querySelector<HTMLElement>('[data-as-clear-choice]')?.focus();
   });
 }

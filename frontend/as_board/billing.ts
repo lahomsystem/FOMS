@@ -1,71 +1,72 @@
 /** 유상 · 무상 표시를 누르면 그것만 거르고, 정하는 칸을 연다. */
 import { buildAsDashboardUrl } from './config';
+import { closestOf } from './listen';
 import { findOneInOrderScopes } from './orders';
 
-// 상태 셀 비용 배지 클릭 → 그 비용 상태로 목록 필터. "비용 필터가 있는 줄 몰랐다"는
-// 실사용 피드백의 발견성 보강이다(필터 select 자체는 이미 동작 — 스테이징 실측 확인).
-// 문서 위임인 이유: 같은 배지를 판정 변경 API 응답(updateAsBillingBadge)도 꽂아 넣는데,
-// 그 마크업엔 현재 탭·검색어 컨텍스트가 없다. 여기서 현재 URL로 조립하면 두 경로가 같아진다.
-function applyBillingFilterFromBadge(badge) {
+const BADGE = '.erp-as-billing-badge[data-billing-filter]';
+
+/** 같은 배지를 또 누르면 거르기를 푼다. */
+function applyBillingFilterFromBadge(badge: HTMLElement): void {
   const kind = badge.dataset.billingFilter;
   if (!kind) return;
-  // 같은 값 재클릭 = 해제(토글). buildAsDashboardUrl은 빈 값이면 파라미터를 지운다.
   const current = new URLSearchParams(window.location.search).get('billing') || '';
   window.location.href = buildAsDashboardUrl({ billing: current === kind ? '' : kind });
 }
 
-function onBillingBadgeClick(e) {
-  const badge = e.target.closest && e.target.closest('.erp-as-billing-badge[data-billing-filter]');
+export function onBillingBadgeClick(e: MouseEvent): void {
+  const badge = closestOf(e, BADGE);
   if (badge) applyBillingFilterFromBadge(badge);
 }
 
-// role="button"은 Enter/Space 동작을 공짜로 주지 않는다(네이티브 button이 아니므로).
-function onBillingBadgeKey(e) {
+/** 배지는 button 이 아니라서 키보드로 누르는 일을 따로 해 준다. */
+export function onBillingBadgeKey(e: KeyboardEvent): void {
   if (e.key !== 'Enter' && e.key !== ' ') return;
-  const badge = e.target.closest && e.target.closest('.erp-as-billing-badge[data-billing-filter]');
+  const badge = closestOf(e, BADGE);
   if (!badge) return;
   e.preventDefault();
   applyBillingFilterFromBadge(badge);
 }
 
-/** 상태 셀의 비용 배지를 서버 렌더 html로 교체(무배지면 제거). PC 표면 전용. */
-export function updateAsBillingBadge(orderId, html) {
+/** 표의 비용 배지를 서버가 그려 준 것으로 바꾼다. 빈 글이면 지운다. 휴대폰 카드에는 이 칸이 없다. */
+export function updateAsBillingBadge(orderId: string, html: string | undefined): void {
   const cell = findOneInOrderScopes(orderId, '.erp-as-status-cell');
-  if (!cell) return; // 모바일 카드에는 상태 셀이 없다
-  const old = cell.querySelector('.erp-as-billing-badge');
-  if (old) old.remove();
+  if (!cell) return;
+  cell.querySelector('.erp-as-billing-badge')?.remove();
   if (html) cell.insertAdjacentHTML('beforeend', html);
 }
 
-// 판정 변경 버튼 → 헤더 아래 인라인 폼(멱등). 접수 모달이 안내하는 "AS 대시보드에서 변경".
-function onBillingEdit(e) {
-  const btn = e.target.closest && e.target.closest('.as-billing-edit');
-  if (!btn) return;
-  const timeline = btn.closest('.as-timeline, .as-rchart');
-  const header = btn.closest('.as-timeline__header, .as-rchart-head');
+const FORM_HTML =
+  '<select class="as-billing-type erp-pro-select" aria-label="비용 판정">' +
+  '<option value="free">무상</option><option value="paid">유상</option>' +
+  '<option value="undecided">미정</option></select>' +
+  '<input type="number" min="0" step="1000" class="as-billing-amount erp-pro-input" placeholder="금액(원)" aria-label="유상 금액">' +
+  '<input type="text" class="as-billing-reason erp-pro-input" placeholder="사유 (확정 후 전환 시 필수)" aria-label="판정 사유">' +
+  '<button type="submit" class="btn btn-sm btn-primary as-timeline__submit">저장</button>' +
+  '<button type="button" class="btn btn-sm btn-link as-billing-cancel">취소</button>';
+
+/** 비용 정하는 칸을 머리 아래에 연다. 이미 열려 있으면 그대로 둔다. */
+export function onBillingEdit(e: MouseEvent): void {
+  const btn = closestOf(e, '.as-billing-edit');
+  const timeline = btn?.closest('.as-timeline, .as-rchart');
+  const header = btn?.closest('.as-timeline__header, .as-rchart-head');
   if (!timeline || !header || timeline.querySelector('.as-billing-form')) return;
-  const state = timeline.querySelector('.as-billing-state');
-  const current = (state && state.dataset.billingType) || 'free';
+  const current = timeline.querySelector<HTMLElement>('.as-billing-state')?.dataset.billingType || 'free';
   const form = document.createElement('form');
   form.className = 'as-billing-form';
-  form.setAttribute('data-foms-erp-no-shell', ''); // 셸 GET submit 가로채기 회피
-  form.innerHTML = '<select class="as-billing-type erp-pro-select" aria-label="비용 판정">'
-    + '<option value="free">무상</option><option value="paid">유상</option>'
-    + '<option value="undecided">미정</option></select>'
-    + '<input type="number" min="0" step="1000" class="as-billing-amount erp-pro-input" placeholder="금액(원)" aria-label="유상 금액">'
-    + '<input type="text" class="as-billing-reason erp-pro-input" placeholder="사유 (확정 후 전환 시 필수)" aria-label="판정 사유">'
-    + '<button type="submit" class="btn btn-sm btn-primary as-timeline__submit">저장</button>'
-    + '<button type="button" class="btn btn-sm btn-link as-billing-cancel">취소</button>';
-  const typeEl = form.querySelector('.as-billing-type');
-  const amountEl = form.querySelector('.as-billing-amount');
+  form.setAttribute('data-foms-erp-no-shell', '');
+  form.innerHTML = FORM_HTML;
+  const typeEl = form.querySelector<HTMLSelectElement>('.as-billing-type');
+  const amountEl = form.querySelector<HTMLInputElement>('.as-billing-amount');
+  if (!typeEl || !amountEl) return;
   typeEl.value = current;
   amountEl.hidden = current !== 'paid';
-  typeEl.addEventListener('change', function () { amountEl.hidden = typeEl.value !== 'paid'; });
+  typeEl.addEventListener('change', () => {
+    amountEl.hidden = typeEl.value !== 'paid';
+  });
   header.after(form);
   typeEl.focus();
 }
 
-function onBillingCancel(e) {
-  const cancel = e.target.closest && e.target.closest('.as-billing-cancel');
-  if (cancel) cancel.closest('.as-billing-form').remove();
+export function onBillingCancel(e: MouseEvent): void {
+  closestOf(e, '.as-billing-cancel')?.closest('.as-billing-form')?.remove();
 }
