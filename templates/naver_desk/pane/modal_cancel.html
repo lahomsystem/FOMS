@@ -57,7 +57,7 @@
                     {{ selected.naver.recipient_name }}님의 상품주문 {{ cancel_sendable_count }}건을
                     네이버에서 <b>판매자 직접취소</b> 합니다.
                     {# 집 전체와 다르면 왜 다른지 말한다(반품 모달 부기 거울) — 형제가 판매자센터에서
-                       이미 취소·발송된 집에서 "8건" 이라 읽히던 자리다(#2354). #}
+                       이미 취소·발송된 집에서 "8건" 이라 읽히던 자리다. #}
                     {% if cancel_sendable_count != member_count %}
                     <span class="d-block small text-muted fw-normal">
                         이 집은 상품주문 {{ member_count }}건인데 <b>취소를 보낼 수 있는 {{ cancel_sendable_count }}건만</b> 나갑니다 —

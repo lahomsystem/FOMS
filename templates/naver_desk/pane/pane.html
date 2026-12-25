@@ -48,7 +48,7 @@
 {# **발송 축만 따로 판정한다**(NVCLAIM-PARTIAL-02, 2026-09-14). `locked` 는 주문 만들기·
    발주확인·취소까지 함께 닫는 집 잠금인데, 발송은 구매자가 일부만 클레임한 집에서
    **남은 상품주문이 나가야 한다** — 판매자센터가 그걸 허용하고 서버 `dispatch_order` 도
-   남은 라인만 보낸다(#5245 이지학). 정본은 서버 `grp.dispatch_claim_locked`(보낼 것이
+   남은 라인만 보낸다. 정본은 서버 `grp.dispatch_claim_locked`(보낼 것이
    하나도 없을 때만 참). 집이 없을 때(큐 밖 단건)는 옛 판정으로 떨어진다. #}
 {% set dispatch_claim_locked = grp.dispatch_claim_locked if grp else household_claimed %}
 {% set dispatch_locked = dispatch_claim_locked or household_canceled %}
@@ -101,7 +101,7 @@
 {% set dispatch_already_sent = member_count - dispatch_pending_count - dispatch_claim_excluded %}
 {# 취소가 **실제로 나갈** 건수(NVCLAIM-PARTIAL-01). 술어는 서버 `fulfillment.cancel_sendable`
    한 벌(return_sendable 거울) — 집 전체 수(`member_count`)로 재진술하면 형제가 판매자센터에서
-   이미 취소된 집(운영 #2354: 8건 중 4건 CANCELED)에서 "8건 취소합니다"라고 읽히는데 서버는
+   이미 취소된 집(8건 중 4건 CANCELED)에서 "8건 취소합니다"라고 읽히는데 서버는
    남은 건만 보낸다. 불가역 경로의 과대 진술은 그대로 사고다(계약 §0-2).
    집을 못 만든 경우(큐 밖 단건)는 링크 자신이 취소 표식이 없을 때만 1건. #}
 {% set cancel_sendable_count = grp.cancel_sendable_count if grp else (0 if selected.fulfillment.canceled_at else 1) %}
@@ -160,7 +160,7 @@
    `can_return` 의 `return_scope_gap` 과 같은 규율. 술어는 서버 `fulfillment.cancel_sendable`
    한 벌(return_sendable 거울)이고, 서버 `cancel_order` 가 같은 술어로 한 겹 더 막는다. #}
 {# `household_claimed` 는 안 본다(NVCLAIM-PARTIAL-01, 2026-09-11 — 아래 반품 술어의 RC3 개정과
-   같은 이유). 형제가 판매자센터에서 이미 취소된 집(운영 #2354: 8건 중 4건 CANCEL_DONE)은
+   같은 이유). 형제가 판매자센터에서 이미 취소된 집(8건 중 4건 CANCEL_DONE)은
    `claim_blocking` 이 집을 통째로 잠가 **남은 4건을 FOMS 에서 취소할 길이 없었다**. 형제
    클레임은 행 단위 `cancel_sendable`(→ `cancel_sendable_count`)이 이미 거르고, 서버
    `cancel_order` 도 `_claim_guard(scope=todo)` 로 같은 행만 본다. 우리가 집 단위로 취소한

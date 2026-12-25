@@ -175,7 +175,7 @@
                         <span class="wb-bulkdispatch__sent">발송됨</span>
                         <div class="wb-ghost__dim">{{ row.sent_at }}{% if row.sent_by_naver %} · 판매자센터에서 보낸 건입니다{% endif %}</div>
                         {% if row.claim_excluded %}
-                        {# 남은 건이 클레임뿐이라 끝난 집(2026-09-14 #5245). 이 줄이 없으면
+                        {# 남은 건이 클레임뿐이라 끝난 집. 이 줄이 없으면
                            "발송됨" 옆의 건수와 집 전체 상품주문 수가 갈려 보인다. #}
                         <div class="wb-ghost__dim">취소·반품 {{ row.claim_excluded }}건은 빼고 보냈습니다</div>
                         {% endif %}

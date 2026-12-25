@@ -129,7 +129,7 @@
                         </td>
                         <td>
                             {% if row.order_id %}
-                            {# 휴지통 주문(`주문 접음`)은 번호를 지우고 줄을 긋는다(2026-11-12 운영 #6098) —
+                            {# 휴지통 주문(`주문 접음`)은 번호를 지우고 줄을 긋는다 —
                                살아 있는 주문처럼 보이면 사람이 그 번호로 일을 이어 간다. 붙일 곳은 처리 화면이 말한다. #}
                             <a href="{{ url_for('order_edit.edit_order', order_id=row.order_id, open='erp-order') }}"
                                target="_blank" rel="noopener"{% if row.foms_state == 'closed' %} class="text-muted text-decoration-line-through"{% endif %}>#{{ row.order_id }}</a>

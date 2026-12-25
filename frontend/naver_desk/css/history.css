@@ -219,7 +219,7 @@
 .wb-approve-warn:not([hidden]) { display: block; }
 
 /* 부분 선택 목록(NVCLAIM-PARTIAL-01) — 취소·반품 모달의 상품주문 체크 목록.
-   8행 이상 집(#2354 는 8건)에서 모달이 화면을 넘지 않게 **목록만** 40vh 안에서 스크롤한다 —
+   8행 이상 집에서 모달이 화면을 넘지 않게 **목록만** 40vh 안에서 스크롤한다 —
    되돌릴 수 없음 띠·사유·확인 버튼은 스크롤 없이 늘 보인다. 글자는 `--wb-fs` 배율을 따른다. */
 .wb-scope { max-height: 40vh; overflow-y: auto; }
 .wb-scope__row {
