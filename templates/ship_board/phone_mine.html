@@ -1,0 +1,34 @@
+{#- 내 주문의 2주 일정과 오늘 상차 순서.
+    숨은 날짜 칸(name=date)은 [저장] 이 그림 제목에 넣을 날로 읽는다. -#}
+{%- from 'ship_board/phone_rows.html' import ph_find_day -%}
+{%- from 'shipment/partials/item_load_cells.html' import load_chip -%}
+<input type="hidden" name="date" value="{{ today_date }}">
+{%- if _sp.mine.load_plan %}
+<section class="ship-ph-lp" aria-label="상차 순서" data-ship-load-plan>
+  <div class="ship-ph-lp__head">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg>
+    <strong>상차 순서</strong>
+    {%- if _sp.mine.load_plan|length > 1 %}<span class="ship-ph-lp__sub">두 곳 들러요</span>{% endif %}
+  </div>
+  {%- for _p in _sp.mine.load_plan %}
+  <div class="ship-ph-lp__stop" data-load-plan-place="{{ _p.place }}">
+    <div class="ship-ph-lp__rail">{{ load_chip(_p.place) }}{% if not loop.last %}<span class="ship-ph-lp__line" aria-hidden="true"></span>{% endif %}</div>
+    <div class="ship-ph-lp__body">
+      <strong>{{ '먼저 싣는 곳' if loop.first else '들렀다 가는 곳' }}</strong>
+      <span>{% for _s in _p.stops %}{{ _s.name }} {{ _s.count }}개{% if not loop.last %} · {% endif %}{% endfor %}</span>
+    </div>
+  </div>
+  {%- endfor %}
+</section>
+{%- for _n in _sp.mine.load_notices %}
+<p class="ship-ph-lpn" data-ship-load-notice>{{ _n }}</p>
+{%- endfor %}
+{%- endif %}
+<div class="ship-ph-list is-mine">
+  {%- if not _sp.days %}
+  <p class="ship-ph-empty">앞으로 2주 동안 내 주문 출고가 없어요</p>
+  {%- endif %}
+  {%- for d in _sp.days %}
+  {{ ph_find_day(d) }}
+  {%- endfor %}
+</div>
