@@ -398,5 +398,241 @@
   "static/js/brain/brain-map.js:draw": {
     "why": "전역 값과 파일 상태 대신 ctx · st 를 인자로 받는다. draw 의 그림 만들기는 drawCanvas 로 뺐다. 화면 · 요청 · 그림에 시키는 일은 같다.",
     "test": "tests/frontend/knowledge/onto-map-same.test.ts::지도를 같게 그리고 같게 움직인다"
+  },
+  "static/js/brain/ds/ds-onto-detail.js:tr": {
+    "why": "옛 window 묶음을 거쳐 부르던 것을 import 한 이름으로 부르고 타입만 달았다. 그리는 화면은 같다.",
+    "test": "tests/frontend/knowledge/onto-main-same.test.ts::ERP 물건을 처음에 열고 탭과 연결된 항목을 누르는 화면이 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-onto-detail.js:crumbs": {
+    "why": "옛 window 묶음을 거쳐 부르던 것을 import 한 이름으로 부르고 타입만 달았다. 그리는 화면은 같다.",
+    "test": "tests/frontend/knowledge/onto-main-same.test.ts::ERP 물건을 처음에 열고 탭과 연결된 항목을 누르는 화면이 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-onto-detail.js:needChip": {
+    "why": "옛 window 묶음을 거쳐 부르던 것을 import 한 이름으로 부르고 타입만 달았다. 그리는 화면은 같다.",
+    "test": "tests/frontend/knowledge/onto-main-same.test.ts::지식 유형과 묶음 접기 · 찾기 · 목록 접기가 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-onto-detail.js:linkChip": {
+    "why": "옛 window 묶음을 거쳐 부르던 것을 import 한 이름으로 부르고 타입만 달았다. 그리는 화면은 같다.",
+    "test": "tests/frontend/knowledge/onto-main-same.test.ts::지식 유형과 묶음 접기 · 찾기 · 목록 접기가 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-onto-detail.js:stateCell": {
+    "why": "옛 window 묶음을 거쳐 부르던 것을 import 한 이름으로 부르고 타입만 달았다. 그리는 화면은 같다.",
+    "test": "tests/frontend/knowledge/onto-main-same.test.ts::지식 유형과 묶음 접기 · 찾기 · 목록 접기가 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-onto-detail.js:questionCell": {
+    "why": "옛 window 묶음을 거쳐 부르던 것을 import 한 이름으로 부르고 타입만 달았다. 그리는 화면은 같다.",
+    "test": "tests/frontend/knowledge/onto-main-same.test.ts::지식 유형과 묶음 접기 · 찾기 · 목록 접기가 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-onto-detail.js:cqTable": {
+    "why": "옛 window 묶음을 거쳐 부르던 것을 import 한 이름으로 부르고 타입만 달았다. 그리는 화면은 같다.",
+    "test": "tests/frontend/knowledge/onto-main-same.test.ts::지식 유형과 묶음 접기 · 찾기 · 목록 접기가 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-onto-detail.js:NEW": {
+    "why": "옛 window 묶음을 거쳐 부르던 것을 import 한 이름으로 부르고 타입만 달았다. 그리는 화면은 같다.",
+    "test": "tests/frontend/knowledge/onto-main-same.test.ts::ERP 물건을 처음에 열고 탭과 연결된 항목을 누르는 화면이 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-onto-detail.js:fill": {
+    "why": "옛 window 묶음을 거쳐 부르던 것을 import 한 이름으로 부르고 타입만 달았다. 그리는 화면은 같다. knowledgeType 은 안 쓰는 인자 이름도 _ 로 바꿨다.",
+    "test": "tests/frontend/knowledge/onto-main-same.test.ts::지식 유형과 묶음 접기 · 찾기 · 목록 접기가 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-onto-detail.js:typePropsTable": {
+    "why": "옛 window 묶음을 거쳐 부르던 것을 import 한 이름으로 부르고 타입만 달았다. 그리는 화면은 같다. knowledgeType 은 안 쓰는 인자 이름도 _ 로 바꿨다.",
+    "test": "tests/frontend/knowledge/onto-main-same.test.ts::지식 유형과 묶음 접기 · 찾기 · 목록 접기가 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-onto-detail.js:typeLinksTable": {
+    "why": "옛 window 묶음을 거쳐 부르던 것을 import 한 이름으로 부르고 타입만 달았다. 그리는 화면은 같다. knowledgeType 은 안 쓰는 인자 이름도 _ 로 바꿨다.",
+    "test": "tests/frontend/knowledge/onto-main-same.test.ts::지식 유형과 묶음 접기 · 찾기 · 목록 접기가 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-onto-detail.js:examplesList": {
+    "why": "옛 window 묶음을 거쳐 부르던 것을 import 한 이름으로 부르고 타입만 달았다. 그리는 화면은 같다. knowledgeType 은 안 쓰는 인자 이름도 _ 로 바꿨다.",
+    "test": "tests/frontend/knowledge/onto-main-same.test.ts::지식 유형과 묶음 접기 · 찾기 · 목록 접기가 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-onto-detail.js:knowledgeType": {
+    "why": "옛 window 묶음을 거쳐 부르던 것을 import 한 이름으로 부르고 타입만 달았다. 그리는 화면은 같다. knowledgeType 은 안 쓰는 인자 이름도 _ 로 바꿨다.",
+    "test": "tests/frontend/knowledge/onto-main-same.test.ts::지식 유형과 묶음 접기 · 찾기 · 목록 접기가 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-onto-detail.js:erpPropsSection": {
+    "why": "옛 window 묶음을 거쳐 부르던 것을 import 한 이름으로 부르고 타입만 달았다. 그리는 화면은 같다.",
+    "test": "tests/frontend/knowledge/onto-main-same.test.ts::ERP 물건을 처음에 열고 탭과 연결된 항목을 누르는 화면이 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-onto-detail.js:erpActionRows": {
+    "why": "옛 window 묶음을 거쳐 부르던 것을 import 한 이름으로 부르고 타입만 달았다. 그리는 화면은 같다.",
+    "test": "tests/frontend/knowledge/onto-main-same.test.ts::ERP 물건을 처음에 열고 탭과 연결된 항목을 누르는 화면이 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-onto-detail.js:erpActionsSection": {
+    "why": "옛 window 묶음을 거쳐 부르던 것을 import 한 이름으로 부르고 타입만 달았다. 그리는 화면은 같다.",
+    "test": "tests/frontend/knowledge/onto-main-same.test.ts::ERP 물건을 처음에 열고 탭과 연결된 항목을 누르는 화면이 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-onto-detail.js:erpLinksTable": {
+    "why": "옛 window 묶음을 거쳐 부르던 것을 import 한 이름으로 부르고 타입만 달았다. 그리는 화면은 같다.",
+    "test": "tests/frontend/knowledge/onto-main-same.test.ts::ERP 물건을 처음에 열고 탭과 연결된 항목을 누르는 화면이 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-onto-detail.js:erpHead": {
+    "why": "옛 window 묶음을 거쳐 부르던 것을 import 한 이름으로 부르고 타입만 달았다. 그리는 화면은 같다.",
+    "test": "tests/frontend/knowledge/onto-main-same.test.ts::ERP 물건을 처음에 열고 탭과 연결된 항목을 누르는 화면이 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-onto-detail.js:erpType": {
+    "why": "옛 window 묶음을 거쳐 부르던 것을 import 한 이름으로 부르고 타입만 달았다. 그리는 화면은 같다.",
+    "test": "tests/frontend/knowledge/onto-main-same.test.ts::ERP 물건을 처음에 열고 탭과 연결된 항목을 누르는 화면이 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-onto-detail.js:plainHead": {
+    "why": "옛 window 묶음을 거쳐 부르던 것을 import 한 이름으로 부르고 타입만 달았다. 그리는 화면은 같다.",
+    "test": "tests/frontend/knowledge/onto-main-same.test.ts::연결 종류 · 업무 종류 · 동작 종류 · 점검 질문 · 지식 연결 현황이 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-onto-detail.js:definition": {
+    "why": "옛 window 묶음을 거쳐 부르던 것을 import 한 이름으로 부르고 타입만 달았다. 그리는 화면은 같다.",
+    "test": "tests/frontend/knowledge/onto-main-same.test.ts::연결 종류 · 업무 종류 · 동작 종류 · 점검 질문 · 지식 연결 현황이 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-onto-detail.js:dom": {
+    "why": "다른 스크립트의 묶음을 담던 별칭은 지우고 import 로 바꿨다.",
+    "test": "tests/frontend/knowledge/onto-main-same.test.ts::ERP 물건을 처음에 열고 탭과 연결된 항목을 누르는 화면이 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-onto-detail.js:ov": {
+    "why": "다른 스크립트의 묶음을 담던 별칭은 지우고 import 로 바꿨다.",
+    "test": "tests/frontend/knowledge/onto-main-same.test.ts::ERP 물건을 처음에 열고 탭과 연결된 항목을 누르는 화면이 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-onto-detail.js:kit": {
+    "why": "다른 스크립트의 묶음을 담던 별칭은 지우고 import 로 바꿨다.",
+    "test": "tests/frontend/knowledge/onto-main-same.test.ts::ERP 물건을 처음에 열고 탭과 연결된 항목을 누르는 화면이 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-onto-detail.js:words": {
+    "why": "다른 스크립트의 묶음을 담던 별칭은 지우고 import 로 바꿨다.",
+    "test": "tests/frontend/knowledge/onto-main-same.test.ts::ERP 물건을 처음에 열고 탭과 연결된 항목을 누르는 화면이 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-onto-detail.js:el": {
+    "why": "다른 스크립트의 묶음을 담던 별칭은 지우고 import 로 바꿨다.",
+    "test": "tests/frontend/knowledge/onto-main-same.test.ts::ERP 물건을 처음에 열고 탭과 연결된 항목을 누르는 화면이 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-onto-detail.js:cell": {
+    "why": "다른 스크립트의 묶음을 담던 별칭은 지우고 import 로 바꿨다.",
+    "test": "tests/frontend/knowledge/onto-main-same.test.ts::ERP 물건을 처음에 열고 탭과 연결된 항목을 누르는 화면이 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-onto-linking.js:dom": {
+    "why": "다른 스크립트의 묶음을 담던 별칭은 지우고 import 로 바꿨다.",
+    "test": "tests/frontend/knowledge/onto-main-same.test.ts::연결 종류 · 업무 종류 · 동작 종류 · 점검 질문 · 지식 연결 현황이 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-onto-linking.js:kit": {
+    "why": "다른 스크립트의 묶음을 담던 별칭은 지우고 import 로 바꿨다.",
+    "test": "tests/frontend/knowledge/onto-main-same.test.ts::연결 종류 · 업무 종류 · 동작 종류 · 점검 질문 · 지식 연결 현황이 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-onto-linking.js:api": {
+    "why": "window 에 내놓던 묶음은 없애고 함수를 export 한다. 묶음의 render 는 renderLinking 과 splitTable · effectNodes 로 나눴다.",
+    "test": "tests/frontend/knowledge/onto-main-same.test.ts::연결 종류 · 업무 종류 · 동작 종류 · 점검 질문 · 지식 연결 현황이 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-onto.js:show": {
+    "why": "바깥 변수 대신 화면 하나의 값(page)을 인자로 받고 import 한 이름으로 부른다. 화면 · 요청은 같다.",
+    "test": "tests/frontend/knowledge/onto-main-same.test.ts::지식 유형과 묶음 접기 · 찾기 · 목록 접기가 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-onto.js:detailUrl": {
+    "why": "바깥 변수 대신 화면 하나의 값(page)을 인자로 받고 import 한 이름으로 부른다. 화면 · 요청은 같다.",
+    "test": "tests/frontend/knowledge/onto-main-same.test.ts::지식 유형과 묶음 접기 · 찾기 · 목록 접기가 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-onto.js:setSide": {
+    "why": "바깥 변수 대신 화면 하나의 값(page)을 인자로 받고 import 한 이름으로 부른다. 화면 · 요청은 같다.",
+    "test": "tests/frontend/knowledge/onto-main-same.test.ts::지식 유형과 묶음 접기 · 찾기 · 목록 접기가 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-onto.js:onPick": {
+    "why": "바깥 변수 대신 화면 하나의 값(page)을 인자로 받고 import 한 이름으로 부른다. 화면 · 요청은 같다.",
+    "test": "tests/frontend/knowledge/onto-main-same.test.ts::지식 유형과 묶음 접기 · 찾기 · 목록 접기가 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-onto.js:loadDetail": {
+    "why": "바깥 변수 대신 화면 하나의 값(page)을 인자로 받고 import 한 이름으로 부른다. 화면 · 요청은 같다.",
+    "test": "tests/frontend/knowledge/onto-main-same.test.ts::못 읽으면 알림 줄에 까닭을 쓰는 화면이 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-onto.js:normal": {
+    "why": "바깥 변수 대신 화면 하나의 값(page)을 인자로 받고 import 한 이름으로 부른다. 화면 · 요청은 같다.",
+    "test": "tests/frontend/knowledge/onto-main-same.test.ts::주소에 남긴 것을 다시 여는 화면이 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-onto.js:openLinking": {
+    "why": "바깥 변수 대신 화면 하나의 값(page)을 인자로 받고 import 한 이름으로 부른다. 화면 · 요청은 같다.",
+    "test": "tests/frontend/knowledge/onto-main-same.test.ts::주소에 남긴 것을 다시 여는 화면이 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-onto.js:open": {
+    "why": "바깥 변수 대신 화면 하나의 값(page)을 인자로 받고 import 한 이름으로 부른다. 화면 · 요청은 같다. 목록 표시와 주소 남기기는 remember 로 뺐다. 상세 묶음과 연결 현황 묶음이 있는지 보던 검사는 import 라 늘 참이어서 뺐다.",
+    "test": "tests/frontend/knowledge/onto-main-same.test.ts::연결 종류 · 업무 종류 · 동작 종류 · 점검 질문 · 지식 연결 현황이 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-onto.js:start": {
+    "why": "이름을 load 로 바꾸고 화면 하나의 값(page)을 인자로 받는다.",
+    "test": "tests/frontend/knowledge/onto-main-same.test.ts::주소에 남긴 것을 다시 여는 화면이 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-onto.js:dom": {
+    "why": "다른 스크립트의 묶음을 담던 별칭은 지우고 import 로 바꿨다.",
+    "test": "tests/frontend/knowledge/onto-main-same.test.ts::연결 종류 · 업무 종류 · 동작 종류 · 점검 질문 · 지식 연결 현황이 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-onto.js:ov": {
+    "why": "다른 스크립트의 묶음을 담던 별칭은 지우고 import 로 바꿨다.",
+    "test": "tests/frontend/knowledge/onto-main-same.test.ts::연결 종류 · 업무 종류 · 동작 종류 · 점검 질문 · 지식 연결 현황이 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-onto.js:kit": {
+    "why": "다른 스크립트의 묶음을 담던 별칭은 지우고 import 로 바꿨다.",
+    "test": "tests/frontend/knowledge/onto-main-same.test.ts::연결 종류 · 업무 종류 · 동작 종류 · 점검 질문 · 지식 연결 현황이 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-onto.js:details": {
+    "why": "다른 스크립트의 묶음을 담던 별칭은 지우고 import 로 바꿨다.",
+    "test": "tests/frontend/knowledge/onto-main-same.test.ts::연결 종류 · 업무 종류 · 동작 종류 · 점검 질문 · 지식 연결 현황이 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-onto.js:linking": {
+    "why": "다른 스크립트의 묶음을 담던 별칭은 지우고 import 로 바꿨다.",
+    "test": "tests/frontend/knowledge/onto-main-same.test.ts::연결 종류 · 업무 종류 · 동작 종류 · 점검 질문 · 지식 연결 현황이 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-onto.js:root": {
+    "why": "파일 바깥 변수는 startOnto 가 만드는 화면 값(page · ctx) 안으로 옮겼다. 두 번 켜지지 않게 하던 창 깃발은 모듈이 한 번만 돌아 뺐다.",
+    "test": "tests/frontend/knowledge/onto-main-same.test.ts::지식 유형과 묶음 접기 · 찾기 · 목록 접기가 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-onto.js:mapView": {
+    "why": "파일 바깥 변수는 startOnto 가 만드는 화면 값(page · ctx) 안으로 옮겼다. 두 번 켜지지 않게 하던 창 깃발은 모듈이 한 번만 돌아 뺐다.",
+    "test": "tests/frontend/knowledge/onto-main-same.test.ts::지식 유형과 묶음 접기 · 찾기 · 목록 접기가 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-onto.js:ctx": {
+    "why": "파일 바깥 변수는 startOnto 가 만드는 화면 값(page · ctx) 안으로 옮겼다. 두 번 켜지지 않게 하던 창 깃발은 모듈이 한 번만 돌아 뺐다.",
+    "test": "tests/frontend/knowledge/onto-main-same.test.ts::지식 유형과 묶음 접기 · 찾기 · 목록 접기가 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-onto.js:ontoUrl": {
+    "why": "파일 바깥 변수는 startOnto 가 만드는 화면 값(page · ctx) 안으로 옮겼다. 두 번 켜지지 않게 하던 창 깃발은 모듈이 한 번만 돌아 뺐다.",
+    "test": "tests/frontend/knowledge/onto-main-same.test.ts::지식 유형과 묶음 접기 · 찾기 · 목록 접기가 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-onto.js:status": {
+    "why": "파일 바깥 변수는 startOnto 가 만드는 화면 값(page · ctx) 안으로 옮겼다. 두 번 켜지지 않게 하던 창 깃발은 모듈이 한 번만 돌아 뺐다.",
+    "test": "tests/frontend/knowledge/onto-main-same.test.ts::지식 유형과 묶음 접기 · 찾기 · 목록 접기가 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-onto.js:detail": {
+    "why": "파일 바깥 변수는 startOnto 가 만드는 화면 값(page · ctx) 안으로 옮겼다. 두 번 켜지지 않게 하던 창 깃발은 모듈이 한 번만 돌아 뺐다.",
+    "test": "tests/frontend/knowledge/onto-main-same.test.ts::지식 유형과 묶음 접기 · 찾기 · 목록 접기가 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-onto.js:side": {
+    "why": "파일 바깥 변수는 startOnto 가 만드는 화면 값(page · ctx) 안으로 옮겼다. 두 번 켜지지 않게 하던 창 깃발은 모듈이 한 번만 돌아 뺐다.",
+    "test": "tests/frontend/knowledge/onto-main-same.test.ts::지식 유형과 묶음 접기 · 찾기 · 목록 접기가 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-onto.js:nav": {
+    "why": "파일 바깥 변수는 startOnto 가 만드는 화면 값(page · ctx) 안으로 옮겼다. 두 번 켜지지 않게 하던 창 깃발은 모듈이 한 번만 돌아 뺐다.",
+    "test": "tests/frontend/knowledge/onto-main-same.test.ts::지식 유형과 묶음 접기 · 찾기 · 목록 접기가 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-onto.js:find": {
+    "why": "파일 바깥 변수는 startOnto 가 만드는 화면 값(page · ctx) 안으로 옮겼다. 두 번 켜지지 않게 하던 창 깃발은 모듈이 한 번만 돌아 뺐다.",
+    "test": "tests/frontend/knowledge/onto-main-same.test.ts::지식 유형과 묶음 접기 · 찾기 · 목록 접기가 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-onto.js:toggle": {
+    "why": "파일 바깥 변수는 startOnto 가 만드는 화면 값(page · ctx) 안으로 옮겼다. 두 번 켜지지 않게 하던 창 깃발은 모듈이 한 번만 돌아 뺐다.",
+    "test": "tests/frontend/knowledge/onto-main-same.test.ts::지식 유형과 묶음 접기 · 찾기 · 목록 접기가 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-onto.js:aside": {
+    "why": "파일 바깥 변수는 startOnto 가 만드는 화면 값(page · ctx) 안으로 옮겼다. 두 번 켜지지 않게 하던 창 깃발은 모듈이 한 번만 돌아 뺐다.",
+    "test": "tests/frontend/knowledge/onto-main-same.test.ts::지식 유형과 묶음 접기 · 찾기 · 목록 접기가 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-onto.js:scoreBox": {
+    "why": "파일 바깥 변수는 startOnto 가 만드는 화면 값(page · ctx) 안으로 옮겼다. 두 번 켜지지 않게 하던 창 깃발은 모듈이 한 번만 돌아 뺐다.",
+    "test": "tests/frontend/knowledge/onto-main-same.test.ts::지식 유형과 묶음 접기 · 찾기 · 목록 접기가 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-onto.js:sourceBox": {
+    "why": "파일 바깥 변수는 startOnto 가 만드는 화면 값(page · ctx) 안으로 옮겼다. 두 번 켜지지 않게 하던 창 깃발은 모듈이 한 번만 돌아 뺐다.",
+    "test": "tests/frontend/knowledge/onto-main-same.test.ts::지식 유형과 묶음 접기 · 찾기 · 목록 접기가 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-onto.js:cache": {
+    "why": "파일 바깥 변수는 startOnto 가 만드는 화면 값(page · ctx) 안으로 옮겼다. 두 번 켜지지 않게 하던 창 깃발은 모듈이 한 번만 돌아 뺐다.",
+    "test": "tests/frontend/knowledge/onto-main-same.test.ts::지식 유형과 묶음 접기 · 찾기 · 목록 접기가 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-onto.js:seq": {
+    "why": "파일 바깥 변수는 startOnto 가 만드는 화면 값(page · ctx) 안으로 옮겼다. 두 번 켜지지 않게 하던 창 깃발은 모듈이 한 번만 돌아 뺐다.",
+    "test": "tests/frontend/knowledge/onto-main-same.test.ts::지식 유형과 묶음 접기 · 찾기 · 목록 접기가 옛것과 같다"
   }
 }
