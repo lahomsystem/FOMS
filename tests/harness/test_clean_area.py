@@ -2,6 +2,7 @@
 """새로 쓴 구역은 '깨끗하다'의 기준을 예외 없이 지킨다. 기준은 tools/qa/clean_area.py 가 정한다."""
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
@@ -104,6 +105,19 @@ def test_core_and_queries_may_do_what_areas_may_not(tmp_path: Path) -> None:
     core = "import os\n\nfrom db import db_session\n\nKEY = os.environ.get('KEY')\nSESSION = db_session\nCACHE: dict[str, str] = {}\n"
     query = 'from sqlalchemy import text\n\nALL = text("select 1")\nNAMES = {1: "가"}\n'
     assert not found(build(tmp_path, {**GOOD, "foms/core/settings.py": core, "foms/areas/sample/queries.py": query}))
+
+
+@pytest.mark.parametrize("line, loan, says", [
+    ("from foms.web.admin import x", {"foms.web.admin.x": "관리자 구역이 옮기면 그 service 로 바꾼다"}, None),
+    ("from foms.web.admin import x", {"foms.web.admin.x": ""}, "까닭이 없다"),
+    ("from foms.web.admin import x", {"foms.web.admin.y": "다른 이름"}, "아래 계층이 위 계층을"),
+    ("from foms.core.money import won as x", {"foms.web.admin.x": "이제 안 쓴다"}, "빌린다고 적었는데"),
+    ("from db import x", {"db.x": "빌릴 수 없는 것"}, "foms/core 를 거치지"),
+])
+def test_a_function_that_has_not_moved_yet_may_be_borrowed(tmp_path: Path, line: str, loan: dict[str, str], says: str | None) -> None:
+    loans = {"tools/qa/moves/sample/borrowed.json": json.dumps(loan)}
+    lines = found(build(tmp_path, {**GOOD, **loans, SERVICE: f"{line}\n{GOOD[SERVICE]}\nX = x\n"}))
+    assert any(says in line for line in lines) if says else not lines, lines
 
 
 def test_an_exception_with_a_reason_passes(tmp_path: Path) -> None:

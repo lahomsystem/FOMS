@@ -1,10 +1,12 @@
-"""새로 쓴 구역이 '깨끗하다'의 기준을 지키는지 본다. 예외 목록은 없다.
+"""새로 쓴 구역이 '깨끗하다'의 기준을 지키는지 본다.
 
     python -X utf8 tools/qa/clean_area.py [구역 ...]     # 안 적으면 foms/areas/ 아래 모두
 
 보는 자리는 ``foms/areas/<구역>/`` · ``frontend/<구역>/`` · ``templates/<구역>/`` 와, 모두가 쓰는 ``foms/core/`` 다.
 꼭 필요한 예외는 그 줄에 ``# noqa: 규칙 — 까닭`` 으로 적는다. 까닭이 없으면 걸린다.
 글자를 찾아 막는 것(회사 이름 · ``!important`` …)의 규칙 이름은 ``FOMS1`` 이다. CSS 는 ``/* noqa: FOMS1 — 까닭 */`` 으로 적는다.
+아직 옮기지 않은 구역의 함수가 ``foms.api`` · ``foms.web`` 에 있어 빌려 써야 하면 ``tools/qa/moves/<구역>/borrowed.json`` 에
+``{"foms.api.….함수": "누가 옮기면 무엇으로 바꾸는지"}`` 로 적는다. 다 옮긴 뒤에는 이 파일이 없어야 한다.
 종료 코드: 0 모두 지킴 · 1 어긴 곳이 있음 · 2 없는 구역.
 
 여기서 보지 못해 사람이 읽어야 하는 것: 이름이 하는 일을 말하는가, 시험이 동작을 보는가, 목록 화면이 주문 문서를 통째로 읽는가.
@@ -54,6 +56,8 @@ ONE_COMPANY = {
 }
 ONLY_THROUGH_CORE = ("db", "redis", "rq", "flask_socketio", "boto3", "threading", "concurrent.futures", "sqlalchemy.create_engine",
                      "sqlalchemy.orm.sessionmaker", "foms.services.storage", "foms.services.jobs", "models.SystemSetting")
+#: 옛 주소와 화면이 있는 자리.
+OLD_SCREENS = ("foms.api.", "foms.web.")
 #: 이력은 커밋 메시지에 적는다.
 HISTORY = re.compile(r"\b20\d\d-\d\d-\d\d\b|사장님")
 BARE_NOQA = re.compile(r"(?:#|//|/\*)\s*noqa(?!:\s*[A-Z0-9, ]+\s+—\s*[^\s*])")
@@ -72,6 +76,8 @@ class Area:
         folders = [root / "foms/core", root / SHELL] if name == CORE else [root / part / name for part in ("foms/areas", "frontend", "templates")]
         self.files = {f: f.read_text(encoding="utf-8") for folder in folders for f in sorted(folder.rglob("*")) if f.suffix in LONGEST_FILE}
         self.trees = {f: ast.parse(text) for f, text in self.files.items() if f.suffix == ".py"}
+        self.loans = root / "tools/qa/moves" / name / "borrowed.json"
+        self.borrowed: dict[str, str] = json.loads(self.loans.read_text(encoding="utf-8")) if self.loans.is_file() else {}
 
     def problems(self) -> Iterator[str]:
         for find in (self._ruff, self._sizes, self._words, self._globals, self._notes, self._layers, self._copies, self._unused):
@@ -138,10 +144,15 @@ class Area:
                 yield text.count("\n", 0, found.start()) + 1, found[0]
 
     def _layers(self) -> Iterator[str]:
+        unused = set(self.borrowed)
         for path, tree in self.trees.items():
             for line, module in imports(self.root, path, tree):
+                if module.startswith(OLD_SCREENS) and self.borrowed.get(module):
+                    unused.discard(module)
+                    continue
                 if wrong := self._wrong_import(path.relative_to(self.root).with_suffix("").parts, module.split(".")):
                     yield f"{self._at(path, line)} {wrong}({module})"
+        yield from (f"{self._at(self.loans, 1)} 빌린다고 적었는데 쓰지 않거나 까닭이 없다({module})" for module in sorted(unused))
         mine = {SHELL, f"frontend/{self.name}"}
         for path, text in self.files.items():
             for found in SCREEN_IMPORT.finditer(text) if path.suffix == ".ts" else ():
@@ -156,7 +167,7 @@ class Area:
         name = ".".join(there) + "."
         if self.name != CORE and (name.startswith(tuple(f"{m}." for m in ONLY_THROUGH_CORE)) or (name == "sqlalchemy.text." and layer != "queries")):
             return "foms/core 를 거치지 않는다"
-        if there[:2] in (["foms", "api"], ["foms", "web"]) or (self.name == CORE and there[:2] == ["foms", "areas"]):
+        if name.startswith(OLD_SCREENS) or (self.name == CORE and there[:2] == ["foms", "areas"]):
             return "아래 계층이 위 계층을 부른다"
         if there[:2] != ["foms", "areas"] or len(there) < 3:
             return None

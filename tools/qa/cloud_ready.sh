@@ -14,7 +14,8 @@ PG_PORT=5439
 UV_PROJECT_ENVIRONMENT=$VENV uv sync -q --locked --inexact --compile-bytecode
 npm ci --no-audit --no-fund > /tmp/foms-npm.log 2>&1
 npm run build > /tmp/foms-build.log 2>&1 || { tail -30 /tmp/foms-build.log; exit 1; }
-apt-get install -y -q fonts-nanum > /tmp/foms-fonts.log 2>&1 || echo "나눔 글꼴을 깔지 못했다. 옛 화면과 새 화면을 같은 글꼴로 그리니 견주는 데는 괜찮다"
+# 새 컴퓨터에는 꾸러미 목록이 비어 있어 목록부터 받는다. 막힌 저장소가 섞여 있어도 나머지로 깔리면 된다.
+{ fc-list | grep -qi nanum || { apt-get update -q || true; apt-get install -y -q fonts-nanum; }; } > /tmp/foms-fonts.log 2>&1 || echo "나눔 글꼴을 깔지 못했다. 옛 화면과 새 화면을 같은 글꼴로 그리니 견주는 데는 괜찮다"
 
 # Playwright 가 받아 오는 크롬은 막힌 주소에 있다. 찾는 자리에 이미 깔린 크롬을 이어 준다.
 "$VENV/bin/python" - "${CHROME_PATH:-/usr/bin/google-chrome}" <<'PY'
@@ -47,8 +48,10 @@ if ! runuser -u postgres -- "$PG_BIN/pg_ctl" -D "$PG_DATA" status > /dev/null 2>
     -o "-p $PG_PORT -c listen_addresses=127.0.0.1 -c unix_socket_directories= -c fsync=off" start > /dev/null
 fi
 
+# DATABASE_URL 이 없으면 앱이 5432 의 PostgreSQL 을 찾다가 켜지지 않는다. GitHub 검사와 같은 값을 준다.
 cat > /tmp/foms-env.sh <<ENV
 export PATH=$VENV/bin:\$PATH PYTHONUTF8=1
+export DATABASE_URL=sqlite:///:memory:
 export FOMS_TEST_DATABASE_URL=postgresql://postgres@127.0.0.1:$PG_PORT/postgres
 ENV
 . /tmp/foms-env.sh
