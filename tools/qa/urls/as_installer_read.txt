@@ -1,0 +1,65 @@
+# AS 기사 화면이 읽는 주소
+# tools/qa/fixtures/construction.py 자료와 함께 쓴다. 오늘은 2026-12-16 이고 주문 번호는 준비물 맨 위에 있다.
+
+@as_installer /api/as/installer-board
+@as_installer /api/as/installer-board?view=date
+@as_installer /api/as/installer-board?view=region
+@as_installer /api/as/installer-board?state=open
+@as_installer /api/as/installer-board?state=done
+@as_installer /api/as/installer-board?view=region&state=done
+@as_installer /api/as/installer-board?week=2026-12-16
+@as_installer /api/as/installer-board?week=2026-12-23
+@as_installer /api/as/installer-board?week=2026-12-06&state=done
+@as_installer /api/as/installer-board?week=bad
+@as_installer /api/as/installer-board?view=bad&state=bad
+@as_installer /api/as/installer-board?date=2026-12-17
+
+# 계정마다
+@accounting /api/as/installer-board
+@accounting /erp/as
+@accounting /erp/as/installer-detail/91
+@cs_manager /api/as/installer-board
+@cs_manager /erp/as
+@cs_manager /erp/as/installer-detail/91
+@sales /api/as/installer-board
+@sales /erp/as
+@sales /erp/as/installer-detail/91
+@production /api/as/installer-board
+@production /erp/as
+@production /erp/as/installer-detail/91
+@installer /api/as/installer-board
+@installer /erp/as
+@installer /erp/as/installer-detail/91 => 403
+@as_installer /api/as/installer-board
+@as_installer /erp/as
+@as_installer /erp/as/installer-detail/91
+@freelancer /api/as/installer-board => 403
+@freelancer /erp/as
+@freelancer /erp/as/installer-detail/91 => 302
+@viewer /api/as/installer-board
+@viewer /erp/as
+@viewer /erp/as/installer-detail/91
+@partner /api/as/installer-board => 403
+@partner /erp/as => 302
+@partner /erp/as/installer-detail/91 => 302
+/api/as/installer-board
+/erp/as
+/erp/as/installer-detail/91
+
+# 집마다 상세
+@as_installer /erp/as/installer-detail/90
+@as_installer /erp/as/installer-detail/91
+@as_installer /erp/as/installer-detail/92
+@as_installer /erp/as/installer-detail/93
+@as_installer /erp/as/installer-detail/94
+@as_installer /erp/as/installer-detail/95
+@as_installer /erp/as/installer-detail/96
+@as_installer /erp/as/installer-detail/97
+@as_installer /erp/as/installer-detail/98
+@as_installer /erp/as/installer-detail/99
+@as_installer /erp/as/installer-detail/100
+@as_installer /erp/as/installer-detail/101
+@as_installer /erp/as/installer-detail/102
+@as_installer /erp/as/installer-detail/1 => 404
+@as_installer /erp/as/installer-detail/15 => 404
+@as_installer /erp/as/installer-detail/999999 => 404

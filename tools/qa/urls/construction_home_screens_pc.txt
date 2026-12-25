@@ -1,0 +1,27 @@
+# 시공 화면에서 누르는 장면(PC). 저장하는 단추는 behave 에서 누른다.
+# tools/qa/fixtures/construction.py 자료와 함께 쓴다. 오늘은 2026-12-16 이고 주문 번호는 준비물 맨 위에 있다.
+
+/erp/construction/dashboard
+@sales /erp/construction/dashboard
+@cs_manager /erp/construction/dashboard
+@installer /erp/construction/dashboard
+@viewer /erp/construction/dashboard
+
+# 거르기 · 정렬 · 쪽
+/erp/construction/dashboard?stage=%EC%8B%9C%EA%B3%B5%EC%A4%91
+/erp/construction/dashboard?q=%EC%AA%BD%EC%86%90%EB%8B%98
+/erp/construction/dashboard?q=%EC%97%86%EB%8A%94%EC%9D%B4%EB%A6%84
+/erp/construction/dashboard?sort=construction_date&dir=desc
+/erp/construction/dashboard?page=2
+/erp/construction/dashboard?focus_order=78
+
+# 줄 펼치기 · 창 열기
+/erp/construction/dashboard >> [data-bs-toggle="collapse"]
+/erp/construction/dashboard?q=%EC%8B%9C%EA%B3%B5%EC%86%90%EB%8B%98%EC%99%84%EB%A3%8C%EC%A7%81%EC%A0%84 >> [data-bs-toggle="collapse"]
+/erp/construction/dashboard?q=%EC%8B%9C%EA%B3%B5%EC%86%90%EB%8B%98%EC%99%84%EB%A3%8C%EC%A7%81%EC%A0%84 >> .erp-construction-action[data-action="completeConstruction"]
+/erp/construction/dashboard?q=%EC%8B%9C%EA%B3%B5%EC%86%90%EB%8B%98%EC%98%A4%EB%8A%98%EB%81%9D >> .erp-construction-action[data-action="openAsAcceptModal"]
+/erp/construction/dashboard?q=%EC%8B%9C%EA%B3%B5%EC%86%90%EB%8B%98%EC%98%A4%EB%8A%98%EB%81%9D >> .erp-construction-action[data-action="reuploadConstructionPhotos"]
+
+# 숫자 단추
+/erp/construction/dashboard >> [data-alert-type="urgent"]
+/erp/construction/dashboard >> [data-alert-type="construction_d3"]

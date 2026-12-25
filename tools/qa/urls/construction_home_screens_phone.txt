@@ -1,0 +1,46 @@
+# 시공 화면에서 누르는 장면(휴대폰)
+# tools/qa/fixtures/construction.py 자료와 함께 쓴다. 오늘은 2026-12-16 이고 주문 번호는 준비물 맨 위에 있다.
+
+/erp/construction/dashboard
+@installer /erp/construction/dashboard
+@as_installer /erp/construction/dashboard
+@sales /erp/construction/dashboard
+@viewer /erp/construction/dashboard
+/erp/construction/dashboard?stage=%EC%8B%9C%EA%B3%B5%EC%A4%91
+/erp/construction/dashboard?q=%EC%97%86%EB%8A%94%EC%9D%B4%EB%A6%84
+@installer /erp/construction/dashboard?date=2026-12-17
+@installer /erp/construction/dashboard?date=2026-12-19
+@installer /erp/construction/dashboard >> [data-fld-week-next]
+@installer /erp/construction/dashboard >> [data-fld-week-prev]
+/erp/construction/dashboard >> .erp-mobile-queue-filters__open
+
+# 현장 상세
+@installer /erp/construction/dashboard?focus_order=1
+@installer /erp/construction/dashboard?focus_order=14
+@installer /erp/construction/dashboard?focus_order=72
+@installer /erp/construction/dashboard?focus_order=75
+@installer /erp/construction/dashboard?focus_order=76
+@installer /erp/construction/dashboard?focus_order=77
+@installer /erp/construction/dashboard?focus_order=78
+@installer /erp/construction/dashboard?focus_order=79
+@installer /erp/construction/dashboard?focus_order=80
+@installer /erp/construction/dashboard?focus_order=81
+@installer /erp/construction/dashboard?focus_order=83
+@installer /erp/construction/dashboard?focus_order=85
+@installer /erp/construction/dashboard?focus_order=88
+@installer /erp/construction/dashboard?focus_order=89
+@installer /erp/construction/dashboard?focus_order=90
+@installer /erp/construction/dashboard?focus_order=97
+@installer /erp/construction/dashboard?focus_order=98
+@installer /erp/construction/dashboard?focus_order=99
+/erp/construction/dashboard?focus_order=75
+/erp/construction/dashboard?focus_order=78
+/erp/construction/dashboard?focus_order=79
+/erp/construction/dashboard?focus_order=99
+
+# 현장 상세의 칸
+@installer /erp/construction/dashboard?focus_order=1 >> [data-fld-panel="info"]
+@installer /erp/construction/dashboard?focus_order=78 >> [data-fld-panel="done"]
+@installer /erp/construction/dashboard?focus_order=99 >> [data-fld-panel="done"]
+@installer /erp/construction/dashboard?focus_order=79 >> [data-fld-panel="done"]
+@installer /erp/construction/dashboard?focus_order=78 >> [data-action="openCompleteGate"]

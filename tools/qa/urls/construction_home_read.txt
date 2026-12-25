@@ -1,0 +1,150 @@
+# 시공 화면을 여는 주소
+# tools/qa/fixtures/construction.py 자료와 함께 쓴다. 오늘은 2026-12-16 이고 주문 번호는 준비물 맨 위에 있다.
+
+# 거르기 · 찾기 · 쪽 · 날짜
+/erp/construction/dashboard
+/erp/construction/dashboard?view=fragment
+/erp/construction/dashboard?view=list
+/erp/construction/dashboard?stage=%EC%8B%9C%EA%B3%B5%EB%8C%80%EA%B8%B0
+/erp/construction/dashboard?stage=%EC%8B%9C%EA%B3%B5%EC%A4%91
+/erp/construction/dashboard?stage=%EC%8B%9C%EA%B3%B5%EC%99%84%EB%A3%8C
+/erp/construction/dashboard?stage=%EC%97%86%EB%8A%94%EB%8B%A8%EA%B3%84
+/erp/construction/dashboard?q=%EC%8B%9C%EA%B3%B5%EC%86%90%EB%8B%98%EC%98%A4%EC%A0%84
+/erp/construction/dashboard?search=%EC%8B%9C%EA%B3%B5%EC%86%90%EB%8B%98%EC%98%A4%EC%A0%84
+/erp/construction/dashboard?q=%EC%AA%BD%EC%86%90%EB%8B%98
+/erp/construction/dashboard?q=%EC%97%86%EB%8A%94%EC%9D%B4%EB%A6%84
+/erp/construction/dashboard?q=%3Cb%3E
+/erp/construction/dashboard?q=010
+/erp/construction/dashboard?q=78
+/erp/construction/dashboard?q=%EB%B6%84%EB%8B%B9%EA%B5%AC
+/erp/construction/dashboard?focus_order=1
+/erp/construction/dashboard?focus_order=78&view=fragment
+/erp/construction/dashboard?focus_order=15
+/erp/construction/dashboard?focus_order=999999
+/erp/construction/dashboard?focus_order=abc
+/erp/construction/dashboard?mine=1
+/erp/construction/dashboard?mine=0
+/erp/construction/dashboard?sort=measure_date
+/erp/construction/dashboard?sort=measure_date&dir=desc
+/erp/construction/dashboard?sort=construction_date
+/erp/construction/dashboard?sort=construction_date&dir=desc
+/erp/construction/dashboard?sort=bad&dir=bad
+/erp/construction/dashboard?page=2
+/erp/construction/dashboard?page=99
+/erp/construction/dashboard?page=0
+/erp/construction/dashboard?page=-1
+/erp/construction/dashboard?page=abc
+/erp/construction/dashboard?date=2026-12-16
+/erp/construction/dashboard?date=2026-12-17
+/erp/construction/dashboard?date=2026-12-20
+/erp/construction/dashboard?date=2026-12-31
+/erp/construction/dashboard?date=2026-11-01
+/erp/construction/dashboard?date=bad
+/erp/construction/dashboard?worker=%EC%8B%9C%ED%97%98%EC%8B%9C%EA%B3%B5
+/erp/construction/dashboard?worker=%EC%8B%9C%ED%97%98%EC%A1%B0%EC%88%98
+/erp/construction/dashboard?worker=%EC%97%86%EB%8A%94%EC%82%AC%EB%9E%8C
+/erp/construction/dashboard?date=2026-12-17&worker=%EC%8B%9C%ED%97%98%EC%8B%9C%EA%B3%B5
+/erp/construction/dashboard?undated=1
+/erp/construction/dashboard?undated=1&worker=%EC%8B%9C%ED%97%98%EC%8B%9C%EA%B3%B5
+/erp/construction/dashboard?partner=1
+/erp/construction/dashboard?partner_org=1
+/erp/construction/dashboard?partner=none
+/erp/construction/dashboard?partner=999
+/erp/construction/dashboard?stage=%EC%8B%9C%EA%B3%B5%EB%8C%80%EA%B8%B0&sort=construction_date&page=2
+/erp/construction/dashboard?urgent=1
+/erp/construction/dashboard?alert=1
+/erp/construction/dashboard?alert_type=urgent
+/erp/construction/dashboard?alert_type=construction_d3
+/erp/construction/dashboard?alert_type=measurement_d4
+/erp/construction/dashboard?alert_type=production_d2
+/erp/construction/dashboard?team=CONSTRUCTION
+/erp/construction/dashboard?team=CS
+
+# 계정마다
+@accounting /erp/construction/dashboard
+@accounting /erp/construction/dashboard?view=fragment
+@accounting /erp/construction/dashboard?mine=1
+@cs_manager /erp/construction/dashboard
+@cs_manager /erp/construction/dashboard?view=fragment
+@cs_manager /erp/construction/dashboard?mine=1
+@sales /erp/construction/dashboard
+@sales /erp/construction/dashboard?view=fragment
+@sales /erp/construction/dashboard?mine=1
+@production /erp/construction/dashboard
+@production /erp/construction/dashboard?view=fragment
+@production /erp/construction/dashboard?mine=1
+@installer /erp/construction/dashboard
+@installer /erp/construction/dashboard?view=fragment
+@installer /erp/construction/dashboard?mine=1
+@as_installer /erp/construction/dashboard
+@as_installer /erp/construction/dashboard?view=fragment
+@as_installer /erp/construction/dashboard?mine=1
+@freelancer /erp/construction/dashboard
+@freelancer /erp/construction/dashboard?view=fragment
+@freelancer /erp/construction/dashboard?mine=1
+@viewer /erp/construction/dashboard
+@viewer /erp/construction/dashboard?view=fragment
+@viewer /erp/construction/dashboard?mine=1
+@partner /erp/construction/dashboard => 302
+@partner /erp/construction/dashboard?view=fragment => 302
+@partner /erp/construction/dashboard?mine=1 => 302
+
+# 주문 하나를 짚어 연 화면(휴대폰은 현장 상세, 태블릿은 자세한 표)
+/erp/construction/dashboard?focus_order=1
+/erp/construction/dashboard?focus_order=2
+/erp/construction/dashboard?focus_order=6
+/erp/construction/dashboard?focus_order=11
+/erp/construction/dashboard?focus_order=14
+/erp/construction/dashboard?focus_order=15
+/erp/construction/dashboard?focus_order=16
+/erp/construction/dashboard?focus_order=72
+/erp/construction/dashboard?focus_order=75
+/erp/construction/dashboard?focus_order=76
+/erp/construction/dashboard?focus_order=77
+/erp/construction/dashboard?focus_order=78
+/erp/construction/dashboard?focus_order=79
+/erp/construction/dashboard?focus_order=80
+/erp/construction/dashboard?focus_order=81
+/erp/construction/dashboard?focus_order=83
+/erp/construction/dashboard?focus_order=84
+/erp/construction/dashboard?focus_order=85
+/erp/construction/dashboard?focus_order=86
+/erp/construction/dashboard?focus_order=87
+/erp/construction/dashboard?focus_order=88
+/erp/construction/dashboard?focus_order=89
+/erp/construction/dashboard?focus_order=90
+/erp/construction/dashboard?focus_order=95
+/erp/construction/dashboard?focus_order=97
+/erp/construction/dashboard?focus_order=98
+/erp/construction/dashboard?focus_order=99
+/erp/construction/dashboard?focus_order=101
+/erp/construction/dashboard?focus_order=102
+@installer /erp/construction/dashboard?focus_order=1
+@installer /erp/construction/dashboard?focus_order=2
+@installer /erp/construction/dashboard?focus_order=6
+@installer /erp/construction/dashboard?focus_order=11
+@installer /erp/construction/dashboard?focus_order=14
+@installer /erp/construction/dashboard?focus_order=15
+@installer /erp/construction/dashboard?focus_order=16
+@installer /erp/construction/dashboard?focus_order=72
+@installer /erp/construction/dashboard?focus_order=75
+@installer /erp/construction/dashboard?focus_order=76
+@installer /erp/construction/dashboard?focus_order=77
+@installer /erp/construction/dashboard?focus_order=78
+@installer /erp/construction/dashboard?focus_order=79
+@installer /erp/construction/dashboard?focus_order=80
+@installer /erp/construction/dashboard?focus_order=81
+@installer /erp/construction/dashboard?focus_order=83
+@installer /erp/construction/dashboard?focus_order=84
+@installer /erp/construction/dashboard?focus_order=85
+@installer /erp/construction/dashboard?focus_order=86
+@installer /erp/construction/dashboard?focus_order=87
+@installer /erp/construction/dashboard?focus_order=88
+@installer /erp/construction/dashboard?focus_order=89
+@installer /erp/construction/dashboard?focus_order=90
+@installer /erp/construction/dashboard?focus_order=95
+@installer /erp/construction/dashboard?focus_order=97
+@installer /erp/construction/dashboard?focus_order=98
+@installer /erp/construction/dashboard?focus_order=99
+@installer /erp/construction/dashboard?focus_order=101
+@installer /erp/construction/dashboard?focus_order=102

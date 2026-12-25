@@ -1,0 +1,135 @@
+# 시공을 시작하고 사진을 올리고 끝내고 되돌리는 저장. 위에서 아래로 차례대로 돌린다.
+# tools/qa/fixtures/construction.py 자료와 함께 쓴다. 오늘은 2026-12-16 이고 주문 번호는 준비물 맨 위에 있다.
+
+# 권한: 못 하는 계정은 정책이나 함수가 막는다
+@viewer POST /api/orders/1/construction/start {} => 403
+@accounting POST /api/orders/1/construction/start {}
+@production POST /api/orders/1/construction/start {} => 403
+
+# 시작: 정상 · 두 번 · 이미 끝남 · 없는 주문 · 지운 주문 · 옛 주문 · 생산 중
+POST /api/orders/1/construction/start {} => 409
+POST /api/orders/1/construction/start {} => 409
+@sales POST /api/orders/2/construction/start {}
+@cs_manager POST /api/orders/4/construction/start {}
+POST /api/orders/79/construction/start {} => 409
+POST /api/orders/999999/construction/start {} => 404
+POST /api/orders/15/construction/start {} => 404
+POST /api/orders/14/construction/start {}
+POST /api/orders/11/construction/start {} => 409
+/api/orders/1/structured
+/erp/api/notifications
+
+# 완료: 사진 모자람 · 서명 없음 · 다 갖춤 · 두 번 · 시작 전
+POST /api/orders/75/construction/complete {} => 400
+POST /api/orders/76/construction/complete {} => 400
+POST /api/orders/77/construction/complete {} => 400
+POST /api/orders/78/construction/complete {} => 409
+POST /api/orders/78/construction/complete {} => 409
+POST /api/orders/3/construction/complete {} => 400
+@sales POST /api/orders/5/construction/complete {} => 400
+/api/orders/78/structured
+/api/orders/78/detail-payload
+/erp/api/notifications
+/erp/construction/dashboard?focus_order=78
+
+# 취소: 번호 없음 · 모르는 번호 · 권한 · 시작 · 완료 · 불가 · 나눠 끝내기 · 두 번 · 앞의 것부터 · 어제 것
+POST /api/orders/79/construction/undo {} => 400
+POST /api/orders/79/construction/undo {"undo_id": "없는번호"} => 409
+POST /api/orders/999999/construction/undo {"undo_id": "없는번호"} => 404
+@viewer POST /api/orders/79/construction/undo {"undo_id": "00000000-0000-4000-8000-000000000038"} => 403
+POST /api/orders/79/construction/undo {"undo_id": "00000000-0000-4000-8000-000000000028"} => 409
+POST /api/orders/79/construction/undo {"undo_id": "00000000-0000-4000-8000-000000000038"} => 409
+POST /api/orders/79/construction/undo {"undo_id": "00000000-0000-4000-8000-000000000038"} => 409
+POST /api/orders/79/construction/undo {"undo_id": "00000000-0000-4000-8000-000000000028"} => 409
+@sales POST /api/orders/80/construction/undo {"undo_id": "00000000-0000-4000-8000-000000000048"}
+@cs_manager POST /api/orders/81/construction/undo {"undo_id": "00000000-0000-4000-8000-00000000004f"}
+POST /api/orders/82/construction/undo {"undo_id": "00000000-0000-4000-8000-000000000056"}
+POST /api/orders/87/construction/undo {"undo_id": "00000000-0000-4000-8000-00000000007e"}
+POST /api/orders/83/construction/undo {"undo_id": "00000000-0000-4000-8000-000000000059"}
+/api/orders/79/structured
+/api/orders/80/structured
+/api/orders/81/structured
+/api/orders/82/structured
+/api/orders/83/structured
+/api/orders/87/structured
+/erp/api/notifications
+
+# 사진과 서명: 올리기 · 적기 · 두 번 적기 · 빼기 · 잘못된 값 · 남의 첨부
+/api/orders/2/attachments?category=construction
+POST /api/orders/2/attachments form {"category": "construction", "file": "@png"}
+POST /api/orders/2/construction/evidence {"kind": "before", "attachment_id": 28}
+POST /api/orders/2/construction/evidence {"kind": "after", "attachment_id": 28}
+POST /api/orders/2/construction/evidence {"kind": "after", "attachment_id": 28}
+POST /api/orders/2/construction/evidence {"kind": "signature", "attachment_id": 28}
+/api/orders/2/structured
+DELETE /api/orders/2/construction/evidence {"kind": "before", "attachment_id": 28}
+DELETE /api/orders/2/construction/evidence {"kind": "before", "attachment_id": 28}
+DELETE /api/orders/2/construction/evidence {"kind": "bad"} => 400
+DELETE /api/orders/2/construction/evidence {"kind": "after"} => 400
+POST /api/orders/2/construction/evidence {} => 400
+POST /api/orders/2/construction/evidence {"kind": "after"} => 400
+POST /api/orders/2/construction/evidence {"kind": "after", "attachment_id": 999999} => 400
+POST /api/orders/1/construction/evidence {"kind": "after", "attachment_id": 28} => 400
+POST /api/orders/999999/construction/evidence {"kind": "after", "attachment_id": 1} => 404
+@viewer DELETE /api/orders/2/construction/evidence {"kind": "after", "attachment_id": 1} => 403
+/api/orders/2/structured
+/api/orders/79/structured
+
+# 제품별로 나눠 끝내기: 사진 없이 · 둘째 날 마저 · 생산 중 먼저 간 집 · 남은 날 · 잘못된 제품
+POST /api/orders/85/construction/start {}
+POST /api/orders/85/construction/complete {} => 400
+POST /api/orders/85/attachments form {"category": "construction", "file": "@png"}
+POST /api/orders/85/construction/evidence {"kind": "after", "attachment_id": 29}
+POST /api/orders/85/attachments form {"category": "construction", "file": "@png"}
+POST /api/orders/85/construction/evidence {"kind": "after", "attachment_id": 30}
+POST /api/orders/85/attachments form {"category": "construction", "file": "@png"}
+POST /api/orders/85/construction/evidence {"kind": "signature", "attachment_id": 31}
+POST /api/orders/85/construction/complete {"done_item_uids": ["없는제품"]} => 409
+POST /api/orders/85/construction/complete {"done_item_uids": "글자"} => 400
+POST /api/orders/85/construction/complete {"done_item_uids": ["00000000-0000-4000-8000-000000000002"], "visit_date": "2099-01-01"} => 400
+POST /api/orders/85/construction/complete {"done_item_uids": ["00000000-0000-4000-8000-000000000002"], "completion_note": "나머지까지 끝냈습니다"}
+POST /api/orders/86/construction/start {}
+POST /api/orders/86/attachments form {"category": "construction", "file": "@png"}
+POST /api/orders/86/construction/evidence {"kind": "after", "attachment_id": 32}
+POST /api/orders/86/attachments form {"category": "construction", "file": "@png"}
+POST /api/orders/86/construction/evidence {"kind": "after", "attachment_id": 33}
+POST /api/orders/86/attachments form {"category": "construction", "file": "@png"}
+POST /api/orders/86/construction/evidence {"kind": "signature", "attachment_id": 34}
+POST /api/orders/86/construction/complete {"done_item_uids": ["00000000-0000-4000-8000-000000000001"]}
+POST /api/orders/87/construction/complete {"done_item_uids": ["00000000-0000-4000-8000-000000000002"]}
+/api/orders/85/structured
+/api/orders/86/structured
+/api/orders/87/structured
+/api/orders/85/construction/visit-items
+/api/orders/86/construction/visit-items
+/erp/api/notifications
+
+# 시공 불가: 까닭 없음 · 모르는 까닭 · 날짜 잘못 · 정상 · 시작 전
+POST /api/orders/75/construction/fail {}
+POST /api/orders/75/construction/fail {"reason": "없는까닭", "detail": "모르는 까닭"}
+POST /api/orders/75/construction/fail {"reason": "site_issue", "detail": "문이 잠겨 있음", "reschedule_date": "bad"}
+POST /api/orders/75/construction/fail {"reason": "site_issue", "detail": "비교용 글", "reschedule_date": "2026-12-23"}
+POST /api/orders/76/construction/fail {"reason": "measurement_error", "detail": "비교용 글", "reschedule_date": "2026-12-23"}
+POST /api/orders/6/construction/fail {"reason": "site_issue", "detail": "비교용 글", "reschedule_date": "2026-12-23"}
+POST /api/orders/84/construction/fail {"reason": "product_defect", "detail": "비교용 글", "reschedule_date": "2026-12-23"}
+POST /api/orders/87/construction/fail {"reason": "product_defect", "detail": "비교용 글", "reschedule_date": "2026-12-23"}
+/api/orders/75/structured
+/api/orders/76/structured
+/api/orders/87/structured
+/erp/api/notifications
+
+# 재시공 다시 간 집 · 접수만 된 집
+POST /api/orders/88/construction/complete {} => 409
+POST /api/orders/89/attachments form {"category": "construction", "file": "@png"}
+POST /api/orders/89/construction/evidence {"kind": "after", "attachment_id": 35}
+POST /api/orders/89/attachments form {"category": "construction", "file": "@png"}
+POST /api/orders/89/construction/evidence {"kind": "after", "attachment_id": 36}
+POST /api/orders/89/attachments form {"category": "construction", "file": "@png"}
+POST /api/orders/89/construction/evidence {"kind": "signature", "attachment_id": 37}
+POST /api/orders/89/construction/complete {}
+/api/orders/88/structured
+/api/orders/89/structured
+
+# 시공완료 뒤 목록
+/erp/construction/dashboard?view=fragment
+/api/orders/completion?period=recent
