@@ -5,7 +5,7 @@ from __future__ import annotations
 from functools import wraps
 from typing import Any, Callable
 
-from flask import jsonify, request, session
+from flask import request, session
 
 from foms.areas.production_base.service.write_access import (
     PRODUCTION_ACK_DENIED_MESSAGE,
@@ -15,8 +15,6 @@ from foms.areas.production_base.service.write_access import (
 )
 from foms.areas.production_steps.routes.answers import refused
 from foms.core.auth import get_user_by_id
-from foms.services.orders.final_drawing_gate import final_drawing_block
-from models import Order
 
 View = Callable[..., Any]
 
@@ -51,13 +49,3 @@ def _idempotency_key(body: dict[str, Any]) -> str | None:
     key = request.headers.get("Idempotency-Key") or body.get("idempotency_key")
     key = str(key).strip() if key is not None else ""
     return key[:64] if key else None
-
-
-def _final_drawing_block_response(order: Order, sd: dict[str, Any]):
-    """최종 도면을 다 올리지 않았으면 409 답, 아니면 None. 다음 단계로 넘기는 승인도 같은 판정을 쓴다."""
-    block = final_drawing_block(order, sd=sd)
-    if block is None:
-        return None
-    return jsonify({
-        "success": False, "code": block.code, "message": block.reason, "drawing_status": block.drawing_status,
-    }), 409
