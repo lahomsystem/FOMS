@@ -4,3 +4,4 @@
 코드 초안 씀: mobile-preview manual-rows send preview columns column-widths. 다음 tsc, 표(static 옛 let 은 표에서 뺌), 까닭, 시험
 - e7b.test.ts 씀, 29개 통과. 다음: tsc 6줄, 틀리게 바꾸기, 까닭 37개, 끝 확인
 - 틀리게 바꾸기 도는 중: /tmp/order-e7b-tmp/mut.py, 결과 mut1.txt
+- 첫 판: 111 잡힘 31 놓침(mut1.txt). 시험 더하고 놓친 번호만 다시 돌림. 까닭 37개 적음(끝)

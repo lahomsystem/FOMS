@@ -6,3 +6,4 @@
 - n4b.test.ts 105개 가운데 102 초록, 다름 3개 가리는 중
 - 시험 틀 탓 3개 고침(코드 탓 아님). 다음: 틀리게 바꿔 보기
 - 틀리게 바꿔 보기 도는 중: /tmp/order-n4b-tmp/mut.py → mut.txt (원본 사본 /tmp/order-n4b-tmp/wizard-before, 끝나면 diff 로 되돌아왔는지 볼 것)
+- 다 끝남. 보고만 남음

@@ -1,4 +1,50 @@
 # base f21cddc04adf637cbd211130887d29f53061125f
+diff --git a/frontend/order_new/wizard/desk.ts b/frontend/order_new/wizard/desk.ts
+new file mode 100644
+index 000000000..0d42a5b21
+--- /dev/null
++++ b/frontend/order_new/wizard/desk.ts
+@@ -0,0 +1,40 @@
++/** 켜져 있는 마법사 하나가 들고 있는 것. 화면을 새로 그리면 새로 만든다. */
++import { setStep } from './steps';
++import type { SaveDraft, SavedPayload } from './types';
++
++/** 서버나 이 기기에 남아 있던 초안. `kept` 는 이 기기에만 있어 아직 서버에 없는 것이다. */
++export interface RemoteDraft {
++  payload?: SavedPayload | null;
++  updated_at?: string | null;
++  kept?: unknown;
++}
++
++export interface SubmitResult {
++  data?: { success?: boolean; error?: string } | null;
++}
++
++/** 초안을 저장하고 등록하는 것 가운데 마법사가 쓰는 것. */
++export interface DraftClient {
++  updatedAt: string | null;
++  bindAutosave: () => void;
++  scheduleSave: () => void;
++  flush: () => Promise<boolean>;
++  load: () => Promise<RemoteDraft | null>;
++  markBaseline: () => void;
++  applyRemote: (remote: RemoteDraft) => void;
++  submitOrder: () => Promise<SubmitResult>;
++}
++
++export interface Desk {
++  root: HTMLElement;
++  draftKey: string;
++  /** 지금 보고 있는 단계. */
++  step: number;
++  client: DraftClient;
++  save: SaveDraft;
++}
++
++export function moveTo(desk: Desk, step: number): void {
++  desk.step = step;
++  setStep(desk.root, step);
++}
 diff --git a/frontend/order_new/wizard/product-cards.ts b/frontend/order_new/wizard/product-cards.ts
 index 9ddd594f4..ce5a3f34f 100644
 --- a/frontend/order_new/wizard/product-cards.ts
@@ -417,6 +463,363 @@ index 9ddd594f4..ce5a3f34f 100644
 +  items.forEach((item, index) => fillProductCard(container.querySelector(`[data-product-index="${index}"]`), item));
    renumberProductCards(container);
  }
+diff --git a/frontend/order_new/wizard/product-events.ts b/frontend/order_new/wizard/product-events.ts
+new file mode 100644
+index 000000000..7c4404110
+--- /dev/null
++++ b/frontend/order_new/wizard/product-events.ts
+@@ -0,0 +1,84 @@
++/** 제품 카드에서 누르고 적는 것을 듣는다. 나중에 더한 카드도 듣게 카드를 담은 상자에서 듣는다. */
++import { recalcWizardAmounts } from './amounts';
++import { readValue } from './collect';
++import type { Desk } from './desk';
++import { clearAlpineErrors } from './fill';
++import { cloneProductCard, findFirstEmptyProductCard, renumberProductCards, revealEmptyProductCard } from './product-cards';
++import { addSpecRow, updateSpecDelVisibility, updateSpecWidthPreview } from './spec-rows';
++import type { Field } from './types';
++
++const CARD = "[data-product-index]";
++
++/** 제품명이 비었다는 알림은 카드마다 따로 있지 않고 하나뿐이라, 모든 카드를 채웠을 때만 지운다. */
++function clearErrorsIfAllNamed(root: Element): void {
++  const { count, firstEmpty } = findFirstEmptyProductCard(root);
++  if (count && !firstEmpty) clearAlpineErrors(root);
++}
++
++export function bindAddProduct({ root, draftKey, save }: Desk): void {
++  root.querySelector("#foms-wizard-add-product")?.addEventListener("click", () => {
++    const container = root.querySelector("#foms-wizard-products");
++    if (!container) return;
++    const card = cloneProductCard(container, draftKey, save);
++    if (card) revealEmptyProductCard(card);
++    save();
++  });
++}
++
++export function bindProductTyping({ root }: Desk): void {
++  root.querySelector("#foms-wizard-products")?.addEventListener("input", (event) => {
++    const field = event.target as Field;
++    const name = field.getAttribute("data-product-field");
++    if (name === "spec_width") updateSpecWidthPreview(field);
++    if (name === "price") recalcWizardAmounts(root);
++    if (name === "product_name") clearErrorsIfAllNamed(root);
++  });
++}
++
++function removeProduct({ root, save }: Desk, button: Element): void {
++  const container = root.querySelector("#foms-wizard-products");
++  const card = button.closest(CARD);
++  if (!container || !card || container.querySelectorAll(CARD).length <= 1) return;
++  const order = parseInt(card.getAttribute("data-product-index") || "0", 10) + 1;
++  const label = readValue(card.querySelector<Field>('[data-product-field="product_name"]')) || `제품 ${order}`;
++  if (!window.confirm(`${label} 항목을 삭제할까요?`)) return;
++  card.remove();
++  renumberProductCards(container);
++  recalcWizardAmounts(root);
++  clearErrorsIfAllNamed(root);
++  save();
++}
++
++function addRow({ save }: Desk, button: Element): void {
++  const card = button.closest(CARD);
++  if (!card) return;
++  addSpecRow(card)?.querySelector<HTMLElement>('[data-product-field="spec_width"]')?.focus();
++  save();
++}
++
++function removeRow({ save }: Desk, button: Element): void {
++  const card = button.closest(CARD);
++  button.closest("[data-spec-row]")?.remove();
++  if (card) updateSpecDelVisibility(card);
++  save();
++}
++
++export function bindProductClicks(desk: Desk): void {
++  desk.root.addEventListener("click", (event) => {
++    const target = event.target as Element;
++    const removeButton = target.closest("[data-foms-product-remove]");
++    if (removeButton) {
++      event.preventDefault();
++      event.stopPropagation();
++      removeProduct(desk, removeButton);
++      return;
++    }
++    const addButton = target.closest("[data-spec-add]");
++    if (addButton) {
++      addRow(desk, addButton);
++      return;
++    }
++    const delButton = target.closest("[data-spec-del]");
++    if (delButton) removeRow(desk, delButton);
++  });
++}
+diff --git a/frontend/order_new/wizard/register.ts b/frontend/order_new/wizard/register.ts
+new file mode 100644
+index 000000000..4ed51df85
+--- /dev/null
++++ b/frontend/order_new/wizard/register.ts
+@@ -0,0 +1,86 @@
++/** 주문을 등록하고 마법사에서 나간다. */
++import { ask, offer } from '../../shell/hub';
++import { toast } from '../../shell/shared-scripts';
++import { validateStep } from './check';
++import type { Desk } from './desk';
++import { MAX_STEP } from './steps';
++
++const DEFAULT_EXIT_HREF = "/erp/dashboard";
++
++function readWizardExitHref(root: Element): string {
++  return (root.getAttribute("data-exit-href") ?? "").trim() || DEFAULT_EXIT_HREF;
++}
++
++/** 빠진 칸이 있으면 알리고 false 를 준다. */
++export function passesCheck(root: Element, step: number): boolean {
++  const problem = validateStep(root, step);
++  if (problem) toast(problem);
++  return !problem;
++}
++
++/** 등록이 끝나면 화면을 떠나고, 안 되면 까닭을 알린다. 떠났으면 true 다. */
++async function submitAndLeave({ root, client }: Desk): Promise<boolean> {
++  try {
++    const { data } = await client.submitOrder();
++    if (data?.success) {
++      // 뒤로 가기로 빈 마법사가 다시 열리지 않게 방문 기록에서 뺀다.
++      window.location.replace(readWizardExitHref(root));
++      return true;
++    }
++    window.alert(data?.error || "주문 등록에 실패했습니다.");
++  } catch {
++    window.alert(
++      "주문 등록에 실패했습니다 — 통신이 끊겼습니다.\n연결을 확인하고 아래 등록 버튼을 다시 눌러 주세요. 입력한 내용은 그대로 남아 있습니다.",
++    );
++  }
++  return false;
++}
++
++/**
++ * 실측방에 알리지 않고 주문만 등록한다.
++ * 누르는 즉시 단추를 잠그고, 실패하면 꼭 알린 뒤 다시 누를 수 있게 푼다. 말없이 실패하면 등록된 줄 알고 떠난다.
++ */
++export async function submitOrderWithFeedback(desk: Desk): Promise<void> {
++  const button = desk.root.querySelector<HTMLButtonElement>("#foms-wizard-next");
++  if (!button) {
++    await submitAndLeave(desk);
++    return;
++  }
++  if (button.disabled) return;
++  const label = button.textContent;
++  button.disabled = true;
++  button.textContent = "등록 중…";
++  if (await submitAndLeave(desk)) return;
++  button.disabled = false;
++  button.textContent = label;
++}
++
++/** 실측방에 알리고 등록한다. 알리는 스크립트가 없으면 주문만 등록한다. */
++export function register(desk: Desk): void {
++  const registerWithPush = ask<() => void>('FomsWizardRegisterWithPush');
++  if (registerWithPush) registerWithPush();
++  else void submitOrderWithFeedback(desk);
++}
++
++/** 실측방에 알리지 못했을 때 보내기 창이 부르는 비상 등록을 내놓는다. */
++export function offerSubmitOnly(desk: Desk): void {
++  offer('FomsWizardSubmitOnly', () => {
++    if (passesCheck(desk.root, MAX_STEP)) void submitOrderWithFeedback(desk);
++  }, { forOldScripts: true });
++}
++
++/** 알림만 보내고 등록하지 않은 채 나가면 주문이 남지 않으므로 한 번 묻는다. */
++function mayLeave(): boolean {
++  if (!ask<() => boolean>('FomsWizardHasPendingSend')?.()) return true;
++  return window.confirm(
++    "발송은 끝났지만 주문은 아직 등록되지 않았습니다.\n지금 나가면 주문이 저장되지 않습니다. 나갈까요?",
++  );
++}
++
++export function bindClose({ root, client }: Desk): void {
++  root.querySelector("#foms-wizard-close")?.addEventListener("click", () => {
++    if (!mayLeave()) return;
++    const exitHref = readWizardExitHref(root);
++    void client.flush().finally(() => { window.location.href = exitHref; });
++  });
++}
+diff --git a/frontend/order_new/wizard/remote-draft.ts b/frontend/order_new/wizard/remote-draft.ts
+new file mode 100644
+index 000000000..0587e0847
+--- /dev/null
++++ b/frontend/order_new/wizard/remote-draft.ts
+@@ -0,0 +1,74 @@
++/** 저장해 둔 초안을 되살리고, 다른 기기에서 고친 것과 부딪히면 무엇을 남길지 묻는다. */
++import { type Desk, type RemoteDraft, moveTo } from './desk';
++import { applyPayload } from './fill';
++import { buildPayload, mergeDraftPayload } from './merge';
++
++/** 물어보는 동안 상대 초안을 물음 상자에 맡겨 둔다. */
++interface AskingBox extends HTMLElement {
++  remoteDraft?: RemoteDraft;
++}
++
++const recoverBox = ({ root }: Desk): AskingBox | null => root.querySelector<AskingBox>("#foms-wizard-recover");
++const conflictBox = ({ root }: Desk): AskingBox | null => root.querySelector<AskingBox>("#foms-wizard-conflict");
++
++export function askConflict(desk: Desk, remote: RemoteDraft): void {
++  const box = conflictBox(desk);
++  if (!box) return;
++  box.classList.add("is-open");
++  box.remoteDraft = remote;
++}
++
++export function fillFromRemote(desk: Desk, remote: RemoteDraft): void {
++  const payload = remote.payload || {};
++  applyPayload(desk.root, payload, desk.draftKey, desk.save);
++  if (payload.step) moveTo(desk, payload.step);
++}
++
++/** 남아 있던 초안이 있으면 되살릴지 묻는 띠를 띄운다. */
++export async function offerRecovery(desk: Desk): Promise<void> {
++  const remote = await desk.client.load();
++  const box = recoverBox(desk);
++  if (!remote?.payload || !box) return;
++  const words = box.querySelector("span");
++  if (remote.kept && words) words.textContent = "저장하지 못한 내용이 있습니다.";
++  box.classList.add("is-visible");
++  box.remoteDraft = remote;
++}
++
++export function bindRecovery(desk: Desk): void {
++  desk.root.querySelector("#foms-wizard-recover-btn")?.addEventListener("click", () => {
++    const box = recoverBox(desk);
++    if (box?.remoteDraft) desk.client.applyRemote(box.remoteDraft);
++    box?.classList.remove("is-visible");
++  });
++}
++
++function keepMine({ client }: Desk, remote: RemoteDraft): void {
++  if (!remote.updated_at) return;
++  client.updatedAt = remote.updated_at;
++  void client.flush();
++}
++
++function keepBoth(desk: Desk, remote: RemoteDraft): void {
++  const { root, client } = desk;
++  const merged = mergeDraftPayload(buildPayload(root, desk.step), remote.payload || {});
++  applyPayload(root, merged, desk.draftKey, desk.save);
++  moveTo(desk, merged.step || desk.step);
++  client.updatedAt = remote.updated_at || client.updatedAt;
++  void client.flush();
++}
++
++/** 부딪혔을 때 고른 대로 한다. '나중에'는 창만 닫는다. */
++export function bindConflict(desk: Desk): void {
++  const box = conflictBox(desk);
++  box?.addEventListener("click", (event) => {
++    const button = (event.target as Element).closest("[data-conflict]");
++    if (!button) return;
++    const remote = box.remoteDraft || {};
++    const choice = button.getAttribute("data-conflict");
++    if (choice === "remote") desk.client.applyRemote(remote);
++    if (choice === "mine") keepMine(desk, remote);
++    if (choice === "merge") keepBoth(desk, remote);
++    box.classList.remove("is-open");
++  });
++}
+diff --git a/frontend/order_new/wizard/spec-rows.ts b/frontend/order_new/wizard/spec-rows.ts
+new file mode 100644
+index 000000000..796146ade
+--- /dev/null
++++ b/frontend/order_new/wizard/spec-rows.ts
+@@ -0,0 +1,89 @@
++/** 제품 카드의 규격 줄(가로 · 깊이 · 높이)을 늘리고, 가로를 더한 값을 옆에 보여 준다. */
++import { ask } from '../../shell/hub';
++import type { Field } from './types';
++
++const ROW = "[data-spec-row]";
++const PREVIEW = "[data-spec-w-preview]";
++
++/** 음성 입력 스크립트가 내놓은 것 가운데 여기서 쓰는 것. */
++interface VoiceInput {
++  attachWizard?: (scope: Element) => void;
++}
++
++export function attachVoice(scope: Element): void {
++  ask<VoiceInput>('FomsVoiceInput')?.attachWizard?.(scope);
++}
++
++/** 요소를 베낀 뒤 적힌 값을 비운다. 베낀 마이크 단추는 눌러도 듣지 않으므로 지우고, 붙일 때 새로 단다. */
++export function clearCopy(copy: Element): void {
++  copy.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input, textarea").forEach((field) => { field.value = ""; });
++  copy.querySelectorAll(PREVIEW).forEach((preview) => showPreview(preview, ""));
++  copy.querySelectorAll(".foms-voice-btn").forEach((button) => button.remove());
++  copy.querySelectorAll("[data-foms-voice-bound]").forEach((field) => field.removeAttribute("data-foms-voice-bound"));
++}
++
++/** 규격 줄이 하나뿐이면 지우는 단추를 숨긴다. */
++export function updateSpecDelVisibility(card: Element): void {
++  const rows = card.querySelector("[data-spec-rows]")?.querySelectorAll(ROW) ?? [];
++  rows.forEach((row) => {
++    const del = row.querySelector<HTMLElement>("[data-spec-del]");
++    if (del) del.hidden = rows.length <= 1;
++  });
++}
++
++function showPreview(preview: Element, text: string, invalid = false): void {
++  preview.textContent = text;
++  preview.classList.toggle("is-invalid", invalid);
++}
++
++/** 가로 칸에 적은 식을 더해 옆에 보여 준다. 더하는 규칙은 견적 계산기의 것을 그대로 부른다. */
++export function updateSpecWidthPreview(field: Field): void {
++  const preview = field.closest(ROW)?.querySelector(PREVIEW);
++  if (!preview) return;
++  const raw = field.value.trim();
++  const evalWidth = ask<(text: string) => number>('evalSpecWidthMm');
++  if (!raw || !evalWidth) {
++    showPreview(preview, "");
++    return;
++  }
++  const mm = Math.round(evalWidth(raw));
++  if (!mm) {
++    // 숫자를 하나도 못 읽으면 0mm 로 저장되고 출고 계산까지 틀어지므로 알려 준다.
++    showPreview(preview, "가로 표기를 확인하세요", true);
++    return;
++  }
++  // 숫자만 적었으면 같은 값을 되풀이하지 않는다. 그 밖에는 읽어 낸 값을 늘 보여 준다.
++  // 57OO(영문 O)처럼 잘못 적어 57mm 로 읽혀도 직원이 그 자리에서 알아챈다.
++  showPreview(preview, /^[\d\s]+$/.test(raw) ? "" : `총 ${mm.toLocaleString("ko-KR")}mm`);
++}
++
++export function refreshSpecWidthPreviews(scope: Element): void {
++  scope.querySelectorAll<Field>('[data-product-field="spec_width"]').forEach(updateSpecWidthPreview);
++}
++
++/** 첫 줄을 베껴 빈 규격 줄을 하나 더한다. */
++export function addSpecRow(card: Element): Element | null {
++  const wrap = card.querySelector("[data-spec-rows]");
++  const first = wrap?.querySelector(ROW);
++  if (!wrap || !first) return null;
++  const copy = first.cloneNode(true) as Element;
++  clearCopy(copy);
++  wrap.appendChild(copy);
++  attachVoice(copy);
++  updateSpecDelVisibility(card);
++  return copy;
++}
++
++/** 규격 줄이 `count` 개를 넘으면 뒤에서부터 지운다. 마지막 한 줄은 지우지 않는다. */
++export function trimSpecRows(card: Element, count: number): void {
++  const rows = [...card.querySelectorAll(`[data-spec-rows] ${ROW}`)];
++  rows.slice(Math.max(count, 1)).forEach((row) => row.remove());
++  updateSpecDelVisibility(card);
++}
++
++export function setSpecRowCount(card: Element, count: number): void {
++  const wrap = card.querySelector("[data-spec-rows]");
++  if (!wrap) return;
++  while (wrap.querySelectorAll(ROW).length < count) addSpecRow(card);
++  trimSpecRows(card, count);
++}
 diff --git a/frontend/order_new/wizard/start.ts b/frontend/order_new/wizard/start.ts
 index 568aef284..a7f0ffe5c 100644
 --- a/frontend/order_new/wizard/start.ts
@@ -930,6 +1333,43 @@ index 568aef284..a7f0ffe5c 100644
 +  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
 +  else init();
  }
+diff --git a/frontend/order_new/wizard/step-buttons.ts b/frontend/order_new/wizard/step-buttons.ts
+new file mode 100644
+index 000000000..fd20674c6
+--- /dev/null
++++ b/frontend/order_new/wizard/step-buttons.ts
+@@ -0,0 +1,31 @@
++/** 이전 · 다음 단추와 요약의 고치기 단추로 단계를 옮긴다. */
++import { type Desk, moveTo } from './desk';
++import { passesCheck, register } from './register';
++import { MAX_STEP, focusStepFirstField } from './steps';
++
++/** 단추를 누른 그 자리에서 커서까지 둔다. 미루면 아이폰에서 자판이 올라오지 않는다. */
++function goTo(desk: Desk, step: number): void {
++  moveTo(desk, step);
++  focusStepFirstField(desk.root, step);
++  desk.save();
++}
++
++function goNext(desk: Desk): void {
++  if (!passesCheck(desk.root, desk.step)) return;
++  if (desk.step >= MAX_STEP) register(desk);
++  else goTo(desk, desk.step + 1);
++}
++
++export function bindStepButtons(desk: Desk): void {
++  const { root } = desk;
++  root.querySelector("#foms-wizard-prev")?.addEventListener("click", () => {
++    if (desk.step > 1) goTo(desk, desk.step - 1);
++  });
++  root.querySelector("#foms-wizard-next")?.addEventListener("click", () => goNext(desk));
++  root.querySelectorAll("[data-wizard-goto]").forEach((button) => {
++    button.addEventListener("click", () => {
++      const step = parseInt(button.getAttribute("data-wizard-goto") ?? "", 10);
++      if (step >= 1 && step <= MAX_STEP) goTo(desk, step);
++    });
++  });
++}
 diff --git a/frontend/order_new/wizard/steps.ts b/frontend/order_new/wizard/steps.ts
 index 93d053ef3..bc74acb97 100644
 --- a/frontend/order_new/wizard/steps.ts
@@ -1163,594 +1603,12 @@ index 93d053ef3..bc74acb97 100644
 +  if (step === MAX_STEP) renderSummary(root);
    root.setAttribute("data-current-step", String(step));
  }
-diff --git a/tools/qa/moves/order/R20-n4.script.by_hand.json b/tools/qa/moves/order/R20-n4.script.by_hand.json
-index 15cffbf8b..ef70433c5 100644
---- a/tools/qa/moves/order/R20-n4.script.by_hand.json
-+++ b/tools/qa/moves/order/R20-n4.script.by_hand.json
-@@ -122,5 +122,85 @@
-   "bindWizardPriceInputs": {
-     "why": "셈 다시 하기를 넘기지 않음",
-     "test": "tests/frontend/order_new/n4a.test.ts"
-+  },
-+  "updateSpecDelVisibility": {
-+    "why": "줄을 모으는 두 단계를 하나로 줄임",
-+    "test": "tests/frontend/order_new/n4b.test.ts"
-+  },
-+  "updateSpecWidthPreview": {
-+    "why": "더하는 함수를 ask 로 묻고, 글과 빨간 표시를 바꾸는 일을 showPreview 로 뺌",
-+    "test": "tests/frontend/order_new/n4b.test.ts"
-+  },
-+  "refreshSpecWidthPreviews": {
-+    "why": "그리는 줄이 없을 때를 따로 거르지 않음(부르는 곳이 늘 카드나 화면을 줌)",
-+    "test": "tests/frontend/order_new/n4b.test.ts"
-+  },
-+  "addSpecRow": {
-+    "why": "베낀 줄을 비우는 일을 clearCopy, 마이크를 다는 일을 attachVoice 로 뺌(카드를 베낄 때도 같이 씀)",
-+    "test": "tests/frontend/order_new/n4b.test.ts"
-+  },
-+  "setSpecRowCount": {
-+    "why": "줄을 지우는 쪽을 trimSpecRows 로 뺌",
-+    "test": "tests/frontend/order_new/n4b.test.ts"
-+  },
-+  "renumberProductCards": {
-+    "why": "카드 하나를 고치는 일을 renumberCard 로 뺌",
-+    "test": "tests/frontend/order_new/n4b.test.ts"
-+  },
-+  "cloneProductCard": {
-+    "why": "베낀 카드를 처음 모습으로 되돌리는 일을 copyCard 로 빼고, 바로 뒤에 다시 적는 번호와 첨부 칸 이름은 한 번만 적음",
-+    "test": "tests/frontend/order_new/n4b.test.ts"
-+  },
-+  "fillProductCard": {
-+    "why": "글 칸은 fillPlainFields, 규격 줄은 fillSpecRows 로 나눔",
-+    "test": "tests/frontend/order_new/n4b.test.ts"
-+  },
-+  "expandWizardCard": {
-+    "why": "카드가 없을 때를 따로 거르지 않음(부르는 곳이 늘 카드를 줌)",
-+    "test": "tests/frontend/order_new/n4b.test.ts"
-+  },
-+  "revealEmptyProductCard": {
-+    "why": "화면을 움직이지 않고 커서를 두는 일을 focusInPlace 로 뺌",
-+    "test": "tests/frontend/order_new/n4b.test.ts"
-+  },
-+  "findFirstEmptyProductCard": {
-+    "why": "카드를 도는 반복을 find 로 바꿈",
-+    "test": "tests/frontend/order_new/n4b.test.ts"
-+  },
-+  "applyProducts": {
-+    "why": "제품이 없을 때와 담을 자리가 없을 때를 한 줄에서 거름",
-+    "test": "tests/frontend/order_new/n4b.test.ts"
-+  },
-+  "isFocusableField": {
-+    "why": "적을 수 있는 칸인지(acceptsTyping)와 화면에 보이는지(isOnScreen)로 나눔",
-+    "test": "tests/frontend/order_new/n4b.test.ts"
-+  },
-+  "findFirstFocusableField": {
-+    "why": "칸을 도는 반복을 find 로 바꿈",
-+    "test": "tests/frontend/order_new/n4b.test.ts"
-+  },
-+  "focusStepFirstField": {
-+    "why": "커서를 끝에 두는 일과 화면을 옮기는 일을 뺌. 돌려주던 값은 쓰는 곳이 없어 없앰",
-+    "test": "tests/frontend/order_new/n4b.test.ts"
-+  },
-+  "isIosLike": {
-+    "why": "갈래를 짧게 적음",
-+    "test": "tests/frontend/order_new/n4b.test.ts"
-+  },
-+  "setStep": {
-+    "why": "몇 단계인지 보여 주는 일을 showProgress 로 뺌",
-+    "test": "tests/frontend/order_new/n4b.test.ts"
-+  },
-+  "readWizardExitHref": {
-+    "why": "값이 없을 때를 ?? 로 짧게 적음",
-+    "test": "tests/frontend/order_new/n4b.test.ts"
-+  },
-+  "submitOrderWithFeedback": {
-+    "why": "보내고 답을 알리는 일을 submitAndLeave 로 빼고 async 로 적음",
-+    "test": "tests/frontend/order_new/n4b.test.ts"
-+  },
-+  "init": {
-+    "why": "한 함수에 있던 것을 desk · remote-draft · register · step-buttons · product-events 로 나눔. 차례는 그대로임",
-+    "test": "tests/frontend/order_new/n4b.test.ts"
-   }
- }
-diff --git a/tools/qa/moves/order/R20-n4.script.json b/tools/qa/moves/order/R20-n4.script.json
-index fc24112da..1b77594f4 100644
---- a/tools/qa/moves/order/R20-n4.script.json
-+++ b/tools/qa/moves/order/R20-n4.script.json
-@@ -37,16 +37,21 @@
-         "static/js/foms/wizard.js:clearAlpineErrors"
-       ]
-     },
--    "frontend/order_new/wizard/product-cards.ts": {
--      "about": "마법사의 제품 카드를 늘리고 다시 센다.",
-+    "frontend/order_new/wizard/spec-rows.ts": {
-+      "about": "제품 카드의 규격 줄을 늘리고 가로를 더해 보여 준다.",
-       "from": [
--        "static/js/foms/wizard.js:renumberProductCards",
--        "static/js/foms/wizard.js:cloneProductCard",
-         "static/js/foms/wizard.js:updateSpecDelVisibility",
-         "static/js/foms/wizard.js:updateSpecWidthPreview",
-         "static/js/foms/wizard.js:refreshSpecWidthPreviews",
-         "static/js/foms/wizard.js:addSpecRow",
--        "static/js/foms/wizard.js:setSpecRowCount",
-+        "static/js/foms/wizard.js:setSpecRowCount"
-+      ]
-+    },
-+    "frontend/order_new/wizard/product-cards.ts": {
-+      "about": "마법사의 제품 카드를 늘리고 다시 센다.",
-+      "from": [
-+        "static/js/foms/wizard.js:renumberProductCards",
-+        "static/js/foms/wizard.js:cloneProductCard",
-         "static/js/foms/wizard.js:fillProductCard",
-         "static/js/foms/wizard.js:expandWizardCard",
-         "static/js/foms/wizard.js:revealEmptyProductCard",
-@@ -94,12 +99,17 @@
-         "static/js/foms/wizard.js:setStep"
-       ]
-     },
--    "frontend/order_new/wizard/start.ts": {
--      "about": "주문 마법사를 켠다.",
-+    "frontend/order_new/wizard/register.ts": {
-+      "about": "주문을 등록하고 마법사에서 나간다.",
-       "from": [
-         "static/js/foms/wizard.js:DEFAULT_EXIT_HREF",
-         "static/js/foms/wizard.js:readWizardExitHref",
--        "static/js/foms/wizard.js:submitOrderWithFeedback",
-+        "static/js/foms/wizard.js:submitOrderWithFeedback"
-+      ]
-+    },
-+    "frontend/order_new/wizard/start.ts": {
-+      "about": "주문 마법사를 켠다.",
-+      "from": [
-         "static/js/foms/wizard.js:init"
-       ]
-     }
-diff --git a/frontend/order_new/wizard/desk.ts b/frontend/order_new/wizard/desk.ts
-new file mode 100644
-index 000000000..0d42a5b21
---- /dev/null
-+++ b/frontend/order_new/wizard/desk.ts
-@@ -0,0 +1,40 @@
-+/** 켜져 있는 마법사 하나가 들고 있는 것. 화면을 새로 그리면 새로 만든다. */
-+import { setStep } from './steps';
-+import type { SaveDraft, SavedPayload } from './types';
-+
-+/** 서버나 이 기기에 남아 있던 초안. `kept` 는 이 기기에만 있어 아직 서버에 없는 것이다. */
-+export interface RemoteDraft {
-+  payload?: SavedPayload | null;
-+  updated_at?: string | null;
-+  kept?: unknown;
-+}
-+
-+export interface SubmitResult {
-+  data?: { success?: boolean; error?: string } | null;
-+}
-+
-+/** 초안을 저장하고 등록하는 것 가운데 마법사가 쓰는 것. */
-+export interface DraftClient {
-+  updatedAt: string | null;
-+  bindAutosave: () => void;
-+  scheduleSave: () => void;
-+  flush: () => Promise<boolean>;
-+  load: () => Promise<RemoteDraft | null>;
-+  markBaseline: () => void;
-+  applyRemote: (remote: RemoteDraft) => void;
-+  submitOrder: () => Promise<SubmitResult>;
-+}
-+
-+export interface Desk {
-+  root: HTMLElement;
-+  draftKey: string;
-+  /** 지금 보고 있는 단계. */
-+  step: number;
-+  client: DraftClient;
-+  save: SaveDraft;
-+}
-+
-+export function moveTo(desk: Desk, step: number): void {
-+  desk.step = step;
-+  setStep(desk.root, step);
-+}
-diff --git a/frontend/order_new/wizard/product-events.ts b/frontend/order_new/wizard/product-events.ts
-new file mode 100644
-index 000000000..7c4404110
---- /dev/null
-+++ b/frontend/order_new/wizard/product-events.ts
-@@ -0,0 +1,84 @@
-+/** 제품 카드에서 누르고 적는 것을 듣는다. 나중에 더한 카드도 듣게 카드를 담은 상자에서 듣는다. */
-+import { recalcWizardAmounts } from './amounts';
-+import { readValue } from './collect';
-+import type { Desk } from './desk';
-+import { clearAlpineErrors } from './fill';
-+import { cloneProductCard, findFirstEmptyProductCard, renumberProductCards, revealEmptyProductCard } from './product-cards';
-+import { addSpecRow, updateSpecDelVisibility, updateSpecWidthPreview } from './spec-rows';
-+import type { Field } from './types';
-+
-+const CARD = "[data-product-index]";
-+
-+/** 제품명이 비었다는 알림은 카드마다 따로 있지 않고 하나뿐이라, 모든 카드를 채웠을 때만 지운다. */
-+function clearErrorsIfAllNamed(root: Element): void {
-+  const { count, firstEmpty } = findFirstEmptyProductCard(root);
-+  if (count && !firstEmpty) clearAlpineErrors(root);
-+}
-+
-+export function bindAddProduct({ root, draftKey, save }: Desk): void {
-+  root.querySelector("#foms-wizard-add-product")?.addEventListener("click", () => {
-+    const container = root.querySelector("#foms-wizard-products");
-+    if (!container) return;
-+    const card = cloneProductCard(container, draftKey, save);
-+    if (card) revealEmptyProductCard(card);
-+    save();
-+  });
-+}
-+
-+export function bindProductTyping({ root }: Desk): void {
-+  root.querySelector("#foms-wizard-products")?.addEventListener("input", (event) => {
-+    const field = event.target as Field;
-+    const name = field.getAttribute("data-product-field");
-+    if (name === "spec_width") updateSpecWidthPreview(field);
-+    if (name === "price") recalcWizardAmounts(root);
-+    if (name === "product_name") clearErrorsIfAllNamed(root);
-+  });
-+}
-+
-+function removeProduct({ root, save }: Desk, button: Element): void {
-+  const container = root.querySelector("#foms-wizard-products");
-+  const card = button.closest(CARD);
-+  if (!container || !card || container.querySelectorAll(CARD).length <= 1) return;
-+  const order = parseInt(card.getAttribute("data-product-index") || "0", 10) + 1;
-+  const label = readValue(card.querySelector<Field>('[data-product-field="product_name"]')) || `제품 ${order}`;
-+  if (!window.confirm(`${label} 항목을 삭제할까요?`)) return;
-+  card.remove();
-+  renumberProductCards(container);
-+  recalcWizardAmounts(root);
-+  clearErrorsIfAllNamed(root);
-+  save();
-+}
-+
-+function addRow({ save }: Desk, button: Element): void {
-+  const card = button.closest(CARD);
-+  if (!card) return;
-+  addSpecRow(card)?.querySelector<HTMLElement>('[data-product-field="spec_width"]')?.focus();
-+  save();
-+}
-+
-+function removeRow({ save }: Desk, button: Element): void {
-+  const card = button.closest(CARD);
-+  button.closest("[data-spec-row]")?.remove();
-+  if (card) updateSpecDelVisibility(card);
-+  save();
-+}
-+
-+export function bindProductClicks(desk: Desk): void {
-+  desk.root.addEventListener("click", (event) => {
-+    const target = event.target as Element;
-+    const removeButton = target.closest("[data-foms-product-remove]");
-+    if (removeButton) {
-+      event.preventDefault();
-+      event.stopPropagation();
-+      removeProduct(desk, removeButton);
-+      return;
-+    }
-+    const addButton = target.closest("[data-spec-add]");
-+    if (addButton) {
-+      addRow(desk, addButton);
-+      return;
-+    }
-+    const delButton = target.closest("[data-spec-del]");
-+    if (delButton) removeRow(desk, delButton);
-+  });
-+}
-diff --git a/frontend/order_new/wizard/register.ts b/frontend/order_new/wizard/register.ts
-new file mode 100644
-index 000000000..4ed51df85
---- /dev/null
-+++ b/frontend/order_new/wizard/register.ts
-@@ -0,0 +1,86 @@
-+/** 주문을 등록하고 마법사에서 나간다. */
-+import { ask, offer } from '../../shell/hub';
-+import { toast } from '../../shell/shared-scripts';
-+import { validateStep } from './check';
-+import type { Desk } from './desk';
-+import { MAX_STEP } from './steps';
-+
-+const DEFAULT_EXIT_HREF = "/erp/dashboard";
-+
-+function readWizardExitHref(root: Element): string {
-+  return (root.getAttribute("data-exit-href") ?? "").trim() || DEFAULT_EXIT_HREF;
-+}
-+
-+/** 빠진 칸이 있으면 알리고 false 를 준다. */
-+export function passesCheck(root: Element, step: number): boolean {
-+  const problem = validateStep(root, step);
-+  if (problem) toast(problem);
-+  return !problem;
-+}
-+
-+/** 등록이 끝나면 화면을 떠나고, 안 되면 까닭을 알린다. 떠났으면 true 다. */
-+async function submitAndLeave({ root, client }: Desk): Promise<boolean> {
-+  try {
-+    const { data } = await client.submitOrder();
-+    if (data?.success) {
-+      // 뒤로 가기로 빈 마법사가 다시 열리지 않게 방문 기록에서 뺀다.
-+      window.location.replace(readWizardExitHref(root));
-+      return true;
-+    }
-+    window.alert(data?.error || "주문 등록에 실패했습니다.");
-+  } catch {
-+    window.alert(
-+      "주문 등록에 실패했습니다 — 통신이 끊겼습니다.\n연결을 확인하고 아래 등록 버튼을 다시 눌러 주세요. 입력한 내용은 그대로 남아 있습니다.",
-+    );
-+  }
-+  return false;
-+}
-+
-+/**
-+ * 실측방에 알리지 않고 주문만 등록한다.
-+ * 누르는 즉시 단추를 잠그고, 실패하면 꼭 알린 뒤 다시 누를 수 있게 푼다. 말없이 실패하면 등록된 줄 알고 떠난다.
-+ */
-+export async function submitOrderWithFeedback(desk: Desk): Promise<void> {
-+  const button = desk.root.querySelector<HTMLButtonElement>("#foms-wizard-next");
-+  if (!button) {
-+    await submitAndLeave(desk);
-+    return;
-+  }
-+  if (button.disabled) return;
-+  const label = button.textContent;
-+  button.disabled = true;
-+  button.textContent = "등록 중…";
-+  if (await submitAndLeave(desk)) return;
-+  button.disabled = false;
-+  button.textContent = label;
-+}
-+
-+/** 실측방에 알리고 등록한다. 알리는 스크립트가 없으면 주문만 등록한다. */
-+export function register(desk: Desk): void {
-+  const registerWithPush = ask<() => void>('FomsWizardRegisterWithPush');
-+  if (registerWithPush) registerWithPush();
-+  else void submitOrderWithFeedback(desk);
-+}
-+
-+/** 실측방에 알리지 못했을 때 보내기 창이 부르는 비상 등록을 내놓는다. */
-+export function offerSubmitOnly(desk: Desk): void {
-+  offer('FomsWizardSubmitOnly', () => {
-+    if (passesCheck(desk.root, MAX_STEP)) void submitOrderWithFeedback(desk);
-+  }, { forOldScripts: true });
-+}
-+
-+/** 알림만 보내고 등록하지 않은 채 나가면 주문이 남지 않으므로 한 번 묻는다. */
-+function mayLeave(): boolean {
-+  if (!ask<() => boolean>('FomsWizardHasPendingSend')?.()) return true;
-+  return window.confirm(
-+    "발송은 끝났지만 주문은 아직 등록되지 않았습니다.\n지금 나가면 주문이 저장되지 않습니다. 나갈까요?",
-+  );
-+}
-+
-+export function bindClose({ root, client }: Desk): void {
-+  root.querySelector("#foms-wizard-close")?.addEventListener("click", () => {
-+    if (!mayLeave()) return;
-+    const exitHref = readWizardExitHref(root);
-+    void client.flush().finally(() => { window.location.href = exitHref; });
-+  });
-+}
-diff --git a/frontend/order_new/wizard/remote-draft.ts b/frontend/order_new/wizard/remote-draft.ts
-new file mode 100644
-index 000000000..7400bf82c
---- /dev/null
-+++ b/frontend/order_new/wizard/remote-draft.ts
-@@ -0,0 +1,74 @@
-+/** 저장해 둔 초안을 되살리고, 다른 기기에서 고친 것과 부딪히면 무엇을 남길지 묻는다. */
-+import { type Desk, type RemoteDraft, moveTo } from './desk';
-+import { applyPayload } from './fill';
-+import { buildPayload, mergeDraftPayload } from './merge';
-+
-+/** 물어보는 동안 상대 초안을 물음 상자에 맡겨 둔다. */
-+interface AskingBox extends HTMLElement {
-+  remoteDraft?: RemoteDraft;
-+}
-+
-+const recoverBox = ({ root }: Desk): AskingBox | null => root.querySelector<AskingBox>("#foms-wizard-recover");
-+const conflictBox = ({ root }: Desk): AskingBox | null => root.querySelector<AskingBox>("#foms-wizard-conflict");
-+
-+export function askConflict(desk: Desk, remote: RemoteDraft): void {
-+  const box = conflictBox(desk);
-+  if (!box) return;
-+  box.classList.add("is-open");
-+  box.remoteDraft = remote;
-+}
-+
-+export function fillFromRemote(desk: Desk, remote: RemoteDraft): void {
-+  const payload = remote.payload || {};
-+  applyPayload(desk.root, payload, desk.draftKey, desk.save);
-+  if (payload.step) moveTo(desk, payload.step);
-+}
-+
-+/** 남아 있던 초안이 있으면 되살릴지 묻는 띠를 띄운다. */
-+export async function offerRecovery(desk: Desk): Promise<void> {
-+  const remote = await desk.client.load();
-+  const box = recoverBox(desk);
-+  if (!remote?.payload || !box) return;
-+  const words = box.querySelector("span");
-+  if (remote.kept && words) words.textContent = "저장하지 못한 내용이 있습니다.";
-+  box.classList.add("is-visible");
-+  box.remoteDraft = remote;
-+}
-+
-+export function bindRecovery(desk: Desk): void {
-+  desk.root.querySelector("#foms-wizard-recover-btn")?.addEventListener("click", () => {
-+    const box = recoverBox(desk);
-+    if (box?.remoteDraft) desk.client.applyRemote(box.remoteDraft);
-+    box?.classList.remove("is-visible");
-+  });
-+}
-+
-+function keepMine({ client }: Desk, remote: RemoteDraft): void {
-+  if (!remote.updated_at) return;
-+  client.updatedAt = remote.updated_at;
-+  void client.flush();
-+}
-+
-+function keepBoth(desk: Desk, remote: RemoteDraft): void {
-+  const { root, client } = desk;
-+  const merged = mergeDraftPayload(buildPayload(root, desk.step), remote.payload || {});
-+  applyPayload(root, merged, desk.draftKey, desk.save);
-+  moveTo(desk, desk.step);
-+  client.updatedAt = remote.updated_at || client.updatedAt;
-+  void client.flush();
-+}
-+
-+/** 부딪혔을 때 고른 대로 한다. '나중에'는 창만 닫는다. */
-+export function bindConflict(desk: Desk): void {
-+  const box = conflictBox(desk);
-+  box?.addEventListener("click", (event) => {
-+    const button = (event.target as Element).closest("[data-conflict]");
-+    if (!button) return;
-+    const remote = box.remoteDraft || {};
-+    const choice = button.getAttribute("data-conflict");
-+    if (choice === "remote") desk.client.applyRemote(remote);
-+    if (choice === "mine") keepMine(desk, remote);
-+    if (choice === "merge") keepBoth(desk, remote);
-+    box.classList.remove("is-open");
-+  });
-+}
-diff --git a/frontend/order_new/wizard/spec-rows.ts b/frontend/order_new/wizard/spec-rows.ts
-new file mode 100644
-index 000000000..796146ade
---- /dev/null
-+++ b/frontend/order_new/wizard/spec-rows.ts
-@@ -0,0 +1,89 @@
-+/** 제품 카드의 규격 줄(가로 · 깊이 · 높이)을 늘리고, 가로를 더한 값을 옆에 보여 준다. */
-+import { ask } from '../../shell/hub';
-+import type { Field } from './types';
-+
-+const ROW = "[data-spec-row]";
-+const PREVIEW = "[data-spec-w-preview]";
-+
-+/** 음성 입력 스크립트가 내놓은 것 가운데 여기서 쓰는 것. */
-+interface VoiceInput {
-+  attachWizard?: (scope: Element) => void;
-+}
-+
-+export function attachVoice(scope: Element): void {
-+  ask<VoiceInput>('FomsVoiceInput')?.attachWizard?.(scope);
-+}
-+
-+/** 요소를 베낀 뒤 적힌 값을 비운다. 베낀 마이크 단추는 눌러도 듣지 않으므로 지우고, 붙일 때 새로 단다. */
-+export function clearCopy(copy: Element): void {
-+  copy.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input, textarea").forEach((field) => { field.value = ""; });
-+  copy.querySelectorAll(PREVIEW).forEach((preview) => showPreview(preview, ""));
-+  copy.querySelectorAll(".foms-voice-btn").forEach((button) => button.remove());
-+  copy.querySelectorAll("[data-foms-voice-bound]").forEach((field) => field.removeAttribute("data-foms-voice-bound"));
-+}
-+
-+/** 규격 줄이 하나뿐이면 지우는 단추를 숨긴다. */
-+export function updateSpecDelVisibility(card: Element): void {
-+  const rows = card.querySelector("[data-spec-rows]")?.querySelectorAll(ROW) ?? [];
-+  rows.forEach((row) => {
-+    const del = row.querySelector<HTMLElement>("[data-spec-del]");
-+    if (del) del.hidden = rows.length <= 1;
-+  });
-+}
-+
-+function showPreview(preview: Element, text: string, invalid = false): void {
-+  preview.textContent = text;
-+  preview.classList.toggle("is-invalid", invalid);
-+}
-+
-+/** 가로 칸에 적은 식을 더해 옆에 보여 준다. 더하는 규칙은 견적 계산기의 것을 그대로 부른다. */
-+export function updateSpecWidthPreview(field: Field): void {
-+  const preview = field.closest(ROW)?.querySelector(PREVIEW);
-+  if (!preview) return;
-+  const raw = field.value.trim();
-+  const evalWidth = ask<(text: string) => number>('evalSpecWidthMm');
-+  if (!raw || !evalWidth) {
-+    showPreview(preview, "");
-+    return;
-+  }
-+  const mm = Math.round(evalWidth(raw));
-+  if (!mm) {
-+    // 숫자를 하나도 못 읽으면 0mm 로 저장되고 출고 계산까지 틀어지므로 알려 준다.
-+    showPreview(preview, "가로 표기를 확인하세요", true);
-+    return;
-+  }
-+  // 숫자만 적었으면 같은 값을 되풀이하지 않는다. 그 밖에는 읽어 낸 값을 늘 보여 준다.
-+  // 57OO(영문 O)처럼 잘못 적어 57mm 로 읽혀도 직원이 그 자리에서 알아챈다.
-+  showPreview(preview, /^[\d\s]+$/.test(raw) ? "" : `총 ${mm.toLocaleString("ko-KR")}mm`);
-+}
-+
-+export function refreshSpecWidthPreviews(scope: Element): void {
-+  scope.querySelectorAll<Field>('[data-product-field="spec_width"]').forEach(updateSpecWidthPreview);
-+}
-+
-+/** 첫 줄을 베껴 빈 규격 줄을 하나 더한다. */
-+export function addSpecRow(card: Element): Element | null {
-+  const wrap = card.querySelector("[data-spec-rows]");
-+  const first = wrap?.querySelector(ROW);
-+  if (!wrap || !first) return null;
-+  const copy = first.cloneNode(true) as Element;
-+  clearCopy(copy);
-+  wrap.appendChild(copy);
-+  attachVoice(copy);
-+  updateSpecDelVisibility(card);
-+  return copy;
-+}
-+
-+/** 규격 줄이 `count` 개를 넘으면 뒤에서부터 지운다. 마지막 한 줄은 지우지 않는다. */
-+export function trimSpecRows(card: Element, count: number): void {
-+  const rows = [...card.querySelectorAll(`[data-spec-rows] ${ROW}`)];
-+  rows.slice(Math.max(count, 1)).forEach((row) => row.remove());
-+  updateSpecDelVisibility(card);
-+}
-+
-+export function setSpecRowCount(card: Element, count: number): void {
-+  const wrap = card.querySelector("[data-spec-rows]");
-+  if (!wrap) return;
-+  while (wrap.querySelectorAll(ROW).length < count) addSpecRow(card);
-+  trimSpecRows(card, count);
-+}
-diff --git a/frontend/order_new/wizard/step-buttons.ts b/frontend/order_new/wizard/step-buttons.ts
-new file mode 100644
-index 000000000..fd20674c6
---- /dev/null
-+++ b/frontend/order_new/wizard/step-buttons.ts
-@@ -0,0 +1,31 @@
-+/** 이전 · 다음 단추와 요약의 고치기 단추로 단계를 옮긴다. */
-+import { type Desk, moveTo } from './desk';
-+import { passesCheck, register } from './register';
-+import { MAX_STEP, focusStepFirstField } from './steps';
-+
-+/** 단추를 누른 그 자리에서 커서까지 둔다. 미루면 아이폰에서 자판이 올라오지 않는다. */
-+function goTo(desk: Desk, step: number): void {
-+  moveTo(desk, step);
-+  focusStepFirstField(desk.root, step);
-+  desk.save();
-+}
-+
-+function goNext(desk: Desk): void {
-+  if (!passesCheck(desk.root, desk.step)) return;
-+  if (desk.step >= MAX_STEP) register(desk);
-+  else goTo(desk, desk.step + 1);
-+}
-+
-+export function bindStepButtons(desk: Desk): void {
-+  const { root } = desk;
-+  root.querySelector("#foms-wizard-prev")?.addEventListener("click", () => {
-+    if (desk.step > 1) goTo(desk, desk.step - 1);
-+  });
-+  root.querySelector("#foms-wizard-next")?.addEventListener("click", () => goNext(desk));
-+  root.querySelectorAll("[data-wizard-goto]").forEach((button) => {
-+    button.addEventListener("click", () => {
-+      const step = parseInt(button.getAttribute("data-wizard-goto") ?? "", 10);
-+      if (step >= 1 && step <= MAX_STEP) goTo(desk, step);
-+    });
-+  });
-+}
 diff --git a/tests/frontend/order_new/n4b.test.ts b/tests/frontend/order_new/n4b.test.ts
 new file mode 100644
-index 000000000..c9a1b33a0
+index 000000000..63a520c91
 --- /dev/null
 +++ b/tests/frontend/order_new/n4b.test.ts
-@@ -0,0 +1,579 @@
+@@ -0,0 +1,594 @@
 +/** 새 주문 마법사의 켜기 · 단계 · 제품 카드 · 초안 되살리기 · 등록을 옛 스크립트와 새 코드로 같은 화면에서 돌려 견준다. */
 +import { afterEach, describe, expect, it, vi } from 'vitest';
 +import oldDraft from '../../../static/js/foms/draft.js?raw';
@@ -1779,6 +1637,7 @@ index 000000000..c9a1b33a0
 +  /** 칸이 놓인 자리. */
 +  top?: number;
 +  size?: number;
++  width?: number;
 +  /** 옛 브라우저처럼 값을 주면 터진다. */
 +  oldBrowser?: boolean;
 +  noCaret?: boolean;
@@ -1890,7 +1749,7 @@ index 000000000..c9a1b33a0
 +      return (panel && !panel.classList.contains('is-active')) || folded ? null : document.body;
 +    },
 +  });
-+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(() => new DOMRect(0, world.top ?? 10, size, size));
++  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(() => new DOMRect(0, world.top ?? 10, world.width ?? size, size));
 +  put(Element.prototype, 'scrollIntoView', {
 +    value: function moved(this: Element, how?: unknown) {
 +      log.push(['보이게 옮김', this.id || this.getAttribute('data-product-field'), how]);
@@ -2112,7 +1971,7 @@ index 000000000..c9a1b33a0
 +    expect(only(log, '커서 둠').length).toBeGreaterThan(3);
 +  });
 +
-+  it.each([{ top: -5 }, { top: 5000 }, { size: 1 }, { size: 2 }, { oldBrowser: true, top: 5000 }, { noCaret: true }])('첫 칸의 자리 %o', (world) => alike(({ shot }) => {
++  it.each([{ top: -5 }, { top: 5000 }, { size: 1 }, { size: 2 }, { width: 1 }, { oldBrowser: true, top: 5000 }, { noCaret: true }])('첫 칸의 자리 %o', (world) => alike(({ shot }) => {
 +    fillBasics(); shot('처음'); (document.activeElement as HTMLElement | null)?.blur(); next(); shot('다음');
 +  }, world));
 +
@@ -2144,6 +2003,12 @@ index 000000000..c9a1b33a0
 +    const fold = () => document.querySelectorAll('[data-product-index]').forEach((card) => card.classList.add('foms-product-item--collapsed'));
 +    fold(); (document.activeElement as HTMLElement | null)?.blur(); next(); shot('빈 카드');
 +    type(f('product_name'), '책장', 1); fold(); (document.activeElement as HTMLElement | null)?.blur(); click('[data-wizard-goto="2"]'); shot('첫 카드');
++  }));
++
++  it('요약에서는 다른 단계의 접힌 빈 카드를 펼치지 않는다', () => alike(({ shot }) => {
++    fillBasics(); next(); next(); type(f('product_name'), '');
++    document.querySelectorAll('[data-wizard-step="4"] :is(input, select, textarea)').forEach((field) => field.remove());
++    el('[data-product-index]').classList.add('foms-product-item--collapsed'); next(); shot('요약');
 +  }));
 +
 +  it('충돌을 묻는 창이 떠 있으면 커서를 보내지 않는다', () => alike(({ shot }) => {
@@ -2178,6 +2043,14 @@ index 000000000..c9a1b33a0
 +    expect(only(log, '물음').map((line) => line[1])).toEqual(['제품 3 항목을 삭제할까요?', '장 항목을 삭제할까요?']);
 +  });
 +
++  it('빈 카드가 하나라도 남으면 제품명 알림을 지우지 않는다', () => alike(({ shot }) => {
++    click('#foms-wizard-add-product'); type(f('product_name'), '붙박이장'); shot('하나 남음'); type(f('product_name'), '책장', 1); shot('다 참');
++  }));
++
++  it('이미 적힌 금액은 켜면서 더해 둔다', () => alike(({ shot }) => { shot('처음'); }, {
++    edit: (html) => html.replace('data-product-field="price"', 'data-product-field="price" value="300000"'),
++  }));
++
 +  it('지우기를 그만두면 그대로다', () => alike(async ({ shot }) => {
 +    click('#foms-wizard-add-product'); await wait(2000); click('[data-foms-product-remove]', 1); shot('그대로'); await wait(2000);
 +  }, { confirms: false }));
@@ -2202,7 +2075,7 @@ index 000000000..c9a1b33a0
 +    click('#밖더함'); await wait(1100); click('#밖지움'); await wait(1100); click('#밖카드'); await wait(1100); shot('그대로');
 +  }));
 +
-+  it.each(['5700', '5700 ', '57OO', '5,700', '5700(2402+1864+1638)', '4120+4121+2354', '가로', '', '  ', '0', '1.5+2'])('가로에 "%s" 를 적으면', (width) => alike(({ shot }) => {
++  it.each(['5700', '5700 ', '5 700', '57OO', '5,700', '5700(2402+1864+1638)', '4120+4121+2354', '가로', '', '  ', '0', '1.5+2'])('가로에 "%s" 를 적으면', (width) => alike(({ shot }) => {
 +    type(f('spec_width'), '가로'); type(f('spec_width'), width); shot('미리보기'); click('[data-spec-add]'); shot('베낀 줄');
 +  }));
 +
@@ -2330,3 +2203,145 @@ index 000000000..c9a1b33a0
 +    el('#foms-wizard-root').setAttribute('data-exit-href', '/나중'); await nextTurn(); log.push('답 전'); await release();
 +  }, world));
 +});
+diff --git a/tools/qa/moves/order/R20-n4.script.by_hand.json b/tools/qa/moves/order/R20-n4.script.by_hand.json
+index 15cffbf8b..ef70433c5 100644
+--- a/tools/qa/moves/order/R20-n4.script.by_hand.json
++++ b/tools/qa/moves/order/R20-n4.script.by_hand.json
+@@ -122,5 +122,85 @@
+   "bindWizardPriceInputs": {
+     "why": "셈 다시 하기를 넘기지 않음",
+     "test": "tests/frontend/order_new/n4a.test.ts"
++  },
++  "updateSpecDelVisibility": {
++    "why": "줄을 모으는 두 단계를 하나로 줄임",
++    "test": "tests/frontend/order_new/n4b.test.ts"
++  },
++  "updateSpecWidthPreview": {
++    "why": "더하는 함수를 ask 로 묻고, 글과 빨간 표시를 바꾸는 일을 showPreview 로 뺌",
++    "test": "tests/frontend/order_new/n4b.test.ts"
++  },
++  "refreshSpecWidthPreviews": {
++    "why": "그리는 줄이 없을 때를 따로 거르지 않음(부르는 곳이 늘 카드나 화면을 줌)",
++    "test": "tests/frontend/order_new/n4b.test.ts"
++  },
++  "addSpecRow": {
++    "why": "베낀 줄을 비우는 일을 clearCopy, 마이크를 다는 일을 attachVoice 로 뺌(카드를 베낄 때도 같이 씀)",
++    "test": "tests/frontend/order_new/n4b.test.ts"
++  },
++  "setSpecRowCount": {
++    "why": "줄을 지우는 쪽을 trimSpecRows 로 뺌",
++    "test": "tests/frontend/order_new/n4b.test.ts"
++  },
++  "renumberProductCards": {
++    "why": "카드 하나를 고치는 일을 renumberCard 로 뺌",
++    "test": "tests/frontend/order_new/n4b.test.ts"
++  },
++  "cloneProductCard": {
++    "why": "베낀 카드를 처음 모습으로 되돌리는 일을 copyCard 로 빼고, 바로 뒤에 다시 적는 번호와 첨부 칸 이름은 한 번만 적음",
++    "test": "tests/frontend/order_new/n4b.test.ts"
++  },
++  "fillProductCard": {
++    "why": "글 칸은 fillPlainFields, 규격 줄은 fillSpecRows 로 나눔",
++    "test": "tests/frontend/order_new/n4b.test.ts"
++  },
++  "expandWizardCard": {
++    "why": "카드가 없을 때를 따로 거르지 않음(부르는 곳이 늘 카드를 줌)",
++    "test": "tests/frontend/order_new/n4b.test.ts"
++  },
++  "revealEmptyProductCard": {
++    "why": "화면을 움직이지 않고 커서를 두는 일을 focusInPlace 로 뺌",
++    "test": "tests/frontend/order_new/n4b.test.ts"
++  },
++  "findFirstEmptyProductCard": {
++    "why": "카드를 도는 반복을 find 로 바꿈",
++    "test": "tests/frontend/order_new/n4b.test.ts"
++  },
++  "applyProducts": {
++    "why": "제품이 없을 때와 담을 자리가 없을 때를 한 줄에서 거름",
++    "test": "tests/frontend/order_new/n4b.test.ts"
++  },
++  "isFocusableField": {
++    "why": "적을 수 있는 칸인지(acceptsTyping)와 화면에 보이는지(isOnScreen)로 나눔",
++    "test": "tests/frontend/order_new/n4b.test.ts"
++  },
++  "findFirstFocusableField": {
++    "why": "칸을 도는 반복을 find 로 바꿈",
++    "test": "tests/frontend/order_new/n4b.test.ts"
++  },
++  "focusStepFirstField": {
++    "why": "커서를 끝에 두는 일과 화면을 옮기는 일을 뺌. 돌려주던 값은 쓰는 곳이 없어 없앰",
++    "test": "tests/frontend/order_new/n4b.test.ts"
++  },
++  "isIosLike": {
++    "why": "갈래를 짧게 적음",
++    "test": "tests/frontend/order_new/n4b.test.ts"
++  },
++  "setStep": {
++    "why": "몇 단계인지 보여 주는 일을 showProgress 로 뺌",
++    "test": "tests/frontend/order_new/n4b.test.ts"
++  },
++  "readWizardExitHref": {
++    "why": "값이 없을 때를 ?? 로 짧게 적음",
++    "test": "tests/frontend/order_new/n4b.test.ts"
++  },
++  "submitOrderWithFeedback": {
++    "why": "보내고 답을 알리는 일을 submitAndLeave 로 빼고 async 로 적음",
++    "test": "tests/frontend/order_new/n4b.test.ts"
++  },
++  "init": {
++    "why": "한 함수에 있던 것을 desk · remote-draft · register · step-buttons · product-events 로 나눔. 차례는 그대로임",
++    "test": "tests/frontend/order_new/n4b.test.ts"
+   }
+ }
+diff --git a/tools/qa/moves/order/R20-n4.script.json b/tools/qa/moves/order/R20-n4.script.json
+index fc24112da..1b77594f4 100644
+--- a/tools/qa/moves/order/R20-n4.script.json
++++ b/tools/qa/moves/order/R20-n4.script.json
+@@ -37,16 +37,21 @@
+         "static/js/foms/wizard.js:clearAlpineErrors"
+       ]
+     },
+-    "frontend/order_new/wizard/product-cards.ts": {
+-      "about": "마법사의 제품 카드를 늘리고 다시 센다.",
++    "frontend/order_new/wizard/spec-rows.ts": {
++      "about": "제품 카드의 규격 줄을 늘리고 가로를 더해 보여 준다.",
+       "from": [
+-        "static/js/foms/wizard.js:renumberProductCards",
+-        "static/js/foms/wizard.js:cloneProductCard",
+         "static/js/foms/wizard.js:updateSpecDelVisibility",
+         "static/js/foms/wizard.js:updateSpecWidthPreview",
+         "static/js/foms/wizard.js:refreshSpecWidthPreviews",
+         "static/js/foms/wizard.js:addSpecRow",
+-        "static/js/foms/wizard.js:setSpecRowCount",
++        "static/js/foms/wizard.js:setSpecRowCount"
++      ]
++    },
++    "frontend/order_new/wizard/product-cards.ts": {
++      "about": "마법사의 제품 카드를 늘리고 다시 센다.",
++      "from": [
++        "static/js/foms/wizard.js:renumberProductCards",
++        "static/js/foms/wizard.js:cloneProductCard",
+         "static/js/foms/wizard.js:fillProductCard",
+         "static/js/foms/wizard.js:expandWizardCard",
+         "static/js/foms/wizard.js:revealEmptyProductCard",
+@@ -94,12 +99,17 @@
+         "static/js/foms/wizard.js:setStep"
+       ]
+     },
+-    "frontend/order_new/wizard/start.ts": {
+-      "about": "주문 마법사를 켠다.",
++    "frontend/order_new/wizard/register.ts": {
++      "about": "주문을 등록하고 마법사에서 나간다.",
+       "from": [
+         "static/js/foms/wizard.js:DEFAULT_EXIT_HREF",
+         "static/js/foms/wizard.js:readWizardExitHref",
+-        "static/js/foms/wizard.js:submitOrderWithFeedback",
++        "static/js/foms/wizard.js:submitOrderWithFeedback"
++      ]
++    },
++    "frontend/order_new/wizard/start.ts": {
++      "about": "주문 마법사를 켠다.",
++      "from": [
+         "static/js/foms/wizard.js:init"
+       ]
+     }
