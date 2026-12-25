@@ -1,0 +1,4 @@
+{
+  "screens": { "records": "main.ts" },
+  "styles": { "records.css": "main.css" }
+}

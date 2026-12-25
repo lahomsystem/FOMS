@@ -1,0 +1,69 @@
+{
+  "moves": {
+    "foms/areas/records/schemas.py": {
+      "about": "주소에 적힌 거르기 조건과 쪽 번호를 읽는다.",
+      "from": ["foms/web/admin/audit.py:_kst_date_bound_utc"]
+    },
+    "foms/areas/records/queries/logs.py": {
+      "about": "보안 로그와 파일 열람 기록을 DB 에서 읽는다.",
+      "from": [
+        "foms/web/admin/audit.py:_PER_PAGE as PER_PAGE",
+        "foms/web/admin/audit.py:_FILE_ACCESS_ACTIONS as FILE_ACCESS_ACTIONS",
+        "foms/web/admin/audit.py:_DENIED_ACTIONS",
+        "foms/web/admin/audit.py:_DENIED_MESSAGE_PREFIX",
+        "foms/web/admin/audit.py:_ACTION_SAMPLE_ROWS as RECENT_ROWS",
+        "foms/web/admin/audit.py:_apply_security_log_filters as _filter_security_logs",
+        "foms/web/admin/audit.py:_apply_access_log_filters as _filter_access_logs",
+        "foms/web/admin/audit.py:_order_display_names as customer_names_of"
+      ]
+    },
+    "foms/areas/records/queries/changes.py": {
+      "about": "변경 원장(order_field_changes)을 읽어 보안 로그를 좁히고, 거르는 칸의 후보를 뽑는다.",
+      "from": [
+        "foms/web/admin/audit.py:_CHANGE_SET_MATCH_LIMIT",
+        "foms/web/admin/audit.py:_apply_change_ledger_filters as filter_by_change",
+        "foms/web/admin/audit.py:_recent_change_templates as recent_change_fields"
+      ]
+    },
+    "foms/areas/records/service/changes.py": {
+      "about": "보안 로그 한 줄에 담긴 변경 목록을 화면에 보일 글로 바꾼다.",
+      "from": ["foms/web/admin/audit.py:_display_changes as change_lines"]
+    },
+    "foms/areas/records/service/security_log.py": {
+      "about": "보안 로그 화면에 넘길 값을 만든다.",
+      "from": [
+        "foms/web/admin/audit.py:_security_log_row as security_log_row",
+        "foms/web/admin/audit.py:_detail_text"
+      ]
+    },
+    "foms/areas/records/service/file_access.py": {
+      "about": "파일 열람 기록 화면에 넘길 값을 만든다.",
+      "from": [
+        "foms/web/admin/audit.py:_access_log_row as access_log_row",
+        "foms/web/admin/audit.py:summarize_user_agent"
+      ]
+    },
+    "foms/areas/records/routes/changes.py": {
+      "about": "변경 로그와 변경 사유 집계 화면을 여는 주소.",
+      "from": [
+        "foms/web/admin/audit.py:change_logs",
+        "foms/web/admin/audit.py:change_reasons"
+      ]
+    },
+    "foms/areas/records/routes/security.py": {
+      "about": "보안 로그 화면을 여는 주소.",
+      "from": ["foms/web/admin/audit.py:security_logs"]
+    },
+    "foms/areas/records/routes/file_access.py": {
+      "about": "파일 열람 기록 화면을 여는 주소.",
+      "from": ["foms/web/admin/audit.py:file_access_logs"]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db",
+    "foms.web.auth:login_required": "foms.core.auth:login_required",
+    "foms.services.datetime_kst:to_utc_naive": "foms.core.clock:to_utc_naive"
+  },
+  "lift_imports": true,
+  "drop_decorators": ["admin_bp.route"]
+}

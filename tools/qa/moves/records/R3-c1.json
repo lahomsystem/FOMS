@@ -1,0 +1,24 @@
+{
+  "moves": {
+    "frontend/records/table-columns.ts": {
+      "about": "보안 로그 · 파일 열람 표의 칸 폭을 끌어 바꾸고 이 컴퓨터에 남긴다.",
+      "from": [
+        "static/js/admin/audit-table-columns.js:canResize",
+        "static/js/admin/audit-table-columns.js:storageKey as keyOf",
+        "static/js/admin/audit-table-columns.js:readWidths as keptWidths",
+        "static/js/admin/audit-table-columns.js:saveWidths as keepWidths",
+        "static/js/admin/audit-table-columns.js:attach",
+        "static/js/admin/audit-table-columns.js:onViewportChange as whenResized",
+        "static/js/admin/audit-table-columns.js:init as startColumns"
+      ]
+    },
+    "frontend/records/reasons.ts": {
+      "about": "변경 사유 화면의 숫자와 표를 그린다.",
+      "from": [
+        "static/js/orders/change-reason-stats.js:tile",
+        "static/js/orders/change-reason-stats.js:render as draw",
+        "static/js/orders/change-reason-stats.js:load as showStats"
+      ]
+    }
+  }
+}

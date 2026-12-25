@@ -18,13 +18,15 @@ import shutil
 import subprocess
 from pathlib import Path
 
+from tests.support import records_paths
+
 
 ROOT = Path(__file__).resolve().parents[2]
 
 TEMPLATES = ROOT / "templates"
 STATIC_JS = ROOT / "static" / "js"
 
-SECURITY_LOGS = TEMPLATES / "admin" / "security_logs.html"
+SECURITY_LOGS = TEMPLATES / records_paths.SECURITY_TEMPLATE
 ORDERS_INDEX = TEMPLATES / "orders" / "index.html"
 CHANGE_LOGS = TEMPLATES / "admin" / "change_logs.html"
 WORKBENCH_BODY = TEMPLATES / "drawing" / "partials" / "workbench_detail_body.html"
@@ -225,7 +227,7 @@ def test_user_list_files_use_dom_textcontent() -> None:
 
 def test_change_logs_no_inline_onclick() -> None:
     """change_logs 에 inline onclick 속성 0 (addEventListener 사용)."""
-    text = _read(CHANGE_LOGS)
+    text = _read(TEMPLATES / records_paths.CHANGES_TEMPLATE)
     assert "onclick=" not in text, "inline onclick 속성 잔존"
 
 

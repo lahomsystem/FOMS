@@ -16,6 +16,7 @@ from foms.services.audit_writer import SECURITY_DETAIL_LIMIT
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.orders.change_reason import REASON_ATTACH_WINDOW, REASON_CODES
 from models import Order, OrderChangeReason, OrderFieldChange, SecurityLog, User
+from tests.support import records_paths
 from tests.support.order_test_helpers import last_structured_save_log as _last_header
 from tests.support.order_test_helpers import save_structured as _save
 
@@ -366,7 +367,7 @@ def test_stats_page_renders(client):
     _login_as_admin(client, "reason-stats-2")
     body = client.get("/admin/change-reasons").get_data(as_text=True)
     assert "변경 사유 집계" in body
-    assert "js/orders/change-reason-stats.js" in body
+    assert records_paths.REASONS_SCRIPT in body
 
 
 def test_reason_surface_assets_are_global(client):
