@@ -2488,6 +2488,42 @@
    "rest": {},
    "text": "ce336b14e516a329"
   },
+  "R20-look-order_detail": {
+   "pairs": {},
+   "reads": {},
+   "rest": {},
+   "text": "0fed16df24700559"
+  },
+  "R20-look-order_edit": {
+   "pairs": {},
+   "reads": {},
+   "rest": {},
+   "text": "7686d8ad41cff73a"
+  },
+  "R20-look-order_list": {
+   "pairs": {},
+   "reads": {},
+   "rest": {},
+   "text": "9c7b5859638b571f"
+  },
+  "R20-look-order_new": {
+   "pairs": {},
+   "reads": {},
+   "rest": {},
+   "text": "e3ca2b64634b3dd7"
+  },
+  "R20-look-order_rules": {
+   "pairs": {},
+   "reads": {},
+   "rest": {},
+   "text": "6c2ca8d881cf72e5"
+  },
+  "R20-look-order_trash": {
+   "pairs": {},
+   "reads": {},
+   "rest": {},
+   "text": "95a46a664847971e"
+  },
   "R20-n1": {
    "pairs": {
     "foms/api/erp_order_draft.py:WIZARD_DRAFT_KEY_META → foms/areas/order_new/queries/draft_payload.py:WIZARD_DRAFT_KEY_META": {"old": "f96b2c23163dcd58", "new": "f96b2c23163dcd58", "verdict": "주석만 다름"},

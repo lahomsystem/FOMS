@@ -1,0 +1,22 @@
+{
+  "moves": {
+    "templates/order_trash/order_delete_mobile_sheet.html": {
+      "about": "order_delete_mobile_sheet 화면 조각.",
+      "from": [
+        "templates/orders/partials/order_delete_mobile_sheet.html"
+      ]
+    },
+    "templates/order_trash/trash.html": {
+      "about": "trash 화면 조각.",
+      "from": [
+        "templates/orders/trash.html"
+      ]
+    },
+    "frontend/order_trash/page/foms-mobile-delete.css": {
+      "about": "foms-mobile-delete 화면 모양.",
+      "from": [
+        "static/css/components/foms-mobile-delete.css"
+      ]
+    }
+  }
+}

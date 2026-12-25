@@ -1,0 +1,166 @@
+{
+  "moves": {
+    "templates/order_edit/edit_order.html": {
+      "about": "edit_order 화면 조각.",
+      "from": [
+        "templates/orders/edit_order.html"
+      ]
+    },
+    "templates/order_edit/edit_order_body.html": {
+      "about": "edit_order_body 화면 조각.",
+      "from": [
+        "templates/orders/partials/edit_order_body.html"
+      ]
+    },
+    "templates/order_edit/erp_order_js.html": {
+      "about": "erp_order_js 화면 조각.",
+      "from": [
+        "templates/orders/partials/erp_order_js.html"
+      ]
+    },
+    "templates/order_edit/erp_order_tab.html": {
+      "about": "erp_order_tab 화면 조각.",
+      "from": [
+        "templates/orders/partials/erp_order_tab.html"
+      ]
+    },
+    "templates/order_edit/erp_order_tab_mobile.html": {
+      "about": "erp_order_tab_mobile 화면 조각.",
+      "from": [
+        "templates/orders/partials/erp_order_tab_mobile.html"
+      ]
+    },
+    "templates/order_edit/erp_received_by.html": {
+      "about": "erp_received_by 화면 조각.",
+      "from": [
+        "templates/orders/partials/erp_received_by.html"
+      ]
+    },
+    "templates/order_edit/estimate/estimate_pane.html": {
+      "about": "estimate_pane 화면 조각.",
+      "from": [
+        "templates/orders/partials/estimate_pane.html"
+      ]
+    },
+    "templates/order_edit/foms_order_detail_fragment.html": {
+      "about": "foms_order_detail_fragment 화면 조각.",
+      "from": [
+        "templates/partials/shared/foms_order_detail_fragment.html"
+      ]
+    },
+    "templates/order_edit/order_detail_split_panel.html": {
+      "about": "order_detail_split_panel 화면 조각.",
+      "from": [
+        "templates/orders/partials/order_detail_split_panel.html"
+      ]
+    },
+    "templates/order_edit/panels/as_drift_banner.html": {
+      "about": "as_drift_banner 화면 조각.",
+      "from": [
+        "templates/orders/partials/as_drift_banner.html"
+      ]
+    },
+    "templates/order_edit/panels/erp_channel_push_picker_modal.html": {
+      "about": "erp_channel_push_picker_modal 화면 조각.",
+      "from": [
+        "templates/orders/partials/erp_channel_push_picker_modal.html"
+      ]
+    },
+    "templates/order_edit/panels/erp_channel_push_resend_modal.html": {
+      "about": "erp_channel_push_resend_modal 화면 조각.",
+      "from": [
+        "templates/orders/partials/erp_channel_push_resend_modal.html"
+      ]
+    },
+    "templates/order_edit/panels/erp_partner_requested_construction.html": {
+      "about": "erp_partner_requested_construction 화면 조각.",
+      "from": [
+        "templates/orders/partials/erp_partner_requested_construction.html"
+      ]
+    },
+    "frontend/order_edit/autosave/erp-autosave.css": {
+      "about": "erp-autosave 화면 모양.",
+      "from": [
+        "static/css/orders/erp-autosave.css"
+      ]
+    },
+    "frontend/order_edit/autosave/foms-inline-edit.css": {
+      "about": "foms-inline-edit 화면 모양.",
+      "from": [
+        "static/css/components/foms-inline-edit.css"
+      ]
+    },
+    "frontend/order_edit/fields/erp-date-multi.css": {
+      "about": "erp-date-multi 화면 모양.",
+      "from": [
+        "static/css/orders/erp-date-multi.css"
+      ]
+    },
+    "frontend/order_edit/fields/erp-discount-items.css": {
+      "about": "erp-discount-items 화면 모양.",
+      "from": [
+        "static/css/orders/erp-discount-items.css"
+      ]
+    },
+    "frontend/order_edit/fields/erp-name-chips.css": {
+      "about": "erp-name-chips 화면 모양.",
+      "from": [
+        "static/css/orders/erp-name-chips.css"
+      ]
+    },
+    "frontend/order_edit/fields/erp-send-trace.css": {
+      "about": "erp-send-trace 화면 모양.",
+      "from": [
+        "static/css/orders/erp-send-trace.css"
+      ]
+    },
+    "frontend/order_edit/items/erp-items-master-detail.css": {
+      "about": "erp-items-master-detail 화면 모양.",
+      "from": [
+        "static/css/orders/erp-items-master-detail.css"
+      ]
+    },
+    "frontend/order_edit/items/erp-spec-calc.css": {
+      "about": "erp-spec-calc 화면 모양.",
+      "from": [
+        "static/css/orders/erp-spec-calc.css"
+      ]
+    },
+    "frontend/order_edit/items/erp-wdc-split.css": {
+      "about": "erp-wdc-split 화면 모양.",
+      "from": [
+        "static/css/orders/erp-wdc-split.css"
+      ]
+    },
+    "frontend/order_edit/items/foms-order-items-md.css": {
+      "about": "foms-order-items-md 화면 모양.",
+      "from": [
+        "static/css/components/foms-order-items-md.css"
+      ]
+    },
+    "frontend/order_edit/page/erp-edit-embedded.css": {
+      "about": "erp-edit-embedded 화면 모양.",
+      "from": [
+        "static/css/orders/erp-edit-embedded.css"
+      ]
+    },
+    "frontend/order_edit/panels/erp-channel-push.css": {
+      "about": "erp-channel-push 화면 모양.",
+      "from": [
+        "static/css/orders/erp-channel-push.css"
+      ]
+    },
+    "frontend/order_edit/panels/erp-construction-only.css": {
+      "about": "erp-construction-only 화면 모양.",
+      "from": [
+        "static/css/orders/erp-construction-only.css"
+      ]
+    },
+    "frontend/order_edit/panels/erp-order-measurement-panel.css": {
+      "about": "erp-order-measurement-panel 화면 모양.",
+      "from": [
+        "static/css/contexts/orders/erp-order-measurement-panel.css"
+      ]
+    }
+  }
+}

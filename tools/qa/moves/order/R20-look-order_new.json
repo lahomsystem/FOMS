@@ -1,0 +1,58 @@
+{
+  "moves": {
+    "templates/order_new/add_order.html": {
+      "about": "add_order 화면 조각.",
+      "from": [
+        "templates/orders/add_order.html"
+      ]
+    },
+    "templates/order_new/wizard/step1_basic.html": {
+      "about": "step1_basic 화면 조각.",
+      "from": [
+        "templates/orders/wizard/step1_basic.html"
+      ]
+    },
+    "templates/order_new/wizard/step2_products.html": {
+      "about": "step2_products 화면 조각.",
+      "from": [
+        "templates/orders/wizard/step2_products.html"
+      ]
+    },
+    "templates/order_new/wizard/step3_schedule.html": {
+      "about": "step3_schedule 화면 조각.",
+      "from": [
+        "templates/orders/wizard/step3_schedule.html"
+      ]
+    },
+    "templates/order_new/wizard/step4_confirm.html": {
+      "about": "step4_confirm 화면 조각.",
+      "from": [
+        "templates/orders/wizard/step4_confirm.html"
+      ]
+    },
+    "templates/order_new/wizard/wizard_shell.html": {
+      "about": "wizard_shell 화면 조각.",
+      "from": [
+        "templates/orders/wizard/wizard_shell.html"
+      ]
+    },
+    "frontend/order_new/add/foms-product-item.css": {
+      "about": "foms-product-item 화면 모양.",
+      "from": [
+        "static/css/components/foms-product-item.css"
+      ]
+    },
+    "frontend/order_new/draft/foms-draft-resume.css": {
+      "about": "foms-draft-resume 화면 모양.",
+      "from": [
+        "static/css/components/foms-draft-resume.css"
+      ]
+    },
+    "frontend/order_new/wizard/foms-wizard.css": {
+      "about": "foms-wizard 화면 모양.",
+      "from": [
+        "static/css/components/foms-wizard.css"
+      ]
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "moves": {
+    "templates/order_list/index.html": {
+      "about": "index 화면 조각.",
+      "from": [
+        "templates/orders/index.html"
+      ]
+    },
+    "frontend/order_list/page/foms-as-cycle-badge.css": {
+      "about": "foms-as-cycle-badge 화면 모양.",
+      "from": [
+        "static/css/components/foms-as-cycle-badge.css"
+      ]
+    },
+    "frontend/order_list/page/list-page.css": {
+      "about": "list-page 화면 모양.",
+      "from": [
+        "static/css/foundation/erp-pro/08-order-list-page.css"
+      ]
+    }
+  }
+}

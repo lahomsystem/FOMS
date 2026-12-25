@@ -1,0 +1,52 @@
+{
+  "moves": {
+    "templates/order_rules/shared/call_log_sheet.html": {
+      "about": "call_log_sheet 화면 조각.",
+      "from": [
+        "templates/orders/partials/call_log_sheet.html"
+      ]
+    },
+    "templates/order_rules/shared/deposit_coin_badge.html": {
+      "about": "deposit_coin_badge 화면 조각.",
+      "from": [
+        "templates/orders/partials/deposit_coin_badge.html"
+      ]
+    },
+    "templates/order_rules/shared/draft_resume_bar.html": {
+      "about": "draft_resume_bar 화면 조각.",
+      "from": [
+        "templates/orders/partials/draft_resume_bar.html"
+      ]
+    },
+    "templates/order_rules/shared/erp_stage_override_modal.html": {
+      "about": "erp_stage_override_modal 화면 조각.",
+      "from": [
+        "templates/orders/partials/erp_stage_override_modal.html"
+      ]
+    },
+    "templates/order_rules/shared/risk_frame.html": {
+      "about": "risk_frame 화면 조각.",
+      "from": [
+        "templates/orders/partials/risk_frame.html"
+      ]
+    },
+    "templates/order_rules/shared/sort_header_macro.html": {
+      "about": "sort_header_macro 화면 조각.",
+      "from": [
+        "templates/orders/partials/sort_header_macro.html"
+      ]
+    },
+    "templates/order_rules/shared/status_select_options.html": {
+      "about": "status_select_options 화면 조각.",
+      "from": [
+        "templates/partials/shared/status_select_options.html"
+      ]
+    },
+    "templates/order_rules/shared/tablet_sheet_ai_proposal.html": {
+      "about": "tablet_sheet_ai_proposal 화면 조각.",
+      "from": [
+        "templates/orders/partials/tablet_sheet_ai_proposal.html"
+      ]
+    }
+  }
+}

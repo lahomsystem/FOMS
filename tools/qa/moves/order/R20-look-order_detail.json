@@ -1,0 +1,82 @@
+{
+  "moves": {
+    "templates/order_detail/erp_mobile_order_timeline_sheet.html": {
+      "about": "erp_mobile_order_timeline_sheet 화면 조각.",
+      "from": [
+        "templates/partials/shared/erp_mobile_order_timeline_sheet.html"
+      ]
+    },
+    "templates/order_detail/foms_order_contact_kv.html": {
+      "about": "foms_order_contact_kv 화면 조각.",
+      "from": [
+        "templates/partials/shared/foms_order_contact_kv.html"
+      ]
+    },
+    "templates/order_detail/label.html": {
+      "about": "label 화면 조각.",
+      "from": [
+        "templates/orders/label.html"
+      ]
+    },
+    "templates/order_detail/mobile_order_detail.html": {
+      "about": "mobile_order_detail 화면 조각.",
+      "from": [
+        "templates/orders/mobile_order_detail.html"
+      ]
+    },
+    "templates/order_detail/order_detail_mobile_v2.html": {
+      "about": "order_detail_mobile_v2 화면 조각.",
+      "from": [
+        "templates/orders/partials/order_detail_mobile_v2.html"
+      ]
+    },
+    "templates/order_detail/order_detail_timeline_stages.html": {
+      "about": "order_detail_timeline_stages 화면 조각.",
+      "from": [
+        "templates/orders/partials/order_detail_timeline_stages.html"
+      ]
+    },
+    "templates/order_detail/order_timeline_sheet_body.html": {
+      "about": "order_timeline_sheet_body 화면 조각.",
+      "from": [
+        "templates/orders/partials/order_timeline_sheet_body.html"
+      ]
+    },
+    "frontend/order_detail/mobile/foms-detail-extras.css": {
+      "about": "foms-detail-extras 화면 모양.",
+      "from": [
+        "static/css/components/foms-detail-extras.css"
+      ]
+    },
+    "frontend/order_detail/mobile/foms-detail-hero.css": {
+      "about": "foms-detail-hero 화면 모양.",
+      "from": [
+        "static/css/components/foms-detail-hero.css"
+      ]
+    },
+    "frontend/order_detail/mobile/foms-mobile-attach-tabs.css": {
+      "about": "foms-mobile-attach-tabs 화면 모양.",
+      "from": [
+        "static/css/components/foms-mobile-attach-tabs.css"
+      ]
+    },
+    "frontend/order_detail/mobile/foms-order-label.css": {
+      "about": "foms-order-label 화면 모양.",
+      "from": [
+        "static/css/components/foms-order-label.css"
+      ]
+    },
+    "frontend/order_detail/mobile/foms-order-timeline.css": {
+      "about": "foms-order-timeline 화면 모양.",
+      "from": [
+        "static/css/components/foms-order-timeline.css"
+      ]
+    },
+    "frontend/order_detail/mobile/foms-orderer-logos.css": {
+      "about": "foms-orderer-logos 화면 모양.",
+      "from": [
+        "static/css/components/foms-orderer-logos.css"
+      ]
+    }
+  }
+}
