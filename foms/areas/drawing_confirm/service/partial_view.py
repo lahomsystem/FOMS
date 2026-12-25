@@ -1,4 +1,4 @@
-"""제품별 확정 표시의 규칙."""
+"""제품별 확정 표시의 규칙. 셈은 ``confirm_partial`` 이 하고, 여기서는 템플릿이 쓸 모양으로만 바꾼다."""
 
 from __future__ import annotations
 
@@ -27,10 +27,9 @@ def _spec_text(item: dict[str, Any]) -> str:
 
 
 def build_ok_scope(structured_data: Any) -> dict[str, Any]:
-    """확정 창 ①제품 ②최종 생산 도면 칸의 화면값. 템플릿이 ``data-*`` JSON 으로 싣는다.
+    """확정 창의 제품 칸과 최종 생산 도면 칸에 보일 값. 템플릿이 ``data-*`` 에 JSON 으로 싣는다.
 
-    ``show`` 는 고를 거리가 있을 때만 참이다(제품 2개+ 또는 도면 2장+). 아니면 확정 창은
-    지금 모양 그대로다. uid 가 없는 품목은 취소를 못 고른다(``cancellable=False``).
+    ``show`` 는 고를 것이 있을 때만 참이다(제품이나 도면이 둘 이상). 아니면 확정 창에 이 칸이 없다.
     """
     sd = structured_data if isinstance(structured_data, dict) else {}
     raw = sd.get("items") if isinstance(sd.get("items"), list) else []
@@ -73,7 +72,7 @@ _EXCLUDE_LABELS = {
     EXCLUDE_REASON_ITEM_CANCELLED: "제품 취소",
     EXCLUDE_REASON_NOT_SELECTED: "최종 도면에서 뺌",
     EXCLUDE_REASON_ITEM_CANCELLED_AFTER: "확정 뒤 제품 취소",
-    # drawing_blank_cleanup.EXCLUDE_REASON_BLANK_SHEET — 이미 뜬 빈 도면 카드 치우기.
+    # 빈 도면 카드를 치울 때 적는 까닭(``EXCLUDE_REASON_BLANK_SHEET``).
     "blank_sheet": "그림 없는 장",
 }
 

@@ -1,4 +1,10 @@
-"""고객에게 보낸 상태의 규칙."""
+"""고객에게 보낸 상태의 규칙.
+
+* 이번 회차에 보낸 것은 발송 기록의 회차 표지로 가린다. 표지가 없는 옛 기록만 시각으로 견준다.
+* '보냄'은 문자 · 알림톡 회사가 받아 준 것까지다. 고객 휴대폰에 닿았는지는 알 수 없다.
+* 직원이 링크를 만들었는데 짝이 되는 발송이 없으면 '링크만 만듦'이다. 직접 보냈는지는 알 수 없다.
+* 표지가 없는 옛 묶음 알림톡은 10초 안에 생긴, 만든 사람이 없는 도면 링크를 짝으로 본다.
+"""
 
 from __future__ import annotations
 
@@ -11,7 +17,7 @@ from foms.areas.drawing_confirm.service.customer_send import RoundInfo
 from foms.services.datetime_kst import parse_datetime_utc
 from models import OrderEvent, OrderShareToken
 
-#: '상담 먼저' 카톡 실패 때 워커가 보낸 링크 문자(``SHARE_SMS.payload.source``).
+#: '상담 먼저' 카톡이 실패해 서버가 대신 보낸 링크 문자의 이름.
 FALLBACK_SMS_LABEL = "카톡 실패 → 문자"
 _CHANNEL_LABELS = {"SHARE_ALIMTALK": "알림톡", "SHARE_SMS": "회사 문자"}
 _SEND_EVENT_TYPES = ("SHARE_ALIMTALK", "SHARE_SMS")
@@ -54,7 +60,7 @@ def load_send_records(
     """주문들의 발송 기록과 도면 링크를 조회 두 번으로 읽는다.
 
     Args:
-        db: 활성 DB 세션.
+        db: DB 세션.
         order_ids: 주문 번호들.
 
     Returns:
@@ -125,7 +131,7 @@ def _sends(events: Sequence[Any], tokens: Sequence[Any], info: RoundInfo,
 
 
 def _attempt_state(attempt: Send | None) -> str:
-    """화면이 기계적으로 읽는 마지막 시도 결과(두 통 방지 경고용)."""
+    """마지막 시도의 결과. 화면은 이것을 보고 같은 문자가 두 번 가지 않게 알린다."""
     if attempt is None:
         return ""
     if attempt.status == "sent":

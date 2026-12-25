@@ -1,4 +1,8 @@
-"""도면 넘기기 표시의 규칙."""
+"""고객컨펌 뒤 생산으로 넘기기 표시의 규칙.
+
+도면팀 작업실 칸 · 넘기기 확인 창 · 영업 화면 진행 칸이 함께 쓴다. 넘겨도 되는지는 서버가 넘길 때 보는
+``final_drawing_block`` 으로 가려, 화면과 서버의 답이 어긋나지 않는다.
+"""
 
 from __future__ import annotations
 
@@ -20,15 +24,15 @@ from foms.services.production.ship_dates import due_day
 
 __all__ = ["HANDOVER_THUMB_LIMIT", "apply_handover_to_bar", "build_handover_view", "empty_handover_view"]
 
-#: 확인 창에 보이는 작은 그림 수(시안 Handover — 네 장 + "+N" 칸).
+#: 확인 창에 보이는 작은 그림 수. 나머지는 "+N" 칸으로 보인다.
 HANDOVER_THUMB_LIMIT = 4
 
-#: 다 안 올렸을 때 [생산으로 넘기기] 단추 톤 — 표면은 이 톤이면 꺼진 단추로 그린다.
+#: 최종 도면을 다 안 올렸을 때 [생산으로 넘기기]의 톤. 화면은 이 톤을 꺼진 단추로 그린다.
 DISABLED_TONE = "disabled"
 
 
 def empty_handover_view() -> dict[str, Any]:
-    """빈 값 — ``show`` 가 False 면 화면은 새 칸을 하나도 그리지 않는다. 부를 때마다 새 객체."""
+    """빈 값을 새로 만든다. ``show`` 가 False 면 화면은 이 칸을 그리지 않는다."""
     return {
         "show": False,
         "state": "",
@@ -66,7 +70,7 @@ def _upload_row(history: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def _deadline_md(sd: Mapping[str, Any]) -> str:
-    """도면 마감 날 'M/D' — 시공일 앞 영업일 둘째 날(도면 작업실 마감 칸과 같은 함수). 시공일이 없으면 빈 글."""
+    """도면 마감 날 'M/D' — 시공일 앞 영업일 둘째 날(도면 작업실 마감 칸과 같은 셈). 시공일이 없으면 빈 글."""
     try:
         days = [datetime.date.fromisoformat(d) for d in all_construction_dates(sd)]
         day = due_day(days, get_today_kst())

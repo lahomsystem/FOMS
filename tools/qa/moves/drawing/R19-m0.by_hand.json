@@ -574,5 +574,21 @@
  "foms/api/drawing/wizard.py:_audit_wizard": {
   "why": "접근 기록을 바탕의 문으로 부른다. 남는 내용은 같다.",
   "test": "tests/areas/drawing_wizard/test_same_state.py"
+ },
+ "foms/services/orders/drawing_customer_send.py:round_doc_label_enabled": {
+  "why": "환경 값을 직접 읽던 것을 바탕의 env_text 로 읽고, 켜지는 값은 옛것과 같이 1 하나로 두었다.",
+  "test": "tests/areas/drawing_confirm/test_same_customer_send.py::test_round_document_name"
+ },
+ "foms/services/orders/drawing_customer_send_bar.py:_sales_items": {
+  "why": "도면 상태마다 버튼을 고르던 갈래를 상태별 함수 넷으로 나눴다.",
+  "test": "tests/areas/drawing_confirm/test_same_customer_send.py::test_bar_every_way"
+ },
+ "foms/services/orders/drawing_customer_send_bar.py:build_customer_send_bar": {
+  "why": "영업 쪽이 아닌 사람에게 보일 버튼을 고르는 부분을 따로 뺐다.",
+  "test": "tests/areas/drawing_confirm/test_same_customer_send.py::test_bar_every_way"
+ },
+ "foms/services/orders/drawing_customer_send_view.py:build_customer_send_view": {
+  "why": "주문으로 정하는 칸, 발송 기록으로 정하는 칸, 상태 글과 취소 경고를 만드는 부분을 함수로 나눴다.",
+  "test": "tests/areas/drawing_confirm/test_same_customer_send_view.py::test_sent_every_way"
  }
 }
