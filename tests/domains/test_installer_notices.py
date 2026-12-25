@@ -386,7 +386,8 @@ def test_완료_알림은_기사님_시공_완료_두_길에서만_부른다() -
     callers = sorted(
         p.as_posix() for p in pathlib.Path("foms").rglob("*.py")
         if re.search(r"\bnotify_construction_done\(", p.read_text(encoding="utf-8"))
-        and p.as_posix() != "foms/services/notifications/installer_notices.py"
+        and p.as_posix() not in ("foms/services/notifications/installer_notices.py",
+                                 "foms/areas/notify/service/installer_notices.py")
     )
     assert callers == ["foms/api/construction/item_done.py", "foms/api/construction/orders.py"]
 

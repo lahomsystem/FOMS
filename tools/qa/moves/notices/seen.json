@@ -241,7 +241,6 @@
   },
   "R8-added": {
    "pairs": {
-    "db.py:get_db → foms/core/db.py:get_db": {"old": "f9c03714249280ac", "new": "85ee3a83483a8321", "verdict": "다름", "beside": true},
     "foms/services/notifications/brain_ask_push.py:ASK_LINK → foms/areas/notify/service/brain_ask_push.py:ASK_LINK": {"old": "2ad0b82aded29f1e", "new": "2ad0b82aded29f1e", "verdict": "같음"},
     "foms/services/notifications/brain_ask_push.py:BRAIN_ASK_GENERIC_BODY → foms/areas/notify/service/brain_ask_push.py:BRAIN_ASK_GENERIC_BODY": {"old": "684a522aa557058d", "new": "684a522aa557058d", "verdict": "같음"},
     "foms/services/notifications/brain_ask_push.py:BRAIN_ASK_PUSH_TITLE → foms/areas/notify/service/brain_ask_push.py:BRAIN_ASK_PUSH_TITLE": {"old": "88857cb1401367a8", "new": "88857cb1401367a8", "verdict": "같음"},
@@ -408,15 +407,11 @@
     "foms/services/notifications/shipment_load_change.py:moved_install_date → foms/areas/notify/service/shipment_load_change.py:moved_install_date": {"old": "8efd05c91b19b440", "new": "8efd05c91b19b440", "verdict": "같음"},
     "foms/services/notifications/shipment_load_change.py:near_install_date → foms/areas/notify/service/shipment_load_change.py:near_install_date": {"old": "c997e6d2a426730e", "new": "c997e6d2a426730e", "verdict": "같음"},
     "foms/services/notifications/shipment_load_change.py:notify_load_change → foms/areas/notify/service/shipment_load_change.py:notify_load_change": {"old": "1fa2c65c6817522e", "new": "1fa2c65c6817522e", "verdict": "같음"},
-    "foms/services/notifications/shipment_load_change.py:title_text → foms/areas/notify/service/shipment_load_change.py:title_text": {"old": "a928ec8a22aa7ef5", "new": "a928ec8a22aa7ef5", "verdict": "같음"},
-    "foms/web/admin/routes.py:admin_api_users → foms/areas/alerts/routes/admin_send.py:admin_api_users": {"old": "1b3a25477791c81c", "new": "6dfb5577e8b65240", "verdict": "표대로만 다름", "dropped": "@admin_bp.route('/admin/api/users', methods=['GET'])"},
-    "foms/web/admin/routes.py:admin_notifications → foms/areas/alerts/routes/admin_send.py:admin_notifications": {"old": "8fd96a4f03815bec", "new": "b9702f05496d2b75", "verdict": "표대로만 다름", "dropped": "@admin_bp.route('/admin/notifications')"},
-    "foms/web/auth/routes.py:login_required → foms/core/auth.py:login_required": {"old": "2547327a488d6da9", "new": "5e2036655d770a5a", "verdict": "다름", "beside": true}
+    "foms/services/notifications/shipment_load_change.py:title_text → foms/areas/notify/service/shipment_load_change.py:title_text": {"old": "a928ec8a22aa7ef5", "new": "a928ec8a22aa7ef5", "verdict": "같음"}
    },
    "reads": {
     "db.py": "e5b0397c25164962",
     "foms/api/notifications/__init__.py": "19bbdd466aae17b2",
-    "foms/areas/alerts/routes/admin_send.py": "ebb55e9171c3364b",
     "foms/areas/notify/service/brain_ask_push.py": "7973e45932e5d9f1",
     "foms/areas/notify/service/brain_change_notice.py": "b001486e9dbf19eb",
     "foms/areas/notify/service/drawing_factory_request_push.py": "6482be2883f1f1b4",
@@ -428,9 +423,6 @@
     "foms/areas/notify/service/shipment_change.py": "7627c360f95dd0a4",
     "foms/areas/notify/service/shipment_change_items.py": "f99834980aac668a",
     "foms/areas/notify/service/shipment_load_change.py": "18b120f4c5eba61a",
-    "foms/core/auth.py": "49b2b8c916221906",
-    "foms/core/company.py": "23493527bb21f73e",
-    "foms/core/db.py": "50f5303e3b18c715",
     "foms/services/__init__.py": "2defc5818aacdb18",
     "foms/services/datetime_kst.py": "3ef85447540cfd9f",
     "foms/services/erp_display.py": "2471b4dea7e88cb3",
@@ -467,13 +459,10 @@
     "foms/services/shipment/load_text.py": "3ff183b971e1ecd1",
     "foms/services/shipment_change_alerts.py": "1289249b573f6ebe",
     "foms/services/sidefx_outbox.py": "f563162c3851c93f",
-    "foms/web/admin/routes.py": "f46b6e68ab3969c6",
-    "foms/web/auth/__init__.py": "8f50f0a3bb5ef4a9",
-    "foms/web/auth/routes.py": "a67b45ca571a8455",
     "models.py": "b21a1d0f9a4faaf7"
    },
    "rest": {},
-   "text": "c95156777b38b638"
+   "text": "1f12831aa52e7484"
   },
   "R8-b1": {
    "pairs": {
@@ -1655,6 +1644,27 @@
    },
    "rest": {},
    "text": "6872cab05e0c9642"
+  },
+  "R8-send": {
+   "pairs": {
+    "db.py:get_db → foms/core/db.py:get_db": {"old": "f9c03714249280ac", "new": "85ee3a83483a8321", "verdict": "다름", "beside": true},
+    "foms/web/admin/routes.py:admin_api_users → foms/areas/alerts/routes/admin_send.py:admin_api_users": {"old": "1b3a25477791c81c", "new": "6dfb5577e8b65240", "verdict": "표대로만 다름", "dropped": "@admin_bp.route('/admin/api/users', methods=['GET'])"},
+    "foms/web/admin/routes.py:admin_notifications → foms/areas/alerts/routes/admin_send.py:admin_notifications": {"old": "8fd96a4f03815bec", "new": "b9702f05496d2b75", "verdict": "표대로만 다름", "dropped": "@admin_bp.route('/admin/notifications')"},
+    "foms/web/auth/routes.py:login_required → foms/core/auth.py:login_required": {"old": "2547327a488d6da9", "new": "5e2036655d770a5a", "verdict": "다름", "beside": true}
+   },
+   "reads": {
+    "db.py": "e5b0397c25164962",
+    "foms/areas/alerts/routes/admin_send.py": "ebb55e9171c3364b",
+    "foms/core/auth.py": "49b2b8c916221906",
+    "foms/core/company.py": "23493527bb21f73e",
+    "foms/core/db.py": "50f5303e3b18c715",
+    "foms/web/admin/routes.py": "f46b6e68ab3969c6",
+    "foms/web/auth/__init__.py": "8f50f0a3bb5ef4a9",
+    "foms/web/auth/routes.py": "a67b45ca571a8455",
+    "models.py": "b21a1d0f9a4faaf7"
+   },
+   "rest": {},
+   "text": "36faa507138a94df"
   }
  }
 }

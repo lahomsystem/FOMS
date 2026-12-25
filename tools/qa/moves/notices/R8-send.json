@@ -1,0 +1,28 @@
+{
+  "moves": {
+    "foms/areas/alerts/routes/admin_send.py": {
+      "about": "관리자가 알림을 보내는 화면과 받을 사람 목록.",
+      "from": [
+        "foms/web/admin/routes.py:admin_notifications",
+        "foms/web/admin/routes.py:admin_api_users"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db",
+    "foms.web.auth:login_required": "foms.core.auth:login_required"
+  },
+  "lift_imports": true,
+  "drop_decorators": [
+    "admin_bp.route",
+    "kakao_bp.route",
+    "notices_admin_api_bp.route",
+    "notices_admin_bp.route",
+    "notices_api_bp.route",
+    "notices_web_bp.route",
+    "notification_open_bp.route",
+    "notifications_bp.route",
+    "push_bp.route",
+    "push_state_bp.route"
+  ]
+}

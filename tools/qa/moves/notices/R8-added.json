@@ -65,13 +65,6 @@
       "from": [
         "foms/services/notifications/shipment_load_change.py:*"
       ]
-    },
-    "foms/areas/alerts/routes/admin_send.py": {
-      "about": "관리자가 알림을 보내는 화면과 받을 사람 목록.",
-      "from": [
-        "foms/web/admin/routes.py:admin_notifications",
-        "foms/web/admin/routes.py:admin_api_users"
-      ]
     }
   },
   "keep_calling": {
