@@ -15,6 +15,7 @@ from foms.areas.regional.routes import page as new_page
 from foms.services.orders import regional_auto_share as ras
 from foms.web.measurement import dashboard as old
 from models import Order, OrderEvent
+from tests.support.page_bones import bones
 from tests.support.session_login import login_new_user
 
 TODAY = datetime.fromisoformat("2026-12-16T14:00:00+09:00")
@@ -23,6 +24,9 @@ BOARDS = {
     "/self_measurement_dashboard": (
         "dashboards.self_measurement_dashboard", old.self_measurement_dashboard, new_page.self_measurement_dashboard),
 }
+#: 두 주문판의 옛 템플릿과 새 템플릿.
+PAGES = ("measurement/regional_dashboard.html", "measurement/self_measurement_dashboard.html",
+         "regional/page.html", "regional/self.html")
 STATUSES = ("RECEIVED", "MEASURED", "SCHEDULED", "SHIPPED_PENDING", "ON_HOLD", "COMPLETED", "AS_RECEIVED",
             "AS_COMPLETED", "CS", "DRAWING", "DELETED")
 #: 어제 · 오늘 · 내일 · 빈칸 · 못 읽는 글 · 쉼표로 이은 날짜.
@@ -82,10 +86,9 @@ def _open(client, monkeypatch, view, url: str) -> tuple:
     seen: list[dict] = []
 
     def _keep(_sender, template, context, **_extra):
-        if (template.name or "").startswith("measurement/"):
+        if template.name in PAGES:
             mine = {key: value for key, value in context.items() if key not in ("g", "request", "session", "config")}
-            seen.append({"template": template.name, **{
-                key: _comparable(value) for key, value in mine.items() if key in _PASSED}})
+            seen.append({key: _comparable(value) for key, value in mine.items() if key in _PASSED})
 
     monkeypatch.setitem(client.application.view_functions, BOARDS[url.partition("?")[0]][0], view)
     with template_rendered.connected_to(_keep, client.application):
@@ -107,7 +110,7 @@ def _same(client, monkeypatch, url: str) -> dict:
     was, now = _open(client, monkeypatch, before, url), _open(client, monkeypatch, after, url)
     assert was[0] == 200 and len(was[1]) == 1
     assert now[:2] == was[:2]
-    assert now[2] == was[2]
+    assert bones(now[2]) == bones(was[2])
     return was[1][0]
 
 

@@ -1,0 +1,24 @@
+{
+  "moves": {
+    "frontend/regional/css/self-phone.css": {
+      "about": "자가실측 주문판의 휴대폰 모양. 제목과 단추를 두 줄로 나누고, 표는 메모 칸만 줄을 바꾸고 나머지는 옆으로 밀어서 본다.",
+      "from": [
+        "static/css/measurement/self-measurement-dashboard-mobile.css"
+      ]
+    }
+  },
+  "loads": {
+    "old": [
+      "static/css/measurement/complete-order-btn.css",
+      "static/css/measurement/self-measurement-dashboard-mobile.css"
+    ],
+    "new": [
+      "static/css/measurement/complete-order-btn.css",
+      "frontend/regional/self/main.css"
+    ]
+  },
+  "screens": [
+    "templates/regional/self*.html",
+    "frontend/regional/self/*.ts"
+  ]
+}

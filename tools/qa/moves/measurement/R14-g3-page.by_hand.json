@@ -1,0 +1,222 @@
+{
+  "templates/measurement/map_view.html#3:configureStatusFilter": {
+    "why": "상태 칸을 고정하는 조건을 이름 하나로 묶고 칸 찾기를 part 로 바꿨다. 고정되는 화면과 보이는 글은 같다.",
+    "test": "tests/frontend/site_map/load-map.test.ts::주소의 값대로 칸을 채우고 지도를 부른다 (%s)"
+  },
+  "templates/measurement/map_view.html#3:asDetailHandler": {
+    "why": "이름 없는 함수를 화살표 함수로, 이어 붙인 주소를 한 줄 글로 바꿨다. 지도에 넘기는 값이 있고 없음은 같다.",
+    "test": "tests/frontend/site_map/load-map.test.ts::주소의 값대로 칸을 채우고 지도를 부른다 (%s)"
+  },
+  "templates/measurement/map_view.html#3:statusFilterGroup": {
+    "why": "파일을 읽을 때 찾아 보이거나 숨기던 묶음을, 화면을 시작할 때 fillFilters 가 찾아 똑같이 보이거나 숨긴다.",
+    "test": "tests/frontend/site_map/load-map.test.ts::주소의 값대로 칸을 채우고 지도를 부른다 (%s)"
+  },
+  "templates/measurement/map_view.html#3:dateFilterGroup": {
+    "why": "파일을 읽을 때 찾아 보이거나 숨기던 묶음을, 화면을 시작할 때 fillFilters 가 찾아 똑같이 보이거나 숨긴다.",
+    "test": "tests/frontend/site_map/load-map.test.ts::주소의 값대로 칸을 채우고 지도를 부른다 (%s)"
+  },
+  "templates/measurement/map_view.html#3:asBucketGroup": {
+    "why": "파일을 읽을 때 찾아 보이거나 숨기던 묶음을, 화면을 시작할 때 fillFilters 가 찾아 똑같이 보이거나 숨긴다.",
+    "test": "tests/frontend/site_map/load-map.test.ts::주소의 값대로 칸을 채우고 지도를 부른다 (%s)"
+  },
+  "templates/measurement/map_view.html#3:asAvailGroup": {
+    "why": "파일을 읽을 때 찾아 보이거나 숨기던 묶음을, 화면을 시작할 때 fillFilters 가 찾아 똑같이 보이거나 숨긴다.",
+    "test": "tests/frontend/site_map/load-map.test.ts::주소의 값대로 칸을 채우고 지도를 부른다 (%s)"
+  },
+  "templates/measurement/map_view.html#3:syncAsFilterChips": {
+    "why": "forEach 를 for 로 바꾸고 이름을 줄였다. 값이 있는 칸에만 색을 입히는 것은 같다.",
+    "test": "tests/frontend/site_map/load-map.test.ts::AS 지도는 거르는 칸에 색을 입히고, 초기화하면 모두 비운다"
+  },
+  "templates/measurement/map_view.html#3:resetMapFilters": {
+    "why": "forEach 를 for 로 바꿨다. 칸을 비우고 다시 부르는 차례는 같다.",
+    "test": "tests/frontend/site_map/load-map.test.ts::AS 지도는 거르는 칸에 색을 입히고, 초기화하면 모두 비운다"
+  },
+  "templates/measurement/map_view.html#3:currentAsBucket": {
+    "why": "갈래 하나를 한 줄로 줄였다.",
+    "test": "tests/frontend/site_map/load-map.test.ts::주소의 값대로 칸을 채우고 지도를 부른다 (%s)"
+  },
+  "templates/measurement/map_view.html#3:applyMapCommonParams": {
+    "why": "AS 지도가 아닐 때를 먼저 끝내 깊이를 줄였다. 주소에 적는 값과 차례는 같다.",
+    "test": "tests/frontend/site_map/load-map.test.ts::주소의 값대로 칸을 채우고 지도를 부른다 (%s)"
+  },
+  "templates/measurement/map_view.html#3:updateHeaderTitle": {
+    "why": "값 넷을 객체 하나로 받고, 상태 이름표는 목록과 함께 쓰는 state 의 것을 읽는다. 옛것은 담당자와 상태 같은 값을 그대로 넣었는데 새것은 모두 글자로만 보이게 한다.",
+    "test": "tests/frontend/site_map/load-map.test.ts::주소의 값대로 칸을 채우고 지도를 부른다 (%s)"
+  },
+  "templates/measurement/map_view.html#3:updateTruncateNotice": {
+    "why": "한 번 쓰는 이름을 없앴다. 보이고 숨기는 조건은 같다.",
+    "test": "tests/frontend/site_map/load-map.test.ts::AS 지도는 잘린 것과 가능시간을 적지 않은 건수를 알린다 (서버 지도 %s)"
+  },
+  "templates/measurement/map_view.html#3:updateAvailUnknownNote": {
+    "why": "값을 꺼내는 줄을 줄이고 이어 붙인 글을 한 줄 글로 바꿨다.",
+    "test": "tests/frontend/site_map/load-map.test.ts::AS 지도는 잘린 것과 가능시간을 적지 않은 건수를 알린다 (서버 지도 %s)"
+  },
+  "templates/measurement/map_view.html#3:showLoading": {
+    "why": "칸 찾기를 part 로 바꿨다.",
+    "test": "tests/frontend/site_map/load-map.test.ts::주소의 값대로 칸을 채우고 지도를 부른다 (%s)"
+  },
+  "templates/measurement/map_view.html#3:hideLoading": {
+    "why": "칸 찾기를 part 로 바꿨다.",
+    "test": "tests/frontend/site_map/load-map.test.ts::주소의 값대로 칸을 채우고 지도를 부른다 (%s)"
+  },
+  "templates/measurement/map_view.html#3:showError": {
+    "why": "서버가 준 오류 글을 글자로만 보이게 하고, 다시 시도 단추를 onclick 대신 표시로 받는다.",
+    "test": "tests/frontend/site_map/load-map.test.ts::오류 글에 든 태그는 글자로 보인다"
+  },
+  "templates/measurement/map_view.html#3:geocodePollDelayMs": {
+    "why": "차례 계산을 한 줄로 줄였다. 기다리는 시간은 같다.",
+    "test": "tests/frontend/site_map/load-map.test.ts::간격을 넓혀 가며 다시 받고, 끝까지 못 찾으면 알린다"
+  },
+  "templates/measurement/map_view.html#3:geocodePollProgressText": {
+    "why": "이어 붙인 글을 한 줄 글로 바꿨다.",
+    "test": "tests/frontend/site_map/load-map.test.ts::간격을 넓혀 가며 다시 받고, 끝까지 못 찾으면 알린다"
+  },
+  "templates/measurement/map_view.html#3:clearGeocodePoll": {
+    "why": "시계를 멈추고 세던 값을 비우는 일을 stopCounting 으로 묶었다. 배너를 치우는 것은 같다.",
+    "test": "tests/frontend/site_map/load-map.test.ts::배너를 닫으면 그만둔다"
+  },
+  "templates/measurement/map_view.html#3:geocodePollFailed": {
+    "why": "시계를 멈추고 세던 값을 비우는 일을 stopCounting 으로 묶었다. 알리는 글은 같다.",
+    "test": "tests/frontend/site_map/load-map.test.ts::간격을 넓혀 가며 다시 받고, 끝까지 못 찾으면 알린다"
+  },
+  "templates/measurement/map_view.html#3:applyOrdersAndPoll": {
+    "why": "함께 쓰는 주문 목록을 setCurrentOrders 로 바꾸고, 다시 부를 시각을 정하는 일은 checkAgainLater 로 뺐다.",
+    "test": "tests/frontend/site_map/load-map.test.ts::간격을 넓혀 가며 다시 받고, 끝까지 못 찾으면 알린다"
+  },
+  "templates/measurement/map_view.html#3:cleanupMapOverlays": {
+    "why": "틀 안의 문서를 한 번에 꺼내 깊이를 줄였다. 치우는 것과 치우는 시각은 같다.",
+    "test": "tests/frontend/site_map/load-map.test.ts::서버가 만든 지도에서 색 설명과 작은 지도를 치운다"
+  },
+  "templates/measurement/map_view.html#3:loadMap": {
+    "why": "칸 읽기는 readFilters, 다시 확인하는 회차는 refreshOrders 와 continueGeocodePoll 로 나눴다. 요청의 차례와 값은 같다.",
+    "test": "tests/frontend/site_map/load-map.test.ts::새로 찾은 것이 있는 회차는 횟수로 세지 않는다"
+  },
+  "templates/measurement/map_view.html#3:loadMapKakao": {
+    "why": "then 을 이어 쓰던 것을 await 로 풀고, 주소 만들기 · 받기 · 그리기를 나눴다. 옛것처럼 미리 보낸 요청은 한 번만 쓴다.",
+    "test": "tests/frontend/site_map/load-map.test.ts::미리 보낸 요청이 같은 주소면 그 답을 한 번만 쓴다"
+  },
+  "templates/measurement/map_view.html#3:loadMapFolium": {
+    "why": "then 을 이어 쓰던 것을 await 로 풀고 실패를 알리는 일을 카카오 쪽과 함께 쓴다.",
+    "test": "tests/frontend/site_map/load-map.test.ts::까닭과 다시 시도 단추를 보이고 목록을 비운다 (%s)"
+  },
+  "templates/measurement/map_view.html#3:closeMap": {
+    "why": "창 닫기를 감싸던 try 를 없앴다. 돌아가는 주소는 같다.",
+    "test": "tests/frontend/site_map/load-map.test.ts::닫으면 지도를 연 화면으로 간다 (%s)"
+  },
+  "templates/measurement/map_view.html#3:warmMapContentEl": {
+    "why": "파일을 읽을 때 하던 카카오 준비를 화면을 시작할 때 openFirstMap 이 한다.",
+    "test": "tests/frontend/site_map/load-map.test.ts::주소의 값대로 칸을 채우고 지도를 부른다 (%s)"
+  },
+  "templates/measurement/map_view.html#3:warmKakaoKey": {
+    "why": "파일을 읽을 때 하던 카카오 준비를 화면을 시작할 때 openFirstMap 이 한다.",
+    "test": "tests/frontend/site_map/load-map.test.ts::주소의 값대로 칸을 채우고 지도를 부른다 (%s)"
+  },
+  "templates/measurement/map_view.html#3:managerInput": {
+    "why": "파일을 읽을 때 달던 손짓을 화면을 시작할 때 startControls 가 단다.",
+    "test": "tests/frontend/site_map/load-map.test.ts::칸을 바꾸면 다시 받고, 다른 날짜에는 출고 번호를 보내지 않는다"
+  },
+  "templates/measurement/map_view.html#3:searchInput": {
+    "why": "파일을 읽을 때 달던 손짓을 화면을 시작할 때 startControls 가 단다.",
+    "test": "tests/frontend/site_map/load-map.test.ts::칸을 바꾸면 다시 받고, 다른 날짜에는 출고 번호를 보내지 않는다"
+  },
+  "templates/measurement/map_view.html#3:asVisitValueHtml": {
+    "why": "글을 이어 붙이던 것을 html 틀로 바꿔 넣는 값이 저절로 막힌다. 보이는 글은 같다.",
+    "test": "tests/frontend/site_map/order-list.test.ts::AS 카드에 방문일까지 남은 날을 적는다"
+  },
+  "templates/measurement/map_view.html#3:asOrderRowsHtml": {
+    "why": "글을 이어 붙이던 것을 html 틀로 바꿨다. 줄과 차례는 같다.",
+    "test": "tests/frontend/site_map/order-list.test.ts::카드가 옛 화면과 같다 (%s)"
+  },
+  "templates/measurement/map_view.html#3:updateOrderList": {
+    "why": "한 함수에 있던 카드 그리기를 cardHtml · orderRowsHtml · headerRightHtml 로 나누고, onclick 대신 data-map-action 으로 누르기를 받는다.",
+    "test": "tests/frontend/site_map/order-list.test.ts::카드가 옛 화면과 같다 (%s)"
+  },
+  "templates/measurement/map_view.html#3:selectOrder": {
+    "why": "지도 모듈의 값을 불러 쓰고, 상세 열기는 휴대폰 화면과 함께 쓰는 loadOrderDetail 로 부른다.",
+    "test": "tests/frontend/site_map/order-list.test.ts::카드를 누르면 표시하고 상세를 연다"
+  },
+  "templates/measurement/map_view.html#3:getStatusText": {
+    "why": "상태 이름표를 state.ts 의 STATUS_NAMES 로 옮겨 머리글과 함께 쓴다.",
+    "test": "tests/frontend/site_map/order-list.test.ts::카드에 주문 내용을 글자 그대로 적는다"
+  },
+  "templates/measurement/map_view.html#3:toggleAsCardChart": {
+    "why": "타입을 붙이고 작은 글은 html 틀로 만든다. 펼치고 접는 차례와 적는 글은 같다.",
+    "test": "tests/frontend/site_map/order-list.test.ts::카드 아래에 펼치고, 안을 눌러도 접히지 않고, 다시 누르면 접는다"
+  },
+  "templates/measurement/map_view.html#3:loadOrderDetail": {
+    "why": "상세 그리기를 detailHtml 과 작은 함수로 나눴다. 요청 두 개와 보이는 글은 같다.",
+    "test": "tests/frontend/site_map/order-list.test.ts::옛 화면과 같다: %s"
+  },
+  "templates/measurement/map_view.html#3:closeOrderDetail": {
+    "why": "고른 주문 번호를 state.ts 의 함수로 지운다.",
+    "test": "tests/frontend/site_map/order-list.test.ts::닫기 단추를 누르면 상세를 닫고 고른 표시를 지운다"
+  },
+  "templates/measurement/map_view.html#3:closeMapManagerDropdown": {
+    "why": "열린 목록을 묶음 값으로 들고 있지 않고 닫는 함수 하나로 들고 있다.",
+    "test": "tests/frontend/site_map/order-edit.test.ts::목록 바깥을 누르면 목록만 닫고 입력 칸으로 돌아간다"
+  },
+  "templates/measurement/map_view.html#3:bindMapManagerActionButton": {
+    "why": "타입만 붙였다. 손가락으로 누른 뒤 따라오는 click 은 그대로 한 번 건너뛴다.",
+    "test": "tests/frontend/site_map/order-edit.test.ts::단추를 손가락으로 눌러도 한 번만 저장한다 (%s)"
+  },
+  "templates/measurement/map_view.html#3:applyMapManagerValue": {
+    "why": "주문 목록을 state.ts 의 함수로 바꾼다.",
+    "test": "tests/frontend/site_map/order-edit.test.ts::상세가 열린 주문이면 상세도 다시 받는다"
+  },
+  "templates/measurement/map_view.html#3:openMapManagerEdit": {
+    "why": "입력 칸과 단추 만들기를 makeEditor · makeInput · makeButton 으로 나눴다.",
+    "test": "tests/frontend/site_map/order-edit.test.ts::이름 자리에 입력 칸을 열고 Esc 로 되돌린다 (%j)"
+  },
+  "templates/measurement/map_view.html#3:closeMapManagerEdit": {
+    "why": "타입을 붙이고 없는 칸을 건너뛰는 줄을 짧게 썼다.",
+    "test": "tests/frontend/site_map/order-edit.test.ts::이름 자리에 입력 칸을 열고 Esc 로 되돌린다 (%j)"
+  },
+  "templates/measurement/map_view.html#3:showMapManagerDropdown": {
+    "why": "자리 잡기와 이름 줄 만들기를 placeDropdown · makeDropdownItem 으로 나눴다.",
+    "test": "tests/frontend/site_map/order-edit.test.ts::목록에서 고른 이름을 저장한다"
+  },
+  "templates/measurement/map_view.html#3:serverErrorText": {
+    "why": "답이 없을 때(status 0)의 글은 부르는 곳이 없어 뺐다. 까닭이 묶음으로 오면 그 안의 글을 읽는다.",
+    "test": "tests/frontend/site_map/order-edit.test.ts::저장하지 못하면 까닭을 알린다: %s"
+  },
+  "templates/measurement/map_view.html#3:saveMapManager": {
+    "why": "shell 의 postData 로 보내고 async 로 썼다. 보내는 값과 알림 글은 같다.",
+    "test": "tests/frontend/site_map/order-edit.test.ts::엔터로 저장하고 목록의 이름을 바꾸고 지도를 다시 받는다"
+  },
+  "templates/measurement/map_view.html#3:openAddressEdit": {
+    "why": "지금 주소를 인자로 받지 않고 주문 목록에서 찾는다. 빨간 칸과 회색 칸을 고르는 일은 같다.",
+    "test": "tests/frontend/site_map/order-edit.test.ts::창을 열고 지금 주소로 찾는다 (%i번째 주문)"
+  },
+  "templates/measurement/map_view.html#3:doMapAddressSearch": {
+    "why": "결과 줄 만들기를 따로 나눴다. 요청 값과 적는 글은 같다.",
+    "test": "tests/frontend/site_map/order-edit.test.ts::찾지 못하면 창에 적는다: %s"
+  },
+  "templates/measurement/map_view.html#3:applyAddressEdit": {
+    "why": "보내기와 저장 뒤 할 일을 saveAddress · showSaved 로 나눴다. 묻고 저장하고 알리는 차례는 같다.",
+    "test": "tests/frontend/site_map/order-edit.test.ts::찾은 주소를 고르고 상세주소를 붙여 저장한다"
+  },
+  "templates/measurement/map_view.html#3:escapeHtml": {
+    "why": "shell 의 html 틀이 넣는 값을 막아 주어 없앴다.",
+    "test": "tests/frontend/site_map/order-list.test.ts::카드에 주문 내용을 글자 그대로 적는다"
+  },
+  "templates/measurement/map_view.html#3:escapeForJsString": {
+    "why": "onclick 글에 주소를 넣지 않게 되어 없앴다.",
+    "test": "tests/frontend/site_map/order-edit.test.ts::창을 열고 지금 주소로 찾는다 (%i번째 주문)"
+  },
+  "templates/measurement/map_view.html#3:_mapManagerList": {
+    "why": "manager-edit.ts 안의 managerNames 로 이름을 바꾸고 setMapManagers 로 채운다.",
+    "test": "tests/frontend/site_map/order-edit.test.ts::목록에서 고른 이름을 저장한다"
+  },
+  "templates/measurement/map_view.html#3:_mapManagerLoaded": {
+    "why": "적기만 하고 읽는 곳이 없어 없앴다.",
+    "test": "tests/frontend/site_map/order-edit.test.ts::목록에서 고른 이름을 저장한다"
+  },
+  "templates/measurement/map_view.html#3:_activeMapManagerDropdown": {
+    "why": "닫는 함수를 담는 closeOpenDropdown 으로 바꿨다.",
+    "test": "tests/frontend/site_map/order-edit.test.ts::목록 바깥을 누르면 목록만 닫고 입력 칸으로 돌아간다"
+  },
+  "templates/measurement/map_view.html#3:addressSearchModal": {
+    "why": "창을 변수에 들고 있지 않고 shell 의 showModal · hideModal 을 쓴다.",
+    "test": "tests/frontend/site_map/order-edit.test.ts::찾은 주소를 고르고 상세주소를 붙여 저장한다"
+  }
+}

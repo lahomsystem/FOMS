@@ -1,19 +1,8 @@
 {
  "moves": {
-  "frontend/site_map/page/x.ts": {
+  "frontend/site_map/page/filters.ts": {
+   "about": "지도 위쪽의 날짜 · 상태 · 담당자 · 검색 칸과 AS · 출고 지도의 거르기 단추를 다룬다.",
    "from": [
-    "templates/measurement/map_view.html#3:currentOrders",
-    "templates/measurement/map_view.html#3:selectedOrderId",
-    "templates/measurement/map_view.html#3:geocodePollTimeoutId",
-    "templates/measurement/map_view.html#3:geocodePollRetries",
-    "templates/measurement/map_view.html#3:GEOCODE_POLL_INTERVALS_MS",
-    "templates/measurement/map_view.html#3:GEOCODE_POLL_MAX_RETRIES",
-    "templates/measurement/map_view.html#3:geocodePollRounds",
-    "templates/measurement/map_view.html#3:geocodePollStartedAt",
-    "templates/measurement/map_view.html#3:GEOCODE_POLL_MAX_ROUNDS",
-    "templates/measurement/map_view.html#3:GEOCODE_POLL_MAX_ELAPSED_MS",
-    "templates/measurement/map_view.html#3:geocodePollDelayMs",
-    "templates/measurement/map_view.html#3:geocodePollProgressText",
     "templates/measurement/map_view.html#3:configureStatusFilter",
     "templates/measurement/map_view.html#3:localDateIso",
     "templates/measurement/map_view.html#3:urlParams",
@@ -29,8 +18,6 @@
     "templates/measurement/map_view.html#3:applyShipMarks",
     "templates/measurement/map_view.html#3:initialBucket",
     "templates/measurement/map_view.html#3:asDetailHandler",
-    "templates/measurement/map_view.html#3:updateTruncateNotice",
-    "templates/measurement/map_view.html#3:updateAvailUnknownNote",
     "templates/measurement/map_view.html#3:statusFilterGroup",
     "templates/measurement/map_view.html#3:dateFilterGroup",
     "templates/measurement/map_view.html#3:asBucketGroup",
@@ -38,33 +25,75 @@
     "templates/measurement/map_view.html#3:AS_FILTER_IDS",
     "templates/measurement/map_view.html#3:syncAsFilterChips",
     "templates/measurement/map_view.html#3:resetMapFilters",
-    "templates/measurement/map_view.html#3:_mapManagerList",
-    "templates/measurement/map_view.html#3:_mapManagerLoaded",
-    "templates/measurement/map_view.html#3:_activeMapManagerDropdown",
     "templates/measurement/map_view.html#3:currentAsBucket",
     "templates/measurement/map_view.html#3:applyMapCommonParams",
+    "templates/measurement/map_view.html#3:updateHeaderTitle"
+   ]
+  },
+  "frontend/site_map/page/notices.ts": {
+   "about": "불러오는 중 · 오류 · 잘린 건수 안내를 보여 준다.",
+   "from": [
+    "templates/measurement/map_view.html#3:updateTruncateNotice",
+    "templates/measurement/map_view.html#3:updateAvailUnknownNote",
     "templates/measurement/map_view.html#3:showLoading",
     "templates/measurement/map_view.html#3:hideLoading",
-    "templates/measurement/map_view.html#3:showError",
-    "templates/measurement/map_view.html#3:cleanupMapOverlays",
+    "templates/measurement/map_view.html#3:showError"
+   ]
+  },
+  "frontend/site_map/page/geocode-poll.ts": {
+   "about": "좌표를 찾는 중인 주문이 있으면 잠시 뒤 지도를 다시 부른다.",
+   "from": [
+    "templates/measurement/map_view.html#3:geocodePollTimeoutId",
+    "templates/measurement/map_view.html#3:geocodePollRetries",
+    "templates/measurement/map_view.html#3:GEOCODE_POLL_INTERVALS_MS",
+    "templates/measurement/map_view.html#3:GEOCODE_POLL_MAX_RETRIES",
+    "templates/measurement/map_view.html#3:geocodePollRounds",
+    "templates/measurement/map_view.html#3:geocodePollStartedAt",
+    "templates/measurement/map_view.html#3:GEOCODE_POLL_MAX_ROUNDS",
+    "templates/measurement/map_view.html#3:GEOCODE_POLL_MAX_ELAPSED_MS",
+    "templates/measurement/map_view.html#3:geocodePollDelayMs",
+    "templates/measurement/map_view.html#3:geocodePollProgressText",
     "templates/measurement/map_view.html#3:clearGeocodePoll",
     "templates/measurement/map_view.html#3:geocodePollFailed",
+    "templates/measurement/map_view.html#3:applyOrdersAndPoll"
+   ]
+  },
+  "frontend/site_map/page/load-map.ts": {
+   "about": "주문을 받아 지도와 목록을 그린다. 카카오 지도가 안 되면 서버가 만든 지도를 쓴다.",
+   "from": [
+    "templates/measurement/map_view.html#3:cleanupMapOverlays",
     "templates/measurement/map_view.html#3:loadMap",
-    "templates/measurement/map_view.html#3:applyOrdersAndPoll",
     "templates/measurement/map_view.html#3:loadMapKakao",
     "templates/measurement/map_view.html#3:loadMapFolium",
-    "templates/measurement/map_view.html#3:updateHeaderTitle",
+    "templates/measurement/map_view.html#3:closeMap"
+   ]
+  },
+  "frontend/site_map/page/order-list.ts": {
+   "about": "오른쪽 주문 목록을 그리고 고른 주문을 표시한다.",
+   "from": [
     "templates/measurement/map_view.html#3:asVisitValueHtml",
     "templates/measurement/map_view.html#3:asOrderRowsHtml",
     "templates/measurement/map_view.html#3:updateOrderList",
     "templates/measurement/map_view.html#3:selectOrder",
-    "templates/measurement/map_view.html#3:toggleAsCardChart",
-    "templates/measurement/map_view.html#3:loadOrderDetail",
-    "templates/measurement/map_view.html#3:closeOrderDetail",
-    "templates/measurement/map_view.html#3:closeMap",
     "templates/measurement/map_view.html#3:getStatusText",
     "templates/measurement/map_view.html#3:escapeHtml",
-    "templates/measurement/map_view.html#3:escapeForJsString",
+    "templates/measurement/map_view.html#3:escapeForJsString"
+   ]
+  },
+  "frontend/site_map/page/order-detail.ts": {
+   "about": "고른 주문의 상세 칸을 채우고 닫는다.",
+   "from": [
+    "templates/measurement/map_view.html#3:toggleAsCardChart",
+    "templates/measurement/map_view.html#3:loadOrderDetail",
+    "templates/measurement/map_view.html#3:closeOrderDetail"
+   ]
+  },
+  "frontend/site_map/page/manager-edit.ts": {
+   "about": "목록과 상세에서 담당자를 바꾼다.",
+   "from": [
+    "templates/measurement/map_view.html#3:_mapManagerList",
+    "templates/measurement/map_view.html#3:_mapManagerLoaded",
+    "templates/measurement/map_view.html#3:_activeMapManagerDropdown",
     "templates/measurement/map_view.html#3:closeMapManagerDropdown",
     "templates/measurement/map_view.html#3:bindMapManagerActionButton",
     "templates/measurement/map_view.html#3:applyMapManagerValue",
@@ -72,12 +101,24 @@
     "templates/measurement/map_view.html#3:closeMapManagerEdit",
     "templates/measurement/map_view.html#3:showMapManagerDropdown",
     "templates/measurement/map_view.html#3:serverErrorText",
-    "templates/measurement/map_view.html#3:saveMapManager",
+    "templates/measurement/map_view.html#3:saveMapManager"
+   ]
+  },
+  "frontend/site_map/page/address-edit.ts": {
+   "about": "주소를 찾아 바꾸고 지도를 다시 그린다.",
+   "from": [
     "templates/measurement/map_view.html#3:addressSearchModal",
     "templates/measurement/map_view.html#3:selectedModalAddress",
     "templates/measurement/map_view.html#3:openAddressEdit",
     "templates/measurement/map_view.html#3:doMapAddressSearch",
     "templates/measurement/map_view.html#3:applyAddressEdit"
+   ]
+  },
+  "frontend/site_map/page/state.ts": {
+   "about": "지도 화면이 함께 쓰는 값. 지금 보이는 주문과 고른 주문을 기억한다.",
+   "from": [
+    "templates/measurement/map_view.html#3:currentOrders",
+    "templates/measurement/map_view.html#3:selectedOrderId"
    ]
   }
  }

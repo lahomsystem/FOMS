@@ -8,6 +8,7 @@ import { startPeriod } from './board/period';
 import { startPhotoViewer } from './board/photo-viewer';
 import { startSalesDelivery } from './board/sales-delivery';
 import { initMeasurementImageExport } from './export/run';
+import { startGlance } from './glance/start';
 
 function start(root: HTMLElement): void {
   const leaving = new AbortController();
@@ -17,6 +18,7 @@ function start(root: HTMLElement): void {
   initMeasurementMobile();
   startColumns(leaving.signal);
   initMeasurementImageExport();
+  startGlance(leaving.signal);
   startSalesDelivery(leaving.signal);
   startPhotoViewer(root);
   startPeriod(root);

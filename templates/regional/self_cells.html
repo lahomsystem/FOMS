@@ -1,0 +1,102 @@
+{# 자가실측 주문판의 네 표가 함께 쓰는 칸. #}
+{% from 'partials/shared/status_select_options.html' import assignable_status_options with context %}
+
+{% macro memo_head(section) %}
+<div class="d-flex align-items-center justify-content-between">
+    <span>메모</span>
+    <button type="button" class="btn btn-sm memo-toggle-btn" data-section="{{ section }}" title="메모 1줄/전체 토글">
+        <i class="fas fa-minus"></i>
+    </button>
+</div>
+{% endmacro %}
+
+{# 번호부터 제품까지. 네 표가 모두 이 다섯 칸으로 시작한다. #}
+{% macro first_cells(order) %}
+<td>{{ order.id }}</td>
+<td>
+    <textarea class="form-control form-control-sm auto-resize-textarea self-measurement-memo self-text"
+              rows="1"
+              placeholder="메모 입력..."
+              data-order-id="{{ order.id }}">{{ order.regional_memo or '' }}</textarea>
+</td>
+<td>
+    <div class="d-flex align-items-center gap-2">
+        <div>
+            <div>
+                {{ order.customer_name }}
+                <span class="badge bg-info text-white ms-1" title="자가실측"><i class="fas fa-ruler-combined"></i> 자가실측</span>
+            </div>
+            <small class="text-muted">{{ order.phone }}</small>
+        </div>
+        {% if order.blueprint_image_url %}
+        <button class="btn btn-sm btn-outline-info" data-regional-blueprint="{{ order.id }}" title="도면 보기">
+            <i class="fas fa-drafting-compass"></i> 도면
+        </button>
+        {% endif %}
+    </div>
+</td>
+<td class="text-truncate self-address" title="{{ order.address }}">
+    {{ order.address }}
+</td>
+<td class="text-truncate self-product" title="{{ order.product }}">
+    {{ order.product }}
+</td>
+{% endmacro %}
+
+{% macro status_select(order) %}
+<select class="form-select form-select-sm inline-edit status-dropdown"
+        data-order-id="{{ order.id }}"
+        data-field="status">
+    {{ assignable_status_options(SELF_BOARD_STATUS, order.status) }}
+</select>
+{% endmacro %}
+
+{% macro step_check(order, section, field, name, number, label) %}
+<div class="form-check">
+    <input class="form-check-input self-measurement-checkbox"
+           type="checkbox"
+           data-order-id="{{ order.id }}"
+           data-field="{{ field }}"
+           data-label="{{ label }}"
+           id="{{ name }}_{{ section }}_{{ order.id }}"
+           {% if order[field] %}checked{% endif %}>
+    <label class="form-check-label small" for="{{ name }}_{{ section }}_{{ order.id }}">
+        {{ number }}. {{ label }}
+    </label>
+</div>
+{% endmacro %}
+
+{% macro step_done(text) %}
+<div class="d-flex align-items-center">
+    <i class="fas fa-check-circle text-success me-2"></i>
+    <small class="text-muted">{{ text }}</small>
+</div>
+{% endmacro %}
+
+{% macro date_cell(order, field) %}
+<td>
+    <input type="date" class="form-control form-control-sm editable-date self-date"
+           value="{{ order[field] or '' }}"
+           data-order-id="{{ order.id }}"
+           data-field="{{ field }}">
+</td>
+{% endmacro %}
+
+{% macro manager_cell(order) %}
+<td>
+    <textarea class="form-control form-control-sm auto-resize-textarea self-text"
+              rows="1"
+              placeholder="담당자 입력..."
+              data-order-id="{{ order.id }}"
+              data-field="manager_name">{{ (order|manager_label) or '' }}</textarea>
+</td>
+{% endmacro %}
+
+{% macro edit_cell(order, tone) %}
+<td>
+    <a href="{{ url_for('order_edit.edit_order', order_id=order.id, return_to='self_measurement_dashboard') }}"
+       class="btn btn-sm btn-outline-{{ tone }}" title="수정">
+        <i class="fas fa-edit"></i>
+    </a>
+</td>
+{% endmacro %}

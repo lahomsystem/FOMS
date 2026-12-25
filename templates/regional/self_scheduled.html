@@ -1,0 +1,69 @@
+{# 설치 날을 기다리는 자가실측 주문. #}
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card shadow border-left-scheduled">
+                <div class="card-header py-3 d-flex justify-content-between align-items-center header-scheduled">
+                    <h6 class="m-0 font-weight-bold">
+                        <i class="fas fa-calendar-check me-2"></i>설치예정인 자가실측 ({{ scheduled_orders|length }}건)
+                    </h6>
+                    <div class="d-flex gap-2">
+                        <a href="/?is_self_measurement=true" class="btn btn-sm btn-light">
+                            <i class="fas fa-list"></i> 목록으로
+                        </a>
+                    </div>
+                </div>
+                <div class="card-body">
+                    {% if scheduled_orders %}
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-hover">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="self-w-60">번호</th>
+                                    <th class="self-w-120">{{ memo_head('scheduled') }}</th>
+                                    <th class="self-w-120">고객명</th>
+                                    <th class="self-w-200">주소</th>
+                                    <th class="self-w-200">제품</th>
+                                    <th class="self-w-100">상태</th>
+                                    <th class="self-w-180">진행 단계 체크리스트</th>
+                                    <th class="self-w-90">설치일</th>
+                                    <th class="self-w-120">담당자</th>
+                                    <th class="self-w-80">작업</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for order in scheduled_orders %}
+                                <tr data-order-id="{{ order.id }}" class="self-measurement-row">
+                                    {{ first_cells(order) }}
+                                    <td>
+                                        {{ status_select(order) }}
+                                        {{ complete_order_control(order.id, order.status, complete_ctas.get(order.id)) }}
+                                        {{ drawing_transfer_control(order.id, drawing_ctas.get(order.id)) }}
+                                        {{ drawing_workbench_link(order.id, drawing_workbench_ids) }}
+                                    </td>
+                                    <td>
+                                        <div class="d-flex flex-column self-steps">
+                                            {{ step_check(order, 'scheduled', 'measurement_completed', 'measurement', 0, '실측완료') }}
+                                            {{ step_check(order, 'scheduled', 'regional_sales_order_upload', 'sales_order', 1, '영업발주 업로드') }}
+                                            {{ step_check(order, 'scheduled', 'regional_blueprint_sent', 'blueprint', 2, '도면 발송') }}
+                                            {{ step_check(order, 'scheduled', 'regional_order_upload', 'order_upload', 3, '발주 업로드') }}
+                                        </div>
+                                    </td>
+                                    {{ date_cell(order, 'scheduled_date') }}
+                                    {{ manager_cell(order) }}
+                                    {{ edit_cell(order, 'warning') }}
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="text-center py-4">
+                        <i class="fas fa-calendar-check text-warning fa-3x mb-3"></i>
+                        <h5 class="text-muted">설치예정인 자가실측 주문이 없습니다!</h5>
+                        <p class="text-muted">모든 체크리스트가 완료된 주문이 여기에 표시됩니다.</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>

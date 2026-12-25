@@ -1,4 +1,4 @@
 {
   "screens": { "regional": "main.ts", "regional-self": "self/main.ts" },
-  "styles": { "regional.css": "main.css" }
+  "styles": { "regional.css": "main.css", "regional-self.css": "self/main.css" }
 }
