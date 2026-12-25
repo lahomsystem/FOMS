@@ -8,6 +8,7 @@ beforeEach(() => { vi.useFakeTimers(); });
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 /** 공용 머리의 소켓. `push` 로 알림을 보낸다. */
@@ -21,13 +22,14 @@ function openSocket() {
   return { push: (note: object) => listeners.forEach(([name, listener]) => { if (name === 'erp_notification') listener(note); }) };
 }
 
-/** 공용 머리의 종. 듣기 시작하면 지금 숫자를 바로 알려 주고, 그만 듣는 함수를 돌려준다. */
-function hangBell() {
+/** 공용 머리의 종. 듣기 시작하면 지금 숫자를 바로 알려 주고, 그만 듣는 함수를 돌려준다. 문서를 읽는 중이면 아직 숫자를 받기 전이다. */
+function hangBell({ count = 0, readyState = 'interactive' as DocumentReadyState } = {}) {
+  vi.spyOn(document, 'readyState', 'get').mockReturnValue(readyState);
   const listeners = new Map<unknown, (count: number) => void>();
   vi.stubGlobal('FOMSNotificationBadge', {
     subscribe(key: unknown, listener: (count: number) => void) {
       listeners.set(key, listener);
-      listener(0);
+      listener(count);
       return () => { listeners.delete(key); };
     },
   });
@@ -126,4 +128,28 @@ it('소켓을 기다리다가 화면을 떠나면 더 기다리지 않는다', (
   vi.advanceTimersByTime(30_000);
   socket.push({});
   expect(listener).not.toHaveBeenCalled();
+});
+
+it.each([
+  ['안 읽은 알림이 있을 때', 3],
+  ['안 읽은 알림이 없을 때', 0],
+])('셸이 갈아 끼운 화면에서도 첫 새 알림을 듣는다: %s', (_when, count) => {
+  const bell = hangBell({ count, readyState: 'complete' });
+  const listener = vi.fn();
+  onBadge(listener);
+  expect(listener).not.toHaveBeenCalled();
+
+  bell.ring(count + 1);
+
+  expect(listener.mock.calls).toEqual([[count + 1]]);
+});
+
+it('문서를 읽는 중이라도 종이 이미 숫자를 받았으면 다음 알림부터 듣는다', () => {
+  const bell = hangBell({ count: 3 });
+  const listener = vi.fn();
+  onBadge(listener);
+
+  bell.ring(4);
+
+  expect(listener.mock.calls).toEqual([[4]]);
 });
