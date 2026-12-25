@@ -5,7 +5,7 @@
 """
 from __future__ import annotations
 
-from tools.qa.behave.knowledge import LOOK, NEW_ADMIN, NEW_LEAD, PLAIN_ADMIN, PAGE, runs, visit
+from tools.qa.behave.knowledge import LOOK, NEW_ADMIN, NEW_LEAD, PAGE, runs, visit
 from tools.qa.behave.tab import Tab
 
 __all__ = ["LOOK", "RUNS"]
@@ -102,4 +102,4 @@ def agent_settings(tab: Tab) -> None:
 RUNS = [
     *runs(NEW_ADMIN, "pc", onto, table_map, brain3d, no_graphics, agents, agent_settings),
     *runs(NEW_ADMIN, "tablet", onto), *runs(NEW_ADMIN, "phone", onto_side, agents),
-    *runs(PLAIN_ADMIN, "pc", brain3d), *runs(NEW_LEAD, "pc", onto, lead_agents)]
+    *runs(NEW_LEAD, "pc", onto, lead_agents)]

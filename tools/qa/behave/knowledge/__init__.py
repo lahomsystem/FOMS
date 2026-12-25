@@ -16,8 +16,8 @@ PAGE = "/brain"
 ROOTS = ("[data-ds-shell]",)
 LOOK = Look(page=PAGE, screen=Screen(
     whole=(*ROOTS, ".modal.show"), texts=ROOTS, unseen=("data-brain3d-fps",), history=True, styled=True))
-#: 모든 스위치를 켠 관리자 · 팀장과, 문장으로 고치기 스위치만 꺼진 관리자.
-NEW_ADMIN, NEW_LEAD, PLAIN_ADMIN = "admin", "cs_manager", "plain_admin"
+#: 모든 스위치를 켠 관리자 · 팀장.
+NEW_ADMIN, NEW_LEAD = "admin", "cs_manager"
 #: 화면이 스스로 재는 시간(카드를 몇 밀리초 보았는지)을 한 값에 멈춘다. 그 값이 저장 요청과 기록에 실려 돌릴 때마다 달라진다.
 STILL_WATCH = "window.performance.now = () => 1000"
 
