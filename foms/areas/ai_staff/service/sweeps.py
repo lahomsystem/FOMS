@@ -83,7 +83,7 @@ class Candidate:
     order: Any
     params: dict[str, Any]
     reason: str
-    scope: Optional[str] = None  # 넣을 값이 없는 규칙의 상황(겹침 열쇠 — 원장 F-08). 바뀌면 거절 뒤에도 다시 제안된다.
+    scope: Optional[str] = None  # 넣을 값이 없는 규칙의 상황(겹침 열쇠). 바뀌면 거절 뒤에도 다시 제안된다.
 
 
 @dataclass(frozen=True)

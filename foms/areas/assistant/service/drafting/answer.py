@@ -23,7 +23,7 @@ def needs_human(quote: Any) -> bool:
 def quote_and_answer(ctx: DraftPass, row: CsAgentTurn, request: DraftRequest, lines: Sequence[ChatLine],
                      medium: Optional[str]) -> tuple[Any, Optional[DraftResult]]:
     """견적 계산을 넣고 재료 칸을 붙여 두뇌를 부른다 — (견적, 답). 사람에게 넘길 견적이면 두뇌를 부르지 않아 답이 ``None``."""
-    quote = ctx.quote(row, request, lines)  # 견적 계산 넣기(C10-6) — 끔 · 견적 말 없음이면 None(예전 그대로)
+    quote = ctx.quote(row, request, lines)  # 견적 계산 넣기 — 끔 · 견적 말 없음이면 None(예전 그대로)
     if needs_human(quote):
         return quote, None
     request = ctx.with_photos(row, quote.apply(request) if quote else request, lines)  # 손님 사진(17.11.1)

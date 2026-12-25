@@ -53,7 +53,7 @@ OUTCOME_COPIED, OUTCOME_DISCARDED = "copied", "discarded"  # 복사(학습 무�
 #: 끝난 꼴 — 마이그레이션 ``csagent_03`` · 모델 검사 제약과 같은 순서 · 글자(시험이 맞춘다).
 OUTCOMES: tuple[str, ...] = (OUTCOME_AS_IS, OUTCOME_EDITED, OUTCOME_DIRECT, OUTCOME_COPIED, OUTCOME_DISCARDED)
 
-#: 고친 까닭(틀린 사실 · 약속 · 말투 · 빠짐 · 기타) — 2주차 [수정하기] 화면(C10-3)이 채운다.
+#: 고친 까닭(틀린 사실 · 약속 · 말투 · 빠짐 · 기타) — 2주차 [수정하기] 화면이 채운다.
 EDIT_REASONS: tuple[str, ...] = ("wrong_fact", "promise", "tone", "missing", "other")
 
 #: 다음 초안 재료가 되는 끝난 꼴 — 복사 · 버림은 빼고, 시험용 떼어 둔 줄도 뺀다.
@@ -66,14 +66,14 @@ REPLY_STATES: tuple[str, ...] = (STATE_POSTED, STATE_STORED, STATE_SKIPPED, STAT
 #: 가린 직원 답 ↔ 가린 AI 초안 글자 비슷함(0~1)이 이 이상이면 '복사' — 끝 인사 · 문장 부호만 바꾼 복사.
 COPY_SIMILARITY = 0.9
 
-#: 이 이상(복사 아래)이면 '고침' — 메모를 복사해 한 문장 더하거나 한 덩어리 뺀 답(검수 R14-5 의 0.86 · 0.89 꼴).
+#: 이 이상(복사 아래)이면 '고침' — 메모를 복사해 한 문장 더하거나 한 덩어리 뺀 답(닮은 정도 0.86 · 0.89 쯤).
 EDIT_SIMILARITY = 0.6
 SIMILARITY_TEXT_LIMIT = 4000  # 글자 비슷함을 재는 글 길이 상한(셈 시간 상한)
 
 #: 마지막 직원 글 뒤 이만큼 조용하면(또는 다음 손님 글이 오면) 직원 답이 끝난 것으로 본다.
 REPLY_SETTLE = datetime.timedelta(seconds=120)
 
-#: 사례 질문 앞 대화(설계서 17.2.2 — '이전 대화 맥락을 이해하면서') — 최근 줄 수 · 한 줄 글자 · 전체 글자 상한.
+#: 사례 질문 앞 대화('이전 대화 맥락을 이해하면서') — 최근 줄 수 · 한 줄 글자 · 전체 글자 상한.
 CONTEXT_LINES, CONTEXT_LINE_CHARS, CONTEXT_CHARS = 6, 200, 800
 
 #: 이 안에 바뀐 차례만 본다(긴 연휴를 덮는 넓이 — 빠른 길 고르기 창과 같다).
@@ -358,7 +358,7 @@ def _attach_ready(session: Any, ready: Sequence[_Pending], sent: dict[str, set[s
             summary.halted = HALT_RATE_LIMITED
             return
         except ChannelReadError as exc:
-            if exc.status != 404:  # 그 상담만 건너뛴다(R14-6) — 다음 바퀴에 다시
+            if exc.status != 404:  # 그 상담만 건너뛴다 — 다음 바퀴에 다시
                 logger.warning("[CS 사례] 상담 글 읽기 실패 — 이 상담만 건너뛴다 chat=%s status=%s", chat_id, exc.status)
                 summary.read_errors += 1
                 continue

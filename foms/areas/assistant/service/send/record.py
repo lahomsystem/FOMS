@@ -46,7 +46,7 @@ SEND_SENDING, SEND_SENT, SEND_UNKNOWN_STATE, SEND_FAILED = "sending", "sent", "u
 #: 보내기 상태 — 마이그레이션 ``csagent_04`` · 모델 검사 제약과 같은 순서 · 글자(시험이 맞춘다).
 SEND_STATES: tuple[str, ...] = (SEND_SENDING, SEND_SENT, SEND_UNKNOWN_STATE, SEND_FAILED)
 
-#: '고칠 말' 처리 중 — 이 동안은 보내기를 막는다(검수 R15-5, 상태 이름은 :mod:`.rewrite` 와 같다).
+#: '고칠 말' 처리 중 — 이 동안은 보내기를 막는다(상태 이름은 :mod:`.rewrite` 와 같다).
 REWRITE_WORKING = "working"
 
 #: '보내는 중'이 이만큼 넘게 남으면 보내던 web 이 죽은 것으로 보고 상담 글로 맞춘다(보내기 한 번은 읽기 + 쓰기 각 10초 안).
@@ -115,7 +115,7 @@ def _one(session: Any, stmt: Any) -> bool:
 
 
 def open_turn(turn_id: int, memo_id: Optional[str] = None) -> tuple[Any, ...]:
-    """아직 열린 메모 차례 조건(조건부 쓰기 한 곳 — 보내기 · 버리기 · 고칠 말 · 다시 쓰기가 같이 쓴다, 검수 R15 단순화).
+    """아직 열린 메모 차례 조건(조건부 쓰기 한 곳 — 보내기 · 버리기 · 고칠 말 · 다시 쓰기가 같이 쓴다).
 
     메모 올림 · 끝난 꼴 없음 · 안 보냈거나 못 보낸 줄. ``memo_id`` 를 주면 화면이 본 그 메모일 때만.
     """
@@ -148,7 +148,7 @@ def chat_busy(session: Any, row: Any) -> bool:
 def start_sending(session: Any, row: Any, *, user_id: Optional[int], click_ms: Optional[int], now: datetime.datetime,
                   manager_id: Optional[str] = None, handoff: bool = False) -> bool:
     """'보내는 중' — 열린 차례 · 화면이 본 그 메모 · '고칠 말' 처리 중 아님일 때만(두 번 누름 · 동시엔 하나만). 누른 사람 =
-    FOMS 직원 번호(있으면) · 채널톡 상담원 번호(작은 창 길 — ``desk_manager_id``, 설계서 17.2.2). ``handoff`` 면 넘김 메모
+    FOMS 직원 번호(있으면) · 채널톡 상담원 번호(작은 창 길 — ``desk_manager_id``). ``handoff`` 면 넘김 메모
     [배우기] 차례 조건(:func:`open_handoff_turn`)."""
     at = naive_utc(now)
     opened = open_handoff_turn if handoff else open_turn
@@ -171,7 +171,7 @@ def revert_sending(session: Any, turn_id: int, *, back_to: Optional[str], error:
 
 
 def still_sending(session: Any, turn_id: int) -> bool:
-    """채널톡을 부르기 바로 전 — 아직 '보내는 중'인가(그사이 맞추기 · 다른 쪽이 바꿨으면 부르지 않는다, 검수 R15-4)."""
+    """채널톡을 부르기 바로 전 — 아직 '보내는 중'인가(그사이 맞추기 · 다른 쪽이 바꿨으면 부르지 않는다)."""
     return session.scalar(select(_TURNS.c.send_state).where(_TURNS.c.id == turn_id)) == SEND_SENDING
 
 
@@ -206,7 +206,7 @@ def mark_send_failed(session: Any, turn_id: int, *, error: str, now: datetime.da
 def _answer_message(brand: str, chat_id: str, message_id: str, sent_at: datetime.datetime, text: str,
                     turn_id: int) -> DerivedMessage:
     """보낸 글의 파생 칸 — 웹훅이 받을 글과 같은 꼴(봇 공개 글 + 우리 requestId)로 :func:`derive_message` 를 돌린다. 그래서
-    직원 답(manager)으로 읽히고 약속(연락 · 전화 약속과 기한)도 데스크 직접 답과 같이 잰다(검수 R15-2). 글은 메모리에서만."""
+    직원 답(manager)으로 읽히고 약속(연락 · 전화 약속과 기한)도 데스크 직접 답과 같이 잰다. 글은 메모리에서만."""
     entity = {"chatType": "userChat", "chatId": chat_id, "channelId": channel_for_brand(brand), "id": message_id,
               "personType": "bot", "requestId": request_id_for(turn_id), "plainText": text,
               "createdAt": int(sent_at.astimezone(datetime.timezone.utc).timestamp() * 1000)}
@@ -267,7 +267,7 @@ def reconcile_turn(session: Any, row: Any, *, now: datetime.datetime, reader: An
     at_found = next((i for i, line in enumerate(lines) if line.request_id == wanted and not line.meta.is_private), None)
     if at_found is not None:
         found, case = lines[at_found], None
-        if row.send_state == SEND_SENDING:  # 보내던 web 이 죽었다 — 사례 칸을 우리 글 **앞** 상담 글로 채운다(R16-5)
+        if row.send_state == SEND_SENDING:  # 보내던 web 이 죽었다 — 사례 칸을 우리 글 **앞** 상담 글로 채운다
             memo = next((line for line in lines if line.meta.message_id == row.memo_message_id), None)
             ai = memo_draft(memo.text) if memo is not None else None
             case = sent_case(lines[:at_found], ai_draft=ai, sent_text=found.text,

@@ -35,7 +35,7 @@ __all__ = [
     "build_rules", "evaluate",
 ]
 
-# 지식 문서 종류 이름(설계서 17.5 · master brain 7.8 다음 9 — 문서 종류에 들어와 승인 항목이면 여기서 읽는다)
+# 지식 문서 종류 이름(문서 종류에 들어와 승인 항목이면 여기서 읽는다)
 KIND_BUILD_RULE = DOC_KIND_BUILD_RULE
 
 #: 사람에게 넘기는 까닭 코드(차례 기록 ``error_code`` · 넘김 칸 — 글이 아니다).
@@ -45,11 +45,11 @@ HUMAN_PRICING_TYPE, HUMAN_ZERO, HUMAN_FAILED = "quote_pricing_type", "quote_zero
 #: 붙박이장이 아닌 가구인데 계산기에 맞는 제품이 없다 — 붙박이장 기본 값을 내지 않고 사람에게.
 HUMAN_NO_PRODUCT = "quote_no_product"
 
-#: '확인 필요'일 때 두뇌 재료 한 줄(금액 없음 — R17-4).
+#: '확인 필요'일 때 두뇌 재료 한 줄(금액 없음).
 CHECK_LINE = (f"금액 확인 필요 — 계산기 값 확인 날이 없거나 {FRESH_DAYS}일이 지났다. 금액을 쓰지 말 것"
               "(실측 · 확인 뒤 안내한다고만 쓴다).")
 
-#: 가로를 모르지만 손님이 도면 · 사진을 보냈을 때(설계서 17.4 의 5) — 까닭 코드 · 두뇌 재료 한 줄(금액 없음) · 직원 참고 줄.
+#: 가로를 모르지만 손님이 도면 · 사진을 보냈을 때 — 까닭 코드 · 두뇌 재료 한 줄(금액 없음) · 직원 참고 줄.
 SIZE_IN_DRAWING = "quote_size_in_drawing"
 
 DRAWING_LINE = ("손님이 보낸 도면 · 사진에서 크기를 확인해 안내한다 — 가로 길이를 다시 묻지 말 것. 금액은 쓰지 않는다"
@@ -235,7 +235,7 @@ def _space_lines(number: int, space: QuoteSpace, catalog: Catalog,
     extra += [f"옵션 {row['name']} × {qty}" for row, (_, qty) in zip(rows, space.options)]
     lines, values = [], []
     for pid in space.product_ids:
-        product = find_product(products, pid)  # 회사 브랜드 제품에서만(같은 id 의 다른 브랜드 줄을 집지 않는다 — R17-7)
+        product = find_product(products, pid)  # 회사 브랜드 제품에서만(같은 id 의 다른 브랜드 줄을 집지 않는다)
         if product is None:
             raise ValueError("failed")
         if product.get("pricing_type") not in PRICING_TYPES:

@@ -22,7 +22,7 @@ LINE_LIMIT, PER_TURN, CHUNK = 120, 4, 500
 @dataclass(frozen=True)
 class PhotoSummary:
     """차례가 읽은 사진 하나 — 종류 코드 · 가린 한 줄(``종류: 설명 — 이어지는 점``) · 그 사진이 온 글의 메시지 id(전체 대화 속
-    자리 — 설계서 17.11.2)."""
+    자리)."""
 
     kind: str
     text: str = field(repr=False)

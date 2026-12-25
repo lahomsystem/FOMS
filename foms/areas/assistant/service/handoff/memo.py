@@ -165,7 +165,7 @@ def post_handoff_memo(ctx: Any, row: Any, code: str, *, codes: Sequence[Any] = (
     if sent.outcome_unknown or not sent.posted:
         logger.warning("[CS 넘김 메모] 못 올렸다 — 다시 올리지 않는다 chat=%s code=%s reason=%s", chat_id, code, sent.reason)
         return None
-    halt = guard_side_memo(ctx, chat_id, sent)  # 비공개를 확인 못 했으면 스위치부터(초안 메모와 같은 규칙 — R7-1 · R7-2)
+    halt = guard_side_memo(ctx, chat_id, sent)  # 비공개를 확인 못 했으면 스위치부터(초안 메모와 같은 규칙)
     _remember(ctx, row, chat_id, sent.message_id)
     ctx.summary.handoff_memos += 1
     logger.info("[CS 넘김 메모] 올렸다 chat=%s code=%s", chat_id, code)

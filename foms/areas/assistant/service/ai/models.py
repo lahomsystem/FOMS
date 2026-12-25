@@ -7,7 +7,7 @@ from typing import Optional
 
 __all__ = ["BASE_MODELS", "BRAIN_MODELS", "MODEL", "MODEL_HAIKU", "MODEL_SONNET", "SERVER_FALLBACK_MODELS", "family_of",
            "model_name", "parse_model"]
-MODEL = "claude-opus-5-5"  # 처음 값(D44) — 관리 화면이 바꾸지 않으면 초안 · 의도 고르기 모두 이 모델
+MODEL = "claude-opus-5-5"  # 처음 값 — 관리 화면이 바꾸지 않으면 초안 · 의도 고르기 모두 이 모델
 MODEL_SONNET, MODEL_HAIKU = "claude-sonnet-5-5", "claude-haiku-5-5"
 
 #: 관리 화면에서 고를 수 있는 두뇌 모델 — 공식 문서(모델 개요 · 가격 · effort · 구조화 출력 · 거절과 대체)로

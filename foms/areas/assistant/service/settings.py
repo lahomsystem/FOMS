@@ -63,7 +63,7 @@ GROUP_REALTIME = "빠른 길(실시간 초안)"
 GROUP_SEND = "[보내기] · [수정하기] · 직원 알림"
 GROUP_QUOTE = "견적 계산(라홈 규격)"  # noqa: FOMS1 — 설정 화면에 보이는 묶음 이름
 
-#: WORKER env 하루 상한이 천장인 돈 칸(화면 값) — 학습 돈 상한은 실시간과 따로라 이 천장을 쓰지 않는다(설계서 17.6).
+#: WORKER env 하루 상한이 천장인 돈 칸(화면 값) — 학습 돈 상한은 실시간과 따로라 이 천장을 쓰지 않는다.
 DAILY_CAP_FIELD = "daily_cap_usd_panel"
 
 #: 돈 칸 최댓값(달러) — WORKER 상한을 모를 때는 이 값으로만 막는다.
@@ -130,13 +130,13 @@ FIELDS: tuple[Field, ...] = (
     Field("quote_calc_enabled", "견적 계산 넣기", KIND_BOOL, False, GROUP_QUOTE,
           help="켜면 견적 문의에 두뇌를 한 번 더 불러(의도 고르기 모델) 계산기 값을 초안에 넣어요. 금액은 계산기 · 승인 "
                "지식에서만 쓰고, 0원 · 모르는 가격 방식 · 제작 조건 밖은 사람에게 넘겨요"),
-    *IMAGE_FIELDS,  # 그림 읽기(설계서 17.11) — 처음 끔
-    *DETAIL_FIELDS,  # 고친 까닭 자세히 · 사진 · 학습(설계서 17.6.1) — 처음 끔
+    *IMAGE_FIELDS,  # 그림 읽기 — 처음 끔
+    *DETAIL_FIELDS,  # 고친 까닭 자세히 · 사진 · 학습 — 처음 끔
     *TURN_END_FIELDS,  # 말 끝남 판단(빠른 길 기다림) — 처음 끔
     *HANDOFF_LEARN_FIELDS,  # 넘긴 상담 배우기 → 회사 지식 제안 — 처음 끔
     *HANDOFF_MEMO_FIELDS,  # 넘김 메모(AI 가 초안을 안 쓴 까닭 — 직원에게) — 처음 끔
     *ONTO_FIELDS,  # 바꿔 묻기 대응(온톨로지) — 처음 끔
-    *GRAFT_FIELDS,  # 접목판 근거 줄 · 할 일 제안(접목 설계서 3.9) — 처음 끔
+    *GRAFT_FIELDS,  # 접목판 근거 줄 · 할 일 제안 — 처음 끔
     *HELD_OUT_FIELDS,  # 시험용으로 떼어 둘 상담(D219) — 처음 10 %, 0 이면 예전 그대로
 )
 FIELD_BY_NAME: dict[str, Field] = {f.name: f for f in FIELDS}

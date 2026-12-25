@@ -41,7 +41,7 @@ class DrawingUse:
 
 
 def _mm(low: int, high: int) -> str:
-    """범위 글 — 한 값이면 '약 ○mm'(D96 의 4)."""
+    """범위 글 — 한 값이면 '약 ○mm'."""
     return f"약 {low:,}mm" if low == high else f"{low:,}~{high:,}mm"
 
 

@@ -90,7 +90,7 @@ def _turn_rows(session: Any, since: datetime.datetime) -> list[Any]:
 
 
 def _marks(lines: Sequence[Any]) -> dict[str, list[str]]:
-    """차례가 읽은 사진들 → 메시지 id → 전체 대화에 끼울 표시 줄 ``▶ 사진 N (손님) 종류: 설명``(설계서 17.11.2)."""
+    """차례가 읽은 사진들 → 메시지 id → 전체 대화에 끼울 표시 줄 ``▶ 사진 N (손님) 종류: 설명``."""
     marks: dict[str, list[str]] = defaultdict(list)
     for number, line in enumerate(lines, start=1):
         marks[line.message_id].append(f"▶ 사진 {number} (손님) {line.text}")
@@ -99,7 +99,7 @@ def _marks(lines: Sequence[Any]) -> dict[str, list[str]]:
 
 def collect_photo_groups(session: Any, now: datetime.datetime, *, cases_cap: Optional[int] = None) -> list[PhotoGroup]:
     """읽기 · 묶기 — 근거 관문 전 묶음 전부((사진 종류, 의도) 순). ``cases_cap`` 이면 묶음마다 최근 사례부터
-    그 수만(전체 대화를 실을 때 — 설계서 17.11.2)."""
+    그 수만(전체 대화를 실을 때)."""
     rows = _turn_rows(session, naive_utc(now - LOOKBACK))
     seen = summaries_by_turn(session, [row.id for row in rows])
     groups: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)

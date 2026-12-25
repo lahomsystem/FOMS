@@ -20,7 +20,7 @@ __all__ = ["AUDIT_ACTION", "FRESH_DAYS", "KEY", "CheckError", "PriceCheck", "con
 KEY = "cs_agent_calculator_check"
 AUDIT_ACTION = "CS_AGENT_CALCULATOR_CHECK"
 
-#: 확인 날에서 이만큼(일) 지나면 '확인 필요'(설계서 7.1 의 5 — 원장 R10-25).
+#: 확인 날에서 이만큼(일) 지나면 '확인 필요'.
 FRESH_DAYS = 14
 UTC = datetime.timezone.utc
 KST = datetime.timezone(datetime.timedelta(hours=9))

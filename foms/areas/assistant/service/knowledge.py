@@ -42,7 +42,7 @@ KEY_PREFIX = "cs_agent_knowledge_"
 POLICY_ID = "CS_AGENT_KNOWLEDGE"
 
 #: 수정 기록의 ``expires_at``. 다른 설정 영수증은 커밋 + 24시간(다시 보내기 창)이고 그 칸으로 오래된 줄을 지울 색인이
-#: 있다(``ix_ssr_expires_id`` — '향후 retention purge'). 지식 기록은 되돌리기 이력이라 길게 둔다(원장 R6-17).
+#: 있다(``ix_ssr_expires_id`` — '향후 retention purge'). 지식 기록은 되돌리기 이력이라 길게 둔다.
 RECEIPT_KEEP = datetime.timedelta(days=3650)
 
 
@@ -83,7 +83,7 @@ def knowledge_key(brand: str) -> str:
 # ── 읽기 ─────────────────────────────────────────────────────────────────
 @dataclass(frozen=True)
 class StoredKnowledge:
-    """저장된 문서(정본) · 버전. 줄은 있는데 꼴이 틀리면 ``document`` 는 ``None`` 이고 ``problem`` 에 까닭."""
+    """저장된 문서 · 버전. 줄은 있는데 꼴이 틀리면 ``document`` 는 ``None`` 이고 ``problem`` 에 까닭."""
 
     brand: str
     version: int  # 0 = 넣은 적 없음
@@ -133,7 +133,7 @@ def _receipts(session: Any, brand: str) -> Any:
 
 
 def version_document(session: Any, brand: str, version: int) -> dict[str, Any]:
-    """그 버전에 넣은 문서(정본)를 수정 기록에서 꺼낸다.
+    """그 버전에 넣은 문서를 수정 기록에서 꺼낸다.
 
     Raises:
         KnowledgeHistoryError: 기록이 없거나(넣은 적 없는 버전 · 넣은 사람 계정 삭제) 지금 꼴로 읽을 수 없다.
@@ -177,7 +177,7 @@ class SaveResult:
 
 
 def _hash_of(document: Mapping[str, Any]) -> str:
-    """정본 문서의 sha256(수정 기록 ``request_hash``)."""
+    """저장된 문서의 sha256(수정 기록 ``request_hash``)."""
     blob = json.dumps(document, sort_keys=True, ensure_ascii=False)
     return hashlib.sha256(blob.encode("utf-8")).hexdigest()
 
@@ -187,7 +187,7 @@ def _put_value(session: Any, brand: str, document: dict[str, Any], current: int)
     try:
         write_setting(session, knowledge_key(brand), document, expected_version=current,
                       description=f"AI 상담팀원 기준 답 · 지식({brand}) — 승인 항목만 재료(플랜 C2-1)")
-    except SettingConflictError as exc:  # SQL 값 · 문서가 든 오류 글은 내보내지 않는다(R6-16)
+    except SettingConflictError as exc:  # SQL 값 · 문서가 든 오류 글은 내보내지 않는다
         raise KnowledgeConflictError(exc.current_version) from None
     return current + 1
 

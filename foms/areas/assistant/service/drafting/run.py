@@ -85,17 +85,17 @@ __all__ = [
     "BRAND", "DRAFT_BUDGET_SECONDS", "MAX_BRAIN_CALLS", "STALE_CLAIM_AFTER", "STALE_POSTING_AFTER", "DraftSummary",
     "run_drafting",
 ]
-BRAND = "LAHOM"  # noqa: FOMS1 — 상담 표에 저장된 브랜드 코드다 · 초안을 쓰는 브랜드 — 하우드는 쓰기 허락 전이라 고르지 않는다(설계서 6절 단계 1)
+BRAND = "LAHOM"  # noqa: FOMS1 — 상담 표에 저장된 브랜드 코드다 · 초안을 쓰는 브랜드 — 하우드는 쓰기 허락 전이라 고르지 않는다
 
 #: 한 바퀴 두뇌 호출 상한(처음 값 — 관리 화면이 바꾼다). 시간 상한(초)은 선점 전에 본다 — 두뇌 한 번이 90초까지 걸릴 수
 #: 있다(11.1 의 5).
 MAX_BRAIN_CALLS = 10
 DRAFT_BUDGET_SECONDS = 240.0
 
-#: 마지막 손님 글이 이만큼(운영일 — 기본 브랜드 운영 시간 기준) 넘게 묵은 상담은 고르지 않는다(원장 D50, 처음 값 — 관리 화면이 바꾼다).
+#: 마지막 손님 글이 이만큼(운영일 — 기본 브랜드 운영 시간 기준) 넘게 묵은 상담은 고르지 않는다(처음 값 — 관리 화면이 바꾼다).
 MAX_WAIT_BUSINESS_DAYS = 1
 
-#: 15분 바퀴 선점 만료 — 이보다 오래 ``claimed`` 인 줄은 두뇌를 부르다 죽은 차례다(만료 칸이 정본, 옛 줄은 ``updated_at``).
+#: 15분 바퀴 선점 만료 — 이보다 오래 ``claimed`` 인 줄은 두뇌를 부르다 죽은 차례다(만료 칸으로 보고, 옛 줄은 ``updated_at``).
 STALE_CLAIM_AFTER = LEGACY_CLAIM_AFTER
 
 #: 이보다 오래 ``posting`` 인 줄을 센다(올라갔는지 모름 — 복구 단계 몫, 다시 올리지 않는다).
@@ -163,7 +163,7 @@ def _existing(session: Any, candidates: Sequence[tuple[str, str]]) -> dict[tuple
 
 def _recover(session: Any, now: datetime.datetime, stop: Any, summary: DraftSummary) -> None:
     """죽은 선점(:func:`.turns.expired_claims` — 만료 칸, 옛 줄은 ``updated_at`` 20분)은 실패로(다시 집음), 오래 남은
-    '올리는 중'은 세기만 한다(원장 20행 — 다시 올리지 않는다). 빠른 길의 만료 정리와 같은 규칙이다(검수 R13)."""
+    '올리는 중'은 세기만 한다(다시 올리지 않는다). 빠른 길의 만료 정리와 같은 규칙이다."""
     for row in expired_claims(session, now):
         stop.check()  # 쓰기 전
         mark_failed(row, error_code=FAIL_STALE_CLAIM, now=now)
@@ -178,7 +178,7 @@ def _recover(session: Any, now: datetime.datetime, stop: Any, summary: DraftSumm
 
 def _console_limit_today(session: Any, now: datetime.datetime) -> bool:
     """오늘(KST) 콘솔(작업 공간) 돈 상한 응답으로 멈춘 줄이 있나 — 화면 상한을 올려도 풀리지 않아 그날은 부르지 않는다.
-    다음 날 그 줄을 다시 집는다(원장 21행). 코드 하루 상한은 여기서 보지 않는다(준비 확인이 지금 상한과 오늘 돈으로 견준다)."""
+    다음 날 그 줄을 다시 집는다. 코드 하루 상한은 여기서 보지 않는다(준비 확인이 지금 상한과 오늘 돈으로 견준다)."""
     day = now.date()
     start = naive_utc(datetime.datetime(day.year, day.month, day.day, tzinfo=KST))
     stmt = select(CsAgentTurn.id).where(CsAgentTurn.state == STATE_FAILED,
@@ -267,7 +267,7 @@ def run_drafting(session: Any, *, states: Sequence[ChatState], reader: Any, now:
 
 def _ready_knowledge(session: Any, ready: Callable[..., Any], *, now: datetime.datetime,
                      learn: bool) -> tuple[Any, Optional[str]]:
-    """고르기 · 선점 전 준비 확인 — (승인 지식, None). 안 됐으면 (None, 멈출 까닭)이고 줄을 만들지 않는다(R7-4).
+    """고르기 · 선점 전 준비 확인 — (승인 지식, None). 안 됐으면 (None, 멈출 까닭)이고 줄을 만들지 않는다.
 
     배우기만(``learn``)이면 초안 두뇌를 안 부르니 돈 상한 · 두뇌 준비가 차례 모으기를 막지 않는다.
     """
@@ -311,7 +311,7 @@ def _claim_and_draft(ctx: _Pass, key: tuple[str, str], prev: Any, limits: _PassL
         return HALT_CALLS
     if ctx.clock() >= limits.deadline:
         return HALT_TIME
-    if ctx.switched_off():  # 바퀴 도중 비상 정지 · 초안 끔 · 다른 길로 바뀜 — 선점하지 않는다(R13-7)
+    if ctx.switched_off():  # 바퀴 도중 비상 정지 · 초안 끔 · 다른 길로 바뀜 — 선점하지 않는다
         return HALT_SWITCHED_OFF
     ctx.stop.check()  # 선점 전
     row = _claim(ctx, chat_id, message_id, limits.held_out_percent)
@@ -322,7 +322,7 @@ def _claim_and_draft(ctx: _Pass, key: tuple[str, str], prev: Any, limits: _PassL
 
 
 def _claim(ctx: _Pass, chat_id: str, message_id: str, held_percent: Any) -> Optional[CsAgentTurn]:
-    """선점하고 바로 커밋 — 두뇌가 세션을 커밋하기 전에 우리 쓰기를 끝낸다(원장 21행). 못 잡았으면 ``None``."""
+    """선점하고 바로 커밋 — 두뇌가 세션을 커밋하기 전에 우리 쓰기를 끝낸다. 못 잡았으면 ``None``."""
     try:
         row = claim_turn(ctx.session, BRAND, chat_id, message_id, now=ctx.claim_at(), owner=ctx.owner,
                          ttl=ctx.claim_ttl, held_out_percent=held_percent)  # 시험용 떼어 두기(D219) — 새 줄에만
@@ -339,7 +339,7 @@ def _claim(ctx: _Pass, chat_id: str, message_id: str, held_percent: Any) -> Opti
 
 
 def _guarded_turn(ctx: _Pass, row: CsAgentTurn, chat_id: str, claimed_id: str, *, repost: bool) -> Optional[str]:
-    """한 차례. 줄이 그사이 바뀌었으면(R7-8) 손대지 않고 멈춘다. 예상 밖 예외(TERM 포함)면 선점한 줄을 실패로 돌려놓고 올린다."""
+    """한 차례. 줄이 그사이 바뀌었으면 손대지 않고 멈춘다. 예상 밖 예외(TERM 포함)면 선점한 줄을 실패로 돌려놓고 올린다."""
     try:
         return _draft_turn(ctx, row, chat_id, claimed_id, repost=repost)
     except TurnStateError as exc:
@@ -398,11 +398,11 @@ def _draft_turn(ctx: _Pass, row: CsAgentTurn, chat_id: str, claimed_id: str, *, 
         return ctx.skip(row, early, masked=stored)
     if learn:
         return ctx.learn_only(row, lines)
-    if ctx.asks_human(lines):  # 'AI 냐 사람이냐' 물음이면 두 길 모두 두뇌 · 초안 없이 사람에게(설계서 17.1 · 17.8)
+    if ctx.asks_human(lines):  # 'AI 냐 사람이냐' 물음이면 두 길 모두 두뇌 · 초안 없이 사람에게
         return ctx.hand_to_human(row, chat_id, lines)
     if repost:  # 이 읽기가 직전 다시 읽기다 — 두뇌를 다시 부르지 않는다
         return _check_and_place(ctx, row, chat_id, claimed_id, medium, lines, draft=stored, note="", reread=False,
-                                extra_allowed=allowed_from(row.quote_lines))  # 그 차례 계산기 값(R17-2)
+                                extra_allowed=allowed_from(row.quote_lines))  # 그 차례 계산기 값
     return _ask_and_place(ctx, row, chat_id, claimed_id, medium, lines)
 
 
@@ -430,7 +430,7 @@ def _ask_and_place(ctx: _Pass, row: CsAgentTurn, chat_id: str, claimed_id: str, 
         return ctx.skip(row, SKIP_MASK_LEAK)
     except BrainUnavailable as exc:
         return ctx.fail(row, exc.code, halt=None if exc.code == BAD_RESPONSE else HALT_BRAIN)
-    ctx.stop.check()  # TERM 이 두뇌를 부르는 동안 왔으면 답을 버린다(R4-4)
+    ctx.stop.check()  # TERM 이 두뇌를 부르는 동안 왔으면 답을 버린다
     if needs_human(quote):
         record_brain_result(row, ctx.photo_usage(row, _quote_only(quote)))
         return ctx.quote_to_human(row, chat_id, quote.human)
@@ -471,7 +471,7 @@ def _check_and_place(ctx: _Pass, row: CsAgentTurn, chat_id: str, claimed_id: str
 
     다시 올리기의 [사람] 금액 표시는 근거 id 가 기록에 없어 끄지만, 허용 목록에서 [사람] 항목 글이 빠져 있어 그 금액은 그대로
     막힌다(같은 초안이 처음 올릴 때 이미 같은 검사를 통과했다). ``extra_allowed`` · ``quote_note`` 는 이 차례 계산기 값 줄과
-    코드가 쓴 견적 계산 참고 줄(C10-6)뿐이다 — 손님 글 · 사례 금액은 넣지 않고, 참고 줄은 메모에만 붙인다(비공개 메모 섞임
+    코드가 쓴 견적 계산 참고 줄뿐이다 — 손님 글 · 사례 금액은 넣지 않고, 참고 줄은 메모에만 붙인다(비공개 메모 섞임
     재료가 아니다 — 계산기 값 · 제품 이름을 초안이 쓰는 것을 막지 않게).
     """
     memo_note = "\n".join(part for part in (note, quote_note) if part)  # 견적 계산 줄이 없으면 예전 직원 참고 그대로

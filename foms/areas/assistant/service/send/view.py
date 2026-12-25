@@ -51,10 +51,10 @@ logger = logging.getLogger("foms.services.cs_agent.send_view")
 __all__ = ["EDIT_REASON_LABELS", "MAX_CHIPS", "STATUS_LABELS", "inline_proposal", "screen_view", "wam_graft",
            "wam_view"]
 
-#: 작은 창 근거 칩 상한(설계서 3.9 — 셋까지).
+#: 작은 창 근거 칩 상한(셋까지).
 MAX_CHIPS = 3
 
-#: 고친 까닭(설계서 17.2 — 틀린 사실 · 약속 · 말투 · 빠짐 · 기타). 코드는 :data:`case.memory.EDIT_REASONS` 순서.
+#: 고친 까닭(틀린 사실 · 약속 · 말투 · 빠짐 · 기타). 코드는 :data:`case.memory.EDIT_REASONS` 순서.
 EDIT_REASON_LABELS: dict[str, str] = {
     "wrong_fact": "틀린 사실", "promise": "약속", "tone": "말투", "missing": "빠짐", "other": "기타"}
 
@@ -78,7 +78,7 @@ def _status_text(row: Any) -> Optional[str]:
 
 
 def _detail_view(session: Any) -> Optional[dict[str, Any]]:
-    """'왜 고쳤나요(자세히) · 사진' 칸 재료(설계서 17.6.1 (a)) — 칸이 꺼졌으면 ``None``(화면에 칸이 없다). DB 는 읽기만 한다."""
+    """'왜 고쳤나요(자세히) · 사진' 칸 재료 — 칸이 꺼졌으면 ``None``(화면에 칸이 없다). DB 는 읽기만 한다."""
     on = switches(session)
     session.rollback()
     if not on.detail:
@@ -146,7 +146,7 @@ def screen_view(session: Any, turn_id: int, user: Any, *, chat_hint: Any, secret
 
 
 def wam_view(session: Any, turn_id: int, *, chat_hint: Any, reader: Any = None) -> Optional[dict[str, Any]]:
-    """채널톡 작은 창 [수정하기] 재료(설계서 17.2.2) — :func:`screen_view` 와 같되 표 · 자세한 이유 칸이 없다(부른 사람은 앱
+    """채널톡 작은 창 [수정하기] 재료 — :func:`screen_view` 와 같되 표 · 자세한 이유 칸이 없다(부른 사람은 앱
     함수 서명이 정한다). 차례가 없거나 작은 창이 받은 상담 id 가 다르면 ``None``."""
     opened = _open(session, turn_id, chat_hint)
     if opened is None:

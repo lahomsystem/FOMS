@@ -57,9 +57,9 @@ class EvalSettings:
     repeats: int = 1  # 지난 상담 한 문제를 몇 번 푸나(1~3)
     fixed_ids: tuple[int, ...] = ()  # 고정 문제 번호(비면 최근 차례부터)
     fixed_at: Optional[str] = None  # 고정한 때(UTC ISO)
-    excluded_ids: tuple[int, ...] = ()  # 고정 묶음에서 사람이 뺀 번호(지문은 그대로 — 설계서 2.3)
+    excluded_ids: tuple[int, ...] = ()  # 고정 묶음에서 사람이 뺀 번호(지문은 그대로)
     keep_ids: tuple[int, ...] = KEEP_DEFAULT  # 결과 줄 자르기에서 빼 두는 줄 번호(칸이 없으면 기준 줄들)
-    added_ids: tuple[int, ...] = ()  # 고정 묶음 뒤에 덧붙이는 문제 번호(지문에 안 들어간다 — 설계서 3.2)
+    added_ids: tuple[int, ...] = ()  # 고정 묶음 뒤에 덧붙이는 문제 번호(지문에 안 들어간다)
 
     @property
     def ready(self) -> bool:

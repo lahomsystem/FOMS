@@ -34,8 +34,8 @@ __all__ = [
     "memo_draft", "memo_snippets", "memo_text", "no_text_reason", "parse_lines", "public_turn", "read_lines",
     "read_medium", "recent_turns", "store_product",
 ]
-CONVERSATION_LIMIT = 30  # 두뇌에 넣는 최근 공개 글 수(설계서 5절 '최근 30개 안팎')
-FILE_NOTE = "(사진 · 파일 첨부)"  # 모델은 첨부를 못 본다 — 왔다는 것만 알린다(R1-13)
+CONVERSATION_LIMIT = 30  # 두뇌에 넣는 최근 공개 글 수
+FILE_NOTE = "(사진 · 파일 첨부)"  # 모델은 첨부를 못 본다 — 왔다는 것만 알린다
 
 #: 내부 메모 꼴 — PC 시범과 같다(직원이 같은 것을 본다). 첫 줄은 우리 AI 메모를 알아보는 표지이기도 하다.
 MEMO_HEAD = "[AI 초안 · 손님에게 보내지 않음 · 직원이 고쳐서 보내 주세요]"
@@ -45,10 +45,10 @@ MEMO_NOTE_HEAD = "■ 직원 참고(손님에게 보내지 마세요)"
 #: 넘김 메모(초안 없음 — :mod:`handoff.memo`)의 첫 줄. 'AI 냐' 한 줄 메모(``[AI 초안 없음]``)와 앞이 겹치지 않는다.
 HANDOFF_MEMO_HEAD = "[AI 초안 없음 · 직원이 직접 답해 주세요]"
 
-#: 직원 참고 칸에 코드가 붙이는 견적 계산 줄의 머리(C10-6) — 계산기 값 · 제품 이름이라 비공개 메모 섞임 재료에서 뺀다.
+#: 직원 참고 칸에 코드가 붙이는 견적 계산 줄의 머리 — 계산기 값 · 제품 이름이라 비공개 메모 섞임 재료에서 뺀다.
 MEMO_QUOTE_HEAD = "[견적 계산"
 
-#: 직원 참고 칸에 코드가 붙이는 그림 읽기 줄의 머리(설계서 17.11 (d)) — 숫자 · 정한 말뿐이라 같은 까닭으로 뺀다.
+#: 직원 참고 칸에 코드가 붙이는 그림 읽기 줄의 머리 — 숫자 · 정한 말뿐이라 같은 까닭으로 뺀다.
 MEMO_IMAGE_HEAD = "[그림 읽기"
 MEMO_CODE_HEADS = (MEMO_QUOTE_HEAD, MEMO_IMAGE_HEAD)
 MEDIUM_EMAIL = "email"
@@ -71,7 +71,7 @@ _STORE_PLAIN = re.compile(r"([^\n]{1,120}?)\s?에 대한 문의입니다\.?")
 #: 건너뜀 코드 — 그사이 손님이 더 씀(선점한 글이 마지막이 아님) · 공개 직원 글이 옴 · 손님 글에 글자 없음(사진만 · 빈 글).
 SKIP_STALE, SKIP_HUMAN_REPLIED = "stale", "human_replied"
 
-#: 선점한 손님 글이 Open API 읽기에 아직 안 보임(수신 기록이 먼저 옴) — 지난 초안이 아니라 다시 집을 실패다(검수 R13-6).
+#: 선점한 손님 글이 Open API 읽기에 아직 안 보임(수신 기록이 먼저 옴) — 지난 초안이 아니라 다시 집을 실패다.
 SKIP_NOT_VISIBLE = "not_visible"
 SKIP_PHOTO_ONLY, SKIP_NO_TEXT = "photo_only", "no_text"
 
@@ -81,8 +81,8 @@ class ChatLine:
     """상담 글 하나 — 파생 칸(:class:`.channel_read.DerivedMessage`) + 원문. 원문은 이 바퀴 메모리에만 있다(repr 에도 없다).
 
     ``person_id`` 는 공개 직원 글을 쓴 상담원 id(채널톡 ``personId`` — 사례 기억의 '직접 답한 상담원', ADMIN 만 본다)다.
-    ``request_id`` 는 글을 쓴 쪽이 붙인 채널톡 ``requestId``(꼴이 맞을 때만) — [보내기] 결과를 모를 때 맞추는 표지다(C10-3).
-    ``files`` 는 손님 공개 글의 파일 정보(그림 읽기 — 설계서 17.11 (a))다(밤 배우기가 읽을 때만 공개 직원 글도 —
+    ``request_id`` 는 글을 쓴 쪽이 붙인 채널톡 ``requestId``(꼴이 맞을 때만) — [보내기] 결과를 모를 때 맞추는 표지다.
+    ``files`` 는 손님 공개 글의 파일 정보(그림 읽기)다(밤 배우기가 읽을 때만 공개 직원 글도 —
     :func:`parse_lines`). 파일 key 는 이 바퀴 메모리에만 있다.
     ``store_product`` 는 톡톡 상품 문의 봇 글이면 그 상품 이름(:func:`store_product`), 아니면 빈 글이다.
     """
@@ -168,9 +168,9 @@ def store_product(item: Mapping[str, Any]) -> str:
 
 
 def read_medium(reader: Any, brand: str, chat_id: str) -> Optional[str]:
-    """상담 매체 — 상담 정보의 ``source.medium.mediumType``(설계서 2.9 · 원장 F5-12). 모르면 ``None``(검사는 톡톡 규칙).
+    """상담 매체 — 상담 정보의 ``source.medium.mediumType``. 모르면 ``None``(검사는 톡톡 규칙).
 
-    웹(``native``) · ``email`` · 톡톡 꼴 이름만 돌려준다. Open API 의 칸 자리는 스테이징 실측 전이다(원장 Q1) — 칸이
+    웹(``native``) · ``email`` · 톡톡 꼴 이름만 돌려준다. Open API 의 칸 자리는 스테이징 실측 전이다 — 칸이
     없으면 늘 ``None`` 이라 이메일을 못 거를 뿐 검사는 막는 쪽으로 닫힌다. 읽기가 실패해도 ``None``(한도 429 만 올린다).
 
     Raises:
@@ -211,7 +211,7 @@ def freshness(lines: Sequence[ChatLine], claimed_id: str) -> Optional[str]:
 
 
 def no_text_reason(lines: Sequence[ChatLine]) -> Optional[str]:
-    """마지막 공개 직원 글 뒤 손님 글에 글자가 하나도 없으면 건너뜀 코드(사진만 · 빈 글 — 모델은 사진을 못 본다, R1-13)."""
+    """마지막 공개 직원 글 뒤 손님 글에 글자가 하나도 없으면 건너뜀 코드(사진만 · 빈 글 — 모델은 사진을 못 본다)."""
     after = max((i for i, line in enumerate(lines) if line.meta.is_answer), default=-1)
     pending = [line for line in lines[after + 1:] if line.meta.is_customer_signal]
     if any(line.text.strip() for line in pending):
@@ -258,7 +258,7 @@ def customer_texts(lines: Sequence[ChatLine]) -> list[str]:
 
 
 def memo_snippets(lines: Sequence[ChatLine]) -> list[str]:
-    """비공개 메모 글(직원 내부 메모 · 우리 AI 메모의 직원 참고 칸) — 초안에 섞이면 검사가 막는다(R1-12).
+    """비공개 메모 글(직원 내부 메모 · 우리 AI 메모의 직원 참고 칸) — 초안에 섞이면 검사가 막는다.
 
     우리 AI 메모(넘김 메모 포함)는 직원 참고 칸만 넣는다 — 같은 물음에 같은 답이 다시 나오는 것까지 막지 않게. 그 칸의 견적 계산 · 그림 읽기
     줄(:data:`MEMO_CODE_HEADS` — 코드가 쓴 계산기 값 · 읽은 범위)도 뺀다 — 다음 초안이 같은 제품 이름 · 값을 쓰는 것을 막지 않게.
@@ -285,7 +285,7 @@ def memo_text(draft: str, staff_note: str) -> str:
 
 
 def memo_draft(text: str) -> Optional[str]:
-    """우리 AI 메모(:func:`memo_text` 꼴)의 '손님께 보낼 답' 칸 — [보내기]가 보낼 글의 정본이다(DB 에는 가린 사본만 있다).
+    """우리 AI 메모(:func:`memo_text` 꼴)의 '손님께 보낼 답' 칸 — [보내기]가 보낼 글은 이것이다(DB 에는 가린 사본만 있다).
 
     첫 줄 표지 · 답 머리 · 직원 참고 머리가 모두 있어야 한다(초안에는 '직원 참고' 낱말이 검사로 막혀 끝이 헷갈리지 않는다).
     꼴이 아니거나 답이 비었으면 ``None``.

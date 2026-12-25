@@ -35,7 +35,7 @@ __all__ = [
     "send_failure_reason",
 ]
 
-#: 메모를 쓰는 브랜드 — 하우드는 쓰기 허락이 날 때까지 감시 · 보고만(설계서 6절 단계 1).
+#: 메모를 쓰는 브랜드 — 하우드는 쓰기 허락이 날 때까지 감시 · 보고만.
 MEMO_BRAND = "LAHOM"  # noqa: FOMS1 — 상담 표에 저장된 브랜드 코드다
 
 #: 메모를 쓰는 채널 — 브랜드 짝 상수에서 불러올 때 한 번 정한다(뒤에 짝 표를 바꿔도 이 값은 그대로).
@@ -70,7 +70,7 @@ SEND_PREFIX = "send_"
 SEND_UNKNOWN = SEND_PREFIX + "request_failed"
 
 #: 채널톡 상담 id 꼴(영문 · 숫자 · ``_`` · ``-``, 64자까지). 손님 글이 자리를 바꿔 들어오면 여기서 걸리고, ``/`` · ``..`` 가
-#: Open API 주소 경로를 다른 곳으로 바꾸지 못한다(검수 R12-5).
+#: Open API 주소 경로를 다른 곳으로 바꾸지 못한다.
 _CHAT_ID = re.compile(r"[A-Za-z0-9_-]{1,64}")
 _ERROR_CODE = re.compile(r"[a-z_]{1,32}")
 
@@ -105,7 +105,7 @@ def env_test_chat_ids() -> frozenset[str]:
 
 def is_production(environment: Optional[str] = None) -> bool:
     """운영인가 — 맞는 것만: :func:`resolve_environment` 가 운영이고 **그리고** Railway 프로젝트 이름이 정확히
-    :data:`PRODUCTION_PROJECT_SUFFIX` 로 끝날 때만(원장 R7-6). 나머지는 모두 시험 상담 허용 목록을 따른다.
+    :data:`PRODUCTION_PROJECT_SUFFIX` 로 끝날 때만. 나머지는 모두 시험 상담 허용 목록을 따른다.
 
     프로젝트 이름이 없거나 바뀌었거나(``FOMS-STAGING``) Railway 환경 이름만 ``production`` 인 스테이징(FOMS-DEV 도 그렇다),
     스테이징에 잘못 남은 ``FOMS_ENV=production`` 은 운영이 아니다 — 채널이 브랜드마다 하나라 열린 쪽으로 닫히면 스테이징이

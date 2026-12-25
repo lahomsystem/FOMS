@@ -460,7 +460,7 @@ def _mark_failed(session: Any, run_id: int, now: datetime.datetime, code: str, a
 
 def run_eval(session: Any, *, actor_id: Optional[int], now: Optional[datetime.datetime], client: Any,
              run_id: Optional[int] = None) -> dict[str, Any]:
-    """평가 한 번(설계서 3.15 · 3.11 약속 이름). 줄 일 · 시험이 부른다.
+    """평가 한 번. 줄 일 · 시험이 부른다.
 
     Args:
         session: DB 세션(여러 번 커밋한다).

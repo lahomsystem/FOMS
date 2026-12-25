@@ -212,7 +212,7 @@ def remove_added(session: Any, item_id: int, actor: Any, *, now: Optional[dateti
 def grow_view(session: Any, actor: Any) -> dict[str, Any]:
     """사람이 확인하는 화면의 재료(ADMIN 만 — 읽기만). 물어볼 후보와 덧붙인 문제를 줄(번호 · 질문 · 초안 · 직원 답 · AI 판정 코드)로 돌려준다.
 
-    글은 차례 줄의 가린 칸에서 이 요청 때만 읽는다(설계서 3.5 — 후보 표 · 설정 · 로그에는 글이 없다). 차례 줄이 지워진 번호는 뺀다.
+    글은 차례 줄의 가린 칸에서 이 요청 때만 읽는다(후보 표 · 설정 · 로그에는 글이 없다). 차례 줄이 지워진 번호는 뺀다.
 
     Raises:
         EvalError: ``EVAL_FORBIDDEN``(ADMIN 아님).

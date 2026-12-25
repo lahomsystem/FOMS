@@ -44,7 +44,7 @@ NONE = Lookup("none")
 
 
 def name_key(value: Any) -> str:
-    """이름 비교 키 — 글자 · 숫자만(``★강민주`` · ``강 민주`` → ``강민주``)."""
+    """이름 비교 키 — 글자 · 숫자만(``★홍길동`` · ``홍 길동`` → ``홍길동``)."""
     return "".join(ch for ch in str(value or "") if ch.isalnum())
 
 

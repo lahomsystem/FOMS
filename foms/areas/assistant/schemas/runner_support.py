@@ -26,7 +26,7 @@ def _drop_vars(entry: dict[str, Any]) -> None:
 
 def drop_frame_locals(event: Any, _hint: Any = None) -> Any:
     """Sentry 이벤트에서 스택 프레임 지역 변수(``vars``)와 예외 글(``value``)을 뺀다 — 수신 기록 원본(손님 글 · 번호)을 든
-    지역 변수(원장 R5-2)와 SQL 매개변수가 든 DB 오류 글(R14-8)이 Sentry 로 가지 않게. 예외 이름 · 스택은 남는다. 꼴이 달라도
+    지역 변수와 SQL 매개변수가 든 DB 오류 글이 Sentry 로 가지 않게. 예외 이름 · 스택은 남는다. 꼴이 달라도
     던지지 않는다."""
     if not isinstance(event, dict):
         return event
@@ -61,7 +61,7 @@ def install_signal_handlers(stop_set: Callable[..., None], logger: Optional[logg
 
 
 def error_summary(exc: BaseException) -> str:
-    """러너 오류 한 줄 — 예외 이름 · 마지막 자리(파일:줄) · 이어진 원인 이름만. 예외 글은 싣지 않는다(SQL 매개변수 — R14-8)."""
+    """러너 오류 한 줄 — 예외 이름 · 마지막 자리(파일:줄) · 이어진 원인 이름만. 예외 글은 싣지 않는다(SQL 매개변수)."""
     parts: list[str] = []
     current: Optional[BaseException] = exc
     while current is not None and len(parts) < 3:

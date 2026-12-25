@@ -10,7 +10,7 @@ __all__ = ["ASK_HUMAN_MEMO", "ASK_HUMAN_MEMO_HEAD", "ASKED_IF_AI", "asks_if_huma
 #: 차례 기록의 넘김 까닭 · 건너뜀 코드(글이 아니다).
 ASKED_IF_AI = "asked_if_ai"
 
-#: 넘김 메모의 머리 — 같은 미답 묶음에 이 메모가 이미 있으면 다시 올리지 않는다(검수 R13-9).
+#: 넘김 메모의 머리 — 같은 미답 묶음에 이 메모가 이미 있으면 다시 올리지 않는다.
 ASK_HUMAN_MEMO_HEAD = "[AI 초안 없음]"
 
 #: 메모 스위치일 때 올리는 비공개 한 줄 — 손님에게 보내지 않는다(초안 없음).

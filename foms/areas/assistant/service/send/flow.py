@@ -80,7 +80,7 @@ MAX_REWRITES = 3
 #: 화면이 보인 때부터 누를 때까지 밀리초로 받는 상한(넘으면 비운다 — 하루).
 MAX_SHOWN_MS = 24 * 60 * 60 * 1000
 
-#: 사람이 고친 글에서도 막는 확실한 위험(R10-16) — 나머지 검사 코드는 '확인 후 보내기' 경고다.
+#: 사람이 고친 글에서도 막는 확실한 위험 — 나머지 검사 코드는 '확인 후 보내기' 경고다.
 HARD_CODES = frozenset({"empty", "other_brand", "account_number", "mask_marker", "private_memo_leak", "internal_words",
                         "ai_mention", "human_claim"})
 
@@ -142,7 +142,7 @@ class SendRequest:
     mode: str = MODE_AS_IS
     text: Optional[str] = field(default=None, repr=False)
     edit_reason: Optional[str] = None
-    confirm: Any = None  # '확인 후 보내기' 확인표(needs_confirm 응답의 confirm — 참 · 거짓 칸이 아니다, R15-1)
+    confirm: Any = None  # '확인 후 보내기' 확인표(needs_confirm 응답의 confirm — 참 · 거짓 칸이 아니다)
     shown_ms: Optional[int] = None
     manager_id: Optional[str] = None
     chat_id: Optional[str] = None
@@ -243,7 +243,7 @@ def edit_reason_or_none(value: Any) -> Any:
 
 def _validate(request: SendRequest) -> Optional[FlowResult]:
     """요청 꼴 — 고친 글은 1~:data:`MAX_TEXT` 자. 고친 까닭은 고르지 않아도 된다(``None`` 으로 둔다 — 운영에서 까닭을 안
-    골라 [보내기]가 안 됐다, 2026-11 C10-7). 고른 까닭은 :data:`case.memory.EDIT_REASONS` 가운데 하나여야 한다."""
+    골라 [보내기]가 안 된 적이 있다). 고른 까닭은 :data:`case.memory.EDIT_REASONS` 가운데 하나여야 한다."""
     if request.mode not in (MODE_AS_IS, MODE_EDITED):
         return _fail("bad_request", 400, field="mode")
     if request.mode == MODE_EDITED:
@@ -369,7 +369,7 @@ def _send_started(session: Any, row: Any, request: SendRequest, *, previous: Opt
     text = (request.text or "").strip() if edited else ai_draft
     edited = edited and text != (ai_draft or "").strip()
     knowledge = with_ontology(session, load_approved(session, row.brand))  # 초안을 쓴 때와 같은 재료(바꿔 묻기 대응)
-    quote_allowed = allowed_from(row.quote_lines)  # 그 차례 계산기 값 — '계산됨 · 확인됨'일 때만(C10-6 · R17-1)
+    quote_allowed = allowed_from(row.quote_lines)  # 그 차례 계산기 값 — '계산됨 · 확인됨'일 때만
     detail_on = edited and bool(request.edit_detail) and detail_switches(session, with_photos=False).detail
     session.commit()  # 읽기 트랜잭션을 닫는다 — 채널톡을 부르는 동안 열어 두지 않는다
     hard, soft = _problems_to_stop_and_warn(session, row, lines, medium=medium, text=text, ai_draft=ai_draft,
@@ -382,7 +382,7 @@ def _send_started(session: Any, row: Any, request: SendRequest, *, previous: Opt
             "needs_confirm", 409, warnings=_problems(soft), confirm=confirm_stamp(secret_key, **stamp)))
     if not switch_on(session):  # ④ 바로 앞 — 그사이 꺼졌으면(비상 정지 · 버튼 끔) 보내지 않는다
         return _back(session, row, previous, "switch_off", now, _fail("switch_off", 409))
-    if not still_sending(session, row.id):  # 그사이 맞추기 · 다른 쪽이 줄을 바꿨다 — 부르지 않는다(R15-4)
+    if not still_sending(session, row.id):  # 그사이 맞추기 · 다른 쪽이 줄을 바꿨다 — 부르지 않는다
         session.commit()
         return _fail("checking", 202)
     session.commit()
@@ -398,7 +398,7 @@ def _send_started(session: Any, row: Any, request: SendRequest, *, previous: Opt
 
 def _record(session: Any, row: Any, sent: Any, case: Any, *, text: str, now: datetime.datetime,
             warned: list[str]) -> FlowResult:
-    """⑤ 결과 적기 — 보냄 · 모름(다시 안 보냄) · 못 보냄. 적기가 0 줄이면(그사이 줄이 바뀜) '확인 중'으로 답한다(R15-4)."""
+    """⑤ 결과 적기 — 보냄 · 모름(다시 안 보냄) · 못 보냄. 적기가 0 줄이면(그사이 줄이 바뀜) '확인 중'으로 답한다."""
     if sent.posted and sent.message_id:
         at = sent.created_at or now
         written = finish_sent(session, row.id, message_id=sent.message_id, sent_at=at, case=case, now=now)

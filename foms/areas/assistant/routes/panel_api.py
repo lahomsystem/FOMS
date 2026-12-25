@@ -143,7 +143,7 @@ def cs_agent_save_settings() -> tuple[Any, int]:
 
 
 def cs_agent_calculator_check() -> tuple[Any, int]:
-    """[계산기 값 확인했어요] — 지금 계산기 제품 · 옵션 값을 확인한 것으로 적는다(D74 — 확인 날 14일 규칙을 새로 센다)."""
+    """[계산기 값 확인했어요] — 지금 계산기 제품 · 옵션 값을 확인한 것으로 적는다(확인 날 14일 규칙을 새로 센다)."""
     actor_id, denied = _admin()
     if denied:
         return denied

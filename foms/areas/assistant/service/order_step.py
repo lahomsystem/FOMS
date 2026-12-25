@@ -178,7 +178,7 @@ def _after_miss(ctx: Any, row: Any, lookup: Lookup, medium: Optional[str]) -> Or
     asked = pending_ask(ctx.session, row.chat_id, ctx.now)
     if lookup.status == "mismatch":
         act = MISMATCH
-    elif not medium or is_naver_talk(medium):  # 톡톡 · 매체 모름 — 채팅으로 번호를 받지 않는다(D30)
+    elif not medium or is_naver_talk(medium):  # 톡톡 · 매체 모름 — 채팅으로 번호를 받지 않는다
         act = TALKTALK
     elif lookup.status == "several":
         act = SEVERAL if asked == ASKED_MORE else ASKED_MORE

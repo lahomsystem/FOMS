@@ -69,9 +69,9 @@ class DraftPass:
         """재료를 담는다. 허용 목록은 승인 지식 글만 — [사람] · [내부] 항목 글 · 손님 글 금액은 넣지 않는다(손님 예산에 맞춰
         주게 된다 · 내부 규칙이 샌다 — D164).
 
-        견적 계산 넣기(C10-6)가 켜진 차례만 계산기 값 줄이 그 차례 허용 목록에 더해진다(:meth:`quote`). ``quoter`` ·
+        견적 계산 넣기가 켜진 차례만 계산기 값 줄이 그 차례 허용 목록에 더해진다(:meth:`quote`). ``quoter`` ·
         ``catalog_reader`` 는 뽑기 두뇌 · 계산기 설정 읽기, ``image_client`` · ``image_transport`` · ``image_sleep`` 은 그림 읽기
-        두뇌 · 파일 받기 · 기다림(설계서 17.11 — 시험은 가짜, 없으면 진짜).
+        두뇌 · 파일 받기 · 기다림(시험은 가짜, 없으면 진짜).
         """
         self.session, self.reader, self.now, self.stop, self.mode = session, reader, now, stop, mode
         self.brain, self.poster, self.knowledge, self.daytime, self.summary = brain, poster, knowledge, daytime, summary
@@ -152,7 +152,7 @@ class DraftPass:
         return dates, (*allowed, *self.onto_blocks.get(row.id, ()), *(urgent.lines if urgent is not None else ()))
 
     def with_schedule(self, row: CsAgentTurn, request: Any, lines: Sequence[ChatLine]) -> Any:
-        """출고 스케줄 칸(설계서 — 관리 칸 끔이면 설정 한 번 읽기뿐, 그대로). 손님이 빠른 시공을 물은 차례만 읽어 걸린
+        """출고 스케줄 칸(관리 칸 끔이면 설정 한 번 읽기뿐, 그대로). 손님이 빠른 시공을 물은 차례만 읽어 걸린
         물건 칸 뒤에 붙이고, 두뇌가 짚어도 되는 날을 적어 둔다(:meth:`schedule_days` — 보내기 전 검사)."""
         if not schedule_on(read_settings(self.session, log=False)):
             return request
@@ -168,7 +168,7 @@ class DraftPass:
         return read.days if read is not None else ()
 
     def with_onto(self, row: CsAgentTurn, request: Any, lines: Sequence[ChatLine]) -> Any:
-        """물건 찾아 따라가기(설계서 온톨로지 5절 — 끔이면 설정 한 번 읽기뿐, 그대로). 확인된 주문 품목 이름도 찾기 재료.
+        """물건 찾아 따라가기(끔이면 설정 한 번 읽기뿐, 그대로). 확인된 주문 품목 이름도 찾기 재료.
         '공정 단계 · 제약 · 상황도 따라가기'(빈 재료 채우기 3판 E — 처음 끔)가 켜지면 :func:`onto.follow.follow_items` 로 넓혀
         찾고, 같이 못 함 조합이면 차례를 적어 둔다(:meth:`order_again`)."""
         order = self.order_turns.get(row.id)
@@ -187,7 +187,7 @@ class DraftPass:
         """견적 계산 넣기(:func:`quote.step.prepare` — 끔 · 견적 말 없음이면 ``None``, 예전 그대로). 두뇌 오류는 올린다.
 
         결과 값(상태 · 두뇌 줄 · 허용 금액 줄)과 뽑기 쓰임은 초안 두뇌 **전에** 차례 줄에 적고 커밋한다 — 보내기 · 고칠 말 ·
-        다시 올리기 검사가 다시 쓰고(R17-1 · R17-2), 초안 두뇌가 실패해도 뽑기 돈이 남는다(R17-3). 이번 시도가 견적을 넣지
+        다시 올리기 검사가 다시 쓰고, 초안 두뇌가 실패해도 뽑기 돈이 남는다. 이번 시도가 견적을 넣지
         않았는데 지난 시도의 기록이 있으면 지운다.
         """
         texts = [line.text for line in pending_customer_lines(lines) if line.meta.is_customer_signal]
@@ -214,7 +214,7 @@ class DraftPass:
         return self.now
 
     def switched_off(self) -> bool:
-        """비상 정지 · 초안 끔이거나, 관리 화면 빠른 길 스위치가 이 길과 다르면 참(DB 에서 새로 읽는다 — R13-7)."""
+        """비상 정지 · 초안 끔이거나, 관리 화면 빠른 길 스위치가 이 길과 다르면 참(DB 에서 새로 읽는다)."""
         session = self.session
         if not read_switch(session) or draft_mode(session) == DRAFT_OFF:
             return True
@@ -274,7 +274,7 @@ class DraftPass:
         return halt
 
     def release(self, row: CsAgentTurn, code: str, *, halt: str) -> str:
-        """시도를 세지 않고 돌려놓고 커밋(R7-4 — 손님 차례 탓이 아닌 멈춤). 이번 바퀴를 멈출 까닭을 돌려준다."""
+        """시도를 세지 않고 돌려놓고 커밋(손님 차례 탓이 아닌 멈춤). 이번 바퀴를 멈출 까닭을 돌려준다."""
         self.stop.check()  # 쓰기 전
         chat_id = row.chat_id
         release_turn(row, error_code=code, now=self.now)

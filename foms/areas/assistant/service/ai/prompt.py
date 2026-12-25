@@ -69,7 +69,7 @@ ROLE_USER, ROLE_MANAGER, ROLE_STORE = "user", "manager", "store"
 SPEAKERS: dict[str, str] = {ROLE_USER: "[손님]", ROLE_MANAGER: "[직원]", ROLE_STORE: "[스토어 상품 문의]"}
 
 #: 앞부분 캐시 표시(처음 값 1시간). 처음 방침은 운영 시간만이다 — 밤에는 드문 단발이라 표시 없이
-#: 보낸다(설계서 11.1 의 3 · 16.1). 길이는 관리 화면 ``cache_ttl`` 칸(1h · 5m)이 정한다. 1시간 캐시는 베타 머리값 없이
+#: 보낸다. 길이는 관리 화면 ``cache_ttl`` 칸(1h · 5m)이 정한다. 1시간 캐시는 베타 머리값 없이
 #: ``cache_control.ttl`` 만으로 되고 5.5 모델 모두 지원한다(공식 prompt caching 문서).
 CACHE_TTL_1H, CACHE_TTL_5M = "1h", "5m"
 CACHE_TTLS: tuple[str, ...] = (CACHE_TTL_1H, CACHE_TTL_5M)
@@ -184,7 +184,7 @@ class DraftResult:
     refused: bool
     fallback_used: bool
     refusal_category: Optional[str] = None  # 거절이면 ``stop_details.category`` 만
-    cache_marked: bool = False  # 앞부분에 캐시 표시를 실은 요청인가 — 캐시 읽기 0 은 이 요청만 센다(검수 R9)
+    cache_marked: bool = False  # 앞부분에 캐시 표시를 실은 요청인가 — 캐시 읽기 0 은 이 요청만 센다
 
 
 # ── 앞부분(캐시) ─────────────────────────────────────────────────────────
@@ -284,7 +284,7 @@ def task_text(*, purpose: str, chat_id: str, medium: str | None, now: datetime.d
               rewrite: Sequence[str] = (), photos: Sequence[Any] = (), order_lines: Sequence[str] = (),
               onto_lines: Sequence[str] = ()) -> str:
     """사용자 글 하나 — 마지막 캐시 표시 뒤에 오는 바뀌는 값 전부(``now`` 는 KST 시각). 사례 글은 가림 검사를 다시 지난다.
-    주문 칸(``order_lines`` — 설계서 온톨로지 5.6)은 계산 결과 뒤에 오고, 없으면 줄 자체가 없다(예전 그대로)."""
+    주문 칸(``order_lines``)은 계산 결과 뒤에 오고, 없으면 줄 자체가 없다(예전 그대로)."""
     task = "답 초안 쓰기" if purpose == PURPOSE_DRAFT else "의도 고르기 — draft 는 빈 글로 둔다"
     talk = " · 네이버 톡톡 규칙" if not medium or is_naver_talk(medium) else ""
     calc = [line for raw in calculator_lines for line in _block("-", raw)] or ["- 없음"]

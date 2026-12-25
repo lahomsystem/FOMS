@@ -42,7 +42,7 @@ def run_learning(session: Any, *, now: datetime.datetime, stop_check: Callable[[
     """학습 몫 한 번. 돈 길이 있으면 ``{"photo_desc": {...}, "weekly_fix": {...}, "photo_learning": {...},
     "handoff_learning": {...}, "handoff_link_day": {...}, "case_link": {...}, "card_resort": {...},
     "latest_models": {...}, "weekly_eval": {...}, "eval_grow": {...}}``(숫자 · 코드만 — 켜진 길만), 모두 꺼졌으면
-    ``None``. ``reader`` 는 상담 전체 대화(설계서 17.11.2)를 읽는 감시 바퀴의 채널톡 읽기 도우미다."""
+    ``None``. ``reader`` 는 상담 전체 대화를 읽는 감시 바퀴의 채널톡 읽기 도우미다."""
     out: dict[str, Any] = {}
     steps = (("photo_desc", lambda: run_photo_desc(session, now=now, client=client, storage=storage)),
              ("weekly_fix", lambda: run_weekly_fix(session, now=now, client=client, reader=reader)),

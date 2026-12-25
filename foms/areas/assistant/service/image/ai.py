@@ -30,7 +30,7 @@ from foms.areas.assistant.service.ai import call as brain, prompt
 logger = logging.getLogger("foms.services.cs_agent.image_brain")
 __all__ = ["FULL_HEAD", "INSTRUCTIONS", "BrainRead", "build_params", "merged", "read_images", "recent_question"]
 
-#: 전체 대화를 보낼 때의 머리말(설계서 17.11.2) — ``▶`` 줄은 그 자리에 온 그림, 맨 앞 괄호 줄은 줄인 앞 대화다.
+#: 전체 대화를 보낼 때의 머리말 — ``▶`` 줄은 그 자리에 온 그림, 맨 앞 괄호 줄은 줄인 앞 대화다.
 FULL_HEAD = "상담 전체 대화(가린 글 · 처음부터 · ▶ 줄은 그 자리에 온 그림 · 맨 앞 괄호 줄은 줄인 앞 대화):"
 
 INSTRUCTIONS = """\
@@ -99,7 +99,7 @@ def build_params(prepared: Sequence[Prepared], *, conversation: str, chat_id: st
     """``beta.messages.create`` 인자 — 그림 읽기 칸의 모델 · 깊이 · 출력, 구조화 출력, 도구 · 캐시 표시 없음.
 
     ``question`` 은 손님 최근 질문(가린 글 — 마지막 직원 답 뒤 손님 글, :func:`recent_question`)이다. ``full`` 이면
-    ``conversation`` 은 상담 전체 대화(설계서 17.11.2 — 줄임 · 그림 표시 줄이 있다)라 머리말만 바꾼다(지시문은 그대로)."""
+    ``conversation`` 은 상담 전체 대화(줄임 · 그림 표시 줄이 있다)라 머리말만 바꾼다(지시문은 그대로)."""
     model = str(cfg.get("image_model"))
     head = FULL_HEAD if full else "상담 글(가린 글 · 오래된 것부터):"
     task = "\n".join(["이번 일: 손님 사진 · 그림 읽기(설명 · 설치 자리 · 벽 길이)", f"상담 id: {chat_id}",
@@ -155,7 +155,7 @@ def read_images(prepared: Sequence[Prepared], turns: Sequence[tuple[str, str]], 
         prepared: 보낼 그림 · PDF(얼굴 거르기를 지난 것만).
         turns: (말한 사람, 가리기 전 글) — 그 상담의 공개 글(초안 재료와 같은 것). 손님 최근 질문은 늘 여기서 낸다.
         timeout_s: 이번 부르기 시간 상한(초 — 그 자리 읽기는 남은 시간).
-        full: 상담 전체 대화(가린 글 — :mod:`.full_conversation`, 설계서 17.11.2). 있으면 ``turns`` 대신 상담 글 칸에 싣는다
+        full: 상담 전체 대화(가린 글 — :mod:`.full_conversation`). 있으면 ``turns`` 대신 상담 글 칸에 싣는다
             (가림 검사를 다시 지난다). 없으면 예전 그대로(최근 30줄).
 
     Raises:

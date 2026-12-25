@@ -302,7 +302,7 @@ def recent_changes(session: Any, *, limit: int = CHANGES_LIMIT) -> list[dict[str
 
 
 def _metrics(session: Any, now: datetime.datetime) -> dict[str, Any]:
-    """기록판 시간 지표 — 세이브포인트 안에서 센다. 실패하면 '지금 셀 수 없음'(화면은 산다, 검수 R16-9)."""
+    """기록판 시간 지표 — 세이브포인트 안에서 센다. 실패하면 '지금 셀 수 없음'(화면은 산다)."""
     try:
         with session.begin_nested():
             return metrics_view(session, now=now, labels=BRAND_LABELS)
@@ -312,7 +312,7 @@ def _metrics(session: Any, now: datetime.datetime) -> dict[str, Any]:
 
 
 def _images(session: Any, since: datetime.datetime) -> dict[str, Any]:
-    """기록판 그림 읽기 숫자(설계서 17.11 (e)) — 세이브포인트 안에서 센다. 실패하면 '지금 셀 수 없음'(화면은 산다)."""
+    """기록판 그림 읽기 숫자 — 세이브포인트 안에서 센다. 실패하면 '지금 셀 수 없음'(화면은 산다)."""
     try:
         with session.begin_nested():
             return image_view(session, since)
@@ -328,7 +328,7 @@ def panel_state(session: Any, *, now: Optional[datetime.datetime] = None) -> dic
     cfg = read_settings(session, log=False)  # 틀린 칸은 화면이 보인다 — 경고 로그는 초안 바퀴가 바퀴마다 한 번
     return {"now": format_kst(now), "day": now.date().isoformat(), "switch": _switch_view(session),
             "settings": _settings_view(session, cfg), "caps": _caps(session, cfg),
-            "quote_check": quote_check_view(session, now=now),  # 계산기 값 확인 날(D74 — 읽기만)
+            "quote_check": quote_check_view(session, now=now),  # 계산기 값 확인 날(읽기만)
             "records": {"spend": today_spend(session, now=now), "turns": _turn_counts(session, day_start),
                         "heartbeat": _heartbeat(session, now), "report": _last_report(session),
                         "metrics": _metrics(session, now),

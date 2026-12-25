@@ -10,7 +10,7 @@ from foms.areas.assistant.service.state import KST
 
 __all__ = ["DECIDE_TTL", "NOT_READY_WAIT", "TickMemory"]
 
-#: 판정 기억 시간 상한(검수 R13-4 — 약 10분).
+#: 판정 기억 시간 상한(약 10분).
 DECIDE_TTL = datetime.timedelta(minutes=10)
 
 #: 준비 안 됨 · 키 없음으로 멈춘 뒤 기다리는 최대 시간(돈 상한은 그날 끝까지).

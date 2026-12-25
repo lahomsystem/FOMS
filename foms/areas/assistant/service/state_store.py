@@ -116,7 +116,7 @@ def _message_row(message: DerivedMessage, source: str, inbound_log_id: Optional[
 
 
 def _bump_chat_summary(session: Any, message: DerivedMessage, now: datetime.datetime) -> None:
-    """상담 줄의 마지막 손님 글 · 마지막 공개 직원 글을 고친다 — 더 새 시각일 때만(원장 R1-7).
+    """상담 줄의 마지막 손님 글 · 마지막 공개 직원 글을 고친다 — 더 새 시각일 때만.
 
     한 문장(UPDATE … WHERE 더 새로움)이라 두 루프가 겹쳐도 옛 글이 새 값을 덮지 못한다.
     """
@@ -188,12 +188,12 @@ def store_messages(session: Any, messages: Sequence[DerivedMessage], *, source: 
 
 
 # ── 수신 기록 뒤돌아 읽기 ────────────────────────────────────────────────
-#: 한 번에 뒤돌아 보는 수신 기록 줄 수(R4-1 — 커서를 두지 않는다). 늦은 커밋(gevent 2 프로세스 · 초 단위)보다
-#: 훨씬 넓고 재배포로 루프가 몇 분 멈춰도 메운다. 더 오래 멈춰 창을 넘친 줄은 15분 Open API 보정이 정본으로
+#: 한 번에 뒤돌아 보는 수신 기록 줄 수(커서를 두지 않는다). 늦은 커밋(gevent 2 프로세스 · 초 단위)보다
+#: 훨씬 넓고 재배포로 루프가 몇 분 멈춰도 메운다. 더 오래 멈춰 창을 넘친 줄은 15분 Open API 보정이
 #: 메우고, 그때 :func:`find_missing_inbound` 가 그 상담의 수신 기록을 한 번 더 읽는다. 비용은 PK 색인 훑기와
 #: '이미 넣은 줄' 거르기뿐이라(원본 JSONB 는 새 줄만 연다) 몇 초마다 돌아도 작다. 거른 줄(그룹 채팅 · 모르는
 #: 채널 · 같은 글의 두 번째 수신 줄)은 상태 표에 흔적이 없어 창 안에 있는 동안 다시 연다 — 5초마다 도는 빠른 길은
-#: 연 줄 id(:attr:`IngestResult.examined_ids`)로 거른 줄을 기억해 ``skip_ids`` 로 넘긴다(원장 R10-4).
+#: 연 줄 id(:attr:`IngestResult.examined_ids`)로 거른 줄을 기억해 ``skip_ids`` 로 넘긴다.
 INBOUND_LOOKBACK_ROWS = 500
 
 
@@ -309,7 +309,7 @@ def compute_state_from_table(session: Any, chat_id: str, *, now: datetime.dateti
         is_business_day=is_business_day)
 
 
-#: 이만큼 조용한 상담은 감시에서 뺀다 — 카카오 상담은 손님 마지막 글 30일 뒤 저절로 닫힌다(설계서 2.6).
+#: 이만큼 조용한 상담은 감시에서 뺀다 — 카카오 상담은 손님 마지막 글 30일 뒤 저절로 닫힌다.
 ACTIVE_WINDOW = datetime.timedelta(days=30)
 
 #: 글을 상담 묶음으로 읽을 때 한 번에 넣는 상담 id 수(바인드 변수 상한 아래로).
@@ -390,13 +390,13 @@ def apply_chat_snapshots(session: Any, snapshots: Sequence[ChatSnapshot], *,
 #: 웹훅이 아직 오는 중일 수 있는 시간 — 이보다 최근 글은 누락으로 세지 않는다.
 INBOUND_GRACE = datetime.timedelta(minutes=5)
 
-#: 운영 웹훅을 FOMS 운영 주소로 옮긴 날 — 그 전 글은 수신 기록에 없는 게 맞다(설계서 2.4). 스테이징에는
-#: 웹훅이 없으니 스테이징 루프는 이 경보를 켜지 않는다(C1-3).
+#: 운영 웹훅을 FOMS 운영 주소로 옮긴 날 — 그 전 글은 수신 기록에 없는 게 맞다. 스테이징에는
+#: 웹훅이 없으니 스테이징 루프는 이 경보를 켜지 않는다.
 INBOUND_WATCH_START = datetime.datetime(2026, 10, 21, tzinfo=KST)
 
 
 def _webhook_expected(message: DerivedMessage) -> bool:
-    """웹훅으로 꼭 와야 하는 글 — 손님 글 · 공개 직원 글. 내부 메모 · 봇 · 기록은 오는지 아직 모른다(원장 Q1)."""
+    """웹훅으로 꼭 와야 하는 글 — 손님 글 · 공개 직원 글. 내부 메모 · 봇 · 기록은 오는지 아직 모른다."""
     return message.person_type in ("user", "manager") and not message.is_private and not message.is_log
 
 
@@ -409,10 +409,10 @@ def _inbound_seen(session: Any, chat_id: str) -> set[str]:
 def find_missing_inbound(session: Any, chat_id: str, api_messages: Sequence[DerivedMessage], *,
                          now: datetime.datetime, grace: datetime.timedelta = INBOUND_GRACE,
                          watch_from: datetime.datetime = INBOUND_WATCH_START) -> list[str]:
-    """채널톡(Open API)엔 있는데 수신 기록엔 없는 글 id — 웹훅이 빠졌다는 경보 재료(R1-1).
+    """채널톡(Open API)엔 있는데 수신 기록엔 없는 글 id — 웹훅이 빠졌다는 경보 재료.
 
     상태 표에 수신 줄 id 가 없으면, 뒤돌아 읽기 창을 넘겨 못 넣은 줄일 수 있으니 그 상담의 수신 기록을
-    한 번 더 읽어 넣은 뒤(커밋) 다시 본다. 알림은 보내지 않는다(C1-3 몫).
+    한 번 더 읽어 넣은 뒤(커밋) 다시 본다. 알림은 보내지 않는다.
 
     Args:
         session: DB 세션.
@@ -449,7 +449,7 @@ class ReconcileResult:
 
 def reconcile_chat(session: Any, reader: OpenApiReader, brand: str, chat_id: str, *,
                    now: datetime.datetime, limit: int = MESSAGE_PAGE_LIMIT) -> ReconcileResult:
-    """Open API(정본)로 상담 최근 글을 읽어 상태 표를 맞추고 커밋한다 — 15분 보정 · 밀린 상담 채우기의 한 상담 몫.
+    """Open API 로 상담 최근 글을 읽어 상태 표를 맞추고 커밋한다 — 15분 보정 · 밀린 상담 채우기의 한 상담 몫.
 
     웹훅이 빠뜨린 글도 여기서 상태 표에 들어가 '답 필요'가 맞게 나오고, 빠진 글 id 는 경보 재료로 돌려준다.
     읽기와 쓰기 사이에 멈춤 깃발을 두려면 :meth:`OpenApiReader.read_messages` 뒤 :func:`apply_api_messages` 를 부른다.

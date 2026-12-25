@@ -28,7 +28,7 @@ DAILY_CAP_ENV = "FOMS_CS_BRAIN_DAILY_USD"  # 하루 상한(달러) = 콘솔 월 
 #: 오늘 돈 줄 SystemSetting 키(두뇌만 쓴다).
 SPEND_KEY = "cs_agent_brain_spend"
 
-#: 학습 길(설계서 17.6.1 — 사진 설명 · 주간 고침 안) 돈 줄 키 — 같은 꼴, 패널 '학습 돈 상한'으로 따로 자른다(R10-22). 학습 돈은
+#: 학습 길(사진 설명 · 주간 고침 안) 돈 줄 키 — 같은 꼴, 패널 '학습 돈 상한'으로 따로 자른다. 학습 돈은
 #: 하루 돈 줄(:data:`SPEND_KEY`)에도 같이 센다(두뇌 한 곳 :func:`.brain._send` 가 그 줄에 예약한다).
 LEARNING_SPEND_KEY = "cs_agent_learning_spend"
 EVAL_SPEND_KEY = "cs_agent_eval_spend"  # 상담 AI 평가 묶음 돈 줄(접목판 3.15 — 하루 돈 줄과 섞지 않는다, 한 번 상한은 ai_staff.evals)
@@ -212,7 +212,7 @@ def _read_locked(session: Any, now: Optional[datetime.datetime],
 
 def reserve_spend(session: Any, amount: Decimal, *, cap: Decimal, now: Optional[datetime.datetime] = None,
                   key: str = SPEND_KEY) -> Decimal:
-    """보내기 전 최악값을 예약하고 커밋한다(원장 R7-3). 예약 합을 돌려준다.
+    """보내기 전 최악값을 예약하고 커밋한다. 예약 합을 돌려준다.
 
     줄 ``FOR UPDATE`` 안에서 '바로잡은 돈 + 예약 + 이번 값'이 상한을 넘으면 되돌리고 :class:`SpendCapReached` — 바퀴가
     겹쳐도(두 컨테이너) 둘째는 첫째 예약을 보고 멈춘다.

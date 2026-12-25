@@ -35,7 +35,7 @@ __all__ = [
     "raw_items", "schema", "source_lines", "target_lines", "target_rows",
 ]
 
-#: 고르는 잇기 종류(구조 출력 고르기 목록) — 바로 넣을 수 있는 넷 + 늘 관리자께 여쭙는 넷(금액 · 수량 정본 · 꼭 같이 · 같이 안 됨)
+#: 고르는 잇기 종류(구조 출력 고르기 목록) — 바로 넣을 수 있는 넷 + 늘 관리자께 여쭙는 넷(금액 · 수량을 정하는 곳 · 꼭 같이 · 같이 안 됨)
 #: + 같은 유형끼리 좁은 → 넓은 ``broader``(늘 관리자께 — 같은 유형 · 고리 금지는 제안 · 반영 길이 막는다).
 KINDS: tuple[str, ...] = ("applies_to", "at_step", "uses", "refines", "quantity_from", "value_from", "requires", "excludes",
                          "broader")

@@ -53,8 +53,8 @@ __all__ = [
 UTC = datetime.timezone.utc
 
 # ── 브랜드 ↔ 채널 ─────────────────────────────────────────────────────────
-#: 채널톡 채널 id → 브랜드. 채널은 브랜드마다 하나이고 스테이징도 같은 채널을 쓴다(설계서 2.4 · 4절 10).
-#: 이전엔 코드에 없던 짝이다(원장 F5-4 — '상담 먼저'는 브랜드를 주문에서 읽고 답장만 받은 채널로 쓴다).
+#: 채널톡 채널 id → 브랜드. 채널은 브랜드마다 하나이고 스테이징도 같은 채널을 쓴다.
+#: 이전엔 코드에 없던 짝이다('상담 먼저'는 브랜드를 주문에서 읽고 답장만 받은 채널로 쓴다).
 #: 값은 ``state.BRAND_HOURS`` · ``channel_client`` Open API 키 이름(``CHANNEL_OPENAPI_KEY_<브랜드>``)과 같다.
 CHANNEL_BRANDS: dict[str, str] = {"201824": "LAHOM", "109717": "HAUD"}  # noqa: FOMS1 — 상담 표에 저장된 브랜드 코드다
 
@@ -82,7 +82,7 @@ _MAX_ID_LEN = 64
 _MAX_PERSON_TYPE_LEN = 16
 _PRIVATE_OPTIONS = frozenset({"private", "message_option_private"})
 
-#: [보내기](C10-3)가 쓰는 requestId 앞말 — 이 앞말이 붙은 봇 공개 글은 직원이 누른 답이라 '답'(``manager``)으로 읽는다.
+#: [보내기]가 쓰는 requestId 앞말 — 이 앞말이 붙은 봇 공개 글은 직원이 누른 답이라 '답'(``manager``)으로 읽는다.
 SENT_REPLY_REQUEST_PREFIX = "foms-cs-send-"
 _FILE_KEYS = ("files", "attachments")
 _CHAT_STATES = frozenset({"opened", "snoozed", "closed"})
@@ -109,13 +109,13 @@ class DerivedMessage:
 
     @property
     def is_customer_signal(self) -> bool:
-        """손님 글(확인코드 글 · 기록 제외) — '마지막 손님 글'과 실시간 시작 신호의 재료(R4-2)."""
+        """손님 글(확인코드 글 · 기록 제외) — '마지막 손님 글'과 실시간 시작 신호의 재료."""
         return (self.person_type == "user" and not self.is_private and not self.is_log
                 and not self.is_code_message)
 
     @property
     def is_answer(self) -> bool:
-        """공개 상담원 글 — '답'(원장 R1-6 · R4-8). 우리 봇 메모 · 직원 내부 메모 · 자동 안내는 아니다."""
+        """공개 상담원 글 — '답'. 우리 봇 메모 · 직원 내부 메모 · 자동 안내는 아니다."""
         return self.person_type == "manager" and not self.is_private and not self.is_log
 
     def to_chat_message(self) -> ChatMessage:
@@ -133,7 +133,7 @@ def _created_at(value: Any) -> Optional[datetime.datetime]:
     """채널톡 시각 → 시간대 있는 UTC. 꼴이 틀리거나 0 이하면 ``None``.
 
     웹훅 ``entity`` 는 밀리초 숫자, Open API 새 판은 ISO 글자(``연-월-일T시:분:초.123Z``)다 — 둘 다 읽는다
-    (스테이징 첫 호출에서 확인, 원장 Q1). 시간대 없는 ISO 는 UTC 로 본다(채널톡 API 시각은 UTC).
+    (스테이징 첫 호출에서 확인). 시간대 없는 ISO 는 UTC 로 본다(채널톡 API 시각은 UTC).
     """
     if isinstance(value, str) and not value.strip().isdigit():
         try:
@@ -223,7 +223,7 @@ def derive_message(entity: Any, *, expected_brand: Optional[str] = None) -> tupl
     request_id = entity.get("requestId")
     if (base["person_type"] == "bot" and not base["is_private"] and not base["is_log"] and isinstance(request_id, str)
             and request_id.startswith(SENT_REPLY_REQUEST_PREFIX)):
-        base["person_type"] = "manager"  # [보내기]로 나간 직원 답(봇 이름 공개 글 — D68)도 '답'이다(설계서 17.2 되먹임 막기)
+        base["person_type"] = "manager"  # [보내기]로 나간 직원 답(봇 이름 공개 글)도 '답'이다
     base.update(_text_fields(base["person_type"], base, str(entity.get("plainText") or "")))
     return DerivedMessage(**base), ""
 
@@ -242,7 +242,7 @@ def aware_utc(value: datetime.datetime) -> datetime.datetime:
 
 
 # ── Open API 읽기(GET 만) ────────────────────────────────────────────────
-#: Open API 새 판 주소 · 칸 이름(원장 F6-4). 스테이징 첫 호출에서 실제 응답으로 확인했다(원장 Q1):
+#: Open API 새 판 주소 · 칸 이름. 스테이징 첫 호출에서 실제 응답으로 확인했다:
 #: 목록은 ``from``/``to``(밀리초, 바뀐 시각 기준, 30일까지 — 31일은 422) + 요청 ``cursor`` → 응답 ``nextCursor``
 #: · ``hasNext``. 상태를 안 주면 열린 상담만 준다. 시각 칸은 모두 ISO 글자다.
 _LIST_PATH = "/open/user-chats"

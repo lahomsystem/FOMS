@@ -11,7 +11,7 @@ from foms.services.common.business_calendar import is_business_day as _calendar_
 
 KST = datetime.timezone(datetime.timedelta(hours=9), "KST")
 
-#: 채널톡 운영 시간(평일, 공휴일 쉼) — 데스크 설정에서 읽은 값(원장 F7). 키는 channel_client 와 같다.
+#: 채널톡 운영 시간(평일, 공휴일 쉼) — 데스크 설정에서 읽은 값. 키는 channel_client 와 같다.
 BRAND_HOURS: dict[str, tuple[int, int]] = {"LAHOM": (8, 17), "HAUD": (8, 18)}  # noqa: FOMS1 — 상담 표에 저장된 브랜드 코드다
 
 #: 이만큼 운영일을 기다리면 '3일+'(밀린 상담). 금요일 저녁 글이 월요일 아침까지 기다린 것은 넣지 않는다.
@@ -43,7 +43,7 @@ class ChatMessage:
     is_log: bool = False  # 시스템 기록(배정 · 종료 · 태그)
     has_file: bool = False  # 사진 · 파일
     closing: Optional[bool] = None  # 미리 잰 맺음 여부(None 이면 text 로 잰다)
-    code_message: bool = False  # 확인코드('문서 받기') 글 — 답 필요를 만들지 않는다(R4-2)
+    code_message: bool = False  # 확인코드('문서 받기') 글 — 답 필요를 만들지 않는다
     promise: Optional[StaffPromise] = None  # 미리 잰 약속(None 이면 text 로 잰다)
 
 
@@ -289,7 +289,7 @@ def compute_chat_state(
     ordered = sorted((m for m in messages if not m.is_log), key=lambda m: (_kst(m.created_at), m.message_id))
     is_open = chat_state != "closed"
     last_answer = max((i for i, m in enumerate(ordered) if _is_answer(m)), default=-1)
-    # 확인코드 글은 share_consult 가 링크로 답한다 — 남은 손님 글로 세지 않는다(R4-2).
+    # 확인코드 글은 share_consult 가 링크로 답한다 — 남은 손님 글로 세지 않는다.
     pending = [m for m in ordered[last_answer + 1:] if m.person_type == "user" and not m.code_message]
     substantive = [m for m in pending if m.has_file or not _is_closing(m)]
     needs_reply = is_open and bool(substantive)

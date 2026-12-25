@@ -37,14 +37,14 @@ SEND_BRAND = MEMO_BRAND
 #: 손님께 보내는 채널 — 브랜드 짝 상수(메모와 같은 기본 브랜드 채널). 부르는 쪽이 넘길 칸이 없고 env 기본 채널로 빠지지 않는다.
 SEND_CHANNEL_ID = MEMO_CHANNEL_ID
 
-#: 보낸 이로 보일 봇 이름(D68 — 상담원 이름 아님). AI 표시 · 내부 말(FOMS)을 넣지 않는다(설계서 17.1 'AI 소개 삭제').
+#: 보낸 이로 보일 봇 이름(상담원 이름 아님). AI 표시 · 내부 말(FOMS)을 넣지 않는다.
 SEND_BOT_NAME = "라홈"  # noqa: FOMS1 — 자료(브랜드 이름)
 REASON_BRAND, REASON_NO_CHAT, REASON_EMPTY = "brand_not_allowed", "no_chat", "empty_text"
 REASON_STAGING = "staging_not_allowed"
 
 #: 채널톡에 닿았는지 모르는 실패(시간 초과 · 연결 오류 · 5xx) — 다시 보내면 손님에게 두 번 간다.
 SEND_UNKNOWN = SEND_PREFIX + "request_failed"
-_CHAT_ID = channel_send.CHAT_ID  # 상담 id 꼴은 한 곳(channel_send) — 검수 R15 단순화
+_CHAT_ID = channel_send.CHAT_ID  # 상담 id 꼴은 한 곳(channel_send)
 _MESSAGE_ID = re.compile(r"[\x21-\x7e]{1,64}")
 
 
@@ -77,7 +77,7 @@ BUTTON_SEND, BUTTON_EDIT = "보내기", "수정하기"
 BUTTON_LEARN, BUTTON_SKIP = "배우기", "흘리기"
 BASE_URL_ENV = "FOMS_BASE_URL"
 
-#: 단추가 여는 곳(관리 화면 칸 ``send_button_path``) — 링크(FOMS 새 창) · 채널톡 안 작은 창(설계서 17.2.2).
+#: 단추가 여는 곳(관리 화면 칸 ``send_button_path``) — 링크(FOMS 새 창) · 채널톡 안 작은 창.
 PATH_LINK, PATH_WAM = "link", "wam"
 BUTTON_PATHS = (PATH_LINK, PATH_WAM)
 

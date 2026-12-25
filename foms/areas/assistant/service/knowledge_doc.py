@@ -22,12 +22,12 @@ from foms.services.datetime_kst import get_today_kst
 
 SCHEMA_VERSION = 1
 
-#: 브랜드 이름 — 채널 짝(``channel_read.CHANNEL_BRANDS``)이 정본이다.
+#: 브랜드 이름 — 채널 짝(``channel_read.CHANNEL_BRANDS``)과 같다.
 KNOWN_BRANDS: frozenset[str] = frozenset(CHANNEL_BRANDS.values())
 KIND_TEMPLATE, KIND_FACT, KIND_POLICY = "template", "fact", "policy"
 KIND_PRICE_RULE, KIND_OWNER_DECISION = "price_rule", "owner_decision"
 
-#: 제작 조건 — 상담 견적 검사(:mod:`quote.calc`)가 글의 ``검사:`` 줄을 읽는다(master brain 설계서 7.8 다음 9).
+#: 제작 조건 — 상담 견적 검사(:mod:`quote.calc`)가 글의 ``검사:`` 줄을 읽는다.
 KIND_BUILD_RULE = "build_rule"
 KINDS: tuple[str, ...] = (KIND_TEMPLATE, KIND_FACT, KIND_POLICY, KIND_PRICE_RULE, KIND_OWNER_DECISION, KIND_BUILD_RULE)
 STATUS_DRAFT, STATUS_APPROVED, STATUS_RETIRED = "draft", "approved", "retired"
@@ -45,7 +45,7 @@ MAX_APPROVER_LEN = 100
 MAX_SOURCE_LEN = 200  # 근거 파일 이름
 MAX_PROBLEMS = 30  # 오류에 싣는 문제 수 상한
 
-#: 정본 항목 칸(이 순서로 저장 · 비교한다).
+#: 다듬은 항목의 칸(이 순서로 저장 · 비교한다).
 ITEM_FIELDS: tuple[str, ...] = ("id", "kind", "intents", "text", "status", "approved_by", "approved_at",
                                 "checked_at", "source", "tags")
 _ITEM_KEYS = frozenset(ITEM_FIELDS)
@@ -53,7 +53,7 @@ _TOP_KEYS = frozenset({"schema_version", "brand", "items"})
 _SLUG = re.compile(r"[a-z0-9][a-z0-9_.-]{0,63}")  # 항목 id · 의도 id
 _TAG = re.compile(r"[a-z0-9][a-z0-9_-]{0,31}")
 
-#: 승인 날 · 마지막 확인 날은 날짜만(시각 · 시간대를 섞으면 14일 낡음 계산이 꼬인다 — 원장 R6-15).
+#: 승인 날 · 마지막 확인 날은 날짜만(시각 · 시간대를 섞으면 14일 낡음 계산이 꼬인다).
 _DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
 
 #: 오늘(KST)보다 이만큼 뒤 날짜까지만 받는다(시간대 차이 여유) — 미래 확인 날로 낡음 규칙을 피하지 못하게.
@@ -162,7 +162,7 @@ def _day(value: Any, latest: datetime.date, where: str, problems: list[str]) -> 
 
 
 def _validate_item(raw: Any, latest: datetime.date, where: str, problems: list[str]) -> Optional[dict[str, Any]]:
-    """항목 하나를 정본 dict 로(틀리면 문제를 적고 ``None``). ``latest`` = 받는 가장 늦은 날짜."""
+    """항목 하나를 다듬은 dict 로(틀리면 문제를 적고 ``None``). ``latest`` = 받는 가장 늦은 날짜."""
     if not isinstance(raw, dict):
         problems.append(f"{where}: 객체여야 한다")
         return None
@@ -185,13 +185,13 @@ def _validate_item(raw: Any, latest: datetime.date, where: str, problems: list[s
     if item["status"] == STATUS_APPROVED and (item["approved_by"] is None or item["approved_at"] is None):
         problems.append(f"{where}: 승인 항목은 approved_by · approved_at 이 있어야 한다")
     if item["status"] == STATUS_APPROVED and item["kind"] == KIND_PRICE_RULE and raw.get("checked_at") is None:
-        # 낡은 가격 막기(설계서 7.1 C2-0 확정안 5)는 이 날짜로 잰다 — 날짜 없는 승인 가격은 받지 않는다
+        # 낡은 가격 막기는 이 날짜로 잰다 — 날짜 없는 승인 가격은 받지 않는다
         problems.append(f"{where}: 승인된 가격 규칙은 checked_at(마지막 확인 날)이 있어야 한다")
     return item if len(problems) == before else None
 
 
 def validate_document(doc: Any, *, brand: str, today: Optional[datetime.date] = None) -> dict[str, Any]:
-    """문서를 검사해 정본(칸 순서 고정 · 글 다듬음)으로 돌려준다. 문제는 모아서 한 번에 낸다.
+    """문서를 검사하고 칸 순서와 글을 다듬어 돌려준다. 문제는 모아서 한 번에 낸다.
 
     Args:
         doc: 검사할 문서(신뢰하지 않는다).
@@ -199,7 +199,7 @@ def validate_document(doc: Any, *, brand: str, today: Optional[datetime.date] = 
         today: 시험 주입(없으면 오늘 KST). 승인 날 · 확인 날은 오늘 + :data:`FUTURE_SLACK` 까지만 받는다.
 
     Returns:
-        ``{"schema_version", "brand", "items": [정본 항목, …]}``.
+        ``{"schema_version", "brand", "items": [다듬은 항목, …]}``.
 
     Raises:
         ValueError: 모르는 브랜드(호출부 잘못).
@@ -252,7 +252,7 @@ class KnowledgeItem:
 
 
 def approved_items(document: Optional[Mapping[str, Any]]) -> tuple[KnowledgeItem, ...]:
-    """정본 문서에서 **승인 항목만**(문서 순서) — 초안 · 내림 항목은 재료가 되지 않는다. 문서가 없으면 빈 묶음."""
+    """저장된 문서에서 **승인 항목만**(문서 순서) — 초안 · 내림 항목은 재료가 되지 않는다. 문서가 없으면 빈 묶음."""
     rows = (document or {}).get("items") or []
     return tuple(KnowledgeItem(item_id=row["id"], kind=row["kind"], status=row["status"], text=row["text"],
                                intents=tuple(row["intents"]), tags=tuple(row["tags"]),
@@ -342,7 +342,7 @@ class KnowledgeDiff:
 
 
 def diff_documents(before: Optional[Mapping[str, Any]], after: Optional[Mapping[str, Any]]) -> KnowledgeDiff:
-    """정본 문서 둘(없으면 ``None``)의 차이."""
+    """저장된 문서 둘(없으면 ``None``)의 차이."""
     old = {row["id"]: row for row in (before or {}).get("items") or []}
     new = {row["id"]: row for row in (after or {}).get("items") or []}
     changed = {key: tuple(f for f in ITEM_FIELDS if old[key].get(f) != row.get(f))

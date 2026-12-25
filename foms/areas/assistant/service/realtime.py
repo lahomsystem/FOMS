@@ -74,11 +74,11 @@ __all__ = [
 ]
 UTC = datetime.timezone.utc
 
-#: 빠른 길 대표 잠금 — 15분 바퀴(``loop.LEADER_LOCK_KEY``)와 다른 키다(R10-1).
+#: 빠른 길 대표 잠금 — 15분 바퀴(``loop.LEADER_LOCK_KEY``)와 다른 키다.
 REALTIME_LOCK_KEY = cache_name("cs_agent_realtime")
 TICK_SECONDS = 5.0
 
-#: 선점 만료 = 시간 상한(관리 화면 ``realtime_timeout_s``, 처음 45초 · 20~60) + 이 여유(읽기 · 검사 · 메모, R10-2 · R13-8).
+#: 선점 만료 = 시간 상한(관리 화면 ``realtime_timeout_s``, 처음 45초 · 20~60) + 이 여유(읽기 · 검사 · 메모).
 CLAIM_MARGIN = datetime.timedelta(seconds=45)
 CLAIM_TTL = datetime.timedelta(seconds=45) + CLAIM_MARGIN  # 처음 값(시간 상한 45초일 때 90초)
 
@@ -88,7 +88,7 @@ TICK_BUDGET_SECONDS = 60.0
 #: 다시 집을 실패 줄 · 직원 답 정리를 볼 넓이(마지막으로 바뀐 때 기준).
 CANDIDATE_WINDOW = datetime.timedelta(days=7)
 
-#: 한 차례에 보는 미답 상담 수 상한 — 새 것부터 보므로 넘쳐도 새 상담이 먼저다(R13-1).
+#: 한 차례에 보는 미답 상담 수 상한 — 새 것부터 보므로 넘쳐도 새 상담이 먼저다.
 MAX_CANDIDATES = 500
 
 #: 묵은 상담 기준 창을 거꾸로 셀 때 넘지 않는 날 수(긴 연휴에도 끝나게).
@@ -122,10 +122,10 @@ class TickResult:
     pending: int = 0  # 조용 기다림 · 최대 기다림 전이라 아직 안 집은 상담
     picked: int = 0
     too_old: int = 0
-    paused: Optional[str] = None  # 멈춘 뒤 초안을 쉬는 중이면 그 까닭 코드(R13-2)
+    paused: Optional[str] = None  # 멈춘 뒤 초안을 쉬는 중이면 그 까닭 코드
     drafting: Optional[DraftSummary] = None
     cases: Optional[dict[str, Any]] = None  # 직원 직접 답 붙이기(사례 기억 L0 — 숫자 · 코드만)
-    rewrites: Optional[dict[str, int]] = None  # '고칠 말' 다시 쓰기(C10-3 — 요청이 있던 차례만)
+    rewrites: Optional[dict[str, int]] = None  # '고칠 말' 다시 쓰기(요청이 있던 차례만)
     sends: Optional[dict[str, int]] = None  # 결과 모름 [보내기] 맞추기(맞출 줄이 있던 차례만)
 
     def summary(self) -> dict[str, Any]:
@@ -159,7 +159,7 @@ def run_tick(session: Any, *, memory: TickMemory, stop: Optional[StopFlag] = Non
         reader: 채널톡 읽기 도우미(없으면 집을 상담이 있을 때 기본 — 기다림이 깃발을 본다).
         now: 지금(시간대 있는 값, 시험 주입). clock: 시간 상한 시계(단조, 시험 주입).
         is_business_day: 운영일 판정(시험 주입). brain · poster · ready: 두뇌 · 메모 감싸개 · 두뇌 준비 확인(시험은 가짜).
-        memo_remover: 갈아 끼운 차례의 앞 메모를 지우는 함수 ``(상담 id, 메모 id)`` — 기본 ``None`` 은 지우지 않는다(C10-2).
+        memo_remover: 갈아 끼운 차례의 앞 메모를 지우는 함수 ``(상담 id, 메모 id)`` — 기본 ``None`` 은 지우지 않는다.
         lock_key: 대표 잠금 키(시험이 15분 바퀴 키를 넘겨 음성 대조한다). turn_end: 말 끝남 판단(시험은 가짜 — :mod:`.turn_end`).
 
     Returns:
@@ -217,10 +217,10 @@ def _leader_tick(session: Any, cfg: PanelSettings, mode: str, *, memory: TickMem
 
 
 def claim_ttl(cfg: PanelSettings) -> datetime.timedelta:
-    """선점 만료 = 시간 상한 + 여유(R10-2 · R13-8). 견적 계산 넣기가 켜졌으면 뽑기 최악 시간도 더하고(검수 R17-6), 사진 · 그림
-    읽기가 켜졌으면 그 자리 읽기 최악 시간(받기 포함 상한 · 다시 시도 0)을 또 더한다(설계서 17.11 (b) — 처음 값 45 + 20 + 35 +
-    45). 17.11.1 부터 사진 읽기는 견적과 상관없이 차례마다 한 번 돈다(견적 도면 길은 그 결과를 다시 쓴다). '주문 확인해 답하기'가
-    켜졌으면 두뇌를 한 번 더 부를 수 있어(온톨로지 5.6) 시간 상한을 한 번 더 더한다."""
+    """선점 만료 = 시간 상한 + 여유. 견적 계산 넣기가 켜졌으면 뽑기 최악 시간도 더하고, 사진 · 그림
+    읽기가 켜졌으면 그 자리 읽기 최악 시간(받기 포함 상한 · 다시 시도 0)을 또 더한다(처음 값 45 + 20 + 35 +
+    45). 사진 읽기는 견적과 상관없이 차례마다 한 번 돈다(견적 도면 길은 그 결과를 다시 쓴다). '주문 확인해 답하기'가
+    켜졌으면 두뇌를 한 번 더 부를 수 있어 시간 상한을 한 번 더 더한다."""
     seconds = float(int(cfg.get("realtime_timeout_s"))) * (2 if order_lookup_on(cfg) else 1)
     if cfg.get(QUOTE_SETTING):
         seconds += quote_worst_seconds(cfg)
@@ -242,7 +242,7 @@ def _prepare(session: Any, result: TickResult, *, memory: TickMemory, cfg: Panel
 
 
 def _pause_if_halted(memory: TickMemory, summary: DraftSummary, now: datetime.datetime) -> None:
-    """돈 상한 · 준비 안 됨 · 키 없음으로 멈췄으면 초안을 쉰다(같은 차례를 5초마다 다시 집지 않게 — R13-2)."""
+    """돈 상한 · 준비 안 됨 · 키 없음으로 멈췄으면 초안을 쉰다(같은 차례를 5초마다 다시 집지 않게)."""
     for code, whole_day in _PAUSE_ON_HALT.items():
         if code in summary.halted:
             memory.pause(code, now, whole_day=whole_day)
@@ -252,7 +252,7 @@ def _pause_if_halted(memory: TickMemory, summary: DraftSummary, now: datetime.da
 
 # ── 2 · 3: 수신 기록 · 정리 ──────────────────────────────────────────────
 def _ingest(session: Any, result: TickResult, memory: TickMemory, now: datetime.datetime) -> None:
-    """수신 기록을 넣고, 원본을 열었는데 상태 표에 수신 줄 id 가 안 남은 줄(거른 줄)을 기억한다(R10-4)."""
+    """수신 기록을 넣고, 원본을 열었는데 상태 표에 수신 줄 id 가 안 남은 줄(거른 줄)을 기억한다."""
     ingested = ingest_inbound(session, lookback=INBOUND_LOOKBACK_ROWS, now=naive_utc(now), skip_ids=memory.filtered)
     result.ingested, result.examined = ingested.inserted, ingested.examined
     if not ingested.examined_ids:
@@ -339,7 +339,7 @@ def window_start(now: datetime.datetime, max_wait_days: float, cal: BusinessDayF
 def _unanswered_chats(session: Any, since: datetime.datetime) -> list[Any]:
     """기본 브랜드 · 마지막 손님 글이 ``since`` 뒤 · 그 뒤 공개 직원 글 없음인 상담 줄 — **새 것부터**(상한에 잘려도 새 상담이 먼저).
 
-    색인 ``ix_cs_agent_chats_brand_last_user_at`` 을 탄다(5초마다 도는 질의 — 검수 R13-10).
+    색인 ``ix_cs_agent_chats_brand_last_user_at`` 을 탄다(5초마다 도는 질의).
     """
     stmt = (select(CsAgentChat.chat_id, CsAgentChat.last_user_message_id, CsAgentChat.last_user_at,
                    CsAgentChat.last_answer_at)
@@ -446,7 +446,7 @@ def _supersede(session: Any, result: TickResult, chats: dict[str, Any], turns: d
             if row is None or not _write_one(session, lambda: mark_superseded(row, now=now), result, "superseded"):
                 continue
             logger.info("[CS 빠른 길] 손님이 더 써서 앞 차례를 지난 초안으로 chat=%s turn=%s", chat_id, turn.id)
-            if memo_remover is not None and turn.memo_message_id and _writes_allowed(session):  # R13-7
+            if memo_remover is not None and turn.memo_message_id and _writes_allowed(session):
                 memo_remover(chat_id, turn.memo_message_id)  # 차례는 이미 '지난 초안'으로 커밋했다
 
 
@@ -470,7 +470,7 @@ class _RealtimePass(DraftPass):
         self.claim_ttl, self.tick_now, self.started = claim_ttl, self.now, self.clock()
 
     def claim_at(self) -> datetime.datetime:
-        """선점 시각 = 차례 시작 + 지난 시간(실제 지금 — R13-8). 뒤 쓰기도 이 시각을 쓴다."""
+        """선점 시각 = 차례 시작 + 지난 시간(실제 지금). 뒤 쓰기도 이 시각을 쓴다."""
         self.now = self.tick_now + datetime.timedelta(seconds=max(0.0, self.clock() - self.started))
         return self.now
 

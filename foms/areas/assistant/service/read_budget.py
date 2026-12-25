@@ -31,9 +31,9 @@ __all__ = [
 BUCKET_LIST = "list"  # 상담 목록 조회(채널톡 양동이 100 · 초당 10)
 BUCKET_MESSAGE = "message"  # 그 밖(글 조회 — '상담 먼저' 버튼 · 이름표와 같은 1,000 · 초당 10 양동이)
 
-#: 우리 읽기 몫(1초 칸마다 건수). 칸 경계에서 두 칸이 붙어도 초당 6 을 넘지 않아, 채널톡 한도(초당 10 —
-#: 설계서 2.5) 안에 '상담 먼저' 버튼 · 이름표(보내기 쪽) 몫이 남는다(R1-16). 1초 칸(고정 창)을 고른 이유:
-#: Redis 명령 셋(INCR · PEXPIRE · PTTL)만으로 원자적이고, 열쇠에 초가 들어 있어 죽어도 막힘이 남지 않는다.
+#: 우리 읽기 몫(1초 칸마다 건수). 칸 경계에서 두 칸이 붙어도 초당 6 을 넘지 않아, 채널톡 한도(초당 10)
+#: 안에 '상담 먼저' 버튼 · 이름표(보내기 쪽) 몫이 남는다. 1초 칸(고정 창)을 고른 이유:
+#: Redis 명령 셋(INCR · PEXPIRE · PTTL)만으로 끼어들 틈 없이 세고, 열쇠에 초가 들어 있어 죽어도 막힘이 남지 않는다.
 READ_BUDGET_PER_SECOND: dict[str, int] = {BUCKET_LIST: 3, BUCKET_MESSAGE: 3}
 _BUDGET_KEY_PREFIX = cache_name("cs", "chread", "v1")
 _WINDOW_TTL_MS = 2000
@@ -41,7 +41,7 @@ _WINDOW_TTL_MS = 2000
 #: ``Retry-After`` 를 이만큼까지만 믿는다 — 이상한 값(무한대 · 아주 긴 값)이 그 채널 읽기를 오래 막지 않게.
 MAX_RETRY_AFTER_SECONDS = 600.0
 
-#: 남은 칸이 이 값 이하면 경고(x-ratelimit-remaining — 관측만).
+#: 남은 칸이 이 값 이하면 경고(x-ratelimit-remaining — 기록만 남긴다).
 RATE_LIMIT_WARN_REMAINING = 5
 
 

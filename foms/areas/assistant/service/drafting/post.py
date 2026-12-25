@@ -90,7 +90,7 @@ def place(ctx: Any, row: Any, chat_id: str, *, draft: str, staff_note: str, mask
     """검사를 마친 초안을 놓는다 — 메모 스위치 · 허용된 상담이면 메모, 아니면 저장만. 이번 바퀴를 멈출 까닭(없으면 ``None``).
 
     ``ctx`` 는 초안 바퀴의 재료(세션 · 지금 · 깃발 · 감싸개 · 읽기 도우미 · 요약 · ``skip``)다. 메모 직전에 초안 스위치와
-    비상 정지를 DB 에서 다시 읽는다 — 바퀴 도중(두뇌를 부르는 동안 포함) 꺼졌으면(사람 · 막는 장치, R7-1 · 설계서 16.4)
+    비상 정지를 DB 에서 다시 읽는다 — 바퀴 도중(두뇌를 부르는 동안 포함) 꺼졌으면(사람 · 막는 장치)
     메모를 쓰지 않고 저장만 한다. 허용 목록 밖 수(``not_allowed``)는 메모가 켜진 채 목록 밖이라 저장만 한 것만 센다.
     """
     memo_ready = memo_on(ctx)
@@ -110,7 +110,7 @@ def place(ctx: Any, row: Any, chat_id: str, *, draft: str, staff_note: str, mask
 
 def _post(ctx: Any, row: Any, chat_id: str, *, draft: str, staff_note: str, masked: Optional[str],
           warnings: Sequence[str], text: Optional[str] = None) -> Optional[str]:
-    """메모 — '올리는 중'을 먼저 커밋 → 감싸개 → 결과 적기(R1-3). 감싸개를 부른 뒤로는 깃발과 상관없이 결과를 적는다.
+    """메모 — '올리는 중'을 먼저 커밋 → 감싸개 → 결과 적기. 감싸개를 부른 뒤로는 깃발과 상관없이 결과를 적는다.
 
     ``text`` 를 주면 초안 메모 꼴(:func:`drafting.read.memo_text`) 대신 그 글을 올린다(빠른 길의 한 줄 메모).
     """
@@ -155,7 +155,7 @@ def guard_side_memo(ctx: Any, chat_id: str, sent: Any) -> Optional[str]:
     """차례 줄을 바꾸지 않는 메모(건너뛴 차례의 넘김 메모 — :mod:`handoff.memo`)의 막는 장치 — 초안 메모와 같은 규칙.
 
     비공개로 확인됐으면 일 0(``None``). 공개로 확인 → 초안 스위치 ``off``, 확인 못 함 → ``store`` 를 쓰고 커밋 → 관리자 알림 →
-    이번 바퀴를 멈출 까닭(R7-1 · R7-2). 스위치를 못 쓰면(DB 오류) 올린다 — 공개였을 수 있는 메모 뒤에 켜진 채 남지 않게.
+    이번 바퀴를 멈출 까닭. 스위치를 못 쓰면(DB 오류) 올린다 — 공개였을 수 있는 메모 뒤에 켜진 채 남지 않게.
     """
     if sent.verified:
         return None
@@ -172,8 +172,8 @@ def guard_side_memo(ctx: Any, chat_id: str, sent: Any) -> Optional[str]:
 
 
 def _buttons(ctx: Any, row: Any, chat_id: str) -> tuple[Any, ...]:
-    """초안 메모의 [보내기] · [수정하기] 단추(관리 화면 버튼 스위치가 켜졌을 때만 — 처음 끔, 플랜 C10-3). 여는 곳(링크 · 채널톡
-    안 작은 창 — 설계서 17.2.2)은 관리 화면 칸을 따른다."""
+    """초안 메모의 [보내기] · [수정하기] 단추(관리 화면 버튼 스위치가 켜졌을 때만 — 처음 끔). 여는 곳(링크 · 채널톡
+    안 작은 창)은 관리 화면 칸을 따른다."""
     cfg = read_settings(ctx.session, log=False)
     if not cfg.get("send_buttons_enabled"):
         return ()

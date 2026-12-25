@@ -237,7 +237,7 @@ def read_ask(text: str, catalog: Catalog) -> QuoteAsk:
 
 # ── 부르기 ───────────────────────────────────────────────────────────────
 def worst_seconds(cfg: PanelSettings) -> float:
-    """빠른 길 뽑기 한 번의 최악 시간(초) — 시도마다 상한(:data:`REALTIME_TIMEOUT_CAP` 이하) + 다시 하기 사이 쉼(R17-6).
+    """빠른 길 뽑기 한 번의 최악 시간(초) — 시도마다 상한(:data:`REALTIME_TIMEOUT_CAP` 이하) + 다시 하기 사이 쉼.
 
     선점 만료는 견적 계산 넣기가 켜지면 이만큼 늘어난다(:func:`.realtime.claim_ttl`).
     """

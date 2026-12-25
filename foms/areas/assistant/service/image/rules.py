@@ -29,7 +29,7 @@ BLOCKERS: tuple[str, ...] = ("window", "door", "closet_entrance", "pillar", "non
 SOURCES: tuple[str, ...] = ("written", "scaled", "handwritten")
 BASES: tuple[str, ...] = ("center_line", "inner", "unknown")
 
-#: 그 벽 길이의 두 끝이 벽에 닿았나 — 벽 쪽마다 150 을 뺀다(D96).
+#: 그 벽 길이의 두 끝이 벽에 닿았나 — 벽 쪽마다 150 을 뺀다.
 ENDS: dict[str, int] = {"both_walls": 2, "one_wall": 1, "no_wall": 0}
 MOLDINGS: tuple[str, ...] = ("molding", "no_molding", "unknown")
 CONFIDENCES: tuple[str, ...] = ("low", "medium", "high")  # 낮은 것부터(견주기 차례)
@@ -40,12 +40,12 @@ REASONS: tuple[str, ...] = ("no_dimensions", "wall_unclear", "room_unclear", "se
 PERSONAL: tuple[str, ...] = ("none", "face", "person", "name", "phone", "address", "complex_name", "unit_number",
                              "car_plate", "document")
 
-#: 모델이 보았다고 하면 결과를 버리는 종류(D57 — 거르기가 놓친 얼굴).
+#: 모델이 보았다고 하면 결과를 버리는 종류(거르기가 놓친 얼굴).
 FACE_CODES = frozenset({"face", "person"})
 
 #: 이 까닭이 있으면 금액에 쓰지 않는다(사람에게 — 17.11 (d)).
 HUMAN_REASONS = frozenset({"wall_unclear", "room_unclear", "marks_conflict"})
-WALL_SIDE_MM = 150  # D90 · D96 — 벽 포함 치수면 벽 쪽마다(처음 값 — 설정 drawing_dimension_rules 가 있으면 그 값, D116)
+WALL_SIDE_MM = 150  # 벽 포함 치수면 벽 쪽마다(처음 값 — 설정 drawing_dimension_rules 가 있으면 그 값)
 RATIO_LIMIT = Fraction(3, 2)
 MAX_SPACES, MAX_WALLS, MAX_IMAGES, MAX_MM = 4, 3, 6, 100_000
 _ROUND = 10
@@ -102,7 +102,7 @@ class ImageRead:
 
 @dataclass(frozen=True)
 class SpaceRange:
-    """공간 하나의 코드가 낸 가로 범위(mm). ``high == low`` 면 한 값(D96 의 4 — '약 ○mm')."""
+    """공간 하나의 코드가 낸 가로 범위(mm). ``high == low`` 면 한 값('약 ○mm')."""
 
     low: int
     high: int
@@ -231,7 +231,7 @@ def result_json(read: ImageRead) -> dict[str, Any]:
             "personal_seen": list(read.personal_seen) or ["none"], "other_question": read.other_question}
 
 
-# ── 범위(코드가 한다 — D90 · D96) ────────────────────────────────────────
+# ── 범위(코드가 한다) ────────────────────────────────────────
 def wall_range(wall: Wall, wall_side_mm: int = WALL_SIDE_MM) -> Optional[tuple[int, int, int]]:
     """벽 하나 → (아래 끝, 위 끝, 뺀 mm). 뺀 뒤 0 이하면 ``None``.
 

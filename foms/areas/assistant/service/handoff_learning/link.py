@@ -192,7 +192,7 @@ def asked_before(session: Any, kind: str, from_key: str, to_key: str) -> Optiona
 
 
 def check_target(session: Any, source: Any, kind: str, key: str, today: datetime.date) -> tuple[Optional[str], Any]:
-    """대상 거르기 — (버린 까닭, 대상 지금 줄 — 바깥 정본 자리면 ``None``)."""
+    """대상 거르기 — (버린 까닭, 대상 지금 줄 — 바깥에서 정하는 자리면 ``None``)."""
     if key == source.item_key:
         return "self", None
     ext = external_type(key)

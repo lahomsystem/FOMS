@@ -46,13 +46,13 @@ STATE_SUPERSEDED, STATE_STAFF_REPLIED = "superseded", "staff_replied"  # 빠른 
 STATES: tuple[str, ...] = (STATE_CLAIMED, STATE_POSTING, STATE_POSTED, STATE_STORED, STATE_SKIPPED, STATE_FAILED,
                            STATE_SUPERSEDED, STATE_STAFF_REPLIED)
 
-#: 손님 글 하나에 차례를 여는 상한(두뇌 호출 상한 — 원장 R1-3). 실패로 끝난 줄은 이 수까지만 다시 집는다.
+#: 손님 글 하나에 차례를 여는 상한(두뇌 호출 상한). 실패로 끝난 줄은 이 수까지만 다시 집는다.
 MAX_ATTEMPTS = 3
 
 #: 만료를 적지 않은 옛 선점 줄(csagent_02 전)은 이만큼 손대지 않았으면 죽은 차례로 본다(예전 15분 바퀴 정리 기준).
 LEGACY_CLAIM_AFTER = datetime.timedelta(minutes=20)
 
-#: 실패 줄 다시 집기 간격 — 시도 수마다 이만큼 더 기다린다(짧은 장애에 시도 셋을 몇 초 만에 다 쓰지 않게, 검수 R13-3).
+#: 실패 줄 다시 집기 간격 — 시도 수마다 이만큼 더 기다린다(짧은 장애에 시도 셋을 몇 초 만에 다 쓰지 않게).
 RETRY_STEP = datetime.timedelta(seconds=30)
 
 #: 만료로 정리한 실패는 이미 만료(시간 상한 + 여유)만큼 기다렸다 — 다시 집기 간격을 더하지 않는다.
@@ -188,7 +188,7 @@ def claim_turn(session: Any, brand: str, chat_id: str, last_user_message_id: str
 # ── 상태 바꾸기(조건부 UPDATE 한 문장 — 커밋은 부르는 쪽) ──────────────────
 def mark_posting(row: CsAgentTurn, *, masked_draft: Optional[str], check_codes: Iterable[Any] = (),
                  now: datetime.datetime) -> None:
-    """'올리는 중' — 메모를 올리기 바로 전. 부르는 쪽이 **커밋한 뒤에** 채널톡을 부른다(R1-3).
+    """'올리는 중' — 메모를 올리기 바로 전. 부르는 쪽이 **커밋한 뒤에** 채널톡을 부른다.
 
     올릴 초안의 가린 사본(``None`` 이면 두지 않음)과 검사 코드를 같이 적는다. 가림 검사가 0 이 아니면 아무것도 바꾸지
     않고 :class:`~foms.areas.assistant.service.masking.mask.MaskLeak`. 그사이 줄을 다른 바퀴가 바꿨으면 :class:`TurnConflict`.
@@ -241,7 +241,7 @@ def mark_failed(row: CsAgentTurn, *, error_code: str, now: datetime.datetime) ->
 
 
 def release_turn(row: CsAgentTurn, *, error_code: str, now: datetime.datetime) -> None:
-    """선점을 시도로 세지 않고 돌려놓는다 — ``failed`` + 시도 수 하나 되돌림(원장 R7-4). 다음 바퀴가 같은 시도 수로 다시 집는다.
+    """선점을 시도로 세지 않고 돌려놓는다 — ``failed`` + 시도 수 하나 되돌림. 다음 바퀴가 같은 시도 수로 다시 집는다.
 
     손님 차례 탓이 아닌 멈춤(두뇌 설정이 안 됨 · 401 · 403 · 돈 상한)에 쓴다 — 그런 바퀴가 이어져도 차례가 시도 상한에 닿아
     영영 끝나지 않는다. 선점한 줄(``claimed``)만.
@@ -251,10 +251,10 @@ def release_turn(row: CsAgentTurn, *, error_code: str, now: datetime.datetime) -
 
 def mark_superseded(row: CsAgentTurn, *, masked_draft: Optional[str] = None, check_codes: Iterable[Any] = (),
                     now: datetime.datetime) -> None:
-    """지난 초안 — 집은 뒤(만드는 중 · 올린 뒤) 같은 상담에 손님 새 글이 와 이 차례를 갈아 끼운다(빠른 길, 설계서 17.2).
+    """지난 초안 — 집은 뒤(만드는 중 · 올린 뒤) 같은 상담에 손님 새 글이 와 이 차례를 갈아 끼운다(빠른 길).
 
     선점한 줄이면 만든 초안의 가린 사본 · 검사 코드를 같이 적는다(``None`` 이면 두지 않음). 올렸거나 저장한 줄은 칸을 그대로
-    두고 상태만 바꾼다. 앞 메모를 지울지는 부르는 쪽 몫이다(C10-2 시험 뒤).
+    두고 상태만 바꾼다. 앞 메모를 지울지는 부르는 쪽 몫이다.
     """
     values: dict[str, Any] = {}
     if masked_draft is not None:
@@ -269,7 +269,7 @@ def mark_staff_replied(row: CsAgentTurn, *, masked_draft: Optional[str] = None, 
 
 
 def record_handoff(row: CsAgentTurn, *, reason: str) -> None:
-    """두뇌 없이 코드가 사람에게 넘긴 까닭(넘김 칸)을 선점한 줄에 적는다 — 예: 손님이 'AI 냐 사람이냐' 물음(설계서 17.8)."""
+    """두뇌 없이 코드가 사람에게 넘긴 까닭(넘김 칸)을 선점한 줄에 적는다 — 예: 손님이 'AI 냐 사람이냐' 물음."""
     _write(row, (STATE_CLAIMED,), {"handoff": True, "handoff_reason": _reason(reason)})
 
 
@@ -284,7 +284,7 @@ def record_note_memo(row: CsAgentTurn, *, memo_message_id: str, now: datetime.da
 def expired_claims(session: Any, now: datetime.datetime, *, limit: int = 100) -> list[CsAgentTurn]:
     """죽은 선점 — 만료(``claim_expires_at``)가 ``now`` 보다 앞인 ``claimed`` 줄, 오래된 것부터. 15분 바퀴 정리와 빠른 길이 같이 쓴다.
 
-    만료를 적지 않은 옛 줄은 ``updated_at`` 이 :data:`LEGACY_CLAIM_AFTER` 넘게 지났을 때 죽은 차례로 본다(검수 R13 — 한 규칙).
+    만료를 적지 않은 옛 줄은 ``updated_at`` 이 :data:`LEGACY_CLAIM_AFTER` 넘게 지났을 때 죽은 차례로 본다(한 규칙).
     """
     at = naive_utc(now)
     dead = or_(CsAgentTurn.claim_expires_at < at,
@@ -298,7 +298,7 @@ def expired_claims(session: Any, now: datetime.datetime, *, limit: int = 100) ->
 
 
 def retry_due(row: Any, now: datetime.datetime) -> bool:
-    """실패 줄을 지금 다시 집어도 되나 — 시도 상한 전이고 ``updated_at + RETRY_STEP × 시도 수`` 가 지났을 때(한 규칙, R13-2 · 3).
+    """실패 줄을 지금 다시 집어도 되나 — 시도 상한 전이고 ``updated_at + RETRY_STEP × 시도 수`` 가 지났을 때(어디서나 같은 규칙).
 
     ``row`` 는 ``state`` · ``attempts`` · ``error_code`` · ``updated_at``(UTC naive) 칸이 있는 줄 · 읽은 꼴이면 된다.
     만료로 정리한 줄(:data:`CLAIM_EXPIRED`)은 이미 만료만큼 기다렸으니 바로 집는다.
@@ -317,7 +317,7 @@ def record_brain_result(row: CsAgentTurn, result: Any) -> None:
     읽는 속성: ``intent`` · ``handoff`` · ``fallback_used``(참 · 거짓) · ``handoff_reason`` · ``model`` · ``effort`` ·
     ``input_tokens`` · ``output_tokens`` · ``cache_read_tokens``(또는 ``cache_read_input_tokens``) ·
     ``cache_write_tokens``(또는 ``cache_creation_input_tokens``) · ``cost_usd`` · ``latency_ms``. 꼴이 틀린 값(글처럼 생긴
-    코드 · 음수)은 비우고 경고한다. 대체 모델이 답했으면 ``fallback_used`` 가 참이다(설계서 11.1 의 4 · 원장 R7-12).
+    코드 · 음수)은 비우고 경고한다. 대체 모델이 답했으면 ``fallback_used`` 가 참이다.
 
     Raises:
         TurnStateError: 선점한 줄(``claimed``)이 아니다(그사이 바뀌었으면 :class:`TurnConflict`).
@@ -338,7 +338,7 @@ def record_brain_result(row: CsAgentTurn, result: Any) -> None:
 
 
 def record_quote(row: CsAgentTurn, *, quote_lines: Optional[dict], usage: Any = None) -> None:
-    """견적 계산 기록(``quote_lines`` — :mod:`quote.record`)과 뽑기 호출의 토큰 · 돈 · 시간을 선점한 줄에 적는다(C10-6 · R17-1 · R17-3).
+    """견적 계산 기록(``quote_lines`` — :mod:`quote.record`)과 뽑기 호출의 토큰 · 돈 · 시간을 선점한 줄에 적는다.
 
     초안 두뇌 **전에** 적어, 초안 두뇌가 실패 · 놓아주기로 끝나도 뽑기 쓰임이 남는다. 뒤의 :func:`record_brain_result` 는 두
     호출을 더한 값으로 같은 칸을 덮어쓴다. ``quote_lines=None`` 이면 지난 시도의 기록을 지운다.
@@ -355,7 +355,7 @@ def record_quote(row: CsAgentTurn, *, quote_lines: Optional[dict], usage: Any = 
 def record_staff_reply(row: CsAgentTurn, staff_reply: Optional[str], *, judgment: Optional[str] = None,
                        case: Optional[dict[str, Any]] = None, now: datetime.datetime) -> None:
     """직원 최종 답(공개 manager 글)의 가린 사본 · '같은 뜻' 판정 코드 · 사례 칸(``case`` — :mod:`case.memory` 가 꼴을 맞춘
-    값, 사례가 아직 없는 줄만)을 끝난 줄(직원 답함 포함)에 적는다(R1-20 — 같은 가림 · 검사). 커밋은 부르는 쪽.
+    값, 사례가 아직 없는 줄만)을 끝난 줄(직원 답함 포함)에 적는다(같은 가림 · 검사). 커밋은 부르는 쪽.
 
     Raises:
         MaskLeak: 가린 뒤에도 가림 검사가 0 이 아니다(아무것도 바꾸지 않는다).
@@ -385,7 +385,7 @@ def read_switch(session: Any) -> bool:
     """감시 루프 바로 끄기(``loop`` 칸) — 돌려도 되면 True. 줄이 없거나 ``{"loop": "on"}`` 이면 돈다.
 
     줄은 있는데 값이 비었거나(NULL) 꼴이 틀린 값(``{"loop": "of"}`` · 글자 하나 등)은 끈 것으로 본다 — 끄려고 손댄
-    값이 오타로 켜진 채 남으면 안 된다(원장 R5-8). 감시 루프(바퀴 시작)와 초안 바퀴(두뇌 부르기 전마다)가 같이 쓴다 —
+    값이 오타로 켜진 채 남으면 안 된다. 감시 루프(바퀴 시작)와 초안 바퀴(두뇌 부르기 전마다)가 같이 쓴다 —
     ``loop.read_switch`` 는 이 함수다(loop 가 초안 바퀴를 부르므로 초안 바퀴가 loop 를 import 하지 않게 여기 둔다).
     """
     row = saved_setting(session, SWITCH_KEY, fresh=True)
@@ -404,7 +404,7 @@ def draft_mode(session: Any) -> str:
     """초안 스위치 — ``off`` · ``store`` · ``memo`` · ``learn``(배우기만). 쓰지 않고 읽기만 한다(매 바퀴 DB 에서 새로 읽는다).
 
     줄이 없거나 ``draft`` 칸이 없으면 ``off``. 줄은 있는데 값이 비었거나(NULL) 꼴이 틀리면(대문자 · 오타 · 글자가 아님)
-    경고하고 ``off`` — 켜려고 손댄 값이 오타로 켜진 채 남지 않고, 끄려고 손댄 값도 꺼진다(원장 R5-8 과 같은 규칙).
+    경고하고 ``off`` — 켜려고 손댄 값이 오타로 켜진 채 남지 않고, 끄려고 손댄 값도 꺼진다.
     """
     row = saved_setting(session, SWITCH_KEY, fresh=True)
     if not row.version:
@@ -423,7 +423,7 @@ def set_draft_mode(session: Any, mode: str, *, reason: str, now: datetime.dateti
     """초안 스위치(``draft`` 칸)만 바꾼다 — 줄을 잠그고 다른 칸(``loop`` · ``changed_at``)은 그대로, 버전 +1.
 
     ``loop.set_switch`` 와 같은 꼴이다(그쪽도 ``draft`` 칸을 남긴다). 막는 장치가 부른다: 공개로 확인된 메모 → ``off``,
-    비공개를 확인 못 함 → ``store``(원장 R7-1 · R7-2). 바꾼 때 · 까닭 코드를 ``draft_changed_at`` · ``draft_reason`` 칸에
+    비공개를 확인 못 함 → ``store``. 바꾼 때 · 까닭 코드를 ``draft_changed_at`` · ``draft_reason`` 칸에
     남긴다. 커밋은 부르는 쪽(올림 기록과 한 트랜잭션). 다시 켜는 것은 사람이다.
 
     Returns:
@@ -444,7 +444,7 @@ def set_draft_mode(session: Any, mode: str, *, reason: str, now: datetime.dateti
 # ── 칸 꼴 ────────────────────────────────────────────────────────────────
 def _write(row: CsAgentTurn, allowed: tuple[str, ...], values: dict[str, Any], *, target: Optional[str] = None,
            now: Optional[datetime.datetime] = None, attempts_delta: int = 0, unset: Optional[str] = None) -> None:
-    """줄 쓰기 한 문장 — ``UPDATE … WHERE id AND state = 지금 상태 AND attempts = 선점 때 시도 수``(원장 R7-8).
+    """줄 쓰기 한 문장 — ``UPDATE … WHERE id AND state = 지금 상태 AND attempts = 선점 때 시도 수``.
 
     지금 상태가 ``allowed`` 밖이면 :class:`TurnStateError`(아무것도 안 씀). 바뀐 줄이 0 이면 :class:`TurnConflict` — 그사이
     다른 바퀴가 줄을 바꿨다(``unset`` 칸을 주면 그 칸이 비었을 때만 쓴다). 시도 수는 선점 표지(없으면 지금 값)다. 성공하면

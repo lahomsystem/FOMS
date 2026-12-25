@@ -235,7 +235,7 @@ def run_photo_desc(session: Any, *, now: datetime.datetime, client: Any = None, 
         if clock() >= deadline:
             counts["halted"] = "time"
             break
-        off, cfg = off_reason(session, PHOTO_DESC_FIELD)  # 사진마다 다시(비상 정지 · 끔 — R8-7)
+        off, cfg = off_reason(session, PHOTO_DESC_FIELD)  # 사진마다 다시(비상 정지 · 끔)
         if off is not None:
             counts["halted"] = off
             break

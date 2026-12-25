@@ -79,20 +79,20 @@ MAX_TOKENS: dict[str, int] = {prompt.PURPOSE_DRAFT: 16000, prompt.PURPOSE_INTENT
 FALLBACK_BETA = "server-side-fallback-2026-07-01"  # ``fallbacks="default"`` 짝(배열 꼴은 -06-01 — 섞으면 400)
 FALLBACKS = "default"
 
-#: 처음 값 — 실시간 길: 45초 · 다시 하기 0. 15분 루프(밤 · 견적) 길: 90초 · 보내기 전 연결 실패만 한 번 더(11.1 의 5 ·
-#: 원장 R7-3). 화면은 실시간 다시 하기 · 두 길 시간만 바꾼다 — 15분 루프 다시 하기는 이 상수 그대로다.
+#: 처음 값 — 실시간 길: 45초 · 다시 하기 0. 15분 루프(밤 · 견적) 길: 90초 · 보내기 전 연결 실패만 한 번 더.
+#: 화면은 실시간 다시 하기 · 두 길 시간만 바꾼다 — 15분 루프 다시 하기는 이 상수 그대로다.
 REALTIME_TIMEOUT_SECONDS, REALTIME_RETRIES = 45.0, 0
 BATCH_TIMEOUT_SECONDS, BATCH_RETRIES = 90.0, 1
 RETRY_BACKOFF_SECONDS = 2.0
-KEY_ENV = "ANTHROPIC_API_KEY"  # 이름만 — 값은 WORKER env 에만(C3-0, 관리자가 넣는다)
+KEY_ENV = "ANTHROPIC_API_KEY"  # 이름만 — 값은 WORKER env 에만(관리자가 넣는다)
 
-#: 콘솔 돈 상한 응답(설계서 11.1 의 6 ③): 429 ``error.details.error_code`` · 400 ``invalid_request_error`` 글 머리.
+#: 콘솔 돈 상한 응답: 429 ``error.details.error_code`` · 400 ``invalid_request_error`` 글 머리.
 SPEND_LIMIT_ERROR_CODE = "enforced_spend_limit_reached"
 
 _SPEND_LIMIT_PREFIXES = ("you have reached your specified api usage limits",
                          "you have reached your specified workspace api usage limits")
 
-#: 키 · 권한 거절 — 설정 문제라 차례 탓이 아니다(원장 R7-4).
+#: 키 · 권한 거절 — 설정 문제라 차례 탓이 아니다.
 _AUTH_STATUSES = frozenset({401, 403})
 
 STOP_REFUSAL = "refusal"
@@ -133,7 +133,7 @@ def _check_ready(request: DraftRequest, *, need_key: bool) -> None:
 
 def check_ready(brand: str, knowledge: ApprovedKnowledge, *, session: Any = None,
                 now: Optional[datetime.datetime] = None, client: Any = None) -> Decimal:
-    """두뇌를 부를 준비가 됐나 — 초안 바퀴가 고르기 · 선점 전에 한 번 부른다(원장 R7-4). 쓰는 하루 상한(달러)을 돌려준다.
+    """두뇌를 부를 준비가 됐나 — 초안 바퀴가 고르기 · 선점 전에 한 번 부른다. 쓰는 하루 상한(달러)을 돌려준다.
 
     본다: 켠 브랜드 · 같은 브랜드 승인 지식 · 본문을 쓰는 디버그 로거 · 키(``client`` 를 안 주면) · 하루 상한 env · 돈 줄 꼴 ·
     오늘 돈(예약 포함)이 **지금** 상한(env 와 화면 값 가운데 작은 것) 아래이고 초안 한 번(:func:`_floor_reserve`)을 부를 만큼

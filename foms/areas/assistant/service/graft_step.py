@@ -258,7 +258,7 @@ def _schedule(order: Any, kind: str) -> dict[str, Any]:
 
 
 def _days(order: Any, kind: str) -> list[datetime.date]:
-    """실측 · 시공 · AS 방문 날(``structured_data.schedule`` 이 정본 — 실측 · 시공은 없으면 납작 칸). 실측은 쉼표로 여러 날일 수 있다."""
+    """실측 · 시공 · AS 방문 날(``structured_data.schedule`` 에서 읽는다 — 실측 · 시공은 없으면 납작 칸). 실측은 쉼표로 여러 날일 수 있다."""
     flat = {"measurement": getattr(order, "erp_measurement_date", None),
             "construction": getattr(order, "erp_construction_date", None)}.get(kind)
     raw = str(_schedule(order, kind).get("date") or flat or "")

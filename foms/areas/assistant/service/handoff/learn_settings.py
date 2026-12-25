@@ -33,11 +33,11 @@ ORPHAN_FIELD = "handoff_learn_link_orphans"
 #: 상담 사례가 기댄 회사 지식 잇기(설계 글 — :mod:`foms.services.brain.case_link`). 처음 끔 — 끄면 표도 사례도 읽지 않는다.
 CASE_LINK_FIELD = "case_link_enabled"
 
-#: 직원이 고친 답에서 AI 시험 문제 후보 찾기(설계서 ai-eval-grow-from-corrections — :mod:`foms.areas.ai_staff.service.evals.grow`).
+#: 직원이 고친 답에서 AI 시험 문제 후보 찾기(:mod:`foms.areas.ai_staff.service.evals.grow`).
 #: 처음 끔 — 끄면 표도 상담 차례도 읽지 않는다.
 EVAL_GROW_FIELD = "eval_grow_enabled"
 
-#: AI 시험의 앞 대화를 실제 초안처럼 채널톡에서 다시 읽은 최근 30개로(설계서 eval-context-30-turns —
+#: AI 시험의 앞 대화를 실제 초안처럼 채널톡에서 다시 읽은 최근 30개로(
 #: :mod:`foms.areas.ai_staff.service.evals.context`). 처음 끔 — 끄면 시험은 저장된 앞 대화(6줄)로 예전 그대로 풀고 아무것도 읽지 않는다.
 EVAL_LIVE_CONTEXT_FIELD = "eval_live_context_enabled"
 

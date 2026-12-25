@@ -132,7 +132,7 @@ def _one(session: Any, turn_id: int, *, now: datetime.datetime, stop: Any, reade
     """요청 하나 — 스위치 → 읽기 → 두뇌 → 검사 → 새 메모 → 줄 바꾸기."""
     row = session.get(CsAgentTurn, turn_id, populate_existing=True)
     chat_id, note, memo_id = row.chat_id, row.rewrite_note_masked, row.memo_message_id
-    quote_lines, quote_allowed = lines_from(row.quote_lines), allowed_from(row.quote_lines)  # 그 차례 계산기 값(R17-1)
+    quote_lines, quote_allowed = lines_from(row.quote_lines), allowed_from(row.quote_lines)  # 그 차례 계산기 값
     if not _switch_ready(session) or row.brand != MEMO_BRAND or not note:
         return _give_up(session, turn_id, "switched_off", now)
     knowledge = with_general_rule(with_ontology(session, load_approved(session, row.brand)), read_settings(session, log=False))  # 초안과 같게 — 'on' 일 때만

@@ -59,7 +59,7 @@ logger = logging.getLogger("foms.services.cs_agent.loop")
 UTC = datetime.timezone.utc
 
 #: 바로 끄기 SystemSetting 키(관리자가 쓴다 — ``run_cs_loop.py --switch off``). 값 ``{"loop": "on" | "off"}``.
-#: 뒤 단계의 스위치(메모 · 브랜드 · 의도)도 이 한 줄에 칸으로 더한다(설계서 6절 '키 하나').
+#: 뒤 단계의 스위치(메모 · 브랜드 · 의도)도 이 한 줄에 칸으로 더한다.
 SWITCH_KEY = "cs_agent_switch"
 LEADER_LOCK_KEY = cache_name("cs_agent_loop")
 BRANDS: tuple[str, ...] = ("LAHOM", "HAUD")  # noqa: FOMS1 — 상담 표에 저장된 브랜드 코드다
@@ -94,7 +94,7 @@ def set_switch(session: Any, *, on: bool, now: Optional[datetime.datetime] = Non
 
     줄을 ``FOR UPDATE`` 로 잠그고 **새로 읽은** 값에 칸을 얹은 뒤, 읽은 판(version)과 같을 때만 쓴다(조건부 UPDATE —
     판 +1). 판이 그사이 바뀌었으면(잠금이 없는 DB · 다른 쓰기) 다시 읽어 :data:`SWITCH_WRITE_TRIES` 번까지 한다 — 초안
-    스위치(:func:`.turns.set_draft_mode`)를 옛 값으로 되돌리지 않는다(원장 R10-31). 관리 화면이 미리 넣은 수정 기록 ·
+    스위치(:func:`.turns.set_draft_mode`)를 옛 값으로 되돌리지 않는다. 관리 화면이 미리 넣은 수정 기록 ·
     감사 줄도 같은 커밋에 들어간다.
 
     Returns:
@@ -125,7 +125,7 @@ class PassStopped(Exception):
 
 
 class StopFlag:
-    """TERM 멈춤 깃발(원장 R4-4). 신호 처리기는 값 하나만 세운다 — 잠금을 잡지 않으니 처리기가 막히지 않는다.
+    """TERM 멈춤 깃발. 신호 처리기는 값 하나만 세운다 — 잠금을 잡지 않으니 처리기가 막히지 않는다.
 
     ``threading.Event.set`` 은 안쪽 잠금을 잡아, 같은 스레드가 그 잠금을 쥔 순간에 신호가 오면 처리기가 멈출 수 있다.
     """
@@ -158,8 +158,7 @@ class StopFlag:
         return self._stopped
 
     def reader_sleep(self, seconds: float) -> None:
-        """채널톡 읽기 도우미의 기다림 — 깃발이 서면 :class:`PassStopped` (다시 시도를 이어 가 정지 유예를 넘기지 않게,
-        원장 R5-7)."""
+        """채널톡 읽기 도우미의 기다림 — 깃발이 서면 :class:`PassStopped` (다시 시도를 이어 가 정지 유예를 넘기지 않게)."""
         if self.sleep(seconds):
             raise PassStopped()
 
@@ -170,7 +169,7 @@ _LOCAL_LOCKS_GUARD = Lock()
 
 @contextmanager
 def leader_lock(bind: Engine, key: str = LEADER_LOCK_KEY) -> Iterator[bool]:
-    """대표 잠금 — 잡았으면 True 를 내고 나갈 때 푼다(원장 R4-10).
+    """대표 잠금 — 잡았으면 True 를 내고 나갈 때 푼다.
 
     PostgreSQL 은 따로 연 연결 하나로 세션 advisory lock 을 잡아 바퀴 내내 쥔다(일 세션이 커밋해도 안 풀린다). 연결이
     닫히면(프로세스가 죽어도) 서버가 잠금을 푼다. PostgreSQL 이 아니면(시험 · 로컬 SQLite) 프로세스 안 잠금이다.
@@ -253,7 +252,7 @@ class PassResult:
     drafting: Optional[DraftSummary] = None  # 초안 스위치가 켜진 바퀴만(숫자만)
     realtime_drafting: bool = False  # 초안은 켜졌지만 빠른 길 몫이라 이 바퀴는 쓰지 않았다
     cases: Optional[dict[str, Any]] = None  # 직원 직접 답 붙이기(초안을 쓰는 바퀴만 — 숫자 · 코드만)
-    sends: Optional[dict[str, int]] = None  # 결과 모름 [보내기] 맞추기(C10-3 — 맞출 줄이 있던 바퀴만)
+    sends: Optional[dict[str, int]] = None  # 결과 모름 [보내기] 맞추기(맞출 줄이 있던 바퀴만)
     learning: Optional[dict[str, Any]] = None  # 사진 설명 · 주간 고침 안(17.6.1 — 켠 길이 있던 바퀴만, 숫자 · 코드만)
 
     def summary(self) -> dict[str, Any]:
@@ -339,16 +338,16 @@ def _work(session: Any, result: PassResult, *, config: LoopConfig, stop: StopFla
         watch_missing_inbound=config.watch_missing_inbound, now=now, is_business_day=cal,
         report_hour=config.report_hour, stop_check=stop.check)
     result.alerts, result.report_sent = published.alerts, published.report_sent
-    result.sends = reconcile_sends(session, now=now, reader=reader, stop=stop)  # [보내기] 결과 모름 — 바퀴 정리(C10-3)
+    result.sends = reconcile_sends(session, now=now, reader=reader, stop=stop)  # [보내기] 결과 모름 — 바퀴 정리
     mode = draft_mode(session)  # 초안 스위치(매 바퀴 DB 에서 새로) — 없거나 꺼졌으면 바퀴는 여기까지(예전 그대로)
     realtime_on = bool(read_settings(session, log=False).get("realtime_enabled"))
     session.commit()
     if mode != DRAFT_OFF:  # 학습 몫(17.6.1) — 15분 바퀴만(빠른 길 아님), 길마다 자기 스위치 · 학습 돈 상한을 본다
         result.learning = run_learning(session, now=now, stop_check=stop.check, reader=reader)
-    if mode == DRAFT_OFF or realtime_on:  # 빠른 길이 켜져 있으면 초안은 빠른 길 몫(보정 · 아침 보고만 — 설계서 17.3)
+    if mode == DRAFT_OFF or realtime_on:  # 빠른 길이 켜져 있으면 초안은 빠른 길 몫(보정 · 아침 보고만)
         result.realtime_drafting = realtime_on and mode != DRAFT_OFF
         return
-    # 사례 기억(L0 — C10-4): 초안을 쓰는 쪽이 직원 직접 답도 붙인다(빠른 길이 돌면 빠른 길 몫). 새 사례가 이번 초안 재료가 된다.
+    # 사례 기억(L0): 초안을 쓰는 쪽이 직원 직접 답도 붙인다(빠른 길이 돌면 빠른 길 몫). 새 사례가 이번 초안 재료가 된다.
     result.cases = attach_staff_replies(session, now=now, stop=stop, reader=reader, limits=PASS_LIMITS,
                                         clock=clock).counts()
     result.drafting = DraftSummary()  # 멈춰도 센 수가 요약에 남게 미리 단다
@@ -395,9 +394,9 @@ def _changed_chats(session: Any, snaps: Sequence[ChatSnapshot]) -> list[ChatSnap
 def _reconcile_brand(session: Any, reader: OpenApiReader, brand: str, *, now: datetime.datetime,
                      deadline: float, clock: Callable[[], float], stop: StopFlag,
                      detect_missing: bool = True) -> BrandCheck:
-    """한 브랜드 보정 — 바뀐 상담 목록을 읽고 시간 상한 안에서 오래된 것부터 맞춘다(R4-13). 키가 없으면 건너뛴다.
+    """한 브랜드 보정 — 바뀐 상담 목록을 읽고 시간 상한 안에서 오래된 것부터 맞춘다. 키가 없으면 건너뛴다.
 
-    ``detect_missing`` 이 거짓이면(웹훅이 오지 않는 환경) 수신 누락을 찾지 않는다 — 모든 글이 '누락'이다(원장 R5-10).
+    ``detect_missing`` 이 거짓이면(웹훅이 오지 않는 환경) 수신 누락을 찾지 않는다 — 모든 글이 '누락'이다.
     """
     stop.check()
     start = _window_start(session, brand, now)
@@ -432,7 +431,7 @@ def _reconcile_one(session: Any, reader: OpenApiReader, brand: str, snap: ChatSn
     """한 상담 보정 — 글을 읽고 상태 표에 넣은 뒤 상담 상태를 반영한다. 계속해도 되면 True.
 
     읽기가 잠깐 실패하면 그 브랜드 보정을 이 바퀴에서 멈춘다 — 더 새 상담을 맞추면 창 시작(반영한 마지막
-    ``updatedAt``)이 이 상담을 넘어가 다시 목록에 오르지 않는다(원장 R5-1). 404(지워진 상담)는 다시 읽어도 같아
+    ``updatedAt``)이 이 상담을 넘어가 다시 목록에 오르지 않는다. 404(지워진 상담)는 다시 읽어도 같아
     상태만 반영하고 넘어간다.
     """
     messages: Sequence[DerivedMessage] = ()
@@ -448,12 +447,12 @@ def _reconcile_one(session: Any, reader: OpenApiReader, brand: str, snap: ChatSn
             if exc.status != 404 or check.errors >= MAX_CHAT_ERRORS:
                 check.status = CHECK_ERROR
                 return False
-    stop.check()  # 쓰기 전 — TERM 뒤엔 읽은 글을 버린다(R4-4)
+    stop.check()  # 쓰기 전 — TERM 뒤엔 읽은 글을 버린다
     if messages:
         missing = apply_api_messages(session, snap.chat_id, messages, now=now,
                                      detect_missing=detect_missing).missing_inbound
         check.missing.extend(_missing_of(brand, messages, missing, now))
-        stop.check()  # 다음 쓰기 전 — 상태를 안 쓰면 다음 바퀴가 이 상담을 다시 맞춘다(R5-3)
+        stop.check()  # 다음 쓰기 전 — 상태를 안 쓰면 다음 바퀴가 이 상담을 다시 맞춘다
     apply_chat_snapshots(session, [snap], now=naive_utc(now))  # 맨 끝 — 반영한 updatedAt 이 '여기까지 맞췄다' 표시다
     check.done += 1
     return True

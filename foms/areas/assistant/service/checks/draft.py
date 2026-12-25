@@ -47,13 +47,13 @@ __all__ = [
 #: 허용 목록 값 — 숫자거나, 초안과 같은 규칙으로 읽을 글('150,000원' · '5~7일' · 계산기 결과 글 · 승인 지식 글).
 Allowed = Union[int, float, Decimal, str]
 
-#: 기본 허용 링크 집 — 톡톡에서도 된다(플랜 C2-2 '스마트스토어 링크는 허용'). 아래 집(m.smartstore.naver.com)도 된다.
+#: 기본 허용 링크 집 — 톡톡에서도 된다(스마트스토어 링크는 보내도 된다). 아래 집(m.smartstore.naver.com)도 된다.
 DEFAULT_LINK_HOSTS: tuple[str, ...] = ("smartstore.naver.com", "naver.me")
 
-#: 말투: 한 덩어리(빈 줄로 나뉜 글)가 이만큼(자) 넘으면 알림(시범 · 직원 글 평균 39자, D35).
+#: 말투: 한 덩어리(빈 줄로 나뉜 글)가 이만큼(자) 넘으면 알림(시범 · 직원 글 평균 39자).
 TONE_BLOCK_CHARS = 120
 
-#: 비공개 메모 한 마디(한글 · 영문 · 숫자만 센 글자 수)가 이만큼 이상이면, 초안에 통째로 있을 때 막는다(R1-12).
+#: 비공개 메모 한 마디(한글 · 영문 · 숫자만 센 글자 수)가 이만큼 이상이면, 초안에 통째로 있을 때 막는다.
 LEAK_MIN_CHARS = 8
 
 #: 그보다 긴 마디는 이만큼 이어진 글자가 초안에 있으면 막는다(일부만 옮겨 적은 것도 잡는다).
@@ -138,7 +138,7 @@ class _AllowedSet(NamedTuple):
 
 
 def _account_digits(accounts: Iterable[str]) -> frozenset[str]:
-    """기본 안내 계좌(D11)를 숫자만으로 — 붙임표 · 띄어쓰기가 달라도 같은 계좌다."""
+    """기본 안내 계좌를 숫자만으로 — 붙임표 · 띄어쓰기가 달라도 같은 계좌다."""
     return frozenset(NON_DIGIT.sub("", normalize(a)) for a in accounts)
 
 
@@ -169,7 +169,7 @@ def _allowed_from(items: Iterable[Allowed], dates: Iterable[datetime.date], *, s
 
 
 def _value_allowed(value: Decimal, kind: str, unit: str, allowed: _AllowedSet) -> bool:
-    """초안 숫자가 허용 목록에 있는가(R6-5) — 금액은 금액끼리, 비율은 같은 꼴(% · 배 · 분수)끼리, 때 단위(시 · 일 · 분 …)는
+    """초안 숫자가 허용 목록에 있는가 — 금액은 금액끼리, 비율은 같은 꼴(% · 배 · 분수)끼리, 때 단위(시 · 일 · 분 …)는
     같은 단위끼리만. 그 밖의 수는 한쪽에 단위가 없거나 같은 단위면 된다('가로 1200' 과 '1,200mm')."""
     if value in allowed.loose:
         return True
@@ -190,7 +190,7 @@ def _date_allowed(day: tuple[Optional[int], int, int], allowed: frozenset[tuple[
 
 
 def _number_codes(found: Found, allowed: _AllowedSet, accounts: frozenset[str], human_only: bool) -> list[str]:
-    """허용 목록 검사 — 전화 · 계좌 꼴 · 날짜 · 숫자 값이 계산기 · 확정 값에 있을 때만 통과(R1-11 · R6-5 · D11)."""
+    """허용 목록 검사 — 전화 · 계좌 꼴 · 날짜 · 숫자 값이 계산기 · 확정 값에 있을 때만 통과."""
     known_ids = allowed.ids | accounts
     codes = [id_code(digits, ctx) for digits, ctx in found.ids if digits not in known_ids]
     codes += ["date_not_confirmed" for day in found.dates if not _date_allowed(day, allowed.dates)]
@@ -238,7 +238,7 @@ def _problems(codes: Iterable[str]) -> tuple[Problem, ...]:
 
 
 def tone_warnings(text: str) -> tuple[Problem, ...]:
-    """말투 꼴(D35 — 보류): 이모지 여러 개 · 한 덩어리 120자 넘음 · 해요체 끝맺음. 막지 않고 보여 주기만 한다."""
+    """말투 꼴(보류): 이모지 여러 개 · 한 덩어리 120자 넘음 · 해요체 끝맺음. 막지 않고 보여 주기만 한다."""
     body = normalize(text)
     codes = ["tone_emoji"] if len(_EMOJI.findall(body)) > 1 else []
     if any(len(part.strip()) > TONE_BLOCK_CHARS for part in _BLANK_LINE.split(body)):
@@ -279,9 +279,9 @@ def check_draft(text: str, *, brand: str, medium: Optional[str] = None,
     Args:
         text: 손님께 보낼 답(가린 글). '직원 참고' 칸은 넣지 않는다 — 그 칸은 ``private_snippets`` 로.
         brand: 브랜드 코드 — 다른 브랜드 이름을 막는다.
-        medium: 상담 매체(시범 꼴 'appNaverTalk'). 모르면 톡톡으로 보고 막으니 부르는 쪽이 꼭 넘긴다(R6-20).
+        medium: 상담 매체(시범 꼴 'appNaverTalk'). 모르면 톡톡으로 보고 막으니 부르는 쪽이 꼭 넘긴다.
         allowed_numbers: 계산기 결과 · 확정 값 · 승인 지식 글. 숫자 값(int · Decimal)은 단위를 가리지 않고, 글은 같은 규칙으로
-            읽어 값 · 종류(금액 · 비율 · 수) · 단위(개 · 시 · 일 · cm …)가 맞을 때만 허용한다(R6-5). 손님 글에서 온 금액은
+            읽어 값 · 종류(금액 · 비율 · 수) · 단위(개 · 시 · 일 · cm …)가 맞을 때만 허용한다. 손님 글에서 온 금액은
             금액으로 넣지 않는다(손님 예산에 값을 맞춰 주는 약속이 된다) — 손님 규격은 단위 붙은 글로만('가로 1200mm').
         confirmed_dates: 확정된 날(실측 · 시공). 초안 속 날짜와 날짜 확답은 여기 있을 때만 통과한다.
         same_values: 같은 값 알아보기(관리 칸 '숫자 같은 값 알아보기' — :mod:`checks.same`). 거짓이면 예전 그대로.
@@ -291,10 +291,10 @@ def check_draft(text: str, *, brand: str, medium: Optional[str] = None,
         schedule_dates: 출고 스케줄로 읽은 '여유 있는 날'(:mod:`.schedule_block` — 관리 칸이 켜지고 손님이 빠른 시공을 물은
             차례만). 달이 적힌 그 날짜는 '가능해 보입니다' 꼴일 때만 지난다('가능합니다' 확답은 그대로 막는다).
         private_snippets: 비공개 메모(직원 내부 메모 · 이전 AI 메모의 직원 참고 칸 · 이번 초안의 직원 참고) — 마디가 섞이면 막음.
-        example_only_words: 후보 예시에만 있고 이 상담 · 지식에는 없는 고유 낱말(R1-10, 고르는 것은 호출 쪽).
+        example_only_words: 후보 예시에만 있고 이 상담 · 지식에는 없는 고유 낱말(고르는 것은 호출 쪽).
         human_only_amounts: 재료에 사람만 말하는 항목(지식의 [사람] — 지방 운임 · 커스텀 등)이 있으면 True. 초안 속 금액 ·
-            배수 · % · 분수를 허용 목록과 상관없이 막는다(설계서 12절 · D17).
-        allowed_accounts: 기본 안내 계좌 번호(D11 — 이 계좌만 허용, 번호는 저장소 밖 지식에서).
+            배수 · % · 분수를 허용 목록과 상관없이 막는다.
+        allowed_accounts: 기본 안내 계좌 번호(이 계좌만 허용, 번호는 저장소 밖 지식에서).
         allowed_link_hosts: 기본(스마트스토어 · naver.me)에 더할 링크 집. 톡톡이면 네이버 안쪽만 남는다.
 
     Returns:
@@ -318,9 +318,9 @@ def check_draft(text: str, *, brand: str, medium: Optional[str] = None,
 
 
 def audit_staff_reply(text: str, *, brand: str, allowed_accounts: Iterable[str] = ()) -> CheckResult:
-    """사람(직원) 공개 답 사후 점검 — 브랜드 섞임 · 기본 안내 계좌가 아닌 계좌 번호만 센다(플랜 C1-3 월요일판 · R5-11).
+    """사람(직원) 공개 답 사후 점검 — 브랜드 섞임 · 기본 안내 계좌가 아닌 계좌 번호만 센다(월요일 보고에 쓴다).
 
-    직원은 할인 · 날짜를 말할 수 있으니 그 꼴은 보지 않는다. 금액 검산(계산기와 견주기)은 계산기(C2-1 · C3-1)가 선 뒤 더한다.
+    직원은 할인 · 날짜를 말할 수 있으니 그 꼴은 보지 않는다. 금액 검산(계산기와 견주기)은 계산기가 선 뒤 더한다.
 
     Raises:
         ValueError: 모르는 브랜드.

@@ -37,7 +37,7 @@ NOTIFY_PROMISE_OVERDUE = "CS_PROMISE_OVERDUE"
 NOTIFY_WEBHOOK_PENDING = "CS_WEBHOOK_PENDING"
 NOTIFY_INBOUND_MISSING = "CS_INBOUND_MISSING"
 
-#: 받는 역할 — 따로 정한 규칙이 없어 관리자 전원(원장 D2).
+#: 받는 역할 — 따로 정한 규칙이 없어 관리자 전원.
 NOTIFY_ROLE = "ADMIN"
 
 #: 루프 기록 SystemSetting 키(루프만 쓴다): 알린 열쇠 · 마지막 아침 보고 날. 바로 끄기 줄(``loop.SWITCH_KEY``)과
@@ -61,7 +61,7 @@ REPORT_TOP_N = 5
 ALERT_LIST_MAX = 10
 
 #: 채널톡 데스크 상담 주소 꼴 — 저장소 채널톡 구현 안내의 데스크 주소 ``#/channels/<채널 id>/team_chats/…``
-#: 와 같은 길의 상담 쪽이다. 실제로 열리는지는 스테이징 보고 1건에서 눌러 확인한다(플랜 C1-3 완료 기준).
+#: 와 같은 길의 상담 쪽이다. 실제로 열리는지는 스테이징 보고 1건에서 눌러 확인한다.
 DESK_CHAT_URL = "https://desk.channel.io/#/channels/{channel_id}/user_chats/{chat_id}"
 _NUMBERS = "①②③④⑤⑥⑦⑧⑨⑩"
 _WEEKDAYS = "월화수목금토일"
@@ -92,7 +92,7 @@ _NOTIFY_TYPES = {ALERT_PROMISE: NOTIFY_PROMISE_OVERDUE, ALERT_WEBHOOK: NOTIFY_WE
 
 @dataclass(frozen=True)
 class MissingInbound:
-    """채널톡엔 있는데 수신 기록엔 없는 글 하나(웹훅이 빠짐 — 원장 R1-1). 글 원문은 없다."""
+    """채널톡엔 있는데 수신 기록엔 없는 글 하나(웹훅이 빠짐). 글 원문은 없다."""
 
     brand: str
     chat_id: str
@@ -110,7 +110,7 @@ class ReportFacts:
     missing_inbound_24h: Optional[int]
     checks: Mapping[str, str]  # 브랜드 → 채널톡 보정 상태
     last_success_at: Optional[datetime.datetime]  # 시간대 있는 값
-    metrics_lines: Sequence[str] = ()  # 시간 지표 한 줄 묶음(C10-5 — :func:`.metrics.metrics_lines`, 숫자만)
+    metrics_lines: Sequence[str] = ()  # 시간 지표 한 줄 묶음(:func:`.metrics.metrics_lines`, 숫자만)
 
 
 # ── 글 만들기(순수) ──────────────────────────────────────────────────────
@@ -202,7 +202,7 @@ def promise_alert(states: Sequence[ChatState]) -> tuple[str, str]:
 
 
 def webhook_alert(created: Sequence[datetime.datetime]) -> tuple[str, str]:
-    """넘기기 대기 웹훅 경보(원장 R4-11) — ``created`` 는 새로 1분을 넘긴 일들의 받은 시각(UTC naive)."""
+    """넘기기 대기 웹훅 경보 — ``created`` 는 새로 1분을 넘긴 일들의 받은 시각(UTC naive)."""
     oldest = min(created).replace(tzinfo=datetime.timezone.utc)
     message = ("채널톡 웹훅을 받아 두었지만 처리 큐로 넘기지 못한 일이 1분 넘게 '대기'로 남아 있습니다 "
                "(자동으로 다시 넘기는 장치는 아직 없습니다). 그 상담 글은 15분 채널톡 보정이 상태 표에 채웁니다. "
@@ -288,7 +288,7 @@ def seconds_until_report(now: datetime.datetime, hour: int = REPORT_HOUR) -> flo
 
 
 def pending_webhooks(session: Any, now: datetime.datetime) -> dict[str, datetime.datetime]:
-    """1분 넘게 'pending' 인 웹훅 일(원장 R4-11) — {일 id: 받은 시각(UTC naive)}. 경보 나이 상한 안만 본다."""
+    """1분 넘게 'pending' 인 웹훅 일 — {일 id: 받은 시각(UTC naive)}. 경보 나이 상한 안만 본다."""
     base = naive_utc(now)
     stmt = (select(ChannelWebhookJob.id, ChannelWebhookJob.created_at)
             .where(ChannelWebhookJob.status == "pending", ChannelWebhookJob.created_at <= base - PENDING_WEBHOOK_AFTER,
@@ -374,7 +374,7 @@ def publish(session: Any, *, states: Sequence[ChatState], missing: Sequence[Miss
         now: 지금(시간대 있는 값).
         is_business_day: 운영일 판정 — 아침 보고는 운영일만.
         report_hour: 아침 보고 시각(KST).
-        stop_check: 쓰기 바로 앞마다 부르는 TERM 깃발 확인(멈추면 예외 — 부르는 쪽이 롤백해 줄 잠금도 풀린다, 원장 R5-3).
+        stop_check: 쓰기 바로 앞마다 부르는 TERM 깃발 확인(멈추면 예외 — 부르는 쪽이 롤백해 줄 잠금도 풀린다).
 
     Returns:
         :class:`Published`.
@@ -407,7 +407,7 @@ def publish(session: Any, *, states: Sequence[ChatState], missing: Sequence[Miss
 
 
 def _metric_lines(session: Any, now: datetime.datetime, cal: Optional[BusinessDayFn]) -> list[str]:
-    """아침 보고의 시간 지표 줄 — 세이브포인트 안에서 센다. 세다 실패해도 보고 · 경보는 지표 없이 나간다(검수 R16-9)."""
+    """아침 보고의 시간 지표 줄 — 세이브포인트 안에서 센다. 세다 실패해도 보고 · 경보는 지표 없이 나간다."""
     try:
         with session.begin_nested():
             return metrics_lines(session, now=now, labels=BRAND_LABELS, is_business_day=cal)

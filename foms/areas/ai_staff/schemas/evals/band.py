@@ -20,7 +20,7 @@ from typing import Any, Iterable, Mapping, Optional, Sequence
 __all__ = ["MIN_BASE", "NOISE_TOTAL", "Band", "baseline_of", "compare", "effect", "excluded_of", "leave_one_out", "marks_of",
            "phrase", "repeats_of", "wins"]
 MIN_BASE = 2  # 폭을 세우려면 필요한 기준선 시험 수
-NOISE_TOTAL = 4  # 총점 차이가 이 안(±)이면 흔들림 안(설계서 2.5 — 한 번 대 한 번 차이의 표준 편차 약 2.1)
+NOISE_TOTAL = 4  # 총점 차이가 이 안(±)이면 흔들림 안(한 번 대 한 번 차이의 표준 편차 약 2.1)
 _DONE = "done"  # evals.DONE 과 같은 글자 — 순수 셈 모듈이라 evals 를 가져오지 않는다
 
 
@@ -119,7 +119,7 @@ def compare(new: Mapping[str, Any], base: Sequence[Mapping[str, Any]]) -> Option
 
 
 def effect(band: Band, threshold: int) -> bool:
-    """효과 있음 — (확실히 좋아짐 − 확실히 나빠짐)이 ``threshold`` 이상이고 나빠짐이 1 이하(문턱은 설계서 8절 시험으로 정한다)."""
+    """효과 있음 — (확실히 좋아짐 − 확실히 나빠짐)이 ``threshold`` 이상이고 나빠짐이 1 이하(문턱은 시험해 보고 정한다)."""
     return len(band.better) - len(band.worse) >= threshold and len(band.worse) <= 1
 
 
