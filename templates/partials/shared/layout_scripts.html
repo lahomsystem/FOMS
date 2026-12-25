@@ -80,7 +80,7 @@
 {% if area_is_new('alerts') %}{% include 'alerts/panel.html' %}{% else %}{% include 'partials/shared/erp_mobile_notification_panel.html' %}{% endif %}
 {% if area_is_new('alerts') %}<script type="module" src="{{ asset_url('dist/alerts-panel.js') }}"></script>{% else %}<script src="{{ asset_url('js/foms/mobile-notification.js') }}" defer></script>{% endif %}
 {# 공지 알림을 눌러 들어온 주소(?open_notif=번호)면 종 목록을 펼치고 그 줄을 짚는다. mobile-notification.js 뒤에 싣는다. #}
-<script src="{{ asset_url('js/foms/mobile-notification-focus.js') }}" defer></script>
+{% if area_is_new('alerts') %}<script type="module" src="{{ asset_url('dist/alerts-focus.js') }}"></script>{% else %}<script src="{{ asset_url('js/foms/mobile-notification-focus.js') }}" defer></script>{% endif %}
 {# 긴급 호출 공용 창: 맨 위 줄 ⚡(PC·모바일)·도면·주문 화면 공통(SPEC 2026-10-01). #}
 {% if area_is_new('alerts') %}{% include 'alerts/urgent_call.html' %}{% else %}{% include 'partials/shared/urgent_call.html' %}{% endif %}
 {% if area_is_new('alerts') %}<script type="module" src="{{ asset_url('dist/alerts-urgent-call.js') }}"></script>{% else %}<script src="{{ asset_url('js/foms/urgent-call-order.js') }}" defer></script>

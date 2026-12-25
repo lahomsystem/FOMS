@@ -1,10 +1,10 @@
 # 알림 — 진행 글
 
-**지금 하는 것:** 서버 쪽, 공지 화면, 알림톡 화면은 끝났다. 알림(alerts) 화면을 옮기고 있다. 휴대폰 알림 창, 급한 알림 창과 소리, 급한 호출 창은 끝났다. 알림 짚어 주기와 창 모양(a3c), 휴대폰 알림 켜기와 여러 탭 맞추기(a3b), 관리자 보내기 화면과 PC 종(a4c)을 만들고 있다.
+**지금 하는 것:** 서버 쪽, 공지 화면, 알림톡 화면은 끝났다. 알림(alerts) 화면을 옮기고 있다. 휴대폰 알림 창, 급한 알림 창과 소리, 급한 호출 창, 알림 짚어 주기와 창 모양은 끝났다. 휴대폰 알림 켜기와 여러 탭 맞추기(a3b), 관리자 보내기 화면과 PC 종(a4c)을 만들고 있다.
 
 **다음에 할 것:**
 
-1. a3c · a3b · a4c 를 끝나는 대로 합치고 시험한다. 지시 글은 `notices-wip/briefs/` 에 있다.
+1. a3b · a4c 를 끝나는 대로 합치고 시험한다. 지시 글은 `notices-wip/briefs/` 에 있다.
 2. 고친 화면 목록(`alerts_screens.txt`)으로 옛 코드끼리 다시 견준다.
 3. 기능 목록 `notices.md` 의 빈 '새 위치' 칸을 `notices-wip/tools/fill_places.py` 로 채운다.
 4. 구역 전체를 견주고 관문(`area_gate.py`)을 통과시킨다.
@@ -13,7 +13,6 @@
 
 | 조각 | 만든 바탕 | 상태 |
 |---|---|---|
-| `a3c.patch` 알림 짚어 주기 · `panel.css` | `586797cad` | 만드는 중 |
 | `a3b.patch` 휴대폰 알림 켜기 · 여러 탭 맞추기 | `ecdaa0a0d` | 만드는 중 |
 | `a4c.patch` 관리자 보내기 화면 · PC 종 | `33d8ba18c` | 만드는 중 |
 
@@ -81,6 +80,7 @@
 | `templates/partials/shared/layout_scripts.html:64` · `templates/drawing/wizard.html:806` · `templates/brain/ds/layout.html:29` · `templates/measurement/map_view.html:1561` | 알림 쓰기 도움 | `alerts` |
 | `templates/partials/shared/layout_scripts.html:80,81` | 휴대폰 알림 창과 스크립트 | `alerts` |
 | `templates/partials/shared/layout_scripts.html:85~87` | 급한 호출 창과 스크립트 | `alerts` |
+| `templates/partials/shared/layout_scripts.html:83` · `layout_head.html:386` | 알림 짚어 주기 스크립트 · 휴대폰 알림 창 모양 | `alerts` |
 
 | `templates/partials/shared/layout_head.html:674` · `templates/drawing/wizard.html:808` · `templates/brain/ds/layout.html:30` · `templates/measurement/map_view.html:1562` | 급한 알림 창과 소리 스크립트 | `alerts` |
 ## 전체 총괄이 알아 둘 것
