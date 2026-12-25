@@ -42,7 +42,7 @@ LOGISTICS_BOARD_STATUS = {
 }
 LOGISTICS_BOARD_CODES = frozenset(LOGISTICS_BOARD_STATUS)
 
-# 자가실측 대시보드 드롭다운 SSOT (2026-08-07 사용자 결정).
+# 자가실측 대시보드 드롭다운 SSOT.
 # 화면 프로세스(대기→설치예정→AS→완료)와 무관한 지방실측·상차예정 legacy 제거.
 # 터미널 전이(완료)는 canonical 컨트롤(complete_order_control) 소관.
 SELF_BOARD_STATUS = {
@@ -51,7 +51,7 @@ SELF_BOARD_STATUS = {
     'ON_HOLD': '보류',
 }
 
-# 수도권 대시보드 드롭다운 SSOT (2026-08-07 사용자 결정).
+# 수도권 대시보드 드롭다운 SSOT.
 # 메인 파이프라인(접수~CS)은 ERP 폼 전용 원칙 준수 — 보드는 물류 중간 상태만.
 METRO_BOARD_STATUS = {
     'MEASURED': '실측완료',
@@ -75,11 +75,9 @@ LOGISTICS_STATUS_PRESERVE_WORKFLOW_STAGE = frozenset(
 #
 # AS 축의 SSOT 는 ``structured_data['as_lifecycle']`` 이고 본공정 stage 는 직교한 축이다.
 # 그런데 status 쓰기 경로 2곳(update_order_status·update_order_field)이 이 집합에 없다는
-# 이유로 stage 를 AS_* 로 덮어 왔다 — 운영 실측(2026-09-04) ``STAGE_CHANGED{to:AS_*}``
-# 61건(from 은 RECEIVED·MEASURE·CONSTRUCTION 등 깨끗한 본공정), stage 가 AS_* 인 미완료
-# 주문 477건. AS 완료 전이는 stage 를 되돌리지 않으므로 한 번 덮이면 고착한다 —
-# status=AS_COMPLETED 인데 stage=AS_RECEIVED 로 굳은 62건이 도면·생산·시공 큐에서
-# 통째로 빠져 있었다.
+# 이유로 stage 를 AS_* 로 덮어 왔다. AS 완료 전이는 stage 를 되돌리지 않으므로 한 번 덮이면 고착한다 —
+# status=AS_COMPLETED 인데 stage=AS_RECEIVED 로 굳은 주문이 도면·생산·시공 큐에서
+# 통째로 빠진다.
 #
 # ``LOGISTICS_STATUS_PRESERVE_WORKFLOW_STAGE`` 를 늘리지 않고 별도 상수를 두는 이유:
 # 그 상수는 다른 판정에도 쓰여 값을 늘리면 그쪽이 함께 움직인다(두 관심사를 한 집합에 얹지 않는다).
@@ -88,7 +86,6 @@ AS_OVERLAY_PRESERVE_WORKFLOW_STAGE = frozenset({'AS_RECEIVED', 'AS_COMPLETED', '
 # 상태 쓰기 길 셋(단건 update_order_status · 일괄 bulk_update_order_status · 칸 고치기 update_order_field)이 단계 칸을
 # 지키는 값 = 본공정 단계(``MAIN_PIPELINE_CODES``)가 아닌 덧씌움 값 전부: 물류 넷 · 보류 · AS 셋. 이 값들은 단계 축이 아니라
 # 물류 · 보류 · AS 축의 값이다(``state_axes.LEGACY_STATUS_ALIAS``) — 단계 칸에 쓰면 생산 · 도면 작업실 · 단계 칩에서 빠진다.
-# 2026-11-29 답 82 '단계 칸만 지키기'(보류) → 2026-12-01 답 102 '셋 다 고치기'(물류 넷도 — 출고에는 남는데 생산에서 빠졌다).
 # 삭제됨(DELETED)은 넣지 않는다 — 삭제 축(휴지통 · soft delete)의 일이다.
 STATUS_WRITE_PRESERVE_WORKFLOW_STAGE = LOGISTICS_STATUS_PRESERVE_WORKFLOW_STAGE | AS_OVERLAY_PRESERVE_WORKFLOW_STAGE
 

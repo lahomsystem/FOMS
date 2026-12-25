@@ -49,46 +49,19 @@ BLOCKED_LINK_LABELS = {
 }
 
 
-def _deeplink(endpoint: str, fallback: str, **params) -> str:
-    """``url_for`` 로 딥링크를 만들고, 요청 컨텍스트 밖이면 고정 경로로 폴백한다.
-
-    좁은 예외만 받는다 — 앱 컨텍스트 밖(RuntimeError)과 라우트 미등록(BuildError)
-    두 경우에만 폴백하고, 그 밖의 오류는 그대로 올린다.
-    """
-    try:
-        from flask import url_for
-        from werkzeug.routing import BuildError
-
-        return url_for(endpoint, **params)
-    except (RuntimeError, BuildError):
-        return fallback
-
-
 def _quest_deeplink(order_id: Any) -> str:
-    """주문 상세 퀘스트 칸 딥링크(승인 버튼이 있는 곳)."""
-    return _deeplink(
-        "erp_dashboard.erp_dashboard",
-        f"/erp/dashboard?focus_order={order_id}&open_quest=true",
-        focus_order=order_id, open_quest="true",
-    )
+    """주문 상세 퀘스트 칸 주소(승인 버튼이 있는 곳)."""
+    return f"/erp/dashboard?focus_order={order_id}&open_quest=true"
 
 
 def _order_deeplink(order_id: Any) -> str:
-    """주문 상세 딥링크(보류 해제를 여기서 한다)."""
-    return _deeplink(
-        "erp_dashboard.erp_dashboard",
-        f"/erp/dashboard?focus_order={order_id}",
-        focus_order=order_id,
-    )
+    """주문 상세 주소(보류 해제를 여기서 한다)."""
+    return f"/erp/dashboard?focus_order={order_id}"
 
 
 def _as_deeplink(order_id: Any) -> str:
-    """AS 대시보드 딥링크(진행 중인 AS 를 여기서 끝낸다)."""
-    return _deeplink(
-        "erp_as_page.erp_as_dashboard",
-        f"/erp/as?focus_order={order_id}",
-        focus_order=order_id,
-    )
+    """AS 대시보드 주소(진행 중인 AS 를 여기서 끝낸다)."""
+    return f"/erp/as?focus_order={order_id}"
 
 
 def _cs_quest_missing_teams(sd: dict) -> Optional[list]:
@@ -113,27 +86,9 @@ def uses_regional_completion(order: Any) -> bool:
     return is_erp_order_record(order) and getattr(order, "is_regional", False) is True
 
 
-def complete_block_reason(order: Any, user: Any):
-    """완료를 막는 첫 사유 ``(code, message, href)``. 막을 게 없으면 None.
-
-    판정 순서는 라우트(:mod:`foms.api.cs.complete`)의 게이트와 1:1이다 —
-    권한 → main stage CS → CS quest 승인 → 보류 → AS → 재시공. 지방 주문은 단계·CS 승인을 생략한다.
-    순서가 어긋나면 화면이
-    서버와 다른 이유를 말하게 된다.
-
-    Args:
-        order: 대상 Order(추가 조회 없이 structured_data 만 읽는다).
-        user: 현재 사용자.
-
-    Returns:
-        ``(code, message, href)`` 또는 None. ``href`` 는 사용자가 **직접 풀 수 있는**
-        사유(quest 미승인·보류·AS 진행)에 채운다 — 막다른 길 0.
-    """
-    if not can_edit_erp(user):
-        return ("NO_PERMISSION", _NO_PERMISSION_MESSAGE, "")
-
+def _stage_block(order: Any, regional: bool) -> Optional[tuple]:
+    """단계 때문에 완료를 막으면 그 까닭. 지방 주문은 진행 중인 단계 어디서든 완료할 수 있다."""
     stage = read_main_stage(order)
-    regional = uses_regional_completion(order)
     if regional and is_unpromoted_draft(order):
         return (DRAFT_NOT_PROMOTED_CODE, DRAFT_NOT_PROMOTED_MESSAGE, "")
     if regional and stage not in MAIN_PIPELINE_CODES[:-1]:
@@ -146,32 +101,51 @@ def complete_block_reason(order: Any, user: Any):
             "주문이 바로 완료됩니다. 주문 상세의 퀘스트 칸에서 다음 단계를 진행하세요.",
             "",
         )
+    return None
 
+
+def _quest_block(order: Any) -> Optional[tuple]:
+    """CS 승인이 남아 완료를 막으면 그 까닭과 승인하러 갈 주소."""
     sd = getattr(order, "structured_data", None)
-    sd = sd if isinstance(sd, dict) else {}
-    missing = None if regional else _cs_quest_missing_teams(sd)
-    if missing is not None:
-        teams = ", ".join(str(team) for team in missing) or "확인 필요"
-        return (
-            "QUEST_INCOMPLETE",
-            f"CS 필수 승인이 남아 완료할 수 없습니다. 남은 팀: {teams}. "
-            "대시보드 퀘스트 칸에서 승인하세요.",
-            _quest_deeplink(getattr(order, "id", "")),
-        )
+    missing = _cs_quest_missing_teams(sd if isinstance(sd, dict) else {})
+    if missing is None:
+        return None
+    teams = ", ".join(str(team) for team in missing) or "확인 필요"
+    return (
+        "QUEST_INCOMPLETE",
+        f"CS 필수 승인이 남아 완료할 수 없습니다. 남은 팀: {teams}. "
+        "대시보드 퀘스트 칸에서 승인하세요.",
+        _quest_deeplink(getattr(order, "id", "")),
+    )
 
+
+def _open_work_block(order: Any) -> Optional[tuple]:
+    """보류 · AS · 재시공이 열려 있어 완료를 막으면 그 까닭."""
     order_id = getattr(order, "id", "")
     if read_hold(order) == "HELD":
         return ("HOLD_ACTIVE", "보류 중인 주문은 완료할 수 없습니다. 보류를 먼저 풀어 주세요.",
                 _order_deeplink(order_id))
-
     if read_as_status(order) in OPEN_AS_STATUSES:
         return ("AS_ACTIVE", "진행 중인 AS 가 있어 완료할 수 없습니다. AS 를 먼저 끝내 주세요.",
                 _as_deeplink(order_id))
-
     if remake_open(order):
         return (REMAKE_ACTIVE_CODE, REMAKE_ACTIVE_MESSAGE, "")
-
     return None
+
+
+def complete_block_reason(order: Any, user: Any) -> Optional[tuple]:
+    """완료를 막는 첫 까닭 ``(코드, 글, 갈 주소)``. 막을 것이 없으면 None.
+
+    보는 차례는 CS 완료 주소의 문과 같다: 권한 → 단계 → CS 승인 → 보류 → AS → 재시공. 지방 주문은 CS 승인을
+    보지 않는다. 차례가 어긋나면 화면이 서버와 다른 까닭을 말한다. 갈 주소는 직접 풀 수 있는 까닭에만 넣는다.
+    """
+    if not can_edit_erp(user):
+        return ("NO_PERMISSION", _NO_PERMISSION_MESSAGE, "")
+    regional = uses_regional_completion(order)
+    block = _stage_block(order, regional)
+    if block is None and not regional:
+        block = _quest_block(order)
+    return block or _open_work_block(order)
 
 
 def rejects_completed_field_write(order: Any, value: Any) -> bool:

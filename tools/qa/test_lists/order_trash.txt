@@ -1,0 +1,19 @@
+# 주문 휴지통 구역의 시험. 옛 코드로 한 번, 새 코드로 한 번 돌린다(tools/qa/area_tests.py).
+tests/domains/test_admin_override_contract.py
+tests/domains/test_admin_override_status_routes.py
+tests/domains/test_delete_bulk.py
+tests/domains/test_delete_trash.py
+tests/domains/test_gnav_fragment_contract.py
+tests/domains/test_mobile_order_delete.py
+tests/domains/test_mutation_cache_invalidation.py
+tests/domains/test_notification_link_focus_1218.py
+tests/domains/test_order_change_reason_api.py
+tests/domains/test_order_trash.py
+tests/domains/test_production_change_notification.py
+tests/domains/test_soft_delete_core.py
+tests/domains/test_trash_restore_draft.py
+tests/postgres/test_delete_retention.py
+tests/postgres/test_mobile_order_delete_pg.py
+tests/services/integrations/test_naver_ghost_trash_trace.py
+tests/services/integrations/test_naver_trash_wording_unified.py
+tests/areas/order_rules/test_who_can.py

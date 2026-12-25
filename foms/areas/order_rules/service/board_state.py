@@ -54,35 +54,33 @@ def _state(kind, label, tone, *, title="", link_label="", link_endpoint="", link
     }
 
 
+def _production_state(order, sd, has_current_run, current_quest, viewer) -> dict | None:
+    """생산 단계 칸. 새 도면이 와 있으면 영업이 확정할 도면 작업실로, 아니면 보는 사람의 생산 화면으로 보낸다."""
+    if current_quest and not current_quest.get("is_synthesized") and not current_quest.get("is_done"):
+        return None
+    label = _kpi_stage_label_from_erp_stage("PRODUCTION", has_current_run)
+    # 도면 일부만 고치는 중이어도 이 칸은 '도면 수정 중'이다. 도면 상태로만 본다
+    block = revision_status_block(sd)
+    if block is not None:
+        return _state(
+            "production",
+            label,
+            "warn",
+            title="도면 수정 중" if block.drawing_status == "RETURNED" else "새 도면 확정 필요",
+            link_label="도면 작업실 열기",
+            link_endpoint="erp_drawing_workbench.erp_drawing_workbench_detail",
+            link_params={"order_id": order.id},
+        )
+    endpoint, params = production_order_link(order.id, request_user() if viewer is None else viewer)
+    return _state(
+        "production", label, "soft", link_label="생산 화면 열기", link_endpoint=endpoint, link_params=params
+    )
+
+
 def build_board_state(order, sd, stage_code, *, has_current_run=False, current_quest=None, viewer=None) -> dict | None:
     """주문 한 줄의 보드 단계 칸(글 · 색 · 링크). ``viewer`` 가 None 이면 요청의 사용자로 생산 링크를 고른다."""
     if stage_code == "PRODUCTION":
-        if current_quest and not current_quest.get("is_synthesized") and not current_quest.get("is_done"):
-            return None
-        # 생산 단계에 새 도면이 와 있으면(수정 중·수령 전) — 영업이 확정할 곳(도면 작업실)으로 보낸다. 영업 요청이 도면 일부만
-        # 가리켜도(생산 쪽은 그 도면만 막음) 이 칸은 지금처럼 "도면 수정 중"(2026-11-25 D1 검토 판결 F) — 도면 상태로만 본다.
-        block = revision_status_block(sd)
-        if block is not None:
-            return _state(
-                "production",
-                _kpi_stage_label_from_erp_stage("PRODUCTION", has_current_run),
-                "warn",
-                title="도면 수정 중" if block.drawing_status == "RETURNED" else "새 도면 확정 필요",
-                link_label="도면 작업실 열기",
-                link_endpoint="erp_drawing_workbench.erp_drawing_workbench_detail",
-                link_params={"order_id": order.id},
-            )
-        # 생산 화면(설계서 2026-11-21-production-pc-viewer §9-9): 첫 화면을 여는 사람은 첫 화면 ``order=``(그 주문의 날),
-        # 켜진 프리랜서 등은 옛 보드 ``focus_order=``. 판정은 메뉴와 같은 한 곳(nav_target).
-        endpoint, params = production_order_link(order.id, request_user() if viewer is None else viewer)
-        return _state(
-            "production",
-            _kpi_stage_label_from_erp_stage("PRODUCTION", has_current_run),
-            "soft",
-            link_label="생산 화면 열기",
-            link_endpoint=endpoint,
-            link_params=params,
-        )
+        return _production_state(order, sd, has_current_run, current_quest, viewer)
     if stage_code == "CONSTRUCTION":
         return _state(
             "construction",

@@ -65,7 +65,7 @@ class StageConflictError(TransitionError):
 
 
 class DrawingGateBlockedError(TransitionError):
-    """고객컨펌→생산 전이 도면 방어선(2a-2) — 확정 전이면 DRAWING_STATUS, 최종 도면 덜 올림이면 FINAL_DRAWING_PENDING(2026-12-15). 409."""
+    """고객컨펌→생산 전이 도면 방어선(2a-2) — 확정 전이면 DRAWING_STATUS, 최종 도면 덜 올림이면 FINAL_DRAWING_PENDING. 409."""
     status_code = 409
     def __init__(self, message: str, code: str = "DRAWING_STATUS"):
         super().__init__(message)
@@ -181,8 +181,8 @@ COMMAND_REGISTRY: Dict[str, TransitionCommand] = {
             event_type="MEASUREMENT_COMPLETED", effect_type="STAGE_NOTIFICATION",
         ),
         # CONFIRM quest 최종 승인(고객 컨펌 완료)이 곧 생산 단계 전이 — quest_transition_service
-        # 의 _STAGE_ADVANCE 가 고른다. 2026-09-17 전까지 이 command 가 비어 있어 CONFIRM 이
-        # 막다른 골목이었다(운영 #5193).
+        # 의 _STAGE_ADVANCE 가 고른다. 이 command 가 없으면 CONFIRM 이
+        # 막다른 골목이 된다.
         _cmd(
             command_id="CUSTOMER_CONFIRM", policy_id="STATE_CUSTOMER_CONFIRM",
             axis=AXIS_MAIN, from_values=("CONFIRM",), to_values=("PRODUCTION",),

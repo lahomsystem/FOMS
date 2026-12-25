@@ -139,7 +139,7 @@ def read_hold(order: Any) -> str:
 
 
 def erp_row_is_on_hold(order: Any, stage_code: Any) -> bool:
-    """주문 줄 '보류' 표 판정(사장님 답 2026-11-29 — 주문 목록 줄 · 도면 작업실 줄의 단계 옆).
+    """주문 줄 '보류' 표 판정(주문 목록 줄 · 도면 작업실 줄의 단계 옆).
 
     두 길 모두 참: 옛 상태 쓰기(상태 칸만 ``ON_HOLD`` · 단계는 그대로) · 생산 화면 정식 보류(hold 축 ``HELD`` —
     :func:`read_hold`). 이미 읽은 칸(``status`` · ``structured_data``)만 본다(쿼리 0).
@@ -156,13 +156,12 @@ def derive_as_axis_status(order: Any, structured_data: Optional[Dict[str, Any]] 
 
     AS 목록·카운트가 SQL 로 물어볼 수 있는 값을 만든다. 판정은 읽기 SSOT
     (:func:`read_as_status`)와 **정확히 같다**: ``as_lifecycle`` 우선, 없으면 legacy
-    ``status``. 운영에는 lifecycle 없이 status 로만 AS 인 주문이 다수라(2026-08-17 실측
-    566건 중 506건) 두 번째 갈래가 필수다.
+    ``status``. 운영에는 lifecycle 없이 status 로만 AS 인 주문이 다수라
+    두 번째 갈래가 필수다.
 
     ``as_received_date``/``as_completed_date`` **날짜 흔적은 근거로 쓰지 않는다**. 그 컬럼만
-    남고 status 는 완료로 운영되던 레거시 주문이 있어(운영 18건, 전부 3~5월·AS 이벤트 없음),
-    날짜로 유도하면 그 시절 종결된 건이 AS 대시보드에 되살아난다(2026-08-17 사용자 결정:
-    화면 무변동 유지). 사고 방어력은 이 폴백과 무관하다 — 사고 경로(status 직접 UPDATE)는
+    남고 status 는 완료로 운영되던 레거시 주문이 있어,
+    날짜로 유도하면 그 시절 종결된 건이 AS 대시보드에 되살아난다. 사고 방어력은 이 폴백과 무관하다 — 사고 경로(status 직접 UPDATE)는
     이 함수를 지나지 않으므로 **이미 채워진 컬럼값이 그대로 남는다**.
 
     Args:
@@ -189,8 +188,7 @@ def as_overlay_outranks_status_write(order: Any, target_status: Any) -> bool:
     :func:`legacy_status_projection` 의 우선순위 ``DELETED > ON_HOLD > AS_* > logistics >
     main`` 은 읽기에만 적용돼 있었다. 지방 보드 체크리스트 자동 승격이 ``SCHEDULED``/
     ``MEASURED`` 를 ``order.status`` 에 직접 써서 AS 투영을 덮으면, 그 컬럼을 읽는 지방
-    AS 섹션과 ERP 주문 화면의 'AS: 접수' 뱃지가 통째로 사라진다(2026-09-03 운영 실측
-    #4796·#4816 — 지방 AS 활성 건 전부). 같은 우선순위를 쓰기 경로에도 적용한다.
+    AS 섹션과 ERP 주문 화면의 'AS: 접수' 뱃지가 통째로 사라진다. 같은 우선순위를 쓰기 경로에도 적용한다.
 
     **막는 대상은 물류 축 목표뿐이다.** 의도적인 본공정 전이·보류·삭제·AS 코드는 그대로
     통과시킨다 — 사람이 고른 상태 변경까지 무음으로 삼키면 그게 더 나쁜 결함이 된다.
@@ -213,7 +211,7 @@ def open_as_outranks_main_status_write(order: Any, target_status: Any) -> str:
 
     손으로 단계를 바꾸는 길(강제 단계 변경 · 상태 쓰기 · 칸 고치기 · 수정 제작 시작 · 옛 목록 일괄 · 옛 수정 폼)이
     ``order.status`` 를 본 흐름 글로 덮으면 AS 표시가 주문 화면 · 출고판에서 사라진다. 열린 AS(접수 · 처리 중)면
-    단계만 옮기고 상태 글은 그대로 둔다(설계서 2026-11-20-multi-item-split-schedule §4.3, 결정 M6 · M7).
+    단계만 옮기고 상태 글은 그대로 둔다.
 
     **단계 축이 따로 있는 ERP 주문만.** 비 ERP 주문은 상태 글이 곧 단계라 쓰기를 삼키면 아무것도 안 바뀐다.
     닫힌 AS(완료)와 물류 · 보류 · AS 목표는 빈 글이라 지금처럼 쓴다(물류 목표는

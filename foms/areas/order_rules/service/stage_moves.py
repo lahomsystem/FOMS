@@ -71,7 +71,7 @@ DEDICATED_COMMAND_MESSAGE = (
 )
 
 #: AS overlay 상태 집합. 주문 화면 · 출고판 · 보드의 AS 표시가 이 status 글을 읽는다 — 메인 파이프라인 코드로
-#: 덮으면 AS 기록이 살아 있어도 그 표시가 사라진다(2026-08-14 운영 사고: 일괄 완료처리 55건의 AS 표시 증발).
+#: 덮으면 AS 기록이 살아 있어도 그 표시가 사라진다.
 #: 일괄 변경은 그래서 AS 주문을 기본으로 뺀다. 포함해 바꾸면 열린 AS(접수 · 처리 중)는 표시가 남고
 #: (:func:`apply_stage_override`), 끝난 AS(완료)의 표시는 본공정 글로 바뀐다.
 AS_OVERLAY_STATUSES: frozenset[str] = frozenset({"AS", "AS_RECEIVED", "AS_COMPLETED"})

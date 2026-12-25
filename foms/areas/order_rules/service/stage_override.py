@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import Any, Optional
 
 from sqlalchemy.orm.attributes import flag_modified
@@ -36,8 +37,8 @@ def _reopen_completed_stage_quest(
 ) -> Optional[str]:
     """되돌아간 단계의 COMPLETED quest 1건을 다시 OPEN 으로 돌린다(regress 전용).
 
-    quest 를 그대로 두면 화면은 완료 배지만 그리고 승인 버튼이 없어 막다른 길이 된다
-    (2026-09-20 스테이징 #4382). quest.stage 는 코드('MEASURE')와 한글 라벨('실측') 두 가지로
+    quest 를 그대로 두면 화면은 완료 배지만 그리고 승인 버튼이 없어 막다른 길이 된다.
+    quest.stage 는 코드('MEASURE')와 한글 라벨('실측') 두 가지로
     저장돼 있어 둘 다 별칭으로 본다. 같은 단계 COMPLETED 가 여럿이면 표시 SSOT
     (erp_quest_display) 와 같은 정렬 키로 가장 최근 1건만 되돌린다.
 
@@ -80,6 +81,97 @@ def _reopen_completed_stage_quest(
     return to_code
 
 
+@dataclass(frozen=True)
+class _Override:
+    """한 번의 강제 변경에 쓰는 값 묶음."""
+
+    from_code: str
+    to_code: str
+    mode: str
+    reason: str
+    user_id: Any
+    user_name: str
+
+
+def _checked_override(order: Order, to_stage: str, reason: str, user_id: Any, user_name: str) -> _Override:
+    """목표 단계 · 사유 · 지금 단계를 본다. 막히면 ``ValueError`` 에 화면에 보일 글을 담는다."""
+    to_code = normalize_main_stage(to_stage)
+    if to_code is None or to_code not in MAIN_PIPELINE_CODES:
+        raise ValueError(
+            "메인 파이프라인 단계만 강제 변경할 수 있습니다. "
+            "(AS·삭제는 관리자 권한이 필요합니다.)"
+        )
+    reason_clean = str(reason or "").strip()
+    if not reason_clean:
+        raise ValueError("사유를 입력하세요.")
+    from_raw = current_stage_for_order(order)
+    from_code = normalize_main_stage(from_raw) or str(from_raw or "").strip()
+    mode = classify_stage_move(from_code, to_code)
+    if mode == "same":
+        raise ValueError("현재와 동일한 단계로는 변경할 수 없습니다.")
+    return _Override(from_code, to_code, mode, reason_clean, user_id, user_name)
+
+
+def _close_items_or_block(order: Order, change: _Override, db: Any, close_remaining_items: bool) -> list[str]:
+    """남은 제품 시공이 있으면 막거나, 닫기로 했으면 닫고 그 제품 번호를 돌려준다.
+
+    이미 CS · 완료에서 떠나는 변경(완료를 CS 로 되돌리기 따위)은 보지 않는다.
+    """
+    if not items_gate_blocks(getattr(order, "structured_data", None), change.to_code, current=change.from_code):
+        return []
+    if not close_remaining_items:
+        raise items_open_error(order)
+    return _close_remaining_items(
+        order, user_id=change.user_id, user_name=change.user_name, reason=change.reason, db=db,
+    )
+
+
+def _undo_later_work(sd: dict[str, Any], change: _Override, at: str) -> dict[str, Any]:
+    """되돌아간 단계에서 다시 일할 수 있게 뒤 단계의 끝난 표시를 푼다. 푼 것을 기록에 실을 모양으로 돌려준다.
+
+    남겨 두면 승인 단추도 [제작 완료]도 안 나오는 막다른 길이 된다. 날짜 완료 표시를 남기면 밤 자동 넘김이
+    다 끝난 주문으로 본다.
+    """
+    rank = STAGE_FORWARD_RANK.get(change.to_code, 99)
+    undone: dict[str, Any] = {
+        "quest_reopened": _reopen_completed_stage_quest(sd, change.to_code, change.from_code, change.reason, at)
+    }
+    if rank <= STAGE_FORWARD_RANK["PRODUCTION"]:
+        undone["factories_reopened"] = clear_factory_marks(sd)
+        clear_date_done(sd)
+    if rank <= STAGE_FORWARD_RANK["DRAWING"]:
+        undone["drawing_reopened"] = _reopen_confirmed_drawing(
+            sd, reason=change.reason, user_id=change.user_id, user_name=change.user_name, at=at,
+        )
+    return undone
+
+
+def _write_workflow_stage(order: Order, change: _Override) -> dict[str, Any]:
+    """ERP 주문의 단계 칸을 쓰고, 되돌리기면 뒤 단계의 끝난 표시를 푼다. 푼 것을 돌려준다.
+
+    겉만 복사하므로 이력 목록은 원래 것을 그대로 가리킨다. ``stage_override`` 표식은 이후 저장 때 실측일
+    자동 전진이 사람이 건 되돌리기를 취소하지 못하게 한다.
+    """
+    sd = getattr(order, "structured_data", None)
+    sd = dict(sd) if isinstance(sd, dict) else {}
+    wf_raw = sd.get("workflow")
+    workflow = dict(wf_raw) if isinstance(wf_raw, dict) else {}
+    changed_at = now_utc_naive().isoformat()
+    workflow["stage"] = change.to_code
+    workflow["stage_updated_at"] = changed_at
+    workflow["stage_override"] = {
+        "at": changed_at,
+        "stage": change.to_code,
+        "measurement_date": structured_measurement_date(sd),
+    }
+    undone = _undo_later_work(sd, change, changed_at) if change.mode == "regress" else {}
+    sd["workflow"] = workflow
+    order.structured_data = sd
+    flag_modified(order, "structured_data")
+    sync_erp_flat_columns(order, sd)
+    return undone
+
+
 def apply_stage_override(
     *,
     order: Order,
@@ -90,135 +182,41 @@ def apply_stage_override(
     close_remaining_items: bool = False,
     user_name: str = "",
 ) -> dict[str, Any]:
-    """status + workflow.stage 만 변경하고 STAGE_OVERRIDE 이벤트를 남긴다.
+    """단계와 상태 글만 바꾸고 ``STAGE_OVERRIDE`` 기록을 남긴다. 단계 전이의 뒷일은 부르지 않는다.
 
-    남은 제품 문지기(제품마다 '시공 끝' 2단계 7절 · N4): 목표가 CS · 완료이고 부분 시공 중이면 막는다.
-    ``close_remaining_items=True`` 면 남은 제품을 ``admin_override`` 로 찍고 넘긴다(사유는 이미 필수,
-    payload ``items_closed`` 에 찍은 uid). 이 함수는 엔진을 안 타므로 문지기를 여기 둔다.
+    열린 AS 가 걸린 ERP 주문은 단계만 옮기고 상태 글의 AS 표시는 그대로 둔다. 남은 제품 시공이 있는데
+    CS · 완료로 보내면 막고, ``close_remaining_items`` 면 남은 제품을 닫고 넘긴다.
 
-    열린 AS(접수 · 처리 중)가 걸린 ERP 주문은 단계만 옮기고 ``order.status`` 의 AS 표시는 그대로 둔다
-    (``as_overlay_kept`` — 설계서 2026-11-20-multi-item-split-schedule §4.3). 닫힌 AS(완료)는 지금처럼 덮인다.
-
-    _handle_stage_transition 부수효과는 호출하지 않는다. 단, regress 는 되돌아간 단계의
-    COMPLETED quest 1건을 OPEN 으로 돌린다(:func:`_reopen_completed_stage_quest`) — 그대로 두면
-    승인 버튼 없는 완료 배지만 남아 막다른 길이 된다. advance/skip/jump 는 quest 를 건드리지 않는다.
-    drawing_transfer_history 등 운영 JSON은 건드리지 않는다. 예외 둘: 도면 단계 또는 그 앞으로 되돌리면 확정 도면을
-    '수정 요청됨'으로 연다(:func:`~foms.services.orders.stage_override_drawing.reopen_confirmed_drawing` · payload ``drawing_reopened``). 그리고 regress 로 생산 단계 또는 그 앞으로 가면 공장 완료 표지
-    (``production.factory_done`` — 설계서 2026-11-23 §4-14)를 지운다(payload ``factories_reopened``). 남겨 두면 생산으로 돌아왔는데
-    모든 공장이 '완료'라 [제작 완료] · 공장 완료 단추가 안 나오는 막다른 길이 된다. 앞으로 가는 변경은 건드리지 않는다.
-
-    :returns: {from, to, mode, reason, from_status[, as_overlay_kept][, quest_reopened][, items_closed]}
-    :raises ValueError: 검증 실패(메시지 한글)
-    :raises DraftNotPromotedError: 아직 승격하지 않은 초안(잠금 아래 백스톱 — 409)
-    :raises ItemsConstructionOpen: 남은 제품 시공이 있는데 CS · 완료 목표(409 ``ITEMS_CONSTRUCTION_OPEN``)
+    :returns: 기록에 남긴 값(``from`` · ``to`` · ``mode`` · ``reason`` · ``from_status`` 와 있을 때만 싣는 칸들).
+    :raises ValueError: 단계나 사유가 맞지 않을 때(화면에 보일 글).
     """
     ensure_order_promoted(order)
-    to_code = normalize_main_stage(to_stage)
-    if to_code is None or to_code not in MAIN_PIPELINE_CODES:
-        raise ValueError(
-            "메인 파이프라인 단계만 강제 변경할 수 있습니다. "
-            "(AS·삭제는 관리자 권한이 필요합니다.)"
-        )
-
-    reason_clean = str(reason or "").strip()
-    if not reason_clean:
-        raise ValueError("사유를 입력하세요.")
-
-    from_raw = current_stage_for_order(order)
-    from_code = normalize_main_stage(from_raw) or str(from_raw or "").strip()
-    mode = classify_stage_move(from_code, to_code)
-    if mode == "same":
-        raise ValueError("현재와 동일한 단계로는 변경할 수 없습니다.")
-    items_closed: list[str] = []
-    # 이미 CS · 완료에서 떠나는 변경(완료 → CS 되돌리기 등)은 쉰다(검수 E2-1 · E2-4).
-    if items_gate_blocks(getattr(order, "structured_data", None), to_code, current=from_code):
-        if not close_remaining_items:
-            raise items_open_error(order)
-        items_closed = _close_remaining_items(
-            order, user_id=user_id, user_name=user_name, reason=reason_clean, db=db,
-        )
-
-    # 덮어쓰기 전 **실제 status** 를 잡아 payload 에 싣는다. from(=workflow.stage) 만
-    # 남기면 AS overlay(AS_RECEIVED 등)가 흔적 없이 사라져 사고 후 복구 근거가 없다
-    # (2026-08-14: payload from 이 MEASURE 라 AS 상태를 이벤트로 되짚을 수 없었다).
-    # 닫힌 AS(완료)를 덮은 흔적도 이 from_status 가 남긴다.
-    status_before = str(getattr(order, "status", None) or "").strip()
-    # 열린 AS 는 본 흐름 목표 쓰기를 이긴다 — 단계 축이 따로 있는 ERP 주문만(비 ERP 는 상태 글이 곧 단계).
-    overlay_kept = open_as_status_text(order) if is_erp_order_record(order) else ""
-    # Q5(2a-2): 넘긴 순간의 도면 상태를 항상 남긴다(생산 이후로 미확정 도면을 넘긴 빈도 측정).
-    sd_before = getattr(order, "structured_data", None)
-    drawing_status_before = effective_drawing_status(sd_before)
-    drawing_warning = stage_override_drawing_warning(sd_before, to_code)
-    quest_reopened: Optional[str] = None
-    factories_reopened: list[int] = []
-    drawing_reopened = False
-
-    if not overlay_kept:
-        order.status = to_code
-
-    if is_erp_order_record(order):
-        sd = getattr(order, "structured_data", None)
-        if not isinstance(sd, dict):
-            sd = {}
-        else:
-            # 셸 복사 — 중첩 리스트(이력)는 같은 참조 유지(리셋 금지)
-            sd = dict(sd)
-        wf_raw = sd.get("workflow")
-        workflow = dict(wf_raw) if isinstance(wf_raw, dict) else {}
-        stage_changed_at = now_utc_naive().isoformat()
-        workflow["stage"] = to_code
-        workflow["stage_updated_at"] = stage_changed_at
-        # 명시적 override 는 이후 폼 저장의 실측일 자동 전진(RECEIVED→MEASURE)이 되돌리지
-        # 못하게 표식을 남긴다. 자동 전진은 "실측일이 있으면"이라는 상태 조건이라 저장할
-        # 때마다 다시 성립해, 표식이 없으면 사용자가 건 역행이 매 저장마다 취소됐다.
-        workflow["stage_override"] = {
-            "at": stage_changed_at,
-            "stage": to_code,
-            "measurement_date": structured_measurement_date(sd),
-        }
-        if mode == "regress":
-            quest_reopened = _reopen_completed_stage_quest(
-                sd, to_code, from_code, reason_clean, stage_changed_at
-            )
-            if STAGE_FORWARD_RANK.get(to_code, 99) <= STAGE_FORWARD_RANK["PRODUCTION"]:
-                factories_reopened = clear_factory_marks(sd)  # production 은 사본으로 바꿔 끼운다(원래 값 그대로)
-                clear_date_done(sd)  # 날짜 나눔 주문의 날짜 완료 표시도 지운다 — 남겨 두면 밤 자동 넘김이 다 끝난 주문으로 본다
-            if STAGE_FORWARD_RANK.get(to_code, 99) <= STAGE_FORWARD_RANK["DRAWING"]:
-                drawing_reopened = _reopen_confirmed_drawing(
-                    sd, reason=reason_clean, user_id=user_id, user_name=user_name, at=stage_changed_at,
-                )
-        sd["workflow"] = workflow
-        order.structured_data = sd
-        flag_modified(order, "structured_data")
-        sync_erp_flat_columns(order, sd)
-
-    payload = {
-        "from": from_code,
-        "to": to_code,
-        "mode": mode,
-        "reason": reason_clean,
+    change = _checked_override(order, to_stage, reason, user_id, user_name)
+    items_closed = _close_items_or_block(order, change, db, close_remaining_items)
+    is_erp = is_erp_order_record(order)
+    # 덮기 전 상태 글을 남긴다. 단계만 남기면 지워진 AS 표시를 되살릴 근거가 없다
+    payload: dict[str, Any] = {
+        "from": change.from_code,
+        "to": change.to_code,
+        "mode": change.mode,
+        "reason": change.reason,
         "manual": True,
-        "from_status": status_before,
-        "drawing_status": drawing_status_before,
+        "from_status": str(getattr(order, "status", None) or "").strip(),
     }
-    if drawing_warning:
-        payload["drawing_unconfirmed"] = True
-    if overlay_kept:
-        payload["as_overlay_kept"] = overlay_kept
-    if quest_reopened:
-        payload["quest_reopened"] = quest_reopened
-    if items_closed:
-        payload["items_closed"] = items_closed
-    if factories_reopened:
-        payload["factories_reopened"] = factories_reopened
-    if drawing_reopened:
-        payload["drawing_reopened"] = True
-    db.add(
-        OrderEvent(
-            order_id=order.id,
-            event_type="STAGE_OVERRIDE",
-            payload=payload,
-            created_by_user_id=user_id,
-        )
-    )
+    overlay_kept = open_as_status_text(order) if is_erp else ""
+    sd_before = getattr(order, "structured_data", None)
+    payload["drawing_status"] = effective_drawing_status(sd_before)
+    extras: dict[str, Any] = {
+        "drawing_unconfirmed": bool(stage_override_drawing_warning(sd_before, change.to_code)),
+        "as_overlay_kept": overlay_kept,
+    }
+    if not overlay_kept:
+        order.status = change.to_code
+    undone = _write_workflow_stage(order, change) if is_erp else {}
+    extras["quest_reopened"] = undone.get("quest_reopened")
+    extras["items_closed"] = items_closed
+    extras["factories_reopened"] = undone.get("factories_reopened")
+    extras["drawing_reopened"] = bool(undone.get("drawing_reopened"))
+    payload.update({name: value for name, value in extras.items() if value})
+    db.add(OrderEvent(order_id=order.id, event_type="STAGE_OVERRIDE", payload=payload, created_by_user_id=user_id))
     return payload

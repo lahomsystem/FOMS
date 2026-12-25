@@ -1,0 +1,14 @@
+# 주문 찾기 구역의 시험. 옛 코드로 한 번, 새 코드로 한 번 돌린다(tools/qa/area_tests.py).
+tests/domains/test_app_smoke.py
+tests/domains/test_audit_gap_ghost_rows.py
+tests/domains/test_audit_gap_other_surfaces.py
+tests/domains/test_calendar_orders_query_count.py
+tests/domains/test_nearby_measurement_kind.py
+tests/domains/test_open_for_customer_api.py
+tests/domains/test_open_order_lookup.py
+tests/domains/test_order_created_open_order_ids.py
+tests/domains/test_order_payment_sync.py
+tests/domains/test_orders_boundary_contract.py
+tests/domains/test_storage_writer.py
+tests/postgres/test_open_order_lookup_pg.py
+tests/areas/order_rules/test_who_can.py

@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from foms.core.company import current_company
+
 
 def _has_measurement_date(
     schedule: dict[str, Any] | None,
@@ -25,17 +27,13 @@ def resolve_initial_workflow_stage(
     schedule: dict[str, Any] | None = None,
     items: list[dict[str, Any]] | None = None,
 ) -> str:
-    """
-    Resolve workflow.stage for a newly created ERP order.
+    """새 ERP 주문의 첫 단계. 주문 폼의 저장 규칙과 같다.
 
-    Mirrors ``erp-order-shared.js`` submit rules:
-    - 실측일(schedule or item) 있으면 MEASURE (발주사 무관)
-    - 발주사가 라홈이 아니면 MEASURE (하우드·직접입력 포함)
-    - 그 외 RECEIVED
+    실측일(일정이나 제품)이 있거나 발주사가 우리 브랜드가 아니면 실측, 그 밖에는 접수다.
     """
     if _has_measurement_date(schedule, items):
         return "MEASURE"
     orderer_name = (orderer or "").strip()
-    if orderer_name and orderer_name != "라홈":
+    if orderer_name and orderer_name != current_company().brand_keyword:
         return "MEASURE"
     return "RECEIVED"

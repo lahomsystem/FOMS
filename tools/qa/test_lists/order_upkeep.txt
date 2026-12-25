@@ -1,0 +1,13 @@
+# 주문 뒷일 구역의 시험. 옛 코드로 한 번, 새 코드로 한 번 돌린다(tools/qa/area_tests.py).
+tests/domains/test_core_doors.py
+tests/domains/test_order_transition_service.py
+tests/domains/test_production_defect_board_base.py
+tests/domains/test_production_materials_list.py
+tests/domains/test_production_part_marks_model.py
+tests/domains/test_production_pen_record_base.py
+tests/domains/test_purge_storage_files.py
+tests/domains/test_sales_commission_inputs_model.py
+tests/domains/test_sales_freelancer_links.py
+tests/postgres/test_delete_retention.py
+tests/postgres/test_startup_backfill.py
+tests/services/test_erp_flat_identity_phone.py
