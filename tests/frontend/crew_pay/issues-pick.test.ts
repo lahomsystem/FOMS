@@ -129,11 +129,12 @@ describe('이름 바꾸기', () => {
   afterEach(() => { vi.unstubAllGlobals(); });
 
   it('structuredClone 이 없는 옛 기기에서도 저장한다', async () => {
-    vi.stubGlobal('structuredClone', undefined);
     const same = await issuesSame(withKinds(() => [kind('UNKNOWN_NAME', [issue({ worker: '마바' })])], putSettings()), async ({ root }) => {
       await click(root, '이름 바꾸기');
       fill(root, '설정에 있는 이름 고르기', '마바사');
+      vi.stubGlobal('structuredClone', undefined);
       await click(root, '이름 바꾸기', { times: 2 });
+      vi.unstubAllGlobals();
     });
     expect(sentTo(same, SETTINGS_API, 'PUT')).toHaveLength(1);
     expect(endText(same)).toContain('마바사 님 이름으로 바꿨습니다');
