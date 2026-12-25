@@ -1,14 +1,31 @@
 # 관리자 · 기록 구역 진행 글
 
+- **덩이 `records` 끝**
+- **덩이 `operations` 끝**
+- **덩이 `company_admin` 끝**
+
+확인한 결과(12-25, 바탕 `b477b7bee` 위에서)
+
+| 확인 | 결과 |
+|---|---|
+| `area_gate.py records operations company_admin --skip smoke` | 통과 12 · 실패 0 · 도구 없음 0 · 건너뜀 2(smoke 와 compare 는 아래처럼 따로 돌렸다) |
+| `area_gate.py company_admin --skip smoke`(스크립트 싣는 방식을 고친 뒤) | 통과 12 · 실패 0 · 도구 없음 0 · 건너뜀 2 |
+| `smoke_select.py --since-ref b477b7bee --run` | 7334 passed, 103 skipped |
+| 눌러 보며 견주기 `records` | 갈래 3 · 같음 3 · 다름 0 |
+| 눌러 보며 견주기 `operations` | 갈래 1 · 같음 1 · 다름 0 |
+| 눌러 보며 견주기 `company_admin` | 갈래 7 · 같음 7 · 다름 0 |
+| `feature_match.py … --list admin-records` | 모두 577줄 · 채워진 것 577 |
+| 운영 점검의 틀린 사본 225가지 | 뜻이 같은 10곳만 빼고 모두 잡음 |
+
 가지 `clean/admin-records` · 계획서 `docs/plans/2026-12-24-r3-admin-records-plan.md` · 기능 목록 `admin-records.md`
 
 ## 덩이
 
 | 덩이 | 맡는 화면과 주소 | 상태 |
 |---|---|---|
-| `records` | 보안 로그 · 파일 열람 기록 · 내 변경 로그 | 마지막 확인 도는 중 |
-| `operations` | 백업 상황판 · 승인 화면 · 화면 속도 모으기 · 점검 주소 | 마지막 확인 도는 중 |
-| `company_admin` | 관리자 홈 · 사용자 관리 · 팀별 메뉴 · 발송 후 미등록 초안 | 마지막 확인 도는 중 |
+| `records` | 보안 로그 · 파일 열람 기록 · 내 변경 로그 | 끝 |
+| `operations` | 백업 상황판 · 승인 화면 · 화면 속도 모으기 · 점검 주소 | 끝 |
+| `company_admin` | 관리자 홈 · 사용자 관리 · 팀별 메뉴 · 발송 후 미등록 초안 | 끝 |
 
 켜기(R3-e)와 옛 코드 지우기(R3-f1)는 전체 총괄이 한다.
 
