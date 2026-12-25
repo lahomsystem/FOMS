@@ -1,0 +1,55 @@
+# 재제작을 접수하고 만들고 재방문을 잡는 주소. tools/qa/fixtures/production_floor.py 자료와 함께 쓴다.
+# 비교 시각은 2026-12-16T14:00:00+09:00 이고, 요청 하나마다 1분씩 지난다. 위에서 아래로 차례대로 돌려야 한다.
+# 공장에 넘기는 알림은 반장들을 차례 없이 읽어 보내므로 PostgreSQL 에서는 받는 차례가 바뀔 수 있다.
+
+# 사진 올리기: 되는 것 · 사진 없음 · 권한 없음
+@installer POST /api/orders/25/remake/photos form {"file": "@png"}
+@installer POST /api/orders/25/remake/photos form {"files": "@png"}
+@installer POST /api/orders/25/remake/photos form {"note": "가"}
+@viewer POST /api/orders/25/remake/photos form {"files": "@png"}
+@installer POST /api/orders/999/remake/photos form {"files": "@png"}
+/api/orders/25/remake/form
+
+# 접수: 사진 없음 · 품목 없음 · 까닭 틀림 · 권한 없음 · 시공 전 주문
+@installer POST /api/orders/25/remake {"item_refs": [], "reason": "make", "photo_ids": []}
+@installer POST /api/orders/25/remake {"item_refs": ["없는품목"], "reason": "make", "photo_ids": [1]}
+@installer POST /api/orders/25/remake {"item_refs": [], "reason": "밤", "photo_ids": ["가"]}
+@viewer POST /api/orders/25/remake {"reason": "make"}
+@installer POST /api/orders/1/remake {"reason": "make"}
+@installer POST /api/orders/999/remake {"reason": "make"}
+
+# 공장이 만드는 차례: 시작 · 되풀이 · 끝 · 틀린 값 · 권한 없음
+@lead POST /api/orders/22/remake/make {"step": "start"}
+@lead POST /api/orders/22/remake/make {"step": "start"}
+@lead POST /api/orders/22/remake/make {"step": "done"}
+@lead POST /api/orders/23/remake/make {"step": "done"}
+@lead POST /api/orders/23/remake/make {"step": "fly"}
+@sales POST /api/orders/23/remake/make {"step": "done"}
+@lead POST /api/orders/25/remake/make {"step": "start"}
+@lead POST /api/orders/999/remake/make {"step": "start"}
+
+# 누가 맡을지 정하기: 이미 정한 것 · 접수가 없는 주문 · 권한 없음
+@admin POST /api/orders/23/remake/decide {"route": "factory", "decided_reason": "make"}
+@admin POST /api/orders/25/remake/decide {"route": "factory"}
+@installer POST /api/orders/23/remake/decide {"route": "factory"}
+
+# 재방문 잡기: 새로 · 바꾸기 · 틀린 날짜 · 아직 안 만든 것 · 권한 없음
+@admin POST /api/orders/22/remake/visit {"date": "2026-12-19", "time": "오전", "workers": ["시험시공"]}
+@admin POST /api/orders/24/remake/visit {"date": "2026-12-20", "time": "오후", "workers": ["시험시공"]}
+@admin POST /api/orders/24/remake/visit {"date": "2026-13-20"}
+@admin POST /api/orders/25/remake/visit {"date": "2026-12-19"}
+@viewer POST /api/orders/24/remake/visit {"date": "2026-12-19"}
+
+# 접수 취소: 이미 공장에 넘긴 것 · 접수가 없는 것
+@installer POST /api/orders/22/remake/cancel {"note": "잘못 접수했습니다"}
+@admin POST /api/orders/25/remake/cancel {}
+@viewer POST /api/orders/22/remake/cancel {}
+
+# 재방문 수당
+@admin POST /api/installer-pay/remake-line {"order_id": 24, "cycle_id": "없음", "amount": 50000}
+@admin POST /api/installer-pay/remake-line {"order_id": "가", "cycle_id": "", "amount": 50000}
+@viewer POST /api/installer-pay/remake-line {"order_id": 24, "cycle_id": "없음", "amount": 50000}
+
+# 바뀐 결과가 화면에 그대로 나오는지
+@installer /erp/construction/dashboard
+@lead /erp/production/home?day=2026-12-19

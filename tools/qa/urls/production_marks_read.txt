@@ -1,0 +1,75 @@
+# 도면마다의 부품 표시 · 도면 메모 · 검수 사진 · 이력을 읽는 주소. tools/qa/fixtures/production_floor.py 자료와 함께 쓴다.
+# 비교 시각은 2026-12-16T14:00:00+09:00 이다.
+
+# 부품 표시: 여러 주문 · 바뀐 것만 · 틀린 값 · 계정마다
+@lead /api/production/part-marks?order_ids=1,3,4,5,6,7,10,14,16,29
+@cutter /api/production/part-marks?order_ids=1,3,4,5,6,7,10,14,16,29
+@cutter2 /api/production/part-marks?order_ids=1,4,5
+@assembler /api/production/part-marks?order_ids=1,16,29
+@english /api/production/part-marks?order_ids=1,29
+@production /api/production/part-marks?order_ids=1
+@sales /api/production/part-marks?order_ids=1
+@viewer /api/production/part-marks?order_ids=1
+@partner /api/production/part-marks?order_ids=1
+@freelancer /api/production/part-marks?order_ids=1
+@lead /api/production/part-marks?order_ids=1,10&since=2026-12-16T00:00:00
+@lead /api/production/part-marks?order_ids=1&since=xyz
+@lead /api/production/part-marks?order_ids=
+@lead /api/production/part-marks?order_ids=1,abc
+@lead /api/production/part-marks
+@lead /api/production/part-marks?order_ids=28,999
+
+# 제작 취소가 되는지 미리 보기와 넘겨받을 사람
+@cutter /api/production/part-marks/cancel-preview?order_id=1&drawing_key=orders/1/drawing/1.png&part=cut&action=undo&seen=done
+@cutter /api/production/part-marks/cancel-preview?order_id=14&drawing_key=orders/14/drawing/1.png&part=cut&action=release&seen=need
+@viewer /api/production/part-marks/cancel-preview?order_id=1&drawing_key=orders/1/drawing/1.png&part=cut&action=undo&seen=done
+@lead /api/production/part-marks/cancel-preview?order_id=1
+@lead /api/production/part-marks/receivers?order_id=1&drawing_key=orders/1/drawing/1.png&part=assemble
+@lead2 /api/production/part-marks/receivers?order_id=4&drawing_key=orders/4/drawing/3.png&part=cut
+@cutter /api/production/part-marks/receivers?order_id=1&drawing_key=orders/1/drawing/1.png&part=cut
+@lead /api/production/part-marks/receivers?order_id=999&drawing_key=a&part=cut
+
+# 부품 판에서 여는 도면 묶음
+@lead /api/production/part-sheet?order_id=1&part=cut
+@assembler /api/production/part-sheet?order_id=1&part=assemble
+@inspector /api/production/part-sheet?order_id=16&part=inspect
+@english /api/production/part-sheet?order_id=29&part=assemble
+@lead /api/production/part-sheet?order_id=6&part=cut
+@lead /api/production/part-sheet?order_id=9&part=cut
+@lead /api/production/part-sheet?order_id=15&part=cut
+@lead /api/production/part-sheet?order_id=1&part=paint
+@lead /api/production/part-sheet?order_id=999&part=cut
+@partner /api/production/part-sheet?order_id=1&part=cut
+
+# 누가 언제 했는지
+@lead /api/production/part-history?order_id=1
+@lead /api/production/part-history?order_id=1&part=cut
+@lead /api/production/part-history?order_id=10
+@lead /api/production/part-history?order_id=16&key=orders/16/drawing/1.png
+@lead /api/production/part-history?order_id=16&sheet_id=s16-1
+@english /api/production/part-history?order_id=29
+@cutter /api/production/part-history?order_id=1
+@lead /api/production/part-history
+@lead /api/production/part-history?order_id=999
+@partner /api/production/part-history?order_id=1
+
+# 도면 위 메모
+@lead /api/production/drawing-notes?order_id=12&drawing_key=orders/12/drawing/1.png
+@lead /api/production/drawing-notes?order_id=12&drawing_key=orders/12/drawing/1-new.png
+@cutter /api/production/drawing-notes?order_id=12&drawing_key=orders/12/drawing/1-new.png
+@cutter /api/production/drawing-notes?order_id=12&drawing_key=orders/12/drawing/1-new.png&owner=17
+@lead /api/production/drawing-notes?order_id=1&drawing_key=orders/1/drawing/1.png
+@lead /api/production/drawing-notes?order_id=1&drawing_key=nothing
+@lead /api/production/drawing-notes?order_id=abc
+@partner /api/production/drawing-notes?order_id=12&drawing_key=orders/12/drawing/1-new.png
+
+# 검수 사진
+@inspector /api/production/inspect-photos?order_id=16&drawing_key=orders/16/drawing/1.png
+@lead /api/production/inspect-photos?order_id=1&drawing_key=orders/1/drawing/1.png
+@lead /api/production/inspect-photos?order_id=999&drawing_key=a
+@partner /api/production/inspect-photos?order_id=16&drawing_key=orders/16/drawing/1.png
+
+# 펜 기록을 받고 있는지
+@admin /api/production/pen-rec/state
+@lead /api/production/pen-rec/state
+@cutter /api/production/pen-rec/state

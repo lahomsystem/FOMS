@@ -1,0 +1,118 @@
+# 생산 첫 화면과 작업 시트를 여는 주소. tools/qa/fixtures/production_floor.py 자료와 함께 쓴다.
+# 비교 시각은 2026-12-16T14:00:00+09:00 이다. 자료의 날짜가 이 날을 기준으로 적혀 있다.
+
+# 첫 화면: 계정마다 보이는 탭과 카드가 다르다
+@lead /erp/production/home
+@admin /erp/production/home
+@lead2 /erp/production/home
+@production /erp/production/home
+@cutter /erp/production/home
+@assembler /erp/production/home
+@inspector /erp/production/home
+@helper /erp/production/home
+@english /erp/production/home
+@drawer /erp/production/home
+@shipper /erp/production/home
+@sales /erp/production/home
+@cs_manager /erp/production/home
+@accounting /erp/production/home
+@viewer /erp/production/home
+@freelancer /erp/production/home
+@installer /erp/production/home
+@partner /erp/production/home
+
+# 탭마다
+@lead /erp/production/home?tab=parts
+@lead /erp/production/home?tab=crew
+@lead /erp/production/home?tab=mine
+@lead /erp/production/home?tab=steps
+@lead /erp/production/home?tab=changes
+@lead /erp/production/home?tab=all
+@lead /erp/production/home?tab=defects
+@lead /erp/production/home?tab=nothing
+@cutter /erp/production/home?tab=mine
+@assembler /erp/production/home?tab=mine
+@english /erp/production/home?tab=mine
+@inspector /erp/production/home?tab=parts
+@viewer /erp/production/home?tab=parts
+@freelancer /erp/production/home?tab=parts
+@sales /erp/production/home?tab=all
+
+# 날짜 · 하루만 보기 · 공장 · 파트 · 찾는 주문
+@lead /erp/production/home?day=2026-12-17
+@lead /erp/production/home?day=2026-12-18
+@lead /erp/production/home?day=2026-12-19
+@lead /erp/production/home?day=2026-12-21
+@lead /erp/production/home?day=2026-12-10
+@lead /erp/production/home?day=2027-01-05
+@lead /erp/production/home?day=xyz
+@lead /erp/production/home?view=day&day=2026-12-17
+@lead /erp/production/home?view=day&day=2026-12-19
+@english /erp/production/home?view=day&day=2026-12-17
+@lead /erp/production/home?factory=1
+@lead /erp/production/home?factory=2&day=2026-12-17
+@lead /erp/production/home?tab=parts&part=cut
+@lead /erp/production/home?tab=parts&part=assemble&factory=2
+@lead /erp/production/home?tab=crew&part=inspect
+@lead /erp/production/home?tab=steps&step=cut
+@lead /erp/production/home?tab=all&done=1
+@lead /erp/production/home?order=1
+@lead /erp/production/home?focus_order=7
+@lead /erp/production/home?tab=all&focus_order=999
+
+# 작업 시트: 주문의 꼴마다
+@lead /erp/production/sheet/1
+@lead /erp/production/sheet/2
+@lead /erp/production/sheet/3
+@lead /erp/production/sheet/4
+@lead /erp/production/sheet/5
+@lead /erp/production/sheet/6
+@lead /erp/production/sheet/7
+@lead /erp/production/sheet/8
+@lead /erp/production/sheet/9
+@lead /erp/production/sheet/10
+@lead /erp/production/sheet/11
+@lead /erp/production/sheet/12
+@lead /erp/production/sheet/13
+@lead /erp/production/sheet/14
+@lead /erp/production/sheet/15
+@lead /erp/production/sheet/16
+@lead /erp/production/sheet/17
+@lead /erp/production/sheet/18
+@lead /erp/production/sheet/19
+@lead /erp/production/sheet/21
+@lead /erp/production/sheet/22
+@lead /erp/production/sheet/23
+@lead /erp/production/sheet/26
+@lead /erp/production/sheet/29
+@lead /erp/production/sheet/32
+@lead /erp/production/sheet/33
+@lead /erp/production/sheet/28
+@lead /erp/production/sheet/999
+
+# 작업 시트: 계정마다 · 날짜와 공장과 도면을 골라서
+@cutter /erp/production/sheet/1
+@admin /erp/production/sheet/1
+@english /erp/production/sheet/29
+@sales /erp/production/sheet/7
+@viewer /erp/production/sheet/1
+@freelancer /erp/production/sheet/1
+@installer /erp/production/sheet/1
+@partner /erp/production/sheet/1
+@lead /erp/production/sheet/3?day=2026-12-21
+@lead /erp/production/sheet/4?factory=2
+@lead /erp/production/sheet/1?part=cut
+@lead /erp/production/sheet/1?key=orders/1/drawing/2.png
+
+# 부품 판의 작은 그림 · 현장 알림
+@lead /erp/production/parts/thumb/1
+@lead /erp/production/parts/thumb/1?key=orders/1/drawing/1.png
+@lead /erp/production/parts/thumb/999
+@partner /erp/production/parts/thumb/1
+@lead /api/production/alarms/pending
+@cutter /api/production/alarms/pending
+@cutter2 /api/production/alarms/pending
+@assembler /api/production/alarms/pending
+@english /api/production/alarms/pending
+@viewer /api/production/alarms/pending
+@partner /api/production/alarms/pending

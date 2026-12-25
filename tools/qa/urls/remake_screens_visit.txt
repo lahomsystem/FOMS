@@ -1,0 +1,6 @@
+# 출고 화면 맨 위의 재시공 줄(PC · 태블릿).
+#   python -X utf8 tools/qa/compare_area.py remake <새 코드 폴더> screens --only 'screens-visit-*'
+/erp/shipment
+@viewer /erp/shipment
+/erp/shipment >> [data-rmk-pill]
+/erp/shipment >> [data-rmk-pill] >> [data-rmk-pill]

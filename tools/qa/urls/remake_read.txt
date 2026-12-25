@@ -1,0 +1,27 @@
+# 재제작 접수 자료를 읽는 주소와 재제작이 보이는 화면. tools/qa/fixtures/production_floor.py 자료와 함께 쓴다.
+# 비교 시각은 2026-12-16T14:00:00+09:00 이다.
+# 주문 번호: 17 공장이 끝낸 주문 · 22 공장에 막 넘긴 것 · 23 다시 만드는 중 · 24 다 만들어 재방문을 잡은 것 · 25 접수 전 · 28 지운 주문
+
+/api/orders/25/remake/form
+@installer /api/orders/25/remake/form
+@cs_manager /api/orders/25/remake/form
+@lead /api/orders/25/remake/form
+@sales /api/orders/25/remake/form
+@viewer /api/orders/25/remake/form
+@partner /api/orders/25/remake/form
+@freelancer /api/orders/25/remake/form
+/api/orders/17/remake/form
+/api/orders/22/remake/form
+/api/orders/23/remake/form
+/api/orders/24/remake/form
+/api/orders/1/remake/form
+/api/orders/8/remake/form
+/api/orders/28/remake/form
+/api/orders/999/remake/form
+
+# 재제작 줄이 나오는 화면
+/erp/construction/dashboard
+@installer /erp/construction/dashboard
+/erp/shipment
+@lead /erp/production/home?tab=remake
+@lead /erp/production/home?day=2026-12-18

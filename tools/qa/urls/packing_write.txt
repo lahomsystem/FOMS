@@ -1,0 +1,52 @@
+# 포장(패킹)을 저장하는 주소. tools/qa/fixtures/production_floor.py 자료와 함께 쓴다.
+# 비교 시각은 2026-12-16T14:00:00+09:00 이고, 요청 하나마다 1분씩 지난다. 위에서 아래로 차례대로 돌려야 한다.
+
+# 한 공장 주문: 체크 · 체크 풀기 · 누락 신고 · 신고 풀기 · 여분 줄 더하기
+@installer POST /api/erp/shipment/packing/17 {"updates": [{"key": "sheet:s17-1", "checked": true}]}
+@installer POST /api/erp/shipment/packing/17 {"updates": [{"key": "sheet:s17-1", "checked": false}]}
+@lead POST /api/erp/shipment/packing/17 {"updates": [{"key": "sheet:s17-1", "issue": "missing", "note": "문짝 하나가 없습니다"}]}
+@lead POST /api/erp/shipment/packing/17 {"updates": [{"key": "sheet:s17-1", "issue": ""}]}
+@lead POST /api/erp/shipment/packing/17 {"add": {"label": "여분 손잡이", "qty": 3}}
+@lead POST /api/erp/shipment/packing/17 {"add": {"label": "여분 경첩", "qty": "많이"}}
+/api/erp/shipment/packing/17
+
+# 두 공장 주문: 공장마다 체크하고 싣는다
+@lead POST /api/erp/shipment/packing/21 {"updates": [{"key": "sheet:s21-1", "checked": true}]}
+@lead POST /api/erp/shipment/packing/21 {"loaded": 1}
+@lead2 POST /api/erp/shipment/packing/21 {"loaded": 2}
+@lead2 POST /api/erp/shipment/packing/21 {"updates": [{"key": "sheet:s21-2", "checked": true}]}
+@lead2 POST /api/erp/shipment/packing/21 {"loaded": 2}
+@lead POST /api/erp/shipment/packing/21 {"add": {"label": "여분 판", "qty": 1, "factory": 1}}
+@installer POST /api/erp/shipment/packing/21 {"departed": true}
+/api/erp/shipment/packing/21
+
+# 출발 보고: 덜 챙긴 주문 · 이미 출발한 주문에 다시
+@installer POST /api/erp/shipment/packing/20 {"departed": true}
+@installer POST /api/erp/shipment/packing/20 {"updates": [{"key": "sheet:s20-1", "checked": true}], "departed": true}
+@installer POST /api/erp/shipment/packing/19 {"departed": true}
+@installer POST /api/erp/shipment/packing/19 {"updates": [{"key": "sheet:s19-1", "checked": false}]}
+
+# 아직 만드는 주문 · 도면 없는 주문 · 날짜를 나눈 주문
+@lead POST /api/erp/shipment/packing/1 {"updates": [{"key": "sheet:s1-1", "checked": true}]}
+@lead POST /api/erp/shipment/packing/15 {"add": {"label": "문짝", "qty": 1}}
+@lead POST /api/erp/shipment/packing/3 {"updates": [{"key": "sheet:s3-1", "checked": true}]}
+
+# 거절되는 것: 틀린 본문 · 권한 없음 · 없는 주문 · 지운 주문
+@lead POST /api/erp/shipment/packing/20 {}
+@lead POST /api/erp/shipment/packing/20 {"updates": "가"}
+@lead POST /api/erp/shipment/packing/20 {"add": "가"}
+@lead POST /api/erp/shipment/packing/20 {"add": {"label": "  "}}
+@lead POST /api/erp/shipment/packing/20 {"loaded": 3}
+@lead POST /api/erp/shipment/packing/20 {"updates": [{"key": "sheet:s20-1", "issue": "lost"}]}
+@lead POST /api/erp/shipment/packing/20 {"updates": [{"key": "sheet:nothing", "checked": true}]}
+@viewer POST /api/erp/shipment/packing/20 {"departed": true}
+@sales POST /api/erp/shipment/packing/20 {"departed": true}
+@shipper POST /api/erp/shipment/packing/20 {"departed": true}
+@cutter POST /api/erp/shipment/packing/20 {"updates": [{"key": "sheet:s20-1", "checked": true}]}
+@production POST /api/erp/shipment/packing/20 {"departed": true}
+@partner POST /api/erp/shipment/packing/20 {"departed": true}
+@admin POST /api/erp/shipment/packing/999 {"departed": true}
+@admin POST /api/erp/shipment/packing/28 {"departed": true}
+
+# 저장한 것이 생산 작업 시트에 그대로 나오는지
+@lead /erp/production/sheet/21

@@ -1,0 +1,24 @@
+# 생산 화면의 말을 바꾸는 주소와, 다른 저장이 첫 화면과 현장 알림에 나타나는지 보는 주소.
+# tools/qa/fixtures/production_floor.py 자료와 함께 쓴다. 비교 시각은 2026-12-16T14:00:00+09:00 이고, 요청 하나마다 1분씩 지난다.
+# 위에서 아래로 차례대로 돌려야 한다.
+
+# 화면 말 바꾸기: 영어 · 한국어 · 틀린 값 · 권한 없음
+@cutter POST /api/production/lang {"lang": "en"}
+@cutter /erp/production/home?tab=mine
+@cutter /erp/production/sheet/1
+@cutter POST /api/production/lang {"lang": "ko"}
+@cutter /erp/production/home?tab=mine
+@cutter POST /api/production/lang {"lang": "fr"}
+@cutter POST /api/production/lang {}
+@viewer POST /api/production/lang {"lang": "en"}
+@partner POST /api/production/lang {"lang": "en"}
+
+# 보류 · 불량 · 부품 표시를 저장하면 첫 화면과 현장 알림이 함께 바뀐다
+@lead POST /api/orders/1/production/hold {"hold": true, "reason": "자재를 기다립니다"}
+@cutter /api/production/alarms/pending
+@lead /erp/production/home?day=2026-12-17
+@lead POST /api/orders/1/production/hold {"hold": false}
+@cutter POST /api/production/part-marks {"order_id": 1, "drawing_key": "orders/1/drawing/3.png", "part": "cut", "action": "take", "seen": "none"}
+@cutter /erp/production/home?tab=mine
+@lead /erp/production/home?tab=crew
+@assembler /api/production/alarms/pending
