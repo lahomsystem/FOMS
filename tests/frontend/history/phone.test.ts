@@ -2,7 +2,7 @@
 
 import { beforeEach, expect, it, onTestFinished, vi } from 'vitest';
 import { need } from '../support/screen';
-import { EMPTY, card, dropListenersAfter, runScript, showScreen, tellSwapped } from './history-screen';
+import { EMPTY, card, leaveAfter, runScript, showScreen, tellSwapped } from './history-screen';
 
 const SEARCH = 'erp-history-search-q';
 
@@ -16,7 +16,7 @@ function setAddress(query: string): void {
 }
 
 beforeEach(() => {
-  dropListenersAfter();
+  leaveAfter();
   setPhone(true);
   setAddress('');
   onTestFinished(() => { vi.unstubAllGlobals(); setAddress(''); });
@@ -54,15 +54,31 @@ it('주소에 적힌 주문의 카드만 눈에 띄게 하고 그 자리로 옮�
   expect(target.scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'center' });
 });
 
-it('화면을 갈아 끼우면 신호가 왔을 때 한 번만 다시 한다', async () => {
+it('화면을 갈아 끼우면 새 화면에서 한 번만 다시 한다', async () => {
   showScreen([], EMPTY);
   await runScript();
   showScreen([], EMPTY);
   const focus = vi.spyOn(need(document, `#${SEARCH}`), 'focus');
-  await runScript();
-  expect(focus).not.toHaveBeenCalled();
 
   tellSwapped();
+  await runScript();
 
   expect(focus.mock.calls).toEqual([[{ preventScroll: true }]]);
+});
+
+it('보이는 동안 옆 창이 열려 신호가 오면 다시 하고, 화면을 떠나면 걸어 둔 신호를 모두 뗀다', async () => {
+  const added = vi.spyOn(document, 'addEventListener');
+  const removed = vi.spyOn(document, 'removeEventListener');
+  onTestFinished(() => { vi.restoreAllMocks(); });
+  showScreen([], EMPTY);
+  await runScript();
+  const focus = vi.spyOn(need(document, `#${SEARCH}`), 'focus');
+
+  tellSwapped();
+  expect(focus).toHaveBeenCalledTimes(1);
+  expect(removed).not.toHaveBeenCalled();
+
+  document.body.innerHTML = '';
+  tellSwapped();
+  expect(removed.mock.calls).toEqual(expect.arrayContaining(added.mock.calls));
 });

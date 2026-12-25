@@ -1,4 +1,8 @@
 /** 휴대폰의 과거 이력 화면. 처음 열면 찾는 칸에 커서를 두고, 주소에 적힌 주문의 카드를 눈에 띄게 보인다. */
+import { stopWhenRemoved } from "../shell/screen";
+
+/** 셸이 화면이나 옆 창에 새 조각을 넣었다는 신호. */
+const SWAPPED = "foms:erp-shell-fragment-swapped";
 
 /** 아직 아무것도 찾지 않았으면 바로 적을 수 있게 한다. */
 function focusSearch(): void {
@@ -37,14 +41,15 @@ function start(): void {
 }
 
 /**
- * 처음 한 번 하고, 그 뒤로는 화면 조각이 들어왔다는 신호가 올 때마다 다시 한다. 태블릿에서 옆 창만 열려도 이 신호가 온다.
+ * 화면을 열 때 한 번 하고, 화면이 보이는 동안에는 조각이 들어왔다는 신호가 올 때마다 다시 한다. 태블릿에서 옆 창만 열려도 이 신호가 온다.
  *
- * 신호는 문서에 한 번만 걸어 두면 화면을 갈아 끼워도 남는다. 다시 불렸을 때 바로 하지 않는 까닭은 곧이어 오는 신호에 맡기기 위해서다.
+ * 다른 화면으로 옮기면 신호를 더 듣지 않는다. 새로 들어온 과거 이력 화면은 시작 파일이 다시 돌면서 스스로 한다.
  */
-export function startPhone(): void {
-  const page = document.documentElement;
-  if (page.dataset.historyPhone) return;
-  page.dataset.historyPhone = "listening";
+export function startPhone(root: HTMLElement): void {
+  const again = (): void => {
+    if (root.isConnected) start();
+  };
   start();
-  document.addEventListener("foms:erp-shell-fragment-swapped", start);
+  document.addEventListener(SWAPPED, again);
+  stopWhenRemoved(root, [() => document.removeEventListener(SWAPPED, again)]);
 }

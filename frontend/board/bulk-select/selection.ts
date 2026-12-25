@@ -2,6 +2,8 @@
  * 고른 주문을 세어 줄에 색을 칠하고, 화면 위에 '몇 건 선택됨' 바를 띄운다.
  * 무엇을 골랐는지는 표의 체크박스가 기억한다. 상태를 한꺼번에 바꾸는 칸과 단추도 표 위에 이미 있는 것을 쓴다.
  */
+import { html, setHtml } from '../../shell/html';
+
 const GRID = '#erp-grid';
 export const CHECKBOX = '.erp-grid-order-check';
 const SELECT_ALL_ID = 'erp-grid-select-all';
@@ -47,10 +49,10 @@ function makeBar(): HTMLElement {
   made.className = 'foms-tablet-bulk-bar';
   made.setAttribute('role', 'toolbar');
   made.setAttribute('aria-label', '선택 작업');
-  made.innerHTML =
-    '<span class="foms-tablet-bulk-bar__count"><strong>0</strong>건 선택됨</span>' +
-    '<button type="button" class="foms-tablet-bulk-bar__action">상태 일괄 변경</button>' +
-    '<button type="button" class="foms-tablet-bulk-bar__clear">선택 해제</button>';
+  setHtml(made, html`
+    <span class="foms-tablet-bulk-bar__count"><strong>0</strong>건 선택됨</span>
+    <button type="button" class="foms-tablet-bulk-bar__action">상태 일괄 변경</button>
+    <button type="button" class="foms-tablet-bulk-bar__clear">선택 해제</button>`);
   made.querySelector('.foms-tablet-bulk-bar__action')?.addEventListener('click', goToStageSelect);
   made.querySelector('.foms-tablet-bulk-bar__clear')?.addEventListener('click', clearSelection);
   document.body.append(made);

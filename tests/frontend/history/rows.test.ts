@@ -2,11 +2,11 @@
 
 import { beforeEach, expect, it, onTestFinished, vi } from 'vitest';
 import { need, press } from '../support/screen';
-import { ARROW, OLD_SCRIPT, PHOTO, dropListenersAfter, runScript, showScreen } from './history-screen';
+import { ARROW, OLD_SCRIPT, PHOTO, leaveAfter, runScript, showScreen } from './history-screen';
 
 const hiddenOf = (root: HTMLElement, id: number) => need(root, `#detail-${id}`).hidden;
 
-beforeEach(dropListenersAfter);
+beforeEach(leaveAfter);
 
 it('화살표를 누르면 그 주문의 제품 정보만 펼치고, 다시 누르면 접는다', async () => {
   const root = showScreen([11, 12]);

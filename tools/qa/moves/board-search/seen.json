@@ -554,7 +554,7 @@
     "static/js/foms/tablet-bulk-select.js:cohortActive → frontend/board/bulk-select/tablet.ts:isTabletScreen": {"old": "64452a7cc31c5fa2", "new": "78c55e2ccb2d4972", "verdict": "부르는 이름만 다름"},
     "static/js/foms/tablet-bulk-select.js:consumeNextClick → frontend/board/bulk-select/touch.ts:skipNextClick": {"old": "2b425524e9746d56", "new": "1c5087444ff24d9b", "verdict": "선언만 다름"},
     "static/js/foms/tablet-bulk-select.js:deactivate → frontend/board/bulk-select/selection.ts:stopSelecting": {"old": "118bb217761e103b", "new": "14ff5a6059922341", "verdict": "부르는 이름만 다름"},
-    "static/js/foms/tablet-bulk-select.js:ensureBar → frontend/board/bulk-select/selection.ts:makeBar": {"old": "a31e03fa9cb1ae3e", "new": "658923c40b9d3e62", "verdict": "다름"},
+    "static/js/foms/tablet-bulk-select.js:ensureBar → frontend/board/bulk-select/selection.ts:makeBar": {"old": "a31e03fa9cb1ae3e", "new": "0a80224c4b2c0634", "verdict": "다름"},
     "static/js/foms/tablet-bulk-select.js:grid → frontend/board/bulk-select/selection.ts:findGrid": {"old": "e5dae111802b8514", "new": "8a1f71a0adc145c8", "verdict": "부르는 이름만 다름"},
     "static/js/foms/tablet-bulk-select.js:onActionClick → frontend/board/bulk-select/selection.ts:goToStageSelect": {"old": "e8885458f13ff6a9", "new": "79b160665bd80bca", "verdict": "다름"},
     "static/js/foms/tablet-bulk-select.js:onMqChange → frontend/board/bulk-select/touch.ts:onScreenChange": {"old": "03384ada9934171a", "new": "74f8f7bca771bf1e", "verdict": "부르는 이름만 다름"},
@@ -568,7 +568,7 @@
     "static/js/foms/tablet-bulk-select.js:tabletUiReady → frontend/board/bulk-select/tablet.ts:areStylesReady": {"old": "eb9690390ee801f0", "new": "71d32f461fae1ac6", "verdict": "다름"}
    },
    "reads": {
-    "frontend/board/bulk-select/selection.ts": "6333237085c62e23",
+    "frontend/board/bulk-select/selection.ts": "2c93578bf768f8bc",
     "frontend/board/bulk-select/tablet.ts": "12fd603cbe51b7be",
     "frontend/board/bulk-select/touch.ts": "b14bdc56880ac620",
     "static/js/foms/tablet-bulk-select.js": "eaa067182e4a1780"
@@ -636,7 +636,7 @@
     "static/js/orders/history-mobile.js:init → frontend/history/phone.ts:highlightOrder": {"old": "c65d10227a3c321c", "new": "e4bdc5eb6ad3e689", "verdict": "다름"}
    },
    "reads": {
-    "frontend/history/phone.ts": "d366a25ebedf9e5c",
+    "frontend/history/phone.ts": "4120b3f81dac416d",
     "static/js/foms/history-mobile.js": "71e50f03bb671829",
     "static/js/orders/history-mobile.js": "c8f910854e1a263e"
    },

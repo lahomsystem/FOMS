@@ -5,5 +5,5 @@ import { bindArrows } from './row-arrows';
 
 startScreen('.erp-history-mobile-shell', '__FOMS_HISTORY_BODY_BOUND', (root) => {
   bindArrows(root);
-  startPhone();
+  startPhone(root);
 });

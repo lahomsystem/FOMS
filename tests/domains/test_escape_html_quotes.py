@@ -80,6 +80,10 @@ _LITERAL = r"""(?:'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|`(?:[^`$\\\n]|\\.)*`)"
 _SINK_ALLOWED = {
     ("frontend/my_tasks/actions/customer.ts", "String((source as { html?: string } | null)?.html ?? '')"):
         "서버가 화면 틀로 그려 준 창을 template 에 담는다(값은 틀이 바꿔 넣었다)",
+    ("frontend/board/phone/calendar.ts", "data.html"): "서버가 화면 틀로 그려 준 한 달 달력이다(값은 틀이 바꿔 넣었다)",
+    ("frontend/board/phone/day-sheet.ts", "data.html"): "서버가 화면 틀로 그려 준 그날의 일 목록이다(값은 틀이 바꿔 넣었다)",
+    ("frontend/board/queue/more-cards.ts", "html.trim()"): "서버가 화면 틀로 그려 준 다음 쪽을 화면 밖 칸에 담는다(값은 틀이 바꿔 넣었다)",
+    ("frontend/board/queue/more-cards.ts", "'beforeend', chunk.innerHTML)"): "서버가 화면 틀로 그려 준 다음 쪽의 카드다(값은 틀이 바꿔 넣었다)",
 }
 
 

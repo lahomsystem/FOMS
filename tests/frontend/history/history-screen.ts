@@ -41,13 +41,11 @@ export async function runScript(): Promise<void> {
   await import('../../../frontend/history/main');
 }
 
-/** 문서에 걸어 둔 갈아 끼움 신호를 시험이 끝나면 뗀다. 화면 코드는 탭이 닫힐 때까지 걸어 두므로 다음 시험까지 남는다. */
-export function dropListenersAfter(): void {
-  const added = vi.spyOn(document, 'addEventListener');
+/** 시험이 끝나면 화면을 떠났다고 알린다. 화면은 걸어 둔 신호를 스스로 뗀다. */
+export function leaveAfter(): void {
   onTestFinished(() => {
-    added.mock.calls.filter(([name]) => name === SWAPPED).forEach(([name, run]) => { document.removeEventListener(name, run); });
-    added.mockRestore();
-    delete document.documentElement.dataset.historyPhone;
+    document.body.innerHTML = '';
+    tellSwapped();
   });
 }
 
