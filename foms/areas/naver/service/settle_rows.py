@@ -8,7 +8,7 @@ from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from typing import Any, Optional, Sequence
 
-from foms.areas.naver.schemas.settle_fields import _AMOUNT, _DATE
+from foms.areas.naver.schemas.settle_fields import AMOUNT, DATE
 
 logger = logging.getLogger("foms.services.integrations.naver_commerce.settle_sync")
 
@@ -72,9 +72,9 @@ def build_row(element: dict, fields: Sequence[tuple[str, str, str]]) -> dict[str
     row: dict[str, Any] = {"raw_snapshot": dict(element)}
     for source_key, column, kind in fields:
         value = element.get(source_key)
-        if kind == _DATE:
+        if kind == DATE:
             row[column] = parse_settle_date(value)
-        elif kind == _AMOUNT:
+        elif kind == AMOUNT:
             row[column] = parse_settle_amount(value)
         else:
             text = str(value).strip() if value is not None else ""

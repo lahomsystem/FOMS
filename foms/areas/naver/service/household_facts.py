@@ -54,7 +54,7 @@ SCORE_ADDRESS_ONLY = 30
 NAME_SCAN_CAP = 200
 
 
-def _name_match_key(name: Any) -> str:
+def name_match_key(name: Any) -> str:
     """이름을 견줄 열쇠. 글자와 숫자만 남긴다.
 
     담당자가 붙인 별표나 띄어쓰기는 떼고, '님' 같은 덧붙임은 남긴다(동명이인이 늘지 않게).
@@ -62,7 +62,7 @@ def _name_match_key(name: Any) -> str:
     return "".join(ch for ch in str(name or "") if ch.isalnum())
 
 
-def _snapshot_keys(raw_snapshot: Any) -> dict[str, str]:
+def snapshot_keys(raw_snapshot: Any) -> dict[str, str]:
     """네이버 원본에서 후보를 찾을 단서를 뽑는다.
 
     Returns:
@@ -85,7 +85,7 @@ def _snapshot_keys(raw_snapshot: Any) -> dict[str, str]:
     }
 
 
-def _paid(product_order: dict[str, Any]) -> int:
+def paid(product_order: dict[str, Any]) -> int:
     """상품주문의 결제 금액. 정수가 아니면 0 이다."""
     amount = product_order.get("totalPaymentAmount")
     return amount if isinstance(amount, int) else 0
@@ -106,15 +106,15 @@ def household_facts(session: Session, link: ExternalOrderLink) -> dict[str, Any]
     claims: list[dict[str, Any]] = []
     for snapshot in snapshots_of_household(session, channel=link.channel, group_key=link.group_key,
                                            external_order_no=link.external_order_no):
-        claim = _claim_facts(snapshot)
+        claim = claim_facts(snapshot)
         claims.append({"phase": claim["phase"], "type": claim["kind"]})
-        product_order = _product_order_of(snapshot)
+        product_order = product_order_of(snapshot)
         if product_order is not None:
-            total += _paid(product_order)
+            total += paid(product_order)
     return {"amount_total": total, **aggregate_claim(claims)}
 
 
-def _product_order_of(snapshot: Any) -> Optional[dict[str, Any]]:
+def product_order_of(snapshot: Any) -> Optional[dict[str, Any]]:
     """원본의 ``productOrder`` 덩이. 덩이가 없으면 ``None``."""
     product_order = snapshot.get("productOrder") if isinstance(snapshot, dict) else None
     return product_order if isinstance(product_order, dict) else None
@@ -132,7 +132,7 @@ def _merge_read_at(current: str, incoming: str) -> str:
     return min(current, incoming)
 
 
-def _return_pending(raw_snapshot: Any, triage_state: Any) -> bool:
+def return_is_going(raw_snapshot: Any, triage_state: Any) -> bool:
     """이 상품주문에 반품 접수가 실제로 나가는지.
 
     보내는 쪽과 같은 판단을 쓴다. 조건이 갈리면 화면이 말한 건수와 나가는 건수가 달라진다.
@@ -142,7 +142,7 @@ def _return_pending(raw_snapshot: Any, triage_state: Any) -> bool:
                                              triage_state=triage_state))
 
 
-def _approve_group_key(link_id: Any, raw_snapshot: Any) -> tuple[str, str, str]:
+def approve_group_key(link_id: Any, raw_snapshot: Any) -> tuple[str, str, str]:
     """이 상품주문이 속한 집 열쇠. 승인은 집마다 한 번이라 이것으로 묶는다.
 
     주문번호만으로 묶으면 배송지를 나눈 주문에서 서로 다른 두 집이 합쳐진다.
@@ -155,9 +155,9 @@ def _approve_group_key(link_id: Any, raw_snapshot: Any) -> tuple[str, str, str]:
     return household_key(SimpleNamespace(id=link_id, raw_snapshot=raw_snapshot))
 
 
-def _add_approve_group(groups: dict[Any, dict[str, Any]], *, key: Any, link_id: int,
+def add_approve_group(groups: dict[Any, dict[str, Any]], *, key: Any, link_id: int,
                        external_order_no: Any) -> None:
-    """상품주문 하나를 집 표에 넣는다. 승인할 건은 :func:`_approve_groups_view` 가 고른다.
+    """상품주문 하나를 집 표에 넣는다. 승인할 건은 :func:`approve_groups_view` 가 고른다.
 
     집을 대표하는 줄은 번호가 가장 작은 줄이다. 읽은 차례에 따라 바뀌면 같은 집이 그릴 때마다
     다른 창을 연다.
@@ -184,7 +184,7 @@ def _approve_amount(raw_snapshot: Any) -> int:
     return int(amount) if isinstance(amount, int) else 0
 
 
-def _approve_groups_view(session: Session, groups: dict[Any, dict[str, Any]],
+def approve_groups_view(session: Session, groups: dict[Any, dict[str, Any]],
                          axis: str) -> list[dict[str, Any]]:
     """집 표에서 승인할 것이 있는 집만 화면용 목록으로 편다.
 
@@ -193,7 +193,7 @@ def _approve_groups_view(session: Session, groups: dict[Any, dict[str, Any]],
 
     Args:
         session: DB 세션.
-        groups: :func:`_add_approve_group` 이 모은 집 표.
+        groups: :func:`add_approve_group` 이 모은 집 표.
         axis: ``"cancel"`` 이나 ``"return"``.
 
     Returns:
@@ -219,7 +219,7 @@ def _approve_groups_view(session: Session, groups: dict[Any, dict[str, Any]],
     return rows
 
 
-def _add_alive_row(rows: list[dict[str, Any]], *, link_id: int, external_order_no: Any,
+def add_alive_row(rows: list[dict[str, Any]], *, link_id: int, external_order_no: Any,
                    external_id: Any, amount: int, dispatched: bool,
                    return_pending: bool, read_at: str) -> None:
     """살아 있는 상품주문 하나를 주문번호로 묶어 넣는다. 이미 있는 집이면 더한다.
@@ -255,7 +255,7 @@ def _add_alive_row(rows: list[dict[str, Any]], *, link_id: int, external_order_n
     row["read_at"] = _merge_read_at(row["read_at"], read_at)
 
 
-def _claim_facts(raw_snapshot: Any) -> dict[str, str]:
+def claim_facts(raw_snapshot: Any) -> dict[str, str]:
     """원본 하나에서 클레임 단계 · 종류 · 사유를 꺼낸다.
 
     Returns:

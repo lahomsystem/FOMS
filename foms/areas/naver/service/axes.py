@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
-from foms.areas.naver.service.claim_blocks import REFUND_DONE_STANDBY_STATUSES, _first_text, _return_blocks
+from foms.areas.naver.service.claim_blocks import REFUND_DONE_STANDBY_STATUSES, first_text, return_blocks
 from foms.areas.naver.service.claim_phase import CLAIM_PHASE_DONE, CLAIM_PHASE_REJECTED, claim_kind, extract_claim
-from foms.areas.naver.service.detail import _bool, _known_int, _text, build_address, unwrap_detail
+from foms.areas.naver.service.detail import as_bool, known_int, as_text, build_address, unwrap_detail
 
 #: 회수 방법의 화면 이름. 모르는 값은 원문을 그대로 보여 준다.
 #: 우리가 접수하는 반품은 늘 이 값으로 나간다.
@@ -44,11 +44,11 @@ def _collect_address(blocks: list[dict]) -> dict:
             raw = candidate
             break
     return {
-        "name": _text(raw.get("name")),
-        "tel": _text(raw.get("tel1")) or _text(raw.get("tel2")),
+        "name": as_text(raw.get("name")),
+        "tel": as_text(raw.get("tel1")) or as_text(raw.get("tel2")),
         # 배송지와 같은 규칙으로 합쳐야 두 주소를 눈으로 견줄 수 있다.
         "address": build_address(raw),
-        "zip_code": _text(raw.get("zipCode")),
+        "zip_code": as_text(raw.get("zipCode")),
     }
 
 
@@ -64,21 +64,21 @@ def extract_return_axis(detail: Any) -> dict:
         화면에 낼 값. 시각은 네이버가 준 글자 그대로다. ``known`` 이 False 면 화면은 줄을 내지 않는다.
         ``refund_expected_pending`` 은 환불 예정일을 보여도 되는지다(끝난 반품에는 보이지 않는다).
     """
-    blocks = _return_blocks(detail)
+    blocks = return_blocks(detail)
     address = _collect_address(blocks)
     claim = extract_claim(detail)
     phase = claim["phase"]
     kind = CLAIM_KIND_LABELS.get(claim_kind(claim), "반품")
-    collect_method = _first_text(blocks, "collectDeliveryMethod")
-    standby_status = _first_text(blocks, "refundStandbyStatus")
+    collect_method = first_text(blocks, "collectDeliveryMethod")
+    standby_status = first_text(blocks, "refundStandbyStatus")
     axis = {
         "collect_method": collect_method,
         "collect_method_label": COLLECT_METHOD_LABELS.get(collect_method.upper(), collect_method),
-        "collect_completed_at": _first_text(blocks, "collectCompletedDate"),
-        "return_completed_at": _first_text(blocks, "returnCompletedDate"),
-        "refund_expected_at": _first_text(blocks, "refundExpectedDate"),
+        "collect_completed_at": first_text(blocks, "collectCompletedDate"),
+        "return_completed_at": first_text(blocks, "returnCompletedDate"),
+        "refund_expected_at": first_text(blocks, "refundExpectedDate"),
         "refund_standby_status": standby_status,
-        "refund_standby_reason": _first_text(blocks, "refundStandbyReason"),
+        "refund_standby_reason": first_text(blocks, "refundStandbyReason"),
         # 모르는 값은 환불이 끝났다고 읽지 않는다.
         "refund_done": standby_status in REFUND_DONE_STANDBY_STATUSES,
         "collect_address": address,
@@ -117,7 +117,7 @@ def place_status_view(status: str) -> dict:
     Returns:
         ``{"status", "label", "confirmed"}``.
     """
-    text = _text(status)
+    text = as_text(status)
     upper = text.upper()
     return {
         "status": text,
@@ -137,15 +137,15 @@ def extract_place_status(detail: dict) -> dict:
         값이 없으면 ``status`` 는 빈 문자열이고 ``confirmed`` 는 False 다.
     """
     order, product_order, _shipping = unwrap_detail(detail)
-    status = (_text(product_order.get("placeOrderStatus"))
-              or _text(order.get("placeOrderStatus")))
+    status = (as_text(product_order.get("placeOrderStatus"))
+              or as_text(order.get("placeOrderStatus")))
     upper = status.upper()
     return {
         "status": status,
         "label": PLACE_STATUS_LABELS.get(upper, status),
         "confirmed": upper in CONFIRMED_PLACE_STATUSES,
-        "placed_at": _text(product_order.get("placeOrderDate")),
-        "shipping_due": _text(product_order.get("shippingDueDate")),
+        "placed_at": as_text(product_order.get("placeOrderDate")),
+        "shipping_due": as_text(product_order.get("shippingDueDate")),
     }
 
 
@@ -179,13 +179,13 @@ def extract_delivery(detail: dict) -> dict:
             if isinstance(candidate, dict) and candidate:
                 delivery = candidate
                 break
-    status = _text(delivery.get("deliveryStatus"))
+    status = as_text(delivery.get("deliveryStatus"))
     return {
-        "method": _text(delivery.get("deliveryMethod")),
+        "method": as_text(delivery.get("deliveryMethod")),
         "status": status,
         "status_label": DELIVERY_STATUS_LABELS.get(status.upper(), status),
-        "send_date": _text(delivery.get("sendDate")),
-        "wrong_tracking": _bool(delivery.get("isWrongTrackingNumber")),
+        "send_date": as_text(delivery.get("sendDate")),
+        "wrong_tracking": as_bool(delivery.get("isWrongTrackingNumber")),
     }
 
 
@@ -218,10 +218,10 @@ def extract_partial_cancel(detail: dict) -> dict:
         화면은 바뀐 쪽에만 남은 값을 붙인다. 읽지 못한 숫자는 0 이다.
     """
     _order, product_order, _shipping = unwrap_detail(detail if isinstance(detail, dict) else {})
-    initial_quantity = _known_int(product_order, "initialQuantity")
-    remain_quantity = _known_int(product_order, "remainQuantity")
-    initial_amount = _known_int(product_order, "initialPaymentAmount")
-    remain_amount = _known_int(product_order, "remainPaymentAmount")
+    initial_quantity = known_int(product_order, "initialQuantity")
+    remain_quantity = known_int(product_order, "remainQuantity")
+    initial_amount = known_int(product_order, "initialPaymentAmount")
+    remain_amount = known_int(product_order, "remainPaymentAmount")
     quantity_partial = _axis_partial(initial_quantity, remain_quantity)
     amount_partial = _axis_partial(initial_amount, remain_amount)
     return {

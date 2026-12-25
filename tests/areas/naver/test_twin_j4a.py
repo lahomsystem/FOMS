@@ -33,7 +33,7 @@ CLAIMED = "취소·반품·교환이 걸린 주문입니다 — 판매자센터�
 ONLY_CANCELED = "취소한 상품주문만 남았습니다 — 보낼 상품주문이 없습니다."
 
 
-def _order(customer: str = "김보기", *, orderer: Any = "라홈", received: str = DAY, measured: str | None = DAY,
+def _order(customer: str = "홍길동", *, orderer: Any = "라홈", received: str = DAY, measured: str | None = DAY,
            done: bool = False, phone: str = "01000000000") -> int:
     order = Order(received_date=received, customer_name=customer, phone=phone, erp_phone_digits=phone,
                   address="서울시 강남구 테헤란로 152", product="붙박이장", status="MEASURE", is_erp_order=True,

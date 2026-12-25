@@ -7,12 +7,12 @@ from typing import Any, Optional
 from sqlalchemy import func
 
 from foms.areas.naver_desk.queries.counts import (
-    _dispatch_pending_clause,
-    _linked_order_trashed_clause,
-    _place_pending_clause,
-    _relation_clause,
+    waiting_dispatch_clause,
+    linked_order_trashed_clause,
+    place_pending_clause,
+    relation_clause,
 )
-from foms.areas.naver_desk.queries.history_scope import _apply_history_scope
+from foms.areas.naver_desk.queries.history_scope import apply_history_scope
 from foms.areas.naver_desk.schemas.labels import PAGE_SIZE, VALID_STATUSES
 from models import ExternalOrderLink, Order
 
@@ -32,19 +32,19 @@ def _history_key_query(db: Any, key_col: Any, *, status: Optional[str], place_pe
         query = query.filter(ExternalOrderLink.sync_status == status)
         if status == "LINKED":
             # 단추 숫자와 같은 조건이다. 휴지통에 간 주문의 집은 '주문 만듦'이 아니다.
-            query = query.filter(~_linked_order_trashed_clause())
+            query = query.filter(~linked_order_trashed_clause())
     if place_pending:
-        query = query.filter(_place_pending_clause())
+        query = query.filter(place_pending_clause())
     if dispatch_pending:
-        query = query.filter(_dispatch_pending_clause())
+        query = query.filter(waiting_dispatch_clause())
     if relation_filter:
-        query = query.filter(_relation_clause())
-    query = _apply_history_scope(query, find=find, mine_user_id=mine_user_id,
+        query = query.filter(relation_clause())
+    query = apply_history_scope(query, find=find, mine_user_id=mine_user_id,
                                  mine_is_freelancer=mine_is_freelancer)
     return query.group_by(key_col)
 
 
-def _history_page_keys(db: Any, key_col: Any, *, page: int, **filters: Any) -> tuple[list, int]:
+def history_page_keys(db: Any, key_col: Any, *, page: int, **filters: Any) -> tuple[list, int]:
     """이 쪽에 실을 집의 묶음 키와 걸러 낸 집의 총수.
 
     쪽은 상품주문이 아니라 집으로 센다. 상품주문으로 자르면 쪽 끝에서 한 집의 일부만 보인다.
@@ -61,7 +61,7 @@ def _history_page_keys(db: Any, key_col: Any, *, page: int, **filters: Any) -> t
     return (page_keys, total)
 
 
-def _links_of_keys(db: Any, key_col: Any, page_keys: list) -> list[ExternalOrderLink]:
+def links_of_keys(db: Any, key_col: Any, page_keys: list) -> list[ExternalOrderLink]:
     """고른 집의 연결 줄 전부. 걸러 보기와 맞지 않는 줄도 함께 싣는다."""
     return (
         db.query(ExternalOrderLink)
@@ -72,7 +72,7 @@ def _links_of_keys(db: Any, key_col: Any, page_keys: list) -> list[ExternalOrder
     )
 
 
-def _orders_of_links(db: Any, links: list[ExternalOrderLink]) -> dict[int, Order]:
+def orders_of_links(db: Any, links: list[ExternalOrderLink]) -> dict[int, Order]:
     """연결 줄에 붙은 주문을 한 번에 읽어 id 로 찾게 만든다. 지운 주문도 담는다."""
     order_ids = [int(link.order_id) for link in links if link.order_id]
     if not order_ids:

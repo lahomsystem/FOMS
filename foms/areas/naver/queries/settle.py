@@ -9,7 +9,7 @@ from typing import Any, Optional, Sequence
 from sqlalchemy import func, update
 from sqlalchemy.orm import Session
 
-from foms.areas.naver.schemas.settle_fields import PARTITION_TOTAL_ATTR, SETTING_KEY, _MATCH_CHUNK, _q
+from foms.areas.naver.schemas.settle_fields import PARTITION_TOTAL_ATTR, SETTING_KEY, MATCH_CHUNK, q
 from foms.core.settings import saved_setting, write_setting
 from foms.services.datetime_kst import now_utc_naive
 from models import ExternalOrderLink, NaverSettleSyncRun
@@ -82,10 +82,10 @@ def replace_partition(session: Session, model: Any, *, channel: str, axis_column
     stamp = now or now_utc_naive()
     for row in rows:
         session.add(model(channel=channel, sync_run_id=run_id, synced_at=stamp, **row))
-    new_total = sum((_q(row.get(total_attr)) for row in rows), Decimal("0.00"))
-    if old_count and (old_count != len(rows) or _q(old_total) != new_total):
+    new_total = sum((q(row.get(total_attr)) for row in rows), Decimal("0.00"))
+    if old_count and (old_count != len(rows) or q(old_total) != new_total):
         return {"table": model.__tablename__, "date": axis_value.isoformat(),
-                "old_total": str(_q(old_total)), "new_total": str(new_total),
+                "old_total": str(q(old_total)), "new_total": str(new_total),
                 "old_count": int(old_count), "new_count": len(rows)}
     return None
 
@@ -96,15 +96,15 @@ def _partition_totals(session: Session, model: Any, total_attr: str,
     column = getattr(model, total_attr)
     row = (session.query(func.count(model.id), func.sum(column))
            .filter(*scope).one())
-    return int(row[0] or 0), _q(row[1])
+    return int(row[0] or 0), q(row[1])
 
 
-def _fetch_links(session: Session, product_order_ids: Sequence[str], *,
+def link_ids_by_product_order(session: Session, product_order_ids: Sequence[str], *,
                  channel: str) -> dict[str, tuple[Optional[int], Optional[int]]]:
     """상품주문번호 → ``(link_id, order_id)`` 지도를 배치 조회로 만든다(N+1 금지)."""
     found: dict[str, tuple[Optional[int], Optional[int]]] = {}
-    for start in range(0, len(product_order_ids), _MATCH_CHUNK):
-        chunk = list(product_order_ids[start:start + _MATCH_CHUNK])
+    for start in range(0, len(product_order_ids), MATCH_CHUNK):
+        chunk = list(product_order_ids[start:start + MATCH_CHUNK])
         if not chunk:
             continue
         rows = (session.query(ExternalOrderLink.external_id, ExternalOrderLink.id,

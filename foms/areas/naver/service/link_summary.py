@@ -36,7 +36,7 @@ def summarize_link_household(session: Session, *, link_id: int,
         return {"external_order_no": "", "relation": "",
                 "product_order_count": 0, "amount_total": 0}
 
-    rows = _group_siblings_for_attach(session, link)
+    rows = group_siblings_for_attach(session, link)
     if relations is not None:
         rows = [row for row in rows if row.relation in relations]
     total = 0
@@ -51,7 +51,7 @@ def summarize_link_household(session: Session, *, link_id: int,
     }
 
 
-def _group_siblings_for_attach(session: Session,
+def group_siblings_for_attach(session: Session,
                                link: ExternalOrderLink) -> list[ExternalOrderLink]:
     """같은 집의 연결 줄 전부. 이미 주문에 붙은 줄도 함께 모아야 되돌리기가 반쪽이 되지 않는다."""
     return links_of_house(session, link)

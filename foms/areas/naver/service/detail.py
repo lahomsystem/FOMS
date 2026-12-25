@@ -19,7 +19,7 @@ class NaverMappingError(ValueError):
     """필수 값 누락·형식 불일치 — 주문을 만들지 않고 보류(PENDING_REVIEW) 로 남긴다."""
 
 
-def _text(value: Any) -> str:
+def as_text(value: Any) -> str:
     """None/공백을 빈 문자열로 정규화한 문자열."""
     if value is None:
         return ""
@@ -30,18 +30,18 @@ def _text(value: Any) -> str:
 _SAFE_NUMBER_RE = re.compile(r"^050\d")
 
 
-def _customer_phone(order: dict, shipping: dict) -> str:
+def customer_phone(order: dict, shipping: dict) -> str:
     """고객 연락처 — 수취인 번호가 안심번호면 주문자 실제 번호를 쓴다."""
-    tel1 = _text(shipping.get("tel1"))
-    orderer_tel = _text(order.get("ordererTel"))
+    tel1 = as_text(shipping.get("tel1"))
+    orderer_tel = as_text(order.get("ordererTel"))
     if tel1 and _SAFE_NUMBER_RE.match(re.sub(r"\D", "", tel1)) and orderer_tel:
         return orderer_tel
     return tel1 or orderer_tel
 
 
-def _int(value: Any) -> int:
+def as_int(value: Any) -> int:
     """금액류를 정수로. 콤마·소수점·빈 값을 견딘다(파싱 실패는 0)."""
-    raw = _text(value).replace(",", "")
+    raw = as_text(value).replace(",", "")
     if not raw:
         return 0
     try:
@@ -50,7 +50,7 @@ def _int(value: Any) -> int:
         return 0
 
 
-def _bool(value: Any) -> bool:
+def as_bool(value: Any) -> bool:
     """참/거짓 값 정규화. 문자열 ``"false"``·``"0"`` 을 참으로 읽지 않는다.
 
     원본은 JSONB 를 왕복하면서 불리언이 문자열로 굳는 경우가 있다. ``bool("false")`` 는
@@ -61,7 +61,7 @@ def _bool(value: Any) -> bool:
     return bool(value)
 
 
-def _known_int(source: dict, key: str) -> Optional[int]:
+def known_int(source: dict, key: str) -> Optional[int]:
     """값이 실제로 온 경우에만 정수를 준다(키가 없거나 빈 값이면 None).
 
     "0 이 왔다"와 "안 왔다"를 가르기 위한 헬퍼다. 둘을 같이 0 으로 뭉개면 값이 없는
@@ -76,9 +76,9 @@ def _known_int(source: dict, key: str) -> Optional[int]:
     """
     if not isinstance(source, dict) or key not in source:
         return None
-    if _text(source.get(key)) == "":
+    if as_text(source.get(key)) == "":
         return None
-    return _int(source.get(key))
+    return as_int(source.get(key))
 
 
 def unwrap_detail(detail: dict) -> tuple[dict, dict, dict]:
@@ -108,7 +108,7 @@ def unwrap_detail(detail: dict) -> tuple[dict, dict, dict]:
 def extract_external_id(detail: dict) -> str:
     """멱등 키(``productOrderId``)를 뽑는다. 없으면 빈 문자열."""
     _order, product_order, _shipping = unwrap_detail(detail)
-    return _text(product_order.get("productOrderId"))
+    return as_text(product_order.get("productOrderId"))
 
 
 def parse_order_datetime(value: Any) -> tuple[str, Optional[str]]:
@@ -122,7 +122,7 @@ def parse_order_datetime(value: Any) -> tuple[str, Optional[str]]:
     Returns:
         ``(날짜문자열, 시각문자열|None)``.
     """
-    raw = _text(value)
+    raw = as_text(value)
     if not raw:
         return ("", None)
     try:
@@ -140,8 +140,8 @@ def parse_order_datetime(value: Any) -> tuple[str, Optional[str]]:
 
 def build_address(shipping: dict) -> str:
     """``baseAddress`` + ``detailedAddress`` 를 하나의 주소 문자열로 결합한다."""
-    base = _text(shipping.get("baseAddress"))
-    detail = _text(shipping.get("detailedAddress"))
+    base = as_text(shipping.get("baseAddress"))
+    detail = as_text(shipping.get("detailedAddress"))
     return " ".join(part for part in (base, detail) if part).strip()
 
 
@@ -158,7 +158,7 @@ def extract_shipping_memo(detail: dict) -> str:
     """
     order, product_order, shipping = unwrap_detail(detail)
     return (
-        _text(product_order.get("shippingMemo"))
-        or _text(shipping.get("shippingMemo"))
-        or _text(order.get("shippingMemo"))
+        as_text(product_order.get("shippingMemo"))
+        or as_text(shipping.get("shippingMemo"))
+        or as_text(order.get("shippingMemo"))
     )

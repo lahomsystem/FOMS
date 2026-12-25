@@ -9,15 +9,15 @@ from typing import Any, Optional
 from sqlalchemy.orm import Session
 
 from foms.areas.naver.service.claim_guard import (
-    _broken_collection_guard,
-    _cancel_guard,
-    _claim_guard,
-    _mark_failures,
-    _split_result,
+    broken_collection_guard,
+    cancel_guard,
+    claim_guard,
+    mark_failures,
+    split_result,
 )
 from foms.areas.naver.service.claim_state import is_partial_canceled
-from foms.areas.naver.service.household import _links_of_group, dispatch_call_order, is_place_pending
-from foms.areas.naver.service.link_state import FulfillmentError, _state, _write_state
+from foms.areas.naver.service.household import group_links, dispatch_call_order, is_place_pending
+from foms.areas.naver.service.link_state import FulfillmentError, triage_of, write_link_state
 from foms.services.datetime_kst import now_utc_naive
 from models import ExternalOrderLink
 
@@ -57,7 +57,7 @@ def confirm_place_order(session: Session, client: Any, *, link_id: int,
         FulfillmentError: 확인하면 안 되는 집이거나, 하나라도 확인하지 못했을 때.
     """
     stamp = now or now_utc_naive()
-    links = _links_of_group(session, link_id)
+    links = group_links(session, link_id)
     excluded = _refuse_locked(session, links, stamp=stamp)
     # 판매자센터에서 이미 확인한 것도 뺀다. 다시 보내면 네이버가 실패로 답한다.
     todo = dispatch_call_order([row for row in links
@@ -76,18 +76,18 @@ def _refuse_locked(session: Session, links: list[ExternalOrderLink], *,
 
     골라서 취소한 상품주문은 클레임을 볼 때 뺀다. 그 줄 때문에 남은 상품주문까지 막히면 안 된다.
     """
-    _claim_guard(session, links, action="confirm", stamp=stamp,
+    claim_guard(session, links, action="confirm", stamp=stamp,
                  scope=[row for row in links if not is_partial_canceled(row)])
-    excluded = _cancel_guard(session, links, action="confirm", stamp=stamp)
-    _broken_collection_guard(session, links, action="confirm", stamp=stamp)
+    excluded = cancel_guard(session, links, action="confirm", stamp=stamp)
+    broken_collection_guard(session, links, action="confirm", stamp=stamp)
     return excluded
 
 
 def _clear_stale_failures(session: Session, rows: list[ExternalOrderLink]) -> None:
     """보낼 것이 없는 줄에 남은 실패를 지운다. 다시 보낼 일이 없어 여기서 지우지 않으면 계속 화면에 뜬다."""
-    stale = [row for row in rows if str(_state(row).get("last_error") or "").strip()]
+    stale = [row for row in rows if str(triage_of(row).get("last_error") or "").strip()]
     for row in stale:
-        _write_state(row, _NO_FAILURE)
+        write_link_state(row, _NO_FAILURE)
     if stale:
         session.flush()
 
@@ -99,7 +99,7 @@ def _send(session: Session, client: Any, todo: list[ExternalOrderLink], *, link_
     try:
         return client.confirm_place_orders(ids)
     except Exception as exc:  # noqa: BLE001 — 어떤 오류든 까닭을 남겨야 화면이 실패를 알린다
-        _mark_failures({str(row.external_id): row for row in todo},
+        mark_failures({str(row.external_id): row for row in todo},
                        {pid: str(exc)[:500] for pid in ids}, action="confirm", stamp=stamp)
         session.flush()
         logger.warning("[NAVER] 발주확인 실패 link=%s: %s", link_id, exc)
@@ -110,10 +110,10 @@ def _record(session: Session, todo: list[ExternalOrderLink], response: Any, *, l
             stamp: datetime, actor_user_id: Optional[int]) -> list[str]:
     """확인된 줄과 실패한 줄에 결과를 적고 확인된 번호를 준다. 하나라도 실패했으면 적은 뒤에 오류를 낸다."""
     by_id = {str(row.external_id): row for row in todo}
-    done, failures = _split_result(response, list(by_id))
-    _mark_failures(by_id, failures, action="confirm", stamp=stamp)
+    done, failures = split_result(response, list(by_id))
+    mark_failures(by_id, failures, action="confirm", stamp=stamp)
     for pid in done:
-        _write_state(by_id[pid], {"place_confirmed_at": stamp.isoformat(),
+        write_link_state(by_id[pid], {"place_confirmed_at": stamp.isoformat(),
                                   "place_confirmed_by": actor_user_id, **_NO_FAILURE})
         # 목록 필터가 보는 칸이다. 다음 수집을 기다리지 않고 바로 맞춘다.
         by_id[pid].place_order_status = "OK"
@@ -133,7 +133,7 @@ def failure_action(link: ExternalOrderLink) -> str:
         ``confirm`` · ``dispatch`` · ``cancel`` · ``return`` 같은 소문자 이름.
         일 이름 없이 까닭만 적힌 기록은 :data:`_DEFAULT_FAILURE_ACTION` 으로 읽는다.
     """
-    state = _state(link)
+    state = triage_of(link)
     if not str(state.get("last_error") or "").strip():
         return ""
     return str(state.get("last_error_action") or _DEFAULT_FAILURE_ACTION).strip().lower()
@@ -150,8 +150,8 @@ def _demote_failure(row: ExternalOrderLink, *, action: str, stamp: datetime,
         reason: 사람이 닫았으면 ``human-ack``, 승인이 끝나 닫혔으면 ``cancel-approved`` / ``return-approved``.
         actor_user_id: 닫은 사람. 승인이 끝나 닫혔으면 ``None``.
     """
-    text = str(_state(row).get("last_error") or "")
-    _write_state(row, {**_NO_FAILURE,
+    text = str(triage_of(row).get("last_error") or "")
+    write_link_state(row, {**_NO_FAILURE,
                        "last_error_cleared": text,
                        "last_error_cleared_action": action,
                        "failure_cleared_at": stamp.isoformat(),
@@ -159,7 +159,7 @@ def _demote_failure(row: ExternalOrderLink, *, action: str, stamp: datetime,
                        "failure_cleared_by": actor_user_id})
 
 
-def _clear_settled_failures(rows: list[ExternalOrderLink], *, approve_action: str,
+def clear_settled_failures(rows: list[ExternalOrderLink], *, approve_action: str,
                             stamp: datetime) -> list[int]:
     """승인이 끝난 상품주문에서 같은 일의 실패만 내린다. 다른 줄이나 다른 일의 실패는 그대로 둔다.
 
@@ -206,7 +206,7 @@ def clear_failure(session: Session, *, link_id: int,
         FulfillmentError: 연결 줄을 찾지 못했을 때.
     """
     stamp = now or now_utc_naive()
-    links = _links_of_group(session, link_id)
+    links = group_links(session, link_id)
     target = next((failure_action(row) for row in links if int(row.id) == int(link_id)), "")
     failed = [row for row in links if failure_action(row)]
     seen = [row for row in failed if failure_action(row) == target]

@@ -6,7 +6,7 @@ import logging
 
 from flask import jsonify, request, session
 
-from foms.areas.naver.service.failure_reason import _failure_reason
+from foms.areas.naver.service.failure_reason import failure_reason
 from foms.areas.naver.service.reject_templates import RejectTemplateConflict, RejectTemplateError, save_templates
 from foms.core.auth import log_access, login_required, role_required
 from foms.core.db import get_db
@@ -53,7 +53,7 @@ def naver_ingest_save_reject_templates():
     except Exception as exc:  # noqa: BLE001 — 어떤 까닭으로 실패했든 누른 사람에게 알린다
         db.rollback()
         logger.warning("[NAVER] 거부 상용구 저장 실패: %s", exc, exc_info=True)
-        return jsonify({"success": False, "data": None, "error": _failure_reason(exc)}), 400
+        return jsonify({"success": False, "data": None, "error": failure_reason(exc)}), 400
 
     log_access(
         f"네이버 반품 거부 상용구 저장 ({len(result['templates'])}개)",

@@ -20,7 +20,7 @@ from foms.areas.naver.service.constants import (
     OWNER_USERNAME as _OWNER_USERNAME,
 )
 from foms.areas.naver.service.detail import COLLECTIBLE_STATUS, unwrap_detail
-from foms.areas.naver.service.household_facts import _snapshot_keys
+from foms.areas.naver.service.household_facts import snapshot_keys
 from foms.areas.naver.service.link_mirror import claim_mirror_values
 from foms.areas.naver.service.order_fields import group_key_text
 from models import ExternalOrderLink
@@ -88,13 +88,13 @@ def existing_external_ids(session: Session, external_ids: list[str]) -> set[str]
     return collected_external_ids(session, external_ids, channel=CHANNEL)
 
 
-def _record_pending(session: Session, *, external_id: str, detail: dict, reason: str) -> None:
+def record_pending(session: Session, *, external_id: str, detail: dict, reason: str) -> None:
     """매핑 실패 건을 주문 없이 보류 링크로 남긴다(원본 보존)."""
-    session.add(_new_link(external_id, detail, sync_status="PENDING_REVIEW", failure_reason=reason[:2000]))
+    session.add(new_link(external_id, detail, sync_status="PENDING_REVIEW", failure_reason=reason[:2000]))
     session.flush()
 
 
-def _new_link(external_id: str, detail: dict, **own: Any) -> ExternalOrderLink:
+def new_link(external_id: str, detail: dict, **own: Any) -> ExternalOrderLink:
     """상세 1건을 담을 연결 줄을 만든다(세션에는 넣지 않는다).
 
     원본과 함께, 목록 · 집 묶기 · 안 붙은 집 찾기 · 클레임 판정이 원본을 펼치지 않고 읽을 값을
@@ -157,7 +157,7 @@ def _match_key_values(detail: dict) -> dict[str, Optional[str]]:
     empty = {"recipient_name": None, "recipient_phone_digits": None,
              "orderer_phone_digits": None}
     try:
-        keys = _snapshot_keys(detail)
+        keys = snapshot_keys(detail)
     except (ValueError, TypeError, AttributeError, KeyError) as exc:
         logger.warning("[NAVER] 매칭 축 사본 추출 실패(무시): %s", exc)
         return empty
@@ -201,7 +201,7 @@ def _safe_unwrap(detail: dict) -> tuple[dict, dict, dict]:
 UNKNOWN_STATUS = "UNKNOWN"
 
 
-def _feed_status_map(changed: list[dict]) -> dict[str, str]:
+def feed_status_map(changed: list[dict]) -> dict[str, str]:
     """변경 이벤트 목록을 ``{상품주문번호: 대표 상태}`` 로 접는다.
 
     같은 상품주문에 이벤트가 여러 개 실려 오면 ``PAYED`` 를 우선한다 — 결제완료 이벤트가
@@ -226,7 +226,7 @@ def _feed_status_map(changed: list[dict]) -> dict[str, str]:
     return folded
 
 
-def _partition_feed(
+def partition_feed(
     folded: dict[str, str], known: set[str], *, collect_all: bool,
 ) -> tuple[list[str], set[str], dict[str, int]]:
     """변경 피드를 후보/조용한 후보/버린 것으로 가른다.
@@ -243,7 +243,7 @@ def _partition_feed(
       대신 상태별로 세어 남긴다 — 무음으로 버리면 사후 규명이 불가능하다.
 
     Args:
-        folded: :func:`_feed_status_map` 결과.
+        folded: :func:`feed_status_map` 결과.
         known: 이미 링크가 있는 상품주문번호 집합.
         collect_all: True 면 상태로 거르지 않는다(과거 구간 소급 수집).
 

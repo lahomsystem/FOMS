@@ -11,7 +11,7 @@ from foms.areas.naver_desk.schemas.labels import HISTORY_FIND_MAX
 from models import ExternalOrderLink, Order, OrderAssignment, OrderFreelancerLink
 
 
-def _history_find_term(raw: Optional[str]) -> str:
+def history_find_term(raw: Optional[str]) -> str:
     """찾는 말의 앞뒤 빈칸을 떼고 :data:`HISTORY_FIND_MAX` 글자까지만 남긴다. 없으면 빈 글자다."""
     return (raw or "").strip()[:HISTORY_FIND_MAX]
 
@@ -24,7 +24,7 @@ def _history_find_clause(term: str) -> Optional[ColumnElement]:
     사람의 전화, 우리 주문번호도 본다. 제품 이름은 원본에만 있어 찾지 못한다.
 
     Args:
-        term: :func:`_history_find_term` 이 다듬은 말.
+        term: :func:`history_find_term` 이 다듬은 말.
 
     Returns:
         거르는 조건. 찾는 말이 없으면 ``None``.
@@ -70,7 +70,7 @@ def _history_mine_clause(user_id: int, *, is_freelancer: bool) -> ColumnElement[
     return ExternalOrderLink.order_id.in_(mine)  # perf-ok: order_assignments 소형 표
 
 
-def _apply_history_scope(query: Any, *, find: str = "",
+def apply_history_scope(query: Any, *, find: str = "",
                          mine_user_id: Optional[int] = None,
                          mine_is_freelancer: bool = False) -> Any:
     """찾는 말과 내 것만 보기를 조회에 건다. 목록과 단추 숫자가 모두 이 함수를 거쳐야 서로 맞는다.

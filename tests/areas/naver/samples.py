@@ -25,8 +25,8 @@ def snapshot(state: str | None, order_no: str, item_no: str, *, kind: str = "CAN
     product_order: dict[str, Any] = {
         "productOrderId": item_no, "productName": "보기 붙박이장", "productOrderStatus": "PAYED",
         "totalPaymentAmount": amount,
-        "shippingAddress": {"name": "김보기", "tel1": phone, "baseAddress": "서울시 강남구 테헤란로 152"}}
-    raw = {"order": {"orderId": order_no, "ordererName": "김보기", "ordererTel": phone},
+        "shippingAddress": {"name": "홍길동", "tel1": phone, "baseAddress": "서울시 강남구 테헤란로 152"}}
+    raw = {"order": {"orderId": order_no, "ordererName": "홍길동", "ordererTel": phone},
                 "productOrder": product_order}
     if state:
         product_order.update(claimType=kind, claimStatus=state)
@@ -56,7 +56,7 @@ def link(owner: Order | None, order_no: str, item: int, state: str | None = None
 def order(status: str = "RECEIVED", *, phone: str = PHONES[0], data: Any = None, trashed: bool = False,
            amount: int = 500000) -> Order:
     """우리 주문 하나."""
-    made = Order(received_date="2026-09-01", customer_name="김보기", phone=phone, erp_phone_digits=phone,
+    made = Order(received_date="2026-09-01", customer_name="홍길동", phone=phone, erp_phone_digits=phone,
                   address="서울시 강남구 테헤란로 152", product="붙박이장", status=status, payment_amount=amount,
                   created_at=days_ago(5), structured_data=data)
     if trashed:

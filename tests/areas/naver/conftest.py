@@ -28,6 +28,18 @@ def _no_real_network(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.fixture
+def new_pages(monkeypatch: pytest.MonkeyPatch) -> None:
+    """옛 주소 함수도 새 템플릿을 그리게 한다. 두 템플릿이 같은지는 ``test_twin_u1.py`` 가 따로 견준다."""
+    from flask import render_template
+
+    from foms.web.admin import naver_ingest
+    from tests.areas.naver.shop import PAGES
+
+    new_of = {old: new for new, old in PAGES.items()}
+    monkeypatch.setattr(naver_ingest, "render_template", lambda name, **values: render_template(new_of[name], **values))
+
+
+@pytest.fixture
 def twin(app) -> Twin:
     """SQLite 에서 견준다. 자료는 ``db_session`` 에 심는다."""
     from db import db_session

@@ -284,13 +284,13 @@ def iter_time_windows(start: datetime, end: datetime,
         cursor = chunk_end
 
 
-def _format_ts(value: datetime) -> str:
+def format_ts(value: datetime) -> str:
     """API가 받는 밀리초 정밀도 ISO-8601(타임존 포함) 문자열로 만든다."""
     aware = value if value.tzinfo else value.replace(tzinfo=KST)
     return aware.astimezone(KST).isoformat(timespec="milliseconds")
 
 
-def _header_text(response: Any, name: str) -> Optional[str]:
+def header_text(response: Any, name: str) -> Optional[str]:
     """응답 헤더 하나를 문자열로 읽는다 — 없으면 ``None``.
 
     대소문자를 가리지 않는다. ``requests`` 의 헤더는 대소문자 무시 매핑이지만 주입 전송
@@ -323,7 +323,7 @@ def _header_in_any_case(headers: Any, name: str) -> Any:
     return next((value for key, value in items() if str(key).lower() == lowered), None)
 
 
-def _header_int(response: Any, name: str) -> Optional[int]:
+def header_int(response: Any, name: str) -> Optional[int]:
     """응답 헤더 하나를 정수로 읽는다 — 없거나 숫자가 아니면 ``None``.
 
     Args:
@@ -333,7 +333,7 @@ def _header_int(response: Any, name: str) -> Optional[int]:
     Returns:
         정수 값 또는 ``None``.
     """
-    value = _header_text(response, name)
+    value = header_text(response, name)
     if value is None:
         return None
     try:

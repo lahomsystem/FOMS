@@ -17,8 +17,8 @@ from foms.areas.naver.service.repay_marks import (
     PARTIAL_LIST_LIMIT,
     PARTIAL_PENDING_PHASES,
     REPAY_EXPECTED_BLOCK_TEXT,
-    _claim_of,
-    _ghost_snapshot_projection,
+    claim_of,
+    ghost_snapshot_projection,
     read_repay_expected,
     read_repay_settled,
     stage_label,
@@ -28,7 +28,7 @@ from foms.services.orders.measure_progress import judge_measure_progress
 from models import ExternalOrderLink, Order
 
 
-def _new_bucket() -> dict[str, Any]:
+def new_bucket() -> dict[str, Any]:
     """연결 줄을 접어 담을 빈 그릇."""
     return {
         "link_count": 0, "canceled": 0, "amount_total": 0,
@@ -40,14 +40,14 @@ def _new_bucket() -> dict[str, Any]:
     }
 
 
-def _fold_link(bucket: dict[str, Any], *, snapshot: Any, order_no: Any,
+def fold_link(bucket: dict[str, Any], *, snapshot: Any, order_no: Any,
                link_id: Any) -> tuple[str, str, str]:
     """연결 줄 하나를 그릇에 더한다. 무엇을 취소로 세는지는 여기서만 정한다.
 
     목록과 상세 화면이 셈법을 따로 가지면 같은 주문을 다르게 판정한다.
 
     Args:
-        bucket: :func:`_new_bucket` 이 만든 그릇. 그 자리에서 고친다.
+        bucket: :func:`new_bucket` 이 만든 그릇. 그 자리에서 고친다.
         snapshot: 네이버 원본.
         order_no: 네이버 주문번호.
         link_id: 연결 줄 번호.
@@ -58,7 +58,7 @@ def _fold_link(bucket: dict[str, Any], *, snapshot: Any, order_no: Any,
     bucket["link_count"] += 1
     if bucket["lead_link_id"] is None:
         bucket["lead_link_id"] = int(link_id)
-    claim, phase, kind = _claim_of(snapshot)
+    claim, phase, kind = claim_of(snapshot)
     if phase in GHOST_CLAIM_PHASES and kind in GHOST_CLAIM_KINDS:
         bucket["canceled"] += 1
         bucket["claim_labels"].add(claim)
@@ -104,7 +104,7 @@ def _discard_block(*, whole: bool, claim_phase: str, repay_expected: bool) -> st
     return REPAY_EXPECTED_BLOCK_TEXT if repay_expected else ""
 
 
-def _discard_verdict(bucket: dict[str, Any], status: str, *,
+def discard_verdict(bucket: dict[str, Any], status: str, *,
                      repay_expected: bool = False) -> dict[str, Any]:
     """접은 연결 줄과 진행 단계로 휴지통에 보내도 되는지 가린다.
 
@@ -112,7 +112,7 @@ def _discard_verdict(bucket: dict[str, Any], status: str, *,
     접수를 지난 주문은 관리자가 왜 접는지 적어야 한다(실측 방문 같은 이력).
 
     Args:
-        bucket: :func:`_fold_link` 로 접은 그릇.
+        bucket: :func:`fold_link` 로 접은 그릇.
         status: 주문의 진행 단계.
         repay_expected: 사람이 '재결제 예정'을 켰는가. 켰으면 잠근다.
     """
@@ -177,7 +177,7 @@ def _ghost_row(order: Order, bucket: dict[str, Any], repay: dict[str, Any] | Non
         # 보여 주기만 한다. 휴지통 판정은 이 값을 보지 않는다.
         "measure": judge_measure_progress(order),
         "repay_expected": repay,
-        **_discard_verdict(bucket, status, repay_expected=bool(repay)),
+        **discard_verdict(bucket, status, repay_expected=bool(repay)),
     }
 
 
@@ -193,8 +193,8 @@ def find_ghost_orders(session, *, limit: int = GHOST_LIST_LIMIT) -> dict[str, An
     """
     buckets: dict[int, dict[str, Any]] = {}
     for order_id, snapshot, order_no, link_id in _mirror_link_rows(session):
-        bucket = buckets.setdefault(order_id, _new_bucket())
-        _fold_link(bucket, snapshot=snapshot, order_no=order_no, link_id=link_id)
+        bucket = buckets.setdefault(order_id, new_bucket())
+        fold_link(bucket, snapshot=snapshot, order_no=order_no, link_id=link_id)
     ghost_ids = [order_id for order_id, bucket in buckets.items()
                  if bucket["link_count"] and bucket["canceled"] == bucket["link_count"]]
 
@@ -234,7 +234,7 @@ def _mirror_link_rows(session) -> list[tuple]:
             int(link_id): snapshot
             for link_id, snapshot in session.query(
                 ExternalOrderLink.id,
-                _ghost_snapshot_projection(session).label("raw_snapshot"))
+                ghost_snapshot_projection(session).label("raw_snapshot"))
             .filter(ExternalOrderLink.id.in_(stale_ids))  # perf-ok: 아직 옮겨 적지 않은 줄만
             .all()
         }
@@ -264,7 +264,7 @@ def _partial_of(households: list[dict[str, Any]]) -> dict[str, Any] | None:
 def _partial_row(order: Order, found: dict[str, Any]) -> dict[str, Any]:
     """일부만 취소된 주문 한 줄."""
     lead = found["lead"]
-    verdict = _discard_verdict(lead, str(order.status or ""))
+    verdict = discard_verdict(lead, str(order.status or ""))
     return {
         "order_id": int(order.id),
         "customer_name": order.customer_name or "",
@@ -305,8 +305,8 @@ def find_partial_claim_orders(session, *,
     for order_id, snapshot, order_no, link_id in _mirror_link_rows(session):
         by_no = households.setdefault(order_id, {})
         key = str(order_no or "").strip() or f"link:{int(link_id)}"
-        bucket = by_no.setdefault(key, _new_bucket())
-        _fold_link(bucket, snapshot=snapshot, order_no=order_no, link_id=link_id)
+        bucket = by_no.setdefault(key, new_bucket())
+        fold_link(bucket, snapshot=snapshot, order_no=order_no, link_id=link_id)
 
     picked = {order_id: found for order_id, by_no in households.items()
               if (found := _partial_of(list(by_no.values())))}

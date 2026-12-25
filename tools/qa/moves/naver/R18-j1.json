@@ -15,17 +15,17 @@
     "foms/services/integrations/naver_commerce/order_candidates.py:SCORE_NAME_ONLY",
     "foms/services/integrations/naver_commerce/order_candidates.py:SCORE_ADDRESS_ONLY",
     "foms/services/integrations/naver_commerce/order_candidates.py:NAME_SCAN_CAP",
-    "foms/services/integrations/naver_commerce/order_candidates.py:_name_match_key",
-    "foms/services/integrations/naver_commerce/order_candidates.py:_snapshot_keys",
+    "foms/services/integrations/naver_commerce/order_candidates.py:_name_match_key as name_match_key",
+    "foms/services/integrations/naver_commerce/order_candidates.py:_snapshot_keys as snapshot_keys",
     "foms/services/integrations/naver_commerce/order_candidates.py:household_facts",
     "foms/services/integrations/naver_commerce/order_candidates.py:_merge_read_at",
-    "foms/services/integrations/naver_commerce/order_candidates.py:_return_pending",
-    "foms/services/integrations/naver_commerce/order_candidates.py:_approve_group_key",
-    "foms/services/integrations/naver_commerce/order_candidates.py:_add_approve_group",
+    "foms/services/integrations/naver_commerce/order_candidates.py:_return_pending as return_is_going",
+    "foms/services/integrations/naver_commerce/order_candidates.py:_approve_group_key as approve_group_key",
+    "foms/services/integrations/naver_commerce/order_candidates.py:_add_approve_group as add_approve_group",
     "foms/services/integrations/naver_commerce/order_candidates.py:_approve_amount",
-    "foms/services/integrations/naver_commerce/order_candidates.py:_approve_groups_view",
-    "foms/services/integrations/naver_commerce/order_candidates.py:_add_alive_row",
-    "foms/services/integrations/naver_commerce/order_candidates.py:_claim_facts"
+    "foms/services/integrations/naver_commerce/order_candidates.py:_approve_groups_view as approve_groups_view",
+    "foms/services/integrations/naver_commerce/order_candidates.py:_add_alive_row as add_alive_row",
+    "foms/services/integrations/naver_commerce/order_candidates.py:_claim_facts as claim_facts"
    ]
   },
   "foms/areas/naver/service/claim_aggregate.py": {
@@ -44,7 +44,7 @@
    "about": "주문에 붙은 네이버 원본의 사실과 정리할 것을 모은다.",
    "from": [
     "foms/services/integrations/naver_commerce/order_candidates.py:_dispatch_facts",
-    "foms/services/integrations/naver_commerce/order_candidates.py:_naver_facts",
+    "foms/services/integrations/naver_commerce/order_candidates.py:_naver_facts as naver_facts",
     "foms/services/integrations/naver_commerce/order_candidates.py:origin_facts",
     "foms/services/integrations/naver_commerce/order_candidates.py:pending_origin_cleanup"
    ]

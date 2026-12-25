@@ -9,11 +9,11 @@ from typing import Any, Optional
 from sqlalchemy.orm import Session
 
 from foms.areas.naver.service.claim_calls import drop_stale, said, send_each
-from foms.areas.naver.service.claim_guard import _mark_failures
+from foms.areas.naver.service.claim_guard import mark_failures
 from foms.areas.naver.service.claim_phase import extract_claim, extract_claim_holdback
-from foms.areas.naver.service.claim_state import _return_state, _write_return_state
+from foms.areas.naver.service.claim_state import return_state, write_return_state
 from foms.areas.naver.service.detail import extract_external_id
-from foms.areas.naver.service.household import _links_of_group, dispatch_call_order
+from foms.areas.naver.service.household import group_links, dispatch_call_order
 from foms.areas.naver.service.link_state import FulfillmentError
 from foms.services.datetime_kst import now_utc_naive
 from models import ExternalOrderLink
@@ -26,7 +26,7 @@ BUYER_CLAIM_SUPERSEDES: tuple[str, ...] = ("CANCEL_REQUEST", "CANCEL_REQUESTED",
                                            "CANCELING", "CANCEL_DONE")
 
 
-def _buyer_claim_superseded(client: Any, failures: dict[str, str]) -> dict[str, str]:
+def buyer_claim_superseded(client: Any, failures: dict[str, str]) -> dict[str, str]:
     """취소에 실패한 상품주문 가운데 고객이 먼저 취소를 요청해 둔 것을 가려낸다.
 
     이런 건은 실패가 아니라 취소 요청을 승인하면 끝난다. 지금 상태를 읽지 못하면 실패로 남겨 사람이 보게 한다.
@@ -81,7 +81,7 @@ def fresh_claim_statuses(client: Any, pids: list[str]) -> tuple[dict[str, str], 
     return out, ""
 
 
-def _stale_scope_guard(client: Any, by_id: dict[str, ExternalOrderLink],
+def stale_scope_guard(client: Any, by_id: dict[str, ExternalOrderLink],
                        allowed: tuple[str, ...], *, what: str) -> dict[str, str]:
     """지금 상태를 다시 읽어 보내면 안 되는 줄을 가려낸다. 부른 쪽은 이를 실패로 알려야 한다.
 
@@ -145,7 +145,7 @@ def is_return_rejectable(link: ExternalOrderLink) -> bool:
         return False
     if extract_claim_holdback(snapshot).get("holdback_status"):
         return False
-    state = _return_state(link)
+    state = return_state(link)
     return not (state.get("rejected_at") or state.get("approved_at"))
 
 
@@ -170,23 +170,23 @@ def reject_return(session: Session, client: Any, *, link_id: int, reason: str,
     if not text:
         raise FulfillmentError("거부 사유 문장을 입력하세요 — 구매자에게 그대로 전달됩니다.")
     # 네이버 문서에 거부하는 차례는 없다. 요청을 되돌리는 일이라 발송처리처럼 본품부터 보낸다.
-    todo = dispatch_call_order([row for row in _links_of_group(session, link_id) if is_return_rejectable(row)])
+    todo = dispatch_call_order([row for row in group_links(session, link_id) if is_return_rejectable(row)])
     if not todo:
         raise FulfillmentError(
             "거부할 반품 요청이 없습니다 — 이미 처리됐거나, 네이버가 보류를 걸어 둔 "
             "건입니다(보류는 판매자센터에서 처리하세요).")
 
     by_id = {str(row.external_id): row for row in todo}
-    stale = _stale_scope_guard(client, by_id, RETURN_REJECTABLE_STATUSES, what="반품 거부")
+    stale = stale_scope_guard(client, by_id, RETURN_REJECTABLE_STATUSES, what="반품 거부")
     by_id = drop_stale(session, by_id, stale, action="return-reject", stamp=stamp)
     ok_ids, refused = send_each(by_id, lambda pid: client.reject_return_product_order(pid, reason=text),
                                 what="반품 거부", link_id=link_id)
     failures = {**stale, **refused}
     for pid in ok_ids:
         # 분쟁이 나면 무엇을 보냈는지 확인해야 하므로 문장을 그대로 남긴다.
-        _write_return_state(by_id[pid], {"rejected_at": stamp.isoformat(), "rejected_by": actor_user_id,
+        write_return_state(by_id[pid], {"rejected_at": stamp.isoformat(), "rejected_by": actor_user_id,
                                          "reject_reason": text})
-    _mark_failures(by_id, failures, action="return-reject", stamp=stamp)
+    mark_failures(by_id, failures, action="return-reject", stamp=stamp)
     session.flush()
     if failures:
         raise FulfillmentError(f"반품 거부가 실패했습니다 — {said(failures)}")

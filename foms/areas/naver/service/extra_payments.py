@@ -111,7 +111,7 @@ def _apply_extra_payments(order: Order, links: list[ExternalOrderLink], *, relat
     return added
 
 
-def _stamp_link_marker(order: Optional[Order]) -> bool:
+def stamp_link_marker(order: Optional[Order]) -> bool:
     """주문에 네이버 결제가 붙어 있다는 표시를 켠다. 이 표시가 있어야 주문 화면에 네이버 창이 나온다.
 
     주문이 어디서 들어왔는지를 뜻하는 ``source`` 는 건드리지 않는다. 직접 등록한 주문이 네이버에서
@@ -194,7 +194,7 @@ def _external_ids(links: list[ExternalOrderLink]) -> str:
     return ",".join(sorted(str(row.external_id) for row in links))
 
 
-def _record_extra_payments(session: Session, *, order_id: int,
+def record_extra_payments(session: Session, *, order_id: int,
                            links: list[ExternalOrderLink], relation: str,
                            actor_user_id: Optional[int], now: datetime,
                            stamp_base: bool = False) -> int:
@@ -218,7 +218,7 @@ def _record_extra_payments(session: Session, *, order_id: int,
     )
 
 
-def _erase_extra_payments(session: Session, *, order_id: Optional[int],
+def erase_extra_payments(session: Session, *, order_id: Optional[int],
                           links: list[ExternalOrderLink],
                           actor_user_id: Optional[int]) -> int:
     """붙일 때 적은 결제를 지우고 변경 기록을 남긴다. commit 은 부른 쪽이 한다.

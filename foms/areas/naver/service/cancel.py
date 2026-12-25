@@ -8,19 +8,19 @@ from typing import Any, NoReturn, Optional
 
 from sqlalchemy.orm import Session
 
-from foms.areas.naver.service.claim_guard import _claim_guard, _mark_failures, _split_result
-from foms.areas.naver.service.claim_plan import _normalize_product_order_ids, plan_claim_scope
+from foms.areas.naver.service.claim_guard import claim_guard, mark_failures, split_result
+from foms.areas.naver.service.claim_plan import clean_product_order_ids, plan_claim_scope
 from foms.areas.naver.service.claim_reasons import CANCEL_REASONS, CANCEL_SCOPE_HOUSEHOLD, CANCEL_SCOPE_PARTIAL
-from foms.areas.naver.service.claim_state import _mark_return_failures, addon_return_gap, cancel_sendable
-from foms.areas.naver.service.household import _links_of_group, household_exchange_in_flight
+from foms.areas.naver.service.claim_state import mark_return_failures, addon_return_gap, cancel_sendable
+from foms.areas.naver.service.household import group_links, household_exchange_in_flight
 from foms.areas.naver.service.link_state import (
     FulfillmentError,
-    _naver_dispatched_at,
-    _state,
-    _write_cancel_axis_state,
-    _write_state,
+    naver_dispatched_at,
+    triage_of,
+    write_cancel_axis_state,
+    write_link_state,
 )
-from foms.areas.naver.service.return_reject import _buyer_claim_superseded
+from foms.areas.naver.service.return_reject import buyer_claim_superseded
 from foms.services.datetime_kst import now_utc_naive
 from models import ExternalOrderLink
 
@@ -31,7 +31,7 @@ CANCEL_BLOCKED_TEXT = ("이미 취소·반품·교환이 걸린 상품주문입�
                        "판매자센터에서 상태를 확인하세요.")
 
 #: 교환이 진행 중인 집에 취소 · 반품을 보내지 않을 때의 까닭.
-_EXCHANGE_REFUSAL_TEXT = {
+EXCHANGE_REFUSAL_TEXT = {
     "cancel": ("같은 주문에 진행 중인 교환이 있습니다 — 취소를 보내지 않았습니다. "
                "판매자센터에서 처리하세요."),
     "return": ("같은 주문에 진행 중인 교환이 있습니다 — 반품 접수를 보내지 "
@@ -67,10 +67,10 @@ def cancel_order(session: Session, client: Any, *, link_id: int, reason: str,
     if code not in CANCEL_REASONS:
         raise FulfillmentError(f"취소 사유 코드가 올바르지 않습니다 ({reason}).")
 
-    links = _links_of_group(session, link_id)
+    links = group_links(session, link_id)
     partial = product_order_ids is not None
     scope_name = CANCEL_SCOPE_PARTIAL if partial else CANCEL_SCOPE_HOUSEHOLD
-    plan = _claim_plan_or_refuse(links, action="cancel", product_order_ids=product_order_ids)
+    plan = claim_plan_or_refuse(links, action="cancel", product_order_ids=product_order_ids)
     todo, held = _cancel_scope(session, links, plan=plan, partial=partial, stamp=stamp)
     done: list[str] = []
     if todo:
@@ -86,13 +86,13 @@ def cancel_order(session: Session, client: Any, *, link_id: int, reason: str,
             "scope": scope_name, "auto_added": plan["auto_added"]}
 
 
-def _plan_rows(links: list[ExternalOrderLink], ids: list[str]) -> list[ExternalOrderLink]:
+def plan_rows(links: list[ExternalOrderLink], ids: list[str]) -> list[ExternalOrderLink]:
     """상품주문번호 목록을 연결 줄로 바꾼다. 네이버를 부르는 차례이므로 ``ids`` 의 차례를 지킨다."""
     by_id = {str(row.external_id): row for row in links}
     return [by_id[pid] for pid in ids if pid in by_id]
 
 
-def _refuse_rows(session: Session, rows: list[ExternalOrderLink], reason: str, *,
+def refuse_rows(session: Session, rows: list[ExternalOrderLink], reason: str, *,
                  action: str, stamp: datetime, return_axis: bool = False) -> NoReturn:
     """줄마다 까닭을 적고 :class:`FulfillmentError` 를 낸다. 네이버를 부르기 전에 거절할 때 쓴다.
 
@@ -111,14 +111,14 @@ def _refuse_rows(session: Session, rows: list[ExternalOrderLink], reason: str, *
     """
     by_id = {str(row.external_id): row for row in rows}
     failures = {pid: reason for pid in by_id}
-    _mark_failures(by_id, failures, action=action, stamp=stamp)
+    mark_failures(by_id, failures, action=action, stamp=stamp)
     if return_axis:
-        _mark_return_failures(by_id, failures, stamp=stamp)
+        mark_return_failures(by_id, failures, stamp=stamp)
     session.flush()
     raise FulfillmentError(reason)
 
 
-def _claim_plan_or_refuse(links: list[ExternalOrderLink], *, action: str,
+def claim_plan_or_refuse(links: list[ExternalOrderLink], *, action: str,
                           product_order_ids: Optional[list[str]]) -> dict[str, Any]:
     """보낼 대상을 정한다. 고른 것이 없거나 이 집에 없는 번호가 섞였으면 줄에 아무것도 적지 않고 거절한다.
 
@@ -133,7 +133,7 @@ def _claim_plan_or_refuse(links: list[ExternalOrderLink], *, action: str,
     Raises:
         FulfillmentError: 고른 것이 없거나 이 집에 없는 번호가 섞였을 때.
     """
-    if product_order_ids is not None and not _normalize_product_order_ids(product_order_ids):
+    if product_order_ids is not None and not clean_product_order_ids(product_order_ids):
         raise FulfillmentError("대상 상품주문을 고르세요.")
     plan = plan_claim_scope(links, action=action, product_order_ids=product_order_ids)
     if plan["unknown"]:
@@ -151,26 +151,26 @@ def _cancel_scope(session: Session, links: list[ExternalOrderLink], *, plan: dic
     Returns:
         ``(보낼 줄, {뺀 상품주문번호: 까닭})``. 보낼 줄은 네이버를 부를 차례대로다.
     """
-    todo = _plan_rows(links, plan["todo"])
+    todo = plan_rows(links, plan["todo"])
     if partial:
-        blocked = _plan_rows(links, [row["external_id"] for row in plan["blocked"]])
+        blocked = plan_rows(links, [row["external_id"] for row in plan["blocked"]])
     else:
         _refuse_dispatched_for_cancel(session, links, stamp=stamp)
         blocked = [row for row in links
-                   if not _state(row).get("canceled_at") and not cancel_sendable(row)]
+                   if not triage_of(row).get("canceled_at") and not cancel_sendable(row)]
     if household_exchange_in_flight(links):
-        _refuse_rows(session, todo + blocked, _EXCHANGE_REFUSAL_TEXT["cancel"],
+        refuse_rows(session, todo + blocked, EXCHANGE_REFUSAL_TEXT["cancel"],
                      action="cancel", stamp=stamp)
     if blocked and (partial or not todo):
-        _refuse_rows(session, blocked, plan["message"] if partial else CANCEL_BLOCKED_TEXT,
+        refuse_rows(session, blocked, plan["message"] if partial else CANCEL_BLOCKED_TEXT,
                      action="cancel", stamp=stamp)
     held = {str(row.external_id): CANCEL_BLOCKED_TEXT for row in blocked}
-    _mark_failures({str(row.external_id): row for row in blocked}, held, action="cancel", stamp=stamp)
+    mark_failures({str(row.external_id): row for row in blocked}, held, action="cancel", stamp=stamp)
     session.flush()
     if todo:
         _refuse_missing_addons(session, links, todo, stamp=stamp)
         # 보낼 줄만 본다. 집 전체를 보면 이미 취소가 끝난 형제 때문에 남은 상품주문도 취소하지 못한다.
-        _claim_guard(session, links, action="cancel", stamp=stamp, scope=todo)
+        claim_guard(session, links, action="cancel", stamp=stamp, scope=todo)
     return todo, held
 
 
@@ -181,9 +181,9 @@ def _refuse_dispatched_for_cancel(session: Session, links: list[ExternalOrderLin
     판매자센터에서 직접 보낸 집은 우리 기록에 없으므로 네이버의 발송 시각도 함께 본다. 까닭은 발송한 줄에만 적는다.
     """
     dispatched = [row for row in links
-                  if _state(row).get("dispatched_at") or _naver_dispatched_at(row)]
+                  if triage_of(row).get("dispatched_at") or naver_dispatched_at(row)]
     if dispatched:
-        _refuse_rows(session, dispatched,
+        refuse_rows(session, dispatched,
                      "이미 발송처리한 주문입니다 — 취소가 아니라 반품으로 처리해야 합니다"
                      "(판매자센터).", action="cancel", stamp=stamp)
 
@@ -197,7 +197,7 @@ def _refuse_missing_addons(session: Session, links: list[ExternalOrderLink],
     gap = addon_return_gap(links, todo)
     if gap:
         gap_ids = ", ".join(str(row.external_id) for row in gap)
-        _refuse_rows(session, todo,
+        refuse_rows(session, todo,
                      f"함께 취소해야 하는 추가구성상품 {len(gap)}건이 대상에서 빠졌습니다({gap_ids}) "
                      "— 네이버는 본상품보다 그 추가구성상품을 먼저 처리하라고 요구합니다. "
                      "취소를 보내지 않았습니다. 판매자센터에서 처리하세요.",
@@ -217,7 +217,7 @@ def _send(client: Any, todo: list[ExternalOrderLink], *, link_id: int, reason: s
             logger.warning("[NAVER] 취소 실패 link=%s po=%s: %s", link_id, pid, exc)
             failures[pid] = str(exc)[:500]
             continue
-        succeeded, failed = _split_result(response, [pid])
+        succeeded, failed = split_result(response, [pid])
         failures.update(failed)
         done.extend(succeeded)
     return done, failures
@@ -233,17 +233,17 @@ def _record(session: Session, client: Any, todo: list[ExternalOrderLink], done: 
     """
     by_id = {str(row.external_id): row for row in todo}
     for pid in done:
-        _write_state(by_id[pid], {**sent, "last_error": "", "last_error_at": "", "last_error_action": ""})
-    superseded = _buyer_claim_superseded(client, failures)
+        write_link_state(by_id[pid], {**sent, "last_error": "", "last_error_at": "", "last_error_action": ""})
+    superseded = buyer_claim_superseded(client, failures)
     for pid, status in superseded.items():
-        _write_cancel_axis_state(by_id[pid], {
+        write_cancel_axis_state(by_id[pid], {
             "superseded_at": stamp.isoformat(),
             "superseded_status": status,
             "superseded_note": failures[pid][:500],
             "superseded_our_reason": sent["cancel_reason"],
         })
     left = {pid: why for pid, why in failures.items() if pid not in superseded}
-    _mark_failures(by_id, left, action="cancel", stamp=stamp)
+    mark_failures(by_id, left, action="cancel", stamp=stamp)
     session.flush()
     if superseded:
         logger.info("[NAVER] 취소 호출이 고객 클레임에 밀렸다 link=%s 건수=%d (승인이 남았다)",

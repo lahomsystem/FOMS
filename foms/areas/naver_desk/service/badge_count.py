@@ -9,8 +9,8 @@ from typing import Any
 from sqlalchemy.exc import SQLAlchemyError
 
 from foms.areas.naver.service.constants import CHANNEL
-from foms.areas.naver_desk.service.rows import _actionable_count
-from foms.areas.naver_desk.service.work_groups import _work_groups
+from foms.areas.naver_desk.service.rows import actionable_count
+from foms.areas.naver_desk.service.work_groups import work_groups
 from foms.core.cache import cache_name, get_dashboard_redis
 from foms.core.memo import once_per_request
 from foms.core.threads import Lock
@@ -41,8 +41,8 @@ def _workbench_group_count(db: Any) -> int:
     작업대 화면이 같은 요청에서 이미 센 수를 남겼으면 그 수를 쓴다.
     """
     def count() -> int:
-        groups, _truncated = _work_groups(db, display=False)
-        return _actionable_count(groups)
+        groups, _truncated = work_groups(db, display=False)
+        return actionable_count(groups)
 
     return once_per_request("naver_desk.actionable_count", count)
 

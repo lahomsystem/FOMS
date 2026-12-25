@@ -137,7 +137,7 @@ def _page(twin: Any, user_id: int, query: str) -> str:
 @pytest.mark.parametrize(("query", "opened"), [
     ("", None), ("?f=claim", "끝난 집"), ("?s=due", None), ("?link_id={끝난 집}", "끝난 집"), ("?link_id=999999", None),
     ("?f=claim&link_id={처음 온 집}", "처음 온 집"), ("?tab=all", None)])
-def test_작업대_화면_전체가_똑같다(twin, cold_badges, role, query, opened):
+def test_작업대_화면_전체가_똑같다(twin, new_pages, cold_badges, role, query, opened):
     user_id = _viewer(role)
     made = {"처음 온 집": link(None, "N-1", 1), "받은 집": link(None, "N-2", 1, "RETURN_REQUEST", kind="RETURN"),
             "끝난 집": link(order("MEASURE"), "N-3", 1, "CANCEL_DONE"), "실패한 집": link(None, "N-4", 1)}
@@ -151,7 +151,7 @@ def test_작업대_화면_전체가_똑같다(twin, cold_badges, role, query, op
         assert re.search(r'id="wb-pane"[^>]* data-row-link-ids="(\d+)"', page)[1] == str(ids[opened])
 
 
-def test_프리랜서에게는_전체_내역만_똑같이_보인다(twin, cold_badges):
+def test_프리랜서에게는_전체_내역만_똑같이_보인다(twin, new_pages, cold_badges):
     user_id = _viewer("STAFF")
     link(None, "N-1", 1).triage_state = {"fulfillment": {"last_error": "보내지 못했습니다"}}
     save_freelancer(db_session, user_id, {"match_name": "홍길동", "start_month": "2020-01", "tax_type": "NONE", "active": True},
@@ -192,7 +192,7 @@ def test_작업대가_센_수를_배지가_다시_세지_않는다(app, twin, co
         pytest.fail("목록을 다시 만들었다")
 
     def draw(_name: str, **_values: Any) -> str:
-        monkeypatch.setattr(badge_count, "_work_groups", fail)
+        monkeypatch.setattr(badge_count, "work_groups", fail)
         return str(badge_count._workbench_group_count(None))
 
     monkeypatch.setattr(workbench, "render_template", draw)
@@ -201,11 +201,11 @@ def test_작업대가_센_수를_배지가_다시_세지_않는다(app, twin, co
     db_session.commit()
     with app.test_request_context(f"/admin/naver-ingest/triage{query}"):
         g.current_user = None
-        assert workbench._render_workbench(db_session) == "1"
+        assert workbench.render_workbench(db_session) == "1"
     # 차례가 다르면 잘리는 집도 달라, 기본 차례로 센 수만 다음 요청의 배지에 넣어 둔다.
     assert badge_count._read_cache(badge_count._CACHE_KEY) == kept
 
 
 def test_견주는_함수가_정말_새_파일의_것이다():
     for name in ("_pane_context", "_triage_pane", "_render_workbench"):
-        assert pair(f"naver_ingest:{name}")[1] is getattr(workbench, name)
+        assert pair(f"naver_ingest:{name}")[1] .__module__ == workbench.__name__

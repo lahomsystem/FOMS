@@ -72,4 +72,4 @@ LEGACY_TAB_FILTERS = {"place": "place", "claim": "claim"}
 HISTORY_VIEW_TEAMS = ("ACCOUNTING", "SALES", "CS")
 
 #: 팀으로 전체 내역을 열 수 있는 역할. 보기만 하는 역할(VIEWER)은 어느 팀이든 열지 못한다.
-_HISTORY_TEAM_CAPABLE_ROLES = ("MANAGER", "STAFF")
+HISTORY_TEAM_CAPABLE_ROLES = ("MANAGER", "STAFF")

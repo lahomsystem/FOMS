@@ -9,7 +9,7 @@ from foms.areas.naver.service.return_reject import RETURN_REJECT_REASON_MAX
 from foms.areas.naver_act.routes.replies import answers_refusal, asked, asked_text, need_workbench
 from foms.areas.naver_act.service.claim_ask import DETAIL_MAX, reason_code, wants_approval
 from foms.areas.naver_act.service.claim_send import send_cancel, send_reject, send_return
-from foms.areas.naver_desk.service.claim_scope import _claim_scope_or_error, _link_by_id
+from foms.areas.naver_desk.service.claim_scope import claim_scope_or_error, naver_link
 from foms.core.answers import done, refused
 from foms.core.auth import login_required, role_required
 from foms.core.db import get_db
@@ -27,8 +27,8 @@ def naver_ingest_cancel(link_id: int):
     payload = asked()
     reason = reason_code(payload, CANCEL_REASONS, "취소 사유를 고르세요.")
     db = get_db()
-    link = _link_by_id(db, link_id)
-    ids, refusal = _claim_scope_or_error(db, link, link_id, payload)
+    link = naver_link(db, link_id)
+    ids, refusal = claim_scope_or_error(db, link, link_id, payload)
     if refusal is not None:
         return refusal
     return done(send_cancel(db, link, link_id=link_id, reason=reason, ids=ids,
@@ -47,8 +47,8 @@ def naver_ingest_return(link_id: int):
     payload = asked()
     reason = reason_code(payload, RETURN_REASONS, "반품 사유를 고르세요.")
     db = get_db()
-    link = _link_by_id(db, link_id)
-    ids, refusal = _claim_scope_or_error(db, link, link_id, payload)
+    link = naver_link(db, link_id)
+    ids, refusal = claim_scope_or_error(db, link, link_id, payload)
     if refusal is not None:
         return refusal
     return done(send_return(db, link, link_id=link_id, reason=reason, approve=wants_approval(payload), ids=ids,

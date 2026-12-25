@@ -13,7 +13,7 @@ from foms.areas.naver.service.order_candidates import find_order_candidates
 from foms.areas.naver.service.order_fields import build_payment_info
 from foms.areas.naver.service.repay_marks import DISCARDABLE_STATUSES
 from foms.areas.naver.service.repay_reconcile import attach_reconcile_plans
-from foms.areas.naver_desk.service.axis_views import _dispatch_view, _place_view, _return_axis_view
+from foms.areas.naver_desk.service.axis_views import dispatch_result_view, place_view, return_axis_view
 from foms.services.datetime_kst import format_datetime_kst
 from models import ExternalOrderLink, Order
 
@@ -96,9 +96,9 @@ def _progress_values(link: ExternalOrderLink, order: Optional[Order], edit_url: 
         "edit_url": edit_url,
         # ``money_back`` 은 배지를 빨갛게 할지다. 끝난 취소는 빨갛고 거부된 취소는 아니다.
         "claim": {**claim, "money_back": is_money_back_claim(claim)},
-        "dispatch": _dispatch_view(link),
-        "return_axis": _return_axis_view(link),
-        "place": _place_view(link),
+        "dispatch": dispatch_result_view(link),
+        "return_axis": return_axis_view(link),
+        "place": place_view(link),
     }
 
 

@@ -8,13 +8,13 @@ from foms.areas.naver.service.claim_state import return_sendable
 from foms.areas.naver.service.link_state import household_key
 from foms.areas.naver.service.link_summary import summarize_snapshot
 from foms.areas.naver.service.place_order import failure_action
-from foms.areas.naver.service.run_view import _dispatch_time_text
-from foms.areas.naver_desk.queries.work_links import _failed_links
+from foms.areas.naver.service.run_view import dispatch_time_text
+from foms.areas.naver_desk.queries.work_links import failed_links
 from foms.areas.naver_desk.schemas.labels import FULFILLMENT_ACTION_LABELS
 from models import ExternalOrderLink
 
 
-def _failure_rows(db) -> list[dict[str, Any]]:
+def failure_rows(db) -> list[dict[str, Any]]:
     """마지막 실행에서 실패한 집을 한 집에 한 줄씩, 최근에 받아 온 순서로 준다.
 
     실패 사유는 연결 줄의 ``triage_state['fulfillment']['last_error']`` 에 있다. 성공하면 지워진다.
@@ -22,7 +22,7 @@ def _failure_rows(db) -> list[dict[str, Any]]:
     """
     rows: list[dict[str, Any]] = []
     seen: set[str] = set()
-    for link in _failed_links(db):
+    for link in failed_links(db):
         state = (link.triage_state or {}).get("fulfillment") or {}
         reason = str(state.get("last_error") or "").strip()
         if not reason:
@@ -64,7 +64,7 @@ def _failure_row(link: ExternalOrderLink, state: dict[str, Any], reason: str) ->
         # 취소 · 반품은 사유를 다시 골라야 하므로 단추 하나로 다시 보낼 수 없다. 여기서 참이 되면
         # 취소하려던 집에 되돌릴 수 없는 발주확인이 나간다.
         "retryable": action in ("confirm", "dispatch"),
-        "at": _dispatch_time_text(state.get("last_error_at")),
+        "at": dispatch_time_text(state.get("last_error_at")),
     }
 
 
@@ -78,7 +78,7 @@ def _mark_return_sendable(db, rows: list[dict[str, Any]]) -> None:
 
     Args:
         db: DB 세션.
-        rows: :func:`_failure_rows` 가 만든 줄. 그 자리에서 고친다.
+        rows: :func:`failure_rows` 가 만든 줄. 그 자리에서 고친다.
     """
 
     for row in rows:
@@ -96,7 +96,7 @@ def _mark_return_sendable(db, rows: list[dict[str, Any]]) -> None:
     for sibling in siblings:
         if not return_sendable(sibling):
             continue
-        # 키는 :func:`_failure_rows` 와 글자까지 같아야 한다. 다르면 수가 엉뚱한 줄에 붙어 막아야 할 집을 안 막는다.
+        # 키는 :func:`failure_rows` 와 글자까지 같아야 한다. 다르면 수가 엉뚱한 줄에 붙어 막아야 할 집을 안 막는다.
         key = f"{(sibling.external_order_no or '').strip()}|{household_key(sibling)}"
         counts[key] = counts.get(key, 0) + 1
     for row in rows:

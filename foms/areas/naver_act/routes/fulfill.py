@@ -6,8 +6,8 @@ from flask import jsonify, request, session
 
 from foms.areas.naver.service.link_state import FulfillmentError
 from foms.areas.naver.service.place_order import clear_failure
-from foms.areas.naver_desk.service.claim_scope import _link_by_id
-from foms.areas.naver_desk.service.state import _fulfillment_state
+from foms.areas.naver_desk.service.claim_scope import naver_link
+from foms.areas.naver_desk.service.state import household_fulfillment
 from foms.core.auth import log_access, login_required, role_required
 from foms.core.db import get_db
 from foms.core.jobs import enqueue_naver_fulfillment
@@ -31,8 +31,8 @@ def naver_ingest_fulfillment(link_id: int):
 
     # 지금 상태는 대기열에 넣기 전에 읽는다. 넣은 뒤에 읽으면 워커가 그새 끝냈을 때 화면이 바뀐 것을 알아채지 못한다.
     db = get_db()
-    link = _link_by_id(db, link_id)
-    base_state = _fulfillment_state(db, link) if link is not None else {}
+    link = naver_link(db, link_id)
+    base_state = household_fulfillment(db, link) if link is not None else {}
     base_rev = base_state.get("rev", "")
     base_err_at = base_state.get("last_error_at", "")
     base_sync_at = base_state.get("sync_at", "")

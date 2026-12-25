@@ -9,7 +9,7 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
-from foms.areas.naver.service.claim_guard import _mark_failures, _split_result
+from foms.areas.naver.service.claim_guard import mark_failures, split_result
 from foms.areas.naver.service.link_state import FulfillmentError
 from models import ExternalOrderLink
 
@@ -38,7 +38,7 @@ def send_each(pids: Iterable[str], send: Callable[[str], Any], *, what: str,
             failures[pid] = str(exc)[:500]
             logger.error("[NAVER] %s 실패 link=%s pid=%s: %s", what, link_id, pid, exc, exc_info=True)
             continue
-        ok, refused = _split_result(response, [pid])
+        ok, refused = split_result(response, [pid])
         ok_ids.extend(ok)
         failures.update(refused)
     return ok_ids, failures
@@ -54,7 +54,7 @@ def drop_stale(session: Session, by_id: dict[str, ExternalOrderLink], stale: dic
     """그사이 상태가 바뀐 줄에 까닭을 적고, 그 줄을 뺀 나머지를 준다. 남는 줄이 없으면 오류를 낸다."""
     if not stale:
         return by_id
-    _mark_failures(by_id, stale, action=action, stamp=stamp)
+    mark_failures(by_id, stale, action=action, stamp=stamp)
     session.flush()
     rest = {pid: row for pid, row in by_id.items() if pid not in stale}
     if not rest:

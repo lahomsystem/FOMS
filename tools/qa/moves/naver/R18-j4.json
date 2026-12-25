@@ -8,18 +8,18 @@
     "foms/services/integrations/naver_commerce/bulk_dispatch.py:BULK_DISPATCH_LIMIT",
     "foms/services/integrations/naver_commerce/bulk_dispatch.py:dispatch_pending_clause",
     "foms/services/integrations/naver_commerce/bulk_dispatch.py:BulkDispatchTarget",
-    "foms/services/integrations/naver_commerce/bulk_dispatch.py:_measurement_order_ids",
-    "foms/services/integrations/naver_commerce/bulk_dispatch.py:_day_links",
+    "foms/services/integrations/naver_commerce/bulk_dispatch.py:_measurement_order_ids as measurement_order_ids",
+    "foms/services/integrations/naver_commerce/bulk_dispatch.py:_day_links as links_of_day",
     "foms/services/integrations/naver_commerce/bulk_dispatch.py:_naver_send_date",
-    "foms/services/integrations/naver_commerce/bulk_dispatch.py:_is_dispatched",
-    "foms/services/integrations/naver_commerce/bulk_dispatch.py:_sent_stamp",
-    "foms/services/integrations/naver_commerce/bulk_dispatch.py:_dispatch_failure",
-    "foms/services/integrations/naver_commerce/bulk_dispatch.py:_expand_households",
-    "foms/services/integrations/naver_commerce/bulk_dispatch.py:_blocking_reason",
+    "foms/services/integrations/naver_commerce/bulk_dispatch.py:_is_dispatched as is_dispatched",
+    "foms/services/integrations/naver_commerce/bulk_dispatch.py:_sent_stamp as sent_stamp",
+    "foms/services/integrations/naver_commerce/bulk_dispatch.py:_dispatch_failure as dispatch_failure",
+    "foms/services/integrations/naver_commerce/bulk_dispatch.py:_expand_households as expand_households",
+    "foms/services/integrations/naver_commerce/bulk_dispatch.py:_blocking_reason as blocking_reason",
     "foms/services/integrations/naver_commerce/bulk_dispatch.py:_place_pending_reason",
     "foms/services/integrations/naver_commerce/bulk_dispatch.py:_is_place_pending",
     "foms/services/integrations/naver_commerce/bulk_dispatch.py:_fulfillment_state",
-    "foms/services/integrations/naver_commerce/bulk_dispatch.py:_order_display"
+    "foms/services/integrations/naver_commerce/bulk_dispatch.py:_order_display as order_display"
    ]
   },
   "foms/areas/naver/service/dispatch_day.py": {
@@ -61,9 +61,9 @@
    "from": [
     "foms/services/integrations/naver_commerce/auto_dispatch.py:SETTING_KEY",
     "foms/services/integrations/naver_commerce/auto_dispatch.py:read_state",
-    "foms/services/integrations/naver_commerce/auto_dispatch.py:_write_state",
+    "foms/services/integrations/naver_commerce/auto_dispatch.py:_write_state as write_run_state",
     "foms/services/integrations/naver_commerce/auto_dispatch.py:is_enabled",
-    "foms/services/integrations/naver_commerce/auto_dispatch.py:_already_ran"
+    "foms/services/integrations/naver_commerce/auto_dispatch.py:_already_ran as already_ran"
    ]
   },
   "foms/areas/naver/service/auto_dispatch.py": {

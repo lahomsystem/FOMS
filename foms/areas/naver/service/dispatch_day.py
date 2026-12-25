@@ -12,14 +12,14 @@ from foms.areas.naver.service.claim_phase import CLAIM_PHASE_DONE, extract_claim
 from foms.areas.naver.service.claim_state import claim_blocked_rows, is_partial_canceled
 from foms.areas.naver.service.dispatch_targets import (
     BulkDispatchTarget,
-    _blocking_reason,
-    _day_links,
-    _dispatch_failure,
-    _expand_households,
-    _is_dispatched,
-    _measurement_order_ids,
-    _order_display,
-    _sent_stamp,
+    blocking_reason,
+    links_of_day,
+    dispatch_failure,
+    expand_households,
+    is_dispatched,
+    measurement_order_ids,
+    order_display,
+    sent_stamp,
 )
 from foms.areas.naver.service.link_state import household_key
 from models import ExternalOrderLink
@@ -68,13 +68,13 @@ def build_day_summary(session: Session, *, on_date: str) -> list[BulkDispatchTar
     Returns:
         집 목록(발송 완료분 포함). 정렬은 대표 링크 id 오름차순(재현 가능하도록).
     """
-    order_ids = _measurement_order_ids(session, on_date=on_date)
-    day_links = _day_links(session, order_ids)
+    order_ids = measurement_order_ids(session, on_date=on_date)
+    day_links = links_of_day(session, order_ids)
     if not day_links:
         return []
 
     kept = _day_households(session, day_links)
-    display = _order_display(
+    display = order_display(
         session,
         {row.order_id for _, links, _ in kept for row in links if row.order_id},
     )
@@ -102,7 +102,7 @@ def _day_households(
     """
     day_ids = {row.id for row in day_links}
     groups: dict[HouseholdKey, list[ExternalOrderLink]] = {}
-    for row in _expand_households(session, day_links):
+    for row in expand_households(session, day_links):
         groups.setdefault(household_key(row), []).append(row)
 
     kept: list[tuple[HouseholdKey, list[ExternalOrderLink], list[int]]] = []
@@ -200,7 +200,7 @@ def _split_day_links(links: list[ExternalOrderLink], day_link_ids: list[int]) ->
     :func:`fulfillment.dispatch_order` 가 실제로 보내는 수와 화면의 수가 같도록 여기서도 뺀다.
     """
     by_id = {row.id: row for row in links}
-    pending = [lid for lid in day_link_ids if not _is_dispatched(by_id[lid])]
+    pending = [lid for lid in day_link_ids if not is_dispatched(by_id[lid])]
     claimed_ids = {row.id for row in claim_blocked_rows(links)}
     skip_ids = claimed_ids | {row.id for row in links if is_partial_canceled(row)}
     return _DaySplit(
@@ -214,7 +214,7 @@ def _split_day_links(links: list[ExternalOrderLink], day_link_ids: list[int]) ->
 def _first_failure(day_links: list[ExternalOrderLink]) -> str:
     """그날 링크에 남은 첫 발송 실패 사유. 없으면 빈 글자."""
     for link in day_links:
-        failure = _dispatch_failure(link)
+        failure = dispatch_failure(link)
         if failure:
             return failure
     return ""
@@ -229,7 +229,7 @@ def _unsendable_reason(links: list[ExternalOrderLink], split: _DaySplit) -> str:
     """
     if not split.pending:
         return ""
-    reason = _blocking_reason(links)
+    reason = blocking_reason(links)
     if reason or split.sendable or split.rest_is_claimed:
         return reason
     if split.claim_excluded:
@@ -259,13 +259,13 @@ def _build_target(key: HouseholdKey, links: list[ExternalOrderLink],
         key: :func:`fulfillment.household_key` 결과.
         links: 집 전체 링크(id 오름차순).
         day_link_ids: 그중 그날 모집단에 속한 링크 id.
-        display: :func:`_order_display` 결과.
+        display: :func:`order_display` 결과.
     """
     by_id = {row.id: row for row in links}
     split = _split_day_links(links, day_link_ids)
     order_ids = sorted({row.order_id for row in links if row.order_id})
     seen = [display[oid] for oid in order_ids if oid in display]
-    stamps = [_sent_stamp(by_id[lid]) for lid in split.sent]
+    stamps = [sent_stamp(by_id[lid]) for lid in split.sent]
     times = sorted(text for text, _naver in stamps if text)
     # 전부 나간 집의 옛 실패 기록은 지금 사실이 아니다. 판매자센터에서 손으로 보낸 집에 남는다.
     failure = _first_failure([by_id[lid] for lid in day_link_ids]) if split.pending else ""

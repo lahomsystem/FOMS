@@ -183,7 +183,7 @@ def _is_our_claim(link: ExternalOrderLink, claim: dict) -> bool:
     return bool(bucket.get(key))
 
 
-def _pending_groups(
+def pending_groups(
     session: Session, pending: list[tuple[ExternalOrderLink, dict]],
 ) -> list[tuple[list[ExternalOrderLink], dict, list[int], list[int]]]:
     """알림을 기다리는 연결 줄을 집 · 상태 · 담당자가 같은 것끼리 묶는다. 묶음마다 알림을 한 번 보낸다.
@@ -212,7 +212,7 @@ def _pending_groups(
     return list(groups.values())
 
 
-def _notify(session: Session, links: list[ExternalOrderLink], claim: dict,
+def notify_claim(session: Session, links: list[ExternalOrderLink], claim: dict,
             holders: list[int], admins: list[int], *, now: datetime) -> int:
     """취소 · 반품을 담당자와 관리자에게 알린다.
 
@@ -220,7 +220,7 @@ def _notify(session: Session, links: list[ExternalOrderLink], claim: dict,
 
     Args:
         session: DB 세션. 커밋은 부르는 쪽이 한다.
-        links: :func:`_pending_groups` 가 묶은 연결 줄.
+        links: :func:`pending_groups` 가 묶은 연결 줄.
         claim: :func:`extract_claim` 결과.
         holders: 담당자 번호 목록. 관리자는 들어 있지 않다.
         admins: 관리자 번호 목록.
@@ -297,7 +297,7 @@ def _history_row(claim: dict, detail: dict, *, stamp: datetime) -> dict:
     }
 
 
-def _refresh_link(link: ExternalOrderLink, detail: dict, *, stamp: datetime,
+def refresh_link(link: ExternalOrderLink, detail: dict, *, stamp: datetime,
                   result: dict[str, int]) -> tuple[dict, dict, Optional[dict]]:
     """연결 줄 하나에 상세를 반영하고, 알려야 할 클레임이면 함께 돌려준다.
 

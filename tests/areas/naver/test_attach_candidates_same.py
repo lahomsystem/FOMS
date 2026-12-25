@@ -34,7 +34,7 @@ def test_한_집의_사실이_같다(twin, shop) -> None:
 
 def test_직접_찾은_주문이_같다(twin, shop) -> None:
     orders, links = shop
-    words = ["김보기", "0101111", "010-1111-2222", "테헤란로", "김", "", None, "없는사람",
+    words = ["홍길동", "0101111", "010-1111-2222", "테헤란로", "김", "", None, "없는사람",
              str(orders[0].id), f"#{orders[3].id}", "7"]
     calls: Calls = [((Link(link.id),), {"query": word, "limit": limit})
                     for link in (links[0], links[-1]) for word in words for limit in (10, 2)]
@@ -70,6 +70,6 @@ def test_걸린_까닭이_같다(app) -> None:
     pick = random.Random(3)
     old, new = pair(CANDIDATES + "_search_reason")
     for one in [order(pick) for _ in range(20)]:
-        for text in ("김보기", "테헤란로", str(one.id), "없는 말"):
+        for text in ("홍길동", "테헤란로", str(one.id), "없는 말"):
             for digits in ("01011112222", "", "7", str(one.id)):
                 assert old(one, text=text, digits=digits) == new(one, text=text, digits=digits)

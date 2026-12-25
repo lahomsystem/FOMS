@@ -4,49 +4,49 @@
    "about": "우리 주문의 제품 줄과 결제를 간추린다.",
    "from": [
     "foms/web/admin/naver_ingest.py:order_has_spec_rows",
-    "foms/web/admin/naver_ingest.py:_payment_summary"
+    "foms/web/admin/naver_ingest.py:_payment_summary as payment_summary"
    ]
   },
   "foms/areas/naver_desk/service/axis_views.py": {
    "about": "발주 확인 · 발송 · 반품 상태를 화면 글로 만든다.",
    "from": [
-    "foms/web/admin/naver_ingest.py:_place_view",
-    "foms/web/admin/naver_ingest.py:_dispatch_view",
-    "foms/web/admin/naver_ingest.py:_return_axis_view"
+    "foms/web/admin/naver_ingest.py:_place_view as place_view",
+    "foms/web/admin/naver_ingest.py:_dispatch_view as dispatch_result_view",
+    "foms/web/admin/naver_ingest.py:_return_axis_view as return_axis_view"
    ]
   },
   "foms/areas/naver_desk/service/claim_scope.py": {
    "about": "취소 · 반품을 보낼 상품주문 번호를 읽고 범위를 가린다.",
    "from": [
-    "foms/web/admin/naver_ingest.py:_link_by_id",
-    "foms/web/admin/naver_ingest.py:_normalize_product_order_ids",
+    "foms/web/admin/naver_ingest.py:_link_by_id as naver_link",
+    "foms/web/admin/naver_ingest.py:_normalize_product_order_ids as asked_product_order_ids",
     "foms/web/admin/naver_ingest.py:_parse_product_order_ids",
-    "foms/web/admin/naver_ingest.py:_claim_scope_or_error"
+    "foms/web/admin/naver_ingest.py:_claim_scope_or_error as claim_scope_or_error"
    ]
   },
   "foms/areas/naver_desk/service/rows.py": {
    "about": "처리할 묶음 한 줄을 만들고 거르고 줄 세운다.",
    "from": [
-    "foms/web/admin/naver_ingest.py:_group_matches_filter",
-    "foms/web/admin/naver_ingest.py:_attach_row_flags",
+    "foms/web/admin/naver_ingest.py:_group_matches_filter as group_matches_filter",
+    "foms/web/admin/naver_ingest.py:_attach_row_flags as attach_row_flags",
     "foms/web/admin/naver_ingest.py:_row_axes",
     "foms/web/admin/naver_ingest.py:_row_badges",
     "foms/web/admin/naver_ingest.py:_row_view",
-    "foms/web/admin/naver_ingest.py:_attach_row_view",
+    "foms/web/admin/naver_ingest.py:_attach_row_view as attach_row_view",
     "foms/web/admin/naver_ingest.py:WORKBENCH_SORTS",
     "foms/web/admin/naver_ingest.py:_NO_DUE",
-    "foms/web/admin/naver_ingest.py:_sort_groups",
+    "foms/web/admin/naver_ingest.py:_sort_groups as sort_groups",
     "foms/web/admin/naver_ingest.py:_sort_stamp_desc",
-    "foms/web/admin/naver_ingest.py:_actionable_count",
-    "foms/web/admin/naver_ingest.py:_filter_counts"
+    "foms/web/admin/naver_ingest.py:_actionable_count as actionable_count",
+    "foms/web/admin/naver_ingest.py:_filter_counts as filter_counts"
    ]
   },
   "foms/areas/naver_desk/service/state.py": {
    "about": "한 집의 처리 상태와 진행을 화면에 줄 값으로 만든다.",
    "from": [
-    "foms/web/admin/naver_ingest.py:_fulfillment_state",
+    "foms/web/admin/naver_ingest.py:_fulfillment_state as household_fulfillment",
     "foms/web/admin/naver_ingest.py:PROGRESS_LINK_ID_LIMIT",
-    "foms/web/admin/naver_ingest.py:_fulfillment_progress"
+    "foms/web/admin/naver_ingest.py:_fulfillment_progress as fulfillment_progress"
    ]
   },
   "foms/areas/naver_desk/service/badge_count.py": {

@@ -72,7 +72,7 @@ def _snapshot_projection(db, raw=None):
 
     Args:
         db: DB 세션.
-        raw: 원본 식. 안 주면 ``raw_snapshot`` 칸이다. 식이 원본을 스무 번 넘게 읽으니 :func:`_fetch_links` 는 한 번만
+        raw: 원본 식. 안 주면 ``raw_snapshot`` 칸이다. 식이 원본을 스무 번 넘게 읽으니 :func:`fetch_links` 는 한 번만
             풀어 둔 사본을 넘긴다(:func:`thin_snapshot_statement`).
 
     Returns:
@@ -102,7 +102,7 @@ def _snapshot_projection(db, raw=None):
     )
 
 
-def _fetch_links(db, *criteria, display: bool, order_by=None, limit=None):
+def fetch_links(db, *criteria, display: bool, order_by=None, limit=None):
     """연결 줄을 읽는다. ``display`` 는 ``raw_snapshot`` 에 무엇을 담을지만 바꾼다.
 
     Args:
@@ -131,7 +131,7 @@ def _fetch_links(db, *criteria, display: bool, order_by=None, limit=None):
     return [_ThinLink(*row) for row in query.all()]
 
 
-def _orders_by_id(db, links: list[ExternalOrderLink]) -> dict[int, Order]:
+def orders_of_links(db, links: list[ExternalOrderLink]) -> dict[int, Order]:
     """연결 줄이 가리키는 주문을 한 번에 읽어 ``{주문 id: 주문}`` 으로 준다. 없으면 빈 dict 다."""
     order_ids = [int(row.order_id) for row in links if row.order_id]
     if not order_ids:

@@ -40,10 +40,10 @@
     "foms/services/integrations/naver_commerce/settle_sync.py:DAILY_RANGE_MAX_DAYS",
     "foms/services/integrations/naver_commerce/settle_sync.py:VAT_FINAL_DAY",
     "foms/services/integrations/naver_commerce/settle_sync.py:MAX_PAGES",
-    "foms/services/integrations/naver_commerce/settle_sync.py:_MATCH_CHUNK",
+    "foms/services/integrations/naver_commerce/settle_sync.py:_MATCH_CHUNK as MATCH_CHUNK",
     "foms/services/integrations/naver_commerce/settle_sync.py:MATCHABLE_PRODUCT_ORDER_TYPE",
-    "foms/services/integrations/naver_commerce/settle_sync.py:_DATE",
-    "foms/services/integrations/naver_commerce/settle_sync.py:_AMOUNT",
+    "foms/services/integrations/naver_commerce/settle_sync.py:_DATE as DATE",
+    "foms/services/integrations/naver_commerce/settle_sync.py:_AMOUNT as AMOUNT",
     "foms/services/integrations/naver_commerce/settle_sync.py:_TEXT",
     "foms/services/integrations/naver_commerce/settle_sync.py:SettleSyncQuotaAborted",
     "foms/services/integrations/naver_commerce/settle_sync.py:DAILY_FIELDS",
@@ -54,7 +54,7 @@
     "foms/services/integrations/naver_commerce/settle_sync.py:VAT_CASE_FIELDS",
     "foms/services/integrations/naver_commerce/settle_sync.py:PARTITION_TOTAL_ATTR",
     "foms/services/integrations/naver_commerce/settle_sync.py:_CENT",
-    "foms/services/integrations/naver_commerce/settle_sync.py:_q"
+    "foms/services/integrations/naver_commerce/settle_sync.py:_q as q"
    ]
   },
   "foms/areas/naver/queries/settle.py": {
@@ -64,7 +64,7 @@
     "foms/services/integrations/naver_commerce/settle_sync.py:write_settle_state",
     "foms/services/integrations/naver_commerce/settle_sync.py:replace_partition",
     "foms/services/integrations/naver_commerce/settle_sync.py:_partition_totals",
-    "foms/services/integrations/naver_commerce/settle_sync.py:_fetch_links"
+    "foms/services/integrations/naver_commerce/settle_sync.py:_fetch_links as link_ids_by_product_order"
    ]
   },
   "foms/areas/naver/service/settle_rows.py": {
@@ -78,10 +78,10 @@
   "foms/areas/naver/service/settle_pages.py": {
    "about": "정산 동기화 한 번의 진행을 들고 다니며 쪽마다 받아 온다.",
    "from": [
-    "foms/services/integrations/naver_commerce/settle_sync.py:_SyncContext",
+    "foms/services/integrations/naver_commerce/settle_sync.py:_SyncContext as SyncContext",
     "foms/services/integrations/naver_commerce/settle_sync.py:PROGRESS_MIN_INTERVAL_SECONDS",
     "foms/services/integrations/naver_commerce/settle_sync.py:_publish_progress",
-    "foms/services/integrations/naver_commerce/settle_sync.py:_fetch_pages",
+    "foms/services/integrations/naver_commerce/settle_sync.py:_fetch_pages as fetch_pages",
     "foms/services/integrations/naver_commerce/settle_sync.py:apply_matching",
     "foms/services/integrations/naver_commerce/settle_sync.py:is_finalized"
    ]
@@ -93,10 +93,10 @@
     "foms/services/integrations/naver_commerce/settle_sync.py:split_windows",
     "foms/services/integrations/naver_commerce/settle_sync.py:last_month_bounds",
     "foms/services/integrations/naver_commerce/settle_sync.py:resolve_vat_months",
-    "foms/services/integrations/naver_commerce/settle_sync.py:_sync_settle_daily",
-    "foms/services/integrations/naver_commerce/settle_sync.py:_sync_settle_case",
-    "foms/services/integrations/naver_commerce/settle_sync.py:_sync_settle_commission",
-    "foms/services/integrations/naver_commerce/settle_sync.py:_sync_vat_month"
+    "foms/services/integrations/naver_commerce/settle_sync.py:_sync_settle_daily as sync_settle_daily",
+    "foms/services/integrations/naver_commerce/settle_sync.py:_sync_settle_case as sync_settle_case",
+    "foms/services/integrations/naver_commerce/settle_sync.py:_sync_settle_commission as sync_settle_commission",
+    "foms/services/integrations/naver_commerce/settle_sync.py:_sync_vat_month as sync_vat_month"
    ]
   },
   "foms/areas/naver/service/settle_sync.py": {

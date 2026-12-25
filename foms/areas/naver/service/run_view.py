@@ -11,7 +11,7 @@ from foms.services.datetime_kst import format_datetime_kst, get_today_kst
 from foms.areas.naver.service import app_expiry, backfill, watermark
 
 
-def _backfill_defaults() -> dict[str, str]:
+def backfill_defaults() -> dict[str, str]:
     """소급 수집 날짜 칸의 기본값(시작·종료, ``YYYY-MM-DD``).
 
     끝은 어제다 — 오늘 구간은 5분 주기 정상 스윕이 이미 맡는다. 시작은 상한
@@ -26,24 +26,24 @@ def _backfill_defaults() -> dict[str, str]:
     return {"start": start.isoformat(), "end": end.isoformat()}
 
 
-def _watermark_view(db) -> dict[str, Any]:
+def watermark_view(db) -> dict[str, Any]:
     """워터마크 상태를 화면 표시용으로 편다."""
 
     state = watermark.read_state(db)
     return {
-        # 원문 두 값은 **지문**(:func:`_watermark_rev`)이 쓰는 축이라 모양을 바꾸지 않는다.
+        # 원문 두 값은 **지문**(:func:`watermark_rev`)이 쓰는 축이라 모양을 바꾸지 않는다.
         "last_success_to": state.get("last_success_to"),
         "last_run_at": state.get("last_run_at"),
         # 화면이 찍는 값은 따로 편다 — 원문은 `2026-09-21T08:15:08.679466+09:00` 처럼
         # 기계 모양이라 사람이 읽는 자리에 그대로 두면 시각을 눈으로 못 읽는다.
-        "last_success_to_text": _dispatch_time_text(state.get("last_success_to")),
-        "last_run_at_text": _dispatch_time_text(state.get("last_run_at")),
+        "last_success_to_text": dispatch_time_text(state.get("last_success_to")),
+        "last_run_at_text": dispatch_time_text(state.get("last_run_at")),
         "last_error": state.get("last_error"),
         "last_summary": state.get("last_summary") or {},
     }
 
 
-def _watermark_rev(view: dict[str, Any]) -> str:
+def watermark_rev(view: dict[str, Any]) -> str:
     """워터마크 상태의 **지문** — 화면은 이 값이 바뀌는 것만 본다.
 
     "지금 수집" 은 큐에 넣고 바로 답한다(네이버 HTTP 는 WORKER 단일 출구). 그래서 버튼을
@@ -57,7 +57,7 @@ def _watermark_rev(view: dict[str, Any]) -> str:
     web·워커 사이에서 못 쓴다.
 
     Args:
-        view: :func:`_watermark_view` 결과.
+        view: :func:`watermark_view` 결과.
 
     Returns:
         16자 16진 지문 문자열.
@@ -71,7 +71,7 @@ def _watermark_rev(view: dict[str, Any]) -> str:
     return hashlib.sha1("|".join(marks).encode("utf-8")).hexdigest()[:16]
 
 
-def _run_summary_text(summary: Any) -> str:
+def run_summary_text(summary: Any) -> str:
     """마지막 실행 집계를 사람 말 한 줄로 — 화면 문구(``수집 N · 건너뜀 N · 보류 N``).
 
     문구는 ``templates/admin/naver_workbench.html`` 의 수집 카드와 **같은 말**로 맞춘다.
@@ -92,7 +92,7 @@ def _run_summary_text(summary: Any) -> str:
     )
 
 
-def _expiry_view(db) -> dict[str, Any]:
+def expiry_view(db) -> dict[str, Any]:
     """앱 인증 만료 상태(남은 일수 포함)."""
 
     expires_on = app_expiry.read_expiry_date(db)
@@ -104,7 +104,7 @@ def _expiry_view(db) -> dict[str, Any]:
     }
 
 
-def _dispatch_time_text(value: Any) -> str:
+def dispatch_time_text(value: Any) -> str:
     """발송 시각 하나를 사람이 읽는 KST 문자열로 편다(못 읽으면 원문 그대로).
 
     Args:

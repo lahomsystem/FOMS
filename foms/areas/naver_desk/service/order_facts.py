@@ -32,7 +32,7 @@ def order_has_spec_rows(order: Any) -> bool:
     return False
 
 
-def _payment_summary(raw_snapshot: Any) -> dict[str, Any]:
+def payment_summary(raw_snapshot: Any) -> dict[str, Any]:
     """이력 표에 실을 결제 요약(결제일·수단·할인 합계).
 
     Args:

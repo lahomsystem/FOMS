@@ -11,7 +11,7 @@ from typing import Any, Callable, Optional
 
 from sqlalchemy.orm import Session
 
-from foms.areas.naver.queries.settle import _fetch_links, write_run_progress
+from foms.areas.naver.queries.settle import link_ids_by_product_order, write_run_progress
 from foms.areas.naver.schemas.settle_fields import (
     FINALIZED_AFTER_DAYS,
     MATCHABLE_PRODUCT_ORDER_TYPE,
@@ -24,7 +24,7 @@ logger = logging.getLogger("foms.services.integrations.naver_commerce.settle_syn
 
 
 @dataclass
-class _SyncContext:
+class SyncContext:
     """한 번의 실행이 들고 다니는 것들(세션·클라이언트·집계)."""
 
     session: Session
@@ -123,7 +123,7 @@ class _SyncContext:
 PROGRESS_MIN_INTERVAL_SECONDS = 2.0
 
 
-def _publish_progress(ctx: _SyncContext, *, force: bool = False) -> None:
+def _publish_progress(ctx: SyncContext, *, force: bool = False) -> None:
     """진행 상황을 실행 기록 줄에 적는다. 끝나면 마지막 집계가 이 값을 덮는다.
 
     표시가 본 작업을 막으면 안 되므로 어떤 실패도 경고 로그로만 남긴다.
@@ -141,7 +141,7 @@ def _publish_progress(ctx: _SyncContext, *, force: bool = False) -> None:
         logger.warning("[NAVER][정산] 진행 상황 기록 실패(동기화는 계속): %s", exc)
 
 
-def _fetch_pages(ctx: _SyncContext, endpoint: str,
+def fetch_pages(ctx: SyncContext, endpoint: str,
                  call: Callable[[int], dict]) -> list[dict]:
     """페이지를 끝까지 훑어 ``elements`` 를 모은다(호출 간격 준수 + 쿼터 감시).
 
@@ -189,7 +189,7 @@ def apply_matching(session: Session, rows: list[dict], *, channel: str) -> None:
         if row.get("product_order_type") == MATCHABLE_PRODUCT_ORDER_TYPE
         and row.get("product_order_id")
     }
-    links = _fetch_links(session, sorted(wanted), channel=channel)
+    links = link_ids_by_product_order(session, sorted(wanted), channel=channel)
     for row in rows:
         if row.get("product_order_type") != MATCHABLE_PRODUCT_ORDER_TYPE:
             row.update({"foms_order_id": None, "link_id": None, "match_status": "NA"})

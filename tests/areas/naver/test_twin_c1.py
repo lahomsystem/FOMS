@@ -23,7 +23,7 @@ def _user(twin: Twin, username: str, name: str, *, active: bool = True) -> int:
 
 
 def _owned_order(twin: Twin, owner: int | None, *, active: bool = True, domain: str = "SALES") -> int:
-    made = Order(received_date="2026-09-01", customer_name="김보기", phone="010-0000-0001", address="서울시 강남구",
+    made = Order(received_date="2026-09-01", customer_name="홍길동", phone="010-0000-0001", address="서울시 강남구",
                  product="붙박이장", status="RECEIVED", structured_data={})
     twin.session.add(made)
     twin.session.flush()

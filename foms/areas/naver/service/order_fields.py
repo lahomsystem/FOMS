@@ -10,9 +10,9 @@ from foms.areas.naver.service.constants import ADDON_PRODUCT_CLASS, SOURCE_MARKE
 from foms.areas.naver.service.detail import (
     NaverMappingError,
     REQUIRED_FIELDS,
-    _customer_phone,
-    _int,
-    _text,
+    customer_phone,
+    as_int,
+    as_text,
     build_address,
     extract_external_id,
     extract_shipping_memo,
@@ -23,18 +23,18 @@ from foms.areas.naver.service.detail import (
 
 def _coupon_row(coupon: dict) -> dict:
     """쿠폰 한 장. 네이버와 우리가 나눠 내는 비율을 모르면 우리 부담액도 비워 둔다."""
-    discount = _int(coupon.get("couponDiscountAmount"))
+    discount = as_int(coupon.get("couponDiscountAmount"))
     # 네이버가 내는 비율(%). 100 이면 정산액이 그대로고 0 이면 우리 정산액이 깎인다.
     raw_ratio = coupon.get("naverBurdenRatio")
-    ratio = _int(raw_ratio) if raw_ratio is not None else None
+    ratio = as_int(raw_ratio) if raw_ratio is not None else None
     seller_burden = None
     if ratio is not None:
         seller_burden = int(round(discount * (100 - ratio) / 100))
     return {
-        "class_code": _text(coupon.get("couponClassCode")),
+        "class_code": as_text(coupon.get("couponClassCode")),
         "discount_amount": discount,
         # 같은 쿠폰이 상품주문마다 되풀이될 때 한 장인지 여러 장인지 가리는 값이다.
-        "publish_number": _text(coupon.get("couponPublishNumber")),
+        "publish_number": as_text(coupon.get("couponPublishNumber")),
         "naver_burden_ratio": ratio,
         "seller_burden_amount": seller_burden,
     }
@@ -45,9 +45,9 @@ def _card_promotion(promotion: Any) -> dict | None:
     if not isinstance(promotion, dict):
         return None
     return {
-        "name": _text(promotion.get("promotionName")),
-        "card_company": _text(promotion.get("cardCompanyName")),
-        "apply_amount": _int(promotion.get("promotionApplyAmount")),
+        "name": as_text(promotion.get("promotionName")),
+        "card_company": as_text(promotion.get("cardCompanyName")),
+        "apply_amount": as_int(promotion.get("promotionApplyAmount")),
     }
 
 
@@ -65,14 +65,14 @@ def build_payment_info(detail: dict) -> dict:
     if not isinstance(coupons, list):
         coupons = []
     return {
-        "paid_at": _text(order.get("paymentDate")),
-        "means": _text(order.get("paymentMeans")),
-        "location_type": _text(order.get("payLocationType")),
+        "paid_at": as_text(order.get("paymentDate")),
+        "means": as_text(order.get("paymentMeans")),
+        "location_type": as_text(order.get("payLocationType")),
         "card_promotion": _card_promotion(product_order.get("appliedCardPromotion")),
-        "unit_price": _int(product_order.get("unitPrice")),
-        "option_price": _int(product_order.get("optionPrice")),
-        "product_discount_amount": _int(product_order.get("productDiscountAmount")),
-        "expected_settlement_amount": _int(product_order.get("expectedSettlementAmount")),
+        "unit_price": as_int(product_order.get("unitPrice")),
+        "option_price": as_int(product_order.get("optionPrice")),
+        "product_discount_amount": as_int(product_order.get("productDiscountAmount")),
+        "expected_settlement_amount": as_int(product_order.get("expectedSettlementAmount")),
         "coupons": [_coupon_row(coupon) for coupon in coupons if isinstance(coupon, dict)],
     }
 
@@ -81,15 +81,15 @@ def _parties(order: dict, shipping: dict) -> dict:
     """받는 사람 · 발주사 · 주문한 사람. 대신 주문하면 받는 사람과 주문한 사람이 다르다."""
     return {
         "customer": {
-            "name": _text(shipping.get("name")) or _text(order.get("ordererName")),
-            "phone": _customer_phone(order, shipping),
+            "name": as_text(shipping.get("name")) or as_text(order.get("ordererName")),
+            "phone": customer_phone(order, shipping),
             # 첫 번호로 연락이 안 될 때 쓰는 번호.
-            "phone2": _text(shipping.get("tel2")),
+            "phone2": as_text(shipping.get("tel2")),
         },
         "orderer": {"name": default_orderer_name()},
         "buyer": {
-            "name": _text(order.get("ordererName")),
-            "phone": _text(order.get("ordererTel")),
+            "name": as_text(order.get("ordererName")),
+            "phone": as_text(order.get("ordererTel")),
         },
     }
 
@@ -104,18 +104,18 @@ def _site(shipping: dict) -> dict:
         "address_full": address,
         "address_main": address,
         "address_detail": "",
-        "zip_code": _text(shipping.get("zipCode")),
+        "zip_code": as_text(shipping.get("zipCode")),
     }
 
 
 def _single_item(product_order: dict) -> dict:
     """상품주문 1건을 품목 한 줄로 만든다. 규격과 색상은 사람이 옵션 글을 보고 채운다."""
     return {
-        "product_name": _text(product_order.get("productName")),
-        "name": _text(product_order.get("productName")),
-        "options": _text(product_order.get("productOption")),
-        "quantity": _int(product_order.get("quantity")) or 1,
-        "price": _int(product_order.get("totalPaymentAmount")),
+        "product_name": as_text(product_order.get("productName")),
+        "name": as_text(product_order.get("productName")),
+        "options": as_text(product_order.get("productOption")),
+        "quantity": as_int(product_order.get("quantity")) or 1,
+        "price": as_int(product_order.get("totalPaymentAmount")),
     }
 
 
@@ -123,16 +123,16 @@ def _naver_values(detail: dict) -> dict:
     """네이버에만 있는 값. 다른 채널과 섞이지 않게 한 칸에 모은다."""
     order, product_order, shipping = unwrap_detail(detail)
     return {
-        "product_order_id": _text(product_order.get("productOrderId")),
-        "order_no": _text(order.get("orderId")),
-        "product_order_status": _text(product_order.get("productOrderStatus")),
-        "shipping_due_date": _text(product_order.get("shippingDueDate")),
-        "seller_product_code": _text(product_order.get("sellerProductCode")),
+        "product_order_id": as_text(product_order.get("productOrderId")),
+        "order_no": as_text(order.get("orderId")),
+        "product_order_status": as_text(product_order.get("productOrderStatus")),
+        "shipping_due_date": as_text(product_order.get("shippingDueDate")),
+        "seller_product_code": as_text(product_order.get("sellerProductCode")),
         "shipping_memo": extract_shipping_memo(detail),
-        "product_id": _text(product_order.get("productId")),
-        "original_product_id": _text(product_order.get("originalProductId")),
-        "item_no": _text(product_order.get("itemNo")),
-        "inflow_path": _text(product_order.get("inflowPath")),
+        "product_id": as_text(product_order.get("productId")),
+        "original_product_id": as_text(product_order.get("originalProductId")),
+        "item_no": as_text(product_order.get("itemNo")),
+        "inflow_path": as_text(product_order.get("inflowPath")),
         "claim": extract_claim(detail),
         "payment": build_payment_info(detail),
         # 참고로만 남긴다. 주문의 좌표는 주소를 찾아서 따로 채운다.
@@ -175,12 +175,12 @@ def build_order_fields(detail: dict, *, today: str) -> dict[str, Any]:
     return {
         "received_date": received_date or today,
         "received_time": received_time,
-        "customer_name": _text(shipping.get("name")) or _text(order.get("ordererName")),
-        "phone": _customer_phone(order, shipping),
+        "customer_name": as_text(shipping.get("name")) or as_text(order.get("ordererName")),
+        "phone": customer_phone(order, shipping),
         "address": build_address(shipping),
-        "product": _text(product_order.get("productName")),
-        "options": _text(product_order.get("productOption")) or None,
-        "payment_amount": _int(product_order.get("totalPaymentAmount")),
+        "product": as_text(product_order.get("productName")),
+        "options": as_text(product_order.get("productOption")) or None,
+        "payment_amount": as_int(product_order.get("totalPaymentAmount")),
         "status": "RECEIVED",
         "is_regional": False,
     }
@@ -203,7 +203,7 @@ def map_detail(detail: dict, *, today: str) -> tuple[str, dict[str, Any], dict]:
     external_id = extract_external_id(detail)
     order_fields = build_order_fields(detail, today=today)
     candidates = {"external_id": external_id, **order_fields}
-    missing = [name for name in REQUIRED_FIELDS if not _text(candidates.get(name))]
+    missing = [name for name in REQUIRED_FIELDS if not as_text(candidates.get(name))]
     if missing:
         raise NaverMappingError(f"필수 값 누락: {', '.join(missing)}")
     return (external_id, order_fields, build_structured_data(detail))
@@ -222,8 +222,8 @@ def group_key(detail: dict) -> tuple[str, str, str]:
     """
     order, _product_order, shipping = unwrap_detail(detail)
     return (
-        _text(order.get("orderId")),
-        _text(shipping.get("tel1")),
+        as_text(order.get("orderId")),
+        as_text(shipping.get("tel1")),
         build_address(shipping),
     )
 
@@ -267,7 +267,7 @@ def is_addon_detail(detail: dict) -> bool:
         추가옵션이면 True. 구분 값이 없는 옛 원본은 본품으로 본다.
     """
     _order, product_order, _shipping = unwrap_detail(detail)
-    return _text(product_order.get("productClass")) == ADDON_PRODUCT_CLASS
+    return as_text(product_order.get("productClass")) == ADDON_PRODUCT_CLASS
 
 
 def split_main_groups(details: list[dict], *,
@@ -290,8 +290,8 @@ def split_main_groups(details: list[dict], *,
         _order, product_order, _shipping = unwrap_detail(detail)
         rows.append({
             "is_main": not is_addon_detail(detail),
-            "product_name": _text(product_order.get("productName")),
-            "option_text": _text(product_order.get("productOption")),
+            "product_name": as_text(product_order.get("productName")),
+            "option_text": as_text(product_order.get("productOption")),
         })
     main_indexes = [i for i, row in enumerate(rows) if row["is_main"]]
     if not main_indexes:
@@ -310,33 +310,33 @@ def split_main_groups(details: list[dict], *,
 
 def _price(detail: dict) -> int:
     """상품주문 1건의 결제 금액."""
-    return _int(unwrap_detail(detail)[1].get("totalPaymentAmount"))
+    return as_int(unwrap_detail(detail)[1].get("totalPaymentAmount"))
 
 
 def _addon_row(addon: dict) -> dict:
     """본품 줄에 딸려 두는 추가옵션 한 건."""
     _order, product_order, _shipping = unwrap_detail(addon)
     return {
-        "product_name": _text(product_order.get("productName")),
-        "options": _text(product_order.get("productOption")),
-        "quantity": _int(product_order.get("quantity")) or 1,
-        "price": _int(product_order.get("totalPaymentAmount")),
-        "naver_product_order_id": _text(product_order.get("productOrderId")),
+        "product_name": as_text(product_order.get("productName")),
+        "options": as_text(product_order.get("productOption")),
+        "quantity": as_int(product_order.get("quantity")) or 1,
+        "price": as_int(product_order.get("totalPaymentAmount")),
+        "naver_product_order_id": as_text(product_order.get("productOrderId")),
     }
 
 
 def _main_item(main: dict, addons: list[dict]) -> dict:
     """본품 하나를 품목 한 줄로 만든다. 금액은 딸린 추가옵션까지 더한 값이다."""
     _order, product_order, _shipping = unwrap_detail(main)
-    name = _text(product_order.get("productName"))
+    name = as_text(product_order.get("productName"))
     addon_rows = [_addon_row(addon) for addon in addons]
     return {
         "product_name": name,
         "name": name,
-        "options": _join_options(_text(product_order.get("productOption")), _addon_options(addon_rows)),
-        "quantity": _int(product_order.get("quantity")) or 1,
+        "options": _join_options(as_text(product_order.get("productOption")), _addon_options(addon_rows)),
+        "quantity": as_int(product_order.get("quantity")) or 1,
         "price": _price(main) + sum(row["price"] for row in addon_rows),
-        "naver_product_order_id": _text(product_order.get("productOrderId")),
+        "naver_product_order_id": as_text(product_order.get("productOrderId")),
         "naver_role": "main",
         "naver_addons": addon_rows,
     }
@@ -349,7 +349,7 @@ def _addon_options(addon_rows: list[dict]) -> list[str]:
 
 def _option_lines(main: dict, item: dict, *, with_name: bool) -> list[str]:
     """주문의 옵션 칸에 넣을 줄. 본품 옵션이 먼저고 추가옵션이 뒤따른다."""
-    option = _text(unwrap_detail(main)[1].get("productOption"))
+    option = as_text(unwrap_detail(main)[1].get("productOption"))
     lines = []
     if option:
         lines.append(f"{item['name']}: {option}" if with_name else option)
@@ -407,7 +407,7 @@ def map_group(details: list[dict], *, today: str) -> tuple[dict[str, Any], dict]
 
     naver = structured["naver"]
     naver["product_order_ids"] = [
-        _text(unwrap_detail(detail)[1].get("productOrderId")) for detail in details
+        as_text(unwrap_detail(detail)[1].get("productOrderId")) for detail in details
     ]
     naver["grouped_count"] = len(details)
     naver["shipping_memo"] = _joined_memos([lead, *details[:lead_index], *details[lead_index + 1:]])

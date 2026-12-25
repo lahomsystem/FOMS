@@ -9,7 +9,7 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
-from foms.areas.naver.service.failure_reason import _failure_reason
+from foms.areas.naver.service.failure_reason import failure_reason
 
 __all__ = ["Refused", "saving"]
 
@@ -47,4 +47,4 @@ def saving(db: Session, failure: str, *args: Any, known: tuple[type[Exception], 
     except Exception as exc:  # noqa: BLE001 — 어떤 실패든 되돌리고 까닭을 사람에게 보여 준다
         db.rollback()
         logger.warning(failure, *args, exc, exc_info=True)
-        raise Refused(_failure_reason(exc)) from exc
+        raise Refused(failure_reason(exc)) from exc

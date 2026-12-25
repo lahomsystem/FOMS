@@ -143,7 +143,7 @@ def test_text_for_our_order(twin):
     owner = order()
     number = owner.id
     title, message = _written(twin, [link(owner, "M1", 1), link(owner, "M1", 2), link(owner, "M1", 3)])
-    assert title == "네이버 취소 요청 — 김보기 · 실측일 없음"
+    assert title == "네이버 취소 요청 — 홍길동 · 실측일 없음"
     assert f"(FOMS 주문 #{number} · 보기 붙박이장 · 상품주문번호 P-M1-1 외 2건)" in message
     assert " · 사유 " in message
 
@@ -162,8 +162,8 @@ def test_order_is_found_past_the_first_link(twin):
 
 
 @pytest.mark.parametrize("receiver, buyer, product, ending", [
-    ("박받음", "김보기", "가" * 24, "(아직 주문으로 만들지 않은 수집분 · 박받음 · " + "가" * 24 + " · 상품주문번호 P-M4-1) "),
-    ("", "김보기", "가" * 25, "· 김보기 · " + "가" * 24 + "… · "), ("", "", "", "수집분 · 상품주문번호 P-M4-1) "),
+    ("박받음", "홍길동", "가" * 24, "(아직 주문으로 만들지 않은 수집분 · 박받음 · " + "가" * 24 + " · 상품주문번호 P-M4-1) "),
+    ("", "홍길동", "가" * 25, "· 홍길동 · " + "가" * 24 + "… · "), ("", "", "", "수집분 · 상품주문번호 P-M4-1) "),
 ])
 def test_text_without_an_order(twin, receiver, buyer, product, ending):
     row = link(None, "M4", 1)

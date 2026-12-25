@@ -19,7 +19,7 @@ def read_state(session: Session) -> dict[str, Any]:
     return saved_state(session, SETTING_KEY)
 
 
-def _write_state(session: Session, state: dict[str, Any]) -> None:
+def write_run_state(session: Session, state: dict[str, Any]) -> None:
     """기록을 적는다. 줄이 없으면 만든다. commit 은 부르는 쪽이 한다."""
     write_setting(session, SETTING_KEY, state,
                   description="네이버 발송처리 자동 실행 상태 (NAVER-AUTODISPATCH-01)")
@@ -34,6 +34,6 @@ def is_enabled() -> bool:
         env_bool("FOMS_NAVER_AUTO_DISPATCH_ENABLED"))
 
 
-def _already_ran(session: Session, day: str) -> bool:
+def already_ran(session: Session, day: str) -> bool:
     """그날 이미 돌았나. 하루에 한 번만 돈다."""
     return str(read_state(session).get("last_run_date") or "") == day

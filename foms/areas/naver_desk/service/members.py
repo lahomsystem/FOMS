@@ -14,15 +14,15 @@ from foms.areas.naver.service.claim_phase import (
 from foms.areas.naver.service.claim_state import cancel_sendable, return_sendable
 from foms.areas.naver.service.detail import unwrap_detail
 from foms.areas.naver.service.household import product_class_known
-from foms.areas.naver.service.link_state import _naver_dispatched_at
+from foms.areas.naver.service.link_state import naver_dispatched_at
 from foms.areas.naver.service.link_summary import summarize_snapshot
 from foms.areas.naver.service.order_fields import is_addon_detail
-from foms.areas.naver.service.run_view import _dispatch_time_text
+from foms.areas.naver.service.run_view import dispatch_time_text
 from foms.areas.naver_desk.queries.member_links import links_by_id
 from models import ExternalOrderLink
 
 
-def _link_payment_amount(link: ExternalOrderLink) -> int:
+def link_payment_amount(link: ExternalOrderLink) -> int:
     """상품주문 한 건의 결제 금액(원). 값이 없거나 숫자가 아니면 0 이다.
 
     결제할 때의 값이라 부분 환불이나 배송비가 있으면 돌려줄 금액과 다르다. 화면도 환불액이 아니라 결제 금액이라고 적는다.
@@ -50,7 +50,7 @@ def _member_claim_view(link: ExternalOrderLink) -> dict[str, Any]:
 
     return {
         "is_addon": is_addon_detail(snapshot),
-        "cancel_requested_at": _dispatch_time_text(sent.get("canceled_at")),
+        "cancel_requested_at": dispatch_time_text(sent.get("canceled_at")),
         # ``partial`` 은 그 줄만, ``household`` 와 빈 글은 집 전체를 취소한 것이다.
         "cancel_scope": str(sent.get("cancel_scope") or ""),
         "cancel_sendable": cancel_sendable(link),
@@ -64,14 +64,14 @@ def _member_claim_view(link: ExternalOrderLink) -> dict[str, Any]:
         "claim_money_back": is_money_back_claim(claim),
         # 네이버가 아직 확정하지 않았다. 끝난 것과 같은 색이면 환불이 나간 것으로 읽힌다.
         "claim_pending": claim["phase"] in (CLAIM_PHASE_REQUESTED, CLAIM_PHASE_PROGRESS),
-        "return_requested_at": _dispatch_time_text(returned.get("requested_at")),
+        "return_requested_at": dispatch_time_text(returned.get("requested_at")),
         # 접수에 실패한 기록이다. 실패 알림은 사람이 닫을 수 있지만 이 값은 닫은 뒤에도 남는다.
-        "return_failed_at": _dispatch_time_text(returned.get("failed_at")),
+        "return_failed_at": dispatch_time_text(returned.get("failed_at")),
         "return_failed_reason": str(returned.get("failed_reason") or ""),
     }
 
 
-def _member_rows(db: Any, selected_group: Optional[dict]) -> list[dict[str, Any]]:
+def product_order_rows(db: Any, selected_group: Optional[dict]) -> list[dict[str, Any]]:
     """고른 집의 상품주문을 한 건에 한 줄씩, 대표를 먼저 준다.
 
     수취인 · 주소 · 결제는 집마다 하나이고 옵션 · 금액은 상품주문마다 다르다. 한 표에 섞으면 네이버의 한 건과 우리 주문의
@@ -112,11 +112,11 @@ def _member_row(link: ExternalOrderLink, *, is_lead: bool) -> dict[str, Any]:
     }
 
 
-def _coupon_summary(rows: list[dict[str, Any]]) -> dict[str, Any]:
+def coupon_summary(rows: list[dict[str, Any]]) -> dict[str, Any]:
     """집 전체의 쿠폰 수와 할인 합계.
 
     Args:
-        rows: :func:`_member_rows` 의 답.
+        rows: :func:`product_order_rows` 의 답.
 
     Returns:
         ``known`` · ``count`` · ``discount`` · ``seller_burden``. 한 줄이라도 읽지 못했으면 ``known`` 이 거짓이다. 일부만 더한
@@ -132,11 +132,11 @@ def _coupon_summary(rows: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
-def _amount_summary(rows: list[dict[str, Any]]) -> dict[str, Any]:
+def amount_summary(rows: list[dict[str, Any]]) -> dict[str, Any]:
     """집 전체의 금액과 수량 합계. 표에 보이는 금액 칸을 그대로 더한다.
 
     Args:
-        rows: :func:`_member_rows` 의 답.
+        rows: :func:`product_order_rows` 의 답.
 
     Returns:
         ``known`` · ``total`` · ``quantity_total`` · ``has_remain`` (일부 취소가 섞였는지) · ``remain_total`` (취소하고 남은 합계).
@@ -166,7 +166,7 @@ def _amount_summary(rows: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
-def _dispatched_count(links: list[ExternalOrderLink]) -> int:
+def dispatched_count(links: list[ExternalOrderLink]) -> int:
     """우리가 발송처리한 상품주문 수.
 
     발송은 상품주문마다 되고 안 되고가 갈려 한 집에서 일부만 나갈 수 있다.
@@ -175,18 +175,18 @@ def _dispatched_count(links: list[ExternalOrderLink]) -> int:
                if ((row.triage_state or {}).get("fulfillment") or {}).get("dispatched_at"))
 
 
-def _dispatched_any(links: list[ExternalOrderLink]) -> bool:
+def dispatched_any(links: list[ExternalOrderLink]) -> bool:
     """집에서 하나라도 발송됐는지. 취소할지 반품할지를 가른다.
 
     우리 기록과 네이버 원본을 함께 본다. 우리 기록만 보면 판매자센터에서 직접 보낸 집에 취소 버튼이 열린다.
     """
 
     return any(((row.triage_state or {}).get("fulfillment") or {}).get("dispatched_at")
-               or _naver_dispatched_at(row)
+               or naver_dispatched_at(row)
                for row in links)
 
 
-def _canceled_ours(link: ExternalOrderLink) -> bool:
+def canceled_ours(link: ExternalOrderLink) -> bool:
     """우리가 취소를 보낸 상품주문인지. 집 전체를 취소했든 일부만 했든 참이다.
 
     서버가 이런 줄에는 발주확인과 발송을 보내지 않으므로 화면이 말하는 건수에서도 뺀다.

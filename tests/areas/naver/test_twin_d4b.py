@@ -10,7 +10,7 @@ import pytest
 
 from db import db_session
 from foms.areas.naver.service import watermark
-from foms.areas.naver_desk.queries.links import _fetch_links
+from foms.areas.naver_desk.queries.links import fetch_links
 from foms.areas.naver_desk.service import household_counts, pane_views, siblings
 from foms.core.settings import write_setting
 from models import ExternalOrderLink
@@ -54,7 +54,7 @@ def _fill_houses(seed: int, houses: int = 40) -> set[str]:
 def _index(order_nos: set[str], *, display: bool, loaded: Any = None) -> Callable:
     """``loaded`` 를 주면 그 조건에 맞는 줄을 먼저 읽어 넘긴다."""
     def call(function: Callable, session: Any) -> dict[str, Any]:
-        rows = None if loaded is None else _fetch_links(
+        rows = None if loaded is None else fetch_links(
             session, ExternalOrderLink.channel == "NAVER", loaded, display=display)
         index = function(session, order_nos, display=display, loaded=rows)
         return {name: getattr(index, name) for name in type(index).__slots__}
@@ -219,7 +219,7 @@ def test_주문번호가_없는_집은_목록에서_센_수를_그대로_쓴다(
 def test_주문번호가_없으면_연결_줄을_더_읽지_않는다(twin, monkeypatch):
     only = samples.link(None, "", 1)
     db_session.commit()
-    monkeypatch.setattr(household_counts, "_fetch_links", lambda *_args, **_options: pytest.fail("읽지 않아야 한다"))
+    monkeypatch.setattr(household_counts, "fetch_links", lambda *_args, **_options: pytest.fail("읽지 않아야 한다"))
     index = household_counts._index_of_groups(db_session, [{"id": only.id}], display=True)
     assert not index.counts and not index.axes_ready
 
@@ -227,4 +227,4 @@ def test_주문번호가_없으면_연결_줄을_더_읽지_않는다(twin, monk
 def test_견주는_함수가_정말_새_파일의_것이다():
     for name, module in (("_build_sibling_index", siblings), ("_origin_view", pane_views),
                          ("_ghost_discard_view", pane_views)):
-        assert pair(f"naver_ingest:{name}")[1] is getattr(module, name)
+        assert pair(f"naver_ingest:{name}")[1] is getattr(module, name.lstrip("_"))

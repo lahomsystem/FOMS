@@ -17,7 +17,7 @@ from foms.areas.naver.schemas.settle_fields import (
     VAT_FINAL_DAY,
 )
 from foms.areas.naver.service.client_base import DEFAULT_SETTLE_PERIOD_TYPE
-from foms.areas.naver.service.settle_pages import _SyncContext, _fetch_pages, apply_matching
+from foms.areas.naver.service.settle_pages import SyncContext, fetch_pages, apply_matching
 from foms.areas.naver.service.settle_rows import build_row
 from models import NaverSettleCase, NaverSettleCommission, NaverSettleDaily, NaverVatCase, NaverVatDaily
 
@@ -91,14 +91,14 @@ def resolve_vat_months(state: dict[str, Any], today: date, *,
     return [(month_start, month_end)]
 
 
-def _sync_settle_daily(ctx: _SyncContext, start: date, end: date) -> None:
+def sync_settle_daily(ctx: SyncContext, start: date, end: date) -> None:
     """일별 정산을 구간으로 받아 ``settle_expect_date`` 별 파티션으로 교체한다.
 
     응답에 없는 날짜도 **비운다** — 행이 통째로 사라진 소급 변경을 놓치지 않기 위해서다.
     """
     elements: list[dict] = []
     for win_start, win_end in split_windows(start, end, DAILY_RANGE_MAX_DAYS):
-        elements.extend(_fetch_pages(
+        elements.extend(fetch_pages(
             ctx, "settle/daily",
             lambda page, a=win_start, b=win_end: ctx.client.get_settle_daily(a, b, page=page)))
     grouped: dict[date, list[dict]] = {}
@@ -123,9 +123,9 @@ def _sync_settle_daily(ctx: _SyncContext, start: date, end: date) -> None:
         ctx.stats["partitions"] += 1
 
 
-def _sync_settle_case(ctx: _SyncContext, day: date) -> None:
+def sync_settle_case(ctx: SyncContext, day: date) -> None:
     """건별 정산 하루치를 받아 ``search_date`` 파티션으로 교체한다(매칭 포함)."""
-    elements = _fetch_pages(
+    elements = fetch_pages(
         ctx, "settle/case",
         lambda page: ctx.client.get_settle_cases(day, page=page))
     rows = [build_row(element, CASE_FIELDS) for element in elements]
@@ -144,9 +144,9 @@ def _sync_settle_case(ctx: _SyncContext, day: date) -> None:
     ctx.stats["partitions"] += 1
 
 
-def _sync_settle_commission(ctx: _SyncContext, day: date) -> None:
+def sync_settle_commission(ctx: SyncContext, day: date) -> None:
     """수수료 상세 하루치를 받아 ``search_date`` 파티션으로 교체한다."""
-    elements = _fetch_pages(
+    elements = fetch_pages(
         ctx, "settle/commission-details",
         lambda page: ctx.client.get_settle_commission_details(day, page=page))
     rows = [build_row(element, COMMISSION_FIELDS) for element in elements]
@@ -164,7 +164,7 @@ def _sync_settle_commission(ctx: _SyncContext, day: date) -> None:
     ctx.stats["partitions"] += 1
 
 
-def _sync_vat_month(ctx: _SyncContext, month_start: date, month_end: date) -> None:
+def sync_vat_month(ctx: SyncContext, month_start: date, month_end: date) -> None:
     """부가세 한 달치(일별 + 건별)를 받아 ``settle_basis_date`` 파티션으로 교체한다.
 
     전월 말일까지만 조회되는 구간이므로 여기 들어온 값은 전부 **확정본**이다
@@ -174,7 +174,7 @@ def _sync_vat_month(ctx: _SyncContext, month_start: date, month_end: date) -> No
         ("vat/daily", ctx.client.get_vat_daily, NaverVatDaily, VAT_DAILY_FIELDS),
         ("vat/case", ctx.client.get_vat_cases, NaverVatCase, VAT_CASE_FIELDS),
     ):
-        elements = _fetch_pages(
+        elements = fetch_pages(
             ctx, endpoint,
             lambda page, _fetch=fetch: _fetch(month_start, month_end, page=page))
         grouped: dict[date, list[dict]] = {}

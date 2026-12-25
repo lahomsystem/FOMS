@@ -12,7 +12,7 @@ from foms.areas.naver.service.link_state import household_key
 from foms.areas.naver.service.link_summary import summarize_snapshot
 from foms.areas.naver.service.promotion import is_promotable
 from foms.areas.naver_desk.schemas.labels import PAGE_SIZE
-from foms.areas.naver_desk.service.axis_views import _place_view
+from foms.areas.naver_desk.service.axis_views import place_view
 from foms.areas.naver_desk.service.group_actions import (
     approval_view,
     cancel_view,
@@ -21,8 +21,8 @@ from foms.areas.naver_desk.service.group_actions import (
     return_view,
     superseded_cancels,
 )
-from foms.areas.naver_desk.service.history_axes import _household_claim
-from foms.areas.naver_desk.service.members import _canceled_ours
+from foms.areas.naver_desk.service.history_axes import household_claim_badge
+from foms.areas.naver_desk.service.members import canceled_ours
 from foms.areas.naver_desk.service.order_facts import order_has_spec_rows
 from foms.services.datetime_kst import format_datetime_kst
 from models import ExternalOrderLink
@@ -38,7 +38,7 @@ class _House(NamedTuple):
     summaries: list[dict[str, Any]]
 
 
-def _group_queue(links: list[ExternalOrderLink], orders: dict,
+def group_queue(links: list[ExternalOrderLink], orders: dict,
                  *, truncated: bool, limit: Optional[int] = None,
                  orders_loaded: bool = True) -> list[dict[str, Any]]:
     """연결 줄을 한 집에 한 줄로 묶는다.
@@ -92,7 +92,7 @@ def _group_row(house: _House, orders: dict, *, orders_loaded: bool) -> dict[str,
         "promotable_count": sum(1 for row in house.members if is_promotable(row)),
         # 우리가 취소한 줄은 서버도 발주확인을 보내지 않으므로 세지 않는다.
         "place_pending_count": sum(1 for row in house.members
-                                   if is_place_pending(row) and not _canceled_ours(row)),
+                                   if is_place_pending(row) and not canceled_ours(row)),
         **return_view(house.members),
         **approval_view(house.members),
         **return_record_view(house.members),
@@ -140,7 +140,7 @@ def _lead_view(house: _House, order: Any) -> dict[str, Any]:
 
 def _claim_view(house: _House) -> dict[str, Any]:
     """집 전체를 모아 본 취소 · 반품 배지와 집을 막을지."""
-    claim = _household_claim(
+    claim = household_claim_badge(
         [extract_claim(row.raw_snapshot or {}) for row in house.shown],
         fallback_label=next((summary["claim_label"] for summary in house.summaries
                              if summary["claim_label"]), ""))
@@ -164,8 +164,8 @@ def _place_view_of_house(members: list[ExternalOrderLink]) -> dict[str, Any]:
     없이 나간다.
     """
     return {
-        "place_pending": any(not _place_view(row)["confirmed"]
-                             for row in members if not _canceled_ours(row)),
+        "place_pending": any(not place_view(row)["confirmed"]
+                             for row in members if not canceled_ours(row)),
         "relation": ("ADDON" if any((row.relation or "") == "ADDON" for row in members)
                      else next((row.relation for row in members
                                 if (row.relation or "") == "REPAY"), "")),

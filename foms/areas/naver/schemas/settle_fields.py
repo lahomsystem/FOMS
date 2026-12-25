@@ -38,12 +38,12 @@ VAT_FINAL_DAY = 10
 MAX_PAGES = 500
 
 #: 매칭 조회를 나누는 크기. SQLite 의 바인딩 변수 상한(999)에 걸리지 않게 한다.
-_MATCH_CHUNK = 400
+MATCH_CHUNK = 400
 
 #: ERP 주문에 붙일 수 있는 정산 행의 유형. 배송비·기타비용 행은 붙을 주문이 없다.
 MATCHABLE_PRODUCT_ORDER_TYPE = "PROD_ORDER"
-_DATE = "date"
-_AMOUNT = "amount"
+DATE = "date"
+AMOUNT = "amount"
 _TEXT = "text"
 
 
@@ -52,23 +52,23 @@ class SettleSyncQuotaAborted(RuntimeError):
 
 
 DAILY_FIELDS: tuple[tuple[str, str, str], ...] = (
-    ("settleBasisStartDate", "settle_basis_start_date", _DATE),
-    ("settleBasisEndDate", "settle_basis_end_date", _DATE),
-    ("settleExpectDate", "settle_expect_date", _DATE),
-    ("settleCompleteDate", "settle_complete_date", _DATE),
-    ("settleAmount", "settle_amount", _AMOUNT),
-    ("paySettleAmount", "pay_settle_amount", _AMOUNT),
-    ("commissionSettleAmount", "commission_settle_amount", _AMOUNT),
-    ("benefitSettleAmount", "benefit_settle_amount", _AMOUNT),
-    ("deductionRestoreSettleAmount", "deduction_restore_settle_amount", _AMOUNT),
-    ("payHoldbackAmount", "pay_holdback_amount", _AMOUNT),
-    ("minusChargeAmount", "minus_charge_amount", _AMOUNT),
-    ("differenceSettleAmount", "difference_settle_amount", _AMOUNT),
-    ("returnCareSettleAmount", "return_care_settle_amount", _AMOUNT),
-    ("normalSettleAmount", "normal_settle_amount", _AMOUNT),
-    ("quickSettleAmount", "quick_settle_amount", _AMOUNT),
-    ("preferentialCommissionAmount", "preferential_commission_amount", _AMOUNT),
-    ("settlementLimitAmount", "settlement_limit_amount", _AMOUNT),
+    ("settleBasisStartDate", "settle_basis_start_date", DATE),
+    ("settleBasisEndDate", "settle_basis_end_date", DATE),
+    ("settleExpectDate", "settle_expect_date", DATE),
+    ("settleCompleteDate", "settle_complete_date", DATE),
+    ("settleAmount", "settle_amount", AMOUNT),
+    ("paySettleAmount", "pay_settle_amount", AMOUNT),
+    ("commissionSettleAmount", "commission_settle_amount", AMOUNT),
+    ("benefitSettleAmount", "benefit_settle_amount", AMOUNT),
+    ("deductionRestoreSettleAmount", "deduction_restore_settle_amount", AMOUNT),
+    ("payHoldbackAmount", "pay_holdback_amount", AMOUNT),
+    ("minusChargeAmount", "minus_charge_amount", AMOUNT),
+    ("differenceSettleAmount", "difference_settle_amount", AMOUNT),
+    ("returnCareSettleAmount", "return_care_settle_amount", AMOUNT),
+    ("normalSettleAmount", "normal_settle_amount", AMOUNT),
+    ("quickSettleAmount", "quick_settle_amount", AMOUNT),
+    ("preferentialCommissionAmount", "preferential_commission_amount", AMOUNT),
+    ("settlementLimitAmount", "settlement_limit_amount", AMOUNT),
     ("settleMethodType", "settle_method_type", _TEXT),
     ("bankType", "bank_type", _TEXT),
     ("depositorName", "depositor_name", _TEXT),
@@ -78,10 +78,10 @@ DAILY_FIELDS: tuple[tuple[str, str, str], ...] = (
 )
 
 CASE_FIELDS: tuple[tuple[str, str, str], ...] = (
-    ("settleBasisDate", "settle_basis_date", _DATE),
-    ("settleExpectDate", "settle_expect_date", _DATE),
-    ("settleCompleteDate", "settle_complete_date", _DATE),
-    ("payDate", "pay_date", _DATE),
+    ("settleBasisDate", "settle_basis_date", DATE),
+    ("settleExpectDate", "settle_expect_date", DATE),
+    ("settleCompleteDate", "settle_complete_date", DATE),
+    ("payDate", "pay_date", DATE),
     ("orderId", "order_id", _TEXT),
     ("productOrderId", "product_order_id", _TEXT),
     ("productOrderType", "product_order_type", _TEXT),
@@ -89,12 +89,12 @@ CASE_FIELDS: tuple[tuple[str, str, str], ...] = (
     ("productId", "product_id", _TEXT),
     ("productName", "product_name", _TEXT),
     ("purchaserName", "purchaser_name", _TEXT),
-    ("paySettleAmount", "pay_settle_amount", _AMOUNT),
-    ("totalPayCommissionAmount", "total_pay_commission_amount", _AMOUNT),
-    ("freeInstallmentCommissionAmount", "free_installment_commission_amount", _AMOUNT),
-    ("sellingInterlockCommissionAmount", "selling_interlock_commission_amount", _AMOUNT),
-    ("benefitSettleAmount", "benefit_settle_amount", _AMOUNT),
-    ("settleExpectAmount", "settle_expect_amount", _AMOUNT),
+    ("paySettleAmount", "pay_settle_amount", AMOUNT),
+    ("totalPayCommissionAmount", "total_pay_commission_amount", AMOUNT),
+    ("freeInstallmentCommissionAmount", "free_installment_commission_amount", AMOUNT),
+    ("sellingInterlockCommissionAmount", "selling_interlock_commission_amount", AMOUNT),
+    ("benefitSettleAmount", "benefit_settle_amount", AMOUNT),
+    ("settleExpectAmount", "settle_expect_amount", AMOUNT),
     ("merchantId", "merchant_id", _TEXT),
     ("merchantName", "merchant_name", _TEXT),
     ("contractNo", "contract_no", _TEXT),
@@ -111,40 +111,40 @@ COMMISSION_FIELDS: tuple[tuple[str, str, str], ...] = (
     ("merchantName", "merchant_name", _TEXT),
     ("purchaserName", "purchaser_name", _TEXT),
     ("settleType", "settle_type", _TEXT),
-    ("settleBasisDate", "settle_basis_date", _DATE),
-    ("settleExpectDate", "settle_expect_date", _DATE),
-    ("settleCompleteDate", "settle_complete_date", _DATE),
-    ("taxReturnDate", "tax_return_date", _DATE),
-    ("commissionBasisAmount", "commission_basis_amount", _AMOUNT),
+    ("settleBasisDate", "settle_basis_date", DATE),
+    ("settleExpectDate", "settle_expect_date", DATE),
+    ("settleCompleteDate", "settle_complete_date", DATE),
+    ("taxReturnDate", "tax_return_date", DATE),
+    ("commissionBasisAmount", "commission_basis_amount", AMOUNT),
     ("commissionType", "commission_type", _TEXT),
     ("payMeansType", "pay_means_type", _TEXT),
-    ("commissionAmount", "commission_amount", _AMOUNT),
+    ("commissionAmount", "commission_amount", AMOUNT),
     ("maximumSellingInterlockCommissionAmount",
-     "maximum_selling_interlock_commission_amount", _AMOUNT),
+     "maximum_selling_interlock_commission_amount", AMOUNT),
 )
 
 #: 부가세 금액 8종. 원문 대소문자가 우리 규약과 어긋나는 두 개(``cashInComeDeductionAmount``·
 #: ``cashOutGoingEvidenceAmount``)는 **여기서만** 편다 — 컬럼명은 snake_case 정본이다.
 _VAT_AMOUNT_FIELDS: tuple[tuple[str, str, str], ...] = (
-    ("totalSalesAmount", "total_sales_amount", _AMOUNT),
-    ("taxationSalesAmount", "taxation_sales_amount", _AMOUNT),
-    ("taxExemptionSalesAmount", "tax_exemption_sales_amount", _AMOUNT),
-    ("creditCardAmount", "credit_card_amount", _AMOUNT),
-    ("cashInComeDeductionAmount", "cash_income_deduction_amount", _AMOUNT),
-    ("cashOutGoingEvidenceAmount", "cash_outgoing_evidence_amount", _AMOUNT),
-    ("cashExclusionIssuanceAmount", "cash_exclusion_issuance_amount", _AMOUNT),
-    ("otherAmount", "other_amount", _AMOUNT),
+    ("totalSalesAmount", "total_sales_amount", AMOUNT),
+    ("taxationSalesAmount", "taxation_sales_amount", AMOUNT),
+    ("taxExemptionSalesAmount", "tax_exemption_sales_amount", AMOUNT),
+    ("creditCardAmount", "credit_card_amount", AMOUNT),
+    ("cashInComeDeductionAmount", "cash_income_deduction_amount", AMOUNT),
+    ("cashOutGoingEvidenceAmount", "cash_outgoing_evidence_amount", AMOUNT),
+    ("cashExclusionIssuanceAmount", "cash_exclusion_issuance_amount", AMOUNT),
+    ("otherAmount", "other_amount", AMOUNT),
 )
 
 VAT_DAILY_FIELDS: tuple[tuple[str, str, str], ...] = (
-    (("settleBasisDate", "settle_basis_date", _DATE),)
+    (("settleBasisDate", "settle_basis_date", DATE),)
     + _VAT_AMOUNT_FIELDS
     + (("merchantId", "merchant_id", _TEXT), ("merchantName", "merchant_name", _TEXT))
 )
 
 VAT_CASE_FIELDS: tuple[tuple[str, str, str], ...] = (
     (
-        ("settleBasisDate", "settle_basis_date", _DATE),
+        ("settleBasisDate", "settle_basis_date", DATE),
         ("orderId", "order_id", _TEXT),
         ("productOrderId", "product_order_id", _TEXT),
         ("productOrderType", "product_order_type", _TEXT),
@@ -168,7 +168,7 @@ PARTITION_TOTAL_ATTR: dict[str, str] = {
 _CENT = Decimal("0.01")
 
 
-def _q(value: Optional[Decimal]) -> Decimal:
+def q(value: Optional[Decimal]) -> Decimal:
     """금액을 원 단위 소수 2자리로 맞춘다(SQLite 합계의 부동소수 잡음 제거용)."""
     if value is None:
         return Decimal("0.00")

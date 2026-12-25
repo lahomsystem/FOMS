@@ -15,13 +15,6 @@ from foms.areas.naver_desk.routes import lookups, page, workbench
 from models import ExternalOrderLink, User
 from tests.areas.naver import shop
 
-#: 새 템플릿 → 옛 템플릿
-PAGES = {
-    "naver_desk/workbench.html": "admin/naver_workbench.html",
-    "naver_desk/pane/pane.html": "admin/partials/naver_workbench_pane.html",
-    "naver_desk/pane/detail.html": "admin/partials/naver_workbench_detail.html",
-    "naver_desk/pane/seek.html": "admin/partials/naver_workbench_seek.html",
-}
 #: 스크립트와 스타일은 파일을 옮겨서 싣는 줄이 다르다. 화면 시험(tests/frontend/naver_desk)이 따로 견준다.
 LOADS = re.compile(r"<script\b(?![^>]*json).*?</script>|<link\b[^>]*>|<!--.*?-->", re.S)
 #: 줄 번호를 물음표 뒤에 붙이는 주소.
@@ -41,7 +34,7 @@ def drawn(app, monkeypatch) -> Counter[str]:
 
     def both(name: str, **values: Any) -> str:
         new = render_template(name, **values)
-        assert _plain(new) == _plain(render_template(PAGES[name], **values))
+        assert _plain(new) == _plain(render_template(shop.PAGES[name], **values))
         count[name] += 1
         return new
 
@@ -81,7 +74,7 @@ def test_작업대_화면이_옛_화면과_같다(app, drawn, monkeypatch, role,
     monkeypatch.setenv("FOMS_NAVER_BULK_DISPATCH_ENABLED", "1" if role == "ADMIN" else "0")
     user = _viewer(role)
     _fill(seed, 30)
-    pages = [_open(app, user, f"/admin/naver-ingest/triage{query}", workbench._render_workbench, db_session) for query in QUERIES]
+    pages = [_open(app, user, f"/admin/naver-ingest/triage{query}", workbench.render_workbench, db_session) for query in QUERIES]
     assert drawn["naver_desk/workbench.html"] == len(QUERIES)
     assert len(set(pages)) >= 4 and "dist/naver-desk.js" in pages[0]
 
@@ -98,5 +91,5 @@ def test_집마다_옆_창과_자세히_보기가_옛_화면과_같다(app, draw
             _open(app, user, f"/admin/naver-ingest/triage/{name}?link_id={one}", unwrap(view))
         for words in ("김", "없는 주문"):
             _open(app, user, f"/admin/naver-ingest/{one}/order-search?q={words}", unwrap(lookups.naver_ingest_order_search), one)
-    assert drawn == {name: len(ids) * (1 + name.endswith("seek.html")) for name in list(PAGES)[1:]}
+    assert drawn == {name: len(ids) * (1 + name.endswith("seek.html")) for name in list(shop.PAGES)[1:]}
 

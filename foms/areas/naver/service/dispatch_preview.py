@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from foms.areas.naver.service.auto_dispatch_state import is_enabled
 from foms.areas.naver.service.constants import CHANNEL
 from foms.areas.naver.service.dispatch_day import build_day_summary, select_targets
-from foms.areas.naver.service.dispatch_targets import BULK_DISPATCH_LIMIT, BulkDispatchTarget, _measurement_order_ids
+from foms.areas.naver.service.dispatch_targets import BULK_DISPATCH_LIMIT, BulkDispatchTarget, measurement_order_ids
 from foms.areas.naver.service.unlinked_matches import find_unlinked_matches
 from foms.areas.naver.queries.dispatch_candidates import linked_order_ids, order_origins
 from foms.areas.naver.service import backfill
@@ -135,7 +135,7 @@ def classify_unsendable(session: Session, *, on_date: str,
     blank: dict[str, Any] = {"foreign": [], "unknown": [], "coverage_from": start or ""}
     matched = set(matched_order_ids or set())
     closed = {int(oid) for oid in (closed_order_ids or set())}
-    order_ids = [oid for oid in _measurement_order_ids(session, on_date=on_date)
+    order_ids = [oid for oid in measurement_order_ids(session, on_date=on_date)
                  if oid not in matched]
     if not order_ids:
         return blank

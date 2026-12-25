@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any, Optional
 
 from foms.areas.naver.service.claim_blocks import MONEY_BACK_CLAIM_KINDS
-from foms.areas.naver_dock.schemas.option_copy import _text
+from foms.areas.naver_dock.schemas.option_copy import clean_text
 
 #: 재결제로 대체된 옛 집 행에 붙는 설명 — 화면이 그대로 읽는다.
 _SUPERSEDED_NOTE = "재결제로 대체된 이전 주문 — 옛 결제는 환불됐습니다"
@@ -14,7 +14,7 @@ _SUPERSEDED_NOTE = "재결제로 대체된 이전 주문 — 옛 결제는 환�
 _SETTLED_NOTE = "취소·반품이 확정된 결제입니다 — 환불 완료"
 
 
-def _household_settled(claims_by_no: dict[str, list[dict[str, str]]]) -> dict[str, bool]:
+def household_settled(claims_by_no: dict[str, list[dict[str, str]]]) -> dict[str, bool]:
     """집마다 결제한 돈을 모두 돌려주기로 끝났는지 본다.
 
     재결제를 두 번 한 주문에서는 먼저 한 재결제도 취소되어 있을 수 있다. 관계만 보면 그 집이 살아 있는
@@ -32,8 +32,8 @@ def _household_settled(claims_by_no: dict[str, list[dict[str, str]]]) -> dict[st
     settled: dict[str, bool] = {}
     for order_no, entries in claims_by_no.items():
         settled[order_no] = bool(entries) and all(
-            _text(entry.get("phase")) == "done"
-            and _text(entry.get("type")) in MONEY_BACK_CLAIM_KINDS
+            clean_text(entry.get("phase")) == "done"
+            and clean_text(entry.get("type")) in MONEY_BACK_CLAIM_KINDS
             for entry in entries
         )
     return settled
@@ -52,14 +52,14 @@ def _household_relations(links: list[Any]) -> dict[str, str]:
     """
     relations: dict[str, str] = {}
     for link in links:
-        key = _text(link.external_order_no)
-        value = _text(link.relation).upper() or "NEW"
+        key = clean_text(link.external_order_no)
+        value = clean_text(link.relation).upper() or "NEW"
         if relations.get(key) in (None, "NEW"):
             relations[key] = value
     return relations
 
 
-def _household_facts(links: list[Any], order_nos: list[str],
+def dock_household_facts(links: list[Any], order_nos: list[str],
                      settled_by_no: Optional[dict[str, bool]] = None) -> list[dict[str, Any]]:
     """집마다 관계와 지금도 살아 있는 결제인지, 화면에서 부를 이름을 정한다.
 
@@ -70,7 +70,7 @@ def _household_facts(links: list[Any], order_nos: list[str],
     Args:
         links: 이 주문의 :class:`models.ExternalOrderLink` 들(``id`` 가 작은 것부터).
         order_nos: 들어온 차례대로 적은 집 주문번호(겹치는 것은 하나로).
-        settled_by_no: 집마다 환불이 모두 끝났는지(:func:`_household_settled`).
+        settled_by_no: 집마다 환불이 모두 끝났는지(:func:`household_settled`).
 
     Returns:
         ``[{"order_no", "relation", "superseded", "settled", "label", "note"}]``. 차례는 ``order_nos`` 와 같다.
@@ -128,7 +128,7 @@ def _household_label(relation: str, *, superseded: bool, has_addon: bool,
     return "원 주문" if has_addon else ""
 
 
-def _household_amounts(rows: list[dict[str, Any]]) -> dict[str, dict[str, int]]:
+def household_amounts(rows: list[dict[str, Any]]) -> dict[str, dict[str, int]]:
     """집(``external_order_no``)마다 결제액을 더하고, 금액을 읽지 못한 상품주문을 센다.
 
     읽지 못한 금액을 0 으로 치면 합계가 말없이 작아져 고객에게 잔금을 더 청구하게 된다. 그래서 더하지 않고
@@ -142,7 +142,7 @@ def _household_amounts(rows: list[dict[str, Any]]) -> dict[str, dict[str, int]]:
     """
     totals: dict[str, dict[str, int]] = {}
     for row in rows:
-        key = _text(row.get("external_order_no"))
+        key = clean_text(row.get("external_order_no"))
         bucket = totals.setdefault(key, {"amount_total": 0, "amount_unknown": 0})
         amount = row.get("amount")
         if isinstance(amount, int):
@@ -160,7 +160,7 @@ def _deposit_target(households: list[dict[str, Any]]) -> tuple[int, int]:
     """살아 있는 집들의 결제액 합계와 금액을 읽지 못한 건수를 센다.
 
     Args:
-        households: :func:`_household_facts` 결과에 :func:`_household_amounts` 를 합친 목록.
+        households: :func:`dock_household_facts` 결과에 :func:`household_amounts` 를 합친 목록.
 
     Returns:
         ``(합계, 읽지 못한 건수)``.
@@ -174,13 +174,13 @@ def _deposit_relation_label(households: list[dict[str, Any]]) -> str:
     """네이버 결제 금액 카드의 머리말을 살아 있는 집들의 관계로 정한다.
 
     Args:
-        households: :func:`_household_facts` 결과(``relation`` 과 ``superseded`` 만 읽는다).
+        households: :func:`dock_household_facts` 결과(``relation`` 과 ``superseded`` 만 읽는다).
 
     Returns:
         살아 있는 집이 모두 ``ADDON`` 이면 ``"추가 결제"``, 모두 ``REPAY`` 면 ``"재결제"``, 섞여 있으면
         ``"네이버 결제"``. 모두 ``NEW`` 인 보통 주문은 빈 문자열이고, 이때는 카드가 나오지 않는다.
     """
-    kinds = {_text(fact.get("relation")).upper() or "NEW"
+    kinds = {clean_text(fact.get("relation")).upper() or "NEW"
              for fact in households if not fact.get("superseded")}
     if not kinds & {"ADDON", "REPAY"}:
         return ""
@@ -191,7 +191,7 @@ def _deposit_relation_label(households: list[dict[str, Any]]) -> str:
     return "네이버 결제"
 
 
-def _deposit_hint(households: list[dict[str, Any]]) -> dict[str, Any]:
+def deposit_hint(households: list[dict[str, Any]]) -> dict[str, Any]:
     """네이버 결제 금액 카드에 보일 머리말과 금액을 만든다.
 
     Args:
@@ -220,18 +220,18 @@ def _main_qualifier(row: dict[str, Any], fact: dict[str, Any]) -> str:
 
     Args:
         row: 본품 줄.
-        fact: 그 본품이 속한 집(:func:`_household_facts` 의 한 항목). 없으면 빈 dict.
+        fact: 그 본품이 속한 집(:func:`dock_household_facts` 의 한 항목). 없으면 빈 dict.
 
     Returns:
         ``"이전 주문 …1234"`` 같은 글. 붙일 것이 없으면 빈 문자열.
     """
-    tail = _text(row.get("external_order_no")) or _text(row.get("external_id"))
-    parts = [part for part in (_text(fact.get("label")),
+    tail = clean_text(row.get("external_order_no")) or clean_text(row.get("external_id"))
+    parts = [part for part in (clean_text(fact.get("label")),
                                f"…{tail[-4:]}" if tail else "") if part]
     return " ".join(parts)
 
 
-def _main_entries(mains: list[dict[str, Any]],
+def main_entries(mains: list[dict[str, Any]],
                   facts: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """추가 상품이 딸릴 본품을 고르는 목록을 만든다. 이름이 같은 본품에는 꼬리표를 붙인다.
 
@@ -240,7 +240,7 @@ def _main_entries(mains: list[dict[str, Any]],
 
     Args:
         mains: 본품 줄 목록.
-        facts: :func:`_household_facts` 결과.
+        facts: :func:`dock_household_facts` 결과.
 
     Returns:
         ``[{"external_id", "label", "order_no", "relation", "superseded", "qualifier"}]``.

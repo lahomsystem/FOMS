@@ -5,11 +5,11 @@ from __future__ import annotations
 from typing import Any
 
 from foms.areas.naver.service.axes import extract_delivery, extract_place_status, extract_return_axis, place_status_view
-from foms.areas.naver.service.run_view import _dispatch_time_text
+from foms.areas.naver.service.run_view import dispatch_time_text
 from models import ExternalOrderLink
 
 
-def _place_view(link: ExternalOrderLink) -> dict[str, Any]:
+def place_view(link: ExternalOrderLink) -> dict[str, Any]:
     """링크의 발주 상태 표시값 — 컬럼 우선, 없으면 원본 스냅샷.
 
     컬럼만 보면 백필 전 데이터가 빈칸이 되고, 스냅샷만 보면 우리가 발주확인을 보낸 뒤에도
@@ -25,7 +25,7 @@ def _place_view(link: ExternalOrderLink) -> dict[str, Any]:
     return {**view, "shipping_due": shipping_due}
 
 
-def _dispatch_view(link: ExternalOrderLink) -> dict[str, Any]:
+def dispatch_result_view(link: ExternalOrderLink) -> dict[str, Any]:
     """발송 결과 한 줄 — **우리 기록과 네이버가 말하는 것을 나란히** 놓는다 (F-2).
 
     발송처리는 우리가 눌러서 나가는 되돌릴 수 없는 호출인데, 지금까지 화면은 우리 쪽
@@ -51,8 +51,8 @@ def _dispatch_view(link: ExternalOrderLink) -> dict[str, Any]:
     """
 
     delivery = extract_delivery(link.raw_snapshot or {})
-    naver_at = _dispatch_time_text(delivery.get("send_date"))
-    ours_at = _dispatch_time_text(
+    naver_at = dispatch_time_text(delivery.get("send_date"))
+    ours_at = dispatch_time_text(
         ((link.triage_state or {}).get("fulfillment") or {}).get("dispatched_at"))
     return {
         "ours_at": ours_at,
@@ -69,7 +69,7 @@ def _dispatch_view(link: ExternalOrderLink) -> dict[str, Any]:
     }
 
 
-def _return_axis_view(link: ExternalOrderLink) -> dict[str, Any]:
+def return_axis_view(link: ExternalOrderLink) -> dict[str, Any]:
     """반품이 어디까지 갔는지(회수 · 환불 · 반품 완료)를 화면에 줄 값으로 만든다.
 
     시각은 사람이 읽는 글자로 바꾸고, 못 읽는 값은 받은 그대로 둔다. 지우면 화면이 기록이 없다고 잘못 말한다.
@@ -77,7 +77,7 @@ def _return_axis_view(link: ExternalOrderLink) -> dict[str, Any]:
     """
 
     axis = dict(extract_return_axis(link.raw_snapshot or {}))
-    axis["collect_completed_at"] = _dispatch_time_text(axis["collect_completed_at"])
-    axis["refund_expected_at"] = _dispatch_time_text(axis["refund_expected_at"])
-    axis["return_completed_at"] = _dispatch_time_text(axis["return_completed_at"])
+    axis["collect_completed_at"] = dispatch_time_text(axis["collect_completed_at"])
+    axis["refund_expected_at"] = dispatch_time_text(axis["refund_expected_at"])
+    axis["return_completed_at"] = dispatch_time_text(axis["return_completed_at"])
     return axis

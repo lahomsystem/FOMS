@@ -6,15 +6,15 @@ from typing import Any
 
 from flask import g, request
 
-from foms.areas.naver_desk.queries.history_scope import _history_find_term
-from foms.areas.naver_desk.routes.viewer import _viewer_is_freelancer
+from foms.areas.naver_desk.queries.history_scope import history_find_term
+from foms.areas.naver_desk.routes.viewer import viewer_is_freelancer
 from foms.areas.naver_desk.schemas.labels import (
     PAGE_SIZE,
     VALID_STATUSES,
-    _HISTORY_TEAM_CAPABLE_ROLES,
+    HISTORY_TEAM_CAPABLE_ROLES,
 )
 from foms.areas.naver_desk.service.history_counts import history_chip_counts
-from foms.areas.naver_desk.service.link_rows import _link_rows
+from foms.areas.naver_desk.service.link_rows import link_rows
 from foms.areas.naver_desk.service.rows import WORKBENCH_SORTS
 from foms.services.orders.order_mutation_policy import normalize_team
 
@@ -35,7 +35,7 @@ def _history_mine_state() -> tuple[bool, bool, bool]:
     if user is None:
         return (False, False, False)
     role = str(getattr(user, "role", "") or "").strip().upper()
-    sales = (role in _HISTORY_TEAM_CAPABLE_ROLES
+    sales = (role in HISTORY_TEAM_CAPABLE_ROLES
              and normalize_team(getattr(user, "team", None)) == "SALES")
     if role != "ADMIN" and not sales:
         return (False, False, False)
@@ -45,7 +45,7 @@ def _history_mine_state() -> tuple[bool, bool, bool]:
     return (True, sales, sales)
 
 
-def _active_sort() -> str:
+def chosen_sort() -> str:
     """``?s=`` 에서 차례 이름(:data:`WORKBENCH_SORTS`)을 읽는다. 모르는 값은 ``new`` 다."""
     raw = (request.args.get("s") or "").strip().lower()
     return raw if raw in WORKBENCH_SORTS else "new"
@@ -70,7 +70,7 @@ def _history_page_number() -> int:
         return 1
 
 
-def _history_view(db: Any) -> dict[str, Any]:
+def history_view(db: Any) -> dict[str, Any]:
     """전체 내역 탭에 보일 목록 · 쪽 · 거르기 단추의 값을 모은다.
 
     찾기와 '내 담당만'은 쪽을 나누기 전에 DB 에서 건다. 화면에서 거르면 지금 쪽에 있는 집만
@@ -81,16 +81,16 @@ def _history_view(db: Any) -> dict[str, Any]:
     """
     filters = _history_filters()
     page = _history_page_number()
-    find = _history_find_term(request.args.get("q"))
+    find = history_find_term(request.args.get("q"))
     mine_available, mine, mine_default = _history_mine_state()
     user = getattr(g, "current_user", None)
     mine_user_id = int(user.id) if mine and user is not None else None
     scope = {
         "find": find,
         "mine_user_id": mine_user_id,
-        "mine_is_freelancer": mine_user_id is not None and _viewer_is_freelancer(),
+        "mine_is_freelancer": mine_user_id is not None and viewer_is_freelancer(),
     }
-    rows, total = _link_rows(db, page=page, **{**filters, "status": filters["status"] or None}, **scope)
+    rows, total = link_rows(db, page=page, **{**filters, "status": filters["status"] or None}, **scope)
     return {
         "rows": rows,
         "total": total,

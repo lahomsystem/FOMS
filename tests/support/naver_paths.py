@@ -20,6 +20,7 @@ _CODE: dict[str, CodePlace] = {
     "default_orderer_name": (_OLD + "constants:DEFAULT_ORDERER_NAME", ""),
     # 설정 줄은 queries/job_state.py 와 바탕의 write_setting 이 읽고 쓴다.
     "watermark_row": (_OLD + "watermark:_row", ""),
+    "app_expiry_state": (_OLD + "app_expiry:_state", ""),
     # 새 코드는 정산 잠금을 바탕의 hold_lock 으로 쥔다. 잠금 이름이 옛것과 같은지는 tests/domains/test_core_base.py 가 본다.
     "settle_lock_key": (_OLD + "settle_sync_lock:SETTLE_SYNC_LOCK_KEY", ""),
     "settle_local_locks": (_OLD + "settle_sync_lock:_LOCAL_LOCKS", ""),

@@ -65,7 +65,7 @@ GHOST_PROJECTION_BLOCK_KEYS = tuple(dict.fromkeys(
     tuple(CLAIM_BLOCK_KEYS) + tuple(RETURN_BLOCK_KEYS) + ("currentClaim", "beforeClaim")))
 
 
-def _ghost_snapshot_projection(session):
+def ghost_snapshot_projection(session):
     """클레임 판정과 금액에 쓰는 칸만 원본에서 골라 읽는 SQL 식.
 
     원본 전체를 읽으면 느리다. 원본과 같은 모양으로 만들어 판정 함수를 하나만 쓴다.
@@ -91,7 +91,7 @@ def _ghost_snapshot_projection(session):
     )
 
 
-def _claim_of(snapshot: Any) -> tuple[str, str, str]:
+def claim_of(snapshot: Any) -> tuple[str, str, str]:
     """네이버 원본에서 클레임의 ``(상태 원문, 단계, 종류)`` 를 읽는다.
 
     클레임이 없으면 모두 빈 글자다. 모르는 상태나 종류도 빈 글자로 두어 휴지통을 열지 않는다.

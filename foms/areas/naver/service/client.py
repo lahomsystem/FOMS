@@ -32,8 +32,8 @@ from foms.areas.naver.service.client_base import (
     NaverCommerceError,
     NaverCommerceHTTPError,
     TokenCache,
-    _header_int,
-    _header_text,
+    header_int,
+    header_text,
     build_signature,
     default_token_cache,
 )
@@ -196,7 +196,7 @@ class NaverCommerceClient(OrderCalls, DispatchCalls, ClaimCalls, SettleCalls):
                     raise NaverCommerceError(f"{method} {url} 네트워크 실패: {exc}") from exc
                 continue
             status = int(getattr(response, "status_code", 0))
-            self.last_quota_limit_header = _header_text(response, QUOTA_LIMIT_HEADER)
+            self.last_quota_limit_header = header_text(response, QUOTA_LIMIT_HEADER)
             self._log_rate_limit(response, method=method, path=path, status=status)
             if 200 <= status < 300:
                 return self._parse_json(response, url)
@@ -269,9 +269,9 @@ class NaverCommerceClient(OrderCalls, DispatchCalls, ClaimCalls, SettleCalls):
             안 된다 — 실패 사실 자체는 debug 로 남긴다).
         """
         try:
-            remaining = _header_int(response, RATE_LIMIT_REMAINING_HEADER)
-            replenish = _header_int(response, RATE_LIMIT_REPLENISH_HEADER)
-            burst = _header_int(response, RATE_LIMIT_BURST_HEADER)
+            remaining = header_int(response, RATE_LIMIT_REMAINING_HEADER)
+            replenish = header_int(response, RATE_LIMIT_REPLENISH_HEADER)
+            burst = header_int(response, RATE_LIMIT_BURST_HEADER)
         except Exception as exc:  # noqa: BLE001 — 진단 실패가 API 호출을 깨지 않게
             logger.debug("[NAVER] 한도 헤더 추출 실패(무시): %s", exc, exc_info=True)
             return

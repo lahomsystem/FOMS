@@ -8,7 +8,7 @@
     "foms/services/integrations/naver_commerce/fulfillment.py:failure_action",
     "foms/services/integrations/naver_commerce/fulfillment.py:CLAIM_SETTLED_CLEARS",
     "foms/services/integrations/naver_commerce/fulfillment.py:_demote_failure",
-    "foms/services/integrations/naver_commerce/fulfillment.py:_clear_settled_failures",
+    "foms/services/integrations/naver_commerce/fulfillment.py:_clear_settled_failures as clear_settled_failures",
     "foms/services/integrations/naver_commerce/fulfillment.py:clear_failure"
    ]
   },
@@ -16,10 +16,10 @@
    "about": "취소 요청을 보낸다.",
    "from": [
     "foms/services/integrations/naver_commerce/fulfillment.py:CANCEL_BLOCKED_TEXT",
-    "foms/services/integrations/naver_commerce/fulfillment.py:_EXCHANGE_REFUSAL_TEXT",
-    "foms/services/integrations/naver_commerce/fulfillment.py:_plan_rows",
-    "foms/services/integrations/naver_commerce/fulfillment.py:_refuse_rows",
-    "foms/services/integrations/naver_commerce/fulfillment.py:_claim_plan_or_refuse",
+    "foms/services/integrations/naver_commerce/fulfillment.py:_EXCHANGE_REFUSAL_TEXT as EXCHANGE_REFUSAL_TEXT",
+    "foms/services/integrations/naver_commerce/fulfillment.py:_plan_rows as plan_rows",
+    "foms/services/integrations/naver_commerce/fulfillment.py:_refuse_rows as refuse_rows",
+    "foms/services/integrations/naver_commerce/fulfillment.py:_claim_plan_or_refuse as claim_plan_or_refuse",
     "foms/services/integrations/naver_commerce/fulfillment.py:_refuse_dispatched_for_cancel",
     "foms/services/integrations/naver_commerce/fulfillment.py:_cancel_scope",
     "foms/services/integrations/naver_commerce/fulfillment.py:cancel_order"
@@ -29,7 +29,7 @@
    "about": "취소 · 반품을 보내기 전에 어느 상품주문이 대상인지 미리 보여 준다.",
    "from": [
     "foms/services/integrations/naver_commerce/fulfillment.py:_PLAN_ACTION_LABEL",
-    "foms/services/integrations/naver_commerce/fulfillment.py:_normalize_product_order_ids",
+    "foms/services/integrations/naver_commerce/fulfillment.py:_normalize_product_order_ids as clean_product_order_ids",
     "foms/services/integrations/naver_commerce/fulfillment.py:resolve_claim_scope",
     "foms/services/integrations/naver_commerce/fulfillment.py:_claim_row_reason",
     "foms/services/integrations/naver_commerce/fulfillment.py:_plan_selection",

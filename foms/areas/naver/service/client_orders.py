@@ -11,7 +11,7 @@ from foms.areas.naver.service.client_base import (
     DETAIL_BATCH_SIZE,
     LAST_CHANGED_LIMIT,
     LAST_CHANGED_MAX_PAGES,
-    _format_ts,
+    format_ts,
     iter_time_windows,
 )
 
@@ -57,8 +57,8 @@ class OrderCalls:
         """
         rows: list[dict] = []
         params: dict[str, Any] = {
-            "lastChangedFrom": _format_ts(window_start),
-            "lastChangedTo": _format_ts(window_end),
+            "lastChangedFrom": format_ts(window_start),
+            "lastChangedTo": format_ts(window_end),
             "limitCount": LAST_CHANGED_LIMIT,
         }
         for page in range(1, LAST_CHANGED_MAX_PAGES + 1):
@@ -70,7 +70,7 @@ class OrderCalls:
             chunk = data.get("lastChangeStatuses") or []
             rows.extend(chunk)
             logger.info("[NAVER] 변경분 %s ~ %s (%d쪽): %d건",
-                        _format_ts(window_start), _format_ts(window_end), page, len(chunk))
+                        format_ts(window_start), format_ts(window_end), page, len(chunk))
             more = data.get("more") or {}
             more_from = (more or {}).get("moreFrom")
             if not more_from:
@@ -89,7 +89,7 @@ class OrderCalls:
         else:
             # 쪽수 상한까지 읽고도 more 가 남았다. 일부만 읽었다는 것을 로그에 남긴다.
             logger.warning("[NAVER] 변경분 이어받기 쪽수 상한(%d) 도달 — %s ~ %s 구간 일부만 읽었다",
-                           LAST_CHANGED_MAX_PAGES, _format_ts(window_start), _format_ts(window_end))
+                           LAST_CHANGED_MAX_PAGES, format_ts(window_start), format_ts(window_end))
         return rows
 
     def get_product_orders(self, product_order_ids: Sequence[str]) -> list[dict]:

@@ -7,7 +7,7 @@ from typing import Any
 from foms.areas.naver_desk.schemas.labels import WORKBENCH_FILTERS
 
 
-def _group_matches_filter(group: dict[str, Any], name: str) -> bool:
+def group_matches_filter(group: dict[str, Any], name: str) -> bool:
     """집이 이 거르기 단추에 걸리는지 본다. 목록과 단추의 숫자가 이 함수 하나를 쓴다.
 
     모르는 이름은 ``all`` 로 본다.
@@ -22,14 +22,14 @@ def _group_matches_filter(group: dict[str, Any], name: str) -> bool:
     return True
 
 
-def _attach_row_flags(groups: list[dict[str, Any]]) -> None:
+def attach_row_flags(groups: list[dict[str, Any]]) -> None:
     """줄이 잠겼는지, 한꺼번에 처리할 때 고를 수 있는지를 집마다 붙인다.
 
     화면은 이 값을 읽기만 한다. 화면이 따로 판단하면 잠긴 집을 고를 수 있게 되는 일이 생긴다.
     """
     for group in groups:
-        group["locked"] = _group_matches_filter(group, "claim")
-        group["can_pick"] = _group_matches_filter(group, "place")
+        group["locked"] = group_matches_filter(group, "claim")
+        group["can_pick"] = group_matches_filter(group, "place")
 
 
 def _row_axes(group: dict[str, Any]) -> dict[str, Any]:
@@ -96,11 +96,11 @@ def _badges_of_next_step(group: dict[str, Any], kind: str, axes: dict[str, Any])
 
 def _badges_of_shipping(group: dict[str, Any], kind: str) -> list[dict[str, str]]:
     """발주확인이 끝났는지와 발송기한을 알리는 배지. 손댈 수 없는 집에는 달지 않는다."""
-    if _group_matches_filter(group, "claim"):
+    if group_matches_filter(group, "claim"):
         return []
     badges = []
     # 고르는 칸이 왜 회색인지 알려 준다.
-    if not _group_matches_filter(group, "place"):
+    if not group_matches_filter(group, "place"):
         badges.append(_badge("발주확인 완료", "bg-light text-dark wb-badge--done"))
     # 발송한 뒤에는 기한이 뜻이 없다. 연도는 거의 같아서 뗀다.
     due = str(group.get("shipping_due") or "")
@@ -113,13 +113,13 @@ def _row_view(group: dict[str, Any]) -> dict[str, str]:
     """목록 줄의 갈래(``kind``)와 오른쪽 글자(``can``)를 정한다.
 
     갈래는 ``stop`` · ``done`` · ``spec`` · ``send`` · ``wait`` · ``go`` 여섯이고, 줄의 색과 배지가 이 값을 따른다.
-    잠겼는지는 ``group["locked"]`` 가 아니라 :func:`_group_matches_filter` 로 본다. 상세 칸의 집에는 그 값이 없어서
+    잠겼는지는 ``group["locked"]`` 가 아니라 :func:`group_matches_filter` 로 본다. 상세 칸의 집에는 그 값이 없어서
     안 잠긴 것으로 잘못 읽힌다.
     """
     # 취소한 집은 아래 조건에도 걸리지만 더 정확한 말을 먼저 쓴다.
     if group.get("canceled"):
         return {"kind": "stop", "can": "취소한 주문"}
-    if _group_matches_filter(group, "claim"):
+    if group_matches_filter(group, "claim"):
         return {"kind": "stop", "can": "손대지 않음"}
     axes = _row_axes(group)
     dispatched, order_id = axes["dispatched"], axes["order_id"]
@@ -136,7 +136,7 @@ def _row_view(group: dict[str, Any]) -> dict[str, str]:
     return {"kind": "go", "can": "지금 처리 가능"}
 
 
-def _attach_row_view(groups: list[dict[str, Any]]) -> None:
+def attach_row_view(groups: list[dict[str, Any]]) -> None:
     """집마다 줄의 갈래 · 글자 · 배지를 붙인다."""
     for group in groups:
         view = _row_view(group)
@@ -152,7 +152,7 @@ WORKBENCH_SORTS = ("new", "due")
 _NO_DUE = "9999-12-31"
 
 
-def _sort_groups(groups: list[dict[str, Any]], name: str) -> None:
+def sort_groups(groups: list[dict[str, Any]], name: str) -> None:
     """집 목록을 받은 자리에서 줄 세운다. ``name`` 은 :data:`WORKBENCH_SORTS` 가운데 하나다.
 
     목록은 두 덩어리를 이어 붙인 것이라 최신순일 때도 다시 세워야 한다. 화면에 찍는 시각에는 연도가 없어 해가 바뀌면
@@ -175,15 +175,15 @@ def _sort_stamp_desc(group: dict[str, Any]) -> float:
     return -stamp.timestamp()
 
 
-def _actionable_count(groups: list[dict[str, Any]]) -> int:
+def actionable_count(groups: list[dict[str, Any]]) -> int:
     """손댈 수 있는 집 수. 화면 위 숫자와 메뉴 배지가 함께 쓴다.
 
     취소 · 반품 집은 목록에는 남지만 할 일이 없으므로 빼고 센다. 그래서 '전체' 에서 '취소 · 반품' 을 뺀 수와 같다.
     """
-    return sum(1 for group in groups if not _group_matches_filter(group, "claim"))
+    return sum(1 for group in groups if not group_matches_filter(group, "claim"))
 
 
-def _filter_counts(groups: list[dict[str, Any]]) -> dict[str, int]:
+def filter_counts(groups: list[dict[str, Any]]) -> dict[str, int]:
     """거르기 단추마다 붙는 숫자. 거르기 전의 전체 목록을 받아야 다른 단추의 숫자도 맞는다."""
-    return {name: sum(1 for group in groups if _group_matches_filter(group, name))
+    return {name: sum(1 for group in groups if group_matches_filter(group, name))
             for name in WORKBENCH_FILTERS}

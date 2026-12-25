@@ -18,7 +18,7 @@ from foms.areas.naver.queries.refresh_all import (
 )
 from foms.areas.naver.service.claim_notify import STATE_KEY
 from foms.areas.naver.service.claim_phase import CLAIM_PHASES, CLAIM_PHASE_DONE
-from foms.areas.naver.service.claim_refresh import _is_recent_refresh
+from foms.areas.naver.service.claim_refresh import is_recent_refresh
 from foms.areas.naver.service.constants import CHANNEL
 from foms.services.datetime_kst import now_utc_naive, to_utc_naive
 
@@ -232,7 +232,7 @@ def _households(rows: list[Row], missing: dict[int, str], cutoff: datetime) -> I
             house["seen_at"] = created_at
         if not _is_terminal_link(claim_status, order_status):
             house["all_terminal"] = False
-        if not _is_recent_refresh(refreshed_at, cutoff):
+        if not is_recent_refresh(refreshed_at, cutoff):
             house["all_recent"] = False
     return households.values()
 

@@ -9,17 +9,17 @@ from typing import Any, Optional
 from sqlalchemy.orm import Session
 
 from foms.areas.naver.service.claim_calls import drop_stale, said, send_each
-from foms.areas.naver.service.claim_guard import _mark_failures
+from foms.areas.naver.service.claim_guard import mark_failures
 from foms.areas.naver.service.claim_phase import extract_claim, extract_claim_holdback
-from foms.areas.naver.service.claim_state import _return_state
-from foms.areas.naver.service.household import _links_of_group, claim_call_order
-from foms.areas.naver.service.link_state import FulfillmentError, _cancel_axis_state, _write_cancel_axis_state
-from foms.areas.naver.service.place_order import _clear_settled_failures
-from foms.areas.naver.service.return_reject import _stale_scope_guard
+from foms.areas.naver.service.claim_state import return_state
+from foms.areas.naver.service.household import group_links, claim_call_order
+from foms.areas.naver.service.link_state import FulfillmentError, cancel_axis_state, write_cancel_axis_state
+from foms.areas.naver.service.place_order import clear_settled_failures
+from foms.areas.naver.service.return_reject import stale_scope_guard
 from foms.areas.naver.service.return_request import (
     RETURN_APPROVABLE_STATUSES,
-    _approve_returns,
-    _mark_unapproved,
+    approve_returns,
+    mark_unapproved,
 )
 from foms.services.datetime_kst import now_utc_naive
 from models import ExternalOrderLink
@@ -41,7 +41,7 @@ def is_cancel_approvable(link: ExternalOrderLink) -> bool:
         return False
     if extract_claim_holdback(snapshot).get("holdback_status"):
         return False
-    return not _cancel_axis_state(link).get("approved_at")
+    return not cancel_axis_state(link).get("approved_at")
 
 
 def is_return_approvable(link: ExternalOrderLink) -> bool:
@@ -56,7 +56,7 @@ def is_return_approvable(link: ExternalOrderLink) -> bool:
         return False
     if extract_claim_holdback(snapshot).get("holdback_status"):
         return False
-    state = _return_state(link)
+    state = return_state(link)
     return not (state.get("approved_at") or state.get("rejected_at"))
 
 
@@ -76,16 +76,16 @@ def approve_cancel(session: Session, client: Any, *, link_id: int,
         FulfillmentError: 승인할 줄이 없거나 하나라도 승인하지 못했을 때.
     """
     stamp = now or now_utc_naive()
-    todo = claim_call_order([row for row in _links_of_group(session, link_id) if is_cancel_approvable(row)])
+    todo = claim_call_order([row for row in group_links(session, link_id) if is_cancel_approvable(row)])
     if not todo:
         raise FulfillmentError(
             "승인할 취소 요청이 없습니다 — 이미 승인됐거나, 네이버가 보류를 걸어 둔 "
             "건입니다(보류는 판매자센터에서 처리하세요).")
 
     by_id = {str(row.external_id): row for row in todo}
-    stale = _stale_scope_guard(client, by_id, CANCEL_APPROVABLE_STATUSES, what="취소 승인")
+    stale = stale_scope_guard(client, by_id, CANCEL_APPROVABLE_STATUSES, what="취소 승인")
     for pid, why in stale.items():
-        _write_cancel_axis_state(by_id[pid], {"approve_skipped_reason": why[:500]})
+        write_cancel_axis_state(by_id[pid], {"approve_skipped_reason": why[:500]})
     by_id = drop_stale(session, by_id, stale, action="cancel-approve", stamp=stamp)
     ok_ids, refused = send_each(by_id, client.approve_cancel_product_order, what="취소 승인", link_id=link_id)
     failures = {**stale, **refused}
@@ -101,13 +101,13 @@ def _record_cancel_approved(by_id: dict[str, ExternalOrderLink], ok_ids: list[st
                             actor_user_id: Optional[int], stamp: datetime) -> list[int]:
     """취소를 승인한 줄과 못 한 줄에 결과를 적고, 옛 실패를 지운 연결 줄 번호를 준다."""
     for pid in ok_ids:
-        _write_cancel_axis_state(by_id[pid], {"approved_at": stamp.isoformat(), "approved_by": actor_user_id,
+        write_cancel_axis_state(by_id[pid], {"approved_at": stamp.isoformat(), "approved_by": actor_user_id,
                                               "approve_skipped_reason": ""})
-    cleared = _clear_settled_failures([by_id[pid] for pid in ok_ids], approve_action="cancel-approve", stamp=stamp)
+    cleared = clear_settled_failures([by_id[pid] for pid in ok_ids], approve_action="cancel-approve", stamp=stamp)
     for pid, why in failures.items():
-        _write_cancel_axis_state(by_id[pid], {"approve_skipped_reason": f"승인 실패: {why}"[:500]})
+        write_cancel_axis_state(by_id[pid], {"approve_skipped_reason": f"승인 실패: {why}"[:500]})
     # 화면의 실패 알림은 처리 상태 칸만 읽으므로 그 칸에도 적는다.
-    _mark_failures(by_id, failures, action="cancel-approve", stamp=stamp)
+    mark_failures(by_id, failures, action="cancel-approve", stamp=stamp)
     return cleared
 
 
@@ -129,7 +129,7 @@ def approve_return(session: Session, client: Any, *, link_id: int,
         FulfillmentError: 승인할 줄이 없거나 하나라도 승인하지 못했을 때.
     """
     stamp = now or now_utc_naive()
-    links = _links_of_group(session, link_id)
+    links = group_links(session, link_id)
     pids = [str(row.external_id) for row in claim_call_order([row for row in links if is_return_approvable(row)])]
     if not pids:
         raise FulfillmentError(
@@ -137,11 +137,11 @@ def approve_return(session: Session, client: Any, *, link_id: int,
             "건입니다(보류는 판매자센터에서 처리하세요).")
 
     by_id = {str(row.external_id): row for row in links}
-    approved = _approve_returns(client, by_id, pids, stamp=stamp,
+    approved = approve_returns(client, by_id, pids, stamp=stamp,
                                 actor_user_id=actor_user_id, link_id=link_id)
-    cleared_link_ids = _clear_settled_failures([by_id[pid] for pid in approved],
+    cleared_link_ids = clear_settled_failures([by_id[pid] for pid in approved],
                                                approve_action="return-approve", stamp=stamp)
-    failures = _mark_unapproved(by_id, pids, approved, stamp=stamp)
+    failures = mark_unapproved(by_id, pids, approved, stamp=stamp)
     session.flush()
     if failures:
         raise FulfillmentError(f"반품 승인이 실패했습니다 — {said(failures)}")

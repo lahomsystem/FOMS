@@ -17,14 +17,14 @@ from foms.areas.naver.service.claim_blocks import MONEY_BACK_CLAIM_KINDS, extrac
 from foms.areas.naver.service.claim_phase import CLAIM_PHASE_DONE, CLAIM_PHASE_PROGRESS, CLAIM_PHASE_REQUESTED
 from foms.areas.naver.service.household_facts import (
     ORIGIN_CLEANUP_LIMIT,
-    _add_alive_row,
-    _add_approve_group,
-    _approve_group_key,
-    _approve_groups_view,
-    _claim_facts,
-    _paid,
-    _product_order_of,
-    _return_pending,
+    add_alive_row,
+    add_approve_group,
+    approve_group_key,
+    approve_groups_view,
+    claim_facts,
+    paid,
+    product_order_of,
+    return_is_going,
 )
 from foms.areas.naver.service.repay_marks import stage_label
 from models import Order
@@ -92,12 +92,12 @@ def _count_link(bucket: dict[str, Any], row: Row) -> None:
     교환은 돈이 되돌아가지 않으므로 살아 있는 결제로 센다.
     """
     snapshot = row.raw_snapshot
-    product_order = _product_order_of(snapshot)
+    product_order = product_order_of(snapshot)
     if product_order is None:
         return
-    amount = _paid(product_order)
+    amount = paid(product_order)
     bucket["amount_total"] += amount
-    claim = _claim_facts(snapshot)
+    claim = claim_facts(snapshot)
     if claim["phase"] in COUNTED_PHASES and claim["kind"] in MONEY_BACK_CLAIM_KINDS:
         if claim["phase"] == CLAIM_PHASE_DONE:
             _count_settled(bucket, snapshot)
@@ -110,14 +110,14 @@ def _count_link(bucket: dict[str, Any], row: Row) -> None:
         return
     bucket["alive"] += 1
     dispatch = _dispatch_facts(snapshot, row.triage_state, row.created_at)
-    _add_alive_row(bucket["alive_rows"], link_id=int(row.id),
+    add_alive_row(bucket["alive_rows"], link_id=int(row.id),
                    external_order_no=row.external_order_no, external_id=row.external_id,
                    amount=amount, dispatched=dispatch["dispatched"],
-                   return_pending=_return_pending(snapshot, row.triage_state),
+                   return_pending=return_is_going(snapshot, row.triage_state),
                    read_at=dispatch["read_at"])
 
 
-def _naver_facts(session: Session, order_ids: list[int], *,
+def naver_facts(session: Session, order_ids: list[int], *,
                  exclude_link_ids: Optional[set[int]] = None,
                  relations: Optional[tuple[str, ...]] = None,
                  with_approve: bool = False) -> dict[int, dict[str, Any]]:
@@ -146,15 +146,15 @@ def _naver_facts(session: Session, order_ids: list[int], *,
         bucket["link_count"] += 1
         # 평평하게 온 원본도 승인 대상이라, 원본의 꼴을 가리기 전에 집을 적어 둔다.
         if with_approve:
-            _add_approve_group(
+            add_approve_group(
                 approve_groups.setdefault(int(row.order_id), {}),
-                key=_approve_group_key(row.id, row.raw_snapshot),
+                key=approve_group_key(row.id, row.raw_snapshot),
                 link_id=int(row.id), external_order_no=row.external_order_no)
         _count_link(bucket, row)
     for order_id, bucket in facts.items():
         groups = approve_groups.get(order_id) or {}
-        bucket["naver_cancel_approve_groups"] = _approve_groups_view(session, groups, "cancel")
-        bucket["naver_return_approve_groups"] = _approve_groups_view(session, groups, "return")
+        bucket["naver_cancel_approve_groups"] = approve_groups_view(session, groups, "cancel")
+        bucket["naver_return_approve_groups"] = approve_groups_view(session, groups, "return")
         code = claim_aggregate_code(done=bucket["canceled"], pending=bucket["pending"],
                                     alive=bucket["alive"])
         bucket["claim_code"] = code
@@ -191,7 +191,7 @@ def origin_facts(session: Session, order_id: Any, *, exclude_link_ids: set[int],
         oid = int(order_id)
     except (TypeError, ValueError):
         return empty
-    bucket = _naver_facts(session, [oid], exclude_link_ids=set(exclude_link_ids or set()),
+    bucket = naver_facts(session, [oid], exclude_link_ids=set(exclude_link_ids or set()),
                           relations=("NEW",)).get(oid)
     if not bucket:
         return empty
@@ -247,7 +247,7 @@ def pending_origin_cleanup(session: Session, *, limit: int = ORIGIN_CLEANUP_LIMI
     """
     since_by_order = _last_repay_times(session)
     order_ids = sorted(since_by_order)
-    facts = _naver_facts(session, order_ids, relations=("NEW",))
+    facts = naver_facts(session, order_ids, relations=("NEW",))
     pending: list[tuple[int, dict[str, Any]]] = []
     for order_id in order_ids:
         for row in facts.get(order_id, {}).get("alive_rows") or []:

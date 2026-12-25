@@ -18,31 +18,31 @@
     "foms/web/admin/naver_ingest.py:WORKBENCH_FILTERS",
     "foms/web/admin/naver_ingest.py:LEGACY_TAB_FILTERS",
     "foms/web/admin/naver_ingest.py:HISTORY_VIEW_TEAMS",
-    "foms/web/admin/naver_ingest.py:_HISTORY_TEAM_CAPABLE_ROLES"
+    "foms/web/admin/naver_ingest.py:_HISTORY_TEAM_CAPABLE_ROLES as HISTORY_TEAM_CAPABLE_ROLES"
    ]
   },
   "foms/areas/naver_desk/queries/counts.py": {
    "about": "워크벤치 탭마다 몇 집인지 센다.",
    "from": [
-    "foms/web/admin/naver_ingest.py:_history_group_key",
-    "foms/web/admin/naver_ingest.py:_group_key_col",
-    "foms/web/admin/naver_ingest.py:_linked_order_trashed_clause",
-    "foms/web/admin/naver_ingest.py:_status_group_counts",
-    "foms/web/admin/naver_ingest.py:_place_pending_clause",
-    "foms/web/admin/naver_ingest.py:_place_pending_group_count",
-    "foms/web/admin/naver_ingest.py:_dispatch_pending_clause",
-    "foms/web/admin/naver_ingest.py:_dispatch_pending_group_count",
-    "foms/web/admin/naver_ingest.py:_relation_clause",
-    "foms/web/admin/naver_ingest.py:_relation_group_count"
+    "foms/web/admin/naver_ingest.py:_history_group_key as history_group_key",
+    "foms/web/admin/naver_ingest.py:_group_key_col as group_key_col",
+    "foms/web/admin/naver_ingest.py:_linked_order_trashed_clause as linked_order_trashed_clause",
+    "foms/web/admin/naver_ingest.py:_status_group_counts as status_group_counts",
+    "foms/web/admin/naver_ingest.py:_place_pending_clause as place_pending_clause",
+    "foms/web/admin/naver_ingest.py:_place_pending_group_count as place_pending_group_count",
+    "foms/web/admin/naver_ingest.py:_dispatch_pending_clause as waiting_dispatch_clause",
+    "foms/web/admin/naver_ingest.py:_dispatch_pending_group_count as dispatch_pending_group_count",
+    "foms/web/admin/naver_ingest.py:_relation_clause as relation_clause",
+    "foms/web/admin/naver_ingest.py:_relation_group_count as relation_group_count"
    ]
   },
   "foms/areas/naver_desk/queries/history_scope.py": {
    "about": "전체 내역을 찾는 말과 내 것만 보기로 거른다.",
    "from": [
-    "foms/web/admin/naver_ingest.py:_history_find_term",
+    "foms/web/admin/naver_ingest.py:_history_find_term as history_find_term",
     "foms/web/admin/naver_ingest.py:_history_find_clause",
     "foms/web/admin/naver_ingest.py:_history_mine_clause",
-    "foms/web/admin/naver_ingest.py:_apply_history_scope"
+    "foms/web/admin/naver_ingest.py:_apply_history_scope as apply_history_scope"
    ]
   },
   "foms/areas/naver_desk/queries/links.py": {
@@ -53,8 +53,8 @@
     "foms/web/admin/naver_ingest.py:SNAPSHOT_PROJECTION_BLOCK_KEYS",
     "foms/web/admin/naver_ingest.py:SNAPSHOT_PROJECTION_KEYS",
     "foms/web/admin/naver_ingest.py:_snapshot_projection",
-    "foms/web/admin/naver_ingest.py:_fetch_links",
-    "foms/web/admin/naver_ingest.py:_orders_by_id"
+    "foms/web/admin/naver_ingest.py:_fetch_links as fetch_links",
+    "foms/web/admin/naver_ingest.py:_orders_by_id as orders_of_links"
    ]
   },
   "foms/areas/naver_desk/queries/list_snapshot.py": {

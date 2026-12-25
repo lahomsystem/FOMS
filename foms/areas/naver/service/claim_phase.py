@@ -8,10 +8,10 @@ from foms.areas.naver.service.claim_blocks import (
     CLAIM_BLOCK_KEYS,
     CLAIM_STATUS_LABELS,
     MONEY_BACK_CLAIM_KINDS,
-    _claim_blocks,
-    _first_text,
+    claim_blocks,
+    first_text,
 )
-from foms.areas.naver.service.detail import _text, unwrap_detail
+from foms.areas.naver.service.detail import as_text, unwrap_detail
 
 #: 주문을 만들면 안 되는 클레임 상태(취소 · 반품의 진행과 완료). 거부와 철회는 정상 주문이라 뺀다.
 #: 여기 넣는 값은 ``CLAIM_STATUS_LABELS`` 에도 넣어야 화면에서 왜 잠겼는지 읽을 수 있다.
@@ -143,21 +143,21 @@ def extract_claim(detail: dict) -> dict:
         클레임이 없으면 글자는 빈 문자열이고 ``blocking`` 은 False 다.
     """
     order, product_order, _shipping = unwrap_detail(detail)
-    blocks = _claim_blocks(detail)
+    blocks = claim_blocks(detail)
 
-    status = (_text(product_order.get("claimStatus"))
-              or _first_text(blocks, "claimStatus")
-              or _text(order.get("claimStatus")))
+    status = (as_text(product_order.get("claimStatus"))
+              or first_text(blocks, "claimStatus")
+              or as_text(order.get("claimStatus")))
     upper = status.upper()
     return {
         "status": status,
-        "type": _text(product_order.get("claimType")) or _first_text(blocks, "claimType"),
-        "reason": _first_text(blocks, "cancelReason", "returnReason"),
-        "requested_at": _first_text(blocks, "claimRequestDate"),
+        "type": as_text(product_order.get("claimType")) or first_text(blocks, "claimType"),
+        "reason": first_text(blocks, "cancelReason", "returnReason"),
+        "requested_at": first_text(blocks, "claimRequestDate"),
         "label": CLAIM_STATUS_LABELS.get(upper, status),
         "blocking": upper in BLOCKING_CLAIM_STATUSES,
         "phase": CLAIM_PHASES.get(upper, ""),
-        "detailed_reason": _first_text(blocks, "cancelDetailedReason", "returnDetailedReason"),
+        "detailed_reason": first_text(blocks, "cancelDetailedReason", "returnDetailedReason"),
     }
 
 
@@ -182,7 +182,7 @@ def _named_blocks(detail: Any) -> list[tuple[str, dict]]:
 def _first_named(named: list[tuple[str, dict]], field: str) -> tuple[Optional[str], Optional[str]]:
     """처음 만나는 비어 있지 않은 값과 그 값이 있던 자리 이름을 준다."""
     for name, block in named:
-        text = _text(block.get(field))
+        text = as_text(block.get(field))
         if text:
             return text, name
     return None, None

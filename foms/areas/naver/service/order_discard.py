@@ -8,12 +8,12 @@ from sqlalchemy.engine import Row
 from sqlalchemy.orm import Session
 
 from foms.areas.naver.service.axes import RELATION_LABELS
-from foms.areas.naver.service.ghost_orders import _discard_verdict, _fold_link, _new_bucket
+from foms.areas.naver.service.ghost_orders import discard_verdict, fold_link, new_bucket
 from foms.areas.naver.service.grouping import resolve_group_key
 from foms.areas.naver.service.repay_marks import (
     GHOST_CLAIM_KINDS,
     GHOST_CLAIM_PHASES,
-    _claim_of,
+    claim_of,
     read_repay_expected,
     read_repay_settled,
 )
@@ -57,7 +57,7 @@ def find_repay_candidate_links(session, phones: list[str]) -> dict[str, list[dic
         snapshot = link.raw_snapshot if isinstance(link.raw_snapshot, dict) else {}
         tel = _delivery_phone(snapshot)
         # 이미 취소된 집은 재결제가 아니다. 취소가 거부 · 철회된 집은 살아 있으므로 남긴다.
-        if not tel or tel not in wanted or _claim_of(snapshot)[1] in GHOST_CLAIM_PHASES:
+        if not tel or tel not in wanted or claim_of(snapshot)[1] in GHOST_CLAIM_PHASES:
             continue
         seen = pairs.setdefault(tel, [])
         order_no = str(link.external_order_no or "")
@@ -172,11 +172,11 @@ def _links_to_judge(session: Session, order_id: int) -> list[Row]:
 
 def _fold_households(rows: list[Row]) -> tuple[dict[str, Any], dict[str, dict[str, Any]], set[str]]:
     """연결 줄을 접어 ``(그릇, 살아 있는 집들, 모든 집의 열쇠)`` 를 돌려준다."""
-    bucket = _new_bucket()
+    bucket = new_bucket()
     alive: dict[str, dict[str, Any]] = {}
     house_keys: set[str] = set()
     for link in rows:
-        _, phase, kind = _fold_link(bucket, snapshot=link.raw_snapshot,
+        _, phase, kind = fold_link(bucket, snapshot=link.raw_snapshot,
                                     order_no=link.external_order_no, link_id=link.id)
         house_key = resolve_group_key(link)
         house_keys.add(house_key)
@@ -227,7 +227,7 @@ def judge_order_discard(session, order_id: int, *, group_key: str = "") -> dict[
     status = str(order.status or "")
     repay = read_repay_expected(order)
     settled = read_repay_settled(order) if repay else None
-    verdict = _discard_verdict(bucket, status, repay_expected=bool(repay))
+    verdict = discard_verdict(bucket, status, repay_expected=bool(repay))
     trash = read_order_trash(order)
     whole = bucket["canceled"] == bucket["link_count"]
     # 잠긴 까닭은 뒤로 갈수록 먼저 알려야 할 사실이라 덮어쓴다.

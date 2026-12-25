@@ -13,7 +13,14 @@ from foms.services.integrations.naver_commerce.mapping import group_key_text
 from models import ExternalOrderLink, Order
 from tests.support.naver_twin import NOW, pair
 
-NAMES = ["김보기", "★김보기", "김보기님", "김보기희", "박다른", "이또다"]
+#: 새 템플릿 → 옛 템플릿
+PAGES = {
+    "naver_desk/workbench.html": "admin/naver_workbench.html",
+    "naver_desk/pane/pane.html": "admin/partials/naver_workbench_pane.html",
+    "naver_desk/pane/detail.html": "admin/partials/naver_workbench_detail.html",
+    "naver_desk/pane/seek.html": "admin/partials/naver_workbench_seek.html",
+}
+NAMES = ["홍길동", "★홍길동", "홍길동님", "홍길동희", "김철수", "이영희"]
 PHONES = ["01011112222", "01033334444", "01055556666", ""]
 ADDRESSES = [
     "서울시 강남구 테헤란로 152 101동 1001호",

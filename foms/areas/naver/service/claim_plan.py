@@ -6,21 +6,21 @@ from typing import Any, Optional
 
 from foms.areas.naver.service.claim_phase import blocks_irreversible, extract_claim
 from foms.areas.naver.service.claim_state import (
-    _return_state,
+    return_state,
     addon_return_covered,
     addon_return_gap,
     cancel_sendable,
     return_sendable,
 )
 from foms.areas.naver.service.household import claim_call_order, product_class_known
-from foms.areas.naver.service.link_state import _is_addon_link, _naver_dispatched_at, _state
+from foms.areas.naver.service.link_state import is_addon_link, naver_dispatched_at, triage_of
 from models import ExternalOrderLink
 
 #: :func:`plan_claim_scope` 가 받는 일과 화면에 쓰는 말.
 _PLAN_ACTION_LABEL = {"cancel": "취소", "return": "반품"}
 
 
-def _normalize_product_order_ids(values: Any) -> list[str]:
+def clean_product_order_ids(values: Any) -> list[str]:
     """상품주문번호를 글자로 다듬는다. 빈 값과 겹친 값은 빼고 차례는 지킨다."""
     seen: set[str] = set()
     out: list[str] = []
@@ -47,7 +47,7 @@ def resolve_claim_scope(links: list[ExternalOrderLink],
     """
     if product_order_ids is None:
         return list(links), []
-    wanted = _normalize_product_order_ids(product_order_ids)
+    wanted = clean_product_order_ids(product_order_ids)
     known = {str(row.external_id) for row in links}
     unknown = [pid for pid in wanted if pid not in known]
     picked = set(wanted)
@@ -67,15 +67,15 @@ def _claim_row_reason(link: ExternalOrderLink, action: str) -> tuple[str, str]:
         ``(까닭, 코드)``. 코드는 ``canceled_ours`` · ``dispatched`` · ``not_dispatched`` ·
         ``return_requested`` · ``claim`` 가운데 하나다.
     """
-    state = _state(link)
-    dispatched = bool(state.get("dispatched_at") or _naver_dispatched_at(link))
+    state = triage_of(link)
+    dispatched = bool(state.get("dispatched_at") or naver_dispatched_at(link))
     if action == "cancel":
         if state.get("canceled_at"):
             return "우리가 이미 취소한 상품주문입니다.", "canceled_ours"
         if dispatched:
             return "이미 발송처리된 상품주문입니다 — 취소가 아니라 반품입니다.", "dispatched"
     else:
-        if _return_state(link).get("requested_at"):
+        if return_state(link).get("requested_at"):
             return "우리가 이미 반품 접수한 상품주문입니다.", "return_requested"
         if not dispatched:
             return "아직 발송처리 전입니다 — 반품이 아니라 취소입니다.", "not_dispatched"
@@ -89,8 +89,8 @@ def _claim_row_reason(link: ExternalOrderLink, action: str) -> tuple[str, str]:
 def _already_sent(link: ExternalOrderLink, action: str) -> bool:
     """우리가 이미 취소했거나 반품을 접수한 상품주문인지 본다."""
     if action == "cancel":
-        return bool(_state(link).get("canceled_at"))
-    return bool(_return_state(link).get("requested_at"))
+        return bool(triage_of(link).get("canceled_at"))
+    return bool(return_state(link).get("requested_at"))
 
 
 def _ids(rows: list[ExternalOrderLink]) -> list[str]:
@@ -115,10 +115,10 @@ def _plan_selection(links: list[ExternalOrderLink], *, action: str,
     selected_ok = [row for row in selected if row not in already and row not in blocked]
     # 네이버는 본품보다 그 추가구성상품을 먼저 처리하라고 요구한다. 본품이 들었으면 남은 것을 함께 보낸다.
     auto: list[ExternalOrderLink] = []
-    if any(not _is_addon_link(row) for row in selected_ok):
+    if any(not is_addon_link(row) for row in selected_ok):
         ok_ids = frozenset(str(row.external_id) for row in selected_ok)
         auto = [row for row in links
-                if _is_addon_link(row) and row not in selected_ok and sendable(row)
+                if is_addon_link(row) and row not in selected_ok and sendable(row)
                 and not addon_return_covered(row, ok_ids)]
     todo = claim_call_order(selected_ok + auto)
     gap = addon_return_gap(links, todo)
@@ -152,7 +152,7 @@ def _plan_row(link: ExternalOrderLink, *, action: str, sendable: bool,
         reason = "본품과 함께 자동 포함"
     return {"external_id": str(link.external_id),
             "link_id": int(link.id) if link.id is not None else 0,
-            "is_addon": _is_addon_link(link),
+            "is_addon": is_addon_link(link),
             "product_class_known": product_class_known(link),
             "sendable": sendable,
             "selected": link in groups["selected"],
@@ -189,7 +189,7 @@ def plan_claim_scope(links: list[ExternalOrderLink], *, action: str,
                         "reason_code": code})
     plan: dict[str, Any] = {
         "action": action,
-        "selected": (_normalize_product_order_ids(product_order_ids)
+        "selected": (clean_product_order_ids(product_order_ids)
                      if product_order_ids is not None else _ids(groups["selected"])),
         "todo": _ids(groups["todo"]),
         "auto_added": _ids(groups["auto"]),

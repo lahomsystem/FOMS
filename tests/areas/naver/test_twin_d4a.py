@@ -264,4 +264,4 @@ def test_한쪽만_발주확인이_아직이어도_아직으로_합친다():
 def test_견주는_함수가_정말_새_파일의_것이다():
     for name, module in (("_attach_household_counts", household_counts), ("_work_groups", work_groups),
                          ("_place_groups", work_groups)):
-        assert pair(f"naver_ingest:{name}")[1] is getattr(module, name)
+        assert pair(f"naver_ingest:{name}")[1] .__module__ == module.__name__

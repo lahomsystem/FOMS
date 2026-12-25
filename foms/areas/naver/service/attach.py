@@ -12,11 +12,11 @@ from foms.areas.naver.service.claim_phase import extract_claim
 from foms.areas.naver.service.constants import CHANNEL
 from foms.areas.naver.service.extra_payments import (
     ATTACHABLE_RELATIONS,
-    _erase_extra_payments,
-    _record_extra_payments,
-    _stamp_link_marker,
+    erase_extra_payments,
+    record_extra_payments,
+    stamp_link_marker,
 )
-from foms.areas.naver.service.link_summary import _group_siblings_for_attach
+from foms.areas.naver.service.link_summary import group_siblings_for_attach
 from foms.areas.naver.service.promotion import PromotionError
 from foms.areas.naver.service.repay_marks import DISCARDABLE_STATUSES, read_repay_expected, stage_label
 from foms.services.datetime_kst import now_utc_naive
@@ -135,7 +135,7 @@ def attach_link_to_order(session: Session, *, link_id: int, order_id: int,
         raise PromotionError(f"붙일 수 없는 관계입니다 ({relation}).")
     link = _find_link(session, link_id)
     order = _find_live_order(session, order_id)
-    siblings = _group_siblings_for_attach(session, link)
+    siblings = group_siblings_for_attach(session, link)
     # 줄을 붙이기 전에 센다. 처음 붙는 주문이면 지금 예약금은 네이버 밖에서 받은 돈이라 따로 적어 둔다.
     first_naver_money = _has_no_naver_money(session, order_id)
     if relation == "ADDON":
@@ -143,8 +143,8 @@ def attach_link_to_order(session: Session, *, link_id: int, order_id: int,
     released = _trashed_orders_to_release(session, siblings, order_id)
     changed = _tie_to_order(siblings, order_id, relation)
     session.flush()
-    stamped = _stamp_link_marker(order)
-    recorded = _record_extra_payments(session, order_id=int(order_id), links=siblings,
+    stamped = stamp_link_marker(order)
+    recorded = record_extra_payments(session, order_id=int(order_id), links=siblings,
                                       relation=relation, actor_user_id=actor_user_id,
                                       now=now or now_utc_naive(),
                                       stamp_base=first_naver_money)
@@ -169,10 +169,10 @@ def detach_link_from_order(session: Session, *, link_id: int,
         raise PromotionError("붙이기로 연결된 건이 아닙니다(주문 생성분은 되돌릴 수 없습니다).")
 
     previous_order_id = int(link.order_id) if link.order_id else None
-    siblings = [row for row in _group_siblings_for_attach(session, link)
+    siblings = [row for row in group_siblings_for_attach(session, link)
                 if row.relation in ATTACHABLE_RELATIONS]
     # 붙일 때 남긴 결제 기록도 걷어낸다. 남겨 두면 되돌린 금액이 주문에 그대로 있다.
-    _erase_extra_payments(session, order_id=previous_order_id, links=siblings,
+    erase_extra_payments(session, order_id=previous_order_id, links=siblings,
                           actor_user_id=actor_user_id)
     for row in siblings:
         row.order_id = None
@@ -268,7 +268,7 @@ def undo_created_order(session: Session, *, link_id: int, actor_user_id: int,
     link = _find_link(session, link_id)
     order = _lock_created_order(session, link)
     order_id = int(order.id)
-    siblings = [row for row in _group_siblings_for_attach(session, link)
+    siblings = [row for row in group_siblings_for_attach(session, link)
                 if row.order_id and int(row.order_id) == order_id]
     _refuse_other_payments(session, order_id, siblings)
 

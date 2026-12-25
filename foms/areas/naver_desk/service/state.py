@@ -9,7 +9,7 @@ from typing import Any
 from foms.areas.naver.service.household import is_place_pending
 from foms.areas.naver_desk.queries.progress import household_keys, links_of_households
 from foms.areas.naver_desk.schemas.labels import FULFILLMENT_ACTION_LABELS, WORK_GROUP_LIMIT
-from foms.areas.naver_desk.service.siblings import _household_of_link
+from foms.areas.naver_desk.service.siblings import household_of_link
 from models import ExternalOrderLink
 
 #: 진행을 한 번에 물을 수 있는 집 수. 고를 수 있는 집은 목록에 보이는 집뿐이라 목록의 한도와 같다.
@@ -43,7 +43,7 @@ class _Marks:
                 f"|{self.error_at}|{self.synced_at}|{self.return_requested_at}|{claims}")
 
 
-def _fulfillment_state(db, link: ExternalOrderLink) -> dict[str, Any]:
+def household_fulfillment(db, link: ExternalOrderLink) -> dict[str, Any]:
     """이 줄이 속한 집의 처리 시각과 마지막 오류를 모은다.
 
     단추를 누르면 작업 서버가 나중에 처리하므로, 화면은 이 값을 되풀이해 물어 끝났는지 안다. ``rev`` 는 처리 시각이
@@ -66,7 +66,7 @@ def _fulfillment_state(db, link: ExternalOrderLink) -> dict[str, Any]:
 
 def _members_of_household(db, link: ExternalOrderLink) -> list[ExternalOrderLink]:
     """집에 든 상품주문 줄을 번호 차례로 준다. 집을 못 찾으면 받은 줄 하나다."""
-    group, rows = _household_of_link(db, link)
+    group, rows = household_of_link(db, link)
     member_ids = set(group["link_ids"]) if group else {link.id}
     members = sorted((row for row in rows if row.id in member_ids), key=lambda row: row.id)
     return members or [link]
@@ -121,7 +121,7 @@ def _revision(fingerprints: list[str]) -> str:
     return hashlib.sha1(";".join(fingerprints).encode("utf-8")).hexdigest()[:16]
 
 
-def _fulfillment_progress(db, link_ids: list[int]) -> dict[str, Any]:
+def fulfillment_progress(db, link_ids: list[int]) -> dict[str, Any]:
     """한꺼번에 보낸 집들의 발주확인이 얼마나 남았는지 센다.
 
     남은 수는 보내기 전 확인 창과 같은 함수(:func:`is_place_pending`)로 센다. 다르면 창에서 본 건수와 진행이 어긋난다.

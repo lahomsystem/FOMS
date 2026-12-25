@@ -10,15 +10,15 @@ from foms.areas.naver.service.link_state import household_key
 from foms.areas.naver.service.claim_plan import plan_claim_scope
 from foms.areas.naver.service.household import links_of_group
 from foms.areas.naver.service.link_summary import summarize_snapshot
-from foms.areas.naver_desk.queries.links import _fetch_links
+from foms.areas.naver_desk.queries.links import fetch_links
 from foms.areas.naver_desk.schemas.labels import CONFIRMED_PLACE_VALUES
-from foms.areas.naver_desk.service.group_queue import _group_queue
-from foms.areas.naver_desk.service.members import _link_payment_amount
+from foms.areas.naver_desk.service.group_queue import group_queue
+from foms.areas.naver_desk.service.members import link_payment_amount
 from foms.areas.naver_desk.service.order_facts import order_has_spec_rows
 from models import ExternalOrderLink, Order
 
 
-class _SiblingIndex:
+class SiblingIndex:
     """같은 집의 상품주문을 한 번만 읽어 집마다 센 수와 상태를 담는다.
 
     집은 :func:`household_key` 로 가린다. 목록 · 탭 숫자 · 배지가 모두 이 값을 써서 수가 늘 같다.
@@ -31,7 +31,7 @@ class _SiblingIndex:
         confirmed_claim_blocked: 발주확인이 끝난 상품주문이 취소 · 반품에 걸린 집.
         dispatched_all: 상품주문을 하나도 빠짐없이 발송처리한 집.
         order_id_by_key: 집마다 우리 주문 번호. 여럿이면 가장 작은 번호다.
-        spec_filled: 주문에 규격이 적힌 집. :func:`_attach_household_orders` 가 채운다.
+        spec_filled: 주문에 규격이 적힌 집. :func:`attach_household_orders` 가 채운다.
         orders_loaded: ``spec_filled`` 를 채웠는지. 거짓이면 규격이 없는 것이 아니라 모르는 것이다.
         axes_ready: ``dispatched_all`` 과 ``order_id_by_key`` 를 채웠는지. 거짓이면 모르는 것이다.
     """
@@ -53,7 +53,7 @@ class _SiblingIndex:
         self.axes_ready: bool = False
 
 
-def _source_order_nos(links: list[Any]) -> set:
+def source_order_nos(links: list[Any]) -> set:
     """연결 줄에서 네이버 주문번호를 모은다. 앞뒤 공백을 떼고 빈 값은 뺀다."""
     order_nos = {(row.external_order_no or "").strip() for row in links}
     order_nos.discard("")
@@ -68,8 +68,8 @@ def _sibling_rows(db, order_nos: set, *, display: bool,
 
     Args:
         db: DB 세션.
-        order_nos: 찾을 주문번호(:func:`_source_order_nos`).
-        display: 목록에 보여 줄 값까지 읽는지(:func:`_fetch_links`).
+        order_nos: 찾을 주문번호(:func:`source_order_nos`).
+        display: 목록에 보여 줄 값까지 읽는지(:func:`fetch_links`).
         loaded: 같은 ``display`` 로 이미 읽어 둔 네이버 연결 줄. 판매처는 여기서 다시 거르지 않는다.
 
     Returns:
@@ -78,32 +78,32 @@ def _sibling_rows(db, order_nos: set, *, display: bool,
     criteria = (ExternalOrderLink.channel == "NAVER",
                 ExternalOrderLink.external_order_no.in_(sorted(order_nos)))
     if not loaded:
-        return _fetch_links(db, *criteria, display=display)
+        return fetch_links(db, *criteria, display=display)
     # DB 의 IN 처럼 공백을 떼지 않고 견준다. 떼고 견주면 DB 에서는 안 나올 줄이 섞인다.
     reused = [row for row in loaded if row.external_order_no in order_nos]
     if not reused:
-        return _fetch_links(db, *criteria, display=display)
+        return fetch_links(db, *criteria, display=display)
     reused_ids = sorted({int(row.id) for row in reused})
     # 읽은 번호를 빼고 읽어야, 그사이 상태가 바뀐 줄을 두 번 세지 않는다.
-    rest = _fetch_links(db, *criteria, ExternalOrderLink.id.notin_(reused_ids),
+    rest = fetch_links(db, *criteria, ExternalOrderLink.id.notin_(reused_ids),
                         display=display)
     return reused + rest
 
 
-def _build_sibling_index(db, order_nos: set, *, display: bool,
-                         loaded: Optional[list[Any]] = None) -> _SiblingIndex:
+def build_sibling_index(db, order_nos: set, *, display: bool,
+                         loaded: Optional[list[Any]] = None) -> SiblingIndex:
     """주문번호가 같은 연결 줄을 한 번 읽어 집마다 센 수와 상태를 모두 만든다.
 
     Args:
         db: DB 세션.
-        order_nos: 찾을 주문번호(:func:`_source_order_nos`).
-        display: 목록에 보여 줄 값까지 읽는지(:func:`_fetch_links`).
+        order_nos: 찾을 주문번호(:func:`source_order_nos`).
+        display: 목록에 보여 줄 값까지 읽는지(:func:`fetch_links`).
         loaded: 이미 읽어 둔 연결 줄(:func:`_sibling_rows`).
 
     Returns:
-        :class:`_SiblingIndex`. 주문번호가 없으면 빈 것.
+        :class:`SiblingIndex`. 주문번호가 없으면 빈 것.
     """
-    index = _SiblingIndex()
+    index = SiblingIndex()
     if not order_nos:
         return index
     dispatched_counts: dict[Any, int] = {}
@@ -112,7 +112,7 @@ def _build_sibling_index(db, order_nos: set, *, display: bool,
         # 우리가 일부만 취소한 줄은 집을 막지 않는다.
         claim_blocks = (summarize_snapshot(row.raw_snapshot)["claim_blocking"]
                         and not is_partial_canceled(row))
-        _count_row(index, hkey, row, claim_blocks=claim_blocks)
+        count_row(index, hkey, row, claim_blocks=claim_blocks)
         if claim_blocks and (row.place_order_status or "") in CONFIRMED_PLACE_VALUES:
             index.confirmed_claim_blocked.add(hkey)
         if ((row.triage_state or {}).get("fulfillment") or {}).get("dispatched_at"):
@@ -127,7 +127,7 @@ def _build_sibling_index(db, order_nos: set, *, display: bool,
     return index
 
 
-def _count_row(index: _SiblingIndex, hkey: Any, row: Any, *, claim_blocks: bool) -> None:
+def count_row(index: SiblingIndex, hkey: Any, row: Any, *, claim_blocks: bool) -> None:
     """연결 줄 하나를 제 집의 수와 상태에 더한다.
 
     Args:
@@ -147,7 +147,7 @@ def _count_row(index: _SiblingIndex, hkey: Any, row: Any, *, claim_blocks: bool)
         index.canceled.add(hkey)
 
 
-def _attach_household_orders(db, index: "_SiblingIndex", links: list[Any], *,
+def attach_household_orders(db, index: "SiblingIndex", links: list[Any], *,
                              display: bool) -> dict[int, Any]:
     """집마다 붙은 주문을 한 번에 읽고, 규격이 적힌 집을 ``index`` 에 표시한다.
 
@@ -155,7 +155,7 @@ def _attach_household_orders(db, index: "_SiblingIndex", links: list[Any], *,
 
     Args:
         db: DB 세션.
-        index: :func:`_build_sibling_index` 의 답. ``spec_filled`` 와 ``orders_loaded`` 를 그 자리에서 채운다.
+        index: :func:`build_sibling_index` 의 답. ``spec_filled`` 와 ``orders_loaded`` 를 그 자리에서 채운다.
         links: 주문이 붙어 있을 수 있는 연결 줄. 주문번호가 빈 줄은 ``index`` 에 없어 따로 받는다.
         display: 거짓이면 주문을 읽지 않는다. 배지 숫자를 셀 때는 주문이 필요 없다.
 
@@ -177,15 +177,15 @@ def _attach_household_orders(db, index: "_SiblingIndex", links: list[Any], *,
     return orders
 
 
-def _claim_blocked_group_keys(db, links: list[Any], *, display: bool = True) -> set:
+def claim_blocked_group_keys(db, links: list[Any], *, display: bool = True) -> set:
     """발주확인이 끝난 상품주문이 취소 · 반품에 걸린 집.
 
-    발주확인이 남은 상품주문은 목록에 있어 :func:`_group_queue` 가 이미 봤다. 여기서는 목록에 없는 것만 읽는다.
+    발주확인이 남은 상품주문은 목록에 있어 :func:`group_queue` 가 이미 봤다. 여기서는 목록에 없는 것만 읽는다.
 
     Args:
         db: DB 세션.
         links: 같은 집을 찾을 기준이 되는 연결 줄.
-        display: 목록에 보여 줄 값까지 읽는지(:func:`_fetch_links`).
+        display: 목록에 보여 줄 값까지 읽는지(:func:`fetch_links`).
 
     Returns:
         집을 가리는 값(:func:`household_key`)의 집합. 집 목록의 ``key`` 와 같은 값이다.
@@ -194,7 +194,7 @@ def _claim_blocked_group_keys(db, links: list[Any], *, display: bool = True) -> 
     order_nos.discard("")
     if not order_nos:
         return set()
-    siblings = _fetch_links(
+    siblings = fetch_links(
         db,
         ExternalOrderLink.channel == "NAVER",
         ExternalOrderLink.external_order_no.in_(sorted(order_nos)),
@@ -209,7 +209,7 @@ def _claim_blocked_group_keys(db, links: list[Any], *, display: bool = True) -> 
     return blocked
 
 
-def _group_of_link(db, link: ExternalOrderLink) -> Optional[dict[str, Any]]:
+def group_of_link(db, link: ExternalOrderLink) -> Optional[dict[str, Any]]:
     """연결 줄이 속한 집. 처리할 목록에서 빠진 집을 옆 창에 열 때 쓴다.
 
     집을 못 찾으면 되돌릴 수 없는 일을 확인하는 창이 실제보다 적은 상품주문 수를 말한다.
@@ -221,10 +221,10 @@ def _group_of_link(db, link: ExternalOrderLink) -> Optional[dict[str, Any]]:
     Returns:
         집. 없으면 None.
     """
-    return _household_of_link(db, link)[0]
+    return household_of_link(db, link)[0]
 
 
-def _claim_plan_view(db, link: ExternalOrderLink, action: str,
+def claim_plan_view(db, link: ExternalOrderLink, action: str,
                      product_order_ids: Optional[list[str]], *,
                      links: Optional[list[ExternalOrderLink]] = None) -> dict[str, Any]:
     """취소 · 반품할 때 무엇을 보내고 무엇을 뺄지 화면에 보일 값.
@@ -254,11 +254,11 @@ def _claim_plan_view(db, link: ExternalOrderLink, action: str,
                      "product": summary["product"],
                      "options": summary["options"],
                      "quantity": summary["quantity"],
-                     "amount": _link_payment_amount(member) if member is not None else 0})
+                     "amount": link_payment_amount(member) if member is not None else 0})
     return {**plan, "link_id": int(link.id), "rows": rows}
 
 
-def _household_of_link(db, link: ExternalOrderLink
+def household_of_link(db, link: ExternalOrderLink
                        ) -> tuple[Optional[dict[str, Any]], list[ExternalOrderLink]]:
     """연결 줄이 속한 집과, 주문번호가 같은 연결 줄 전부.
 
@@ -286,6 +286,6 @@ def _household_of_link(db, link: ExternalOrderLink
     orders = {}
     if order_ids:
         orders = {o.id: o for o in db.query(Order).filter(Order.id.in_(order_ids)).all()}
-    groups = _group_queue(rows, orders, truncated=False)
+    groups = group_queue(rows, orders, truncated=False)
     group = next((group for group in groups if link.id in group["link_ids"]), None)
     return group, rows

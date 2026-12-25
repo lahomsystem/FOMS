@@ -5,8 +5,8 @@ from __future__ import annotations
 from flask import abort, jsonify, render_template, request, session
 
 from foms.areas.naver.service.order_candidates import search_orders_for_attach
-from foms.areas.naver_desk.service.claim_scope import _link_by_id, _normalize_product_order_ids
-from foms.areas.naver_desk.service.siblings import _claim_plan_view
+from foms.areas.naver_desk.service.claim_scope import naver_link, asked_product_order_ids
+from foms.areas.naver_desk.service.siblings import claim_plan_view
 from foms.core.auth import login_required, role_required
 from foms.core.db import get_db
 from foms.services.feature_flags import is_naver_partial_claim_enabled, is_naver_workbench_enabled
@@ -33,7 +33,7 @@ def naver_ingest_order_search(link_id: int) -> str:
     """
 
     db = get_db()
-    link = _link_by_id(db, link_id)
+    link = naver_link(db, link_id)
     if link is None:
         abort(404)
     return render_template(
@@ -72,13 +72,13 @@ def naver_ingest_claim_plan(link_id: int):
         return jsonify({"success": False, "data": None,
                         "error": "action 이 올바르지 않습니다."}), 400
     db = get_db()
-    link = _link_by_id(db, link_id)
+    link = naver_link(db, link_id)
     if link is None:
         abort(404)
     po = request.args.get("po")
-    ids = None if po is None else _normalize_product_order_ids(po.split(","))
+    ids = None if po is None else asked_product_order_ids(po.split(","))
     return jsonify({"success": True,
-                    "data": _claim_plan_view(db, link, action, ids),
+                    "data": claim_plan_view(db, link, action, ids),
                     "error": None})
 
 

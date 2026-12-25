@@ -9,8 +9,8 @@ from typing import Any, Optional
 from sqlalchemy.orm import Session
 
 from foms.areas.naver.service.auto_dispatch_state import (
-    _already_ran,
-    _write_state,
+    already_ran,
+    write_run_state,
     is_enabled,
     read_state,
 )
@@ -53,7 +53,7 @@ def _record(session: Session, *, day: str, now: datetime, outcome: str,
     if summary is not None:
         state["last_summary"] = summary
     state["rev"] = int(state.get("rev") or 0) + 1
-    _write_state(session, state)
+    write_run_state(session, state)
 
 
 def _notify(session: Session, *, day: str, queued: int, blocked: int, truncated: bool,
@@ -100,7 +100,7 @@ def _skip_reason(session: Session, *, day: str, force: bool) -> str:
     if not is_business_day(date.fromisoformat(day)):
         logger.info("[NAVER][자동발송] %s 은 영업일이 아니다 — 건너뛴다", day)
         return "holiday"
-    if _already_ran(session, day):
+    if already_ran(session, day):
         logger.info("[NAVER][자동발송] %s 은 이미 실행했다 — 건너뛴다", day)
         return "already_ran"
     return ""
@@ -118,7 +118,7 @@ def _record_queue_failure(session: Session, *, day: str, now: datetime,
     _record(session, day=day, now=now, outcome="queue_failed", summary=summary)
     state = read_state(session)
     state.pop("last_run_date", None)
-    _write_state(session, state)
+    write_run_state(session, state)
 
 
 def _log_sent(session: Session, *, day: str, link_ids: list[int], summary: dict[str, Any]) -> None:

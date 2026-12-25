@@ -13,7 +13,7 @@ from foms.areas.naver.service.repay_reconcile import ReconcileError, deposit_gui
 from foms.areas.naver_act.schemas.events import ATTACH_EVENT_TYPE
 from foms.areas.naver_act.service.links import record_link_history
 from foms.areas.naver_act.service.saving import Refused, saving
-from foms.areas.naver_desk.service.claim_scope import _link_by_id
+from foms.areas.naver_desk.service.claim_scope import naver_link
 from foms.core.auth import log_access
 from models import Order
 
@@ -25,7 +25,7 @@ def _candidate(db: Session, *, link_id: int, order_id: int) -> dict[str, Any]:
 
     후보가 아닌 주문까지 받으면 이 주소로 어떤 주문이든 지우거나 이을 수 있게 된다.
     """
-    link = _link_by_id(db, link_id)
+    link = naver_link(db, link_id)
     if link is None:
         raise Refused(f"수집 기록을 찾을 수 없습니다 (link {link_id}).")
     candidate = next((row for row in find_order_candidates(db, link)

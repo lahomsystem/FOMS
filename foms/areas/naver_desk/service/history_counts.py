@@ -5,10 +5,10 @@ from __future__ import annotations
 from typing import Any, Optional
 
 from foms.areas.naver_desk.queries.counts import (
-    _dispatch_pending_group_count,
-    _place_pending_group_count,
-    _relation_group_count,
-    _status_group_counts,
+    dispatch_pending_group_count,
+    place_pending_group_count,
+    relation_group_count,
+    status_group_counts,
 )
 from foms.areas.naver_desk.schemas.labels import HISTORY_STATUS_CHIPS
 
@@ -25,9 +25,9 @@ def history_chip_counts(db: Any, *, find: str, mine_user_id: Optional[int],
     """
     scope = {"find": find, "mine_user_id": mine_user_id, "mine_is_freelancer": mine_is_freelancer}
     return {
-        "counts": _status_group_counts(db, **scope),
+        "counts": status_group_counts(db, **scope),
         "status_chips": HISTORY_STATUS_CHIPS,
-        "place_pending_count": _place_pending_group_count(db, **scope),
-        "dispatch_pending_count": _dispatch_pending_group_count(db, **scope),
-        "relation_count": _relation_group_count(db, **scope),
+        "place_pending_count": place_pending_group_count(db, **scope),
+        "dispatch_pending_count": dispatch_pending_group_count(db, **scope),
+        "relation_count": relation_group_count(db, **scope),
     }

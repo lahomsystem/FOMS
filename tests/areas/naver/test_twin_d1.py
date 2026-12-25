@@ -20,7 +20,7 @@ from tests.support.naver_twin import DB, pair, same_answer
 VIEWER = "naver_ingest:_viewer_is_freelancer"
 COUNTS = ("_status_group_counts", "_place_pending_group_count",
           "_dispatch_pending_group_count", "_relation_group_count")
-FINDS = ["", "김보기", "N-MINE", "없는말", PHONES[0][-4:], "%", "12345678901"]
+FINDS = ["", "홍길동", "N-MINE", "없는말", PHONES[0][-4:], "%", "12345678901"]
 
 
 def _user(name: str) -> int:
@@ -60,7 +60,7 @@ def shop(twin) -> dict[str, Any]:
     link(trashed, "N-TRASH", 1)
     link(None, "N-LOOSE", 1)
     for made in db_session.query(ExternalOrderLink):
-        made.recipient_name = "김보기"
+        made.recipient_name = "홍길동"
         made.recipient_phone_digits = PHONES[0]
         made.place_order_status = "OK" if made.external_order_no in ("N-FREE-1", "N-FREE-2") else "NOT_YET"
     db_session.commit()
@@ -107,7 +107,7 @@ def test_내_것만_남기는_조건의_SQL_이_같다(twin, freelancer):
 
 
 @pytest.mark.parametrize("typed", [
-    None, "", "   ", "  김보기 ", "가" * 200, "%", "0101-1112", "123456789", "1234567890", "12가34", "007"])
+    None, "", "   ", "  홍길동 ", "가" * 200, "%", "0101-1112", "123456789", "1234567890", "12가34", "007"])
 def test_찾는_말을_다듬어_만든_조건이_같다(typed):
     def both(at: int) -> Callable[[], tuple[str, str | None]]:
         term, clause = pair("naver_ingest:_history_find_term")[at], pair("naver_ingest:_history_find_clause")[at]

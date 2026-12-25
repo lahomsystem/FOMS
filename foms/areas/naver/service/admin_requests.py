@@ -9,7 +9,7 @@ import datetime
 from typing import Any
 
 from foms.areas.naver.service import app_expiry, backfill
-from foms.areas.naver.service.run_view import _expiry_view, _watermark_rev, _watermark_view
+from foms.areas.naver.service.run_view import expiry_view, watermark_rev, watermark_view
 from foms.core.auth import log_access
 from foms.core.jobs import enqueue_naver_backfill, enqueue_naver_order_sync, get_rq_runtime_status
 from foms.services.datetime_kst import get_today_kst, now_kst
@@ -55,7 +55,7 @@ def request_run_now(db, user_id: int | None) -> Answer:
                    detail={"queued": False, "reason": "no_worker", "worker_count": 0})
         return _refused(_NO_WORKER, 503)
     # 지문은 넣기 전에 읽는다. 넣은 뒤에 읽으면 그사이 끝난 수집의 값이 잡혀 화면이 끝난 줄 모른다.
-    base_rev = _watermark_rev(_watermark_view(db))
+    base_rev = watermark_rev(watermark_view(db))
     queued = enqueue_naver_order_sync(dry_run=False)
     log_access("네이버 주문 수집 수동 실행" + ("" if queued else " 실패(큐 없음)"), user_id,
                action="NAVER_INGEST_RUN_NOW",
@@ -143,4 +143,4 @@ def save_app_expiry(db_factory, raw: str, user_id: int | None) -> Answer:
     log_access(f"네이버 커머스API 인증 만료일 등록 ({expires_on.isoformat()})", user_id,
                action="NAVER_INGEST_SET_APP_EXPIRY", detail={"expires_on": expires_on.isoformat()})
     # 남은 날수는 화면과 같은 함수로 만든다.
-    return {"success": True, "error": None, "data": _expiry_view(db)}, 200
+    return {"success": True, "error": None, "data": expiry_view(db)}, 200

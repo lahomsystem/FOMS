@@ -16,9 +16,9 @@ from foms.areas.naver.service.refresh_all import (
     refreshable_household_link_ids,
     running_refresh_all,
 )
-from foms.areas.naver.service.run_view import _dispatch_time_text
+from foms.areas.naver.service.run_view import dispatch_time_text
 from foms.areas.naver.service.watermark import read_state
-from foms.areas.naver_desk.queries.counts import _history_group_key
+from foms.areas.naver_desk.queries.counts import history_group_key
 from foms.services.datetime_kst import format_datetime_kst, get_today_kst
 from foms.services.orders.soft_delete import read_order_trash
 from models import ExternalOrderLink, Order
@@ -29,7 +29,7 @@ logger = logging.getLogger("foms.web.admin.naver_ingest")
 _WORKBENCH_URL = "/admin/naver-ingest/triage"
 
 
-def _ghost_view(db) -> dict[str, Any]:
+def ghost_view(db) -> dict[str, Any]:
     """네이버 결제가 모두 취소됐는데 살아 있는 주문을 알리는 띠의 값.
 
     읽지 못하면 기록만 남기고 빈 값을 돌려준다. 띠 때문에 처리할 목록까지 멈추면 안 된다.
@@ -50,7 +50,7 @@ def _ghost_view(db) -> dict[str, Any]:
         return {"count": 0, "rows": []}
 
 
-def _partial_claim_view(db) -> dict[str, Any]:
+def partial_claim_view(db) -> dict[str, Any]:
     """한 집은 통째로 취소 · 반품됐는데 다른 집이 살아 있는 주문을 알리는 띠의 값.
 
     :func:`find_ghost_orders` 는 이런 주문을 빼므로 따로 알린다. 읽지 못하면 기록만 남기고 빈 값을 돌려준다. 띠 때문에 처리할 목록까지 멈추면 안 된다.
@@ -69,7 +69,7 @@ def _partial_claim_view(db) -> dict[str, Any]:
         return {"count": 0, "rows": []}
 
 
-def _origin_cleanup_view(db) -> dict[str, Any]:
+def origin_cleanup_view(db) -> dict[str, Any]:
     """다시 결제한 뒤 정리하지 않은 옛 네이버 주문을 알리는 띠의 값.
 
     옛 주문을 취소 · 반품하지 않으면 고객이 두 번 결제한 채로 남는다. 옆 창은 그 주문을 연 사람만 보므로 목록 화면에서도
@@ -86,14 +86,14 @@ def _origin_cleanup_view(db) -> dict[str, Any]:
         view = pending_origin_cleanup(db)
         for row in view.get("rows") or []:
             # ``read_at`` 은 시간대가 안 적힌 UTC 시각이라, 그대로 보여 주면 9시간 이르게 보인다.
-            row["read_at_text"] = _dispatch_time_text(row.get("read_at"))
+            row["read_at_text"] = dispatch_time_text(row.get("read_at"))
         return view
     except SQLAlchemyError as exc:  # 띠가 없어도 일은 할 수 있어 기록만 남긴다
         logger.warning("[NAVER] 옛 주문 정리 대기 조회 실패(띠 생략): %s", exc, exc_info=True)
         return {"count": 0, "rows": [], "truncated": False}
 
 
-def _bulk_dispatch_view(db) -> dict[str, Any]:
+def bulk_dispatch_view(db) -> dict[str, Any]:
     """오늘 실측한 네이버 주문 가운데 무엇을 보낼 수 있는지 미리 보여 주는 띠의 값.
 
     실측 대시보드의 같은 띠와 :func:`build_preview` 를 함께 써서 두 화면의 수가 늘 같다.
@@ -110,7 +110,7 @@ def _bulk_dispatch_view(db) -> dict[str, Any]:
             "is_today": True}
 
 
-def _refresh_all_view(db) -> dict[str, Any]:
+def refresh_all_view(db) -> dict[str, Any]:
     """전체 다시 읽기 단추에 적을 집 수와 걸릴 시간.
 
     ``eta`` 는 여기서 한 번만 만든다. 단추와 도움말, 확인 창이 저마다 계산하면 서로 다른 시간을 말하게 된다.
@@ -134,7 +134,7 @@ def _refresh_all_view(db) -> dict[str, Any]:
         return {"count": 0, "skipped_done": 0, "skipped_recent": 0, "eta": ""}
 
 
-def _refresh_running_view(db) -> dict[str, Any]:
+def refresh_running_view(db) -> dict[str, Any]:
     """지금 누가 전체 다시 읽기를 돌리고 있는지.
 
     진행 표시는 누른 사람의 브라우저에만 있다. 다른 관리자가 모르고 또 누르지 않게 서버에서도 알린다.
@@ -155,7 +155,7 @@ def _refresh_running_view(db) -> dict[str, Any]:
     return {"running": True, **running} if running else {"running": False}
 
 
-def _selected_offlist(link: Optional[ExternalOrderLink],
+def selected_offlist(link: Optional[ExternalOrderLink],
                       household: Optional[dict[str, Any]],
                       visible: Optional[list[dict[str, Any]]]) -> bool:
     """옆 창에 연 집이 왼쪽 목록에 없는 집인지.
@@ -178,7 +178,7 @@ def _selected_offlist(link: Optional[ExternalOrderLink],
     return not any(house & set(group["link_ids"]) for group in visible)
 
 
-def _origin_view(db, link: Optional[ExternalOrderLink],
+def origin_view(db, link: Optional[ExternalOrderLink],
                  household: Optional[dict[str, Any]]) -> dict[str, Any]:
     """다시 결제한 주문에 남아 있는 옛 네이버 주문의 사실. 담당자가 옛 주문을 취소 · 반품할 때 본다.
 
@@ -204,7 +204,7 @@ def _origin_view(db, link: Optional[ExternalOrderLink],
     facts = origin_facts(db, link.order_id, exclude_link_ids=exclude,
                          since_at=link.created_at)
     for row in facts["alive_rows"]:
-        row["read_at_text"] = _dispatch_time_text(row.get("read_at"))
+        row["read_at_text"] = dispatch_time_text(row.get("read_at"))
         # 처리할 목록에서 빠진 집도 이 주소로 열린다. 옛 주문의 취소 · 반품은 그 집의 옆 창에서 한다.
         row["pane_url"] = f"{_WORKBENCH_URL}?link_id={row['link_id']}"
     facts["sweep"] = {} if facts["link_count"] else _last_sweep_view(db)
@@ -217,7 +217,7 @@ def _last_sweep_view(db) -> dict[str, Any]:
     try:
         state = read_state(db) or {}
         return {"last_error": str(state.get("last_error") or "")[:200],
-                "last_run_at": _dispatch_time_text(state.get("last_run_at"))}
+                "last_run_at": dispatch_time_text(state.get("last_run_at"))}
     except (ValueError, TypeError, AttributeError) as exc:  # 곁들이는 값이라 기록만 남긴다
         logger.warning("[NAVER] 수집 상태 조회 실패: %s", exc)
         return {}
@@ -243,7 +243,7 @@ def _claim_stamp_text(facts: dict[str, Any]) -> str:
     return " · ".join(parts)
 
 
-def _ghost_discard_view(db, link: Optional[ExternalOrderLink], *, role: str) -> dict[str, Any]:
+def ghost_discard_view(db, link: Optional[ExternalOrderLink], *, role: str) -> dict[str, Any]:
     """옆 창의 휴지통 칸에 보일 값.
 
     휴지통에 넣을 수 있는지는 :func:`judge_order_discard` 가 주문 전체를 보고 정한다. 여기서는 권한만 더 본다. 사유를 적어야
@@ -265,7 +265,7 @@ def _ghost_discard_view(db, link: Optional[ExternalOrderLink], *, role: str) -> 
                 "repay_candidates": [], "repay_expected": None, "repay_settled": None,
                 "trashed": False, "trashed_at_text": "", "trashed_note": ""}
     view = judge_order_discard(db, int(link.order_id),
-                               group_key=_history_group_key(link))
+                               group_key=history_group_key(link))
     if (view["can_discard"] and view["discard_needs_reason"]
             and role != "ADMIN"):
         view["can_discard"] = False
@@ -275,13 +275,13 @@ def _ghost_discard_view(db, link: Optional[ExternalOrderLink], *, role: str) -> 
     return view
 
 
-def _order_trash_view(db, link: Optional[ExternalOrderLink]) -> dict[str, Any]:
+def order_trash_view(db, link: Optional[ExternalOrderLink]) -> dict[str, Any]:
     """옆 창 머리줄에 보일, 붙은 주문이 휴지통에 있는지.
 
-    휴지통 칸(:func:`_ghost_discard_view`)은 취소 · 반품이 있어야 그려진다. 취소 · 반품이 없는 집에서도 휴지통에 넣은 주문임을
+    휴지통 칸(:func:`ghost_discard_view`)은 취소 · 반품이 있어야 그려진다. 취소 · 반품이 없는 집에서도 휴지통에 넣은 주문임을
     알 수 있게 따로 준다. 휴지통에 있는 주문에 묶인 집은 다른 주문에 다시 붙일 수 있어, 붙이기 칸도 ``order_trashed`` 를 본다.
 
-    ``perf-ok``: :func:`_ghost_discard_view` 가 같은 세션에서 주문을 이미 읽었으면 DB 를 다시 읽지 않는다.
+    ``perf-ok``: :func:`ghost_discard_view` 가 같은 세션에서 주문을 이미 읽었으면 DB 를 다시 읽지 않는다.
 
     Args:
         db: DB 세션.

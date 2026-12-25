@@ -60,13 +60,14 @@ class Seen:
 
 
 @cache
-def _homes() -> dict[str, tuple[str, str]]:
-    """``파일:이름`` → (옛 모듈, 새 모듈)."""
+def _homes() -> dict[str, tuple[str, str, str]]:
+    """``파일:이름`` → (옛 모듈, 새 모듈, 새 이름)."""
     homes = {}
     for new, move in json.loads(MOVES.read_text(encoding="utf-8"))["moves"].items():
         for source in move["from"]:
-            path, name = source.split(":")
-            homes[f"{Path(path).stem}:{name}"] = (_dotted(path), _dotted(new))
+            path, _, names = source.partition(":")
+            name, _, renamed = names.partition(" as ")
+            homes[f"{Path(path).stem}:{name}"] = (_dotted(path), _dotted(new), renamed or name)
     return homes
 
 
@@ -79,7 +80,10 @@ def places(name: str) -> list[tuple[ModuleType, str]]:
     where, _, attr = name.partition(":")
     if name not in _homes() and "." not in where:
         raise LookupError(f"옮긴 표에 {name} 이 없습니다. '옛 파일 이름:이름' 이나 '모듈 길:이름' 으로 적어 주세요.")
-    return [(importlib.import_module(module), attr) for module in _homes().get(name, (where,))]
+    if name not in _homes():
+        return [(importlib.import_module(where), attr)]
+    old, new, renamed = _homes()[name]
+    return [(importlib.import_module(old), attr), (importlib.import_module(new), renamed)]
 
 
 def pair(name: str) -> tuple[Any, Any]:
@@ -93,7 +97,7 @@ def pair(name: str) -> tuple[Any, Any]:
 @cache
 def load_all() -> None:
     """양쪽 모듈을 미리 다 읽는다. 가짜를 끼운 동안 처음 읽히는 모듈은 가짜를 문 채 남기 때문이다."""
-    for module in sorted({module for home in _homes().values() for module in home}):
+    for module in sorted({module for home in _homes().values() for module in home[:2]}):
         importlib.import_module(module)
     importlib.import_module(_PUSH.partition(":")[0])
 

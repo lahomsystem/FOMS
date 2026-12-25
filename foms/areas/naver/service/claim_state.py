@@ -18,11 +18,11 @@ from foms.areas.naver.service.claim_phase import (
     extract_claim,
 )
 from foms.areas.naver.service.claim_reasons import CANCEL_SCOPE_PARTIAL
-from foms.areas.naver.service.link_state import _is_addon_link, _naver_dispatched_at, _state
+from foms.areas.naver.service.link_state import is_addon_link, naver_dispatched_at, triage_of
 from models import ExternalOrderLink
 
 
-def _return_state(link: ExternalOrderLink) -> dict[str, Any]:
+def return_state(link: ExternalOrderLink) -> dict[str, Any]:
     """반품 접수 상태(``triage_state["return"]``)를 준다. 없으면 빈 dict.
 
     발송처리 상태(``fulfillment``)와 따로 둔다. 한데 섞으면 실패 표시를 지울 때 반품 기록까지 지워진다.
@@ -38,7 +38,7 @@ def _return_state(link: ExternalOrderLink) -> dict[str, Any]:
     return value if isinstance(value, dict) else {}
 
 
-def _write_return_state(link: ExternalOrderLink, patch: dict[str, Any]) -> None:
+def write_return_state(link: ExternalOrderLink, patch: dict[str, Any]) -> None:
     """``triage_state["return"]`` 에 ``patch`` 를 더해 적는다.
 
     Args:
@@ -55,7 +55,7 @@ def _write_return_state(link: ExternalOrderLink, patch: dict[str, Any]) -> None:
     flag_modified(link, "triage_state")
 
 
-def _mark_return_failures(rows: dict[str, ExternalOrderLink], failures: dict[str, str],
+def mark_return_failures(rows: dict[str, ExternalOrderLink], failures: dict[str, str],
                           *, stamp: datetime) -> None:
     """반품 접수에 실패한 상품주문의 반품 칸에 실패를 적는다.
 
@@ -71,7 +71,7 @@ def _mark_return_failures(rows: dict[str, ExternalOrderLink], failures: dict[str
         row = rows.get(pid)
         if row is None:
             continue
-        _write_return_state(row, {"failed_at": stamp.isoformat(),
+        write_return_state(row, {"failed_at": stamp.isoformat(),
                                   "failed_reason": str(reason)[:500]})
 
 
@@ -84,7 +84,7 @@ def return_failure(link: ExternalOrderLink) -> dict[str, str]:
     Returns:
         ``{"failed_at", "failed_reason"}``. 실패한 기록이 없으면 둘 다 빈 문자열이다.
     """
-    state = _return_state(link)
+    state = return_state(link)
     return {"failed_at": str(state.get("failed_at") or ""),
             "failed_reason": str(state.get("failed_reason") or "")}
 
@@ -136,8 +136,8 @@ def is_return_pending(link: ExternalOrderLink) -> bool:
     """
     if is_purchase_decided(link):
         return False
-    dispatched = bool(_state(link).get("dispatched_at") or _naver_dispatched_at(link))
-    return dispatched and not _return_state(link).get("requested_at")
+    dispatched = bool(triage_of(link).get("dispatched_at") or naver_dispatched_at(link))
+    return dispatched and not return_state(link).get("requested_at")
 
 
 def return_sendable(link: ExternalOrderLink) -> bool:
@@ -168,10 +168,10 @@ def cancel_sendable(link: ExternalOrderLink) -> bool:
     Returns:
         취소를 보낼 수 있으면 True.
     """
-    state = _state(link)
+    state = triage_of(link)
     if state.get("canceled_at"):
         return False
-    if state.get("dispatched_at") or _naver_dispatched_at(link):
+    if state.get("dispatched_at") or naver_dispatched_at(link):
         return False
     return not blocks_irreversible(extract_claim(link.raw_snapshot or {}))
 
@@ -185,7 +185,7 @@ def is_partial_canceled(link: ExternalOrderLink) -> bool:
     Returns:
         ``canceled_at`` 이 있고 ``cancel_scope`` 가 ``partial`` 이면 True.
     """
-    state = _state(link)
+    state = triage_of(link)
     return bool(state.get("canceled_at")) and state.get("cancel_scope") == CANCEL_SCOPE_PARTIAL
 
 
@@ -211,7 +211,7 @@ def cancel_locks_household_state(state: dict[str, Any]) -> bool:
     것이고, 모르는 값을 일부 취소로 읽으면 취소한 상품주문이 발송될 수 있다.
 
     Args:
-        state: :func:`_state` 가 준 값.
+        state: :func:`triage_of` 가 준 값.
 
     Returns:
         집을 막아야 하면 True.
@@ -228,9 +228,9 @@ def cancel_lock(links: list[ExternalOrderLink]) -> bool:
     Returns:
         집 전체를 막는 취소가 하나라도 있거나 모든 줄이 취소되었으면 True. 빈 목록은 False.
     """
-    if any(cancel_locks_household_state(_state(row)) for row in links):
+    if any(cancel_locks_household_state(triage_of(row)) for row in links):
         return True
-    return bool(links) and all(_state(row).get("canceled_at") for row in links)
+    return bool(links) and all(triage_of(row).get("canceled_at") for row in links)
 
 
 def addon_return_covered(link: ExternalOrderLink,
@@ -253,7 +253,7 @@ def addon_return_covered(link: ExternalOrderLink,
     """
     if str(link.external_id) in scope_ids:
         return True
-    if _return_state(link).get("requested_at") or _state(link).get("canceled_at"):
+    if return_state(link).get("requested_at") or triage_of(link).get("canceled_at"):
         return True
     claim = extract_claim(link.raw_snapshot or {})
     if (claim.get("phase") or "") not in (CLAIM_PHASE_REQUESTED, CLAIM_PHASE_PROGRESS,
@@ -279,8 +279,8 @@ def addon_return_gap(links: list[ExternalOrderLink],
     Returns:
         빠진 추가구성상품. 받은 차례 그대로다. 보낼 줄에 본품이 없으면 빈 목록이다.
     """
-    if not any(not _is_addon_link(row) for row in scope):
+    if not any(not is_addon_link(row) for row in scope):
         return []
     scope_ids = frozenset(str(row.external_id) for row in scope)
     return [row for row in links
-            if _is_addon_link(row) and not addon_return_covered(row, scope_ids)]
+            if is_addon_link(row) and not addon_return_covered(row, scope_ids)]

@@ -9,9 +9,9 @@ import logging
 from flask import jsonify, request, session, url_for
 
 from foms.areas.naver.service.accounts import resolve_ingest_account_ids
-from foms.areas.naver.service.failure_reason import _failure_reason
+from foms.areas.naver.service.failure_reason import failure_reason
 from foms.areas.naver.service.promotion import PromotionError, promote_link_to_order
-from foms.areas.naver_desk.service.claim_scope import _link_by_id
+from foms.areas.naver_desk.service.claim_scope import naver_link
 from foms.core.auth import log_access, login_required, role_required
 from foms.core.db import get_db
 from foms.services.datetime_kst import now_utc_naive
@@ -36,7 +36,7 @@ def naver_ingest_create_order(link_id: int):
         actor_user_id, owner_user_id = resolve_ingest_account_ids(db)
     except Exception as exc:  # noqa: BLE001 — 수집 계정이 왜 안 되는지 화면에 그대로 보여 준다
         logger.warning("[NAVER] 수집 계정 확인 실패 link=%s: %s", link_id, exc)
-        return jsonify({"success": False, "data": None, "error": _failure_reason(exc)}), 400
+        return jsonify({"success": False, "data": None, "error": failure_reason(exc)}), 400
 
     try:
         order_id, created = promote_link_to_order(
@@ -49,7 +49,7 @@ def naver_ingest_create_order(link_id: int):
     except Exception as exc:  # noqa: BLE001 — 어떤 까닭으로 실패하든 되돌리고 까닭을 답한다
         db.rollback()
         logger.warning("[NAVER] 수집분 주문 생성 실패 link=%s: %s", link_id, exc, exc_info=True)
-        return jsonify({"success": False, "data": None, "error": _failure_reason(exc)}), 400
+        return jsonify({"success": False, "data": None, "error": failure_reason(exc)}), 400
 
     log_access(
         f"네이버 수집분 주문 생성 (link {link_id} → order {order_id})",
@@ -74,7 +74,7 @@ def naver_ingest_mark_reviewed(link_id: int):
     다 채웠는지를 프로그램이 짐작하지 않는다. 이미 확인한 건은 처음 확인한 시각과 사람을 그대로 둔다.
     """
     db = get_db()
-    link = _link_by_id(db, link_id)
+    link = naver_link(db, link_id)
     if link is None:
         return jsonify({"success": False, "data": None, "error": "수집 이력을 찾을 수 없습니다."}), 404
     if link.reviewed_at is None:
@@ -123,7 +123,7 @@ def naver_ingest_set_assignee(order_id: int):
     except Exception as exc:  # noqa: BLE001 — 어떤 까닭으로 실패하든 되돌리고 까닭을 답한다
         db.rollback()
         logger.warning("[NAVER] 담당자 지정 실패 order=%s: %s", order_id, exc, exc_info=True)
-        return jsonify({"success": False, "data": None, "error": _failure_reason(exc)}), 400
+        return jsonify({"success": False, "data": None, "error": failure_reason(exc)}), 400
 
     log_access(
         f"네이버 수집 주문 담당자 지정 (order {order_id})",

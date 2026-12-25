@@ -81,12 +81,12 @@
     "foms/services/integrations/naver_commerce/mapping.py:REQUIRED_FIELDS",
     "foms/services/integrations/naver_commerce/mapping.py:COLLECTIBLE_STATUS",
     "foms/services/integrations/naver_commerce/mapping.py:NaverMappingError",
-    "foms/services/integrations/naver_commerce/mapping.py:_text",
+    "foms/services/integrations/naver_commerce/mapping.py:_text as as_text",
     "foms/services/integrations/naver_commerce/mapping.py:_SAFE_NUMBER_RE",
-    "foms/services/integrations/naver_commerce/mapping.py:_customer_phone",
-    "foms/services/integrations/naver_commerce/mapping.py:_int",
-    "foms/services/integrations/naver_commerce/mapping.py:_bool",
-    "foms/services/integrations/naver_commerce/mapping.py:_known_int",
+    "foms/services/integrations/naver_commerce/mapping.py:_customer_phone as customer_phone",
+    "foms/services/integrations/naver_commerce/mapping.py:_int as as_int",
+    "foms/services/integrations/naver_commerce/mapping.py:_bool as as_bool",
+    "foms/services/integrations/naver_commerce/mapping.py:_known_int as known_int",
     "foms/services/integrations/naver_commerce/mapping.py:unwrap_detail",
     "foms/services/integrations/naver_commerce/mapping.py:extract_external_id",
     "foms/services/integrations/naver_commerce/mapping.py:parse_order_datetime",
@@ -103,13 +103,13 @@
     "foms/services/integrations/naver_commerce/mapping.py:CLAIM_BLOCK_KEYS",
     "foms/services/integrations/naver_commerce/mapping.py:RETURN_BLOCK_KEYS",
     "foms/services/integrations/naver_commerce/mapping.py:_claim_holders",
-    "foms/services/integrations/naver_commerce/mapping.py:_claim_blocks",
+    "foms/services/integrations/naver_commerce/mapping.py:_claim_blocks as claim_blocks",
     "foms/services/integrations/naver_commerce/mapping.py:CANCEL_BLOCK_KEYS",
     "foms/services/integrations/naver_commerce/mapping.py:_cancel_blocks",
     "foms/services/integrations/naver_commerce/mapping.py:extract_cancel_axis",
     "foms/services/integrations/naver_commerce/mapping.py:extract_claim_settlement_facts",
-    "foms/services/integrations/naver_commerce/mapping.py:_return_blocks",
-    "foms/services/integrations/naver_commerce/mapping.py:_first_text",
+    "foms/services/integrations/naver_commerce/mapping.py:_return_blocks as return_blocks",
+    "foms/services/integrations/naver_commerce/mapping.py:_first_text as first_text",
     "foms/services/integrations/naver_commerce/mapping.py:MONEY_BACK_CLAIM_KINDS",
     "foms/services/integrations/naver_commerce/mapping.py:REFUND_DONE_STANDBY_STATUSES"
    ]
@@ -205,9 +205,9 @@
     "foms/services/integrations/naver_commerce/client.py:default_token_cache",
     "foms/services/integrations/naver_commerce/client.py:build_signature",
     "foms/services/integrations/naver_commerce/client.py:iter_time_windows",
-    "foms/services/integrations/naver_commerce/client.py:_format_ts",
-    "foms/services/integrations/naver_commerce/client.py:_header_text",
-    "foms/services/integrations/naver_commerce/client.py:_header_int"
+    "foms/services/integrations/naver_commerce/client.py:_format_ts as format_ts",
+    "foms/services/integrations/naver_commerce/client.py:_header_text as header_text",
+    "foms/services/integrations/naver_commerce/client.py:_header_int as header_int"
    ]
   },
   "foms/areas/naver/service/client.py": {
@@ -256,14 +256,14 @@
     "foms/services/integrations/naver_commerce/ingest.py:IngestAccountError",
     "foms/services/integrations/naver_commerce/ingest.py:resolve_ingest_accounts",
     "foms/services/integrations/naver_commerce/ingest.py:existing_external_ids",
-    "foms/services/integrations/naver_commerce/ingest.py:_record_pending",
+    "foms/services/integrations/naver_commerce/ingest.py:_record_pending as record_pending",
     "foms/services/integrations/naver_commerce/ingest.py:_place_status_value",
     "foms/services/integrations/naver_commerce/ingest.py:_match_key_values",
     "foms/services/integrations/naver_commerce/ingest.py:_group_key_value",
     "foms/services/integrations/naver_commerce/ingest.py:_safe_unwrap",
     "foms/services/integrations/naver_commerce/ingest.py:UNKNOWN_STATUS",
-    "foms/services/integrations/naver_commerce/ingest.py:_feed_status_map",
-    "foms/services/integrations/naver_commerce/ingest.py:_partition_feed"
+    "foms/services/integrations/naver_commerce/ingest.py:_feed_status_map as feed_status_map",
+    "foms/services/integrations/naver_commerce/ingest.py:_partition_feed as partition_feed"
    ]
   },
   "foms/areas/naver/service/ingest.py": {
@@ -306,18 +306,18 @@
     "foms/services/integrations/naver_commerce/claim_watch.py:_compose",
     "foms/services/integrations/naver_commerce/claim_watch.py:OUR_CLAIM_MARKERS",
     "foms/services/integrations/naver_commerce/claim_watch.py:_is_our_claim",
-    "foms/services/integrations/naver_commerce/claim_watch.py:_pending_groups",
-    "foms/services/integrations/naver_commerce/claim_watch.py:_notify",
+    "foms/services/integrations/naver_commerce/claim_watch.py:_pending_groups as pending_groups",
+    "foms/services/integrations/naver_commerce/claim_watch.py:_notify as notify_claim",
     "foms/services/integrations/naver_commerce/claim_watch.py:_HISTORY_MAX",
     "foms/services/integrations/naver_commerce/claim_watch.py:_append_history",
-    "foms/services/integrations/naver_commerce/claim_watch.py:_refresh_link"
+    "foms/services/integrations/naver_commerce/claim_watch.py:_refresh_link as refresh_link"
    ]
   },
   "foms/areas/naver/service/claim_refresh.py": {
    "about": "한 집의 네이버 상태를 다시 읽어 온다.",
    "from": [
     "foms/services/integrations/naver_commerce/claim_watch.py:refresh_claims",
-    "foms/services/integrations/naver_commerce/claim_watch.py:_is_recent_refresh",
+    "foms/services/integrations/naver_commerce/claim_watch.py:_is_recent_refresh as is_recent_refresh",
     "foms/services/integrations/naver_commerce/claim_watch.py:refresh_household"
    ]
   },
@@ -364,15 +364,15 @@
    "from": [
     "foms/services/integrations/naver_commerce/fulfillment.py:FulfillmentError",
     "foms/services/integrations/naver_commerce/fulfillment.py:household_key",
-    "foms/services/integrations/naver_commerce/fulfillment.py:_is_addon_link",
-    "foms/services/integrations/naver_commerce/fulfillment.py:_state",
-    "foms/services/integrations/naver_commerce/fulfillment.py:_write_state",
-    "foms/services/integrations/naver_commerce/fulfillment.py:_dispatch_timestamp",
-    "foms/services/integrations/naver_commerce/fulfillment.py:_naver_dispatched_at",
-    "foms/services/integrations/naver_commerce/fulfillment.py:_naver_dispatched_text",
+    "foms/services/integrations/naver_commerce/fulfillment.py:_is_addon_link as is_addon_link",
+    "foms/services/integrations/naver_commerce/fulfillment.py:_state as triage_of",
+    "foms/services/integrations/naver_commerce/fulfillment.py:_write_state as write_link_state",
+    "foms/services/integrations/naver_commerce/fulfillment.py:_dispatch_timestamp as dispatch_timestamp",
+    "foms/services/integrations/naver_commerce/fulfillment.py:_naver_dispatched_at as naver_dispatched_at",
+    "foms/services/integrations/naver_commerce/fulfillment.py:_naver_dispatched_text as naver_dispatched_text",
     "foms/services/integrations/naver_commerce/fulfillment.py:CANCEL_STATE_KEY",
-    "foms/services/integrations/naver_commerce/fulfillment.py:_cancel_axis_state",
-    "foms/services/integrations/naver_commerce/fulfillment.py:_write_cancel_axis_state"
+    "foms/services/integrations/naver_commerce/fulfillment.py:_cancel_axis_state as cancel_axis_state",
+    "foms/services/integrations/naver_commerce/fulfillment.py:_write_cancel_axis_state as write_cancel_axis_state"
    ]
   },
   "foms/areas/naver/service/household.py": {
@@ -380,7 +380,7 @@
    "from": [
     "foms/services/integrations/naver_commerce/fulfillment.py:is_place_pending",
     "foms/services/integrations/naver_commerce/fulfillment.py:is_dispatch_pending",
-    "foms/services/integrations/naver_commerce/fulfillment.py:_links_of_group",
+    "foms/services/integrations/naver_commerce/fulfillment.py:_links_of_group as group_links",
     "foms/services/integrations/naver_commerce/fulfillment.py:links_of_group",
     "foms/services/integrations/naver_commerce/fulfillment.py:product_class_known",
     "foms/services/integrations/naver_commerce/fulfillment.py:claim_call_order",
@@ -391,12 +391,12 @@
   "foms/areas/naver/service/claim_guard.py": {
    "about": "보내기 전에 막아야 할 경우를 가리고 처리 상태를 연결 줄에 적는다.",
    "from": [
-    "foms/services/integrations/naver_commerce/fulfillment.py:_claim_guard",
+    "foms/services/integrations/naver_commerce/fulfillment.py:_claim_guard as claim_guard",
     "foms/services/integrations/naver_commerce/fulfillment.py:HEALTHY_SYNC_STATUSES",
-    "foms/services/integrations/naver_commerce/fulfillment.py:_broken_collection_guard",
-    "foms/services/integrations/naver_commerce/fulfillment.py:_cancel_guard",
-    "foms/services/integrations/naver_commerce/fulfillment.py:_split_result",
-    "foms/services/integrations/naver_commerce/fulfillment.py:_mark_failures"
+    "foms/services/integrations/naver_commerce/fulfillment.py:_broken_collection_guard as broken_collection_guard",
+    "foms/services/integrations/naver_commerce/fulfillment.py:_cancel_guard as cancel_guard",
+    "foms/services/integrations/naver_commerce/fulfillment.py:_split_result as split_result",
+    "foms/services/integrations/naver_commerce/fulfillment.py:_mark_failures as mark_failures"
    ]
   },
   "foms/areas/naver/service/place_order.py": {
@@ -407,7 +407,7 @@
     "foms/services/integrations/naver_commerce/fulfillment.py:failure_action",
     "foms/services/integrations/naver_commerce/fulfillment.py:CLAIM_SETTLED_CLEARS",
     "foms/services/integrations/naver_commerce/fulfillment.py:_demote_failure",
-    "foms/services/integrations/naver_commerce/fulfillment.py:_clear_settled_failures",
+    "foms/services/integrations/naver_commerce/fulfillment.py:_clear_settled_failures as clear_settled_failures",
     "foms/services/integrations/naver_commerce/fulfillment.py:clear_failure"
    ]
   },
@@ -422,10 +422,10 @@
    "about": "취소 요청을 보낸다.",
    "from": [
     "foms/services/integrations/naver_commerce/fulfillment.py:CANCEL_BLOCKED_TEXT",
-    "foms/services/integrations/naver_commerce/fulfillment.py:_EXCHANGE_REFUSAL_TEXT",
-    "foms/services/integrations/naver_commerce/fulfillment.py:_plan_rows",
-    "foms/services/integrations/naver_commerce/fulfillment.py:_refuse_rows",
-    "foms/services/integrations/naver_commerce/fulfillment.py:_claim_plan_or_refuse",
+    "foms/services/integrations/naver_commerce/fulfillment.py:_EXCHANGE_REFUSAL_TEXT as EXCHANGE_REFUSAL_TEXT",
+    "foms/services/integrations/naver_commerce/fulfillment.py:_plan_rows as plan_rows",
+    "foms/services/integrations/naver_commerce/fulfillment.py:_refuse_rows as refuse_rows",
+    "foms/services/integrations/naver_commerce/fulfillment.py:_claim_plan_or_refuse as claim_plan_or_refuse",
     "foms/services/integrations/naver_commerce/fulfillment.py:_refuse_dispatched_for_cancel",
     "foms/services/integrations/naver_commerce/fulfillment.py:_cancel_scope",
     "foms/services/integrations/naver_commerce/fulfillment.py:cancel_order"
@@ -434,9 +434,9 @@
   "foms/areas/naver/service/claim_state.py": {
    "about": "반품 · 취소를 보낼 수 있는 상태인지 가린다.",
    "from": [
-    "foms/services/integrations/naver_commerce/fulfillment.py:_return_state",
-    "foms/services/integrations/naver_commerce/fulfillment.py:_write_return_state",
-    "foms/services/integrations/naver_commerce/fulfillment.py:_mark_return_failures",
+    "foms/services/integrations/naver_commerce/fulfillment.py:_return_state as return_state",
+    "foms/services/integrations/naver_commerce/fulfillment.py:_write_return_state as write_return_state",
+    "foms/services/integrations/naver_commerce/fulfillment.py:_mark_return_failures as mark_return_failures",
     "foms/services/integrations/naver_commerce/fulfillment.py:return_failure",
     "foms/services/integrations/naver_commerce/fulfillment.py:PURCHASE_DECIDED_STATUS",
     "foms/services/integrations/naver_commerce/fulfillment.py:PURCHASE_DECIDED_BLOCK_TEXT",
@@ -456,7 +456,7 @@
    "about": "취소 · 반품을 보내기 전에 어느 상품주문이 대상인지 미리 보여 준다.",
    "from": [
     "foms/services/integrations/naver_commerce/fulfillment.py:_PLAN_ACTION_LABEL",
-    "foms/services/integrations/naver_commerce/fulfillment.py:_normalize_product_order_ids",
+    "foms/services/integrations/naver_commerce/fulfillment.py:_normalize_product_order_ids as clean_product_order_ids",
     "foms/services/integrations/naver_commerce/fulfillment.py:resolve_claim_scope",
     "foms/services/integrations/naver_commerce/fulfillment.py:_claim_row_reason",
     "foms/services/integrations/naver_commerce/fulfillment.py:_plan_selection",
@@ -471,7 +471,7 @@
     "foms/services/integrations/naver_commerce/fulfillment.py:RETURN_APPROVABLE_STATUSES_DOCUMENTED",
     "foms/services/integrations/naver_commerce/fulfillment.py:RETURN_APPROVABLE_STATUSES_OBSERVED",
     "foms/services/integrations/naver_commerce/fulfillment.py:RETURN_APPROVABLE_STATUSES",
-    "foms/services/integrations/naver_commerce/fulfillment.py:_approve_returns",
+    "foms/services/integrations/naver_commerce/fulfillment.py:_approve_returns as approve_returns",
     "foms/services/integrations/naver_commerce/fulfillment.py:_return_household_scope",
     "foms/services/integrations/naver_commerce/fulfillment.py:_return_scope",
     "foms/services/integrations/naver_commerce/fulfillment.py:request_return"
@@ -481,9 +481,9 @@
    "about": "반품 거부를 보낸다.",
    "from": [
     "foms/services/integrations/naver_commerce/fulfillment.py:BUYER_CLAIM_SUPERSEDES",
-    "foms/services/integrations/naver_commerce/fulfillment.py:_buyer_claim_superseded",
+    "foms/services/integrations/naver_commerce/fulfillment.py:_buyer_claim_superseded as buyer_claim_superseded",
     "foms/services/integrations/naver_commerce/fulfillment.py:fresh_claim_statuses",
-    "foms/services/integrations/naver_commerce/fulfillment.py:_stale_scope_guard",
+    "foms/services/integrations/naver_commerce/fulfillment.py:_stale_scope_guard as stale_scope_guard",
     "foms/services/integrations/naver_commerce/fulfillment.py:RETURN_REJECTABLE_STATUSES",
     "foms/services/integrations/naver_commerce/fulfillment.py:RETURN_REJECT_REASON_MAX",
     "foms/services/integrations/naver_commerce/fulfillment.py:RETURN_REJECT_FILLS",
@@ -541,10 +541,10 @@
     "foms/services/integrations/naver_commerce/settle_sync.py:DAILY_RANGE_MAX_DAYS",
     "foms/services/integrations/naver_commerce/settle_sync.py:VAT_FINAL_DAY",
     "foms/services/integrations/naver_commerce/settle_sync.py:MAX_PAGES",
-    "foms/services/integrations/naver_commerce/settle_sync.py:_MATCH_CHUNK",
+    "foms/services/integrations/naver_commerce/settle_sync.py:_MATCH_CHUNK as MATCH_CHUNK",
     "foms/services/integrations/naver_commerce/settle_sync.py:MATCHABLE_PRODUCT_ORDER_TYPE",
-    "foms/services/integrations/naver_commerce/settle_sync.py:_DATE",
-    "foms/services/integrations/naver_commerce/settle_sync.py:_AMOUNT",
+    "foms/services/integrations/naver_commerce/settle_sync.py:_DATE as DATE",
+    "foms/services/integrations/naver_commerce/settle_sync.py:_AMOUNT as AMOUNT",
     "foms/services/integrations/naver_commerce/settle_sync.py:_TEXT",
     "foms/services/integrations/naver_commerce/settle_sync.py:SettleSyncQuotaAborted",
     "foms/services/integrations/naver_commerce/settle_sync.py:DAILY_FIELDS",
@@ -555,7 +555,7 @@
     "foms/services/integrations/naver_commerce/settle_sync.py:VAT_CASE_FIELDS",
     "foms/services/integrations/naver_commerce/settle_sync.py:PARTITION_TOTAL_ATTR",
     "foms/services/integrations/naver_commerce/settle_sync.py:_CENT",
-    "foms/services/integrations/naver_commerce/settle_sync.py:_q"
+    "foms/services/integrations/naver_commerce/settle_sync.py:_q as q"
    ]
   },
   "foms/areas/naver/queries/settle.py": {
@@ -565,7 +565,7 @@
     "foms/services/integrations/naver_commerce/settle_sync.py:write_settle_state",
     "foms/services/integrations/naver_commerce/settle_sync.py:replace_partition",
     "foms/services/integrations/naver_commerce/settle_sync.py:_partition_totals",
-    "foms/services/integrations/naver_commerce/settle_sync.py:_fetch_links"
+    "foms/services/integrations/naver_commerce/settle_sync.py:_fetch_links as link_ids_by_product_order"
    ]
   },
   "foms/areas/naver/service/settle_rows.py": {
@@ -579,10 +579,10 @@
   "foms/areas/naver/service/settle_pages.py": {
    "about": "정산 동기화 한 번의 진행을 들고 다니며 쪽마다 받아 온다.",
    "from": [
-    "foms/services/integrations/naver_commerce/settle_sync.py:_SyncContext",
+    "foms/services/integrations/naver_commerce/settle_sync.py:_SyncContext as SyncContext",
     "foms/services/integrations/naver_commerce/settle_sync.py:PROGRESS_MIN_INTERVAL_SECONDS",
     "foms/services/integrations/naver_commerce/settle_sync.py:_publish_progress",
-    "foms/services/integrations/naver_commerce/settle_sync.py:_fetch_pages",
+    "foms/services/integrations/naver_commerce/settle_sync.py:_fetch_pages as fetch_pages",
     "foms/services/integrations/naver_commerce/settle_sync.py:apply_matching",
     "foms/services/integrations/naver_commerce/settle_sync.py:is_finalized"
    ]
@@ -594,10 +594,10 @@
     "foms/services/integrations/naver_commerce/settle_sync.py:split_windows",
     "foms/services/integrations/naver_commerce/settle_sync.py:last_month_bounds",
     "foms/services/integrations/naver_commerce/settle_sync.py:resolve_vat_months",
-    "foms/services/integrations/naver_commerce/settle_sync.py:_sync_settle_daily",
-    "foms/services/integrations/naver_commerce/settle_sync.py:_sync_settle_case",
-    "foms/services/integrations/naver_commerce/settle_sync.py:_sync_settle_commission",
-    "foms/services/integrations/naver_commerce/settle_sync.py:_sync_vat_month"
+    "foms/services/integrations/naver_commerce/settle_sync.py:_sync_settle_daily as sync_settle_daily",
+    "foms/services/integrations/naver_commerce/settle_sync.py:_sync_settle_case as sync_settle_case",
+    "foms/services/integrations/naver_commerce/settle_sync.py:_sync_settle_commission as sync_settle_commission",
+    "foms/services/integrations/naver_commerce/settle_sync.py:_sync_vat_month as sync_vat_month"
    ]
   },
   "foms/areas/naver/service/settle_sync.py": {
@@ -629,17 +629,17 @@
     "foms/services/integrations/naver_commerce/order_candidates.py:SCORE_NAME_ONLY",
     "foms/services/integrations/naver_commerce/order_candidates.py:SCORE_ADDRESS_ONLY",
     "foms/services/integrations/naver_commerce/order_candidates.py:NAME_SCAN_CAP",
-    "foms/services/integrations/naver_commerce/order_candidates.py:_name_match_key",
-    "foms/services/integrations/naver_commerce/order_candidates.py:_snapshot_keys",
+    "foms/services/integrations/naver_commerce/order_candidates.py:_name_match_key as name_match_key",
+    "foms/services/integrations/naver_commerce/order_candidates.py:_snapshot_keys as snapshot_keys",
     "foms/services/integrations/naver_commerce/order_candidates.py:household_facts",
     "foms/services/integrations/naver_commerce/order_candidates.py:_merge_read_at",
-    "foms/services/integrations/naver_commerce/order_candidates.py:_return_pending",
-    "foms/services/integrations/naver_commerce/order_candidates.py:_approve_group_key",
-    "foms/services/integrations/naver_commerce/order_candidates.py:_add_approve_group",
+    "foms/services/integrations/naver_commerce/order_candidates.py:_return_pending as return_is_going",
+    "foms/services/integrations/naver_commerce/order_candidates.py:_approve_group_key as approve_group_key",
+    "foms/services/integrations/naver_commerce/order_candidates.py:_add_approve_group as add_approve_group",
     "foms/services/integrations/naver_commerce/order_candidates.py:_approve_amount",
-    "foms/services/integrations/naver_commerce/order_candidates.py:_approve_groups_view",
-    "foms/services/integrations/naver_commerce/order_candidates.py:_add_alive_row",
-    "foms/services/integrations/naver_commerce/order_candidates.py:_claim_facts"
+    "foms/services/integrations/naver_commerce/order_candidates.py:_approve_groups_view as approve_groups_view",
+    "foms/services/integrations/naver_commerce/order_candidates.py:_add_alive_row as add_alive_row",
+    "foms/services/integrations/naver_commerce/order_candidates.py:_claim_facts as claim_facts"
    ]
   },
   "foms/areas/naver/service/claim_aggregate.py": {
@@ -658,7 +658,7 @@
    "about": "주문에 붙은 네이버 원본의 사실과 정리할 것을 모은다.",
    "from": [
     "foms/services/integrations/naver_commerce/order_candidates.py:_dispatch_facts",
-    "foms/services/integrations/naver_commerce/order_candidates.py:_naver_facts",
+    "foms/services/integrations/naver_commerce/order_candidates.py:_naver_facts as naver_facts",
     "foms/services/integrations/naver_commerce/order_candidates.py:origin_facts",
     "foms/services/integrations/naver_commerce/order_candidates.py:pending_origin_cleanup"
    ]
@@ -688,8 +688,8 @@
     "foms/services/integrations/naver_commerce/ghost_orders.py:REPAY_EXPECTED_BLOCK_TEXT",
     "foms/services/integrations/naver_commerce/ghost_orders.py:REPAY_SETTLED_SD_KEY",
     "foms/services/integrations/naver_commerce/ghost_orders.py:GHOST_PROJECTION_BLOCK_KEYS",
-    "foms/services/integrations/naver_commerce/ghost_orders.py:_ghost_snapshot_projection",
-    "foms/services/integrations/naver_commerce/ghost_orders.py:_claim_of",
+    "foms/services/integrations/naver_commerce/ghost_orders.py:_ghost_snapshot_projection as ghost_snapshot_projection",
+    "foms/services/integrations/naver_commerce/ghost_orders.py:_claim_of as claim_of",
     "foms/services/integrations/naver_commerce/ghost_orders.py:stage_label",
     "foms/services/integrations/naver_commerce/ghost_orders.py:read_repay_expected",
     "foms/services/integrations/naver_commerce/ghost_orders.py:set_repay_expected",
@@ -702,9 +702,9 @@
   "foms/areas/naver/service/ghost_orders.py": {
    "about": "네이버에서는 취소됐는데 우리 쪽에 남은 주문을 찾는다.",
    "from": [
-    "foms/services/integrations/naver_commerce/ghost_orders.py:_new_bucket",
-    "foms/services/integrations/naver_commerce/ghost_orders.py:_fold_link",
-    "foms/services/integrations/naver_commerce/ghost_orders.py:_discard_verdict",
+    "foms/services/integrations/naver_commerce/ghost_orders.py:_new_bucket as new_bucket",
+    "foms/services/integrations/naver_commerce/ghost_orders.py:_fold_link as fold_link",
+    "foms/services/integrations/naver_commerce/ghost_orders.py:_discard_verdict as discard_verdict",
     "foms/services/integrations/naver_commerce/ghost_orders.py:find_ghost_orders",
     "foms/services/integrations/naver_commerce/ghost_orders.py:_mirror_link_rows",
     "foms/services/integrations/naver_commerce/ghost_orders.py:find_partial_claim_orders"
@@ -759,11 +759,11 @@
     "foms/services/integrations/naver_commerce/promotion.py:NAVER_DEPOSIT_BASE_KEY",
     "foms/services/integrations/naver_commerce/promotion.py:_extra_payment_entry",
     "foms/services/integrations/naver_commerce/promotion.py:_apply_extra_payments",
-    "foms/services/integrations/naver_commerce/promotion.py:_stamp_link_marker",
+    "foms/services/integrations/naver_commerce/promotion.py:_stamp_link_marker as stamp_link_marker",
     "foms/services/integrations/naver_commerce/promotion.py:_drop_extra_payments",
     "foms/services/integrations/naver_commerce/promotion.py:_mutation_hashes",
-    "foms/services/integrations/naver_commerce/promotion.py:_record_extra_payments",
-    "foms/services/integrations/naver_commerce/promotion.py:_erase_extra_payments"
+    "foms/services/integrations/naver_commerce/promotion.py:_record_extra_payments as record_extra_payments",
+    "foms/services/integrations/naver_commerce/promotion.py:_erase_extra_payments as erase_extra_payments"
    ]
   },
   "foms/areas/naver/service/attach.py": {
@@ -778,7 +778,7 @@
    "about": "네이버 주문 한 집을 한눈에 보이게 간추린다.",
    "from": [
     "foms/services/integrations/naver_commerce/promotion.py:summarize_link_household",
-    "foms/services/integrations/naver_commerce/promotion.py:_group_siblings_for_attach",
+    "foms/services/integrations/naver_commerce/promotion.py:_group_siblings_for_attach as group_siblings_for_attach",
     "foms/services/integrations/naver_commerce/promotion.py:summarize_snapshot",
     "foms/services/integrations/naver_commerce/promotion.py:_coupon_facts"
    ]
@@ -805,18 +805,18 @@
     "foms/services/integrations/naver_commerce/bulk_dispatch.py:BULK_DISPATCH_LIMIT",
     "foms/services/integrations/naver_commerce/bulk_dispatch.py:dispatch_pending_clause",
     "foms/services/integrations/naver_commerce/bulk_dispatch.py:BulkDispatchTarget",
-    "foms/services/integrations/naver_commerce/bulk_dispatch.py:_measurement_order_ids",
-    "foms/services/integrations/naver_commerce/bulk_dispatch.py:_day_links",
+    "foms/services/integrations/naver_commerce/bulk_dispatch.py:_measurement_order_ids as measurement_order_ids",
+    "foms/services/integrations/naver_commerce/bulk_dispatch.py:_day_links as links_of_day",
     "foms/services/integrations/naver_commerce/bulk_dispatch.py:_naver_send_date",
-    "foms/services/integrations/naver_commerce/bulk_dispatch.py:_is_dispatched",
-    "foms/services/integrations/naver_commerce/bulk_dispatch.py:_sent_stamp",
-    "foms/services/integrations/naver_commerce/bulk_dispatch.py:_dispatch_failure",
-    "foms/services/integrations/naver_commerce/bulk_dispatch.py:_expand_households",
-    "foms/services/integrations/naver_commerce/bulk_dispatch.py:_blocking_reason",
+    "foms/services/integrations/naver_commerce/bulk_dispatch.py:_is_dispatched as is_dispatched",
+    "foms/services/integrations/naver_commerce/bulk_dispatch.py:_sent_stamp as sent_stamp",
+    "foms/services/integrations/naver_commerce/bulk_dispatch.py:_dispatch_failure as dispatch_failure",
+    "foms/services/integrations/naver_commerce/bulk_dispatch.py:_expand_households as expand_households",
+    "foms/services/integrations/naver_commerce/bulk_dispatch.py:_blocking_reason as blocking_reason",
     "foms/services/integrations/naver_commerce/bulk_dispatch.py:_place_pending_reason",
     "foms/services/integrations/naver_commerce/bulk_dispatch.py:_is_place_pending",
     "foms/services/integrations/naver_commerce/bulk_dispatch.py:_fulfillment_state",
-    "foms/services/integrations/naver_commerce/bulk_dispatch.py:_order_display"
+    "foms/services/integrations/naver_commerce/bulk_dispatch.py:_order_display as order_display"
    ]
   },
   "foms/areas/naver/service/dispatch_day.py": {
@@ -858,9 +858,9 @@
    "from": [
     "foms/services/integrations/naver_commerce/auto_dispatch.py:SETTING_KEY",
     "foms/services/integrations/naver_commerce/auto_dispatch.py:read_state",
-    "foms/services/integrations/naver_commerce/auto_dispatch.py:_write_state",
+    "foms/services/integrations/naver_commerce/auto_dispatch.py:_write_state as write_run_state",
     "foms/services/integrations/naver_commerce/auto_dispatch.py:is_enabled",
-    "foms/services/integrations/naver_commerce/auto_dispatch.py:_already_ran"
+    "foms/services/integrations/naver_commerce/auto_dispatch.py:_already_ran as already_ran"
    ]
   },
   "foms/areas/naver/service/auto_dispatch.py": {
@@ -877,7 +877,7 @@
    "about": "네이버 옵션 글에서 상품 이름과 치수를 읽어 낸다.",
    "from": [
     "foms/services/integrations/naver_commerce/dock.py:ASSIGN_COMMON",
-    "foms/services/integrations/naver_commerce/dock.py:_text",
+    "foms/services/integrations/naver_commerce/dock.py:_text as clean_text",
     "foms/services/integrations/naver_commerce/dock.py:SIZE_OPTION_KEYS",
     "foms/services/integrations/naver_commerce/dock.py:PRODUCT_NAME_KEYS",
     "foms/services/integrations/naver_commerce/dock.py:COPY_TARGET_BY_KEY",
@@ -890,7 +890,7 @@
     "foms/services/integrations/naver_commerce/dock.py:split_option_copies",
     "foms/services/integrations/naver_commerce/dock.py:_LENGTH_RE",
     "foms/services/integrations/naver_commerce/dock.py:_LENGTH_UNIT_MM",
-    "foms/services/integrations/naver_commerce/dock.py:_LENGTH_ADDON_HINTS",
+    "foms/services/integrations/naver_commerce/dock.py:_LENGTH_ADDON_HINTS as LENGTH_ADDON_HINTS",
     "foms/services/integrations/naver_commerce/dock.py:_UNITLESS_CM_MAX",
     "foms/services/integrations/naver_commerce/dock.py:_PAIR_SEPARATOR",
     "foms/services/integrations/naver_commerce/dock.py:_SIZE_NUMBER_RE",
@@ -904,12 +904,12 @@
    "from": [
     "foms/services/integrations/naver_commerce/dock.py:_row_axes",
     "foms/services/integrations/naver_commerce/dock.py:_width_unit_mm",
-    "foms/services/integrations/naver_commerce/dock.py:_row_width_facts",
+    "foms/services/integrations/naver_commerce/dock.py:_row_width_facts as row_width_facts",
     "foms/services/integrations/naver_commerce/dock.py:build_width_hint",
-    "foms/services/integrations/naver_commerce/dock.py:_row_source",
-    "foms/services/integrations/naver_commerce/dock.py:_apply_attribution",
+    "foms/services/integrations/naver_commerce/dock.py:_row_source as row_source",
+    "foms/services/integrations/naver_commerce/dock.py:_apply_attribution as apply_attribution",
     "foms/services/integrations/naver_commerce/dock.py:_extra_payment_bucket",
-    "foms/services/integrations/naver_commerce/dock.py:_extra_payment_summary"
+    "foms/services/integrations/naver_commerce/dock.py:_extra_payment_summary as extra_payment_summary"
    ]
   },
   "foms/areas/naver_dock/service/dock_household.py": {
@@ -917,17 +917,17 @@
    "from": [
     "foms/services/integrations/naver_commerce/dock.py:_SUPERSEDED_NOTE",
     "foms/services/integrations/naver_commerce/dock.py:_SETTLED_NOTE",
-    "foms/services/integrations/naver_commerce/dock.py:_household_settled",
+    "foms/services/integrations/naver_commerce/dock.py:_household_settled as household_settled",
     "foms/services/integrations/naver_commerce/dock.py:_household_relations",
-    "foms/services/integrations/naver_commerce/dock.py:_household_facts",
+    "foms/services/integrations/naver_commerce/dock.py:_household_facts as dock_household_facts",
     "foms/services/integrations/naver_commerce/dock.py:_household_label",
-    "foms/services/integrations/naver_commerce/dock.py:_household_amounts",
+    "foms/services/integrations/naver_commerce/dock.py:_household_amounts as household_amounts",
     "foms/services/integrations/naver_commerce/dock.py:DEPOSIT_HINT_STATES",
     "foms/services/integrations/naver_commerce/dock.py:_deposit_target",
     "foms/services/integrations/naver_commerce/dock.py:_deposit_relation_label",
-    "foms/services/integrations/naver_commerce/dock.py:_deposit_hint",
+    "foms/services/integrations/naver_commerce/dock.py:_deposit_hint as deposit_hint",
     "foms/services/integrations/naver_commerce/dock.py:_main_qualifier",
-    "foms/services/integrations/naver_commerce/dock.py:_main_entries"
+    "foms/services/integrations/naver_commerce/dock.py:_main_entries as main_entries"
    ]
   },
   "foms/areas/naver_dock/service/dock.py": {
@@ -955,18 +955,18 @@
   "foms/areas/naver/service/failure_reason.py": {
    "about": "실패한 까닭을 화면에 보일 글로 바꾼다.",
    "from": [
-    "foms/web/admin/naver_ingest.py:_failure_reason"
+    "foms/web/admin/naver_ingest.py:_failure_reason as failure_reason"
    ]
   },
   "foms/areas/naver_desk/routes/viewer.py": {
    "about": "보는 사람이 무엇을 볼 수 있고 어느 탭을 골랐는지 읽는다.",
    "from": [
-    "foms/web/admin/naver_ingest.py:_request_role",
-    "foms/web/admin/naver_ingest.py:_is_ingest_admin",
-    "foms/web/admin/naver_ingest.py:_viewer_is_freelancer",
-    "foms/web/admin/naver_ingest.py:_can_view_history",
-    "foms/web/admin/naver_ingest.py:_active_tab",
-    "foms/web/admin/naver_ingest.py:_active_filter"
+    "foms/web/admin/naver_ingest.py:_request_role as request_role",
+    "foms/web/admin/naver_ingest.py:_is_ingest_admin as is_ingest_admin",
+    "foms/web/admin/naver_ingest.py:_viewer_is_freelancer as viewer_is_freelancer",
+    "foms/web/admin/naver_ingest.py:_can_view_history as can_view_history",
+    "foms/web/admin/naver_ingest.py:_active_tab as chosen_tab",
+    "foms/web/admin/naver_ingest.py:_active_filter as chosen_filter"
    ]
   },
   "foms/areas/naver_desk/schemas/labels.py": {
@@ -987,59 +987,59 @@
     "foms/web/admin/naver_ingest.py:WORKBENCH_FILTERS",
     "foms/web/admin/naver_ingest.py:LEGACY_TAB_FILTERS",
     "foms/web/admin/naver_ingest.py:HISTORY_VIEW_TEAMS",
-    "foms/web/admin/naver_ingest.py:_HISTORY_TEAM_CAPABLE_ROLES"
+    "foms/web/admin/naver_ingest.py:_HISTORY_TEAM_CAPABLE_ROLES as HISTORY_TEAM_CAPABLE_ROLES"
    ]
   },
   "foms/areas/naver_desk/service/order_facts.py": {
    "about": "우리 주문의 제품 줄과 결제를 간추린다.",
    "from": [
     "foms/web/admin/naver_ingest.py:order_has_spec_rows",
-    "foms/web/admin/naver_ingest.py:_payment_summary"
+    "foms/web/admin/naver_ingest.py:_payment_summary as payment_summary"
    ]
   },
   "foms/areas/naver/service/run_view.py": {
    "about": "모으기 · 백필 · 앱 만료 상태를 화면에 보일 값으로 만든다.",
    "from": [
-    "foms/web/admin/naver_ingest.py:_backfill_defaults",
-    "foms/web/admin/naver_ingest.py:_watermark_view",
-    "foms/web/admin/naver_ingest.py:_watermark_rev",
-    "foms/web/admin/naver_ingest.py:_run_summary_text",
-    "foms/web/admin/naver_ingest.py:_expiry_view",
-    "foms/web/admin/naver_ingest.py:_dispatch_time_text",
+    "foms/web/admin/naver_ingest.py:_backfill_defaults as backfill_defaults",
+    "foms/web/admin/naver_ingest.py:_watermark_view as watermark_view",
+    "foms/web/admin/naver_ingest.py:_watermark_rev as watermark_rev",
+    "foms/web/admin/naver_ingest.py:_run_summary_text as run_summary_text",
+    "foms/web/admin/naver_ingest.py:_expiry_view as expiry_view",
+    "foms/web/admin/naver_ingest.py:_dispatch_time_text as dispatch_time_text",
     "foms/web/admin/naver_ingest.py:_can_run_now"
    ]
   },
   "foms/areas/naver_desk/queries/counts.py": {
    "about": "워크벤치 탭마다 몇 집인지 센다.",
    "from": [
-    "foms/web/admin/naver_ingest.py:_history_group_key",
-    "foms/web/admin/naver_ingest.py:_group_key_col",
-    "foms/web/admin/naver_ingest.py:_linked_order_trashed_clause",
-    "foms/web/admin/naver_ingest.py:_status_group_counts",
-    "foms/web/admin/naver_ingest.py:_place_pending_clause",
-    "foms/web/admin/naver_ingest.py:_place_pending_group_count",
-    "foms/web/admin/naver_ingest.py:_dispatch_pending_clause",
-    "foms/web/admin/naver_ingest.py:_dispatch_pending_group_count",
-    "foms/web/admin/naver_ingest.py:_relation_clause",
-    "foms/web/admin/naver_ingest.py:_relation_group_count"
+    "foms/web/admin/naver_ingest.py:_history_group_key as history_group_key",
+    "foms/web/admin/naver_ingest.py:_group_key_col as group_key_col",
+    "foms/web/admin/naver_ingest.py:_linked_order_trashed_clause as linked_order_trashed_clause",
+    "foms/web/admin/naver_ingest.py:_status_group_counts as status_group_counts",
+    "foms/web/admin/naver_ingest.py:_place_pending_clause as place_pending_clause",
+    "foms/web/admin/naver_ingest.py:_place_pending_group_count as place_pending_group_count",
+    "foms/web/admin/naver_ingest.py:_dispatch_pending_clause as waiting_dispatch_clause",
+    "foms/web/admin/naver_ingest.py:_dispatch_pending_group_count as dispatch_pending_group_count",
+    "foms/web/admin/naver_ingest.py:_relation_clause as relation_clause",
+    "foms/web/admin/naver_ingest.py:_relation_group_count as relation_group_count"
    ]
   },
   "foms/areas/naver_desk/service/history_axes.py": {
    "about": "전체 내역 한 줄의 상태 칸을 만든다.",
    "from": [
     "foms/web/admin/naver_ingest.py:_EMPTY_RETURN_AXIS",
-    "foms/web/admin/naver_ingest.py:_history_member_axes",
-    "foms/web/admin/naver_ingest.py:_history_relation",
-    "foms/web/admin/naver_ingest.py:_history_fail",
-    "foms/web/admin/naver_ingest.py:_history_dispatch",
-    "foms/web/admin/naver_ingest.py:_history_shipping_due",
-    "foms/web/admin/naver_ingest.py:_history_foms_state",
-    "foms/web/admin/naver_ingest.py:_history_foms_badge_hidden",
-    "foms/web/admin/naver_ingest.py:_household_claim",
-    "foms/web/admin/naver_ingest.py:_history_claim",
-    "foms/web/admin/naver_ingest.py:_history_pipe_note",
-    "foms/web/admin/naver_ingest.py:_history_place_step",
-    "foms/web/admin/naver_ingest.py:_history_dispatch_step",
+    "foms/web/admin/naver_ingest.py:_history_member_axes as history_member_axes",
+    "foms/web/admin/naver_ingest.py:_history_relation as history_relation",
+    "foms/web/admin/naver_ingest.py:_history_fail as history_fail",
+    "foms/web/admin/naver_ingest.py:_history_dispatch as history_dispatch",
+    "foms/web/admin/naver_ingest.py:_history_shipping_due as history_shipping_due",
+    "foms/web/admin/naver_ingest.py:_history_foms_state as history_foms_state",
+    "foms/web/admin/naver_ingest.py:_history_foms_badge_hidden as history_foms_badge_hidden",
+    "foms/web/admin/naver_ingest.py:_household_claim as household_claim_badge",
+    "foms/web/admin/naver_ingest.py:_history_claim as history_claim",
+    "foms/web/admin/naver_ingest.py:_history_pipe_note as history_pipe_note",
+    "foms/web/admin/naver_ingest.py:_history_place_step as history_place_step",
+    "foms/web/admin/naver_ingest.py:_history_dispatch_step as history_dispatch_step",
     "foms/web/admin/naver_ingest.py:_history_month_day"
    ]
   },
@@ -1052,30 +1052,30 @@
     "foms/web/admin/naver_ingest.py:_history_naver_axis",
     "foms/web/admin/naver_ingest.py:_history_pipe_fields",
     "foms/web/admin/naver_ingest.py:_history_group_axes",
-    "foms/web/admin/naver_ingest.py:_history_group_row"
+    "foms/web/admin/naver_ingest.py:_history_group_row as history_group_row"
    ]
   },
   "foms/areas/naver_desk/queries/history_scope.py": {
    "about": "전체 내역을 찾는 말과 내 것만 보기로 거른다.",
    "from": [
-    "foms/web/admin/naver_ingest.py:_history_find_term",
+    "foms/web/admin/naver_ingest.py:_history_find_term as history_find_term",
     "foms/web/admin/naver_ingest.py:_history_find_clause",
     "foms/web/admin/naver_ingest.py:_history_mine_clause",
-    "foms/web/admin/naver_ingest.py:_apply_history_scope"
+    "foms/web/admin/naver_ingest.py:_apply_history_scope as apply_history_scope"
    ]
   },
   "foms/areas/naver_desk/routes/history.py": {
    "about": "전체 내역 탭에 보일 값을 모은다.",
    "from": [
     "foms/web/admin/naver_ingest.py:_history_mine_state",
-    "foms/web/admin/naver_ingest.py:_active_sort",
-    "foms/web/admin/naver_ingest.py:_history_view"
+    "foms/web/admin/naver_ingest.py:_active_sort as chosen_sort",
+    "foms/web/admin/naver_ingest.py:_history_view as history_view"
    ]
   },
   "foms/areas/naver_desk/service/link_rows.py": {
    "about": "전체 내역 한 쪽의 줄을 읽어 만든다.",
    "from": [
-    "foms/web/admin/naver_ingest.py:_link_rows"
+    "foms/web/admin/naver_ingest.py:_link_rows as link_rows"
    ]
   },
   "foms/areas/naver_desk/routes/page.py": {
@@ -1089,18 +1089,18 @@
   "foms/areas/naver_desk/service/axis_views.py": {
    "about": "발주 확인 · 발송 · 반품 상태를 화면 글로 만든다.",
    "from": [
-    "foms/web/admin/naver_ingest.py:_place_view",
-    "foms/web/admin/naver_ingest.py:_dispatch_view",
-    "foms/web/admin/naver_ingest.py:_return_axis_view"
+    "foms/web/admin/naver_ingest.py:_place_view as place_view",
+    "foms/web/admin/naver_ingest.py:_dispatch_view as dispatch_result_view",
+    "foms/web/admin/naver_ingest.py:_return_axis_view as return_axis_view"
    ]
   },
   "foms/areas/naver_desk/routes/workbench.py": {
    "about": "워크벤치 화면 한 벌을 그린다.",
    "from": [
-    "foms/web/admin/naver_ingest.py:_triage_pane",
+    "foms/web/admin/naver_ingest.py:_triage_pane as triage_pane",
     "foms/web/admin/naver_ingest.py:_pane_context",
     "foms/web/admin/naver_ingest.py:_selected_link",
-    "foms/web/admin/naver_ingest.py:_render_workbench",
+    "foms/web/admin/naver_ingest.py:_render_workbench as render_workbench",
     "foms/web/admin/naver_ingest.py:naver_ingest_triage_pane"
    ]
   },
@@ -1112,33 +1112,33 @@
     "foms/web/admin/naver_ingest.py:SNAPSHOT_PROJECTION_BLOCK_KEYS",
     "foms/web/admin/naver_ingest.py:SNAPSHOT_PROJECTION_KEYS",
     "foms/web/admin/naver_ingest.py:_snapshot_projection",
-    "foms/web/admin/naver_ingest.py:_fetch_links",
-    "foms/web/admin/naver_ingest.py:_orders_by_id"
+    "foms/web/admin/naver_ingest.py:_fetch_links as fetch_links",
+    "foms/web/admin/naver_ingest.py:_orders_by_id as orders_of_links"
    ]
   },
   "foms/areas/naver_desk/service/claim_scope.py": {
    "about": "취소 · 반품을 보낼 상품주문 번호를 읽고 범위를 가린다.",
    "from": [
-    "foms/web/admin/naver_ingest.py:_link_by_id",
-    "foms/web/admin/naver_ingest.py:_normalize_product_order_ids",
+    "foms/web/admin/naver_ingest.py:_link_by_id as naver_link",
+    "foms/web/admin/naver_ingest.py:_normalize_product_order_ids as asked_product_order_ids",
     "foms/web/admin/naver_ingest.py:_parse_product_order_ids",
-    "foms/web/admin/naver_ingest.py:_claim_scope_or_error"
+    "foms/web/admin/naver_ingest.py:_claim_scope_or_error as claim_scope_or_error"
    ]
   },
   "foms/areas/naver_desk/service/pane_views.py": {
    "about": "워크벤치 위쪽 띠와 옆 창에 보일 값을 만든다.",
    "from": [
-    "foms/web/admin/naver_ingest.py:_ghost_view",
-    "foms/web/admin/naver_ingest.py:_partial_claim_view",
-    "foms/web/admin/naver_ingest.py:_origin_cleanup_view",
-    "foms/web/admin/naver_ingest.py:_bulk_dispatch_view",
-    "foms/web/admin/naver_ingest.py:_refresh_all_view",
-    "foms/web/admin/naver_ingest.py:_refresh_running_view",
-    "foms/web/admin/naver_ingest.py:_selected_offlist",
-    "foms/web/admin/naver_ingest.py:_origin_view",
+    "foms/web/admin/naver_ingest.py:_ghost_view as ghost_view",
+    "foms/web/admin/naver_ingest.py:_partial_claim_view as partial_claim_view",
+    "foms/web/admin/naver_ingest.py:_origin_cleanup_view as origin_cleanup_view",
+    "foms/web/admin/naver_ingest.py:_bulk_dispatch_view as bulk_dispatch_view",
+    "foms/web/admin/naver_ingest.py:_refresh_all_view as refresh_all_view",
+    "foms/web/admin/naver_ingest.py:_refresh_running_view as refresh_running_view",
+    "foms/web/admin/naver_ingest.py:_selected_offlist as selected_offlist",
+    "foms/web/admin/naver_ingest.py:_origin_view as origin_view",
     "foms/web/admin/naver_ingest.py:_claim_stamp_text",
-    "foms/web/admin/naver_ingest.py:_ghost_discard_view",
-    "foms/web/admin/naver_ingest.py:_order_trash_view"
+    "foms/web/admin/naver_ingest.py:_ghost_discard_view as ghost_discard_view",
+    "foms/web/admin/naver_ingest.py:_order_trash_view as order_trash_view"
    ]
   },
   "foms/areas/naver_desk/routes/counts.py": {
@@ -1152,24 +1152,24 @@
   "foms/areas/naver_desk/service/rows.py": {
    "about": "처리할 묶음 한 줄을 만들고 거르고 줄 세운다.",
    "from": [
-    "foms/web/admin/naver_ingest.py:_group_matches_filter",
-    "foms/web/admin/naver_ingest.py:_attach_row_flags",
+    "foms/web/admin/naver_ingest.py:_group_matches_filter as group_matches_filter",
+    "foms/web/admin/naver_ingest.py:_attach_row_flags as attach_row_flags",
     "foms/web/admin/naver_ingest.py:_row_axes",
     "foms/web/admin/naver_ingest.py:_row_badges",
     "foms/web/admin/naver_ingest.py:_row_view",
-    "foms/web/admin/naver_ingest.py:_attach_row_view",
+    "foms/web/admin/naver_ingest.py:_attach_row_view as attach_row_view",
     "foms/web/admin/naver_ingest.py:WORKBENCH_SORTS",
     "foms/web/admin/naver_ingest.py:_NO_DUE",
-    "foms/web/admin/naver_ingest.py:_sort_groups",
+    "foms/web/admin/naver_ingest.py:_sort_groups as sort_groups",
     "foms/web/admin/naver_ingest.py:_sort_stamp_desc",
-    "foms/web/admin/naver_ingest.py:_actionable_count",
-    "foms/web/admin/naver_ingest.py:_filter_counts"
+    "foms/web/admin/naver_ingest.py:_actionable_count as actionable_count",
+    "foms/web/admin/naver_ingest.py:_filter_counts as filter_counts"
    ]
   },
   "foms/areas/naver_desk/service/failure_rows.py": {
    "about": "실패한 줄과 반품을 보낼 수 있는 줄을 가린다.",
    "from": [
-    "foms/web/admin/naver_ingest.py:_failure_rows",
+    "foms/web/admin/naver_ingest.py:_failure_rows as failure_rows",
     "foms/web/admin/naver_ingest.py:_mark_return_sendable"
    ]
   },
@@ -1179,57 +1179,57 @@
     "foms/web/admin/naver_ingest.py:_place_groups",
     "foms/web/admin/naver_ingest.py:_row_place_pending",
     "foms/web/admin/naver_ingest.py:_work_source_links",
-    "foms/web/admin/naver_ingest.py:_work_groups"
+    "foms/web/admin/naver_ingest.py:_work_groups as work_groups"
    ]
   },
   "foms/areas/naver_desk/service/household_counts.py": {
    "about": "한 집에 딸린 상품주문 수와 클레임을 묶음에 붙인다.",
    "from": [
-    "foms/web/admin/naver_ingest.py:_mark_sibling_claims",
-    "foms/web/admin/naver_ingest.py:_attach_household_counts",
+    "foms/web/admin/naver_ingest.py:_mark_sibling_claims as mark_sibling_claims",
+    "foms/web/admin/naver_ingest.py:_attach_household_counts as attach_household_counts",
     "foms/web/admin/naver_ingest.py:_apply_household_counts",
-    "foms/web/admin/naver_ingest.py:_household_has_claim"
+    "foms/web/admin/naver_ingest.py:_household_has_claim as household_has_claim"
    ]
   },
   "foms/areas/naver_desk/service/siblings.py": {
    "about": "같은 집의 다른 상품주문을 찾아 묶음에 붙인다.",
    "from": [
-    "foms/web/admin/naver_ingest.py:_SiblingIndex",
-    "foms/web/admin/naver_ingest.py:_source_order_nos",
+    "foms/web/admin/naver_ingest.py:_SiblingIndex as SiblingIndex",
+    "foms/web/admin/naver_ingest.py:_source_order_nos as source_order_nos",
     "foms/web/admin/naver_ingest.py:_sibling_rows",
-    "foms/web/admin/naver_ingest.py:_build_sibling_index",
-    "foms/web/admin/naver_ingest.py:_attach_household_orders",
-    "foms/web/admin/naver_ingest.py:_claim_blocked_group_keys",
-    "foms/web/admin/naver_ingest.py:_group_of_link",
-    "foms/web/admin/naver_ingest.py:_claim_plan_view",
-    "foms/web/admin/naver_ingest.py:_household_of_link"
+    "foms/web/admin/naver_ingest.py:_build_sibling_index as build_sibling_index",
+    "foms/web/admin/naver_ingest.py:_attach_household_orders as attach_household_orders",
+    "foms/web/admin/naver_ingest.py:_claim_blocked_group_keys as claim_blocked_group_keys",
+    "foms/web/admin/naver_ingest.py:_group_of_link as group_of_link",
+    "foms/web/admin/naver_ingest.py:_claim_plan_view as claim_plan_view",
+    "foms/web/admin/naver_ingest.py:_household_of_link as household_of_link"
    ]
   },
   "foms/areas/naver_desk/service/members.py": {
    "about": "묶음 안 상품주문 줄과 금액 · 쿠폰 · 발송 수를 만든다.",
    "from": [
-    "foms/web/admin/naver_ingest.py:_link_payment_amount",
+    "foms/web/admin/naver_ingest.py:_link_payment_amount as link_payment_amount",
     "foms/web/admin/naver_ingest.py:_member_claim_view",
-    "foms/web/admin/naver_ingest.py:_member_rows",
-    "foms/web/admin/naver_ingest.py:_coupon_summary",
-    "foms/web/admin/naver_ingest.py:_amount_summary",
-    "foms/web/admin/naver_ingest.py:_dispatched_count",
-    "foms/web/admin/naver_ingest.py:_dispatched_any",
-    "foms/web/admin/naver_ingest.py:_canceled_ours"
+    "foms/web/admin/naver_ingest.py:_member_rows as product_order_rows",
+    "foms/web/admin/naver_ingest.py:_coupon_summary as coupon_summary",
+    "foms/web/admin/naver_ingest.py:_amount_summary as amount_summary",
+    "foms/web/admin/naver_ingest.py:_dispatched_count as dispatched_count",
+    "foms/web/admin/naver_ingest.py:_dispatched_any as dispatched_any",
+    "foms/web/admin/naver_ingest.py:_canceled_ours as canceled_ours"
    ]
   },
   "foms/areas/naver_desk/service/state.py": {
    "about": "한 집의 처리 상태와 진행을 화면에 줄 값으로 만든다.",
    "from": [
-    "foms/web/admin/naver_ingest.py:_fulfillment_state",
+    "foms/web/admin/naver_ingest.py:_fulfillment_state as household_fulfillment",
     "foms/web/admin/naver_ingest.py:PROGRESS_LINK_ID_LIMIT",
-    "foms/web/admin/naver_ingest.py:_fulfillment_progress"
+    "foms/web/admin/naver_ingest.py:_fulfillment_progress as fulfillment_progress"
    ]
   },
   "foms/areas/naver_desk/service/group_queue.py": {
    "about": "모아 둔 연결 줄을 처리할 묶음으로 만든다.",
    "from": [
-    "foms/web/admin/naver_ingest.py:_group_queue"
+    "foms/web/admin/naver_ingest.py:_group_queue as group_queue"
    ]
   },
   "foms/areas/naver_act/routes/create.py": {

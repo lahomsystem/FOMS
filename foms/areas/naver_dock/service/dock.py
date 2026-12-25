@@ -6,18 +6,18 @@ from typing import Any, Optional
 
 from foms.areas.naver.service.claim_aggregate import aggregate_claim
 from foms.areas.naver_dock.queries.dock_links import links_of_order
-from foms.areas.naver_dock.schemas.option_copy import ASSIGN_COMMON, _text
+from foms.areas.naver_dock.schemas.option_copy import ASSIGN_COMMON, clean_text
 from foms.areas.naver_dock.service.coupon_view import build_coupon_view
 from foms.areas.naver_dock.service.dock_head import claim_entry, claims_by_house, paid_part, people_part
 from foms.areas.naver_dock.service.dock_household import (
-    _deposit_hint,
-    _household_amounts,
-    _household_facts,
-    _household_settled,
-    _main_entries,
+    deposit_hint,
+    household_amounts,
+    dock_household_facts,
+    household_settled,
+    main_entries,
 )
 from foms.areas.naver_dock.service.dock_lines import build_lines, width_hints
-from foms.areas.naver_dock.service.dock_rows import _extra_payment_summary, _row_source
+from foms.areas.naver_dock.service.dock_rows import extra_payment_summary, row_source
 from foms.services.feature_flags import is_naver_workbench_enabled
 
 #: 작업대로 가는 링크를 받는 역할. 네이버 창은 직원(STAFF)도 보지만, 작업대에는 발송 · 취소처럼 되돌릴 수
@@ -63,7 +63,7 @@ def _workbench_order_no(links: list[Any], rows: list[dict[str, Any]]) -> Optiona
     target = rows[-1]["link_id"]
     for link in links:
         if link.id == target:
-            return _text(link.external_order_no) or None
+            return clean_text(link.external_order_no) or None
     return None
 
 
@@ -110,7 +110,7 @@ def _claim_part(sources: list[dict[str, Any]]) -> dict[str, Any]:
 
 def _payment_part(order: Any, rows: list[dict[str, Any]], sources: list[dict[str, Any]]) -> dict[str, Any]:
     """추가로 받은 돈과 쿠폰 칸. 추가로 받은 돈은 보여 주기만 하고 출고가와 잔금은 사람이 고친다."""
-    extra = _extra_payment_summary(order)
+    extra = extra_payment_summary(order)
     coupons = [coupon for source in sources for coupon in source["coupons"]]
     return {
         # 아래 둘은 추가 결제와 다시 결제를 가리지 않은 합계다.
@@ -127,12 +127,12 @@ def _payment_part(order: Any, rows: list[dict[str, Any]], sources: list[dict[str
 def _households(links: list[Any], order_nos: list[str], rows: list[dict[str, Any]],
                 claims: dict[str, list[dict[str, str]]]) -> list[dict[str, Any]]:
     """네이버 주문마다의 관계 · 이름표 · 결제액을 만들고, 끝난 주문의 줄에는 끝났다고 적는다."""
-    households = _household_facts(links, order_nos, _household_settled(claims))
+    households = dock_household_facts(links, order_nos, household_settled(claims))
     superseded_nos = {fact["order_no"] for fact in households if fact["superseded"]}
     # 추가 상품은 다른 네이버 주문의 본품에 붙을 수 있다. 화면이 줄만 보고도 알 수 있게 줄마다 적는다.
     for row in rows:
         row["superseded"] = row["external_order_no"] in superseded_nos
-    amounts = _household_amounts(rows)
+    amounts = household_amounts(rows)
     for fact in households:
         fact.update(amounts.get(fact["order_no"],
                                 {"amount_total": 0, "amount_unknown": 0}))
@@ -155,8 +155,8 @@ def build_dock_payload(db: Any, order: Any, *,
     if not links:
         return None
 
-    sources = [_row_source(link) for link in links]
-    house_nos = [_text(link.external_order_no) for link in links]
+    sources = [row_source(link) for link in links]
+    house_nos = [clean_text(link.external_order_no) for link in links]
     rows, mains = build_lines(links, sources)
     order_nos = list(dict.fromkeys(number for number in house_nos if number))
     households = _households(links, order_nos, rows, claims_by_house(house_nos, sources))
@@ -166,11 +166,11 @@ def build_dock_payload(db: Any, order: Any, *,
         "order_no": order_nos[0] if order_nos else "",
         "order_nos": order_nos,
         "households": households,
-        "deposit_hint": _deposit_hint(households),
+        "deposit_hint": deposit_hint(households),
         "workbench_order_no": _workbench_order_no(links, rows),
         "workbench_url": _workbench_link_url(viewer, rows),
         "rows": rows,
-        "mains": _main_entries(mains, households),
+        "mains": main_entries(mains, households),
         "assign_common": ASSIGN_COMMON,
         **people_part(sources),
         **_claim_part(sources),

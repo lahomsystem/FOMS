@@ -17,8 +17,8 @@ from foms.areas.naver.queries.unlinked_matches import (
 )
 from foms.areas.naver.service.constants import CHANNEL
 from foms.areas.naver.service.dispatch_day import all_money_back_settled
-from foms.areas.naver.service.dispatch_targets import _measurement_order_ids
-from foms.areas.naver.service.household_facts import _snapshot_keys
+from foms.areas.naver.service.dispatch_targets import measurement_order_ids
+from foms.areas.naver.service.household_facts import snapshot_keys
 from foms.areas.naver.service.refresh_all import TERMINAL_ORDER_STATUSES
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.phone_search import normalize_phone_digits
@@ -190,7 +190,7 @@ def find_unlinked_matches(session: Session, *, on_date: str) -> UnlinkedMatchLis
         집마다 ``{"order_no", "link_id", "links", "order_id", "customer", "reason"}``.
         이미 끝난 집은 빼고 그 수를 목록에 함께 담는다.
     """
-    order_ids = _measurement_order_ids(session, on_date=on_date)
+    order_ids = measurement_order_ids(session, on_date=on_date)
     if not order_ids:
         return UnlinkedMatchList()
     linked = linked_order_ids(session, order_ids, channel=CHANNEL)
@@ -205,7 +205,7 @@ def find_unlinked_matches(session: Session, *, on_date: str) -> UnlinkedMatchLis
 
     found: dict[str, dict[str, Any]] = {}
     for link in _unlinked_links(session, waiting, on_date=on_date):
-        match = waiting.find(_snapshot_keys(link.raw_snapshot))
+        match = waiting.find(snapshot_keys(link.raw_snapshot))
         if match:
             _add_to_house(found, link, match)
     return _without_finished(session, found, on_date=on_date)

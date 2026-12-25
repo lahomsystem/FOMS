@@ -9,7 +9,7 @@ from typing import Any, Optional
 ASSIGN_COMMON = "COMMON"
 
 
-def _text(value: Any) -> str:
+def clean_text(value: Any) -> str:
     return str(value or "").strip()
 
 
@@ -56,7 +56,7 @@ def main_product_name(value: str) -> str:
     Returns:
         메인 제품명(다듬지 못하면 원문).
     """
-    text = _text(value)
+    text = clean_text(value)
     trimmed = _PRODUCT_SPEC_TAIL_RE.sub("", text).strip()
     while True:
         stripped = _TRAILING_PAREN_RE.sub("", trimmed).strip()
@@ -83,7 +83,7 @@ def resolve_copy_target(key: str) -> str:
     Returns:
         ``product_name`` · ``color`` · ``handle`` 가운데 하나. 못 찾으면 빈 문자열이고, 그 값은 복사만 한다.
     """
-    text = _text(key).lower()
+    text = clean_text(key).lower()
     if not text:
         return ""
     direct = COPY_TARGET_BY_KEY.get(text)
@@ -150,7 +150,7 @@ def option_copy_chips(option_text: str) -> list[dict[str, str]]:
         ``[{"value", "target"}, ...]``. 빈 값은 뺀다.
     """
     chips: list[dict[str, str]] = []
-    for segment in _text(option_text).split("/"):
+    for segment in clean_text(option_text).split("/"):
         segment = segment.strip()
         if not segment:
             continue
@@ -180,7 +180,7 @@ _LENGTH_UNIT_MM = {"mm": 1.0, "cm": 10.0, "m": 1000.0}
 
 #: 길이추가(1cm 단위) 옵션 판별 힌트. 이 옵션만 총폭에 더한다 —
 #: 수납구성(TYPE A 등)·거울도어 같은 구성 옵션은 폭과 무관하다.
-_LENGTH_ADDON_HINTS = ("길이추가", "길이 추가")
+LENGTH_ADDON_HINTS = ("길이추가", "길이 추가")
 
 #: 단위 없이 적힌 사이즈가 이보다 작으면 cm, 이 값부터는 mm 로 읽는다.
 _UNITLESS_CM_MAX = 1000
@@ -202,7 +202,7 @@ def parse_length_mm(text: str) -> Optional[int]:
     Returns:
         mm 값. ``240cm`` → 2400, ``1cm`` → 10, ``2400mm`` → 2400.
     """
-    match = _LENGTH_RE.search(_text(text))
+    match = _LENGTH_RE.search(clean_text(text))
     if not match:
         return None
     value, unit = match.group(1), match.group(2).lower()
@@ -246,7 +246,7 @@ def size_option_mm(option_text: str) -> Optional[int]:
     Returns:
         mm 정수. 사이즈 키가 없거나 값에서 수를 읽지 못하면 None.
     """
-    for segment in _text(option_text).split("/"):
+    for segment in clean_text(option_text).split("/"):
         if ":" not in segment:
             continue
         key_part, value_part = segment.split(":", 1)

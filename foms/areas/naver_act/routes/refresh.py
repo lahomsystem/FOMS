@@ -6,8 +6,8 @@ from flask import jsonify, session
 
 from foms.areas.naver.service.origin_facts import pending_origin_cleanup
 from foms.areas.naver_act.service.refresh_queue import QUEUE_DOWN, queue_refreshes
-from foms.areas.naver_desk.service.claim_scope import _link_by_id
-from foms.areas.naver_desk.service.state import _fulfillment_state
+from foms.areas.naver_desk.service.claim_scope import naver_link
+from foms.areas.naver_desk.service.state import household_fulfillment
 from foms.core.answers import done, refused
 from foms.core.auth import log_access, login_required, role_required
 from foms.core.db import get_db
@@ -26,12 +26,12 @@ def naver_ingest_refresh(link_id: int):
     쓰는 것은 없지만, 새로 찾은 취소 · 반품은 담당과 관리자에게 알림이 간다. 네이버는 워커만 부른다.
     """
     db = get_db()
-    link = _link_by_id(db, link_id)
+    link = naver_link(db, link_id)
     if link is None:
         return jsonify({"success": False, "data": None,
                         "error": "수집분을 찾을 수 없습니다."}), 404
     # 대기열에 넣기 전에 읽는다. 넣은 뒤에 읽으면 워커가 그새 끝냈을 때 화면이 바뀐 것을 알아채지 못한다.
-    base_state = _fulfillment_state(db, link)
+    base_state = household_fulfillment(db, link)
 
     if not enqueue_naver_refresh(link_id, session.get("user_id")):
         return refused(QUEUE_DOWN, 503)

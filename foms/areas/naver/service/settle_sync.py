@@ -20,12 +20,12 @@ from foms.areas.naver.schemas.settle_fields import (
     SETTLE_SYNC_SKIPPED_MESSAGE,
     SettleSyncQuotaAborted,
 )
-from foms.areas.naver.service.settle_pages import _SyncContext
+from foms.areas.naver.service.settle_pages import SyncContext
 from foms.areas.naver.service.settle_parts import (
-    _sync_settle_case,
-    _sync_settle_commission,
-    _sync_settle_daily,
-    _sync_vat_month,
+    sync_settle_case,
+    sync_settle_commission,
+    sync_settle_daily,
+    sync_vat_month,
     iter_days,
     resolve_vat_months,
     split_windows,
@@ -87,7 +87,7 @@ def run_settle_sync(session: Session, client: Any, *, today: date, trigger: str,
     scope = {"from": start.isoformat(), "to": end.isoformat(),
              "backfill_from": backfill_from.isoformat() if backfill_from else None,
              "trigger": trigger, "channel": channel}
-    ctx = _SyncContext(session=session, client=client, today=today, channel=channel,
+    ctx = SyncContext(session=session, client=client, today=today, channel=channel,
                        trigger=trigger, backfill=backfill_from is not None,
                        dry_run=bool(dry_run), sleep=sleep, now=now_utc_naive())
     # 같은 날짜 행을 지우고 다시 넣는 실행이 둘 겹치면 행이 두 벌 들어간다 — 하나만 돌린다.
@@ -104,7 +104,7 @@ def run_settle_sync(session: Session, client: Any, *, today: date, trigger: str,
         return _drive(ctx, start=start, end=end, scope=scope, backfill_from=backfill_from)
 
 
-def _drive(ctx: _SyncContext, *, start: date, end: date, scope: dict,
+def _drive(ctx: SyncContext, *, start: date, end: date, scope: dict,
            backfill_from: Optional[date]) -> dict[str, Any]:
     """구간을 실제로 훑고 결과를 확정한다(예외를 삼켜 상태로 바꾼다)."""
     # 진행 표시의 분모. 창을 어떻게 쪼개든 훑는 날짜의 총합은 같다.
@@ -117,7 +117,7 @@ def _drive(ctx: _SyncContext, *, start: date, end: date, scope: dict,
                 read_settle_state(ctx.session), ctx.today,
                 backfill_from=backfill_from):
             ctx.note_progress(phase="vat", day=month_start)
-            _sync_vat_month(ctx, month_start, month_end)
+            sync_vat_month(ctx, month_start, month_end)
             ctx.stats["vat_month"] = month_start.strftime("%Y-%m")
     except SettleSyncQuotaAborted as exc:
         return _finish(ctx, status="ABORTED_QUOTA", scope=scope, error=str(exc))
@@ -127,16 +127,16 @@ def _drive(ctx: _SyncContext, *, start: date, end: date, scope: dict,
     return _finish(ctx, status="OK", scope=scope, error=None)
 
 
-def _sync_window(ctx: _SyncContext, window_start: date, window_end: date) -> None:
+def _sync_window(ctx: SyncContext, window_start: date, window_end: date) -> None:
     """창 하나를 훑는다: 일별 정산 1회 + 건별/수수료는 하루씩."""
-    _sync_settle_daily(ctx, window_start, window_end)
+    sync_settle_daily(ctx, window_start, window_end)
     for day in iter_days(window_start, window_end):
         if ctx.skip_day(day):
             # 건너뛴 날도 분모에 들어 있다 — 안 세면 진행률이 100% 에 못 닿는다.
             ctx.note_progress(day=day, advance=True)
             continue
-        _sync_settle_case(ctx, day)
-        _sync_settle_commission(ctx, day)
+        sync_settle_case(ctx, day)
+        sync_settle_commission(ctx, day)
         ctx.note_progress(day=day, advance=True)
     if not ctx.dry_run:
         # 창마다 커밋한다 — 중간에 멈춰도 여기까지 받은 것은 남는다.
@@ -145,7 +145,7 @@ def _sync_window(ctx: _SyncContext, window_start: date, window_end: date) -> Non
         ctx.committed_retro = len(ctx.stats["retro_changes"])
 
 
-def _open_run(ctx: _SyncContext, *, scope: dict, actor_user_id: Optional[int]) -> None:
+def _open_run(ctx: SyncContext, *, scope: dict, actor_user_id: Optional[int]) -> None:
     """실행 이력 행을 ``RUNNING`` 으로 연다(dry_run 은 아무것도 쓰지 않는다)."""
     if ctx.dry_run:
         return
@@ -157,7 +157,7 @@ def _open_run(ctx: _SyncContext, *, scope: dict, actor_user_id: Optional[int]) -
     ctx.run_id = int(run.id)
 
 
-def _discard_failed_window(ctx: _SyncContext) -> None:
+def _discard_failed_window(ctx: SyncContext) -> None:
     """실패한 창의 부분 교체를 버린다 — 창 단위 원자성.
 
     일별은 창 전체를 먼저 교체하고 건별·수수료는 하루씩 교체하므로, 창 도중 예외가 나면
@@ -179,7 +179,7 @@ def _discard_failed_window(ctx: _SyncContext) -> None:
     ctx.stats["retro_changes"] = retro[:ctx.committed_retro]
 
 
-def _finish(ctx: _SyncContext, *, status: str, scope: dict,
+def _finish(ctx: SyncContext, *, status: str, scope: dict,
             error: Optional[str]) -> dict[str, Any]:
     """이력 행과 워터마크를 마무리하고 반환 dict 을 만든다.
 
@@ -205,7 +205,7 @@ def _finish(ctx: _SyncContext, *, status: str, scope: dict,
     return payload
 
 
-def _close_run(ctx: _SyncContext, *, status: str, error: Optional[str]) -> None:
+def _close_run(ctx: SyncContext, *, status: str, error: Optional[str]) -> None:
     """실행 이력 행을 종료 상태로 덮는다."""
     if ctx.run_id is None:
         return
@@ -218,7 +218,7 @@ def _close_run(ctx: _SyncContext, *, status: str, error: Optional[str]) -> None:
     run.error = (str(error)[:2000] if error else None)
 
 
-def _write_watermark(ctx: _SyncContext, *, status: str, scope: dict,
+def _write_watermark(ctx: SyncContext, *, status: str, scope: dict,
                      error: Optional[str]) -> None:
     """상태 행을 갱신한다(성공했을 때만 구간을 전진시킨다)."""
     state = read_settle_state(ctx.session)

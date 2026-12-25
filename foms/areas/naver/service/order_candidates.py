@@ -31,11 +31,11 @@ from foms.areas.naver.service.household_facts import (
     SEARCH_LIMIT,
     SEARCH_MIN_LEN,
     SEARCH_SCAN_CAP,
-    _name_match_key,
-    _snapshot_keys,
+    name_match_key,
+    snapshot_keys,
     household_facts,
 )
-from foms.areas.naver.service.origin_facts import _naver_facts
+from foms.areas.naver.service.origin_facts import naver_facts
 from foms.areas.naver.service.repay_marks import stage_label
 from foms.areas.naver.service.repay_reconcile import deposit_guidance
 from foms.services.common.address_query import match_key as address_match_key, unit_address_key as _unit_address_key
@@ -117,7 +117,7 @@ def _order_view(order: Order, *, score: int, reason: str,
         score: 후보 점수. 직접 찾은 주문은 0 이다.
         reason: 무엇이 맞아서 걸렸는지.
         link_count: 이 주문에 붙어 있는 네이버 줄 수.
-        facts: 그 줄들에서 모은 사실(:func:`_naver_facts`).
+        facts: 그 줄들에서 모은 사실(:func:`naver_facts`).
         new_amount: 붙이려는 집의 결제 금액 합.
         current_claim_code: 붙이려는 집의 클레임 집계 코드.
     """
@@ -160,11 +160,11 @@ def _found_by_name(orders: Query, keys: dict[str, str], *, link_id: Any) -> Iter
 
     DB 에서는 이름이 들어 있는 주문을 넓게 읽고, 다른 이름은 여기서 걸러 낸다.
     """
-    name_key = _name_match_key(keys["name"])
+    name_key = name_match_key(keys["name"])
     if not name_key:
         return
     same_name = [order for order in with_name_containing(orders, name_key, limit=NAME_SCAN_CAP)
-                 if _name_match_key(order.customer_name) == name_key]
+                 if name_match_key(order.customer_name) == name_key]
     if len(same_name) >= NAME_SCAN_CAP:
         logger.warning("[NAVER] 후보 이름 스캔 캡(%d) 도달 — link_id=%s name=%s",
                        NAME_SCAN_CAP, link_id, keys["name"])
@@ -201,7 +201,7 @@ def find_order_candidates(session: Session, link: ExternalOrderLink, *,
     Returns:
         :func:`_order_view` 목록. 점수가 같으면 휴지통에 없는 주문, 최근 주문이 먼저다.
     """
-    keys = _snapshot_keys(link.raw_snapshot)
+    keys = snapshot_keys(link.raw_snapshot)
     if not any(keys.values()):
         return []
     recent = received_since(attachable_orders(session, except_order_id=link.order_id),
@@ -217,7 +217,7 @@ def find_order_candidates(session: Session, link: ExternalOrderLink, *,
         return []
 
     orders = orders_by_id(session, list(scored))
-    facts = _naver_facts(session, list(scored), with_approve=True)
+    facts = naver_facts(session, list(scored), with_approve=True)
     current = household_facts(session, link)
     views = [
         _order_view(orders[order_id], score=score, reason=reason,
@@ -293,7 +293,7 @@ def _search_views(session: Session, link: ExternalOrderLink, orders: list[Order]
         text: 사람이 친 글.
         digits: 그 글에서 뽑은 숫자.
     """
-    facts = _naver_facts(session, [int(order.id) for order in orders], with_approve=True)
+    facts = naver_facts(session, [int(order.id) for order in orders], with_approve=True)
     current = household_facts(session, link)
     new_amount = current["amount_total"]
     views = []

@@ -6,12 +6,12 @@ import time
 
 from flask import abort, make_response, redirect, render_template, request, session, url_for
 
-from foms.areas.naver_desk.routes.viewer import _can_view_history, _viewer_is_freelancer
-from foms.areas.naver_desk.routes.workbench import _render_workbench, _triage_pane
+from foms.areas.naver_desk.routes.viewer import can_view_history, viewer_is_freelancer
+from foms.areas.naver_desk.routes.workbench import render_workbench, triage_pane
 from foms.areas.naver_desk.schemas.labels import VALID_STATUSES
-from foms.areas.naver_desk.service.claim_scope import _link_by_id
-from foms.areas.naver_desk.service.members import _amount_summary, _coupon_summary, _member_rows
-from foms.areas.naver_desk.service.siblings import _group_of_link
+from foms.areas.naver_desk.service.claim_scope import naver_link
+from foms.areas.naver_desk.service.members import amount_summary, coupon_summary, product_order_rows
+from foms.areas.naver_desk.service.siblings import group_of_link
 from foms.core.auth import login_required, role_required
 from foms.core.db import get_db
 from foms.services.common.ept_b7_profile import apply_ept_b7_render_headers
@@ -43,18 +43,18 @@ def naver_ingest_triage():
     여기서 넣지 않고 주문 고치기 화면으로 보낸다. 폭이 출고가 · 시공비 계산과 묶여 있어 넣는 곳이
     둘이면 금액이 달라질 수 있다.
 
-    직원이면 누구나 연다. 전체 내역 탭은 :func:`_can_view_history`, 지금 수집 단추는
+    직원이면 누구나 연다. 전체 내역 탭은 :func:`can_view_history`, 지금 수집 단추는
     :func:`can_run_ingest_now`, 나머지 수집 관리는 :func:`_is_ingest_admin` 이 따로 가린다.
     """
     db = get_db()
 
-    if _viewer_is_freelancer() and not (is_naver_workbench_enabled(session.get("user_id"))
-                                        and _can_view_history()):
+    if viewer_is_freelancer() and not (is_naver_workbench_enabled(session.get("user_id"))
+                                        and can_view_history()):
         # 프리랜서에게 여는 것은 워크벤치의 이력 탭뿐이다.
         abort(404)
     # 화면을 그리는 데 걸린 시간을 응답 헤더에 싣는다. 대시보드와 같은 방법이라 두 화면을 견줄 수 있다.
     _t0 = time.perf_counter()
-    _body = _render_workbench(db)
+    _body = render_workbench(db)
     _render_ms = (time.perf_counter() - _t0) * 1000.0
     response = make_response(_body)
     apply_ept_b7_render_headers(response, route_id="naver_ingest_triage",
@@ -87,17 +87,17 @@ def naver_ingest_triage_detail() -> str:
     if not link_id:
         abort(400)
     db = get_db()
-    link = _link_by_id(db, link_id)
+    link = naver_link(db, link_id)
     if link is None:
         abort(404)
-    household = _group_of_link(db, link)
-    member_rows = _member_rows(db, household)
+    household = group_of_link(db, link)
+    member_rows = product_order_rows(db, household)
     return render_template(
         "naver_desk/pane/detail.html",
-        detail=_triage_pane(db, link, with_candidates=False),
+        detail=triage_pane(db, link, with_candidates=False),
         member_rows=member_rows,
-        coupon_summary=_coupon_summary(member_rows),
-        amount_summary=_amount_summary(member_rows),
+        coupon_summary=coupon_summary(member_rows),
+        amount_summary=amount_summary(member_rows),
     )
 
 

@@ -10,7 +10,7 @@ from typing import Any
 import pytest
 
 from foms.areas.naver.service.detail import NaverMappingError
-from foms.areas.naver_dock.service.dock_rows import _row_source
+from foms.areas.naver_dock.service.dock_rows import row_source
 from tests.areas.naver.samples import runner
 from tests.support.naver_twin import DB, same_answer
 
@@ -74,7 +74,7 @@ def test_받는_사람이나_상품_글이_비어도_같다() -> None:
 def test_원본이_없으면_빈_값을_주고_줄마다_새로_만든다() -> None:
     seen = _same([None, {}, [], "글자"])
     assert all(one == seen[0] for one in seen) and seen[0]["coupon_known"] is False and seen[0]["quantity"] is None
-    one, other = (_row_source(SimpleNamespace(id=7, raw_snapshot=None)) for _ in range(2))
+    one, other = (row_source(SimpleNamespace(id=7, raw_snapshot=None)) for _ in range(2))
     one["coupons"].append("덧붙임")
     assert other["coupons"] == []
 

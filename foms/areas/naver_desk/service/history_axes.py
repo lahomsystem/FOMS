@@ -8,13 +8,13 @@ from typing import Any, Optional
 from foms.areas.naver.service.claim_aggregate import aggregate_claim
 from foms.areas.naver.service.claim_blocks import claim_reason_text, extract_cancel_axis
 from foms.areas.naver.service.claim_phase import claim_kind, extract_claim, is_money_back_claim
-from foms.areas.naver.service.run_view import _dispatch_time_text
+from foms.areas.naver.service.run_view import dispatch_time_text
 from foms.areas.naver_desk.schemas.labels import FULFILLMENT_ACTION_LABELS
-from foms.areas.naver_desk.service.axis_views import _dispatch_view, _return_axis_view
+from foms.areas.naver_desk.service.axis_views import dispatch_result_view, return_axis_view
 from foms.services.datetime_kst import get_today_kst
 from models import ExternalOrderLink
 
-#: 취소 · 반품이 없는 연결 줄에 쓰는 빈 반품 값. 이런 줄에는 :func:`_return_axis_view` 를 부르지 않는다.
+#: 취소 · 반품이 없는 연결 줄에 쓰는 빈 반품 값. 이런 줄에는 :func:`return_axis_view` 를 부르지 않는다.
 #: 줄마다 부르면 빈 값을 만드는 헛일만 는다. 내역 표가 읽는 칸만 담는다.
 _EMPTY_RETURN_AXIS: dict[str, Any] = {
     "return_completed_at": "",
@@ -37,7 +37,7 @@ def _history_claim_axis(link: ExternalOrderLink,
     """
     claim = extract_claim(link.raw_snapshot or {})
     kind = claim_kind(claim)
-    axis = _return_axis_view(link) if summary["claim_label"] else _EMPTY_RETURN_AXIS
+    axis = return_axis_view(link) if summary["claim_label"] else _EMPTY_RETURN_AXIS
     cancel = (extract_cancel_axis(link.raw_snapshot or {})
               if summary["claim_label"] and kind == "CANCEL" else None)
     return {
@@ -46,7 +46,7 @@ def _history_claim_axis(link: ExternalOrderLink,
         # 사유는 짧은 코드 라벨만 쓴다. 손님이 쓴 글은 길이가 정해져 있지 않아 좁은 칸에 못 싣는다.
         "claim_reason": claim_reason_text(claim["reason"]),
         # 시각은 한국 시각 `YYYY-MM-DD HH:MM` 이다. 환불이 끝난 집에는 '환불 예정'을 주지 않는다.
-        "claim_done_at": (_dispatch_time_text(cancel["cancel_completed_at"])
+        "claim_done_at": (dispatch_time_text(cancel["cancel_completed_at"])
                           if cancel else axis["return_completed_at"]),
         "claim_refund_expected_at": ("" if cancel else axis["refund_expected_at"]
                                      if axis["refund_expected_pending"] else ""),
@@ -56,7 +56,7 @@ def _history_claim_axis(link: ExternalOrderLink,
     }
 
 
-def _history_member_axes(link: ExternalOrderLink,
+def history_member_axes(link: ExternalOrderLink,
                          summary: dict[str, Any]) -> dict[str, Any]:
     """연결 줄 하나에서 상태 칸의 재료만 뽑는다. DB 는 더 읽지 않는다.
 
@@ -72,12 +72,12 @@ def _history_member_axes(link: ExternalOrderLink,
         **_history_claim_axis(link, summary),
         "shipping_due": summary["shipping_due"],
         # 발송 판정은 오른쪽 칸과 같은 함수를 쓴다.
-        "dispatch": _dispatch_view(link),
+        "dispatch": dispatch_result_view(link),
         "fulfillment": (link.triage_state or {}).get("fulfillment") or {},
     }
 
 
-def _history_relation(members: list[dict[str, Any]]) -> tuple[str, Optional[int]]:
+def history_relation(members: list[dict[str, Any]]) -> tuple[str, Optional[int]]:
     """집이 새 주문인지 추가결제 · 재결제인지와, 그렇게 정한 줄의 주문 id.
 
     ``ADDON`` 이 하나라도 있으면 ``ADDON``, 없고 ``REPAY`` 가 있으면 ``REPAY``, 아니면 ``NEW`` 다.
@@ -101,7 +101,7 @@ def _history_relation(members: list[dict[str, Any]]) -> tuple[str, Optional[int]
     return ("NEW", None)
 
 
-def _history_fail(members: list[dict[str, Any]]) -> dict[str, str]:
+def history_fail(members: list[dict[str, Any]]) -> dict[str, str]:
     """집의 실패. 발주확인과 발송처리를 함께 본다.
 
     오류가 적힌 첫 줄(대표부터)을 쓴다. 어떤 일인지 안 적힌 기록은 발주확인으로 본다.
@@ -125,13 +125,13 @@ def _history_fail(members: list[dict[str, Any]]) -> dict[str, str]:
             "action_label": FULFILLMENT_ACTION_LABELS[action],
             "reason": reason,
             # 원문을 잘라 쓰면 세계 표준시가 그대로 찍혀 발송 시각과 9시간 어긋난다.
-            "at": _dispatch_time_text(state.get("last_error_at")),
+            "at": dispatch_time_text(state.get("last_error_at")),
         }
     return {"action": "", "action_label": "", "reason": "", "at": ""}
 
 
-def _history_dispatch(members: list[dict[str, Any]]) -> dict[str, Any]:
-    """집의 발송 상황을 :func:`_dispatch_view` 결과를 모아서 만든다.
+def history_dispatch(members: list[dict[str, Any]]) -> dict[str, Any]:
+    """집의 발송 상황을 :func:`dispatch_result_view` 결과를 모아서 만든다.
 
     ``mismatch_ours_at`` 은 ``ours_at`` 과 따로 센다. 경고 줄은 어긋난 그 줄의 시각을 써야 한다.
     ``ours_at`` 을 쓰면 정상으로 보낸 다른 줄의 시각을 '네이버 기록 없음'이라고 말하게 된다.
@@ -160,7 +160,7 @@ def _history_dispatch(members: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
-def _history_shipping_due(members: list[dict[str, Any]]) -> dict[str, Any]:
+def history_shipping_due(members: list[dict[str, Any]]) -> dict[str, Any]:
     """집의 발송기한. 줄 가운데 가장 이른 기한이다.
 
     처리 탭은 첫 값을 쓰지만, 내역은 '이 집이 언제까지였나'를 보는 화면이라 가장 급한 날짜를 쓴다.
@@ -187,7 +187,7 @@ def _history_shipping_due(members: list[dict[str, Any]]) -> dict[str, Any]:
             "shipping_due_over_days": max(0, (get_today_kst() - parsed).days)}
 
 
-def _history_foms_state(lead: dict[str, Any], statuses: list[str]) -> str:
+def history_foms_state(lead: dict[str, Any], statuses: list[str]) -> str:
     """집의 주문 상태. 위에서부터 먼저 맞는 것을 고른다.
 
     읽어 둔 주문에는 지운 것도 들어 있다. 지운 주문을 '주문 만듦'이라 하면 살아 있는 것처럼 보여
@@ -213,7 +213,7 @@ def _history_foms_state(lead: dict[str, Any], statuses: list[str]) -> str:
     return "linked"
 
 
-def _history_foms_badge_hidden(foms_state: str, relation: str,
+def history_foms_badge_hidden(foms_state: str, relation: str,
                                related_order_id: Optional[int],
                                lead: dict[str, Any]) -> bool:
     """'주문 만듦' 배지를 숨길지 정한다.
@@ -232,7 +232,7 @@ def _history_foms_badge_hidden(foms_state: str, relation: str,
     return int(lead["order_id"]) == int(related_order_id)
 
 
-def _household_claim(claims: list[dict[str, Any]], *, fallback_label: str) -> dict[str, str]:
+def household_claim_badge(claims: list[dict[str, Any]], *, fallback_label: str) -> dict[str, str]:
     """집의 취소 · 반품 배지 낱말. 첫 줄의 라벨이 아니라 집 전체를 모아 정한다.
 
     첫 라벨만 쓰면 일부만 반품한 집이 '반품 완료'로 보여, 환불이 남은 집을 끝난 것으로 읽게 된다.
@@ -255,7 +255,7 @@ def _household_claim(claims: list[dict[str, Any]], *, fallback_label: str) -> di
     }
 
 
-def _history_claim(members: list[dict[str, Any]]) -> dict[str, Any]:
+def history_claim(members: list[dict[str, Any]]) -> dict[str, Any]:
     """집의 취소 · 반품. 라벨을 준 줄에서 단계 · 종류 · 사유를 함께 가져온다.
 
     Args:
@@ -275,7 +275,7 @@ def _history_claim(members: list[dict[str, Any]]) -> dict[str, Any]:
                 "refund_done": False}
     # 배지 낱말만 집 전체를 모아 본 것으로 바꾼다. 단계 · 사유 · 날짜는 고른 줄의 사실 그대로다.
     # ``claim_kind`` 는 이미 풀어 둔 종류라 ``type`` 자리에 넣는다.
-    aggregate = _household_claim(
+    aggregate = household_claim_badge(
         [{"phase": member["claim_phase"], "type": member["claim_kind"]} for member in members],
         fallback_label=row["claim_label"])
     return {
@@ -296,15 +296,15 @@ def _history_claim(members: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
-def _history_pipe_note(*, fail: dict[str, Any], dispatch_state: str,
+def history_pipe_note(*, fail: dict[str, Any], dispatch_state: str,
                        dispatch: dict[str, Any], due: dict[str, Any]) -> tuple[str, str]:
     """진행 막대 옆 작은 글의 ``(종류, 낱말)``. 위에서부터 먼저 맞는 것 하나만 낸다.
 
     Args:
-        fail: :func:`_history_fail` 결과.
-        dispatch_state: :func:`_history_dispatch_step` 이 정한 상태 키.
-        dispatch: :func:`_history_dispatch` 결과.
-        due: :func:`_history_shipping_due` 결과.
+        fail: :func:`history_fail` 결과.
+        dispatch_state: :func:`history_dispatch_step` 이 정한 상태 키.
+        dispatch: :func:`history_dispatch` 결과.
+        due: :func:`history_shipping_due` 결과.
 
     Returns:
         ``(종류, 낱말)``. 종류는 ``when``(보통 글) · ``over``(빨강 배지) · ``""``(안 낸다)이다.
@@ -328,13 +328,13 @@ def _history_pipe_note(*, fail: dict[str, Any], dispatch_state: str,
     return ("", "")
 
 
-def _history_place_step(*, done: int, total: int, fail_action: str) -> tuple[str, str]:
+def history_place_step(*, done: int, total: int, fail_action: str) -> tuple[str, str]:
     """발주확인 칸의 ``(상태 키, 낱말)``. 위에서부터 먼저 맞는 것 하나를 고른다.
 
     Args:
         done: 집 안에서 발주확인이 끝난 줄 수.
         total: 집 안 줄 수.
-        fail_action: :func:`_history_fail` 이 준 일 이름.
+        fail_action: :func:`history_fail` 이 준 일 이름.
 
     Returns:
         ``(상태 키, 화면 낱말)``. 상태 키는 화면의 ``.wb-pipe__s--*`` 모양과 짝이다.
@@ -349,7 +349,7 @@ def _history_place_step(*, done: int, total: int, fail_action: str) -> tuple[str
     return ("now", "발주확인 할 차례")
 
 
-def _history_dispatch_step(*, dispatch: dict[str, Any], moot: bool, fail_action: str,
+def history_dispatch_step(*, dispatch: dict[str, Any], moot: bool, fail_action: str,
                            place_done: int, place_total: int) -> tuple[str, str]:
     """발송 칸의 ``(상태 키, 낱말)``. 위에서부터 먼저 맞는 것 하나를 고른다.
 
@@ -357,9 +357,9 @@ def _history_dispatch_step(*, dispatch: dict[str, Any], moot: bool, fail_action:
     되돌릴 수 없는 일을 부른다.
 
     Args:
-        dispatch: :func:`_history_dispatch` 결과.
+        dispatch: :func:`history_dispatch` 결과.
         moot: 취소 · 반품이 걸려 발송이 더 안 나가는 집인지.
-        fail_action: :func:`_history_fail` 이 준 일 이름.
+        fail_action: :func:`history_fail` 이 준 일 이름.
         place_done: 집 안에서 발주확인이 끝난 줄 수.
         place_total: 집 안 줄 수.
 

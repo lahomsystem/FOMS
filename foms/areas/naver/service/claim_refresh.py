@@ -13,9 +13,9 @@ from sqlalchemy.orm.attributes import flag_modified
 from foms.areas.naver.queries.claim_watch import links_by_external_ids
 from foms.areas.naver.service.claim_notify import (
     STATE_KEY,
-    _notify,
-    _pending_groups,
-    _refresh_link,
+    notify_claim,
+    pending_groups,
+    refresh_link,
     changed_external_ids,
 )
 from foms.areas.naver.service.constants import CHANNEL
@@ -33,7 +33,7 @@ def refresh_claims(
 ) -> dict[str, int]:
     """바뀌었다고 온 상품주문 가운데 이미 모아 둔 것의 상세를 다시 받아 취소 · 반품을 반영한다.
 
-    반영은 상품주문마다 하고 알림은 집마다 한 번 보낸다(:func:`_pending_groups`).
+    반영은 상품주문마다 하고 알림은 집마다 한 번 보낸다(:func:`pending_groups`).
 
     Args:
         session: DB 세션. 커밋은 부르는 쪽이 한다.
@@ -81,7 +81,7 @@ def _refresh_links(
         link = by_id.get(extract_external_id(detail))
         if link is None:
             continue
-        state, sync, claim = _refresh_link(link, detail, stamp=stamp, result=result)
+        state, sync, claim = refresh_link(link, detail, stamp=stamp, result=result)
         if claim is not None:
             pending.append((link, claim))
         syncs.append((link, state, sync))
@@ -92,8 +92,8 @@ def _notify_households(session: Session, pending: list[tuple[ExternalOrderLink, 
                        stamp: datetime, result: dict[str, int]) -> dict[int, str]:
     """집마다 한 번씩 알리고, 알린 연결 줄마다 어떤 상태로 알렸는지 돌려준다."""
     notified_status: dict[int, str] = {}
-    for group_links, claim, holders, admins in _pending_groups(session, pending):
-        sent = _notify(session, group_links, claim, holders, admins, now=stamp)
+    for group_links, claim, holders, admins in pending_groups(session, pending):
+        sent = notify_claim(session, group_links, claim, holders, admins, now=stamp)
         if not sent:
             continue
         result["notified"] += sent
@@ -115,7 +115,7 @@ def _write_syncs(syncs: list[tuple[ExternalOrderLink, dict, dict]], notified_sta
         flag_modified(link, "triage_state")
 
 
-def _is_recent_refresh(refreshed_at: Optional[str], cutoff: datetime) -> bool:
+def is_recent_refresh(refreshed_at: Optional[str], cutoff: datetime) -> bool:
     """이 상품주문을 ``cutoff`` 뒤에 이미 읽었는가. 값이 없거나 깨졌으면 안 읽은 것으로 본다.
 
     Args:

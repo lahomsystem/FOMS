@@ -3,20 +3,20 @@
   "foms/areas/naver_desk/service/members.py": {
    "about": "묶음 안 상품주문 줄과 금액 · 쿠폰 · 발송 수를 만든다.",
    "from": [
-    "foms/web/admin/naver_ingest.py:_link_payment_amount",
+    "foms/web/admin/naver_ingest.py:_link_payment_amount as link_payment_amount",
     "foms/web/admin/naver_ingest.py:_member_claim_view",
-    "foms/web/admin/naver_ingest.py:_member_rows",
-    "foms/web/admin/naver_ingest.py:_coupon_summary",
-    "foms/web/admin/naver_ingest.py:_amount_summary",
-    "foms/web/admin/naver_ingest.py:_dispatched_count",
-    "foms/web/admin/naver_ingest.py:_dispatched_any",
-    "foms/web/admin/naver_ingest.py:_canceled_ours"
+    "foms/web/admin/naver_ingest.py:_member_rows as product_order_rows",
+    "foms/web/admin/naver_ingest.py:_coupon_summary as coupon_summary",
+    "foms/web/admin/naver_ingest.py:_amount_summary as amount_summary",
+    "foms/web/admin/naver_ingest.py:_dispatched_count as dispatched_count",
+    "foms/web/admin/naver_ingest.py:_dispatched_any as dispatched_any",
+    "foms/web/admin/naver_ingest.py:_canceled_ours as canceled_ours"
    ]
   },
   "foms/areas/naver_desk/service/group_queue.py": {
    "about": "모아 둔 연결 줄을 처리할 묶음으로 만든다.",
    "from": [
-    "foms/web/admin/naver_ingest.py:_group_queue"
+    "foms/web/admin/naver_ingest.py:_group_queue as group_queue"
    ]
   }
  },

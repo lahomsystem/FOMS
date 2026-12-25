@@ -8,17 +8,17 @@ from typing import Any, Optional
 
 from sqlalchemy.orm import Session
 
-from foms.areas.naver.service.claim_guard import _cancel_guard, _claim_guard, _mark_failures, _split_result
+from foms.areas.naver.service.claim_guard import cancel_guard, claim_guard, mark_failures, split_result
 from foms.areas.naver.service.claim_reasons import CLOSE_NOW_RELATIONS, DIRECT_DELIVERY
 from foms.areas.naver.service.claim_state import claim_blocked_rows, is_partial_canceled
-from foms.areas.naver.service.household import _links_of_group, dispatch_call_order, is_dispatch_pending
+from foms.areas.naver.service.household import group_links, dispatch_call_order, is_dispatch_pending
 from foms.areas.naver.service.link_state import (
     FulfillmentError,
-    _dispatch_timestamp,
-    _naver_dispatched_at,
-    _naver_dispatched_text,
-    _state,
-    _write_state,
+    dispatch_timestamp,
+    naver_dispatched_at,
+    naver_dispatched_text,
+    triage_of,
+    write_link_state,
 )
 from foms.services.datetime_kst import now_utc_naive
 from models import ExternalOrderLink
@@ -50,13 +50,13 @@ def dispatch_order(session: Session, client: Any, *, link_id: int,
         FulfillmentError: 줄이 없거나, 보내면 안 되는 집이거나, 네이버가 하나라도 받지 않았을 때.
     """
     stamp = now or now_utc_naive()
-    links = _links_of_group(session, link_id)
+    links = group_links(session, link_id)
     claimed = claim_blocked_rows(links)
     held = [*_refuse_locked(session, links, claimed, stamp), *claimed]
     _refuse_unconfirmed(session, links, held, stamp)
 
     sent_elsewhere = [row for row in links
-                      if not _state(row).get("dispatched_at") and _naver_dispatched_at(row)]
+                      if not triage_of(row).get("dispatched_at") and naver_dispatched_at(row)]
     todo = dispatch_call_order([row for row in links if is_dispatch_pending(row) and row not in held])
     done: list[str] = []
     if todo:
@@ -83,8 +83,8 @@ def _refuse_locked(session: Session, links: list[ExternalOrderLink], claimed: li
     집은 검사할 줄이 없어 조용히 지나간다. 이때 집 전체를 넘기면 화면에 실패로 잘못 뜬다.
     """
     rest = [row for row in links if not is_partial_canceled(row) and row not in claimed]
-    _claim_guard(session, links, action="dispatch", stamp=stamp, scope=rest or claimed)
-    return _cancel_guard(session, links, action="dispatch", stamp=stamp)
+    claim_guard(session, links, action="dispatch", stamp=stamp, scope=rest or claimed)
+    return cancel_guard(session, links, action="dispatch", stamp=stamp)
 
 
 def _refuse_unconfirmed(session: Session, links: list[ExternalOrderLink], held: list[ExternalOrderLink],
@@ -98,12 +98,12 @@ def _refuse_unconfirmed(session: Session, links: list[ExternalOrderLink], held: 
         return
     waiting = [row for row in links
                if row not in held
-               and not (_state(row).get("place_confirmed_at")
+               and not (triage_of(row).get("place_confirmed_at")
                         or (row.place_order_status or "").upper() == "OK")]
     if not waiting:
         return
     reason = "발주확인이 먼저입니다(발주확인 전 상품주문이 있습니다)."
-    _mark_failures({str(row.external_id): row for row in waiting},
+    mark_failures({str(row.external_id): row for row in waiting},
                    {str(row.external_id): reason for row in waiting},
                    action="dispatch", stamp=stamp)
     session.flush()
@@ -119,11 +119,11 @@ def _refuse_sent_elsewhere(session: Session, rows: list[ExternalOrderLink], *, l
     reasons = {
         str(row.external_id):
             ("네이버에 이미 발송 기록이 있습니다"
-             f"({_naver_dispatched_text(_naver_dispatched_at(row))}) — "
+             f"({naver_dispatched_text(naver_dispatched_at(row))}) — "
              "발송처리를 보내지 않았습니다. 판매자센터에서 확인하세요.")
         for row in rows
     }
-    _mark_failures({str(row.external_id): row for row in rows}, reasons, action="dispatch", stamp=stamp)
+    mark_failures({str(row.external_id): row for row in rows}, reasons, action="dispatch", stamp=stamp)
     session.flush()
     logger.warning("[NAVER] 발송처리 생략 link=%s 네이버 기록=%d건", link_id, len(rows))
     raise FulfillmentError(reasons[str(rows[0].external_id)])
@@ -144,12 +144,12 @@ def _send(session: Session, client: Any, todo: list[ExternalOrderLink], *, link_
     """네이버에 발송처리를 보내고 답을 준다. 부르다 실패하면 보내려던 줄 모두에 까닭을 적고 오류를 낸다."""
     payload = [{"productOrderId": str(row.external_id),
                 "deliveryMethod": delivery_method,
-                "dispatchDate": _dispatch_timestamp(stamp)}
+                "dispatchDate": dispatch_timestamp(stamp)}
                for row in todo]
     try:
         return client.dispatch_product_orders(payload)
     except Exception as exc:  # noqa: BLE001 — 어떤 오류든 까닭을 남겨야 화면이 실패를 알린다
-        _mark_failures({str(row.external_id): row for row in todo},
+        mark_failures({str(row.external_id): row for row in todo},
                        {str(row.external_id): str(exc)[:500] for row in todo},
                        action="dispatch", stamp=stamp)
         session.flush()
@@ -165,10 +165,10 @@ def _record(session: Session, todo: list[ExternalOrderLink], response: Any, *, l
         FulfillmentError: 받지 않은 줄이 하나라도 있을 때. 받은 줄의 기록은 그대로 남는다.
     """
     by_id = {str(row.external_id): row for row in todo}
-    done, failures = _split_result(response, [str(row.external_id) for row in todo])
-    _mark_failures(by_id, failures, action="dispatch", stamp=stamp)
+    done, failures = split_result(response, [str(row.external_id) for row in todo])
+    mark_failures(by_id, failures, action="dispatch", stamp=stamp)
     for pid in done:
-        _write_state(by_id[pid], {**sent, "last_error": "", "last_error_at": "", "last_error_action": ""})
+        write_link_state(by_id[pid], {**sent, "last_error": "", "last_error_at": "", "last_error_action": ""})
     session.flush()
     if failures:
         logger.warning("[NAVER] 발송처리 부분 실패 link=%s 실패=%d", link_id, len(failures))
@@ -193,12 +193,12 @@ def record_task_failure(session: Session, *, link_id: int, action: str, reason: 
     """
     stamp = now or now_utc_naive()
     try:
-        links = _links_of_group(session, link_id)
+        links = group_links(session, link_id)
     except FulfillmentError:
         # 화면에 남길 줄이 없으니 까닭을 로그에라도 남긴다.
         logger.warning("[NAVER] 실패 사유 기록 실패(집을 못 찾음) link=%s action=%s 사유=%s",
                        link_id, action, str(reason)[:200], exc_info=True)
         return
-    _mark_failures({str(row.external_id): row for row in links},
+    mark_failures({str(row.external_id): row for row in links},
                    {str(row.external_id): str(reason)[:500] for row in links},
                    action=action, stamp=stamp)

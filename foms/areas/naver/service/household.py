@@ -11,9 +11,9 @@ from foms.areas.naver.service.constants import CHANNEL
 from foms.areas.naver.service.detail import unwrap_detail
 from foms.areas.naver.service.link_state import (
     FulfillmentError,
-    _is_addon_link,
-    _naver_dispatched_at,
-    _state,
+    is_addon_link,
+    naver_dispatched_at,
+    triage_of,
     household_key,
 )
 from models import ExternalOrderLink
@@ -30,7 +30,7 @@ def is_place_pending(link: ExternalOrderLink) -> bool:
     Returns:
         발주확인이 남았으면 True.
     """
-    return not (_state(link).get("place_confirmed_at")
+    return not (triage_of(link).get("place_confirmed_at")
                 or (link.place_order_status or "").strip().upper()
                 in CONFIRMED_PLACE_STATUSES)
 
@@ -47,7 +47,7 @@ def is_dispatch_pending(link: ExternalOrderLink) -> bool:
     Returns:
         아직 보내지 않았으면 True.
     """
-    return not (_state(link).get("dispatched_at") or _naver_dispatched_at(link))
+    return not (triage_of(link).get("dispatched_at") or naver_dispatched_at(link))
 
 
 def links_of_house(session: Session, link: ExternalOrderLink) -> list[ExternalOrderLink]:
@@ -61,7 +61,7 @@ def links_of_house(session: Session, link: ExternalOrderLink) -> list[ExternalOr
     return same_house or [link]
 
 
-def _links_of_group(session: Session, link_id: int) -> list[ExternalOrderLink]:
+def group_links(session: Session, link_id: int) -> list[ExternalOrderLink]:
     """같은 집의 연결 줄 전부. 주문번호가 같은 줄 가운데 :func:`household_key` 가 같은 것만 남긴다.
 
     Raises:
@@ -86,7 +86,7 @@ def links_of_group(session: Session, link_id: int) -> list[ExternalOrderLink]:
     Raises:
         FulfillmentError: 기준 줄이 없을 때.
     """
-    return _links_of_group(session, link_id)
+    return group_links(session, link_id)
 
 
 def product_class_known(link: ExternalOrderLink) -> bool:
@@ -119,7 +119,7 @@ def claim_call_order(links: list[ExternalOrderLink]) -> list[ExternalOrderLink]:
     Returns:
         차례를 맞춘 새 목록. 같은 종류끼리는 받은 차례 그대로다.
     """
-    return sorted(links, key=lambda row: 0 if _is_addon_link(row) else 1)
+    return sorted(links, key=lambda row: 0 if is_addon_link(row) else 1)
 
 
 def dispatch_call_order(links: list[ExternalOrderLink]) -> list[ExternalOrderLink]:
@@ -134,7 +134,7 @@ def dispatch_call_order(links: list[ExternalOrderLink]) -> list[ExternalOrderLin
     Returns:
         차례를 맞춘 새 목록. 같은 종류끼리는 받은 차례 그대로다.
     """
-    return sorted(links, key=lambda row: 1 if _is_addon_link(row) else 0)
+    return sorted(links, key=lambda row: 1 if is_addon_link(row) else 0)
 
 
 def household_exchange_in_flight(links: list[ExternalOrderLink]) -> bool:

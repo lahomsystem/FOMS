@@ -18,10 +18,10 @@ from foms.areas.naver.service.detail import NaverMappingError, extract_external_
 from foms.areas.naver.service.ingest_feed import (
     CHANNEL,
     SyncResult,
-    _feed_status_map,
-    _new_link,
-    _partition_feed,
-    _record_pending,
+    feed_status_map,
+    new_link,
+    partition_feed,
+    record_pending,
     existing_external_ids,
 )
 from foms.areas.naver.service.order_fields import map_detail
@@ -62,7 +62,7 @@ def ingest_detail(
     try:
         map_detail(detail, today=today)
     except NaverMappingError as exc:
-        _record_pending(session, external_id=external_id, detail=detail, reason=str(exc))
+        record_pending(session, external_id=external_id, detail=detail, reason=str(exc))
         return "pending_review"
 
     # 확인 시각만 남기면 사람이 확인한 것과 구분되지 않아 까닭도 함께 남긴다.
@@ -70,7 +70,7 @@ def ingest_detail(
     state = {reviewed_reason: {"at": stamp.isoformat()}} if reviewed else None
     savepoint = session.begin_nested()
     try:
-        session.add(_new_link(external_id, detail, sync_status="COLLECTED",
+        session.add(new_link(external_id, detail, sync_status="COLLECTED",
                               reviewed_at=stamp, triage_state=state))
         session.flush()
         savepoint.commit()
@@ -140,11 +140,11 @@ def _pick_fresh(
     """변경 목록에서 상세를 받아 올 새 번호를 고르고, 거른 수를 집계에 적는다.
 
     Returns:
-        ``(새 번호 목록, 그중 처리 큐에 넣지 않을 번호)``. 가르는 규칙은 :func:`_partition_feed` 에 있다.
+        ``(새 번호 목록, 그중 처리 큐에 넣지 않을 번호)``. 가르는 규칙은 :func:`partition_feed` 에 있다.
     """
-    folded = _feed_status_map(changed)
+    folded = feed_status_map(changed)
     known = existing_external_ids(session, list(folded.keys()))
-    candidate_ids, quiet_ids, dropped = _partition_feed(folded, known, collect_all=collect_all)
+    candidate_ids, quiet_ids, dropped = partition_feed(folded, known, collect_all=collect_all)
     result.candidates = len(candidate_ids)
     result.dropped_by_status = dropped
     fresh_ids = [oid for oid in candidate_ids if oid not in known]

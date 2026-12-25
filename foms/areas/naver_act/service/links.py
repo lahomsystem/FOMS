@@ -13,7 +13,7 @@ from foms.areas.naver.service.promotion import PromotionError
 from foms.areas.naver.service.repay_marks import clear_repay_expected
 from foms.areas.naver_act.schemas.events import ATTACH_EVENT_TYPE, DETACH_EVENT_TYPE
 from foms.areas.naver_act.service.saving import saving
-from foms.areas.naver_desk.service.claim_scope import _link_by_id
+from foms.areas.naver_desk.service.claim_scope import naver_link
 from foms.core.auth import log_access
 from models import Order, OrderEvent
 
@@ -79,7 +79,7 @@ def attach_order(db: Session, *, link_id: int, order_id: int, relation: str, use
 
 def made_its_order(db: Session, link_id: int) -> bool:
     """붙인 것이 아니라 새 주문을 만든 연결 줄인지 답한다."""
-    head = _link_by_id(db, link_id)
+    head = naver_link(db, link_id)
     return bool(head is not None and head.order_id and str(head.relation or "NEW") == "NEW")
 
 

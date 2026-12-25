@@ -129,7 +129,7 @@ class BulkDispatchTarget:
     superseded_at: str = ""
 
 
-def _measurement_order_ids(session: Session, *, on_date: str) -> list[int]:
+def measurement_order_ids(session: Session, *, on_date: str) -> list[int]:
     """그날 실측 일정이 잡힌 주문 id — 실측 대시보드와 **같은 술어**.
 
     상속: 일정 조인(``kind='measurement'``)·``dashboard_active_filter``·대시보드 scope.
@@ -155,7 +155,7 @@ def _measurement_order_ids(session: Session, *, on_date: str) -> list[int]:
     return [row[0] for row in query.distinct().all()]
 
 
-def _day_links(session: Session, order_ids: list[int]) -> list[ExternalOrderLink]:
+def links_of_day(session: Session, order_ids: list[int]) -> list[ExternalOrderLink]:
     """모집단 주문에 붙은 네이버 링크 **전부** — 발송 전도 발송 후도 함께.
 
     발송 전만 걷으면 "다 나갔다"와 "애초에 대상이 없었다"를 구별할 수 없다. 발송은 되돌릴 수
@@ -204,7 +204,7 @@ def _naver_send_date(link: ExternalOrderLink) -> str:
     return str(extract_delivery(link.raw_snapshot or {}).get("send_date") or "").strip()
 
 
-def _is_dispatched(link: ExternalOrderLink) -> bool:
+def is_dispatched(link: ExternalOrderLink) -> bool:
     """이 상품주문이 이미 발송처리됐는가 — **신호 두 벌**.
 
     ①우리 표식(``triage_state.fulfillment.dispatched_at``) ②네이버 원본(``delivery.sendDate``).
@@ -224,7 +224,7 @@ def _is_dispatched(link: ExternalOrderLink) -> bool:
     return not is_dispatch_pending(link)
 
 
-def _sent_stamp(link: ExternalOrderLink) -> tuple[str, bool]:
+def sent_stamp(link: ExternalOrderLink) -> tuple[str, bool]:
     """발송된 링크 1건의 시각과 출처.
 
     Args:
@@ -241,7 +241,7 @@ def _sent_stamp(link: ExternalOrderLink) -> tuple[str, bool]:
     return text, not ours
 
 
-def _dispatch_failure(link: ExternalOrderLink) -> str:
+def dispatch_failure(link: ExternalOrderLink) -> str:
     """이 링크에 남은 **발송처리** 실패 사유 — 다른 작업의 실패는 세지 않는다.
 
     ``last_error_action`` 을 안 보면 발주확인 실패가 발송 실패 줄에 뜬다. 화면의
@@ -259,7 +259,7 @@ def _dispatch_failure(link: ExternalOrderLink) -> str:
     return str(state.get("last_error") or "").strip()
 
 
-def _expand_households(
+def expand_households(
     session: Session, candidates: list[ExternalOrderLink]
 ) -> list[ExternalOrderLink]:
     """후보 링크가 속한 **집 전체**를 한 번에 읽는다 (N+1 금지).
@@ -296,7 +296,7 @@ def _expand_households(
     return rows
 
 
-def _blocking_reason(links: list[ExternalOrderLink]) -> str:
+def blocking_reason(links: list[ExternalOrderLink]) -> str:
     """집이 지금 발송처리를 못 받는 사유 — 없으면 빈 문자열.
 
     :func:`fulfillment.dispatch_order` 의 가드와 **같은 순서**로 본다. 먼저 걸린 것이 답이다.
@@ -391,7 +391,7 @@ def _fulfillment_state(link: ExternalOrderLink) -> dict[str, Any]:
     return ((link.triage_state or {}).get("fulfillment") or {})
 
 
-def _order_display(session: Session, order_ids: set[int]) -> dict[int, tuple[str, bool]]:
+def order_display(session: Session, order_ids: set[int]) -> dict[int, tuple[str, bool]]:
     """대상 주문의 표시용 값을 한 번에 읽는다 (N+1 금지).
 
     Args:

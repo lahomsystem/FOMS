@@ -9,17 +9,17 @@ from foms.areas.naver.service.claim_phase import extract_claim
 from foms.areas.naver.service.claim_state import is_partial_canceled
 from foms.areas.naver.service.link_state import household_key
 from foms.areas.naver.service.link_summary import summarize_snapshot
-from foms.areas.naver_desk.queries.links import _fetch_links
-from foms.areas.naver_desk.queries.work_links import _order_nos_of_links
-from foms.areas.naver_desk.service.siblings import _SiblingIndex, _claim_blocked_group_keys, _count_row
+from foms.areas.naver_desk.queries.links import fetch_links
+from foms.areas.naver_desk.queries.work_links import order_nos_of_links
+from foms.areas.naver_desk.service.siblings import SiblingIndex, claim_blocked_group_keys, count_row
 from models import ExternalOrderLink
 
 logger = logging.getLogger("foms.web.admin.naver_ingest")
 
 
-def _mark_sibling_claims(db, queue_links: list[Any],
+def mark_sibling_claims(db, queue_links: list[Any],
                          groups: list[dict[str, Any]], *, display: bool = True,
-                         sibling: Optional["_SiblingIndex"] = None) -> None:
+                         sibling: Optional["SiblingIndex"] = None) -> None:
     """발주확인이 끝난 다른 상품주문의 취소 · 반품을 집 전체에 반영한다.
 
     확인할 집 목록에는 발주확인이 끝난 상품주문이 없어 그 클레임을 모른다. 여기서 반영하지 않으면 목록은 보내도 된다고
@@ -29,13 +29,13 @@ def _mark_sibling_claims(db, queue_links: list[Any],
         db: DB 세션.
         queue_links: 확인할 연결 줄. 같은 집의 다른 상품주문을 찾는 기준이다.
         groups: 합친 집 목록. ``claim_blocking`` 을 그 자리에서 고친다.
-        display: 목록에 보여 줄 값까지 읽는지(:func:`_fetch_links`).
-        sibling: 미리 만든 :class:`_SiblingIndex`. 없으면 여기서 다시 읽는다.
+        display: 목록에 보여 줄 값까지 읽는지(:func:`fetch_links`).
+        sibling: 미리 만든 :class:`SiblingIndex`. 없으면 여기서 다시 읽는다.
     """
     if not groups:
         return
     blocked = (sibling.confirmed_claim_blocked if sibling is not None
-               else _claim_blocked_group_keys(db, queue_links, display=display))
+               else claim_blocked_group_keys(db, queue_links, display=display))
     if not blocked:
         return
     for group in groups:
@@ -43,9 +43,9 @@ def _mark_sibling_claims(db, queue_links: list[Any],
             group["claim_blocking"] = True
 
 
-def _attach_household_counts(db, groups: list[dict[str, Any]], *,
+def attach_household_counts(db, groups: list[dict[str, Any]], *,
                              display: bool = True,
-                             sibling: Optional["_SiblingIndex"] = None) -> None:
+                             sibling: Optional["SiblingIndex"] = None) -> None:
     """집마다 실제로 처리될 상품주문 수를 ``household_count`` 로 붙인다.
 
     ``count`` 는 목록에 오른 상품주문만 센 수라, 확인이 끝난 상품주문이 있는 집은 실제보다 작다. 그 수를 한꺼번에 보내기
@@ -54,29 +54,29 @@ def _attach_household_counts(db, groups: list[dict[str, Any]], *,
     Args:
         db: DB 세션.
         groups: 합친 집 목록. 그 자리에서 고친다.
-        display: 목록에 보여 줄 값까지 읽는지(:func:`_fetch_links`).
-        sibling: 미리 만든 :class:`_SiblingIndex`. 주면 DB 를 읽지 않는다.
+        display: 목록에 보여 줄 값까지 읽는지(:func:`fetch_links`).
+        sibling: 미리 만든 :class:`SiblingIndex`. 주면 DB 를 읽지 않는다.
     """
     if sibling is None:
         sibling = _index_of_groups(db, groups, display=display)
     _apply_household_counts(groups, sibling)
 
 
-def _index_of_groups(db, groups: list[dict[str, Any]], *, display: bool) -> "_SiblingIndex":
+def _index_of_groups(db, groups: list[dict[str, Any]], *, display: bool) -> "SiblingIndex":
     """목록에 오른 집의 상품주문을 모두 읽어 집마다 세고, 막을 집과 취소한 집을 가린다."""
-    index = _SiblingIndex()
+    index = SiblingIndex()
     # 집 목록에는 주문번호가 없어 대표 연결 줄에서 읽는다.
-    order_nos = _order_nos_of_links(db, [int(group["id"]) for group in groups if group.get("id")])
+    order_nos = order_nos_of_links(db, [int(group["id"]) for group in groups if group.get("id")])
     if not order_nos:
         return index
-    rows = _fetch_links(
+    rows = fetch_links(
         db,
         ExternalOrderLink.channel == "NAVER",
         ExternalOrderLink.external_order_no.in_(sorted(order_nos)),
         display=display,
     )
     for row in rows:
-        _count_row(index, household_key(row), row, claim_blocks=_row_claim_blocks(row))
+        count_row(index, household_key(row), row, claim_blocks=_row_claim_blocks(row))
     return index
 
 
@@ -93,12 +93,12 @@ def _row_claim_blocks(row: Any) -> bool:
         return False
 
 
-def _apply_household_counts(groups: list[dict[str, Any]], sibling: "_SiblingIndex") -> None:
+def _apply_household_counts(groups: list[dict[str, Any]], sibling: "SiblingIndex") -> None:
     """집 전체에서 센 수와 상태를 집 목록에 그 자리에서 얹는다.
 
     Args:
         groups: 합친 집 목록.
-        sibling: :class:`_SiblingIndex`.
+        sibling: :class:`SiblingIndex`.
     """
     for group in groups:
         # 세지 못한 집은 목록에서 센 수를 쓴다.
@@ -120,7 +120,7 @@ def _apply_household_counts(groups: list[dict[str, Any]], sibling: "_SiblingInde
                 group["household_spec_filled"] = group["key"] in sibling.spec_filled
 
 
-def _household_has_claim(db, link: Optional[ExternalOrderLink]) -> bool:
+def household_has_claim(db, link: Optional[ExternalOrderLink]) -> bool:
     """고른 집의 상품주문 가운데 하나라도 취소 · 반품에 걸려 있는지.
 
     목록의 ``claim_blocking`` 은 확인할 상품주문만 본 값이라, 확인이 끝난 상품주문의 취소를 모른다. 발송처리는 되돌릴 수

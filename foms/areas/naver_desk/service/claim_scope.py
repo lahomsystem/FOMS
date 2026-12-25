@@ -11,7 +11,7 @@ from foms.services.feature_flags import is_naver_partial_claim_enabled
 from models import ExternalOrderLink
 
 
-def _link_by_id(db, link_id: int) -> Optional[ExternalOrderLink]:
+def naver_link(db, link_id: int) -> Optional[ExternalOrderLink]:
     """네이버에서 온 줄 하나를 번호로 읽는다. 없으면 None."""
     return (
         db.query(ExternalOrderLink)
@@ -20,7 +20,7 @@ def _link_by_id(db, link_id: int) -> Optional[ExternalOrderLink]:
     )
 
 
-def _normalize_product_order_ids(values: list[Any]) -> list[str]:
+def asked_product_order_ids(values: list[Any]) -> list[str]:
     """상품주문 번호를 글자로 바꾸고 빈 값과 겹치는 값을 뺀다. 받은 차례는 그대로다."""
     seen: list[str] = []
     for value in values:
@@ -41,13 +41,13 @@ def _parse_product_order_ids(payload: dict) -> tuple[Optional[list[str]], str]:
     raw = payload.get("product_order_ids")
     if not isinstance(raw, list):
         return None, "대상 상품주문 목록이 올바르지 않습니다."
-    ids = _normalize_product_order_ids(raw)
+    ids = asked_product_order_ids(raw)
     if not ids:
         return None, "대상 상품주문을 고르세요."
     return ids, ""
 
 
-def _claim_scope_or_error(db, link: Optional[ExternalOrderLink], link_id: int,
+def claim_scope_or_error(db, link: Optional[ExternalOrderLink], link_id: int,
                           payload: dict) -> tuple[Optional[list[str]], Optional[tuple[Any, int]]]:
     """취소 · 반품할 상품주문 번호를 가려 ``(번호들, None)`` 이나 ``(None, 거절하는 답)`` 으로 준다.
 

@@ -9,7 +9,7 @@ from foms.areas.naver.service.attribution import attribute_addons, axis_values
 from foms.areas.naver.service.claim_phase import claim_kind, extract_claim, is_money_back_claim
 from foms.areas.naver.service.detail import NaverMappingError, extract_shipping_memo, unwrap_detail
 from foms.areas.naver.service.order_fields import build_payment_info
-from foms.areas.naver_dock.schemas.option_copy import _LENGTH_ADDON_HINTS, _text, parse_length_mm, size_option_mm
+from foms.areas.naver_dock.schemas.option_copy import LENGTH_ADDON_HINTS, clean_text, parse_length_mm, size_option_mm
 
 logger = logging.getLogger("foms.services.integrations.naver_commerce.dock")
 
@@ -32,8 +32,8 @@ def _width_unit_mm(row: dict[str, Any], *, is_main: bool) -> Optional[int]:
     Returns:
         mm 정수. 길이추가가 아니거나 길이를 읽지 못하면 None.
     """
-    blob = f"{_text(row.get('product_name'))} {_text(row.get('option_text'))}"
-    if not is_main and not any(hint in blob for hint in _LENGTH_ADDON_HINTS):
+    blob = f"{clean_text(row.get('product_name'))} {clean_text(row.get('option_text'))}"
+    if not is_main and not any(hint in blob for hint in LENGTH_ADDON_HINTS):
         return None
     if is_main:
         size_mm = size_option_mm(row.get("option_text") or "")
@@ -42,7 +42,7 @@ def _width_unit_mm(row: dict[str, Any], *, is_main: bool) -> Optional[int]:
     return parse_length_mm(blob)
 
 
-def _row_width_facts(row: dict[str, Any], *, is_main: bool) -> dict[str, Any]:
+def row_width_facts(row: dict[str, Any], *, is_main: bool) -> dict[str, Any]:
     """상품 한 줄에서 총폭을 셀 때 쓰는 값을 뽑는다.
 
     담당자가 추가 상품을 다른 본품으로 옮기면 화면이 이 값으로 총폭을 다시 더한다. 글에서 길이를 읽는
@@ -55,7 +55,7 @@ def _row_width_facts(row: dict[str, Any], *, is_main: bool) -> dict[str, Any]:
     Returns:
         ``{"width_unit_mm", "width_label", "width_axes"}``.
     """
-    name = _text(row.get("product_name"))
+    name = clean_text(row.get("product_name"))
     return {
         "width_unit_mm": _width_unit_mm(row, is_main=is_main),
         "width_label": name[:24] or ("본품" if is_main else "길이추가"),
@@ -77,7 +77,7 @@ def build_width_hint(main: dict[str, Any], addons: list[dict[str, Any]]) -> Opti
     Returns:
         ``{"total_mm", "formula", "parts", "mismatch"}``. 본품의 길이를 읽지 못하면 None.
     """
-    main_facts = _row_width_facts(main, is_main=True)
+    main_facts = row_width_facts(main, is_main=True)
     module_mm = main_facts["width_unit_mm"]
     if not module_mm:
         return None
@@ -87,7 +87,7 @@ def build_width_hint(main: dict[str, Any], addons: list[dict[str, Any]]) -> Opti
     mismatch: list[str] = []
     main_axes = main_facts["width_axes"]
     for addon in addons:
-        facts = _row_width_facts(addon, is_main=False)
+        facts = row_width_facts(addon, is_main=False)
         unit_mm = facts["width_unit_mm"]
         if not unit_mm:
             continue
@@ -122,12 +122,12 @@ def _product_cells(product_order: dict[str, Any]) -> dict[str, Any]:
     quantity = product_order.get("quantity")
     amount = product_order.get("totalPaymentAmount")
     return {
-        "product_name": _text(product_order.get("productName")),
-        "option_text": _text(product_order.get("productOption")),
+        "product_name": clean_text(product_order.get("productName")),
+        "option_text": clean_text(product_order.get("productOption")),
         "quantity": int(quantity) if isinstance(quantity, int) else None,
         "amount": int(amount) if isinstance(amount, int) else None,
-        "product_class": _text(product_order.get("productClass")),
-        "seller_product_code": _text(product_order.get("sellerProductCode")),
+        "product_class": clean_text(product_order.get("productClass")),
+        "seller_product_code": clean_text(product_order.get("sellerProductCode")),
     }
 
 
@@ -160,7 +160,7 @@ def _payment_cells(payment: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _row_source(link: Any) -> dict[str, Any]:
+def row_source(link: Any) -> dict[str, Any]:
     """연결 줄에 담긴 네이버 원본에서 창에 보일 값만 뽑는다. 읽지 못하면 빈 값을 준다."""
     snapshot = link.raw_snapshot
     if not isinstance(snapshot, dict) or not snapshot:
@@ -176,16 +176,16 @@ def _row_source(link: Any) -> dict[str, Any]:
         return _unread_source()
     return {
         **_product_cells(product_order or {}),
-        "recipient_name": _text((shipping or {}).get("name")),
-        "orderer_name": _text((order or {}).get("ordererName")),
+        "recipient_name": clean_text((shipping or {}).get("name")),
+        "orderer_name": clean_text((order or {}).get("ordererName")),
         "shipping_memo": shipping_memo,
         **_claim_cells(claim),
-        "recipient_tel2": _text((shipping or {}).get("tel2")),
+        "recipient_tel2": clean_text((shipping or {}).get("tel2")),
         **_payment_cells(payment),
     }
 
 
-def _apply_attribution(rows: list[dict[str, Any]]) -> None:
+def apply_attribution(rows: list[dict[str, Any]]) -> None:
     """추가 상품 줄마다 어느 본품에 딸린 것인지 짐작해 ``guess_main`` 과 ``guess_reason`` 에 적는다.
 
     받은 줄을 그대로 고친다. 담당자가 고른 ``assigned_main`` 이 있으면 부르는 쪽이 그 값을 먼저 쓴다.
@@ -223,7 +223,7 @@ def _extra_payment_bucket(entry: dict[str, Any]) -> str:
     return "addon"
 
 
-def _extra_payment_summary(order: Any) -> dict[str, Any]:
+def extra_payment_summary(order: Any) -> dict[str, Any]:
     """주문에 적어 둔 추가 결제와 재결제의 건수와 합계를 센다.
 
     이 돈은 출고가와 잔금에 반영하지 않고 적어 두기만 하므로, 얼마가 더 들어왔는지 화면에서 보여 준다.

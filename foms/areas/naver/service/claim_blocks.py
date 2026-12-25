@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from foms.areas.naver.service.detail import _text, unwrap_detail
+from foms.areas.naver.service.detail import as_text, unwrap_detail
 
 #: 클레임 상태의 화면 이름. 모르는 값은 원문을 그대로 보여 준다.
 CLAIM_STATUS_LABELS = {
@@ -103,7 +103,7 @@ def _claim_holders(detail: Any) -> tuple[dict, ...]:
     return tuple(holders)
 
 
-def _claim_blocks(detail: Any) -> list[dict]:
+def claim_blocks(detail: Any) -> list[dict]:
     """클레임 상세가 들어 있을 수 있는 칸을 먼저 볼 차례대로 모은다.
 
     Args:
@@ -162,9 +162,9 @@ def extract_cancel_axis(detail: Any) -> dict:
         ``known`` 이 False 면 화면은 이 줄을 내지 않는다.
     """
     blocks = _cancel_blocks(detail)
-    standby_status = _first_text(blocks, "refundStandbyStatus")
-    completed_at = _first_text(blocks, "cancelCompletedDate")
-    approved_at = _first_text(blocks, "cancelApprovalDate")
+    standby_status = first_text(blocks, "refundStandbyStatus")
+    completed_at = first_text(blocks, "cancelCompletedDate")
+    approved_at = first_text(blocks, "cancelApprovalDate")
     return {
         "cancel_completed_at": completed_at,
         "cancel_approved_at": approved_at,
@@ -188,8 +188,8 @@ def extract_claim_settlement_facts(detail: Any) -> dict:
         금액은 원 단위 정수다. 금액을 모르면 0 이 아니라 ``None`` 이다.
         ``known`` 이 False 면 화면은 이 줄을 내지 않는다.
     """
-    completed_at = (_first_text(_cancel_blocks(detail), "cancelCompletedDate")
-                    or _first_text(_return_blocks(detail), "returnCompletedDate"))
+    completed_at = (first_text(_cancel_blocks(detail), "cancelCompletedDate")
+                    or first_text(return_blocks(detail), "returnCompletedDate"))
     _order, product_order, _shipping = unwrap_detail(detail)
     product_order = product_order or {}
     initial = product_order.get("initialPaymentAmount")
@@ -207,7 +207,7 @@ def extract_claim_settlement_facts(detail: Any) -> dict:
     }
 
 
-def _return_blocks(detail: Any) -> list[dict]:
+def return_blocks(detail: Any) -> list[dict]:
     """반품 진행을 읽을 칸만 모은다. 취소 칸은 넣지 않는다.
 
     ``currentClaim`` 자체도 넣지 않는다. 그 안의 취소 값이 섞여 들어오기 때문이다.
@@ -229,11 +229,11 @@ def _return_blocks(detail: Any) -> list[dict]:
     return blocks
 
 
-def _first_text(blocks: list[dict], *keys: str) -> str:
+def first_text(blocks: list[dict], *keys: str) -> str:
     """블록 목록에서 주어진 키 중 처음 만나는 비어 있지 않은 값을 문자열로 준다.
 
     Args:
-        blocks: :func:`_claim_blocks` 결과.
+        blocks: :func:`claim_blocks` 결과.
         keys: 같은 뜻으로 쓰이는 키 이름들(취소·반품 이름이 다른 자리).
 
     Returns:
@@ -241,7 +241,7 @@ def _first_text(blocks: list[dict], *keys: str) -> str:
     """
     for block in blocks:
         for key in keys:
-            value = _text(block.get(key))
+            value = as_text(block.get(key))
             if value:
                 return value
     return ""

@@ -7,16 +7,16 @@ from typing import Any
 from foms.areas.naver.service.claim_phase import CLAIM_PHASE_DONE, CLAIM_PHASE_PROGRESS, CLAIM_PHASE_REQUESTED
 from foms.areas.naver_desk.schemas.labels import HISTORY_FOMS_LABELS, HISTORY_RELATION_LABELS
 from foms.areas.naver_desk.service.history_axes import (
-    _history_claim,
-    _history_dispatch,
-    _history_dispatch_step,
-    _history_fail,
-    _history_foms_badge_hidden,
-    _history_foms_state,
-    _history_pipe_note,
-    _history_place_step,
-    _history_relation,
-    _history_shipping_due,
+    history_claim,
+    history_dispatch,
+    history_dispatch_step,
+    history_fail,
+    history_foms_badge_hidden,
+    history_foms_state,
+    history_pipe_note,
+    history_place_step,
+    history_relation,
+    history_shipping_due,
 )
 
 #: 클레임 배지에 붙는 미확정 꼬리(목업 `취소 요청 · 확정 전`). 네이버가 아직 확정하지
@@ -34,7 +34,7 @@ def _history_claim_text(claim: dict[str, Any]) -> tuple[str, str]:
     값이 있는 조각만 낸다. 빈 칸을 채우면 '없다'와 '모른다'가 같아 보인다. 날짜는 확정된 것에만 붙인다.
 
     Args:
-        claim: :func:`_history_claim` 결과.
+        claim: :func:`history_claim` 결과.
 
     Returns:
         ``(배지 낱말, 작은 글)``. 취소 · 반품이 없으면 둘 다 빈 글이다.
@@ -72,9 +72,9 @@ def _history_naver_axis(*, place_done_count: int, dispatch: dict[str, Any],
 
     Args:
         place_done_count: 집 안에서 발주확인이 끝난 줄 수.
-        dispatch: :func:`_history_dispatch` 결과.
-        fail: :func:`_history_fail` 결과.
-        claim: :func:`_history_claim` 결과.
+        dispatch: :func:`history_dispatch` 결과.
+        fail: :func:`history_fail` 결과.
+        claim: :func:`history_claim` 결과.
         statuses: 집 안 연결 줄 상태 목록(겹치는 것은 뺀 것).
 
     Returns:
@@ -100,20 +100,20 @@ def _history_pipe_fields(*, group_size: int, place_done_count: int,
     Args:
         group_size: 집 안 줄 수.
         place_done_count: 집 안에서 발주확인이 끝난 줄 수.
-        dispatch: :func:`_history_dispatch` 결과.
-        fail: :func:`_history_fail` 결과.
+        dispatch: :func:`history_dispatch` 결과.
+        fail: :func:`history_fail` 결과.
         naver_axis: :func:`_history_naver_axis` 결과.
-        due: :func:`_history_shipping_due` 결과.
+        due: :func:`history_shipping_due` 결과.
 
     Returns:
         ``place_*`` · ``dispatch_*`` · ``pipe_note_*`` · ``naver_skipped``.
     """
-    place_state, place_text = _history_place_step(
+    place_state, place_text = history_place_step(
         done=place_done_count, total=group_size, fail_action=fail["action"])
-    dispatch_state, dispatch_text = _history_dispatch_step(
+    dispatch_state, dispatch_text = history_dispatch_step(
         dispatch=dispatch, moot=naver_axis["dispatch_moot"], fail_action=fail["action"],
         place_done=place_done_count, place_total=group_size)
-    note_kind, note_text = _history_pipe_note(
+    note_kind, note_text = history_pipe_note(
         fail=fail, dispatch_state=dispatch_state, dispatch=dispatch, due=due)
     return {
         # ``place_pending`` 과 같은 재료로 센다. 끝난 수가 전체보다 적으면 늘 남은 것이 있다.
@@ -137,8 +137,8 @@ def _history_pipe_fields(*, group_size: int, place_done_count: int,
 def _history_foms_fields(lead: dict[str, Any], ordered: list[dict[str, Any]],
                          statuses: list[str]) -> dict[str, Any]:
     """집 한 줄의 주문 상태 칸과 관계 배지."""
-    relation, related_order_id = _history_relation(ordered)
-    foms_state = _history_foms_state(lead, statuses)
+    relation, related_order_id = history_relation(ordered)
+    foms_state = history_foms_state(lead, statuses)
     return {
         "foms_state": foms_state,
         "foms_label": HISTORY_FOMS_LABELS[foms_state],
@@ -146,7 +146,7 @@ def _history_foms_fields(lead: dict[str, Any], ordered: list[dict[str, Any]],
         "relation": relation,
         "relation_label": HISTORY_RELATION_LABELS[relation],
         "related_order_id": related_order_id,
-        "foms_badge_hidden": _history_foms_badge_hidden(foms_state, relation, related_order_id, lead),
+        "foms_badge_hidden": history_foms_badge_hidden(foms_state, relation, related_order_id, lead),
     }
 
 
@@ -182,10 +182,10 @@ def _history_group_axes(group: list[dict[str, Any]], *, lead: dict[str, Any],
         집 한 줄에 그대로 합칠 값(``foms_*`` · ``relation*`` · ``place_*`` · ``dispatch_*`` ·
         ``fail`` · ``claim_*``).
     """
-    claim = _history_claim(group)
-    fail = _history_fail(ordered)
-    dispatch = _history_dispatch(group)
-    due = _history_shipping_due(group)
+    claim = history_claim(group)
+    fail = history_fail(ordered)
+    dispatch = history_dispatch(group)
+    due = history_shipping_due(group)
     place_done_count = sum(1 for row in group if row["place_confirmed"])
     naver_axis = _history_naver_axis(place_done_count=place_done_count, dispatch=dispatch,
                                      fail=fail, claim=claim, statuses=statuses)
@@ -200,7 +200,7 @@ def _history_group_axes(group: list[dict[str, Any]], *, lead: dict[str, Any],
     }
 
 
-def _history_group_row(group: list[dict[str, Any]]) -> dict[str, Any]:
+def history_group_row(group: list[dict[str, Any]]) -> dict[str, Any]:
     """한 집의 줄들을 내역 표의 한 줄로 접는다. DB 는 더 읽지 않는다.
 
     Args:

@@ -5,8 +5,8 @@ from __future__ import annotations
 from flask import jsonify, request, session
 
 from foms.areas.naver_desk.service.badge_count import get_triage_pending_count
-from foms.areas.naver_desk.service.claim_scope import _link_by_id
-from foms.areas.naver_desk.service.state import PROGRESS_LINK_ID_LIMIT, _fulfillment_progress, _fulfillment_state
+from foms.areas.naver_desk.service.claim_scope import naver_link
+from foms.areas.naver_desk.service.state import PROGRESS_LINK_ID_LIMIT, fulfillment_progress, household_fulfillment
 from foms.core.auth import login_required, role_required
 from foms.core.db import get_db
 from foms.services.feature_flags import is_naver_workbench_enabled
@@ -50,7 +50,7 @@ def naver_ingest_fulfillment_state():
         ``link_id``: 기준이 되는 연결 줄 id(필수). 이 줄이 속한 집 전체를 센다.
 
     Returns:
-        ``{"success": True, "data": _fulfillment_state(...)}``. 작업대가 꺼진 사람은 404,
+        ``{"success": True, "data": household_fulfillment(...)}``. 작업대가 꺼진 사람은 404,
         ``link_id`` 가 없으면 400, 그런 연결 줄이 없으면 404.
     """
 
@@ -62,11 +62,11 @@ def naver_ingest_fulfillment_state():
         return jsonify({"success": False, "data": None,
                         "error": "link_id 가 필요합니다."}), 400
     db = get_db()
-    link = _link_by_id(db, link_id)
+    link = naver_link(db, link_id)
     if link is None:
         return jsonify({"success": False, "data": None,
                         "error": "수집분을 찾을 수 없습니다."}), 404
-    return jsonify({"success": True, "data": _fulfillment_state(db, link), "error": None})
+    return jsonify({"success": True, "data": household_fulfillment(db, link), "error": None})
 
 
 @login_required
@@ -83,7 +83,7 @@ def naver_ingest_fulfillment_progress():
             :data:`PROGRESS_LINK_ID_LIMIT` 개까지만 본다.
 
     Returns:
-        ``{"success": True, "data": _fulfillment_progress(...)}``. 작업대가 꺼진 사람은 404,
+        ``{"success": True, "data": fulfillment_progress(...)}``. 작업대가 꺼진 사람은 404,
         ``link_ids`` 에 쓸 만한 숫자가 없으면 400.
     """
 
@@ -101,7 +101,7 @@ def naver_ingest_fulfillment_progress():
                         "error": "link_ids 가 필요합니다."}), 400
     db = get_db()
     return jsonify({"success": True,
-                    "data": _fulfillment_progress(db, ids[:PROGRESS_LINK_ID_LIMIT]),
+                    "data": fulfillment_progress(db, ids[:PROGRESS_LINK_ID_LIMIT]),
                     "error": None})
 
 

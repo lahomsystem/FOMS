@@ -44,7 +44,7 @@ def household_key(link: ExternalOrderLink) -> tuple[str, str, str]:
     return key
 
 
-def _is_addon_link(link: ExternalOrderLink) -> bool:
+def is_addon_link(link: ExternalOrderLink) -> bool:
     """이 줄이 추가구성상품인지.
 
     Args:
@@ -56,14 +56,14 @@ def _is_addon_link(link: ExternalOrderLink) -> bool:
     return is_addon_detail(link.raw_snapshot or {})
 
 
-def _state(link: ExternalOrderLink) -> dict[str, Any]:
+def triage_of(link: ExternalOrderLink) -> dict[str, Any]:
     """연결 줄에 적어 둔 처리 상태. 없으면 빈 dict."""
     state = link.triage_state if isinstance(link.triage_state, dict) else {}
     value = state.get(STATE_KEY)
     return dict(value) if isinstance(value, dict) else {}
 
 
-def _write_state(link: ExternalOrderLink, patch: dict[str, Any]) -> None:
+def write_link_state(link: ExternalOrderLink, patch: dict[str, Any]) -> None:
     """처리 상태에 ``patch`` 를 더해 적는다. ``triage_state`` 의 다른 칸은 건드리지 않는다."""
     state = copy.deepcopy(link.triage_state) if isinstance(link.triage_state, dict) else {}
     current = dict(state.get(STATE_KEY) or {})
@@ -73,13 +73,13 @@ def _write_state(link: ExternalOrderLink, patch: dict[str, Any]) -> None:
     flag_modified(link, "triage_state")
 
 
-def _dispatch_timestamp(now: datetime) -> str:
+def dispatch_timestamp(now: datetime) -> str:
     """네이버가 받는 발송일 모양(ISO8601, 밀리초와 시간대까지). 시간대가 없는 시각은 UTC 로 본다."""
     kst = now.replace(tzinfo=timezone.utc).astimezone(KST) if now.tzinfo is None else now.astimezone(KST)
     return kst.strftime("%Y-%m-%dT%H:%M:%S.") + f"{kst.microsecond // 1000:03d}" + kst.strftime("%z")[:3] + ":" + kst.strftime("%z")[3:]
 
 
-def _naver_dispatched_at(link: ExternalOrderLink) -> str:
+def naver_dispatched_at(link: ExternalOrderLink) -> str:
     """네이버 원본에 적힌 발송 시각.
 
     판매자센터에서 직접 보낸 주문에는 우리 기록이 없다. 이 값을 함께 보아야 두 번 보내지 않는다.
@@ -93,7 +93,7 @@ def _naver_dispatched_at(link: ExternalOrderLink) -> str:
     return str(extract_delivery(link.raw_snapshot or {}).get("send_date") or "").strip()
 
 
-def _naver_dispatched_text(value: str) -> str:
+def naver_dispatched_text(value: str) -> str:
     """발송 시각을 사람이 읽을 한국 시각으로 바꾼다.
 
     Args:
@@ -110,7 +110,7 @@ def _naver_dispatched_text(value: str) -> str:
 CANCEL_STATE_KEY = "cancel"
 
 
-def _cancel_axis_state(link: ExternalOrderLink) -> dict[str, Any]:
+def cancel_axis_state(link: ExternalOrderLink) -> dict[str, Any]:
     """``triage_state["cancel"]`` 을 준다. 없으면 빈 dict.
 
     Args:
@@ -124,7 +124,7 @@ def _cancel_axis_state(link: ExternalOrderLink) -> dict[str, Any]:
     return value if isinstance(value, dict) else {}
 
 
-def _write_cancel_axis_state(link: ExternalOrderLink, patch: dict[str, Any]) -> None:
+def write_cancel_axis_state(link: ExternalOrderLink, patch: dict[str, Any]) -> None:
     """``triage_state["cancel"]`` 에 ``patch`` 를 더해 적는다.
 
     Args:

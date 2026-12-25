@@ -261,7 +261,7 @@ def boss(app) -> int:
     return user.id
 
 
-def test_작업대_화면이_글자까지_같다(twin, link, boss) -> None:
+def test_작업대_화면이_글자까지_같다(twin, new_pages, link, boss) -> None:
     """화면을 그리는 데 걸린 시간도 응답에 실린다. 시계가 하나라도 가면 여기서 갈린다."""
     seen = twin.same("naver_ingest:naver_ingest_triage", request={"path": "/admin/naver-ingest/triage"}, user_id=boss)
     assert seen.result.status_code == 200 and "P-1" in seen.text[RESULT]

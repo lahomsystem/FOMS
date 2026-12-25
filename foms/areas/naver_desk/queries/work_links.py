@@ -8,7 +8,7 @@ from foms.areas.naver_desk.schemas.labels import QUEUE_LINK_FETCH_LIMIT
 from models import ExternalOrderLink
 
 
-def _failed_links(db: Any) -> list[ExternalOrderLink]:
+def failed_links(db: Any) -> list[ExternalOrderLink]:
     """실패 사유가 적힌 연결 줄을 최근에 받아 온 순서로 준다.
 
     최근에 받아 온 줄을 먼저 읽고 나서 거르면, 예전에 받아 와 오늘 실패한 집이 읽는 범위 밖으로 밀려 화면에서 사라진다.
@@ -25,7 +25,7 @@ def _failed_links(db: Any) -> list[ExternalOrderLink]:
     )
 
 
-def _order_nos_of_links(db: Any, link_ids: list[int]) -> set[str]:
+def order_nos_of_links(db: Any, link_ids: list[int]) -> set[str]:
     """연결 줄 id 들의 네이버 주문번호. 앞뒤 빈칸은 떼고 빈 값은 뺀다."""
     if not link_ids:
         return set()

@@ -22,10 +22,10 @@ from foms.areas.naver.service.claim_state import (
 from foms.areas.naver.service.household import household_exchange_in_flight, is_dispatch_pending
 from foms.areas.naver.service.return_reject import is_return_rejectable
 from foms.areas.naver_desk.service.members import (
-    _canceled_ours,
-    _dispatched_any,
-    _dispatched_count,
-    _link_payment_amount,
+    canceled_ours,
+    dispatched_any,
+    dispatched_count,
+    link_payment_amount,
 )
 from models import ExternalOrderLink
 
@@ -52,15 +52,15 @@ def dispatch_view(members: list[ExternalOrderLink]) -> dict[str, Any]:
     보낸 것만 보고, ``dispatched_any`` 는 판매자센터에서 직접 보낸 것도 본다. 우리가 취소한 줄과 손님이 클레임을 낸 줄은
     보낼 수에서 뺀다. 손님 클레임으로 뺀 수는 화면이 따로 말해야 해서 나눠 센다.
     """
-    dispatched = _dispatched_count(members)
-    waiting = sum(1 for row in members if is_dispatch_pending(row) and not _canceled_ours(row))
+    dispatched = dispatched_count(members)
+    waiting = sum(1 for row in members if is_dispatch_pending(row) and not canceled_ours(row))
     blocked = claim_blocked_rows(members)
-    excluded = sum(1 for row in blocked if is_dispatch_pending(row) and not _canceled_ours(row))
+    excluded = sum(1 for row in blocked if is_dispatch_pending(row) and not canceled_ours(row))
     pending = waiting - excluded
     return {
         "dispatched_count": dispatched,
         "dispatched": dispatched == len(members) and bool(members),
-        "dispatched_any": _dispatched_any(members),
+        "dispatched_any": dispatched_any(members),
         "dispatch_pending_count": pending,
         "dispatch_claim_excluded_count": excluded,
         # 발송만 막는 값이다. 클레임이 걸린 줄이 있어도 보낼 줄이 남았으면 열어 둔다.
@@ -104,7 +104,7 @@ def approval_view(members: list[ExternalOrderLink]) -> dict[str, Any]:
 
 def _approve_targets(rows: list[ExternalOrderLink]) -> list[dict[str, Any]]:
     """승인 창에 적을 상품주문번호와 결제 금액."""
-    return [{"external_id": row.external_id, "amount": _link_payment_amount(row)} for row in rows]
+    return [{"external_id": row.external_id, "amount": link_payment_amount(row)} for row in rows]
 
 
 def return_record_view(members: list[ExternalOrderLink]) -> dict[str, Any]:

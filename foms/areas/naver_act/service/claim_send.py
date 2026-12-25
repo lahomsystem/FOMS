@@ -14,8 +14,8 @@ from foms.areas.naver_act.schemas.events import (
     RETURN_REJECT_EVENT_TYPE,
 )
 from foms.areas.naver_act.service.saving import Refused
-from foms.areas.naver_desk.service.claim_scope import _link_by_id
-from foms.areas.naver_desk.service.state import _fulfillment_state
+from foms.areas.naver_desk.service.claim_scope import naver_link
+from foms.areas.naver_desk.service.state import household_fulfillment
 from foms.core.auth import log_access
 from foms.core.jobs import (
     enqueue_naver_cancel,
@@ -37,7 +37,7 @@ def _state_before(db: Session, link: ExternalOrderLink | None) -> dict[str, str]
 
     대기열에 넣기 전에 불러야 한다. 넣은 뒤에 읽으면 워커가 그새 끝냈을 때 화면이 바뀐 것을 알아채지 못한다.
     """
-    state = _fulfillment_state(db, link) if link is not None else {}
+    state = household_fulfillment(db, link) if link is not None else {}
     return {"rev": state.get("rev", ""), "err_at": state.get("last_error_at", ""), "sync_at": state.get("sync_at", "")}
 
 
@@ -108,7 +108,7 @@ def send_return(db: Session, link: ExternalOrderLink | None, *, link_id: int, re
 
 def _house_before(db: Session, link_id: int) -> tuple[ExternalOrderLink, dict[str, str], dict[str, Any]]:
     """대기열에 넣기 전의 연결 줄 · 지금 모습 · 집 요약. 연결 줄이 없으면 받지 않는다."""
-    link = _link_by_id(db, link_id)
+    link = naver_link(db, link_id)
     if link is None:
         raise Refused(f"수집 기록을 찾을 수 없습니다 (link {link_id}).")
     return link, _state_before(db, link), summarize_link_household(db, link_id=link_id)

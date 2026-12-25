@@ -5,8 +5,8 @@ from __future__ import annotations
 from typing import Any
 
 from foms.areas.naver.service.constants import ADDON_PRODUCT_CLASS
-from foms.areas.naver_dock.schemas.option_copy import _text, option_copy_chips, split_option_copies
-from foms.areas.naver_dock.service.dock_rows import _apply_attribution, _row_width_facts, build_width_hint
+from foms.areas.naver_dock.schemas.option_copy import clean_text, option_copy_chips, split_option_copies
+from foms.areas.naver_dock.service.dock_rows import apply_attribution, row_width_facts, build_width_hint
 
 
 def _copy_part(source: dict[str, Any], *, is_addon: bool) -> dict[str, Any]:
@@ -36,8 +36,8 @@ def _line(link: Any, source: dict[str, Any]) -> dict[str, Any]:
         "link_id": link.id,
         "external_id": link.external_id,
         # 네이버 주문이 둘 이상 붙은 주문에서 화면이 줄을 주문별로 가르는 데 쓴다.
-        "external_order_no": _text(link.external_order_no),
-        "relation": _text(link.relation).upper() or "NEW",
+        "external_order_no": clean_text(link.external_order_no),
+        "relation": clean_text(link.relation).upper() or "NEW",
         "role": "addon" if is_addon else "main",
         "product_name": source["product_name"],
         "option_text": source["option_text"],
@@ -76,8 +76,8 @@ def build_lines(links: list[Any],
     mains = _pick_mains(rows)
     # 본품으로 바뀐 줄은 본품 규칙으로 폭을 재야 하므로 본품을 고른 뒤에 잰다.
     for row in rows:
-        row.update(_row_width_facts(row, is_main=row["role"] != "addon"))
-    _apply_attribution(rows)
+        row.update(row_width_facts(row, is_main=row["role"] != "addon"))
+    apply_attribution(rows)
     return rows, mains
 
 

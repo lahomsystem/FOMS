@@ -199,7 +199,7 @@ def badge(request, monkeypatch) -> SimpleNamespace:
             raise stage.error
         return stage.groups, False
 
-    monkeypatch.setattr(lists, "_work_groups", work_groups)
+    monkeypatch.setattr(lists, "_work_groups" if lists is old_page else "work_groups", work_groups)
     monkeypatch.setattr(module, "time", SimpleNamespace(monotonic=lambda: stage.now))
     stage.use = lambda client: monkeypatch.setattr(
         module, "get_dashboard_redis", client if callable(client) else lambda: client)

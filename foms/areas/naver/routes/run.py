@@ -6,7 +6,7 @@ from flask import jsonify, session
 
 from foms.areas.naver.service.admin_requests import request_run_now
 from foms.areas.naver.service.run_now_access import can_run_ingest_now
-from foms.areas.naver.service.run_view import _run_summary_text, _watermark_rev, _watermark_view
+from foms.areas.naver.service.run_view import run_summary_text, watermark_rev, watermark_view
 from foms.core.auth import current_user, log_access, login_required, role_required
 from foms.core.db import get_db
 from models import ExternalOrderLink
@@ -84,11 +84,11 @@ def naver_ingest_run_state():
         return jsonify({"success": False, "data": None,
                         "error": "수집 상태는 관리자와 CS 팀만 볼 수 있습니다."}), 403
     db = get_db()
-    view = _watermark_view(db)
+    view = watermark_view(db)
     return jsonify({"success": True, "error": None, "data": {
-        "rev": _watermark_rev(view),
+        "rev": watermark_rev(view),
         "last_run_at": str(view.get("last_run_at") or ""),
-        "last_summary": _run_summary_text(view.get("last_summary")),
+        "last_summary": run_summary_text(view.get("last_summary")),
         "last_error": str(view.get("last_error") or ""),
     }})
 

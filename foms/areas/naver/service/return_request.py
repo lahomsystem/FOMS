@@ -8,9 +8,9 @@ from typing import Any, Optional
 
 from sqlalchemy.orm import Session
 
-from foms.areas.naver.service.cancel import _EXCHANGE_REFUSAL_TEXT, _claim_plan_or_refuse, _plan_rows, _refuse_rows
+from foms.areas.naver.service.cancel import EXCHANGE_REFUSAL_TEXT, claim_plan_or_refuse, plan_rows, refuse_rows
 from foms.areas.naver.service.claim_calls import said, send_each
-from foms.areas.naver.service.claim_guard import _claim_guard, _mark_failures, _split_result
+from foms.areas.naver.service.claim_guard import claim_guard, mark_failures, split_result
 from foms.areas.naver.service.claim_phase import extract_claim, extract_claim_holdback
 from foms.areas.naver.service.claim_reasons import (
     CANCEL_SCOPE_HOUSEHOLD,
@@ -20,17 +20,17 @@ from foms.areas.naver.service.claim_reasons import (
 )
 from foms.areas.naver.service.claim_state import (
     PURCHASE_DECIDED_BLOCK_TEXT,
-    _mark_return_failures,
-    _return_state,
-    _write_return_state,
+    mark_return_failures,
+    return_state,
+    write_return_state,
     addon_return_gap,
     is_purchase_decided,
     is_return_pending,
     return_sendable,
 )
 from foms.areas.naver.service.detail import extract_external_id
-from foms.areas.naver.service.household import _links_of_group, claim_call_order, household_exchange_in_flight
-from foms.areas.naver.service.link_state import FulfillmentError, _naver_dispatched_at, _state
+from foms.areas.naver.service.household import group_links, claim_call_order, household_exchange_in_flight
+from foms.areas.naver.service.link_state import FulfillmentError, naver_dispatched_at, triage_of
 from foms.services.datetime_kst import now_utc_naive
 from models import ExternalOrderLink
 
@@ -71,8 +71,8 @@ def request_return(session: Session, client: Any, *, link_id: int, reason: str, 
     code = str(reason or "").strip().upper()
     if code not in RETURN_REASONS:
         raise FulfillmentError(f"반품 사유 코드가 올바르지 않습니다 ({reason}).")
-    links = _links_of_group(session, link_id)
-    plan = _claim_plan_or_refuse(links, action="return", product_order_ids=product_order_ids)
+    links = group_links(session, link_id)
+    plan = claim_plan_or_refuse(links, action="return", product_order_ids=product_order_ids)
     _refuse_unreturnable(session, links, stamp)
     todo, blocked = (_return_household_scope(session, links, stamp=stamp) if product_order_ids is None
                      else (_return_scope(session, links, plan=plan, stamp=stamp), {}))
@@ -81,7 +81,7 @@ def request_return(session: Session, client: Any, *, link_id: int, reason: str, 
     if not todo:
         return {"returned": [], "skipped": [row.external_id for row in links], **scope}
     _refuse_addon_gap(session, links, todo, stamp)
-    _claim_guard(session, links, action="return", stamp=stamp, scope=todo)  # 앞에서 걸렀어도 부르기 앞에 다시 본다
+    claim_guard(session, links, action="return", stamp=stamp, scope=todo)  # 앞에서 걸렀어도 부르기 앞에 다시 본다
 
     by_id = {str(row.external_id): row for row in todo}
     ok_ids, refused = send_each(by_id, lambda pid: client.request_return_product_order(
@@ -90,8 +90,8 @@ def request_return(session: Session, client: Any, *, link_id: int, reason: str, 
     _record_requested(session, by_id, ok_ids, failures, code=code, actor_user_id=actor_user_id, stamp=stamp)
     approved: list[str] = []
     if approve and ok_ids:
-        approved = _approve_returns(client, by_id, ok_ids, stamp=stamp, actor_user_id=actor_user_id, link_id=link_id)
-    unapproved = _mark_unapproved(by_id, ok_ids if approve else [], approved, stamp=stamp)
+        approved = approve_returns(client, by_id, ok_ids, stamp=stamp, actor_user_id=actor_user_id, link_id=link_id)
+    unapproved = mark_unapproved(by_id, ok_ids if approve else [], approved, stamp=stamp)
     session.flush()
     _raise_unfinished(failures, unapproved)
     logger.info("[NAVER] 반품 접수 link=%s 성공=%d 실패=%d 승인=%d", link_id, len(ok_ids), len(failures), len(approved))
@@ -100,12 +100,12 @@ def request_return(session: Session, client: Any, *, link_id: int, reason: str, 
 
 def _refuse_unreturnable(session: Session, links: list[ExternalOrderLink], stamp: datetime) -> None:
     """하나도 보내지 않은 집과, 구매확정이 되어 접수할 줄이 남지 않은 집을 막는다."""
-    if not any(_state(row).get("dispatched_at") or _naver_dispatched_at(row) for row in links):
-        _refuse_rows(session, links, "아직 발송처리가 안 된 주문입니다 — 반품이 아니라 취소로 처리해야 합니다.",
+    if not any(triage_of(row).get("dispatched_at") or naver_dispatched_at(row) for row in links):
+        refuse_rows(session, links, "아직 발송처리가 안 된 주문입니다 — 반품이 아니라 취소로 처리해야 합니다.",
                      action="return", stamp=stamp)
     decided = [row for row in links if is_purchase_decided(row)]
     if decided and not any(is_return_pending(row) for row in links):
-        _refuse_rows(session, decided, PURCHASE_DECIDED_BLOCK_TEXT, action="return", stamp=stamp)
+        refuse_rows(session, decided, PURCHASE_DECIDED_BLOCK_TEXT, action="return", stamp=stamp)
 
 
 def _return_household_scope(session: Session, links: list[ExternalOrderLink], *,
@@ -125,7 +125,7 @@ def _return_household_scope(session: Session, links: list[ExternalOrderLink], *,
         return [], {}
     # 교환은 본품과 추가구성상품이 함께 움직여서 한 줄만 교환 중이어도 집 전체를 막는다.
     if household_exchange_in_flight(links):
-        _refuse_rows(session, pending, _EXCHANGE_REFUSAL_TEXT["return"], action="return", stamp=stamp)
+        refuse_rows(session, pending, EXCHANGE_REFUSAL_TEXT["return"], action="return", stamp=stamp)
     todo = [row for row in pending if return_sendable(row)]
     blocked = {str(row.external_id): row for row in pending if row not in todo}
     if not blocked:
@@ -133,8 +133,8 @@ def _return_household_scope(session: Session, links: list[ExternalOrderLink], *,
     reason = ("이미 취소·반품·교환이 걸린 상품주문입니다 — 반품 접수를 보내지 "
               "않았습니다. 판매자센터에서 상태를 확인하세요.")
     failures = dict.fromkeys(blocked, reason)
-    _mark_failures(blocked, failures, action="return", stamp=stamp)
-    _mark_return_failures(blocked, failures, stamp=stamp)
+    mark_failures(blocked, failures, action="return", stamp=stamp)
+    mark_return_failures(blocked, failures, stamp=stamp)
     session.flush()
     if not todo:
         raise FulfillmentError(reason)
@@ -150,13 +150,13 @@ def _return_scope(session: Session, links: list[ExternalOrderLink], *, plan: dic
     Raises:
         FulfillmentError: 교환이 진행 중인 집이거나 보낼 수 없는 줄을 골랐을 때.
     """
-    todo = _plan_rows(links, plan["todo"])
-    blocked = _plan_rows(links, [row["external_id"] for row in plan["blocked"]])
+    todo = plan_rows(links, plan["todo"])
+    blocked = plan_rows(links, [row["external_id"] for row in plan["blocked"]])
     if household_exchange_in_flight(links):
-        _refuse_rows(session, todo + blocked, _EXCHANGE_REFUSAL_TEXT["return"],
+        refuse_rows(session, todo + blocked, EXCHANGE_REFUSAL_TEXT["return"],
                      action="return", stamp=stamp, return_axis=True)
     if blocked:
-        _refuse_rows(session, blocked, plan["message"], action="return", stamp=stamp,
+        refuse_rows(session, blocked, plan["message"], action="return", stamp=stamp,
                      return_axis=True)
     return todo
 
@@ -171,7 +171,7 @@ def _refuse_addon_gap(session: Session, links: list[ExternalOrderLink], todo: li
     if not gap:
         return
     gap_ids = ", ".join(str(row.external_id) for row in gap)
-    _refuse_rows(session, todo,
+    refuse_rows(session, todo,
                  ("함께 반품해야 하는 추가구성상품 "
                   f"{len(gap)}건이 대상에서 빠졌습니다({gap_ids}) — 네이버는 본상품보다 "
                   "그 추가구성상품을 먼저 처리하라고 요구합니다. 반품 접수를 보내지 "
@@ -184,25 +184,25 @@ def _record_requested(session: Session, by_id: dict[str, ExternalOrderLink], ok_
                       stamp: datetime) -> None:
     """접수한 줄에는 접수한 기록을, 못 한 줄에는 까닭을 적는다. 접수되면 앞서 실패한 기록을 지운다."""
     for pid in ok_ids:
-        _write_return_state(by_id[pid], {
+        write_return_state(by_id[pid], {
             "requested_at": stamp.isoformat(), "requested_by": actor_user_id, "reason": code,
             "collect_method": RETURN_COLLECT_METHOD, "failed_at": "", "failed_reason": ""})
-    _mark_return_failures(by_id, failures, stamp=stamp)
-    _mark_failures(by_id, failures, action="return", stamp=stamp)
+    mark_return_failures(by_id, failures, stamp=stamp)
+    mark_failures(by_id, failures, action="return", stamp=stamp)
     session.flush()
 
 
-def _mark_unapproved(by_id: dict[str, ExternalOrderLink], pids: list[str], approved: list[str], *,
+def mark_unapproved(by_id: dict[str, ExternalOrderLink], pids: list[str], approved: list[str], *,
                      stamp: datetime) -> dict[str, str]:
     """승인하려다 못 한 줄의 까닭을 화면이 읽는 실패 칸에도 적고 ``{상품주문번호: 까닭}`` 으로 준다.
 
     접수는 되어 있으므로 반품 칸에는 실패로 적지 않는다. 적으면 사람이 접수를 다시 보낸다.
     """
     failures = {
-        pid: str(_return_state(by_id[pid]).get("approve_skipped_reason") or "승인되지 않았습니다.")[:500]
+        pid: str(return_state(by_id[pid]).get("approve_skipped_reason") or "승인되지 않았습니다.")[:500]
         for pid in pids if pid not in approved
     }
-    _mark_failures(by_id, failures, action="return-approve", stamp=stamp)
+    mark_failures(by_id, failures, action="return-approve", stamp=stamp)
     return failures
 
 
@@ -214,7 +214,7 @@ def _raise_unfinished(failures: dict[str, str], unapproved: dict[str, str]) -> N
         raise FulfillmentError("반품 처리가 완료되지 않았습니다. " + " / ".join(parts))
 
 
-def _approve_returns(client: Any, by_id: dict[str, ExternalOrderLink],
+def approve_returns(client: Any, by_id: dict[str, ExternalOrderLink],
                      pids: list[str], *, stamp: datetime,
                      actor_user_id: Optional[int], link_id: int) -> list[str]:
     """반품을 추가구성상품부터 승인한다. 환불이 확정되므로 지금 상태를 다시 읽고, 못 읽으면 보내지 않는다.
@@ -237,7 +237,7 @@ def _approve_returns(client: Any, by_id: dict[str, ExternalOrderLink],
     except Exception as exc:  # noqa: BLE001 — 까닭이 무엇이든 상태를 모르면 승인하지 않는다
         logger.error("[NAVER] 승인 전 재조회 실패 link=%s: %s", link_id, exc, exc_info=True)
         for pid in pids:
-            _write_return_state(by_id[pid],
+            write_return_state(by_id[pid],
                                 {"approve_skipped_reason": f"상태를 다시 읽지 못했습니다: {exc}"[:500]})
         return []
 
@@ -255,7 +255,7 @@ def _approve_one(client: Any, by_id: dict[str, ExternalOrderLink], pid: str, det
     """한 건을 승인하고 결과를 적는다. 승인되면 그 번호를, 아니면 빈 목록을 준다."""
     held = _approval_hold(detail)
     if held:
-        _write_return_state(by_id[pid], held)
+        write_return_state(by_id[pid], held)
         if "holdback_status" in held:
             logger.warning("[NAVER] 보류 걸린 건이라 승인 안 함 link=%s pid=%s status=%s",
                            link_id, pid, held["holdback_status"])
@@ -267,14 +267,14 @@ def _approve_one(client: Any, by_id: dict[str, ExternalOrderLink], pid: str, det
     try:
         response = client.approve_return_product_order(pid)
     except Exception as exc:  # noqa: BLE001 — 까닭을 사람에게 그대로 보여 주고 다음 건을 보낸다
-        _write_return_state(by_id[pid], {"approve_skipped_reason": f"승인 실패: {exc}"[:500]})
+        write_return_state(by_id[pid], {"approve_skipped_reason": f"승인 실패: {exc}"[:500]})
         logger.error("[NAVER] 반품 승인 실패 link=%s pid=%s: %s", link_id, pid, exc, exc_info=True)
         return []
-    ok, refused = _split_result(response, [pid])
+    ok, refused = split_result(response, [pid])
     if ok:
-        _write_return_state(by_id[pid], done)
+        write_return_state(by_id[pid], done)
     for refused_pid, why in refused.items():
-        _write_return_state(by_id[refused_pid], {"approve_skipped_reason": f"승인 실패: {why}"[:500]})
+        write_return_state(by_id[refused_pid], {"approve_skipped_reason": f"승인 실패: {why}"[:500]})
     return ok
 
 

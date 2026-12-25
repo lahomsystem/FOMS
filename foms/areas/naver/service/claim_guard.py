@@ -10,13 +10,13 @@ from sqlalchemy.orm import Session
 
 from foms.areas.naver.service.claim_phase import blocks_irreversible, extract_claim
 from foms.areas.naver.service.claim_state import cancel_locks_household_state, is_partial_canceled
-from foms.areas.naver.service.link_state import FulfillmentError, _state, _write_state
+from foms.areas.naver.service.link_state import FulfillmentError, triage_of, write_link_state
 from models import ExternalOrderLink
 
 logger = logging.getLogger("foms.services.integrations.naver_commerce.fulfillment")
 
 
-def _claim_guard(session: Session, links: list[ExternalOrderLink], *,
+def claim_guard(session: Session, links: list[ExternalOrderLink], *,
                  action: str, stamp: datetime,
                  scope: Optional[list[ExternalOrderLink]] = None) -> None:
     """취소 · 반품 · 교환이 걸린 상품주문이 있으면 네이버를 부르지 않고 막는다.
@@ -42,7 +42,7 @@ def _claim_guard(session: Session, links: list[ExternalOrderLink], *,
             continue
         reason = (f"취소·반품·교환이 걸린 주문입니다({claim.get('label') or '클레임'}) — "
                   "판매자센터에서 처리하세요.")
-        _mark_failures({str(r.external_id): r for r in targets},
+        mark_failures({str(r.external_id): r for r in targets},
                        {str(r.external_id): reason for r in targets},
                        action=action, stamp=stamp)
         session.flush()
@@ -53,7 +53,7 @@ def _claim_guard(session: Session, links: list[ExternalOrderLink], *,
 HEALTHY_SYNC_STATUSES = ("COLLECTED", "LINKED")
 
 
-def _broken_collection_guard(session: Session, links: list[ExternalOrderLink], *,
+def broken_collection_guard(session: Session, links: list[ExternalOrderLink], *,
                              action: str, stamp: datetime) -> None:
     """수집이 실패했거나 보류된 상품주문이 섞인 집은 네이버를 부르지 않고 막는다.
 
@@ -76,18 +76,18 @@ def _broken_collection_guard(session: Session, links: list[ExternalOrderLink], *
     reason = ("수집이 완료되지 않은 상품주문이 있는 건입니다"
               f"({', '.join(sorted({str(r.sync_status) for r in broken}))}) — "
               "수집을 먼저 정상화하세요.")
-    _mark_failures({str(r.external_id): r for r in links},
+    mark_failures({str(r.external_id): r for r in links},
                    {str(r.external_id): reason for r in links},
                    action=action, stamp=stamp)
     session.flush()
     raise FulfillmentError(reason)
 
 
-def _cancel_guard(session: Session, links: list[ExternalOrderLink], *,
+def cancel_guard(session: Session, links: list[ExternalOrderLink], *,
                   action: str, stamp: datetime) -> list[ExternalOrderLink]:
     """우리가 취소한 상품주문이 있는 집에 발주확인 · 발송처리를 보내도 되는지 가린다.
 
-    우리가 방금 낸 취소는 다음 수집 때까지 네이버 원본에 없어 :func:`_claim_guard` 로는 막지 못한다.
+    우리가 방금 낸 취소는 다음 수집 때까지 네이버 원본에 없어 :func:`claim_guard` 로는 막지 못한다.
     집을 통째로 취소했거나 취소가 실패한 채 남아 있으면 집 전체를 막는다.
 
     Args:
@@ -102,14 +102,14 @@ def _cancel_guard(session: Session, links: list[ExternalOrderLink], *,
     Raises:
         FulfillmentError: 집 전체를 막아야 할 때.
     """
-    locked = [row for row in links if cancel_locks_household_state(_state(row))]
+    locked = [row for row in links if cancel_locks_household_state(triage_of(row))]
     failed = [row for row in links
-              if str(_state(row).get("last_error") or "").strip()
-              and _state(row).get("last_error_action") == "cancel"]
+              if str(triage_of(row).get("last_error") or "").strip()
+              and triage_of(row).get("last_error_action") == "cancel"]
     if not locked and not failed:
         return [row for row in links if is_partial_canceled(row)]
     if locked:
-        canceled = [row for row in links if _state(row).get("canceled_at")]
+        canceled = [row for row in links if triage_of(row).get("canceled_at")]
         reason = ("취소한 주문입니다 — 발주확인·발송처리를 보내지 않습니다"
                   f"(취소된 상품주문 {len(canceled)}건).")
     else:
@@ -117,7 +117,7 @@ def _cancel_guard(session: Session, links: list[ExternalOrderLink], *,
                   "보내지 않습니다. 취소를 먼저 끝내세요.")
     # 취소가 실패했다는 기록은 덮지 않는다. 덮으면 다음에 누를 때 막을 근거가 없어져 발송이 나간다.
     targets = [row for row in links if row not in failed]
-    _mark_failures({str(row.external_id): row for row in targets},
+    mark_failures({str(row.external_id): row for row in targets},
                    {str(row.external_id): reason for row in targets},
                    action=action, stamp=stamp)
     session.flush()
@@ -160,7 +160,7 @@ def _unconfirmed_reason(accepted: Optional[set[str]], nameless: list[str]) -> st
             "— 다시 보내기 전에 판매자센터에서 처리 상태를 확인하세요.")
 
 
-def _split_result(payload: Any, ids: list[str]) -> tuple[list[str], dict[str, str]]:
+def split_result(payload: Any, ids: list[str]) -> tuple[list[str], dict[str, str]]:
     """네이버의 답을 상품주문마다 성공과 실패로 가른다.
 
     네이버는 상태 코드 200 을 주면서 몸에 거절을 담기도 한다. 이를 놓치면 나가지 않은 주문에 보냈다는
@@ -193,7 +193,7 @@ def _split_result(payload: Any, ids: list[str]) -> tuple[list[str], dict[str, st
     return [pid for pid in ids if pid not in failures], failures
 
 
-def _mark_failures(rows: dict[str, ExternalOrderLink], failures: dict[str, str],
+def mark_failures(rows: dict[str, ExternalOrderLink], failures: dict[str, str],
                    *, action: str, stamp: datetime) -> None:
     """실패한 상품주문에 까닭과, 어느 일이 실패했는지를 적는다.
 
@@ -203,5 +203,5 @@ def _mark_failures(rows: dict[str, ExternalOrderLink], failures: dict[str, str],
         row = rows.get(pid)
         if row is None:
             continue
-        _write_state(row, {"last_error": reason, "last_error_at": stamp.isoformat(),
+        write_link_state(row, {"last_error": reason, "last_error_at": stamp.isoformat(),
                            "last_error_action": action})
