@@ -1,2 +1,8 @@
-/** 주문 상세 화면의 시작 파일. 화면을 열 때마다 처음부터 다시 돈다. */
-export {};
+/** 휴대폰 주문 상세 화면의 시작 파일. */
+import { startMobileAttachments } from './mobile/attachments';
+import { startMobileProducts } from './mobile/products';
+import { startMobileQuest } from './mobile/quest';
+
+startMobileAttachments();
+startMobileProducts();
+startMobileQuest();

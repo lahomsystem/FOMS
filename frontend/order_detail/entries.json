@@ -1,3 +1,10 @@
 {
-  "screens": { "order-detail": "main.ts" }
+  "screens": {
+    "order-detail": "main.ts",
+    "order-detail-dashboard": "dashboard-main.ts",
+    "order-detail-entry": "entry-main.ts",
+    "order-detail-calls": "calls-main.ts",
+    "order-detail-timeline": "timeline-main.ts",
+    "order-detail-urgent-call": "urgent-call-main.ts"
+  }
 }

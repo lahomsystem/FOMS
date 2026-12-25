@@ -1,3 +1,3 @@
 {
-  "screens": { "order-new": "main.ts" }
+  "screens": { "order-new": "main.ts", "order-new-resume": "resume-main.ts", "order-new-product-rows": "product-rows-main.ts" }
 }

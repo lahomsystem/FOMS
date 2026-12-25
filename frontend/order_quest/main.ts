@@ -1,2 +1,4 @@
-/** 할 일 승인 화면의 시작 파일. 화면을 열 때마다 처음부터 다시 돈다. */
-export {};
+/** 할 일 승인 단추의 시작 파일. 카드가 있는 화면이면 어디서나 쓰므로 바깥 틀이 한 번만 싣는다. */
+import { startQuestApprove } from './approve/approve';
+
+startQuestApprove();
