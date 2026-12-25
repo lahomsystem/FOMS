@@ -3,18 +3,26 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from typing import Any, Optional
 
-from flask import url_for
-
-from foms.areas.commission.service.closing import STATUS_PAID
+from foms.areas.commission.schemas.numbers import as_int
+from foms.areas.commission.service.closing import STATUS_PAID, closing_payload
 from foms.areas.commission.service.export import DEAL_LABELS
-from foms.areas.commission.service.read_model import BASIS_COMPLETION, STATE_DONE, STATE_FORECAST, STATE_WAIT_COST
-from foms.areas.commission.service.statement_detail import shipping_changed
+from foms.areas.commission.service.read_model import (
+    BASIS_COMPLETION,
+    BASIS_MEASUREMENT,
+    STATE_DONE,
+    STATE_FORECAST,
+    STATE_WAIT_COST,
+)
+from foms.areas.commission.service.statement_detail import order_details, shipping_changed
 from foms.areas.commission.service import calc
 from models import SalesCommissionClosing
 
 RECENT_CLOSINGS = 6
+#: 주문 번호를 받아 주문을 여는 주소를 준다. 주소는 routes 가 만든다.
+OrderLink = Callable[[int], str]
 _MONTH_RE = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
 _DATE_RE = re.compile(r"(\d{4})[-./](\d{1,2})[-./](\d{1,2})")
 
@@ -81,7 +89,8 @@ def _formula(row: dict[str, Any]) -> str:
 _CHANGED_NOTE = "마감 뒤 품목이 바뀌었어요. 바뀐 몫은 다음 달 조정 줄에 들어가요."
 
 
-def _detail_view(order_id: Any, detail: Optional[dict[str, Any]], *, changed: bool = False) -> Optional[dict[str, Any]]:
+def _detail_view(order_id: Any, detail: Optional[dict[str, Any]], order_link: OrderLink,
+                 *, changed: bool = False) -> Optional[dict[str, Any]]:
     """펼친 칸 세부내역 글(D31) — 품목 · 추가 금액 · 할인 · 출고가 · 확정 도면 · 주문 열기. 볼 수 없으면 None."""
     if not detail:
         return None
@@ -99,11 +108,11 @@ def _detail_view(order_id: Any, detail: Optional[dict[str, Any]], *, changed: bo
         "shipping_label": "지금 출고가" if changed else "출고가",
         "changed_note": _CHANGED_NOTE if changed else "",
         "drawings": detail["drawings"],
-        "order_url": url_for("order_edit.edit_order", order_id=int(order_id)),
+        "order_url": order_link(int(order_id)),
     }
 
 
-def _row_view(row: dict[str, Any], basis: str, detail: Optional[dict[str, Any]] = None) -> dict[str, Any]:
+def _row_view(row: dict[str, Any], basis: str, detail: Optional[dict[str, Any]], order_link: OrderLink) -> dict[str, Any]:
     date_text = row["construction_date"] if basis == BASIS_COMPLETION else row["measurement_date"]
     return {
         "customer_name": row["customer_name"],
@@ -113,7 +122,7 @@ def _row_view(row: dict[str, Any], basis: str, detail: Optional[dict[str, Any]] 
         "is_done": row["state"] == STATE_DONE,
         "formula": _formula(row),
         "deductions": [{"reason": d["reason"] or "사유 없음", "amount": _won(d["amount"])} for d in row["deductions"]],
-        "detail": _detail_view(row["order_id"], detail),
+        "detail": _detail_view(row["order_id"], detail, order_link),
     }
 
 
@@ -132,7 +141,7 @@ def _month_word(month: Optional[str]) -> str:
     return f"{int(month[5:7])}월" if month and _MONTH_RE.match(month) else ""
 
 
-def _line_view(line: dict[str, Any], detail: Optional[dict[str, Any]] = None) -> dict[str, Any]:
+def _line_view(line: dict[str, Any], detail: Optional[dict[str, Any]], order_link: OrderLink) -> dict[str, Any]:
     """마감 스냅샷 줄 하나 → 화면 줄(마감 때 굳힌 값 그대로, 다시 계산하지 않는다).
 
     조정 줄(``ADJUST`` — 지난 마감 뒤 차감 · 시공비 · 품목이 바뀌어 생긴 차액)은 금액에 + · − 를 붙인다.
@@ -149,7 +158,7 @@ def _line_view(line: dict[str, Any], detail: Optional[dict[str, Any]] = None) ->
         "is_done": True,
         "formula": f"지난 마감 뒤 바뀐 몫 {_signed_won(line.get('commission'))}원" if adjust else _formula(line),
         "deductions": [],
-        "detail": _detail_view(line.get("order_id"), detail,
+        "detail": _detail_view(line.get("order_id"), detail, order_link,
                                changed=shipping_changed(detail, line.get("shipping_price"))),
     }
 
@@ -162,3 +171,52 @@ def _recent_view(rows: list[SalesCommissionClosing], link) -> list[dict[str, str
         "status": "지급 완료" if row.status == STATUS_PAID else "마감",
         "url": link(month=row.month, basis=BASIS_COMPLETION),
     } for row in rows[:RECENT_CLOSINGS]]
+
+
+def month_heading(month: str, basis: str, last_month: str) -> str:
+    """화면 맨 위 큰 글."""
+    month_no = int(month[5:7])
+    if basis == BASIS_MEASUREMENT:
+        return f"{month_no}월 실측분 — 마감 전 줄은 예상이에요"
+    if month == last_month:
+        return "이번 10일 받을 돈"
+    return f"{month_no}월 시공 완료분"
+
+
+def closed_month_view(db, viewer: Any, closed: SalesCommissionClosing, heading: str,
+                      order_link: OrderLink) -> dict[str, Any]:
+    """마감한 달 — 굳힌 사본만 보인다(회계팀이 내려받는 파일과 같은 숫자)."""
+    snap = closing_payload(closed)
+    total = int(snap["gross"])
+    lines = [line for line in snap["lines"] if isinstance(line, dict)]
+    details = order_details(db, viewer, [line.get("order_id") for line in lines])
+    return {
+        "heading": f"{heading} · 확정",
+        "total_text": f"{_won(total)}원",
+        "tax_line": _tax_line(total, snap["tax_type"], net=int(snap["net"])),
+        "paid_text": f"지급 완료 {_short_date(snap['paid_at'])}" if snap["status"] == STATUS_PAID else "",
+        "pending_note": "",
+        "rows": [_line_view(line, details.get(as_int(line.get("order_id")) or 0), order_link) for line in lines],
+    }
+
+
+def open_month_view(db, viewer: Any, data: dict[str, Any], heading: str, latest_closed: Optional[str],
+                    order_link: OrderLink) -> dict[str, Any]:
+    """마감 전 달 — 지금 주문으로 셈한 줄(:func:`commission_rows` 의 답)을 보인다."""
+    rows, month, basis = data["rows"], data["summary"]["month"], data["summary"]["basis"]
+    if basis == BASIS_MEASUREMENT:
+        total = sum(int(r["commission"]) for r in rows
+                    if r["commission"] is not None and r["state"] in (STATE_DONE, STATE_FORECAST))
+    else:
+        total = int(data["summary"]["total_commission"])
+    # 이 달보다 늦은 마감이 있으면 이 달 몫은 이미 그 마감에 들어갔다. "마감 전" 이 아니다.
+    unclosed = basis == BASIS_COMPLETION and (latest_closed is None or latest_closed < month)
+    details = order_details(db, viewer, [r["order_id"] for r in rows])
+    return {
+        "heading": heading,
+        "total_text": f"{_won(total)}원",
+        "tax_line": _tax_line(total, data["freelancer"]["tax_type"]),
+        "paid_text": "",
+        "pending_note": "아직 마감 전이라 바뀔 수 있어요." if unclosed else "",
+        "rows": [_row_view(r, basis, details.get(int(r["order_id"])), order_link) for r in rows],
+    }

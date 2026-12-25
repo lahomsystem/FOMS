@@ -21,6 +21,7 @@ from foms.areas.commission.service.closing import (
     preview_closing,
 )
 from foms.areas.commission.service.export import build_closing_csv, export_filename
+from foms.areas.commission.service.input_save import save_input
 from foms.areas.commission.service.read_model import (
     BASES,
     BASIS_COMPLETION,
@@ -40,8 +41,9 @@ NOTE_MAX = 500
 BP_MAX = 10000
 INSTALL_COST_MAX = 10 ** 12  # BIGINT 안 · 화면 실수(0 몇 개 더) 막기
 _MONTH_RE = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
-_INPUT_FIELDS = ("install_cost", "rate_override_bp", "note")
 _STALE = "그사이 다른 사람이 고쳤어요. 다시 불러와 주세요."
+_PICK_FREELANCER = "프리랜서를 골라 주세요."
+_MONTH_SHAPE = "달은 2026-11 처럼 연도-월로 적어 주세요."
 _SAVE_FAILED = "저장하지 못했어요. 잠시 뒤 다시 해 주세요."
 
 
@@ -71,6 +73,12 @@ def _last_month() -> str:
     return f"{year:04d}-{month:02d}"
 
 
+def _asked_user() -> str:
+    """주소에 적힌 프리랜서 번호 글자. 숫자가 아니면 빈 글."""
+    raw = (request.args.get("user_id") or "").strip()
+    return raw if raw.isdigit() else ""
+
+
 def api_list_freelancers():
     """탭의 프리랜서 고르기 — 켜진 프리랜서만, 맞출 이름 순."""
     _actor, denied = _accounting_user()
@@ -89,13 +97,13 @@ def api_list_rows():
     _actor, denied = _accounting_user()
     if denied:
         return denied
-    raw_user = (request.args.get("user_id") or "").strip()
+    raw_user = _asked_user()
     month = (request.args.get("month") or "").strip() or _last_month()
     basis = (request.args.get("basis") or "").strip() or BASIS_COMPLETION
-    if not raw_user.isdigit():
-        return _fail(400, "프리랜서를 골라 주세요.")
+    if not raw_user:
+        return _fail(400, _PICK_FREELANCER)
     if not _MONTH_RE.match(month):
-        return _fail(400, "달은 2026-11 처럼 연도-월로 적어 주세요.")
+        return _fail(400, _MONTH_SHAPE)
     if basis not in BASES:
         return _fail(400, "기준은 시공 완료 또는 실측일 중에서 골라 주세요.")
     user_id = int(raw_user)
@@ -189,29 +197,10 @@ def api_save_input(order_id: int):
         db.rollback()
         return _fail(404, "주문을 찾을 수 없어요.")
     try:
-        row = (db.query(SalesCommissionInput).filter(SalesCommissionInput.order_id == order_id)
-               .with_for_update().first())
-        current = int(row.version or 1) if row is not None else 0
-        if expected != current:
+        after = save_input(db, order_id, cleaned, expected_version=expected, actor_id=actor_id)
+        if after is None:
             db.rollback()
             return _fail(409, _STALE, _current_payload(db, order_id))
-        before = input_payload(order_id, row)
-        if row is None:
-            row = SalesCommissionInput(order_id=order_id, version=1)
-            db.add(row)
-        else:
-            row.version = current + 1
-        for field, value in cleaned.items():
-            setattr(row, field, value)
-        row.updated_by_user_id = actor_id
-        db.flush()
-        after = input_payload(order_id, row)
-        changed = {f: {"before": before[f], "after": after[f]} for f in _INPUT_FIELDS if before[f] != after[f]}
-        db.add(SecurityLog(
-            user_id=actor_id, action="SALES_COMMISSION_INPUT_SAVED", target_type="order", target_id=order_id,
-            message=f"영업 수수료 입력 저장: 주문 {order_id}",
-            detail={"order_id": order_id, "version": after["version"], "changed": changed},
-        ))
         db.commit()
     except IntegrityError:  # 같은 주문 첫 저장이 동시에 두 번 — 나중 것은 낡은 화면이다
         db.rollback()
@@ -233,9 +222,9 @@ def api_list_closings():
     _actor, denied = _accounting_user()
     if denied:
         return denied
-    raw_user = (request.args.get("user_id") or "").strip()
-    if not raw_user.isdigit():
-        return _fail(400, "프리랜서를 골라 주세요.")
+    raw_user = _asked_user()
+    if not raw_user:
+        return _fail(400, _PICK_FREELANCER)
     db = get_db()
     data = list_closings(db, int(raw_user))
     db.rollback()
@@ -247,10 +236,10 @@ def api_preview_closing():
     _actor, denied = _accounting_user()
     if denied:
         return denied
-    raw_user = (request.args.get("user_id") or "").strip()
+    raw_user = _asked_user()
     month = (request.args.get("month") or "").strip() or _last_month()
-    if not raw_user.isdigit():
-        return _fail(400, "프리랜서를 골라 주세요.")
+    if not raw_user:
+        return _fail(400, _PICK_FREELANCER)
     db = get_db()
     try:
         data = preview_closing(db, int(raw_user), month)
@@ -339,12 +328,12 @@ def api_export_csv():
     actor, denied = _accounting_user()
     if denied:
         return denied
-    raw_user = (request.args.get("user_id") or "").strip()
+    raw_user = _asked_user()
     month = (request.args.get("month") or "").strip()
-    if not raw_user.isdigit():
-        return _fail(400, "프리랜서를 골라 주세요.")
+    if not raw_user:
+        return _fail(400, _PICK_FREELANCER)
     if not _MONTH_RE.match(month):
-        return _fail(400, "달은 2026-11 처럼 연도-월로 적어 주세요.")
+        return _fail(400, _MONTH_SHAPE)
     user_id = int(raw_user)
     db = get_db()
     closing = closing_for_month(db, user_id, month)

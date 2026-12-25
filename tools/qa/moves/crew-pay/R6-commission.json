@@ -130,7 +130,6 @@
         "foms/api/sales_commission.py:BP_MAX",
         "foms/api/sales_commission.py:INSTALL_COST_MAX",
         "foms/api/sales_commission.py:_MONTH_RE",
-        "foms/api/sales_commission.py:_INPUT_FIELDS",
         "foms/api/sales_commission.py:_STALE",
         "foms/api/sales_commission.py:_SAVE_FAILED",
         "foms/api/sales_commission.py:_ok",
@@ -196,6 +195,12 @@
       "about": "저장된 값을 정수로 읽는다.",
       "from": [
         "foms/services/sales_commission/calc.py:_as_int as as_int"
+      ]
+    },
+    "foms/areas/commission/service/input_save.py": {
+      "about": "시공비 · 회계팀이 정한 요율 · 메모를 저장한다.",
+      "from": [
+        "foms/api/sales_commission.py:_INPUT_FIELDS"
       ]
     }
   },

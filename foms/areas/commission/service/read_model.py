@@ -235,6 +235,63 @@ def _summary(rows: list[dict[str, Any]], month: str, basis: str) -> dict[str, An
     return {"month": month, "basis": basis, "total_commission": total, "counts": counts, "row_count": len(rows)}
 
 
+def _orders_to_look_at(db, cfg: FreelancerConfig, month: str, basis: str) -> tuple[list[Any], set[int]]:
+    """그 달 몫일 수 있는 주문과 그 가운데 네이버 주문 번호. 이미 마감한 주문은 뺀다."""
+    criteria = _scope_filters() + _window_filters(month, basis, cfg.start_month)
+    closed = closed_order_ids(db) if basis == BASIS_COMPLETION else set()  # 누구의 마감이든 한 번 든 주문은 뺀다
+    if closed:
+        criteria = criteria + (Order.id.notin_(sorted(closed)),)
+    orders = fetch_settlement_rows(db, _ORDER_COLUMNS, criteria, COMMISSION_SD_SPEC)
+    return orders, (_naver_ids(db, criteria) if orders else set())
+
+
+def _belongs_to_month(order: Any, fields: dict[str, Any], start_month: str, month: str, basis: str) -> bool:
+    """그 주문이 이 달에 셈할 것인가. 시공 완료 기준은 이 달까지, 실측일 기준은 이 달만."""
+    if not calc.is_eligible(fields["measurement_date"], order.received_date, order.created_at, start_month):
+        return False
+    if basis == BASIS_COMPLETION:
+        done_month = calc.completion_month(order.erp_stage_code, fields["construction_date"])
+        return done_month is not None and done_month <= month
+    return calc.measurement_month(fields["measurement_date"], order.received_date, order.created_at) == month
+
+
+def _pick_owned(orders: list[Any], naver: set[int], *, cfg: FreelancerConfig, match_map: dict[str, int],
+                month: str, basis: str) -> tuple[list[tuple[Any, dict, dict, str]], list[dict[str, Any]]]:
+    """본인 주문과, 주인은 없는데 이름이 비슷한 주문을 가른다."""
+    owned: list[tuple[Any, dict, dict, str]] = []
+    near_misses: list[dict[str, Any]] = []
+    for order in orders:
+        sd = _ensure_dict(order.structured_data)
+        fields = calc.extract_order_fields(sd)
+        if not _belongs_to_month(order, fields, cfg.start_month, month, basis):
+            continue
+        owner, deal_type = calc.resolve_owner(fields["orderer_name"], fields["manager_name"],
+                                              is_naver=int(order.id) in naver, match_map=match_map)
+        if owner == cfg.user_id:
+            owned.append((order, sd, fields, deal_type))
+        elif owner is None and len(near_misses) < NEAR_MISS_LIMIT:
+            seen = _near_miss_name(cfg.match_name, fields)
+            if seen is not None:
+                near_misses.append({"order_id": int(order.id), "customer_name": _customer_name(sd, order),
+                                    "name_seen": seen})
+    near_misses.sort(key=lambda item: item["order_id"])
+    return owned, near_misses
+
+
+def _owned_rows(db, owned: list[tuple[Any, dict, dict, str]], cfg: FreelancerConfig, basis: str) -> list[dict[str, Any]]:
+    """본인 주문에 시공비 입력과 본인 수정 기록을 붙여 시공일 순으로 세운다."""
+    owned_ids = [int(order.id) for order, *_rest in owned]
+    inputs = _inputs(db, owned_ids)
+    edits = _self_edits(db, owned_ids, cfg.user_id)
+    rows = [
+        _build_row(order, sd, fields, cfg=cfg, deal_type=deal_type, basis=basis,
+                   input_row=inputs.get(int(order.id)), self_edits=edits.get(int(order.id), []))
+        for order, sd, fields, deal_type in owned
+    ]
+    rows.sort(key=_sort_key)
+    return rows
+
+
 def commission_rows(db, user_id: int, month: str, basis: str = BASIS_COMPLETION) -> dict[str, Any]:
     """프리랜서 한 명 · 달 하나의 수수료 줄.
 
@@ -260,46 +317,9 @@ def commission_rows(db, user_id: int, month: str, basis: str = BASIS_COMPLETION)
         raise ValueError("freelancer")
     match_map = {c.match_name: uid for uid, c in configs.items() if c.match_name}
 
-    criteria = _scope_filters() + _window_filters(month, basis, cfg.start_month)
-    closed = closed_order_ids(db) if basis == BASIS_COMPLETION else set()  # 모든 프리랜서의 마감(J9)
-    if closed:
-        criteria = criteria + (Order.id.notin_(sorted(closed)),)
-    orders = fetch_settlement_rows(db, _ORDER_COLUMNS, criteria, COMMISSION_SD_SPEC)
-    naver = _naver_ids(db, criteria) if orders else set()
-
-    owned: list[tuple[Any, dict, dict, str]] = []
-    near_misses: list[dict[str, Any]] = []
-    for order in orders:
-        sd = _ensure_dict(order.structured_data)
-        fields = calc.extract_order_fields(sd)
-        if not calc.is_eligible(fields["measurement_date"], order.received_date, order.created_at, cfg.start_month):
-            continue
-        if basis == BASIS_COMPLETION:
-            done_month = calc.completion_month(order.erp_stage_code, fields["construction_date"])
-            if done_month is None or done_month > month:
-                continue
-        elif calc.measurement_month(fields["measurement_date"], order.received_date, order.created_at) != month:
-            continue
-        owner, deal_type = calc.resolve_owner(fields["orderer_name"], fields["manager_name"],
-                                              is_naver=int(order.id) in naver, match_map=match_map)
-        if owner == cfg.user_id:
-            owned.append((order, sd, fields, deal_type))
-        elif owner is None and len(near_misses) < NEAR_MISS_LIMIT:
-            seen = _near_miss_name(cfg.match_name, fields)
-            if seen is not None:
-                near_misses.append({"order_id": int(order.id), "customer_name": _customer_name(sd, order),
-                                    "name_seen": seen})
-
-    owned_ids = [int(order.id) for order, *_rest in owned]
-    inputs = _inputs(db, owned_ids)
-    edits = _self_edits(db, owned_ids, cfg.user_id)
-    rows = [
-        _build_row(order, sd, fields, cfg=cfg, deal_type=deal_type, basis=basis,
-                   input_row=inputs.get(int(order.id)), self_edits=edits.get(int(order.id), []))
-        for order, sd, fields, deal_type in owned
-    ]
-    rows.sort(key=_sort_key)
-    near_misses.sort(key=lambda item: item["order_id"])
+    orders, naver = _orders_to_look_at(db, cfg, month, basis)
+    owned, near_misses = _pick_owned(orders, naver, cfg=cfg, match_map=match_map, month=month, basis=basis)
+    rows = _owned_rows(db, owned, cfg, basis)
     return {
         "freelancer": {"user_id": cfg.user_id, "match_name": cfg.match_name, "start_month": cfg.start_month,
                        "tax_type": cfg.tax_type},

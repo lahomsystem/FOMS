@@ -6,28 +6,21 @@ from typing import Any, Optional
 
 from flask import abort, g, render_template, request, url_for
 
-from foms.areas.commission.schemas.numbers import as_int
 from foms.areas.commission.queries.closings import recent_closings
-from foms.areas.commission.service.closing import STATUS_PAID, closing_payload
 from foms.areas.commission.service.my_page import (
     _MONTH_RE,
-    _line_view,
     _recent_view,
-    _row_view,
     _shift_month,
-    _short_date,
-    _tax_line,
-    _won,
+    closed_month_view,
+    month_heading,
+    open_month_view,
 )
 from foms.areas.commission.service.read_model import (
     BASES,
     BASIS_COMPLETION,
     BASIS_MEASUREMENT,
-    STATE_DONE,
-    STATE_FORECAST,
     commission_rows,
 )
-from foms.areas.commission.service.statement_detail import order_details
 from foms.core.auth import login_required
 from foms.core.db import get_db
 from foms.services.datetime_kst import get_today_kst
@@ -74,74 +67,43 @@ def _month_for_order(db, order_id: Optional[int], viewer: Any = None) -> Optiona
     return (measured, BASIS_MEASUREMENT) if measured else None
 
 
+def _asked_month(db, viewer: Any, last_month: str) -> tuple[str, str]:
+    """볼 달과 기준. 차감 알림에서 왔으면 그 주문이 든 달을 연다."""
+    month = request.args.get("month", "")
+    basis = request.args.get("basis", "")
+    order_month = _month_for_order(db, request.args.get("order", type=int), viewer) if not month else None
+    if order_month:
+        month, basis = order_month
+    return month if _MONTH_RE.match(month) else last_month, basis if basis in BASES else BASIS_COMPLETION
+
+
+def _order_link(order_id: int) -> str:
+    return url_for("order_edit.edit_order", order_id=order_id)
+
+
 @login_required
 def my_commission():
     """프리랜서 한 명 · 달 하나의 수수료(기본: 지난달 · 시공 완료 기준)."""
     db = get_db()
-    target_id, on_behalf = _target_user_id(db, getattr(g, "current_user", None))
+    viewer = getattr(g, "current_user", None)
+    target_id, on_behalf = _target_user_id(db, viewer)
     this_month = get_today_kst().strftime("%Y-%m")
     last_month = _shift_month(this_month, -1)
-    month = request.args.get("month", "")
-    basis = request.args.get("basis", "")
-    order_month = (_month_for_order(db, request.args.get("order", type=int), getattr(g, "current_user", None))
-                   if not month else None)
-    if order_month:  # 차감 알림에서 왔다 — 그 주문이 든 달을 연다(D17 · T8 스테이징 지적)
-        month, basis = order_month
-    month = month if _MONTH_RE.match(month) else last_month
-    basis = basis if basis in BASES else BASIS_COMPLETION
-
-    closings = recent_closings(db, target_id)
-    closed = next((c for c in closings if c.month == month), None) if basis == BASIS_COMPLETION else None
-    latest = closings[0].month if closings else None
-
-    month_no = int(month[5:7])
-    if basis == BASIS_MEASUREMENT:
-        heading = f"{month_no}월 실측분 — 마감 전 줄은 예상이에요"
-    elif month == last_month:
-        heading = "이번 10일 받을 돈"
-    else:
-        heading = f"{month_no}월 시공 완료분"
-
+    month, basis = _asked_month(db, viewer, last_month)
     extra = {"user_id": target_id} if on_behalf else {}
 
     def link(**args: str) -> str:
         return url_for("sales_commission_web.my_commission", **{"month": month, "basis": basis, **args, **extra})
 
-    if closed is not None:  # 마감한 달 — 굳힌 스냅샷만 보인다(회계팀 내려받기 파일과 같은 숫자)
-        snap = closing_payload(closed)
-        total = int(snap["gross"])
-        view = {
-            "heading": f"{heading} · 확정",
-            "total_text": f"{_won(total)}원",
-            "tax_line": _tax_line(total, snap["tax_type"], net=int(snap["net"])),
-            "paid_text": f"지급 완료 {_short_date(snap['paid_at'])}" if snap["status"] == STATUS_PAID else "",
-            "pending_note": "",
-            "rows": [],
-        }
-        lines = [line for line in snap["lines"] if isinstance(line, dict)]
-        details = order_details(db, getattr(g, "current_user", None), [line.get("order_id") for line in lines])
-        view["rows"] = [_line_view(line, details.get(as_int(line.get("order_id")) or 0)) for line in lines]
+    closings = recent_closings(db, target_id)
+    closed = next((c for c in closings if c.month == month), None) if basis == BASIS_COMPLETION else None
+    heading = month_heading(month, basis, last_month)
+    if closed is not None:
+        view = closed_month_view(db, viewer, closed, heading, _order_link)
         name = active_freelancers(db)[target_id].match_name if on_behalf else ""
     else:
         data = commission_rows(db, target_id, month, basis)
-        rows = data["rows"]
-        if basis == BASIS_MEASUREMENT:
-            total = sum(int(r["commission"]) for r in rows
-                        if r["commission"] is not None and r["state"] in (STATE_DONE, STATE_FORECAST))
-        else:
-            total = int(data["summary"]["total_commission"])
-        # 이 달보다 늦은 마감이 있으면 이 달 몫은 이미 그 마감에 들어갔다 — "마감 전" 이 아니다.
-        unclosed = basis == BASIS_COMPLETION and (latest is None or latest < month)
-        view = {
-            "heading": heading,
-            "total_text": f"{_won(total)}원",
-            "tax_line": _tax_line(total, data["freelancer"]["tax_type"]),
-            "paid_text": "",
-            "pending_note": "아직 마감 전이라 바뀔 수 있어요." if unclosed else "",
-            "rows": [],
-        }
-        details = order_details(db, getattr(g, "current_user", None), [r["order_id"] for r in rows])
-        view["rows"] = [_row_view(r, basis, details.get(int(r["order_id"]))) for r in rows]
+        view = open_month_view(db, viewer, data, heading, closings[0].month if closings else None, _order_link)
         name = data["freelancer"]["match_name"] if on_behalf else ""
 
     next_month = _shift_month(month, 1)
@@ -149,9 +111,9 @@ def my_commission():
         "sales_commission/my_commission.html",
         **view,
         viewing_name=name,
-        month_label=f"{month[:4]}년 {month_no}월",
+        month_label=f"{month[:4]}년 {int(month[5:7])}월",
         prev_url=link(month=_shift_month(month, -1)),
-        # 마감 뒤 넘어간 줄(시공비 기다림)은 다음 달 화면에 나오므로 이번 달 다음 달까지 갈 수 있게 둔다(T11).
+        # 시공비를 기다리다 다음 달로 넘어간 줄도 볼 수 있게 이번 달의 다음 달까지 열어 둔다.
         next_url=link(month=next_month) if next_month <= _shift_month(this_month, 1) else "",
         basis_links=[
             {"label": "시공 완료 기준", "url": link(basis=BASIS_COMPLETION), "active": basis == BASIS_COMPLETION},
