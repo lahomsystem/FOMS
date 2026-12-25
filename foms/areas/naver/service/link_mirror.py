@@ -10,7 +10,7 @@ from foms.areas.naver.service.claim_phase import extract_claim
 
 logger = logging.getLogger(__name__)
 
-#: 사본 컬럼 이름과 상한. 상한은 원본 규격이 아니라 **우리가 자르는 길이**다 — 채널이 더 긴
+#: 사본 컬럼 이름과 상한. 상한은 원본 규격이 아니라 우리가 자르는 길이다 — 채널이 더 긴
 #: 코드를 보내도 사본이 수집을 깨지 않게 한다(마이그레이션 ``nvmirror_00`` 와 같은 값).
 MIRROR_MAX_LENGTHS = {
     "product_order_status": 30,
@@ -58,7 +58,7 @@ def claim_mirror_values(detail: Any) -> dict[str, Optional[Any]]:
     status = _text(product.get("productOrderStatus")) or _text(detail.get("productOrderStatus"))
     values["product_order_status"] = status[:MIRROR_MAX_LENGTHS["product_order_status"]]
 
-    # 금액은 **중첩 `productOrder` 안만** 본다. `ghost_orders._fold_link` 가 그렇게 읽으므로,
+    # 금액은 중첩 `productOrder` 안만 본다. `ghost_orders._fold_link` 가 그렇게 읽으므로,
     # 여기서 평평한 최상위까지 폴백하면 평평한 응답에서 사본이 스냅샷보다 큰 합계를 낸다
     # (계약 테스트가 이 차이를 잡았다 — 사본은 동치가 먼저다).
     nested = detail.get("productOrder")
@@ -82,12 +82,12 @@ def claim_mirror_values(detail: Any) -> dict[str, Optional[Any]]:
 
 
 def apply_claim_mirror(link: Any, detail: Any) -> dict[str, Optional[Any]]:
-    """링크 객체에 사본 값을 **제자리로** 얹는다(수집·클레임 스윕이 함께 쓴다).
+    """링크 객체에 사본 값을 제자리로 얹는다(수집·클레임 스윕이 함께 쓴다).
 
     발주확인(``fulfillment``)은 부르지 않는다 — 그 경로는 ``placeOrderStatus`` 만 바꾸고
     클레임 축·금액·``productOrderStatus`` 는 건드리지 않는다.
 
-    값을 못 뽑아도 기존 사본을 **지우지 않는다** — 옛 사본이 빈 값보다 정확하다
+    값을 못 뽑아도 기존 사본을 지우지 않는다 — 옛 사본이 빈 값보다 정확하다
     (``claim_watch`` 의 ``group_key`` 갱신과 같은 규율).
 
     Args:
@@ -112,10 +112,10 @@ def apply_claim_mirror(link: Any, detail: Any) -> dict[str, Optional[Any]]:
 
 def snapshot_from_mirror(*, claim_status: Any, claim_type: Any,
                          payment_amount: Any) -> dict[str, Any]:
-    """사본 값으로 **판정용 최소 스냅샷**을 만든다 — 술어를 두 벌로 만들지 않으려고.
+    """사본 값으로 판정용 최소 스냅샷을 만든다 — 술어를 두 벌로 만들지 않으려고.
 
     사본을 읽는 쪽이 `if 사본: ... else: 스냅샷 ...` 처럼 판정을 따로 쓰면 그 순간 술어가
-    두 벌이 된다(R-7 이 그 사고였다). 대신 사본을 **같은 모양의 문서**로 되돌려 기존 판정
+    두 벌이 되어 어긋난다. 대신 사본을 같은 모양의 문서로 되돌려 기존 판정
     함수(:func:`mapping.extract_claim`·``ghost_orders._fold_link``)에 그대로 넣는다.
 
     되돌릴 수 있는 이유: ``claim_status``·``claim_type`` 자체가 :func:`mapping.extract_claim`

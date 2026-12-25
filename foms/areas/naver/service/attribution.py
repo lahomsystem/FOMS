@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
-#: 본품과 추가옵션의 사양이 갈리는 축. **부분문자열 함정** 때문에 긴 값을 먼저 검사한다
+#: 본품과 추가옵션의 사양이 갈리는 축. 부분문자열 함정 때문에 긴 값을 먼저 검사한다
 #: ('몰딩' 은 '무몰딩' 안에도 있다).
 SPEC_AXES = (
     ("몰딩", ("무몰딩", "몰딩")),
@@ -37,7 +37,7 @@ def _axis_value(text: str) -> dict[str, str]:
 
 
 def axis_values(product_name: str, option_text: str) -> dict[str, str]:
-    """사양 축 값 — **옵션 원문 우선**, 그 축이 옵션에 없을 때만 상품명으로 보완.
+    """사양 축 값 — 옵션 원문 우선, 그 축이 옵션에 없을 때만 상품명으로 보완.
 
     Args:
         product_name: 상품명(라인 이름이라 실제 선택과 다를 수 있다).
@@ -61,7 +61,7 @@ def _is_interleaved(is_main: list[bool]) -> bool:
 
 def _spec_owner(addon_axes: dict[str, str],
                 main_axes: list[tuple[int, dict[str, str]]]) -> tuple[Optional[int], str]:
-    """사양 축이 **정확히 한 본품과만** 맞으면 그 본품, 아니면 미정."""
+    """사양 축이 정확히 한 본품과만 맞으면 그 본품, 아니면 미정."""
     if not addon_axes:
         return (None, REASON_UNRESOLVED)
     hits: list[tuple[int, list[str]]] = []

@@ -6,7 +6,7 @@ from typing import Any
 
 from foms.areas.naver.service.attribution import attribute_addons
 from foms.areas.naver.service.claim_phase import extract_claim
-from foms.areas.naver.service.constants import ADDON_PRODUCT_CLASS, DEFAULT_ORDERER_NAME, SOURCE_MARKER
+from foms.areas.naver.service.constants import ADDON_PRODUCT_CLASS, SOURCE_MARKER, default_orderer_name
 from foms.areas.naver.service.detail import (
     NaverMappingError,
     REQUIRED_FIELDS,
@@ -21,149 +21,154 @@ from foms.areas.naver.service.detail import (
 )
 
 
+def _coupon_row(coupon: dict) -> dict:
+    """쿠폰 한 장. 네이버와 우리가 나눠 내는 비율을 모르면 우리 부담액도 비워 둔다."""
+    discount = _int(coupon.get("couponDiscountAmount"))
+    # 네이버가 내는 비율(%). 100 이면 정산액이 그대로고 0 이면 우리 정산액이 깎인다.
+    raw_ratio = coupon.get("naverBurdenRatio")
+    ratio = _int(raw_ratio) if raw_ratio is not None else None
+    seller_burden = None
+    if ratio is not None:
+        seller_burden = int(round(discount * (100 - ratio) / 100))
+    return {
+        "class_code": _text(coupon.get("couponClassCode")),
+        "discount_amount": discount,
+        # 같은 쿠폰이 상품주문마다 되풀이될 때 한 장인지 여러 장인지 가리는 값이다.
+        "publish_number": _text(coupon.get("couponPublishNumber")),
+        "naver_burden_ratio": ratio,
+        "seller_burden_amount": seller_burden,
+    }
+
+
+def _card_promotion(promotion: Any) -> dict | None:
+    """카드사가 부담하는 할인. 상품 금액은 깎이지 않는다."""
+    if not isinstance(promotion, dict):
+        return None
+    return {
+        "name": _text(promotion.get("promotionName")),
+        "card_company": _text(promotion.get("cardCompanyName")),
+        "apply_amount": _int(promotion.get("promotionApplyAmount")),
+    }
+
+
 def build_payment_info(detail: dict) -> dict:
-    """결제·금액 상세. 지금까지 ``totalPaymentAmount`` 하나만 쓰고 나머지를 버렸다.
+    """결제와 금액의 자세한 값을 뽑는다.
 
     Args:
         detail: 상품주문 상세 1건.
 
     Returns:
-        결제 시각·수단·단가·할인·쿠폰·정산예정액 dict(없으면 빈 값/0).
+        결제 시각 · 수단 · 단가 · 할인 · 쿠폰 · 정산 예정액(없으면 빈 값이나 0).
     """
     order, product_order, _shipping = unwrap_detail(detail)
     coupons = product_order.get("appliedCoupons")
-    coupon_rows = []
-    if isinstance(coupons, list):
-        for coupon in coupons:
-            if not isinstance(coupon, dict):
-                continue
-            discount = _int(coupon.get("couponDiscountAmount"))
-            # 네이버 부담 비율(%). **이 값이 실무의 핵심**이다 — 같은 "쿠폰 1만원"이라도
-            # 100 이면 네이버가 물고(정산액 그대로), 0 이면 우리가 문다(정산액이 깎인다).
-            # 스테이징 실데이터에서 두 종류가 실제로 섞여 온다(NMP_PRD_DCNT=100 ·
-            # NMP_PRD_DUP_DCNT=0). 값이 없으면 **모른다**로 두고 부담액을 만들지 않는다.
-            raw_ratio = coupon.get("naverBurdenRatio")
-            ratio = _int(raw_ratio) if raw_ratio is not None else None
-            seller_burden = None
-            if ratio is not None:
-                seller_burden = int(round(discount * (100 - ratio) / 100))
-            coupon_rows.append({
-                "class_code": _text(coupon.get("couponClassCode")),
-                "discount_amount": discount,
-                # 발행번호 — 같은 쿠폰이 형제 상품주문마다 반복될 때 한 장인지 여러 장인지
-                # 가리는 유일한 값이다.
-                "publish_number": _text(coupon.get("couponPublishNumber")),
-                "naver_burden_ratio": ratio,
-                "seller_burden_amount": seller_burden,
-            })
-    # 카드사 프로모션(예: "멤버십데이 삼성카드 3% 할인"). 쿠폰과 다른 축이다 —
-    # 카드사가 부담하고 상품 금액은 안 깎이지만, 담당자가 "왜 이 금액인가"를 물을 때
-    # 쿠폰만 보여 주면 답이 안 나온다.
-    promotion = product_order.get("appliedCardPromotion")
-    card_promotion = None
-    if isinstance(promotion, dict):
-        card_promotion = {
-            "name": _text(promotion.get("promotionName")),
-            "card_company": _text(promotion.get("cardCompanyName")),
-            "apply_amount": _int(promotion.get("promotionApplyAmount")),
-        }
-
+    if not isinstance(coupons, list):
+        coupons = []
     return {
         "paid_at": _text(order.get("paymentDate")),
         "means": _text(order.get("paymentMeans")),
         "location_type": _text(order.get("payLocationType")),
-        "card_promotion": card_promotion,
+        "card_promotion": _card_promotion(product_order.get("appliedCardPromotion")),
         "unit_price": _int(product_order.get("unitPrice")),
         "option_price": _int(product_order.get("optionPrice")),
         "product_discount_amount": _int(product_order.get("productDiscountAmount")),
         "expected_settlement_amount": _int(product_order.get("expectedSettlementAmount")),
-        "coupons": coupon_rows,
+        "coupons": [_coupon_row(coupon) for coupon in coupons if isinstance(coupon, dict)],
+    }
+
+
+def _parties(order: dict, shipping: dict) -> dict:
+    """받는 사람 · 발주사 · 주문한 사람. 대신 주문하면 받는 사람과 주문한 사람이 다르다."""
+    return {
+        "customer": {
+            "name": _text(shipping.get("name")) or _text(order.get("ordererName")),
+            "phone": _customer_phone(order, shipping),
+            # 첫 번호로 연락이 안 될 때 쓰는 번호.
+            "phone2": _text(shipping.get("tel2")),
+        },
+        "orderer": {"name": default_orderer_name()},
+        "buyer": {
+            "name": _text(order.get("ordererName")),
+            "phone": _text(order.get("ordererTel")),
+        },
+    }
+
+
+def _site(shipping: dict) -> dict:
+    """시공 주소. 상세 주소까지 합친 글을 두 칸에 똑같이 넣고 상세 칸은 비운다.
+
+    주문 화면이 전체 주소 뒤에 상세 칸을 이어 붙이므로, 상세 칸을 채우면 동 · 호수가 두 번 나온다.
+    """
+    address = build_address(shipping)
+    return {
+        "address_full": address,
+        "address_main": address,
+        "address_detail": "",
+        "zip_code": _text(shipping.get("zipCode")),
+    }
+
+
+def _single_item(product_order: dict) -> dict:
+    """상품주문 1건을 품목 한 줄로 만든다. 규격과 색상은 사람이 옵션 글을 보고 채운다."""
+    return {
+        "product_name": _text(product_order.get("productName")),
+        "name": _text(product_order.get("productName")),
+        "options": _text(product_order.get("productOption")),
+        "quantity": _int(product_order.get("quantity")) or 1,
+        "price": _int(product_order.get("totalPaymentAmount")),
+    }
+
+
+def _naver_values(detail: dict) -> dict:
+    """네이버에만 있는 값. 다른 채널과 섞이지 않게 한 칸에 모은다."""
+    order, product_order, shipping = unwrap_detail(detail)
+    return {
+        "product_order_id": _text(product_order.get("productOrderId")),
+        "order_no": _text(order.get("orderId")),
+        "product_order_status": _text(product_order.get("productOrderStatus")),
+        "shipping_due_date": _text(product_order.get("shippingDueDate")),
+        "seller_product_code": _text(product_order.get("sellerProductCode")),
+        "shipping_memo": extract_shipping_memo(detail),
+        "product_id": _text(product_order.get("productId")),
+        "original_product_id": _text(product_order.get("originalProductId")),
+        "item_no": _text(product_order.get("itemNo")),
+        "inflow_path": _text(product_order.get("inflowPath")),
+        "claim": extract_claim(detail),
+        "payment": build_payment_info(detail),
+        # 참고로만 남긴다. 주문의 좌표는 주소를 찾아서 따로 채운다.
+        "longitude": shipping.get("longitude"),
+        "latitude": shipping.get("latitude"),
     }
 
 
 def build_structured_data(detail: dict) -> dict:
-    """ERP structured_data 를 만든다(canonical 키 위치 사용).
+    """상품주문 1건으로 주문 문서(``structured_data``)를 만든다.
 
-    ERP 대시보드·통합검색이 읽는 자리에 맞춘다: 고객은 ``parties.customer``, 발주사는
-    ``parties.orderer``(항상 라홈), 주문한 사람은 ``parties.buyer``, 주소는 ``site``,
-    품목은 ``items[]``. 네이버 고유 값은 ``naver`` 아래로 몰아 다른 채널이 생겨도
-    충돌하지 않게 한다.
+    Args:
+        detail: 상품주문 상세 1건.
+
+    Returns:
+        주문 화면과 검색이 읽는 자리에 맞춘 문서.
     """
     order, product_order, shipping = unwrap_detail(detail)
-    address = build_address(shipping)
-    quantity = _int(product_order.get("quantity")) or 1
     return {
         "source": SOURCE_MARKER,
-        "parties": {
-            "customer": {
-                "name": _text(shipping.get("name")) or _text(order.get("ordererName")),
-                "phone": _customer_phone(order, shipping),
-                # 보조 연락처(실측 47건 중 6건). 첫 번호로 연락이 안 될 때 쓰는 값이라
-                # 버리면 다시 구할 방법이 없다. Order.phone 은 그대로 tel1 이다.
-                "phone2": _text(shipping.get("tel2")),
-            },
-            # 발주사. ERP 에서 이 자리는 라홈/하우드 같은 발주처를 뜻하고, 알림톡 브랜드
-            # 프로필·도면 로고·퀘스트 CS 팀·견적서 양식이 이 값으로 갈린다.
-            "orderer": {"name": DEFAULT_ORDERER_NAME},
-            # 주문한 사람. 대리주문이면 수취인과 다르다 — 해피콜 대상 판단에 필요해 보존한다.
-            "buyer": {
-                "name": _text(order.get("ordererName")),
-                "phone": _text(order.get("ordererTel")),
-            },
-        },
-        # FOMS 정본 주소 형태: full == main(합본 문자열) · detail 은 빈 값.
-        # ``order_geocode.sync_site_address`` 가 모든 저장에서 그렇게 맞추고, ERP 편집 폼은
-        # 로드할 때 full 뒤에 detail 을 이어 붙여 한 칸에 보여준다. 수집이 detail 을 따로
-        # 남기면 이미 detail 을 품은 full 뒤에 detail 이 한 번 더 붙어 저장된다
-        # (2026-08-14 운영 실측: ``… 103동 605호 103동 605호``).
-        # 상세주소 원문이 필요하면 아래 ``naver`` 원본 필드가 아니라 주소 문자열을 쓴다.
-        "site": {
-            "address_full": address,
-            "address_main": address,
-            "address_detail": "",
-            "zip_code": _text(shipping.get("zipCode")),
-        },
-        "items": [
-            {
-                "product_name": _text(product_order.get("productName")),
-                "name": _text(product_order.get("productName")),
-                # v1 은 파싱하지 않는다. 사람이 ERP 에서 규격/색상을 채운다.
-                "options": _text(product_order.get("productOption")),
-                "quantity": quantity,
-                "price": _int(product_order.get("totalPaymentAmount")),
-            }
-        ],
-        "naver": {
-            "product_order_id": _text(product_order.get("productOrderId")),
-            "order_no": _text(order.get("orderId")),
-            "product_order_status": _text(product_order.get("productOrderStatus")),
-            "shipping_due_date": _text(product_order.get("shippingDueDate")),
-            "seller_product_code": _text(product_order.get("sellerProductCode")),
-            "shipping_memo": extract_shipping_memo(detail),
-            # 상품 식별자 — 나중에 "이 상품은 규격이 이렇다"를 자동화할 때 기초가 된다.
-            "product_id": _text(product_order.get("productId")),
-            "original_product_id": _text(product_order.get("originalProductId")),
-            "item_no": _text(product_order.get("itemNo")),
-            "inflow_path": _text(product_order.get("inflowPath")),
-            # 취소·반품 상태. 없으면 status 가 빈 문자열이다(정상 주문).
-            "claim": extract_claim(detail),
-            "payment": build_payment_info(detail),
-            # 참고용 좌표. Order.lat/lng 에 넣지 않는다(모듈 docstring 참조).
-            "longitude": shipping.get("longitude"),
-            "latitude": shipping.get("latitude"),
-        },
+        "parties": _parties(order, shipping),
+        "site": _site(shipping),
+        "items": [_single_item(product_order)],
+        "naver": _naver_values(detail),
     }
 
 
 def build_order_fields(detail: dict, *, today: str) -> dict[str, Any]:
-    """create_order 에 넘길 ``Order`` scalar 필드 dict 를 만든다.
+    """주문 표의 칸에 넣을 값을 만든다. 좌표는 넣지 않는다(주소로 찾아서 따로 채운다).
 
     Args:
         detail: 상품주문 상세 1건.
-        today: ``orderDate`` 파싱 실패 시 쓸 접수일(``YYYY-MM-DD``).
+        today: 주문 시각을 읽지 못했을 때 쓸 접수일(``YYYY-MM-DD``).
 
     Returns:
-        ``Order`` scalar kwargs. 좌표 필드는 넣지 않는다(지오코딩이 채운다).
+        ``Order`` 의 칸 이름과 값.
     """
     order, product_order, shipping = unwrap_detail(detail)
     received_date, received_time = parse_order_datetime(order.get("orderDate"))
@@ -182,18 +187,18 @@ def build_order_fields(detail: dict, *, today: str) -> dict[str, Any]:
 
 
 def map_detail(detail: dict, *, today: str) -> tuple[str, dict[str, Any], dict]:
-    """상세 1건을 ``(external_id, order_fields, structured_data)`` 로 매핑한다.
+    """상품주문 1건을 주문으로 만들 값 세 가지로 옮긴다.
 
     Args:
         detail: 상품주문 상세 1건.
-        today: 접수일 대체값(``YYYY-MM-DD``).
+        today: 주문 시각을 읽지 못했을 때 쓸 접수일(``YYYY-MM-DD``).
 
     Returns:
         ``(external_id, order_fields, structured_data)``.
 
     Raises:
-        NaverMappingError: 필수 값이 없을 때. 호출자는 주문을 만들지 않고
-            ``PENDING_REVIEW`` 링크만 남긴다.
+        NaverMappingError: 꼭 있어야 하는 값이 없을 때. 부른 쪽은 주문을 만들지 않고
+            확인 대기(``PENDING_REVIEW``)로 남긴다.
     """
     external_id = extract_external_id(detail)
     order_fields = build_order_fields(detail, today=today)
@@ -205,16 +210,15 @@ def map_detail(detail: dict, *, today: str) -> tuple[str, dict[str, Any], dict]:
 
 
 def group_key(detail: dict) -> tuple[str, str, str]:
-    """묶음 판정 키 — ``(네이버 주문번호, 수취인 전화, 주소)``.
+    """같은 집인지 가리는 열쇠. ``(네이버 주문번호, 받는 사람 전화, 주소)`` 다.
 
-    같은 주문번호라도 **분할배송**이면 수취인·주소가 다를 수 있다. 그때 하나로 합치면
-    남의 주소로 시공을 나가는 사고가 된다. 주문번호만으로 묶지 않는 이유다.
+    주문번호가 같아도 나눠 보내면 받는 곳이 다를 수 있다. 주문번호만으로 묶으면 남의 주소로 시공을 나간다.
 
     Args:
         detail: 상품주문 상세 1건.
 
     Returns:
-        같은 값이면 한 주문으로 묶어도 되는 키.
+        같으면 한 주문으로 묶어도 되는 값.
     """
     order, _product_order, shipping = unwrap_detail(detail)
     return (
@@ -224,26 +228,21 @@ def group_key(detail: dict) -> tuple[str, str, str]:
     )
 
 
-#: 묶음키 문자열의 구분자. 주소·이름에 나올 수 없는 제어문자를 쓴다 — 구분자가 값 안에
-#: 섞이면 서로 다른 집이 같은 키로 접힌다.
+#: 열쇠의 세 값을 잇는 글자. 주소나 이름에 나올 수 없는 제어 문자여야 다른 집이 섞이지 않는다.
 GROUP_KEY_SEP = "\x1f"
 
-#: 컬럼(String(200)) 길이 예산. 주문번호·전화가 짧으므로 주소를 잘라 맞춘다.
-#: 자르는 지점이 같으면 같은 집은 여전히 같은 키다(앞에서부터 자르므로 접두사가 보존된다).
+#: 열쇠를 담는 칸의 길이. 넘치면 뒤쪽 주소를 자른다. 같은 집은 잘라도 같은 글이 된다.
 GROUP_KEY_MAX_LEN = 200
 
 
 def group_key_text(detail: dict) -> str:
-    """:func:`group_key` 의 3-튜플을 **컬럼에 저장할 문자열**로 정규화한다.
-
-    화면 두 곳이 같은 정의를 쓰려면 세밀한 키를 SQL 로도 셀 수 있어야 하고, 그러려면
-    값이 컬럼에 있어야 한다(주소는 ``raw_snapshot`` 안에서 파이썬으로 조립해야 나온다).
+    """:func:`group_key` 를 DB 칸에 넣을 글로 만든다. SQL 로 집을 셀 때 쓴다.
 
     Args:
         detail: 상품주문 상세 1건.
 
     Returns:
-        같은 집이면 같은 문자열. 원본이 비어 키를 못 만들면 빈 문자열(호출자가 폴백한다).
+        같은 집이면 같은 글. 세 값이 모두 비면 빈 문자열이다.
     """
     order_no, tel, address = group_key(detail)
     if not (order_no or tel or address):
@@ -253,19 +252,19 @@ def group_key_text(detail: dict) -> str:
 
 
 def _join_options(main_option: str, addon_options: list[str]) -> str:
-    """본품 옵션 원문 + 추가옵션 원문들을 한 칸에 이어 붙인다(줄바꿈 구분)."""
+    """본품 옵션과 추가옵션을 줄바꿈으로 이어 한 칸에 담는다."""
     parts = [line for line in ([main_option] + list(addon_options)) if line]
     return "\n".join(parts)
 
 
 def is_addon_detail(detail: dict) -> bool:
-    """이 상품주문이 **추가옵션**인가(``productClass`` 정본).
+    """이 상품주문이 추가옵션인지.
 
     Args:
         detail: 상품주문 상세 1건.
 
     Returns:
-        추가옵션이면 True. 값이 없는 옛 원본은 본품으로 본다(모르면 항목을 남긴다).
+        추가옵션이면 True. 구분 값이 없는 옛 원본은 본품으로 본다.
     """
     _order, product_order, _shipping = unwrap_detail(detail)
     return _text(product_order.get("productClass")) == ADDON_PRODUCT_CLASS
@@ -273,22 +272,19 @@ def is_addon_detail(detail: dict) -> bool:
 
 def split_main_groups(details: list[dict], *,
                       fallback_index: int = 0) -> list[tuple[dict, list[dict]]]:
-    """상세 목록을 **본품 → 그 본품의 추가옵션** 으로 묶는다.
+    """상세 목록을 본품과 그 본품의 추가옵션으로 묶는다.
 
-    귀속 판정은 :func:`attribution.attribute_addons` 가 한다(수집 순서 우선, 본품이 앞에
-    몰려 온 배치는 사양 축 일치). 화면(도크)과 **같은 함수**를 쓴다 — 한쪽만 바뀌면 품목
-    금액과 화면 귀속이 어긋난다.
+    어느 본품의 옵션인지는 화면과 같은 함수(:func:`attribution.attribute_addons`)로 정한다.
 
     Args:
-        details: 같은 묶음의 상세 목록(수집 순서 그대로).
-        fallback_index: 귀속이 미정인 옵션을 붙일 본품의 인덱스(기본 = 첫 본품).
-            금액을 잃지 않으려면 어딘가에는 붙여야 한다. 화면에서는 여전히 "선택 필요"로 뜬다.
+        details: 같은 집의 상세 목록(가져온 차례 그대로).
+        fallback_index: 어느 본품 것인지 모르는 옵션을 붙일 본품의 차례. 금액이 빠지지 않게
+            어딘가에는 붙인다.
 
     Returns:
-        ``[(본품 detail, [추가옵션 detail, ...]), ...]`` — 본품 등장 순서 보존.
-        본품이 하나도 없으면 첫 건을 본품으로 삼는다(빈 묶음 방지).
+        ``[(본품, [추가옵션, ...]), ...]``. 본품이 나온 차례 그대로다.
+        본품이 하나도 없으면 첫 건을 본품으로 삼는다.
     """
-
     rows = []
     for detail in details:
         _order, product_order, _shipping = unwrap_detail(detail)
@@ -299,7 +295,6 @@ def split_main_groups(details: list[dict], *,
         })
     main_indexes = [i for i, row in enumerate(rows) if row["is_main"]]
     if not main_indexes:
-        # 전부 추가옵션으로 온 비정상 원본 — 첫 건을 본품으로 세운다.
         return [(details[0], list(details[1:]))] if details else []
 
     owners = attribute_addons(rows)
@@ -313,111 +308,107 @@ def split_main_groups(details: list[dict], *,
     return [(details[index], buckets[index]) for index in main_indexes]
 
 
+def _price(detail: dict) -> int:
+    """상품주문 1건의 결제 금액."""
+    return _int(unwrap_detail(detail)[1].get("totalPaymentAmount"))
+
+
+def _addon_row(addon: dict) -> dict:
+    """본품 줄에 딸려 두는 추가옵션 한 건."""
+    _order, product_order, _shipping = unwrap_detail(addon)
+    return {
+        "product_name": _text(product_order.get("productName")),
+        "options": _text(product_order.get("productOption")),
+        "quantity": _int(product_order.get("quantity")) or 1,
+        "price": _int(product_order.get("totalPaymentAmount")),
+        "naver_product_order_id": _text(product_order.get("productOrderId")),
+    }
+
+
+def _main_item(main: dict, addons: list[dict]) -> dict:
+    """본품 하나를 품목 한 줄로 만든다. 금액은 딸린 추가옵션까지 더한 값이다."""
+    _order, product_order, _shipping = unwrap_detail(main)
+    name = _text(product_order.get("productName"))
+    addon_rows = [_addon_row(addon) for addon in addons]
+    return {
+        "product_name": name,
+        "name": name,
+        "options": _join_options(_text(product_order.get("productOption")), _addon_options(addon_rows)),
+        "quantity": _int(product_order.get("quantity")) or 1,
+        "price": _price(main) + sum(row["price"] for row in addon_rows),
+        "naver_product_order_id": _text(product_order.get("productOrderId")),
+        "naver_role": "main",
+        "naver_addons": addon_rows,
+    }
+
+
+def _addon_options(addon_rows: list[dict]) -> list[str]:
+    """추가옵션마다 ``이름: 옵션`` 한 줄. 옵션 글이 없는 것은 뺀다."""
+    return [f"{row['product_name']}: {row['options']}" for row in addon_rows if row["options"]]
+
+
+def _option_lines(main: dict, item: dict, *, with_name: bool) -> list[str]:
+    """주문의 옵션 칸에 넣을 줄. 본품 옵션이 먼저고 추가옵션이 뒤따른다."""
+    option = _text(unwrap_detail(main)[1].get("productOption"))
+    lines = []
+    if option:
+        lines.append(f"{item['name']}: {option}" if with_name else option)
+    return lines + _addon_options(item["naver_addons"])
+
+
+def _joined_memos(details: list[dict]) -> str:
+    """서로 다른 배송 요청사항을 빠짐없이 줄바꿈으로 잇는다."""
+    memos: list[str] = []
+    for detail in details:
+        memo = extract_shipping_memo(detail)
+        if memo and memo not in memos:
+            memos.append(memo)
+    return "\n".join(memos)
+
+
 def map_group(details: list[dict], *, today: str) -> tuple[dict[str, Any], dict]:
-    """같은 묶음의 상품주문 여러 건을 **주문 1건**으로 매핑한다 (T13).
+    """같은 집의 상품주문 여러 건을 주문 1건으로 옮긴다.
 
-    네이버는 붙박이장 본품과 구성 옵션(반옷장·긴옷장 등, 금액 0원 포함)을 각각 다른
-    ``productOrderId`` 로 준다. 상품주문 1건 = FOMS 주문 1건으로 두면 한 집 시공이
-    주문 3~4건으로 쪼개져 일정·정산이 어긋난다(2026-08-14 실데이터: 12개 주문번호 → 34건).
-
-    대표값 규칙:
-
-    * 고객·주소·접수일시 — **금액이 가장 큰** 상품주문 기준(본품이 대표가 된다).
-      금액이 같으면 입력 순서를 유지해 안정적으로 고른다.
-    * ``product`` — 대표 제품명, 2건 이상이면 ``외 N건`` 을 덧붙인다.
-    * ``payment_amount`` — 묶음 **합계**.
-    * ``items[]`` — 상품주문마다 1행(0원 구성도 그대로 남긴다 — 뭘 받았는지가 정보다).
+    고객 · 주소 · 접수 시각은 금액이 가장 큰 상품주문에서 가져온다. 금액이 같으면 먼저 온 것이다.
+    품목은 본품만 만들고 추가옵션은 그 본품 줄에 딸려 둔다. 그래서 품목 금액의 합이 묶음 합계와 같다.
 
     Args:
-        details: 같은 :func:`group_key` 를 가진 상세 목록(1건 이상).
-        today: 접수일 대체값.
+        details: :func:`group_key` 가 같은 상세 목록(1건 이상).
+        today: 주문 시각을 읽지 못했을 때 쓸 접수일(``YYYY-MM-DD``).
 
     Returns:
         ``(order_fields, structured_data)``.
 
     Raises:
-        NaverMappingError: 비어 있거나 대표 건의 필수 값이 없을 때.
+        NaverMappingError: 목록이 비었거나 대표 건에 꼭 있어야 하는 값이 없을 때.
     """
     if not details:
         raise NaverMappingError("묶을 상세가 없다")
-
-    ordered = sorted(
-        enumerate(details),
-        key=lambda pair: (-_int(unwrap_detail(pair[1])[1].get("totalPaymentAmount")), pair[0]),
-    )
-    lead_index, lead = ordered[0]
+    lead_index = min(range(len(details)), key=lambda index: (-_price(details[index]), index))
+    lead = details[lead_index]
     _external_id, order_fields, structured = map_detail(lead, today=today)
 
-    total = sum(_int(unwrap_detail(d)[1].get("totalPaymentAmount")) for d in details)
+    total = sum(_price(detail) for detail in details)
     order_fields["payment_amount"] = total
-    if len(details) > 1:
+    several = len(details) > 1
+    if several:
         order_fields["product"] = f"{order_fields['product']} 외 {len(details) - 1}건"
 
-    # **품목은 본품만 만든다** (2026-08-18 사용자 확정). 추가옵션(수납구성·EP마감·서랍·
-    # 제로조인트·길이추가)까지 항목으로 만들면 한 집이 14행이 되어 규격을 채울 행을 찾기가
-    # 어렵다. 옵션은 항목이 아니라 **그 본품 항목의 부속 정보**로 싣는다(도크에도 원문 그대로).
-    # 금액은 잃지 않는다 — 본품 항목 금액 = 본품 + 그 본품에 귀속된 옵션 합계라서
-    # ``items_total`` 이 묶음 합계와 정확히 같다.
-    groups = split_main_groups(details)
-    lead_first = sorted(
-        groups,
-        key=lambda pair: 0 if pair[0] is lead else 1,
-    )
+    lead_first = sorted(split_main_groups(details), key=lambda pair: pair[0] is not lead)
     items = []
-    option_lines = []
+    option_lines: list[str] = []
     for main, addons in lead_first:
-        _order, product_order, _shipping = unwrap_detail(main)
-        name = _text(product_order.get("productName"))
-        option = _text(product_order.get("productOption"))
-        price = _int(product_order.get("totalPaymentAmount"))
-        addon_rows = []
-        addon_options = []
-        for addon in addons:
-            _o, addon_po, _s = unwrap_detail(addon)
-            addon_name = _text(addon_po.get("productName"))
-            addon_option = _text(addon_po.get("productOption"))
-            addon_price = _int(addon_po.get("totalPaymentAmount"))
-            price += addon_price
-            addon_rows.append({
-                "product_name": addon_name,
-                "options": addon_option,
-                "quantity": _int(addon_po.get("quantity")) or 1,
-                "price": addon_price,
-                "naver_product_order_id": _text(addon_po.get("productOrderId")),
-            })
-            if addon_option:
-                addon_options.append(f"{addon_name}: {addon_option}")
-        items.append({
-            "product_name": name,
-            "name": name,
-            # 규격을 채우는 사람이 한 칸에서 본품·옵션 원문을 다 보게 이어 붙인다.
-            "options": _join_options(option, addon_options),
-            "quantity": _int(product_order.get("quantity")) or 1,
-            "price": price,
-            "naver_product_order_id": _text(product_order.get("productOrderId")),
-            "naver_role": "main",
-            # 항목으로 만들지 않은 추가옵션 원본 — 추적·역산용(화면 표시는 도크가 한다).
-            "naver_addons": addon_rows,
-        })
-        if option:
-            option_lines.append(f"{name}: {option}" if len(details) > 1 else option)
-        option_lines.extend(addon_options)
-
+        item = _main_item(main, addons)
+        items.append(item)
+        option_lines.extend(_option_lines(main, item, with_name=several))
     structured["items"] = items
     structured["totals"] = {"items_total": total}
-    # 옵션 원문은 사람이 규격을 채우는 근거다 — 묶으면 건별로 구분해 이어 붙인다.
     order_fields["options"] = "\n".join(option_lines) or None
-    structured["naver"]["product_order_ids"] = [
-        _text(unwrap_detail(d)[1].get("productOrderId")) for d in details
+
+    naver = structured["naver"]
+    naver["product_order_ids"] = [
+        _text(unwrap_detail(detail)[1].get("productOrderId")) for detail in details
     ]
-    structured["naver"]["grouped_count"] = len(details)
-    # 배송메모는 상품주문마다 따로 달린다. 대표 것만 쓰면 다른 줄에 적힌 요청이 조용히
-    # 사라지므로 **서로 다른 값은 전부** 남긴다(중복은 제거, 표시 순서는 대표 먼저).
-    memo_order = [lead] + [d for i, d in enumerate(details) if i != lead_index]
-    memos: list[str] = []
-    for detail in memo_order:
-        memo = extract_shipping_memo(detail)
-        if memo and memo not in memos:
-            memos.append(memo)
-    structured["naver"]["shipping_memo"] = "\n".join(memos)
+    naver["grouped_count"] = len(details)
+    naver["shipping_memo"] = _joined_memos([lead, *details[:lead_index], *details[lead_index + 1:]])
     return (order_fields, structured)

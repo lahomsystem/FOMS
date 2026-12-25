@@ -50,7 +50,7 @@ def _is_lahom_orderer(sd: Any) -> bool:
 
     판정 규칙은 브랜드 판정(:func:`foms.services.kakao_alimtalk.resolve_brand`)·도면 로고
     (``drawing_wizard_defaults._resolve_logo``)와 같다. 발주사가 비어 있으면 라홈이 아니다 —
-    네이버 수집분은 발주사를 항상 채워서 만든다(:data:`DEFAULT_ORDERER_NAME`).
+    네이버 수집분은 발주사를 항상 채워서 만든다(:func:`~foms.areas.naver.service.constants.default_orderer_name`).
 
     Args:
         sd: 주문 ``structured_data``.
@@ -138,7 +138,7 @@ def classify_unsendable(session: Session, *, on_date: str,
     skipped = 0
     for oid, name, received, sd in rows:
         # 발주사가 라홈이 아니면 애초에 이 스토어 주문일 수 없다 — 네이버 스마트스토어가
-        # 라홈 스토어라 수집분 발주사는 항상 라홈이다(:data:`DEFAULT_ORDERER_NAME`).
+        # 라홈 스토어라 수집분 발주사는 항상 라홈이다(:func:`~foms.areas.naver.service.constants.default_orderer_name`).
         # 하우드 등 다른 발주사 건까지 "못 보내는 건"에 세우면, 여기서 보낼 이유가 없는
         # 주문을 매일 읽히는 목록에 올려 진짜 확인할 건을 묻어 버린다.
         if not _is_lahom_orderer(sd):

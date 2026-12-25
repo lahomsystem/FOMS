@@ -17,3 +17,4 @@ move_code.py 가 새 파일마다 logger 한 줄 만들기	옛 파일의 logger 
 move_code.py 가 클래스 하나를 여러 파일로 나누기	989줄 클래스(NaverCommerceClient)를 묶음별 파일로 나눈다. 지금 도구는 클래스를 통째로만 옮긴다	naver service/client	tools/qa/move_code.py
 move_script.mjs 미리 보기	쓰지 않고 표가 맞는지만 알려 준다(지금은 바로 쓴다)	네이버 스크립트 6,583줄	tools/qa/move_script.mjs
 템플릿을 글자 그대로 잘라 옮기는 도구	긴 템플릿을 줄 범위로 잘라 새 파일과 include 줄을 만든다(지금은 손으로 자른다)	네이버 템플릿 5,221줄	없음
+core.company 에 네이버 주문 발주사 이름 칸	네이버로 들어온 주문의 발주사 이름을 회사마다 다르게 둔다(지금은 매출 비중 화면의 brand_label 을 빌려 쓴다)	naver service/constants.default_orderer_name	foms/services/integrations/naver_commerce/constants.py:DEFAULT_ORDERER_NAME

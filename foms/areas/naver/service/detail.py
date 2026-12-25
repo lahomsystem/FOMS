@@ -8,10 +8,10 @@ from typing import Any, Optional
 
 KST = timezone(timedelta(hours=9))
 
-#: 주문 생성에 반드시 있어야 하는 값(없으면 쓰레기 주문 대신 PENDING_REVIEW).
+#: 주문을 만들 때 꼭 있어야 하는 값. 하나라도 없으면 만들지 않고 확인 대기로 남긴다.
 REQUIRED_FIELDS = ("external_id", "customer_name", "phone", "address", "product")
 
-#: 신규 수집 대상 상태. 결제완료만 가져온다(스펙 §3.3 — 상품 필터는 없다).
+#: 새로 가져올 상품주문의 상태(결제 완료).
 COLLECTIBLE_STATUS = "PAYED"
 
 
@@ -26,8 +26,7 @@ def _text(value: Any) -> str:
     return str(value).strip()
 
 
-#: 네이버 안심번호(0502·0503·0504·0505·0506·0507·0508 등 050X). 고객 실제 번호가 아니라
-#: 주문 뒤 일정 기간이 지나면 끊기는 중계 번호다(사용자 11-05 핫픽스).
+#: 네이버 안심번호(050 으로 시작). 주문 뒤 얼마 지나면 끊기는 중계 번호다.
 _SAFE_NUMBER_RE = re.compile(r"^050\d")
 
 
@@ -55,7 +54,7 @@ def _bool(value: Any) -> bool:
     """참/거짓 값 정규화. 문자열 ``"false"``·``"0"`` 을 참으로 읽지 않는다.
 
     원본은 JSONB 를 왕복하면서 불리언이 문자열로 굳는 경우가 있다. ``bool("false")`` 는
-    True 라서 그대로 쓰면 **송장 오류가 아닌 건이 오류로 뜬다**.
+    True 라서 그대로 쓰면 송장 오류가 아닌 건이 오류로 뜬다.
     """
     if isinstance(value, str):
         return value.strip().lower() not in ("", "false", "0", "no", "n")
@@ -63,7 +62,7 @@ def _bool(value: Any) -> bool:
 
 
 def _known_int(source: dict, key: str) -> Optional[int]:
-    """값이 **실제로 온 경우에만** 정수를 준다(키가 없거나 빈 값이면 None).
+    """값이 실제로 온 경우에만 정수를 준다(키가 없거나 빈 값이면 None).
 
     "0 이 왔다"와 "안 왔다"를 가르기 위한 헬퍼다. 둘을 같이 0 으로 뭉개면 값이 없는
     원본이 "초기값 0"으로 읽혀 없는 부분취소가 생긴다.
@@ -147,18 +146,15 @@ def build_address(shipping: dict) -> str:
 
 
 def extract_shipping_memo(detail: dict) -> str:
-    """배송 요청사항(배송메모) 원문을 뽑는다.
+    """배송 요청사항을 뽑는다.
 
-    **실위치는 ``productOrder.shippingMemo`` 다** — 2026-08-14 스테이징 실수집 42건 전수
-    조사로 확인했다(13건 비어 있지 않음). 초기 구현은 ``shippingAddress.shippingMemo`` 를
-    읽었는데 그 키는 응답에 아예 없어서 **항상 빈 값**이었다(조용한 유실). 폴백 2개는
-    응답이 평평하게 오는 경로와 주문 단위로 오는 변형 대비로 남긴다.
+    보통 ``productOrder`` 에 실려 온다. 배송지나 주문에 실려 오는 꼴도 받아 준다.
 
     Args:
         detail: 상품주문 상세 1건.
 
     Returns:
-        메모 원문(없으면 빈 문자열).
+        네이버가 준 글 그대로(없으면 빈 문자열).
     """
     order, product_order, shipping = unwrap_detail(detail)
     return (
