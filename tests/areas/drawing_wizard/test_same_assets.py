@@ -257,6 +257,31 @@ def test_import_without_name(ask: Any, key: str | None) -> None:
     assert status == 200 and said(seen)["data"]["filename"] == {None: "이름없음.jpg", "사진": "사진"}.get(key, "")
 
 
+def test_import_keeps_the_name_people_gave(ask: Any) -> None:
+    """저장 자리의 이름이 달라도 사진에 적힌 이름을 쓴다."""
+    oid = world.order(WHOLE)
+    status, seen = _import(ask, oid, json={"key": _photo(oid, "거실.jpg", key=f"orders/{oid}/photos/a1b2.jpg")})
+    assert status == 200 and said(seen)["data"]["filename"] == "거실.jpg"
+
+
+@pytest.mark.parametrize("off", [-1, 0, 1])
+@pytest.mark.parametrize("kind", ["투명도", "모서리"])
+def test_margin_at_the_limit(kind: str, off: int) -> None:
+    """어디까지를 투명하다 · 같은 색이라고 볼지는 경계에서도 같다."""
+    image = Image.new("RGBA", (120, 80), (255, 255, 255, 0 if kind == "투명도" else 255))
+    if kind == "투명도":
+        image.paste((9, 9, 9, new_trim.ALPHA_TOLERANCE + off), (10, 10, 100, 70))
+    else:
+        image.putpixel((0, 0), (255 - new_trim.CORNER_TOLERANCE - off, 255, 255, 255))
+    image.paste((9, 9, 9, 255), (20, 20, 80, 60))
+    out = io.BytesIO()
+    image.save(out, format="PNG")
+    was, now = (one.trim_uniform_margins(out.getvalue(), ext=".png") for one in (old_trim, new_trim))
+    size = {("투명도", 1): (90, 60), ("모서리", 1): None}.get((kind, off), (60, 40))
+    assert (now and (now.width, now.height)) == size
+    assert (was and (was.data, was.width, was.height)) == (now and (now.data, now.width, now.height))
+
+
 @pytest.mark.parametrize("kwargs", [{}, {"json": {}}, {"json": {"key": ""}}, {"json": {"key": 5}}, {"json": {"key": None}},
                                     {"json": []}, {"json": ["글"]}, {"json": "글"}, {"data": "{", "content_type": "application/json"}])
 def test_import_wrong_body(ask: Any, kwargs: dict[str, Any]) -> None:
