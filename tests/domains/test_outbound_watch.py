@@ -117,11 +117,14 @@ def _python(*args: str, **env: str) -> subprocess.CompletedProcess[str]:
 
 
 def _run_sample(folder: Path, mode: str) -> str:
-    """이 저장소의 conftest 를 그대로 써서 본보기 시험을 xdist 일꾼에게 돌리고 출력을 돌려준다."""
+    """이 저장소의 conftest 를 그대로 써서 본보기 시험을 xdist 일꾼에게 돌리고 출력을 돌려준다.
+
+    CI 가 시험을 나눠 돌리는 값은 비운다. 물려받으면 본보기 시험이 다른 몫으로 빠져 하나도 돌지 않는다.
+    """
     path = folder / "test_sample.py"
     path.write_text(SAMPLE, encoding="utf-8")
     done = _python("-m", "pytest", str(path), "-p", "tests.conftest", "-p", "no:cacheprovider", "-p", "no:playwright",
-                   "-n", "1", "-rA", "--rootdir", str(folder), FOMS_OUTBOUND_WATCH=mode)
+                   "-n", "1", "-rA", "--rootdir", str(folder), FOMS_OUTBOUND_WATCH=mode, FOMS_TEST_SHARD="")
     return done.stdout + done.stderr
 
 
