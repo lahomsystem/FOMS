@@ -59,6 +59,13 @@ def _attachment(order: Order, *, user_id: int | None, uploader_id: int = 99) -> 
     return att
 
 
+@pytest.fixture
+def app_context(app):
+    """담당자 이름을 DB 에서 찾는 갈래는 앱 안에서만 돈다."""
+    with app.app_context():
+        yield
+
+
 def test_can_manage_order_attachments_for_admin_and_sales_assignee() -> None:
     admin = SimpleNamespace(id=1, role="ADMIN", name="관리자", username="admin", team="CS")
     sales_user = SimpleNamespace(id=42, role="STAFF", name="영업담당", username="sales1", team="SALES")
@@ -118,6 +125,7 @@ def test_can_delete_order_attachment_manager_deletes_legacy_null_uploader() -> N
     assert can_delete_order_attachment(manager, order, legacy_att)
 
 
+@pytest.mark.usefixtures("app_context")
 def test_can_delete_order_attachment_uploader_without_manager_role() -> None:
     uploader = SimpleNamespace(id=77, role="STAFF", name="실측팀", username="measure1", team="MEASURE")
     order = SimpleNamespace(
@@ -308,6 +316,7 @@ def test_can_manage_order_attachments_db_name_lookup(app) -> None:
     assert can_manage_order_attachments(user, order)
 
 
+@pytest.mark.usefixtures("app_context")
 def test_can_manage_order_attachments_denies_drawing_assignee_only() -> None:
     drawing_user = SimpleNamespace(id=41, role="STAFF", name="도면담당", username="draw1", team="DRAWING")
     order = SimpleNamespace(
@@ -320,6 +329,7 @@ def test_can_manage_order_attachments_denies_drawing_assignee_only() -> None:
     assert not can_manage_order_attachments(drawing_user, order)
 
 
+@pytest.mark.usefixtures("app_context")
 def test_can_modify_order_attachment_matches_delete_policy() -> None:
     manager = SimpleNamespace(id=42, role="STAFF", name="영업담당", username="sales1", team="SALES")
     outsider = SimpleNamespace(id=99, role="STAFF", name="다른사람", username="other", team="SALES")

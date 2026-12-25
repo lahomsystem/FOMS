@@ -229,6 +229,7 @@ def world(app: Any) -> World:
         "협력사 원본": add_file(main, "draft.png", "drawing", "partner_draft", user_id=stranger),
         "지운 것": add_file(main, "gone.jpg", "measurement", deleted_at=_SEEDED, deleted_by_user_id=people["관리자"]),
         "다른 주문": add_file(other, "room-other.jpg", "measurement"),
+        "다른 주문의 AS": add_file(other, "as-other.jpg", "as"),
         "프리랜서 주문": add_file(mine, "room-mine.jpg", "as", as_log_id="log9"),
         "지운 주문": add_file(gone, "room-gone.jpg", "measurement"),
     }
@@ -460,7 +461,8 @@ def test_wrong_orders_are_refused_the_same(app, monkeypatch, world):
         answer = _reorder(app, monkeypatch, world, "관리자", group, ids)
         assert (answer.status, answer.rows["order_events"]) == (400, []), (group, ids)
     url = f"/api/orders/{world.orders['주문']}/attachments/reorder"
-    assert ask_both(app, monkeypatch, world.people["관리자"], "POST", url, json={"ids": [first]}).status == 400
+    for body in ({"ids": [first]}, ["as_log_id"]):
+        assert ask_both(app, monkeypatch, world.people["관리자"], "POST", url, json=body).status == 400
     missing = ask_both(app, monkeypatch, world.people["관리자"], "POST", "/api/orders/99999/attachments/reorder",
                        json={"as_log_id": "log1", "ids": []})
     assert missing.status == 404

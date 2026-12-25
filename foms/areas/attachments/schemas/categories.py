@@ -8,8 +8,8 @@ from foms.areas.attachments.schemas.upload_policy import ERP_MEDIA_ALLOWED_EXTEN
 
 DRAWING_ATTACHMENT_EXTRA_EXTENSIONS = {"pdf", "zip", "dwg", "dxf"}
 
-#: 주문 첨부 분류. "production"(생산) = 생산 도면 펜 기록의 합친 그림(설계서 2026-11-28 §5) — 손으로 올리기는 생산팀 · 관리자만
-#: (``upload_authz._CATEGORY_POLICIES``). 폴더 ``orders/<id>/production`` 풀이(:func:`resolve_attachment_category`)도 이 튜플을 탄다.
+#: 주문 첨부의 분류. "production" 은 생산 도면에 펜으로 적은 것을 합친 그림이다. 손으로는 생산팀과 관리자만 올린다.
+#: 폴더 이름에서 분류를 읽을 때도 이 목록을 쓴다.
 ATTACHMENT_CATEGORIES = ("measurement", "drawing", "construction", "as", "production")
 
 
@@ -38,7 +38,7 @@ def parse_attachment_item_index(raw_item_index):
 
 
 def parse_as_kind(raw: Any, category: Any) -> str | None:
-    """AS 첨부 종류(ASKIND-01). 'drawing' 이고 분류가 'as' 일 때만 'drawing', 그 밖은 None(사진).
+    """AS 첨부의 종류. 'drawing' 이고 분류가 'as' 일 때만 'drawing', 그 밖은 None(사진).
 
     Args:
         raw: 요청이 보낸 원값. category: 정규화된 첨부 분류.

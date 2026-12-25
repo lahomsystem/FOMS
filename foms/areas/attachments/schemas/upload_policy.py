@@ -1,6 +1,6 @@
 """올릴 수 있는 파일 꼴의 목록."""
 
-# heic/heif = 아이폰 원본 — 받은 뒤 서버가 JPEG 로 바꾼다(SPEC 2026-11-04-heic-to-jpeg).
+# heic · heif 는 아이폰 사진이다. 받은 뒤 서버가 JPEG 로 바꾼다.
 ERP_MEDIA_ALLOWED_EXTENSIONS = {
     'jpg', 'jpeg', 'png', 'gif', 'webp', 'heic', 'heif',
     'mp4', 'mov', 'avi', 'mkv', 'webm',

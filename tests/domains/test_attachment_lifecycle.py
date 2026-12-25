@@ -20,6 +20,7 @@
 from __future__ import annotations
 
 import ast
+import inspect
 import itertools
 from pathlib import Path
 
@@ -535,8 +536,10 @@ def test_emit_helper_records_added_event(app):
     with app.app_context():
         order = _make_order()
         att = _make_attachment(order.id)
-        order_routes.emit_attachment_event(
-            db_session, att, order_routes.ATTACHMENT_ADDED)
+        emit = order_routes.emit_attachment_event
+        # 새 코드는 올린 사람의 번호를 값으로 받는다.
+        actor = {"actor_id": None} if "actor_id" in inspect.signature(emit).parameters else {}
+        emit(db_session, att, order_routes.ATTACHMENT_ADDED, **actor)
         db_session.commit()
 
         events = _events(order.id, "ATTACHMENT_ADDED")

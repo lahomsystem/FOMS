@@ -166,6 +166,11 @@ def test_missing_link_is_404_and_leaves_no_record(app, monkeypatch, scene, view,
     assert (status, records) == (404, [])
 
 
+def test_a_key_without_a_file_name_gets_the_same_answer(app, monkeypatch, scene):
+    status, *_ = _both(app, monkeypatch, "download", f"{scene.base}/", who=scene.admin, storage=_Bucket())
+    assert status == 302
+
+
 def test_records_only_when_the_file_really_opens(app, monkeypatch, scene):
     kept = {}
     for view in _VIEWS:

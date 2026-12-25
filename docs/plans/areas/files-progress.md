@@ -2,8 +2,8 @@
 
 전체 총괄이 이 글만 보고 어디까지 됐는지 안다. 작업이 끝날 때마다 적고, 길어도 30분마다 커밋하고 올린다.
 
-- **지금 하는 것**: 첨부 보기 · 고치기 · 지우기(a1) 마무리. 코드와 시험은 올렸고, 틀린 사본 시험에서 놓친 곳에 시험을 더하는 중이다. 옛 시험 목록을 새 코드로 돌리는 것이 남았다.
-- **다음에 할 것**: 올리기 주소(a2 뒤쪽. `foms/areas/attachments/routes/{upload,direct_upload}.py` 의 긴 함수를 나눈다) → 덩이마다 마지막 확인(z1: `area_gate.py --skip smoke`, 견주기 여섯 가지, `feature_match.py`).
+- **지금 하는 것**: 올리기 주소(a2 뒤쪽)를 나누는 중이다. `foms/areas/attachments/routes/{upload,direct_upload}.py` 만 남았다.
+- **다음에 할 것**: 덩이마다 마지막 확인(z1: `area_gate.py --skip smoke`, 견주기 여섯 가지, `feature_match.py`). `files` 와 `share` 는 먼저 할 수 있다.
 
 ## 덩이
 
@@ -35,4 +35,4 @@
 - R12-a2 앞쪽: 올리기 표 · 아이폰 사진 바꾸기 · 작은 그림 만들기를 나눴다. 옛 함수와 견주는 시험 `tests/domains/test_attachments_new_{pictures,upload_ticket}.py` 를 더해 `test_attachments_new_*.py` 와 `test_new_areas.py` 가 206개 통과다. 새 코드는 옛 파일의 일꾼 줄 둘(`_executor` · `_thumbnail_executor`)을 함께 쓴다. 옛 코드를 지울 때 그 둘을 옮긴다.
 - 나란히 찍기(`side_by_side.py share`): PC 9 장면 · 휴대폰 9 장면이 옛 화면과 같다. 태블릿은 링크 창 장면 하나가 달랐다. 길게 찍느라 화면을 세로로 늘리면 주문 화면이 스스로 다시 열리는데 그 도중에 찍힌 탓이고, 눈에 보이는 첫 화면은 점 하나 다르지 않았다. 태블릿에서는 이 장면을 찍지 않는다.
 - R12-s4 화면 견주기: 옛 화면과 새 화면이 PC 9 · 휴대폰 9 · 태블릿 6 장면에서 모두 같다(`side_by_side.py share` 종료 0). 보내기 창을 눌러 견준 세 장면도 다름 0 이다. 옛 코드에서 새 코드로 바뀌는 순간(`switch_moment.py share`)은 돌리는 중이다.
-- R12-a1: 첨부 보기 · 찾기 · 고치기 · 지우기 주소를 나눴다. 옛 함수와 견주는 시험 `tests/domains/test_attachments_new_{routes,remove}.py` 99개 통과(스위치 켬). 옛 시험 목록을 새 코드로 돌리는 것은 아직이다.
+- R12-a1: 첨부 보기 · 찾기 · 고치기 · 지우기 주소를 나눴다. 옛 함수와 견주는 시험 `tests/domains/test_attachments_new_{routes,remove}.py` 99개 통과(스위치 켬). 옛 시험 목록(새로 만든 시험을 뺀 16개 파일)은 스위치를 켜도 꺼도 231개 통과. 새 권한 함수는 앱 안에서만 부른다(옛 함수는 앱 밖이면 담당자 이름 찾기를 건너뛰었는데, 그렇게 부르는 곳은 옛 시험뿐이라 시험을 고쳤다).
