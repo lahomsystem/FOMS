@@ -1,0 +1,54 @@
+{
+  "items_open_response": {
+    "why": "응답 물건 대신 본문과 번호를 돌려준다",
+    "test": "tests/areas/order_rules/test_same_r9b.py::test_items_open_answer"
+  },
+  "finish_gate_response": {
+    "why": "응답 물건 대신 본문과 번호를 돌려준다",
+    "test": "tests/areas/order_rules/test_same_r9b.py::test_finish_gates_and_question"
+  },
+  "foms/services/orders/cs_complete_service.py:_cs_quest_missing_teams": {
+    "why": "확인 · 옮기기 · 뒤따르는 일을 나누고, 두 파일에 있던 같은 함수를 하나로 모았다",
+    "test": "tests/areas/order_rules/test_same_r9b.py::test_complete"
+  },
+  "cs_gate_code": {
+    "why": "확인 · 옮기기 · 뒤따르는 일을 나누고, 두 파일에 있던 같은 함수를 하나로 모았다",
+    "test": "tests/areas/order_rules/test_same_r9b.py::test_complete"
+  },
+  "_cs_gate_block": {
+    "why": "확인 · 옮기기 · 뒤따르는 일을 나누고, 두 파일에 있던 같은 함수를 하나로 모았다",
+    "test": "tests/areas/order_rules/test_same_r9b.py::test_complete"
+  },
+  "_apply_cs_complete_side_effects": {
+    "why": "확인 · 옮기기 · 뒤따르는 일을 나누고, 두 파일에 있던 같은 함수를 하나로 모았다",
+    "test": "tests/areas/order_rules/test_same_r9b.py::test_complete"
+  },
+  "apply_cs_complete_side_effects": {
+    "why": "확인 · 옮기기 · 뒤따르는 일을 나누고, 두 파일에 있던 같은 함수를 하나로 모았다",
+    "test": "tests/areas/order_rules/test_same_r9b.py::test_complete"
+  },
+  "_completion_gate": {
+    "why": "확인 · 옮기기 · 뒤따르는 일을 나누고, 두 파일에 있던 같은 함수를 하나로 모았다",
+    "test": "tests/areas/order_rules/test_same_r9b.py::test_complete"
+  },
+  "complete_order_as_cs": {
+    "why": "확인 · 옮기기 · 뒤따르는 일을 나누고, 두 파일에 있던 같은 함수를 하나로 모았다",
+    "test": "tests/areas/order_rules/test_same_r9b.py::test_complete"
+  },
+  "transition_error_response": {
+    "why": "응답 물건 대신 본문과 번호를 돌려준다",
+    "test": "tests/areas/order_rules/test_same_r9b.py::test_error_answers"
+  },
+  "cs_complete_replay": {
+    "why": "영수증이 있는지는 바탕의 함수에 묻는다",
+    "test": "tests/areas/order_rules/test_same_r9b.py::test_same_key_again"
+  },
+  "_close_logistics_on_complete": {
+    "why": "밖에서 부르는 이름 하나로 모았다",
+    "test": "tests/areas/order_rules/test_same_r9b.py::test_close_before_as"
+  },
+  "close_logistics_on_complete": {
+    "why": "밖에서 부르는 이름 하나로 모았다",
+    "test": "tests/areas/order_rules/test_same_r9b.py::test_close_before_as"
+  }
+}

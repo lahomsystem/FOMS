@@ -1,0 +1,22 @@
+{
+  "set_sales_assignee": {
+    "why": "주문 하나를 고치는 부르기를 함수 하나로 모았다",
+    "test": "tests/areas/order_rules/test_same_r6.py::test_sales_owner"
+  },
+  "set_construction_assignees": {
+    "why": "이 함수만 쓰던 속 함수를 안으로 들이고, 주문 하나를 고치는 부르기를 함수 하나로 모았다",
+    "test": "tests/areas/order_rules/test_same_r6.py::test_construction_team_and_release"
+  },
+  "release_assignment": {
+    "why": "주문 하나를 고치는 부르기를 함수 하나로 모았다",
+    "test": "tests/areas/order_rules/test_same_r6.py::test_construction_team_and_release"
+  },
+  "resolve_order_stage_code": {
+    "why": "몸은 같고, 부르는 단계 읽기가 새로 쓴 함수다",
+    "test": "tests/areas/order_rules/test_same_r6.py::test_queue_address"
+  },
+  "build_sales_delivery_by_ref": {
+    "why": "DB 읽기와 묶기를 나눴다",
+    "test": "tests/areas/order_rules/test_same_r6.py::test_delivery_by_measuring_order"
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "mobile_timeline_events": {
+    "why": "DB 읽기를 queries 로 옮겼다",
+    "test": "tests/areas/order_rules/test_same_r7a.py::test_attachment_reads"
+  },
+  "batch_resolve_queue_attachment_preview_items": {
+    "why": "DB 읽기를 queries 로 옮겼다",
+    "test": "tests/areas/order_rules/test_same_r7a.py::test_attachment_reads"
+  },
+  "mobile_attachment_items": {
+    "why": "DB 읽기를 queries 로 옮겼다",
+    "test": "tests/areas/order_rules/test_same_r7a.py::test_attachment_reads"
+  },
+  "_attachment_count": {
+    "why": "DB 읽기를 queries 로 옮겼다",
+    "test": "tests/areas/order_rules/test_same_r7a.py::test_attachment_reads"
+  },
+  "mobile_product_items": {
+    "why": "DB 읽기와 줄 만들기를 나눴다",
+    "test": "tests/areas/order_rules/test_same_r7a.py::test_product_items"
+  },
+  "mobile_amount_summary": {
+    "why": "갈래를 나눴다",
+    "test": "tests/areas/order_rules/test_same_r7a.py::test_amount_summary"
+  },
+  "stage_badge_modifier": {
+    "why": "몸은 같고, 단계 이름표를 새 구역에서 읽는다",
+    "test": "tests/areas/order_rules/test_same_r7a.py::test_badges_and_phone"
+  },
+  "stage_badge_label": {
+    "why": "몸은 같고, 단계 이름표를 새 구역에서 읽는다",
+    "test": "tests/areas/order_rules/test_same_r7a.py::test_badges_and_phone"
+  },
+  "_normalize_queue_stage_code": {
+    "why": "몸은 같고, 단계 이름표를 새 구역에서 읽는다",
+    "test": "tests/areas/order_rules/test_same_r7a.py::test_badges_and_phone"
+  }
+}

@@ -1,0 +1,102 @@
+{
+  "_resolve_gate": {
+    "why": "읽는 동안 고쳐 쓰는 전역 사전을 없앴다. 모듈 찾기는 파이썬이 이미 기억한다",
+    "test": "tests/areas/order_rules/test_same_r2.py::test_named_gates_and_unknown_policy"
+  },
+  "_GATE_CACHE": {
+    "why": "읽는 동안 고쳐 쓰는 전역 사전을 없앴다. 모듈 찾기는 파이썬이 이미 기억한다",
+    "test": "tests/areas/order_rules/test_same_r2.py::test_named_gates_and_unknown_policy"
+  },
+  "_is_active_freelancer": {
+    "why": "DB 를 바탕의 문으로 얻는다",
+    "test": "tests/areas/order_rules/test_same_r2.py::test_every_policy_gives_the_same_answer_to_everyone"
+  },
+  "evaluate_policy": {
+    "why": "갈래를 나눴다",
+    "test": "tests/areas/order_rules/test_same_r2.py::test_every_policy_gives_the_same_answer_to_everyone"
+  },
+  "foms/services/orders/order_mutation_policy.py:_REPO_ROOT": {
+    "why": "고쳐 쓰는 전역 사전 셋을 한 번만 읽는 물건 하나로 모았다. 표의 자리는 글이 아니라 길로 적는다",
+    "test": "tests/areas/order_rules/test_same_r2.py::test_policy_table_is_the_same"
+  },
+  "_MANIFEST_PATH": {
+    "why": "고쳐 쓰는 전역 사전 셋을 한 번만 읽는 물건 하나로 모았다. 표의 자리는 글이 아니라 길로 적는다",
+    "test": "tests/areas/order_rules/test_same_r2.py::test_policy_table_is_the_same"
+  },
+  "_ROUTE_POLICY": {
+    "why": "고쳐 쓰는 전역 사전 셋을 한 번만 읽는 물건 하나로 모았다. 표의 자리는 글이 아니라 길로 적는다",
+    "test": "tests/areas/order_rules/test_same_r2.py::test_policy_table_is_the_same"
+  },
+  "_EXEMPT": {
+    "why": "고쳐 쓰는 전역 사전 셋을 한 번만 읽는 물건 하나로 모았다. 표의 자리는 글이 아니라 길로 적는다",
+    "test": "tests/areas/order_rules/test_same_r2.py::test_policy_table_is_the_same"
+  },
+  "policy_id_for_endpoint": {
+    "why": "주소 표를 읽는 자리를 새 물건으로 바꿨다",
+    "test": "tests/areas/order_rules/test_same_r2.py::test_the_guard_answers_the_same"
+  },
+  "get_assignee_ids": {
+    "why": "번호로 바꾸는 되풀이를 함수 하나로 모았다",
+    "test": "tests/areas/order_rules/test_same_r2.py::test_flag_and_team_permissions"
+  },
+  "can_toggle_order_flags": {
+    "why": "같은 판정 두 벌을 함수 하나로 모았다",
+    "test": "tests/areas/order_rules/test_same_r2.py::test_flag_and_team_permissions"
+  },
+  "can_toggle_factory2_flag": {
+    "why": "같은 판정 두 벌을 함수 하나로 모았다",
+    "test": "tests/areas/order_rules/test_same_r2.py::test_flag_and_team_permissions"
+  },
+  "_get_mtime": {
+    "why": "세 번 되풀이하던 읽기를 함수 하나로 모으고 예외를 파일 예외로 좁혔다",
+    "test": "tests/areas/order_rules/test_same_r2.py::test_reading_the_files"
+  },
+  "get_policy": {
+    "why": "세 번 되풀이하던 읽기를 함수 하나로 모으고 예외를 파일 예외로 좁혔다",
+    "test": "tests/areas/order_rules/test_same_r2.py::test_reading_the_files"
+  },
+  "get_task_templates": {
+    "why": "세 번 되풀이하던 읽기를 함수 하나로 모으고 예외를 파일 예외로 좁혔다",
+    "test": "tests/areas/order_rules/test_same_r2.py::test_reading_the_files"
+  },
+  "get_quest_templates": {
+    "why": "세 번 되풀이하던 읽기를 함수 하나로 모으고 예외를 파일 예외로 좁혔다",
+    "test": "tests/areas/order_rules/test_same_r2.py::test_reading_the_files"
+  },
+  "foms/services/orders/erp_policy_constants.py:_REPO_ROOT": {
+    "why": "자료 파일의 자리를 바탕의 data_file 로 찾는다",
+    "test": "tests/areas/order_rules/test_same_r2.py::test_files_are_the_same"
+  },
+  "_DATA_DIR": {
+    "why": "자료 파일의 자리를 바탕의 data_file 로 찾는다",
+    "test": "tests/areas/order_rules/test_same_r2.py::test_files_are_the_same"
+  },
+  "_POLICY_PATH": {
+    "why": "자료 파일의 자리를 바탕의 data_file 로 찾는다",
+    "test": "tests/areas/order_rules/test_same_r2.py::test_files_are_the_same"
+  },
+  "_TEMPLATES_PATH": {
+    "why": "자료 파일의 자리를 바탕의 data_file 로 찾는다",
+    "test": "tests/areas/order_rules/test_same_r2.py::test_files_are_the_same"
+  },
+  "_QUEST_TEMPLATES_PATH": {
+    "why": "자료 파일의 자리를 바탕의 data_file 로 찾는다",
+    "test": "tests/areas/order_rules/test_same_r2.py::test_files_are_the_same"
+  },
+  "_business_days_until": {
+    "why": "할 일마다 함수로 나눴다. 남은 날 세기와 날짜 읽기는 바탕과 새 도우미가 한다",
+    "test": "tests/areas/order_rules/test_same_r2.py::test_auto_tasks"
+  },
+  "_parse_date": {
+    "why": "할 일마다 함수로 나눴다. 남은 날 세기와 날짜 읽기는 바탕과 새 도우미가 한다",
+    "test": "tests/areas/order_rules/test_same_r2.py::test_auto_tasks"
+  },
+  "build_auto_tasks": {
+    "why": "할 일마다 함수로 나눴다. 남은 날 세기와 날짜 읽기는 바탕과 새 도우미가 한다",
+    "test": "tests/areas/order_rules/test_same_r2.py::test_auto_tasks"
+  },
+  "_resolve_due_date": {
+    "why": "기준마다 함수로 나눴다",
+    "test": "tests/areas/order_rules/test_same_r2.py::test_due_dates"
+  }
+}

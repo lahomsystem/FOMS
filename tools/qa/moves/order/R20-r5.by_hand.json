@@ -1,0 +1,14 @@
+{
+  "ensure_item_uids": {
+    "why": "제 번호를 지키는 줄을 먼저 고르는 대목을 함수로 떼었다",
+    "test": "tests/areas/order_rules/test_same_r5.py::test_item_uids"
+  },
+  "build_product_items_for_order": {
+    "why": "DB 읽기와 줄 만들기를 나눴다",
+    "test": "tests/areas/order_rules/test_same_r5.py::test_product_items_on_rows"
+  },
+  "build_product_items_for_orders": {
+    "why": "DB 읽기와 줄 만들기를 나눴다",
+    "test": "tests/areas/order_rules/test_same_r5.py::test_product_items_on_rows"
+  }
+}

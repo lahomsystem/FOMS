@@ -1,0 +1,6 @@
+{
+  "execute_order_mutation": {
+    "why": "한 함수에 있던 잠금 · 판 확인 · 영수증 · 저장을 단계마다 나눴다",
+    "test": "tests/areas/order_rules/test_same_r1.py::test_plain_write"
+  }
+}

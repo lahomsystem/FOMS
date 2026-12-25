@@ -1,0 +1,18 @@
+{
+  "collect_order_schedule_date_specs": {
+    "why": "날짜가 있는 자리마다 함수로 나눴다",
+    "test": "tests/areas/order_rules/test_same_r4.py::test_each_place_a_date_can_be"
+  },
+  "foms/services/order_date_sync.py:_resolve_event_actor_and_source": {
+    "why": "누가 고쳤는지 묻는 일을 바탕의 함수에 맡긴다",
+    "test": "tests/areas/order_rules/test_same_r4.py::test_who_saved"
+  },
+  "register_date_sync_listener": {
+    "why": "안에 든 함수들을 밖으로 꺼냈다",
+    "test": "tests/areas/order_rules/test_same_r4.py::test_new_order_then_changes"
+  },
+  "register_payment_sync_listener": {
+    "why": "안에 든 함수들을 밖으로 꺼냈다",
+    "test": "tests/areas/order_rules/test_same_r4.py::test_listeners_hang_only_once"
+  }
+}

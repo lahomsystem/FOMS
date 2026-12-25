@@ -1,0 +1,46 @@
+{
+  "COMMAND_REGISTRY": {
+    "why": "옛 모듈들이 읽힐 때 더하던 명령 넷을 표에 바로 적었다",
+    "test": "tests/areas/order_rules/test_same_r3.py::test_each_command"
+  },
+  "transition_order": {
+    "why": "한 함수에 있던 확인 · 옮기기 · 뒤따르는 일을 단계마다 나눴다",
+    "test": "tests/areas/order_rules/test_same_r3.py::test_each_command"
+  },
+  "apply_stage_override": {
+    "why": "한 함수에 있던 확인 · 되돌리기 · 기록을 단계마다 나눴다",
+    "test": "tests/areas/order_rules/test_same_r3.py::test_force_every_pair"
+  },
+  "_deeplink": {
+    "why": "딥링크 만들기를 구역 안의 함수로 바로 부르고, 막힌 까닭을 갈래마다 나눴다",
+    "test": "tests/areas/order_rules/test_same_r3.py::test_why_it_cannot_complete"
+  },
+  "_quest_deeplink": {
+    "why": "딥링크 만들기를 구역 안의 함수로 바로 부르고, 막힌 까닭을 갈래마다 나눴다",
+    "test": "tests/areas/order_rules/test_same_r3.py::test_why_it_cannot_complete"
+  },
+  "_order_deeplink": {
+    "why": "딥링크 만들기를 구역 안의 함수로 바로 부르고, 막힌 까닭을 갈래마다 나눴다",
+    "test": "tests/areas/order_rules/test_same_r3.py::test_why_it_cannot_complete"
+  },
+  "_as_deeplink": {
+    "why": "딥링크 만들기를 구역 안의 함수로 바로 부르고, 막힌 까닭을 갈래마다 나눴다",
+    "test": "tests/areas/order_rules/test_same_r3.py::test_why_it_cannot_complete"
+  },
+  "foms/services/orders/complete_path_policy.py:_cs_quest_missing_teams": {
+    "why": "딥링크 만들기를 구역 안의 함수로 바로 부르고, 막힌 까닭을 갈래마다 나눴다",
+    "test": "tests/areas/order_rules/test_same_r3.py::test_why_it_cannot_complete"
+  },
+  "complete_block_reason": {
+    "why": "딥링크 만들기를 구역 안의 함수로 바로 부르고, 막힌 까닭을 갈래마다 나눴다",
+    "test": "tests/areas/order_rules/test_same_r3.py::test_why_it_cannot_complete"
+  },
+  "resolve_initial_workflow_stage": {
+    "why": "발주사 이름을 회사 설정에서 읽는다",
+    "test": "tests/areas/order_rules/test_same_r3.py::test_first_stage"
+  },
+  "build_board_state": {
+    "why": "생산 단계의 표시를 함수로 떼었다",
+    "test": "tests/areas/order_rules/test_same_r3.py::test_board_cell"
+  }
+}

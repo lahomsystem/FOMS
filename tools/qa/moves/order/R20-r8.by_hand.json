@@ -1,0 +1,42 @@
+{
+  "_extract_name_candidate": {
+    "why": "함수 안 import 를 맨 위로 올렸다",
+    "test": "tests/areas/order_rules/test_same_r8.py::test_manager_names"
+  },
+  "_lookup_user_name_from_candidate": {
+    "why": "사람 찾기를 바탕의 문에 맡긴다",
+    "test": "tests/areas/order_rules/test_same_r8.py::test_manager_names"
+  },
+  "_normalize_date_to_yyyymmdd": {
+    "why": "갈래를 나눴다",
+    "test": "tests/areas/order_rules/test_same_r8.py::test_dates_and_documents"
+  },
+  "_erp_coerce_items_total_krw": {
+    "why": "원 단위로 맞추는 대목을 함수 하나로 모았다",
+    "test": "tests/areas/order_rules/test_same_r8.py::test_money"
+  },
+  "_erp_coerce_payment_deposit_krw": {
+    "why": "원 단위로 맞추는 대목을 함수 하나로 모았다",
+    "test": "tests/areas/order_rules/test_same_r8.py::test_money"
+  },
+  "apply_erp_display_fields": {
+    "why": "칸마다 함수로 나눴다",
+    "test": "tests/areas/order_rules/test_same_r8.py::test_display_fields"
+  },
+  "_erp_get_stage": {
+    "why": "이름표 고르기를 함수로 떼었다",
+    "test": "tests/areas/order_rules/test_same_r8.py::test_stage_alerts_and_sales"
+  },
+  "_sales_domain_fallback_match": {
+    "why": "몸은 같고, 맡은 사람 읽기를 새 구역의 같은 함수에 묻는다",
+    "test": "tests/areas/order_rules/test_same_r8.py::test_stage_alerts_and_sales"
+  },
+  "_can_modify_sales_domain": {
+    "why": "몸은 같고, 권한을 새 구역의 같은 함수에 묻는다",
+    "test": "tests/areas/order_rules/test_same_r8.py::test_stage_alerts_and_sales"
+  },
+  "apply_field_patch": {
+    "why": "이름과 전화의 같은 대목을 하나로 모았다",
+    "test": "tests/areas/order_rules/test_same_r8.py::test_field_patch"
+  }
+}
