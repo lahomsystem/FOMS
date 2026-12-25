@@ -1,0 +1,54 @@
+{# 아래에서 올라오는 포장 창. 내용은 스크립트가 채운다. #}
+<div class="offcanvas offcanvas-bottom foms-packing-sheet" tabindex="-1" id="foms-packing-sheet"
+     aria-labelledby="foms-packing-sheet-title" data-foms-packing-sheet>
+  <div class="offcanvas-header">
+    <div>
+      <h5 class="offcanvas-title" id="foms-packing-sheet-title">출고 패킹</h5>
+      <p class="mb-0 small text-muted" data-foms-packing-subtitle>제품별 패킹 항목을 체크하세요.</p>
+      {# 출발 보고를 마쳤으면 "출발 보고됨 · 시각 · 이름"이 나온다. #}
+      <p class="mb-0 small foms-packing-departed" data-foms-packing-departed role="status" hidden></p>
+    </div>
+    <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="닫기"></button>
+  </div>
+  <div class="offcanvas-body">
+    <div class="foms-packing-summary" data-foms-packing-summary>
+      <span class="foms-packing-summary__count" data-foms-packing-count>0 / 0</span>
+      <span class="foms-packing-summary__done" data-foms-packing-done hidden>전체 완료</span>
+    </div>
+
+    <div class="foms-packing-loading" data-foms-packing-loading hidden>불러오는 중...</div>
+    <div class="alert alert-danger d-none foms-packing-error" data-foms-packing-error role="alert" data-foms-no-autodismiss></div>
+
+    <ul class="foms-packing-list" data-foms-packing-list aria-label="패킹 체크리스트"></ul>
+
+    {# 스크립트가 항목 줄마다 베껴 넣는 누락 신고 단추와 까닭 셋. #}
+    <template data-foms-packing-issue-template>
+      <div class="foms-packing-row__issue">
+        <button type="button" class="foms-packing-row__issue-btn"
+                data-foms-packing-issue-toggle aria-expanded="false">누락 신고</button>
+        <div class="foms-packing-issue-chips" data-foms-packing-issue-chips hidden
+             role="group" aria-label="누락 사유 선택">
+          <button type="button" class="foms-packing-issue-chip" data-foms-packing-issue-chip="missing">미입고</button>
+          <button type="button" class="foms-packing-issue-chip" data-foms-packing-issue-chip="damaged">파손</button>
+          <button type="button" class="foms-packing-issue-chip" data-foms-packing-issue-chip="short">수량 부족</button>
+        </div>
+      </div>
+    </template>
+
+    <form class="foms-packing-add" data-foms-packing-add autocomplete="off">
+      <input type="text" class="form-control foms-packing-add__label" name="label"
+             placeholder="항목 추가 (예: 상판 유리)" aria-label="추가 항목 이름">
+      <input type="number" class="form-control foms-packing-add__qty" name="qty"
+             value="1" min="1" step="1" aria-label="수량">
+      <button type="submit" class="foms-btn foms-btn--secondary foms-btn--sm foms-packing-add__btn">추가</button>
+    </form>
+
+    {# 항목을 모두 체크해야 눌린다. 한 번 더 눌러야 보고가 나간다. #}
+    <div class="foms-packing-actions">
+      <button type="button" class="foms-btn foms-btn--primary foms-packing-depart"
+              data-foms-packing-depart data-armed="false" aria-live="polite" disabled>
+        <span data-foms-packing-depart-label>상차 완료 → 출발 보고</span>
+      </button>
+    </div>
+  </div>
+</div>

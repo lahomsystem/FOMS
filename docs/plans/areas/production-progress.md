@@ -53,7 +53,24 @@
 
 ## 갈림 줄을 넣은 옛 파일
 
-아직 없다.
+포장(`packing`) 스위치로 갈리는 옛 템플릿이다. 옛 줄은 한 글자도 바꾸지 않고 앞뒤만 감쌌다.
+
+- `templates/construction/dashboard.html` 13줄
+- `templates/construction/partials/dashboard_body.html` 231줄
+- `templates/construction/partials/dashboard_fragment.html` 9줄
+- `templates/partials/shared/css_bundles/foms-packing-factory.html` 1줄
+- `templates/partials/shared/css_bundles/foms-packing-factory.html` 5줄
+- `templates/partials/shared/js_chains/shipment-entry.html` 35줄
+- `templates/shipment/dashboard.html` 9줄
+- `templates/shipment/partials/dashboard_fragment.html` 8줄
+- `templates/shipment/partials/packing_factory_assets.html` 1줄
+- `templates/shipment/partials/packing_factory_assets.html` 3줄
+- `templates/shipment/partials/packing_prod_entry.html` 1줄
+- `templates/shipment/partials/packing_prod_entry.html` 17줄
+- `templates/shipment/partials/packing_sheet.html` 1줄
+- `templates/shipment/partials/packing_sheet.html` 55줄
+
+자재 입력 창은 옛 생산 홈에 갈림 줄을 넣지 않았다. 스크립트를 서른 개 넘게 싣는 조각이라, 고치기만 해도 성능 검사(`perf_scan --guard`)가 막는다. 자재 스위치만 켠 동안에는 옛 창이 새 주소를 부르고, 새 생산 홈을 켜면 `production_materials/partials/home_sheet.html` 로 바뀐다.
 
 ## 안내서에서 막히거나 모호했던 것
 

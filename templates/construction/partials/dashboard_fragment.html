@@ -6,5 +6,5 @@
 <link rel="stylesheet" href="{{ asset_url('css/components/foms-field-construction.css') }}">
 <link rel="stylesheet" href="{{ asset_url('css/components/foms-inspect-viewer.css') }}">
 <link rel="stylesheet" href="{{ asset_url('css/components/foms-remake-phone.css') }}">
-<link rel="stylesheet" href="{{ asset_url('css/components/foms-packing.css') }}">
+{% if area_is_new('packing') %}<link rel="stylesheet" href="{{ asset_url('dist/packing.css') }}">{% else %}<link rel="stylesheet" href="{{ asset_url('css/components/foms-packing.css') }}">{% endif %}
 {% include 'construction/partials/dashboard_body.html' %}

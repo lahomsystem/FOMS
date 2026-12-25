@@ -1,0 +1,165 @@
+/* 공장마다 나눈 창, 생산 작업 시트의 [패킹] 단추, 시공 태블릿 첫 화면의 포장 글.
+   줄 모양은 list.css 의 .foms-packing-row 를 함께 쓰고, 공장 색은 먼저 실리는 foms-factory-chip.css 에서 온다. */
+.foms-packing-sheet,
+.foms-pk-prod {
+  --foms-pf-done-50: #ecfdf5;
+  --foms-pf-done-300: #6ee7b7;
+  --foms-pf-done-700: #065f46;
+  --foms-pf-old-50: #fff7ed;
+  --foms-pf-old-300: #fdba74;
+  --foms-pf-old-700: #9a3412;
+}
+
+/* 공장마다 나눈 창을 쓰는 동안 목록 창의 칸을 모두 숨긴다. */
+.foms-packing-sheet.is-pf .offcanvas-body > :not(.foms-pf) {
+  display: none;
+}
+
+/* 공장 묶음과 단추가 둘씩 들어가 창을 키운다. vh 는 화면 크기 배율로 나눈다. */
+.foms-packing-sheet.is-pf.offcanvas-bottom,
+.foms-pk-prod ~ .foms-packing-sheet.offcanvas-bottom {
+  height: calc(78vh / var(--foms-ui-zoom, 1));
+}
+
+/* 공장 묶음. 둘째 묶음 위에는 그 공장 색으로 점선을 긋는다. */
+.foms-pf__g {
+  margin: 0 0 12px;
+}
+.foms-pf__g + .foms-pf__g {
+  padding-top: 10px;
+  border-top: 2px dashed var(--foms-fac2-line);
+}
+.foms-pf__g + .foms-pf__g--1 {
+  border-top-color: var(--foms-fac1-line);
+}
+.foms-pf__gh {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 2px;
+  font-size: calc(16px * var(--foms-fs, 1));
+  font-weight: 800;
+}
+.foms-pf__n {
+  font-size: calc(15px * var(--foms-fs, 1));
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.foms-pf__note {
+  margin: 0 0 4px;
+  font-size: calc(13px * var(--foms-fs, 1));
+  color: var(--foms-text-secondary, #4b5563);
+}
+.foms-pf__list {
+  margin-bottom: 0;
+}
+
+/* 체크 네모가 작아 줄 전체를 누를 수 있게 한다. */
+.foms-pf__main {
+  min-height: 44px;
+  margin: 0;
+  cursor: pointer;
+}
+.foms-pf__main:has(.foms-packing-row__check:disabled) {
+  cursor: default;
+}
+
+/* 공장을 나누기 전에 체크한 기록이 있을 때 나오는 안내 */
+.foms-pf__legacy {
+  margin: 0 0 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--foms-pf-old-300);
+  border-radius: 8px;
+  background: var(--foms-pf-old-50);
+  color: var(--foms-pf-old-700);
+  font-size: calc(14px * var(--foms-fs, 1));
+  font-weight: 600;
+  word-break: keep-all;
+}
+.foms-pf__err {
+  margin: 0 0 10px;
+}
+
+/* 항목 추가. 두 공장을 다 맡은 사람은 공장 고르는 칸이 하나 더 있다. */
+.foms-pf__add {
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+.foms-pf__add .form-control,
+.foms-pf__add .form-select,
+.foms-pf__add .foms-packing-add__btn {
+  min-height: 44px;
+}
+.foms-pf__addf {
+  flex: 0 0 auto;
+  width: auto;
+}
+
+/* 공장마다 하나씩 나란히 놓인 상차 완료 단추 */
+.foms-pf__acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+/* 제작이 끝나지 않은 공장은 단추가 꺼지고 그 아래에 까닭이 나온다. */
+.foms-pf__why {
+  flex: 1 0 100%;
+  margin: 0;
+  font-size: calc(13px * var(--foms-fs, 1));
+  font-weight: 600;
+  color: var(--foms-text-secondary, #4b5563);
+  word-break: keep-all;
+}
+.foms-pf__acts .foms-packing-depart {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+  min-height: 48px;
+  line-height: 1.25;
+  white-space: normal;
+  word-break: keep-all;
+}
+.foms-pf__acts .foms-packing-depart--done:disabled {
+  opacity: 1;
+  border-color: var(--foms-pf-done-300);
+  background: var(--foms-pf-done-50);
+  color: var(--foms-pf-done-700);
+}
+
+/* 생산 작업 시트의 단추 줄. [패킹]이 있으면 셋이 같은 너비로 한 줄에 선다. */
+.foms-prod-page__pair:has(> .foms-pk-prod) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.foms-pk-prod [data-pf-label],
+.foms-pk-prod > span:first-of-type {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 가로로 둔 태블릿은 화면을 줄여 보여 주므로, 누르는 칸의 높이를 배율로 나눠 되돌린다. */
+@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
+  .foms-pf__main,
+  .foms-pf .foms-packing-row__issue-btn,
+  .foms-pf .foms-packing-issue-chip,
+  .foms-pf__add .form-control,
+  .foms-pf__add .form-select,
+  .foms-pf__add .foms-packing-add__btn {
+    min-height: calc(44px / var(--foms-ui-zoom, 1));
+  }
+  .foms-pf__acts {
+    gap: calc(8px / var(--foms-ui-zoom, 1));
+  }
+  .foms-pf__acts .foms-packing-depart {
+    min-height: calc(48px / var(--foms-ui-zoom, 1));
+  }
+}
+
+/* 시공 태블릿 첫 화면의 출고 칸. 두 공장의 포장 글이 잘리지 않게 두 줄로 보여 준다. */
+body.erp-mobile-v2-layout .foms-cons-row__c span.is-split,
+.foms-cons-row__c span.is-split {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  word-break: keep-all;
+}

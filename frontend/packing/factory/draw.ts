@@ -54,7 +54,7 @@ function row(it: FactoryItem, can: boolean | undefined): HTMLLIElement {
 }
 
 export function group(g: FactoryGroup, items: FactoryItem[]): HTMLElement {
-  const sec = attr(el('section', 'foms-pf__g foms-pf__g--' + g.factory), 'aria-label', g.label);
+  const sec = attr(el('section', 'foms-pf__g ' + (g.factory === 1 ? 'foms-pf__g--1' : 'foms-pf__g--2')), 'aria-label', g.label);
   const head = el('h6', 'foms-pf__gh');
   head.appendChild(el('b', 'foms-fac foms-fac--' + g.factory, g.label));
   head.appendChild(el('span', 'foms-pf__n', g.checked + '/' + g.total));

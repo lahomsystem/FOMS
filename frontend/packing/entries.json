@@ -2,5 +2,9 @@
   "screens": {
     "packing": "main.ts",
     "packing-factory": "factory/main.ts"
+  },
+  "styles": {
+    "packing.css": "css/list.css",
+    "packing-factory.css": "css/factory.css"
   }
 }

@@ -31,6 +31,7 @@ from foms.services.shipment.packing_access import (
 )
 from models import Order, OrderScheduleDate, User
 from tests.support.asset_urls import css_bundle
+from tests.support.packing_paths import PATHS as PACKING
 
 ROOT = Path(__file__).resolve().parents[2]
 JS = ROOT / "static/js/shipment/foms-packing-factory.js"
@@ -192,8 +193,8 @@ def test_phone_sheets_swap_trigger_only_for_mixed_and_load_assets_once(client, m
     mixed = _order("pm", f2=True, packing=_checked_f1("pm"))
     plain = _order("pp", f2=False)
     html = client.get("/erp/shipment?view=fragment", headers=SHELL).get_data(as_text=True)
-    assert html.count("foms-packing-factory.js?v=") == 1
-    assert html.count("foms-packing-factory-view.js?v=") == 1 and html.count("foms-packing-factory.css?v=") == 1
+    assert html.count(PACKING.get("factory_script") + "?v=") == 1
+    assert html.count(PACKING.get("factory_view_script") + "?v=") == 1 and html.count(PACKING.get("factory_style") + "?v=") == 1
 
     def button(oid: int) -> str:
         """폰 세부 창의 포장 단추 여는 태그."""
@@ -211,7 +212,7 @@ def test_plain_day_has_no_factory_packing_trace(client, monkeypatch):
     _order("pq", f2=False)
     for url in ("/erp/shipment?view=fragment", "/erp/construction/dashboard?view=fragment"):
         html = client.get(url, headers=SHELL).get_data(as_text=True)
-        for token in ("foms-packing-factory", "data-foms-pf-trigger", "data-pf-label"):
+        for token in ("packing-factory", "data-foms-pf-trigger", "data-pf-label"):
             assert token not in html, (url, token)
 
 
@@ -222,7 +223,7 @@ def test_construction_hero_and_tablet_text(client, monkeypatch):
     assert _OLD_QUEUE_CARD.search(html)  # 옛 목록에는 옛 카드가 있다 — 아래 첫 화면 시험의 음성 대조군
     hero = html.split('aria-label="오늘 배차 첫 현장"', 1)[1].split("현장 상세", 1)[0]
     assert "data-foms-pf-trigger" in hero and f'data-order-id="{oid}"' in hero
-    assert html.count("foms-packing-factory.js?v=") == 1
+    assert html.count(PACKING.get("factory_script") + "?v=") == 1
     assert _packing_fields(db_session.get(Order, oid).structured_data) == ("포장 1공장 1/4 · 2공장 0/3", "split")
 
 
@@ -235,7 +236,7 @@ def test_construction_phone_home_has_packing_trigger(client, monkeypatch):
     assert "fld-card" in html and not _OLD_QUEUE_CARD.search(html)
     assert f'data-order-id="{oid}"' in html
     assert "data-foms-pf-trigger" in html, "새 첫 화면 카드에 포장 단추가 없다"
-    assert html.count("foms-packing-factory.js?v=") == 1
+    assert html.count(PACKING.get("factory_script") + "?v=") == 1
 
 
 # --------------------------------------------------------------------------- #
@@ -288,7 +289,7 @@ def test_production_sheet_entry(app, who, mixed, expect):
         return
     assert 'class="foms-prod-page__btn foms-pk-prod"' in html and "data-foms-packing-sheet" in html
     assert ("data-foms-pf-trigger" in html) is (expect == "pf") and ("data-foms-packing-trigger" in html) is (expect == "old")
-    assert html.count("foms-packing-factory.js?v=") == 1 and html.count("js/shipment/foms-packing.js") == 1
+    assert html.count(PACKING.get("factory_script") + "?v=") == 1 and html.count(PACKING.get("list_script")) == 1
 
 
 # --------------------------------------------------------------------------- #
@@ -366,4 +367,4 @@ def test_tablet_work_sheet_third_button(client, monkeypatch, who, mixed, expect)
     assert pair.count('<button type="button" class="foms-prod-page__btn') == 1 + hold + (0 if expect is None else 1)
     assert ("data-foms-pf-trigger" in pair) is (expect == "pf") and ("data-foms-packing-trigger" in pair) is (expect == "old")
     if expect is None:
-        assert "foms-packing-sheet" not in html and "foms-packing-factory" not in html
+        assert "foms-packing-sheet" not in html and "packing-factory" not in html

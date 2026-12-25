@@ -17,6 +17,7 @@ from models import Order, OrderAttachment, User
 from functools import partial
 from tests.support.session_login import login_admin_user
 from tests.support.asset_urls import hashed_asset_ref
+from tests.support.packing_paths import PATHS as PACKING
 
 
 _login_as_admin = partial(login_admin_user, username="erp_construction_mobile_admin", name="ERP Construction Mobile Admin", team="CONSTRUCTION")
@@ -569,7 +570,7 @@ def test_construction_shell_fragment_includes_page_local_css(client, monkeypatch
     full = client.get("/erp/construction/dashboard").get_data(as_text=True)
     assert "foms-v2-domain-heroes.css" in full
     assert "foms-complete-gate.css" in full
-    assert "foms-packing.css" in full
+    assert PACKING.get("list_style") in full
     assert "foms-construction-mobile-card.css" in full
 
     frag_resp = client.get(
@@ -580,9 +581,9 @@ def test_construction_shell_fragment_includes_page_local_css(client, monkeypatch
     frag = frag_resp.get_data(as_text=True)
     assert "foms-v2-domain-heroes.css" in frag
     assert "foms-complete-gate.css" in frag
-    assert "foms-packing.css" in frag
+    assert PACKING.get("list_style") in frag
     assert "foms-construction-mobile-card.css" in frag
-    for css in ("css/components/foms-complete-gate.css", "css/components/foms-packing.css"):
+    for css in ("css/components/foms-complete-gate.css", PACKING.get("list_style")):
         assert hashed_asset_ref(css) in frag
     # 카드 CSS 는 내용에서 나온 주소로 실린다 — 기기 캐시의 옛 CSS 가 남지 않는다.
     assert hashed_asset_ref("css/components/foms-construction-mobile-card.css") in full

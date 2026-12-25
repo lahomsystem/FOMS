@@ -1,0 +1,39 @@
+{
+  "moves": {
+    "templates/packing/sheet.html": {
+      "about": "아래에서 올라오는 포장 창.",
+      "from": ["templates/shipment/partials/packing_sheet.html"]
+    },
+    "templates/packing/factory_styles.html": {
+      "about": "공장마다 나눈 창의 스타일. 시공 태블릿 첫 화면은 이것만 싣는다.",
+      "from": ["templates/partials/shared/css_bundles/foms-packing-factory.html"]
+    },
+    "templates/packing/factory_assets.html": {
+      "about": "공장마다 나눈 창의 스타일과 스크립트.",
+      "from": ["templates/shipment/partials/packing_factory_assets.html"]
+    },
+    "templates/packing/production_button.html": {
+      "about": "생산 작업 시트의 [패킹] 단추와 그 단추가 여는 창.",
+      "from": ["templates/shipment/partials/packing_prod_entry.html"]
+    },
+    "frontend/packing/css/list.css": {
+      "about": "포장 창과 체크 목록.",
+      "from": ["static/css/components/foms-packing.css"]
+    },
+    "frontend/packing/css/factory.css": {
+      "about": "공장마다 나눈 창과 생산 작업 시트의 [패킹] 단추, 시공 태블릿 첫 화면의 두 줄 포장 글.",
+      "from": ["static/css/components/foms-packing-factory.css"]
+    }
+  },
+  "assets": {
+    "css/components/foms-packing.css": "dist/packing.css",
+    "css/components/foms-packing-factory.css": "dist/packing-factory.css",
+    "js/shipment/foms-packing-factory-view.js": "dist/packing-factory.js",
+    "js/shipment/foms-packing-factory.js": "dist/packing-factory.js",
+    "js/shipment/foms-packing.js": "dist/packing.js"
+  },
+  "loads": {
+    "old": ["static/css/components/foms-packing.css", "static/css/components/foms-packing-factory.css"],
+    "new": ["frontend/packing/css/list.css", "frontend/packing/css/factory.css"]
+  }
+}
