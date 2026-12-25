@@ -1,4 +1,4 @@
-"""remake.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""재시공 카드 글의 영어 표."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ WORDS: dict[str, str | tuple[str, str]] = {
     "제작 중": "Making", "제작 완료 → 출고로": "Complete → to Shipping",
 }
 
-#: 재시공 카드 스크립트.
+#: 재시공 카드 스크립트가 쓰는 글.
 SCRIPT: dict[str, str | tuple[str, str]] = {
     "저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.": "Could not save. Tap again in a moment.",
     "제작 중": "Making", "재시공 {n}": "Remake {n}",

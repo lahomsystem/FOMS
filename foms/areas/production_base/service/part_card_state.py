@@ -1,4 +1,4 @@
-"""part_card_state.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""도면 카드의 막힘 · 손 체크 · 이어진 작업 글과 작업판에서의 차례를 정한다."""
 
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ from foms.areas.production_base.service.part_progress import inspect_left
 from foms.services.orders.confirm_drawing_gate import drawing_revision_in_progress
 from foms.services.orders.drawing_fix import Block, blocked, entry_blocked
 
-#: 막힌 칸 종류 → CSS 꼴(``.fph-wi.pp-st-*``).
+#: 막힌 까닭의 종류. 화면 CSS 이름(``.fph-wi.pp-st-*``)에 쓰인다.
 BLOCK_HOLD = "hold"
 BLOCK_REVISE = "revise"
 BLOCK_PRE = "pre"
@@ -38,20 +38,10 @@ def _hold_reason(sd: Any) -> str:
 
 def order_block(row: dict[str, Any], entry: Optional[dict[str, Any]] = None, *,
                 fix: Optional[Block] = None, lead: bool = False) -> Optional[dict[str, str]]:
-    """주문 전체가 막혔는지(B4) — 보류 · 도면 고치는 중. 칸 글 · 까닭 글 · 서버 코드. ``entry`` 를 주면 그 장의 막힘(도면별 포함).
+    """보류나 도면 수정으로 막혔으면 ``{kind, text, why, code}``, 아니면 None. 쓰기 API 의 ``order_gate`` 와 판정이 같아야 한다.
 
-    도면별 막힘(2026-11-25 설계서 §3-3 — 생산 단계 대상을 고른 영업 요청 · 고치는 중 · 공장 요청)은 그 장만 같은 모양 · 같은 글
-    ("도면 고치는 중" · ``REVISING_MESSAGE`` — §2-4 "막힌 도면 모양 = 지금 그대로, 범위만 그 도면")으로 막는다. 쓰기 API 의
-    :func:`~foms.services.production.part_mark_gates.order_gate` 와 같은 판정(화면 == 서버).
-
-    Args:
-        row: 첫 화면 행(``hold_active`` · ``structured_data``).
-        entry: 확정 도면 항목(카드 한 장) — None 이면 주문 통째만 본다(공정 줄 · PC 창 머리).
-        fix: 이 주문의 :func:`~foms.services.orders.drawing_fix.blocked` 를 이미 계산했으면 그 값(카드마다 다시 안 셈).
-        lead: 보는 사람이 보류를 풀 수 있는지 — 보류 까닭 글만 가른다(답 193, :func:`~part_mark_gates.hold_message`).
-
-    Returns:
-        ``{kind, text, why, code}`` 또는 None. 보류 글은 "보류 · 자재 기다림"(사유 없으면 "보류").
+    ``entry`` 를 주면 그 도면만 막힌 것까지 보고, None 이면 주문 전체만 본다. ``fix`` 는 미리 계산한 ``drawing_fix.blocked`` 값이다.
+    ``lead`` 는 보류를 풀 수 있는 사람인지로, 까닭 글만 달라진다.
     """
     sd = row.get("structured_data") or {}
     if row.get("hold_active"):
@@ -64,10 +54,7 @@ def order_block(row: dict[str, Any], entry: Optional[dict[str, Any]] = None, *,
 
 
 def inspect_block(sd: Any, marks: list[Any], key: str) -> Optional[dict[str, str]]:
-    """검수 카드가 아직 못 열리는지(B11) — 그 장 재단 · 엣지 · 조립 중 미완료가 있으면 "엣지 · 조립 미완료".
-
-    까닭 글은 쓰기 API 의 거절 글 그대로(:func:`inspect_gate`).
-    """
+    """앞 공정이 남아 아직 검수를 못 하면 그 까닭("조립 미완료"), 할 수 있으면 None. 글은 쓰기 API 의 거절 글과 같다."""
     left = inspect_left(sd, marks, key)
     if not left:
         return None
@@ -77,11 +64,7 @@ def inspect_block(sd: Any, marks: list[Any], key: str) -> Optional[dict[str, str
 
 
 def hand_cell(sd: Any, marks: list[Any], part: str) -> Optional[dict[str, str]]:
-    """카드를 한 장도 안 쓴 파트의 공정 칸이 손으로 체크돼 있으면 그 파트 모든 장이 완료(B5′ 왼쪽).
-
-    Returns:
-        ``{text: "재단 완료 · 박반장", name, why}`` 또는 None. 까닭 글은 쓰기 API 거절 글 그대로(:func:`hand_step_gate`).
-    """
+    """카드를 쓰지 않고 공정 칸을 손으로 체크한 공정이면 ``{text, name, why}``, 아니면 None. 그 공정의 모든 도면이 완료다."""
     gate = hand_step_gate(sd, marks, part)
     if gate is None:
         return None
@@ -91,17 +74,10 @@ def hand_cell(sd: Any, marks: list[Any], part: str) -> Optional[dict[str, str]]:
 
 
 def claim_notes(snap: MarkSnapshot, today: datetime.date, *, mine: bool, crew_tag: str = "") -> dict[str, Any]:
-    """밤 넘김 · 바뀐 기록 글(B3 · B12) — 남의 작업 칸 둘째 줄과 내 카드 다른 파트 줄 꼬리.
+    """어제부터 이어진 작업과 담당이 바뀐 기록의 글 ``{old, handed, held_note, tag}``.
 
-    Args:
-        snap: 그 장 · 그 파트 표시 모습.
-        today: KST 오늘.
-        mine: 내 몫이 작업 중인 장인지(꼬리 "내 작업 …" — multi-holder §8-2 9).
-        crew_tag: 같이 작업하는 사람 글("이시영과 같이" · "이시영 완료" — :func:`~part_card_crew.crew_view` 의 ``tag``).
-
-    Returns:
-        ``{old, handed, held_note, tag}`` — ``held_note`` = 남의 작업 칸 둘째 줄("김민준에서 바뀜 14:20" · "어제부터"),
-        ``tag`` = 내 카드 꼬리 ``{crew, old, chg, aria}``(내 작업이 아니면 None).
+    ``held_note`` 는 남이 작업 중인 칸의 둘째 줄("어제부터"), ``tag`` 는 내가 작업 중인 카드 뒤에 붙는 글이고 내 작업이 아니면 None.
+    ``crew_tag`` 는 함께 작업하는 사람 글이다.
     """
     need = snap.seen_key == "need"
     old = since_text(snap.picked_at, today) if need else ""
@@ -114,17 +90,12 @@ def claim_notes(snap: MarkSnapshot, today: datetime.date, *, mine: bool, crew_ta
     return {"old": old, "handed": handed, "held_note": (handed or old) if need else "", "tag": tag}
 
 
-#: 그 파트 일이 끝난 카드 상태(완료 · 기본 · 손 체크 — 누가 했든). 판 순서 '완료' 묶음 · 파트 계정 '남은 도면' 셈(답 100)이 같이 쓴다.
+#: 누가 했든 그 공정이 끝난 카드 상태. 작업판의 차례와 '남은 도면' 수가 함께 쓴다.
 FINISHED_STATES = ("done", "basic", "hand")
 
 
-def sort_rank(card: dict[str, Any], part: str) -> int:  # noqa: ARG001 — part: 부르는 쪽 자리(파트마다 같은 규칙이 됐다)
-    """판 순서(§8-1 '판 순서' + UI 평가 G2 · D10, 2026-11-29) — 남은 일 앞 · 완료 뒤 · 막힌 카드 맨 뒤 한 묶음.
-
-    모든 파트 미정(검수 = 검수 할 수 있음) → 담당 → 완료 → 막힘. 막힘 = 지금 못 누르는 장(``card['block']`` — 보류 · 도면 수정 중 ·
-    검수 전 '… 미완료', 미정 · 담당 칸에만 실린다). 전에는 막힌 미정 장이 '미정'으로 셈돼 맨 앞에 섰고(G2) 검수 전은 완료 앞이었다(D10).
-    한 묶음 안은 주문 · 장 번호 순(:func:`~foms.services.production.part_board.sort_cards`) — 같은 주문 장끼리 붙는다.
-    """
+def sort_rank(card: dict[str, Any], part: str) -> int:  # noqa: ARG001 — 부르는 쪽이 공정을 함께 넘기지만 지금은 모든 공정의 규칙이 같다
+    """작업판에서의 차례 — 미정 → 작업 중 → 완료 → 막힘. 지금 누를 수 없는 카드가 할 일 앞에 서지 않게 맨 뒤로 보낸다."""
     if card.get("block"):
         return 4
     state = card["state"]
@@ -136,20 +107,14 @@ def sort_rank(card: dict[str, Any], part: str) -> int:  # noqa: ARG001 — part:
 
 
 def goes_to_mine_tab(card: dict[str, Any], ctx: dict[str, Any]) -> bool:
-    """파트 계정 판에서 뺄 카드 — 내가 담았거나 같이 작업하는 카드(``mine_row``). 그 카드는 '내 공정' 탭에 같은 조각으로 모인다(설계서
-    2026-11-28-production-my-steps-flow 답 2 · 19). 반장 · 관리자 · 읽기 전용 판은 늘 거짓(아무것도 안 빠진다). 내가 끝낸 카드는 판에 남는다."""
+    """파트 계정의 작업판에서 빼고 '내 공정' 탭에만 보일 카드인지 — 내가 작업 중인 카드. 내가 끝낸 카드는 작업판에 남는다."""
     return bool(ctx["mine"] and card["mine_row"])
 
 
 def away_slots(ordered: list[dict[str, Any]], out: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """크게 보기에서 그날 도면을 모두 넘겨 볼 때(2026-12-23) '내 공정' 탭으로 뺀 장이 설 자리.
+    """작업판에서 뺀 카드가 원래 섰던 자리 ``[{at, card}]``. 크게 보기에서 그날 도면을 모두 넘겨 볼 때 쓴다.
 
-    Args:
-        ordered: 빼기 전 카드 모두를 판 순서로 세운 목록.
-        out: 그 가운데 판에서 뺀 카드.
-
-    Returns:
-        ``[{at, card}]`` — ``at`` 은 ``ordered`` 에서 몇째인지(0부터).
+    ``ordered`` 는 빼기 전 모든 카드를 차례대로 세운 목록이고, ``at`` 은 거기서 0부터 센 자리다.
     """
     gone = {id(card) for card in out}
     return [{"at": at, "card": card} for at, card in enumerate(ordered) if id(card) in gone]

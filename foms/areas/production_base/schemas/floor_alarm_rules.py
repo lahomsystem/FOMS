@@ -1,4 +1,4 @@
-"""floor_alarm_rules.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""알람 규칙이 쓰는 생산 단계 이름과 글 만드는 함수의 꼴."""
 
 from __future__ import annotations
 

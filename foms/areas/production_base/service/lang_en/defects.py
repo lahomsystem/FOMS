@@ -1,11 +1,11 @@
-"""defects.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""'불량' 탭과 불량 알리기 창 글의 영어 표."""
 
 from __future__ import annotations
 
 WORDS: dict[str, str | tuple[str, str]] = {
-    # ── 불량 사유(저장 값은 한글 — 화면 글만) ─────────────────────────────────
+    # 불량 사유. 저장 값은 한글이고 화면 글만 바꾼다
     "자재 불량": "Material defect", "가공 오류": "Machining error", "파손": "Damage", "기타": "Other",
-    # ── '불량' 탭 ──────────────────────────────────────────────────
+    # '불량' 탭
     "최근 {days}일": "Last {days} days", "불량 {n}건": ("{n} defect", "{n} defects"),
     "최근 {days}일 {total}건 넘음 · 앞 {total}건만 보여요": "Over {total} defects in the last {days} days · showing the first {total}",
     "최근 {days}일 동안 알린 불량이 없어요.": "No defects reported in the last {days} days.",
@@ -14,12 +14,12 @@ WORDS: dict[str, str | tuple[str, str]] = {
     "관리자": "Admin", "생산팀": "Production team", "도면팀": "Drawing team", "영업팀": "Sales team", "실측팀": "Measuring team",
     "시공팀": "Install team", "출고팀": "Shipping team", "CS팀": "CS team",
     "{name} 처리": "Resolved by {name}", "처리": "Resolved", "처리했어요": "Mark resolved", "처리 취소": "Cancel resolved",
-    # ── 불량 알리기 창 · 확인 창 겉 ──────────────────────────────────────
+    # 불량 알리기 창 · 확인 창
     "어떤 불량인가요?": "What kind of defect?", "사진 넣기": "Add photo", "넣은 사진": "Added photo", "빼기": "Remove",
     "메모": "Note", "한 줄로 적어 주세요 (안 적어도 돼요)": "One line (optional)", "알리기": "Send", "닫기": "Close", "확인": "OK",
 }
 
-#: '불량' 탭 · 불량 알리기 창 스크립트.
+#: '불량' 탭과 불량 알리기 창 스크립트가 쓰는 글.
 SCRIPT: dict[str, str | tuple[str, str]] = {
     "처리하지 못했어요. 잠시 뒤 다시 눌러 주세요.": "Could not save. Tap again in a moment.",
     "처리 취소": "Cancel resolved", "처리했어요": "Mark resolved", "{name} 처리": "Resolved by {name}", "처리": "Resolved",

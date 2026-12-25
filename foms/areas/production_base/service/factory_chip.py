@@ -1,4 +1,4 @@
-"""factory_chip.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""글 안의 공장 이름을 색 있는 칩으로 바꾸는 Jinja 거르개."""
 
 from __future__ import annotations
 
@@ -18,14 +18,7 @@ _CHIP = Markup('<em class="foms-fac foms-fac--{n}">{label}</em>')
 
 
 def factory_chips(text: Any) -> Any:
-    """글 안의 공장 이름을 칩으로 — Jinja 거르개 ``factory_chips``.
-
-    Args:
-        text: 화면 글(예 "상차 1공장 2장 · 2공장 1장(제작 중)"). None · 빈 글은 그대로.
-
-    Returns:
-        이스케이프한 글 + 칩(:class:`markupsafe.Markup`). 공장 이름이 없으면 이스케이프한 글 그대로.
-    """
+    """글 안의 공장 이름을 칩으로 바꾼다. 나머지 글은 이스케이프한다."""
     if text is None or text == "":
         return text
     parts = _LABEL_RE.split(str(text))
@@ -37,11 +30,9 @@ _SEG = " · "
 
 
 def factory_line_chips(text: Any) -> Any:
-    """공장마다 한 덩이로 끊는 줄 — 상차 줄("상차 1공장 2장(제작 중) · 2공장 1장(제작 중)") 거르개 ``factory_line_chips``.
+    """상차 줄("상차 1공장 2장(제작 중) · 2공장 1장")을 공장마다 한 덩이로 묶어, 줄이 공장 사이에서만 바뀌게 한다.
 
-    글은 그대로(이어 붙이면 같은 글). 공장 몫마다 ``foms-fac-seg``(공장 칩 + 장 수는 한 덩이, "(제작 중)"도 한 덩이 — 칸이
-    모자랄 때만 그 둘 사이에서 꺾인다), 두 번째 몫 앞 " · " 는 ``foms-fac-sep`` — 줄이 갈려 몫이 줄 머리에 서면 CSS 가 가린다
-    (``foms-load-split.css``). 맨 앞 글머리("상차 ")는 첫 몫 안 첫 줄 앞. 빈 글은 그대로.
+    둘째 덩이 앞의 " · " 는 ``foms-fac-sep`` 로 감싼다. 줄이 바뀌어 맨 앞에 오면 CSS(``foms-load-split.css``)가 가린다.
     """
     if text is None or text == "":
         return text
@@ -63,15 +54,9 @@ def factory_line_chips(text: Any) -> Any:
 
 
 def factory_item_chips(counts: Any) -> Any:
-    """제품 줄 머리 칩 — 그 제품에 묶인 도면의 공장(출고 화면 시안 2, 사장님 2026-12-07). Jinja 거르개 ``factory_item_chips``.
+    """제품 이름 앞에 붙일 공장 칩. ``counts`` 는 그 제품의 ``{공장: 도면 수}`` 이고, 비었으면 빈 글이다.
 
-    Args:
-        counts: ``drawing_factory_items.factory_by_item`` 의 한 제품 몫 ``{공장: 장수}``. None · 빈 값(도면이 안 묶인 제품 ·
-            2공장 장이 없는 주문)은 빈 글 — 바이트 그대로.
-
-    Returns:
-        한 공장뿐이면 칩 하나("2공장", 장 수 없음), 두 공장이면 장 수를 붙인 칩 둘("1공장 1장" "2공장 2장")과 뒤 띄어쓰기 한 칸.
-        제품 이름 앞에 ``{{ counts | factory_item_chips }}{{ 이름 }}`` 꼴로 붙인다.
+    한 공장뿐이면 칩 하나("2공장"), 두 공장이면 도면 수를 붙인 칩 둘("1공장 1장" "2공장 2장")과 띄어쓰기 한 칸을 준다.
     """
     if not isinstance(counts, dict):
         return ""
@@ -86,14 +71,7 @@ def factory_item_chips(counts: Any) -> Any:
 
 
 def factory_order_chips(counts_list: Any) -> Any:
-    """주문 한 건의 접힌 제품 글 머리 칩 — 그 주문 제품들의 공장을 공장별로 한 번씩(사장님 2026-12-07). Jinja 거르개 ``factory_order_chips``.
-
-    Args:
-        counts_list: ``shipment_item_factory`` 값(제품마다 ``{공장: 장수}`` 목록). None · 빈 값(2공장 장이 없는 주문 · AS 줄)은 빈 글.
-
-    Returns:
-        공장 순서대로 칩 하나씩(장 수 없음) + 뒤 띄어쓰기 한 칸. 예: "1공장" "2공장" 둘 다 있으면 둘, 모두 2공장이면 "2공장" 하나.
-    """
+    """접힌 주문 한 줄에 붙일 공장 칩 — 그 주문 제품들의 공장을 순서대로 한 번씩, 뒤에 띄어쓰기 한 칸. 비었으면 빈 글."""
     if not isinstance(counts_list, (list, tuple)):
         return ""
     present = [f for f in FACTORIES if any(isinstance(c, dict) and c.get(f) for c in counts_list)]

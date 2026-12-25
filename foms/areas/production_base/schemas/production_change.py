@@ -1,4 +1,4 @@
-"""production_change.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""생산 변경 알림의 종류 이름과 합치는 시간."""
 
 from __future__ import annotations
 

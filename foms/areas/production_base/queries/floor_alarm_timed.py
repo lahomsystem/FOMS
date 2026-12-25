@@ -1,4 +1,4 @@
-"""floor_alarm_timed.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""시각에 맞춰 보내는 알람에 적을 고객 이름."""
 
 from __future__ import annotations
 

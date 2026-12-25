@@ -1,4 +1,4 @@
-"""board.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""도면 작업판 화면 글의 영어 표."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ _PAIR = re.compile(r"<([^/<>]+)/([^/<>]+)>")
 
 
 def _both(table: dict[str, str | tuple[str, str]]) -> dict[str, str | tuple[str, str]]:
-    """``<이/가>`` 토씨 짝을 두 꼴 열쇠로 편다(같은 영어). 짝이 여럿이면 모든 짝 맞춤."""
+    """``<이/가>`` 처럼 토씨가 갈리는 열쇠를 두 꼴로 풀어 같은 영어를 준다. 토씨가 여럿이면 모든 짝을 만든다."""
     out: dict[str, str | tuple[str, str]] = {}
     for key, value in table.items():
         pairs = _PAIR.findall(key)
@@ -19,19 +19,20 @@ def _both(table: dict[str, str | tuple[str, str]]) -> dict[str, str | tuple[str,
     return out
 
 
-#: '바뀐 것' 이름(change_tag.CHANGE_TAG_NOUNS) — 카드 빨간 표 "도면 · 시공일 바뀜"은 이름이 바뀐 차례대로 이어진다.
+#: '바뀐 것' 이름(change_tag.CHANGE_TAG_NOUNS). 카드의 "도면 · 시공일 바뀜"은 바뀐 차례대로 이어지므로 차례마다 열쇠를 만든다.
 _NOUNS = {"시공일": "Install date", "도면": "Drawing", "공장": "Factory"}
 
 WORDS: dict[str, str | tuple[str, str]] = {
-    # ── 판 머리 · 탭 · 고르기 ─────────────────────────────────────────
+    # 작업판 머리 · 탭 · 고르기
     "파트 고르기": "Pick a part", "공장 고르기": "Pick a factory", "{f}공장": "Factory {f}", "칸": "Tabs",
     "전체": "All", "전체 도면": "All drawings", "남은 도면": "Drawings left", "내 작업": "Mine", "모두": "All", "보기": "View",
-    "장": "",  # "안 본 도면 <b>3</b>장" 숫자 뒤 단위 — 영어는 숫자만(탭 숫자와 같은 결, 시안 'In progress 4')
+    "장": "",  # 숫자 뒤 단위. 영어는 숫자만 쓴다
     "안 본 도면": "Unseen drawings", "미정 도면": "Drawings to do",
     "안 본 도면 없어요": "No unseen drawings", "미정 도면 없어요": "No drawings to do",
     "도면 나온 {n}건": ("{n} order with drawings", "{n} orders with drawings"),
-    "{head} · 도면 나온 {n}건": ("{head} · {n} order with drawings", "{head} · {n} orders with drawings"),  # 날짜 탭 '{label} {n}건'보다 먼저
-    # 장 머리에 청록 '별도 n' 조각(<span>)이 서면 그 뒤 글 조각이 '· 도면 나온 n건'으로 갈린다(별도 시공 ④)
+    # 날짜 탭 '{label} {n}건'보다 먼저 맞는다
+    "{head} · 도면 나온 {n}건": ("{head} · {n} order with drawings", "{head} · {n} orders with drawings"),
+    # '별도 n' 조각이 끼면 뒤 글이 '· 도면 나온 n건'으로 갈린다
     "· 도면 나온 {n}건": ("· {n} order with drawings", "· {n} orders with drawings"),
     "도면·컨펌 기다림 {n}": "Waiting for drawing or confirm {n}", "· 도면이 오면 여기 나와요": "· Shows here when the drawing comes",
     "아직 확정 도면이 없어요.": "No confirmed drawing yet.", "이 날은 만들 도면이 없어요.": "No drawings to make on this day.",
@@ -43,7 +44,7 @@ WORDS: dict[str, str | tuple[str, str]] = {
     "{f}공장 작업 {n}장": ("Factory {f} work · {n} drawing", "Factory {f} work · {n} drawings"),
     "{f}공장에서 작업하는 도면이에요.": "This drawing is made at Factory {f}.",
     "{f}공장에 미완료가 있어요 — {parts}": "Factory {f} has work not done — {parts}",
-    # 아침 칩(part_screen.morning_chip — 출고일마다 몇 장)
+    # 아침에 보이는 출고일별 도면 수(part_screen.morning_chip)
     "어제부터 내 작업": "Mine since yesterday",
     "어제부터 내 작업 {n}장": ("Mine since yesterday · {n} drawing", "Mine since yesterday · {n} drawings"),
     "출고 {md} ({wd})": "Shipping {md} ({wd})",
@@ -53,42 +54,42 @@ WORDS: dict[str, str | tuple[str, str]] = {
     "출고일 없음 {part} {n}장": ("No ship date · {part} {n} drawing", "No ship date · {part} {n} drawings"),
     "출고 {md} ({wd}) 보기": "View shipping {md} ({wd})", "출고 {md} ({wd}) {part} 보기": "View shipping {md} ({wd}) {part}",
     "출고일 없음 보기": "View no ship date", "출고일 없음 {part} 보기": "View no ship date {part}",
-    # ── 카드: 시공일 표 · 바뀜 표 · 품목 · 그림 ──────────────────────────
+    # 카드: 시공일 표 · 바뀜 표 · 품목 · 그림
     "{md} ({wd})": "{md} ({wd})", "내일 {md} ({wd})": "Tomorrow {md} ({wd})", "오늘 {md} ({wd})": "Today {md} ({wd})",
     "어제 {md} ({wd})": "Yesterday {md} ({wd})", "{md} 출고": "Shipping {md}",
     **{" · ".join(ko) + " 바뀜": " · ".join(_NOUNS[k] for k in ko) + " changed"
        for size in (1, 2, 3) for ko in itertools.permutations(_NOUNS, size)},
     "파일": "File", "파일 열기": "Open file", "생산 기록": "Production note", "그림을 못 불러왔어요": "Could not load the picture",
     "같은 색 {n}장": "Same color ×{n}", "색은 도면에서 확인해 주세요": "Check the color on the drawing",
-    "도면 {x}": "Drawing {x}", "도면 {no}/{n}": "Drawing {no}/{n}",  # 카드 장 번호(몇째 장) — 날짜 탭 '도면 {x}/{n}'(내려온 수)과 자리 이름으로 가른다
+    "도면 {x}": "Drawing {x}", "도면 {no}/{n}": "Drawing {no}/{n}",  # 카드의 도면 번호. 날짜 탭의 '도면 {x}/{n}'(내려온 수)과 자리 이름으로 가른다
     "도면 {no}/{n} · 생산 기록": "Drawing {no}/{n} · Production note",
-    "{item} · {day} 출고": "{item} · Shipping {day}", "· {day} 출고": "· Shipping {day}",  # 크게 보기 머리 작은 글(품목 · 카드 시공일 글 + 출고)
+    "{item} · {day} 출고": "{item} · Shipping {day}", "· {day} 출고": "· Shipping {day}",  # 크게 보기 머리의 작은 글
     "{name} 도면 {x}/{n} 크게 보기": "{name} · Drawing {x}/{n} · View large",
-    "{name} #{x} 작업 시트 열기 · {what}": "{name} #{x} · Open work sheet · {what}",  # {what} = 장 번호(영어 틀은 이미 영어) · '도면 없음'
+    "{name} #{x} 작업 시트 열기 · {what}": "{name} #{x} · Open work sheet · {what}",  # {what} = 도면 번호 또는 '도면 없음'
     "옛 도면으로 {what}": "Old drawing: {what}", "옛 도면은 {what}": "Old drawing: {what}", "옛 도면 {what}": "Old drawing: {what}",
     "바뀐 도면": "Changed drawing", "작업 멈춤": "Work stopped", "{part} 중({name})": "{part} · In progress ({name})",
     "{part} 완료({name})": "{part} done ({name})", "기본({name})": "Standard ({name})", "조립 없음({name})": "No assembly ({name})",
     "작업 멈춤({name})": "Work stopped ({name})",
     "도면이 바뀌었어요 — 다시 시작": "The drawing changed — start again",
-    # ── 카드 좁은 줄(시공일 줄 · 작은 공정 줄) 전용 — 머리 '카드 줄: '(lang.CARD_SCOPE, 틀 거르개 tr_card)가 붙은 열쇠가 먼저 맞는다.
-    #    사장님 답 262 "나 · 공정 이름만 줄임"(영어 카드 키 = 한글 카드 키). 카드 밖 · 읽기 글 칸은 위 보통 열쇠(Cutting · Tomorrow) 그대로 ──
+    # 카드의 좁은 줄 전용. 머리글 '카드 줄: '(lang.CARD_SCOPE, 거르개 tr_card)이 붙은 열쇠를 먼저 찾아 공정 이름을 줄인다.
+    # 카드 밖과 읽기 글 칸은 위의 보통 열쇠를 쓴다.
     "카드 줄: 재단": "Cut", "카드 줄: 엣지": "Edge", "카드 줄: 조립": "Asm", "카드 줄: 검수": "Insp",
     "카드 줄: 내일 {md} ({wd})": "Tom. {md} ({wd})", "카드 줄: 내일": "Tom.", "카드 줄: 시공일 바뀜": "Changed",
-    "카드 줄: Loading": "Load",  # 같은 줄 상차 표도 같은 결(답 262) — 틀이 T('상차')로 그린 영어를 카드 줄에서만 "Load 12/4 Tom."
-    # ── 카드: 단추 · 칸 ───────────────────────────────────────────────
+    "카드 줄: Loading": "Load",  # 템플릿이 이미 영어로 그린 상차를 카드의 좁은 줄에서만 줄인다
+    # 카드: 단추 · 칸
     "{part} 시작": "Start {part}", "{part} 완료": "{part} done", "{part} 시작 취소": "Cancel {part} start",
     "{part} 완료 취소": "Cancel {part} done", "{part} 같이 작업": "Join {part}", "같이 작업": "Join",
     "{part} 완료 · {name}": "{part} done · {name}", "{part} {x}/{n} 완료": "{part} {x}/{n} done",
     "{name} 작업 중 · {at}": "{name} · In progress · {at}",
     "기본": "Standard", "기본 취소": "Cancel standard", "기본 · {name}": "Standard · {name}",
     "조립 없음": "No assembly", "조립 없음 취소": "Cancel no assembly", "조립 없음 · {name}": "No assembly · {name}",
-    # 재단은 기본과 작업이 한 장에 같이 있을 수 있다(2026-12-23)
+    # 재단은 기본과 작업이 한 도면에 같이 있을 수 있다
     "기본 {name}": "Standard {name}", "· 기본": "· Standard", "기본 {name} · {since}": "Standard {name} · {since}",
     "작업 시트에서 완료": "Done on work sheet", "다른 사람 작업 중": "Someone else · In progress",
     "{name} 외 {n} 작업 중": "{name} +{n} · In progress",
     "보류 · {reason}": "On hold · {reason}", "{parts} 미완료": "Not done: {parts}",
     "{name}과 같이": "With {name}", "{name}와 같이": "With {name}", "{name} 완료": "{name} done",
-    # ── 작업 중 · 내 공정 ─────────────────────────────────────────────
+    # 작업 중 · 내 공정
     "· {part} {n}장": ("· {part} {n} drawing", "· {part} {n} drawings"), "{part} {n}장": ("{part} {n} drawing", "{part} {n} drawings"),
     "{part} 미정 {n}장 ›": "{part} · To do {n} ›", "지금 작업 중인 도면이 없어요.": "No drawings in progress now.",
     "내가 담은 도면": "Drawings I took", "모든 날": "All days", "오늘 끝낸 것": "Done today",
@@ -96,7 +97,7 @@ WORDS: dict[str, str | tuple[str, str]] = {
     "오늘 {md} ({wd}) 시공": "Today {md} ({wd}) Install", "· {n}장": ("· {n} drawing", "· {n} drawings"),
     "담은 도면이 없어요. 날짜 탭에서 [{part} 시작]을 누르면 여기에 모여요.":
         "No drawings taken. Tap [Start {part}] on the Dates tab and they gather here.",
-    # ── 확인 창 · 담당 주기 창(home_parts_overlays · parts-modal · parts-crew · parts-give) ──────
+    # 확인 창 · 담당 주기 창
     "확인": "OK", "닫기": "Close", "‹ 닫기": "‹ Close", "나중에": "Later", "고르기": "Pick", "다음": "Next", "취소": "Cancelled",
     "제작 완료도 같이": "Complete the order too", "이미 끝난 작업이면 바로 완료": "Already finished? Mark done now",
     "{part} 시작할까요?": "Start {part}?", "{part} 완료할까요?": "Mark {part} done?", "{part} 시작을 취소할까요?": "Cancel {part} start?",
@@ -129,13 +130,13 @@ WORDS: dict[str, str | tuple[str, str]] = {
     "지금: 조립 없음": "Now: No assembly", "지금: 조립 없음 · {name}": "Now: No assembly · {name}",
     "{name} {at}부터 작업 중": "{name} · In progress since {at}",
     "시작 취소": "Cancel start", "담당 바꾸기": "Change owner", "담당 바꾸기 ›": "Change owner ›", "대신 완료": "Mark done for them",
-    "그 사람": "That person",  # 이름을 모를 때 이름 자리에 넣는 우리 글(part_mark_rules — lang.PLACEHOLDER_NAMES)
+    "그 사람": "That person",  # 이름을 모를 때 넣는 글(lang.PLACEHOLDER_NAMES)
     "{name} 시작 취소": "Cancel {name}'s start", "누구와 바꿀지": "Who to swap with", "누구에게 줄지": "Who gets it",
     "누구와 담당을 바꿀까요?": "Who should be the new owner?", "누구에게 줄까요?": "Who should get it?", "나 ({name})": "Me ({name})",
     "받을 사람을 불러오는 중…": "Loading people…", "받을 사람을 못 불러왔어요.": "Could not load people.",
     "닫고 다시 눌러 주세요.": "Close and tap again.", "이 도면을 받을 수 있는 다른 사람이 없어요.": "No one else can take this drawing.",
-    "{name} · {since} 작업 중": "{name} · {since} · In progress",  # {since} = '08:10부터' · '어제부터'(우리 글)
-    "{time}부터": "Since {time}",  # 오늘 시작한 때 '08:10부터'(어제 · 날짜는 common 의 꼭 같은 열쇠 · '{md}부터'가 먼저)
+    "{name} · {since} 작업 중": "{name} · {since} · In progress",  # {since} = '08:10부터' · '어제부터'
+    "{time}부터": "Since {time}",  # 오늘 시작한 때. 어제와 날짜는 다른 열쇠가 먼저 맞는다
     "이 주문 첫 도면이라 제작 시작도 같이 돼요.": "This is the first drawing of this order, so production starts too.",
     "저장하는 중…": "Saving…",
     "모두 완료됐어요.": "All done.", "도면 {n}장이 모두 완료됐어요.": ("The {n} drawing is done.", "All {n} drawings are done."),
@@ -150,7 +151,7 @@ WORDS: dict[str, str | tuple[str, str]] = {
     "바꾸기 전에 {name}에게 말해 주세요.": "Tell {name} before you change it.",
     "같이 작업하면 두 사람 모두 [{part} 완료]를 눌러야 완료돼요.": "If you join, both people must tap [{part} done] to finish.",
     "같이 작업하면 모두 [{part} 완료]를 눌러야 완료돼요.": "If you join, everyone must tap [{part} done] to finish.",
-    # ── 도면 수정 요청 창(drawing-request) ────────────────────────────
+    # 도면 수정 요청 창
     "도면 수정 요청": "Drawing fix request", "어느 도면인가요?": "Which drawing?", "사유": "Reason", "꼭 적어 주세요": "Required",
     "사진 (있으면 올려 주세요 · 3장까지)": "Photos (if you have them · up to 3)", "사진 올리기": "Add photo", "요청 보내기": "Send request",
     "도면팀에 수정 요청을 보냈어요.": "Fix request sent to the drawing team.", "사유를 적어 주세요.": "Please write a reason.",
@@ -159,13 +160,13 @@ WORDS: dict[str, str | tuple[str, str]] = {
     "크기를 줄여 올려 주세요.": "Make it smaller and add it again.",
     "도면 수정 요청은 반장이나 그 도면 파트 담당만 할 수 있어요.": "Only a lead or that drawing's part owner can send a drawing fix request.",
     "이미 처리된 요청이에요.": "This request is already handled.", "화면을 다시 열어 주세요.": "Open the screen again.",
-    # ── 크게 보기 · 펜 도구 ──────────────────────────────────────────
+    # 크게 보기 · 펜 도구
     "도면": "Drawing", "원본": "Original", "기록 쓰기": "Write note", "기록 고치기": "Edit note", "크게": "Zoom", "원래대로": "Reset",
     "손가락으로 크게 보기": "Pinch to zoom", "앞 장": "Previous", "다음 장": "Next",
     "펜": "Pen", "형광펜": "Highlighter", "텍스트": "Text", "화살표": "Arrow", "지우개": "Eraser", "저장": "Save", "저장 중…": "Saving…",
     "되돌리기": "Undo", "다시 하기": "Redo", "빨강": "Red", "파랑": "Blue", "검정": "Black", "가늘게": "Thin", "보통": "Medium", "굵게": "Thick",
     "쓴 것을 버릴까요?": "Throw away what you wrote?", "저장하지 않은 기록이 사라져요.": "Notes you did not save will be lost.",
-    "계속 쓰기": "Keep writing", "버리기": "Throw away", "쓰기 취소": "Cancel",  # 펜 쓰기 줄 [취소](상태 글 '취소'와 다른 꼴 — 틀이 영어일 때만 이 열쇠)
+    "계속 쓰기": "Keep writing", "버리기": "Throw away", "쓰기 취소": "Cancel",  # 펜 쓰기를 그만두는 단추. 상태 글 '취소'와 다른 글이라 열쇠를 따로 둔다
     "{tab} 도면이 없어요.": "No drawings ({tab}).", "완료한 도면이 없어요.": "No drawings done.",
     "도면이 바뀌었어요": "The drawing changed", "앞 기록은 주문 첨부 '생산'에 있어요": "Earlier notes are in the order attachments (Production)",
     "저장했어요.": "Saved.", "주문 첨부 '생산'에도 들어갔어요.": "It is also in the order attachments (Production).",
@@ -180,7 +181,7 @@ WORDS: dict[str, str | tuple[str, str]] = {
     "보낸 값이 올바르지 않아요.": "The sent value is not valid.",
     "저장하지 못했어요.": "Could not save.", "잠시 뒤 다시 눌러 주세요.": "Tap again in a moment.", "잠시 뒤 다시 해 주세요.": "Try again in a moment.",
     "기록을 불러오지 못했어요.": "Could not load the note.", "잠시 뒤 다시 열어 주세요.": "Open it again in a moment.",
-    # ── 누른 뒤 알림(parts.js · flow.js) ─────────────────────────────
+    # 누른 뒤 알림
     "{part} 시작했어요": "{part} started", "{part} 완료했어요": "{part} marked done", "{part} 시작 취소했어요": "{part} start cancelled",
     "{part} 완료 취소했어요": "{part} done cancelled", "{name} 시작 취소했어요": "{name}'s start cancelled",
     "{part} 같이 작업 시작했어요": "Joined {part}", "대신 완료했어요": "Marked done for them",
@@ -197,7 +198,7 @@ WORDS: dict[str, str | tuple[str, str]] = {
     "내 공정에 담았어요": "Added to My work", "제작 완료는 못 했어요": "Could not mark complete",
     "그사이 다른 사람이 바꿨어요": "Someone else changed this just now",
     "다른 사람이 먼저 바꿨어요.": "Someone else changed it first.",
-    # ── 서버 거절 · 안내 글(part_mark_rules · part_mark_gates · part_progress · 파트 API) — 문장 하나씩 ─────
+    # 서버의 거절 · 안내 글. 문장 하나에 열쇠 하나씩 둔다
     "[다시 받기]를 눌러 주세요.": "Tap [Refresh].", "잠시 뒤 [다시 받기]를 눌러 주세요.": "Tap [Refresh] in a moment.",
     "그사이 다른 사람이 바꿨어요.": "Someone else changed this just now.", "그사이 담당이 바뀌었어요.": "The owner changed just now.",
     "그사이 시작이 취소됐어요.": "The start was cancelled just now.", "지금은 담당 미정이에요.": "Now it is To do (no owner).",
@@ -273,7 +274,7 @@ WORDS: dict[str, str | tuple[str, str]] = {
         "조립 없음을 취소하려면 {name}에게 검수 완료부터 취소해 달라고 해 주세요.": "To cancel no assembly, ask {name} to cancel Inspection done first.",
         "그사이 {name}의 시작이 취소됐어요.": "{name}'s start was cancelled just now.",
         "{list}<을/를> 누르면 제작 시작도 같이 취소돼요.": "If you tap {list}, the production start is cancelled too.",
-        # 창 안내(parts-modal heldSince · ownerNote · parts-crew)
+        # 창 안내
         "{name}<이/가> {at}부터 작업 중인 도면이에요.": "{name} has been working on this since {at}.",
         "{name}<이/가> 어제부터 작업 중인 도면이에요.": "{name} has been working on this since yesterday.",
         "{name}<이/가> 작업 중인 도면이에요.": "{name} is working on this drawing.",
@@ -285,7 +286,7 @@ WORDS: dict[str, str | tuple[str, str]] = {
         "{name}<이/가> 아직 작업 중이라 {who}<이/가> 완료해야 도면이 완료돼요.": "{name} is still working, so the drawing is done when {who} finishes.",
         "담당을 {name}에서 {who}<으로/로> 바꿀까요?": "Change owner from {name} to {who}?",
     }),
-    # ── 최종 검수 사진(2026-12-23 — 카드 사진 줄 · 올리기 창 · 지우기 창 · 크게 보기 · 거절 글) ──────────────
+    # 최종 검수 사진(카드 사진 줄 · 올리기 창 · 지우기 창 · 크게 보기 · 거절 글)
     "최종 검수 사진": "Final inspection photos", "검수 사진": "Inspection photos", "검수 사진 올리기": "Add inspection photos",
     "사진 올리기": "Add photos", "카메라로 찍기": "Take a photo", "갤러리에서 고르기": "Choose from gallery", "새 사진": "New",
     "올릴 사진 {n}장": ("{n} photo to save", "{n} photos to save"),

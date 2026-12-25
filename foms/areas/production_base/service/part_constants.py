@@ -1,4 +1,4 @@
-"""part_constants.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""생산 공정(파트)의 이름과 규칙을 두고, 계정에 저장하는 공정 · 반장 · 펜 기록 칸을 읽고 다듬는다."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ PART_EDGE = "edge"
 PART_ASSEMBLE = "assemble"
 PART_INSPECT = "inspect"
 
-#: 파트 key · 한글 이름(화면 순서 = 공정 순서).
+#: 공정 key 와 한글 이름. 화면 순서가 곧 공정 순서다.
 PRODUCTION_PART_DEFS: tuple[tuple[str, str], ...] = (
     (PART_CUT, "재단"),
     (PART_EDGE, "엣지"),
@@ -23,51 +23,44 @@ PRODUCTION_PART_DEFS: tuple[tuple[str, str], ...] = (
 PRODUCTION_PART_KEYS: tuple[str, ...] = tuple(key for key, _ in PRODUCTION_PART_DEFS)
 PRODUCTION_PART_LABELS: dict[str, str] = dict(PRODUCTION_PART_DEFS)
 
-#: 보기만 하는 파트(사장님 2026-12-10 "엣지 과정은 필요가 없다 — 단추 없애고 보기만") — 칸 · 카드 · 색 이름표 · 계정 파트는 남고,
-#: 단추(맡기 · 완료 · 되돌리기 · 주기)와 표시 쓰기는 없으며, 검수 앞 조건 · 제작 완료 · 공장 완료 · 남은 장 어디에서도 세지 않는다.
-#: 공정 칸 쪽 같은 값은 ``steps.VIEW_ONLY_STEP_KEYS`` — 둘이 같은지는 시험이 본다.
+#: 보기만 하는 공정. 카드와 색 이름표는 보이지만 단추와 표시 쓰기가 없고, 검수 조건 · 제작 완료 · 남은 도면에서 세지 않는다.
+#: ``steps.VIEW_ONLY_STEP_KEYS`` 와 같아야 하며 시험이 맞춰 본다.
 VIEW_ONLY_PARTS: tuple[str, ...] = (PART_EDGE,)
 
-#: 카드 맨 위에 색 이름표(색 이름 크게 · 드문 색 빨강)를 다는 파트 — 엣지(2026-12-02 답 220) + 재단(사장님 2026-12-10 "재단 탭에서도
-#: 엣지 탭처럼 위에 컬러 표기"). 같은 색끼리 모으는 차례 · "같은 색 N장"은 엣지만(:mod:`.part_color`).
+#: 카드 맨 위에 색 이름표를 다는 공정.
 COLOR_LABEL_PARTS: tuple[str, ...] = (PART_CUT, PART_EDGE)
 
-#: 일을 막는 파트(정의 순서) — 재단 · 조립 · 검수.
+#: 끝내야 다음으로 넘어가는 공정(재단 · 조립 · 검수).
 WORK_PART_KEYS: tuple[str, ...] = tuple(key for key in PRODUCTION_PART_KEYS if key not in VIEW_ONLY_PARTS)
 
-#: 표시 상태 — 안 봄 · 안 고름(되돌림 포함) / 작업 필요 / 기본(재단 '기본' · 조립 '조립 없음') / 끝.
+#: 표시 상태 — 안 고름 / 작업 중 / 기본(재단 '기본' · 조립 '조립 없음') / 완료.
 MARK_STATE_NONE = "NONE"
 MARK_STATE_NEED = "NEED"
 MARK_STATE_BASIC = "BASIC"
 MARK_STATE_DONE = "DONE"
 PART_MARK_STATES: tuple[str, ...] = (MARK_STATE_NONE, MARK_STATE_NEED, MARK_STATE_BASIC, MARK_STATE_DONE)
 
-#: '도면 없음' 주문 카드의 약속 key(설계서 2026-11-28-production-my-steps-flow §3-5 · 답 11) — 확정 도면이 0장인 생산 단계 주문의 표시 줄
-#: 한 장(파트마다). 저장소 key(``orders/…``)는 ``@`` 로 시작하지 않아 겹치지 않는다. 규칙 · 도우미는 :mod:`.order_card`.
+#: 확정 도면이 없는 생산 단계 주문의 표시 줄 key. 저장소 key 는 ``@`` 로 시작하지 않아 겹치지 않는다. 규칙은 :mod:`.order_card`.
 ORDER_CARD_KEY = "@order"
 
-#: '기본'(이미 잘라 둔 판)은 재단 낱말이다(D49 · D57) — 감사 글의 재단 낱말 갈래("안 봄")가 쓴다.
+#: '기본'(이미 잘라 둔 판)이 있는 재단. 감사 글에서 재단 낱말을 가를 때 쓴다.
 BASIC_ALLOWED_PART = PART_CUT
 
-#: 사람 손 없이 장을 끝낼 수 있는(상태 ``BASIC``) 파트들 — 재단 '기본' + 조립 '조립 없음'(사장님 2026-11-28 "조립 없음" · "조립만",
-#: 설계서 2026-11-28 흐름 셋 §3). ``part_progress.mark_finished`` 가 이것을 읽어 검수 열림 · 제작 완료 · "조립 2/3" · 공정 칸이 같이 맞는다.
-#: 엣지 · 검수에는 없다 — DB 제약 ``ck_production_part_marks_basic_part`` 도 같은 두 파트만 받는다(models.py · prodpart_03_basic_parts).
+#: 손대지 않고 도면을 끝낼 수 있는(상태 ``BASIC``) 공정 — 재단 '기본'과 조립 '조립 없음'.
+#: DB 제약 ``ck_production_part_marks_basic_part`` 도 이 둘만 받으므로 함께 바꿔야 한다.
 BASIC_ALLOWED_PARTS: tuple[str, ...] = (PART_CUT, PART_ASSEMBLE)
 
-#: 파트마다 그 처리의 글 — 화면 · 감사 · 거절 글 · JS 설정이 모두 여기서 읽는다(JS 에 글을 따로 박지 않는다).
-#: ``full`` = 단추 · 칸 · 문장 속 낱말, ``short`` = 다른 파트 한 줄 낱말("조립 없음" — 앞에 파트 이름이 이미 있다), ``ask`` = 확인 창 제목,
-#: ``unseen`` = 판 머리 "<…> 3장"의 앞 글, ``audit`` = 일괄 감사 글 머리("재단 기본 50장" · "조립 없음 3장").
+#: 공정마다 '기본'을 부르는 글. 화면 · 감사 · 거절 글 · 스크립트 설정이 모두 여기서 읽는다.
+#: ``full`` 은 단추와 문장, ``short`` 는 다른 공정 줄, ``ask`` 는 확인 창 제목, ``unseen`` 은 작업판 머리, ``audit`` 는 감사 글에 쓴다.
 BASIC_WORDS: dict[str, dict[str, str]] = {
     PART_CUT: {"full": "기본", "short": "기본", "ask": "기본으로 처리할까요?", "unseen": "안 본 도면", "audit": "재단 기본"},
     PART_ASSEMBLE: {"full": "조립 없음", "short": "없음", "ask": "조립할 것이 없는 도면인가요?", "unseen": "미정 도면", "audit": "조립 없음"},
 }
 
-#: 엣지 판에서 자주 쓰는 네 색(사장님 2026-12-02 답 220 — 이 밖의 색 이름은 빨간 글, 답 226 — 판에서 이 차례로 먼저 선다).
-#: 띄어쓰기 없이 적는다 — 견줄 때 적힌 글의 띄어쓰기를 모두 뺀다("띄워쓰기는 무시", :mod:`.part_color`).
+#: 자주 쓰는 네 색. 엣지와 재단 카드가 이 차례로 먼저 서고, 다른 색은 빨간 글로 쓴다. 견줄 때 빈칸을 빼므로 빈칸 없이 적는다.
 EDGE_COMMON_COLORS: tuple[str, ...] = ("화이트", "클린화이트", "포그그레이", "샌드그레이")
 
-#: 배지 · 칩 클래스 이름 자리(모양은 화면 단계 P15-5 의 ``static/css/contexts/production/parts.css``).
-#: 무채색 배지는 두지 않는다(D52) — 안 봄 · 안 고름은 배지 없이 다른 파트 한 줄만 보인다.
+#: 상태 표의 CSS 클래스 이름(모양은 ``static/css/contexts/production/parts.css``). 안 고른 도면에는 표를 달지 않는다.
 PART_BADGE_CLASSES: dict[str, str] = {
     "need": "fph-part-badge--need",
     "taken": "fph-part-badge--taken",
@@ -78,23 +71,13 @@ PART_BADGE_CLASSES: dict[str, str] = {
 
 
 def basic_word(part: Any, short: bool = False) -> str:
-    """그 파트의 '기본' 낱말 — 재단 "기본" · 조립 "조립 없음"(``short`` 면 "없음"). 그 처리가 없는 파트 · 모르는 값은 재단 낱말(지금 글).
-
-    Args:
-        part: 파트 key(None 허용).
-        short: 다른 파트 한 줄 낱말이면 True.
-    """
+    """그 공정의 '기본' 낱말 — 재단 "기본", 조립 "조립 없음"(``short`` 면 "없음"). 다른 공정이나 모르는 값은 재단 낱말이다."""
     words = BASIC_WORDS.get(part) or BASIC_WORDS[BASIC_ALLOWED_PART]
     return words["short" if short else "full"]
 
 
 def basic_view(part: Any) -> Optional[dict[str, str]]:
-    """판 · JS 설정에 싣는 그 파트의 '기본' 글 한 벌 — 그 처리가 없는 파트(엣지 · 검수)는 None(단추 · 일괄 머리 없음).
-
-    Returns:
-        ``{word, short, toward, ask, undo, undo_ask, unseen}`` — ``word`` = 단추 · 칸 글, ``toward`` = "기본으로" · "조립 없음으로",
-        ``undo`` = 취소 단추 글, ``undo_ask`` = 취소 창 제목. 두 낱말 모두 받침으로 끝나 토씨는 '으로' · '을'이다.
-    """
+    """작업판과 스크립트 설정에 싣는 그 공정의 '기본' 글 한 벌. '기본'이 없는 공정은 None."""
     words = BASIC_WORDS.get(part)
     if words is None:
         return None
@@ -104,17 +87,7 @@ def basic_view(part: Any) -> Optional[dict[str, str]]:
 
 
 def normalize_production_part(raw: Any) -> Optional[str]:
-    """폼 · 몸 값 하나를 파트 key 로 바꾼다.
-
-    Args:
-        raw: 받은 값(앞뒤 빈칸 · 대문자 허용).
-
-    Returns:
-        네 key 중 하나. 빈 값이면 None.
-
-    Raises:
-        ValueError: 비어 있지 않은데 네 key 가 아닐 때(조용히 버리지 않는다).
-    """
+    """받은 값 하나를 공정 key 로. 빈 값은 None, 모르는 값은 조용히 버리지 않고 ``ValueError``."""
     text = str(raw or "").strip().lower()
     if not text:
         return None
@@ -124,60 +97,27 @@ def normalize_production_part(raw: Any) -> Optional[str]:
 
 
 def production_part_for_team(team: Optional[str], part: Optional[str]) -> Optional[str]:
-    """저장할 계정 파트 — 생산팀이 아니면 None 으로 비운다(설계서 §15.3).
-
-    Args:
-        team: 저장할 팀 글.
-        part: :func:`normalize_production_part` 를 거친 파트 key 또는 None.
-
-    Returns:
-        생산팀이면 ``part`` 그대로, 아니면 None.
-    """
+    """계정에 저장할 공정. 생산팀이 아니면 None."""
     return part if team_can_hold_production_part(team) else None
 
 
 def normalize_production_parts(raw: Any) -> Optional[list[str]]:
-    """폼 · 몸의 파트 여럿 → 저장할 목록(설계서 2026-11-23 §6-1).
-
-    Args:
-        raw: 받은 값들(목록 · 튜플 · 집합, 또는 글 하나 · None). 빈 글은 건너뛴다.
-
-    Returns:
-        정의 순서(재단 → 엣지 → 조립 → 검수) · 겹침 뺀 key 목록. 하나도 없으면 None(빈 목록은 저장하지 않는다 = NULL).
-
-    Raises:
-        ValueError: 네 key 가 아닌 값이 하나라도 있을 때(조용히 버리지 않는다).
-    """
+    """받은 값들을 저장할 공정 목록으로(공정 순서, 겹침 없음). 하나도 없으면 빈 목록이 아니라 None 이다. 모르는 값은 ``ValueError``."""
     values = list(raw) if isinstance(raw, (list, tuple, set, frozenset)) else [raw]
     picked = {part for part in (normalize_production_part(value) for value in values) if part}
     return [key for key in PRODUCTION_PART_KEYS if key in picked] or None
 
 
 def production_part_columns(team: Optional[str], parts: Optional[list[str]]) -> tuple[Optional[list[str]], Optional[str]]:
-    """저장할 두 칸 — 새 칸 ``production_parts`` · 옛 칸 ``production_part``(= 첫 파트). 생산팀이 아니면 둘 다 비운다.
-
-    Args:
-        team: 같이 저장할 팀 글.
-        parts: :func:`normalize_production_parts` 를 거친 목록 또는 None.
-
-    Returns:
-        ``(새 칸 값, 옛 칸 값)`` — 파트가 없으면 ``(None, None)``.
-    """
+    """저장할 두 칸 ``(production_parts, production_part)``. 옛 칸은 첫 공정이고, 생산팀이 아니면 둘 다 비운다."""
     kept = list(parts) if parts and team_can_hold_production_part(team) else None
     return kept, (kept[0] if kept else None)
 
 
 def stored_production_parts(user: Any) -> tuple[str, ...]:
-    """행에 적힌 파트(팀은 안 본다) — 새 칸이 기준. 새 칸이 비었거나 새 칸 첫 값이 옛 칸과 다르면 옛 칸 하나.
+    """계정에 저장된 공정들(팀은 보지 않는다). 새 칸이 비었거나 첫 값이 옛 칸과 다르면 옛 칸 하나를 쓴다.
 
-    새 코드는 두 칸을 늘 같이 쓴다(옛 칸 = 첫 파트). 옛 코드(배포 중 아직 도는 판 · 되돌린 판)는 옛 칸만 고치므로, 둘이 어긋나면
-    옛 칸이 나중 값이다. 마이그레이션 전에 만든 행 · 새 칸을 모르는 판이 만든 행은 새 칸이 NULL 이라 옛 칸을 읽는다.
-
-    Args:
-        user: 사용자 객체(``production_parts`` · ``production_part`` 를 읽는다). None 허용.
-
-    Returns:
-        네 key 중 0 ~ 4개(정의 순서).
+    새 코드는 늘 두 칸을 함께 쓰고 옛 코드는 옛 칸만 고치므로, 둘이 다르면 옛 칸이 나중 값이다.
     """
     legacy = getattr(user, "production_part", None)
     legacy = legacy if legacy in PRODUCTION_PART_KEYS else None
@@ -189,81 +129,40 @@ def stored_production_parts(user: Any) -> tuple[str, ...]:
 
 
 def account_production_parts(user: Any) -> tuple[str, ...]:
-    """계정의 생산 파트들(설계서 2026-11-23 §4-12) — 정의 순서. 생산팀이 아니거나 값이 없으면 빈 tuple.
-
-    Args:
-        user: 사용자 객체(``team`` · ``production_parts`` · ``production_part`` 를 읽는다 — 이미 읽은 행, 쿼리 0). None 허용.
-
-    Returns:
-        네 key 중 0 ~ 4개.
-    """
+    """생산팀 계정이 맡은 공정들(공정 순서). 생산팀이 아니면 빈 tuple."""
     if user is None or not team_can_hold_production_part(getattr(user, "team", None)):
         return ()
     return stored_production_parts(user)
 
 
 def account_production_part(user: Any) -> Optional[str]:
-    """계정의 첫 생산 파트 key(옛 칸 ``production_part`` 와 같은 값) — 생산팀이 아니거나 값이 없으면 None.
-
-    Args:
-        user: 사용자 객체. None 허용.
-
-    Returns:
-        네 key 중 하나 또는 None.
-    """
+    """생산팀 계정이 맡은 첫 공정. 없으면 None."""
     parts = account_production_parts(user)
     return parts[0] if parts else None
 
 
 def production_lead_for_team(team: Optional[str], checked: bool) -> Optional[bool]:
-    """저장할 반장 칸(설계서 2026-11-23 '승인 때 고친 것' 5) — 생산팀이고 체크했으면 참, 아니면 None(NULL = 반장 아님).
-
-    Args:
-        team: 같이 저장할 팀 글.
-        checked: 관리자 화면의 '반장' 체크칸이 켜졌는지.
-
-    Returns:
-        ``True`` 또는 None — 다른 팀이면 체크했어도 비운다(팀을 바꾸면 같이 비워진다).
-    """
+    """저장할 반장 칸. 생산팀이고 체크했으면 True, 아니면 None 이라 팀을 바꾸면 함께 비워진다."""
     return True if checked and team_can_hold_production_part(team) else None
 
 
 def stored_production_lead(user: Any) -> bool:
-    """행에 적힌 반장 칸이 참인지(팀은 안 본다 — 감사 스냅샷용). NULL · 거짓 = 아님."""
+    """저장된 반장 칸이 켜졌는지. 감사 기록용이라 팀은 보지 않는다."""
     return getattr(user, "production_lead", None) is True
 
 
 def account_production_lead(user: Any) -> bool:
-    """계정이 반장인지 — 생산팀이고 반장 칸이 참(이미 읽은 행, 쿼리 0). 활성 · 역할은 :mod:`part_access` 가 같이 본다.
-
-    Args:
-        user: 사용자 객체(``team`` · ``production_lead`` 를 읽는다). None 허용.
-
-    Returns:
-        생산팀 + 반장 칸 참이면 True.
-    """
+    """생산팀이고 반장 칸이 켜졌는지. 활성인지와 역할은 :mod:`part_access` 가 함께 본다."""
     return user is not None and team_can_hold_production_part(getattr(user, "team", None)) and stored_production_lead(user)
 
 
 def pen_account_eligible(team: Optional[str], role: Optional[str]) -> bool:
-    """펜 기록 칸 둘(설계서 2026-11-28 펜 기록 §4-1)을 가질 수 있는 계정인지 — 생산팀 또는 관리자(ADMIN, 13번 답 "관리자도 칸을 켜야 씀").
-
-    반장 칸(:func:`production_lead_for_team`)은 생산팀만이지만 이 칸 둘은 관리자도 켤 수 있어야 해서 역할을 같이 본다.
-    """
+    """펜 기록 칸을 가질 수 있는 계정인지 — 생산팀 또는 관리자. 반장 칸과 달리 관리자도 켤 수 있다."""
     return team_can_hold_production_part(team) or str(role or "").strip().upper() == "ADMIN"
 
 
 def pen_flag_for(team: Optional[str], role: Optional[str], checked: bool) -> Optional[bool]:
-    """저장할 펜 기록 칸 하나(쓰기 · 먼저 보기 같은 규칙) — 켰고 생산팀 · 관리자면 참, 아니면 None(NULL = 꺼짐).
-
-    Args:
-        team: 같이 저장할 팀 글.
-        role: 같이 저장할 역할 글.
-        checked: 관리자 화면의 체크칸이 켜졌는지(화면에 칸이 없을 때는 지금 값).
-
-    Returns:
-        ``True`` 또는 None — 다른 팀(관리자 아님)이면 켰어도 비운다(팀 · 역할을 바꾸면 같이 비워진다).
-    """
+    """저장할 펜 기록 칸 하나. 켰고 생산팀이나 관리자면 True, 아니면 None 이라 팀이나 역할을 바꾸면 함께 비워진다."""
     return True if checked and pen_account_eligible(team, role) else None
 
 
@@ -274,24 +173,21 @@ def _account_pen_flag(user: Any, column: str) -> bool:
 
 
 def account_pen_write(user: Any) -> bool:
-    """계정의 '펜 기록 쓰기' 칸이 켜졌는지 — 생산팀 · 관리자이고 칸이 참(이미 읽은 행, 쿼리 0).
-
-    쓰기 문 전체(스위치 · 생산 쓰기 권한 · 활성)는 :func:`foms.services.production.pen_record.can_write` 가 본다.
-    """
+    """'펜 기록 쓰기' 칸이 켜진 생산팀 · 관리자인지. 스위치와 쓰기 권한까지 본 판정은 ``pen_record.can_write`` 다."""
     return _account_pen_flag(user, "production_pen_write")
 
 
 def account_pen_first(user: Any) -> bool:
-    """계정의 '생산 기록 먼저 보기' 칸이 켜졌는지 — 생산팀 · 관리자이고 칸이 참(쿼리 0). 화면 판정은 ``pen_record.sees_note_first``."""
+    """'생산 기록 먼저 보기' 칸이 켜진 생산팀 · 관리자인지. 화면 판정은 ``pen_record.sees_note_first`` 다."""
     return _account_pen_flag(user, "production_pen_first")
 
 
 def production_part_label(part: Optional[str]) -> Optional[str]:
-    """파트 key → 한글 이름(재단 · 엣지 · 조립 · 검수). 모르는 값 · None 은 None."""
+    """공정 key 의 한글 이름. 모르는 값은 None."""
     return PRODUCTION_PART_LABELS.get(part or "")
 
 
 def production_parts_label(parts: Any) -> Optional[str]:
-    """파트 key 여럿 → "재단 · 엣지"(정의 순서). 하나도 없으면 None."""
+    """공정 key 여럿을 "재단 · 엣지"처럼 공정 순서로 잇는다. 하나도 없으면 None."""
     labels = [PRODUCTION_PART_LABELS[key] for key in PRODUCTION_PART_KEYS if parts and key in parts]
     return " · ".join(labels) or None

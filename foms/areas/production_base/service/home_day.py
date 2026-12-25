@@ -1,4 +1,4 @@
-"""home_day.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""생산 첫 화면의 날짜 제목과 남은 날 글을 만든다."""
 
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ def _parse_date(value: Any) -> datetime.date | None:
 
 
 def production_home_day(construction_date: Any, today: datetime.date, lang: str = KO) -> dict[str, Any]:
-    """날짜 머리줄 — ``{key, label, sub, is_today}``. 시공일이 없으면 맨 뒤 '시공일 없음'. 숫자는 두 말이 같고 낱말만 ``lang``(답 256)."""
+    """날짜 제목 ``{key, label, sub, is_today}``. 시공일이 없으면 맨 뒤에 올 '시공일 없음'."""
     day = _parse_date(construction_date)
     if day is None:
         return {'key': 'none', 'label': t('시공일 없음', lang), 'sub': '', 'is_today': False}
@@ -34,7 +34,7 @@ def production_home_day(construction_date: Any, today: datetime.date, lang: str 
 
 
 def _day_count(day: datetime.date, today: datetime.date, lang: str = KO) -> str:
-    """남은 날 글(달력 날) — '오늘' · '내일' · 'D-n' · 'n일 지남'. 시공일 표(:func:`production_home_day`) · 상차일 표가 같이 쓴다."""
+    """남은 날 글(달력 날로 셈) — '오늘' · '내일' · 'D-n' · 'n일 지남'."""
     delta = (day - today).days
     if delta in (0, 1):
         return t('오늘' if delta == 0 else '내일', lang)
@@ -42,6 +42,6 @@ def _day_count(day: datetime.date, today: datetime.date, lang: str = KO) -> str:
 
 
 def production_home_day_plain(day: Any, today: datetime.date, lang: str = KO) -> str:
-    """남은 날(오늘 · 내일)을 뺀 시공일 표 글 '11/30 (월)' — 지방 상차 주문의 시공일 표. 날이 없으면 ''."""
+    """남은 날을 뺀 시공일 글 '11/30 (월)'. 상차일이 따로 있는 지방 주문에 쓴다. 날이 없으면 빈 글."""
     head = production_home_day(day, today, lang)
     return '' if head['key'] == 'none' else head['label'].removeprefix(t('오늘', lang) + ' ').removeprefix(t('내일', lang) + ' ')

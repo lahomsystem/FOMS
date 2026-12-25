@@ -1,4 +1,4 @@
-"""materials.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""생산 자재 목록을 관리하고, 도면에 넣은 자재 수량을 검사하고 합친다."""
 
 from __future__ import annotations
 
@@ -24,10 +24,10 @@ from models import (
 
 SWITCH_ENV = "FOMS_PRODUCTION_MATERIALS"
 
-#: 종류(``category``) — 목록에서 묶어 보여 주는 단위.
+#: 자재 종류(``category``). 목록에서 묶어 보여 주는 단위다.
 CATEGORIES = ("BOARD", "EDGE", "GLASS", "HARDWARE", "ETC")
 
-#: 단위(``unit``).
+#: 수량 단위(``unit``).
 UNITS = ("장", "m", "개", "롤", "통")
 NAME_MAX = 40
 MODEL_MAX = 40
@@ -62,7 +62,7 @@ _STATUS = {"BAD_REQUEST": 400, "NOT_FOUND": 404, "FORBIDDEN": 403, "MATERIAL_CHA
 
 
 class MaterialRefusal(Exception):
-    """거절 — 코드 · 글 · 상태 번호. 코드가 :data:`_STATUS` 에 없으면 400."""
+    """자재 요청을 거절할 때 던지는 예외. 코드가 :data:`_STATUS` 에 없으면 400 이다."""
 
     def __init__(self, code: str, message: Optional[str] = None, status: Optional[int] = None) -> None:
         super().__init__(code)
@@ -72,12 +72,12 @@ class MaterialRefusal(Exception):
 
 
 def enabled() -> bool:
-    """자재 입력 스위치가 켜졌는지(환경 변수 ``FOMS_PRODUCTION_MATERIALS``, 없으면 꺼짐)."""
+    """자재 입력 스위치(환경 변수 ``FOMS_PRODUCTION_MATERIALS``)가 켜졌는지. 없으면 꺼짐이다."""
     return env_bool(SWITCH_ENV, False)
 
 
 def clean_name(value: Any) -> str:
-    """자재 이름 — 앞뒤 공백을 없애고 속의 공백은 한 칸으로. 비면 ``NAME_REQUIRED``, 40자 넘으면 ``NAME_TOO_LONG``."""
+    """자재 이름을 다듬는다 — 앞뒤 공백을 없애고 속의 공백은 한 칸으로. 비었거나 40자가 넘으면 거절한다."""
     if value is not None and not isinstance(value, str):
         raise MaterialRefusal("BAD_REQUEST")
     text = " ".join((value or "").split())
@@ -101,7 +101,7 @@ def clean_unit(value: Any) -> str:
 
 
 def clean_model_no(value: Any) -> Optional[str]:
-    """줄의 모델 번호 — 빈 글은 None, 40자 넘으면 ``MODEL_TOO_LONG``."""
+    """기록 줄의 모델 번호. 빈 글은 None, 40자가 넘으면 거절한다."""
     if value is None:
         return None
     if not isinstance(value, str):
@@ -113,7 +113,7 @@ def clean_model_no(value: Any) -> Optional[str]:
 
 
 def clean_models(value: Any) -> list[str]:
-    """목록의 모델 번호들 — 30개 · 각 40자. 빈 글은 버리고 겹친 것은 앞의 것만 남긴다."""
+    """자재 목록에 적는 모델 번호들(30개까지, 하나에 40자까지). 빈 글은 버리고 겹친 것은 앞의 것만 남긴다."""
     if value is None:
         return []
     if not isinstance(value, list):
@@ -129,17 +129,9 @@ def clean_models(value: Any) -> list[str]:
 
 
 def clean_qty(value: Any, unit: str) -> Decimal:
-    """수량 검사 — 0 보다 크고, 장은 0.5 단위 · 개 · 롤 · 통은 정수 · m 는 소수 첫째 자리까지.
+    """수량을 검사해 소수 첫째 자리의 ``Decimal`` 로. 0 보다 커야 하고, 장은 0.5 단위 · 개와 롤과 통은 정수 · m 는 소수 첫째 자리까지다.
 
-    Args:
-        value: 숫자 또는 숫자 글(불리언 · 빈 글 · NaN · 무한대는 거절).
-        unit: 줄의 단위(:data:`UNITS`).
-
-    Returns:
-        소수 첫째 자리로 맞춘 ``Decimal``.
-
-    Raises:
-        MaterialRefusal: ``BAD_QTY`` · ``QTY_NOT_POSITIVE`` · ``QTY_BOARD_STEP`` · ``QTY_WHOLE`` · ``QTY_METER_STEP``.
+    불리언 · 빈 글 · NaN · 무한대는 거절한다.
     """
     if isinstance(value, bool) or not isinstance(value, (int, float, str, Decimal)):
         raise MaterialRefusal("BAD_QTY")
@@ -177,11 +169,9 @@ def _text_to_dt(value: Any) -> datetime.datetime:
         raise MaterialRefusal("BAD_REQUEST") from None
 
 
-# --------------------------------------------------------------------------- #
 # 자재 목록
-# --------------------------------------------------------------------------- #
 def material_view(row: ProductionMaterial) -> dict[str, Any]:
-    """자재 한 줄의 응답 꼴. ``updated_at`` 은 고칠 때 되돌려 보내는 부딪힘 확인표(ISO 글)다."""
+    """자재 한 줄의 응답. ``updated_at`` 은 고칠 때 되돌려 보내, 그사이 남이 고쳤는지 확인하는 값이다."""
     return {
         "id": int(row.id), "name": row.name, "category": row.category, "unit": row.unit,
         "models": list(row.models or []), "pinned": bool(row.pinned), "active": bool(row.active),
@@ -191,14 +181,14 @@ def material_view(row: ProductionMaterial) -> dict[str, Any]:
 
 
 def list_materials(db: Session) -> list[dict[str, Any]]:
-    """자재 목록 전부(끈 것 포함 — ``active`` 로 가른다). 켜진 것이 앞(순서대로), 끈 것은 맨 아래(순서대로). 쿼리 1."""
+    """자재 목록 전부. 켜진 것이 앞, 끈 것이 뒤이고 저마다 정한 순서대로다. 끈 것은 ``active`` 로 가른다."""
     rows = (db.query(ProductionMaterial)
             .order_by(ProductionMaterial.active.desc(), ProductionMaterial.sort_order, ProductionMaterial.id).all())
     return [material_view(row) for row in rows]
 
 
 def create_material(db: Session, user: Any, body: Any) -> dict[str, Any]:
-    """자재 만들기 — 이름 · 종류(기본 기타) · 단위 · 모델 번호 · 늘 보이기 · 켬(기본 켬). 순서는 맨 끝."""
+    """자재를 만들어 목록 맨 끝에 둔다. 종류를 안 보내면 기타, 켬을 안 보내면 켠 상태다."""
     if not isinstance(body, dict):
         raise MaterialRefusal("BAD_REQUEST")
     name = clean_name(body.get("name"))
@@ -218,7 +208,10 @@ def create_material(db: Session, user: Any, body: Any) -> dict[str, Any]:
 
 
 def patch_material(db: Session, user: Any, material_id: int, body: Any) -> dict[str, Any]:
-    """자재 고치기 — ``updated_at``(보던 때)이 지금 값과 다르면 409 ``MATERIAL_CHANGED``. 보낸 칸만 바꾼다(줄은 지우지 않는다 — 끄기만)."""
+    """자재에서 보낸 칸만 고친다. 보던 때의 ``updated_at`` 이 지금 값과 다르면 409 ``MATERIAL_CHANGED``.
+
+    옛 기록이 이 줄을 가리키므로 지우지 않고 끄기만 한다.
+    """
     if not isinstance(body, dict):
         raise MaterialRefusal("BAD_REQUEST")
     row = db.query(ProductionMaterial).filter(ProductionMaterial.id == int(material_id)).with_for_update().first()
@@ -240,15 +233,16 @@ def patch_material(db: Session, user: Any, material_id: int, body: Any) -> dict[
         row.pinned = bool(body["pinned"])
     row.name, row.active = name, active
     row.updated_by_user_id, row.updated_by_name = getattr(user, "id", None), actor_name(user)
-    row.updated_at = max(now_utc_naive(), row.updated_at + datetime.timedelta(microseconds=1))  # 시계가 같은 값을 또 줘도(Windows 15ms) 확인표는 늘 바뀐다 · 바뀐 칸이 없어도 고친 사람 · 때를 남긴다(다음 확인표가 새로 나간다)
+    # 시계가 같은 값을 다시 줘도 확인하는 값은 늘 바뀌게 한다
+    row.updated_at = max(now_utc_naive(), row.updated_at + datetime.timedelta(microseconds=1))
     db.flush()
     return material_view(row)
 
 
 def reorder_materials(db: Session, user: Any, ids: Any) -> list[dict[str, Any]]:
-    """순서 바꾸기 — 보낸 id 차례가 앞, 안 보낸 줄은 옛 차례대로 뒤. 차례가 바뀐 줄에는 고친 사람을 남긴다.
+    """순서 바꾸기. 보낸 id 차례가 앞이고, 안 보낸 줄은 옛 차례대로 뒤에 선다.
 
-    줄의 ``updated_at`` 은 건드리지 않는다(고치는 사람의 확인표 보존).
+    그 자재를 고치던 사람이 부딪히지 않도록 ``updated_at`` 은 그대로 둔다.
     """
     if not isinstance(ids, list) or any(isinstance(i, bool) or not isinstance(i, int) for i in ids) or len(set(ids)) != len(ids):
         raise MaterialRefusal("BAD_REQUEST")
@@ -269,11 +263,9 @@ def reorder_materials(db: Session, user: Any, ids: Any) -> list[dict[str, Any]]:
     return list_materials(db)
 
 
-# --------------------------------------------------------------------------- #
-# 공장에서 직접 적은 자재 → 목록에 넣기
-# --------------------------------------------------------------------------- #
+# 공장에서 직접 적은 자재를 목록에 넣기
 def free_names(db: Session, limit: int = 200) -> list[dict[str, Any]]:
-    """``material_id`` 가 비어 있는 기록을 ``lower(trim(이름)), 단위`` 로 묶어 이름 · 단위 · 횟수 · 주문 수 · 마지막 때 · 마지막에 적은 사람을 낸다. 쿼리 2."""
+    """목록에 없이 직접 적은 자재를 이름(대소문자 무시)과 단위로 묶어 횟수 · 주문 수 · 마지막에 적은 때와 사람을 준다."""
     key = func.lower(func.trim(ProductionMaterialUse.material_name))
     rows = (db.query(func.max(ProductionMaterialUse.material_name), ProductionMaterialUse.unit, func.count(ProductionMaterialUse.id),
                      func.count(func.distinct(ProductionMaterialUse.order_id)), func.max(ProductionMaterialUse.updated_at))
@@ -288,12 +280,9 @@ def free_names(db: Session, limit: int = 200) -> list[dict[str, Any]]:
 
 
 def promote_free_name(db: Session, user: Any, body: Any) -> dict[str, Any]:
-    """직접 적은 이름 하나를 목록에 넣고, 같은 이름 · 같은 단위의 옛 기록에 ``material_id`` 를 이어 준다(이름 스냅샷은 그대로).
+    """직접 적은 이름을 목록에 넣고 이름과 단위가 같은 옛 기록을 그 자재에 잇는다. 기록에 적힌 이름은 그대로 둔다.
 
-    같은 이름이 이미 켜진 목록에 있으면(같은 단위) 새로 만들지 않고 그 자재에 옛 기록만 잇는다. 단위가 다르면 ``NAME_DUPLICATE``.
-
-    Returns:
-        ``{"material": 자재 한 줄, "linked": 이어 준 기록 수, "created": 새로 만들었는지}``.
+    켜진 목록에 이미 있으면 새로 만들지 않고 잇기만 한다(``created`` False). 단위가 다르면 ``NAME_DUPLICATE`` 로 거절한다.
     """
     if not isinstance(body, dict):
         raise MaterialRefusal("BAD_REQUEST")
@@ -311,7 +300,7 @@ def promote_free_name(db: Session, user: Any, body: Any) -> dict[str, Any]:
             raise MaterialRefusal("NAME_DUPLICATE")
         db.execute(update(ProductionMaterial).where(ProductionMaterial.id == int(existing.id))
                    .values(updated_at=ProductionMaterial.updated_at, updated_by_user_id=getattr(user, "id", None),
-                           updated_by_name=actor_name(user)))  # 이어 준 사람을 남긴다(확인표 updated_at 은 그대로)
+                           updated_by_name=actor_name(user)))  # 이어 준 사람을 남긴다
         db.refresh(existing)
         view = material_view(existing)
         material_id = int(existing.id)
@@ -324,23 +313,17 @@ def promote_free_name(db: Session, user: Any, body: Any) -> dict[str, Any]:
     return {"material": view, "linked": int(result.rowcount or 0), "created": created}
 
 
-# --------------------------------------------------------------------------- #
-# 생산 홈 카드 — 자재 칸
-# --------------------------------------------------------------------------- #
+# 생산 첫 화면의 자재 칸
 def _sheet_idents(sd: Any) -> list[str]:
-    """지금 확정 도면 장의 열쇠들(쿼리 0)."""
+    """지금 확정 도면들의 자재 열쇠."""
     return [ident for ident in (fix_ident(e) for e in resolve_final_drawing_files(sd)) if ident]
 
 
 def day_progress(files: Iterable[Any], days: dict[str, list[str]], filled: set[str],
                  by_ident: dict[str, dict[tuple[str, str, str], Decimal]]) -> dict[str, dict[str, Any]]:
-    """날짜 나눔 주문의 날마다 자재 칸 값 ``{날: {done, total, summary, keys}}`` — 그 날 도면 장에 넣은 것만 센다(쿼리 0).
+    """날짜를 나눈 주문의 날마다 자재 칸 값 ``{날: {done, total, summary, keys}}``. 그 날 도면에 넣은 것만 센다.
 
-    Args:
-        files: 지금 확정 도면 장(``resolve_final_drawing_files``).
-        days: 시공일(ISO) → 그 날 묶음의 도면 key 들.
-        filled: 기록이나 '자재 없음' 표지가 있는 장의 열쇠.
-        by_ident: 장 열쇠 → 자재별 합계.
+    ``days`` 는 시공일 → 그 날 도면 key 들, ``filled`` 는 기록이나 '자재 없음' 표시가 있는 도면 열쇠, ``by_ident`` 는 도면별 합계다.
     """
     entries = [(entry.get("key"), fix_ident(entry)) for entry in files]
     out: dict[str, dict[str, Any]] = {}
@@ -356,19 +339,12 @@ def day_progress(files: Iterable[Any], days: dict[str, list[str]], filled: set[s
 
 def material_progress_by_order(db: Session, orders: Iterable[Any],
                                days: dict[int, dict[str, list[str]]] | None = None) -> dict[int, dict[str, Any]]:
-    """카드의 자재 칸 값 — 주문마다 ``{"done": k, "total": N, "summary": "18T MDF 6 · 15T PB 3"}``. **쿼리 1번**(기록 묶음 + 표지 합침).
+    """주문마다 자재 칸 값 ``{"done": k, "total": N, "summary": "18T MDF 6 · 15T PB 3"}``. 넘긴 주문마다 한 칸이 있다.
 
-    N = 지금 확정 도면 장 수, k = 기록이 있거나 "자재 없음" 표지가 있는 **지금 도면** 장 수(빠진 장의 기록은 k 에 안 센다).
-    ``summary`` = 이 주문에 넣은 자재 가운데 많이 쓴 판재 셋(판재가 없으면 아무 종류나)을 ``이름 합계`` 로 이은 글 — 기록이 없으면 빈 글.
-    빠진 장에 넣은 기록도 실제로 쓴 것이라 합계에는 들어간다(설계서 §5).
+    ``done`` 은 기록이나 '자재 없음' 표시가 있는 지금 도면 수다. ``summary`` 에는 빠진 도면에 넣은 기록도 합친다. 실제로 쓴 자재라서다.
+    ``days`` 에 든 주문에는 날마다의 값(:func:`day_progress`)을 더 단다.
 
-    Args:
-        db: 세션.
-        orders: 이미 읽어 둔 ``Order`` 들(``structured_data`` 로 도면 장 수를 센다 — 추가 쿼리 없음). 정수 id 가 섞이면 그것만 한 번 더 읽는다.
-        days: 날짜 나눔 주문만 ``{주문 id: {시공일: 그 날 도면 key 들}}`` — 그 주문 칸에 ``days``(:func:`day_progress`)를 더 단다.
-
-    Returns:
-        ``{주문 id: {...}}`` — 넘긴 주문마다 한 칸(기록이 없으면 ``done`` 0 · 빈 글).
+    카드마다 묻지 않도록 기록과 표시를 쿼리 한 번에 읽는다. ``orders`` 에 정수 id 가 섞이면 그 주문만 한 번 더 읽는다.
     """
     sheets: dict[int, list[str]] = {}
     split = days or {}
@@ -417,7 +393,7 @@ def material_progress_by_order(db: Session, orders: Iterable[Any],
 
 
 def card_summary(totals: dict[tuple[str, str, str], Decimal]) -> str:
-    """많이 쓴 판재 셋(없으면 아무 종류) — ``18T MDF 6 · 15T PB 3``. 이름이 같은 줄은 단위가 달라도 따로 센다."""
+    """많이 쓴 판재 셋을 ``18T MDF 6 · 15T PB 3`` 으로. 판재가 없으면 아무 종류나 쓰고, 단위가 다르면 따로 센다."""
     boards = {slot: qty for slot, qty in totals.items() if slot[1] == "BOARD"} or totals
     top = sorted(boards.items(), key=lambda kv: (-kv[1], kv[0][0]))[:CARD_SUMMARY_MAX]
     return " · ".join(f"{slot[0]} {fmt_qty(qty)}" for slot, qty in top)

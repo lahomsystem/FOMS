@@ -1,4 +1,4 @@
-"""production_home_changes.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""변경 내역에 적을 사람의 이름과 팀을 읽는다."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from models import User
 
 
 def _load_people(db: Any, items: list[dict[str, Any]]) -> dict[int, tuple[str, str]]:
-    """항목들의 ``by_id`` → (이름, 팀 코드). 한 번의 ``IN`` 쿼리, 읽을 id 가 없으면 쿼리 0."""
+    """항목들의 ``by_id`` → (이름, 팀 코드). 읽을 id 가 없으면 쿼리하지 않는다."""
     ids = sorted({a["by_id"] for a in items if isinstance(a.get("by_id"), int)})
     if not ids:
         return {}

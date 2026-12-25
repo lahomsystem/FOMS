@@ -1,4 +1,4 @@
-"""finish_offer.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""검수 카드에 [제작 완료] 단추를 보일지, 누르면 뜰 창에 무엇을 쓸지 정한다."""
 
 from __future__ import annotations
 
@@ -32,26 +32,24 @@ from foms.services.orders.drawing_factory import (
 
 
 def is_inspect_account(user: Any) -> bool:
-    """검수 파트 계정인지(반장 · 관리자 아님 — 그 둘은 작업 시트 주문 전체 단추가 늘 있다)."""
+    """검수 파트 계정인지. 반장과 관리자는 작업 시트에 주문 전체 단추가 늘 있어 여기서 뺀다."""
     return part_view_mode(user) == VIEW_PART and PART_INSPECT in part_account_parts(user)
 
 
 def steps_all_done(sd: Any, marks: Iterable[Any], *, factory: Optional[int] = None) -> bool:
-    """일을 막는 공정(재단 · 조립 · 검수 — 엣지는 보기만)이 실제로 모두 완료인지(카드 · 손 체크 섞여도 된다). 아무 공정도 안 끝난 주문은 거짓."""
+    """일을 막는 공정(재단 · 조립 · 검수)이 모두 끝났는지. 아무 공정도 안 끝난 주문은 거짓이다."""
     marks = list(marks)
     return all(part_done(sd, marks, part, factory=factory) for part in WORK_PART_KEYS)
 
 
 def card_finish(sd: Any, marks: Iterable[Any], user: Any, *, order_id: int,
                 groups: Optional[list[DateGroup]] = None) -> Optional[dict[str, Any]]:
-    """검수 카드에 [제작 완료] · [N공장 제작 완료]를 보일지 — 보이면 창 재료, 아니면 None.
+    """검수 카드에 보일 완료 단추의 창 재료. 보이지 않으면 None.
 
-    Returns:
-        한 공장 주문 = ``{order_id, factory: None, sheets, run: "제작 완료"}`` (``sheets`` = 창 글 "도면 N장이 모두 완료됐어요").
-        섞인 주문 = :func:`~foms.services.production.factory_home.factory_offer` + ``run: "2공장 제작 완료"``(공장 완료 API 로 보낸다).
-        나눔 주문(설계서 2026-12-17 §8-2)에서 주문 통째로는 아직이고 앞 날 묶음이 다 끝났으면 ``{…, date, run: "12/16 제작 완료"}``
-        (날짜 완료 API 로 보낸다). 마지막 날 묶음만 남으면 지금처럼 주문 통째 [제작 완료]다. ``groups`` = 지방 상차일까지 본
-        묶음(:func:`~foms.services.production.date_groups.order_date_groups` — 날짜 완료 API 와 같은 판정, 없으면 날짜 묻기 없음).
+    한 공장 주문은 주문 전체 완료, 두 공장이 섞인 주문은 그 공장
+    완료(:func:`~foms.areas.production_base.service.factory_home.factory_offer`),
+    날짜를 나눈 주문에서 앞 날 묶음만 끝났으면 그날 완료를 준다. 마지막 날 묶음만 남으면 주문 전체 완료다.
+    ``groups`` 는 지방 상차일까지 살핀 날짜 묶음이고, 없으면 날짜 완료를 묻지 않는다.
     """
     if not is_inspect_account(user):
         return None
@@ -68,7 +66,7 @@ def card_finish(sd: Any, marks: Iterable[Any], user: Any, *, order_id: int,
 
 
 def _date_offer(sd: Any, marks: list[Any], order_id: int, groups: list[DateGroup]) -> Optional[dict[str, Any]]:
-    """나눔 주문의 앞 날 묶음 [12/16 제작 완료] 재료 — 나눔이 아니거나 끝난 앞 날 묶음이 없으면 None(지금 그대로)."""
+    """날짜를 나눈 주문에서 다 끝난 앞 날 묶음의 완료 단추 재료. 없으면 None."""
     day = ready_day(sd, marks, groups=groups)
     group = group_for_day(sd, day, groups=groups) if day else None
     if group is None:

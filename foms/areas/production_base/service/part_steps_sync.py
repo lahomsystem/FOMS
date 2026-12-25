@@ -1,4 +1,4 @@
-"""part_steps_sync.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""도면 표시가 바뀔 때 주문의 공정 칸을 그에 맞춰 켜고 끈다."""
 
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
 from foms.services.orders.drawing_transfer import is_drawing_hotfix_stage
 from models import OrderEvent, ProductionPartMark
 
-#: 도면 쓰기 셋의 ``trigger``(표시 API 길은 trigger 없음).
+#: 도면 쓰기 때문에 칸이 바뀌었을 때 이벤트에 적는 까닭. 표시 API 로 바뀐 것에는 적지 않는다.
 TRIGGER_TRANSFER = "drawing_transfer"
 TRIGGER_TRANSFER_CANCEL = "drawing_transfer_cancel"
 TRIGGER_ITEM_CANCEL = "item_cancel_after_confirm"
@@ -36,18 +36,13 @@ TRIGGER_ITEM_CANCEL = "item_cancel_after_confirm"
 
 def part_steps_after(sd: Any, marks: Iterable[Any], parts: Optional[Iterable[str]] = None,
                      cleared: Iterable[str] = ()) -> dict[str, bool]:
-    """카드를 쓴 파트마다 공정 칸이 있어야 할 값.
+    """카드를 쓴 공정마다 공정 칸이 가져야 할 값을 준다.
 
-    Args:
-        sd: 주문 ``structured_data``(읽기만).
-        marks: 그 주문의 표시 줄들(``part`` · ``drawing_key`` · ``state`` 를 읽는다 — ORM 줄 또는 같은 모양).
-        parts: 맞출 파트만(None = 네 파트). 표시 쓰기는 누른 파트만 맞춘다 — 옛 칸은 그 파트의 다음 카드 쓰기 때(§4-2).
-        cleared: 이번 쓰기로 완료 줄이 미정이 된 파트(바로 완료한 도면의 [완료 취소] — 11-27). 그 파트 카드가 모두 미정이어도 카드를 쓴
-            파트로 보고 칸을 맞춘다(안 맞추면 켜진 칸이 남아 손 체크 칸으로 잠긴다).
+    ``parts`` 를 주면 그 공정만 본다. ``cleared`` 는 이번 쓰기로 완료 줄이 미정이 된 공정이다. 카드가 모두 미정이어도 카드를 쓴 공정으로
+    보고 칸을 맞춘다. 안 맞추면 켜진 칸이 남아 손으로 체크한 칸으로 잠긴다.
 
     Returns:
-        ``{파트 key: done}`` — 카드를 쓴 파트만. 확정 도면이 0장이면 빈 dict(건드리지 않음) — 다만 ``@order`` 줄이 있으면 그 한 장을
-        따른다(주문 카드, :func:`~foms.services.production.part_progress.sheet_keys` — 끝내면 켜짐, 완료 · 시작 취소로 미정이면 꺼짐).
+        ``{공정 key: done}``. 확정 도면이 없으면 빈 dict 이고, '도면 없음' 카드(``@order``)가 있으면 그것을 따른다.
     """
     marks = list(marks)
     keys = sheet_keys(sd, marks)
@@ -63,7 +58,7 @@ def part_steps_after(sd: Any, marks: Iterable[Any], parts: Optional[Iterable[str
 
 
 def _last_finisher(sd: Any, marks: dict[str, Any]) -> Optional[str]:
-    """지금 확정 도면 장들 중 마지막으로 끝낸 사람 이름(``done_at`` 가장 늦은 줄). 0장이면 주문 카드 ``@order`` 줄(:func:`sheet_keys` 와 같은 꼴)."""
+    """지금 확정 도면을 마지막으로 끝낸 사람 이름. 도면이 없으면 ``@order`` 줄을 본다."""
     keys = [entry["key"] for entry in resolve_final_drawing_files(sd)] or [ORDER_CARD_KEY]
     rows = [marks[k] for k in keys if k in marks and getattr(marks[k], "done_by_name", None)]
     if not rows:
@@ -72,11 +67,10 @@ def _last_finisher(sd: Any, marks: dict[str, Any]) -> Optional[str]:
 
 
 def _finish_order(row: Any) -> tuple[datetime.datetime, bool, int]:
-    """'누가 마지막에 끝냈나' 순서 — ``done_at`` → 이번 요청이 막 쓴 줄 → 줄 id.
+    """누가 마지막에 끝냈는지 가르는 순서. ``done_at`` → 이번 요청이 방금 쓴 줄 → 줄 id.
 
-    시계 눈금이 거칠면(Windows 약 15ms) 두 사람의 ``done_at`` 이 같다. 그때 ``max`` 는 첫 줄을 돌려줘 먼저 끝낸
-    사람 이름이 적혔다. 표시 API 는 이번 쓰기를 저장 전 모습(``id`` 없음)으로 넘기므로, id 가 없는 줄은 저장된
-    어떤 줄보다 늦다(방금 쓴 것). 저장된 줄끼리는 id(만든 차례)로 가른다.
+    시계 눈금이 거칠면(Windows 약 15ms) 두 사람의 ``done_at`` 이 같아져 먼저 끝낸 사람이 적힌다. 방금 쓴 줄은 아직 ``id`` 가 없으므로
+    저장된 줄보다 늦은 것으로 본다.
     """
     row_id = getattr(row, "id", None)
     return (getattr(row, "done_at", None) or datetime.datetime.min, row_id is None, row_id or 0)
@@ -84,8 +78,7 @@ def _finish_order(row: Any) -> tuple[datetime.datetime, bool, int]:
 
 def plan_part_step_changes(sd: Any, marks: Iterable[Any], parts: Optional[Iterable[str]] = None,
                            cleared: Iterable[str] = ()) -> list[StepChange]:
-    """지금 칸과 다른 것만 — 바꿀 칸이 없으면 빈 목록(부르는 쪽은 쓰지 않는다 · 버전 그대로). ``parts`` · ``cleared`` 는
-    :func:`part_steps_after` 와 같다."""
+    """지금 칸과 달라 바꿔야 할 것만 준다. 비면 부르는 쪽은 쓰지 않는다."""
     marks = list(marks)
     wanted = part_steps_after(sd, marks, parts, cleared)
     if not wanted:
@@ -99,25 +92,17 @@ def plan_part_step_changes(sd: Any, marks: Iterable[Any], parts: Optional[Iterab
 
 
 def apply_part_step_changes(sd: dict[str, Any], changes: Iterable[StepChange], *, at_iso: str) -> None:
-    """바뀜을 sd 에 제자리 적용(호출자가 deepcopy 한 dict) — 지금 공정 API 와 같은 칸 바꾸기 함수."""
+    """바뀐 칸을 ``sd`` 에 바로 적는다. ``sd`` 는 부르는 쪽이 deepcopy 한 것이어야 한다."""
     for change in changes:
         set_production_step(sd, change.key, change.done, by_name=change.by_name, at_iso=at_iso, via=VIA_PART_MARKS)
 
 
 def sync_steps_in_drawing_write(db: Any, order: Any, sd: dict[str, Any], *, actor_user_id: Optional[int],
                                 trigger: str) -> list[dict[str, Any]]:
-    """도면 쓰기 셋이 고치는 같은 deepcopy(``sd``) 안에서 공정 칸만 더 맞춘다.
+    """도면 쓰기가 고치고 있는 ``sd`` 사본 안에서 공정 칸도 함께 맞춘다.
 
-    생산 · 시공 단계(도면 바로 반영 단계) 주문에서만 표시 줄을 한 번 읽는다(그 밖 단계는 쿼리 0). 칸이 바뀌면
-    이벤트 ``PRODUCTION_STEP_CHECKED``(``via: 'part_marks'`` · ``trigger``)를 같은 tx 에 싣는다. 재대입 ·
-    ``flag_modified`` · 버전은 도면 쓰기가 이미 하는 것을 그대로 쓴다.
-
-    Args:
-        db: 세션(같은 tx).
-        order: 잠근 주문(단계 판정).
-        sd: 쓸 structured_data 사본(제자리 수정).
-        actor_user_id: 누른 사람.
-        trigger: :data:`TRIGGER_TRANSFER` 등.
+    도면이 바로 반영되는 생산 · 시공 단계에서만 표시 줄을 읽는다. 칸이 바뀌면 이벤트 ``PRODUCTION_STEP_CHECKED`` 를 같은 트랜잭션에
+    적는다. 재대입 · ``flag_modified`` · 버전은 도면 쓰기가 하므로 여기서 하지 않는다.
 
     Returns:
         바뀐 칸 ``[{order_id, key, done}]``.

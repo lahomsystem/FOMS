@@ -1,4 +1,4 @@
-"""production_home_changes.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""생산 첫 화면 '바뀐 것' 탭의 받은함 · 확인한 것과 찾기 줄의 '누가 · 언제' 글을 만든다."""
 
 from __future__ import annotations
 
@@ -20,16 +20,16 @@ from foms.areas.production_base.service.production_home_read_model import (
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.orders.team_labels import team_label
 
-#: 받은함 + 확인한 것을 합쳐 이만큼 보이게 채운다(1280×800 가로 2열 = 4줄). 목업은 오른쪽 500px 한 줄이라 1장이었다.
+#: 받은함과 확인한 것을 합쳐 이만큼은 보인다(1280×800 가로 화면에서 2열 4줄).
 DONE_FILL = 8
 
-#: 받은함이 길어도 확인한 것은 이만큼은 보인다(이력이 있다는 것을 알게).
+#: 받은함이 길어도 확인한 것을 이만큼은 보여 이력이 있다는 것을 알게 한다.
 DONE_MIN = 2
 
-#: ``?done=`` 이 값이면 확인한 것을 모두 그린다(더 보기).
+#: ``?done=`` 이 이 값이면 확인한 것을 모두 보인다.
 DONE_ALL_VALUE = "all"
 
-#: 목업 "영업 이서연" · "CS 김민지" — 이 두 팀은 '팀' 없이 짧게, 나머지는 팀 이름 정본(도면팀 · 생산팀 …).
+#: '팀'을 빼고 짧게 적는 팀. 나머지는 팀 이름을 그대로 쓴다.
 _SHORT_TEAM = {"SALES": "영업", "CS": "CS"}
 _KST_OFFSET = datetime.timedelta(hours=9)
 
@@ -39,12 +39,12 @@ def _kst(at: datetime.datetime) -> datetime.datetime:
 
 
 def change_when_label(at: datetime.datetime | None, now: datetime.datetime | None = None, lang: str = KO) -> str:
-    """바뀐 시각(naive UTC) → 방금 · N분 전 · N시간 전(KST 오늘) · 어제 HH:MM · M/D. 시각이 없으면 ''. 영어는 낱말만('3 min ago')."""
+    """바뀐 시각(naive UTC)을 '방금 · N분 전 · N시간 전 · 어제 HH:MM · M/D' 로 적는다. 없으면 빈 글."""
     if not isinstance(at, datetime.datetime):
         return ""
     now = now or now_utc_naive()
     seconds = (now - at).total_seconds()
-    if seconds < 60:  # 시계가 조금 앞선 기록(음수)도 방금
+    if seconds < 60:  # 시계가 조금 앞선 기록(음수)도 방금으로 적는다
         return t("방금", lang)
     if seconds < 3600:
         return t("{n}분 전", lang, n=int(seconds // 60))
@@ -57,7 +57,7 @@ def change_when_label(at: datetime.datetime | None, now: datetime.datetime | Non
 
 
 def ack_when_label(at: datetime.datetime | None) -> str:
-    """확인 시각(naive UTC) → KST 'M/D HH:MM'(목업 "11/3 14:10")."""
+    """확인한 시각(naive UTC)을 한국 시각 'M/D HH:MM' 으로 적는다."""
     if not isinstance(at, datetime.datetime):
         return ""
     at_k = _kst(at)
@@ -65,7 +65,7 @@ def ack_when_label(at: datetime.datetime | None) -> str:
 
 
 def _who(item: dict[str, Any], people: dict[int, tuple[str, str]], lang: str = KO) -> str:
-    """'영업 서하나' · '도면팀 도윤재' · 이름만 · ''(기록에 사람이 없으면)."""
+    """"(팀) (이름)" 글. 팀을 모르면 이름만, 기록에 사람이 없으면 빈 글."""
     name, team = people.get(item.get("by_id"), ("", ""))
     name = name or str(item.get("by_name") or "").strip()
     if not name:
@@ -80,14 +80,14 @@ def _by_text(item: dict[str, Any], people: dict[int, tuple[str, str]], now: date
 
 def _lines(alerts: list[dict[str, Any]], people: dict[int, tuple[str, str]], now: datetime.datetime,
            lang: str = KO) -> list[dict[str, Any]]:
-    """화면 줄 — 원래 항목은 그대로 두고 복사본에 ``m``('누가 · 언제 · 메모')을 더한다.
+    """화면 줄을 만든다. 원래 항목은 두고 복사본에 '누가 · 언제 · 메모'(``m``)를 붙인다.
 
-    시공일은 'from → to' 가 이미 큰 글에 있어 메모가 없다. 도면 · 취소는 ``detail``(전달 메모 · 안내)을 메모로 옮긴다(목업 m 줄).
+    시공일은 바뀐 내용이 이미 큰 글에 있어 메모가 없다. 도면과 취소는 ``detail`` 을 메모로 옮긴다.
     """
     out = []
     for a in alerts:
         memo = "" if a.get("kind") == "construction_date" else str(a.get("detail") or "").strip()
-        if lang == EN and memo:  # 우리가 정한 조각만 영어(메모 · 사유 본문 · 품목 · 공장 이름 그대로, 설계서 2026-12-03 §2-2)
+        if lang == EN and memo:  # 메모 · 사유 · 품목 · 공장 이름은 번역하지 않는다
             memo = detail_words(memo, a.get("kind"))
         m = " · ".join(part for part in (_by_text(a, people, now, lang), memo) if part)
         out.append({**a, "m": m})
@@ -115,11 +115,10 @@ def production_home_changes_view(
     db: Any, user: Any, rows: list[dict[str, Any]], tombstones: list[dict[str, Any]], *,
     show_all_done: bool = False, now: datetime.datetime | None = None, lang: str = KO,
 ) -> dict[str, Any]:
-    """탭 "바뀐 것" 화면 값 — ``{'count', 'inbox', 'done', 'done_more'}``.
+    """'바뀐 것' 탭에 보일 값 ``{'count', 'inbox', 'done', 'done_more'}``.
 
-    ``inbox`` = :func:`production_home_inbox`(미확인 + 묘비, 시공일 순) · ``count`` = 그 장 수(머리 · 탭 숫자와 같다) ·
-    ``done`` = 보이는 확인한 것 · ``done_more`` = 더 보기 뒤에 남은 수(다 보이면 0).
-    ``lang`` 영어면 장의 행 글(단계 · 시공일 표 · 상차 표)은 영어 사본에서, 묘비 글 · '누가 · 언제' · 뒤 글 조각도 영어(원래 행 그대로).
+    ``inbox`` 는 확인 전인 것과 취소된 주문, ``count`` 는 그 수(탭 숫자와 같다), ``done`` 은 보일 확인한 것, ``done_more`` 는 더 보기 뒤에
+    남은 수다. ``lang`` 이 영어면 행의 영어 사본을 쓰고 원래 행은 건드리지 않는다.
     """
     now = now or now_utc_naive()
     if lang == EN:
@@ -139,16 +138,14 @@ def production_home_changes_view(
 
 def production_home_attach_change_by(db: Any, rows: list[dict[str, Any]], now: datetime.datetime | None = None,
                                      lang: str = KO) -> None:
-    """찾기 탭 바뀐 줄에 '누가 · 언제'를 넣는다("시공일 변경 11/10 → 11/12 · 영업 서하나 · 2시간 전 · 그 외 1건").
+    """찾기 탭의 바뀐 줄에 가장 최근 변경의 '누가 · 언제'를 넣는다. 사람 이름은 쿼리 한 번으로 읽고, 읽을 사람이 없으면 읽지 않는다.
 
-    맨 앞(가장 최근) 변경 한 건의 사람만 읽는다 — 쿼리 1회(바뀐 주문이 없거나 사람 기록이 없으면 0). PC 찾기 줄([그 외 n건] 단추,
-    ``home_pc_macros._who``)도 같은 '누가 · 언제'가 앞 글에 붙는다(``change_head``). 맨 앞 줄 = 줄 글 재료(``line_alerts`` — 표가 선
-    태블릿 · 폰 줄은 품목 취소 줄을 뺀다, 답 204)의 맨 앞이다.
+    맨 앞 줄은 화면에 실제로 보이는 줄(``line_alerts``)의 맨 앞이다. 품목 취소 표가 보이는 줄은 취소 글이 빠지기 때문이다.
     """
     now = now or now_utc_naive()
     changed = [(row, line_alerts(row, row["home_alerts"])) for row in rows if row.get("home_alerts")]
     people = _load_people(db, [shown[0] for _row, shown in changed if shown])
     for row, shown in changed:
         attach_change_lines(row, row["home_alerts"], by=_by_text(shown[0], people, now) if shown else "")
-        if lang == EN and shown:  # 영어 계정 — 찾기 줄 영어 사본이 쓸 '누가 · 언제'(lang_tabs.CHANGE_BY_EN, 한글 글은 위 그대로)
+        if lang == EN and shown:  # 찾기 줄의 영어 사본이 쓴다
             row["change_by_en"] = _by_text(shown[0], people, now, EN)

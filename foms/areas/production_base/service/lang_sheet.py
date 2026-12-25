@@ -1,4 +1,4 @@
-"""lang_sheet.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""작업 시트의 화면 글을 영어로 바꾼다."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from foms.areas.production_base.service.lang_reply import detail_words, reply_te
 _WEEKDAY = re.compile(r"\(([월화수목금토일])\)$")
 _STAMP = r"(\d{1,2}/\d{1,2} \d{1,2}:\d{2}|\d{1,2}:\d{2})"
 
-#: 공정 보기 줄 · 칸 옆 글 조각(``sheet_step_lines`` · ``sheet_parts.step_note`` 가 만든 꼴) → 표 열쇠 · 자리.
+#: ``sheet_step_lines`` 와 ``sheet_parts.step_note`` 가 만든 글 조각의 꼴 → 영어 표 열쇠.
 _LINE_RULES: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(rf"{_STAMP}부터 작업 중"), "{when}부터 작업 중"),
     (re.compile(r"(?<= )작업 중$"), "작업 중"),
@@ -35,8 +35,7 @@ _SLOTS = {"{when}부터 작업 중": ("when",), "도면 {x}/{n} · {left}장 미
 
 
 def line_words(text: str) -> str:
-    """공정 보기 줄 뒤 글 · 칸 옆 글 → 영어("2/3 완료 · 김재단 11/27 09:30부터 작업 중" → "2/3 done · 김재단 · In progress since 11/27 09:30").
-    사람 이름 · 때(숫자)는 그대로."""
+    """공정 보기 줄 뒤 글과 칸 옆 글을 영어로("2/3 완료" → "2/3 done"). 사람 이름과 때는 그대로 둔다."""
     for pattern, key in _LINE_RULES:
         def _sub(m: re.Match[str], key: str = key) -> str:
             groups = [g for g in m.groups()]
@@ -55,7 +54,7 @@ _ALERT_HEAD = "알림 보냄 "
 
 
 def alert_words(text: Any) -> Any:
-    """도면 마감 알림 줄('알림 보냄 11/23 (월) 아침 8:02 · 저녁 6:01') → 영어('Alert sent 11/23 (Mon) Morning 8:02 · Evening 6:01'). 숫자 그대로."""
+    """도면 마감 알림 줄을 영어로('알림 보냄 11/23 (월) 아침 8:02' → 'Alert sent 11/23 (Mon) Morning 8:02')."""
     if not isinstance(text, str) or not text.startswith(_ALERT_HEAD):
         return text
     body = _ALERT_DAY.sub(lambda m: f"({t(m.group(1), EN)})", text[len(_ALERT_HEAD):])
@@ -64,7 +63,7 @@ def alert_words(text: Any) -> Any:
 
 
 def _md_words(label: Any) -> Any:
-    """'12/5 (토)' → '12/5 (Sat)' · '미정' → 영어 낱말(숫자는 그대로 — 답 256)."""
+    """'12/5 (토)' → '12/5 (Sat)', '미정' → 영어 낱말."""
     if not isinstance(label, str):
         return label
     if label == "미정":
@@ -73,8 +72,8 @@ def _md_words(label: Any) -> Any:
 
 
 def localize_sheet(sheet: dict[str, Any], sd: dict[str, Any]) -> None:
-    """작업 시트 뷰 모델의 화면 글을 영어로(제자리). 영어 계정 · 태블릿 꼴만 부른다."""
-    # 시공일 없음 — 머리 · 주소 칸 글을 "시공 미정"('Install' + 'To do')이 아니라 'Install: not set' 한 덩이로(사장님 답 261)
+    """작업 시트 뷰 모델의 화면 글을 제자리에서 영어로 바꾼다. 영어 계정의 태블릿 화면에서만 부른다."""
+    # 시공일이 없으면 머리와 주소 칸에 'Install' + 'To do' 가 아니라 'Install: not set' 한 덩이로 쓴다
     sheet["construction_none"] = sheet.get("construction_label") == "미정"
     sheet["construction_label"] = _md_words(sheet.get("construction_label"))
     if sheet.get("item_cancel_tag"):

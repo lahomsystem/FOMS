@@ -1,4 +1,4 @@
-"""as_sheet.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""생산 시트에 얹을 AS 주문의 내용 · 날짜 · 도면."""
 
 from __future__ import annotations
 
@@ -24,19 +24,13 @@ _IMG_EXT = ('.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp')
 
 
 def as_sheet_fields(order: Any, sd: Mapping, office_atts: list | None = None) -> dict[str, Any]:
-    """시트 dict 에 붙일 AS 칸 — ``is_as`` · ``as_content`` · ``as_drawing_count``.
+    """시트에 붙일 AS 값 — ``is_as`` · ``as_content`` · ``as_drawing_count``.
 
-    Args:
-        order: 주문(``status`` 만 본다).
-        sd: 이미 읽은 structured_data.
-        office_atts: 사무실이 올린 AS 도면 첨부.
-
-    Returns:
-        AS 주문이 아니면 ``{'is_as': False, 'as_content': '', 'as_drawing_count': 0}``.
+    ``office_atts`` 는 사무실이 올린 AS 도면 첨부다. AS 주문이 아니면 빈 값을 준다.
     """
     if not is_as_status(order):
         return {'is_as': False, 'as_content': '', 'as_drawing_count': 0}
-    content = as_factory_text(sd if isinstance(sd, dict) else dict(sd or {}))  # 첫 화면 AS 줄 사유와 같은 글 — 접수 내용, 비었으면 돈 글 뺀 메모(12-22)
+    content = as_factory_text(sd if isinstance(sd, dict) else dict(sd or {}))  # 첫 화면 AS 줄과 같은 글
     return {'is_as': True, 'as_content': content or '', 'as_drawing_count': len(office_atts or []) + len(as_drawing_files(sd))}
 
 
@@ -48,17 +42,10 @@ def _day(text: Any) -> datetime.date | None:
 
 
 def as_sheet_day(order: Any, today: datetime.date) -> datetime.date | None:
-    """시트의 시공일 자리에 쓸 AS 날 — 생산 첫 화면 AS 줄이 서는 날(``as_row_days``)과 같다.
+    """시트의 시공일 자리에 쓸 AS 날. 생산 첫 화면의 AS 줄이 서는 날(``as_row_days``)과 같아야 한다.
 
-    첫 화면은 '시공 내일 12/23'인데 시트는 '시공 미정'이던 것을 맞춘다(사장님 2026-12-22 "첫 화면과 똑같이 맞추기" · #6640).
-    날이 여럿이면 일반 주문과 같은 :func:`ship_dates.due_day` — 내일 이후 가장 가까운 날, 없으면 가장 늦은 날.
-
-    Args:
-        order: 주문(일정 줄 ``schedule_dates`` 를 읽는다 — AS 주문만 쿼리 +1).
-        today: KST 오늘.
-
-    Returns:
-        AS 날. AS 주문이 아니거나, AS 날이 없거나, 아직 안 끝난 본 시공일이 먼저면 ``None``(지금 글 그대로).
+    날이 여럿이면 :func:`ship_dates.due_day` 처럼 내일 이후 가장 가까운 날, 없으면 가장 늦은 날이다.
+    AS 주문이 아니거나, AS 날이 없거나, 아직 안 끝난 본 시공일이 먼저면 None 이다.
     """
     if not is_as_status(order):
         return None
@@ -72,21 +59,16 @@ def as_sheet_day(order: Any, today: datetime.date) -> datetime.date | None:
 
 
 def as_day_fields(day: datetime.date | None) -> dict[str, Any]:
-    """:func:`as_sheet_day` 의 날을 출고 칸(``ship_fields``) 위에 덮을 값 — 첫 화면 AS 줄과 같은 칸. 날이 없으면 빈 dict."""
+    """:func:`as_sheet_day` 의 날로 출고 칸(``ship_fields``)을 덮을 값. 날이 없으면 빈 dict."""
     if day is None:
         return {}
     return {'ship_days': [day], 'ship_due': day, 'build_day': day, 'ship_mark': None, 'structured_data': {}}
 
 
 def as_sheet_items(sd: Mapping, office_atts: list | None = None) -> list[dict[str, Any]]:
-    """AS 도면 장들 — 시트 ``drawing_files`` 항목과 같은 모양 + ``as_no`` · ``cap`` · ``view_only``.
+    """AS 도면 목록 — 시트 ``drawing_files`` 항목과 같은 모양에 ``as_no`` · ``cap`` · ``view_only`` 를 더한다.
 
-    Args:
-        sd: 이미 읽은 structured_data.
-        office_atts: 사무실이 올린 AS 도면 첨부 — 도면팀 차수보다 앞에 선다.
-
-    Returns:
-        AS 장 목록(없으면 빈 목록). ``no`` 는 AS 번호(1부터)이고 처음 도면 번호와 따로 센다.
+    사무실이 올린 도면이 도면팀 차수보다 앞에 선다. ``no`` 는 AS 도면끼리 1부터 세는 번호다.
     """
     out: list[dict[str, Any]] = []
     office = [{'key': a.storage_key, 'filename': a.filename, 'thumb_key': a.thumbnail_key, 'image': a.file_type == 'image'}

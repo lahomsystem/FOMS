@@ -1,4 +1,4 @@
-"""date_groups.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""제품마다 시공일이 다른 주문을 날짜별 묶음으로 나누고, 묶음의 완료 표시를 읽고 쓴다."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ from foms.services.orders.drawing_confirm_partial import file_item_uids
 from foms.services.orders.item_construction_done import item_lines
 from foms.services.orders.item_no_drawing import is_no_drawing
 
-#: 표시를 쓴 길 — 사람이 단추로 · 밤 자동 넘김 · 마지막 완료가 남은 날을 같이 씀.
+#: 완료 표시를 쓴 길 — 사람이 단추로 · 밤 자동 넘김 · 마지막 완료가 남은 날까지 함께.
 SOURCE_BUTTON = "button"
 SOURCE_AUTO = "auto"
 SOURCE_FINAL = "final"
@@ -28,11 +28,11 @@ class DateGroup:
 
     Attributes:
         day: 묶음 날(``YYYY-MM-DD``).
-        uids: 묶음 제품 참조(uid, 없으면 ``idx:<위치>``) — 배열 순서.
-        keys: 이 날 줄에 보이는 도면 key — 묶음 제품 도면 + 안 이어진 도면, 도면 번호 순.
-        names: 묶음 제품 이름 — 배열 순서.
-        need_keys: 이 묶음을 완료하려면 끝나야 하는 도면 key — 묶음 제품 도면(마지막 날 묶음만 안 이어진 도면도), 도면 번호 순.
-        last: 날 순으로 마지막 묶음인가.
+        uids: 묶음 제품의 uid(없으면 ``idx:<위치>``).
+        keys: 이날 줄에 보이는 도면 key. 어느 제품에도 안 이어진 도면도 넣는다.
+        names: 묶음 제품 이름.
+        need_keys: 이 묶음을 완료하려면 끝나야 하는 도면 key. 안 이어진 도면은 마지막 날 묶음에만 넣는다.
+        last: 마지막 날 묶음인가.
     """
 
     day: str
@@ -48,7 +48,7 @@ def _sd(sd: Any) -> dict[str, Any]:
 
 
 def _group_items(sd: dict[str, Any]) -> dict[str, list[Any]]:
-    """묶음 날 → 그 날 제품 줄(배열 순서). 취소 · "도면 없음" · 날을 모르는 제품은 빠진다."""
+    """묶음 날 → 그날 제품 줄. 취소한 제품, '도면 없음' 제품, 날을 모르는 제품은 뺀다."""
     raw = sd.get("items") if isinstance(sd.get("items"), list) else []
     by_day: dict[str, list[Any]] = {}
     for line in item_lines(sd):
@@ -60,14 +60,9 @@ def _group_items(sd: dict[str, Any]) -> dict[str, list[Any]]:
 
 
 def date_groups(sd: Any) -> list[DateGroup]:
-    """날짜 묶음 목록(날 순) — 날짜 나눔 주문이 아니면 빈 목록(지금 길 그대로).
+    """날짜 묶음 목록(날 순). 날짜를 나눈 주문이 아니면 빈 목록.
 
-    Args:
-        sd: 주문 ``structured_data``(읽기만).
-
-    Returns:
-        :class:`DateGroup` 목록. 스위치가 꺼졌거나 · 묶음 날이 하나 이하이거나 · 확정 도면이 0장이거나 · 앞 날 묶음 가운데
-        제 도면(``need_keys``)이 0장인 묶음이 있으면 ``[]``.
+    기능이 꺼졌거나, 날이 하나 이하이거나, 확정 도면이 없거나, 앞 날 묶음에 제 도면이 하나도 없으면 나누지 않는다.
     """
     if not is_production_date_split_enabled():
         return []
@@ -83,15 +78,15 @@ def date_groups(sd: Any) -> list[DateGroup]:
             day_of_ref[line.ref] = day
             if line.uid:
                 day_of_ref[line.uid] = day
-    # 도면마다 닿는 날들 — 묶음 제품에 하나도 안 닿으면 '안 이어진 도면'(빈 집합)
+    # 도면마다 이어진 날들. 빈 집합이면 어느 묶음 제품에도 안 이어진 도면이다
     file_days = [(entry["key"], {day_of_ref[u] for u in file_item_uids(sd, entry) if u in day_of_ref}) for entry in files]
     out: list[DateGroup] = []
     for pos, day in enumerate(days):
         last = pos == len(days) - 1
         own = tuple(key for key, touched in file_days if day in touched)
         if not last and not own:
-            # 앞 날 묶음에 제 도면이 한 장도 없으면 그 날 완료가 처음부터 '다 됨'이라 공장이 하는 중에도 표시가 써진다 —
-            # 나눔 주문으로 보지 않고 지금 길 그대로 간다(모든 화면 · 판정이 이 함수 하나를 거친다).
+            # 앞 날 묶음에 제 도면이 없으면 끝낼 도면이 없어 처음부터 '다 됨'이 되고, 만드는 중에도 완료 표시가 써진다.
+            # 그래서 나누지 않는다.
             return []
         shown = tuple(key for key, touched in file_days if day in touched or not touched)
         out.append(DateGroup(
@@ -106,16 +101,15 @@ def date_groups(sd: Any) -> list[DateGroup]:
 
 
 def groups_for_kind(sd: Any, ship_kind: Any) -> list[DateGroup]:
-    """출고일 종류까지 본 날짜 묶음 — 시공일에 놓인 주문만 나눈다(지방 상차일 주문은 상차일 하루라 한 덩어리 = 빈 목록).
+    """출고일 종류까지 살핀 날짜 묶음. 시공일에 맞춰 나가는 주문만 나눈다.
 
-    사장님 규칙 "지방은 무조건 상차일 기준". 생산 화면 줄(``ship_kind``) · 날짜 완료 API · 밤 넘김 · [제작 완료] 곁일이
-    모두 이 판정 하나를 쓴다(:func:`split_groups` · :func:`order_date_groups` 가 감싼다).
+    지방 주문은 상차일 하루에 다 나가므로 나누지 않는다. 생산 화면 · 날짜 완료 · 밤 넘김 · [제작 완료]가 모두 이 판정을 쓴다.
     """
     return date_groups(sd) if ship_kind == SHIP_BUILD else []
 
 
 def split_groups(sd: Any, *, regional: Any, loading_date: Any) -> list[DateGroup]:
-    """주문 칸(``Order.is_regional`` · ``Order.shipping_scheduled_date``)을 이미 읽은 쪽의 :func:`groups_for_kind`. 쿼리 0."""
+    """지방 여부와 상차일을 이미 읽은 쪽이 부르는 :func:`groups_for_kind`."""
     groups = date_groups(sd)
     if not groups:
         return []
@@ -124,16 +118,16 @@ def split_groups(sd: Any, *, regional: Any, loading_date: Any) -> list[DateGroup
 
 
 def order_date_groups(order: Any, sd: Any = None) -> list[DateGroup]:
-    """``Order`` 한 건의 :func:`split_groups` — ``sd`` 를 주면 그 사본으로 묶는다(주문 칸은 지방 · 상차일만 읽는다)."""
+    """주문 한 건의 :func:`split_groups`. ``sd`` 를 주면 그 사본으로 묶는다."""
     return split_groups(_sd(order.structured_data if sd is None else sd),
                         regional=getattr(order, "is_regional", False),
                         loading_date=getattr(order, "shipping_scheduled_date", None))
 
 
 def split_day_items(order: Any, sd: Any) -> dict[str, list[Any]]:
-    """도면이 이어졌는지와 상관없이 날짜가 갈리는 주문의 묶음 날 → 제품 줄. 스위치가 꺼졌거나 날이 하나거나 상차일 주문이면 ``{}``.
+    """날짜가 갈리는 주문의 묶음 날 → 제품 줄. 기능이 꺼졌거나 날이 하나거나 상차일 주문이면 ``{}``.
 
-    :func:`date_groups` 는 도면이 이어진 뒤에야 나누므로, 도면을 제품에 이어 주는 쪽(전달 창 제품 고르기)은 이 함수로 본다.
+    :func:`date_groups` 는 도면이 이어진 뒤에야 나누므로, 도면을 제품에 이어 주는 화면은 이 함수를 쓴다.
     """
     if not is_production_date_split_enabled():
         return {}
@@ -146,12 +140,12 @@ def split_day_items(order: Any, sd: Any) -> dict[str, list[Any]]:
 
 
 def is_date_split(sd: Any) -> bool:
-    """날짜 나눔 주문인가(:func:`date_groups` 가 비어 있지 않다)."""
+    """날짜를 나눈 주문인지."""
     return bool(date_groups(sd))
 
 
 def group_for_day(sd: Any, day: str, *, groups: Optional[list[DateGroup]] = None) -> Optional[DateGroup]:
-    """그 날 묶음(없으면 None). ``groups`` 를 주면 다시 계산하지 않는다."""
+    """그날 묶음(없으면 None). ``groups`` 를 주면 다시 계산하지 않는다."""
     for group in date_groups(sd) if groups is None else groups:
         if group.day == day:
             return group
@@ -173,7 +167,7 @@ def _alive(group: DateGroup, entry: Any) -> bool:
 
 
 def date_done_entry(sd: Any, day: str, *, groups: Optional[list[DateGroup]] = None) -> Optional[dict[str, Any]]:
-    """그 날 완료 표시가 **살아 있으면** 그 항목, 아니면 None(묶음이 없어졌거나 · 새 제품 · 새 도면이 들어와 풀림)."""
+    """그날 완료 표시가 **살아 있으면** 그 항목, 아니면 None. 새 제품이나 새 도면이 들어오면 표시가 풀린다."""
     group = group_for_day(sd, day, groups=groups)
     if group is None:
         return None
@@ -182,32 +176,29 @@ def date_done_entry(sd: Any, day: str, *, groups: Optional[list[DateGroup]] = No
 
 
 def date_done_map(sd: Any, *, groups: Optional[list[DateGroup]] = None) -> dict[str, Optional[dict[str, Any]]]:
-    """지금 묶음 날마다 살아 있는 표시(없으면 None) — 날 순. 나눔 주문이 아니면 빈 dict."""
+    """묶음 날마다 살아 있는 완료 표시(없으면 None). 날짜를 나눈 주문이 아니면 빈 dict."""
     groups = date_groups(sd) if groups is None else groups
     table = _done_table(sd)
     return {g.day: (table.get(g.day) if _alive(g, table.get(g.day)) else None) for g in groups}
 
 
 def remaining_groups(sd: Any, *, groups: Optional[list[DateGroup]] = None) -> list[DateGroup]:
-    """아직 완료 표시가 살아 있지 않은 묶음들(날 순)."""
+    """아직 완료 표시가 없는 묶음들(날 순)."""
     done = date_done_map(sd, groups=groups)
     return [g for g in (date_groups(sd) if groups is None else groups) if done.get(g.day) is None]
 
 
 def write_date_done(sd: dict[str, Any], group: DateGroup, user: Any, *, source: str = SOURCE_BUTTON,
                     batch: Optional[str] = None, at_iso: Optional[str] = None) -> dict[str, Any]:
-    """그 날 완료 표시를 ``sd``(부르는 쪽 deepcopy)에 쓴다 — 그때 묶음 제품 · 완료에 드는 도면 · 때 · 누른 사람.
+    """그날 완료 표시를 ``sd``(부르는 쪽이 만든 사본)에 쓰고 그 항목을 돌려준다.
 
     Args:
-        sd: 부르는 쪽이 ``copy.deepcopy`` 한 ``structured_data``(제자리에서 바뀐다).
-        group: 그 날 묶음(:func:`date_groups` 결과).
+        sd: 제자리에서 바뀌는 ``structured_data`` 사본.
+        group: 그날 묶음.
         user: 누른 사람(밤 자동 넘김은 None).
         source: :data:`SOURCE_BUTTON` · :data:`SOURCE_AUTO` · :data:`SOURCE_FINAL`.
-        batch: 밤 자동 넘김 이름(``advance-YYYY-MM-DD``) — 되돌리기 도구가 이 이름으로 찾는다.
-        at_iso: 때(UTC iso). 안 주면 지금.
-
-    Returns:
-        쓴 항목.
+        batch: 밤 자동 넘김 이름(``advance-YYYY-MM-DD``). 되돌리기 도구가 이 이름으로 찾는다.
+        at_iso: 때(UTC). 안 주면 지금.
     """
     entry = {"at": at_iso or datetime.datetime.now(datetime.timezone.utc).isoformat(),
              "by": getattr(user, "id", None),
@@ -223,17 +214,14 @@ def write_date_done(sd: dict[str, Any], group: DateGroup, user: Any, *, source: 
 
 
 def group_complete_state(sd: Any, marks: Iterable[Any], group: DateGroup) -> dict[str, Any]:
-    """그 묶음을 완료할 수 있는지 — :func:`~foms.services.production.part_progress.complete_state` 를 묶음 장(``need_keys``)으로.
-
-    카드를 안 쓴 주문은 공정 칸이 주문에 하나뿐이라 지금 주문 규칙 그대로다(§13-3).
-    """
+    """그 묶음을 완료할 수 있는지. 카드를 안 쓴 주문은 공정 칸이 주문에 하나뿐이라 주문 전체로 판정한다."""
     return complete_state(sd, marks, keys=group.need_keys)
 
 
 def group_files(row: Any, files: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """도면 카드 판이 그 줄에 놓을 도면 — 날짜 묶음 사본(``row['date_group']``)이면 그 날 줄에 보이는 도면만, 아니면 받은 그대로.
+    """그 줄에 놓을 도면. 날짜 묶음 줄(``row['date_group']``)이면 그날 도면만, 아니면 받은 그대로.
 
-    ``row['date_group']`` 은 :class:`DateGroup` 이거나 ``keys`` 를 가진 dict 다(생산 탭이 장마다 만드는 줄 사본).
+    ``row['date_group']`` 은 :class:`DateGroup` 이거나 ``keys`` 를 가진 dict 다.
     """
     group = row.get("date_group") if isinstance(row, dict) else None
     if group is None:
@@ -244,10 +232,9 @@ def group_files(row: Any, files: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 
 def row_finish(row: Any, finish: Optional[dict[str, Any]]) -> dict[str, Any]:
-    """카드에 실을 ``{finish, group_day}`` — 날짜 완료 단추(``finish['date']``)는 그 날 묶음 줄의 카드에만 둔다.
+    """카드에 실을 ``{finish, group_day}``. 날짜 완료 단추(``finish['date']``)는 그날 묶음 줄의 카드에만 둔다.
 
-    ``row['date_group']`` 은 날짜 묶음 줄 사본(:func:`group_files` 와 같은 모양). 나눔 줄이 아니거나 · 단추가 날짜 완료가
-    아니면(주문 통째 · 공장 완료) 받은 그대로다. ``group_day`` 는 화면이 30초 받아 오기 때도 같은 판정을 하도록 카드에 싣는 날이다.
+    ``group_day`` 는 화면이 카드를 다시 받아 올 때도 같은 판정을 하도록 싣는다.
     """
     group = row.get("date_group") if isinstance(row, dict) else None
     day = str((group.get("day") if isinstance(group, dict) else getattr(group, "day", None)) or "") if group is not None else ""
@@ -257,7 +244,7 @@ def row_finish(row: Any, finish: Optional[dict[str, Any]]) -> dict[str, Any]:
 
 
 def key_day(sd: Any, key: str, *, groups: Optional[list[DateGroup]] = None) -> Optional[str]:
-    """도면 ``key`` 가 보이는 가장 이른 묶음 날 — 나눔 주문이 아니거나 그 도면이 어느 묶음에도 없으면 None(지금 값을 쓴다)."""
+    """도면이 보이는 가장 이른 묶음 날. 날짜를 나눈 주문이 아니거나 어느 묶음에도 없으면 None."""
     for group in date_groups(sd) if groups is None else groups:
         if key in group.keys:
             return group.day
@@ -266,10 +253,9 @@ def key_day(sd: Any, key: str, *, groups: Optional[list[DateGroup]] = None) -> O
 
 def ready_day(sd: Any, marks: Iterable[Any], key: Optional[str] = None, *,
               groups: Optional[list[DateGroup]] = None) -> Optional[str]:
-    """아직 완료 표시가 없는 **앞 날** 묶음 가운데 지금 완료할 수 있는 가장 이른 날(설계서 §8-2 — 도면 카드 "12/16 제품 제작 완료할까요?").
+    """아직 완료 표시가 없는 **앞 날** 묶음 가운데 지금 완료할 수 있는 가장 이른 날(없으면 None).
 
-    마지막 날 묶음은 보지 않는다(주문 통째 [제작 완료] 길 그대로). ``key`` 를 주면 그 도면이 완료에 드는(``need_keys``) 묶음만 본다.
-    나눔 주문이 아니면 None. 쿼리 0. ``groups`` 는 부르는 쪽이 지방 상차일까지 본 묶음(:func:`order_date_groups`).
+    마지막 날은 주문 전체의 [제작 완료]로 끝내므로 보지 않는다. ``key`` 를 주면 그 도면이 끝나야 하는 묶음만 본다.
     """
     groups = date_groups(sd) if groups is None else groups
     if not groups:

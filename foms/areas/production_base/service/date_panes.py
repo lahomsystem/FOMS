@@ -1,4 +1,4 @@
-"""date_panes.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""생산 첫 화면의 주문 줄을 날짜 묶음마다 나눠 보여 줄 값을 만든다."""
 
 from __future__ import annotations
 
@@ -20,18 +20,13 @@ from foms.areas.production_base.service.production_dashboard_display import (
 from foms.areas.production_base.service.ship_dates import pane_key, pane_slots
 from foms.services.orders.drawing_confirm_partial import item_ref
 
-#: 날짜 완료 표시가 살아 있는 묶음 줄의 단계 글(생산 탭 '제작 완료' 칸과 같은 말).
+#: 날짜 완료 표시가 있는 묶음 줄의 단계 글. 생산 탭의 '제작 완료' 칸과 같은 말이다.
 DATE_DONE_STAGE = '제작 완료'
 
 
 def date_fields(sd: Any, ship_kind: Any) -> dict[str, Any]:
-    """첫 화면 행에 실을 나눔 칸 ``{date_groups, date_view}`` — 나눔 주문이 아니면 빈 dict(행에 아무 칸도 안 더한다).
-
-    Args:
-        sd: 주문 ``structured_data``(읽기만).
-        ship_kind: 행의 출고일 종류(``ship_fields`` 의 ``ship_kind``) — 시공일로 놓인 주문만 나눈다.
-    """
-    groups = groups_for_kind(sd, ship_kind)  # 판정 한 곳 — 날짜 완료 API · 밤 넘김 · [제작 완료] 곁일과 같다
+    """첫 화면 행에 실을 ``{date_groups, date_view}``. 날짜를 나눈 주문이 아니면 빈 dict."""
+    groups = groups_for_kind(sd, ship_kind)  # 날짜 완료를 받는 쪽과 같은 판정
     if not groups:
         return {}
     done = date_done_map(sd, groups=groups)
@@ -51,7 +46,7 @@ def _groups(row: dict[str, Any]) -> list[DateGroup]:
 
 
 def group_on(row: dict[str, Any], day: Optional[datetime.date]) -> Optional[DateGroup]:
-    """그 날 묶음(나눔 행이 아니거나 그 날 묶음이 없으면 None)."""
+    """그날 묶음(나눈 줄이 아니거나 그날 묶음이 없으면 None)."""
     if day is None:
         return None
     iso = day.isoformat()
@@ -59,15 +54,15 @@ def group_on(row: dict[str, Any], day: Optional[datetime.date]) -> Optional[Date
 
 
 def apply_group(copy: dict[str, Any], group: DateGroup) -> None:
-    """장마다 만든 줄 사본(``copy``)을 그 날 묶음으로 — 묶음 칸 · 품목 글(그 날 제품만) · 완료 표시면 '제작 완료' 칸."""
+    """줄 사본을 그날 묶음에 맞춘다 — 품목 글은 그날 제품만, 완료 표시가 있으면 '제작 완료' 칸으로."""
     view = (copy.get('date_view') or {}).get(group.day) or {}
     copy['date_group'] = {'day': group.day, 'uids': list(group.uids), 'keys': list(group.keys)}
     copy['v3_product_label'] = view.get('label', copy.get('v3_product_label'))
     copy['v3_spec_display'] = view.get('spec', copy.get('v3_spec_display'))
     copy['v3_material'] = view.get('material', copy.get('v3_material'))
-    if not copy.get('is_as') and 'drawing_label' in copy:  # 도면 수도 그 날 몫만(주문 전체 수가 아니라)
+    if not copy.get('is_as') and 'drawing_label' in copy:  # 도면 수도 그날 것만 센다
         copy['drawing_label'] = f"도면 {len(group.keys)}장" if group.keys else '도면 없음'
-    if copy.get('mat'):  # 자재 칸도 그 날 도면만 센다(사장님 2026-12-24)
+    if copy.get('mat'):  # 자재도 그날 도면만 센다
         copy['mat'] = day_cell(copy['mat'], group.day)
     if view.get('done') and copy.get('home_view') == 'prod':
         copy['home_view'] = 'done'
@@ -75,8 +70,7 @@ def apply_group(copy: dict[str, Any], group: DateGroup) -> None:
 
 
 def key_slot(row: dict[str, Any], key: Any, today: datetime.date) -> tuple[str, Optional[datetime.date]]:
-    """도면 카드(``key``)가 서는 장 ``(열쇠, 날)`` — 나눔 행이면 그 도면이 보이는 가장 이른 묶음 날
-    (:func:`~foms.services.production.date_groups.key_day`), 아니면 지금 값(행이 선 첫 장)."""
+    """도면 카드가 놓일 자리 ``(열쇠, 날)``. 날짜를 나눈 줄이면 그 도면이 보이는 가장 이른 묶음 날, 아니면 줄이 놓인 첫 날."""
     groups = _groups(row)
     found = key_day(None, str(key), groups=groups) if groups and key is not None else None
     if found is None:

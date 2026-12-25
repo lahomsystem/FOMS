@@ -1,4 +1,4 @@
-"""materials.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""자재 입력 화면 글의 영어 표."""
 
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ WORDS: dict[str, str | tuple[str, str]] = {
     "이 자재 넣기": "Add this material",
 }
 
-#: 자재 입력 창 스크립트.
+#: 자재 입력 창 스크립트가 쓰는 글.
 SCRIPT: dict[str, str | tuple[str, str]] = {
     **_CELL,
     "빼기": "Remove", "더하기": "Add",

@@ -1,4 +1,4 @@
-"""factory_home.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""두 공장이 나눠 만드는 주문의 화면 값 — 첫 화면 줄의 공장 칸, 공장 완료를 묻는 창, 작업 시트의 공장 단추."""
 
 from __future__ import annotations
 
@@ -36,9 +36,9 @@ from foms.services.orders.drawing_factory import (
 
 
 def factory_finished(sd: Any, marks: Iterable[Any], factory: int, keys: Optional[set[str]] = None) -> bool:
-    """그 공장 장이 네 파트 모두 완료인지(카드 안 쓴 파트는 주문 칸 체크) — 아무 일도 안 한 주문은 거짓(§4-4 물음 · 단계 글).
+    """그 공장 도면이 네 파트 모두 완료인지. 아무 일도 안 한 주문은 거짓이다.
 
-    ``keys`` 가 있으면 그 장(날짜 나눔 줄 — 그 날 몫)만 본다. 그 날 몫에 그 공장 장이 없으면 거짓.
+    ``keys`` 가 있으면 그 도면(그날 몫)만 보고, 그 가운데 그 공장 도면이 없으면 거짓이다.
     """
     marks = list(marks)
     own = [entry["key"] for entry, f in current_factories(sd) if f == factory and (keys is None or entry["key"] in keys)]
@@ -48,7 +48,7 @@ def factory_finished(sd: Any, marks: Iterable[Any], factory: int, keys: Optional
 
 
 def factory_counts(sd: Any, keys: Optional[set[str]] = None) -> dict[int, int]:
-    """공장 → 지금 장 수(장이 없는 공장은 0). ``keys`` 가 있으면 그 장만 센다(날짜 나눔 줄 — 그 날 몫 도면)."""
+    """공장마다 지금 도면 수. ``keys`` 가 있으면 그 도면만 센다."""
     counts = {f: 0 for f in FACTORIES}
     for entry, factory in current_factories(sd):
         if keys is None or entry.get("key") in keys:
@@ -57,15 +57,9 @@ def factory_counts(sd: Any, keys: Optional[set[str]] = None) -> dict[int, int]:
 
 
 def drawing_cell(sd: Any, viewer: int, keys: Optional[set[str]] = None) -> Optional[dict[str, Any]]:
-    """섞인 주문의 도면 칸(§8-2 · §8-4) — 2공장 장이 없으면 None(지금 "도면 n장" 그대로).
+    """두 공장이 섞인 주문의 도면 칸 ``{lines: [{label, n, done, me}], pc}``. 2공장 도면이 없으면 None.
 
-    Args:
-        sd: 주문 ``structured_data``.
-        viewer: 보는 공장(그 줄이 위 · 굵게).
-        keys: 날짜 나눔 줄이면 그 날 몫 도면 열쇠 — 그 장만 센다(그 날 장이 0장이면 None: 줄의 "도면 없음" 그대로).
-
-    Returns:
-        ``{lines: [{label, n, done, me}], pc: "1공장 3장 · 2공장 2장 완료"}``.
+    ``viewer`` 는 보는 공장으로 그 줄이 위에 굵게 온다. ``keys`` 가 있으면 그날 몫 도면만 센다.
     """
     if not has_second_factory(sd):
         return None
@@ -80,29 +74,26 @@ def drawing_cell(sd: Any, viewer: int, keys: Optional[set[str]] = None) -> Optio
 
 
 def _done_tail(sd: Any, factory: int, counts: dict[int, int]) -> str:
-    """'제작 완료' 작은 칸 꼬리 — "2공장 완료 · 1공장 제작 중"."""
+    """'제작 완료' 작은 칸의 뒷글 — "2공장 완료 · 1공장 제작 중"."""
     rest = [f"{factory_label(f)} {'완료' if factory_done_entry(sd, f) is not None else '제작 중'}"
             for f in FACTORIES if f != factory and counts[f]]
     return " · ".join([f"{factory_label(factory)} 완료", *rest])
 
 
 def attach_factory_rows(rows: Iterable[dict[str, Any]], *, viewer: int, group: Optional[int]) -> None:
-    """만들 것 행(생산 단계)에 2공장 칸을 단다 — 2공장 그림이 켜진 화면에서만 부른다.
+    """생산 단계 행에 공장 칸을 단다. 2공장 화면이 켜졌을 때만 부른다.
 
-    Args:
-        rows: 첫 화면 행.
-        viewer: 도면 칸 줄 순서를 정할 공장(관리자 · 보기만 = 계정 값 또는 1공장).
-        group: 한 공장 계정의 공장(남의 공장 줄 · 내 공장 완료 묶음) — 관리자 · 보기만 · PC 는 None(두 공장 합침).
+    ``viewer`` 는 도면 칸에서 위에 올 공장, ``group`` 은 한 공장 계정의 공장이다(두 공장을 합쳐 보는 관리자 · PC 는 None).
     """
     for row in rows:
         if row.get("home_view") != "prod":
             continue
-        row["fac_scene"] = (viewer, group)  # 날짜 나눔 줄 사본이 그 날 몫으로 다시 셀 때 쓴다(regroup_factory_row)
+        row["fac_scene"] = (viewer, group)  # 날짜별로 나눈 줄이 그날 몫으로 다시 셀 때 쓴다(regroup_factory_row)
         _attach_row(row, viewer, group, None)
 
 
 def _attach_row(row: dict[str, Any], viewer: int, group: Optional[int], keys: Optional[set[str]]) -> None:
-    """한 줄의 2공장 칸(``fac_dw`` · ``fac_elsewhere`` · ``fac_done``) — ``keys`` 가 있으면 그 장만으로 센다."""
+    """한 줄에 공장 칸(``fac_dw`` · ``fac_elsewhere`` · ``fac_done``)을 단다. ``keys`` 가 있으면 그 도면만 센다."""
     sd = row.get("structured_data") or {}
     cell = drawing_cell(sd, viewer, keys)
     if cell is not None:
@@ -119,15 +110,10 @@ def _attach_row(row: dict[str, Any], viewer: int, group: Optional[int], keys: Op
 
 
 def regroup_factory_row(row: dict[str, Any], keys: Iterable[str], uids: Iterable[str]) -> None:
-    """날짜 나눔 줄 사본(``date_panes.apply_group`` 뒤)의 공장 칸을 그 날 몫으로 다시 센다.
+    """날짜별로 나눈 줄 사본의 공장 칸을 그날 몫으로 다시 센다.
 
-    공장 칸은 날짜로 나누기 전 주문 한 줄에 달려서(``attach_factory_rows`` · ``attach_item_factory_chips``) 사본이 주문 전체 값을
-    그대로 물려받는다 — 운영 12/17 줄에 첫날 제품 칩 · '1공장 4장 완료'가 같이 보였다(2026-12-16). 공장 칸이 없는 줄은 그대로.
-
-    Args:
-        row: 장마다 만든 줄 사본(바꾼다).
-        keys: 그 날 몫 도면 열쇠.
-        uids: 그 날 제품 열쇠(``item_ref``).
+    공장 칸은 날짜로 나누기 전에 달려 있어, 다시 세지 않으면 다른 날 제품의 칩과 도면 수가 함께 보인다.
+    ``keys`` 는 그날 몫 도면 key, ``uids`` 는 그날 제품 열쇠다.
     """
     if "fac_items" in row:
         chips = item_factory_chips(row.get("structured_data"), refs=set(uids))
@@ -145,13 +131,7 @@ def regroup_factory_row(row: dict[str, Any], keys: Iterable[str], uids: Iterable
 
 
 def attach_factory_stage(rows: Iterable[dict[str, Any]], marks: Iterable[Any], group: int) -> None:
-    """한 공장 계정의 섞인 주문 줄 — 그 공장 장이 다 완료됐는데 공장 완료가 아직이면 단계 글 "2공장 제작 완료만 남음".
-
-    Args:
-        rows: 그리는 만들 것 행(``fac_dw`` 가 있는 줄만 본다).
-        marks: 그 주문들 표시 줄(날짜 탭이 이미 읽은 줄 — 쿼리 0).
-        group: 보는 사람 공장.
-    """
+    """내 공장 공정은 다 끝났는데 공장 완료를 안 누른 줄의 단계 글을 "2공장 제작 완료만 남음"으로 바꾼다."""
     by_order: dict[int, list[Any]] = {}
     for mark in marks:
         by_order.setdefault(int(mark.order_id), []).append(mark)
@@ -159,7 +139,7 @@ def attach_factory_stage(rows: Iterable[dict[str, Any]], marks: Iterable[Any], g
         sd = row.get("structured_data") or {}
         if not row.get("fac_dw") or row.get("fac_done") or not row.get("home_has_run"):
             continue
-        keys = (row.get("date_group") or {}).get("keys")  # 날짜 나눔 줄이면 그 날 몫 장만(12-16 사장님 "공장 단계 글자도 날짜별로")
+        keys = (row.get("date_group") or {}).get("keys")  # 날짜별로 나눈 줄이면 그날 몫 도면만 본다
         if factory_done_entry(sd, group) is None and factory_finished(sd, by_order.get(int(row["id"]), []), group,
                                                                        set(keys) if keys is not None else None):
             row["fac_stage"] = f"{factory_label(group)} 제작 완료만 남음"
@@ -167,15 +147,10 @@ def attach_factory_stage(rows: Iterable[dict[str, Any]], marks: Iterable[Any], g
 
 def factory_ready(sd: Any, entry: dict[str, Any], marks: Iterable[Any], user: Any, *, order_id: int, part: str,
                   target: Optional[str], stage: Optional[str], hold: bool) -> Optional[dict[str, Any]]:
-    """검수 카드를 완료한 뒤 "2공장 제작 완료할까요?"를 물을지(§4-4 섞인 주문) — 쿼리 0(읽은 줄 · 잠근 주문).
+    """검수 카드를 완료한 뒤 "2공장 제작 완료할까요?"를 물을지 정한다. 묻지 않으면 None, 물으면 :func:`factory_offer` 의 값.
 
-    섞인 주문 · 검수 완료 쓰기 · 생산 단계 · 보류 아님(``hold`` = 보류 · 도면 고치는 중 — 제작 완료가 막힌 주문, 2026-11-25) · 그 장의
-    공장 완료 표지가 아직 · 그 공장 장이 네 파트 모두 완료 · 누른 사람이
-    그 공장 완료를 할 수 있을 때만. 한 공장 주문은 지금 ``order_ready`` 그대로(여기는 None).
-
-    Returns:
-        ``{order_id, factory, label, sheets, final, others, message}`` — ``final`` = 다른 있는 공장이 모두 이미 완료(이번이 마지막),
-        ``message`` = 창 본문 뒤쪽("2공장 도면 2장이 모두 완료됐어요. 1공장은 아직 제작 중이에요.").
+    두 공장이 섞인 생산 단계 주문이고, 보류 중이 아니고, 그 공장 도면이 네 파트 모두 끝났는데 공장 완료는 아직이고,
+    누른 사람이 그 공장을 완료할 수 있을 때만 묻는다.
     """
     if part != PART_INSPECT or target != MARK_STATE_DONE or stage != "PRODUCTION" or hold or not has_second_factory(sd):
         return None
@@ -189,10 +164,10 @@ def factory_ready(sd: Any, entry: dict[str, Any], marks: Iterable[Any], user: An
 
 
 def factory_offer(sd: Any, marks: Iterable[Any], factory: int, *, order_id: int) -> dict[str, Any]:
-    """"2공장 제작 완료할까요?" 창 재료 — :func:`factory_ready` · 검수 카드 [2공장 제작 완료](``finish_offer``)가 같이 쓴다. 쿼리 0.
+    """"2공장 제작 완료할까요?" 창에 쓸 값 ``{order_id, factory, label, sheets, final, others, message}``.
 
-    다른 공장이 공정을 다 끝냈는데 공장 완료만 안 누른 상태면 "아직 제작 완료 전이에요"(운영 시뮬 2026-11-29 ③ — 전엔 "아직 제작
-    중이에요"라 사실과 달랐다), 공정이 남았으면 "아직 제작 중이에요".
+    ``final`` 은 이번이 마지막 공장인지다. 다른 공장이 공정을 끝내고 완료만 안 눌렀으면 "아직 제작 완료 전이에요",
+    공정이 남았으면 "아직 제작 중이에요"로 가려 쓴다.
     """
     marks = list(marks)
     others = [f for f in present_factories(sd) if f != factory]
@@ -209,19 +184,15 @@ def factory_offer(sd: Any, marks: Iterable[Any], factory: int, *, order_id: int)
 
 
 def factory_left_message(factory: int, state: dict[str, Any]) -> str:
-    """그 공장에 남은 일 — "2공장에 미완료가 있어요 — 엣지 1장 · 검수 2장"(§4-14 작업 시트 · 공장 완료 거절 글)."""
+    """그 공장에 남은 공정을 알리는 글("2공장에 미완료가 있어요 — 엣지 1장 · 검수 2장")."""
     left = " · ".join(f"{m['label']} {state['left'].get(m['key'], 0)}장" for m in state["missing_steps"])
     return f"{factory_label(factory)}에 미완료가 있어요 — {left}"
 
 
 def factory_step_fields(sd: Any, marks: Iterable[Any]) -> dict[str, Any]:
-    """공정 API 응답에 더할 공장마다 준비 · 까닭(섞인 주문만 — 한 공장 주문은 빈 사전, 응답 그대로). 읽기 전용 · 쿼리 0.
+    """공정 API 응답에 더할 공장별 ``{"factories": {"1": {ready, why, done}, …}}``. 한 공장 주문은 빈 dict.
 
-    작업 시트가 공정 칸을 손 체크 · 해제한 뒤 [2공장 제작 완료] 단추 색 · 회색 까닭을 다시 그린다(그릴 때 한 번만 정하지 않게).
-
-    Returns:
-        ``{"factories": {"1": {ready, why, done}, "2": …}}`` 또는 ``{}``. ``ready`` = 공장 완료 API 와 같은 판정
-        (:func:`complete_state` ``factory=``), ``done`` = 표지가 살아 있음.
+    작업 시트가 공정 칸을 바꾼 뒤 공장 완료 단추를 다시 그릴 때 쓴다. ``ready`` 는 공장 완료 API 와 같은 판정이다.
     """
     if not has_second_factory(sd):
         return {}
@@ -243,15 +214,11 @@ def _status_word(sd: Any, factory: int) -> str:
 
 
 def factory_sheet_view(sd: Any, marks: Iterable[Any], user: Any, *, stage_label: str) -> Optional[dict[str, Any]]:
-    """작업 시트의 공장 줄 · 공장 단추(§4-14 '작업 시트 [제작 완료](섞인 주문)') — 한 공장 주문은 None(지금 시트 그대로).
+    """작업 시트의 공장 줄과 공장 단추. 한 공장 주문은 None.
 
-    * 줄: "1공장 제작 중 · 2공장 완료(강검수 11/24 16:10)".
-    * 제작중: 내가 완료할 수 있는 공장(:func:`can_finish_factory` — 관리자 두 공장 · 그 밖 계정 공장) 중 안 끝난 공장마다
-      [2공장 제작 완료](그 공장 판정 — 안 되면 회색 + 까닭), 살아 있는 공장은 [2공장 완료 취소] — 반장 · 관리자만(사장님 2026-11-28,
-      :func:`can_revert_completed` = 공장 완료 API 403 ``LEAD_REQUIRED`` 와 같은 함수). 파트 계정에게는 단추 없이 공장 줄의
-      "2공장 완료(강검수 11/24 16:10)"로만 보인다. 안 끝난 공장이 내 공장 하나뿐이면
-      지금 [제작 완료](마지막 — 남은 공장을 한꺼번에)를 그대로 보인다(``show_complete``).
-    * 제작완료: 관리자는 [1공장 완료 취소] · [2공장 완료 취소](지금 [완료 취소] = 둘 다 — §19 여섯째).
+    제작 중에는 내가 완료할 수 있고 아직 안 끝난 공장마다 완료 단추를 두고, 못 누르면 까닭을 붙인다. 완료 취소 단추는
+    반장 · 관리자에게만 보인다. 내 공장 하나만 남았으면 주문 전체의 [제작 완료]를 대신 보인다(``show_complete``).
+    제작이 끝난 뒤에는 관리자에게만 공장마다 완료 취소 단추를 둔다.
     """
     if not has_second_factory(sd):
         return None
@@ -274,7 +241,7 @@ def factory_sheet_view(sd: Any, marks: Iterable[Any], user: Any, *, stage_label:
                                         "ready": True, "why": ""})
         elif not view["show_complete"]:
             state = complete_state(sd, marks, factory=factory)
-            # finished = 그 공장 장이 공정 넷 모두 완료(0/4 아님) — 검수 파트 계정은 이 단추만 본다(사장님 2026-11-29 답 63 "두 곳 다")
+            # finished 는 그 공장 도면이 공정 넷을 모두 마쳤는지다. 검수 파트 계정에게는 이 단추만 보인다
             view["buttons"].append({"factory": factory, "done": True, "label": f"{factory_label(factory)} 제작 완료",
                                     "ready": bool(state["ready"]), "finished": factory_finished(sd, marks, factory),
                                     "why": "" if state["ready"] else factory_left_message(factory, state)})

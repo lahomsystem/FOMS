@@ -1,4 +1,4 @@
-"""mark_crew.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""도면 하나를 함께 작업하는 사람 목록을 읽고 고친다."""
 
 from __future__ import annotations
 
@@ -13,9 +13,9 @@ from foms.areas.production_base.service.part_constants import (
 )
 from foms.services.datetime_kst import parse_datetime_utc, to_utc_naive
 
-#: 이름 줄에 이름으로 쓰는 사람 수(Q10 · Q20 — "둘까지 이름, 나머지는 '외 n'").
+#: 이름 줄에 이름으로 적는 사람 수. 나머지는 '외 n'으로 줄인다.
 NAME_LINE_LIMIT = 2
-#: 내 몫(화면이 보내는 ``seen_me`` 와 같은 낱말).
+#: 내 몫의 상태. 화면이 보내는 ``seen_me`` 와 같은 낱말이다.
 SHARE_NONE = "none"
 SHARE_HELD = "held"
 SHARE_DONE = "done"
@@ -24,7 +24,7 @@ Member = dict[str, Any]
 
 
 def to_iso(value: Optional[datetime.datetime]) -> Optional[str]:
-    """DB UTC naive 시각 → 시간대가 붙은 UTC ISO 글(없으면 None)."""
+    """DB 의 UTC naive 시각 → 시간대가 붙은 UTC ISO 글(없으면 None)."""
     aware = parse_datetime_utc(value) if value is not None else None
     return aware.isoformat() if aware is not None else None
 
@@ -36,27 +36,17 @@ def from_iso(text: Any) -> Optional[datetime.datetime]:
 
 def member(uid: Optional[int], name: Optional[str], at: Optional[str], *, done_at: Optional[str] = None,
            done_uid: Optional[int] = None, done_name: Optional[str] = None) -> Member:
-    """목록 한 칸을 만든다.
-
-    Args:
-        uid: 작업하는 사람 id(사용자가 지워졌으면 None).
-        name: 이름 스냅샷.
-        at: 시작한 때(UTC ISO).
-        done_at · done_uid · done_name: 그 사람 몫 완료(아직이면 모두 None).
-
-    Returns:
-        :data:`Member` dict.
-    """
+    """목록 한 칸을 만든다. ``at`` 은 시작한 때(UTC ISO), ``uid`` 는 사용자가 지워졌으면 None 이다. 완료 칸 셋은 아직이면 None."""
     return {"uid": uid, "name": name, "at": at, "done_at": done_at, "done_uid": done_uid, "done_name": done_name}
 
 
 def is_done(item: Member) -> bool:
-    """그 사람 몫이 완료인지 — 완료 칸 셋 중 하나라도 차 있으면 완료."""
+    """그 사람 몫이 완료인지. 완료 칸 셋 중 하나라도 차 있으면 완료다."""
     return any(item.get(key) is not None for key in ("done_at", "done_uid", "done_name"))
 
 
 def _clean(raw: Any) -> Optional[Member]:
-    """저장된 한 칸 → 모양을 맞춘 칸(사람이 없는 칸 · 모르는 꼴은 None — 버린다)."""
+    """저장된 한 칸의 모양을 맞춘다. 사람이 없거나 모르는 꼴이면 None(버린다)."""
     if not isinstance(raw, dict):
         return None
     uid = raw.get("uid")
@@ -69,15 +59,15 @@ def _clean(raw: Any) -> Optional[Member]:
     done_name = raw.get("done_name")
     item = member(uid, name, raw.get("at") or None, done_at=raw.get("done_at") or None, done_uid=done_uid,
                   done_name=str(done_name) if done_name is not None else None)
-    if isinstance(raw.get("once"), bool):  # 완료를 적을 때 남긴 표지(없으면 옛 칸 — 칸 모양 그대로)
+    if isinstance(raw.get("once"), bool):  # 완료를 적을 때 남긴 표지. 없는 옛 칸은 없는 대로 둔다
         item["once"] = raw["once"]
-    if raw.get("stopped") is True:  # 다시 시작으로 닫은 몫(답 196 — 참일 때만 있다)
+    if raw.get("stopped") is True:  # 다시 시작으로 닫은 몫. 참일 때만 있다
         item["stopped"] = True
     return item
 
 
 def _stored(row: Any) -> list[Member]:
-    """줄에 저장된 목록(모양을 맞춘 칸만 — 칸이 NULL · 목록이 아니면 빈 목록)."""
+    """줄에 저장된 목록에서 모양이 맞는 칸만. 비었거나 목록이 아니면 빈 목록."""
     raw = getattr(row, "holders", None)
     if not isinstance(raw, list):
         return []
@@ -85,7 +75,7 @@ def _stored(row: Any) -> list[Member]:
 
 
 def _from_summary(row: Any) -> list[Member]:
-    """요약 칸(한 명짜리 칸)에서 목록을 푼다 — NEED · DONE 이고 담당이 있으면 그 한 사람, 그 밖 빈 목록."""
+    """한 명짜리 요약 칸에서 목록을 만든다. 작업 중이거나 완료이고 담당이 있으면 그 한 사람, 아니면 빈 목록."""
     state = str(getattr(row, "state", None) or MARK_STATE_NONE)
     uid, name = getattr(row, "picked_by_user_id", None), str(getattr(row, "picked_by_name", None) or "").strip() or None
     if state not in (MARK_STATE_NEED, MARK_STATE_DONE) or (uid is None and name is None):
@@ -99,11 +89,9 @@ def _from_summary(row: Any) -> list[Member]:
 
 
 def summarize(crew: Iterable[Member]) -> Optional[dict[str, Any]]:
-    """목록 → 줄의 요약 칸. 빈 목록이면 None(사람 없는 줄 — 상태는 부르는 쪽이 정한다).
+    """목록을 줄의 요약 칸(상태 · 첫 사람 · 완료한 사람)으로. 빈 목록이면 None 이고 상태는 부르는 쪽이 정한다.
 
-    Returns:
-        ``{state, picked_by_user_id, picked_by_name, picked_at, done_by_user_id, done_by_name, done_at}`` — 한 명이라도
-        아직이면 NEED(완료 칸 비움), 모두 완료면 DONE(완료 칸 = 가장 늦게 완료한 사람 — 같은 때면 목록 뒤쪽).
+    한 명이라도 아직이면 NEED 에 완료 칸은 비운다. 모두 완료면 DONE 이고 완료 칸은 가장 늦게 완료한 사람이다(같은 때면 목록 뒤쪽).
     """
     crew = list(crew)
     if not crew:
@@ -120,7 +108,7 @@ def summarize(crew: Iterable[Member]) -> Optional[dict[str, Any]]:
 
 
 def _agrees(crew: list[Member], row: Any) -> bool:
-    """목록의 요약(상태 · 첫 사람 · 완료한 사람)이 줄의 요약 칸과 같은지(§4-3)."""
+    """목록의 요약(상태 · 첫 사람 · 완료한 사람)이 줄의 요약 칸과 같은지."""
     summary = summarize(crew)
     if summary is None:
         return False
@@ -129,13 +117,9 @@ def _agrees(crew: list[Member], row: Any) -> bool:
 
 
 def crew_of(row: Any) -> list[Member]:
-    """표시 줄의 작업하는 사람 목록(읽기 정규화 — §4-3). 줄이 없으면 빈 목록.
+    """표시 줄(``ProductionPartMark`` 또는 같은 모양)의 작업하는 사람 목록을 시작한 차례로. 줄이 없으면 빈 목록.
 
-    Args:
-        row: ``ProductionPartMark`` 줄 · 같은 모양(SimpleNamespace) · None.
-
-    Returns:
-        새 목록(시작한 차례). 저장된 목록이 요약 칸과 맞으면 그 목록, 아니면 요약 칸에서 푼 목록.
+    저장된 목록이 요약 칸과 어긋나면 요약 칸을 믿고 거기서 만든 목록을 준다.
     """
     if row is None:
         return []
@@ -146,7 +130,7 @@ def crew_of(row: Any) -> list[Member]:
 
 
 def find(crew: Iterable[Member], uid: Any) -> Optional[Member]:
-    """목록에서 그 사람 칸(없거나 uid 가 None 이면 None)."""
+    """목록에서 그 사람 칸. 없거나 uid 가 None 이면 None."""
     if uid is None:
         return None
     return next((m for m in crew if m.get("uid") == uid), None)
@@ -161,7 +145,7 @@ def share_of(crew: Iterable[Member], uid: Any) -> str:
 
 
 def join(crew: Iterable[Member], uid: int, name: Optional[str], now: datetime.datetime) -> list[Member]:
-    """목록 끝에 한 사람을 더한 새 목록(이미 있으면 그대로)."""
+    """목록 끝에 한 사람을 더한 새 목록. 이미 있으면 그대로다."""
     out = copy.deepcopy(list(crew))
     if find(out, uid) is None:
         out.append(member(uid, name, to_iso(now)))
@@ -175,8 +159,10 @@ def leave(crew: Iterable[Member], uid: Any) -> list[Member]:
 
 def _done_fields(by_uid: Optional[int], by_name: Optional[str], now: datetime.datetime, once: bool = False,
                  stopped: bool = False) -> dict[str, Any]:
-    """완료 칸 셋(이름이 없으면 빈 글 — 완료 표지는 남긴다) + ``once``(시작과 한 요청에서 적은 완료인지 — 늘 적는다)
-    + ``stopped``(다시 시작으로 닫은 몫 — 참일 때만, 답 196)."""
+    """완료 칸 셋과 표지. ``once`` 는 시작과 같은 요청에서 완료했는지로 늘 적고, ``stopped`` 는 다시 시작으로 닫았을 때만 적는다.
+
+    이름이 없어도 빈 글을 적어 완료한 표시는 남긴다.
+    """
     fields = {"done_at": to_iso(now), "done_uid": by_uid, "done_name": by_name if by_name is not None else "", "once": once}
     if stopped:
         fields["stopped"] = True
@@ -185,8 +171,10 @@ def _done_fields(by_uid: Optional[int], by_name: Optional[str], now: datetime.da
 
 def finish(crew: Iterable[Member], uid: Any, *, by_uid: Optional[int], by_name: Optional[str],
            now: datetime.datetime, once: bool = False, stopped: bool = False) -> list[Member]:
-    """그 사람 몫을 완료한 새 목록(누른 사람 = ``by_*``). ``once`` = 같은 요청이 방금 그 사람을 목록에 넣었다(바로 완료),
-    ``stopped`` = 도면이 바뀌어 옛 줄을 다시 시작으로 닫음(끝낸 것이 아니라 멈춤 — :mod:`~foms.services.production.restart_card`, 답 196)."""
+    """그 사람 몫을 완료한 새 목록. ``by_*`` 는 누른 사람이다.
+
+    ``once`` 는 같은 요청이 방금 그 사람을 목록에 넣었을 때, ``stopped`` 는 도면이 바뀌어 옛 줄을 닫을 때(끝낸 것이 아니라 멈춤) 켠다.
+    """
     out = copy.deepcopy(list(crew))
     for item in out:
         if item.get("uid") == uid and not is_done(item):
@@ -196,7 +184,7 @@ def finish(crew: Iterable[Member], uid: Any, *, by_uid: Optional[int], by_name: 
 
 def finish_rest(crew: Iterable[Member], *, by_uid: Optional[int], by_name: Optional[str],
                 now: datetime.datetime) -> list[Member]:
-    """남은 사람 몫을 한 번에 완료한 새 목록(대신 완료 — Q15, 누른 사람은 목록에 들어가지 않는다)."""
+    """남은 사람 몫을 한 번에 완료한 새 목록. 대신 누른 사람은 목록에 들어가지 않는다."""
     out = copy.deepcopy(list(crew))
     for item in out:
         if not is_done(item):
@@ -205,7 +193,7 @@ def finish_rest(crew: Iterable[Member], *, by_uid: Optional[int], by_name: Optio
 
 
 def unfinish(crew: Iterable[Member], uids: Optional[Iterable[Any]] = None) -> list[Member]:
-    """그 사람들 몫 완료를 끈 새 목록(``uids`` 가 None 이면 모두)."""
+    """그 사람들 몫의 완료를 끈 새 목록. ``uids`` 가 None 이면 모두 끈다."""
     pick = None if uids is None else set(uids)
     out = copy.deepcopy(list(crew))
     for item in out:
@@ -217,16 +205,16 @@ def unfinish(crew: Iterable[Member], uids: Optional[Iterable[Any]] = None) -> li
 
 
 def is_stopped(item: Member) -> bool:
-    """그 사람 몫이 다 끝낸 것이 아니라 다시 시작으로 닫힌 것인지(표지 ``stopped`` · 완료 칸 — 사장님 2026-12-02 답 196)."""
+    """끝낸 것이 아니라 다시 시작으로 닫힌 몫인지."""
     return item.get("stopped") is True and is_done(item)
 
 
 def done_in_one_press(item: Member) -> bool:
-    """그 사람이 시작과 자기 몫 완료를 한 요청에서 한 번에 적었는지 — 미정 도면을 반장 · 관리자가 바로 완료(``check`` 빈 줄 · PC
-    [완료 처리]). 완료를 적을 때 남긴 표지 ``once`` 를 읽는다(시간 문턱 없음 · 시각도 안 봄 — 2026-11-28).
+    """시작과 완료를 한 요청에서 적었는지. 반장이나 관리자가 미정 도면을 바로 완료한 경우다.
 
-    시각은 근거가 못 된다: 따로 누른 두 요청도 시계 눈금 하나(Windows 0.3 ~ 16ms) 안이면 같은 시각을 적는다. 표지가 없는 칸은 이 고침
-    전에 완료한 옛 칸뿐이라 그때처럼 "시작한 때 == 완료한 때 · 완료한 사람 == 그 사람"으로 읽는다."""
+    따로 누른 두 요청도 시계 눈금 하나 안이면 같은 시각이 적히므로 시각이 아니라 표지 ``once`` 로 판정한다. 표지가 없는 옛 칸만
+    "시작한 때와 완료한 때가 같고 완료한 사람이 본인"인지로 본다.
+    """
     once = item.get("once")
     if isinstance(once, bool):
         return once
@@ -235,13 +223,13 @@ def done_in_one_press(item: Member) -> bool:
 
 
 def done_at_once(crew: Iterable[Member]) -> bool:
-    """바로 완료한 도면(사장님 2026-11-27 "한 번에 미정으로") — 작업한 사람이 한 명뿐이고 그 사람이 :func:`done_in_one_press`."""
+    """바로 완료한 도면인지 — 작업한 사람이 한 명뿐이고 그 사람이 :func:`done_in_one_press`."""
     crew = list(crew)
     return len(crew) == 1 and done_in_one_press(crew[0])
 
 
 def swap(crew: Iterable[Member], old_uid: Any, uid: int, name: Optional[str], now: datetime.datetime) -> list[Member]:
-    """고른 한 사람 자리를 나로 바꾼 새 목록(담당 바꾸기 — 자리 · 나머지 그대로, 시작한 때 = 지금)."""
+    """고른 한 사람 자리를 나로 바꾼 새 목록(담당 바꾸기). 시작한 때는 지금이 되고 나머지는 그대로다."""
     out = copy.deepcopy(list(crew))
     for index, item in enumerate(out):
         if item.get("uid") == old_uid:
@@ -250,7 +238,7 @@ def swap(crew: Iterable[Member], old_uid: Any, uid: int, name: Optional[str], no
 
 
 def names(crew: Iterable[Member]) -> list[str]:
-    """작업하는 사람 이름(시작한 차례 · 겹침 · 빈 이름 뺌)."""
+    """작업하는 사람 이름을 시작한 차례로. 겹친 이름과 빈 이름은 뺀다."""
     out: list[str] = []
     for item in crew:
         name = str(item.get("name") or "").strip()
@@ -260,7 +248,7 @@ def names(crew: Iterable[Member]) -> list[str]:
 
 
 def done_names(crew: Iterable[Member]) -> list[str]:
-    """완료한 사람 이름(완료 칸 — 대신 완료면 반장 이름, 겹침 · 빈 이름 뺌)."""
+    """완료 칸에 적힌 이름. 대신 완료했으면 누른 반장의 이름이다. 겹친 이름과 빈 이름은 뺀다."""
     out: list[str] = []
     for item in crew:
         name = str(item.get("done_name") or "").strip() if is_done(item) else ""
@@ -275,7 +263,7 @@ def _people(people: Iterable[str]) -> list[str]:
 
 
 def name_line(people: Iterable[str], limit: int = NAME_LINE_LIMIT) -> str:
-    """칸 표시용 이름 줄 — 둘까지 이름, 나머지는 "외 n"("이시영 · 김재단 외 1 작업 중"). 비면 빈 글. 문장 속은 :func:`name_sentence`."""
+    """칸에 쓰는 이름 줄. 둘까지 이름을 쓰고 나머지는 "외 1"로 줄인다. 문장 속에는 :func:`name_sentence` 를 쓴다."""
     people = _people(people)
     head = " · ".join(people[:limit])
     rest = len(people) - limit
@@ -283,10 +271,7 @@ def name_line(people: Iterable[str], limit: int = NAME_LINE_LIMIT) -> str:
 
 
 def name_sentence(people: Iterable[str], limit: int = NAME_LINE_LIMIT) -> str:
-    """문장 속 이름 줄 — 둘까지 이름, 나머지는 "외 n명"("이시영 · 김재단 외 2명이 먼저 시작했어요." — Q20). 비면 빈 글.
-
-    토씨는 부르는 쪽의 지금 함수(``subject_particle`` 등)가 마지막 글자로 고른다 — "명"은 받침이 있어 이 · 을 · 과 · 은 · 으로.
-    """
+    """문장 속에 쓰는 이름 줄. 나머지를 "외 2명"으로 줄인다. 토씨는 부르는 쪽이 마지막 글자의 받침을 보고 고른다."""
     people = _people(people)
     head = " · ".join(people[:limit])
     rest = len(people) - limit
@@ -294,10 +279,10 @@ def name_sentence(people: Iterable[str], limit: int = NAME_LINE_LIMIT) -> str:
 
 
 def late_join(action: str, seen: str, state: str, crew: list[Member], uid: Any) -> tuple[str, str, bool]:
-    """넘김 판정(§7-3 ① · ②) — 화면이 본 상태와 서버 줄이 다를 때 누른 사람의 뜻대로 바꾼 (누름, 본 상태, 늦게 들어옴).
+    """화면이 본 상태와 서버 줄이 다를 때 누른 사람의 뜻에 맞춰 바꾼 (누름, 본 상태, 늦게 들어왔는지).
 
-    * [작업 시작](``take`` · ``none``)인데 서버 줄이 작업 중이고 내가 목록에 없음 → ``join`` · ``need`` · True(Q16).
-    * [같이 작업](``join``)인데 서버 줄이 비었음(그사이 모두 시작 취소) → ``take`` · ``none`` · False(판결 1, 글 없음).
+    * [작업 시작]을 눌렀는데 이미 다른 사람이 작업 중이면 함께 작업으로 바꾼다(``join`` · ``need`` · True).
+    * [같이 작업]을 눌렀는데 그사이 모두 시작을 취소했으면 새로 시작한다(``take`` · ``none`` · False).
     * 그 밖은 그대로.
     """
     if action == "take" and seen == "none" and state == MARK_STATE_NEED and crew and find(crew, uid) is None:

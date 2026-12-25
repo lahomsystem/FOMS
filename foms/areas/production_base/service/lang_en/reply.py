@@ -1,19 +1,19 @@
-"""reply.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""서버의 거절 · 안내 글과 막힌 까닭의 영어 표."""
 
 from __future__ import annotations
 
 WORDS: dict[str, str | tuple[str, str]] = {
-    # ── [끝] 자리 막힘 칸 · 까닭(home_step_panel · factory_scope · drawing_fix · part_mark_gates) ─────────
+    # [끝] 자리의 막힌 까닭(home_step_panel · factory_scope · drawing_fix · part_mark_gates)
     "도면 {nums} 수정 중": "Drawing {nums} being fixed",
     "{part} {x}/{n} · {left}장 미완료": "{part} {x}/{n} · {left} left",
     "도면 {left}장이 미완료예요. 남은 도면을 완료하면 자동으로 작업 완료 처리돼요.":
         "Drawings not done: {left}. When they are done, this step is marked done by itself.",
     "도면을 모두 완료해서 작업 완료된 공정이에요. 취소하려면 그 파트 도면에서 [{label} 완료 취소]를 눌러 주세요.":
         "This step is done because all drawings are done. To undo, tap [Undo {label} done] on that part's drawing.",
-    # ── 공정 칸 잠금(part_access.steps_lock — 판 상태 줄 · 공정 API 403) ─────────────────────────────
+    # 공정 칸 잠금(part_access.steps_lock)
     "공정은 도면에서 작업해요": "Steps are finished on the drawings",
     "반장으로 지정된 계정만 작업할 수 있어요.": "Only accounts set as a lead can do this.",
-    # ── 생산 API 안내 · 거절 글(orders · defects · factory_done — foms/api/production/lang_reply 가 응답 몸에서 바꾼다) ─────────
+    # 생산 API 의 안내 · 거절 글(주문 · 불량 · 공장별 제작 완료)
     "key 또는 done 값이 올바르지 않아요.": "The key or done value is not valid.",
     "불량 사유 값이 올바르지 않아요.": "The defect reason is not valid.",
     "active 값(bool)이 올바르지 않아요.": "The active value is not valid.",
@@ -50,11 +50,11 @@ WORDS: dict[str, str | tuple[str, str]] = {
     "불량 처리는 반장과 관리자만 할 수 있어요.": "Only a lead or an admin can resolve defects.",
     "불량 기록을 찾을 수 없어요. [다시 받기]를 눌러 주세요.": "Defect record not found. Tap [Refresh].",
     "처리 값이 올바르지 않아요.": "The value is not valid.",
-    # AS 생산 완료 API(2026-12-22 생산 탭 'AS' 묶음 줄 [AS 생산 완료])
+    # AS 생산 완료 API
     "완료 값이 올바르지 않아요.": "The done value is not valid.",
     "AS 주문이 아니에요. 화면을 다시 불러와 주세요.": "This is not an AS order. Please reload the screen.",
     "처리하지 못했어요. 잠시 뒤 다시 눌러 주세요.": "Could not save. Tap again in a moment.",
-    # ── 도면 판 파트 API · 받아 오기 · 펜 기록 · 도면 수정 요청의 값 틀림 글(도면 판 표에 없는 것만) ─────────────────
+    # 공정 누름 · 받아 오기 · 펜 기록 · 도면 수정 요청에서 값이 틀렸을 때의 글. 작업판 표에 없는 것만 둔다
     "본 담당 값이 올바르지 않아요.": "The seen owner value is not valid.", "고른 사람 값이 올바르지 않아요.": "The picked person value is not valid.",
     "받는 사람 값이 올바르지 않아요.": "The receiver value is not valid.", "본 취소 안내 값이 올바르지 않아요.": "The seen cancel notice value is not valid.",
     "누름 값이 올바르지 않아요.": "The tap value is not valid.", "주문 번호가 없어요.": "No order number.",

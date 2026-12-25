@@ -1,4 +1,4 @@
-"""factory_scope.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""보는 사람의 공장과 도면의 공장을 견줘, 남의 공장 도면을 막고 어떻게 보일지 정한다."""
 
 from __future__ import annotations
 
@@ -36,27 +36,19 @@ OTHER_FACTORY = "OTHER_FACTORY"
 
 
 def other_factory_note(factory: Any) -> str:
-    """남의 공장 카드를 누르면 뜨는 글(§9) — "2공장에서 작업하는 도면이에요."."""
+    """남의 공장 카드를 누르면 뜨는 글("2공장에서 작업하는 도면이에요.")."""
     return f"{factory_label(factory)}에서 작업하는 도면이에요."
 
 
 def other_factory_message(factory: Any) -> str:
-    """쓰기 API 거절 글(403 ``OTHER_FACTORY``) — 카드 글 + 다시 받기 안내(늦은 화면은 옮겨진 장을 아직 내 것으로 그린다)."""
+    """쓰기 거절(403 ``OTHER_FACTORY``) 글. 오래 열어 둔 화면은 옮겨 간 도면을 아직 내 것으로 보이므로 다시 받으라는 안내를 붙인다."""
     return f"{other_factory_note(factory)} [다시 받기]를 눌러 주세요."
 
 
 def factory_gate(user: Any, sd: Any, entry: dict[str, Any], *, action: str, row: Any = None) -> Optional[Gate]:
-    """남의 공장 장 쓰기를 막는다(§4-6 · C6) — 관리자는 두 공장, 파트 계정 · 반장은 자기 공장만.
+    """남의 공장 도면 쓰기를 403 으로 막는다. 관리자는 두 공장, 파트 계정과 반장은 자기 공장만 쓸 수 있다.
 
-    Args:
-        user: 누른 사람(이미 읽은 행).
-        sd: 잠근 주문의 ``structured_data``.
-        entry: 누른 장(확정 도면 항목 — ``sheet_id`` · ``key``).
-        action: 누름.
-        row: 그 장 · 그 파트 표시 줄(없으면 None) — 내가 작업하는 사람 목록에 있는 장의 시작 취소는 막지 않는다.
-
-    Returns:
-        막히면 403 :class:`Gate`(``factory`` = 장의 공장), 아니면 None.
+    ``row`` 는 그 도면 · 그 파트의 표시 줄이다. 내가 작업 중인 도면이 다른 공장으로 옮겨 갔을 때 시작 취소는 할 수 있게 둔다.
     """
     factory = sheet_factory(sd, entry)
     if can_write_sheet(user, factory):
@@ -68,13 +60,7 @@ def factory_gate(user: Any, sd: Any, entry: dict[str, Any], *, action: str, row:
 
 
 def order_factory_gate(user: Any, sd: Any) -> Optional[Gate]:
-    """공정 칸 쓰기(켜기 · 끄기 · 반장 손 체크 · 통째 작업 풀어 쓰기)의 공장 문(비평 C02) — 지금 장이 모두 남의 공장이면 403.
-
-    글 · 코드는 도면 칸의 남의 공장 거절(:func:`factory_gate`)과 같다. 섞인 주문(내 공장 장이 하나라도 있음) · 장 0장은 None(지금 규칙).
-
-    Returns:
-        막히면 403 :class:`Gate`(``factory`` = 첫 공장), 아니면 None.
-    """
+    """주문의 도면이 모두 남의 공장 것이면 공정 칸 쓰기를 403 으로 막는다. 내 공장 도면이 하나라도 있거나 도면이 없으면 None."""
     present = present_factories(sd)
     if not present or any(can_write_sheet(user, f) for f in present):
         return None
@@ -82,7 +68,7 @@ def order_factory_gate(user: Any, sd: Any) -> Optional[Gate]:
 
 
 def order_elsewhere(user: Any, sd: Any) -> Optional[dict[str, str]]:
-    """'내 공정' 줄 · 판의 [<공정> 완료] 자리 막힘(:func:`order_factory_gate` 와 같은 판정) — 칩 "2공장 작업" · 누르면 뜨는 글."""
+    """'내 공정' 줄과 작업판의 [<공정> 완료] 자리에 넣을 막힘 글. 판정은 :func:`order_factory_gate` 와 같다."""
     gate = order_factory_gate(user, sd)
     if gate is None:
         return None
@@ -91,10 +77,10 @@ def order_elsewhere(user: Any, sd: Any) -> Optional[dict[str, str]]:
 
 
 def steps_factory_note(user: Any, sd: Any) -> Optional[str]:
-    """반장이 장이 모두 남의 공장인 주문의 공정 칸을 볼 때 읽기 전용 까닭(카드 글 "2공장에서 작업하는 도면이에요.") — 아니면 None.
+    """도면이 모두 남의 공장인 주문에서 공정 칸을 읽기 전용으로 두는 까닭 글(아니면 None).
 
-    공정 API 403(:func:`order_factory_gate`)과 같은 판정 — 작업 시트 공정 칸이 본다(누른 뒤 거절 대신 누르기 전에).
-    관리자는 두 공장이라 늘 None, 파트 계정 · 파트도 반장도 아닌 생산팀은 공정 칸 잠금(``steps_lock``)이 먼저다.
+    누른 뒤에 거절되지 않도록 공정 API(:func:`order_factory_gate`)와 같은 판정을 화면에서 먼저 본다. 관리자는 두 공장을 보므로 늘
+    None 이고, 공정 칸을 못 쓰는 다른 계정은 ``steps_lock`` 이 먼저 막는다.
     """
     if part_view_mode(user) != VIEW_SUB:
         return None
@@ -103,12 +89,12 @@ def steps_factory_note(user: Any, sd: Any) -> Optional[str]:
 
 
 def elsewhere_chip(factory: Any) -> str:
-    """남의 공장 칩 글 — "2공장 작업"(도면 카드 · '내 공정' 같은 글)."""
+    """남의 공장 칩 글("2공장 작업")."""
     return f"{factory_label(factory)} 작업"
 
 
 def board_factory(user: Any, requested: Any = None) -> int:
-    """도면 판을 볼 공장 — 관리자는 고른 공장(모르는 값 · 없음 = 계정 값 또는 1), 그 밖은 계정 공장(비면 1)."""
+    """작업판에서 볼 공장. 관리자는 고른 공장(없거나 모르는 값이면 계정 값 또는 1공장), 그 밖은 계정 공장(비면 1공장)."""
     if part_view_mode(user) == VIEW_ADMIN:
         try:
             picked = normalize_factory(requested)
@@ -120,13 +106,13 @@ def board_factory(user: Any, requested: Any = None) -> int:
 
 
 def home_factory(user: Any) -> Optional[int]:
-    """날짜 줄을 공장으로 묶어 볼 사람의 공장 — 한 공장만 쓰는 계정(파트 계정 · 반장)이면 그 공장, 그 밖은 None(두 공장 합침)."""
+    """첫 화면 줄을 공장으로 묶어 볼 사람의 공장. 한 공장만 쓰는 계정이면 그 공장, 두 공장을 합쳐 보면 None."""
     mine = writable_factories(user)
     return mine[0] if len(mine) == 1 else None
 
 
 def viewer_first(sd: Any, entries: Iterable[dict[str, Any]], user: Any) -> list[dict[str, Any]]:
-    """한 주문의 장을 보는 사람 공장 것부터(안정 정렬 — 같은 공장 안은 도면 번호 순 그대로). 한 공장 계정이 아니면(관리자 · 보기만) 그대로. 쿼리 0."""
+    """한 주문의 도면을 보는 사람 공장 것부터 놓는다. 같은 공장 안의 차례는 그대로고, 두 공장을 합쳐 보면 바꾸지 않는다."""
     rows = list(entries)
     mine = home_factory(user) if user is not None else None
     if mine is None:
@@ -135,7 +121,7 @@ def viewer_first(sd: Any, entries: Iterable[dict[str, Any]], user: Any) -> list[
 
 
 def scene_on(sds: Iterable[Any], viewer: Optional[int]) -> bool:
-    """2공장 그림을 켤지(§3) — 보는 공장이 2공장이거나 읽은 주문 중 2공장 장이 하나라도 있으면."""
+    """2공장 화면을 켤지. 보는 공장이 2공장이거나, 읽은 주문에 2공장 도면이 하나라도 있으면 켠다."""
     return viewer == FACTORY_2 or any(has_second_factory(sd) for sd in sds)
 
 
@@ -145,19 +131,16 @@ def other_factories(viewer: int) -> tuple[int, ...]:
 
 
 def elsewhere_head(factory: int, count: int) -> str:
-    """남의 공장 카드 묶음 머리 — "2공장 작업 4장"."""
+    """남의 공장 카드 묶음 머리("2공장 작업 4장")."""
     return f"{factory_label(factory)} 작업 {count}장"
 
 
 def elsewhere_line(part: str, state: str, *, picked: Optional[str], done: Optional[str],
                    hand: Optional[dict[str, Any]] = None) -> str:
-    """남의 공장 카드의 글 한 줄(색 칸 없이, §4-13) — "최가은 작업 중" · "엣지 완료 · 최가은" · "기본 · 김재단"(조립 "조립 없음 · 최조립") · "미정".
+    """남의 공장 카드에 놓을 한 줄 — 누가 작업 중인지, 누가 완료했는지, 담당이 누구인지.
 
-    Args:
-        part: 보는 파트.
-        state: 카드 상태(none · need · basic · done · hand).
-        picked: 작업하는 사람 이름 줄("이시영 · 김재단 외 1" — multi-holder Q20). done: 완료한 사람 이름 줄.
-        hand: 손 체크 칸(:func:`~foms.services.production.part_card_state.hand_cell`).
+    ``state`` 는 카드 상태(none · need · basic · done · hand), ``picked`` · ``done`` 은 작업하는 사람과 완료한 사람의 이름 줄,
+    ``hand`` 는 손으로 체크한 공정 칸(:func:`~foms.areas.production_base.service.part_card_state.hand_cell`)이다.
     """
     if state == "hand" and hand:
         return str(hand["text"])
@@ -170,12 +153,10 @@ def elsewhere_line(part: str, state: str, *, picked: Optional[str], done: Option
 
 
 def elsewhere_info(card: dict[str, Any], part: str, factory: int, row: Any = None) -> dict[str, str]:
-    """카드 한 장의 남의 공장 칸 — 칩 "2공장"(글 "박엣지 작업 중" 과 겹말이 안 되게, 생산 비평 C29) · 글 한 줄 · 누르면 뜨는 글.
+    """남의 공장 카드의 칩 · 한 줄 글 · 누르면 뜨는 글.
 
-    Args:
-        card: 카드 자료(``state`` · 한 명짜리 이름 칸 · ``hand``).
-        part: 보는 파트. factory: 그 장의 공장.
-        row: 그 장 · 그 파트 표시 줄(주면 이름을 작업하는 사람 목록에서 — "이시영 · 김재단 작업 중", 안 주면 카드의 한 명짜리 칸).
+    칩은 "2공장"으로만 쓴다. 바로 뒤에 "… 작업 중"이 와서 겹말이 되기 때문이다. ``row`` 를 주면 작업하는 사람을 모두 적고,
+    안 주면 카드의 이름 칸 하나만 쓴다.
     """
     crew = mc.crew_of(row) if row is not None else []
     picked = mc.name_line(mc.names(crew)) or card.get("picked_by_name")

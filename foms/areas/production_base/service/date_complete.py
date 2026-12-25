@@ -1,4 +1,4 @@
-"""date_complete.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""제품을 날짜별로 나눠 시공하는 주문의 그날 제작 완료와 완료 취소를 처리한다."""
 
 from __future__ import annotations
 
@@ -69,7 +69,7 @@ from models import Order, OrderEvent
 
 logger = logging.getLogger(__name__)
 
-#: 마지막이 아닌 날짜 완료 · 완료 취소의 영수증 정책 칸 — 단계를 안 옮기는 주문 쓰기(§9).
+#: 단계를 옮기지 않는 날짜 완료 · 완료 취소의 영수증 정책 이름.
 POLICY_DATE_DONE = "PRODUCTION_DATE_DONE"
 DATE_COMPLETED_EVENT = "PRODUCTION_DATE_COMPLETED"
 DATE_UNCOMPLETED_EVENT = "PRODUCTION_DATE_UNCOMPLETED"
@@ -81,7 +81,7 @@ def _fail(status: int, code: str, message: str, **extra: Any) -> Any:
 
 
 def day_label(day: str) -> str:
-    """``2026-12-16`` → ``12/16``(화면 · 거절 글에 쓰는 날)."""
+    """``YYYY-MM-DD`` 를 ``12/16`` 꼴로 바꾼다. 화면과 거절 글에 쓴다."""
     try:
         _y, month, date = day.split("-")
         return f"{int(month)}/{int(date)}"
@@ -90,7 +90,7 @@ def day_label(day: str) -> str:
 
 
 def date_done_payload(sd: Any, groups: Optional[list[DateGroup]] = None) -> dict[str, Any]:
-    """응답 ``date_done`` — 지금 묶음 날마다 살아 있는 표시(없으면 None)."""
+    """응답의 ``date_done`` — 묶음 날마다 살아 있는 완료 표시(없으면 None)."""
     return date_done_map(sd, groups=groups)
 
 
@@ -100,20 +100,20 @@ def _ok(sd: Any, *, stage: str, final: bool, changed: bool) -> Any:
 
 
 def _done_by_other_message(entry: dict[str, Any], day: str) -> str:
-    """"그사이 윤검수가 12/16 제품 제작 완료했어요. 더 할 일은 없어요."(공장 완료와 같은 꼴)."""
+    """다른 사람이 먼저 완료했을 때 누가 어느 날 제품을 완료했는지 알리는 글."""
     name = str(entry.get("by_name") or "").strip()
     who = f"{subject_particle(name)} " if name else ""
     return f"그사이 {who}{day_label(day)} 제품 제작 완료했어요. 더 할 일은 없어요."
 
 
 def _left_message(day: str, state: dict[str, Any]) -> str:
-    """"12/16 제품에 미완료가 있어요 — 재단 1장 · 검수 2장"(공장 완료 거절 글과 같은 꼴)."""
+    """덜 끝났을 때 남은 공정을 알리는 글("12/16 제품에 미완료가 있어요 — 재단 1장 · 검수 2장")."""
     left = " · ".join(f"{m['label']} {state['left'].get(m['key'], 0)}장" for m in state["missing_steps"])
     return f"{day_label(day)} 제품에 미완료가 있어요 — {left}"
 
 
 def _revising_fail(sd: dict[str, Any], group: DateGroup) -> Optional[Any]:
-    """도면 고치는 중 막힘 — 주문 통째 · 그 날 완료에 드는 도면이 막힘 · 마지막 날이면 막힌 도면 하나라도([제작 완료]와 같은 판정)."""
+    """도면을 고치는 중이면 거절 응답. 주문 전체나 그날 도면이 막혔을 때, 마지막 날이면 막힌 도면이 하나라도 있을 때 막는다."""
     block = blocked(sd)
     if block.whole:
         return _fail(409, DRAWING_REVISING, REVISING_MESSAGE)
@@ -130,17 +130,17 @@ def _revising_fail(sd: dict[str, Any], group: DateGroup) -> Optional[Any]:
 
 
 def _gate(order: Optional[Order], user: Any, day: str, done: bool) -> tuple[Optional[Any], Optional[DateGroup], list[DateGroup]]:
-    """날짜 완료 전 게이트(잠금 아래) — ``(막는 응답 또는 None, 그 날 묶음, 모든 묶음)``."""
+    """잠근 채 날짜 완료를 막을 까닭을 살핀다 — ``(막는 응답 또는 None, 그날 묶음, 모든 묶음)``."""
     if order is None or order.status == "DELETED" or order.deleted_at is not None:
         return _fail(404, "NOT_FOUND", "주문을 찾을 수 없어요."), None, []
     label = day_label(day)
-    if not done and not can_revert_completed(user):  # 날짜 완료 취소 = 반장 · 관리자만(사장님 2026-12-16 §13-1, 공장 완료 취소와 같은 문)
+    if not done and not can_revert_completed(user):  # 완료 취소는 반장 · 관리자만
         return _fail(403, LEAD_ONLY_STEPS_CODE, f"[{label} 완료 취소]는 반장이나 관리자만 할 수 있어요.", date=day), None, []
-    if done and not can_complete_order(user):  # 날짜 완료 = 반장 · 관리자 · 검수 파트 계정([제작 완료]와 같은 함수)
+    if done and not can_complete_order(user):  # 완료는 [제작 완료]를 누를 수 있는 사람만
         return _fail(403, LEAD_ONLY_STEPS_CODE, f"[{label} 제작 완료]는 반장이나 관리자, 검수 담당만 할 수 있어요.",
                      date=day), None, []
     sd = _ensure_dict(order.structured_data)
-    groups = order_date_groups(order, sd)  # 스위치 꺼짐 · 지방 상차일 주문(한 덩어리)이면 빈 목록 → NOT_SPLIT
+    groups = order_date_groups(order, sd)  # 날짜를 나눈 주문이 아니면 빈 목록이고 NOT_SPLIT 으로 막힌다
     if not groups:
         return _fail(409, "NOT_SPLIT", NOT_SPLIT_MESSAGE), None, []
     group = group_for_day(sd, day, groups=groups)
@@ -154,7 +154,7 @@ def _gate(order: Optional[Order], user: Any, day: str, done: bool) -> tuple[Opti
 
 def _write_mark(db: Any, order: Order, user: Any, group: DateGroup, done: bool, body: dict[str, Any],
                 idem_key: Optional[str], audit: AuditFn) -> Any:
-    """마지막이 아닌 날짜 완료 · 날짜 완료 취소 — 표시만(단계 그대로, 버전 +1, 이벤트 · 감사). 다시 보냄(replay)은 바뀜 없음 · 감사 0."""
+    """마지막이 아닌 날의 완료 · 완료 취소를 쓴다. 단계는 그대로 두고 표시 · 이벤트 · 감사만 남긴다."""
     order_id = int(order.id)
     user_id = getattr(user, "id", None)
     action = DATE_COMPLETED_EVENT if done else DATE_UNCOMPLETED_EVENT
@@ -182,7 +182,7 @@ def _write_mark(db: Any, order: Order, user: Any, group: DateGroup, done: bool, 
     except RevisionError as exc:
         db.rollback()
         return _transition_error_response(exc)
-    if not result.replayed:  # 같은 멱등 열쇠로 다시 온 요청(쓰기 0)은 감사 줄을 더 쓰지 않는다
+    if not result.replayed:  # 같은 열쇠로 다시 온 요청은 감사 줄을 더 쓰지 않는다
         label = day_label(group.day)
         audit(order, action, user_id, note=f"{label} 제품 제작 완료" if done else f"{label} 제품 완료 취소",
               extra={"date": group.day})
@@ -192,10 +192,11 @@ def _write_mark(db: Any, order: Order, user: Any, group: DateGroup, done: bool, 
 
 def _final_complete(db: Any, order: Order, user: Any, group: DateGroup, sd: dict[str, Any], marks: list[Any],
                     body: dict[str, Any], idem_key: Optional[str], audit: AuditFn) -> Any:
-    """마지막 날 완료 = 지금 제작 완료 길(승인 · 남은 단계 게이트 → 전이 → 곁일) → 시공 대기.
+    """마지막 날 완료 — 주문 전체의 [제작 완료]와 같은 길로 시공 단계로 옮긴다.
 
-    누른 날은 ``button`` 으로 먼저 쓰고, 곁일(:func:`~foms.services.production.complete_order.mark_remaining_dates`)이 그 밖에 남은 날을
-    ``final`` 로 같은 tx 에 쓴다. 전이 이벤트 ``PRODUCTION_COMPLETED`` 에는 ``final_date`` 를 더한다(§9).
+    누른 날은 ``button`` 으로 먼저 쓰고, 남은 날은
+    :func:`~foms.areas.production_base.service.complete_order.mark_remaining_dates`
+    가 같은 트랜잭션에서 ``final`` 로 쓴다. 완료 이벤트에는 ``final_date`` 를 더한다.
     """
     for block in (_stage_quest_block(sd, "PRODUCTION", "생산"), _steps_incomplete_block(sd, marks)):
         if block is not None:
@@ -209,7 +210,7 @@ def _final_complete(db: Any, order: Order, user: Any, group: DateGroup, sd: dict
     if not result.replayed:
         is_rework = _is_rework_completion(sd)
         pressed = copy.deepcopy(_ensure_dict(order.structured_data))
-        write_date_done(pressed, group, user, source=SOURCE_BUTTON)  # 전이와 같은 tx · 같은 버전(곁일이 같은 칸을 이어 쓴다)
+        write_date_done(pressed, group, user, source=SOURCE_BUTTON)  # 단계 이동과 같은 트랜잭션 · 같은 버전에 쓴다
         order.structured_data = pressed
         flag_modified(order, "structured_data")
         _apply_complete_side_effects(db, order, user, user_id, False, False, is_rework, result.event_id, audit=audit)
@@ -219,9 +220,9 @@ def _final_complete(db: Any, order: Order, user: Any, group: DateGroup, sd: dict
 
 
 def _final_replay(db: Any, order: Order, user: Any, body: dict[str, Any], idem_key: Optional[str]) -> Any:
-    """마지막 날 완료를 같은 멱등 열쇠로 다시 보냄 — 첫 요청이 이미 시공 대기로 옮겼으니 게이트(단계 검사 409)를 건너뛰고 엔진
-    replay 로 같은 답(바뀜 없음). [제작 완료]의 :func:`~foms.services.production.complete_order.complete_production` 과 같은 처리
-    (사장님 2026-11-29 답 78 — :func:`~foms.services.production.order_write_helpers._replay_from`). 몸이 다르면 엔진이 409.
+    """마지막 날 완료를 같은 멱등 열쇠로 다시 보냈을 때 첫 답을 그대로 준다. 몸이 다르면 409.
+
+    첫 요청이 이미 시공 단계로 옮겨 놓아 단계 검사를 하면 막히므로, 검사를 건너뛰고 엔진 영수증으로 답한다.
     """
     expected = _replay_from("PRODUCTION_COMPLETE", read_main_stage(order), True)
     try:
@@ -235,17 +236,9 @@ def _final_replay(db: Any, order: Order, user: Any, body: dict[str, Any], idem_k
 
 def finish_date(db: Any, order_id: int, user: Any, body: dict[str, Any], idem_key: Optional[str], *, day: str, done: bool,
                 audit: AuditFn) -> Any:
-    """그 날 제품 제작 완료 · 완료 취소(§9) — 응답 튜플. 잠금 아래에서 판정(마지막 날을 둘이 동시에 눌러도 전이는 한 번).
+    """그날 제품의 제작 완료(``done=True``) · 완료 취소를 처리하고 응답 튜플을 돌려준다. 커밋도 여기서 한다.
 
-    Args:
-        db: 세션(커밋은 여기서).
-        order_id: 주문.
-        user: 누른 사람(이미 읽은 행).
-        body: 요청 몸(영수증 hash).
-        idem_key: 멱등 열쇠(없으면 None).
-        day: 묶음 날(``YYYY-MM-DD``).
-        done: True = 그 날 완료, False = 그 날 완료 취소.
-        audit: 감사 한 줄 함수(API 층).
+    주문을 잠근 채 판정하므로 둘이 마지막 날을 동시에 눌러도 단계는 한 번만 옮긴다.
     """
     try:
         order = lock_order_row(db, order_id)
@@ -267,7 +260,7 @@ def finish_date(db: Any, order_id: int, user: Any, body: dict[str, Any], idem_ke
                 return _fail(409, "DATE_DONE_ALREADY", _done_by_other_message(alive, day), date=day)
             return _ok(sd, stage="PRODUCTION", final=False, changed=False)
         if _hold_active(sd)[0]:
-            return _fail(409, "HOLD_ACTIVE", hold_message(can_revert_completed(user)))  # 글은 누른 사람에 맞춰(공장 완료와 같다)
+            return _fail(409, "HOLD_ACTIVE", hold_message(can_revert_completed(user)))  # 누른 사람이 할 수 있는 일에 맞춘 글
         revising = _revising_fail(sd, group)
         if revising is not None:
             return revising
@@ -279,20 +272,16 @@ def finish_date(db: Any, order_id: int, user: Any, body: dict[str, Any], idem_ke
         if final:
             return _final_complete(db, order, user, group, sd, marks, body, idem_key, audit)
         return _write_mark(db, order, user, group, True, body, idem_key, audit)
-    except Exception:  # noqa: BLE001 - 최종 방어(구체 예외는 위에서 매핑) — 되감고 로그를 남긴 뒤 해요체 한 문장
+    except Exception:  # noqa: BLE001 — 뜻밖의 오류도 되감고 로그를 남긴 뒤 정해진 답을 준다
         db.rollback()
         logger.exception("[PRODUCTION] date-done failed order=%s date=%s", order_id, day)
         return _fail(500, "SAVE_FAILED", "저장하지 못했어요. 잠시 뒤 다시 해 주세요.")
 
 
 def clear_dates_for_keys(sd: dict[str, Any], keys: Optional[Iterable[str]] = None) -> list[str]:
-    """완료 취소 · 수정 제작이 날짜 완료 표시를 지운다(§7) — ``sd`` 는 부르는 쪽 deepcopy.
+    """완료 취소 · 수정 제작 때 날짜 완료 표시를 지우고, 지운 날들을 돌려준다. ``sd`` 는 부르는 쪽이 만든 사본이다.
 
-    ``keys`` 를 안 주면(도면을 안 고름 · 공정을 고름) 모든 날을 지운다. 주면 그 도면이 완료 조건에 드는 날만 지운다 — 지금 묶음의
-    ``need_keys`` 나 저장된 표시의 ``keys`` 에 하나라도 들면(§13-2: 안 이어진 도면은 마지막 날 묶음에만 든다).
-
-    Returns:
-        지운 날들(날 순).
+    ``keys`` 를 안 주면 모든 날을 지운다. 주면 지금 묶음이나 저장된 표시에 그 도면이 든 날만 지운다.
     """
     if keys is None:
         return clear_date_done(sd)

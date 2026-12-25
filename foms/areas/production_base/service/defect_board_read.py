@@ -1,4 +1,4 @@
-"""defect_board_read.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""'불량' 탭 목록과 오늘 알린 수, 영업 폰 주문 목록의 '불량' 표를 읽는다."""
 
 from __future__ import annotations
 
@@ -38,37 +38,25 @@ _KST = datetime.timedelta(hours=9)
 _WEEKDAYS = "월화수목금토일"
 _NTH = {2: "두", 3: "세", 4: "네", 5: "다섯", 6: "여섯", 7: "일곱", 8: "여덟", 9: "아홉", 10: "열"}
 
-#: 원본 보기 · 받기 길(``foms.api.files.routes`` 의 ``/api/files/view`` · ``/download`` — 서비스 층은 api 를 부르지 않아 모양만 둔다).
+#: 원본 보기 · 받기 주소의 앞부분. 서비스는 주소 쪽 코드를 부르지 않으므로 글자로 둔다.
 _VIEW_PREFIX = "/api/files/view/"
 _DOWNLOAD_PREFIX = "/api/files/download/"
 
 
 def visible_orders() -> Any:
-    """보이는 주문 — 살아 있거나, 생산 단계에서 지운 주문('취소'). 목록 · 오늘 수 · 처리 API(②)가 같은 조건을 쓴다."""
+    """목록에 보이는 주문 조건 — 살아 있거나, 생산 단계에서 지운 주문('취소'). 목록 · 오늘 수 · 처리가 같은 조건을 쓴다."""
     return or_(Order.not_deleted_filter(), Order.erp_stage_code.in_(sorted(PROD_STAGES)))
 
 
 def today_count(db: Any, today: datetime.date, *, viewer: Any, mine_only: bool, partner_org: str) -> int:
-    """오늘(한국 시각 0시부터) 알린 수 — 처리한 것도 센다(답 134 "오늘 알린 수"). 쿼리 1.
-
-    Args:
-        db: DB 세션.
-        today: 한국 시각 오늘.
-        viewer: 보는 사람(켜진 프리랜서면 이 사람의 연결 표로 거른다).
-        mine_only: 켜진 프리랜서인지.
-        partner_org: 협력사 거르기 값('' = 모두).
-
-    Returns:
-        보이는 줄 가운데 오늘 알린 수('불량' 탭 목록과 같은 범위).
-    """
+    """오늘(한국 시각 0시부터) 알린 불량 수. 처리한 것도 세고, 범위는 '불량' 탭 목록과 같다."""
     query = (db.query(func.count(ProductionDefect.id)).join(Order, Order.id == ProductionDefect.order_id)
              .filter(ProductionDefect.reported_at >= kst_day_start_utc(today), visible_orders()))
     return int(_scoped_query(query, viewer, mine_only, partner_org).scalar() or 0)
 
 
 def _day_label(day: datetime.date, today: datetime.date, lang: str = KO) -> str:
-    """날짜 묶음 머리 — '오늘 12월 1일 (화)' · '어제 11월 30일 (월)' · '11월 27일 (금)'(날짜 탭 장 머리와 같은 꼴). 영어는 숫자 꼴을
-    날짜 화면과 같은 'Today 12/1 (Tue)'로(사장님 답 256 — 요일 · 날 말만 영어)."""
+    """날짜 묶음 머리 — '오늘 12월 1일 (화)' · '어제 11월 30일 (월)' · '11월 27일 (금)'. 영어는 'Today 12/1 (Tue)'."""
     if lang == EN:
         base = f"{day.month}/{day.day} ({t(_WEEKDAYS[day.weekday()], EN)})"
         word = '오늘' if day == today else ('어제' if day == today - datetime.timedelta(days=1) else '')
@@ -80,7 +68,7 @@ def _day_label(day: datetime.date, today: datetime.date, lang: str = KO) -> str:
 
 
 def _nth_label(n: int, lang: str = KO) -> str:
-    """같은 주문 몇 번째 — 둘째부터 '이 주문 두 번째'(열 넘으면 숫자). 영어는 '2nd for this order'."""
+    """같은 주문의 몇 번째 불량인지 — 둘째부터 '이 주문 두 번째'(열이 넘으면 숫자). 영어는 '2nd for this order'."""
     if n < 2:
         return ""
     if lang == EN:
@@ -91,14 +79,14 @@ def _nth_label(n: int, lang: str = KO) -> str:
 
 
 def resolved_view(defect: ProductionDefect) -> Optional[dict[str, Any]]:
-    """처리 표시 → ``{by, at_label}``(처리 전 None) — 줄 · 처리 API 응답이 같은 글을 쓴다("박반장" · "12/1 16:20", 한국 시각)."""
+    """처리한 사람과 때 ``{by, at_label}``("박반장" · "12/1 16:20", 한국 시각). 처리 전이면 None."""
     if defect.resolved_at is None:
         return None
     return {"by": defect.resolved_by_name or "", "at_label": ack_when_label(defect.resolved_at)}
 
 
 def photo_view(key: Optional[str]) -> Optional[dict[str, str]]:
-    """불량 사진 첨부 key → ``{thumb_url, view_url, download_url}``(없으면 None). 작은 그림을 못 만드는 key 면 원본을 작은 그림 자리에."""
+    """불량 사진의 ``{thumb_url, view_url, download_url}``(없으면 None). 작은 그림이 없으면 원본을 대신 쓴다."""
     if not key:
         return None
     view = _VIEW_PREFIX + key
@@ -107,7 +95,7 @@ def photo_view(key: Optional[str]) -> Optional[dict[str, str]]:
 
 def _line(defect: ProductionDefect, deleted: bool, row: Optional[dict[str, Any]], viewer: int, scene: bool,
           photo_key: Optional[str]) -> dict[str, Any]:
-    """한 줄 값(설계서 §11 약속 4 — ③ 메모 · 사진 포함)."""
+    """목록 한 줄의 값(메모 · 사진 포함)."""
     at = defect.reported_at + _KST
     chip = factory_label(defect.factory) if scene and defect.factory and defect.factory != viewer else None
     return {"id": defect.id, "order_id": defect.order_id, "reason": defect.reason, "rk": REASON_KEYS.get(defect.reason, "etc"),
@@ -120,26 +108,21 @@ def _line(defect: ProductionDefect, deleted: bool, row: Optional[dict[str, Any]]
 
 def board(db: Any, rows: list[dict[str, Any]], today: datetime.date, *, viewer: Any, scene: bool, mine_only: bool,
           partner_org: str, lang: str = KO) -> dict[str, Any]:
-    """'불량' 탭 — 최근 14일 줄을 날짜 묶음(새 날 위 · 묶음 안도 새것 위)으로. 쿼리 1.
+    """'불량' 탭의 최근 14일 목록을 날짜로 묶는다. 새 날과 새 줄이 위로 온다.
 
-    Args:
-        db: DB 세션.
-        rows: 첫 화면 행(이 주문들은 행의 지금 값으로, 없는 주문은 줄에 적어 둔 그때 값으로 그린다).
-        today: 한국 시각 오늘.
-        viewer: 보는 사람(공장 표 — 2공장 그림이 켜진 화면에서 내 공장과 다른 줄에만 · 켜진 프리랜서면 연결 표 범위).
-        scene: 2공장 그림이 켜졌는지.
-        mine_only: 켜진 프리랜서인지.
-        partner_org: 협력사 거르기 값.
+    첫 화면 행(``rows``)에 있는 주문은 지금 값으로, 없는 주문은 알릴 때 적어 둔 값으로 그린다.
+    공장 표는 두 공장을 함께 보는 화면(``scene``)에서 보는 사람과 다른 공장 줄에만 붙인다.
 
     Returns:
         ``{groups: [{label, is_today, lines}], total, today, days, capped, has_photo}``.
     """
     since = window_start_utc(today)
-    photo = and_(OrderAttachment.id == ProductionDefect.attachment_id, OrderAttachment.deleted_at.is_(None))  # 지운 첨부 = 사진 없음
+    # 지운 첨부는 사진이 없는 것으로 본다
+    photo = and_(OrderAttachment.id == ProductionDefect.attachment_id, OrderAttachment.deleted_at.is_(None))
     query = (db.query(ProductionDefect, Order.status, Order.deleted_at, OrderAttachment.storage_key)
              .join(Order, Order.id == ProductionDefect.order_id).outerjoin(OrderAttachment, photo)
              .filter(ProductionDefect.reported_at >= since, visible_orders()))
-    query = _scoped_query(query, viewer, mine_only, partner_org)  # 범위는 상한 전에(상한 뒤 거르면 내 줄이 남의 줄에 밀린다)
+    query = _scoped_query(query, viewer, mine_only, partner_org)  # 한도를 걸기 전에 거른다. 뒤에 거르면 내 줄이 남의 줄에 밀려 빠진다
     found = query.order_by(ProductionDefect.reported_at.desc(), ProductionDefect.id.desc()).limit(LIST_CAP + 1).all()
     capped = len(found) > LIST_CAP
     by_id = {int(r["id"]): r for r in rows}
@@ -147,7 +130,7 @@ def board(db: Any, rows: list[dict[str, Any]], today: datetime.date, *, viewer: 
     lines = [_line(d, status == "DELETED" or deleted_at is not None, by_id.get(int(d.order_id)), mine, scene, key)
              for d, status, deleted_at, key in found[:LIST_CAP]]
     seen: dict[int, int] = {}
-    for line in reversed(lines):  # 같은 주문 몇 번째 — 오래된 것부터 센다(목록 기간 안)
+    for line in reversed(lines):  # 같은 주문의 몇 번째인지는 오래된 것부터 센다
         seen[line["order_id"]] = seen.get(line["order_id"], 0) + 1
         line["nth_label"] = _nth_label(seen[line["order_id"]], lang)
     groups: list[dict[str, Any]] = []
@@ -156,7 +139,7 @@ def board(db: Any, rows: list[dict[str, Any]], today: datetime.date, *, viewer: 
             groups.append({"day": line["day"], "label": _day_label(line["day"], today, lang), "is_today": line["day"] == today,
                            "lines": []})
         groups[-1]["lines"].append(line)
-    if lang == EN:  # 영어 계정 — 줄의 첫 화면 행은 영어 사본 · 알린 사람 역할 글만 영어(사유 · 이름 · 메모 그대로, 설계서 2026-12-03 §2-2)
+    if lang == EN:  # 우리가 정한 글만 영어로 바꾸고 사유 · 이름 · 메모는 그대로 둔다
         _localize_lines(lines, today)
     today_n = sum(len(g["lines"]) for g in groups if g["is_today"])
     return {"groups": groups, "total": len(lines), "today": today_n, "days": WINDOW_DAYS, "capped": capped,
@@ -164,7 +147,7 @@ def board(db: Any, rows: list[dict[str, Any]], today: datetime.date, *, viewer: 
 
 
 def _localize_lines(lines: list[dict[str, Any]], today: datetime.date) -> None:
-    """영어 줄 — 첫 화면 행(시공일 표 · 품목 없음)은 영어 사본(같은 주문은 한 사본), 역할 글('반장' · '재단 · 엣지' · '생산팀')은 낱말마다 영어."""
+    """줄의 첫 화면 행과 역할 글을 영어로 바꾼다. 같은 주문은 사본 하나를 함께 쓴다."""
     copies: dict[int, dict[str, Any]] = {}
     for line in lines:
         if line["row"] is not None:
@@ -174,17 +157,10 @@ def _localize_lines(lines: list[dict[str, Any]], today: datetime.date) -> None:
 
 
 def mark_open_defects(db: Any, rows: list[dict[str, Any]], today: datetime.date) -> None:
-    """영업 폰 주문 목록 '불량' 표(설계서 §13-3-2 · §13-3-3, 답 175 ~ 178) — 처리 전 불량이 있는 줄에 ``has_open_defect = True``.
+    """영업 폰 주문 목록에서 처리 전 불량이 있는 줄에 ``has_open_defect = True`` 를 단다.
 
-    처리 전(``resolved_at`` 없음)이고 '불량' 탭 기간 안(:func:`window_start_utc`, 답 176 "최근 14일 안 · 처리 전만")에 알린 불량이
-    하나라도 있는 주문의 줄에만 키를 넣는다. 그린 주문 번호로 새 표를 한 번 묻는다(줄 수와 상관없이 쿼리 1 — 주문 표 · 큰 JSON 은
-    안 읽는다). 스위치(:func:`~foms.services.production.defect_board.tag_on`)가 꺼졌거나 번호가 비면 쿼리 0 · 줄을 건드리지 않는다
-    (키가 없으니 마크업 0 — 화면 바이트 그대로).
-
-    Args:
-        db: DB 세션.
-        rows: 화면에 그릴 줄 dict 목록(``id`` = 주문 번호). 그 자리에서 고친다.
-        today: 한국 시각 오늘(``get_today_kst``).
+    '불량' 탭 기간(:func:`window_start_utc`) 안에 알린 불량만 본다. 줄 수와 상관없이 쿼리는 한 번이다.
+    기능이 꺼졌거나 줄이 없으면 묻지 않는다.
     """
     if not rows or not tag_on():
         return
@@ -205,22 +181,10 @@ def mark_open_defects(db: Any, rows: list[dict[str, Any]], today: datetime.date)
 def defect_screen(db: Any, user: Any, tab: str, rows: list[dict[str, Any]], today: datetime.date, *, scene: bool,
                   partner_org: str, can_act: bool = False, lang: str = KO,
                   focus_order: int | None = None) -> dict[str, Any]:
-    """첫 화면 템플릿 값 ``defect_tab`` — 스위치 꺼짐 None(쿼리 0), '불량' 탭이면 ``{today, view}``, 다른 탭이면 ``{today, view: None}``.
+    """첫 화면 템플릿에 넘길 '불량' 값. 스위치가 꺼지면 ``defect_tab`` 이 None, 다른 탭이면 그 안의 ``view`` 가 None 이다.
 
-    ``can_resolve_defects``(②) = '불량' 탭 + 반장 · 관리자(:func:`~foms.services.production.defect_board.can_resolve`) + 쓰기 단추를 그리는
-    기기(``can_act`` — 태블릿 · 폰, PC 는 [고치기] 켬). 참이면 목록 값 ``view.me``(누른 사람 이름 — 화면이 다시 읽지 않고 바로 그린다).
-
-    Args:
-        db: DB 세션.
-        user: 보는 사람.
-        tab: 그릴 탭(``resolve_home_tab`` 뒤 — 스위치가 꺼져 있으면 '불량' 탭은 이미 날짜로 돌아왔다).
-        rows: 첫 화면 행.
-        today: 한국 시각 오늘.
-        scene: 2공장 그림이 켜졌는지.
-        partner_org: 협력사 거르기 값.
-        can_act: 쓰기 단추를 그리는 화면인지(``production_screen_flags`` 의 ``can_act``).
-        lang: 화면 언어(영어면 날 묶음 머리 · 몇 번째 · 역할 글 · 첫 화면 행 글이 영어, 설계서 2026-12-03).
-        focus_order: 주소 ``order=`` — 불량 알림이 짚은 주문. 그 주문의 줄 모두에 ``is-focus`` 를 달아 준다(``view['focus_order']``).
+    ``can_resolve_defects`` 는 '불량' 탭에서 처리 단추를 그릴지다. 반장 · 관리자이고 쓰기 단추를 그리는 기기(``can_act``)일 때만 참이다.
+    ``focus_order`` 는 불량 알림이 짚은 주문으로, 그 주문의 줄에 ``is-focus`` 를 단다.
 
     Returns:
         ``{'defect_tab': None | {'today': int, 'view': dict | None}, 'can_resolve_defects': bool}``.

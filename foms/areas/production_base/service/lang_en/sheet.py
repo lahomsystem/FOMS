@@ -1,36 +1,36 @@
-"""sheet.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""작업 시트 글의 영어 표."""
 
 from __future__ import annotations
 
 WORDS: dict[str, str | tuple[str, str]] = {
-    # ── 머리 줄 · 도면 칸 ───────────────────────────────────────────────
+    # 머리 줄 · 도면 칸
     "상세": "Details", "{n}회": "×{n}", "도면이 아직 안 내려왔어요": "The drawing has not come yet",
     "AS 도면 {i} / {n}": "AS drawing {i} / {n}", "AS 도면 {nums}": "AS drawing {nums}", "AS 내용": "AS details",
     "AS 도면도 AS 내용도 아직 없어요": "No AS drawing or AS details yet",
     "도면 {i} / {n}": "Drawing {i} / {n}", "이전 도면": "Previous drawing", "다음 도면": "Next drawing",
     "도면 전달본이 아직 없어요.": "No drawing has been sent yet.",
     "이 날 제품의 도면이 아직 없어요.": "No drawing for this day yet.", "시공일마다 도면 보기": "Drawings by install day", "생산 기록": "Production note", "파일 열기": "Open file",
-    # ── 공정 · 바뀐 것 · 만들 것 · 고객 ──────────────────────────────────────
+    # 공정 · 바뀐 것 · 만들 것 · 고객
     "지금 여기": "Now here", "바뀐 기록 보기 ›": "View change log ›", "변경 알림": "Change alerts", "사유": "Reason",
     "총 자수 {n}": "Total {n}", "규격 정보 없음": "No size info", "특이사항": "Notes", "고객": "Customer", "전화": "Call",
     "지도": "Map", "실측": "Measured", "시공팀": "Install team",
-    # ── 아래 단추 줄 ────────────────────────────────────────────────
+    # 아래 단추 줄
     "도면 확정 대기": "Waiting for final drawing", "제작 시작": "Start production", "고객 컨펌 전": "Before customer confirm",
     "제작 시작 취소": "Cancel start", "— 검수까지 끝나면 눌러요": "— after Inspection", "제작 완료 취소": "Cancel complete",
     "연결 좋음": "Online", "연결 끊김": "Offline",
-    # ── 공정 보기 줄 낱말(lang_sheet.line_words — 사람 이름 · 때는 그대로) ───────────
+    # 공정 보기 줄 낱말(lang_sheet.line_words)
     "{when}부터 작업 중": "in progress since {when}", "도면 {x}/{n} · {left}장 미완료": "Drawings {x}/{n} · {left} left",
     "도면 {x}/{n} 완료": "Drawings {x}/{n} done", "{x}/{n} 완료": "{x}/{n} done", "기본 {n}장": "Standard {n}", "조립 없음 {n}장": "No assembly {n}",
-    # ── [수정 제작] 고르기 창 ─────────────────────────────────────────────
+    # [수정 제작] 고르기 창
     "다시 만들 도면을 골라 주세요": "Pick the drawings to make again", "다시 할 공정을 골라 주세요": "Pick the steps to do again",
     "다음": "Next",
     "다시 만들 도면이 없으면 [완료 취소]를 눌러 주세요.": "If nothing needs to be made again, tap [Cancel complete].",
     "다시 할 공정이 없으면 [완료 취소]를 눌러 주세요.": "If no step needs to be done again, tap [Cancel complete].",
-    # ── [완료 취소] 고르기 창(같은 창 · 글만 바꿈 — 사장님 2026-12-10) ─────────────
+    # [완료 취소] 고르기 창. 같은 창에서 글만 바뀐다
     "완료를 취소할 도면을 골라 주세요": "Pick the drawings to cancel complete",
     "고른 도면만 검수가 미정으로 돌아가요. 안 고른 도면은 완료 그대로예요.":
         "Only the picked drawings go back to Inspection not started. The others stay done.",
-    # ── 작업 시트 물음 창(tablet-domain-sheets.js — 생산 화면 영어 계정만) · 보류 · 수정 제작 · 시작 취소 사유 창(foms-reason-sheet.js) ──
+    # 물음 창(tablet-domain-sheets.js) · 보류 · 수정 제작 · 시작 취소 사유 창(foms-reason-sheet.js)
     "제작을 시작할까요?": "Start production?", "제작을 완료할까요?": "Mark production complete?",
     "공정이 하나도 완료되지 않았어요. 그래도 제작 완료할까요?": "No step is done yet. Mark production complete anyway?",
     "수정 제작으로 되돌릴까요?": "Send back to rework?", "수정 제작 사유(안 적어도 돼요)": "Rework reason (optional)",
@@ -42,17 +42,17 @@ WORDS: dict[str, str | tuple[str, str]] = {
     "보류를 해제하고 진행할까요?": "Release the hold and continue?", "보류 해제하고 진행": "Release hold and continue",
     "사유 입력": "Enter a reason", "상세 사유 (선택)": "Details (optional)", "사유 선택": "Pick a reason",
     "필요하면 자세한 내용을 적어 주세요": "Add details if needed", "사유를 먼저 선택하세요.": "Pick a reason first.", "사유를 입력하세요.": "Please enter a reason.",
-    # ── 도면 마감 알림 줄(lang_sheet.alert_words — 때 숫자 그대로) · 바뀐 기록 줄 낱말(sheet-parts.js) ──────────────
+    # 도면 마감 알림 줄(lang_sheet.alert_words) · 바뀐 기록 줄 낱말(sheet-parts.js)
     "알림 보냄": "Alert sent", "아침 {hm}": "Morning {hm}", "저녁 {hm}": "Evening {hm}",
-    # [수정 제작] 고르기 창 안내 줄(sheet-rework.js 가 L.text 로 — 자리 꼴이라 WORDS 에, 12-03 PC 조각에서 채움)
+    # [수정 제작] 고르기 창 안내 줄(sheet-rework.js). 자리 {…} 가 든 글이라 이 표에 둔다
     "{parts}을 다시 해요.": "Redo {parts}.", "{parts}를 다시 해요.": "Redo {parts}.", "그 공정만 미완료로 돌아가요.": "Only the chosen steps go back to not done.",
     "도면 {list}번({n}장)을 다시 만들어요.": ("Remake drawing {list} ({n} drawing).", "Remake drawings {list} ({n} drawings)."),
     "{parts}가 모두 미정으로 돌아가요.": "{parts} all go back to To do.",
-    # 작업 시트 경고 창(tablet-domain-sheets.js — 생산 화면 영어 계정만)
+    # 작업 시트 경고 창(tablet-domain-sheets.js)
     "사유 입력 창을 불러오지 못했어요.": "Could not open the reason box.", "새로고침한 뒤 다시 시도해 주세요.": "Refresh and try again.",
 }
 
-#: 작업 시트 스크립트(foms-production-sheet-page.js · -sheet-parts.js · -sheet-rework.js · -sheet-factory.js).
+#: 작업 시트 스크립트가 쓰는 글.
 SCRIPT: dict[str, str | tuple[str, str]] = {
     "서버 응답을 읽지 못했어요.": "Could not read the server answer.",
     "연결 좋음": "Online", "연결 끊김": "Offline", "저장됨 {hm}": "Saved {hm}", "지금 여기": "Now here",

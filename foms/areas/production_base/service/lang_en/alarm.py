@@ -1,16 +1,16 @@
-"""alarm.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""현장 알람과 긴급 창 글의 영어 표."""
 
 from __future__ import annotations
 
 WORDS: dict[str, str | tuple[str, str]] = {
-    # ── 담당 변경(#1 받은 사람 · #2 원래 담당) ─────────────────────────────
+    # 담당 변경
     "{name}이 {part} 담당을 당신으로 변경했어요": "{name} changed the {part} owner to you",
     "{name}이 {part} 담당을 {to}로 변경했어요": "{name} changed the {part} owner to {to}",
     "{name}이 {part} 담당을 가져갔어요": "{name} took over {part}",
     "[확인]을 누르면 그 주문 도면 칸으로 가요.": "Tap OK to open that drawing.",
     "하던 작업은 멈춰 주세요.": "Please stop your work on it.",
-    "담당자가": "Someone",  # 누른 사람 이름이 빈 알람(한글 '담당자가')
-    # ── 멈추세요 다섯(#5 · #7 · #8 · #10 · #11) ───────────────────────────
+    "담당자가": "Someone",  # 누른 사람 이름이 비었을 때
+    # 작업 중인 사람이 받는 멈춤
     "멈추세요 — 도면이 바뀌었어요": "Stop — the drawing changed",
     "도면팀 {name}": "{name} (drawing team)",
     "{name}이 새 도면을 보냈어요. 새 도면을 보고 다시 시작해 주세요.": "{name} sent a new drawing. Check it and start again.",
@@ -27,7 +27,7 @@ WORDS: dict[str, str | tuple[str, str]] = {
     "더 만들지 말고 반장에게 알려 주세요.": "Do not make any more. Tell the lead.",
     "멈추세요 — {factory}로 옮겨졌어요": "Stop — moved to {factory}",
     "{factory}에서 작업하는 도면이에요.": "This drawing is made at {factory}.",
-    # ── 멈춤 알람의 완료한 사람 · 반장 몫(2026-12-09 사장님 결정 — 받는 사람을 넓히며 그 자리에 맞는 말) ──────
+    # 완료한 사람과 반장이 받는 멈춤
     "완료한 도면이 바뀌었어요": "A drawing you finished changed",
     "{name}이 새 도면을 보냈어요. 만든 것이 새 도면과 맞는지 확인해 주세요.": "{name} sent a new drawing. Check that what you made matches it.",
     "도면이 바뀌었어요": "The drawing changed",
@@ -41,7 +41,7 @@ WORDS: dict[str, str | tuple[str, str]] = {
     "품목이 취소됐어요": "An item was cancelled",
     "어느 품목인지 주문 화면에서 확인해 주세요.": "Check the order screen to see which item.",
     "{factory}로 옮겨졌어요": "Moved to {factory}",
-    # ── 띠(#3 · #4 · #6 · #9 · #12 ~ #16 · #20 · #21) ──────────────────────
+    # 띠
     "{name}이 {part} 시작을 취소했어요": "{name} cancelled the {part} start",
     "{name}이 {part} 완료를 취소했어요 — 다시 봐 주세요": "{name} cancelled {part} done — please check it again",
     "도면이 바뀌었어요 — 완료한 도면을 다시 봐 주세요": "The drawing changed — check the drawing you finished again",
@@ -55,7 +55,7 @@ WORDS: dict[str, str | tuple[str, str]] = {
     "도면 수정이 취소됐어요 — 다시 작업하세요": "The drawing fix was cancelled — start working again",
     "오늘 나가는 주문 {n}건이 아직 안 끝났어요": ("{n} order shipping today is not finished yet",
                                          "{n} orders shipping today are not finished yet"),
-    # ── 화면 — 전체 화면 알람 · 띠(공용 긴급 창 조각의 글, 생산 현장 알람 + 영어 계정만) ──────────────
+    # 전체 화면 알람과 띠의 단추 · 안내
     "사이렌 소리 켜기·시험": "Siren on · test",
     "긴급 {n}건 중 1": "Urgent: 1 of {n}",
     "보낸 사람: {name}": "From: {name}",
@@ -63,7 +63,7 @@ WORDS: dict[str, str | tuple[str, str]] = {
     "상세 내용은 알림 패널을 확인하세요.": "See the alert list for details.",
     "확인 처리에 실패했습니다. 다시 눌러 주세요.": "Could not save OK. Tap again.",
     "확인 처리 중 오류가 났습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.": "Something went wrong. Check the internet and tap again.",
-    # 소리 안내(urgent-sound.js — 긴급 창 안 한 줄)
+    # 긴급 창 안의 소리 안내(urgent-sound.js)
     "소리 켜기·시험을 눌러 사이렌과 기기 음량을 확인해 주세요.": "Tap Siren on · test to check the siren and the device volume.",
     "사이렌 준비됨": "Siren ready", "탭 음소거와 기기 음량을 확인해 주세요.": "Check the tab mute and the device volume.",
     "시험 재생 완료": "Test sound done", "소리가 들리는지 확인해 주세요.": "Check that you can hear it.",

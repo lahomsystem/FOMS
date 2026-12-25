@@ -1,4 +1,4 @@
-"""materials.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""자재 이름이 겹치는지 보고, 마지막으로 고친 사람을 읽는다."""
 
 from __future__ import annotations
 
@@ -10,16 +10,13 @@ from sqlalchemy.orm import Session
 from models import ProductionMaterial, ProductionMaterialUse
 
 
-# --------------------------------------------------------------------------- #
-# 받는 값 검사(쿼리 0)
-# --------------------------------------------------------------------------- #
 def norm_name(name: Any) -> str:
-    """이름 겹침 비교 열쇠 — 띄어쓰기 · 대소문자를 없앤 글(색인 ``lower(regexp_replace(name, '\\s', '', 'g'))`` 와 같은 뜻)."""
+    """이름이 겹치는지 견줄 글 — 띄어쓰기와 대소문자를 없앤다. DB 색인(소문자로 바꾸고 공백을 뺀 이름)과 뜻이 같아야 한다."""
     return "".join(str(name or "").split()).lower()
 
 
 def _name_taken(db: Session, name: str, *, except_id: Optional[int] = None) -> Optional[ProductionMaterial]:
-    """켜진 줄 가운데 같은 이름(띄어쓰기 · 대소문자 무시)이 있으면 그 줄. 목록이 작아 파이썬에서 견준다."""
+    """켜진 자재 가운데 이름이 같은(띄어쓰기 · 대소문자 무시) 줄. 목록이 작아 파이썬에서 견준다."""
     key = norm_name(name)
     query = db.query(ProductionMaterial).filter(ProductionMaterial.active.is_(True))
     if except_id is not None:
@@ -28,7 +25,7 @@ def _name_taken(db: Session, name: str, *, except_id: Optional[int] = None) -> O
 
 
 def _last_writers(db: Session, pairs: list[tuple[Any, str]]) -> dict[tuple[str, str], Optional[str]]:
-    """이름 · 단위 묶음마다 가장 나중에 고친 줄의 적은 사람 이름. 묶음이 없으면 쿼리 0."""
+    """이름 · 단위마다 가장 나중에 고친 줄의 적은 사람 이름. 묶음이 없으면 쿼리하지 않는다."""
     wanted = {(str(name).strip().lower(), unit) for name, unit in pairs}
     if not wanted:
         return {}

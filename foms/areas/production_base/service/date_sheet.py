@@ -1,4 +1,4 @@
-"""date_sheet.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""생산 시트에 놓을 날짜별 제작 완료 단추를 만든다."""
 
 from __future__ import annotations
 
@@ -15,9 +15,9 @@ from foms.areas.production_base.service.part_access import can_revert_completed
 
 def date_sheet_view(sd: Any, marks: Iterable[Any], user: Any, *, stage_label: str,
                     groups: list[DateGroup]) -> Optional[dict[str, Any]]:
-    """``{'buttons': [{day, done, label, ready, why}]}`` — 나눔 주문이 아니면 None, 제작중이 아니면 단추 없는 dict.
+    """``{'buttons': [{day, done, label, ready, why}]}``. 날짜를 나눈 주문이 아니면 None, 제작 중이 아니면 단추가 없는 dict.
 
-    ``groups`` = 지방 상차일까지 본 묶음(:func:`~foms.services.production.date_groups.order_date_groups` — 날짜 완료 API 와 같은 판정).
+    ``groups`` 는 지방 상차일까지 살핀 묶음(:func:`~foms.areas.production_base.service.date_groups.order_date_groups`)이다.
     """
     if not groups:
         return None

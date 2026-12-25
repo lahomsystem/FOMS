@@ -1,4 +1,4 @@
-"""late_rule.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""주문이 늦었는지 빠듯한지 판정하고 그 까닭 글을 만든다."""
 
 from __future__ import annotations
 
@@ -21,19 +21,19 @@ from foms.services.common.business_calendar import business_days_between
 LATE = 'late'
 TIGHT = 'tight'
 
-#: 지금 자리 → (빠듯 W 상한, 늦음 W 상한). 표에 없는 자리(제작 완료 · 시공 단계 · 시공일 없음)는 색이 없다.
-#: 도면 · 컨펌 기다림(``'wait'``)은 표가 아니라 도면 마감으로 센다(:func:`production_late_level`).
+#: 지금 자리 → 남은 일하는 날 수의 (빠듯 상한, 늦음 상한). 표에 없는 자리(제작 완료 · 시공 단계 · 시공일 없음)는 색이 없다.
+#: 도면 · 컨펌 기다림(``'wait'``)은 이 표가 아니라 도면 마감으로 판정한다(:func:`production_late_level`).
 LATE_THRESHOLDS: dict[str, tuple[int, int]] = {
-    'ready': (4, 2),  # 제작 대기(회차 없음 · 재단 전)
+    'ready': (4, 2),  # 제작 대기
     'early': (3, 1),  # 재단 중
     'final': (2, 0),  # 조립 중 · 검수 중
 }
 
-#: 공정 열쇠 → 자리(보류는 멈춘 공정의 자리를 쓴다).
-_STEP_SPOT = {'cut': 'early', 'assemble': 'final', 'inspect': 'final'}  # 엣지는 보기만(2026-12-10) — 자리가 되지 않는다
+#: 공정 → 자리. 보류는 멈춘 공정의 자리를 쓴다.
+_STEP_SPOT = {'cut': 'early', 'assemble': 'final', 'inspect': 'final'}  # 엣지는 보기만 하는 공정이라 자리가 되지 않는다
 _WAIT_STAGES = ('도면 기다림', '컨펌 기다림')
 _DONE_STAGE = '제작 완료'
-_FINISHED_STAGE = PRODUCTION_FINISHED_STAGE  # 첫 화면 큰 글자 '검수 완료'(steps.py 한 곳)
+_FINISHED_STAGE = PRODUCTION_FINISHED_STAGE  # 첫 화면 큰 글 '검수 완료'
 
 
 def _first_undone(row: dict[str, Any]) -> dict[str, Any] | None:
@@ -42,15 +42,9 @@ def _first_undone(row: dict[str, Any]) -> dict[str, Any] | None:
 
 
 def late_spot(row: dict[str, Any], lang: str = KO) -> tuple[str | None, str]:
-    """(자리 열쇠 또는 None, '아직 …' 뒤에 붙는 글). 자리가 None 이면 색 표가 없는 자리다.
+    """(자리 열쇠, '아직 …' 뒤에 붙는 글). 예: ``('ready', '시작 전')`` · ``(None, '제작 완료 전')``.
 
-    Args:
-        row: 첫 화면 행(``home_stage`` · ``home_steps`` · ``hold_active`` · ``home_has_run``).
-        lang: 글 언어 — 영어는 "on hold at Cutting" 처럼 문장째(설계서 2026-12-03 §4-3). 자리 열쇠는 두 말이 같다.
-
-    Returns:
-        ``('ready', '시작 전')`` · ``('early', '엣지 단계')`` · ``(None, '제작 완료 전')`` 같은 쌍. 하는 중인 공정은 이름 뒤에 '단계'
-        ("아직 재단 단계" — 사장님 2026-12-02 답 199, 공정 이름만이면 "아직 재단"으로 끊긴 말), 시작 전 · 보류 · 제작 완료 전은 그대로.
+    자리가 None 이면 색이 없다. 하는 중인 공정은 "아직 재단"으로 말이 끊기지 않게 '재단 단계'로 쓴다. 자리 열쇠는 언어와 상관없이 같다.
     """
     stage = str(row.get('home_stage') or '')
     if stage in _WAIT_STAGES:
@@ -75,22 +69,10 @@ def late_spot(row: dict[str, Any], lang: str = KO) -> tuple[str | None, str]:
 
 
 def production_late_level(row: dict[str, Any], today: datetime.date, *, due: Any = None) -> str | None:
-    """늦음(``'late'``) · 빠듯(``'tight'``) · 없음(None). 쿼리 0.
+    """늦음(``'late'``) · 빠듯(``'tight'``) · 없음(None). 제작 완료 줄은 늘 None 이고, 기준 출고일이 지났으면 자리와 상관없이 늦음이다.
 
-    기준 출고일이 오늘보다 앞(지남)인데 제작 완료가 아니면 자리와 상관없이 늦음. 기다림은 도면 마감(늦음 = 지남 · 빠듯 = 오늘 ·
-    다음 영업일), 그 밖은 W(일하는 날)와 자리 표를 견준다.
-
-    기다림 줄의 기준 날은 ``due`` 가 아니라 행의 기준 출고일(``ship_dates.row_due`` — 띠 · 장 · 찾기 묶음 · 도면 마감과 같은 날,
-    설계서 2026-11-22-production-drawing-arrival-upgrade §4-6 "띠 · 장 제목 · 칸 · 알림이 한 날을 써야", 사장님 2026-11-25
-    "출고 일정 = 제작 일정").
-
-    Args:
-        row: 첫 화면 행. ``home_view`` 가 'done'(제작 완료)이면 늘 None.
-        today: KST 오늘(``get_today_kst()``).
-        due: 견줄 날. 없으면 행의 기준 출고일(``row_due``). 기다림 줄은 쓰지 않는다.
-
-    Returns:
-        ``'late'`` · ``'tight'`` · None.
+    도면 · 컨펌을 기다리는 줄은 ``due`` 를 쓰지 않고 행의 기준 출고일로 잡은 도면 마감을 본다. 띠 · 날짜 머리 · 알림이 모두 그 날을
+    쓰기 때문이다. 나머지는 남은 일하는 날 수를 자리 표와 견준다. ``due`` 가 없으면 행의 기준 출고일이다.
     """
     spot, where = late_spot(row)
     if spot == 'wait':
@@ -110,26 +92,25 @@ def production_late_level(row: dict[str, Any], today: datetime.date, *, due: Any
 
 
 def _wait_deadline(row: dict[str, Any]) -> datetime.date | None:
-    """기다림 줄의 도면 마감 — 행의 기준 출고일(§4-6)에서. 출고일이 없으면 None."""
+    """기다리는 줄의 도면 마감. 출고일이 없으면 None."""
     day = row_due(row)
     return drawing_deadline(day) if day is not None else None
 
 
 def _wait_level(row: dict[str, Any], today: datetime.date) -> str | None:
-    """기다림 줄 늦음 · 빠듯 = 도면 마감 상태(띠 · 장과 같은 판정 ``deadline_state``)."""
+    """기다리는 줄의 늦음 · 빠듯. 띠와 날짜 머리와 같은 ``deadline_state`` 로 판정한다."""
     deadline = _wait_deadline(row)
     if deadline is None:
         return None
     return {DEADLINE_LATE: LATE, DEADLINE_SOON: TIGHT}.get(deadline_state(deadline, today, all_in=False))
 
 
-#: 마우스 글의 지난 날 이름 — '시공일 3일 지남'(지금 글) · '상차일 3일 지남' · '희망일 3일 지남'.
+#: 마우스 글에 쓰는 지난 날의 이름.
 _DAY_NAME = {'시공': '시공일', '상차': '상차일', '희망일': '희망일'}
 
 
 def _rel_word(day: datetime.date, today: datetime.date, lang: str = KO) -> str:
-    """남은 날 말(달력 날) — '오늘' · '내일' · 'D-n' · 'n일 지남'. 시공일 글(:func:`_when_text`)과 희망일 글이 같이 쓴다.
-    영어는 문장 가운데 낱말이라 첫 글자를 작게("tomorrow" · "3 days ago" — 'D-3' 은 그대로, :func:`~lang.inner`)."""
+    """남은 날 말 — '오늘' · '내일' · 'D-n' · 'n일 지남'(달력 날). 영어는 문장 가운데에 들어가므로 첫 글자를 소문자로 쓴다."""
     delta = (day - today).days
     if delta == 0:
         return inner(t('오늘', lang), lang)
@@ -139,27 +120,21 @@ def _rel_word(day: datetime.date, today: datetime.date, lang: str = KO) -> str:
 
 
 def _when_text(day: datetime.date, today: datetime.date, word: str = '시공', lang: str = KO) -> str:
-    """까닭 한 줄의 '언제' — 오늘 시공 · 내일 시공 · 시공 D-n · 시공 n일 지남(달력 날). ``word`` = 놓인 날 이름
-    (``ship_dates.kind_word`` — 지방 주문은 '상차', 협력사 희망일 주문은 '희망일', 사장님 2026-11-25 "놓인 날의 이름으로").
-    영어는 늘 "install tomorrow" · "install D-3" 차례(표 열쇠 '{rel} {word}' · '{word} {rel}' 의 영어 값이 차례를 정한다)."""
+    """까닭 한 줄의 '언제' — '내일 시공' · '시공 D-3' · '시공 2일 지남'. ``word`` 는 줄이 놓인 날의 이름(시공 · 상차 · 희망일)이다.
+
+    영어의 낱말 차례는 영어 표의 값이 정한다.
+    """
     near = (day - today).days in (0, 1)
     slots = {'rel': _rel_word(day, today, lang), 'word': inner(t(word, lang), lang)}
     return t('{rel} {word}' if near else '{word} {rel}', lang, **slots)
 
 
 def production_late_view(row: dict[str, Any], today: datetime.date, *, due: Any = None, lang: str = KO) -> dict[str, Any]:
-    """PC 줄의 늦음 표 — ``{'level', 'line', 'tip'}``. 시공일이 없으면 모두 빈 값.
+    """PC 줄의 늦음 표 ``{'level', 'line', 'tip'}``. 견줄 날이 없으면 모두 빈 값이다.
 
-    ``line`` = 상태 칸 아래 한 줄(``늦음 — 내일 시공, 아직 시작 전`` · ``… 아직 재단 단계``), ``tip`` = 시공일 칸 마우스 글
-    (``시공까지 일하는 날 2일`` — 색 기준이 일하는 날임을 적는다, §8). 날 이름은 행이 놓인 날의 종류(``ship_kind`` — '상차' ·
-    '희망일' 이면 ``늦음 — 상차 D-2, …`` · ``상차까지 일하는 날 2일``, 사장님 2026-11-25). 희망일로 놓인 협력사 주문의 줄 날은 날짜 줄과
-    같은 날 글에 남은 날 말을 넣은 ``늦음 — 희망 내일 12/3, …`` · 지난 날은 날을 앞으로 ``늦음 — 희망 11/29, 3일 지남, …``
-    (``ship_dates.wish_text`` — 사장님 2026-12-02 답 200 · 답 219 "'내일' 되살리기" · 답 235 (가) "날을 앞으로", 마우스 글은 그대로).
-    도면 · 컨펌 기다림 줄은 도면 마감 대비만
-    (``늦음 — 도면 마감 2일 지남`` · ``빠듯 — 도면 마감 내일``) — 막힌 까닭은 ③ 칸 까닭 줄에 한 번만 쓴다
-    (사장님 "같은 말은 한 번", 설계서 2026-11-22-production-drawing-arrival-upgrade §7).
-    ``lang`` 영어면 ``line`` 을 영어 문장째로("Late — install tomorrow, on hold before start", 설계서 2026-12-03 §4-3). ``tip`` 은 PC
-    마우스 글이라 늘 한글이다(PC 는 다음 조각).
+    ``line`` 은 상태 칸 아래 한 줄("늦음 — 내일 시공, 아직 시작 전"), ``tip`` 은 시공일 칸의 마우스 글("시공까지 일하는 날 2일")이다.
+    날 이름은 줄이 놓인 날의 종류를 따른다. 도면 · 컨펌을 기다리는 줄은 도면 마감만 적는다. 막힌 까닭은 다른 칸에 이미 있다.
+    ``tip`` 은 언어와 상관없이 한글이다.
     """
     day = parse_day(due) if due is not None else row_due(row)
     if day is None:
@@ -175,7 +150,7 @@ def production_late_view(row: dict[str, Any], today: datetime.date, *, due: Any 
         if deadline is not None:
             line = (t('늦음 — 도면 마감 {n}일 지남', lang, n=(today - deadline).days) if level == LATE
                     else t('빠듯 — 도면 마감 {when}', lang, when=inner(soon_word(deadline, today, lang), lang)))
-        else:  # 희망일로 놓인 협력사 주문은 "희망 내일 12/3" · 지난 날은 "희망 11/29, 3일 지남"(날 = 날짜 줄과 같은 글, 답 200 · 남은 날 말 = 시공일 글과 같은 말, 답 219 · 235)
+        else:  # 희망일로 놓인 줄은 날짜 줄과 같은 글("희망 내일 12/3" · "희망 11/29, 3일 지남")
             when = (wish_text(row.get('ship_mark'), _rel_word(day, today, lang), lang, past=day < today)
                     or _when_text(day, today, word, lang))
             line = t('{level} — {when}, 아직 {where}', lang, level=t('늦음' if level == LATE else '빠듯', lang), when=when, where=where)
@@ -183,8 +158,6 @@ def production_late_view(row: dict[str, Any], today: datetime.date, *, due: Any 
 
 
 def late_of(row: dict[str, Any], today: datetime.date, lang: str = 'ko') -> dict[str, Any]:
-    """늦음 표 ``{level, line, tip}`` — 행의 기준 출고일(``row_due``)로(없으면 모두 빈 값). PC 줄 · 태블릿 · 폰 날짜 줄이 같은 값을 쓴다.
-    ``lang`` = ``line`` 의 언어(영어 계정 태블릿 날짜 줄 — ``lang_row``, 설계서 2026-12-03 §4-3). ``pc_view`` 에서 옮겨 왔다(거기서도 같은
-    이름 — 영어 줄 사본이 PC 줄 모듈을 거치지 않게)."""
+    """행의 기준 출고일로 만든 늦음 표. PC · 태블릿 · 폰 날짜 줄이 모두 이 값을 쓴다. ``lang`` 은 ``line`` 의 언어다."""
     day = row_due(row)
     return production_late_view(row, today, due=day, lang=lang) if day else {'level': None, 'line': '', 'tip': ''}

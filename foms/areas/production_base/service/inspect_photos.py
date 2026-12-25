@@ -1,4 +1,4 @@
-"""inspect_photos.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""제작 완료 사진을 도면과 이어 읽고, 누가 언제 올리고 지울 수 있는지 정한다."""
 
 from __future__ import annotations
 
@@ -34,7 +34,7 @@ _ORDER_IDENT = fix_ident(order_entry())
 
 
 def rows_by_order(db: Any, order_ids: Iterable[int]) -> dict[int, list[ProductionInspectPhoto]]:
-    """주문들의 살아 있는 사진(올린 차례) — 쿼리 한 번. 사진이 없는 주문은 칸이 없다."""
+    """주문들의 지우지 않은 사진(올린 차례). 사진이 없는 주문은 담지 않는다."""
     ids = sorted({int(i) for i in order_ids})
     out: dict[int, list[ProductionInspectPhoto]] = {}
     if not ids:
@@ -48,12 +48,12 @@ def rows_by_order(db: Any, order_ids: Iterable[int]) -> dict[int, list[Productio
 
 
 def current_entries(sd: Any) -> list[dict[str, Any]]:
-    """지금 확정 도면들 — 한 장도 없으면 주문 카드 한 장."""
+    """지금 확정 도면들. 도면이 없으면 주문 카드 하나."""
     return resolve_final_drawing_files(sd or {}) or [order_entry()]
 
 
 def rows_by_key(sd: Any, rows: Iterable[ProductionInspectPhoto]) -> dict[str, list[ProductionInspectPhoto]]:
-    """사진들을 지금 확정 도면 key 별로 나눈다(이어받은 도면까지 따라감). 쿼리 0."""
+    """사진을 지금 확정 도면 key 별로 나눈다. 도면이 바뀌었으면 이어받은 도면에 붙인다."""
     rows = list(rows)
     if not rows:
         return {}
@@ -63,7 +63,7 @@ def rows_by_key(sd: Any, rows: Iterable[ProductionInspectPhoto]) -> dict[str, li
     moved = successor_idents(sd)
     out: dict[str, list[ProductionInspectPhoto]] = {}
     for row in rows:
-        chain = follow_idents([row.drawing_ident], moved)  # 그 도면이 아직 있으면 그대로, 없으면 이어받은 도면
+        chain = follow_idents([row.drawing_ident], moved)  # 그 도면이 아직 있으면 그대로, 없으면 이어받은 도면을 따라간다
         key = next((keys[ident] for ident in chain if ident in keys), None)
         if key is not None:
             out.setdefault(key, []).append(row)
@@ -71,7 +71,7 @@ def rows_by_key(sd: Any, rows: Iterable[ProductionInspectPhoto]) -> dict[str, li
 
 
 def photo_view(row: ProductionInspectPhoto) -> dict[str, Any]:
-    """화면에 넘길 사진 한 장 — 원본 · 작은 그림 주소와 올린 사람 · 때."""
+    """화면에 넘길 사진 한 장 — 원본과 작은 그림 주소, 올린 사람과 때."""
     full = note_view_url(row.storage_key)
     return {"id": int(row.id), "url": full, "thumb": list_thumb_url(row.storage_key) or full,
             "mid": mid_thumb_url(row.storage_key) or full, "by": row.created_by_name or "", "at": note_at(row.created_at)}
@@ -83,10 +83,10 @@ def views_by_key(sd: Any, rows: Iterable[ProductionInspectPhoto]) -> dict[str, l
 
 
 def drawing_groups(sd: Any, rows: Iterable[ProductionInspectPhoto], hidden_keys: Iterable[str] = ()) -> list[dict[str, Any]]:
-    """시공기사 화면용 — 사진이 있는 도면만 도면 차례로 ``{key, label, photos, by, at}``(이름 · 때는 마지막 사진 것).
+    """사진이 있는 도면만 도면 차례로 ``{key, label, photos, by, at}``. 이름과 때는 마지막 사진의 것이다.
 
-    ``hidden_keys`` = 이 사람에게 가리는 도면(남이 맡은 도면) — 그 도면의 사진도 같이 가린다. ``label`` 은
-    ``도면 1/2``(번호는 가리기 전 차례 그대로)이고, 도면 없이 만든 주문은 ``도면 없음`` 이다.
+    ``hidden_keys`` 는 이 사람에게 가리는 도면이라 사진도 뺀다. ``label`` 의 번호는 가리기 전 차례를 따르고,
+    도면 없이 만든 주문은 ``도면 없음`` 이다.
     """
     found = views_by_key(sd, rows)
     if not found:
@@ -102,14 +102,14 @@ def drawing_groups(sd: Any, rows: Iterable[ProductionInspectPhoto], hidden_keys:
 
 
 def sheet_made(sd: Any, key: str, factory: int) -> bool:
-    """그 도면이 제작 완료까지 끝났는지 — 그 공장 완료, 또는 나눠 시공하는 주문에서 그 도면이 든 날짜의 완료."""
+    """그 도면이 제작 완료까지 끝났는지 — 그 공장이 완료했거나, 날짜를 나눈 주문에서 그 도면이 든 날을 완료했을 때."""
     if factory_made(sd, factory):
         return True
     return any(key in (done.get("keys") or ()) for done in date_done_map(sd).values() if done)
 
 
 def inspect_started(sd: Any, key: str, marks: Iterable[Any]) -> bool:
-    """그 도면 검수를 시작했는지(끝낸 것 · 공정 칸을 손으로 체크한 것 포함)."""
+    """그 도면 검수를 시작했는지. 끝낸 것과 공정 칸을 손으로 체크한 것도 시작한 것으로 본다."""
     marks = list(marks)
     if any(m.drawing_key == key and m.part == PART_INSPECT and m.state != MARK_STATE_NONE for m in marks):
         return True
@@ -122,28 +122,28 @@ def is_inspector(user: Any, factory: int) -> bool:
 
 
 def can_remove(user: Any, sd: Any, key: str, factory: int, *, in_production: bool) -> bool:
-    """사진을 지울 수 있는지 — 제작 완료 전엔 검수 담당 · 반장 · 관리자, 뒤에는 관리자만(사장님 2026-12-23)."""
+    """사진을 지울 수 있는지. 제작 완료 전에는 검수 담당 · 반장 · 관리자, 뒤에는 관리자만."""
     if is_part_admin(user):
         return True
     return in_production and not sheet_made(sd, key, factory) and is_inspector(user, factory)
 
 
 def can_add(user: Any, sd: Any, entry: dict[str, Any], marks: Iterable[Any], *, in_production: bool) -> bool:
-    """사진을 올릴 수 있는지 — 검수를 시작한 뒤부터 제작 완료 전까지, 검수 담당 · 반장 · 관리자."""
+    """사진을 올릴 수 있는지. 검수를 시작한 뒤부터 제작 완료 전까지, 검수 담당 · 반장 · 관리자만."""
     factory = sheet_factory(sd, entry)
     return (in_production and not sheet_made(sd, entry["key"], factory) and is_inspector(user, factory)
             and inspect_started(sd, entry["key"], marks))
 
 
 def find_row(db: Any, photo_id: int) -> Optional[ProductionInspectPhoto]:
-    """살아 있는 사진 한 장(지웠거나 없으면 None)."""
+    """지우지 않은 사진 한 장(없으면 None)."""
     return (db.query(ProductionInspectPhoto)
             .filter(ProductionInspectPhoto.id == photo_id, ProductionInspectPhoto.deleted_at.is_(None))
             .populate_existing().first())
 
 
 def find_upload(db: Any, order_id: int, user_id: int, token: str) -> Optional[ProductionInspectPhoto]:
-    """이 사람이 같은 올리기 번호로 이미 저장한 사진(답만 끊겨 다시 누른 때). 없으면 None."""
+    """이 사람이 같은 올리기 번호로 이미 저장한 사진. 응답이 끊겨 다시 누른 때 두 장이 되지 않게 한다."""
     if not token:
         return None
     return (db.query(ProductionInspectPhoto)

@@ -1,4 +1,4 @@
-"""도면 장과 제품을 잇는다."""
+"""도면이 어느 제품 것인지 묻고, 고른 답을 확인해 도면 줄에 적는다."""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ _WEEKDAY_KO = "월화수목금토일"
 
 
 def _day_text(day: str) -> str:
-    """``2026-12-28`` → ``12/28(월)``. 날짜로 못 읽으면 받은 글 그대로."""
+    """``YYYY-MM-DD`` 를 ``12/28(월)`` 꼴로 바꾼다. 날짜로 못 읽으면 받은 글 그대로."""
     try:
         d = datetime.date.fromisoformat(day)
     except ValueError:
@@ -32,12 +32,7 @@ def _key(entry: Any) -> str:
 
 
 def item_link_view(order: Any, sd: Any) -> Optional[dict[str, Any]]:
-    """전달 창이 읽는 값 — ``{items: [{ref, name, day}], files: {도면 key: [제품 참조]}}``. 묻지 않는 주문이면 None.
-
-    Args:
-        order: ``Order``(지방 여부 · 상차일만 읽는다).
-        sd: 주문 ``structured_data``(읽기만).
-    """
+    """전달 창이 읽는 값 ``{items: [{ref, name, day}], files: {도면 key: [제품 참조]}}``. 물을 것이 없는 주문이면 None."""
     by_day = split_day_items(order, sd)
     if not by_day:
         return None
@@ -52,15 +47,10 @@ def item_link_view(order: Any, sd: Any) -> Optional[dict[str, Any]]:
 
 def check_item_links(order: Any, sd: Any, raw: Any, *, new_files: Iterable[dict[str, Any]],
                      updated_files: Iterable[Any]) -> tuple[Optional[tuple[dict[str, Any], int]], dict[str, list[str]]]:
-    """받은 고름을 확인한다(첫 DB 쓰기 앞).
+    """받은 고름을 쓰기 전에 확인하고 ``(거절 또는 None, {도면 key: [제품 참조]})`` 를 준다.
 
-    Args:
-        raw: 요청의 ``item_links`` — ``{도면 key: [제품 참조]}``. dict 가 아니면 묻지 않는 길(태블릿 시트 보내기 등)이라 그대로 지나간다.
-        new_files: 이번에 보내는 파일(직접 올린 파일은 꼭 골라야 한다).
-        updated_files: 전달 뒤 도면 목록 — 여기 없는 key 의 고름은 버린다.
-
-    Returns:
-        (거절 또는 None, 적을 고름 ``{key: [제품 참조]}``).
+    ``raw`` 가 dict 가 아니면 묻지 않는 길(태블릿 시트 보내기 등)이라 지나간다. 직접 올린 파일은 꼭 골라야 하고,
+    ``updated_files`` 에 없는 key 의 고름은 버린다.
     """
     view = item_link_view(order, sd) if isinstance(raw, dict) else None
     if view is None:
@@ -83,7 +73,7 @@ def check_item_links(order: Any, sd: Any, raw: Any, *, new_files: Iterable[dict[
 
 
 def write_item_links(sd: dict[str, Any], links: dict[str, list[str]]) -> None:
-    """고른 제품을 도면 줄의 ``item_uids`` 에 적는다. 줄은 새 dict 로 바꾼다(전달 이력의 옛 목록과 같은 dict 를 나눠 쓴다)."""
+    """고른 제품을 도면 줄의 ``item_uids`` 에 적는다. 전달 이력의 옛 목록이 같은 dict 를 함께 쓰므로 새 dict 로 바꿔 끼운다."""
     if links:
         sd["drawing_current_files"] = [
             {**f, "item_uids": list(links[_key(f)])} if _key(f) in links else f

@@ -1,4 +1,4 @@
-"""floor_alarm.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""생산 쓰기가 남긴 일을 모아 두었다가, 커밋한 뒤 현장 알람으로 만들어 보낸다."""
 
 from __future__ import annotations
 
@@ -35,21 +35,17 @@ POCKET = "floor_alarm"
 
 
 def enabled() -> bool:
-    """알람 스위치가 켜졌는지 — 읽는 곳은 여기 하나(환경 변수 ``FOMS_PRODUCTION_FLOOR_ALARM``, 없거나 ``off`` = 꺼짐).
-
-    Returns:
-        켜졌으면 True.
-    """
+    """현장 알람 스위치(환경 변수 ``FOMS_PRODUCTION_FLOOR_ALARM``)가 켜졌는지. 없거나 ``off`` 면 꺼짐이다."""
     return env_bool(SWITCH_ENV, False)
 
 
 def _clock() -> tuple[Any, Any]:
-    """(지금 UTC naive, 오늘 KST) — 시험은 이 함수를 바꿔 시각을 넣는다."""
+    """(지금 UTC naive, 한국 오늘). 시험이 이 함수를 바꿔 시각을 넣는다."""
     return now_utc_naive(), get_today_kst()
 
 
 def _who(actor: Any) -> tuple[Optional[int], str]:
-    """누른 사람 → (id, 이름). 사용자 객체 · ``{'id', 'name'}`` · None 을 받는다."""
+    """누른 사람의 (id, 이름). 사용자 객체 · ``{'id', 'name'}`` · None 을 받는다."""
     if isinstance(actor, dict):
         uid, name = actor.get("id", actor.get("user_id")), actor.get("name")
     else:
@@ -60,23 +56,22 @@ def _who(actor: Any) -> tuple[Optional[int], str]:
 def _put(db: Any, kind: str, order_id: Any, actor: Any, material: dict[str, Any]) -> None:
     uid, name = _who(actor)
     entry = {"kind": kind, "order_id": int(order_id), "by": uid, "by_name": name, "m": material}
-    if actor is not None and not isinstance(actor, dict) and hasattr(actor, "team"):  # 이미 읽은 사용자 행 — 글 · 공장 판정에 쓴다(쿼리 0)
+    if actor is not None and not isinstance(actor, dict) and hasattr(actor, "team"):  # 이미 읽은 사용자 행을 글과 공장 판정에 쓴다
         entry.update(by_team=getattr(actor, "team", None), by_factory=rules.actor_factory(actor))
     db.info.setdefault(POCKET, []).append(entry)
 
 
 def _ids(people: Any, *, done: Optional[bool] = None) -> list[int]:
-    """사람 목록(``[{user_id, name, done}]``)의 번호 — ``done`` 을 주면 그 몫 상태인 사람만."""
+    """사람 목록(``[{user_id, name, done}]``)의 번호. ``done`` 을 주면 자기 몫이 그 상태인 사람만 고른다."""
     return [h["user_id"] for h in people or []
             if isinstance(h, dict) and isinstance(h.get("user_id"), int) and (done is None or bool(h.get("done")) == done)]
 
 
 def mark_events(actor_id: Any, action: str, data: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:
-    """표시 쓰기 결과 → 사건들(순수 — 약속 1 ``gave`` · 약속 2 ``holders_before`` 를 읽는다).
+    """표시 쓰기 결과에서 알릴 일 ``[(kind, 재료)]`` 을 뽑는다. 누른 사람 본인은 뺀다.
 
-    Returns:
-        ``[(kind, 재료)]`` — ``given``(받은 사람) · ``taken``(원래 담당) · ``start_cancelled``(남이 뺀 사람) · ``done_cancelled``
-        (남이 완료를 취소한 사람). 누른 사람 본인은 여기서 뺀다.
+    ``given`` 은 새로 맡은 사람, ``taken`` 은 원래 담당, ``start_cancelled`` · ``done_cancelled`` 는 남이 시작이나 완료를 취소한 사람에게
+    간다.
     """
     out: list[tuple[str, dict[str, Any]]] = []
     gave = data.get("gave") if isinstance(data.get("gave"), dict) else None
@@ -99,16 +94,7 @@ def mark_events(actor_id: Any, action: str, data: dict[str, Any]) -> list[tuple[
 
 
 def note_mark(db: Any, actor: Any, req: Any, data: Any) -> None:
-    """표시 쓰기 전용 — ``mark_one`` 결과를 받은 바로 뒤, **커밋 전**에 부른다.
-
-    세션 주머니에 적기만 한다(쿼리 0 · 예외 없음). 약속 1(``gave``) · 2(``holders_before``)를 읽는다.
-
-    Args:
-        db: 그 요청의 DB 세션.
-        actor: 누른 사람.
-        req: 표시 쓰기 요청.
-        data: ``mark_one`` 결과.
-    """
+    """도면 표시를 쓴 결과에서 알릴 일을 세션에 적어 둔다. **커밋 전**에 부르고, 예외를 내지 않는다."""
     try:
         if not enabled() or not isinstance(data, dict) or not data.get("changed"):
             return
@@ -117,29 +103,24 @@ def note_mark(db: Any, actor: Any, req: Any, data: Any) -> None:
         order_id = gave.get("order_id") or getattr(req, "order_id", None)
         for kind, material in mark_events(_who(actor)[0], str(getattr(req, "action", "") or ""), data):
             _put(db, kind, order_id, gave.get("by") or actor, {**where, **material})
-    except Exception:  # noqa: BLE001 - 알람 적기가 표시 쓰기를 깨면 안 된다(기록만)
+    except Exception:  # noqa: BLE001 — 알람을 적다 실패해도 표시 쓰기는 살린다
         logger.warning("[floor-alarm] note_mark failed", exc_info=True)
 
 
 def note(db: Any, kind: str, order_id: Any, actor: Any, **material: Any) -> None:
-    """그 밖 쓰기 자리 — **커밋 전**에 부른다. 세션 주머니에 적기만 한다(쿼리 0 · 예외 없음).
+    """그 밖의 쓰기에서 알릴 일을 세션에 적어 둔다. **커밋 전**에 부르고, 예외를 내지 않는다.
 
-    Args:
-        db: 그 요청의 DB 세션.
-        kind: 알람 종류(약속 4 — ``hold`` · ``defect`` · ``rework`` · ``drawing_replaced`` …).
-        order_id: 주문 id.
-        actor: 한 사람(사용자 객체 또는 ``{'id', 'name'}``).
-        **material: 종류마다의 재료(약속 4 — ``reason`` · ``drawing_keys`` · ``detail`` …).
+    ``kind`` 는 알람 종류(``hold`` · ``defect`` · ``rework`` · ``drawing_replaced`` …), ``material`` 은 종류마다 쓰는 재료다.
     """
     try:
         if enabled() and kind in floor_alarm_rules.KINDS:
             _put(db, kind, order_id, actor, material)
-    except Exception:  # noqa: BLE001 - 알람 적기가 본 쓰기를 깨면 안 된다(기록만)
+    except Exception:  # noqa: BLE001 — 알람을 적다 실패해도 본 쓰기는 살린다
         logger.warning("[floor-alarm] note failed kind=%s", kind, exc_info=True)
 
 
 def replaced_material(old_files: Any, new_files: Any, fix_result: Any = None) -> dict[str, Any]:
-    """도면 바로 반영 재료 — 새 목록에서 빠진 옛 key 와 그 번호(옛 자리), 이번에 닫힌 공장 수정 요청 번호(순수)."""
+    """도면을 바로 바꿨을 때의 재료 — 빠진 옛 도면 key 와 번호, 이번에 닫힌 수정 요청 번호."""
     kept = {str((f or {}).get("key") or "") for f in new_files or [] if isinstance(f, dict)}
     numbers = {str(f.get("key")): no for no, f in enumerate(old_files or [], 1)
                if isinstance(f, dict) and f.get("key") and str(f.get("key")) not in kept}
@@ -148,7 +129,7 @@ def replaced_material(old_files: Any, new_files: Any, fix_result: Any = None) ->
 
 
 def payload(notification: Any) -> dict[str, Any]:
-    """실시간 값 · 다시 받기 한 줄(약속 6 · 7) — 긴급은 지금 긴급 값과 같은 칸, 띠는 ``floor_notice``."""
+    """알람 한 건을 화면으로 보낼 값. 전체 화면 알람은 긴급 알림과 같은 칸을 쓰고, 띠는 ``floor_notice`` 를 단다."""
     urgent = bool(notification.is_urgent)
     out = {"urgent": urgent, "notification_id": int(notification.id), "notification_type": notification.notification_type,
            "title": notification.title or "", "message": notification.message or "",
@@ -158,22 +139,22 @@ def payload(notification: Any) -> dict[str, Any]:
 
 
 class Outbox:
-    """커밋 뒤 보낼 것 — 알람 값(새 줄인지) · 닫은 알람 번호."""
+    """커밋 뒤에 보낼 알람과 닫은 알람 번호."""
 
     def __init__(self) -> None:
         self.sent: list[tuple[int, dict[str, Any], bool]] = []
-        #: 폰 알림을 걸지 않는 알람 번호(공장 전체로 넓혀서 받는 사람 — 설계서 2026-12-10).
+        #: 폰 알림을 걸지 않는 알람 번호. 공장 전체로 넓혀서 받는 사람의 것이다.
         self.quiet: set[int] = set()
         self.closed: dict[int, list[int]] = {}
 
 
 def save(db: Any, reads: rules.Reads, plan: floor_alarm_reads.Plan, out: Outbox, *, order_id: Any = None, actor_id: Any = None,
          actor_name: str = "") -> None:
-    """알람 줄(알림 · 받는 사람 상태 · 이벤트)을 세션에 만든다 — 커밋은 부르는 쪽. 합칠 수 있으면 앞 줄의 글만 고친다.
+    """알람 줄(알림 · 받는 사람 상태 · 이벤트)을 세션에 만든다. 커밋은 부르는 쪽이 한다.
 
-    관리자가 '공장 작업 멈춤 알람' · '공장 작업 안내 띠' 줄을 꺼 둔 사람 몫은 만들지 않는다(choice_catalog — 설계서 2026-12-18 §6-2).
+    짧은 사이에 같은 알람이 또 나면 새로 만들지 않고 앞 줄의 글만 고친다. 알림 설정에서 그 종류를 꺼 둔 사람 몫은 만들지 않는다.
     """
-    # 받는 사람 행은 받는 사람 문을 볼 때 이미 읽어 둔 것을 쓴다(읽기 0번 더).
+    # 받는 사람을 거를 때 이미 읽어 둔 행을 쓴다
     people = reads.users({alarm.user_id for alarm in plan.alarms}) if plan.alarms else {}
     for alarm in plan.alarms:
         if item_key_for_type(alarm.ntype) in read_off(people.get(int(alarm.user_id))):
@@ -210,35 +191,32 @@ def save(db: Any, reads: rules.Reads, plan: floor_alarm_reads.Plan, out: Outbox,
 
 
 def deliver(db: Any, out: Outbox) -> None:
-    """커밋 뒤 — 종 숫자 캐시 비우기 · 개인 방 실시간 · 긴급 새 줄의 폰 알림. 한 건이 실패해도 나머지는 보낸다."""
+    """커밋한 뒤 종 숫자 캐시를 비우고, 실시간과 폰 알림을 보낸다. 한 건이 실패해도 나머지는 보낸다."""
     people = sorted({uid for uid, _body, _new in out.sent} | set(out.closed))
     steps: list[Callable[[], Any]] = []
     if people:
         steps.append(lambda: invalidate_badge_cache_for_user_ids(people))
-    # 닫기 먼저 — 보류 풀기처럼 멈춤 창을 닫으며 띠를 보낼 때, 화면이 멈춤 소리를 먼저 그쳐야 띠 소리가 난다(띠 소리는 다른 소리가
-    # 울리는 중이면 건너뛴다 — urgent-sound.js play). 11-28 실측: 띠 먼저 보내면 안 누른 멈춤 창 뒤 띠 소리 0회.
+    # 닫기를 먼저 보낸다. 멈춤 소리가 울리는 동안 온 띠는 화면(urgent-sound.js)이 소리를 건너뛰므로,
+    # 보류 풀기처럼 멈춤을 닫으며 띠를 보낼 때 띠를 먼저 보내면 띠 소리가 나지 않는다.
     for uid, ids in out.closed.items():
         steps.append(lambda uid=uid, ids=ids: emit_erp_notification_to_users(
             [uid], {"urgent": False, "floor_closed": True, "notification_ids": ids}))
     for uid, body, new in out.sent:
         steps.append(lambda uid=uid, body=body: emit_erp_notification_to_users([uid], body))
-        # 띠는 폰 알림을 걸지 않는다(§4-1). 공장 전체로 넓혀서 받는 사람도 태블릿 화면에서만 울린다(2026-12-10).
+        # 띠에는 폰 알림을 걸지 않는다. 공장 전체로 넓혀서 받는 사람도 태블릿 화면에서만 울린다.
         if new and body["urgent"] and body["notification_id"] not in out.quiet:
             steps.append(lambda body=body: enqueue_push_for_notification(body["notification_id"], db=db))
     for step in steps:
         try:
             step()
-        except Exception:  # noqa: BLE001 — 배달 실패는 기록만(줄은 남아 다시 받기가 살린다)
+        except Exception:  # noqa: BLE001 — 한 건을 못 보내도 나머지는 보낸다. 줄은 남아 화면이 다시 받아 간다
             logger.warning("[floor-alarm] delivery step failed", exc_info=True)
 
 
 def flush(db: Any) -> None:
-    """**커밋 바로 뒤**에 부른다 — 적어 둔 것을 알람 줄로 만들어 보내고 주머니를 비운다(자기 커밋 · 예외 없음).
+    """적어 둔 일을 알람 줄로 만들어 보내고 비운다. **커밋 바로 뒤**에 부르고, 되감은 길에서는 부르지 않는다.
 
-    되감은 길에서는 부르지 않는다.
-
-    Args:
-        db: 그 요청의 DB 세션.
+    알람은 따로 커밋하고, 예외를 내지 않는다.
     """
     try:
         notes = db.info.pop(POCKET, None)
@@ -246,18 +224,18 @@ def flush(db: Any) -> None:
             return
         now, today = _clock()
         reads, out = rules.Reads(db, now, today), Outbox()
-        reads.users({uid for n in notes for uid in (n.get("m") or {}).get("to") or []})  # 사람 지정 받는 사람을 한 번에
+        reads.users({uid for n in notes for uid in (n.get("m") or {}).get("to") or []})  # 받는 사람을 한 번에 읽는다
         for item in notes:
             save(db, reads, floor_alarm_rules.plan(reads, item), out, order_id=item["order_id"], actor_id=item.get("by"),
                  actor_name=item.get("by_name") or "")
         if not out.sent and not out.closed:
             return
         db.commit()
-    except Exception:  # noqa: BLE001 - 본 쓰기는 이미 커밋됐다. 알람 실패는 되감고 기록만
+    except Exception:  # noqa: BLE001 — 본 쓰기는 이미 커밋됐으니 알람만 되감고 기록한다
         logger.exception("[floor-alarm] flush failed")
         try:
             db.rollback()
-        except Exception:  # noqa: BLE001
+        except Exception:  # noqa: BLE001 — 되감기까지 실패해도 본 쓰기의 응답은 나가야 한다
             logger.warning("[floor-alarm] rollback after failed flush also failed", exc_info=True)
         return
     deliver(db, out)
@@ -265,5 +243,5 @@ def flush(db: Any) -> None:
 
 @event.listens_for(Session, "after_rollback")
 def _drop_pocket_on_rollback(session: Any) -> None:
-    """진짜 되감기가 일어나면 적어 둔 것을 버린다(되감긴 쓰기의 알람이 다음 ``flush`` 에 실려 나가지 않게)."""
+    """되감기가 일어나면 적어 둔 것을 버린다. 되감긴 쓰기의 알람이 다음 ``flush`` 에 섞여 나가지 않게 한다."""
     session.info.pop(POCKET, None)

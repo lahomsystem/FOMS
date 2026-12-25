@@ -1,4 +1,4 @@
-"""factory_item_chips.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""첫 화면 줄의 제품마다 어느 공장에서 만드는지 알리는 칩 값을 만든다."""
 
 from __future__ import annotations
 
@@ -16,19 +16,14 @@ from foms.services.orders.drawing_confirm_partial import (
 from foms.services.orders.drawing_factory import current_factories
 from foms.services.orders.item_no_drawing import is_no_drawing
 
-#: 칩을 다는 줄 종류 — 만들 것 · 제작 완료(도면 · 컨펌 기다림 줄은 확정 도면이 없다).
+#: 칩을 다는 줄 종류. 도면이나 컨펌을 기다리는 줄은 확정 도면이 없어 뺀다.
 _CHIP_VIEWS = ("prod", "done")
 
 
 def item_factory_chips(sd: Any, refs: set[str] | None = None) -> list[dict[str, Any]] | None:
-    """제품마다 공장 글(``"1공장"``) 목록 — 칩을 달 것이 없으면 None.
+    """제품마다 ``{name, labels}``(``labels`` 는 "1공장" 같은 글). 확정 도면이나 이름 있는 제품이 없으면 None.
 
-    Args:
-        sd: 주문 ``structured_data``.
-        refs: 날짜 나눔 줄이면 그 날 제품 열쇠(``item_ref``) — 그 제품만 싣는다(품목 칸 글이 그 날 제품만인 것과 같게).
-
-    Returns:
-        ``[{name, labels}]``(품목 칸 글과 같은 순서) 또는 None(확정 도면 없음 · 이름 있는 제품 없음).
+    ``refs`` 가 있으면 그날 제품만 싣는다. 품목 칸 글도 그날 제품만 보이기 때문이다.
     """
     sd = sd if isinstance(sd, dict) else {}
     raw = sd.get("items") if isinstance(sd.get("items"), list) else []
@@ -51,11 +46,7 @@ def item_factory_chips(sd: Any, refs: set[str] | None = None) -> list[dict[str, 
 
 
 def attach_item_factory_chips(rows: Iterable[dict[str, Any]]) -> None:
-    """만들 것 · 제작 완료 행에 ``fac_items`` 를 단다(PC 에서 2공장 그림이 켜졌을 때만 부른다).
-
-    Args:
-        rows: 첫 화면 행(``home_view`` · ``structured_data`` 가 있다).
-    """
+    """만들 것 · 제작 완료 행에 ``fac_items`` 를 단다. PC 에서 2공장 화면이 켜졌을 때만 부른다."""
     for row in rows:
         if row.get("home_view") not in _CHIP_VIEWS:
             continue

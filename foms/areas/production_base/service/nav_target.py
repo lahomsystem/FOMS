@@ -1,4 +1,4 @@
-"""nav_target.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""생산 알림과 주문 링크가 여는 화면 주소를 만든다."""
 
 from __future__ import annotations
 
@@ -11,35 +11,35 @@ from foms.services import datetime_kst
 
 PRODUCTION_HOME_ENDPOINT = "erp_production_page.erp_production_home"
 
-#: 첫 화면이 읽는 주문 고르기 인자(§9-10).
+#: 생산 첫 화면에서 주문을 고르는 주소 인자.
 HOME_ORDER_PARAM = "order"
 
-#: 생산 변경 알림(``PRODUCTION_ORDER_CHANGED``) 폰 알림이 여는 곳 — 첫 화면 '바뀐 것' 탭(§9-6).
+#: 생산 변경 알림(``PRODUCTION_ORDER_CHANGED``)이 여는 곳 — '바뀐 것' 탭.
 PRODUCTION_CHANGES_HREF = f"{PRODUCTION_HOME_PATH}?tab=changes"
 
-#: 생산 불량 알림(``PRODUCTION_DEFECT_ALERT``) 폰 알림 · 종 목록이 여는 곳 — 첫 화면 '불량' 탭(설계서 2026-12-01 불량 모아 보기 §5-3).
-#: 탭 이름은 ``defect_board.DEFECTS_TAB`` 과 같은 글(시험이 맞춰 본다 — 이 모듈은 가벼운 import 만 둔다).
+#: 생산 불량 알림(``PRODUCTION_DEFECT_ALERT``)이 여는 곳 — '불량' 탭.
+#: ``defect_board.DEFECTS_TAB`` 과 같아야 한다. 이 모듈을 가볍게 두려고 import 하지 않고 시험이 맞춰 본다.
 PRODUCTION_DEFECTS_HREF = f"{PRODUCTION_HOME_PATH}?tab=defects"
 
-#: 주문 하나의 생산 작업 시트(``erp_production_page.erp_production_sheet_page``) — 탭 기간을 넘긴 불량 알림이 연다.
+#: 주문 하나의 작업 시트. '불량' 탭 기간을 넘긴 불량 알림이 연다.
 PRODUCTION_SHEET_PATH = "/erp/production/sheet"
 
 
 def production_order_link(order_id: int, user: Any = None) -> tuple[str, dict[str, int]]:
-    """주문 하나를 생산 화면에서 여는 ``(endpoint, url_for 인자)`` — 첫 화면 ``order=``."""
+    """주문 하나를 생산 화면에서 여는 ``(endpoint, url_for 인자)``."""
     return PRODUCTION_HOME_ENDPOINT, {HOME_ORDER_PARAM: int(order_id)}
 
 
 def production_order_href(order_id: int, user: Any = None) -> str:
-    """:func:`production_order_link` 의 주소 글(``url_for`` 없이 — 요청 밖에서도 같은 글)."""
+    """:func:`production_order_link` 와 같은 곳의 주소 글. ``url_for`` 를 쓰지 않아 요청 밖에서도 된다."""
     return f"{PRODUCTION_HOME_PATH}?{HOME_ORDER_PARAM}={int(order_id)}"
 
 
 def production_defect_href(order_id: Any = None, reported_at: Any = None) -> str:
-    """불량 알림이 여는 곳 — '불량' 탭에서 그 주문 줄을 짚는다(``&order=<id>``). 번호가 없으면 탭만.
+    """불량 알림이 여는 곳 — '불량' 탭의 그 주문 줄. 주문 번호가 없으면 탭만 연다.
 
-    '불량' 탭은 최근 14일(``defect_board.WINDOW_DAYS``)만 보인다. 알린 때(``reported_at`` = 알림 만든 시각, UTC naive)가 그보다
-    오래면 탭에 그 줄이 없어 "최근 14일 동안 알린 불량이 없어요"만 뜬다(12-18 판정) — 그때는 그 주문 작업 시트를 연다.
+    알린 때(``reported_at``, UTC naive)가 탭이 보여 주는 기간(``defect_board.WINDOW_DAYS``)보다 오래면 탭에 그 줄이 없으므로 작업
+    시트를 연다.
     """
     try:
         oid = int(order_id or 0)
@@ -53,7 +53,7 @@ def production_defect_href(order_id: Any = None, reported_at: Any = None) -> str
 
 
 def _before_defect_window(reported_at: Any) -> bool:
-    """알린 때가 '불량' 탭 기간(한국 시각 오늘 0시에서 13일 전 0시)보다 앞인가 — 탭 목록과 같은 잣대."""
+    """알린 때가 '불량' 탭 기간보다 앞인지. 탭 목록과 같은 기준(한국 시각 0시)으로 센다."""
     if not isinstance(reported_at, datetime.datetime):
         return False
     first_day = datetime_kst.get_today_kst() - datetime.timedelta(days=WINDOW_DAYS - 1)

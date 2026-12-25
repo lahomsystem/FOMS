@@ -1,4 +1,4 @@
-"""part_mark_write.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""도면 카드 누름 하나를 주문을 잠근 채 판정하고 표시 · 이벤트 · 공정 칸 · 감사를 한 트랜잭션에 쓴다."""
 
 from __future__ import annotations
 
@@ -125,10 +125,10 @@ from models import (
 
 PART_MARK_EVENT = "PRODUCTION_PART_MARKED"
 
-#: 공정 칸 동기화의 정책 id — 지금 공정 API(``POST …/production/steps``)와 같다(설계서 §15.5).
+#: 공정 칸을 카드에 맞춰 바꿀 때의 정책 id. 손으로 체크하는 공정 API 와 같다.
 STEP_SYNC_POLICY_ID = "PRODUCTION_STEP_CHECK"
 
-#: 첫 카드로 제작이 시작되는 누름(§4-8 — 작업 시작 · 기본 · 담당 바꾸기 · 일괄 기본 + 같이 작업 · PC [완료 처리], multi-holder §5).
+#: 아직 시작 안 한 주문에서 누르면 제작이 시작되는 누름.
 STARTING_ACTIONS: tuple[str, ...] = (ACTION_TAKE, ACTION_BASIC, ACTION_TAKEOVER, ACTION_JOIN, ACTION_CHECK)
 NOT_CURRENT_MESSAGE = "도면이 바뀌었어요. [다시 받기]를 눌러 주세요."
 NOT_IN_PRODUCTION_MESSAGE = "생산 단계 주문이 아니에요. [다시 받기]를 눌러 주세요."
@@ -136,7 +136,7 @@ NOT_FOUND_MESSAGE = "주문을 찾을 수 없어요."
 
 
 class MarkRefusal(Exception):
-    """요청을 거절하는 까닭(상태 · 코드 · 글 · 자료) — API 가 응답으로 바꾼다."""
+    """요청을 거절하는 까닭(상태 · 코드 · 글 · 자료). API 가 응답으로 바꾼다."""
 
     def __init__(self, status: int, code: str, message: str, extra: Optional[dict[str, Any]] = None) -> None:
         super().__init__(message)
@@ -144,14 +144,13 @@ class MarkRefusal(Exception):
 
     @classmethod
     def from_gate(cls, gate: Gate, extra: Optional[dict[str, Any]] = None) -> "MarkRefusal":
-        """막는 까닭(:class:`Gate`) → 거절."""
+        """막는 까닭(:class:`Gate`)을 거절로 바꾼다."""
         return cls(gate.status, gate.code, gate.message, {**gate.extra, **(extra or {})})
 
 
 @dataclass(frozen=True)
 class MarkRequest:
-    """한 장 누름 — 주문 · 장 · 파트 · 누름 · 본 상태 · 본 담당(안 보냈으면 :data:`SEEN_BY_UNSET`) · 본 내 몫 · 대상(자리를 내주는
-    사람) · 받는 사람(``to_uid`` — 담당 바꾸기만, 없으면 누른 사람 · 2026-11-28)."""
+    """도면 한 장의 누름. 화면이 본 상태 · 담당 · 내 몫과, 대상(자리를 내주는 사람), 받는 사람(없으면 누른 사람)을 담는다."""
 
     order_id: int
     key: str
@@ -166,7 +165,7 @@ class MarkRequest:
 
 @dataclass(frozen=True)
 class MarkWrite:
-    """쓸 표시 한 장 — 새 칸 값 · 이벤트 한 줄 · 바뀌기 전 모습(``row_id`` 가 없으면 새 줄)."""
+    """쓸 표시 하나. 새 칸 값 · 이벤트 · 바뀌기 전 모습을 가지며 ``row_id`` 가 없으면 새 줄이다."""
 
     row_id: Optional[int]
     values: dict[str, Any]
@@ -175,12 +174,12 @@ class MarkWrite:
 
     @property
     def view(self) -> Any:
-        """응답 자료용 줄 모습(``mark_payload`` 가 읽는다)."""
+        """``mark_payload`` 가 읽을 수 있는 줄 모습."""
         return SimpleNamespace(**self.values)
 
 
 def check_order(order: Optional[Order]) -> Order:
-    """잠근 주문이 살아 있는 ERP 주문이고 생산 단계인지(아니면 404 · 409)."""
+    """잠근 주문이 살아 있는 ERP 주문이고 생산 단계인지 본다(아니면 404 · 409)."""
     if order is None or order.status == "DELETED" or order.deleted_at is not None or not order.is_erp_order:
         raise MarkRefusal(404, "NOT_FOUND", NOT_FOUND_MESSAGE)
     if read_main_stage(order) != "PRODUCTION":
@@ -189,8 +188,11 @@ def check_order(order: Optional[Order]) -> Order:
 
 
 def current_entry(order: Order, key: str, *, order_card: bool = True) -> dict[str, Any]:
-    """지금 확정 도면 안의 그 장(없으면 409 — 교체된 옛 key 거나 빠진 장). 확정 도면이 **0장**인 주문(생산 단계는 ``check_order`` 가 이미
-    봤다)은 주문 카드 key ``@order`` 를 가짜 항목으로 받는다(``order_card`` 거짓 = 일괄 기본 — 받지 않는다). 1장 이상이면 ``@order`` 도 409."""
+    """지금 확정 도면에서 누른 도면을 찾는다. 교체된 옛 도면이거나 빠졌으면 409 다.
+
+    확정 도면이 없는 주문은 주문 카드 ``@order`` 를 도면 한 장처럼 받는다(``order_card`` 가 거짓이면 받지 않는다). 도면이 한 장이라도
+    있으면 ``@order`` 도 409 다.
+    """
     files = resolve_final_drawing_files(order.structured_data)
     entry = next((e for e in files if e["key"] == key), None)
     if entry is None and order_card and not files and is_order_key(key):
@@ -203,8 +205,10 @@ def current_entry(order: Order, key: str, *, order_card: bool = True) -> dict[st
 def plan_write(order: Order, entry: dict[str, Any], row: Optional[ProductionPartMark], *, part: str, target: str,
                user: Any, action: str, override: bool, decision: Optional[MarkDecision] = None,
                now: Optional[datetime.datetime] = None) -> MarkWrite:
-    """표시 한 장의 새 값과 이벤트 ``PRODUCTION_PART_MARKED`` 를 만든다(쓰지는 않는다). ``decision`` = 판정의 새 목록 · 대상
-    (없으면 풀어 쓰기 · 일괄 기본 — :func:`~foms.services.production.part_mark_rules.default_crew`)."""
+    """표시 하나의 새 값과 이벤트 ``PRODUCTION_PART_MARKED`` 를 만든다. 쓰지는 않는다.
+
+    ``decision`` 이 없으면 ``part_mark_rules.default_crew`` 로 사람 목록을 만든다.
+    """
     now = now or now_utc_naive()
     before = MarkSnapshot.from_row(row)
     values = next_mark_values(row, order_id=int(order.id), drawing_key=entry["key"], part=part,
@@ -217,9 +221,9 @@ def plan_write(order: Order, entry: dict[str, Any], row: Optional[ProductionPart
 
 
 def flush_writes(db: Any, writes: list[MarkWrite]) -> None:
-    """표시 줄 · 이벤트를 **표마다 한 번에** 쓴다 — 장이 5장이든 50장이든 문 수가 같다(쿼리 수 계약).
+    """표시 줄과 이벤트를 표마다 한 번에 쓴다. 도면 수가 늘어도 쿼리 수가 늘지 않아야 한다.
 
-    두 표 모두 테이블 버전 카운터 대상(``VERSIONED_TABLES``) 밖이라 세션 훅을 거치지 않아도 신호가 빠지지 않는다.
+    두 표는 테이블 버전 신호(``VERSIONED_TABLES``)를 쓰지 않아 세션 훅을 거치지 않아도 된다.
     """
     inserts = [w.values for w in writes if w.row_id is None]
     updates = [{"id": w.row_id, **w.values} for w in writes if w.row_id is not None]
@@ -233,14 +237,10 @@ def flush_writes(db: Any, writes: list[MarkWrite]) -> None:
 
 def restart_writes(order: Order, entry: dict[str, Any], rows: list[Any], user: Any, part: str, action: str,
                    target: Optional[str], now: datetime.datetime) -> list[MarkWrite]:
-    """옛 도면 작업 기록 닫기 — 새 도면 쓰기와 같은 tx 에서 같은 시트 · 그 파트 옛 줄 몫을 완료로 닫는 쓰기
-    (:func:`~foms.services.production.restart_card.closing`, 이벤트 ``via: 'restart'``).
+    """새 도면을 누를 때 같은 시트 · 같은 공정의 옛 도면 줄을 완료로 닫는 쓰기를 만든다(``restart_card.closing``).
 
-    * 새 도면 [<파트> 시작] · [<파트> 같이 작업] = 누른 사람 몫만 — '내 공정' 다시 시작 카드(사장님 2026-12-01 답 98 · 104)든 날짜 탭
-      도면 보기든(2026-12-02 답 195 ①).
-    * 새 도면 그 파트가 끝남(``target`` 완료 · 기본 — 누가 끝냈든) = 열린 몫 전부(답 195 ② — 다시 시작 카드가 안 서서 닫을 길이 없었다).
-
-    옛 줄이 없으면 빈 목록(쿼리 0 — 이미 읽은 표시 줄).
+    새 도면에서 시작 · 같이 작업을 눌렀으면 누른 사람 몫만 닫는다. 새 도면에서 그 공정이 끝났으면 남은 몫을 모두 닫는다. 끝난 뒤에는 다시
+    시작 카드가 안 떠서 달리 닫을 길이 없기 때문이다. 이미 읽은 줄만 보고 DB 는 읽지 않는다.
     """
     finished = target in (MARK_STATE_DONE, MARK_STATE_BASIC)
     if action not in RESTART_ACTIONS and not finished:
@@ -259,7 +259,7 @@ def restart_writes(order: Order, entry: dict[str, Any], rows: list[Any], user: A
 
 def write_audit(db: Any, user: Any, note: str, detail: dict[str, Any], order: Optional[Order] = None,
                 order_count: int = 0) -> None:
-    """감사 1행 — 요청 하나에 한 줄(같은 tx, '생산 파트 체크'). 일괄이 여러 주문이면 주문 수를 적는다."""
+    """감사 한 줄을 같은 트랜잭션에 쓴다. 요청 하나에 한 줄이고, 여러 주문을 바꿨으면 주문 수를 적는다."""
     if order is not None:
         context = order_audit_context(order)
         message = describe_order_action(order_id=order.id, action=PART_MARK_EVENT, note=note, **context)
@@ -272,7 +272,7 @@ def write_audit(db: Any, user: Any, note: str, detail: dict[str, Any], order: Op
 
 
 def after_views(rows: list[Any], writes: list[MarkWrite]) -> dict[int, list[Any]]:
-    """주문 → 이번 쓰기를 반영한 표시 줄 모습(읽은 줄 위에 새 값을 덮는다 — 다시 읽지 않는다)."""
+    """이번 쓰기를 반영한 표시 줄을 주문마다 준다. 읽은 줄 위에 새 값을 덮으며 DB 를 다시 읽지 않는다."""
     views: dict[tuple[int, str, str], Any] = {
         (int(r.order_id), str(r.drawing_key), str(r.part)): r for r in rows}
     for w in writes:
@@ -284,7 +284,7 @@ def after_views(rows: list[Any], writes: list[MarkWrite]) -> dict[int, list[Any]
 
 
 def step_note(changes: list[dict[str, Any]]) -> str:
-    """감사 글 꼬리 — " · 공정 재단 켬"(바뀐 칸이 없으면 빈 글)."""
+    """감사 글 뒤에 붙는 " · 공정 재단 켬". 바뀐 칸이 없으면 빈 글."""
     words = [f"{PRODUCTION_PART_LABELS.get(c['key'], c['key'])} {'켬' if c['done'] else '끔'}" for c in changes]
     return f" · 공정 {', '.join(words)}" if words else ""
 
@@ -292,19 +292,18 @@ def step_note(changes: list[dict[str, Any]]) -> str:
 def apply_order_changes(db: Any, orders: list[Order], marks: dict[int, list[Any]], user: Any, *,
                         parts: tuple[str, ...], starting: set[int],
                         cleared: tuple[str, ...] = (), closing: Any = None) -> tuple[list[dict[str, Any]], list[int]]:
-    """표시가 바뀐 주문들의 주문 쓰기 — 누른 파트 공정 칸 동기화(§15.5, 카드를 쓴 파트만) + 첫 카드 제작 시작(§4-8).
+    """표시가 바뀐 주문의 공정 칸을 맞추고, 필요하면 제작을 시작한다.
 
-    바꿀 칸도 시작할 주문도 없으면 쿼리 0 · 버전 그대로. 있으면 ``execute_order_mutation`` **한 번**(주문마다 버전 +1 한 번) —
-    제작이 시작되는 주문이 있으면 정책 ``STATE_PRODUCTION_START``, 없으면 공정 API 와 같은 ``PRODUCTION_STEP_CHECK``.
+    ``execute_order_mutation`` 을 한 번만 불러 주문마다 버전이 한 번만 오른다. 바꿀 것이 없으면 DB 도 버전도 건드리지 않는다.
+    제작이 시작되면 정책이 ``STATE_PRODUCTION_START``, 아니면 공정 API 와 같은 ``PRODUCTION_STEP_CHECK`` 다.
 
     Args:
-        db: 세션(같은 tx — 주문들은 이미 잠겨 있다).
-        orders: 표시가 바뀐 주문.
-        marks: 주문 → 이번 쓰기를 반영한 표시 줄 모습.
-        user: 누른 사람(켜면 칸 ``by_name`` = 그 파트에서 마지막으로 끝낸 사람).
-        parts: 동기화할 파트(누른 파트).
-        starting: 제작을 시작할 주문 id(잠금 아래에서 회차가 없음을 확인한 것).
-        cleared: 완료 줄이 미정이 된 파트(``part_steps_after``). closing: 도면이 연 제작 시작 되돌리기(``start_rollback``, 한 장 길).
+        orders: 표시가 바뀐 주문(이미 잠겨 있다).
+        marks: 이번 쓰기를 반영한 주문별 표시 줄.
+        parts: 맞출 공정(누른 공정).
+        starting: 제작을 시작할 주문 id. 잠근 뒤 회차가 없는 것을 확인한 것이다.
+        cleared: 완료 줄이 미정이 된 공정.
+        closing: 제작 시작을 되돌릴 계획(``start_rollback``).
 
     Returns:
         (바뀐 공정 칸 ``[{order_id, key, done}]``, 제작이 시작된 주문 id).
@@ -328,13 +327,13 @@ def apply_order_changes(db: Any, orders: list[Order], marks: dict[int, list[Any]
             apply_part_step_changes(sd, changes, at_iso=at_iso)
             events += step_event_rows(oid, changes, actor_user_id=user.id, actor_name=actor_name(user))
             out.extend(step_change_body(oid, c) for c in changes)
-            if oid in starting:  # 잠금 아래에서 회차가 없음을 이미 확인했다(겹쳐도 부분 유일 색인이 막는다)
+            if oid in starting:  # 회차가 없는 것은 잠근 채 확인했다. 겹쳐도 부분 유일 색인이 막는다
                 record_start_in_sd(order, sd, user, note=CARD_START_NOTE)
                 runs.append(new_run_values(oid, sd))
                 events.append(started_event_values(oid, user.id, via=VIA_PART_MARKS))
                 audits.append(card_start_audit_values(order, user))
                 started.append(oid)
-            elif closing:  # 표시가 모두 미정(11-27) — 도면이 연 회차 닫기 · 단계 기록 · 이벤트 · 감사(재대입도 거기서)
+            elif closing:  # 표시가 모두 미정이면 도면이 시작한 회차를 닫는다(재대입도 거기서 한다)
                 closing.apply(order, sd, user, events, audits)
             else:
                 order.structured_data = sd
@@ -353,46 +352,42 @@ def apply_order_changes(db: Any, orders: list[Order], marks: dict[int, list[Any]
 
 
 def mark_body(row: Any, order_id: int, key: str, part: str) -> dict[str, Any]:
-    """응답 표시 한 장(``mark_payload`` + 자리)."""
+    """응답에 싣는 표시 하나(``mark_payload`` 에 주문 · 도면 · 공정을 붙인다)."""
     return {**mark_payload(row), "order_id": order_id, "drawing_key": key, "part": part}
 
 
 def _complete_blocked(sd: Any) -> bool:
-    """제작 완료가 막힌 주문 — 보류 · 도면 고치는 중(사장님 2026-11-25 "제작 완료도 막기", 제작 완료 API 와 같은 판정).
-
-    도면 고치는 중 = 주문 통째 또는 막힌 도면이 하나라도(2026-11-25 설계서 §4-3 — [제작 완료] 와 같은 판정).
-    """
+    """제작 완료가 막힌 주문인지. 보류이거나, 주문 전체 또는 도면 하나라도 고치는 중이면 막힌다. 제작 완료 API 와 같은 판정이다."""
     return _hold_active(sd) or complete_blocked(sd)
 
 
 def _factory_complete_blocked(sd: Any, entry: dict[str, Any]) -> bool:
-    """그 장 공장의 [N공장 완료]가 막힌 주문 — 보류 · 그 공장에 막힌 도면 · 마지막 공장이면 [제작 완료] 판정(공장 완료 API 와 같다)."""
+    """그 도면이 속한 공장의 [N공장 완료]가 막혔는지. 공장 완료 API 와 같은 판정이고, 마지막 공장이면 [제작 완료] 판정도 본다."""
     factory = sheet_factory(sd, entry)
     final = all(factory_done_entry(sd, f) is not None for f in present_factories(sd) if f != factory)
     return _hold_active(sd) or factory_complete_blocked(sd, factory, final=final)
 
 
 def order_ready(order: Order, views: list[Any], user: Any, req: MarkRequest, target: Optional[str]) -> Optional[dict]:
-    """검수 카드를 완료한 뒤 "제작 완료할까요?"를 물을지(§4-4 한 공장 주문) — 쿼리 0(읽은 줄 · 잠근 주문).
+    """마지막 검수를 완료한 뒤 "제작 완료할까요?"를 물을지 정한다. DB 는 읽지 않는다.
 
-    검수 완료 쓰기 · 완료 판정 참 · 생산 단계 · 보류 · 도면 고치는 중 아님 · 누른 사람이 생산 쓰기 가능일 때만 ``{order_id}``.
+    주문이 다 끝났고, 생산 단계이고, 보류나 도면 고치는 중이 아니고, 누른 사람에게 생산 쓰기 권한이 있을 때만 ``{order_id}`` 를 준다.
     """
     if req.part != PART_INSPECT or target != MARK_STATE_DONE:
         return None
     sd = order.structured_data if isinstance(order.structured_data, dict) else {}
     if read_main_stage(order) != "PRODUCTION" or _complete_blocked(sd) or not can_write_production(user):
         return None
-    if has_second_factory(sd):  # 섞인 주문은 공장마다 묻는다(factory_ready, 2026-11-23 §4-4 · §4-14)
+    if has_second_factory(sd):  # 두 공장이 섞인 주문은 공장마다 묻는다(_factory_ready)
         return None
     return {"order_id": int(order.id)} if complete_state(sd, views)["ready"] else None
 
 
 def date_ready(order: Order, views: list[Any], user: Any, req: MarkRequest, target: Optional[str],
                ready: Optional[dict]) -> dict[str, Any]:
-    """나눔 주문(설계서 2026-12-17 §8-2): 이 검수 완료로 그 장이 든 앞 날 묶음이 다 끝나면 ``{"date_ready": {order_id, date}}``.
+    """날짜를 나눈 주문에서 이 검수로 앞 날짜의 도면이 다 끝났으면 ``{"date_ready": {order_id, date}}`` 를 준다.
 
-    아니면 빈 사전 — 응답에 칸을 더하지 않는다(나눔 아닌 주문 · 마지막 날 묶음은 지금 응답 그대로). 주문 통째 제작 완료를 물을 때
-    (``ready``)는 그쪽이 먼저다. 문은 :func:`order_ready` 와 같다. 쿼리 0.
+    아니면 빈 사전이다. 주문 전체 제작 완료를 묻는 때(``ready``)는 그쪽이 먼저다. 막는 조건은 :func:`order_ready` 와 같다.
     """
     if ready is not None or req.part != PART_INSPECT or target != MARK_STATE_DONE:
         return {}
@@ -405,21 +400,20 @@ def date_ready(order: Order, views: list[Any], user: Any, req: MarkRequest, targ
 
 def _factory_ready(order: Order, entry: dict[str, Any], views: list[Any], user: Any, req: MarkRequest,
                    target: Optional[str]) -> Optional[dict]:
-    """섞인 주문의 "2공장 제작 완료할까요?"(:func:`~foms.services.production.factory_home.factory_ready`) — 쿼리 0."""
+    """두 공장이 섞인 주문에서 "2공장 제작 완료할까요?"를 물을지 정한다(``factory_home.factory_ready``). DB 는 읽지 않는다."""
     sd = order.structured_data if isinstance(order.structured_data, dict) else {}
     return factory_ready(sd, entry, views, user, order_id=int(order.id), part=req.part, target=target,
-                         stage=read_main_stage(order), hold=_factory_complete_blocked(sd, entry))  # 보류 · 도면 고치는 중이면 묻지 않는다
+                         stage=read_main_stage(order), hold=_factory_complete_blocked(sd, entry))  # 막혔으면 묻지 않는다
 
 
 def _note(req: MarkRequest, write: MarkWrite, decision: MarkDecision, user: Any) -> str:
-    """감사 글(:func:`~foms.services.production.part_mark_notes.mark_note`) — 덮어쓰기 꼬리는 관리자 "(관리자 덮어쓰기)",
-    대신(반장, 2026-11-23 §4-12 · 승인 때 고친 것 5)은 "(대신 처리)"."""
+    """감사 글. 남의 몫을 바꿨으면 관리자는 "(관리자 덮어쓰기)", 반장은 "(대신 처리)"가 붙는다."""
     return mark_note(req.part, decision.action or req.action, write.before, decision.target, write.values["holders"],
                      user=user, override=decision.override, admin_tail=is_part_admin(user), decision=decision)
 
 
 def _refusal(db: Any, decision: MarkDecision, server_mark: dict[str, Any]) -> MarkRefusal:
-    """판정 거절 → 응답 거절. 고른 사람이 빠졌으면(``TARGET_GONE``) 그 이름을 사용자 표에서 한 번 읽는다(거절 길만 +1)."""
+    """판정의 거절을 응답 거절로 바꾼다. 고른 사람이 빠졌을 때(``TARGET_GONE``)만 그 이름을 사용자 표에서 읽는다."""
     if decision.kind == DECISION_CONFLICT:
         return MarkRefusal(409, "MARK_CONFLICT", decision.message, server_mark)
     if decision.kind == DECISION_FORBIDDEN:
@@ -433,13 +427,12 @@ def _refusal(db: Any, decision: MarkDecision, server_mark: dict[str, Any]) -> Ma
 
 def _decide(db: Any, req: MarkRequest, order: Order, entry: dict[str, Any], rows: list[Any], row: Any, user: Any,
             admin: bool, now: datetime.datetime) -> MarkDecision:
-    """전이 표 + 막는 까닭(§4-6 · multi-holder §7-3) — apply · same(멱등) 결정을 돌려주고, 막히면 :class:`MarkRefusal` 로 거절한다.
+    """상태 바뀜 표와 막는 까닭을 차례로 보고 받아들인 결정을 돌려준다. 막히면 :class:`MarkRefusal` 을 던진다.
 
-    순서: 잘못된 짝(400) → 멱등(막힘 안 봄) → 넘김(take → join · join → take) → 남의 공장 장(403 ``OTHER_FACTORY``) → 보류 ·
-    도면 고치는 중 · 손 체크 칸(409) → 경합(409, ``JOIN_DONE`` · ``TARGET_GONE``) · 받는 사람(409 ``RECEIVER_NOT_ALLOWED`` ·
-    ``RECEIVER_ALREADY_IN``) · 권한(403) · 새 거절 → 검수 순서(409).
-    막는 까닭은 넘김 뒤 누름으로 본다(넘어온 join 도 take 와 같은 막힘). 경합 · 막힘 응답에는 서버의 지금 표시(``mark``)를 싣는다.
-    남에게 주는 담당 바꾸기(``to_uid`` — 2026-11-28)만 받는 사람 한 줄을 읽는다(+1, 주문 잠금 아래 — 그 값으로 판정한다).
+    차례: 잘못된 짝(400) → 이미 된 결과(막힘을 안 보고 성공) → 남의 공장 도면(403) → 보류 · 도면 고치는 중 · 손 체크 칸(409) →
+    경합(409) → 받는 사람(409) → 권한(403)과 그 밖의 거절 → 검수 순서(409).
+    막는 까닭은 시작과 같이 작업을 바꿔 준 뒤의 누름으로 본다. 경합 · 막힘 응답에는 서버의 지금 표시(``mark``)를 싣는다.
+    남에게 줄 때만 받는 사람을 잠근 뒤에 한 번 읽는다. 그사이 바뀐 값으로 판정하지 않기 위해서다.
     """
     sd = order.structured_data
     giving = req.action == ACTION_TAKEOVER and req.to_uid not in (None, user.id)
@@ -451,7 +444,7 @@ def _decide(db: Any, req: MarkRequest, order: Order, entry: dict[str, Any], rows
     if decision.kind == DECISION_INVALID:
         raise MarkRefusal(400, "BAD_REQUEST", decision.message)
     if decision.kind == DECISION_SAME:
-        return decision  # 같은 사람 · 같은 결과(멱등) — 막힘을 보지 않고 그대로 성공
+        return decision  # 같은 사람이 같은 결과를 이미 냈으면 막힘을 보지 않고 성공으로 답한다
     action = decision.action or req.action
     server_mark = {"mark": mark_body(row, req.order_id, req.key, req.part)}
     gate = (factory_gate(user, sd, entry, action=action, row=row)
@@ -459,7 +452,7 @@ def _decide(db: Any, req: MarkRequest, order: Order, entry: dict[str, Any], rows
     if gate is not None:
         raise MarkRefusal.from_gate(gate, server_mark)
     if giving and decision.kind != DECISION_CONFLICT and not can_receive(taker, req.part, sheet_factory(sd, entry)):
-        name = actor_name(taker) if taker is not None else ""  # 그사이 꺼짐 · 그 파트 · 그 공장 아님 · 없는 계정
+        name = actor_name(taker) if taker is not None else ""  # 그사이 꺼졌거나 그 공정 · 공장 사람이 아니거나 없는 계정
         raise MarkRefusal(409, RECEIVER_NOT_ALLOWED, receiver_not_allowed_message(name or ""), server_mark)
     if decision.kind != DECISION_APPLY:
         raise _refusal(db, decision, server_mark)
@@ -470,18 +463,21 @@ def _decide(db: Any, req: MarkRequest, order: Order, entry: dict[str, Any], rows
 
 
 def mark_one(db: Any, user: Any, admin: bool, req: MarkRequest, *, dry: bool = False, seen_cancel: Optional[bool] = None) -> dict[str, Any]:
-    """잠금 → 주문 · 도면 검사 → 전이 표 · 막는 까닭 → 쓰기 → 주문 쓰기 → 감사. 커밋 전 응답 자료를 돌려준다. ``dry``(11-27 [시작 취소] 창 미리 보기) = 잠금 · 쓰기 없이 되돌림 판정까지만. ``seen_cancel`` = 취소 창이 보여 준 것(None = 안 실음 — 견주지 않음), 되돌림 판정과 다르면 409 ``CANCEL_NOTICE_STALE``.
+    """도면 한 장의 누름을 처리한다. 잠금 → 검사와 판정 → 표시 쓰기 → 주문 쓰기 → 감사 차례이고, 커밋은 부르는 쪽이 한다.
+
+    ``dry`` 는 [시작 취소] 창의 미리 보기다. 잠금과 쓰기 없이 제작 시작까지 되돌아가는지만 본다. ``seen_cancel`` 은 그 창이 보여 준
+    값이고, 지금 판정과 다르면 409 ``CANCEL_NOTICE_STALE`` 이다(None 이면 견주지 않는다).
 
     Returns:
-        ``{mark, order_step, changed, run_started, run_cancelled, order_ready, factory_ready, joined_late, notice, proxied}``
-        (+ 바뀐 때만 ``holders_before`` = 누르기 전 사람 목록 · 담당 바꾸기면 ``gave`` — 2026-11-28 흐름 셋 §4-3 약속 1 · 2, 알람이 읽는다)
-        — 바뀐 게 없으면(멱등) ``changed`` False. 섞인 주문(2공장)은 ``order_ready`` 대신 ``factory_ready``(그 장 공장의 마지막 검수 장일 때 —
-        줄이 DONE 이 된 누름만, 검수 1/2 완료면 안 묻는다). 나눔 주문은 앞 날 묶음이 다 끝난 누름에만 ``date_ready``(:func:`date_ready`). ``joined_late`` · ``notice`` = 늦은 [작업 시작]이 같이 작업으로 넘어감(Q16
-        "{이름}이 먼저 시작했어요."), ``proxied`` = PC [완료 처리]가 대신 완료로 감(판결 2), ``run_cancelled`` = 제작 시작도 되돌림(11-27).
+        ``{mark, order_step, changed, run_started, run_cancelled, order_ready, factory_ready, joined_late,
+        notice, proxied}``.
+        이미 된 결과면 ``changed`` 가 False 다. 바뀌었으면 알람이 읽는 ``holders_before``(담당 바꾸기면 ``gave`` 도)가 붙는다. 두 공장이
+        섞인 주문은 ``order_ready`` 대신 ``factory_ready``, 날짜를 나눈 주문은 앞 날짜가 끝났을 때 ``date_ready`` 가 있다.
+        ``joined_late`` · ``notice`` 는 늦은 시작이 같이 작업으로 바뀐 것, ``proxied`` 는 PC [완료 처리]가 대신 완료가 된 것이다.
     """
     order = check_order(db.get(Order, req.order_id, populate_existing=True) if dry else lock_order_row(db, req.order_id))
     entry = current_entry(order, req.key)
-    rows = order_marks(db, req.order_id)  # 네 파트 한 번(검수 순서 · 손 체크 · 완료 물음 — 쿼리 수는 그대로 1)
+    rows = order_marks(db, req.order_id)  # 네 공정을 한 번에 읽는다. 검수 순서 · 손 체크 · 완료 물음이 모두 쓴다
     row = next((r for r in rows if r.drawing_key == req.key and r.part == req.part), None)
     now = now_utc_naive()
     decision = _decide(db, req, order, entry, rows, row, user, admin, now)
@@ -495,26 +491,27 @@ def mark_one(db: Any, user: Any, admin: bool, req: MarkRequest, *, dry: bool = F
     action = decision.action or req.action
     write = plan_write(order, entry, row, part=req.part, target=decision.target, user=user, action=action,
                        override=decision.override, decision=decision, now=now)
-    closes = restart_writes(order, entry, rows, user, req.part, action, decision.target, now) if not dry else []  # 옛 도면 기록 닫기(답 104 · 195)
+    # 옛 도면 닫기
+    closes = restart_writes(order, entry, rows, user, req.part, action, decision.target, now) if not dry else []
     if not dry:
         flush_writes(db, [write, *closes])
     starting = set()
     if action in STARTING_ACTIONS and decision.target != MARK_STATE_NONE:
-        starting = {req.order_id} - orders_with_current_run(db, [req.order_id])  # 잠금 아래 — 회차 찾기 +1
+        starting = {req.order_id} - orders_with_current_run(db, [req.order_id])  # 잠근 채 회차를 찾는다
     views = after_views(rows, [write, *closes])
-    finished_before = write.before.state in (MARK_STATE_DONE, MARK_STATE_BASIC)  # 바로 완료 취소 · 기본 취소 → 미정 = 칸도 맞춘다
+    finished_before = write.before.state in (MARK_STATE_DONE, MARK_STATE_BASIC)  # 완료 · 기본에서 미정이 되면 공정 칸도 맞춘다
     cleared = (req.part,) if finished_before and decision.target == MARK_STATE_NONE else ()
-    closing = plan_start_rollback(db, order, views[req.order_id], (req.part,), cleared, target=decision.target)  # 11-27
-    if dry:  # 미리 보기 — 여기까지 읽기만. 아래 주문 쓰기 · 감사는 하지 않는다
+    closing = plan_start_rollback(db, order, views[req.order_id], (req.part,), cleared, target=decision.target)
+    if dry:  # 미리 보기는 여기까지 읽기만 한다
         return {"changed": False, "run_cancelled": bool(closing)}
-    check_cancel_notice(seen_cancel, closing, MarkRefusal)  # 창에 보인 대로만(11-27 덧붙임 둘) — 다르면 409, 위 표시 쓰기는 API 가 되감는다
+    check_cancel_notice(seen_cancel, closing, MarkRefusal)  # 창에 보인 것과 다르면 409. 위 표시 쓰기는 API 가 되돌린다
     steps, started = apply_order_changes(db, [order], views, user, parts=(req.part,), starting=starting, cleared=cleared,
                                          closing=closing)
     write_audit(db, user, _note(req, write, decision, user) + step_note(steps) + run_tail(started, closing),
                 {"key": req.key, "part": req.part, "action": action, "from": write.before.state,
                  "to": decision.target, "override": decision.override, "order_steps": steps, "run_started": bool(started),
                  "run_cancelled": bool(closing), "joined_late": decision.joined_late}, order=order)
-    if action == ACTION_TAKEOVER:  # 누가(by) 누구 자리(from)를 누구에게(to) — 화면 알림 "오재단에게 줬어요" · 알람 받는 사람
+    if action == ACTION_TAKEOVER:  # 화면 알림과 알람이 누가 누구 자리를 누구에게 줬는지 읽는다
         extra["gave"] = gave_body(req.order_id, req.key, req.part, user, decision)
     extra["holders_before"] = holders_before(write.before)
     after = views.get(req.order_id, [])

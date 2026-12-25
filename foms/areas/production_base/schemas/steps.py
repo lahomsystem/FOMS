@@ -1,4 +1,4 @@
-"""steps.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""공정 칸을 파트 카드가 바꿨다는 표시."""
 
 from __future__ import annotations
 

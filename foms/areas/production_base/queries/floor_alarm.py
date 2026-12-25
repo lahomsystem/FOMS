@@ -1,4 +1,4 @@
-"""floor_alarm.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""새 알람을 합칠 앞 알람을 찾는다."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from foms.areas.production_base.service import floor_alarm_reads as rules
 
 
 def _merge_target(reads: rules.Reads, order_id: Any, actor_id: Any, alarm: floor_alarm_reads.Alarm) -> Any:
-    """60초 안 · 같은 주문 · 같은 종류 · 같은 준 사람 · 같은 받는 사람 · 안 누른 알람(제목 앞머리가 같은 것) — 없으면 None."""
+    """합칠 앞 알람 — 60초 안에 같은 사람이 같은 주문으로 같은 사람에게 보낸, 아직 안 누른 같은 종류의 알람. 없으면 None."""
     if alarm.render is None or order_id is None:
         return None
     head = T.merge_head(alarm.title)

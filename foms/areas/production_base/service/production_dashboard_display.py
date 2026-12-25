@@ -1,4 +1,4 @@
-"""production_dashboard_display.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""주문을 생산 목록의 한 줄로 바꾼다(품목 · 규격 · 시공일 · 보류 · 단계 글)."""
 
 from __future__ import annotations
 
@@ -28,11 +28,9 @@ from foms.services.orders.manager_names import manager_label_from_parties
 
 
 def _production_first_item(sd: dict[str, Any], drawn_only: bool = False) -> tuple[dict[str, Any] | None, list[Any]]:
-    """structured_data.items에서 첫 유효 dict 항목과 전체 항목 리스트를 반환.
+    """(첫 품목, 품목 목록)을 준다. 취소한 품목은 생산할 것이 아니므로 뺀다.
 
-    취소 품목(``items[].cancel``)은 생산 대상이 아니라 뺀다(DRAWING-PARTIAL-CONFIRM).
-    ``drawn_only`` 이면 "도면 없음" 품목(``items[].no_drawing``)도 뺀다 — 공장 카드 · 작업 시트용
-    (설계서 2026-12-16 (B)). 시공 · 도면 마감 알림 같은 다른 화면은 기본값 그대로 쓴다.
+    ``drawn_only`` 면 "도면 없음" 품목도 뺀다(공장 카드 · 작업 시트용). 시공 화면과 도면 마감 알림은 빼지 않는다.
     """
     items = drop_cancelled(sd.get('items') or sd.get('products') or sd.get('product_items') or [])
     if drawn_only:
@@ -44,7 +42,7 @@ def _production_first_item(sd: dict[str, Any], drawn_only: bool = False) -> tupl
 
 
 def _production_product_label(items: list[Any]) -> str:
-    """항목들의 product_name을 콤마로 결합(품목 헤드라인)."""
+    """품목 이름을 쉼표로 이은 글."""
     names: list[str] = []
     for it in items:
         if not isinstance(it, dict):
@@ -55,13 +53,12 @@ def _production_product_label(items: list[Any]) -> str:
     return ', '.join(names)
 
 
-# 품목 · 규격 칸 이름(견적 · 도면 변경 알림과 같은 이름들). 생산 화면 줄 글과 작업 시트
-# (production_sheet_view)가 이 한 규칙을 같이 쓴다.
+# 품목과 규격 줄이 같이 쓰는 칸 이름. 작업 시트(production_sheet_view)도 이 규칙을 쓴다
 _WHD_KEYS = (('W', ('spec_width', 'w', 'width')), ('D', ('spec_depth', 'd', 'depth')), ('H', ('spec_height', 'h', 'height')))
 
 
 def _whd_text(row: dict[str, Any]) -> str:
-    """dict 한 개(품목 자체 또는 ``spec_rows`` 한 줄)의 'W3100 × D500 × H2300'. 값 없는 축('' · '-')은 뺀다."""
+    """'W3100 × D500 × H2300' 꼴의 글. 값이 없는 축은 뺀다. 품목 자체와 ``spec_rows`` 의 한 줄에 모두 쓴다."""
     parts: list[str] = []
     for axis, keys in _WHD_KEYS:
         for k in keys:
@@ -74,7 +71,7 @@ def _whd_text(row: dict[str, Any]) -> str:
 
 
 def _spec_rows_whd(item: dict[str, Any]) -> str:
-    """``item['spec_rows']`` 각 줄의 W×D×H 를 ' / ' 로 잇는다(작업 시트와 같은 모양). 빈 줄 · dict 아닌 줄은 뺀다."""
+    """``spec_rows`` 의 규격을 ' / ' 로 잇는다. 빈 줄은 뺀다."""
     rows = item.get('spec_rows')
     if not isinstance(rows, list):
         return ''
@@ -82,11 +79,7 @@ def _spec_rows_whd(item: dict[str, Any]) -> str:
 
 
 def _production_spec_display(item: dict[str, Any] | None) -> str:
-    """첫 항목의 W×D×H 규격 표시(가로/깊이/높이).
-
-    순서: 품목 자체 칸(spec_width 등) → ``spec_rows``(주문 마법사 주문은 여기에만 있다, 여러 줄은 ' / ')
-    → spec 원문.
-    """
+    """첫 품목의 규격 글. 품목 칸 → ``spec_rows`` → 규격 원문 차례로 찾는다. 주문 마법사로 만든 주문은 ``spec_rows`` 에만 값이 있다."""
     if not item:
         return ''
     whd = _whd_text(item) or _spec_rows_whd(item)
@@ -97,7 +90,7 @@ def _production_spec_display(item: dict[str, Any] | None) -> str:
 
 
 def _production_material(item: dict[str, Any] | None) -> str:
-    """첫 항목의 색상/자재 표기."""
+    """첫 품목의 색상 · 자재 글."""
     if not item:
         return ''
     for k in ('color', 'material', 'finish'):
@@ -108,7 +101,7 @@ def _production_material(item: dict[str, Any] | None) -> str:
 
 
 def _production_construction_dday(construction_date: Any) -> int | None:
-    """시공 예정일까지 남은 일수(D-n). 파싱 불가/미정이면 None."""
+    """시공일까지 남은 날 수. 날짜를 못 읽으면 None."""
     norm = _normalize_date_to_yyyymmdd(construction_date)
     if not norm:
         return None
@@ -120,7 +113,7 @@ def _production_construction_dday(construction_date: Any) -> int | None:
 
 
 def _production_construction_md(construction_date: Any) -> str | None:
-    """시공 예정일의 'M/D' 표시 문자열. 파싱 불가/미정이면 None."""
+    """시공일의 'M/D'. 날짜를 못 읽으면 None."""
     norm = _normalize_date_to_yyyymmdd(construction_date)
     if not norm:
         return None
@@ -131,20 +124,16 @@ def _production_construction_md(construction_date: Any) -> str | None:
     return f'{target.month}/{target.day}'
 
 
-# 한국 표준시는 DST가 없어 고정 오프셋(+9)으로 정확하다.
+# 한국은 서머타임이 없어 +9 로 고정해도 맞다
 _KST_TZ_OFFSET = datetime.timezone(datetime.timedelta(hours=9))
 
 
 def _production_hold_days(hold_at: Any) -> int | None:
-    """보류 시작(hold.at)부터 오늘(KST)까지 경과 일수(D+n).
+    """보류한 지 며칠 됐는지 한국 날짜로 센다. 시각이 없거나 못 읽거나 앞날이면 None.
 
-    Args:
-        hold_at: ``sd['production']['hold']['at']`` — aware UTC ISO 문자열 또는 None.
-
-    Returns:
-        오늘(KST) − 보류 시작일(KST)의 일수. at 미입력·파싱 실패·미래 시각(음수)은 None.
+    ``hold_at`` 은 ``sd['production']['hold']['at']`` 의 UTC ISO 글이다.
     """
-    dt = parse_datetime_utc(hold_at)  # None·파싱 실패는 내부에서 None 반환(bare except 아님)
+    dt = parse_datetime_utc(hold_at)  # 못 읽으면 None 을 준다
     if dt is None:
         return None
     hold_date = dt.astimezone(_KST_TZ_OFFSET).date()
@@ -153,11 +142,7 @@ def _production_hold_days(hold_at: Any) -> int | None:
 
 
 def _production_stage_label_from_stage(stage: str, has_current_run: bool = False) -> str | None:
-    """단계 + current run → 버킷 라벨.
-
-    PRODUCTION 분기만 run 에 의존한다: current run 이 있으면 제작중, 없으면 제작대기.
-    CONFIRM 은 호환 경로(제작대기), CONSTRUCTION 은 제작완료.
-    """
+    """단계 이름을 화면 라벨로 바꾼다. 생산 단계는 지금 회차가 있으면 제작중, 없으면 제작대기다."""
     if stage not in ['고객컨펌', '생산', '시공', 'CONFIRM', 'PRODUCTION', 'CONSTRUCTION']:
         return None
     label = stage
@@ -173,21 +158,17 @@ def _production_stage_label_from_stage(stage: str, has_current_run: bool = False
 def _production_quest_sales_state(
     sd: dict[str, Any], stage_label: str, raw_stage: str | None = None
 ) -> tuple[bool | None, Any]:
-    """제작대기일 때 퀘스트·영업 승인 상태 ``(approved, quest)``.
+    """제작대기 주문의 영업 승인 상태 ``(approved, quest)``. 제작대기가 아니면 승인된 것으로 본다.
 
-    제작대기가 아니면 항상 승인(True) 취급한다. 제작대기라도 ``raw_stage`` 가 이미
-    PRODUCTION('생산'/'PRODUCTION') 이면(고객 컨펌 승인이 단계를 넘겼거나 제작 취소로 run 만
-    닫힌 건) 승인은 끝난 것이므로 True. ``workflow.history`` 에 PRODUCTION 기록이 하나라도
-    있으면 이미 컨펌·제작된 건이므로 재승인 없이 재시작을 허용한다(소급 자동 커버).
-    그 외(CONFIRM 호환 경로)는 CONFIRM quest 를 찾아 판정 SSOT
-    :func:`~foms.services.orders.erp_policy_quests.check_quest_approvals_complete` 로 판정한다
-    (assignee/team 모드·COMPLETED 를 한 곳에서 본다 — 생산 API 게이트와 같은 답).
+    ``raw_stage`` 가 이미 생산이거나 전에 생산에 들어간 기록이 있으면 승인이 끝난 것이므로 True 다. 제작을 취소하고 돌아온 주문을 다시
+    승인받지 않고 시작할 수 있게 하려는 것이다. 그 밖에는 ``erp_policy_quests.check_quest_approvals_complete`` 로 보아 생산 API 와 같은
+    답을 낸다.
     """
     if stage_label != '제작대기':
         return True, None
     if raw_stage in ('PRODUCTION', '생산'):
         return True, None
-    # 제작 이력 판정: 이미 제작에 들어간 적이 있으면 취소 복귀라도 재시작 허용(True).
+    # 전에 제작에 들어간 적이 있으면 다시 승인받지 않는다
     workflow = sd.get('workflow')
     history = workflow.get('history') if isinstance(workflow, dict) else None
     if isinstance(history, list):
@@ -213,16 +194,16 @@ def _enrich_one_production_order(
     manager_phone_map: dict[str, str] | None = None,
     raw_stage: str | None = None,
 ) -> dict[str, Any]:
-    """단일 Order → 목록 행 dict."""
+    """주문 하나를 목록 행 dict 로 바꾼다."""
     is_sales_approved, active_quest = _production_quest_sales_state(sd, stage_label, raw_stage)
     alerts = _erp_alerts(o, sd, att_n)
     _construction_date = (((sd.get('schedule') or {}).get('construction') or {}).get('date'))
-    _first_item, _items = _production_first_item(sd, drawn_only=True)  # 공장 카드: "도면 없음" 품목 뺌
+    _first_item, _items = _production_first_item(sd, drawn_only=True)  # "도면 없음" 품목은 공장 카드에서 뺀다
     _prod = sd.get('production') if isinstance(sd.get('production'), dict) else {}
     _hold = _prod.get('hold') if isinstance(_prod.get('hold'), dict) else {}
     _rework = _prod.get('rework') if isinstance(_prod.get('rework'), dict) else {}
     _hold_history = _prod.get('hold_history') if isinstance(_prod.get('hold_history'), list) else []
-    _cancelled = cancel_names(sd)  # 확정 뒤 취소한 품목(품목 글 · 규격에서는 빠진다)
+    _cancelled = cancel_names(sd)  # 확정 뒤 취소한 품목
     return {
         'id': o.id,
         'is_erp_order': o.is_erp_order,
@@ -231,17 +212,15 @@ def _enrich_one_production_order(
         'customer_name': (((sd.get('parties') or {}).get('customer') or {}).get('name')) or '-',
         'address': (((sd.get('site') or {}).get('address_full')) or ((sd.get('site') or {}).get('address_main'))) or '-',
         'stage': stage_label,
-        # 보류 운영 가시성(P7): 카드 D+n·KPI·PC 배지가 소비. hold_days는 활성/비활성 무관
-        # 파생(at 없으면 None) — 템플릿이 active 가드 안에서만 읽는다.
+        # hold_days 는 보류가 꺼져 있어도 계산되므로 템플릿은 hold_active 일 때만 읽는다
         'hold_active': bool(_hold.get('active')),
         'hold_days': _production_hold_days(_hold.get('at')),
-        # 완료 이력(E-b): 완료 카드/시트/PC 무채 이력 배지가 소비. rework_count=재제작 회차 누적,
-        # hold_history_count=해제된 보류 기록 건수(완료 후에도 보존 — CEO 품질분석·CS 응대).
+        # 다시 제작한 횟수와 지난 보류 횟수. 완료된 뒤에도 카드 · 시트의 이력 표에 쓴다
         'rework_count': int(_rework.get('count') or 0),
-        'rework_active': bool(_rework.get('active')),  # 수정 제작 중 — 날짜 줄 '수정 제작' 표(사장님 2026-12-01 답 108, 시트 머리와 같은 판정)
-        # 품목 하나만 취소된 주문 — 줄 · 카드 빨간 표 '화장대 취소'(사장님 2026-12-02 답 204, 확인과 상관없이 늘) · 찾기 글
+        'rework_active': bool(_rework.get('active')),  # 날짜 줄의 '수정 제작' 표
+        # 품목이 취소된 주문의 빨간 표('화장대 취소'). 확인과 상관없이 늘 보인다
         'item_cancel_tag': cancel_tag(_cancelled),
-        'item_cancel_short': cancel_short(_cancelled),  # 작은 칸(제작 완료 · 기다림)만 "취소 1"(사장님 2026-12-02 답 230 ②)
+        'item_cancel_short': cancel_short(_cancelled),  # 좁은 칸에는 "취소 1"만 보인다
         'item_cancel_names': _cancelled,
         'hold_history_count': len(_hold_history),
         'alerts': alerts,
@@ -253,9 +232,9 @@ def _enrich_one_production_order(
         'owner_team': 'PRODUCTION',
         'measurement_date': (((sd.get('schedule') or {}).get('measurement') or {}).get('date')),
         'construction_date': _construction_date,
-        # [제작 완료] 확인 창의 한 줄 — 서로 다른 시공일이 둘 이상일 때만 글이 있다.
+        # [제작 완료] 확인 창의 안내. 시공일이 둘 이상일 때만 글이 있다
         'production_split_note': production_split_note(sd),
-        # 태블릿 칸반 카드용 표시 필드(파생만; 키 이름의 v3_ 는 역사적 접두)
+        # 태블릿 카드가 읽는 칸
         'v3_product_label': _production_product_label(_items),
         'v3_spec_display': _production_spec_display(_first_item),
         'v3_material': _production_material(_first_item),
@@ -272,10 +251,9 @@ def _enrich_one_production_order(
 def build_production_home_enriched_rows(
     page_rows: list[Any], current_run_ids: set[int] | None = None,
 ) -> list[dict[str, Any]]:
-    """생산팀 첫 화면(설계서 §12)용 — 칸반 변환과 같되 **도면 단계 행도 남긴다**(라벨 '도면').
+    """생산 첫 화면의 행 목록을 만든다. 도면 단계 주문도 남기고 행마다 ``raw_stage`` 를 붙인다.
 
-    첨부 수는 세지 않는다(첫 화면은 미디어 배지를 그리지 않는다). 행마다 ``raw_stage`` 를 덧붙여
-    첫 화면이 큰 글자(지금 단계)를 고를 수 있게 한다.
+    첫 화면은 첨부 수를 보이지 않으므로 세지 않는다.
     """
     enriched: list[dict[str, Any]] = []
     run_ids = current_run_ids or set()

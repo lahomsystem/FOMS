@@ -1,4 +1,4 @@
-"""change_items.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""공장 바뀜과 도면 수정 이벤트를 '바뀐 것' 항목으로 만든다."""
 
 from __future__ import annotations
 
@@ -14,17 +14,15 @@ from foms.services.orders.drawing_fix_marks import FIX_STARTED_EVENT, FIX_STOPPE
 from foms.services.orders.drawing_fix_requests import REJECT_EVENT, reject_detail
 from models import OrderEvent
 
-#: 도면팀 [수정 시작] · [수정 취소] · 공장 요청 [요청 반려](설계서 2026-11-25 §6 — '바뀐 것' 한 줄). ``drawing_fix_marks`` ·
-#: ``drawing_fix_requests`` 의 이벤트와 같은 값.
+#: 도면팀의 [수정 시작] · [수정 취소]와 공장 요청의 [요청 반려]에 붙이는 글.
 DRAWING_FIX_LINE_LABELS: dict[str, str] = {FIX_STARTED_EVENT: "도면 수정 중", FIX_STOPPED_EVENT: "도면 수정 취소",
                                            REJECT_EVENT: "도면 수정 요청 반려"}
 
 
 def _factory_change_item(event: OrderEvent) -> dict[str, Any] | None:
-    """장의 공장 바뀜 한 건 → '바뀜' 항목 "공장 바뀜" · "도면 2/2 1공장 → 2공장"(설계서 2026-11-23 §11, 쿼리 0).
+    """공장을 바꾼 이벤트 한 건 → '공장 바뀜' 항목("도면 2/2 1공장 → 2공장").
 
-    생산에 내려간 장(도면 번호가 있는 줄)만 싣는다 — 아직 안 보낸 시트만 옮긴 것은 생산 일이 아니라 None. 바꾼 사람은 이벤트의
-    ``created_by_user_id``(팀 글은 화면이 붙인다) · payload ``by_name``.
+    생산에 내려간 도면(번호가 있는 줄)만 싣는다. 아직 안 보낸 도면만 옮겼으면 None.
     """
     payload = event.payload if isinstance(event.payload, dict) else {}
     rows = [r for r in payload.get("changes") or [] if isinstance(r, dict) and isinstance(r.get("index"), int)]
@@ -41,16 +39,14 @@ def _factory_change_item(event: OrderEvent) -> dict[str, Any] | None:
         "detail": detail,
         "by_id": event.created_by_user_id,
         "by_name": by_name.strip() if isinstance(by_name, str) else "",
-        "targets": factory_targets(rows),  # 옮긴 장(카드 표는 그 장에만 — 답 66)
+        "targets": factory_targets(rows),  # 옮긴 도면(카드 표는 그 도면에만 붙인다)
     }
 
 
 def _drawing_fix_item(event: OrderEvent, moved: dict[str, str] | None = None) -> dict[str, Any] | None:
-    """도면팀 [수정 시작] · [수정 취소] · 공장 요청 [요청 반려] 한 건 → '바뀐 것' 항목 "도면 고치는 중" · "도면 2"(반려는
-    "도면 수정 요청 반려" · "도면 3 · 사유: …")(설계서 2026-11-25 §2-4 · §6 · §10, 쿼리 0).
+    """도면 수정 시작 · 취소 · 요청 반려 한 건 → '바뀐 것' 항목. 그 밖의 이벤트와 번호 없는 줄은 None.
 
-    그 밖 이벤트 · 번호 없는 줄은 None. 누른 사람은 이벤트의 ``created_by_user_id``(팀 글은 화면이 붙인다) · payload ``by_name``.
-    ``targets`` = 적힌 장 열쇠(+ 이어받은 열쇠 ``moved``, 답 99 — change_tag.fix_line_targets). 열쇠 없는 옛 줄은 키 없음(= 모든 장).
+    ``targets`` 는 가리킨 도면과 그 도면을 이어받은 도면(``moved``)이다. 도면을 적지 않은 줄은 이 칸이 없고, 모든 도면에 붙는다.
     """
     label = DRAWING_FIX_LINE_LABELS.get(event.event_type)
     payload = event.payload if isinstance(event.payload, dict) else {}

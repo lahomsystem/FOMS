@@ -1,4 +1,4 @@
-"""part_marks_query.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""도면 표시 줄과 지금 회차를 주문별로 읽는다."""
 
 from __future__ import annotations
 
@@ -11,25 +11,17 @@ from models import ProductionPartMark, ProductionRun
 
 
 def order_marks(db: Any, order_id: int) -> list[ProductionPartMark]:
-    """한 주문의 표시 줄 전부(네 파트 · 옛 판 key 포함) — 쿼리 1.
-
-    Args:
-        db: 세션.
-        order_id: 주문 id.
-
-    Returns:
-        ``ProductionPartMark`` 줄 목록.
-    """
+    """한 주문의 표시 줄을 모두 읽는다(네 공정, 교체된 옛 도면 포함)."""
     return db.query(ProductionPartMark).filter(ProductionPartMark.order_id == int(order_id)).all()
 
 
 def attached_order_marks(order: Any) -> list[ProductionPartMark]:
-    """주문이 붙은 세션으로 그 주문 표시 줄을 읽는다 — 세션을 따로 받지 않는 판정 함수(일반 단계 쓰기 문지기)용.
+    """주문이 붙어 있는 세션으로 그 주문의 표시 줄을 읽는다. 세션을 따로 받지 않는 판정 함수가 쓴다.
 
-    아직 저장 안 된 주문(``id`` 없음)은 줄이 있을 수 없어 빈 목록이다.
+    아직 저장 안 한 주문은 빈 목록이다.
 
     Raises:
-        RuntimeError: 저장된 주문인데 세션에서 떨어져 표시 줄을 못 읽을 때(카드 판정을 조용히 건너뛰지 않는다).
+        RuntimeError: 저장된 주문이 세션에서 떨어져 있을 때. 빈 목록을 주면 카드 판정이 조용히 건너뛰어진다.
     """
     if getattr(order, "id", None) is None:
         return []
@@ -40,15 +32,7 @@ def attached_order_marks(order: Any) -> list[ProductionPartMark]:
 
 
 def marks_by_order(db: Any, order_ids: Iterable[int]) -> dict[int, list[ProductionPartMark]]:
-    """주문들의 표시 줄 — 주문 → 줄 목록. 쿼리 1(주문이 없으면 0). 표시 줄이 없는 주문은 빈 목록.
-
-    Args:
-        db: 세션.
-        order_ids: 주문 id 들.
-
-    Returns:
-        ``{order_id: [줄…]}`` — 넘긴 id 모두가 열쇠로 있다.
-    """
+    """주문들의 표시 줄을 쿼리 한 번으로 읽어 주문마다 묶는다. 넘긴 id 는 줄이 없어도 빈 목록으로 들어 있다."""
     ids = sorted({int(i) for i in order_ids})
     out: dict[int, list[ProductionPartMark]] = {i: [] for i in ids}
     if not ids:
@@ -59,10 +43,7 @@ def marks_by_order(db: Any, order_ids: Iterable[int]) -> dict[int, list[Producti
 
 
 def orders_with_current_run(db: Any, order_ids: Iterable[int]) -> set[int]:
-    """그중 지금 생산 회차(``is_current``)가 있는 주문 id — 쿼리 1(주문이 없으면 0).
-
-    회차가 없는 생산 단계 주문 = 제작대기(첫 카드를 맡으면 제작이 저절로 시작된다, §4-8).
-    """
+    """그중 지금 생산 회차(``is_current``)가 있는 주문 id. 회차가 없는 생산 단계 주문은 제작대기다."""
     ids = sorted({int(i) for i in order_ids})
     if not ids:
         return set()
@@ -73,21 +54,10 @@ def orders_with_current_run(db: Any, order_ids: Iterable[int]) -> set[int]:
 
 def my_old_claims(db: Any, user_id: int, parts: Iterable[str], order_ids: Iterable[int],
                   before: Any) -> list[ProductionPartMark]:
-    """밤 넘긴 내 작업(아침 칩, 설계서 2026-11-23 §4-9) — 그 주문들의 작업 필요 줄 중 내가 작업하는 사람 목록에 있고(내 몫 아직)
-    내가 시작한 때가 ``before`` 전인 줄. 쿼리 1.
+    """밤을 넘긴 내 작업을 읽는다. 작업 필요 줄에서 내 몫이 아직 남았고 내가 ``before``(오늘 한국 0시의 UTC naive) 전에 시작한 줄이다.
 
-    같이 작업하는 사람(2026-11-25 multi-holder Q21)은 목록 칸(JSON)에 있어 SQL 로 못 거른다(PG ``@>`` 는 SQLite 레인에 없음) —
-    조건을 ``order_id IN (첫 화면) AND part IN (내 파트) AND state='NEED'`` 로 넓히고 나는 앱에서 거른다(§9, 쿼리 수 그대로).
-
-    Args:
-        db: 세션.
-        user_id: 나.
-        parts: 내 파트들(여러 파트 계정은 모두 — 2026-11-23 §4-12, 같은 쿼리 한 번에서 파트 조건만 넓힌다).
-        order_ids: 첫 화면 생산 주문 id 들(없으면 쿼리 0).
-        before: 오늘 KST 0시(UTC naive).
-
-    Returns:
-        ``ProductionPartMark`` 줄 목록(지금 장인지는 부르는 쪽이 거른다).
+    같이 작업하는 사람은 JSON 칸에 있고 PostgreSQL 의 ``@>`` 는 SQLite 로 도는 시험에서 못 쓴다. 그래서 SQL 은 주문 · 공정 · 상태로만
+    거르고 사람은 여기서 거른다. 지금 확정 도면인지는 부르는 쪽이 거른다.
     """
     ids = sorted({int(i) for i in order_ids})
     keys = sorted({str(p) for p in parts})
@@ -101,7 +71,7 @@ def my_old_claims(db: Any, user_id: int, parts: Iterable[str], order_ids: Iterab
 
 
 def _held_since(row: Any, user_id: int, before: Any) -> bool:
-    """그 줄에서 내 몫이 아직 작업 중이고 내가 시작한 때가 ``before`` 전인지."""
+    """그 줄에서 내 몫이 아직 작업 중이고 내가 ``before`` 전에 시작했는지."""
     item = mark_crew.find(mark_crew.crew_of(row), user_id)
     if item is None or mark_crew.is_done(item):
         return False

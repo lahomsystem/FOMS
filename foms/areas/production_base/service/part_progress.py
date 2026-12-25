@@ -1,4 +1,4 @@
-"""part_progress.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""도면 표시와 공정 칸을 함께 보고 공정별 진행과 제작 완료 · 검수 준비 여부를 판정한다."""
 
 from __future__ import annotations
 
@@ -31,100 +31,64 @@ from foms.areas.production_base.service.steps import (
 from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
 from foms.services.feature_flags import pointer_hint
 
-#: 검수 앞 파트(§4-7 — 그 장의 이 둘이 완료돼야 검수를 맡는다). 엣지는 보기만 하는 파트라 빠졌다(사장님 2026-12-10).
+#: 검수를 맡기 전에 그 도면에서 끝나야 하는 공정. 엣지는 보기만 하는 공정이라 넣지 않는다.
 INSPECT_PREREQ_PARTS: tuple[str, ...] = (PART_CUT, PART_ASSEMBLE)
 
-#: 카드를 쓴 주문의 막힘 글 머리(새 글, §4-3) — 뒤에 "재단 1장 · 검수 3장".
+#: 카드를 쓴 주문의 제작 완료를 막는 글의 앞부분. 뒤에 "재단 1장 · 검수 3장"이 붙는다.
 CARDS_LEFT_MESSAGE = "미완료가 있어요"
 
-#: 카드를 쓴 주문인데 지금 확정 도면이 0장(새 글, §4-3 끝) — 칸이 기준이다. 0장 주문은 옛 판 줄을 세지 않으므로(:func:`parts_in_use`)
-#: 지금은 도면을 골라 수정 제작 중인 주문이 0장이 됐을 때만 나온다(n → 0장 주문은 카드를 안 쓴 주문 글 — 2026-11-28 ⓑ 검토 3).
+#: 카드를 쓴 주문인데 지금 확정 도면이 없을 때. 수정 제작할 도면을 골라 둔 주문에서 도면이 모두 빠졌을 때만 나온다
+#: (그 밖의 도면 없는 주문은 카드를 안 쓴 주문으로 본다, :func:`parts_in_use`).
 NO_DRAWINGS_MESSAGE = "도면이 없어요 — 공정 칸을 완료로 처리하거나 관리자에게 말해 주세요."
 
-#: 공정 칸을 손으로 켜(그 파트를 통째로 완료) 되는 확정 도면 장 수 상한 — 넘으면 도면 화면에서(사장님 2026-11-27 "도면 두 장 이상이면
-#: 막기" → 같은 날 "도면이 주, 작업 시트는 보기": "도면이 한 장뿐인 주문도 박반장이 도면 화면에서 [재단 완료]를 누릅니다. 도면이 아예 없는
-#: 주문만 지금처럼 칸을 누릅니다."). 0 = 도면이 한 장이라도 있으면 막는다. 장 수 = :func:`current_keys`(주문 전체 — 2공장 장 포함).
+#: 공정 칸을 손으로 켤 수 있는 확정 도면 수의 상한. 0 이면 도면이 한 장이라도 있을 때 도면 화면에서만 완료한다.
 WHOLE_STEP_MAX_SHEETS = 0
 
-#: 그때의 거절 글 — 공정 API 409 ``STEP_PER_SHEET`` · 작업 시트 칸 아래(낡은 화면) · '남은 공정' 판 막힘 칸이 같이 쓴다. 장 수와 상관없는
-#: 한 글(옛 글 "…도면 화면에서 한 장씩 완료해 주세요."는 1장 주문에 안 맞아 바꿨다 · '도면 화면'은 날짜 장 단추 이름으로 — 답 212).
-#: 태블릿 · 폰 · 모르는 기기 글. PC 는 :data:`STEP_PER_SHEET_MESSAGE_PC` — 고르기는 :func:`step_per_sheet_message` 한 곳.
+#: 도면이 있는 주문의 공정 칸을 켜려 할 때의 거절 글(태블릿 · 폰 · 모르는 기기). 고르기는 :func:`step_per_sheet_message` 가 한다.
 STEP_PER_SHEET_MESSAGE = "도면이 있는 주문은 [도면으로 보기]에서 완료해 주세요."
 
-#: PC(마우스 기기) 글 — PC 에는 [도면으로 보기] 단추가 없고, 공정 칸을 누르면 여는 도면 목록 창에서 장마다 [완료 처리]를 누른다
-#: (사장님 2026-12-02 답 242 (나) "PC 에서는 '도면 목록 창에서 완료해 주세요'로").
+#: 같은 거절의 PC 글. PC 에는 [도면으로 보기] 단추가 없고 공정 칸을 누르면 도면 목록 창이 열린다.
 STEP_PER_SHEET_MESSAGE_PC = "도면이 있는 주문은 도면 목록 창에서 완료해 주세요."
 
 
 def mark_finished(part: str, state: Optional[str]) -> bool:
-    """장 하나가 그 파트에서 완료인지 — 재단은 DONE · BASIC, 그 밖 파트는 DONE.
-
-    Args:
-        part: 파트 key.
-        state: 표시 상태(None = 줄 없음).
-
-    Returns:
-        완료면 True.
-    """
+    """도면 하나가 그 공정에서 완료인지. 재단은 기본(BASIC)도 완료로 친다. ``state`` 가 None 이면 줄이 없는 것이다."""
     if part in BASIC_ALLOWED_PARTS:
         return state in (MARK_STATE_DONE, MARK_STATE_BASIC)
     return state == MARK_STATE_DONE
 
 
 def cards_used(marks: Iterable[Any]) -> set[str]:
-    """카드를 쓴 파트들 — 상태가 NONE 이 아닌 표시 줄이 하나라도 있는 파트(옛 판 key 줄 포함).
-
-    Args:
-        marks: 한 주문의 표시 줄들.
-
-    Returns:
-        파트 key 집합.
-    """
+    """카드를 쓴 공정들. 미정이 아닌 표시 줄이 하나라도 있으면 쓴 것이다(교체된 옛 도면 줄도 센다)."""
     return {str(getattr(m, "part", "")) for m in marks
             if getattr(m, "part", None) in PRODUCTION_PART_KEYS
             and str(getattr(m, "state", None) or MARK_STATE_NONE) != MARK_STATE_NONE}
 
 
 def order_card_parts(marks: Iterable[Any]) -> set[str]:
-    """'도면 없음' 카드를 쓴 파트들 — 미정이 아닌 ``@order`` 줄이 있는 파트(:func:`cards_used` 를 ``@order`` 줄에만)."""
+    """'도면 없음' 카드(``@order``)를 쓴 공정들."""
     return cards_used(m for m in marks if getattr(m, "drawing_key", None) == ORDER_CARD_KEY)
 
 
 def parts_in_use(sd: Any, marks: Iterable[Any]) -> set[str]:
-    """이 주문에서 카드로 보는 파트들 — 진행 · 제작 완료 · 검수 순서 · 손 체크 문 · 공정 칸 동기화가 같이 읽는 한 자리.
+    """이 주문에서 공정 칸 대신 카드로 판단하는 공정들. 진행 · 제작 완료 · 검수 순서 · 손 체크 · 공정 칸 맞추기가 모두 이것을 읽는다.
 
-    :func:`cards_used` + 수정 제작 규칙(설계서 2026-11-28 흐름 셋 §2-3): 다시 만들 도면을 골라 수정 제작 중인 주문은 **네 파트 모두**
-    도면을 쓰는 파트다 — 고른 도면의 표시가 전부 미정이어도 공정 칸 규칙으로 떨어지지 않는다(고른 도면이 끝나야 제작 완료).
+    다시 만들 도면을 골라 수정 제작 중이면 표시가 모두 미정이어도 네 공정 모두 카드로 본다. 고른 도면이 끝나야 제작 완료가 되게 하려는
+    것이다.
 
-    확정 도면이 0장이면 늘 :func:`order_card_parts`(미정이 아닌 ``@order`` 줄의 파트 — ``@order`` 줄이 없으면 빈 집합)다. 도면이
-    n → 0장이 된 주문의 옛 판 key 줄은 세지 않는다 — 세면 공정 칸이 켜진 파트가 손 체크로 안 보여 '도면 없음' 카드를 담을 수 있고,
-    담는 순간 칸 맞추기가 켜진 칸을 끈다(2026-11-28 ⓑ 검토 3).
-
-    Args:
-        sd: 주문 ``structured_data``(읽기만).
-        marks: 한 주문의 표시 줄들.
-
-    Returns:
-        파트 key 집합.
+    확정 도면이 없으면 ``@order`` 줄만 센다. 도면이 빠지기 전의 옛 줄까지 세면 손으로 켠 칸이 안 보여 '도면 없음' 카드를 담을 수 있고,
+    담는 순간 칸 맞추기가 켜 둔 칸을 끈다.
     """
     if rework_pick(sd, REWORK_KEYS):
         return set(PRODUCTION_PART_KEYS)
     marks = list(marks)
-    if not resolve_final_drawing_files(sd if isinstance(sd, dict) else {}):  # 0장 — @order 를 안 쓴 파트는 공정 칸이 기준
+    if not resolve_final_drawing_files(sd if isinstance(sd, dict) else {}):  # 도면이 없고 @order 도 안 쓴 공정은 공정 칸이 기준이다
         return order_card_parts(marks)
     return cards_used(marks)
 
 
 def current_keys(sd: Any, *, factory: Optional[int] = None) -> list[str]:
-    """지금 확정 도면 장 key 들(화면 순서) — :func:`resolve_final_drawing_files` 하나. ``factory`` 를 주면 그 공장 장만(§4-14).
-
-    Args:
-        sd: 주문 ``structured_data``(읽기만).
-        factory: 1 · 2 또는 None(주문 전체).
-
-    Returns:
-        장 key 목록(도면 번호 순).
-    """
+    """지금 확정 도면의 key 를 화면 순서로 준다. ``factory``(1 · 2)를 주면 그 공장 도면만."""
     sd = sd if isinstance(sd, dict) else {}
     if factory is None:
         return [entry["key"] for entry in resolve_final_drawing_files(sd)]
@@ -132,19 +96,15 @@ def current_keys(sd: Any, *, factory: Optional[int] = None) -> list[str]:
 
 
 def order_card_mode(sd: Any, marks: Iterable[Any]) -> bool:
-    """주문 카드로 보는 주문인지 — 확정 도면이 0장이고 ``@order`` 줄이 하나라도 있다(상태 무관, 쿼리 0)."""
+    """'도면 없음' 카드로 보는 주문인지. 확정 도면이 없고 ``@order`` 줄이 있으면 상태와 상관없이 그렇다."""
     sd = sd if isinstance(sd, dict) else {}
     return not resolve_final_drawing_files(sd) and any(getattr(m, "drawing_key", None) == ORDER_CARD_KEY for m in marks)
 
 
 def sheet_keys(sd: Any, marks: Iterable[Any], *, factory: Optional[int] = None) -> list[str]:
-    """진행 · 공정 칸 맞추기 · 칸 아래 이름이 세는 장 key — 지금 확정 도면 key(:func:`current_keys`), 확정 도면이 0장이고 ``@order`` 줄이
-    있으면 ``['@order']``(주문 카드 한 장 — 1공장 장이다, 2공장을 고르면 빈 목록).
+    """진행을 셀 때 쓰는 도면 key. 확정 도면이 없고 ``@order`` 줄이 있으면 ``['@order']`` 다.
 
-    Args:
-        sd: 주문 ``structured_data``(읽기만).
-        marks: 그 주문 표시 줄들.
-        factory: 1 · 2 또는 None(주문 전체).
+    ``@order`` 는 1공장 도면으로 치므로 2공장을 고르면 빈 목록이다.
     """
     marks = list(marks)
     if not order_card_mode(sd, marks):
@@ -153,13 +113,12 @@ def sheet_keys(sd: Any, marks: Iterable[Any], *, factory: Optional[int] = None) 
 
 
 def per_sheet_only(sd: Any) -> bool:
-    """공정 칸 통째 켜기가 막힌 주문인지 — 확정 도면이 :data:`WHOLE_STEP_MAX_SHEETS` 장보다 많다(= 1장 이상, 공정 API 문 · '남은 공정'
-    판 · PC [모두 완료 처리] · 작업 시트 보기 줄이 같은 한 판정). 끄기 · 도면 → 공정 칸 동기화(``part_steps_sync``)와는 상관없다."""
+    """공정 칸을 손으로 켤 수 없는 주문인지(확정 도면이 :data:`WHOLE_STEP_MAX_SHEETS` 보다 많다). 끄기와 ``part_steps_sync`` 는 상관없다."""
     return len(current_keys(sd)) > WHOLE_STEP_MAX_SHEETS
 
 
 def marks_by_part(marks: Iterable[Any]) -> dict[str, dict[str, Any]]:
-    """파트 → (장 key → 표시 줄). 모르는 파트는 버린다."""
+    """표시 줄을 공정 → (도면 key → 줄)로 묶는다. 모르는 공정은 버린다."""
     out: dict[str, dict[str, Any]] = {}
     for mark in marks:
         part = getattr(mark, "part", None)
@@ -178,7 +137,7 @@ def _stored_step(sd: Any, part: str) -> dict[str, Any]:
 
 
 def _scoped(all_keys: list[str], keys: Optional[Iterable[str]]) -> list[str]:
-    """``keys`` 를 주면 장 목록을 그 안으로 줄인다(순서는 ``all_keys`` 그대로) — None 이면 그대로."""
+    """``keys`` 를 주면 도면 목록을 그 안으로 줄인다. 순서는 그대로다."""
     if keys is None:
         return all_keys
     wanted = {str(k) for k in keys}
@@ -187,20 +146,14 @@ def _scoped(all_keys: list[str], keys: Optional[Iterable[str]]) -> list[str]:
 
 def part_progress(sd: Any, marks: Iterable[Any], part: str, *, factory: Optional[int] = None,
                   keys: Optional[Iterable[str]] = None) -> dict[str, Any]:
-    """한 파트의 진행 — 날짜 줄 "재단 3/5" · 작업 시트 "카드 3/5 · 2장 미완료" · 막힘 ``left`` 가 같은 값을 쓴다.
+    """한 공정의 진행. 날짜 줄 "재단 3/5" · 작업 시트 · 막힘 글이 모두 이 값을 쓴다.
 
-    Args:
-        sd: 주문 ``structured_data``(읽기만).
-        marks: 그 주문 표시 줄들(네 파트 섞여도 된다).
-        part: 파트 key.
-        factory: 1 · 2(그 공장 장만) 또는 None(주문 전체).
-        keys: 날짜 묶음의 장 key(설계서 2026-12-17 §7) — 주면 그 장만 센다. 주문에 장이 있는데 묶음 몫이 0장이면 남은 장이
-            없으니 완료다(공정 칸으로 떨어지지 않는다). None 이면 지금과 같다.
+    ``factory`` 를 주면 그 공장 도면만, ``keys`` 를 주면 그 날짜 묶음의 도면만 센다. 주문에 도면이 있는데 그 묶음에 하나도 없으면 남은
+    것이 없으므로 완료다(공정 칸을 보지 않는다).
 
     Returns:
-        ``{uses_cards, done, done_n, total_n, left_keys, via}`` — ``via`` 는 저장된 공정 칸의 표지
-        (``'sheet'`` · ``'part_marks'`` · 옛 칸이면 None). 카드를 안 쓴 파트는 칸이 체크됐으면 모든 장이 완료다. 주문 카드 주문은
-        장이 ``@order`` 한 장(:func:`sheet_keys` — "재단 0/1").
+        ``{uses_cards, done, done_n, total_n, left_keys, via}``. ``via`` 는 공정 칸이 무엇으로 켜졌는지(``'sheet'`` ·
+        ``'part_marks'`` · 옛 칸이면 None). 카드를 안 쓴 공정은 칸이 켜져 있으면 모든 도면이 완료다.
     """
     marks = list(marks)
     all_keys = sheet_keys(sd, marks, factory=factory)
@@ -212,7 +165,7 @@ def part_progress(sd: Any, marks: Iterable[Any], part: str, *, factory: Optional
         rows = marks_by_part(marks).get(part, {})
         left = [k for k in sheets if not mark_finished(part, getattr(rows.get(k), "state", None))]
         done = not left
-    else:  # 카드를 안 쓴 파트 · 지금 장 0장 = 칸이 기준
+    else:  # 카드를 안 썼거나 도면이 없으면 공정 칸이 기준이다
         left = [] if step_on else list(sheets)
         done = step_on
     return {"uses_cards": uses, "done": done, "done_n": len(sheets) - len(left), "total_n": len(sheets),
@@ -220,34 +173,26 @@ def part_progress(sd: Any, marks: Iterable[Any], part: str, *, factory: Optional
 
 
 def part_done(sd: Any, marks: Iterable[Any], part: str, *, factory: Optional[int] = None) -> bool:
-    """파트가 실제로 완료됐는지(§4-1) — 제작 완료 · 검수 순서 · 날짜 줄이 같이 쓰는 한 함수."""
+    """그 공정이 실제로 끝났는지. 제작 완료 · 검수 순서 · 날짜 줄이 같이 쓴다."""
     return bool(part_progress(sd, marks, part, factory=factory)["done"])
 
 
 def complete_state(sd: Any, marks: Iterable[Any], *, factory: Optional[int] = None,
                    keys: Optional[Iterable[str]] = None) -> dict[str, Any]:
-    """[제작 완료]를 누를 수 있는지(§4-3 — 한 공장 주문) · 공장을 주면 그 공장 제작 완료를 누를 수 있는지(§4-14).
+    """[제작 완료]를 누를 수 있는지. ``factory`` 를 주면 그 공장의 제작 완료, ``keys`` 를 주면 그 날짜 묶음의 완료를 본다.
 
-    * 카드를 안 쓴 주문은 지금 규칙 그대로(:func:`production_steps_missing` — 칸을 하나도 안 켰으면 막지 않고,
-      하나라도 켰으면 4칸 모두).
-    * 카드를 쓴 주문은 네 파트가 모두 '실제 완료'여야 한다(카드 · 손 체크 섞여도 된다). 칸을 안 켜도 막는다.
-    * '카드를 쓴'은 :func:`parts_in_use` 하나 — 확정 도면이 0장인 주문은 ``@order`` 줄만 센다(도면이 n → 0장이 된 주문의 옛 판 줄만
-      있으면 카드를 안 쓴 주문 = 위 칸 규칙, 2026-11-28 ⓑ 검토 3).
-
-    Args:
-        sd: 주문 ``structured_data``(읽기만).
-        marks: 그 주문 표시 줄들(없으면 빈 것 — 카드를 안 쓴 주문).
-        factory: 1 · 2(그 공장 장만 — 카드를 안 쓴 주문 · 파트는 주문 칸 그대로) 또는 None(주문 전체).
-        keys: 날짜 묶음의 완료에 드는 장 key(설계서 2026-12-17 §7 · §13-2) — 주면 그 장만 본다. 카드를 안 쓴 주문은 칸이 주문에
-            하나뿐이라 날짜로 못 나누므로 지금 주문 규칙 그대로다(§13-3). None 이면 지금과 같다.
+    * 카드를 안 쓴 주문은 공정 칸으로 본다. 칸을 하나도 안 켰으면 막지 않고, 하나라도 켰으면 네 칸이 모두 켜져야 한다. 칸은 주문에
+      하나뿐이라 날짜나 공장으로 나눌 수 없다.
+    * 카드를 쓴 주문은 칸을 안 켰어도 네 공정이 모두 실제로 끝나야 한다. 카드와 손 체크가 섞여도 된다.
+    * 카드를 썼는지는 :func:`parts_in_use` 로 본다.
 
     Returns:
-        ``{ready, left: {part: 남은 장 수}, missing_steps: [{key, label}], uses_cards, sheets}``.
+        ``{ready, left: {공정: 남은 도면 수}, missing_steps: [{key, label}], uses_cards, sheets}``.
     """
     marks = list(marks)
     if keys is not None:
         keys = [str(k) for k in keys]
-    sheets = len(_scoped(sheet_keys(sd, marks, factory=factory), keys))  # 주문 카드 주문은 1(막힘 글이 "도면이 없어요" 대신 "재단 1장")
+    sheets = len(_scoped(sheet_keys(sd, marks, factory=factory), keys))  # '도면 없음' 카드도 한 장으로 세야 막힘 글이 "도면이 없어요"가 되지 않는다
     if not parts_in_use(sd, marks):
         missing = production_steps_missing(sd)
         return {"ready": not missing, "left": {m["key"]: sheets for m in missing}, "missing_steps": missing,
@@ -262,23 +207,15 @@ def complete_state(sd: Any, marks: Iterable[Any], *, factory: Optional[int] = No
 
 
 def complete_ready(sd: Any, marks: Iterable[Any], *, keys: Optional[Iterable[str]] = None) -> bool:
-    """[제작 완료]를 누를 수 있는지 — 제작 완료 API · 일반 단계 쓰기 · 작업 시트 · 공정 API 가 같이 쓰는 한 판정.
-
-    ``keys`` 를 주면 그 날짜 묶음 장만 본다(:func:`complete_state`)."""
+    """[제작 완료]를 누를 수 있는지. 제작 완료 API · 일반 단계 쓰기 · 작업 시트 · 공정 API 가 같은 판정을 쓴다."""
     return bool(complete_state(sd, marks, keys=keys)["ready"])
 
 
 def complete_block_body(sd: Any, marks: Iterable[Any]) -> Optional[dict[str, Any]]:
-    """[제작 완료]가 막히면 거절 본문(409 로 보낼 것), 되면 None — :func:`complete_state` 하나로.
+    """[제작 완료]가 막히면 409 로 보낼 본문, 되면 None.
 
-    카드를 안 쓴 주문은 지금 글 · 꼴 그대로(:func:`~foms.services.production.steps.production_complete_block_body` 를
-    부른다 — "검수까지 끝나야 … (남은 공정: …)"). 카드를 쓴 주문은 같은 꼴 ``{success, code, message, missing_steps}`` 에
-    ``left`` 를 더하고 글은 "미완료가 있어요 — 재단 1장 · 검수 3장", 확정 도면이 0장이면 "도면이 없어요 — …"(주문 카드 주문은 장이
-    ``@order`` 한 장이라 앞 꼴 "미완료가 있어요 — 엣지 1장". 옛 판 줄만 남은 0장 주문은 카드를 안 쓴 주문 글).
-
-    Args:
-        sd: 주문 ``structured_data``(읽기만).
-        marks: 그 주문 표시 줄들(비면 카드를 안 쓴 주문).
+    카드를 안 쓴 주문은 ``steps.production_complete_block_body`` 의 글을 그대로 쓴다. 카드를 쓴 주문은 같은 꼴에 ``left`` 를 더하고
+    글은 "미완료가 있어요 — 재단 1장 · 검수 3장", 도면이 없으면 :data:`NO_DRAWINGS_MESSAGE` 다.
     """
     marks = list(marks)
     state = complete_state(sd, marks)
@@ -296,13 +233,12 @@ def complete_block_body(sd: Any, marks: Iterable[Any]) -> Optional[dict[str, Any
 
 
 def inspect_left(sd: Any, marks: Iterable[Any], key: str) -> list[dict[str, Any]]:
-    """장 ``key`` 의 검수 앞 파트 중 아직 미완료인 것(§4-7) — 비면 검수 준비됨.
+    """그 도면에서 검수보다 먼저 끝나야 하는데 아직인 공정들. 비면 검수할 수 있다.
 
-    카드를 쓴 파트는 그 장의 표시로, 카드를 안 쓴 파트는 공정 칸 체크로 본다(칸이 체크됐으면 모든 장 완료).
+    카드를 쓴 공정은 그 도면의 표시로, 안 쓴 공정은 공정 칸으로 본다.
 
     Returns:
-        ``[{part, label, holder}]`` — ``holder`` 는 그 장 작업하는 사람 이름 줄(칸 꼴 — 둘까지 + "외 n", 아무도 없으면
-        None = 미정, multi-holder Q20). 문장 속 "외 n명" 꼴은 부르는 쪽이 표시 줄에서 만든다(``part_mark_gates``).
+        ``[{part, label, holder}]``. ``holder`` 는 작업하는 사람 이름(둘까지 + "외 n")이고 아무도 없으면 None.
     """
     marks = list(marks)
     used = parts_in_use(sd, marks)
@@ -320,12 +256,12 @@ def inspect_left(sd: Any, marks: Iterable[Any], key: str) -> list[dict[str, Any]
 
 
 def inspect_ready(sd: Any, marks: Iterable[Any], key: str) -> bool:
-    """장 ``key`` 를 검수할 수 있는지 — 재단 · 조립이 그 장에서 모두 완료(§4-7, 엣지는 보기만)."""
+    """그 도면을 검수할 수 있는지(:data:`INSPECT_PREREQ_PARTS` 가 모두 끝났다)."""
     return not inspect_left(sd, marks, key)
 
 
 def parts_progress(sd: Any, marks: Iterable[Any]) -> dict[str, dict[str, Any]]:
-    """네 파트 진행을 한 번에 — 공정 API · 작업 시트가 화면에 싣는 값(``left_keys`` 는 뺀 수만)."""
+    """네 공정의 진행을 한 번에 준다. 화면에 싣는 값이라 ``left_keys`` 는 수만 남긴다."""
     marks = list(marks)
     out: dict[str, dict[str, Any]] = {}
     for part in PRODUCTION_PART_KEYS:
@@ -336,29 +272,20 @@ def parts_progress(sd: Any, marks: Iterable[Any]) -> dict[str, dict[str, Any]]:
 
 
 def step_per_sheet_message(request: Any = None) -> str:
-    """도면이 있는 주문의 공정 칸 켜기 거절 글 — 보는 기기에 맞춘다(사장님 2026-12-02 답 242 (나)).
+    """도면이 있는 주문의 공정 칸 켜기 거절 글을 보는 기기에 맞춰 고른다.
 
-    PC = 마우스 기기(쿠키 ``foms_ptr=fine`` — 생산 화면 PC 꼴 ``pc_view.production_screen_flags`` 와 같은 판정, 쿠키 읽기는
-    :func:`~foms.services.feature_flags.pointer_hint` 한 곳)면 "도면 목록 창에서", 태블릿 · 폰 · 모르는 기기(요청 밖 포함)는 옛 글
-    "[도면으로 보기]에서". 공정 API 409 · '남은 공정' 막힘 칸(:func:`~part_mark_gates.step_cell_gate`) · 작업 시트 자료(:func:`step_api_extras`)가 같이 쓴다.
-
-    Args:
-        request: 요청(없으면 지금 요청 문맥 — 문맥이 없으면 모르는 기기).
-
-    Returns:
-        :data:`STEP_PER_SHEET_MESSAGE_PC` 또는 :data:`STEP_PER_SHEET_MESSAGE`.
+    마우스를 쓰는 기기(쿠키 ``foms_ptr=fine``)면 PC 글, 그 밖이거나 모르면 태블릿 글이다. ``request`` 가 없으면 지금 요청을 본다.
     """
     return STEP_PER_SHEET_MESSAGE_PC if pointer_hint(request) == "fine" else STEP_PER_SHEET_MESSAGE
 
 
 def step_api_extras(sd: Any, marks: Iterable[Any]) -> dict[str, Any]:
-    """공정 API · 작업 시트가 더 싣는 값 — 확정 도면 장 수(반장 손 체크 확인 창 "도면 5장이 모두 …") · 파트 진행.
+    """공정 API 와 작업 시트가 더 싣는 값. 확정 도면 수와 공정별 진행이다.
 
-    도면이 있는 주문(:func:`per_sheet_only`)은 ``per_sheet`` = 거절 글(보는 기기 글 — :func:`step_per_sheet_message`)을 더 싣는다 —
-    작업 시트 · 옆 시트가 칸을 켜기 전에 요청 없이 글을 보인다(도면 0장 주문은 지금 자료 그대로).
+    도면이 있는 주문은 ``per_sheet`` 에 거절 글을 함께 실어, 화면이 요청을 보내지 않고도 까닭을 보인다.
 
     Returns:
-        ``{sheets, parts: {part: {uses_cards, done, done_n, total_n, left_n, via}}[, per_sheet]}``.
+        ``{sheets, parts: {공정: {uses_cards, done, done_n, total_n, left_n, via}}[, per_sheet]}``.
     """
     marks = list(marks)
     out: dict[str, Any] = {"sheets": len(current_keys(sd)), "parts": parts_progress(sd, marks)}

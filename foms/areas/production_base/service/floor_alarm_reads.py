@@ -1,4 +1,4 @@
-"""floor_alarm_reads.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""현장 알람을 만들 때 필요한 주문 · 사람 · 표시 줄을 한 번씩만 읽어 두고, 받을 수 있는 사람인지 가린다."""
 
 from __future__ import annotations
 
@@ -28,9 +28,7 @@ MERGE_SECONDS = 60
 
 def make_alarm(user: Any, uid: int, ntype: str, text: Callable[..., tuple[str, str]], numbers: Iterable[int] = (),
                render: Optional[Callable[..., tuple[str, str]]] = None, quiet: bool = False) -> Alarm:
-    """받는 사람(이미 읽은 사용자 행) 언어로 글을 지은 알람 — ``text(lang=…)`` 가 (제목, 본문), ``render(번호들, lang)`` 은 60초 합치기
-    때 같은 언어로 다시 짓는다. 언어 판정은 영어 보기 규칙 그대로(:func:`~foms.services.production.lang.user_lang` — 칸이 'en' 이고
-    스위치가 켜졌을 때만 영어)."""
+    """받는 사람의 언어로 글을 지은 알람. ``text(lang=…)`` 는 (제목, 본문), ``render(번호들, lang)`` 은 알람을 합칠 때 다시 짓는 함수다."""
     lang = user_lang(user)
     title, message = text(lang=lang)
     bound = None if render is None else (lambda nums, _r=render, _lang=lang: _r(nums, _lang))
@@ -38,24 +36,24 @@ def make_alarm(user: Any, uid: int, ntype: str, text: Callable[..., tuple[str, s
 
 
 def can_receive(user: Any) -> bool:
-    """받는 사람 문(§4-5 의 2) — 진짜 직원에게 잘못 퍼지지 않게 하는 한 곳. 이미 읽은 사용자 행만 본다(쿼리 0)."""
+    """현장 알람을 받을 수 있는 사람인지. 엉뚱한 직원에게 퍼지지 않게 모든 알람이 이 함수를 거친다."""
     if user is None or getattr(user, "is_active", None) is not True or getattr(user, "partner_org_id", None) is not None:
         return False
-    if not can_write_production(user) or is_list_freelancer(user):  # 생산 쓰기 사람은 프리랜서 설정을 읽지 않는다(영업팀만 읽는다)
+    if not can_write_production(user) or is_list_freelancer(user):  # 프리랜서 설정은 영업팀만 읽으므로 생산 사람에게는 쿼리가 늘지 않는다
         return False
     mode = part_view_mode(user)
-    return mode in (VIEW_PART, VIEW_SUB)  # 관리자(VIEW_ADMIN)는 받지 않는다 — 사장님 2026-12-14
+    return mode in (VIEW_PART, VIEW_SUB)  # 관리자(VIEW_ADMIN)는 받지 않는다
 
 
 def actor_factory(actor: Any) -> Optional[int]:
-    """누른 사람의 공장 — 생산팀 계정이면 계정 공장, 관리자 · 다른 팀 · 모르는 사람은 None(주문 도면의 공장을 쓴다)."""
+    """누른 사람의 공장. 생산팀 계정이 아니면 None 이고, 그때는 주문 도면의 공장을 쓴다."""
     if actor is None or getattr(actor, "role", None) == "ADMIN":
         return None
     return account_production_factory(actor)
 
 
 class Reads:
-    """``flush`` 한 번의 읽기 — 주문 · 사람 · 반장 · 표시 줄 · 앞 알람을 한 번씩만 읽어 둔다."""
+    """``flush`` 한 번에 쓰는 주문 · 사람 · 반장 · 표시 줄 · 앞 알람을 한 번씩만 읽어 둔다."""
 
     def __init__(self, db: Any, now: datetime.datetime, today: datetime.date) -> None:
         self.db, self.now, self.today = db, now, today
@@ -66,7 +64,7 @@ class Reads:
         self._leads: Optional[list[Any]] = None
         self._staff: Optional[list[Any]] = None
         self._live: Optional[list[Any]] = None
-        #: 이 ``flush`` 에서 이미 보낸 멈춤 ``(주문, 사람, 종류)`` — 한 번 누름에 사건이 여럿 적혀도 한 사람에게 하나만(2026-12-09).
+        #: 이 ``flush`` 에서 이미 보낸 멈춤 ``(주문, 사람, 종류)``. 한 번 누른 일에 사건이 여럿 적혀도 한 사람에게 하나만 보낸다.
         self.told: set[tuple[int, int, str]] = set()
 
     def order(self, order_id: int) -> Any:
@@ -75,7 +73,7 @@ class Reads:
         return self._orders[order_id]
 
     def users(self, ids: Iterable[Any]) -> dict[int, Any]:
-        """사람 행(없는 번호는 None) — 아직 안 읽은 번호만 한 번에 읽는다."""
+        """사람 행(없는 번호는 None). 아직 안 읽은 번호만 모아 한 번에 읽는다."""
         wanted = {int(i) for i in ids if isinstance(i, int) and not isinstance(i, bool)}
         missing = sorted(wanted - set(self._users))
         if missing:
@@ -84,7 +82,7 @@ class Reads:
         return {uid: self._users[uid] for uid in wanted}
 
     def leads(self) -> list[Any]:
-        """켜진 반장 계정(받는 사람 문을 지난 사람만)."""
+        """알람을 받을 수 있는 켜진 반장 계정."""
         if self._leads is None:
             rows = self.db.query(User).filter(User.production_lead.is_(True), User.is_active.is_(True)).all()
             self._users.update({int(u.id): u for u in rows})
@@ -92,14 +90,14 @@ class Reads:
         return self._leads
 
     def _live_staff(self) -> list[Any]:
-        """켜진 직원 계정 모두(협력사 빼고) — 생산팀 · 관리자 넓히기가 함께 쓴다. 쿼리 1(한 ``flush`` 에 한 번)."""
+        """협력사를 뺀 켜진 직원 계정 모두. ``flush`` 마다 한 번만 읽는다."""
         if self._live is None:
             self._live = self.db.query(User).filter(User.is_active.is_(True), User.partner_org_id.is_(None)).all()
             self._users.update({int(u.id): u for u in self._live})
         return self._live
 
     def factory_staff(self) -> list[Any]:
-        """켜진 생산팀 계정 모두(받는 사람 문을 지난 사람만) — 멈춤 알람을 그 공장 생산팀 모두로 넓힐 때(설계서 2026-12-10)."""
+        """알람을 받을 수 있는 켜진 생산팀 계정. 멈춤 알람을 그 공장 생산팀 모두로 넓힐 때 쓴다."""
         if self._staff is None:
             self._staff = [u for u in self._live_staff() if account_production_factory(u) is not None and can_receive(u)]
         return self._staff
@@ -111,7 +109,7 @@ class Reads:
         return self._marks[order_id]
 
     def recent(self, order_id: int) -> list[tuple[Any, Any]]:
-        """그 주문의 생산 알람 ``(알림 줄, 받는 사람 상태)`` — 72시간 안, 오래된 것부터."""
+        """그 주문의 최근 72시간 생산 알람 ``(알림 줄, 받는 사람 상태)``, 오래된 것부터."""
         if order_id not in self._recent:
             since = self.now - datetime.timedelta(hours=RECENT_HOURS)
             self._recent[order_id] = (
@@ -123,14 +121,16 @@ class Reads:
         return self._recent[order_id]
 
     def remember(self, order_id: int, notification: Any, state: Any) -> None:
-        """방금 만든 알람을 이미 읽어 둔 앞 알람 목록에 더한다(같은 ``flush`` 의 다음 사건이 합치거나 닫을 수 있게). 아직 안 읽었으면
-        그대로 둔다 — 나중에 읽을 때 방금 넣은 줄이 같이 온다."""
+        """방금 만든 알람을 읽어 둔 목록에 더해, 같은 ``flush`` 의 다음 사건이 합치거나 닫을 수 있게 한다.
+
+        아직 안 읽은 주문이면 그대로 둔다. 나중에 읽을 때 같이 읽힌다.
+        """
         if order_id in self._recent:
             self._recent[order_id].append((notification, state))
 
 
 def people(marks: Iterable[Any], key_numbers: dict[str, Any], *, done: bool, part: Optional[str] = None) -> dict[int, set[int]]:
-    """그 도면들의 표시 줄에서 작업 중(``done`` 거짓) · 자기 몫 완료(참)인 사람 → 도면 번호들."""
+    """그 도면들에서 작업 중인 사람(``done`` 거짓) 또는 자기 몫을 끝낸 사람(참) → 도면 번호들."""
     out: dict[int, set[int]] = {}
     for row in marks:
         key = getattr(row, "drawing_key", None)
