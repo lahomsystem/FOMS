@@ -22,7 +22,6 @@ from foms.areas.order_stage.routes import override as new_views
 from foms.areas.order_stage.routes import status as new_status_views
 from foms.areas.order_stage.service import override as new_service
 from foms.areas.order_stage.service import override_targets as new_targets
-from foms.areas.order_stage.service import status_bulk as new_status_bulk
 from foms.services.orders.as_cycle_service import ASCycleError
 from foms.services.orders.revision import RevisionError
 from models import Order, OrderEvent, OrderMutationReceipt, OrderTask, SecurityLog, User
@@ -397,8 +396,8 @@ def test_exceptions_become_answers(app: Any, name: str) -> None:
 def test_plain_status_refuses_punch(app: Any, trace: list[str], caplog: Any, bulk: bool, punch: dict) -> None:
     """단계 바꾸기 주소도 뚫을 수 없는 사람에게 같은 답과 기록을 준다."""
     if bulk:
-        views = tuple(lambda m=m: m.bulk_update_order_status_response(get_today_kst_func=datetime.date.today)
-                      for m in (old_status, new_status_bulk))
+        views = (lambda: old_status.bulk_update_order_status_response(get_today_kst_func=datetime.date.today),
+                 inspect.unwrap(new_status_views.bulk_update_order_status))
     else:
         views = tuple(lambda order_id, m=m: _status_of(m) for m in (old_status, new_status_views))
     seen = _status_both(app, trace, caplog, views, bulk, punch)

@@ -98,19 +98,16 @@ def classify_override_target(raw: Any) -> tuple[Optional[str], Optional[str]]:
 
 
 def as_axis_same(order: Any, to_code: Any) -> bool:
-    """AS 목표가 지금 AS 축 값과 같은지 판정한다(동일 상태 = 400).
+    """고른 AS 상태가 지금 AS 상태와 같은지 본다. 같으면 부르는 쪽이 400 으로 답한다.
 
-    메인 stage 기준 ``classify_stage_move`` 로 재면 stage 가 MEASURE 인 AS 접수 건이
-    "동일 아님"이 되어 새 cycle 을 또 연다 — AS 목표의 동일 판정은 AS 축으로 한다.
-
-    (services 계층이 ``state_axes`` 를 함수 안에서 늦게 부르지 않도록 이 계층에 둔다.)
+    본 단계로 견주면 안 된다. 단계가 실측인 AS 접수 건이 '다름'으로 나와 AS 를 한 번 더 연다.
 
     Args:
         order: 대상 주문.
         to_code: 목표 코드(``AS_RECEIVED``/``AS``/``AS_COMPLETED``).
 
     Returns:
-        지금 AS 축 값과 목표가 같으면 True. AS 목표가 아니면 False.
+        지금 AS 상태와 목표가 같으면 True. AS 목표가 아니면 False.
     """
     wanted = AS_TARGET_TO_AXIS.get(str(to_code or "").strip().upper())
     if not wanted:
@@ -119,22 +116,22 @@ def as_axis_same(order: Any, to_code: Any) -> bool:
 
 
 def _body_hash(data: Mapping[str, Any]) -> str:
-    """요청 본문의 sha256 hex(receipt 의 request_hash)."""
+    """요청 본문을 줄인 값. 같은 열쇠로 다른 내용이 왔는지 가릴 때 쓴다."""
     canonical = json.dumps(dict(data or {}), sort_keys=True, ensure_ascii=False, default=str)
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
 def _as_scope_hash(order_id: int, to_code: str) -> str:
-    """AS 강제 변경 receipt 의 scope 해시."""
+    """어느 주문을 어떤 AS 상태로 바꾸는 요청인지 줄인 값."""
     return hashlib.sha256(
         f"ADMIN_OVERRIDE_AS:{order_id}:{to_code}".encode("utf-8")
     ).hexdigest()
 
 
 def _as_commands_accept_expected_version() -> bool:
-    """AS 명령 4종이 ``expected_version`` 을 받는지(가산 수정 반영 여부) 확인한다.
+    """AS 명령 넷이 모두 ``expected_version`` 을 받는지 본다.
 
-    아직 받지 않는 동안에는 If-Match 를 조용히 버리지 않고 명시 거부한다.
+    하나라도 못 받으면 판 번호가 온 요청을 거절한다. 번호를 말없이 버리지 않는다.
     """
     return all(
         "expected_version" in inspect.signature(fn).parameters
@@ -143,19 +140,19 @@ def _as_commands_accept_expected_version() -> bool:
 
 
 def _as_plan(current: str, to_code: str, reason: str, from_stage: str) -> list[tuple[Callable, dict]]:
-    """현재 AS 축 상태에서 목표까지 가는 명령 1~2개를 고른다(계약 C2 표).
+    """지금 AS 상태에서 목표까지 가는 명령을 한두 개 고른다.
 
     Args:
-        current: 지금 AS 축 값(``NONE``/``RECEIVED``/``IN_PROGRESS``/``COMPLETED``).
+        current: 지금 AS 상태(``NONE``/``RECEIVED``/``IN_PROGRESS``/``COMPLETED``).
         to_code: 목표 코드(``AS_RECEIVED``/``AS``/``AS_COMPLETED``).
-        reason: 관리자 사유(명령 인자로 그대로 들어간다).
-        from_stage: 지금 본공정 단계(설명문에만 쓴다).
+        reason: 관리자가 적은 사유. 명령에 그대로 넘긴다.
+        from_stage: 지금 본 단계. 설명 글에만 쓴다.
 
     Returns:
-        ``[(함수, kwargs), ...]`` 순차 실행 계획.
+        차례대로 부를 ``[(함수, 넘길 값), ...]``.
 
     Raises:
-        OverrideTargetError: 동일 상태(400) 또는 모델에 길이 없는 전이(409 ``AS_NO_PATH``).
+        OverrideTargetError: 이미 그 상태거나(400) 거기로 갈 길이 없을 때(409 ``AS_NO_PATH``).
     """
     register = (register_as_cycle, {"as_content": f"[관리자 강제 단계 변경] {reason}"})
     start = (
@@ -199,7 +196,7 @@ def apply_as_target(
     expected_version: Optional[int],
     data: Mapping[str, Any],
 ) -> dict[str, Any]:
-    """AS 3종 목표를 AS cycle 명령으로 실행한다(커밋은 호출부 소유).
+    """주문을 고른 AS 상태로 옮긴다. 커밋은 부르는 쪽 몫이다.
 
     Args:
         db: 활성 DB 세션.
@@ -207,14 +204,14 @@ def apply_as_target(
         to_code: 목표 코드.
         override: 성립한 :class:`~foms.services.orders.admin_override.AdminOverride`.
         expected_version: If-Match ``mutation_version``(없으면 None).
-        data: 요청 본문(receipt request_hash 재료).
+        data: 요청 본문. 같은 요청이 또 왔는지 가릴 때 쓴다.
 
     Returns:
         ``{"from", "to", "axis"}`` 변경 요약.
 
     Raises:
-        OverrideTargetError: 동일 상태·경로 없음·If-Match 미지원.
-        ASCycleError·RevisionError: 서비스 계약 위반(호출부가 매핑·롤백).
+        OverrideTargetError: 이미 그 상태거나, 갈 길이 없거나, 판 번호를 받지 못할 때.
+        ASCycleError · RevisionError: AS 명령이나 판 번호가 어긋날 때. 부르는 쪽이 되감고 답으로 바꾼다.
     """
     supports_version = _as_commands_accept_expected_version()
     if expected_version is not None and not supports_version:
@@ -251,14 +248,12 @@ def apply_delete_target(
     bulk: bool = False,
     audit_sink: Optional[Callable[..., Any]] = None,
 ) -> dict[str, Any]:
-    """``DELETED`` 목표를 휴지통 미러까지 포함해 실행한다(커밋은 호출부 소유).
+    """주문을 지워 휴지통에 넣는다. 커밋은 부르는 쪽 몫이다.
 
-    이미 삭제된 주문은 뚫지 않는다(404). ``RevisionError`` 는 그대로 올려 보내
-    호출부가 전체 롤백을 결정한다.
+    이미 지운 주문은 404 로 거절한다. ``RevisionError`` 는 그대로 올려 보내고, 되감을지는 부르는 쪽이 정한다.
 
-    ``audit_sink`` 는 ``foms.core.auth.log_access`` 다 — api 층이 web 을 import 하면
-    레이어 금지 방향(api→web)에 새 엣지가 생기므로, 라우트가 주입해 내려 준다.
-    ``None`` 이면 접근 로그만 비고 canonical ``ORDER_SOFT_DELETED`` 이벤트는 남는다.
+    ``audit_sink`` 는 감사 줄을 남기는 함수(``foms.core.auth.log_access``)다. ``None`` 이면 감사 줄만
+    빠지고 주문 이력의 ``ORDER_SOFT_DELETED`` 는 남는다.
     """
     if read_deleted(order) != "NONE":
         raise OverrideTargetError("주문을 찾을 수 없습니다.", status=404, code="NOT_FOUND")
@@ -288,7 +283,7 @@ def run_extended_target(
     bulk: bool = False,
     audit_sink: Optional[Callable[..., Any]] = None,
 ) -> dict[str, Any]:
-    """AS/삭제 목표 1건을 실행하고 ``ADMIN_OVERRIDE_USED`` 이벤트까지 남긴다.
+    """주문 한 건을 AS 상태로 옮기거나 지우고, 주문 이력에 ``ADMIN_OVERRIDE_USED`` 를 남긴다.
 
     Returns:
         ``{"order_id", "from", "to", "axis"}``.
@@ -321,10 +316,10 @@ def complete_via_cs(
     db: Any, order: Any, *, user: Any, user_id: Any, data: Mapping[str, Any], override: Any,
     expected_version: Optional[int], route: str, bulk: bool = False,
 ) -> tuple[Optional[dict[str, Any]], Optional[Answer]]:
-    """``COMPLETED`` 목표를 CS 완료 서비스로 보낸다(완료는 한 길만).
+    """주문을 CS 완료 서비스로 완료한다. 완료하는 길은 이것 하나다.
 
-    ``admin_override`` 가 없으면 CS 게이트가 그대로 걸린다. 남은 제품 문지기는 본문
-    ``close_remaining_items: true`` 로만 넘는다(남은 제품을 찍고 넘긴다).
+    ``admin_override`` 가 없으면 CS 확인에 그대로 걸린다. 시공이 안 끝난 제품이 있으면 본문에
+    ``close_remaining_items: true`` 가 있어야 그 제품들을 끝난 것으로 찍고 넘어간다.
 
     Returns:
         (성공 요약, 거절 답) — 한쪽은 항상 None.
@@ -364,21 +359,19 @@ def _explain_refusal(failed: Answer, order: Any, *, override: Any, bulk: bool) -
 def split_override_targets(
     orders: list, to_code: str, kind: str, *, include_as: bool = False
 ) -> tuple[list, list[int], list]:
-    """일괄 요청에서 **이미 그 상태인 주문**과 AS overlay 제외분을 걸러낸다.
+    """여러 건 가운데 이미 그 상태인 주문과 AS 표시가 있는 주문을 골라낸다.
 
-    동일 상태 판정은 **목표 축으로** 한다 — AS 목표는 AS 축(:func:`as_axis_same`), 삭제
-    목표는 delete 축, 메인 목표는 기존 ``classify_stage_move``. 메인 축으로만 재면 stage 가
-    MEASURE 인 AS 접수 건이 "동일 아님"이 되어 새 cycle 을 또 연다.
+    이미 그 상태인지는 목표에 맞춰 본다. AS 목표는 AS 상태로(:func:`as_axis_same`), 삭제는 지웠는지로,
+    나머지는 본 단계로 견준다. 모두 본 단계로 견주면 단계가 실측인 AS 접수 건에 AS 를 한 번 더 연다.
 
-    AS overlay 제외 가드는 **메인·삭제 목표에서만** 성립한다 — 제외 근거가
-    "AS 표시가 사라진다" 인데 AS 목표는 AS 축 자체를 다루므로 그 사고가 성립하지 않는다.
-    그래서 AS 목표면 ``include_as`` 와 무관하게 AS overlay 주문도 항상 포함한다.
+    AS 표시가 있는 주문을 빼는 것은 그 표시가 지워지지 않게 하려는 것이다. AS 목표는 그 표시를
+    바꾸는 일이라 ``include_as`` 와 상관없이 늘 넣는다.
 
     Args:
         orders: 요청 순서대로 정렬된 대상 주문 목록.
         to_code: 정규화된 목표 코드.
         kind: 목표 갈래(``MAIN``/``AS``/``DELETE``).
-        include_as: 메인·삭제 목표에서 AS overlay 주문을 명시 포함할지 여부.
+        include_as: 본 단계 · 삭제 목표에서 AS 표시가 있는 주문도 넣을지.
 
     Returns:
         (변경 대상, 동일 상태로 건너뛴 id, AS 로 제외한 ``{order_id, status}`` 목록).
@@ -405,10 +398,10 @@ def split_override_targets(
 
 
 def map_target_exception(exc: Exception) -> Optional[Answer]:
-    """확장 목표 실행에서 나온 예외를 라우트 응답으로 매핑한다.
+    """AS · 삭제로 옮기다 난 예외를 답으로 바꾼다.
 
-    AS 명령 계약 위반은 400, REV-00 위반(If-Match 불일치·미존재)은 예외가 들고 있는
-    상태 코드 그대로다 — 정합 축은 관리자도 뚫지 못한다.
+    AS 명령을 쓸 수 없는 상태면 400 이다. 판 번호가 어긋났거나 주문이 없으면 예외가 든 번호를
+    그대로 준다. 다른 사람이 먼저 고친 주문은 관리자도 덮어쓰지 못한다.
 
     Returns:
         ``(본문, 상태 번호)``. 우리가 아는 예외가 아니면 None(호출부가 다시 올린다).

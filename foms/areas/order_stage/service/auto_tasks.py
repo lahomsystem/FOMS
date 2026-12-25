@@ -57,17 +57,17 @@ def ensure_auto_task(
     due_date: Optional[str],
     meta: Optional[Dict[str, Any]],
 ):
-    """활성 (order_id, auto_key) task 를 typed ORM 으로 upsert 한다(caller tx·중복 0).
+    """저절로 생기는 할 일을 맞춘다. 열린 것이 있으면 고치고 없으면 새로 만든다.
 
     Args:
-        db: SQLAlchemy 세션(호출자 소유 — 내부 commit 하지 않는다).
-        order_id: 부모 주문 id.
-        auto_key: 자동 task 식별 key(``meta['auto_key']`` 로 저장).
-        title: 신규 삽입 시 제목.
-        owner_team/due_date/meta: upsert 값(기존 갱신은 non-null 만 반영).
+        db: DB 세션. 커밋은 부르는 쪽 몫이다.
+        order_id: 주문 번호.
+        auto_key: 같은 할 일인지 가리는 이름. ``meta['auto_key']`` 에 저장한다.
+        title: 새로 만들 때 쓰는 제목.
+        owner_team/due_date/meta: 담을 값. 있던 할 일을 고칠 때는 None 이 아닌 것만 쓴다.
 
     Returns:
-        갱신된 기존 task id, 또는 신규 삽입이면 None.
+        고친 할 일의 번호. 새로 만들었으면 None.
     """
     existing = _active_auto_tasks_by_key(db, order_id).get(auto_key)
 
@@ -83,7 +83,7 @@ def ensure_auto_task(
 
 
 def apply_auto_tasks(db, order_id: int, structured_data: Dict[str, Any], now: Optional[datetime.datetime] = None):
-    """structured_data 기반 자동 task spec 을 부모 주문에 typed upsert 한다(caller tx)."""
+    """주문 내용을 보고 저절로 생기는 할 일을 맞춘다. 커밋은 부르는 쪽 몫이다."""
     specs: List[Any] = build_auto_tasks(structured_data or {}, now=now)
     for spec in specs:
         ensure_auto_task(

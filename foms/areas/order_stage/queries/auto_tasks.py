@@ -6,12 +6,12 @@ from typing import Any, Dict, Optional
 
 from models import OrderTask
 
-#: 자동 upsert dedup 대상 status(auto_key 불변식은 활성 task 만 본다 — audit 과 동일).
+#: 아직 끝나지 않은 할 일의 상태. 이름이 겹치는지는 이것들끼리만 본다.
 _ACTIVE_STATUSES = ("OPEN", "IN_PROGRESS")
 
 
 def _meta_auto_key(meta: Any) -> Optional[str]:
-    """``meta['auto_key']`` 를 비어있지 않은 문자열로 반환(없으면 None)."""
+    """``meta['auto_key']`` 의 글자. 없거나 비었으면 None."""
     if not isinstance(meta, dict):
         return None
     raw = meta.get("auto_key")
@@ -22,10 +22,9 @@ def _meta_auto_key(meta: Any) -> Optional[str]:
 
 
 def _active_auto_tasks_by_key(db, order_id: int) -> Dict[str, OrderTask]:
-    """주문의 활성 auto task 를 ``auto_key -> OrderTask`` 로 색인한다(typed ORM, 배치 1쿼리).
+    """주문에서 아직 끝나지 않은 자동 할 일을 ``auto_key`` 별로 준다. 한 번에 읽는다.
 
-    같은 key 가 여럿이면(backfill 이 quarantine 한 legacy collision) id 가 가장 작은
-    것만 대표로 잡아 upsert 대상을 결정적으로 만든다(auto_key 중복 0 유지).
+    예전 자료에는 같은 이름이 여럿 있을 수 있다. 그때는 번호가 가장 작은 것 하나만 준다.
     """
     rows = (
         db.query(OrderTask)

@@ -22,7 +22,7 @@ export const LABELS = {
   COMPLETED: '완료'
 };
 
-// 관리자 전용 목표(AS 3종·삭제). 본공정 RANK 밖이라 서버에 admin_override 를 함께 싣는다.
+// 관리자만 고르는 것(AS 셋과 삭제). 본 단계가 아니어서 admin_override 를 함께 보낸다.
 const ADMIN_ONLY_TARGETS = {
   AS_RECEIVED: 'AS',
   AS: 'AS',
@@ -30,8 +30,8 @@ const ADMIN_ONLY_TARGETS = {
   DELETED: 'DELETED'
 };
 
-// 서버가 내는 거부 코드를 사람 말로 옮긴 표. 여기 있는 것들은 사유를 더 적어도
-// 뚫리지 않는다(모델에 길이 없거나, 권한 자체가 없거나, 정합 축이다).
+// 서버가 준 거절 코드를 사람 말로 옮긴 표. 여기 있는 것은 사유를 더 적어도 넘어가지 않는다.
+// 갈 길이 없거나, 권한이 없거나, 다른 사람이 먼저 고친 경우다.
 export const ERROR_MESSAGES = {
   AS_NO_PATH: '진행 중인 AS 는 접수로 되돌릴 수 없습니다. AS 를 완료한 뒤 다시 접수하세요.',
   ADMIN_ONLY: '관리자만 검사를 건너뛸 수 있습니다.',
@@ -40,7 +40,7 @@ export const ERROR_MESSAGES = {
     '이 목표는 다른 탭 감지(If-Match)를 아직 지원하지 않습니다. 새로고침 후 다시 시도하세요.'
 };
 
-// 남은 제품 문지기(제품마다 '시공 끝' 2단계 N4). 관리자 뚫기로는 못 넘고, 확인을 받아
+// '시공 끝'을 안 찍은 제품이 남아 막힌 경우. 관리자가 사유를 적어도 못 넘고, 확인을 받아
 // close_remaining_items 로 남은 제품을 시공 끝으로 찍어 한 번 더 보낸다(사유는 위 칸 그대로).
 export const ITEMS_OPEN_CODE = 'ITEMS_CONSTRUCTION_OPEN';
 export const CLOSE_ITEMS_CONFIRM = '남은 제품도 시공 끝으로 찍고 넘길까요?';
@@ -74,7 +74,7 @@ export function asOverlayKeptText(data) {
   return (count > 1 ? 'AS 접수 중인 주문 ' + count + '건: ' : '') + AS_OVERLAY_KEPT_MSG;
 }
 
-// 정합 축(다른 탭 감지·멱등 키) 거부 코드. 사유를 적어도 뚫리지 않으므로 문구가 다르다.
+// 다른 탭에서 먼저 고쳤거나 같은 요청이 또 온 경우의 코드. 사유를 적어도 못 넘어서 글이 다르다.
 const REV_CONFLICT_CODES = [
   'REVISION_CONFLICT',
   'REVISION_ERROR',
@@ -85,12 +85,12 @@ const REV_CONFLICT_CODES = [
 export const REV_CONFLICT_MSG =
   '다른 탭/사용자가 이미 상태를 변경했습니다. 새로고침 후 다시 시도하세요.';
 
-// 코드가 아예 없는 옛 응답도 정합 축으로 본다(기존 문구 보존).
+// 코드가 없는 답도 다른 탭에서 먼저 고친 것으로 본다.
 export function isRevConflictCode(code) {
   return !code || REV_CONFLICT_CODES.indexOf(code) !== -1;
 }
 
-// admin_override 는 ADMIN 전용이다 — canOverride() 는 MANAGER 까지 포함하므로 쓰지 않는다.
+// admin_override 는 관리자만 쓴다. canOverride() 는 매니저도 넣으므로 여기서는 쓰지 않는다.
 export function isAdminRole() {
   const ctl = window.FomsAdminOverride;
   if (ctl && typeof ctl.canOverride === 'function') {
@@ -99,8 +99,8 @@ export function isAdminRole() {
   return String(window.MY_ROLE || '').toUpperCase() === 'ADMIN';
 }
 
-// Q5(2차 묶음 2a-2): 생산 이후로 강제 변경할 때 도면이 수령 확정(CONFIRMED)이 아니면 경고 한 줄.
-// 문구는 서버 stage_override_drawing_warning(foms/services/orders/confirm_drawing_gate.py)과
+// 생산이나 그 뒤로 강제로 옮길 때 도면이 수령 확정(CONFIRMED)이 아니면 한 줄로 알린다.
+// 글은 서버 stage_override_drawing_warning(foms/services/orders/confirm_drawing_gate.py)과
 // 같은 글자다. 서버는 넘긴 순간의 도면 상태를 STAGE_OVERRIDE 기록에 남긴다(막지는 않는다).
 const DRAWING_STATUS_WORDS = { RETURNED: '수정 중', TRANSFERRED: '수령 전' };
 const PRODUCTION_AND_AFTER = { PRODUCTION: true, CONSTRUCTION: true, CS: true, COMPLETED: true };
@@ -116,7 +116,7 @@ export function drawingWarningText(status, to) {
   return '도면이 아직 확정되지 않았어요(지금 상태: ' + word + '). 옛 도면으로 생산될 수 있어요.';
 }
 
-// 한 건이면 그 주문의 여는 버튼(data-drawing-status, 서버 판정 정본 필터)에서 읽는다. 모르면 null.
+// 한 건이면 그 주문의 여는 버튼(data-drawing-status, 서버가 판정해 적어 둔 값)에서 읽는다. 모르면 null.
 export function resolveDrawingStatus(opts, orderIds) {
   if (opts && opts.drawingStatus !== undefined && opts.drawingStatus !== null) {
     return String(opts.drawingStatus);

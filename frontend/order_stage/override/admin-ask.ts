@@ -14,11 +14,11 @@ const RETRYABLE_CODES = [
   'DRAWING_STATUS',
   'EVIDENCE_MISSING',
   'OVERRIDE_BLOCK',
-  // 제작 완료 검수 전(공정 4칸 미완, 2026-11-21) — 관리자만 사유 적고 넘긴다. 서버 GATE_STEPS_INCOMPLETE 와 같은 글자.
+  // 공정 네 칸을 다 못 채운 제작 완료. 관리자만 사유를 적고 넘긴다. 서버 GATE_STEPS_INCOMPLETE 와 같은 글자다.
   'STEPS_INCOMPLETE',
-  // 제작 완료 도면 고치는 중(2026-11-25 "제작 완료도 막기") — 보류처럼 관리자만 사유 적고 넘긴다. 서버 GATE_DRAWING_REVISING.
+  // 도면을 고치는 중인 제작 완료. 관리자만 사유를 적고 넘긴다. 서버 GATE_DRAWING_REVISING 과 같은 글자다.
   'DRAWING_REVISING',
-  // 최종 도면을 다 올리기 전 생산으로 넘기기(2026-12-15) — 관리자만 사유 적고 넘긴다. 서버 GATE_FINAL_DRAWING_PENDING.
+  // 최종 도면을 다 올리기 전에 생산으로 넘기기. 관리자만 사유를 적고 넘긴다. 서버 GATE_FINAL_DRAWING_PENDING 과 같은 글자다.
   'FINAL_DRAWING_PENDING'
 ];
 
@@ -34,8 +34,8 @@ function isRetryable(code) {
   return RETRYABLE_CODES.indexOf(c) !== -1;
 }
 
-// 재시도 본문은 원래 본문과 달라진다 — 같은 멱등 키를 다시 쓰면 서버가
-// request_hash 불일치로 409 를 낸다. 그래서 키를 새로 만든다.
+// 다시 보낼 때는 본문에 사유가 더해진다. 같은 열쇠로 다른 내용을 보내면 서버가 409 로
+// 거절하므로 열쇠를 새로 만든다.
 function newIdempotencyKey() {
   try {
     if (window.crypto && typeof window.crypto.randomUUID === 'function') {
@@ -124,7 +124,7 @@ function askReason(opts) {
 }
 
 /**
- * 거부 응답을 받은 호출부가 부르는 재시도 진입점.
+ * 거절 답을 받았을 때 부른다. 사유를 물어 한 번 다시 보낸다.
  * @param {Object} opts url·method·headers·body·code·message·title
  * @returns {Promise<Object>} {retried, ok, status, data, reason}
  */

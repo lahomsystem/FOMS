@@ -24,7 +24,7 @@ Answer = tuple[dict[str, Any], int]
 #: 뚫기 시도가 거부됐을 때 남기는 감사 action 태그.
 ADMIN_OVERRIDE_DENIED_ACTION = "ADMIN_OVERRIDE_DENIED"
 
-# 게이트 코드(화면 재시도 화이트리스트·타임라인 한글 표와 1:1).
+# 막은 문의 이름. 화면이 사유를 묻고 다시 보낼지 정하는 목록과 주문 이력의 한글 표가 같은 글자를 쓴다.
 GATE_OVERRIDE_BLOCK = "OVERRIDE_BLOCK"
 GATE_USE_CS_COMPLETE = "USE_CS_COMPLETE"
 GATE_INVALID_STAGE = "INVALID_STAGE"
@@ -65,7 +65,7 @@ GATE_CODES: tuple[str, ...] = (
     GATE_REMAKE_ACTIVE,
 )
 
-#: 뚫기 축 이름(이벤트 payload 의 ``axis``).
+#: 뚫어서 무엇이 바뀌었는지 나타내는 이름. 이력의 ``axis`` 칸에 적는다.
 AXIS_VALUES: tuple[str, ...] = (
     "MAIN", "AS", "DELETE", "QUEST", "DRAWING", "HOLD", "CONSTRUCTION",
 )
@@ -117,8 +117,8 @@ def _flag_of(payload: Any) -> Any:
 def _error(code: str, message: str, status: int) -> Answer:
     """표준 거부 답. ``error`` 와 ``message`` 를 둘 다 싣는다.
 
-    강제 단계 변경 라우트는 ``error`` 키를, 상태·게이트 라우트는 ``message`` 키를 읽는다 —
-    한쪽만 실으면 화면이 빈 오류를 띄운다.
+    강제로 단계를 바꾸는 화면은 ``error`` 를, 다른 화면은 ``message`` 를 읽는다.
+    한쪽만 실으면 빈 오류가 뜬다.
     """
     return {"success": False, "code": code, "message": message, "error": message}, status
 
@@ -127,7 +127,7 @@ def resolve_admin_override(user: Any, payload: Any) -> Optional[AdminOverride]:
     """요청이 관리자 강제 진행으로 성립하는지 판정한다.
 
     ``admin_override`` 가 정확히 ``True`` 이고 role 이 ADMIN 이고 사유가 비어 있지 않을
-    때만 객체를 돌려준다. ``emergency_override`` 만 실은 요청은 다른 축이라 None 이다.
+    때만 객체를 돌려준다. ``emergency_override`` 는 다른 기능이라 그것만 온 요청은 None 이다.
 
     Args:
         user: 요청 사용자(User ORM 또는 role/id/name 속성을 가진 객체).
@@ -156,9 +156,9 @@ def resolve_admin_override(user: Any, payload: Any) -> Optional[AdminOverride]:
 
 
 def admin_override_error(user: Any, payload: Any) -> Optional[Answer]:
-    """뚫기 요청의 모양·권한·사유를 검사한다(업무 게이트보다 **먼저** 돈다).
+    """뚫기 요청의 모양 · 권한 · 사유를 본다.
 
-    비관리자가 게이트 코드 대신 정확한 오답(403)을 받게 하려고 순서를 고정한다.
+    업무 문보다 먼저 부른다. 그래야 관리자가 아닌 사람이 정확한 까닭(403)을 받는다.
 
     Args:
         user: 요청 사용자.
@@ -181,10 +181,9 @@ def admin_override_error(user: Any, payload: Any) -> Optional[Answer]:
 
 
 def _normalize_gates(gates: Optional[Sequence[Any]]) -> list[str]:
-    """건너뛴 게이트 코드를 중복 없는 문자열 목록으로 고른다(항상 1개 이상).
+    """건너뛴 문의 이름을 겹치지 않게 모은다. 언제나 하나 이상이다.
 
-    호출부가 빈 목록을 주면 ``UNSPECIFIED`` 한 칸을 남긴다 — 어떤 검사를 건너뛰었는지
-    모르는 채로 기록이 통째로 비는 것보다, 모른다고 적힌 편이 낫다.
+    빈 목록이 오면 ``UNSPECIFIED`` 를 넣는다. 기록이 비어 있는 것보다 모른다고 적힌 편이 낫다.
     """
     out: list[str] = []
     for raw in gates or ():
@@ -213,7 +212,7 @@ def _override_record(
             "role": override.actor_role,
         },
         "bulk": bool(bulk),
-        # 그 순간의 도면 상태 — 게이트 코드가 COMMAND_REQUIRED 뿐이어도 "도면 수정 중" 이 남는다.
+        # 그때의 도면 상태. 문 이름이 COMMAND_REQUIRED 뿐이어도 도면을 고치던 중이었음이 남는다.
         "drawing_status": effective_drawing_status(getattr(order, "structured_data", None)),
     }
 
@@ -222,19 +221,19 @@ def record_admin_override_event(
     db: Any, order: Any, *, override: AdminOverride, gates: Optional[Sequence[Any]], route: str, axis: str,
     from_value: Any = "", to_value: Any = "", bulk: bool = False,
 ) -> None:
-    """뚫기에 **성공한** 주문 1건에 ``ADMIN_OVERRIDE_USED`` 이벤트와 감사행을 남긴다.
+    """뚫고 지나간 주문 한 건에 ``ADMIN_OVERRIDE_USED`` 이력과 감사 줄을 남긴다.
 
-    커밋하지 않는다 — 호출부의 transaction 에 함께 실린다. 기존 전이 이벤트는 그대로 남는다.
+    커밋은 부르는 쪽 몫이다. 단계를 바꾼 이력은 따로 남는다.
 
     Args:
         db: 활성 DB 세션.
         order: 대상 주문.
         override: 성립한 뚫기 판정.
-        gates: 이 요청이 실제로 건너뛴 게이트 코드 전부(1개 이상).
+        gates: 이 요청이 실제로 건너뛴 문의 이름 모두.
         route: 라우트 이름(``blueprint.endpoint``).
-        axis: 움직인 축(:data:`AXIS_VALUES`). 축이 움직이지 않는 게이트면 from/to 는 빈 문자열이다.
-        from_value: 이전 축 값(없으면 빈 문자열).
-        to_value: 이후 축 값(없으면 빈 문자열).
+        axis: 무엇이 바뀌었는지(:data:`AXIS_VALUES`). 바뀐 값이 없으면 from/to 는 빈 글이다.
+        from_value: 바뀌기 전 값. 없으면 빈 글.
+        to_value: 바뀐 뒤 값. 없으면 빈 글.
         bulk: 일괄 요청이면 True.
     """
     codes = _normalize_gates(gates)
@@ -247,7 +246,7 @@ def record_admin_override_event(
     db.add(OrderEvent(
         order_id=order_id, event_type=ADMIN_OVERRIDE_EVENT, payload=payload, created_by_user_id=actor_id,
     ))
-    # 감사행은 호출부의 commit 에 함께 실린다(업무 변경이 되감기면 감사도 함께 되감긴다).
+    # 감사 줄은 부르는 쪽이 커밋할 때 함께 저장된다. 되감으면 함께 사라진다.
     db.add(SecurityLog(
         user_id=actor_id,
         message=(
@@ -264,14 +263,14 @@ def record_admin_override_event(
 def log_admin_override_denied(
     db: Any, *, order_id: Any, gate: str, route: str, user: Any
 ) -> None:
-    """거부된 뚫기 시도를 감사 원장(SecurityLog)에만 남긴다.
+    """거절된 뚫기 시도를 감사 기록(SecurityLog)에만 남긴다.
 
     주문 이벤트는 남기지 않는다 — 일어나지 않은 일을 주문 이력에 적으면 안 된다.
 
     Args:
         db: 활성 DB 세션.
         order_id: 대상 order id(없으면 None).
-        gate: 거부 사유 코드(``ADMIN_ONLY``·``REASON_REQUIRED`` 또는 게이트 코드).
+        gate: 거절한 까닭(``ADMIN_ONLY`` · ``REASON_REQUIRED`` 또는 막은 문의 이름).
         route: 라우트 이름.
         user: 시도한 사용자.
     """
@@ -294,9 +293,9 @@ def log_admin_override_denied(
         )
     )
     try:
-        # 거부 응답 뒤에는 커밋할 업무 변경이 없다 — 감사행을 여기서 직접 남긴다.
+        # 거절한 뒤에는 커밋할 것이 없으니 감사 줄을 여기서 바로 저장한다.
         db.commit()
     except SQLAlchemyError:
-        # 감사 한 줄 때문에 거부 응답을 못 돌려주면 안 된다 — 스택은 남기고 되감는다.
+        # 감사 줄을 못 남겼다고 거절 답까지 못 주면 안 된다. 로그에 남기고 되감는다.
         logger.warning("관리자 강제 진행 거부 감사행 기록 실패", exc_info=True)
         db.rollback()

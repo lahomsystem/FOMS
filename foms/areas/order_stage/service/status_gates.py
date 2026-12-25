@@ -1,8 +1,8 @@
-"""주문 한 건의 단계를 바꾸기 전에 지나는 문. 관리자가 사유를 적고 뚫은 문은 따로 모은다."""
+"""주문의 단계를 바꾸기 전에 지나는 문. 관리자가 사유를 적고 뚫은 문은 따로 모은다."""
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -47,6 +47,12 @@ class StatusWrite:
     punched: list[str] = field(default_factory=list)
     #: 열린 AS 라 그대로 둔 상태 글. 빈 글이면 새 상태를 썼다.
     as_kept: str = ""
+    #: 여러 건을 한꺼번에 바꾸는 가운데 하나인가.
+    bulk: bool = False
+    #: 미리 읽어 둔 제품 표시 줄. None 이면 문을 볼 때 이 주문 것만 읽는다.
+    marks: Iterable[Any] | None = None
+    #: 주문 내용의 꼴이 깨져 단계 칸을 못 맞췄는가. 여러 건 쪽은 이런 주문을 세지도 기록하지도 않는다.
+    stage_unwritten: bool = False
 
     @property
     def completes(self) -> bool:
@@ -73,7 +79,7 @@ def override_or_refusal(
     return None, override
 
 
-def _shut_gates(write: StatusWrite) -> Iterator[tuple[str, Answer]]:
+def shut_gates(write: StatusWrite) -> Iterator[tuple[str, Answer]]:
     """이 쓰기를 막는 문을 차례대로 ``(문 이름, 거절)`` 로 준다. 뒤의 문은 앞의 문을 지나야 본다."""
     order, from_stage, new_status = write.order, write.from_stage, write.new_status
     if is_erp_order_record(order) and requires_privileged_override(from_stage, new_status):
@@ -83,7 +89,7 @@ def _shut_gates(write: StatusWrite) -> Iterator[tuple[str, Answer]]:
         yield GATE_COMMAND_REQUIRED, (
             {"success": False, "code": "COMMAND_REQUIRED", "message": DEDICATED_COMMAND_MESSAGE}, 409)
     # 생산 → 시공은 [제작 완료] 단추와 같은 규칙이다. 검수까지 끝나야 한다.
-    steps_blocked = production_complete_move_block(order, from_stage, new_status)
+    steps_blocked = production_complete_move_block(order, from_stage, new_status, marks=write.marks)
     if steps_blocked is not None:
         yield GATE_STEPS_INCOMPLETE, (steps_blocked, 409)
 
@@ -93,7 +99,7 @@ def gate_refusal(db: Any, write: StatusWrite) -> Answer | None:
     # 남은 제품 문은 관리자 뚫기로도 못 넘는다. 행을 잠근 최신 값으로 보고, 이미 CS · 완료면 쉰다.
     if items_gate_blocks_locked(db, write.order, write.new_status):
         return items_open_body(write.order), 409
-    for gate, refusal in _shut_gates(write):
+    for gate, refusal in shut_gates(write):
         if write.override is None:
             return refusal
         write.punched.append(gate)

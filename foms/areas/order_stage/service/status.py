@@ -55,26 +55,16 @@ from foms.services.orders.audit_order_context import order_audit_context
 from foms.services.orders.drawing_fix_marks import release_on_stage_exit
 from models import Order, OrderEvent
 
-# --- STATE-LEGACY-01: generic 메인 파이프라인 전이 canonical command 등록 -------------
-# ``SET_MAIN_STAGE`` 는 generic status 라우트(단건 update_order_status / 벌크
-# bulk_update_order_status / field_update field=status)의 **순수 메인 파이프라인** 전이를
-# 담는 canonical command 다. STATE-PROD-01 과 동일하게 registry 에 additive 로 등록한다
-# (엔진 파일은 import 만 — 무편집). event_type=STAGE_CHANGED 로 두어 기존 소비자
-# (production_change_alerts / order_timeline_v3 / order_event_display: payload from/to 사용)를
-# 무회귀로 보존한다. policy_id 는 REV-00 receipt idempotency scope 문자열일 뿐이며
-# POLICY_REGISTRY 와 무관하다(STATE-PROD 관례; auth 게이트는 STAFF_MUTATION before_request).
-_POLICY_SET_MAIN_STAGE = "STATE_SET_MAIN_STAGE"
-
 
 def _bulk_audit(order, old_status, new_status, user_id) -> None:
-    """벌크 상태 변경 1건을 구조화 감사로 남긴다(문장은 표시 SSOT 가 만든다).
+    """한꺼번에 바꾼 주문 하나를 감사 기록에 남긴다. 문장은 화면에 보이는 말을 만드는 함수가 짓는다.
 
-    벌크 경로는 커밋을 한 번에 하므로 ``auto_commit=False`` 로 같은 트랜잭션에 싣는다.
+    여러 건은 커밋을 한 번에 하므로 ``auto_commit=False`` 로 같은 커밋에 싣는다.
 
     :param order: 대상 :class:`~models.Order`.
     :param old_status: 변경 전 상태 코드.
     :param new_status: 변경 후 상태 코드.
-    :param user_id: 행위자 user id.
+    :param user_id: 바꾼 사람.
     """
     context = order_audit_context(order)
     log_access(
@@ -91,15 +81,15 @@ def _bulk_audit(order, old_status, new_status, user_id) -> None:
 
 
 def _single_audit(order, old_status, new_status, user_id) -> None:
-    """단건 상태 변경 1건을 구조화 감사로 남긴다(벌크와 같은 문장 SSOT·같은 action).
+    """따로 바꾼 주문 하나를 감사 기록에 남긴다. 여러 건 쪽과 문장도 action 도 같다.
 
-    뚫기(관리자 강제 진행)로 완료된 분기도 평소 분기와 **같은 감사행**을 남겨야 한다 —
-    한쪽만 남기면 강제 진행 건이 감사 원장에서 통째로 빠진다.
+    관리자가 뚫어 완료한 주문도 평소와 **같은 줄**을 남긴다. 한쪽만 남기면 강제로 진행한 주문이
+    감사 기록에서 통째로 빠진다.
 
     :param order: 대상 :class:`~models.Order`.
     :param old_status: 변경 전 상태 코드.
     :param new_status: 변경 후 상태 코드.
-    :param user_id: 행위자 user id.
+    :param user_id: 바꾼 사람.
     """
     context = order_audit_context(order)
     log_access(
@@ -115,21 +105,19 @@ def _single_audit(order, old_status, new_status, user_id) -> None:
 
 
 def should_canonicalize_main_status(order: Order, new_status: str) -> bool:
-    """generic status write 를 canonical ``SET_MAIN_STAGE`` 전이로 보낼지 판정한다.
+    """상태 쓰기를 ``SET_MAIN_STAGE`` 정식 전환으로 보낼지 판정한다.
 
-    canonical 대상은 **순수 메인 파이프라인 전이**뿐이다: ERP 주문이고, 타깃이 물류 보드
-    코드(``COMPLETED``/``SCHEDULED``/``AS_*``/``ON_HOLD``/``DELETED``)가 아닌 메인 파이프라인
-    코드이며, 주문의 canonical 축이 overlay(logistics/hold/AS/delete) 없이 메인에 깨끗이
-    올라와 있어야 한다. overlay 가 있으면 :func:`legacy_status_projection` 이 overlay 를
-    우선 파생하므로 main 축으로 이관 시 ``order.status`` 가 타깃과 어긋난다 — 그 경우 legacy
-    경로를 보존한다(overlay 축은 STATE-OVERLAY/STATE-AS/DELETE 소관).
+    보내는 것은 본 단계끼리의 이동뿐이다. ERP 주문이고, 목표가 물류 판에 보이는 값(``COMPLETED`` ·
+    ``SCHEDULED`` · ``AS_*`` · ``ON_HOLD`` · ``DELETED``)이 아닌 본 단계여야 하며, 주문에 물류 · 보류 ·
+    AS · 삭제 표시가 하나도 없어야 한다. 표시가 있으면 :func:`legacy_status_projection` 이 그것을 먼저
+    읽어 ``order.status`` 가 목표와 어긋난다. 그런 주문은 상태 칸을 바로 쓰는 길에 둔다.
 
     Args:
-        order: 대상 주문(ORM).
-        new_status: 목표 상태 코드(``STATUS`` 키).
+        order: 대상 주문.
+        new_status: 목표 상태 코드(``STATUS`` 의 열쇠).
 
     Returns:
-        canonical 전이 대상이면 True.
+        정식 전환으로 보낼 주문이면 True.
     """
     if not is_erp_order_record(order):
         return False
@@ -156,22 +144,21 @@ def apply_canonical_main_stage(
     body: dict[str, Any],
     idempotency_key: str | None,
 ) -> Answer | None:
-    """``SET_MAIN_STAGE`` canonical 전이를 실행한다(commit 은 호출부 소유).
+    """``SET_MAIN_STAGE`` 전환을 실행한다. 커밋은 부르는 쪽 몫이다.
 
-    성공 시 ``None`` 을 반환하고, 전이/REV 계약 위반 시 세션을 rollback 하고
-    ``(본문, 상태 번호)`` 를 반환한다. ``order.status``/``workflow.stage`` 직접 배정 없이 엔진이 canonical
-    write + projection + version++ + receipt + ``STAGE_CHANGED`` event + outbox 를 기록한다.
+    ``order.status`` 와 ``workflow.stage`` 를 여기서 쓰지 않는다. 전환 함수가 두 칸과 판 번호 · 영수증 ·
+    ``STAGE_CHANGED`` 이벤트 · 바깥 일 상자까지 한꺼번에 적는다. 막히면 세션을 되감고 거절을 돌려준다.
 
     Args:
-        db: business 트랜잭션 세션(호출부가 commit 소유).
-        order: 대상 주문(actual-before 는 엔진이 row lock 아래 재확인).
-        target_main: 목표 메인 파이프라인 코드(``SET_MAIN_STAGE.to_values`` 안).
-        actor_user_id: 요청 actor(receipt 소유자·event author).
-        body: 요청 payload(request_hash 계산).
+        db: 업무 트랜잭션 세션.
+        order: 대상 주문. 지금 단계는 전환 함수가 행을 잠그고 다시 본다.
+        target_main: 목표 본 단계 코드.
+        actor_user_id: 요청한 사람(영수증 · 이벤트 작성자).
+        body: 요청 본문(request_hash 계산).
         idempotency_key: 요청에서 꺼낸 열쇠. 없으면 None(중복을 거르지 않는다).
 
     Returns:
-        성공이면 ``None``, 실패면 ``(본문, 상태 번호)``.
+        성공이면 None, 실패면 ``(본문, 상태 번호)``.
     """
     try:
         transition_order(
@@ -192,27 +179,25 @@ def apply_canonical_main_stage(
 
 
 def _sync_erp_stage(order: Order, new_status: str, user_id: Any, db: Any, *, bulk: bool) -> None:
-    """ERP 주문의 workflow.stage 동기화 + STAGE_CHANGED 이벤트 기록 (단건/벌크 legacy 공용).
+    """ERP 주문의 ``workflow.stage`` 를 상태에 맞추고 ``STAGE_CHANGED`` 이벤트를 남긴다.
 
-    비ERP 주문이나 structured_data 가 dict 가 아니면 아무것도 하지 않는다.
-    STATE-LEGACY-01 이후 이 경로는 물류 보드/overlay 타깃(canonical 대상 아님) 전용이다
-    (순수 메인 파이프라인 전이는 :func:`apply_canonical_main_stage` 가 담당). workflow 는
-    dict() 셸 복사 패턴을 유지한다(기존 동작 보존).
+    ERP 가 아니거나 주문 내용이 dict 가 아니면 아무것도 하지 않는다. 정식 전환으로 보내지 않는 쓰기
+    (물류 · AS · 보류, 표시가 겹친 주문)만 여기로 온다. 본 단계끼리의 이동은
+    :func:`apply_canonical_main_stage` 가 맡는다.
 
-    :param order: status 가 이미 갱신된 주문 ORM 객체.
-    :param new_status: 새 상태 코드(STATUS 키).
-    :param user_id: STAGE_CHANGED 기록용 사용자 id(없으면 None).
-    :param db: 활성 DB 세션(commit 은 호출부 소관).
-    :param bulk: STAGE_CHANGED payload 의 bulk 플래그(단건 False, 벌크 True).
+    :param order: 상태가 이미 바뀐 주문.
+    :param new_status: 새 상태 코드(``STATUS`` 의 열쇠).
+    :param user_id: 이벤트에 적을 사람(없으면 None).
+    :param db: 이 요청의 세션. 커밋은 부르는 쪽 몫이다.
+    :param bulk: 이벤트에 적을 '여러 건' 표시.
     """
     structured_data = getattr(order, "structured_data", None)
     if not (is_erp_order_record(order) and isinstance(structured_data, dict) and structured_data):
         return
     workflow = structured_data.get("workflow") or {}
     old_stage = (workflow.get("stage") or "").strip()
-    # AS overlay 는 본공정 stage 를 덮지 않는다(STATE-AS-01). AS 완료 전이가 stage 를
-    # 되돌리지 않아 한 번 덮이면 고착하고, 그 주문이 도면·생산·시공 큐에서 빠진다
-    # '보류' · 물류 넷도 같다. 이벤트는 남기고 write 만 건너뛴다.
+    # AS 는 본 단계를 덮지 않는다. AS 를 끝내도 단계가 되돌아오지 않아, 한 번 덮으면 그 주문이
+    # 도면 · 생산 · 시공 목록에서 계속 빠진다. 보류와 물류 넷도 같다. 이벤트는 남기고 단계 쓰기만 건너뛴다.
     stage_write_skipped = new_status in STATUS_WRITE_PRESERVE_WORKFLOW_STAGE
     if new_status in STATUS and not stage_write_skipped:
         workflow = dict(workflow)
@@ -269,7 +254,8 @@ def _complete(db: Any, write: StatusWrite) -> Answer | None:
     """
     return complete_order_as_cs(
         db, write.order, actor_user=write.user, actor_user_id=write.user_id, body=write.body,
-        idempotency_key=write.idempotency_key, override=write.override, punched=write.punched,
+        idempotency_key=None if write.bulk else write.idempotency_key, override=write.override,
+        punched=write.punched,
     )
 
 
@@ -284,23 +270,23 @@ def _write_as_is(db: Any, write: StatusWrite, today: Callable[[], Any]) -> None:
         order.status = write.new_status
     if write.new_status == "AS_RECEIVED" and not getattr(order, "as_received_date", None):
         setattr(order, "as_received_date", today().strftime("%Y-%m-%d"))
-    _sync_erp_stage(order, write.new_status, write.user_id, db, bulk=False)
+    document = getattr(order, "structured_data", None)
+    write.stage_unwritten = bool(is_erp_order_record(order) and document and not isinstance(document, dict))
+    _sync_erp_stage(order, write.new_status, write.user_id, db, bulk=write.bulk)
 
 
 def _move_stage(db: Any, write: StatusWrite, today: Callable[[], Any]) -> Answer | None:
     """완료가 아닌 단계 쓰기. 물류 · 본 단계는 정식 전환으로, 나머지는 바로 쓴다. 막히면 ``(본문, 상태 번호)``."""
     order, new_status = write.order, write.new_status
-    # 완료된 주문에 물류 값을 다시 찍지 않는다. 찍으면 완료 탭에서 또 빠진다.
-    refusal = completed_logistics_response(order, new_status)
-    if refusal is None:
-        # 본 단계 쓰기 앞에서 물류 표시를 닫는다. 남기면 다음 계산에서 '설치예정'이 되살아난다.
-        refusal = close_logistics_or_error(db, order, new_status, actor_user_id=write.user_id)
+    # 본 단계 쓰기 앞에서 물류 표시를 닫는다. 남기면 다음 계산에서 '설치예정'이 되살아난다.
+    refusal = close_logistics_or_error(db, order, new_status, actor_user_id=write.user_id)
     if refusal is not None:
         return refusal
     if should_canonicalize_logistics_status(order, new_status):
         return apply_canonical_logistics(
             db, order, new_status, actor_user_id=write.user_id, body=write.body,
-            idempotency_key=write.idempotency_key,
+            # 묶음이 열쇠 하나를 나눠 쓰면 다른 주문의 답이 되풀이된다.
+            idempotency_key=None if write.bulk else write.idempotency_key,
         )
     if should_canonicalize_main_status(order, new_status):
         return apply_canonical_main_stage(
@@ -376,6 +362,9 @@ def update_order_status_response(
         idempotency_key=_idempotency_key(idempotency_header, data),
     )
     refusal = gate_refusal(db, write)
-    if refusal is None:
-        refusal = _complete(db, write) if write.completes else _move_stage(db, write, get_today_kst_func)
+    if refusal is None and write.completes:
+        refusal = _complete(db, write)
+    elif refusal is None:
+        # 완료된 주문에 물류 값을 다시 찍지 않는다. 찍으면 완료 탭에서 또 빠진다.
+        refusal = completed_logistics_response(order, new_status) or _move_stage(db, write, get_today_kst_func)
     return refusal if refusal is not None else _commit_and_answer(db, write)

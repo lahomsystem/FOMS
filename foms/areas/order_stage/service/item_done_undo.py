@@ -28,7 +28,7 @@ logger = logging.getLogger(__name__)
 ITEM_CONSTRUCTION_DONE_UNDO_POLICY_ID = "ITEM_CONSTRUCTION_DONE_UNDO"
 ITEM_CONSTRUCTION_DONE_UNDONE = "ITEM_CONSTRUCTION_DONE_UNDONE"
 
-#: 되돌리기를 받는 단계(N9) — 생산 · 시공.
+#: 되돌리기를 받는 단계. 생산과 시공이다.
 _UNDO_STAGES = ("PRODUCTION", "CONSTRUCTION")
 _REASON_MAX = 200
 _ERR_REASON = "되돌리는 이유를 적어 주세요."
@@ -65,7 +65,7 @@ def _hashes(order_id: int, uid: str, reason: str) -> tuple[str, str]:
 
 def _add_audit(sess: Any, *, order: Order, user_id: Any, uid: str, name: str, reason: str,
                record: dict) -> None:
-    """감사행을 본 거래에 싣는다(되돌리기가 되감기면 감사도 함께 되감긴다)."""
+    """감사 줄을 함께 저장되게 싣는다. 되돌리기를 되감으면 감사 줄도 사라진다."""
     ctx = order_audit_context(order)
     detail = normalize_security_detail({
         "uid": uid, "name": name, "reason": reason, "done_date": record.get("date"),
@@ -91,7 +91,7 @@ def _refuse_actor(user: Any) -> Optional[Reply]:
 
 
 def _undo_mutation(uid: str, reason: str, user_id: Any) -> Callable[[Session, List[Order]], Mapping[int, List[str]]]:
-    """잠근 주문에서 표시를 지우고 사건·감사 기록을 싣는 쓰기."""
+    """잠근 주문에서 표시를 지우고 이력과 감사 줄을 싣는다."""
 
     def _mutate(sess: Session, orders: List[Order]) -> Mapping[int, List[str]]:
         o = orders[0]
@@ -117,7 +117,7 @@ def _undo_mutation(uid: str, reason: str, user_id: Any) -> Callable[[Session, Li
 
 def _write_undo(db: Session, order_id: int, uid: str, reason: str, *, user_id: Any,
                 expected_versions: Optional[Mapping[int, int]], idempotency_key: Optional[str]) -> Reply:
-    """되돌리기를 한 거래로 쓰고 커밋한다. 막히면 되감고 그 까닭을 답한다."""
+    """표시 · 이력 · 감사 줄을 한꺼번에 저장한다. 막히면 되감고 그 까닭을 답한다."""
     scope_hash, request_hash = _hashes(order_id, uid, reason)
     try:
         outcome = execute_order_mutation(

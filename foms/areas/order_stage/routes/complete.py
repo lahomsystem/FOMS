@@ -36,7 +36,7 @@ def _expected_version() -> tuple[Optional[int], bool]:
 def _override_or_denial(db: Any, order_id: int, user: Any, body: dict[str, Any]) -> tuple[Any, Any]:
     """``(거절 응답, 뚫기 결정)``. 거절이면 거절 기록을 남긴다.
 
-    권한 축 판정은 업무 게이트보다 먼저 — 비관리자가 게이트 코드 대신 정확한 오답을 받는다.
+    권한은 업무 문보다 먼저 본다. 그래야 관리자가 아닌 사람이 정확한 까닭을 받는다.
     """
     err = admin_override_error(user, body)
     if err is not None:
@@ -66,12 +66,11 @@ def _commit_completion(db: Any, order: Order, override: Any, punched: list, from
 @login_required
 @erp_edit_required
 def api_cs_complete(order_id):
-    """CS 완료 또는 지방 직접 완료 → COMPLETED. 공통 보류·AS 검사를 유지한다.
+    """CS 를 끝내거나 지방 주문을 바로 끝내 주문을 완료로 옮긴다.
 
-    5단계 하드 게이트: 존재(404) → 팀 권한(데코레이터 403) → CS stage(INVALID_STAGE 409) →
-    CS quest 완료 + 보류 해제 + AS cycle NONE/COMPLETED(각 409). 관리자가 `admin_override` 를
-    켜면 이 업무 게이트들만 건너뛴다. same-key 재요청은 전이/side-effect 없이 replay 한다.
-    지방 주문은 서버 주문 표식에 따라 CS 단계·승인만 생략한다.
+    주문이 없으면 404, 팀 권한이 없으면 403 이다. CS 단계가 아니거나, CS 할 일이 남았거나, 보류 중이거나,
+    AS 가 열려 있으면 409 로 막는다. 관리자가 ``admin_override`` 를 켜면 409 로 막는 것들만 건너뛴다.
+    같은 열쇠로 다시 온 요청은 아무것도 바꾸지 않고 앞의 답을 준다. 지방 주문은 CS 단계와 승인을 보지 않는다.
     """
     db = get_db()
     try:
@@ -110,7 +109,7 @@ def api_cs_complete(order_id):
 
 @login_required
 def api_order_item_construction_done_undo(order_id, uid):
-    """잘못 찍은 제품 '시공 끝' 되돌리기(사유 필수). 권한 ITEM_CONSTRUCTION_DONE_UNDO 는 handler 가 enforce."""
+    """잘못 찍은 제품 '시공 끝'을 되돌린다. 사유가 있어야 하고, 권한은 service 에서 본다."""
     payload, status, headers = item_construction_done_undo_response(
         order_id, uid, user=getattr(g, "current_user", None), session_user_id=session.get("user_id"),
         body=request.get_json(silent=True), if_match=request.headers.get("If-Match"),

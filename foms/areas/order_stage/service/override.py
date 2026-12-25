@@ -48,8 +48,7 @@ from foms.core.auth import log_access
 from foms.services.orders.drawing_fix_marks import release_on_stage_exit
 from models import Order, User
 
-#: override mutation 의 receipt idempotency scope 문자열(POLICY_REGISTRY 무관 — REV-00 receipt
-#: scope 구성요소일 뿐; auth 게이트는 아래 role 검사가 담당).
+#: 같은 요청이 두 번 왔는지 가릴 때 쓰는 이름. 권한과는 상관없고, 권한은 아래에서 역할로 본다.
 STAGE_OVERRIDE_POLICY_ID = "STAGE_OVERRIDE"
 
 #: ``(본문, 상태 번호)``. 머리글을 함께 보내는 성공 답에는 셋째 칸이 붙는다.
@@ -110,7 +109,7 @@ def stage_override_response(
     if refused is not None:
         return refused
 
-    # AS·삭제·완료 목표는 각자 mutation 을 소유한 서비스가 처리한다(중첩 금지).
+    # AS · 삭제 · 완료는 저장까지 맡는 서비스가 따로 있어 그쪽으로 보낸다.
     to_code, kind = classify_override_target(ask.to_stage)
     if kind is None:
         return _json_error(BAD_TARGET_MESSAGE, 400)
@@ -186,13 +185,13 @@ def _movable_order(db: Any, order_id: int) -> tuple[Optional[Order], Optional[An
     if not order or _is_trashed(order):
         return None, _json_error("주문을 찾을 수 없습니다.", 404)
     if is_unpromoted_draft(order):
-        # 승격 전 초안은 어느 목표로도 못 바꾼다(관리자 뚫기 포함) — 저장(승격)이 먼저다.
+        # 저장 전 초안은 관리자가 뚫어도 바꾸지 못한다. 저장이 먼저다.
         return None, (draft_not_promoted_body(order_id), 409)
     return order, None
 
 
 def _parse_bulk_ids(raw: Any) -> list[int]:
-    """order_ids 배열을 양수 unique int 목록으로 정규화한다."""
+    """받은 주문 번호를 양수만 남기고 겹치지 않게 추린다."""
     if not isinstance(raw, list):
         return []
     out: list[int] = []
@@ -346,7 +345,7 @@ def _pick_bulk_orders(
     """요청한 주문을 찾아 옮길 것과 뺄 것으로 나눈다."""
     found = db.query(Order).filter(Order.id.in_(order_ids)).all()  # perf-ok: request bulk id batch
     found_map = {int(order.id): order for order in found if not _is_trashed(order)}
-    # 승격 전 초안은 일괄에서 빼고 번호만 알린다(일괄 전체를 깨지 않는다).
+    # 저장 전 초안은 빼고 번호만 알린다. 그것 때문에 나머지까지 막지는 않는다.
     skipped_draft = [
         oid for oid in order_ids if oid in found_map and is_unpromoted_draft(found_map[oid])
     ]

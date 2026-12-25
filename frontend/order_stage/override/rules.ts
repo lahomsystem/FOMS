@@ -80,7 +80,7 @@ function isLogisticsCode(code) {
 }
 
 export function needsOverride(from, to) {
-  // 물류↔물류만 보드 confirm 경로. 메인→COMPLETED 등 ERP 폼 스킵은 계속 override.
+  // 물류끼리 옮길 때만 확인 창을 쓴다. 본 단계에서 완료로 건너뛰는 것 같은 일은 사유를 묻는다.
   if (isLogisticsCode(from) && isLogisticsCode(to)) return false;
   const mode = classifyMove(from, to);
   return mode === 'regress' || mode === 'skip' || mode === 'jump';
@@ -118,9 +118,9 @@ export function currentStageFromUi() {
   return '';
 }
 
-// STATE-FORM-01 stale tab 방어: override 는 서버 mutation_version 을 If-Match 로 실어
-// 오래된 탭이 상태를 덮어쓰지 못하게 한다. 폼 GET/저장이 노출한 최신 버전을 재사용하고,
-// 알 수 없으면 헤더를 생략한다(서버는 precondition 없이 진행 — 하위호환).
+// 오래 열어 둔 탭이 남이 고친 상태를 덮어쓰지 못하게 판 번호를 If-Match 로 함께 보낸다.
+// 화면이 주문을 읽거나 저장할 때 받은 번호를 쓴다. 번호를 모르면 머리글을 빼고, 그때 서버는
+// 번호를 견주지 않고 진행한다.
 export function currentMutationVersion() {
   const v = window.__erpLastMutationVersion;
   return typeof v === 'number' && isFinite(v) ? v : null;
@@ -160,7 +160,7 @@ export function syncModeHint() {
     let msg = '';
     if (kind === 'AS') msg = warn.getAttribute('data-warning-as') || '';
     else if (kind === 'DELETED') msg = warn.getAttribute('data-warning-deleted') || '';
-    // 본공정 목표인데 열린 AS 가 걸려 있으면 단계만 옮기고 AS 표시는 남는다고 미리 알린다.
+    // 본 단계로 옮기는데 열린 AS 가 있으면 단계만 옮기고 AS 표시는 남는다고 미리 알린다.
     else if (openAsInScope()) msg = warn.getAttribute('data-warning-as-kept') || '';
     warn.textContent = msg;
     warn.classList.toggle('d-none', !msg);

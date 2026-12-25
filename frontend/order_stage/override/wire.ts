@@ -13,9 +13,9 @@ import {
 import { BLOCK_MSG, LABELS, RANK, asOverlayKeptText, closeItemsText, drawingWarningText } from './words';
 
 let _guardLastOk = '';
-// 서버에 **저장된** 본공정 단계. override API 는 DB 값과 비교하므로, 폼 select 의
-// 미저장 미리보기(발주사·실측일 동기화가 앞당겨 표시)를 base 로 쓰면 서버가
-// "현재와 동일한 단계" 로 판정해 400 이 난다. 저장/재조회 때만 갱신한다.
+// 서버에 저장된 본 단계. 서버는 저장된 값과 견준다. 발주사 · 실측일을 고치면 단계 칸이 저장 전에
+// 먼저 바뀌어 보이는데, 그 값을 기준으로 삼으면 서버가 '지금과 같은 단계'라며 400 으로 거절한다.
+// 그래서 저장하거나 다시 읽을 때만 고친다.
 let _serverStage = '';
 
 function noteCurrentStage(code) {
@@ -24,8 +24,8 @@ function noteCurrentStage(code) {
 }
 
 /**
- * 서버에 저장된 단계를 기록한다(GET /structured · 저장 성공 · override 성공).
- * @param {string} code 저장된 단계 코드. 빈 값이면 무시(신규 draft 등).
+ * 서버에 저장된 단계를 적어 둔다. 주문을 읽거나 저장하거나 단계를 옮긴 뒤에 부른다.
+ * @param {string} code 저장된 단계 코드. 새로 쓰는 주문처럼 비어 있으면 그냥 넘어간다.
  */
 export function noteServerStage(code) {
   const next = String(code || '').trim();
@@ -73,7 +73,7 @@ function wireUi() {
   const modalEl = document.getElementById('erpStageOverrideModal');
   if (modalEl && !_modalHideWired) {
     _modalHideWired = true;
-    // 취소/ESC/배경 클릭 → pending 정리 + 드롭다운 원복(onCancel/onDone false)
+    // 취소 · ESC · 바깥 누르기로 닫으면 기다리던 일을 지우고 고르는 칸을 되돌린다
     modalEl.addEventListener('hide.bs.modal', function () {
       if (_pending) settlePendingCancel();
     });
@@ -90,13 +90,13 @@ function wireUi() {
       const saved = String(_serverStage || '').trim();
       const from = saved || _guardLastOk || stageEl.value;
       const next = stageEl.value;
-      // AS 경로는 기존 asReceiveModal 이 담당
+      // AS 접수는 asReceiveModal 창이 맡는다
       if (next === 'AS_RECEIVED' || next === 'AS_COMPLETED' || next === 'AS') {
         _guardLastOk = next;
         return;
       }
-      // 저장된 단계로 되돌리는 선택은 서버 상태 변경이 아니다(미저장 미리보기 취소).
-      // 여기서 override API 를 부르면 서버가 same 으로 400 을 던진다.
+      // 저장된 단계를 다시 고른 것은 바꾼 것이 아니다. 저장 전에 바뀌어 보이던 칸만 되돌린다.
+      // 서버에 보내면 같은 단계라며 400 으로 거절한다.
       if (saved && next === saved) {
         _guardLastOk = next;
         return;
@@ -119,8 +119,8 @@ function wireUi() {
 }
 
 /**
- * 대시보드 status-dropdown 용: 역행/스킵이면 override 모달, 아니면 false.
- * @returns {boolean} true면 호출측이 일반 update_order_status 를 건너뛴다.
+ * 현황 화면의 상태 고르는 칸에서 쓴다. 단계를 되돌리거나 건너뛰면 사유를 묻는 창을 띄운다.
+ * @returns {boolean} 창을 띄웠으면 true. 그때 부르는 쪽은 상태를 따로 저장하지 않는다.
  */
 function interceptStatusChange(orderId, fromStatus, toStatus, onDone) {
   if (!needsOverride(fromStatus, toStatus)) return false;
@@ -146,7 +146,7 @@ function interceptStatusChange(orderId, fromStatus, toStatus, onDone) {
       if (typeof onDone === 'function') onDone(false);
     }
   }).catch(function (err) {
-    // hide.bs.modal 취소는 onCancel 으로 이미 처리. 그 외 early reject 만.
+    // 창을 닫은 취소는 onCancel 이 이미 치웠다. 여기서는 창을 열기도 전에 거절된 것만 다룬다.
     if (err && String(err.message || '') === 'cancelled') return;
     if (typeof onDone === 'function') onDone(false);
   });
@@ -154,8 +154,8 @@ function interceptStatusChange(orderId, fromStatus, toStatus, onDone) {
 }
 
 /**
- * 그리드 일괄 적용: 역행/스킵 대상은 강제 변경 모달, 인접 전진은 호출측 bulk_update.
- * @returns {boolean} true면 호출측이 일반 bulk_update 를 건너뛴다.
+ * 여러 건을 한꺼번에 바꿀 때 쓴다. 되돌리거나 건너뛰는 주문이 있으면 사유를 묻는 창을 띄운다.
+ * @returns {boolean} 창을 띄웠으면 true. 그때 부르는 쪽은 상태를 따로 저장하지 않는다.
  */
 function interceptBulkStatusChange(items, toStatus, handlers) {
   handlers = handlers || {};

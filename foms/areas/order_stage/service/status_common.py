@@ -23,12 +23,12 @@ def _idempotency_key(header: str | None, body: dict[str, Any]) -> str | None:
 
 
 def _scope_hash(command_id: str, order_id: int) -> str:
-    """전이 scope 의 sha256 hex(receipt 저장용)."""
+    """어느 주문에 어떤 명령을 내렸는지 줄인 값. 같은 요청이 또 왔는지 가릴 때 쓴다."""
     return hashlib.sha256(f"{command_id}:{order_id}".encode("utf-8")).hexdigest()
 
 
 def _request_hash(body: dict[str, Any]) -> str:
-    """요청 payload 의 sha256 hex(same-key/different-hash 감지용)."""
+    """요청 본문을 줄인 값. 같은 열쇠로 다른 내용이 왔는지 가릴 때 쓴다."""
     canonical = json.dumps(body, sort_keys=True, ensure_ascii=False, default=str)
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 

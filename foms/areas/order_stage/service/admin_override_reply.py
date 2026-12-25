@@ -27,7 +27,7 @@ logger = logging.getLogger(__name__)
 
 
 def parse_if_match(raw: Optional[str]) -> tuple[Optional[int], bool]:
-    """If-Match 헤더를 mutation_version(int) 로 파싱한다.
+    """``If-Match`` 머리글에서 판 번호를 읽는다.
 
     Args:
         raw: ``If-Match`` 헤더 원문(따옴표 포함 가능) 또는 None.
@@ -44,21 +44,21 @@ def parse_if_match(raw: Optional[str]) -> tuple[Optional[int], bool]:
         return None, False
 
 
-#: 빈 사유 거부 문구 — 메인 경로(:func:`foms.areas.order_rules.service.stage_moves.apply_stage_override`)와
-#: 같은 글자·같은 상태코드를 쓴다. 화면이 두 경로를 구분하지 못하게 하면 안 된다.
+#: 사유가 비었을 때의 글. 본 단계로 옮길 때(:func:`foms.areas.order_rules.service.stage_moves.apply_stage_override`)와
+#: 같은 글자 · 같은 번호를 쓴다. 어느 쪽으로 옮기든 화면이 똑같이 다뤄야 한다.
 REASON_REQUIRED_MESSAGE = "사유를 입력하세요."
 
-#: 동일 단계 거부 문구 — 일괄 :func:`split_override_targets` 와 같은 술어·같은 글자.
+#: 이미 그 단계일 때의 글. 여러 건 쪽(:func:`split_override_targets`)과 판정도 글자도 같다.
 SAME_STAGE_MESSAGE = "현재와 동일한 단계로는 변경할 수 없습니다."
 
 
 def _plain_reject(message: str) -> Answer:
-    """메인 경로와 같은 모양의 400 거부 — ``code`` 를 싣지 않아 화면이 재시도하지 않는다."""
+    """본 단계로 옮길 때와 같은 모양의 400 거절. ``code`` 가 없어 화면이 다시 보내지 않는다."""
     return {"success": False, "error": message, "message": message}, 400
 
 
 def reason_missing_response(data: Mapping[str, Any]) -> Optional[Answer]:
-    """확장 목표 요청의 빈 사유를 **가장 먼저** 거른다(뚫기 여부와 무관).
+    """AS · 삭제 · 완료로 보내는 요청의 빈 사유를 맨 먼저 거른다. 뚫기인지는 보지 않는다.
 
     AS·삭제 목표는 ``admin_override`` 가 필수라 사유가 이미 보장되지만, ``COMPLETED``
     목표는 뚫기 없이도 들어올 수 있어 사유 검사가 비어 있었다. 검사를 한 자리에 둔다.
@@ -72,7 +72,7 @@ def reason_missing_response(data: Mapping[str, Any]) -> Optional[Answer]:
 
 
 def _extended_single_payload(summary: dict[str, Any], *, kind: str, order: Any, reason: str) -> dict[str, Any]:
-    """확장 목표 성공 응답의 ``data`` 블록(메인 경로 응답과 같은 키를 쓴다)."""
+    """성공한 답의 ``data``. 본 단계로 옮길 때의 답과 같은 이름을 쓴다."""
     mode = (
         classify_stage_move(summary["from"], summary["to"])
         if kind == KIND_MAIN
@@ -93,7 +93,7 @@ def _extended_single_payload(summary: dict[str, Any], *, kind: str, order: Any, 
 
 @dataclass(frozen=True)
 class _Ask:
-    """확장 목표(AS·삭제·완료) 요청 하나. 단건과 일괄이 함께 쓴다."""
+    """AS · 삭제 · 완료로 보내는 요청 하나. 한 건과 여러 건이 함께 쓴다."""
 
     kind: str
     to_code: str
@@ -139,7 +139,7 @@ def _run_target(db: Any, order: Any, ask: _Ask) -> tuple[Optional[dict[str, Any]
 
 
 def _run_as_or_delete(db: Any, order: Any, ask: _Ask) -> tuple[Optional[dict[str, Any]], Optional[Answer]]:
-    """AS·삭제 목표로 보낸다. 계약 위반은 되감고 거절 답으로 바꾸며, 모르는 예외는 다시 올린다."""
+    """AS·삭제 목표로 보낸다. 보낼 수 없으면 되감고 거절 답으로 바꾸며, 모르는 예외는 다시 올린다."""
     try:
         return run_extended_target(
             db, order, kind=ask.kind, to_code=ask.to_code, override=ask.override,
@@ -151,7 +151,7 @@ def _run_as_or_delete(db: Any, order: Any, ask: _Ask) -> tuple[Optional[dict[str
         mapped = map_target_exception(exc)
         if mapped is None:
             raise
-        # 계약 위반(동일 상태·경로 없음·REV 충돌)은 사용자 답으로 바꾸되 어느 건이었는지와 스택은 남긴다.
+        # 이미 그 상태 · 갈 길이 없음 · 판 번호 어긋남은 답으로 바꾸고, 어느 주문이었는지는 로그에 남긴다.
         logger.warning(
             "일괄 확장 목표 강제 변경 거부: order=%s to=%s" if ask.bulk
             else "확장 목표 강제 변경 거부: order=%s to=%s",
@@ -181,7 +181,7 @@ def extended_single_response(
     route: str = "orders.stage_override",
     audit_sink: Optional[Callable[..., Any]] = None,
 ) -> Answer:
-    """확장 목표(AS·삭제·완료) 단건 요청을 끝까지 처리해 답을 만든다(커밋 포함)."""
+    """주문 한 건을 AS · 삭제 · 완료로 보내고 커밋한 뒤 답을 만든다."""
     ask = _Ask(
         kind=kind, to_code=to_code, override=override, data=data, user=user, user_id=user_id,
         route=route, audit_sink=audit_sink, expected_version=expected_version,
@@ -189,7 +189,7 @@ def extended_single_response(
     refused = _refuse_before_run(ask)
     if refused is not None:
         return refused
-    # 동일 단계는 정합 축이다 — 뚫기로도 통과하지 않는다(일괄과 같은 술어).
+    # 이미 완료된 주문은 뚫기로도 다시 완료하지 않는다. 여러 건 쪽과 같은 판정이다.
     if to_code == "COMPLETED" and classify_stage_move(current_stage_for_order(order), "COMPLETED") == "same":
         return _plain_reject(SAME_STAGE_MESSAGE)
     summary, failed = _run_target(db, order, ask)
@@ -208,7 +208,7 @@ def extended_bulk_response(
     skipped_as: Optional[list] = None, route: str = "orders.bulk_stage_override",
     audit_sink: Optional[Callable[..., Any]] = None, skipped_draft: Optional[list] = None,
 ) -> Answer:
-    """확장 목표 일괄 요청을 처리한다 — 한 건이라도 실패하면 전체 롤백(부분 반영 0)."""
+    """여러 건을 AS · 삭제 · 완료로 보낸다. 한 건이라도 막히면 모두 되감는다."""
     ask = _Ask(
         kind=kind, to_code=to_code, override=override, data=data, user=user, user_id=user_id,
         route=route, audit_sink=audit_sink, bulk=True,

@@ -24,7 +24,7 @@ def _respond(reply: Reply) -> Any:
 
 @login_required
 def api_bulk_stage_override():
-    """선택 주문 일괄 단계 역행·건너뛰기 (사유·confirm 필수). ADMIN/MANAGER만 성공."""
+    """고른 주문 여러 건의 단계를 되돌리거나 건너뛴다. 사유와 confirm 이 있어야 하고 관리자 · 매니저만 된다."""
     return _respond(
         bulk_stage_override_response(get_db(), user_id=session.get("user_id"), read_payload=_read_payload)
     )
@@ -32,7 +32,7 @@ def api_bulk_stage_override():
 
 @login_required
 def api_order_stage_override(order_id: int):
-    """의도적 단계 역행·건너뛰기 (사유·confirm 필수). ADMIN/MANAGER만 성공."""
+    """주문 한 건의 단계를 되돌리거나 건너뛴다. 사유와 confirm 이 있어야 하고 관리자 · 매니저만 된다."""
     db = get_db()
     try:
         return _respond(stage_override_response(

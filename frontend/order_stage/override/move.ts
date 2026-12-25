@@ -106,7 +106,7 @@ export function openModal(opts) {
   syncModeHint();
 
   return new Promise(function (resolve, reject) {
-    // 이전 미완료 pending 있으면 취소로 정리(드롭다운 revert)
+    // 앞서 열어 둔 창이 있으면 취소로 치고 고르는 칸을 되돌린다
     settlePendingCancel();
     _pending = {
       orderId: orderIds[0],
@@ -136,7 +136,7 @@ function closeModal() {
   } else {
     modalEl.classList.remove('show');
     modalEl.style.display = 'none';
-    // bootstrap 없으면 hide 이벤트 없음 → 수동 정리 불필요(성공 시 _pending 이미 null)
+    // bootstrap 이 없으면 닫힘 신호도 없다. 성공했을 때 _pending 을 이미 비워 두어 따로 치울 것은 없다
   }
 }
 
@@ -187,18 +187,16 @@ export function submitOverride() {
     const includeAsBox = document.getElementById('erp-stage-override-include-as');
     body.include_as = !!(includeAsBox && includeAsBox.checked);
   }
-  // AS·삭제 목표는 관리자 권한 축을 명시적으로 켠 요청만 받는다.
-  // 완료 목표도 CS 게이트를 지나므로 **관리자일 때만** 같은 축을 켠다 —
-  // 매니저 요청은 현행 그대로 409 로 막힌다.
-  // 사유는 위 사유 칸을 그대로 쓴다(두 번 적게 하지 않는다).
+  // AS · 삭제로 옮기는 요청에는 admin_override 를 켜야 서버가 받는다.
+  // 완료도 CS 확인을 지나야 해서 관리자일 때만 켠다. 매니저가 보내면 409 로 막힌다.
+  // 사유는 위 사유 칸의 글을 그대로 쓴다. 두 번 적게 하지 않는다.
   if (adminTargetKind(to) || (to === 'COMPLETED' && isAdminRole())) {
     body.admin_override = true;
     body.override_reason = reason;
   }
 
-  // 거부 응답을 사람 말로 띄운다. 409 는 코드로 가른다 — REV 충돌 계열만 '다른 탭'
-  // 문구이고, 게이트 코드(INVALID_STAGE 등)는 서버 문구를 그대로 보여야
-  // 화면 잣대가 서버 잣대와 같아진다.
+  // 거절된 까닭을 사람 말로 띄운다. 409 는 코드를 보고 가른다. 다른 탭에서 먼저 고친 경우만
+  // '다른 탭' 글을 쓰고, INVALID_STAGE 같은 나머지는 서버가 준 글을 그대로 보여 준다.
   function showFailure(res) {
     const failCode = String((res.data && res.data.code) || '').trim();
     if (ERROR_MESSAGES[failCode]) {
@@ -213,11 +211,11 @@ export function submitOverride() {
   }
 
   function applySuccess(payload) {
-    // 최신 mutation_version 을 갱신해 다음 override/저장이 stale 되지 않게 한다.
+    // 새 판 번호를 적어 둔다. 그래야 다음 저장이 옛 번호로 나가 거절되지 않는다.
     if (payload.data && typeof payload.data.mutation_version === 'number') {
       window.__erpLastMutationVersion = payload.data.mutation_version;
     }
-    // AS·삭제 목표는 본공정 단계를 옮기지 않는다 — 폼 select 를 덮으면 화면이 거짓말한다.
+    // AS · 삭제는 본 단계를 옮기지 않는다. 단계 칸을 바꾸면 화면이 실제와 달라진다.
     if (!adminTargetKind(to)) {
       const stageEl = document.getElementById('erp-workflow-stage');
       if (stageEl) stageEl.value = to;
@@ -228,7 +226,7 @@ export function submitOverride() {
         window.__erpLastStructuredData.workflow.stage = to;
       }
     }
-    // AS 접수/완료 주문은 일괄 강제 변경에서 제외된다(AS 대시보드 증발 방지).
+    // AS 접수 · 완료 주문은 한꺼번에 바꿀 때 뺀다. 바꾸면 AS 화면에서 사라진다.
     const skippedAs = (payload.data && payload.data.skipped_as) || [];
     if (skippedAs.length) {
       alert('AS 상태라 제외한 주문 ' + skippedAs.length + '건: '
@@ -239,7 +237,7 @@ export function submitOverride() {
     const keptText = asOverlayKeptText(payload.data);
     if (keptText) alert(keptText);
     const pending = _pending;
-    _pending = null; // hide.bs.modal 이 cancel로 취급하지 않도록 선제 클리어
+    _pending = null; // 창이 닫힐 때 취소로 치지 않게 먼저 비운다
     closeModal();
     if (pending && pending.resolve) pending.resolve(payload);
     if (pending && pending.opts && typeof pending.opts.onSuccess === 'function') {
@@ -262,7 +260,7 @@ export function submitOverride() {
   }
 
   // 남은 제품이 있어 막혔다 — 막힌 주문 목록(일괄)이나 서버 글(단건)을 보여 주고, 확인을 받으면
-  // 남은 제품을 찍고 다시 보낸다. 동의한 사람이 어느 주문의 무엇을 찍는지 다 보게 한다(검수 E2-2).
+  // 남은 제품을 찍고 다시 보낸다. 동의한 사람이 어느 주문의 무엇을 찍는지 다 보게 한다.
   function resendClosingItems(res) {
     const msg = closeItemsText(res.data);
     if (!window.confirm((msg ? msg + '\n\n' : '') + CLOSE_ITEMS_CONFIRM)) {
@@ -289,10 +287,10 @@ export function submitOverride() {
       if (res.status === 409 && failCode === ITEMS_OPEN_CODE && !body.close_remaining_items) {
         return resendClosingItems(res);
       }
-      // 게이트에 막힌 관리자는 공통 컨트롤러가 사유를 받아 딱 한 번 다시 보낸다.
+      // 막힌 사람이 관리자면 사유를 물어 딱 한 번 다시 보낸다.
       const ctl = window.FomsAdminOverride;
       if (!ctl || typeof ctl.retry !== 'function') {
-        // 컨트롤러가 없는 화면은 원래 오류를 그대로 띄운다(무음 실패 금지).
+        // 사유를 묻는 창이 없는 화면에서는 처음 받은 오류를 그대로 띄운다.
         showFailure(res);
         return null;
       }
