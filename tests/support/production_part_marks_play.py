@@ -6,8 +6,11 @@ import json
 import re
 from importlib import import_module
 
+from flask import g
+
 from db import db_session
-from models import Notification, Order, OrderEvent, ProductionPartMark, ProductionRun
+from foms.areas.production_marks.routes import NEW_VIEWS
+from models import Notification, Order, OrderEvent, ProductionPartMark, ProductionRun, User
 from tests.support.production_part_claim_seed import login, make_order
 
 ONE = "/api/production/part-marks"
@@ -27,6 +30,35 @@ def old_view(endpoint: str):
     name = endpoint.split(".")[1]
     file = next((f for head, f in _OLD_FILES.items() if name.startswith(head)), "inspect_photos")
     return getattr(import_module(f"foms.api.production.{file}"), name)
+
+
+def old_and_new(client, monkeypatch, ask) -> list:
+    """부품 표시 주소에 옛 함수를 달고 한 번, 새 함수를 달고 한 번 ``ask()`` 를 불러 그 결과 둘을 준다."""
+    results = []
+    for views in ({name: old_view(name) for name in NEW_VIEWS}, NEW_VIEWS):
+        for name, view in views.items():
+            monkeypatch.setitem(client.application.view_functions, name, view)
+        results.append(ask())
+    return results
+
+
+def own_answers(client, endpoint: str, sent: dict, user_id: int) -> list[tuple]:
+    """옛 함수와 새 함수가 스스로 낸 답. 앱은 500 답을 정해진 글로 바꿔 내보내므로, 그 전의 답을 견줄 때 쓴다."""
+    answers = []
+    for view in (old_view(endpoint), NEW_VIEWS[endpoint]):
+        with client.application.test_request_context(query_string=sent):
+            g.current_user = db_session.get(User, user_id)
+            response, status = view()
+            answers.append((status, response.get_json()))
+    return answers
+
+
+def masked(seen):
+    """부를 때마다 달라지는 시각과 새로 매긴 번호를 가린다."""
+    text = json.dumps(seen, ensure_ascii=False, sort_keys=True, default=str)
+    for pattern, word in _MASKS:
+        text = re.sub(pattern, word, text)
+    return json.loads(text)
 
 
 def steps(who: dict) -> list[tuple]:
@@ -104,7 +136,4 @@ def play(client, who: dict, steps: list[tuple]) -> list:
         seen.append([{c.name: getattr(row, c.name) for c in model.__table__.columns if c.name != "id"} for row in rows])
     saved = db_session.get(Order, order.id)
     seen.append([saved.status, saved.erp_stage_code, saved.mutation_version, saved.structured_data])
-    text = json.dumps(seen, ensure_ascii=False, sort_keys=True, default=str)
-    for pattern, word in _MASKS:
-        text = re.sub(pattern, word, text)
-    return json.loads(text)
+    return masked(seen)

@@ -21,15 +21,15 @@
   },
   "foms/services/production/separate_rows.py:day_views": {
     "why": "함수 글은 그대로이고, 부르는 별도 시공 판정 함수만 새 구역으로 옮겨 온 것을 쓴다.",
-    "test": "tests/domains/test_production_home_ship_dates.py::test_new_separate_install_reads_and_judges_the_same"
+    "test": "tests/domains/test_production_home_ship_dates_r3.py::test_new_separate_install_reads_and_judges_the_same"
   },
   "foms/services/production/separate_rows.py:stored_sep_map": {
     "why": "설정 표를 직접 읽지 않고 core 의 설정 읽는 함수를 쓰며, 값이 없거나 꼴이 틀릴 때의 답도 같다.",
-    "test": "tests/domains/test_production_home_ship_dates.py::test_new_separate_install_reads_and_judges_the_same"
+    "test": "tests/domains/test_production_home_ship_dates_r3.py::test_new_separate_install_reads_and_judges_the_same"
   },
   "foms/services/production/sheet_day.py:items_on_day": {
     "why": "함수 글은 그대로이고, 부르는 날짜 함수만 새 구역으로 옮겨 온 것을 쓴다.",
-    "test": "tests/domains/test_production_home_ship_dates.py::test_new_sheet_keeps_the_same_items_of_a_day"
+    "test": "tests/domains/test_production_home_ship_dates_r3.py::test_new_sheet_keeps_the_same_items_of_a_day"
   },
   "foms/services/production/sheet_step_lines.py:idle_line": {
     "why": "함수 글은 그대로이고, 공정 이름 상수만 새 구역으로 옮겨 온 것을 쓴다.",
@@ -41,11 +41,11 @@
   },
   "foms/services/production/ship_dates.py:loaded_build_days": {
     "why": "함수 글은 그대로이고, 부르는 날짜 함수만 새 구역으로 옮겨 온 것을 쓴다.",
-    "test": "tests/domains/test_production_home_ship_dates.py::test_new_ship_days_are_the_same"
+    "test": "tests/domains/test_production_home_ship_dates_r3.py::test_new_ship_days_are_the_same"
   },
   "foms/services/production/ship_dates.py:build_day": {
     "why": "함수 글은 그대로이고, 부르는 날짜 함수만 새 구역으로 옮겨 온 것을 쓴다.",
-    "test": "tests/domains/test_production_home_ship_dates.py::test_new_ship_days_are_the_same"
+    "test": "tests/domains/test_production_home_ship_dates_r3.py::test_new_ship_days_are_the_same"
   },
   "foms/services/production/ship_dates.py:_build_days": {
     "why": "DB 를 읽는 함수라 queries 로 옮겼고 읽는 조건과 답은 같다.",

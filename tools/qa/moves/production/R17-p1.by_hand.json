@@ -1,0 +1,102 @@
+{
+  "foms/services/production/inspect_photo_write.py:_alive_order": {
+    "why": "사진을 지우는 파일도 함께 부르게 밑줄을 뗀 alive_order 가 되었다. 거절하는 조건과 글은 같다.",
+    "test": "tests/domains/test_production_inspect_photos_api.py::test_new_photo_code_answers_and_stores_the_same"
+  },
+  "foms/services/production/inspect_photo_write.py:_store": {
+    "why": "저장소를 주는 get_storage 를 foms.core.files 에서 가져온다. 파일을 검사하고 올리는 차례는 같다.",
+    "test": "tests/domains/test_production_inspect_photos_api.py::test_new_photo_code_answers_and_stores_the_same"
+  },
+  "foms/services/production/inspect_photo_write.py:discard_uploads": {
+    "why": "저장소를 주는 get_storage 를 foms.core.files 에서 가져온다. 올린 파일을 지우고 목록을 비우는 일은 같다.",
+    "test": "tests/domains/test_production_inspect_photos_api.py::test_new_photo_code_throws_away_the_file_when_the_sheet_was_finished_meanwhile"
+  },
+  "foms/services/production/inspect_photo_write.py:_number": {
+    "why": "사진을 올리고 지우는 두 파일이 함께 쓰게 queries/inspect_photo_write.py 의 drawing_number 로 이름을 바꿨고 몸은 같다. 도구가 짝지은 drawing_note_write.py 의 _number 는 이름만 같은 다른 함수다.",
+    "test": "tests/domains/test_production_inspect_photos_api.py::test_new_photo_code_answers_and_stores_the_same"
+  },
+  "foms/services/production/order_card_carry.py:carry_order_card": {
+    "why": "긴 함수를 옮길 도면 고르기(_target_entries) · 쓸 줄 모으기(_plan_moves) · 저장(_save_moves)으로 나눴다. 저장하는 차례와 돌려주는 공정은 같다.",
+    "test": "tests/domains/test_production_order_card_arrival.py::test_new_carry_stores_the_same"
+  },
+  "foms/services/production/part_mark_bulk.py:bulk_basic": {
+    "why": "공정 칸을 맞추는 apply_order_changes 에 따로 넘기던 값을 StepSync 하나로 묶어 넘긴다. 고르는 조건과 저장하는 값은 같다.",
+    "test": "tests/domains/test_production_part_marks_api.py::test_new_bulk_basic_stores_the_same"
+  },
+  "foms/api/production/inspect_photos.py:_run": {
+    "why": "로그인하지 않은 사람에게 주는 답과 성공 · 거절 답을 구역이 함께 쓰는 answers.py 의 함수로 만든다. 저장하고 되돌리는 차례는 같다.",
+    "test": "tests/domains/test_production_inspect_photos_api.py::test_new_photo_code_answers_and_stores_the_same"
+  },
+  "foms/api/production/inspect_photos.py:_ok": {
+    "why": "파일마다 따로 있던 성공 답 함수를 answers.py 의 ok 하나로 모았다. 답과 머리글은 같다.",
+    "test": "tests/domains/test_production_inspect_photos_api.py::test_new_photo_code_answers_and_stores_the_same"
+  },
+  "foms/api/production/inspect_photos.py:_fail": {
+    "why": "파일마다 따로 있던 거절 답 함수를 answers.py 의 fail 하나로 모았다. 답과 상태 번호는 같다.",
+    "test": "tests/domains/test_production_inspect_photos_api.py::test_new_photo_code_answers_and_stores_the_same"
+  },
+  "foms/api/production/part_history.py:_missing_names": {
+    "why": "자료를 읽는 일이라 queries/part_history.py 로 옮기고, 다른 파일이 부르게 밑줄을 뗀 missing_names 가 되었다. 찾는 조건은 같다.",
+    "test": "tests/domains/test_production_old_record_stop_word_1202.py::test_new_history_answers_the_same"
+  },
+  "foms/api/production/part_history.py:_BadRequest": {
+    "why": "글을 담던 message 칸을 없애고 예외가 본래 지니는 글을 그대로 읽는다. 화면에 나가는 글은 같다.",
+    "test": "tests/domains/test_production_old_record_stop_word_1202.py::test_new_history_answers_the_same"
+  },
+  "foms/api/production/part_history.py:api_part_history": {
+    "why": "볼 수 있는 사람인지 보는 일과 답 만들기를 answers.py 의 refuse_reader · ok · fail 로 한다. 거르는 차례와 답은 같다.",
+    "test": "tests/domains/test_production_old_record_stop_word_1202.py::test_new_history_answers_the_same"
+  },
+  "foms/api/production/part_history.py:_matches": {
+    "why": "service/part_history.py 로 옮기고 밑줄을 뗀 matches 가 되었다. 같은 도면인지 보는 조건은 _same_sheet 로 나눴고 고르는 결과는 같다.",
+    "test": "tests/domains/test_production_old_record_stop_word_1202.py::test_new_history_answers_the_same"
+  },
+  "foms/api/production/part_history.py:_stopped_names": {
+    "why": "끝낸 사람만 고르는 부분을 _done_members 로 나눴다. 이름을 고르는 조건과 잇는 글은 같다.",
+    "test": "tests/domains/test_production_old_record_stop_word_1202.py::test_new_history_answers_the_same"
+  },
+  "foms/api/production/part_history.py:history_item": {
+    "why": "긴 함수에서 바뀐 내용 칸은 _what_changed, 이름 고르기는 _by_name 으로 나눴다. 답의 칸과 값은 같다.",
+    "test": "tests/domains/test_production_old_record_stop_word_1202.py::test_new_history_answers_the_same"
+  },
+  "foms/api/production/part_marks.py:_seen_by": {
+    "why": "계정 번호를 검사하는 똑같은 코드가 세 함수에 있어 _person_id 로 모았다. 받는 값과 거절 글은 같다.",
+    "test": "tests/domains/test_production_part_marks_api.py::test_new_code_answers_and_stores_the_same"
+  },
+  "foms/api/production/part_marks.py:_target_uid": {
+    "why": "계정 번호를 검사하는 똑같은 코드가 세 함수에 있어 _person_id 로 모았다. 받는 값과 거절 글은 같다.",
+    "test": "tests/domains/test_production_part_marks_api.py::test_new_code_answers_and_stores_the_same"
+  },
+  "foms/api/production/part_marks.py:_to_uid": {
+    "why": "계정 번호를 검사하는 똑같은 코드가 세 함수에 있어 _person_id 로 모았다. 받는 값과 거절 글은 같다.",
+    "test": "tests/domains/test_production_part_marks_api.py::test_new_code_answers_and_stores_the_same"
+  },
+  "foms/api/production/part_marks.py:api_part_mark": {
+    "why": "저장하고 답을 만드는 _run 이 part_mark_answers.py 의 run_write 로 옮겨 가서 그것을 부른다. 하는 일은 같다.",
+    "test": "tests/domains/test_production_part_marks_api.py::test_new_code_answers_and_stores_the_same"
+  },
+  "foms/api/production/part_marks.py:api_part_marks_basic": {
+    "why": "저장하고 답을 만드는 _run 이 part_mark_answers.py 의 run_write 로 옮겨 가서 그것을 부른다. 하는 일은 같다.",
+    "test": "tests/domains/test_production_part_marks_api.py::test_new_code_answers_and_stores_the_same"
+  },
+  "foms/api/production/part_marks.py:api_part_mark_cancel_preview": {
+    "why": "제작 회차가 취소되는지 보는 부분을 _run_cancelled 로 나누고, 읽고 답하는 틀은 run_read 를 함께 쓴다. 답은 같다.",
+    "test": "tests/domains/test_production_part_marks_api.py::test_new_code_answers_and_stores_the_same"
+  },
+  "foms/api/production/part_marks.py:api_part_mark_receivers": {
+    "why": "읽고 답하는 틀을 취소 미리 보기와 함께 쓰는 run_read 로 바꿨다. 받을 사람 목록과 거절 답은 같다.",
+    "test": "tests/domains/test_production_part_marks_api.py::test_new_code_answers_and_stores_the_same"
+  },
+  "foms/api/production/part_marks_read.py:api_part_marks_since": {
+    "why": "볼 수 있는 사람인지 보는 일과 답 만들기를 answers.py 의 refuse_reader · ok · fail 로 한다. 읽는 값과 답은 같다.",
+    "test": "tests/domains/test_production_part_marks_api.py::test_new_code_answers_and_stores_the_same"
+  },
+  "foms/api/production/part_sheet.py:api_part_sheet": {
+    "why": "볼 수 있는 사람인지 보는 일과 답 만들기를 answers.py 의 함수로 하고, 화면 말은 이미 읽은 계정에서 바로 고른다. 도면 줄과 칸의 HTML 은 같다.",
+    "test": "tests/domains/test_production_pc_sheet.py::test_new_sheet_answers_the_same"
+  },
+  "foms/api/production/part_marks.py:_run": {
+    "why": "part_mark_answers.py 로 옮겨 run_write 가 되었고, 거절 답을 만드는 부분은 _refused 로 나눴다. 저장하고 되돌리는 차례는 같다.",
+    "test": "tests/domains/test_production_part_marks_api.py::test_new_code_answers_and_stores_the_same"
+  }
+}

@@ -17,15 +17,21 @@ import re
 from pathlib import Path
 
 import pytest
+from sqlalchemy.exc import SQLAlchemyError
 
 from db import db_session
-from models import ProductionPartMark
+from foms.api.production import part_sheet as old_sheet
+from foms.areas.production_marks.routes import part_sheet as new_sheet
+from foms.services.production.lang import SWITCH_ENV as LANG_SWITCH
+from foms.services.production.materials import SWITCH_ENV as MATERIAL_SWITCH
+from models import Order, ProductionPartMark, User
 from tests.support import production_words_work as work_words
-from tests.support.production_factory_seed import set_cookies
+from tests.support.production_factory_seed import factory_user, mixed_order, set_cookies
 from tests.support.production_find import row_of
 from tests.support.production_open_home import PC, TABLET, cohort, open_home  # noqa: F401
 from tests.support.production_orders import PlainOrder, lead, plain_order, put_mark, worker
 from tests.support.production_part_claim_seed import Person, fresh, login, make_user, patch_sd
+from tests.support.production_part_marks_play import old_and_new, own_answers
 from tests.support.production_roles import FIRST_WORK, LOOK, NEXT_WORK, label, rest_after
 from tests.support.query_count import count_queries as _count_queries
 
@@ -323,3 +329,59 @@ def test_모두_체크는_공정_칸_길_그대로이고_칸이_채워진다(cli
     assert cut["hand_off"] is True and cut["hand"].startswith("재단 완료 · 박반장")  # 옛 손 칸 끄기 길
     off = _post(client, f"/api/orders/{oid}/production/steps", {"key": "cut", "done": False})
     assert off.status_code == 200 and _get(client, oid, "cut").get_json()["data"]["hand_off"] is False
+
+
+def _people_for_sheet() -> list[Person | None]:
+    """창을 여는 사람들. 영어 계정과 2공장 반장도 있고, 볼 수 없는 사람과 로그인하지 않은 사람도 있다."""
+    english = lead(name="영어반장")
+    db_session.get(User, english.id).production_lang = "en"
+    db_session.commit()
+    return [make_user("관리", team="CS", role="ADMIN"), lead(name="반장"), english, factory_user("이공장", factory=2, lead=True),
+            worker("cut", name="김재단"), _partner(), None]
+
+
+@pytest.mark.parametrize("switches", ["off", "on"])
+def test_new_sheet_answers_the_same(client, cohort, monkeypatch, switches) -> None:  # noqa: F811
+    """주문의 처지마다, 공정마다, 보는 사람마다 옛 주소와 새 주소의 답이 글자까지 같다."""
+    for name in (LANG_SWITCH, MATERIAL_SWITCH):
+        monkeypatch.setenv(name, switches)
+    made = _order("시공중", 2, done=("cut",))
+    order = db_session.get(Order, made.id)
+    order.status = order.erp_stage_code = "CONSTRUCTION"
+    order.structured_data = {**order.structured_data, "workflow": {"stage": "CONSTRUCTION"}}
+    db_session.commit()
+    ids = [_seed_five().id, _order("보류중", 2, hold="자재 부족").id, _order("대기중", 2, run=False).id, _order("빈도면", 0).id,
+           _order("손체크", 1, done=("cut",)).id, mixed_order(5).id, made.id]
+    people = _people_for_sheet()
+    asked = [(oid, part) for oid in ids for part in ("cut", "edge", "assemble", "inspect")]
+    asked += [(999999, "cut"), (0, "cut"), ("글자", "cut"), (ids[0], "없음"), (ids[0], "")]
+
+    def ask() -> list:
+        seen = []
+        for person in people:
+            with client.session_transaction() as sess:
+                sess.clear()
+            if person:
+                login(client, person)
+            for oid, part in asked:
+                resp = client.get(API, query_string={"order_id": oid, "part": part})
+                seen.append((resp.status_code, resp.get_json(), resp.headers.get("Cache-Control")))
+        return seen
+
+    old, new = old_and_new(client, monkeypatch, ask)
+    assert new == old
+    assert {seen[0] for seen in old} == {200, 400, 401, 403, 404}
+    labels = {seen[1]["data"]["rows"][0]["label"] for seen in old if seen[0] == 200 and seen[1]["data"]["rows"]}
+    assert ("Drawing 1/5" in labels) is (switches == "on") and "도면 1/5" in labels
+
+
+def test_new_sheet_says_the_same_when_reading_fails(client, monkeypatch) -> None:
+    def fail(*_args):
+        raise SQLAlchemyError("가짜 오류")
+
+    for code in (old_sheet, new_sheet):
+        monkeypatch.setattr(code, "order_marks", fail)
+    asked = {"order_id": _order("읽기오류", 1).id, "part": "cut"}
+    old, new = own_answers(client, "production_part_marks.api_part_sheet", asked, lead(name="반장").id)
+    assert new == old
+    assert old[0] == 500 and old[1]["data"] == {"code": "READ_FAILED"}

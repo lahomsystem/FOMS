@@ -15,14 +15,27 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from db import db_session
-from models import Order
+from models import Order, SystemSetting
+from foms.areas.production_base.queries import separate_rows as new_sep_reads
+from foms.areas.production_base.service import date_groups as new_groups
+from foms.areas.production_base.service import separate_rows as new_sep
+from foms.areas.production_base.service import sheet_day as new_day
+from foms.areas.production_base.service import ship_dates as new_ship
+from foms.core.area import one_job
 from foms.services.datetime_kst import get_today_kst
+from foms.services.erp_shipment_settings import ERP_SHIPMENT_SETTINGS_KEY
+from foms.services.orders.construction_dates import all_construction_dates
+from foms.services.production import date_groups as old_groups
+from foms.services.production import separate_rows as old_sep
+from foms.services.production import sheet_day as old_day
+from foms.services.production import ship_dates as old_ship
 from foms.services.production.late_rule import production_late_view
 from sqlalchemy.dialects import postgresql, sqlite
 
 from foms.services.production.ship_dates import (
     SHIP_BUILD,
     SHIP_LOAD,
+    SHIP_WISH,
     live_condition,
     loading_day,
     order_ship_dates,
@@ -196,3 +209,71 @@ def test_도면_크게_보기_아래_글은_하루_장만_출고() -> None:
         encoding="utf-8")
     assert "var dated = /^\\d{4}-\\d{2}-\\d{2}$/.test(pane.getAttribute('data-pp-pane') || '');" in js
     assert "(day ? ' · ' + day + (dated ? ' 출고' : '') : '')" in js
+
+
+# --------------------------------------------------------------------------- #
+# 새 코드(production_base)의 답이 옛 코드와 같다
+# --------------------------------------------------------------------------- #
+_DAYS = (None, "", "미정", "2026-11-20", "2026-11-25", "2026-12-01", "2026-12-01, 2026-12-08", "2026/12/1")
+
+
+def _both_docs() -> list:
+    docs = [_sd(build, [{"product_name": "붙박이장", "construction_date": day}, {"product_name": "거실장"}, {"product_name": "신발장",
+                "construction_date": "2026-12-08"}]) for build in _DAYS for day in _DAYS]
+    return [None, [], "글자", {}, _sd(), _sd("2026-12-01"), _sd(wish="2026-12-03"), *docs]
+
+
+def test_new_ship_days_are_the_same() -> None:
+    loaded = set()
+    with one_job():
+        for sd in _both_docs():
+            for today in (D(2026, 11, 19), TODAY, D(2026, 12, 5), D(2027, 1, 1)):
+                assert new_ship.build_day(sd, today) == old_ship.build_day(sd, today)
+            for regional in (False, True):
+                for loading in _DAYS:
+                    asked = {"regional": regional, "loading_date": loading}
+                    days = old_ship.loaded_build_days(sd, **asked)
+                    assert new_ship.loaded_build_days(sd, **asked) == days
+                    loaded.add(len(days))
+    assert {0, 1, 2} <= loaded
+
+
+def test_new_sheet_keeps_the_same_items_of_a_day() -> None:
+    dropped = 0
+    with one_job():
+        for sd in filter(lambda doc: isinstance(doc, dict), _both_docs()):
+            items = sd.get("items") or []
+            days = sorted({*all_construction_dates(sd), "2026-12-08"})
+            before = [old_groups.DateGroup(day, (), (), (), (), day == days[-1]) for day in days]
+            after = [new_groups.DateGroup(day, (), (), (), (), day == days[-1]) for day in days]
+            for old_one, new_one in zip(before, after, strict=True):
+                kept = old_day.items_on_day(sd, items, before, old_one)
+                assert new_day.items_on_day(sd, items, after, new_one) == kept
+                dropped += len(items) - len(kept)
+    assert dropped
+
+
+def test_new_separate_install_reads_and_judges_the_same(client) -> None:
+    boxes = [{"name": "가짜외주", "kind": "outsource"}, {"name": " 가짜협력 ", "kind": "partner"}, "글자", {"name": ""}]
+    setting = SystemSetting(setting_key=ERP_SHIPMENT_SETTINGS_KEY, setting_value={})
+    stored = [None]
+    for value in (None, [], ["글자"], "글자", 3, {}, {"separate_installers": None}, {"separate_installers": boxes}):
+        if value is not None:
+            setting.setting_value = value
+            db_session.add(setting)
+            db_session.commit()
+        old, new = old_sep.stored_sep_map(db_session), new_sep_reads.stored_sep_map(db_session)
+        assert new == old, value
+        stored.append(old)
+    assert len(stored[-1]) == 2 and stored[1] == {}
+    judged = 0
+    for sep_map in ({}, stored[-1]):
+        for name in ("가짜외주", "가짜협력", "가짜시공"):
+            for build in _DAYS:
+                sd = {**_sd(build), "shipment": {"construction_workers": [name]}}
+                order = Order(structured_data=sd, is_regional=True, shipping_scheduled_date="2026-12-01", status="PRODUCTION")
+                for kind in (SHIP_BUILD, SHIP_LOAD, SHIP_WISH, ""):
+                    views = old_sep.day_views(order, kind, [TODAY], sep_map)
+                    assert repr(new_sep.day_views(order, kind, [TODAY], sep_map)) == repr(views)
+                    judged += len(views)
+    assert judged

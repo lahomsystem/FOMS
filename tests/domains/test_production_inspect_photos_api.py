@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import copy
 import io
+import json
+import re
 
 import pytest
 from PIL import Image
@@ -11,7 +13,12 @@ from sqlalchemy.orm.attributes import flag_modified
 
 from db import db_session
 from foms.services.files.list_thumb import list_thumb_key
+from foms.areas.production_base.service import inspect_photos as new_ip
+from foms.areas.production_marks.queries import inspect_photo_write as new_writer
+from foms.services.production import inspect_photo_write as old_writer
+from foms.services.production import inspect_photos as old_ip
 from tests.support.production_marks_paths import module
+from tests.support.production_part_marks_play import masked, old_and_new
 from models import (
     DomainSideEffectOutbox,
     Order,
@@ -359,3 +366,100 @@ def test_list_reads_all_orders_in_one_query(client):
 
 def test_login_required(client):
     assert client.get(URL).status_code in (302, 401)
+
+
+def _rows_left(order) -> list:
+    """그 주문에 남은 사진 · 기록 · 감사 · 파일 지우기 예약 줄. 번호 칸은 뺀다."""
+    db_session.expire_all()
+    seen = []
+    for model, chosen in ((ProductionInspectPhoto, ProductionInspectPhoto.order_id == order.id), (OrderEvent, OrderEvent.order_id == order.id),
+                          (SecurityLog, SecurityLog.target_id == order.id), (DomainSideEffectOutbox, DomainSideEffectOutbox.payload.isnot(None))):
+        rows = db_session.query(model).filter(chosen).order_by(model.id).all()
+        seen.append([{c.name: getattr(row, c.name) for c in model.__table__.columns if c.name not in ("id", "source_id")} for row in rows
+                     if model is not DomainSideEffectOutbox or row.payload["order_id"] == order.id])
+    return seen
+
+
+def _hide_numbers(seen, order):
+    """두 번 만든 주문이라 다를 수밖에 없는 것(주문 번호 · 도면 열쇠 · 사진 번호 · 파일 앞 번호)을 가린다."""
+    text = json.dumps(masked(seen), ensure_ascii=False).replace(order.keys[0].split("/")[0], "도면")
+    for pattern, word in ((rf"orders/{order.id}/", "orders/O/"), (r"/\d{4}_inspect_[0-9a-f]{12}", "/파일"), (rf"#{order.id}\b", "#O"),
+                          (r'"(order_id|target_id|photo_id|deleted)": \d+', r'"\1": 0'), (r"inspect_photo:\d+:", "inspect_photo:0:")):
+        text = re.sub(pattern, word, text)
+    return json.loads(text)
+
+
+def _photo_story(client, fake, people: dict) -> list:
+    """사진을 보고 · 올리고 · 지우는 요청을 차례로 보내고 답과 남은 것을 모은다."""
+    order, seen = _inspecting(), []
+
+    def keep(resp):
+        seen.append((resp.status_code, resp.get_json(), resp.headers.get("Cache-Control")))
+        return resp.get_json()["data"]
+
+    for person in (None, people["cut"], people["inspect"]):
+        with client.session_transaction() as sess:
+            sess.clear()
+        if person:
+            _login(client, person)
+        keep(_list(client, order))
+        keep(_add(client, order))
+        keep(client.delete(f"{URL}/999999"))
+    first = keep(_add(client, order, 1, token="once"))["photo"]["id"]
+    keep(_add(client, order, 1, token="once"))
+    keep(_add(client, order, data=b"not a picture"))
+    keep(_add(client, order, key="없는 도면"))
+    keep(client.post(URL, data={"order_id": str(order.id), "drawing_key": order.keys[0]}))
+    for asked in ({"order_id": "글자"}, {"order_id": 999999, "drawing_key": "K"}, {"order_id": order.id}, {"order_id": order.id, "drawing_key": "없음"}):
+        keep(client.get(URL, query_string=asked))
+    second = keep(_add(client, order, 1, name="둘째.png"))["photo"]["id"]
+    keep(client.delete(f"{URL}/{first}"))
+    keep(client.delete(f"{URL}/{first}"))
+    keep(_add(client, order, 1, token="once"))
+    _made(order)
+    for key in order.keys:
+        keep(_list(client, order, key))
+    keep(_add(client, order))
+    for person in (people["inspect"], people["admin"]):
+        _login(client, person)
+        keep(client.delete(f"{URL}/{second}"))
+    return _hide_numbers([seen, _rows_left(order), sorted(fake.objects), fake.deleted], order)
+
+
+def test_new_photo_code_answers_and_stores_the_same(client, monkeypatch):
+    """로그인하지 않은 사람 · 재단 담당 · 검수 담당 · 관리자가 보낸 요청의 답, 남은 줄, 저장소에 남은 파일이 같다."""
+    people = {"cut": _person("김재단", part="cut"), "inspect": _person("이검수", part="inspect"), "admin": _person("관리", role="ADMIN", team=None)}
+
+    def ask():
+        fake = FakeStorage()
+        for code in (old_writer, new_writer):
+            monkeypatch.setattr(code, "get_storage", lambda: fake)
+        return _photo_story(client, fake, people)
+
+    old, new = old_and_new(client, monkeypatch, ask)
+    assert new == old
+    assert {step[0] for step in old[0]} == {200, 400, 401, 403, 404, 409}
+    assert [len(rows) for rows in old[1]] == [3, 5, 5, 2] and len(old[2]) == 3
+
+
+def test_new_photo_code_throws_away_the_file_when_the_sheet_was_finished_meanwhile(client, monkeypatch):
+    """파일을 올리는 사이에 제작이 끝나면, 옛 코드와 새 코드 모두 거절하고 올린 파일을 지운다."""
+    _login(client, _person("이검수", part="inspect"))
+
+    def ask():
+        fake, order, asked = FakeStorage(), _inspecting(), []
+
+        def made(*_args):
+            asked.append(1)
+            return len(asked) > 1
+
+        for code in (old_writer, new_writer):
+            monkeypatch.setattr(code, "get_storage", lambda: fake)
+        for code in (old_ip, new_ip):
+            monkeypatch.setattr(code, "sheet_made", made)
+        resp = _add(client, order)
+        return _hide_numbers([resp.status_code, resp.get_json(), _rows_left(order), len(fake.objects), fake.deleted], order)
+
+    old, new = old_and_new(client, monkeypatch, ask)
+    assert new == old
+    assert old[0] == 409 and old[3] == 0 and len(old[4]) == 1
