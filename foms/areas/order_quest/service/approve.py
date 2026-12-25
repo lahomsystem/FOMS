@@ -1,15 +1,23 @@
 """승인 한 번을 처리한다."""
 
-import datetime
+from __future__ import annotations
 
-from flask import jsonify
+import datetime
+from dataclasses import dataclass
+from typing import Any, Optional
+
 from sqlalchemy.orm.attributes import flag_modified
 
+from foms.areas.order_quest.service.approve_checks import (
+    APPROVE_ROUTE,
+    STAGE_CODE_TO_NAME,
+    Answer,
+    Approval,
+    refuse_approval,
+)
 from foms.areas.order_quest.service.approve_steps import (
-    _COMMAND_REQUIRED_STAGES,
     _MEASURE_DONE_FIELD,
     _advance_after_approve,
-    _already_transitioned_into,
     _approved_next_stage_name,
     _audit_quest,
     _complete_cs_after_approve,
@@ -21,370 +29,271 @@ from foms.areas.order_quest.service.approve_steps import (
     _record_team_approval,
     _transition_error_response,
 )
+from foms.areas.order_rules.service.policy import normalize_team
+from foms.areas.order_rules.service.quest_approve_authz import approval_slot_team
+from foms.areas.order_rules.service.quest_transition import stage_advance_target
+from foms.areas.order_rules.service.sync_columns import sync_erp_flat_columns
+from foms.areas.order_rules.service.team_labels import team_label
+from foms.areas.order_rules.service.transition import TransitionResult
+from foms.areas.order_rules.service.transition_commands import TransitionError
+from foms.core.auth import log_access
+from foms.core.cache import (
+    DASHBOARD_FAMILY_ORDERS,
+    invalidate_all_dashboard_slice_caches,
+    invalidate_dashboard_families,
+)
 from foms.core.db import get_db
+from foms.core.order_doc import RevisionError, lock_order_row
 from foms.services.audit_message_display import describe_field_change
-from foms.services.erp_policy import STAGE_LABELS, STAGE_NAME_TO_CODE, create_quest_from_template, get_stage
-from foms.services.erp_sync_columns import sync_erp_flat_columns
 from foms.services.error_logging import log_handled_exception
-from foms.services.orders.admin_override import (
-    admin_override_error,
-    log_admin_override_denied,
-    record_admin_override_event,
-    resolve_admin_override,
-)
+from foms.services.orders.admin_override import record_admin_override_event
 from foms.services.orders.audit_order_context import order_audit_context
-from foms.services.orders.confirm_drawing_gate import confirm_exit_block, normalize_stage_code
-from foms.services.orders.draft_guard import draft_not_promoted_body, is_unpromoted_draft
-from foms.services.orders.final_drawing_gate import final_drawing_block
-from foms.services.orders.order_mutation_policy import normalize_team
-from foms.services.orders.order_transition_service import TransitionError
-from foms.services.orders.quest_approve_authz import (
-    approval_slot_team as _approval_slot_team,
-    authorize_quest_approve as _authorize_quest_approve,
-)
-from foms.services.orders.quest_transition_service import find_stage_quest_for_approve, stage_advance_target
-from foms.services.orders.revision import RevisionError, lock_order_row
-from foms.services.orders.team_labels import team_label
-from foms.web.auth import log_access
 from models import User
 
 
-def approve_quest_from_payload(order_id, payload, user_id, username, *, idempotency_header=None):
-    """팀별/담당자 Quest 승인 (권한 게이트 + 승인 기록). 상태 전이는 STATE-QUEST-01 하류.
+@dataclass
+class _Moved:
+    """승인이 끝난 뒤 단계를 옮긴 결과."""
 
-    지금 길(:func:`api_order_quest_approve`)과 승인 대기 실행기(``foms/api/erp_action_runners.py``)가 같은
-    본체를 부른다(설계서 2026-11-14-foms-graft 3.12). 떼어 낼 때 바꾼 것은 요청 본문 · 세션 사용자 번호 ·
-    세션 아이디 · ``Idempotency-Key`` 머리글을 인자로 받은 것뿐이다 — 판정 · 순서 · 글 · 로그 · 커밋 자리는
-    그대로다. 로그인 · 역할(장식자)과 앞 문지기(주문 정책 가드)는 부르는 쪽 몫이다.
+    transition: Optional[TransitionResult] = None
+    auto_transitioned: bool = False
+    cs_completed: bool = False
+    completion_blocked: Optional[dict[str, str]] = None
+    refusal: Optional[Answer] = None
+
+
+def approve_quest_from_payload(
+    order_id: int, payload: dict[str, Any], user_id: Any, username: Optional[str], *,
+    idempotency_header: Optional[str] = None,
+) -> Answer:
+    """팀별 · 담당자 quest 를 승인하고, 승인이 다 모이면 다음 단계로 넘긴다.
+
+    승인 주소와 승인 대기 실행기가 같은 본체를 부른다. 로그인 · 역할 · 주문 정책 가드는 부르는 쪽 몫이다.
 
     Args:
         order_id: 대상 주문 번호.
-        payload: 요청 본문 dict(``team`` · ``emergency_override`` · ``admin_override`` …).
-        user_id: 승인하는 사용자 번호(지금 길은 ``session['user_id']``).
-        username: 승인하는 사람 아이디(지금 길은 ``session['username']`` — ``approved_by_name`` 등에 남는다).
+        payload: 요청 본문(``team`` · ``emergency_override`` · ``admin_override`` …).
+        user_id: 승인하는 사용자 번호.
+        username: 승인하는 사람 아이디(``approved_by_name`` 등에 남는다).
         idempotency_header: ``Idempotency-Key`` 머리글 값(없으면 본문 ``idempotency_key`` 만 본다).
 
     Returns:
-        Flask 답(지금 길이 그대로 돌려준다).
+        ``(본문, 상태 번호)``.
     """
     try:
-        db = get_db()
-        # 첫 조회부터 행 잠금 — 판정(도면 게이트 포함)·승인 기록·전이가 모두 같은 잠금 아래다.
-        # 잠그기 전에 읽은 sd 로 판정하면 승인 도중 커밋된 수정요청(RETURNED)을 덮는다(2a-2).
-        order = lock_order_row(db, order_id)
-        if not order:
-            return jsonify({'success': False, 'message': '주문을 찾을 수 없습니다.'}), 404
+        return _approve(order_id, payload, user_id, username, idempotency_header)
+    except Exception as error:  # noqa: BLE001 — 무엇이 깨지든 되돌리고 화면이 읽을 수 있는 500 으로 답한다
+        return undo_after_crash(error)
 
-        team = (payload.get('team') or '').strip()
-        emergency_override = payload.get('emergency_override', False)
-        override_reason = payload.get('override_reason', '').strip()
 
-        user = db.query(User).filter(User.id == user_id).first()
-        if not user:
-            return jsonify({'success': False, 'message': '사용자를 찾을 수 없습니다.'}), 401
+def undo_after_crash(error: Exception) -> Answer:
+    """처리하다 깨졌을 때 쓰던 것을 되돌리고 기록한 뒤 500 답을 만든다. ``except`` 안에서만 부른다."""
+    db = get_db()
+    try:
+        db.rollback()
+    except Exception:  # noqa: BLE001 — 되돌리기까지 깨져도 처음 오류를 답해야 한다
+        log_handled_exception("quest rollback")
+    log_handled_exception()
+    return {'success': False, 'message': str(error)}, 500
 
-        actor_team = normalize_team(user.team)
 
-        # 권한 축 판정은 업무 게이트보다 먼저 — 비관리자가 게이트 코드 대신 정확한 오답을 받는다.
-        # admin_override(업무 게이트 축)와 emergency_override(권한 소유 축)는 서로 독립이다.
-        admin_err = admin_override_error(user, payload)
-        if admin_err is not None:
-            log_admin_override_denied(
-                db, order_id=order_id, gate=admin_err[0].get_json().get('code'),
-                route='quest.api_order_quest_approve', user=user)
-            return admin_err
-        admin_override = resolve_admin_override(user, payload)
-        # 승격 전 초안: 승인 기록부터 초안 sd 에 쓰므로 전이 백스톱만으로는 늦다(draft_guard).
-        # 관리자 뚫기로도 못 넘는다 — 저장(승격)이 먼저다.
-        if is_unpromoted_draft(order):
-            return jsonify(draft_not_promoted_body(order_id)), 409
-        punched: list = []
+def _approve(
+    order_id: int, payload: dict[str, Any], user_id: Any, username: Optional[str], idempotency_header: Optional[str],
+) -> Answer:
+    """주문을 잠그고 확인한 뒤, 이미 끝난 quest 면 전이만 다시 걸고 아니면 승인한다."""
+    db = get_db()
+    # 처음 읽을 때부터 잠근다. 잠그기 전에 읽은 것으로 판정하면 그사이 저장된 도면 수정요청을 덮는다.
+    order = lock_order_row(db, order_id)
+    if not order:
+        return {'success': False, 'message': '주문을 찾을 수 없습니다.'}, 404
+    team = (payload.get('team') or '').strip()
+    emergency_override = payload.get('emergency_override', False)
+    override_reason = payload.get('override_reason', '').strip()
+    user = db.query(User).filter(User.id == user_id).first()
+    if not user:
+        return {'success': False, 'message': '사용자를 찾을 수 없습니다.'}, 401
 
-        sd = order.structured_data or {}
-        current_stage_code = get_stage(sd)
+    approval = Approval(
+        db=db, order=order, user=user, user_id=user_id, username=username or '', payload=payload,
+        idempotency_header=idempotency_header, team=team, emergency_override=emergency_override,
+        override_reason=override_reason,
+    )
+    refusal = refuse_approval(approval)
+    if refusal is not None:
+        return refusal
+    if str(approval.quest.get('status', 'OPEN')).upper() == 'COMPLETED':
+        if approval.stage_code == 'CS':
+            return _complete_cs_again(approval)
+        if stage_advance_target(approval.stage_code) is not None:
+            return _advance_again(approval)
+    return _approve_open_quest(approval)
 
-        if not current_stage_code:
-            return jsonify({'success': False, 'message': '현재 단계가 없습니다.'}), 400
-        # DRAWING 단독 승인은 전용 경로(도면 전달·수령확정)로만 — command-required 거부.
-        # 관리자가 admin_override 를 켜면 이 게이트만 건너뛴다. 하류 전이가 409 를 내면
-        # 그대로 돌려준다(그 계층에는 override 를 넘기지 않는다).
-        if current_stage_code in _COMMAND_REQUIRED_STAGES:
-            if admin_override is None:
-                return jsonify({
-                    'success': False,
-                    'code': 'COMMAND_REQUIRED',
-                    'message': (
-                        f'{STAGE_LABELS.get(current_stage_code, current_stage_code)} 단계는 '
-                        f'단독 퀘스트 승인이 아니라 전용 command로 진행해야 합니다.'
-                    ),
-                }), 409
-            punched.append('COMMAND_REQUIRED')
 
-        # 고객컨펌 → 생산 도면 게이트(C21·M3, 2a-2): 도면이 고객컨펌 완료(CONFIRMED)이 아니면
-        # 일반 승인·재전이 모두 막는다. 단계값은 한글('고객컨펌')도 정규화해 본다. 관리자는
-        # admin_override(사유)로만 뚫고, 그때만 전이 엔진 방어선을 waive 한다.
-        current_stage_norm = normalize_stage_code(current_stage_code)
-        drawing_block = confirm_exit_block(sd) if current_stage_norm == 'CONFIRM' else None
-        if drawing_block is not None:
-            if admin_override is None:
-                return jsonify({
-                    'success': False, 'code': drawing_block.code,
-                    'message': drawing_block.reason, 'drawing_status': drawing_block.drawing_status,
-                }), 409
-            punched.append(drawing_block.code)
-        drawing_gate_waived = 'DRAWING_STATUS' in punched
+def _complete_cs_again(approval: Approval) -> Answer:
+    """승인은 끝났는데 CS 에 남은 주문(보류로 막혔던 것 등)을 같은 버튼으로 최종 완료까지 다시 보낸다."""
+    _audit_quest(approval.order, 'QUEST_APPROVED', approval.user_id, note='재전이',
+                 extra={'team': approval.team, 'retransition': True})
+    completed, blocked, refusal = _complete_cs_after_approve(
+        approval.db, approval.order, approval.user, approval.user_id, approval.payload, approval.idempotency_header)
+    if refusal is not None:
+        return refusal
+    approval.db.commit()
+    invalidate_all_dashboard_slice_caches()
+    return {
+        'success': True,
+        'quest': approval.quest,
+        'all_approved': True,
+        'missing_teams': [],
+        'auto_transitioned': completed,
+        'retransitioned': True,
+        'completion_blocked': blocked,
+        'next_stage': STAGE_CODE_TO_NAME.get('COMPLETED', 'COMPLETED') if completed else None,
+    }, 200
 
-        CODE_TO_STAGE_NAME = {v: k for k, v in STAGE_NAME_TO_CODE.items()}
-        current_stage_name = CODE_TO_STAGE_NAME.get(current_stage_code, current_stage_code)
 
-        # 같은 단계 quest 가 여럿이면 표시 SSOT 와 같은 규칙(활성 최신 → 완료 최신)으로 고른다.
-        current_quest, quest_index = find_stage_quest_for_approve(sd, current_stage_name, current_stage_code)
+def _advance_again(approval: Approval) -> Answer:
+    """강제 단계 변경으로 되돌아온 주문의 완료 quest. 승인 기록은 손대지 않고 전이만 다시 건다."""
+    now = datetime.datetime.now()
+    _audit_quest(approval.order, 'QUEST_APPROVED', approval.user_id, note='재전이',
+                 extra={'team': approval.team, 'retransition': True})
+    transition, refusal = _advance(approval, f'{approval.stage_name} 재전이(완료 quest, 강제 단계 변경 뒤)', now)
+    if refusal is not None:
+        return refusal
+    _record_admin_override(approval)
+    _commit_and_notify(approval, transition)
+    next_code = approval.order.erp_stage_code
+    return {
+        'success': True,
+        'quest': approval.quest,
+        'all_approved': True,
+        'missing_teams': [],
+        'auto_transitioned': transition is not None and not transition.replayed,
+        'retransitioned': True,
+        'next_stage': STAGE_CODE_TO_NAME.get(next_code, next_code),
+    }, 200
 
-        if not current_quest:
-            # 전이 직후의 stale 재요청(연타·같은 키·옛 화면) 방어. 예: 고객 컨펌 최종 승인으로
-            # stage 가 PRODUCTION 이 된 뒤 같은 버튼이 다시 오면 현 단계 quest 가 없어
-            # 템플릿으로 PRODUCTION quest 를 만들고 무관한 팀 승인을 남겨 제작 완료 게이트를
-            # 잠갔다(2026-09-20 CEO 판정 P1). 팀을 명시하지 않은 요청이고, 이미 종결된 quest 의
-            # 다음 단계가 지금 단계면 그 요청은 이미 처리된 것이다.
-            if not team and _already_transitioned_into(sd, current_stage_code):
-                return jsonify({
-                    'success': False,
-                    'code': 'ALREADY_TRANSITIONED',
-                    'message': (
-                        f'이미 {STAGE_LABELS.get(current_stage_code, current_stage_code)} '
-                        f'단계로 넘어간 주문입니다. 화면을 새로고침하세요.'
-                    ),
-                }), 409
-            owner_person = username or ''
-            current_quest = create_quest_from_template(current_stage_name, owner_person, sd)
-            if not current_quest:
-                return jsonify({'success': False, 'message': 'Quest 템플릿을 찾을 수 없습니다.'}), 400
-            if not sd.get("quests"):
-                sd["quests"] = []
-            sd["quests"].append(current_quest)
-            quest_index = len(sd["quests"]) - 1
 
-        # ── 권한 게이트 (AUTH-QUEST-01): 권한만 판정. 상태 전이·기록은 하지 않는다. ──
-        allowed, deny_status, deny_msg = _authorize_quest_approve(
-            db, user, order, current_stage_code, current_quest,
-            emergency_override=emergency_override, override_reason=override_reason,
-        )
-        if not allowed:
-            return jsonify({'success': False, 'message': deny_msg}), deny_status
+def _approve_open_quest(approval: Approval) -> Answer:
+    """승인을 적고, 승인이 다 모였으면 단계를 옮긴다."""
+    now = datetime.datetime.now()
+    recorded = _record_approval(approval, now)
+    if recorded is None:
+        return {'success': False, 'message': '팀이 지정되지 않았습니다.'}, 400
+    is_complete, missing_teams = recorded
+    _put_on_order(approval, is_complete, now)
 
-        # 고객컨펌 → 생산: 최종 도면을 다 올려야 넘긴다(2026-12-15). 권한 판정 뒤에 둬서
-        # 넘길 권한이 없는 사람(영업 등)은 지금처럼 403 을 받는다. 관리자는 사유로만 뚫는다.
-        final_block = final_drawing_block(order, sd=sd, stage=current_stage_norm)
-        if final_block is not None:
-            if admin_override is None:
-                return jsonify({
-                    'success': False, 'code': final_block.code,
-                    'message': final_block.reason, 'drawing_status': final_block.drawing_status,
-                }), 409
-            punched.append(final_block.code)
-            drawing_gate_waived = True
+    moved = _move_on(approval, now) if is_complete else _Moved()
+    if moved.refusal is not None:
+        return moved.refusal
+    _record_admin_override(approval)
+    # 실측 → 도면으로 정말 넘어갔을 때만 실측완료도 같은 저장에 켠다(되풀이 요청이면 켜지 않는다).
+    measure_change_set = _mark_measure_done_after_approve(
+        approval.db, approval.order, approval.user_id, moved.auto_transitioned, approval.stage_code)
+    _commit_and_notify(approval, moved.transition)
+    if measure_change_set:
+        _log_measure_done(approval, measure_change_set)
+    return {
+        'success': True,
+        'quest': approval.quest,
+        'all_approved': is_complete,
+        'missing_teams': missing_teams,
+        'missing_team_labels': [team_label(t) for t in missing_teams],
+        'auto_transitioned': moved.auto_transitioned,
+        'retransitioned': False,
+        'completion_blocked': moved.completion_blocked,
+        'next_stage': _approved_next_stage_name(
+            approval.order, approval.stage_name, moved.transition, moved.cs_completed) if is_complete else None,
+    }, 200
 
-        username = username or ''
-        now = datetime.datetime.now()
 
-        # ── 재전이: 강제 단계 변경(regress)으로 되돌아온 뒤 완료 quest 가 그대로 남아 있으면
-        # 승인 기록(assignee_approval·team_approvals·completed_at)은 손대지 않고 전이만 다시 건다.
-        # 예전엔 이 경로가 승인 기록을 actor 로 덮어쓰고 가짜 QUEST_APPROVAL_CHANGED 를 남겼다
-        # (2026-09-20 스테이징 #4382). 다음 단계가 없는 COMPLETED(PRODUCTION/CS 등)는 대상이 아니다.
-        # 활성 quest 가 있으면 그 quest 를 잡아 정상 승인 경로를 탄다(2026-09-20 리뷰 P2).
-        quest_done = str(current_quest.get('status', 'OPEN')).upper() == 'COMPLETED'
-        # CS 는 _STAGE_ADVANCE 밖이지만 완료 quest 인데 CS 에 남은 주문(CS-AUTO-COMPLETE-01 전
-        # 승인분·보류로 막혔던 건)을 같은 버튼으로 최종 완료까지 다시 보낸다.
-        if quest_done and current_stage_code == 'CS':
-            _audit_quest(order, 'QUEST_APPROVED', user_id, note='재전이',
-                         extra={'team': team, 'retransition': True})
-            completed, blocked, failed = _complete_cs_after_approve(
-                db, order, user, user_id, payload, idempotency_header)
-            if failed is not None:
-                return failed
-            db.commit()
-            from foms.services.common.dashboard_cache import invalidate_all_dashboard_slice_caches
+def _record_approval(approval: Approval, now: datetime.datetime) -> Optional[tuple[bool, list[str]]]:
+    """quest 에 승인을 적고 ``(다 모였는지, 남은 팀)`` 을 돌려준다. 적을 팀이 없으면 None.
 
-            invalidate_all_dashboard_slice_caches()
-            return jsonify({
-                'success': True,
-                'quest': current_quest,
-                'all_approved': True,
-                'missing_teams': [],
-                'auto_transitioned': completed,
-                'retransitioned': True,
-                'completion_blocked': blocked,
-                'next_stage': CODE_TO_STAGE_NAME.get('COMPLETED', 'COMPLETED') if completed else None,
-            })
+    승인 칸은 누른 사람의 소속 팀이 아니라 필수 팀 중 그 사람이 자격을 갖는 팀이다. 다 모였는지를
+    필수 팀 이름으로만 보기 때문이다. 실제로 누른 팀은 칸 안의 ``by_team`` 에 남는다.
+    """
+    a = approval
+    slot_team = approval_slot_team(
+        a.db, a.user, a.order, a.stage_code, a.quest,
+        payload_team=a.team, emergency_override=a.emergency_override,
+    ) or normalize_team(a.user.team)
+    if a.quest.get("approval_mode", "team") == "assignee":
+        return _record_assignee_approval(
+            a.db, a.order, a.quest, a.user_id, a.username, now, a.stage_code,
+            a.stage_name, a.stage_norm, a.emergency_override, a.override_reason)
+    if not slot_team:
+        return None
+    return _record_team_approval(
+        a.db, a.order, a.sd, a.user, a.user_id, a.username, now, a.quest, slot_team,
+        a.stage_code, a.stage_name, a.stage_norm, a.emergency_override, a.override_reason)
 
-        is_retransition = (
-            quest_done
-            and stage_advance_target(current_stage_code) is not None
-        )
-        if is_retransition:
-            _audit_quest(order, 'QUEST_APPROVED', user_id, note='재전이',
-                         extra={'team': team, 'retransition': True})
-            try:
-                transition_result = _advance_after_approve(
-                    db, order, user_id, payload, idempotency_header,
-                    f'{current_stage_name} 재전이(완료 quest, 강제 단계 변경 뒤)', now, drawing_gate_waived,
-                )
-            except (TransitionError, RevisionError) as exc:
-                db.rollback()
-                return _transition_error_response(exc)
-            if admin_override is not None and punched:
-                record_admin_override_event(
-                    db, order, override=admin_override, gates=punched,
-                    route='quest.api_order_quest_approve', axis='QUEST',
-                    from_value='', to_value='')
-            handed_rows = _handed_alert_rows(db, order, current_stage_code, transition_result, user)
-            db.commit()
-            _finalize_handed_alert(db, handed_rows)
-            # P1-2: 재전이는 transition_order → execute_order_mutation 이라 MUT-CACHE-01 리스너가
-            # 커밋 직후 떠난/도착한 단계 family 를 비운다(도메인 탭 없는 단계가 끼면 broad).
-            # 승인 기록은 건드리지 않으므로 여기서는 orders 만 여유로 비운다.
-            from foms.services.common.dashboard_cache import (
-                DASHBOARD_FAMILY_ORDERS,
-                invalidate_dashboard_families,
-            )
 
-            invalidate_dashboard_families(DASHBOARD_FAMILY_ORDERS)
-            next_code = order.erp_stage_code
-            return jsonify({
-                'success': True,
-                'quest': current_quest,
-                'all_approved': True,
-                'missing_teams': [],
-                'auto_transitioned': transition_result is not None and not transition_result.replayed,
-                'retransitioned': True,
-                'next_stage': CODE_TO_STAGE_NAME.get(next_code, next_code),
-            })
+def _put_on_order(approval: Approval, is_complete: bool, now: datetime.datetime) -> None:
+    """승인을 주문에 얹는다. 단계를 옮기기 전에 얹어야 전이가 읽는 문서에 승인이 들어 있다."""
+    order, sd = approval.order, approval.sd
+    _complete_quest_record(
+        sd, approval.quest_index, approval.quest, is_complete, approval.stage_norm, approval.username, now)
+    order.structured_data = sd
+    flag_modified(order, "structured_data")
+    order.updated_at = now
+    sync_erp_flat_columns(order, sd)
+    _audit_quest(order, "QUEST_APPROVED", approval.user_id, note=approval.team, extra={"team": approval.team})
 
-        # 승인 슬롯 팀: actor 의 소속 팀이 아니라 **필수 팀 중 actor 가 자격을 갖는 팀**이다.
-        # 완료 판정(check_quest_approvals_complete)이 필수 팀 이름으로 정확 일치만 보기 때문에,
-        # 경리팀(ACCOUNTING)이 CS 필수 quest 를 승인하면 슬롯 키는 CS 여야 그 칸이 채워진다.
-        # 실제로 누른 팀은 아래 슬롯 값의 by_team 에 원문 그대로 남긴다.
-        effective_team = _approval_slot_team(
-            db, user, order, current_stage_code, current_quest,
-            payload_team=team, emergency_override=emergency_override,
-        ) or actor_team
 
-        approval_mode = current_quest.get("approval_mode", "team")
+def _advance(
+    approval: Approval, reason: str, now: datetime.datetime,
+) -> tuple[Optional[TransitionResult], Optional[Answer]]:
+    """단계를 옮기고 ``(전이 결과, 거절 답)`` 을 돌려준다. 넘길 단계가 없으면 둘 다 None 이다."""
+    try:
+        return _advance_after_approve(
+            approval.db, approval.order, approval.user_id, approval.payload, approval.idempotency_header,
+            reason, now, approval.drawing_gate_waived,
+        ), None
+    except (TransitionError, RevisionError) as error:
+        approval.db.rollback()
+        return None, _transition_error_response(error)
 
-        if approval_mode == "assignee":
-            is_complete, missing_teams = _record_assignee_approval(
-                db, order, current_quest, user_id, username, now, current_stage_code,
-                current_stage_name, current_stage_norm, emergency_override, override_reason)
 
-        else:
-            if not effective_team:
-                return jsonify({'success': False, 'message': '팀이 지정되지 않았습니다.'}), 400
+def _move_on(approval: Approval, now: datetime.datetime) -> _Moved:
+    """승인이 다 모인 주문을 다음 단계로 옮긴다. CS 면 최종 완료까지 간다."""
+    transition, refusal = _advance(approval, f'{approval.stage_name} 최종 승인', now)
+    if refusal is not None:
+        return _Moved(refusal=refusal)
+    moved = _Moved(transition, auto_transitioned=transition is not None and not transition.replayed)
+    if approval.stage_code == 'CS':
+        moved.cs_completed, moved.completion_blocked, moved.refusal = _complete_cs_after_approve(
+            approval.db, approval.order, approval.user, approval.user_id, approval.payload, approval.idempotency_header)
+        moved.auto_transitioned = moved.auto_transitioned or moved.cs_completed
+    return moved
 
-            is_complete, missing_teams = _record_team_approval(
-                db, order, sd, user, user_id, username, now, current_quest, effective_team,
-                current_stage_code, current_stage_name, current_stage_norm,
-                emergency_override, override_reason)
 
-        _complete_quest_record(
-            sd, quest_index, current_quest, is_complete, current_stage_norm, username, now)
+def _record_admin_override(approval: Approval) -> None:
+    """관리자가 건너뛴 검사가 있으면 그 사실을 남긴다."""
+    if approval.admin_override is not None and approval.punched:
+        record_admin_override_event(
+            approval.db, approval.order, override=approval.admin_override, gates=approval.punched,
+            route=APPROVE_ROUTE, axis='QUEST', from_value='', to_value='')
 
-        order.structured_data = sd
-        flag_modified(order, "structured_data")
-        order.updated_at = now
-        sync_erp_flat_columns(order, sd)
-        _audit_quest(order, "QUEST_APPROVED", user_id, note=team, extra={"team": team})
 
-        # 최종 승인 → stage 전이(STATE-QUEST-01). 라우트는 stage 를 직접 쓰지 않고 정본 서비스에
-        # 위임한다. 승인 기록을 먼저 order 에 반영해 두어야 전이 엔진의 structured_data 스냅샷에
-        # 승인이 포함된다(승인·전이가 한 tx·한 commit 에 원자적으로 남는다).
-        # RECEIVED→MEASURE, MEASURE→DRAWING, CONFIRM→PRODUCTION 만 advance 하고 그 밖의 stage 는
-        # None(no-op).
-        auto_transitioned = False
-        transition_result = None
-        if is_complete:
-            try:
-                transition_result = _advance_after_approve(
-                    db, order, user_id, payload, idempotency_header,
-                    f'{current_stage_name} 최종 승인', now, drawing_gate_waived,
-                )
-            except (TransitionError, RevisionError) as exc:
-                db.rollback()
-                return _transition_error_response(exc)
-            auto_transitioned = transition_result is not None and not transition_result.replayed
+def _commit_and_notify(approval: Approval, transition: Optional[TransitionResult]) -> None:
+    """알림 줄까지 한 번에 저장하고, 저장된 뒤에 알림을 보내고 현황판 캐시를 비운다.
 
-        # CS 최종 승인 = 최종 완료(CS-AUTO-COMPLETE-01). 완료 정본 서비스를 같은 tx 로 탄다.
-        cs_completed = False
-        completion_blocked = None
-        if is_complete and current_stage_code == 'CS':
-            cs_completed, completion_blocked, failed = _complete_cs_after_approve(
-                db, order, user, user_id, payload, idempotency_header)
-            if failed is not None:
-                return failed
-            auto_transitioned = auto_transitioned or cs_completed
+    단계가 옮겨지면 떠난 단계와 도착한 단계의 캐시는 저장 순간에 따로 비워진다. 여기서는 주문 목록만 비운다.
+    """
+    handed_rows = _handed_alert_rows(approval.db, approval.order, approval.stage_code, transition, approval.user)
+    approval.db.commit()
+    _finalize_handed_alert(approval.db, handed_rows)
+    invalidate_dashboard_families(DASHBOARD_FAMILY_ORDERS)
 
-        if admin_override is not None and punched:
-            record_admin_override_event(
-                db, order, override=admin_override, gates=punched,
-                route='quest.api_order_quest_approve', axis='QUEST',
-                from_value='', to_value='')
 
-        # MEASURE→DRAWING 이 실제로 일어났으면 실측완료 표시도 같은 tx 에서 켠다.
-        # 체크박스 경로와 **같은 공용 writer** 를 써서 원장 path·OrderEvent 타입이 갈라지지
-        # 않게 한다(감사 화면이 한 축으로 읽는다). replay 는 side effect 가 없어야 하므로
-        # auto_transitioned(=전이 발생, replay 아님)만 통과시킨다.
-        checklist_change_set = _mark_measure_done_after_approve(
-            db, order, user_id, auto_transitioned, current_stage_code)
-        handed_rows = _handed_alert_rows(db, order, current_stage_code, transition_result, user)
-
-        db.commit()
-        _finalize_handed_alert(db, handed_rows)
-        # P1-2: 승인 기록(quests·blueprint.customer_confirmed)은 7 family 캐시 DTO 에 없다 —
-        # 승인 배지·고객확인 표시는 캐시 밖 행 DTO 가 만든다. 최종 승인이 단계를 옮기면 그 전이는
-        # transition_order → execute_order_mutation 이라 MUT-CACHE-01 리스너가 떠난/도착한 단계
-        # family 를 비우고(실측→도면이면 실측완료 체크도 떠난 실측 family 로 함께 비워진다),
-        # 도메인 탭 없는 단계가 끼면 broad 로 비운다. 그래서 여기서는 orders 만 여유로 비운다.
-        from foms.services.common.dashboard_cache import (
-            DASHBOARD_FAMILY_ORDERS,
-            invalidate_dashboard_families,
-        )
-
-        invalidate_dashboard_families(DASHBOARD_FAMILY_ORDERS)
-
-        if checklist_change_set:
-            # 원장과 같은 change_set 으로 묶어야 관리자 감사 화면이 조인한다(AUDIT-GAP-01).
-            checklist_audit_context = order_audit_context(order)
-            log_access(
-                describe_field_change(
-                    order_id=order.id, field=_MEASURE_DONE_FIELD,
-                    before=False, after=True, has_before=True, **checklist_audit_context,
-                ),
-                user_id,
-                action="ORDER_CHECKLIST_UPDATED", target_type="order", target_id=order.id,
-                detail={"field": _MEASURE_DONE_FIELD, "before": False, "after": True,
-                        "change_set": checklist_change_set, **checklist_audit_context},
-            )
-
-        next_stage_for_response = None
-        if is_complete:
-            next_stage_for_response = _approved_next_stage_name(
-                order, current_stage_name, transition_result, cs_completed)
-
-        return jsonify({
-            'success': True,
-            'quest': current_quest,
-            'all_approved': is_complete,
-            'missing_teams': missing_teams,
-            'missing_team_labels': [team_label(t) for t in missing_teams],
-            'auto_transitioned': auto_transitioned,
-            'retransitioned': False,
-            'completion_blocked': completion_blocked,
-            'next_stage': next_stage_for_response,
-        })
-    except Exception as e:
-        db = get_db()
-        try:
-            db.rollback()
-        except Exception:
-            log_handled_exception("quest rollback")
-        log_handled_exception()
-        return jsonify({'success': False, 'message': str(e)}), 500
+def _log_measure_done(approval: Approval, change_set: str) -> None:
+    """실측완료를 켠 것을 감사에 남긴다. 원장과 같은 묶음 번호라야 관리자 감사 화면이 둘을 잇는다."""
+    order = approval.order
+    context = order_audit_context(order)
+    log_access(
+        describe_field_change(
+            order_id=order.id, field=_MEASURE_DONE_FIELD, before=False, after=True, has_before=True, **context),
+        approval.user_id,
+        action="ORDER_CHECKLIST_UPDATED", target_type="order", target_id=order.id,
+        detail={"field": _MEASURE_DONE_FIELD, "before": False, "after": True, "change_set": change_set, **context},
+    )

@@ -1,0 +1,42 @@
+{
+  "api_order_quest_approve": {
+    "why": "승인 함수가 (본문, 상태 번호)를 주므로 주소에서 JSON 으로 만든다",
+    "test": "tests/areas/order_quest/test_same_q2a.py::test_address_reads_body_header_and_login"
+  },
+  "approve_quest_from_payload": {
+    "why": "긴 함수를 확인 · 승인 적기 · 단계 옮기기 · 저장 뒤 알림으로 나누고, 응답 대신 (본문, 상태 번호)를 준다",
+    "test": "tests/areas/order_quest/test_same_q2a.py::test_one_of_two_teams_then_the_last"
+  },
+  "_audit_quest": {
+    "why": "감사 기록 함수를 foms.core.auth 에서 불러온다",
+    "test": "tests/areas/order_quest/test_same_q2a.py::test_finished_quest_sends_the_order_on_again"
+  },
+  "_already_transitioned_into": {
+    "why": "단계 이름표와 다음 단계 묻는 함수를 새 코드에서 불러온다",
+    "test": "tests/areas/order_quest/test_same_q2a.py::test_late_answer_after_stage_moved"
+  },
+  "_complete_cs_after_approve": {
+    "why": "최종 완료 함수를 새 코드로 바꿨고, 거절은 (본문, 상태 번호)로 받는다",
+    "test": "tests/areas/order_quest/test_same_q2a.py::test_cs_approval_completes_the_order"
+  },
+  "_transition_error_response": {
+    "why": "응답 대신 (본문, 상태 번호)를 준다",
+    "test": "tests/areas/order_quest/test_same_q2a.py::test_finished_quest_sends_the_order_on_again"
+  },
+  "_advance_after_approve": {
+    "why": "단계 옮기는 함수를 새 코드에서 불러온다",
+    "test": "tests/areas/order_quest/test_same_q2a.py::test_one_of_two_teams_then_the_last"
+  },
+  "_record_assignee_approval": {
+    "why": "두 승인이 함께 쓰는 이벤트 적기를 _add_approval_event 로 꺼냈다",
+    "test": "tests/areas/order_quest/test_same_q2a.py::test_emergency_override_with_reason"
+  },
+  "_record_team_approval": {
+    "why": "두 승인이 함께 쓰는 이벤트 적기를 _add_approval_event 로 꺼냈다",
+    "test": "tests/areas/order_quest/test_same_q2a.py::test_emergency_override_with_reason"
+  },
+  "_approved_next_stage_name": {
+    "why": "단계 이름표와 다음 단계 묻는 함수를 새 코드에서 불러온다",
+    "test": "tests/areas/order_quest/test_same_q2a.py::test_stage_that_does_not_advance"
+  }
+}

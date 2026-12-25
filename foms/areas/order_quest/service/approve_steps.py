@@ -3,27 +3,26 @@
 import hashlib
 import json
 import uuid
+from typing import Any
 
-from flask import jsonify
-
-from foms.api.notifications import invalidate_badge_cache_for_user_ids
-from foms.services.erp_permissions import can_edit_erp
-from foms.services.erp_policy import (
-    STAGE_NAME_TO_CODE,
+from foms.areas.order_rules.service.cs_complete import complete_order_as_cs, cs_complete_replay, cs_gate_code
+from foms.areas.order_rules.service.policy_constants import STAGE_NAME_TO_CODE
+from foms.areas.order_rules.service.quest_policy import (
     check_quest_approvals_complete,
     get_next_stage_for_completed_quest,
 )
+from foms.areas.order_rules.service.quest_transition import advance_stage_on_quest_completion, stage_advance_target
+from foms.core.auth import log_access
+from foms.core.notify import invalidate_badge_cache_for_user_ids
+from foms.services.erp_permissions import can_edit_erp
 from foms.services.error_logging import log_handled_exception
 from foms.services.notifications.drawing_handed_to_production import (
     apply_drawing_handed_to_production_alert,
     finalize_drawing_handed_to_production_alert,
 )
 from foms.services.orders.confirm_drawing_gate import normalize_stage_code
-from foms.services.orders.cs_complete_service import complete_order_as_cs, cs_complete_replay, cs_gate_code
 from foms.services.orders.order_action_audit import build_order_action_audit
-from foms.services.orders.quest_transition_service import advance_stage_on_quest_completion, stage_advance_target
 from foms.services.orders.regional_checklist import mark_checklist_flag
-from foms.web.auth import log_access
 from models import OrderEvent
 
 
@@ -33,18 +32,16 @@ def _audit_quest(order, action, user_id, note=None, extra=None) -> None:
     log_access(message, actor, **fields)
 
 
-# 전용 command 로만 진행하는 stage — 단독 quest 승인 거부(409). DRAWING 은 도면 전달·수령확정이
-# 실제 전용 경로다. CONFIRM 은 2026-07-26 가드가 들어올 때 짝이 될 ``CUSTOMER_CONFIRM`` command
-# 가 끝내 안 들어와 "승인도 못 하고 생산으로도 못 가는" 막다른 골목이었다(운영 #5193) —
-# 2026-09-17 부터 CONFIRM 최종 승인은 quest 종결 + ``blueprint.customer_confirmed`` 기록 뒤
-# 서비스(quest_transition_service ``CUSTOMER_CONFIRM``)로 CONFIRM→PRODUCTION 을 **전이한다**.
+# 전용 command 로만 진행하는 stage — 단독 quest 승인은 409 로 거부한다. DRAWING 은 도면 전달 · 수령확정이
+# 실제 전용 경로다. CONFIRM 은 여기에 없다: 최종 승인이 quest 종결 + ``blueprint.customer_confirmed`` 기록 뒤
+# CONFIRM→PRODUCTION 을 전이한다.
 _COMMAND_REQUIRED_STAGES = frozenset({"DRAWING"})
 
 #: 전이 receipt scope 구성용 command 식별자(라우트 단일 진입점 — 실제 stage command 는
 #: quest_transition_service 의 _STAGE_ADVANCE 가 고른다).
 _QUEST_APPROVE_COMMAND = "QUEST_APPROVE"
 
-#: MEASURE→DRAWING 전이가 함께 켜는 체크리스트 컬럼(STATE-CONTROLS-04 · 2026-09-22).
+#: MEASURE→DRAWING 전이가 함께 켜는 체크리스트 컬럼.
 #: 버튼 확인문이 "실측을 완료하고 도면 단계로 넘길까요?"(quest_approve_cta.py)라고 약속하므로
 #: 단계만 옮기고 끝내면 문구와 동작이 어긋난다 — 실측완료 표시를 같은 tx 에서 함께 켠다.
 _MEASURE_DONE_FIELD = "measurement_completed"
@@ -53,7 +50,7 @@ _MEASURE_DONE_FIELD = "measurement_completed"
 def _has_measurement_checklist(order) -> bool:
     """지방/자가실측 주문인가 — 실측완료 체크박스가 실제로 있는 주문만 True.
 
-    체크리스트 API(:func:`foms.api.orders.regional._order_or_404`)와 **같은 잣대**를 쓴다.
+    체크리스트 API(현장 체크리스트 주소)와 **같은 잣대**를 쓴다.
     일반 ERP 주문에까지 플래그를 켜면 체크박스가 없는 화면에 값만 생겨 두 축이 또 갈라진다.
 
     Args:
@@ -73,8 +70,8 @@ def _idempotency_key(body, header=None):
 
     Args:
         body: 요청 JSON dict.
-        header: ``Idempotency-Key`` 머리글 값 — 길 껍데기가 읽어 넘긴다(본체는 요청을 읽지 않는다,
-            D206). 승인 대기 실행기는 넘기지 않는다(본문 ``idempotency_key`` 만 쓴다).
+        header: ``Idempotency-Key`` 머리글 값 — 길 껍데기가 읽어 넘긴다(본체는 요청을 읽지 않는다).
+            승인 대기 실행기는 넘기지 않는다(본문 ``idempotency_key`` 만 쓴다).
 
     Returns:
         idempotency key 문자열 또는 None.
@@ -132,7 +129,7 @@ def _already_transitioned_into(sd, current_stage_code: str) -> bool:
 
 
 def _complete_cs_after_approve(db, order, user, user_id, payload, idempotency_header=None):
-    """CS 최종 승인 뒤 같은 tx 에서 최종 완료(CS_COMPLETE)까지 보낸다(CS-AUTO-COMPLETE-01).
+    """CS 최종 승인 뒤 같은 tx 에서 최종 완료(CS_COMPLETE)까지 보낸다.
 
     완료 정본 경로 :func:`complete_order_as_cs` 를 그대로 탄다(attempt 봉인·history·감사).
     보류·진행 중 AS·ERP 수정 권한 없음은 승인을 실패시키지 않는다 — 승인 기록은 유효하고
@@ -140,8 +137,8 @@ def _complete_cs_after_approve(db, order, user, user_id, payload, idempotency_he
     ``idempotency_header`` 는 본체가 받은 ``Idempotency-Key`` 머리글 값(:func:`_idempotency_key`).
 
     Returns:
-        ``(completed, blocked, error_response)``. ``error_response`` 가 있으면 전이가
-        실패해 rollback 된 것이므로 라우트는 그대로 돌려줘야 한다.
+        ``(completed, blocked, refusal)``. ``refusal`` 은 ``(본문, 상태 번호)`` 이고, 있으면 전이가
+        실패해 rollback 된 것이므로 그대로 답해야 한다.
     """
     if not can_edit_erp(user):
         return False, {'code': 'NO_COMPLETE_PERMISSION',
@@ -169,18 +166,18 @@ _CS_COMPLETE_BLOCK_MESSAGES = {
 }
 
 
-def _transition_error_response(exc):
-    """전이 엔진/REV helper 예외를 route JSON 오류로 매핑한다.
+def _transition_error_response(exc: Exception) -> tuple[dict[str, Any], int]:
+    """전이 엔진/REV helper 예외를 거절 답으로 매핑한다.
 
     Args:
         exc: TransitionError/RevisionError 계열 예외.
 
     Returns:
-        (flask response, status code) 튜플.
+        ``(본문, 상태 번호)``.
     """
     code = getattr(exc, "error_code", "TRANSITION_ERROR")
     status = getattr(exc, "status_code", 409)
-    return jsonify({"success": False, "code": code, "message": str(exc)}), status
+    return {"success": False, "code": code, "message": str(exc)}, status
 
 
 def _advance_after_approve(db, order, user_id, payload, idempotency_header, reason, now, drawing_gate_waived):
@@ -200,7 +197,7 @@ def _advance_after_approve(db, order, user_id, payload, idempotency_header, reas
 
 
 def _handed_alert_rows(db, order, from_stage, transition_result, user) -> list:
-    """고객컨펌 → 생산 넘김이 실제로 일어났으면 영업 담당 알림 줄을 같은 트랜잭션에 만든다(2026-12-15).
+    """고객컨펌 → 생산 넘김이 실제로 일어났으면 영업 담당 알림 줄을 같은 트랜잭션에 만든다.
 
     다시 보낸 요청(replay)이나 다른 단계 전이는 보내지 않는다. 알림이 깨져도 넘김은 그대로(빈 목록).
     """
@@ -210,7 +207,7 @@ def _handed_alert_rows(db, order, from_stage, transition_result, user) -> list:
         with db.begin_nested():  # 알림 줄이 DB 오류로 깨져도 넘김 쪽 쓰기는 살린다
             return apply_drawing_handed_to_production_alert(
                 db, order, actor_user_id=user.id, actor_name=user.name or '')
-    except Exception:  # noqa: BLE001 - 알림 실패가 넘김을 막으면 안 된다
+    except Exception:  # noqa: BLE001 — 알림 실패가 넘김을 막으면 안 된다
         log_handled_exception("quest approve handed-to-production alert rows")
         return []
 
@@ -221,8 +218,28 @@ def _finalize_handed_alert(db, rows) -> None:
         return
     try:
         finalize_drawing_handed_to_production_alert(db, rows, invalidate_badges=invalidate_badge_cache_for_user_ids)
-    except Exception:  # noqa: BLE001
+    except Exception:  # noqa: BLE001 — 이미 저장된 넘김을 알림 실패로 되돌리지 않는다
         log_handled_exception("quest approve handed-to-production alert finalize")
+
+
+def _add_approval_event(db, order, user_id, *, what, stage, reason, emergency_override, override_reason) -> None:
+    """승인 이벤트 한 줄을 더한다. ``what`` 은 무엇을 승인했는지(domain · action · target · team)다."""
+    db.add(OrderEvent(
+        order_id=order.id,
+        event_type='QUEST_APPROVAL_CHANGED',
+        payload={
+            **what,
+            'stage': stage,
+            'before': 'not_approved',
+            'after': 'approved',
+            'change_method': 'API',
+            'source_screen': 'erp_dashboard',
+            'reason': reason,
+            'is_override': emergency_override,
+            'override_reason': override_reason if emergency_override else None,
+        },
+        created_by_user_id=user_id,
+    ))
 
 
 def _record_assignee_approval(db, order, current_quest, user_id, username, now, current_stage_code,
@@ -250,26 +267,15 @@ def _record_assignee_approval(db, order, current_quest, user_id, username, now, 
     is_complete = True
     missing_teams = []
 
-    quest_event_payload = {
-        'domain': domain or f'{current_stage_code}_DOMAIN',
-        'action': 'QUEST_ASSIGNEE_APPROVED',
-        'target': 'quest.assignee_approval',
-        'stage': current_stage_norm,
-        'before': 'not_approved',
-        'after': 'approved',
-        'change_method': 'API',
-        'source_screen': 'erp_dashboard',
-        'reason': f'{current_stage_name} 담당자 승인 완료',
-        'is_override': emergency_override,
-        'override_reason': override_reason if emergency_override else None,
-    }
-    quest_approval_event = OrderEvent(
-        order_id=order.id,
-        event_type='QUEST_APPROVAL_CHANGED',
-        payload=quest_event_payload,
-        created_by_user_id=user_id
-    )
-    db.add(quest_approval_event)
+    _add_approval_event(
+        db, order, user_id,
+        what={
+            'domain': domain or f'{current_stage_code}_DOMAIN',
+            'action': 'QUEST_ASSIGNEE_APPROVED',
+            'target': 'quest.assignee_approval',
+        },
+        stage=current_stage_norm, reason=f'{current_stage_name} 담당자 승인 완료',
+        emergency_override=emergency_override, override_reason=override_reason)
     return is_complete, missing_teams
 
 
@@ -294,27 +300,16 @@ def _record_team_approval(db, order, sd, user, user_id, username, now, current_q
 
     is_complete, missing_teams = check_quest_approvals_complete(sd, current_stage_name)
 
-    quest_event_payload = {
-        'domain': f'{current_stage_code}_DOMAIN',
-        'action': 'QUEST_APPROVAL_CHANGED',
-        'target': f'quest.team_approvals.{effective_team}',
-        'team': effective_team,
-        'stage': current_stage_norm,
-        'before': 'not_approved',
-        'after': 'approved',
-        'change_method': 'API',
-        'source_screen': 'erp_dashboard',
-        'reason': f'{effective_team} 팀 승인 완료',
-        'is_override': emergency_override,
-        'override_reason': override_reason if emergency_override else None,
-    }
-    quest_approval_event = OrderEvent(
-        order_id=order.id,
-        event_type='QUEST_APPROVAL_CHANGED',
-        payload=quest_event_payload,
-        created_by_user_id=user_id
-    )
-    db.add(quest_approval_event)
+    _add_approval_event(
+        db, order, user_id,
+        what={
+            'domain': f'{current_stage_code}_DOMAIN',
+            'action': 'QUEST_APPROVAL_CHANGED',
+            'target': f'quest.team_approvals.{effective_team}',
+            'team': effective_team,
+        },
+        stage=current_stage_norm, reason=f'{effective_team} 팀 승인 완료',
+        emergency_override=emergency_override, override_reason=override_reason)
     return is_complete, missing_teams
 
 

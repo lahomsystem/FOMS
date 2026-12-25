@@ -161,10 +161,11 @@ def api_order_quest_approve(order_id):
 
     본체는 :func:`approve_quest_from_payload`(승인 대기 '단계 넘기기' 실행기와 같은 본체 — D206).
     """
-    return approve_quest_from_payload(
+    body, status = approve_quest_from_payload(
         order_id, request.get_json(silent=True) or {}, session.get('user_id'), session.get('username'),
         idempotency_header=request.headers.get("Idempotency-Key"),
     )
+    return jsonify(body), status
 
 
 @login_required
