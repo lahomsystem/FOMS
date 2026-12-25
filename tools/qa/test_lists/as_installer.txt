@@ -1,0 +1,13 @@
+# AS 기사 구역의 시험. 옛 코드로 한 번, 새 코드로 한 번 돌린다(tools/qa/area_tests.py).
+tests/areas/test_as_installer_*.py
+tests/domains/test_as_installer_*.py
+tests/domains/test_as_attachment_kind.py
+tests/domains/test_as_complete_owner_only.py
+tests/domains/test_as_done_phone_screen.py
+tests/domains/test_as_late_day_1222.py
+tests/domains/test_as_received_date_kst.py
+tests/domains/test_as_round_chart_completion.py
+tests/domains/test_as_tab_main_and_assignee_visible.py
+tests/domains/test_as_timeline_contract.py
+tests/domains/test_upload_screens_other_real_browser.py
+tests/postgres/test_completion_as_visits_pg.py

@@ -39,8 +39,8 @@
 /erp/construction/dashboard?focus_order=99
 
 # 현장 상세의 칸
-@installer /erp/construction/dashboard?focus_order=1 >> [data-fld-panel="info"]
-@installer /erp/construction/dashboard?focus_order=78 >> [data-fld-panel="done"]
-@installer /erp/construction/dashboard?focus_order=99 >> [data-fld-panel="done"]
-@installer /erp/construction/dashboard?focus_order=79 >> [data-fld-panel="done"]
+@installer /erp/construction/dashboard?focus_order=1 >> #fld-tab-info-1
+@installer /erp/construction/dashboard?focus_order=78 >> #fld-tab-done-78
+@installer /erp/construction/dashboard?focus_order=99 >> #fld-tab-done-99
+@installer /erp/construction/dashboard?focus_order=79 >> #fld-tab-done-79
 @installer /erp/construction/dashboard?focus_order=78 >> [data-action="openCompleteGate"]

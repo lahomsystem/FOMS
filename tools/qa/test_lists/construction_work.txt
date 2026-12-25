@@ -1,0 +1,22 @@
+# 시공 시작 · 완료 구역의 시험. 옛 코드로 한 번, 새 코드로 한 번 돌린다(tools/qa/area_tests.py).
+tests/areas/test_construction_work_*.py
+tests/domains/test_construction_gate_api.py
+tests/domains/test_construction_fail_transition_engine.py
+tests/domains/test_construction_finish_completed.py
+tests/domains/test_construction_undo_1222.py
+tests/domains/test_construction_alimtalk.py
+tests/domains/test_construction_date_*.py
+tests/domains/test_item*_construction_done_*.py
+tests/domains/test_item*_construction_gate.py
+tests/domains/test_complete_closes_logistics.py
+tests/domains/test_*_complete_past_construction*.py
+tests/domains/test_remake_api.py
+tests/domains/test_remake_cancel_to_as.py
+tests/domains/test_photo_reupload_order_1223.py
+tests/domains/test_installer_notices.py
+tests/domains/test_installer_pay_as_duty.py
+tests/domains/test_attachment_lifecycle.py
+tests/domains/test_rev_99.py
+tests/domains/test_admin_override_gates.py
+tests/postgres/test_attachment_lifecycle_pg.py
+tests/postgres/test_state_const_cs.py

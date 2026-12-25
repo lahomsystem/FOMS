@@ -1,0 +1,25 @@
+# AS 기사 화면에서 누르는 장면(휴대폰)
+# tools/qa/fixtures/construction.py 자료와 함께 쓴다. 오늘은 2026-12-16 이고 주문 번호는 준비물 맨 위에 있다.
+
+@as_installer /erp/as
+@as_installer /erp/as >> [data-asi-state="done"]
+@as_installer /erp/as >> [data-asi-view="region"]
+@as_installer /erp/as >> [data-asi-view="region"] >> [data-asi-region]
+@as_installer /erp/as >> [data-asi-state="done"] >> [data-asi-view="region"]
+@as_installer /erp/as >> [data-asi-state="done"] >> [data-asi-state="open"]
+@as_installer /erp/as >> [data-asi-nodate]
+@as_installer /erp/as >> [data-asi-day="2026-12-17"]
+
+# 상세와 그 안의 칸
+@as_installer /erp/as >> [data-asi-open]
+@as_installer /erp/as >> [data-asi-open] >> .asi-ptab[data-asi-p="asdw"]
+@as_installer /erp/as >> [data-asi-open] >> .asi-ptab[data-asi-p="done"]
+@as_installer /erp/as >> [data-asi-open] >> .asi-ptab[data-asi-p="orig"]
+@as_installer /erp/as >> [data-asi-open] >> .asi-ptab[data-asi-p="cons"]
+@as_installer /erp/as >> [data-asi-open] >> [data-asi-close]
+@as_installer /erp/as >> [data-asi-state="done"] >> [data-asi-open]
+
+# 방문 결과 창. 저장은 behave 에서 누른다.
+@as_installer /erp/as >> [data-asi-open] >> [data-asi-verdict="ok"]
+@as_installer /erp/as >> [data-asi-open] >> [data-asi-verdict="ng"]
+@as_installer /erp/as >> [data-asi-open] >> [data-asi-verdict="ng"] >> [data-v-cancel]
