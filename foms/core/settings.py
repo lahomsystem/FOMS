@@ -40,7 +40,7 @@ _DATA_FOLDER = Path(__file__).resolve().parents[2] / "data"
 _NOT_GIVEN: Any = object()
 
 #: 세션의 `info` 에 '이번 트랜잭션에서 잠갔는데 줄이 없던 설정'을 적어 두는 자리.
-_SEEN_ABSENT = "foms.core.settings.seen_absent"
+_SEEN_ABSENT = "settings_seen_absent"
 
 
 @dataclass(frozen=True)
