@@ -8,3 +8,11 @@ export function kept<T extends object>(name: string, first: T): T {
   offer(name, first);
   return first;
 }
+
+/** 이 문서에서 처음 부를 때만 참. 화면을 갈아 끼운 뒤에는 다시 하지 않는 준비에 쓴다. */
+export function firstTime(name: string): boolean {
+  const mark = kept(name, { done: false });
+  const first = !mark.done;
+  mark.done = true;
+  return first;
+}

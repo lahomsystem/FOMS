@@ -130,7 +130,7 @@ function shape(root: HTMLElement): string {
   return copy.innerHTML.replace(/\s+/g, ' ').replace(/ ?(<[^>]*>) ?/g, '$1');
 }
 
-const badgeState = (badge: HTMLElement): Did => ['종', badge.textContent, !badge.hidden && badge.style.display !== 'none'];
+const badgeState = (badge: HTMLElement): Did => ['종', badge.textContent, !badge.hidden && (badge.style.display === 'block' || badge.classList.contains('is-counted'))];
 
 async function start(side: Side): Promise<void> {
   if (side === 'old') {

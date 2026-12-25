@@ -57,10 +57,10 @@
   },
   "static/js/construction/dashboard.js:@1137": {
     "why": "한 함수에 있던 배선을 찾기 줄 · 단추 · 접는 칸으로 나눴다. 첨부 단추는 body 대신 화면 뿌리에서 듣고, 화면이 바뀔 때마다 새로 묶는다.",
-    "test": "tests/frontend/construction_home/pc-list-filter.test.ts::셸이 화면을 갈아 끼워도 새 화면의 종에 적고, 다른 화면에서는 조용히 지나간다"
+    "test": "tests/frontend/construction_home/pc-list-filter.test.ts::셸이 화면을 갈아 끼우면 다음 수를 받을 때 새 화면의 종에 적고, 다른 화면에서는 조용히 지나간다"
   },
   "static/js/construction/dashboard.js:renderNotificationBadge": {
-    "why": "style.display 대신 hidden 으로 숨긴다. 적는 글은 같고, 셸로 돌아오면 다음 갱신을 기다리지 않고 바로 보인다.",
-    "test": "tests/frontend/construction_home/pc-list-filter.test.ts::셸이 화면을 갈아 끼워도 새 화면의 종에 적고, 다른 화면에서는 조용히 지나간다"
+    "why": "style.display 대신 is-counted 클래스로 보인다. 적는 글과, 셸로 돌아오면 다음 수를 받을 때 보이는 것이 같다.",
+    "test": "tests/frontend/construction_home/pc-list-filter.test.ts::셸이 화면을 갈아 끼우면 다음 수를 받을 때 새 화면의 종에 적고, 다른 화면에서는 조용히 지나간다"
   }
 }

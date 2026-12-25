@@ -107,8 +107,9 @@
   background: var(--erp-bg-sidebar);
 }
 
-/* 종 위의 안 읽은 알림 수. */
+/* 종 위의 안 읽은 알림 수. 화면을 갈아 끼운 뒤에는 다음 수를 받을 때 보인다. */
 .erp-construction-dashboard .notification-badge {
+  display: none;
   position: absolute;
   top: -5px;
   right: -5px;
@@ -122,6 +123,6 @@
   text-align: center;
 }
 
-.erp-construction-dashboard .notification-badge[hidden] {
-  display: none;
+.erp-construction-dashboard .notification-badge.is-counted:not([hidden]) {
+  display: block;
 }

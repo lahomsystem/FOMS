@@ -1,4 +1,5 @@
 /** PC 목록의 찾기 줄 · 단계와 경보 단추 · 줄 펼치기 · 첨부 단추 · 종 숫자. */
+import { firstTime } from '../lib/kept';
 import { AttachmentWindow } from './attachments';
 import { openDetail } from './detail';
 import { newStore } from './detail-data';
@@ -106,12 +107,12 @@ function bindPanels(root: HTMLElement, open: (orderId: number) => Promise<void>)
   }
 }
 
-/** 구독은 화면을 떠나도 남으므로 화면 요소를 붙들지 않고 그릴 때마다 찾는다. */
+/** 구독은 화면을 떠나도 남으므로 화면 요소를 붙들지 않고 그릴 때마다 찾는다. `hidden` 은 공용 종 스크립트가 맡는다. */
 function renderCount(count: number): void {
   const badge = document.getElementById('notification-badge');
   if (!badge) return;
   if (count > 0) badge.textContent = count > 99 ? '99+' : String(count);
-  badge.hidden = !(count > 0);
+  badge.classList.toggle('is-counted', count > 0);
 }
 
 export function bindPcList(root: HTMLElement): void {
@@ -128,7 +129,7 @@ export function bindPcList(root: HTMLElement): void {
     if (button) void openFiles(Number(button.dataset.orderId));
   });
   const badge = countBadge();
-  if (badge?.subscribe) {
+  if (badge?.subscribe && firstTime('constructionHomeBadge')) {
     badge.subscribe('erp-construction-page-badge', renderCount);
     badge.startPolling();
   }

@@ -1,5 +1,6 @@
 /** 현장 상세의 AS 처리 완료 칸. 처리한 내용과 사진을 올리고, 그날 안에는 고치거나 취소한다. */
 import { ask } from '../../shell/hub';
+import { firstTime } from '../lib/kept';
 import { bindDialogKeys, closeDialog, openDialog } from './as-dialog';
 import { detailOf, refresh, showMsg, textBoxOf } from './as-form';
 import { addChosen, removePhoto } from './as-photos';
@@ -76,6 +77,14 @@ function onClick(event: Event): void {
   if (detail) ACTS.get(button.getAttribute('data-asdone-act'))?.(detail, button, event);
 }
 
+/** 적힌 글에 단추를 맞추고, 앞 화면이 남긴 말을 보인다. 문서를 새로 열었을 때 한 번만 한다. */
+function prepare(root: HTMLElement): void {
+  for (const form of root.querySelectorAll('[data-asdone-form]')) refresh(form);
+  const note = takeLeftMessage();
+  const detail = root.querySelector('[data-fld-detail]');
+  if (detail && note) showMsg(detail, note);
+}
+
 export function bindAsDone(root: HTMLElement): void {
   root.addEventListener('click', onClick);
   root.addEventListener('change', (event) => {
@@ -87,8 +96,5 @@ export function bindAsDone(root: HTMLElement): void {
     if (form) refresh(form);
   });
   bindDialogKeys(root);
-  for (const form of root.querySelectorAll('[data-asdone-form]')) refresh(form);
-  const note = takeLeftMessage();
-  const detail = root.querySelector('[data-fld-detail]');
-  if (detail && note) showMsg(detail, note);
+  if (firstTime('constructionHomeAsDoneReady')) prepare(root);
 }

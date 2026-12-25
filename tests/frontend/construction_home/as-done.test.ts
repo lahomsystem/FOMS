@@ -47,6 +47,21 @@ describe('처리 내용과 사진 칸', () => {
     expect(only(did, '장수')).toEqual([['1장']]);
   });
 
+  it('안내 글과 앞 화면이 남긴 말은 문서를 새로 열었을 때만 맞추고, 셸이 화면을 갈아 끼우면 그대로 둔다', async () => {
+    const did = await same({ html: doneVisit }, async (screen) => {
+      const hint = (): void => { screen.did.push(['안내', screen.find(`${FORM_EDIT} [data-asdone-hint]`).textContent]); };
+      hint();
+      window.sessionStorage.setItem('foms-asdone-msg', '남은 말');
+      await screen.comeBack();
+      hint();
+      screen.look('돌아온 뒤');
+      screen.did.push(['남긴 글', window.sessionStorage.getItem('foms-asdone-msg')]);
+      window.sessionStorage.removeItem('foms-asdone-msg');
+    });
+    expect(only(did, '남긴 글')).toEqual([['남은 말']]);
+    expect(new Set(only(did, '안내').map(String)).size).toBe(2);
+  });
+
   it('사진 칸을 누르면 갤러리도 고를 수 있게 준비한다', async () => {
     const did = await same({ html: openVisit }, async ({ find, press, did: log }) => {
       await press(FILES);

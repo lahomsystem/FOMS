@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { change, fields, LIST, only, onlyNew, onlyOld, same } from './pc-list-screen';
+import { change, fields, LIST, only, same } from './pc-list-screen';
 import type { Screen } from './pc-list-screen';
 
 const START = ['mine=1', 'q=', 'stage=', 'team=', 'urgent=false', 'has_alert=false'];
@@ -122,19 +122,18 @@ describe('종 숫자', () => {
     }
   });
 
-  it('셸이 화면을 갈아 끼워도 새 화면의 종에 적고, 다른 화면에서는 조용히 지나간다', async () => {
-    const play = async (screen: Screen): Promise<void> => {
+  it('셸이 화면을 갈아 끼우면 다음 수를 받을 때 새 화면의 종에 적고, 다른 화면에서는 조용히 지나간다', async () => {
+    const did = await same({}, async (screen) => {
       screen.count(3);
       screen.leave();
       screen.count(4);
       await screen.comeBack();
       screen.find('#notification-badge').hidden = false;
+      screen.look('돌아온 바로 뒤');
       screen.count(5);
-    };
-    // 옛것은 처음 한 번만 구독했다. 같은 이름으로 다시 구독하면 바꿔 끼우고, 알림 수 읽기는 이미 돌고 있으면 그냥 지나간다.
-    const did = [await onlyOld({}, play), await onlyNew({}, play)];
-    expect(did.map((each) => only(each, '종'))).toEqual([[['5', true]], [['5', true]]]);
-    expect(did.map((each) => only(each, '구독').length)).toEqual([1, 2]);
+    });
+    expect(only(did, '종')).toEqual([['0', false], ['5', true]]);
+    expect(only(did, '구독').length).toBe(1);
   });
 
   it('알림 수를 알려 주는 스크립트가 없어도 화면이 선다', async () => {

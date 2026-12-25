@@ -5,7 +5,7 @@
       "from": [
         "static/js/foms/tablet-construction-workmode.js:dayCountFromStr as dayCount",
         "static/js/foms/tablet-construction-workmode.js:matchesRange",
-        "static/js/foms/tablet-construction-workmode.js:computeRangeCounts as countRanges",
+        "static/js/foms/tablet-construction-workmode.js:computeRangeCounts as emptyHint",
         "static/js/foms/tablet-construction-workmode.js:EMPTY_TITLES",
         "static/js/foms/tablet-construction-workmode.js:buildEmptyHint as emptyHint"
       ]
