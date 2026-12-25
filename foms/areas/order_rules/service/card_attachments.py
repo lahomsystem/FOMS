@@ -6,12 +6,13 @@ from collections.abc import Mapping
 from typing import Any
 
 from foms.api.files.routes import build_file_download_url, build_file_view_url
+from foms.areas.order_rules.queries.card_files import preview_attachments, recent_events
 from foms.services.drawing_confirm_cleanup import drop_superseded_drawing_rows
 from foms.services.files.list_thumb import list_thumb_url
 from foms.services.order_event_display import format_timeline_meta, translate_event_type_to_korean
 
-# 실측이 끝난 단계(도면·컨펌)부터는 지난 실측일보다 앞으로 올 시공일이 카드에 유용하다
-# (2026-09-17 사용자 결정: 컨펌·도면 둘 다 시공일 우선). 실측일은 시공일이 없을 때만 대체.
+# 실측이 끝난 단계(도면·컨펌)부터는 지난 실측일보다 앞으로 올 시공일이 카드에 유용하다.
+# 실측일은 시공일이 없을 때만 대신 쓴다.
 _MEASUREMENT_PRIORITY_STAGE_CODES = frozenset({"RECEIVED", "HAPPYCALL", "MEASURE"})
 
 _CONSTRUCTION_PRIORITY_STAGE_CODES = frozenset(
@@ -53,16 +54,8 @@ def _mobile_timeline_event_dict(ev) -> dict[str, Any]:
 def mobile_timeline_events(db, order_id: int, *, limit: int = 12) -> list[dict[str, Any]]:
     """Recent OrderEvent rows for mobile detail timeline (newest first)."""
     try:
-        from models import OrderEvent
-
-        rows = (
-            db.query(OrderEvent)
-            .filter(OrderEvent.order_id == order_id)
-            .order_by(OrderEvent.created_at.desc())
-            .limit(limit)
-            .all()
-        )
-    except Exception:
+        rows = recent_events(db, order_id, limit)
+    except Exception:  # noqa: BLE001 — 지나온 일을 못 읽어도 상세 화면은 연다
         return []
 
     return [_mobile_timeline_event_dict(ev) for ev in rows]
@@ -97,8 +90,7 @@ def _attachment_small_url(attachment) -> str | None:
     """작은 칸(40~110px) 그림 주소 — 그림이면 320px 작은 그림 길, 아니면 만들어 둔 ``thumbnail_key``.
 
     옛 300px 썸네일(``thumb_``)을 먼저 쓰지 않는다 — 원본 보기 길(no-store 302)로 나가 브라우저가 기억하지 못해
-    탭에 다시 들어갈 때마다 또 받는다(2026-11-19 스테이징 실측: 생산 70칸 · 시공 15칸). 작은 그림 길은 30일 캐시.
-    주소는 원본 key 에서 계산만 한다(조회 없음).
+    탭에 다시 들어갈 때마다 또 받는다. 작은 그림 길은 30일 캐시. 주소는 원본 key 에서 계산만 한다(조회 없음).
     """
     small = list_thumb_url(getattr(attachment, "storage_key", None)) if _attachment_full_view_url(attachment) else None
     return small or _attachment_thumbnail_url(attachment)
@@ -157,23 +149,22 @@ def batch_resolve_queue_attachment_preview_items(
     if not order_ids:
         return {}
     try:
-        from models import OrderAttachment
-        from sqlalchemy import func
-
-        q = db.query(OrderAttachment).filter(OrderAttachment.order_id.in_(order_ids))
-        if categories is not None:
-            q = q.filter(
-                func.lower(OrderAttachment.category).in_(sorted(categories))
-            )
-        rows = q.order_by(
-            OrderAttachment.order_id.asc(), OrderAttachment.created_at.desc()
-        ).all()
-    except Exception:
+        rows = preview_attachments(db, order_ids, categories)
+    except Exception:  # noqa: BLE001 — 첨부를 못 읽어도 카드 목록은 그린다
         return {}
     rows = drop_superseded_drawing_rows(
         db, rows, structured_data_by_order=structured_data_by_order
     )
+    return _preview_items_by_order(rows, order_ids, categories, limit_per_order)
 
+
+def _preview_items_by_order(
+    rows,
+    order_ids: list[int],
+    categories: frozenset[str] | None,
+    limit_per_order: int,
+) -> dict[int, list[dict[str, str]]]:
+    """첨부 행을 주문별 미리보기 목록으로 나눠 담는다(주문마다 정한 수까지)."""
     out: dict[int, list[dict[str, str]]] = {oid: [] for oid in order_ids}
     for att in rows:
         if categories is not None:

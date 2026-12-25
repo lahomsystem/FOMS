@@ -5,7 +5,6 @@ from __future__ import annotations
 import copy
 from typing import Any, Optional
 
-from flask import jsonify
 from sqlalchemy.orm.attributes import flag_modified
 
 from foms.areas.order_rules.queries.mutation import lock_order_row
@@ -122,9 +121,9 @@ def items_open_body(order: Any, *, bulk: bool = False) -> dict[str, Any]:
     return _body(str(exc), exc.order_id, exc.remaining, bulk)
 
 
-def items_open_response(exc: ItemsConstructionOpen, *, bulk: bool = False):
-    """잡은 :class:`ItemsConstructionOpen` 을 라우트 응답 ``(json, 409)`` 로 바꾼다."""
-    return jsonify(_body(str(exc), exc.order_id, exc.remaining, bulk)), exc.status_code
+def items_open_response(exc: ItemsConstructionOpen, *, bulk: bool = False) -> tuple[dict[str, Any], int]:
+    """잡은 :class:`ItemsConstructionOpen` 을 답 ``(본문, 409)`` 로 바꾼다."""
+    return _body(str(exc), exc.order_id, exc.remaining, bulk), exc.status_code
 
 
 def items_open_bulk_body(orders: list) -> dict[str, Any]:

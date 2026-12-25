@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from foms.areas.order_rules.service.items_construction_gate import ItemsConstructionOpen
+from foms.areas.order_rules.service.stage_moves import MAIN_PIPELINE_CODES
 from foms.areas.order_rules.service.state_axes import (
     AXIS_AS,
     AXIS_CONSTRUCTION,
@@ -165,8 +166,7 @@ def _cmd(**kw: Any) -> TransitionCommand:
 
 # 대표 command — 세 orthogonal 축(main handoff / logistics overlay / hold)을 덮어 전이
 # 계약(expected-from·actual-before·event parity·tx내 outbox·orthogonality)을 고정한다.
-# AS/construction/production/drawing command 는 자기 하위 상태기계를 소유한 하류 packet 이
-# 이 registry 에 additive 로 등록한다.
+# 시공 되돌리기 · 재작업 · 생산 · 도면 확정 명령은 그 일을 맡은 구역이 여기에 더한다.
 COMMAND_REGISTRY: Dict[str, TransitionCommand] = {
     c.command_id: c
     for c in (
@@ -202,6 +202,28 @@ COMMAND_REGISTRY: Dict[str, TransitionCommand] = {
             command_id="RELEASE_HOLD", policy_id="STATE_RELEASE_HOLD",
             axis=AXIS_HOLD, from_values=("HELD",), to_values=("NONE",),
             event_type="ORDER_HOLD_RELEASED", effect_type="HOLD_NOTIFICATION",
+        ),
+        _cmd(
+            command_id="SET_MAIN_STAGE", policy_id="STATE_SET_MAIN_STAGE",
+            axis=AXIS_MAIN, from_values=MAIN_PIPELINE_CODES, to_values=MAIN_PIPELINE_CODES,
+            event_type="STAGE_CHANGED", effect_type="STAGE_NOTIFICATION",
+        ),
+        _cmd(
+            command_id="CONSTRUCTION_COMPLETE", policy_id="STATE_CONSTRUCTION_COMPLETE",
+            axis=AXIS_MAIN, from_values=("CONSTRUCTION",), to_values=("COMPLETED",),
+            event_type="CONSTRUCTION_COMPLETED", effect_type="STAGE_NOTIFICATION",
+        ),
+        _cmd(
+            command_id="CS_COMPLETE", policy_id="STATE_CS_COMPLETE",
+            axis=AXIS_MAIN, from_values=("CS",), to_values=("COMPLETED",),
+            event_type="CS_COMPLETED", effect_type="STAGE_NOTIFICATION",
+        ),
+        # 끝난 주문에서도 떠날 수 있게 둔 것은 같은 요청이 다시 왔을 때 영수증을 확인하려는 것이다.
+        # 처음 하는 완료는 업무 문지기가 먼저 막는다.
+        _cmd(
+            command_id="REGIONAL_COMPLETE", policy_id="STATE_REGIONAL_COMPLETE",
+            axis=AXIS_MAIN, from_values=MAIN_PIPELINE_CODES, to_values=("COMPLETED",),
+            event_type="REGIONAL_ORDER_COMPLETED", effect_type="STAGE_NOTIFICATION",
         ),
     )
 }

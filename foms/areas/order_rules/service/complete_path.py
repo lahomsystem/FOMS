@@ -64,7 +64,7 @@ def _as_deeplink(order_id: Any) -> str:
     return f"/erp/as?focus_order={order_id}"
 
 
-def _cs_quest_missing_teams(sd: dict) -> Optional[list]:
+def cs_quest_missing_teams(sd: dict) -> Optional[list]:
     """CS quest 가 있고 미승인이면 남은 팀 목록, 아니면 None.
 
     CS quest 자체가 없는 주문은 게이트하지 않는다 — 라우트(cs/complete)
@@ -107,7 +107,7 @@ def _stage_block(order: Any, regional: bool) -> Optional[tuple]:
 def _quest_block(order: Any) -> Optional[tuple]:
     """CS 승인이 남아 완료를 막으면 그 까닭과 승인하러 갈 주소."""
     sd = getattr(order, "structured_data", None)
-    missing = _cs_quest_missing_teams(sd if isinstance(sd, dict) else {})
+    missing = cs_quest_missing_teams(sd if isinstance(sd, dict) else {})
     if missing is None:
         return None
     teams = ", ".join(str(team) for team in missing) or "확인 필요"

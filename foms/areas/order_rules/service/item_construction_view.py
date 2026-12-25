@@ -172,9 +172,10 @@ def visit_day(chosen: Optional[str], today: Optional[datetime.date] = None) -> s
 
 
 def split_production_note(sd: dict) -> str:
-    """"생산 · 부분 시공" 줄의 안내 한 줄 — 생산 탭에서 그 날 제품 제작을 끝냈으면 "12/16 제품은 제작이 끝났어요"
-    (나눠 시공 생산 설계서 2026-12-17 §4 '시공 쪽이 읽는 법'). 끝낸 날이 없으면 지금 글(``SPLIT_PRODUCTION_NOTE``) 그대로."""
+    """"생산 · 부분 시공" 줄의 안내 한 줄 — 생산 탭에서 그 날 제품 제작을 끝냈으면 "12/16 제품은 제작이 끝났어요".
 
+    끝낸 날이 없으면 지금 글(``SPLIT_PRODUCTION_NOTE``) 그대로다.
+    """
     days = sorted(day for day, entry in date_done_map(sd).items() if entry)
     if not days:
         return SPLIT_PRODUCTION_NOTE

@@ -416,7 +416,7 @@
     "foms.services.orders.complete_path_policy:_quest_deeplink": "foms.areas.order_rules.service.complete_path:_quest_deeplink",
     "foms.services.orders.complete_path_policy:_order_deeplink": "foms.areas.order_rules.service.complete_path:_order_deeplink",
     "foms.services.orders.complete_path_policy:_as_deeplink": "foms.areas.order_rules.service.complete_path:_as_deeplink",
-    "foms.services.orders.complete_path_policy:_cs_quest_missing_teams": "foms.areas.order_rules.service.complete_path:_cs_quest_missing_teams",
+    "foms.services.orders.complete_path_policy:_cs_quest_missing_teams": "foms.areas.order_rules.service.complete_path:cs_quest_missing_teams",
     "foms.services.orders.complete_path_policy:uses_regional_completion": "foms.areas.order_rules.service.complete_path:uses_regional_completion",
     "foms.services.orders.complete_path_policy:complete_block_reason": "foms.areas.order_rules.service.complete_path:complete_block_reason",
     "foms.services.orders.complete_path_policy:rejects_completed_field_write": "foms.areas.order_rules.service.complete_path:rejects_completed_field_write",

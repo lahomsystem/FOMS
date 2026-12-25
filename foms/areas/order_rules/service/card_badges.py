@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from foms.areas.order_rules.queries.card_files import count_attachments
 from foms.areas.order_rules.service.card_attachments import (
     _CONSTRUCTION_PRIORITY_STAGE_CODES,
     _MEASUREMENT_PRIORITY_STAGE_CODES,
@@ -42,9 +43,8 @@ def stage_badge_label(stage: str | None) -> str:
 
     정본은 ``foms.services.orders.erp_policy_constants.STAGE_LABELS`` 이고, 여기 표는
     좁은 배지에 들어가도록 줄인 **표시 전용 축약**이다(주문접수→접수, 고객컨펌→컨펌,
-    생산·시공은 정본과 같음). 축약이 아니라 **다른 단계를 가리키는 값**은 두지 않는다 —
-    예전에는 ``CS`` 를 ``"AS"`` 로 적어 CS 단계와 AS 처리가 화면에서 구분되지 않았다
-    (2026-09-20 C-D3 에서 ``"CS"`` 로 고쳤다). 표에 없는 코드는 정본 라벨로 떨어진다.
+    생산·시공은 정본과 같음). 축약이 아니라 **다른 단계를 가리키는 값**은 두지 않는다 — 예컨대 ``CS`` 를 ``"AS"`` 로
+    적으면 CS 단계와 AS 처리가 화면에서 구분되지 않는다. 표에 없는 코드는 정본 라벨로 떨어진다.
     """
     if not stage:
         return "-"
@@ -144,7 +144,7 @@ def resolve_queue_card_schedule(
 
 
 def format_queue_card_schedule_summary(schedule: dict[str, str | None]) -> str:
-    """Compact ``실측 2026-06-16`` string for search overlay subtitles."""
+    """Compact ``실측 YYYY-MM-DD`` string for search overlay subtitles."""
     label = schedule.get("label")
     value = schedule.get("value")
     if label and value:
@@ -169,21 +169,13 @@ def product_subtitle_from_sd(sd: dict) -> str | None:
 def _attachment_count(db, order_id: int) -> int:
     """Count attachments for a single order."""
     try:
-        from models import OrderAttachment
-        from sqlalchemy import func
-
-        row = (
-            db.query(func.count(OrderAttachment.id))
-            .filter(OrderAttachment.order_id == order_id)
-            .scalar()
-        )
-        return int(row or 0)
-    except Exception:
+        return int(count_attachments(db, order_id) or 0)
+    except Exception:  # noqa: BLE001 — 개수를 못 읽으면 0 으로 보인다
         return 0
 
 
 def _single_attachment_count(db, order_id: int, sd: dict[str, Any]) -> int:
-    """단건 첨부 개수 — R3: 배치처럼 교체된 옛 도면 행을 빼고 센다(배치 == 단건).
+    """단건 첨부 개수 — 배치처럼 교체된 옛 도면 행을 빼고 센다(배치 == 단건).
 
     옛 도면 빼기 조회가 실패하면 원래 개수로 넘어간다(fail-open) — 개수 하나 때문에 행 전체가
     500 이 되지 않게 한다. ``_attachment_count`` 가 실패하면 0 을 돌려주는 것과 같은 결.
@@ -191,7 +183,7 @@ def _single_attachment_count(db, order_id: int, sd: dict[str, Any]) -> int:
     raw = _attachment_count(db, order_id)
     try:
         return discount_superseded_drawing_rows(db, {order_id: raw}, {order_id: sd}).get(order_id, 0)
-    except Exception:
+    except Exception:  # noqa: BLE001 — 옛 도면 빼기가 실패해도 원래 개수로 넘어간다
         log_handled_exception("mobile queue row: superseded drawing discount failed")
         return raw
 

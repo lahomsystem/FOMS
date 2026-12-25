@@ -24,7 +24,8 @@
 | R20-r5 품목 · 이름 | 됨 | `test_same_r5.py` 20 passed |
 | R20-r6 담당 · 직접 배송 · 바로 가는 주소 | 됨 | `test_same_r6.py` 7 passed. 아홉 군데를 틀리게 바꿔 모두 잡혔다. 영업 직접 배송을 읽는 일은 `queries/sales_delivery_map.py` 로 나눴다 |
 | R20-r8 표시 칸 | 됨 | `test_same_r8.py` 9 passed. 열여덟 군데를 틀리게 바꿔 모두 잡혔다(결과가 같은 바꿈 하나는 뺐다) |
-| R20-r7 · R20-r9 | 하는 중 | 일꾼이 사본에서 한다. 파일이 많아 둘씩 나눴다 |
+| R20-r7 카드 | 하는 중 | 첫 몫(첨부 · 배지 · 상세)은 됨. `test_same_r7a.py` 초록이고 스물세 군데를 틀리게 바꿔 모두 잡혔다. DB 읽기 넷은 `queries/card_files.py` 로 옮겼다. 남은 것: `card_rows` · `timeline` · `display_utils` |
+| R20-r9 시공일 · 완료 | 하는 중 | 둘째 몫(완료로 보내기 · 시공 끝 · 남은 제품 막기)은 됨. `test_same_r9b.py` 44 passed, 여덟 군데를 틀리게 바꿔 모두 잡혔다. 답은 응답 객체가 아니라 `(본문, 번호)` 다. 옮길 때 빠졌던 단계 명령 넷(`CS_COMPLETE` · `REGIONAL_COMPLETE` · `CONSTRUCTION_COMPLETE` · `SET_MAIN_STAGE`)을 새 명령 표에 넣었다. 계획서는 y1 에서 넣으라고 했지만 새 코드의 명령 표는 따로라, 지금 없으면 완료가 실패한다. 생산 · 시공 되돌리기 · 도면 확정 명령은 그 구역이 더해야 한다 |
 | 나머지 | 아직 | 차례는 계획서 6절. 옮긴 그대로라 `clean_area.py` 에는 아직 810줄이 걸린다. 손보는 작업에서 없앤다 |
 
 ## 전체 총괄이 알린 것
