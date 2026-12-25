@@ -1,4 +1,4 @@
-"""materials_stats.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""자재 통계를 셈한다. 기간과 공장을 고르면 자재별 합계, 제품별 1개당 사용량, 많이 쓴 주문, 모델 번호별 사용량을 낸다."""
 
 from __future__ import annotations
 
@@ -27,10 +27,10 @@ from foms.services.orders.drawing_factory import current_factories
 from foms.services.orders.drawing_fix import fix_ident
 from foms.services.orders.item_no_drawing import drop_no_drawing
 
-#: 평소보다 많이 쓴 주문 — 같은 갈래 평균의 몇 배를 넘으면(§7-5).
+#: 평소보다 많이 쓴 주문 — 같은 갈래 평균의 몇 배를 넘으면.
 OVER_RATIO = 1.3
 
-#: 갈래의 장이 이만큼 있어야 많이 쓴 주문을 센다(§7-5, 사장님 12-19 답 "5장 이상부터").
+#: 갈래의 장이 이만큼 있어야 많이 쓴 주문을 센다. 장이 적으면 평균이 믿을 만하지 않다.
 OVER_MIN_SHEETS = 5
 
 #: 많이 쓴 주문 표 · 모델 번호 표 줄 수 상한.
@@ -43,7 +43,7 @@ MAX_DAYS = 366
 #: 판재 단위 — 1개당 · 1m 당 · 많이 쓴 주문은 이 단위 기록만 더한다.
 SHEET_UNIT = "장"
 
-#: "늘 보이기" 자재 알약 색(시안 ③ :333-337 차례) — 다섯째부터는 처음 색으로 돌아간다.
+#: "늘 보이기" 자재 알약 색 — 다섯째부터는 처음 색으로 돌아간다.
 PINNED_PILLS = ("k-mdf18", "k-pb15", "k-pb18", "k-mdf27")
 
 #: 목록 자재 종류 색(자재 목록 화면 ``CATEGORY_COLOR`` 와 같다).
@@ -68,7 +68,7 @@ def period_kind(start: datetime.date, end: datetime.date) -> str:
 
 
 def prev_period(start: datetime.date, end: datetime.date) -> tuple[datetime.date, datetime.date]:
-    """비교할 바로 앞 기간 — 한 달이면 앞 달 통째, 그 밖은 같은 날 수만큼 바로 앞(§7-3)."""
+    """비교할 바로 앞 기간 — 한 달이면 앞 달 통째, 그 밖은 같은 날 수만큼 바로 앞."""
     if period_kind(start, end) == "month":
         last = start - datetime.timedelta(days=1)
         return last.replace(day=1), last
@@ -77,7 +77,7 @@ def prev_period(start: datetime.date, end: datetime.date) -> tuple[datetime.date
 
 
 def presets(today: Optional[datetime.date] = None) -> dict[str, Any]:
-    """기간 단추 셋(이번 주 · 이번 달 · 지난달)의 날짜 — 화면이 처음 그릴 때 쓴다(§7-2)."""
+    """기간 단추 셋(이번 주 · 이번 달 · 지난달)의 날짜 — 화면이 처음 그릴 때 쓴다."""
     today = today or get_today_kst()
     monday = today - datetime.timedelta(days=today.weekday())
     month_start = today.replace(day=1)
@@ -140,7 +140,7 @@ def width_mm(value: Any) -> Optional[float]:
 
 
 def _sheet_table(sd: Any) -> dict[str, tuple[int, int, str, list[dict[str, Any]]]]:
-    """주문 하나의 지금 확정 도면 장 → ``(도면 번호, 공장, 갈래, 이은 품목들)``(§7-4 장의 제품)."""
+    """주문 하나의 지금 확정 도면 장 → ``(도면 번호, 공장, 갈래, 이은 품목들)``."""
     if not isinstance(sd, dict):
         return {}
     items = drop_no_drawing(sd.get("items"))
@@ -171,20 +171,8 @@ def _change(total: float, prev: float) -> Optional[int]:
     return round((total - prev) / prev * 100) if prev > 0 else None
 
 
-def stats(db: Session, start: datetime.date, end: datetime.date, factory: int = 0) -> dict[str, Any]:
-    """자재 통계 한 벌(§7-2 ~ §7-6) — API 가 그대로 돌려준다."""
-    lo, hi = _utc_bounds(start, end)
-    p_start, p_end = prev_period(start, end)
-    materials = _materials_with_prev(db, *_utc_bounds(p_start, p_end), factory)
-    rows = _period_rows(db, lo, hi, factory)
-    orders = _orders(db, lo, hi, factory)
-
-    # 종류 ETC 는 늘 보이기여도 따로 칸을 두지 않고 "기타" 칸 하나로 모은다(§7-3, 첫 자료의 "기타"가 ETC · 늘 보이기다).
-    pinned = [m for m in materials if m.pinned and m.active and m.category != "ETC"]
-    pinned_ids = [int(m.id) for m in pinned]
-    pinned_pill = {mid: PINNED_PILLS[i % len(PINNED_PILLS)] for i, mid in enumerate(pinned_ids)}
-    by_id = {int(m.id): m for m in materials}
-
+def _read_orders(orders: list[Any], factory: int) -> tuple[dict, dict[int, str], list[tuple[int, str]], list[int]]:
+    """주문을 훑어 ``(장마다 제품, 주문마다 손님, 자재를 넣어야 할 장, 생산이 끝난 주문)`` 을 모은다."""
     sheet_info: dict[tuple[int, str], tuple[int, int, str, list[dict[str, Any]]]] = {}
     customers: dict[int, str] = {}
     targets: list[tuple[int, str]] = []
@@ -198,9 +186,26 @@ def stats(db: Session, start: datetime.date, end: datetime.date, factory: int = 
         if order.done:
             done_orders.append(oid)
             targets += [(oid, ident) for ident, info in table.items() if not factory or info[1] == factory]
-    entered = _entered(db, done_orders)
-    in_count = sum(1 for key in targets if key in entered)
+    return sheet_info, customers, targets, done_orders
 
+
+def _add_to_sheet(sheets: dict, row: Any, mid: Optional[int], qty: float, pinned_pill: dict) -> None:
+    """기록 한 줄을 그 도면 장에 더한다. 넣은 사람은 가장 나중 줄의 사람이다."""
+    key = (int(row.order_id), str(row.drawing_ident))
+    sheet = sheets.setdefault(key, {"board": 0.0, "by": defaultdict(float), "etc": 0.0, "last": None, "who": ""})
+    if row.unit == SHEET_UNIT:
+        sheet["board"] += qty
+    if mid in pinned_pill:
+        sheet["by"][mid] += qty
+    if row.category == "ETC":
+        sheet["etc"] += qty
+    stamp = row.updated_at or row.created_at
+    if sheet["last"] is None or (stamp and stamp >= sheet["last"]):
+        sheet["last"], sheet["who"] = stamp, row.updated_by_name or row.created_by_name or ""
+
+
+def _sum_rows(rows: list[Any], by_id: dict, pinned_pill: dict) -> tuple[dict[int, float], dict[str, Any], dict, dict]:
+    """기록 줄을 훑어 ``(자재별 합계, 기타 칸, 장별 합계, 모델 번호별 합계)`` 를 낸다."""
     totals: dict[int, float] = defaultdict(float)
     etc_total, etc_units, etc_names = 0.0, set(), defaultdict(float)
     sheets: dict[tuple[int, str], dict[str, Any]] = {}
@@ -209,42 +214,58 @@ def stats(db: Session, start: datetime.date, end: datetime.date, factory: int = 
         qty, mid = _f(row.qty), (int(row.material_id) if row.material_id is not None else None)
         if mid is not None:
             totals[mid] += qty
-        is_etc = row.category == "ETC"
         if row.category == "ETC":
             etc_total += qty
             etc_units.add(row.unit)
             etc_names[row.material_name] += qty
-        key = (int(row.order_id), str(row.drawing_ident))
-        sheet = sheets.setdefault(key, {"board": 0.0, "by": defaultdict(float), "etc": 0.0, "last": None, "who": ""})
-        if row.unit == SHEET_UNIT:
-            sheet["board"] += qty
-        if mid in pinned_pill:
-            sheet["by"][mid] += qty
-        if is_etc:
-            sheet["etc"] += qty
-        stamp = row.updated_at or row.created_at
-        if sheet["last"] is None or (stamp and stamp >= sheet["last"]):
-            sheet["last"], sheet["who"] = stamp, row.updated_by_name or row.created_by_name or ""
+        _add_to_sheet(sheets, row, mid, qty, pinned_pill)
         _add_model(models, row, mid, qty, by_id, pinned_pill)
+    etc = {"total": _r1(etc_total), "unit": next(iter(etc_units)) if len(etc_units) == 1 else "",
+           "names": [n for n, _q in sorted(etc_names.items(), key=lambda kv: -kv[1])[:3]]}
+    return totals, etc, sheets, models
+
+
+def _kpi(material: Any, total: float) -> dict[str, Any]:
+    """위쪽 숫자 칸 하나 — 이번 합계와 앞 기간에서 달라진 만큼."""
+    return {"id": int(material.id), "name": material.name, "unit": material.unit, "total": _r1(total),
+            "prev": _r1(_f(material.q)), "change_pct": _change(total, _f(material.q))}
+
+
+def _period_view(start: datetime.date, end: datetime.date) -> dict[str, Any]:
+    return {"from": start.isoformat(), "to": end.isoformat(), "kind": period_kind(start, end), "month": start.month,
+            "label": f"{start.month}/{start.day} ~ {end.month}/{end.day}"}
+
+
+def stats(db: Session, start: datetime.date, end: datetime.date, factory: int = 0) -> dict[str, Any]:
+    """자재 통계 한 벌 — API 가 그대로 돌려준다."""
+    lo, hi = _utc_bounds(start, end)
+    p_start, p_end = prev_period(start, end)
+    materials = _materials_with_prev(db, *_utc_bounds(p_start, p_end), factory)
+    rows = _period_rows(db, lo, hi, factory)
+    sheet_info, customers, targets, done_orders = _read_orders(_orders(db, lo, hi, factory), factory)
+    entered = _entered(db, done_orders)
+    in_count = sum(1 for key in targets if key in entered)
+
+    # 종류가 기타인 자재는 늘 보이기여도 따로 칸을 두지 않고 "기타" 칸 하나로 모은다.
+    pinned = [m for m in materials if m.pinned and m.active and m.category != "ETC"]
+    pinned_ids = [int(m.id) for m in pinned]
+    pinned_pill = {mid: PINNED_PILLS[i % len(PINNED_PILLS)] for i, mid in enumerate(pinned_ids)}
+    totals, etc, sheets, models = _sum_rows(rows, {int(m.id): m for m in materials}, pinned_pill)
 
     families = _families(sheets, sheet_info, pinned_ids)
     over = _over(sheets, sheet_info, families, customers)
     for fam in families:
         fam["over"] = (sum(1 for o in over if o["family"] == fam["name"]) if fam.pop("_counted") else None)
 
-    kind = period_kind(start, end)
     return {
-        "period": {"from": start.isoformat(), "to": end.isoformat(), "kind": kind, "month": start.month,
-                   "label": f"{start.month}/{start.day} ~ {end.month}/{end.day}"},
+        "period": _period_view(start, end),
         "prev": {"from": p_start.isoformat(), "to": p_end.isoformat()},
         "factory": factory,
         "coverage": {"done": in_count, "total": len(targets),
                      "pct": round(in_count / len(targets) * 100) if targets else None},
         "pinned": [{"id": int(m.id), "name": m.name, "unit": m.unit} for m in pinned],
-        "kpis": [{"id": int(m.id), "name": m.name, "unit": m.unit, "total": _r1(totals.get(int(m.id), 0.0)),
-                  "prev": _r1(_f(m.q)), "change_pct": _change(totals.get(int(m.id), 0.0), _f(m.q))} for m in pinned],
-        "etc": {"total": _r1(etc_total), "unit": next(iter(etc_units)) if len(etc_units) == 1 else "",
-                "names": [n for n, _q in sorted(etc_names.items(), key=lambda kv: -kv[1])[:3]]},
+        "kpis": [_kpi(m, totals.get(int(m.id), 0.0)) for m in pinned],
+        "etc": etc,
         "over_count": len(over),
         "families": families,
         "over": over[:OVER_ROWS_MAX],
@@ -253,7 +274,7 @@ def stats(db: Session, start: datetime.date, end: datetime.date, factory: int = 
 
 
 def _add_model(models: dict, row: Any, mid: Optional[int], qty: float, by_id: dict, pinned_pill: dict) -> None:
-    """§7-6 모델 번호별 묶음 한 줄 더하기."""
+    """모델 번호별 묶음에 기록 한 줄을 더한다."""
     model = (row.model_no or "").strip()
     if mid is None:
         key: tuple[Any, ...] = ("free", row.category, row.material_name, model, row.unit)
@@ -276,7 +297,7 @@ def _add_model(models: dict, row: Any, mid: Optional[int], qty: float, by_id: di
 
 
 def _families(sheets: dict, sheet_info: dict, pinned_ids: list[int]) -> list[dict[str, Any]]:
-    """§7-4 제품 갈래 줄 — 만든 개수 많은 순, 제품 모름 맨 아래."""
+    """제품 갈래 줄 — 만든 개수 많은 순, 제품 모름 맨 아래."""
     acc: dict[str, dict[str, Any]] = {}
     for key, sheet in sheets.items():
         _no, _factory, family, linked = sheet_info.get(key, (0, 0, FAMILY_UNKNOWN, []))
@@ -308,7 +329,7 @@ def _families(sheets: dict, sheet_info: dict, pinned_ids: list[int]) -> list[dic
 
 
 def _over(sheets: dict, sheet_info: dict, families: list[dict[str, Any]], customers: dict[int, str]) -> list[dict[str, Any]]:
-    """§7-5 평소보다 많이 쓴 장 — 차이 큰 순."""
+    """평소보다 많이 쓴 장 — 차이 큰 순."""
     avg = {f["name"]: f.pop("_avg") for f in families}
     counted = {f["name"] for f in families if f["_counted"]}
     out = []

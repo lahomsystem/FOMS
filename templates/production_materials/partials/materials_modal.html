@@ -1,0 +1,36 @@
+{# 도면별 자재 입력 창. data-foms-mat-write 가 "0" 이면 보기만 한다. #}
+<div class="fmat-back" data-foms-mat-modal data-foms-mat-write="{{ '1' if can_act else '0' }}" hidden>
+  <div class="fmat" role="dialog" aria-modal="true" aria-labelledby="fmat-title">
+    <div class="shead">
+      <div class="t" id="fmat-title">{{ T('자재 입력') }} <span data-mat-head{{ no_tr() }}></span></div>
+      <button type="button" class="x" data-mat-close>{{ T('닫기') }}</button>
+    </div>
+    <div class="sbody">
+      <div class="dlist">
+        <h4 data-mat-count></h4>
+        <div data-mat-list></div>
+      </div>
+      <div class="matpane">
+        <div class="mphead"><div class="t" data-mat-cur></div><div class="s">{{ T('판재를 몇 장 썼나요?') }}</div>
+          <button type="button" class="copy" data-mat-copy data-mat-w>{{ T('앞 도면과 같게') }}</button><button type="button" class="nonebtn" data-mat-none data-mat-w>{{ T('이 도면은 자재 없음') }}</button></div>
+        <div data-mat-rows></div>
+        <div data-mat-extras></div>
+        <button type="button" class="addmat" data-mat-add data-mat-w>{{ T('+ 자재 추가') }}</button>
+        <div class="picker" data-mat-picker>
+          <div class="pk-t">{{ T('어떤 자재를 더 넣을까요?') }}</div>
+          <div class="pk-l">{{ T('본사 자재 목록에서 고르기 — 단위는 저절로 맞춰져요') }}</div>
+          <div data-pk-names></div>
+          <div class="pk-l">{{ T('목록에 없으면 직접 적기') }}</div>
+          <input class="etcname" type="text" maxlength="40" data-pk-free placeholder="{{ T('예: 무늬목 시트, LED 바') }}">
+          <div data-pk-unitrow hidden><div class="pk-l">{{ T('단위') }}</div><div class="chips" data-pk-units></div><label class="pkck"><input type="checkbox" data-pk-tolist> {{ T('자재 목록에도 넣기 — 다음부터 누구나 눌러 고를 수 있어요') }}</label></div>
+          <div class="pk-btns"><button type="button" class="later" data-pk-cancel>{{ T('그만두기') }}</button><button type="button" class="save" data-pk-ok>{{ T('이 자재 넣기') }}</button></div>
+        </div>
+      </div>
+    </div>
+    <div class="sfoot">
+      <div class="sum" data-mat-sum></div>
+      <button type="button" class="save" data-mat-save data-mat-w>{{ T('저장') }}</button>
+    </div>
+  </div>
+  <div class="fmat-toast" data-mat-toast role="status" aria-live="polite" hidden></div>
+</div>

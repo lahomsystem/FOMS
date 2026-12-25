@@ -1,7 +1,8 @@
-"""materials_write.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""도면 한 장에 쓴 자재를 저장한다. 고친 줄만 바꾸지 않고 그 장의 기록을 통째로 새로 쓴다."""
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any
 
@@ -45,7 +46,7 @@ def _resolve_line(raw: Any, old: dict[int, ProductionMaterialUse],
     """줄 하나 → ``{material_id, name, category, unit, model_no, qty}``.
 
     ``material_id`` 가 있으면 목록의 자재를 따른다. 이 장에 이미 같은 자재가 있으면 그 줄의 이름 · 종류 · 단위 스냅샷을 그대로 쓴다
-    (목록을 고쳐도 옛 기록은 그대로 — 설계서 §1 스냅샷 원칙). 꺼 둔 자재를 새로 넣는 것은 거절. ``material_id`` 가 없으면 이름 · 단위를 직접 받되,
+    (목록을 고쳐도 옛 기록은 그대로다). 꺼 둔 자재를 새로 넣는 것은 거절. ``material_id`` 가 없으면 이름 · 단위를 직접 받되,
     이름이 켜 둔 목록 자재와 같으면(공백 · 대소문자 무시) 그 목록 자재로 넣는다.
     """
     if not isinstance(raw, dict):
@@ -110,6 +111,47 @@ def _signature(lines: list[Any], none: bool, keys: Any) -> tuple:
     return (bool(none), tuple(rows), frozenset(keys))
 
 
+@dataclass(frozen=True)
+class _Sheet:
+    """기록을 붙일 도면 한 장."""
+
+    order_id: int
+    ident: str
+    key: str
+    factory: int
+
+
+def _replace_sheet(db: Any, user: Any, sheet: _Sheet, old_rows: list[ProductionMaterialUse], old_mark: Any,
+                   new_lines: list[dict[str, Any]], none: bool, now: Any) -> None:
+    """그 장의 옛 기록과 '자재 없음' 표지를 지우고 새로 넣는다. 같은 자재 줄은 처음 넣은 사람과 때를 이어받는다."""
+    by_id, by_name = getattr(user, "id", None), actor_name(user)
+    carried = {(r.material_id, r.material_name, r.unit, r.model_no or ""): r for r in old_rows}
+    for row in old_rows:
+        db.delete(row)
+    if old_mark is not None:
+        db.delete(old_mark)
+    db.flush()
+    where = {"order_id": sheet.order_id, "drawing_ident": sheet.ident, "drawing_key": sheet.key, "factory": sheet.factory}
+    for line in new_lines:
+        was = carried.get((line["material_id"], line["name"], line["unit"], line["model_no"] or ""))
+        db.add(ProductionMaterialUse(
+            **where, material_id=line["material_id"], material_name=line["name"], category=line["category"],
+            unit=line["unit"], model_no=line["model_no"], qty=line["qty"],
+            created_by_user_id=was.created_by_user_id if was else by_id, created_by_name=was.created_by_name if was else by_name,
+            created_at=was.created_at if was else now, updated_by_user_id=by_id, updated_by_name=by_name, updated_at=now))
+    if none:
+        db.add(ProductionMaterialNone(**where, by_user_id=by_id, by_name=by_name, at=now))
+    db.flush()
+
+
+def _find_drawing(order: Order, ident: str) -> tuple[int, dict[str, Any], Any]:
+    """지금 확정 도면에서 그 장을 찾아 ``(도면 번호, 도면, 공장)`` 을 준다. 도면이 바뀌어 없어졌으면 거절한다."""
+    for number, (entry, factory) in enumerate(current_factories(order.structured_data), 1):
+        if fix_ident(entry) == ident:
+            return number, entry, factory
+    raise MaterialRefusal("DRAWING_NOT_CURRENT")
+
+
 def save_sheet(db: Any, user: Any, order_id: int, ident: str, lines: Any, none: Any) -> dict[str, Any]:
     """한 장 통째 저장 — 옛 줄 · 표지를 지우고 새 줄(또는 표지)을 넣는다. 한 tx(커밋은 API).
 
@@ -136,11 +178,7 @@ def save_sheet(db: Any, user: Any, order_id: int, ident: str, lines: Any, none: 
     if len(lines) > MAX_LINES:
         raise MaterialRefusal("TOO_MANY_LINES")
     order = _readable_order(db, user, order_id, lock=True)
-    found = next(((no, entry, factory) for no, (entry, factory) in enumerate(current_factories(order.structured_data), 1)
-                  if fix_ident(entry) == ident), None)
-    if found is None:
-        raise MaterialRefusal("DRAWING_NOT_CURRENT")
-    number, entry, factory = found
+    number, entry, factory = _find_drawing(order, ident)
 
     old_rows = (db.query(ProductionMaterialUse)
                 .filter(ProductionMaterialUse.order_id == int(order_id), ProductionMaterialUse.drawing_ident == ident)
@@ -154,27 +192,9 @@ def save_sheet(db: Any, user: Any, order_id: int, ident: str, lines: Any, none: 
                          for r in old_rows], old_mark is not None,
                         {r.drawing_key for r in old_rows} | ({old_mark.drawing_key} if old_mark is not None else set()))
     after = _signature(new_lines, none, {entry["key"]} if (new_lines or none) else ())
-    now, by_id, by_name = now_utc_naive(), getattr(user, "id", None), actor_name(user)
-
     if before != after:
-        carried = {(r.material_id, r.material_name, r.unit, r.model_no or ""): r for r in old_rows}
-        for row in old_rows:
-            db.delete(row)
-        if old_mark is not None:
-            db.delete(old_mark)
-        db.flush()
-        for line in new_lines:
-            was = carried.get((line["material_id"], line["name"], line["unit"], line["model_no"] or ""))
-            db.add(ProductionMaterialUse(
-                order_id=int(order_id), drawing_ident=ident, drawing_key=entry["key"], material_id=line["material_id"],
-                material_name=line["name"], category=line["category"], unit=line["unit"], model_no=line["model_no"],
-                qty=line["qty"], factory=int(factory),
-                created_by_user_id=was.created_by_user_id if was else by_id, created_by_name=was.created_by_name if was else by_name,
-                created_at=was.created_at if was else now, updated_by_user_id=by_id, updated_by_name=by_name, updated_at=now))
-        if none:
-            db.add(ProductionMaterialNone(order_id=int(order_id), drawing_ident=ident, drawing_key=entry["key"], factory=int(factory),
-                                          by_user_id=by_id, by_name=by_name, at=now))
-        db.flush()
+        now = now_utc_naive()
+        _replace_sheet(db, user, _Sheet(int(order_id), ident, entry["key"], int(factory)), old_rows, old_mark, new_lines, none, now)
         _event_and_audit(db, user, order, number, ident, new_lines, none, now)
     result = order_sheets(db, user, order_id) if can_view_production_home(user) else {}
     result["changed"] = before != after

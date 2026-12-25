@@ -1,4 +1,4 @@
-"""materials_page.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""자재 목록 관리 화면과 자재 통계 화면."""
 
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ def erp_production_materials():
         abort(403)
     bind_production_lang(g, user)
     return render_template(
-        'production/materials.html',
+        'production_materials/materials.html',
         can_edit=bool(can_write_production(user)),
         categories=list(materials.CATEGORIES),
         units=list(materials.UNITS),
@@ -31,11 +31,18 @@ def erp_production_materials():
 
 @login_required
 def erp_production_materials_stats():
-    """자재 통계(설계서 §7, 시안 탭 ③) — 보기만. 숫자는 화면이 ``GET /api/production/materials/stats`` 로 읽는다."""
+    """자재 통계 — 보기만. 숫자는 화면이 ``GET /api/production/materials/stats`` 로 읽는다."""
     if not materials.enabled():
         abort(404)
     user = getattr(g, 'current_user', None)
     if not can_view_production_home(user):
         abort(403)
     bind_production_lang(g, user)
-    return render_template('production/materials_stats.html', presets=presets())
+    return render_template('production_materials/materials_stats.html', presets=presets())
+
+
+#: endpoint 이름 → 새 view.
+NEW_VIEWS = {
+    "erp_production_page.erp_production_materials": erp_production_materials,
+    "erp_production_page.erp_production_materials_stats": erp_production_materials_stats,
+}

@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 from tests.domains.test_production_materials import (  # noqa: F401 — fixture 는 이름으로 불려 온다
+    PATHS,
     _login,
     _person,
     _switch_off_by_default,
@@ -37,7 +38,7 @@ def test_production_team_and_admin_get_the_form(client, switch_on):
         assert resp.status_code == 200, person.name
         assert all(mark in body for mark in EDIT_MARKS), person.name
         assert 'data-can-edit="true"' in body and "자재 목록" in body and "공장에서 직접 적은 자재" in body
-        assert "foms-production-materials-admin.js" in body and "materials-admin.css" in body
+        assert PATHS.get("admin_script") in body and PATHS.get("admin_style") in body
         assert 'data-fpm-cats="[&#34;BOARD&#34;' in body and 'data-fpm-units="[&#34;' in body  # 종류 · 단위 표는 data-* 로 넘어간다
 
 

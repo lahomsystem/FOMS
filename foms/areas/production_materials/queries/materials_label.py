@@ -1,4 +1,4 @@
-"""materials_label.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""입력 창 도면 목록에 보일 설명 글을 만든다. 도면만 봐서는 어느 품목인지 알 수 없어서 품목 이름과 폭을 붙인다."""
 
 from __future__ import annotations
 

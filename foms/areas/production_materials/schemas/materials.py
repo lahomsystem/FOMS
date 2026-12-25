@@ -1,4 +1,4 @@
-"""materials.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""자재 저장에서 함께 쓰는 글."""
 
 from __future__ import annotations
 

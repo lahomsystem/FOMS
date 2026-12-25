@@ -10,17 +10,21 @@
 """
 from __future__ import annotations
 
+import json
+import re
+from copy import deepcopy
 from dataclasses import dataclass
 from itertools import count
 
 import pytest
+from sqlalchemy import inspect as sa_inspect
 from werkzeug.security import generate_password_hash
 
 from db import db_session
 from foms.services.datetime_kst import get_today_kst
 from foms.services.orders.drawing_fix import fix_ident
-from foms.services.production import materials
-from foms.services.production.materials import MaterialRefusal, clean_qty
+from foms.areas.production_materials.service import materials_write as new_write
+from foms.services.production import materials_write as old_write
 from foms.services.production.screen_flags import production_template_flags
 from models import (
     Order,
@@ -32,7 +36,28 @@ from models import (
     SecurityLog,
     User,
 )
+from tests.support.area_paths import AreaPaths
 from tests.support.policy_fixtures import policy_on  # noqa: F401 — fixture
+
+OLD, BASE, NEW = "foms.services.production", "foms.areas.production_base.service", "foms.areas.production_materials.service"
+PATHS = AreaPaths(
+    area="production_materials",
+    code={
+        "materials": (f"{OLD}.materials", f"{BASE}.materials"),
+        "sheet_labels": (f"{OLD}.materials_label:sheet_labels", "foms.areas.production_materials.queries.materials_label:sheet_labels"),
+        "materials_stats": (f"{OLD}.materials_stats", f"{NEW}.materials_stats"),
+        "product_family": (f"{OLD}.product_family", f"{NEW}.product_family"),
+    },
+    patches={},
+    files={
+        "admin_script": ("foms-production-materials-admin.js", "dist/production-materials.js"),
+        "admin_style": ("materials-admin.css", "dist/production-materials.css"),
+        "stats_script": ("foms-production-materials-stats.js", "dist/production-materials-stats.js"),
+        "stats_style": ("materials-stats.css", "dist/production-materials-stats.css"),
+    },
+)
+materials = PATHS.get("materials")
+MaterialRefusal, clean_qty = materials.MaterialRefusal, materials.clean_qty
 
 SWITCH = materials.SWITCH_ENV
 LIST = "/api/production/materials"
@@ -138,8 +163,9 @@ def test_switch_is_read_in_one_place_only():
     from pathlib import Path
     root = Path(__file__).resolve().parents[2]
     literals = (f'"{SWITCH}"', f"'{SWITCH}'")
-    hits = [p for p in (root / "foms").rglob("*.py") if any(lit in p.read_text(encoding="utf-8") for lit in literals)]
-    assert [p.relative_to(root).as_posix() for p in hits] == ["foms/services/production/materials.py"]
+    hits = [p for p in sorted((root / "foms").rglob("*.py")) if any(lit in p.read_text(encoding="utf-8") for lit in literals)]
+    assert [p.relative_to(root).as_posix() for p in hits] == [
+        "foms/areas/production_base/service/materials.py", "foms/services/production/materials.py"]
 
 
 def test_template_flag_follows_the_switch(app, monkeypatch):
@@ -453,3 +479,94 @@ def test_changed_drawing_is_flagged_when_key_differs(client, switch_on):
     state = client.get(f"/api/orders/{order_id}/production/materials").get_json()["data"]
     assert state["sheets"][0]["ident"] == ident and state["sheets"][0]["changed"] is True
     assert state["sheets"][1]["changed"] is False
+
+
+# --------------------------------------------------------------------------- #
+# 옛 save_sheet 와 새 save_sheet 가 같은 답 · 같은 저장을 남기는가
+# --------------------------------------------------------------------------- #
+def _twin(order_id: int) -> int:
+    """도면 열쇠까지 똑같은 주문을 하나 더 만든다."""
+    first = db_session.get(Order, order_id)
+    skip = ("id", "created_at", "updated_at")
+    second = Order(**{c.key: deepcopy(getattr(first, c.key)) for c in sa_inspect(Order).column_attrs if c.key not in skip})
+    db_session.add(second)
+    db_session.commit()
+    return second.id
+
+
+def _rows(model, *where) -> list[dict]:
+    """표의 줄을 견줄 꼴로 — 줄 번호와 시각은 뺀다."""
+    skip = ("id", "order_id", "target_id", "created_at", "updated_at", "at", "timestamp")
+    keys = [c.key for c in sa_inspect(model).column_attrs if c.key not in skip]
+    return [{k: getattr(row, k) for k in keys} for row in db_session.query(model).filter(*where).order_by(*sa_inspect(model).primary_key)]
+
+
+def _saved(order_id: int) -> dict:
+    db_session.expire_all()
+    logs = _rows(SecurityLog, SecurityLog.target_type == "order", SecurityLog.target_id == order_id)
+    return {
+        "uses": _rows(ProductionMaterialUse, ProductionMaterialUse.order_id == order_id),
+        "none": _rows(ProductionMaterialNone, ProductionMaterialNone.order_id == order_id),
+        "events": _rows(OrderEvent, OrderEvent.order_id == order_id),
+        "logs": [{**log, "message": log["message"].replace(f"#{order_id} ", "#<주문> ")} for log in logs],
+    }
+
+
+def _run_save(module, person: Person, order_id: int, ident, lines, none) -> tuple:
+    """저장을 부르고 답이나 거절을 준다. 답 속의 주문 번호는 자리만 남긴다."""
+    db_session.expire_all()
+    try:
+        answer = module.save_sheet(db_session, db_session.get(User, person.id), order_id, ident, lines, none)
+        db_session.commit()
+    except Exception as refusal:  # 두 코드의 거절은 이름만 같은 다른 클래스라 속을 견준다
+        db_session.rollback()
+        return type(refusal).__name__, getattr(refusal, "code", None), getattr(refusal, "message", None), getattr(refusal, "status", None)
+    assert answer["order_id"] == order_id
+    text = json.dumps(answer, ensure_ascii=False, default=str)
+    shown = text.replace(f'"order_id": {order_id}', '"order_id": "<주문>"').replace(f"/{order_id}/", "/<주문>/")
+    result = json.loads(re.sub(r'"(updated_at|at)": "[^"]+"', r'"\1": "<때>"', shown))
+    for line in (line for sheet in result["sheets"] for line in sheet["lines"]):
+        line.pop("id")  # 줄 번호는 같은 표에 차례로 매겨져 두 주문이 다르다
+    return "저장", result, answer["changed"]
+
+
+def test_old_and_new_save_sheet_answer_and_store_the_same(app, switch_on):
+    worker, outsider = _person("김재단"), _person("이영업", team="SALES")
+    mdf, off = _material(), _material("단종 판", active=False)
+    old_id = _order()
+    new_id = _twin(old_id)
+    first, second = _idents(old_id)
+    assert _idents(new_id) == [first, second]
+    steps = [
+        (worker, first, [{"material_id": mdf, "qty": 2}, {"name": " 새  경첩 ", "unit": "개", "qty": "3", "model_no": "H-1"}], False),
+        (worker, first, [{"material_id": mdf, "qty": 2}, {"name": "새 경첩", "unit": "개", "qty": 3, "model_no": "H-1"}], False),
+        (worker, first, [{"material_id": mdf, "qty": 1}, {"material_id": mdf, "qty": 1.5}], None),
+        (worker, second, None, True),
+        (worker, second, None, True),
+        (worker, second, [{"material_id": mdf, "qty": 1}], True),
+        (worker, second, [{"material_id": mdf, "qty": 4}], False),
+        (worker, f" {second} ", [], False),
+        (worker, second, None, None),
+        (worker, first, [{"material_id": off, "qty": 1}], False),
+        (worker, first, [{"material_id": 987654, "qty": 1}], False),
+        (worker, first, [{"material_id": mdf, "qty": 0}], False),
+        (worker, first, [{"name": "", "unit": "장", "qty": 1}], False),
+        (worker, first, ["글"], False),
+        (worker, first, [{"name": f"자재 {n}", "unit": "장", "qty": 1} for n in range(200)], False),
+        (worker, first, {"material_id": mdf}, False),
+        (worker, first, [], "예"),
+        (worker, "", [], False),
+        (worker, None, [], False),
+        (worker, "sheet:없는 장", [], False),
+        (outsider, first, [], False),
+    ]
+    seen = set()
+    for number, (person, ident, lines, none) in enumerate(steps):
+        old = _run_save(old_write, person, old_id, ident, deepcopy(lines), none)
+        new = _run_save(new_write, person, new_id, ident, deepcopy(lines), none)
+        assert new == old, number
+        assert _saved(new_id) == _saved(old_id), number
+        seen.add(old[-1] if old[0] == "저장" else old[1])
+    assert {True, False, "MATERIAL_OFF", "NOT_FOUND", "BAD_REQUEST", "TOO_MANY_LINES", "DRAWING_NOT_CURRENT", "FORBIDDEN"} <= seen
+    assert _run_save(new_write, worker, 987654, first, [], False) == _run_save(old_write, worker, 987654, first, [], False)
+    assert _saved(old_id)["events"] and _saved(old_id)["logs"]

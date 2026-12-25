@@ -1,4 +1,4 @@
-"""materials_write.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""주문 하나의 도면마다 적은 자재를 읽고, 저장할 때 견줄 자재 목록을 찾는다."""
 
 from __future__ import annotations
 
@@ -96,16 +96,13 @@ def order_sheets(db: Any, user: Any, order_id: int) -> dict[str, Any]:
         })
     view = {"order_id": int(order_id), "total": len(sheets), "done": done, "summary": card_summary(totals), "sheets": sheets}
     groups = order_date_groups(order)
-    if groups:  # 날짜 나눔 주문 — 날짜 줄 자재 칸을 그 날 몫으로 다시 칠할 값(2026-12-24)
+    if groups:  # 날짜 나눔 주문 — 날짜 줄 자재 칸을 그 날 몫으로 다시 칠할 값
         by_ident = {ident: use_totals(rows) for ident, rows in uses.items()}
         view["days"] = day_progress([entry for entry, _factory in pairs], {g.day: list(g.keys) for g in groups},
                                     set(uses) | set(nones), by_ident)
     return view
 
 
-# --------------------------------------------------------------------------- #
-# 저장
-# --------------------------------------------------------------------------- #
 def _name_key(name: Any) -> str:
     """이름 비교 열쇠 — 공백을 모두 없애고 소문자로(목록의 켜 둔 이름 유일 규칙과 같다)."""
     return "".join(str(name or "").split()).lower()

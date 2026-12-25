@@ -1,4 +1,4 @@
-"""materials.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""자재 목록 · 통계 · 도면별 자재를 주고받는 주소."""
 
 from __future__ import annotations
 
@@ -78,7 +78,7 @@ def api_materials_free_names():
 
 
 def api_materials_stats():
-    """자재 통계(§7) — 기간 · 공장을 골라 위 숫자 칸 · 제품별 1개당 · 많이 쓴 주문 · 모델 번호별 사용량을 한 번에."""
+    """자재 통계 — 기간 · 공장을 골라 위 숫자 칸 · 제품별 1개당 · 많이 쓴 주문 · 모델 번호별 사용량을 한 번에."""
     return _read(lambda db, user: stats(db, *parse_query(request.args)))
 
 
@@ -100,3 +100,17 @@ def api_order_materials_save(order_id: int, ident: str):
         return save_sheet(db, user, order_id, ident, body.get("lines"), body.get("none", False))
 
     return _write(_handle)
+
+
+#: endpoint 이름 → 새 view.
+NEW_VIEWS = {
+    "production_materials.api_materials_list": api_materials_list,
+    "production_materials.api_materials_create": api_materials_create,
+    "production_materials.api_materials_patch": api_materials_patch,
+    "production_materials.api_materials_reorder": api_materials_reorder,
+    "production_materials.api_materials_free_names": api_materials_free_names,
+    "production_materials.api_materials_stats": api_materials_stats,
+    "production_materials.api_materials_promote": api_materials_promote,
+    "production_materials.api_order_materials": api_order_materials,
+    "production_materials.api_order_materials_save": api_order_materials_save,
+}

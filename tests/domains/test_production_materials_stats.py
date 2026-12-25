@@ -16,11 +16,12 @@ from itertools import count
 import pytest
 
 from db import db_session
-from foms.services.production.materials import MaterialRefusal
-from foms.services.production.materials_stats import parse_query, period_kind, prev_period, stats, width_mm
-from foms.services.production.product_family import FAMILY_UNKNOWN, family_of
+from foms.areas.production_materials.service import materials_stats as new_stats
+from foms.services.production import materials_stats as old_stats
 from models import Order, OrderEvent, ProductionMaterial, ProductionMaterialNone, ProductionMaterialUse
 from tests.domains.test_production_materials import (  # noqa: F401 — fixture 는 이름으로 불려 온다
+    PATHS,
+    MaterialRefusal,
     _login,
     _person,
     _switch_off_by_default,
@@ -34,6 +35,10 @@ MAR = (datetime.date(2031, 3, 1), datetime.date(2031, 3, 31))
 IN_MAR = datetime.datetime(2031, 3, 10, 3, 0)   # UTC naive
 IN_FEB = datetime.datetime(2031, 2, 10, 3, 0)
 _seq = count(1)
+_picked, _families = PATHS.get("materials_stats"), PATHS.get("product_family")
+parse_query, period_kind, prev_period = _picked.parse_query, _picked.period_kind, _picked.prev_period
+stats, width_mm = _picked.stats, _picked.width_mm
+FAMILY_UNKNOWN, family_of = _families.FAMILY_UNKNOWN, _families.family_of
 
 
 @pytest.fixture(autouse=True)
@@ -79,8 +84,11 @@ def _done(order_id: int, at: datetime.datetime = IN_MAR) -> None:
 
 
 def _stats(factory: int = 0) -> dict:
+    """3월 통계 — 부를 때마다 옛 함수와 새 함수의 답이 같은지도 본다."""
     db_session.expire_all()
-    return stats(db_session, *MAR, factory)
+    data = old_stats.stats(db_session, *MAR, factory)
+    assert new_stats.stats(db_session, *MAR, factory) == data
+    return data
 
 
 def _family(data: dict, name: str) -> dict:
@@ -257,12 +265,12 @@ def test_query_count_does_not_grow_with_orders():
         oid = _order([{"product_name": "신발장"}], [[0]])
         _use(oid, mdf, 1)
         _done(oid)
-    _r, few = count_queries(_stats)
+    _r, few = count_queries(lambda: stats(db_session, *MAR, 0))
     for _ in range(6):
         oid = _order([{"product_name": "수납장"}], [[0], [0]])
         _use(oid, mdf, 1)
         _done(oid)
-    _r, many = count_queries(_stats)
+    _r, many = count_queries(lambda: stats(db_session, *MAR, 0))
     assert few == many and many <= 4
 
 
@@ -298,5 +306,5 @@ def test_page_renders_without_inline_style_and_home_links(client, switch_on):
     body = resp.get_data(as_text=True)
     assert resp.status_code == 200 and "data-fms-page" in body and "data-fms-presets=" in body
     assert "style=" not in body.split('data-fms-page', 1)[1].split("</section>", 1)[0]
-    assert "foms-production-materials-stats.js" in body and "materials-stats.css" in body
+    assert PATHS.get("stats_script") in body and PATHS.get("stats_style") in body
     assert 'href="/erp/production/materials/stats"' in client.get("/erp/production/materials").get_data(as_text=True)

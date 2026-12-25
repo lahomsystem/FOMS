@@ -1,6 +1,8 @@
 """입력 창 왼쪽 도면 목록 설명 — 제품 + 폭(시안 탭 ① .ds). 도면이 묶인 품목 → 주문 제품 요약 → 없음(파일 이름) 순서."""
 
-from foms.services.production.materials_label import sheet_labels
+from tests.domains.test_production_materials import PATHS
+
+sheet_labels = PATHS.get("sheet_labels")
 
 
 U1, U2 = "11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"
