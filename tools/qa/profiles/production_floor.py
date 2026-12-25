@@ -8,6 +8,8 @@ PAGE = "/erp/production/home"
 SHEET = "/erp/production/sheet"
 DAY_TAB = f"{PAGE}?day=2026-12-17"
 TABS = tuple(f"{PAGE}?tab={name}" for name in ("parts", "crew", "mine", "steps", "changes", "all", "defects"))
+#: 숨은 창 안에서 늘 도는 표시. 잴 때마다 돌아간 만큼이 달라 뺀다.
+SPIN = (".spinner-border",)
 #: 기능 스위치를 모두 끈다.
 OFF = tuple(f"FOMS_{name}=0" for name in (
     "REMAKE_ENABLED", "PRODUCTION_MATERIALS", "PRODUCTION_FLOOR_ALARM", "PRODUCTION_PEN_RECORD", "PRODUCTION_LANG",
@@ -60,9 +62,9 @@ PROFILE = AreaProfile(
         ApiRun("off", "production_floor_off.txt", env=OFF)),
     screens=(
         ScreenRun("pages", "production_floor_screens.txt"),
-        ScreenRun("press-tablet", "production_floor_screens_tablet.txt", ("tablet",)),
-        ScreenRun("press-pc", "production_floor_screens_pc.txt", ("pc",)),
-        ScreenRun("press-phone", "production_floor_screens_phone.txt", ("phone",)),
+        ScreenRun("press-tablet", "production_floor_screens_tablet.txt", ("tablet",), without=SPIN),
+        ScreenRun("press-pc", "production_floor_screens_pc.txt", ("pc",), without=SPIN),
+        ScreenRun("press-phone", "production_floor_screens_phone.txt", ("phone",), without=SPIN),
         ScreenRun("off", "production_floor_off.txt", ("pc", "tablet"), env=OFF)),
     behave=(BehaveRun("board", "production_floor"), BehaveRun("sheet", "production_sheet")),
     shots=SHOTS,
