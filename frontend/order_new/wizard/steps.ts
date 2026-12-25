@@ -1,148 +1,115 @@
 /** 단계를 넘기고 첫 칸에 커서를 둔다. */
-import { expandWizardCard, findFirstEmptyProductCard } from './product-cards';
+import { expandWizardCard, findFirstEmptyProductCard, focusInPlace } from './product-cards';
 import { renderSummary } from './summary';
+import type { Field } from './types';
 
 export const MAX_STEP = 4;
 
-// 자동 포커스에서 뺄 input type — 값 입력 칸이 아니거나 화면에 없는 것들.
-// 날짜·시간 계열도 뺀다: 자동 포커스가 곧바로 네이티브 피커를 열어 화면 절반을 덮는 단말이 있다
-// (3단계 첫 칸이 실측일 type=date 다). 날짜는 사용자가 직접 탭해서 고르게 둔다.
+/** 커서를 저절로 두지 않을 칸. 날짜와 시간은 커서만 두어도 고르는 창이 화면을 덮는 기기가 있어 직원이 누르게 둔다. */
 const FOCUS_SKIP_TYPES = [
   "hidden", "submit", "button", "reset", "image", "file", "checkbox", "radio",
   "date", "time", "datetime-local", "month", "week",
 ];
 
-// "사용자가 지금 타이핑할 수 있는 칸" 판정. 숨김·비활성·탭 제외(tabindex=-1)·
-// visually-hidden(크기 0) 을 모두 걸러 낸다.
-function isFocusableField(el) {
-  if (!el || !/^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName)) return false;
-  if (el.disabled || el.readOnly) return false;
-  if (el.hidden || el.closest("[hidden]")) return false;
-  if (el.getAttribute("tabindex") === "-1") return false;
-  if (el.tagName === "INPUT" && FOCUS_SKIP_TYPES.indexOf(String(el.type || "text").toLowerCase()) !== -1) {
-    return false;
-  }
-  if (!el.offsetParent) return false; // display:none 인 비활성 단계·접힌 카드
-  const rect = el.getBoundingClientRect();
+function acceptsTyping(field: Field): boolean {
+  if (field.disabled || ("readOnly" in field && field.readOnly)) return false;
+  return field.getAttribute("tabindex") !== "-1" && !FOCUS_SKIP_TYPES.includes(field.type);
+}
+
+/** 숨은 단계나 접힌 카드에 있는 칸, 크기를 없애 감춘 칸을 거른다. */
+function isOnScreen(field: Field): boolean {
+  if (field.closest("[hidden]") || !field.offsetParent) return false;
+  const rect = field.getBoundingClientRect();
   return rect.width >= 2 && rect.height >= 2;
 }
 
-// 해당 단계 패널 안에서 "보이는 첫 입력 칸"을 찾는다. 칸을 하드코딩하지 않으므로
-// 3단계(실측일)·4단계(요약 — 입력칸 없음 → null)에도 그대로 적용된다.
-function findFirstFocusableField(root, step) {
-  const panel = root.querySelector('[data-wizard-step="' + step + '"]');
+/** 지금 바로 글을 적을 수 있는 칸인지 본다. */
+function isFocusableField(el: Element): el is Field {
+  if (!el.matches("input, select, textarea")) return false;
+  const field = el as Field;
+  return acceptsTyping(field) && isOnScreen(field);
+}
+
+/** 그 단계에서 보이는 첫 칸을 찾는다. 요약처럼 적을 칸이 없는 단계면 null 이다. */
+function findFirstFocusableField(root: Element, step: number): Field | null {
+  const panel = root.querySelector(`[data-wizard-step="${step}"]`);
   if (!panel) return null;
-  function scan() {
-    let found = null;
-    panel.querySelectorAll("input, select, textarea").forEach(function (el) {
-      if (!found && isFocusableField(el)) found = el;
-    });
-    return found;
+  const scan = (): Field | null => [...panel.querySelectorAll("input, select, textarea")].find(isFocusableField) ?? null;
+  const hit = scan();
+  if (hit) return hit;
+  // 제품 카드가 모두 접혀 있으면 보이는 칸이 없다. 빈 카드를 펼치고 다시 찾되, 다른 단계의 카드는 건드리지 않는다.
+  const card = findFirstEmptyProductCard(root).firstEmpty ?? panel.querySelector("[data-product-index]");
+  if (!card || !panel.contains(card)) return null;
+  expandWizardCard(card);
+  return scan();
+}
+
+/** 적힌 글이 있으면 커서를 끝에 둔다. */
+function moveCaretToEnd(field: Field): void {
+  if (!("setSelectionRange" in field)) return;
+  try {
+    field.setSelectionRange(field.value.length, field.value.length);
+  } catch {
+    // 커서 자리를 정할 수 없는 칸이면 그대로 둔다
   }
-  let hit = scan();
-  if (!hit) {
-    // 2단계에서 제품 카드가 모두 접혀 있으면 보이는 칸이 하나도 없다. 첫 빈 카드를 펼치고 다시 찾는다.
-    // 카드는 **이 패널 안** 것만 편다 — findFirstEmptyProductCard 는 마법사 전체를 뒤지므로,
-    // 4단계(요약)처럼 입력칸이 없는 단계에서 2단계 카드를 몰래 펼치는 일이 생긴다.
-    const scanned = findFirstEmptyProductCard(root);
-    const card = scanned.firstEmpty || panel.querySelector("[data-product-index]");
-    if (card && panel.contains(card)) {
-      expandWizardCard(card);
-      hit = scan();
-    }
+}
+
+function scrollIfOutside(field: Field): void {
+  try {
+    const rect = field.getBoundingClientRect();
+    const height = window.innerHeight || document.documentElement.clientHeight;
+    if (rect.top < 0 || rect.bottom > height) field.scrollIntoView({ block: "center" });
+  } catch {
+    // 옮기지 못하는 옛 브라우저에서도 커서는 이미 놓였다
   }
-  return hit;
 }
 
 /**
- * 해당 단계의 첫 입력 칸에 커서를 둔다.
+ * 그 단계의 첫 칸에 커서를 둔다. 단계를 보이게 한 다음에 부른다.
  *
- * iOS 사파리는 사용자 제스처(버튼 탭)가 살아 있는 동안 "동기로" 부른 focus() 에서만
- * 소프트 키보드를 올린다. 그래서 setTimeout/await/smooth 뒤로 절대 미루지 않는다 —
- * 미루면 캐럿만 옮겨지고 키보드가 안 뜬다. 또 setStep 으로 패널이 보이게 된 "뒤"에
- * 불러야 한다(display:none 인 칸은 focus 가 조용히 무시된다).
- * setStep 안에 넣지 않는 이유: 초안 복구·충돌 병합처럼 제스처가 아닌 비동기 경로에서도
- * setStep 이 불리는데, 거기서 포커스를 뺏으면 입력 중인 칸이 튄다.
+ * 아이폰은 단추를 누른 그 자리에서 바로 커서를 둘 때만 자판을 올린다. 그래서 타이머나 await 뒤로 미루지 않는다.
+ * 초안을 되살릴 때도 단계가 바뀌는데, 그때 커서를 옮기면 적던 칸에서 튀므로 `setStep` 과 따로 둔다.
  */
-export function focusStepFirstField(root, step) {
-  // 충돌 대화상자가 떠 있으면 뒤쪽 칸으로 포커스가 새면 안 된다(접근성).
-  const dialog = root.querySelector("#foms-wizard-conflict");
-  if (dialog && dialog.classList.contains("is-open")) return false;
-  // 사용자가 이미 마법사 안 어떤 칸에 커서를 두고 있으면 덮어쓰지 않는다
-  // (초안 복구 후 돌아온 경우·자동 포커스보다 사용자의 선택이 우선).
+export function focusStepFirstField(root: Element, step: number): void {
+  // 충돌을 묻는 창이 떠 있으면 뒤쪽 칸으로 커서를 보내지 않는다.
+  if (root.querySelector("#foms-wizard-conflict")?.classList.contains("is-open")) return;
+  // 직원이 이미 다른 칸에 커서를 두었으면 그대로 둔다.
   const active = document.activeElement;
-  if (active && root.contains(active) && isFocusableField(active)) return true;
-  const el = findFirstFocusableField(root, step);
-  if (!el) return false;
-  try {
-    el.focus({ preventScroll: true }); // 화면이 튀지 않게 브라우저 기본 스크롤을 막는다
-  } catch (e) {
-    el.focus();
-  }
-  try {
-    const v = String(el.value == null ? "" : el.value);
-    el.setSelectionRange(v.length, v.length); // 기존 값이 있으면 캐럿을 끝으로
-  } catch (e2) {
-    /* type=date/select 등은 선택 영역이 없다 */
-  }
-  // 이미 보이는 칸이면 스크롤하지 않는다. 화면 밖일 때만 즉시(애니메이션 없이) 끌어온다.
-  try {
-    const r = el.getBoundingClientRect();
-    const h = window.innerHeight || document.documentElement.clientHeight;
-    if (r.top < 0 || r.bottom > h) el.scrollIntoView({ block: "center" });
-  } catch (e3) {
-    /* 구형 브라우저 무시 */
-  }
-  // 실제로 먹었는지 돌려준다. iOS 사파리는 제스처 없는 로드 시점의 focus() 를
-  // 받아 주지 않아 여기서 false 가 된다 — 호출부가 그때만 대비책을 건다.
-  return document.activeElement === el;
+  if (active && root.contains(active) && isFocusableField(active)) return;
+  const field = findFirstFocusableField(root, step);
+  if (!field) return;
+  focusInPlace(field);
+  moveCaretToEnd(field);
+  scrollIfOutside(field);
 }
 
-/**
- * iOS(아이폰·아이패드) 사파리 계열 여부.
- * iPadOS 13+ 는 UA 가 Mac 으로 위장하므로 maxTouchPoints 로 보강한다
- * (같은 판별이 static/js/orders/estimate-preview.js·mobile-push.js 에도 있다).
- * @returns {boolean}
- */
-export function isIosLike() {
-  const ua = navigator.userAgent || "";
-  if (/iPad|iPhone|iPod/.test(ua)) return true;
-  return navigator.platform === "MacIntel"
-    && typeof navigator.maxTouchPoints === "number"
-    && navigator.maxTouchPoints > 1;
+/** 아이폰이나 아이패드인지 본다. 요즘 아이패드는 맥이라고 알려 와서, 손가락으로 누르는 화면인지도 본다. */
+export function isIosLike(): boolean {
+  if (/iPad|iPhone|iPod/.test(navigator.userAgent)) return true;
+  return navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1;
 }
 
-export function setStep(root, step) {
-  const panels = root.querySelectorAll("[data-wizard-step]");
-  panels.forEach(function (panel) {
-    const n = parseInt(panel.getAttribute("data-wizard-step"), 10);
-    panel.classList.toggle("is-active", n === step);
-  });
+function showProgress(root: Element, step: number): void {
   const counter = root.querySelector("#foms-wizard-counter");
-  if (counter) {
-    counter.textContent = step + " / " + MAX_STEP;
-  }
-  const segs = root.querySelectorAll(".foms-wizard__progress-seg");
-  segs.forEach(function (seg, idx) {
-    seg.classList.remove("is-done", "is-current");
-    if (idx + 1 < step) {
-      seg.classList.add("is-done");
-    } else if (idx + 1 === step) {
-      seg.classList.add("is-current");
-    }
+  if (counter) counter.textContent = `${step} / ${MAX_STEP}`;
+  root.querySelectorAll(".foms-wizard__progress-seg").forEach((seg, index) => {
+    seg.classList.toggle("is-done", index + 1 < step);
+    seg.classList.toggle("is-current", index + 1 === step);
   });
-  const prev = root.querySelector("#foms-wizard-prev");
+}
+
+export function setStep(root: Element, step: number): void {
+  root.querySelectorAll("[data-wizard-step]").forEach((panel) => {
+    panel.classList.toggle("is-active", parseInt(panel.getAttribute("data-wizard-step") ?? "", 10) === step);
+  });
+  showProgress(root, step);
+  const prev = root.querySelector<HTMLButtonElement>("#foms-wizard-prev");
   if (prev) {
     prev.disabled = step <= 1;
     prev.style.opacity = step <= 1 ? "0.5" : "1";
   }
   const next = root.querySelector("#foms-wizard-next");
-  if (next) {
-    // 4단계 등록 버튼은 하나다 — 모든 주문을 등록하며 실측방 PUSH 를 함께 보낸다(2026-10-27 사용자).
-    next.textContent = step < MAX_STEP ? "다음 →" : "등록하고 실측 PUSH";
-  }
-  if (step === MAX_STEP) {
-    renderSummary(root);
-  }
+  if (next) next.textContent = step < MAX_STEP ? "다음 →" : "등록하고 실측 PUSH";
+  if (step === MAX_STEP) renderSummary(root);
   root.setAttribute("data-current-step", String(step));
 }

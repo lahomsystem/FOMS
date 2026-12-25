@@ -122,5 +122,85 @@
   "bindWizardPriceInputs": {
     "why": "셈 다시 하기를 넘기지 않음",
     "test": "tests/frontend/order_new/n4a.test.ts"
+  },
+  "updateSpecDelVisibility": {
+    "why": "줄을 모으는 두 단계를 하나로 줄임",
+    "test": "tests/frontend/order_new/n4b.test.ts"
+  },
+  "updateSpecWidthPreview": {
+    "why": "더하는 함수를 ask 로 묻고, 글과 빨간 표시를 바꾸는 일을 showPreview 로 뺌",
+    "test": "tests/frontend/order_new/n4b.test.ts"
+  },
+  "refreshSpecWidthPreviews": {
+    "why": "그리는 줄이 없을 때를 따로 거르지 않음(부르는 곳이 늘 카드나 화면을 줌)",
+    "test": "tests/frontend/order_new/n4b.test.ts"
+  },
+  "addSpecRow": {
+    "why": "베낀 줄을 비우는 일을 clearCopy, 마이크를 다는 일을 attachVoice 로 뺌(카드를 베낄 때도 같이 씀)",
+    "test": "tests/frontend/order_new/n4b.test.ts"
+  },
+  "setSpecRowCount": {
+    "why": "줄을 지우는 쪽을 trimSpecRows 로 뺌",
+    "test": "tests/frontend/order_new/n4b.test.ts"
+  },
+  "renumberProductCards": {
+    "why": "카드 하나를 고치는 일을 renumberCard 로 뺌",
+    "test": "tests/frontend/order_new/n4b.test.ts"
+  },
+  "cloneProductCard": {
+    "why": "베낀 카드를 처음 모습으로 되돌리는 일을 copyCard 로 빼고, 바로 뒤에 다시 적는 번호와 첨부 칸 이름은 한 번만 적음",
+    "test": "tests/frontend/order_new/n4b.test.ts"
+  },
+  "fillProductCard": {
+    "why": "글 칸은 fillPlainFields, 규격 줄은 fillSpecRows 로 나눔",
+    "test": "tests/frontend/order_new/n4b.test.ts"
+  },
+  "expandWizardCard": {
+    "why": "카드가 없을 때를 따로 거르지 않음(부르는 곳이 늘 카드를 줌)",
+    "test": "tests/frontend/order_new/n4b.test.ts"
+  },
+  "revealEmptyProductCard": {
+    "why": "화면을 움직이지 않고 커서를 두는 일을 focusInPlace 로 뺌",
+    "test": "tests/frontend/order_new/n4b.test.ts"
+  },
+  "findFirstEmptyProductCard": {
+    "why": "카드를 도는 반복을 find 로 바꿈",
+    "test": "tests/frontend/order_new/n4b.test.ts"
+  },
+  "applyProducts": {
+    "why": "제품이 없을 때와 담을 자리가 없을 때를 한 줄에서 거름",
+    "test": "tests/frontend/order_new/n4b.test.ts"
+  },
+  "isFocusableField": {
+    "why": "적을 수 있는 칸인지(acceptsTyping)와 화면에 보이는지(isOnScreen)로 나눔",
+    "test": "tests/frontend/order_new/n4b.test.ts"
+  },
+  "findFirstFocusableField": {
+    "why": "칸을 도는 반복을 find 로 바꿈",
+    "test": "tests/frontend/order_new/n4b.test.ts"
+  },
+  "focusStepFirstField": {
+    "why": "커서를 끝에 두는 일과 화면을 옮기는 일을 뺌. 돌려주던 값은 쓰는 곳이 없어 없앰",
+    "test": "tests/frontend/order_new/n4b.test.ts"
+  },
+  "isIosLike": {
+    "why": "갈래를 짧게 적음",
+    "test": "tests/frontend/order_new/n4b.test.ts"
+  },
+  "setStep": {
+    "why": "몇 단계인지 보여 주는 일을 showProgress 로 뺌",
+    "test": "tests/frontend/order_new/n4b.test.ts"
+  },
+  "readWizardExitHref": {
+    "why": "값이 없을 때를 ?? 로 짧게 적음",
+    "test": "tests/frontend/order_new/n4b.test.ts"
+  },
+  "submitOrderWithFeedback": {
+    "why": "보내고 답을 알리는 일을 submitAndLeave 로 빼고 async 로 적음",
+    "test": "tests/frontend/order_new/n4b.test.ts"
+  },
+  "init": {
+    "why": "한 함수에 있던 것을 desk · remote-draft · register · step-buttons · product-events 로 나눔. 차례는 그대로임",
+    "test": "tests/frontend/order_new/n4b.test.ts"
   }
 }

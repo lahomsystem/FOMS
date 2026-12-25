@@ -37,16 +37,21 @@
         "static/js/foms/wizard.js:clearAlpineErrors"
       ]
     },
+    "frontend/order_new/wizard/spec-rows.ts": {
+      "about": "제품 카드의 규격 줄을 늘리고 가로를 더해 보여 준다.",
+      "from": [
+        "static/js/foms/wizard.js:updateSpecDelVisibility",
+        "static/js/foms/wizard.js:updateSpecWidthPreview",
+        "static/js/foms/wizard.js:refreshSpecWidthPreviews",
+        "static/js/foms/wizard.js:addSpecRow",
+        "static/js/foms/wizard.js:setSpecRowCount"
+      ]
+    },
     "frontend/order_new/wizard/product-cards.ts": {
       "about": "마법사의 제품 카드를 늘리고 다시 센다.",
       "from": [
         "static/js/foms/wizard.js:renumberProductCards",
         "static/js/foms/wizard.js:cloneProductCard",
-        "static/js/foms/wizard.js:updateSpecDelVisibility",
-        "static/js/foms/wizard.js:updateSpecWidthPreview",
-        "static/js/foms/wizard.js:refreshSpecWidthPreviews",
-        "static/js/foms/wizard.js:addSpecRow",
-        "static/js/foms/wizard.js:setSpecRowCount",
         "static/js/foms/wizard.js:fillProductCard",
         "static/js/foms/wizard.js:expandWizardCard",
         "static/js/foms/wizard.js:revealEmptyProductCard",
@@ -94,12 +99,17 @@
         "static/js/foms/wizard.js:setStep"
       ]
     },
-    "frontend/order_new/wizard/start.ts": {
-      "about": "주문 마법사를 켠다.",
+    "frontend/order_new/wizard/register.ts": {
+      "about": "주문을 등록하고 마법사에서 나간다.",
       "from": [
         "static/js/foms/wizard.js:DEFAULT_EXIT_HREF",
         "static/js/foms/wizard.js:readWizardExitHref",
-        "static/js/foms/wizard.js:submitOrderWithFeedback",
+        "static/js/foms/wizard.js:submitOrderWithFeedback"
+      ]
+    },
+    "frontend/order_new/wizard/start.ts": {
+      "about": "주문 마법사를 켠다.",
+      "from": [
         "static/js/foms/wizard.js:init"
       ]
     }
