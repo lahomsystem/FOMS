@@ -1,0 +1,999 @@
+# base ac76848d561a51a5d8d7c90f426a381c3e31609f
+diff --git a/frontend/order_new/send/send.ts b/frontend/order_new/send/send.ts
+index 5829f5bf5..dd92ffa14 100644
+--- a/frontend/order_new/send/send.ts
++++ b/frontend/order_new/send/send.ts
+@@ -1,66 +1,86 @@
+ /** 주문을 등록하고 손님에게 안내를 보낸다. */
+-import { offer } from '../../shell/hub';
+-import { draftKey, errorCode, readBody, state } from './server';
++import { ask, offer } from '../../shell/hub';
++import { draftKey, errorCode, readBody, state, type Answer, type DraftClient, type SubmitReply } from './server';
+ import { lockButtons, lockSubmitButton, markPendingSubmit, openPreview, setStatus, toggleSheet } from './sheet';
+ import { ENDPOINTS, reasonLabel, renderTrace } from './trace';
+ 
++declare global {
++  interface Window {
++    __FOMS_WIZARD_SEND_BOUND?: boolean;
++  }
++}
++
+ // PUSH 가 실패했을 때 가는 주문 화면 주소. 재전송은 그 화면의 PUSH 가 맡는다.
+ const ORDER_EDIT_HREF_PREFIX = "/edit/";
+ // 등록하고 PUSH 가 다 성공하면 가는 곳(루트 data-exit-href 가 없을 때의 기본값).
+ const DASHBOARD_HREF = "/erp/dashboard";
+ const REDIRECT_DELAY_MS = 1200;
+ 
++/**
++ * 확인한 글을 보내는 요청의 공통 모양.
++ * @param {string} url 보내는 주소.
++ * @param {Object} payload 요청 몸.
++ * @returns {Promise<Object>} 상태와 본문.
++ */
++function postJson(url: string, payload: object): Promise<Answer> {
++  return fetch(url, {
++    method: "POST",
++    credentials: "same-origin",
++    headers: { "Content-Type": "application/json" },
++    body: JSON.stringify(payload),
++  }).then(readBody);
++}
++
++/**
++ * 발송 답을 화면에 보여 준다.
++ * @param {string} kind "alimtalk" | "channel".
++ * @param {string} title 발송 이름.
++ * @param {Object} result 상태와 본문.
++ * @returns {void}
++ */
++function showSendResult(kind: string, title: string, result: Answer): void {
++  const body = result.body;
++  const data = (body && body.data) || null;
++  if (data && data.last) {
++    renderTrace(kind, data.last);
++  }
++  if (body && body.success === true && data && data.sent) {
++    if (!data.last) {
++      renderTrace(kind, { sent_at: new Date().toISOString() });
++    }
++    setStatus(title + " 발송 완료 — 아직 주문 등록 전입니다. 아래 등록 버튼을 눌러 주세요");
++    markPendingSubmit();
++    toggleSheet(false);
++    return;
++  }
++  const label = reasonLabel(errorCode(result.status, body));
++  setStatus(title + " 발송 실패 · " + label, true);
++  const notice = document.getElementById("foms-wizard-send-sheet-notice");
++  if (notice) {
++    notice.textContent = "발송 실패 — " + label;
++    notice.hidden = false;
++  }
++}
++
+ /**
+  * 시트 확인 → 실제 발송 POST.
+  * @returns {Promise<void>}
+  */
+-function confirmSend() {
++function confirmSend(): Promise<void> {
+   if (state.kind === "channel") {
+     return registerAndPush();
+   }
+   const kind = state.kind;
+   const conf = kind ? ENDPOINTS[kind] : null;
+   const key = draftKey();
+-  if (!conf || !key || !state.sendable) {
++  if (!kind || !conf || !key || !state.sendable) {
+     return Promise.resolve();
+   }
+-  const payload = { draft_key: key };
+-  const noteInput = document.getElementById("foms-wizard-send-sheet-note");
+-  const noteWrap = document.getElementById("foms-wizard-send-sheet-note-wrap");
+-  if (kind === "channel" && noteWrap && !noteWrap.hidden && noteInput && noteInput.value.trim()) {
+-    payload.change_note = noteInput.value.trim();
+-  }
+   lockButtons(true);
+   setStatus(conf.title + " 발송 중…");
+-  return fetch(conf.send, {
+-    method: "POST",
+-    credentials: "same-origin",
+-    headers: { "Content-Type": "application/json" },
+-    body: JSON.stringify(payload),
+-  })
+-    .then(readBody)
++  return postJson(conf.send, { draft_key: key })
+     .then(function (result) {
+-      const body = result.body;
+-      const data = (body && body.data) || null;
+-      if (data && data.last) {
+-        renderTrace(kind, data.last);
+-      }
+-      if (body && body.success === true && data && data.sent) {
+-        if (!data.last) {
+-          renderTrace(kind, { sent_at: new Date().toISOString() });
+-        }
+-        setStatus(conf.title + " 발송 완료 — 아직 주문 등록 전입니다. 아래 등록 버튼을 눌러 주세요");
+-        markPendingSubmit();
+-        toggleSheet(false);
+-        return;
+-      }
+-      const label = reasonLabel(errorCode(result.status, body));
+-      setStatus(conf.title + " 발송 실패 · " + label, true);
+-      const notice = document.getElementById("foms-wizard-send-sheet-notice");
+-      if (notice) {
+-        notice.textContent = "발송 실패 — " + label;
+-        notice.hidden = false;
+-      }
++      showSendResult(kind, conf.title, result);
+     })
+     .catch(function () {
+       const label = reasonLabel("network");
+@@ -76,7 +96,7 @@ function confirmSend() {
+  * @param {Object|null} data 등록 응답 본문.
+  * @returns {string} 사용자 문구.
+  */
+-function submitErrorLabel(data) {
++function submitErrorLabel(data: SubmitReply | null | undefined): string {
+   if (data && data.error === "VALIDATION" && Array.isArray(data.fields) && data.fields.length) {
+     return "빠진 칸이 있습니다: " + data.fields.join(", ");
+   }
+@@ -89,7 +109,7 @@ function submitErrorLabel(data) {
+  * @param {number} delayMs 이동 전 대기(안내 문구를 읽을 시간).
+  * @returns {void}
+  */
+-function goToDashboard(delayMs) {
++function goToDashboard(delayMs: number): void {
+   const root = document.getElementById("foms-wizard-root");
+   const href = ((root && root.getAttribute("data-exit-href")) || "").trim() || DASHBOARD_HREF;
+   window.setTimeout(function () {
+@@ -104,12 +124,109 @@ function goToDashboard(delayMs) {
+  * @param {number} delayMs 이동 전 대기(안내 문구를 읽을 시간).
+  * @returns {void}
+  */
+-function goToOrder(orderId, delayMs) {
++function goToOrder(orderId: number | string, delayMs: number): void {
+   window.setTimeout(function () {
+     window.location.replace(ORDER_EDIT_HREF_PREFIX + encodeURIComponent(String(orderId)));
+   }, delayMs);
+ }
+ 
++/**
++ * 다시 보내는 PUSH 면 변경 사유를 읽는다. 사유 칸이 숨어 있으면 빈 문자열이다.
++ * @returns {string|null} 사유. 적어야 하는데 비었으면 null.
++ */
++function readChangeNote(): string | null {
++  const noteInput = document.querySelector<HTMLInputElement>("#foms-wizard-send-sheet-note");
++  const noteWrap = document.getElementById("foms-wizard-send-sheet-note-wrap");
++  if (!noteWrap || noteWrap.hidden || !noteInput) {
++    return "";
++  }
++  const changeNote = noteInput.value.trim();
++  if (!changeNote) {
++    setStatus("이미 보낸 PUSH 가 있습니다 — 변경 사유를 적어 주세요", true);
++    return null;
++  }
++  return changeNote;
++}
++
++/** 확인 창을 닫거나 실패한 뒤에 잠근 단추를 다시 푼다. */
++function unlockAll(): void {
++  lockButtons(false);
++  lockSubmitButton(false);
++}
++
++/**
++ * 등록된 주문 번호를 꺼낸다. 등록에 실패했으면 알리고 null 을 준다.
++ * @param {Object|null} data 등록 응답 본문.
++ * @returns {number|string|null} 새 주문 번호.
++ */
++function registeredId(data: SubmitReply | null | undefined): number | string | null {
++  if (!data || data.success !== true || !data.data || !data.data.order_id) {
++    setStatus("주문 등록 실패 · " + submitErrorLabel(data) + " — PUSH 는 보내지 않았습니다", true);
++    toggleSheet(false);
++    unlockAll();
++    return null;
++  }
++  return data.data.order_id;
++}
++
++/**
++ * 등록한 주문의 실측 PUSH 를 보낸다.
++ * @param {number|string} orderId 새 주문 번호.
++ * @param {string} changeNote 다시 보내는 까닭.
++ * @returns {Promise<Object>} 상태와 본문.
++ */
++function pushMeasure(orderId: number | string, changeNote: string): Promise<Answer> {
++  setStatus("주문 등록 완료 · 실측 PUSH 보내는 중…");
++  const payload: { order_id: number | string; push_kind: string; change_note?: string } = {
++    order_id: orderId,
++    push_kind: "measure_room",
++  };
++  if (changeNote) {
++    payload.change_note = changeNote;
++  }
++  return postJson(ENDPOINTS.channel.send, payload);
++}
++
++/**
++ * PUSH 답에 따라 대시보드나 주문 화면으로 옮긴다.
++ * @param {number|string} orderId 새 주문 번호.
++ * @param {Object} result 상태와 본문.
++ * @returns {void}
++ */
++function finishPush(orderId: number | string, result: Answer): void {
++  const body = result.body;
++  toggleSheet(false);
++  if (body && body.success === true) {
++    setStatus("등록하고 실측 PUSH 완료 — 대시보드로 이동합니다");
++    goToDashboard(REDIRECT_DELAY_MS);
++    return;
++  }
++  const reason = (body && (body.message || body.error)) || reasonLabel(errorCode(result.status, body));
++  window.alert(
++    "주문은 등록됐습니다. 실측 PUSH 는 보내지 못했습니다.\n사유: " + reason +
++    "\n주문 화면에서 [PUSH] → [실측 PUSH] 를 다시 눌러 주세요."
++  );
++  goToOrder(orderId, 0);
++}
++
++/**
++ * 통신이 끊겼을 때. 주문이 생겼으면 주문 화면으로, 아니면 다시 누를 수 있게 푼다.
++ * @param {number|string|null} orderId 새 주문 번호.
++ * @returns {void}
++ */
++function failRegister(orderId: number | string | null): void {
++  if (orderId) {
++    window.alert(
++      "주문은 등록됐습니다. 실측 PUSH 결과를 확인하지 못했습니다(통신 끊김).\n" +
++      "주문 화면의 발송 기록을 확인하고, 없으면 PUSH 를 다시 눌러 주세요."
++    );
++    goToOrder(orderId, 0);
++    return;
++  }
++  setStatus("주문 등록 실패 · " + reasonLabel("network") + " — PUSH 는 보내지 않았습니다", true);
++  unlockAll();
++}
++
+ /**
+  * 시트 확인 → 주문 등록 → (등록 성공 시에만) 주문 기준 실측 PUSH.
+  *
+@@ -118,135 +235,97 @@ function goToOrder(orderId, delayMs) {
+  * 본문은 서버가 등록된 주문으로 조립한다(``push-manual`` 에 text 를 보내지 않는다).
+  * @returns {Promise<void>}
+  */
+-function registerAndPush() {
+-  const client = window.fomsWizardDraftClient;
++function registerAndPush(): Promise<void> {
++  const client = ask<DraftClient>('fomsWizardDraftClient');
+   if (!client || typeof client.submitOrder !== "function" || !state.sendable) {
+     return Promise.resolve();
+   }
+-  let changeNote = "";
+-  const noteInput = document.getElementById("foms-wizard-send-sheet-note");
+-  const noteWrap = document.getElementById("foms-wizard-send-sheet-note-wrap");
+-  if (noteWrap && !noteWrap.hidden && noteInput) {
+-    changeNote = noteInput.value.trim();
+-    if (!changeNote) {
+-      setStatus("이미 보낸 PUSH 가 있습니다 — 변경 사유를 적어 주세요", true);
+-      return Promise.resolve();
+-    }
++  const changeNote = readChangeNote();
++  if (changeNote === null) {
++    return Promise.resolve();
+   }
+   lockButtons(true);
+   lockSubmitButton(true);
+   setStatus("주문 등록 중…");
+-  let orderId = null;
++  let orderId: number | string | null = null;
+   return client
+     .submitOrder()
+     .then(function (result) {
+-      const data = result && result.data;
+-      if (!data || data.success !== true || !data.data || !data.data.order_id) {
+-        setStatus("주문 등록 실패 · " + submitErrorLabel(data) + " — PUSH 는 보내지 않았습니다", true);
+-        toggleSheet(false);
+-        lockButtons(false);
+-        lockSubmitButton(false);
+-        return null;
+-      }
+-      orderId = data.data.order_id;
+-      setStatus("주문 등록 완료 · 실측 PUSH 보내는 중…");
+-      const payload = { order_id: orderId, push_kind: "measure_room" };
+-      if (changeNote) {
+-        payload.change_note = changeNote;
+-      }
+-      return fetch(ENDPOINTS.channel.send, {
+-        method: "POST",
+-        credentials: "same-origin",
+-        headers: { "Content-Type": "application/json" },
+-        body: JSON.stringify(payload),
+-      }).then(readBody);
++      orderId = registeredId(result && result.data);
++      return orderId === null ? null : pushMeasure(orderId, changeNote);
+     })
+     .then(function (result) {
+-      if (!result) {
+-        return;
++      if (result) {
++        finishPush(orderId!, result); // 답이 있으면 주문 번호를 받은 뒤다.
+       }
+-      const body = result.body;
+-      toggleSheet(false);
+-      if (body && body.success === true) {
+-        setStatus("등록하고 실측 PUSH 완료 — 대시보드로 이동합니다");
+-        goToDashboard(REDIRECT_DELAY_MS);
+-        return;
+-      }
+-      const reason = (body && (body.message || body.error)) || reasonLabel(errorCode(result.status, body));
+-      window.alert(
+-        "주문은 등록됐습니다. 실측 PUSH 는 보내지 못했습니다.\n사유: " + reason +
+-        "\n주문 화면에서 [PUSH] → [실측 PUSH] 를 다시 눌러 주세요."
+-      );
+-      goToOrder(orderId, 0);
+     })
+     .catch(function () {
+-      if (orderId) {
+-        window.alert(
+-          "주문은 등록됐습니다. 실측 PUSH 결과를 확인하지 못했습니다(통신 끊김).\n" +
+-          "주문 화면의 발송 기록을 확인하고, 없으면 PUSH 를 다시 눌러 주세요."
+-        );
+-        goToOrder(orderId, 0);
+-        return;
+-      }
+-      setStatus("주문 등록 실패 · " + reasonLabel("network") + " — PUSH 는 보내지 않았습니다", true);
+-      lockButtons(false);
+-      lockSubmitButton(false);
++      failRegister(orderId);
+     });
+ }
+ 
++/** 비상 등록. 마법사가 내놓은 것이 있을 때만 창을 닫고 부른다. */
++function submitOnly(): void {
++  const submit = ask<() => void>('FomsWizardSubmitOnly');
++  if (typeof submit !== "function") {
++    return;
++  }
++  toggleSheet(false);
++  submit();
++}
++
++/**
++ * 누른 자리가 하는 일을 고른다.
++ * @param {Element} target 누른 요소.
++ * @returns {Function|null} 할 일. 이 창의 단추가 아니면 null.
++ */
++function actionFor(target: Element): (() => void) | null {
++  const trigger = target.closest("[data-wizard-send]");
++  if (trigger) {
++    return () => void openPreview(trigger.getAttribute("data-wizard-send"));
++  }
++  if (target.closest("[data-wizard-send-close]")) {
++    return () => toggleSheet(false);
++  }
++  if (target.closest("[data-wizard-register-only]")) {
++    return submitOnly;
++  }
++  if (target.closest("#foms-wizard-send-confirm")) {
++    return () => void confirmSend();
++  }
++  return null;
++}
++
++/** 보내는 중에는 아무 일도 하지 않는다. */
++function onClick(ev: Event): void {
++  const target = ev.target as Element | null;
++  if (!target || typeof target.closest !== "function") {
++    return;
++  }
++  const action = actionFor(target);
++  if (!action) {
++    return;
++  }
++  ev.preventDefault();
++  if (!state.busy) {
++    action();
++  }
++}
++
+ /**
+  * 클릭 위임 바인딩(싱글톤).
+  * @returns {void}
+  */
+-function bind() {
++function bind(): void {
+   if (window.__FOMS_WIZARD_SEND_BOUND) {
+     return;
+   }
+-  window.__FOMS_WIZARD_SEND_BOUND = true;
+-
+-  document.addEventListener("click", function (ev) {
+-    const target = ev.target;
+-    if (!target || typeof target.closest !== "function") {
+-      return;
+-    }
+-    const trigger = target.closest("[data-wizard-send]");
+-    if (trigger) {
+-      ev.preventDefault();
+-      if (state.busy) {
+-        return;
+-      }
+-      void openPreview(trigger.getAttribute("data-wizard-send"));
+-      return;
+-    }
+-    if (target.closest("[data-wizard-send-close]")) {
+-      ev.preventDefault();
+-      if (state.busy) {
+-        return;
+-      }
+-      toggleSheet(false);
+-      return;
+-    }
+-    if (target.closest("[data-wizard-register-only]")) {
+-      ev.preventDefault();
+-      if (state.busy || typeof window.FomsWizardSubmitOnly !== "function") {
+-        return;
+-      }
+-      toggleSheet(false);
+-      window.FomsWizardSubmitOnly();
+-      return;
+-    }
+-    if (target.closest("#foms-wizard-send-confirm")) {
+-      ev.preventDefault();
+-      if (state.busy) {
+-        return;
+-      }
+-      void confirmSend();
+-    }
+-  });
++  window.__FOMS_WIZARD_SEND_BOUND = true; // noqa: FOMS1 — 옛 스크립트도 이 이름을 보고 한 번만 묶는다
++  document.addEventListener("click", onClick);
+ }
+ 
+ // 4단계 큰 버튼("등록하고 실측 PUSH")이 부른다 — 시트 확인 → 등록 → PUSH.
+-function FomsWizardRegisterWithPush() {
++function FomsWizardRegisterWithPush(): void {
+   if (state.busy) {
+     return;
+   }
+@@ -254,7 +333,7 @@ function FomsWizardRegisterWithPush() {
+ }
+ 
+ // wizard.js 의 닫기 확인창이 읽는다(발송 완료 + 등록 전이면 그냥 못 나간다).
+-function FomsWizardHasPendingSend() {
++function FomsWizardHasPendingSend(): boolean {
+   return !!state.sentPendingSubmit;
+ }
+ 
+diff --git a/frontend/order_new/send/server.ts b/frontend/order_new/send/server.ts
+index c03208cfc..a692649cf 100644
+--- a/frontend/order_new/send/server.ts
++++ b/frontend/order_new/send/server.ts
+@@ -1,12 +1,59 @@
+ /** 서버에 묻고 답을 읽는다. */
++import { ask } from '../../shell/hub';
++import type { LastSend } from './trace';
+ 
+-export const state = {
++/** 서버 답에서 이 창이 읽는 칸. */
++export interface Reply {
++  success?: boolean;
++  error?: string;
++  message?: string;
++  data?: ReplyData | null;
++}
++
++export interface ReplyData {
++  error?: string;
++  sent?: boolean;
++  last?: LastSend | null;
++  text?: string;
++  configured?: boolean;
++  eligible?: boolean;
++  ineligible_reason?: string;
++  files_count?: number | string;
++}
++
++export interface Answer {
++  status: number;
++  body: Reply | null;
++}
++
++/** 주문 등록 답에서 읽는 칸. */
++export interface SubmitReply {
++  success?: boolean;
++  error?: string;
++  fields?: string[];
++  data?: { order_id?: number | string } | null;
++}
++
++/** 마법사가 내놓는 초안 손잡이. */
++export interface DraftClient {
++  flush?: () => Promise<unknown>;
++  submitOrder?: () => Promise<{ data?: SubmitReply | null } | null>;
++}
++
++interface SendState {
++  kind: string | null;
++  busy: boolean;
++  sendable: boolean;
++  resend: boolean;
++  sentPendingSubmit: boolean;
++}
++
++export const state: SendState = {
+   kind: null,
+   busy: false,
+   sendable: false,
+   resend: false,
+-  // 이 화면에서 발송이 성공했는데 아직 등록하지 않은 상태인가.
+-  // 발송만 하고 이탈해 주문이 통째로 유실된 사고가 있었다(2026-09-10, 초안 푸시 54건 중 3건).
++  // 이 화면에서 발송에 성공했는데 아직 등록하지 않았는가. 발송만 하고 나가면 주문이 사라지므로
+   // wizard.js 의 닫기 확인창이 이 값을 읽는다.
+   sentPendingSubmit: false,
+ };
+@@ -15,7 +62,7 @@ export const state = {
+  * 마법사 루트 엘리먼트.
+  * @returns {HTMLElement|null}
+  */
+-function root() {
++function root(): HTMLElement | null {
+   return document.getElementById("foms-wizard-root");
+ }
+ 
+@@ -23,7 +70,7 @@ function root() {
+  * 현재 초안 키.
+  * @returns {string} 없으면 빈 문자열.
+  */
+-export function draftKey() {
++export function draftKey(): string {
+   const el = root();
+   return (el && el.getAttribute("data-draft-key")) || "";
+ }
+@@ -33,10 +80,10 @@ export function draftKey() {
+  * @param {Response} res fetch 응답.
+  * @returns {Promise<{status:number, body:Object|null}>}
+  */
+-export function readBody(res) {
++export function readBody(res: Response): Promise<Answer> {
+   return res
+     .json()
+-    .then(function (body) {
++    .then(function (body: Reply | null) {
+       return { status: res.status, body: body };
+     })
+     .catch(function () {
+@@ -50,7 +97,7 @@ export function readBody(res) {
+  * @param {Object|null} body 응답 본문.
+  * @returns {string} 사유 코드.
+  */
+-export function errorCode(status, body) {
++export function errorCode(status: number, body: Reply | null): string {
+   if (body && body.error) {
+     return String(body.error);
+   }
+@@ -77,13 +124,13 @@ export function errorCode(status, body) {
+  *
+  * @returns {Promise<boolean>} 굳히기 성공 여부.
+  */
+-export function flushDraft() {
+-  const client = window.fomsWizardDraftClient;
++export function flushDraft(): Promise<boolean> {
++  const client = ask<DraftClient>('fomsWizardDraftClient');
+   if (!client || typeof client.flush !== "function") {
+     return Promise.resolve(false);
+   }
+   return client.flush().then(
+-    function (ok) {
++    function (ok: unknown) {
+       return !!ok;
+     },
+     function () {
+diff --git a/frontend/order_new/send/sheet.ts b/frontend/order_new/send/sheet.ts
+index c08edbd22..1979284e6 100644
+--- a/frontend/order_new/send/sheet.ts
++++ b/frontend/order_new/send/sheet.ts
+@@ -1,5 +1,5 @@
+ /** 보내기 전에 미리 보는 창을 채운다. */
+-import { draftKey, errorCode, flushDraft, readBody, state } from './server';
++import { draftKey, errorCode, flushDraft, readBody, state, type Answer, type ReplyData } from './server';
+ import { ENDPOINTS, reasonLabel, renderTrace } from './trace';
+ 
+ /**
+@@ -8,7 +8,7 @@ import { ENDPOINTS, reasonLabel, renderTrace } from './trace';
+  * @param {boolean} [isError] 오류 색 적용 여부.
+  * @returns {void}
+  */
+-export function setStatus(text, isError) {
++export function setStatus(text: string, isError?: boolean): void {
+   const el = document.getElementById("foms-wizard-send-status");
+   if (!el) {
+     return;
+@@ -22,7 +22,7 @@ export function setStatus(text, isError) {
+  * @param {boolean} open 열림 여부.
+  * @returns {void}
+  */
+-export function toggleSheet(open) {
++export function toggleSheet(open: boolean): void {
+   const sheet = document.getElementById("foms-wizard-send-sheet");
+   if (!sheet) {
+     return;
+@@ -40,12 +40,12 @@ export function toggleSheet(open) {
+  * @param {boolean} locked 잠금 여부.
+  * @returns {void}
+  */
+-export function lockButtons(locked) {
++export function lockButtons(locked: boolean): void {
+   state.busy = !!locked;
+-  document.querySelectorAll("[data-wizard-send]").forEach(function (btn) {
++  document.querySelectorAll<HTMLButtonElement>("[data-wizard-send]").forEach(function (btn) {
+     btn.disabled = !!locked;
+   });
+-  const confirmBtn = document.getElementById("foms-wizard-send-confirm");
++  const confirmBtn = document.querySelector<HTMLButtonElement>("#foms-wizard-send-confirm");
+   if (confirmBtn) {
+     confirmBtn.disabled = !!locked || !state.sendable;
+   }
+@@ -54,8 +54,8 @@ export function lockButtons(locked) {
+ /**
+  * 발송은 끝났는데 등록이 남았다는 것을 화면과 wizard.js 에 알린다.
+  *
+- * 초안 발송 버튼은 설계상 주문을 만들지 않는다(설계 D1). 그래서 "발송 완료" 만 보고
+- * 나가면 입력한 내용이 초안으로만 남고 주문은 존재하지 않는다 — 실제로 그렇게 유실됐다.
++ * 초안 발송 버튼은 주문을 만들지 않는다. 그래서 "발송 완료" 만 보고 나가면
++ * 입력한 내용이 초안으로만 남고 주문은 생기지 않는다.
+  * @returns {void}
+  */
+ export function markPendingSubmit() {
+@@ -69,14 +69,13 @@ export function markPendingSubmit() {
+ /**
+  * "등록하고 실측 PUSH" 가 도는 동안 4단계 [주문 등록] 을 잠근다.
+  *
+- * 잠그지 않으면 등록 → PUSH → 화면 이동(1.2초) 사이에 [주문 등록] 이 그대로 눌려
+- * 같은 주문이 하나 더 생겼다(2026-10-20~22 운영 4쌍). 알림톡을 먼저 보냈으면
+- * 그 단추가 "등록하세요" 강조까지 달고 있어 더 눌리기 쉬웠다.
++ * 잠그지 않으면 등록, PUSH, 화면 이동(1.2초) 사이에 [주문 등록] 이 그대로 눌려 같은 주문이 하나 더
++ * 생긴다. 알림톡을 먼저 보냈으면 그 단추가 "등록하세요" 강조까지 달고 있어 더 눌리기 쉽다.
+  * @param {boolean} locked 잠금 여부.
+  * @returns {void}
+  */
+-export function lockSubmitButton(locked) {
+-  const next = document.getElementById("foms-wizard-next");
++export function lockSubmitButton(locked: boolean): void {
++  const next = document.querySelector<HTMLButtonElement>("#foms-wizard-next");
+   if (!next) {
+     return;
+   }
+@@ -89,42 +88,36 @@ export function lockSubmitButton(locked) {
+ }
+ 
+ /**
+- * 미리보기 응답으로 시트를 채운다.
++ * 보낼 수 없는 까닭. 보낼 수 있으면 빈 문자열이다.
+  * @param {string} kind "alimtalk" | "channel".
+  * @param {Object} data 미리보기 `data` 객체.
+- * @returns {void}
++ * @returns {string} 화면 글.
+  */
+-function fillSheet(kind, data) {
+-  const title = document.getElementById("foms-wizard-send-sheet-title");
+-  const preview = document.getElementById("foms-wizard-send-sheet-preview");
+-  const notice = document.getElementById("foms-wizard-send-sheet-notice");
+-  const meta = document.getElementById("foms-wizard-send-sheet-meta");
+-  const noteWrap = document.getElementById("foms-wizard-send-sheet-note-wrap");
+-  const noteInput = document.getElementById("foms-wizard-send-sheet-note");
+-
+-  if (title) {
+-    title.textContent = ENDPOINTS[kind].title + " 발송 확인";
++function blockedReason(kind: string, data: ReplyData): string {
++  if (data.configured === false) {
++    return "서버 미설정 — 관리자에게 발송 설정을 요청해주세요.";
+   }
+-  if (preview) {
+-    preview.textContent = data.text || "";
++  if (kind === "alimtalk" && data.eligible === false) {
++    return "발송 불가 — " + reasonLabel(data.ineligible_reason);
+   }
+-
+-  let blocked = "";
+-  if (data.configured === false) {
+-    blocked = "서버 미설정 — 관리자에게 발송 설정을 요청해주세요.";
+-  } else if (kind === "alimtalk" && data.eligible === false) {
+-    blocked = "발송 불가 — " + reasonLabel(data.ineligible_reason);
+-  } else if (!data.text) {
+-    blocked = "발송 불가 — 보낼 본문이 비어 있습니다.";
++  if (!data.text) {
++    return "발송 불가 — 보낼 본문이 비어 있습니다.";
+   }
++  return "";
++}
+ 
+-  const last = data.last || null;
+-  renderTrace(kind, last);
+-  state.resend = !!(last && (last.sent_at || last.error));
+-
+-  const metaParts = [];
++/**
++ * 첨부 수와 다시 보내기 안내를 적는다.
++ * @param {string} kind "alimtalk" | "channel".
++ * @param {Object} data 미리보기 `data` 객체.
++ * @param {string} blocked 보낼 수 없는 까닭.
++ * @returns {void}
++ */
++function fillMeta(kind: string, data: ReplyData, blocked: string): void {
++  const meta = document.getElementById("foms-wizard-send-sheet-meta");
++  const metaParts: string[] = [];
+   if (kind === "channel") {
+-    metaParts.push("첨부 " + (parseInt(data.files_count, 10) || 0) + "건");
++    metaParts.push("첨부 " + (parseInt(data.files_count as string, 10) || 0) + "건");
+     metaParts.push("확인하면 주문을 먼저 등록하고 보냅니다");
+   }
+   if (!blocked && state.resend) {
+@@ -134,6 +127,18 @@ function fillSheet(kind, data) {
+     meta.textContent = metaParts.join(" · ");
+     meta.hidden = metaParts.length === 0;
+   }
++}
++
++/**
++ * 못 보내는 안내와 변경 사유 칸을 맞춘다.
++ * @param {string} kind "alimtalk" | "channel".
++ * @param {string} blocked 보낼 수 없는 까닭.
++ * @returns {void}
++ */
++function fillNotice(kind: string, blocked: string): void {
++  const notice = document.getElementById("foms-wizard-send-sheet-notice");
++  const noteWrap = document.getElementById("foms-wizard-send-sheet-note-wrap");
++  const noteInput = document.querySelector<HTMLInputElement>("#foms-wizard-send-sheet-note");
+   if (notice) {
+     notice.textContent = blocked;
+     notice.hidden = !blocked;
+@@ -144,39 +149,104 @@ function fillSheet(kind, data) {
+   if (noteInput && noteWrap && noteWrap.hidden) {
+     noteInput.value = "";
+   }
++}
+ 
+-  state.sendable = !blocked;
+-  showRegisterOnly(kind === "channel" && !!blocked);
+-  const confirmBtn = document.getElementById("foms-wizard-send-confirm");
++/**
++ * 확인 단추의 글과 잠금을 맞춘다.
++ * @param {string} kind "alimtalk" | "channel".
++ * @returns {void}
++ */
++function fillConfirm(kind: string): void {
++  const confirmBtn = document.querySelector<HTMLButtonElement>("#foms-wizard-send-confirm");
+   if (confirmBtn) {
+     confirmBtn.disabled = !state.sendable;
+     confirmBtn.textContent = kind === "channel" ? "등록하고 보내기" : "발송";
+   }
+ }
+ 
++/**
++ * 미리보기 응답으로 시트를 채운다.
++ * @param {string} kind "alimtalk" | "channel".
++ * @param {Object} data 미리보기 `data` 객체.
++ * @returns {void}
++ */
++function fillSheet(kind: string, data: ReplyData): void {
++  const title = document.getElementById("foms-wizard-send-sheet-title");
++  const preview = document.getElementById("foms-wizard-send-sheet-preview");
++  if (title) {
++    // openPreview 가 아는 종류만 넘긴다.
++    title.textContent = ENDPOINTS[kind]!.title + " 발송 확인";
++  }
++  if (preview) {
++    preview.textContent = data.text || "";
++  }
++
++  const blocked = blockedReason(kind, data);
++  const last = data.last || null;
++  renderTrace(kind, last);
++  state.resend = !!(last && (last.sent_at || last.error));
++  fillMeta(kind, data, blocked);
++  fillNotice(kind, blocked);
++  state.sendable = !blocked;
++  showRegisterOnly(kind === "channel" && !!blocked);
++  fillConfirm(kind);
++}
++
+ /**
+  * "PUSH 없이 주문만 등록" 비상 버튼을 보이거나 숨긴다(영역·시트 두 곳).
+  *
+- * 실측 PUSH 를 못 보낼 때(채널톡 미설정·본문 없음·미리보기 실패)만 연다. 채널톡 PUSH 는 백업이고
+- * 정본은 ERP 주문이라 PUSH 가 막혀도 등록은 할 수 있어야 한다(2026-10-27 사용자).
++ * 실측 PUSH 를 못 보낼 때(채널톡 미설정·본문 없음·미리보기 실패)만 연다. 채널톡 PUSH 는 덧붙는
++ * 알림이고 주문 기록은 ERP 에 남는 것이라, PUSH 가 막혀도 등록은 할 수 있어야 한다.
+  * @param {boolean} show 보일지.
+  * @returns {void}
+  */
+-function showRegisterOnly(show) {
+-  document.querySelectorAll("[data-wizard-register-only]").forEach(function (btn) {
++function showRegisterOnly(show: boolean): void {
++  document.querySelectorAll<HTMLElement>("[data-wizard-register-only]").forEach(function (btn) {
+     btn.hidden = !show;
+   });
+ }
+ 
+ /**
+- * 버튼 진입점 — flush → 미리보기 → 시트.
++ * 미리보기를 못 했다고 알리고, 실측 PUSH 면 비상 등록 버튼을 연다.
++ * @param {string} kind "alimtalk" | "channel".
++ * @param {string} text 화면 글.
++ * @returns {void}
++ */
++function failPreview(kind: string, text: string): void {
++  setStatus(text, true);
++  showRegisterOnly(kind === "channel");
++}
++
++/**
++ * 미리보기 답을 받아 시트를 연다.
+  * @param {string} kind "alimtalk" | "channel".
++ * @param {Object|null} result 미리보기 답. 임시 저장에 실패했으면 null.
++ * @returns {void}
++ */
++function showPreview(kind: string, result: Answer | null): void {
++  if (!result) {
++    return;
++  }
++  const body = result.body;
++  if (!body || body.success !== true || !body.data) {
++    failPreview(kind, "미리보기 실패 · " + reasonLabel(errorCode(result.status, body)));
++    return;
++  }
++  setStatus("");
++  state.kind = kind;
++  fillSheet(kind, body.data);
++  toggleSheet(true);
++}
++
++/**
++ * 버튼 진입점 — flush → 미리보기 → 시트.
++ * @param {string|null} kind "alimtalk" | "channel".
+  * @returns {Promise<void>}
+  */
+-export function openPreview(kind) {
+-  const conf = ENDPOINTS[kind];
++export function openPreview(kind: string | null): Promise<void> {
++  const conf = kind ? ENDPOINTS[kind] : undefined;
+   const key = draftKey();
+-  if (!conf || !key) {
++  if (!kind || !conf || !key) {
+     setStatus(reasonLabel("draft_not_found"), true);
+     return Promise.resolve();
+   }
+@@ -185,8 +255,7 @@ export function openPreview(kind) {
+   return flushDraft()
+     .then(function (ok) {
+       if (!ok) {
+-        setStatus(reasonLabel("draft_flush_failed"), true);
+-        showRegisterOnly(kind === "channel");
++        failPreview(kind, reasonLabel("draft_flush_failed"));
+         return null;
+       }
+       setStatus("미리보기 불러오는 중…");
+@@ -195,23 +264,10 @@ export function openPreview(kind) {
+       }).then(readBody);
+     })
+     .then(function (result) {
+-      if (!result) {
+-        return;
+-      }
+-      const body = result.body;
+-      if (!body || body.success !== true || !body.data) {
+-        setStatus("미리보기 실패 · " + reasonLabel(errorCode(result.status, body)), true);
+-        showRegisterOnly(kind === "channel");
+-        return;
+-      }
+-      setStatus("");
+-      state.kind = kind;
+-      fillSheet(kind, body.data);
+-      toggleSheet(true);
++      showPreview(kind, result);
+     })
+     .catch(function () {
+-      setStatus("미리보기 실패 · " + reasonLabel("network"), true);
+-      showRegisterOnly(kind === "channel");
++      failPreview(kind, "미리보기 실패 · " + reasonLabel("network"));
+     })
+     .then(function () {
+       lockButtons(false);
+diff --git a/frontend/order_new/send/trace.ts b/frontend/order_new/send/trace.ts
+index 51b2f0cb6..db2117f18 100644
+--- a/frontend/order_new/send/trace.ts
++++ b/frontend/order_new/send/trace.ts
+@@ -1,6 +1,18 @@
+ /** 손님에게 보낸 기록과 못 보낸 까닭 글. */
+ 
+-export const ENDPOINTS = {
++export interface Endpoint {
++  preview: string;
++  send: string;
++  title: string;
++}
++
++/** 마지막으로 보낸 기록. */
++export interface LastSend {
++  sent_at?: string;
++  error?: string;
++}
++
++export const ENDPOINTS: Record<'alimtalk' | 'channel', Endpoint> & Partial<Record<string, Endpoint>> = {
+   alimtalk: {
+     preview: "/api/erp/order-draft/alimtalk/preview",
+     send: "/api/erp/order-draft/alimtalk/send",
+@@ -8,17 +20,16 @@ export const ENDPOINTS = {
+   },
+   channel: {
+     preview: "/api/erp/order-draft/channel-push/preview",
+-    // 실측 PUSH 는 "등록하고 PUSH" 다 — 주문을 먼저 등록하고, 등록된 주문 기준으로 보낸다.
+-    // 초안 PUSH 만 하고 등록을 놓쳐 "채널톡엔 왔는데 ERP 에 주문이 없는" 일이 되풀이됐다
+-    // (2026-10-20 박미영 건, 설계서 docs/plans/2026-10-20-wizard-push-register-safety-spec.md).
++    // 실측 PUSH 는 주문을 먼저 등록하고, 등록된 주문을 기준으로 보낸다.
++    // 초안으로 보내기만 하고 등록을 놓치면 채널톡에는 왔는데 주문이 없게 된다.
+     send: "/api/channel/push-manual",
+     title: "등록하고 실측 PUSH",
+   },
+ };
+ 
+-// 서버 사유 코드 → 사용자 문구. PC 표면(static/js/orders/erp-alimtalk-send.js)의
+-// REASON_LABELS 와 미러 관계이며, 초안 전용 코드만 뒤에 덧붙였다.
+-const REASON_LABELS = {
++// 서버가 준 까닭 코드를 화면 글로 바꾼다. PC 화면의 알림톡 창(static/js/orders/erp-alimtalk-send.js)과
++// 같은 글을 쓰고, 초안에만 있는 코드는 뒤에 덧붙였다.
++const REASON_LABELS: Partial<Record<string, string>> = {
+   order_not_found: "주문을 찾을 수 없습니다",
+   not_configured: "알림톡 서버 설정이 없습니다",
+   not_eligible: "실측 일정이 확정되지 않았습니다",
+@@ -38,24 +49,24 @@ const REASON_LABELS = {
+   push_in_progress: "이미 전송 처리 중입니다. 잠시 후 다시 시도해주세요",
+ };
+ 
+-const TRACE_PREFIX = { alimtalk: "알림톡", channel: "실측 PUSH" };
++const TRACE_PREFIX: Partial<Record<string, string>> = { alimtalk: "알림톡", channel: "실측 PUSH" };
+ 
+ /**
+  * 사유 코드를 사용자 문구로 바꾼다.
+  * @param {string} code 서버 사유 코드.
+  * @returns {string} 사용자에게 보여줄 한 줄.
+  */
+-export function reasonLabel(code) {
+-  return REASON_LABELS[code] || String(code || "알 수 없는 오류");
++export function reasonLabel(code: string | null | undefined): string {
++  return REASON_LABELS[code as string] || String(code || "알 수 없는 오류");
+ }
+ 
+ /**
+- * ISO 타임스탬프를 한국 시각 `2026-09-02 14:30` 모양으로 바꾼다.
++ * ISO 타임스탬프를 한국 시각 `YYYY-MM-DD HH:mm` 모양으로 바꾼다.
+  * 서버(JSONB)는 시간대 없는 UTC 를 저장하므로 오프셋이 없으면 UTC(`Z`)로 읽는다.
+  * @param {string} value ISO 문자열.
+  * @returns {string} 표시용 문자열.
+  */
+-function formatStamp(value) {
++function formatStamp(value: string | null | undefined): string {
+   const raw = String(value || "").trim();
+   if (!raw) {
+     return "";
+@@ -68,7 +79,7 @@ function formatStamp(value) {
+   if (isNaN(date.getTime())) {
+     return raw.replace("T", " ").slice(0, 16);
+   }
+-  const parts = {};
++  const parts: Partial<Record<string, string>> = {};
+   new Intl.DateTimeFormat("en-CA", {
+     timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit",
+     hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+@@ -84,8 +95,8 @@ function formatStamp(value) {
+  * @param {Object|null} last 발송 이력({sent_at, error}).
+  * @returns {void}
+  */
+-export function renderTrace(kind, last) {
+-  const el = document.querySelector('[data-wizard-send-trace="' + kind + '"]');
++export function renderTrace(kind: string, last: LastSend | null | undefined): void {
++  const el = document.querySelector<HTMLElement>('[data-wizard-send-trace="' + kind + '"]');
+   if (!el) {
+     return;
+   }
