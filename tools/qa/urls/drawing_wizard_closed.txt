@@ -1,0 +1,6 @@
+# 인라인 고치기 · 태블릿 도면 창을 끈 쪽의 도면 마법사. 자료와 시각은 drawing_wizard_api.txt 와 같다.
+@drawing /erp/drawing-workbench/32/wizard
+@drawing /erp/drawing-workbench/34/wizard
+@drawing /api/orders/32/drawing-wizard
+@drawing POST /api/orders/33/drawing-wizard/transfer-pending {"note": "두 장이에요"}
+@drawing /api/orders/33/drawing-wizard/pending

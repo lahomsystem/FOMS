@@ -1,5 +1,7 @@
 /** 고객에게 보내기 · 고객 확인 창들이 함께 쓰는 작은 도구. */
 
+import { reasonText } from '../../shell/api';
+
 type Maybe<T> = T | null | undefined;
 
 /** 답을 받지 못했으면 `thrown` 이 참이고, 답이 JSON 이 아니면 `data` 가 null 이다. */
@@ -93,7 +95,7 @@ export async function postJson<T extends object>(url: string, body: object): Pro
 
 /** 서버가 적은 까닭. 적힌 것이 없으면 상태 번호나 끊겼다는 글이다. */
 export function reasonOf({ data, status, thrown }: Answer<Refusal>): string {
-  return String(data?.message || data?.error || (thrown ? '네트워크 오류' : `HTTP ${status}`));
+  return reasonText(data?.message) || reasonText(data?.error) || (thrown ? '네트워크 오류' : `HTTP ${status}`);
 }
 
 /**

@@ -4,6 +4,8 @@
  * '바뀐 도면' 줄과 경고 글은 서버가 전달할 때와 같은 셈으로 만든다. 여기서는 받은 글을 그리기만 한다.
  */
 
+import { reasonText } from '../../shell/api';
+
 export const NOTE_MSG = '공장에 남길 메모를 적어 주세요.';
 export const PICK_MSG = '바꿀 도면을 골라 주세요.';
 export const HOTFIX_TEXT = '생산·시공 단계라 영업 확인 없이 바로 최종 도면이 되고 생산팀에 알림이 갑니다. 전달 취소로 되돌릴 수 없습니다.';
@@ -214,7 +216,7 @@ export async function post(url: string, body: PostBody, host?: Element | null): 
   let sending = body;
   let answer = await postJson(url, sending);
   for (let asks = 0; asks < MOST_ASKS && isAsking(answer); asks += 1) {
-    const warnings = answer.data?.warnings || [{ text: answer.error || answer.message }];
+    const warnings = answer.data?.warnings || [{ text: reasonText(answer.error) || reasonText(answer.message) }];
     if (!await ask(warnings, HOTFIX_TEXT, host)) return { success: false, cancelled: true, message: '' };
     sending = withAck(sending, warnings);
     answer = await postJson(url, sending);

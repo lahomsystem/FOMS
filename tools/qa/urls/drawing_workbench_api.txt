@@ -9,10 +9,10 @@
 @sales /erp/drawing-workbench
 @production /erp/drawing-workbench
 @viewer /erp/drawing-workbench
-@installer /erp/drawing-workbench
+@installer /erp/drawing-workbench => 302
 @cs_manager /erp/drawing-workbench
 @foreman /erp/drawing-workbench
-@partner /erp/drawing-workbench
+@partner /erp/drawing-workbench => 302
 @freelancer /erp/drawing-workbench
 
 # 목록: 판 대신 목록으로
@@ -27,6 +27,8 @@
 /erp/drawing-workbench?list=1&status=TRANSFERRED
 /erp/drawing-workbench?list=1&status=CONFIRMED
 /erp/drawing-workbench?list=1&status=HANDOVER_WAIT
+/erp/drawing-workbench?list=1&status=PRODUCTION
+@drawing /erp/drawing-workbench?status=PRODUCTION
 /erp/drawing-workbench?list=1&status=returned
 /erp/drawing-workbench?list=1&status=NONE
 @drawing /erp/drawing-workbench?status=RETURNED
@@ -89,8 +91,8 @@
 /erp/api/drawing-workbench/as-search?q=%EC%97%86%EB%8A%94%EB%A7%90
 @drawing /erp/api/drawing-workbench/as-search?q=CLAUDE
 @sales /erp/api/drawing-workbench/as-search?q=CLAUDE
-@partner /erp/api/drawing-workbench/as-search?q=CLAUDE
-@freelancer /erp/api/drawing-workbench/as-search?q=CLAUDE
+@partner /erp/api/drawing-workbench/as-search?q=CLAUDE => 403
+@freelancer /erp/api/drawing-workbench/as-search?q=CLAUDE => 403
 
 # 태블릿 도면 창
 @drawing /erp/drawing-workbench/tablet-sheet/10
@@ -103,5 +105,5 @@
 @drawing /erp/drawing-workbench/tablet-sheet/39
 @drawing /erp/drawing-workbench/tablet-sheet/9999
 @sales /erp/drawing-workbench/tablet-sheet/14
-@partner /erp/drawing-workbench/tablet-sheet/14
+@partner /erp/drawing-workbench/tablet-sheet/14 => 302
 @freelancer /erp/drawing-workbench/tablet-sheet/13

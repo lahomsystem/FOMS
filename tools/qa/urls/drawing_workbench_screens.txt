@@ -8,3 +8,4 @@
 @sales /erp/drawing-workbench
 @production /erp/drawing-workbench
 /erp/drawing-workbench
+@drawing /erp/drawing-workbench?status=PRODUCTION

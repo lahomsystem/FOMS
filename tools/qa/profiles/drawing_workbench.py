@@ -8,7 +8,7 @@ from tools.qa.area_profiles import FIRST, ApiRun, AreaProfile, Get, ScreenRun, S
 from tools.qa.page_steps import go
 
 BENCH = "/erp/drawing-workbench"
-OFF = ("FOMS_DRAWING_TABLET_PC=0", "FOMS_DRAWING_REQUEST_DRAWER=0")
+OFF = ("FOMS_DRAWING_TABLET_PC=0", "FOMS_DRAWING_REQUEST_DRAWER=0", "FOMS_DRAWING_BOARD_B4_ENABLED=0")
 LIST, ASKED, CLOSED = go(f"{BENCH}?list=1"), go(f"{BENCH}?list=1&status=RETURNED"), go(f"{BENCH}?list=1&include_confirmed=1")
 SOON, FOCUS = go(f"{BENCH}?list=1&sort=schedule"), go(f"{BENCH}?focus_order=16")
 SHOTS = (FIRST, Shot("list", "목록으로 본 작업실", (LIST,)), Shot("asked", "수정 요청만 거른 목록", (ASKED,)),

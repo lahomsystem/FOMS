@@ -1,0 +1,88 @@
+# 도면 한 주문의 상세 화면과 도면 한 장 주소. tools/qa/fixtures/drawing.py 자료와 함께 쓴다. 비교 시각은 2026-12-16T14:00:00+09:00 이다.
+
+# 상세 화면: 상태마다
+@drawing /erp/drawing-workbench/1
+@drawing /erp/drawing-workbench/2
+@drawing /erp/drawing-workbench/3
+@drawing /erp/drawing-workbench/4
+@drawing /erp/drawing-workbench/5
+@drawing /erp/drawing-workbench/6
+@drawing /erp/drawing-workbench/7
+@drawing /erp/drawing-workbench/8
+@drawing /erp/drawing-workbench/9
+@drawing /erp/drawing-workbench/10
+@drawing /erp/drawing-workbench/11
+@drawing /erp/drawing-workbench/12
+@drawing /erp/drawing-workbench/13
+@drawing /erp/drawing-workbench/14
+@drawing /erp/drawing-workbench/15
+@drawing /erp/drawing-workbench/16
+@drawing /erp/drawing-workbench/17
+@drawing /erp/drawing-workbench/18
+@drawing /erp/drawing-workbench/19
+@drawing /erp/drawing-workbench/20
+@drawing /erp/drawing-workbench/21
+@drawing /erp/drawing-workbench/22
+@drawing /erp/drawing-workbench/23
+@drawing /erp/drawing-workbench/24
+@drawing /erp/drawing-workbench/25
+@drawing /erp/drawing-workbench/26
+@drawing /erp/drawing-workbench/27
+@drawing /erp/drawing-workbench/28
+@drawing /erp/drawing-workbench/29
+@drawing /erp/drawing-workbench/30
+@drawing /erp/drawing-workbench/31
+@drawing /erp/drawing-workbench/32
+@drawing /erp/drawing-workbench/33
+@drawing /erp/drawing-workbench/34
+@drawing /erp/drawing-workbench/35
+@drawing /erp/drawing-workbench/36
+@drawing /erp/drawing-workbench/37
+@drawing /erp/drawing-workbench/38
+@drawing /erp/drawing-workbench/39
+@drawing /erp/drawing-workbench/40
+@drawing /erp/drawing-workbench/41
+@drawing /erp/drawing-workbench/42
+@drawing /erp/drawing-workbench/43
+@drawing /erp/drawing-workbench/44
+@drawing /erp/drawing-workbench/9999
+
+# 상세 화면: 사람마다
+/erp/drawing-workbench/16
+@sales /erp/drawing-workbench/16
+@drawing_other /erp/drawing-workbench/16
+@production /erp/drawing-workbench/21
+@viewer /erp/drawing-workbench/16
+@installer /erp/drawing-workbench/21
+@cs_manager /erp/drawing-workbench/16
+@foreman /erp/drawing-workbench/23
+@partner /erp/drawing-workbench/16
+@freelancer /erp/drawing-workbench/13
+
+# 상세 화면: 탭 · 도면 고르기 · 짚어 보기
+@drawing /erp/drawing-workbench/16?tab=requests
+@drawing /erp/drawing-workbench/16?tab=timeline
+@drawing /erp/drawing-workbench/16?tab=info
+@drawing /erp/drawing-workbench/16?tab=none
+@drawing /erp/drawing-workbench/21?drawing_key=orders/21/drawing/plan-2.png
+@drawing /erp/drawing-workbench/21?drawing_key=none
+@drawing /erp/drawing-workbench/16?event_id=1&target_no=1
+@drawing /erp/drawing-workbench/24?tab=requests&fix=fr_000000000000
+@drawing /erp/drawing-workbench/24?fix=none
+
+# 도면 한 장: 읽기 · 올릴 자리 받기 · 다 올렸다고 알림 · 지우기
+@drawing /api/orders/10/blueprint
+@drawing /api/orders/9999/blueprint => 404
+@partner /api/orders/10/blueprint
+@drawing POST /api/orders/10/blueprint {} => 400
+@drawing POST /api/orders/10/blueprint {"filename": "a.png"} => 400
+@drawing POST /api/orders/9999/blueprint {"filename": "a.png", "size": 100} => 404
+@drawing POST /api/orders/10/blueprint {"filename": "a.exe", "size": 100} => 400
+@viewer POST /api/orders/10/blueprint {"filename": "a.png", "size": 100} => 403
+@drawing POST /api/orders/10/blueprint/complete {} => 400
+@drawing POST /api/orders/10/blueprint/complete {"ticket_id": 1} => 400
+@drawing POST /api/orders/10/blueprint/complete {"ticket_id": 9999, "key": "a"} => 400
+@viewer POST /api/orders/10/blueprint/complete {"ticket_id": 1, "key": "a"} => 403
+@drawing DELETE /api/orders/10/blueprint
+@drawing DELETE /api/orders/9999/blueprint => 404
+@viewer DELETE /api/orders/10/blueprint => 403

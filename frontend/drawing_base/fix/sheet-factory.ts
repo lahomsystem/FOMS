@@ -3,6 +3,7 @@
  *
  * 누가 언제 옮길 수 있는지는 서버가 정한다. 여기서는 묻고, 보내고, 서버가 준 까닭을 그대로 보여 준다.
  */
+import { reasonText } from '../../shell/api';
 import { sendJson } from '../customer/dom';
 
 type Act = () => void;
@@ -83,7 +84,7 @@ export async function post(orderId: string | number, items: Item[], isConfirmed?
     const { data } = await sendJson<{ data?: Details; error?: string }>(url, body);
     const details = data?.data || {};
     if (data?.success) return { ok: true, data: details };
-    return { ok: false, code: details.code || 'SAVE_FAILED', message: data?.error || FAIL, data: details };
+    return { ok: false, code: details.code || 'SAVE_FAILED', message: reasonText(data?.error) || FAIL, data: details };
   } catch (error) {
     console.warn('[sheet-factory] post', error);
     return { ok: false, code: 'NETWORK', message: FAIL, data: {} };

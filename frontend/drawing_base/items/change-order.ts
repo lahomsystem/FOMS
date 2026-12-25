@@ -1,4 +1,5 @@
 /** 제품을 취소하거나 도면을 뺄 때 주문을 고쳐 달라고 부탁하는 일. */
+import { reasonText } from '../../shell/api';
 import { newKey, sendJson } from '../customer/dom';
 
 declare global {
@@ -19,7 +20,7 @@ export async function changeOrder(url: string, body: object, version: string, ke
   if (version) headers['If-Match'] = version;
   try {
     const { data, status } = await sendJson(url, body, headers);
-    return data?.success ? '' : String(data?.error || `HTTP ${status}`);
+    return data?.success ? '' : reasonText(data?.error) || `HTTP ${status}`;
   } catch (error) {
     return error instanceof Error && error.message ? error.message : '네트워크 오류';
   }

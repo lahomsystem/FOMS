@@ -1,4 +1,5 @@
 /** 고객에게 보내며 적은 번호를 주문의 고객 번호로도 저장한다. */
+import { reasonText } from '../../shell/api';
 import { type Refusal, attr } from './dom';
 import { hyphenPhone, label, normalizePhone } from './send-words';
 
@@ -16,7 +17,7 @@ declare global {
 function refusedText(data: Refusal | null, status: number): string {
   if (data?.error === 'CONFLICT') return '주문이 다른 곳에서 먼저 바뀌었어요 — 주문 화면에서 고쳐 주세요';
   if (data?.error === 'INLINE_DISABLED') return '주문 번호 저장은 주문 화면에서 해 주세요';
-  return String(data?.message || data?.error || `HTTP ${status}`);
+  return reasonText(data?.message) || reasonText(data?.error) || `HTTP ${status}`;
 }
 
 /** 그새 주문이 바뀌었으면 서버가 거절하도록 창을 그린 때의 시각을 함께 보낸다. */

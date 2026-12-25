@@ -4,6 +4,7 @@
  * 누를 때마다 새 링크가 생기므로 답이 올 때까지 단추를 잠근다. 보내기 전에 막힌 것이 분명하면 방금 만든 링크를 거둔다.
  * 나갔는지 알 수 없으면 링크를 거두지 않고 단추도 잠근 채 둔다. 고객에게 두 번 가지 않게 하려는 것이다.
  */
+import { reasonText } from '../../shell/api';
 import { offer } from '../../shell/hub';
 import { type Refusal, attr, openerOf, postJson, q, show, startOnce, targetOf } from './dom';
 import { savePhone } from './save-phone';
@@ -67,7 +68,7 @@ async function createShare(root: Element, kind: Kind): Promise<Share | null> {
   const { data, thrown } = await postJson<{ data?: Share }>(`/api/share/create/${encodeURIComponent(attr(root, 'data-order-id'))}`, { kind });
   if (thrown) unsure(root, '링크를 만들었는지 확실하지 않아요 — 닫으면 새로고침해 상태 줄을 확인해요');
   else if (data?.success && data.data) return data.data;
-  else failed(root, `링크를 만들지 못했어요 — ${label(data?.error || 'network')}`);
+  else failed(root, `링크를 만들지 못했어요 — ${label(reasonText(data?.error) || 'network')}`);
   return null;
 }
 
@@ -94,10 +95,10 @@ async function explain(root: Element, channel: Channel, shareId: Share['share_id
   const inner = answer.data?.error;
   if (PRE_SEND_FAIL.includes(status)) {
     await revokeShare(shareId);
-    failed(root, `${CHANNEL_LABELS[channel]}을 보내지 못했어요 — ${label(answer.error || inner)}`);
+    failed(root, `${CHANNEL_LABELS[channel]}을 보내지 못했어요 — ${label(reasonText(answer.error) || reasonText(inner))}`);
     return;
   }
-  const code = String(inner || answer.error || '');
+  const code = reasonText(inner) || reasonText(answer.error);
   if (status !== 200 || ['', 'network', 'unknown'].includes(code)) {
     unsure(root, UNSURE);
     return;

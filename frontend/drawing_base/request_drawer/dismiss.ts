@@ -1,4 +1,5 @@
 /** 줄을 치우는 [확인] 단추. 누른 사람의 서랍에서만 빠진다. */
+import { reasonText } from '../../shell/api';
 import { targetOf } from '../customer/dom';
 import type { Item } from './item';
 import type { requestDrawer } from './drawer';
@@ -20,12 +21,12 @@ async function confirm(button: HTMLButtonElement, url: string, item: Item, drawe
   const response = await send(url, item);
   const answer = await response.json() as { success?: boolean; error?: string } | null;
   if (response.status === 409 && answer?.error) {
-    window.alert(answer.error);
+    window.alert(reasonText(answer.error));
     await drawer.reload('dismiss');
     button.disabled = false;
     return;
   }
-  if (!answer?.success) throw new Error(answer?.error || '');
+  if (!answer?.success) throw new Error(reasonText(answer?.error));
   await drawer.reload('dismiss');
 }
 

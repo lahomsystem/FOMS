@@ -1,0 +1,119 @@
+# 도면 마법사의 주소(화면 · 저장 · 그림 올리기 · 임시본 · 보내기 · 지난 판 · 문구 양식 · 자재 규칙 · 그림 종류 기억).
+# tools/qa/fixtures/drawing.py 자료와 함께 쓴다. 비교 시각은 2026-12-16T14:00:00+09:00 이다. 위에서 아래로 차례대로 돌려야 한다.
+# 주문: 10 도면 대기 · 21 확정 · 28 AS 도면 · 31 옛 틀 · 32 새 틀(장 둘) · 33 임시본 둘 · 34 보낸 뒤 임시본 하나 · 43 생산에 들어감.
+
+# 화면
+@drawing /erp/drawing-workbench/10/wizard
+@drawing /erp/drawing-workbench/31/wizard
+@drawing /erp/drawing-workbench/32/wizard
+@drawing /erp/drawing-workbench/33/wizard?ui=v2
+@drawing /erp/drawing-workbench/33/wizard?ui=v1
+@drawing /erp/drawing-workbench/34/wizard
+@drawing /erp/drawing-workbench/28/wizard
+@drawing /erp/drawing-workbench/43/wizard
+@drawing /erp/drawing-workbench/9999/wizard
+@sales /erp/drawing-workbench/32/wizard
+@viewer /erp/drawing-workbench/32/wizard
+@partner /erp/drawing-workbench/32/wizard
+/erp/drawing-workbench/32/wizard
+
+# 저장된 도면 읽기
+@drawing /api/orders/10/drawing-wizard
+@drawing /api/orders/31/drawing-wizard
+@drawing /api/orders/32/drawing-wizard
+@drawing /api/orders/32/drawing-wizard?item=1
+@drawing /api/orders/32/drawing-wizard?item=9
+@drawing /api/orders/32/drawing-wizard?item=abc
+@drawing /api/orders/34/drawing-wizard
+@drawing /api/orders/9999/drawing-wizard => 404
+@sales /api/orders/32/drawing-wizard
+@partner /api/orders/32/drawing-wizard
+
+# 저장: 거절
+@drawing PUT /api/orders/10/drawing-wizard {} => 400
+@drawing PUT /api/orders/10/drawing-wizard {"state": {"v": 1}} => 400
+@drawing PUT /api/orders/10/drawing-wizard {"state": {"v": 1, "sheets": [{"id": "a", "name": "한 장", "form": {}, "objects": [{"id": "x", "type": "none"}]}]}} => 400
+@drawing PUT /api/orders/9999/drawing-wizard {"state": {"v": 1, "sheets": [{"id": "a", "name": "한 장", "form": {}, "objects": []}]}} => 404
+@sales PUT /api/orders/10/drawing-wizard {"state": {"v": 1, "sheets": [{"id": "a", "name": "한 장", "form": {}, "objects": []}]}} => 403
+@partner PUT /api/orders/10/drawing-wizard {"state": {"v": 1, "sheets": [{"id": "a", "name": "한 장", "form": {}, "objects": []}]}} => 403
+
+# 저장: 처음 · 다른 사람이 먼저 저장함 · 사라진 도면 · 자동 저장 · 이어서 저장 · 생산에 들어간 주문
+@drawing PUT /api/orders/10/drawing-wizard {"state": {"v": 1, "sheets": [{"id": "a", "name": "한 장", "form": {"customer_name": "홍길동"}, "objects": [{"id": "x", "type": "text", "x": 10, "y": 20, "w": 100, "text": "글자", "size": 20, "color": "#000000", "bold": false, "align": "left"}]}]}, "auto": false}
+@drawing PUT /api/orders/10/drawing-wizard {"state": {"v": 1, "sheets": [{"id": "a", "name": "한 장", "form": {}, "objects": []}]}, "base_updated_at": "2026-12-01T00:00:00"} => 409
+@drawing PUT /api/orders/11/drawing-wizard {"state": {"v": 1, "sheets": [{"id": "a", "name": "한 장", "form": {}, "objects": []}]}, "base_updated_at": "2026-12-01T00:00:00"} => 409
+@drawing PUT /api/orders/11/drawing-wizard {"state": {"v": 1, "sheets": [{"id": "a", "name": "한 장", "form": {}, "objects": []}]}, "auto": true}
+@drawing PUT /api/orders/32/drawing-wizard {"state": {"v": 1, "sheets": [{"id": "s-new", "name": "고친 장", "form": {}, "objects": []}]}, "base_updated_at": "2026-12-14T00:10:00"}
+@drawing PUT /api/orders/43/drawing-wizard {"state": {"v": 1, "sheets": [{"id": "a", "name": "한 장", "form": {}, "objects": []}]}} => 409
+@drawing /api/orders/10/drawing-wizard
+@drawing /api/orders/32/drawing-wizard
+@drawing /erp/drawing-workbench/10/wizard
+
+# 그림 올리기 · 실측 사진 가져오기 · 그림 읽기
+@drawing POST /api/orders/10/drawing-wizard/asset form {} => 400
+@drawing POST /api/orders/10/drawing-wizard/asset form {"file": "@png"}
+@drawing POST /api/orders/10/drawing-wizard/asset form {"file": "@png", "trim": "0"}
+@sales POST /api/orders/10/drawing-wizard/asset form {"file": "@png"} => 403
+@drawing POST /api/orders/9999/drawing-wizard/asset form {"file": "@png"} => 404
+@drawing POST /api/orders/10/drawing-wizard/import-attachment {} => 400
+@drawing POST /api/orders/10/drawing-wizard/import-attachment {"key": "orders/11/a.png"} => 400
+@drawing /api/orders/32/drawing-wizard/asset-raw => 400
+@drawing /api/orders/32/drawing-wizard/asset-raw?key=orders/32/drawing_wizard/photo-1.png
+@drawing /api/orders/32/drawing-wizard/asset-raw?key=orders/33/drawing_wizard/photo-1.png => 400
+@drawing /api/orders/32/drawing-wizard/asset-raw?key=orders/32/drawing_wizard/../a.png => 400
+@drawing /api/orders/32/drawing-wizard/asset-raw?key=orders/32/drawing_wizard/none.png => 404
+@drawing /api/orders/9999/drawing-wizard/asset-raw?key=orders/9999/drawing_wizard/none.png => 404
+
+# 임시본: 읽기 · 장 그림 올리기 · 지우기 · 보내기
+@drawing /api/orders/33/drawing-wizard/pending
+@drawing /api/orders/34/drawing-wizard/pending
+@drawing /api/orders/10/drawing-wizard/pending
+@sales /api/orders/33/drawing-wizard/pending
+@drawing /api/orders/9999/drawing-wizard/pending => 404
+@drawing POST /api/orders/32/drawing-wizard/sheet-png form {} => 400
+@drawing POST /api/orders/32/drawing-wizard/sheet-png form {"file": "@png", "sheet_id": "s-new", "sheet_name": "고친 장", "sig": "v2:aaaaaa"}
+@sales POST /api/orders/32/drawing-wizard/sheet-png form {"file": "@png", "sheet_id": "s-new", "sheet_name": "고친 장", "sig": "v2:aaaaaa"} => 403
+@drawing /api/orders/32/drawing-wizard/pending
+@drawing DELETE /api/orders/33/drawing-wizard/pending/none => 404
+@sales DELETE /api/orders/33/drawing-wizard/pending/s-two => 403
+@drawing DELETE /api/orders/33/drawing-wizard/pending/s-two
+@drawing /api/orders/33/drawing-wizard/pending
+@drawing POST /api/orders/10/drawing-wizard/transfer-pending {} => 400
+@sales POST /api/orders/33/drawing-wizard/transfer-pending {} => 403
+@drawing POST /api/orders/9999/drawing-wizard/transfer-pending {} => 404
+@drawing POST /api/orders/33/drawing-wizard/transfer-pending {"note": "한 장이에요"}
+@drawing /api/orders/33/drawing-wizard/pending
+@drawing /erp/drawing-workbench/33
+
+# 지난 판
+@drawing /api/orders/34/drawing-wizard/versions
+@drawing /api/orders/33/drawing-wizard/versions
+@drawing /api/orders/10/drawing-wizard/versions
+@drawing /api/orders/9999/drawing-wizard/versions => 404
+@drawing /api/orders/34/drawing-wizard/version-content => 400
+@drawing /api/orders/34/drawing-wizard/version-content?key=orders/33/drawing_wizard/a.json => 400
+@drawing /api/orders/34/drawing-wizard/version-content?key=orders/34/../a.json => 400
+
+# 문구 양식 · 자재 규칙(판 번호가 없거나 낡으면 거절)
+@drawing /api/orders/drawing-wizard/presets
+@sales /api/orders/drawing-wizard/presets
+@drawing POST /api/orders/drawing-wizard/presets {"presets": [{"label": "손잡이", "text": "푸시"}]} => 428
+@drawing POST /api/orders/drawing-wizard/presets {"presets": "글자", "settings_version": 0} => 400
+@drawing POST /api/orders/drawing-wizard/presets {"presets": [{"label": "손잡이", "text": "푸시"}], "settings_version": 99} => 409
+@sales POST /api/orders/drawing-wizard/presets {"presets": [{"label": "손잡이", "text": "푸시"}], "settings_version": 0} => 403
+@drawing POST /api/orders/drawing-wizard/presets {"presets": [{"label": "손잡이", "text": "푸시"}], "settings_version": 0}
+@drawing /api/orders/drawing-wizard/presets
+@drawing /api/orders/drawing-wizard/bom-rules
+@drawing POST /api/orders/drawing-wizard/bom-rules {"rules": {"none": 1}, "settings_version": 0} => 400
+@drawing POST /api/orders/drawing-wizard/bom-rules {"rules": {}} => 428
+@drawing POST /api/orders/drawing-wizard/bom-rules {"rules": {}, "settings_version": 99} => 409
+@drawing POST /api/orders/drawing-wizard/bom-rules {"rules": {}, "settings_version": 0}
+@drawing /api/orders/drawing-wizard/bom-rules
+
+# 그림 종류 기억
+@drawing POST /api/orders/32/drawing-wizard/part-memory {} => 400
+@drawing POST /api/orders/32/drawing-wizard/part-memory {"items": [{"key": "orders/32/drawing_wizard/photo-1.png", "label": "사진", "src": "user"}]}
+@drawing POST /api/orders/9999/drawing-wizard/part-memory {"items": []} => 404
+@sales POST /api/orders/32/drawing-wizard/part-memory {"items": []} => 403
+@drawing POST /api/orders/32/drawing-wizard/part-memory/match {}
+@drawing POST /api/orders/32/drawing-wizard/part-memory/match {"mode": "follow", "items": []}
+@drawing POST /api/orders/32/drawing-wizard/part-memory/match {"mode": "spread", "key": "orders/32/drawing_wizard/photo-1.png", "label": "사진", "items": []}
