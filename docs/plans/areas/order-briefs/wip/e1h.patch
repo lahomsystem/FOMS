@@ -1,1 +1,2152 @@
 # base cf046ba6ae6bc414a2359d46a2d89458a090e926
+diff --git a/frontend/order_edit/page/erp-edit-embedded.css b/frontend/order_edit/page/erp-edit-embedded.css
+index 856271c2e..9e976868f 100644
+--- a/frontend/order_edit/page/erp-edit-embedded.css
++++ b/frontend/order_edit/page/erp-edit-embedded.css
+@@ -1,32 +1,31 @@
+-/* 태블릿 실측 견적서 iframe (?embedded=1) — 글로벌 크롬 은닉, PC 견적 pane 만.
+-   body.foms-edit-embedded 는 orders/layout.html 이 query 로 부여. */
++/* 태블릿 실측 화면이 견적서만 끼워 넣을 때(?embedded=1). 메뉴는 바깥 화면에 있으니 숨긴다. */
+ 
+ body.foms-edit-embedded .layout-global-nav,
+ body.foms-edit-embedded .foms-tablet-rail,
+ body.foms-edit-embedded .erp-mobile-shell-chrome,
+ body.foms-edit-embedded .erp-mobile-bottom-nav,
+ body.foms-edit-embedded .foms-shell-desktop-only {
+-  display: none !important;
++  display: none !important; /* noqa: FOMS1 — 틀이 폰 메뉴와 PC 전용 칸을 important 로 보인다 */
+ }
+ 
+ body.foms-edit-embedded #main-content {
+-  padding-left: 0 !important;
+-  margin: 0 !important;
++  padding-left: 0;
++  margin: 0;
+ }
+ 
+-body.foms-edit-embedded .foms-detail-page-wrap,
+-body.foms-edit-embedded .erp-edit-shell,
+-body.foms-edit-embedded .erp-edit-col {
+-  max-width: 100% !important;
+-  width: 100% !important;
+-  margin: 0 !important;
+-  padding: 0 !important;
++body.foms-edit-embedded #main-content .foms-detail-page-wrap,
++body.foms-edit-embedded #main-content .erp-edit-shell,
++body.foms-edit-embedded #main-content .erp-edit-col {
++  max-width: 100%;
++  width: 100%;
++  margin: 0 !important; /* noqa: FOMS1 — Bootstrap 의 mx-auto 가 important 다 */
++  padding: 0;
+ }
+ 
+-/* 부모 태블릿 탭(주문/계산기/견적서)과 중복되는 outer 세그먼트 숨김 — pane 만 노출. */
++/* 바깥 화면에 같은 탭이 있으니 여기서는 숨긴다. */
+ body.foms-edit-embedded #orderTabs,
+ body.foms-edit-embedded .erp-mobile-segment-header {
+-  display: none !important;
++  display: none !important; /* noqa: FOMS1 — Bootstrap 의 d-flex 가 important 다 */
+ }
+ 
+ body.foms-edit-embedded .card {
+@@ -35,16 +34,14 @@ body.foms-edit-embedded .card {
+   box-shadow: none;
+ }
+ 
+-/* 자손 선택자여야 한다 — ERP pane 은 코호트 래퍼(#erp-order-form-legacy/-mobile) 안에
+-   들어 있어 `.tab-content > .tab-pane` 로는 잡히지 않는다(임베드 화면 하단에 ERP 카드가
+-   89px 삐져나오던 원인). #orderTabContent 하위로 한정해 견적서 pane 만 남긴다. */
++/* 주문 탭은 한 겹 더 안쪽에 있어서 바로 아래 자식(`>`)으로 고르면 빠진다. 견적서만 남긴다. */
+ body.foms-edit-embedded #orderTabContent .tab-pane {
+-  display: none !important;
++  display: none;
+ }
+ 
+-body.foms-edit-embedded .tab-content > #erp-estimate.tab-pane {
+-  display: block !important;
+-  opacity: 1 !important;
++body.foms-edit-embedded #orderTabContent > #erp-estimate.tab-pane {
++  display: block;
++  opacity: 1;
+ }
+ 
+ body.foms-edit-embedded,
+@@ -54,9 +51,7 @@ body.foms-edit-embedded html {
+   background: #fff;
+ }
+ 
+-/* 태블릿 실측 견적서 iframe: 문서 중앙 정렬 — 모바일 arm(<=991.98)의
+-   .erp-est-viewport-inner(700px)가 auto 마진 없이 좌측 고정되던 것을 보정.
+-   viewport 가 700px 보다 좁으면 margin:auto 는 무해(overflow 스크롤 유지). */
++/* 폰 너비에서는 견적서가 700px 로 굳어 왼쪽에 붙으므로 가운데로 옮긴다. */
+ body.foms-edit-embedded .erp-est-viewport-inner {
+   margin-left: auto;
+   margin-right: auto;
+@@ -73,79 +68,68 @@ body.foms-edit-pane .layout-header,
+ body.foms-edit-pane .layout-global-nav,
+ body.foms-edit-pane .foms-tablet-rail,
+ body.foms-edit-pane .erp-mobile-shell-chrome {
+-  display: none !important;
++  display: none !important; /* noqa: FOMS1 — 틀이 폰 메뉴와 위쪽 줄을 important 로 보인다 */
+ }
+ 
+-/* --- outer 탭 pane 가시성(TAB-PANE-NEST-01) ---------------------------------
+-   부트스트랩은 `.tab-content > .tab-pane { display:none }` 로만 비활성 pane 을 접는다.
+-   ERP pane 은 모바일 코호트 래퍼(#erp-order-form-legacy / #erp-order-form-mobile)
+-   안에 들어 있어 이 선택자에 걸리지 않았고, 비활성일 때 `.fade`(opacity:0)만 남아
+-   3,500px 넘는 자리를 그대로 차지했다 — 계산기·견적서·변경 이력 탭 내용이 화면 맨 아래로
+-   밀리고, 안 보이는 ERP 입력칸이 클릭을 가로챈다.
+-   중첩 깊이와 무관하게 비활성 pane 을 접는다(부트스트랩과 같은 판정 기준 = .active). */
+-#orderTabContent .tab-pane:not(.active) {
++/* Bootstrap 은 탭 내용이 바로 아래 자식일 때만 접는다. 주문 탭은 한 겹 더 안쪽이라 접히지 않고 투명한 채 자리를 차지하면서
++   다른 탭 내용을 아래로 밀고 누르는 것까지 가로챈다. 그래서 몇 겹 안에 있든 고르지 않은 탭은 접는다. */
++:where(.order-sheet-page) #orderTabContent .tab-pane:not(.active) {
+   display: none;
+ }
+ 
+-/* --- 변경 이력 탭(ORDER-DIFF-02) ------------------------------------------
+-   저장 1회 = 카드 1장, 그 안에 바뀐 필드가 줄로 선다. 값에 고객 입력이 섞이므로
+-   줄바꿈은 anywhere 로 둔다(긴 주소·비고가 카드를 넘치게 하지 않는다). */
+-.foms-change-history {
++/* 변경 이력: 한 번 저장한 것이 카드 한 장이고, 바뀐 칸이 그 안에 한 줄씩 선다. */
++:where(.order-sheet-page) .foms-change-history {
+   display: flex;
+   flex-direction: column;
+   gap: 0.75rem;
+ }
+ 
+-.foms-change-set {
++:where(.order-sheet-page) .foms-change-set {
+   border: 1px solid var(--bs-border-color, #dee2e6);
+   border-radius: 0.5rem;
+   padding: 0.75rem 0.875rem;
+ }
+ 
+-.foms-change-set-head {
++:where(.order-sheet-page) .foms-change-set-head {
+   font-size: 0.8125rem;
+   font-weight: 600;
+   color: var(--bs-secondary-color, #6c757d);
+   margin-bottom: 0.375rem;
+ }
+ 
+-.foms-change-set-list {
++:where(.order-sheet-page) .foms-change-set-list {
+   margin: 0;
+   padding-left: 1.1rem;
+   font-size: 0.875rem;
+   line-height: 1.6;
+ }
+ 
+-.foms-change-set-list > li {
++:where(.order-sheet-page) .foms-change-set-list > li {
+   overflow-wrap: anywhere;
+ }
+ 
+-/* 품목명은 인덱스만으로 헤매지 않게 붙이는 보조 표기라 본문보다 흐리게. */
+-.foms-change-item-tag {
++/* 몇 번째 제품인지 알아보게 곁들이는 이름이라 흐리게 둔다. */
++:where(.order-sheet-page) .foms-change-item-tag {
+   color: var(--bs-secondary-color, #6c757d);
+ }
+ 
+-/* --- 최초 입력 접기 (ORDER-DIFF-02) -------------------------------------- */
+-
+-/* 빈칸이 처음 채워진 줄은 접어 둔다 — 기록·되돌리기는 그대로 두고 시선만 진짜 수정에 준다. */
+-.foms-change-set-fold {
++/* 빈칸을 처음 채운 줄은 접어 둔다. 고친 줄이 먼저 눈에 들어온다. */
++:where(.order-sheet-page) .foms-change-set-fold {
+   margin-top: 0.375rem;
+ }
+ 
+-.foms-change-set-fold__summary {
++:where(.order-sheet-page) .foms-change-set-fold__summary {
+   cursor: pointer;
+   font-size: 0.8125rem;
+   color: var(--bs-secondary-color, #6c757d);
+ }
+ 
+-.foms-change-set-fold[open] > .foms-change-set-fold__summary {
++:where(.order-sheet-page) .foms-change-set-fold[open] > .foms-change-set-fold__summary {
+   margin-bottom: 0.25rem;
+ }
+ 
+-/* --- 변경 사유 (ORDER-REASON-00) ----------------------------------------- */
+-
+-/* 이력 카드에서 "왜"는 변경 목록보다 먼저 읽히는 값이라 위·강조로 둔다. */
+-.foms-change-set-reason {
++/* 왜 고쳤는지는 바뀐 칸보다 먼저 읽도록 굵게 둔다. */
++:where(.order-sheet-page) .foms-change-set-reason {
+   font-size: 0.8125rem;
+   font-weight: 600;
+   color: var(--bs-body-color, #212529);
+diff --git a/frontend/order_edit/shared/types.ts b/frontend/order_edit/shared/types.ts
+index 1520bbe90..e56e6057f 100644
+--- a/frontend/order_edit/shared/types.ts
++++ b/frontend/order_edit/shared/types.ts
+@@ -167,7 +167,7 @@ export interface OrderDocument {
+   meta?: { draft?: boolean } | null;
+ }
+ 
+-interface PaymentIcons {
++export interface PaymentIcons {
+   depositConfirmed?: string;
+   depositUnconfirmed?: string;
+   balanceConfirmed?: string;
+diff --git a/templates/order_edit/edit_order_body.html b/templates/order_edit/edit_order_body.html
+index be904c4cd..547d42d66 100644
+--- a/templates/order_edit/edit_order_body.html
++++ b/templates/order_edit/edit_order_body.html
+@@ -1,21 +1,16 @@
+-<style>
+-    .hidden {
+-        display: none;
+-    }
+-</style>
+-{% from 'orders/partials/as_drift_banner.html' import render_as_schedule_drift_banner %}
+-{# erp order surface flags are derived once so fragment/full-page bootstrap read the same contract. #}
++{# 도면 · 견적서 · 이력 탭까지 한 장에 담은 주문서. 온 화면에서도 쓰고, 목록 옆 칸에도 끼운다. 끼울 때는 부르는 쪽이 `order_sheet_in_pane` 을 켠다. #}
++<link rel="stylesheet" href="{{ asset_url('dist/order-edit.css') }}">
++{% from 'order_edit/panels/as_drift_banner.html' import render_as_schedule_drift_banner %}
+ {% set is_erp_order_flag = order.is_erp_order %}
+ {% set is_erp_order = is_erp_order_flag %}
+ {% if is_erp_order and regional_missing_return %}
+ <input type="hidden" name="referrer" value="{{ regional_missing_return }}">
+ {% endif %}
+-{# 맨 위 줄 ⚡ 긴급 호출이 이 주문을 미리 고르는 표지(urgent-call.js contextOrder). #}
++{# 맨 위 줄의 긴급 호출 창이 이 주문을 미리 골라 두려고 읽는다. #}
+ <span hidden data-urgent-context-order-id="{{ order.id }}" data-urgent-context-order-label="{{ ('#' ~ order.id ~ ' ' ~ order.customer_name) if order.customer_name else '' }}"></span>
+-<div class="row erp-edit-shell{% if is_erp_order %} erp-edit-shell--erp-order{% endif %}" id="erpEditShell">
++<div class="row erp-edit-shell{% if is_erp_order %} erp-edit-shell--erp-order{% endif %}{% if not order_sheet_in_pane|default(false) %} order-sheet-page{% endif %}" id="erpEditShell">
+     <div class="col-md-8 mx-auto erp-edit-col{% if is_erp_order %} erp-edit-col--split-ready{% endif %}">
+-        {# AS 기준 일정 드리프트 — 탭 안이 아니라 카드 위(주문 상세 최상단)여야 어느 탭에
+-           있든 먼저 보인다. state='none'(대다수 주문)이면 마크업·자산 모두 렌더되지 않는다. #}
++        {# AS 가 기대고 있는 일정이 바뀌었다는 알림. 어느 탭에서나 먼저 보이게 카드 위에 둔다. #}
+         {{ render_as_schedule_drift_banner(as_schedule_drift, order.id) }}
+         <div class="card" data-order-id="{{ order.id }}" data-payment-amount="{{ order.payment_amount or 0 }}"
+             data-erp-order-enabled="{{ 'true' if is_erp_order else 'false' }}">
+@@ -23,460 +18,25 @@
+                 data-erp-order-enabled="{{ 'true' if is_erp_order else 'false' }}"
+                 data-use-direct-upload="{{ 'true' if use_direct_upload else 'false' }}"
+                 data-erp-order-draft-mode="false"
++                data-pay-icon-deposit-confirmed="{{ url_for('static', filename='images/pay-coin.png') }}"
++                data-pay-icon-deposit-unconfirmed="{{ url_for('static', filename='images/pay-coin-gray.png') }}"
++                data-pay-icon-balance-confirmed="{{ url_for('static', filename='images/pay-bill.png') }}"
++                data-pay-icon-balance-unconfirmed="{{ url_for('static', filename='images/pay-bill-gray.png') }}"
++                data-spec-picker-enabled="{{ 'true' if flag_spec_picker else 'false' }}"
++                data-my-role="{{ (current_user.role if current_user is defined and current_user else '') or '' }}"
+                 data-foms-inline-enabled="{{ 'true' if flag_inline else 'false' }}"
+                 data-erp-construction-only="{{ 'true' if erp_construction_only|default(false) else 'false' }}"{% if erp_construction_dates|default([]) %}
+                 data-erp-construction-dates="{{ erp_construction_dates|tojson|forceescape }}"{% endif %}></div>
+             {% if is_erp_order and erp_bootstrap %}
+-            {# 서버 렌더 시점 ERP 상세 부트스트랩 — 최초 페인트의 fetch 왕복을 제거한다. #}
++            {# 주문 내용을 화면과 함께 보내 두면 처음 열 때 서버에 다시 묻지 않아도 된다. #}
+             <script type="application/json" id="erp-order-bootstrap">{{ erp_bootstrap | tojson }}</script>
+             {% endif %}
+             <div class="card-header erp-mobile-segment-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+-                <ul class="nav nav-tabs card-header-tabs erp-mobile-segment" id="orderTabs" role="tablist">
+-                    {% if is_erp_order %}
+-                    <li class="nav-item" role="presentation">
+-                        <button class="nav-link active" id="erp-order-tab" data-bs-toggle="tab"
+-                            data-bs-target="#erp-order" type="button" role="tab">
+-                            <i class="fas fa-layer-group"></i> <span class="erp-mobile-seg-label">주문</span><span class="erp-desktop-seg-label">ERP Order</span>
+-                        </button>
+-                    </li>
+-                    <li class="nav-item" role="presentation">
+-                        <button class="nav-link" id="calculator-tab" data-bs-toggle="tab" data-bs-target="#calculator"
+-                            type="button" role="tab">
+-                            <i class="fas fa-calculator"></i> 계산기
+-                        </button>
+-                    </li>
+-                    <li class="nav-item" role="presentation">
+-                        <button class="nav-link" id="erp-estimate-tab" data-bs-toggle="tab"
+-                            data-bs-target="#erp-estimate" type="button" role="tab">
+-                            <i class="fas fa-file-contract"></i> 견적서
+-                        </button>
+-                    </li>
+-                    {% else %}
+-                    <li class="nav-item" role="presentation">
+-                        <button class="nav-link active" id="order-info-tab" data-bs-toggle="tab"
+-                            data-bs-target="#order-info" type="button" role="tab">
+-                            <i class="fas fa-info-circle"></i> <span class="erp-mobile-seg-label">주문</span><span class="erp-desktop-seg-label">주문 정보</span>
+-                        </button>
+-                    </li>
+-                    <li class="nav-item" role="presentation">
+-                        <button class="nav-link" id="calculator-tab" data-bs-toggle="tab" data-bs-target="#calculator"
+-                            type="button" role="tab">
+-                            <i class="fas fa-calculator"></i> 계산기
+-                        </button>
+-                    </li>
+-                    <li class="nav-item" role="presentation">
+-                        <button class="nav-link" id="blueprint-tab" data-bs-toggle="tab" data-bs-target="#blueprint"
+-                            type="button" role="tab">
+-                            <i class="fas fa-drafting-compass"></i> 도면
+-                        </button>
+-                    </li>
+-                    {% if is_erp_order_flag %}
+-                    <li class="nav-item" role="presentation">
+-                        <button class="nav-link" id="erp-order-tab" data-bs-toggle="tab" data-bs-target="#erp-order"
+-                            type="button" role="tab">
+-                            <i class="fas fa-layer-group"></i> <span class="erp-mobile-seg-label">ERP</span><span class="erp-desktop-seg-label">ERP Order</span>
+-                        </button>
+-                    </li>
+-                    {% endif %}
+-                    {% endif %}
+-                    {# ORDER-DIFF-02: 변경 이력은 ERP·비ERP 양쪽 분기 밖에 둔다 — 어느 주문이든
+-                       "무엇이 어떻게 바뀌었나"는 같은 질문이다(견적서 탭처럼 분기별로 두면
+-                       한쪽만 고쳐지는 회귀가 난다). 내용은 탭을 처음 열 때만 불러온다. #}
+-                    <li class="nav-item" role="presentation">
+-                        <button class="nav-link" id="change-history-tab" data-bs-toggle="tab"
+-                            data-bs-target="#change-history" type="button" role="tab">
+-                            <i class="fas fa-clock-rotate-left"></i> <span class="erp-mobile-seg-label">이력</span><span class="erp-desktop-seg-label">변경 이력</span>
+-                        </button>
+-                    </li>
+-                </ul>
+-                {% if is_erp_order %}
+-                <button type="button"
+-                    class="btn btn-sm btn-outline-info d-none d-lg-inline-flex align-items-center gap-1 erp-wdc-split-toggle"
+-                    id="erpWdcSplitToggle"
+-                    aria-controls="erpWdcSplitPane"
+-                    aria-expanded="false">
+-                    <i class="fas fa-calculator"></i>
+-                    <span>계산기 같이 보기</span>
+-                </button>
+-                {% endif %}
+-            </div>
+-            <div class="card-body">
++            {% include 'order_edit/edit_tabs.html' %}
+                 <div class="tab-content" id="orderTabContent">
+                     <!-- 주문 정보 탭 -->
+                     {% if not is_erp_order %}
+-                    <div class="tab-pane fade show active" id="order-info" role="tabpanel">
+-                        <form method="post"
+-                            action="{{ url_for('order_edit.edit_order', order_id=order.id, return_to=request.args.get('return_to') if regional_missing_return else None, **preserved_args) }}"
+-                            class="foms-page-form" id="editOrderForm">
+-                            <input type="hidden" name="referrer"
+-                                value="{{ regional_missing_return or request.referrer or url_for('order_pages.index') }}">
+-                            <div class="row mb-3">
+-                                <div class="col-md-4">
+-                                    <label for="received_date" class="form-label">접수일 <span
+-                                            class="text-danger">*</span></label>
+-                                    <input type="date" class="form-control" id="received_date" name="received_date"
+-                                        value="{{ order.received_date }}" required autocomplete="off">
+-                                </div>
+-                                <div class="col-md-4">
+-                                    <label for="received_time" class="form-label">접수시간</label>
+-                                    <input type="time" class="form-control" id="received_time" name="received_time"
+-                                        value="{{ order.received_time }}" autocomplete="off">
+-                                </div>
+-                                <div class="col-md-4">
+-                                    <label for="status" class="form-label">상태</label>
+-                                    <select class="form-select" id="status" name="status" autocomplete="off">
+-                                        {% for code, name_val in STATUS.items() %}
+-                                        <option value="{{ code }}" {% if code==order.status %}selected{% endif %}>{{
+-                                            name_val }}</option>
+-                                        {% endfor %}
+-                                    </select>
+-                                </div>
+-                            </div>
+-
+-                            <div class="row mb-3">
+-                                <div class="col-md-6">
+-                                    <label for="customer_name" class="form-label">고객명 <span
+-                                            class="text-danger">*</span></label>
+-                                    <input type="text" class="form-control" id="customer_name" name="customer_name"
+-                                        value="{{ order.customer_name }}" required autocomplete="name">
+-                                </div>
+-                                <div class="col-md-6">
+-                                    <div class="d-flex align-items-center justify-content-between mb-1">
+-                                        <label for="phone" class="form-label mb-0">전화번호 <span
+-                                                class="text-danger">*</span></label>
+-                                        <div class="form-check">
+-                                            <input class="form-check-input" type="checkbox" id="manual_phone_input"
+-                                                autocomplete="off">
+-                                            <label class="form-check-label" for="manual_phone_input">
+-                                                수동입력
+-                                            </label>
+-                                        </div>
+-                                    </div>
+-                                    <input type="tel" class="form-control" id="phone" name="phone"
+-                                        value="{{ order.phone }}" required autocomplete="tel">
+-                                </div>
+-                            </div>
+-
+-                            <div class="mb-3">
+-                                <label for="address" class="form-label">주소 <span class="text-danger">*</span></label>
+-                                <input type="text" class="form-control" id="address" name="address"
+-                                    value="{{ order.address }}" required autocomplete="address-line1">
+-                            </div>
+-
+-                            <div class="mb-3">
+-                                <label for="product" class="form-label">제품 <span class="text-danger">*</span></label>
+-                                <input type="text" class="form-control" id="product" name="product"
+-                                    value="{{ order.product }}" required autocomplete="off">
+-                            </div>
+-
+-                            <div class="mb-3">
+-                                <label for="option_type" class="form-label">옵션 입력 방식</label>
+-                                <select class="form-select" id="option_type" name="option_type" autocomplete="off">
+-                                    <option value="online" {% if option_type=='online' %}selected{% endif %}>온라인
+-                                    </option>
+-                                    <option value="direct" {% if option_type=='direct' %}selected{% endif %}>직접입력
+-                                    </option>
+-                                </select>
+-                            </div>
+-
+-                            <!-- 온라인 옵션 입력 영역 -->
+-                            <div id="options_online_group" class="{% if option_type == 'direct' %}hidden{% endif %}">
+-                                <label for="options_online" class="form-label">온라인 옵션</label>
+-                                <textarea class="form-control" id="options_online" name="options_online" rows="3"
+-                                    autocomplete="off">{{ online_options }}</textarea>
+-                            </div>
+-
+-                            <!-- 직접 입력 옵션 영역 -->
+-                            <div id="options_direct_group" class="{% if option_type == 'online' %}hidden{% endif %}">
+-                                <div class="d-flex justify-content-between align-items-center mb-2">
+-                                    <p class="fw-bold mb-0">직접입력 옵션 상세</p>
+-                                    <div>
+-                                        <button type="button" class="btn btn-sm btn-outline-danger me-2"
+-                                            id="clear_direct_options_btn">모두 삭제</button>
+-                                        <button type="button" class="btn btn-sm btn-outline-secondary"
+-                                            id="restore_direct_options_btn" style="display: none;">복구</button>
+-                                    </div>
+-                                </div>
+-                                <div class="row">
+-                                    <div class="col-md-4 mb-3">
+-                                        <label for="direct_product_name" class="form-label">제품명</label>
+-                                        <input type="text" class="form-control" id="direct_product_name"
+-                                            name="direct_product_name" value="{{ direct_options.product_name }}"
+-                                            autocomplete="off">
+-                                    </div>
+-                                    <div class="col-md-4 mb-3">
+-                                        <label for="direct_standard" class="form-label">규격</label>
+-                                        <input type="text" class="form-control" id="direct_standard"
+-                                            name="direct_standard" value="{{ direct_options.standard }}"
+-                                            autocomplete="off">
+-                                    </div>
+-                                    <div class="col-md-4 mb-3">
+-                                        <label for="direct_internal" class="form-label">내부</label>
+-                                        <input type="text" class="form-control" id="direct_internal"
+-                                            name="direct_internal" value="{{ direct_options.internal }}"
+-                                            autocomplete="off">
+-                                    </div>
+-                                </div>
+-                                <div class="row">
+-                                    <div class="col-md-4 mb-3">
+-                                        <label for="direct_color" class="form-label">색상</label>
+-                                        <input type="text" class="form-control" id="direct_color" name="direct_color"
+-                                            value="{{ direct_options.color }}" autocomplete="off">
+-                                    </div>
+-                                    <div class="col-md-4 mb-3">
+-                                        <label for="direct_option_detail" class="form-label">상세옵션</label>
+-                                        <input type="text" class="form-control" id="direct_option_detail"
+-                                            name="direct_option_detail" value="{{ direct_options.option_detail }}"
+-                                            autocomplete="off">
+-                                    </div>
+-                                    <div class="col-md-4 mb-3">
+-                                        <label for="direct_handle" class="form-label">손잡이</label>
+-                                        <input type="text" class="form-control" id="direct_handle" name="direct_handle"
+-                                            value="{{ direct_options.handle }}" autocomplete="off">
+-                                    </div>
+-                                </div>
+-                                <div class="row">
+-                                    <div class="col-md-6 mb-3">
+-                                        <label for="direct_misc" class="form-label">기타</label>
+-                                        <input type="text" class="form-control" id="direct_misc" name="direct_misc"
+-                                            value="{{ direct_options.misc }}" autocomplete="off">
+-                                    </div>
+-                                </div>
+-                                <div class="mb-3">
+-                                    <label for="direct_quote" class="form-label">견적내용</label>
+-                                    <textarea class="form-control auto-resize" id="direct_quote" name="direct_quote"
+-                                        rows="1" autocomplete="off">{{ direct_options.quote }}</textarea>
+-                                </div>
+-                            </div>
+-
+-                            <div class="mb-3">
+-                                <label for="payment_amount" class="form-label">결제금액</label>
+-                                <input type="text" class="form-control" id="payment_amount" name="payment_amount"
+-                                    placeholder="숫자만 입력하세요" value="{{ order.payment_amount | default('', true) }}"
+-                                    inputmode="numeric" autocomplete="off">
+-                            </div>
+-
+-                            <div class="mb-3">
+-                                <label for="notes" class="form-label">비고</label>
+-                                <textarea class="form-control auto-resize" id="notes" name="notes" rows="2"
+-                                    autocomplete="off">{{ order.notes or '' }}</textarea>
+-                            </div>
+-
+-                            <h5 class="mt-4">추가 정보</h5>
+-                            <div class="row mb-3">
+-                                <div class="col-md-4">
+-                                    <label for="measurement_date" class="form-label">실측일</label>
+-                                    <input type="date" class="form-control" id="measurement_date"
+-                                        name="measurement_date" value="{{ order.measurement_date }}" autocomplete="off">
+-                                </div>
+-                                <div class="col-md-4">
+-                                    <label for="measurement_time_select" class="form-label">실측시간</label>
+-                                    <select class="form-select" id="measurement_time_select"
+-                                        name="measurement_time_select">
+-                                        <option value="time_input">시간 직접 입력</option>
+-                                        <option value="오전">오전</option>
+-                                        <option value="오후">오후</option>
+-                                        <option value="종일">종일</option>
+-                                    </select>
+-                                    <input type="time" class="form-control mt-2" id="measurement_time"
+-                                        name="measurement_time"
+-                                        value="{{ order.measurement_time if order.measurement_time != '종일' else '' }}"
+-                                        autocomplete="off">
+-                                </div>
+-                                <div class="col-md-4">
+-                                    <label for="scheduled_date" class="form-label">설치 예정일</label>
+-                                    <input type="date" class="form-control" id="scheduled_date" name="scheduled_date"
+-                                        value="{{ order.scheduled_date or '' }}">
+-                                </div>
+-                                <div class="col-md-3">
+-                                    <label for="shipping_scheduled_date" class="form-label">상차 예정일</label>
+-                                    <input type="date" class="form-control" id="shipping_scheduled_date"
+-                                        name="shipping_scheduled_date"
+-                                        value="{{ order.shipping_scheduled_date or '' }}">
+-                                </div>
+-                                <div class="col-md-3">
+-                                    <label for="as_received_date" class="form-label">AS 접수일</label>
+-                                    <input type="date" class="form-control" id="as_received_date"
+-                                        name="as_received_date" value="{{ order.as_received_date or '' }}">
+-                                </div>
+-                            </div>
+-                            <div class="row mb-3">
+-                                <div class="col-md-4">
+-                                    <label for="completion_date" class="form-label">설치완료일</label>
+-                                    <input type="date" class="form-control" id="completion_date" name="completion_date"
+-                                        value="{{ order.completion_date }}" autocomplete="off">
+-                                </div>
+-                                <div class="col-md-4">
+-                                    <label for="as_completed_date" class="form-label">AS 완료일</label>
+-                                    <input type="date" class="form-control" id="as_completed_date"
+-                                        name="as_completed_date" value="{{ order.as_completed_date }}"
+-                                        autocomplete="off">
+-                                </div>
+-                            </div>
+-                            <div class="mb-3">
+-                                <label for="manager_name" class="form-label">담당자</label>
+-                                <input type="text" class="form-control" id="manager_name" name="manager_name"
+-                                    value="{{ order.manager_name }}" list="manager_name_options"
+-                                    autocomplete="off" placeholder="목록에서 고르거나 직접 입력">
+-                                <datalist id="manager_name_options">
+-                                    {% for name in foms_manager_name_options() %}
+-                                    <option value="{{ name }}"></option>
+-                                    {% endfor %}
+-                                </datalist>
+-                            </div>
+-
+-                            <!-- 지방 주문 설정 -->
+-                            <div class="mb-3">
+-                                {# ORDER-FLAG-01: 무권한이면 비활성. 서버도 미전송을 '해제'로 읽지 않는다. #}
+-                                <div class="form-check"{% if not can_toggle_order_flags %} title="지방주문은 라홈팀(CS)·관리자만 변경할 수 있습니다."{% endif %}>
+-                                    <input class="form-check-input" type="checkbox" id="is_regional" name="is_regional"
+-                                        value="1" {{ 'checked' if order.is_regional else '' }}{% if not can_toggle_order_flags %} disabled{% endif %}>
+-                                    <label class="form-check-label" for="is_regional">
+-                                        <i class="fas fa-map-marker-alt text-warning"></i> 지방 주문으로 설정
+-                                    </label>
+-                                    <small class="form-text text-muted d-block">지방 주문으로 설정하면 추가 관리 절차가 적용됩니다.</small>
+-                                </div>
+-                                <div class="form-check mt-2">
+-                                    <input class="form-check-input" type="checkbox" id="is_self_measurement"
+-                                        name="is_self_measurement" value="1" {{ 'checked' if order.is_self_measurement
+-                                        else '' }}>
+-                                    <label class="form-check-label" for="is_self_measurement">
+-                                        <i class="fas fa-ruler-combined text-info"></i> 자가실측
+-                                    </label>
+-                                    <small class="form-text text-muted d-block">자가실측으로 설정하면 별도 대시보드에서 관리됩니다.</small>
+-                                </div>
+-                                <div class="form-check mt-2">
+-                                    <input class="form-check-input" type="checkbox" id="is_cabinet" name="is_cabinet"
+-                                        value="1" {{ 'checked' if order.is_cabinet else '' }}>
+-                                    <label class="form-check-label" for="is_cabinet">
+-                                        <i class="fas fa-box-archive text-secondary"></i> 수납장
+-                                    </label>
+-                                    <small class="form-text text-muted d-block">수납장으로 설정하면 수납장 대시보드에서 관리됩니다.</small>
+-                                </div>
+-                            </div>
+-
+-                            <!-- 지방 주문 관리 섹션 -->
+-                            <div class="card mt-4" id="regional-management-section">
+-                                <div class="card-header bg-warning text-dark">
+-                                    <h5 class="mb-0"><i class="fas fa-map-marker-alt"></i> 지방 주문 관리</h5>
+-                                    <small class="text-muted">이 주문은 지방 지역 주문으로 분류되어 추가 관리가 필요합니다.</small>
+-                                </div>
+-                                <div class="card-body">
+-                                    <div class="row">
+-                                        <div class="col-md-12">
+-                                            <h6 class="mb-3">진행 단계 체크리스트</h6>
+-                                            <div class="row">
+-                                                <div class="col-md-6">
+-                                                    <div class="form-check mb-2">
+-                                                        <input class="form-check-input regional-checkbox"
+-                                                            type="checkbox" name="measurement_completed"
+-                                                            id="measurement_completed" value="1" {{ 'checked' if
+-                                                            order.measurement_completed else '' }}>
+-                                                        <label class="form-check-label" for="measurement_completed">
+-                                                            <i class="fas fa-ruler-combined text-primary"></i> 0. 실측완료
+-                                                        </label>
+-                                                    </div>
+-                                                    <div class="form-check mb-2">
+-                                                        <input class="form-check-input regional-checkbox"
+-                                                            type="checkbox" name="regional_sales_order_upload"
+-                                                            id="regional_sales_order_upload" value="1" {{ 'checked' if
+-                                                            order.regional_sales_order_upload else '' }}>
+-                                                        <label class="form-check-label"
+-                                                            for="regional_sales_order_upload">
+-                                                            <i class="fas fa-file-invoice text-info"></i> 1. 영업발주 업로드
+-                                                        </label>
+-                                                    </div>
+-                                                    <div class="form-check mb-2">
+-                                                        <input class="form-check-input regional-checkbox"
+-                                                            type="checkbox" name="regional_blueprint_sent"
+-                                                            id="regional_blueprint_sent" value="1" {{ 'checked' if
+-                                                            order.regional_blueprint_sent else '' }}>
+-                                                        <label class="form-check-label" for="regional_blueprint_sent">
+-                                                            <i class="fas fa-drafting-compass text-warning"></i> 2. 도면
+-                                                            발송
+-                                                        </label>
+-                                                    </div>
+-                                                </div>
+-                                                <div class="col-md-6">
+-                                                    <div class="form-check mb-2">
+-                                                        <input class="form-check-input regional-checkbox"
+-                                                            type="checkbox" name="regional_order_upload"
+-                                                            id="regional_order_upload" value="1" {{ 'checked' if
+-                                                            order.regional_order_upload else '' }}>
+-                                                        <label class="form-check-label" for="regional_order_upload">
+-                                                            <i class="fas fa-clipboard-check text-danger"></i> 3. 발주 업로드
+-                                                        </label>
+-                                                    </div>
+-                                                    <!-- 협력사 시공인 경우만 표시 -->
+-                                                    <div class="form-check mb-2{% if order.construction_type != '협력사 시공' %} d-none{% endif %}"
+-                                                        id="cargo-sent-div">
+-                                                        <input
+-                                                            class="form-check-input regional-checkbox additional-checkbox"
+-                                                            type="checkbox" name="regional_cargo_sent"
+-                                                            id="regional_cargo_sent" value="1" {{ 'checked' if
+-                                                            order.regional_cargo_sent else '' }}>
+-                                                        <label class="form-check-label" for="regional_cargo_sent">
+-                                                            <i class="fas fa-truck text-success"></i> 4. 화물 발송
+-                                                        </label>
+-                                                    </div>
+-                                                    <div class="form-check mb-2{% if order.construction_type != '협력사 시공' %} d-none{% endif %}"
+-                                                        id="construction-info-div">
+-                                                        <input
+-                                                            class="form-check-input regional-checkbox additional-checkbox"
+-                                                            type="checkbox" name="regional_construction_info_sent"
+-                                                            id="regional_construction_info_sent" value="1" {{ 'checked'
+-                                                            if order.regional_construction_info_sent else '' }}>
+-                                                        <label class="form-check-label"
+-                                                            for="regional_construction_info_sent">
+-                                                            <i class="fas fa-tools text-danger"></i> 5. 시공정보 발송
+-                                                        </label>
+-                                                    </div>
+-                                                </div>
+-                                            </div>
+-
+-                                            <!-- 진행률 표시 -->
+-                                            <div class="mt-3">
+-                                                <div class="d-flex justify-content-between align-items-center mb-2">
+-                                                    <span class="small text-muted">진행률</span>
+-                                                    <span class="small text-muted" id="progress-text">0/3 완료</span>
+-                                                </div>
+-                                                <div class="progress" style="height: 8px;">
+-                                                    <div class="progress-bar bg-success" role="progressbar"
+-                                                        id="progress-bar" style="width: 0%" aria-valuenow="0"
+-                                                        aria-valuemin="0" aria-valuemax="100">
+-                                                    </div>
+-                                                </div>
+-                                            </div>
+-                                        </div>
+-                                        <div class="col-md-12 mt-3">
+-                                            <h6 class="mb-3">시공 구분</h6>
+-                                            <select class="form-select" id="construction_type" name="construction_type">
+-                                                <option value="" {% if not order.construction_type %}selected{% endif
+-                                                    %}>-- 선택 --</option>
+-                                                <option value="하우드 시공" {% if order.construction_type=='하우드 시공'
+-                                                    %}selected{% endif %}>하우드 시공</option>
+-                                                <option value="협력사 시공" {% if order.construction_type=='협력사 시공'
+-                                                    %}selected{% endif %}>협력사 시공</option>
+-                                            </select>
+-                                        </div>
+-                                    </div>
+-                                </div>
+-                            </div>
+-
+-                            <!-- 필터 상태 유지를 위한 숨은 필드들 -->
+-                            {% if preserved_args %}
+-                            {% for key, value in preserved_args.items() %}
+-                            <input type="hidden" name="{{ key }}" value="{{ value }}">
+-                            {% endfor %}
+-                            {% endif %}
+-
+-                            <footer class="foms-sticky-action-bar" role="group" aria-label="주문 저장">
+-                                <a href="{{ regional_missing_return or request.referrer or (url_for('order_pages.index', **preserved_args) if preserved_args else url_for('order_pages.index')) }}"
+-                                    class="btn btn-secondary">취소</a>
+-                                <button type="submit" class="btn btn-primary">주문 수정</button>
+-                            </footer>
+-                        </form>
+-                    </div>
++                    {% include 'order_edit/plain_order_form.html' %}
+                     {% endif %}
+ 
+                     <!-- 계산기 탭 -->
+@@ -500,7 +60,7 @@
+                                     </button>
+                                 </div>
+                             </div>
+-                            <div id="matchEstimatesResults" style="display: none;">
++                            <div id="matchEstimatesResults" class="order-sheet-start-hidden">
+                                 <div id="matchEstimatesList"></div>
+                             </div>
+                         </div>
+@@ -508,104 +68,38 @@
+ 
+                     <!-- 견적서 탭 (ERP Order 전용, 계산기 우측 outer 탭) -->
+                     {% if is_erp_order_flag %}
+-                    {% include 'orders/partials/estimate_pane.html' %}
++                    {% include 'order_edit/estimate/estimate_pane.html' %}
+                     {% endif %}
+ 
+                     {% if not is_erp_order %}
+-                    <!-- 도면 탭 -->
+-                    <div class="tab-pane fade" id="blueprint" role="tabpanel">
+-                        <div id="blueprintTabContent">
+-                            <h6 class="mb-3"><i class="fas fa-drafting-compass"></i> 도면 이미지</h6>
+-
+-                            <!-- 업로드 영역 -->
+-                            <div id="blueprint-upload-area" class="mb-3">
+-                                <div class="border rounded p-4 text-center"
+-                                    style="border-style: dashed !important; cursor: pointer; background-color: #f8f9fa;"
+-                                    onclick="document.getElementById('blueprint-file-input').click()"
+-                                    ondrop="handleBlueprintDrop(event)"
+-                                    ondragover="event.preventDefault(); this.style.backgroundColor='#e9ecef';"
+-                                    ondragleave="event.preventDefault(); this.style.backgroundColor='#f8f9fa';">
+-                                    <i class="fas fa-cloud-upload-alt fa-3x text-muted mb-2"></i>
+-                                    <p class="text-muted mb-0">도면 이미지를 드래그하거나 클릭하여 업로드</p>
+-                                    <small class="text-muted">(PNG, JPG, JPEG, GIF, WEBP - 최대 50MB)</small>
+-                                    <input type="file" id="blueprint-file-input" accept="image/*" capture="environment" style="display: none;"
+-                                        onchange="handleBlueprintSelect(event)">
+-                                </div>
+-                            </div>
+-
+-                            <!-- 미리보기 영역 -->
+-                            <div id="blueprint-preview" style="display: none;">
+-                                <div class="card">
+-                                    <div class="card-body">
+-                                        <div class="d-flex justify-content-between align-items-center mb-2">
+-                                            <h6 class="mb-0">업로드된 도면</h6>
+-                                            <div>
+-                                                <button class="btn btn-sm btn-info me-2"
+-                                                    onclick="if(typeof window.openBlueprintViewer === 'function') { window.openBlueprintViewer('{{ order.id }}'); } else { alert('도면 뷰어를 불러올 수 없습니다.'); }"
+-                                                    title="도면 보기">
+-                                                    <i class="fas fa-eye"></i> 보기
+-                                                </button>
+-                                                <button class="btn btn-sm btn-danger"
+-                                                    onclick="deleteBlueprint('{{ order.id }}')" title="도면 삭제">
+-                                                    <i class="fas fa-trash"></i> 삭제
+-                                                </button>
+-                                            </div>
+-                                        </div>
+-                                        <img id="blueprint-preview-img" src="" alt="도면" class="img-fluid rounded"
+-                                            style="max-height: 500px; cursor: pointer; border: 1px solid #ddd;"
+-                                            onclick="if(typeof window.openBlueprintViewer === 'function') { window.openBlueprintViewer('{{ order.id }}'); } else { alert('도면 뷰어를 불러올 수 없습니다.'); }">
+-                                    </div>
+-                                </div>
+-                            </div>
+-
+-                            <!-- 로딩 표시 -->
+-                            <div id="blueprint-loading" class="text-center" style="display: none;">
+-                                <div class="spinner-border text-primary" role="status">
+-                                    <span class="visually-hidden">로딩 중...</span>
+-                                </div>
+-                                <p class="text-muted mt-2">업로드 중...</p>
+-                            </div>
+-                            <div id="blueprint-upload-progress" class="mt-2 d-none">
+-                                <div class="progress" style="height: 20px;">
+-                                    <div class="progress-bar progress-bar-striped progress-bar-animated"
+-                                        id="blueprint-upload-progress-bar" role="progressbar" style="width: 0%">0%</div>
+-                                </div>
+-                            </div>
+-                        </div>
+-                    </div>
++                    {% include 'order_edit/blueprint_tab.html' %}
+                     {% endif %}
+ 
+                     <!-- ERP Order 탭 (shared partial) -->
+                     {% if is_erp_order_flag %}
+                     {% set erp_order_active = is_erp_order %}
+-                    {# 견적서는 위 outer 탭에서 렌더 → 공유 파티얼은 inner pill·estimate를 생략한다. #}
++                    {# 견적서는 위에 따로 탭이 있으니 주문 탭 안에서는 다시 그리지 않는다. #}
+                     {% set erp_estimate_in_outer_tab = true %}
+                     {% if erp_mobile_v2_enabled %}
+-                    {# Cohort: ship both variants; inline script keeps one surface by viewport (no duplicate ids for ERP JS). #}
++                    {# 화면 너비를 서버가 모르니 PC 용과 폰용을 함께 보내고, 아래 스크립트가 그 자리에서 맞는 것 하나만 남긴다. #}
+                     <div id="erp-order-form-legacy">
+-                    {% include "orders/partials/erp_order_tab.html" %}
++                    {% include "order_edit/erp_order_tab.html" %}
+                     </div>
+                     <div id="erp-order-form-mobile">
+-                    {% include "orders/partials/erp_order_tab_mobile.html" %}
++                    {% include "order_edit/erp_order_tab_mobile.html" %}
+                     </div>
+-                    <script>
++                    <script>{# noqa: FOMS1 — 주문서를 끼울 때마다 화면을 그리기 전에 하나를 지워야 하는데, 파일로 꺼내면 두 번째 주문부터 돌지 않는다 #}
+                     (function () {
+-                        // Cohort surface gate — byte-identical to the CSS SSOT
+-                        // (foms-detail-hero.css / foms-form-field.css / foms-shell.css)
+-                        // and to erp-order-cohort.js. CSS styles the mobile shell on
+-                        // <=991.98px OR a coarse-pointer physical-portrait tablet; this
+-                        // JS MUST use the same gate or a surface is styled-but-removed
+-                        // (P1-27: 1024 coarse portrait dropped the mobile form).
++                        // 폰 화면 CSS 와 자동 저장 스크립트가 쓰는 조건과 글자까지 같아야 한다. 다르면 꾸민 쪽을 지우게 된다.
+                         var GATE = '(max-width: 991.98px), ((min-width: 992px) and (pointer: coarse) and (orientation: portrait))';
+                         var legacy = document.getElementById('erp-order-form-legacy');
+                         var mobile = document.getElementById('erp-order-form-mobile');
+                         if (!legacy || !mobile) return;
+-                        // Duplicate ERP ids across both surfaces → keep exactly one.
++                        // 두 벌에 같은 id 가 있어 하나만 남긴다.
+                         var kept = window.matchMedia(GATE).matches ? mobile : legacy;
+                         (kept === mobile ? legacy : mobile).remove();
+-                        // 두 표면에 같은 name 의 라디오가 있으면(<form> 조상 없음 → 문서 한 묶음) 파싱 중 뒤 표면의
+-                        // checked 가 앞 표면 것을 풀어, PC 에 남긴 표면은 아무것도 안 골라진 채 열렸다(공유 종류 ·
+-                        // AS 무상/유상 — 2026-11-08 점검). 남긴 표면에서 비어 있는 묶음만 서식 기본값(checked 속성)으로 되돌린다.
++                        // 두 벌의 라디오가 이름이 같아 한 묶음이 되면서, 뒤엣것이 앞엣것의 선택을 풀어 버린다.
++                        // 남긴 쪽에서 아무것도 안 골라진 묶음은 처음 값으로 되돌린다.
+                         var radioGroups = {};
+                         Array.prototype.forEach.call(kept.querySelectorAll('input[type="radio"][name]'), function (r) {
+                             (radioGroups[r.name] = radioGroups[r.name] || []).push(r);
+@@ -617,15 +111,13 @@
+                         });
+                     })();
+                     </script>
+-                    <script src="{{ asset_url('js/orders/erp-order-cohort.js') }}" defer></script>
+                     {% include 'partials/shared/foms_attachment_preview_modal.html' %}
+                     {% else %}
+-                    {% include "orders/partials/erp_order_tab.html" %}
++                    {% include "order_edit/erp_order_tab.html" %}
+                     {% include 'partials/shared/foms_attachment_preview_modal.html' %}
+                     {% endif %}
+                     {% endif %}
+-                    {# 변경 이력(ORDER-DIFF-02) — 서버는 빈 껍데기만 낸다. 데이터를 여기서 미리
+-                       그리면 주문 페이지 초기 페인트가 원장 조회를 기다린다. #}
++                    {# 변경 이력은 빈 틀만 보낸다. 여기서 미리 읽으면 주문서가 그만큼 늦게 뜬다. #}
+                     <div class="tab-pane fade" id="change-history" role="tabpanel"
+                          data-order-id="{{ order.id }}"
+                          data-endpoint="{{ url_for('events.api_order_field_changes', order_id=order.id) }}">
+@@ -633,7 +125,7 @@
+                             <div class="text-muted small" data-role="placeholder">탭을 열면 변경 이력을 불러옵니다.</div>
+                         </div>
+                     </div>
+-                    <script src="{{ asset_url('js/orders/order-change-history.js') }}" defer></script>
++                    {% if area_is_new('order_changes') %}<script src="{{ asset_url('dist/order-changes.js') }}" defer></script>{% else %}<script src="{{ asset_url('js/orders/order-change-history.js') }}" defer></script>{% endif %}
+                 </div>
+             </div>
+         </div>
+@@ -664,8 +156,8 @@
+         </div>
+     </div>
+     {% endif %}
+-    {# 네이버 원본 도크(T14-B) — 수집 주문일 때만 렌더. 폼 DOM 무참조 독립 부품. #}
++    {# 네이버에서 들어온 주문이면 원래 주문 내용을 옆에 띄운다. #}
+     {% include 'orders/partials/naver_origin_dock.html' %}
+-    {# 확정 뒤 제품 취소 창 — 제품 줄 × 가 연다(2026-12-04). 도면 작업실과 같은 창 · 같은 JS. #}
++    {# 확정한 뒤에 제품을 취소하는 창. 제품 줄의 × 를 누르면 열리고, 도면 작업실과 같은 창을 쓴다. #}
+     {% include 'drawing/partials/workbench_item_cancel_modal.html' %}
+ </div>
+diff --git a/templates/order_edit/erp_order_js.html b/templates/order_edit/erp_order_js.html
+index c6f62b05f..247bbec66 100644
+--- a/templates/order_edit/erp_order_js.html
++++ b/templates/order_edit/erp_order_js.html
+@@ -1,101 +1,62 @@
++{# 주문서에 딸린 창 · 모양 · 스크립트. #}
+ {% include "orders/partials/erp_stage_override_modal.html" %}
+ {% include "cs/partials/as_push_confirm_modal.html" %}
+-<script>
+-    window.__ERP_PAYMENT_ICON_URLS = {
+-        depositConfirmed: "{{ url_for('static', filename='images/pay-coin.png') }}",
+-        depositUnconfirmed: "{{ url_for('static', filename='images/pay-coin-gray.png') }}",
+-        balanceConfirmed: "{{ url_for('static', filename='images/pay-bill.png') }}",
+-        balanceUnconfirmed: "{{ url_for('static', filename='images/pay-bill-gray.png') }}"
+-    };
+-    window.ERP_SPEC_PICKER_ENABLED = {{ 'true' if flag_spec_picker else 'false' }};
+-    window.MY_ROLE = {{ (current_user.role if current_user is defined and current_user else '')|tojson }};
+-</script>
+ <link rel="stylesheet" href="{{ asset_url('css/components/foms-as-attachment-order.css') }}">
+ <script src="{{ asset_url('js/foms/attachment-preview-zoom.js') }}" defer></script>
+ <link rel="stylesheet" href="{{ asset_url('css/orders/erp-autosave.css') }}">
+ <link rel="stylesheet" href="{{ asset_url('css/orders/erp-items-master-detail.css') }}">
+ <link rel="stylesheet" href="{{ asset_url('css/orders/erp-channel-push.css') }}">
+-{# 발송 흔적 칩: 태블릿 실측 폼과 공용이라 별도 파일(양쪽에서 링크). #}
++{# 알림톡을 보낸 흔적의 모양. 태블릿 실측 화면도 같은 파일을 쓴다. #}
+ <link rel="stylesheet" href="{{ asset_url('css/orders/erp-alimtalk-trace.css') }}">
+-<script src="{{ asset_url('js/orders/erp-channel-push-confirm.js') }}" defer></script>
+-{# 발송 기록 칩: 알림톡·링크·PUSH 를 한 규칙으로(구조화 데이터만 읽는다 — 서버 왕복 0). #}
+ <link rel="stylesheet" href="{{ asset_url('css/orders/erp-send-trace.css') }}">
+-<script src="{{ asset_url('js/orders/erp-send-trace.js') }}" defer></script>
+ <script src="{{ asset_url('js/orders/erp-alimtalk-send.js') }}" defer></script>
+ <link rel="stylesheet" href="{{ asset_url('css/orders/erp-share.css') }}">
+ <script src="{{ asset_url('js/orders/erp-share.js') }}" defer></script>
+ <script src="{{ asset_url('js/foms/drawing-item-cancel.js') }}" defer></script>
+-{# 컨펌 전 도면 한 장 [빼기] 창(2026-12-08) — 첨부 '도면' 칸 카드의 단추가 연다. #}
++{# 컨펌하기 전에 도면 한 장을 빼는 창. 첨부의 도면 카드에 있는 단추가 연다. #}
+ <script src="{{ asset_url('js/foms/drawing-remove-one.js') }}" defer></script>
+ <script src="{{ asset_url('js/cs/as-attachment-order.js') }}" defer></script>
+ <script src="{{ asset_url('js/cs/as-push-confirm.js') }}" defer></script>
+ <link rel="stylesheet" href="{{ asset_url('css/components/foms-as-cycle-badge.css') }}">
+ <link rel="stylesheet" href="{{ asset_url('css/orders/erp-discount-items.css') }}">
+-<script src="{{ asset_url('js/orders/erp-discount-items.js') }}" defer></script>
+-{# MULTI-MGR-01: 담당자·시공 담당자 뱃지 입력 — 주문 폼 공용 스크립트보다 먼저(값 채우기 전에 칸을 바꾼다). #}
+ <link rel="stylesheet" href="{{ asset_url('css/orders/erp-name-chips.css') }}">
+-<script src="{{ asset_url('js/orders/erp-name-chips.js') }}" defer></script>
+-{# AS 접수 창 초안 보관(새로고침에도 남김) — 주문 폼 공용 스크립트가 window.fomsAsReceiveDraft 를 부른다. #}
+-<script src="{{ asset_url('js/orders/as-receive-draft.js') }}" defer></script>
+-{# 여러 날짜 달력(실측일 · 시공일 · 항목 날짜) — PC 는 전과 같고 폰은 아래에서 올라오는 달력. 주문 폼 공용 스크립트가 ErpDateMulti 를 부르므로 그보다 먼저. #}
+ <link rel="stylesheet" href="{{ asset_url('css/orders/erp-date-multi.css') }}">
+-<script src="{{ asset_url('js/orders/erp-date-multi.js') }}" defer></script>
+-{# 이미지 섹션 AS 의 도면팀 AS 도면(설계서 2026-12-24-as-request-drawer-flow §4) — 주문 폼 공용 스크립트가 window.erpAsRounds 를 부르므로 그보다 먼저. #}
+ <link rel="stylesheet" href="{{ asset_url('css/components/foms-as-round-images.css') }}">
+-<script src="{{ asset_url('js/orders/erp-order-as-rounds.js') }}" defer></script>
+-{# AS 접수 앞 "시공 완료로 처리할까요?" 확인 창 — 접수 단추가 window.FomsAsFinishAsk 를 부른다. #}
++{# AS 를 접수하기 전에 시공 완료로 처리할지 묻는 창. #}
+ <link rel="stylesheet" href="{{ asset_url('css/components/foms-as-finish-ask.css') }}">
+ <script src="{{ asset_url('js/cs/as-finish-ask.js') }}" defer></script>
+-<script src="{{ asset_url('js/orders/erp-order-shared.js') }}" defer></script>
+-{# 같은 고객의 진행 중 주문 안내(설계서 2026-11-20 6.2) — 주문 폼 공용 스크립트의 초안 판정 · 주문 번호를 쓴다. #}
+-<script src="{{ asset_url('js/orders/erp-same-customer-notice.js') }}" defer></script>
+-{# 완료 주문 AS 도면 묶음 — 확인했어요 · 고쳐 주세요(설계서 2026-11-11-as-drawing-after-completion). #}
+ <link rel="stylesheet" href="{{ asset_url('css/contexts/drawing/workbench-as.css') }}">
+-<script src="{{ asset_url('js/orders/erp-as-drawing-panel.js') }}" defer></script>
+-{# 출고팀 읽기 화면(시공일 · 시공시간만) — #erp-order-config[data-erp-construction-only] 가 참일 때만 움직인다. #}
+-<script src="{{ asset_url('js/orders/erp-construction-only.js') }}" defer></script>
+-<script src="{{ asset_url('js/orders/erp-measure-done.js') }}" defer></script>
+-{# ORDER-REASON-00: 저장 성공 뒤 사유를 받는 표면(전체 저장=시트, 인라인=배너). #}
+-<script src="{{ asset_url('js/orders/order-change-reason.js') }}" defer></script>
+-<script src="{{ asset_url('js/orders/erp-stage-override.js') }}" defer></script>
+-{# [AS 접수 수정] 창 아래 줄의 [이 AS 접수 취소] 단추 — 창을 닫고 아래 공용 사유 시트로 사유를 받는다(설계서 2026-11-20-multi-item-split-schedule §4.4). #}
++{% if area_is_new('order_changes') %}<script src="{{ asset_url('dist/order-changes-reason.js') }}" defer></script>{% else %}<script src="{{ asset_url('js/orders/order-change-reason.js') }}" defer></script>{% endif %}
++{# AS 접수를 고치는 창의 접수 취소 단추. 까닭은 아래 까닭 창에서 받는다. #}
+ <script src="{{ asset_url('js/orders/erp-as-cancel.js') }}" defer></script>
+-{# [방문 없이 종료] 단추(같은 창 아래 줄 왼쪽) — 사유를 받고 AS 를 방문 없이 완료로 닫는다. 같은 공용 사유 시트를 쓴다. #}
++{# 같은 창의 방문 없이 종료 단추. 까닭을 받고 AS 를 완료로 닫는다. #}
+ <link rel="stylesheet" href="{{ asset_url('css/components/foms-as-close-no-visit.css') }}">
+ <script src="{{ asset_url('js/orders/erp-as-close-no-visit.js') }}" defer></script>
+-{# 제품마다 시공 끝(2단계): 제품 줄 "11/05 시공 끝" · [되돌리기] — #erp-items[data-item-construction-done] 이 있을 때만 움직인다. #}
+-<script src="{{ asset_url('js/orders/erp-item-construction-done.js') }}" defer></script>
+-{# 관리자 강제 진행 재시도(ADMIN-OVERRIDE-01 C8): 시트 include 와 두 스크립트는 반드시 세트다.
+-   하나라도 빠지면 재시도가 무음으로 실패한다. #}
++{# 관리자가 막힌 일을 까닭을 적고 진행하는 창. 창과 두 스크립트 가운데 하나라도 빠지면 눌러도 아무 일이 없다. #}
+ {% include 'partials/shared/foms_reason_sheet.html' %}
+ <link rel="stylesheet" href="{{ asset_url('css/components/foms-reason-sheet.css') }}">
+ <script src="{{ asset_url('js/foms/foms-reason-sheet.js') }}" defer></script>
+-<script src="{{ asset_url('js/foms/foms-admin-override.js') }}" defer></script>
+-<script src="{{ asset_url('js/orders/erp-items-master-detail.js') }}" defer></script>
+-<script src="{{ asset_url('js/orders/erp-order-autosave.js') }}" defer></script>
+-<script src="{{ asset_url('js/orders/erp-wdc-split.js') }}" defer></script>
+-{# 네이버 원본 도크(T14-B) — 수집 주문 편집 화면 전용. 폼 무참조 additive 부품. #}
++{% if area_is_new('order_stage') %}<script src="{{ asset_url('dist/order-stage-admin-ask.js') }}" defer></script>{% else %}<script src="{{ asset_url('js/foms/foms-admin-override.js') }}" defer></script>{% endif %}
++{# 네이버에서 들어온 주문의 원래 내용을 옆에 띄운다. #}
+ <link rel="stylesheet" href="{{ asset_url('css/orders/erp-naver-dock.css') }}">
+ <script src="{{ asset_url('js/orders/erp-naver-dock.js') }}" defer></script>
+-{# 네이버 쿠폰: 예약금 옆 쿠폰 그림 · 한 줄 · 눌렀을 때 내역 — 도크와 같은 #naver-origin-data 의 coupon_view 만 읽는다(서버 왕복 0). #}
++{# 예약금 옆에 네이버 쿠폰을 보여 준다. 값은 화면에 함께 온 #naver-origin-data 에서 읽는다. #}
+ <link rel="stylesheet" href="{{ asset_url('css/orders/erp-naver-coupon.css') }}">
+ <script src="{{ asset_url('js/orders/erp-naver-coupon.js') }}" defer></script>
+ {% if flag_spec_picker %}
+ <link rel="stylesheet" href="{{ asset_url('css/wdcalculator/category-picker.css') }}">
+ <link rel="stylesheet" href="{{ asset_url('css/wdcalculator/multi-add-picker.css') }}">
+ <link rel="stylesheet" href="{{ asset_url('css/orders/erp-spec-calc.css') }}">
+-<script src="{{ asset_url('js/orders/erp-spec-picker.js') }}" defer></script>
+-<script src="{{ asset_url('js/orders/erp-spec-calc.js') }}" defer></script>
+ {% endif %}
+ {% if flag_inline %}
+ {% if flag_offline_sw %}
+ <script src="{{ asset_url('js/foms/sync.js') }}" defer></script>
+ <script src="{{ asset_url('js/foms/offline-queue.js') }}" defer></script>
+ {% endif %}
+-<script src="{{ asset_url('js/foms/product-item.js') }}" defer></script>
+-<script src="{{ asset_url('js/foms/inline-edit.js') }}" defer></script>
++{% if area_is_new('order_new') %}<script src="{{ asset_url('dist/order-new-product-rows.js') }}" defer></script>{% else %}<script src="{{ asset_url('js/foms/product-item.js') }}" defer></script>{% endif %}
+ {% endif %}
+-{# html2canvas는 견적서 내보내기 시에만 estimate-preview.js가 동적 로드(렌더 차단 + 매 페이지 CDN 다운로드 제거) #}
+ <script src="{{ asset_url('js/runtime/column-resizer.js') }}" defer></script>
+-<script src="{{ asset_url('js/orders/estimate-preview.js') }}" defer></script>
+-<script src="{{ asset_url('js/orders/estimate-table-columns.js') }}" defer></script>
++{# 주문서 묶음은 위 스크립트들이 내놓은 것을 찾아 쓰므로 맨 끝에 싣는다. #}
++<script src="{{ asset_url('dist/order-edit.js') }}" defer></script>
++{# 실리자마자 내 역할을 보고 단계 옮기기 단추를 숨길지 정한다. 역할은 바로 위 묶음이 내놓으니 그 뒤에 둔다. #}
++{% if area_is_new('order_stage') %}<script src="{{ asset_url('dist/order-stage.js') }}" defer></script>{% else %}<script src="{{ asset_url('js/orders/erp-stage-override.js') }}" defer></script>{% endif %}
+diff --git a/templates/order_edit/foms_order_detail_fragment.html b/templates/order_edit/foms_order_detail_fragment.html
+index 3b80f1472..6da1846df 100644
+--- a/templates/order_edit/foms_order_detail_fragment.html
++++ b/templates/order_edit/foms_order_detail_fragment.html
+@@ -1,14 +1,13 @@
+-{# P2-01: HTMX swap target for tablet split-view order detail (new surface only).
+-   Page-local CSS must ride with the fragment — split swap has no layout head. #}
++{# 태블릿에서 주문 목록 옆 칸에 띄우는 주문서. 머리글이 없어 모양 파일을 함께 싣는다. #}
+ <link rel="stylesheet" href="{{ asset_url('css/orders/erp-wdc-split.css') }}">
+ {% if flag_inline %}
+ <link rel="stylesheet" href="{{ asset_url('css/components/foms-product-item.css') }}">
+ <link rel="stylesheet" href="{{ asset_url('css/components/foms-inline-edit.css') }}">
+ {% endif %}
+ <div class="foms-order-detail-fragment" data-foms-order-fragment="{{ order.id }}">
+-  {% include 'orders/partials/edit_order_body.html' %}
++  {% set order_sheet_in_pane = true %}{% include 'order_edit/edit_order_body.html' %}
+ </div>
+-{% include 'orders/partials/erp_order_js.html' %}
+-<script>
++{% include 'order_edit/erp_order_js.html' %}
++<script>{# noqa: FOMS1 — 끼울 때마다 알려야 하는데, 끼우는 쪽이 스크립트 파일은 한 번만 돌리고 이 자리의 글은 매번 돌린다 #}
+   document.dispatchEvent(new CustomEvent('foms:main-content-swapped', { detail: { source: 'split-fragment' } }));
+ </script>
+diff --git a/templates/order_edit/order_detail_split_panel.html b/templates/order_edit/order_detail_split_panel.html
+index c514c8aa4..b4e1369eb 100644
+--- a/templates/order_edit/order_detail_split_panel.html
++++ b/templates/order_edit/order_detail_split_panel.html
+@@ -1,4 +1,4 @@
+-{# Tablet split detail pane — mockup-aligned compact hero (P1 G3) #}
++{# 태블릿에서 주문 목록 옆 칸에 띄우는 주문 상세. #}
+ {% set hero = mobile_order_row if mobile_order_row is defined else order %}
+ <div class="foms-split-detail-panel" data-foms-split-detail-panel>
+   <header class="detail-hero foms-detail-hero foms-split-detail-panel__hero">
+@@ -11,11 +11,11 @@
+     {% endif %}
+   </header>
+   <div class="foms-split-detail-panel__body">
+-    {% include 'orders/partials/edit_order_body.html' %}
++    {% set order_sheet_in_pane = true %}{% include 'order_edit/edit_order_body.html' %}
+   </div>
+ </div>
+-{% include 'orders/partials/erp_order_js.html' %}
+-<script>
++{% include 'order_edit/erp_order_js.html' %}
++<script>{# noqa: FOMS1 — 끼울 때마다 알려야 하는데, 끼우는 쪽이 스크립트 파일은 한 번만 돌리고 이 자리의 글은 매번 돌린다 #}
+   document.dispatchEvent(new CustomEvent('foms:main-content-swapped', { detail: { source: 'split-fragment' } }));
+   if (window.fomsMountLightboxes) {
+     window.fomsMountLightboxes();
+diff --git a/tools/qa/moves/order/R20-look-order_edit.by_hand.json b/tools/qa/moves/order/R20-look-order_edit.by_hand.json
+index 4af2bc637..d0c9311de 100644
+--- a/tools/qa/moves/order/R20-look-order_edit.by_hand.json
++++ b/tools/qa/moves/order/R20-look-order_edit.by_hand.json
+@@ -2,5 +2,37 @@
+   "templates/orders/partials/estimate_pane.html": {
+     "why": "화면에 적어 둔 스타일을 frontend/order_edit/estimate/estimate-*.css 네 파일로 꺼냈다. 인감의 onerror 는 estimate/stamp.ts 로 옮겼고, 로고 주소 둘과 로고 설명글은 회사 값에서 읽는다. 보이는 글과 태그 차례는 같다",
+     "test": "tests/areas/order_edit/test_same_e7h.py"
++  },
++  "templates/orders/partials/edit_order_body.html": {
++    "why": "300줄을 넘어 탭 이름 · 일반 주문 폼 · 지방 주문 진행 · 도면 탭을 조각으로 나눴다. 본문에 적힌 스타일은 frontend/order_edit/page/edit-order-body.css 로 꺼냈고, 스크립트에 넘기던 값은 화면의 data-* 에 적는다. 자동 저장의 화면 가르기 스크립트는 주문서 묶음에 들어 있어 뺐다. 보이는 글과 태그 차례는 같다",
++    "test": "tests/areas/order_edit/test_same_e1h.py"
++  },
++  "templates/orders/partials/edit_order_body.html:107-479": {
++    "why": "숨김과 막대 높이를 클래스로 바꾸고, 안내 글의 상담팀 이름은 회사 값에서 읽는다. 그려진 글은 같다",
++    "test": "tests/areas/order_edit/test_same_e1h.py"
++  },
++  "templates/orders/partials/edit_order_body.html:358-464": {
++    "why": "진행 막대의 높이와 처음 너비를 클래스로 바꿨다. 나머지는 같다",
++    "test": "tests/areas/order_edit/test_same_e1h.py"
++  },
++  "templates/orders/partials/edit_order_body.html:515-575": {
++    "why": "화면에 적힌 단추 동작은 frontend/order_edit/page/blueprint-tab.ts 로, 스타일은 클래스로 옮겼다. 보이는 글과 태그는 같다",
++    "test": "tests/frontend/order_edit/e1h.test.ts"
++  },
++  "templates/orders/partials/erp_order_js.html": {
++    "why": "주문서 묶음에 든 스크립트와 값 스크립트를 빼고 묶음 한 줄로 바꿨다. 값은 화면의 data-* 에서 읽는다. 단계 옮기기 스크립트는 실리자마자 직원의 권한을 읽으므로 묶음 뒤에 둔다. 남은 스크립트의 차례는 같다",
++    "test": "tests/areas/order_edit/test_same_e1h.py"
++  },
++  "templates/partials/shared/foms_order_detail_fragment.html": {
++    "why": "새 조각을 부르고, 나란히 보는 화면이라는 표시를 먼저 적는다. 그려지는 것은 같다",
++    "test": "tests/areas/order_edit/test_same_e1h.py"
++  },
++  "templates/orders/partials/order_detail_split_panel.html": {
++    "why": "새 조각을 부르고, 나란히 보는 화면이라는 표시를 먼저 적는다. 그려지는 것은 같다",
++    "test": "tests/areas/order_edit/test_same_e1h.py"
++  },
++  "static/css/orders/erp-edit-embedded.css": {
++    "why": "묶음의 CSS 는 다른 화면에도 실리므로 주문 고치기 화면 안으로 좁혔다. important 는 선택자의 힘으로 바꾸고, 바깥의 important 를 이겨야 하는 네 곳만 남겼다. 먹는 값은 같다",
++    "test": "tests/areas/order_edit/test_same_e1h.py"
+   }
+ }
+diff --git a/tools/qa/moves/order/R20-look-order_edit.json b/tools/qa/moves/order/R20-look-order_edit.json
+index 7686d8ad4..25903b138 100644
+--- a/tools/qa/moves/order/R20-look-order_edit.json
++++ b/tools/qa/moves/order/R20-look-order_edit.json
+@@ -7,11 +7,35 @@
+       ]
+     },
+     "templates/order_edit/edit_order_body.html": {
+-      "about": "edit_order_body 화면 조각.",
++      "about": "주문서 한 장의 뼈대.",
+       "from": [
+         "templates/orders/partials/edit_order_body.html"
+       ]
+     },
++    "templates/order_edit/edit_tabs.html": {
++      "about": "주문서 탭 이름들.",
++      "from": [
++        "templates/orders/partials/edit_order_body.html:34-103"
++      ]
++    },
++    "templates/order_edit/plain_order_form.html": {
++      "about": "ERP 로 넘기지 않은 주문의 입력 화면.",
++      "from": [
++        "templates/orders/partials/edit_order_body.html:107-479"
++      ]
++    },
++    "templates/order_edit/regional_progress.html": {
++      "about": "지방 주문의 준비 상태와 시공 구분.",
++      "from": [
++        "templates/orders/partials/edit_order_body.html:358-464"
++      ]
++    },
++    "templates/order_edit/blueprint_tab.html": {
++      "about": "도면 탭.",
++      "from": [
++        "templates/orders/partials/edit_order_body.html:515-575"
++      ]
++    },
+     "templates/order_edit/erp_order_js.html": {
+       "about": "erp_order_js 화면 조각.",
+       "from": [
+diff --git a/frontend/order_edit/page/blueprint-tab.ts b/frontend/order_edit/page/blueprint-tab.ts
+new file mode 100644
+index 000000000..16f9e1c30
+--- /dev/null
++++ b/frontend/order_edit/page/blueprint-tab.ts
+@@ -0,0 +1,49 @@
++/** 도면 탭에서 그림을 올리고, 크게 보고, 지우는 단추를 잇는다. 하는 일은 주문 고치기 화면이 내놓은 함수가 한다. */
++import { ask } from '../../shell/hub';
++
++const PLAIN = '#f8f9fa';
++const DRAGGED_OVER = '#e9ecef';
++
++const wired = new WeakSet<Element>();
++
++function paintOnDrag(color: string): (event: DragEvent) => void {
++  return (event) => {
++    event.preventDefault();
++    (event.currentTarget as HTMLElement).style.backgroundColor = color;
++  };
++}
++
++function wireDropBox(box: HTMLElement): void {
++  const input = document.getElementById('blueprint-file-input');
++  box.addEventListener('click', () => input?.click());
++  box.addEventListener('drop', (event) => ask<(event: DragEvent) => void>('handleBlueprintDrop')?.(event));
++  box.addEventListener('dragover', paintOnDrag(DRAGGED_OVER));
++  box.addEventListener('dragleave', paintOnDrag(PLAIN));
++  input?.addEventListener('change', (event) => ask<(event: Event) => void>('handleBlueprintSelect')?.(event));
++}
++
++function view(orderId: string): void {
++  const open = ask<(orderId: string) => void>('openBlueprintViewer');
++  if (typeof open === 'function') open(orderId);
++  else alert('도면 뷰어를 불러올 수 없습니다.');
++}
++
++function onPress(event: Event): void {
++  const { blueprintView, blueprintDelete } = (event.currentTarget as HTMLElement).dataset;
++  if (blueprintView !== undefined) view(blueprintView);
++  else ask<(orderId: string) => void>('deleteBlueprint')?.(blueprintDelete ?? '');
++}
++
++function wireTab(): void {
++  const box = document.querySelector<HTMLElement>('[data-blueprint-drop]');
++  if (!box || wired.has(box)) return;
++  wired.add(box);
++  wireDropBox(box);
++  document.querySelectorAll('[data-blueprint-view], [data-blueprint-delete]').forEach((button) => button.addEventListener('click', onPress));
++}
++
++/** 주문을 갈아 끼우면 탭도 새로 오니 그때마다 새 탭에 잇는다. 묶음이 다시 돌아도 한 번만 부른다. */
++export function startBlueprintTab(): void {
++  wireTab();
++  document.addEventListener('foms:main-content-swapped', wireTab);
++}
+diff --git a/frontend/order_edit/page/edit-order-body.css b/frontend/order_edit/page/edit-order-body.css
+new file mode 100644
+index 000000000..012dc1a50
+--- /dev/null
++++ b/frontend/order_edit/page/edit-order-body.css
+@@ -0,0 +1,34 @@
++/* 주문서 뼈대와 도면 탭의 모양. */
++
++:where(.erp-edit-shell) .hidden {
++  display: none;
++}
++
++/* 처음에는 숨겨 두고, 쓸 때 스크립트가 style.display 로 켠다. important 를 쓰면 켜지지 않는다. */
++:where(.erp-edit-shell) .order-sheet-start-hidden {
++  display: none;
++}
++
++:where(.erp-edit-shell) .order-sheet-bar-empty {
++  width: 0;
++}
++
++.progress.order-regional-progress {
++  height: 8px;
++}
++
++.progress.order-blueprint-progress {
++  height: 20px;
++}
++
++.order-blueprint-drop {
++  border-style: dashed !important; /* noqa: FOMS1 — Bootstrap 의 border 가 important 다 */
++  cursor: pointer;
++  background-color: #f8f9fa;
++}
++
++.order-blueprint-picture {
++  max-height: 500px;
++  cursor: pointer;
++  border: 1px solid #ddd;
++}
+diff --git a/frontend/order_edit/shared/page-values.ts b/frontend/order_edit/shared/page-values.ts
+new file mode 100644
+index 000000000..6ed7534ce
+--- /dev/null
++++ b/frontend/order_edit/shared/page-values.ts
+@@ -0,0 +1,20 @@
++/** 서버가 화면에 적어 둔 값을 주문서와 옛 스크립트가 찾을 수 있게 내놓는다. */
++import { offer } from '../../shell/hub';
++import type { PaymentIcons } from './types';
++
++const forOldScripts = { forOldScripts: true };
++
++/** 값을 적어 두지 않은 화면은 스스로 내놓은 값이 있으니 건드리지 않는다. */
++export function startPageValues(): void {
++  const page = document.getElementById('erp-order-config')?.dataset;
++  if (page?.myRole === undefined) return;
++  const icons: PaymentIcons = {
++    depositConfirmed: page.payIconDepositConfirmed,
++    depositUnconfirmed: page.payIconDepositUnconfirmed,
++    balanceConfirmed: page.payIconBalanceConfirmed,
++    balanceUnconfirmed: page.payIconBalanceUnconfirmed,
++  };
++  offer('__ERP_PAYMENT_ICON_URLS', icons, forOldScripts);
++  offer('ERP_SPEC_PICKER_ENABLED', page.specPickerEnabled === 'true', forOldScripts);
++  offer('MY_ROLE', page.myRole, forOldScripts);
++}
+diff --git a/templates/order_edit/blueprint_tab.html b/templates/order_edit/blueprint_tab.html
+new file mode 100644
+index 000000000..044c48eb0
+--- /dev/null
++++ b/templates/order_edit/blueprint_tab.html
+@@ -0,0 +1,55 @@
++{# 도면 그림을 올리고 보는 탭. #}
++                    <!-- 도면 탭 -->
++                    <div class="tab-pane fade" id="blueprint" role="tabpanel">
++                        <div id="blueprintTabContent">
++                            <h6 class="mb-3"><i class="fas fa-drafting-compass"></i> 도면 이미지</h6>
++
++                            <!-- 업로드 영역 -->
++                            <div id="blueprint-upload-area" class="mb-3">
++                                <div class="border rounded p-4 text-center order-blueprint-drop" data-blueprint-drop>
++                                    <i class="fas fa-cloud-upload-alt fa-3x text-muted mb-2"></i>
++                                    <p class="text-muted mb-0">도면 이미지를 드래그하거나 클릭하여 업로드</p>
++                                    <small class="text-muted">(PNG, JPG, JPEG, GIF, WEBP - 최대 50MB)</small>
++                                    <input type="file" id="blueprint-file-input" accept="image/*" capture="environment" class="order-sheet-start-hidden">
++                                </div>
++                            </div>
++
++                            <!-- 미리보기 영역 -->
++                            <div id="blueprint-preview" class="order-sheet-start-hidden">
++                                <div class="card">
++                                    <div class="card-body">
++                                        <div class="d-flex justify-content-between align-items-center mb-2">
++                                            <h6 class="mb-0">업로드된 도면</h6>
++                                            <div>
++                                                <button class="btn btn-sm btn-info me-2"
++                                                    data-blueprint-view="{{ order.id }}"
++                                                    title="도면 보기">
++                                                    <i class="fas fa-eye"></i> 보기
++                                                </button>
++                                                <button class="btn btn-sm btn-danger"
++                                                    data-blueprint-delete="{{ order.id }}" title="도면 삭제">
++                                                    <i class="fas fa-trash"></i> 삭제
++                                                </button>
++                                            </div>
++                                        </div>
++                                        <img id="blueprint-preview-img" src="" alt="도면" class="img-fluid rounded order-blueprint-picture"
++                                            data-blueprint-view="{{ order.id }}">
++                                    </div>
++                                </div>
++                            </div>
++
++                            <!-- 로딩 표시 -->
++                            <div id="blueprint-loading" class="text-center order-sheet-start-hidden">
++                                <div class="spinner-border text-primary" role="status">
++                                    <span class="visually-hidden">로딩 중...</span>
++                                </div>
++                                <p class="text-muted mt-2">업로드 중...</p>
++                            </div>
++                            <div id="blueprint-upload-progress" class="mt-2 d-none">
++                                <div class="progress order-blueprint-progress">
++                                    <div class="progress-bar progress-bar-striped progress-bar-animated order-sheet-bar-empty"
++                                        id="blueprint-upload-progress-bar" role="progressbar">0%</div>
++                                </div>
++                            </div>
++                        </div>
++                    </div>
+diff --git a/templates/order_edit/edit_tabs.html b/templates/order_edit/edit_tabs.html
+new file mode 100644
+index 000000000..428fcd3fb
+--- /dev/null
++++ b/templates/order_edit/edit_tabs.html
+@@ -0,0 +1,69 @@
++{# 주문서 맨 위의 탭 이름들과 계산기 같이 보기 단추. #}
++                <ul class="nav nav-tabs card-header-tabs erp-mobile-segment" id="orderTabs" role="tablist">
++                    {% if is_erp_order %}
++                    <li class="nav-item" role="presentation">
++                        <button class="nav-link active" id="erp-order-tab" data-bs-toggle="tab"
++                            data-bs-target="#erp-order" type="button" role="tab">
++                            <i class="fas fa-layer-group"></i> <span class="erp-mobile-seg-label">주문</span><span class="erp-desktop-seg-label">ERP Order</span>
++                        </button>
++                    </li>
++                    <li class="nav-item" role="presentation">
++                        <button class="nav-link" id="calculator-tab" data-bs-toggle="tab" data-bs-target="#calculator"
++                            type="button" role="tab">
++                            <i class="fas fa-calculator"></i> 계산기
++                        </button>
++                    </li>
++                    <li class="nav-item" role="presentation">
++                        <button class="nav-link" id="erp-estimate-tab" data-bs-toggle="tab"
++                            data-bs-target="#erp-estimate" type="button" role="tab">
++                            <i class="fas fa-file-contract"></i> 견적서
++                        </button>
++                    </li>
++                    {% else %}
++                    <li class="nav-item" role="presentation">
++                        <button class="nav-link active" id="order-info-tab" data-bs-toggle="tab"
++                            data-bs-target="#order-info" type="button" role="tab">
++                            <i class="fas fa-info-circle"></i> <span class="erp-mobile-seg-label">주문</span><span class="erp-desktop-seg-label">주문 정보</span>
++                        </button>
++                    </li>
++                    <li class="nav-item" role="presentation">
++                        <button class="nav-link" id="calculator-tab" data-bs-toggle="tab" data-bs-target="#calculator"
++                            type="button" role="tab">
++                            <i class="fas fa-calculator"></i> 계산기
++                        </button>
++                    </li>
++                    <li class="nav-item" role="presentation">
++                        <button class="nav-link" id="blueprint-tab" data-bs-toggle="tab" data-bs-target="#blueprint"
++                            type="button" role="tab">
++                            <i class="fas fa-drafting-compass"></i> 도면
++                        </button>
++                    </li>
++                    {% if is_erp_order_flag %}
++                    <li class="nav-item" role="presentation">
++                        <button class="nav-link" id="erp-order-tab" data-bs-toggle="tab" data-bs-target="#erp-order"
++                            type="button" role="tab">
++                            <i class="fas fa-layer-group"></i> <span class="erp-mobile-seg-label">ERP</span><span class="erp-desktop-seg-label">ERP Order</span>
++                        </button>
++                    </li>
++                    {% endif %}
++                    {% endif %}
++                    {# 변경 이력은 어느 주문에나 있으므로 위 갈림 밖에 둔다. 내용은 탭을 처음 열 때 불러온다. #}
++                    <li class="nav-item" role="presentation">
++                        <button class="nav-link" id="change-history-tab" data-bs-toggle="tab"
++                            data-bs-target="#change-history" type="button" role="tab">
++                            <i class="fas fa-clock-rotate-left"></i> <span class="erp-mobile-seg-label">이력</span><span class="erp-desktop-seg-label">변경 이력</span>
++                        </button>
++                    </li>
++                </ul>
++                {% if is_erp_order %}
++                <button type="button"
++                    class="btn btn-sm btn-outline-info d-none d-lg-inline-flex align-items-center gap-1 erp-wdc-split-toggle"
++                    id="erpWdcSplitToggle"
++                    aria-controls="erpWdcSplitPane"
++                    aria-expanded="false">
++                    <i class="fas fa-calculator"></i>
++                    <span>계산기 같이 보기</span>
++                </button>
++                {% endif %}
++            </div>
++            <div class="card-body">
+diff --git a/templates/order_edit/plain_order_form.html b/templates/order_edit/plain_order_form.html
+new file mode 100644
+index 000000000..855aa1062
+--- /dev/null
++++ b/templates/order_edit/plain_order_form.html
+@@ -0,0 +1,268 @@
++{# ERP 로 넘기지 않은 주문을 고치는 입력 화면. #}
++                    <div class="tab-pane fade show active" id="order-info" role="tabpanel">
++                        <form method="post"
++                            action="{{ url_for('order_edit.edit_order', order_id=order.id, return_to=request.args.get('return_to') if regional_missing_return else None, **preserved_args) }}"
++                            class="foms-page-form" id="editOrderForm">
++                            <input type="hidden" name="referrer"
++                                value="{{ regional_missing_return or request.referrer or url_for('order_pages.index') }}">
++                            <div class="row mb-3">
++                                <div class="col-md-4">
++                                    <label for="received_date" class="form-label">접수일 <span
++                                            class="text-danger">*</span></label>
++                                    <input type="date" class="form-control" id="received_date" name="received_date"
++                                        value="{{ order.received_date }}" required autocomplete="off">
++                                </div>
++                                <div class="col-md-4">
++                                    <label for="received_time" class="form-label">접수시간</label>
++                                    <input type="time" class="form-control" id="received_time" name="received_time"
++                                        value="{{ order.received_time }}" autocomplete="off">
++                                </div>
++                                <div class="col-md-4">
++                                    <label for="status" class="form-label">상태</label>
++                                    <select class="form-select" id="status" name="status" autocomplete="off">
++                                        {% for code, name_val in STATUS.items() %}
++                                        <option value="{{ code }}" {% if code==order.status %}selected{% endif %}>{{
++                                            name_val }}</option>
++                                        {% endfor %}
++                                    </select>
++                                </div>
++                            </div>
++
++                            <div class="row mb-3">
++                                <div class="col-md-6">
++                                    <label for="customer_name" class="form-label">고객명 <span
++                                            class="text-danger">*</span></label>
++                                    <input type="text" class="form-control" id="customer_name" name="customer_name"
++                                        value="{{ order.customer_name }}" required autocomplete="name">
++                                </div>
++                                <div class="col-md-6">
++                                    <div class="d-flex align-items-center justify-content-between mb-1">
++                                        <label for="phone" class="form-label mb-0">전화번호 <span
++                                                class="text-danger">*</span></label>
++                                        <div class="form-check">
++                                            <input class="form-check-input" type="checkbox" id="manual_phone_input"
++                                                autocomplete="off">
++                                            <label class="form-check-label" for="manual_phone_input">
++                                                수동입력
++                                            </label>
++                                        </div>
++                                    </div>
++                                    <input type="tel" class="form-control" id="phone" name="phone"
++                                        value="{{ order.phone }}" required autocomplete="tel">
++                                </div>
++                            </div>
++
++                            <div class="mb-3">
++                                <label for="address" class="form-label">주소 <span class="text-danger">*</span></label>
++                                <input type="text" class="form-control" id="address" name="address"
++                                    value="{{ order.address }}" required autocomplete="address-line1">
++                            </div>
++
++                            <div class="mb-3">
++                                <label for="product" class="form-label">제품 <span class="text-danger">*</span></label>
++                                <input type="text" class="form-control" id="product" name="product"
++                                    value="{{ order.product }}" required autocomplete="off">
++                            </div>
++
++                            <div class="mb-3">
++                                <label for="option_type" class="form-label">옵션 입력 방식</label>
++                                <select class="form-select" id="option_type" name="option_type" autocomplete="off">
++                                    <option value="online" {% if option_type=='online' %}selected{% endif %}>온라인
++                                    </option>
++                                    <option value="direct" {% if option_type=='direct' %}selected{% endif %}>직접입력
++                                    </option>
++                                </select>
++                            </div>
++
++                            <!-- 온라인 옵션 입력 영역 -->
++                            <div id="options_online_group" class="{% if option_type == 'direct' %}hidden{% endif %}">
++                                <label for="options_online" class="form-label">온라인 옵션</label>
++                                <textarea class="form-control" id="options_online" name="options_online" rows="3"
++                                    autocomplete="off">{{ online_options }}</textarea>
++                            </div>
++
++                            <!-- 직접 입력 옵션 영역 -->
++                            <div id="options_direct_group" class="{% if option_type == 'online' %}hidden{% endif %}">
++                                <div class="d-flex justify-content-between align-items-center mb-2">
++                                    <p class="fw-bold mb-0">직접입력 옵션 상세</p>
++                                    <div>
++                                        <button type="button" class="btn btn-sm btn-outline-danger me-2"
++                                            id="clear_direct_options_btn">모두 삭제</button>
++                                        <button type="button" class="btn btn-sm btn-outline-secondary order-sheet-start-hidden"
++                                            id="restore_direct_options_btn">복구</button>
++                                    </div>
++                                </div>
++                                <div class="row">
++                                    <div class="col-md-4 mb-3">
++                                        <label for="direct_product_name" class="form-label">제품명</label>
++                                        <input type="text" class="form-control" id="direct_product_name"
++                                            name="direct_product_name" value="{{ direct_options.product_name }}"
++                                            autocomplete="off">
++                                    </div>
++                                    <div class="col-md-4 mb-3">
++                                        <label for="direct_standard" class="form-label">규격</label>
++                                        <input type="text" class="form-control" id="direct_standard"
++                                            name="direct_standard" value="{{ direct_options.standard }}"
++                                            autocomplete="off">
++                                    </div>
++                                    <div class="col-md-4 mb-3">
++                                        <label for="direct_internal" class="form-label">내부</label>
++                                        <input type="text" class="form-control" id="direct_internal"
++                                            name="direct_internal" value="{{ direct_options.internal }}"
++                                            autocomplete="off">
++                                    </div>
++                                </div>
++                                <div class="row">
++                                    <div class="col-md-4 mb-3">
++                                        <label for="direct_color" class="form-label">색상</label>
++                                        <input type="text" class="form-control" id="direct_color" name="direct_color"
++                                            value="{{ direct_options.color }}" autocomplete="off">
++                                    </div>
++                                    <div class="col-md-4 mb-3">
++                                        <label for="direct_option_detail" class="form-label">상세옵션</label>
++                                        <input type="text" class="form-control" id="direct_option_detail"
++                                            name="direct_option_detail" value="{{ direct_options.option_detail }}"
++                                            autocomplete="off">
++                                    </div>
++                                    <div class="col-md-4 mb-3">
++                                        <label for="direct_handle" class="form-label">손잡이</label>
++                                        <input type="text" class="form-control" id="direct_handle" name="direct_handle"
++                                            value="{{ direct_options.handle }}" autocomplete="off">
++                                    </div>
++                                </div>
++                                <div class="row">
++                                    <div class="col-md-6 mb-3">
++                                        <label for="direct_misc" class="form-label">기타</label>
++                                        <input type="text" class="form-control" id="direct_misc" name="direct_misc"
++                                            value="{{ direct_options.misc }}" autocomplete="off">
++                                    </div>
++                                </div>
++                                <div class="mb-3">
++                                    <label for="direct_quote" class="form-label">견적내용</label>
++                                    <textarea class="form-control auto-resize" id="direct_quote" name="direct_quote"
++                                        rows="1" autocomplete="off">{{ direct_options.quote }}</textarea>
++                                </div>
++                            </div>
++
++                            <div class="mb-3">
++                                <label for="payment_amount" class="form-label">결제금액</label>
++                                <input type="text" class="form-control" id="payment_amount" name="payment_amount"
++                                    placeholder="숫자만 입력하세요" value="{{ order.payment_amount | default('', true) }}"
++                                    inputmode="numeric" autocomplete="off">
++                            </div>
++
++                            <div class="mb-3">
++                                <label for="notes" class="form-label">비고</label>
++                                <textarea class="form-control auto-resize" id="notes" name="notes" rows="2"
++                                    autocomplete="off">{{ order.notes or '' }}</textarea>
++                            </div>
++
++                            <h5 class="mt-4">추가 정보</h5>
++                            <div class="row mb-3">
++                                <div class="col-md-4">
++                                    <label for="measurement_date" class="form-label">실측일</label>
++                                    <input type="date" class="form-control" id="measurement_date"
++                                        name="measurement_date" value="{{ order.measurement_date }}" autocomplete="off">
++                                </div>
++                                <div class="col-md-4">
++                                    <label for="measurement_time_select" class="form-label">실측시간</label>
++                                    <select class="form-select" id="measurement_time_select"
++                                        name="measurement_time_select">
++                                        <option value="time_input">시간 직접 입력</option>
++                                        <option value="오전">오전</option>
++                                        <option value="오후">오후</option>
++                                        <option value="종일">종일</option>
++                                    </select>
++                                    <input type="time" class="form-control mt-2" id="measurement_time"
++                                        name="measurement_time"
++                                        value="{{ order.measurement_time if order.measurement_time != '종일' else '' }}"
++                                        autocomplete="off">
++                                </div>
++                                <div class="col-md-4">
++                                    <label for="scheduled_date" class="form-label">설치 예정일</label>
++                                    <input type="date" class="form-control" id="scheduled_date" name="scheduled_date"
++                                        value="{{ order.scheduled_date or '' }}">
++                                </div>
++                                <div class="col-md-3">
++                                    <label for="shipping_scheduled_date" class="form-label">상차 예정일</label>
++                                    <input type="date" class="form-control" id="shipping_scheduled_date"
++                                        name="shipping_scheduled_date"
++                                        value="{{ order.shipping_scheduled_date or '' }}">
++                                </div>
++                                <div class="col-md-3">
++                                    <label for="as_received_date" class="form-label">AS 접수일</label>
++                                    <input type="date" class="form-control" id="as_received_date"
++                                        name="as_received_date" value="{{ order.as_received_date or '' }}">
++                                </div>
++                            </div>
++                            <div class="row mb-3">
++                                <div class="col-md-4">
++                                    <label for="completion_date" class="form-label">설치완료일</label>
++                                    <input type="date" class="form-control" id="completion_date" name="completion_date"
++                                        value="{{ order.completion_date }}" autocomplete="off">
++                                </div>
++                                <div class="col-md-4">
++                                    <label for="as_completed_date" class="form-label">AS 완료일</label>
++                                    <input type="date" class="form-control" id="as_completed_date"
++                                        name="as_completed_date" value="{{ order.as_completed_date }}"
++                                        autocomplete="off">
++                                </div>
++                            </div>
++                            <div class="mb-3">
++                                <label for="manager_name" class="form-label">담당자</label>
++                                <input type="text" class="form-control" id="manager_name" name="manager_name"
++                                    value="{{ order.manager_name }}" list="manager_name_options"
++                                    autocomplete="off" placeholder="목록에서 고르거나 직접 입력">
++                                <datalist id="manager_name_options">
++                                    {% for name in foms_manager_name_options() %}
++                                    <option value="{{ name }}"></option>
++                                    {% endfor %}
++                                </datalist>
++                            </div>
++
++                            <!-- 지방 주문 설정 -->
++                            <div class="mb-3">
++                                {# 권한이 없으면 누를 수 없다. 꺼진 칸은 값이 가지 않지만 서버는 그것을 지방 주문 해제로 여기지 않는다. #}
++                                <div class="form-check"{% if not can_toggle_order_flags %} title="지방주문은 {{ current_company().cs_team_short }}·관리자만 변경할 수 있습니다."{% endif %}>
++                                    <input class="form-check-input" type="checkbox" id="is_regional" name="is_regional"
++                                        value="1" {{ 'checked' if order.is_regional else '' }}{% if not can_toggle_order_flags %} disabled{% endif %}>
++                                    <label class="form-check-label" for="is_regional">
++                                        <i class="fas fa-map-marker-alt text-warning"></i> 지방 주문으로 설정
++                                    </label>
++                                    <small class="form-text text-muted d-block">지방 주문으로 설정하면 추가 관리 절차가 적용됩니다.</small>
++                                </div>
++                                <div class="form-check mt-2">
++                                    <input class="form-check-input" type="checkbox" id="is_self_measurement"
++                                        name="is_self_measurement" value="1" {{ 'checked' if order.is_self_measurement
++                                        else '' }}>
++                                    <label class="form-check-label" for="is_self_measurement">
++                                        <i class="fas fa-ruler-combined text-info"></i> 자가실측
++                                    </label>
++                                    <small class="form-text text-muted d-block">자가실측으로 설정하면 별도 대시보드에서 관리됩니다.</small>
++                                </div>
++                                <div class="form-check mt-2">
++                                    <input class="form-check-input" type="checkbox" id="is_cabinet" name="is_cabinet"
++                                        value="1" {{ 'checked' if order.is_cabinet else '' }}>
++                                    <label class="form-check-label" for="is_cabinet">
++                                        <i class="fas fa-box-archive text-secondary"></i> 수납장
++                                    </label>
++                                    <small class="form-text text-muted d-block">수납장으로 설정하면 수납장 대시보드에서 관리됩니다.</small>
++                                </div>
++                            </div>
++
++                            {% include 'order_edit/regional_progress.html' %}
++
++                            <!-- 필터 상태 유지를 위한 숨은 필드들 -->
++                            {% if preserved_args %}
++                            {% for key, value in preserved_args.items() %}
++                            <input type="hidden" name="{{ key }}" value="{{ value }}">
++                            {% endfor %}
++                            {% endif %}
++
++                            <footer class="foms-sticky-action-bar" role="group" aria-label="주문 저장">
++                                <a href="{{ regional_missing_return or request.referrer or (url_for('order_pages.index', **preserved_args) if preserved_args else url_for('order_pages.index')) }}"
++                                    class="btn btn-secondary">취소</a>
++                                <button type="submit" class="btn btn-primary">주문 수정</button>
++                            </footer>
++                        </form>
++                    </div>
+diff --git a/templates/order_edit/regional_progress.html b/templates/order_edit/regional_progress.html
+new file mode 100644
+index 000000000..a950acd3a
+--- /dev/null
++++ b/templates/order_edit/regional_progress.html
+@@ -0,0 +1,108 @@
++{# 지방 주문의 준비 상태와 시공 구분. #}
++                            <!-- 지방 주문 관리 섹션 -->
++                            <div class="card mt-4" id="regional-management-section">
++                                <div class="card-header bg-warning text-dark">
++                                    <h5 class="mb-0"><i class="fas fa-map-marker-alt"></i> 지방 주문 관리</h5>
++                                    <small class="text-muted">이 주문은 지방 지역 주문으로 분류되어 추가 관리가 필요합니다.</small>
++                                </div>
++                                <div class="card-body">
++                                    <div class="row">
++                                        <div class="col-md-12">
++                                            <h6 class="mb-3">진행 단계 체크리스트</h6>
++                                            <div class="row">
++                                                <div class="col-md-6">
++                                                    <div class="form-check mb-2">
++                                                        <input class="form-check-input regional-checkbox"
++                                                            type="checkbox" name="measurement_completed"
++                                                            id="measurement_completed" value="1" {{ 'checked' if
++                                                            order.measurement_completed else '' }}>
++                                                        <label class="form-check-label" for="measurement_completed">
++                                                            <i class="fas fa-ruler-combined text-primary"></i> 0. 실측완료
++                                                        </label>
++                                                    </div>
++                                                    <div class="form-check mb-2">
++                                                        <input class="form-check-input regional-checkbox"
++                                                            type="checkbox" name="regional_sales_order_upload"
++                                                            id="regional_sales_order_upload" value="1" {{ 'checked' if
++                                                            order.regional_sales_order_upload else '' }}>
++                                                        <label class="form-check-label"
++                                                            for="regional_sales_order_upload">
++                                                            <i class="fas fa-file-invoice text-info"></i> 1. 영업발주 업로드
++                                                        </label>
++                                                    </div>
++                                                    <div class="form-check mb-2">
++                                                        <input class="form-check-input regional-checkbox"
++                                                            type="checkbox" name="regional_blueprint_sent"
++                                                            id="regional_blueprint_sent" value="1" {{ 'checked' if
++                                                            order.regional_blueprint_sent else '' }}>
++                                                        <label class="form-check-label" for="regional_blueprint_sent">
++                                                            <i class="fas fa-drafting-compass text-warning"></i> 2. 도면
++                                                            발송
++                                                        </label>
++                                                    </div>
++                                                </div>
++                                                <div class="col-md-6">
++                                                    <div class="form-check mb-2">
++                                                        <input class="form-check-input regional-checkbox"
++                                                            type="checkbox" name="regional_order_upload"
++                                                            id="regional_order_upload" value="1" {{ 'checked' if
++                                                            order.regional_order_upload else '' }}>
++                                                        <label class="form-check-label" for="regional_order_upload">
++                                                            <i class="fas fa-clipboard-check text-danger"></i> 3. 발주 업로드
++                                                        </label>
++                                                    </div>
++                                                    <!-- 협력사 시공인 경우만 표시 -->
++                                                    <div class="form-check mb-2{% if order.construction_type != '협력사 시공' %} d-none{% endif %}"
++                                                        id="cargo-sent-div">
++                                                        <input
++                                                            class="form-check-input regional-checkbox additional-checkbox"
++                                                            type="checkbox" name="regional_cargo_sent"
++                                                            id="regional_cargo_sent" value="1" {{ 'checked' if
++                                                            order.regional_cargo_sent else '' }}>
++                                                        <label class="form-check-label" for="regional_cargo_sent">
++                                                            <i class="fas fa-truck text-success"></i> 4. 화물 발송
++                                                        </label>
++                                                    </div>
++                                                    <div class="form-check mb-2{% if order.construction_type != '협력사 시공' %} d-none{% endif %}"
++                                                        id="construction-info-div">
++                                                        <input
++                                                            class="form-check-input regional-checkbox additional-checkbox"
++                                                            type="checkbox" name="regional_construction_info_sent"
++                                                            id="regional_construction_info_sent" value="1" {{ 'checked'
++                                                            if order.regional_construction_info_sent else '' }}>
++                                                        <label class="form-check-label"
++                                                            for="regional_construction_info_sent">
++                                                            <i class="fas fa-tools text-danger"></i> 5. 시공정보 발송
++                                                        </label>
++                                                    </div>
++                                                </div>
++                                            </div>
++
++                                            <!-- 진행률 표시 -->
++                                            <div class="mt-3">
++                                                <div class="d-flex justify-content-between align-items-center mb-2">
++                                                    <span class="small text-muted">진행률</span>
++                                                    <span class="small text-muted" id="progress-text">0/3 완료</span>
++                                                </div>
++                                                <div class="progress order-regional-progress">
++                                                    <div class="progress-bar bg-success order-sheet-bar-empty" role="progressbar"
++                                                        id="progress-bar" aria-valuenow="0"
++                                                        aria-valuemin="0" aria-valuemax="100">
++                                                    </div>
++                                                </div>
++                                            </div>
++                                        </div>
++                                        <div class="col-md-12 mt-3">
++                                            <h6 class="mb-3">시공 구분</h6>
++                                            <select class="form-select" id="construction_type" name="construction_type">
++                                                <option value="" {% if not order.construction_type %}selected{% endif
++                                                    %}>-- 선택 --</option>
++                                                <option value="하우드 시공" {% if order.construction_type=='하우드 시공'
++                                                    %}selected{% endif %}>하우드 시공</option>
++                                                <option value="협력사 시공" {% if order.construction_type=='협력사 시공'
++                                                    %}selected{% endif %}>협력사 시공</option>
++                                            </select>
++                                        </div>
++                                    </div>
++                                </div>
++                            </div>
+diff --git a/tests/areas/order_edit/test_same_e1h.py b/tests/areas/order_edit/test_same_e1h.py
+new file mode 100644
+index 000000000..6ad37062a
+--- /dev/null
++++ b/tests/areas/order_edit/test_same_e1h.py
+@@ -0,0 +1,251 @@
++"""주문서 뼈대 · 딸린 스크립트 · 옆 칸 조각이 옛것과 같은지 본다. 같은 주문을 옛 템플릿과 새 템플릿으로 그려 견준다."""
++
++from __future__ import annotations
++
++import re
++from html.parser import HTMLParser
++from pathlib import Path
++from typing import Any
++
++import pytest
++from flask import render_template, session
++
++from db import db_session
++from models import Order, User
++
++ROOT = Path(__file__).resolve().parents[3]
++BODY = ("orders/partials/edit_order_body.html", "order_edit/edit_order_body.html")
++TAIL = ("orders/partials/erp_order_js.html", "order_edit/erp_order_js.html")
++FRAGMENT = ("partials/shared/foms_order_detail_fragment.html", "order_edit/foms_order_detail_fragment.html")
++PANEL = ("orders/partials/order_detail_split_panel.html", "order_edit/order_detail_split_panel.html")
++STAGE = "js/orders/erp-stage-override.js"
++
++#: 주문서 묶음(dist/order-edit.js)에 들어 있어 따로 싣지 않는 스크립트.
++IN_BUNDLE = {
++    f"js/{name}.js"
++    for name in (
++        "orders/erp-channel-push-confirm", "orders/erp-send-trace", "orders/erp-discount-items", "orders/erp-name-chips",
++        "orders/as-receive-draft", "orders/erp-date-multi", "orders/erp-order-as-rounds", "orders/erp-order-shared",
++        "orders/erp-same-customer-notice", "orders/erp-as-drawing-panel", "orders/erp-construction-only",
++        "orders/erp-measure-done", "orders/erp-item-construction-done", "orders/erp-items-master-detail",
++        "orders/erp-order-autosave", "orders/erp-wdc-split", "orders/erp-spec-picker", "orders/erp-spec-calc",
++        "foms/inline-edit", "orders/estimate-preview", "orders/estimate-table-columns", "orders/erp-order-cohort",
++    )
++}
++#: 클래스로 바꾼 옛 인라인 스타일.
++STYLES = {
++    "order-sheet-start-hidden": "display: none;",
++    "order-sheet-bar-empty": "width: 0%",
++    "order-regional-progress": "height: 8px;",
++    "order-blueprint-progress": "height: 20px;",
++    "order-blueprint-drop": "border-style: dashed !important; cursor: pointer; background-color: #f8f9fa;",
++    "order-blueprint-picture": "max-height: 500px; cursor: pointer; border: 1px solid #ddd;",
++}
++#: 화면에 새로 적은 표지와 값.
++ADDED = re.compile(r"data-(pay-icon-.+|spec-picker-enabled|my-role|blueprint-.+)")
++
++Event = tuple[Any, ...]
++
++
++class _Page(HTMLParser):
++    """태그 · 속성 · 글을 차례대로 적고, 싣는 파일은 따로 모은다."""
++
++    def __init__(self) -> None:
++        super().__init__()
++        self.events: list[Event] = []
++        self.files: list[str] = []
++        self.inside = ""
++
++    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
++        values = {name: " ".join((value or "").split()) for name, value in attrs}
++        address = values.get("src" if tag == "script" else "href", "")
++        if tag in ("script", "link") and address:
++            self.files.append(address.split("/static/")[-1].split("?")[0])
++        if tag in ("script", "style"):
++            self.inside = "" if values.get("type") == "application/json" else tag
++        if tag not in ("script", "link", "style"):
++            self.events.append(("열기", tag, values))
++
++    def handle_endtag(self, tag: str) -> None:
++        self.inside = ""
++        if tag not in ("script", "style"):
++            self.events.append(("닫기", tag))
++
++    def handle_data(self, data: str) -> None:
++        text = " ".join(data.split())
++        if text and not self.inside:
++            self.events.append(("글", text))
++
++
++def _read(html: str) -> _Page:
++    page = _Page()
++    page.feed(html)
++    return page
++
++
++def _as_old(event: Event) -> Event:
++    """새 화면의 클래스 · 표지를 옛 화면의 인라인 스타일로 되돌려 놓는다."""
++    if event[0] != "열기":
++        return event
++    values = {name: value for name, value in event[2].items() if not ADDED.fullmatch(name)}
++    classes = [name for name in values.get("class", "").split() if name != "order-sheet-page"]
++    if styles := [STYLES[name] for name in classes if name in STYLES]:
++        values["style"] = " ".join(styles)
++    values["class"] = " ".join(name for name in classes if name not in STYLES)
++    if not values["class"]:
++        del values["class"]
++    return event[0], event[1], values
++
++
++def _without_handlers(event: Event) -> Event:
++    """단추 동작은 blueprint-tab.ts 로 옮겨 옛 화면에서도 빼고 본다. 견적서 인감의 onerror 도 같다."""
++    if event[0] != "열기":
++        return event
++    moved = {"onclick", "ondrop", "ondragover", "ondragleave", "onchange", "onerror"}
++    keep = {
++        name: value for name, value in event[2].items()
++        if name not in moved or not re.search(r"[bB]lueprint|backgroundColor|erp-est-hidden", value)
++    }
++    if not keep.get("class", "x"):
++        del keep["class"]
++    if "class" in keep:
++        keep["class"] = " ".join(keep["class"].split())
++    return event[0], event[1], keep
++
++
++@pytest.fixture()
++def order(app: Any, request: pytest.FixtureRequest) -> int:
++    erp = getattr(request, "param", True)
++    made = Order(
++        received_date="2026-08-11", customer_name="홍길동", phone="010-0000-0000", address="서울 어딘가 1", product="붙박이장",
++        status="RECEIVED", is_erp_order=erp, is_regional=not erp, blueprint_image_url=None if erp else "/static/images/pay-coin.png",
++        structured_data={"workflow": {"stage": "RECEIVED"}, "items": [{"product_name": "붙박이장"}]} if erp else None,
++    )
++    db_session.add(made)
++    db_session.commit()
++    return made.id
++
++
++@pytest.fixture()
++def boss(app: Any) -> int:
++    user = User(username="e1h-boss", password="x", role="ADMIN", team="CS", name="김철수", is_active=True)
++    db_session.add(user)
++    db_session.commit()
++    return user.id
++
++
++def _draw(app: Any, name: str, order: int, user_id: int | None, **values: Any) -> str:
++    from foms.areas.order_edit.service.view_context import build_order_edit_get_context
++
++    with app.test_request_context(f"/edit/{order}"):
++        session["user_id"] = user_id
++        user = db_session.get(User, user_id) if user_id else None
++        context = {**build_order_edit_get_context(db_session.get(Order, order), user=user), "preserved_args": {}, "current_user": user, **values}
++        return render_template(name, **context)
++
++
++both = pytest.mark.parametrize("order", [True, False], indirect=True, ids=["ERP 주문", "일반 지방 주문"])
++FLAGS = {"flag_spec_picker": True, "flag_inline": True, "flag_offline_sw": True}
++
++
++@both
++@pytest.mark.parametrize("phone", [True, False], ids=["폰 폼도", "PC 폼만"])
++@pytest.mark.parametrize("names", [BODY, FRAGMENT, PANEL], ids=["본문", "조각", "옆 칸"])
++def test_page_draws_the_same(app: Any, order: int, boss: int, names: tuple[str, str], phone: bool) -> None:
++    old, new = (_read(_draw(app, name, order, boss, erp_mobile_v2_enabled=phone, **FLAGS)) for name in names)
++    before, after = [_without_handlers(event) for event in old.events], [_as_old(event) for event in new.events]
++    assert len(before) > 200
++    for number, (left, right) in enumerate(zip(before, after, strict=False)):
++        assert right == left, number
++    assert len(after) == len(before)
++
++
++def _scripts(page: _Page) -> list[str]:
++    return [name for name in page.files if name.endswith(".js")]
++
++
++@pytest.mark.parametrize("on", [True, False])
++@pytest.mark.parametrize("names", [BODY, TAIL], ids=["본문", "딸린 것"])
++def test_scripts_keep_their_order(app: Any, order: int, boss: int, names: tuple[str, str], on: bool) -> None:
++    old, new = (_read(_draw(app, name, order, boss, **dict.fromkeys(FLAGS, on))) for name in names)
++    rest = [name for name in _scripts(old) if name not in IN_BUNDLE]
++    if names is TAIL:
++        rest = [name for name in rest if name != STAGE] + ["dist/order-edit.js", STAGE]
++    assert _scripts(new) == rest
++
++
++@pytest.mark.parametrize("on", [True, False])
++def test_styles_are_still_loaded(app: Any, order: int, boss: int, on: bool) -> None:
++    old, new = (_read(_draw(app, name, order, boss, **dict.fromkeys(FLAGS, on))) for name in TAIL)
++    assert [name for name in new.files if name.endswith(".css")] == [name for name in old.files if name.endswith(".css")]
++
++
++def _config(html: str) -> dict[str, str]:
++    return next(event[2] for event in _read(html).events if event[0] == "열기" and event[2].get("id") == "erp-order-config")
++
++
++@pytest.mark.parametrize("on", [True, False])
++@pytest.mark.parametrize("known", [True, False], ids=["관리자", "모르는 사람"])
++def test_page_values_are_the_old_ones(app: Any, order: int, boss: int, known: bool, on: bool) -> None:
++    user = boss if known else None
++    values = {"flag_spec_picker": on}
++    script = re.search(r"<script>(.*?)</script>", _draw(app, TAIL[0], order, user, **values), flags=re.S)
++    assert script
++    page = _config(_draw(app, BODY[1], order, user, **values))
++    icons = dict(re.findall(r'(\w+): "([^"]+)"', script[1]))
++    names = {"depositConfirmed": "deposit-confirmed", "depositUnconfirmed": "deposit-unconfirmed",
++             "balanceConfirmed": "balance-confirmed", "balanceUnconfirmed": "balance-unconfirmed"}
++    assert icons == {old: page[f"data-pay-icon-{new}"] for old, new in names.items()}
++    assert f"ERP_SPEC_PICKER_ENABLED = {page['data-spec-picker-enabled']};" in script[1]
++    assert f'MY_ROLE = "{page["data-my-role"]}";' in script[1]
++    assert page["data-my-role"] == ("ADMIN" if known else "")
++
++
++def test_only_the_whole_page_is_marked(app: Any, order: int, boss: int) -> None:
++    marked = [
++        any("order-sheet-page" in event[2].get("class", "") for event in _read(_draw(app, name[1], order, boss)).events if event[0] == "열기")
++        for name in (BODY, FRAGMENT, PANEL)
++    ]
++    assert marked == [True, False, False]
++
++
++def _inline(html: str) -> list[str]:
++    """화면에 바로 적힌 스크립트. 설명글과 빈칸은 뺀다."""
++    found = re.findall(r"<script>(.*?)</script>", html, flags=re.S)
++    return [" ".join(re.sub(r"^\s*//.*$", "", text, flags=re.M).split()) for text in found]
++
++
++@pytest.mark.parametrize("names", [BODY, FRAGMENT, PANEL], ids=["본문", "조각", "옆 칸"])
++def test_scripts_left_on_the_page_are_the_old_ones(app: Any, order: int, boss: int, names: tuple[str, str]) -> None:
++    old, new = (_inline(_draw(app, name, order, boss, erp_mobile_v2_enabled=True)) for name in names)
++    assert new == [text for text in old if "__ERP_PAYMENT_ICON_URLS" not in text]
++    assert new
++
++
++def _rules(css: str) -> list[tuple[str, str, frozenset[str]]]:
++    """규칙을 (화면 너비 조건, 좁힌 앞머리를 뗀 선택자, important 를 뗀 줄들) 로 편다."""
++    found: list[tuple[str, str, frozenset[str]]] = []
++    media = ""
++    for head, end in re.findall(r"([^{}]*)([{}])", re.sub(r"/\*.*?\*/", "", css, flags=re.S)):
++        head = " ".join(head.split())
++        if end == "{" and head.startswith("@media"):
++            media = head
++        elif end == "{":
++            found.append((media, head, frozenset()))
++        elif head:
++            lines = frozenset(line.strip().replace(" !important", "") for line in head.split(";") if line.strip())
++            found[-1] = (*found[-1][:2], lines)
++        else:
++            media = ""
++    return found
++
++
++def test_embedded_styles_keep_every_line() -> None:
++    old = _rules((ROOT / "static/css/orders/erp-edit-embedded.css").read_text(encoding="utf-8"))
++    new = _rules((ROOT / "frontend/order_edit/page/erp-edit-embedded.css").read_text(encoding="utf-8"))
++    assert [(media, lines) for media, _, lines in new] == [(media, lines) for media, _, lines in old]
++    names = re.compile(r"[.#][\w-]+")
++    for (_, before, _), (_, after, _) in zip(old, new, strict=True):
++        # 탭 묶음은 이 화면에 하나뿐이라, 힘이 센 id 로 바꿔 적은 곳이 있다.
++        wanted = {("#orderTabContent" if name == ".tab-content" and "#orderTabContent" in after else name) for name in names.findall(before)}
++        assert wanted <= set(names.findall(after)), after
+diff --git a/tests/frontend/order_edit/e1h.test.ts b/tests/frontend/order_edit/e1h.test.ts
+new file mode 100644
+index 000000000..549676902
+--- /dev/null
++++ b/tests/frontend/order_edit/e1h.test.ts
+@@ -0,0 +1,131 @@
++/** 화면에 적힌 값 내놓기와 도면 탭의 단추: 옛 화면의 인라인 스크립트 · 속성과 같은 일을 하는지 본다. */
++
++import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
++import oldBody from '../../../templates/orders/partials/edit_order_body.html?raw';
++import newTab from '../../../templates/order_edit/blueprint_tab.html?raw';
++
++const HANDLERS = ['handleBlueprintDrop', 'handleBlueprintSelect', 'openBlueprintViewer', 'deleteBlueprint'];
++const VALUES = ['__ERP_PAYMENT_ICON_URLS', 'ERP_SPEC_PICKER_ENABLED', 'MY_ROLE'];
++
++/** 템플릿 표시를 걷어 내고 주문 번호만 채운다. */
++const draw = (template: string): string => template.replace(/\{\{ order\.id \}\}/g, '7').replace(/\{[{%#][\s\S]*?[}%#]\}/g, '');
++const OLD_TAB = draw(oldBody.slice(oldBody.indexOf('id="blueprint"') - 40, oldBody.indexOf('<!-- ERP Order')).replace(/^[^<]*/, ''));
++
++let calls: [string, unknown][] = [];
++
++function listen(names = HANDLERS): void {
++  for (const name of names) Reflect.set(window, name, (value: unknown) => calls.push([name, value instanceof Event ? value.type : value]));
++  vi.stubGlobal('alert', (text: string) => calls.push(['alert', text]));
++}
++
++function find(selector: string): HTMLElement {
++  const found = document.querySelector<HTMLElement>(selector);
++  if (!found) throw new Error(`${selector} 이 없다`);
++  return found;
++}
++
++/** 도면 탭에서 할 수 있는 일을 모두 해 보고 일어난 일을 적는다. */
++function useTab(): unknown[] {
++  calls = [];
++  const input = find('#blueprint-file-input');
++  const box = input.parentElement?.classList.contains('text-center') ? input.parentElement : find('.border.rounded.p-4');
++  const seen: unknown[] = [];
++  input.addEventListener('click', () => calls.push(['파일 고르기', null]));
++  for (const type of ['click', 'dragover', 'dragleave', 'drop']) {
++    const event = new Event(type, { bubbles: true, cancelable: true });
++    box.dispatchEvent(event);
++    seen.push([type, event.defaultPrevented, box.style.backgroundColor]);
++  }
++  input.dispatchEvent(new Event('change', { bubbles: true }));
++  for (const button of document.querySelectorAll<HTMLElement>('#blueprint-preview button, #blueprint-preview-img')) button.click();
++  return [...seen, ...calls];
++}
++
++async function start(): Promise<void> {
++  vi.resetModules();
++  (await import('../../../frontend/order_edit/page/blueprint-tab')).startBlueprintTab();
++}
++
++const spied: [string, EventListenerOrEventListenerObject][] = [];
++
++beforeEach(() => {
++  const real = document.addEventListener.bind(document);
++  vi.spyOn(document, 'addEventListener').mockImplementation((type: string, listener: EventListenerOrEventListenerObject) => {
++    spied.push([type, listener]);
++    real(type, listener);
++  });
++});
++
++afterEach(() => {
++  for (const [type, listener] of spied.splice(0)) document.removeEventListener(type, listener);
++  for (const name of [...HANDLERS, ...VALUES]) Reflect.deleteProperty(window, name);
++  document.body.innerHTML = '';
++  vi.restoreAllMocks();
++  vi.unstubAllGlobals();
++});
++
++describe('도면 탭', () => {
++  it('누르기 · 끌어다 놓기 · 파일 고르기가 옛 화면과 같은 일을 한다', async () => {
++    listen();
++    document.body.innerHTML = OLD_TAB;
++    const old = useTab();
++    document.body.innerHTML = draw(newTab);
++    await start();
++    expect(useTab()).toEqual(old);
++    expect(calls.map(([name]) => name)).toEqual([
++      '파일 고르기', 'handleBlueprintDrop', 'handleBlueprintSelect', 'openBlueprintViewer', 'deleteBlueprint', 'openBlueprintViewer',
++    ]);
++  });
++
++  it('도면 뷰어가 없으면 옛 화면과 같은 말을 띄운다', async () => {
++    listen(HANDLERS.filter((name) => name !== 'openBlueprintViewer'));
++    document.body.innerHTML = OLD_TAB;
++    const old = useTab();
++    document.body.innerHTML = draw(newTab);
++    await start();
++    expect(useTab()).toEqual(old);
++    expect(calls).toContainEqual(['alert', '도면 뷰어를 불러올 수 없습니다.']);
++  });
++
++  it('주문을 갈아 끼우면 새 탭도 눌리고, 같은 탭에는 두 번 걸지 않는다', async () => {
++    listen();
++    document.body.innerHTML = draw(newTab);
++    await start();
++    document.dispatchEvent(new CustomEvent('foms:main-content-swapped'));
++    const first = useTab();
++    document.body.innerHTML = draw(newTab);
++    document.dispatchEvent(new CustomEvent('foms:main-content-swapped'));
++    expect(useTab()).toEqual(first);
++    expect(calls).toHaveLength(6);
++  });
++
++  it('도면 탭이 없는 주문에서는 아무 일도 하지 않는다', async () => {
++    document.body.innerHTML = '<p>ERP 주문</p>';
++    await expect(start()).resolves.toBeUndefined();
++  });
++});
++
++describe('화면에 적힌 값', () => {
++  const page = (picker: string, role: string): string => `<div id="erp-order-config" data-pay-icon-deposit-confirmed="/a.png"
++    data-pay-icon-deposit-unconfirmed="/b.png" data-pay-icon-balance-confirmed="/c.png" data-pay-icon-balance-unconfirmed="/d.png"
++    data-spec-picker-enabled="${picker}" data-my-role="${role}"></div>`;
++
++  async function read(html: string): Promise<unknown[]> {
++    document.body.innerHTML = html;
++    vi.resetModules();
++    (await import('../../../frontend/order_edit/shared/page-values')).startPageValues();
++    return VALUES.map((name) => Reflect.get(window, name) as unknown);
++  }
++
++  it('옛 이름과 옛 꼴로 내놓는다', async () => {
++    const icons = { depositConfirmed: '/a.png', depositUnconfirmed: '/b.png', balanceConfirmed: '/c.png', balanceUnconfirmed: '/d.png' };
++    expect(await read(page('true', 'ADMIN'))).toEqual([icons, true, 'ADMIN']);
++    expect(await read(page('false', ''))).toEqual([icons, false, '']);
++  });
++
++  it('값을 적어 두지 않은 화면에서는 그 화면이 내놓은 값을 건드리지 않는다', async () => {
++    Reflect.set(window, 'MY_ROLE', 'STAFF');
++    expect(await read('<div id="erp-order-config"></div>')).toEqual([undefined, undefined, 'STAFF']);
++    expect(await read('')).toEqual([undefined, undefined, 'STAFF']);
++  });
++});

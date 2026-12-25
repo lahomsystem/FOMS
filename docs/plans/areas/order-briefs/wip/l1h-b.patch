@@ -1,9 +1,9 @@
 # base cf046ba6ae6bc414a2359d46a2d89458a090e926
 diff --git a/frontend/order_list/page/columns.css b/frontend/order_list/page/columns.css
-index 09ebaf561..abe17b37c 100644
+index 09ebaf561..e58f1b37d 100644
 --- a/frontend/order_list/page/columns.css
 +++ b/frontend/order_list/page/columns.css
-@@ -95,14 +95,18 @@
+@@ -95,14 +95,20 @@
    vertical-align: middle;
  }
  
@@ -17,6 +17,8 @@ index 09ebaf561..abe17b37c 100644
    flex-shrink: 0;
  }
  
++/* 지방 표시. 열 너비를 잴 때 스크립트가 고객명을 화면 끝(body)에 잠깐 복사하므로, 표 밖의 복사본도 같은 크기여야 한다. */
++:where(body:has(.order-list-container)) .order-list-region-mark,
 +:where(.order-list-container) .order-list-table-container .table-fixed-header .order-list-region-mark {
 +  font-size: 0.8em;
 +}
@@ -25,16 +27,15 @@ index 09ebaf561..abe17b37c 100644
  :where(.order-list-container) .order-list-table-container .th-actions {
    width: 72px;
 diff --git a/frontend/order_list/page/long-text.css b/frontend/order_list/page/long-text.css
-index 8fc28a52e..30ad26e7f 100644
+index 8fc28a52e..c3762ef69 100644
 --- a/frontend/order_list/page/long-text.css
 +++ b/frontend/order_list/page/long-text.css
-@@ -39,6 +39,13 @@
+@@ -39,6 +39,12 @@
    white-space: pre-line;
  }
  
 +/* 글로만 적힌 옵션을 펼쳤을 때 */
 +:where(.order-list-container) .options-plain-text {
-+  margin-bottom: 0;
 +  white-space: pre-wrap;
 +  word-break: break-all;
 +}
@@ -42,7 +43,7 @@ index 8fc28a52e..30ad26e7f 100644
  :where(.order-list-container) .options-summary {
    flex-grow: 1;
    overflow: hidden;
-@@ -149,7 +156,15 @@
+@@ -149,7 +155,15 @@
    min-height: 32px;
  }
  
@@ -747,6 +748,79 @@ index 29b014afd..a889fe3bc 100644
      context.close()
      return seen
  
+diff --git a/tools/qa/moves/order/R20-look-order_list.by_hand.json b/tools/qa/moves/order/R20-look-order_list.by_hand.json
+index 9c41cd1e1..a71c6b426 100644
+--- a/tools/qa/moves/order/R20-look-order_list.by_hand.json
++++ b/tools/qa/moves/order/R20-look-order_list.by_hand.json
+@@ -1,6 +1,26 @@
+ {
+   "templates/orders/index.html": {
+-    "why": "화면에 적혀 있던 <style> 을 frontend/order_list/page 의 CSS 네 개로 꺼내고 그 자리에 dist/order-list.css 를 싣는다. 나머지 태그와 글은 같다",
++    "why": "화면에 적혀 있던 <style> 은 frontend/order_list/page 의 CSS 네 개로 꺼냈고, 도구바 · 표 머리 · 주문 줄 · 옵션 칸은 조각 파일로 나눠 부른다. 태그에 적힌 모양은 CSS 이름으로, 휴지통 단추가 묻는 말은 data-list-confirm 으로 옮겨 trash-confirm.ts 가 묻는다. 화면이 제 CSS 와 스크립트(dist/order-list)를 싣는다. 나머지 태그와 글은 같다",
++    "test": "tests/areas/order_list/test_same_l1h_b.py"
++  },
++  "templates/orders/index.html:650-699": {
++    "why": "설명글만 다시 적었다. 태그와 글은 같다",
++    "test": "tests/areas/order_list/test_same_l1h_b.py"
++  },
++  "templates/orders/index.html:706-825": {
++    "why": "모두 펼치기 단추 둘에 적혀 있던 글자 크기와 너비를 long-text.css 로 옮겼다. 나머지 태그와 글은 같다",
++    "test": "tests/areas/order_list/test_same_l1h_b.py"
++  },
++  "templates/orders/index.html:829-1108": {
++    "why": "옵션 칸을 조각으로 떼어 부른다. 휴지통 단추의 onclick 은 data-list-confirm 으로, 비고 펼친 글의 감추기와 지방 표시의 글자 크기는 CSS 로 옮겼다. 우리 브랜드의 이름과 로고는 회사 값에서 읽는다. 나머지 태그와 글은 같다",
++    "test": "tests/areas/order_list/test_same_l1h_b.py"
++  },
++  "templates/orders/index.html:899-1062": {
++    "why": "펼친 글의 감추기와 줄바꿈 모양을 long-text.css 로 옮겼다. 설명글을 다시 적었다. 나머지 태그와 글은 같다",
++    "test": "tests/areas/order_list/test_same_l1h_b.py"
++  },
++  "static/css/foundation/erp-pro/08-order-list-page.css:6-13": {
++    "why": "로고의 이름에서 회사 이름을 떼어 order-list-brand-logo 로 바꿨다. 값은 같다",
+     "test": "tests/areas/order_list/test_same_l1h_a.py"
+   },
+   "static/css/foundation/erp-pro/08-order-list-page.css:14-147": {
+diff --git a/tools/qa/moves/order/R20-look-order_list.json b/tools/qa/moves/order/R20-look-order_list.json
+index c877e0c07..39ad56a1c 100644
+--- a/tools/qa/moves/order/R20-look-order_list.json
++++ b/tools/qa/moves/order/R20-look-order_list.json
+@@ -1,11 +1,35 @@
+ {
+   "moves": {
+     "templates/order_list/index.html": {
+-      "about": "index 화면 조각.",
++      "about": "주문 목록 화면의 틀과 아직 옮기지 않은 스크립트.",
+       "from": [
+         "templates/orders/index.html"
+       ]
+     },
++    "templates/order_list/toolbar.html": {
++      "about": "표 위의 한꺼번에 바꾸기와 검색 막대.",
++      "from": [
++        "templates/orders/index.html:650-699"
++      ]
++    },
++    "templates/order_list/table_head.html": {
++      "about": "표의 머리 줄과 열마다 거르는 줄.",
++      "from": [
++        "templates/orders/index.html:706-825"
++      ]
++    },
++    "templates/order_list/order_row.html": {
++      "about": "주문 표의 한 줄. 좁은 화면에서는 카드가 된다.",
++      "from": [
++        "templates/orders/index.html:829-1108"
++      ]
++    },
++    "templates/order_list/options_cell.html": {
++      "about": "주문 줄의 옵션 칸.",
++      "from": [
++        "templates/orders/index.html:899-1062"
++      ]
++    },
+     "frontend/order_list/page/foms-as-cycle-badge.css": {
+       "about": "foms-as-cycle-badge 화면 모양.",
+       "from": [
 diff --git a/frontend/order_list/page/trash-confirm.ts b/frontend/order_list/page/trash-confirm.ts
 new file mode 100644
 index 000000000..0cbea4642
@@ -1216,15 +1290,17 @@ index 000000000..dd18e32eb
 +</div>
 diff --git a/tests/areas/order_list/test_same_l1h_b.py b/tests/areas/order_list/test_same_l1h_b.py
 new file mode 100644
-index 000000000..4d43e5c9a
+index 000000000..d1224afd2
 --- /dev/null
 +++ b/tests/areas/order_list/test_same_l1h_b.py
-@@ -0,0 +1,116 @@
+@@ -0,0 +1,182 @@
 +"""주문 목록의 몸을 조각으로 나눈 뒤에도, 주문이 어떤 꼴이든 옛것과 같은 줄을 그리고 똑같이 펼쳐지는지 본다."""
 +
 +from __future__ import annotations
 +
 +import json
++import re
++import subprocess
 +from pathlib import Path
 +from types import SimpleNamespace
 +from typing import Any
@@ -1234,7 +1310,9 @@ index 000000000..4d43e5c9a
 +from tests.areas.order_list import test_same_l1h_a as look
 +from tests.areas.order_list.test_same_l1h_a import _order
 +
-+PIECES = Path(__file__).resolve().parents[3] / "templates/order_list"
++ROOT = Path(__file__).resolve().parents[3]
++PIECES = ROOT / "templates/order_list"
++CONFIRM = ROOT / "frontend/order_list/page/trash-confirm.ts"
 +OPTIONS: dict[str, Any] = {
 +    "없음": None,
 +    "빈 묶음": "{}",
@@ -1311,9 +1389,10 @@ index 000000000..4d43e5c9a
 +        for button in ("tbody .toggle-options", "tbody .toggle-notes", "#toggle-all-options", "#toggle-all-notes"):
 +            page.locator(button).first.evaluate("button => button.click()")
 +            keep(f"{button} {turn}")
-+    page.locator("#toggle-all-options").evaluate("button => button.click()")
-+    page.locator("#toggle-all-notes").evaluate("button => button.click()")
-+    keep("모두 펼침")
++    for scene in ("모두 접음", "모두 펼침"):
++        page.locator("#toggle-all-options").evaluate("button => button.click()")
++        page.locator("#toggle-all-notes").evaluate("button => button.click()")
++        keep(scene)
 +    page.locator("tbody tr").nth(1).locator("td.th-address").evaluate("cell => cell.click()")
 +    keep("모두 펼친 채 줄을 고름")
 +
@@ -1331,48 +1410,102 @@ index 000000000..4d43e5c9a
 +        old, new = (look._looks(browser, look._draw(template, "orders/layout.html", orders), width, "no-preference",
 +                                with_old_global=True, walk=_press_everything)
 +                    for template in ("orders/index.html", "order_list/index.html"))
-+    assert old["처음"] != old["모두 펼침"] != old["모두 펼친 채 줄을 고름"]
++    assert old["모두 접음"] != old["모두 펼침"] != old["모두 펼친 채 줄을 고름"]
 +    assert old["tbody .toggle-options 펼침"] != old["처음"]
 +    for scene, before in old.items():
 +        different = [(a, b) for a, b in zip(before, new[scene], strict=True) if a != b]
 +        assert not different, (scene, look._first(different[0]))
++
++
++def _confirm_script() -> str:
++    """새 화면의 확인 코드에서 타입만 지워 브라우저가 바로 읽게 한다."""
++    made = subprocess.run(
++        ["node", "-e", "const fs = require('fs'), m = require('module');"
++         "process.stdout.write(m.stripTypeScriptTypes(fs.readFileSync(process.argv[1], 'utf8')))", str(CONFIRM)],
++        capture_output=True, text=True, encoding="utf-8", check=True)
++    return re.sub(r"^export ", "", made.stdout, flags=re.M) \
++        + "\nstartTrashConfirm(document.querySelector('.order-list-container'));"
++
++
++def _press_trash(browser: Any, html: str, script: str, answer: bool) -> dict[str, list[str]]:
++    """휴지통 단추를 진짜로 누르고, 물은 말과 보낸 주소와 문서까지 온 누름을 적는다."""
++    asked: list[str] = []
++    sent: list[str] = []
++
++    def reply(dialog: Any) -> None:
++        asked.append(f"{dialog.type}: {dialog.message}")
++        dialog.accept() if answer else dialog.dismiss()
++
++    def serve(route: Any) -> None:
++        request = route.request
++        if request.method == "POST":
++            sent.append(f"{request.url} {request.post_data}")
++            route.fulfill(status=204)
++        elif request.url == "http://list.test/":
++            route.fulfill(body=html, content_type="text/html; charset=utf-8")
++        else:
++            route.abort()
++
++    page = browser.new_page()
++    page.on("dialog", reply)
++    page.route("**/*", serve)
++    page.goto("http://list.test/")
++    if script:
++        page.add_script_tag(content=script)
++    page.evaluate("""() => { window.reached = [];
++      document.addEventListener('click', event => window.reached.push(String(event.defaultPrevented))); }""")
++    page.locator('button[data-foms-delete-reason="2"] i').evaluate("icon => icon.click()")
++    page.wait_for_timeout(200)
++    seen = {"물음": asked, "보냄": sent, "문서까지 옴": page.evaluate("window.reached")}
++    page.close()
++    return seen
++
++
++@pytest.mark.parametrize("answer", [True, False], ids=["네", "아니오"])
++def test_the_trash_button_asks_and_sends_the_same_in_a_browser(answer: bool) -> None:
++    sync_api = pytest.importorskip("playwright.sync_api")
++    orders = [_order(1), _order(2)]
++    with sync_api.sync_playwright() as play:
++        try:
++            browser = play.chromium.launch()
++        except sync_api.Error:
++            pytest.skip("크로미움이 없다")
++        old = _press_trash(browser, look._draw("orders/index.html", "orders/layout.html", orders), "", answer)
++        new = _press_trash(browser, look._draw("order_list/index.html", "orders/layout.html", orders),
++                           _confirm_script(), answer)
++    assert old["물음"] == [f"confirm: {look.TRASH_QUESTION}"]
++    assert len(old["보냄"]) == int(answer)
++    assert new == old
 diff --git a/tests/frontend/order_list/l1h-b.test.ts b/tests/frontend/order_list/l1h-b.test.ts
 new file mode 100644
-index 000000000..89a36f165
+index 000000000..acaae797d
 --- /dev/null
 +++ b/tests/frontend/order_list/l1h-b.test.ts
-@@ -0,0 +1,54 @@
-+/** 휴지통 단추가 묻는 말과, 아니오 · 네를 눌렀을 때 하는 일이 옛 화면과 같은지 본다. */
+@@ -0,0 +1,45 @@
++/** 휴지통 단추가 무엇을 묻고 답에 따라 무엇을 하는지 본다. 옛 화면과 견주는 것은 test_same_l1h_b.py 가 한다. */
 +import { afterEach, describe, expect, it, vi } from 'vitest';
 +import { startTrashConfirm } from '../../../frontend/order_list/page/trash-confirm';
 +
 +const QUESTION = '이 주문을 휴지통으로 이동하시겠습니까?';
-+const button = (how: string): string =>
-+  `<div class="order-list-container"><button type="submit" form="move" ${how}><i class="fas fa-trash"></i></button>
-+   <button type="submit" form="move" id="plain">다른 단추</button></div><form id="move"></form>`;
-+const OLD = button('id="old"');
-+const NEW = button(`data-list-confirm="${QUESTION}"`);
++const PAGE = `<div class="order-list-container">
++  <button type="submit" data-list-confirm="${QUESTION}"><i class="fas fa-trash"></i></button>
++  <button type="submit" id="plain">다른 단추</button></div>`;
 +
-+type Seen = { asked: unknown[][]; reached: boolean[]; sent: number };
++type Seen = { asked: unknown[][]; stopped: boolean[] };
 +
-+/** 단추를 누른 뒤 무엇을 물었고, 문서까지 온 누름이 막혔는지, 폼이 나갔는지를 적는다. */
-+function press(html: string, answer: boolean, selector: string, starts: number): Seen {
++/** 단추를 누른 뒤 무엇을 물었고, 문서까지 온 누름이 막혀 있었는지를 적는다. */
++function press(answer: boolean, selector: string, starts: number): Seen {
 +  const confirm = vi.fn(() => answer);
 +  vi.stubGlobal('confirm', confirm);
-+  document.body.innerHTML = html;
++  document.body.innerHTML = PAGE;
 +  const root = document.querySelector<HTMLElement>('.order-list-container')!;
-+  // 시험 브라우저는 태그에 적힌 onclick 을 돌리지 않아, 옛 화면에 적혀 있던 말을 그대로 손으로 건다.
-+  const old = document.querySelector<HTMLElement>('#old');
-+  if (old) old.onclick = () => window.confirm(QUESTION);
 +  for (let turn = 0; turn < starts; turn += 1) startTrashConfirm(root);
-+  const seen: Seen = { asked: [], reached: [], sent: 0 };
-+  const watch = (event: Event): void => { seen.reached.push(event.defaultPrevented); };
++  const stopped: boolean[] = [];
++  const watch = (event: Event): void => { stopped.push(event.defaultPrevented); };
 +  document.addEventListener('click', watch);
-+  document.querySelector('form')!.addEventListener('submit', (event) => { event.preventDefault(); seen.sent += 1; });
 +  document.querySelector(selector)!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
 +  document.removeEventListener('click', watch);
-+  seen.asked = confirm.mock.calls;
-+  return seen;
++  return { asked: confirm.mock.calls, stopped };
 +}
 +
 +afterEach(() => {
@@ -1381,18 +1514,16 @@ index 000000000..89a36f165
 +});
 +
 +describe('휴지통으로 옮기기 전에 묻기', () => {
-+  it.each([true, false])('답이 %s 일 때 옛 화면과 같다', (answer) => {
-+    const old = press(OLD, answer, 'i', 0);
-+    expect(old).toEqual({ asked: [[QUESTION]], reached: [!answer], sent: answer ? 1 : 0 });
-+    expect(press(NEW, answer, 'i', 1)).toEqual(old);
++  it.each([true, false])('답이 %s 이면 그대로 따르고, 까닭을 묻는 쪽에도 누름이 닿는다', (answer) => {
++    expect(press(answer, 'i', 1)).toEqual({ asked: [[QUESTION]], stopped: [!answer] });
 +  });
 +
 +  it('다른 단추를 누르면 묻지 않는다', () => {
-+    expect(press(NEW, false, '#plain', 1)).toEqual({ asked: [], reached: [false], sent: 1 });
++    expect(press(false, '#plain', 1)).toEqual({ asked: [], stopped: [false] });
 +  });
 +
 +  it('같은 화면에 두 번 걸어도 한 번만 묻고, 갈아 끼운 화면에서도 다시 묻는다', () => {
-+    expect(press(NEW, false, 'i', 2).asked).toHaveLength(1);
-+    expect(press(NEW, false, 'i', 1).asked).toHaveLength(1);
++    expect(press(false, 'i', 2).asked).toHaveLength(1);
++    expect(press(false, 'i', 1).asked).toHaveLength(1);
 +  });
 +});
