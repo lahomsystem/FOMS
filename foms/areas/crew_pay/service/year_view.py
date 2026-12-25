@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import date
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import Decimal
 from typing import Any, Callable, Mapping, Optional
 
 from foms.areas.crew_pay.queries.year import _statements_by_month
@@ -11,6 +11,7 @@ from foms.areas.crew_pay.schemas.worker_key import norm_name
 from foms.areas.crew_pay.service.settings import load_settings
 from foms.areas.crew_pay.schemas.month_kinds import CLOSED_STATUSES
 from foms.areas.crew_pay.service.statements import snapshot_payload
+from foms.areas.crew_pay.service.units import one_decimal, units_number
 from foms.services import datetime_kst
 from foms.areas.crew_pay.service import month_view as mv
 
@@ -22,14 +23,6 @@ def year_months(year: int) -> list[str]:
     return [f"{year:04d}-{m:02d}" for m in range(1, 13)]
 
 
-def _units(value: Any) -> Decimal:
-    return Decimal(str(value)) if value not in (None, "") else Decimal(0)
-
-
-def _one_decimal(value: Decimal) -> float:
-    return float(value.quantize(Decimal("0.1"), rounding=ROUND_HALF_UP))
-
-
 def _empty_month(month: str, closed: bool = False) -> dict[str, Any]:
     return {"month": month, "closed": closed, "total": 0, "net": 0, **{k: 0 for k in MONTH_SUM_KEYS},
             "units_filled": 0.0}
@@ -39,7 +32,7 @@ def _month_row(month: str, view: Mapping[str, Any]) -> dict[str, Any]:
     s = view.get("summary") or {}
     return {"month": month, "closed": bool(view.get("closed")), "total": int(s.get("total") or 0),
             "net": int(s.get("pay_after_advance", s.get("pay")) or 0), **{k: int(s.get(k) or 0) for k in MONTH_SUM_KEYS},
-            "units_filled": _one_decimal(_units(s.get("units_filled")))}
+            "units_filled": one_decimal(units_number(s.get("units_filled")))}
 
 
 def _add_people(acc: dict[str, dict[str, Any]], month: str, people: list[Mapping[str, Any]],
@@ -54,7 +47,7 @@ def _add_people(acc: dict[str, dict[str, Any]], month: str, people: list[Mapping
         total = int(p.get("total") or 0)
         row["total"] += total
         row["net"] += int(p.get("pay_after_advance", p.get("pay")) or 0)   # 가불을 뺀 실지급액(§3.8)
-        row["units_filled"] += _units(p.get("units_filled"))
+        row["units_filled"] += units_number(p.get("units_filled"))
         row["months"][month] = row["months"].get(month, 0) + total
         if p.get("tax_type"):
             row["pay_type"] = p.get("tax_type")
@@ -92,8 +85,8 @@ def year_view(db: Any, year: int, *, today: Optional[date] = None,
 
     people = sorted(acc.values(), key=lambda r: r["name"])
     for row in people:
-        row["units_filled"] = _one_decimal(row["units_filled"])
+        row["units_filled"] = one_decimal(row["units_filled"])
     summary = {"total": sum(m["total"] for m in month_rows), "net": sum(m["net"] for m in month_rows),
                **{k: sum(m[k] for m in month_rows) for k in MONTH_SUM_KEYS},
-               "units_filled": _one_decimal(sum((_units(m["units_filled"]) for m in month_rows), Decimal(0)))}
+               "units_filled": one_decimal(sum((units_number(m["units_filled"]) for m in month_rows), Decimal(0)))}
     return {"year": year, "months": month_rows, "people": people, "summary": summary}

@@ -117,9 +117,28 @@
       ]
     },
     "foms/areas/crew_pay/service/days.py": {
-      "about": "날마다 채움 · 운임 · 추가를 셈하고 사람마다 한 달 돈을 더한다.",
+      "about": "날마다 채움 · 운임 · 추가를 셈한다.",
       "from": [
-        "foms/services/installer_pay/days.py:*"
+        "foms/services/installer_pay/days.py:__all__",
+        "foms/services/installer_pay/days.py:DEFAULT_MIN_DAY_UNITS",
+        "foms/services/installer_pay/days.py:KIND_FREIGHT",
+        "foms/services/installer_pay/days.py:KIND_FILL",
+        "foms/services/installer_pay/days.py:REASON_NO_DISTANCE",
+        "foms/services/installer_pay/days.py:REASON_FILL_HELD",
+        "foms/services/installer_pay/days.py:REASON_FREIGHT_HELD",
+        "foms/services/installer_pay/days.py:day_min_units",
+        "foms/services/installer_pay/days.py:usable_distance_m",
+        "foms/services/installer_pay/days.py:DayOverride",
+        "foms/services/installer_pay/days.py:Extra",
+        "foms/services/installer_pay/days.py:DayResult",
+        "foms/services/installer_pay/days.py:_extra_amount",
+        "foms/services/installer_pay/days.py:_site_km",
+        "foms/services/installer_pay/days.py:_DayKey",
+        "foms/services/installer_pay/days.py:_day_overrides_map",
+        "foms/services/installer_pay/days.py:_hold_clash",
+        "foms/services/installer_pay/days.py:_apply_fill",
+        "foms/services/installer_pay/days.py:_apply_freight",
+        "foms/services/installer_pay/days.py:compute_days"
       ]
     },
     "foms/areas/crew_pay/service/adjust.py": {
@@ -227,8 +246,6 @@
         "foms/services/installer_pay/statements.py:_statement_fields",
         "foms/services/installer_pay/statements.py:apply_state",
         "foms/services/installer_pay/statements.py:closing_block",
-        "foms/services/installer_pay/statements.py:_units",
-        "foms/services/installer_pay/statements.py:_one_decimal",
         "foms/services/installer_pay/statements.py:add_filled_units",
         "foms/services/installer_pay/statements.py:_tax_part",
         "foms/services/installer_pay/statements.py:_SUM_KEYS",
@@ -288,8 +305,6 @@
       "from": [
         "foms/services/installer_pay/year_view.py:MONTH_SUM_KEYS",
         "foms/services/installer_pay/year_view.py:year_months",
-        "foms/services/installer_pay/year_view.py:_units",
-        "foms/services/installer_pay/year_view.py:_one_decimal",
         "foms/services/installer_pay/year_view.py:_empty_month",
         "foms/services/installer_pay/year_view.py:_month_row",
         "foms/services/installer_pay/year_view.py:_add_people",
@@ -706,7 +721,9 @@
       "from": [
         "foms/services/installer_pay/lines.py:to_fraction",
         "foms/services/installer_pay/lines.py:units_text",
-        "foms/services/installer_pay/lines.py:round_won"
+        "foms/services/installer_pay/lines.py:round_won",
+        "foms/services/installer_pay/statements.py:_units as units_number",
+        "foms/services/installer_pay/statements.py:_one_decimal as one_decimal"
       ]
     },
     "foms/areas/crew_pay/service/line_money.py": {
@@ -714,6 +731,20 @@
       "from": [
         "foms/services/installer_pay/lines.py:_same_units",
         "foms/services/installer_pay/lines.py:_apply_override as apply_override"
+      ]
+    },
+    "foms/areas/crew_pay/service/person_totals.py": {
+      "about": "사람마다 한 달 돈을 더하고 세금을 셈한다.",
+      "from": [
+        "foms/services/installer_pay/days.py:REASON_NO_TAX_TYPE",
+        "foms/services/installer_pay/days.py:TAX_WITHHOLD_3_3",
+        "foms/services/installer_pay/days.py:TAX_VAT_10",
+        "foms/services/installer_pay/days.py:TAX_NONE",
+        "foms/services/installer_pay/days.py:TAX_TYPES",
+        "foms/services/installer_pay/days.py:tax_breakdown",
+        "foms/services/installer_pay/days.py:PersonTotal",
+        "foms/services/installer_pay/days.py:_tax_types",
+        "foms/services/installer_pay/days.py:person_totals"
       ]
     }
   },

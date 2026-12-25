@@ -1,4 +1,4 @@
-"""날마다 채움 · 운임 · 추가를 셈하고 사람마다 한 달 돈을 더한다."""
+"""날마다 채움 · 운임 · 추가를 셈한다."""
 
 from __future__ import annotations
 
@@ -12,7 +12,6 @@ from foms.areas.crew_pay.service.classify import price_version
 from foms.areas.crew_pay.service.freight import freight_for_km, km_from_meters
 from foms.areas.crew_pay.service.freight_region import REASON_NO_REGION, region_freight, region_table
 from foms.areas.crew_pay.service.units import round_won
-from foms.areas.crew_pay.service.manual_lines import fixed_money
 from foms.areas.crew_pay.schemas.worker_key import norm_name
 from foms.areas.crew_pay.service.sized import house_fill
 
@@ -23,20 +22,12 @@ __all__ = [
     "Extra",
     "KIND_FILL",
     "KIND_FREIGHT",
-    "PersonTotal",
     "REASON_FILL_HELD",
     "REASON_FREIGHT_HELD",
     "REASON_NO_DISTANCE",
     "REASON_NO_REGION",
-    "REASON_NO_TAX_TYPE",
-    "TAX_NONE",
-    "TAX_TYPES",
-    "TAX_VAT_10",
-    "TAX_WITHHOLD_3_3",
     "compute_days",
     "day_min_units",
-    "person_totals",
-    "tax_breakdown",
     "usable_distance_m",
 ]
 
@@ -47,38 +38,6 @@ KIND_FILL = "fill"
 REASON_NO_DISTANCE = "거리를 못 잼"
 REASON_FILL_HELD = "금액을 모르는 줄이 있어 채움 보류"
 REASON_FREIGHT_HELD = "누가 갔는지 확인 전이라 운임 보류"
-REASON_NO_TAX_TYPE = "지급 방식 없음"
-
-# 세금 방식 글자는 영업 수수료 · 시공비 설정과 같다.
-TAX_WITHHOLD_3_3 = "WITHHOLD_3_3"
-TAX_VAT_10 = "VAT_10"
-TAX_NONE = "NONE"
-TAX_TYPES = (TAX_WITHHOLD_3_3, TAX_VAT_10, TAX_NONE)
-
-
-def tax_breakdown(gross: int, tax_type: str) -> dict[str, int]:
-    """합계에 세금을 한 번 매긴다(``sales_commission.calc.tax_breakdown`` 과 같은 셈, §5.1.8).
-
-    - 3.3%: 소득세 = 합계 × 3% (10원 아래 버림), 지방소득세 = 소득세 × 10% (10원 아래 버림), 받을 돈 = 합계 − 둘.
-    - 부가세 10%: 부가세 = 합계 × 10% (원 아래 버림), 받을 돈 = 합계 + 부가세.
-    - 없음: 받을 돈 = 합계. 합계가 0 이하면 세금과 받을 돈 모두 0.
-    """
-    if tax_type not in TAX_TYPES:
-        raise ValueError(f"unknown tax_type: {tax_type!r}")
-    gross = int(gross)
-    result = {"gross": gross, "tax_income": 0, "tax_local": 0, "vat": 0, "net": 0}
-    if gross <= 0:
-        return result
-    if tax_type == TAX_WITHHOLD_3_3:
-        tax_income = (gross * 3 // 100) // 10 * 10
-        tax_local = (tax_income // 10) // 10 * 10
-        result.update(tax_income=tax_income, tax_local=tax_local, net=gross - tax_income - tax_local)
-    elif tax_type == TAX_VAT_10:
-        vat = gross * 10 // 100
-        result.update(vat=vat, net=gross + vat)
-    else:
-        result["net"] = gross
-    return result
 
 
 def day_min_units(config: Optional[Mapping[str, Any]], day: str) -> Fraction:
@@ -310,6 +269,53 @@ def _apply_freight(res: DayResult, k: tuple[str, str], lines: LinesResult, pline
         checks.append(Check(res.freight_held, res.day, worker=res.worker))
 
 
+def _day_groups(lines: LinesResult, extras: Iterable[Extra], config: Optional[Mapping[str, Any]]
+                ) -> tuple[dict[tuple[str, str], DayResult], dict[tuple[str, str], list], dict[tuple[str, str], list]]:
+    """기사님 · 하루 묶음을 품목 줄 · 간 현장 · 추가 금액에서 모은다 → ``(묶음, 묶음마다 품목 줄, 묶음마다 추가 금액)``."""
+    groups: dict[tuple[str, str], DayResult] = {}
+
+    def group(worker_key: str, day: str) -> None:
+        if worker_key and (worker_key, day) not in groups:
+            groups[(worker_key, day)] = DayResult(worker=lines.names.get(worker_key, worker_key),
+                                                  worker_key=worker_key, day=day)
+
+    lines_by: dict[tuple[str, str], list] = {}
+    for line in lines.product_lines:
+        k = (norm_name(line.worker), line.day)
+        lines_by.setdefault(k, []).append(line)
+        group(*k)
+    for k in lines.visits:
+        group(*k)
+    extras_by: dict[tuple[str, str], list] = {}
+    for extra in extras or ():
+        if str(extra.day)[:7] != lines.month:
+            continue
+        k = (norm_name(extra.worker), extra.day)
+        lines.names.setdefault(k[0], str(extra.worker).strip())
+        extras_by.setdefault(k, []).append((extra, _extra_amount(extra, config)))
+        group(*k)
+    return groups, lines_by, extras_by
+
+
+def _add_day_lines(res: DayResult, plines: list, min_units: Fraction) -> list:
+    """그날 자수와 제품 금액을 ``res`` 에 채우고, 하루 자수에 드는 줄만 돌려준다."""
+    day_lines = [line for line in plines if line.counts_for_day]
+    res.has_product = bool(day_lines)
+    res.min_units = min_units
+    res.units = sum((line.units for line in day_lines), Fraction(0))
+    res.product_amount = sum(line.amount for line in plines if line.countable)
+    return day_lines
+
+
+def _orphan_checks(month: str, overrides: Mapping[_DayKey, DayOverride], clashes: Mapping[_DayKey, list[DayOverride]],
+                   used: set[_DayKey]) -> list[Check]:
+    """붙을 자리가 없거나 겹친 하루 고침(그 달 것만)."""
+    orphans = [ov for key, ov in overrides.items() if key not in used]
+    clashed = [ov for group_ovs in clashes.values() for ov in group_ovs]
+    return [Check(REASON_ORPHAN_OVERRIDE, ov.day, worker=ov.worker, entry_id=ov.entry_id, target=ov.kind.upper())
+            for ov in orphans + clashed if str(ov.day)[:7] == month]
+
+
 def compute_days(lines: LinesResult, *, config: Optional[Mapping[str, Any]] = None,
                  distances_m: Optional[Mapping[int, Optional[int]]] = None,
                  manual_km: Optional[Mapping[int, int]] = None, addresses: Optional[Mapping[int, Any]] = None,
@@ -329,147 +335,21 @@ def compute_days(lines: LinesResult, *, config: Optional[Mapping[str, Any]] = No
     Returns:
         ``(하루 묶음들, 확인 필요들)`` — 확인 필요는 채움 보류 · 운임 보류 · 짝을 잃은 하루 고침.
     """
-    distances_m = distances_m or {}
-    manual_km = manual_km or {}
-    month = lines.month
-    groups: dict[tuple[str, str], DayResult] = {}
-
-    def group(worker_key: str, day: str) -> Optional[DayResult]:
-        if not worker_key:
-            return None
-        k = (worker_key, day)
-        if k not in groups:
-            groups[k] = DayResult(worker=lines.names.get(worker_key, worker_key), worker_key=worker_key, day=day)
-        return groups[k]
-
-    by_group_lines: dict[tuple[str, str], list] = {}
-    for line in lines.product_lines:
-        k = (norm_name(line.worker), line.day)
-        by_group_lines.setdefault(k, []).append(line)
-        group(*k)
-    for k in lines.visits:
-        group(*k)
-    extras_by_group: dict[tuple[str, str], list] = {}
-    for extra in extras or ():
-        if str(extra.day)[:7] != month:
-            continue
-        k = (norm_name(extra.worker), extra.day)
-        lines.names.setdefault(k[0], str(extra.worker).strip())
-        extras_by_group.setdefault(k, []).append((extra, _extra_amount(extra, config)))
-        group(*k)
-
+    distances_m, manual_km = distances_m or {}, manual_km or {}
+    groups, lines_by, extras_by = _day_groups(lines, extras, config)
     overrides, clashes = _day_overrides_map(day_overrides)
-    used: set[tuple[str, str, str]] = set()
-
+    used: set[_DayKey] = set()
     checks: list[Check] = []
-    for k in sorted(groups, key=lambda x: (x[1], x[0])):
-        res = groups[k]
-        plines = by_group_lines.get(k, [])
-        day_lines = [line for line in plines if line.counts_for_day]
-        res.has_product = bool(day_lines)
-        res.min_units = Fraction(str(min_units)) if min_units is not None else day_min_units(config, res.day)
-        res.units = sum((line.units for line in day_lines), Fraction(0))
-        res.product_amount = sum(line.amount for line in plines if line.countable)
-        _apply_fill(res, k, day_lines, overrides, used, checks)
+    ordered = sorted(groups, key=lambda x: (x[1], x[0]))
+    for k in ordered:
+        res, plines = groups[k], lines_by.get(k, [])
+        floor = Fraction(str(min_units)) if min_units is not None else day_min_units(config, res.day)
+        _apply_fill(res, k, _add_day_lines(res, plines, floor), overrides, used, checks)
         _apply_freight(res, k, lines, plines, distances_m, manual_km, config, addresses, overrides, used, checks)
-        res.extras = extras_by_group.get(k, [])
+        res.extras = extras_by.get(k, [])
         res.extras_total = sum(amount for _extra, amount in res.extras)
-    for key in clashes:
-        if (key[0], key[1]) in groups:
-            _hold_clash(groups[(key[0], key[1])], key[2])
-    orphans = [ov for key, ov in overrides.items() if key not in used]
-    for ov in orphans + [ov for group_ovs in clashes.values() for ov in group_ovs]:
-        if str(ov.day)[:7] == month:
-            checks.append(Check(REASON_ORPHAN_OVERRIDE, ov.day, worker=ov.worker, entry_id=ov.entry_id,
-                                target=ov.kind.upper()))
-    return [groups[k] for k in sorted(groups, key=lambda x: (x[1], x[0]))], checks
-
-
-@dataclass
-class PersonTotal:
-    """사람 한 분의 달 합계(§5.1.2 '다')."""
-
-    worker: str
-    worker_key: str
-    construction: int = 0      # 제품 줄 + AS 줄 + 채움
-    extras: int = 0
-    freight: int = 0
-    adjustment: int = 0        # 지난달 조정
-    total: int = 0
-    tax_type: Optional[str] = None
-    tax: Optional[dict[str, int]] = None
-    pay: Optional[int] = None  # 받을 돈. 지급 방식이 없으면 None
-    checks: list[str] = field(default_factory=list)
-
-
-def _tax_types(workers: Iterable[Mapping[str, Any]]) -> dict[str, Optional[str]]:
-    out: dict[str, Optional[str]] = {}
-    for w in workers or ():
-        if not isinstance(w, Mapping):
-            continue
-        tax = w.get("tax_type")
-        for label in [w.get("name"), *(w.get("aliases") or [])]:
-            # 사람 열쇠와 같은 규칙(norm_name — 가운데 띄어쓰기는 다른 이름)으로 견준다.
-            if norm_name(label):
-                out[norm_name(label)] = str(tax).strip().upper() if tax not in (None, "") else None
-    return out
-
-
-def person_totals(lines: LinesResult, days: Iterable[DayResult], *,
-                  workers: Iterable[Mapping[str, Any]] = (),
-                  adjustments: Optional[Mapping[str, int]] = None) -> list[PersonTotal]:
-    """사람마다 합계와 받을 돈(§5.1.8). 확인 필요가 걸린 줄 · 날의 값은 넣지 않는다.
-
-    Args:
-        workers: 시공비 설정의 기사님 목록(``name`` · ``aliases`` · ``tax_type``).
-        adjustments: 지난달 조정 ``{이름: 원}``(§5.2.4).
-    """
-    people: dict[str, PersonTotal] = {}
-
-    def person(name: str) -> PersonTotal:
-        key = norm_name(name)
-        if key not in people:
-            people[key] = PersonTotal(worker=lines.names.get(key, str(name).strip()), worker_key=key)
-        return people[key]
-
-    for line in lines.product_lines:
-        p = person(line.worker)
-        if line.countable:
-            p.construction += int(line.amount)
-        else:
-            p.checks.extend(line.checks)
-    for line in lines.as_lines:
-        if not line.worker or (line.absent and not line.checks):   # 안 간 것으로 닫은 줄은 그 사람 돈에 안 든다
-            continue
-        p = person(line.worker)
-        if line.countable:
-            p.construction += line.amount
-        else:
-            p.checks.extend(line.checks)
-    for name, work, freight in fixed_money(lines):   # 재시공(정한 금액만) · 직접 넣은 줄
-        p = person(name)
-        p.construction, p.freight = p.construction + work, p.freight + freight
-    for day in days:
-        p = person(day.worker)
-        if day.fill is not None:
-            p.construction += day.fill
-        elif day.fill_held:
-            p.checks.append(day.fill_held)
-        if day.freight is not None:
-            p.freight += day.freight
-        elif day.freight_held:
-            p.checks.append(day.freight_held)
-        p.extras += day.extras_total
-    for name, amount in (adjustments or {}).items():
-        person(name).adjustment += int(amount)
-    taxes = _tax_types(workers)
-    for p in people.values():
-        p.total = p.construction + p.extras + p.freight + p.adjustment
-        p.tax_type = taxes.get(p.worker_key)
-        if p.tax_type is None:
-            p.checks.append(REASON_NO_TAX_TYPE)
-        else:
-            p.tax = tax_breakdown(p.total, p.tax_type)
-            p.pay = p.tax["net"]
-        p.checks = list(dict.fromkeys(p.checks))
-    return sorted(people.values(), key=lambda x: x.worker)
+    for worker_key, day, kind in clashes:
+        if (worker_key, day) in groups:
+            _hold_clash(groups[(worker_key, day)], kind)
+    checks.extend(_orphan_checks(lines.month, overrides, clashes, used))
+    return [groups[k] for k in ordered], checks

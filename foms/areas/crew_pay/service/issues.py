@@ -26,9 +26,9 @@ from foms.areas.crew_pay.service.days import (
     REASON_FILL_HELD,
     REASON_FREIGHT_HELD,
     REASON_NO_DISTANCE,
-    REASON_NO_TAX_TYPE,
 )
 from foms.areas.crew_pay.service.freight_region import REASON_NO_REGION
+from foms.areas.crew_pay.service.person_totals import REASON_NO_TAX_TYPE
 
 __all__ = [
     "CORE_CODES",

@@ -81,13 +81,13 @@ _CODE = {
     ),
     "REASON_NO_TAX_TYPE": (
         "foms.services.installer_pay.days:REASON_NO_TAX_TYPE",
-        "foms.areas.crew_pay.service.days:REASON_NO_TAX_TYPE",
+        "foms.areas.crew_pay.service.person_totals:REASON_NO_TAX_TYPE",
     ),
-    "TAX_NONE": ("foms.services.installer_pay.days:TAX_NONE", "foms.areas.crew_pay.service.days:TAX_NONE"),
-    "TAX_VAT_10": ("foms.services.installer_pay.days:TAX_VAT_10", "foms.areas.crew_pay.service.days:TAX_VAT_10"),
+    "TAX_NONE": ("foms.services.installer_pay.days:TAX_NONE", "foms.areas.crew_pay.service.person_totals:TAX_NONE"),
+    "TAX_VAT_10": ("foms.services.installer_pay.days:TAX_VAT_10", "foms.areas.crew_pay.service.person_totals:TAX_VAT_10"),
     "TAX_WITHHOLD_3_3": (
         "foms.services.installer_pay.days:TAX_WITHHOLD_3_3",
-        "foms.areas.crew_pay.service.days:TAX_WITHHOLD_3_3",
+        "foms.areas.crew_pay.service.person_totals:TAX_WITHHOLD_3_3",
     ),
     "compute_days": ("foms.services.installer_pay.days:compute_days", "foms.areas.crew_pay.service.days:compute_days"),
     "day_min_units": (
@@ -96,11 +96,11 @@ _CODE = {
     ),
     "person_totals": (
         "foms.services.installer_pay.days:person_totals",
-        "foms.areas.crew_pay.service.days:person_totals",
+        "foms.areas.crew_pay.service.person_totals:person_totals",
     ),
     "tax_breakdown": (
         "foms.services.installer_pay.days:tax_breakdown",
-        "foms.areas.crew_pay.service.days:tax_breakdown",
+        "foms.areas.crew_pay.service.person_totals:tax_breakdown",
     ),
     "usable_distance_m": (
         "foms.services.installer_pay.days:usable_distance_m",

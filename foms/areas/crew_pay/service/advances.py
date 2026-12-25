@@ -7,7 +7,7 @@ from typing import Any, Callable, Iterable, Mapping, Optional
 
 from foms.areas.crew_pay.queries.entries import read_advances
 from foms.areas.crew_pay.schemas.month_names import shift_month
-from foms.areas.crew_pay.service.days import TAX_NONE, tax_breakdown
+from foms.areas.crew_pay.service.person_totals import TAX_NONE, tax_breakdown
 from foms.areas.crew_pay.schemas.worker_key import norm_name
 from foms.areas.crew_pay.schemas.month_kinds import CLOSED_STATUSES
 
@@ -98,10 +98,11 @@ def carry_in(month: str, *, statements_by_month: Mapping[str, Iterable[Any]], ad
 def _tax_types(settings: Mapping[str, Any]) -> dict[str, str]:
     out: dict[str, str] = {}
     for w in settings.get("workers") or []:
-        if isinstance(w, Mapping) and w.get("tax_type"):
-            for label in [w.get("name"), *(w.get("aliases") or [])]:
-                if norm_name(label):
-                    out[norm_name(label)] = str(w["tax_type"]).strip().upper()
+        if not isinstance(w, Mapping) or not w.get("tax_type"):
+            continue
+        for label in [w.get("name"), *(w.get("aliases") or [])]:
+            if norm_name(label):
+                out[norm_name(label)] = str(w["tax_type"]).strip().upper()
     return out
 
 

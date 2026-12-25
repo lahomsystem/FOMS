@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Callable, Iterable, Mapping, Optional
+from typing import Any, Callable, Iterable, Iterator, Mapping, Optional
 
 from foms.areas.crew_pay.schemas.month_names import WINDOW_MONTHS, shift_month
 from foms.areas.crew_pay.service.manual_lines import day_manuals
@@ -73,6 +73,16 @@ def amount_keys(person: Optional[Mapping[str, Any]]) -> tuple[dict[Key, int], se
     return amounts, unsure, names
 
 
+def _closed_adjustments(rows: Iterable[Any], source: str) -> Iterator[tuple[str, Mapping[str, Any]]]:
+    """마감 사본에 들어간 조정 가운데 ``source`` 달에서 온 것 → ``(기사님 이름, 조정)``. 넘긴 돈은 뺀다."""
+    for row in rows:
+        if row.status not in _CLOSED_STATUSES or not isinstance(row.lines, dict):
+            continue
+        for adj in row.lines.get("adjustments") or []:
+            if adj.get("source_month") == source and adj.get("kind") != KIND_CARRY:
+                yield row.worker_name, adj
+
+
 def _issued(statements_by_month: Mapping[str, Iterable[Any]], source: str, this_month: str,
             canon_key: Callable[[str], str]) -> dict[str, dict[Key, int]]:
     """다른 마감 달 사본에 이미 들어간, ``source`` 달에서 온 조정 → ``{기사님 열쇠: {열쇠: 금액}}``."""
@@ -80,16 +90,10 @@ def _issued(statements_by_month: Mapping[str, Iterable[Any]], source: str, this_
     for month, rows in statements_by_month.items():
         if month <= source or month == this_month:
             continue
-        for row in rows:
-            if row.status not in _CLOSED_STATUSES or not isinstance(row.lines, dict):
-                continue
-            wk = canon_key(row.worker_name)
-            for adj in row.lines.get("adjustments") or []:
-                if adj.get("source_month") != source or adj.get("kind") == KIND_CARRY:
-                    continue
-                key: Key = (adj.get("kind"), adj.get("day"), adj.get("order_id"), adj.get("item_ref"))
-                bucket = out.setdefault(wk, {})
-                bucket[key] = bucket.get(key, 0) + int(adj.get("amount") or 0)
+        for worker_name, adj in _closed_adjustments(rows, source):
+            key: Key = (adj.get("kind"), adj.get("day"), adj.get("order_id"), adj.get("item_ref"))
+            bucket = out.setdefault(canon_key(worker_name), {})
+            bucket[key] = bucket.get(key, 0) + int(adj.get("amount") or 0)
     return out
 
 

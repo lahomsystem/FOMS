@@ -196,18 +196,24 @@ def _all_lines(people: list[Mapping[str, Any]]) -> Iterable[Mapping[str, Any]]:
             yield from d.get("as_lines") or []
 
 
+def _missing_day_ids(d: Mapping[str, Any]) -> set[Any]:
+    """하루 사전에서 기록 칸이 빠진 입력 번호(번호가 없으면 None 이 섞인다)."""
+    ids = {x.get("entry_id") for x in d.get("extras") or [] if "label" not in x}
+    ids |= {ln.get("override_entry_id") for ln in d.get("lines") or [] if "override_record" not in ln}
+    for ln in d.get("lines") or []:
+        if "worker_pick_record" not in ln:
+            ids |= {ln.get("worker_pick_entry_id"), ln.get("category_pick_entry_id")}
+    ids |= {a.get("entry_id") for a in d.get("as_lines") or [] if "record" not in a}
+    if "fill_override_record" not in d:
+        ids |= {d.get("fill_entry_id"), d.get("freight_entry_id")}
+    return ids
+
+
 def _missing_entry_ids(people: list[Mapping[str, Any]]) -> set[int]:
     ids: set[int] = set()
     for p in people:
         for d in p.get("days") or []:
-            ids |= {x.get("entry_id") for x in d.get("extras") or [] if "label" not in x}
-            ids |= {ln.get("override_entry_id") for ln in d.get("lines") or [] if "override_record" not in ln}
-            for ln in d.get("lines") or []:
-                if "worker_pick_record" not in ln:
-                    ids |= {ln.get("worker_pick_entry_id"), ln.get("category_pick_entry_id")}
-            ids |= {a.get("entry_id") for a in d.get("as_lines") or [] if "record" not in a}
-            if "fill_override_record" not in d:
-                ids |= {d.get("fill_entry_id"), d.get("freight_entry_id")}
+            ids |= _missing_day_ids(d)
     ids.discard(None)
     return ids
 

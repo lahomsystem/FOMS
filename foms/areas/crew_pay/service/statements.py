@@ -5,12 +5,13 @@ from __future__ import annotations
 import hashlib
 import json
 from datetime import date
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import Decimal
 from typing import Any, Callable, Iterable, Mapping, Optional
 
 from foms.areas.crew_pay.schemas.month_kinds import CLOSED_STATUSES, STATUS_OPEN, STATUS_PAID
 from foms.areas.crew_pay.service.days import DEFAULT_MIN_DAY_UNITS
 from foms.areas.crew_pay.service.manual_lines import day_manuals, manual_units
+from foms.areas.crew_pay.service.units import one_decimal, units_number
 from foms.areas.crew_pay.schemas.worker_key import norm_name
 from models import InstallerPayStatement
 
@@ -162,14 +163,6 @@ def closing_block(*, month: str, closed: bool, people: list[Mapping[str, Any]], 
             "can_reopen": closed and paid == 0, "blocked": blocked, "notices": list(notices or [])}
 
 
-def _units(value: Any) -> Decimal:
-    return Decimal(str(value)) if value not in (None, "") else Decimal(0)
-
-
-def _one_decimal(value: Decimal) -> float:
-    return float(value.quantize(Decimal("0.1"), rounding=ROUND_HALF_UP))
-
-
 def add_filled_units(person: dict[str, Any], min_units: Any = DEFAULT_MIN_DAY_UNITS) -> None:
     """'자수(최소 자수 포함)' — 하루마다 ``units_filled`` · 사람에 그 합 ``units_filled`` 를 붙인다.
 
@@ -182,17 +175,17 @@ def add_filled_units(person: dict[str, Any], min_units: Any = DEFAULT_MIN_DAY_UN
     total = Decimal(0)
     days = []
     for d in person.get("days") or []:
-        units = _units(d.get("units"))
+        units = units_number(d.get("units"))
         if d.get("units_floor") not in (None, ""):   # 고객 한 집 단위로 채운 뒤 자수
-            floor = _units(d.get("units_floor"))
+            floor = units_number(d.get("units_floor"))
         else:   # 옛 사본 — 기사님 하루 단위 최소 자수
-            floor = _units(d.get("min_units")) if d.get("min_units") not in (None, "") else _units(min_units)
+            floor = units_number(d.get("min_units")) if d.get("min_units") not in (None, "") else units_number(min_units)
         filled = max(units, floor) if int(d.get("fill") or 0) > 0 else units
-        filled += _units(manual_units(d))   # 직접 넣은 줄에 적어 둔 자수는 채움과 상관없이 더한다
+        filled += units_number(manual_units(d))   # 직접 넣은 줄에 적어 둔 자수는 채움과 상관없이 더한다
         total += filled
-        days.append({**d, "units_filled": _one_decimal(filled)})
+        days.append({**d, "units_filled": one_decimal(filled)})
     person["days"] = days
-    person["units_filled"] = _one_decimal(total)
+    person["units_filled"] = one_decimal(total)
 
 
 def _tax_part(person: Mapping[str, Any], *keys: str) -> int:
@@ -218,11 +211,11 @@ def summary_of(people: list[Mapping[str, Any]], checks_count: int) -> dict[str, 
             g[k] += int(p.get(k) or 0)
         g["tax"] += _tax_part(p, "tax_income", "tax_local")
         g["vat"] += _tax_part(p, "vat")
-        g["units_filled"] += _units(p.get("units_filled"))
+        g["units_filled"] += units_number(p.get("units_filled"))
     out: dict[str, Any] = {k: sum(int(g[k]) for g in groups.values()) for k in _SUM_KEYS}
-    out["units_filled"] = _one_decimal(sum((g["units_filled"] for g in groups.values()), Decimal(0)))
+    out["units_filled"] = one_decimal(sum((g["units_filled"] for g in groups.values()), Decimal(0)))
     for g in groups.values():
-        g["units_filled"] = _one_decimal(g["units_filled"])
+        g["units_filled"] = one_decimal(g["units_filled"])
     out.update(groups=groups, people=len(people), checks=int(checks_count))
     return out
 

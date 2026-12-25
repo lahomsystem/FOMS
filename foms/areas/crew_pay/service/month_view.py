@@ -24,7 +24,8 @@ from foms.areas.crew_pay.service.adjust import basis_of, month_adjustments
 from foms.areas.crew_pay.service.advances import attach_advances
 from foms.areas.crew_pay.service.as_cases import as_case_dict
 from foms.areas.crew_pay.service.as_duty import as_duty_keys, without_as_duty
-from foms.areas.crew_pay.service.days import DayResult, REASON_NO_TAX_TYPE, compute_days, person_totals
+from foms.areas.crew_pay.service.days import DayResult, compute_days
+from foms.areas.crew_pay.service.person_totals import REASON_NO_TAX_TYPE, person_totals
 from foms.areas.crew_pay.service.distance import distance_dicts, origin_from_settings, read_distances
 from foms.areas.crew_pay.service.entry_inputs import entries_to_inputs
 from foms.areas.crew_pay.service.issues import (
@@ -349,6 +350,19 @@ def _worker_match(worker: Optional[str], roster: Roster) -> Optional[Callable[[M
     return lambda p: p.get("worker_key") in wanted or norm_name(roster.canon(p.get("worker") or "")) in wanted
 
 
+def _only(people: list, checks: list, roster: Roster, *, worker: Optional[str], day: Optional[str]) -> tuple[list, list]:
+    """다 셈한 사람들 · 확인 필요에서 그 기사님 · 그날만 남긴다(비운 것은 거르지 않는다)."""
+    if worker:
+        key = norm_name(roster.canon(worker))
+        people = [p for p in people if p["worker_key"] == key]
+        checks = [c for c in checks if norm_name(roster.canon(c.get("worker") or "")) == key]
+    if day:
+        for p in people:
+            p["days"] = [d for d in p["days"] if d["day"] == day]
+        checks = [c for c in checks if c.get("day") == day]
+    return people, checks
+
+
 def month_view(db: Any, month: str, *, worker: Optional[str] = None, day: Optional[str] = None,
                status: Optional[str] = None, distance_reader: Optional[DistanceReader] = None,
                shipment_settings_loader: Optional[Callable[[], Mapping[str, Any]]] = None,
@@ -374,8 +388,7 @@ def month_view(db: Any, month: str, *, worker: Optional[str] = None, day: Option
     if any(s.status in CLOSED_STATUSES for s in statements):
         out = snapshot_payload(month, statements, version, today=today, match=_worker_match(worker, roster), day=day)
         fill_snapshot(db, out["people"], settings)
-        out["people"] = status_filter(out["people"], status)
-        return out
+        return {**out, "people": status_filter(out["people"], status)}
 
     reader = distance_reader or _default_distance_reader
     people, checks, readings, notices = _adjusted(db, month, by_month, settings=settings, roster=roster, reader=reader)
@@ -392,14 +405,7 @@ def month_view(db: Any, month: str, *, worker: Optional[str] = None, day: Option
                             settings_version=version, today=today, notices=notices)
     distances = distance_dicts(readings)
 
-    if worker:
-        key = norm_name(roster.canon(worker))
-        people = [p for p in people if p["worker_key"] == key]
-        checks = [c for c in checks if norm_name(roster.canon(c.get("worker") or "")) == key]
-    if day:
-        for p in people:
-            p["days"] = [d for d in p["days"] if d["day"] == day]
-        checks = [c for c in checks if c.get("day") == day]
+    people, checks = _only(people, checks, roster, worker=worker, day=day)
     people = status_filter(people, status)
 
     out = {"month": month, "closed": False, "settings_version": version, "summary": summary,

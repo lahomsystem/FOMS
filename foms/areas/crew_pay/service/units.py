@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 from fractions import Fraction
 from typing import Any
 
-__all__ = ["round_won", "to_fraction", "units_text"]
+__all__ = ["one_decimal", "round_won", "to_fraction", "units_number", "units_text"]
 
 
 def to_fraction(value: Any) -> Fraction:
@@ -34,3 +34,13 @@ def round_won(value: Any) -> int:
     sign = -1 if fr < 0 else 1
     fr = abs(fr)
     return sign * ((2 * fr.numerator + fr.denominator) // (2 * fr.denominator))
+
+
+def units_number(value: Any) -> Decimal:
+    """화면 자료에 적힌 자수를 수로. 빈 칸은 0."""
+    return Decimal(str(value)) if value not in (None, "") else Decimal(0)
+
+
+def one_decimal(value: Decimal) -> float:
+    """소수 한 자리로 사사오입한다."""
+    return float(value.quantize(Decimal("0.1"), rounding=ROUND_HALF_UP))
