@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { need, textOf, textsOf } from '../support/screen';
 import { cut, delayed, json, page, type Reply, type Server, startServer } from '../support/server';
-import { answered, BOTH, row, type Run, showBoard, swapBoard, type } from './board-screen';
+import { answered, BOTH, row, type Run, showBoard, SWAPPED, swapBoard, type } from './board-screen';
 
 const URL = 'GET /erp/api/drawing-workbench/as-search';
 const PANEL = '[data-b4-as]';
@@ -185,6 +185,7 @@ describe.each(BOTH)('%s 지난 주문 찾기', (_, run) => {
     type(root, '옛 글');
     const next = swapBoard([row(1, 'WAITING')]);
     await run();
+    document.dispatchEvent(new Event(SWAPPED));
     await wait();
     expect(need(next, PANEL).hidden).toBe(true);
     type(next, '새 글');

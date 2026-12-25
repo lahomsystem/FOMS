@@ -21,6 +21,7 @@ describe.each(BOTH)('%s 날짜 판', (_, run) => {
       row(6, 'READY', { dl: '' }), row(7, 'PRODUCTION'), { ...row(8, 'WAITING'), st: 'CANCELED' }, null,
     ]);
     expect(columns(root)).toEqual({ wait: [1], prog: [2], ret: [3], tra: [4], fin: [6, 5], pro: [7] });
+    expect(tileCount(root, '2026-03-12')).toBe(7);
     expect(textsOf(root, '[data-b4-n]')).toEqual(['1', '1', '1', '1', '2', '12']);
   });
 
@@ -210,8 +211,15 @@ describe.each(BOTH)('%s 날짜 판', (_, run) => {
     expect(stored()).toEqual({ ...BLANK, day: '2026-03-12', sel: 1 });
     await open(rows, { stored: '{깨짐' });
     expect(stored()).toEqual({ ...BLANK, day: '2026-03-12', sel: 1 });
-    await open(rows, { stored: { ...BLANK, day: '2026-01-01', sel: 1 } });
-    expect(stored()).toEqual({ ...BLANK, day: '2026-03-12', sel: 1 });
+    for (const day of ['2026-01-01', '2026-03-18']) {
+      await open(rows, { stored: { ...BLANK, day } });
+      expect(stored()).toEqual({ ...BLANK, day: '2026-03-12', sel: 1 });
+    }
+  });
+
+  it('골라 둔 주문이 그 날에 있으면 그대로 펼친다', async () => {
+    const { root } = await open([row(1, 'WAITING'), row(2, 'WAITING')], { stored: { ...BLANK, day: '2026-03-12', sel: 2 } });
+    expect(textOf(root, `${PANE} h3`)).toBe('CLAUDE-TEST-2 #2');
   });
 
   it('저장소를 쓰지 못해도 판을 그린다', async () => {
