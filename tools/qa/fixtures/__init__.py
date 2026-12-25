@@ -20,7 +20,6 @@ from __future__ import annotations
 import argparse
 import contextlib
 import importlib
-import ipaddress
 import os
 import re
 import secrets
@@ -33,6 +32,8 @@ import urllib.parse
 from pathlib import Path
 from typing import Any, Callable, Iterator, Optional
 
+from tools.qa.outbound_guard import block_outbound, is_local
+
 REPO_ROOT = Path(__file__).resolve().parents[3]
 LOGIN_USER = "qa_cmp"
 LOGIN_PASSWORD = "qa-pass-1"
@@ -41,56 +42,18 @@ ROLE_PASSWORD_ENV = "FOMS_FIXTURE_ROLE_PASSWORD"
 LOGIN_LABELS = ("admin", "installer", "shipper")
 
 
-def _is_local(host: Any) -> bool:
-    """호스트가 이 컴퓨터 안(루프백 · localhost)인지."""
-    if isinstance(host, bytes):
-        host = host.decode("utf-8", "ignore")
-    if host in (None, "", "localhost"):
-        return True
-    try:
-        return ipaddress.ip_address(str(host).strip("[]")).is_loopback
-    except ValueError:
-        return False
-
-
 def install_egress_guard(log_path: str) -> None:
     """바깥(루프백이 아닌) 연결과 이름 찾기를 막고 장부에 적는다.
 
     Args:
         log_path: 막은 요청을 한 줄씩 적을 파일.
     """
-    real_getaddrinfo = socket.getaddrinfo
-    real_connect = socket.socket.connect
-    real_connect_ex = socket.socket.connect_ex
-
-    def note(kind: str, target: Any) -> None:
+    def note(kind: str, target: str) -> str:
         with open(log_path, "a", encoding="utf-8") as fh:
             fh.write(f"{kind} {target}\n")
+        return f"fixture: 바깥으로 나가는 것을 막음 {target}"
 
-    def guarded_getaddrinfo(host, *args, **kwargs):
-        if not _is_local(host):
-            note("DNS", host)
-            raise socket.gaierror(f"fixture: 바깥 이름 찾기 막음 {host}")
-        return real_getaddrinfo(host, *args, **kwargs)
-
-    def _target_host(address: Any) -> Any:
-        return address[0] if isinstance(address, tuple) and address else address
-
-    def guarded_connect(self, address):
-        if self.family != getattr(socket, "AF_UNIX", -1) and not _is_local(_target_host(address)):
-            note("CONNECT", address)
-            raise OSError(f"fixture: 바깥 연결 막음 {address}")
-        return real_connect(self, address)
-
-    def guarded_connect_ex(self, address):
-        if self.family != getattr(socket, "AF_UNIX", -1) and not _is_local(_target_host(address)):
-            note("CONNECT", address)
-            return 111
-        return real_connect_ex(self, address)
-
-    socket.getaddrinfo = guarded_getaddrinfo
-    socket.socket.connect = guarded_connect
-    socket.socket.connect_ex = guarded_connect_ex
+    block_outbound(note)
 
 
 def _make_role_users(user_cls: Any, db: Any, logins: dict[str, dict]) -> dict[str, Any]:
@@ -129,7 +92,7 @@ def serve(seed: Callable[[Any], None], argv: Optional[list[str]] = None,
     a = ap.parse_args(argv)
 
     t0 = time.perf_counter()
-    if a.database_url and not _is_local(urllib.parse.urlsplit(a.database_url).hostname or "?"):
+    if a.database_url and not is_local(urllib.parse.urlsplit(a.database_url).hostname or "?"):
         raise SystemExit("준비물 서버는 이 컴퓨터 안의 DB 에만 붙습니다")
     if os.path.exists(a.db):
         os.remove(a.db)
