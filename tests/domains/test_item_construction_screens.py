@@ -27,7 +27,7 @@ from tests.support.asset_urls import asset_url_call
 from db import db_session, engine
 from foms.services.common import dashboard_cache as dc
 from foms.services.construction import tablet_first as tf
-from foms.services.construction_dashboard_display import build_construction_row_dtos
+from tests.support.construction_home_paths import build_construction_row_dtos, patch_target
 from foms.services.datetime_kst import get_today_kst
 from foms.services.orders import item_construction_view as icv
 from foms.services.orders.board_state_display import build_board_state, construction_display_stage
@@ -180,7 +180,7 @@ def test_annotate_split_rows_production_row_gets_buttons(monkeypatch) -> None:
 
 
 def test_row_dtos_keep_split_production_only_when_listed(monkeypatch) -> None:
-    monkeypatch.setattr("foms.services.construction_dashboard_display.build_measurement_manager_phone_map", dict)
+    monkeypatch.setattr(*patch_target("build_measurement_manager_phone_map"), dict)
     split, plain = _Row("PRODUCTION", _split_sd(), 1), _Row("PRODUCTION", _plain_sd(), 2)
     rows = build_construction_row_dtos([split, plain], {}, "")
     assert [r["id"] for r in rows] == [1] and rows[0]["stage"] == "생산중"
@@ -440,7 +440,7 @@ def test_undo_visibility_uses_policy_when_registered(monkeypatch, role, team, ca
 
 def test_stage_chips_and_summary_count_split_production(client) -> None:
     """시공대기 칩 목록 · 숫자판에도 나눠 시공 생산 단계 주문이 든다, 시공완료 칩에는 안 든다(E3-6)."""
-    from foms.services.construction_read_model import (
+    from tests.support.construction_home_paths import (
         apply_construction_list_scope_filter,
         compute_construction_kpis_and_badges,
     )

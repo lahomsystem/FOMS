@@ -33,7 +33,7 @@ import foms.api.drawing.erp_orders_drawing as drawing_routes
 import foms.api.files.order_routes as order_routes
 import foms.services.storage as storage_module
 from db import db_session
-from foms.services.construction_dashboard_display import _collect_preview_items
+from tests.support.construction_home_paths import _collect_preview_items
 from foms.services.order_attachment_thumbnail import _generate_order_attachment_thumbnail_background
 from models import Order, OrderAttachment, User
 

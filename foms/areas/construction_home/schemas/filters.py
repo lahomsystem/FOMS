@@ -11,27 +11,24 @@ from foms.services.request_utils import get_search_query_arg
 
 @dataclass(frozen=True)
 class ConstructionDashboardFilters:
-    """시공 대시보드 라우트가 사용하는 파싱·정규화된 상단 필터 값 묶음."""
+    """시공 화면이 쓰는 거르는 값 묶음. 주소에서 읽어 다듬은 뒤다."""
 
     stage: str
     q: str
     focus_order_id: Optional[int]
-    is_construction: object  # 원본 보존: user and (team=='CONSTRUCTION') → None/bool
+    is_construction: object  # 로그인한 사람이 없으면 None, 있으면 시공팀인지(True · False)
     mine_only: bool
-    # 실측일/시공일 컬럼 헤더 정렬. ''(기본)이면 기존 접수 최신순을 유지한다.
+    # 머리 칸을 눌러 고른 정렬(실측일 · 시공일). 비면 접수 최신순이다.
     sort: str = ''
     sort_dir: str = 'asc'
 
 
 def parse_construction_dashboard_filters(request, user) -> ConstructionDashboardFilters:
-    """`erp_construction_dashboard` 상단 request.args 파싱·정규화를 동작 보존으로 분리.
+    """주소에 붙은 단계 · 검색어 · 정렬 따위를 읽어 다듬는다.
 
     Args:
-        request: Flask 요청 객체.
-        user: 현재 사용자(없을 수 있음). is_construction/mine_only 판정.
-
-    Returns:
-        ConstructionDashboardFilters: 라우트가 그대로 쓰는 정규화 필터 값.
+        request: Flask 요청.
+        user: 로그인한 사람(없을 수 있다). 시공팀인지 · 내 것만 볼지를 정할 때 본다.
     """
     f_stage = (request.args.get("stage") or "").strip()
     f_q = get_search_query_arg("q", "search")
@@ -39,7 +36,7 @@ def parse_construction_dashboard_filters(request, user) -> ConstructionDashboard
     is_construction = user and getattr(user, "team", None) == "CONSTRUCTION"
     mine_only = erp_mine_only_for_construction(request, user)
 
-    # 컬럼 헤더 정렬(실측일/시공일). 화이트리스트 밖이면 기본 정렬로 되돌린다.
+    # 정해 둔 두 이름이 아니면 기본 정렬로 되돌린다.
     f_sort = (request.args.get("sort") or "").strip()
     if f_sort not in ("measure_date", "construction_date"):
         f_sort = ""

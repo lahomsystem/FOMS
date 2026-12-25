@@ -16,7 +16,7 @@ from werkzeug.security import generate_password_hash
 
 from db import db_session
 from foms.services.common import dashboard_cache as dc
-from foms.web.construction import dashboard as construction_dashboard
+from tests.support.construction_home_paths import patch_target
 from models import Order, User
 from tests.support.dashboard_cache_reset import reset_dashboard_cache as _reset_cache_runtime  # noqa: F401 — autouse fixture
 
@@ -77,7 +77,7 @@ def _capture_keys(client, monkeypatch, query: str) -> dict[str, str]:
         captured[slice_name] = key
         return key
 
-    monkeypatch.setattr(construction_dashboard, "build_dashboard_cache_key", _spy)
+    monkeypatch.setattr(*patch_target("build_dashboard_cache_key"), _spy)
     resp = client.get(f"/erp/construction/dashboard{query}")
     assert resp.status_code == 200
     return captured
@@ -168,14 +168,14 @@ def test_summary_counts_only_construction_stage_orders(client, monkeypatch) -> N
     _login(client, admin)
 
     captured: dict[str, int] = {}
-    original = construction_dashboard.compute_construction_summary_blob
+    original = getattr(*patch_target("compute_construction_summary_blob"))
 
     def _spy(query):
         blob = original(query)
         captured.update(blob["kpis"])
         return blob
 
-    monkeypatch.setattr(construction_dashboard, "compute_construction_summary_blob", _spy)
+    monkeypatch.setattr(*patch_target("compute_construction_summary_blob"), _spy)
     resp = client.get("/erp/construction/dashboard?view=fragment")
     assert resp.status_code == 200
 

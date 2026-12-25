@@ -11,7 +11,7 @@ import time
 import pytest
 from sqlalchemy import event
 
-from foms.services.construction_read_model import fetch_construction_attachment_counts
+from tests.support.construction_home_paths import fetch_construction_attachment_counts
 from foms.services.production_read_model import fetch_production_attachment_counts
 from models import Order, OrderAttachment
 

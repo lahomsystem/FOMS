@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import datetime
 import logging
 from typing import Any, Sequence
 
@@ -13,25 +14,23 @@ from foms.areas.construction_home.schemas.stages import (
     CONSTRUCTION_ALL_STAGE_CODES,
     CONSTRUCTION_DASHBOARD_PAGE_SIZE,
     CONSTRUCTION_DONE_STAGE_CODES,
+    PC_WAIT_STAGE_CODES,
     capped_list_total,
 )
-from foms.services.construction_dashboard_display import _display_stage_for_order
+from foms.core.order_doc import read_doc
 from foms.services.drawing_confirm_cleanup import discount_superseded_drawing_rows, load_structured_data_by_order
 from foms.services.erp_dashboard_search import erp_order_dashboard_search_predicate, search_query_tokens
-from foms.services.erp_display import _ensure_dict, _erp_alerts, self_measurement_four_checks_done
+from foms.services.erp_display import _erp_alerts, self_measurement_four_checks_done
+from foms.services.orders.board_state_display import construction_display_stage
 from foms.services.orders.item_construction_view import visit_open
-from models import Order
+from foms.services.partners.schedule_request import partner_request_after
+from models import Order, OrderScheduleDate
 
 
 def apply_construction_stage_sql_filter(query: Query, f_stage: str) -> Query:
-    """Coarse workflow stage filter (display module may refine further).
+    """고른 단계의 주문만 남긴다. 모르는 단계면 거르지 않는다.
 
-    단계 필터는 flat 컬럼 ``Order.erp_stage_code``(index=True)를 직접 참조한다.
-    JSONB path cast(``structured_data['workflow']['stage']``, 인덱스 없음)를 제거해
-    ``ix_orders_erp_stage_code`` 인덱스 스캔으로 전환한다. erp_stage_code는
-    workflow.stage 원문 그대로(JSON 따옴표 없음)이므로 IN 목록은 따옴표를 제거한다.
-    스코프 값은 기존 JSONB 필터와 1:1 동일(순수 인덱스 전환, 스코프 변경 없음).
-    한글 값(시공/완료)은 운영에 없으나 sync가 원문 복사라 미래 방어로 유지(비용 0).
+    문서 안의 단계가 아니라 ``Order.erp_stage_code`` 칸을 본다. 두 값은 늘 같고, 이 칸에는 색인이 있다.
     """
     if not f_stage:
         return query
@@ -43,31 +42,17 @@ def apply_construction_stage_sql_filter(query: Query, f_stage: str) -> Query:
 
 
 def apply_construction_list_scope_filter(query: Query, f_stage: str, extra_ids: Sequence[int] = ()) -> Query:
-    """시공 대시보드 리스트를 시공 표시단계로 SQL 선(先)스코프한다(페이지네이션 정합).
+    """시공 화면에 드는 단계의 주문만 남긴다. 쪽을 나누기 전에 건다.
 
-    근본 원인: 단계 미선택 기본 뷰가 전체 60일 활성 리스트(모든 워크플로 단계)의
-    newest-N 페이지 위에서 동작하면, 시공 단계 주문이 최근 접수 주문에 밀려 1페이지 밖으로
-    나가 board가 0건이 된다(display 필터 ``build_construction_row_dtos``는 이미 로드된 페이지
-    안에서만 시공 단계를 골라내므로, 페이지에 시공 주문이 없으면 살릴 게 없다).
-
-    수정: display 필터가 유지하는 표시단계(시공대기/시공중/시공완료)와 **동일 스코프**를
-    SQL에 선적용해, 페이지네이션이 전체 활성 리스트가 아닌 시공 주문 위에서 동작하게 한다.
-    완료 단계도 포함한다 — 시공 대시보드는 완료 주문을 사진 재업로드·AS 액션과 함께
-    렌더하는 계약(test_construction_mobile_completed_renders_reupload_as_and_edit)을 가진다.
-    신규 무거운 쿼리 없음: 기존 ``ix_orders_erp_stage_code`` 인덱스 IN 필터를 60일 스코프에
-    결합할 뿐이다(스테이지 칩과 동일한 flat 컬럼 경로 재사용).
+    줄을 만들 때도 단계를 거르지만, 그때는 이미 읽은 쪽 안에서만 고른다. 여기서 먼저 거르지 않으면
+    새로 접수한 다른 단계 주문이 첫 쪽을 채워 시공할 집이 하나도 안 보인다. 끝난 집도 사진을 다시 올리고
+    AS 를 접수해야 하므로 함께 든다.
 
     Args:
-        query: 60일 활성 ERP 기본 쿼리(mine 필터 등 상위 조건 이미 적용).
-        f_stage: 명시 단계('' 또는 시공대기/시공중/시공완료). 값이 있으면 그 단계로 좁히고,
-            없으면(기본 뷰·검색) 전 시공 단계로 스코프한다.
-
-        extra_ids: 단계 미선택 · 시공대기 · 시공중 칩에 더할 주문 번호 — 나눠 시공하는 생산 단계 주문(2단계,
-            ``item_construction_view.split_production_candidate_ids``). 그 줄의 표시 단계는 시공대기 · 시공중이라
-            시공완료 칩에는 넣지 않는다. 비면 지금과 같은 SQL.
-
-    Returns:
-        Query: 시공 단계로 스코프된 리스트 쿼리.
+        query: 다른 조건을 이미 건 주문 쿼리.
+        f_stage: 고른 단계('' 또는 시공대기 · 시공중 · 시공완료). 비면 시공 단계 모두다.
+        extra_ids: 단계를 안 골랐을 때와 시공대기 · 시공중일 때 더할 주문 번호. 나눠 시공하는 생산 단계 집이라
+            시공완료에는 넣지 않는다.
     """
     if f_stage in ("시공대기", "시공중"):
         stage_clause = Order.erp_stage_code.in_(CONSTRUCTION_ACTIVE_STAGE_CODES)
@@ -83,9 +68,9 @@ def apply_construction_list_scope_filter(query: Query, f_stage: str, extra_ids: 
 def compute_construction_kpis_and_badges(
     query: Query, split_ids: Sequence[int] = ()
 ) -> tuple[dict[str, dict[str, int]], dict[str, int]]:
-    """60일 ERP 윈도우 KPI + step_stats (slim JSONB projection).
+    """단계마다 몇 집인지와 위쪽 숫자(긴급 · 시공 D-3)를 센다. 문서에서 필요한 칸만 읽는다.
 
-    ``split_ids``(나눠 시공하는 생산 단계 주문, 2단계)는 목록 줄과 같이 방문이 열렸으면 시공중, 아니면 시공대기로 센다.
+    ``split_ids``(나눠 시공하는 생산 단계 주문)는 목록 줄과 같이 방문이 열렸으면 시공중, 아니면 시공대기로 센다.
     """
     split = set(split_ids or ())
     sd_json = Order.structured_data
@@ -111,11 +96,11 @@ def compute_construction_kpis_and_badges(
         if row.is_self_measurement and not self_measurement_four_checks_done(row):
             continue
         structured_data = {
-            "flags": _ensure_dict(row.sd_flags),
-            "schedule": _ensure_dict(row.sd_schedule),
-            "workflow": _ensure_dict(row.sd_workflow),
+            "flags": read_doc(row.sd_flags),
+            "schedule": read_doc(row.sd_schedule),
+            "workflow": read_doc(row.sd_workflow),
         }
-        display_stage = _display_stage_for_order(row, structured_data)
+        display_stage = construction_display_stage(row, structured_data)
         if not display_stage and row.id in split:
             display_stage = "시공중" if visit_open(structured_data) else "시공대기"
         if not display_stage:
@@ -133,14 +118,13 @@ def compute_construction_kpis_and_badges(
 
 
 def fetch_construction_attachment_counts(db: Any, orders: list[Any]) -> dict[int, int]:
-    """Batch attachment counts for page orders."""
+    """주문마다 첨부가 몇 장인지 한 번에 센다."""
     att_counts: dict[int, int] = {}
     if not orders:
         return att_counts
     try:
         order_ids = [order.id for order in orders]
-        # ATTACH-LIFE-01: raw SQL 은 ORM 전역 tombstone 필터를 안 받는다 — 삭제된 첨부가
-        # 카운트에 남지 않도록 여기서 명시적으로 제외한다(allowlist 대상, 계약 테스트가 고정).
+        # 글자로 쓴 SQL 에는 삭제한 첨부를 빼 주는 공통 조건이 걸리지 않는다. 그래서 여기서 직접 뺀다.
         stmt = text(
             "SELECT order_id, COUNT(*) AS cnt FROM order_attachments "
             "WHERE order_id = ANY(:order_ids) AND deleted_at IS NULL GROUP BY order_id"
@@ -149,23 +133,22 @@ def fetch_construction_attachment_counts(db: Any, orders: list[Any]) -> dict[int
         rows = db.execute(stmt).fetchall()
         for row in rows:
             att_counts[int(row.order_id)] = int(row.cnt)
-        # R3: 교체된 옛 도면 행은 '도면' 탭 목록처럼 세지 않는다(identity map 의 structured_data).
+        # 새 도면으로 바뀐 옛 도면은 '도면' 탭과 똑같이 세지 않는다.
         discount_superseded_drawing_rows(db, att_counts, load_structured_data_by_order(db, order_ids))
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 — 첨부 수를 못 세도 목록은 떠야 한다. 센 데까지만 보인다.
         logging.getLogger(__name__).warning("att_counts query failed: %s", exc)
     return att_counts
 
 
 def construction_list_order_clauses(sort: str = '', sort_dir: str = 'asc') -> list[Any]:
-    """시공 리스트 정렬 절을 만든다.
+    """목록을 줄 세우는 차례를 만든다.
 
     Args:
-        sort: 컬럼 헤더 정렬 키(``measure_date``/``construction_date``). 빈 값이면 기본.
-        sort_dir: ``asc``/``desc``. 날짜 정렬일 때만 의미가 있다.
+        sort: 머리 칸에서 고른 정렬(``measure_date`` · ``construction_date``). 비면 접수 최신순.
+        sort_dir: ``asc`` · ``desc``. 날짜 정렬일 때만 쓴다.
 
     Returns:
-        `order_by`에 그대로 펼칠 절 목록. 기본은 기존과 같은 접수 최신순이고,
-        날짜 정렬이면 빈 날짜를 항상 뒤로 보낸 뒤 방향을 적용한다.
+        `order_by` 에 펼쳐 넣을 것. 날짜 정렬이면 방향과 상관없이 날짜가 빈 집이 맨 뒤다.
     """
     column = {
         'measure_date': Order.erp_measurement_date,
@@ -187,7 +170,7 @@ def paginate_construction_orders(
     sort: str = '',
     sort_dir: str = 'asc',
 ) -> tuple[int, int, int, list[Any]]:
-    """SQL page fetch; total_orders uses cap for browse/search windows."""
+    """한 쪽을 읽어 (쪽, 모두 몇 쪽, 모두 몇 집, 주문들)을 준다. 집 수는 ``total_cap`` 까지만 센다."""
     if page < 1:
         page = 1
     total_orders = capped_list_total(list_query, cap=total_cap)
@@ -205,11 +188,9 @@ def paginate_construction_orders(
 
 
 def apply_construction_search_filter(list_query: Query, f_q: str) -> Query:
-    """Search predicate on list query — 낱말마다 걸고 AND(어순 무관).
+    """검색어의 낱말이 모두 들어 있는 주문만 남긴다. 낱말의 차례는 상관없다.
 
-    전에는 검색어의 공백만 지우고(``_compact``) DB 값은 그대로 비교해 "용인시 수지구" 가
-    "%용인시수지구%" 가 되어 늘 0건이었다(2026-09-29). 낱말 규칙은 통합 검색과 같다 —
-    띄어 친 전화번호는 한 낱말, ``#5335`` 는 5335.
+    낱말을 나누는 규칙은 통합 검색과 같다. 띄어 친 전화번호는 한 낱말이고 ``#5335`` 는 5335 다.
     """
     tokens = search_query_tokens(f_q)
     if not tokens:
@@ -217,3 +198,23 @@ def apply_construction_search_filter(list_query: Query, f_q: str) -> Query:
     return list_query.filter(
         and_(*[erp_order_dashboard_search_predicate(f"%{tok}%", raw_query=tok) for tok in tokens])
     )
+
+
+def scheduled_wait_ids(query: Any, today: datetime.date) -> list[int]:
+    """오늘 이후 시공일이 잡혔거나 오늘 이후 협력사 희망일이 있는 생산 전 · 생산 단계 주문 번호(``query`` 범위 안, 쿼리 1번)."""
+    today_iso = today.isoformat()
+    yesterday_iso = (today - datetime.timedelta(days=1)).isoformat()
+    rows = (
+        query.order_by(None)
+        .filter(
+            Order.erp_stage_code.in_(PC_WAIT_STAGE_CODES),
+            or_(
+                Order.schedule_dates.any(and_(OrderScheduleDate.kind == "construction",
+                                              OrderScheduleDate.date >= today_iso)),
+                partner_request_after(yesterday_iso),
+            ),
+        )
+        .with_entities(Order.id)
+        .all()
+    )
+    return sorted({int(r[0]) for r in rows})

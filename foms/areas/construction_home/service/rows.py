@@ -2,23 +2,25 @@
 
 from __future__ import annotations
 
-from typing import Any, Sequence
+from collections.abc import Iterable, Sequence
+from typing import Any
 
 from sqlalchemy.orm import Query
 
 from foms.areas.construction_home.queries.orders import compute_construction_kpis_and_badges
 from foms.areas.construction_home.queries.previews import (
-    _collect_preview_items,
     build_construction_preview_attachments_map,
+    collect_preview_items,
     count_preview_attachments,
 )
 from foms.areas.construction_home.schemas.stages import construction_stage_badge_modifier, wait_label_for_stage
 from foms.areas.construction_home.service.as_open_label import as_view_flags
-from foms.areas.construction_home.service.workmode_fields import _workmode_display_fields
-from foms.services.erp_display import _ensure_dict, _erp_alerts, _erp_has_media, self_measurement_four_checks_done
+from foms.areas.construction_home.service.workmode_fields import workmode_display_fields
+from foms.core.order_doc import read_doc
+from foms.services.erp_display import _erp_alerts, _erp_has_media, self_measurement_four_checks_done
 from foms.services.erp_mobile_order_display import resolve_manager_phone_for_queue
 from foms.services.estimate_service import build_measurement_manager_phone_map
-from foms.services.orders.board_state_display import construction_display_stage as _display_stage_for_order
+from foms.services.orders.board_state_display import construction_display_stage
 from foms.services.orders.item_construction_view import production_split_listed
 from foms.services.orders.manager_names import manager_label_from_parties
 from foms.services.orders.remake_state import card_view as remake_card_view
@@ -32,14 +34,15 @@ def enrich_construction_mobile_rows(
     mobile_v2_active: bool = False,
     drawing_only: bool = False,
 ) -> None:
-    """Attach v1.1 badge + thumbnail fields to construction ``paginated_orders`` dicts.
+    """줄마다 단계 표시의 모양 이름과 미리 볼 그림을 채운다.
 
     Args:
-        rows: Mutable list of row dicts built in ``construction.dashboard``.
-        db: SQLAlchemy session for attachment lookup.
-        drawing_only: When True (시공팀), show drawing-category previews only.
+        rows: :func:`build_construction_row_dtos` 가 만든 줄. 그 자리에서 고친다.
+        db: DB 세션.
+        mobile_v2_active: 휴대폰 화면인지. 아니면 그림을 읽지 않고 비워 둔다.
+        drawing_only: 시공팀이면 True. 도면만 보인다.
     """
-    # N+1 제거: 미리보기 첨부를 페이지 전체 1회 in_ 조회로 사전 그룹화(행마다 조회 X).
+    # 한 쪽에 있는 줄의 첨부를 한 번에 읽는다. 줄마다 따로 읽지 않는다.
     preview_map = (
         build_construction_preview_attachments_map(db, rows, drawing_only=drawing_only)
         if mobile_v2_active
@@ -59,7 +62,7 @@ def enrich_construction_mobile_rows(
             continue
         oid = row.get("id")
         preloaded = preview_map.get(int(oid)) if oid else None
-        preview_items = _collect_preview_items(
+        preview_items = collect_preview_items(
             row, db, drawing_only=drawing_only, preloaded_attachments=preloaded
         )
         preview_urls = [item["view"] for item in preview_items]
@@ -75,97 +78,120 @@ def enrich_construction_mobile_rows(
             )
 
 
-def build_construction_row_dtos(orders, att_counts, f_stage, *, keep_production=False, wait_ids=()):
-    """시공 대시보드 표시용 row DTO 조립 (구 erp_construction_dashboard enriched 루프). 동작 보존.
+def _row_stage(order: Any, structured_data: dict[str, Any], *, keep_production: bool, keep: bool) -> str:
+    """줄에 보일 단계를 정한다. 빈 글이면 이 화면에 보이지 않을 집이다.
 
-    자가실측 미완료 / 표시단계 없음 / f_stage 불일치는 기존대로 건너뛴다(verbatim).
-    필터링·정렬·pagination 결정은 하지 않는다(라우트 유지).
+    시공 단계가 아니어도 나눠 시공하는 집은 '생산중'으로 보인다. ``keep`` 이면 생산 단계 집은 '생산중',
+    그 전 단계 집은 '도면 대기' · '실측 대기'로 보인다.
+    """
+    display_stage = construction_display_stage(order, structured_data)
+    if keep_production and row_is_as(order):
+        return "AS 방문"
+    if display_stage:
+        return display_stage
+    in_production = str(order.erp_stage_code or "").strip().upper() in ("PRODUCTION", "생산")
+    if (keep and in_production) or production_split_listed(order, structured_data):
+        return "생산중"
+    return wait_label_for_stage(order.erp_stage_code) if keep else ""
+
+
+def _row_dto(
+    order: Any,
+    structured_data: dict[str, Any],
+    *,
+    stage: str,
+    attachments_count: int,
+    manager_phone_map: dict[str, str],
+) -> dict[str, Any]:
+    """주문 하나를 목록 한 줄이 쓰는 값으로 바꾼다."""
+    parties = structured_data.get("parties") or {}
+    customer = parties.get("customer") or {}
+    site = structured_data.get("site") or {}
+    schedule = structured_data.get("schedule") or {}
+    as_received_date = getattr(order, "as_received_date", None) or ""
+    workmode_product_label, workmode_spec_display = workmode_display_fields(structured_data)
+    return {
+        "id": order.id,
+        "is_erp_order": order.is_erp_order,
+        "is_self_measurement": getattr(order, "is_self_measurement", False),
+        "structured_data": structured_data,
+        "customer_name": customer.get("name") or "-",
+        "address": site.get("address_full") or site.get("address_main") or "-",
+        "stage": stage,
+        "alerts": _erp_alerts(order, structured_data, attachments_count),
+        "has_media": _erp_has_media(order, attachments_count),
+        "attachments_count": attachments_count,
+        "orderer_name": ((parties.get("orderer") or {}).get("name") or "").strip() or None,
+        "owner_team": "CONSTRUCTION",
+        "measurement_date": (schedule.get("measurement") or {}).get("date"),
+        "construction_date": (schedule.get("construction") or {}).get("date"),
+        "manager_name": manager_label_from_parties(structured_data.get("parties")) or "-",
+        "manager_phone": resolve_manager_phone_for_queue(
+            parties, order=order, manager_phone_map=manager_phone_map
+        ),
+        "phone": customer.get("phone") or "-",
+        "as_received_date": as_received_date,
+        "as_received_done": bool(as_received_date.strip()),
+        **as_view_flags(structured_data),
+        # 열린 재시공이 있으면 휴대폰 목록이 완료 단추를 감춘다.
+        "remake": remake_card_view(structured_data),
+        "workmode_product_label": workmode_product_label,
+        "workmode_spec_display": workmode_spec_display,
+    }
+
+
+def build_construction_row_dtos(
+    orders: Iterable[Any],
+    att_counts: dict[int, int],
+    f_stage: str,
+    *,
+    keep_production: bool = False,
+    wait_ids: Iterable[int] = (),
+) -> list[dict[str, Any]]:
+    """주문을 시공 화면의 줄로 바꾼다. 차례를 바꾸거나 쪽을 나누지는 않는다.
+
+    자가실측을 덜 마친 집, 보일 단계가 없는 집, 고른 단계와 다른 집은 뺀다.
 
     Args:
-        orders: 표시 후보 Order 객체 리스트.
-        att_counts: order_id -> 첨부 수.
-        f_stage: 단계 필터('' 또는 시공대기/시공중/시공완료).
-        keep_production: 태블릿 시공 첫 화면 · 상세(설계서 tablet-production-ui §13, D42 ①) — 생산 단계 줄도
-            버리지 않고 표시 단계 '생산중' 으로 남긴다(시공일이 잡힌 집). AS 방문 줄로 든 집(그날 줄 종류, D43)은 'AS 방문'.
-        wait_ids: PC 목록에 더한 생산 전 · 생산 단계 집 번호(``pc_list_wait.scheduled_wait_ids``) — 이 집만
-            ``keep_production`` 처럼 '생산중' · '도면 대기' · '실측 대기'로 남긴다(사장님 2026-12-17).
-
-    Returns:
-        list[dict]: 원본 enriched와 동일 구조.
+        orders: 줄로 만들 주문.
+        att_counts: 주문 번호 → 첨부 수.
+        f_stage: 고른 단계('' 또는 시공대기 · 시공중 · 시공완료).
+        keep_production: 태블릿 첫 화면과 상세에서 켠다. 시공일이 잡힌 생산 단계 집도 '생산중'으로 남기고,
+            그날 AS 방문으로 든 집은 'AS 방문'으로 보인다.
+        wait_ids: PC 목록에 더한 생산 전 · 생산 단계 주문 번호. 이 집만 '생산중' · '도면 대기' · '실측 대기'로 남긴다.
     """
-    enriched = []
-    # N+1 제거: 실측담당자 연락처는 출고 설정 1회 로드로 만든 map을 행마다 재사용.
-    # (이전엔 행마다 load_erp_shipment_settings 재조회 → 브라우즈 최대 300행 N+1)
+    rows: list[dict[str, Any]] = []
+    # 실측 담당자 연락처는 한 번만 읽어 모든 줄이 함께 쓴다.
     manager_phone_map = build_measurement_manager_phone_map()
     wait_set = set(wait_ids or ())
     for order in orders:
-        keep = keep_production or order.id in wait_set
         if getattr(order, "is_self_measurement", False) and not self_measurement_four_checks_done(order):
             continue
-        structured_data = _ensure_dict(order.structured_data)
-        display_stage = _display_stage_for_order(order, structured_data)
-        if keep_production and row_is_as(order):
-            display_stage = 'AS 방문'
-        elif not display_stage and (keep and str(order.erp_stage_code or '').strip().upper() in ('PRODUCTION', '생산')
-                                    or production_split_listed(order, structured_data)):  # 나눠 시공 생산 줄(2단계)
-            display_stage = '생산중'
-        elif not display_stage and keep and wait_label_for_stage(order.erp_stage_code):
-            display_stage = wait_label_for_stage(order.erp_stage_code)  # 첫 화면 '도면 대기' · '실측 대기' 줄을 눌러 들어온 집 — 시공 단추 없이 보인다
-        if not display_stage:
+        structured_data = read_doc(order.structured_data)
+        keep = keep_production or order.id in wait_set
+        stage = _row_stage(order, structured_data, keep_production=keep_production, keep=keep)
+        if not stage or (f_stage and stage != f_stage):
             continue
-        if f_stage and display_stage != f_stage:
-            continue
-
-        alerts = _erp_alerts(order, structured_data, att_counts.get(order.id, 0))
-        workmode_product_label, workmode_spec_display = _workmode_display_fields(structured_data)
-        enriched.append(
-            {
-                "id": order.id,
-                "is_erp_order": order.is_erp_order,
-                "is_self_measurement": getattr(order, "is_self_measurement", False),
-                "structured_data": structured_data,
-                "customer_name": (((structured_data.get("parties") or {}).get("customer") or {}).get("name")) or "-",
-                "address": (
-                    ((structured_data.get("site") or {}).get("address_full"))
-                    or ((structured_data.get("site") or {}).get("address_main"))
-                )
-                or "-",
-                "stage": display_stage,
-                "alerts": alerts,
-                "has_media": _erp_has_media(order, att_counts.get(order.id, 0)),
-                "attachments_count": att_counts.get(order.id, 0),
-                "orderer_name": (((structured_data.get("parties") or {}).get("orderer") or {}).get("name") or "").strip()
-                or None,
-                "owner_team": "CONSTRUCTION",
-                "measurement_date": (((structured_data.get("schedule") or {}).get("measurement") or {}).get("date")),
-                "construction_date": (((structured_data.get("schedule") or {}).get("construction") or {}).get("date")),
-                "manager_name": manager_label_from_parties(structured_data.get("parties")) or "-",
-                "manager_phone": resolve_manager_phone_for_queue(
-                    structured_data.get("parties") or {},
-                    order=order,
-                    manager_phone_map=manager_phone_map,
-                ),
-                "phone": (((structured_data.get("parties") or {}).get("customer") or {}).get("phone")) or "-",
-                "as_received_date": getattr(order, "as_received_date", None) or "",
-                "as_received_done": bool((getattr(order, "as_received_date", None) or "").strip()),
-                **as_view_flags(structured_data),  # as_label · as_open(현장 상세 AS 띠) · as_completed(끝난 AS 는 [AS 접수])
-                "remake": remake_card_view(structured_data),  # 열린 재시공 건 — 폰 옛 목록이 완료 단추를 감춘다
-                # 태블릿 workmode 카드용 표시 필드(파생만; ''는 미표시).
-                "workmode_product_label": workmode_product_label,
-                "workmode_spec_display": workmode_spec_display,
-            }
+        rows.append(
+            _row_dto(
+                order,
+                structured_data,
+                stage=stage,
+                attachments_count=att_counts.get(order.id, 0),
+                manager_phone_map=manager_phone_map,
+            )
         )
-    return enriched
+    return rows
 
 
 def compute_construction_summary_blob(query: Query, split_ids: Sequence[int] = ()) -> dict[str, Any]:
-    """KPI + step_stats JSON DTO for micro-cache."""
+    """단계마다의 집 수와 위쪽 숫자를 캐시에 담을 한 묶음으로 만든다."""
     step_stats, kpis = compute_construction_kpis_and_badges(query, split_ids)
     return {"step_stats": step_stats, "kpis": kpis}
 
 
 def build_construction_process_steps(step_stats: dict[str, dict[str, int]]) -> list[dict[str, Any]]:
-    """Process step tiles from step_stats."""
+    """단계 칸(시공대기 · 시공중 · 시공완료)에 보일 숫자를 차례대로 늘어놓는다."""
     return [
         {"label": "시공대기", "display": "시공대기", **step_stats["시공대기"]},
         {"label": "시공중", "display": "시공중", **step_stats["시공중"]},

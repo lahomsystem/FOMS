@@ -15,7 +15,7 @@ from sqlalchemy import event
 
 from db import db_session, engine
 from foms.services.construction import tablet_first as tf
-from foms.services.construction_read_model import (
+from tests.support.construction_home_paths import (
     CONSTRUCTION_BROWSE_CAP,
     apply_construction_list_scope_filter,
     paginate_construction_orders,
@@ -314,7 +314,7 @@ def test_phone_card_drawing_wait_blocks_start() -> None:
 def test_detail_rows_keep_drawing_wait_house_and_note(db) -> None:
     """상세(3분할) 줄 — 첫 화면 '도면 대기' 줄을 눌러 들어와도 집이 보이고, 시공 단추 대신 안내 한 줄이 붙는다."""
     from foms.services.construction.tablet_view import annotate_rows
-    from foms.services.construction_dashboard_display import build_construction_row_dtos
+    from tests.support.construction_home_paths import build_construction_row_dtos
 
     oid = _order("컨펌상세", day=_d(0), stage="CONFIRM", status="CONFIRM")
     order = db.get(Order, oid)

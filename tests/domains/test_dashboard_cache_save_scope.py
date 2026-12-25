@@ -170,7 +170,7 @@ def test_before_snapshot_is_frozen_against_in_place_edits():
 
 # --- 정본 상수와 같은지(드리프트 = 과소무효화) --------------------------------
 def test_summary_stage_sets_match_read_models():
-    from foms.services.construction_read_model import CONSTRUCTION_ALL_STAGE_CODES
+    from tests.support.construction_home_paths import CONSTRUCTION_ALL_STAGE_CODES
     from foms.services.production_read_model import PRODUCTION_BASE_STAGE_CODES
 
     assert dc.CONSTRUCTION_SUMMARY_STAGE_CODES == frozenset(CONSTRUCTION_ALL_STAGE_CODES)

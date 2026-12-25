@@ -5,14 +5,14 @@ from __future__ import annotations
 import datetime
 from typing import Any
 
-from foms.areas.construction_home.schemas.preview_items import _is_drawing_file_entry
+from foms.areas.construction_home.schemas.preview_items import is_drawing_file_entry
 from foms.services.datetime_kst import format_datetime_kst, get_today_kst
 from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
 from foms.services.production.change_entry_time import parse_entry_time
 from foms.services.production.defect_board import WINDOW_DAYS
 from foms.services.production_change_alerts import is_hotfix_transfer
 
-__all__ = ["HOTFIX_RECENT_DAYS", "drawing_glance"]
+__all__ = ["HOTFIX_RECENT_DAYS", "drawing_glance", "is_drawing_file_entry"]
 
 #: 바로 반영을 '최근 바뀜'으로 보이는 날 수(오늘 포함).
 HOTFIX_RECENT_DAYS = WINDOW_DAYS
@@ -40,7 +40,7 @@ def drawing_glance(sd: Any, *, today: datetime.date | None = None) -> dict[str, 
         ``date`` 는 ``M/D``(모르면 '').
     """
     data = sd if isinstance(sd, dict) else {}
-    count = sum(1 for f in resolve_final_drawing_files(data) if _is_drawing_file_entry(f))
+    count = sum(1 for f in resolve_final_drawing_files(data) if is_drawing_file_entry(f))
     hist = data.get("drawing_transfer_history")
     transfers = [e for e in (hist if isinstance(hist, list) else [])
                  if isinstance(e, dict) and str(e.get("action") or "").strip().upper() == "TRANSFER"]

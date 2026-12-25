@@ -18,7 +18,7 @@ from functools import partial
 from bs4 import BeautifulSoup
 
 from db import db_session
-from foms.services.construction_dashboard_display import _url_from_file_entry
+from tests.support.construction_home_paths import _url_from_file_entry
 from foms.services.datetime_kst import get_today_kst
 from models import Order
 from tests.support.asset_urls import entry_chain

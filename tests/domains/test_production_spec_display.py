@@ -10,7 +10,7 @@ import copy
 
 from db import db_session
 from foms.api.erp_order_draft import _draft_payload_to_structured
-from foms.services.construction_dashboard_display import _workmode_display_fields
+from tests.support.construction_home_paths import _workmode_display_fields
 from foms.services.orders.structured_item_uid import ITEM_UID_KEY, ensure_item_uids
 from foms.services.production.home_step_panel import _KEYS, production_home_step_panel
 from foms.services.production.part_board import card_item_text

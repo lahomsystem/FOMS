@@ -10,6 +10,7 @@ from foms.areas.construction_home.queries.orders import (
     apply_construction_search_filter,
     fetch_construction_attachment_counts,
     paginate_construction_orders,
+    scheduled_wait_ids,
 )
 from foms.areas.construction_home.schemas.days import _DayRow, parse_day
 from foms.areas.construction_home.schemas.filters import parse_construction_dashboard_filters
@@ -21,7 +22,7 @@ from foms.areas.construction_home.schemas.stages import (
 )
 from foms.areas.construction_home.service.as_visit_done import build_as_done_view
 from foms.areas.construction_home.service.done_photos import build_done_photos
-from foms.areas.construction_home.service.pc_list_wait import mark_wish_dates, scheduled_wait_ids, wish_dates_for
+from foms.areas.construction_home.service.pc_list_wait import mark_wish_dates, wish_dates_for
 from foms.areas.construction_home.service.phone_home import build_day_cards, build_phone_home
 from foms.areas.construction_home.service.rows import (
     build_construction_process_steps,

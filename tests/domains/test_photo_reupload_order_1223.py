@@ -9,7 +9,7 @@ from __future__ import annotations
 import pytest
 
 from db import db_session
-from foms.services.orders.as_open_label import as_view_flags
+from tests.support.construction_home_paths import as_view_flags
 from foms.services.orders.as_upload_anchor import mark_reception_photos
 from models import Order
 from tests.domains._upload_screen_harness import TPL, _UP, _cfg, _check, _run_screen, browser, photos  # noqa: F401

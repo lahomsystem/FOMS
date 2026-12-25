@@ -2,38 +2,10 @@
 
 from __future__ import annotations
 
-import datetime
-from typing import Any, Iterable
+from collections.abc import Iterable
+from typing import Any
 
-from sqlalchemy import and_, or_
-
-from foms.areas.construction_home.schemas.stages import DRAWING_WAIT_STAGE_CODES
-from foms.services.orders.erp_policy_constants import STAGE_NAME_TO_CODE
-from foms.services.partners.schedule_request import clean_date, partner_request_after, wish_day_request
-from models import Order, OrderScheduleDate
-
-#: 시공일만 잡히면 PC 목록에 더하는 단계 — 생산 전(도면 대기 · 실측 대기) + 생산.
-PC_WAIT_STAGE_CODES: tuple[str, ...] = DRAWING_WAIT_STAGE_CODES + ("생산", STAGE_NAME_TO_CODE["생산"])
-
-
-def scheduled_wait_ids(query: Any, today: datetime.date) -> list[int]:
-    """오늘 이후 시공일이 잡혔거나 오늘 이후 협력사 희망일이 있는 생산 전 · 생산 단계 주문 번호(``query`` 범위 안, 쿼리 1번)."""
-    today_iso = today.isoformat()
-    yesterday_iso = (today - datetime.timedelta(days=1)).isoformat()
-    rows = (
-        query.order_by(None)
-        .filter(
-            Order.erp_stage_code.in_(PC_WAIT_STAGE_CODES),
-            or_(
-                Order.schedule_dates.any(and_(OrderScheduleDate.kind == "construction",
-                                              OrderScheduleDate.date >= today_iso)),
-                partner_request_after(yesterday_iso),
-            ),
-        )
-        .with_entities(Order.id)
-        .all()
-    )
-    return sorted({int(r[0]) for r in rows})
+from foms.services.partners.schedule_request import clean_date, wish_day_request
 
 
 def wish_dates_for(orders: Iterable[Any]) -> dict[int, str]:

@@ -9,9 +9,11 @@ import pytest
 from werkzeug.security import generate_password_hash
 
 from db import db_session
-from foms.services.construction_dashboard_display import (
+from tests.support.construction_home_paths import (
+    PAGE_SOURCE,
     construction_stage_badge_modifier,
     enrich_construction_mobile_rows,
+    patch_target,
 )
 from models import Order, OrderAttachment, User
 from functools import partial
@@ -59,7 +61,7 @@ def test_construction_stage_badge_modifier_in_progress():
     assert construction_stage_badge_modifier("시공대기") == "--construction"
 
 
-@patch("foms.services.construction_dashboard_display.build_file_view_url", return_value="/files/const-thumb")
+@patch.object(*patch_target("build_file_view_url"), return_value="/files/const-thumb")
 def test_enrich_construction_mobile_rows_from_structured_files(mock_url, monkeypatch):
     rows = [
         {
@@ -92,7 +94,7 @@ def test_enrich_construction_mobile_rows_skips_thumb_when_disabled(monkeypatch):
     assert rows[0]["attachment_previews"] == []
 
 
-@patch("foms.services.construction_dashboard_display.build_file_view_url", return_value="/files/att-thumb")
+@patch.object(*patch_target("build_file_view_url"), return_value="/files/att-thumb")
 def test_enrich_construction_mobile_rows_attachment_fallback(mock_url, monkeypatch, app):
     order = _create_construction_order()
     db_session.add(
@@ -116,7 +118,7 @@ def test_enrich_construction_mobile_rows_attachment_fallback(mock_url, monkeypat
     assert mock_url.call_count >= 1
 
 
-@patch("foms.services.construction_dashboard_display.build_file_view_url", side_effect=lambda key: f"/files/{key}")
+@patch.object(*patch_target("build_file_view_url"), side_effect=lambda key: f"/files/{key}")
 def test_enrich_construction_mobile_rows_drawing_only_excludes_measurement(mock_url, monkeypatch, app):
     order = _create_construction_order()
     db_session.add(
@@ -179,7 +181,7 @@ def test_construction_dashboard_mobile_wiring_contract():
     assert "attachment_preview_items" in macro_src
     assert "_visible_thumbs = 5" in macro_src
     # 시공 대시보드는 역할 무관 도면 전용 미리보기.
-    dash_src = (root / "foms/web/construction/dashboard.py").read_text(encoding="utf-8")
+    dash_src = (root / PAGE_SOURCE).read_text(encoding="utf-8")
     assert "drawing_only=True" in dash_src
     assert "drawing_only=bool(is_construction)" not in dash_src
     # PC workflow baseline: 시공완료는 사진 재업로드와 AS 액션이 병존한다.
@@ -502,7 +504,7 @@ def test_construction_dashboard_focus_order_with_q_excludes_sibling_matches(clie
     assert f'data-order-id="{sibling_id}"' not in body
 
 
-@patch("foms.services.construction_dashboard_display.build_file_view_url", side_effect=lambda key: f"/files/{key}")
+@patch.object(*patch_target("build_file_view_url"), side_effect=lambda key: f"/files/{key}")
 def test_construction_team_mobile_card_renders_drawing_lightbox(mock_url, client, monkeypatch):
     """시공팀 모바일 카드: 도면만 썸네일 + lightbox gallery 바인딩."""
     monkeypatch.setenv("ERP_MOBILE_V2_ENABLED", "true")

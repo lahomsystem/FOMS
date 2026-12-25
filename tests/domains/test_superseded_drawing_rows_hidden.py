@@ -21,7 +21,7 @@ from werkzeug.security import generate_password_hash
 import foms.api.channel.channel_integration as channel_integration
 from db import db_session, engine
 from foms.services import erp_mobile_order_display as mobile
-from foms.services.construction_dashboard_display import (
+from tests.support.construction_home_paths import (
     build_construction_preview_attachments_map,
     enrich_construction_mobile_rows,
 )

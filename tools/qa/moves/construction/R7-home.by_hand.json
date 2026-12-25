@@ -1,0 +1,14 @@
+{
+  "foms/services/construction_dashboard_display.py:_collect_preview_items": {
+    "why": "첨부를 읽는 일, 줄 세우는 일, 후보를 차례로 내는 일을 함수로 나눴다. 도면만으로 자리가 다 차면 첨부를 읽지 않는 것도 그대로다",
+    "test": "tests/areas/test_construction_home_rows.py::test_previews_of_one_row_are_the_same"
+  },
+  "foms/services/construction_dashboard_display.py:build_construction_row_dtos": {
+    "why": "보일 단계를 정하는 일과 한 줄을 만드는 일을 함수로 나눴다",
+    "test": "tests/areas/test_construction_home_rows.py::test_rows_are_the_same"
+  },
+  "foms/services/construction/drawing_glance.py:__all__": {
+    "why": "다른 구역도 도면인지 가리는 함수를 부르도록 is_drawing_file_entry 를 더했다",
+    "test": "tests/areas/test_construction_home_rows.py::test_drawing_check_is_open_to_other_areas"
+  }
+}

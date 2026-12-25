@@ -4,27 +4,27 @@ from __future__ import annotations
 
 from typing import Any
 
-from foms.api.files import build_file_view_url
+from foms.core.files import file_view_url
 from foms.services.files.list_thumb import list_thumb_url as _list_thumb_url
 from models import OrderAttachment
 
 _IMAGE_SUFFIXES = (".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp")
-_DRAWING_CATEGORIES = frozenset({"drawing"})
-_MEASUREMENT_CATEGORIES = frozenset({"measurement", "measure_photo", "photo"})
+DRAWING_CATEGORIES = frozenset({"drawing"})
+MEASUREMENT_CATEGORIES = frozenset({"measurement", "measure_photo", "photo"})
 
-_ATTACHMENT_CATEGORIES = _DRAWING_CATEGORIES | _MEASUREMENT_CATEGORIES | frozenset(
+_ATTACHMENT_CATEGORIES = DRAWING_CATEGORIES | MEASUREMENT_CATEGORIES | frozenset(
     {"construction"}
 )
 
-# Soft cap for lightbox gallery hydration (card chrome still shows 3+N via template).
-# Was 4 — left siblings beyond cap unreachable in GlobalImageViewer.
-_MAX_PREVIEW_COUNT = 50
+#: 크게 보기로 넘겨 볼 수 있는 장 수. 줄에 바로 보이는 장 수는 화면이 따로 정한다.
+#: 적게 잡으면 그 뒤의 그림은 크게 보기에서도 볼 길이 없다.
+MAX_PREVIEW_COUNT = 50
 
 
-def _preview_categories(*, drawing_only: bool) -> frozenset[str]:
-    """Return attachment categories allowed on construction mobile card previews."""
+def preview_categories(*, drawing_only: bool) -> frozenset[str]:
+    """미리 보기에 올릴 첨부 종류를 고른다. ``drawing_only`` 면 도면만이다."""
     if drawing_only:
-        return _DRAWING_CATEGORIES
+        return DRAWING_CATEGORIES
     return _ATTACHMENT_CATEGORIES
 
 
@@ -46,37 +46,30 @@ def _is_image_file_entry(entry: dict[str, Any]) -> bool:
     return name.endswith(_IMAGE_SUFFIXES)
 
 
-def _url_from_file_entry(entry: dict[str, Any]) -> str | None:
+def url_from_file_entry(entry: dict[str, Any]) -> str | None:
     if not isinstance(entry, dict):
         return None
     key = (entry.get("key") or "").strip()
     if not key or not _is_image_file_entry(entry):
         return None
-    return build_file_view_url(key)  # 저장 view_url 불신(SPEC §4.3.4) — key 로만
+    return file_view_url(key)  # 문서에 저장된 view_url 은 믿지 않고 key 로만 주소를 만든다
 
 
-# drawing_current_files should hold drawings, but the transfer API accepts
-# arbitrary keys, so measurement/general photos leak in. Drawings live under
-# many folders (orders/<id>/drawing, drawing_wizard, drawing_gateway, blueprint);
-# an allow-list of those proved fragile (missed drawing_gateway → hid real
-# drawings). Deny only the known non-drawing location instead.
+#: 도면이 아닌 파일이 놓이는 폴더. 도면 목록(drawing_current_files)에는 실측 사진 같은 다른 파일도 섞여 들어온다.
+#: 도면 폴더는 여럿이라 그 이름을 늘어놓으면 빠뜨린 폴더의 도면이 숨는다. 그래서 도면이 아닌 폴더만 거른다.
 _NON_DRAWING_KEY_MARKERS = ("/attachments/",)
 
 
-def _is_drawing_file_entry(entry: dict[str, Any]) -> bool:
-    """True unless a ``drawing_current_files`` entry points at a non-drawing file.
+def is_drawing_file_entry(entry: dict[str, Any]) -> bool:
+    """도면 목록(``drawing_current_files``)의 항목이 정말 도면인지 본다.
 
-    Measurement/general photos live under ``orders/<id>/attachments/`` and can
-    leak into drawing_current_files via the transfer API (arbitrary keys, no
-    category field). Every other location is a drawing. Keeps the construction
-    card (drawing-only) from showing measurement photos while never hiding a
-    real drawing (drawing/ · drawing_wizard/ · drawing_gateway/ · blueprint/).
+    실측 · 일반 사진은 ``orders/<번호>/attachments/`` 에 있다. 그 밖의 자리는 모두 도면으로 본다.
 
     Args:
-        entry: A drawing_current_files list item.
+        entry: 도면 목록의 항목 하나.
 
     Returns:
-        True when the entry is a drawing (i.e. not a known non-drawing path).
+        도면이면 True. 자리를 알 수 없으면 False.
     """
     if not isinstance(entry, dict):
         return False
@@ -87,34 +80,34 @@ def _is_drawing_file_entry(entry: dict[str, Any]) -> bool:
 
 
 def _thumb_url_from_attachment(attachment: OrderAttachment) -> str | None:
-    """Card thumbnail URL — the 320px list thumb route first, then a legacy ``thumbnail_key``, then the original.
+    """줄에 보일 작은 그림 주소. 320px 작은 그림, 예전에 만든 작은 그림(``thumbnail_key``), 원본 차례로 고른다.
 
-    옛 300px 썸네일(``thumb_``)은 원본 보기 길(no-store 302)로 나가 브라우저가 기억하지 못한다 — 탭에 다시 들어갈 때마다
-    같은 그림을 또 받았다(2026-11-19 스테이징 실측). 그림이면 캐시되는 작은 그림 길을 먼저 쓴다.
+    예전에 만든 작은 그림은 브라우저가 기억하지 못하는 주소로 나가서, 탭에 다시 들어갈 때마다 또 받는다.
+    그래서 기억할 수 있는 320px 주소를 먼저 쓴다.
     """
     view_url = _view_url_from_attachment(attachment)
     small = _list_thumb_url((attachment.storage_key or "").strip()) if view_url else None
     if small:
         return small
     thumb_key = (attachment.thumbnail_key or "").strip()
-    return build_file_view_url(thumb_key) if thumb_key else view_url
+    return file_view_url(thumb_key) if thumb_key else view_url
 
 
 def _view_url_from_attachment(attachment: OrderAttachment) -> str | None:
-    """Full attachment view URL for lightbox zoom (original storage_key)."""
+    """크게 볼 때 쓰는 원본 주소. 그림이 아니면 None."""
     storage_key = (attachment.storage_key or "").strip()
     if not storage_key:
         return None
     if (attachment.file_type or "").strip().lower() == "image" or _is_image_filename(
         attachment.filename
     ):
-        return build_file_view_url(storage_key)
+        return file_view_url(storage_key)
     return None
 
 
-def _preview_item_from_file_entry(entry: dict[str, Any]) -> dict[str, str] | None:
+def preview_item_from_file_entry(entry: dict[str, Any]) -> dict[str, str] | None:
     """확정 도면 항목 → ``thumb``(작은 칸 = 320px 작은 그림 길) · ``view``(크게 보기 = 원본)."""
-    view_url = _url_from_file_entry(entry)
+    view_url = url_from_file_entry(entry)
     if not view_url:
         return None
     label = (
@@ -126,7 +119,7 @@ def _preview_item_from_file_entry(entry: dict[str, Any]) -> dict[str, str] | Non
     return {"thumb": thumb_url, "view": view_url, "label": label}
 
 
-def _preview_item_from_attachment(attachment: OrderAttachment) -> dict[str, str] | None:
+def preview_item_from_attachment(attachment: OrderAttachment) -> dict[str, str] | None:
     view_url = _view_url_from_attachment(attachment)
     if not view_url:
         return None

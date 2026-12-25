@@ -10,9 +10,10 @@ from __future__ import annotations
 
 from unittest.mock import MagicMock, patch
 
-from foms.services.construction_dashboard_display import (
+from tests.support.construction_home_paths import (
     _collect_preview_items,
     _is_drawing_file_entry,
+    patch_target,
 )
 
 
@@ -33,10 +34,7 @@ def test_is_drawing_file_entry_by_key_path():
     ) is True
 
 
-@patch(
-    "foms.services.construction_dashboard_display.build_file_view_url",
-    side_effect=lambda key: f"/files/{key}",
-)
+@patch.object(*patch_target("build_file_view_url"), side_effect=lambda key: f"/files/{key}")
 def test_collect_preview_items_drawing_only_filters_non_drawing_files(_mock_url):
     # order_id 없는 row → DB 조회 경로 우회, sd.drawing_current_files만 검증(순수).
     row = {

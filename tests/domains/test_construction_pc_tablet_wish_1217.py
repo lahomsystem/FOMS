@@ -11,8 +11,8 @@ import datetime
 
 from db import db_session
 from foms.services.construction import tablet_view as tv
-from foms.services.construction.pc_list_wait import mark_wish_dates, scheduled_wait_ids, wish_dates_for
-from foms.services.construction_dashboard_display import build_construction_row_dtos
+from tests.support.construction_home_paths import mark_wish_dates, scheduled_wait_ids, wish_dates_for
+from tests.support.construction_home_paths import build_construction_row_dtos
 from foms.services.datetime_kst import get_today_kst
 from models import Order
 from tests.domains.test_construction_dashboard_mobile import _login_plain_admin

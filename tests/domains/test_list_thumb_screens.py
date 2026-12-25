@@ -17,7 +17,7 @@ from werkzeug.security import generate_password_hash
 from tests.support.asset_urls import asset_url_call
 import foms.api.drawing.erp_orders_drawing as transfer_api
 from db import db_session
-from foms.services import construction_dashboard_display as cons
+from tests.support import construction_home_paths as cons
 from foms.services import erp_mobile_order_display as mob
 from foms.services.production_sheet_view import _prod_sheet_drawing_files, _prod_sheet_drawing_thumb
 from models import Order, User

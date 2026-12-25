@@ -17,7 +17,7 @@ from werkzeug.security import generate_password_hash
 from db import db_session
 from foms.services.construction import tablet_first as tf
 from foms.services.construction import tablet_view as tv
-from foms.services.construction_read_model import CONSTRUCTION_ACTIVE_STAGE_CODES
+from tests.support.construction_home_paths import CONSTRUCTION_ACTIVE_STAGE_CODES
 from foms.services.datetime_kst import get_today_kst
 from foms.services.orders import schedule_row_kind as rk
 from foms.services.shipment.tablet_day_sheet import build_tablet_day_sheet
