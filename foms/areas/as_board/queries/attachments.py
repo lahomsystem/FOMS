@@ -6,11 +6,11 @@ from models import OrderAttachment
 
 
 def _as_attachments_by_log_id(db, order_id: int) -> dict:
-    """AS 첨부를 as_log 항목 id 로 묶어 돌려준다 (AS-FRESH-01 T4).
+    """AS 첨부를 as_log 항목 id 로 묶어 돌려준다.
 
     회차 차트가 기록 줄마다 썸네일을 그리려면 항목별 첨부가 필요한데, 항목마다 조회하면
     N+1 이다. 주문 단위 **1쿼리**로 읽어 메모리에서 묶는다(hot path 규칙).
-    결합되지 않은 첨부(as_log_id NULL, T1 이전 업로드)는 기존 첨부 모달 소관이라 제외한다.
+    결합되지 않은 첨부(as_log_id NULL)는 기존 첨부 모달 소관이라 제외한다.
 
     Args: db 세션, order_id 대상 주문 PK.
     Returns:

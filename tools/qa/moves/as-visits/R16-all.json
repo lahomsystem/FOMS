@@ -138,14 +138,29 @@
         "foms/web/cs/as_dashboard.py:erp_as_timeline"
       ]
     },
+    "foms/areas/as_board/schemas/page_values.py": {
+      "about": "주소에서 읽는 값.",
+      "from": [
+        "foms/web/cs/as_dashboard.py:_compact_search_text"
+      ]
+    },
+    "foms/areas/as_board/queries/page_search.py": {
+      "about": "검색.",
+      "from": [
+        "foms/web/cs/as_dashboard.py:_erp_order_search_filter"
+      ]
+    },
+    "foms/areas/as_board/service/page_move.py": {
+      "about": "넘길 곳.",
+      "from": [
+        "foms/web/cs/as_dashboard.py:_is_sales_delivery_search",
+        "foms/web/cs/as_dashboard.py:_order_is_sales_delivery",
+        "foms/web/cs/as_dashboard.py:_erp_as_tab_for_order"
+      ]
+    },
     "foms/areas/as_board/routes/page.py": {
       "about": "AS 화면의 주소.",
       "from": [
-        "foms/web/cs/as_dashboard.py:_compact_search_text",
-        "foms/web/cs/as_dashboard.py:_is_sales_delivery_search",
-        "foms/web/cs/as_dashboard.py:_order_is_sales_delivery",
-        "foms/web/cs/as_dashboard.py:_erp_order_search_filter",
-        "foms/web/cs/as_dashboard.py:_erp_as_tab_for_order",
         "foms/web/cs/as_dashboard.py:erp_as_dashboard"
       ]
     },

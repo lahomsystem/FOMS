@@ -60,6 +60,8 @@ _CODE = {
     ),
     # AS 화면을 여는 모듈
     "page_module": (_WEB, f"{_BOARD}.routes.page"),
+    # AS 화면의 주문을 '내 것'으로 거르는 모듈
+    "mine_filter_module": (_WEB, f"{_BOARD}.queries.page_orders"),
 }
 
 #: 만든 모듈이 아니라 그 이름을 읽어 쓰는 모듈을 적는다.
@@ -72,6 +74,7 @@ _PATCHES = {
         " apply_schedule_link_drift_fields apply_sales_delivery_display_fields",
     ),
     **same_names(_WEB, f"{_BOARD}.routes.panels", "_as_attachments_by_log_id"),
+    **same_names(_WEB, f"{_BOARD}.service.page_move", "_ensure_dict"),
 }
 
 _NEW = "foms/areas/as_board"
@@ -137,7 +140,9 @@ _SERVER = {
     ],
     "foms/services/as_dashboard_helpers.py": [f"{_NEW}/queries/expr.py"],
     "foms/web/cs/as_dashboard.py": [
-        f"{_NEW}/queries/attachments.py",
+        f"{_NEW}/schemas/page_values.py",
+        *(f"{_NEW}/queries/{name}.py" for name in ("attachments", "page_orders", "page_search")),
+        *(f"{_NEW}/service/{name}.py" for name in ("page_move", "page_list")),
         f"{_NEW}/routes/panels.py",
         f"{_NEW}/routes/page.py",
     ],

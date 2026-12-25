@@ -320,8 +320,11 @@ def test_route_redirects_also_preserve_billing():
         c for c in calls
         if "erp_as_page.erp_as_dashboard" in c and "status=" in c and "status=''" not in c
     ]
+    # 새 코드는 넘길 값을 묶음({'tab': …, 'status': …})으로 돌려준 뒤 한 곳에서 주소로 만든다.
+    moves = [chunk.split("}")[0] for chunk in src.split("return {")[1:]]
+    status_calls += [m for m in moves if "'tab':" in m and "'status':" in m and "'status': ''" not in m]
     assert status_calls
-    missing = [c for c in status_calls if "billing=" not in c]
+    missing = [c for c in status_calls if "billing=" not in c and "'billing':" not in c]
     assert not missing, missing
 
 

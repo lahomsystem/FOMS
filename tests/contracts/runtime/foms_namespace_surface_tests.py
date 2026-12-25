@@ -1380,7 +1380,7 @@ def test_erp_pages_use_canonical_erp_display_imports() -> None:
     import foms.web.shipment.dashboard as erp_shipment_page
     import foms.web.orders.edit as order_edit
 
-    assert erp_as_page._ensure_dict is namespaced_erp_display._ensure_dict
+    assert getattr(*board_target("_ensure_dict")) is namespaced_erp_display._ensure_dict
     assert (
         getattr(*board_target("apply_erp_display_fields_to_orders"))
         is namespaced_erp_display.apply_erp_display_fields_to_orders

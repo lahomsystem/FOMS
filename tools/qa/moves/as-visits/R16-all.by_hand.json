@@ -78,5 +78,17 @@
   "_render_as_timeline_cell": {
     "why": "그리는 템플릿이 새 구역의 것으로 바뀌었다. 그린 글은 전과 같다.",
     "test": "tests/areas/as_board/test_screens_same.py::test_saved_pieces_same"
+  },
+  "erp_as_dashboard": {
+    "why": "240줄이 넘는 주소 함수를 나눴다. 주소 값 읽기는 page_values, 주문 고르기와 차례는 page_orders, 검색은 page_search, 다른 탭이나 지도로 넘기기는 page_move, 한 쪽과 건수 모으기는 page_list 가 맡고, 이 함수는 차례로 부르기만 한다. DB 에 묻는 차례와 글, 화면에 넘기는 값, 넘길 주소는 전과 같다.",
+    "test": "tests/areas/as_board/test_page_address_same.py::test_list_same"
+  },
+  "erp_as_card_detail": {
+    "why": "주문을 찾고 없으면 404 를 내는 앞부분이 erp_as_timeline 과 겹쳐 _open_order 하나로 모았다. 화면에 넘기는 값은 전과 같다.",
+    "test": "tests/areas/as_board/test_page_address_same.py::test_pieces_same"
+  },
+  "erp_as_timeline": {
+    "why": "주문을 찾고 없으면 404 를 내는 앞부분이 erp_as_card_detail 과 겹쳐 _open_order 하나로 모았다. 화면에 넘기는 값은 전과 같다.",
+    "test": "tests/areas/as_board/test_page_address_same.py::test_pieces_same"
   }
 }

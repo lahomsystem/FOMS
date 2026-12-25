@@ -33,7 +33,7 @@ from foms.services.erp_permissions import (
     mine_membership_clause,
 )
 from models import Order, User
-from tests.support.as_board_paths import page_module as as_board_page
+from tests.support.as_board_paths import mine_filter_module as as_board_page
 
 
 class _U:
