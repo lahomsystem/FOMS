@@ -49,7 +49,8 @@ function wireInline(root: ParentNode): void {
   for (const name of ['onclick', 'onchange'] as const) {
     root.querySelectorAll<HTMLElement>(`[${name}]`).forEach((element) => {
       const source = element.getAttribute(name)!;
-      element[name] = new Function('event', source) as Handler;
+      const run = new Function('event', source) as Handler;
+      element[name] = (event: Event) => { run.call(element, event); };
     });
   }
 }

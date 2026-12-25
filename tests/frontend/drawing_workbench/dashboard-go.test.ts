@@ -13,7 +13,8 @@ it.each([
   ['?q=a&sort=-id&page=4', 'q=a'],
   ['?sort=status&mine=1', 'sort=id&mine=1'],
 ])('차례를 바꾸는 주소: %s', async (search, made) => {
-  await same((tab) => { tab.log.push(urls().build_sort_url('id')); }, { search }).then(({ log }) => { expect(log).toEqual([made]); });
+  const { log } = await same((tab) => { tab.log.push(urls().build_sort_url('id')); }, { search });
+  expect(log).toEqual([made]);
 });
 
 it.each<[number, string]>([[2, 'q=a&page=2&mine=1'], [1, 'q=a&mine=1'], [0, 'q=a&mine=1']])('%s쪽으로 가는 주소', async (page, made) => {
@@ -58,6 +59,14 @@ it('단계 이름의 앞뒤 빈칸은 떼고, 모르는 거르기는 거르기�
     },
   });
   expect(log).toEqual([`옮김 ${HOME}?q=a&status=WAITING`, `옮김 ${HOME}?q=a`]);
+});
+
+it('작업실의 단계 줄 밖에 있는 단계 칸은 두고 본다', async () => {
+  const { log } = await same((tab) => {
+    tab.click('#other');
+    tab.key('#other', 'Enter');
+  }, { before: (main) => { main.insertAdjacentHTML('beforeend', '<div id="other" class="erp-pro-pipeline__stage" data-status="WAITING" data-filter="unread"></div>'); } });
+  expect(log).toEqual(['글쇠 둠']);
 });
 
 it('단계 칸이 아닌 곳을 누르거나 글쇠를 치면 아무 일도 없다', async () => {

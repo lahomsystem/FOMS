@@ -1,17 +1,11 @@
 /** '도면 칸에 따로 올라온 파일' 카드(#dw-stray-drawing-card)에서 사본을 지운다. 지울 수 있는지는 서버가 정한다. */
 import { reasonText } from '../../shell/api';
 import { askServer } from './server';
+import { writeStatus } from './status';
 
 const CONFIRM_TEXT = '이 파일을 도면 칸에서 지웁니다. 최종 도면은 그대로 남습니다.\n잘못 지웠으면 영업이나 관리자가 7일 안에 되살릴 수 있습니다.';
 
-function setStatus(card: Element, text: string, isGood: boolean): void {
-  const line = card.querySelector('[data-dw-stray-status]');
-  if (!line) return;
-  line.textContent = text;
-  line.classList.toggle('d-none', !text);
-  line.classList.toggle('text-success', isGood);
-  line.classList.toggle('text-danger', !isGood);
-}
+const setStatus = (card: Element, text: string, isGood: boolean): void => writeStatus(card.querySelector('[data-dw-stray-status]'), text, isGood);
 
 /** 남은 개수를 맞춘다. 다 지워도 카드는 남긴다. 카드까지 감추면 지웠다는 안내도 사라져 됐는지 모른다. */
 function refreshCount(card: Element): void {

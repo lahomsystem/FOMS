@@ -68,7 +68,7 @@ it.each(['#batch-action-bar', '#selected-count'])('%s 자리가 없는 화면에
     expect(allBox(tab)).toBe(true);
     (window as unknown as { clearAllSelections(): void }).clearAllSelections();
     expect(allBox(tab)).toBe(false);
-  }, { before: (main) => { need(main, selector).remove(); } });
+  }, { before: (main) => { need(main, selector).removeAttribute('id'); } });
 });
 
 it('모두 고르기 칸이 없는 화면에서도 선택 해제가 된다', async () => {

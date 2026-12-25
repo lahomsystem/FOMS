@@ -1,50 +1,5 @@
 {
  "moves": {
-  "frontend/drawing_detail/cards/order-change-banner.ts": {
-   "about": "도면 작업판 상세의 카드 — order-change-banner.",
-   "from": [
-    "static/js/drawing/order-change-banner.js:toast",
-    "static/js/drawing/order-change-banner.js:isVisible",
-    "static/js/drawing/order-change-banner.js:focusTimeline",
-    "static/js/drawing/order-change-banner.js:markAcked",
-    "static/js/drawing/order-change-banner.js:ackBanner"
-   ]
-  },
-  "frontend/drawing_detail/cards/as-files.ts": {
-   "about": "도면 작업판 상세의 카드 — workbench-as-files.",
-   "from": [
-    "static/js/drawing/workbench-as-files.js:MAX_FILES",
-    "static/js/drawing/workbench-as-files.js:MAX_TOTAL",
-    "static/js/drawing/workbench-as-files.js:NAME_OK",
-    "static/js/drawing/workbench-as-files.js:busy",
-    "static/js/drawing/workbench-as-files.js:lastTry",
-    "static/js/drawing/workbench-as-files.js:ui",
-    "static/js/drawing/workbench-as-files.js:newKey",
-    "static/js/drawing/workbench-as-files.js:send",
-    "static/js/drawing/workbench-as-files.js:problem",
-    "static/js/drawing/workbench-as-files.js:upload",
-    "static/js/drawing/workbench-as-files.js:showCount",
-    "static/js/drawing/workbench-as-files.js:drop"
-   ]
-  },
-  "frontend/drawing_detail/cards/as.ts": {
-   "about": "도면 작업판 상세의 카드 — workbench-as.",
-   "from": [
-    "static/js/drawing/workbench-as.js:card",
-    "static/js/drawing/workbench-as.js:setStatus",
-    "static/js/drawing/workbench-as.js:post",
-    "static/js/drawing/workbench-as.js:base",
-    "static/js/drawing/workbench-as.js:lock",
-    "static/js/drawing/workbench-as.js:showSent",
-    "static/js/drawing/workbench-as.js:reloadSoon",
-    "static/js/drawing/workbench-as.js:uploadPhotos",
-    "static/js/drawing/workbench-as.js:pushChannel",
-    "static/js/drawing/workbench-as.js:start",
-    "static/js/drawing/workbench-as.js:ACTIONS",
-    "static/js/drawing/workbench-as.js:DONE_TEXT",
-    "static/js/drawing/workbench-as.js:act"
-   ]
-  },
   "frontend/drawing_detail/cards/fix.ts": {
    "about": "도면 작업판 상세의 카드 — workbench-drawing-fix.",
    "from": [
@@ -156,15 +111,6 @@
     "static/js/foms/drawing-handoff.js:notify",
     "static/js/foms/drawing-handoff.js:toggleRevisionCheck",
     "static/js/foms/drawing-handoff.js:scrollToHighlightedRequest"
-   ]
-  },
-  "frontend/drawing_detail/cards/stray-files.ts": {
-   "about": "도면 작업판 상세의 카드 — drawing-stray-files.",
-   "from": [
-    "static/js/foms/drawing-stray-files.js:CONFIRM_TEXT",
-    "static/js/foms/drawing-stray-files.js:setStatus",
-    "static/js/foms/drawing-stray-files.js:refreshCount",
-    "static/js/foms/drawing-stray-files.js:removeOne"
    ]
   }
  }

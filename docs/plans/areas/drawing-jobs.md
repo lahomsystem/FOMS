@@ -34,6 +34,9 @@
 # d2b 메모
 - 사본 만듦, node_modules 링크
 - 새 파일 다 씀: frontend/drawing_detail/cards/{server,start-once,as-card,as-start,as,as-files,stray-files,order-change-banner}+main 4, entries.json. 다음: tsc, 시험 4벌, 표 R19-d2b(.by_hand), 틀린 사본
+- 시험 card-screen.ts(도우미) stray-files order-change 씀. 다음 as-card, as-files
+- 시험 네 벌 다 씀(as-card, as-files). 다음 표 · by_hand · 틀린 사본 · build · 보고
+- 표 R19-d2b · by_hand 끝(moved_same 0). stray 틀린 사본 16/16. as/files/change 도는 중
 
 ## 작업 d2b — 작업실 상세의 AS 카드 · 주문 변경 띠 · 미전달 파일 스크립트 옮기기(화면)
 사본: `git clone -q --shared -b clean/drawing /home/user/FOMS /tmp/r19-d2b`, `node_modules` 는 `/home/user/FOMS/node_modules` 를 링크로 건다(옮길 때 뺀다).
@@ -88,6 +91,9 @@
 - 파일: list/{pick-rows,assign,go,row-open,dashboard-main}.ts
 - 새 파일 여섯(listen.ts 더함)과 entries.json 줄을 썼다. 시험·표가 남음.
 - 시험 dashboard-{screen,pick,go,rows} 썼다. assign·swap 시험과 표가 남음.
+- 시험 assign·swap 썼다. 고치는 중.
+- 표 나눔·빌드 됨. by_hand, 진짜 브라우저 확인, 틀린 사본이 남음.
+- 진짜 크로미움에서 옛것·새것 요청 수가 같음을 봤다(목록 두 번째 열면 저장 두 번, 앞서 연 주문에도 저장됨 = 옛 결함). 틀린 사본 도는 중.
 
 ## 작업 r3b — 작업실 목록 스크립트(`workbench-dashboard.js`) 옮기기(화면)
 사본: `git clone -q --shared -b clean/drawing /home/user/FOMS /tmp/r19-r3b`, `node_modules` 는 `/home/user/FOMS/node_modules` 를 링크로 건다(옮길 때 뺀다).

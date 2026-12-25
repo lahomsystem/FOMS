@@ -1,0 +1,68 @@
+{
+ "moves": {
+  "frontend/drawing_detail/cards/order-change-banner.ts": {
+   "about": "주문이 바뀐 것을 확인하는 단추와, 바뀐 내역이 있는 자리로 옮겨 주는 단추.",
+   "from": [
+    "static/js/drawing/order-change-banner.js:toast",
+    "static/js/drawing/order-change-banner.js:isVisible",
+    "static/js/drawing/order-change-banner.js:focusTimeline",
+    "static/js/drawing/order-change-banner.js:markAcked",
+    "static/js/drawing/order-change-banner.js:ackBanner as acknowledge"
+   ]
+  },
+  "frontend/drawing_detail/cards/as-card.ts": {
+   "about": "AS 도면 카드를 찾고, 잠그고, 안내를 적고, 서버에 부탁한다.",
+   "from": [
+    "static/js/drawing/workbench-as.js:card",
+    "static/js/drawing/workbench-as.js:setStatus",
+    "static/js/drawing/workbench-as.js:post",
+    "static/js/drawing/workbench-as.js:base",
+    "static/js/drawing/workbench-as.js:lock",
+    "static/js/drawing/workbench-as.js:reloadSoon",
+    "static/js/drawing/workbench-as.js:pushChannel"
+   ]
+  },
+  "frontend/drawing_detail/cards/as-start.ts": {
+   "about": "AS 도면을 시작한다. 사진과 채널톡 접수를 잇는다.",
+   "from": [
+    "static/js/drawing/workbench-as.js:uploadPhotos",
+    "static/js/drawing/workbench-as.js:start"
+   ]
+  },
+  "frontend/drawing_detail/cards/as.ts": {
+   "about": "AS 도면 카드의 단추.",
+   "from": [
+    "static/js/drawing/workbench-as.js:showSent",
+    "static/js/drawing/workbench-as.js:ACTIONS",
+    "static/js/drawing/workbench-as.js:DONE_TEXT",
+    "static/js/drawing/workbench-as.js:act"
+   ]
+  },
+  "frontend/drawing_detail/cards/as-files.ts": {
+   "about": "AS 도면 카드에 도면 파일을 올리고 뺀다.",
+   "from": [
+    "static/js/drawing/workbench-as-files.js:MAX_FILES",
+    "static/js/drawing/workbench-as-files.js:MAX_TOTAL",
+    "static/js/drawing/workbench-as-files.js:NAME_OK",
+    "static/js/drawing/workbench-as-files.js:busy as isBusy",
+    "static/js/drawing/workbench-as-files.js:lastTry",
+    "static/js/drawing/workbench-as-files.js:ui",
+    "static/js/drawing/workbench-as-files.js:newKey",
+    "static/js/drawing/workbench-as-files.js:send as sendLocked",
+    "static/js/drawing/workbench-as-files.js:problem",
+    "static/js/drawing/workbench-as-files.js:upload",
+    "static/js/drawing/workbench-as-files.js:showCount",
+    "static/js/drawing/workbench-as-files.js:drop"
+   ]
+  },
+  "frontend/drawing_detail/cards/stray-files.ts": {
+   "about": "'도면 칸에 따로 올라온 파일' 카드에서 사본을 지운다.",
+   "from": [
+    "static/js/foms/drawing-stray-files.js:CONFIRM_TEXT",
+    "static/js/foms/drawing-stray-files.js:setStatus",
+    "static/js/foms/drawing-stray-files.js:refreshCount",
+    "static/js/foms/drawing-stray-files.js:removeOne"
+   ]
+  }
+ }
+}

@@ -67,7 +67,7 @@ def full(staff: Any, status: str = "TRANSFERRED") -> Callable[[int], Document]:
                 sent(me, 10, [old, two], note="첫 전달", target_drawing_numbers=["1", "글자", 0, 2]),
                 changed(20, COLOR, SIZE, acked=True, acked_by_name=" 홍길동 ", acked_at=text_at(25)),
                 asked, "꼴이 다른 줄",
-                revision(sales, 41, target_drawing_numbers=[], target_drawing_number="2", source="CUSTOMER", source_via="KAKAO"),
+                revision(sales, 41, target_drawing_numbers=[], target_drawing_number="2", source="customer", received_via="kakao"),
                 revision(other, 42, review_check={"checked": True, "checked_by_name": "김철수", "checked_at": text_at(43)}),
                 revision(sales, 44, by_user_id="이상한 번호", by_user_name=None, review_check="글자", target_drawing_number=1),
                 cancel(sales, 45, asked), {"action": "CANCEL_TRANSFER", "at": text_at(46), "by_user_id": me.id},
@@ -99,7 +99,7 @@ def scenes(staff: Any) -> dict[str, tuple[Callable[[int], Document], dict[str, A
                                                              revision(sales, 5, target_drawing_numbers=[2], target_drawing_number=2)]}, {"holder": me}),
         "번호가 글자": (lambda n: {"drawing_status": "TRANSFERRED", "drawing_current_files": [file(n, "1장롱.png"), {"filename": "이름만.jpg"}],
                               "drawing_transfer_history": [
-                                  revision(staff.maker, 1, source="CUSTOMER", source_via="KAKAO"), revision(sales, 2, by_user_id=str(sales.id)),
+                                  revision(staff.maker, 1, source="customer", received_via="kakao"), revision(sales, 2, by_user_id=str(sales.id)),
                                   revision(staff.other, 3, target_drawing_numbers=[]), sent(me, 9, [file(n, "1장롱.png"), {"filename": "이름만.jpg"}])]}, {"holder": me, "columns": {"manager_name": ""}}),
         "파일 없는 전달": (lambda n: {"drawing_status": "TRANSFERRED", "drawing_current_files": [file(n, "1장롱.png")],
                                "drawing_transfer_history": [revision(sales, 1), sent(me, 9, None)]}, {"holder": me, "columns": {"manager_name": "이영희"}}),

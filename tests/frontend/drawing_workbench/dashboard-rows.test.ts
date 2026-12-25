@@ -104,6 +104,16 @@ it('카드의 단추 줄을 누르거나 단추에서 글쇠를 치면 카드는
   expect(log).toEqual([`링크 ${HOME}/2`, '글쇠 둠', '글쇠 둠', '글쇠 둠', '글쇠 둠', '글쇠 둠']);
 });
 
+it('도면 카드 표시가 없는 카드도 주소가 있으면 한 번 옮기고, 없으면 글쇠도 삼키지 않는다', async () => {
+  const { log } = await same((tab) => {
+    tab.click('#plain');
+    tab.key('#plain', 'Enter');
+    tab.click('#bare');
+    tab.key('#bare', 'Enter');
+  }, { before: (main) => { main.insertAdjacentHTML('beforeend', '<div id="plain" class="mobile-order-card" data-href="/a"></div><div id="bare" class="mobile-order-card"></div>'); } });
+  expect(log).toEqual(['옮김 /a', '옮김 /a', '글쇠 막음', '글쇠 둠']);
+});
+
 it('주소가 없는 카드는 눌러도 가만히 있고, 엔터는 삼킨다', async () => {
   const { log } = await same((tab) => {
     tab.click(`${CARD} ${NAME}`);

@@ -197,6 +197,7 @@ def test_what_each_person_sees(screen: Screen, staff: Any) -> None:
     assert mine["assignee_text"] == "홍길동" and mine["can_cancel_transfer"] and not mine["can_request_revision"]
     assert len(mine["common_measure_photos"]) == 3 and mine["sheet_factory"]["by_sheet"] == {"s-2": 2}
     assert sum(bool(row.get("is_ack_target")) for row in mine["order_change_events"]) == 1
+    assert [row["source_tag"] for row in mine["revision_requests"] if row["source_tag"]] == ["고객 요청 · 1차 · 카톡 답장"]
     assert sales["order_change_events"] == [] and not sales["can_ack_order_change"]
     assert all(row.get("action") != "ERP_ORDER_CHANGED" for row in sales["mobile_handoff_thread"])
     assert _open(screen, made(staff, "공장 요청"), staff.me)["unread_total"] == 1

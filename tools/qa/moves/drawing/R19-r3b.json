@@ -1,0 +1,49 @@
+{
+ "moves": {
+  "frontend/drawing_workbench/list/assign.ts": {
+   "about": "도면 담당을 정하는 창 둘.",
+   "from": [
+    "static/js/drawing/workbench-dashboard.js:drawingUsersCache",
+    "static/js/drawing/workbench-dashboard.js:singleAssignOrderId",
+    "static/js/drawing/workbench-dashboard.js:renderDraftsmanCheckboxList",
+    "static/js/drawing/workbench-dashboard.js:openBatchAssignModal",
+    "static/js/drawing/workbench-dashboard.js:openSingleAssignModal"
+   ]
+  },
+  "frontend/drawing_workbench/list/dashboard-main.ts": {
+   "about": "작업실 목록 화면을 켠다.",
+   "from": [
+    "static/js/drawing/workbench-dashboard.js:initAbortController",
+    "static/js/drawing/workbench-dashboard.js:isDrawingWorkbenchDashboard",
+    "static/js/drawing/workbench-dashboard.js:initDrawingWorkbenchDashboard",
+    "static/js/drawing/workbench-dashboard.js:scheduleInit"
+   ]
+  },
+  "frontend/drawing_workbench/list/go.ts": {
+   "about": "목록의 주소를 만들고 옮겨 간다.",
+   "from": [
+    "static/js/drawing/workbench-dashboard.js:filterSubmitTimeout",
+    "static/js/drawing/workbench-dashboard.js:buildSortUrl",
+    "static/js/drawing/workbench-dashboard.js:buildPageUrl",
+    "static/js/drawing/workbench-dashboard.js:navigatePipelineStatus",
+    "static/js/drawing/workbench-dashboard.js:navigatePipelineQuickFilter",
+    "static/js/drawing/workbench-dashboard.js:bindPipelineDelegationOnce"
+   ]
+  },
+  "frontend/drawing_workbench/list/pick-rows.ts": {
+   "about": "목록에서 주문을 고르고 묶음 막대에 센다.",
+   "from": [
+    "static/js/drawing/workbench-dashboard.js:toggleSelectAll",
+    "static/js/drawing/workbench-dashboard.js:updateBatchBar",
+    "static/js/drawing/workbench-dashboard.js:clearAllSelections",
+    "static/js/drawing/workbench-dashboard.js:getSelectedOrderIds"
+   ]
+  },
+  "frontend/drawing_workbench/list/row-open.ts": {
+   "about": "줄과 카드를 눌러 상세 화면으로 간다.",
+   "from": [
+    "static/js/drawing/workbench-dashboard.js:bindRowNavigationOnce"
+   ]
+  }
+ }
+}

@@ -1,5 +1,6 @@
 /** AS 도면 카드(#dw-as-card)를 찾고, 잠그고, 안내를 적고, 서버에 부탁한다. */
 import { askServer, refusalOf } from './server';
+import { writeStatus } from './status';
 
 /** AS 도면을 시작했을 때 서버가 알려 주는 것. */
 interface Started {
@@ -25,15 +26,7 @@ export function base(): string {
   return id === null ? '' : `/api/orders/${encodeURIComponent(id)}`;
 }
 
-/** 카드 아래에 안내를 적는다. 글이 비었으면 감춘다. */
-export function setStatus(text: string, isGood: boolean): void {
-  const line = card()?.querySelector('[data-dw-as-status]');
-  if (!line) return;
-  line.textContent = text;
-  line.classList.toggle('d-none', !text);
-  line.classList.toggle('text-success', isGood);
-  line.classList.toggle('text-danger', !isGood);
-}
+export const setStatus = (text: string, isGood: boolean): void => writeStatus(card()?.querySelector('[data-dw-as-status]'), text, isGood);
 
 /** 저장하는 동안 카드 단추를 모두 잠근다. 두 번 눌러도 한 번만 간다. 원래 잠겨 있던 단추는 풀 때도 그대로 둔다. */
 export function lock(isOn: boolean): void {

@@ -1,0 +1,74 @@
+{
+ "static/js/drawing/workbench-dashboard.js:renderDraftsmanCheckboxList": {
+  "why": "태그 하나하나 만들던 것을 html 조각으로 적었다. 이름과 팀은 여전히 글자로만 들어간다. 옛 브라우저에 없는 replaceChildren 은 쓰지 않는다",
+  "test": "tests/frontend/drawing_workbench/dashboard-assign.test.ts::이름이나 팀이 비었으면 빈 채로 두고, 번호가 정수가 아닌 사람은 뺀다"
+ },
+ "static/js/drawing/workbench-dashboard.js:openBatchAssignModal": {
+  "why": "두 창이 똑같이 하던 창 띄우기와 목록 채우기를 openModal 과 fillList 로 모았다",
+  "test": "tests/frontend/drawing_workbench/dashboard-assign.test.ts::창을 먼저 열고 도면팀을 받아 채운다. 다시 열면 받아 둔 것을 쓴다"
+ },
+ "static/js/drawing/workbench-dashboard.js:openSingleAssignModal": {
+  "why": "지금 맡은 사람 받기를 currentAssignees 로 나누고, 창 띄우기와 목록 채우기는 여러 주문의 창과 함께 쓴다",
+  "test": "tests/frontend/drawing_workbench/dashboard-assign.test.ts::받는 동안 로딩 글을 보이고, 지금 맡은 사람을 골라 둔 채 연다"
+ },
+ "static/js/drawing/workbench-dashboard.js:isDrawingWorkbenchDashboard": {
+  "why": "고르는 글에서 겹치던 것을 뺐다. 찾는 것은 같다",
+  "test": "tests/frontend/drawing_workbench/dashboard-swap.test.ts::목록이 아닌 화면에서 스크립트가 돌면 이름을 걸지 않고, 목록이 오면 켜진다"
+ },
+ "static/js/drawing/workbench-dashboard.js:initAbortController": {
+  "why": "가던 저장을 거두는 데만 써서 saving 으로 이름을 바꿨다. 듣기는 newListeners 로 뗀다",
+  "test": "tests/frontend/drawing_workbench/dashboard-swap.test.ts::같은 화면에서 신호만 거듭 와도 저장은 한 번만 보내고, 가던 저장은 조용히 거둔다"
+ },
+ "static/js/drawing/workbench-dashboard.js:initDrawingWorkbenchDashboard": {
+  "why": "230줄짜리 함수를 저장(assign.ts) · 카드(row-open.ts) · 거르기(go.ts)로 나누고 init 이 차례로 부른다",
+  "test": "tests/frontend/drawing_workbench/dashboard-swap.test.ts::목록을 두 번째 열면 일괄 지정을 두 번 묻고 두 번 보낸다"
+ },
+ "static/js/drawing/workbench-dashboard.js:scheduleInit": {
+  "why": "한 번만 부르는 짧은 함수라 파일 맨 아래에 풀어 적었다",
+  "test": "tests/frontend/drawing_workbench/dashboard-swap.test.ts::문서를 읽는 중이면 다 읽은 뒤에 켜진다"
+ },
+ "static/js/drawing/workbench-dashboard.js:filterSubmitTimeout": {
+  "why": "처음 값을 null 대신 비워 두었다. 지울 것이 없을 때의 뜻은 같다",
+  "test": "tests/frontend/drawing_workbench/dashboard-go.test.ts::스위치를 잇달아 누르면 마지막에서 0.3초 뒤 한 번만 조회한다"
+ },
+ "static/js/drawing/workbench-dashboard.js:buildSortUrl": {
+  "why": "지금 주소의 조건을 읽는 줄을 currentParams 로 모았다",
+  "test": "tests/frontend/drawing_workbench/dashboard-go.test.ts::차례를 바꾸는 주소: %s"
+ },
+ "static/js/drawing/workbench-dashboard.js:buildPageUrl": {
+  "why": "지금 주소의 조건을 읽는 줄을 currentParams 로 모았다",
+  "test": "tests/frontend/drawing_workbench/dashboard-go.test.ts::%s쪽으로 가는 주소"
+ },
+ "static/js/drawing/workbench-dashboard.js:navigatePipelineStatus": {
+  "why": "빠른 거르기와 쪽을 지우고 옮겨 가는 줄이 같아 goWithout 으로 모았다",
+  "test": "tests/frontend/drawing_workbench/dashboard-go.test.ts::%s 칸을 누르면 다른 거르기는 두고 빠른 거르기와 쪽만 지운다"
+ },
+ "static/js/drawing/workbench-dashboard.js:navigatePipelineQuickFilter": {
+  "why": "빠른 거르기와 쪽을 지우고 옮겨 가는 줄이 같아 goWithout 으로 모았다",
+  "test": "tests/frontend/drawing_workbench/dashboard-go.test.ts::%s 칸을 누르면 다른 거르기는 두고 빠른 거르기와 쪽만 지운다"
+ },
+ "static/js/drawing/workbench-dashboard.js:bindPipelineDelegationOnce": {
+  "why": "한 번만 거는 확인은 bindOnce 가, 누른 칸 찾기는 moveOf 가 맡는다",
+  "test": "tests/frontend/drawing_workbench/dashboard-go.test.ts::%s 칸을 누르면 다른 거르기는 두고 빠른 거르기와 쪽만 지운다"
+ },
+ "static/js/drawing/workbench-dashboard.js:bindRowNavigationOnce": {
+  "why": "한 번만 거는 확인은 bindOnce 가 맡고, 긴 듣기 둘을 onClick 과 onKeydown 으로 나눴다",
+  "test": "tests/frontend/drawing_workbench/dashboard-rows.test.ts::화면을 켠 뒤에 들어온 카드도 눌린다"
+ },
+ "static/js/drawing/workbench-dashboard.js:toggleSelectAll": {
+  "why": "주문 칸 찾기와 모두 고르기 칸 끄기를 orderBoxes 와 uncheckSelectAll 로 모았다",
+  "test": "tests/frontend/drawing_workbench/dashboard-pick.test.ts::모두 고르기를 켜면 모든 주문이, 끄면 아무것도 골라지지 않는다"
+ },
+ "static/js/drawing/workbench-dashboard.js:updateBatchBar": {
+  "why": "주문 칸 찾기와 모두 고르기 칸 끄기를 orderBoxes 와 uncheckSelectAll 로 모았다",
+  "test": "tests/frontend/drawing_workbench/dashboard-pick.test.ts::모두 고르기를 켜면 모든 주문이, 끄면 아무것도 골라지지 않는다"
+ },
+ "static/js/drawing/workbench-dashboard.js:clearAllSelections": {
+  "why": "주문 칸 찾기와 모두 고르기 칸 끄기를 orderBoxes 와 uncheckSelectAll 로 모았다",
+  "test": "tests/frontend/drawing_workbench/dashboard-pick.test.ts::선택 해제를 누르면 고른 것과 모두 고르기 칸이 함께 꺼진다"
+ },
+ "static/js/drawing/workbench-dashboard.js:getSelectedOrderIds": {
+  "why": "배열로 바꾼 뒤 map 하던 것을 Array.from 한 번으로 적었다",
+  "test": "tests/frontend/drawing_workbench/dashboard-assign.test.ts::저장되면 알리고 창을 닫은 뒤 화면을 새로 읽는다"
+ }
+}

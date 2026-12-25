@@ -1,32 +1,7 @@
 {
  "moves": {
-  "frontend/drawing_workbench/list/dashboard.ts": {
-   "about": "도면 작업판 목록 — workbench-dashboard.",
-   "from": [
-    "static/js/drawing/workbench-dashboard.js:drawingUsersCache",
-    "static/js/drawing/workbench-dashboard.js:singleAssignOrderId",
-    "static/js/drawing/workbench-dashboard.js:filterSubmitTimeout",
-    "static/js/drawing/workbench-dashboard.js:initAbortController",
-    "static/js/drawing/workbench-dashboard.js:renderDraftsmanCheckboxList",
-    "static/js/drawing/workbench-dashboard.js:isDrawingWorkbenchDashboard",
-    "static/js/drawing/workbench-dashboard.js:toggleSelectAll",
-    "static/js/drawing/workbench-dashboard.js:updateBatchBar",
-    "static/js/drawing/workbench-dashboard.js:clearAllSelections",
-    "static/js/drawing/workbench-dashboard.js:getSelectedOrderIds",
-    "static/js/drawing/workbench-dashboard.js:openBatchAssignModal",
-    "static/js/drawing/workbench-dashboard.js:openSingleAssignModal",
-    "static/js/drawing/workbench-dashboard.js:buildSortUrl",
-    "static/js/drawing/workbench-dashboard.js:buildPageUrl",
-    "static/js/drawing/workbench-dashboard.js:navigatePipelineStatus",
-    "static/js/drawing/workbench-dashboard.js:navigatePipelineQuickFilter",
-    "static/js/drawing/workbench-dashboard.js:bindPipelineDelegationOnce",
-    "static/js/drawing/workbench-dashboard.js:bindRowNavigationOnce",
-    "static/js/drawing/workbench-dashboard.js:initDrawingWorkbenchDashboard",
-    "static/js/drawing/workbench-dashboard.js:scheduleInit"
-   ]
-  },
   "frontend/drawing_workbench/list/tablet-gallery.ts": {
-   "about": "도면 작업판 목록 — tablet-drawing-gallery.",
+   "about": "태블릿 작업실의 카드 모음. 카드 크기와 여러 장 고르기.",
    "from": [
     "static/js/foms/tablet-drawing-gallery.js:SIZE_KEY",
     "static/js/foms/tablet-drawing-gallery.js:SIZES",
@@ -71,7 +46,7 @@
    ]
   },
   "frontend/drawing_workbench/list/tablet-review.ts": {
-   "about": "도면 작업판 목록 — tablet-drawing-review.",
+   "about": "태블릿 작업실에서 도면을 넘겨 보며 확정하고 돌려보내기.",
    "from": [
     "static/js/foms/tablet-drawing-review.js:MQ",
     "static/js/foms/tablet-drawing-review.js:VIEWER_SELECTOR",

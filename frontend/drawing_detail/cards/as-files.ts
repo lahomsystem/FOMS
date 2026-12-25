@@ -93,10 +93,9 @@ async function drop(button: Element): Promise<void> {
 
 function onClick(event: Event): void {
   const target = event.target instanceof Element ? event.target : null;
-  const shown = target?.closest('#dw-as-card');
-  if (!target || !shown || isBusy) return;
+  if (!target?.closest('#dw-as-card') || isBusy) return;
   if (target.closest('[data-dw-as-file-pick]')) {
-    shown.querySelector<HTMLInputElement>('[data-dw-as-file-input]')?.click();
+    card()?.querySelector<HTMLInputElement>('[data-dw-as-file-input]')?.click();
     return;
   }
   const button = target.closest('[data-dw-as-file-drop]');
