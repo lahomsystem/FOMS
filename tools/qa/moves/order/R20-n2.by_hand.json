@@ -26,5 +26,25 @@
   "add_order": {
     "why": "화면 열기와 저장을 나눴다. 주소에는 화면 고르기 · 알림 글 · 보내는 주소 · 되감기만 남기고, 칸을 살펴 주문을 만들고 커밋하는 일은 service/page_form.py 의 save_order_form 으로, 담당자를 읽는 일은 queries/page_staff.py 의 active_staff 로 옮겼다. 기록하는 로거는 이름이 같은 app 을 직접 부른다.",
     "test": "tests/areas/order_new/test_same_n2b.py::test_save_plain_order"
+  },
+  "_envelope": {
+    "why": "답 본문(dict)과 상태 번호만 준다. 응답 객체로 바꾸는 일은 주소 파일의 _reply 가 한다.",
+    "test": "tests/areas/order_new/test_same_n2c.py::test_not_configured_and_odd_body"
+  },
+  "api_draft_alimtalk_preview": {
+    "why": "마법사가 켜졌는지 · 로그인했는지는 문지기 _signed_in 이, 초안 찾기는 _preview 가 본다. 주소에는 미리보기 칸을 만드는 _alimtalk_preview 만 남겼다.",
+    "test": "tests/areas/order_new/test_same_n2c.py::test_previews"
+  },
+  "api_draft_channel_push_preview": {
+    "why": "마법사가 켜졌는지 · 로그인했는지는 문지기 _signed_in 이, 초안 찾기는 _preview 가 본다. 주소에는 미리보기 칸을 만드는 _push_preview 만 남겼다.",
+    "test": "tests/areas/order_new/test_same_n2c.py::test_previews"
+  },
+  "api_draft_alimtalk_send": {
+    "why": "보내는 일을 service/send.py 의 send_draft_alimtalk 로 옮기고 초안을 잠가 읽는 _draft_to_send 와 보내서 이력을 만드는 _send_alimtalk 로 나눴다. 보내기 · 이력 · 감사 · 커밋의 차례는 옛것과 같다.",
+    "test": "tests/areas/order_new/test_same_n2c.py::test_alimtalk_is_sent_once"
+  },
+  "api_draft_channel_push_send": {
+    "why": "보내는 일을 service/send.py 의 push_draft_to_measure_room 으로 옮기고 초안을 잠가 읽는 _draft_to_send 와 못 보낸 것을 적는 _push_failed 로 나눴다. 보내기 · 이력 · 감사 · 커밋의 차례는 옛것과 같다.",
+    "test": "tests/areas/order_new/test_same_n2c.py::test_push_and_push_again"
   }
 }

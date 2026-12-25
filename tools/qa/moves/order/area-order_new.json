@@ -128,8 +128,6 @@
         "foms/api/erp_order_draft_send.py:_MAX_CHANGE_NOTE_LEN",
         "foms/api/erp_order_draft_send.py:_PUSH_CHANGE_LOG_CAP",
         "foms/api/erp_order_draft_send.py:_DUPLICATE_SEND_WINDOW_SECONDS",
-        "foms/api/erp_order_draft_send.py:_user_id",
-        "foms/api/erp_order_draft_send.py:_require_wizard",
         "foms/api/erp_order_draft_send.py:_envelope",
         "foms/api/erp_order_draft_send.py:_draft_structured",
         "foms/api/erp_order_draft_send.py:_draft_partner_load_date",
@@ -141,7 +139,8 @@
         "foms/api/erp_order_draft_send.py:_audit_draft_send",
         "foms/api/erp_order_draft_send.py:_validate_change_note",
         "foms/api/erp_order_draft_send.py:_build_push_entry",
-        "foms/api/erp_order_draft_send.py:_finish_send"
+        "foms/api/erp_order_draft_send.py:_finish_send",
+        "foms/api/erp_order_draft_send.py:_PUSH_ERROR_STATUS"
       ]
     },
     "foms/areas/order_new/queries/send.py": {
@@ -156,8 +155,9 @@
         "foms/api/erp_order_draft_send.py:api_draft_alimtalk_preview",
         "foms/api/erp_order_draft_send.py:api_draft_alimtalk_send",
         "foms/api/erp_order_draft_send.py:api_draft_channel_push_preview",
-        "foms/api/erp_order_draft_send.py:_PUSH_ERROR_STATUS",
-        "foms/api/erp_order_draft_send.py:api_draft_channel_push_send"
+        "foms/api/erp_order_draft_send.py:api_draft_channel_push_send",
+        "foms/api/erp_order_draft_send.py:_user_id",
+        "foms/api/erp_order_draft_send.py:_require_wizard"
       ]
     },
     "foms/areas/order_new/service/page_form.py": {

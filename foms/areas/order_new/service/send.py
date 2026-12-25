@@ -6,21 +6,34 @@ import datetime
 import logging
 from typing import Any
 
-from flask import jsonify, session
-
+from foms.areas.order_new.queries.send import _load_draft
 from foms.areas.order_new.service.draft_payload import _draft_flags, _draft_load_date, _draft_payload_to_structured
-from foms.areas.order_new.service.drafts import OrderDraftNotFoundError, record_draft_send
+from foms.areas.order_new.service.drafts import (
+    SEND_KIND_ALIMTALK,
+    SEND_KIND_CHANNEL_MEASURE,
+    OrderDraftNotFoundError,
+    record_draft_send,
+)
 from foms.core.auth import log_access
 from foms.core.db import get_db
 from foms.services.audit_message_display import describe_action
+from foms.services.channel_client import is_configured as channel_is_configured
+from foms.services.channel_draft_push import collect_draft_measure_files, push_measure_room_for_draft
 from foms.services.datetime_kst import now_utc_naive
-from foms.services.feature_flags import wizard_new_order_enabled
+from foms.services.kakao_alimtalk import (
+    build_draft_dedupe_key,
+    build_draft_history_entry,
+    build_draft_schedule_signature,
+    draft_ineligible_reason,
+    is_configured as alimtalk_is_configured,
+    send_alimtalk_for_sd,
+)
 from foms.services.orders.construction_type import PARTNER_CONSTRUCTION_TYPE
 from models import OrderDraft, User
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.api.erp_order_draft_send")  # 운영 기록에 남는 이름을 옛것과 같게 둔다
 
-#: 초안 발송 권한. ``erp_order_draft`` · PC 수동 발송과 같은 집합(VIEWER 제외).
+#: 초안으로 안내를 보낼 수 있는 권한. 초안 저장 · PC 에서 손으로 보내기와 같다(VIEWER 는 못 보낸다).
 _SEND_ROLES = ["ADMIN", "MANAGER", "STAFF"]
 
 #: 재전송 변경 메모 길이 규칙 — PC 채널톡 수동 푸쉬와 같은 값
@@ -32,35 +45,21 @@ _MAX_CHANGE_NOTE_LEN = 500
 _PUSH_CHANGE_LOG_CAP = 20
 
 #: 같은 초안·같은 종류의 발송이 이 시간(초) 안에 또 들어오면 중복 요청으로 본다.
-#: 전송 자체는 행 잠금으로 직렬화되지만, 직렬화만으로는 두 번 나가는 것을 못 막는다
-#: (뒤 요청이 앞 요청을 기다렸다가 그대로 또 보낸다). 사람의 의도적 재발송은 이력을
-#: 확인하고 누르므로 이 창을 넘고, 더블클릭·재시도 폭주는 이 안에서 걸린다.
+#: 줄 잠금은 한 번에 하나씩 보내게 할 뿐, 기다리던 뒤 요청이 그대로 또 보내는 것은 못 막는다.
+#: 사람이 일부러 다시 보낼 때는 이력을 보고 누르니 이 시간이 지나고, 두 번 누른 것은 이 안에 걸린다.
 _DUPLICATE_SEND_WINDOW_SECONDS = 10
 
 
 # ---------------------------------------------------------------------------
 # 공통 헬퍼
 # ---------------------------------------------------------------------------
-def _user_id() -> int | None:
-    """세션의 로그인 사용자 id(없으면 ``None``)."""
-    raw = session.get("user_id")
-    return int(raw) if raw is not None else None
-
-
-def _require_wizard() -> tuple[Any, int] | None:
-    """마법사 게이트(``erp_order_draft._require_wizard`` 와 동일 기준)."""
-    if not wizard_new_order_enabled(_user_id()):
-        return jsonify({"success": False, "data": None, "error": "WIZARD_DISABLED"}), 403
-    return None
-
-
-def _envelope(data: Any, error: str | None, status: int = 200) -> tuple[Any, int]:
-    """프로젝트 표준 응답 ``{success, data, error}``."""
-    return jsonify({"success": error is None, "data": data, "error": error}), status
+def _envelope(data: Any, error: str | None, status: int = 200) -> tuple[dict[str, Any], int]:
+    """답 본문 ``{success, data, error}`` 와 상태 번호."""
+    return {"success": error is None, "data": data, "error": error}, status
 
 
 def _draft_structured(row: OrderDraft) -> dict[str, Any]:
-    """초안 payload 를 정식 structured_data 로 변환한다(제출 경로와 같은 변환기)."""
+    """초안 payload 를 주문 자료(structured_data)로 바꾼다. 초안을 주문으로 올릴 때와 같은 함수를 쓴다."""
     payload = row.payload if isinstance(row.payload, dict) else {}
     data = payload.get("data") if isinstance(payload.get("data"), dict) else {}
     return _draft_payload_to_structured(data)
@@ -129,10 +128,9 @@ def _audit_draft_send(
     error: str | None,
     detail: dict[str, Any] | None = None,
 ) -> None:
-    """초안 발송 1건을 구조화 감사로 남긴다(고객에게 나간 것은 추적 가능해야 한다).
+    """초안으로 보낸 것 1건을 감사 기록에 남긴다(고객에게 나간 것은 나중에 찾을 수 있어야 한다).
 
-    본문은 남기지 않는다 — 치환 텍스트·변환 텍스트에는 고객 정보가 섞인다(원장 PII 최소화).
-    대상은 주문이 아니므로 ``target_type='order_draft'`` + ``OrderDraft.id`` 다.
+    보낸 글은 남기지 않는다 — 고객 정보가 들어 있다. 대상은 주문이 아니므로 ``target_type='order_draft'`` + ``OrderDraft.id`` 다.
 
     Args:
         action: ``ALIMTALK_DRAFT_SENT`` 또는 ``CHANNEL_PUSH_DRAFT_SENT``.
@@ -140,7 +138,7 @@ def _audit_draft_send(
         uid: 행위자 user id.
         sent: 실제 전송 성공 여부.
         error: 실패 사유 코드(성공이면 ``None``).
-        detail: 추가 구조화 정보(첨부 수·재전송 여부 등).
+        detail: 함께 남길 것(첨부 수·재전송 여부 등).
     """
     log_access(
         describe_action(
@@ -187,12 +185,10 @@ def _build_push_entry(
     sent_by_name: str | None,
     sent_at: str,
 ) -> dict[str, Any]:
-    """실측방 PUSH 이력 entry 를 **주문 정본과 같은 키**로 조립한다.
+    """실측방으로 보낸 이력 한 건을 주문에 적히는 것과 같은 칸 이름으로 만든다.
 
-    키 집합은 ``channel_integration._record_push_metadata`` 가 쓰는 것과 같다 — 승계가
-    무변환 복사이므로 여기서 이름이 갈리면 등록 후 화면이 이력을 못 읽는다. 첨부 id 축
-    (``attachment_ids``·``max_attachment_id``)은 초안에 ``OrderAttachment`` 행이 아직
-    없으므로 넣지 않는다(등록 시 새 id 로 처음 계산되는 것이 옳다).
+    주문으로 올릴 때 이 이력을 그대로 옮겨 적으므로, 칸 이름이 다르면 주문 화면이 이력을 못 읽는다.
+    첨부 번호(``attachment_ids``·``max_attachment_id``)는 초안에 아직 없으므로 넣지 않는다.
 
     Args:
         prev: 직전 이력(재전송 change_log 누적용).
@@ -203,7 +199,7 @@ def _build_push_entry(
         sent_at: 발송 시각 ISO 문자열.
 
     Returns:
-        ``OrderDraft.send_history[channeltalk_push_measure_room]`` 에 굳힐 dict.
+        ``OrderDraft.send_history[channeltalk_push_measure_room]`` 에 적을 dict.
     """
     entry: dict[str, Any] = {
         "pushed": True,
@@ -225,7 +221,7 @@ def _build_push_entry(
 
 
 # ---------------------------------------------------------------------------
-# 이력 기록 + 감사 + 커밋 (두 발송 경로 공통 꼬리)
+# 보낸 뒤 이력 · 감사 기록을 남기고 커밋 (알림톡 · 채널톡이 함께 쓴다)
 # ---------------------------------------------------------------------------
 def _finish_send(
     db: Any,
@@ -240,17 +236,17 @@ def _finish_send(
     audit_detail: dict[str, Any],
     data: dict[str, Any],
 ) -> tuple[Any, int]:
-    """발송 이력을 굳히고 감사를 남긴 뒤 한 트랜잭션으로 커밋한다.
+    """발송 이력과 감사 기록을 남기고 한 번에 커밋한다.
 
-    메시지는 이미 고객에게 나갔으므로 **이력 기록 실패를 삼키지 않는다** — 조용히 넘기면
-    "보냈는데 기록이 없는" 초안이 되고, 등록 시 승계할 것도 사라진다.
+    메시지는 이미 고객에게 나갔으므로 **이력을 못 적으면 실패로 답한다** — 조용히 넘기면
+    "보냈는데 기록이 없는" 초안이 되고, 주문으로 올릴 때 넘겨줄 이력도 사라진다.
 
     Args:
         db: 요청 세션.
         row: 대상 초안 행.
         uid: 행위자 user id.
         kind: 이력 종류 상수.
-        entry: 굳힐 이력 dict.
+        entry: 적을 이력 dict.
         action: 감사 action 코드.
         sent: 전송 성공 여부(감사 표기용).
         error: 전송 실패 코드(성공이면 None).
@@ -258,7 +254,7 @@ def _finish_send(
         data: 성공 응답의 ``data``.
 
     Returns:
-        표준 envelope 응답.
+        답 본문과 상태 번호.
     """
     try:
         record_draft_send(db, draft_key=row.draft_key, user_id=int(uid), kind=kind, entry=entry)
@@ -274,3 +270,131 @@ def _finish_send(
                       detail=audit_detail)
     db.commit()
     return _envelope(data, error)
+
+
+# ---------------------------------------------------------------------------
+# 보내기
+# ---------------------------------------------------------------------------
+def _draft_to_send(
+    uid: int, body: Any, *, configured: bool
+) -> tuple[OrderDraft | None, tuple[dict[str, Any], int] | None]:
+    """보낼 내 초안을 줄 잠금까지 잡아 읽는다. 보낼 수 없으면 초안 대신 거절하는 답을 준다."""
+    if not configured:
+        return None, _envelope(None, "not_configured", 503)
+    row = _load_draft(body.get("draft_key") or "", uid, for_update=True)
+    if row is None:
+        return None, _envelope(None, "draft_not_found", 404)
+    return row, None
+
+
+def send_draft_alimtalk(uid: int, body: Any) -> tuple[dict[str, Any], int]:
+    """저장된 초안으로 고객에게 실측 예약 알림톡을 보낸다.
+
+    Args:
+        uid: 로그인 사용자 id.
+        body: 요청 본문. ``draft_key`` 만 읽는다.
+    """
+    row, refused = _draft_to_send(uid, body, configured=alimtalk_is_configured())
+    if refused is not None:
+        return refused
+    if _is_duplicate_send(_last_entry(row, SEND_KIND_ALIMTALK)):
+        return _envelope(None, "duplicate_request", 409)
+
+    db = get_db()
+    sd = _draft_structured(row)
+    reason = draft_ineligible_reason(sd)
+    if reason is not None:
+        # 보내지 않았으므로 이력에는 적지 않는다(주문으로 올릴 때 없던 실패가 따라간다).
+        _audit_draft_send(action="ALIMTALK_DRAFT_SENT", row=row, uid=uid,
+                          sent=False, error=reason, detail={"template": "measure"})
+        db.commit()
+        return _envelope({"sent": False, "error": reason, "message_id": None,
+                          "last": _last_entry(row, SEND_KIND_ALIMTALK)}, reason)
+
+    entry, sent = _send_alimtalk(row, sd, uid)
+    return _finish_send(
+        db, row=row, uid=uid, kind=SEND_KIND_ALIMTALK, entry=entry,
+        action="ALIMTALK_DRAFT_SENT", sent=sent["sent"], error=sent["error"],
+        audit_detail={"template": "measure"},
+        data={**sent, "last": entry},
+    )
+
+
+def _send_alimtalk(row: OrderDraft, sd: dict[str, Any], uid: int) -> tuple[dict[str, Any], dict[str, Any]]:
+    """알림톡을 보내고 ``(적을 이력, 보낸 결과)`` 를 준다."""
+    dedupe_key = build_draft_dedupe_key(row.draft_key)
+    result = send_alimtalk_for_sd(sd, sent_by=uid, dedupe_key=dedupe_key)
+    entry = build_draft_history_entry(
+        dedupe_key=dedupe_key,
+        message_id=result.get("message_id"),
+        error=result.get("error"),
+        sent_by=uid,
+        sent_by_name=_actor_name(uid),
+        draft_schedule=build_draft_schedule_signature(sd),
+    )
+    return entry, {"sent": bool(result.get("sent")), "error": result.get("error"),
+                   "message_id": result.get("message_id")}
+
+
+#: 실측방으로 보내지 못한 까닭 → 상태 번호(PC 에서 손으로 보낼 때와 같은 뜻).
+_PUSH_ERROR_STATUS = {
+    "not_configured": 503,
+    "group_missing": 503,
+    "group_retired": 410,
+    "send_failed": 502,
+    "not_sent": 502,
+}
+
+
+def push_draft_to_measure_room(uid: int, body: Any) -> tuple[dict[str, Any], int]:
+    """저장된 초안의 글과 첨부를 채널톡 실측방으로 보낸다.
+
+    Args:
+        uid: 로그인 사용자 id.
+        body: 요청 본문. ``draft_key`` 와 다시 보낼 때의 ``change_note`` 를 읽는다.
+    """
+    row, refused = _draft_to_send(uid, body, configured=channel_is_configured())
+    if refused is not None:
+        return refused
+
+    prev = _last_entry(row, SEND_KIND_CHANNEL_MEASURE)
+    is_resend = bool(prev and prev.get("pushed"))
+    change_note, note_error = _validate_change_note(body.get("change_note"), is_resend=is_resend)
+    if note_error is not None:
+        return _envelope(None, note_error, 400)
+    if _is_duplicate_send(prev):
+        return _envelope(None, "duplicate_request", 409)
+
+    sent_by_name = _actor_name(uid)
+    result = push_measure_room_for_draft(
+        sd=_draft_structured(row),
+        files=collect_draft_measure_files(row.payload),
+        user_id=uid,
+        user_name=sent_by_name,
+        change_note=change_note,
+        load_date=_draft_partner_load_date(row),
+    )
+    if not result.get("sent"):
+        return _push_failed(row, uid, str(result.get("error") or "send_failed"), is_resend=is_resend)
+
+    entry = _build_push_entry(
+        prev, result=result, is_resend=is_resend, change_note=change_note,
+        sent_by_name=sent_by_name, sent_at=now_utc_naive().isoformat(),
+    )
+    files_count = result.get("files_count")
+    return _finish_send(
+        get_db(), row=row, uid=uid, kind=SEND_KIND_CHANNEL_MEASURE, entry=entry,
+        action="CHANNEL_PUSH_DRAFT_SENT", sent=True, error=None,
+        audit_detail={"push_kind": "measure_room", "is_resend": is_resend, "files_count": files_count},
+        data={"sent": True, "error": None, "files_count": files_count, "last": entry},
+    )
+
+
+def _push_failed(row: OrderDraft, uid: int, error: str, *, is_resend: bool) -> tuple[dict[str, Any], int]:
+    """못 보낸 것을 감사 기록에만 남긴다. 이력에는 보낸 것만 적는다(PC 와 같다)."""
+    _audit_draft_send(action="CHANNEL_PUSH_DRAFT_SENT", row=row, uid=uid,
+                      sent=False, error=error,
+                      detail={"push_kind": "measure_room", "is_resend": is_resend})
+    get_db().commit()
+    return _envelope({"sent": False, "error": error, "files_count": 0},
+                     error, _PUSH_ERROR_STATUS.get(error, 502))
