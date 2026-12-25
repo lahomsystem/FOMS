@@ -14,7 +14,7 @@ from models import Order
 
 @login_required
 def api_get_order_structured(order_id):
-    """구조화 데이터 조회(전사 공용)."""
+    """주문 문서와 화면이 함께 쓰는 주문 줄의 칸을 준다. 로그인한 사람이면 누구나 읽는다."""
     db = get_db()
     try:
         order = db.query(Order).filter(Order.id == order_id, Order.not_deleted_filter()).first()
@@ -30,7 +30,7 @@ def api_get_order_structured(order_id):
             'structured_schema_version': order.structured_schema_version,
             'structured_confidence': order.structured_confidence,
             'structured_updated_at': _updated_at.strftime('%Y-%m-%d %H:%M:%S') if _updated_at is not None else None,
-            # DATA-01: If-Match(mutation_version) 낙관 잠금 토큰. 저장 시 이 값을 If-Match 로 보낸다.
+            # 판 번호. 저장할 때 머리글 If-Match 로 이 값을 보내면 그 사이에 남이 고쳤는지 알 수 있다.
             'mutation_version': getattr(order, 'mutation_version', None),
             'received_date': order.received_date or '',
             'received_time': order.received_time or '',
@@ -38,30 +38,27 @@ def api_get_order_structured(order_id):
             'is_self_measurement': getattr(order, 'is_self_measurement', False),
             'is_regional': getattr(order, 'is_regional', False),
             'construction_type': getattr(order, 'construction_type', None) or '',
-            # ORDER-FLAG-01: 라홈시스템·지방주문 편집 가능 여부. 화면이 서버와 **같은 판정**을
-            # 쓰게 내려준다 — 켤 수 있어 보이는데 저장이 무시되면 그게 더 나쁜 회귀다.
+            # 둘째 공장 · 지방주문 표시를 바꿀 수 있는지. 화면이 서버와 같은 판정을 쓰도록 준다.
+            # 켤 수 있어 보이는데 저장이 무시되면 그것이 더 나쁘다.
             'can_toggle_order_flags': can_toggle_order_flags(getattr(g, 'current_user', None)),
-            # 라홈시스템은 영업도 바꾼다 — 지방주문과 판정이 갈라져 따로 내려준다.
+            # 둘째 공장 표시는 영업도 바꾼다. 지방주문과 판정이 달라 따로 준다.
             'can_toggle_factory2_flag': can_toggle_factory2_flag(getattr(g, 'current_user', None)),
-            # 지방주문 AS 재상차 모달 prefill용(flat 컬럼, structured_data에는 없음).
+            # 지방주문 AS 를 다시 실을 때 창에 미리 채울 날짜. 주문 줄에만 있고 문서에는 없다.
             'shipping_scheduled_date': getattr(order, 'shipping_scheduled_date', None) or '',
-            # AS 재접수 모달의 'N번째 AS' 제목·지난 건 요약용 투영
-            # (SSOT: services/orders/as_cycle_view). 부트스트랩 payload 와 같은 shape.
+            # AS 를 다시 접수하는 창의 '몇 번째 AS' 제목과 지난 건 요약. 처음 화면에 싣는 것과 모양이 같다.
             'as_cycle': as_cycle_detail_payload(order.structured_data),
         })
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 — 어디서 실패하든 화면이 읽는 500 답을 준다
         logger.exception("[ERP_ORDER] structured GET 오류: %s", e)
         return jsonify({'success': False, 'message': str(e)}), 500
 
 
 @login_required
 def api_get_order_detail_payload(order_id: int):
-    """작업 큐 상세 패널용 경량 payload (slim structured_data + role_assignees).
+    """할 일 목록의 상세 창에 쓸 가벼운 주문 자료(줄인 문서와 맡은 사람)를 준다.
 
-    대시보드 fragment에 50행분 detail_payload를 선적재하던 것을 제거하고, 상세 패널을
-    처음 열 때만 이 엔드포인트로 lazy fetch한다(fragment 크기 대폭 감소). 반환 shape는
-    기존 preload(build_order_detail_payload_map 단건)와 100% 동일해 클라이언트 렌더 로직은
-    변경하지 않는다. 첨부는 기존과 동일하게 2단(/attachments)에서 별도 패치한다.
+    현황판이 줄마다 미리 싣지 않고 상세 창을 처음 열 때만 이 주소로 받는다.
+    첨부는 여기 싣지 않고 화면이 따로 받는다.
     """
 
     db = get_db()
@@ -78,6 +75,6 @@ def api_get_order_detail_payload(order_id: int):
         if payload is None:
             return jsonify({'success': False, 'message': '상세 데이터를 만들 수 없습니다.'}), 500
         return jsonify(payload)
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 — 어디서 실패하든 화면이 읽는 500 답을 준다
         logger.exception("[ERP_ORDER] detail-payload GET 오류: %s", e)
         return jsonify({'success': False, 'message': str(e)}), 500

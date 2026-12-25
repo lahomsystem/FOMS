@@ -2,5 +2,13 @@
   "api_put_order_structured": {
     "why": "주소 함수에는 요청 읽기와 답만 남겼다. 받은 값을 살피는 일은 서비스의 check_form, 주문을 잠그고 쓰는 일은 save_order_document 와 그 아래 함수들, 저장 뒤 일(단계 옮김 · 캐시 · 알림 · 좌표)은 finish_save 로 나눴다. 안에 있던 _mutate 는 _write_locked_order 가 되었고, 바깥 변수에 적던 값은 SaveNotes 에 모았다. 답 글자 · SQL 차례 · 커밋 자리는 같다",
     "test": "tests/areas/order_save/test_same_s2a.py::test_document_saved_with_everything_after"
+  },
+  "api_patch_order_structured_fields": {
+    "why": "주소 함수에는 요청 읽기와 답만 남겼다. 로그인한 사람의 번호와 이름, X-If-Match 머리글은 주소 함수에서 읽어 PatchCaller 에 담아 넘기고, 요청 본문은 옛것과 같은 때에 읽도록 읽는 함수째 넘긴다. 몸은 서비스의 patch_order_fields 와 그 아래 함수들(_patch · _saved_by_someone_else · _patched_document · _write_document · _write_history · _finish_patch)로 나눴다. 캐시 비우기와 알림톡은 바탕 문(foms.core.cache · foms.core.alimtalk)으로 부른다. 답 글자 · SQL 차례 · 커밋과 되감는 자리는 같다",
+    "test": "tests/areas/order_save/test_same_s2b.py::test_patch_each_kind_of_field"
+  },
+  "api_payment_confirm": {
+    "why": "주소 함수에는 요청 읽기와 답만 남겼다. 로그인한 사람의 번호와 이름은 주소 함수에서 읽어 넘기고, 요청 본문은 옛것과 같은 때에 읽도록 읽는 함수째 넘긴다. 몸은 서비스의 confirm_payment 와 그 아래 함수들(_confirm · _confirmer_name · _stamp · _stamp_balance_method · _write_audit · _payment_answer)로, 주문과 사람을 찾는 일은 queries 의 find_active_order · find_user 로 나눴다. 캐시 비우기는 바탕 문(foms.core.cache)으로 부른다. 금액 · 확인한 사람 · 시각 · 감사 줄 · 커밋 자리는 같다",
+    "test": "tests/areas/order_save/test_same_s2b.py::test_payment_confirmed_cleared_and_pressed_twice"
   }
 }
