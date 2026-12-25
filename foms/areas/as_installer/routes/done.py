@@ -265,3 +265,11 @@ def api_as_installer_done_cancel(order_id: int):
 
 
 __all__ = ["api_as_installer_done", "api_as_installer_done_patch", "api_as_installer_done_cancel", "NOTE_MAX"]
+
+
+#: endpoint 이름 → 새 view.
+NEW_VIEWS = {
+    "erp_orders_as.api_as_installer_done": api_as_installer_done,
+    "erp_orders_as.api_as_installer_done_patch": api_as_installer_done_patch,
+    "erp_orders_as.api_as_installer_done_cancel": api_as_installer_done_cancel,
+}

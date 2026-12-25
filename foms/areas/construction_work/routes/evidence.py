@@ -170,3 +170,10 @@ def api_construction_evidence_remove(order_id):
         db.rollback()
         log_handled_exception("construction evidence remove")
         return jsonify({"success": False, "error": str(exc)}), 500
+
+
+#: endpoint 이름 → 새 view.
+NEW_VIEWS = {
+    "erp_orders_construction.api_construction_evidence": api_construction_evidence,
+    "erp_orders_construction.api_construction_evidence_remove": api_construction_evidence_remove,
+}

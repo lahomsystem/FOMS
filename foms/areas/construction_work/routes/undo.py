@@ -85,3 +85,9 @@ def _after_commit(db: Any, order: Order, user: Any, user_id: Any, done: dict[str
     if done["done_told"]:
         notify_partner_construction_undone(db, order)
         notify_construction_undone(db, order, getattr(user, "name", None) or "", actor_user_id=user_id)
+
+
+#: endpoint 이름 → 새 view.
+NEW_VIEWS = {
+    "erp_orders_construction.api_construction_undo": api_construction_undo,
+}

@@ -106,3 +106,9 @@ def api_construction_fail(order_id):
     except Exception as exc:
         db.rollback()
         return jsonify({"success": False, "message": str(exc)}), 500
+
+
+#: endpoint 이름 → 새 view.
+NEW_VIEWS = {
+    "erp_orders_construction.api_construction_fail": api_construction_fail,
+}

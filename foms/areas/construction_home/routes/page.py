@@ -426,3 +426,9 @@ def erp_construction_dashboard():
         response.headers["X-FOMS-DASH-SLICES"] = _slice_obs
     apply_erp_shell_fragment_headers(response, request)
     return response
+
+
+#: endpoint 이름 → 새 view.
+NEW_VIEWS = {
+    "erp_construction_page.erp_construction_dashboard": erp_construction_dashboard,
+}

@@ -69,3 +69,9 @@ def erp_as_installer_detail(order_id: int):
     atts.sort(key=attachment_sort_key)
     detail = build_installer_detail(order, user, get_today_kst(), atts, db=db)
     return render_template("cs/partials/as_installer_detail.html", d=detail)
+
+
+#: endpoint 이름 → 새 view.
+NEW_VIEWS = {
+    "erp_as_page.erp_as_installer_detail": erp_as_installer_detail,
+}

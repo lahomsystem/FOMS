@@ -269,3 +269,9 @@ def api_as_installer_verdict(order_id: int):
     else:
         _invalidate_shipment_asrec_caches("api_as_installer_verdict", record_only=True, shipment=True)
     return jsonify({"success": True, "data": {**payload, "replayed": not captured}, "error": None})
+
+
+#: endpoint 이름 → 새 view.
+NEW_VIEWS = {
+    "erp_orders_as.api_as_installer_verdict": api_as_installer_verdict,
+}

@@ -57,3 +57,9 @@ def api_construction_visit_items(order_id):
         "remaining_summary": remaining_summary(sd) if split else "",
     }
     return jsonify({"success": True, "data": data, "error": None})
+
+
+#: endpoint 이름 → 새 view.
+NEW_VIEWS = {
+    "erp_orders_construction.api_construction_visit_items": api_construction_visit_items,
+}

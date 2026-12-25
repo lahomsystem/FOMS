@@ -30,3 +30,9 @@ def api_as_installer_board():
         today=get_today_kst(),
     )
     return jsonify({"success": True, "data": data, "error": None})
+
+
+#: endpoint 이름 → 새 view.
+NEW_VIEWS = {
+    "as_installer_board.api_as_installer_board": api_as_installer_board,
+}
