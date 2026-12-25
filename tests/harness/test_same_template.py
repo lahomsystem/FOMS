@@ -80,6 +80,15 @@ def test_a_changed_macro_file_is_different(tmp_path: Path) -> None:
     assert set(verdicts(tmp_path, table).values()) == {DIFFERENT}
 
 
+def test_a_shared_piece_may_keep_the_old_name(tmp_path: Path) -> None:
+    """표에 없는 조각은 옛 매크로 파일을 그대로 불러도 된다. 그 파일을 지우면 다름이다."""
+    pager = {"templates/partials/pager.html": "{% import 'macros.html' as money %}<nav>{{ money.money(1) }}</nav>\n"}
+    table = moved(tmp_path, {"moves": {NEW: {"from": [OLD]}, "templates/board/macros.html": {"from": ["templates/macros.html"]}}}, pager)
+    assert verdicts(tmp_path, table)[NEW] == DECLARED
+    (tmp_path / "templates/board/macros.html").rename(tmp_path / "templates/board/other.html")
+    assert verdicts(tmp_path, table)[NEW] == DIFFERENT
+
+
 def test_a_name_that_no_longer_reaches_is_different(tmp_path: Path) -> None:
     """글자가 모두 같아도 set 을 include 안으로 옮기면 바깥에서 그 값을 못 읽는다."""
     table = moved(tmp_path)

@@ -70,6 +70,8 @@ class Judge:
         self.old = Shelf(old, slices)
         self.moved = Shelf(old, slices, table.names, table.assets)
         self.new = Shelf(new, {**written, **self.around})
+        self.named = Shelf(new, {**written, **self.around}, table.names)  # 표에 없는 조각은 옛 이름으로 불러도 된다
+        self.writing = extra is not None
         self.users = Users(new)
         self._facts: dict[tuple[str, str], Result] = {}
         self._tracers = {id(shelf): Tracer(shelf) for shelf in (self.old, self.new)}
@@ -108,7 +110,8 @@ class Judge:
         was, now = exact(before.events), exact(after.events)
         if _keys(was) == _keys(now):
             return
-        moved = self.moved.page(before.root.path)
+        moved, after = self.moved.page(before.root.path), self.named.page(after.root.path)
+        now = exact(after.events)
         want = exact(moved.events)
         if _keys(want) == _keys(now):
             result.worsen(DECLARED, *self._differences(was, now, "표대로"))
@@ -174,7 +177,11 @@ class Judge:
     def _calls(self, result: Result, before: Page, after: Page) -> None:
         """펼치지 않은 템플릿도 짝을 지어 견준다."""
         for (_, old), (_, new) in zip(before.calls, after.calls, strict=False):
-            if not old or not new or not self.old.has(HOME + old) or not self.new.has(HOME + new):
+            if not old or not new or not self.old.has(HOME + old):
+                continue
+            if not self.new.has(HOME + new):
+                if not self.writing:
+                    result.worsen(DIFFERENT, f"부르는 템플릿이 없음: {HOME}{new}")
                 continue
             found = self._pair(HOME + old, HOME + new)
             if found.verdict != SAME:
