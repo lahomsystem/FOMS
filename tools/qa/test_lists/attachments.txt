@@ -20,3 +20,5 @@ tests/domains/test_attachments_new_pictures.py
 tests/domains/test_attachments_new_upload_ticket.py
 tests/domains/test_attachments_new_remove.py
 tests/domains/test_attachments_new_routes.py
+tests/domains/test_attachments_new_upload.py
+tests/domains/test_attachments_new_direct_upload.py

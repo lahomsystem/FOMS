@@ -94,14 +94,17 @@ def scene(app):
         owner = _person()
         base = f"orders/{order}"
         _attachment(order, f"{base}/attachments/gone.png", f"{base}/attachments/thumb_gone.png", deleted=True)
+        _attachment(order, f"{base}/attachments/kept.png", f"{base}/attachments/thumb_kept.png")
         _attachment(order, "old/kept.png", "old/thumb_kept.png")
         _attachment(order, "old/gone.png", deleted=True)
-        _save(ProductionInspectPhoto(order_id=order, drawing_ident="d", drawing_key="d", factory=1,
-                                     storage_key=f"{base}/production/gone.png", filename="gone.png", file_size=1,
-                                     deleted_at=datetime(2026, 12, 16)))
+        for name, deleted_at in (("gone.png", datetime(2026, 12, 16)), ("live.png", None)):
+            _save(ProductionInspectPhoto(order_id=order, drawing_ident=name, drawing_key="d", factory=1,
+                                         storage_key=f"{base}/production/{name}", filename=name, file_size=1,
+                                         deleted_at=deleted_at))
         keys = [
             f"{base}/a.png", f"{base}/a.pdf", f"{base}/a.txt", f'{base}/따옴"표.png', f"{base}/", f"{base}/./a.png",
             f"{base}/attachments/gone.png", f"{base}/attachments/thumb_gone.png",
+            f"{base}/attachments/kept.png", f"{base}/attachments/thumb_kept.png", f"{base}/production/live.png",
             f"{base}/production/gone.png", f"{base}/production/sthumb320_gone.png.jpg",
             f"{base}/production/sthumb640_gone.png.jpg", f"{base}/production/kept.png",
             f"{base}//a.png", f"orders/{partner_order}/a.png", "orders/999999/a.png", "orders/no/a.png", "orders",
@@ -229,6 +232,7 @@ def test_access_rule_alone(app, scene):
     """주소를 거치지 않는 부름까지 권한 판단이 같다."""
     people = [db_session.get(User, who) if who else None for who in scene.people]
     people.append(SimpleNamespace(id=scene.admin, role="ADMIN", team="CS", is_active=False))
+    people += [SimpleNamespace(id=scene.admin, role=role, team="CS", is_active=True) for role in (" admin ", "Manager")]
     people.append(SimpleNamespace(id="글자", role=None, team=None, is_active=True))
     for user, key in itertools.product(people, [*scene.keys, None]):
         with app.test_request_context("/"):

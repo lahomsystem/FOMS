@@ -102,5 +102,41 @@
   "foms/api/files/order_routes.py:api_order_attachments_restore": {
     "why": "파일이 남았는지 보기와 되살리기를 따로 나눴다. 차례와 답은 같다.",
     "test": "tests/domains/test_attachments_new_remove.py::test_restore_depends_on_whether_the_file_is_left"
+  },
+  "foms/api/files/order_routes.py:_discard_uploaded_files": {
+    "why": "service/upload.py 의 _discard_file 로 옮겼다. 적지 못한 첨부의 파일을 지우는 일은 같다.",
+    "test": "tests/domains/test_attachments_new_upload.py::test_failed_save_is_undone_and_the_file_removed"
+  },
+  "foms/api/files/order_routes.py:api_order_attachments_upload": {
+    "why": "확인하기 · 저장소에 올리기 · 첨부로 적기를 service/upload.py 로 나눴다. 차례와 답은 같다.",
+    "test": "tests/domains/test_attachments_new_upload.py::test_every_kind_of_person_uploads_the_same"
+  },
+  "foms/api/files/direct_upload.py:_current_user": {
+    "why": "routes/common.py 의 signed_in_user 를 함께 쓴다. 읽는 값은 같다.",
+    "test": "tests/domains/test_attachments_new_direct_upload.py::test_every_kind_of_person_gets_the_same_place"
+  },
+  "foms/api/files/direct_upload.py:_drawing_folder_for": {
+    "why": "schemas/upload_request.py 의 drawing_folder_for 로 옮겼다. 고르는 폴더는 같다.",
+    "test": "tests/domains/test_attachments_new_direct_upload.py::test_drawings_are_moved_to_the_drawing_folder"
+  },
+  "foms/api/files/direct_upload.py:_drawing_final_block_for_session": {
+    "why": "service/direct_upload.py 의 _checked_folder 에 합쳤다. 막는 때와 답은 같다.",
+    "test": "tests/domains/test_attachments_new_direct_upload.py::test_final_drawing_must_be_acknowledged_before_uploading"
+  },
+  "foms/api/files/direct_upload.py:api_upload_session": {
+    "why": "요청을 읽는 일만 남기고 표를 만드는 일은 service/direct_upload.py 로 옮겼다. 답은 같다.",
+    "test": "tests/domains/test_attachments_new_direct_upload.py::test_odd_places_get_the_same_answer"
+  },
+  "foms/api/files/direct_upload.py:api_upload_session_batch": {
+    "why": "요청을 읽는 일만 남기고 여러 표를 만드는 일은 service/direct_upload.py 로 옮겼다. 답은 같다.",
+    "test": "tests/domains/test_attachments_new_direct_upload.py::test_many_places_leave_out_wrong_files"
+  },
+  "foms/api/files/direct_upload.py:api_order_attachments_complete": {
+    "why": "첨부로 적는 일을 서버를 거쳐 올리기와 함께 쓴다(service/upload.py 의 save_attachment). 차례와 답은 같다.",
+    "test": "tests/domains/test_attachments_new_direct_upload.py::test_every_kind_of_person_completes_the_same"
+  },
+  "foms/api/files/direct_upload.py:__all__": {
+    "why": "부르는 곳이 없어 뺐다. 새 주소는 NEW_VIEWS 로 잇는다.",
+    "test": "tests/domains/test_attachments_new_direct_upload.py::test_every_kind_of_person_gets_the_same_place"
   }
 }
