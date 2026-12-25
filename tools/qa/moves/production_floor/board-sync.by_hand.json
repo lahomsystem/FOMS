@@ -1,0 +1,122 @@
+{
+  "static/js/production/foms-production-parts-sync.js:orderIds": {
+    "why": "본 번호를 적어 두는 객체를 Set 으로 바꾸고, 카드 모으기는 allCards, 함께 지켜보는 주문은 watchedOrders 로 뺐다.",
+    "test": "tests/frontend/production_floor/sync.test.ts::카드가 빠진 주문도 함께 묻고 같은 주문은 한 번만 묻는다"
+  },
+  "static/js/production/foms-production-parts-sync.js:chunks": {
+    "why": "변수 이름만 뜻이 보이게 바꿨다.",
+    "test": "tests/frontend/production_floor/sync.test.ts::주문이 300개를 넘으면 나눠 받고 가장 이른 시각부터 이어 받는다"
+  },
+  "static/js/production/foms-production-parts-sync.js:fetchChunk": {
+    "why": "then 사슬과 두 겹의 오류 잡기를 await 와 try 하나로 바꿨다.",
+    "test": "tests/frontend/production_floor/sync.test.ts::%s이면 버리고 다음에 같은 때부터 다시 받는다"
+  },
+  "static/js/production/foms-production-parts-sync.js:sameMark": {
+    "why": "빈 값 처리를 ?? 로 바꾸고 변수 이름을 고쳤다.",
+    "test": "tests/frontend/production_floor/sync-marks.test.ts::바뀐 카드만 고치고 이미 같은 카드는 그대로 둔다"
+  },
+  "static/js/production/foms-production-parts-sync.js:setOther": {
+    "why": "표시에서 쓰는 칸만 인자에서 풀어 받고, 글을 append 로 붙인다.",
+    "test": "tests/frontend/production_floor/sync-marks.test.ts::카드에 적힌 그 파트의 글과 색만 바꾼다"
+  },
+  "static/js/production/foms-production-parts-sync.js:elsewhereLine": {
+    "why": "done 과 basic 을 따로 나눠 상태마다 글이 바로 보이게 했다.",
+    "test": "tests/frontend/production_floor/sync-marks.test.ts::%s 표시면 글을 서버가 그리는 것과 같게 적는다"
+  },
+  "static/js/production/foms-production-parts-sync.js:applyElsewhere": {
+    "why": "toArr 를 거치지 않고 찾은 카드를 바로 돌고, 조건을 두 줄로 나눴다.",
+    "test": "tests/frontend/production_floor/sync-marks.test.ts::다른 파트의 표시는 그 파트 칸에만 적는다"
+  },
+  "static/js/production/foms-production-parts-sync.js:applyMarks": {
+    "why": "카드 한 장 고치기를 applyToCard 로 빼고, 다른 부품은 links.ts 의 함수로 찾는다.",
+    "test": "tests/frontend/production_floor/sync-marks.test.ts::확인 창에 걸린 카드는 건너뛰고 다음에 같은 때부터 다시 받는다"
+  },
+  "static/js/production/foms-production-parts-sync.js:applyBlocks": {
+    "why": "주문을 Object.entries 로 돌고, 막힘 그리는 함수가 있는지는 타입이 보장해 묻지 않는다.",
+    "test": "tests/frontend/production_floor/sync-marks.test.ts::그 도면만 막힌 까닭을 주문의 까닭보다 먼저 적고, 풀리면 단추를 되돌린다"
+  },
+  "static/js/production/foms-production-parts-sync.js:applyFinish": {
+    "why": "주문을 Object.entries 로 돌고, 검수 부품을 links.ts 의 함수로 찾는다.",
+    "test": "tests/frontend/production_floor/sync-marks.test.ts::서버가 주면 넣고, 비우면 뺀다"
+  },
+  "static/js/production/foms-production-parts-sync.js:since": {
+    "why": "빈 값으로 두었다가 startSync 가 서버가 그린 시각을 넣는다.",
+    "test": "tests/frontend/production_floor/sync.test.ts::화면의 주문을 모두 묻고, 다음에는 서버가 준 시각부터 받는다"
+  },
+  "static/js/production/foms-production-parts-sync.js:canSync": {
+    "why": "화면이 문서에 붙어 있는지를 isConnected 로 본다.",
+    "test": "tests/frontend/production_floor/sync.test.ts::화면이 가려져 있거나 인터넷이 끊겨 있으면 쉰다"
+  },
+  "static/js/production/foms-production-parts-sync.js:tick": {
+    "why": "나눠 받은 답을 합치는 일은 fetchSynced, 카드에 적용하는 일은 receive 로 뺐다.",
+    "test": "tests/frontend/production_floor/sync.test.ts::받는 중에 또 부르면 한 번만 받는다"
+  },
+  "static/js/production/foms-production-parts-live.js:readStore": {
+    "why": "읽은 글을 바로 풀고 변수를 줄였다.",
+    "test": "tests/frontend/production_floor/live-fresh.test.ts::기억이 %s 이면 없는 것으로 본다"
+  },
+  "static/js/production/foms-production-parts-live.js:writeStore": {
+    "why": "빈 catch 에 그냥 넘어가도 되는 까닭을 적었다.",
+    "test": "tests/frontend/production_floor/live-fresh.test.ts::기억을 쓸 수 없는 기기에서도 화면은 다시 받는다"
+  },
+  "static/js/production/foms-production-parts-live.js:freshStore": {
+    "why": "지운 것이 있는지를 표시 변수 대신 남은 수로 가린다.",
+    "test": "tests/frontend/production_floor/live-fresh.test.ts::사흘이 지났거나 이상한 기억은 지운다"
+  },
+  "static/js/production/foms-production-parts-live.js:entryKey": {
+    "why": "더하기로 잇던 글을 템플릿 글자로 바꿨다.",
+    "test": "tests/frontend/production_floor/live-fresh.test.ts::기억해 둔 도면의 카드에 붙이고, 크게 보면 뗀다"
+  },
+  "static/js/production/foms-production-parts-live.js:remember": {
+    "why": "forEach 를 for…of 로 바꿨다.",
+    "test": "tests/frontend/production_floor/live-fresh.test.ts::도면 자리에 적힌 약속 글은 기억하지 않는다"
+  },
+  "static/js/production/foms-production-parts-live.js:cardsOf": {
+    "why": "카드 모으기를 sync-request.ts 의 allCards 와 함께 쓴다.",
+    "test": "tests/frontend/production_floor/live-fresh.test.ts::화면의 도면이 목록에서 빠졌으면 화면을 다시 받고 새 도면을 기억한다"
+  },
+  "static/js/production/foms-production-parts-live.js:paint": {
+    "why": "붙여도 되는 카드인지를 canBadge 로 빼고, 표시를 el 로 만든다.",
+    "test": "tests/frontend/production_floor/live-fresh.test.ts::다른 공장 카드와 크게 볼 수 없는 카드에는 붙이지 않는다"
+  },
+  "static/js/production/foms-production-parts-live.js:paintSoon": {
+    "why": "기다리는 시간 60밀리초에 이름을 붙였다.",
+    "test": "tests/frontend/production_floor/live-fresh.test.ts::카드를 다시 그려 사라지면 모아서 다시 붙인다"
+  },
+  "static/js/production/foms-production-parts-live.js:bindSocket": {
+    "why": "소켓 찾기는 findSocket, 듣기는 listen 으로 나누고, 듣기를 그만두는 함수를 돌려준다. 화면마다 새로 들으므로 이미 달았다는 표시는 없다.",
+    "test": "tests/frontend/production_floor/live.test.ts::소켓이 늦게 생기면 1초마다 찾아서 듣는다"
+  },
+  "static/js/production/foms-production-parts-live.js:joinFloor": {
+    "why": "listen 안의 join 이 되었고, 신호 듣기와 그만두기가 같은 함수에 있다.",
+    "test": "tests/frontend/production_floor/live.test.ts::방에 드는 것이 실패해도 신호는 듣는다"
+  },
+  "static/js/production/foms-production-parts-live.js:seen": {
+    "why": "객체를 Map 으로 바꾸고, 글로 바꾼 목록 대신 목록 그대로 적어 둔다.",
+    "test": "tests/frontend/production_floor/live-fresh.test.ts::카드가 목록보다 적기만 하면 그대로 두고, 그 뒤에 목록이 바뀌면 다시 받는다"
+  },
+  "static/js/production/foms-production-parts-live.js:handled": {
+    "why": "객체를 Map 으로 바꿨다.",
+    "test": "tests/frontend/production_floor/live-fresh.test.ts::같은 목록으로는 다시 받지 않고, 목록이 또 바뀌면 다시 받는다"
+  },
+  "static/js/production/foms-production-parts-live.js:onScreen": {
+    "why": "카드가 있는지와 함께 지켜보는 주문인지를, 신호를 받는 onSignal 안에서 바로 묻는다.",
+    "test": "tests/frontend/production_floor/live.test.ts::카드가 빠져 있어도 함께 지켜보는 주문이면 받는다"
+  },
+  "static/js/production/foms-production-parts-live.js:bound.liveSeen": {
+    "why": "지금 화면인지 가리던 표시를 없애고 주문을 Object.entries 로 돈다.",
+    "test": "tests/frontend/production_floor/live-fresh.test.ts::도면 목록이 없거나 이상하면 넘긴다"
+  },
+  "static/js/production/foms-production-parts-live.js:sigOf": {
+    "why": "배열 베끼기를 펼침 문법으로 바꿨다.",
+    "test": "tests/frontend/production_floor/live-fresh.test.ts::같은 목록으로는 다시 받지 않고, 목록이 또 바뀌면 다시 받는다"
+  },
+  "static/js/production/foms-production-parts-live.js:check": {
+    "why": "세 조건을 changed 하나로 묶고, 앞서 본 목록을 글에서 되돌리지 않고 바로 쓴다.",
+    "test": "tests/frontend/production_floor/live-fresh.test.ts::도면이 없던 주문에 도면이 생기면 다시 받는다"
+  },
+  "static/js/production/foms-production-parts-live.js:kick": {
+    "why": "화면을 떠났으면 다시 해 보지 않고 그만둔다.",
+    "test": "tests/frontend/production_floor/live.test.ts::소켓을 찾던 것과 다시 받으려던 것도 그만둔다"
+  }
+}

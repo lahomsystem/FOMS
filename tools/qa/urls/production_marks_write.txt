@@ -69,8 +69,8 @@
 @viewer POST /api/production/inspect-photos form {"order_id": "16", "drawing_key": "orders/16/drawing/1.png", "file": "@png"}
 @inspector /api/production/inspect-photos?order_id=16&drawing_key=orders/16/drawing/1.png
 @inspector DELETE /api/production/inspect-photos/999
-@viewer DELETE /api/production/inspect-photos/4
-@inspector DELETE /api/production/inspect-photos/4
+@viewer DELETE /api/production/inspect-photos/1
+@inspector DELETE /api/production/inspect-photos/1
 
 # 도면 수정 요청: 사진 · 보내기 · 이미 막힌 도면 · 까닭 없음 · 권한 없음
 @lead POST /api/orders/1/production/drawing-request/photo form {"file": "@png"}
