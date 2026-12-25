@@ -282,5 +282,121 @@
   "static/js/brain/ds/ds-agents.js:promptOpen": {
     "why": "지시문 보기 단추를 담던 이름이다. 귀 여는 일을 모은 listen 안으로 옮겼다.",
     "test": "tests/frontend/knowledge/agents-main-same.test.ts::지시문 창과 시험 칸의 단추가 옛것과 같게 그리고 같게 보낸다"
+  },
+  "static/js/brain/ds/ds-onto-kit.js:dom": {
+    "why": "전역 묶음에서 꺼내 쓰던 것과 따로 적던 아이콘 함수를 shell 에서 import 해서 쓴다. 그리는 모양은 같다.",
+    "test": "tests/frontend/knowledge/onto-same.test.ts::꼬리표 · 코드 글 · 표 · 칸 · 탭 · 길 표시 · 머리가 같다"
+  },
+  "static/js/brain/ds/ds-onto-kit.js:el": {
+    "why": "전역 묶음에서 꺼내 쓰던 것과 따로 적던 아이콘 함수를 shell 에서 import 해서 쓴다. 그리는 모양은 같다.",
+    "test": "tests/frontend/knowledge/onto-same.test.ts::꼬리표 · 코드 글 · 표 · 칸 · 탭 · 길 표시 · 머리가 같다"
+  },
+  "static/js/brain/ds/ds-onto-kit.js:icon": {
+    "why": "전역 묶음에서 꺼내 쓰던 것과 따로 적던 아이콘 함수를 shell 에서 import 해서 쓴다. 그리는 모양은 같다.",
+    "test": "tests/frontend/knowledge/onto-same.test.ts::꼬리표 · 코드 글 · 표 · 칸 · 탭 · 길 표시 · 머리가 같다"
+  },
+  "static/js/brain/ds/ds-onto-kit.js:ov": {
+    "why": "전역 묶음에서 꺼내 쓰던 계산 함수를 view.ts 에서 import 해서 부른다.",
+    "test": "tests/frontend/knowledge/onto-same.test.ts::왼쪽 목록 · 고른 줄 · 찾기가 같다"
+  },
+  "static/js/brain/ds/ds-onto-kit.js:cell": {
+    "why": "빈 class 자리에 null 대신 undefined 를 넘긴다. 둘 다 class 를 달지 않는다.",
+    "test": "tests/frontend/knowledge/onto-same.test.ts::꼬리표 · 코드 글 · 표 · 칸 · 탭 · 길 표시 · 머리가 같다"
+  },
+  "static/js/brain/ds/ds-onto-kit.js:fitter": {
+    "why": "타입에 맞춰 fitter?.unobserve 로 적었다. 이 줄은 fitter 가 있을 때만 돌아서 하는 일이 같다.",
+    "test": "tests/frontend/knowledge/onto.test.ts::표는 담긴 칸보다 넓을 때만 카드 모습이 된다"
+  },
+  "static/js/brain/ds/ds-onto-kit.js:markNav": {
+    "why": "함수를 짧게 하려고 고른 줄인지 보는 조건을 isPicked 로 뺐다.",
+    "test": "tests/frontend/knowledge/onto-same.test.ts::왼쪽 목록 · 고른 줄 · 찾기가 같다"
+  },
+  "static/js/brain/ds/ds-onto-kit.js:filterNav": {
+    "why": "전역 묶음의 matches 대신 import 한 matches 를 부르고, 타입 때문에 body 뒤에 느낌표를 붙였다.",
+    "test": "tests/frontend/knowledge/onto-same.test.ts::왼쪽 목록 · 고른 줄 · 찾기가 같다"
+  },
+  "static/js/brain/ds/ds-onto-kit.js:renderScore": {
+    "why": "함수를 짧게 하려고 점수 머리 · ERP 안내 · 남은 질문 목록을 따로 뺐다. 그리는 모양은 같다.",
+    "test": "tests/frontend/knowledge/onto-same.test.ts::점검 점수 칸이 같다"
+  },
+  "static/js/brain/ds/ds-onto-kit.js:renderSource": {
+    "why": "window.FOMS_DS_WORDS 를 보고 부르던 것을 shell/words.ts 의 details 를 import 해서 부른다.",
+    "test": "tests/frontend/knowledge/onto-same.test.ts::원본 위치 칸이 같다"
+  },
+  "static/js/brain/ds/ds-onto-map.js:dom": {
+    "why": "파일을 읽자마자 정하던 값을 startOntoMap 안에서 정하고, 도움 함수는 import 해서 쓴다.",
+    "test": "tests/frontend/knowledge/onto-map-same.test.ts::지도를 같게 그리고 같게 움직인다"
+  },
+  "static/js/brain/ds/ds-onto-map.js:page": {
+    "why": "파일을 읽자마자 정하던 값을 startOntoMap 안에서 정하고, 도움 함수는 import 해서 쓴다.",
+    "test": "tests/frontend/knowledge/onto-map-same.test.ts::지도를 같게 그리고 같게 움직인다"
+  },
+  "static/js/brain/ds/ds-onto-map.js:root": {
+    "why": "파일을 읽자마자 정하던 값을 startOntoMap 안에서 정하고, 도움 함수는 import 해서 쓴다.",
+    "test": "tests/frontend/knowledge/onto-map-same.test.ts::지도를 같게 그리고 같게 움직인다"
+  },
+  "static/js/brain/ds/ds-onto-map.js:pageUrl": {
+    "why": "파일을 읽자마자 정하던 값을 startOntoMap 안에서 정하고, 도움 함수는 import 해서 쓴다.",
+    "test": "tests/frontend/knowledge/onto-map-same.test.ts::지도를 같게 그리고 같게 움직인다"
+  },
+  "static/js/brain/ds/ds-onto-view.js:api": {
+    "why": "전역에 내놓던 묶음을 없애고 함수마다 export 한다.",
+    "test": "tests/frontend/knowledge/onto-same.test.ts::점검 점수 칸이 같다"
+  },
+  "static/js/brain/brain-map.js:ctx": {
+    "why": "전역에서 꺼내던 값과 파일에 두던 상태를 startTypeMap 이 받는 ctx 와 MapState 로 옮기고, 도움 함수는 import 해서 쓴다.",
+    "test": "tests/frontend/knowledge/onto-map-same.test.ts::지도를 같게 그리고 같게 움직인다"
+  },
+  "static/js/brain/brain-map.js:dom": {
+    "why": "전역에서 꺼내던 값과 파일에 두던 상태를 startTypeMap 이 받는 ctx 와 MapState 로 옮기고, 도움 함수는 import 해서 쓴다.",
+    "test": "tests/frontend/knowledge/onto-map-same.test.ts::지도를 같게 그리고 같게 움직인다"
+  },
+  "static/js/brain/brain-map.js:view": {
+    "why": "전역에서 꺼내던 값과 파일에 두던 상태를 startTypeMap 이 받는 ctx 와 MapState 로 옮기고, 도움 함수는 import 해서 쓴다.",
+    "test": "tests/frontend/knowledge/onto-map-same.test.ts::지도를 같게 그리고 같게 움직인다"
+  },
+  "static/js/brain/brain-map.js:root": {
+    "why": "전역에서 꺼내던 값과 파일에 두던 상태를 startTypeMap 이 받는 ctx 와 MapState 로 옮기고, 도움 함수는 import 해서 쓴다.",
+    "test": "tests/frontend/knowledge/onto-map-same.test.ts::지도를 같게 그리고 같게 움직인다"
+  },
+  "static/js/brain/brain-map.js:canvas": {
+    "why": "전역에서 꺼내던 값과 파일에 두던 상태를 startTypeMap 이 받는 ctx 와 MapState 로 옮기고, 도움 함수는 import 해서 쓴다.",
+    "test": "tests/frontend/knowledge/onto-map-same.test.ts::지도를 같게 그리고 같게 움직인다"
+  },
+  "static/js/brain/brain-map.js:status": {
+    "why": "전역에서 꺼내던 값과 파일에 두던 상태를 startTypeMap 이 받는 ctx 와 MapState 로 옮기고, 도움 함수는 import 해서 쓴다.",
+    "test": "tests/frontend/knowledge/onto-map-same.test.ts::지도를 같게 그리고 같게 움직인다"
+  },
+  "static/js/brain/brain-map.js:cy": {
+    "why": "전역에서 꺼내던 값과 파일에 두던 상태를 startTypeMap 이 받는 ctx 와 MapState 로 옮기고, 도움 함수는 import 해서 쓴다.",
+    "test": "tests/frontend/knowledge/onto-map-same.test.ts::지도를 같게 그리고 같게 움직인다"
+  },
+  "static/js/brain/brain-map.js:started": {
+    "why": "전역에서 꺼내던 값과 파일에 두던 상태를 startTypeMap 이 받는 ctx 와 MapState 로 옮기고, 도움 함수는 import 해서 쓴다.",
+    "test": "tests/frontend/knowledge/onto-map-same.test.ts::지도를 같게 그리고 같게 움직인다"
+  },
+  "static/js/brain/brain-map.js:loadLibraries": {
+    "why": "전역 값과 파일 상태 대신 ctx · st 를 인자로 받는다. draw 의 그림 만들기는 drawCanvas 로 뺐다. 화면 · 요청 · 그림에 시키는 일은 같다.",
+    "test": "tests/frontend/knowledge/onto-map-same.test.ts::지도를 같게 그리고 같게 움직인다"
+  },
+  "static/js/brain/brain-map.js:listRow": {
+    "why": "전역 값과 파일 상태 대신 ctx · st 를 인자로 받는다. draw 의 그림 만들기는 drawCanvas 로 뺐다. 화면 · 요청 · 그림에 시키는 일은 같다.",
+    "test": "tests/frontend/knowledge/onto-map-same.test.ts::지도를 같게 그리고 같게 움직인다"
+  },
+  "static/js/brain/brain-map.js:light": {
+    "why": "전역 값과 파일 상태 대신 ctx · st 를 인자로 받는다. draw 의 그림 만들기는 drawCanvas 로 뺐다. 화면 · 요청 · 그림에 시키는 일은 같다.",
+    "test": "tests/frontend/knowledge/onto-map-same.test.ts::지도를 같게 그리고 같게 움직인다"
+  },
+  "static/js/brain/brain-map.js:bindCanvas": {
+    "why": "전역 값과 파일 상태 대신 ctx · st 를 인자로 받는다. draw 의 그림 만들기는 drawCanvas 로 뺐다. 화면 · 요청 · 그림에 시키는 일은 같다.",
+    "test": "tests/frontend/knowledge/onto-map-same.test.ts::지도를 같게 그리고 같게 움직인다"
+  },
+  "static/js/brain/brain-map.js:bindList": {
+    "why": "전역 값과 파일 상태 대신 ctx · st 를 인자로 받는다. draw 의 그림 만들기는 drawCanvas 로 뺐다. 화면 · 요청 · 그림에 시키는 일은 같다.",
+    "test": "tests/frontend/knowledge/onto-map-same.test.ts::지도를 같게 그리고 같게 움직인다"
+  },
+  "static/js/brain/brain-map.js:draw": {
+    "why": "전역 값과 파일 상태 대신 ctx · st 를 인자로 받는다. draw 의 그림 만들기는 drawCanvas 로 뺐다. 화면 · 요청 · 그림에 시키는 일은 같다.",
+    "test": "tests/frontend/knowledge/onto-map-same.test.ts::지도를 같게 그리고 같게 움직인다"
   }
 }

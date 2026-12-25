@@ -7,7 +7,8 @@
     "knowledge-request-start": "request/start.ts",
     "knowledge-request": "request/main.ts",
     "knowledge-item": "item/main.ts",
-    "knowledge-agents": "agents/main.ts"
+    "knowledge-agents": "agents/main.ts",
+    "knowledge-map": "ontology/map.ts"
   },
   "styles": {
     "knowledge.css": "main.css",
