@@ -72,7 +72,7 @@ function values(card: Detail): HTMLElement {
   conf.appendChild(document.createTextNode(m.conf));
   kv(list, '신뢰도', conf);
   kv(list, '위험 등급', it.risk_grade ? tag(label(d, 'grades', it.risk_grade), GRADE_TONES[it.risk_grade] || '') : '—');
-  const row: Partial<Row> = state.rows[it.key] || {};  // 확인한 사람은 표 줄(checked_by — 점검 2차 w1-12)에서
+  const row: Partial<Row> = state.rows[it.key] || {};  // 확인한 사람은 표 줄(checked_by)에서
   kv(list, '마지막 확인', it.checked_at ? it.checked_at + (row.checked_by ? ' · ' + row.checked_by : '') : '없음');
   kv(list, '다음 확인일', it.stale_after || '—');
   return list;

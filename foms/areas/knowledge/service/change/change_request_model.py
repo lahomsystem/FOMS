@@ -42,7 +42,7 @@ from foms.services.cs_agent.brain_spend import BrainNotReady
 
 logger = logging.getLogger(__name__)
 
-#: 문장으로 고치기 돈 줄(물어보기 ``brain_chat_spend`` 와 따로 — 설계서 6절).
+#: 문장으로 고치기 돈 줄(물어보기 ``brain_chat_spend`` 와 따로).
 SPEND_KEY = "brain_change_spend"
 NO_CAP = "change_cap_missing"
 
@@ -71,7 +71,7 @@ TYPE_NOTES: dict[str, str] = {
     "build_rule": "제작 조건 — 제품 · 옵션을 만들 때의 조건. 걸 제품 라인 · 옵션을 links 에 applies_to 로 꼭 적는다",
 }
 
-#: 설정 갈래 — 1판은 AI 직원 수준 표만 고친다(상담 AI 관리 칸은 2판 — D248).
+#: 설정 갈래 — 첫 버전은 AI 직원 수준 표만 고친다(상담 AI 관리 칸은 다음 버전).
 AREA_LEVELS, AREA_CS = "ai_staff_levels", "cs_agent"
 AREAS: tuple[str, ...] = (AREA_LEVELS, AREA_CS)
 LINK_OPS_AI: tuple[str, ...] = ("add", "remove")
@@ -108,7 +108,7 @@ SYSTEM = """너는 FOMS 회사 지식을 고치는 '문장으로 고치기' 분�
 
 
 class ChangeOutputError(ValueError):
-    """AI 답이 3절 꼴 밖이다(칸 이름만 — 글은 싣지 않는다)."""
+    """AI 답이 정한 꼴 밖이다(칸 이름만 — 글은 싣지 않는다)."""
 
 
 @dataclass(frozen=True)
@@ -220,7 +220,7 @@ def _obj(props: dict[str, Any]) -> dict[str, Any]:
 
 
 def output_schema(item_keys: list[str], setting_names: list[str]) -> dict[str, Any]:
-    """구조화 출력 꼴(3절) — 고칠 · 은퇴 · 연결 시작 키는 재료 키 안에서, 설정 이름은 설정 칸 안에서."""
+    """구조화 출력 꼴 — 고칠 · 은퇴 · 연결 시작 키는 재료 키 안에서, 설정 이름은 설정 칸 안에서."""
     text = {"type": "string"}
     lines = {"type": "array", "items": text}
     keys = _enum(item_keys)
@@ -304,7 +304,7 @@ def _text(value: Any) -> str:
 
 
 def read_bundle(text: str) -> dict[str, Any]:
-    """AI 답 글 → 3절 꼴 묶음(꼴만 본다 — 키 · 층 · 값 확인은 :mod:`.change_request_check`). 틀리면 :class:`ChangeOutputError`."""
+    """AI 답 글 → 정한 꼴 묶음(꼴만 본다 — 키 · 층 · 값 확인은 :mod:`.change_request_check`). 틀리면 :class:`ChangeOutputError`."""
     try:
         data = json.loads(text)
     except ValueError:

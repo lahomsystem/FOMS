@@ -37,13 +37,13 @@ from foms.services.datetime_kst import now_utc_naive
 #: 제안한 이 — 주간 사진 학습(:data:`foms.services.cs_agent.photo_learning.AGENT`)과 같은 이름(시험이 맞춘다).
 AGENT = "cs_photo"
 
-#: 제안 액션 이름 — 주 상한 · 4주 닫힘에서 빠진다(:data:`.constants.UNCAPPED_AI_ACTIONS` · D175 '사진 카드만 다 보이기').
+#: 제안 액션 이름 — 주 상한 · 4주 닫힘에서 빠진다(:data:`.constants.UNCAPPED_AI_ACTIONS` — '사진 카드만 다 보이기').
 ACTION = "photo_relearn"
 APPROVED_BY = "D174 사진 다시 학습"  # 지식 문서 승인 칸(실제 승인은 카드 승인)
 TAG, SOURCE, REF_PREFIX, ABOUT_PREFIX = "photo-relearn", "photo_relearn", "photo_relearn:", "about:"
 DIFFERS_LINE = "승인된 규칙과 다름"
 
-#: 관리자가 질문 창에서 직접 고른 카드(D178) — 제안 까닭 맨 앞 표시. AI 관문(부딪침 · 근거 · 평가)은 넘기고 글 관문의 가림 · 한자는
+#: 관리자가 질문 창에서 직접 고른 카드 — 제안 까닭 맨 앞 표시. AI 관문(부딪침 · 근거 · 평가)은 넘기고 글 관문의 가림 · 한자는
 #: 그대로 막는다(제안한 이 이름은 그대로 ``agent:cs_photo`` — 화면은 AI 제안으로 보이고 까닭에 고른 사람이 보인다).
 OWNER_PICKED_LINE = "사장님이 고름(자동 판정 넘김)"
 OWNER_PICKED_BLOCKING = ("mask", "hanja")
@@ -152,7 +152,7 @@ def _doc_values(card: Card, today: str) -> dict[str, Any]:
 
 def _propose(session: Any, card: Card, *, known: str, now: datetime.datetime, owner_picked: bool = False) -> Optional[str]:
     """제안 하나를 넣는다(flush 만). 부딪침 카드의 다루는 항목이 없으면 그 까닭 코드, 넣었으면 ``None``. ``owner_picked`` 면
-    에이전트 관문을 돌리지 않는 같은 이름의 제안한 이(D178)."""
+    에이전트 관문을 돌리지 않는 같은 이름의 제안한 이."""
     proposer = Proposer.agent_named(AGENT)
     proposer = Proposer(proposer.name, agent=False) if owner_picked else proposer
     common = dict(reason=reason_of(card, owner_picked=owner_picked), proposer=proposer, now=now, known=known,
@@ -247,7 +247,7 @@ def file_cards(session: Any, cards: Sequence[Any], *, apply: bool, now: Optional
     Args:
         only_keys: 이 카드 키만(스테이징 시험 — 비우면 모두).
         limit: 앞에서부터 이 수만(미리 보기 — 부딪침 판정자 돈을 아낀다).
-        owner_picked: 관리자가 질문 창에서 고른 보통 카드 키(D178) — 에이전트 관문 대신 가림 · 한자만 본다.
+        owner_picked: 관리자가 질문 창에서 고른 보통 카드 키 — 에이전트 관문 대신 가림 · 한자만 본다.
 
     Returns:
         ``{"applied", "cards", "filed", "skipped", "blocked", "results": [{"index", "key", "result", "codes"}]}`` —

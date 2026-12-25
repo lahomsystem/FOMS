@@ -28,6 +28,8 @@ LOGINS = {
 ENV = {**knowledge_fakes.KEYS, **knowledge_fakes.NO_RELAY}
 SWITCHES = ("ACTIONS", "BRAIN_CHANGE_REQUEST", "CELL_PC", "CELL_TABLET", "CELL_MOBILE")
 SWITCHED_ON = ("cs_manager", "drawing_manager", "staff", "guest")
+#: 이 환경 변수를 주면 새 화면만 켜고 나머지 접목판 스위치는 모두 끈다.
+ONLY_SCREENS = "KNOWLEDGE_ONLY_SCREENS"
 #: 주문까지 읽는 답은 관리자 · 상담팀장 · 직원만 켠다. 도면팀장은 끈 채로 둔다.
 ORDER_READERS = ("cs_manager", "staff", "guest")
 PARTNER_NAME = "시험협력사"
@@ -85,6 +87,8 @@ def seed(ctx: Any) -> None:
                "questions": knowledge_changes.questions(seeder, ctx.users),
                "requests": knowledge_changes.requests(seeder, ctx.users),
                "vectors": knowledge_items.vectors(ctx.db_session, now)}
+    if os.environ.get(ONLY_SCREENS):
+        os.environ.update({f"FOMS_GRAFT_{name}_ENABLED": "0" for name in (*SWITCHES, "ERP_READ")})
     print("KNOWLEDGE " + json.dumps(numbers, ensure_ascii=False), flush=True)
 
 

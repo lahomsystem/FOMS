@@ -16,7 +16,7 @@ DAY_SOURCE_TYPES: tuple[str, ...] = ("fact", "policy", "situation", "build_rule"
 #: 낮 이음이 쉬는 한국 시각(0시 이상 7시 앞) — ``handoff_learning.WINDOW_HOURS`` 와 같아야 한다(시험이 묶음).
 NIGHT_HOURS = (0, 7)
 
-#: 낮 승인 잇기가 운영에 켜진 날(한국, PR #1135) — 켠 뒤 기간의 첫날.
+#: 낮 승인 잇기가 운영에 켜진 날(한국) — 켠 뒤 기간의 첫날.
 DAY_LINK_START = datetime.date(2026, 12, 12)
 
 #: 켜기 전 기간(한국 날짜, 양끝 포함) — 밤 잇기가 들어온 날(11-27)부터 켜기 바로 전날까지.

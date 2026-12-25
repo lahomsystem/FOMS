@@ -39,7 +39,7 @@ DEFAULT_LIMIT, NEIGHBOUR_LIMIT = 12, 6
 #: 에이전트 도구로 내놓는 이름(읽기만 — 쓰기 액션은 아직 하나도 도구로 내놓지 않는다).
 AGENT_TOOLS: tuple[str, ...] = ("brain_search_objects", "brain_get_object", "brain_neighbours")
 
-#: 챗봇 화면이 권하는 이름 있는 액션(사람이 누름 — :mod:`.actions` 정본, 서비스는 제안만 만든다).
+#: 챗봇 화면이 권하는 이름 있는 액션(사람이 누름 — :mod:`.actions` 가 원본, 서비스는 제안만 만든다).
 CHAT_OFFERED_ACTIONS: tuple[str, ...] = ("propose_edit",)
 
 
@@ -91,7 +91,7 @@ def score_values(name: str, text: str, question: str, words: list[str], label: O
 
 
 def _label_rows(session: Any, viewer: Viewer, today: datetime.date) -> list[tuple[str, str, Any]]:
-    """볼 수 있는 · 반영 · 유효 기간 안 이름표 유형 줄 — (키, 이름, 실음 칸)."""
+    """볼 수 있는 · 반영 · 유효 기간 안 이름표 유형 줄 — (키, 이름, payload 칸)."""
     rows = session.execute(select(BrainObject.item_key, BrainObject.name, BrainObject.payload).where(
         *effective_clauses(viewer, today), BrainObject.item_type.in_(LABEL_TYPES)).limit(5000)).all()
     return [tuple(r) for r in rows]
@@ -166,7 +166,7 @@ def search_objects(session: Any, viewer: Viewer, query: str, *, today: datetime.
 
 
 def get_object(session: Any, viewer: Viewer, key: str, *, today: datetime.date) -> Optional[dict[str, Any]]:
-    """키 하나 — 볼 수 없거나 없으면 ``None``. 이름표 · 바깥 정본 지금 값(볼 수 있는 사람만) · 끝났나."""
+    """키 하나 — 볼 수 없거나 없으면 ``None``. 이름표 · 바깥 원본의 지금 값(볼 수 있는 사람만) · 끝났나."""
     item = current_item(session, viewer, key, today)
     if item is None:
         return None

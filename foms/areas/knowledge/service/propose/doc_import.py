@@ -61,7 +61,7 @@ class Desired:
 
 @dataclass
 class ImportPlan:
-    """옮기기 계획 — 만들기 · 고치기(바뀐 칸) · 지우기 · 같음 · 손대지 않는 줄 · 표가 정본이라 따라가지 않은 키."""
+    """옮기기 계획 — 만들기 · 고치기(바뀐 칸) · 지우기 · 같음 · 손대지 않는 줄 · 표가 원본이라 따라가지 않은 키."""
 
     creates: list[Desired] = field(default_factory=list)
     updates: list[tuple[Desired, BrainObject, dict[str, Any]]] = field(default_factory=list)
@@ -81,7 +81,7 @@ class ImportPlan:
 
 
 def load_documents(session: Any) -> tuple[dict[str, tuple[int, dict[str, Any]]], dict[str, str]]:
-    """브랜드마다 저장된 지식 문서 — (브랜드 → (버전, 정본 문서), 브랜드 → 읽지 못한 까닭). 넣은 적 없으면 빠진다."""
+    """브랜드마다 저장된 지식 문서 — (브랜드 → (버전, 원본 문서), 브랜드 → 읽지 못한 까닭). 넣은 적 없으면 빠진다."""
     docs: dict[str, tuple[int, dict[str, Any]]] = {}
     problems: dict[str, str] = {}
     for brand in sorted(KNOWN_BRANDS):
@@ -104,7 +104,7 @@ def _desired_one(doc_id: str, per: Mapping[str, tuple[int, dict[str, Any]]], bra
 
 
 def desired_items(docs: Mapping[str, Mapping[str, Any]]) -> dict[str, Desired]:
-    """브랜드 → 정본 문서 에서 옮길 항목(키 → 항목). 두 브랜드 이상 문서가 모두 같은 항목을 가지면 공통 하나."""
+    """브랜드 → 원본 문서 에서 옮길 항목(키 → 항목). 두 브랜드 이상 문서가 모두 같은 항목을 가지면 공통 하나."""
     by_id: dict[str, dict[str, tuple[int, dict[str, Any]]]] = defaultdict(dict)
     for brand in sorted(docs):
         for position, item in enumerate(docs[brand]["items"]):
@@ -121,7 +121,7 @@ def desired_items(docs: Mapping[str, Mapping[str, Any]]) -> dict[str, Desired]:
 
 
 def import_owned(row: BrainObject) -> bool:
-    """옮기기만 쓴 지금 판인가 — 옮기기가 만들고(사람 승인자 없음) 근거 종류가 ``import``. 아니면 표가 정본이라 따라가지 않는다."""
+    """옮기기만 쓴 지금 판인가 — 옮기기가 만들고(사람 승인자 없음) 근거 종류가 ``import``. 아니면 표가 원본이라 따라가지 않는다."""
     return (row.created_by == IMPORT_PROPOSER.name and row.human_approver_id is None
             and row.evidence_kind == EVIDENCE_IMPORT)
 
@@ -136,7 +136,7 @@ def _linked(session: Any, keys: list[str]) -> set[str]:
 
 
 def _sync_after(row: BrainObject, wanted: Desired) -> dict[str, Any]:
-    """문서를 따라 맞출 칸(바뀐 칸만) — brain 만의 실음 칸은 그대로 둔다. 정해 둔 항목은 보기 범위도(점검 지금 5)."""
+    """문서를 따라 맞출 칸(바뀐 칸만) — brain 만의 payload 칸은 그대로 둔다. 정해 둔 항목은 보기 범위도."""
     values = values_of(row)
     want = dict(wanted.values)
     if isinstance(want.get("payload"), dict) and isinstance(values.get("payload"), dict):  # brain 만의 칸은 그대로
@@ -157,7 +157,7 @@ def _plan_update(plan: ImportPlan, row: BrainObject, wanted: Desired) -> None:
         plan.updates.append((wanted, row, after))
     elif "visibility" not in after and doc_item_of(values_of(row), row.item_type) == doc_item_of(
             wanted.values, wanted.item_type):
-        plan.unchanged += 1  # 문서 칸은 같고 차례 · 확신 같은 brain 칸만 다르다 — 표가 정본
+        plan.unchanged += 1  # 문서 칸은 같고 차례 · 확신 같은 brain 칸만 다르다 — 표가 원본
     else:
         plan.protected.append(row.item_key)
 
@@ -250,12 +250,12 @@ def run_import(session: Any, versions: Mapping[str, tuple[int, Mapping[str, Any]
     """옮기기 — 모의 실행이면 계획만, ``apply`` 면 제안 → 반영을 하나씩(커밋은 호출자).
 
     Args:
-        versions: 브랜드 → (지식 문서 버전, 정본 문서) — :func:`load_documents` 의 앞 값.
+        versions: 브랜드 → (지식 문서 버전, 원본 문서) — :func:`load_documents` 의 앞 값.
         actor: 반영하는 사람(켜진 ADMIN — 가격 · 정책 · 관리자 결정이 들어 있다).
     """
     docs = {brand: doc for brand, (_version, doc) in versions.items()}
     desired = desired_items(docs)
-    if shadow_equal(session, docs):  # 표가 정본이고 문서가 그 사본 그대로 — 옮길 것이 없다
+    if shadow_equal(session, docs):  # 표가 원본이고 문서가 그 사본 그대로 — 옮길 것이 없다
         plan = ImportPlan(unchanged=len(desired), shadow_equal=True)
     else:
         plan = plan_import(session, desired)

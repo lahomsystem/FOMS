@@ -41,7 +41,7 @@ def refuse_auto_ends(types: tuple[str, str], visibilities: Iterable[Optional[str
 
 
 def check_adding(session: Any, change: BrainChange, source: BrainObject, to_type: str, day: datetime.date) -> None:
-    """더하기만 — 바깥 정본 자리가 지금도 있나 · 연결 개수 최대(7.7 · D105) · 링크 제약(7.8)."""
+    """더하기만 — 바깥 원본 자리가 지금도 있나 · 연결 개수 최대 · 링크 제약."""
     require_refs(session, [change.link_to])
     # 같은 연결의 새 판(연결 다시 보기 '그대로 두기')은 자기 자신을 세지 않는다 — '최대 1' 종류가 막히지 않게
     if current_link(session, change.link_kind, change.link_from, change.link_to) is None:

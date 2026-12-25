@@ -123,7 +123,7 @@ def analyze(session: Any, row: BrainChangeRequest, user: Any, *, client: Any = N
     cfg = _ready_cfg(session)
     base = {"answers": list((row.bundle or {}).get("answers") or [])}
     search = _search_text(row)
-    vector = query_vector(session, search, cfg=cfg, now=when)  # 의미 찾기(D114) — 가린 글만 · 꺼짐 · 실패면 None
+    vector = query_vector(session, search, cfg=cfg, now=when)  # 의미 찾기 — 가린 글만 · 꺼짐 · 실패면 None
     material = gather(session, viewer, search, today=today, vector=vector)
     params = build(cfg, masked=row.masked_text, answers=base["answers"], material=material, today=today)
     request_id = row.id

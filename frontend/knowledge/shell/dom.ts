@@ -101,7 +101,7 @@ async function requestJson<T, Refused>(url: string, init: RequestInit): Promise<
   }
 }
 
-/** GET JSON. */
+/** GET 으로 JSON 을 받는다. */
 export function getJson<T, Refused = Record<string, unknown>>(url: string): Promise<Reply<T, Refused>> {
   return requestJson(url, { headers: { Accept: 'application/json' } });
 }

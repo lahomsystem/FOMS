@@ -213,7 +213,7 @@ def _apply_edits(session: Any, change: BrainChange, edits: Mapping[str, Any]) ->
 
 
 def _edit_payload(fields: dict[str, Any], current: Mapping[str, Any], sub: str, value: Any) -> None:
-    """고쳐 넣기 — 실음 칸 속성 하나(``payload.<칸>``)의 '후' 값을 고친다(처음 실음 칸 전체는 ``proposed``). 빈 값은 칸 빼기."""
+    """고쳐 넣기 — payload 칸 속성 하나(``payload.<칸>``)의 '후' 값을 고친다(처음 payload 칸 전체는 ``proposed``). 빈 값은 칸 빼기."""
     base = current.get("payload") if isinstance(current.get("payload"), dict) else {}
     entry = fields.get("payload") or {"before": copy.deepcopy(base) or None, "after": copy.deepcopy(base)}
     entry.setdefault("proposed", copy.deepcopy(entry.get("after")))
@@ -288,7 +288,7 @@ def apply_decision(session: Any, change_id: Any, *, actor: Any, base_version: An
 def reject_decision(session: Any, change_id: Any, *, actor: Any, code: str, view_ms: Any = None,
                     now: Optional[datetime.datetime] = None, note: Any = None, pick: Optional[str] = None,
                     via_pick: bool = False, group: Optional[str] = None) -> BrainChange:
-    """거절(까닭 칩 + 한 줄) — 권한 · 보기 범위를 다시 본다. 기준 판은 보지 않는다(거절은 정본을 쓰지 않는다).
+    """거절(까닭 칩 + 한 줄) — 권한 · 보기 범위를 다시 본다. 기준 버전은 보지 않는다(거절은 원본을 쓰지 않는다).
 
     ``note`` 는 사람이 적은 까닭 한 줄(비워도 받는다 — 옛 화면, :func:`.reject_notes.clean_line`). 있으면 ``gates.decision`` 에
     남기고 감사 줄에 ``noted`` 1(글은 감사 줄에 두지 않는다)."""
@@ -386,7 +386,7 @@ def reopen_decision(session: Any, change_id: Any, *, actor: Any, undo_edit: Opti
 def bulk_apply(session: Any, change_ids: Iterable[Any], *, actor: Any,
                now: Optional[datetime.datetime] = None, view_ms: Any = None) -> dict[str, Any]:
     """한꺼번에 승인 — 등급 A, 또는 관리자의 ① 이름표만 · ④ 사본 링크만 · ⑤ 계산기 제품 · 옵션 · 상담팀장의 ① 제안(등급
-    상관없음 — 설계서 7.9 · D151 · D167 · 온톨로지 4.1 D192).
+    상관없음).
 
     하나라도 받을 수 없는 제안이 섞이면 아무것도 쓰지 않는다(합치기 카드 · ⑥ 규칙 잇기 · 다시 보기 카드는 늘 한 장씩). ① · ④ 는 확인할 핵심 값이 글 · 금액이 아니라서 등급 B 확인 글을 서버가 채운다(표에서
     보인 값 그대로). 하나씩 저장점에서 넣고 막힌 것은 코드로 알린다. ``view_ms`` 는 표가 보인 시간 — 줄마다 감사 줄에 줄 수로 나눈

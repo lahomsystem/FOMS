@@ -115,7 +115,7 @@ def read_output(text: str) -> dict[str, Any]:
 
 
 def default_ask(layer: Optional[str]) -> str:
-    """층 → 물을 곳(D101 층 승인자 — 공통 바탕 · 모름은 관리자)."""
+    """층 → 물을 곳(층 승인자 — 공통 바탕 · 모름은 관리자)."""
     return LAYER_APPROVER_TEAMS.get(layer or "", ASK_OWNER) if layer != LAYER_COMMON else ASK_OWNER
 
 
@@ -132,7 +132,7 @@ def ask_text(ask_team: Optional[str]) -> str:
 
 
 def unknown_text(ask_team: Optional[str]) -> str:
-    """'모름 + 누구에게' 글(10.2 의 4 꼴)."""
+    """'모름 + 누구에게' 글."""
     if ask_team == ASK_ERP:
         return ERP_ANSWER
     return "이 내용은 회사 지식에 아직 없습니다. " + ask_text(ask_team)

@@ -26,7 +26,7 @@ from foms.areas.knowledge.service.links.merge_plan import (
 from foms.areas.knowledge.service.propose.proposals import after_values
 from foms.persistence.brain.models import BrainObject
 
-#: 합치기 카드의 '승인의 뜻' 한 줄(3절).
+#: 합치기 카드의 '승인의 뜻' 한 줄.
 MEANING = "승인하면 아래 지식은 사용을 중지하고, 그 지식의 연결과 다른 이름은 남길 지식으로 옮깁니다. 나중에 되돌릴 수 있습니다."
 _EMPTY: dict[str, Any] = {"retire": [], "moves": [], "drops": [], "stays": [], "overflow": 0}
 _HIDDEN_REFS: tuple[str, ...] = ("photo:", MERGE_REF)

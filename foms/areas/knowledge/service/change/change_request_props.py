@@ -130,7 +130,7 @@ def read_props(item_type: Optional[str], payload: Any, wanted: Any, *, create: b
 
 
 def merged(payload: Any, changed: Mapping[str, Any]) -> dict[str, Any]:
-    """지금 실음 칸에 바뀐 칸만 얹는다(다른 칸은 그대로)."""
+    """지금 payload 칸에 바뀐 칸만 얹는다(다른 칸은 그대로)."""
     return {**(dict(payload) if isinstance(payload, Mapping) else {}), **changed}
 
 

@@ -54,7 +54,7 @@ def brain_table() -> tuple[Any, int]:
 
 
 def brain_table_export() -> Any:
-    """지식 표 내려받기(판 ⑦ [내보내기] · D233) — 지금 거른 표 그대로, ADMIN 만(그 밖 화면을 여는 사람은 403, 못 여는 사람은
+    """지식 표 내려받기([내보내기]) — 지금 거른 표 그대로, ADMIN 만(그 밖 화면을 여는 사람은 403, 못 여는 사람은
     404 · 401). 볼 수 없는 유형 · 층은 질의 단계에서 빠진다. :data:`MAX_EXPORT_ROWS` 줄을 넘으면 400(거르기로 줄인다).
     감사 한 줄(``BRAIN_TABLE_EXPORT_CSV`` — 물음 · 줄 수)을 커밋한 뒤 파일을 준다."""
     viewer, denied = viewer_or_denied()
@@ -92,7 +92,7 @@ def brain_table_export() -> Any:
 
 
 def _erp_on() -> bool:
-    """접목판 ERP 읽기 스위치가 이 사람에게 켜졌나(env 만 — DB 를 읽지 않는다)."""
+    """ERP 읽기 스위치가 이 사람에게 켜졌나(env 만 — DB 를 읽지 않는다)."""
     return graft_enabled("erp_read", getattr(g, "current_user", None))
 
 

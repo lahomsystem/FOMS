@@ -10,7 +10,7 @@ from foms.core.settings import locked_setting, saved_setting, write_setting
 __all__ = ["KEY", "WRONG_MAX", "off_kinds", "since_of", "turn_off", "turn_on"]
 KEY = "brain_auto_lane"
 
-#: 같은 종류에서 사람이 '아니요' 한 수가 이 수를 넘으면 그 종류의 저절로 넣기를 끈다(D362).
+#: 같은 종류에서 사람이 '아니요' 한 수가 이 수를 넘으면 그 종류의 저절로 넣기를 끈다.
 WRONG_MAX = 2
 _STAMP = "%Y-%m-%dT%H:%M:%S"
 

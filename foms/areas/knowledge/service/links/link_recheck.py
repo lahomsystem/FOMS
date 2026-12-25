@@ -85,8 +85,8 @@ def _changed_after(versions: Sequence[Any], since: datetime.datetime, now_row: A
 def _in_life_rows(versions: dict[str, list[Any]], link: Any, start: Any, end: Any) -> bool:
     """연결 수명 다시 보기 줄에 들 연결인가(은퇴 · 이은 뒤 양 끝 이름 · 글 바뀜).
 
-    TODO(link_life.recheck_rows): 다른 일꾼이 만드는 ``foms.services.brain.link_life.recheck_rows`` 가 들어오면 그 함수의 줄로
-    바꾼다(합칠 때). 지금은 같은 규칙을 넓게 — 끝 쪽 글 바뀜도 뺀다(Q2 로 띄우지 않는 종류라도 두 번 묻지 않는 쪽)."""
+    TODO(link_life.recheck_rows): 나중에 :func:`.link_life.recheck_rows` 가 주는 줄로
+    바꾼다. 지금은 같은 규칙을 넓게 — 끝 쪽 글 바뀜도 뺀다(카드로 띄우지 않는 종류라도 두 번 묻지 않는 쪽)."""
     if start.status != STATUS_ACTIVE or end.status != STATUS_ACTIVE:
         return True
     return any(_changed_after(versions.get(row.item_key, []), link.recorded_at, row) for row in (start, end))
@@ -225,7 +225,7 @@ def run_recheck(session: Any, *, now: datetime.datetime, measure: Iterable[int],
 
 
 def withdraw(session: Any, *, now: datetime.datetime, apply: bool = False) -> dict[str, Any]:
-    """열린 다시 보기 카드를 모두 '기간 끝남 · withdraw' 로 닫는다(되돌리기 — 8절). 수만."""
+    """열린 다시 보기 카드를 모두 '기간 끝남 · withdraw' 로 닫는다(되돌리기). 수만."""
     ids = list(session.execute(select(BrainChange.id).where(
         BrainChange.action == RECHECK_ACTION, BrainChange.status == CHANGE_OPEN)).scalars())
     if apply and ids:

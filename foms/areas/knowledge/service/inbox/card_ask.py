@@ -40,7 +40,7 @@ REASONS: dict[str, tuple[str, ...]] = {
     "recheck": ("지금은 이어 둘 필요가 없습니다", "처음부터 잘못 이은 것입니다", "바뀐 내용과 맞지 않습니다"),
 }
 
-#: 금액을 넣어 물을 실음 칸(``coupon_value`` 처럼 원이 아닐 수 있는 칸 · 표(``prices`` · ``values``)는 뺀다).
+#: 금액을 넣어 물을 payload 칸(``coupon_value`` 처럼 원이 아닐 수 있는 칸 · 표(``prices`` · ``values``)는 뺀다).
 _MONEY_KEYS = ("price", "amount", "price_30cm", "price_1cm", "price_1m")
 
 #: 항목 화면이 없는 바깥 자리 머리(:func:`.inbox_bins.ref_label` 이 읽는 이름표와 같은 갈래).
@@ -49,7 +49,7 @@ _NUMBER = re.compile(r"-?\d+(?:\.\d+)?")
 
 
 def _money(value: Any) -> Optional[str]:
-    """실음 칸 값 → '45,000원'(숫자가 아니면 ``None``)."""
+    """payload 칸 값 → '45,000원'(숫자가 아니면 ``None``)."""
     if isinstance(value, bool):
         return None
     if isinstance(value, str) and _NUMBER.fullmatch(value.strip().replace(",", "")):
@@ -61,7 +61,7 @@ def _money(value: Any) -> Optional[str]:
 
 
 def _amount(change: Any) -> Optional[str]:
-    """제안이 새로 정하는 금액 한 줄 — 새 지식 · 고침의 실음 칸 ``after`` 에서(없으면 ``None`` — 금액 없는 물음)."""
+    """제안이 새로 정하는 금액 한 줄 — 새 지식 · 고침의 payload 칸 ``after`` 에서(없으면 ``None`` — 금액 없는 물음)."""
     if change.op not in (OP_CREATE, OP_UPDATE):
         return None
     entry = (change.fields or {}).get("payload")

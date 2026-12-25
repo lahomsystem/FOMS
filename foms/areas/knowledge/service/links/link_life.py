@@ -34,14 +34,14 @@ FROM_RETIRED, TO_RETIRED, FROM_TEXT, TO_TEXT = "from_retired", "to_retired", "fr
 RETIRED_REASONS: frozenset[str] = frozenset({FROM_RETIRED, TO_RETIRED})
 TEXT_REASONS: frozenset[str] = frozenset({FROM_TEXT, TO_TEXT})
 
-#: 돈 · 조합 종류(3.7 줄 차례 ②) — 값 출처 · 사본 자리 · 수량 표 · 꼭 같이 · 같이 못 함 · 대체.
+#: 돈 · 조합 종류 — 값 출처 · 사본 자리 · 수량 표 · 꼭 같이 · 같이 못 함 · 대체.
 MONEY_KINDS: frozenset[str] = frozenset({"value_from", "copy_in", "quantity_from", "requires", "excludes", "supersedes"})
 
 #: AI 가 바로 넣은 연결을 만든 제안의 닫은 액션 — :data:`.apply.AUTO_ACTION` · :data:`.learned.SEEN`(그 모듈을 부르면 돌려 부르기가
 #: 된다 — 시험이 맞춘다).
 AUTO_DECIDED: frozenset[str] = frozenset({"auto_learn", "auto_learn_seen"})
 
-#: 읽기만 하는 브랜드(D317 '하우드는 멈추고 라홈만' — 합치기 카드와 같은 규칙).
+#: 읽기만 하는 브랜드('하우드는 멈추고 라홈만' — 합치기 카드와 같은 규칙).
 HAUD_BRAND = "HAUD"
 SNIPPET = 120
 _KST = datetime.timedelta(hours=9)
@@ -65,7 +65,7 @@ def _ended(row: Any, today: datetime.date) -> bool:
 
 
 def _changed(then: Any, now: Any) -> bool:
-    """이름 · 글(띄어쓰기 뺀 꼴)이 다른가 — 확인 날 · 확신 · 범위 · 다른 이름 · 실음 칸만 바뀐 판은 아니다."""
+    """이름 · 글(띄어쓰기 뺀 꼴)이 다른가 — 확인 날 · 확신 · 범위 · 다른 이름 · payload 칸만 바뀐 판은 아니다."""
     return norm(then.name) != norm(now.name) or norm(then.text) != norm(now.text)
 
 
@@ -123,14 +123,14 @@ def label_owners(session: Any, today: datetime.date) -> dict[str, set[str]]:
 
 
 def _still_named(source: Any, target: Any, owners: dict[str, set[str]]) -> bool:
-    """시작 글에 끝 이름이 글자 그대로 있고 그 이름이 끝 하나만 가리키나(AI 가 바로 넣을 때의 근거 — 7.2 조건 1 · 2)."""
+    """시작 글에 끝 이름이 글자 그대로 있고 그 이름이 끝 하나만 가리키나(AI 가 바로 넣을 때의 근거)."""
     plain = norm(source.text)
     return target is not None and any(owners.get(label) == {target.item_key} and label in plain
                                       for label in mention_labels(target))
 
 
 def _reasons(link: Any, src: Any, dst: Optional[Any], history: dict[str, list[Any]], today: datetime.date) -> list[str]:
-    """그 연결을 다시 볼 까닭(3.6 — 차례: 시작 은퇴 · 끝 은퇴 · 시작 글 · 끝 글)."""
+    """그 연결을 다시 볼 까닭(차례: 시작 은퇴 · 끝 은퇴 · 시작 글 · 끝 글)."""
     out = [FROM_RETIRED] if _ended(src, today) else []
     if dst is not None and _ended(dst, today):
         out.append(TO_RETIRED)
@@ -165,7 +165,7 @@ def _row(link: Any, src: Any, dst: Optional[Any], reasons: list[str], history: d
 
 
 def _countable(viewer: Viewer, src: Any, dst: Optional[Any]) -> bool:
-    """양 끝을 볼 수 있고(바깥 자리 끝은 늘) 하우드 지식이 한쪽 끝이 아닌 연결만(6절 6)."""
+    """양 끝을 볼 수 있고(바깥 자리 끝은 늘) 하우드 지식이 한쪽 끝이 아닌 연결만."""
     ends = [row for row in (src, dst) if row is not None]
     return all(can_see(viewer, row.visibility) and row.brand != HAUD_BRAND for row in ends)
 
@@ -191,7 +191,7 @@ def recheck_rows(session: Any, viewer: Viewer, *, today: datetime.date,
 
 
 def ordered(rows: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
-    """줄 차례(3.7) — 은퇴 → 돈 · 조합 종류 → 그 밖(글이 많이 바뀐 차례), 같은 시작 지식 줄은 그 지식의 가장 앞 줄 자리에 붙여서."""
+    """줄 차례 — 은퇴 → 돈 · 조합 종류 → 그 밖(글이 많이 바뀐 차례), 같은 시작 지식 줄은 그 지식의 가장 앞 줄 자리에 붙여서."""
     rows = list(rows)
     best: dict[str, tuple] = {}
     for row in rows:

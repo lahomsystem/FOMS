@@ -9,6 +9,7 @@ import pytest
 from tools.qa import compare_server
 from tools.qa.before_after import Client, Visit, read_list
 from tools.qa.fixtures import running
+from tools.qa.fixtures.knowledge import ONLY_SCREENS
 from tools.qa.profiles.knowledge import PROFILE
 
 URLS = Path(__file__).resolve().parents[2] / "tools" / "qa" / "urls"
@@ -27,9 +28,9 @@ def _visits() -> list[Visit]:
     return [Visit.parse(line) for line in dict.fromkeys(lines)]
 
 
-def _pages(area: str) -> dict[str, tuple[int, str]]:
+def _pages(area: str, extra: dict[str, str]) -> dict[str, tuple[int, str]]:
     seen, clients = {}, {}
-    with running("knowledge", env={**CLOCK, "FOMS_NEW_AREAS": area}) as server:
+    with running("knowledge", env={**CLOCK, "FOMS_NEW_AREAS": area, **extra}) as server:
         for visit in _visits():
             who = visit.who or "admin"
             if who not in clients:
@@ -42,9 +43,9 @@ def _pages(area: str) -> dict[str, tuple[int, str]]:
     return seen
 
 
-@pytest.fixture(scope="module")
-def pages() -> tuple[dict[str, tuple[int, str]], dict[str, tuple[int, str]]]:
-    return _pages(""), _pages("knowledge")
+@pytest.fixture(scope="module", params=[{}, {ONLY_SCREENS: "1"}], ids=["모두 켬", "새 화면만 켬"])
+def pages(request: pytest.FixtureRequest) -> tuple[dict[str, tuple[int, str]], dict[str, tuple[int, str]]]:
+    return _pages("", request.param), _pages("knowledge", request.param)
 
 
 def test_every_screen_draws_the_same_page(pages) -> None:

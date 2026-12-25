@@ -157,7 +157,7 @@ def _change_on() -> bool:
 
 
 def _agents_open(viewer: Any) -> bool:
-    """AI 직원 탭을 여나 — 화면을 여는 사람 가운데 ADMIN 과 MANAGER(설계서 5.2)."""
+    """AI 직원 탭을 여나 — 화면을 여는 사람 가운데 ADMIN 과 MANAGER."""
     return viewer is not None and (viewer.is_admin or viewer.role == ROLE_MANAGER)
 
 
@@ -244,7 +244,7 @@ def _actions_only_inbox(user: Any) -> str | None:
 
 @login_required
 def index():
-    """회사 지식 — 탭(첫 탭은 내가 결정할 제안이 있으면 '승인 대기', 없으면 찾기 — 설계서 7.9). ``?tab=table&type=<유형>`` 으로
+    """회사 지식 — 탭(첫 탭은 내가 결정할 제안이 있으면 '승인 대기', 없으면 찾기). ``?tab=table&type=<유형>`` 으로
     지식 표를 바로 연다. 화면을 못 열지만 AI 할 일 제안을 보는 직원은 승인 대기(그 칸만), 물어보기 단계 안인 직원은
     물어보기 화면으로 보낸다."""
     viewer = screen_viewer(getattr(g, "current_user", None))

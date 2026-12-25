@@ -59,7 +59,7 @@ __all__ = ["AMOUNT_TAIL", "BUNDLE_OF", "CQ", "LINK_REF", "PROPOSER", "Plan", "bu
 PROPOSER, LINK_REF, BUNDLE_OF = CQ_PROPOSER, "link:", "bundle_of:"
 GROUP_KIND, DECIDED = "broader", "decided_by"
 
-#: 결정 기록이 잇는 브랜드(하우드는 멈춤 — D317) · 하루 카드 셈의 한국 시각 차.
+#: 결정 기록이 잇는 브랜드(하우드는 멈춤) · 하루 카드 셈의 한국 시각 차.
 LINK_BRANDS = frozenset({"LAHOM", BRAND_COMMON})  # noqa: FOMS1 — 저장된 브랜드 값과 견준다
 _KST = datetime.timedelta(hours=9)
 AMOUNT_MARK = "〔금액〕"
@@ -78,7 +78,7 @@ CQ = Proposer(CQ_PROPOSER)
 
 
 def mask_amounts(text: str) -> str:
-    """대표가 한 말 한 줄 → 금액 자리를 '〔금액〕'으로, 바꾼 것이 있으면 끝에 :data:`AMOUNT_TAIL`(9절 질문 9 · D179)."""
+    """대표가 한 말 한 줄 → 금액 자리를 '〔금액〕'으로, 바꾼 것이 있으면 끝에 :data:`AMOUNT_TAIL`."""
     masked = _AMOUNT.sub(AMOUNT_MARK, text or "").strip()
     return f"{masked} {AMOUNT_TAIL}" if masked != (text or "").strip() else masked
 
@@ -114,7 +114,7 @@ def calc_group_id(key: Optional[str]) -> Optional[int]:
 
 
 def group_children(session: Any, calc_id: int, today: datetime.date) -> list[str]:
-    """그 계산기 묶음의 아래 옵션 — 값 정본이 ``calc:option/<id>:…`` 인 사용 중 옵션(묶음 옵션 빼고, 키 순)."""
+    """그 계산기 묶음의 아래 옵션 — 값 원본이 ``calc:option/<id>:…`` 인 사용 중 옵션(묶음 옵션 빼고, 키 순)."""
     rows = session.execute(select(BrainLink.from_key).join(BrainObject, BrainObject.item_key == BrainLink.from_key).where(
         BrainLink.kind == "value_from", BrainLink.to_key.like(f"calc:option/{int(calc_id)}:%"), is_current(BrainLink),
         in_force(BrainLink, today), is_current(BrainObject), BrainObject.item_type == "option",
@@ -180,7 +180,7 @@ def bundle_plan(session: Any, card: Any, today: datetime.date) -> Plan:
 
 
 def cards_today(session: Any, now: datetime.datetime) -> int:
-    """그날(한국 날) 능력 질문 정리가 올린 카드 수 — 되채우기 스크립트와 하루 몫을 나눠 쓴다(설계 글 4단계 · 9절 질문 11).
+    """그날(한국 날) 능력 질문 정리가 올린 카드 수 — 되채우기 스크립트와 하루 몫을 나눠 쓴다.
     거둔 카드(:func:`withdraw` — 관리자가 보지 않은 카드)는 세지 않는다."""
     start = datetime.datetime.combine(kst_day(now), datetime.time()) - _KST
     return int(session.execute(select(func.count(BrainChange.id)).where(
@@ -273,7 +273,7 @@ def open_link_card(session: Any, kind: str, start: str, end: str) -> bool:
 
 def propose_cq_link(session: Any, *, kind: str, start: str, end: str, evidence: Sequence[str], reason: str,
                     now: Optional[datetime.datetime] = None) -> BrainChange:
-    """'필요' · 옛 결정 잇기 카드 하나(보통 연결 카드 — ② 한 장씩 · D203). 근거 ``item:<키>`` 글이 근거 한 줄 · 고를 곳 재료다.
+    """'필요' · 옛 결정 잇기 카드 하나(보통 연결 카드 — 한 장씩). 근거 ``item:<키>`` 글이 근거 한 줄 · 고를 곳 재료다.
 
     Raises:
         BrainOpenProposalError(시작 지식 · 같은 짝에 열린 제안) · 연결 제안의 오류(허용 짝 · 이미 있음 · 규칙).

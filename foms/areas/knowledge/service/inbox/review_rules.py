@@ -46,13 +46,13 @@ def key_field(op: str, fields: Optional[Mapping[str, Any]]) -> Optional[str]:
 
 def confirm_value(op: str, fields: Optional[Mapping[str, Any]],
                   item_type: Optional[str] = None) -> tuple[Optional[str], str]:
-    """(확인 칸, 확인 글) — 지우기는 지우는 값(전), 그 밖은 새 값(후). 실음 칸이면 속성 틀의 바뀐 첫 칸
-    (``payload.<칸>`` — 7.7 속성 틀)."""
+    """(확인 칸, 확인 글) — 지우기는 지우는 값(전), 그 밖은 새 값(후). payload 칸이면 속성 틀의 바뀐 첫 칸
+    (``payload.<칸>``)."""
     name = key_field(op, fields)
     if name is None:
         return None, ""
     entry = (fields or {}).get(name) or {}
-    if name == "payload" and op != OP_DELETE:  # 틀이 없는 유형도 이름표 칸은 칸 하나로(설계서 7.9 ① 이름 표)
+    if name == "payload" and op != OP_DELETE:  # 틀이 없는 유형도 이름표 칸은 칸 하나로(① 이름 표)
         before = entry.get("before") if isinstance(entry.get("before"), dict) else {}
         after = entry.get("after") if isinstance(entry.get("after"), dict) else {}
         for prop in edit_props(item_type):
@@ -63,7 +63,7 @@ def confirm_value(op: str, fields: Optional[Mapping[str, Any]],
 
 
 def phone_ok(op: str, fields: Optional[Mapping[str, Any]], action: Optional[str] = None) -> bool:
-    """휴대폰에서 넣을 수 있나 — 칸 하나 고침만(D103). 관리자만 정하는 카드(합치기 · 다시 보기 · 묶음 · 결정 기록)는 늘 'PC 에서
+    """휴대폰에서 넣을 수 있나 — 칸 하나 고침만. 관리자만 정하는 카드(합치기 · 다시 보기 · 묶음 · 결정 기록)는 늘 'PC 에서
     볼 것'."""
     return op == OP_UPDATE and len(fields or {}) == 1 and action not in OWNER_CARD_ACTIONS
 
@@ -81,7 +81,7 @@ def ai_cutoff(now: datetime.datetime) -> datetime.datetime:
 
 
 def clamp_ms(value: Any) -> Optional[int]:
-    """화면이 잰 결정 시간(밀리초) — 정수 1 ~ 하루만, 그 밖은 ``None``(측정 없음). 0 은 '잼 없음'이다(카드 다듬기 1단계 2 —
+    """화면이 잰 결정 시간(밀리초) — 정수 1 ~ 하루만, 그 밖은 ``None``(측정 없음). 0 은 '잼 없음'이다(
     옛 화면 · 표가 못 잰 값을 0 으로 보내 '5초 안 누름'으로 셌다)."""
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return None

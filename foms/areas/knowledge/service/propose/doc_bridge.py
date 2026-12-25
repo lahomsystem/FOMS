@@ -45,7 +45,7 @@ DOC_PAYLOAD_KEYS = frozenset({"doc_id", "intents", "tags", "source", "approved_b
 #: 보기 범위는 :data:`IMPORT_SCOPE_OVERRIDES` 에 적힌 항목만 그 값으로 맞춘다).
 SYNC_FIELDS: tuple[str, ...] = ("text", "status", "confidence", "checked_at", "payload")
 
-#: 옮길 때 보기 범위를 정해 둔 항목(문서 id → 범위 — 전사 지식 온톨로지 점검 '지금 5'). 적지 않은 항목은 '내부 모두'다.
+#: 옮길 때 보기 범위를 정해 둔 항목(문서 id → 범위 — 전사 지식 온톨로지 점검). 적지 않은 항목은 '내부 모두'다.
 #: ``basic-account``(계좌 번호가 든 관리자 결정)도 **'내부 모두'** 다 — 범위는 그대로 두고, 계좌 같은
 #: 번호가 든 글은 의미 찾기(Voyage)로 보내지 않는다(:func:`foms.areas.knowledge.service.ask.embeddings.safe_text`). 다른 항목을 좁힐 때 쓴다.
 IMPORT_SCOPE_OVERRIDES: dict[str, str] = {"basic-account": SCOPE_ALL}
@@ -70,7 +70,7 @@ def doc_item_of(values: Mapping[str, Any], item_type: str) -> dict[str, Any]:
 
 def doc_values(item: Mapping[str, Any], *, item_type: str, positions: Mapping[str, int], evidence_ref: str,
                ) -> dict[str, Any]:
-    """정본 지식 문서 항목 → brain 값 칸(옮기기). 이름은 문서 id, 보기 범위는 모두(내부) — 좁힐 항목은 :func:`import_visibility`."""
+    """원본 지식 문서 항목 → brain 값 칸(옮기기). 이름은 문서 id, 보기 범위는 모두(내부) — 좁힐 항목은 :func:`import_visibility`."""
     approved = bool(item.get("approved_by")) and bool(item.get("approved_at"))
     return {
         "name": item["id"], "text": item["text"], "status": DOC_TO_STATUS[item["status"]],
@@ -104,7 +104,7 @@ def doc_rows(session: Any, brand: str, *, viewer: Viewer = SYSTEM) -> list[Brain
 
 
 def regenerate_document(session: Any, brand: str, *, viewer: Viewer = SYSTEM) -> dict[str, Any]:
-    """표에서 그 브랜드 지식 문서를 오늘 꼴 그대로 다시 만든다(정본 꼴 — :func:`validate_document` 를 지난 것).
+    """표에서 그 브랜드 지식 문서를 오늘 꼴 그대로 다시 만든다(원본 꼴 — :func:`validate_document` 를 지난 것).
 
     Raises:
         KnowledgeSchemaError: 표의 줄로 만든 문서가 지식 문서 꼴이 아니다(같은 문서 id 두 개 등).

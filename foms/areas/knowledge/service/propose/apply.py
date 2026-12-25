@@ -1,4 +1,4 @@
-"""반영 동작 — 정본 줄을 쓰는 유일한 길."""
+"""반영 동작 — 원본 줄을 쓰는 유일한 길."""
 
 from __future__ import annotations
 
@@ -120,7 +120,7 @@ def check_permission(actor: Any, *, op: str, layer: Optional[str], types: Iterab
 
     Args:
         visibilities: 닿는 줄들의 보기 범위(지금 줄 · 새 값 · 링크 양 끝) — 하나라도 볼 수 없으면 권한 없음.
-        label_only: 이름표 칸만 바뀌는 고침(고쳐 넣기 뒤 값으로 — 상담팀장도 결정, D167).
+        label_only: 이름표 칸만 바뀌는 고침(고쳐 넣기 뒤 값으로 — 상담팀장도 결정).
         merge: 합치기 카드(관리자만 — :func:`.access.approval_problem`).
 
     Raises:
@@ -137,7 +137,7 @@ def check_permission(actor: Any, *, op: str, layer: Optional[str], types: Iterab
 
 def settled_confidence(item_type: Optional[str], declared: Optional[str], *, as_import: bool,
                        auto: bool = False) -> str:
-    """새 판의 확신 — 옮기기(D102)만 옮긴 값을 쓰고, 그 밖은 사람 승인자가 넣은 것이라 '확정'(관찰 유형은 늘 '관찰'). 배운 것
+    """새 판의 확신 — 옮기기만 옮긴 값을 쓰고, 그 밖은 사람 승인자가 넣은 것이라 '확정'(관찰 유형은 늘 '관찰'). 배운 것
     바로 반영(``auto``)은 사람이 안 봤으니 '근거 있음'."""
     if as_import and declared:
         return declared
@@ -147,7 +147,7 @@ def settled_confidence(item_type: Optional[str], declared: Optional[str], *, as_
 
 
 def _link_end_visibility(session: Any, key: Optional[str]) -> Optional[str]:
-    """링크 끝의 보기 범위(바깥 정본 자리 · 없는 끝은 ``None`` — 보는 일 없음)."""
+    """링크 끝의 보기 범위(바깥 원본 자리 · 없는 끝은 ``None`` — 보는 일 없음)."""
     if not key or external_type(key) is not None:
         return None
     row = current_object(session, key)
@@ -312,14 +312,14 @@ def _apply_link(session: Any, change: BrainChange, actor: Any, *, now: datetime.
                 as_import: bool, auto: Optional[AutoLearn] = None) -> tuple[int, Optional[int], int]:
     """링크 동작 — 양 끝 · 허용 짝 · 기준 판을 다시 보고(:mod:`.link_apply`) 새 판 줄(더하기) 또는 지금 줄 닫기(빼기).
 
-    빼기는 허용 짝을 다시 보지 않는다(짝 표가 바뀐 옛 링크도 끊을 수 있게 — 7.8 다음 5). 더하기는 링크 제약(:mod:`.link_rules`)
-    도 다시 보고, ``supersedes`` 면 앞 항목의 유효 끝을 찍는다(:func:`_end_superseded` — 7.8 다음 2)."""
+    빼기는 허용 짝을 다시 보지 않는다(짝 표가 바뀐 옛 링크도 끊을 수 있게). 더하기는 링크 제약(:mod:`.link_rules`)
+    도 다시 보고, ``supersedes`` 면 앞 항목의 유효 끝을 찍는다(:func:`_end_superseded`)."""
     adding = change.op == OP_LINK_ADD
     # 잠그기 전에 — 사람 없이 잇는 종류는 정한 것만. 예외 하나: 딸린 연결의 옵션 → 묶음 ``broader``(아래서 유형도 본다)
     held_kind = auto is not None and change.link_kind not in AUTO_LINK_KINDS
     if held_kind and not born_links.auto_born_ok(change):
         raise BrainPermissionError("바로 반영은 정한 잇기 종류만 잇는다 — 그 밖 종류는 사람이 잇는다")
-    # 연결 개수 상한이 있는 짝은 시작 항목 줄을 잠근 뒤 센다 — 같은 때 두 반영이 같은 항목에 더하지 못하게(D105)
+    # 연결 개수 상한이 있는 짝은 시작 항목 줄을 잠근 뒤 센다 — 같은 때 두 반영이 같은 항목에 더하지 못하게
     limited = adding and cardinality(source_type(session, change.link_from), change.link_kind)[1] is not None
     source, to_type = link_apply.linked_ends(session, change, adding=adding, lock=limited, held_kind=held_kind)
     types, ends = (source.item_type, to_type), [source.visibility, _link_end_visibility(session, change.link_to)]
@@ -347,7 +347,7 @@ def _apply_link(session: Any, change: BrainChange, actor: Any, *, now: datetime.
 
 def _end_superseded(session: Any, change: BrainChange, decision: BrainObject, *, approver_id: Optional[int],
                     release_no: int, now: datetime.datetime) -> None:
-    """``supersedes`` 반영 — 앞 항목의 유효 끝을 새 결정의 유효 시작 전날(없으면 반영 날)로 찍은 새 판(7.8 다음 2).
+    """``supersedes`` 반영 — 앞 항목의 유효 끝을 새 결정의 유효 시작 전날(없으면 반영 날)로 찍은 새 판.
 
     이미 그보다 이르게 끝나는 항목과 아직 시작 전인 앞 항목(유효 시작이 끝 날보다 뒤 — 효력을 갖기 전에 대체됐다. 대체 링크가
     읽기에서 뺀다)은 그대로 둔다. 새 판은 이 링크 제안 · 판 번호에 붙고, 그 항목의 다른 열린 제안에는 '기준 판 바뀜'을 적는다.
@@ -413,7 +413,7 @@ def _refuse_way(change: BrainChange, *, as_import: bool, auto: Optional[AutoLear
 
 
 def _runner(change: BrainChange) -> Callable[..., tuple[int, Optional[int], int]]:
-    """제안을 정본 줄로 옮기는 함수 — 합치기 · 묶음 카드는 여러 줄을 한 저장점에서 함께 쓴다."""
+    """제안을 원본 줄로 옮기는 함수 — 합치기 · 묶음 카드는 여러 줄을 한 저장점에서 함께 쓴다."""
     if change.action == MERGE_ACTION:  # 은퇴 · 연결 옮기기 · 남길 지식 고침
         return functools.partial(merge_apply.run_merge, host=_SELF)
     if change.action in BUNDLE_ACTIONS:  # 새 항목 + 연결 여럿

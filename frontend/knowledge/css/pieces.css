@@ -179,7 +179,7 @@
 .brain-ext__label { font-weight: 600; font-size: 0.875rem; }
 .brain-ext__value { color: var(--brain-ink); font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
 .brain-ext__value.is-hidden { color: var(--brain-muted); font-style: italic; }
-/* ── 유효 기간 · 연결 개수 · 바깥 정본 값 ── */
+/* ── 유효 기간 · 연결 개수 · 바깥 원본 값 ── */
 .brain-state--ended { opacity: 0.62; filter: grayscale(0.6); }
 .brain-badge--ended { background: #f3f4f6; color: #4b5563; border: 1px solid #9ca3af; }
 .brain-badge--missing { background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; }

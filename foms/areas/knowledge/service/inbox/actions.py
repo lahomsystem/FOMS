@@ -96,7 +96,7 @@ SYSTEM_ACTIONS: tuple[str, ...] = ("import", "expire", "weekly_fix", "auto_learn
 AGENT_ACTIONS: tuple[str, ...] = ("propose_create", "propose_link", "report_conflict", "photo_relearn", "propose_merge",
                                   "link_recheck", "propose_group", "propose_decision")  # 묶음 · 결정 기록 카드(cq-ruler 3단계)
 
-#: 에이전트(모델)에게 도구로 내놓은 쓰기 액션 — 지금은 없다(읽기만 — 설계서 5절 · 10.1 '챗봇은 쓰지 않는다').
+#: 에이전트(모델)에게 도구로 내놓은 쓰기 액션 — 지금은 없다(읽기만 — '챗봇은 쓰지 않는다').
 AGENT_EXPOSED_WRITES: tuple[str, ...] = ()
 _KEY = Param("key", "key", "지식 코드")
 _BASE = Param("base_version", "int", "기준 버전")
@@ -111,8 +111,8 @@ _PROPOSE_FAIL = ("BRAIN_FORBIDDEN", "BRAIN_SHAPE", "BRAIN_BASE_CHANGED", "BRAIN_
                  "BRAIN_RETIRED")  # 은퇴 항목은 글 고침 · 연결 더하기를 받지 않는다
 
 _DECIDE_FAIL = ("BRAIN_FORBIDDEN", "BRAIN_SHAPE", "BRAIN_TARGET", "BRAIN_BASE_CHANGED", "BRAIN_CONFIRM",
-                "BRAIN_LINK_LIMIT", "BRAIN_EXTERNAL_MISSING",  # 링크 더하기 — 연결 개수 상한 · 바깥 정본 실재(D105)
-                "BRAIN_DOC_SYNC")  # 지식 문서 유형 — 상담 지식 문서를 같이 다시 쓴다(7.5)
+                "BRAIN_LINK_LIMIT", "BRAIN_EXTERNAL_MISSING",  # 링크 더하기 — 연결 개수 상한 · 바깥 원본이 실제로 있는지
+                "BRAIN_DOC_SYNC")  # 지식 문서 유형 — 상담 지식 문서를 같이 다시 쓴다
 _PROPOSALS = "brain_review_api.brain_propose"
 
 ACTIONS: dict[str, ActionType] = {a.name: a for a in (
@@ -206,7 +206,7 @@ ACTIONS: dict[str, ActionType] = {a.name: a for a in (
                 Param("confirm_number", "int", "반영 차수 확인")),
                ("사장님(ADMIN)만", "판 0 아님", "뒤 판이 같은 항목을 안 고침"),
                ("BRAIN_FORBIDDEN", "BRAIN_SHAPE", "BRAIN_TARGET", "BRAIN_ROLLBACK_BLOCKED", "BRAIN_LINK_LIMIT",
-                "BRAIN_EXTERNAL_MISSING", "BRAIN_DOC_SYNC"),  # 뺀 링크를 다시 더할 때 — 연결 개수 상한 · 바깥 정본 실재(D105)
+                "BRAIN_EXTERNAL_MISSING", "BRAIN_DOC_SYNC"),  # 뺀 링크를 다시 더할 때 — 연결 개수 상한 · 바깥 원본이 실제로 있는지
                "반영 이전 상태로 되돌렸습니다. 되돌린 기록도 변경 이력에 남습니다.", admin_only=True),
     # AI 가 배운 것(승인 없이 바로 반영된 학습을 나중에 살펴본다, :mod:`.learned`). 그 화면만 쓴다(ui=False).
     ActionType("learned_seen", "이상 없음", "AI가 학습해 바로 반영한 지식을 확인했다고 기록합니다. 지식 내용은 바뀌지 않습니다.", "decide",

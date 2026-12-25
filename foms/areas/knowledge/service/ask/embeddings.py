@@ -142,7 +142,7 @@ def safe_text(body: str) -> bool:
 
 def doc_text(row: BrainObject) -> Optional[str]:
     """넣을 글 — 대표 이름(+ 항목 이름) · 다른 · 숨은 이름 · 위 낱말 · 글 앞부분. 넣지 않을 항목(범위 · 상태 · 유형)과
-    **가림 검사에 걸리거나 계좌 같은 번호가 보이는 글**은 ``None``(점검 '지금 5' — 바깥 처리자에게 보내지 않는다)."""
+    **가림 검사에 걸리거나 계좌 같은 번호가 보이는 글**은 ``None``(바깥 처리자에게 보내지 않는다)."""
     if row.status != STATUS_ACTIVE or row.item_type not in IDENTITY_TYPES or row.visibility in HELD_SCOPES:
         return None
     pref = pref_of(row.name, row.payload)

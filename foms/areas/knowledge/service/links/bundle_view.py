@@ -18,7 +18,7 @@ from foms.persistence.brain.models import BrainObject
 
 __all__ = ["HELD_LABELS", "bundle_bits", "bundle_items"]
 
-#: 승인의 뜻 한 줄(6절).
+#: 승인의 뜻 한 줄.
 GROUP_MEANING = "승인하면 견적 계산기에서 같은 종류인 아래 옵션들을 '{name}' 옵션 분류로 모읍니다. 옵션 금액과 계산기는 바뀌지 않습니다."
 DECISION_MEANING = "사장님이 결정하신 내용입니다. 내용이 맞게 정리됐는지 확인해 주세요. 승인하면 이 결정이 아래 지식의 근거로 등록됩니다. 안내 내용과 금액은 바뀌지 않습니다."
 

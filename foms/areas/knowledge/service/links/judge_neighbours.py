@@ -83,7 +83,7 @@ def _calc_word(ref: str) -> str:
 
 
 def _external_part(kind: str, owner_type: Optional[str], ref: str, labels: Mapping[str, str]) -> str:
-    """끝이 바깥 정본 · 사본인 이웃 한 조각 — 이름만(금액 · 설정 값 없음)."""
+    """끝이 바깥 원본 · 사본인 이웃 한 조각 — 이름만(금액 · 설정 값 없음)."""
     ext = external_type(ref) or ""
     label = labels.get(ref, "")
     named = ""
@@ -97,7 +97,7 @@ def _external_part(kind: str, owner_type: Optional[str], ref: str, labels: Mappi
 
 
 def _external_labels(session: Any, refs: list[str]) -> dict[str, str]:
-    """계산기 · ERP 단계 끝 → 이름(계산기 정본은 한 번 읽는다 · 못 읽으면 이름 없이). 값 칸은 쓰지 않는다."""
+    """계산기 · ERP 단계 끝 → 이름(계산기 원본은 한 번 읽는다 · 못 읽으면 이름 없이). 값 칸은 쓰지 않는다."""
     chips = [{"ref": ref, "kind": "", "ext_type": external_type(ref)} for ref in refs
              if ref.startswith(CALC) or ref.startswith(ERP_STAGE)]
     if not chips:

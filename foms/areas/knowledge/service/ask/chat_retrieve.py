@@ -159,7 +159,7 @@ def prompt_block(retrieval: Retrieval) -> str:
 
 
 def known_numbers_text(retrieval: Retrieval, keys: list[str]) -> str:
-    """숫자 허용 목록 — 근거로 고른 후보의 이름 · 글 · 칸 · 계산기 값(10.2 의 4 — 그 밖의 숫자는 답에 쓰지 않는다)."""
+    """숫자 허용 목록 — 근거로 고른 후보의 이름 · 글 · 칸 · 계산기 값(그 밖의 숫자는 답에 쓰지 않는다)."""
     by_key = retrieval.by_key()
     parts = []
     for key in keys:

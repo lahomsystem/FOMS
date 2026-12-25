@@ -1,4 +1,4 @@
-"""꼴 · 글 관문 — 설계서 6절 자동 관문 ① '꼴 · 가림' + 항목 꼴 검사."""
+"""꼴 · 글 관문 — 자동 관문 '꼴 · 가림' 과 항목 꼴 검사."""
 
 from __future__ import annotations
 
@@ -74,13 +74,13 @@ def text_gates(texts: Iterable[Optional[str]], known: str) -> dict[str, str]:
             "numbers": PASS if all(numbers_known(t, known) for t in rows) else FAIL}
 
 
-#: 실음 칸 글 관문 상한 — 깊이 · 글 조각 수. 실음 칸은 :data:`MAX_PAYLOAD_CHARS` 자 이하라 넉넉하고, 넘으면 관문 실패로 본다
+#: payload 칸 글 관문 상한 — 깊이 · 글 조각 수. payload 칸은 :data:`MAX_PAYLOAD_CHARS` 자 이하라 넉넉하고, 넘으면 관문 실패로 본다
 #: (보지 못한 글을 통과시키지 않는다).
 PAYLOAD_MAX_DEPTH, PAYLOAD_MAX_TEXTS = 8, 2000
 
 
 def payload_texts(payload: Any, before: Any = None) -> Optional[list[str]]:
-    """실음 칸(항목 · 링크) 안의 글 값을 모두(재귀). ``before`` 와 같은 자리 같은 값은 뺀다(고침 제안은 새로 들어온 글만 —
+    """payload 칸(항목 · 링크) 안의 글 값을 모두(재귀). ``before`` 와 같은 자리 같은 값은 뺀다(고침 제안은 새로 들어온 글만 —
     목록은 앞 목록에 있던 글도 뺀다). 깊이 · 개수 상한을 넘으면 ``None``."""
     out: list[str] = []
 
@@ -104,7 +104,7 @@ def payload_texts(payload: Any, before: Any = None) -> Optional[list[str]]:
 
 
 def payload_gates(payload: Any, before: Any = None) -> dict[str, str]:
-    """실음 칸 글 관문 — 개인정보 꼴 · 가림 표시(``mask``) · 한자(``hanja``). 숫자 출처는 보지 않는다(날짜 · 차례 · 계산기 id 같은
+    """payload 칸 글 관문 — 개인정보 꼴 · 가림 표시(``mask``) · 한자(``hanja``). 숫자 출처는 보지 않는다(날짜 · 차례 · 계산기 id 같은
     꼴 값이 든다). 새로 들어온 글이 없으면 빈 dict, 상한을 넘으면 둘 다 실패."""
     texts = payload_texts(payload, before)
     if texts is None:
@@ -185,7 +185,7 @@ def _evidence_ref_problems(values: Mapping[str, Any]) -> list[str]:
 
 
 def _payload_size_problems(values: Mapping[str, Any]) -> list[str]:
-    """실음 칸의 꼴과 크기 — 없거나 정한 글자 수 안의 객체(항목 · 링크 공통)."""
+    """payload 칸의 꼴과 크기 — 없거나 정한 글자 수 안의 객체(항목 · 링크 공통)."""
     payload = values.get("payload")
     if payload is None or (isinstance(payload, dict)
                            and len(json.dumps(payload, ensure_ascii=False)) <= MAX_PAYLOAD_CHARS):
@@ -194,7 +194,7 @@ def _payload_size_problems(values: Mapping[str, Any]) -> list[str]:
 
 
 def _body_problems(values: Mapping[str, Any]) -> list[str]:
-    """이름 · 글 · 근거 위치 · 사본 목록 · 실음 칸."""
+    """이름 · 글 · 근거 위치 · 사본 목록 · payload 칸."""
     problems = []
     if not _line(values.get("name"), MAX_NAME):
         problems.append(f"name: {MAX_NAME}자 이하 한 줄이어야 한다")
@@ -212,7 +212,7 @@ def _body_problems(values: Mapping[str, Any]) -> list[str]:
 def _doc_problems(values: Mapping[str, Any], brand: str, item_type: str) -> list[str]:
     """지식 문서 유형 — 지식 문서 꼴 검사(공통 항목은 브랜드마다). 문제 글은 칸 자리만."""
     payload = values.get("payload") if isinstance(values.get("payload"), dict) else {}
-    allowed = DOC_PAYLOAD_KEYS | LABEL_PAYLOAD_KEYS | brain_payload_keys(item_type)  # brain 만의 칸(7.8 다음 1 · 2)
+    allowed = DOC_PAYLOAD_KEYS | LABEL_PAYLOAD_KEYS | brain_payload_keys(item_type)  # brain 만의 칸
     extra = sorted(str(k)[:40] for k in payload if k not in allowed)
     problems = [f"payload: 모르는 칸 {extra}"] if extra else []
     item = doc_item_of(values, item_type)
@@ -233,19 +233,19 @@ def object_problems(values: Mapping[str, Any], *, brand: Any, layer: Any, item_t
         problems.append(f"layer: {item_type} 은 {sorted(TYPE_LAYERS[item_type])} 층에만 둔다")
     problems += _choice_problems(values) + _date_problems(values) + _body_problems(values)
     if not problems:
-        problems += schema_problems(values, item_type)  # 유형별 속성 틀(7.7 · D104)
+        problems += schema_problems(values, item_type)  # 유형별 속성 틀
     if not problems and is_doc_item(item_type, values.get("payload")) and brand in BRANDS:
         problems += _doc_problems(values, brand, item_type)
     return problems
 
 
-#: 링크 실음 칸(7.8 다음 6) — 사본 링크는 마지막 본 글의 지문(sha256 16진 64자 — 글 자체는 두지 않는다) · 확인 날만.
+#: 링크 payload 칸 — 사본 링크는 마지막 본 글의 지문(sha256 16진 64자 — 글 자체는 두지 않는다) · 확인 날만.
 LINK_PAYLOAD_KEYS: dict[str, frozenset[str]] = {"copy_in": frozenset({"seen_digest", "checked_at"})}
 _DIGEST = re.compile(r"[0-9a-f]{64}")
 
 
 def _link_payload_problems(payload: Any, kind: Optional[str]) -> list[str]:
-    """링크 실음 칸 칸별 꼴 — 지문 · 확인 날, 정한 종류(사본)는 닫힌 칸."""
+    """링크 payload 칸 칸별 꼴 — 지문 · 확인 날, 정한 종류(사본)는 닫힌 칸."""
     if not isinstance(payload, dict):
         return []
     problems = []
@@ -262,7 +262,7 @@ def _link_payload_problems(payload: Any, kind: Optional[str]) -> list[str]:
 
 
 def link_problems(values: Mapping[str, Any], kind: Optional[str] = None) -> list[str]:
-    """링크 값 칸(확신 · 유효 기간 · 근거 · 실음 칸)의 꼴 문제. ``kind`` 를 주면 그 종류 실음 칸 틀도 본다."""
+    """링크 값 칸(확신 · 유효 기간 · 근거 · payload 칸)의 꼴 문제. ``kind`` 를 주면 그 종류 payload 칸 틀도 본다."""
     problems = [f"값 칸 밖: {sorted(str(k)[:40] for k in values if k not in LINK_FIELDS)}"] if (
         set(values) - set(LINK_FIELDS)) else []
     if values.get("confidence") not in CONFIDENCES:

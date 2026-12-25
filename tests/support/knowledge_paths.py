@@ -35,6 +35,8 @@ AREA = "knowledge"
 TABLE = ROOT / "tools/qa/moves/knowledge/R10-m0.json"
 #: 옛 화면(접목판 스위치가 꺼진 사람의 화면)만 보는 시험. 새 코드에는 그 화면이 없어 켰을 때는 돌리지 않는다.
 OLD_SCREEN = ROOT / "tests/support/knowledge_old_screen.txt"
+#: 옛 템플릿 · 스크립트의 파일 이름이 화면에 있는지 보는 시험. 새 화면이 같은 HTML 을 그리는지는 tests/domains/test_knowledge_screens_same.py 가 본다.
+OLD_NAMES = ROOT / "tests/support/knowledge_old_names.txt"
 _TESTS = str(ROOT / "tests") + os.sep
 #: 가짜를 잠시 끼우는 문. 새 코드와 옛 코드가 저마다 제 목록에서 가짜를 찾으므로 둘 다 연다.
 FAKE_DOORS = frozenset({"embedder_source", "judge_source", "catalog_source"})
@@ -215,13 +217,14 @@ def turned_on() -> bool:
 
 
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
-    """켜졌을 때 옛 화면만 보는 시험을 건너뛴다."""
+    """켜졌을 때 옛 화면만 보는 시험과 옛 파일 이름을 보는 시험을 건너뛴다."""
     if not turned_on():
         return
-    only_old = set(OLD_SCREEN.read_text(encoding="utf-8").split())
+    reasons = {OLD_SCREEN: "옛 화면은 새 코드로 옮기지 않는다", OLD_NAMES: "옛 파일 이름을 본다. 새 화면은 test_knowledge_screens_same.py 가 옛 화면과 견준다"}
+    skipped = {name: reason for path, reason in reasons.items() for name in path.read_text(encoding="utf-8").split()}
     for item in items:
-        if item.nodeid.partition("[")[0] in only_old:
-            item.add_marker(pytest.mark.skip(reason="옛 화면은 새 코드로 옮기지 않는다"))
+        if reason := skipped.get(item.nodeid.partition("[")[0]):
+            item.add_marker(pytest.mark.skip(reason=reason))
 
 
 if turned_on():

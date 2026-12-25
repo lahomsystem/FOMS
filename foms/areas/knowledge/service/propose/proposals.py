@@ -1,4 +1,4 @@
-"""제안 만들기 — 에이전트 · 사람은 제안만 만든다. 정본은 apply 가 쓴다."""
+"""제안 만들기 — 에이전트 · 사람은 제안만 만든다. 원본은 apply 가 쓴다."""
 
 from __future__ import annotations
 
@@ -98,7 +98,7 @@ IMPORT_PROPOSER = Proposer("import")
 
 
 def _trusted(proposer: Proposer) -> bool:
-    """확신 값을 그대로 둘 제안(옮기기 — D102)인가."""
+    """확신 값을 그대로 둘 제안(옮기기)인가."""
     return proposer.name == IMPORT_PROPOSER.name
 
 
@@ -126,7 +126,7 @@ def _common_problems(reason: Any, evidence: Any, grade: Any) -> list[str]:
 
 def _gates(texts: Iterable[Optional[str]], known: str, proposer: Proposer,
            item_type: Optional[str] = None, payload: Optional[Mapping[str, str]] = None) -> dict[str, str]:
-    """글 관문 결과(이름 · 글 + 실음 칸 글 — :func:`.gates.payload_gates`). 에이전트 제안이 떨어지면 넣지 않는다 — 에이전트 일
+    """글 관문 결과(이름 · 글 + payload 칸 글 — :func:`.gates.payload_gates`). 에이전트 제안이 떨어지면 넣지 않는다 — 에이전트 일
     유형(엇갈림 · 물어볼 것)은 지식이 아니라 알림이라 숫자 출처 관문은 결과만 남기고 막지 않는다(직원 고칠 말의 숫자 — 가림 ·
     한자는 그대로 막는다)."""
     result = merge_gates(text_gates(texts, known), payload or {})
@@ -138,7 +138,7 @@ def _gates(texts: Iterable[Optional[str]], known: str, proposer: Proposer,
 
 
 def _payload_only(payload: Mapping[str, str], proposer: Proposer) -> dict[str, str]:
-    """글 칸이 없는 제안(링크)의 실음 칸 글 관문 — 에이전트 제안이 떨어지면 넣지 않는다. 실음 칸 글이 없으면 결과 칸도 없다."""
+    """글 칸이 없는 제안(링크)의 payload 칸 글 관문 — 에이전트 제안이 떨어지면 넣지 않는다. payload 칸 글이 없으면 결과 칸도 없다."""
     failed = [name for name, value in payload.items() if value == FAIL]
     if proposer.agent and failed:
         raise BrainGateError(failed)
@@ -164,7 +164,7 @@ def after_values(fields: Optional[Mapping[str, Any]]) -> dict[str, Any]:
 
 
 def _rejected_before(session: Any, columns: Mapping[str, Any]) -> None:
-    """같은 항목 · 동작 · 링크 · 새 값의 제안이 이미 거절됐으면 막는다(7.5 거절 까닭 — 같은 제안이 다시 오지 않게)."""
+    """같은 항목 · 동작 · 링크 · 새 값의 제안이 이미 거절됐으면 막는다(같은 제안이 다시 오지 않게)."""
     rows = session.execute(select(BrainChange.fields, BrainChange.reject_code).where(
         BrainChange.item_key == columns.get("item_key"), BrainChange.status == CHANGE_REJECTED,
         BrainChange.op == columns["op"], BrainChange.link_kind.is_(columns.get("link_kind"))
@@ -326,7 +326,7 @@ def propose_delete(session: Any, *, key: str, base_version: int, reason: str, pr
 
 
 def link_target_type(session: Any, to_key: str) -> Optional[str]:
-    """링크 끝의 유형 — 바깥 정본 자리면 가짜 유형, brain 키면 지금 판 유형(없으면 ``None``)."""
+    """링크 끝의 유형 — 바깥 원본 자리면 가짜 유형, brain 키면 지금 판 유형(없으면 ``None``)."""
     external = external_type(to_key)
     if external is not None:
         return external
@@ -346,11 +346,11 @@ def propose_link(session: Any, *, op: str, kind: str, from_key: str, to_key: str
     evidence = list(evidence)
     full = {**dict.fromkeys(LINK_FIELDS), **(values or {})}
     if not _trusted(proposer):
-        full["confidence"] = None  # 기본 '확정' 없음 — 반영 동작이 정한다(7.7 · D104)
+        full["confidence"] = None  # 기본 '확정' 없음 — 반영 동작이 정한다
     problems = _common_problems(reason, evidence, grade) + key_problems(from_key, "from") + end_key_problems(to_key, "to")
     if op not in (OP_LINK_ADD, OP_LINK_REMOVE):
         problems.append("op: 링크 동작이어야 한다")
-    problems += value_problems(kind=kind, check=("kind",))  # 값 목록 한 곳(7.8 다음 14)
+    problems += value_problems(kind=kind, check=("kind",))  # 값 목록 한 곳
     problems += link_problems({**full, "confidence": full["confidence"] or OBSERVED}, kind)
     if problems:
         raise BrainShapeError(problems)
@@ -366,8 +366,8 @@ def propose_link(session: Any, *, op: str, kind: str, from_key: str, to_key: str
     if adding and link is not None and not (action == LINK_KEEP_ACTION and base_version == link.version):
         raise BrainTargetError("이미 있는 링크다")
     if adding:
-        check_link_rules(session, source, kind, to_key, to_type, kst_day(now or now_utc_naive()))  # 7.8 다음 1 · 14
-        require_refs(session, [to_key])  # 가리킨 계산기 · 설정 자리가 정말 있나(7.7 · D105 — 반영 때 한 번 더)
+        check_link_rules(session, source, kind, to_key, to_type, kst_day(now or now_utc_naive()))
+        require_refs(session, [to_key])  # 가리킨 계산기 · 설정 자리가 정말 있나(반영 때 한 번 더)
     if op == OP_LINK_REMOVE and (link is None or link.version != base_version):
         raise BrainConflictError(link.version if link is not None else None)
     fields = ({n: {"before": None, "after": v} for n, v in full.items() if v is not None} if op == OP_LINK_ADD

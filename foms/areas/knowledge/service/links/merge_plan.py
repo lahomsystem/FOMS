@@ -55,7 +55,7 @@ from foms.areas.knowledge.service.propose.quality import out_degree
 from foms.persistence.brain.models import BrainChange, BrainLink
 from foms.services.datetime_kst import now_utc_naive
 
-#: 합칠 수 있는 유형(4절 1 — 공통 층 · 다른 이름 칸 있음). 옵션 · 제품 라인 · 기준 답 · 대표 결정 · 관찰 · 에이전트 일은 안 된다.
+#: 합칠 수 있는 유형(공통 층 · 다른 이름 칸 있음). 옵션 · 제품 라인 · 기준 답 · 대표 결정 · 관찰 · 에이전트 일은 안 된다.
 MERGE_TYPES: frozenset[str] = frozenset({"fact", "price_rule", "policy", "spec", "term"})
 
 #: 합칠 수 있는 브랜드(같은 브랜드끼리 또는 공통끼리만 합치고 섞임은 막는다).
@@ -87,7 +87,7 @@ def retire_refs(evidence: Any) -> list[tuple[str, int]]:
 
 
 def merge_problems(keep: Any, retired: Sequence[Any]) -> list[str]:
-    """막는 까닭 코드(빈 목록이면 합칠 수 있다) — 만들 때 · 승인할 때 같이 본다(4절 1 ~ 4)."""
+    """막는 까닭 코드(빈 목록이면 합칠 수 있다) — 만들 때 · 승인할 때 같이 본다."""
     codes = set() if 1 <= len(retired) <= MAX_RETIRE else {"count"}
     rows = [keep, *retired]
     if any(row is None for row in rows):
@@ -114,7 +114,7 @@ def merge_problems(keep: Any, retired: Sequence[Any]) -> list[str]:
 
 
 def numbers_ok(text: Optional[str], rows: Sequence[Any]) -> bool:
-    """남길 글의 숫자가 모두 합치는 지식들의 지금 글에 있던 숫자인가(4절 6 — 회사 전체 확정 글보다 좁다)."""
+    """남길 글의 숫자가 모두 합치는 지식들의 지금 글에 있던 숫자인가(회사 전체 확정 글보다 좁다)."""
     return numbers_known(text or "", "\n".join(row.text or "" for row in rows))
 
 
@@ -256,7 +256,7 @@ def plan_moves(session: Any, keep: Any, retired: Sequence[Any], today: datetime.
 
 
 def _no_open(session: Any, keys: Sequence[str]) -> None:
-    """닿는 지식(항목 · 그 항목의 링크 · 다른 열린 합치기 카드가 은퇴시킬 지식)에 열린 제안이 있으면 만들지 않는다(4절 5)."""
+    """닿는 지식(항목 · 그 항목의 링크 · 다른 열린 합치기 카드가 은퇴시킬 지식)에 열린 제안이 있으면 만들지 않는다."""
     hit = session.execute(select(BrainChange.id).where(BrainChange.status == CHANGE_OPEN, or_(
         and_(BrainChange.op.in_(OBJECT_OPS), BrainChange.item_key.in_(keys)),
         and_(BrainChange.op.in_(LINK_OPS), or_(BrainChange.link_from.in_(keys), BrainChange.link_to.in_(keys)))))
@@ -269,7 +269,7 @@ def _no_open(session: Any, keys: Sequence[str]) -> None:
 
 def propose_merge(session: Any, *, keep: str, retire: Sequence[str], reason: str, text: Optional[str] = None,
                   now: Optional[datetime.datetime] = None) -> BrainChange:
-    """합치기 카드 하나(남길 지식 고침 제안 — 1절 표). ``text`` 가 없으면 남길 지식의 지금 글.
+    """합치기 카드 하나(남길 지식 고침 제안). ``text`` 가 없으면 남길 지식의 지금 글.
 
     Raises:
         BrainShapeError · BrainMergeBlockedError(까닭 코드) · BrainOpenProposalError · BrainGateError · BrainRejectedError.
@@ -301,7 +301,7 @@ def propose_merge(session: Any, *, keep: str, retire: Sequence[str], reason: str
     failed = [name for name, value in gates.items() if value == FAIL]
     if failed:
         raise BrainGateError(failed)
-    # 글 칸은 늘 싣는다(안 고쳐도 전 = 후) — 등급 B 확인 칸이 남길 글이 되게(3절 끝)
+    # 글 칸은 늘 싣는다(안 고쳐도 전 = 후) — 등급 B 확인 칸이 남길 글이 되게
     names = ["text", "checked_at", *(["payload"] if payload != before["payload"] else [])]
     return _insert(session, now=now, op=OP_UPDATE, item_key=keep, brand=row.brand, layer=row.layer,
                    item_type=row.item_type, base_version=row.version,

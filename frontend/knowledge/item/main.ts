@@ -73,7 +73,7 @@ function recent(usage: ItemUsage): HTMLElement {
   return list;
 }
 
-/** ERP 물건 칩 글(판 ⑧ 꼴) — 적용 대상이면 '제품 라인 · 이름', 걸린 공정 단계면 이름만. */
+/** ERP 물건 칩 글 — 적용 대상이면 '제품 라인 · 이름', 걸린 공정 단계면 이름만. */
 function erpChipText(link: ItemErpLink): string {
   const label = String(link.label || '');
   if (link.rel === 'at_step') return label;

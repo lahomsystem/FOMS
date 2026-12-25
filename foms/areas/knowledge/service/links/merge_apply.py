@@ -90,7 +90,7 @@ def run_merge(session: Any, change: BrainChange, actor: Any, *, now: datetime.da
     if codes:
         raise BrainMergeBlockedError(codes)
     if not numbers_ok(after_values(change.fields).get("text", keep.text), [keep, *retired]):
-        raise BrainGateError(["numbers"])  # 고쳐서 승인으로 들어온 새 숫자(4절 6)
+        raise BrainGateError(["numbers"])  # 고쳐서 승인으로 들어온 새 숫자
     common = {"reason": REASON, "proposer": Proposer.user(actor_id), "evidence": [f"{MERGE_OF}{change.id}"],
               "now": now, "allow_rejected": True}
     for row in retired:

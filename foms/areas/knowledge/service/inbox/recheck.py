@@ -68,7 +68,7 @@ def summary_line(counts: dict[str, int]) -> str:
 def recheck_list(session: Any, viewer: Viewer, *, today: datetime.date, limit: int = MAX_ROWS) -> dict[str, Any]:
     """다시 확인 목록 — 쓰인 횟수 많은 순(같으면 낡음 날 이른 순). 줄마다 열린 제안 여부(같은 질의).
 
-    이름은 카드 제목과 같은 규칙(한글 이름표 먼저 — :func:`.labels.pref_of` · 이미 읽은 줄의 실음 칸에서)."""
+    이름은 카드 제목과 같은 규칙(한글 이름표 먼저 — :func:`.labels.pref_of` · 이미 읽은 줄의 payload 칸에서)."""
     rows = session.execute(select(BrainObject, _open_change().label("open"), usage_sum().label("used"))
                            .where(*_conditions(viewer, today))
                            .order_by(usage_total().desc(), BrainObject.stale_after, BrainObject.item_key)

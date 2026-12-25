@@ -17,14 +17,14 @@ __all__ = ["ANSWER_ACTION", "ANSWER_FIELD", "answered_about", "card_answer", "dr
 #: 한 번에 저장 액션 이름(:mod:`.actions`) — 그 답으로 만든 지식 고침 제안의 ``action`` 칸에도 남는다.
 ANSWER_ACTION = "answer_question"
 
-#: 질문 카드 실음 칸('후') 안에서 관리자 답을 담는 칸 이름.
+#: 질문 카드 payload 칸('후') 안에서 관리자 답을 담는 칸 이름.
 ANSWER_FIELD = "answer"
 
 
 def answered_about(keys: Sequence[str]) -> ColumnElement[bool]:
-    """답으로 닫힌 ③ 질문 카드 가운데 다룬 지식이 ``keys`` 안인 것(질의 조건) — 카드 실음 칸 ``target`` 또는 답 칸 ``key``.
+    """답으로 닫힌 ③ 질문 카드 가운데 다룬 지식이 ``keys`` 안인 것(질의 조건) — 카드 payload 칸 ``target`` 또는 답 칸 ``key``.
 
-    다시 연 카드(:func:`.decide.reopen_decision`)는 열려 있어 들지 않는다. 키는 실음 칸 JSON 경로로 읽는다(제안함 보기 범위와 같은
+    다시 연 카드(:func:`.decide.reopen_decision`)는 열려 있어 들지 않는다. 키는 payload 칸 JSON 경로로 읽는다(제안함 보기 범위와 같은
     꼴 — :mod:`.inbox`)."""
     wanted = [k for k in keys if isinstance(k, str) and k]
     target = BrainChange.fields[("payload", "after", "target")].as_string()
@@ -42,7 +42,7 @@ def card_answer(fields: Optional[Mapping[str, Any]]) -> dict[str, Any]:
 
 
 def keep_answer(card: BrainChange, *, code: str, text: Optional[str], edit: Optional[int], key: Optional[str]) -> None:
-    """질문 카드 줄에 관리자 답을 남긴다(실음 칸 '후' 값 — deepcopy → 고침 → 다시 넣기 → ``flag_modified``). flush 는 부르는 쪽."""
+    """질문 카드 줄에 관리자 답을 남긴다(payload 칸 '후' 값 — deepcopy → 고침 → 다시 넣기 → ``flag_modified``). flush 는 부르는 쪽."""
     fields = copy.deepcopy(card.fields or {})
     entry = fields.get("payload") if isinstance(fields.get("payload"), dict) else {"before": None, "after": {}}
     after = dict(entry.get("after") or {})

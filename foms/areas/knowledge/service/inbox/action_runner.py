@@ -54,7 +54,7 @@ def _seen_item(session: Any, actor: Any, key: str) -> tuple[Viewer, dict[str, An
 
 
 def expand_after(item: Mapping[str, Any], after: Mapping[str, Any]) -> dict[str, Any]:
-    """``payload.<칸>`` 꼴 고칠 칸 → 실음 칸 통째(지금 실음 칸에 덮어씀 · 빈 값은 칸 빼기). 틀 밖 칸은 꼴 오류."""
+    """``payload.<칸>`` 꼴 고칠 칸 → payload 칸 통째(지금 payload 칸에 덮어씀 · 빈 값은 칸 빼기). 틀 밖 칸은 꼴 오류."""
     allowed = {p.path for p in payload_props(item.get("type"))}
     unknown = sorted(k for k in after if k.startswith(PAYLOAD) and k not in allowed)
     if unknown:
@@ -253,7 +253,7 @@ def _recheck_link(session: Any, actor: Any, p: dict[str, Any], now: datetime.dat
 
 def perform_agent(session: Any, name: Any, *, agent: str, body: Mapping[str, Any],
                   now: Optional[datetime.datetime] = None) -> tuple[ActionType, dict[str, Any]]:
-    """코드(에이전트) 길 액션 하나 — 꼴 검사(:data:`.actions.AGENT_ACTION_TYPES`) → 서비스. 제안만 만든다(정본은 그대로).
+    """코드(에이전트) 길 액션 하나 — 꼴 검사(:data:`.actions.AGENT_ACTION_TYPES`) → 서비스. 제안만 만든다(원본은 그대로).
 
     제안한 이는 늘 ``agent:<이름>`` 이라 관문 셋(:mod:`.ai_gates`)이 돈다. 커밋은 호출자 몫이다.
 

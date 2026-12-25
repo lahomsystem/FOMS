@@ -1,4 +1,4 @@
-"""반영 때 상담 지식 문서 다시 쓰기 — 표가 정본이고, 상담 두뇌가 읽는 지식 문서는 반영마다 표에서 같은 꼴로 다시 만든다."""
+"""반영 때 상담 지식 문서 다시 쓰기 — 표가 원본이고, 상담 두뇌가 읽는 지식 문서는 반영마다 표에서 같은 꼴로 다시 만든다."""
 
 from __future__ import annotations
 
@@ -37,7 +37,7 @@ def doc_brands(change: BrainChange) -> tuple[str, ...]:
 
 
 def _touched_ids(session: Any, change: BrainChange, result_version: Optional[int]) -> frozenset[str]:
-    """이 반영이 건드린 문서 id — 기준 판 · 새 판의 실음 칸 ``doc_id``(문서 id 를 바꾼 고침이면 둘 다)."""
+    """이 반영이 건드린 문서 id — 기준 판 · 새 판의 payload 칸 ``doc_id``(문서 id 를 바꾼 고침이면 둘 다)."""
     versions = [v for v in (change.base_version, result_version) if v is not None]
     payloads = session.execute(select(BrainObject.payload).where(
         BrainObject.item_key == change.item_key, BrainObject.version.in_(versions))).scalars() if versions else ()
@@ -105,7 +105,7 @@ def publish_documents(session: Any, *, actor_id: int, brands: Iterable[str] = ()
                       now: Optional[datetime.datetime] = None) -> dict[str, Any]:
     """맞추기(표 → 문서) — 브랜드마다 표에서 다시 만든 문서를 넣는다(관리자 스크립트 ``--publish`` 만, 커밋은 호출자).
 
-    표가 정본이라 문서에만 있는 글은 이때 문서에서 빠진다(빠지기 전 문서는 지식 문서 수정 기록에 남는다 — 되돌릴 수 있다).
+    표가 원본이라 문서에만 있는 글은 이때 문서에서 빠진다(빠지기 전 문서는 지식 문서 수정 기록에 남는다 — 되돌릴 수 있다).
     돌려주는 값: 브랜드 → ``{"version", "diff"}``(바뀐 것 없으면 ``version`` 은 지금 버전, ``diff`` 는 ``None``).
     """
     out: dict[str, Any] = {}

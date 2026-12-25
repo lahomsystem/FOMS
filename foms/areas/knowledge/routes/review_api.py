@@ -84,7 +84,7 @@ def _act(choose: Callable[[], Any], sent: Mapping[str, Any], allowed: tuple[str,
 
 
 def routed(endpoint: str) -> tuple[str, ...]:
-    """그 경로가 받는 액션 이름(액션 목록의 ``endpoint`` 가 정본)."""
+    """그 경로가 받는 액션 이름(액션 목록의 ``endpoint`` 가 원본)."""
     return tuple(a.name for a in actions.ACTIONS.values() if a.endpoint == endpoint)
 
 

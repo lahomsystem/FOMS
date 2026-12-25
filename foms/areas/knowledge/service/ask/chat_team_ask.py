@@ -117,7 +117,7 @@ def ask_team(session: Any, *, user: Any, question_id: Any) -> dict[str, Any]:
 
 
 def push_after_commit(session: Any, ids: list[int]) -> None:
-    """커밋한 뒤 폰 보내기 줄 세우기 — 지금 알림 장치가 하는 대로(이 종류는 폰 보내기 목록에 있다 — D240)."""
+    """커밋한 뒤 폰 보내기 줄 세우기 — 지금 알림 장치가 하는 대로(이 종류는 폰 보내기 목록에 있다)."""
 
     for nid in ids:
         try:

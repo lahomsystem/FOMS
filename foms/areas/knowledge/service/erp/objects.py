@@ -28,14 +28,14 @@ class ErpObject:
     label: str  # 화면 이름
     sub: str  # 왼쪽 목록 옆 짧은 말(없으면 빈 글)
     icon: str  # 디자인 시스템 아이콘 class('i-…')
-    table: str  # 정본 표(여럿이면 대표 하나)
+    table: str  # 원본 표(여럿이면 대표 하나)
     json: str  # structured_data 안 자리(없으면 빈 글)
-    source: str  # 정본 자리 글(설계서 3.2 표 그대로)
-    readable: bool  # 판 1 읽기 도구로 읽히나(주문 읽기 안에서 일부만 읽혀도 참)
-    read_note: str  # 판 1 읽기 도구 칸 글(설계서 3.2 그대로)
+    source: str  # 원본 자리 글
+    readable: bool  # 첫 버전 읽기 도구로 읽히나(주문 읽기 안에서 일부만 읽혀도 참)
+    read_note: str  # 첫 버전 읽기 도구 칸 글
     masked: bool  # 이 물건의 값이 AI 에 가지 않나(통째 또는 주소처럼 일부)
-    read_path: str = ""  # 온톨로지 '정본 자리'의 읽는 길(읽기 도구 이름 · 덧말 — foms/services/erp_ontology/ask.py TOOL_*)
-    history: str = ""  # 온톨로지 '정본 자리'의 바뀐 기록(지금 표 이름 — 없으면 빈 글)
+    read_path: str = ""  # 온톨로지 '원본 자리'의 읽는 길(읽기 도구 이름 · 덧말 — foms/services/erp_ontology/ask.py TOOL_*)
+    history: str = ""  # 온톨로지 '원본 자리'의 바뀐 기록(지금 표 이름 — 없으면 빈 글)
 
     @property
     def slug(self) -> str:
@@ -88,7 +88,7 @@ def get_type(code: object) -> Optional[ErpObject]:
 
 @dataclass(frozen=True)
 class OrderProp:
-    """주문 속성 하나 — 화면 이름 · 실제 정본 칸 · 값 모양 · 읽기 · 쓰기 갈래 · 거치는 할 일 이름 · 덧말."""
+    """주문 속성 하나 — 화면 이름 · 실제 원본 칸 · 값 모양 · 읽기 · 쓰기 갈래 · 거치는 할 일 이름 · 덧말."""
 
     key: str
     name: str

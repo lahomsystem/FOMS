@@ -68,7 +68,7 @@ def _add(session: Any, change: Any, to: str, actor: Any, now: datetime.datetime,
 
 
 def _with_when(session: Any, change: Any, when: str) -> None:
-    """'둘 다' 한 줄을 처음 제안의 연결 실음 칸에 얹는다(처음 값은 ``proposed`` — 고쳐 넣기와 같은 꼴)."""
+    """'둘 다' 한 줄을 처음 제안의 연결 payload 칸에 얹는다(처음 값은 ``proposed`` — 고쳐 넣기와 같은 꼴)."""
     fields = copy.deepcopy(change.fields or {})
     entry = fields.get("payload") or {"before": None, "after": None}
     entry.setdefault("proposed", copy.deepcopy(entry.get("after")))

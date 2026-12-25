@@ -23,7 +23,7 @@ MAX_WALK = 2000
 
 
 def end_problem(source_type: Optional[str], payload: Any, kind: str, to_type: Optional[str]) -> Optional[str]:
-    """시작 항목 값으로 본 끝 유형 문제(가격 규칙 근거 종류 — D115). 없으면 ``None``."""
+    """시작 항목 값으로 본 끝 유형 문제(가격 규칙 근거 종류). 없으면 ``None``."""
     if source_type != PRICE_RULE_TYPE or kind != "value_from":
         return None
     _low, _high, ends = basis_rule(payload)

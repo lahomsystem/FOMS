@@ -324,7 +324,7 @@ def stage_tone(stage: str) -> str:
 
 
 def erp_view(read: ErpRead, trace: Trace) -> dict[str, Any]:
-    """답 값 ``erp`` 칸(설계서 3.7) — 화면 옆 창 '이 답이 읽은 것'. 손님 이름 · 전화 · 주소 · 금액은 없다(담당 영업은 화면 전용)."""
+    """답 값 ``erp`` 칸 — 화면 옆 창 '이 답이 읽은 것'. 손님 이름 · 전화 · 주소 · 금액은 없다(담당 영업은 화면 전용)."""
     card = read.card
     return {"order": {"id": card.order_id, "stage": card.stage, "stage_label": card.stage_label,
                       "stage_tone": stage_tone(card.stage), "products": list(card.products),

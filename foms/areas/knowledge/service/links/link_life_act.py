@@ -36,7 +36,7 @@ EVIDENCE_HEAD = "link_recheck:"
 
 
 def _kept_values(link: Any, today: datetime.date) -> dict[str, Any]:
-    """지금 연결 값 그대로 + 실음 칸 확인 날(사본 자리 연결이 이미 쓰는 칸 이름)."""
+    """지금 연결 값 그대로 + payload 칸 확인 날(사본 자리 연결이 이미 쓰는 칸 이름)."""
     values = link_values(link)
     payload = copy.deepcopy(values.get("payload") or {})
     payload["checked_at"] = today.isoformat()

@@ -126,7 +126,7 @@ def _verify_erp(out: dict[str, Any], retrieval: Retrieval, erp: ErpRead, checks:
 
 def verify(out: dict[str, Any], retrieval: Retrieval, erp: Optional[ErpRead] = None, *,
            today: Optional[datetime.date] = None) -> Verified:
-    """모델 출력을 코드로 다시 본다(10.2 의 4) — 밖 근거면 버림 · 근거 0 · ERP · 숫자 출처 · 빈 답이면 '모름'.
+    """모델 출력을 코드로 다시 본다 — 밖 근거면 버림 · 근거 0 · ERP · 숫자 출처 · 빈 답이면 '모름'.
 
     ``erp`` (읽은 주문)가 있으면 주문 키도 근거로 고를 수 있고, ERP 답(``kind = 'erp'`` 이거나 주문 키를 근거로 단 답)은
     :func:`_verify_erp` 가 본다. ``erp`` 가 없으면 지금 판정 그대로다(ERP 답은 '모름').
@@ -193,7 +193,7 @@ def _view(row_id: int, verified: Verified, retrieval: Retrieval, *, left: int, c
     by_key = retrieval.by_key()
     chips = [{"key": k, "name": by_key[k].name, "type": by_key[k].item_type, "confidence": by_key[k].confidence,
               "checked_at": by_key[k].checked_at, "followed": by_key[k].via == VIA_NEIGHBOUR}
-             for k in verified.evidence if k in by_key]  # followed — 이웃 따라가기로 찾음(칩 끝 '(이어서 찾음)' — 7.4)
+             for k in verified.evidence if k in by_key]  # followed — 이웃 따라가기로 찾음(칩 끝 '(이어서 찾음)')
     checks = [{"key": k, "name": by_key[k].name, "type": by_key[k].item_type, "why": WHY_LABELS.get(by_key[k].why or "")}
               for k in verified.checks if k in by_key]
     return {"id": row_id, "answer": verified.answer, "unknown": verified.unknown, "ask_team": verified.ask_team,
@@ -203,7 +203,7 @@ def _view(row_id: int, verified: Verified, retrieval: Retrieval, *, left: int, c
 
 def _add_screen_fields(view: dict[str, Any], text: str, masked: str, row: Any, verified: Verified, retrieval: Retrieval,
                        cfg: Any) -> None:
-    """새 물어보기 화면 칸(점검 w2-18 · w2-19 · D233) — 가린 질문 · 가린 갈래 · 수 · 찾은 지식 수 · 팀에 묻기 · 빈 지식에 올라감.
+    """새 물어보기 화면 칸 — 가린 질문 · 가린 갈래 · 수 · 찾은 지식 수 · 팀에 묻기 · 빈 지식에 올라감.
     원문은 싣지 않는다(가린 글 · 수만). 빈 지식은 '모름'(ERP 빼고)이 :func:`.chat_gaps.gap_rows` 재료이고 묶기가 켜졌을 때만 참."""
     kinds, team = mask_kinds(text, masked), team_of(row)
     view.update(question=masked, masked=kinds, masked_count=sum(k["n"] for k in kinds), found=len(retrieval.usable),
@@ -226,7 +226,7 @@ def answer_masked(session: Any, viewer: Any, masked: str, *, cfg: Any, now: date
     """
     with (trace or Trace()).step(TOOL_SEARCH) as step:
         if vector is _COMPUTE:
-            vector = query_vector(session, masked, cfg=cfg, now=now)  # 의미 찾기(D114) — 가린 글만 · 꺼짐 · 실패면 None
+            vector = query_vector(session, masked, cfg=cfg, now=now)  # 의미 찾기 — 가린 글만 · 꺼짐 · 실패면 None
         retrieval = retrieve(session, viewer, masked, today=now.date(), vector=vector)
         step.what, step.detail = f"지식 후보 {len(retrieval.usable)}", f"checks={len(retrieval.checks)}"
     if not retrieval.usable and erp is None:  # 쓸 후보가 없으면 부르지 않는다(돈 0) — '확인 필요' 후보는 사실만 보인다
@@ -273,7 +273,7 @@ def ask(session: Any, user: Any, question: Any, *, client: Any = None,
     erp_on = graft_enabled("erp_read", user)
     erp = read_question_order(session, user, text, masked, trace) if erp_on else None  # 번호는 가리기 전 원문에서
     with trace.step(TOOL_SEARCH):
-        vector = query_vector(session, masked, cfg=cfg, now=when)  # 의미 찾기(D114) — 가린 글만 · 꺼짐 · 실패면 None
+        vector = query_vector(session, masked, cfg=cfg, now=when)  # 의미 찾기 — 가린 글만 · 꺼짐 · 실패면 None
     verified, retrieval, model = answer_masked(session, viewer, masked, cfg=cfg, now=when, client=client, vector=vector,
                                                erp=erp, trace=trace)
     row = log_question(session, asker_id=viewer.user_id, masked_question=masked, answer=verified.answer,
@@ -289,7 +289,7 @@ def ask(session: Any, user: Any, question: Any, *, client: Any = None,
     view = _view(row.id, verified, retrieval, left=int(cfg.get("per_person_daily")) - used - 1,
                  cards=screen_viewer(user) is not None)
     _add_screen_fields(view, text, masked, row, verified, retrieval, cfg)
-    if erp_on:  # 설계서 3.7 '답 값에 더하는 칸' — 꺼진 사람의 답 값은 지금 그대로
+    if erp_on:  # 답 값에 칸을 더한다 — 꺼진 사람의 답 값은 지금 그대로
         view.update(kind=answer_kind(verified.evidence, verified.unknown),
                     erp=erp_view(erp, trace) if erp is not None else None)
     return view

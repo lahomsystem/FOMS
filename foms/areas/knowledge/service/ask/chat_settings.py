@@ -23,7 +23,7 @@ from models import SecurityLog
 
 SETTINGS_KEY = "brain_chat_settings"
 
-#: 챗봇 · 빈 지식 묶기 · AI 제안 부딪침 판정이 같이 쓰는 돈 줄(상담 초안 돈 줄과 따로 — 10.2 '모델').
+#: 챗봇 · 빈 지식 묶기 · AI 제안 부딪침 판정이 같이 쓰는 돈 줄(상담 초안 돈 줄과 따로).
 SPEND_KEY = "brain_chat_spend"
 
 #: 하루 돈 천장 env(있으면 화면 값보다 높게 쓰지 않는다 · 틀리면 부르지 않는다). 이름만 — 값은 서비스 env 에만.

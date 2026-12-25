@@ -44,7 +44,7 @@ def lane_of(change: Any, bits: Mapping[str, Any]) -> str:
     bin_ = card_bin(change.op, change.item_type, change.fields, change.link_kind, **ends)
     if change.op != OP_LINK_ADD or change.action == RECHECK_ACTION or bin_ not in (BIN_RULES, BIN_MARK):
         return SINGLE
-    if is_unsure(getattr(change, "gates", None)):  # [모르겠음] 누른 카드는 사람이 다시 볼 때까지 저절로 넣지도 묶지도 않는다(D363)
+    if is_unsure(getattr(change, "gates", None)):  # [모르겠음] 누른 카드는 사람이 다시 볼 때까지 저절로 넣지도 묶지도 않는다
         return SINGLE
     kind = change.link_kind
     if kind in SINGLE_KINDS or bits.get("recheck"):

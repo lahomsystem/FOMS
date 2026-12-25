@@ -108,7 +108,7 @@ function updateTypeCounts(counts: Record<string, number>): void {
   const select = filters.querySelector<HTMLSelectElement>('[data-ds-filter="type"]');
   if (!select) return;
   Array.prototype.forEach.call(select.options, function (option) {
-    if (!option.value) return;  // '모든 유형'에는 수를 붙이지 않는다(판 ⑦)
+    if (!option.value) return;  // '모든 유형'에는 수를 붙이지 않는다
     option.textContent = (option.getAttribute('data-label') || option.textContent) + ' (' + num(counts[option.value]) + ')';
   });
 }
@@ -144,7 +144,7 @@ function pick(tr: Element): void {
 
 async function runSearch(text: string | null): Promise<void> {
   state.query = String(text || '').trim();
-  if (!state.query) { openTable(''); return; }  // 찾을 말이 없으면 모든 유형 표(D232)
+  if (!state.query) { openTable(''); return; }  // 찾을 말이 없으면 모든 유형 표
   syncUrl();
   clear(body);
   state.items = {};

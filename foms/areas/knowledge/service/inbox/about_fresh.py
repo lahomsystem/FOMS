@@ -11,7 +11,7 @@ RECORDED = "_recorded_at"
 
 
 def _made_with(change: Any) -> Mapping[str, Any]:
-    """카드를 만들 때 실음 칸 값(만들기 제안의 '후')."""
+    """카드를 만들 때 payload 칸 값(만들기 제안의 '후')."""
     entry = (change.fields or {}).get("payload") if isinstance(change.fields, dict) else None
     after = entry.get("after") if isinstance(entry, dict) else None
     return after if isinstance(after, dict) else {}

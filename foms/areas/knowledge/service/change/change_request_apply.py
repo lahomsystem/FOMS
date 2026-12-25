@@ -102,7 +102,7 @@ def _apply_item(session: Any, user: Any, line: dict[str, Any], *, request_id: in
                 result = apply_change(session, change.id, actor=user, now=now, detail={"request": request_id})
             line["state"], line["version"] = STATE_APPLIED, result.version
         except BrainPermissionError:
-            line["state"] = STATE_PENDING  # 넣은 사람이 반영할 수 없는 줄 — 승인 대기에 열린 채(D247)
+            line["state"] = STATE_PENDING  # 넣은 사람이 반영할 수 없는 줄 — 승인 대기에 열린 채
         line["change_id"] = change.id
         outer.commit()
     except BrainError as exc:

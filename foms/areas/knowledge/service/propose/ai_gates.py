@@ -130,7 +130,7 @@ def pushed_judge() -> Optional[Judge]:
 
 def same_brand(proposal_brand: Optional[str], hit_brand: Any) -> bool:
     """견줄 브랜드인가 — 브랜드 제안은 그 브랜드 + 공통 지식하고만 견준다(다른 브랜드 전용 규칙은 그 브랜드에서만
-    맞다 — D176, 한 브랜드의 카드 수수료 카드가 다른 브랜드의 '카드도 같은 값'에 막힌 적이 있다). 공통 · 모르는 브랜드 제안은 모두와 견준다."""
+    맞다 — 한 브랜드의 카드 수수료 카드가 다른 브랜드의 '카드도 같은 값'에 막힌 적이 있다). 공통 · 모르는 브랜드 제안은 모두와 견준다."""
     if not proposal_brand or proposal_brand == BRAND_COMMON:
         return True
     return hit_brand in (proposal_brand, BRAND_COMMON)

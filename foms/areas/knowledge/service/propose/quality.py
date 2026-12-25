@@ -116,7 +116,7 @@ def _basis_clause(owner: Any, basis: Optional[str]) -> list[Any]:
 
 
 def quality_counts(session: Any, viewer: Viewer, *, today: datetime.date) -> dict[str, Any]:
-    """품질 수(7.5 화면 11 의 앞 조각) — 규칙마다 볼 수 있는 항목 수 · 최소 미달 수 · 최대 넘음 수 + 은퇴 항목을 가리키는 지금
+    """품질 수 — 규칙마다 볼 수 있는 항목 수 · 최소 미달 수 · 최대 넘음 수 + 은퇴 항목을 가리키는 지금
     링크 수 + 값 목록 밖 줄 수.
 
     Returns:
@@ -154,7 +154,7 @@ def _retired_join(viewer: Viewer, today: datetime.date) -> tuple[Any, Any, Any]:
 
 
 def retired_link_count(session: Any, viewer: Viewer, *, today: datetime.date) -> int:
-    """은퇴 항목을 가리키는 지금 링크 수(양 끝을 볼 수 있는 것만 — 7.8 다음 14 경고)."""
+    """은퇴 항목을 가리키는 지금 링크 수(양 끝을 볼 수 있는 것만 — 경고)."""
     _source, _target, where = _retired_join(viewer, today)
     return int(session.execute(select(func.count()).select_from(BrainLink).where(where)).scalar_one())
 
@@ -168,7 +168,7 @@ def retired_targets(session: Any, viewer: Viewer, key: str, *, today: datetime.d
 
 
 def off_list_counts(session: Any) -> dict[str, int]:
-    """값 목록 밖 지금 줄 수 — 유형 · 브랜드 · 상태(항목) · 링크 종류(링크). DB 검사 제약 대신 코드 목록으로 센다(7.8 다음 14)."""
+    """값 목록 밖 지금 줄 수 — 유형 · 브랜드 · 상태(항목) · 링크 종류(링크). DB 검사 제약 대신 코드 목록으로 센다."""
     def count(model: Any, *clauses: Any) -> int:
         return int(session.execute(select(func.count()).select_from(model).where(is_current(model), *clauses))
                    .scalar_one())
@@ -191,7 +191,7 @@ def item_rules(item_type: Optional[str], payload: Any = None) -> list[dict[str, 
             for kind in kinds for low, high in (cardinality(item_type, kind, payload),)]
 
 
-# ── 재는 자(온톨로지 잇기 설계서 3.1 · 8절) ────────────────────────────────────────────────────────────────
+# ── 재는 자(온톨로지 잇기) ────────────────────────────────────────────────────────────────
 #: 새 지식이 생긴 날 이어졌나를 보는 창(최근 며칠 — 오늘 포함).
 SAME_DAY_WINDOW = 30
 
@@ -203,9 +203,9 @@ BATCH_MINUTES = 10
 BATCH_SIZE = 20
 SPLIT_KINDS = ("old", "batch", "steady_auto", "steady_human")
 
-# 낮 승인 잇기가 켜진 날 :data:`DAY_LINK_START`(한국, PR #1135 — :mod:`.quality_day_effect` 에 둔다) 부터 생긴 평소(묶음 아님) 지식만 따로 세어
+# 낮 승인 잇기가 켜진 날 :data:`DAY_LINK_START`(한국 — :mod:`.quality_day_effect` 에 둔다) 부터 생긴 평소(묶음 아님) 지식만 따로 세어
 # 고친 효과를 본다. 옛 지식이 30일 창 밖으로 빠지기만 해도 전체 비율은 오르므로, 효과는 이 칸으로 잰다.
-#: 그 항목을 부르는 이름(이름 · 한글 이름 · 다른 이름 — 숨은 이름은 뺌, 띄어쓰기 뺀 꼴 · :data:`MIN_MENTION` 자 이상). 정본은
+#: 그 항목을 부르는 이름(이름 · 한글 이름 · 다른 이름 — 숨은 이름은 뺌, 띄어쓰기 뺀 꼴 · :data:`MIN_MENTION` 자 이상). 원본은
 #: :func:`.labels.mention_labels`(밤 이어 붙이기 · 연결 수명이 같은 기준을 쓴다).
 _labels = mention_labels
 
@@ -233,7 +233,7 @@ def _end_ok(key: str, seen: set[str]) -> bool:
 
 
 def _countable(from_key: str, to_key: str, seen: set[str]) -> bool:
-    """양 끝을 셀 수 있는 링크인가(볼 수 없는 끝으로 가는 링크는 세지 않는다 — 4절 '모아 센 수에도 범위')."""
+    """양 끝을 셀 수 있는 링크인가(볼 수 없는 끝으로 가는 링크는 세지 않는다 — 모아 센 수에도 범위가 걸린다)."""
     return _end_ok(from_key, seen) and _end_ok(to_key, seen)
 
 
@@ -393,7 +393,7 @@ def _makers(session: Any, born: dict[str, datetime.date], cutoff: datetime.datet
 def link_measures(session: Any, viewer: Viewer, *, today: datetime.date) -> dict[str, Any]:
     """재는 자 — 볼 수 있는 · 유효 기간 안 · 반영 상태(살아 있는) 지식만 센다. 읽기만(자료를 쓰지 않는다).
 
-    잇기 뒤 바뀐 것은 판 번호가 아니라 **이을 때 판과 지금 판의 이름 · 글**로 센다(연결 수명 설계 글 단계 1 —
+    잇기 뒤 바뀐 것은 판 번호가 아니라 **이을 때 판과 지금 판의 이름 · 글**로 센다(연결 수명 —
     :func:`.link_life.recheck_rows` 하나: 다시 볼 연결 줄 전체 · 은퇴 지식에서 나가는 연결). 옛 셈(판만 봄)은 확인 날 · 다른
     이름만 바뀐 판도 세어 부풀어 있었다 — 숫자가 내려간 것은 셈이 바뀐 것이지 고친 것이 아니다.
 

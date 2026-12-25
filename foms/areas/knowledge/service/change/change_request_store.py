@@ -163,7 +163,7 @@ def audit(session: Any, actor_id: int, row: BrainChangeRequest, verb: str, detai
 
 
 def settings_of(lines: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """묶음 ``settings[]`` — 설정 줄마다 갈래 · 칸 · 전 → 후 · 반영 · 되돌림(11절 '전 → 후 값과 반영 여부')."""
+    """묶음 ``settings[]`` — 설정 줄마다 갈래 · 칸 · 전 → 후 · 반영 · 되돌림('전 → 후 값과 반영 여부')."""
     return [{"no": line["no"], "area": line["plan"].get("area"), "name": line["key"],
              "before": (line.get("before") or {}).get("level"), "after": (line.get("after") or {}).get("level"),
              "applied": line["state"] in (STATE_APPLIED, STATE_REVERTED, STATE_REVERT_BLOCKED),
@@ -202,7 +202,7 @@ def _error_text(code: Optional[str]) -> Optional[str]:
 
 
 def view_of(row: BrainChangeRequest, viewer: Viewer) -> dict[str, Any]:
-    """묶음 화면 값(11절) — 문장 · 상태 · 줄 · 못 고친 것 · 코드가 필요한 것 · 같이 볼 것 · 물음 · 할 수 있는 일."""
+    """묶음 화면 값 — 문장 · 상태 · 줄 · 못 고친 것 · 코드가 필요한 것 · 같이 볼 것 · 물음 · 할 수 있는 일."""
     bundle = row.bundle or {}
     lines = bundle.get("lines") or []
     mine = row.created_by == viewer.user_id

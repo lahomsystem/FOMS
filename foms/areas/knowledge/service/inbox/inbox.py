@@ -66,7 +66,7 @@ from foms.persistence.brain.models import BrainChange, BrainLink, BrainObject
 from foms.services.datetime_kst import format_datetime_kst
 
 MAX_CHANGES = 200
-OCCURRED_AT = "occurred_at"  # 관찰 틀 원본 시각 칸(7.8 다음 13)
+OCCURRED_AT = "occurred_at"  # 관찰 틀 원본 시각 칸
 TOUCH_PER_CARD = 6
 PHOTO_PREFIX = "photo:"
 
@@ -79,7 +79,7 @@ def agent_clause() -> Any:
 
 def capped_clause() -> Any:
     """주 상한 · 4주 닫힘을 받는 AI 제안 조건 — 에이전트 제안 가운데 :data:`.constants.UNCAPPED_AI_ACTIONS` 가 아니고 제안자가
-    :data:`.constants.UNCAPPED_AI_PROPOSERS` 도 아닌 것(D175). 뺀 제안은 사람 제안처럼 다 보이고 닫히지 않는다."""
+    :data:`.constants.UNCAPPED_AI_PROPOSERS` 도 아닌 것. 뺀 제안은 사람 제안처럼 다 보이고 닫히지 않는다."""
     return and_(agent_clause(), func.coalesce(BrainChange.action, "").notin_(UNCAPPED_AI_ACTIONS),
                 BrainChange.proposed_by.notin_(UNCAPPED_AI_PROPOSERS))
 
@@ -87,7 +87,7 @@ def capped_clause() -> Any:
 def decidable_clause(viewer: Viewer) -> Any:
     """이 사람이 결정할 수 있는 제안(질의 조건 — :func:`.access.approval_problem` 과 같은 규칙).
 
-    상담팀장은 모든 고침을 후보로 넣는다 — 이름표 칸만 바뀌는지는 실음 칸 안을 견줘야 해서 :func:`decidable` 이 거른다(D167).
+    상담팀장은 모든 고침을 후보로 넣는다 — 이름표 칸만 바뀌는지는 payload 칸 안을 견줘야 해서 :func:`decidable` 이 거른다.
     ③ 엇갈림 · 물어볼 것 만들기(:func:`.inbox_bins.owner_decides`)와 합치기 카드(:data:`.constants.MERGE_ACTION`)는 ADMIN 만 —
     층 승인자 MANAGER 의 목록 · 수에서 빠진다."""
     layers = approver_layers(viewer)
@@ -112,7 +112,7 @@ def decidable(viewer: Viewer, change: Any) -> bool:
 
 
 def visible_clause(viewer: Viewer, cur: Any) -> Any:
-    """보기 범위 안의 제안 — 항목 동작은 지금 줄 · 새 보기 범위 둘 다(만들기는 새 범위), 링크는 양 끝(바깥 정본은 늘 보임)."""
+    """보기 범위 안의 제안 — 항목 동작은 지금 줄 · 새 보기 범위 둘 다(만들기는 새 범위), 링크는 양 끝(바깥 원본은 늘 보임)."""
     scopes = allowed_scopes(viewer)
     if scopes is None:
         return true()
@@ -133,7 +133,7 @@ def current_join(cur: Any) -> Any:
     return and_(cur.item_key == BrainChange.item_key, is_current(cur))
 
 
-# ── AI 주 상한(층마다 — D106) ────────────────────────────────────────────
+# ── AI 주 상한(층마다) ────────────────────────────────────────────
 def _used_by_layer(session: Any, now: datetime.datetime) -> dict[str, int]:
     """이번 주 층마다 결정한 AI 제안 수."""
     rows = session.execute(select(BrainChange.layer, func.count()).where(
@@ -145,7 +145,7 @@ def _used_by_layer(session: Any, now: datetime.datetime) -> dict[str, int]:
 def ai_week(session: Any, now: datetime.datetime, viewer: Optional[Viewer] = None) -> dict[str, Any]:
     """이번 주 AI 자리 — ``{"cap", "used", "left", "per_layer", "layers": {층: {"used", "left"}}}``.
 
-    층마다 :data:`AI_WEEKLY_CAP` 자리다(D106). ``viewer`` 를 주면 그 사람이 결정하는 층만 더한다(층 승인자 MANAGER 는 자기 층
+    층마다 :data:`AI_WEEKLY_CAP` 자리다. ``viewer`` 를 주면 그 사람이 결정하는 층만 더한다(층 승인자 MANAGER 는 자기 층
     하나 — 자리 20, ADMIN 은 모든 층), 안 주면 모든 층."""
     used = _used_by_layer(session, now)
     mine = approver_layers(viewer) if viewer is not None else None
@@ -183,7 +183,7 @@ def open_rows(session: Any, viewer: Viewer,
               now: datetime.datetime) -> list[tuple[BrainChange, Optional[BrainObject], Optional[str]]]:
     """이 사람의 열린 제안(+ 그 항목 지금 줄 + 링크 끝 항목의 화면 이름) — 결정 가능 · 보기 범위 · AI 자리로 거른 것, 오래된 순.
 
-    링크 끝 이름은 같은 질의의 칸 하나(끝 키의 지금 줄을 붙여 :func:`.browse.pref_name` — 점검 G2). 끝이 바깥 자리이거나 항목
+    링크 끝 이름은 같은 질의의 칸 하나(끝 키의 지금 줄을 붙여 :func:`.browse.pref_name`). 끝이 바깥 자리이거나 항목
     동작이면 ``None``. 끝 항목은 :func:`visible_clause` 가 이미 보기 범위로 걸렀다."""
     cur, far = aliased(BrainObject), aliased(BrainObject)
     rows = session.execute(
@@ -215,7 +215,7 @@ def inbox_counts(session: Any, viewer: Viewer, now: datetime.datetime) -> dict[s
 def similar_cases(session: Any, viewer: Viewer, keys: Iterable[str]) -> dict[str, dict[str, Any]]:
     """항목 → 근거 관찰(사례 · 그림 읽기 · 사진 관찰 — ``evidence_of``) 수와 처음 · 마지막 날(볼 수 있는 것만).
 
-    날은 **원본 시각**(관찰 틀 ``payload.occurred_at`` — 7.8 다음 13)이 있으면 그 날, 없으면 줄 쓴 때(``recorded_at``)의 한국
+    날은 **원본 시각**(관찰 틀 ``payload.occurred_at``)이 있으면 그 날, 없으면 줄 쓴 때(``recorded_at``)의 한국
     날짜다(옮겨 쓴 관찰이 다 같은 날로 보이지 않게)."""
     wanted = sorted(set(keys))
     if not wanted:
@@ -275,7 +275,7 @@ def _touch_query(viewer: Viewer, keys: list[str], direction: str) -> Any:
 def touched_items(session: Any, viewer: Viewer, keys: Iterable[str]) -> dict[str, dict[str, Any]]:
     """항목 → 함께 닿는 항목(링크 양쪽 · 볼 수 있는 것) 수와 앞 :data:`TOUCH_PER_CARD` 개(한 질의 — 창 함수).
 
-    이름은 화면 이름(한글 이름표 먼저 — :func:`.browse.pref_name` · 점검 G2)이고 차례도 그 이름 순이다."""
+    이름은 화면 이름(한글 이름표 먼저 — :func:`.browse.pref_name`)이고 차례도 그 이름 순이다."""
     wanted = sorted(set(keys))
     if not wanted:
         return {}
@@ -310,7 +310,7 @@ def _day(value: Optional[datetime.datetime]) -> Optional[str]:
 
 
 def _diff(change: BrainChange) -> list[dict[str, Any]]:
-    """칸별 전 → 후(정한 칸 차례 · 실음 칸은 유형 속성 틀 칸마다 펼침 — 7.7). 고쳐 넣기로 바뀐 칸은 처음 제안 값(``proposed``)도.
+    """칸별 전 → 후(정한 칸 차례 · payload 칸은 유형 속성 틀 칸마다 펼침). 고쳐 넣기로 바뀐 칸은 처음 제안 값(``proposed``)도.
     줄마다 이름 · 단위 · 고쳐 넣을 수 있나 · 자료형 · 고른 값(화면 입력 칸을 틀에서 만든다)."""
     order = OBJECT_FIELDS if change.op in OBJECT_OPS else LINK_FIELDS
     fields = change.fields or {}
@@ -395,8 +395,8 @@ def change_view(change: BrainChange, cur: Optional[BrainObject], names: dict[int
     """제안 하나의 화면 재료(글은 제안 · 항목에 있는 것만 — 가린 글 · 근거 id).
 
     링크 두 끝 이름(``from_label`` · ``to_label``)은 카드 제목과 같은 규칙 — 시작은 지금 항목의 한글 이름(:func:`card_title_of`),
-    끝은 ``end_name``(:func:`open_rows` 의 칸), 바깥 자리 끝은 사본 자리 이름표(:func:`.inbox_bins.ref_label`) · 점검 G2.
-    ⑥ 은 한꺼번에 안 되고 등급 B 확인 칸이 없다(끝 이름이 적힌 단추가 확인 — 카드 다듬기 2단계 4). 근거 한 줄 · 고를 곳 · 다시 보기
+    끝은 ``end_name``(:func:`open_rows` 의 칸), 바깥 자리 끝은 사본 자리 이름표(:func:`.inbox_bins.ref_label`).
+    ⑥ 은 한꺼번에 안 되고 등급 B 확인 칸이 없다(끝 이름이 적힌 단추가 확인). 근거 한 줄 · 고를 곳 · 다시 보기
     재료는 ``bits``(:func:`.card_evidence.card_bits`)."""
     field, value = confirm_value(change.op, change.fields, change.item_type)
     bin_ = card_bin(change.op, change.item_type, change.fields, change.link_kind, **change_ends(change))
@@ -436,7 +436,7 @@ def _group_key(change: BrainChange) -> tuple:
 
 
 def card_title(change: BrainChange, cur: Optional[BrainObject], name: str) -> str:
-    """카드 제목 — 한글 대표 이름(제안의 '후' → 지금 항목 순), 없으면 이름(설계서 7.9 — 영어 키 제목을 앞에 두지 않는다)."""
+    """카드 제목 — 한글 대표 이름(제안의 '후' → 지금 항목 순), 없으면 이름(영어 키 제목을 앞에 두지 않는다)."""
     after = ((change.fields or {}).get("payload") or {}).get("after")
     for payload in (after, cur.payload if cur is not None else None):
         label = payload.get("pref_label") if isinstance(payload, dict) else None
