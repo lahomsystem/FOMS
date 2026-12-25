@@ -104,7 +104,7 @@ def home():
     view = "orders" if (request.args.get("view") == "orders" or any(filters.values()) or request.args.get("sort")) else "home"
     board = partner_order_board(db, org.id, g.current_user.id, filters, {u.id: u.name for u in members}, sort)
     return render_template(
-        "partner/home.html",
+        "partner_portal/home.html",
         org=org,
         me=g.current_user,
         members=members,
@@ -127,7 +127,7 @@ def shipments():
     회사는 로그인한 계정의 회사로만 정한다(주소로 바꿀 수 없다). 줄은 서비스가 만든 dict 만 받는다.
     """
     board = partner_shipment_board(get_db(), g.current_user.partner_org_id, request.args.get("date"), get_today_kst())
-    return render_template("partner/shipments.html", org=_org(), board=board)
+    return render_template("partner_portal/shipments.html", org=_org(), board=board)
 
 
 @partner_required

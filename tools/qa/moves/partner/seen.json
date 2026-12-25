@@ -71,7 +71,6 @@
   "static/css/contexts/partner/partner-statement-form.css": ["3d8298bfdec5e551", "86d2afc2f36ebd84"],
   "static/css/contexts/partner/partner-statement.css": ["1a03aebf7de54495", "85a8fb4b7b41aec4"],
   "static/js/partner/partner-as-receive.js": ["d5b15e0fd53b8db4", "4a7fe916d7b00e5e"],
-  "static/js/partner/partner-calendar.js": ["0e54522c6d03ebfa", "99a24fc8cad0e298"],
   "static/js/partner/partner-channel-push.js": ["97c59c271de2c250", "2aa2175105193124"],
   "static/js/partner/partner-order-delete.js": ["5497405a01db4ab1", "915c70f26579c1ba"],
   "static/js/partner/partner-order-entry.js": ["135035d8277b24d0", "837079c49fb3524f"],
@@ -1292,7 +1291,6 @@
     "foms/services/partners/list_view.py:decorate_rows → foms/areas/partner_portal/service/list_view.py:decorate_rows": {"old": "8765e70d0fb5ed31", "new": "a18f8182f213b843", "verdict": "같음"},
     "foms/services/partners/list_view.py:pick_sort → foms/areas/partner_portal/service/list_view.py:pick_sort": {"old": "7eaacd763ec29bd7", "new": "7eaacd763ec29bd7", "verdict": "같음"},
     "foms/services/partners/list_view.py:sort_rows → foms/areas/partner_portal/service/list_view.py:sort_rows": {"old": "889907c1dd6b4dc7", "new": "889907c1dd6b4dc7", "verdict": "주석만 다름"},
-    "foms/services/partners/manager.py:org_member_choices → foms/areas/partner_portal/queries/manager.py:org_member_choices": {"old": "9df5a9cb83dce45d", "new": "9df5a9cb83dce45d", "verdict": "같음", "beside": true},
     "foms/services/partners/notices.py:PARTNER_NOTICE_TYPE → foms/areas/partner_portal/schemas/notices.py:PARTNER_NOTICE_TYPE": {"old": "ea4366f0598e02a8", "new": "ea4366f0598e02a8", "verdict": "같음"},
     "foms/services/partners/notices.py:_PENDING_LIMIT → foms/areas/partner_portal/schemas/notices.py:_PENDING_LIMIT": {"old": "186fa1060b6b5e54", "new": "186fa1060b6b5e54", "verdict": "같음"},
     "foms/services/partners/notices.py:ack_partner_notice → foms/areas/partner_portal/queries/notices.py:ack_partner_notice": {"old": "3d9578e5b2b76b54", "new": "8ca4fc20112085ab", "verdict": "같음"},
@@ -1418,11 +1416,11 @@
     "foms/web/partner/__init__.py:_pick_context → foms/areas/partner_portal/routes/pages.py:_pick_context": {"old": "71799a81abcd7cb0", "new": "76495e350fdf8a6d", "verdict": "표대로만 다름"},
     "foms/web/partner/__init__.py:_product_names → foms/areas/partner_portal/routes/pages.py:_product_names": {"old": "a1fa06a3368f104f", "new": "a1fa06a3368f104f", "verdict": "같음"},
     "foms/web/partner/__init__.py:_with_urls → foms/areas/partner_portal/routes/pages.py:_with_urls": {"old": "a2b07cccde5509f1", "new": "aae44e3a2208f539", "verdict": "부르는 것이 다름", "calls": {"mid_thumb_url → foms/core/files.py:mid_thumb_url": "foms/services/files/list_thumb.py:mid_thumb_url → foms/core/files.py:mid_thumb_url"}},
-    "foms/web/partner/__init__.py:home → foms/areas/partner_portal/routes/pages.py:home": {"old": "8325a8fdebf8339b", "new": "5e9056ede229ddab", "verdict": "부르는 것이 다름", "calls": {"partner_construction_calendar → foms/areas/partner_portal/service/construction_calendar.py:partner_construction_calendar": "foms/services/partners/construction_calendar.py:partner_construction_calendar → foms/areas/partner_portal/service/construction_calendar.py:partner_construction_calendar"}, "dropped": "@partner_portal_bp.route('')"},
+    "foms/web/partner/__init__.py:home → foms/areas/partner_portal/routes/pages.py:home": {"old": "8325a8fdebf8339b", "new": "f3d7174dab104d00", "verdict": "다름", "dropped": "@partner_portal_bp.route('')"},
     "foms/web/partner/__init__.py:new_order → foms/areas/partner_portal/routes/pages.py:new_order": {"old": "038e66c2f814e2ef", "new": "7f8122828a4d0244", "verdict": "표대로만 다름", "dropped": "@partner_portal_bp.route('/orders/new')"},
     "foms/web/partner/__init__.py:notices → foms/areas/partner_portal/routes/pages.py:notices": {"old": "c4411b5f30d46d7a", "new": "194349d4891b909a", "verdict": "다름", "dropped": "@partner_portal_bp.route('/notices')"},
     "foms/web/partner/__init__.py:order_detail → foms/areas/partner_portal/routes/pages.py:order_detail": {"old": "16c82749efc409db", "new": "0c3538cf41bedb9b", "verdict": "다름", "dropped": "@partner_portal_bp.route('/orders/<int:order_id>')"},
-    "foms/web/partner/__init__.py:shipments → foms/areas/partner_portal/routes/pages.py:shipments": {"old": "11fe606e7d62ad8d", "new": "5509254abce074e7", "verdict": "표대로만 다름", "dropped": "@partner_portal_bp.route('/shipments')"},
+    "foms/web/partner/__init__.py:shipments → foms/areas/partner_portal/routes/pages.py:shipments": {"old": "11fe606e7d62ad8d", "new": "ae3fbbc065b4eff0", "verdict": "다름", "dropped": "@partner_portal_bp.route('/shipments')"},
     "foms/web/partner/statements.py:_context → foms/areas/partner_portal/routes/statement_pages.py:_context": {"old": "8a2d9f274ad0afb2", "new": "4f453f603d5c9e56", "verdict": "표대로만 다름"},
     "foms/web/partner/statements.py:_org → foms/areas/partner_portal/routes/statement_pages.py:_org": {"old": "885fe2ba929db330", "new": "94acf4effaed0e6b", "verdict": "표대로만 다름"},
     "foms/web/partner/statements.py:_statement_or_404 → foms/areas/partner_portal/routes/statement_pages.py:_statement_or_404": {"old": "734fbfa249b2cc2c", "new": "22b403bfc14aaf01", "verdict": "같음"},
@@ -1462,7 +1460,7 @@
     "foms/areas/partner_portal/routes/calendar.py": "4fdfcc55aaa98483",
     "foms/areas/partner_portal/routes/gate.py": "ad405265cfffafd1",
     "foms/areas/partner_portal/routes/notices.py": "c9e433108049f87c",
-    "foms/areas/partner_portal/routes/pages.py": "c9d3949567ab09ae",
+    "foms/areas/partner_portal/routes/pages.py": "68f7d3ec0e522cdb",
     "foms/areas/partner_portal/routes/statement_api.py": "c59357e9028a793a",
     "foms/areas/partner_portal/routes/statement_pages.py": "74231399f7650e68",
     "foms/areas/partner_portal/schemas/completion.py": "29544e39573b8927",
@@ -1879,11 +1877,31 @@
    },
    "rest": {
     "static/js/partner/partner-notice.js": "a19b5596ef48665d",
-    "static/js/partner/partner-portal.js": "86a4592e8b2a3c69",
+    "static/js/partner/partner-portal.js": "d2dde84be7b04370",
     "static/js/partner/partner-push.js": "889a93133bb066e4",
     "static/js/partner/partner-shell.js": "639f7bd8053e2f21"
    },
    "text": "805bb16c16bbcafe"
+  },
+  "R5-p4c.script": {
+   "pairs": {
+    "static/js/partner/partner-calendar.js:DOW → frontend/partner_portal/home/calendar.ts:DOW": {"old": "1cea4b599f8c0008", "new": "72b5fcc85eb89875", "verdict": "선언만 다름"},
+    "static/js/partner/partner-calendar.js:init → frontend/partner_portal/home/calendar.ts:bindCalendar": {"old": "6113a846c40cba1b", "new": "fba429231bb28990", "verdict": "다름", "calls": {"Array.prototype.slice.call → daySheet": ""}},
+    "static/js/partner/partner-calendar.js:label → frontend/partner_portal/home/calendar.ts:dayTitle": {"old": "ef281d6f883cb65c", "new": "cb8aeb92b371ae86", "verdict": "다름"},
+    "static/js/partner/partner-portal.js:bindApprove → frontend/partner_portal/order/forms.ts:bindApprove": {"old": "0876d8eb614fd6f8", "new": "ca274155403ccdf2", "verdict": "다름"},
+    "static/js/partner/partner-portal.js:bindJsonForm → frontend/partner_portal/order/forms.ts:bindJsonForm": {"old": "733b7b67f64156da", "new": "2809a31a98354ea5", "verdict": "다름"}
+   },
+   "reads": {
+    "frontend/partner_portal/home/calendar.ts": "f7bbfcf0b4bc557d",
+    "frontend/partner_portal/order/forms.ts": "1c7895574aa202e4",
+    "static/js/partner/partner-calendar.js": "0e54522c6d03ebfa",
+    "static/js/partner/partner-portal.js": "1f3107abed70bda5"
+   },
+   "rest": {
+    "static/js/partner/partner-calendar.js": "0362bbb7f03e6887",
+    "static/js/partner/partner-portal.js": "d2dde84be7b04370"
+   },
+   "text": "25ceb2e05ba2f34d"
   },
   "R5-p5a.script": {
    "pairs": {
@@ -1931,7 +1949,7 @@
    },
    "rest": {
     "static/js/partner/partner-photo-stage.js": "e2518ba947805aed",
-    "static/js/partner/partner-portal.js": "86a4592e8b2a3c69",
+    "static/js/partner/partner-portal.js": "d2dde84be7b04370",
     "static/js/partner/partner-upload-shrink.js": "72594c10bd70313f"
    },
    "text": "b75562de86e5ba05"

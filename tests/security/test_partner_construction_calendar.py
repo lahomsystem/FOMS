@@ -14,7 +14,7 @@ from db import db_session
 from models import Order, OrderScheduleDate, User
 from tests.security.partner_fixtures import _PAYLOAD, _client, _create, world  # noqa: F401 — pytest fixture 재노출
 from tests.support.asset_urls import asset_url_call
-from tests.support.partner_portal_paths import partner_construction_calendar, patch_target
+from tests.support.partner_portal_paths import CALENDAR_SCRIPT, partner_construction_calendar, patch_target
 
 _TODAY = datetime.date(2026, 11, 1)
 
@@ -120,7 +120,7 @@ def test_own_orders_marked_per_day_and_listed_without_other_company(app, world, 
     assert f"/partner/orders/{other_id}" not in html
     other_name = db_session.get(Order, other_id).customer_name
     assert html.count(other_name) == 0 or other_name == db_session.get(Order, own_id).customer_name
-    assert "partner-calendar.js" in html and "data-pp-day-sheet" in html
+    assert CALENDAR_SCRIPT in html and "data-pp-day-sheet" in html
 
 
 def test_requested_construction_day_listed_as_requested(app, world, priced):

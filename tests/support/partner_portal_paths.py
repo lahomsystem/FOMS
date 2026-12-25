@@ -118,6 +118,9 @@ _FILES = {
     # 협력사가 올린 파일의 바이트를 서버가 직접 받는 코드
     "UPLOAD_SOURCES": (("foms/api/partner/__init__.py",),
                        ("foms/areas/partner_portal/routes/orders.py", "foms/areas/partner_portal/routes/drawing.py")),
+    # 화면이 싣는 스크립트와 CSS 의 이름
+    "CALENDAR_SCRIPT": ("js/partner/partner-calendar.js", "dist/partner-portal-home.js"),
+    "SHIPMENT_CSS": ("css/contexts/partner/partner-shipment.css", "dist/partner-portal-shipment.css"),
 }
 
 _TABLE = AreaPaths("partner_portal", _CODE, _PATCHES, _FILES)
