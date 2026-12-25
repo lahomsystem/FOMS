@@ -1,8 +1,3 @@
 이름	무엇을 하는 것	쓰는 곳	비슷한 옛 코드
-foms.core.auth 의 역할 확인(roles_required)	정한 역할이 아니면 막고 거부 기록을 남긴다	세 덩이의 routes 전부. 지금은 borrowed.json 으로 빌려 쓴다	foms.web.auth:role_required
-foms.core.auth 의 비밀번호 확인 · 바꾸기	로그인한 사람의 비밀번호를 다시 묻고, 새 비밀번호를 규칙에 맞게 저장한다	operations 승인 · company_admin 사용자 관리	werkzeug.security:check_password_hash · foms.services.security 의 set_strong_password
-foms.core.auth 의 역할 · 팀 이름표	역할과 팀의 코드와 화면 이름	company_admin 사용자 관리 · 팀별 메뉴	foms.web.auth:ROLES · TEAMS
-foms.core.settings 의 설정 쓰기	system_settings 한 줄을 잠그고 고친다	operations 백업 심박 · company_admin 팀별 메뉴	models.SystemSetting 을 바로 쓰는 옛 코드
-foms.core.settings 의 비밀 값 읽기	서명 열쇠 같은 환경 값을 준다. 구역 코드는 os.environ 을 읽지 못한다	operations 백업 심박 · 점검 주소	os.environ
 초안 첨부 지우기 예약을 foms/services 로 내리기	초안을 버릴 때 임시 파일을 지우도록 예약한다. 지금은 주문 등록 API 안에 있어 borrowed.json 으로 빌려 쓴다	company_admin 발송 후 미등록 초안	foms.api.erp_order_draft:_enqueue_draft_attachment_cleanup
 감사 범위 도구가 foms/areas 를 보게 하기	저장하는 주소가 감사 기록을 남기는지 세는 도구가 새 구역 폴더도 훑는다	세 덩이의 저장 주소	tools/harness/audit_coverage_scan.py

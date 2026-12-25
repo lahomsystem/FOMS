@@ -6,11 +6,10 @@ import uuid
 from typing import Any
 
 from flask import abort, flash, g, redirect, render_template, request, url_for
-from werkzeug.security import check_password_hash
 
 from foms.areas.operations.queries.approvals import find_approval
 from foms.areas.operations.service.approvals import masked_detail
-from foms.core.auth import log_access, login_required, role_required
+from foms.core.auth import check_password, log_access, login_required, role_required
 from foms.core.clock import now_utc_naive
 from foms.core.db import get_db
 from foms.services.security.ops_approval import ApprovalConsumeError, approve_request
@@ -32,7 +31,7 @@ def ops_approval_review(approval_id: str) -> Any:
         abort(404)
     if request.method == "GET":
         return _review_page(row)
-    if not check_password_hash(g.current_user.password, request.form.get("current_password") or ""):
+    if not check_password(g.current_user, request.form.get("current_password") or ""):
         log_access(f"ops 승인 재인증 실패 (approval={approval_id})", g.current_user.id)
         flash("현재 비밀번호가 일치하지 않습니다.", "error")
         return _review_page(row), 403
