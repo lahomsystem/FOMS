@@ -9,8 +9,17 @@ from foms.areas.board.queries.tower import _tower_base_query
 from foms.areas.board.service.calendar_colors import load_colors
 from foms.areas.board.service.field_ops import _day_label, _type_counts_for_date
 from foms.areas.board.service.risk import _risk_radar
-from foms.areas.board.service.tower_calendar import _company_load, _month_calendar, _weather_window
-from foms.areas.board.service.tower_rules import _apply_mine_only, _inbound_count, _mine_open_count, _today_total
+from foms.areas.board.service.tower_calendar import (
+    _company_load,
+    _month_calendar,
+    _weather_window,
+)
+from foms.areas.board.service.tower_rules import (
+    _apply_mine_only,
+    _inbound_count,
+    _mine_open_count,
+    _today_total,
+)
 from foms.services.erp_display import get_today_kst
 
 

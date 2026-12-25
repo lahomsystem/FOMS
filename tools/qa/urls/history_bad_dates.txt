@@ -1,0 +1,5 @@
+# 과거 이력에 날짜가 아닌 글을 보낼 때. PostgreSQL 에서만 돌린다: 옛 코드는 여기서 500 이고 SQLite 에서는 200 이다.
+#   python -X utf8 tools/qa/compare_area.py history <새 코드 폴더> api --only 'api-bad-dates-pg'
+/erp/history/?date_from=%EA%B8%80 => 500
+/erp/history/?date_from=2026-02-30 => 500
+/erp/history/?date_to=2026-02-30 => 500

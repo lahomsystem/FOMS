@@ -1,0 +1,15 @@
+# 통합 검색 창(휴대폰). tools/qa/fixtures/board.py 자료와 함께 phone 크기로 돌린다. 글을 넣은 뒤의 모양은 behave/search.py 가 본다.
+#   python -X utf8 tools/qa/compare_area.py search <새 코드 폴더> screens
+
+# 창 열기: 화면과 계정마다. 영업 직원은 당일 실측 알림이 화면을 덮어 behave/search.py 에서 본다
+/erp/dashboard >> [data-foms-search-open]
+/erp/history/ >> [data-foms-search-open]
+/erp/history/?stage=COMPLETED&page=3 >> [data-foms-search-open]
+@production /erp/dashboard >> [data-foms-search-open]
+@viewer /erp/dashboard >> [data-foms-search-open]
+@freelancer /erp/dashboard >> [data-foms-search-open]
+
+# 묶음 고르기 · 닫기
+/erp/dashboard >> [data-foms-search-open] >> #foms-search-overlay .foms-search-overlay__tab:nth-of-type(2)
+/erp/dashboard >> [data-foms-search-open] >> #foms-search-overlay .foms-search-overlay__tab:nth-of-type(4)
+/erp/dashboard >> [data-foms-search-open] >> [data-foms-search-close]

@@ -1,0 +1,322 @@
+# 현황판의 태블릿 옆 창(/erp/dashboard/tablet-sheet/<번호>). tools/qa/fixtures/board.py 자료와 함께 쓴다.
+#   python -X utf8 tools/qa/compare_area.py board <새 코드 폴더> api --only 'api-sheet*'
+# 막히는 번호(302 · 403 · 404)도 옛 코드와 같아야 한다.
+
+# 준비물에 있는 주문 모두
+/erp/dashboard/tablet-sheet/121
+/erp/dashboard/tablet-sheet/122
+/erp/dashboard/tablet-sheet/123
+/erp/dashboard/tablet-sheet/124
+/erp/dashboard/tablet-sheet/125
+/erp/dashboard/tablet-sheet/126
+/erp/dashboard/tablet-sheet/127
+/erp/dashboard/tablet-sheet/128
+/erp/dashboard/tablet-sheet/129
+/erp/dashboard/tablet-sheet/130
+/erp/dashboard/tablet-sheet/131
+/erp/dashboard/tablet-sheet/132
+/erp/dashboard/tablet-sheet/133
+/erp/dashboard/tablet-sheet/134
+/erp/dashboard/tablet-sheet/135
+/erp/dashboard/tablet-sheet/136
+/erp/dashboard/tablet-sheet/137
+/erp/dashboard/tablet-sheet/138
+/erp/dashboard/tablet-sheet/139
+/erp/dashboard/tablet-sheet/140
+/erp/dashboard/tablet-sheet/141
+/erp/dashboard/tablet-sheet/142
+/erp/dashboard/tablet-sheet/143
+/erp/dashboard/tablet-sheet/144
+/erp/dashboard/tablet-sheet/145
+/erp/dashboard/tablet-sheet/146
+/erp/dashboard/tablet-sheet/147
+/erp/dashboard/tablet-sheet/148
+/erp/dashboard/tablet-sheet/149
+/erp/dashboard/tablet-sheet/150
+/erp/dashboard/tablet-sheet/151
+/erp/dashboard/tablet-sheet/152
+/erp/dashboard/tablet-sheet/153
+/erp/dashboard/tablet-sheet/154
+/erp/dashboard/tablet-sheet/155
+/erp/dashboard/tablet-sheet/156
+/erp/dashboard/tablet-sheet/157
+/erp/dashboard/tablet-sheet/158
+/erp/dashboard/tablet-sheet/159
+/erp/dashboard/tablet-sheet/160
+/erp/dashboard/tablet-sheet/161
+/erp/dashboard/tablet-sheet/162
+/erp/dashboard/tablet-sheet/163 => 404
+/erp/dashboard/tablet-sheet/164
+/erp/dashboard/tablet-sheet/165
+/erp/dashboard/tablet-sheet/166 => 404
+/erp/dashboard/tablet-sheet/167
+/erp/dashboard/tablet-sheet/168
+/erp/dashboard/tablet-sheet/169
+/erp/dashboard/tablet-sheet/170
+/erp/dashboard/tablet-sheet/171
+/erp/dashboard/tablet-sheet/172
+/erp/dashboard/tablet-sheet/173
+/erp/dashboard/tablet-sheet/174
+/erp/dashboard/tablet-sheet/175
+/erp/dashboard/tablet-sheet/176
+/erp/dashboard/tablet-sheet/177
+/erp/dashboard/tablet-sheet/178
+/erp/dashboard/tablet-sheet/179
+/erp/dashboard/tablet-sheet/180
+/erp/dashboard/tablet-sheet/181
+/erp/dashboard/tablet-sheet/182
+/erp/dashboard/tablet-sheet/183
+/erp/dashboard/tablet-sheet/184
+/erp/dashboard/tablet-sheet/185
+/erp/dashboard/tablet-sheet/186
+/erp/dashboard/tablet-sheet/187
+/erp/dashboard/tablet-sheet/188
+/erp/dashboard/tablet-sheet/189
+/erp/dashboard/tablet-sheet/190
+/erp/dashboard/tablet-sheet/191
+/erp/dashboard/tablet-sheet/192
+/erp/dashboard/tablet-sheet/193
+/erp/dashboard/tablet-sheet/194
+/erp/dashboard/tablet-sheet/195
+/erp/dashboard/tablet-sheet/196
+/erp/dashboard/tablet-sheet/197
+/erp/dashboard/tablet-sheet/198
+/erp/dashboard/tablet-sheet/199
+/erp/dashboard/tablet-sheet/200
+/erp/dashboard/tablet-sheet/201
+/erp/dashboard/tablet-sheet/202
+/erp/dashboard/tablet-sheet/203
+/erp/dashboard/tablet-sheet/204
+/erp/dashboard/tablet-sheet/205
+/erp/dashboard/tablet-sheet/206
+/erp/dashboard/tablet-sheet/207
+/erp/dashboard/tablet-sheet/208
+/erp/dashboard/tablet-sheet/209
+/erp/dashboard/tablet-sheet/210
+/erp/dashboard/tablet-sheet/211
+/erp/dashboard/tablet-sheet/1
+/erp/dashboard/tablet-sheet/999999 => 404
+
+# cs_manager 계정
+@cs_manager /erp/dashboard/tablet-sheet/121
+@cs_manager /erp/dashboard/tablet-sheet/123
+@cs_manager /erp/dashboard/tablet-sheet/125
+@cs_manager /erp/dashboard/tablet-sheet/127
+@cs_manager /erp/dashboard/tablet-sheet/129
+@cs_manager /erp/dashboard/tablet-sheet/131
+@cs_manager /erp/dashboard/tablet-sheet/133
+@cs_manager /erp/dashboard/tablet-sheet/137
+@cs_manager /erp/dashboard/tablet-sheet/146
+@cs_manager /erp/dashboard/tablet-sheet/152
+@cs_manager /erp/dashboard/tablet-sheet/154
+@cs_manager /erp/dashboard/tablet-sheet/163 => 404
+@cs_manager /erp/dashboard/tablet-sheet/196
+@cs_manager /erp/dashboard/tablet-sheet/198
+@cs_manager /erp/dashboard/tablet-sheet/205
+@cs_manager /erp/dashboard/tablet-sheet/999999 => 404
+@cs_manager /erp/dashboard/tablet-sheet/162
+@cs_manager /erp/dashboard/tablet-sheet/165
+
+# sales 계정
+@sales /erp/dashboard/tablet-sheet/121
+@sales /erp/dashboard/tablet-sheet/123
+@sales /erp/dashboard/tablet-sheet/125
+@sales /erp/dashboard/tablet-sheet/127
+@sales /erp/dashboard/tablet-sheet/129
+@sales /erp/dashboard/tablet-sheet/131
+@sales /erp/dashboard/tablet-sheet/133
+@sales /erp/dashboard/tablet-sheet/137
+@sales /erp/dashboard/tablet-sheet/146
+@sales /erp/dashboard/tablet-sheet/152
+@sales /erp/dashboard/tablet-sheet/154
+@sales /erp/dashboard/tablet-sheet/163 => 404
+@sales /erp/dashboard/tablet-sheet/196
+@sales /erp/dashboard/tablet-sheet/198
+@sales /erp/dashboard/tablet-sheet/205
+@sales /erp/dashboard/tablet-sheet/999999 => 404
+@sales /erp/dashboard/tablet-sheet/162
+@sales /erp/dashboard/tablet-sheet/165
+
+# drawing 계정
+@drawing /erp/dashboard/tablet-sheet/121 => 403
+@drawing /erp/dashboard/tablet-sheet/123 => 403
+@drawing /erp/dashboard/tablet-sheet/125 => 403
+@drawing /erp/dashboard/tablet-sheet/127 => 403
+@drawing /erp/dashboard/tablet-sheet/129 => 403
+@drawing /erp/dashboard/tablet-sheet/131 => 403
+@drawing /erp/dashboard/tablet-sheet/133 => 403
+@drawing /erp/dashboard/tablet-sheet/137 => 403
+@drawing /erp/dashboard/tablet-sheet/146 => 403
+@drawing /erp/dashboard/tablet-sheet/152 => 403
+@drawing /erp/dashboard/tablet-sheet/154
+@drawing /erp/dashboard/tablet-sheet/163 => 404
+@drawing /erp/dashboard/tablet-sheet/196 => 403
+@drawing /erp/dashboard/tablet-sheet/198 => 403
+@drawing /erp/dashboard/tablet-sheet/205 => 403
+@drawing /erp/dashboard/tablet-sheet/999999 => 404
+@drawing /erp/dashboard/tablet-sheet/162 => 403
+@drawing /erp/dashboard/tablet-sheet/165 => 403
+
+# production 계정
+@production /erp/dashboard/tablet-sheet/121 => 403
+@production /erp/dashboard/tablet-sheet/123 => 403
+@production /erp/dashboard/tablet-sheet/125 => 403
+@production /erp/dashboard/tablet-sheet/127 => 403
+@production /erp/dashboard/tablet-sheet/129 => 403
+@production /erp/dashboard/tablet-sheet/131 => 403
+@production /erp/dashboard/tablet-sheet/133 => 403
+@production /erp/dashboard/tablet-sheet/137 => 403
+@production /erp/dashboard/tablet-sheet/146 => 403
+@production /erp/dashboard/tablet-sheet/152 => 403
+@production /erp/dashboard/tablet-sheet/154
+@production /erp/dashboard/tablet-sheet/163 => 404
+@production /erp/dashboard/tablet-sheet/196 => 403
+@production /erp/dashboard/tablet-sheet/198 => 403
+@production /erp/dashboard/tablet-sheet/205 => 403
+@production /erp/dashboard/tablet-sheet/999999 => 404
+@production /erp/dashboard/tablet-sheet/162 => 403
+@production /erp/dashboard/tablet-sheet/165 => 403
+
+# shipment 계정
+@shipment /erp/dashboard/tablet-sheet/121 => 403
+@shipment /erp/dashboard/tablet-sheet/123 => 403
+@shipment /erp/dashboard/tablet-sheet/125 => 403
+@shipment /erp/dashboard/tablet-sheet/127 => 403
+@shipment /erp/dashboard/tablet-sheet/129 => 403
+@shipment /erp/dashboard/tablet-sheet/131 => 403
+@shipment /erp/dashboard/tablet-sheet/133 => 403
+@shipment /erp/dashboard/tablet-sheet/137 => 403
+@shipment /erp/dashboard/tablet-sheet/146 => 403
+@shipment /erp/dashboard/tablet-sheet/152 => 403
+@shipment /erp/dashboard/tablet-sheet/154
+@shipment /erp/dashboard/tablet-sheet/163 => 404
+@shipment /erp/dashboard/tablet-sheet/196 => 403
+@shipment /erp/dashboard/tablet-sheet/198 => 403
+@shipment /erp/dashboard/tablet-sheet/205 => 403
+@shipment /erp/dashboard/tablet-sheet/999999 => 404
+@shipment /erp/dashboard/tablet-sheet/162 => 403
+@shipment /erp/dashboard/tablet-sheet/165 => 403
+
+# measure 계정
+@measure /erp/dashboard/tablet-sheet/121
+@measure /erp/dashboard/tablet-sheet/123
+@measure /erp/dashboard/tablet-sheet/125
+@measure /erp/dashboard/tablet-sheet/127
+@measure /erp/dashboard/tablet-sheet/129
+@measure /erp/dashboard/tablet-sheet/131
+@measure /erp/dashboard/tablet-sheet/133
+@measure /erp/dashboard/tablet-sheet/137
+@measure /erp/dashboard/tablet-sheet/146
+@measure /erp/dashboard/tablet-sheet/152
+@measure /erp/dashboard/tablet-sheet/154
+@measure /erp/dashboard/tablet-sheet/163 => 404
+@measure /erp/dashboard/tablet-sheet/196
+@measure /erp/dashboard/tablet-sheet/198
+@measure /erp/dashboard/tablet-sheet/205
+@measure /erp/dashboard/tablet-sheet/999999 => 404
+@measure /erp/dashboard/tablet-sheet/162
+@measure /erp/dashboard/tablet-sheet/165
+
+# viewer 계정
+@viewer /erp/dashboard/tablet-sheet/121 => 403
+@viewer /erp/dashboard/tablet-sheet/123 => 403
+@viewer /erp/dashboard/tablet-sheet/125 => 403
+@viewer /erp/dashboard/tablet-sheet/127 => 403
+@viewer /erp/dashboard/tablet-sheet/129 => 403
+@viewer /erp/dashboard/tablet-sheet/131 => 403
+@viewer /erp/dashboard/tablet-sheet/133 => 403
+@viewer /erp/dashboard/tablet-sheet/137 => 403
+@viewer /erp/dashboard/tablet-sheet/146 => 403
+@viewer /erp/dashboard/tablet-sheet/152 => 403
+@viewer /erp/dashboard/tablet-sheet/154
+@viewer /erp/dashboard/tablet-sheet/163 => 404
+@viewer /erp/dashboard/tablet-sheet/196 => 403
+@viewer /erp/dashboard/tablet-sheet/198 => 403
+@viewer /erp/dashboard/tablet-sheet/205 => 403
+@viewer /erp/dashboard/tablet-sheet/999999 => 404
+@viewer /erp/dashboard/tablet-sheet/162 => 403
+@viewer /erp/dashboard/tablet-sheet/165 => 403
+
+# accounting 계정
+@accounting /erp/dashboard/tablet-sheet/121
+@accounting /erp/dashboard/tablet-sheet/123
+@accounting /erp/dashboard/tablet-sheet/125
+@accounting /erp/dashboard/tablet-sheet/127
+@accounting /erp/dashboard/tablet-sheet/129
+@accounting /erp/dashboard/tablet-sheet/131
+@accounting /erp/dashboard/tablet-sheet/133
+@accounting /erp/dashboard/tablet-sheet/137
+@accounting /erp/dashboard/tablet-sheet/146
+@accounting /erp/dashboard/tablet-sheet/152
+@accounting /erp/dashboard/tablet-sheet/154
+@accounting /erp/dashboard/tablet-sheet/163 => 404
+@accounting /erp/dashboard/tablet-sheet/196
+@accounting /erp/dashboard/tablet-sheet/198
+@accounting /erp/dashboard/tablet-sheet/205
+@accounting /erp/dashboard/tablet-sheet/999999 => 404
+@accounting /erp/dashboard/tablet-sheet/162
+@accounting /erp/dashboard/tablet-sheet/165
+
+# freelancer 계정
+@freelancer /erp/dashboard/tablet-sheet/121 => 404
+@freelancer /erp/dashboard/tablet-sheet/123 => 404
+@freelancer /erp/dashboard/tablet-sheet/125 => 404
+@freelancer /erp/dashboard/tablet-sheet/127 => 404
+@freelancer /erp/dashboard/tablet-sheet/129 => 404
+@freelancer /erp/dashboard/tablet-sheet/131 => 404
+@freelancer /erp/dashboard/tablet-sheet/133 => 404
+@freelancer /erp/dashboard/tablet-sheet/137 => 404
+@freelancer /erp/dashboard/tablet-sheet/146 => 404
+@freelancer /erp/dashboard/tablet-sheet/152 => 404
+@freelancer /erp/dashboard/tablet-sheet/154 => 404
+@freelancer /erp/dashboard/tablet-sheet/163 => 404
+@freelancer /erp/dashboard/tablet-sheet/196 => 404
+@freelancer /erp/dashboard/tablet-sheet/198 => 404
+@freelancer /erp/dashboard/tablet-sheet/205 => 404
+@freelancer /erp/dashboard/tablet-sheet/999999 => 404
+@freelancer /erp/dashboard/tablet-sheet/162
+@freelancer /erp/dashboard/tablet-sheet/165
+
+# installer 계정
+@installer /erp/dashboard/tablet-sheet/121 => 302
+@installer /erp/dashboard/tablet-sheet/123 => 302
+@installer /erp/dashboard/tablet-sheet/125 => 302
+@installer /erp/dashboard/tablet-sheet/127 => 302
+@installer /erp/dashboard/tablet-sheet/129 => 302
+@installer /erp/dashboard/tablet-sheet/131 => 302
+@installer /erp/dashboard/tablet-sheet/133 => 302
+@installer /erp/dashboard/tablet-sheet/137 => 302
+@installer /erp/dashboard/tablet-sheet/146 => 302
+@installer /erp/dashboard/tablet-sheet/152 => 302
+@installer /erp/dashboard/tablet-sheet/154 => 302
+@installer /erp/dashboard/tablet-sheet/163 => 302
+@installer /erp/dashboard/tablet-sheet/196 => 302
+@installer /erp/dashboard/tablet-sheet/198 => 302
+@installer /erp/dashboard/tablet-sheet/205 => 302
+@installer /erp/dashboard/tablet-sheet/999999 => 302
+@installer /erp/dashboard/tablet-sheet/162 => 302
+@installer /erp/dashboard/tablet-sheet/165 => 302
+
+# as_installer 계정
+@as_installer /erp/dashboard/tablet-sheet/121 => 302
+@as_installer /erp/dashboard/tablet-sheet/123 => 302
+@as_installer /erp/dashboard/tablet-sheet/125 => 302
+@as_installer /erp/dashboard/tablet-sheet/127 => 302
+@as_installer /erp/dashboard/tablet-sheet/129 => 302
+@as_installer /erp/dashboard/tablet-sheet/131 => 302
+@as_installer /erp/dashboard/tablet-sheet/133 => 302
+@as_installer /erp/dashboard/tablet-sheet/137 => 302
+@as_installer /erp/dashboard/tablet-sheet/146 => 302
+@as_installer /erp/dashboard/tablet-sheet/152 => 302
+@as_installer /erp/dashboard/tablet-sheet/154 => 302
+@as_installer /erp/dashboard/tablet-sheet/163 => 302
+@as_installer /erp/dashboard/tablet-sheet/196 => 302
+@as_installer /erp/dashboard/tablet-sheet/198 => 302
+@as_installer /erp/dashboard/tablet-sheet/205 => 302
+@as_installer /erp/dashboard/tablet-sheet/999999 => 302
+@as_installer /erp/dashboard/tablet-sheet/162 => 302
+@as_installer /erp/dashboard/tablet-sheet/165 => 302
+
+# 협력사 계정
+@partner /erp/dashboard/tablet-sheet/146 => 302
+@partner /erp/dashboard/tablet-sheet/161 => 302

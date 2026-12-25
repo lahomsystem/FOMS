@@ -20,7 +20,11 @@ from foms.areas.board.service.tower_rules import (
     _stage_code_of,
     _today_total,
 )
-from foms.services.erp_display import _ensure_dict, erp_shipping_price_from_structured, get_today_kst
+from foms.services.erp_display import (
+    _ensure_dict,
+    erp_shipping_price_from_structured,
+    get_today_kst,
+)
 from foms.services.measurement_time import measurement_glance_time_key
 from foms.services.orders.glance_rules import items_label, man_label
 from foms.services.orders.manager_names import manager_label_from_parties

@@ -12,7 +12,10 @@ from foms.services.erp_permissions import build_mine_sql_filter, mine_membership
 from foms.services.orders.balance_due import balance_due
 from foms.services.orders.erp_policy_constants import STAGE_NAME_TO_CODE
 from foms.services.orders.glance_rules import INSTALL_READY_CODES, man_label
-from foms.services.partners.schedule_request import partner_request_on, pending_request_counts
+from foms.services.partners.schedule_request import (
+    partner_request_on,
+    pending_request_counts,
+)
 from foms.services.shipment_dashboard_helpers import shipment_as_visit_condition
 from models import Order, OrderScheduleDate
 

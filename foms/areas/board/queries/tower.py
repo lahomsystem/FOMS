@@ -10,10 +10,16 @@ from sqlalchemy.orm import selectinload
 
 from foms.services.auth.freelancer_lists import is_list_freelancer
 from foms.services.erp_permissions import build_mine_sql_filter, mine_membership_clause
-from foms.services.erp_shipment_settings import load_erp_shipment_settings, normalize_erp_shipment_workers
+from foms.services.erp_shipment_settings import (
+    load_erp_shipment_settings,
+    normalize_erp_shipment_workers,
+)
 from foms.services.partners.schedule_request import pending_request_orders
 from foms.services.shipment.separate_install import judge_order, separate_map
-from foms.services.shipment_dashboard_helpers import _normalize_worker_name, shipment_dashboard_order_scope
+from foms.services.shipment_dashboard_helpers import (
+    _normalize_worker_name,
+    shipment_dashboard_order_scope,
+)
 from foms.services.shipment_read_model import (
     compute_shipment_derived_template_payloads,
     compute_shipment_panel_aggregates,

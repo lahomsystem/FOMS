@@ -14,7 +14,10 @@ from foms.services.common.dashboard_cache import (
     build_dashboard_cache_key,
     get_or_compute_dashboard_slice,
 )
-from foms.services.erp_shipment_settings import load_erp_shipment_settings, normalize_erp_shipment_workers
+from foms.services.erp_shipment_settings import (
+    load_erp_shipment_settings,
+    normalize_erp_shipment_workers,
+)
 from foms.services.shipment.separate_install import separate_map
 
 

@@ -1,0 +1,203 @@
+# 현황판(/erp/dashboard) 읽기 주소. tools/qa/fixtures/board.py 자료와 함께 쓴다.
+#   python -X utf8 tools/qa/compare_area.py board <새 코드 폴더> api --only 'api-list*'
+# PC 와 휴대폰(--phone)으로 한 번씩 돌린다. 휴대폰에서 거르지 않으면 홈이, 거르면 줄 목록이 나온다.
+
+# 맨 화면: 계정마다
+/erp/dashboard
+@cs_manager /erp/dashboard
+@sales /erp/dashboard
+@drawing /erp/dashboard
+@production /erp/dashboard
+@shipment /erp/dashboard
+@measure /erp/dashboard
+@viewer /erp/dashboard
+@accounting /erp/dashboard
+@freelancer /erp/dashboard
+@installer /erp/dashboard => 302
+@as_installer /erp/dashboard => 302
+@partner /erp/dashboard => 302
+
+# 조각 · 줄 목록 · 이어 받기
+/erp/dashboard?view=fragment
+/erp/dashboard?view=queue
+/erp/dashboard?view=queue&mobile_chunk=1&page=2
+/erp/dashboard?mobile_chunk=1
+/erp/dashboard?view=fragment&stage=DRAWING
+/erp/dashboard?view=xyz
+
+# 끝에 빗금이 붙은 옛 주소는 인자를 지닌 채 넘어간다
+/erp/dashboard/ => 302
+/erp/dashboard/?stage=DRAWING&page=2 => 302
+/erp/dashboard/?q=%EA%B0%80%EB%82%98&view=fragment => 302
+
+# 단계
+/erp/dashboard?stage=RECEIVED
+/erp/dashboard?stage=MEASURE
+/erp/dashboard?stage=MEASURED
+/erp/dashboard?stage=DRAWING
+/erp/dashboard?stage=CONFIRM
+/erp/dashboard?stage=PRODUCTION
+/erp/dashboard?stage=CONSTRUCTION
+/erp/dashboard?stage=CS
+/erp/dashboard?stage=COMPLETED
+/erp/dashboard?stage=AS
+/erp/dashboard?stage=AS_RECEIVED
+/erp/dashboard?stage=AS_COMPLETED
+/erp/dashboard?stage=%EC%8B%A4%EC%B8%A1
+/erp/dashboard?stage=%EC%A3%BC%EB%AC%B8%EC%A0%91%EC%88%98
+/erp/dashboard?stage=%EA%B3%A0%EA%B0%9D%EC%BB%A8%ED%8E%8C
+/erp/dashboard?stage=AS%EC%B2%98%EB%A6%AC
+/erp/dashboard?stage=%EC%97%86%EB%8A%94%EB%8B%A8%EA%B3%84
+
+# 팀
+/erp/dashboard?team=CS
+/erp/dashboard?team=SALES
+/erp/dashboard?team=MEASURE
+/erp/dashboard?team=DRAWING
+/erp/dashboard?team=PRODUCTION
+/erp/dashboard?team=SHIPMENT
+/erp/dashboard?team=CONSTRUCTION
+/erp/dashboard?team=ADMIN
+/erp/dashboard?team=xyz
+@sales /erp/dashboard?team=CS
+@sales /erp/dashboard?team=DRAWING
+@sales /erp/dashboard?team=MEASURE
+@drawing /erp/dashboard?team=CS
+@drawing /erp/dashboard?team=DRAWING
+@drawing /erp/dashboard?team=MEASURE
+@viewer /erp/dashboard?team=CS
+@viewer /erp/dashboard?team=DRAWING
+@viewer /erp/dashboard?team=MEASURE
+
+# 날짜
+/erp/dashboard?today=1
+/erp/dashboard?date=2026-12-16
+/erp/dashboard?date=2026-12-17
+/erp/dashboard?date=2027-01-01
+/erp/dashboard?date=2026-12-22
+/erp/dashboard?date=2026-12-16&field=measure
+/erp/dashboard?date=2026-12-16&field=construction
+/erp/dashboard?date=2026-12-16&field=as
+/erp/dashboard?date=2026-12-16&field=xyz
+/erp/dashboard?date=2026-02-30
+/erp/dashboard?date=2020-01-01
+
+# 경보 · 위험
+/erp/dashboard?urgent=1
+/erp/dashboard?has_alert=1
+/erp/dashboard?alert_type=urgent
+/erp/dashboard?alert_type=measurement_d4
+/erp/dashboard?alert_type=construction_d3
+/erp/dashboard?alert_type=production_d2
+/erp/dashboard?alert_type=drawing_overdue
+/erp/dashboard?alert_type=xyz
+/erp/dashboard?risk=construction_unready
+/erp/dashboard?risk=drawing_stalled
+/erp/dashboard?risk=measure_unassigned
+/erp/dashboard?risk=balance_due
+/erp/dashboard?risk=xyz
+/erp/dashboard?status=ON_HOLD
+/erp/dashboard?status=RECHECK
+/erp/dashboard?status=RECEIVED
+/erp/dashboard?status=xyz
+
+# 내 것만 · 협력사만
+/erp/dashboard?mine=1
+/erp/dashboard?tower_mine=1
+/erp/dashboard?mine=1&view=queue&today=1
+@sales /erp/dashboard?mine=1
+@sales /erp/dashboard?tower_mine=1
+@sales /erp/dashboard?mine=1&view=queue&today=1
+@measure /erp/dashboard?mine=1
+@measure /erp/dashboard?tower_mine=1
+@measure /erp/dashboard?mine=1&view=queue&today=1
+@drawing /erp/dashboard?mine=1
+@drawing /erp/dashboard?tower_mine=1
+@drawing /erp/dashboard?mine=1&view=queue&today=1
+@freelancer /erp/dashboard?mine=1
+@freelancer /erp/dashboard?tower_mine=1
+@freelancer /erp/dashboard?mine=1&view=queue&today=1
+
+# 줄 세우기
+/erp/dashboard?sort=latest&dir=asc
+/erp/dashboard?sort=latest&dir=desc
+/erp/dashboard?sort=schedule&dir=asc
+/erp/dashboard?sort=schedule&dir=desc
+/erp/dashboard?sort=amount&dir=asc
+/erp/dashboard?sort=amount&dir=desc
+/erp/dashboard?sort=measure_date&dir=asc
+/erp/dashboard?sort=measure_date&dir=desc
+/erp/dashboard?sort=construction_date&dir=asc
+/erp/dashboard?sort=construction_date&dir=desc
+/erp/dashboard?sort=xyz&dir=asc
+/erp/dashboard?sort=xyz&dir=desc
+/erp/dashboard?sort=amount
+/erp/dashboard?sort=schedule&dir=xyz
+
+# 쪽 넘기기
+/erp/dashboard?page=1
+/erp/dashboard?page=2
+/erp/dashboard?page=3
+/erp/dashboard?page=99
+/erp/dashboard?page=0
+/erp/dashboard?page=-1
+/erp/dashboard?page=abc
+/erp/dashboard?page=2&stage=CONSTRUCTION
+/erp/dashboard?page=2&sort=amount&dir=asc
+
+# 찾는 말
+/erp/dashboard?q=%EC%8B%9C
+/erp/dashboard?q=%EA%B0%80%EB%82%98
+/erp/dashboard?q=%EC%8B%9C%ED%97%98%EC%86%90%EB%8B%98
+/erp/dashboard?q=7788
+/erp/dashboard?q=%EB%B6%80%EC%82%B0%20%EC%96%B8%EB%8D%95%EA%B8%B8
+/erp/dashboard?q=%EC%8B%9C%ED%97%98%EC%98%81%EC%97%85
+/erp/dashboard?q=%25
+/erp/dashboard?q=%20
+/erp/dashboard?search=%EA%B0%80%EB%82%98
+/erp/dashboard?q=%EA%B0%80%EB%82%98&stage=RECEIVED
+
+# 찾는 말이 없으면 이력으로 넘어간다
+/erp/dashboard?q=%E3%84%B1%E3%84%B4 => 302
+/erp/dashboard?q=%23146 => 302
+/erp/dashboard?q=146 => 302
+/erp/dashboard?q=%EC%8B%A0%EB%B0%9C%EC%9E%A5 => 302
+/erp/dashboard?q=%EC%8B%9C%ED%97%98%EB%8B%A4%EB%A5%B8%EB%8B%B4%EB%8B%B9 => 302
+/erp/dashboard?q=2026-12-18 => 302
+/erp/dashboard?q=%3Cb%3E => 302
+/erp/dashboard?q=%EC%97%86%EB%8A%94%EB%A7%90%EC%97%86%EB%8A%94%EB%A7%90 => 302
+/erp/dashboard?q=%ED%95%98%EB%82%98%EB%BF%90%EC%8B%9C%ED%97%98 => 302
+/erp/dashboard?q=%ED%95%98%EB%82%98%EB%BF%90%EC%8B%9C%ED%97%98&stage=DRAWING => 302
+/erp/dashboard?q=%EC%97%86%EB%8A%94%EB%A7%90&view=fragment => 302
+/erp/dashboard?q=%EC%97%86%EB%8A%94%EB%A7%90&today=1 => 302
+@sales /erp/dashboard?q=%ED%95%98%EB%82%98%EB%BF%90%EC%8B%9C%ED%97%98 => 302
+
+# 넘어가지 않는 예외
+/erp/dashboard?q=%ED%95%98%EB%82%98%EB%BF%90%EC%8B%9C%ED%97%98&page=2
+/erp/dashboard?q=%ED%95%98%EB%82%98%EB%BF%90%EC%8B%9C%ED%97%98&focus_order=146
+/erp/dashboard?q=%ED%95%98%EB%82%98%EB%BF%90%EC%8B%9C%ED%97%98&urgent=1
+/erp/dashboard?q=%ED%95%98%EB%82%98%EB%BF%90%EC%8B%9C%ED%97%98&has_alert=1
+/erp/dashboard?q=%ED%95%98%EB%82%98%EB%BF%90%EC%8B%9C%ED%97%98&alert_type=urgent
+/erp/dashboard?q=%ED%95%98%EB%82%98%EB%BF%90%EC%8B%9C%ED%97%98&mine=1
+/erp/dashboard?q=%ED%95%98%EB%82%98%EB%BF%90%EC%8B%9C%ED%97%98&from_history=1
+/erp/dashboard?q=%ED%95%98%EB%82%98%EB%BF%90%EC%8B%9C%ED%97%98&from_dashboard=1
+@sales /erp/dashboard?q=%ED%95%98%EB%82%98%EB%BF%90%EC%8B%9C%ED%97%98&team=CS
+@freelancer /erp/dashboard?q=%ED%95%98%EB%82%98%EB%BF%90%EC%8B%9C%ED%97%98
+
+# 주문 짚기: 60일이 지난 주문도 끼운다
+/erp/dashboard?focus_order=146
+/erp/dashboard?focus_order=158
+/erp/dashboard?focus_order=163
+/erp/dashboard?focus_order=999999
+/erp/dashboard?focus_order=abc
+/erp/dashboard?order=146
+/erp/dashboard?order=158
+/erp/dashboard?view=queue&focus_order=158
+
+# 협력사 고르기. 고른 것이 쿠키에 남으므로 맨 끝에 둔다
+/erp/dashboard?partner_org=1
+/erp/dashboard?partner_org=1&view=queue
+/erp/dashboard?partner_org=1&stage=CONSTRUCTION
+/erp/dashboard?partner_org=999
+/erp/dashboard?partner_org=
+/erp/dashboard

@@ -8,7 +8,13 @@ from typing import Any
 from sqlalchemy import or_
 
 from foms.areas.board.queries.tower import _tower_base_query
-from foms.areas.board.service.tower_rules import _cust_name, _measure_assigned, _measure_on, _sched_any, _stage_code_of
+from foms.areas.board.service.tower_rules import (
+    _cust_name,
+    _measure_assigned,
+    _measure_on,
+    _sched_any,
+    _stage_code_of,
+)
 from foms.services.common.business_calendar import business_days_until
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.erp_display import _ensure_dict, get_today_kst

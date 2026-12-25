@@ -7,16 +7,28 @@ from typing import Any
 
 from foms.areas.board.queries.tower import _tower_base_query
 from foms.areas.board.schemas.calendar_colors import DEFAULT_COLORS
-from foms.areas.board.schemas.months import _CAL_MONTH_SPAN, _month_first, _month_gap, _shift_month
+from foms.areas.board.schemas.months import (
+    _CAL_MONTH_SPAN,
+    _month_first,
+    _month_gap,
+    _shift_month,
+)
 from foms.areas.board.service.calendar_colors import load_colors, tone_for
 from foms.areas.board.service.company_load import company_load
 from foms.areas.board.service.tower_amounts import _construction_amount_parts
-from foms.areas.board.service.tower_rules import _apply_mine_only, _day_counts, _pill_label, _unshipped_construction_by
+from foms.areas.board.service.tower_rules import (
+    _apply_mine_only,
+    _day_counts,
+    _pill_label,
+    _unshipped_construction_by,
+)
 from foms.services.auth.freelancer_lists import is_list_freelancer
 from foms.services.common.business_calendar import get_holidays_kr
 from foms.services.erp_display import get_today_kst
 from foms.services.erp_shipment_settings import load_erp_shipment_settings
-from foms.services.integrations.kma.seoul_daily_weather import load_days as load_weather_days
+from foms.services.integrations.kma.seoul_daily_weather import (
+    load_days as load_weather_days,
+)
 from foms.services.orders.calendar_month_photos import month_photo
 from foms.services.orders.glance_rules import man_label
 from foms.services.shipment.separate_day_counts import construction_counts_ours

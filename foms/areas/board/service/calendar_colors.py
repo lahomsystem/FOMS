@@ -11,10 +11,10 @@ from sqlalchemy.orm.attributes import flag_modified
 from foms.areas.board.queries.calendar_colors import _row
 from foms.areas.board.schemas.calendar_colors import (
     CALENDAR_COLORS_KEY,
-    CalendarColorsConflict,
-    CalendarColorsError,
     DEFAULT_COLORS,
     MAX_MAN,
+    CalendarColorsConflict,
+    CalendarColorsError,
 )
 from models import SystemSetting
 
