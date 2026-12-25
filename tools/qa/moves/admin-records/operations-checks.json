@@ -1,0 +1,39 @@
+{
+ "moves": {
+  "foms/areas/operations/routes/checks.py": {
+   "about": "주문 자료의 어긋남과 워커의 심박을 날마다 확인하는 주소.",
+   "from": [
+    "foms/api/ops_drift.py:drift_audit",
+    "foms/api/ops_worker_heartbeat.py:worker_heartbeats"
+   ]
+  },
+  "foms/areas/operations/service/drift.py": {
+   "about": "주문 자료가 서로 어긋난 건수를 요약한다.",
+   "from": [
+    "foms/api/ops_drift.py:SAMPLE_LIMIT",
+    "foms/api/ops_drift.py:_as_axis_summary as as_axis_summary",
+    "foms/api/ops_drift.py:_flat_samples",
+    "foms/api/ops_drift.py:_erp_flat_summary as erp_flat_summary"
+   ]
+  },
+  "foms/areas/operations/service/worker_heartbeats.py": {
+   "about": "워커 심박을 종류마다 판정해 요약한다.",
+   "from": [
+    "foms/api/ops_worker_heartbeat.py:_nightly_failures",
+    "foms/api/ops_worker_heartbeat.py:summarize_heartbeats"
+   ]
+  }
+ },
+ "keep_calling": {
+  "db:get_db": "foms.core.db:get_db",
+  "foms.web.auth:login_required": "foms.core.auth:login_required",
+  "foms.web.auth:log_access": "foms.core.auth:log_access",
+  "foms.services.datetime_kst:now_utc_naive": "foms.core.clock:now_utc_naive",
+  "foms.services.common.dashboard_cache:get_dashboard_redis": "foms.core.cache:get_dashboard_redis"
+ },
+ "lift_imports": true,
+ "drop_decorators": [
+  "ops_drift_bp.route",
+  "ops_worker_heartbeat_bp.route"
+ ]
+}

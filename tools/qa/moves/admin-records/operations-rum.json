@@ -1,0 +1,105 @@
+{
+ "moves": {
+  "foms/areas/operations/routes/rum.py": {
+   "about": "화면 속도 측정값을 받고, 모아 둔 값을 관리자에게 보고하는 주소.",
+   "from": [
+    "foms/api/foms_rum.py:_logger",
+    "foms/api/foms_rum.py:_DEFAULT_DAYS",
+    "foms/api/foms_rum.py:_MIN_DAYS",
+    "foms/api/foms_rum.py:_MAX_DAYS",
+    "foms/api/foms_rum.py:_parse_report_days",
+    "foms/api/foms_rum.py:ingest_rum_event",
+    "foms/api/foms_rum.py:rum_report"
+   ]
+  },
+  "foms/areas/operations/service/rum_payload.py": {
+   "about": "로그인하지 않은 사람도 보낼 수 있는 측정값을 엄격하게 거른다.",
+   "from": [
+    "foms/api/foms_rum.py:_ALLOWED_KEYS",
+    "foms/api/foms_rum.py:_MAX_PATH_LEN",
+    "foms/api/foms_rum.py:_MAX_VIEWPORT_DIM",
+    "foms/api/foms_rum.py:_MAX_VIEWPORT_LEN",
+    "foms/api/foms_rum.py:_valid_relative_path",
+    "foms/api/foms_rum.py:_valid_viewport",
+    "foms/api/foms_rum.py:_validate_rum_payload as validate_rum_payload"
+   ]
+  },
+  "foms/areas/operations/service/rum_breakdown.py": {
+   "about": "느리게 열린 화면이 무엇을 기다렸는지 적은 묶음을 거른다.",
+   "from": [
+    "foms/api/foms_rum.py:_MAX_VALUE_MS as MAX_VALUE_MS",
+    "foms/api/foms_rum.py:_NAV_KEYS",
+    "foms/api/foms_rum.py:_SLOW_KEYS",
+    "foms/api/foms_rum.py:_MAX_SLOW_ENTRIES",
+    "foms/api/foms_rum.py:_MAX_HOST_LEN",
+    "foms/api/foms_rum.py:_MAX_STATIC_PATH_LEN",
+    "foms/api/foms_rum.py:_HOST_RE",
+    "foms/api/foms_rum.py:_EXT_RE",
+    "foms/api/foms_rum.py:_KIND_RE",
+    "foms/api/foms_rum.py:_ms_int",
+    "foms/api/foms_rum.py:_validate_nav as validate_nav",
+    "foms/api/foms_rum.py:_valid_slow_path",
+    "foms/api/foms_rum.py:_validate_slow as validate_slow"
+   ]
+  },
+  "foms/areas/operations/service/rum_stuck.py": {
+   "about": "휴대폰에서 밀어도 화면이 움직이지 않은 순간의 기록을 거른다.",
+   "from": [
+    "foms/api/foms_rum_stuck.py:*"
+   ]
+  },
+  "foms/areas/operations/service/rum_store.py": {
+   "about": "측정값을 날짜마다 정해진 칸에 나누어 센다.",
+   "from": [
+    "foms/services/rum_aggregate.py:logger",
+    "foms/services/rum_aggregate.py:KEY_VERSION",
+    "foms/services/rum_aggregate.py:KEY_PREFIX",
+    "foms/services/rum_aggregate.py:TTL_SECONDS",
+    "foms/services/rum_aggregate.py:ALLOWED_METRICS",
+    "foms/services/rum_aggregate.py:BUCKET_UPPER_BOUNDS_MS",
+    "foms/services/rum_aggregate.py:BUCKET_COUNT",
+    "foms/services/rum_aggregate.py:_KST",
+    "foms/services/rum_aggregate.py:bucket_index",
+    "foms/services/rum_aggregate.py:today_kst_str",
+    "foms/services/rum_aggregate.py:recent_kst_dates",
+    "foms/services/rum_aggregate.py:build_rum_key",
+    "foms/services/rum_aggregate.py:record_metric"
+   ]
+  },
+  "foms/areas/operations/service/rum_report.py": {
+   "about": "모아 둔 측정값으로 날마다의 속도와 느려졌는지를 보고한다.",
+   "from": [
+    "foms/services/rum_aggregate.py:BUCKET_LOWER_BOUNDS_MS",
+    "foms/services/rum_aggregate.py:OPEN_TOP_NOMINAL_MS",
+    "foms/services/rum_aggregate.py:REGRESSION_THRESHOLD",
+    "foms/services/rum_aggregate.py:MIN_DAY_SAMPLES",
+    "foms/services/rum_aggregate.py:SKIP_TODAY_FOR_REGRESSION",
+    "foms/services/rum_aggregate.py:SAMPLE_SHIFT_P50_STABLE_MAX",
+    "foms/services/rum_aggregate.py:SAMPLE_SHIFT_VOLUME_MAX",
+    "foms/services/rum_aggregate.py:RECENT_WINDOW",
+    "foms/services/rum_aggregate.py:BASELINE_WINDOW",
+    "foms/services/rum_aggregate.py:MIN_BASELINE_DAYS",
+    "foms/services/rum_aggregate.py:histogram_from_hash",
+    "foms/services/rum_aggregate.py:percentile_from_histogram",
+    "foms/services/rum_aggregate.py:RegressionVerdict",
+    "foms/services/rum_aggregate.py:p95_for_regression",
+    "foms/services/rum_aggregate.py:detect_regression",
+    "foms/services/rum_aggregate.py:detect_sample_shift",
+    "foms/services/rum_aggregate.py:day_stats",
+    "foms/services/rum_aggregate.py:_regression_day_offset",
+    "foms/services/rum_aggregate.py:build_rum_report"
+   ]
+  }
+ },
+ "keep_calling": {
+  "db:get_db": "foms.core.db:get_db",
+  "foms.web.auth:login_required": "foms.core.auth:login_required",
+  "foms.web.auth:log_access": "foms.core.auth:log_access",
+  "foms.services.datetime_kst:now_utc_naive": "foms.core.clock:now_utc_naive",
+  "foms.services.common.dashboard_cache:get_dashboard_redis": "foms.core.cache:get_dashboard_redis"
+ },
+ "lift_imports": true,
+ "drop_decorators": [
+  "foms_rum_bp.route"
+ ]
+}
