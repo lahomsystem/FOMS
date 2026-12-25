@@ -51,7 +51,8 @@ FORBIDDEN = {
     ".css": [(r"!important", "!important")],
     ".ts": [(r"catch\s*(?:\([^)]*\))?\s*\{\s*\}", "빈 catch"), (r"\bwindow(?:\.\w+|\[[^\]]+\])\s*=(?!=)", "window 에 매단 전역 이름"),
             (r"@ts-ignore|@ts-nocheck|:\s*any\b|\bas any\b", "타입 검사를 끈 곳"), (r"\.replaceChildren\(", "크롬 86 앞 판에 없는 함수"),
-            (r"\bstructuredClone\(", "크롬 98 · 사파리 15.4 앞 판에 없는 함수")],
+            (r"\bstructuredClone\(", "크롬 98 · 사파리 15.4 앞 판에 없는 함수"),
+            (r"addEventListener\([^;]*\bsignal\b", "크롬 88 · 사파리 15 앞 판에서는 signal 로 듣기가 떼어지지 않는다")],
 }
 FORBIDDEN[".tsx"] = FORBIDDEN[".ts"]
 #: 여러 회사가 함께 쓰게 하려고 구역 코드에만 막는 것. 회사를 정하고 거르는 일은 foms/core 가 한다.
