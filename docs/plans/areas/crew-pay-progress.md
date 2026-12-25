@@ -29,6 +29,8 @@
 - 폰 화면의 5분 기억은 재는 때가 다르다. 옛것은 셈을 마친 때부터, 새것은 셈을 시작한 때부터 잰다. 셈에 걸린 시간만큼 일찍 새로 셀 뿐이다.
 - 새 `foms/areas/commission/service/deduction_notify.py` 는 아직 부르는 곳이 없다. 정산의 차감 주소(`foms/api/cs/settlement_deductions.py` · `foms/areas/settlement/routes/ledger.py`)가 옛것을 부른다. 정산 쪽에서 이어 주어야 한다.
 - 옛 화면끼리 견주어도 가끔 달라 보이는 것이 둘 있다. 수수료 탭의 1픽셀 선과 알림 개수 표시다.
+- 옛 시험을 한 줄도 고치지 않고 새 서비스 자리에서 돌렸다(`tests/support/moved_in_place.py`, 5분 기억 파일은 뺌). 921개가 통과하고 하나가 실패했는데, 여럿을 함께 돌릴 때만 가끔 실패하는 조회 횟수 시험이고 그 파일만 돌리면 20개 모두 통과한다. 밤 거리 재기 시험도 여기에 들어 있다.
+- 옛 파일에 이름만 남길 때 할 일: 새 `foms/areas/crew_pay/service/live_cache.py` 의 `drop` 이 옛 기억도 함께 지운다. 옛 파일이 새 파일을 가리키게 되면 서로를 끝없이 부르므로 그때 `old_screen_cache` 를 부르는 줄을 뺀다.
 
 ## 화면에서 일부러 다르게 둔 것
 
