@@ -11,13 +11,13 @@ const planToken = { cancel: 0, return: 0 };
  * 요청 본문에는 사람이 고른 것만 실린다(계약 §0). 빈 배열은 그대로 빈 배열이다 —
  * "선택 없으면 전체" 패턴은 여기서도 쓰지 않는다(`submitBulk` 주석, 2026-08-14 사고).
  */
-export function scopeSelection(kind) {
+export function scopeSelection(kind: string) {
     const scope = document.getElementById('wb-' + kind + '-scope');
     if (!scope) {
         return [];
     }
     const ids = [];
-    scope.querySelectorAll('input.wb-scope-pick:checked').forEach(function (box) {
+    scope.querySelectorAll<HTMLElement>('input.wb-scope-pick:checked').forEach(function (box) {
         if (box.dataset.sendable === '1' && box.dataset.auto !== '1' && box.value) {
             ids.push(String(box.value));
         }
@@ -31,7 +31,7 @@ export function scopeSelection(kind) {
  * 그대로다 — 비어 있으면 서버가 "대상 상품주문을 고르세요" 로 답하고 확인 버튼이 닫힌다.
  * 요청 중에는 확인 버튼을 잠근다 — 옛 계획을 보고 누르는 자리가 없어야 한다.
  */
-export async function refreshClaimPlan(kind) {
+export async function refreshClaimPlan(kind: string) {
     if (kind !== 'cancel' && kind !== 'return') {
         return;
     }
@@ -40,7 +40,7 @@ export async function refreshClaimPlan(kind) {
     if (!id) {
         return;
     }
-    const confirmBtn = document.getElementById('wb-' + kind + '-confirm');
+    const confirmBtn = document.getElementById('wb-' + kind + '-confirm') as HTMLButtonElement | null;
     if (confirmBtn) {
         confirmBtn.disabled = true;
     }
@@ -68,7 +68,7 @@ export async function refreshClaimPlan(kind) {
  * 자동 동반 행은 체크+잠금(`data-auto="1"`), 자동에서 풀린 행은 체크 해제+잠금 해제,
  * 보낼 수 없는 행(`data-sendable="0"`)은 건드리지 않는다. 확인 버튼은 `plan.ok` 에만 열린다.
  */
-function renderClaimPlan(kind, plan) {
+function renderClaimPlan(kind: string, plan: Record<string, unknown>) {
     if (!plan || !Array.isArray(plan.todo)) {
         return;
     }
@@ -78,10 +78,10 @@ function renderClaimPlan(kind, plan) {
     setText('wb-' + kind + '-auto-count', autoIds.length);
     const scope = document.getElementById('wb-' + kind + '-scope');
     if (scope) {
-        const boxes = scope.querySelectorAll('input.wb-scope-pick');
+        const boxes = scope.querySelectorAll<HTMLElement>('input.wb-scope-pick');
         const total = Array.isArray(plan.rows) ? plan.rows.length : boxes.length;
         setText('wb-' + kind + '-rest-count', Math.max(0, total - plan.todo.length));
-        const notes = scope.querySelectorAll('.wb-scope__note');
+        const notes = scope.querySelectorAll<HTMLElement>('.wb-scope__note');
         boxes.forEach(function (box) {
             if (box.dataset.sendable !== '1') {
                 return;
@@ -123,7 +123,7 @@ function renderClaimPlan(kind, plan) {
         errEl.textContent = plan.ok ? '' : String(plan.message || '');
         errEl.hidden = !!plan.ok;
     }
-    const confirmBtn = document.getElementById('wb-' + kind + '-confirm');
+    const confirmBtn = document.getElementById('wb-' + kind + '-confirm') as HTMLButtonElement | null;
     if (confirmBtn) {
         confirmBtn.disabled = !plan.ok;
     }

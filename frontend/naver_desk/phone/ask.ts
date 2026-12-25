@@ -55,7 +55,7 @@ const ASK_COPY = {
  * @param {HTMLElement} target pane 원래 버튼.
  * @returns {boolean} 확인 시트를 열었으면 true.
  */
-export function askForPaneAction(target) {
+export function askForPaneAction(target: string) {
     const copy = ASK_COPY[target.id];
     if (!copy) {
         return false;
@@ -93,7 +93,7 @@ function openAsk(spec) {
     setText('wb-ask-title', spec.title);
     setText('wb-ask-who', spec.who || '');
     facts.textContent = '';
-    (spec.facts || []).forEach(function (text) {
+    (spec.facts || []).forEach(function (text: string) {
         const li = document.createElement('li');
         li.textContent = text;
         facts.appendChild(li);
@@ -118,15 +118,15 @@ export function runAsk() {
 }
 
 /** 폰 관리 시트 안의 버튼인가 — 확인 문장의 `시트` 말을 고른다. 확인은 폰·PC 모두 거친다(N-13 · PC 다듬기). */
-function inAdminSheet(btn) {
-    return !!(btn && btn.closest && btn.closest('#wb-asheet'));
+function inAdminSheet(btn: HTMLButtonElement) {
+    return !!(btn && btn.closest && btn.closest<HTMLElement>('#wb-asheet'));
 }
 
 /** `지금 수집` — 무엇을 받아오는지 먼저 묻는다(폰 N-13 · PC 는 2026-09-29 사용자 결정 ③). */
-export function askRunNow(btn) {
+export function askRunNow(btn: HTMLButtonElement) {
     const inSheet = inAdminSheet(btn);
-    const cell = btn.closest('.wb-ingest__cell');
-    const since = cell ? cell.querySelector('.wb-ingest__phone') : null;
+    const cell = btn.closest<HTMLElement>('.wb-ingest__cell');
+    const since = cell ? cell.querySelector<HTMLElement>('.wb-ingest__phone') : null;
     openAsk({
         title: '지금 새 주문을 받아올까요?',
         who: since ? since.textContent.trim() : '',
@@ -142,9 +142,9 @@ export function askRunNow(btn) {
 }
 
 /** `과거 긁어오기` — 기간·일수·걸리는 시간을 먼저 말하고 묻는다(폰 N-13 · PC 는 사용자 결정 ③). */
-export function askBackfill(btn) {
-    const from = document.getElementById('wb-backfill-from');
-    const to = document.getElementById('wb-backfill-to');
+export function askBackfill(btn: HTMLButtonElement) {
+    const from = document.getElementById('wb-backfill-from') as HTMLInputElement | null;
+    const to = document.getElementById('wb-backfill-to') as HTMLInputElement | null;
     const fromValue = from ? String(from.value || '') : '';
     const toValue = to ? String(to.value || '') : '';
     // 빈 칸이면 묻지 않는다 — submitBackfill 이 그 자리에서 안내한다(규칙 한 벌).
@@ -171,7 +171,7 @@ export function askBackfill(btn) {
  * 날짜 두 칸(YYYY-MM-DD)의 일수(양 끝 포함). 읽을 수 없으면 0 — 구간 판정은 서버 몫이다
  * (backfill.validate_range). 순수 함수 — Node 로 돌려 본다.
  */
-function rangeDays(fromValue, toValue) {
+function rangeDays(fromValue: string, toValue: string) {
     const start = Date.parse(String(fromValue) + 'T00:00:00Z');
     const end = Date.parse(String(toValue) + 'T00:00:00Z');
     if (isNaN(start) || isNaN(end) || end < start) {

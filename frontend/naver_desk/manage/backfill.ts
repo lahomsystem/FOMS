@@ -21,9 +21,9 @@ const BACKFILL_POLL_TIMEOUT_MS = 900000;
  *
  * @param {HTMLElement} btn 눌린 버튼.
  */
-export async function submitBackfill(btn) {
-    const from = document.getElementById('wb-backfill-from');
-    const to = document.getElementById('wb-backfill-to');
+export async function submitBackfill(btn: HTMLButtonElement) {
+    const from = document.getElementById('wb-backfill-from') as HTMLInputElement | null;
+    const to = document.getElementById('wb-backfill-to') as HTMLInputElement | null;
     const fromValue = from ? String(from.value || '') : '';
     const toValue = to ? String(to.value || '') : '';
     if (!fromValue || !toValue) {
@@ -104,13 +104,13 @@ async function readBackfillState() {
 }
 
 /** 소급 수집 안내 문구. */
-function setBackfillNote(message) {
+function setBackfillNote(message: string) {
     setText('wb-backfill-note', message || '');
 }
 
 /** 소급 수집 버튼을 다시 연다(갱신을 거치지 않은 끝맺음에서 필요). */
 function enableBackfill() {
-    const btn = document.getElementById('wb-backfill-run');
+    const btn = document.getElementById('wb-backfill-run') as HTMLButtonElement | null;
     if (btn) {
         btn.disabled = false;
     }
@@ -129,8 +129,8 @@ function enableBackfill() {
  *
  * @param {HTMLElement} btn 눌린 `수정`(또는 `등록`) 버튼.
  */
-export function toggleExpiryEdit(btn) {
-    const input = document.getElementById('wb-expiry-input');
+export function toggleExpiryEdit(btn: HTMLButtonElement) {
+    const input = document.getElementById('wb-expiry-input') as HTMLInputElement | null;
     if (!input) {
         return;
     }
@@ -158,7 +158,7 @@ export function toggleExpiryEdit(btn) {
  *
  * @param {HTMLInputElement} input 날짜 칸.
  */
-export async function submitExpiry(input) {
+export async function submitExpiry(input: HTMLElement) {
     const value = String(input.value || '').trim();
     if (!value) {
         return;
@@ -179,6 +179,6 @@ export async function submitExpiry(input) {
 }
 
 /** 만료일 칸 안내 문구. */
-function setExpiryNote(message) {
+function setExpiryNote(message: string) {
     setText('wb-expiry-note', message || '');
 }

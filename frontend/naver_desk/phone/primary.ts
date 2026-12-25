@@ -31,7 +31,7 @@ import { closeHistSheet, closeSheet, openAdminSheet, openHistSheet } from './she
 import { stepLayer } from './steps';
 
 /** id → 핸들러. 버튼 하나가 라우트 하나를 문다. */
-export const ACTIONS = {
+export const ACTIONS: Record<string, (btn: HTMLButtonElement) => unknown> = {
     'wb-create-order': submitCreateOrder,
     'wb-fs-up': function () { stepFontScale(1); },
     'wb-fs-down': function () { stepFontScale(-1); },
@@ -65,8 +65,8 @@ export const ACTIONS = {
     'wb-pane-back': backToList,
     'wb-hsheet-open': openHistSheet,
     'wb-hsheet-close': closeHistSheet,
-    'wb-layer-prev': function (btn) { stepLayer(btn); },
-    'wb-layer-next': function (btn) { stepLayer(btn); },
+    'wb-layer-prev': function (btn: HTMLButtonElement) { stepLayer(btn); },
+    'wb-layer-next': function (btn: HTMLButtonElement) { stepLayer(btn); },
     'wb-more-open': openMoreSheet,
     'wb-more-close': function () { closeSheet('wb-more'); },
     'wb-more-dismiss': function () { closeSheet('wb-more'); },
@@ -108,12 +108,12 @@ function pickPrimaryId(lookup) {
 }
 
 /** pane 액션 줄 안의 원래 버튼만 — 같은 id 가 다른 곳에 있어도 잡지 않는다. */
-export function paneActionButton(id) {
+export function paneActionButton(id: string) {
     const el = document.getElementById(id);
-    return el && el.closest('#wb-pane .wb-acts') ? el : null;
+    return el && el.closest<HTMLElement>('#wb-pane .wb-acts') ? el : null;
 }
 
-export function buttonLabel(btn) {
+export function buttonLabel(btn: HTMLButtonElement) {
     return String((btn && btn.textContent) || '').replace(/\s+/g, ' ').trim();
 }
 
@@ -139,7 +139,7 @@ export function paintPrimary() {
  * 바로 하는 조작(ACTIONS: 다시 읽기·확인 완료)이 데스크톱과 같은 길로 간다.
  * 원래 버튼이 그새 잠겼으면(조작 중 lockPaneActions) 누르지 않고 막대를 지금 사실로 다시 그린다.
  */
-export function proxyClick(proxy) {
+export function proxyClick(proxy: HTMLButtonElement) {
     if (proxy.getAttribute('aria-disabled') === 'true') {
         return;
     }
@@ -148,7 +148,7 @@ export function proxyClick(proxy) {
         syncLayer();
         return;
     }
-    const inSheet = !!proxy.closest('dialog');
+    const inSheet = !!proxy.closest<HTMLElement>('dialog');
     proxyReturn = target.getAttribute('data-bs-toggle') === 'modal'
         ? (inSheet ? document.getElementById('wb-more-open') : proxy) : null;
     if (inSheet) {

@@ -62,7 +62,7 @@ export function layerOpen() {
 /** pane 에 고른 집이 있는가(빈 pane 은 머리 줄이 없다). */
 export function paneSelected() {
     const pane = document.getElementById('wb-pane');
-    return !!(pane && pane.querySelector('.wb-detail__head'));
+    return !!(pane && pane.querySelector<HTMLElement>('.wb-detail__head'));
 }
 
 export function openLayer() {
@@ -82,7 +82,7 @@ export function openLayer() {
 
 /** 층을 닫고 방금 연 행으로 초점을 돌려준다. 행이 화면 밖일 때만(이전/다음으로 넘겨 봤다) 가운데로 부른다. */
 export function leaveLayer() {
-    const sheet = document.getElementById('wb-more');
+    const sheet = document.getElementById('wb-more') as HTMLDetailsElement | null;
     if (sheet && sheet.open && typeof sheet.close === 'function') {
         sheet.close();
     }
@@ -92,8 +92,8 @@ export function leaveLayer() {
     }
     document.body.classList.remove('wb-detail-open');
     setBackgroundInert(false);
-    const row = document.querySelector('a.wb-row[aria-current="true"]')
-        || document.querySelector('a.wb-row');
+    const row = document.querySelector<HTMLElement>('a.wb-row[aria-current="true"]')
+        || document.querySelector<HTMLElement>('a.wb-row');
     if (!row) {
         return;
     }
@@ -116,8 +116,8 @@ export function leaveLayer() {
  * 새지 않고 읽기 프로그램도 층만 읽는다. 층에서 body 까지 올라가며 **형제**에만 건다(조상에 걸면
  * 층도 같이 죽는다). 우리가 건 것만 표식(data-wb-inert)으로 푼다. 모달·백드롭·토스트는 그대로 둔다.
  */
-function setBackgroundInert(on) {
-    document.querySelectorAll('[data-wb-inert]').forEach(function (el) {
+function setBackgroundInert(on: boolean) {
+    document.querySelectorAll<HTMLElement>('[data-wb-inert]').forEach(function (el) {
         el.removeAttribute('inert');
         el.removeAttribute('data-wb-inert');
     });
@@ -137,7 +137,7 @@ function setBackgroundInert(on) {
 }
 
 /** 전체 다시 그리기(softRefresh) 뒤 — 새 루트에 inert·막대를 다시 걸고 층 안 스크롤을 돌려준다. */
-export function afterRefreshLayer(scrollTop) {
+export function afterRefreshLayer(scrollTop: number) {
     if (!layerOpen()) {
         return;
     }
@@ -164,7 +164,7 @@ export function syncLayer() {
         return;
     }
     const pane = document.getElementById('wb-pane');
-    const who = pane ? pane.querySelector('.wb-detail__title .fw-semibold') : null;
+    const who = pane ? pane.querySelector<HTMLElement>('.wb-detail__title .fw-semibold') : null;
     setText('wb-layer-name', who ? who.textContent.trim() : '');
     setText('wb-layer-state', pane ? (pane.getAttribute('data-row-can') || '') : '');
     setText('wb-layer-meta', pane ? layerMeta(pane.getAttribute('data-amount-total'),
@@ -182,7 +182,7 @@ export function syncLayer() {
  * @param {?string} badgesJson data-row-badges.
  * @returns {string}
  */
-function layerMeta(total, badgesJson) {
+function layerMeta(total: number, badgesJson: string) {
     const parts = [];
     if (total && /^\d+$/.test(total)) {
         parts.push(Number(total).toLocaleString('ko-KR') + '원');
@@ -193,7 +193,7 @@ function layerMeta(total, badgesJson) {
     } catch (err) {
         badges = [];
     }
-    const due = badges.filter(function (badge) {
+    const due = badges.filter(function (badge: HTMLElement) {
         return badge && typeof badge.text === 'string' && badge.text.indexOf('발송기한 ') === 0;
     })[0];
     if (due) {
@@ -208,7 +208,7 @@ function layerMeta(total, badgesJson) {
  *
  * @param {boolean} on
  */
-export function setLayerBusy(on) {
+export function setLayerBusy(on: boolean) {
     const layer = document.getElementById('wb-layer');
     if (!layer) {
         return;
@@ -244,7 +244,7 @@ export function setLayerBusy(on) {
  *   · 'open'   : 층 기록(wbLayer + 집 id) — 그 집을 받아 층을 연다(앞으로 가기).
  *   · 'close'  : 우리 목록 기록 — 층을 닫는다. 상세에서 뒤로 가기 = 목록.
  */
-export function layerPopAction(state) {
+export function layerPopAction(state: string) {
     if (!state || typeof state !== 'object'
         || !Object.prototype.hasOwnProperty.call(state, 'wbLinkId')) {
         return 'legacy';

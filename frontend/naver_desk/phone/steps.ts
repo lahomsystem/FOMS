@@ -7,9 +7,9 @@ import { setPaneOfflist } from '../pane/offlist';
 import { syncLayer } from './layer';
 
 export function syncLayerNav() {
-    const rows = Array.prototype.slice.call(document.querySelectorAll('#wb-queue a.wb-row'))
+    const rows = Array.prototype.slice.call(document.querySelectorAll<HTMLElement>('#wb-queue a.wb-row'))
         .filter(function (row) { return !row.hidden; });
-    const step = layerStep(rows, document.querySelector('#wb-queue a.wb-row[aria-current="true"]'));
+    const step = layerStep(rows, document.querySelector<HTMLElement>('#wb-queue a.wb-row[aria-current="true"]'));
     setText('wb-layer-pos', step.at === -1 ? '목록 밖' : (step.at + 1) + ' / ' + step.total);
     paintStep(document.getElementById('wb-layer-prev'), step.prev, '이전 주문');
     paintStep(document.getElementById('wb-layer-next'), step.next, '다음 주문');
@@ -23,7 +23,7 @@ export function syncLayerNav() {
  * @param {?Object} current 지금 줄.
  * @returns {{at: number, total: number, prev: ?Object, next: ?Object}}
  */
-function layerStep(rows, current) {
+function layerStep(rows, current: HTMLElement) {
     const at = current ? rows.indexOf(current) : -1;
     return {
         at: at,
@@ -34,23 +34,23 @@ function layerStep(rows, current) {
 }
 
 /** 이전/다음 버튼 — 끝이면 aria-disabled(초점은 받는다). 이름은 옆 사람까지 읽힌다. */
-function paintStep(btn, row, label) {
+function paintStep(btn: HTMLButtonElement, row: HTMLElement, label: string) {
     if (!btn) {
         return;
     }
-    const name = row && row.querySelector ? row.querySelector('.wb-row__name') : null;
+    const name = row && row.querySelector ? row.querySelector<HTMLElement>('.wb-row__name') : null;
     btn.setAttribute('aria-disabled', row ? 'false' : 'true');
     btn.setAttribute('aria-label', row ? label + ': ' + (name ? name.textContent.trim() : '') : label + ' 없음');
     btn.setAttribute('data-link-id', row ? safeId(row.getAttribute('data-link-id')) : '');
 }
 
 /** 이전/다음 — 옆 줄을 행 열기와 같은 길(markCurrent → loadPane)로 연다. 기록은 바꾼다(쌓지 않는다). */
-export function stepLayer(btn) {
+export function stepLayer(btn: HTMLButtonElement) {
     if (btn.getAttribute('aria-disabled') === 'true') {
         return;
     }
     const id = safeId(btn.getAttribute('data-link-id'));
-    const row = id ? document.querySelector('#wb-queue a.wb-row[data-link-id="' + id + '"]') : null;
+    const row = id ? document.querySelector<HTMLElement>('#wb-queue a.wb-row[data-link-id="' + id + '"]') : null;
     if (!row) {
         syncLayer();
         return;

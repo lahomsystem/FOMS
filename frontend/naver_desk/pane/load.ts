@@ -24,7 +24,7 @@ let detailToken = 0;
 
 /** 열린 pane 의 집 id(목록 줄의 data-link-id 와 같은 축) — 없으면 빈 문자열. */
 export function paneLeadId() {
-    const row = document.querySelector('#wb-queue a.wb-row[aria-current="true"]');
+    const row = document.querySelector<HTMLElement>('#wb-queue a.wb-row[aria-current="true"]');
     if (row) {
         return safeId(row.dataset.linkId);
     }
@@ -50,7 +50,7 @@ export function paneLeadId() {
  * 조각을 그대로 넣는다. 실패해도 페이지를 갈아엎지 않는다 — 이력은 읽는 화면이라
  * 모달 안에서 사실대로 말하고 끝낸다(전체 왕복 폴백은 여기서 오히려 맥락을 잃는다).
  */
-export async function openHistoryDetail(link) {
+export async function openHistoryDetail(link: HTMLElement) {
     const id = safeId(link.getAttribute('data-detail-id'));
     const body = document.getElementById('wb-detail-body');
     const who = document.getElementById('wb-detail-who');
@@ -92,7 +92,7 @@ export async function openHistoryDetail(link) {
     }
 }
 
-export async function loadPane(linkId, fallbackHref) {
+export async function loadPane(linkId: string, fallbackHref: string) {
     const id = safeId(linkId);
     const pane = document.getElementById('wb-pane');
     if (!id || !pane) {
@@ -134,10 +134,10 @@ export async function loadPane(linkId, fallbackHref) {
     }
 }
 
-function swapPane(html) {
+function swapPane(html: string) {
     const holder = document.createElement('div');
     holder.innerHTML = html;
-    const next = holder.querySelector('#wb-pane');
+    const next = holder.querySelector<HTMLElement>('#wb-pane');
     const current = document.getElementById('wb-pane');
     if (!next || !current) {
         throw new Error('pane fragment missing');
@@ -150,7 +150,7 @@ function swapPane(html) {
     // 폰 층의 위·아래 막대는 pane 바깥이다 — 새 pane 의 이름·상태·주 버튼으로 다시 채운다.
     syncLayer();
     // 더 할 일 시트가 그래도 열려 있으면 새 pane 으로 다시 채운다 — 제목·줄은 늘 지금 주문(N-02).
-    const more = document.getElementById('wb-more');
+    const more = document.getElementById('wb-more') as HTMLDetailsElement | null;
     if (more && more.open) {
         fillMoreSheet();
     }

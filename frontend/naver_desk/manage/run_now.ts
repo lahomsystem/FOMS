@@ -13,7 +13,7 @@ const RUN_POLL_TIMEOUT_MS = 90000;
     하나를 나눠 쓰면 '지금 수집' 을 누른 순간 돌고 있던 집 조작 폴링이 끊기고(그
     반대도 마찬가지) 끊긴 쪽은 결과를 영영 못 본다. */
 let runToken = 0;
-let runTimer = null;
+let runTimer: number | null = null;
 
 /**
  * 지금 수집 — 큐에 넣고 **워커가 한 바퀴 돌 때까지 지켜본다**.
@@ -23,7 +23,7 @@ let runTimer = null;
  * 화면은 영원히 그대로였고, 돌고 있는지 실패했는지 알 길이 없었다.
  * 이제 수집 워터마크 지문(rev)이 뒤집히는 것만 보고, 뒤집히면 화면을 조용히 다시 받는다.
  */
-export async function submitRunNow(btn) {
+export async function submitRunNow(btn: HTMLButtonElement) {
     btn.disabled = true;
     setRunNote('수집 요청을 보내는 중…');
     const result = await postJson('/admin/naver-ingest/run', {});
@@ -123,14 +123,14 @@ async function readRunState() {
     }
 }
 
-function setRunNote(message) {
+function setRunNote(message: string) {
     setText('wb-run-result', message || '');
 }
 
 /** 수집 버튼을 다시 연다 — 갱신을 거치지 않은 끝맺음에서만 필요하다
     (갱신을 거치면 서버가 준 새 버튼이 이미 열려 있다). */
 function enableRunNow() {
-    const btn = document.getElementById('wb-run-now');
+    const btn = document.getElementById('wb-run-now') as HTMLButtonElement | null;
     if (btn) {
         btn.disabled = false;
     }

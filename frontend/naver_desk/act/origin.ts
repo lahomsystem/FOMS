@@ -19,7 +19,7 @@ import { POLL_INTERVAL_MS, POLL_TIMEOUT_MS, markOriginActQueued, readFulfillment
  * @param {HTMLElement} btn 링크 id 와 이동 주소를 물고 있는 버튼.
  * @returns {Promise<void>}
  */
-export async function openOrigin(btn) {
+export async function openOrigin(btn: HTMLButtonElement) {
     const id = safeId(btn.dataset.linkId);
     const url = btn.dataset.paneUrl;
     if (!id || !url) {
@@ -48,7 +48,7 @@ export async function openOrigin(btn) {
  * @param {HTMLElement} btn 눌린 줄의 실행 버튼.
  * @returns {Promise<void>}
  */
-export async function openOriginAct(btn) {
+export async function openOriginAct(btn: HTMLButtonElement) {
     const id = safeId(btn.dataset.linkId);
     if (!id) {
         return;
@@ -113,7 +113,7 @@ export async function openOriginAct(btn) {
  *
  * @param {boolean} isReturn 반품 모달이면 참.
  */
-function resetOriginActForm(isReturn) {
+function resetOriginActForm(isReturn: boolean) {
     const reason = document.getElementById(isReturn
         ? 'wb-origin-return-reason' : 'wb-origin-cancel-reason');
     if (reason) {
@@ -127,7 +127,7 @@ function resetOriginActForm(isReturn) {
     if (!isReturn) {
         return;
     }
-    const approve = document.getElementById('wb-origin-return-approve');
+    const approve = document.getElementById('wb-origin-return-approve') as HTMLInputElement | null;
     if (approve) {
         approve.checked = false;
     }
@@ -148,17 +148,17 @@ function resetOriginActForm(isReturn) {
  * @param {HTMLElement} btn 모달의 확인 버튼.
  * @returns {Promise<void>}
  */
-export async function submitOriginCancel(btn) {
+export async function submitOriginCancel(btn: HTMLButtonElement) {
     const id = safeId(btn.dataset.linkId);
     if (!id) {
         return;
     }
-    const reasonEl = document.getElementById('wb-origin-cancel-reason');
+    const reasonEl = document.getElementById('wb-origin-cancel-reason') as HTMLInputElement | null;
     if (!reasonEl || !reasonEl.value) {
         window.alert('취소 사유를 고르세요.');
         return;
     }
-    const detailEl = document.getElementById('wb-origin-cancel-detail');
+    const detailEl = document.getElementById('wb-origin-cancel-detail') as HTMLInputElement | null;
     btn.disabled = true;
     const result = await postJson(BASE + id + '/cancel', {
         reason: reasonEl.value,
@@ -183,18 +183,18 @@ export async function submitOriginCancel(btn) {
  * @param {HTMLElement} btn 모달의 확인 버튼.
  * @returns {Promise<void>}
  */
-export async function submitOriginReturn(btn) {
+export async function submitOriginReturn(btn: HTMLButtonElement) {
     const id = safeId(btn.dataset.linkId);
     if (!id) {
         return;
     }
-    const reasonEl = document.getElementById('wb-origin-return-reason');
+    const reasonEl = document.getElementById('wb-origin-return-reason') as HTMLInputElement | null;
     if (!reasonEl || !reasonEl.value) {
         window.alert('반품 사유를 고르세요.');
         return;
     }
-    const detailEl = document.getElementById('wb-origin-return-detail');
-    const approveEl = document.getElementById('wb-origin-return-approve');
+    const detailEl = document.getElementById('wb-origin-return-detail') as HTMLInputElement | null;
+    const approveEl = document.getElementById('wb-origin-return-approve') as HTMLInputElement | null;
     const approve = !!(approveEl && approveEl.checked);
     btn.disabled = true;
     const result = await postJson(BASE + id + '/return', {
@@ -244,7 +244,7 @@ export async function submitOriginReturn(btn) {
  *     기본 `.wb-origin-act`) · `doneText`(완료 문장) ·
  *     `errAt`(enqueue 직전 실패 시각, 라우트의 `err_at`).
  */
-export function watchOriginAct(linkId, baseRev, label, opts) {
+export function watchOriginAct(linkId: string, baseRev, label: string, opts: boolean) {
     const id = safeId(linkId);
     if (!id) {
         return;
@@ -259,7 +259,7 @@ export function watchOriginAct(linkId, baseRev, label, opts) {
     window.setTimeout(tick, POLL_INTERVAL_MS);
 
     async function tick() {
-        const btn = document.querySelector(selector);
+        const btn = document.querySelector<HTMLElement>(selector);
         if (!btn) {
             return;
         }

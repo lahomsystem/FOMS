@@ -26,13 +26,13 @@ const sheetShownAt = {};
  * @param {number=} armMs 잠금 시간(ms). 없으면 SHEET_ARM_MS.
  * @returns {boolean}
  */
-function sheetArmed(shownAt, now, armMs) {
+function sheetArmed(shownAt: string, now: number, armMs: number) {
     return !shownAt || now - shownAt >= (armMs || SHEET_ARM_MS);
 }
 
 /** 시트 안 조작 버튼을 시트가 막 열린 뒤에 눌렀나(닫기·그만두기 줄은 늘 산다). */
-export function sheetTapTooSoon(btn) {
-    const sheet = btn.closest('dialog');
+export function sheetTapTooSoon(btn: HTMLButtonElement) {
+    const sheet = btn.closest<HTMLElement>('dialog');
     if (!sheet || !Object.prototype.hasOwnProperty.call(SHEETS, sheet.id)
         || btn.matches('.wb-hsheet__close, .wb-hsheet__dismiss')) {
         return false;
@@ -49,12 +49,12 @@ export function sheetTapTooSoon(btn) {
  * @param {number} y
  * @returns {boolean}
  */
-export function backdropHit(rect, x, y) {
+export function backdropHit(rect: DOMRect, x: number, y: number) {
     return x < rect.left || x > rect.right || y < rect.top || y > rect.bottom;
 }
 
-export function showSheet(id) {
-    const sheet = document.getElementById(id);
+export function showSheet(id: string) {
+    const sheet = document.getElementById(id) as HTMLDetailsElement | null;
     const conf = SHEETS[id];
     if (!sheet || !conf) {
         return;
@@ -74,8 +74,8 @@ export function showSheet(id) {
     focusQuietly(document.getElementById(conf.title));
 }
 
-export function closeSheet(id) {
-    const sheet = document.getElementById(id);
+export function closeSheet(id: string) {
+    const sheet = document.getElementById(id) as HTMLDetailsElement | null;
     if (!sheet) {
         return;
     }
@@ -88,7 +88,7 @@ export function closeSheet(id) {
 }
 
 /** 어떻게 닫혔든(Esc·닫기·바탕·대리 조작) 연 버튼으로 aria-expanded·초점을 돌려준다. */
-export function onSheetClose(event) {
+export function onSheetClose(event: Event) {
     const sheet = event.target;
     const conf = sheet && sheet.id ? SHEETS[sheet.id] : null;
     // 전체 다시 그리기로 떨어져 나간 옛 시트는 무시한다 — 새 시트(와 옮겨 둔 카드)를 건드리지 않는다.
@@ -143,8 +143,8 @@ function homeIngestCard() {
    평범한 링크라 가로채지 않는다 — 누르면 그 주소로 간다(필터 규칙은 서버·칩과 한 벌). */
 let histSheetOpener = null;
 
-export function openHistSheet(button) {
-    const sheet = document.getElementById('wb-hsheet');
+export function openHistSheet(button: HTMLButtonElement) {
+    const sheet = document.getElementById('wb-hsheet') as HTMLDetailsElement | null;
     if (!sheet) {
         return;
     }
@@ -165,7 +165,7 @@ export function openHistSheet(button) {
 }
 
 export function closeHistSheet() {
-    const sheet = document.getElementById('wb-hsheet');
+    const sheet = document.getElementById('wb-hsheet') as HTMLDetailsElement | null;
     if (!sheet) {
         return;
     }
@@ -178,7 +178,7 @@ export function closeHistSheet() {
 }
 
 /** 어떻게 닫혔든(Esc·닫기·바탕) 연 버튼으로 포커스와 aria-expanded 를 돌려준다. */
-export function onHistSheetClose(event) {
+export function onHistSheetClose(event: Event) {
     if (!event.target || event.target.id !== 'wb-hsheet') {
         return;
     }

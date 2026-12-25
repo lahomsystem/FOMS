@@ -24,7 +24,7 @@ export function lockPaneActions() {
     // 표면이 커졌고, 같은 집에 다른 부분집합 job 이 겹치면 재진술과 처리가 갈린다.
     ['wb-confirm', 'wb-dispatch', 'wb-cancel', 'wb-create',
      'wb-return', 'wb-return-reject', 'wb-cancel-approve', 'wb-return-approve-btn'].forEach(function (id) {
-        const btn = document.getElementById(id);
+        const btn = document.getElementById(id) as HTMLButtonElement | null;
         if (btn) {
             btn.disabled = true;
         }
@@ -44,7 +44,7 @@ export function lockPaneActions() {
  * 조각이 아닌 응답(로그인 리다이렉트·오류 페이지)이면 전체 왕복으로 되돌린다.
  */
 export async function softRefresh() {
-    if (!document.querySelector('.naver-workbench')) {
+    if (!document.querySelector<HTMLElement>('.naver-workbench')) {
         window.location.reload();
         return false;
     }
@@ -58,8 +58,8 @@ export async function softRefresh() {
         }
         const html = await response.text();
         const next = new DOMParser().parseFromString(html, 'text/html')
-            .querySelector('.naver-workbench');
-        const current = document.querySelector('.naver-workbench');
+            .querySelector<HTMLElement>('.naver-workbench');
+        const current = document.querySelector<HTMLElement>('.naver-workbench');
         if (!next || !current) {
             throw new Error('workbench root missing');
         }
@@ -70,7 +70,7 @@ export async function softRefresh() {
         // 폰 층 안 스크롤·열린 수집 관리 시트 — 루트를 갈면 둘 다 처음으로 돌아간다.
         const layerEl = document.getElementById('wb-layer');
         const layerScroll = layerEl ? layerEl.scrollTop : 0;
-        const adminSheet = document.getElementById('wb-asheet');
+        const adminSheet = document.getElementById('wb-asheet') as HTMLDetailsElement | null;
         const adminOpen = !!(adminSheet && adminSheet.open);
         const scrollX = window.scrollX;
         const scrollY = window.scrollY;
@@ -86,7 +86,7 @@ export async function softRefresh() {
         syncStickyHead(next);
         // 폰 자리표시·칩 끝 흐림도 새 루트에 다시 건다(P2 · N-31·N-32).
         applyPhonePlaceholders(next);
-        syncChipsEnd(next.querySelector('.wb-chips'));
+        syncChipsEnd(next.querySelector<HTMLElement>('.wb-chips'));
         // 새로 받은 화면에 진행 띠가 있으면 폴링을 다시 건다(교체로 끊긴다).
         syncRefreshRunning();
         setPaneOfflist(readOfflistFlag());

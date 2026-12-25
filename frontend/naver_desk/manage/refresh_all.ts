@@ -12,10 +12,10 @@ const REFRESH_POLL_TIMEOUT_MS = 300000;
 
 /** 전체 다시 읽기 폴링 토큰·타이머(벌크·단건과 따로 둔다 — 서로를 끊으면 안 된다). */
 let refreshAllToken = 0;
-let refreshAllTimer = null;
+let refreshAllTimer: number | null = null;
 // 남이 눌러 놓은 다시 읽기를 따라가는 폴링(NVREPAY-05 T1) — 자기 요청 폴링과 별개 축이다.
 let refreshRunningToken = 0;
-let refreshRunningTimer = null;
+let refreshRunningTimer: number | null = null;
 
 /* ── 유령 주문 취소 처리 (R-2 · 2026-08-25) ──────────────────────────
    네이버 결제가 전부 취소됐는데 살아 있는 ERP 주문을 접는다. soft delete 라
@@ -34,7 +34,7 @@ let refreshRunningTimer = null;
  * @param {HTMLElement} button 눌린 버튼(집 수를 물고 있다).
  * @returns {Promise<void>}
  */
-export async function submitRefreshAll(button) {
+export async function submitRefreshAll(button: HTMLButtonElement) {
     const count = safeId(button.dataset.count) || '';
     // 걸리는 시간은 **서버가 만든 값**을 그대로 옮긴다 — 툴팁·모달·진행 라벨이 같은
     // 말을 해야 한다(여기서 다시 계산하면 같은 화면이 두 말을 하는 자리가 된다).
@@ -75,7 +75,7 @@ export async function submitRefreshAll(button) {
  * @param {object} data refresh-all 응답의 data.
  * @returns {string} 뺀 게 없으면 빈 문자열.
  */
-function skipNote(data) {
+function skipNote(data: Record<string, unknown>) {
     const parts = [];
     if (data.skipped_done) {
         parts.push('끝난 주문 ' + data.skipped_done + '건');
@@ -101,7 +101,7 @@ function skipNote(data) {
  *     일괄 다시 읽기가 같은 감시를 자기 버튼으로 쓴다.
  * @returns {void}
  */
-function watchRefreshAll(data, buttonId) {
+function watchRefreshAll(data: Record<string, unknown>, buttonId: string) {
     const button = document.getElementById(buttonId || 'wb-refresh-all');
     const ids = data.link_ids || [];
     if (!ids.length || !data.since) {
@@ -205,7 +205,7 @@ export function syncRefreshRunning() {
  * 글자만으로는 "45주문 중 12주문 완료" 를 눈으로 재야 한다. 같은 사실을 폭으로도
  * 말하면 끝났는지 아닌지를 안 읽고 안다.
  */
-function paintRefreshProgress(chip, total, done) {
+function paintRefreshProgress(chip: HTMLElement, total: number, done: boolean) {
     if (!chip) {
         return;
     }
@@ -251,7 +251,7 @@ function stopRefreshAllWatch() {
 }
 
 /** 전체 다시 읽기 진행을 읽는다(일시 오류는 다음 회차에 다시 묻는다). */
-async function readRefreshProgress(ids, since) {
+async function readRefreshProgress(ids: string[], since: string) {
     try {
         const response = await fetch(REFRESH_PROGRESS_URL + '?link_ids=' + ids.join(',')
             + '&since=' + encodeURIComponent(since), {
@@ -282,7 +282,7 @@ async function readRefreshProgress(ids, since) {
  * @param {HTMLElement} button 눌린 버튼.
  * @returns {Promise<void>}
  */
-export async function submitOriginRefreshAll(button) {
+export async function submitOriginRefreshAll(button: HTMLButtonElement) {
     button.disabled = true;
     const result = await postJson(BASE + 'origin-cleanup/refresh', {});
     if (!result.ok) {

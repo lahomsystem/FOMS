@@ -13,7 +13,7 @@ import { watchFulfillment } from '../pane/watch';
  * 예전에는 이걸 하려고 '발주확인 전' 탭으로 건너가 같은 집을 다시 찾아야 했다 —
  * 사용자가 지목한 통증 ①. 성공하면 전체 리로드 없이 pane 만 다시 받는다.
  */
-export async function submitConfirm(btn) {
+export async function submitConfirm(btn: HTMLButtonElement) {
     const id = safeId(btn.dataset.linkId);
     if (!id) {
         return;
@@ -44,7 +44,7 @@ export async function submitConfirm(btn) {
  *
  * @param {HTMLElement} btn 눌린 버튼.
  */
-export async function submitRefresh(btn) {
+export async function submitRefresh(btn: HTMLButtonElement) {
     const id = safeId(btn.dataset.linkId);
     if (!id) {
         return;
@@ -65,7 +65,7 @@ export async function submitRefresh(btn) {
  * 발송처리 — 네이버에 "물건이 나갔다"를 알린다. 되돌릴 수 없다.
  * 두 번 눌러 두 번 나가는 걸 화면에서 먼저 막는다(멱등은 워커도 지킨다).
  */
-export async function submitDispatch(btn) {
+export async function submitDispatch(btn: HTMLButtonElement) {
     const id = safeId(btn.dataset.linkId);
     if (!id) {
         return;
@@ -86,7 +86,7 @@ export async function submitDispatch(btn) {
 /**
  * 주문 만들기 — 편집기는 새 탭으로 연다(워크벤치 자리를 잃지 않아야 다음 집으로 간다).
  */
-export async function submitCreateOrder(btn) {
+export async function submitCreateOrder(btn: HTMLButtonElement) {
     const id = safeId(btn.dataset.linkId);
     if (!id) {
         return;
@@ -108,7 +108,7 @@ export async function submitCreateOrder(btn) {
  * 확인 완료 — 큐에서 빼기. 네이버에는 아무것도 보내지 않는다(우리 큐에서만 사라진다).
  * 묶음 전체를 처리한다 — 형제 한 건이 남으면 같은 집이 큐에 다시 뜬다.
  */
-export async function submitReviewDone(btn) {
+export async function submitReviewDone(btn: HTMLButtonElement) {
     const ids = String(btn.dataset.linkIds || '').split(',').map(safeId).filter(Boolean);
     if (!ids.length) {
         return;
@@ -139,7 +139,7 @@ export async function submitReviewDone(btn) {
     }
 }
 
-export async function submitDetach(btn) {
+export async function submitDetach(btn: HTMLButtonElement) {
     const id = safeId(btn.dataset.linkId);
     if (!id) {
         return;
@@ -175,7 +175,7 @@ export async function submitDetach(btn) {
  * 실패 기록 닫기 — 네이버에는 아무 영향이 없다(우리 기록만 지운다).
  * 불가역이 아닌 일에 모달을 달면 진짜 불가역 경고가 값을 잃는다.
  */
-export async function submitAck(btn) {
+export async function submitAck(btn: HTMLButtonElement) {
     const id = safeId(btn.dataset.linkId);
     if (!id) {
         return;
@@ -198,7 +198,7 @@ export async function submitAck(btn) {
  * 모르는 작업을 confirm 으로 강등하지 않는다(취소 실패 집에 발주확인이 나가던 자리 —
  * 2026-08-23 리뷰 F9). 템플릿이 이미 거르지만 방어선을 둔다.
  */
-export async function submitRetry(btn) {
+export async function submitRetry(btn: HTMLButtonElement) {
     const pairs = String(btn.dataset.linkIds || '').split(',').filter(Boolean)
         .map(function (chunk) {
             const parts = chunk.split(':');

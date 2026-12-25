@@ -8,8 +8,8 @@ import { watchFulfillment } from '../pane/watch';
  * 상용구를 입력칸에 **넣기만** 한다. 넣은 뒤 고칠 수 있어야 자유 입력이다
  * (사용자 결정 2026-08-31 — 고정 문구 강제가 아니다).
  */
-export function fillRejectReason(text) {
-    const box = document.getElementById('wb-reject-reason');
+export function fillRejectReason(text: string) {
+    const box = document.getElementById('wb-reject-reason') as HTMLInputElement | null;
     if (!box || !text) {
         return;
     }
@@ -20,7 +20,7 @@ export function fillRejectReason(text) {
 
 /** 보낼 문장을 그대로 되읽어 준다(빈 값이면 줄 자체를 내지 않는다). */
 export function syncRejectEcho() {
-    const box = document.getElementById('wb-reject-reason');
+    const box = document.getElementById('wb-reject-reason') as HTMLInputElement | null;
     const echo = document.getElementById('wb-reject-echo');
     if (!box || !echo) {
         return;
@@ -37,7 +37,7 @@ function readRejectTemplates() {
         return [];
     }
     return Array.prototype.map.call(
-        box.querySelectorAll('.wb-reject-fill'),
+        box.querySelectorAll<HTMLElement>('.wb-reject-fill'),
         function (el) {
             return { label: el.dataset.label || '', text: el.dataset.text || '' };
         });
@@ -47,15 +47,15 @@ function readRejectTemplates() {
  * 목록을 다시 그린다. 저장 응답이 정본이라 그것으로 갈아 끼운다 — 화면에서 만든
  * 목록을 그대로 두면 서버가 거른 항목(빈 문장·길이 초과)이 화면에만 남는다.
  */
-function renderRejectTemplates(templates, version) {
+function renderRejectTemplates(templates, version: string) {
     const box = document.getElementById('wb-reject-fills');
     if (!box) {
         return;
     }
     const canManage = !!box.dataset.canManage;
-    Array.prototype.forEach.call(box.querySelectorAll('.wb-reject__chip'),
+    Array.prototype.forEach.call(box.querySelectorAll<HTMLElement>('.wb-reject__chip'),
                                  function (el) { el.remove(); });
-    (templates || []).forEach(function (item) {
+    (templates || []).forEach(function (item: HTMLElement) {
         const chip = document.createElement('span');
         chip.className = 'wb-reject__chip';
         const pick = document.createElement('button');
@@ -102,9 +102,9 @@ async function postRejectTemplates(templates) {
 }
 
 /** 지금 쓴 문장을 이름을 달아 목록에 넣는다(같은 이름이면 덮어쓴다). */
-export async function saveRejectTemplate(btn) {
-    const reason = document.getElementById('wb-reject-reason');
-    const name = document.getElementById('wb-reject-name');
+export async function saveRejectTemplate(btn: HTMLButtonElement) {
+    const reason = document.getElementById('wb-reject-reason') as HTMLInputElement | null;
+    const name = document.getElementById('wb-reject-name') as HTMLInputElement | null;
     const text = reason ? String(reason.value || '').trim() : '';
     const label = name ? String(name.value || '').trim() : '';
     if (!text) {
@@ -131,7 +131,7 @@ export async function saveRejectTemplate(btn) {
 }
 
 /** 목록에서 문장 하나를 뺀다 — **모두에게** 적용되므로 한 번 묻는다. */
-export async function dropRejectTemplate(label) {
+export async function dropRejectTemplate(label: string) {
     if (!label) {
         return;
     }
@@ -154,12 +154,12 @@ export async function dropRejectTemplate(label) {
  * 사유는 코드가 아니라 문장이고 **구매자에게 그대로 간다**. 빈 문장은 여기서 막고
  * 서버가 한 번 더 막는다(빈 요청으로 불가역 API 를 때리지 않는다).
  */
-export async function submitReturnReject(btn) {
+export async function submitReturnReject(btn: HTMLButtonElement) {
     const id = safeId(btn.dataset.linkId);
     if (!id) {
         return;
     }
-    const box = document.getElementById('wb-reject-reason');
+    const box = document.getElementById('wb-reject-reason') as HTMLInputElement | null;
     const text = box ? String(box.value || '').trim() : '';
     if (!text) {
         window.alert('거부 사유 문장을 입력하세요 — 구매자에게 그대로 전달됩니다.');

@@ -4,11 +4,11 @@ import { safeId } from '../lib/dom';
 import { BASE, postJson } from '../lib/net';
 
 /** 관계를 골라 그 후보의 정리 계획 카드를 연다. */
-export function openReconcilePlan(btn) {
+export function openReconcilePlan(btn: HTMLButtonElement) {
     const orderId = safeId(btn.dataset.orderId);
     const relation = btn.dataset.relation === 'ADDON' ? 'ADDON' : 'REPAY';
     const card = orderId
-        ? document.querySelector('.wb-plan[data-plan-for="' + orderId + '"]')
+        ? document.querySelector<HTMLElement>('.wb-plan[data-plan-for="' + orderId + '"]')
         : null;
     if (!card) {
         return;
@@ -23,42 +23,42 @@ export function openReconcilePlan(btn) {
 }
 
 /** 관계(재결제/추가결제)에 해당하는 조각만 남긴다 — 예약금 안내가 관계마다 다르다. */
-function applyPlanRelation(card) {
+function applyPlanRelation(card: HTMLElement) {
     if (!card) {
         return;
     }
     const relation = card.dataset.relation === 'ADDON' ? 'ADDON' : 'REPAY';
-    Array.prototype.forEach.call(card.querySelectorAll('[data-plan-rel]'), function (el) {
+    Array.prototype.forEach.call(card.querySelectorAll<HTMLElement>('[data-plan-rel]'), function (el) {
         el.hidden = el.getAttribute('data-plan-rel') !== relation;
     });
 }
 
 /** 지금 고른 갈래를 돌려준다(기본은 승계). */
-function planFork(card) {
-    const picked = card ? card.querySelector('input.wb-fork__pick:checked') : null;
+function planFork(card: HTMLElement) {
+    const picked = card ? card.querySelector<HTMLInputElement>('input.wb-fork__pick:checked') : null;
     return picked && picked.value === 'DISCARD' ? 'DISCARD' : 'SUCCEED';
 }
 
 /** 갈래에 매인 안내만 남긴다(취소 처리는 붙이지 않는다는 사실을 1번 칸이 말한다). */
-export function applyPlanFork(card) {
+export function applyPlanFork(card: HTMLElement) {
     if (!card) {
         return;
     }
     const fork = planFork(card);
-    Array.prototype.forEach.call(card.querySelectorAll('[data-plan-when]'), function (el) {
+    Array.prototype.forEach.call(card.querySelectorAll<HTMLElement>('[data-plan-when]'), function (el) {
         el.hidden = el.getAttribute('data-plan-when') !== fork;
     });
 }
 
 function closeAllPlans() {
-    Array.prototype.forEach.call(document.querySelectorAll('.wb-plan'), closePlan);
+    Array.prototype.forEach.call(document.querySelectorAll<HTMLElement>('.wb-plan'), closePlan);
 }
 
 /**
  * 계획 카드를 접는다. **실행이 끝난 카드는 접지 않고 새로고침한다** —
  * 붙이기·취소 처리 결과가 목록·상세에 반영돼야 화면이 거짓말을 안 한다.
  */
-export function closePlan(card) {
+export function closePlan(card: HTMLElement) {
     if (!card) {
         return;
     }
@@ -70,8 +70,8 @@ export function closePlan(card) {
 }
 
 /** 정리 실행 — 붙이기와 ERP 처리가 서버에서 한 트랜잭션으로 커밋된다. */
-export async function submitReconcile(btn) {
-    const card = btn.closest('.wb-plan');
+export async function submitReconcile(btn: HTMLButtonElement) {
+    const card = btn.closest<HTMLElement>('.wb-plan');
     const linkId = safeId(btn.dataset.linkId);
     const orderId = safeId(btn.dataset.orderId);
     if (!card || !linkId || !orderId) {
@@ -81,7 +81,7 @@ export async function submitReconcile(btn) {
     const fork = planFork(card);
     const label = relation === 'ADDON' ? '추가결제' : '재결제';
     // 접수 이후 단계를 접을 때만 나오는 칸이다(서버도 같은 조건으로 요구한다).
-    const reasonInput = card.querySelector('.wb-plan-reason');
+    const reasonInput = card.querySelector<HTMLInputElement>('.wb-plan-reason');
     const reason = reasonInput ? String(reasonInput.value || '').trim() : '';
     if (fork === 'DISCARD' && reasonInput && !reason) {
         window.alert('왜 접는지 한 줄 적어 주세요 — 접수 이후 단계라 실측·도면 기록이 '

@@ -3,7 +3,7 @@ import { safeId } from '../lib/dom';
 import { BASE, postJson } from '../lib/net';
 import { softRefresh } from '../pane/refresh';
 
-export function submitGhostDiscard(button) {
+export function submitGhostDiscard(button: HTMLButtonElement) {
     const orderId = safeId(button.dataset.orderId);
     if (!orderId) {
         return;
@@ -41,7 +41,7 @@ export function submitGhostDiscard(button) {
             return;
         }
         // 목록에서 그 줄만 걷어낸다 — 페이지를 다시 받지 않는다(v3 규율 ②).
-        const row = button.closest('[data-ghost-order-id]');
+        const row = button.closest<HTMLElement>('[data-ghost-order-id]');
         if (row && row.parentNode) {
             row.parentNode.removeChild(row);
         }
@@ -61,7 +61,7 @@ export function submitGhostDiscard(button) {
  * @param {HTMLElement} button 눌린 버튼.
  * @returns {Promise<void>}
  */
-export async function submitPaneGhostDiscard(button) {
+export async function submitPaneGhostDiscard(button: HTMLButtonElement) {
     const orderId = safeId(button.dataset.orderId);
     if (!orderId) {
         return;
@@ -69,7 +69,7 @@ export async function submitPaneGhostDiscard(button) {
     const who = button.dataset.customer || '';
     let note = '';
     if (button.dataset.needsReason) {
-        const field = document.getElementById('wb-pane-discard-reason');
+        const field = document.getElementById('wb-pane-discard-reason') as HTMLInputElement | null;
         note = field ? String(field.value || '').trim() : '';
         if (!note) {
             // 서버도 같은 조건으로 막는다(관리자 + 사유). 한쪽만 좁히면 열린 버튼이 400 을 받는다.
@@ -107,7 +107,7 @@ export async function submitPaneGhostDiscard(button) {
  * @param {HTMLElement} button 눌린 버튼.
  * @returns {Promise<void>}
  */
-export async function submitGhostRepayExpected(button) {
+export async function submitGhostRepayExpected(button: HTMLButtonElement) {
     const orderId = safeId(button.dataset.orderId);
     if (!orderId) {
         return;
@@ -144,7 +144,7 @@ export async function submitGhostRepayExpected(button) {
  * @param {HTMLButtonElement} button - `data-order-id`·`data-settled` 를 가진 버튼
  * @returns {Promise<void>}
  */
-export async function submitGhostRepaySettled(button) {
+export async function submitGhostRepaySettled(button: HTMLButtonElement) {
     const orderId = safeId(button.dataset.orderId);
     if (!orderId) {
         return;

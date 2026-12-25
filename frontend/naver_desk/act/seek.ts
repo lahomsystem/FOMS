@@ -16,9 +16,9 @@ let seekToken = 0;
  * 상태·금액 견주기)이 후보 표와 두 벌이 되고, 같은 판단을 하는 두 표가 서로 다른
  * 말을 하게 된다.
  */
-export async function submitSeek(btn) {
+export async function submitSeek(btn: HTMLButtonElement) {
     const id = safeId(btn.dataset.linkId);
-    const input = document.getElementById('wb-seek-q');
+    const input = document.getElementById('wb-seek-q') as HTMLInputElement | null;
     const box = document.getElementById('wb-seek-result');
     if (!id || !input || !box) {
         return;
@@ -59,7 +59,7 @@ export async function submitSeek(btn) {
  * 후보 목록 안 주문만 받고, 그 목록 밖을 받게 만들면 취소 처리(휴지통) 갈래가
  * 범용 삭제 경로가 된다. 여기서 하는 일은 **되돌릴 수 있는 붙이기 하나**다.
  */
-export async function submitSeekAttach(btn) {
+export async function submitSeekAttach(btn: HTMLButtonElement) {
     const linkId = safeId(btn.dataset.linkId);
     const orderId = safeId(btn.dataset.orderId);
     if (!linkId || !orderId) {
@@ -90,7 +90,7 @@ export async function submitSeekAttach(btn) {
  * 금액** 때문이다 — 시스템이 넣지 않으므로(D-1) 사람이 그 숫자를 읽고 주문 화면에
  * 옮겨 적어야 하는데, 새로고침이 먼저 오면 그 숫자가 사라진다(정리 계획 카드와 같은 규율).
  */
-function showSeekResult(data, label, depositSentence) {
+function showSeekResult(data: Record<string, unknown>, label: string, depositSentence: string) {
     const done = document.getElementById('wb-seek-done');
     const box = document.getElementById('wb-seek-result');
     if (!done) {

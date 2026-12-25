@@ -15,7 +15,7 @@ const BULK_POLL_TIMEOUT_MS = 90000;
 
 /** 벌크 폴링 토큰·타이머(단건과 따로 — 서로를 끊지 않는다). */
 let bulkToken = 0;
-let bulkTimer = null;
+let bulkTimer: number | null = null;
 
 /**
  * 벌크 발주확인 — 모달이 재진술한 **그 체크박스들**에만 보낸다.
@@ -24,7 +24,7 @@ let bulkTimer = null;
  * 값)에서만 나온다. "선택 없으면 전체" 패턴은 쓰지 않는다(2026-08-14 일괄 완료처리
  * AS 증발 사고가 그 패턴에서 났다).
  */
-export async function submitBulk(btn) {
+export async function submitBulk(btn: HTMLButtonElement) {
     const chosen = chosenBoxes();
     if (!chosen.length) {
         return;
@@ -64,7 +64,7 @@ export async function submitBulk(btn) {
  * @param {string[]} ids 벌크로 보낸 집들의 대표 링크 id.
  * @param {number} houses 사람이 읽을 집 수(재진술용).
  */
-function watchBulk(ids, houses) {
+function watchBulk(ids: string[], houses) {
     if (!ids.length) {
         return;
     }
@@ -121,7 +121,7 @@ function stopBulkWatch() {
 }
 
 /** 벌크 대상 전체의 남은 건수를 읽는다(일시 오류는 다음 회차에 다시 묻는다). */
-async function readBulkProgress(ids) {
+async function readBulkProgress(ids: string[]) {
     try {
         const response = await fetch(PROGRESS_URL + '?link_ids=' + ids.join(','), {
             credentials: 'same-origin',
@@ -138,7 +138,7 @@ async function readBulkProgress(ids) {
 }
 
 /** 벌크 바 상태 문구 — 문구가 있으면 바는 선택 0 이어도 열린 채 남는다. */
-function setBulkNote(message) {
+function setBulkNote(message: string) {
     const box = document.getElementById('wb-bulk-note');
     if (box) {
         box.textContent = message || '';

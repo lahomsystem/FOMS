@@ -1,51 +1,50 @@
 /** 휴대폰의 거르는 칩 줄과 메뉴 자리, 맨 위로 가는 단추. */
 import { isPhone } from '../lib/dom';
 
-/**
- * 칩 줄이 끝까지 밀렸는지(N-32) — 끝이 아니면 오른쪽 끝을 흐리게 그려(CSS) 칩이 더 있다는 것을
- * 보인다. 넘치지 않으면 처음부터 끝이다. 순수 판정은 chipsAtEnd.
- */
-export function syncChipsEnd(chips) {
+/** 부트스트랩의 접고 펴는 기능. 셸의 이름표에는 창만 적혀 있어 여기서 더한다. */
+interface CollapseApi {
+    getOrCreateInstance?: (element: Element, options: { toggle: boolean }) => { hide(): void };
+}
+
+/** 칩 줄이 끝까지 밀렸는지 적어 둔다. 끝이 아니면 CSS 가 오른쪽을 흐리게 그려 칩이 더 있다고 알린다. */
+export function syncChipsEnd(chips: HTMLElement | null) {
     if (!chips || !chips.classList) {
         return;
     }
     chips.classList.toggle('wb-chips--end', chipsAtEnd(chips.scrollLeft, chips.clientWidth, chips.scrollWidth));
 }
 
-/** 순수 함수 — 2px 여유(소수점 폭) 안이면 끝이다. Node 로 돌려 본다. */
-function chipsAtEnd(left, width, full) {
+/** 소수점 너비 때문에 2px 까지는 끝으로 본다. */
+function chipsAtEnd(left: number, width: number, full: number) {
     return (Number(left) || 0) + (Number(width) || 0) >= (Number(full) || 0) - 2;
 }
 
-export function onChipsScroll(event) {
-    const target = event.target;
+export function onChipsScroll(event: Event) {
+    const target = event.target as HTMLElement | null;
     if (target && target.classList && target.classList.contains('wb-chips')) {
         syncChipsEnd(target);
     }
 }
 
-/**
- * 폰 전체 메뉴(N-23) — 메뉴를 펼치면 전역 머리줄과 메뉴가 **위에 덮는 층**이 된다(CSS). 메뉴 층은
- * 머리줄 바로 밑에 붙어야 하므로 머리줄 높이를 재서 `--wb-menu-top` 에 싣는다.
- */
+/** 폰에서 메뉴를 펼치면 화면을 덮는다. 머리줄 바로 밑에 붙도록 머리줄 높이를 재어 CSS 에 넘긴다. */
 export function syncMenuTop() {
-    const header = document.querySelector('.layout-header');
+    const header = document.querySelector<HTMLElement>('.layout-header');
     const height = header ? Math.round(header.getBoundingClientRect().height) : 0;
     if (height > 0) {
         document.documentElement.style.setProperty('--wb-menu-top', height + 'px');
     }
 }
 
-/** 메뉴 층이 열린 채 바탕(층 밖)을 누르면 닫는다 — Bootstrap collapse 로 접는다(N-23). */
-export function closeMenuFromBackdrop(target) {
+/** 펼친 메뉴의 바깥을 누르면 접는다. */
+export function closeMenuFromBackdrop(target: HTMLElement) {
     const nav = document.getElementById('navbarNav');
-    if (!isPhone() || !nav || !nav.classList.contains('show') || !document.querySelector('.naver-workbench')) {
+    if (!isPhone() || !nav || !nav.classList.contains('show') || !document.querySelector<HTMLElement>('.naver-workbench')) {
         return false;
     }
-    if (target.closest('.layout-header, .layout-global-nav, .dropdown-menu')) {
+    if (target.closest<HTMLElement>('.layout-header, .layout-global-nav, .dropdown-menu')) {
         return false;
     }
-    const api = window.bootstrap && window.bootstrap.Collapse;
+    const api = window.bootstrap && (window.bootstrap as { Collapse?: CollapseApi }).Collapse;
     if (api && typeof api.getOrCreateInstance === 'function') {
         api.getOrCreateInstance(nav, { toggle: false }).hide();
     } else {
@@ -70,14 +69,7 @@ export function onToTopScroll() {
     });
 }
 
-/**
- * `맨 위로` 를 보일까(N-06) — 폰이고, 한 화면 반(1.5 × 화면 높이)을 넘게 내렸을 때만. 순수 함수 — Node 로 돌려 본다.
- *
- * @param {boolean} phone 폰 폭인가.
- * @param {number} scrollY 내린 거리(px).
- * @param {number} viewH 화면 높이(px).
- * @returns {boolean}
- */
-function toTopVisible(phone, scrollY, viewH) {
+/** 폰에서 한 화면 반을 넘게 내렸을 때만 `맨 위로` 를 보인다. */
+function toTopVisible(phone: boolean, scrollY: number, viewH: number) {
     return !!phone && viewH > 0 && scrollY > viewH * 1.5;
 }

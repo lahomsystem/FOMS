@@ -40,7 +40,7 @@ export function fillMoreSheet() {
     const skip = primary && !primary.hidden ? (primary.getAttribute('data-proxy-for') || '') : '';
     const byId = {};
     const items = [];
-    const buttons = document.querySelectorAll('#wb-pane .wb-acts > button[id]');
+    const buttons = document.querySelectorAll<HTMLElement>('#wb-pane .wb-acts > button[id]');
     Array.prototype.forEach.call(buttons, function (orig, index) {
         if (orig.id !== skip) {
             byId[orig.id] = { orig: orig, index: index };
@@ -49,7 +49,7 @@ export function fillMoreSheet() {
     });
     // 막힌 줄이 같은 이유를 되풀이하면 첫 줄에만 적고 나머지는 그 줄을 가리킨다(P2 · N-22).
     const seenWhy = {};
-    moreOrder(items).forEach(function (id) {
+    moreOrder(items).forEach(function (id: string) {
         list.appendChild(moreItem(byId[id].orig, byId[id].index, seenWhy));
     });
     const name = document.getElementById('wb-layer-name');
@@ -58,7 +58,7 @@ export function fillMoreSheet() {
     return true;
 }
 
-function isDangerButton(orig) {
+function isDangerButton(orig: HTMLButtonElement) {
     return !orig.disabled && /\bbtn-(outline-)?danger\b/.test(orig.className);
 }
 
@@ -70,7 +70,7 @@ function isDangerButton(orig) {
  * @returns {Array<string>} 시트에 그릴 id 순서.
  */
 function moreOrder(items) {
-    function rank(item) {
+    function rank(item: HTMLElement) {
         if (item.disabled) {
             return 2;
         }
@@ -79,16 +79,16 @@ function moreOrder(items) {
         }
         return NAVER_SEND_IDS.indexOf(item.id) === -1 ? 0 : 1;
     }
-    return items.map(function (item, index) {
+    return items.map(function (item: HTMLElement, index: number) {
         return { id: item.id, rank: rank(item), index: index };
     }).sort(function (a, b) {
         return a.rank - b.rank || a.index - b.index;
-    }).map(function (entry) {
+    }).map(function (entry: HTMLElement) {
         return entry.id;
     });
 }
 
-function moreItem(orig, index, seenWhy) {
+function moreItem(orig: HTMLButtonElement, index: number, seenWhy: string) {
     const item = document.createElement('li');
     const btn = document.createElement('button');
     btn.type = 'button';
@@ -149,7 +149,7 @@ function moreItem(orig, index, seenWhy) {
  * @param {boolean} sends 네이버로 나가는 버튼인가.
  * @returns {string}
  */
-function moreWhy(why, sends) {
+function moreWhy(why: string, sends) {
     if (sends) {
         return why;
     }

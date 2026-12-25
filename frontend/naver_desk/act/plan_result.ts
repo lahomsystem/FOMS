@@ -8,7 +8,7 @@
  * @param {Object} row 살아 있는 옛 결제 한 건.
  * @returns {string} 사람이 읽는 한 줄.
  */
-function originAliveText(row) {
+function originAliveText(row: HTMLElement) {
     const no = (row && row.external_order_no) || '';
     const count = Number((row && row.product_order_count) || 0);
     const amount = Number((row && row.amount_total) || 0);
@@ -28,15 +28,15 @@ function originAliveText(row) {
  * @param {Object} data 정리 응답(`relation`·`deposit.new_amount`).
  * @returns {string} 한 줄 텍스트(돈 정보가 없으면 빈 문자열).
  */
-function planMoneyLine(data) {
+function planMoneyLine(data: Record<string, unknown>) {
     if (!data || !data.deposit) return '';
     const label = data.relation === 'ADDON' ? '추가 결제' : '재결제';
     return label + ' ' + Number(data.deposit.new_amount || 0).toLocaleString('ko-KR') + '원';
 }
 
-export function showPlanResult(card, data) {
-    const done = card.querySelector('.wb-plan__done');
-    const acts = card.querySelector('.wb-plan__acts');
+export function showPlanResult(card: HTMLElement, data: Record<string, unknown>) {
+    const done = card.querySelector<HTMLElement>('.wb-plan__done');
+    const acts = card.querySelector<HTMLElement>('.wb-plan__acts');
     if (!done) {
         window.location.reload();
         return;

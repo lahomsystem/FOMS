@@ -9,13 +9,13 @@ import { markOriginActQueued, watchFulfillment } from '../pane/watch';
 /**
  * 판매자 직접취소 — 사유는 네이버 코드 그대로 보내고 서버가 다시 검사한다.
  */
-export async function submitCancel(btn) {
+export async function submitCancel(btn: HTMLButtonElement) {
     const id = safeId(btn.dataset.linkId);
     if (!id) {
         return;
     }
-    const reasonEl = document.getElementById('wb-cancel-reason');
-    const detailEl = document.getElementById('wb-cancel-detail');
+    const reasonEl = document.getElementById('wb-cancel-reason') as HTMLInputElement | null;
+    const detailEl = document.getElementById('wb-cancel-detail') as HTMLInputElement | null;
     if (!reasonEl || !reasonEl.value) {
         window.alert('취소 사유를 고르세요.');
         return;
@@ -54,20 +54,20 @@ export async function submitCancel(btn) {
  * 판매자 반품 접수 — 취소의 거울이다. 사유 목록이 다르고(RETURN_REASONS), 회수 방법은
  * 화면이 고르지 않는다(서버 상수 한 값). 서버가 사유를 다시 검사한다.
  */
-export async function submitReturn(btn) {
+export async function submitReturn(btn: HTMLButtonElement) {
     const id = safeId(btn.dataset.linkId);
     if (!id) {
         return;
     }
-    const reasonEl = document.getElementById('wb-return-reason');
-    const detailEl = document.getElementById('wb-return-detail');
+    const reasonEl = document.getElementById('wb-return-reason') as HTMLInputElement | null;
+    const detailEl = document.getElementById('wb-return-detail') as HTMLInputElement | null;
     if (!reasonEl || !reasonEl.value) {
         window.alert('반품 사유를 고르세요.');
         return;
     }
     // 승인까지 한 번에 (T8-S2). 체크박스가 없으면 **끈 것으로 본다** — 환불이 나가는
     // 갈래라 "모르면 안 켠다"가 안전한 기본값이다.
-    const approveEl = document.getElementById('wb-return-approve');
+    const approveEl = document.getElementById('wb-return-approve') as HTMLInputElement | null;
     const approve = !!(approveEl && approveEl.checked);
     const body = {
         reason: reasonEl.value,
@@ -109,7 +109,7 @@ export async function submitReturn(btn) {
  *
  * @param {HTMLElement} btn 확인 버튼(`data-link-id`).
  */
-export async function submitCancelApprove(btn) {
+export async function submitCancelApprove(btn: HTMLButtonElement) {
     await submitClaimApprove(btn, 'cancel');
 }
 
@@ -118,7 +118,7 @@ export async function submitCancelApprove(btn) {
  *
  * @param {HTMLElement} btn 확인 버튼(`data-link-id`).
  */
-export async function submitReturnApprove(btn) {
+export async function submitReturnApprove(btn: HTMLButtonElement) {
     await submitClaimApprove(btn, 'return');
 }
 
@@ -131,7 +131,7 @@ export async function submitReturnApprove(btn) {
  * @param {HTMLElement} btn 확인 버튼(`data-link-id`).
  * @param {string} kind `'cancel'` 또는 `'return'`.
  */
-async function submitClaimApprove(btn, kind) {
+async function submitClaimApprove(btn: HTMLButtonElement, kind: string) {
     const id = safeId(btn.dataset.linkId);
     if (!id) {
         return;
@@ -172,7 +172,7 @@ async function submitClaimApprove(btn, kind) {
  *
  * @param {HTMLElement} btn 확인 버튼(`data-link-id`·`data-kind`).
  */
-export async function submitPlanClaimApprove(btn) {
+export async function submitPlanClaimApprove(btn: HTMLButtonElement) {
     const id = safeId(btn.dataset.linkId);
     if (!id) {
         return;
@@ -191,7 +191,7 @@ export async function submitPlanClaimApprove(btn) {
         btn.disabled = false;
         return;
     }
-    await hideModal(btn.closest('.modal'));
+    await hideModal(btn.closest<HTMLElement>('.modal'));
     markOriginActQueued(id, label, selector,
                         label + ' 보냄 — 워커가 처리합니다(끝나면 화면이 스스로 갱신됩니다)');
     // 완료 문장은 **사실 그대로**다(CEO FIX 2026-09-07). 여기서 폴링이 보는 것은

@@ -15,7 +15,7 @@ export const POLL_TIMEOUT_MS = 25000;
  * 덮으면 화면이 방금 누른 것과 다른 집·다른 작업을 말한다.
  */
 let pollToken = 0;
-let pollTimer = null;
+let pollTimer: number | null = null;
 
 /** 돌고 있는 폴링을 끊는다(새 조작·완료·마감). */
 function stopWatch() {
@@ -33,7 +33,7 @@ function stopWatch() {
  * @param {string} baseRev POST 응답이 준 **enqueue 직전** 지문.
  * @param {string} label 사람이 읽는 작업 이름(발주확인·발송처리·취소).
  */
-export function watchFulfillment(linkId, baseRev, label, baseErrorAt, baseSyncAt) {
+export function watchFulfillment(linkId: string, baseRev, label: string, baseErrorAt: string, baseSyncAt: string) {
     const id = safeId(linkId);
     if (!id) {
         return;
@@ -56,7 +56,7 @@ export function watchFulfillment(linkId, baseRev, label, baseErrorAt, baseSyncAt
     pollTimer = window.setTimeout(tick, POLL_INTERVAL_MS);
 
     /** 지금 상태가 조작 뒤 자동 다시 읽기까지 끝냈는가. */
-    function synced(state) {
+    function synced(state: string) {
         return !!(state && state.sync_at && state.sync_at !== baseSync);
     }
 
@@ -125,7 +125,7 @@ export function watchFulfillment(linkId, baseRev, label, baseErrorAt, baseSyncAt
  * 집의 처리 표식을 읽는다. 일시 오류는 null 로 삼키고 다음 회차에 다시 묻는다 —
  * 마감은 `deadline` 이 쥐고 있어서 여기서 멈추면 오히려 결과를 못 본다.
  */
-export async function readFulfillmentState(linkId) {
+export async function readFulfillmentState(linkId: string) {
     try {
         const response = await fetch(STATE_URL + '?link_id=' + linkId, {
             credentials: 'same-origin',
@@ -156,8 +156,8 @@ export async function readFulfillmentState(linkId) {
  * @param {string} [selector] 글자를 바꿀 버튼의 선택자 앞부분(기본 `.wb-origin-act`).
  * @param {string} [queuedText] 버튼에 쓸 문장(기본 `label + ' 보냄 — 끝나면 화면이 스스로 갱신됩니다'`).
  */
-export function markOriginActQueued(linkId, label, selector, queuedText) {
-    const btn = document.querySelector(
+export function markOriginActQueued(linkId: string, label: string, selector: string, queuedText: string) {
+    const btn = document.querySelector<HTMLButtonElement>(
         (selector || '.wb-origin-act') + '[data-link-id="' + linkId + '"]');
     if (!btn) {
         return;
@@ -172,7 +172,7 @@ export function markOriginActQueued(linkId, label, selector, queuedText) {
  * @param {string} message 사람이 읽는 문장.
  * @param {boolean} [isError] 참이면 위험색으로.
  */
-function setPaneAck(message, isError) {
+function setPaneAck(message: string, isError: boolean) {
     const box = document.getElementById('wb-pane-ack');
     if (!box) {
         return;
