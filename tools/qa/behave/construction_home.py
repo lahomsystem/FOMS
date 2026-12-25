@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from tools.qa.behave.construction_steps import LOOK as LOOK
-from tools.qa.behave.construction_steps import PAGE, ROOT, enter, round_trips
+from tools.qa.behave.construction_steps import PAGE, ROOT, enter, round_trips, without_dead_panel
 from tools.qa.behave.tab import Run, Tab
 
 AWAY = "/erp/completion"
@@ -14,6 +14,7 @@ DAY_NAV = "[data-ship-days-nav]:not(:disabled)"
 
 def pc_alerts(tab: Tab) -> None:
     """숫자 단추를 눌러 거른다."""
+    without_dead_panel(tab)
     tab.go(PAGE)
     for kind in ("urgent", "measurement_d4", "construction_d3", "production_d2"):
         tab.go(PAGE, f"처음 {kind}")
@@ -23,6 +24,7 @@ def pc_alerts(tab: Tab) -> None:
 
 def pc_rows(tab: Tab) -> None:
     """줄을 펼치고 접고, 첨부를 미리 본다."""
+    without_dead_panel(tab)
     tab.go(PAGE)
     tab.click(EXPAND, ms=1500)
     tab.click(EXPAND, ms=900)
@@ -37,6 +39,7 @@ def pc_rows(tab: Tab) -> None:
 
 def pc_shell(tab: Tab) -> None:
     """세 번 나갔다 온 뒤 줄을 펼치고 뒤로 간다."""
+    without_dead_panel(tab)
     round_trips(tab, PAGE, ROOT, AWAY)
     tab.click(EXPAND, ms=1500)
     tab.click('[data-alert-type="construction_d3"]', ms=1500)

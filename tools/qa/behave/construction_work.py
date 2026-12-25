@@ -26,8 +26,14 @@ def _site(tab: Tab, order: int, panel: str = "") -> None:
         tab.click(f"#fld-tab-{panel}-{order}", ms=700)
 
 
+def _after_photos(tab: Tab) -> None:
+    """시공 후 사진 두 장을 한 장씩 올린다. 함께 고르면 둘째 장 저장과 첫 장 증빙 가운데 무엇이 먼저 적힐지 그때그때 다르다."""
+    for name in ("사진 올림", "사진 한 장 더 올림"):
+        choose(tab, f'{GATE} [data-foms-cgate-input="after"]', 1, name, 3000)
+
+
 def pc_start(tab: Tab) -> None:
-    """시작하고 취소한다. 앞에 한 번은 거절당하고 한 번은 끊긴다."""
+    """시작한다. 앞에 한 번은 거절당하고 한 번은 끊긴다. 취소는 취소 번호가 정해진 다른 집에서 누른다."""
     enter(tab)
     _row(tab, "시공손님급함")
     for status in (500, 0):
@@ -35,8 +41,8 @@ def pc_start(tab: Tab) -> None:
         tab.click(f".erp-construction-action{START}", name=f"시작 {status}", ms=1500)
         tab.real_answer("**/construction/start")
     tab.click(f".erp-construction-action{START}", ms=2500)
-    if tab.visible(UNDO).count():
-        tab.click(UNDO, ms=2500)
+    _row(tab, "시공손님불가취소")
+    tab.click(UNDO, name="시작 취소", ms=2500)
 
 
 def pc_complete(tab: Tab) -> None:
@@ -90,7 +96,7 @@ def phone_gate(tab: Tab) -> None:
     tab.click(OPEN_GATE, ms=1200)
     if tab.visible(SAVE_GATE).count():
         tab.note("저장 단추가 막힘", tab.visible(SAVE_GATE).first.is_disabled())
-    choose(tab, f'{GATE} [data-foms-cgate-input="after"]', 2, "사진 올림", 3500)
+    _after_photos(tab)
     sign(tab)
     if tab.visible("[data-foms-cgate-sign-clear]").count():
         tab.click("[data-foms-cgate-sign-clear]")
@@ -153,7 +159,7 @@ def phone_items(tab: Tab) -> None:
     tab.click(START, ms=2500)
     _site(tab, 85)
     tab.click(OPEN_GATE, ms=1500)
-    choose(tab, f'{GATE} [data-foms-cgate-input="after"]', 2, "사진 올림", 3500)
+    _after_photos(tab)
     sign(tab)
     tab.click(SAVE_GATE, ms=4000)
 

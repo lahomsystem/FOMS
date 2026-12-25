@@ -31,10 +31,14 @@ NO_DEAD_PANEL = """new MutationObserver(() => document.getElementById('notificat
     .observe(document, { childList: true, subtree: true });"""
 
 
+def without_dead_panel(tab: Tab) -> None:
+    tab.page.add_init_script(NO_DEAD_PANEL)
+
+
 def enter(tab: Tab, page: str = PAGE) -> None:
     """묶음의 첫걸음. 화면을 한 번 열어 기기 쿠키를 심는다. 쿠키가 없는 첫 화면은 휴대폰 · 태블릿에서도 옛 목록이다."""
     tab.page.add_init_script(STEADY_RANDOM)
-    tab.page.add_init_script(NO_DEAD_PANEL)
+    without_dead_panel(tab)
     tab.page.goto(tab.base + page, wait_until="load")
     tab.page.wait_for_timeout(2500)
     tab.forget()

@@ -272,6 +272,7 @@
       "by_hand": 314,
       "old_files": [
         "foms/web/construction/dashboard.py",
+        "foms/services/orders/as_open_label.py",
         "templates/construction/(19개 파일을 글자 그대로 베낀다)"
       ],
       "new_files": [
@@ -386,7 +387,8 @@
       "by_hand": 189,
       "old_files": [
         "foms/api/construction/undo.py",
-        "foms/services/construction/undo.py"
+        "foms/services/construction/undo.py",
+        "foms/api/cs/as_construction_push.py"
       ],
       "new_files": [
         "foms/areas/construction_work/service/undo.py",
@@ -422,6 +424,7 @@
       "by_hand": 450,
       "old_files": [
         "foms/api/cs/as_installer_done.py",
+        "foms/services/orders/as_installer_done.py",
         "foms/api/cs/as_installer_verdict.py",
         "foms/services/construction/as_board.py",
         "foms/services/construction/as_installer_detail.py",
@@ -604,6 +607,7 @@
         "templates/construction/partials/mobile_done_photos.html",
         "templates/construction/partials/mobile_as_done.html",
         "static/js/construction/foms-as-done.js",
+        "static/js/foms/as-photo-input.js",
         "static/js/construction/foms-as-left.js",
         "static/js/construction/foms-cons-undo.js"
       ],
