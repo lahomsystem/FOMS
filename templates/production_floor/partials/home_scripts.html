@@ -3,8 +3,8 @@
 {% if part_board %}<script src="{{ asset_url('js/common/inspect-photo-viewer.js') }}" defer></script>
 <script src="{{ asset_url('dist/production-floor-board.js') }}" defer></script>
 {% if flow %}<script src="{{ asset_url('dist/production-floor-flow.js') }}" defer></script>
-{% endif %}{% if part_board.can_request %}<script src="{{ asset_url('js/production/foms-production-drawing-request.js') }}" defer></script>
-{% endif %}{% if flag_pen_record %}<script src="{{ asset_url('js/production/foms-production-pen-owners.js') }}" defer></script>
+{% endif %}{% if part_board.can_request %}<script src="{{ asset_url('dist/production-floor-request.js') }}" defer></script>
+{% endif %}{% if flag_pen_record %}<script src="{{ asset_url('dist/production-floor-pen-owners.js') }}" defer></script>
 {% endif %}{% if part_board.can_request %}<script src="{{ asset_url('dist/production-floor-request-image.js') }}" defer></script>
 {% endif %}{% elif flow %}{# 판이 없는 탭에서는 위 탭의 숫자만 채운다. #}<script src="{{ asset_url('dist/production-floor-flow.js') }}" defer></script>
 {% endif %}{% if pc_view and tab in ('date', 'all') %}{% if edit_on %}<script src="{{ asset_url('dist/production-floor-pc-sheet-edit.js') }}" defer></script>{% else %}<script src="{{ asset_url('dist/production-floor-pc-sheet.js') }}" defer></script>{% endif %}

@@ -27,5 +27,6 @@ PROFILE = AreaProfile(
         ApiRun("write-pg", "packing_write.txt", pg=True)),
     screens=(
         ScreenRun("phone", "packing_screens_phone.txt", ("phone",)),
-        ScreenRun("sheet", "packing_screens_sheet.txt", ("pc", "tablet"))),
+        ScreenRun("sheet", "packing_screens_sheet.txt", ("tablet",)),
+        ScreenRun("sheet", "packing_screens_sheet_pc.txt", ("pc",))),
     stage_addresses=stage_addresses)

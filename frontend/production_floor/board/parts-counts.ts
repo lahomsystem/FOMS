@@ -23,12 +23,13 @@ export function shareOf(card: Card): Share {
   };
 }
 
-function paintUnseen(pane: Element, delta: number): void {
+/** `word` 는 '안 본 도면'처럼 파트마다 다른 글이다. */
+export function paintUnseen(pane: Element, delta: number, word: string | undefined): void {
   const text = pane.querySelector('[data-pp-unseen-text]');
   if (!text) return;
   const left = Math.max(0, Number(attr(text, 'data-pp-unseen-text')) + delta);
   text.setAttribute('data-pp-unseen-text', String(left));
-  text.textContent = others.basic.unseen + (left ? ' ' : ' 없어요');
+  text.textContent = word + (left ? ' ' : ' 없어요');
   if (left) text.append(el('b', '', String(left)), '장');
 }
 
@@ -49,6 +50,6 @@ export function bumpCounts(pane: Element, before: Share, after: Share): void {
       node.textContent = String(Math.max(0, Number(node.textContent) + delta));
     });
   }
-  paintUnseen(pane, after.unseen - before.unseen);
+  paintUnseen(pane, after.unseen - before.unseen, others.basic.unseen);
   paintBulk(pane);
 }

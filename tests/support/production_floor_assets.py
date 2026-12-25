@@ -16,7 +16,7 @@ _SCRIPTS = {
     "pc-sheet-edit": ("sheet-parts", "pc-sheet", "pc-sheet-write"), "defects": ("defects",), "edit": ("edit",), "as-done": ("as-done",),
     "sheet": ("sheet-parts", "sheet-page", "row-return", "lang", "stylus-tap", "sheet-swipe"), "sheet-page": ("sheet-page",),
     "sheet-rework": ("sheet-rework",), "sheet-factory": ("sheet-factory",), "sheet-date": ("sheet-date",),
-    "defect-report": ("defect-report",),
+    "defect-report": ("defect-report",), "request": ("drawing-request",), "pen-owners": ("pen-owners",),
 }
 #: 첫 화면에 함께 실리는 다른 구역의 묶음.
 _NEIGHBORS = {

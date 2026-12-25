@@ -6,6 +6,8 @@
     "production-floor-home": "screens/home.ts",
     "production-floor-board": "screens/board.ts",
     "production-floor-flow": "screens/flow.ts",
+    "production-floor-request": "screens/request.ts",
+    "production-floor-pen-owners": "screens/pen-owners.ts",
     "production-floor-request-image": "screens/request-image.ts",
     "production-floor-as-done": "screens/as-done.ts",
     "production-floor-edit": "screens/edit.ts",

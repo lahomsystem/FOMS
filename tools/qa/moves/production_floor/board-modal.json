@@ -55,7 +55,6 @@
     "frontend/production_floor/board/modal.ts": {
       "from": [
         "static/js/production/foms-production-parts-modal.js:opened",
-        "static/js/production/foms-production-parts-modal.js:setInert as blockBehind",
         "static/js/production/foms-production-parts-modal.js:open",
         "static/js/production/foms-production-parts-modal.js:shown as isShown",
         "static/js/production/foms-production-parts-modal.js:refocus as focusBack",
@@ -78,6 +77,11 @@
         "static/js/production/foms-production-parts-cancel.js:cancelLine",
         "static/js/production/foms-production-parts-cancel.js:seenCancel",
         "static/js/production/foms-production-parts-cancel.js:staleCancel"
+      ]
+    },
+    "frontend/production_floor/lib/behind.ts": {
+      "from": [
+        "static/js/production/foms-production-parts-modal.js:setInert as blockBehind"
       ]
     }
   }

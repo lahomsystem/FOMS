@@ -12,7 +12,7 @@ type Card = HTMLElement;
 const attr = (node: Element | null, name: string): string => node?.getAttribute(name) ?? '';
 
 /** 도면에 열쇠가 없으면 도면 번호로 찾는다. */
-function cardOf({ orderId }: RequestState, { key, no }: RequestSheet): Card | null {
+export function cardOf({ orderId }: RequestState, { key, no }: RequestSheet): Card | null {
   const isIt = (card: Card): boolean => attr(card, 'data-order-id') === String(orderId)
     && (key ? attr(card, 'data-key') === key : attr(card, 'data-no') === String(no));
   const now = board()?.current();
@@ -27,7 +27,7 @@ function hide(box: HTMLElement, image: HTMLImageElement): void {
 
 function render(box: HTMLElement, image: HTMLImageElement): void {
   const request = partRequest()?.state();
-  const sheet = request?.opts?.find(({ no }) => request.picked?.[no]);
+  const sheet = request?.opts.find(({ no }) => request.picked[no]);
   const url = request && sheet ? penOwners()?.penUrl(request, sheet) || attr(cardOf(request, sheet), 'data-view-url') : '';
   if (!sheet || !url) {
     hide(box, image);

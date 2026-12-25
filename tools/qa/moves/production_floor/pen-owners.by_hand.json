@@ -1,0 +1,166 @@
+{
+  "static/js/production/foms-production-pen-owners.js:me": {
+    "why": "판에게 묻지 않고 같은 설정을 읽는 lib/home 의 cfg 에서 바로 꺼낸다.",
+    "test": "tests/frontend/production_floor/pen-owners.test.ts::기록부터 보는 사람에게는 내 기록을 먼저 띄운다"
+  },
+  "static/js/production/foms-production-pen-owners.js:notes": {
+    "why": "서버가 늘 목록을 적으므로 목록인지 살피던 것을 뺐다. 깨진 글이면 lib/dom 의 safeJsonParse 가 빈 목록을 준다.",
+    "test": "tests/frontend/production_floor/pen-owners.test.ts::깨진 기록과 이름 칸이 없는 머리 줄도 같다"
+  },
+  "static/js/production/foms-production-pen-owners.js:seen": {
+    "why": "화살표 함수로 적고, 목록에 없는 빈 칸을 살피던 것을 뺐다.",
+    "test": "tests/frontend/production_floor/pen-owners.test.ts::합친 그림이 지워진 기록은 이름을 보이지 않지만 고칠 수는 있다"
+  },
+  "static/js/production/foms-production-pen-owners.js:owner": {
+    "why": "걸러서 첫 장을 고르던 것을 find 로 바꿨다. 없으면 null 대신 undefined 다.",
+    "test": "tests/frontend/production_floor/pen-owners.test.ts::원본부터 보는 사람은 원본에서 시작해 이름을 눌러 바꿔 본다"
+  },
+  "static/js/production/foms-production-pen-owners.js:mineOf": {
+    "why": "부르는 곳이 있는지만 물어 참 · 거짓을 준다.",
+    "test": "tests/frontend/production_floor/pen-owners.test.ts::합친 그림이 지워진 기록은 이름을 보이지 않지만 고칠 수는 있다"
+  },
+  "static/js/production/foms-production-pen-owners.js:sameCards": {
+    "why": "받은 목록에 더하지 않고 새 목록을 만든다.",
+    "test": "tests/frontend/production_floor/pen-owners.test.ts::저장하면 같은 도면의 카드마다 내 기록을 맨 앞에 적고 띄운다"
+  },
+  "static/js/production/foms-production-pen-owners.js:mark": {
+    "why": "늘 기록이 있을 때만 불러 지우는 갈래를 뺐다. 딱지를 다는 일은 addTag 로 나눴다.",
+    "test": "tests/frontend/production_floor/pen-owners.test.ts::다 지웠는데 다른 사람의 기록이 남았으면 딱지를 되살린다"
+  },
+  "static/js/production/foms-production-pen-owners.js:done": {
+    "why": "저장한 기록을 만드는 일은 savedNote 로 나눴다. 크게 보기가 늘 카드를 넘기므로 카드가 없는 갈래를 뺐다.",
+    "test": "tests/frontend/production_floor/pen-owners.test.ts::저장하면 같은 도면의 카드마다 내 기록을 맨 앞에 적고 띄운다"
+  },
+  "static/js/production/foms-production-pen-owners.js:first": {
+    "why": "고른 기록 하나에서 주인 번호를 꺼내도록 두 갈래를 합쳤다.",
+    "test": "tests/frontend/production_floor/pen-owners.test.ts::내 기록이 없으면 가장 늦은 기록을 띄우고, 기록이 없는 장은 원본을 띄운다"
+  },
+  "static/js/production/foms-production-pen-owners.js:src": {
+    "why": "'orig' 인 주인은 없으므로 따로 가르지 않는다.",
+    "test": "tests/frontend/production_floor/pen-owners.test.ts::원본부터 보는 사람은 원본에서 시작해 이름을 눌러 바꿔 본다"
+  },
+  "static/js/production/foms-production-pen-owners.js:button": {
+    "why": "lib/dom 의 button 으로 만든다. 속성을 다는 차례는 같다.",
+    "test": "tests/frontend/production_floor/pen-owners.test.ts::기록부터 보는 사람에게는 내 기록을 먼저 띄운다"
+  },
+  "static/js/production/foms-production-pen-owners.js:render": {
+    "why": "이름 단추는 drawChoices, 쓴 사람은 drawWriter, 요청 단추를 보일지는 canSendMine 으로 나눴다.",
+    "test": "tests/frontend/production_floor/pen-owners.test.ts::원본부터 보는 사람은 원본에서 시작해 이름을 눌러 바꿔 본다"
+  },
+  "static/js/production/foms-production-pen-owners.js:penPick": {
+    "why": "창에서는 도면을 한 장만 고를 수 있어 지금 장을 앞으로 옮기던 차례 맞추기를 뺐다. 도면마다 내 기록을 찾는 일은 attachedNote 가 한다.",
+    "test": "tests/frontend/production_floor/pen-owners.test.ts::내 기록이 없는 도면으로 바꾸면 붙이지 않고, 되돌리면 다시 붙인다"
+  },
+  "static/js/production/foms-production-pen-owners.js:penNote": {
+    "why": "이름을 풀어 적었다.",
+    "test": "tests/frontend/production_floor/pen-owners.test.ts::위쪽 단추로 열면 기록이 붙었다고 적고 번호를 함께 보낸다"
+  },
+  "static/js/production/foms-production-pen-owners.js:renderRq": {
+    "why": "요청이 없을 때를 ?. 로 가른다.",
+    "test": "tests/frontend/production_floor/pen-owners.test.ts::내 기록이 없는 도면으로 바꾸면 붙이지 않고, 되돌리면 다시 붙인다"
+  },
+  "static/js/production/foms-production-pen-owners.js:penUrl": {
+    "why": "penPick 과 똑같이 찾던 부분을 attachedNote 로 합쳤다. 요청과 도면은 늘 넘어온다.",
+    "test": "tests/frontend/production_floor/pen-owners.test.ts::내 기록이 없는 도면으로 바꾸면 붙이지 않고, 되돌리면 다시 붙인다"
+  },
+  "static/js/production/foms-production-pen-owners.js:attr": {
+    "why": "lib/dom 의 attr 을 쓴다.",
+    "test": "tests/frontend/production_floor/pen-owners.test.ts::기록부터 보는 사람에게는 내 기록을 먼저 띄운다"
+  },
+  "static/js/production/foms-production-pen-owners.js:toArr": {
+    "why": "Array.from 과 for…of 를 바로 쓴다.",
+    "test": "tests/frontend/production_floor/pen-owners.test.ts::저장하면 같은 도면의 카드마다 내 기록을 맨 앞에 적고 띄운다"
+  },
+  "static/js/production/foms-production-pen-owners.js:safeJsonParse": {
+    "why": "lib/dom 의 safeJsonParse 를 쓴다.",
+    "test": "tests/frontend/production_floor/pen-owners.test.ts::깨진 기록과 이름 칸이 없는 머리 줄도 같다"
+  },
+  "static/js/production/foms-production-pen-owners.js:cardOf": {
+    "why": "똑같은 함수가 있는 actions/rq-image.ts 의 것을 가져다 쓴다.",
+    "test": "tests/frontend/production_floor/pen-owners.test.ts::카드에 없는 도면이면 붙이지 않는다"
+  },
+  "static/js/production/foms-production-drawing-request.js:q": {
+    "why": "선택자 대신 자리 이름을 받는다.",
+    "test": "tests/frontend/production_floor/pen-request.test.ts::보던 도면을 골라 두고 첫 도면에 초점을 둔다"
+  },
+  "static/js/production/foms-production-drawing-request.js:showError": {
+    "why": "늘 글을 넘기므로 빈 값을 살피지 않는다.",
+    "test": "tests/frontend/production_floor/pen-request.test.ts::거절하면 서버 글을, 글이 없으면 다시 눌러 달라는 글을 창에 남긴다"
+  },
+  "static/js/production/foms-production-drawing-request.js:renderPicks": {
+    "why": "요청을 인자로 받고 for…of 로 돈다. 단추는 lib/dom 의 button 으로 만든다.",
+    "test": "tests/frontend/production_floor/pen-request.test.ts::누른 도면 한 장만 골라지고 다시 눌러도 풀리지 않는다"
+  },
+  "static/js/production/foms-production-drawing-request.js:renderThumbs": {
+    "why": "요청을 인자로 받는다. 고른 사진에는 늘 미리 보기 주소가 있어 없을 때를 가르지 않는다.",
+    "test": "tests/frontend/production_floor/pen-request.test.ts::고르는 즉시 줄여서 한 장씩 올리고 받은 열쇠를 함께 보낸다"
+  },
+  "static/js/production/foms-production-drawing-request.js:setBusy": {
+    "why": "요청을 인자로 받는다.",
+    "test": "tests/frontend/production_floor/pen-request.test.ts::보내는 동안에는 두 번 보내지도 닫히지도 않는다"
+  },
+  "static/js/production/foms-production-drawing-request.js:setInert": {
+    "why": "막는 일은 확인 창과 함께 쓰는 lib/behind.ts 의 blockBehind 가 하고, 푸는 일은 close 안에 적었다.",
+    "test": "tests/frontend/production_floor/pen-request.test.ts::그 전부터 막혀 있던 화면은 닫아도 막아 둔다"
+  },
+  "static/js/production/foms-production-drawing-request.js:open": {
+    "why": "미리 골라 둘 도면은 firstPick 으로 나눴다. 돌아갈 단추는 늘 넘어온다.",
+    "test": "tests/frontend/production_floor/pen-request.test.ts::고를 도면이 하나면 보던 도면이 아니어도 골라 둔다"
+  },
+  "static/js/production/foms-production-drawing-request.js:close": {
+    "why": "막았던 화면을 푸는 일을 안에 적고, 단추가 문서에 있는지는 isConnected 로 본다.",
+    "test": "tests/frontend/production_floor/pen-request.test.ts::닫으면 연 단추로 초점이 돌아가고 뒤 화면이 풀린다"
+  },
+  "static/js/production/foms-production-drawing-request.js:shrink": {
+    "why": "async 로 적고, 줄이는 스크립트는 ask 로 찾는다.",
+    "test": "tests/frontend/production_floor/pen-request.test.ts::줄이는 스크립트가 없거나 줄이지 못하면 원본을 올린다"
+  },
+  "static/js/production/foms-production-drawing-request.js:upload": {
+    "why": "async 로 적고, 요청을 인자로 받는다.",
+    "test": "tests/frontend/production_floor/pen-request.test.ts::못 올린 사진만 빼고 까닭을 알린다. 너무 큰 사진을 먼저 알린다"
+  },
+  "static/js/production/foms-production-drawing-request.js:onFiles": {
+    "why": "한 장을 올리는 일은 uploadAt, 못 올린 사진을 빼는 일은 dropBad 로 나눴다. 늘 있는 createObjectURL 은 살피지 않는다.",
+    "test": "tests/frontend/production_floor/pen-request.test.ts::고르는 즉시 줄여서 한 장씩 올리고 받은 열쇠를 함께 보낸다"
+  },
+  "static/js/production/foms-production-drawing-request.js:blockCards": {
+    "why": "한 장을 막는 일은 blockCard, 단추의 장수는 countOutBulk 로 나누고, 안 본 장수 글은 도면 판의 paintUnseen 을 함께 쓴다. 막힌 까닭이 없으면 부르지 않는다.",
+    "test": "tests/frontend/production_floor/pen-request.test.ts::안 본 도면이 한 장 남으면 모두를 빼고, 다 없어지면 단추를 숨긴다"
+  },
+  "static/js/production/foms-production-drawing-request.js:pruneOpts": {
+    "why": "그 주문의 카드를 찾는 일은 cardsOf 로 나눴다.",
+    "test": "tests/frontend/production_floor/pen-request.test.ts::보내면 창을 닫고 그 카드를 도면 고치는 중으로 바꾼다"
+  },
+  "static/js/production/foms-production-drawing-request.js:newKey": {
+    "why": "글자 더하기를 템플릿 글로 바꿨다. 열쇠의 꼴은 같다.",
+    "test": "tests/frontend/production_floor/pen-request.test.ts::randomUUID 가 없는 브라우저에서도 같은 꼴의 열쇠를 만든다"
+  },
+  "static/js/production/foms-production-drawing-request.js:body": {
+    "why": "요청을 인자로 받고 펼치기로 적었다. 칸의 차례는 같다.",
+    "test": "tests/frontend/production_floor/pen-request.test.ts::고르는 즉시 줄여서 한 장씩 올리고 받은 열쇠를 함께 보낸다"
+  },
+  "static/js/production/foms-production-drawing-request.js:send": {
+    "why": "보내는 일은 post, 답을 받아 가르는 일은 save, 보낸 뒤 화면을 고치는 일은 showSent 로 나눴다.",
+    "test": "tests/frontend/production_floor/pen-request.test.ts::같은 내용은 같은 열쇠로, 바꾼 내용은 새 열쇠로 다시 보낸다"
+  },
+  "static/js/production/foms-production-drawing-request.js:setStatus": {
+    "why": "적는 글이 하나뿐이라 showSent 안에 적었다.",
+    "test": "tests/frontend/production_floor/pen-request.test.ts::보내면 창을 닫고 그 카드를 도면 고치는 중으로 바꾼다"
+  },
+  "static/js/production/foms-production-drawing-request.js:openFromViewer": {
+    "why": "?. 로 줄였다.",
+    "test": "tests/frontend/production_floor/pen-request.test.ts::그사이 도면이 막혔으면 열지 않고 단추를 숨긴다"
+  },
+  "static/js/production/foms-production-drawing-request.js:toArr": {
+    "why": "Array.from 과 for…of 를 바로 쓴다.",
+    "test": "tests/frontend/production_floor/pen-request.test.ts::고르는 즉시 줄여서 한 장씩 올리고 받은 열쇠를 함께 보낸다"
+  },
+  "static/js/production/foms-production-drawing-request.js:el": {
+    "why": "lib/dom 의 el 을 쓴다.",
+    "test": "tests/frontend/production_floor/pen-request.test.ts::고르는 즉시 줄여서 한 장씩 올리고 받은 열쇠를 함께 보낸다"
+  },
+  "static/js/production/foms-production-drawing-request.js:safeJsonParse": {
+    "why": "lib/dom 의 safeJsonParse 를 쓴다.",
+    "test": "tests/frontend/production_floor/pen-request.test.ts::보던 도면을 요청할 수 없거나 적힌 값이 깨졌으면 고르지 않은 채 연다"
+  }
+}

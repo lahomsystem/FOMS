@@ -1,6 +1,7 @@
 /** 도면 카드의 확인 창을 띄우고 닫는다. 저장은 카드 쪽이 한다. */
 
 import { offer } from '../../shell/hub';
+import { blockBehind } from '../lib/behind';
 import { attr } from '../lib/dom';
 import { root } from '../lib/home';
 import { type Modal, type ModalPlan, board, cards } from '../lib/links';
@@ -21,20 +22,13 @@ interface Opened {
 
 let opened: Opened | null = null;
 
-function blockBehind(): HTMLElement[] {
-  const siblings = Array.from((box.parentNode as HTMLElement).children) as HTMLElement[];
-  const behind = siblings.filter((node) => node !== box && !node.inert);
-  for (const node of behind) node.inert = true;
-  return behind;
-}
-
 /** 이미 떠 있으면 처음 연 단추를 그대로 기억한 채 글만 바꾼다. */
 function open(plan: ModalPlan, items: Node[], opener: Element | null, card: HTMLElement | null): void {
   opened ??= {
     opener,
     key: card && [attr(card, 'data-order-id'), attr(card, 'data-key')],
     act: opener && opener.getAttribute('data-pp-act'),
-    behind: blockBehind(),
+    behind: blockBehind(box),
   };
   fill(plan, items, plan.body);
   box.hidden = false;

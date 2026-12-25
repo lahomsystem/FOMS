@@ -22,6 +22,7 @@ from tests.support import production_css as css
 from tests.support import production_words_work as work_words
 from tests.support.node_check_runners import run_node_check
 from tests.support.production_factory_seed import HOME_NONE, factory_user, mixed_order
+from tests.support.production_floor_assets import with_old_tags
 from tests.support.production_floor_paths import current
 from tests.support.production_page_scripts import production_scripts
 from tests.support.production_part_claim_seed import BULK, HISTORY, ONE, login, make_order, make_user, mark
@@ -237,7 +238,7 @@ def test_assemble_history_line_and_script_tags_and_long_word_wraps(client, cohor
     html = _page(client, me)
     log = log_lines(items, order.keys)
     assert re.search(rf": {me.name} {word} [0-9/: ]+ → {me.name} {word} 취소 [0-9:]+$", log[-1]), log
-    loaded = [name for name, _defer in production_scripts(html)]
+    loaded = [name for name, _defer in production_scripts(with_old_tags(html))]
     assert {"drawing-request", "parts-claim", "parts-modal", "parts-crew", "parts", "parts-sync"} <= set(loaded), loaded
     at = loaded.index  # parts.js 는 읽히는 순간 claim · modal · crew 를 잡는다
     assert at("parts-claim") < min(at("parts-modal"), at("parts-crew")) and max(at("parts-modal"), at("parts-crew")) < at("parts")

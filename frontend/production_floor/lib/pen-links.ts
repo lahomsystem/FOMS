@@ -28,18 +28,23 @@ export const penTouch = (): PenTouch | null => ask<PenTouch>('FomsPenTouch');
 export interface RequestSheet {
   no: number | string;
   key?: string;
+  sheet_id?: number | string;
 }
 
 /** 열려 있는 [도면 수정 요청] 창. 창을 열 때마다 새 객체다. */
 export interface RequestState {
   orderId: string | null;
-  opts?: RequestSheet[];
+  opts: RequestSheet[];
   /** 고른 도면 번호. */
-  picked?: Record<string, boolean>;
+  picked: Record<string, boolean>;
+  /** 창을 연 단추. 크게 보기 위쪽의 [도면팀에 수정 요청]으로 열었으면 내 펜 기록도 함께 보낸다. */
+  opener: HTMLElement;
 }
 
 /** 도면 수정 요청. 창이 닫혀 있으면 `state` 가 null 을 준다. */
 export interface PartRequest {
+  /** `mark` 는 요청할 수 있는 도면을 적어 둔 카드의 표시다. */
+  open: (mark: Element, opener: HTMLElement) => void;
   state: () => RequestState | null;
 }
 export const partRequest = (): PartRequest | null => ask<PartRequest>('FomsPartRequest');
@@ -51,6 +56,8 @@ export interface PenOwners {
   render: (bar: Element, card: Card, show: Shown, isImage: boolean) => void;
   done: (card: Card, show: Shown | null, before: Shown) => Shown;
   /** 요청에 내 생산 기록을 함께 보낼 때 그 기록을 합친 그림의 주소. */
-  penUrl: (request: RequestState, sheet: RequestSheet) => string | undefined;
+  penUrl: (request: RequestState, sheet: RequestSheet) => string;
+  /** 요청 본문에 더할 내 펜 기록. 함께 보내지 않을 때는 빈 객체다. */
+  penNote: (request: RequestState) => { pen_note?: { note_id: number } };
 }
 export const penOwners = (): PenOwners | null => ask<PenOwners>('FomsPenOwners');

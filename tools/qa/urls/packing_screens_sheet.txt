@@ -1,5 +1,5 @@
-# 생산 작업 시트에서 여는 포장 창(PC · 태블릿).
-#   python -X utf8 tools/qa/compare_area.py packing <새 코드 폴더> screens --only 'screens-sheet-*'
+# 생산 작업 시트에서 여는 포장 창(태블릿).
+#   python -X utf8 tools/qa/compare_area.py packing <새 코드 폴더> screens --only 'screens-sheet-tablet'
 # 첫 장면은 첫 화면을 먼저 열어 기기 표시를 남긴다.
 @lead /erp/production/home
 @lead /erp/production/sheet/20
