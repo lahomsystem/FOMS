@@ -15,9 +15,9 @@ import os
 import pytest
 from werkzeug.security import generate_password_hash
 
-import foms.services.common.dashboard_cache as dashboard_cache
 from db import db_session
 from models import User
+from tests.support.operations_paths import patch_target
 from tests.support.rate_limit_test_env import reset_limiter as _reset_limiter
 from tests.support.rate_limit_test_env import trusted_hops as _trusted_hops
 
@@ -129,7 +129,7 @@ class _FailingRedis:
 
 
 def test_redis_error_failopen_no_raw_payload(rum_client, monkeypatch, caplog):
-    monkeypatch.setattr(dashboard_cache, "get_dashboard_redis", lambda: _FailingRedis())
+    monkeypatch.setattr(*patch_target("redis_for_record"), lambda: _FailingRedis())
     payload = _valid_payload(path="/secret/customer/path", value=99999)
     with caplog.at_level(logging.WARNING):
         resp = rum_client.post(RUM_URL, json=payload)
@@ -262,7 +262,7 @@ def test_report_days_below_1_rejected(auth_client):
 
 
 def test_report_valid_days_ok(auth_client, monkeypatch):
-    monkeypatch.setattr(dashboard_cache, "get_dashboard_redis", lambda: _EmptyReportRedis())
+    monkeypatch.setattr(*patch_target("redis_for_report"), lambda: _EmptyReportRedis())
     resp = auth_client.get(REPORT_URL, query_string={"days": 35})
     assert resp.status_code == 200
     body = resp.get_json()

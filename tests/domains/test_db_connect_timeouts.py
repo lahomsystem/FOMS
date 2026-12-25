@@ -105,8 +105,10 @@ def test_db_connect_drift_audit_relaxes_before_scanning() -> None:
     """drift-audit 손잡이는 주문을 훑기 전에 이 트랜잭션의 실행 상한을 푼다."""
     import inspect
 
-    from foms.api import ops_drift
+    from tests.support import operations_paths as operations
 
-    src = inspect.getsource(ops_drift.drift_audit)
-    assert src.index("relax_statement_timeout(session)") < src.index("_as_axis_summary(session)")
-    assert src.index("_erp_flat_summary(session)") < src.index("session.rollback()")
+    src = inspect.getsource(operations.drift_audit)
+    as_axis = f"{operations.as_axis_summary.__name__}(session)"
+    erp_flat = f"{operations.erp_flat_summary.__name__}(session)"
+    assert src.index("relax_statement_timeout(session)") < src.index(as_axis)
+    assert src.index(erp_flat) < src.index("session.rollback()")

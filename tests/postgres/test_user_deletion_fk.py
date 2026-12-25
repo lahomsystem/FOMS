@@ -16,10 +16,6 @@ import pytest
 from werkzeug.security import generate_password_hash
 
 from foms.services.datetime_kst import now_utc_naive
-from foms.services.user_deletion import (
-    UserDeletionBlockedError,
-    detach_user_references_for_delete,
-)
 from models import (
     AddressLearningRequest,
     FeatureCutoverMarker,
@@ -38,6 +34,7 @@ from models import (
     UploadDraft,
     User,
 )
+from tests.support.company_admin_paths import UserDeletionBlockedError, detach_user_references_for_delete
 
 
 def _create_user(session, username: str) -> User:

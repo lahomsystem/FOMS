@@ -1,0 +1,107 @@
+{% extends "admin/layout.html" %}
+{% from "records/parts.html" import filter_buttons, include_box, pager, period, person, user_picker %}
+
+{% block title %}파일 열람 기록{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="{{ asset_url('dist/records.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h1>파일 열람 기록</h1>
+    <p class="text-muted">첨부 파일 미리보기·서명 URL 발급·다운로드 이력입니다. 미리보기는 같은 사람·같은 파일 기준 10분 내 반복이 한 행으로 묶입니다(억제 횟수 표기).</p>
+
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5>필터링</h5>
+        </div>
+        <div class="card-body">
+            <form method="get" action="{{ url_for('admin.file_access_logs') }}" class="row g-3">
+                <div class="col-md-3">
+                    {{ user_picker("열람자", users, filters.user_id) }}
+                </div>
+                <div class="col-md-2">
+                    <label for="action" class="form-label">행위</label>
+                    <select name="action" id="action" class="form-select">
+                        <option value="">전체</option>
+                        {% for option in action_options %}
+                        <option value="{{ option }}" {% if filters.action == option %}selected{% endif %}>{{ option }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                {{ period(filters) }}
+                <div class="col-md-3">
+                    <label for="order_id" class="form-label">주문번호</label>
+                    <input type="number" name="order_id" id="order_id" class="form-control"
+                           value="{{ filters.order_id if filters.order_id is not none else '' }}">
+                </div>
+                <div class="col-md-6">
+                    <label for="storage_key" class="form-label">파일 키 검색</label>
+                    <input type="text" name="storage_key" id="storage_key" class="form-control"
+                           value="{{ filters.storage_key }}" placeholder="orders/1234/attachments/">
+                </div>
+                {{ include_box("include_legacy", "구 형식 기록 포함(파일 접근 이전 자유 텍스트 이력)", filters.include_legacy) }}
+                {{ filter_buttons("admin.file_access_logs", total_logs) }}
+            </form>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-striped table-hover admin-audit-table admin-audit-table--file"
+               data-foms-resizable-table="file-access-logs">
+            <thead>
+                <tr>
+                    <th>시간</th>
+                    <th>행위</th>
+                    <th>열람자</th>
+                    <th>파일</th>
+                    <th>주문</th>
+                    <th>IP</th>
+                    <th>브라우저(UA)</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in rows %}
+                <tr>
+                    <td class="audit-cell-time">{{ row.log.timestamp|format_datetime_kst }}</td>
+                    <td>
+                        {# 고르는 칸의 값이 행위 코드라서 title 에 남긴다. #}
+                        <span class="badge bg-secondary" title="{{ row.log.action }}">{{ row.action_label }}</span>
+                        {% if row.suppressed %}
+                        <span class="badge bg-light text-dark" title="10분 창에서 묶인 반복 열람 횟수">+{{ row.suppressed }}</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ person(row.log.user_id, user_map, "비로그인") }}</td>
+                    <td class="audit-cell-detail">
+                        {% if row.storage_key %}<code class="small">{{ row.storage_key }}</code>{% endif %}
+                        {% if row.raw %}<pre class="mb-0 small">{{ row.raw }}</pre>{% endif %}
+                    </td>
+                    <td>{% if row.order_id %}<a href="{{ url_for('order_edit.edit_order', order_id=row.order_id) }}">#{{ row.order_id }}</a>{% endif %}</td>
+                    <td class="small">{{ row.log.ip_address or '' }}</td>
+                    {# 줄인 이름만 보이고, 전체 글은 마우스를 올리면 보인다. #}
+                    <td class="small text-break">{% if row.log.user_agent %}<span title="{{ row.log.user_agent }}">{{ row.user_agent_short }}</span>{% endif %}</td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="7" class="text-center">열람 기록이 없습니다.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% set kept = dict(
+        user_id=filters.user_id, action=filters.action or None,
+        date_from=filters.date_from or None, date_to=filters.date_to or None,
+        order_id=filters.order_id, storage_key=filters.storage_key or None,
+        include_legacy=1 if filters.include_legacy else None) %}
+    {{ pager("admin.file_access_logs", "파일 열람 기록 페이지", page, total_pages, kept) }}
+</div>
+{% endblock %}
+
+{% block scripts %}
+{# 칸 폭을 끌어서 바꾸는 공용 스크립트. records.js 가 불러 쓰므로 먼저 싣는다. #}
+<script src="{{ asset_url('js/runtime/column-resizer.js') }}" defer></script>
+<script src="{{ asset_url('dist/records.js') }}" defer></script>
+{% endblock %}
