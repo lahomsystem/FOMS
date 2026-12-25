@@ -1,6 +1,7 @@
 /** 태블릿 실측 양식의 시작 파일. 화면을 열 때마다 처음부터 다시 돈다. */
 import { stopWhenRemoved } from '../shell/screen';
 import { startScreen } from '../shell/start';
+import { reloadIfOldFormReturns } from './back-to-old';
 import { startClicks } from './form-clicks';
 import { startEdits } from './form-edits';
 import { autoSelect, startList } from './list';
@@ -19,6 +20,7 @@ function start(root: HTMLElement): void {
   startEdits(leaving.signal);
   startClicks(leaving.signal);
   startSaving(leaving.signal);
+  reloadIfOldFormReturns(leaving.signal);
   startList(leaving.signal);
   startListSearch(leaving.signal);
   autoSelect();

@@ -2,16 +2,15 @@
 from __future__ import annotations
 
 from tools.qa.area_profiles import FIRST, ApiRun, AreaProfile, BehaveRun, ScreenRun, Shot
-from tools.qa.page_steps import click, key
+from tools.qa.page_steps import click
 
 ORDER = click("#order-list-content .order-item")
 ADDRESS = click("#order-list-content .btn-edit-address")
-CLOSE = key("Escape")
 
 PROFILE = AreaProfile(
     page="/map_view",
     new_mark="dist/site-map.js",
-    root="body",
+    root=".header-bar, .map-container",
     fixture="site_map",
     tests="site_map.txt",
     away="/erp/dashboard",
@@ -33,5 +32,6 @@ PROFILE = AreaProfile(
     phone_shots=(
         FIRST,
         Shot("list", "목록을 올림", (click(".map-right-panel .order-list-header"),))),
-    presses=(ORDER, CLOSE, click("#order-list-content .order-item", 1), CLOSE, ADDRESS, CLOSE),
-    phone_presses=(click(".map-right-panel .order-list-header"), ORDER, CLOSE))
+    # 지도에서 Esc 는 열린 것이 없으면 앞 화면으로 돌아간다. 그래서 여기서는 누르지 않는다.
+    presses=(ORDER, click("#order-list-content .order-item", 1), ADDRESS),
+    phone_presses=(click(".map-right-panel .order-list-header"), ORDER))
