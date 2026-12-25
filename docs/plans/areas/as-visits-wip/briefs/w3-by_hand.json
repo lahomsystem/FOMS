@@ -1,0 +1,38 @@
+{
+  "_apply_sales_delivery": {
+    "why": "갈래가 많아 배정 · 바꿔 배정 · 확인 · 배달 · 담당 · 택배를 액션별 함수로 나누고 표로 고른다. service/sales_delivery.py 로 옮겼다.",
+    "test": "tests/areas/as_visits/test_sales_delivery_same.py::test_change_itself"
+  },
+  "api_as_sales_delivery": {
+    "why": "바뀔 것이 없는지 보는 줄과 저장하는 줄을 _changes_nothing · _save_delivery 로 뗐다. 답과 commit 자리는 전과 같다.",
+    "test": "tests/areas/as_visits/test_sales_delivery_same.py::test_every_action"
+  },
+  "_plan_sales_delivery": {
+    "why": "값 여섯 개를 튜플 대신 이름 붙은 DeliveryPlan 으로 돌려준다. 보는 차례와 거절하는 말은 전과 같다.",
+    "test": "tests/areas/as_visits/test_sales_delivery_same.py::test_requests_that_change_nothing"
+  },
+  "_resolve_sales_delivery_ref": {
+    "why": "기준 주문을 찾는 줄이 일정 연결과 겹쳐 routes/ref_order.py 의 find_ref_order 로 모았다. 거절하는 말은 저마다 넘긴다.",
+    "test": "tests/areas/as_visits/test_sales_delivery_same.py::test_unreadable_order_looks_missing"
+  },
+  "_resolve_schedule_link_ref": {
+    "why": "기준 주문을 찾는 줄이 영업 택배와 겹쳐 routes/ref_order.py 의 find_ref_order 로 모았다. 거절하는 말은 저마다 넘긴다.",
+    "test": "tests/areas/as_visits/test_schedule_link_same.py::test_unreadable_order_looks_missing"
+  },
+  "api_as_schedule_link": {
+    "why": "재적용 · 무시를 저장하는 줄이 연결만 풀기와 겹쳐 _schedule_link_only 로 모았다.",
+    "test": "tests/areas/as_visits/test_schedule_link_same.py::test_moved_construction_date"
+  },
+  "_schedule_unlink_link_only": {
+    "why": "재적용 · 무시와 겹치는 줄을 _schedule_link_only 로 모으고 그것을 부른다.",
+    "test": "tests/areas/as_visits/test_schedule_link_same.py::test_unlink_only"
+  },
+  "_detach_previous_shipment_link": {
+    "why": "주문을 읽는 줄을 구역의 find_order 로 바꿨다.",
+    "test": "tests/areas/as_visits/test_schedule_link_same.py::test_move_the_link_to_another_order"
+  },
+  "_schedule_unlink": {
+    "why": "주문을 읽는 줄을 구역의 find_order 로 바꿨다.",
+    "test": "tests/areas/as_visits/test_schedule_link_same.py::test_unlink_restores_the_visit"
+  }
+}

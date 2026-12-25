@@ -891,16 +891,19 @@ index 48388aa47..69ef6f46e 100644
      되던 때는 CS 가 접수 글 하나 못 고쳤다. 회계팀은 CS 권한 별칭(``team_has_capability``)으로
 diff --git a/tests/areas/as_visits/test_billing_fault_same.py b/tests/areas/as_visits/test_billing_fault_same.py
 new file mode 100644
-index 000000000..0aa0ca6ff
+index 000000000..dc5f97fad
 --- /dev/null
 +++ b/tests/areas/as_visits/test_billing_fault_same.py
-@@ -0,0 +1,105 @@
+@@ -0,0 +1,118 @@
 +"""AS 비용과 시공 잘못 표시를 저장하는 주소를 옛 코드와 새 코드로 견준다."""
 +
 +from __future__ import annotations
 +
++from types import SimpleNamespace
++
 +import pytest
 +
++from foms.areas.as_visits.routes import fault
 +from foms.areas.as_visits.service.billing import read_billing_decision
 +from tests.areas.as_visits.visit_pair import (
 +    add_case,
@@ -986,6 +989,16 @@ index 000000000..0aa0ca6ff
 +    left = pair(user.id, ask("fault", cycle_id="c1", value=True))
 +    assert status in (None, left.status)
 +    assert left.status in (200, 403)
++
++
++@pytest.mark.parametrize(("company", "team", "allowed"), [
++    (None, "ACCOUNTING", True), (3, "ACCOUNTING", False), (None, "CONSTRUCTION", False)])
++def test_accounting_of_another_company_needs_the_right_to_edit(monkeypatch, company, team, allowed):
++    """지금은 회계팀이 주문도 고칠 수 있어 가려진 조건이다. 그 권한을 잠시 끄고 본다."""
++    monkeypatch.setattr(fault, "can_edit_erp", lambda _user: False)
++    user = SimpleNamespace(role="STAFF", team=team, is_active=True, partner_org_id=company)
++    assert fault._may_mark_fault(user) is allowed
++    assert fault._may_mark_fault(None) is False
 +
 +
 +@pytest.mark.parametrize(("data", "message"), [
