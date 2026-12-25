@@ -38,7 +38,7 @@ def send(app, monkeypatch, caplog):
                          "status": "PRODUCTION", "is_erp_order": True, "structured_data": copy.deepcopy(SD), **columns})
         db_session.add(order)
         db_session.commit()
-        number, sent, said = order.id, [], []
+        number, sent, said, steps = order.id, [], [], []
 
         def fake(**kwargs):
             sent.append(kwargs)
@@ -51,18 +51,33 @@ def send(app, monkeypatch, caplog):
         caplog.clear()
         block = home.order_block(order), home.block_reason(order)
 
+        def opened(real=home.base.open_session):
+            """새로 연 DB 창구가 저장 · 되돌리기 · 닫기를 한 차례를 적는다."""
+            session = real()
+            for name in ("commit", "rollback", "close"):
+                def told(name=name, act=getattr(session, name)):
+                    steps.append(name)
+                    return act()
+
+                setattr(session, name, told)
+            return session
+
+        monkeypatch.setattr(home.base, "open_session", opened)
+
         def note(conn, cursor, statement, *rest):
             said.append(statement)
 
         event.listen(engine, "before_cursor_execute", note)
         try:
             answers = [home.send_construction_alimtalk(number, manual_by=manual_by, dedupe_key="열쇠", source=source) for _ in range(times)]
+        except LookupError as error:
+            answers = [repr(error)]
         finally:
             event.remove(engine, "before_cursor_execute", note)
         db_session.expire_all()
         audits = [(a.user_id, a.action, a.message.replace(f"#{number}", "#N"), a.detail) for a in db_session.query(SecurityLog).filter_by(target_id=number)]
         logs = [(r.name, r.levelname, r.getMessage().replace(f"order={number}", "order=N")) for r in caplog.records]
-        return block, answers, sent, db_session.get(Order, number).structured_data, audits, logs, said
+        return block, answers, sent, db_session.get(Order, number).structured_data, audits, logs, said, steps
 
     def both(reply="M1", times=1, manual_by=None, source="erp_action:9", **columns):
         before, after = (run(home, reply, times, manual_by, source, **columns) for home in (old, new))
@@ -88,6 +103,18 @@ def test_sent_by_a_person_same(send):
     _, _, _, saved, audits, *_ = send(manual_by=number, source=None)
     assert saved[new.HISTORY_KEY]["sent_by"] == number and saved[new.HISTORY_KEY]["sent_by_name"] == "홍길동"
     assert audits[0][0] == number and "source" not in audits[0][3]
+
+
+def test_broken_history_rolls_back_same(send, monkeypatch):
+    """이력을 적다가 넘어지면 되돌리고 닫은 뒤 오류를 그대로 올린다."""
+    def broken(*args, **kwargs):
+        raise LookupError("이력을 못 적음")
+
+    for home in (old, new):
+        monkeypatch.setattr(home, "_record", broken)
+    _, answers, _, saved, audits, _, _, steps = send()
+    assert "이력을 못 적음" in answers[0] and steps == ["rollback", "close"]
+    assert new.HISTORY_KEY not in saved and not audits
 
 
 def test_second_call_sends_nothing_same(send):
