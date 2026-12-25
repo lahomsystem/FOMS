@@ -18,9 +18,7 @@ import pytest
 
 from db import db_session
 from foms.services import datetime_kst
-from foms.services.installer_pay import month_view as mv
-from foms.services.installer_pay.line_tick_view import ADMIN_COLOR, PALETTE_SIZE, color_numbers
-from foms.services.installer_pay.statements import person_fingerprint
+from tests.support.crew_pay_paths import ADMIN_COLOR, PALETTE_SIZE, color_numbers, month_view as mv, person_fingerprint
 from models import InstallerPayEntry, Order, SecurityLog
 from tests.domains.test_auth_finance import _login, _make_user
 

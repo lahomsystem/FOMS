@@ -13,8 +13,9 @@ from datetime import datetime, timedelta, timezone
 from tools.ops.railway_api import LIVE, TARGETS, commit_of, deployment, graphql
 from tools.ops.release_common import TRIES, Service, korean_time, list_services, recent
 
-#: 배포 직전 검사가 남기는 앞머리(predeploy.sh). web 은 마이그레이션을 하고, 나머지는 그것을 기다렸다가 켜 본다.
-_WEB_MARKS = ("[preflight_env]", "[migrate]", "[predeploy]")
+#: 배포 직전 검사가 차례로 남기는 앞머리(predeploy.sh). web 은 마이그레이션을 하고, 나머지는 그것을 기다렸다가 켜 본다.
+#: 한 단계가 실패하면 거기서 멈추므로 마지막 줄이 있으면 앞 단계도 통과한 것이다.
+_WEB_MARKS = ("[preflight_env]", "[predeploy]", "[migrate]")
 _OTHER_MARKS = ("[preflight_env]", "[wait_for_schema]", "[start-check]")
 #: Railway 는 대소문자를 가리지 않고 넉넉하게 걸러 준다. 받은 줄은 kind_of 로 다시 고른다.
 _SUSPECT = "ERROR OR CRITICAL OR Traceback OR WARN OR Exception OR Timeout"
@@ -118,9 +119,12 @@ def _check_predeploy(service: Service, rows: list[dict]) -> bool:
         for mark in marks:
             if line["message"].lstrip().startswith(mark):
                 seen[mark] = f"{korean_time(line['timestamp']):%H:%M:%S}"
-    told = " · ".join(f"{mark} {seen.get(mark, '없음')}" for mark in marks)
+    passed = marks[-1] in seen
+    # 컨테이너가 막 떴을 때의 첫 줄을 Railway 가 가끔 놓친다.
+    missing = "기록만 빠짐" if passed else "없음"
+    told = " · ".join(f"{mark} {seen.get(mark, missing)}" for mark in marks)
     print(f"  {service.name:<10} {commit_of(rows[0])[:9]}  {told}")
-    return len(seen) == len(marks)
+    return passed
 
 
 def _compare_errors(service: Service, rows: list[dict]) -> bool:

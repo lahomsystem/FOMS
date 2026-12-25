@@ -1,4 +1,5 @@
 {
+ "after": ["R5-p1.json", "R5-p2.json"],
  "moves": {
   "foms/areas/partner_portal/routes/drawing.py": {
    "about": "협력사가 도면을 승인하고 받고 수정을 요청하는 주소.",
@@ -14,6 +15,7 @@
   "foms/areas/partner_portal/routes/channel_push.py": {
    "about": "협력사가 발주방에 글을 보내는 주소.",
    "from": [
+    "foms/api/partner/channel_push.py:logger",
     "foms/api/partner/channel_push.py:_SEND_FAILED",
     "foms/api/partner/channel_push.py:AUTO_SENT_NOTE",
     "foms/api/partner/channel_push.py:AUTO_FAILED_NOTE",
@@ -33,6 +35,7 @@
   "foms/areas/partner_portal/routes/as_intake.py": {
    "about": "협력사가 AS 를 접수하는 주소.",
    "from": [
+    "foms/api/partner/as_intake.py:logger",
     "foms/api/partner/as_intake.py:AS_FOLDER",
     "foms/api/partner/as_intake.py:MAX_FILES_PER_RECEPTION",
     "foms/api/partner/as_intake.py:_BUSY",
@@ -219,7 +222,6 @@
   "foms.services.partners.orgs:update_partner_user_phone": "foms.areas.partner_admin.service.orgs:update_partner_user_phone",
   "foms.services.partners.orgs:reset_partner_user_password": "foms.areas.partner_admin.service.orgs:reset_partner_user_password",
   "foms.services.partners.orgs:list_partner_orgs_with_users": "foms.areas.partner_admin.queries.orgs:list_partner_orgs_with_users",
-  "foms.services.partners.orgs:load_partner_org_names": "foms.areas.partner_admin.queries.orgs:load_partner_org_names",
   "foms.services.partners.logo:LOGO_MIMETYPES": "foms.areas.partner_admin.service.logo:LOGO_MIMETYPES",
   "foms.services.partners.logo:MAX_LOGO_BYTES": "foms.areas.partner_admin.service.logo:MAX_LOGO_BYTES",
   "foms.services.partners.logo:LOGO_PARTNER": "foms.areas.partner_admin.service.logo:LOGO_PARTNER",

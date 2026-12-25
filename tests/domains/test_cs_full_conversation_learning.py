@@ -8,9 +8,9 @@
 from __future__ import annotations
 
 from db import db_session
-from foms.services.cs_agent import photo_learning, weekly_fix
-from foms.services.cs_agent.drafting_read import FILE_NOTE
-from foms.services.cs_agent.photo_learning_prompt import TALK_HEAD as PHOTO_TALK_HEAD
+from tests.support.assistant_paths import (
+    FILE_NOTE, photo_learning, photo_learning_prompt_TALK_HEAD as PHOTO_TALK_HEAD, weekly_fix,
+)
 from models import CsAgentTurn
 from tests.domains.test_cs_drafting import channel  # noqa: F401 — fixture(승인 지식 · 두뇌 env · 진짜 SDK 막기)
 from tests.domains.test_cs_photo_cases import ABOUT, SEEN

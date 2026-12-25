@@ -19,9 +19,9 @@ from sqlalchemy import select, update
 
 from db import db_session
 from foms.services import channel_client, channel_token_cache
-from foms.services.cs_agent import loop, rewrite, send, send_flow, send_record
-from foms.services.cs_agent import state_store as ss
-from foms.services.cs_agent.channel_read import derive_message
+from tests.support.assistant_paths import (
+    derive_message, loop, rewrite, send, send_flow, send_record, state_store as ss,
+)
 from models import CsAgentMessage, CsAgentTurn
 from tests.domains.test_cs_drafting import FakeBrain, channel, result  # noqa: F401 — channel 은 fixture
 from tests.domains.test_cs_send import (  # noqa: F401 — ready · token_env 는 fixture

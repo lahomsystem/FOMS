@@ -1,0 +1,49 @@
+# 상담 AI 의 저장 · 보내기 주소. 위에서 아래로 차례대로 돌려야 한다. 채널톡은 준비물 안의 가짜가 답한다.
+# "@열쇠" 는 준비물이 그 사람 · 그 차례의 보내기 열쇠로 바꿔 준다.
+
+# 열쇠가 없거나 틀린 요청
+@cs POST /api/cs-agent/turns/1/send {} => 403
+@cs POST /api/cs-agent/turns/1/send {"token": "틀림"} => 403
+@staff POST /api/cs-agent/turns/1/send {"token": "@열쇠"} => 403
+
+# 고칠 말을 적어 다시 쓰기, 화면을 닫기 전 되돌리기
+@cs POST /api/cs-agent/turns/6/rewrite {"token": "@열쇠", "note": "인사말을 빼 주세요"}
+@cs POST /api/cs-agent/turns/6/rewrite {"token": "@열쇠", "note": ""} => 400
+@cs POST /api/cs-agent/turns/2/discard {"token": "@열쇠"}
+@cs POST /api/cs-agent/turns/5/reconcile {"token": "@열쇠"}
+
+# 보내기: 그대로 · 고쳐서 · 두 번 누름 · 그 사이 손님이나 직원이 쓴 상담 · 보낼 수 없는 상담
+@cs POST /api/cs-agent/turns/3/send {"token": "@열쇠", "mode": "as_is"} => 409
+@cs POST /api/cs-agent/turns/7/send {"token": "@열쇠", "mode": "as_is"} => 403
+@cs POST /api/cs-agent/turns/1/send {"token": "@열쇠", "mode": "없는 값"} => 400
+@cs POST /api/cs-agent/turns/1/send {"token": "@열쇠", "mode": "edited", "text": "", "edit_reason": "tone"} => 400
+@cs POST /api/cs-agent/turns/1/send {"token": "@열쇠", "mode": "as_is", "shown_ms": 4200}
+@cs POST /api/cs-agent/turns/1/send {"token": "@열쇠", "mode": "as_is", "shown_ms": 4300} => 409
+@cs /cs-agent/turns/1/send?c=uc-1
+@cs POST /api/cs-agent/turns/6/send {"token": "@열쇠", "mode": "edited", "text": "안녕하세요, 담당자가 곧 확인합니다.", "edit_reason": "tone", "shown_ms": 9000}
+@cs /cs-agent/turns/6/edit?c=uc-6
+
+# 막히는 글: 지식에 없는 금액
+@cs POST /api/cs-agent/turns/2/send {"token": "@열쇠", "mode": "edited", "text": "맞춤 선반은 123,000원입니다.", "edit_reason": "tone"} => 409
+
+# 고쳐 보낸 뒤 자세히 적기와 사진
+@cs POST /api/cs-agent/turns/6/edit-detail {"detail": "말투를 짧게 바꿨습니다"}
+@cs POST /api/cs-agent/turns/6/edit-photos form {"no_personal": "1", "photo": "@png"} => 409
+@cs DELETE /api/cs-agent/turns/6/edit-photos/1 => 404
+@manager POST /api/cs-agent/turns/6/edit-detail {"detail": "다른 팀"} => 403
+
+# 관리 판
+POST /api/admin/cs-agent/switch/loop {"on": "yes"} => 400
+POST /api/admin/cs-agent/switch/loop {"on": false}
+POST /api/admin/cs-agent/switch/loop {"on": true}
+POST /api/admin/cs-agent/switch/draft {"mode": "off"}
+POST /api/admin/cs-agent/switch/draft {"mode": "memo"}
+POST /api/admin/cs-agent/switch/draft {"mode": "없는 값"} => 400
+POST /api/admin/cs-agent/settings {"values": {"staff_push_enabled": true}, "expected_version": 1}
+POST /api/admin/cs-agent/settings {"values": {"staff_push_enabled": false}, "expected_version": 1} => 409
+POST /api/admin/cs-agent/settings {"values": {"없는 칸": 1}, "expected_version": 2} => 400
+POST /api/admin/cs-agent/calculator-check {}
+POST /api/admin/cs-agent/fix-proposals/none/decide {"decision": "approve"} => 404
+@cs POST /api/admin/cs-agent/switch/loop {"on": false} => 403
+/admin/cs-agent
+/api/admin/cs-agent/state

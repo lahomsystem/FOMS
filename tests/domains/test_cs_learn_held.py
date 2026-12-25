@@ -28,12 +28,10 @@ from foms.services.brain import embeddings as emb
 from foms.services.brain.ai_gates import judge_source
 from foms.services.brain.embeddings import embedder_source
 from foms.services.brain.store import current_object
-from foms.services.cs_agent import handoff_learning as hl
-from foms.services.cs_agent import handoff_learning_held as held
-from foms.services.cs_agent import handoff_learning_place as place
-from foms.services.cs_agent import handoff_learning_route as route
-from foms.services.cs_agent.handoff_learn_settings import AUTO_FIELD
-from foms.services.cs_agent.handoff_learning_place import placer_source
+from tests.support.assistant_paths import (
+    handoff_learn_settings_AUTO_FIELD as AUTO_FIELD, handoff_learning as hl, handoff_learning_held as held,
+    handoff_learning_place as place, handoff_learning_route as route, placer_source,
+)
 from models import CsAgentLearnHeld
 from tests.domains.test_cs_drafting import channel  # noqa: F401 — fixture
 from tests.domains.test_cs_handoff_learning import NOW, admin, ask, changes, handed, on  # noqa: F401 — admin 은 fixture
@@ -217,7 +215,7 @@ def test_a_saying_not_heard_again_for_sixty_days_is_dropped(admin):
 
 # ── 판정자에게 보이는 꼴 · 뜻으로 찾기 ───────────────────────────────────
 def test_the_held_block_is_labelled_apart_from_knowledge_and_repeat_needs_a_shown_key(admin):
-    from foms.services.cs_agent.settings import read_settings
+    from tests.support.assistant_paths import read_settings
     on(**{AUTO_FIELD: True})
     shown = [{"key": "held:7", "title": "합성 열림 방향", "text": OPEN_TEXT}]
     answer = {"verdict": "repeat", "target": "held:7", "added": "", "clash": {"knowledge": "", "staff": ""}, "why": "합성"}

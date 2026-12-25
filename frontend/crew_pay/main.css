@@ -1,0 +1,8 @@
+/* 정산 화면 설치 시공비 탭의 꾸밈. 겹치는 규칙이 있어 차례를 바꾸지 않는다. */
+@import './css/page.css';
+@import './css/panel.css';
+@import './css/dialogs.css';
+@import './css/issues.css';
+@import './css/charts.css';
+@import './css/settings.css';
+@import './css/remake.css';

@@ -207,9 +207,9 @@ def test_dead_foundation_style_css_stays_removed() -> None:
     assert not (ROOT / "static/css/foundation/style.css").exists()
     offenders = [
         str(p.relative_to(ROOT))
-        for base in ("templates", "static", "foms", "tools")
+        for base in ("templates", "static", "foms", "tools", "frontend")
         for p in (ROOT / base).rglob("*")
-        if p.suffix in {".html", ".css", ".js", ".py", ".json"}
+        if p.suffix in {".html", ".css", ".js", ".ts", ".py", ".json"}
         and _STYLE_CSS_LOAD_RE.search(p.read_text(encoding="utf-8", errors="ignore"))
     ]
     assert offenders == [], offenders

@@ -13,9 +13,9 @@ import pytest
 from sqlalchemy.exc import OperationalError
 
 from db import db_session
-from foms.services.cs_agent import brain_spend, learning_pass, loop, photo_desc, turns
-from foms.services.cs_agent import settings as st
-from foms.services.cs_agent.edit_detail_settings import PHOTO_DESC_FIELD
+from tests.support.assistant_paths import (
+    brain_spend, learning_pass, loop, photo_desc, PHOTO_DESC_FIELD, settings as st, turns,
+)
 from models import CsAgentTurn, CsAgentTurnPhoto, SystemSetting
 from tests.domains.test_cs_drafting import channel  # noqa: F401 — fixture(승인 지식 · 두뇌 env · 진짜 SDK 막기)
 from tests.support.cs_agent_fakes import FakeAnthropic, FakeClock, at, keys, make_reader, naive  # noqa: F401

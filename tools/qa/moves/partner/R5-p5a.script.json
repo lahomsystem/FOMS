@@ -1,0 +1,56 @@
+{
+  "moves": {
+    "frontend/partner_portal/upload/shrink.ts": {
+      "about": "사진을 올리기 직전에 줄인다.",
+      "from": [
+        "static/js/partner/partner-upload-shrink.js:file as shrinkFile",
+        "static/js/partner/partner-upload-shrink.js:formData as shrinkForm"
+      ]
+    },
+    "frontend/partner_portal/upload/send.ts": {
+      "about": "주문과 파일을 서버로 보내고, 보내는 동안의 상태를 글로 보인다.",
+      "from": [
+        "static/js/partner/partner-portal.js:errorText",
+        "static/js/partner/partner-portal.js:setStatus",
+        "static/js/partner/partner-portal.js:withOrderId",
+        "static/js/partner/partner-portal.js:postJson",
+        "static/js/partner/partner-portal.js:uploadOne",
+        "static/js/partner/partner-portal.js:uploadFiles"
+      ]
+    },
+    "frontend/partner_portal/upload/photo-tiles.ts": {
+      "about": "사진 칸에 고른 파일을 들고 있으면서 미리보기를 그린다.",
+      "from": [
+        "static/js/partner/partner-photo-stage.js:filesOf as pickedIn",
+        "static/js/partner/partner-photo-stage.js:zoneOf",
+        "static/js/partner/partner-photo-stage.js:cards",
+        "static/js/partner/partner-photo-stage.js:cardName",
+        "static/js/partner/partner-photo-stage.js:button",
+        "static/js/partner/partner-photo-stage.js:fillLinks",
+        "static/js/partner/partner-photo-stage.js:linkSelect",
+        "static/js/partner/partner-photo-stage.js:tile",
+        "static/js/partner/partner-photo-stage.js:render"
+      ]
+    },
+    "frontend/partner_portal/upload/photos.ts": {
+      "about": "사진 칸에 파일을 넣고 빼고 옮긴다.",
+      "from": [
+        "static/js/partner/partner-photo-stage.js:MAX_FILES",
+        "static/js/partner/partner-photo-stage.js:PartnerPhotos.files as filesOf",
+        "static/js/partner/partner-photo-stage.js:PartnerPhotos.commonJobs as commonJobs",
+        "static/js/partner/partner-photo-stage.js:accepts",
+        "static/js/partner/partner-photo-stage.js:note",
+        "static/js/partner/partner-photo-stage.js:add",
+        "static/js/partner/partner-photo-stage.js:move",
+        "static/js/partner/partner-photo-stage.js:pasteTarget",
+        "static/js/partner/partner-photo-stage.js:bind as bindPhotos",
+        "static/js/partner/partner-photo-stage.js:@180 as onClick",
+        "static/js/partner/partner-photo-stage.js:@193 as keepPhotos",
+        "static/js/partner/partner-photo-stage.js:@201 as onChange",
+        "static/js/partner/partner-photo-stage.js:@211 as onPaste",
+        "static/js/partner/partner-photo-stage.js:@221 as onDrag",
+        "static/js/partner/partner-photo-stage.js:@233 as onFocus"
+      ]
+    }
+  }
+}

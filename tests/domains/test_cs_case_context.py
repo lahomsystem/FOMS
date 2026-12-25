@@ -19,8 +19,7 @@ from alembic.config import Config
 from alembic.script import ScriptDirectory
 
 from db import db_session
-from foms.services.cs_agent import brain_cases, case_material, case_memory, realtime, weekly_fix
-from foms.services.cs_agent.drafting_read import ChatLine
+from tests.support.assistant_paths import brain_cases, case_material, case_memory, ChatLine, realtime, weekly_fix
 from models import CsAgentTurn
 from tests.domains.test_cs_case_memory import QUESTION, staff
 from tests.domains.test_cs_drafting import channel  # noqa: F401 — channel 은 fixture

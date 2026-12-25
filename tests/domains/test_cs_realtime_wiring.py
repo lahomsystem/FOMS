@@ -18,9 +18,7 @@ from alembic.script import ScriptDirectory
 from sqlalchemy import CheckConstraint, func, select
 
 from db import db_session
-from foms.services.cs_agent import brain, drafting, loop, realtime, turns
-from foms.services.cs_agent import brain_spend as bs
-from foms.services.cs_agent import settings as st
+from tests.support.assistant_paths import brain_spend as bs, drafting, loop, realtime, settings as st, turns
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.sidefx_worker import WORKER_KIND_CS_REALTIME, WORKER_KIND_SPECS
 from models import CsAgentMessage, CsAgentTurn, SideEffectWorkerHeartbeat, SystemSetting, User
@@ -148,7 +146,7 @@ def test_new_panel_fields_check_their_ranges(name, good, bad):
 
 
 def test_the_learning_cap_starts_empty_and_opens_with_the_learning_path(app, monkeypatch):
-    monkeypatch.setenv(brain.DAILY_CAP_ENV, "5")
+    monkeypatch.setenv(bs.DAILY_CAP_ENV, "5")
     actor = User(username="cs-realtime-admin", password="x", role="ADMIN", name="합성 관리자", is_active=True)
     db_session.add(actor)
     db_session.commit()

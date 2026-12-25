@@ -1,0 +1,23 @@
+{# 아직 확인하지 않은 공지를 한 건씩 보이는 창. "확인"을 눌러야만 닫힌다. 바깥을 누르거나 Esc 를 눌러 지나치면 못 본 공지가 생긴다.
+   첫 공지는 서버가 그리고 나머지는 data-pp-notice-queue 의 차례대로 스크립트가 바꿔 넣는다. #}
+{% if partner_notices %}
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-notice.css') }}">
+<div class="pp-notice" data-pp-notice
+     data-pp-notice-url="{{ url_for('partner_notice.ack_notice', notice_id=0) }}"
+     data-pp-notice-new-url="{{ url_for('notices_api.ack_notice', notice_id=0) }}"
+     data-pp-notice-queue="{{ partner_notices|tojson|forceescape }}"
+     role="dialog" aria-modal="true" aria-labelledby="ppNoticeTitle">
+    <div class="pp-notice__backdrop"></div>
+    <div class="pp-notice__panel">
+        <p class="pp-notice__kicker"><i class="fas fa-bullhorn" aria-hidden="true"></i> 공지사항 <span class="text-muted" data-pp-notice-count>{% if partner_notices|length > 1 %}1 / {{ partner_notices|length }}{% endif %}</span></p>
+        <h2 class="pp-notice__title" id="ppNoticeTitle" data-pp-notice-title>{{ partner_notices[0].title }}</h2>
+        <div class="pp-notice__body" data-pp-notice-body>{{ partner_notices[0].message }}</div>
+        <div class="foms-notice-thumbs pp-notice__thumbs" data-foms-notice-images hidden></div>
+        <p class="small text-muted mb-2" data-pp-notice-meta>{% if partner_notices[0].by %}{{ partner_notices[0].by }} · {{ partner_notices[0].at }}{% endif %}</p>
+        <p class="pp-status mb-2" data-pp-notice-status role="status" aria-live="polite"></p>
+        <button type="button" class="btn btn-primary w-100" data-pp-notice-ok data-pp-notice-id="{{ partner_notices[0].id }}" data-pp-notice-source="{{ partner_notices[0].source }}">확인</button>
+    </div>
+</div>
+<script src="{{ asset_url('js/foms/foms-notice-gallery-zoom.js') }}" defer></script>
+<script src="{{ asset_url('js/foms/foms-notice-gallery.js') }}" defer></script>
+{% endif %}

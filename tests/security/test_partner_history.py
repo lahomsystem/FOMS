@@ -10,7 +10,6 @@ import datetime as dt
 from sqlalchemy.orm.attributes import flag_modified
 
 from db import db_session
-from foms.services.partners.history import partner_order_history
 from models import Order, OrderEvent, User
 from tests.security.partner_fixtures import (  # noqa: F401 — pytest fixture 재노출
     _client,
@@ -19,6 +18,7 @@ from tests.security.partner_fixtures import (  # noqa: F401 — pytest fixture �
     _user,
     world,
 )
+from tests.support.partner_portal_paths import partner_order_history
 
 
 def _order(app, partner_id) -> int:

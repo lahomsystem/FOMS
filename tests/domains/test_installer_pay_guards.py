@@ -19,10 +19,16 @@ from datetime import date, timedelta
 from types import SimpleNamespace
 
 from db import db_session
-from foms.services.installer_pay import entries as entries_mod
-from foms.services.installer_pay.days import DayOverride
-from foms.services.installer_pay.entry_inputs import entries_to_inputs
-from foms.services.installer_pay.lines import REASON_AS_CHECK, REASON_ORPHAN_OVERRIDE, AsConfirm, LineOverride, OrderIn
+from tests.support.crew_pay_paths import (
+    AsConfirm,
+    DayOverride,
+    LineOverride,
+    OrderIn,
+    REASON_AS_CHECK,
+    REASON_ORPHAN_OVERRIDE,
+    entries as entries_mod,
+    entries_to_inputs,
+)
 from models import Order
 from tests.domains._installer_pay_support import CONFIG, D, ROSTER, calc, day_of, it, lines_of, od, person
 from tests.domains.test_installer_pay_api import fakes  # noqa: F401 — 준비물(출고 설정 · 거리 가짜)
@@ -202,6 +208,15 @@ def test_double_tap_extra_is_refused_for_ten_seconds(ctx, app, monkeypatch):
     monkeypatch.setattr(entries_mod, "now_utc_naive", lambda: later)
     assert _post(client, extra).status_code == 201
     assert len(_live(kind="EXTRA")) == 4
+
+
+def test_same_extra_for_another_order_is_not_a_double_tap(ctx):
+    """주문만 다르고 나머지가 똑같은 추가 금액은 두 번 누른 것이 아니다."""
+    client, _user, order_id = ctx
+    extra = {"kind": "EXTRA", "work_date": DAY, "worker_name": "가가", "extra_key": "ladder", "amount": 5_000}
+    assert _post(client, extra).status_code == 201
+    assert _post(client, dict(extra, order_id=order_id)).status_code == 201
+    assert _post(client, dict(extra, order_id=order_id)).status_code == 409
 
 
 def test_amount_override_on_zero_unit_item_is_refused(ctx):

@@ -16,12 +16,10 @@ from db import db_session
 from foms.services.brain.decide import reject_decision
 from foms.services.brain.proposals import Proposer, propose_link, propose_update
 from foms.services.brain.reject_notes import note_lines, notes_about
-from foms.services.cs_agent import handoff_learning_link as link
-from foms.services.cs_agent import handoff_learning_link_prompt as lp
-from foms.services.cs_agent.handoff_learn_settings import LINK_FIELD
-from foms.services.cs_agent.handoff_learning_cache import NightLists
-from foms.services.cs_agent.handoff_learning_place import MAX_DECIDED, decided_lines
-from foms.services.cs_agent.settings import read_settings
+from tests.support.assistant_paths import (
+    decided_lines, handoff_learning_link as link, handoff_learning_link_prompt as lp, LINK_FIELD, MAX_DECIDED,
+    NightLists, read_settings,
+)
 from tests.domains.test_cs_drafting import channel  # noqa: F401 — fixture(승인 지식 · 두뇌 env · 진짜 SDK 막기)
 from tests.domains.test_cs_handoff_learning import on
 from tests.domains.test_cs_learn_link import DOOR, FACT, answer, learned_item, night, user_text, world  # noqa: F401

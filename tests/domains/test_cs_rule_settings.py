@@ -17,11 +17,10 @@ from foms.services.brain.errors import BrainExternalRefError
 from foms.services.brain.external import missing_refs
 from foms.services.brain.proposals import Proposer, propose_link
 from foms.services.brain.scope import viewer_of
-from foms.services.cs_agent import image_rules as ir
-from foms.services.cs_agent import loop, quote_calc as qc, quote_record as qrec, quote_rules as qr, quote_step as qs
-from foms.services.cs_agent import rule_settings as rs
-from foms.services.cs_agent.drafting_summary import DraftSummary
-from foms.services.cs_agent.image_read import _ranges
+from tests.support.assistant_paths import (
+    _ranges, DraftSummary, image_rules as ir, loop, quote_calc as qc, quote_record as qrec, quote_rules as qr,
+    quote_step as qs, rule_settings as rs,
+)
 from models import SystemSetting
 from tests.domains.test_cs_quote import _request
 from tests.support.brain_screen_support import TODAY

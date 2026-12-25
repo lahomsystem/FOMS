@@ -47,7 +47,7 @@ import re
 import subprocess
 import sys
 import tempfile
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -163,6 +163,13 @@ def text_before(rel: str, since_ref: str, root: Path = ROOT) -> str:
     return proc.stdout if proc.returncode == 0 else ""
 
 
+def texts_before(since_ref: str, root: Path = ROOT) -> Callable[[str], str]:
+    """바뀐 파일의 바꾸기 전 글을 주는 함수. 그때 없던 파일은 git 을 부르지 않고 빈 글로 답한다."""
+    kept = _git_lines(["ls-tree", "-r", "--name-only", since_ref], root)
+    known = None if kept is None else set(kept)
+    return lambda rel: text_before(rel, since_ref, root) if known is None or rel in known else ""
+
+
 def load_durations(root: Path) -> dict[str, float]:
     try:
         data = json.loads((root / DURATIONS_FILE).read_text(encoding="utf-8"))
@@ -220,6 +227,7 @@ class Picker:
         self.notes: list[str] = []
         self.missing: list[str] = []
         self.always: set[str] = set()
+        self._found: dict[str, set[str]] = {}
         self.named = False  # 지금 보는 파일의 시험이 (늘 도는 시험이라도) 하나는 나왔나
 
     def add(self, tests: Iterable[str], why: str) -> bool:
@@ -269,6 +277,11 @@ class Picker:
 
     def direct(self, source: str) -> set[str]:
         """소스 하나의 시험: 이름이 나오는 것 + 라우트 파일이면 그 화면 주소를 부르는 것 + 하네스 파일이면 이름이 짝인 것."""
+        if source not in self._found:
+            self._found[source] = self._find_direct(source)
+        return self._found[source]
+
+    def _find_direct(self, source: str) -> set[str]:
         if source.endswith(".py"):
             found = self.pool.mentioning_module(source) | self.pool.calling(self.sources.addresses(source))
         else:
@@ -446,7 +459,7 @@ def main(argv: list[str] | None = None) -> int:
         res = {"full": True, "reason": "git 으로 바뀐 파일을 못 얻었다", "tests": []}
     else:
         try:
-            res = select(changed, sources=SourceIndex(ROOT, lambda rel: text_before(rel, args.since_ref)), skip_broad=args.run,
+            res = select(changed, sources=SourceIndex(ROOT, texts_before(args.since_ref)), skip_broad=args.run,
                          pc_share_only=os.environ.get(PC_SHARE_ENV) == "1")
         except Exception as exc:  # 도구 실패는 전체로 — 이유를 밝히고 넘어간다
             res = {"full": True, "reason": f"smoke_select 오류: {type(exc).__name__}: {exc}", "tests": []}

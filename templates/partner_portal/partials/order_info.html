@@ -1,0 +1,83 @@
+{# 주문 탭 위쪽 — 우리 erp_order_tab.html 칸 순서: 접수 → 고객 → 담당 → 단계 → 주소 → 일정.
+   접수 확인 중이면 고객명 · 연락처 · 주소 · 실측을, 우리가 시공일을 정하기 전이면 희망 시공일을 고친다(§18). 나머지는 보기만(자물쇠). #}
+{% from "partner_portal/partials/info_fields.html" import phone_field, address_field, date_field, time_field, ro %}
+{% set info_on = view.items_editable %}
+{% set request_on = view.request_editable %}
+{% macro note(label, value) %}{% if value %}<div class="small text-muted mt-1 pp-note"><b>{{ label }}</b> {{ value }}</div>{% endif %}{% endmacro %}
+<div class="row g-2">
+    <div class="col-xl-8">
+        <div class="erp-received-trio">
+            {{ ro('접수인', view.received_by, 'erp-received-trio__cell') }}
+            {{ ro('접수일', view.received_date, 'erp-received-trio__cell') }}
+            {{ ro('접수시간', view.received_time, 'erp-received-trio__cell') }}
+        </div>
+    </div>
+    <div class="col-md-6">
+        {% if info_on %}<label class="form-label mb-1" for="ppCustomerName">고객명 *</label>
+        <input id="ppCustomerName" class="form-control form-control-sm" data-pp-info-key="customer_name" maxlength="50" value="{{ view.customer_name }}" autocomplete="off">
+        {% else %}{{ ro('고객명', view.customer_name) }}{% endif %}
+    </div>
+    <div class="col-md-6">
+        {% if info_on %}{{ phone_field(view.customer_phone, 'ppCustomerPhone') }}{% else %}{{ ro('연락처', view.customer_phone) }}{% endif %}
+        {{ note('연락처 특이사항', view.phone_note) }}
+    </div>
+    <div class="col-md-6">
+        <label class="form-label mb-1">담당자 <span class="small text-muted">(도면에 찍힘)</span></label>
+        {% if manager_choices | length > 1 %}
+        <form class="d-flex gap-2 align-items-start" data-pp-json-url="{{ url_for('partner_api.change_manager', order_id=view.id) }}" data-pp-json-key="user_id" novalidate>
+            <select name="user_id" class="form-select form-select-sm" aria-label="담당 바꾸기">
+                {% for u in manager_choices %}<option value="{{ u.id }}" {% if u.id == view.manager_user_id %}selected{% endif %}>{{ u.name }}{% if u.contact_phone %} · {{ u.contact_phone }}{% endif %}</option>{% endfor %}
+            </select>
+            <button type="submit" class="btn btn-sm btn-outline-primary text-nowrap">담당 바꾸기</button>
+            <p class="pp-status mb-0" data-pp-status role="status" aria-live="polite"></p>
+        </form>
+        {% else %}
+        <div class="pp-ro"><input type="text" class="form-control form-control-sm" value="{{ view.manager_name or '-' }}{% if view.manager_phone %} · {{ view.manager_phone }}{% endif %}" readonly><i class="fas fa-lock pp-ro__lock" aria-hidden="true"></i></div>
+        {% endif %}
+    </div>
+    <div class="col-md-6">
+        <span class="form-label mb-1 d-block">진행 단계</span>
+        <ol class="pp-steps" aria-label="진행 단계">
+            {% for step in view.steps %}<li class="pp-steps__step pp-steps__step--{{ step.state }}"{% if step.state == 'now' %} aria-current="step"{% endif %}>{{ step.label }}</li>{% endfor %}
+        </ol>
+    </div>
+    <div class="col-12">
+        {% if info_on %}{{ address_field(view.address, 'ppAddress') }}{% else %}{{ ro('주소', view.address) }}{% endif %}
+        {{ note('주소 특이사항', view.address_note) }}
+    </div>
+</div>
+<hr class="my-3">
+<div class="row g-2">
+    {% if info_on %}
+    <div class="col-7 col-md-3">{{ date_field('실측일', 'measured_on', view.measured_on, 'ppMeasuredOn') }}</div>
+    <div class="col-5 col-md-3">{{ time_field('실측시간', 'measured_time', view.measured_time, 'ppMeasuredTime') }}</div>
+    {% else %}
+    {{ ro('실측일', view.measured_on, 'col-7 col-md-3') }}
+    {{ ro('실측시간', view.measured_time, 'col-5 col-md-3') }}
+    {% endif %}
+    {% if view.construction_date %}
+    {{ ro('시공일 (확정)', view.construction_date, 'col-7 col-md-3') }}
+    {{ ro('시공시간', view.construction_time, 'col-5 col-md-3') }}
+    {% if view.requested_date or view.requested_time %}<div class="col-12 small text-muted">보낸 희망 시공일: {{ view.requested_date }} {{ view.requested_time }}</div>{% endif %}
+    {% elif request_on %}
+    <div class="col-7 col-md-3">{{ date_field('희망 시공일', 'requested_construction_date', view.requested_date, 'ppRequestDate', counts=True) }}</div>
+    <div class="col-5 col-md-3">{{ time_field('희망 시공시간', 'requested_construction_time', view.requested_time, 'ppRequestTime') }}</div>
+    <div class="col-12 small text-muted">희망 시공일은 저희 출고 담당자와 이야기한 뒤 확정됩니다.</div>
+    {% else %}
+    {{ ro('희망 시공일', ((view.requested_date ~ ' ' ~ view.requested_time) | trim) or '-', 'col-md-6') }}
+    {% endif %}
+    {% if info_on or request_on %}
+    <div class="col-12 d-flex align-items-center gap-2 flex-wrap" data-pp-info data-pp-info-url="{{ url_for('partner_api.update_info', order_id=view.id) }}" data-pp-info-groups="{{ 'info ' if info_on }}{{ 'request' if request_on }}">
+        <button type="button" class="btn btn-sm btn-outline-primary" data-pp-info-save><i class="fas fa-floppy-disk"></i> 정보 저장</button>
+        <p class="pp-status mb-0" data-pp-info-status role="status" aria-live="polite"></p>
+    </div>
+    {% endif %}
+    <div class="col-12">{{ note('실측 특이사항', view.measurement_note) }}</div>
+    {% if view.memo %}
+    <div class="col-12">
+        <label class="form-label mb-1">보낸 메모 <span class="small text-muted">({{ view.submitted_at }})</span></label>
+        <div class="pp-memo">{{ view.memo }}</div>
+    </div>
+    {% endif %}
+</div>
+<hr class="my-3">

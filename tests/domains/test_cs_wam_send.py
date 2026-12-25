@@ -18,9 +18,9 @@ from types import SimpleNamespace
 
 from db import db_session
 from foms.services import channel_memo
-from foms.services.cs_agent import drafting_post, send, send_flow, send_view, wam_functions
-from foms.services.cs_agent import settings as st
-from foms.services.cs_agent.masking import mask
+from tests.support.assistant_paths import (
+    drafting_post, mask, send, send_flow, settings as st, wam_functions,
+)
 from models import ChannelManagerLink, CsAgentTurn, SecurityLog, SystemSetting
 from tests.domains.test_cs_drafting import DRAFT, channel  # noqa: F401 — channel 은 fixture
 from tests.domains.test_cs_photo_read import PHONE
@@ -153,7 +153,9 @@ def test_signed_function_calls_reach_the_window_functions(app, client, ready, mo
     monkeypatch.setenv("CHANNEL_FUNCTION_ENABLED", "true")
     monkeypatch.setenv("CHANNEL_FUNCTION_SIGNING_KEY", _KEY_HEX)
     monkeypatch.setenv("CHANNEL_FUNCTION_CHANNEL_ID", "201824")
-    monkeypatch.setattr(send_view, "OpenApiReader", lambda: make_reader(ready, FakeClock()))
+    from foms.services.cs_agent import send_view as old_send_view  # 채널톡 함수를 받는 주소는 옛 모듈을 부른다
+
+    monkeypatch.setattr(old_send_view, "OpenApiReader", lambda: make_reader(ready, FakeClock()))
     turn_id = posted(ready)
 
     def put(method, params):

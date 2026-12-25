@@ -14,9 +14,8 @@ from decimal import Decimal
 import pytest
 
 from db import db_session
-from foms.services.cs_agent import brain
-from foms.services.cs_agent import brain_prompt as bp
-from foms.services.cs_agent import settings as st
+from tests.support.assistant_paths import brain, settings as st
+from tests.support.assistant_paths import brain_models, brain_price, brain_spend
 from models import User
 from tests.domains.test_cs_brain import DAY, KNOWLEDGE, NOW, FakeClient, answer, message, put_spend, request, spend, \
     usage
@@ -24,7 +23,7 @@ from tests.domains.test_cs_brain import DAY, KNOWLEDGE, NOW, FakeClient, answer,
 
 @pytest.fixture
 def actor(app, monkeypatch):
-    monkeypatch.setenv(brain.DAILY_CAP_ENV, "5")
+    monkeypatch.setenv(brain_spend.DAILY_CAP_ENV, "5")
     monkeypatch.setattr(brain, "_sleep", lambda _seconds: None)
     user = User(username="cs-brain-settings", password="x", role="ADMIN", name="합성 관리자", is_active=True)
     db_session.add(user)
@@ -61,9 +60,9 @@ class ReserveSnapshot(FakeClient):
 
 # ── 두뇌 ─────────────────────────────────────────────────────────────────
 def test_the_brain_sends_what_the_panel_chose(actor):
-    configure(actor, draft_model=bp.MODEL_SONNET, draft_effort="medium", draft_max_tokens=12000, batch_timeout_s=60,
+    configure(actor, draft_model=brain_models.MODEL_SONNET, draft_effort="medium", draft_max_tokens=12000, batch_timeout_s=60,
               cache_policy="always", fallback_enabled=False)
-    result, fake = call(None, message(model=bp.MODEL_SONNET, use=usage(1000, 500)))
+    result, fake = call(None, message(model=brain_models.MODEL_SONNET, use=usage(1000, 500)))
     sent = fake.calls[0]
     assert (sent["model"], sent["output_config"]["effort"], sent["max_tokens"]) == ("claude-sonnet-5-5", "medium", 12000)
     assert sent["thinking"] == {"type": "adaptive"} and sent["output_config"]["format"]["type"] == "json_schema"
@@ -72,10 +71,10 @@ def test_the_brain_sends_what_the_panel_chose(actor):
     assert fake.options == [{"timeout": 60.0, "max_retries": 0}]
     assert (result.model, result.effort) == ("claude-sonnet-5-5", "medium")
     assert result.cost_usd == Decimal("0.007")  # Sonnet 5.5: 1000 × $2 + 500 × $10
-    _, realtime = call(request(realtime=True), message(model=bp.MODEL_SONNET))
+    _, realtime = call(request(realtime=True), message(model=brain_models.MODEL_SONNET))
     assert realtime.options == [{"timeout": 45.0, "max_retries": 0}]  # 실시간 길 시간 상한은 고르지 않았으니 처음 값
     configure(actor, realtime_timeout_s=30)  # 빠른 길(C10-1)이 생겨 시간 상한은 잠금을 풀었다(다시 시도는 잠김 — 0)
-    _, realtime = call(request(realtime=True), message(model=bp.MODEL_SONNET))
+    _, realtime = call(request(realtime=True), message(model=brain_models.MODEL_SONNET))
     assert realtime.options == [{"timeout": 30.0, "max_retries": 0}]
 
 
@@ -88,8 +87,8 @@ def test_without_a_row_the_request_is_exactly_as_before(actor):
 
 
 def test_haiku_never_sends_fallbacks_and_the_locked_intent_path_keeps_its_constants(actor):
-    configure(actor, draft_model=bp.MODEL_HAIKU)  # 대체는 켬 그대로
-    _, draft = call(None, message(model=bp.MODEL_HAIKU))
+    configure(actor, draft_model=brain_models.MODEL_HAIKU)  # 대체는 켬 그대로
+    _, draft = call(None, message(model=brain_models.MODEL_HAIKU))
     assert draft.calls[0]["model"] == "claude-haiku-5-5"
     assert "fallbacks" not in draft.calls[0] and "betas" not in draft.calls[0]  # Haiku 5.5 에는 보내지 않는다
     _, intent = call(request(purpose="intent"))
@@ -148,13 +147,13 @@ def test_changing_text_comes_after_the_cache_marker(actor, ttl):
 
 
 @pytest.mark.parametrize("model,one_hour,five_minutes", [
-    (bp.MODEL, "0.008", "0.005"), (bp.MODEL_SONNET, "0.004", "0.0025"), (bp.MODEL_HAIKU, "0.0002", "0.000125"),
+    (brain_models.MODEL, "0.008", "0.005"), (brain_models.MODEL_SONNET, "0.004", "0.0025"), (brain_models.MODEL_HAIKU, "0.0002", "0.000125"),
 ])
 def test_one_hour_and_five_minute_cache_writes_are_priced_apart(model, one_hour, five_minutes):
-    assert bp.Tokens(write_1h=1000).cost(model) == Decimal(one_hour)  # 1시간 쓰기 = 입력 × 2
-    assert bp.Tokens(write_5m=1000).cost(model) == Decimal(five_minutes)  # 5분 쓰기 = 입력 × 1.25
-    assert bp.PRICES[model].cache_write_1h == max(bp.PRICES[model].input, bp.PRICES[model].cache_write_5m,
-                                                  bp.PRICES[model].cache_write_1h)  # 최악값 예약의 입력 쪽 단가
+    assert brain_price.Tokens(write_1h=1000).cost(model) == Decimal(one_hour)  # 1시간 쓰기 = 입력 × 2
+    assert brain_price.Tokens(write_5m=1000).cost(model) == Decimal(five_minutes)  # 5분 쓰기 = 입력 × 1.25
+    assert brain_price.PRICES[model].cache_write_1h == max(brain_price.PRICES[model].input, brain_price.PRICES[model].cache_write_5m,
+                                                  brain_price.PRICES[model].cache_write_1h)  # 최악값 예약의 입력 쪽 단가
 
 
 def test_the_lower_of_env_and_panel_cap_stops_the_call(actor, monkeypatch):
@@ -167,36 +166,36 @@ def test_the_lower_of_env_and_panel_cap_stops_the_call(actor, monkeypatch):
     configure(actor, daily_cap_usd_panel=None)
     assert call()[0].intent == "hours"  # 음성 대조: 화면 값을 비우면 env 5 로 부른다
     configure(actor, daily_cap_usd_panel="3")
-    monkeypatch.setenv(brain.DAILY_CAP_ENV, "0.01")  # 저장한 뒤 env 를 낮춘다
+    monkeypatch.setenv(brain_spend.DAILY_CAP_ENV, "0.01")  # 저장한 뒤 env 를 낮춘다
     with pytest.raises(brain.SpendCapReached):  # env 가 천장 — 화면 값이 더 높아도 env 로 자른다
         brain.draft_reply(request(), client=FakeClient(), session=db_session, now=NOW)
 
 
 def test_haiku_answers_are_priced_on_the_haiku_card(actor):
-    configure(actor, draft_model=bp.MODEL_HAIKU)
-    result, fake = call(None, message(answer(), model=bp.MODEL_HAIKU, use=usage(1000, 500)))
+    configure(actor, draft_model=brain_models.MODEL_HAIKU)
+    result, fake = call(None, message(answer(), model=brain_models.MODEL_HAIKU, use=usage(1000, 500)))
     assert fake.calls[0]["model"] == "claude-haiku-5-5" and result.model == "claude-haiku-5-5"
     assert result.cost_usd == Decimal("0.00035")  # 1000 × $0.10 + 500 × $0.50
 
 
 # ── 값표 · 예약 ──────────────────────────────────────────────────────────
 def test_official_prices_and_the_haiku_long_prompt_card():
-    assert bp.PRICES[bp.MODEL_SONNET] == bp.Price(*map(Decimal, ("2", "10", "0.10", "2.50", "4")))
-    assert bp.PRICES[bp.MODEL_HAIKU] == bp.Price(*map(Decimal, ("0.10", "0.50", "0.01", "0.125", "0.20")))
-    assert bp.PRICES[bp.MODEL] == bp.Price(*map(Decimal, ("4", "20", "0.20", "5", "8")))
-    at_limit = bp.Tokens(input=50_000, cache_read=50_000)  # 딱 10만 — 보통 값
-    assert at_limit.cost(bp.MODEL_HAIKU) == Decimal("0.0055")  # 50000 × $0.10 + 50000 × $0.01
-    over = bp.Tokens(input=90_000, output=1000, cache_read=10_000, write_1h=1)  # 캐시 읽기 · 쓰기도 길이에 든다
-    assert over.cost(bp.MODEL_HAIKU) == Decimal("0.048001")  # 90000×0.5 + 1000×2.5 + 10000×0.05 + 1×1
-    assert over.cost(bp.MODEL_SONNET) == Decimal("0.191004")  # 긴 값은 Haiku 만 — Sonnet 은 그대로
+    assert brain_price.PRICES[brain_models.MODEL_SONNET] == brain_price.Price(*map(Decimal, ("2", "10", "0.10", "2.50", "4")))
+    assert brain_price.PRICES[brain_models.MODEL_HAIKU] == brain_price.Price(*map(Decimal, ("0.10", "0.50", "0.01", "0.125", "0.20")))
+    assert brain_price.PRICES[brain_models.MODEL] == brain_price.Price(*map(Decimal, ("4", "20", "0.20", "5", "8")))
+    at_limit = brain_price.Tokens(input=50_000, cache_read=50_000)  # 딱 10만 — 보통 값
+    assert at_limit.cost(brain_models.MODEL_HAIKU) == Decimal("0.0055")  # 50000 × $0.10 + 50000 × $0.01
+    over = brain_price.Tokens(input=90_000, output=1000, cache_read=10_000, write_1h=1)  # 캐시 읽기 · 쓰기도 길이에 든다
+    assert over.cost(brain_models.MODEL_HAIKU) == Decimal("0.048001")  # 90000×0.5 + 1000×2.5 + 10000×0.05 + 1×1
+    assert over.cost(brain_models.MODEL_SONNET) == Decimal("0.191004")  # 긴 값은 Haiku 만 — Sonnet 은 그대로
 
 
 @pytest.mark.parametrize("model,fallbacks,input_price,output_price", [
-    (bp.MODEL, None, "8", "20"),  # Opus 5.5 단가만
-    (bp.MODEL, "default", "10", "25"),  # 대체를 보내면 대체 대상(Opus 5 · 4.8)과 견주어 큰 쪽 · 입력 · 출력 두 번
-    (bp.MODEL_SONNET, None, "4", "10"),
-    (bp.MODEL_SONNET, "default", "4", "10"),  # Sonnet 5 와 견줘도 같다
-    (bp.MODEL_HAIKU, None, "1", "2.50"),  # Haiku 는 대체를 보내지 않으니 Haiku 단가만(긴 프롬프트 값까지)
+    (brain_models.MODEL, None, "8", "20"),  # Opus 5.5 단가만
+    (brain_models.MODEL, "default", "10", "25"),  # 대체를 보내면 대체 대상(Opus 5 · 4.8)과 견주어 큰 쪽 · 입력 · 출력 두 번
+    (brain_models.MODEL_SONNET, None, "4", "10"),
+    (brain_models.MODEL_SONNET, "default", "4", "10"),  # Sonnet 5 와 견줘도 같다
+    (brain_models.MODEL_HAIKU, None, "1", "2.50"),  # Haiku 는 대체를 보내지 않으니 Haiku 단가만(긴 프롬프트 값까지)
     ("claude-unknown-9", None, "10", "25"),  # 표에 없는 모델은 가장 비싼 값
     ("claude-sonnet-5", "default", "10", "25"),  # 대체 대상을 모르는 모델에 대체를 보내면 가장 비싼 값
 ])
@@ -204,18 +203,18 @@ def test_the_reservation_uses_the_chosen_model_price(model, fallbacks, input_pri
     params = {"model": model, "max_tokens": 1000, "messages": [{"role": "user", "content": "가" * 100}]}
     if fallbacks:
         params["fallbacks"] = fallbacks
-    tokens = len(json.dumps(params, ensure_ascii=False)) + bp.RESERVE_OVERHEAD_TOKENS
+    tokens = len(json.dumps(params, ensure_ascii=False)) + brain_price.RESERVE_OVERHEAD_TOKENS
     attempts = 2 if fallbacks else 1  # 대체를 보내면 시도마다 따로 청구된다 — 입력 · 출력 모두(검수 R9)
     expected = (Decimal(tokens) * Decimal(input_price) + Decimal(1000) * Decimal(output_price)) * attempts / 10**6
-    assert bp.worst_case_cost(params) == expected
+    assert brain_price.worst_case_cost(params) == expected
 
 
 def test_a_haiku_call_reserves_haiku_money(actor):
-    configure(actor, draft_model=bp.MODEL_HAIKU)
-    haiku = ReserveSnapshot(message(model=bp.MODEL_HAIKU))
+    configure(actor, draft_model=brain_models.MODEL_HAIKU)
+    haiku = ReserveSnapshot(message(model=brain_models.MODEL_HAIKU))
     brain.draft_reply(request(), client=haiku, session=db_session, now=NOW)
-    assert haiku.reserved_at_send == [bp.worst_case_cost(haiku.calls[0])]
-    configure(actor, draft_model=bp.MODEL)
+    assert haiku.reserved_at_send == [brain_price.worst_case_cost(haiku.calls[0])]
+    configure(actor, draft_model=brain_models.MODEL)
     opus = ReserveSnapshot()
     brain.draft_reply(request(), client=opus, session=db_session, now=NOW)
     assert haiku.reserved_at_send[0] * 5 < opus.reserved_at_send[0]  # 음성 대조: Opus(대체 켬)는 훨씬 크게 예약한다
@@ -228,19 +227,19 @@ def test_check_ready_stops_when_one_draft_would_not_fit(actor, monkeypatch):
     with pytest.raises(brain.SpendCapReached) as excinfo:
         brain.check_ready("LAHOM", KNOWLEDGE, session=db_session, now=NOW)
     assert excinfo.value.code == "daily_cap_reached"
-    configure(actor, draft_model=bp.MODEL_HAIKU)  # Haiku 한 번(약 0.04)은 남은 돈에 들어간다
+    configure(actor, draft_model=brain_models.MODEL_HAIKU)  # Haiku 한 번(약 0.04)은 남은 돈에 들어간다
     assert brain.check_ready("LAHOM", KNOWLEDGE, session=db_session, now=NOW) == Decimal("5")
-    monkeypatch.setenv(brain.DAILY_CAP_ENV, "4.8")  # 다 썼다 — 모델과 상관없이 멈춘다
+    monkeypatch.setenv(brain_spend.DAILY_CAP_ENV, "4.8")  # 다 썼다 — 모델과 상관없이 멈춘다
     with pytest.raises(brain.SpendCapReached):
         brain.check_ready("LAHOM", KNOWLEDGE, session=db_session, now=NOW)
 
 
 def test_the_floor_counts_both_attempts_while_the_fallback_is_on(actor, monkeypatch):
     monkeypatch.setenv(brain.KEY_ENV, "synthetic-placeholder")
-    smallest = {"model": bp.MODEL, "max_tokens": 16000}  # 준비 확인의 가장 작은 요청(처음 값)
-    both = bp.worst_case_cost({**smallest, "fallbacks": "default"})
+    smallest = {"model": brain_models.MODEL, "max_tokens": 16000}  # 준비 확인의 가장 작은 요청(처음 값)
+    both = brain_price.worst_case_cost({**smallest, "fallbacks": "default"})
     assert both == Decimal("0.84146")  # (2073 × $10 + 16000 × $25) × 두 번 — 대체 켬(_floor_reserve 와 같은 칸)
-    assert bp.worst_case_cost(smallest) == Decimal("0.336392")  # 대체 끔: 2049 × $8 + 16000 × $20 — 한 번
+    assert brain_price.worst_case_cost(smallest) == Decimal("0.336392")  # 대체 끔: 2049 × $8 + 16000 × $20 — 한 번
     put_spend({"date": "2026-10-28", "usd": "4.5", "calls": 9})  # 남은 0.5 — 한 번 몫(0.42)은 들지만
     with pytest.raises(brain.SpendCapReached):  # 대체 켬이면 입력 · 출력 두 번(0.84)이라 안 든다(검수 R9)
         brain.check_ready("LAHOM", KNOWLEDGE, session=db_session, now=NOW)

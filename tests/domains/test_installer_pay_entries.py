@@ -18,8 +18,7 @@ import pytest
 from sqlalchemy.exc import IntegrityError
 
 from db import db_session
-from foms.services.installer_pay import entries as entries_mod
-from foms.services.installer_pay.distance import origin_from_settings
+from tests.support.crew_pay_paths import entries as entries_mod, origin_from_settings
 from models import InstallerPayDistance, InstallerPayEntry, InstallerPayStatement, Order, SecurityLog
 from tests.domains.test_auth_finance import _login, _make_user
 

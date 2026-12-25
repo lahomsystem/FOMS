@@ -16,8 +16,7 @@ from alembic.script import ScriptDirectory
 from sqlalchemy import CheckConstraint
 
 from db import db_session
-from foms.services.cs_agent import loop, memo, realtime, rewrite, send, send_flow, send_record, send_view
-from foms.services.cs_agent.masking import mask
+from tests.support.assistant_paths import loop, mask, memo, realtime, rewrite, send, send_flow, send_record, send_view
 from models import CsAgentTurn
 from tests.support.asset_urls import asset_url_call
 from tests.domains.test_cs_drafting import DRAFT, FakeBrain, FakePoster, channel, customer, result, run  # noqa: F401
@@ -56,8 +55,9 @@ def test_the_edit_screen_shows_the_text_box_reasons_and_rewrite(client, ready):
     login(client, user())
     html = client.get(f"/cs-agent/turns/{turn_id}/edit?c=uc-1").get_data(as_text=True)
     for needle in ("data-cs-send-text", "data-cs-send-reason", 'value="wrong_fact"', "틀린 사실", "data-cs-rewrite-go",
-                   "남은 3번", 'data-mode="edit"', "js/cs-agent/send-screen.js", DRAFT, "csrf-token"):
+                   "남은 3번", 'data-mode="edit"', DRAFT, "csrf-token"):
         assert needle in html, needle
+    assert "js/cs-agent/send-screen.js" in html or "dist/assistant-send.js" in html  # 옛 화면 · 새 화면
     assert fresh(turn_id).send_state is None
 
 

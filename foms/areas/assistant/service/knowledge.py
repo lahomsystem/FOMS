@@ -1,0 +1,266 @@
+"""기준 답 · 지식 저장."""
+
+from __future__ import annotations
+
+import copy
+import datetime
+import hashlib
+import json
+import logging
+import uuid
+from dataclasses import dataclass, field
+from typing import Any, Mapping, Optional
+
+from foms.areas.assistant.service.knowledge_doc import (
+    ApprovedKnowledge,
+    KNOWN_BRANDS,
+    KnowledgeDiff,
+    KnowledgeError,
+    KnowledgeItem,
+    KnowledgeSchemaError,
+    approved_items,
+    count_items,
+    diff_documents,
+    validate_document,
+)
+from foms.areas.assistant.service.receipts import receipt_data
+from foms.services.datetime_kst import now_utc_naive
+from foms.core.settings import SavedSetting, SettingConflictError, locked_setting, saved_setting, write_setting
+from models import SecurityLog, SystemSettingReceipt
+
+logger = logging.getLogger("foms.services.cs_agent.knowledge")
+
+__all__ = [
+    "KEY_PREFIX", "KNOWN_BRANDS", "POLICY_ID", "ApprovedKnowledge", "KnowledgeConflictError", "KnowledgeError",
+    "KnowledgeHistoryError", "KnowledgeItem", "KnowledgeNoChangeError", "KnowledgeSchemaError", "SaveResult",
+    "StoredKnowledge", "count_items", "diff_documents", "history", "knowledge_key", "load_approved", "read_stored",
+    "rollback", "save_document", "templates_for_intent", "validate_document", "version_document",
+]
+KEY_PREFIX = "cs_agent_knowledge_"
+
+#: 수정 기록(``SystemSettingReceipt.policy_id``) 이름 — 이 이름의 기록만 되돌리기 · 이력 재료가 된다.
+POLICY_ID = "CS_AGENT_KNOWLEDGE"
+
+#: 수정 기록의 ``expires_at``. 다른 설정 영수증은 커밋 + 24시간(다시 보내기 창)이고 그 칸으로 오래된 줄을 지울 색인이
+#: 있다(``ix_ssr_expires_id`` — '향후 retention purge'). 지식 기록은 되돌리기 이력이라 길게 둔다.
+RECEIPT_KEEP = datetime.timedelta(days=3650)
+
+
+class KnowledgeConflictError(KnowledgeError):
+    """읽은 버전과 지금 버전이 다르다(다른 사람이 먼저 넣었다) — 모의 실행부터 다시."""
+
+    code = "REVISION_CONFLICT"
+
+    def __init__(self, current_version: int) -> None:
+        """지금 버전을 싣는다."""
+        super().__init__(f"버전이 다르다 — 지금 버전 {current_version}")
+        self.current_version = int(current_version)
+
+
+class KnowledgeHistoryError(KnowledgeError):
+    """되돌릴 버전의 수정 기록이 없거나 지금 꼴로 읽을 수 없다."""
+
+    code = "CS_KNOWLEDGE_HISTORY"
+
+
+class KnowledgeNoChangeError(KnowledgeError):
+    """새 문서가 지금 문서와 같다 — 같은 내용으로 버전만 늘리지 않는다."""
+
+    code = "CS_KNOWLEDGE_NO_CHANGE"
+
+
+def knowledge_key(brand: str) -> str:
+    """브랜드의 SystemSetting 키.
+
+    Raises:
+        ValueError: 모르는 브랜드(채널 짝 ``channel_read.CHANNEL_BRANDS`` 에 없는 이름).
+    """
+    if brand not in KNOWN_BRANDS:
+        raise ValueError(f"모르는 브랜드: {brand!r}")
+    return KEY_PREFIX + brand.lower()
+
+
+# ── 읽기 ─────────────────────────────────────────────────────────────────
+@dataclass(frozen=True)
+class StoredKnowledge:
+    """저장된 문서 · 버전. 줄은 있는데 꼴이 틀리면 ``document`` 는 ``None`` 이고 ``problem`` 에 까닭."""
+
+    brand: str
+    version: int  # 0 = 넣은 적 없음
+    document: Optional[dict[str, Any]] = field(default=None, repr=False)  # 기준 답 · 가격 — 로그에 따라가지 않게
+    problem: Optional[str] = None
+
+
+def _stored_of(row: SavedSetting, brand: str) -> StoredKnowledge:
+    """설정 줄 → :class:`StoredKnowledge`. 저장 값을 다시 검사한다(손으로 고친 값 · 다른 브랜드 문서를 거른다)."""
+    version = row.version
+    if not version:
+        return StoredKnowledge(brand, 0)
+    if row.value is None:
+        return StoredKnowledge(brand, version, problem="값이 비었다")
+    try:
+        return StoredKnowledge(brand, version, validate_document(row.value, brand=brand))
+    except KnowledgeSchemaError as exc:
+        return StoredKnowledge(brand, version, problem="; ".join(exc.problems[:3]))
+
+
+def read_stored(session: Any, brand: str, *, for_update: bool = False) -> StoredKnowledge:
+    """저장된 문서를 읽는다(매번 DB 에서 새로). ``for_update`` 면 그 줄을 잠근다(PostgreSQL)."""
+    key = knowledge_key(brand)
+    row = locked_setting(session, key) if for_update else saved_setting(session, key, fresh=True)
+    return _stored_of(row, brand)
+
+
+def load_approved(session: Any, brand: str) -> ApprovedKnowledge:
+    """그 브랜드의 승인 항목 묶음 — 초안 · 자동 답 재료를 내는 유일한 길. 꼴이 틀린 저장 값은 재료 0 + 경고."""
+    stored = read_stored(session, brand)
+    if stored.problem:
+        logger.warning("[CS 지식] 저장된 기준 답 꼴이 틀려 재료를 내지 않는다 key=%s version=%s problem=%s",
+                       knowledge_key(brand), stored.version, stored.problem)
+    return ApprovedKnowledge(brand, stored.version, approved_items(stored.document), stored.problem)
+
+
+def templates_for_intent(session: Any, brand: str, intent: str) -> tuple[KnowledgeItem, ...]:
+    """그 브랜드 · 의도의 승인된 기준 답 문구(:meth:`ApprovedKnowledge.templates_for_intent`)."""
+    return load_approved(session, brand).templates_for_intent(intent)
+
+
+# ── 수정 기록(이력) ──────────────────────────────────────────────────────
+def _receipts(session: Any, brand: str) -> Any:
+    """이 브랜드 지식의 수정 기록 질의(설정 키 색인 ``ix_ssr_setting_key``)."""
+    return session.query(SystemSettingReceipt).filter(
+        SystemSettingReceipt.setting_key == knowledge_key(brand), SystemSettingReceipt.policy_id == POLICY_ID)
+
+
+def version_document(session: Any, brand: str, version: int) -> dict[str, Any]:
+    """그 버전에 넣은 문서를 수정 기록에서 꺼낸다.
+
+    Raises:
+        KnowledgeHistoryError: 기록이 없거나(넣은 적 없는 버전 · 넣은 사람 계정 삭제) 지금 꼴로 읽을 수 없다.
+    """
+    receipt = (_receipts(session, brand).filter(SystemSettingReceipt.resulting_version == int(version))
+               .order_by(SystemSettingReceipt.id.desc()).first())
+    if receipt is None:
+        raise KnowledgeHistoryError(f"버전 {version} 의 수정 기록이 없다")
+    try:
+        return validate_document(copy.deepcopy(receipt_data(receipt).get("knowledge")), brand=brand)
+    except KnowledgeSchemaError as exc:
+        raise KnowledgeHistoryError(f"버전 {version} 기록을 지금 꼴로 읽을 수 없다: {exc}") from exc
+
+
+def history(session: Any, brand: str, *, limit: int = 20) -> list[dict[str, Any]]:
+    """최근 수정 기록(새 것부터) — 버전 · 시각 · 넣은 사람 id · 되돌린 버전 · 개수(글 없음)."""
+    rows = _receipts(session, brand).order_by(SystemSettingReceipt.resulting_version.desc(),
+                                              SystemSettingReceipt.id.desc()).limit(limit).all()
+    entries = []
+    for receipt in rows:
+        data = receipt_data(receipt)
+        created = receipt.created_at
+        entries.append({
+            "version": receipt.resulting_version, "actor_user_id": receipt.actor_user_id,
+            "at": created.isoformat(timespec="seconds") if isinstance(created, datetime.datetime) else str(created),
+            "restored_from": data.get("restored_from_version"),
+            "counts": count_items(data.get("knowledge") if isinstance(data.get("knowledge"), dict) else None)})
+    return entries
+
+
+# ── 쓰기(기존 설정 쓰기 길) ──────────────────────────────────────────────
+@dataclass(frozen=True)
+class SaveResult:
+    """쓰기 결과 — 새 버전 · 수정 기록 id · 차이."""
+
+    brand: str
+    version: int
+    receipt_id: str
+    diff: KnowledgeDiff
+    restored_from: Optional[int] = None
+
+
+def _hash_of(document: Mapping[str, Any]) -> str:
+    """저장된 문서의 sha256(수정 기록 ``request_hash``)."""
+    blob = json.dumps(document, sort_keys=True, ensure_ascii=False)
+    return hashlib.sha256(blob.encode("utf-8")).hexdigest()
+
+
+def _put_value(session: Any, brand: str, document: dict[str, Any], current: int) -> int:
+    """값을 통째로 갈아 끼우고 새 버전을 돌려준다(줄이 없으면 만든다). 그사이 다른 쪽이 먼저 넣었으면 버전 충돌로 알린다."""
+    try:
+        write_setting(session, knowledge_key(brand), document, expected_version=current,
+                      description=f"AI 상담팀원 기준 답 · 지식({brand}) — 승인 항목만 재료(플랜 C2-1)")
+    except SettingConflictError as exc:  # SQL 값 · 문서가 든 오류 글은 내보내지 않는다
+        raise KnowledgeConflictError(exc.current_version) from None
+    return current + 1
+
+
+def _record(session: Any, *, brand: str, document: dict[str, Any], version: int, actor_user_id: int,
+            restored_from: Optional[int], now: datetime.datetime) -> str:
+    """수정 기록(그 버전 문서 전체) + 감사 원장 한 줄을 같은 트랜잭션에 넣는다. 수정 기록 id 를 돌려준다."""
+    receipt_id = str(uuid.uuid4())
+    body = {"success": True, "data": {"version": version, "brand": brand, "knowledge": copy.deepcopy(document),
+                                      "restored_from_version": restored_from}}
+    session.add(SystemSettingReceipt(
+        read_receipt_id=receipt_id, actor_user_id=actor_user_id, setting_key=knowledge_key(brand),
+        policy_id=POLICY_ID, idempotency_key=None, request_hash=_hash_of(document), response_status=200,
+        response_body=body, resulting_version=version, expires_at=now + RECEIPT_KEEP))
+    verb = "UPDATE" if restored_from is None else "ROLLBACK"
+    tail = "" if restored_from is None else f" restored_from={restored_from}"
+    session.add(SecurityLog(user_id=actor_user_id, message=(
+        f"CS_AGENT_KNOWLEDGE_{verb} key={knowledge_key(brand)} version={version} "
+        f"approved={len(approved_items(document))} total={count_items(document)['total']}{tail}")))
+    session.flush()
+    return receipt_id
+
+
+def _write(session: Any, brand: str, document: dict[str, Any], *, actor_user_id: int, expected_version: int,
+           now: Optional[datetime.datetime], restored_from: Optional[int]) -> SaveResult:
+    """잠금 → 버전 대조 → 값 · 버전 → 수정 기록 · 감사(커밋은 호출자)."""
+    row = locked_setting(session, knowledge_key(brand))
+    current = row.version
+    if expected_version != current:
+        raise KnowledgeConflictError(current)
+    before = _stored_of(row, brand).document
+    if before == document:
+        raise KnowledgeNoChangeError(f"지금 버전 {current} 과 같은 문서다 — 쓰지 않는다")
+    version = _put_value(session, brand, document, current)
+    receipt_id = _record(session, brand=brand, document=document, version=version, actor_user_id=actor_user_id,
+                         restored_from=restored_from, now=now or now_utc_naive())
+    return SaveResult(brand, version, receipt_id, diff_documents(before, document), restored_from)
+
+
+def save_document(session: Any, brand: str, doc: Any, *, actor_user_id: int, expected_version: int,
+                  now: Optional[datetime.datetime] = None) -> SaveResult:
+    """새 문서를 새 버전으로 넣는다(커밋은 호출자). 검사는 잠금 전에 한다.
+
+    Args:
+        session: DB 세션.
+        brand: 브랜드(키를 정한다 — 문서의 ``brand`` 와 같아야 한다).
+        doc: 넣을 문서(신뢰하지 않는다).
+        actor_user_id: 넣는 사람(수정 기록 · 감사 주체 — 관리자 스크립트는 켜진 ADMIN, 회사 지식 반영이 다시 쓸 때는 그 반영을
+            승인한 사람 :mod:`foms.services.brain.doc_sync`).
+        expected_version: 모의 실행에서 읽은 지금 버전(넣은 적 없으면 0).
+        now: 시험 주입(UTC naive).
+
+    Returns:
+        :class:`SaveResult`.
+
+    Raises:
+        KnowledgeSchemaError: 문서 꼴이 틀림. KnowledgeConflictError: 버전이 다름. KnowledgeNoChangeError: 바뀐 것 없음.
+    """
+    document = validate_document(doc, brand=brand)
+    return _write(session, brand, document, actor_user_id=actor_user_id, expected_version=expected_version,
+                  now=now, restored_from=None)
+
+
+def rollback(session: Any, brand: str, to_version: int, *, actor_user_id: int, expected_version: int,
+             now: Optional[datetime.datetime] = None) -> SaveResult:
+    """이전 버전 문서를 수정 기록에서 꺼내 같은 길로 새 버전으로 쓴다(커밋은 호출자).
+
+    Returns:
+        :class:`SaveResult` (``restored_from`` = ``to_version``).
+
+    Raises:
+        KnowledgeHistoryError: 그 버전 기록이 없음. KnowledgeConflictError · KnowledgeNoChangeError: :func:`save_document` 와 같다.
+    """
+    document = version_document(session, brand, to_version)
+    return _write(session, brand, document, actor_user_id=actor_user_id, expected_version=expected_version,
+                  now=now, restored_from=int(to_version))

@@ -17,9 +17,8 @@ from sqlalchemy import select
 
 from db import db_session
 from foms.persistence.graft.models import AiStaffEvalMark
-from foms.services.ai_staff import evals, evals_handoff, evals_meaning
-from foms.services.cs_agent import brain_prompt, brain_spend
-from foms.services.cs_agent.brain_spend import BrainUnavailable, SpendCapReached
+from tests.support.ai_staff_paths import evals, evals_handoff, evals_meaning
+from tests.support.assistant_paths import brain_prompt, brain_spend, BrainUnavailable, SpendCapReached
 from models import SystemSetting
 from tests.domains.test_ai_staff_evals import (  # noqa: F401 — world 는 fixture
     ANSWERS, ASKED, KNOWLEDGE, FakeClient, _results, _run, _settings, _turn, world,

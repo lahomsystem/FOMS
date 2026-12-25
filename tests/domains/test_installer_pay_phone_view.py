@@ -16,9 +16,9 @@ import pytest
 from flask import template_rendered
 
 from db import db_session
-from foms.services.installer_pay import live_cache
+from tests.support.crew_pay_paths import live_cache
 from foms.services.datetime_kst import now_utc_naive
-from foms.services.installer_pay.inquiries import create_inquiry
+from tests.support.crew_pay_paths import create_inquiry
 from models import InstallerPayInquiry
 from tests.domains.test_installer_pay_closing import (  # noqa: F401 — fakes 는 픽스처로 쓴다
     DAY,

@@ -16,11 +16,14 @@ import pytest
 from sqlalchemy.orm.attributes import flag_modified
 
 from db import db_session
-from foms.services.installer_pay import settings as ips
-from foms.services.installer_pay.classify import height_category
-from foms.services.installer_pay.item_picks import CategoryPick
-from foms.services.installer_pay.lines import build_lines
-from foms.services.installer_pay.order_input import item_height_mm, order_from_structured
+from tests.support.crew_pay_paths import (
+    CategoryPick,
+    build_lines,
+    height_category,
+    item_height_mm,
+    order_from_structured,
+    settings as ips,
+)
 from models import Order
 from tests.domains._installer_pay_support import CONFIG, D, M, ROSTER, calc, it, lines_of, od
 from tests.domains.test_installer_pay_closing import (  # noqa: F401 — ctx · fakes 는 준비물

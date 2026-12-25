@@ -20,7 +20,6 @@ from foms.services.construction import tablet_view as tv
 from foms.services.construction_read_model import CONSTRUCTION_ACTIVE_STAGE_CODES
 from foms.services.datetime_kst import get_today_kst
 from foms.services.orders import schedule_row_kind as rk
-from foms.services.partners.shipment_board import partner_shipment_board
 from foms.services.shipment.tablet_day_sheet import build_tablet_day_sheet
 from foms.services.shipment_dashboard_display import (
     attach_shipment_row_kinds,
@@ -30,6 +29,7 @@ from foms.services.shipment_dashboard_helpers import AS_SHIPMENT_STATUSES
 from foms.services.shipment_read_model import compute_shipment_panel_aggregates
 from models import Order, OrderScheduleDate, PartnerOrg, User
 from tests.support.dashboard_cache_reset import reset_dashboard_cache as _reset_cache  # noqa: F401 — autouse fixture
+from tests.support.partner_portal_paths import partner_shipment_board
 
 CONS_URL = "/erp/construction/dashboard"
 SHELL = {"X-FOMS-ERP-SHELL": "1"}

@@ -20,7 +20,7 @@ from types import SimpleNamespace
 from werkzeug.security import generate_password_hash
 
 from db import db_session
-from foms.services.ai_staff import evals, evals_band, evals_restart, evals_view
+from foms.services.ai_staff import evals, evals_band, evals_restart, evals_view  # 서버를 켤 때 도는 스크립트가 옛 모듈을 쓴다
 from foms.services.brain.scope import viewer_of
 from models import SystemSetting, User
 from tests.support.worker_jobs import SUPERVISOR_PATH, load_supervisor

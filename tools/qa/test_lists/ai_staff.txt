@@ -1,0 +1,4 @@
+# AI 직원 구역의 시험. 옛 코드로 한 번, 새 코드로 한 번 돌린다(tools/qa/area_tests.py).
+# AI 직원은 상담 AI 의 설정과 시험 문제를 쓰므로 새 코드로 돌릴 때 assistant 스위치도 함께 켠다.
+tests/domains/test_ai_staff_*.py
+tests/security/test_ai_staff_*.py

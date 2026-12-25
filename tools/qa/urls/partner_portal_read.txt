@@ -1,0 +1,182 @@
+# 협력사 화면 구역의 읽기. 주문 · 명세서 · 공지 번호가 무엇을 가리키는지는 준비물 partner_work · partner_money 의 머리 글에 있다.
+# 홈 — 달력과 오늘 할 일
+@a1 GET /partner
+@a2 GET /partner
+@b1 GET /partner
+@a1 GET /partner?cal=2026-11
+@a1 GET /partner?cal=2027-01
+@a1 GET /partner?cal=2027-06
+@a1 GET /partner?cal=2027-07
+@a1 GET /partner?cal=2026-06
+@a1 GET /partner?cal=2026-05
+@a1 GET /partner?cal=2026-13
+@a1 GET /partner?cal=%EA%B8%80%EC%9E%90
+@a1 GET /partner?cal=
+# 주문 목록 — 거르기와 차례
+@a1 GET /partner?view=orders
+@a1 GET /partner?view=orders&sort=date
+@a1 GET /partner?view=orders&sort=recent
+@a1 GET /partner?view=orders&sort=drawing
+@a1 GET /partner?view=orders&sort=%EA%B8%80%EC%9E%90
+@a1 GET /partner?q=%EC%86%90%EB%8B%98
+@a1 GET /partner?q=12
+@a1 GET /partner?q=%25_%27
+@a1 GET /partner?q=%EA%B0%80%EB%82%98%EB%8B%A4%EB%9D%BC%EB%A7%88%EB%B0%94%EC%82%AC%EC%95%84%EC%9E%90%EC%B0%A8%EA%B0%80%EB%82%98%EB%8B%A4%EB%9D%BC%EB%A7%88%EB%B0%94%EC%82%AC%EC%95%84%EC%9E%90%EC%B0%A8%EA%B0%80%EB%82%98%EB%8B%A4%EB%9D%BC%EB%A7%88%EB%B0%94%EC%82%AC%EC%95%84%EC%9E%90%EC%B0%A8%EA%B0%80%EB%82%98%EB%8B%A4%EB%9D%BC%EB%A7%88%EB%B0%94%EC%82%AC%EC%95%84%EC%9E%90%EC%B0%A8%EA%B0%80%EB%82%98%EB%8B%A4%EB%9D%BC%EB%A7%88%EB%B0%94%EC%82%AC%EC%95%84%EC%9E%90%EC%B0%A8%EA%B0%80%EB%82%98%EB%8B%A4%EB%9D%BC%EB%A7%88
+@a1 GET /partner?stage=%EC%8B%A4%EC%B8%A1%20%EC%98%88%EC%A0%95
+@a1 GET /partner?stage=%EB%8F%84%EB%A9%B4%20%EC%9E%91%EC%97%85%20%EC%A4%91
+@a1 GET /partner?stage=%EB%8F%84%EB%A9%B4%20%ED%99%95%EC%9D%B8%20%EB%8C%80%EA%B8%B0
+@a1 GET /partner?stage=%EC%83%9D%EC%82%B0%20%EC%A4%91
+@a1 GET /partner?stage=%EC%8B%9C%EA%B3%B5%20%EC%98%88%EC%A0%95
+@a1 GET /partner?stage=%EC%99%84%EB%A3%8C
+@a1 GET /partner?stage=AS%20%EC%A7%84%ED%96%89%20%EC%A4%91
+@a1 GET /partner?stage=%EC%97%86%EB%8A%94%EB%8B%A8%EA%B3%84
+@a1 GET /partner?turn=1
+@a1 GET /partner?turn=1&sort=date
+@a1 GET /partner?mine=1
+@a1 GET /partner?aftercare=1
+@a1 GET /partner?manager=5
+@a1 GET /partner?manager=6
+@a1 GET /partner?manager=7
+@a1 GET /partner?manager=%EA%B8%80%EC%9E%90
+@a2 GET /partner?mine=1
+@b1 GET /partner?view=orders
+@b1 GET /partner?view=orders&sort=recent
+@b1 GET /partner?turn=1
+# 주문 한 장 — 단계마다 하나씩
+@a1 GET /partner/orders/1
+@a1 GET /partner/orders/2
+@a1 GET /partner/orders/3
+@a1 GET /partner/orders/4
+@a1 GET /partner/orders/5
+@a1 GET /partner/orders/6
+@a1 GET /partner/orders/7
+@a1 GET /partner/orders/8
+@a1 GET /partner/orders/9
+@a1 GET /partner/orders/10
+@a1 GET /partner/orders/11
+@a1 GET /partner/orders/12
+@a1 GET /partner/orders/13
+@a1 GET /partner/orders/17
+@a1 GET /partner/orders/18
+@a2 GET /partner/orders/19
+@a1 GET /partner/orders/19
+@a1 GET /partner/orders/20
+@b1 GET /partner/orders/22
+@b1 GET /partner/orders/23
+@a1 GET /partner/orders/22 => 404
+@a1 GET /partner/orders/99999 => 404
+@b1 GET /partner/orders/3 => 404
+@a1 GET /partner/orders/new
+@b1 GET /partner/orders/new
+# 출고
+@a1 GET /partner/shipments
+@a1 GET /partner/shipments?date=2026-12-24
+@a1 GET /partner/shipments?date=2027-01-01
+@a1 GET /partner/shipments?date=2026-12-01
+@a1 GET /partner/shipments?date=2026-13-40
+@a1 GET /partner/shipments?date=%EA%B8%80%EC%9E%90
+@b1 GET /partner/shipments
+# 공지
+@a1 GET /partner/notices
+@a1 GET /partner/notices?filter=unread
+@a2 GET /partner/notices?filter=unread
+@b1 GET /partner/notices
+@b1 GET /partner/notices?filter=%EA%B8%80%EC%9E%90
+# 시공 달력
+@a1 GET /api/partner/construction-calendar?month=2026-12
+@a1 GET /api/partner/construction-calendar?month=2027-01
+@a1 GET /api/partner/construction-calendar
+@a1 GET /api/partner/construction-calendar?month=2026-13
+@a1 GET /api/partner/construction-calendar?month=%EA%B8%80%EC%9E%90
+@b1 GET /api/partner/construction-calendar?month=2026-12
+# 거래명세서
+@a1 GET /partner/statements
+@a1 GET /partner/statements?month=2026-11
+@a1 GET /partner/statements?month=2026-10
+@a1 GET /partner/statements?month=2026-13
+@a1 GET /partner/statements?month=%EA%B8%80%EC%9E%90
+@b1 GET /partner/statements
+@a1 GET /partner/statements/export.csv
+@a1 GET /partner/statements/export.csv?month=2026-12
+@a1 GET /partner/statements/export.csv?month=2026-11
+@a1 GET /partner/statements/export.csv?month=2026-13
+@b1 GET /partner/statements/export.csv
+@a1 GET /partner/statements/2
+@a1 GET /partner/statements/3
+@a1 GET /partner/statements/4
+@a1 GET /partner/statements/5
+@b1 GET /partner/statements/10
+@a1 GET /partner/statements/1 => 404
+@a1 GET /partner/statements/7
+@a1 GET /partner/statements/9
+@a1 GET /partner/statements/10 => 404
+@b1 GET /partner/statements/2 => 404
+@a1 GET /partner/statements/99999 => 404
+@a1 GET /partner/statements/2/print
+@a1 GET /partner/statements/4/print
+@b1 GET /partner/statements/10/print
+@a1 GET /partner/statements/1/print => 404
+@a1 GET /partner/statements/10/print => 404
+# 발주방 · AS 창에 채울 값
+@a1 GET /api/partner/orders/3/channel-push
+@a1 GET /api/partner/orders/5/channel-push
+@a1 GET /api/partner/orders/7/channel-push
+@a1 GET /api/partner/orders/9/channel-push
+@a1 GET /api/partner/orders/11/channel-push
+@a1 GET /api/partner/orders/22/channel-push => 404
+@a1 GET /api/partner/orders/99999/channel-push => 404
+@a1 GET /api/partner/orders/11/as
+@a1 GET /api/partner/orders/12/as
+@a1 GET /api/partner/orders/13/as
+@a1 GET /api/partner/orders/5/as
+@a1 GET /api/partner/orders/24/as => 404
+@a1 GET /api/partner/orders/99999/as => 404
+# 남의 협력사 파일
+@a1 GET /api/files/view/orders/7/drawing/final_1.png
+@b1 GET /api/files/view/orders/7/drawing/final_1.png => 403
+@b1 GET /api/files/view/orders/23/drawing/final_1.png
+@a1 GET /api/files/view/orders/23/drawing/final_1.png => 403
+@a1 GET /api/files/thumb/orders/23/drawing/final_1.png => 403
+@a1 GET /api/files/download/orders/23/drawing/final_1.png => 403
+# 주문 로고는 직원용이다
+@admin GET /api/partner/orders/5/logo
+@sales GET /api/partner/orders/5/logo
+@admin GET /api/partner/orders/22/logo => 404
+@admin GET /api/partner/orders/99999/logo => 404
+@a1 GET /api/partner/orders/5/logo => 403
+# 직원은 협력사 화면을 쓰지 못하고, 협력사 계정은 직원 화면을 쓰지 못한다
+@admin GET /partner => 403
+@sales GET /partner/orders/3 => 403
+@sales GET /partner/statements => 403
+@sales GET /api/partner/orders/3/channel-push => 403
+@sales GET /api/partner/orders/12/as => 403
+@a1 GET /erp/dashboard => 302
+@a1 GET /admin/partners => 302
+@a1 GET /edit/3 => 302
+@a1 GET /api/orders/3 => 403
+@a1 GET /api/orders/3/partner-options => 403
+@a1 GET /api/partner-payments?org_id=1 => 403
+@a1 GET /api/admin/partners/1/price-lists => 403
+# 관리자가 협력사 계정으로 대신 들어가 본다
+@standin POST /switch-user/5 form {} => 302
+@standin GET /partner
+@standin GET /partner/orders/3
+@standin GET /partner/statements
+@standin GET /partner/orders/22 => 404
+@standin GET /admin/partners => 302
+@standin POST /switch-back form {} => 302
+@standin GET /partner => 403
+# 로그인하지 않은 사람 — 계정을 끄면 다음 부름에서 로그인이 풀린다
+@admin POST /admin/partners/users/10/toggle form {} => 302
+@guest GET /partner => 302
+@guest GET /partner => 302
+@guest GET /partner/orders/3 => 302
+@guest GET /partner/statements/2 => 302
+@guest GET /partner/statements/export.csv => 302
+@guest GET /partner/notices => 302
+@guest GET /partner/shipments => 302
+@guest GET /api/partner/construction-calendar => 401
+@guest GET /api/partner/orders/12/as => 401
+@guest GET /api/partner/orders/3/channel-push => 401
+@guest GET /api/partner/orders/5/logo => 401
+@guest GET /api/files/view/orders/7/drawing/final_1.png => 302

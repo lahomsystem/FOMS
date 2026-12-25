@@ -17,13 +17,10 @@ from foms.persistence.brain.vectors import vector_metadata
 from foms.services.brain.chat_settings import EMBED_FIELD, read_chat_settings
 from foms.services.brain.embed_sources import run_embed
 from foms.services.brain.embeddings import embedder_source
-from foms.services.cs_agent import settings as st
-from foms.services.cs_agent.brain_cases import QUOTE
-from foms.services.cs_agent.onto_block import MAX_CHARS, ONTO_BLOCK_HEAD, onto_block
-from foms.services.cs_agent.onto_find import MAX_ITEMS, find_items, matches
-from foms.services.cs_agent import onto_meaning
-from foms.services.cs_agent.onto_meaning import find_by_meaning, meaning_query
-from foms.services.cs_agent.onto_settings import ONTO_GRAPH_FIELD, ONTO_MEANING_FIELD
+from tests.support.assistant_paths import (
+    find_by_meaning, find_items, matches, MAX_CHARS, MAX_ITEMS, meaning_query, ONTO_BLOCK_HEAD,
+    onto_block_onto_block as onto_block, ONTO_GRAPH_FIELD, onto_meaning, ONTO_MEANING_FIELD, QUOTE, settings as st,
+)
 from models import SystemSetting
 from tests.domains.test_cs_drafting import FakeBrain, channel, customer, result, run  # noqa: F401
 from tests.support.brain_chat_support import NOW_KST, axis, chat_on, fake_embedder

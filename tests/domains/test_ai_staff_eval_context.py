@@ -15,14 +15,11 @@ from types import SimpleNamespace
 import pytest
 
 from db import db_session
-from foms.services.ai_staff import evals, evals_context
-from foms.services.ai_staff.evals_repeat import Tally
-from foms.services.cs_agent import brain_prompt as prompt
-from foms.services.cs_agent import drafting_read
-from foms.services.cs_agent import settings as st
-from foms.services.cs_agent.channel_read import ChannelRateLimited, ChannelReadError
-from foms.services.cs_agent.full_conversation import Talk, TALK_MESSAGES_FIELD
-from foms.services.cs_agent.handoff_learn_settings import EVAL_LIVE_CONTEXT_FIELD
+from tests.support.ai_staff_paths import evals, evals_context, Tally
+from tests.support.assistant_paths import (
+    brain_prompt as prompt, ChannelRateLimited, ChannelReadError, drafting_read, EVAL_LIVE_CONTEXT_FIELD,
+    settings as st, Talk, TALK_MESSAGES_FIELD,
+)
 from models import SystemSetting
 from tests.domains.test_ai_staff_evals import (  # noqa: F401 — world 는 시험 틀(fixture)
     FakeClient, _results, _run, _settings, _turn, world,
@@ -155,7 +152,7 @@ def _draft_text(client):
 
 
 def evals_context_judges():
-    from foms.services.ai_staff import evals_handoff, evals_meaning
+    from tests.support.ai_staff_paths import evals_handoff, evals_meaning
     return (evals_meaning.SYSTEM, evals_handoff.SYSTEM)
 
 

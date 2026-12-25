@@ -1,0 +1,58 @@
+/* 제품 항목 카드(item_card.html) — 주문 화면 · 새 주문 모두 왼쪽 목록 · 오른쪽 상세(우리 ERP 처럼 768px 이상 — 좁은 PC 창 · 태블릿 포함).
+   휴대폰(768px 미만)만 목록 없이 카드를 차례로. */
+.pp-items-md .pp-item + .pp-item { margin-top: 16px; padding-top: 16px; border-top: 1px dashed var(--pp-border); }
+/* 휴대폰은 왼쪽 목록('+ 항목')이 숨으므로 카드 아래 '제품 항목 더하기'를 쓴다. 목록이 보이면 숨긴다. */
+@media (min-width: 768px) { .pp-items-md .pp-items-md__add { display: none; } }
+.pp-thumb { display: inline-block; font-size: 13px; color: var(--pp-primary); overflow-wrap: anywhere; }
+.pp-thumb img { display: block; width: 72px; height: 72px; object-fit: cover; border-radius: 6px; }
+@media (max-width: 767.98px) {
+  .pp-items-md .erp-order-body { display: block; }
+  .pp-items-md .item-rail, .pp-items-md .item-detail__foot { display: none; }
+}
+
+/* 보기만 하는 칸 — 우리 입력 칸 모양 + 자물쇠. */
+.pp-ro { position: relative; }
+.pp-ro .form-control { padding-right: 28px; background-color: var(--pp-bg); }
+.pp-ro__lock { position: absolute; top: 50%; right: 10px; transform: translateY(-50%); font-size: 12px; color: var(--pp-muted); }
+.pp-note b { margin-right: 4px; font-weight: 600; }
+
+/* 진행 단계 — 쉬운 단계 6칸, 지금 칸만 노랗게. */
+.pp-steps { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.pp-steps__step { padding: 4px 10px; border: 1px solid var(--pp-border); border-radius: 999px; background: var(--pp-bg); color: var(--pp-muted); font-size: 13px; }
+.pp-steps__step--done { border-color: transparent; background: var(--pp-stage-bg); color: var(--pp-stage-text); }
+.pp-steps__step--now { border-color: transparent; background: #ffc107; color: #1f1a00; font-weight: 700; }
+
+.pp-tabs .nav-link:disabled { opacity: 0.6; }
+.pp-gal { padding: 8px 0; border-top: 1px solid var(--pp-border); }
+.pp-gal__head { margin-bottom: 4px; font-size: 14px; font-weight: 600; }
+/* 실측 · 도면 썸네일(order_files.html) — 제품 실측 사진 칸과 같은 72px 칸. */
+.pp-gal__grid { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.pp-gal__cell { width: 72px; margin: 0; }
+.pp-gal__cap { margin-top: 2px; font-size: 12px; line-height: 1.3; color: var(--pp-muted); overflow-wrap: anywhere; }
+.pp-thumb__file { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: 72px; height: 72px; padding: 4px; border: 1px solid var(--pp-border); border-radius: 6px; background: var(--pp-bg); color: var(--pp-muted); }
+.pp-thumb__name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 100%; font-size: 12px; line-height: 1.2; text-align: center; }
+/* 그림 칸 · 파일 칸 아래 번호가 같은 줄에 오게(inline-block 이면 글자 줄 여백이 그림 칸에만 붙는다). */
+.pp-gal__cell .pp-thumb { display: block; }
+.pp-gal .badge { font-size: 12px; }
+
+/* 아래 고정 줄 — 우리 화면 저장 자리의 단계 버튼. */
+.pp-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 10px 16px;
+  border: 1px solid var(--pp-border);
+  border-radius: 10px;
+  background: var(--pp-surface);
+  box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.06);
+}
+.pp-actions__buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+/* 빈 상태 줄이 사이 띄움을 먹어 단추가 안쪽으로 밀렸다. */
+.pp-actions .pp-status:empty { display: none; }
+/* 주문 명세서 탭 — 뒤 상태 글("새 명세서")이 낱말 가운데서 꺾이지 않게. */
+[data-pp-tab-panel="statements"] li .small { white-space: nowrap; }

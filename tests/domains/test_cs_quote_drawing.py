@@ -15,9 +15,10 @@ from types import SimpleNamespace
 import pytest
 
 from db import db_session
-from foms.services.cs_agent import brain_prompt as bp, quote_brain as qb, quote_calc as qc, quote_record as qrec
-from foms.services.cs_agent import quote_step as qs
-from foms.services.cs_agent.drafting_read import FILE_NOTE, MEMO_NOTE_HEAD, MEMO_QUOTE_HEAD, memo_snippets, memo_text
+from tests.support.assistant_paths import (
+    brain_prompt as bp, FILE_NOTE, MEMO_NOTE_HEAD, MEMO_QUOTE_HEAD, memo_snippets, memo_text, quote_brain as qb,
+    quote_calc as qc, quote_record as qrec, quote_step as qs,
+)
 from tests.domains.test_cs_drafting import (  # noqa: F401 — channel 은 fixture
     CUSTOMER, FakeBrain, FakePoster, channel, customer, result, run, turn,
 )

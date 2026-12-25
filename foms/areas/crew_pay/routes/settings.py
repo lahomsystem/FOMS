@@ -1,0 +1,184 @@
+"""시공비 설정과 거리 다시 재기의 주소."""
+
+from __future__ import annotations
+
+import logging
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+
+from foms.areas.crew_pay.routes.access import SAVE_FAILED, accounting_user, fail, ok, request_body
+from foms.areas.crew_pay.service import live_cache
+from foms.areas.crew_pay.service.distance import measure_now, origin_from_settings
+from foms.areas.crew_pay.service.distance_refresh import mark_for_refresh
+from foms.areas.crew_pay.service.freight import freight_for_km
+from foms.areas.crew_pay.service.settings import InstallerPaySettingsError, MSG_STALE, load_settings, save_settings
+from foms.areas.crew_pay.service.settings_phone import worker_account_choices
+from foms.core.address import FOMSAddressConverter
+from foms.core.db import get_db
+from models import Order, SecurityLog
+
+logger = logging.getLogger(__name__)
+KM_MAX = 10_000
+REFRESH_MAX = 200
+_ORIGIN_NOT_FOUND = "기준 주소의 위치를 찾지 못했습니다. 주소를 도로명이나 지번까지 정확히 적어 주세요."
+_ORIGIN_LOOKUP_FAILED = "기준 주소의 위치를 지금 찾을 수 없습니다. 잠시 뒤 다시 저장해 주세요."
+
+
+def _route_converter():
+    """길 찾기 변환기. 시험에서 바꿔 끼울 수 있게 따로 둔다."""
+    return FOMSAddressConverter()
+
+
+def _geocode(address: str):
+    """주소 → ``(lat, lng)``. 못 찾으면 ``(None, None)``. 시험에서 바꿔 끼울 수 있게 따로 둔다."""
+    lat, lng, _status, _kind = FOMSAddressConverter().convert_address_with_reason(address)
+    return lat, lng
+
+
+def _fill_origin_coords(settings) -> str | None:
+    """기준 주소가 있는데 좌표가 비었으면 찾아 채운다(제자리 수정). 못 하면 화면에 보일 까닭, 되면 None."""
+    origin = settings.get("origin") if isinstance(settings, dict) else None
+    if not isinstance(origin, dict):
+        return None
+    address = str(origin.get("address") or "").strip()
+    if not address or (origin.get("lat") not in (None, "") and origin.get("lng") not in (None, "")):
+        return None
+    try:
+        lat, lng = _geocode(address)
+    except Exception:  # 열쇠 없음 · 끊김 — 주소 탓이 아니다
+        logger.exception("[INSTALLER_PAY] 기준 주소 좌표 찾기 실패")
+        return _ORIGIN_LOOKUP_FAILED
+    if lat is None or lng is None:
+        return _ORIGIN_NOT_FOUND
+    origin["lat"], origin["lng"] = float(lat), float(lng)
+    return None
+
+
+def api_get_settings():
+    """설정 읽기(줄이 없으면 version 0 과 처음 값)."""
+    _actor, denied = accounting_user()
+    if denied:
+        return denied
+    db = get_db()
+    version, settings = load_settings(db)
+    accounts = worker_account_choices(db)   # 기사님 줄 '로그인 계정' 칸 — 시공팀 계정만
+    db.rollback()
+    return ok({"version": version, "settings": settings, "accounts": accounts})
+
+
+def api_save_settings():
+    """설정 전체 저장. 화면이 본 version 이 지금과 다르면 409."""
+    actor, denied = accounting_user()
+    if denied:
+        return denied
+    body = request_body()
+    base_version = body.get("base_version", body.get("version"))
+    origin_error = _fill_origin_coords(body.get("settings"))
+    if origin_error:
+        return fail(400, origin_error)
+    db = get_db()
+    try:
+        version, cleaned = save_settings(db, body.get("settings"), base_version=base_version,
+                                         actor_user_id=int(actor.id))
+        db.add(SecurityLog(
+            user_id=int(actor.id), action="INSTALLER_PAY_SETTINGS_SAVED", target_type="installer_pay_settings",
+            target_id=version, message=f"설치 시공비 설정 저장: version {version}",
+            detail={"version": version, "price_versions": len(cleaned["price_versions"]),
+                    "workers": len(cleaned["workers"]), "phone_level": cleaned.get("phone_level"),
+                    "office_phone": cleaned.get("office_phone"),
+                    "pay_day": cleaned.get("pay_day")},
+        ))
+        db.commit()
+    except InstallerPaySettingsError as exc:
+        db.rollback()
+        return fail(exc.status, str(exc))
+    except IntegrityError:  # 줄이 없던 때 첫 저장이 동시에 두 번 — 나중 것은 낡은 화면이다
+        db.rollback()
+        return fail(409, MSG_STALE)
+    except SQLAlchemyError:
+        db.rollback()
+        logger.exception("[INSTALLER_PAY] 설정 저장 실패")
+        return fail(500, SAVE_FAILED)
+    return ok({"version": version, "settings": cleaned})
+
+
+def api_freight_preview():
+    """[바로 계산해 보기] — km(사사오입해 정수로) 와 운임 규칙으로 운임을 셈한다. 쓰는 것은 없다."""
+    _actor, denied = accounting_user()
+    if denied:
+        return denied
+    body = request_body()
+    try:
+        km = int(Decimal(str(body.get("km"))).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+    except (InvalidOperation, ValueError, TypeError):
+        return fail(400, "거리(km)를 숫자로 넣어 주세요.")
+    if not 0 <= km <= KM_MAX:
+        return fail(400, f"거리는 0 ~ {KM_MAX:,}km 사이로 넣어 주세요.")
+    rule = body.get("rule")
+    if rule is not None and not isinstance(rule, dict):
+        return fail(400, "운임 규칙 모양이 맞지 않아요.")
+    try:
+        freight = freight_for_km(km, rule)
+    except (ValueError, TypeError) as exc:
+        return fail(400, str(exc) if isinstance(exc, ValueError) else "운임 규칙 값은 숫자로 넣어 주세요.")
+    return ok({"km": km, "freight": freight})
+
+
+def _order_ids(raw) -> list[int] | None:
+    if not isinstance(raw, list) or not raw or len(raw) > REFRESH_MAX:
+        return None
+    out: list[int] = []
+    for value in raw:
+        if isinstance(value, bool) or not str(value).strip().isdigit():
+            return None
+        out.append(int(value))
+    return sorted(set(out))
+
+
+def api_refresh_distances():
+    """고른 주문의 주소를 다시 재도록 표시하고 그 자리에서 바로 잰다. 바로 못 잰 것은 다음 밤에 잰다."""
+    actor, denied = accounting_user()
+    if denied:
+        return denied
+    ids = _order_ids(request_body().get("order_ids"))
+    if ids is None:
+        return fail(400, f"다시 잴 주문을 1 ~ {REFRESH_MAX}건 골라 주세요.")
+    db = get_db()
+    try:
+        _version, settings = load_settings(db)
+        origin = origin_from_settings(settings)
+        if origin is None:
+            db.rollback()
+            return fail(400, "본사 주소의 좌표를 설정에 먼저 넣어 주세요.")
+        marked = mark_for_refresh(db, ids, origin_key=origin[0], actor_user_id=int(actor.id))
+        db.commit()
+    except SQLAlchemyError:
+        db.rollback()
+        logger.exception("[INSTALLER_PAY] 거리 다시 재기 표시 실패")
+        return fail(500, SAVE_FAILED)
+    measured = _measure_marked(db, marked.to_measure, origin)
+    live_cache.drop()   # 거리는 주문에 붙어 어느 달인지 모른다 — 전부 지운다
+    return ok({"refreshed": marked.refreshed, "not_measured_yet": marked.waiting, "skipped": marked.skipped,
+               "measured": measured})
+
+
+def _measure_marked(db, order_ids: list[int], origin) -> dict[str, list[int]]:
+    """표시해 둔 주문을 바로 잰다. 재다가 깨지면 모두 '나중에'로 답한다."""
+    if order_ids:
+        try:
+            targets = db.query(Order).filter(Order.id.in_(order_ids)).all()
+            return measure_now(db, targets, origin=origin, converter=_route_converter())
+        except Exception:  # 표시는 이미 저장됐다 — 바로 재기가 깨져도 밤 일꾼이 잰다
+            db.rollback()
+            logger.exception("[INSTALLER_PAY] 거리 바로 재기 실패 — 밤에 잼")
+    return {"ok": [], "later": list(order_ids), "route_fail": []}
+
+
+#: endpoint 이름 → 새 view.
+NEW_VIEWS = {
+    "installer_pay_api.get_settings": api_get_settings,
+    "installer_pay_api.save_settings": api_save_settings,
+    "installer_pay_api.freight_preview": api_freight_preview,
+    "installer_pay_api.refresh_distances": api_refresh_distances,
+}

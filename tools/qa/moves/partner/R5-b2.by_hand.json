@@ -1,0 +1,30 @@
+{
+  "_ok": {
+    "why": "똑같은 _ok 가 두 파일에 있어 routes/gate.py 의 ok 하나로 모았다. 답의 모양과 캐시 머리글은 같다.",
+    "test": "tests/security/test_partner_option_fill.py::test_list_view_then_fill_after_confirm_goes_to_pending"
+  },
+  "correct_options": {
+    "why": "긴 함수를 고칠 것 고르기(_plan)와 저장(_write)으로 나눴다. 맞는 것과 틀린 것을 넣어 옛 함수와 답 · 저장한 값이 같은지 견준다.",
+    "test": "tests/security/test_partner_bills_split.py::test_correct_options_matches_old"
+  },
+  "fill_options": {
+    "why": "긴 함수를 채울 품목 찾기, 한 품목 살피기, 저장으로 나눴다. 맞는 것과 틀린 것을 넣어 옛 함수와 답 · 저장한 값이 같은지 견준다.",
+    "test": "tests/security/test_partner_bills_split.py::test_fill_options_matches_old"
+  },
+  "_row": {
+    "why": "설정 표를 직접 읽던 도우미다. 이제 바탕의 설정 문(saved_setting · locked_setting)이 그 일을 한다.",
+    "test": "tests/security/test_partner_width_presets.py::test_admin_and_accounting_save_read_and_audit"
+  },
+  "_value": {
+    "why": "설정 표를 직접 읽던 도우미다. 이제 바탕의 설정 문(saved_setting · locked_setting)이 그 일을 한다.",
+    "test": "tests/security/test_partner_width_presets.py::test_other_org_not_mixed_and_statement_carries_own_presets"
+  },
+  "load_presets": {
+    "why": "설정을 바탕의 문으로 읽는다. 저장한 적이 없으면 번호가 0 인 것도 같다.",
+    "test": "tests/security/test_partner_width_presets.py::test_admin_and_accounting_save_read_and_audit"
+  },
+  "save_presets": {
+    "why": "설정을 바탕의 문으로 잠그고 쓴다. 번호가 어긋나면 같은 글로 409 를 내고, 번호가 하나 오르는 것도 같다.",
+    "test": "tests/security/test_partner_width_presets.py::test_validation_and_conflict"
+  }
+}

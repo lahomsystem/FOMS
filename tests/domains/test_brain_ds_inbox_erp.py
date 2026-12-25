@@ -18,7 +18,7 @@ import shutil
 import pytest
 
 from db import db_session
-from foms.services.ai_staff.registry import AGENTS
+from tests.support.ai_staff_paths import AGENTS
 from foms.services.erp_actions.views import AGENT_KEYS
 from foms.services.graft_flags import FLAGS
 from tests.domains.test_brain_ds_inbox_js import SCRIPTS as BASE_SCRIPTS

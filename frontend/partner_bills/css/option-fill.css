@@ -1,0 +1,11 @@
+/* 옛 주문의 옵션을 채우는 화면. */
+/* 단가표 전 주문 옵션 채우기 — 품목 칸 · 단가표 제품 고르기 단추(전역 .btn 을 피한다). */
+.foms-pof__list { max-width: 860px; }
+.foms-pof .erp-pro-header { flex-wrap: wrap; gap: 8px; }
+.foms-pof__item { padding: 10px 12px; border: 1px solid var(--erp-border, #e5e7eb); border-radius: 8px; background: #fff; }
+.foms-pof__base { display: block; width: 100%; min-height: 40px; margin: 6px 0; padding: 8px 10px; border: 1px solid var(--foms-color-neutral-300, #c1c7d0); border-radius: 6px; background: #fff; text-align: left; font-size: calc(14px * var(--foms-fs, 1)); color: var(--foms-color-neutral-800, #22262e); cursor: pointer; }
+/* 협력사 화면과 같이 쓰는 옵션 칸 — 이 화면에서만 글자 단계를 14px 로 맞춘다. */
+.foms-pof .pp-opt-item__head { font-size: calc(14px * var(--foms-fs, 1)); }
+.foms-pof .pp-opt-legacy { font-size: calc(12px * var(--foms-fs, 1)); }
+.foms-pof .pp-optmore { font-size: calc(14px * var(--foms-fs, 1)); padding: 10px 0; }
+.foms-pof__base.is-empty { color: var(--foms-color-danger-600, #dc2626); }

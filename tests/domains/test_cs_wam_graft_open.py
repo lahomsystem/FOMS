@@ -15,8 +15,7 @@ from pathlib import Path
 
 from db import db_session
 from foms.persistence.graft.models import ErpActionProposal
-from foms.services.cs_agent import send_view, wam_functions
-from foms.services.cs_agent.channel_read import naive_utc
+from tests.support.assistant_paths import naive_utc, send_view, wam_functions
 from tests.domains.test_cs_drafting import channel  # noqa: F401 — channel 은 fixture
 from tests.domains.test_cs_send import FakeSender, posted, ready  # noqa: F401 — ready 는 fixture
 from tests.domains.test_cs_wam_graft import (  # noqa: F401 — 바깥 env 끄기 · 알림 가짜 fixture 도 같이

@@ -18,7 +18,7 @@ PROFILE = AreaProfile(
     root="#main-content",
     fixture="operations",
     tests="operations.txt",
-    new_mark="dist/operations.css",  # 화면에 스크립트가 없어 새 CSS 로 알아본다
+    new_mark=None,  # 백업 상황판은 새 화면이 옛 화면과 글자까지 같다
     api=(
         ApiRun("read-now", "operations_read.txt"),
         ApiRun("read-none", "operations_read.txt", NEW_YEAR, env=NO_BACKUP),

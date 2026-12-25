@@ -18,14 +18,8 @@ from pathlib import Path
 
 import pytest
 
-from foms.services.cs_agent import masking
-from foms.services.cs_agent.masking import (
-    MASK_TOKENS,
-    MaskLeak,
-    call_with_masked,
-    leak_counts,
-    mask,
-    require_masked,
+from tests.support.assistant_paths import (
+    call_with_masked, leak_counts, mask, MASK_TOKENS, masking, MaskLeak, require_masked,
 )
 
 _MOBILE_HEAD = "0" + "1" + "0"  # 휴대폰 앞자리 — 전화 꼴 숫자를 글자 그대로 두지 않으려고 이어 만든다
@@ -475,8 +469,14 @@ def test_r6_13_mask_is_idempotent_on_random_combinations():
     assert unstable == []
 
 
+# 새 자리 시험에 있는, 누가 봐도 차례대로 지어낸 번호(글자 그대로 두지 않으려고 이어 만든다)
+_SAMPLE_NUMBERS = {"12345" + "67890", "01234" + "56789", _phone(),
+                   _digits("123", "456", "7890"), _digits("123", "456", "7890", sep=" ")}
+_NEW_CODE = ("foms/areas/assistant", "frontend/assistant", "templates/assistant")
+
+
 def test_cs_agent_sources_have_no_phone_shaped_digits():
-    """R6-19 공개 저장소 — 상담 에이전트 패키지 전체와 그 시험(test_cs_* 가운데 cs_agent 를 쓰는 것)에 전화 꼴 숫자가 없다.
+    """R6-19 공개 저장소 — 상담 에이전트 옛 · 새 코드와 그 시험에 전화 꼴 숫자가 없다.
 
     전화 · 계좌 꼴(두 · 세 자리 + 세 · 네 자리 + 네 자리, 사이 구분 글자 하나) · 열 자리 넘는 숫자. 치수 줄도 이 꼴이면
     실행 중에 잇는다. cs_agent 를 쓰지 않는 옛 test_cs_*(주문 CS 단계)는 이 묶음 밖이다.
@@ -485,7 +485,14 @@ def test_cs_agent_sources_have_no_phone_shaped_digits():
     root = Path(__file__).resolve().parents[2]
     package = sorted((root / "foms" / "services" / "cs_agent").glob("*.py"))
     suite = [p for p in sorted((root / "tests" / "domains").glob("test_cs_*.py"))
-             if "foms.services.cs_agent" in p.read_text(encoding="utf-8")]
-    assert len(package) >= 5 and Path(__file__).resolve() in suite
-    found = {p.relative_to(root).as_posix(): shaped.findall(p.read_text(encoding="utf-8")) for p in package + suite}
-    assert {path: len(hits) for path, hits in found.items() if hits} == {}
+             if any(name in p.read_text(encoding="utf-8") for name in ("foms.services.cs_agent", "foms.areas.assistant"))]
+    new_code = [p for folder in _NEW_CODE for p in sorted((root / folder).rglob("*"))
+                if p.suffix in {".py", ".ts", ".html", ".css", ".json", ".md", ".txt"}]
+    new_tests = sorted((root / "tests" / "areas" / "assistant").rglob("*.py"))
+    assert len(package) >= 5 and Path(__file__).resolve() in suite and new_code and new_tests
+    digest = re.compile(r"\b[0-9a-f]{64}\b")  # 받은 파일 지문(sha256)은 번호가 아니다
+    found = {p.relative_to(root).as_posix(): shaped.findall(digest.sub("", p.read_text(encoding="utf-8")))
+             for p in package + suite + new_code + new_tests}
+    left = {path: [h for h in hits if not (path.startswith("tests/areas/") and h in _SAMPLE_NUMBERS)]
+            for path, hits in found.items()}
+    assert {path: len(hits) for path, hits in left.items() if hits} == {}

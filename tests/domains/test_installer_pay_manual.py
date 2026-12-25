@@ -13,11 +13,8 @@ from __future__ import annotations
 import pytest
 
 from db import db_session
-from foms.services.installer_pay.adjust import amount_keys
-from foms.services.installer_pay.export import _day_rows
-from foms.services.installer_pay.month_extras import status_filter
-from foms.services.installer_pay.phone_view_lines import _day_lines
-from foms.services.installer_pay.statements import person_fingerprint
+from tests.support.crew_pay_paths import _day_lines, _day_rows, amount_keys, person_fingerprint, status_filter
+from foms.services.installer_pay import live_cache
 from models import InstallerPayEntry, SecurityLog
 from tests.domains.test_installer_pay_ticks import (  # noqa: F401
     DAY, DENIED, MONTH, ROOT, URL, _client, _order, _settings, _view, ctx, fakes)
@@ -60,6 +57,17 @@ def test_line_goes_into_every_total_exactly_as_typed(ctx):  # noqa: F811
     assert after["fingerprint"] != before["fingerprint"]   # 확인 끝을 누른 뒤 넣으면 '바뀜'이 뜬다
     amounts, _unsure, _names = amount_keys(after)
     assert sum(amounts.values()) == after["total"]
+
+
+def test_saving_and_clearing_a_line_forget_the_phone_totals(ctx):  # noqa: F811
+    """기사님 폰 화면은 셈한 달을 5분 기억한다. 줄을 넣거나 지우면 바로 잊어야 새 금액이 보인다."""
+    live_cache._CACHE[(MONTH, 1)] = (0.0, {})
+    resp = _add(ctx.client, ctx.orders[0])
+    assert resp.status_code == 201 and live_cache._CACHE == {}
+    live_cache._CACHE[(MONTH, 1)] = (0.0, {})
+    line_id = resp.get_json()["data"]["line"]["id"]
+    assert ctx.client.post(f"{URL}/manual-lines/{line_id}/void", json={}).status_code == 200
+    assert live_cache._CACHE == {}
 
 
 def test_person_and_day_without_erp_work_and_order_of_another_month(ctx):  # noqa: F811

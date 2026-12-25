@@ -16,10 +16,10 @@ from foms.services.brain import question_answer as qa
 from foms.services.brain.decide import reopen_decision
 from foms.services.brain.proposals import Proposer, propose_create
 from foms.services.brain.store import current_object
-from foms.services.cs_agent import handoff_learning as hl
-from foms.services.cs_agent import handoff_learning_owner as owner
-from foms.services.cs_agent import handoff_learning_place as place
-from foms.services.cs_agent.handoff_learn_settings import AUTO_FIELD
+from tests.support.assistant_paths import (
+    handoff_learn_settings_AUTO_FIELD as AUTO_FIELD, handoff_learning as hl, handoff_learning_owner as owner,
+    handoff_learning_place as place,
+)
 from tests.domains.test_cs_drafting import channel  # noqa: F401 — fixture
 from tests.domains.test_cs_handoff_learning import NOW, admin, changes, handed, on  # noqa: F401 — admin 은 fixture
 from tests.domains.test_cs_learn_everything import FIXED, SAID, TARGET, differs, run_clash

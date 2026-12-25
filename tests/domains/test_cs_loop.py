@@ -21,9 +21,7 @@ from sqlalchemy.exc import NoResultFound
 from werkzeug.security import generate_password_hash
 
 from db import db_session, engine
-from foms.services.cs_agent import channel_read as cr
-from foms.services.cs_agent import loop, report
-from foms.services.cs_agent.state import KST
+from tests.support.assistant_paths import channel_read as cr, KST, loop, report
 from foms.services.sidefx_worker import upsert_heartbeat
 from models import (
     ChannelWebhookJob,

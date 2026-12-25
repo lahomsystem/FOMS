@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import json
 
-from foms.services.cs_agent import quote_brain as qb, quote_calc as qc
+from tests.support.assistant_paths import quote_brain as qb, quote_calc as qc
 from tests.support.cs_quote_support import MOLD, OTHER, ask, catalog, evaluate, space
 
 ANSWER = {"quote_request": True, "brand": "LAHOM", "unknown": [], "size_in_attachment": False,

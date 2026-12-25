@@ -14,10 +14,13 @@ from __future__ import annotations
 
 from sqlalchemy.orm import Session
 
-from foms.services.partners.manager import change_partner_order_manager, set_partner_user_phone
-from foms.services.partners.orders import create_partner_order
-from models import OrderAssignment, PartnerOrg, User
+from models import OrderAssignment, PartnerOrg, SecurityLog, User
 from tests.postgres._helpers import time_suffix as _suffix
+from tests.support.partner_portal_paths import (
+    change_partner_order_manager,
+    create_partner_order,
+    set_partner_user_phone,
+)
 
 
 def _partner(session: Session, org: PartnerOrg, name: str, phone: str) -> User:
@@ -56,6 +59,8 @@ def test_partner_manager_change_replaces_sales_owner(pg_session: Session) -> Non
     assert order.manager_name == f"가나 둘째 ({org.name})"
     quest = next(q for q in sd["quests"] if q.get("stage") == "DRAWING")  # 저장하면 바로 도면 단계(2026-10-28)
     assert quest["owner_person"] == str(second.id)
+    log = pg_session.query(SecurityLog).filter_by(target_id=order.id, action="PARTNER_ORDER_MANAGER_CHANGED").one()
+    assert log.user_id == first.id and log.target_type == "order"
 
     assert set_partner_user_phone(pg_session, first, "010-5555-6666", actor_user_id=first.id) == 0
     assert set_partner_user_phone(pg_session, second, "010-7777-8888", actor_user_id=second.id) == 1

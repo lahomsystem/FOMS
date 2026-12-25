@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from db import db_session
 from foms.services.brain.ai_gates import sources
-from foms.services.cs_agent import handoff_learning_held as held
+from tests.support.assistant_paths import handoff_learning_held as held
 from tests.domains.test_cs_drafting import channel  # noqa: F401 — fixture
 from tests.support.cs_agent_fakes import keys  # noqa: F401 — fixture
 from tests.domains.test_cs_handoff_learning import NOW, admin  # noqa: F401 — fixture

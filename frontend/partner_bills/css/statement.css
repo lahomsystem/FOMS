@@ -1,0 +1,62 @@
+/* 명세서 한 장: 도면 칸 · 품목 표 · 합계 · 아래 단추 줄. */
+.foms-pse__meta { color: var(--erp-text-muted, #6b7280); }
+/* 낱말 가운데 · 맨 끝 한 낱말에서 줄이 꺾이던 것. */
+.foms-pse__totals, .foms-pse__meta, .foms-pse .erp-pro-header__title { word-break: keep-all; text-wrap: balance; }
+.foms-pse .erp-pro-header__title { text-wrap: pretty; }  /* 제목은 고르게 나누면 문서번호(HD-…) 가운데가 끊긴다 — 끝 한 낱말만 막는다 */
+/* 도면 50 : 표 50 — 왼쪽 큰 도면 + 고르기 줄은 화면 위에 붙어 따라온다. */
+.foms-pse__grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+/* 도면이 없으면(JS 가 dbig 안에 p 하나만 넣는다) 한 줄 상자가 왼쪽 절반을 차지하지 않게 위아래로 놓는다. */
+.foms-pse__grid:has([data-pse-dbig] > p) { grid-template-columns: minmax(0, 1fr); }
+.foms-pse__grid:has([data-pse-dbig] > p) .foms-pse__drawings { position: static; max-height: none; }
+.foms-pse__drawings { position: sticky; top: 12px; display: flex; flex-direction: column; gap: 8px; max-height: calc(calc(100vh / var(--foms-ui-zoom, 1)) - 24px); overflow-y: auto; padding: 10px; border: 1px solid var(--erp-border, #e5e7eb); border-radius: 8px; }
+.foms-pse__dhead { display: flex; align-items: baseline; gap: 8px; }
+.foms-pse__dbig { display: grid; gap: 4px; color: inherit; text-decoration: none; word-break: break-all; }
+.foms-pse__dbig img { display: block; width: 100%; max-height: calc(calc(100vh / var(--foms-ui-zoom, 1)) - 300px); object-fit: contain; border: 1px solid var(--erp-border, #e5e7eb); border-radius: 6px; background: #fff; }
+.foms-pse__dthumbs { display: flex; align-items: flex-start; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+.foms-pse__dthumbs:empty { display: none; }
+.foms-pse__dthumb { flex: 0 0 auto; display: grid; align-content: start; justify-items: center; gap: 2px; width: 104px; padding: 3px; border: 2px solid transparent; border-radius: 6px; background: var(--erp-surface, #fff); color: #374151; font: inherit; font-size: calc(12px * var(--foms-fs, 1)); line-height: 1.3; word-break: keep-all; cursor: pointer; }
+.foms-pse__dthumb img { width: 100%; height: 62px; object-fit: contain; border: 1px solid var(--erp-border, #e5e7eb); border-radius: 4px; background: #fff; }
+.foms-pse__dthumb b { display: grid; place-items: center; width: 100%; height: 62px; font-size: calc(15px * var(--foms-fs, 1)); }
+.foms-pse__dthumb.is-on { border-color: #1f4fd1; color: #1f4fd1; font-weight: 700; }
+.foms-pse__scope { margin: 0 0 8px; padding: 6px 10px; border-radius: 6px; background: #eff6ff; color: #1e40af; }
+.foms-pse__group { margin-bottom: 14px; }
+.foms-pse__group-title { margin: 0 0 6px; font-size: calc(14px * var(--foms-fs, 1)); font-weight: 700; }
+.foms-pse__custom td { background: #fffbeb; }
+/* 확정 옵션 고치기 칸 — 묶음 표 자리에 열린다. 줄 모양은 foms-item-options.css 의 pp-optline. */
+.foms-pse__optfix { display: grid; gap: 8px; margin-top: 6px; padding: 10px; border: 1px solid #fcd34d; border-radius: 6px; background: #fffbeb; }
+.foms-pse__optfix-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.foms-pse__input { padding: 4px 6px; border: 1px solid var(--erp-border, #d1d5db); border-radius: 5px; background: var(--erp-surface, #fff); color: inherit; font-size: calc(13px * var(--foms-fs, 1)); }
+.foms-pse__amount { display: inline-block; width: 110px; text-align: right; }
+.foms-pse__reason { display: block; width: 100%; min-width: 160px; margin-top: 4px; }
+.foms-pse__date-label { margin-left: auto; }
+.foms-pse__date { width: 150px; }
+.foms-pse__orig { color: #b45309; font-size: calc(12px * var(--foms-fs, 1)); }
+.foms-pse__needs { margin-bottom: 10px; padding: 8px 10px; border: 1px solid #fcd34d; border-radius: 6px; background: #fffbeb; color: #92400e; font-size: calc(13px * var(--foms-fs, 1)); }
+.foms-pse__totals { margin: 8px 0; font-size: calc(15px * var(--foms-fs, 1)); }
+.foms-pse__actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding-top: 8px; border-top: 1px solid var(--erp-border, #e5e7eb); }
+/* 묶음마다 칸 위치가 달라지던 것 — 넓은 화면은 칸 폭을 고정한다(6번째 칸은 남는 폭). 좁으면 단가 칸만 줄바꿈을 허용. */
+@media (min-width: 1200px) {
+  .foms-pse .foms-ps__table { table-layout: fixed; }
+  .foms-pse .foms-ps__table th:nth-child(1) { width: 21%; }
+  .foms-pse .foms-ps__table th:nth-child(2) { width: 15%; }
+  .foms-pse .foms-ps__table th:nth-child(3) { width: 9%; }
+  .foms-pse .foms-ps__table th:nth-child(4) { width: 22%; }
+  .foms-pse .foms-ps__table th:nth-child(5) { width: 12%; }
+  .foms-pse .foms-ps__table td:nth-child(4) { white-space: normal; }
+  .foms-pse .foms-ps__table .foms-pse__amount { max-width: 100%; }
+  .foms-pse .foms-ps__table .foms-pse__reason { min-width: 0; }
+}
+@media (min-width: 601px) {
+  .foms-pse .foms-ps__table thead th:nth-child(n+3):nth-child(-n+5) { text-align: right; }
+}
+@media (max-width: 860px) {
+  .foms-pse__grid { grid-template-columns: minmax(0, 1fr); }
+  .foms-pse__drawings { position: static; max-height: none; }
+  .foms-pse__dbig img { max-height: 70vh; }
+  .foms-ps__table { font-size: calc(12px * var(--foms-fs, 1)); }
+}
+.foms-pse__questions { margin: 10px 0; padding: 10px; border: 1px solid #bfdbfe; border-radius: 8px; background: #eff6ff; }
+.foms-pse__question { display: grid; gap: 4px; padding: 8px 0; border-top: 1px solid #dbeafe; }
+.foms-pse__question:first-of-type { border-top: 0; }
+/* 도면 고르기 칸의 이름은 두 줄까지(긴 제품 이름이 칸을 길게 늘이던 것). 전체 이름은 칸의 title. */
+.foms-pse__dthumb span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }

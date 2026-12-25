@@ -16,8 +16,7 @@ import pytest
 from sqlalchemy.exc import SQLAlchemyError
 
 from db import db_session
-from foms.services.cs_agent import metrics, report, send, staff_alert
-from foms.services.cs_agent.state import ChatState  # noqa: F401
+from tests.support.assistant_paths import ChatState, metrics, report, send, staff_alert  # noqa: F401
 from foms.services.notifications import cs_draft_link, push_sender
 from models import Notification, NotificationUserState
 from tests.domains.test_cs_drafting import FakePoster, channel, customer, run  # noqa: F401

@@ -12,12 +12,12 @@ from __future__ import annotations
 
 from fractions import Fraction
 
-from foms.services.installer_pay.item_picks import WorkerPick
-from foms.services.installer_pay.lines import (
+from tests.support.crew_pay_paths import WorkerPick
+from tests.support.crew_pay_paths import (
+    AsConfirm,
     REASON_AS_CHECK,
     REASON_NO_WORKER,
     REASON_WORKERS_CHANGED,
-    AsConfirm,
     build_lines,
 )
 from tests.domains._installer_pay_support import AS_DAY, CONFIG, D, M, ROSTER, _as_order, it, od

@@ -19,10 +19,7 @@ import pytest
 
 from db import db_session
 from foms.services import datetime_kst
-from foms.services.installer_pay import closing as closing_mod
-from foms.services.installer_pay import month_view as mv
-from foms.services.installer_pay.days import tax_breakdown
-from foms.services.installer_pay.statements import person_fingerprint
+from tests.support.crew_pay_paths import closing as closing_mod, month_view as mv, person_fingerprint, tax_breakdown
 from models import InstallerPayStatement, Order, SecurityLog
 from tests.domains.test_auth_finance import _login, _make_user
 

@@ -22,7 +22,7 @@ from sqlalchemy.orm.attributes import flag_modified
 from db import db_session
 from foms.persistence.graft.models import AiAgentRun, ErpActionProposal
 from foms.services import kakao_alimtalk
-from foms.services.ai_staff import registry, sweeps
+from tests.support.ai_staff_paths import registry, sweeps
 from foms.services.datetime_kst import get_today_kst, now_utc_naive
 from foms.services.erp_actions import preview
 from foms.services.erp_actions.lifecycle import propose

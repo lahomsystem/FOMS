@@ -21,11 +21,11 @@ import pytest
 from sqlalchemy import func, select
 
 from db import db_session
-from foms.services.cs_agent import brain, drafting, loop, memo, turns
-from foms.services.cs_agent import state_store as ss
-from foms.services.cs_agent.drafting_read import MEMO_DRAFT_HEAD, MEMO_HEAD, MEMO_NOTE_HEAD, memo_text, read_medium
-from foms.services.cs_agent.knowledge import knowledge_key
-from foms.services.cs_agent.masking import MaskLeak
+from tests.support.assistant_paths import (
+    brain, drafting, knowledge_key, loop, MaskLeak, memo, MEMO_DRAFT_HEAD, MEMO_HEAD, MEMO_NOTE_HEAD, memo_text,
+    read_medium, state_store as ss, turns,
+)
+from tests.support.assistant_paths import brain_spend
 from models import CsAgentTurn, SystemSetting
 from tests.support.cs_agent_fakes import (  # noqa: F401 — keys 는 fixture
     HAUD_CHANNEL, LAHOM_CHANNEL, FakeAnthropic, FakeChannel, FakeClock, api_message, at, derived, keys, make_reader,
@@ -61,7 +61,7 @@ def channel(app, keys, monkeypatch):
         monkeypatch.delenv(key, raising=False)
     monkeypatch.setenv(memo.TEST_CHAT_IDS_ENV, "uc-1,uc-2,uc-3,uc-4,uc-5")
     monkeypatch.setenv(brain.KEY_ENV, "synthetic-placeholder")  # 선점 전 준비 확인(R7-4)만 지난다 — 진짜 호출은 없다
-    monkeypatch.setenv(brain.DAILY_CAP_ENV, "5")
+    monkeypatch.setenv(brain_spend.DAILY_CAP_ENV, "5")
     monkeypatch.setattr(brain, "_default_client", lambda: pytest.fail("진짜 SDK 클라이언트를 만들려 했다"))
     return FakeChannel()
 
@@ -438,7 +438,7 @@ def test_read_medium_trusts_only_known_kinds(channel):
 
 
 def test_no_customer_text_in_logs_summary_or_tables_through_the_real_brain(channel, monkeypatch, caplog):
-    monkeypatch.setenv(brain.DAILY_CAP_ENV, "5")
+    monkeypatch.setenv(brain_spend.DAILY_CAP_ENV, "5")
     caplog.set_level(logging.DEBUG, logger="foms.services.cs_agent")
     customer(channel, "uc-1")
     customer(channel, "uc-2", text=f"{CUSTOMER} 예산은 9,876원이에요")

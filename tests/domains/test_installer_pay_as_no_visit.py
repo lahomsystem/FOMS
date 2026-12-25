@@ -4,9 +4,7 @@
 """
 from __future__ import annotations
 
-from foms.services.installer_pay.as_cases import as_cases_from_structured, case_for, no_visit_day
-from foms.services.installer_pay.lines import AsConfirm
-from foms.services.installer_pay.line_types import AsCase
+from tests.support.crew_pay_paths import AsCase, AsConfirm, as_cases_from_structured, case_for, no_visit_day
 from tests.domains._installer_pay_support import AS_DAY, M, _as_order, calc, od
 
 OTHER_DAY = "2026-12-12"
