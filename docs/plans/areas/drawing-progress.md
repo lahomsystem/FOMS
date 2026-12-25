@@ -13,7 +13,7 @@
 
 1. h1 을 받으면 상세 화면 서버(d1)를 맡긴다. `drawing_handoff` 는 그때 다시 견준다.
 2. 마법사 그림 · 문구의 틀린 사본 나머지 85곳.
-3. `drawing_confirm` 화면 갈래와 `drawing_handoff` 견주기.
+3. `drawing_confirm` 화면 갈래와 `drawing_handoff` 다시 견주기(h1 뒤).
 4. pen · as · fix · confirm 을 덩이마다 끝내기: 틀린 사본, `area_gate.py --skip smoke`, 검토.
 5. 서버 나머지: h1 · r1 · d1.
 6. 시험 표는 모두 만들었다.
@@ -142,6 +142,7 @@
 - `drawing_wizard` API 견주기: 113줄의 답이 SQLite 와 Postgres 에서 모두 같다. SQL 횟수만 문구 양식 · 자재 규칙을 저장할 때 늘었다(SQLite 2번, Postgres 2~6번). 바탕의 설정 문이 잠그고 쓰기를 따로 해서 생기며, 상담 AI · 협력사 구역과 같은 까닭이다.
 - `drawing_detail` API 견주기(아직 나누기 전 코드): 143줄의 답이 두 DB 에서 모두 같다.
 
+- `drawing_confirm` API 견주기: 101줄이 SQLite 에서 모두 같고 막은 때 16줄도 같다. Postgres 에서 다른 둘은 생산 첫 화면의 같은 시공일 카드 차례이고, 옛것끼리 견줘도 똑같이 다르다.
 - `drawing_handoff` 견주기: 갈래 6 · 같음 6(Postgres 갈래에 있던 한 줄은 바란 번호가 틀린 줄이라 표에서 뺐다). 전달을 나눈 뒤 한 번 더 돌린다.
 - `drawing_workbench` API 견주기(요청 서랍까지 나눈 코드): 167줄을 SQLite 와 Postgres 에서 견줘 답이 다른 곳이 없다. 날짜 판이 준비물에서 꺼져 있던 것을 켰다. 화면 갈래는 작업실을 다 나눈 뒤 돌린다.
 - `drawing_pen` 틀린 사본: 남은 자리는 바꿔도 결과가 같은 자리다. 읽을 때 행을 잠그지 않는 것(`lock=False`)은 SQLite 에서 드러나지 않는다.

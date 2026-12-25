@@ -299,7 +299,8 @@ def test_no_connection(ask: Any, monkeypatch: pytest.MonkeyPatch, what: str) -> 
 
 
 @pytest.mark.parametrize("structured", [WHOLE, None, "글", _with(None), _with([1]), _with({"pending": [1]}), _with({"pending": {}, "v": 1}),
-                                        _with({"pending": {"s-1": "글", "s-2": {"key": "k"}}}), _with({"pending": {"s-1": {"key": None}}})])
+                                        _with({"pending": {"s-1": "글", "s-2": {"key": "k"}}}), _with({"pending": {"s-1": {"key": None}}}),
+                                        _with({"pending": {"s-1": {"key": 5}}}), _with({"pending": {"s-1": {"key": ["k"]}}})])
 def test_sheet_first(ask: Any, structured: Any) -> None:
     oid = world.order(structured)
     status, seen = _send(ask, SHEET, oid, sheet_id="s-1", sheet_name="거실", sig="v1:abc")
