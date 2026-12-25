@@ -143,7 +143,8 @@ def test_pages(screen: Screen, staff: Any) -> None:
     assert seen[1] == (numbers[:0:-1], {"page": 1, "per_page": 25, "total_count": 26, "total_pages": 2, "has_prev": False, "has_next": True})
     assert seen[2] == seen[9] == (numbers[:1], {"page": 2, "per_page": 25, "total_count": 26, "total_pages": 2, "has_prev": True,
                                                "has_next": False})
-    assert _open(screen, "sort=id", staff.admin)["rows"][0]["id"] == numbers[0]
+    for ask, first in (("sort=id", numbers[0]), ("sort= ID ", numbers[0]), ("sort= -Id", numbers[-1])):
+        assert _open(screen, ask, staff.admin)["rows"][0]["id"] == first
 
 
 def test_empty_list(screen: Screen, staff: Any) -> None:
@@ -311,3 +312,19 @@ def test_nothing_is_mine_without_a_way_to_tell(screen: Screen, staff: Any, monke
     for module in (old, reads):
         monkeypatch.setattr(module, "build_mine_sql_filter", lambda user, scope=None: [])
     assert _open(screen, "mine=1", staff.me)["rows"] == []
+
+
+def test_time_taken_and_the_screen_of_the_viewer(screen: Screen, staff: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    """걸린 시간은 이 요청에서 잰 것이고, 화면 종류는 보는 사람의 것으로 정한다."""
+    took: list[tuple[str, float]] = []
+    asked: list[Any] = []
+    for module in (old, new):
+        headers = module.apply_ept_b7_render_headers
+        monkeypatch.setattr(module, "record_phase", lambda name, ms: took.append((name, ms)))
+        monkeypatch.setattr(module, "resolve_shell_variant_cached", asked.append)
+        monkeypatch.setattr(module, "apply_ept_b7_render_headers", lambda answer, headers=headers, **more: (
+            took.append(("render", more["render_ms"])), headers(answer, **more)))
+    screen.draw = False
+    _open(screen, "", staff.me)
+    assert asked == [staff.me.id] * 3
+    assert [name for name, _ms in took[-3:]] == ["rows", "filter_sort", "render"] and all(0 <= ms < 60_000 for _name, ms in took)

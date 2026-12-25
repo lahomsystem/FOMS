@@ -2,8 +2,9 @@
 
 `static/js/drawing/wizard.js`(7,428줄, 한 함수가 통째로 감싼 꼴)를 `frontend/drawing_wizard/core/` 의 새 파일 59개로 옮긴다. 표는 `tools/qa/moves/drawing/` 에 있다. 나눈 표 여덟(`R19-w5a` … `R19-w5h`)은 누가 어느 파일을 맡는지 정한 것이고, 합본 `R19-w5.json` 은 한 번에 옮기고 견줄 때 쓴다.
 
+**지금**: 표와 이 글만 있고, 아직 옮긴 코드는 없다. **다음**: 아래 0번부터 한다.
 ## 차례
-
+0. `tools/qa/same_script/declare.mjs` 를 먼저 고친다. 그대로는 `wizard.js` 처럼 서로 부르는 함수가 많은 파일에서 `move_script.mjs` 와 `same_script.mjs` 가 끝나지 않는다. 고칠 곳은 맨 아래에 있다.
 1. 총괄이 **합본을 한 번에** 옮긴다. 도구는 한 번에 표 하나만 읽어서, 나눈 표로 따로 옮기면 다른 표로 간 이름의 import 가 생기지 않는다. 합본으로 옮기면 남는 것은 `wireStatic`(새로 쓴다)과 `sheetIndexById` 둘뿐이다.
 2. 바로 이어 상태를 객체로 묶고(아래 "상태 자리") `sheetIndexById` 를 잇는다.
 3. `R19-w8` · `w9` · `w10` 도 이때 함께 옮긴다. 그래야 서로 부르는 이름이 모두 있다.
@@ -15,7 +16,6 @@
 **견주기**: `moved_same.py` 는 나눈 표가 있으면 합본을 건너뛰고 표마다 따로 견준다. 그러면 다른 표의 이름을 모르니 까닭을 적을 것이 305개나 된다. 합본만 두면 100개다. 그래서 1~2 가 끝나면 **나눈 표 여덟은 지우고 합본만 남긴다**(맡은 파일은 아래 표에 있다). 합본에서 `core/state.ts` 덩이도 뺀다. 객체로 묶으면 옛 변수 이름이 없어져 견주기가 실패로 끝난다.
 
 ## 표와 새 파일
-
 줄 수는 옮긴 직후의 값이다. "손볼 함수"는 50줄 · 갈래 10 · 깊이 3 가운데 하나를 넘은 것이다. 괄호는 (줄/갈래)이고, 안의 이름 없는 함수만 넘으면 "안쪽"이라고 적었다.
 
 | 표 | 새 파일(줄) | 손볼 함수 |
@@ -34,18 +34,16 @@
 저장 값의 모양을 정하는 함수(`serialize…` · `normalize…`)는 모두 `saved-shape.ts` 에 있다. 나누더라도 이 파일 안에서 나누고, 저장 글의 칸 차례와 빼는 조건을 바꾸지 않는다.
 
 ## 상태 자리
-
 여러 파일이 값을 넣는 변수는 아홉이고, `core/state.ts` 의 객체 하나에 모은다. import 한 변수에는 값을 넣을 수 없기 때문이다.
 
 `state` `current` `dirty` `userDirty` `autosaveSuspended` `baseUpdatedAt` `selected` `selectedIds` `dragActive`
 
 - 객체 이름은 `wiz` 다. `wiz.current = 0` 처럼 쓴다. `live` 는 `reviewCtx` 의 매개변수와 겹쳐 쓰지 않는다.
-- 옮기는 도구는 객체로 바꾸지 못한다. 옮긴 직후 총괄이 스크립트로 바꾼다(38개 파일 263곳). 줄임 표기 `{ dirty }` 는 `{ dirty: wiz.dirty }` 가 된다.
+- 옮기는 도구는 객체로 바꾸지 못한다. 옮긴 직후 맨 아래 스크립트로 바꾼다(38개 파일 263곳). 줄임 표기 `{ dirty }` 는 `{ dirty: wiz.dirty }` 가 된다.
 - 타입은 a 를 맡은 일꾼이 `state.ts` 에 단다(`Sheet` · `SheetObject` · 고른 것의 id). 다른 표가 모두 이 타입을 쓰므로 a 가 먼저다.
 - 나머지 변수는 한 파일만 값을 넣는다. 그 파일에 `export let` 로 두고 다른 파일은 읽기만 한다. 예: `canSave` · `hydrated` · `products` 는 `load.ts`, `saveInFlight` · `saveFailed` 는 `save.ts`. 함수를 나누다 다른 파일에서 값을 넣어야 하면 그 파일에 넣는 함수를 둔다.
 
 ## 손으로 적을 줄
-
 - `config.ts`: 설정 JSON 을 읽는 줄(옛 29줄 언저리, `try/catch`)은 도구가 옮기지 않는다. **`UI` 를 정하는 줄보다 앞에** 넣는다. 뒤에 넣으면 `UI` 가 언제나 `v1` 이 되고, 설정을 읽는 다른 파일의 첫 값(`load.ts` 의 `canSave` 등)도 틀린다. `#dws-root` 가 없으면 `root.getAttribute` 에서 멈추므로 없을 때도 다룬다.
 - `stage.ts`: 회전 각도 채우기(옛 1458줄)와 Shift 누름 듣기(1450~1453줄, capture). 각도 값과 `shiftSnapActive` 세 변수는 도구가 증명하지 못했으니 눈으로 견준다.
 - `sheetIndexById`: 옛 파일에 두 번 있고(4496 · 5571줄) 뒤의 것이 이긴다. 표에는 뒤의 것만 있다. `tabs.ts` 가 내놓고 `review.ts` · `pending.ts` 가 가져다 쓴다.
@@ -55,7 +53,6 @@
 **`wireStatic`(598줄)**: 안에 있던 이름 없는 처리 함수 열셋은 표가 이미 이름을 붙여 옮긴다(`onKeyDown` · `onPaste` · `onCopyCut` · `wirePan` · `onWheelZoom` · `wireTouchNav` · `keepEditFocus` · `onTextSize` · `onBold` · `onAlignText` · `toggleRatioLock` · `onLogoPick` · `closeOnOutsideClick`). 남은 "단추에 듣기를 붙이는 줄"은 화면 자리별로 `wireXxx` 함수를 만들어 `wire-buttons.ts` 에 적고, 길어지면 파일을 나눈다. `wireStatic` 은 그 함수들을 차례로 부르기만 한다. 같은 자리에 듣기가 여럿이라 **붙이는 차례를 옛것 그대로** 지킨다: 계산 창 → 자동 채우기 창 → 앱바 → 단추들 → 그림 종류 고르기 → 글쇠 → 화면 끌기 → 휠 → Alt 글쇠 · blur → 손가락 → 끌어다 놓기 → `beforeunload`.
 
 ## 화면과 엔트리
-
 - 마법사는 **언제나 문서를 새로 읽는다.** `templates/drawing/wizard.html` 은 독립 문서이고, 셸이 조각으로 받는 주소(`/erp/drawing-workbench/<번호>`)에 `/wizard` 는 들지 않는다. 새 창으로 열거나 `location` 으로 옮겨 간다.
 - 그래서 엔트리는 `shared` 다. `__DWS_BOUND` · `__DWS_AS_BOUND` · `__DWS_FACTORY_BOUND` 는 두 번 도는 것을 막는 표시였는데, 새 코드는 문서마다 한 번만 돌아 필요 없다.
 - `body` 에 붙는 검수 메모 카드(`review-card.js:65`)와 AS 시트 만들기 창(`wizard-as.js:158`)은 듣기를 제 창에 붙인다. 문서와 함께 사라지므로 따로 치우지 않는다.
@@ -64,7 +61,6 @@
 - Konva 와 socket.io 는 지금처럼 앞에서 전역으로 싣고, html2canvas 는 필요할 때 받는다.
 
 ## 서로 부르는 이름
-
 **몸통이 부르는 것**(전역 → 새 자리 | 이름 | 쓰는 core 파일)
 
 | 옛 전역 → 새 자리 | 이름 | 쓰는 파일 |
@@ -103,9 +99,52 @@
 `core.on` 으로 알리는 일: `ready` `loaded` `sheet` `render` `change` `added` `removed` `trimmed` `labels` `batch` `arrange` `moved` `orderbox`.
 
 ## 조심할 것
-
 - `core` 는 **고칠 수 있는 객체 하나**여야 한다. AS 화면이 `core.pushRoom` 을 제 함수로 갈아 끼우고, 저장 뒤 보내기 창이 그것을 부른다. `pushRoom` 을 따로 import 하면 AS 화면의 막는 일이 사라진다.
 - `if (window.FomsX)` 로 스크립트가 있는지 묻던 자리는 import 하면 언제나 참이 된다. 조건에 따라 싣던 것은 설정으로 가른다. `laidAtSlot`(옛 3951줄)의 `window.FomsV2Slots ? MOVE_TOL : 1` 은 `UI === 'v2'` 로 묻는다. AS · 공장 시트 · 급한 수정 · v2 도 같다.
 - 파일들이 서로 import 한다. 맨 위 줄에서 남의 값을 읽으면 아직 비어 있을 수 있으니, 맨 위에서는 `config.ts` 의 값만 읽고 `config.ts` 는 아무것도 import 하지 않는다. 지금 옮긴 결과가 그렇다.
 - `onKeyDown` 은 갈래가 155개다. 앞의 갈래가 `return` 으로 뒤를 막으므로, 나눌 때 묻는 차례를 바꾸지 않는다. 처리했는지를 참 · 거짓으로 돌려주는 함수들로 나눠 차례로 묻는다.
 - 듣기를 뗄 때는 `removeEventListener` 를 쓰고 `signal` 은 쓰지 않는다. 다른 파일이 부르는 이름에는 밑줄을 붙이지 않는다.
+
+## 옮길 때 쓰는 코드
+상태를 객체로 묶고 `sheetIndexById` 를 잇는 스크립트. 저장소 맨 위에 `wiz.mjs` 로 두고 합본을 옮긴 직후 **한 번만** 돌린 뒤 지운다.
+```js
+import fs from 'node:fs';
+import { parseSync } from 'vite';
+import { readScopes } from './tools/qa/same_script/scopes.mjs';
+import { walk } from './tools/qa/same_script/tree.mjs';
+const dir = 'frontend/drawing_wizard/core/', read = (f) => fs.readFileSync(dir + f, 'utf8'), save = (f, t) => fs.writeFileSync(dir + f, t);
+const parse = (f) => parseSync(f, read(f), { lang: 'ts', sourceType: 'module' }).program;
+for (const f of fs.readdirSync(dir).filter((one) => one !== 'state.ts')) {
+  const program = parse(f), short = new Set(), edits = [];
+  walk(program, (n) => {
+    if (n.type === 'Property' && n.shorthand) short.add(n.value.left ?? n.value);
+    for (const k of ['key', 'property']) if (n[k]?.type === 'Identifier' && !n.computed) n[k] = { ...n[k], type: 'Key' };
+  });
+  const { bindings } = readScopes(program);
+  for (const line of program.body.filter((one) => one.type === 'ImportDeclaration' && one.source.value === './state')) {
+    edits.push([line.start, line.end, "import { wiz } from './state';"]);
+    for (const { local } of line.specifiers) for (const n of bindings.get(local).refs) edits.push([n.start, n.end, `${short.has(n) ? `${n.name}: ` : ''}wiz.${n.name}`]);
+  }
+  save(f, edits.sort((a, b) => b[0] - a[0]).reduce((t, [from, to, put]) => t.slice(0, from) + put + t.slice(to), read(f)));
+}
+const rows = read('state.ts').split('\n').filter((l) => l.startsWith('export let ')).map((l) => l.replace(/^export let (\w+) = (.*?);( \/\/.*)?$/, '  $1: $2,$3'));
+save('state.ts', `/** 마법사의 여러 파일이 함께 읽고 고치는 상태. */\n\nexport const wiz = {\n${rows.join('\n')}\n};\n`);
+save('tabs.ts', read('tabs.ts').replace(/^function sheetIndexById/m, 'export $&'));
+save('review.ts', read('review.ts').replace("import { switchSheet } from './tabs'", "import { switchSheet, sheetIndexById } from './tabs'"));
+save('pending.ts', read('pending.ts').replace(/^import /m, "import { sheetIndexById } from './tabs';\n$&"));
+```
+`declare.mjs` 고치기: `#runsBefore` 의 둘째 줄부터와 `isUsedEarly` 의 몸을 이렇게 바꾼다.
+```js
+    if (this.early.has(fn)) return true; // 여기부터 #runsBefore
+    if (seen.has(fn)) return false;
+    seen.add(fn);
+    const isEarly = this.scopes.bindings.get(fn.id).refs.some((ref) => this.#mayRunBefore(ref, seen));
+    if (isEarly) this.early.add(fn);
+    return isEarly;
+    this.early = new Set(); // 여기부터 isUsedEarly
+    for (let before = -1; before < this.early.size;) {
+      before = this.early.size;
+      if (this.binding.refs.some((ref) => this.#mayRunBefore(ref, new Set()))) return true;
+    }
+    return false;
+```

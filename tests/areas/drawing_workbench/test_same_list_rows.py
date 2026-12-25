@@ -12,7 +12,7 @@ import foms.web.drawing.workbench as old
 from db import db_session
 from models import Order, User
 from tests.areas.drawing_workbench.board_sides import same, text
-from tests.areas.drawing_workbench.drawer_world import person, revision, text_at
+from tests.areas.drawing_workbench.drawer_world import as_round, person, revision, text_at
 from tests.areas.drawing_workbench.list_world import CHANGES, FILES, WIZARD, made, make, make_all, sent
 
 import foms.areas.drawing_workbench.service.list_filter as filters  # isort: skip
@@ -153,12 +153,23 @@ ACTIONS = ["TRANSFER", "REQUEST_REVISION", "REVISION_CANCELLED", "CANCEL_TRANSFE
 
 @pytest.mark.parametrize("action", ACTIONS)
 def test_latest_event(action: Any) -> None:
-    for more in ({}, {"note": "글"}, {"note": None}, {"changes": CHANGES}, {"changes": []}, {"changes": "깨짐"}):
+    for more in ({}, {"note": "글"}, {"note": None}, {"changes": CHANGES}, {"changes": [], "note": "글"},
+                 {"changes": "깨짐", "note": "글"}, {"note": 3}):
         for when in ({}, {"at": text_at(1)}, {"at": "언젠가"}, {"transferred_at": text_at(9), "at": text_at(1)}):
             for sd in ({}, {"drawing_status": "TRANSFERRED"}):
                 event = {"action": action, **more, **when}
                 fields = _latest(sd, event, [event])
                 assert bool(fields["latest_event_parts"]) is (action == "ERP_ORDER_CHANGED" and more.get("changes") == CHANGES)
+
+
+def test_first_items_are_not_a_change_before_drawing_starts() -> None:
+    """도면을 그리기 전에 처음 적은 제품은 바뀐 것으로 보이지 않는다."""
+    event = {"action": "ERP_ORDER_CHANGED", "at": text_at(1), "changes": [
+        {"label": "항목1 추가", "from": "", "to": "신발장"}, {"label": "색상", "from": "흰색", "to": "검정"}]}
+    for started in ({}, {"drawing_status": "TRANSFERRED"}):
+        fields = _latest(started, event, [event])
+        assert ["신발장" in text(fields[name]) for name in ("latest_event_parts", "latest_event_note", "latest_event_note_full")] == (
+            [bool(started)] * 3)
 
 
 @pytest.mark.parametrize("last", [None, {}, "깨짐", 3])
@@ -170,9 +181,10 @@ def test_latest_transfer(staff: Any) -> None:
     whole, bare = sent(staff.me, 60), {"action": "TRANSFER"}
     lines = [_latest({}, {}, history, number)["latest_transfer_line"] for history, number in (
         ([bare, whole, "깨짐", {"action": "REMOVE"}], 2), ([whole], 0), ([whole, bare], 3), ([{**bare, "by_user_name": " 김철수 "}], None),
+        ([{**bare, "by_user_name": 3}], 1),
         ([{**bare, "at": "언젠가"}], 1), ([], 1))]
     assert lines[0].startswith("2차 전달 · 03/08 ") and lines[0].endswith(" · 홍길동") and lines[1].startswith("전달 · ")
-    assert lines[2:4] == ["3차 전달", "전달 · 김철수"] and lines[5] == ""
+    assert lines[2:4] == ["3차 전달", "전달 · 김철수"] and lines[4] == "1차 전달 · 3" and lines[6] == ""
 
 
 def test_latest_request(staff: Any) -> None:
@@ -271,3 +283,15 @@ def test_filters_look_at_mine_and_at_empty_values() -> None:
         found.append(now)
     assert found == [[1], [], [], [], [1]]
     assert filters.is_in_tab(lines[1], True, "") is True and filters.is_in_tab(lines[0], False, "HANDOVER_WAIT") is True
+
+
+def test_no_name_to_show(staff: Any) -> None:
+    number = made("담당 없음", 5, None, {}, staff=staff)
+    assert _rows([number], staff.me)[0]["measurement_assignee_text"] == "-"
+
+
+def test_sent_as_drawing_waits_for_the_sales_owner(staff: Any) -> None:
+    number = made("AS 전달", -30, staff.me, {
+        "stage": "COMPLETED", "columns": {"as_axis_status": "OPEN"}, "as_drawing_status": "TRANSFERRED",
+        "as_drawing": {"current_round_id": "a1", "rounds": [as_round("a1", "TRANSFERRED", staff.sales, 20)]}}, staff=staff)
+    assert [_rows([number], who)[0]["my_todo"] for who in (staff.sales, staff.me)] == [True, False]
