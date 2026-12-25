@@ -1,0 +1,78 @@
+{
+ "moves": {
+  "foms/areas/company_admin/service/user_removal.py": {
+   "about": "계정을 끄거나 지우기 전에, 그 사람을 가리키는 자료를 정리한다.",
+   "from": [
+    "foms/services/user_deletion.py:*"
+   ]
+  },
+  "foms/areas/company_admin/service/user_audit.py": {
+   "about": "사용자 수정에서 바뀐 것을 관리 기록에 남길 말로 바꾼다.",
+   "from": [
+    "foms/web/auth/routes.py:_AUDITED_USER_FIELDS as AUDITED_FIELDS",
+    "foms/web/auth/routes.py:_user_audit_snapshot as snapshot",
+    "foms/web/auth/routes.py:_user_change_summary as describe_change",
+    "foms/web/auth/routes.py:_format_audit_value as _words"
+   ]
+  },
+  "foms/areas/company_admin/service/user_form.py": {
+   "about": "사용자 추가 · 수정 양식에서 받은 값을 읽고 검사한다.",
+   "from": [
+    "foms/web/auth/routes.py:_PEN_FIELDS as PEN_FIELDS",
+    "foms/web/auth/routes.py:_production_lead_from_form as read_work_fields",
+    "foms/web/auth/routes.py:_as_installer_from_form as read_as_installer",
+    "foms/web/auth/routes.py:_production_parts_from_form as read_parts",
+    "foms/web/auth/routes.py:_production_factory_from_form as read_factory",
+    "foms/web/auth/routes.py:_pen_flags_from_form as read_pen_flags",
+    "foms/web/auth/routes.py:_production_lang_from_form as read_lang",
+    "foms/web/auth/routes.py:_notification_off_from_form as read_notifications"
+   ]
+  },
+  "foms/areas/company_admin/service/menu_choice_form.py": {
+   "about": "사용자 수정 화면의 '보이는 메뉴' 칸을 읽고, 화면에 줄 값을 만든다.",
+   "from": [
+    "foms/web/auth/menu_choice_form.py:PRESENT_FIELD",
+    "foms/web/auth/menu_choice_form.py:CHECK_FIELD",
+    "foms/web/auth/menu_choice_form.py:ZERO_MESSAGE",
+    "foms/web/auth/menu_choice_form.py:TEAM_CHANGED_MESSAGE",
+    "foms/web/auth/menu_choice_form.py:audit_text",
+    "foms/web/auth/menu_choice_form.py:stored_value",
+    "foms/web/auth/menu_choice_form.py:menu_choice_from_form as read_menu_pick",
+    "foms/web/auth/menu_choice_form.py:_row_note",
+    "foms/web/auth/menu_choice_form.py:edit_context"
+   ]
+  },
+  "foms/areas/company_admin/service/user_pages.py": {
+   "about": "사용자 목록 · 추가 · 수정 화면에 줄 값을 모은다.",
+   "from": [
+    "foms/web/auth/routes.py:user_list as list_page",
+    "foms/web/auth/routes.py:_team_line_label as team_line_label",
+    "foms/web/auth/routes.py:_render_add_user_form as add_page",
+    "foms/web/auth/routes.py:_render_edit_user_form as edit_page"
+   ]
+  },
+  "foms/areas/company_admin/service/user_save.py": {
+   "about": "사용자를 더하고 고친다.",
+   "from": [
+    "foms/web/auth/routes.py:add_user",
+    "foms/web/auth/routes.py:edit_user",
+    "foms/web/auth/routes.py:_held_marks_note as held_marks_note",
+    "foms/web/auth/routes.py:_user_change_detail as _log_edit"
+   ]
+  },
+  "foms/areas/company_admin/service/user_requests.py": {
+   "about": "사용자를 끄고, 가입 신청과 비밀번호 재설정 요청을 처리한다.",
+   "from": [
+    "foms/web/auth/routes.py:delete_user as deactivate_user",
+    "foms/web/auth/routes.py:approve_user as approve_signup",
+    "foms/web/auth/routes.py:reject_user as reject_signup",
+    "foms/web/auth/routes.py:handle_reset_request as close_reset_request"
+   ]
+  }
+ },
+ "keep_calling": {},
+ "lift_imports": true,
+ "drop_decorators": [
+  "auth_bp.route"
+ ]
+}

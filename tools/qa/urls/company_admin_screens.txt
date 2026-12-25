@@ -1,0 +1,34 @@
+# 사용자 관리 화면. 저장하는 단추는 누르지 않는다. 저장과 확인 창은 tools/qa/behave/company_admin.py 가 본다.
+
+# 목록과 거르기
+/admin/users
+/admin/users?policy=legacy
+/admin/users >> a[href*="policy=legacy"]
+/admin/users?policy=legacy >> .btn-group a:first-child
+
+# 추가 화면
+/admin/users/add
+/admin/users >> a[href$="/admin/users/add"]
+
+# 수정 화면: 본인이자 마지막 관리자, 영업, 시공 기사, 2공장 반장, 꺼진 계정, 메뉴와 알림을 따로 고른 사람, 팀 없는 사람
+/admin/users/edit/1
+/admin/users/edit/5
+/admin/users/edit/7
+/admin/users/edit/8
+/admin/users/edit/13
+/admin/users/edit/14
+/admin/users/edit/16
+/admin/users/edit/21
+
+# 메뉴 칸과 알림 칸
+/admin/users/edit/5 >> [data-menu-item]:not(:disabled)
+/admin/users/edit/16 >> [data-menu-reset]
+/admin/users/edit/5 >> [data-notif-toggle]
+/admin/users/edit/16 >> [data-notif-all-on]
+
+# 볼 수 없는 계정과 고칠 수 없는 사람
+@cs_manager /admin/users
+@sales /admin/users
+@partner /admin/users
+/admin/users/edit/11
+/admin/users/edit/99999

@@ -1,0 +1,111 @@
+# 사용자 관리에서 저장하는 주소. tools/qa/fixtures/company_admin.py 자료와 함께 쓰고, 위에서 아래로 차례대로 돌린다.
+# 폼은 한 이름에 값을 하나만 적을 수 있다. 여러 값을 보내는 체크칸은 behave 와 시험이 본다.
+# 거절한 저장은 입력 화면을 다시 보이므로(200) 답이 늘 다르다. 남은 자료와 기록이 같은지를 본다.
+
+# 관리자가 아닌 계정은 일곱 주소 가운데 저장하는 여섯을 모두 쓸 수 없다
+@cs_manager POST /admin/users/add form {"username": "qa_new", "name": "시험새사람", "password": "Sihum2026b", "role": "STAFF", "team": "PRODUCTION", "production_parts": "cut", "production_lead": "on", "production_factory": "2", "production_pen_fields": "1", "production_pen_write": "on", "production_lang": "en"} => 302
+@cs_manager POST /admin/users/edit/5 form {"username": "qa_sales", "name": "시험영업", "role": "ADMIN", "team": "SALES", "is_active": "on"} => 302
+@cs_manager POST /admin/users/delete/5 form {} => 302
+@cs_manager POST /admin/users/approve/18 form {"role": "ADMIN"} => 302
+@cs_manager POST /admin/users/reject/18 form {} => 302
+@cs_manager POST /admin/password-reset/1/handle form {"action": "done"} => 302
+@sales POST /admin/users/add form {"username": "qa_new", "name": "시험새사람", "password": "Sihum2026b", "role": "STAFF", "team": "PRODUCTION", "production_parts": "cut", "production_lead": "on", "production_factory": "2", "production_pen_fields": "1", "production_pen_write": "on", "production_lang": "en"} => 302
+@sales POST /admin/users/edit/5 form {"username": "qa_sales", "name": "시험영업", "role": "ADMIN", "team": "SALES", "is_active": "on"} => 302
+@sales POST /admin/users/delete/5 form {} => 302
+@sales POST /admin/users/approve/18 form {"role": "ADMIN"} => 302
+@sales POST /admin/users/reject/18 form {} => 302
+@sales POST /admin/password-reset/1/handle form {"action": "done"} => 302
+@partner POST /admin/users/add form {"username": "qa_new", "name": "시험새사람", "password": "Sihum2026b", "role": "STAFF", "team": "PRODUCTION", "production_parts": "cut", "production_lead": "on", "production_factory": "2", "production_pen_fields": "1", "production_pen_write": "on", "production_lang": "en"} => 403
+@partner POST /admin/users/edit/5 form {"username": "qa_sales", "name": "시험영업", "role": "ADMIN", "team": "SALES", "is_active": "on"} => 403
+@partner POST /admin/users/delete/5 form {} => 403
+@partner POST /admin/users/approve/18 form {"role": "ADMIN"} => 403
+@partner POST /admin/users/reject/18 form {} => 403
+@partner POST /admin/password-reset/1/handle form {"action": "done"} => 403
+
+# 추가: 저장
+POST /admin/users/add form {"username": "qa_new", "name": "시험새사람", "password": "Sihum2026b", "role": "STAFF", "team": "PRODUCTION", "production_parts": "cut", "production_lead": "on", "production_factory": "2", "production_pen_fields": "1", "production_pen_write": "on", "production_lang": "en"} => 302
+POST /admin/users/add form {"username": "qa_new2", "password": "Sihum2026b", "role": "VIEWER"} => 302
+POST /admin/users/add form {"username": "qa_new3", "name": "시험새기사", "password": "Sihum2026b", "role": "STAFF", "team": "CONSTRUCTION", "as_installer": "on", "production_lead": "on"} => 302
+
+# 추가: 빈 칸 · 약한 비밀번호 · 있는 아이디 · 모르는 역할 · 모르는 파트 · 모르는 공장
+POST /admin/users/add form {"username": "", "name": "시험새사람", "password": "Sihum2026b", "role": "STAFF", "team": "PRODUCTION", "production_parts": "cut", "production_lead": "on", "production_factory": "2", "production_pen_fields": "1", "production_pen_write": "on", "production_lang": "en"} => 200
+POST /admin/users/add form {"username": "qa_x", "name": "시험새사람", "password": "1234", "role": "STAFF", "team": "PRODUCTION", "production_parts": "cut", "production_lead": "on", "production_factory": "2", "production_pen_fields": "1", "production_pen_write": "on", "production_lang": "en"} => 200
+POST /admin/users/add form {"username": "qa_new", "name": "시험새사람", "password": "Sihum2026b", "role": "STAFF", "team": "PRODUCTION", "production_parts": "cut", "production_lead": "on", "production_factory": "2", "production_pen_fields": "1", "production_pen_write": "on", "production_lang": "en"} => 200
+POST /admin/users/add form {"username": "qa_x", "name": "시험새사람", "password": "Sihum2026b", "role": "BOSS", "team": "PRODUCTION", "production_parts": "cut", "production_lead": "on", "production_factory": "2", "production_pen_fields": "1", "production_pen_write": "on", "production_lang": "en"} => 200
+POST /admin/users/add form {"username": "qa_x", "name": "시험새사람", "password": "Sihum2026b", "role": "STAFF", "team": "PRODUCTION", "production_parts": "paint", "production_lead": "on", "production_factory": "2", "production_pen_fields": "1", "production_pen_write": "on", "production_lang": "en"} => 200
+POST /admin/users/add form {"username": "qa_x", "name": "시험새사람", "password": "Sihum2026b", "role": "STAFF", "team": "PRODUCTION", "production_parts": "cut", "production_lead": "on", "production_factory": "9", "production_pen_fields": "1", "production_pen_write": "on", "production_lang": "en"} => 200
+
+# 수정: 이름 · 팀 · 역할 · 아이디 · 발신번호 · 도면방
+POST /admin/users/edit/5 form {"username": "qa_sales", "name": "시험영업", "role": "STAFF", "team": "SALES", "is_active": "on"} => 302
+POST /admin/users/edit/5 form {"username": "qa_sales", "name": "시험영업고침", "role": "STAFF", "team": "SALES", "is_active": "on", "sender_phone": "02-0000-0000", "channel_drawing_group_id": "900002"} => 302
+POST /admin/users/edit/5 form {"username": "qa_sales2", "name": "", "role": "MANAGER", "team": "CS", "is_active": "on"} => 302
+POST /admin/users/edit/5 form {"username": "qa_sales", "name": "시험영업", "role": "STAFF", "team": "SALES"} => 302
+
+# 수정: 비밀번호를 바꿈, 약한 비밀번호, 옛 비밀번호 방식으로 꺼진 계정을 그냥 켬 · 새 비밀번호와 함께 켬
+POST /admin/users/edit/9 form {"role": "STAFF", "team": "SALES", "name": "시험프리", "is_active": "on", "new_password": "Sihum2026c"} => 302
+POST /admin/users/edit/9 form {"role": "STAFF", "team": "SALES", "name": "안 바뀔 이름", "is_active": "on", "new_password": "1234"} => 200
+POST /admin/users/edit/14 form {"role": "STAFF", "team": "SALES", "name": "시험옛방식꺼짐", "is_active": "on"} => 200
+POST /admin/users/edit/14 form {"role": "STAFF", "team": "SALES", "name": "시험옛방식꺼짐", "is_active": "on", "new_password": "Sihum2026d"} => 302
+
+# 수정: 작업 중인 장이 있는 사람의 공장을 바꿈, 생산팀이 아닌 팀으로 옮김, AS 담당 기사, 펜과 언어 칸이 없는 폼
+POST /admin/users/edit/6 form {"role": "STAFF", "team": "PRODUCTION", "name": "시험생산", "is_active": "on", "production_factory": "2", "production_part": "edge", "production_pen_fields": "1", "production_pen_first": "on"} => 302
+POST /admin/users/edit/13 form {"role": "STAFF", "team": "PRODUCTION", "name": "시험둘공장", "is_active": "on", "production_factory": "1", "production_parts": "edge"} => 302
+POST /admin/users/edit/13 form {"role": "STAFF", "team": "CS", "name": "시험둘공장", "is_active": "on"} => 302
+POST /admin/users/edit/8 form {"role": "STAFF", "team": "CONSTRUCTION", "name": "시험기사", "is_active": "on"} => 302
+POST /admin/users/edit/7 form {"role": "STAFF", "team": "CONSTRUCTION", "name": "시험시공", "is_active": "on", "as_installer": "on"} => 302
+
+# 수정: 받을 알림과 보이는 메뉴. 팀을 바꾸면 따로 고른 메뉴가 비워진다
+POST /admin/users/edit/16 form {"role": "STAFF", "team": "CS", "name": "시험메뉴", "is_active": "on", "notif_form_present": "1", "menu_form_present": "1", "menu_on": "dashboard"} => 302
+POST /admin/users/edit/16 form {"role": "STAFF", "team": "CS", "name": "시험메뉴", "is_active": "on", "menu_form_present": "1"} => 200
+POST /admin/users/edit/16 form {"role": "STAFF", "team": "SALES", "name": "시험메뉴", "is_active": "on", "menu_form_present": "1", "menu_on": "dashboard"} => 302
+
+# 수정: 역할 없음 · 모르는 역할 · 짧은 아이디 · 있는 아이디 · 모르는 파트 · 도면방이 아닌 글
+POST /admin/users/edit/17 form {"role": "", "team": "SALES", "name": "안 바뀔 이름", "is_active": "on"} => 200
+POST /admin/users/edit/17 form {"role": "BOSS", "team": "SALES", "name": "안 바뀔 이름", "is_active": "on"} => 200
+POST /admin/users/edit/17 form {"role": "STAFF", "team": "SALES", "name": "안 바뀔 이름", "is_active": "on", "username": "a"} => 200
+POST /admin/users/edit/17 form {"role": "STAFF", "team": "SALES", "name": "안 바뀔 이름", "is_active": "on", "username": "qa_viewer"} => 200
+POST /admin/users/edit/17 form {"role": "STAFF", "team": "PRODUCTION", "name": "안 바뀔 이름", "is_active": "on", "production_parts": "paint"} => 200
+POST /admin/users/edit/17 form {"role": "STAFF", "team": "SALES", "name": "안 바뀔 이름", "is_active": "on", "channel_drawing_group_id": "아무 글"} => 200
+
+# 수정: 마지막 관리자의 역할을 바꿈 · 알림을 모두 끔, 본인 아이디를 바꿈, 협력사 계정, 없는 사람
+POST /admin/users/edit/1 form {"role": "STAFF", "name": "관리자", "is_active": "on"} => 302
+POST /admin/users/edit/1 form {"role": "ADMIN", "name": "관리자", "is_active": "on", "notif_form_present": "1"} => 200
+POST /admin/users/edit/1 form {"username": "qa_boss", "role": "ADMIN", "name": "관리자", "is_active": "on"} => 302
+POST /admin/users/edit/11 form {"role": "STAFF", "team": "SALES", "name": "안 바뀔 이름", "is_active": "on"} => 302
+POST /admin/users/edit/99999 form {"role": "STAFF", "team": "SALES", "name": "안 바뀔 이름", "is_active": "on"} => 302
+
+# 가입 승인: 팀 · 파트와 함께, 모르는 역할 · 팀, 기다리는 사람이 아님
+POST /admin/users/approve/18 form {"role": "BOSS"} => 302
+POST /admin/users/approve/18 form {"role": "STAFF", "team": "NOWHERE"} => 302
+POST /admin/users/approve/18 form {"role": "STAFF", "team": "PRODUCTION", "production_parts": "paint"} => 302
+POST /admin/users/approve/18 form {"role": "STAFF", "team": "PRODUCTION", "production_parts": "edge", "production_lead": "on"} => 302
+POST /admin/users/approve/18 form {"role": "ADMIN"} => 302
+POST /admin/users/approve/99999 form {"role": "STAFF"} => 302
+
+# 가입 거절: 지움, 배정받은 이력이 있어 못 지움, 기다리는 사람이 아님
+POST /admin/users/reject/20 form {} => 302
+POST /admin/users/reject/19 form {} => 302
+POST /admin/users/reject/5 form {} => 302
+POST /admin/users/approve/19 form {} => 302
+
+# 재설정 요청: 모르는 처리 · 처리함 · 이미 처리함 · 무시함 · 없는 요청
+POST /admin/password-reset/1/handle form {"action": "drop"} => 302
+POST /admin/password-reset/1/handle form {"action": "done"} => 302
+POST /admin/password-reset/1/handle form {"action": "done"} => 302
+POST /admin/password-reset/2/handle form {"action": "dismiss"} => 302
+POST /admin/password-reset/999/handle form {"action": "done"} => 302
+
+# 삭제: 끔, 배정받은 이력이 있는 사람, 이미 끈 사람, 본인, 없는 사람, 협력사 계정
+POST /admin/users/delete/21 form {} => 302
+POST /admin/users/delete/17 form {} => 302
+POST /admin/users/delete/21 form {} => 302
+POST /admin/users/delete/1 form {} => 302
+POST /admin/users/delete/99999 form {} => 302
+POST /admin/users/delete/11 form {} => 302
+
+# 모두 끝난 뒤의 목록
+/admin/users
+
+# 관리자가 본인의 팀을 바꿈: 이미 열려 있던 로그인이 끊긴다. 맨 끝에 둔다
+POST /admin/users/edit/1 form {"role": "ADMIN", "team": "CS", "name": "관리자", "is_active": "on"} => 302
+/admin/users => 302

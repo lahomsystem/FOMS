@@ -1,0 +1,39 @@
+# 사용자 관리에서 읽기만 하는 주소. tools/qa/fixtures/company_admin.py 자료와 함께 쓴다.
+# 화면(HTML)은 새 코드가 다른 템플릿을 쓰므로 늘 다르게 나온다. 화면은 company_admin_screens.txt 가 같은 주소를 열어 견준다.
+
+# 목록: 모두, 옛 비밀번호 방식만, 모르는 거르기
+/admin/users
+/admin/users?policy=legacy
+/admin/users?policy=other
+
+# 추가 화면과 갈래마다 다른 수정 화면
+/admin/users/add
+/admin/users/edit/1
+/admin/users/edit/5
+/admin/users/edit/7
+/admin/users/edit/13
+/admin/users/edit/14
+/admin/users/edit/16
+/admin/users/edit/21
+
+# 고칠 수 없는 사람: 협력사 계정은 협력사 화면으로, 없는 사람은 목록으로 보낸다
+/admin/users/edit/11 => 302
+/admin/users/edit/99999 => 302
+/admin/users/edit/a => 404
+
+# 저장만 받는 주소를 그냥 열면 받지 않는다
+/admin/users/delete/5 => 405
+/admin/users/approve/18 => 405
+/admin/users/reject/18 => 405
+/admin/password-reset/1/handle => 405
+
+# 관리자가 아닌 계정
+@cs_manager /admin/users => 302
+@cs_manager /admin/users/add => 302
+@cs_manager /admin/users/edit/5 => 302
+@sales /admin/users => 302
+@sales /admin/users/add => 302
+@sales /admin/users/edit/5 => 302
+@viewer /admin/users => 302
+@partner /admin/users => 302
+@partner /admin/users/edit/5 => 302
