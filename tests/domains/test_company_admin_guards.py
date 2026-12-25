@@ -67,6 +67,11 @@ def _every_request(worker: int, waiting: int, reset: int) -> list[tuple[str, str
         ("POST", f"{LIST}/approve/{waiting}", {"role": "ADMIN"}),
         ("POST", f"{LIST}/reject/{waiting}", {}),
         ("POST", f"/admin/password-reset/{reset}/handle", {"action": "done"}),
+        ("GET", "/admin", {}),
+        ("GET", "/admin/sent-unregistered-drafts", {}),
+        ("POST", "/admin/sent-unregistered-drafts/1/discard", {}),
+        ("GET", "/admin/team-menus", {}),
+        ("POST", "/admin/team-menus/save", {"team": "CS", "base_version": "0"}),
     ]
 
 

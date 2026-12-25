@@ -59,6 +59,7 @@ def approval_finished(tab: Tab) -> None:
         tab.go(APPROVAL + approval_id(number), f"승인 요청 {number}")
 
 
-LOOK = Look(page=BACKUP, screen=Screen(whole=(ROOT, FLASH), texts=(ROOT, FLASH)), quiet=("/api/notices", "notif"))
+LOOK = Look(page=BACKUP, screen=Screen(
+    whole=(ROOT, FLASH), texts=(ROOT, FLASH), unseen=("class", "style", "hidden", "data-discard-draft"), styled=True), quiet=("/api/notices", "notif"))
 SCENES = (backup_open, approval_wrong_then_right, approval_by_enter_key, approval_too_late, approval_finished)
 RUNS = [Run("admin", size, act) for size in ("pc", "phone") for act in SCENES]

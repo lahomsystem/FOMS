@@ -45,7 +45,6 @@ PROFILE = AreaProfile(
     # 저장하는 장면은 자료를 바꾸므로 크기마다 새 자료로 시작한다.
     behave=(
         BehaveRun("look", "company_admin", ("menu_choice", "notifications", "filters")),
-        BehaveRun("others", "company_admin", ("cs_manager-*", "sales-*", "partner-*")),
         *(BehaveRun(f"{name}-{size}", "company_admin", tuple(f"admin-{size}-{act}" for act in acts))
           for size in ("pc", "phone") for name, acts in SAVES.items())),
     shots=(

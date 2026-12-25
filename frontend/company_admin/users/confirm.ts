@@ -8,7 +8,21 @@
 export function askBeforeSubmit(root: ParentNode): void {
   root.querySelectorAll<HTMLButtonElement>('button[data-confirm]').forEach((button) => {
     button.addEventListener('click', () => {
-      if (window.confirm(button.dataset.confirm)) button.form?.requestSubmit();
+      if (button.form && window.confirm(button.dataset.confirm)) send(button.form);
     });
   });
+}
+
+/** 사파리 15 까지는 `requestSubmit` 이 없어, 보내는 단추를 잠깐 넣어 누른다. */
+function send(form: HTMLFormElement): void {
+  if (typeof form.requestSubmit === 'function') {
+    form.requestSubmit();
+    return;
+  }
+  const button = document.createElement('button');
+  button.type = 'submit';
+  button.hidden = true;
+  form.append(button);
+  button.click();
+  button.remove();
 }

@@ -12,7 +12,8 @@ from tools.qa.page_text import Screen
 PAGE = "/security_logs"
 FILES, CHANGES = "/admin/file-access-logs", "/change-logs"
 BOX = ".container.mt-4, .container-fluid.mt-4"
-LOOK = Look(page=PAGE, screen=Screen(whole=(BOX, "#revertModal"), texts=(BOX, "#revertModal"), history=True))
+LOOK = Look(page=PAGE, screen=Screen(
+    whole=(BOX, "#revertModal"), texts=(BOX, "#revertModal"), unseen=("class", "style", "hidden", "data-discard-draft"), styled=True, history=True))
 SUBMIT, REVERT, CONFIRM = 'form.row button[type="submit"]', ".btn-outline-warning", "#btn-confirm-revert"
 MY_CHANGES, COMPENSATE = "**/api/me/change-events*", "**/compensate"
 NASTY = '<img src=x onerror="alert(1)">'

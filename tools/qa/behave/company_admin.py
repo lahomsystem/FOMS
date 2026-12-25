@@ -10,7 +10,8 @@ from tools.qa.page_text import Screen
 PAGE = "/admin/users"
 # 새 코드는 확인 창을 단추의 onclick 이 아니라 data-confirm 으로 연다. 단추에 적힌 방식만 빼고 보며, 물은 글과 그 뒤에 보낸 것은 기록에 남아 견줘진다.
 LOOK = Look(page=PAGE, screen=Screen(
-    whole=("main", ".container.mt-4"), texts=("body",), unseen=("onclick", "data-confirm", "type"), history=True))
+    whole=("main", ".container.mt-4"), texts=("body",),
+    unseen=("class", "style", "hidden", "data-discard-draft", "onclick", "data-confirm", "type"), styled=True, history=True))
 MENU = "[data-menu-item]:not(:disabled)"
 SAVE = 'form:has(#name) button[type="submit"]'
 APPROVE = 'form[action*="/approve/"]'
@@ -181,11 +182,9 @@ def team_menus(tab: Tab) -> None:
     _send(tab, box + '[type="submit"]', name="낡은 화면에서 저장")
 
 
+# 관리자가 아니면 이 화면들이 열리지 않아 눌러 볼 것이 없다. 거절하는 답은 tests/domains/test_company_admin_guards.py 가 본다.
 RUNS = [
     *(Run("admin", size, act) for size in ("pc", "phone") for act in (
         filters, menu_choice, notifications, add_person, edit_person, refused_edit, approve, reject, delete, reset_requests,
         drafts, team_menus)),
-    Run("cs_manager", "pc", filters),
-    # 저장하고 거절당하는 일을 계정마다 본다. 관리자가 아니면 화면이 열리지 않는다.
-    *(Run(who, "pc", act) for who in ("cs_manager", "sales", "partner") for act in (drafts, team_menus)),
 ]

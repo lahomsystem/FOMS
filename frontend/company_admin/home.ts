@@ -4,10 +4,10 @@ interface ChannelHealth {
   readiness?: string;
   flag_violations?: string[];
   metrics?: {
-    delivery_success_rate?: number;
-    duplicate_rate?: number;
-    parse_success_rate?: number;
-  };
+    delivery_success_rate?: number | null;
+    duplicate_rate?: number | null;
+    parse_success_rate?: number | null;
+  } | null;
   queue?: { backlog_count?: number };
 }
 
@@ -61,13 +61,14 @@ function parseAnswer(text: string, ok: boolean): (ChannelHealth & HealthAnswer) 
   }
 }
 
-function alertsFor({ metrics = {}, readiness, flag_violations: broken }: ChannelHealth): string[] {
+/** 지표가 아예 없으면 알리지 않고, 값이 `null` 이면 0 으로 본다. */
+function alertsFor({ metrics, readiness, flag_violations: broken }: ChannelHealth): string[] {
   const alerts: string[] = [];
-  if ((metrics.delivery_success_rate ?? 100) < 95) {
+  if (Number(metrics?.delivery_success_rate) < 95) {
     alerts.push('⚠️ Push 성공률이 95% 미만입니다.');
   }
-  if ((metrics.duplicate_rate ?? 0) > 2) alerts.push('⚠️ 중복 비율이 2%를 초과했습니다.');
-  if ((metrics.parse_success_rate ?? 100) < 90) alerts.push('⚠️ 파싱 성공률이 낮습니다.');
+  if (Number(metrics?.duplicate_rate) > 2) alerts.push('⚠️ 중복 비율이 2%를 초과했습니다.');
+  if (Number(metrics?.parse_success_rate) < 90) alerts.push('⚠️ 파싱 성공률이 낮습니다.');
   if (readiness === 'fail') {
     alerts.push(
       broken?.length
@@ -78,7 +79,7 @@ function alertsFor({ metrics = {}, readiness, flag_violations: broken }: Channel
   return alerts;
 }
 
-function withUnit(value: number | undefined, unit: string): string {
+function withUnit(value: number | null | undefined, unit: string): string {
   return value === undefined ? '-' : `${value}${unit}`;
 }
 

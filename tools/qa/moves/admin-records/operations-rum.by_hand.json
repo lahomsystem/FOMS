@@ -20,7 +20,7 @@
     "test": "tests/domains/test_operations_same_answers.py::test_counting_a_measurement_leaves_the_same_values"
   },
   "record_metric": {
-    "why": "함께 쓰는 Redis 를 찾는 일을 _shared_redis 로 나눴다. 쌓는 값은 전과 같다.",
+    "why": "함께 쓰는 Redis 를 찾는 일을 _shared_redis 로 나눴다. 쌓는 값은 전과 같다. Redis 를 찾다가 오류가 나면 전에는 조용히 넘어갔지만 이제는 경고 로그를 남긴다. 답은 전과 같다.",
     "test": "tests/domains/test_operations_same_answers.py::test_counting_a_measurement_leaves_the_same_values"
   },
   "build_rum_report": {

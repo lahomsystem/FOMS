@@ -94,3 +94,16 @@ it('새로고침을 누르면 다시 불러온다', async () => {
   expect(ask).toHaveBeenCalledTimes(2);
   expect(card.querySelector('[data-channel-backlog]')?.textContent).toBe('7건');
 });
+
+it('지표가 null 이어도 불러오기 실패로 보지 않는다', async () => {
+  const { numbers, alerts } = await show({ metrics: null });
+  expect(alerts).toEqual(['']);
+  expect(numbers).toEqual(['-', '-', '-', '-']);
+});
+
+it('성공률이 null 이면 0 으로 보고 알린다', async () => {
+  const { alerts } = await show({
+    metrics: { delivery_success_rate: null, duplicate_rate: null, parse_success_rate: null },
+  });
+  expect(alerts).toEqual(['⚠️ Push 성공률이 95% 미만입니다.', '⚠️ 파싱 성공률이 낮습니다.']);
+});

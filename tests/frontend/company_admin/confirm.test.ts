@@ -26,3 +26,25 @@ it('취소를 누르면 보내지 않는다', () => {
 it('물을 글이 없는 단추는 묻지 않는다', () => {
   expect(press(true, '#other')).toEqual({ asked: [], sent: 0 });
 });
+
+it('requestSubmit 이 없는 브라우저에서는 보내는 단추를 눌러 주고 치운다', () => {
+  const original = HTMLFormElement.prototype.requestSubmit;
+  const pressed: string[] = [];
+  // 시험용 DOM 은 보내는 단추를 눌러도 requestSubmit 을 부르므로, 단추가 눌린 데까지만 본다.
+  const watch = (event: Event) => {
+    const button = event.target as HTMLButtonElement;
+    if (button.type !== 'submit') return;
+    pressed.push(button.form ? '양식 안의 단추' : '양식 밖의 단추');
+    event.preventDefault();
+  };
+  document.addEventListener('click', watch, true);
+  Object.assign(HTMLFormElement.prototype, { requestSubmit: undefined });
+  try {
+    press(true, '[data-confirm]');
+    expect(pressed).toEqual(['양식 안의 단추']);
+    expect(document.querySelectorAll('form button')).toHaveLength(2);
+  } finally {
+    HTMLFormElement.prototype.requestSubmit = original;
+    document.removeEventListener('click', watch, true);
+  }
+});
