@@ -1,5 +1,4 @@
-/* MOBILE-DELETE-01 — 모바일 주문 삭제: 더보기/확인 시트, 사유 칩, 길게 누르기 버튼, 되돌리기 토스트.
-   토큰은 foms-tokens.css(--foms-*)·erp-pro(--erp-danger*)만 사용. */
+/* 휴대폰 주문 삭제: 더보기 창과 확인 창, 이유 단추, 길게 누르기 단추, 되돌리기 띠. */
 
 .foms-mdel-lock {
   overflow: hidden;

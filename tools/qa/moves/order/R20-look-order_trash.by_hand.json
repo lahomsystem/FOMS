@@ -1,0 +1,6 @@
+{
+  "templates/orders/trash.html": {
+    "why": "화면에 적어 둔 스타일과 스크립트를 frontend/order_trash/page 로 꺼냈다. style= 과 onclick 은 클래스와 data-otrash-confirm 으로 바꿨고 설명글을 쉬운 말로 고쳤다. 보이는 글과 태그 차례는 같다",
+    "test": "tests/areas/order_trash/test_same_x1w.py"
+  }
+}

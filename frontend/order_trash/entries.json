@@ -1,3 +1,4 @@
 {
-  "screens": { "order-trash": "main.ts" }
+  "screens": { "order-trash": "main.ts", "order-trash-delete-reason": "delete-reason-main.ts" },
+  "styles": { "order-trash.css": "main.css" }
 }

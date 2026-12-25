@@ -1,0 +1,43 @@
+/* 휴지통 화면 */
+:where(.otrash-page) .options-summary {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 200px;
+    display: inline-block;
+    cursor: pointer;
+}
+
+:where(.otrash-page) .options-full {
+    white-space: normal;
+    max-width: 400px;
+    display: none; /* 처음에는 숨긴다 */
+    border: 1px solid #eee;
+    padding: 5px;
+    background-color: #f9f9f9;
+    position: absolute; /* 말풍선처럼 위에 뜬다 */
+    z-index: 100;
+}
+
+:where(.otrash-page) .table-fixed-header {
+    max-height: 70vh;
+    border-bottom: 1px solid #dee2e6;
+}
+
+:where(.otrash-page) .table-fixed-header thead th {
+    position: sticky;
+    top: 0;
+    background-color: #f8f9fa;
+    z-index: 10;
+    box-shadow: inset 0 -1px 0 #dee2e6;
+}
+
+/* 전체 고르기 칸의 너비 */
+.otrash-page th.otrash-col-check {
+    width: 30px;
+}
+
+/* 펼치기 단추는 숨겨 둔다. 단추 모양 규칙(.btn)보다 앞서야 한다. */
+.otrash-page .btn.otrash-toggle {
+    display: none;
+}

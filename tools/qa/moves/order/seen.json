@@ -5610,33 +5610,40 @@
   },
   "R20-x1.script": {
    "pairs": {
-    "static/js/foms/mobile-detail-delete.js:HOLD_MS → frontend/order_trash/page/mobile-delete.ts:HOLD_MS": {"old": "6f67506f0225c821", "new": "6f67506f0225c821", "verdict": "선언만 다름"},
-    "static/js/foms/mobile-detail-delete.js:UNDO_KEY → frontend/order_trash/page/mobile-delete.ts:UNDO_KEY": {"old": "be230e49cc3e87e6", "new": "e0e3dddb8ee1160e", "verdict": "선언만 다름"},
-    "static/js/foms/mobile-detail-delete.js:clearUndo → frontend/order_trash/page/mobile-delete.ts:clearUndo": {"old": "8e8c989d5c4819b8", "new": "5d652431ad40bab5", "verdict": "같음"},
+    "static/js/foms/mobile-detail-delete.js:HOLD_MS → frontend/order_trash/page/confirm-sheet.ts:HOLD_MS": {"old": "6f67506f0225c821", "new": "6f67506f0225c821", "verdict": "선언만 다름"},
+    "static/js/foms/mobile-detail-delete.js:UNDO_KEY → frontend/order_trash/page/undo.ts:UNDO_KEY": {"old": "be230e49cc3e87e6", "new": "e0e3dddb8ee1160e", "verdict": "선언만 다름"},
+    "static/js/foms/mobile-detail-delete.js:clearUndo → frontend/order_trash/page/undo.ts:clearUndo": {"old": "8e8c989d5c4819b8", "new": "5d652431ad40bab5", "verdict": "같음"},
     "static/js/foms/mobile-detail-delete.js:init → frontend/order_trash/page/mobile-delete.ts:init": {"old": "d0d73e31100a3742", "new": "18321eebc1465307", "verdict": "선언만 다름"},
-    "static/js/foms/mobile-detail-delete.js:mount → frontend/order_trash/page/mobile-delete.ts:mount": {"old": "5b08364c8d03e6af", "new": "a27d95da993aa4af", "verdict": "선언만 다름"},
-    "static/js/foms/mobile-detail-delete.js:openConfirm → frontend/order_trash/page/mobile-delete.ts:openConfirm": {"old": "ac9d18292aa42d48", "new": "c4c723782ccfad1e", "verdict": "선언만 다름"},
+    "static/js/foms/mobile-detail-delete.js:mount → frontend/order_trash/page/sheet.ts:mount": {"old": "5b08364c8d03e6af", "new": "a27d95da993aa4af", "verdict": "선언만 다름"},
+    "static/js/foms/mobile-detail-delete.js:openConfirm → frontend/order_trash/page/confirm-sheet.ts:openConfirm": {"old": "ac9d18292aa42d48", "new": "9b8a5669975816ad", "verdict": "다름"},
     "static/js/foms/mobile-detail-delete.js:openMenu → frontend/order_trash/page/mobile-delete.ts:openMenu": {"old": "8185e5a3b670ef63", "new": "0ad8988e85ce37e9", "verdict": "선언만 다름"},
-    "static/js/foms/mobile-detail-delete.js:postJson → frontend/order_trash/page/mobile-delete.ts:postJson": {"old": "47300495ead4d978", "new": "3bfb07515be7f4b3", "verdict": "선언만 다름"},
-    "static/js/foms/mobile-detail-delete.js:qs → frontend/order_trash/page/mobile-delete.ts:qs": {"old": "e403983a8fc2289a", "new": "bc9a6e3289efdad0", "verdict": "같음"},
-    "static/js/foms/mobile-detail-delete.js:readUndo → frontend/order_trash/page/mobile-delete.ts:readUndo": {"old": "dbf618cffddcb023", "new": "1b50bd59d831f429", "verdict": "선언만 다름"},
-    "static/js/foms/mobile-detail-delete.js:renderUndoToastIfAny → frontend/order_trash/page/mobile-delete.ts:renderUndoToastIfAny": {"old": "cd779090465aa5a9", "new": "be685baaf4940ce6", "verdict": "선언만 다름"},
-    "static/js/foms/mobile-detail-delete.js:showToast → frontend/order_trash/page/mobile-delete.ts:showToast": {"old": "79f9f06e87067f7b", "new": "59cab195e0eea0b4", "verdict": "선언만 다름"},
-    "static/js/foms/mobile-detail-delete.js:unmount → frontend/order_trash/page/mobile-delete.ts:unmount": {"old": "1020de930bae76f3", "new": "f931b6d33c043577", "verdict": "선언만 다름"},
-    "static/js/foms/mobile-detail-delete.js:writeUndo → frontend/order_trash/page/mobile-delete.ts:writeUndo": {"old": "cf5233e0e9a7aa85", "new": "afbc7dc0ba5528ac", "verdict": "같음"},
-    "static/js/orders/order-delete-reason.js:setHidden → frontend/order_trash/page/delete-reason.ts:setHidden": {"old": "291c2efb4725c0c5", "new": "8a076a49cf52797a", "verdict": "선언만 다름"}
+    "static/js/foms/mobile-detail-delete.js:postJson → frontend/order_trash/page/undo.ts:postJson": {"old": "47300495ead4d978", "new": "3bfb07515be7f4b3", "verdict": "선언만 다름"},
+    "static/js/foms/mobile-detail-delete.js:qs → frontend/order_trash/page/sheet.ts:qs": {"old": "e403983a8fc2289a", "new": "bc9a6e3289efdad0", "verdict": "같음"},
+    "static/js/foms/mobile-detail-delete.js:readUndo → frontend/order_trash/page/undo.ts:readUndo": {"old": "dbf618cffddcb023", "new": "1b50bd59d831f429", "verdict": "선언만 다름"},
+    "static/js/foms/mobile-detail-delete.js:renderUndoToastIfAny → frontend/order_trash/page/undo.ts:renderUndoToastIfAny": {"old": "cd779090465aa5a9", "new": "be685baaf4940ce6", "verdict": "선언만 다름"},
+    "static/js/foms/mobile-detail-delete.js:showToast → frontend/order_trash/page/toast.ts:showToast": {"old": "79f9f06e87067f7b", "new": "59cab195e0eea0b4", "verdict": "선언만 다름"},
+    "static/js/foms/mobile-detail-delete.js:unmount → frontend/order_trash/page/sheet.ts:unmount": {"old": "1020de930bae76f3", "new": "f931b6d33c043577", "verdict": "선언만 다름"},
+    "static/js/foms/mobile-detail-delete.js:writeUndo → frontend/order_trash/page/undo.ts:writeUndo": {"old": "cf5233e0e9a7aa85", "new": "afbc7dc0ba5528ac", "verdict": "같음"},
+    "static/js/orders/order-delete-reason.js:setHidden → frontend/order_trash/page/delete-reason.ts:setHidden": {"old": "291c2efb4725c0c5", "new": "8a076a49cf52797a", "verdict": "선언만 다름"},
+    "templates/orders/trash.html#1:@166 → frontend/order_trash/page/trash-page.ts:bindTrashList": {"old": "4d45b03971bea3b9", "new": "d180b8f81e086514", "verdict": "선언만 다름"}
    },
    "reads": {
-    "frontend/order_trash/page/delete-reason.ts": "54e934f53aab914c",
-    "frontend/order_trash/page/mobile-delete.ts": "54c60ed65398fd6a",
+    "frontend/order_trash/page/confirm-sheet.ts": "746698e1130baecf",
+    "frontend/order_trash/page/delete-reason.ts": "a3ce12a46c84f0b4",
+    "frontend/order_trash/page/mobile-delete.ts": "c5d1c71f97c293b9",
+    "frontend/order_trash/page/sheet.ts": "e391b2006f7160de",
+    "frontend/order_trash/page/toast.ts": "99513c6016ef73b2",
+    "frontend/order_trash/page/trash-page.ts": "655abdf990ee1e66",
+    "frontend/order_trash/page/undo.ts": "d6d26c51971268f8",
     "static/js/foms/mobile-detail-delete.js": "62e2fbb2b7eff126",
-    "static/js/orders/order-delete-reason.js": "2eafadf295966d1e"
+    "static/js/orders/order-delete-reason.js": "2eafadf295966d1e",
+    "templates/orders/trash.html": "a5daca7bb2bf35d1"
    },
    "rest": {
     "static/js/foms/mobile-detail-delete.js": "cfa9be4a7bf4c058",
     "static/js/orders/order-delete-reason.js": "7f23165845bcf74d"
    },
-   "text": "cad6e18018249efd"
+   "text": "b594cf30bf2ef81f"
   }
  }
 }

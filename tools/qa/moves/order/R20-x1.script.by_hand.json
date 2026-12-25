@@ -1,0 +1,6 @@
+{
+  "openConfirm": {
+    "why": "한 함수가 너무 길어 대상 채우기, 이유 고르기, 길게 누르기, 보내기로 나눴다. 값 몇 개는 한 곳에 모아 넘긴다. 하는 일은 같다.",
+    "test": "tests/frontend/order_trash/x1.test.ts"
+  }
+}

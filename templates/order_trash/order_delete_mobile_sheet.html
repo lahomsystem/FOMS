@@ -1,6 +1,6 @@
-{# MOBILE-DELETE-01: 모바일 주문 삭제 — ⋯ 메뉴 · 확인 시트 · 되돌리기 토스트.
-   마크업은 권한(mobile_delete.can, 서버 정책 게이트와 같은 값)이 있을 때만 그린다.
-   상호작용은 static/js/foms/mobile-detail-delete.js, 스타일은 components/foms-mobile-delete.css. #}
+{# 휴대폰 주문 삭제의 ⋯ 메뉴, 확인 창, 되돌리기 띠.
+   지울 권한이 있을 때만 그린다(서버가 삭제를 허락하는 값과 같다).
+   동작은 frontend/order_trash/page/mobile-delete.ts, 모양은 frontend/order_trash/page/foms-mobile-delete.css. #}
 {% set _md = mobile_delete or {} %}
 {% if _md.can %}
 {% set _guard = _md.guard or {} %}

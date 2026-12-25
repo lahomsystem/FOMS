@@ -6,23 +6,52 @@
         "static/js/orders/order-delete-reason.js:setHidden"
       ]
     },
-    "frontend/order_trash/page/mobile-delete.ts": {
-      "about": "휴대폰에서 주문을 지우고 되돌린다.",
+    "frontend/order_trash/page/sheet.ts": {
+      "about": "휴대폰 삭제에 쓰는 아래 창을 띄우고 닫는다.",
       "from": [
-        "static/js/foms/mobile-detail-delete.js:HOLD_MS",
-        "static/js/foms/mobile-detail-delete.js:UNDO_KEY",
         "static/js/foms/mobile-detail-delete.js:qs",
+        "static/js/foms/mobile-detail-delete.js:mount",
+        "static/js/foms/mobile-detail-delete.js:unmount"
+      ]
+    },
+    "frontend/order_trash/page/toast.ts": {
+      "about": "화면 아래에 잠깐 뜨는 알림 띠.",
+      "from": [
+        "static/js/foms/mobile-detail-delete.js:showToast"
+      ]
+    },
+    "frontend/order_trash/page/undo.ts": {
+      "about": "지운 직후 잠깐 동안 되돌릴 수 있게 한다.",
+      "from": [
+        "static/js/foms/mobile-detail-delete.js:UNDO_KEY",
         "static/js/foms/mobile-detail-delete.js:readUndo",
         "static/js/foms/mobile-detail-delete.js:writeUndo",
         "static/js/foms/mobile-detail-delete.js:clearUndo",
         "static/js/foms/mobile-detail-delete.js:postJson",
-        "static/js/foms/mobile-detail-delete.js:showToast",
-        "static/js/foms/mobile-detail-delete.js:renderUndoToastIfAny",
-        "static/js/foms/mobile-detail-delete.js:mount",
-        "static/js/foms/mobile-detail-delete.js:unmount",
+        "static/js/foms/mobile-detail-delete.js:renderUndoToastIfAny"
+      ]
+    },
+    "frontend/order_trash/page/confirm-sheet.ts": {
+      "about": "지우기 전에 이유를 고르고 길게 눌러 확인하는 창.",
+      "from": [
+        "static/js/foms/mobile-detail-delete.js:HOLD_MS",
+        "static/js/foms/mobile-detail-delete.js:openConfirm"
+      ]
+    },
+    "frontend/order_trash/page/mobile-delete.ts": {
+      "about": "휴대폰에서 주문을 지우고 되돌린다.",
+      "from": [
         "static/js/foms/mobile-detail-delete.js:openMenu",
-        "static/js/foms/mobile-detail-delete.js:openConfirm",
         "static/js/foms/mobile-detail-delete.js:init"
+      ]
+    },
+    "frontend/order_trash/page/trash-page.ts": {
+      "about": "휴지통 목록의 전체 고르기와 옵션 펼치기.",
+      "screens": [
+        "templates/order_trash/trash.html"
+      ],
+      "from": [
+        "templates/orders/trash.html#1:@166 as bindTrashList"
       ]
     }
   }
