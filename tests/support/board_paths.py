@@ -175,6 +175,8 @@ _FILES = {
     "GRID_TEMPLATE": ("orders/partials/dashboard_grid.html", "board/grid.html"),
     "FILTERS_TEMPLATE": ("orders/partials/dashboard_filters.html", "board/filters.html"),
     "MODALS_TEMPLATE": ("orders/partials/dashboard_modals.html", "board/modals.html"),
+    # 수정 요청 창의 보내기 단추에 달린 표시. 새 단추가 함수를 부르는지는 tests/frontend/board/desk/windows.test.ts 가 본다.
+    "SEND_REVISION_MARK": ('onclick="submitDrawingRevision()"', "data-board-send-revision"),
     "STYLES_TEMPLATE": ("orders/partials/dashboard_styles.html", "board/styles.html"),
     "TABLET_SHEET_TEMPLATE": ("orders/partials/tablet_dashboard_sheet.html", "board/sheet.html"),
     "TABLET_TOPBAR_TEMPLATE": ("orders/partials/tablet_dashboard_topbar.html", "board/tablet_topbar.html"),
