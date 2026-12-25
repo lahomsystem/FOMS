@@ -20,12 +20,14 @@ class Brand:
         label: 화면과 글에 보이는 이름.
         channel_id: 채널톡 채널 번호.
         open_hours: 채널톡 상담을 여는 시각과 닫는 시각(한국 시각, 시 단위). 쉬는 날은 담지 않는다.
+        logo: 로고 그림 파일. ``static`` 폴더에서 센 길이라 ``url_for('static', filename=…)`` 에 그대로 넣는다.
     """
 
     code: str
     label: str
     channel_id: str
     open_hours: tuple[int, int]
+    logo: str
 
 
 @dataclass(frozen=True)
@@ -92,8 +94,8 @@ _FIRST_SERIES_RULES = (
     ("LED", "LED", ("LED",)),
 )
 
-_LAHOM = Brand(code="LAHOM", label="라홈", channel_id="201824", open_hours=(8, 17))
-_HAUD = Brand(code="HAUD", label="하우드", channel_id="109717", open_hours=(8, 18))
+_LAHOM = Brand(code="LAHOM", label="라홈", channel_id="201824", open_hours=(8, 17), logo="images/lahom-logo.png")
+_HAUD = Brand(code="HAUD", label="하우드", channel_id="109717", open_hours=(8, 18), logo="images/haud-logo.png")
 
 _COMPANIES = {
     1: Company(

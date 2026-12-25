@@ -78,6 +78,13 @@ def test_open_hours_match_the_old_table():
     assert {brand.code: brand.open_hours for brand in brands} == state.BRAND_HOURS
 
 
+def test_brand_logos_are_the_files_the_old_screens_show():
+    old_card = (_ROOT / "templates/cs/partials/as_card_macros.html").read_text(encoding="utf-8")
+    for brand in company.current_company().brands:
+        assert (_ROOT / "static" / brand.logo).is_file()
+        assert f"filename='{brand.logo}'" in old_card
+
+
 def test_ai_brand_is_one_of_the_brands_and_matches_the_old_names():
     now = company.current_company()
     ai = now.ai_brand
