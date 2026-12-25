@@ -48,7 +48,8 @@ export function openDialog() {
 }
 
 // 셸 첫 누름 스크립트(erp_mobile_early_tap.html)가 이 파일이 묶이기 전에 창을 먼저 열었으면(data-foms-early-open)
-// 여는 나머지 준비만 한다 — 그사이 친 글은 지우지 않고, htmx 가 칸을 묶은 뒤(DOMContentLoaded) 검색을 한 번 부른다.
+// 여는 나머지 준비만 한다. 그사이 친 글은 지우지 않는다. 찾는 칸에 알리기는 하지만 htmx 가 아직 칸을 묶기 전이라
+// 바로 찾지는 못하고, 글자를 더 쳐야 찾는다(옛 결함).
 export function takeOverEarlyOpen() {
   const dialog = getDialog();
   if (!dialog || !dialog.hasAttribute('data-foms-early-open')) {

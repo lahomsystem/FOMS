@@ -42,7 +42,7 @@ it('지우기는 글과 결과를 비우고 창은 그대로 둔다', async () =
   expect(need(document, '#foms-search-results-wrap').hidden).toBe(true);
 });
 
-it('묶음을 고르면 그 묶음으로 다시 찾는다', async () => {
+it('묶음을 고르면 고른 묶음을 적고 찾는 칸에 알린다. 글자가 그대로라 다시 찾지는 않는다(옛 결함)', async () => {
   const { dialog, input } = await openSearch();
   type(input, '가나');
   const searched = vi.fn();
