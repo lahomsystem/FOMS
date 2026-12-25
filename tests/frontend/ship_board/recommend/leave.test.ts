@@ -36,9 +36,9 @@ it('여러 번 새로 받은 뒤에 떠나도 남지 않는다', () => {
   expect(outside()).toEqual([]);
 });
 
-it('열어 둔 창은 치우지 않는다', () => {
+it('추천 창이 열려 있으면 지도 창도 남긴다', () => {
   document.getElementById('shipmentAsRecommendModal')?.classList.add('show');
   show('<p>다른 화면</p>');
-  expect(outside()).toEqual(['shipmentAsRecommendModal']);
+  expect(outside()).toEqual(MODALS);
   document.getElementById('shipmentAsRecommendModal')?.classList.remove('show');
 });

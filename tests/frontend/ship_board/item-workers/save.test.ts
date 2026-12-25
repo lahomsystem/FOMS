@@ -1,9 +1,9 @@
 /** 품목 시공자 저장이 안 되었을 때 · 저장하는 동안 · 저장한 뒤 품목 참조가 바뀌었을 때. */
 import { describe, expect, it } from 'vitest';
+import { comeBack, goElsewhere } from '../leaving';
 import { startItemLoad } from '../../../../frontend/ship_board/item-load/pick';
 import { announceMovedRefs } from '../../../../frontend/ship_board/item-workers/refs-event';
 import { startItemWorkers } from '../../../../frontend/ship_board/item-workers/pick';
-import { settled } from '../../support/screen';
 import type { Server } from '../../support/server';
 import { cut, delayed, json, page, startServer } from '../../support/server';
 import type { Row } from './scenes';
@@ -154,16 +154,20 @@ describe('저장한 뒤', () => {
   });
 });
 
-it('화면을 떠나면 더 듣지 않는다', async () => {
+it('다른 탭에서는 계속 듣고, 새 출고 화면이 오면 그만 듣는다', () => {
   startServer();
   document.body.innerHTML = pcTable(rows);
   const root = document.body.firstElementChild as HTMLElement;
   startItemWorkers(root);
-  root.remove();
-  document.dispatchEvent(new Event('foms:main-content-swapped'));
-  await settled();
-  document.body.append(root);
+  const left = document.createElement('aside');
+  left.innerHTML = root.innerHTML;
+  document.body.append(left);
+  const firstRef = (): unknown => writtenIn(left.innerHTML)[0]?.[0]?.[0];
+  goElsewhere(root);
   announceMovedRefs('1', { a: 'a-새' });
-  expect(writtenIn(document.body.innerHTML)[0]?.[0]?.[0]).toBe('a');
+  expect(firstRef()).toBe('a-새');
+  comeBack();
+  announceMovedRefs('1', { 'a-새': 'a-또' });
+  expect(firstRef()).toBe('a-새');
   document.body.innerHTML = '';
 });

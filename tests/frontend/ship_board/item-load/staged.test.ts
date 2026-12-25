@@ -1,5 +1,6 @@
 /** 휴대폰 세부 창에서는 상차지를 골라 두었다가 [저장]을 눌러 한 번에 보낸다. */
 import { describe, expect, it } from 'vitest';
+import { comeBack, goElsewhere } from '../leaving';
 import { startItemLoad } from '../../../../frontend/ship_board/item-load/pick';
 import { settled } from '../../support/screen';
 import { cut, delayed, json, startServer } from '../../support/server';
@@ -107,18 +108,25 @@ describe('휴대폰 세부 창', () => {
   });
 });
 
-it('화면을 떠나면 더 듣지 않는다', async () => {
+it('다른 탭에서도 남은 서랍의 상차가 눌리고, 새 출고 화면이 오면 그만 듣는다', async () => {
   const server = startServer();
   document.body.innerHTML = phone([['a', 1]]);
   const root = document.body.firstElementChild as HTMLElement;
   startItemLoad(root);
-  root.remove();
-  document.dispatchEvent(new Event('foms:main-content-swapped'));
-  await settled();
-  document.body.append(root);
-  root.querySelector<HTMLElement>(pickOf('a', 2))?.click();
-  await settled();
-  expect(turnedOn(document.body.innerHTML)).toEqual(['a:1']);
-  expect(server.requests).toEqual([]);
+  const drawer = document.createElement('aside');
+  drawer.innerHTML = root.innerHTML;
+  document.body.append(drawer);
+  const press = async (step: number): Promise<void> => {
+    drawer.querySelector<HTMLElement>(pickOf('a', step))?.click();
+    await settled();
+  };
+  goElsewhere(root);
+  await press(2);
+  expect(turnedOn(drawer.innerHTML)).toEqual(['a:2']);
+  const sent = server.requests.length;
+  comeBack();
+  await press(1);
+  expect(turnedOn(drawer.innerHTML)).toEqual(['a:2']);
+  expect(server.requests).toHaveLength(sent);
   document.body.innerHTML = '';
 });

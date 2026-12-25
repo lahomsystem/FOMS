@@ -1,6 +1,7 @@
 /** 태블릿 위 줄의 날짜 띠를 한 주씩 넘기고, 검색칸과 더보기 창을 여닫는다. */
 import { oldScriptRan } from '../../shell/hub';
-import { listenOnDocument } from '../lib/listen';
+import { stopWhenRemoved } from '../../shell/screen';
+import { hear } from '../lib/listen';
 
 const WEEK = 7;
 const TRACK = '[data-ship-days-track]';
@@ -94,12 +95,14 @@ export function startDateBar(root: HTMLElement): void {
   // 띠를 굴린 신호는 문서까지 올라오지 않아 잡는 차례(capture)에 듣는다.
   document.addEventListener('scroll', onScroll, true);
   window.addEventListener('resize', syncAll);
-  listenOnDocument(root, {
-    click: onClick,
-    keydown: onKey,
-    'foms:erp-shell-fragment-swapped': showAll,
-    'foms:main-content-swapped': showAll,
-  }, [
+  // 시공 화면은 같은 띠에 옛 스크립트를 쓴다. 떠날 때 떼지 않으면 한 번 눌러 두 번 움직인다.
+  stopWhenRemoved(root, [
+    hear({
+      click: onClick,
+      keydown: onKey,
+      'foms:erp-shell-fragment-swapped': showAll,
+      'foms:main-content-swapped': showAll,
+    }),
     () => document.removeEventListener('scroll', onScroll, true),
     () => window.removeEventListener('resize', syncAll),
   ]);

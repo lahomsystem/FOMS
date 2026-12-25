@@ -1,7 +1,6 @@
 /** 태블릿에서 협력사 희망 판을 위 줄 바로 아래로 내려오는 서랍으로 여닫는다. 화면을 열 때는 늘 닫혀 있다. */
-import { stopWhenRemoved } from '../../shell/screen';
 import { pageZoom } from '../../shell/zoom';
-import { listenOnDocument, pressFirst } from '../lib/listen';
+import { listenOnDocument, pressFirst, stopWhenReplaced } from '../lib/listen';
 
 const OPEN = 'is-prb-drop-open';
 const TOGGLE = '[data-prb-drop-toggle]';
@@ -40,7 +39,7 @@ export function startPartnerDrop(root: HTMLElement): void {
   });
   document.addEventListener('keydown', onKey, true);
   window.addEventListener('resize', onResize);
-  stopWhenRemoved(root, [
+  stopWhenReplaced(root, [
     () => document.removeEventListener('keydown', onKey, true),
     () => window.removeEventListener('resize', onResize),
   ]);

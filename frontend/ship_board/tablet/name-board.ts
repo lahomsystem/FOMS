@@ -1,14 +1,13 @@
 /** 시공자 칸을 누르면 그 옆에 이름판을 띄운다. 이름을 누르면 바로 저장한다. */
 import type { Html } from '../../shell/html';
 import { NOTHING, html, setHtml } from '../../shell/html';
-import { stopWhenRemoved } from '../../shell/screen';
 import { expand } from '../item-workers/fold';
 import { holder, isItemCell } from '../item-workers/items';
 import type { NameBoard } from '../item-workers/panel';
 import { check, open as openItems, pick } from '../item-workers/panel';
 import { MAX, join, ourNamesFirst } from '../item-workers/rules';
 import type { Presses } from '../lib/listen';
-import { pressFirst } from '../lib/listen';
+import { pressFirst, stopWhenReplaced } from '../lib/listen';
 import { drawNames } from './name-buttons';
 import { board, closeBoard, dropBoard, placeBoard, say } from './name-panel';
 import { cellNames, ensurePerson, everyone, readPeople } from './name-people';
@@ -173,7 +172,7 @@ export function startNameBoard(root: HTMLElement): void {
   window.addEventListener('scroll', onScroll, true);
   window.addEventListener('resize', placeBoard);
   document.addEventListener(SWAPPED, onSwapped);
-  stopWhenRemoved(root, [
+  stopWhenReplaced(root, [
     dropBoard,
     () => document.removeEventListener('click', onClick, true),
     () => document.removeEventListener('keydown', onKey, true),

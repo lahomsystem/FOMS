@@ -1,6 +1,4 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { startFocusMark } from '../../../../frontend/ship_board/board/focus-mark';
-import { startChangeAlert } from '../../../../frontend/ship_board/change-alert/alert';
 import type { Server } from '../../support/server';
 import { cut, json, page } from '../../support/server';
 import type { Seen, Watch } from '../watched';
@@ -8,10 +6,18 @@ import { sameAsOld, useHandClock } from '../watched';
 
 useHandClock();
 
+type Start = (root: HTMLElement) => void;
+let startFocusMark: Start;
+let startChangeAlert: Start;
+
 /** 움직임을 줄여 달라고 해 둔 기기인지. */
 let calm = false;
 
-beforeEach(() => {
+beforeEach(async () => {
+  // 짚어 준 주문은 탭이 닫힐 때까지 기억하므로, 탭을 새로 연 것처럼 새 코드를 처음부터 읽는다.
+  vi.resetModules();
+  ({ startFocusMark } = await import('../../../../frontend/ship_board/board/focus-mark'));
+  ({ startChangeAlert } = await import('../../../../frontend/ship_board/change-alert/alert'));
   calm = false;
   window.history.replaceState(null, '', '/erp/shipment');
   vi.spyOn(window, 'matchMedia').mockImplementation(() => ({ matches: calm }) as MediaQueryList);
@@ -174,11 +180,12 @@ describe('주소가 가리키는 주문', () => {
   });
 
   it('같은 탭에서 다시 연 화면은 짚지 않는다', async () => {
+    let isNew = false;
     window.history.replaceState(null, '', '/erp/shipment?focus_order=2#shipment-row-2');
     const seen = await sameAsOld({
       markup: markup(),
       oldScripts: ['static/js/shipment/shipment-focus-mark.js', 'static/js/shipment/shipment-change-alert.js'],
-      start: (root) => { startFocusMark(root); startChangeAlert(root); },
+      start: (root) => { isNew = true; startFocusMark(root); startChangeAlert(root); },
       act: async (watch) => {
         await watch.wait(2500);
         const again = document.createElement('div');
@@ -186,7 +193,7 @@ describe('주소가 가리키는 주문', () => {
         watch.root.replaceWith(again.firstElementChild as HTMLElement);
         document.dispatchEvent(new Event('foms:main-content-swapped'));
         document.dispatchEvent(new Event('foms:erp-shell-fragment-swapped'));
-        if ('fomsHub' in window) startChangeAlert(document.body.firstElementChild as HTMLElement);
+        if (isNew) startChangeAlert(document.body.firstElementChild as HTMLElement);
         await watch.wait(500);
       },
     });

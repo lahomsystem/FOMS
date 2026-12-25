@@ -222,3 +222,21 @@ describe('지도', () => {
     expect(outside.mock.calls).toEqual([[false], [false]]);
   });
 });
+
+it('창을 연 채 다른 탭으로 가도 지도 · 삭제 · 추가가 눌린다', async () => {
+  const linked = { as_order_id: 5, as_info_id: null, customer_name: '이영희', applied_date: '2026-12-16' };
+  const seen = await play({
+    markup: screen(table([1])),
+    answers: (server) => {
+      server.on(ASK, answer([target(1, { linked_as_schedules: [linked] })]));
+      for (const route of [APPLY, CANCEL]) server.on(route, DONE);
+    },
+    act: async (watch) => {
+      await openWindow(watch);
+      await watch.step(() => swap('<p>다른 화면</p>'));
+      for (const button of ['.js-shipment-as-rec-map', '.js-shipment-as-rec-cancel', APPLY_BUTTON]) await watch.press(button);
+    },
+  });
+  expect(names(seen)).toContain('map');
+  expect(seen.requests.map(({ method, path }) => `${method} ${path}`)).toEqual(expect.arrayContaining([CANCEL, APPLY]));
+});

@@ -1,6 +1,5 @@
 /** 표의 칸을 고쳐 저장하고 줄을 차례대로 세운다. */
-import { stopWhenRemoved } from '../../shell/screen';
-import { listenOnDocument, pressFirst } from '../lib/listen';
+import { listenOnDocument, pressFirst, stopWhenReplaced } from '../lib/listen';
 import { closeAddButtons, wireAddButtons } from './add-buttons';
 import { fillAllSuggestions, loadSettings } from './choices';
 import { wireSiteExtras } from './site-extra';
@@ -29,7 +28,7 @@ function listenFirst(root: HTMLElement): void {
   document.addEventListener('mousedown', pressStarted, true);
   document.addEventListener('blur', inputLeft, true);
   document.addEventListener(TABLE_LOADED, sortRows);
-  stopWhenRemoved(root, [
+  stopWhenReplaced(root, [
     () => document.removeEventListener('mousedown', pressStarted, true),
     () => document.removeEventListener('blur', inputLeft, true),
     () => document.removeEventListener(TABLE_LOADED, sortRows),

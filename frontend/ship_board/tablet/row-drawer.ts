@@ -1,8 +1,7 @@
 /** 태블릿에서 누른 줄의 세부 서랍을 돕는다. 고른 날의 품목만 받게 하고, 시간 단추와 AS 기록을 맡는다. 저장은 공용 태블릿 서랍이 한다. */
 import { Html, html, setHtml } from '../../shell/html';
 import { ask } from '../../shell/hub';
-import { stopWhenRemoved } from '../../shell/screen';
-import { listenOnDocument, pressFirst } from '../lib/listen';
+import { listenOnDocument, pressFirst, stopWhenReplaced } from '../lib/listen';
 import type { PartSwapped } from './swap-events';
 
 const LOG = 'data-ship-as-log-url';
@@ -102,5 +101,5 @@ function onSwapped({ detail }: PartSwapped): void {
 export function startRowDrawer(root: HTMLElement): void {
   document.addEventListener('click', addDay, true);
   listenOnDocument(root, { click: onClick, 'foms:erp-shell-fragment-swapped': onSwapped });
-  stopWhenRemoved(root, [() => document.removeEventListener('click', addDay, true)]);
+  stopWhenReplaced(root, [() => document.removeEventListener('click', addDay, true)]);
 }

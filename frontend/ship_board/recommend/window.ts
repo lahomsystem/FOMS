@@ -1,7 +1,6 @@
 /** AS 일정 추천 창. 고칠 권한이 있는 사람에게만 있다. */
-import { stopWhenRemoved } from '../../shell/screen';
 import type { Presses } from '../lib/listen';
-import { pressFirst } from '../lib/listen';
+import { pressFirst, stopWhenReplaced } from '../lib/listen';
 import { addLink, removeLink } from './link';
 import { openRecommendations } from './load';
 import { openMap } from './map';
@@ -27,25 +26,27 @@ function onClick(event: MouseEvent): void {
 
 /** 넣거나 뺀 뒤 화면이 새로 왔다. 보고 있던 창은 그대로 두고 내용만 다시 받는다. */
 function onSwapped(): void {
-  if (!document.querySelector('#shipment-dashboard-table, [data-ship-pc-table-deferred]')) return;
+  if (!document.querySelector('#shipment-dashboard-table, [data-ship-pc-table-deferred]')) {
+    dropMovedModals();
+    return;
+  }
   moveModalsOut();
   warmUpSoon();
-  if (!recommendModal()?.classList.contains('show') || !shared().needsReload) return;
-  shared().needsReload = false;
+  if (!recommendModal()?.classList.contains('show') || !shared.needsReload) return;
+  shared.needsReload = false;
   void openRecommendations();
 }
 
 export function startRecommendations(root: HTMLElement): void {
   if (document.getElementById('shipment-dashboard-config')?.dataset.canEdit !== 'true') return;
-  shared().needsReload = false;
+  shared.needsReload = false;
   moveModalsOut();
   // 줄이나 카드의 다른 듣기보다 먼저 받는다.
   document.addEventListener('click', onClick, true);
   document.addEventListener(SWAPPED, onSwapped);
-  stopWhenRemoved(root, [
+  stopWhenReplaced(root, [
     () => document.removeEventListener('click', onClick, true),
     () => document.removeEventListener(SWAPPED, onSwapped),
-    dropMovedModals,
   ]);
   warmUpSoon();
 }

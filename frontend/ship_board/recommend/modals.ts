@@ -20,7 +20,7 @@ function moveOut(main: HTMLElement, id: string, keepOpen: boolean): void {
   }
   kept?.remove();
   document.body.appendChild(fresh);
-  shared().moved.add(fresh);
+  shared.moved.add(fresh);
 }
 
 export function moveModalsOut(): void {
@@ -32,16 +32,15 @@ export function moveModalsOut(): void {
 
 /**
  * 다른 화면으로 갔으면 옮겨 둔 창을 치운다. 남겨 두면 스위치를 옛 코드로 돌린 뒤 이 탭으로 돌아왔을 때
- * 이름이 같은 창이 둘이 되어, 옛 코드가 채우지 않은 빈 창이 열린다.
+ * 이름이 같은 창이 둘이 되어, 옛 코드가 채우지 않은 빈 창이 열린다. 하나라도 열려 있으면 둘 다 남긴다.
+ * 열린 추천 창의 [지도] 단추가 지도 창을 연다.
  */
 export function dropMovedModals(): void {
   if (document.querySelector('.erp-dashboard-shipment')) return;
-  const { moved } = shared();
-  for (const modal of moved) {
-    if (modal.classList.contains('show')) continue;
-    modal.remove();
-    moved.delete(modal);
-  }
+  const { moved } = shared;
+  if ([...moved].some((modal) => modal.classList.contains('show'))) return;
+  for (const modal of moved) modal.remove();
+  moved.clear();
 }
 
 export function recommendModal(): HTMLElement | null {

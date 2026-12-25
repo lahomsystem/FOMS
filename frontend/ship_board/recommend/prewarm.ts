@@ -30,7 +30,7 @@ async function warm(key: string, ids: number[]): Promise<void> {
   for (const chunk of inChunks(ids)) {
     await askFor('/prewarm', chunk).catch((error: unknown) => console.warn('추천을 미리 계산하지 못했습니다.', error));
   }
-  shared().warming.delete(key);
+  shared.warming.delete(key);
   markDone(key);
 }
 
@@ -40,7 +40,7 @@ export function warmUpSoon(): void {
   const ids = targetOrderIds();
   if (!ids.length) return;
   const key = `shipment-asrec-prewarm:${window.location.pathname}${window.location.search}:${ids.join(',')}`;
-  const { warming } = shared();
+  const { warming } = shared;
   if (isDone(key) || warming.has(key)) return;
   warming.add(key);
   const run = (): void => void warm(key, ids);

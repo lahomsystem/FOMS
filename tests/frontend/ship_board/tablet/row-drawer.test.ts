@@ -200,3 +200,13 @@ test('화면을 다시 받아도 기록을 한 번만 부른다', async () => {
   }, { answers: answer(LOG) });
   expect(requests).toHaveLength(1);
 });
+
+test('서랍을 연 채 다른 탭으로 가도 남은 서랍의 시간 단추가 눌린다', async () => {
+  const { calls } = await play(async (watch) => {
+    await watch.step(() => openSheet(sheet(TIMES)));
+    await watch.step(() => swap(null));
+    await watch.press('#morning');
+    watch.note('시간', watch.find<HTMLInputElement>(TIME).value);
+  });
+  expect(calls).toContainEqual(['시간', '오전 8시']);
+});

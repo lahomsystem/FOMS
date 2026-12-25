@@ -1,5 +1,6 @@
 /* 관리자 휴무 처리 창: 출고 폰의 신청 목록, 컴퓨터의 신청 표, 출고 설정의 시공자 휴무. */
 @import './shared.css';
+@import './construction-home.css';
 
 .fdo-sheet--short { top: auto; min-height: 340px; }
 .fdo-btn--no { background: #fff; color: var(--fdo-no-ink); border: 1px solid #F3C1C6; box-shadow: none; }

@@ -122,5 +122,5 @@ function onKey(event: KeyboardEvent): void {
 }
 
 export function startAsNote(root: HTMLElement): void {
-  listenOnDocument(root, { click: onClick, keydown: onKey }, [() => note?.modal.remove()]);
+  listenOnDocument(root, { click: onClick, keydown: onKey });
 }

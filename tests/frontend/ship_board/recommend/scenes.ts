@@ -5,7 +5,6 @@ import type { Reply, Server } from '../../support/server';
 import { json } from '../../support/server';
 import type { Seen, Watch } from '../watched';
 import { watched } from '../watched';
-import { startRecommendations } from '../../../../frontend/ship_board/recommend/window';
 
 export const ASK = 'POST /api/erp/shipment/as-recommendations';
 export const APPLY = `${ASK}/apply`;
@@ -124,8 +123,10 @@ const forRecommend = (seen: Seen): Seen => ({
   calls: seen.calls.filter(([name, path]) => name !== 'fetch' || path !== SETTINGS),
 });
 
-/** 옛것과 같은지 보고, 새것에서 본 것을 돌려준다. 출고 화면은 틀의 본문(#main-content) 안에 있다. */
+/** 옛것과 같은지 보고, 새것에서 본 것을 돌려준다. 출고 화면은 틀의 본문(#main-content) 안에 있다. 탭을 새로 연 것처럼 새 코드를 처음부터 읽는다. */
 export async function play({ markup, act, ...rest }: Play): Promise<Seen> {
+  vi.resetModules();
+  const { startRecommendations } = await import('../../../../frontend/ship_board/recommend/window');
   runAgain = () => { new Function(readFileSync(OLD_FILE, 'utf8')).call(window); };
   const { before, after } = await watched({
     ...rest,

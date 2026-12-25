@@ -1,14 +1,13 @@
 /** 시공일이 바뀐 주문의 줄을 찾아가 깜빡인다. */
-import { ask, offer } from '../../shell/hub';
 import { focusRemake, markRow } from '../board/focus-mark';
 
 const FLASH_CLASS = 'erp-ship-change-flash';
 const FLASH_MS = 1800;
 /** 셸이 화면을 갈아 끼우면 스크롤이 처음으로 돌아가므로 그 뒤에 찾아간다. */
 const SETTLE_MS = 400;
-const JUMPED = 'shipmentAlertJumped';
 
 let flashTimer: number | undefined;
+let jumped = false;
 
 const prefersReducedMotion = (): boolean => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -76,8 +75,8 @@ function focusOrderRow(): void {
 
 /** 주소가 가리키는 주문으로 간다. 이 탭에서 출고 화면을 처음 열었을 때만 한다. */
 export function jumpToAddressed(): void {
-  if (ask(JUMPED)) return;
-  offer(JUMPED, true);
+  if (jumped) return;
+  jumped = true;
   flashHashTarget();
   window.setTimeout(focusOrderRow, SETTLE_MS);
 }

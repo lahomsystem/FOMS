@@ -21,12 +21,17 @@
       ]
     },
     "frontend/dayoff/worker.css": {
-      "about": "시공자 휴무 신청 창 · 내 휴무 화면과, 시공 첫 화면에 놓이는 휴무 줄 · 받으실 돈 칸 · 주 달력 표시.",
+      "about": "시공자 휴무 신청 창과 내 휴무 화면.",
       "from": [
         "static/css/components/foms-dayoff.css:48-80",
         "static/css/components/foms-dayoff.css:86-86",
         "static/css/components/foms-dayoff.css:92-92",
-        "static/css/components/foms-dayoff.css:118-121",
+        "static/css/components/foms-dayoff.css:118-121"
+      ]
+    },
+    "frontend/dayoff/construction-home.css": {
+      "about": "시공 첫 화면에 놓이는 휴무 단추 · 받으실 돈 칸 · 주 달력의 쉬는 날. 신청 창과 처리 창의 CSS 가 함께 불러온다.",
+      "from": [
         "static/css/components/foms-dayoff.css:149-187"
       ]
     },

@@ -1,5 +1,4 @@
-/** 화면을 새로 받아 스크립트가 다시 돌아도 이어져야 하는 것. */
-import { ask, offer } from '../../shell/hub';
+/** 추천 창의 조각들이 함께 보는 것. 화면을 새로 받아도 이어진다. */
 
 interface Shared {
   /** 추천을 넣거나 뺐다. 화면이 새로 오면 열린 창도 다시 받는다. */
@@ -10,12 +9,4 @@ interface Shared {
   moved: Set<Element>;
 }
 
-const NAME = 'shipRecommend';
-
-export function shared(): Shared {
-  const kept = ask<Shared>(NAME);
-  if (kept) return kept;
-  const made: Shared = { needsReload: false, warming: new Set(), moved: new Set() };
-  offer(NAME, made);
-  return made;
-}
+export const shared: Shared = { needsReload: false, warming: new Set(), moved: new Set() };

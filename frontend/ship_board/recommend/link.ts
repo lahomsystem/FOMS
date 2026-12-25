@@ -34,7 +34,7 @@ function pairOn(button: Element): object {
 
 /** 바뀐 일정이 보이게 화면을 새로 받는다. 창은 화면이 온 뒤에 다시 받는다. */
 function refreshScreen(): void {
-  shared().needsReload = true;
+  shared.needsReload = true;
   reloadScreen();
 }
 

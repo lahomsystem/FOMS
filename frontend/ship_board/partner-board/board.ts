@@ -60,6 +60,6 @@ function onKey(event: KeyboardEvent): void {
 }
 
 export function startPartnerBoard(root: HTMLElement): void {
-  listenOnDocument(root, { click: onClick, keydown: onKey, ...DRAGS }, [closePop]);
+  listenOnDocument(root, { click: onClick, keydown: onKey, ...DRAGS });
   restoreFold();
 }

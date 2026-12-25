@@ -6,7 +6,11 @@ import type { Seen, Watch } from '../watched';
 import { sameAsOld, useHandClock } from '../watched';
 
 useHandClock();
-afterEach(() => { document.dispatchEvent(new Event('foms:main-content-swapped')); });
+// 다음 출고 화면이 들어온 것처럼 알려, 앞 시험의 듣기를 떼어 낸다.
+afterEach(() => {
+  document.body.innerHTML = '<div class="erp-dashboard-shipment"></div>';
+  document.dispatchEvent(new Event('foms:main-content-swapped'));
+});
 
 interface Row {
   id: number;
@@ -116,15 +120,22 @@ describe('AS 메모 창', () => {
     expect(seen.html).not.toMatch(/ship-as-modal"[^>]*hidden|disabled/);
   });
 
-  it('화면을 떠나면 창도 사라진다', async () => {
-    document.body.innerHTML = markup(noteRow(''));
-    const root = document.body.firstElementChild as HTMLElement;
-    startAsNote(root);
-    root.querySelector<HTMLElement>('[data-as-note-open]')?.click();
-    expect(document.querySelector('.ship-as-modal')).not.toBeNull();
-    root.remove();
-    document.dispatchEvent(new Event('foms:main-content-swapped'));
-    expect(document.querySelector('.ship-as-modal')).toBeNull();
+  it.each([
+    ['다른 화면으로', '<p>다른 화면</p>'], ['새 출고 화면으로', markup(noteRow(''))],
+  ])('적는 중에 %s 바뀌어도 창과 글이 남아 저장된다', async (_, next) => {
+    const seen = await run(`<main>${markup(noteRow(''))}</main>`, async (watch) => {
+      await watch.press('[data-as-note-open]');
+      watch.find<HTMLTextAreaElement>('textarea').value = '적던 글';
+      await watch.step(() => {
+        watch.find('main').innerHTML = next;
+        document.dispatchEvent(new Event('foms:main-content-swapped'));
+        document.dispatchEvent(new Event('foms:erp-shell-fragment-swapped'));
+      });
+      watch.note('글', watch.find<HTMLTextAreaElement>('textarea').value);
+      await watch.press('[data-as-note-save]');
+    }, (server) => server.on(save(), () => OK));
+    expect(named(seen, '글')).toEqual([['글', '적던 글']]);
+    expect(seen.requests).toMatchObject([{ path: '/api/erp/shipment/update/24', body: { as_note: '적던 글' } }]);
   });
 });
 

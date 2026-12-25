@@ -1,9 +1,10 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { startPhoneSheet } from '../../../../frontend/ship_board/phone/sheet';
+import { comeBack, goElsewhere } from '../leaving';
 
 afterEach(() => { vi.restoreAllMocks(); });
 
-test('화면을 떠나면 문서에 건 듣기를 모두 뗀다', () => {
+test('다른 탭에서는 계속 듣고, 새 출고 화면이 오면 모두 뗀다', () => {
   const live: [string, unknown][] = [];
   const add = document.addEventListener.bind(document);
   const remove = document.removeEventListener.bind(document);
@@ -19,8 +20,9 @@ test('화면을 떠나면 문서에 건 듣기를 모두 뗀다', () => {
   const root = document.body.firstElementChild as HTMLElement;
   startPhoneSheet(root);
   expect(live.map(([name]) => name)).toContain('touchmove');
-  root.remove();
-  document.dispatchEvent(new CustomEvent('foms:main-content-swapped'));
+  goElsewhere(root);
+  expect(live.map(([name]) => name)).toContain('touchmove');
+  comeBack();
   expect(live).toEqual([]);
 });
 
