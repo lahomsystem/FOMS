@@ -57,6 +57,12 @@
       "reason": "시공 시작/재작업/증빙을 REV-00 execute_order_mutation 경유로 수행한다."
     },
     {
+      "path": "foms/areas/construction_work/service/evidence.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-CONST-CS-01",
+      "reason": "foms/api/construction/orders.py 의 시공 사진 · 서명 올리기와 빼기를 새 구역 폴더로 옮긴 사본 — 주소 함수가 lock_order_row(FOR UPDATE)로 잠근 주문만 고치고 커밋은 주소 함수가 한다. 버전을 올리지 않는 것도 옛 코드와 같다. 옛 파일을 지울 때 그 줄도 함께 지운다."
+    },
+    {
       "path": "foms/api/construction/item_done.py",
       "classification": "CANONICAL",
       "owner": "ITEM-CONSTRUCTION-DONE-02",

@@ -6,16 +6,16 @@ from typing import Any
 
 from flask import jsonify, request, session
 
-from foms.api.construction.orders import get_user_by_id, login_required
 from foms.api.cs.as_orders import _audit_as, _invalidate_shipment_asrec_caches
+from foms.areas.construction_work.routes.common import read_idempotency_key
 from foms.areas.construction_work.service.as_room_push import push_as_room_after_cancel
 from foms.areas.construction_work.service.requests import (
-    _audit_construction,
-    _idempotency_key,
-    _request_hash,
-    _scope_hash,
+    audit_construction,
+    request_hash,
+    scope_hash,
 )
 from foms.areas.construction_work.service.undo import UndoError, undo_last
+from foms.core.auth import get_user_by_id, login_required
 from foms.core.db import get_db
 from foms.services.datetime_kst import get_today_kst
 from foms.services.erp_permissions import erp_construction_edit_required
@@ -51,11 +51,11 @@ def api_construction_undo(order_id: int):
     try:
         done = undo_last(
             db, order_id=order_id, user=user, undo_id=undo_id, today=get_today_kst(),
-            scope_hash=_scope_hash("CONSTRUCTION_UNDO", order_id), request_hash=_request_hash(body),
-            idempotency_key=_idempotency_key(body))
+            scope_hash=scope_hash("CONSTRUCTION_UNDO", order_id), request_hash=request_hash(body),
+            idempotency_key=read_idempotency_key(body))
         if not done["replayed"]:
-            _audit_construction(order, "CONSTRUCTION_UNDONE", user_id, note=done["label"],
-                                extra={"action": done["action"], "new_stage": done["stage"]})
+            audit_construction(order, "CONSTRUCTION_UNDONE", user_id, note=done["label"],
+                               extra={"action": done["action"], "new_stage": done["stage"]})
             if done["cycle_id"]:
                 _audit_as(order, "AS_CANCELLED", user_id, note=done["label"], extra={"reason": done["label"]})
         db.commit()

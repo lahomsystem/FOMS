@@ -10,24 +10,22 @@ from typing import Any, Optional
 from flask import jsonify
 from sqlalchemy.orm.attributes import flag_modified
 
-from foms.api.construction.orders import _idempotency_receipt_exists
-from foms.areas.construction_work.queries.attempts import _current_attempt
+from foms.areas.construction_work.queries.attempts import current_attempt, receipt_exists
 from foms.areas.construction_work.schemas.policy import (
     COMPLETE_SUCCESS_MESSAGE,
-    _CONSTRUCTION_STAGES,
-    _POLICY_CONSTRUCTION_COMPLETE,
+    CONSTRUCTION_STAGES,
+    POLICY_COMPLETE,
 )
 from foms.areas.construction_work.service.requests import (
-    _apply_complete_side_effects,
-    _audit_construction,
-    _evidence_gate_missing,
-    _fresh_evidence,
-    _idempotency_key,
-    _live_evidence,
-    _request_hash,
-    _scheduled_date,
-    _scope_hash,
-    _transition_error_response,
+    apply_complete_side_effects,
+    audit_construction,
+    evidence_gate_missing,
+    fresh_evidence,
+    live_evidence,
+    request_hash,
+    scheduled_date,
+    scope_hash,
+    transition_error,
 )
 from foms.services.construction import undo as undo_log
 from foms.services.datetime_kst import get_today_kst, now_kst, now_utc_naive
@@ -141,7 +139,7 @@ def _user_name(user: Any) -> str:
 
 
 def split_complete_response(db: Any, order_id: int, *, body: dict[str, Any], user: Any, user_id: Any,
-                            override: Any):
+                            override: Any, idem_key: Optional[str]):
     """스위치가 켜진 나눠 시공 주문의 [시공 완료] — 부분 방문 또는 완료(설계서 5.3).
 
     판정은 잠근 최신 행으로 한다(:func:`lock_order_row`). 본문 ``done_item_uids`` 는 남은 제품의
@@ -151,15 +149,14 @@ def split_complete_response(db: Any, order_id: int, *, body: dict[str, Any], use
     order = lock_order_row(db, order_id)
     if _is_gone(order):
         return _fail(_ERR_NOT_FOUND, 404)
-    idem_key = _idempotency_key(body)
     ctx = {
         "body": body, "user": user, "user_id": user_id, "override": override, "idem_key": idem_key,
         "day_iso": get_today_kst().isoformat(), "note": (body.get("completion_note") or "").strip(),
     }
     # 같은 키 재요청은 문을 다시 보지 않는다 — 엔진이 replay 하고 영수증에 적어 둔 처음 몸을 돌려준다.
-    if _idempotency_receipt_exists(db, user_id, _POLICY_CONSTRUCTION_VISIT, idem_key):
+    if receipt_exists(db, user_id, _POLICY_CONSTRUCTION_VISIT, idem_key):
         return _partial_visit(db, order, [], [], ctx)
-    if _idempotency_receipt_exists(db, user_id, _POLICY_CONSTRUCTION_COMPLETE, idem_key):
+    if receipt_exists(db, user_id, POLICY_COMPLETE, idem_key):
         return _full_complete(db, order, [], [], ctx, replay=True)
 
     day_iso = _visit_day(body)
@@ -184,13 +181,13 @@ def split_complete_response(db: Any, order_id: int, *, body: dict[str, Any], use
 
     punched: list[str] = []
     if env_bool("FOMS_CONSTRUCTION_GATE_ENABLED", default=True):
-        missing = _evidence_gate_missing(order)
+        missing = evidence_gate_missing(order)
         if missing:
             if override is None:
                 return (jsonify({"success": False, "error": "완료 요건 미충족", "message": "완료 요건 미충족",
                                  "data": {"missing": missing}}), 400)
             punched.append("EVIDENCE_MISSING")
-    allowed_stages = _CONSTRUCTION_STAGES if full else _CONSTRUCTION_STAGES + _PRODUCTION_STAGES
+    allowed_stages = CONSTRUCTION_STAGES if full else CONSTRUCTION_STAGES + _PRODUCTION_STAGES
     if stage_code not in allowed_stages:
         if override is None:
             return jsonify({"success": False, "code": "INVALID_STAGE",
@@ -228,7 +225,7 @@ def _full_complete(db: Any, order: Order, wanted: list[str], punched: list[str],
     marked: list[str] = []
     before = undo_log.capture(db, order)   # 찍기 전 값 — [시공 완료 취소]가 되돌린다
     if wanted:
-        attempt = _current_attempt(db, order.id)
+        attempt = current_attempt(db, order.id)
         sd = copy.deepcopy(_ensure_dict(order.structured_data))
         marked = apply_done_marks(
             sd, wanted, day_iso=day_iso, at_iso=now_kst().isoformat(timespec="seconds"),
@@ -245,14 +242,15 @@ def _full_complete(db: Any, order: Order, wanted: list[str], punched: list[str],
         result = transition_order(
             db, command_id="CONSTRUCTION_COMPLETE", order_id=order.id,
             actor_user_id=user_id, expected_from=from_stage, target_value="COMPLETED",
-            scope_hash=_scope_hash("CONSTRUCTION_COMPLETE", order.id),
-            request_hash=_request_hash(ctx["body"]), idempotency_key=ctx["idem_key"],
+            scope_hash=scope_hash("CONSTRUCTION_COMPLETE", order.id),
+            request_hash=request_hash(ctx["body"]), idempotency_key=ctx["idem_key"],
             emergency_override=bool(override),
             reason=(override.reason if override is not None else None),
         )
     except (TransitionError, RevisionError) as exc:
         db.rollback()
-        return _transition_error_response(exc)
+        refusal, status = transition_error(exc)
+        return jsonify(refusal), status
 
     payload = {
         "success": True, "message": COMPLETE_SUCCESS_MESSAGE, "new_status": "COMPLETED",
@@ -262,7 +260,7 @@ def _full_complete(db: Any, order: Order, wanted: list[str], punched: list[str],
     if result.replayed:
         return _replayed(db, result.mutation.body, payload)
     visit = {"date": day_iso, "item_uids": marked} if marked else None
-    _apply_complete_side_effects(db, order, user, user_id, ctx["note"], visit=visit)
+    apply_complete_side_effects(db, order, user, user_id, ctx["note"], visit=visit)
     close_remake_on_complete(order, actor_user_id=user_id)   # 재방문 [시공 완료] — 재시공 건도 닫는다
     undo_log.record(db, order, before, action=undo_log.COMPLETE, user_id=user_id, day=day_iso)
     if override is not None and punched:
@@ -280,7 +278,7 @@ def _full_complete(db: Any, order: Order, wanted: list[str], punched: list[str],
 def _seal_visit_attempt(attempt: OrderConstructionAttempt, sd: dict[str, Any], marked: list[str],
                         ctx: dict[str, Any]) -> None:
     """지금 방문 줄을 VISITED 로 닫고 사진 · 서명 사본 + ``visit`` 을 봉인한다(설계서 4.2 ①)."""
-    snapshot = _live_evidence(sd)
+    snapshot = live_evidence(sd)
     snapshot["visit"] = {"date": ctx["day_iso"], "item_uids": list(marked)}
     attempt.evidence = snapshot
     attempt.status = VISITED_STATUS
@@ -300,17 +298,17 @@ def _partial_visit(db: Any, order: Order, wanted: list[str], punched: list[str],
         o = orders[0]
         before = undo_log.capture(sess, o)
         sd = copy.deepcopy(_ensure_dict(o.structured_data))
-        attempt = _current_attempt(sess, o.id)
+        attempt = current_attempt(sess, o.id)
         if attempt is None:  # [시공 시작] 없이 끝낸 옛 흐름 — 방문 기록이 남도록 닫힌 줄을 하나 만든다.
             attempt = OrderConstructionAttempt(id=str(uuid.uuid4()), order_id=o.id, status=VISITED_STATUS,
-                                               is_current=False, scheduled_date=_scheduled_date(sd))
+                                               is_current=False, scheduled_date=scheduled_date(sd))
             sess.add(attempt)
         marked = apply_done_marks(
             sd, wanted, day_iso=day_iso, at_iso=now_kst().isoformat(timespec="seconds"),
             user_id=user_id, user_name=_user_name(user), source=SOURCE_VISIT, attempt_id=attempt.id)
         _seal_visit_attempt(attempt, sd, marked, ctx)  # 사진 · 서명 칸을 비우기 전에 봉인한다.
         construction = sd.get("construction") if isinstance(sd.get("construction"), dict) else {}
-        construction["evidence"] = _fresh_evidence()  # 첨부 줄 · 파일은 지우지 않는다(참조만 비움).
+        construction["evidence"] = fresh_evidence()  # 첨부 줄 · 파일은 지우지 않는다(참조만 비움).
         sd["construction"] = construction
         names = names_for_uids(sd, marked)
         note = partial_visit_note(names, sd)
@@ -340,7 +338,7 @@ def _partial_visit(db: Any, order: Order, wanted: list[str], punched: list[str],
     try:
         result = execute_order_mutation(
             db, actor_user_id=user_id, policy_id=_POLICY_CONSTRUCTION_VISIT, order_ids=[order.id],
-            scope_hash=_scope_hash("CONSTRUCTION_VISIT", order.id), request_hash=_request_hash(ctx["body"]),
+            scope_hash=scope_hash("CONSTRUCTION_VISIT", order.id), request_hash=request_hash(ctx["body"]),
             mutation=_mutate, idempotency_key=ctx["idem_key"],
         )
     except RevisionError as exc:
@@ -358,7 +356,7 @@ def _partial_visit(db: Any, order: Order, wanted: list[str], punched: list[str],
     }
     if result.replayed:
         return _replayed(db, result.body, payload)
-    _audit_construction(
+    audit_construction(
         order, CONSTRUCTION_VISIT_DONE, user_id, note=" · ".join(captured["names"]) or None,
         extra={"attempt_id": captured["attempt_id"], "date": day_iso, "item_uids": captured["marked"],
                "remaining_summary": captured["summary"], "completion_note": ctx["note"] or None},

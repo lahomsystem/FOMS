@@ -6,16 +6,14 @@ from typing import Any, Optional
 
 from flask import jsonify
 
-from foms.api.construction.orders import _idempotency_receipt_exists
-from foms.areas.construction_work.queries.attempts import _current_attempt
-from foms.areas.construction_work.schemas.policy import _REWORK_LABELS
+from foms.areas.construction_work.queries.attempts import current_attempt, receipt_exists
+from foms.areas.construction_work.schemas.policy import REWORK_LABELS
 from foms.areas.construction_work.service.fail import _apply_fail_side_effects
 from foms.areas.construction_work.service.item_visit import _PRODUCTION_STAGES, _remember_response, _replayed
 from foms.areas.construction_work.service.requests import (
-    _audit_construction,
-    _idempotency_key,
-    _request_hash,
-    _scope_hash,
+    audit_construction,
+    request_hash,
+    scope_hash,
 )
 from foms.services.construction import undo as undo_log
 from foms.services.orders.construction_visit import VISITED_STATUS, split_flow_active
@@ -74,8 +72,8 @@ def production_visit_fail_applies(db: Any, order: Order, user_id: Any, idem_key:
     """
     if not _production_split(order):
         return False
-    return (_current_attempt(db, order.id) is not None
-            or _idempotency_receipt_exists(db, user_id, _POLICY_CONSTRUCTION_VISIT_FAIL, idem_key))
+    return (current_attempt(db, order.id) is not None
+            or receipt_exists(db, user_id, _POLICY_CONSTRUCTION_VISIT_FAIL, idem_key))
 
 
 class _VisitNotOpen(Exception):
@@ -83,19 +81,19 @@ class _VisitNotOpen(Exception):
 
 
 def visit_fail_response(db: Any, order_id: int, *, data: dict[str, Any], user: Any, user_id: Any,
-                        reason: str, detail: str, reschedule_date: Any):
+                        reason: str, detail: str, reschedule_date: Any, idem_key: Optional[str]):
     """생산 단계 방문의 [시공 불가] — 방문 줄만 REWORKED 로 닫고 사진 · 서명 칸을 비운다.
 
     단계 · 상태 · 사유별 되돌림은 없다. 다시 잡기 날이 오면 지금 [시공 불가]의 다시 잡기 길
     (:func:`_apply_fail_side_effects`)을 그대로 탄다. 쓰기는 REV-00 한 거래다.
     """
-    reason_label = _REWORK_LABELS.get(reason, reason)
+    reason_label = REWORK_LABELS.get(reason, reason)
     captured: dict[str, Any] = {}
 
     def _mutate(sess: Any, orders: list[Order]) -> dict[int, list[str]]:
         o = orders[0]
         # 잠근 최신 행으로 다시 본다 — 그사이 [제작 완료] · 다른 창의 [시공 불가] · 완료가 커밋됐으면 쓰지 않는다.
-        if not _production_split(o) or _current_attempt(sess, o.id) is None:
+        if not _production_split(o) or current_attempt(sess, o.id) is None:
             raise _VisitNotOpen()
         before = undo_log.capture(sess, o)
         stage = read_main_stage(o) or "PRODUCTION"
@@ -114,8 +112,8 @@ def visit_fail_response(db: Any, order_id: int, *, data: dict[str, Any], user: A
     try:
         result = execute_order_mutation(
             db, actor_user_id=user_id, policy_id=_POLICY_CONSTRUCTION_VISIT_FAIL, order_ids=[order_id],
-            scope_hash=_scope_hash("CONSTRUCTION_VISIT_FAIL", order_id), request_hash=_request_hash(data),
-            mutation=_mutate, idempotency_key=_idempotency_key(data),
+            scope_hash=scope_hash("CONSTRUCTION_VISIT_FAIL", order_id), request_hash=request_hash(data),
+            mutation=_mutate, idempotency_key=idem_key,
         )
     except _VisitNotOpen:
         db.rollback()
@@ -134,7 +132,7 @@ def visit_fail_response(db: Any, order_id: int, *, data: dict[str, Any], user: A
     if result.replayed:
         return _replayed(db, result.body, payload)
     order = db.get(Order, order_id)
-    _audit_construction(
+    audit_construction(
         order, "CONSTRUCTION_REWORK_REQUESTED", user_id, note=reason_label,
         extra={"reason": reason, "detail": detail or None, "new_stage": stage,
                "attempt_id": captured.get("attempt_id"), "visit_only": True},

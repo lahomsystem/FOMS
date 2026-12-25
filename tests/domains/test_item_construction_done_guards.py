@@ -11,7 +11,6 @@ import datetime
 
 from sqlalchemy import update
 
-import foms.api.construction.visit_fail as visit_fail
 from db import db_session
 from foms.services.auth.freelancer_order_rights import OWN_ORDER_ENDPOINTS
 from foms.services.orders.item_construction_done import DONE_KEY
@@ -22,6 +21,7 @@ from tests.domains.test_item_construction_done_api import (  # noqa: F401 - visi
     _set_stage, _start, visit_history,
 )
 from tests.security.test_freelancer_own_order_rights import _client, _freelancer, _link, _order
+from tests.support.construction_work_paths import patch_target
 from tests.support.order_test_helpers import make_construction_attachment as _attachment
 
 _KEY_A = {"Idempotency-Key": "5a1f7a52-2b1e-4b1f-9d1c-1a2b3c4d5e6f"}
@@ -41,12 +41,10 @@ def _evidence(client, oid, kind, att_id):
 # E1-3 · E1-8 같은 키 다시 보내기 = 처음 몸 그대로
 # --------------------------------------------------------------------------- #
 def test_final_complete_replay_returns_the_first_body(client, monkeypatch, visit_history):
-    import foms.api.construction.item_done as item_done
-
     calls: list = []
-    monkeypatch.setattr(item_done, "notify_partner_construction_done", lambda db, order: calls.append(order.id))
+    monkeypatch.setattr(*patch_target("visit_notify_partner"), lambda db, order: calls.append(order.id))
     done_notices: list = []  # 설계서 2026-12-17 §3 — 제품마다 끝내는 길도 완료 알림을 부른다(목표 #26)
-    monkeypatch.setattr(item_done, "notify_construction_done",
+    monkeypatch.setattr(*patch_target("visit_notify_done"),
                         lambda db, order, names, actor_user_id=None: done_notices.append(order.id))
     _login(client)
     oid = _make_order("PRODUCTION")
@@ -251,7 +249,7 @@ def test_evidence_register_writes_on_top_of_the_latest_row(client):
 
 def test_visit_fail_rechecks_under_lock_and_writes_nothing_when_closed(client, monkeypatch):
     """잠그기 전엔 열린 방문으로 보였어도 잠근 뒤 아니면 409 — 그사이 닫힘 · 단계 바뀜(F-B4)."""
-    monkeypatch.setattr(visit_fail, "production_visit_fail_applies", lambda *a, **k: True)
+    monkeypatch.setattr(*patch_target("production_visit_fail_applies"), lambda *a, **k: True)
     _login(client)
     closed = _make_order("PRODUCTION")  # 열린 방문 줄이 없다
     moved = _make_order("CONSTRUCTION")  # 단계가 시공으로 넘어갔다

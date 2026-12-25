@@ -3,34 +3,35 @@
     "foms/areas/construction_work/schemas/policy.py": {
       "about": "시공 처리가 영수증 · 이력에 적는 이름과 안내 글.",
       "from": [
-        "foms/api/construction/orders.py:_POLICY_CONSTRUCTION_START",
-        "foms/api/construction/orders.py:_POLICY_CONSTRUCTION_COMPLETE",
-        "foms/api/construction/orders.py:_POLICY_CONSTRUCTION_REWORK",
-        "foms/api/construction/orders.py:_CONSTRUCTION_STAGES",
+        "foms/api/construction/orders.py:_POLICY_CONSTRUCTION_START as POLICY_START",
+        "foms/api/construction/orders.py:_POLICY_CONSTRUCTION_COMPLETE as POLICY_COMPLETE",
+        "foms/api/construction/orders.py:_POLICY_CONSTRUCTION_REWORK as POLICY_REWORK",
+        "foms/api/construction/orders.py:_CONSTRUCTION_STAGES as CONSTRUCTION_STAGES",
         "foms/api/construction/orders.py:COMPLETE_SUCCESS_MESSAGE",
-        "foms/api/construction/orders.py:_REWORK_STAGE_MAP",
-        "foms/api/construction/orders.py:_REWORK_LABELS"
+        "foms/api/construction/orders.py:_REWORK_STAGE_MAP as REWORK_STAGE_MAP",
+        "foms/api/construction/orders.py:_REWORK_LABELS as REWORK_LABELS"
       ]
     },
     "foms/areas/construction_work/queries/attempts.py": {
-      "about": "지금 열려 있는 시공 방문 기록을 DB 에서 찾는다.",
+      "about": "지금 열려 있는 시공 방문 기록과, 같은 요청이 앞서 끝났는지를 DB 에서 찾는다.",
       "from": [
-        "foms/api/construction/orders.py:_current_attempt"
+        "foms/api/construction/orders.py:_current_attempt as current_attempt",
+        "foms/services/orders/gate_helpers.py:idempotency_receipt_exists as receipt_exists"
       ]
     },
     "foms/areas/construction_work/service/requests.py": {
       "about": "시공 처리 요청의 되풀이 열쇠 · 증빙 사진 묶음 · 감사 기록 · 완료 뒤처리.",
       "from": [
-        "foms/api/construction/orders.py:_idempotency_key",
-        "foms/api/construction/orders.py:_scope_hash",
-        "foms/api/construction/orders.py:_request_hash",
-        "foms/api/construction/orders.py:_transition_error_response",
-        "foms/api/construction/orders.py:_fresh_evidence",
-        "foms/api/construction/orders.py:_live_evidence",
-        "foms/api/construction/orders.py:_scheduled_date",
-        "foms/api/construction/orders.py:_evidence_gate_missing",
-        "foms/api/construction/orders.py:_audit_construction",
-        "foms/api/construction/orders.py:_apply_complete_side_effects"
+        "foms/api/construction/orders.py:_idempotency_key as idempotency_key",
+        "foms/api/construction/orders.py:_scope_hash as scope_hash",
+        "foms/api/construction/orders.py:_request_hash as request_hash",
+        "foms/api/construction/orders.py:_transition_error_response as transition_error",
+        "foms/api/construction/orders.py:_fresh_evidence as fresh_evidence",
+        "foms/api/construction/orders.py:_live_evidence as live_evidence",
+        "foms/api/construction/orders.py:_scheduled_date as scheduled_date",
+        "foms/api/construction/orders.py:_evidence_gate_missing as evidence_gate_missing",
+        "foms/api/construction/orders.py:_audit_construction as audit_construction",
+        "foms/api/construction/orders.py:_apply_complete_side_effects as apply_complete_side_effects"
       ]
     },
     "foms/areas/construction_work/routes/start_complete.py": {
@@ -122,7 +123,9 @@
   },
   "keep_calling": {
     "db:get_db": "foms.core.db:get_db",
-    "foms.web.auth:login_required": "foms.core.auth:login_required"
+    "foms.web.auth:login_required": "foms.core.auth:login_required",
+    "foms.web.auth:get_user_by_id": "foms.core.auth:get_user_by_id",
+    "foms.web.auth:log_access": "foms.core.auth:log_access"
   },
   "lift_imports": true,
   "drop_decorators": [

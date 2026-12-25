@@ -1,0 +1,46 @@
+{
+  "foms/api/construction/orders.py:_idempotency_key": {
+    "why": "헤더를 읽는 일은 routes 의 read_idempotency_key 로 옮기고, 고르는 차례만 남겼다. 고르는 값은 같다",
+    "test": "tests/areas/test_construction_work_start_complete.py::test_same_key_twice"
+  },
+  "foms/api/construction/orders.py:_transition_error_response": {
+    "why": "답을 만드는 일을 routes 로 옮겨 (JSON, 상태 코드)만 돌려준다. 글과 코드는 같다",
+    "test": "tests/areas/test_construction_work_start_complete.py::test_order_changed_by_someone_else"
+  },
+  "foms/api/construction/orders.py:api_construction_start": {
+    "why": "주문 찾기와 오류 답은 with_order 로, 저장은 service/start.py 로 나눴다. 검사 차례와 저장 차례는 같다",
+    "test": "tests/areas/test_construction_work_start_complete.py::test_start_twice_and_wrong_stage"
+  },
+  "foms/api/construction/orders.py:api_construction_complete": {
+    "why": "주문 찾기와 오류 답은 with_order 로, 저장과 알림은 service/complete.py 로 나눴다. 검사 · 저장 · 알림의 차례는 같다",
+    "test": "tests/areas/test_construction_work_start_complete.py::test_complete"
+  },
+  "foms/api/construction/orders.py:api_construction_evidence": {
+    "why": "빼는 주소와 겹치던 토막을 하나로 모으고, 저장은 service/evidence.py 로 나눴다. 답과 남는 값은 같다",
+    "test": "tests/areas/test_construction_work_evidence.py::test_add_each_kind"
+  },
+  "foms/api/construction/orders.py:api_construction_evidence_remove": {
+    "why": "올리는 주소와 겹치던 토막을 하나로 모으고, 저장은 service/evidence.py 로 나눴다. 답과 남는 값은 같다",
+    "test": "tests/areas/test_construction_work_evidence.py::test_remove"
+  },
+  "foms/api/construction/orders.py:api_construction_fail": {
+    "why": "오류 도우미가 돌려준 값을 여기서 답으로 만들고, 되풀이 열쇠를 방문만 닫는 함수에 넘긴다. 답은 같다",
+    "test": "tests/areas/test_construction_work_start_complete.py::test_fail_address"
+  },
+  "foms/api/construction/item_done.py:split_complete_response": {
+    "why": "되풀이 열쇠를 본문에서 다시 읽지 않고 부르는 쪽에서 받는다. 값은 같다",
+    "test": "tests/areas/test_construction_work_start_complete.py::test_split_visit"
+  },
+  "foms/api/construction/item_done.py:_full_complete": {
+    "why": "오류 도우미가 돌려준 (JSON, 상태 코드)를 여기서 답으로 만든다. 답은 같다",
+    "test": "tests/areas/test_construction_work_start_complete.py::test_split_visit"
+  },
+  "foms/api/construction/visit_fail.py:visit_fail_response": {
+    "why": "되풀이 열쇠를 본문에서 다시 읽지 않고 부르는 쪽에서 받는다. 값은 같다",
+    "test": "tests/areas/test_construction_work_start_complete.py::test_split_start_while_in_production"
+  },
+  "foms/api/construction/undo.py:api_construction_undo": {
+    "why": "되풀이 열쇠를 읽는 도우미의 이름만 바뀌었다",
+    "test": "tests/areas/test_construction_work_start_complete.py::test_undo_address"
+  }
+}

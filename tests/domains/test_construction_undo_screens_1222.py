@@ -13,7 +13,6 @@ from pathlib import Path
 import pytest
 from sqlalchemy.orm.attributes import flag_modified
 
-import foms.api.construction.undo as undo_api
 from db import db_session
 from foms.services.datetime_kst import get_today_kst
 from models import Order
@@ -21,6 +20,7 @@ from tests.domains.test_construction_phone_home import _order as _cons_order
 from tests.domains.test_construction_tablet_first_screen import _login as _wide_login
 from tests.domains.test_item_construction_done_api import _seed_evidence, visit_history  # noqa: F401 - 픽스처
 from tests.domains.test_packing_factory_screens import SHELL, _login as _phone_login
+from tests.support.construction_work_paths import LABELS, patch_target
 
 pytestmark = pytest.mark.usefixtures("visit_history")
 URL = "/erp/construction/dashboard"
@@ -31,8 +31,8 @@ WIDE_SCREENS = {"tablet": "?focus_order={oid}&date={day}&worker=", "pc": ""}
 
 @pytest.fixture(autouse=True)
 def _quiet(monkeypatch):
-    monkeypatch.setattr(undo_api, "notify_construction_undone", lambda *a, **k: None)
-    monkeypatch.setattr(undo_api, "notify_partner_construction_undone", lambda *a, **k: None)
+    monkeypatch.setattr(*patch_target("undo_notify_done"), lambda *a, **k: None)
+    monkeypatch.setattr(*patch_target("undo_notify_partner"), lambda *a, **k: None)
 
 
 def _today() -> str:
@@ -129,10 +129,8 @@ def test_tablet_and_pc_show_undo(client, monkeypatch, name) -> None:
 
 
 def test_script_covers_every_action_and_is_loaded(client, monkeypatch) -> None:
-    from foms.services.construction import undo
-
     js = Path("static/js/construction/foms-cons-undo.js").read_text(encoding="utf-8")
-    for action in undo.LABELS:
+    for action in LABELS:
         assert re.search(rf"^    {action}: '", js, re.M), action
     _phone_login(client, monkeypatch)
     _house()

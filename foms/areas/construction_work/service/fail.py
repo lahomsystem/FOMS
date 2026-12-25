@@ -5,9 +5,9 @@ from typing import Any, Optional
 
 from sqlalchemy.orm.attributes import flag_modified
 
-from foms.areas.construction_work.queries.attempts import _current_attempt
-from foms.areas.construction_work.schemas.policy import _REWORK_LABELS, _REWORK_STAGE_MAP
-from foms.areas.construction_work.service.requests import _fresh_evidence, _live_evidence
+from foms.areas.construction_work.queries.attempts import current_attempt
+from foms.areas.construction_work.schemas.policy import REWORK_LABELS, REWORK_STAGE_MAP
+from foms.areas.construction_work.service.requests import fresh_evidence, live_evidence
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.erp_display import _ensure_dict
 from foms.services.erp_sync_columns import sync_erp_flat_columns
@@ -30,14 +30,14 @@ def _apply_fail_side_effects(db: Any, order: Order, user: Any, user_id: Any, rea
     :returns: 봉인한 attempt id(열린 attempt 가 없으면 None).
     """
     now = now_utc_naive()
-    new_stage = keep_stage or _REWORK_STAGE_MAP.get(reason, "CONSTRUCTION")
+    new_stage = keep_stage or REWORK_STAGE_MAP.get(reason, "CONSTRUCTION")
     sd = copy.deepcopy(_ensure_dict(order.structured_data))
 
     # 현재(열린) attempt 만 REWORKED 로 봉인 — 과거 terminal attempt 는 손대지 않는다.
-    attempt = _current_attempt(db, order.id)
+    attempt = current_attempt(db, order.id)
     attempt_id = None
     if attempt is not None:
-        attempt.evidence = _live_evidence(sd)
+        attempt.evidence = live_evidence(sd)
         attempt.status = "REWORKED"
         attempt.is_current = False
         attempt.fail_reason = reason
@@ -45,7 +45,7 @@ def _apply_fail_side_effects(db: Any, order: Order, user: Any, user_id: Any, rea
         attempt_id = attempt.id
     if keep_stage:  # 방문만 닫음 — 다음 [시공 시작] 전에도 이 방문 사진이 남은 칸에 남지 않게 비운다.
         construction = sd.get("construction") if isinstance(sd.get("construction"), dict) else {}
-        construction["evidence"] = _fresh_evidence()
+        construction["evidence"] = fresh_evidence()
         sd["construction"] = construction
 
     fail_info = sd.get("construction_fail_history") or []
@@ -62,7 +62,7 @@ def _apply_fail_side_effects(db: Any, order: Order, user: Any, user_id: Any, rea
         wf["stage_updated_by"] = actor
         wf["rework_reason"] = reason
     hist = wf.get("history") or []
-    label = _REWORK_LABELS.get(reason, reason)
+    label = REWORK_LABELS.get(reason, reason)
     hist.append({
         "stage": new_stage,
         "updated_at": now.isoformat() if keep_stage else (wf.get("stage_updated_at") or now.isoformat()),

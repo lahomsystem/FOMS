@@ -14,6 +14,7 @@ from werkzeug.security import generate_password_hash
 from db import db_session
 from foms.services.orders import remake_state as rs
 from models import Order, OrderEvent, User
+from tests.support.construction_work_paths import patch_target
 
 _seq = itertools.count(1)
 
@@ -237,12 +238,11 @@ def test_construction_complete_is_blocked_while_open(client) -> None:
 def test_construction_complete_waits_for_revisit_day(client, monkeypatch) -> None:
     """재방문 날짜 · 기사님을 잡아도 그 날 전에는 완료로 닫지 못한다(2026-12-16 사장님 답)."""
     import datetime as _dt
-    import foms.api.construction.orders as co
     _login(client)
     oid = _order()
     _register(client, oid)
     assert _post(client, oid, "/visit", {"date": "2026-12-20", "workers": ["가짜재방문"]}).status_code == 200
-    monkeypatch.setattr(co, "get_today_kst", lambda: _dt.date(2026, 12, 19))
+    monkeypatch.setattr(*patch_target("complete_today"), lambda: _dt.date(2026, 12, 19))
     resp = client.post(f"/api/orders/{oid}/construction/complete", json={})
     body = resp.get_data(as_text=True)
     assert resp.status_code == 409 and rs.REMAKE_GATE_CODE in body and "12/20" in body
