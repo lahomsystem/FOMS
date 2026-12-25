@@ -1,0 +1,31 @@
+/* 자가실측 주문판의 휴대폰 모양. 제목과 단추를 두 줄로 나누고, 표는 메모 칸만 줄을 바꾸고 나머지는 옆으로 밀어서 본다. */
+@media (max-width: 575.98px) {
+    .self-measurement-dashboard .erp-pro-header {
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+    .self-measurement-dashboard .erp-pro-header__title {
+        white-space: nowrap;
+    }
+
+    .self-measurement-dashboard .card-header.d-flex {
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+    .self-measurement-dashboard .card-header .btn {
+        white-space: nowrap;
+    }
+
+    .self-measurement-dashboard .table > thead th,
+    .self-measurement-dashboard .table > tbody td,
+    .self-measurement-dashboard .table .form-check-label,
+    .self-measurement-dashboard .table > tbody td .btn {
+        white-space: nowrap;
+    }
+    .self-measurement-dashboard .table > tbody td:has(> .self-measurement-memo) {
+        min-width: 10rem;
+    }
+    .self-measurement-dashboard .card-body {
+        padding: 0.5rem;
+    }
+}

@@ -15,7 +15,7 @@ from datetime import date
 from pathlib import Path
 from functools import partial
 
-from foms.web.measurement import dashboard as erp_measurement_dashboard
+from tests.support.measure_paths import patch_target
 
 from db import db_session
 from models import Order, OrderScheduleDate
@@ -261,7 +261,7 @@ def test_measurement_entry_chain_order():
 
 def _prepare(client, monkeypatch, *, username="meas_glance_admin", role="ADMIN", team="CS") -> str:
     monkeypatch.setenv("ERP_MOBILE_V2_ENABLED", "true")
-    monkeypatch.setattr(erp_measurement_dashboard, "get_today_kst", lambda: FAKE_TODAY)
+    monkeypatch.setattr(*patch_target("page_today"), lambda: FAKE_TODAY)
     user = _login(client, username=username, role=role, team=team)
     monkeypatch.setenv("FOMS_V3_SHELL_COHORT", str(user.id))
     return FAKE_TODAY.strftime("%Y-%m-%d")
@@ -304,11 +304,11 @@ def _add_order(today: str, *, customer: str, manager: str, phone: str | None,
 
 def _seed_three(today: str) -> dict[str, int]:
     return {
-        "choi_done": _add_order(today, customer="글랜스고객A", manager="최진호",
+        "choi_done": _add_order(today, customer="글랜스고객A", manager="홍길동",
                                 phone="010-1234-5678", visited=True),
-        "choi_open": _add_order(today, customer="글랜스고객B", manager="최진호",
+        "choi_open": _add_order(today, customer="글랜스고객B", manager="홍길동",
                                 phone="010-1234-5678", time="10:00"),
-        "kim": _add_order(today, customer="글랜스고객C", manager="김도윤", phone=None),
+        "kim": _add_order(today, customer="글랜스고객C", manager="김철수", phone=None),
     }
 
 
@@ -358,7 +358,7 @@ def test_glance_renders_checklist_grouped_by_manager(client, monkeypatch):
     assert re.search(r'class="foms-meas-glance__call" href="tel:01012345678"', glance)
     assert 'class="foms-meas-glance__mgr"' not in glance
     # 전화 없는 담당자는 텍스트
-    assert re.search(r'foms-meas-glance__mgr-text[^>]*>\s*김도윤', glance)
+    assert re.search(r'foms-meas-glance__mgr-text[^>]*>\s*김철수', glance)
 
     assert f'data-meas-visit-date="{today}"' in glance
     checks = _check_tags(glance)
@@ -369,10 +369,10 @@ def test_glance_renders_checklist_grouped_by_manager(client, monkeypatch):
         assert f'href="#meas-card-{oid}"' in glance
     assert "data-daypart=" in glance
 
-    # 행 순서 그대로 담당자별 묶음: 최진호 2행이 한 묶음 안에 연속
+    # 행 순서 그대로 담당자별 묶음: 홍길동 2행이 한 묶음 안에 연속
     chunks = _group_chunks(glance)
     assert len(chunks) == 2
-    choi = [c for c in chunks if "최진호" in c]
+    choi = [c for c in chunks if "홍길동" in c]
     assert len(choi) == 1
     assert f'data-meas-glance-go="{ids["choi_done"]}"' in choi[0]
     assert f'data-meas-glance-go="{ids["choi_open"]}"' in choi[0]

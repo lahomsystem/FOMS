@@ -17,13 +17,14 @@ from urllib.parse import urlparse, parse_qs
 from db import db_session
 from models import Order, OrderScheduleDate
 
-from foms.services.measurement_undated import (
+from tests.support.measure_paths import (
     MEASUREMENT_UNDATED_DISPLAY_CAP,
     MEASUREMENT_UNDATED_SCAN_LIMIT,
     apply_measurement_undated_sql_scope,
     build_measurement_undated_payload,
     build_measurement_undated_row,
     is_measurement_undated,
+    patch_target,
     resolve_manager_name,
 )
 from functools import partial
@@ -459,8 +460,6 @@ def test_old_undated_survives_when_scan_backstop_is_small(app, client, monkeypat
     먼저 `id DESC LIMIT n` 으로 자르면 상한 예산을 날짜가 이미 있는 최신 주문이
     다 먹고 목표군이 통째로 0건이 된다. 배치 순회로 모집단을 다 훑는지 고정한다.
     """
-    import foms.services.measurement_undated as mu
-
     _login_admin(client)
     old_undated = _mk(status="MEASURE", measurement_date="추후통보").id
     newer_dated = [
@@ -468,7 +467,7 @@ def test_old_undated_survives_when_scan_backstop_is_small(app, client, monkeypat
         for i in range(5)
     ]
 
-    monkeypatch.setattr(mu, "MEASUREMENT_UNDATED_SCAN_BATCH", 2)
+    monkeypatch.setattr(*patch_target("MEASUREMENT_UNDATED_SCAN_BATCH"), 2)
 
     resp = client.get(UNDATED_API)
     assert resp.status_code == 200
@@ -480,14 +479,12 @@ def test_old_undated_survives_when_scan_backstop_is_small(app, client, monkeypat
 
 def test_scan_backstop_marks_scan_capped(app, client, monkeypatch):
     """폭주 backstop 이 실제로 걸리면 그 사실을 응답으로 노출한다(조용한 축소 금지)."""
-    import foms.services.measurement_undated as mu
-
     _login_admin(client)
     for _ in range(6):
         _mk(status="MEASURE", measurement_date="추후통보")
 
-    monkeypatch.setattr(mu, "MEASUREMENT_UNDATED_SCAN_BATCH", 2)
-    monkeypatch.setattr(mu, "MEASUREMENT_UNDATED_SCAN_LIMIT", 2)
+    monkeypatch.setattr(*patch_target("MEASUREMENT_UNDATED_SCAN_BATCH"), 2)
+    monkeypatch.setattr(*patch_target("MEASUREMENT_UNDATED_SCAN_LIMIT"), 2)
 
     resp = client.get(UNDATED_API)
     assert resp.status_code == 200

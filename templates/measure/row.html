@@ -1,0 +1,74 @@
+{# 실측 표의 주문 한 줄.
+#}                <tr data-order-id="{{ r.id }}" data-is-erp="{{ 'true' if r.is_erp_order else 'false' }}"
+                  data-manager="{{ manager or '' }}" class="measurement-row">
+                  <td class="text-center meas-cell-line" data-label="상세">
+                    {% if can_edit_erp|default(false) %}
+                    <a href="{{ url_for('order_edit.edit_order', order_id=r.id, return_to='erp_measurement_dashboard') }}?open=erp-order"
+                      class="btn btn-sm btn-outline-primary" title="주문 상세">
+                      <i class="fas fa-edit"></i>
+                    </a>
+                    {% else %}
+                    <span class="text-muted small">(권한없음)</span>
+                    {% endif %}
+                  </td>
+                  <td class="meas-cell-line" data-label="고객">
+                    <span class="d-inline-flex align-items-center flex-wrap gap-1">
+                      {{ customer or '-' }}
+                      {{ channel_mark(r.channel_source|default(none, true)) }} {{ partner_mark(r.partner_name|default(none, true)) }}
+                      {% if r.is_erp_order %}
+                      {% set payment = r.structured_data.get('payment', {}) if r.structured_data else {} %}
+                      {% set deposit_raw = payment.get('deposit') %}
+                      {% if not deposit_raw %}
+                        {% set payments = r.structured_data.get('payments', {}) if r.structured_data else {} %}
+                        {% set deposit_raw = payments.get('deposit') or 0 %}
+                      {% endif %}
+                      <span class="erp-payment-badge-row ms-1">
+                        {% with deposit=deposit_raw, deposit_confirmed=payment.get('deposit_confirmed'), orderer_name=orderer %}
+                        {% include 'orders/partials/deposit_coin_badge.html' %}
+                        {% endwith %}
+                        {% if payment.get('balance_confirmed') | payment_confirmed_bool %}
+                        <img src="{{ url_for('static', filename='images/pay-bill.png') }}" class="erp-custom-payment-icon erp-custom-payment-confirmed" title="잔금 확인됨" alt="잔금">
+                        {% else %}
+                        <img src="{{ url_for('static', filename='images/pay-bill-gray.png') }}" class="erp-custom-payment-icon erp-custom-payment-unconfirmed" title="잔금 미확인" alt="잔금">
+                        {% endif %}
+                      </span>
+                      {% endif %}
+                      {% if r.is_self_measurement|default(false) %}
+                      <span class="badge bg-info text-white ms-1" title="자가실측"><i class="fas fa-ruler-combined"></i>
+                        자가실측</span>
+                      {% endif %}
+                      {# 동행 전달 배지: 전달 건이 붙은 행에만. 기존 8열 구조는 그대로 두고 고객 셀 안에 넣는다. #}
+                      {% set _sd_items = r.sales_delivery_items if r.sales_delivery_items is defined else [] %}
+                      {% if _sd_items %}
+                      <span class="meas-sd-badge ms-1" data-meas-sd-count="{{ _sd_items|length }}"
+                        title="동행 전달 {{ _sd_items|length }}건"><i class="fas fa-box" aria-hidden="true"></i> 전달 {{
+                        _sd_items|length }}</span>
+                      {% endif %}
+                      <i class="fas fa-chevron-down measurement-chevron ms-1" data-order-id="{{ r.id }}" role="button"
+                        aria-expanded="false" title="주문 상세 보기"></i>
+                    </span>
+                  </td>
+                  <td class="meas-cell-line" data-label="발주사">
+                    {{ orderer or '-' }}
+                    {% if is_factory2 or r.is_regional|default(false) %}
+                    <div class="d-flex flex-column align-items-start gap-1 mt-1">
+                      {% if is_factory2 %}
+                      <span class="badge bg-warning text-dark"><i class="fas fa-industry"></i> {{ current_company().factory2_label }}</span>
+                      {% endif %}
+                      {% if r.is_regional|default(false) %}
+                      <span class="badge bg-success text-white" title="지방주문"><i class="fas fa-map-marker-alt"></i> 지방주문</span>
+                      {% endif %}
+                    </div>
+                    {% endif %}
+                  </td>
+                  <td class="editable-cell cell-wrap measurement-address-cell meas-cell-line" data-field="address" data-label="주소">{{ address or '-' }}</td>
+                  <td class="editable-cell meas-cell-line" data-field="phone" data-label="전화번호">{{
+                    phone|format_phone }}</td>
+                  <td class="meas-time-cell meas-cell-line" data-label="시간" data-daypart="{{ meas_time|meas_daypart or '' }}">{{ meas_time or '-' }}</td>
+                  <td class="cell-wrap measurement-product-cell meas-cell-line" data-label="제품">{{ (product or
+                    '-')|strip_product_w or '-' }}</td>
+                  <td class="editable-cell manager-cell" data-field="manager" data-label="담당자"
+                    data-bg="{{ manager_bg_color }}" data-bg-source="{{ manager_bg_source }}" data-color="{{ text_color }}">
+                    {{ manager or '-' }}
+                  </td>
+                </tr>

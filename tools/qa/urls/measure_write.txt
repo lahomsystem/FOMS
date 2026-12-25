@@ -1,0 +1,42 @@
+# 실측 현황에서 누르는 저장 주소. tools/qa/fixtures/measure.py 자료와 함께 쓴다. 위에서 아래로 차례대로 돌린다.
+# 판 번호가 어긋난 409(If-Match 머리글)는 여기서 못 보내 시험이 본다.
+# 한 칸 고치기: 담당(글 · 묶음 · 여럿 · 비움), 연락처, 주소, 같은 값을 다시
+@sales POST /api/erp/measurement/update/1 {"field": "manager", "value": "시험상담장"}
+@sales POST /api/erp/measurement/update/1 {"field": "manager", "value": "시험상담장"}
+POST /api/erp/measurement/update/2 {"field": "manager", "value": {"name": "시험영업"}}
+@cs_manager POST /api/erp/measurement/update/3 {"field": "manager", "value": "시험영업, 시험상담장"}
+POST /api/erp/measurement/update/3 {"field": "manager", "value": ""}
+@sales POST /api/erp/measurement/update/4 {"field": "phone", "value": " 010-0000-0001 "}
+POST /api/erp/measurement/update/4 {"field": "phone"}
+@accounting POST /api/erp/measurement/update/5 {"field": "address", "value": "서울 송파구 1"}
+POST /api/erp/measurement/update/5 {"field": "address", "value": "서울 송파구 1"}
+POST /api/erp/measurement/update/24 {"field": "address", "value": "부산 동래구 1"}
+# 한 칸 고치기 거절: 칸 이름 없음, 모르는 칸, 옛 주문, 지운 주문, 없는 주문, 권한 없는 계정
+POST /api/erp/measurement/update/1 {} => 400
+POST /api/erp/measurement/update/1 {"field": "status", "value": "x"} => 400
+POST /api/erp/measurement/update/28 {"field": "phone", "value": "1"} => 400
+POST /api/erp/measurement/update/29 {"field": "phone", "value": "1"} => 404
+POST /api/erp/measurement/update/99999 {"field": "phone", "value": "1"} => 404
+@viewer POST /api/erp/measurement/update/1 {"field": "phone", "value": "1"} => 403
+@partner POST /api/erp/measurement/update/1 {"field": "phone", "value": "1"} => 403
+# 다녀옴: 켜기, 다시 켜기, 끄기, 다시 끄기, 날짜가 다른 표시, 지방 주문
+@sales POST /api/orders/1/measurement-visit {"date": "2026-12-16", "done": true}
+@sales POST /api/orders/1/measurement-visit {"date": "2026-12-16", "done": true}
+@sales POST /api/orders/1/measurement-visit {"date": "2026-12-16", "done": false}
+@sales POST /api/orders/1/measurement-visit {"date": "2026-12-16", "done": false}
+POST /api/orders/9/measurement-visit {"date": "2026-12-16", "done": false}
+POST /api/orders/15/measurement-visit {"date": "2026-12-17", "done": true}
+@cs_manager POST /api/orders/24/measurement-visit {"date": "2026-12-16", "done": true}
+# 다녀옴 거절: 날짜와 값이 틀림, 없는 주문, 권한 없는 계정
+POST /api/orders/1/measurement-visit {"date": "2026-12-32", "done": true} => 400
+POST /api/orders/1/measurement-visit {"date": "12-16", "done": true} => 400
+POST /api/orders/1/measurement-visit {"date": "2026-12-16", "done": "true"} => 400
+POST /api/orders/1/measurement-visit {"date": "2026-12-16"} => 400
+POST /api/orders/1/measurement-visit {} => 400
+POST /api/orders/99999/measurement-visit {"date": "2026-12-16", "done": true} => 404
+@viewer POST /api/orders/1/measurement-visit {"date": "2026-12-16", "done": true} => 403
+@partner POST /api/orders/1/measurement-visit {"date": "2026-12-16", "done": true} => 403
+# 저장한 뒤 다시 읽기
+/erp/measurement
+/api/erp/measurement/summary
+/api/erp/measurement/undated

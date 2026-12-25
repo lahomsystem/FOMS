@@ -1,7 +1,7 @@
 {
   "moves": {
-    "frontend/measure/glance.ts": {
-      "about": "초안 — 옛 파일을 차례대로 끊어 옮긴 것. 맡은 사람이 설명과 이름을 고친다.",
+    "frontend/measure/glance/visit.ts": {
+      "about": "휴대폰 목록의 체크 칸. 누르면 '실측 다녀옴'을 저장하고 담당자마다의 숫자를 고친다. 도면을 넘기는 '실측 완료'와는 다른 표시다.",
       "from": [
         "static/js/measurement/mobile-glance.js:MSG_MS",
         "static/js/measurement/mobile-glance.js:FAIL_MSG",
@@ -18,68 +18,98 @@
         "static/js/measurement/mobile-glance.js:toggleVisit"
       ]
     },
-    "frontend/measure/glance-tabs.ts": {
-      "about": "초안 — 옛 파일을 차례대로 끊어 옮긴 것. 맡은 사람이 설명과 이름을 고친다.",
+    "frontend/measure/glance/groups.ts": {
+      "about": "휴대폰 목록의 담당자 묶음을 접고 편다.",
       "from": [
-        "static/js/measurement/mobile-glance-tabs.js:SWIPE_MIN",
-        "static/js/measurement/mobile-glance-tabs.js:SWIPE_RATIO",
-        "static/js/measurement/mobile-glance-tabs.js:FLASH_MS",
-        "static/js/measurement/mobile-glance-tabs.js:RESTORE_TTL_MS",
         "static/js/measurement/mobile-glance-tabs.js:toArr",
         "static/js/measurement/mobile-glance-tabs.js:section",
         "static/js/measurement/mobile-glance-tabs.js:groupsOf",
         "static/js/measurement/mobile-glance-tabs.js:nameOf",
-        "static/js/measurement/mobile-glance-tabs.js:tabsOf",
-        "static/js/measurement/mobile-glance-tabs.js:currentTab",
         "static/js/measurement/mobile-glance-tabs.js:openNames",
         "static/js/measurement/mobile-glance-tabs.js:syncToggle",
         "static/js/measurement/mobile-glance-tabs.js:setOpen",
-        "static/js/measurement/mobile-glance-tabs.js:syncCtl",
+        "static/js/measurement/mobile-glance-tabs.js:syncCtl"
+      ]
+    },
+    "frontend/measure/glance/tabs.ts": {
+      "about": "휴대폰 목록의 담당자 탭. 고른 담당자의 묶음만 보인다.",
+      "from": [
+        "static/js/measurement/mobile-glance-tabs.js:tabsOf",
+        "static/js/measurement/mobile-glance-tabs.js:currentTab",
         "static/js/measurement/mobile-glance-tabs.js:writeUrl",
         "static/js/measurement/mobile-glance-tabs.js:revealTabInStrip",
         "static/js/measurement/mobile-glance-tabs.js:scrollListTop",
         "static/js/measurement/mobile-glance-tabs.js:selectTab",
-        "static/js/measurement/mobile-glance-tabs.js:goTab",
-        "static/js/measurement/mobile-glance-tabs.js:flash",
-        "static/js/measurement/mobile-glance-tabs.js:reveal",
-        "static/js/measurement/mobile-glance-tabs.js:takeQuestRestore",
-        "static/js/measurement/mobile-glance-tabs.js:init",
+        "static/js/measurement/mobile-glance-tabs.js:goTab"
+      ]
+    },
+    "frontend/measure/glance/swipe.ts": {
+      "about": "휴대폰 목록을 옆으로 밀면 옆 담당자 탭으로 옮긴다.",
+      "from": [
+        "static/js/measurement/mobile-glance-tabs.js:SWIPE_MIN",
+        "static/js/measurement/mobile-glance-tabs.js:SWIPE_RATIO",
         "static/js/measurement/mobile-glance-tabs.js:drag",
         "static/js/measurement/mobile-glance-tabs.js:suppressUntil"
       ]
     },
-    "frontend/measure/glance-sheet-parts.ts": {
-      "about": "초안 — 옛 파일을 차례대로 끊어 옮긴 것. 맡은 사람이 설명과 이름을 고친다.",
+    "frontend/measure/glance/reveal.ts": {
+      "about": "휴대폰 목록에서 주문 한 줄을 찾아 보여 준다.",
       "from": [
-        "static/js/measurement/mobile-glance-sheet-parts.js:KEEP",
-        "static/js/measurement/mobile-glance-sheet-parts.js:inerted",
+        "static/js/measurement/mobile-glance-tabs.js:FLASH_MS",
+        "static/js/measurement/mobile-glance-tabs.js:RESTORE_TTL_MS",
+        "static/js/measurement/mobile-glance-tabs.js:flash",
+        "static/js/measurement/mobile-glance-tabs.js:reveal",
+        "static/js/measurement/mobile-glance-tabs.js:takeQuestRestore",
+        "static/js/measurement/mobile-glance-tabs.js:init"
+      ]
+    },
+    "frontend/measure/glance/sheet-card.ts": {
+      "about": "아래 창에 넣은 주문 카드의 배치를 손본다.",
+      "from": [
         "static/js/measurement/mobile-glance-sheet-parts.js:photoHeader",
         "static/js/measurement/mobile-glance-sheet-parts.js:placePhotos",
         "static/js/measurement/mobile-glance-sheet-parts.js:placeHanded",
         "static/js/measurement/mobile-glance-sheet-parts.js:mark",
         "static/js/measurement/mobile-glance-sheet-parts.js:tagRows",
-        "static/js/measurement/mobile-glance-sheet-parts.js:decorate",
+        "static/js/measurement/mobile-glance-sheet-parts.js:decorate"
+      ]
+    },
+    "frontend/measure/glance/sheet-behind.ts": {
+      "about": "아래 창이 열린 동안 뒤 화면을 누를 수 없게 한다.",
+      "from": [
+        "static/js/measurement/mobile-glance-sheet-parts.js:KEEP",
+        "static/js/measurement/mobile-glance-sheet-parts.js:inerted",
         "static/js/measurement/mobile-glance-sheet-parts.js:inertOutside",
-        "static/js/measurement/mobile-glance-sheet-parts.js:setInert",
+        "static/js/measurement/mobile-glance-sheet-parts.js:setInert"
+      ]
+    },
+    "frontend/measure/glance/sheet-history.ts": {
+      "about": "아래 창을 뒤로 가기로 닫을 수 있게 방문 기록에 표시한다.",
+      "from": [
         "static/js/measurement/mobile-glance-sheet-parts.js:stateWith",
         "static/js/measurement/mobile-glance-sheet-parts.js:keepBase",
         "static/js/measurement/mobile-glance-sheet-parts.js:unkeep",
         "static/js/measurement/mobile-glance-sheet-parts.js:dropFocusParam"
       ]
     },
-    "frontend/measure/glance-sheet-1.ts": {
-      "about": "초안 — 옛 파일을 차례대로 끊어 옮긴 것. 맡은 사람이 설명과 이름을 고친다.",
+    "frontend/measure/glance/sheet-state.ts": {
+      "about": "아래 창에 지금 어떤 주문이 들어 있는지.",
       "from": [
-        "static/js/measurement/mobile-glance-sheet.js:OPEN_CLASS",
         "static/js/measurement/mobile-glance-sheet.js:st",
-        "static/js/measurement/mobile-glance-sheet.js:parts",
         "static/js/measurement/mobile-glance-sheet.js:sheetEl",
         "static/js/measurement/mobile-glance-sheet.js:rowOf",
         "static/js/measurement/mobile-glance-sheet.js:inRow",
         "static/js/measurement/mobile-glance-sheet.js:rowCheck",
         "static/js/measurement/mobile-glance-sheet.js:goOf",
         "static/js/measurement/mobile-glance-sheet.js:managerOf",
-        "static/js/measurement/mobile-glance-sheet.js:siblingsOf",
+        "static/js/measurement/mobile-glance-sheet.js:siblingsOf"
+      ]
+    },
+    "frontend/measure/glance/sheet.ts": {
+      "about": "휴대폰 목록의 줄을 누르면 아래 창에 그 주문 카드를 보여 준다.",
+      "from": [
+        "static/js/measurement/mobile-glance-sheet.js:OPEN_CLASS",
+        "static/js/measurement/mobile-glance-sheet.js:parts",
         "static/js/measurement/mobile-glance-sheet.js:viewerOpen",
         "static/js/measurement/mobile-glance-sheet.js:focusClose",
         "static/js/measurement/mobile-glance-sheet.js:syncCheck",
@@ -91,12 +121,7 @@
         "static/js/measurement/mobile-glance-sheet.js:unkeep",
         "static/js/measurement/mobile-glance-sheet.js:open",
         "static/js/measurement/mobile-glance-sheet.js:close",
-        "static/js/measurement/mobile-glance-sheet.js:step"
-      ]
-    },
-    "frontend/measure/glance-sheet-2.ts": {
-      "about": "초안 — 옛 파일을 차례대로 끊어 옮긴 것. 맡은 사람이 설명과 이름을 고친다.",
-      "from": [
+        "static/js/measurement/mobile-glance-sheet.js:step",
         "static/js/measurement/mobile-glance-sheet.js:init"
       ]
     }

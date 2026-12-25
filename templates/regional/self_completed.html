@@ -1,0 +1,65 @@
+{# 끝난 자가실측 주문. 머리의 단추로 접는다. #}
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow border-left-completed">
+                <div class="card-header py-3 d-flex justify-content-between align-items-center header-completed">
+                    <h6 class="m-0 font-weight-bold" id="completed-orders-title">
+                        <i class="fas fa-check-circle me-2"></i>완료된 자가실측 ({{ completed_orders|length }}건)
+                    </h6>
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-sm btn-light" data-regional-fold>
+                            <i class="fas fa-eye-slash" id="toggle-icon"></i> <span id="toggle-text">숨기기</span>
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body" id="completed-orders-section">
+                    {% if completed_orders %}
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-hover">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="self-w-60">번호</th>
+                                    <th class="self-w-120">{{ memo_head('completed') }}</th>
+                                    <th class="self-w-120">고객명</th>
+                                    <th class="self-w-200">주소</th>
+                                    <th class="self-w-200">제품</th>
+                                    <th class="self-w-100">상태</th>
+                                    <th class="self-w-180">완료된 체크리스트</th>
+                                    <th class="self-w-90">설치일</th>
+                                    <th class="self-w-90">완료일</th>
+                                    <th class="self-w-120">담당자</th>
+                                    <th class="self-w-80">작업</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for order in completed_orders %}
+                                <tr class="table-completed self-measurement-row">
+                                    {{ first_cells(order) }}
+                                    <td>{{ status_select(order) }}</td>
+                                    <td>
+                                        <div class="d-flex flex-column self-steps">
+                                            {{ step_done('0. 실측완료') }}
+                                            {{ step_done('1. 영업발주 업로드') }}
+                                            {{ step_done('2. 도면 발송') }}
+                                            {{ step_done('3. 발주 업로드') }}
+                                        </div>
+                                    </td>
+                                    {{ date_cell(order, 'scheduled_date') }}
+                                    {{ date_cell(order, 'completion_date') }}
+                                    {{ manager_cell(order) }}
+                                    {{ edit_cell(order, 'success') }}
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="text-center py-4">
+                        <i class="fas fa-inbox text-muted fa-3x mb-3"></i>
+                        <h5 class="text-muted">완료된 자가실측 주문이 없습니다.</h5>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>

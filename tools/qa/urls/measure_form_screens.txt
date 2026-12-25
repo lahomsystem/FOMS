@@ -1,0 +1,6 @@
+# 태블릿 실측 양식의 장면. 양식은 화면이 열리면 첫 손님을 스스로 고른다. 저장하거나 보내는 단추는 누르지 않는다.
+/erp/measurement
+@sales /erp/measurement
+@viewer /erp/measurement
+/erp/measurement?date=2026-12-17
+/erp/measurement >> .foms-tablet-measure-card

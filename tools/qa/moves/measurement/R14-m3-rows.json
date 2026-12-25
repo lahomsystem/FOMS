@@ -1,0 +1,40 @@
+{
+  "moves": {
+    "frontend/measure/board/manager-rows.ts": {
+      "about": "담당자끼리 줄을 모으고 담당자 색을 칠한다.",
+      "from": [
+        "static/js/measurement/manager-rows.js:MANAGER_FALLBACK_COLORS",
+        "static/js/measurement/manager-rows.js:DEFAULT_MANAGER_BG_COLOR",
+        "static/js/measurement/manager-rows.js:DEFAULT_MANAGER_TEXT_COLOR",
+        "static/js/measurement/manager-rows.js:getManagerCell",
+        "static/js/measurement/manager-rows.js:shouldUseServerManagerColor",
+        "static/js/measurement/manager-rows.js:getManagerFromRow",
+        "static/js/measurement/manager-rows.js:normalizeManagerKey",
+        "static/js/measurement/manager-rows.js:managerSortOrder",
+        "static/js/measurement/manager-rows.js:rowTieBreak",
+        "static/js/measurement/manager-rows.js:restoreServerColors",
+        "static/js/measurement/manager-rows.js:buildSortedPairs",
+        "static/js/measurement/manager-rows.js:buildManagerIndex",
+        "static/js/measurement/manager-rows.js:buildManagerColorMap",
+        "static/js/measurement/manager-rows.js:applyManagerColors",
+        "static/js/measurement/manager-rows.js:syncDeliveryRowManagers",
+        "static/js/measurement/manager-rows.js:apply"
+      ]
+    },
+    "frontend/measure/board/sales-delivery.ts": {
+      "about": "영업 전달 창에서 담당자를 고르고 전달한다.",
+      "from": [
+        "static/js/measurement/measurement-sales-delivery.js:setMessage",
+        "static/js/measurement/measurement-sales-delivery.js:markDelivered",
+        "static/js/measurement/measurement-sales-delivery.js:deliver",
+        "static/js/measurement/measurement-sales-delivery.js:changeManager"
+      ]
+    },
+    "frontend/measure/board/focus-card.ts": {
+      "about": "휴대폰에서 찾은 주문의 카드로 화면을 옮기고 잠깐 돋보이게 한다.",
+      "from": [
+        "static/js/measurement/mobile.js:initMeasurementMobile"
+      ]
+    }
+  }
+}

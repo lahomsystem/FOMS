@@ -1,0 +1,30 @@
+{
+  "_fetch_legacy_dashboard_orders": {
+    "why": "코드는 같고 경고를 남기는 logger 만 새 파일의 것이다. 읽는 주문과 한도는 옛것과 같다.",
+    "test": "tests/domains/test_regional_same_as_old.py::test_boards_find_the_same_orders"
+  },
+  "regional_dashboard": {
+    "why": "한 함수에 있던 읽기 · 칸 나누기 · 도면 공유 표시를 queries 와 service 로 나눴다. 템플릿에 넘기는 값은 같다.",
+    "test": "tests/domains/test_regional_same_as_old.py::test_boards_draw_the_same_page"
+  },
+  "self_measurement_dashboard": {
+    "why": "한 함수에 있던 읽기와 칸 나누기를 queries 와 service 로 나눴다. 템플릿에 넘기는 값은 같다.",
+    "test": "tests/domains/test_regional_same_as_old.py::test_boards_draw_the_same_page"
+  },
+  "update_regional_status_response": {
+    "why": "체크 칸과 메모가 똑같이 되풀이하던 저장 · 되돌리기 · 기록을 _save 와 _log_change 로 모았다. 남는 자료와 답은 같다.",
+    "test": "tests/domains/test_regional_same_as_old_saves.py::test_every_check_box_saves_the_same"
+  },
+  "update_regional_memo_response": {
+    "why": "체크 칸과 함께 쓰는 저장 · 되돌리기 · 기록을 _save 와 _log_change 로 모으고 원장 쓰기를 service/memo.py 로 옮겼다. 남는 자료와 답은 같다.",
+    "test": "tests/domains/test_regional_same_as_old_saves.py::test_memo_saves_the_same"
+  },
+  "regional_share_send": {
+    "why": "코드는 같고 DB 와 기록 함수를 foms.core 에서 가져온다.",
+    "test": "tests/domains/test_regional_same_as_old_saves.py::test_send_decides_and_sends_the_same"
+  },
+  "regional_share_dismiss": {
+    "why": "코드는 같고 DB 와 기록 함수를 foms.core 에서 가져온다.",
+    "test": "tests/domains/test_regional_same_as_old_saves.py::test_dismiss_is_the_same"
+  }
+}

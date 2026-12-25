@@ -50,6 +50,7 @@ SHRUNK_NOT_DRIVEN = {
     "static/js/cs-agent/edit-detail.js": ("static/js/cs-agent/edit-detail.js", r"var blob = await shrink\(files\[i\]\)"),
     "frontend/assistant/send/edit_save.ts": ("frontend/assistant/send/edit_detail.ts", r"const blob = await shrink\(files\[i\]"),
     "frontend/completion/lib/photo-upload.ts": ("frontend/completion/lib/photo-upload.ts", r"window\.fomsUploadOrderAttachmentsBatch\?\.\("),
+    "frontend/measure_form/photos.ts": ("frontend/measure_form/photos.ts", r"await shrinkOne\(file, plan\.category\)"),
     "frontend/my_tasks/actions/call.ts": ("frontend/my_tasks/actions/upload.ts", r"await uploadOne\(orderId, folder, file,"),
     "frontend/my_tasks/actions/upload.ts": ("frontend/my_tasks/actions/upload.ts", r"const shrink = window\.fomsPrepareUploadFiles;"),
     "frontend/partner_portal/order/as-receive-send.ts": ("frontend/partner_portal/order/as-receive-send.ts", r"await shrinkFile\(file\)"),

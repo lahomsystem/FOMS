@@ -1,0 +1,123 @@
+/* 실측 표의 틀, 고른 날짜 알약, 칸 너비 손잡이. */
+.measurement-row {
+  border-bottom: 1px solid #e9ecef;
+}
+
+:where(.erp-measurement-dashboard) .table-responsive {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.measurement-column-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.measurement-column-reset-btn {
+  white-space: nowrap;
+  margin-left: auto;
+}
+
+.measurement-date-display {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.measurement-date-display__label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #6c757d;
+  white-space: nowrap;
+}
+
+/* 1.4rem(22.4px)이면 화면 제목(18px)보다 커서 표 위 알약이 제목처럼 보였다. */
+.measurement-date-display__value {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #ffffff;
+  background-color: #0d6efd;
+  padding: 2px 12px;
+  border-radius: 999px;
+  line-height: 1.3;
+}
+
+.measurement-table {
+  width: 100%;
+  min-width: calc(1120px);
+  font-size: 0.875rem;
+  table-layout: fixed;
+}
+
+.measurement-table th,
+.measurement-table td {
+  white-space: nowrap;
+  font-size: 0.875rem;
+}
+
+.measurement-table th {
+  position: relative;
+}
+
+:where(.erp-measurement-dashboard) .grip-container {
+  z-index: 12;
+}
+
+:where(.erp-measurement-dashboard) .grip-handle {
+  z-index: 16 !important;  /* noqa: FOMS1 — 손잡이 스크립트가 문서에 넣는 스타일보다 위에 둔다 */
+}
+
+:where(.erp-measurement-dashboard) .grip-handle .measurement-col-resizer-grip {
+  position: absolute;
+  top: 7px;
+  bottom: 7px;
+  left: 50%;
+  width: 2px;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: rgba(13, 110, 253, 0.18);
+  opacity: 0;
+  transition: opacity 0.15s ease, background-color 0.15s ease;
+  pointer-events: none;
+}
+
+:where(.erp-measurement-dashboard) .grip-handle:hover .measurement-col-resizer-grip,
+:where(.erp-measurement-dashboard) .grip-handle.measurement-col-resizer-active .measurement-col-resizer-grip {
+  opacity: 1;
+  background: rgba(13, 110, 253, 0.56);
+}
+
+.measurement-table tbody tr {
+  transition: none !important;  /* noqa: FOMS1 — 공용 표가 마우스를 올린 줄에 거는 모양을 막는다 */
+}
+
+.measurement-table tbody tr:hover {
+  box-shadow: none !important;  /* noqa: FOMS1 — 공용 표가 마우스를 올린 줄에 거는 모양을 막는다 */
+  position: static !important;  /* noqa: FOMS1 — 공용 표가 마우스를 올린 줄에 거는 모양을 막는다 */
+  z-index: auto !important;  /* noqa: FOMS1 — 공용 표가 마우스를 올린 줄에 거는 모양을 막는다 */
+  background-color: transparent !important;  /* noqa: FOMS1 — 공용 표가 마우스를 올린 줄에 거는 모양을 막는다 */
+}
+
+.measurement-table.table-hover>tbody>tr:hover>* {
+  background-color: inherit !important;  /* noqa: FOMS1 — 공용 표가 마우스를 올린 줄에 거는 모양을 막는다 */
+}
+
+.measurement-table .cell-wrap {
+  white-space: normal;
+  word-break: break-word;
+}
+
+.measurement-table .measurement-address-cell {
+  font-size: 0.875rem;
+}
+
+/* 모바일: 컬럼 폭은 프리셋이 담당, 화면은 가로 스크롤 기준으로 유지 */
+@media (max-width: 768px) {
+  .measurement-table {
+    min-width: calc(1180px);
+  }
+}

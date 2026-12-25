@@ -1,11 +1,25 @@
 {
   "moves": {
-    "frontend/measure/image-export-1.ts": {
-      "about": "초안 — 옛 파일을 차례대로 끊어 옮긴 것. 맡은 사람이 설명과 이름을 고친다.",
+    "frontend/measure/export/canvas-lib.ts": {
+      "about": "표를 그림으로 바꾸는 바깥 도구를 처음 쓸 때 한 번만 싣는다.",
       "from": [
         "static/js/measurement/image-export.js:HTML2CANVAS_SRC",
         "static/js/measurement/image-export.js:_html2canvasPromise",
-        "static/js/measurement/image-export.js:ensureHtml2canvas",
+        "static/js/measurement/image-export.js:ensureHtml2canvas"
+      ]
+    },
+    "frontend/measure/export/export-day.ts": {
+      "about": "그림에 적을 실측 날짜를 고르고 글자로 바꾼다.",
+      "from": [
+        "static/js/measurement/image-export.js:localDateIso",
+        "static/js/measurement/image-export.js:toYyMmDd",
+        "static/js/measurement/image-export.js:toKoreanDateLabel",
+        "static/js/measurement/image-export.js:resolveExportDate"
+      ]
+    },
+    "frontend/measure/export/columns.ts": {
+      "about": "그림 표의 열 너비와 담당자 사이 틈을 정한다.",
+      "from": [
         "static/js/measurement/image-export.js:EXPORT_TABLE_WIDTH",
         "static/js/measurement/image-export.js:EXPORT_TITLE_FONT_SIZE",
         "static/js/measurement/image-export.js:EXPORT_HEADER_FONT_SIZE",
@@ -13,44 +27,44 @@
         "static/js/measurement/image-export.js:EXPORT_MIN_COLUMN_WIDTHS",
         "static/js/measurement/image-export.js:EXPORT_EXPANDED_COLUMNS",
         "static/js/measurement/image-export.js:EXPORT_ASSIGNEE_GROUP_GAP_HEIGHT",
-        "static/js/measurement/image-export.js:localDateIso",
         "static/js/measurement/image-export.js:normalizeExportManagerKey",
         "static/js/measurement/image-export.js:insertExportAssigneeGroupGaps",
-        "static/js/measurement/image-export.js:toYyMmDd",
-        "static/js/measurement/image-export.js:toKoreanDateLabel",
         "static/js/measurement/image-export.js:setExportColumnWidth",
         "static/js/measurement/image-export.js:buildExportColumnWidths"
       ]
     },
-    "frontend/measure/image-export-2.ts": {
-      "about": "초안 — 옛 파일을 차례대로 끊어 옮긴 것. 맡은 사람이 설명과 이름을 고친다.",
+    "frontend/measure/export/table.ts": {
+      "about": "화면의 실측 표를 베껴 그림에 맞게 고친다.",
       "from": [
-        "static/js/measurement/image-export.js:prepareExportTable",
-        "static/js/measurement/image-export.js:resolveExportDate",
-        "static/js/measurement/image-export.js:downloadFile",
-        "static/js/measurement/image-export.js:IOS_CANVAS_MAX_AREA",
-        "static/js/measurement/image-export.js:measureOffscreenScale"
+        "static/js/measurement/image-export.js:prepareExportTable"
       ]
     },
-    "frontend/measure/image-export-3.ts": {
-      "about": "초안 — 옛 파일을 차례대로 끊어 옮긴 것. 맡은 사람이 설명과 이름을 고친다.",
+    "frontend/measure/export/capture.ts": {
+      "about": "고친 표를 그림으로 찍는다.",
       "from": [
-        "static/js/measurement/image-export.js:captureMeasurementTable",
+        "static/js/measurement/image-export.js:IOS_CANVAS_MAX_AREA",
+        "static/js/measurement/image-export.js:measureOffscreenScale",
+        "static/js/measurement/image-export.js:captureMeasurementTable"
+      ]
+    },
+    "frontend/measure/export/run.ts": {
+      "about": "그림 저장 단추를 눌렀을 때 하는 일을 차례대로 한다.",
+      "from": [
         "static/js/measurement/image-export.js:openSaveSheet",
         "static/js/measurement/image-export.js:runExport",
         "static/js/measurement/image-export.js:initMeasurementImageExport"
       ]
     },
-    "frontend/measure/image-export-table.ts": {
-      "about": "초안 — 옛 파일을 차례대로 끊어 옮긴 것. 맡은 사람이 설명과 이름을 고친다.",
+    "frontend/measure/export/find-table.ts": {
+      "about": "그림으로 저장할 실측 표를 구한다. 태블릿 가로 화면에는 표가 없어서 서버에서 한 번 더 받는다.",
       "from": [
         "static/js/measurement/image-export-table.js:LOAD_FAILED",
         "static/js/measurement/image-export-table.js:attachStyles",
         "static/js/measurement/image-export-table.js:resolve"
       ]
     },
-    "frontend/measure/image-save-sheet.ts": {
-      "about": "초안 — 옛 파일을 차례대로 끊어 옮긴 것. 맡은 사람이 설명과 이름을 고친다.",
+    "frontend/measure/export/save-sheet.ts": {
+      "about": "찍은 그림을 저장하거나 보내는 창을 띄운다.",
       "from": [
         "static/js/measurement/image-save-sheet.js:ROOT_ID",
         "static/js/measurement/image-save-sheet.js:ua",

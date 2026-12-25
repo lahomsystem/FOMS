@@ -1,0 +1,64 @@
+# 주문판에서 누르는 저장 주소. tools/qa/fixtures/regional.py 자료와 함께 쓴다. 위에서 아래로 차례대로 돌린다.
+# 비교 시각은 2026-12-16T14:00:00+09:00 이다. 판 번호가 어긋난 409(If-Match 머리글)는 여기서 못 보내 시험이 본다.
+# [보내기] 는 손님에게 알림톡이 나가는 일이다. 전화번호가 없는 주문과 거절되는 주문만 누른다.
+# 시공팀과 생산팀 계정의 저장은 넣지 않았다. 비교 도구가 두 계정의 CSRF 토큰을 받지 못한다.
+
+# 체크 칸: 여섯 칸, 같은 값을 다시, 끄기, 글과 숫자로 보낸 값, 자가실측 주문
+@sales POST /api/update_regional_status {"order_id": 1, "field": "measurement_completed", "value": true}
+@sales POST /api/update_regional_status {"order_id": 1, "field": "measurement_completed", "value": true}
+@cs_manager POST /api/update_regional_status {"order_id": 1, "field": "measurement_completed", "value": false}
+@accounting POST /api/update_regional_status {"order_id": 3, "field": "regional_sales_order_upload", "value": "on"}
+@accounting POST /api/update_regional_status {"order_id": 3, "field": "regional_blueprint_sent", "value": 1}
+POST /api/update_regional_status {"order_id": 3, "field": "regional_order_upload", "value": "YES"}
+POST /api/update_regional_status {"order_id": 3, "field": "regional_cargo_sent", "value": "아니오"}
+POST /api/update_regional_status {"order_id": "3", "field": "regional_construction_info_sent", "value": true}
+POST /api/update_regional_status {"order_id": 35, "field": "measurement_completed", "value": true}
+# 체크 칸 거절: 모르는 칸, 읽지 못하는 값, 없는 주문, 수도권 주문, 권한 없는 계정
+POST /api/update_regional_status {"order_id": 1, "field": "status", "value": true} => 400
+POST /api/update_regional_status {"order_id": 1, "field": "measurement_completed", "value": null} => 400
+POST /api/update_regional_status {"order_id": 1, "field": "measurement_completed", "value": [1]} => 400
+POST /api/update_regional_status {} => 400
+POST /api/update_regional_status {"order_id": 999999, "field": "measurement_completed", "value": true} => 404
+POST /api/update_regional_status {"order_id": 43, "field": "measurement_completed", "value": true} => 404
+@viewer POST /api/update_regional_status {"order_id": 1, "field": "measurement_completed", "value": true} => 403
+@partner POST /api/update_regional_status {"order_id": 42, "field": "measurement_completed", "value": true} => 403
+
+# 메모: 새로 적기, 같은 글, 앞뒤 빈칸만 바꾸기, 고치기, 지우기, 자가실측 주문
+@sales POST /api/update_regional_memo {"order_id": 4, "memo": "화물차 두 대"}
+@sales POST /api/update_regional_memo {"order_id": 4, "memo": "화물차 두 대"}
+@sales POST /api/update_regional_memo {"order_id": 4, "memo": " 화물차 두 대 "}
+@cs_manager POST /api/update_regional_memo {"order_id": 1, "memo": "경비실에 맡기기"}
+POST /api/update_regional_memo {"order_id": 35}
+POST /api/update_regional_memo {"order_id": 5, "memo": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가다"}
+POST /api/update_regional_memo {"order_id": 5, "memo": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가나"}
+# 메모 거절
+POST /api/update_regional_memo {"order_id": 1, "memo": 3} => 400
+POST /api/update_regional_memo {"order_id": 999999, "memo": "없음"} => 404
+POST /api/update_regional_memo {"order_id": 43, "memo": "수도권"} => 404
+@viewer POST /api/update_regional_memo {"order_id": 1, "memo": "권한 없음"} => 403
+@partner POST /api/update_regional_memo {"order_id": 42, "memo": "협력사"} => 403
+
+# 도면 [보내기]: 관리자가 아님, 없는 주문, 협력사, 지방이 아님, 처리됨, 보내는 중, 수정 요청 중, 전화번호 없음(물음 · 못 보냄)
+@sales POST /api/regional-share/26/send {} => 403
+POST /api/regional-share/999999/send {} => 404
+POST /api/regional-share/42/send {} => 409
+POST /api/regional-share/35/send {} => 409
+POST /api/regional-share/22/send {} => 409
+POST /api/regional-share/29/send {} => 409
+POST /api/regional-share/24/send {} => 409
+POST /api/regional-share/27/send {} => 409
+POST /api/regional-share/28/send {} => 409
+POST /api/regional-share/26/send {} => 422
+POST /api/regional-share/23/send {} => 422
+# [보내지 않음]: 물음이 있는 주문, 이미 닫은 주문, 거절
+POST /api/regional-share/25/dismiss {}
+POST /api/regional-share/25/dismiss {}
+@sales POST /api/regional-share/26/dismiss {} => 403
+POST /api/regional-share/999999/dismiss {} => 404
+POST /api/regional-share/42/dismiss {} => 409
+POST /api/regional-share/35/dismiss {} => 409
+
+# 저장한 뒤의 주문판
+/regional_dashboard
+@sales /regional_dashboard
+/self_measurement_dashboard

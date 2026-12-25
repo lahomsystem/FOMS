@@ -1,0 +1,84 @@
+@media (max-width: 991.98px), ((min-width: 992px) and (pointer: coarse) and (orientation: portrait)) {
+
+  .fmm-detail-sheet .order-detail-header {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    margin: 0;
+    padding: 12px 14px;
+    background: var(--fmm-surface);
+    border-bottom: 1px solid var(--fmm-line);
+    font-size: 15px;
+    color: var(--fmm-ink);
+  }
+
+  .fmm-detail-sheet .order-detail-header .btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .fmm-detail-sheet .order-detail-content {
+    padding: 12px 14px calc(24px + env(safe-area-inset-bottom));
+    font-size: 13.5px;
+  }
+
+  .fmm-detail-sheet .detail-section {
+    margin-bottom: 12px;
+    padding: 10px 12px;
+    border: 1px solid var(--fmm-line);
+    border-radius: 12px;
+    background: var(--fmm-surface);
+  }
+
+  .fmm-detail-sheet .detail-section-title {
+    margin-bottom: 4px;
+    padding-bottom: 6px;
+    font-size: 13px;
+  }
+
+  .fmm-detail-sheet .detail-row {
+    display: grid;
+    grid-template-columns: minmax(72px, 88px) 1fr;
+    gap: 8px;
+    padding: 7px 0;
+  }
+
+  .fmm-detail-sheet .detail-label {
+    min-width: 0;
+    font-size: 12px;
+    color: var(--fmm-muted);
+  }
+
+  .fmm-detail-sheet .detail-value {
+    text-align: left;
+    font-size: 13px;
+    word-break: break-word;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* 가로로 미는 것은 표 안에서만 된다. */
+  .fmm-detail-sheet .table-responsive {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .fmm-detail-sheet .table {
+    margin-bottom: 0;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  body.foms-map-detail-open {
+    overflow: hidden;
+  }
+
+  /* 움직임을 줄여 달라고 한 기기에서는 움직임을 끈다. */
+  @media (prefers-reduced-motion: reduce) {
+
+    .map-right-panel,
+    .order-list-header::after,
+    .order-item {
+      transition: none;
+    }
+  }
+}

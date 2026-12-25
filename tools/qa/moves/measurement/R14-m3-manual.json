@@ -1,0 +1,32 @@
+{
+  "moves": {
+    "frontend/measure/board/manual-rows.ts": {
+      "about": "손으로 넣은 줄을 표에 끼우고 브라우저에 남긴다.",
+      "from": [
+        "static/js/measurement/manual-rows.js:manualSeqCounter",
+        "static/js/measurement/manual-rows.js:tbodyRef",
+        "static/js/measurement/manual-rows.js:selectedDateRef",
+        "static/js/measurement/manual-rows.js:BOUNDARY_TOL_PX",
+        "static/js/measurement/manual-rows.js:storageKey",
+        "static/js/measurement/manual-rows.js:removeGapRows",
+        "static/js/measurement/manual-rows.js:findBlockEndForAnchor",
+        "static/js/measurement/manual-rows.js:insertAfter",
+        "static/js/measurement/manual-rows.js:persistManualRows",
+        "static/js/measurement/manual-rows.js:recomputeManualAnchors",
+        "static/js/measurement/manual-rows.js:escapeHtml",
+        "static/js/measurement/manual-rows.js:isMainDetailPair",
+        "static/js/measurement/manual-rows.js:visibleDataRows",
+        "static/js/measurement/manual-rows.js:anchorOrderIdAfterPrev",
+        "static/js/measurement/manual-rows.js:tryInsertAtRowBoundaryClick",
+        "static/js/measurement/manual-rows.js:initManualRows"
+      ]
+    },
+    "frontend/measure/board/manual-row-element.ts": {
+      "about": "손으로 넣은 줄 하나를 그리고, 그 줄에 적힌 글을 다시 읽는다.",
+      "from": [
+        "static/js/measurement/manual-rows.js:scrapeManualRow",
+        "static/js/measurement/manual-rows.js:createManualRowElement"
+      ]
+    }
+  }
+}

@@ -1,0 +1,194 @@
+/* 묶음의 머리 · 상차 알림 · 줄 색 · 검색 칸. */
+/* 주소·제품 셀: 말줄임 대신 자동 줄바꿈 */
+td.cell-wrap {
+    white-space: normal;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+}
+
+/* 오늘 · 내일 상차할 손님이 있으면 깜빡인다. */
+@keyframes blink-red-simple {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+}
+
+@keyframes blink-yellow-simple {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+}
+
+.regional-dashboard :is(.shipping-alert-today, .shipping-alert-tomorrow) {
+    font-weight: bold;
+    font-size: calc(18px * var(--foms-fs, 1));
+    letter-spacing: 1px;
+    display: inline-block;
+    padding: 6px 12px;
+    border-radius: 8px;
+    margin: 4px 0;
+}
+
+.regional-dashboard .shipping-alert-today {
+    animation: blink-red-simple 0.8s infinite ease-in-out !important; /* noqa: FOMS1 — 공용 규칙이 '동작 줄이기'를 켠 기기의 움직임을 모두 멈추는데, 이 알림은 그래도 깜빡인다 */
+    border: 3px solid #ff0000;
+}
+
+.regional-dashboard .shipping-alert-tomorrow {
+    animation: blink-yellow-simple 0.9s infinite ease-in-out !important; /* noqa: FOMS1 — 공용 규칙이 '동작 줄이기'를 켠 기기의 움직임을 모두 멈추는데, 이 알림은 그래도 깜빡인다 */
+    border: 3px solid #ff8800;
+}
+
+.shipping-customer-list {
+    font-size: calc(14px * var(--foms-fs, 1));
+    margin-top: 5px;
+    line-height: 1.4;
+}
+
+/* 시공 구분별 행 스타일 */
+.construction-row[data-construction-type="하우드 시공"] {
+    border-left: 3px solid #0dcaf0;
+}
+
+.construction-row[data-construction-type="협력사 시공"] {
+    border-left: 3px solid #ffc107;
+}
+
+.construction-row[data-construction-type="미지정"] {
+    border-left: 3px solid #6c757d;
+}
+
+/* 설치 예정 섹션 스타일 */
+.border-left-scheduled {
+    border-left: 4px solid #ffc107;
+}
+
+.header-scheduled {
+    background: linear-gradient(135deg, #ffc107 0%, #ffb300 100%);
+    color: white;
+}
+
+/* AS 접수 섹션 */
+.border-left-as {
+    border-left: 4px solid #7b1fa2;
+}
+
+.header-as {
+    background: linear-gradient(135deg, #8e24aa 0%, #7b1fa2 100%);
+    color: white;
+}
+
+/* 실측 상태별 행 스타일 */
+.construction-row[data-measurement-status="completed"] {
+    border-top: 2px solid #198754;
+    box-shadow: 0 2px 0 rgba(25, 135, 84, 0.1);
+}
+
+.construction-row[data-measurement-status="pending"] {
+    border-top: 2px solid #dc3545;
+    box-shadow: 0 2px 0 rgba(220, 53, 69, 0.1);
+}
+
+/* 줄 배경은 공용 표의 배경보다 세야 해서 화면 이름을 앞에 붙인다. */
+.regional-dashboard .construction-row[data-construction-type="하우드 시공"] {
+    background-color: rgba(13, 202, 240, 0.05);
+}
+
+.regional-dashboard .construction-row[data-construction-type="협력사 시공"] {
+    background-color: rgba(255, 193, 7, 0.05);
+}
+
+.regional-dashboard .construction-row[data-construction-type="미지정"] {
+    background-color: rgba(108, 117, 125, 0.05);
+}
+
+.regional-dashboard .construction-row[data-measurement-status="pending"] {
+    background-color: rgba(220, 53, 69, 0.02);
+}
+
+/* 실측 완료 체크박스 스타일 강화 */
+.construction-row[data-measurement-status="completed"] .form-check-input[data-field="measurement_completed"]:checked {
+    background-color: #198754;
+    border-color: #198754;
+    box-shadow: 0 0 8px rgba(25, 135, 84, 0.4);
+}
+
+.construction-row[data-measurement-status="pending"] .form-check-input[data-field="measurement_completed"] {
+    border-color: #dc3545;
+    box-shadow: 0 0 4px rgba(220, 53, 69, 0.3);
+}
+
+/* 버튼 호버 효과 */
+.card-header button:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+/* 활성화된 버튼 스타일 */
+.card-header button.active {
+    font-weight: bold;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+}
+
+.regional-as-schedule-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 32px;
+    padding: 2px 7px;
+    margin-right: 6px;
+    border-radius: 4px;
+    border: 1px solid #b02a37;
+    background: #dc3545;
+    color: #fff;
+    font-size: 0.72rem;
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: 0;
+    vertical-align: middle;
+}
+.shipping-customer-list .regional-as-schedule-badge {
+    margin-right: 4px;
+    font-size: 0.68rem;
+}
+
+/* 헤더 통합 검색 */
+.regional-header-search {
+    flex: 1 1 380px;
+    min-width: 260px;
+    max-width: 580px;
+}
+
+/* 검색 입력 대비 강화 — 전역 .form-control 은 배경 #F2F2F7 라
+   페이지 배경(#EEF0F3)과 구분이 거의 없다. 흰 배경 + 진한 테두리로 분리. */
+.regional-search-group .form-control {
+    background-color: #fff !important;  /* noqa: FOMS1 — style-pro-max.css 의 .form-control 에 !important 가 있다 */
+    border: 1.5px solid #868f9f !important;  /* noqa: FOMS1 — style-pro-max.css 의 .form-control 에 !important 가 있다 */
+    border-right: 0 !important;  /* noqa: FOMS1 — style-pro-max.css 의 .form-control 에 !important 가 있다 */
+    box-shadow: none !important;  /* noqa: FOMS1 — style-pro-max.css 의 .form-control:focus 에 !important 가 있다 */
+}
+.regional-search-group .form-control::placeholder {
+    color: #6b7280;
+    opacity: 1;
+}
+.regional-search-group {
+    box-shadow: 0 1px 2px rgba(16, 24, 40, 0.08);
+    border-radius: var(--radius-m, 10px);
+}
+.regional-search-group:focus-within {
+    box-shadow: 0 0 0 4px rgba(0, 122, 255, 0.18);
+}
+.regional-search-group:focus-within .form-control,
+.regional-search-group:focus-within .regional-search-clear {
+    border-color: #0d6efd !important;  /* noqa: FOMS1 — style-pro-max.css 의 .form-control 에 !important 가 있다 */
+}
+.regional-search-group .regional-search-clear {
+    border: 1.5px solid #868f9f;
+    border-left: 0;
+    border-right: 0;
+    color: #6b7280;
+    display: inline-flex;
+    align-items: center;
+}
+.regional-search-group .regional-search-clear:hover {
+    color: #b02a37;
+    background: #f8f9fa;
+}

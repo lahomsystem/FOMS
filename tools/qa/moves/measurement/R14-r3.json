@@ -1,0 +1,80 @@
+{
+  "moves": {
+    "frontend/regional/self/status-check.ts": {
+      "about": "자가실측 체크 칸을 저장하고, 줄의 칸이 모두 찼는지에 따라 주문 상태를 옮긴다.",
+      "from": [
+        "templates/measurement/self_measurement_dashboard.html#1:@854 as bindCheckbox",
+        "templates/measurement/self_measurement_dashboard.html#1:checkAndUpdateOrderStatus"
+      ]
+    },
+    "frontend/regional/self/auto-save.ts": {
+      "about": "메모와 글 칸을 고치면 저절로 저장하고 높이를 글에 맞춘다.",
+      "from": [
+        "templates/measurement/self_measurement_dashboard.html#1:saveTimeouts",
+        "templates/measurement/self_measurement_dashboard.html#1:saveField as saveQuietly",
+        "templates/measurement/self_measurement_dashboard.html#1:@1057 as bindAutoSave"
+      ]
+    },
+    "frontend/regional/self/inline-edit.ts": {
+      "about": "표 안에서 고른 상태를 묻고 저장한다.",
+      "from": [
+        "templates/measurement/self_measurement_dashboard.html#1:updateOrderFieldInline"
+      ]
+    },
+    "frontend/regional/self/memo-toggle.ts": {
+      "about": "묶음마다 메모를 한 줄로 접거나 모두 펼치고, 그 상태를 기억한다.",
+      "from": [
+        "templates/measurement/self_measurement_dashboard.html#1:toggleMemoVisibility",
+        "templates/measurement/self_measurement_dashboard.html#1:getSectionTextareas",
+        "templates/measurement/self_measurement_dashboard.html#1:isMemoExpanded",
+        "templates/measurement/self_measurement_dashboard.html#1:addMemoClickHandlers",
+        "templates/measurement/self_measurement_dashboard.html#1:getSectionFromTextarea",
+        "templates/measurement/self_measurement_dashboard.html#1:saveMemoState",
+        "templates/measurement/self_measurement_dashboard.html#1:restoreMemoStates"
+      ]
+    },
+    "frontend/regional/highlight.ts": {
+      "about": "찾은 말이 든 주문 줄을 표시하고 첫 줄로 옮겨 간다.",
+      "from": [
+        "templates/measurement/self_measurement_dashboard.html#1:@833 as startHighlight"
+      ]
+    },
+    "frontend/regional/status-check.ts": {
+      "about": "체크 칸을 저장하고, 필요한 칸이 다 차면 주문 상태를 옮긴다.",
+      "from": [
+        "templates/measurement/self_measurement_dashboard.html#1:toastElement",
+        "templates/measurement/self_measurement_dashboard.html#1:toastBody",
+        "templates/measurement/self_measurement_dashboard.html#1:toast",
+        "templates/measurement/self_measurement_dashboard.html#1:updateOrderStatus"
+      ]
+    },
+    "frontend/regional/memo.ts": {
+      "about": "메모 칸을 글에 맞춰 늘리고 저절로 저장한다.",
+      "from": [
+        "templates/measurement/self_measurement_dashboard.html#1:memoSaveTimeouts",
+        "templates/measurement/self_measurement_dashboard.html#1:saveMemo",
+        "templates/measurement/self_measurement_dashboard.html#1:@973 as bindMemo",
+        "templates/measurement/self_measurement_dashboard.html#1:adjustHeight",
+        "templates/measurement/self_measurement_dashboard.html#1:@1015 as bindAutoHeight"
+      ]
+    },
+    "frontend/regional/date-edit.ts": {
+      "about": "날짜 칸을 저장하고, 상차일이 바뀌면 상태를 맞춘다.",
+      "from": [
+        "templates/measurement/self_measurement_dashboard.html#1:@1096 as bindDateInput"
+      ]
+    },
+    "frontend/regional/filter-others.ts": {
+      "about": "상차 · 설치 예정 · 완료 묶음을 시공 구분으로 거르고, 완료 묶음을 펴고 접는다. 거르기 단추는 모두 여기서 단다.",
+      "from": [
+        "templates/measurement/self_measurement_dashboard.html#1:toggleCompletedOrders"
+      ]
+    },
+    "frontend/regional/inline-edit.ts": {
+      "about": "표 안에서 고친 칸을 저장한다.",
+      "from": [
+        "templates/measurement/self_measurement_dashboard.html#1:@1140 as bindInlineEdit"
+      ]
+    }
+  }
+}

@@ -1,0 +1,72 @@
+{# 지도 도구와 주문 자료를 화면이 다 실리기 전에 미리 받아 첫 핀을 앞당긴다. 따로 파일로 빼면 그 파일을 받는 만큼 늦어진다.
+   주소는 frontend/site_map 이 첫 지도를 부르는 주소와 글자까지 같아야 쓰인다. 다르면 버리고 다시 받는다. #}
+<script>{# noqa: FOMS1 — 화면 맨 위에서 바로 돌아야 첫 핀이 빨리 뜬다 #}
+    (function () {
+        'use strict';
+        var KAKAO_KEY = {{ kakao_js_key | tojson }};
+
+        // 카카오 지도 도구는 두 번에 나눠 받는다. 둘 다 화면을 읽는 동안 받아 둔다.
+        window.__FOMS_KAKAO_SDK = new Promise(function (resolve) {
+            if (!KAKAO_KEY) { resolve(false); return; }
+            var s = document.createElement('script');
+            s.id = 'foms-kakao-maps-sdk';
+            s.async = true;
+            s.src = 'https://dapi.kakao.com/v2/maps/sdk.js?appkey=' +
+                encodeURIComponent(KAKAO_KEY) + '&autoload=false';
+            s.onload = function () {
+                if (!(window.kakao && window.kakao.maps && window.kakao.maps.load)) { resolve(false); return; }
+                window.kakao.maps.load(function () {
+                    resolve(!!(window.kakao.maps && window.kakao.maps.Map));
+                });
+            };
+            s.onerror = function () { resolve(false); };
+            document.head.appendChild(s);
+        });
+
+        // 첫 지도의 주문 자료. 칸의 첫 값이 모두 주소에서 오므로 여기서도 같은 주소를 만들 수 있다.
+        try {
+            var qs = new URLSearchParams(window.location.search);
+            var dashboard = qs.get('dashboard') || '';
+            var isAs = dashboard === 'as';
+            var d = new Date();
+            var todayIso = [
+                d.getFullYear(),
+                String(d.getMonth() + 1).padStart(2, '0'),
+                String(d.getDate()).padStart(2, '0')
+            ].join('-');
+            var date = qs.get('date') || todayIso;
+            var status = (dashboard === 'measurement') ? 'ALL' : (qs.get('status') || 'ALL');
+            var manager = (qs.get('manager') || '').trim();
+            var q = (qs.get('q') || qs.get('search') || '').trim();
+            var mine = qs.get('mine') || '';
+
+            var params = new URLSearchParams({ enqueue: '1' });
+            if (isAs) {
+                params.set('status', 'ALL');
+                var bucket = qs.get('bucket') || '';
+                if (bucket) params.set('bucket', bucket);
+                var availDays = qs.get('avail_days') || '';
+                var availTime = qs.get('avail_time') || '';
+                if (availDays) params.set('avail_days', availDays);
+                if (availTime) params.set('avail_time', availTime);
+            } else {
+                params.set('date', date);
+                params.set('status', status);
+            }
+            if (manager) params.set('manager', manager);
+            if (q) params.set('q', q);
+            if (dashboard) params.set('dashboard', dashboard);
+            if (mine) params.set('mine', mine);
+            // 출고 표의 번호(o)는 출고 지도에서만 싣는다.
+            if (dashboard === 'shipment' && qs.get('o')) params.set('o', qs.get('o'));
+
+            var url = '/api/map_data?' + params;
+            var promise = fetch(url).then(function (r) { return r.json(); });
+            // 쓰는 쪽이 받기 전에 실패해도 콘솔에 오류가 뜨지 않게 한다. 쓰는 쪽은 실패를 그대로 받는다.
+            promise.catch(function () { });
+            window.__FOMS_MAP_EARLY = { url: url, promise: promise, used: false };
+        } catch (e) {
+            // 미리 받지 못하면 지도가 다시 받는다.
+        }
+    })();
+</script>

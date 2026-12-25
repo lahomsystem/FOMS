@@ -17,13 +17,13 @@ from sqlalchemy import event
 from werkzeug.security import generate_password_hash
 
 from db import db_session, engine
-from foms.services.measurement.manager_color import (
+from tests.support.measure_paths import (
     MANAGER_COLOR_SLOT_COUNT,
     build_manager_color_slots,
     load_manager_color_slots,
     manager_color_slot,
 )
-from foms.services.measurement.visit_check import build_measurement_glance_groups
+from tests.support.measure_paths import build_measurement_glance_groups
 from models import User
 from tests.domains.test_measurement_mobile_glance import _get, _glance, _prepare, _seed_three
 
@@ -79,14 +79,14 @@ def test_unknown_name_falls_back_to_stable_crc32_and_unassigned_is_zero():
 
 def test_glance_groups_carry_color_slot_and_order_no():
     rows = [
-        {"id": 1, "manager_name": "최진호"},
-        {"id": 2, "manager_name": "김도윤"},
+        {"id": 1, "manager_name": "홍길동"},
+        {"id": 2, "manager_name": "김철수"},
         {"id": 3, "manager_name": ""},
-        {"id": 4, "manager_name": "최진호"},
+        {"id": 4, "manager_name": "홍길동"},
     ]
-    groups = build_measurement_glance_groups(rows, {"최진호": 5, "김도윤": 2})
+    groups = build_measurement_glance_groups(rows, {"홍길동": 5, "김철수": 2})
     assert [(g["manager_name"], g["color_slot"], g["order_no"]) for g in groups] == [
-        ("최진호", 5, 1), ("김도윤", 2, 2), ("담당 미정", 0, 0), ("최진호", 5, 1),
+        ("홍길동", 5, 1), ("김철수", 2, 2), ("담당 미정", 0, 0), ("홍길동", 5, 1),
     ]
 
 
@@ -124,7 +124,7 @@ def _tag(glance: str, pattern: str) -> str:
 
 def test_render_groups_and_tabs_share_color_and_number(client, monkeypatch):
     today = _prepare(client, monkeypatch)
-    for uname, team in (("김도윤", "SALES"), ("최진호", "MEASURE")):
+    for uname, team in (("김철수", "SALES"), ("홍길동", "MEASURE")):
         db_session.add(User(username=f"mc_{uname}", password=generate_password_hash("x"),
                             role="STAFF", team=team, name=uname, is_active=True))
     db_session.commit()
@@ -133,7 +133,7 @@ def test_render_groups_and_tabs_share_color_and_number(client, monkeypatch):
     glance = _glance(_get(client))
 
     seen = {}
-    for name in ("최진호", "김도윤"):
+    for name in ("홍길동", "김철수"):
         grp = _tag(glance, r'<div class="foms-meas-glance__grp[^"]*" data-meas-glance-grp="%s"[^>]*>' % name)
         tab = _tag(glance, r'<button[^>]*data-meas-glance-tab="%s"[^>]*>' % name)
         g_slot = re.search(r'data-mgr-color="(\d)"', grp).group(1)
@@ -146,7 +146,7 @@ def test_render_groups_and_tabs_share_color_and_number(client, monkeypatch):
         t_no = re.search(r'data-meas-glance-tab="%s"[^>]*>\s*<span class="foms-meas-glance__tab-n">'
                          r'<span class="foms-meas-glance__mno" aria-hidden="true">(\d+)<' % name, glance).group(1)
         assert g_no == t_no
-    assert seen["최진호"] != seen["김도윤"], "같은 날 두 담당은 다른 색"
+    assert seen["홍길동"] != seen["김철수"], "같은 날 두 담당은 다른 색"
     nos = re.findall(r'<button[^>]*data-meas-glance-tab="[^"]+"[^>]*>\s*<span class="foms-meas-glance__tab-n">'
                      r'<span class="foms-meas-glance__mno" aria-hidden="true">(\d+)<', glance)
     assert nos == ["1", "2"], "번호 = 오늘 탭 순서"
@@ -192,7 +192,7 @@ def test_css_defines_eight_slots_appended_at_end():
 
 def test_unknown_manager_takes_free_slot_not_colliding_with_roster():
     """명부 밖 이름(외주 등)은 그날 쓰이지 않은 칸을 받는다 — 명부 담당과 같은 색이 되지 않는다."""
-    from foms.services.measurement.visit_check import build_measurement_glance_groups
+    from tests.support.measure_paths import build_measurement_glance_groups
 
     slots = {"김영업": 1, "이영업": 2}
     rows = [

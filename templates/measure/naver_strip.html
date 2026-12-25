@@ -1,0 +1,226 @@
+{# 그날 실측한 네이버 주문의 발송처리 띠. 값은 접수 화면의 띠와 같은 함수(bulk_dispatch.build_preview)가 만든다.
+
+  보낼 주문이 없어져도 띠를 남긴다. 사라지면 다 보낸 것인지 처음부터 없던 것인지 알 수 없다.
+  지난 날짜에는 목록만 보이고 보내는 단추는 감춘다(is_today). 되돌릴 수 없는 일이라 오늘 것만 보낸다.
+  bulk_dispatch 가 없으면 아무것도 그리지 않고, naver_bulk_dispatch_enabled 가 꺼져 있으면 단추를 그리지 않는다.
+#}
+{% if bulk_dispatch and bulk_dispatch.show %}
+{# can_run = 오늘치 일괄 실행 버튼을 그려도 되는가. can_act = **배선**을 실어도 되는가 —
+   실패한 집의 줄마다 붙는 재시도 버튼이 같은 배선을 쓰므로 보낼 집이 0이어도 실어야 한다. #}
+{% set can_run = naver_bulk_dispatch_enabled and bulk_dispatch.eligible and bulk_dispatch.is_today %}
+{% set can_act = naver_bulk_dispatch_enabled and (bulk_dispatch.eligible or bulk_dispatch.failed) and bulk_dispatch.is_today %}
+<details class="alert {% if bulk_dispatch.state == 'done' %}alert-success{% else %}alert-light{% endif %} border erp-naver-dispatch"
+         data-foms-no-autodismiss
+         data-naver-dispatch-count="{{ bulk_dispatch.count }}"
+         data-naver-dispatch-state="{{ bulk_dispatch.state }}"
+         data-naver-dispatch-sent="{{ bulk_dispatch.sent }}"
+         data-naver-dispatch-date="{{ bulk_dispatch.date }}">
+  <summary class="fw-semibold">
+    {% if bulk_dispatch.state == 'none' %}
+    <i class="fas fa-link-slash text-warning"></i>
+    {% if not bulk_dispatch.is_today %}{{ bulk_dispatch.date }} — {% endif %}주문에 안 붙은 네이버 수집분 {{ bulk_dispatch.unlinked }}집
+    <div class="text-muted small fw-normal mt-1">
+      {% if bulk_dispatch.unlinked %}오늘 발송할 대상은 없습니다. 다만 아래 수집분을 주문에 붙이면 대상이 됩니다.
+      {% else %}오늘 발송할 대상도, 붙일 수집분도 없습니다 — 취소·반품 확정이라 뺀 집만 있습니다.{% endif %}
+    </div>
+    {% elif bulk_dispatch.state == 'done' %}
+    <i class="fas fa-circle-check text-success"></i>
+    {% if bulk_dispatch.is_today %}오늘{% else %}{{ bulk_dispatch.date }}{% endif %} {{ bulk_dispatch.sent }}집 네이버 발송처리 완료{% if bulk_dispatch.last_sent_time %}
+    <span class="text-muted small ms-1">({{ bulk_dispatch.last_sent_time }})</span>{% endif %}
+    <div class="text-muted small fw-normal mt-1">
+      오늘 실측한 네이버 건은 전부 나갔습니다 — 판매자센터를 다시 열 필요 없습니다.
+    </div>
+    {% else %}
+    <i class="fas fa-truck text-primary"></i>
+    {% if bulk_dispatch.is_today %}오늘 실측한 네이버 건{% else %}{{ bulk_dispatch.date }} 실측 네이버 건{% endif %} {{ bulk_dispatch.day_total }}집
+    <span class="text-muted small ms-1">
+      {% if bulk_dispatch.sent %}({{ bulk_dispatch.sent }}집 발송됨 ·
+      {{ bulk_dispatch.count }}집 남음 ·{% else %}({% endif %}
+      보낼 수 있음 {{ bulk_dispatch.eligible }}집{% if bulk_dispatch.blocked %} ·
+      먼저 해결할 집 {{ bulk_dispatch.blocked }}집{% endif %})
+    </span>
+    <div class="text-muted small fw-normal mt-1">
+      {% if bulk_dispatch.is_today %}네이버에 발송처리할 대상입니다.
+      발송처리 후에는 FOMS에서 취소할 수 없습니다(반품으로만 처리).
+      {% else %}<b>지난 날짜입니다 — 보기만 합니다.</b> 보내려면 오늘 날짜에서 누르세요.{% endif %}
+      {% if not can_run %}
+      <b>미리보기이며 아직 아무것도 나가지 않습니다.</b>
+      {% endif %}
+    </div>
+    {% endif %}
+  </summary>
+  {% if bulk_dispatch.failed %}
+  <div class="alert alert-danger py-2 px-3 mt-2 mb-0" data-foms-no-autodismiss>
+    발송처리 실패 {{ bulk_dispatch.failed }}집 — 아래 사유를 해결한 뒤 다시 보내세요.
+  </div>
+  {% endif %}
+  {#
+    안 붙은 수집분 — 링크가 안 붙으면 발송 대상 판정에 아예 안 잡힌다. 사람은 그 집이
+    빠진 줄도 모른다. 붙이기는 워크벤치에서 사람이 한다.
+  #}
+  {% if bulk_dispatch.unlinked %}
+  <div class="alert alert-warning py-2 px-3 mt-2 mb-0" data-foms-no-autodismiss>
+    <div class="fw-semibold">붙이면 대상이 되는 집 {{ bulk_dispatch.unlinked }}집 — 수집은 됐는데 주문에 안 붙었습니다.</div>
+    <ul class="mb-0 mt-1 small">
+      {% for row in bulk_dispatch.unlinked_rows %}
+      <li>
+        {{ row.order_no }} · 상품주문 {{ row.links }}건 →
+        <a href="{{ url_for('order_edit.edit_order', order_id=row.order_id, open='erp-order') }}"
+           target="_blank" rel="noopener">#{{ row.order_id }} {{ row.customer }}</a>
+        <span class="text-muted">{{ row.reason }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+  {#
+    뺀 집은 **말한다** — 취소·반품이 확정된 집을 살아 있는 주문에 붙이면 그 주문이 유령으로
+    분류되고 폐기 버튼이 열린다. 조용히 줄이면 사람은 뺀 줄도 모른다.
+  #}
+  {% if bulk_dispatch.unlinked_excluded %}
+  <div class="alert alert-secondary py-2 px-3 mt-2 mb-0" data-foms-no-autodismiss>
+    <div class="fw-semibold">취소·반품 확정 {{ bulk_dispatch.unlinked_excluded }}집은 제외했습니다 —
+      붙이면 살아 있는 주문이 취소된 집으로 읽힙니다.</div>
+  </div>
+  {% endif %}
+  {#
+    종결(구매확정) 축은 취소·반품과 **다른 줄**이다 — 합치면 화면이 거짓 라벨을
+    말한다. 워크벤치 띠와 같은 문구를 쓴다(두 화면이 같은 값·같은 말).
+  #}
+  {% if bulk_dispatch.unlinked_excluded_closed %}
+  <div class="alert alert-secondary py-2 px-3 mt-2 mb-0" data-foms-no-autodismiss>
+    <div class="fw-semibold">이미 끝난 집 {{ bulk_dispatch.unlinked_excluded_closed }}집은 제외했습니다 —
+      네이버에서 배송이 끝나 구매확정된 집입니다.
+      그래도 붙일 일이 있으면 워크벤치 붙이기 후보에서 고르세요.</div>
+  </div>
+  {% endif %}
+  {#
+    여기서는 못 보내는 건 — "네이버 원본이 없다"와 "네이버 주문이 아니다"를 화면이 가른다.
+    소급 수집이 훑은 구간 안인데 원본이 없으면 이 스토어 네이버 주문이 아니고, 구간 밖이면 **모른다**. 모르는 것을 아는 척하지
+    않는다 — 단정이 틀리면 진짜 네이버 건을 판매자센터로 떠넘기게 된다.
+  #}
+  {% if bulk_dispatch.foreign %}
+  <div class="alert alert-secondary py-2 px-3 mt-2 mb-0" data-foms-no-autodismiss>
+    <div class="fw-semibold">여기서는 못 보내는 건 {{ bulk_dispatch.foreign|length }}건 — 네이버 수집분이 없습니다.</div>
+    <div class="small text-muted">{{ bulk_dispatch.coverage_from }}부터는 네이버 주문을 다 받아 왔습니다. 그 뒤 접수인데 원본이 없으면 네이버 주문이 아닙니다 — 발송은 해당 판매처에서 처리하세요.</div>
+    <ul class="mb-0 mt-1 small">
+      {% for row in bulk_dispatch.foreign %}
+      <li>
+        <a href="{{ url_for('order_edit.edit_order', order_id=row.order_id, open='erp-order') }}"
+           target="_blank" rel="noopener">#{{ row.order_id }} {{ row.customer }}</a>
+        <span class="text-muted">{{ row.received_date }} 접수</span>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+  {% if bulk_dispatch.unknown %}
+  <div class="alert alert-secondary py-2 px-3 mt-2 mb-0" data-foms-no-autodismiss>
+    <div class="fw-semibold">확인이 필요한 건 {{ bulk_dispatch.unknown|length }}건 — 수집 범위 밖입니다.</div>
+    <div class="small text-muted">그 시기 네이버 주문은 받아 온 적이 없어 네이버 건인지 알 수 없습니다. 판매자센터에서 확인하세요.</div>
+    <ul class="mb-0 mt-1 small">
+      {% for row in bulk_dispatch.unknown %}
+      <li>
+        <a href="{{ url_for('order_edit.edit_order', order_id=row.order_id, open='erp-order') }}"
+           target="_blank" rel="noopener">#{{ row.order_id }} {{ row.customer }}</a>
+        <span class="text-muted">{{ row.received_date }} 접수</span>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+  {#
+    자동 발송 안내 — 켜져 있을 때만. 사람이 자동인 줄 모르면 16:50 전에 눌러 두고
+    "왜 또 나갔나"를 묻게 되고, 자동이 꺼진 날엔 아무도 안 눌러 그날이 통째로 밀린다.
+  #}
+  {% if bulk_dispatch.auto and bulk_dispatch.auto.enabled %}
+  <div class="text-muted small mt-2">
+    <i class="fas fa-clock"></i>
+    평일 {{ bulk_dispatch.auto.at }}에 자동으로 발송처리됩니다(주말·공휴일 제외).
+    그전에 보내려면 아래 버튼을 누르세요 — 이미 보낸 집은 자동에서 빠집니다.
+  </div>
+  {% endif %}
+  {% if can_run %}
+  <div class="mt-2">
+    <button type="button" class="btn btn-sm btn-primary"
+            data-naver-bulk-dispatch-run
+            data-naver-bulk-dispatch-count="{{ bulk_dispatch.eligible }}">
+      <i class="fas fa-paper-plane"></i>
+      오늘 {{ bulk_dispatch.eligible }}집 네이버 발송처리
+    </button>
+    <span class="text-muted small ms-2">누르면 되돌릴 수 없습니다.</span>
+  </div>
+  {% endif %}
+  {% if can_act %}
+  <div class="small fw-semibold text-primary mt-2" data-naver-bulk-dispatch-status hidden></div>
+  {% include 'partials/shared/naver_bulk_dispatch_button.html' %}
+  {% endif %}
+  <div class="table-responsive mt-2">
+    <table class="table table-sm mb-0">
+      <thead>
+        <tr>
+          <th>주문</th><th>네이버 주문</th><th>실측</th><th>발송</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in bulk_dispatch.day_rows %}
+        <tr data-naver-dispatch-link-id="{{ row.link_id }}" data-naver-dispatch-row="{{ row.link_id }}">
+          <td>
+            {% for oid in row.order_ids %}
+            <a href="{{ url_for('order_edit.edit_order', order_id=oid, open='erp-order') }}"
+               target="_blank" rel="noopener">#{{ oid }}</a>
+            {% endfor %}
+            <div class="text-muted small">{{ row.customer }}</div>
+          </td>
+          <td>
+            {{ row.order_no or '-' }}
+            <div class="text-muted small">{% if row.state == 'sent' %}발송 상품주문 {{ row.sent_orders }}건{% elif row.state == 'superseded' %}취소된 결제 · 상품주문 {{ row.product_orders }}건{% else %}보낼 상품주문 {{ row.sendable_orders }}건{% endif %}</div>
+          </td>
+          <td>
+            {% if row.measurement_done %}
+            <span class="text-muted small">실측완료</span>
+            {% else %}
+            <span class="badge bg-warning text-dark">완료 표시 없음</span>
+            {% endif %}
+          </td>
+          <td data-naver-dispatch-state-cell>
+            {% if row.state == 'sent' %}
+            <span class="text-success small fw-semibold">발송됨</span>
+            <div class="text-muted small">{{ row.sent_at }}{% if row.sent_by_naver %} · 판매자센터에서 보낸 건입니다{% endif %}</div>
+            {% if row.claim_excluded %}
+            {# 워크벤치와 **같은 문장**이다 — 두 화면이 다른 말을 하면 담당자가 어느 쪽을
+               믿어야 할지 모른다(#5245). #}
+            <div class="text-muted small">취소·반품 {{ row.claim_excluded }}건은 빼고 보냈습니다</div>
+            {% endif %}
+            {% elif row.state == 'superseded' %}
+            <span class="text-success small fw-semibold">발송됨</span>
+            <div class="text-muted small">재결제 건으로 나갔습니다 — {{ row.superseded_by }}{% if row.superseded_at %} · {{ row.superseded_at }}{% endif %}</div>
+            {% elif row.state == 'failed' %}
+            <span class="badge bg-danger">실패</span>
+            <div class="text-muted small">{{ row.failure_reason }}</div>
+            {% if can_act %}
+            <button type="button" class="btn btn-sm btn-outline-danger mt-1"
+                    data-naver-dispatch-retry="{{ row.link_id }}">이 집 다시 보내기</button>
+            {% endif %}
+            {% elif row.eligible %}
+            <span class="text-muted small">보낼 수 있음</span>
+            {% if row.claim_excluded %}
+            {# 워크벤치 띠와 **글자까지 같은 문장**이다 — build_preview 한 함수를 두 화면이
+               나눠 읽으므로 한쪽만 고치면 두 화면이 다른 수를 말한다. #}
+            <div class="text-muted small">클레임 {{ row.claim_excluded }}건은 빼고 보냅니다</div>
+            {% endif %}
+            {% else %}
+            <span class="badge bg-secondary">보낼 수 없음</span>
+            <div class="text-muted small">{{ row.reason }}</div>
+            {% if row.failure_reason %}
+            <div class="text-muted small">직전 실패: {{ row.failure_reason }}</div>
+            {% endif %}
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</details>
+{% endif %}

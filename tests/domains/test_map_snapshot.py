@@ -2,10 +2,10 @@ from types import SimpleNamespace
 
 from db import db_session
 from models import Order, OrderScheduleDate
-from foms.services.map_snapshot import build_measurement_snapshot
+from tests.support.site_map_paths import build_measurement_snapshot
 
 
-def _make_order(order_id, lat, lng, address, customer_name, manager_name="이시영"):
+def _make_order(order_id, lat, lng, address, customer_name, manager_name="홍길동"):
     return SimpleNamespace(
         id=order_id,
         customer_name="ERP Order",
@@ -56,17 +56,17 @@ def _make_order(order_id, lat, lng, address, customer_name, manager_name="이시
 
 def test_build_measurement_snapshot_marks_duplicate_locations_and_addresses():
     orders = [
-        _make_order(101, 37.5000001, 127.0000001, "서울시 강남구 테헤란로 1", "윤인선", manager_name="이성민(서서울)"),
-        _make_order(102, 37.5000001, 127.0000001, "서울시 강남구 테헤란로 1", "김나래", manager_name="최진호"),
-        _make_order(103, 37.5005000, 127.0005000, "서울시 강남구 테헤란로 1", "박성준", manager_name="안종훈"),
+        _make_order(101, 37.5000001, 127.0000001, "서울시 강남구 테헤란로 1", "김철수", manager_name="이영희(서서울)"),
+        _make_order(102, 37.5000001, 127.0000001, "서울시 강남구 테헤란로 1", "박철수", manager_name="홍길순"),
+        _make_order(103, 37.5005000, 127.0005000, "서울시 강남구 테헤란로 1", "김영희", manager_name="이철수"),
     ]
 
     snapshot = build_measurement_snapshot(
         orders,
         measurement_manager_options=[
-            {"name": "이성민(서서울)", "sort_order": 1},
-            {"name": "최진호", "sort_order": 2},
-            {"name": "안종훈", "sort_order": 3},
+            {"name": "이영희(서서울)", "sort_order": 1},
+            {"name": "홍길순", "sort_order": 2},
+            {"name": "이철수", "sort_order": 3},
         ],
     )
     markers = {item["id"]: item for item in snapshot["markers"]}
@@ -96,10 +96,10 @@ def test_build_measurement_snapshot_marks_duplicate_locations_and_addresses():
 
     assert markers[101]["latitude"] == markers[102]["latitude"]
     assert markers[101]["longitude"] == markers[102]["longitude"]
-    assert markers[101]["customer_name"] == "윤인선"
-    assert markers[102]["customer_name"] == "김나래"
-    assert markers[103]["customer_name"] == "박성준"
-    assert markers[101]["manager_name"] == "이성민(서서울)"
+    assert markers[101]["customer_name"] == "김철수"
+    assert markers[102]["customer_name"] == "박철수"
+    assert markers[103]["customer_name"] == "김영희"
+    assert markers[101]["manager_name"] == "이영희(서서울)"
     assert markers[101]["manager_bg_color"] == "#FADADD"
     assert markers[102]["manager_bg_color"] == "#DCEBFF"
     assert rows[103]["manager_bg_color"] == "#FFF1BF"
@@ -108,7 +108,7 @@ def test_build_measurement_snapshot_marks_duplicate_locations_and_addresses():
 
 def test_build_measurement_snapshot_keeps_non_duplicate_hint_stable():
     orders = [
-        _make_order(201, 37.6, 127.1, "서울시 송파구 올림픽로 1", "최수진", manager_name=""),
+        _make_order(201, 37.6, 127.1, "서울시 송파구 올림픽로 1", "박영희", manager_name=""),
     ]
 
     snapshot = build_measurement_snapshot(orders, measurement_manager_options=[])
@@ -124,7 +124,7 @@ def test_build_measurement_snapshot_keeps_non_duplicate_hint_stable():
 
 
 def test_build_measurement_map_query_supports_sqlite_normalized_schedule_dates(app):
-    from foms.services.map_snapshot import build_measurement_map_query
+    from tests.support.site_map_paths import build_measurement_map_query
 
     order = Order(
         received_date="2026-03-31",
@@ -133,13 +133,13 @@ def test_build_measurement_map_query_supports_sqlite_normalized_schedule_dates(a
         address="서울시 강남구 테헤란로 99",
         product="붙박이장",
         status="MEASURE",
-        manager_name="이시영",
+        manager_name="홍길동",
         measurement_date="2026-03-31",
         is_erp_order=True,
         structured_data={
             "parties": {
                 "customer": {"name": "SQLite 지도 QA", "phone": "010-0000-0000"},
-                "manager": {"name": "이시영"},
+                "manager": {"name": "홍길동"},
             },
             "site": {"address_full": "서울시 강남구 테헤란로 99"},
             "schedule": {"measurement": {"date": "2026-03-31", "time": "오전"}},
@@ -177,7 +177,7 @@ def test_measurement_map_api_supports_sqlite_normalized_schedule_dates(client, l
         address="서울시 강남구 테헤란로 100",
         product="붙박이장",
         status="MEASURE",
-        manager_name="이시영",
+        manager_name="홍길동",
         measurement_date="2026-03-31",
         lat=37.501,
         lng=127.039,
@@ -186,7 +186,7 @@ def test_measurement_map_api_supports_sqlite_normalized_schedule_dates(client, l
         structured_data={
             "parties": {
                 "customer": {"name": "SQLite 지도 API", "phone": "010-9999-0000"},
-                "manager": {"name": "이시영"},
+                "manager": {"name": "홍길동"},
             },
             "site": {"address_full": "서울시 강남구 테헤란로 100"},
             "schedule": {"measurement": {"date": "2026-03-31", "time": "오후"}},

@@ -1,0 +1,94 @@
+{
+  "_MAP_SCAN_MAX_LIMIT": {
+    "why": "값은 같고, 환경변수를 foms.core.settings 로 읽는 함수로 바꿨다.",
+    "test": "tests/domains/test_site_map_same_as_old.py::test_url_values_are_read_the_same"
+  },
+  "_resolve_map_limit": {
+    "why": "코드는 같고, 환경변수를 foms.core.settings 로 읽는 함수로 바꿨다.",
+    "test": "tests/domains/test_site_map_same_as_old.py::test_url_values_are_read_the_same"
+  },
+  "_measurement_date_prefix_expr": {
+    "why": "DB 종류를 알아내는 줄을 작은 함수로 뺐다. 만드는 SQL 은 같다.",
+    "test": "tests/domains/test_site_map_same_as_old.py::test_queries_ask_the_same"
+  },
+  "build_measurement_map_query": {
+    "why": "아무 일도 하지 않던 갈래를 떼고 날짜로 거르는 줄을 작은 함수로 뺐다. 만드는 SQL 은 같다.",
+    "test": "tests/domains/test_site_map_same_as_old.py::test_queries_ask_the_same"
+  },
+  "_extract_map_order_display": {
+    "why": "여러 일을 한 함수에서 하던 것을 작은 함수로 나눴다. 주문마다 꺼내는 값은 같다.",
+    "test": "tests/domains/test_site_map_same_as_old.py::test_order_cells_are_read_the_same"
+  },
+  "_build_map_payload": {
+    "why": "여러 일을 한 함수에서 하던 것을 작은 함수로 나눴다. 목록 · 핀 · 좌표를 찾을 주문은 같다.",
+    "test": "tests/domains/test_site_map_same_as_old.py::test_payload_filters_the_same"
+  },
+  "_extract_order_display_fields": {
+    "why": "여러 일을 한 함수에서 하던 것을 작은 함수로 나눴다. 주문마다 꺼내는 값은 같다.",
+    "test": "tests/domains/test_site_map_same_as_old.py::test_order_cells_are_read_the_same"
+  },
+  "build_measurement_snapshot": {
+    "why": "여러 일을 한 함수에서 하던 것을 작은 함수로 나눴다. 목록 · 핀 · 건수는 같다.",
+    "test": "tests/domains/test_site_map_same_as_old.py::test_places_become_the_same_pins"
+  },
+  "_enqueue_missing_measurement_geocodes": {
+    "why": "대기열에 넣는 일과 바로 찾는 일을 작은 함수로 나눴다. 맡기는 주문과 남는 값은 같다.",
+    "test": "tests/domains/test_site_map_same_as_old_saves.py::test_missing_spots_are_found_the_same"
+  },
+  "_resolve_pending_geocodes": {
+    "why": "여러 일을 한 함수에서 하던 것을 작은 함수로 나눴다. 맡기는 주문과 남는 값은 같다.",
+    "test": "tests/domains/test_site_map_same_as_old_saves.py::test_missing_spots_are_found_the_same"
+  },
+  "api_map_data": {
+    "why": "여러 일을 한 함수에서 하던 것을 작은 함수로 나눴다. 실측 지도의 답도 이 파일의 작은 함수가 만든다. 주소마다 나가는 답은 같다.",
+    "test": "tests/domains/test_site_map_same_as_old.py::test_listed_urls_answer_the_same"
+  },
+  "api_calculate_route": {
+    "why": "답은 같고, 길 찾기에 실패하면 서버 기록을 하나 더 남긴다.",
+    "test": "tests/domains/test_site_map_same_as_old.py::test_listed_urls_answer_the_same"
+  },
+  "measurement_map_data_response": {
+    "why": "옛 두 파일이 서로 부르던 것을 routes/data.py 한 곳으로 모으며 이름이 없어졌다. 실측 지도의 답은 같다.",
+    "test": "tests/domains/test_site_map_same_as_old.py::test_mixed_filters_answer_the_same"
+  },
+  "api_update_order_address": {
+    "why": "읽기 · 저장 · 기록을 작은 함수로 나눴다. 남는 자료와 답은 같다.",
+    "test": "tests/domains/test_site_map_same_as_old_saves.py::test_addresses_are_read_the_same"
+  },
+  "FOMSMapGenerator": {
+    "why": "한 덩어리이던 HTML 을 조각마다 함수로 나눴다. 나오는 HTML 은 글자까지 같다.",
+    "test": "tests/domains/test_site_map_same_as_old.py::test_map_pages_are_drawn_the_same"
+  },
+  "api_generate_map": {
+    "why": "여러 일을 한 함수에서 하던 것을 작은 함수로 나눴다. 나오는 HTML 과 건수는 같다.",
+    "test": "tests/domains/test_site_map_same_as_old.py::test_listed_urls_answer_the_same"
+  },
+  "measurement_generate_map_response": {
+    "why": "옛 두 파일이 서로 부르던 것을 routes/fallback.py 한 곳으로 모으며 이름이 없어졌다. 실측 지도의 답은 같다.",
+    "test": "tests/domains/test_site_map_same_as_old.py::test_listed_urls_answer_the_same"
+  },
+  "build_as_incomplete_map_query": {
+    "why": "담당자와 묶음으로 거르는 줄을 작은 함수로 뺐다. 만드는 SQL 은 같다.",
+    "test": "tests/domains/test_site_map_same_as_old.py::test_queries_ask_the_same"
+  },
+  "_load_as_bucket_id_sets": {
+    "why": "함수 안의 import 를 위로 올리고 줄을 정리했다. 묶음마다 찾는 주문은 같다.",
+    "test": "tests/domains/test_site_map_same_as_old.py::test_mixed_filters_answer_the_same"
+  },
+  "apply_as_map_display_fields": {
+    "why": "여러 일을 한 함수에서 하던 것을 작은 함수로 나눴다. 목록과 핀에 붙는 값은 같다.",
+    "test": "tests/domains/test_site_map_same_as_old.py::test_mixed_filters_answer_the_same"
+  },
+  "shipment_map_data_response": {
+    "why": "부르는 쪽이 넘기던 함수를 바로 부른다. 답은 같다.",
+    "test": "tests/domains/test_site_map_same_as_old.py::test_mixed_filters_answer_the_same"
+  },
+  "as_generate_map_response": {
+    "why": "지도를 만드는 줄을 함께 쓰는 함수로 모았다. 나오는 HTML 은 같다.",
+    "test": "tests/domains/test_site_map_same_as_old.py::test_listed_urls_answer_the_same"
+  },
+  "foms/api/erp_map.py:map_view": {
+    "why": "새 템플릿 site_map/page.html 을 연다. 넘기는 값은 그대로다.",
+    "test": "tests/domains/test_site_map_same_as_old.py::test_listed_urls_answer_the_same"
+  }
+}

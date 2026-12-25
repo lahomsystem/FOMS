@@ -1,0 +1,14 @@
+{
+  "static/js/measurement/complete-order-btn.js:completeOrder": {
+    "why": "보낼 곳 정하기와 보내기를 따로 뗐다. 보내는 값과 보이는 글은 같다.",
+    "test": "tests/frontend/regional/order-buttons.test.ts::단추에 적힌 칸과 값과 물음을 쓴다"
+  },
+  "static/js/measurement/complete-order-btn.js:askAdminOverride": {
+    "why": "두 단추가 같은 일을 따로 하던 것을 한 함수로 모으고 타입을 달았다.",
+    "test": "tests/frontend/regional/order-buttons.test.ts::다시 보내 됐으면 새로 읽는다"
+  },
+  "static/js/measurement/drawing-transfer-btn.js:transferToDrawing": {
+    "why": "답 읽기와 승인 보내기를 따로 뗐다. 관리자가 다시 보내는 일은 완료 단추와 같은 함수를 쓴다.",
+    "test": "tests/frontend/regional/order-buttons.test.ts::거절당하면 알리고 다시 누를 수 있게 한다"
+  }
+}

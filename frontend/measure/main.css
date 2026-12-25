@@ -1,0 +1,17 @@
+/* 실측 화면의 스타일을 싣는 차례대로 모은다. 차례를 바꾸면 이기고 지는 규칙이 달라진다. */
+@import './css/route.css';
+@import './css/delivery.css';
+@import './css/glance-rows.css';
+@import './css/glance-save.css';
+@import './css/glance-tabs.css';
+@import './css/glance-sheet.css';
+@import './css/glance-card.css';
+@import './css/glance-colors.css';
+@import './css/glance-notes.css';
+@import './css/table.css';
+@import './css/manager.css';
+@import './css/days.css';
+@import './css/detail.css';
+@import './css/filters.css';
+@import './css/narrow.css';
+@import './css/cells.css';

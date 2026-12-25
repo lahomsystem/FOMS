@@ -1,0 +1,183 @@
+{# 태블릿 가로 화면의 목록과 상세.
+#}{# 왼쪽에는 실측일 순서로 고객 목록(300px)을, 오른쪽에는 고른 고객의 주문을 고치는 칸을 둔다.
+   실측 값을 적는 화면이 따로 있지 않고 주문을 바로 고친다.
+
+   body.html 은 erp_mobile_v2_enabled 가 켜져 있을 때만 이 파일을 넣는다. 보일지는
+   foms-tablet-measurement.css 와 스크립트가 정하며, 눕힌 터치 태블릿(너비 992 이상)이 아니면 숨긴다.
+   인라인 스타일과 스크립트를 넣지 않는다. #}
+{% from 'partials/shared/channel_mark.html' import channel_mark %}
+{% from 'partials/shared/channel_mark.html' import partner_mark %}
+<div class="foms-tablet-measure-split" aria-label="실측 태블릿 작업 화면">
+  {# 실측일이 빈 주문이 섞이면 Jinja 의 sort 가 오류를 낸다. 날짜가 있는 주문만 따로 정렬하고
+     날짜가 없는 주문은 뒤에 붙인다. #}
+  {% set _dated = rows|selectattr('measurement_date')|list %}
+  {% set _undated = rows|rejectattr('measurement_date')|list %}
+  {% set _ordered_rows = (_dated|sort(attribute='measurement_date')) + _undated %}
+  {# 왼쪽 목록. 위에서부터 제목, 검색, 필터 단추, 고객 카드, 맨 아래 단추 순서다.
+     단계 배지는 함께 쓰는 .foms-stage-badge 로 그리고, 색은 tablet_card_view 가 정한다.
+     검색과 필터는 서버에 다시 묻지 않고 이미 그린 카드에서만 고른다. #}
+  <aside class="foms-tablet-measure-list" aria-label="실측 고객 목록">
+    <div class="foms-tablet-measure-list__head">
+      <span class="foms-tablet-measure-list__title">오늘 실측 목록</span>
+      <span class="foms-tablet-measure-list__count">{{ rows|length }}건</span>
+    </div>
+    <div class="foms-tablet-measure-list__search">
+      <i class="fas fa-magnifying-glass" aria-hidden="true"></i>
+      <input type="search" class="foms-tablet-measure-list__search-input"
+        data-foms-tablet-measure-search placeholder="고객명·주소·초성 검색"
+        aria-label="실측 고객 검색" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="foms-tablet-measure-list__chips" role="group" aria-label="실측 일정 필터">
+      <button type="button" class="foms-tablet-measure-chip is-active" data-measure-bucket="all"
+        aria-pressed="true">전체 {{ (tablet_bucket_counts.all if tablet_bucket_counts else rows|length) }}</button>
+      <button type="button" class="foms-tablet-measure-chip" data-measure-bucket="today"
+        aria-pressed="false">오늘 {{ (tablet_bucket_counts.today if tablet_bucket_counts else 0) }}</button>
+      <button type="button" class="foms-tablet-measure-chip" data-measure-bucket="week"
+        aria-pressed="false">주간 {{ (tablet_bucket_counts.week if tablet_bucket_counts else 0) }}</button>
+      <button type="button" class="foms-tablet-measure-chip" data-measure-bucket="undated"
+        aria-pressed="false">미확정 {{ (tablet_bucket_counts.undated if tablet_bucket_counts else 0) }}</button>
+    </div>
+    <div class="foms-tablet-measure-list__items">
+      {% if rows %}
+        {% for r in _ordered_rows %}
+        {% set _tv = tablet_card_view.get(r.id) if tablet_card_view else None %}
+        {% set _stage_mod = (_tv.stage_modifier if _tv else '--received') %}
+        {% set _stage_lbl = (_tv.stage_label if _tv else (ALL_STATUS.get(r.status, r.status) if r.status else '-')) %}
+        {% set _days = (_tv.days if _tv else None) %}
+        {% set _completed = (_tv.completed if _tv else false) %}
+        <button type="button"
+          class="foms-tablet-measure-card{% if _completed %} is-completed{% endif %}"
+          data-order-id="{{ r.id }}"
+          data-measure-days="{% if _days is not none %}{{ _days }}{% endif %}"
+          data-customer="{{ (r.customer_name or '')|lower }}"
+          data-address="{{ (r.address or '')|lower }}"
+          {# 오른쪽 위에 보일 고객 이름과 주소. 검색에 쓰는 data-customer · data-address 는 소문자로 바꾼 값이라
+             원래 글자를 따로 담는다. #}
+          data-customer-name="{{ r.customer_name or '' }}"
+          data-phone="{{ r.phone or '' }}"
+          data-nav-address="{{ r.address or '' }}"
+          {# 사진 칸의 'ERP 편집에서 첨부' 링크 주소. 스크립트에 주소를 적지 않고 여기서 넘긴다. #}
+          data-edit-url="{{ url_for('order_edit.edit_order', order_id=r.id, return_to='erp_measurement_dashboard') }}?open=erp-order"
+          data-stage-label="{{ _stage_lbl }}"
+          data-stage-modifier="{{ _stage_mod }}">
+          <div class="foms-tablet-measure-card__top">
+            <span class="foms-stage-badge foms-stage-badge{{ _stage_mod }}">{{ _stage_lbl }}</span>
+            <span class="foms-tablet-measure-card__time">{{ r.measurement_time or '-' }}</span>
+          </div>
+          <div class="foms-tablet-measure-card__customer">{{ r.customer_name or '-' }}
+            {{ channel_mark(r.channel_source|default(none, true)) }} {{ partner_mark(r.partner_name|default(none, true)) }}</div>
+          <div class="foms-tablet-measure-card__product">{{ (r.product or '-')|strip_product_w or '-' }}</div>
+          {# 동행 전달: 이 실측에 태운 AS 건. 카드가 <button> 이라 [전달 완료] 버튼은 못 넣고
+             배지 + 들고 갈 물건 한 줄만 보인다(완료 처리는 PC 상세행·모바일 시트). #}
+          {% set _sd_items = r.sales_delivery_items if r.sales_delivery_items is defined else [] %}
+          {% if _sd_items %}
+          <div class="foms-tablet-measure-card__sd" data-meas-sd-count="{{ _sd_items|length }}">
+            <span class="meas-sd-badge"><i class="fas fa-box" aria-hidden="true"></i> AS 전달 {{ _sd_items|length }}</span>
+            {% for sd_item in _sd_items %}
+            <span class="foms-tablet-measure-card__sd-item">AS #{{ sd_item.order_id }} {{ sd_item.customer_name or '-' }}{% if sd_item.state == 'delivered' %} · 전달완료{% endif %} — {{ sd_item.item_text or '전달 품목 미기재' }}</span>
+            {% endfor %}
+          </div>
+          {% endif %}
+          <div class="foms-tablet-measure-card__meta">
+            {% if r.phone %}
+            <span class="foms-tablet-measure-card__meta-item">
+              <i class="fas fa-phone" aria-hidden="true"></i>{{ r.phone|format_phone }}
+            </span>
+            {% endif %}
+            {% if r.address %}
+            <span class="foms-tablet-measure-card__meta-item foms-tablet-measure-card__meta-item--addr">
+              <i class="fas fa-location-dot" aria-hidden="true"></i>{{ r.address }}
+            </span>
+            {% endif %}
+          </div>
+        </button>
+        {% endfor %}
+      {% else %}
+        <div class="foms-mobile-empty foms-tablet-measure-list__empty">
+          <i class="fas fa-inbox" aria-hidden="true"></i>
+          <p class="mb-1">조건에 맞는 실측 일정이 없습니다.</p>
+          <small>날짜/검색 조건을 바꿔 보세요.</small>
+        </div>
+      {% endif %}
+      {# 검색·칩 필터로 0건일 때만 JS 가 표시(초기 hidden). #}
+      <div class="foms-mobile-empty foms-tablet-measure-list__empty foms-tablet-measure-list__empty--filter"
+        data-foms-tablet-measure-filter-empty hidden>
+        <i class="fas fa-filter" aria-hidden="true"></i>
+        <p class="mb-1">검색·필터 조건에 맞는 실측이 없습니다.</p>
+        <small>검색어나 필터 칩을 바꿔 보세요.</small>
+      </div>
+    </div>
+    <div class="foms-tablet-measure-list__foot">
+      {% if not (current_user and is_sales_freelancer()) %}{# 켜진 프리랜서: 지도 화면은 문지기가 막는다 #}<a class="foms-btn foms-btn--secondary foms-btn--sm foms-tablet-measure-list__map"
+        href="{{ url_for('erp_measurement_dashboard.erp_measurement_dashboard', date=selected_date, q=search_q or '', open_map=1) }}">
+        <i class="fas fa-map-location-dot" aria-hidden="true"></i>
+        <span>지도로 보기</span>
+      </a>{% endif %}
+    </div>
+  </aside>
+  {# 오른쪽은 고른 고객의 주문을 고치는 칸이다. PC 의 주문 편집에서 하는 일을 모두 할 수 있다.
+     위쪽 줄 · 탭 · 아래쪽 단추 줄은 내용이 바뀌는 칸(__scroll) 밖에 둔다. 카드나 탭을 바꿔
+     내용을 다시 그려도 지워지지 않게 하려는 것이다. #}
+  <section class="foms-tablet-measure-detail" aria-label="실측 주문 원장" data-orderer-options="{{ foms_orderer_select_options()|tojson|forceescape }}">
+    {# 위쪽 줄: 고객 이름, 단계 배지, 주문 번호, 자동 저장 표시와 [전화] · [내비] 단추.
+       저장은 아래쪽 단추나 Ctrl/Cmd+S 로 하고, 계산기는 탭으로 연다. #}
+    <header class="foms-tablet-measure-context foms-tmf-topbar" data-foms-tablet-measure-context hidden>
+      <div class="foms-tmf-topbar__idblock">
+        <div class="foms-tablet-measure-context__head foms-tmf-topbar__head">
+          <span class="foms-tablet-measure-context__name foms-tmf-topbar__name" data-foms-tablet-measure-context-name></span>
+          <span class="foms-stage-badge foms-stage-badge--received foms-tablet-measure-context__stage foms-tmf-topbar__stage"
+            data-foms-tablet-measure-context-stage hidden></span>
+        </div>
+        <div class="foms-tmf-topbar__sub">
+          <span class="foms-tmf-topbar__num" data-foms-tmf-ordernum></span>
+          <span class="foms-tmf-topbar__autosave" data-foms-tmf-autosave hidden>
+            <i class="fas fa-check" aria-hidden="true"></i><span data-foms-tmf-autosave-text>자동저장됨</span>
+          </span>
+        </div>
+      </div>
+      <div class="foms-tablet-measure-context__actions foms-tmf-topbar__actions">
+        <a class="foms-btn foms-btn--secondary foms-tablet-measure-context__btn"
+          data-foms-tablet-measure-context-call hidden aria-label="고객에게 전화">
+          <i class="fas fa-phone" aria-hidden="true"></i><span>전화</span>
+        </a>
+        <a class="foms-btn foms-btn--secondary foms-tablet-measure-context__btn"
+          data-foms-tablet-measure-context-nav target="_blank" rel="noopener" hidden aria-label="현장 내비게이션">
+          <i class="fas fa-location-arrow" aria-hidden="true"></i><span>내비</span>
+        </a>
+      </div>
+    </header>
+    {# 탭은 PC 의 주문 편집 화면과 똑같이 주문 (ERP), 계산기, 견적서 순서다. #}
+    <nav class="foms-tmf-tabs" data-foms-tmf-tabs role="tablist" aria-label="주문 편집 탭" hidden>
+      <button type="button" class="foms-tmf-tab is-active" data-foms-tmf-tab="order" role="tab" aria-selected="true">주문 (ERP)</button>
+      <button type="button" class="foms-tmf-tab" data-foms-tmf-tab="calc" role="tab" aria-selected="false">계산기</button>
+      <button type="button" class="foms-tmf-tab" data-foms-tmf-tab="estimate" role="tab" aria-selected="false">견적서</button>
+    </nav>
+    {# 스크립트가 주문을 받아 와 고른 탭의 내용을 이 칸에 그린다. 위쪽 줄 · 탭 · 아래쪽 단추 줄은
+       이 칸 밖에 있어 다시 그려도 그대로 남는다. #}
+    <div class="foms-tablet-measure-detail__scroll" aria-live="polite" data-foms-tablet-measure-detail
+      data-default-orderer="{{ current_company().default_orderer }}" data-factory2-label="{{ current_company().factory2_label }}"
+      data-cs-team-short="{{ current_company().cs_team_short }}">
+      <div class="foms-tablet-measure-detail__empty">좌측에서 고객을 선택하세요</div>
+    </div>
+    {# 아래쪽 단추 줄: [도면 단계로 넘기기] [임시 저장] [저장].
+       채널톡으로 보내는 단추는 주문 탭의 변환 텍스트 카드에 있다. #}
+    <footer class="foms-tablet-measure-actions" data-foms-tablet-measure-actions hidden>
+      {# 저장 중인지, 저장했는지, 다른 사람이 먼저 고쳤는지를 스크립트가 여기에 적는다. #}
+      <span class="foms-tmf-status foms-tablet-measure-actions__status"
+        data-foms-tablet-measure-status hidden aria-live="polite"></span>
+      <button type="button" class="foms-btn foms-btn--secondary foms-tablet-measure-actions__btn"
+        data-foms-tablet-measure-complete>
+        <i class="fas fa-ruler-combined" aria-hidden="true"></i><span>도면 단계로 넘기기</span>
+      </button>
+      <button type="button" class="foms-btn foms-btn--secondary foms-tablet-measure-actions__btn"
+        data-foms-tmf-draft>
+        <i class="fas fa-clock" aria-hidden="true"></i><span>임시 저장</span>
+      </button>
+      <button type="button" class="foms-btn foms-btn--primary foms-tablet-measure-actions__btn"
+        data-foms-tablet-measure-save>
+        <i class="fas fa-floppy-disk" aria-hidden="true"></i><span>저장</span>
+      </button>
+    </footer>
+  </section>
+</div>
+{% if area_is_new('measure_form') %}<script src="{{ asset_url('dist/measure-form.js') }}" defer></script>{% endif %}

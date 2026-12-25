@@ -1,13 +1,13 @@
 {
   "moves": {
     "frontend/regional/jumpbar.ts": {
-      "about": "초안 — 옛 파일을 차례대로 끊어 옮긴 것. 맡은 사람이 설명과 이름을 고친다.",
+      "about": "긴 화면에서 묶음으로 바로 건너뛰는 줄. 위에 붙어 있으면서 지금 보는 묶음을 표시한다.",
       "from": [
         "static/js/measurement/regional-jumpbar.js:initJumpbar"
       ]
     },
     "frontend/regional/phone-cards.ts": {
-      "about": "초안 — 옛 파일을 차례대로 끊어 옮긴 것. 맡은 사람이 설명과 이름을 고친다.",
+      "about": "폰에서 주문마다 얇은 한 줄로 보여 주고, 누르면 나머지 칸을 펼친다.",
       "from": [
         "static/js/measurement/regional-mobile-cards.js:PHONE",
         "static/js/measurement/regional-mobile-cards.js:DATE_NAMES",
@@ -21,7 +21,7 @@
       ]
     },
     "frontend/regional/share-status.ts": {
-      "about": "초안 — 옛 파일을 차례대로 끊어 옮긴 것. 맡은 사람이 설명과 이름을 고친다.",
+      "about": "고객에게 도면과 계약서를 보낼지 묻는 창. 보낼 수 있는지는 서버가 정한다.",
       "from": [
         "static/js/measurement/regional-share-status.js:current",
         "static/js/measurement/regional-share-status.js:busy",
@@ -30,6 +30,120 @@
         "static/js/measurement/regional-share-status.js:closeModal",
         "static/js/measurement/regional-share-status.js:openModal",
         "static/js/measurement/regional-share-status.js:post"
+      ]
+    },
+    "frontend/regional/highlight.ts": {
+      "about": "찾은 말이 든 주문 줄을 표시하고 첫 줄로 옮겨 간다.",
+      "from": [
+        "templates/measurement/regional_dashboard.html#1:@1310 as startHighlight"
+      ]
+    },
+    "frontend/regional/status-check.ts": {
+      "about": "체크 칸을 저장하고, 필요한 칸이 다 차면 주문 상태를 옮긴다.",
+      "from": [
+        "templates/measurement/regional_dashboard.html#1:checkboxes",
+        "templates/measurement/regional_dashboard.html#1:toastElement",
+        "templates/measurement/regional_dashboard.html#1:toastBody",
+        "templates/measurement/regional_dashboard.html#1:toast",
+        "templates/measurement/regional_dashboard.html#1:@1330 as bindCheckbox",
+        "templates/measurement/regional_dashboard.html#1:checkAllCompleted",
+        "templates/measurement/regional_dashboard.html#1:updateOrderStatus"
+      ]
+    },
+    "frontend/regional/memo.ts": {
+      "about": "메모 칸을 글에 맞춰 늘리고 저절로 저장한다.",
+      "from": [
+        "templates/measurement/regional_dashboard.html#1:autoResizeTextareas",
+        "templates/measurement/regional_dashboard.html#1:adjustHeight",
+        "templates/measurement/regional_dashboard.html#1:@1494 as bindAutoHeight",
+        "templates/measurement/regional_dashboard.html#1:memoTextareas",
+        "templates/measurement/regional_dashboard.html#1:memoSaveTimeouts",
+        "templates/measurement/regional_dashboard.html#1:saveMemo",
+        "templates/measurement/regional_dashboard.html#1:@1535 as bindMemo"
+      ]
+    },
+    "frontend/regional/date-edit.ts": {
+      "about": "날짜 칸을 저장하고, 상차일이 바뀌면 상태를 맞춘다.",
+      "from": [
+        "templates/measurement/regional_dashboard.html#1:@1570 as bindDateInput",
+        "templates/measurement/regional_dashboard.html#1:syncStatusToShippingDate"
+      ]
+    },
+    "frontend/regional/row-colors.ts": {
+      "about": "상차일이 같은 줄을 같은 색으로 칠한다.",
+      "from": [
+        "templates/measurement/regional_dashboard.html#1:applyShippingDateColors"
+      ]
+    },
+    "frontend/regional/inline-edit.ts": {
+      "about": "표 안에서 고친 칸을 저장한다.",
+      "from": [
+        "templates/measurement/regional_dashboard.html#1:@1634 as bindInlineEdit",
+        "templates/measurement/regional_dashboard.html#1:updateOrderFieldInline",
+        "templates/measurement/regional_dashboard.html#1:getFieldDisplayName",
+        "templates/measurement/regional_dashboard.html#1:showToast"
+      ]
+    },
+    "frontend/regional/filter-pending.ts": {
+      "about": "묶음의 줄을 골라 보여 준다. 진행 중 묶음은 실측 여부나 시공 구분으로 거른다.",
+      "from": [
+        "templates/measurement/regional_dashboard.html#1:toggleMeasurementStatus",
+        "templates/measurement/regional_dashboard.html#1:toggleConstructionType"
+      ]
+    },
+    "frontend/regional/filter-others.ts": {
+      "about": "상차 · 설치 예정 · 완료 묶음을 시공 구분으로 거르고, 완료 묶음을 펴고 접는다. 거르기 단추는 모두 여기서 단다.",
+      "from": [
+        "templates/measurement/regional_dashboard.html#1:toggleCompletedOrders",
+        "templates/measurement/regional_dashboard.html#1:toggleScheduledConstructionType",
+        "templates/measurement/regional_dashboard.html#1:toggleShippingConstructionType",
+        "templates/measurement/regional_dashboard.html#1:toggleCompletedConstructionType"
+      ]
+    },
+    "frontend/regional/shipping-rows.ts": {
+      "about": "상차 그림에 넣을 줄을 화면에서 읽어 지역 차례로 세운다.",
+      "from": [
+        "static/js/measurement/regional-shipping-export.js:REGION_ORDER",
+        "static/js/measurement/regional-shipping-export.js:REGION_CANON",
+        "static/js/measurement/regional-shipping-export.js:regionOf",
+        "static/js/measurement/regional-shipping-export.js:regionIndex",
+        "static/js/measurement/regional-shipping-export.js:extractRow",
+        "static/js/measurement/regional-shipping-export.js:collectVisibleRows"
+      ]
+    },
+    "frontend/regional/shipping-cells.ts": {
+      "about": "상차 그림 표의 본문 칸을 꾸민다.",
+      "from": [
+        "static/js/measurement/regional-shipping-export.js:EXPORT_BODY_FONT_SIZE",
+        "static/js/measurement/regional-shipping-export.js:LINE_COLOR",
+        "static/js/measurement/regional-shipping-export.js:styleBodyCell",
+        "static/js/measurement/regional-shipping-export.js:fillCustomerCell"
+      ]
+    },
+    "frontend/regional/shipping-table.ts": {
+      "about": "상차 그림으로 찍을 표를 만든다.",
+      "from": [
+        "static/js/measurement/regional-shipping-export.js:EXPORT_TABLE_WIDTH",
+        "static/js/measurement/regional-shipping-export.js:EXPORT_TITLE_FONT_SIZE",
+        "static/js/measurement/regional-shipping-export.js:EXPORT_HEADER_FONT_SIZE",
+        "static/js/measurement/regional-shipping-export.js:HEADER_BG",
+        "static/js/measurement/regional-shipping-export.js:COLUMNS",
+        "static/js/measurement/regional-shipping-export.js:GROUP_HEADER_BG",
+        "static/js/measurement/regional-shipping-export.js:computeWidths",
+        "static/js/measurement/regional-shipping-export.js:formatShipDateLabel",
+        "static/js/measurement/regional-shipping-export.js:buildGroupHeaderRow",
+        "static/js/measurement/regional-shipping-export.js:buildExportTable"
+      ]
+    },
+    "frontend/regional/shipping-image.ts": {
+      "about": "상차 예정 표를 그림으로 저장한다.",
+      "from": [
+        "static/js/measurement/regional-shipping-export.js:HTML2CANVAS_SRC",
+        "static/js/measurement/regional-shipping-export.js:_html2canvasPromise",
+        "static/js/measurement/regional-shipping-export.js:ensureHtml2canvas",
+        "static/js/measurement/regional-shipping-export.js:todayYyMmDd",
+        "static/js/measurement/regional-shipping-export.js:relaxOverflowingCells",
+        "static/js/measurement/regional-shipping-export.js:initRegionalShippingExport"
       ]
     }
   }

@@ -21,7 +21,7 @@ from types import SimpleNamespace
 
 from flask import render_template
 
-from foms.services.measurement.visit_check import build_measurement_glance_groups
+from tests.support.measure_paths import build_measurement_glance_groups
 
 from db import db_session
 from models import Order, OrderAttachment, OrderScheduleDate
@@ -124,8 +124,8 @@ def test_unified_render_tabs_all_groups_closed_and_card_origin_hidden(client, mo
     assert "data-meas-glance-tabs" in glance
     assert re.search(r'data-meas-glance-tab=""[^>]*>\s*<span class="foms-meas-glance__tab-n">전체</span>\s*'
                      r'<span class="foms-meas-glance__tab-c" data-meas-glance-tab-count>1/3</span>', glance)
-    assert re.search(r'data-meas-glance-tab="최진호"[^>]*>.*?data-meas-glance-tab-count>1/2<', glance, re.S)
-    assert re.search(r'data-meas-glance-tab="김도윤"[^>]*>.*?data-meas-glance-tab-count>0/1<', glance, re.S)
+    assert re.search(r'data-meas-glance-tab="홍길동"[^>]*>.*?data-meas-glance-tab-count>1/2<', glance, re.S)
+    assert re.search(r'data-meas-glance-tab="김철수"[^>]*>.*?data-meas-glance-tab-count>0/1<', glance, re.S)
     assert "담당 <b>2</b>명" in glance
     assert "3곳 · 실측 1 · 넘김 0" in glance
 
@@ -145,18 +145,18 @@ def test_unified_render_tabs_all_groups_closed_and_card_origin_hidden(client, mo
 
 
 def test_unified_viewer_group_closed_but_keeps_me_badge(client, monkeypatch):
-    today = _prepare(client, monkeypatch, username="최진호")
+    today = _prepare(client, monkeypatch, username="홍길동")
     _seed_three(today)
     glance = _glance(_get(client))
-    choi = [t for t in _group_tags(glance) if 'data-meas-glance-grp="최진호"' in t][0]
-    kim = [t for t in _group_tags(glance) if 'data-meas-glance-grp="김도윤"' in t][0]
+    choi = [t for t in _group_tags(glance) if 'data-meas-glance-grp="홍길동"' in t][0]
+    kim = [t for t in _group_tags(glance) if 'data-meas-glance-grp="김철수"' in t][0]
     assert "is-closed" in choi and "is-me" in choi, "내 묶음도 처음에는 접는다(표식은 유지)"
     assert "is-closed" in kim
     assert '<span class="foms-meas-glance__me">나</span>' in glance
 
 
 def test_unified_mine_mode_has_no_tabs_and_keeps_own_group_open(client, monkeypatch):
-    today = _prepare(client, monkeypatch, username="최진호", role="STAFF", team="SALES")
+    today = _prepare(client, monkeypatch, username="홍길동", role="STAFF", team="SALES")
     _seed_three(today)
     glance = _glance(_get(client, "/erp/measurement?mine=1"))
     assert "내 일정" in glance
@@ -165,7 +165,7 @@ def test_unified_mine_mode_has_no_tabs_and_keeps_own_group_open(client, monkeypa
     assert "data-meas-glance-tog" not in glance
     groups = _group_tags(glance)
     assert groups and all("is-closed" not in t for t in groups)
-    assert "김도윤" not in glance
+    assert "김철수" not in glance
 
 
 def test_unified_row_photo_count_is_images_only_and_handed_pill(client, monkeypatch):
@@ -388,26 +388,26 @@ def _row(i: int, mgr: str, done: bool = False) -> dict:
 
 
 def _render_split(app, *, mine: bool) -> str:
-    """같은 담당(최진호)이 두 묶음으로 갈린 목록을 파셜만 직접 그린다(HTTP 는 담당 순 정렬이라 안 갈린다)."""
-    rows = [_row(1, "최진호", True), _row(2, "김도윤"), _row(3, "최진호")]
+    """같은 담당(홍길동)이 두 묶음으로 갈린 목록을 파셜만 직접 그린다(HTTP 는 담당 순 정렬이라 안 갈린다)."""
+    rows = [_row(1, "홍길동", True), _row(2, "김철수"), _row(3, "홍길동")]
     with app.test_request_context("/erp/measurement"):
         return render_template(
             "measurement/partials/mobile_list.html", mobile_queue_rows=rows,
             mobile_glance_groups=build_measurement_glance_groups(rows), measurement_visit_date="2026-04-08",
             can_mark_measurement_visit=True, selected_date="2026-04-08", today_date="2026-04-08",
-            current_user=SimpleNamespace(name="최진호"), erp_mine_only=mine,
+            current_user=SimpleNamespace(name="홍길동"), erp_mine_only=mine,
         )
 
 
 def test_split_manager_groups_one_tab_summed_and_all_closed(app):
     html = _render_split(app, mine=False)
     groups = _group_tags(html)
-    assert [re.search(r'grp="([^"]*)"', t).group(1) for t in groups] == ["최진호", "김도윤", "최진호"]
-    assert html.count('data-meas-glance-tab="최진호"') == 1, "한 담당은 탭 하나"
-    assert re.search(r'data-meas-glance-tab="최진호"[^>]*>.*?data-meas-glance-tab-count>1/2<', html, re.S)
-    choi = [t for t in groups if "최진호" in t]
+    assert [re.search(r'grp="([^"]*)"', t).group(1) for t in groups] == ["홍길동", "김철수", "홍길동"]
+    assert html.count('data-meas-glance-tab="홍길동"') == 1, "한 담당은 탭 하나"
+    assert re.search(r'data-meas-glance-tab="홍길동"[^>]*>.*?data-meas-glance-tab-count>1/2<', html, re.S)
+    choi = [t for t in groups if "홍길동" in t]
     assert len(choi) == 2 and all("is-closed" in t and "is-me" in t for t in choi), "내 묶음도 둘 다 접힘"
-    assert "is-closed" in [t for t in groups if "김도윤" in t][0]
+    assert "is-closed" in [t for t in groups if "김철수" in t][0]
     # B9: 펼침 수는 서버 렌더에서 센다(처음에는 전부 접혀 0).
     assert "펼침 <b data-meas-glance-open-count>0</b>" in html
     assert 'data-meas-glance-all="open"' in html

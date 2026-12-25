@@ -12,7 +12,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from db import db_session
-from foms.services.measurement.same_day_mark import load_same_day_marks
+from tests.support.measure_paths import load_same_day_marks
 from foms.services.notifications.measure_same_day_payload import measure_same_day_link
 from models import Notification
 
@@ -72,7 +72,7 @@ def _notif(order_id: int, created_at: _dt.datetime, by: str, ntype: str = "MEASU
 
 def test_load_marks_only_that_kst_day(app):
     # KST 9/29 = UTC 9/28 15:00 ~ 9/29 15:00
-    _notif(901, _dt.datetime(2026, 9, 29, 0, 59), "이소영")        # KST 09:59 → 표시
+    _notif(901, _dt.datetime(2026, 9, 29, 0, 59), "홍길동")        # KST 09:59 → 표시
     _notif(901, _dt.datetime(2026, 9, 29, 3, 0), "나중")           # 같은 주문 두 번째 → 가장 이른 것만
     _notif(902, _dt.datetime(2026, 9, 28, 14, 59), "전날")          # KST 9/28 23:59 → 제외
     _notif(903, _dt.datetime(2026, 9, 29, 1, 0), "x", "ERP_ORDER_CHANGED")  # 다른 유형 → 제외
@@ -80,7 +80,7 @@ def test_load_marks_only_that_kst_day(app):
     db_session.commit()
 
     marks = load_same_day_marks(db_session, [901, 902, 903], "2026-09-29")
-    assert marks == {901: {"at": "09:59", "by": "이소영"}}
+    assert marks == {901: {"at": "09:59", "by": "홍길동"}}
     assert load_same_day_marks(db_session, [901], "bad-date") == {}
     assert load_same_day_marks(db_session, [], "2026-09-29") == {}
 

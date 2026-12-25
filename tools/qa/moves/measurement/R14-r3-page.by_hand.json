@@ -1,0 +1,22 @@
+{
+  "templates/measurement/self_measurement_dashboard.html": {
+    "why": "화면에 박혀 있던 스타일과 스크립트를 떼고 dist/regional-self.css 와 dist/regional-self.js 를 싣는다. 완료 · 도면 전달 단추의 옛 스크립트 둘은 그 안에 들어 있어 뺐다.",
+    "test": "tests/domains/test_regional_self_same_as_old.py::test_full_page_has_the_same_bones"
+  },
+  "templates/measurement/self_measurement_dashboard.html:202-371": {
+    "why": "네 표가 함께 쓰는 칸을 self_cells.html 로 모으고, 도면 단추의 onclick 은 data-regional-blueprint 로, 칸에 박힌 모양은 클래스로 바꿨다.",
+    "test": "tests/domains/test_regional_self_same_as_old.py::test_full_page_has_the_same_bones"
+  },
+  "templates/measurement/self_measurement_dashboard.html:373-544": {
+    "why": "네 표가 함께 쓰는 칸을 self_cells.html 로 모으고, 도면 단추의 onclick 은 data-regional-blueprint 로, 칸에 박힌 모양은 클래스로 바꿨다.",
+    "test": "tests/domains/test_regional_self_same_as_old.py::test_full_page_has_the_same_bones"
+  },
+  "templates/measurement/self_measurement_dashboard.html:545-667": {
+    "why": "네 표가 함께 쓰는 칸을 self_cells.html 로 모으고, 도면 단추의 onclick 은 data-regional-blueprint 로, 칸에 박힌 모양은 클래스로 바꿨다.",
+    "test": "tests/domains/test_regional_self_same_as_old.py::test_full_page_has_the_same_bones"
+  },
+  "templates/measurement/self_measurement_dashboard.html:668-810": {
+    "why": "네 표가 함께 쓰는 칸을 self_cells.html 로 모으고, 접는 단추의 onclick 은 data-regional-fold 로, 칸에 박힌 모양은 클래스로 바꿨다.",
+    "test": "tests/domains/test_regional_self_same_as_old.py::test_full_page_has_the_same_bones"
+  }
+}

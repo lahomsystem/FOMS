@@ -1,0 +1,34 @@
+{
+  "moves": {
+    "templates/regional/self.html": {
+      "about": "자가실측 주문판 화면의 틀.",
+      "from": [
+        "templates/measurement/self_measurement_dashboard.html"
+      ]
+    },
+    "templates/regional/self_pending.html": {
+      "about": "진행 중인 자가실측 주문.",
+      "from": [
+        "templates/measurement/self_measurement_dashboard.html:202-371"
+      ]
+    },
+    "templates/regional/self_scheduled.html": {
+      "about": "설치 날을 기다리는 자가실측 주문.",
+      "from": [
+        "templates/measurement/self_measurement_dashboard.html:373-544"
+      ]
+    },
+    "templates/regional/self_as.html": {
+      "about": "AS 를 받은 자가실측 주문.",
+      "from": [
+        "templates/measurement/self_measurement_dashboard.html:545-667"
+      ]
+    },
+    "templates/regional/self_completed.html": {
+      "about": "끝난 자가실측 주문.",
+      "from": [
+        "templates/measurement/self_measurement_dashboard.html:668-810"
+      ]
+    }
+  }
+}

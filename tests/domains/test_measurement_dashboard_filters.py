@@ -11,7 +11,7 @@ import datetime
 
 from flask import request
 
-from foms.services.measurement_dashboard_filters import (
+from tests.support.measure_paths import (
     MeasurementDashboardFilters,
     parse_measurement_dashboard_filters,
 )

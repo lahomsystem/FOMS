@@ -75,6 +75,12 @@
       "reason": "실측 저장을 REV-00 execute_order_mutation 경유로 수행한다."
     },
     {
+      "path": "foms/areas/measure/service/field_update.py",
+      "classification": "CANONICAL",
+      "owner": "DATA-MEASUREMENT-01",
+      "reason": "실측 저장을 REV-00 execute_order_mutation 경유로 수행한다(새 자리)."
+    },
+    {
       "path": "foms/api/orders/call_log.py",
       "classification": "CANONICAL",
       "owner": "CALL-LOG-01",
@@ -85,6 +91,12 @@
       "classification": "CANONICAL",
       "owner": "MEASUREMENT-VISIT-01",
       "reason": "실측 방문 체크를 REV-00 execute_order_mutation 경유로 version bump 하며 수행한다."
+    },
+    {
+      "path": "foms/areas/measure/service/visits.py",
+      "classification": "CANONICAL",
+      "owner": "MEASUREMENT-VISIT-01",
+      "reason": "실측 방문 체크를 REV-00 execute_order_mutation 경유로 version bump 하며 수행한다(새 자리)."
     },
     {
       "path": "foms/api/orders/item_construction_done.py",

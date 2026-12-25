@@ -1,289 +1,324 @@
 {
-  "moves": {
-    "frontend/measure_form/form-1.ts": {
-      "about": "초안 — 옛 파일을 차례대로 끊어 옮긴 것. 맡은 사람이 설명과 이름을 고친다.",
-      "from": [
-        "static/js/foms/tablet-measure-form.js:AUTOSAVE_DEBOUNCE_MS",
-        "static/js/foms/tablet-measure-form.js:DETAIL_SELECTOR",
-        "static/js/foms/tablet-measure-form.js:INJECT_SELECTOR",
-        "static/js/foms/tablet-measure-form.js:STATUS_SELECTOR",
-        "static/js/foms/tablet-measure-form.js:POST_DRAWING_STAGES",
-        "static/js/foms/tablet-measure-form.js:WORKFLOW_STAGE_OPTIONS",
-        "static/js/foms/tablet-measure-form.js:CONSTRUCTION_TYPE_OPTIONS",
-        "static/js/foms/tablet-measure-form.js:ORDERER_DEFAULT_NAMES",
-        "static/js/foms/tablet-measure-form.js:ordererSelectOptions",
-        "static/js/foms/tablet-measure-form.js:TIME_SELECT_OPTIONS",
-        "static/js/foms/tablet-measure-form.js:ATTACHMENT_CATEGORY_OPTIONS",
-        "static/js/foms/tablet-measure-form.js:TIME_PRESETS",
-        "static/js/foms/tablet-measure-form.js:state",
-        "static/js/foms/tablet-measure-form.js:completeBusy",
-        "static/js/foms/tablet-measure-form.js:setCompleteBusy",
-        "static/js/foms/tablet-measure-form.js:setCompleteVisible",
-        "static/js/foms/tablet-measure-form.js:structuredUrl",
-        "static/js/foms/tablet-measure-form.js:attachmentsUrl",
-        "static/js/foms/tablet-measure-form.js:attachmentsUploadUrl",
-        "static/js/foms/tablet-measure-form.js:estimateIframeSrc",
-        "static/js/foms/tablet-measure-form.js:calcIframeSrc",
-        "static/js/foms/tablet-measure-form.js:escapeHtml",
-        "static/js/foms/tablet-measure-form.js:deepClone",
-        "static/js/foms/tablet-measure-form.js:coerceAmount",
-        "static/js/foms/tablet-measure-form.js:formatWon",
-        "static/js/foms/tablet-measure-form.js:defaultConsult",
-        "static/js/foms/tablet-measure-form.js:evalSpecWidthMm",
-        "static/js/foms/tablet-measure-form.js:itemJasuDisplay",
-        "static/js/foms/tablet-measure-form.js:resolveDepositAmount",
-        "static/js/foms/tablet-measure-form.js:resolveDiscountAmount",
-        "static/js/foms/tablet-measure-form.js:resolveCashReceipt",
-        "static/js/foms/tablet-measure-form.js:resolveBalanceNote",
-        "static/js/foms/tablet-measure-form.js:resolveFreeInputText",
-        "static/js/foms/tablet-measure-form.js:splitFreeInputForForm",
-        "static/js/foms/tablet-measure-form.js:buildFreeInputStored"
-      ]
-    },
-    "frontend/measure_form/form-2.ts": {
-      "about": "초안 — 옛 파일을 차례대로 끊어 옮긴 것. 맡은 사람이 설명과 이름을 고친다.",
-      "from": [
-        "static/js/foms/tablet-measure-form.js:buildTotals",
-        "static/js/foms/tablet-measure-form.js:normalizeConstructionWorkers",
-        "static/js/foms/tablet-measure-form.js:formatConstructionWorkers",
-        "static/js/foms/tablet-measure-form.js:detailEl",
-        "static/js/foms/tablet-measure-form.js:injectEl",
-        "static/js/foms/tablet-measure-form.js:statusEl",
-        "static/js/foms/tablet-measure-form.js:formEl",
-        "static/js/foms/tablet-measure-form.js:chromeQuery",
-        "static/js/foms/tablet-measure-form.js:setStatus",
-        "static/js/foms/tablet-measure-form.js:showAutosaveBadge",
-        "static/js/foms/tablet-measure-form.js:hideAutosaveBadge",
-        "static/js/foms/tablet-measure-form.js:renderTopbarId",
-        "static/js/foms/tablet-measure-form.js:syncTabButtons",
-        "static/js/foms/tablet-measure-form.js:ensureObj",
-        "static/js/foms/tablet-measure-form.js:ensureParty",
-        "static/js/foms/tablet-measure-form.js:ensureSite",
-        "static/js/foms/tablet-measure-form.js:ensureFlags",
-        "static/js/foms/tablet-measure-form.js:ensureWorkflow",
-        "static/js/foms/tablet-measure-form.js:ensureNotesObj",
-        "static/js/foms/tablet-measure-form.js:ensureShipment",
-        "static/js/foms/tablet-measure-form.js:ensureMeasurementSchedule",
-        "static/js/foms/tablet-measure-form.js:ensureConstructionSchedule",
-        "static/js/foms/tablet-measure-form.js:partyValue",
-        "static/js/foms/tablet-measure-form.js:siteAddress",
-        "static/js/foms/tablet-measure-form.js:scheduleValue",
-        "static/js/foms/tablet-measure-form.js:flagValue",
-        "static/js/foms/tablet-measure-form.js:notesValue",
-        "static/js/foms/tablet-measure-form.js:workflowStage",
-        "static/js/foms/tablet-measure-form.js:isPostDrawingStage",
-        "static/js/foms/tablet-measure-form.js:isMeasureStage",
-        "static/js/foms/tablet-measure-form.js:constructionWorkersText",
-        "static/js/foms/tablet-measure-form.js:constructionWorkersSplit",
-        "static/js/foms/tablet-measure-form.js:itemsList",
-        "static/js/foms/tablet-measure-form.js:isEditable",
-        "static/js/foms/tablet-measure-form.js:sumItemsTotal",
-        "static/js/foms/tablet-measure-form.js:recomputeTotals"
-      ]
-    },
-    "frontend/measure_form/form-3.ts": {
-      "about": "초안 — 옛 파일을 차례대로 끊어 옮긴 것. 맡은 사람이 설명과 이름을 고친다.",
-      "from": [
-        "static/js/foms/tablet-measure-form.js:normalizeItemsForSave",
-        "static/js/foms/tablet-measure-form.js:textField",
-        "static/js/foms/tablet-measure-form.js:textAreaField",
-        "static/js/foms/tablet-measure-form.js:selectField",
-        "static/js/foms/tablet-measure-form.js:checkboxField",
-        "static/js/foms/tablet-measure-form.js:ORDER_FLAG_LABELS",
-        "static/js/foms/tablet-measure-form.js:orderFlagsEditable",
-        "static/js/foms/tablet-measure-form.js:orderFlagLock",
-        "static/js/foms/tablet-measure-form.js:confirmOrderFlagToggle",
-        "static/js/foms/tablet-measure-form.js:amountField",
-        "static/js/foms/tablet-measure-form.js:renderBadges",
-        "static/js/foms/tablet-measure-form.js:refreshBadges",
-        "static/js/foms/tablet-measure-form.js:renderContextCard",
-        "static/js/foms/tablet-measure-form.js:renderItemChips",
-        "static/js/foms/tablet-measure-form.js:specDim"
-      ]
-    },
-    "frontend/measure_form/form-4.ts": {
-      "about": "초안 — 옛 파일을 차례대로 끊어 옮긴 것. 맡은 사람이 설명과 이름을 고친다.",
-      "from": [
-        "static/js/foms/tablet-measure-form.js:renderSpecRow",
-        "static/js/foms/tablet-measure-form.js:renderItemSpec",
-        "static/js/foms/tablet-measure-form.js:itemFieldRow",
-        "static/js/foms/tablet-measure-form.js:itemPriceRow",
-        "static/js/foms/tablet-measure-form.js:renderItemUpload",
-        "static/js/foms/tablet-measure-form.js:renderItemBody",
-        "static/js/foms/tablet-measure-form.js:renderItemsCard",
-        "static/js/foms/tablet-measure-form.js:renderPhotosCard",
-        "static/js/foms/tablet-measure-form.js:notesFilledCount",
-        "static/js/foms/tablet-measure-form.js:renderNotesBadge",
-        "static/js/foms/tablet-measure-form.js:refreshNotesBadge",
-        "static/js/foms/tablet-measure-form.js:renderNotesCard"
-      ]
-    },
-    "frontend/measure_form/form-5.ts": {
-      "about": "초안 — 옛 파일을 차례대로 끊어 옮긴 것. 맡은 사람이 설명과 이름을 고친다.",
-      "from": [
-        "static/js/foms/tablet-measure-form.js:scheduleTimeControl",
-        "static/js/foms/tablet-measure-form.js:timeControlGroup",
-        "static/js/foms/tablet-measure-form.js:renderScheduleCard",
-        "static/js/foms/tablet-measure-form.js:renderOrderInfoCard",
-        "static/js/foms/tablet-measure-form.js:renderAmountsCard",
-        "static/js/foms/tablet-measure-form.js:renderConversionCard",
-        "static/js/foms/tablet-measure-form.js:renderNotice",
-        "static/js/foms/tablet-measure-form.js:renderOrderTab",
-        "static/js/foms/tablet-measure-form.js:renderCalcTab",
-        "static/js/foms/tablet-measure-form.js:renderEstimateTab"
-      ]
-    },
-    "frontend/measure_form/form-6.ts": {
-      "about": "초안 — 옛 파일을 차례대로 끊어 옮긴 것. 맡은 사람이 설명과 이름을 고친다.",
-      "from": [
-        "static/js/foms/tablet-measure-form.js:renderActiveTab",
-        "static/js/foms/tablet-measure-form.js:refreshItemBody",
-        "static/js/foms/tablet-measure-form.js:refreshSpecPanel",
-        "static/js/foms/tablet-measure-form.js:refreshJasuOnly",
-        "static/js/foms/tablet-measure-form.js:updateDerivedAmounts",
-        "static/js/foms/tablet-measure-form.js:renderPhotos",
-        "static/js/foms/tablet-measure-form.js:openPhoto",
-        "static/js/foms/tablet-measure-form.js:uploadFiles",
-        "static/js/foms/tablet-measure-form.js:normalizedConstructionType",
-        "static/js/foms/tablet-measure-form.js:buildPayload",
-        "static/js/foms/tablet-measure-form.js:scheduleAutosave",
-        "static/js/foms/tablet-measure-form.js:applyVersion"
-      ]
-    },
-    "frontend/measure_form/form-7.ts": {
-      "about": "초안 — 옛 파일을 차례대로 끊어 옮긴 것. 맡은 사람이 설명과 이름을 고친다.",
-      "from": [
-        "static/js/foms/tablet-measure-form.js:refreshBaseline",
-        "static/js/foms/tablet-measure-form.js:putStructured",
-        "static/js/foms/tablet-measure-form.js:showConflictBanner",
-        "static/js/foms/tablet-measure-form.js:isVersionConflict",
-        "static/js/foms/tablet-measure-form.js:syncVersion",
-        "static/js/foms/tablet-measure-form.js:saveNow",
-        "static/js/foms/tablet-measure-form.js:markCardCompleted",
-        "static/js/foms/tablet-measure-form.js:approveMeasureQuest",
-        "static/js/foms/tablet-measure-form.js:flushPending",
-        "static/js/foms/tablet-measure-form.js:convFormatMoneyKRW",
-        "static/js/foms/tablet-measure-form.js:convHasValue",
-        "static/js/foms/tablet-measure-form.js:convFormatDateToKorean",
-        "static/js/foms/tablet-measure-form.js:convAppendLine",
-        "static/js/foms/tablet-measure-form.js:convAppendExtraInputLine"
-      ]
-    },
-    "frontend/measure_form/form-8.ts": {
-      "about": "초안 — 옛 파일을 차례대로 끊어 옮긴 것. 맡은 사람이 설명과 이름을 고친다.",
-      "from": [
-        "static/js/foms/tablet-measure-form.js:convFormatFreeInputLine",
-        "static/js/foms/tablet-measure-form.js:convFormatFreeInputForConversion",
-        "static/js/foms/tablet-measure-form.js:convAppendFreeInputBlock",
-        "static/js/foms/tablet-measure-form.js:BALANCE_METHOD_PRESETS",
-        "static/js/foms/tablet-measure-form.js:erpBalanceConfirmedSuffix",
-        "static/js/foms/tablet-measure-form.js:convAppendMoneyLine",
-        "static/js/foms/tablet-measure-form.js:sliceConversionTextForChannelPush",
-        "static/js/foms/tablet-measure-form.js:buildConversionText",
-        "static/js/foms/tablet-measure-form.js:refreshConversionText",
-        "static/js/foms/tablet-measure-form.js:copyConversionText",
-        "static/js/foms/tablet-measure-form.js:legacyCopy"
-      ]
-    },
-    "frontend/measure_form/form-9.ts": {
-      "about": "초안 — 옛 파일을 차례대로 끊어 옮긴 것. 맡은 사람이 설명과 이름을 고친다.",
-      "from": [
-        "static/js/foms/tablet-measure-form.js:pushManual",
-        "static/js/foms/tablet-measure-form.js:ALIMTALK_REASONS",
-        "static/js/foms/tablet-measure-form.js:alimtalkReason",
-        "static/js/foms/tablet-measure-form.js:publishAlimtalkTrace",
-        "static/js/foms/tablet-measure-form.js:sendAlimtalk",
-        "static/js/foms/tablet-measure-form.js:ensureSavedForSend",
-        "static/js/foms/tablet-measure-form.js:requestAlimtalk",
-        "static/js/foms/tablet-measure-form.js:_requestAlimtalkSaved",
-        "static/js/foms/tablet-measure-form.js:SHARE_REASONS",
-        "static/js/foms/tablet-measure-form.js:shareReason",
-        "static/js/foms/tablet-measure-form.js:copyShareUrl",
-        "static/js/foms/tablet-measure-form.js:sendShareSms"
-      ]
-    },
-    "frontend/measure_form/form-10.ts": {
-      "about": "초안 — 옛 파일을 차례대로 끊어 옮긴 것. 맡은 사람이 설명과 이름을 고친다.",
-      "from": [
-        "static/js/foms/tablet-measure-form.js:requestShare",
-        "static/js/foms/tablet-measure-form.js:_requestShareSaved",
-        "static/js/foms/tablet-measure-form.js:requestPush",
-        "static/js/foms/tablet-measure-form.js:hasUnsavedConflict",
-        "static/js/foms/tablet-measure-form.js:load",
-        "static/js/foms/tablet-measure-form.js:requestSave",
-        "static/js/foms/tablet-measure-form.js:requestDraft",
-        "static/js/foms/tablet-measure-form.js:requestComplete",
-        "static/js/foms/tablet-measure-form.js:requestChannelPush",
-        "static/js/foms/tablet-measure-form.js:switchTab"
-      ]
-    },
-    "frontend/measure_form/form-11.ts": {
-      "about": "초안 — 옛 파일을 차례대로 끊어 옮긴 것. 맡은 사람이 설명과 이름을 고친다.",
-      "from": [
-        "static/js/foms/tablet-measure-form.js:withinForm",
-        "static/js/foms/tablet-measure-form.js:applyOrdererEdit",
-        "static/js/foms/tablet-measure-form.js:applyFieldEdit",
-        "static/js/foms/tablet-measure-form.js:applyTimeSelect",
-        "static/js/foms/tablet-measure-form.js:applyRegionalToggle",
-        "static/js/foms/tablet-measure-form.js:applyUrgentToggle",
-        "static/js/foms/tablet-measure-form.js:applyItemFieldEdit"
-      ]
-    },
-    "frontend/measure_form/form-12.ts": {
-      "about": "초안 — 옛 파일을 차례대로 끊어 옮긴 것. 맡은 사람이 설명과 이름을 고친다.",
-      "from": [
-        "static/js/foms/tablet-measure-form.js:applyAmountEdit",
-        "static/js/foms/tablet-measure-form.js:applySpecEdit"
-      ]
-    },
-    "frontend/measure_form/sheet-1.ts": {
-      "about": "초안 — 옛 파일을 차례대로 끊어 옮긴 것. 맡은 사람이 설명과 이름을 고친다.",
-      "from": [
-        "static/js/foms/tablet-measurement.js:MQ",
-        "static/js/foms/tablet-measurement.js:_uiReady",
-        "static/js/foms/tablet-measurement.js:tabletUiReady",
-        "static/js/foms/tablet-measurement.js:cohortActive",
-        "static/js/foms/tablet-measurement.js:CARD_SELECTOR",
-        "static/js/foms/tablet-measurement.js:LIST_SELECTOR",
-        "static/js/foms/tablet-measurement.js:DETAIL_SELECTOR",
-        "static/js/foms/tablet-measurement.js:CHIP_SELECTOR",
-        "static/js/foms/tablet-measurement.js:SEARCH_SELECTOR",
-        "static/js/foms/tablet-measurement.js:FILTER_EMPTY_SELECTOR",
-        "static/js/foms/tablet-measurement.js:CONTEXT_SELECTOR",
-        "static/js/foms/tablet-measurement.js:CONTEXT_NAME_SELECTOR",
-        "static/js/foms/tablet-measurement.js:CONTEXT_STAGE_SELECTOR",
-        "static/js/foms/tablet-measurement.js:CONTEXT_CALL_SELECTOR",
-        "static/js/foms/tablet-measurement.js:CONTEXT_NAV_SELECTOR",
-        "static/js/foms/tablet-measurement.js:ACTIONS_SELECTOR",
-        "static/js/foms/tablet-measurement.js:SAVE_BTN_SELECTOR",
-        "static/js/foms/tablet-measurement.js:COMPLETE_BTN_SELECTOR",
-        "static/js/foms/tablet-measurement.js:TABS_NAV_SELECTOR",
-        "static/js/foms/tablet-measurement.js:TAB_SELECTOR",
-        "static/js/foms/tablet-measurement.js:CHANNEL_SELECTOR",
-        "static/js/foms/tablet-measurement.js:DRAFT_SELECTOR",
-        "static/js/foms/tablet-measurement.js:populateContext",
-        "static/js/foms/tablet-measurement.js:triggerSave",
-        "static/js/foms/tablet-measurement.js:triggerComplete",
-        "static/js/foms/tablet-measurement.js:formApi",
-        "static/js/foms/tablet-measurement.js:triggerDraft",
-        "static/js/foms/tablet-measurement.js:triggerChannel",
-        "static/js/foms/tablet-measurement.js:triggerTab",
-        "static/js/foms/tablet-measurement.js:markActive",
-        "static/js/foms/tablet-measurement.js:selectCard",
-        "static/js/foms/tablet-measurement.js:CHOSUNG",
-        "static/js/foms/tablet-measurement.js:chosungOf",
-        "static/js/foms/tablet-measurement.js:isChosungQuery",
-        "static/js/foms/tablet-measurement.js:cardMatchesSearch",
-        "static/js/foms/tablet-measurement.js:cardMatchesBucket",
-        "static/js/foms/tablet-measurement.js:setActiveChip"
-      ]
-    },
-    "frontend/measure_form/sheet-2.ts": {
-      "about": "초안 — 옛 파일을 차례대로 끊어 옮긴 것. 맡은 사람이 설명과 이름을 고친다.",
-      "from": [
-        "static/js/foms/tablet-measurement.js:applyFilters",
-        "static/js/foms/tablet-measurement.js:autoSelect"
-      ]
-    }
+ "moves": {
+  "frontend/measure_form/choices.ts": {
+   "about": "고르는 칸의 보기와 단계 이름.",
+   "from": [
+    "static/js/foms/tablet-measure-form.js:POST_DRAWING_STAGES",
+    "static/js/foms/tablet-measure-form.js:WORKFLOW_STAGE_OPTIONS",
+    "static/js/foms/tablet-measure-form.js:CONSTRUCTION_TYPE_OPTIONS",
+    "static/js/foms/tablet-measure-form.js:ORDERER_DEFAULT_NAMES",
+    "static/js/foms/tablet-measure-form.js:ordererSelectOptions",
+    "static/js/foms/tablet-measure-form.js:TIME_SELECT_OPTIONS",
+    "static/js/foms/tablet-measure-form.js:ATTACHMENT_CATEGORY_OPTIONS",
+    "static/js/foms/tablet-measure-form.js:TIME_PRESETS",
+    "static/js/foms/tablet-measure-form.js:normalizedConstructionType"
+   ]
+  },
+  "frontend/measure_form/state.ts": {
+   "about": "지금 연 주문과 저장 상태, 화면에서 자주 찾는 자리.",
+   "from": [
+    "static/js/foms/tablet-measure-form.js:AUTOSAVE_DEBOUNCE_MS",
+    "static/js/foms/tablet-measure-form.js:DETAIL_SELECTOR",
+    "static/js/foms/tablet-measure-form.js:INJECT_SELECTOR",
+    "static/js/foms/tablet-measure-form.js:STATUS_SELECTOR",
+    "static/js/foms/tablet-measure-form.js:state",
+    "static/js/foms/tablet-measure-form.js:structuredUrl",
+    "static/js/foms/tablet-measure-form.js:attachmentsUrl",
+    "static/js/foms/tablet-measure-form.js:attachmentsUploadUrl",
+    "static/js/foms/tablet-measure-form.js:estimateIframeSrc",
+    "static/js/foms/tablet-measure-form.js:calcIframeSrc",
+    "static/js/foms/tablet-measure-form.js:detailEl",
+    "static/js/foms/tablet-measure-form.js:injectEl",
+    "static/js/foms/tablet-measure-form.js:statusEl",
+    "static/js/foms/tablet-measure-form.js:formEl",
+    "static/js/foms/tablet-measure-form.js:chromeQuery",
+    "static/js/foms/tablet-measure-form.js:setStatus",
+    "static/js/foms/tablet-measure-form.js:showAutosaveBadge",
+    "static/js/foms/tablet-measure-form.js:hideAutosaveBadge",
+    "static/js/foms/tablet-measure-form.js:renderTopbarId",
+    "static/js/foms/tablet-measure-form.js:syncTabButtons",
+    "static/js/foms/tablet-measure-form.js:isEditable"
+   ]
+  },
+  "frontend/measure_form/amounts.ts": {
+   "about": "금액 셈과 자유 입력 글.",
+   "from": [
+    "static/js/foms/tablet-measure-form.js:escapeHtml",
+    "static/js/foms/tablet-measure-form.js:deepClone",
+    "static/js/foms/tablet-measure-form.js:coerceAmount",
+    "static/js/foms/tablet-measure-form.js:formatWon",
+    "static/js/foms/tablet-measure-form.js:defaultConsult",
+    "static/js/foms/tablet-measure-form.js:evalSpecWidthMm",
+    "static/js/foms/tablet-measure-form.js:itemJasuDisplay",
+    "static/js/foms/tablet-measure-form.js:resolveDepositAmount",
+    "static/js/foms/tablet-measure-form.js:resolveDiscountAmount",
+    "static/js/foms/tablet-measure-form.js:resolveCashReceipt",
+    "static/js/foms/tablet-measure-form.js:resolveBalanceNote",
+    "static/js/foms/tablet-measure-form.js:resolveFreeInputText",
+    "static/js/foms/tablet-measure-form.js:splitFreeInputForForm",
+    "static/js/foms/tablet-measure-form.js:buildFreeInputStored",
+    "static/js/foms/tablet-measure-form.js:buildTotals",
+    "static/js/foms/tablet-measure-form.js:sumItemsTotal",
+    "static/js/foms/tablet-measure-form.js:recomputeTotals"
+   ]
+  },
+  "frontend/measure_form/order-values.ts": {
+   "about": "주문 문서에서 칸 값을 꺼내고 빈 묶음을 채운다.",
+   "from": [
+    "static/js/foms/tablet-measure-form.js:normalizeConstructionWorkers",
+    "static/js/foms/tablet-measure-form.js:formatConstructionWorkers",
+    "static/js/foms/tablet-measure-form.js:ensureObj",
+    "static/js/foms/tablet-measure-form.js:ensureParty",
+    "static/js/foms/tablet-measure-form.js:ensureSite",
+    "static/js/foms/tablet-measure-form.js:ensureFlags",
+    "static/js/foms/tablet-measure-form.js:ensureWorkflow",
+    "static/js/foms/tablet-measure-form.js:ensureNotesObj",
+    "static/js/foms/tablet-measure-form.js:ensureShipment",
+    "static/js/foms/tablet-measure-form.js:ensureMeasurementSchedule",
+    "static/js/foms/tablet-measure-form.js:ensureConstructionSchedule",
+    "static/js/foms/tablet-measure-form.js:partyValue",
+    "static/js/foms/tablet-measure-form.js:siteAddress",
+    "static/js/foms/tablet-measure-form.js:scheduleValue",
+    "static/js/foms/tablet-measure-form.js:flagValue",
+    "static/js/foms/tablet-measure-form.js:notesValue",
+    "static/js/foms/tablet-measure-form.js:workflowStage",
+    "static/js/foms/tablet-measure-form.js:isPostDrawingStage",
+    "static/js/foms/tablet-measure-form.js:isMeasureStage",
+    "static/js/foms/tablet-measure-form.js:constructionWorkersText",
+    "static/js/foms/tablet-measure-form.js:constructionWorkersSplit",
+    "static/js/foms/tablet-measure-form.js:itemsList",
+    "static/js/foms/tablet-measure-form.js:normalizeItemsForSave"
+   ]
+  },
+  "frontend/measure_form/fields.ts": {
+   "about": "글 · 고르기 · 체크 · 금액 칸을 그린다.",
+   "from": [
+    "static/js/foms/tablet-measure-form.js:textField",
+    "static/js/foms/tablet-measure-form.js:textAreaField",
+    "static/js/foms/tablet-measure-form.js:selectField",
+    "static/js/foms/tablet-measure-form.js:checkboxField",
+    "static/js/foms/tablet-measure-form.js:amountField",
+    "static/js/foms/tablet-measure-form.js:scheduleTimeControl",
+    "static/js/foms/tablet-measure-form.js:timeControlGroup"
+   ]
+  },
+  "frontend/measure_form/order-flags.ts": {
+   "about": "긴급 · 지방 같은 주문 표시와 맨 위 손님 칸.",
+   "from": [
+    "static/js/foms/tablet-measure-form.js:ORDER_FLAG_LABELS",
+    "static/js/foms/tablet-measure-form.js:orderFlagsEditable",
+    "static/js/foms/tablet-measure-form.js:orderFlagLock",
+    "static/js/foms/tablet-measure-form.js:confirmOrderFlagToggle",
+    "static/js/foms/tablet-measure-form.js:renderBadges",
+    "static/js/foms/tablet-measure-form.js:refreshBadges",
+    "static/js/foms/tablet-measure-form.js:renderContextCard"
+   ]
+  },
+  "frontend/measure_form/item-cards.ts": {
+   "about": "제품 칸과 규격 칸을 그린다.",
+   "from": [
+    "static/js/foms/tablet-measure-form.js:renderItemChips",
+    "static/js/foms/tablet-measure-form.js:specDim",
+    "static/js/foms/tablet-measure-form.js:renderSpecRow",
+    "static/js/foms/tablet-measure-form.js:renderItemSpec",
+    "static/js/foms/tablet-measure-form.js:itemFieldRow",
+    "static/js/foms/tablet-measure-form.js:itemPriceRow",
+    "static/js/foms/tablet-measure-form.js:renderItemUpload",
+    "static/js/foms/tablet-measure-form.js:renderItemBody",
+    "static/js/foms/tablet-measure-form.js:renderItemsCard"
+   ]
+  },
+  "frontend/measure_form/order-cards.ts": {
+   "about": "사진 · 메모 · 일정 · 주문 정보 · 금액 칸을 그린다.",
+   "from": [
+    "static/js/foms/tablet-measure-form.js:renderPhotosCard",
+    "static/js/foms/tablet-measure-form.js:notesFilledCount",
+    "static/js/foms/tablet-measure-form.js:renderNotesBadge",
+    "static/js/foms/tablet-measure-form.js:refreshNotesBadge",
+    "static/js/foms/tablet-measure-form.js:renderNotesCard",
+    "static/js/foms/tablet-measure-form.js:renderScheduleCard",
+    "static/js/foms/tablet-measure-form.js:renderOrderInfoCard",
+    "static/js/foms/tablet-measure-form.js:renderAmountsCard",
+    "static/js/foms/tablet-measure-form.js:renderConversionCard"
+   ]
+  },
+  "frontend/measure_form/tabs.ts": {
+   "about": "주문 · 계산기 · 견적 탭을 그리고 고친 칸만 다시 그린다.",
+   "from": [
+    "static/js/foms/tablet-measure-form.js:renderNotice",
+    "static/js/foms/tablet-measure-form.js:renderOrderTab",
+    "static/js/foms/tablet-measure-form.js:renderCalcTab",
+    "static/js/foms/tablet-measure-form.js:renderEstimateTab",
+    "static/js/foms/tablet-measure-form.js:renderActiveTab",
+    "static/js/foms/tablet-measure-form.js:refreshItemBody",
+    "static/js/foms/tablet-measure-form.js:refreshSpecPanel",
+    "static/js/foms/tablet-measure-form.js:refreshJasuOnly",
+    "static/js/foms/tablet-measure-form.js:updateDerivedAmounts",
+    "static/js/foms/tablet-measure-form.js:switchTab"
+   ]
+  },
+  "frontend/measure_form/photos.ts": {
+   "about": "사진을 보이고 올린다.",
+   "from": [
+    "static/js/foms/tablet-measure-form.js:renderPhotos",
+    "static/js/foms/tablet-measure-form.js:openPhoto",
+    "static/js/foms/tablet-measure-form.js:uploadFiles"
+   ]
+  },
+  "frontend/measure_form/save.ts": {
+   "about": "고친 것을 저장한다. 다른 사람이 먼저 고쳤으면 알린다.",
+   "from": [
+    "static/js/foms/tablet-measure-form.js:buildPayload",
+    "static/js/foms/tablet-measure-form.js:scheduleAutosave",
+    "static/js/foms/tablet-measure-form.js:applyVersion",
+    "static/js/foms/tablet-measure-form.js:refreshBaseline",
+    "static/js/foms/tablet-measure-form.js:putStructured",
+    "static/js/foms/tablet-measure-form.js:showConflictBanner",
+    "static/js/foms/tablet-measure-form.js:isVersionConflict",
+    "static/js/foms/tablet-measure-form.js:syncVersion",
+    "static/js/foms/tablet-measure-form.js:saveNow",
+    "static/js/foms/tablet-measure-form.js:flushPending",
+    "static/js/foms/tablet-measure-form.js:hasUnsavedConflict",
+    "static/js/foms/tablet-measure-form.js:requestSave",
+    "static/js/foms/tablet-measure-form.js:requestDraft"
+   ]
+  },
+  "frontend/measure_form/complete.ts": {
+   "about": "실측을 끝냈다고 알린다.",
+   "from": [
+    "static/js/foms/tablet-measure-form.js:completeBusy",
+    "static/js/foms/tablet-measure-form.js:setCompleteBusy",
+    "static/js/foms/tablet-measure-form.js:setCompleteVisible",
+    "static/js/foms/tablet-measure-form.js:markCardCompleted",
+    "static/js/foms/tablet-measure-form.js:approveMeasureQuest",
+    "static/js/foms/tablet-measure-form.js:requestComplete"
+   ]
+  },
+  "frontend/measure_form/conversion-lines.ts": {
+   "about": "손님과 현장에 보낼 글의 한 줄 한 줄.",
+   "from": [
+    "static/js/foms/tablet-measure-form.js:convFormatMoneyKRW",
+    "static/js/foms/tablet-measure-form.js:convHasValue",
+    "static/js/foms/tablet-measure-form.js:convFormatDateToKorean",
+    "static/js/foms/tablet-measure-form.js:convAppendLine",
+    "static/js/foms/tablet-measure-form.js:convAppendExtraInputLine",
+    "static/js/foms/tablet-measure-form.js:convFormatFreeInputLine",
+    "static/js/foms/tablet-measure-form.js:convFormatFreeInputForConversion",
+    "static/js/foms/tablet-measure-form.js:convAppendFreeInputBlock",
+    "static/js/foms/tablet-measure-form.js:BALANCE_METHOD_PRESETS",
+    "static/js/foms/tablet-measure-form.js:erpBalanceConfirmedSuffix",
+    "static/js/foms/tablet-measure-form.js:convAppendMoneyLine"
+   ]
+  },
+  "frontend/measure_form/conversion-text.ts": {
+   "about": "주문을 손님과 현장에 보낼 글로 바꾸고 복사한다.",
+   "from": [
+    "static/js/foms/tablet-measure-form.js:sliceConversionTextForChannelPush",
+    "static/js/foms/tablet-measure-form.js:buildConversionText",
+    "static/js/foms/tablet-measure-form.js:refreshConversionText",
+    "static/js/foms/tablet-measure-form.js:copyConversionText",
+    "static/js/foms/tablet-measure-form.js:legacyCopy"
+   ]
+  },
+  "frontend/measure_form/send.ts": {
+   "about": "채널톡과 알림톡을 보낸다.",
+   "from": [
+    "static/js/foms/tablet-measure-form.js:pushManual",
+    "static/js/foms/tablet-measure-form.js:ALIMTALK_REASONS",
+    "static/js/foms/tablet-measure-form.js:alimtalkReason",
+    "static/js/foms/tablet-measure-form.js:publishAlimtalkTrace",
+    "static/js/foms/tablet-measure-form.js:sendAlimtalk",
+    "static/js/foms/tablet-measure-form.js:ensureSavedForSend",
+    "static/js/foms/tablet-measure-form.js:requestAlimtalk",
+    "static/js/foms/tablet-measure-form.js:_requestAlimtalkSaved",
+    "static/js/foms/tablet-measure-form.js:requestPush",
+    "static/js/foms/tablet-measure-form.js:requestChannelPush"
+   ]
+  },
+  "frontend/measure_form/share-link.ts": {
+   "about": "손님이 로그인 없이 도면을 볼 공유 주소를 만들어 복사하고 문자로 보낸다.",
+   "from": [
+    "static/js/foms/tablet-measure-form.js:SHARE_REASONS",
+    "static/js/foms/tablet-measure-form.js:shareReason",
+    "static/js/foms/tablet-measure-form.js:copyShareUrl",
+    "static/js/foms/tablet-measure-form.js:sendShareSms",
+    "static/js/foms/tablet-measure-form.js:requestShare",
+    "static/js/foms/tablet-measure-form.js:_requestShareSaved"
+   ]
+  },
+  "frontend/measure_form/load.ts": {
+   "about": "주문을 불러와 양식을 연다.",
+   "from": [
+    "static/js/foms/tablet-measure-form.js:load"
+   ]
+  },
+  "frontend/measure_form/order-edits.ts": {
+   "about": "주문 칸을 고칠 때 문서에 넣는다.",
+   "from": [
+    "static/js/foms/tablet-measure-form.js:withinForm",
+    "static/js/foms/tablet-measure-form.js:applyOrdererEdit",
+    "static/js/foms/tablet-measure-form.js:applyFieldEdit",
+    "static/js/foms/tablet-measure-form.js:applyTimeSelect",
+    "static/js/foms/tablet-measure-form.js:applyRegionalToggle",
+    "static/js/foms/tablet-measure-form.js:applyUrgentToggle"
+   ]
+  },
+  "frontend/measure_form/item-edits.ts": {
+   "about": "제품 · 규격 · 금액 칸을 고칠 때 문서에 넣는다.",
+   "from": [
+    "static/js/foms/tablet-measure-form.js:applyItemFieldEdit",
+    "static/js/foms/tablet-measure-form.js:applyAmountEdit",
+    "static/js/foms/tablet-measure-form.js:applySpecEdit"
+   ]
+  },
+  "frontend/measure_form/list.ts": {
+   "about": "왼쪽 손님 목록에서 고르고 맨 위 단추를 양식에 잇는다.",
+   "from": [
+    "static/js/foms/tablet-measurement.js:MQ",
+    "static/js/foms/tablet-measurement.js:_uiReady",
+    "static/js/foms/tablet-measurement.js:tabletUiReady",
+    "static/js/foms/tablet-measurement.js:cohortActive",
+    "static/js/foms/tablet-measurement.js:CARD_SELECTOR",
+    "static/js/foms/tablet-measurement.js:LIST_SELECTOR",
+    "static/js/foms/tablet-measurement.js:DETAIL_SELECTOR",
+    "static/js/foms/tablet-measurement.js:CHIP_SELECTOR",
+    "static/js/foms/tablet-measurement.js:SEARCH_SELECTOR",
+    "static/js/foms/tablet-measurement.js:FILTER_EMPTY_SELECTOR",
+    "static/js/foms/tablet-measurement.js:CONTEXT_SELECTOR",
+    "static/js/foms/tablet-measurement.js:CONTEXT_NAME_SELECTOR",
+    "static/js/foms/tablet-measurement.js:CONTEXT_STAGE_SELECTOR",
+    "static/js/foms/tablet-measurement.js:CONTEXT_CALL_SELECTOR",
+    "static/js/foms/tablet-measurement.js:CONTEXT_NAV_SELECTOR",
+    "static/js/foms/tablet-measurement.js:ACTIONS_SELECTOR",
+    "static/js/foms/tablet-measurement.js:SAVE_BTN_SELECTOR",
+    "static/js/foms/tablet-measurement.js:COMPLETE_BTN_SELECTOR",
+    "static/js/foms/tablet-measurement.js:TABS_NAV_SELECTOR",
+    "static/js/foms/tablet-measurement.js:TAB_SELECTOR",
+    "static/js/foms/tablet-measurement.js:CHANNEL_SELECTOR",
+    "static/js/foms/tablet-measurement.js:DRAFT_SELECTOR",
+    "static/js/foms/tablet-measurement.js:populateContext",
+    "static/js/foms/tablet-measurement.js:triggerSave",
+    "static/js/foms/tablet-measurement.js:triggerComplete",
+    "static/js/foms/tablet-measurement.js:formApi",
+    "static/js/foms/tablet-measurement.js:triggerDraft",
+    "static/js/foms/tablet-measurement.js:triggerChannel",
+    "static/js/foms/tablet-measurement.js:triggerTab",
+    "static/js/foms/tablet-measurement.js:markActive",
+    "static/js/foms/tablet-measurement.js:selectCard",
+    "static/js/foms/tablet-measurement.js:autoSelect"
+   ]
+  },
+  "frontend/measure_form/list-search.ts": {
+   "about": "왼쪽 손님 목록을 검색과 묶음 단추로 거른다.",
+   "from": [
+    "static/js/foms/tablet-measurement.js:CHOSUNG",
+    "static/js/foms/tablet-measurement.js:chosungOf",
+    "static/js/foms/tablet-measurement.js:isChosungQuery",
+    "static/js/foms/tablet-measurement.js:cardMatchesSearch",
+    "static/js/foms/tablet-measurement.js:cardMatchesBucket",
+    "static/js/foms/tablet-measurement.js:setActiveChip",
+    "static/js/foms/tablet-measurement.js:applyFilters"
+   ]
   }
+ }
 }

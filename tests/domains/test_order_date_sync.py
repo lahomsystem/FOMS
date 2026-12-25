@@ -4,7 +4,7 @@ from models import Order
 
 import foms.services.order_date_sync as order_date_sync
 from foms.services.common.dashboard_cache import ALL_DASHBOARD_FAMILIES
-from foms.services.measurement_dates import extract_all_measurement_dates
+from tests.support.measure_paths import extract_all_measurement_dates
 
 
 class _FakeOrderScheduleDate:

@@ -1,0 +1,72 @@
+{
+  "moves": {
+    "frontend/measure/css/route.css": {
+      "about": "지도로 가는 띠.",
+      "from": [
+        "static/css/measurement/foms-route-strip.css"
+      ]
+    },
+    "frontend/measure/css/delivery.css": {
+      "about": "실측 가는 길에 함께 전하는 물건 표시.",
+      "from": [
+        "static/css/contexts/measurement/measurement-sales-delivery.css"
+      ]
+    },
+    "frontend/measure/css/glance-rows.css": {
+      "about": "휴대폰 한눈 목록의 담당자 묶음과 줄.",
+      "from": [
+        "static/css/contexts/measurement/measurement-mobile-glance.css:1-291"
+      ]
+    },
+    "frontend/measure/css/glance-save.css": {
+      "about": "이미지로 저장할 때 쓰는 표와 저장 창.",
+      "from": [
+        "static/css/contexts/measurement/measurement-mobile-glance.css:293-417"
+      ]
+    },
+    "frontend/measure/css/glance-tabs.css": {
+      "about": "한눈 목록의 담당자 탭과 접는 묶음.",
+      "from": [
+        "static/css/contexts/measurement/measurement-mobile-glance.css:419-748"
+      ]
+    },
+    "frontend/measure/css/glance-sheet.css": {
+      "about": "줄을 누르면 올라오는 주문 창.",
+      "from": [
+        "static/css/contexts/measurement/measurement-mobile-glance.css:750-1010"
+      ]
+    },
+    "frontend/measure/css/glance-card.css": {
+      "about": "주문 창 안의 카드와 그날 급히 넣은 주문 표시.",
+      "from": [
+        "static/css/contexts/measurement/measurement-mobile-glance.css:1012-1212"
+      ]
+    },
+    "frontend/measure/css/glance-colors.css": {
+      "about": "담당자마다 다른 색 띠와 번호.",
+      "from": [
+        "static/css/contexts/measurement/measurement-mobile-glance.css:1214-1318"
+      ]
+    },
+    "frontend/measure/css/glance-notes.css": {
+      "about": "현장 메모 알약.",
+      "from": [
+        "static/css/contexts/measurement/measurement-mobile-glance.css:1320-1475"
+      ]
+    }
+  },
+  "loads": {
+    "old": [
+      "static/css/measurement/foms-route-strip.css",
+      "static/css/contexts/measurement/measurement-sales-delivery.css",
+      "static/css/contexts/measurement/measurement-mobile-glance.css"
+    ],
+    "new": [
+      "frontend/measure/main.css"
+    ]
+  },
+  "screens": [
+    "templates/measure/**/*.html",
+    "frontend/measure/**/*.ts"
+  ]
+}

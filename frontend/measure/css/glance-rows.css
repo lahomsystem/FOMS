@@ -1,0 +1,283 @@
+/* 휴대폰 한눈 목록의 담당자 묶음과 줄. */
+
+/* 패널 */
+.foms-meas-glance {
+  margin: 0 0 12px;
+  background: var(--foms-surface-base, #fff);
+  border: 1px solid var(--foms-color-neutral-200);
+  border-radius: var(--foms-radius-lg, 12px);
+  overflow: hidden;
+}
+.foms-meas-glance__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 12px 14px;
+}
+.foms-meas-glance__title {
+  margin: 0;
+  font-size: calc(15.5px * var(--foms-fs, 1));
+  font-weight: 800;
+  line-height: 1.3;
+  color: var(--foms-color-neutral-700);
+}
+.foms-meas-glance__count {
+  font-size: calc(12px * var(--foms-fs, 1));
+  color: var(--foms-color-neutral-500);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.foms-meas-glance__save {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  margin-left: auto;
+  padding: 0 12px;
+  font-size: calc(13px * var(--foms-fs, 1));
+  font-weight: 700;
+  color: #fff;
+  background: var(--foms-color-brand-500);
+  border: 0;
+  border-radius: var(--foms-radius-md, 8px);
+  cursor: pointer;
+}
+.foms-meas-glance__save:active {
+  background: var(--foms-color-brand-600);
+}
+.foms-meas-glance__save[disabled] {
+  color: var(--foms-color-neutral-500);
+  background: var(--foms-color-neutral-100);
+  cursor: default;
+}
+.foms-meas-glance__msg {
+  display: none;
+  margin: 0;
+  padding: 0 14px 10px;
+  font-size: calc(12.5px * var(--foms-fs, 1));
+  font-weight: 700;
+  color: var(--foms-color-danger-600);
+}
+.foms-meas-glance__msg:not([hidden]) {
+  display: block;
+}
+
+/* 담당자 묶음의 머리 */
+.foms-meas-glance__grp {
+  border-top: 1px solid var(--foms-color-brand-200);
+}
+.foms-meas-glance__gname {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  font-size: calc(13.5px * var(--foms-fs, 1));
+  font-weight: 800;
+  color: var(--foms-color-brand-700);
+  background: var(--foms-color-brand-50);
+  /* 연한 띠와 왼쪽 표시로 고객 줄과 구분한다. */
+  box-shadow: inset 4px 0 0 var(--foms-color-brand-500);
+}
+.foms-meas-glance__mgr-text {
+  flex: none;
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.foms-meas-glance__call {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  font-size: calc(15px * var(--foms-fs, 1));
+  color: var(--foms-color-success-600);
+  background: var(--foms-surface-base, #fff);
+  border: 1px solid var(--foms-color-brand-200);
+  border-radius: 50%;
+  text-decoration: none;
+}
+.foms-meas-glance__gcount {
+  flex: none;
+  font-weight: 700;
+  color: var(--foms-color-brand-700);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* 진행 막대 */
+.foms-meas-glance__prog {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: 1;
+  min-width: 40px;
+  height: 6px;
+  border: 0;
+  border-radius: 99px;
+  overflow: hidden;
+  background: var(--foms-color-brand-100);
+  color: var(--foms-color-brand-500);
+}
+.foms-meas-glance__prog::-webkit-progress-bar {
+  background: var(--foms-color-brand-100);
+  border-radius: 99px;
+}
+.foms-meas-glance__prog::-webkit-progress-value {
+  background: var(--foms-color-brand-500);
+  border-radius: 99px;
+}
+.foms-meas-glance__prog::-moz-progress-bar {
+  background: var(--foms-color-brand-500);
+  border-radius: 99px;
+}
+
+/* 줄 */
+.foms-meas-glance__row {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  align-items: center;
+  min-height: 52px;
+  padding: 4px 12px 4px 4px;
+  border-top: 1px solid var(--foms-color-neutral-100);
+}
+.foms-meas-glance__check {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+.foms-meas-glance__check i {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  font-size: calc(12px * var(--foms-fs, 1));
+  color: transparent;
+  /* 더 연한 색은 밝은 곳에서 빈 상자가 보이지 않는다. */
+  border: 2px solid var(--foms-color-brand-400);
+  border-radius: 7px;
+  box-sizing: border-box;
+}
+.foms-meas-glance__check[aria-pressed="true"] i {
+  color: #fff;
+  background: var(--foms-color-success-600);
+  border-color: var(--foms-color-success-600);
+}
+.foms-meas-glance__check:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.foms-meas-glance__go {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 10px;
+  row-gap: 0;
+  align-items: center;
+  min-width: 0;
+  padding: 4px 0;
+  color: inherit;
+  text-decoration: none;
+}
+.foms-meas-glance__go > * {
+  grid-column: 1;
+  min-width: 0;
+}
+.foms-meas-glance__name {
+  font-size: calc(15px * var(--foms-fs, 1));
+  font-weight: 800;
+  line-height: 1.35;
+  color: var(--foms-color-neutral-900);
+}
+.foms-meas-glance__addr {
+  font-size: calc(12.5px * var(--foms-fs, 1));
+  line-height: 1.35;
+  color: var(--foms-color-neutral-600);
+}
+.foms-meas-glance__prod {
+  overflow: hidden;
+  font-size: calc(12px * var(--foms-fs, 1));
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--foms-color-brand-700);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.foms-meas-glance__go > .foms-meas-glance__time {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+  align-self: center;
+  min-width: 52px;
+  padding: 4px 8px;
+  font-size: calc(12px * var(--foms-fs, 1));
+  font-weight: 800;
+  text-align: center;
+  color: var(--foms-color-neutral-600);
+  background: var(--foms-color-neutral-50);
+  border: 1px solid var(--foms-color-neutral-200);
+  border-radius: 99px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* 시간 칩. 오전은 파랑, 오후는 주황, 종일은 남색이다. 글자도 함께 적어 색을 못 가려도 알 수 있다. */
+.foms-meas-glance__time[data-daypart="am"] {
+  color: var(--foms-color-info-600);
+  background: var(--foms-color-info-50);
+  border-color: var(--foms-color-info-500);
+}
+.foms-meas-glance__time[data-daypart="pm"] {
+  color: var(--foms-color-warning-700);
+  background: var(--foms-color-warning-50);
+  border-color: var(--foms-color-warning-500);
+}
+.foms-meas-glance__time[data-daypart="allday"] {
+  color: var(--foms-color-brand-700);
+  background: var(--foms-color-brand-50);
+  border-color: var(--foms-color-brand-400);
+}
+.foms-meas-glance__row.is-done .foms-meas-glance__name,
+.foms-meas-glance__row.is-done .foms-meas-glance__addr,
+.foms-meas-glance__row.is-done .foms-meas-glance__prod {
+  color: var(--foms-color-neutral-400);
+}
+.foms-meas-glance__row.is-done .foms-meas-glance__time {
+  color: var(--foms-color-neutral-400);
+  background: var(--foms-color-neutral-50);
+  border-color: var(--foms-color-neutral-200);
+}
+.foms-meas-glance__row.is-done .foms-meas-glance__name {
+  text-decoration: line-through;
+  text-decoration-color: var(--foms-color-neutral-300);
+}
+
+/* 줄에서 카드로 옮겨 갈 때 */
+.erp-measurement-mobile-card {
+  scroll-margin-top: calc(var(--foms-shell-header-h, 56px) + 8px);
+}
+.erp-measurement-mobile-card.is-glance-flash {
+  border-radius: var(--foms-radius-lg, 12px);
+  animation: foms-meas-glance-flash 1.8s ease-out;
+}
+@keyframes foms-meas-glance-flash {
+  0%,
+  35% {
+    outline: 2px solid var(--foms-color-brand-400);
+    box-shadow: 0 0 0 4px var(--foms-color-brand-100);
+  }
+  100% {
+    outline: 2px solid transparent;
+    box-shadow: 0 0 0 4px transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .erp-measurement-mobile-card.is-glance-flash {
+    animation: none;
+    outline: 2px solid var(--foms-color-brand-400);
+  }
+}

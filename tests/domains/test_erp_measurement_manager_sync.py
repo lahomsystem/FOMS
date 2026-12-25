@@ -115,9 +115,9 @@ def test_measurement_summary_returns_panel_dates(client):
 
 def test_measurement_summary_segmented_counts(client, monkeypatch):
     """summary API는 날짜별 count_regional/count_metro를 반환한다."""
-    import foms.api.measurement.routes as measurement_routes
+    from tests.support.measure_paths import patch_target
 
-    monkeypatch.setattr(measurement_routes.measurement_api, "get_today_kst", lambda: datetime.date(2026, 7, 2))
+    monkeypatch.setattr(*patch_target("summary_today"), lambda: datetime.date(2026, 7, 2))
     _login_erp_editor(client)
     target = "2026-07-06"
     regional = Order(
@@ -219,12 +219,12 @@ def test_summary_panel_includes_old_order_ids_inside_the_window(client, monkeypa
     날짜를 판정해서, 최신 1,500건 밖의 주문에 다가오는 실측일이 있으면 패널에서 조용히
     빠졌다(프로젝트가 아는 '캡 뒤 분류' 함정). 이 테스트가 그 회귀를 막는다.
     """
-    import foms.api.measurement.routes as measurement_routes
+    from tests.support.measure_paths import patch_target
 
     monkeypatch.setattr(
-        measurement_routes.measurement_api, "get_today_kst", lambda: datetime.date(2026, 7, 2)
+        *patch_target("summary_today"), lambda: datetime.date(2026, 7, 2)
     )
-    monkeypatch.setattr(measurement_routes, "MEASUREMENT_PANEL_SAFETY_CAP", 3)
+    monkeypatch.setattr(*patch_target("MEASUREMENT_PANEL_SAFETY_CAP"), 3)
     _login_erp_editor(client)
 
     target = "2026-07-05"
@@ -240,10 +240,10 @@ def test_summary_panel_includes_old_order_ids_inside_the_window(client, monkeypa
 
 def test_summary_panel_excludes_orders_outside_the_window(client, monkeypatch):
     """창(오늘~+14) 밖 실측일은 패널 모집단에 들어오지 않는다 — 음성 대조군."""
-    import foms.api.measurement.routes as measurement_routes
+    from tests.support.measure_paths import patch_target
 
     monkeypatch.setattr(
-        measurement_routes.measurement_api, "get_today_kst", lambda: datetime.date(2026, 7, 2)
+        *patch_target("summary_today"), lambda: datetime.date(2026, 7, 2)
     )
     _login_erp_editor(client)
     _seed_measurement_order("2026-07-05", "창 안")
@@ -262,10 +262,10 @@ def test_summary_panel_excludes_orders_outside_the_window(client, monkeypatch):
 
 def test_summary_panel_keeps_multi_date_orders_on_every_date(client, monkeypatch):
     """콤마 복수 실측일은 **모든 날짜**에 걸린다(싱크 컬럼은 첫 날짜만 담는다)."""
-    import foms.api.measurement.routes as measurement_routes
+    from tests.support.measure_paths import patch_target
 
     monkeypatch.setattr(
-        measurement_routes.measurement_api, "get_today_kst", lambda: datetime.date(2026, 7, 2)
+        *patch_target("summary_today"), lambda: datetime.date(2026, 7, 2)
     )
     _login_erp_editor(client)
     _seed_measurement_order("2026-07-04, 2026-07-09", "복수 일정")
@@ -276,12 +276,12 @@ def test_summary_panel_keeps_multi_date_orders_on_every_date(client, monkeypatch
 
 def test_summary_panel_safety_cap_warns_when_it_fires(client, monkeypatch, caplog):
     """폭주 가드가 발동하면 **경고 로그**를 남긴다 — 무음 절단 금지."""
-    import foms.api.measurement.routes as measurement_routes
+    from tests.support.measure_paths import patch_target
 
     monkeypatch.setattr(
-        measurement_routes.measurement_api, "get_today_kst", lambda: datetime.date(2026, 7, 2)
+        *patch_target("summary_today"), lambda: datetime.date(2026, 7, 2)
     )
-    monkeypatch.setattr(measurement_routes, "MEASUREMENT_PANEL_SAFETY_CAP", 2)
+    monkeypatch.setattr(*patch_target("MEASUREMENT_PANEL_SAFETY_CAP"), 2)
     _login_erp_editor(client)
     for index in range(3):
         _seed_measurement_order("2026-07-05", f"창 안 {index}")

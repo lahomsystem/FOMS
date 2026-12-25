@@ -25,7 +25,7 @@ def _history(*actions: str) -> dict:
 
 def _mk_order(history=("TRANSFER",), **kwargs) -> Order:
     fields = dict(
-        received_date=datetime.date(2026, 12, 6), customer_name="이서연", phone="010-1234-6789",
+        received_date=datetime.date(2026, 12, 6), customer_name="홍길동", phone="010-1234-6789",
         address="청주", product="가구", status="ERPORDER", is_erp_order=True, is_regional=True,
         structured_data=_history(*history) if history else {},
     )
@@ -99,7 +99,7 @@ def test_not_first_asks_admin(enqueued, pushed, history, reason):
     assert len(asks) == 1 and asks[0].payload["reason"] == reason
     note = db_session.query(Notification).filter_by(notification_type="REGIONAL_SHARE_ASK").one()
     assert note.target_type == "ROLE" and note.target_role == "ADMIN"
-    assert note.title == "지방 도면 확인 — 이서연"
+    assert note.title == "지방 도면 확인 — 홍길동"
     assert note.facts == {"kind": "regional_share_ask"}
     assert pushed == [note.id]
 
@@ -174,7 +174,7 @@ def test_send_failed_notice_text(pushed):
     ras.notify_admin_send_failed(db_session, order, "INVALID_PHONE")
     ras.notify_admin_send_failed(db_session, order, "weird")
     titles = [n.title for n in db_session.query(Notification).order_by(Notification.id)]
-    assert titles == ["도면 못 보냄 — 이서연 · 휴대폰 번호 없음", "도면 못 보냄 — 이서연 · 보내기 실패"]
+    assert titles == ["도면 못 보냄 — 홍길동 · 휴대폰 번호 없음", "도면 못 보냄 — 홍길동 · 보내기 실패"]
     assert all(n.facts == {"kind": "regional_share_failed"} for n in db_session.query(Notification))
 
 
@@ -345,12 +345,17 @@ def test_retransfer_after_sent_asks_instead_of_auto_send(enqueued, pushed):
 
 
 # ── 결함 (8) · 가벼운 것 ────────────────────────────────────────────────────
-def test_dashboard_passes_only_rendered_sections():
-    import pathlib
-    src = (pathlib.Path(__file__).resolve().parents[2] / "foms/web/measurement/dashboard.py").read_text(encoding="utf-8")
-    assert "build_share_status(db, share_orders, current_user)" in src
-    assert "build_share_status(db, all_regional_orders" not in src
-    assert "(*pending_orders, *shipping_alerts, *scheduled_orders)" in src
+def test_dashboard_passes_only_rendered_sections(client, monkeypatch):
+    """보냄 표시를 그리는 진행 중 · 상차 예정 · 설치 예정 주문만 그 차례로 넘긴다. 완료 · AS 주문은 빠진다."""
+    made = {status: _mk_order(status=status, **more).id for status, more in (
+        ("SCHEDULED", {}), ("COMPLETED", {}), ("AS_RECEIVED", {}), ("AS_COMPLETED", {}), ("MEASURED", {}),
+        ("SHIPPED_PENDING", {"measurement_completed": True, "shipping_scheduled_date": "2099-01-02"}))}
+    uid = _login(client, "ADMIN")
+    seen: list[tuple] = []
+    monkeypatch.setattr(ras, "build_share_status",
+                        lambda db, orders, user: seen.append(([o.id for o in orders], user.id)) or {})
+    assert client.get("/regional_dashboard").status_code == 200
+    assert seen == [([made["MEASURED"], made["SHIPPED_PENDING"], made["SCHEDULED"]], uid)]
 
 
 def test_phone_tail_prefers_event_payload(app):

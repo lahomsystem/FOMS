@@ -1,0 +1,134 @@
+/* 주문 칸의 틀: 손님 이름 띠 · 가운데 · 아래 단추 줄. */
+@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
+
+  /* 오른쪽 주문 칸은 위 이름 띠와 아래 단추 줄을 고정하고 가운데만 움직인다. 다른 손님을 골라도 띠와 단추 줄은 그대로다. */
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tablet-measure-detail {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--foms-surface-base, #fff);
+    border: 1px solid var(--foms-border-subtle, #dde1e6);
+    border-radius: var(--foms-radius-md, 8px);
+  }
+
+  /* 위 띠: 손님 이름 · 단계 · 큰 [전화] [내비] 단추(52px). */
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tablet-measure-context {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--foms-space-3, 0.75rem);
+    min-height: 64px;
+    padding: var(--foms-space-2, 0.5rem) var(--foms-space-4, 1rem);
+    border-bottom: 1px solid var(--foms-border-subtle, #dde1e6);
+    background: var(--foms-surface-base, #fff);
+  }
+
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tablet-measure-context[hidden] {
+    display: none;
+  }
+
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tablet-measure-context__head {
+    display: flex;
+    align-items: center;
+    gap: var(--foms-space-2, 0.5rem);
+    min-width: 0;
+  }
+
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tablet-measure-context__name {
+    font-size: var(--foms-font-size-lg, 1.125rem);
+    font-weight: var(--foms-font-weight-bold, 700);
+    color: var(--foms-text-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tablet-measure-context__stage[hidden] {
+    display: none;
+  }
+
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tablet-measure-context__actions {
+    display: flex;
+    align-items: center;
+    gap: var(--foms-space-2, 0.5rem);
+    flex-shrink: 0;
+  }
+
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tablet-measure-context__btn {
+    min-height: 52px;
+    padding: 0 var(--foms-space-4, 1rem);
+    gap: var(--foms-space-2, 0.5rem);
+    white-space: nowrap;
+  }
+
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tablet-measure-context__btn[hidden] {
+    display: none;
+  }
+
+  /* 가운데: 양식이 들어오는 자리. 남은 높이를 다 쓰고 이 안에서만 움직인다. */
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tablet-measure-detail__scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: var(--foms-space-4, 1rem);
+  }
+
+  /* 계산기/견적 iframe 전면: 스크롤은 iframe 내부 — 호스트 패딩·이중 스크롤 제거. */
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tablet-measure-detail__scroll:has(.foms-tmf--fullpane) {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding: 0;
+  }
+
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tablet-measure-detail__empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 12rem;
+    height: 100%;
+    color: var(--foms-text-tertiary);
+    font-size: var(--foms-font-size-base, 1rem);
+    text-align: center;
+  }
+
+  /* 아래에 고정한 [저장] [실측 완료] 단추 줄(52px). */
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tablet-measure-actions {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--foms-space-3, 0.75rem);
+    padding: var(--foms-space-3, 0.75rem) var(--foms-space-4, 1rem);
+    border-top: 1px solid var(--foms-border-subtle, #dde1e6);
+    background: var(--foms-surface-base, #fff);
+  }
+
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tablet-measure-actions[hidden] {
+    display: none;
+  }
+
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tablet-measure-actions__btn {
+    min-height: 52px;
+    padding: 0 var(--foms-space-6, 1.5rem);
+    gap: var(--foms-space-2, 0.5rem);
+    font-size: var(--foms-font-size-base, 1rem);
+    font-weight: var(--foms-font-weight-semibold, 600);
+  }
+
+  /* .foms-btn 이 display:inline-flex 라 [hidden] 이 무력화된다 — 명시 숨김(완료 버튼 단계 게이트). */
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tablet-measure-actions__btn[hidden] {
+    display: none;
+  }
+
+  body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tablet-measure-actions__btn.is-saved {
+    background: var(--foms-color-brand-50, #f3f4ff);
+    border-color: var(--foms-interactive-primary, #5a67d8);
+    color: var(--foms-interactive-primary, #5a67d8);
+  }
+}

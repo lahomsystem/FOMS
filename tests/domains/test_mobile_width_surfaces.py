@@ -29,6 +29,7 @@ from pathlib import Path
 import pytest
 
 from foms.services import feature_flags
+from tests.support.measure_paths import patch_target
 from tests.support.v3_shell_cohort import login_cohort_admin as _login_v2_cohort
 from tests.support import board_paths
 
@@ -331,7 +332,7 @@ def test_erp_shell_drops_warm_cache_when_surface_becomes_visible() -> None:
 #: (경로, 스파이를 심을 모듈, 속성) — 소비처가 생략되는 모바일 표면뿐인 데이터 조립.
 MOBILE_ONLY_BUILDERS = [
     ("/erp/dashboard", board_paths.patch_target("build_mobile_control_tower")[0].__name__, "build_mobile_control_tower"),
-    ("/erp/measurement", "foms.services.erp_mobile_order_display", "build_mobile_queue_batch_context"),
+    ("/erp/measurement", patch_target("build_mobile_queue_batch_context")[0].__name__, "build_mobile_queue_batch_context"),
     ("/erp/shipment", "foms.web.shipment.dashboard", "build_ship_phone"),
     # 생산 탭(옛 보드 칸반)은 2026-11-27 지웠다.
 ]

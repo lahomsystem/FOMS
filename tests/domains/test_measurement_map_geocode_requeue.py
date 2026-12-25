@@ -20,13 +20,13 @@ from types import SimpleNamespace
 
 import pytest
 
-import foms.api.measurement.map as measurement_map
-from foms.api.measurement.map import (
+from foms.services.geocode_retry import PENDING_RETRY_INTERVAL
+from tests.support.site_map_paths import (
     FAILED_GEOCODE_REQUEUE_INTERVAL,
     _enqueue_missing_measurement_geocodes,
     _should_requeue_geocode,
+    patch_target,
 )
-from foms.services.geocode_retry import PENDING_RETRY_INTERVAL
 
 _NOW = datetime.datetime(2026, 8, 31, 12, 0, 0)
 
@@ -61,7 +61,7 @@ def enqueued(monkeypatch):
     """RQ enqueue 를 가로채 order_id 리스트로 기록한다(외부 큐/카카오 호출 금지)."""
     calls: list[int] = []
     monkeypatch.setattr(
-        measurement_map, "enqueue_geocode_order_address", lambda oid: calls.append(oid)
+        *patch_target("enqueue_geocode_order_address"), lambda oid: calls.append(oid)
     )
     return calls
 
@@ -128,7 +128,7 @@ def test_failure_without_timestamp_is_requeued_once():
 # --------------------------------------------------------------------------- #
 def test_enqueue_skips_recent_failures_but_keeps_untried(enqueued, monkeypatch):
     """지도 조회 1회: 미시도는 큐에 들어가고, 최근 실패 건은 상태도 pending 으로 바뀌지 않는다."""
-    monkeypatch.setattr(measurement_map, "now_utc_naive", lambda: _NOW)
+    monkeypatch.setattr(*patch_target("now_utc_naive"), lambda: _NOW)
     untried = _order(11, geocode_status=None)
     fresh_failure = _order(12, geocode_status="failed",
                            geocoded_at=_NOW - datetime.timedelta(hours=1))
@@ -150,7 +150,7 @@ def test_enqueue_skips_recent_failures_but_keeps_untried(enqueued, monkeypatch):
 
 def test_enqueue_does_not_commit_when_everything_backed_off(enqueued, monkeypatch):
     """전부 백오프면 큐도 commit 도 없다(반복 조회가 write 를 만들지 않는다)."""
-    monkeypatch.setattr(measurement_map, "now_utc_naive", lambda: _NOW)
+    monkeypatch.setattr(*patch_target("now_utc_naive"), lambda: _NOW)
     orders = [
         _order(21, geocode_status="failed", geocoded_at=_NOW - datetime.timedelta(minutes=5)),
         _order(22, geocode_status="pending", geocoded_at=_NOW - datetime.timedelta(minutes=1)),
@@ -166,7 +166,7 @@ def test_enqueue_does_not_commit_when_everything_backed_off(enqueued, monkeypatc
 
 def test_orders_with_coordinates_are_never_enqueued(enqueued, monkeypatch):
     """좌표가 이미 있으면 상태와 무관하게 큐에 넣지 않는다."""
-    monkeypatch.setattr(measurement_map, "now_utc_naive", lambda: _NOW)
+    monkeypatch.setattr(*patch_target("now_utc_naive"), lambda: _NOW)
     order = _order(31, geocode_status="failed", geocoded_at=None, lat=37.5, lng=127.0)
     db = _FakeDb()
 

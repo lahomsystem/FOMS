@@ -1,0 +1,110 @@
+{
+  "static/js/measurement/dashboard-columns.js:getColumnWidth": {
+    "why": "열과 제목 칸을 찾는 일을 부르는 쪽에서 한 번만 한다.",
+    "test": "tests/frontend/measure/columns.test.ts::%s / 기록 %s / 창 %i"
+  },
+  "static/js/measurement/dashboard-columns.js:setColumnWidth": {
+    "why": "열과 제목 칸 · 열 규칙을 받아서 쓴다. 모르는 열은 부르는 쪽이 넘기지 않는다.",
+    "test": "tests/frontend/measure/columns.test.ts::%s / 기록 %s / 창 %i"
+  },
+  "static/js/measurement/dashboard-columns.js:applyWidthsToCols": {
+    "why": "열 규칙을 이름과 함께 돈다. 너비가 null 로 남은 기록은 처음 너비로 본다. 옛 코드도 null 을 남기지 않는다.",
+    "test": "tests/frontend/measure/columns.test.ts::%s / 기록 %s / 창 %i"
+  },
+  "static/js/measurement/dashboard-columns.js:collectCurrentWidths": {
+    "why": "열과 제목 칸을 먼저 찾아 넘긴다.",
+    "test": "tests/frontend/measure/columns.test.ts::%s / 기록 %s / 창 %i"
+  },
+  "static/js/measurement/dashboard-columns.js:applySchemaMinimums": {
+    "why": "열 규칙을 이름과 함께 돈다.",
+    "test": "tests/frontend/measure/columns.test.ts::%s / 기록 %s / 창 %i"
+  },
+  "static/js/measurement/dashboard-columns.js:loadDesktopWidths": {
+    "why": "빈 글자는 읽다가 오류가 나서 빈 기록이 된다. 결과는 옛것과 같다.",
+    "test": "tests/frontend/measure/columns.test.ts::%s / 기록 %s / 창 %i"
+  },
+  "static/js/measurement/dashboard-columns.js:saveDesktopWidths": {
+    "why": "너비를 재는 일까지 맡고, 막힌 까닭을 콘솔에 남긴다.",
+    "test": "tests/frontend/measure/columns.test.ts::브라우저가 저장을 막아도 너비를 맞추고 손잡이를 붙인다"
+  },
+  "static/js/measurement/dashboard-columns.js:clearDesktopWidths": {
+    "why": "막힌 까닭을 콘솔에 남긴다.",
+    "test": "tests/frontend/measure/columns.test.ts::브라우저가 저장을 막아도 너비를 맞추고 손잡이를 붙인다"
+  },
+  "static/js/measurement/dashboard-columns.js:clearLibrarySessionStore": {
+    "why": "막힌 까닭을 콘솔에 남긴다.",
+    "test": "tests/frontend/measure/columns.test.ts::브라우저가 저장을 막아도 너비를 맞추고 손잡이를 붙인다"
+  },
+  "static/js/measurement/dashboard-columns.js:getResizerConstructor": {
+    "why": "바깥 도구를 한 번만 읽는다.",
+    "test": "tests/frontend/measure/columns.test.ts::손잡이 도구가 없으면 너비만 맞춘다"
+  },
+  "static/js/measurement/dashboard-columns.js:syncDesktopGripPositions": {
+    "why": "손잡이가 없을 때를 ?. 로 적었다.",
+    "test": "tests/frontend/measure/columns.test.ts::창 크기를 바꾸면 잠시 뒤 손잡이를 붙이거나 뗀다"
+  },
+  "static/js/measurement/dashboard-columns.js:destroyDesktopResizer": {
+    "why": "도구가 창에 건 이벤트를 따로 들고 있지 않고 도구의 onResize 로 거둔다.",
+    "test": "tests/frontend/measure/columns.test.ts::화면을 떠나면 창 이벤트와 손잡이를 거둔다"
+  },
+  "static/js/measurement/dashboard-columns.js:initDesktopResizer": {
+    "why": "표가 바뀌는 때가 없어 표 견주기를 뺐다. 화면을 떠날 때 손잡이를 뗀다.",
+    "test": "tests/frontend/measure/columns.test.ts::창 크기를 바꾸면 잠시 뒤 손잡이를 붙이거나 뗀다"
+  },
+  "static/js/measurement/dashboard-columns.js:getTable": {
+    "why": "시작할 때 한 번 찾는다.",
+    "test": "tests/frontend/measure/columns.test.ts::%s / 기록 %s / 창 %i"
+  },
+  "static/js/measurement/dashboard-columns.js:bindResetButton": {
+    "why": "두 번 걸리지 않게 하던 표시를 뺐다. 화면마다 한 번만 시작한다.",
+    "test": "tests/frontend/measure/columns.test.ts::%s / 기록 %s / 창 %i"
+  },
+  "static/js/measurement/dashboard-columns.js:syncViewportState": {
+    "why": "넓은 화면인지는 시작 함수가 들고 있다.",
+    "test": "tests/frontend/measure/columns.test.ts::창 크기를 바꾸면 잠시 뒤 손잡이를 붙이거나 뗀다"
+  },
+  "static/js/measurement/dashboard-columns.js:onViewportResize": {
+    "why": "시작 함수 안으로 옮겼다. 화면을 떠나면 거둔다.",
+    "test": "tests/frontend/measure/columns.test.ts::창 크기를 바꾸면 잠시 뒤 손잡이를 붙이거나 뗀다"
+  },
+  "static/js/measurement/dashboard-columns.js:init": {
+    "why": "startColumns 가 됐다. 화면이 다시 들어오는 것은 화면 틀이 알려 준다.",
+    "test": "tests/frontend/measure/columns.test.ts::화면을 떠나면 창 이벤트와 손잡이를 거둔다"
+  },
+  "static/js/measurement/dashboard-columns.js:attachDesktopResizeListener": {
+    "why": "도구가 만들 때 이미 건 이벤트라 다시 걸지 않는다.",
+    "test": "tests/frontend/measure/columns.test.ts::화면을 떠나면 창 이벤트와 손잡이를 거둔다"
+  },
+  "static/js/measurement/dashboard-columns.js:detachDesktopResizeListener": {
+    "why": "destroyDesktopResizer 안으로 옮겼다.",
+    "test": "tests/frontend/measure/columns.test.ts::화면을 떠나면 창 이벤트와 손잡이를 거둔다"
+  },
+  "static/js/measurement/dashboard-columns.js:applyDesktopState": {
+    "why": "남긴 너비가 없는 갈래를 뺐다. 읽는 함수가 늘 기록을 준다.",
+    "test": "tests/frontend/measure/columns.test.ts::%s / 기록 %s / 창 %i"
+  },
+  "static/js/measurement/dashboard-columns.js:RESIZER_SESSION_KEY": {
+    "why": "TABLE_ID 와 값이 같아 하나로 썼다.",
+    "test": "tests/frontend/measure/columns.test.ts::%s / 기록 %s / 창 %i"
+  },
+  "static/js/measurement/dashboard-columns.js:viewportTimer": {
+    "why": "시작 함수 안의 값이 됐다.",
+    "test": "tests/frontend/measure/columns.test.ts::창 크기를 바꾸면 잠시 뒤 손잡이를 붙이거나 뗀다"
+  },
+  "static/js/measurement/dashboard-columns.js:lastViewportMode": {
+    "why": "시작 함수의 isDesktop 이 됐다.",
+    "test": "tests/frontend/measure/columns.test.ts::창 크기를 바꾸면 잠시 뒤 손잡이를 붙이거나 뗀다"
+  },
+  "static/js/measurement/dashboard-columns.js:desktopResizeListener": {
+    "why": "도구의 onResize 를 바로 쓴다.",
+    "test": "tests/frontend/measure/columns.test.ts::화면을 떠나면 창 이벤트와 손잡이를 거둔다"
+  },
+  "static/js/measurement/dashboard-columns.js:isDesktopResizeListenerAttached": {
+    "why": "도구가 건 이벤트 하나만 있어 표시가 필요 없다.",
+    "test": "tests/frontend/measure/columns.test.ts::화면을 떠나면 창 이벤트와 손잡이를 거둔다"
+  },
+  "static/js/measurement/dashboard-columns.js:resizerTable": {
+    "why": "표가 바뀌는 때가 없다. 화면을 떠날 때 손잡이를 뗀다.",
+    "test": "tests/frontend/measure/columns.test.ts::화면을 떠나면 창 이벤트와 손잡이를 거둔다"
+  }
+}

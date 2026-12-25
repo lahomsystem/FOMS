@@ -1,0 +1,59 @@
+{# 주소를 찾아 고치는 창. #}
+<div class="modal fade" id="mapAddressSearchModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-map-marker-alt"></i> 주소 검색 및 수정</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="map-address-edit-order-id">
+
+                <!-- 현재 잘못된 주소 표시 (지도 좌표 변환 실패 시에만) -->
+                <div class="alert alert-danger d-flex align-items-start mb-3 map-hidden" id="map-address-error-alert" data-foms-no-autodismiss>
+                    <i class="fas fa-exclamation-triangle me-2 mt-1"></i>
+                    <div class="flex-grow-1">
+                        <div class="fw-bold mb-1">지도 좌표 변환에 실패한 주소:</div>
+                        <div id="map-address-current" class="font-monospace"></div>
+                    </div>
+                </div>
+
+                <!-- 현재 주소 표시 (정상 주소) -->
+                <div class="alert alert-secondary d-flex align-items-start mb-3 map-hidden" id="map-address-normal-alert" data-foms-no-autodismiss>
+                    <i class="fas fa-map-marker-alt me-2 mt-1"></i>
+                    <div class="flex-grow-1">
+                        <div class="fw-bold mb-1">현재 주소:</div>
+                        <div id="map-address-current-normal" class="font-monospace"></div>
+                    </div>
+                </div>
+
+                <div class="alert alert-info small mb-3">
+                    <i class="fas fa-info-circle"></i> 주소를 검색하여 선택하거나 직접 입력한 뒤 '주소 수정 적용' 버튼을 클릭하세요.
+                </div>
+
+                <div class="input-group mb-2">
+                    <input type="text" class="form-control" id="map-address-query" placeholder="예: 송파대로 345"
+                        autocomplete="off">
+                    <button class="btn btn-primary" type="button" id="map-address-search-btn">
+                        <i class="fas fa-search"></i> 검색
+                    </button>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small mb-1">상세주소 (선택사항)</label>
+                    <input type="text" class="form-control form-control-sm" id="map-address-detail"
+                        placeholder="동/호/현관/경비실 등" autocomplete="off">
+                </div>
+                <div id="map-address-status" class="small text-muted mb-2"></div>
+                <div class="list-group" id="map-address-results"></div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-primary" id="map-address-apply-btn">
+                    <i class="fas fa-check"></i> 주소 수정 적용
+                </button>
+                <button class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times"></i> 닫기
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
