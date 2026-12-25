@@ -27,15 +27,16 @@ index 09ebaf561..e58f1b37d 100644
  :where(.order-list-container) .order-list-table-container .th-actions {
    width: 72px;
 diff --git a/frontend/order_list/page/long-text.css b/frontend/order_list/page/long-text.css
-index 8fc28a52e..c3762ef69 100644
+index 8fc28a52e..30ad26e7f 100644
 --- a/frontend/order_list/page/long-text.css
 +++ b/frontend/order_list/page/long-text.css
-@@ -39,6 +39,12 @@
+@@ -39,6 +39,13 @@
    white-space: pre-line;
  }
  
 +/* 글로만 적힌 옵션을 펼쳤을 때 */
 +:where(.order-list-container) .options-plain-text {
++  margin-bottom: 0;
 +  white-space: pre-wrap;
 +  word-break: break-all;
 +}
@@ -43,7 +44,7 @@ index 8fc28a52e..c3762ef69 100644
  :where(.order-list-container) .options-summary {
    flex-grow: 1;
    overflow: hidden;
-@@ -149,7 +155,15 @@
+@@ -149,7 +156,15 @@
    min-height: 32px;
  }
  
@@ -749,18 +750,14 @@ index 29b014afd..a889fe3bc 100644
      return seen
  
 diff --git a/tools/qa/moves/order/R20-look-order_list.by_hand.json b/tools/qa/moves/order/R20-look-order_list.by_hand.json
-index 9c41cd1e1..a71c6b426 100644
+index 9c41cd1e1..8a3d09e5e 100644
 --- a/tools/qa/moves/order/R20-look-order_list.by_hand.json
 +++ b/tools/qa/moves/order/R20-look-order_list.by_hand.json
-@@ -1,6 +1,26 @@
+@@ -1,6 +1,22 @@
  {
    "templates/orders/index.html": {
 -    "why": "화면에 적혀 있던 <style> 을 frontend/order_list/page 의 CSS 네 개로 꺼내고 그 자리에 dist/order-list.css 를 싣는다. 나머지 태그와 글은 같다",
 +    "why": "화면에 적혀 있던 <style> 은 frontend/order_list/page 의 CSS 네 개로 꺼냈고, 도구바 · 표 머리 · 주문 줄 · 옵션 칸은 조각 파일로 나눠 부른다. 태그에 적힌 모양은 CSS 이름으로, 휴지통 단추가 묻는 말은 data-list-confirm 으로 옮겨 trash-confirm.ts 가 묻는다. 화면이 제 CSS 와 스크립트(dist/order-list)를 싣는다. 나머지 태그와 글은 같다",
-+    "test": "tests/areas/order_list/test_same_l1h_b.py"
-+  },
-+  "templates/orders/index.html:650-699": {
-+    "why": "설명글만 다시 적었다. 태그와 글은 같다",
 +    "test": "tests/areas/order_list/test_same_l1h_b.py"
 +  },
 +  "templates/orders/index.html:706-825": {
@@ -823,10 +820,10 @@ index c877e0c07..39ad56a1c 100644
        "from": [
 diff --git a/frontend/order_list/page/trash-confirm.ts b/frontend/order_list/page/trash-confirm.ts
 new file mode 100644
-index 000000000..0cbea4642
+index 000000000..555dda424
 --- /dev/null
 +++ b/frontend/order_list/page/trash-confirm.ts
-@@ -0,0 +1,16 @@
+@@ -0,0 +1,12 @@
 +/** 줄마다 있는 휴지통 단추를 누르면 정말 옮길지 먼저 묻는다. 아니오면 보내지 않는다. */
 +
 +function onClick(event: Event): void {
@@ -835,12 +832,8 @@ index 000000000..0cbea4642
 +  if (question && !window.confirm(question)) event.preventDefault();
 +}
 +
-+const started = new WeakSet<HTMLElement>();
-+
-+/** 주문 목록 화면의 뿌리에 한 번만 건다. 화면을 갈아 끼우면 새 뿌리로 다시 부른다. */
++/** 주문 목록 화면의 뿌리에 건다. 같은 뿌리에 두 번 불러도 한 번만 걸리고, 화면을 갈아 끼우면 새 뿌리로 다시 부른다. */
 +export function startTrashConfirm(root: HTMLElement): void {
-+  if (started.has(root)) return;
-+  started.add(root);
 +  root.addEventListener('click', onClick);
 +}
 diff --git a/templates/order_list/options_cell.html b/templates/order_list/options_cell.html
@@ -1290,10 +1283,10 @@ index 000000000..dd18e32eb
 +</div>
 diff --git a/tests/areas/order_list/test_same_l1h_b.py b/tests/areas/order_list/test_same_l1h_b.py
 new file mode 100644
-index 000000000..d1224afd2
+index 000000000..1fa57b585
 --- /dev/null
 +++ b/tests/areas/order_list/test_same_l1h_b.py
-@@ -0,0 +1,182 @@
+@@ -0,0 +1,183 @@
 +"""주문 목록의 몸을 조각으로 나눈 뒤에도, 주문이 어떤 꼴이든 옛것과 같은 줄을 그리고 똑같이 펼쳐지는지 본다."""
 +
 +from __future__ import annotations
@@ -1324,6 +1317,7 @@ index 000000000..d1224afd2
 +    "안쪽 규격": json.dumps({"details": {"standard": "2400", "internal": "서랍", "misc": "기타"}}),
 +    "채운 칸이 여럿": json.dumps({"product_name": "옷장", "color": "흰색", "handle": "손잡이", "quote": "견적"}),
 +    "온라인 한 줄": json.dumps({"online_options_summary": "색상: 흰색", "product_name": "옷장"}),
++    "온라인 두 줄": json.dumps({"online_options_summary": "색상: 흰색\n폭: 1200"}),
 +    "온라인 여러 줄": json.dumps({"online_options_summary": "색상: 흰색\n폭: 1200\n<b>높이</b>", "color": "흰색"}),
 +    "이름 없는 칸만": json.dumps({"memo": "메모"}),
 +    "목록": json.dumps(["하나", "둘", "셋", "넷", "다섯", "여섯", "일곱"]),
