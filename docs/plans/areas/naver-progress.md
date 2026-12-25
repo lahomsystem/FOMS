@@ -4,14 +4,14 @@
 
 ## 지금 하는 것 · 다음에 할 것
 
-- **지금 하는 것**: 덩이 넷(naver_act · naver_desk · naver_dock · naver) 모두 끝 확인을 마쳤다. `area_gate.py <스위치> --skip smoke` 가 저마다 '통과 12 · 실패 0 · 도구 없음 0 · 건너뜀 2'이고 종료 0 이다. 지금은 `tests/areas/naver` · 옛 목록 넷 · `smoke_select.py` 를 마지막 커밋으로 한 번 더 돌리면서 기능 목록의 '확인' 칸을 채우고 있다.
+- **지금 하는 것**: 덩이 넷(naver_act · naver_desk · naver_dock · naver) 모두 끝 확인을 마쳤다. `area_gate.py <스위치> --skip smoke` 가 저마다 '통과 12 · 실패 0 · 도구 없음 0 · 건너뜀 2'이고 종료 0 이다. 기능 목록도 531줄 모두 찼다. 남은 것은 듣기를 고친 뒤의 누르기 견주기와 naver_dock 의 스위치 순간을 한가할 때 한 번 더 보는 것뿐이다.
 - 마지막 시험: `tests/areas/naver` 1616개 통과. 옛 목록 넷을 새 코드로 돌려 naver 747 · naver_desk 992 · naver_act 838 · naver_dock 181개 모두 통과(옛 함수가 돈 시험 0).
 - `smoke_select.py --since-ref 123bc64b0 --run`: 29958개 통과, 35개 실패. 셋은 이 구역 탓이라 고쳤다(듣기를 표로 모음 · HTML 허용 표 · 정산 쓰기 허용 목록). 나머지 32개는 이 구역과 상관없다. 가드 시험 29개는 클라우드에서만 물음 대신 거절이라 걸리고(`CLAUDE_CODE_REMOTE` 를 끄면 모두 통과), 셋(`test_settlement_channel_export_scope` · `test_outbound_watch` · `test_cs_case_memory_pg`)은 바탕 `123bc64b0` 에서도 똑같이 걸린다.
 - 듣기를 고친 뒤(`f2adb71a5`) naver_desk · naver_dock 의 끝 확인도 다시 '통과 12 · 실패 0'이다.
 - 스위치를 바꾸는 순간(`switch_moment.py`): naver_desk · naver_act · naver 는 네 가지 모두 같다. naver_dock 은 주문 수정 화면의 규격 계산기가 보내는 요청 셋이 다르게 잡혀 다시 보는 중이다.
-- 나란히 찍기(`side_by_side.py`): naver · naver_act 는 다른 장면 0 이다. naver_desk · naver_dock 은 다시 찍는 중이다.
+- 나란히 찍기(`side_by_side.py`): 네 스위치 모두 '다른 장면 0'이다.
 - 옛것과 견준 결과: naver_act 는 화면 · 주소 · 누르기 모두 같다. naver_dock 은 화면이 같고, 누르기에서 하나만 다르다(저장 실패를 콘솔에 남기는 것. 일부러 뒀다). naver 는 누르기가 같고, 쓰는 주소는 답이 같고 SQL 횟수만 늘었다. naver_desk 는 화면과 누르기가 모두 같다(`lists` · `send` 는 하나씩 다시 돌려 같아졌다).
-- 기능 목록 `naver.md` 의 '새 위치'는 531줄 모두 채웠다. '확인' 칸은 화면을 돌린 기록으로 399줄이 채워진다. 남은 132줄(일꾼 작업 · 정산 · 드물게 나오는 단추)은 어느 시험이 지나가는지 모으는 중이다.
+- 기능 목록 `naver.md` 는 '새 위치'와 '확인'이 531줄 모두 찼다. `feature_match.py naver naver_desk naver_act naver_dock --list naver --seen <폴더>` 종료 0. 화면을 돌려 본 것이 399줄, 드물게 나오는 단추 · 정산 · 일꾼 작업은 그 자리를 지나는 시험 이름을 적었다. 시험이 없던 것 넷(재결제 '받음 처리' · '되돌리기', 지난 주문 모으기와 정산 받아 오기 작업)은 시험을 더했다.
 - 갈림 줄은 다섯 자리에 넣었다(아래 표). `operator_required` 로 바꿀 자리는 없다: 관리자 실행 화면은 모두 그 회사의 네이버 가게 자료를 받고 고치는 일이라 회사 관리자가 봐야 한다.
 - 서버 다듬기는 모두 끝났다(d5a · a4 포함). 작업대 주소가 새 템플릿을 그린다. 옛 시험 992개가 도는 동안 그려진 화면 472장을 옛 템플릿과 나란히 그려 글자까지 같은 것을 봤다. 남는 시험은 `tests/areas/naver/test_twin_u1.py`.
 - 네이버 창(v1) 끝: 견줌 시험 79개, `moved_same naver_dock` ts · css · html 모자람 0. 실측 화면의 발송 띠(v2) 끝: 견줌 시험 74개.
@@ -20,8 +20,8 @@
 - a3(붙이고 떼기 · 남은 주문 버리기 · 다시 결제 주소) 끝: 견줌 시험 92개, 옛 시험 838개가 새 코드로 초록이다.
 - a12(만들기 · 담당 · 다시 읽기 · 발송 주소) 끝: 견줌 시험 35개, 옛 시험 838개가 새 코드로 초록이다. `test_rev_99.py` 의 수는 옮긴 사본 다섯 자리만큼 39 → 44 로 올렸다.
 - **다음에 할 것**(멈췄다면 여기서부터):
-  1. naver_dock 의 `switch_moment.py`, naver_act · naver_desk · naver_dock 의 `side_by_side.py`, 네 스위치의 `feature_seen.py --out <폴더>` 를 돌리고, `feature_match.py naver naver_desk naver_act naver_dock --list naver --seen <폴더> --write` 로 '확인' 칸을 채운다.
-  2. 듣기를 고친 뒤이므로 naver_desk · naver_dock 의 누르기 견주기와 끝 확인을 한 번 더 돌린다.
+  1. naver_dock 의 `switch_moment.py` 를 컴퓨터가 한가할 때 한 번 더 돌린다.
+  2. 듣기를 고친 뒤의 naver_desk · naver_dock 누르기 견주기 결과를 본다(끝 확인은 다시 통과했다).
   3. 결과를 여기에 적고 올린다. `open_tabs.py` 는 운영 커밋과 견줘 0개로 끝났다.
 - 검토만 하는 일꾼(r1a~r3b)은 부르지 않는다. 지침서가 바뀌어 넓은 검토는 전체 총괄이 한다.
 - 일꾼 지시 글은 `docs/plans/areas/naver-briefs/` 에 있다. 컴퓨터가 바뀌면 `/tmp/naver-briefs/` 로 옮겨 쓴다.

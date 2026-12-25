@@ -11,9 +11,11 @@ import pytest
 from flask import g, render_template
 
 from db import db_session
+from foms.areas.naver.service.repay_marks import set_repay_expected, set_repay_settled
 from foms.areas.naver_desk.routes import lookups, page, workbench
 from models import ExternalOrderLink, User
 from tests.areas.naver import shop
+from tests.areas.naver.samples import link, order
 
 #: 스크립트와 스타일은 파일을 옮겨서 싣는 줄이 다르다. 화면 시험(tests/frontend/naver_desk)이 따로 견준다.
 LOADS = re.compile(r"<script\b(?![^>]*json).*?</script>|<link\b[^>]*>|<!--.*?-->", re.S)
@@ -93,3 +95,16 @@ def test_집마다_옆_창과_자세히_보기가_옛_화면과_같다(app, draw
             _open(app, user, f"/admin/naver-ingest/{one}/order-search?q={words}", unwrap(lookups.naver_ingest_order_search), one)
     assert drawn == {name: len(ids) * (1 + name.endswith("seek.html")) for name in list(shop.PAGES)[1:]}
 
+
+@pytest.mark.parametrize(("settled", "button"), [(False, 'data-settled="1">받음 처리<'), (True, 'data-settled="0">되돌리기<')])
+def test_재결제를_기다리는_주문과_받은_주문의_옆_창이_옛_화면과_같다(app, drawn, settled, button):
+    user = _viewer("ADMIN")
+    waiting = order("MEASURE")
+    house = link(waiting, "N-1", 1, "CANCEL_DONE")
+    set_repay_expected(waiting, actor_user_id=user.id, note="계좌로 받기로 함")
+    if settled:
+        set_repay_settled(waiting, actor_user_id=user.id, actor_name="홍길동", note="계좌로 받음")
+    db_session.commit()
+    shown = _open(app, user, f"/admin/naver-ingest/triage/pane?link_id={house.id}", unwrap(PANES["pane"]))
+    assert button in _plain(shown)
+    assert sum(drawn.values()) == 1
