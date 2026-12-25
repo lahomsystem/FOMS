@@ -1,0 +1,22 @@
+{
+  "managerSortOrder": {
+    "why": "값이 없을 때 999 를 쓰는 식을 짧게 적었다. 값은 같다.",
+    "test": "tests/frontend/measure/board-rows.test.ts::담당자 차례와 색이 같다"
+  },
+  "rowTieBreak": {
+    "why": "번호가 없으면 빈 글자를 숫자로 읽는다. 둘 다 숫자가 아니라 0 이 된다.",
+    "test": "tests/frontend/measure/board-rows.test.ts::담당자 차례와 색이 같다"
+  },
+  "buildManagerColorMap": {
+    "why": "색이 없을 때 넣을 빈 글자를 적었다. 색이 있는 줄만 여기에 오므로 쓰이지 않는다.",
+    "test": "tests/frontend/measure/board-rows.test.ts::담당자 차례와 색이 같다"
+  },
+  "deliver": {
+    "why": "요청을 보내고 답을 보는 부분을 sendDelivery 로 뺐다.",
+    "test": "tests/frontend/measure/board-rows.test.ts::전달 완료: %s"
+  },
+  "changeManager": {
+    "why": "요청을 보내는 부분과 저장된 이름을 적는 부분을 나눴다.",
+    "test": "tests/frontend/measure/board-rows.test.ts::담당 바꾸기: %s"
+  }
+}
