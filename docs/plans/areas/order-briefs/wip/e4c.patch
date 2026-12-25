@@ -1,0 +1,1318 @@
+# base 1032ff1afdb79afdbbca4a0dc5bb557632f2f8a6
+diff --git a/frontend/order_edit/autosave/detail.ts b/frontend/order_edit/autosave/detail.ts
+index 03ff54891..eb923e3c4 100644
+--- a/frontend/order_edit/autosave/detail.ts
++++ b/frontend/order_edit/autosave/detail.ts
+@@ -1,367 +1,29 @@
+-/** 주문 상세 조각의 첨부와 담당자를 그린다. */
++/** 주문 상세의 첨부와 담당자를 그리는 함수를 옛 이름으로 내놓고, 첨부를 누르는 일을 건다. */
+ import { offer } from '../../shell/hub';
+-
+-function parseAttachmentsPayload(attachments) {
+-    if (!attachments) return [];
+-    if (Array.isArray(attachments)) return attachments;
+-    if (attachments.attachments && Array.isArray(attachments.attachments)) return attachments.attachments;
+-    if (attachments.success !== false && attachments.attachments) return attachments.attachments;
+-    if (attachments.success === false) {
+-        console.warn('Attachments API returned error:', attachments.message || 'Unknown error');
+-        return [];
+-    }
+-    return [];
+-}
+-
+-function orderDetailIsImageFile(a) {
+-    const ft = (a.file_type || '').toLowerCase();
+-    if (ft === 'image') return true;
+-    const fn = String(a.filename || '').toLowerCase();
+-    return /\.(jpg|jpeg|png|gif|webp|bmp|svg|heic|heif)(\?|$)/.test(fn);
+-}
+-
+-function sanitizeAttachmentUrl(url) {
+-    const s = String(url || '').trim();
+-    if (!s) return '';
+-    if (s.startsWith('/') || s.startsWith('./') || s.startsWith('../')) return s;
+-    if (/^https?:\/\//i.test(s)) return s;
+-    console.warn('Rejected attachment URL scheme:', s);
+-    return '';
+-}
+-
+-function buildDwAttachPanelHtml(orderId, idx, itemAtts) {
+-    const groupKey = `order_${orderId}_item_${idx}`;
+-    let attachPanelHtml = '<div class="dw-attach-panel" id="order-detail-item-attach-' + orderId + '-' + idx + '"><div class="small fw-semibold text-muted mb-2"><i class="fas fa-image"></i> 실측 첨부 파일</div>';
+-    if (itemAtts.length > 0) {
+-        const singleClass = itemAtts.length === 1 ? ' dw-attach-grid--single' : '';
+-        attachPanelHtml += '<div class="dw-attach-grid' + singleClass + '">';
+-        let imageIndex = 0;
+-        itemAtts.forEach((a) => {
+-            const name = window.escapeHtml(a.filename || '');
+-            const viewUrl = sanitizeAttachmentUrl(a.view_url || a.thumbnail_view_url || '');
+-            const downloadUrl = sanitizeAttachmentUrl(a.download_url || viewUrl);
+-            const fileKey = String(a.key || a.storage_key || '');
+-            const imgSrc = sanitizeAttachmentUrl(a.thumbnail_view_url || a.view_url || '');
+-            const isImg = orderDetailIsImageFile(a) && !!imgSrc;
+-            const idxAttr = isImg ? imageIndex++ : 0;
+-            const safeViewUrl = String(viewUrl).split("'").join("\\'");
+-            const safeDownloadUrl = String(downloadUrl).split("'").join("\\'");
+-            const safeFileKey = window.escapeHtml(fileKey);
+-            const dataAttrs = 'data-group-key="' + groupKey + '" data-index="' + idxAttr + '" data-view-url="' + window.escapeHtml(viewUrl) + '" data-download-url="' + window.escapeHtml(downloadUrl) + '" data-filename="' + name + '" data-key="' + safeFileKey + '"';
+-            if (isImg) {
+-                attachPanelHtml += '<div><div class="dw-attach-thumb" ' + dataAttrs + ' onclick="openDrawingGatewayImageViewer(this.dataset.groupKey, Number(this.dataset.index))"><img src="' + window.escapeHtml(imgSrc) + '" alt="' + name + '"></div><div class="dw-attach-name">' + name + '</div></div>';
+-            } else {
+-                const safeNameForModal = String(a.filename || '').split("'").join("\\'");
+-                const fileTypeForPreview = (a.file_type && String(a.file_type)) ? String(a.file_type) : 'file';
+-                const q = String.fromCharCode(39);
+-                const onclickModal = 'openAttachmentPreviewModal(' + (a.id || 0) + ', ' + q + safeViewUrl + q + ', ' + q + safeDownloadUrl + q + ', ' + q + safeNameForModal + q + ', ' + q + fileTypeForPreview + q + ')';
+-                attachPanelHtml += '<div><div class="dw-attach-thumb d-flex align-items-center justify-content-center bg-light text-secondary" ' + dataAttrs + ' onclick="' + onclickModal + '"><i class="fas fa-file-alt"></' + 'i></div><div class="dw-attach-name">' + name + '</div></div>';
+-            }
+-        });
+-        attachPanelHtml += '</div>';
+-    } else {
+-        attachPanelHtml += '<div class="small text-muted">연결된 실측 첨부 파일이 없습니다.</div>';
+-    }
+-    attachPanelHtml += '</div>';
+-    return attachPanelHtml;
+-}
+-
+-function buildMainAttachThumbsHtml(orderId, aList) {
+-    if (aList.length <= 0) {
+-        return '<div class="text-muted small mt-2">첨부 없음</div>';
+-    }
+-
+-    // 갤러리 마커 + data-* 로 형제 목록 컨텍스트 보존 — 클릭 시 이미지·영상 전체를
+-    // GlobalImageViewer 목록으로 넘겨 좌우 스와이프/화살표 이동이 되게 한다(단일 열림이
+-    // 대시보드별 "옆으로 안 넘어감"의 근본 원인). 문서 파일은 기존 단일 모달 유지.
+-    let attachmentsHtml = '<div class="d-flex flex-wrap gap-1 mt-2" data-foms-attach-strip>';
+-    aList.forEach((a) => {
+-        const name = window.escapeHtml(a.filename || '');
+-        const viewUrl = sanitizeAttachmentUrl(a.view_url || '');
+-        // 80x60 칸 = 320px 작은 그림 먼저(SPEC 2026-11-19). 뷰어는 data-view-url(원본).
+-        const thumb = sanitizeAttachmentUrl(a.small_url || a.thumbnail_view_url || viewUrl);
+-        const downloadUrl = sanitizeAttachmentUrl(a.download_url || viewUrl);
+-        const fileType = a.file_type || 'image';
+-        const dataAttrs = ' role="button" tabindex="0" data-att-id="' + Number(a.id || 0) + '"' +
+-            ' data-view-url="' + window.escapeHtml(viewUrl) + '"' +
+-            ' data-download-url="' + window.escapeHtml(downloadUrl) + '"' +
+-            ' data-filename="' + name + '"' +
+-            ' data-file-type="' + window.escapeHtml(String(fileType)) + '"';
+-        if (fileType === 'video' && viewUrl) {
+-            attachmentsHtml += '<div class="erp-attach-thumb"' + dataAttrs + '>' +
+-                '<div class="erp-attach-thumb-video-bg">' +
+-                '<video src=\'' + window.escapeHtml(viewUrl) + '\' preload="metadata" class="erp-attach-thumb-media"></video>' +
+-                '</div>' +
+-                '<div class="erp-attach-thumb-play-badge"><i class="fas fa-play"></' + 'i></div>' +
+-                '</div>';
+-        } else if (fileType === 'file' || !thumb) {
+-            attachmentsHtml += '<div class="erp-attach-thumb erp-attach-thumb-file-bg d-flex align-items-center justify-content-center"' + dataAttrs + '>' +
+-                '<i class="fas fa-file-alt text-secondary"></' + 'i>' +
+-                '</div>';
+-        } else {
+-            attachmentsHtml += '<div class="erp-attach-thumb"' + dataAttrs + '>' +
+-                '<img src=\'' + window.escapeHtml(thumb) + '\' class="erp-attach-thumb-img" alt=\'' + name + '\'>' +
+-                '</div>';
+-        }
+-    });
+-    attachmentsHtml += '</div>';
+-    return attachmentsHtml;
+-}
+-
+-const isViewerType = function (el) {
+-    const t = String(el.getAttribute('data-file-type') || 'image').toLowerCase();
+-    return t === 'image' || t === 'video';
++import { orderDetailIsImageFile, parseAttachmentsPayload, sanitizeAttachmentUrl } from './detail-files';
++import { buildDwAttachPanelHtml } from './detail-item-files';
++import { buildOrderRoleAssigneesHtml, erpNormalizeConstructionWorkerNames, resolveOrderRoleAssignees } from './detail-people';
++import {
++  invalidateOrderDetailRuntimeState, patchOrderDetailAttachments, registerOrderDetailDrawingViewerGroups, resetOrderDetailContainerState,
++} from './detail-refill';
++import { bindThumbs, buildMainAttachThumbsHtml } from './detail-thumbs';
++
++const OLD_NAMES = {
++  parseAttachmentsPayload,
++  orderDetailIsImageFile,
++  sanitizeAttachmentUrl,
++  buildDwAttachPanelHtml,
++  buildMainAttachThumbsHtml,
++  registerOrderDetailDrawingViewerGroups,
++  resetOrderDetailContainerState,
++  invalidateOrderDetailRuntimeState,
++  erpNormalizeConstructionWorkerNames,
++  resolveOrderRoleAssignees,
++  buildOrderRoleAssigneesHtml,
++  patchOrderDetailAttachments,
+ };
+ 
+-function registerOrderDetailDrawingViewerGroups(orderId) {
+-    if (typeof window.__drawingGatewayImageGroups !== 'undefined' && window.__orderDetailImageGroups && window.__orderDetailImageGroups[orderId]) {
+-        (window.__orderDetailImageGroups[orderId] || []).forEach((imageFiles, idx) => {
+-            window.__drawingGatewayImageGroups['order_' + orderId + '_item_' + idx] = imageFiles || [];
+-        });
+-    }
+-}
+-
+-function resetOrderDetailContainerState(container) {
+-    if (!container) return;
+-    delete container.dataset.loaded;
+-    delete container.dataset.shellLoaded;
+-    delete container.dataset.attachPhase;
+-    delete container.dataset.attachError;
+-    delete container.dataset.itemCount;
+-}
+-
+-function invalidateOrderDetailRuntimeState(orderId, runtime) {
+-    if (!orderId || !runtime) return;
+-    if (runtime.cache && typeof runtime.cache === 'object') {
+-        delete runtime.cache[orderId];
+-    }
+-    if (runtime.cacheAt && typeof runtime.cacheAt === 'object') {
+-        delete runtime.cacheAt[orderId];
+-    }
+-    if (runtime.loadGen && typeof runtime.loadGen === 'object') {
+-        delete runtime.loadGen[orderId];
+-    }
+-    const containerPrefix = runtime.containerPrefix || 'order-detail-content-';
+-    const container = document.getElementById(containerPrefix + orderId);
+-    if (container) {
+-        resetOrderDetailContainerState(container);
+-    }
+-}
+-
+-function erpNormalizeConstructionWorkerNames(value) {
+-    if (!value) return [];
+-    const list = Array.isArray(value) ? value : String(value).split(/[,，、]/);
+-    const workers = [];
+-    list.forEach(function (item) {
+-        let name = '';
+-        if (typeof item === 'string') {
+-            name = item.trim();
+-        } else if (item && typeof item === 'object') {
+-            name = String(item.name || '').trim();
+-        } else if (item != null) {
+-            name = String(item).trim();
+-        }
+-        if (name && workers.indexOf(name) === -1) workers.push(name);
+-    });
+-    return workers;
+-}
+-
+-function resolveOrderRoleAssignees(structured, preloadedPayload) {
+-    if (preloadedPayload && preloadedPayload.role_assignees && typeof preloadedPayload.role_assignees === 'object') {
+-        return preloadedPayload.role_assignees;
+-    }
+-    const sd = (structured && structured.structured_data) || structured || {};
+-    const assignments = sd.assignments || {};
+-    const shipment = sd.shipment || {};
+-    const parties = sd.parties || {};
+-    const joinNames = function (names) {
+-        const cleaned = (names || []).map(function (n) { return String(n || '').trim(); }).filter(Boolean);
+-        return cleaned.length ? cleaned.join(', ') : '-';
+-    };
+-
+-    const salesIds = Array.isArray(assignments.sales_assignee_user_ids)
+-        ? assignments.sales_assignee_user_ids.map(function (x) { return Number(x); }).filter(function (x) { return Number.isFinite(x); })
+-        : [];
+-    let measurementNames = [];
+-    if (salesIds.length) {
+-        measurementNames = [salesIds.length + '명 지정'];
+-    } else {
+-        // MULTI-MGR-01: 담당자 여러 명.
+-        measurementNames = (function (m) { m = m && typeof m === 'object' ? m : { name: m }; const p = String(m.name || '').split(/[,/\n]/).map(function (s) { return s.trim(); }).filter(Boolean); if (p.length === 1 && Array.isArray(m.names) && m.names.indexOf(p[0]) !== -1) { return [p[0]].concat(m.names.filter(function (n) { return n !== p[0]; })); } return p; })(parties.manager).filter(function (n) { return n !== '-'; });
+-    }
+-
+-    const drawingAssignees = Array.isArray(sd.drawing_assignees) ? sd.drawing_assignees : [];
+-    let drawingNames = drawingAssignees.map(function (u) { return (u && u.name) || ''; }).filter(Boolean);
+-    const drawingIds = [];
+-    if (!drawingNames.length) {
+-        drawingAssignees.forEach(function (u) {
+-            const idNum = Number(u && u.id);
+-            if (Number.isFinite(idNum)) drawingIds.push(idNum);
+-        });
+-        (Array.isArray(assignments.drawing_assignee_user_ids) ? assignments.drawing_assignee_user_ids : []).forEach(function (x) {
+-            const idNum = Number(x);
+-            if (Number.isFinite(idNum)) drawingIds.push(idNum);
+-        });
+-        if (drawingIds.length) drawingNames = [drawingIds.length + '명 지정'];
+-    }
+-    if (!drawingNames.length) {
+-        const drawingManager = String(shipment.drawing_manager || '').trim();
+-        if (drawingManager) {
+-            drawingNames = [drawingManager];
+-        } else {
+-            drawingNames = (Array.isArray(shipment.drawing_managers) ? shipment.drawing_managers : [])
+-                .map(function (n) { return String(n || '').trim(); })
+-                .filter(Boolean);
+-        }
+-    }
+-
+-    const constructionNames = erpNormalizeConstructionWorkerNames(shipment.construction_workers || shipment.construction_worker);
+-
+-    return {
+-        measurement_assignee: joinNames(measurementNames),
+-        drawing_assignee: joinNames(drawingNames),
+-        construction_assignee: joinNames(constructionNames),
+-    };
+-}
+-
+-function buildOrderRoleAssigneesHtml(roleAssignees) {
+-    const roles = roleAssignees || {};
+-    const esc = typeof window.escapeHtml === 'function' ? window.escapeHtml : function (v) {
+-        return String(v || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+-            .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+-    };
+-    return '<div class="col-12">'
+-        + '<div class="card">'
+-        + '<div class="card-body">'
+-        + '<h5 class="card-title fw-bold"><i class="fas fa-user-tag text-primary"></i> 담당</h5>'
+-        + '<div class="erp-detail-text">'
+-        + '<div class="mb-3"><strong class="erp-detail-label">실측 담당:</strong> <span class="erp-detail-value">' + esc(roles.measurement_assignee || '-') + '</span></div>'
+-        + '<div class="mb-3"><strong class="erp-detail-label">도면 담당:</strong> <span class="erp-detail-value">' + esc(roles.drawing_assignee || '-') + '</span></div>'
+-        + '<div class="mb-0"><strong class="erp-detail-label">시공 담당:</strong> <span class="erp-detail-value">' + esc(roles.construction_assignee || '-') + '</span></div>'
+-        + '</div>'
+-        + '</div>'
+-        + '</div>'
+-        + '</div>';
+-}
+-
+-async function patchOrderDetailAttachments(orderId, itemCount, gen) {
+-    const container = document.getElementById('order-detail-content-' + orderId);
+-    if (!container || !container.isConnected) return;
+-    try {
+-        const att = await window.safeJsonFetch('/api/orders/' + orderId + '/attachments', { success: false, attachments: [] });
+-        if (window.__orderDetailLoadGen[orderId] !== gen) return;
+-        if (!container.isConnected) return;
+-        const aList2 = parseAttachmentsPayload(att);
+-        window.__attachmentsCache[orderId] = aList2;
+-        window.__attachmentsCacheAt[orderId] = Date.now();
+-        const countEl = document.getElementById('order-detail-attachments-count-' + orderId);
+-        const slotEl = document.getElementById('order-detail-attachments-slot-' + orderId);
+-        if (countEl && countEl.isConnected) countEl.textContent = aList2.length + '개';
+-        if (slotEl && slotEl.isConnected) {
+-            slotEl.innerHTML = aList2.length > 0 ? buildMainAttachThumbsHtml(orderId, aList2) : '<div class="text-muted small mt-2">첨부 없음</div>';
+-        }
+-        if (typeof window.__orderDetailImageGroups === 'undefined') window.__orderDetailImageGroups = {};
+-        if (!window.__orderDetailImageGroups[orderId]) window.__orderDetailImageGroups[orderId] = [];
+-        for (let idx = 0; idx < itemCount; idx += 1) {
+-            const itemAtts = aList2.filter(function(a) { return Number(a.item_index) === idx; });
+-            const imageAtts = itemAtts.filter(orderDetailIsImageFile);
+-            window.__orderDetailImageGroups[orderId][idx] = imageAtts;
+-            const el = document.getElementById('order-detail-item-attach-' + orderId + '-' + idx);
+-            if (el && el.isConnected) {
+-                el.outerHTML = buildDwAttachPanelHtml(orderId, idx, itemAtts);
+-            }
+-        }
+-        registerOrderDetailDrawingViewerGroups(orderId);
+-        container.dataset.loaded = '1';
+-        container.dataset.attachPhase = 'done';
+-        delete container.dataset.shellLoaded;
+-        delete container.dataset.attachError;
+-        try {
+-            performance.mark('erp-detail-attach:' + orderId);
+-            performance.measure('erp-detail-total', 'erp-detail-load-start:' + orderId, 'erp-detail-attach:' + orderId);
+-            performance.measure('erp-detail-shell-time', 'erp-detail-load-start:' + orderId, 'erp-detail-shell:' + orderId);
+-        } catch (e) {}
+-    } catch (e) {
+-        if (window.__orderDetailLoadGen[orderId] !== gen) return;
+-        console.warn('첨부 로드 실패:', orderId, e);
+-        const slotErr = document.getElementById('order-detail-attachments-slot-' + orderId);
+-        if (slotErr && slotErr.isConnected) {
+-            slotErr.innerHTML = '<div class="text-danger small">첨부를 불러오지 못했습니다. 다시 펼쳐 재시도할 수 있습니다.</div>';
+-        }
+-        container.dataset.attachPhase = 'error';
+-        container.dataset.attachError = '1';
+-    }
+-}
+-
+ export function startOrderDetailFragment(): void {
+-  offer('parseAttachmentsPayload', parseAttachmentsPayload, { forOldScripts: true });
+-  offer('orderDetailIsImageFile', orderDetailIsImageFile, { forOldScripts: true });
+-  offer('buildDwAttachPanelHtml', buildDwAttachPanelHtml, { forOldScripts: true });
+-  offer('buildMainAttachThumbsHtml', buildMainAttachThumbsHtml, { forOldScripts: true });
+-  offer('registerOrderDetailDrawingViewerGroups', registerOrderDetailDrawingViewerGroups, { forOldScripts: true });
+-  offer('invalidateOrderDetailRuntimeState', invalidateOrderDetailRuntimeState, { forOldScripts: true });
+-  offer('resolveOrderRoleAssignees', resolveOrderRoleAssignees, { forOldScripts: true });
+-  offer('buildOrderRoleAssigneesHtml', buildOrderRoleAssigneesHtml, { forOldScripts: true });
+-  offer('patchOrderDetailAttachments', patchOrderDetailAttachments, { forOldScripts: true });
+-  /**
+-   * 주문 상세 2단 렌더 공통 첨부 패치 헬퍼.
+-   * js_chains/erp-dashboard-entry.html 목록에서 erp-dashboard-core.js 이후,
+-   * erp-dashboard-detail-dom.js(소비자) 이전에 로드한다.
+-   */
+-
+-  // 첨부 스트립 클릭 위임(1회 바인딩): 이미지·영상 2개 이상이면 형제 전체를 GlobalImageViewer
+-  // 목록으로 열고(스와이프/화살표), 그 외(문서·단일)는 기존 단일 미리보기 경로 유지.
+-  if (!window.__FOMS_MAIN_ATTACH_STRIP_BOUND) {
+-      window.__FOMS_MAIN_ATTACH_STRIP_BOUND = true;
+-      document.addEventListener('click', function (e) {
+-          const thumbEl = e.target.closest('[data-foms-attach-strip] .erp-attach-thumb[data-view-url]');
+-          if (!thumbEl) return;
+-          e.preventDefault();
+-          const strip = thumbEl.closest('[data-foms-attach-strip]');
+-          const thumbs = Array.prototype.slice.call(
+-              strip.querySelectorAll('.erp-attach-thumb[data-view-url]')
+-          );
+-          const isViewerType = function (el) {
+-              const t = String(el.getAttribute('data-file-type') || 'image').toLowerCase();
+-              return t === 'image' || t === 'video';
+-          };
+-          const eligible = thumbs.filter(isViewerType);
+-          if (
+-              isViewerType(thumbEl) && eligible.length > 1 &&
+-              window.GlobalImageViewer && window.GlobalImageViewer.open
+-          ) {
+-              const files = eligible.map(function (el) {
+-                  return {
+-                      view_url: el.getAttribute('data-view-url') || '',
+-                      download_url: el.getAttribute('data-download-url') || el.getAttribute('data-view-url') || '',
+-                      filename: el.getAttribute('data-filename') || '이미지'
+-                  };
+-              });
+-              window.GlobalImageViewer.open(files, Math.max(0, eligible.indexOf(thumbEl)));
+-              return;
+-          }
+-          if (typeof window.openAttachmentPreviewModal === 'function') {
+-              window.openAttachmentPreviewModal(
+-                  Number(thumbEl.getAttribute('data-att-id') || 0),
+-                  thumbEl.getAttribute('data-view-url') || '',
+-                  thumbEl.getAttribute('data-download-url') || thumbEl.getAttribute('data-view-url') || '',
+-                  thumbEl.getAttribute('data-filename') || '',
+-                  thumbEl.getAttribute('data-file-type') || 'image'
+-              );
+-          }
+-      });
+-      document.addEventListener('keydown', function (e) {
+-          if (e.key !== 'Enter' && e.key !== ' ') return;
+-          const thumbEl = e.target.closest && e.target.closest('[data-foms-attach-strip] .erp-attach-thumb[data-view-url]');
+-          if (!thumbEl) return;
+-          e.preventDefault();
+-          thumbEl.click();
+-      });
+-  }
+-
+-  offer('invalidateOrderDetailRuntimeState', invalidateOrderDetailRuntimeState, { forOldScripts: true });
+-
+-  offer('resolveOrderRoleAssignees', resolveOrderRoleAssignees, { forOldScripts: true });
+-
+-  offer('buildOrderRoleAssigneesHtml', buildOrderRoleAssigneesHtml, { forOldScripts: true });
++  for (const [name, value] of Object.entries(OLD_NAMES)) offer(name, value, { forOldScripts: true });
++  bindThumbs();
+ }
+diff --git a/tools/qa/moves/order/R20-e4.script.by_hand.json b/tools/qa/moves/order/R20-e4.script.by_hand.json
+index d8cb7cfad..cc8e46343 100644
+--- a/tools/qa/moves/order/R20-e4.script.by_hand.json
++++ b/tools/qa/moves/order/R20-e4.script.by_hand.json
+@@ -154,5 +154,57 @@
+   "start": {
+     "why": "window 에 걸린 것이 있는지 묻던 갈래를 빼고 새 코드의 함수를 바로 부른다. 이 이름은 주문서 스크립트만 만들고, 주문서에서는 늘 함께 실린다. 하는 일은 같다. 서버 내용을 기다리는 일을 waitLoaded 로, 저장 단추를 지켜보는 일을 pauseWhileSaving 과 settleAfterSave 로 나눴다. 기다리는 횟수와 묶는 듣기는 같다.",
+     "test": "tests/frontend/order_edit/e4a.test.ts::주문서를 쓰지 않는 화면에서는 시작하지 않는다"
++  },
++  "parseAttachmentsPayload": {
++    "why": "목록인지 묻는 말을 짧게 적고, 끝에서 두 번 빈 목록을 주던 것을 한 번으로 모았다. 주는 값과 경고는 같다.",
++    "test": "tests/frontend/order_edit/e4c.test.ts::첨부 답을 꼴마다 읽는다"
++  },
++  "orderDetailIsImageFile": {
++    "why": "잠깐 담아 두던 값을 바로 읽는다. 가리는 기준은 같다.",
++    "test": "tests/frontend/order_edit/e4c.test.ts::그림인지와 열어도 되는 주소인지 가린다"
++  },
++  "sanitizeAttachmentUrl": {
++    "why": "안에서 쓰는 이름만 알아보기 쉽게 바꿨다. 거르는 기준은 같다.",
++    "test": "tests/frontend/order_edit/e4c.test.ts::그림인지와 열어도 되는 주소인지 가린다"
++  },
++  "buildDwAttachPanelHtml": {
++    "why": "첨부 하나를 그리는 일을 itemFileHtml 로, 문서를 눌렀을 때 부를 글을 openFileCall 로 나눴다. 만드는 화면 글은 한 글자도 다르지 않다.",
++    "test": "tests/frontend/order_edit/e4c.test.ts::품목마다 실측 첨부 칸을 그린다"
++  },
++  "buildMainAttachThumbsHtml": {
++    "why": "첨부 하나를 그리는 일을 thumbHtml 로 나눴다. 만드는 화면 글은 한 글자도 다르지 않다.",
++    "test": "tests/frontend/order_edit/e4c.test.ts::첨부를 작은 그림으로 늘어놓는다"
++  },
++  "isViewerType": {
++    "why": "누르는 일을 맡은 함수 안에 있던 것을 밖으로 꺼냈다. 그림과 영상을 가리는 기준은 같다.",
++    "test": "tests/frontend/order_edit/e4c.test.ts::첨부를 누르면 함께 넘겨 보거나 하나만 연다"
++  },
++  "registerOrderDetailDrawingViewerGroups": {
++    "why": "크게 보기 창의 그릇이 없으면 먼저 돌아가고, 있으면 그 주문의 그림만 건다. 거는 값은 같다.",
++    "test": "tests/frontend/order_edit/e4c.test.ts::품목 그림을 크게 보기 창의 이름으로도 건다"
++  },
++  "resetOrderDetailContainerState": {
++    "why": "다섯 줄로 지우던 표시를 목록으로 돌며 지운다. 지우는 표시는 같다.",
++    "test": "tests/frontend/order_edit/e4c.test.ts::다시 열 때 새로 받도록 남은 표시를 지운다"
++  },
++  "invalidateOrderDetailRuntimeState": {
++    "why": "세 그릇에서 똑같이 지우던 일을 한 번에 돌며 한다. 지우는 것은 같다.",
++    "test": "tests/frontend/order_edit/e4c.test.ts::다시 열 때 새로 받도록 남은 표시를 지운다"
++  },
++  "erpNormalizeConstructionWorkerNames": {
++    "why": "이름 하나를 읽는 일을 workerName 으로 나누고, 겹친 이름은 Set 으로 뺀다. 차례와 값은 같다.",
++    "test": "tests/frontend/order_edit/e4c.test.ts::시공자 이름을 겹치지 않게 모은다"
++  },
++  "resolveOrderRoleAssignees": {
++    "why": "실측 담당과 도면 담당을 찾는 일을 measurementNames 와 drawingNames 로 나눴다. 찾는 차례와 보이는 글은 같다.",
++    "test": "tests/frontend/order_edit/e4c.test.ts::담당자를 주문 내용에서 찾는다"
++  },
++  "buildOrderRoleAssigneesHtml": {
++    "why": "세 번 적던 줄을 line 하나로 모았다. 만드는 화면 글은 같다.",
++    "test": "tests/frontend/order_edit/e4c.test.ts::담당 카드를 그린다"
++  },
++  "patchOrderDetailAttachments": {
++    "why": "위쪽 채우기, 품목 채우기, 걸린 시간 재기, 실패 알리기를 따로 나눴다. 이름으로 찾은 요소는 늘 문서에 붙어 있어 다시 묻지 않는다. 묻고 채우는 차례는 같다.",
++    "test": "tests/frontend/order_edit/e4c.test.ts::첨부를 받아 개수와 칸을 채운다"
+   }
+ }
+diff --git a/tools/qa/moves/order/R20-e4.script.json b/tools/qa/moves/order/R20-e4.script.json
+index 4df1d2de5..335ff678d 100644
+--- a/tools/qa/moves/order/R20-e4.script.json
++++ b/tools/qa/moves/order/R20-e4.script.json
+@@ -145,21 +145,41 @@
+         "static/js/orders/erp-order-cohort.js:onCohortChange"
+       ]
+     },
+-    "frontend/order_edit/autosave/detail.ts": {
+-      "about": "주문 상세 조각의 첨부와 담당자를 그린다.",
++    "frontend/order_edit/autosave/detail-files.ts": {
++      "about": "첨부를 서버 답에서 꺼내고, 그림인지와 열어도 되는 주소인지 가린다.",
+       "from": [
+         "static/js/orders/order-detail-fragment.js:parseAttachmentsPayload",
+         "static/js/orders/order-detail-fragment.js:orderDetailIsImageFile",
+-        "static/js/orders/order-detail-fragment.js:sanitizeAttachmentUrl",
+-        "static/js/orders/order-detail-fragment.js:buildDwAttachPanelHtml",
++        "static/js/orders/order-detail-fragment.js:sanitizeAttachmentUrl"
++      ]
++    },
++    "frontend/order_edit/autosave/detail-item-files.ts": {
++      "about": "주문 상세의 품목마다 붙는 첨부 칸을 그린다.",
++      "from": [
++        "static/js/orders/order-detail-fragment.js:buildDwAttachPanelHtml"
++      ]
++    },
++    "frontend/order_edit/autosave/detail-thumbs.ts": {
++      "about": "주문 상세의 첨부를 작은 그림으로 늘어놓고, 누르면 크게 연다.",
++      "from": [
+         "static/js/orders/order-detail-fragment.js:buildMainAttachThumbsHtml",
+-        "static/js/orders/order-detail-fragment.js:isViewerType",
++        "static/js/orders/order-detail-fragment.js:isViewerType"
++      ]
++    },
++    "frontend/order_edit/autosave/detail-people.ts": {
++      "about": "주문 상세의 담당 카드를 그린다.",
++      "from": [
++        "static/js/orders/order-detail-fragment.js:erpNormalizeConstructionWorkerNames",
++        "static/js/orders/order-detail-fragment.js:resolveOrderRoleAssignees",
++        "static/js/orders/order-detail-fragment.js:buildOrderRoleAssigneesHtml"
++      ]
++    },
++    "frontend/order_edit/autosave/detail-refill.ts": {
++      "about": "먼저 그려 둔 주문 상세에 첨부를 받아 채운다.",
++      "from": [
+         "static/js/orders/order-detail-fragment.js:registerOrderDetailDrawingViewerGroups",
+         "static/js/orders/order-detail-fragment.js:resetOrderDetailContainerState",
+         "static/js/orders/order-detail-fragment.js:invalidateOrderDetailRuntimeState",
+-        "static/js/orders/order-detail-fragment.js:erpNormalizeConstructionWorkerNames",
+-        "static/js/orders/order-detail-fragment.js:resolveOrderRoleAssignees",
+-        "static/js/orders/order-detail-fragment.js:buildOrderRoleAssigneesHtml",
+         "static/js/orders/order-detail-fragment.js:patchOrderDetailAttachments"
+       ]
+     },
+diff --git a/frontend/order_edit/autosave/detail-files.ts b/frontend/order_edit/autosave/detail-files.ts
+new file mode 100644
+index 000000000..e9448bde9
+--- /dev/null
++++ b/frontend/order_edit/autosave/detail-files.ts
+@@ -0,0 +1,73 @@
++/** 주문 상세에 보여 줄 첨부를 서버 답에서 꺼내고, 그림인지와 열어도 되는 주소인지 가린다. */
++
++/** 서버가 준 첨부 하나. 여기서 읽는 칸만 적는다. */
++export interface DetailFile {
++  id?: number | string | null;
++  filename?: string | null;
++  file_type?: string | null;
++  key?: string | null;
++  storage_key?: string | null;
++  view_url?: string | null;
++  small_url?: string | null;
++  thumbnail_view_url?: string | null;
++  download_url?: string | null;
++  item_index?: number | string | null;
++}
++
++/** 첨부 목록을 묻고 받은 답. 목록만 올 때도 있다. */
++export type FilesAnswer = DetailFile[] | { success?: boolean; message?: string; attachments?: DetailFile[] | null } | null | undefined;
++
++export type OrderId = number | string;
++
++/** 옛 화면 스크립트가 window 에 걸어 두고 함께 쓰는 것. */
++interface OldPage {
++  escapeHtml?: (text: unknown) => string;
++  safeJsonFetch?: (url: string, fallback: FilesAnswer) => Promise<FilesAnswer>;
++  openAttachmentPreviewModal?: (id: number, viewUrl: string, downloadUrl: string, filename: string, fileType: string) => void;
++  /** 주문마다 상세를 몇 번째 여는지. */
++  __orderDetailLoadGen?: Record<OrderId, unknown>;
++  __attachmentsCache?: Record<OrderId, DetailFile[]>;
++  __attachmentsCacheAt?: Record<OrderId, number>;
++  /** 주문마다, 품목마다 크게 넘겨 볼 그림. */
++  __orderDetailImageGroups?: Record<OrderId, DetailFile[][]>;
++  __drawingGatewayImageGroups?: Record<string, DetailFile[]>;
++  __FOMS_MAIN_ATTACH_STRIP_BOUND?: boolean;
++}
++
++/** 화면을 옮기면 옛 스크립트가 값을 새로 걸기도 한다. 따로 담아 두지 말고 쓸 때마다 여기서 읽는다. */
++export const page: Window & OldPage = window;
++
++/** 꼭 있어야 하는 것을 꺼낸다. 없으면 옛 화면처럼 그 자리에서 멈춘다. */
++export function needed<K extends keyof OldPage>(name: K): NonNullable<OldPage[K]> {
++  const found = (page as OldPage)[name];
++  if (found === undefined || found === null) throw new ReferenceError(`${name} is not defined`);
++  return found;
++}
++
++export const escaped = (text: unknown): string => needed('escapeHtml')(text);
++
++export function parseAttachmentsPayload(attachments: FilesAnswer): DetailFile[] {
++  if (!attachments) return [];
++  if (Array.isArray(attachments)) return attachments;
++  if (Array.isArray(attachments.attachments)) return attachments.attachments;
++  if (attachments.success !== false && attachments.attachments) return attachments.attachments;
++  if (attachments.success === false) {
++    console.warn('Attachments API returned error:', attachments.message || 'Unknown error');
++  }
++  return [];
++}
++
++export function orderDetailIsImageFile(file: DetailFile): boolean {
++  if ((file.file_type || '').toLowerCase() === 'image') return true;
++  return /\.(jpg|jpeg|png|gif|webp|bmp|svg|heic|heif)(\?|$)/.test(String(file.filename || '').toLowerCase());
++}
++
++/** 우리 서버 주소와 http 주소만 그대로 돌려준다. `javascript:` 같은 것은 빈 글이 된다. */
++export function sanitizeAttachmentUrl(url: string | null | undefined): string {
++  const address = String(url || '').trim();
++  if (!address) return '';
++  if (address.startsWith('/') || address.startsWith('./') || address.startsWith('../')) return address;
++  if (/^https?:\/\//i.test(address)) return address;
++  console.warn('Rejected attachment URL scheme:', address);
++  return '';
++}
+diff --git a/frontend/order_edit/autosave/detail-item-files.ts b/frontend/order_edit/autosave/detail-item-files.ts
+new file mode 100644
+index 000000000..09cef26cd
+--- /dev/null
++++ b/frontend/order_edit/autosave/detail-item-files.ts
+@@ -0,0 +1,38 @@
++/** 주문 상세의 품목마다 붙는 '실측 첨부 파일' 칸을 그린다. */
++import { escaped, orderDetailIsImageFile, sanitizeAttachmentUrl } from './detail-files';
++import type { DetailFile, OrderId } from './detail-files';
++
++/** onclick 속성 안에 작은따옴표로 감싸 넣을 글. */
++const quoted = (text: string): string => `'${text.split("'").join("\\'")}'`;
++
++/** 그림이 아닌 파일을 눌렀을 때 부를 글. */
++function openFileCall(file: DetailFile, viewUrl: string, downloadUrl: string): string {
++  const fileType = file.file_type ? String(file.file_type) : 'file';
++  return `openAttachmentPreviewModal(${file.id || 0}, ${quoted(viewUrl)}, ${quoted(downloadUrl)}, ${quoted(String(file.filename || ''))}, '${fileType}')`;
++}
++
++/** 첨부 하나. 그림이면 `nextImage` 로 몇 번째 그림인지 받아 적는다. 눌렀을 때 그 그림부터 넘겨 본다. */
++function itemFileHtml(file: DetailFile, groupKey: string, nextImage: () => number): string {
++  const name = escaped(file.filename || '');
++  const viewUrl = sanitizeAttachmentUrl(file.view_url || file.thumbnail_view_url || '');
++  const downloadUrl = sanitizeAttachmentUrl(file.download_url || viewUrl);
++  const picture = sanitizeAttachmentUrl(file.thumbnail_view_url || file.view_url || '');
++  const isImage = orderDetailIsImageFile(file) && !!picture;
++  const data = `data-group-key="${groupKey}" data-index="${isImage ? nextImage() : 0}" data-view-url="${escaped(viewUrl)}"`
++    + ` data-download-url="${escaped(downloadUrl)}" data-filename="${name}" data-key="${escaped(String(file.key || file.storage_key || ''))}"`;
++  const tile = isImage
++    ? `<div class="dw-attach-thumb" ${data} onclick="openDrawingGatewayImageViewer(this.dataset.groupKey, Number(this.dataset.index))"><img src="${escaped(picture)}" alt="${name}"></div>`
++    : `<div class="dw-attach-thumb d-flex align-items-center justify-content-center bg-light text-secondary" ${data} onclick="${openFileCall(file, viewUrl, downloadUrl)}"><i class="fas fa-file-alt"></i></div>`;
++  return `<div>${tile}<div class="dw-attach-name">${name}</div></div>`;
++}
++
++export function buildDwAttachPanelHtml(orderId: OrderId, idx: number, itemAtts: DetailFile[]): string {
++  let images = 0;
++  const nextImage = (): number => images++;
++  const files = itemAtts.map((file) => itemFileHtml(file, `order_${orderId}_item_${idx}`, nextImage)).join('');
++  const body = itemAtts.length > 0
++    ? `<div class="dw-attach-grid${itemAtts.length === 1 ? ' dw-attach-grid--single' : ''}">${files}</div>`
++    : '<div class="small text-muted">연결된 실측 첨부 파일이 없습니다.</div>';
++  return `<div class="dw-attach-panel" id="order-detail-item-attach-${orderId}-${idx}">`
++    + `<div class="small fw-semibold text-muted mb-2"><i class="fas fa-image"></i> 실측 첨부 파일</div>${body}</div>`;
++}
+diff --git a/frontend/order_edit/autosave/detail-people.ts b/frontend/order_edit/autosave/detail-people.ts
+new file mode 100644
+index 000000000..c087be73b
+--- /dev/null
++++ b/frontend/order_edit/autosave/detail-people.ts
+@@ -0,0 +1,100 @@
++/** 주문 상세의 '담당' 카드. 실측 · 도면 · 시공을 누가 맡았는지 보여 준다. */
++import { page } from './detail-files';
++
++type Person = string | number | { id?: number | string | null; name?: string | null } | null | undefined;
++type ManagerValue = { name?: string | null; names?: unknown } | string | null | undefined;
++
++/** 주문 내용. 담당자를 찾을 때 읽는 칸만 적는다. */
++interface OrderPeople {
++  assignments?: { sales_assignee_user_ids?: unknown; drawing_assignee_user_ids?: unknown } | null;
++  shipment?: {
++    drawing_manager?: string | null;
++    drawing_managers?: unknown;
++    construction_workers?: Person[] | string | null;
++    construction_worker?: Person[] | string | null;
++  } | null;
++  parties?: { manager?: ManagerValue } | null;
++  drawing_assignees?: unknown;
++}
++
++export interface RoleAssignees {
++  measurement_assignee?: string | null;
++  drawing_assignee?: string | null;
++  construction_assignee?: string | null;
++}
++
++const listOf = <T>(value: unknown): T[] => (Array.isArray(value) ? value as T[] : []);
++const trimmed = (names: unknown[]): string[] => names.map((name) => String(name || '').trim()).filter(Boolean);
++const joined = (names: unknown[]): string => trimmed(names).join(', ') || '-';
++const numbersIn = (ids: unknown[]): number[] => ids.map(Number).filter(Number.isFinite);
++/** 번호만 알고 이름을 모를 때는 몇 명인지만 보여 준다. */
++const headCount = (ids: number[]): string[] => (ids.length ? [`${ids.length}명 지정`] : []);
++
++function workerName(worker: Person): string {
++  if (worker === null || worker === undefined) return '';
++  return String(typeof worker === 'object' ? worker.name || '' : worker).trim();
++}
++
++export function erpNormalizeConstructionWorkerNames(value: Person[] | string | null | undefined): string[] {
++  if (!value) return [];
++  const names = (Array.isArray(value) ? value : String(value).split(/[,，、]/)).map(workerName).filter(Boolean);
++  return [...new Set(names)];
++}
++
++/** 담당자 모두의 이름. 대표 한 사람이 명단에도 있으면 대표를 맨 앞에 두고 명단을 쓴다. 아니면 대표 칸에 적힌 이름만 쓴다. */
++function managerNames(manager: ManagerValue): unknown[] {
++  const saved: { name?: string | null; names?: unknown } = manager && typeof manager === 'object' ? manager : { name: manager };
++  const written = trimmed(String(saved.name || '').split(/[,/\n]/));
++  const [first] = written;
++  const names = listOf<unknown>(saved.names);
++  if (written.length !== 1 || !names.includes(first)) return written;
++  return [first, ...names.filter((name) => name !== first)];
++}
++
++function measurementNames(sd: OrderPeople): unknown[] {
++  const chosen = headCount(numbersIn(listOf(sd.assignments?.sales_assignee_user_ids)));
++  return chosen.length ? chosen : managerNames(sd.parties?.manager).filter((name) => name !== '-');
++}
++
++/** 고른 사람의 이름, 고른 사람의 수, 출고 칸에 적은 이름 차례로 찾는다. */
++function drawingNames(sd: OrderPeople): unknown[] {
++  const people = listOf<{ id?: unknown; name?: unknown } | null>(sd.drawing_assignees);
++  const names = people.map((person) => person?.name).filter(Boolean);
++  if (names.length) return names;
++  // 이름을 모르면 번호로 센다. 숫자로 읽히지 않는 것은 뺀다.
++  const ids = numbersIn([...people.map((person) => (person ? person.id : person)), ...listOf(sd.assignments?.drawing_assignee_user_ids)]);
++  if (ids.length) return headCount(ids);
++  const manager = String(sd.shipment?.drawing_manager || '').trim();
++  return manager ? [manager] : listOf(sd.shipment?.drawing_managers);
++}
++
++/** 서버가 담당자를 함께 보냈으면 그것을 쓰고, 아니면 주문 내용에서 찾는다. */
++export function resolveOrderRoleAssignees(
++  structured: (OrderPeople & { structured_data?: OrderPeople | null }) | null | undefined,
++  preloadedPayload?: { role_assignees?: RoleAssignees | null } | null,
++): RoleAssignees {
++  const sent = preloadedPayload?.role_assignees;
++  if (sent && typeof sent === 'object') return sent;
++  const sd = structured?.structured_data || structured || {};
++  return {
++    measurement_assignee: joined(measurementNames(sd)),
++    drawing_assignee: joined(drawingNames(sd)),
++    construction_assignee: joined(erpNormalizeConstructionWorkerNames(sd.shipment?.construction_workers || sd.shipment?.construction_worker)),
++  };
++}
++
++const MARKS: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
++const escapedHere = (text: unknown): string => String(text || '').replace(/[&<>"']/g, (mark) => MARKS[mark] ?? mark);
++
++export function buildOrderRoleAssigneesHtml(roleAssignees: RoleAssignees | null | undefined): string {
++  const roles = roleAssignees || {};
++  const escape = typeof page.escapeHtml === 'function' ? page.escapeHtml : escapedHere;
++  const line = (label: string, name: string | null | undefined, gap: string): string =>
++    `<div class="${gap}"><strong class="erp-detail-label">${label}:</strong> <span class="erp-detail-value">${escape(name || '-')}</span></div>`;
++  return '<div class="col-12"><div class="card"><div class="card-body">'
++    + '<h5 class="card-title fw-bold"><i class="fas fa-user-tag text-primary"></i> 담당</h5><div class="erp-detail-text">'
++    + line('실측 담당', roles.measurement_assignee, 'mb-3')
++    + line('도면 담당', roles.drawing_assignee, 'mb-3')
++    + line('시공 담당', roles.construction_assignee, 'mb-0')
++    + '</div></div></div></div>';
++}
+diff --git a/frontend/order_edit/autosave/detail-refill.ts b/frontend/order_edit/autosave/detail-refill.ts
+new file mode 100644
+index 000000000..0510248eb
+--- /dev/null
++++ b/frontend/order_edit/autosave/detail-refill.ts
+@@ -0,0 +1,97 @@
++/** 먼저 그려 둔 주문 상세에 첨부를 받아 채우고, 다시 열 때 새로 받도록 표시를 지운다. */
++import { offer } from '../../shell/hub';
++import { needed, orderDetailIsImageFile, page, parseAttachmentsPayload } from './detail-files';
++import type { DetailFile, OrderId } from './detail-files';
++import { buildDwAttachPanelHtml } from './detail-item-files';
++import { buildMainAttachThumbsHtml } from './detail-thumbs';
++
++/** 부른 화면이 주문마다 적어 둔 것. */
++interface DetailRuntime {
++  cache?: Record<OrderId, unknown> | null;
++  cacheAt?: Record<OrderId, unknown> | null;
++  loadGen?: Record<OrderId, unknown> | null;
++  containerPrefix?: string;
++}
++
++/** 품목마다 모은 그림을 크게 보기 창이 찾는 이름으로도 걸어 둔다. */
++export function registerOrderDetailDrawingViewerGroups(orderId: OrderId): void {
++  const viewerGroups = page.__drawingGatewayImageGroups;
++  if (viewerGroups === undefined) return;
++  page.__orderDetailImageGroups?.[orderId]?.forEach((images, idx) => {
++    viewerGroups[`order_${orderId}_item_${idx}`] = images || [];
++  });
++}
++
++export function resetOrderDetailContainerState(container: HTMLElement | null | undefined): void {
++  if (!container) return;
++  for (const mark of ['loaded', 'shellLoaded', 'attachPhase', 'attachError', 'itemCount']) delete container.dataset[mark];
++}
++
++export function invalidateOrderDetailRuntimeState(orderId: OrderId, runtime: DetailRuntime | null | undefined): void {
++  if (!orderId || !runtime) return;
++  for (const kept of [runtime.cache, runtime.cacheAt, runtime.loadGen]) {
++    if (kept && typeof kept === 'object') delete kept[orderId];
++  }
++  resetOrderDetailContainerState(document.getElementById((runtime.containerPrefix || 'order-detail-content-') + orderId));
++}
++
++function fillTop(orderId: OrderId, files: DetailFile[]): void {
++  const count = document.getElementById(`order-detail-attachments-count-${orderId}`);
++  if (count) count.textContent = `${files.length}개`;
++  const slot = document.getElementById(`order-detail-attachments-slot-${orderId}`);
++  if (slot) slot.innerHTML = buildMainAttachThumbsHtml(orderId, files);
++}
++
++function fillItems(orderId: OrderId, itemCount: number, files: DetailFile[]): void {
++  if (page.__orderDetailImageGroups === undefined) offer('__orderDetailImageGroups', {}, { forOldScripts: true });
++  const images = needed('__orderDetailImageGroups')[orderId] ||= [];
++  for (let idx = 0; idx < itemCount; idx += 1) {
++    const mine = files.filter((file) => Number(file.item_index) === idx);
++    images[idx] = mine.filter(orderDetailIsImageFile);
++    const panel = document.getElementById(`order-detail-item-attach-${orderId}-${idx}`);
++    if (panel) panel.outerHTML = buildDwAttachPanelHtml(orderId, idx, mine);
++  }
++  registerOrderDetailDrawingViewerGroups(orderId);
++}
++
++function markTimes(orderId: OrderId): void {
++  try {
++    performance.mark(`erp-detail-attach:${orderId}`);
++    performance.measure('erp-detail-total', `erp-detail-load-start:${orderId}`, `erp-detail-attach:${orderId}`);
++    performance.measure('erp-detail-shell-time', `erp-detail-load-start:${orderId}`, `erp-detail-shell:${orderId}`);
++  } catch {
++    // 걸린 시간을 재는 것뿐이다. 시작한 때를 적어 두지 않은 화면에서는 재지 못해도 된다.
++  }
++}
++
++function showFailure(orderId: OrderId, container: HTMLElement): void {
++  const slot = document.getElementById(`order-detail-attachments-slot-${orderId}`);
++  if (slot) slot.innerHTML = '<div class="text-danger small">첨부를 불러오지 못했습니다. 다시 펼쳐 재시도할 수 있습니다.</div>';
++  container.dataset.attachPhase = 'error';
++  container.dataset.attachError = '1';
++}
++
++/** `gen` 은 이 상세를 몇 번째 여는지다. 받는 사이 다시 열었거나 화면을 떠났으면 아무것도 바꾸지 않는다. */
++export async function patchOrderDetailAttachments(orderId: OrderId, itemCount: number, gen: unknown): Promise<void> {
++  const container = document.getElementById(`order-detail-content-${orderId}`);
++  if (!container) return;
++  const reopened = (): boolean => needed('__orderDetailLoadGen')[orderId] !== gen;
++  try {
++    const answer = await needed('safeJsonFetch')(`/api/orders/${orderId}/attachments`, { success: false, attachments: [] });
++    if (reopened() || !container.isConnected) return;
++    const files = parseAttachmentsPayload(answer);
++    needed('__attachmentsCache')[orderId] = files;
++    needed('__attachmentsCacheAt')[orderId] = Date.now();
++    fillTop(orderId, files);
++    fillItems(orderId, itemCount, files);
++    container.dataset.loaded = '1';
++    container.dataset.attachPhase = 'done';
++    delete container.dataset.shellLoaded;
++    delete container.dataset.attachError;
++    markTimes(orderId);
++  } catch (error) {
++    if (reopened()) return;
++    console.warn('첨부 로드 실패:', orderId, error);
++    showFailure(orderId, container);
++  }
++}
+diff --git a/frontend/order_edit/autosave/detail-thumbs.ts b/frontend/order_edit/autosave/detail-thumbs.ts
+new file mode 100644
+index 000000000..27cbd0ecb
+--- /dev/null
++++ b/frontend/order_edit/autosave/detail-thumbs.ts
+@@ -0,0 +1,82 @@
++/** 주문 상세의 첨부를 작은 그림으로 늘어놓고, 누르면 크게 연다. */
++import { offer } from '../../shell/hub';
++import { escaped, page, sanitizeAttachmentUrl } from './detail-files';
++import type { DetailFile, OrderId } from './detail-files';
++
++/** 누르거나 옆으로 넘길 때 쓸 값은 요소에 적어 둔다. 주소는 작은 그림이 아니라 원본이다. */
++function thumbHtml(file: DetailFile): string {
++  const name = escaped(file.filename || '');
++  const viewUrl = sanitizeAttachmentUrl(file.view_url || '');
++  const picture = sanitizeAttachmentUrl(file.small_url || file.thumbnail_view_url || viewUrl);
++  const downloadUrl = sanitizeAttachmentUrl(file.download_url || viewUrl);
++  const fileType = file.file_type || 'image';
++  const data = ` role="button" tabindex="0" data-att-id="${Number(file.id || 0)}" data-view-url="${escaped(viewUrl)}"`
++    + ` data-download-url="${escaped(downloadUrl)}" data-filename="${name}" data-file-type="${escaped(String(fileType))}"`;
++  if (fileType === 'video' && viewUrl) {
++    return `<div class="erp-attach-thumb"${data}><div class="erp-attach-thumb-video-bg">`
++      + `<video src='${escaped(viewUrl)}' preload="metadata" class="erp-attach-thumb-media"></video></div>`
++      + '<div class="erp-attach-thumb-play-badge"><i class="fas fa-play"></i></div></div>';
++  }
++  if (fileType === 'file' || !picture) {
++    return `<div class="erp-attach-thumb erp-attach-thumb-file-bg d-flex align-items-center justify-content-center"${data}>`
++      + '<i class="fas fa-file-alt text-secondary"></i></div>';
++  }
++  return `<div class="erp-attach-thumb"${data}><img src='${escaped(picture)}' class="erp-attach-thumb-img" alt='${name}'></div>`;
++}
++
++export function buildMainAttachThumbsHtml(_orderId: OrderId, aList: DetailFile[]): string {
++  if (aList.length <= 0) return '<div class="text-muted small mt-2">첨부 없음</div>';
++  return `<div class="d-flex flex-wrap gap-1 mt-2" data-foms-attach-strip>${aList.map(thumbHtml).join('')}</div>`;
++}
++
++const THUMB = '.erp-attach-thumb[data-view-url]';
++
++const thumbAt = (target: EventTarget | null): HTMLElement | null =>
++  target instanceof Element ? target.closest<HTMLElement>(`[data-foms-attach-strip] ${THUMB}`) : null;
++
++const read = (thumb: Element, name: string): string => thumb.getAttribute(`data-${name}`) || '';
++
++function isViewerType(thumb: Element): boolean {
++  return ['image', 'video'].includes((read(thumb, 'file-type') || 'image').toLowerCase());
++}
++
++/** 함께 늘어놓은 그림과 영상을 모두 넘겨 볼 수 있게 연다. 문서이거나 하나뿐이면 열지 않고 false 를 준다. */
++function openTogether(thumb: HTMLElement): boolean {
++  const all = [...thumb.closest('[data-foms-attach-strip]')?.querySelectorAll<HTMLElement>(THUMB) ?? []].filter(isViewerType);
++  const viewer = page.GlobalImageViewer;
++  if (!isViewerType(thumb) || all.length <= 1 || !viewer?.open) return false;
++  const files = all.map((one) => ({
++    view_url: read(one, 'view-url'),
++    download_url: read(one, 'download-url') || read(one, 'view-url'),
++    filename: read(one, 'filename') || '이미지',
++  }));
++  viewer.open(files, Math.max(0, all.indexOf(thumb)));
++  return true;
++}
++
++function onClick(event: MouseEvent): void {
++  const thumb = thumbAt(event.target);
++  if (!thumb) return;
++  event.preventDefault();
++  if (openTogether(thumb) || typeof page.openAttachmentPreviewModal !== 'function') return;
++  const viewUrl = read(thumb, 'view-url');
++  page.openAttachmentPreviewModal(
++    Number(read(thumb, 'att-id') || 0), viewUrl, read(thumb, 'download-url') || viewUrl, read(thumb, 'filename'), read(thumb, 'file-type') || 'image',
++  );
++}
++
++function onKeydown(event: KeyboardEvent): void {
++  if (event.key !== 'Enter' && event.key !== ' ') return;
++  const thumb = thumbAt(event.target);
++  if (!thumb) return;
++  event.preventDefault();
++  thumb.click();
++}
++
++/** 문서에 한 번만 건다. 화면을 옮겨도 남아서 새로 그린 첨부에도 듣는다. */
++export function bindThumbs(): void {
++  if (page.__FOMS_MAIN_ATTACH_STRIP_BOUND) return;
++  offer('__FOMS_MAIN_ATTACH_STRIP_BOUND', true, { forOldScripts: true });
++  document.addEventListener('click', onClick);
++  document.addEventListener('keydown', onKeydown);
++}
+diff --git a/tests/frontend/order_edit/e4c-both.ts b/tests/frontend/order_edit/e4c-both.ts
+new file mode 100644
+index 000000000..6a291c6ea
+--- /dev/null
++++ b/tests/frontend/order_edit/e4c-both.ts
+@@ -0,0 +1,125 @@
++/** 주문 상세의 첨부와 담당자를 그리던 옛 스크립트와 새 코드를 같은 화면에서 돌려 견주는 도우미. */
++import { expect, vi } from 'vitest';
++import oldScript from '../../../static/js/orders/order-detail-fragment.js?raw';
++import { nextTurn } from '../support/turn';
++
++type Call = (...given: unknown[]) => unknown;
++
++export interface Desk {
++  /** window 에 걸린 이름으로 부르고, 돌려준 값이나 난 오류를 적는다. */
++  call: (name: string, ...given: unknown[]) => unknown;
++  /** 화면을 새것으로 바꾸고 스크립트를 다시 싣는다. */
++  swap: (html: string) => void;
++  /** 지금 화면과 window 에 걸린 값을 적는다. */
++  shot: (name: string) => void;
++  /** 기다리던 답을 준다. 몇 번째로 물은 것인지 적는다. */
++  reply: (index: number, value: unknown) => Promise<void>;
++}
++
++export interface World {
++  html?: string;
++  /** 다른 스크립트가 window 에 걸어 둔 것. `undefined` 면 없앤다. */
++  page?: Record<string, unknown>;
++}
++
++const startKeys = new Set(Object.getOwnPropertyNames(window));
++const seen: unknown[] = [];
++export const note = (...words: unknown[]): void => { seen.push(words); };
++
++const LOOKED = ['__orderDetailLoadGen', '__attachmentsCache', '__attachmentsCacheAt', '__orderDetailImageGroups', '__drawingGatewayImageGroups', '__FOMS_MAIN_ATTACH_STRIP_BOUND'];
++const hung = (name: string): unknown => Reflect.get(window, name);
++
++function clean(): void {
++  for (const key of Object.getOwnPropertyNames(window)) if (!startKeys.has(key)) Reflect.deleteProperty(window, key);
++  document.body.innerHTML = '';
++  seen.length = 0;
++}
++
++const escapeHtml = (text: unknown): string =>
++  String(text ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
++
++function hangPage(world: World, waiting: ((value: unknown) => void)[]): void {
++  const page: Record<string, unknown> = {
++    escapeHtml,
++    safeJsonFetch: (url: string, fallback: unknown) => {
++      note('요청', url, fallback);
++      return new Promise((resolve) => { waiting.push(resolve); });
++    },
++    GlobalImageViewer: { open: (files: unknown, index: number) => note('크게 엶', files, index) },
++    openAttachmentPreviewModal: (...given: unknown[]) => note('하나만 엶', ...given),
++    __orderDetailLoadGen: { 7: 1 }, __attachmentsCache: {}, __attachmentsCacheAt: {}, __drawingGatewayImageGroups: {},
++    ...world.page,
++  };
++  // 받아 둔 값은 스크립트가 고치므로 두 쪽에 따로 준다.
++  for (const [name, value] of Object.entries(page)) if (value !== undefined) Reflect.set(window, name, name.startsWith('__') ? structuredClone(value) : value);
++  vi.spyOn(Date, 'now').mockReturnValue(1_772_670_000_000);
++  vi.spyOn(console, 'warn').mockImplementation((...words) => note('warn', ...words.map(String)));
++  vi.spyOn(performance, 'mark').mockImplementation((name) => { note('시간 표시', name); return {} as PerformanceMark; });
++  vi.spyOn(performance, 'measure').mockImplementation((...given) => { note('시간 재기', ...given); throw new Error('시작한 때가 없다'); });
++}
++
++/** 문서에 건 듣기를 적어 두었다가 뗀다. 안 떼면 옛것과 새것이 함께 듣는다. */
++function watchListeners(): () => void {
++  const bound: Parameters<Document['addEventListener']>[] = [];
++  const real = document.addEventListener.bind(document);
++  vi.spyOn(document, 'addEventListener').mockImplementation((...given: Parameters<Document['addEventListener']>) => {
++    bound.push(given);
++    real(...given);
++  });
++  return () => { for (const [kind, heard, options] of bound) document.removeEventListener(kind, heard, options); };
++}
++
++const runOld = (): void => { (0, eval)(oldScript.replace(/\r\n/g, '\n')); };
++
++/** 화면을 갈아 끼워도 처음 돈 묶음을 이어 쓰므로 시작 함수만 다시 부른다. */
++async function openNew(): Promise<() => void> {
++  vi.resetModules();
++  const { startOrderDetailFragment } = await import('../../../frontend/order_edit/autosave/detail');
++  return startOrderDetailFragment;
++}
++
++async function run(kind: 'old' | 'new', world: World, step: (desk: Desk) => unknown): Promise<unknown[]> {
++  clean();
++  const waiting: ((value: unknown) => void)[] = [];
++  hangPage(world, waiting);
++  const unbind = watchListeners();
++  document.body.innerHTML = world.html ?? '';
++  const before = new Set(Object.getOwnPropertyNames(window));
++  const start = kind === 'old' ? runOld : await openNew();
++  start();
++  const names = Object.getOwnPropertyNames(window).filter((name) => !before.has(name) && name !== 'fomsHub').sort();
++  note('걸린 이름', names);
++  const desk: Desk = {
++    call: (name, ...given) => {
++      try {
++        const value = (hung(name) as Call)(...given);
++        if (!(value instanceof Promise)) note(name, structuredClone(value));
++        return value;
++      } catch (error) {
++        note(name, '오류', String(error));
++        return undefined;
++      }
++    },
++    swap: (html) => { document.body.innerHTML = html; start(); },
++    shot: (name) => { note(name, document.body.innerHTML, structuredClone(LOOKED.map((key) => [key, hung(key)]))); },
++    reply: async (index, value) => {
++      waiting[index]?.(value);
++      for (let turn = 0; turn < 3; turn += 1) await nextTurn();
++    },
++  };
++  await step(desk);
++  desk.shot('끝');
++  const told = [...seen];
++  unbind();
++  vi.restoreAllMocks();
++  clean();
++  return told;
++}
++
++/** 두 쪽을 같은 차례로 돌려 적힌 것이 모두 같은지 본다. 새 코드 쪽에 적힌 것을 돌려준다. */
++export async function same(world: World, step: (desk: Desk) => unknown): Promise<unknown[]> {
++  const old = await run('old', world, step);
++  const fresh = await run('new', world, step);
++  expect(fresh).toEqual(old);
++  return fresh;
++}
+diff --git a/tests/frontend/order_edit/e4c.test.ts b/tests/frontend/order_edit/e4c.test.ts
+new file mode 100644
+index 000000000..6a01cf977
+--- /dev/null
++++ b/tests/frontend/order_edit/e4c.test.ts
+@@ -0,0 +1,248 @@
++/** 주문 상세의 첨부와 담당자. 옛 스크립트와 새 코드가 같은 화면을 그리고 같은 일을 하는지 본다. */
++import { expect, it } from 'vitest';
++import { note, same } from './e4c-both';
++
++const PHOTO = { id: 3, filename: `거실 "앞" '벽'.jpg`, file_type: 'image', view_url: '/files/3?a=1&b=2', small_url: '/small/3', thumbnail_view_url: '/thumb/3', download_url: '/down/3', key: 'k<3>', item_index: 0 };
++const FILES = [
++  PHOTO,
++  { id: 4, filename: '영상.mp4', file_type: 'video', view_url: '/files/4', storage_key: 's4', item_index: 0 },
++  { id: 5, filename: "견적's.pdf", file_type: 'file', view_url: "/files/o'5", download_url: 'https://example.test/5', item_index: 1 },
++  { id: 6, filename: '방.PNG', file_type: 'FILE', thumbnail_view_url: '/thumb/6', item_index: '1' },
++  { filename: null, file_type: null, view_url: 'javascript:alert(1)', item_index: null },
++  { id: '8', filename: '주소 없음.heic', file_type: 'image' },
++  { id: 9, file_type: 'video', thumbnail_view_url: '../thumb/9', item_index: 2 },
++  { id: 10, filename: 'a.webp?x=1', view_url: './files/10', download_url: 'ftp://example.test/10', item_index: 1 },
++];
++
++const detail = (id: number, items = 3) => `<div id="order-detail-content-${id}" data-shell-loaded="1" data-attach-error="1" data-item-count="${items}">
++  <span id="order-detail-attachments-count-${id}">…</span><div id="order-detail-attachments-slot-${id}">불러오는 중</div>
++  ${Array.from({ length: items }, (_, idx) => `<div id="order-detail-item-attach-${id}-${idx}">불러오는 중</div>`).join('')}</div>`;
++
++it('첨부 답을 꼴마다 읽는다', async () => {
++  await same({}, ({ call }) => {
++    for (const answer of [null, undefined, [], FILES, { attachments: FILES }, { success: true }, { success: true, attachments: null },
++      { success: false, attachments: [PHOTO] }, { success: false, message: '권한이 없습니다' }, { success: false }, { attachments: 'x' }]) {
++      call('parseAttachmentsPayload', answer);
++    }
++  });
++});
++
++it('그림인지와 열어도 되는 주소인지 가린다', async () => {
++  await same({}, ({ call }) => {
++    for (const file of [...FILES, {}, { filename: 'a.jpg.txt' }, { filename: 'b.heif' }, { file_type: 'IMAGE' }]) call('orderDetailIsImageFile', file);
++    for (const url of ['', null, undefined, '  /a ', './a', '../a', 'a.jpg', 'HTTPS://example.test', 'http://example.test', 'javascript:alert(1)', 'data:image/png', '//example.test']) {
++      call('sanitizeAttachmentUrl', url);
++    }
++  });
++});
++
++it('품목마다 실측 첨부 칸을 그린다', async () => {
++  const told = await same({}, ({ call }) => {
++    for (const files of [[], [PHOTO], [FILES[2]], FILES]) call('buildDwAttachPanelHtml', 7, 1, files);
++  });
++  expect(JSON.stringify(told)).toContain('연결된 실측 첨부 파일이 없습니다.');
++});
++
++it('첨부를 작은 그림으로 늘어놓는다', async () => {
++  const told = await same({}, ({ call }) => {
++    for (const files of [[], [PHOTO], FILES]) call('buildMainAttachThumbsHtml', 7, files);
++  });
++  expect(JSON.stringify(told)).toContain("<img src='/small/3'");
++});
++
++const MANAGERS = [
++  undefined, null, '', '홍길동', '홍길동, 김철수/이영희\n홍길동', '-', { name: '홍길동' }, { name: ' 홍길동 ', names: ['김철수', '홍길동', '이영희'] },
++  { name: '홍길동', names: ['김철수'] }, { name: '홍길동,김철수', names: ['이영희', '홍길동'] }, { names: ['김철수'] }, { name: '홍길동', names: ['홍길동', '-', ' ', null] },
++  { name: '홍길동', names: '홍길동' },
++];
++
++it('담당자를 주문 내용에서 찾는다', async () => {
++  const told = await same({}, ({ call }) => {
++    for (const given of [null, undefined, {}, { structured_data: null }]) call('resolveOrderRoleAssignees', given);
++    for (const manager of MANAGERS) call('resolveOrderRoleAssignees', { structured_data: { parties: { manager } } });
++    for (const ids of [[1, 2], ['3', 'x'], ['x'], [null], '12', []]) {
++      call('resolveOrderRoleAssignees', { assignments: { sales_assignee_user_ids: ids, drawing_assignee_user_ids: ids }, parties: { manager: '홍길동' } });
++    }
++    for (const people of [[{ id: 1, name: '김철수' }, { id: 2 }], [{ id: 1 }, { id: 'x' }, {}, null, { id: null }], [{ name: ' ' }], '김철수', []]) {
++      call('resolveOrderRoleAssignees', { drawing_assignees: people, assignments: { drawing_assignee_user_ids: [9] }, shipment: { drawing_manager: '이영희' } });
++    }
++    for (const shipment of [{ drawing_manager: ' 이영희 ', drawing_managers: ['김철수'] }, { drawing_managers: [' 김철수', '', null, '이영희'] }, { drawing_managers: '김철수' }]) {
++      call('resolveOrderRoleAssignees', { shipment });
++    }
++    const sent = { measurement_assignee: '홍길동' };
++    for (const payload of [{ role_assignees: sent }, { role_assignees: null }, { role_assignees: '홍길동' }, {}, null]) {
++      call('resolveOrderRoleAssignees', { parties: { manager: '김철수' } }, payload);
++    }
++  });
++  expect(told).toContainEqual(['resolveOrderRoleAssignees', { measurement_assignee: '홍길동, 김철수, 이영희', drawing_assignee: '-', construction_assignee: '-' }]);
++});
++
++it('시공자 이름을 겹치지 않게 모은다', async () => {
++  await same({}, ({ call }) => {
++    for (const workers of [null, '', '홍길동, 김철수，이영희、홍길동', [' 홍길동', { name: '김철수 ' }, { name: null }, {}, null, 12, '홍길동', ''], 7]) {
++      call('erpNormalizeConstructionWorkerNames', workers);
++      call('resolveOrderRoleAssignees', { shipment: { construction_workers: workers, construction_worker: '이영희' } });
++    }
++  });
++});
++
++it('담당 카드를 그린다', async () => {
++  const roles = [null, undefined, {}, { measurement_assignee: `<b>"홍길동" & '김철수'</b>`, drawing_assignee: '이영희', construction_assignee: '' }];
++  for (const escapeHtml of [undefined, (text: unknown) => `[${String(text)}]`]) {
++    await same({ page: { escapeHtml } }, ({ call }) => { for (const one of roles) call('buildOrderRoleAssigneesHtml', one); });
++  }
++});
++
++it('다시 열 때 새로 받도록 남은 표시를 지운다', async () => {
++  const html = `<div id="order-detail-content-7" data-loaded="1" data-shell-loaded="1" data-attach-phase="done" data-attach-error="1" data-item-count="2" data-other="1"></div>
++    <div id="mine-7" data-loaded="1"></div>`;
++  await same({ html }, ({ call, shot }) => {
++    const runtime = () => ({ cache: { 7: 1, 8: 1 }, cacheAt: { 7: 1, 8: 1 }, loadGen: { 7: 1, 8: 1 } });
++    const kept = [runtime(), { ...runtime(), containerPrefix: 'mine-' }, { cache: null, cacheAt: 'x' }];
++    call('invalidateOrderDetailRuntimeState', 0, kept[0]);
++    call('invalidateOrderDetailRuntimeState', 7, null);
++    shot('그대로');
++    for (const one of [kept[1], kept[2], kept[0]]) {
++      call('invalidateOrderDetailRuntimeState', 7, one);
++      shot('지운 뒤');
++    }
++    call('invalidateOrderDetailRuntimeState', 99, runtime());
++    call('resetOrderDetailContainerState', null);
++    note('남은 것', structuredClone(kept));
++  });
++});
++
++it('품목 그림을 크게 보기 창의 이름으로도 건다', async () => {
++  const groups = { 7: [[PHOTO], null, []] };
++  for (const page of [{ __orderDetailImageGroups: groups }, { __orderDetailImageGroups: groups, __drawingGatewayImageGroups: undefined }, {}]) {
++    await same({ page }, ({ call }) => {
++      call('registerOrderDetailDrawingViewerGroups', 7);
++      call('registerOrderDetailDrawingViewerGroups', 8);
++    });
++  }
++});
++
++/** 늘어놓은 첨부를 하나씩 누르고, 자판으로도 누른다. */
++function pressAll(): void {
++  for (const thumb of document.querySelectorAll<HTMLElement>('.erp-attach-thumb, .outside')) {
++    const inside = thumb.firstElementChild ?? thumb;
++    note('막음', inside.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })));
++    for (const key of ['Enter', ' ', 'a']) note('막음', key, inside.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })));
++  }
++}
++
++it('첨부를 누르면 함께 넘겨 보거나 하나만 연다', async () => {
++  const bare = '<div data-foms-attach-strip><div class="erp-attach-thumb" data-view-url=""></div><div class="erp-attach-thumb" data-view-url="/b" data-file-type="VIDEO"></div><div class="erp-attach-thumb">주소 없음</div></div>';
++  const html = `<div id="many"></div><div id="one"></div>${bare}<div class="outside erp-attach-thumb" data-view-url="/x">밖</div>`;
++  for (const page of [{}, { GlobalImageViewer: undefined }, { GlobalImageViewer: {} }, { GlobalImageViewer: undefined, openAttachmentPreviewModal: undefined }]) {
++    const told = await same({ html, page }, ({ call }) => {
++      for (const [id, files] of [['many', FILES], ['one', [PHOTO, FILES[2]]]] as const) {
++        const box = document.getElementById(id);
++        if (box) box.innerHTML = String(call('buildMainAttachThumbsHtml', 7, files));
++      }
++      pressAll();
++    });
++    if (!Object.keys(page).length) expect(told.filter((one) => Array.isArray(one) && one[0] === '크게 엶').length).toBeGreaterThan(3);
++  }
++});
++
++it('첨부를 받아 개수와 칸을 채운다', async () => {
++  for (const page of [{}, { __orderDetailImageGroups: { 7: [[], [], [], [PHOTO]] } }, { __drawingGatewayImageGroups: undefined }]) {
++    for (const answer of [{ success: true, attachments: FILES }, { success: true, attachments: [] }, { success: false, message: '없음' }]) {
++      const told = await same({ html: detail(7), page }, async ({ call, reply, shot }) => {
++        void call('patchOrderDetailAttachments', 7, 3, 1);
++        shot('받기 전');
++        await reply(0, answer);
++      });
++      expect(JSON.stringify(told)).toContain('data-attach-phase=\\"done\\"');
++    }
++  }
++});
++
++it('채울 칸이 없어도 나머지를 채운다', async () => {
++  await same({ html: '<div id="order-detail-content-7"></div>' }, async ({ call, reply }) => {
++    void call('patchOrderDetailAttachments', 7, 2, 1);
++    void call('patchOrderDetailAttachments', 8, 2, 1);
++    await reply(0, FILES);
++  });
++});
++
++it('받지 못하면 다시 펼쳐 보라고 알린다', async () => {
++  const broken = Promise.reject(new Error('끊김'));
++  broken.catch(() => undefined);
++  const failures: [Record<string, unknown>, unknown][] = [
++    [{}, broken], [{ safeJsonFetch: undefined }, null], [{ escapeHtml: undefined }, FILES], [{ __attachmentsCache: undefined }, FILES],
++  ];
++  for (const [page, answer] of failures) {
++    const told = await same({ html: detail(7), page }, async ({ call, reply }) => {
++      void call('patchOrderDetailAttachments', 7, 3, 1);
++      await reply(0, answer);
++    });
++    expect(JSON.stringify(told)).toContain('첨부를 불러오지 못했습니다');
++  }
++  await same({ html: '<div id="order-detail-content-7"></div>', page: { safeJsonFetch: undefined } }, async ({ call, reply }) => {
++    void call('patchOrderDetailAttachments', 7, 3, 1);
++    await reply(0, null);
++  });
++});
++
++it('받는 사이 다시 열었으면 늦게 온 답을 버린다', async () => {
++  const late = Promise.reject(new Error('끊김'));
++  late.catch(() => undefined);
++  for (const answer of [FILES, late]) {
++    const told = await same({ html: detail(7) }, async ({ call, reply, shot }) => {
++      void call('patchOrderDetailAttachments', 7, 3, 1);
++      Reflect.set(window, '__orderDetailLoadGen', { 7: 2 });
++      void call('patchOrderDetailAttachments', 7, 3, 2);
++      await reply(0, answer);
++      shot('늦은 답 뒤');
++      await reply(1, [PHOTO]);
++    });
++    expect(JSON.stringify(told)).toContain('>1개<');
++  }
++});
++
++it('받는 사이 다른 화면에 갔다 와도 새 화면을 건드리지 않는다', async () => {
++  await same({ html: detail(7) }, async ({ call, reply, shot, swap }) => {
++    void call('patchOrderDetailAttachments', 7, 3, 1);
++    swap('<p>다른 화면</p>');
++    swap(detail(7));
++    await reply(0, FILES);
++    shot('늦은 답 뒤');
++    // 다시 실린 옛 화면 스크립트는 받아 둔 것을 새 그릇으로 바꿔 건다.
++    for (const [name, value] of Object.entries({ __orderDetailLoadGen: { 7: 5 }, __attachmentsCache: {}, __attachmentsCacheAt: {}, __orderDetailImageGroups: {}, __drawingGatewayImageGroups: {} })) {
++      Reflect.set(window, name, value);
++    }
++    Reflect.set(window, 'escapeHtml', (text: unknown) => `새 ${String(text)}`);
++    void call('patchOrderDetailAttachments', 7, 3, 5);
++    await reply(1, FILES);
++  });
++});
++
++it('화면을 여러 번 옮겨도 한 번 누르면 한 번만 열린다', async () => {
++  const told = await same({ html: detail(7) }, async ({ call, reply, swap }) => {
++    for (let turn = 0; turn < 3; turn += 1) swap(detail(7));
++    void call('patchOrderDetailAttachments', 7, 3, 1);
++    await reply(0, FILES);
++    document.querySelector<HTMLElement>('.erp-attach-thumb')?.click();
++  });
++  expect(told.filter((one) => Array.isArray(one) && one[0] === '크게 엶')).toHaveLength(1);
++});
++
++it('누르는 일이 이미 걸려 있으면 또 걸지 않는다', async () => {
++  const told = await same({ html: '<div id="one"></div>', page: { __FOMS_MAIN_ATTACH_STRIP_BOUND: true } }, ({ call }) => {
++    const box = document.getElementById('one');
++    if (box) box.innerHTML = String(call('buildMainAttachThumbsHtml', 7, [PHOTO]));
++    pressAll();
++  });
++  expect(told.filter((one) => Array.isArray(one) && one[0] === '하나만 엶')).toHaveLength(0);
++});
++
++it('옛 스크립트가 걸던 이름을 하나도 빼지 않는다', async () => {
++  const [names] = await same({}, () => undefined);
++  expect(names).toEqual(['걸린 이름', [
++    '__FOMS_MAIN_ATTACH_STRIP_BOUND', 'buildDwAttachPanelHtml', 'buildMainAttachThumbsHtml', 'buildOrderRoleAssigneesHtml', 'erpNormalizeConstructionWorkerNames',
++    'invalidateOrderDetailRuntimeState', 'orderDetailIsImageFile', 'parseAttachmentsPayload', 'patchOrderDetailAttachments', 'registerOrderDetailDrawingViewerGroups',
++    'resetOrderDetailContainerState', 'resolveOrderRoleAssignees', 'sanitizeAttachmentUrl',
++  ]]);
++});

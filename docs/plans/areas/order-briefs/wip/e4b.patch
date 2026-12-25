@@ -116,7 +116,7 @@ index 87ec285b3..3bcba70fa 100644
      if (frozen) {
        window.location.reload();
 diff --git a/frontend/order_edit/autosave/inline.ts b/frontend/order_edit/autosave/inline.ts
-index 7bf4877b3..f641b9b69 100644
+index 7bf4877b3..a3e57cccb 100644
 --- a/frontend/order_edit/autosave/inline.ts
 +++ b/frontend/order_edit/autosave/inline.ts
 @@ -1,19 +1,37 @@
@@ -367,7 +367,7 @@ index 7bf4877b3..f641b9b69 100644
 +      btn.className = "foms-btn foms-btn--sm foms-inline-save-btn";
 +      btn.textContent = "저장";
 +      btn.addEventListener("click", function () {
-+        patchField(order, path, el.value, el.dataset.fomsInlinePrev || el.defaultValue);
++        patchField(order, path, el.value, el.defaultValue);
        });
 +      wrap.appendChild(btn);
      }
@@ -800,6 +800,76 @@ index edeceff86..3522bd6c6 100644
    if (!isEditMode()) return;
    if (!editBaselineJson) captureEditBaseline();
    collectWaiting(function (snap) { return !isOldFalseEditSnap(snap) && isEditPayloadDirty(snap.payload); });
+diff --git a/tools/qa/moves/order/R20-e4.script.by_hand.json b/tools/qa/moves/order/R20-e4.script.by_hand.json
+index d8cb7cfad..ea8d78015 100644
+--- a/tools/qa/moves/order/R20-e4.script.by_hand.json
++++ b/tools/qa/moves/order/R20-e4.script.by_hand.json
+@@ -154,5 +154,65 @@
+   "start": {
+     "why": "window 에 걸린 것이 있는지 묻던 갈래를 빼고 새 코드의 함수를 바로 부른다. 이 이름은 주문서 스크립트만 만들고, 주문서에서는 늘 함께 실린다. 하는 일은 같다. 서버 내용을 기다리는 일을 waitLoaded 로, 저장 단추를 지켜보는 일을 pauseWhileSaving 과 settleAfterSave 로 나눴다. 기다리는 횟수와 묶는 듣기는 같다.",
+     "test": "tests/frontend/order_edit/e4a.test.ts::주문서를 쓰지 않는 화면에서는 시작하지 않는다"
++  },
++  "bindInputs": {
++    "why": "누른 것이 요소일 때만 closest 를 부르게 했다. 화면을 누르면 늘 요소가 오므로 하는 일은 같다.",
++    "test": "tests/frontend/order_edit/e4b.test.ts::입금 확인을 눌러도 저장하고, 표시는 2.2초 뒤 감춘다"
++  },
++  "relTime": {
++    "why": "오류를 받아 놓고 쓰지 않던 이름을 뺐다. 적는 글은 같다.",
++    "test": "tests/frontend/order_edit/e4b.test.ts::%d 밀리초 전 글은 언제 쓴 것인지 짧게 적는다"
++  },
++  "applyLocalSnapshot": {
++    "why": "window 에 걸린 것이 있는지 묻던 갈래를 빼고 새 코드의 함수를 바로 부른다. 이 이름은 주문서 스크립트만 만들고, 주문서에서는 늘 함께 실린다. 견적 비우기만 다른 파일의 것이라 있을 때 부른다.",
++    "test": "tests/frontend/order_edit/e4b.test.ts::입금 확인은 서버에서 막 받은 것을 두고, 손으로 넣은 견적 줄은 작업본에서 살린다"
++  },
++  "restoredStage": {
++    "why": "돌려줄 단계가 하나도 없으면 빈 글자를 준다. 단계 칸을 채우는 쪽은 둘을 똑같이 다룬다.",
++    "test": "tests/frontend/order_edit/e4b.test.ts::입금 확인은 서버에서 막 받은 것을 두고, 손으로 넣은 견적 줄은 작업본에서 살린다"
++  },
++  "offerAddDraft": {
++    "why": "서버가 고친 때를 비워 보내면 0 으로 본다고 드러내 적었다. 옛 코드도 빈 값을 0 과 견줬다.",
++    "test": "tests/frontend/order_edit/e4b.test.ts::숫자가 없으면 서버가 준 글 %s 로 읽는다"
++  },
++  "mql": {
++    "why": "불러오기만 해서는 아무 일도 하지 않게 함수로 바꿨다. 주문서인지 확인한 뒤 한 번만 부르는 것은 같다.",
++    "test": "tests/frontend/order_edit/e4b.test.ts::두 폼을 싣지 않는 화면에서는 지켜보지 않다가, 주문서로 옮기면 한 번만 묶는다"
++  },
++  "isDirtyNow": {
++    "why": "저절로 저장하기가 있는지 묻는 갈래를 ?. 로 줄였다. 없으면 고친 것이 없다고 보는 것은 같다.",
++    "test": "tests/frontend/order_edit/e4b.test.ts::고친 것이 없으면 바로 새로 고친다"
++  },
++  "FIELD_MAP": {
++    "why": "네 칸 모두 켜져 있어 아무것도 가르지 못하던 critical 을 빼고 서버 자리만 남겼다.",
++    "test": "tests/frontend/order_edit/e4b.test.ts::[저장]을 누르면 저장하고 5초 안에 되돌릴 수 있다"
++  },
++  "toast": {
++    "why": "띠를 찾거나 만드는 일을 toastBox 로 나누고, 값을 읽지 않던 undoTimer 를 뺐다. 뜨는 글과 시간은 같다.",
++    "test": "tests/frontend/order_edit/e4b.test.ts::[저장]을 누르면 저장하고 5초 안에 되돌릴 수 있다"
++  },
++  "patchField": {
++    "why": "화면이 열린 주문의 번호와 고친 때를 스크립트 값이 아니라 화면마다 만드는 묶음(OpenOrder)으로 넘긴다. 옛 스크립트가 다시 실릴 때마다 새 값을 만들던 것과 같다. 답을 받는 일을 takeAnswer 로, 알리는 일을 tellSaved 로 나누고, 되돌릴 값이 있는지와 늘 같던 critical 과 아무도 읽지 않던 참 · 거짓을 뺐다.",
++    "test": "tests/frontend/order_edit/e4b.test.ts::저장이 끝나기 전에 다른 주문으로 옮겨도 늦은 답과 실행 취소는 처음 주문의 것이다"
++  },
++  "itemIndexFromRow": {
++    "why": "목록을 배열로 바꾸는 말만 Array.from 으로 바꿨다.",
++    "test": "tests/frontend/order_edit/e4b.test.ts::품목 줄의 [저장]은 그 줄의 금액과 날짜만 저장한다"
++  },
++  "bindHeaderFields": {
++    "why": "화면이 열린 주문의 번호와 고친 때를 스크립트 값이 아니라 화면마다 만드는 묶음(OpenOrder)으로 넘긴다. 옛 스크립트가 다시 실릴 때마다 새 값을 만들던 것과 같다. 네 칸 모두 [저장]을 눌러야 하므로, 돌지 않던 바로 저장하는 갈래를 뺐다.",
++    "test": "tests/frontend/order_edit/e4b.test.ts::[저장]을 누르면 저장하고 5초 안에 되돌릴 수 있다"
++  },
++  "bindItemDelegation": {
++    "why": "화면이 열린 주문의 번호와 고친 때를 스크립트 값이 아니라 화면마다 만드는 묶음(OpenOrder)으로 넘긴다. 옛 스크립트가 다시 실릴 때마다 새 값을 만들던 것과 같다. 칸을 떠날 때를 saveOnLeave 로, 줄의 [저장]을 saveRow 로 나눴다.",
++    "test": "tests/frontend/order_edit/e4b.test.ts::칸을 떠나면 0.4초 뒤 저장하고, 그 안에 다시 떠나면 한 번만 보낸다"
++  },
++  "loadUpdatedAt": {
++    "why": "화면이 열린 주문의 번호와 고친 때를 스크립트 값이 아니라 화면마다 만드는 묶음(OpenOrder)으로 넘긴다. 옛 스크립트가 다시 실릴 때마다 새 값을 만들던 것과 같다. 못 받아도 그냥 넘어가는 것은 같다.",
++    "test": "tests/frontend/order_edit/e4b.test.ts::고친 때를 못 받아도 저장한다 %#"
++  },
++  "init": {
++    "why": "화면이 열린 주문의 번호와 고친 때를 스크립트 값이 아니라 화면마다 만드는 묶음(OpenOrder)으로 넘긴다. 옛 스크립트가 다시 실릴 때마다 새 값을 만들던 것과 같다. 안내를 적는 일을 showGuide 로 나눴다.",
++    "test": "tests/frontend/order_edit/e4b.test.ts::안내는 한 번만 적고, 늦게 온 품목 스크립트도 부른다"
+   }
+ }
 diff --git a/tools/qa/moves/order/R20-e4.script.json b/tools/qa/moves/order/R20-e4.script.json
 index 4df1d2de5..aad067562 100644
 --- a/tools/qa/moves/order/R20-e4.script.json
@@ -825,10 +895,10 @@ index 4df1d2de5..aad067562 100644
          "static/js/foms/inline-edit.js:toast",
 diff --git a/tests/frontend/order_edit/e4b.test.ts b/tests/frontend/order_edit/e4b.test.ts
 new file mode 100644
-index 000000000..72ec921dd
+index 000000000..b7df09540
 --- /dev/null
 +++ b/tests/frontend/order_edit/e4b.test.ts
-@@ -0,0 +1,440 @@
+@@ -0,0 +1,483 @@
 +/** 이어쓰기 · 화면 돌리기 · 칸 바로 저장이 옛 스크립트와 똑같이 움직이는지 본다. */
 +import { describe, expect, it, vi } from 'vitest';
 +import oldCohort from '../../../static/js/orders/erp-order-cohort.js?raw';
@@ -865,10 +935,17 @@ index 000000000..72ec921dd
 +      format: 2, ts: NOW - HOUR, order_id: 31, edit: true, base_version: 5, base_stage: 'RECEIVED',
 +      payload: { draft_token: '', notes: '쓰던 메모', structured_data: { workflow: { stage: 'RECEIVED' }, ...more } },
 +    }));
-+    const { last } = await same(EDIT, async ({ wait }) => { press(RESUME); await wait(10); }, (server) => {
++    const { last, result } = await same(EDIT, async ({ wait }) => {
++      const coin = el('.erp-payment-confirm-btn');
++      coin.insertAdjacentHTML('beforeend', '<img class="erp-custom-payment-icon">');
++      press(RESUME);
++      await wait(10);
++      return coin.dataset.confirmed;
++    }, (server) => {
 +      Object.assign(server.orders[31]!.structured_data as object, { payment: { deposit: 1000, deposit_confirmed: true }, shipment: { item_workers: { a: ['김철수'] } } });
 +      work({ payment: { deposit: 2000, deposit_confirmed: false }, estimate_preview: { manual_rows: [{ name: '손으로 넣은 줄' }] }, shipment: { construction_workers: ['이영희'] } });
 +    });
++    expect(result).toBe('1');
 +    expect(last.copy).toMatchObject({ payment: { deposit_confirmed: true }, shipment: { item_workers: { a: ['김철수'] } }, estimate_preview: { manual_rows: [{ name: '손으로 넣은 줄' }] } });
 +    expect(el('#erp-construction-workers').value).toBe('이영희');
 +    expect(el('#erp-notes').value).toBe('쓰던 메모');
@@ -888,6 +965,7 @@ index 000000000..72ec921dd
 +    const { result } = await same(EDIT, async ({ wait }) => {
 +      const cleared = vi.fn();
 +      Object.assign(window, { erpInvalidateEstimateCache: cleared });
++      Reflect.set(window, '__erpStructuredLoadSucceeded', false);
 +      press(RESUME);
 +      await wait(10);
 +      Reflect.deleteProperty(window, 'erpInvalidateEstimateCache');
@@ -898,7 +976,7 @@ index 000000000..72ec921dd
 +    expect(result).toEqual([1, true]);
 +  });
 +
-+  it('표에 없는 단추를 눌러도 다시 저장하지 않고, 표시는 2.2초 뒤 감춘다', async () => {
++  it('입금 확인을 눌러도 저장하고, 표시는 2.2초 뒤 감춘다', async () => {
 +    const { result } = await same({ order: 0 }, async ({ type, wait, shot }) => {
 +      type('#erp-customer-name', '홍길동');
 +      await wait(2600);
@@ -912,6 +990,15 @@ index 000000000..72ec921dd
 +      return seen;
 +    });
 +    expect(result).toEqual(['', 'd-none']);
++  });
++
++  it('고르기만 해도(change) 저장한다', async () => {
++    const { last } = await same(EDIT, async ({ wait }) => {
++      el('#erp-notes').value = '골라 넣은 값';
++      el('#erp-notes').dispatchEvent(new Event('change', { bubbles: true }));
++      await wait(700);
++    });
++    expect(JSON.stringify(last)).toContain('골라 넣은 값');
 +  });
 +
 +  it('가려지면 바로 적고, 다시 이어지면 못 보낸 것을 보낸다', async () => {
@@ -1150,6 +1237,31 @@ index 000000000..72ec921dd
 +    ]);
 +  });
 +
++  it('띠는 2.2초 동안 떠 있고, 실행 취소는 칸에 막 들어갔을 때의 값으로 되돌린다', async () => {
++    const log = await inline(async ({ write, wait, toast }) => {
++      write(PHONE, '둘째 번호');
++      write(PHONE, '셋째 번호');
++      press(PHONE_SAVE);
++      await wait(0);
++      press(UNDO);
++      await wait(5000);
++      write('#row0 [data-erp=price]', '100');
++      write('#row0 [data-erp=price]', '200');
++      press('#row0 [data-foms-inline-save-item]');
++      await wait(0);
++      press(UNDO);
++      await wait(5000);
++      write(COLOR, '흰색');
++      el(COLOR).dispatchEvent(new Event('blur'));
++      await wait(400);
++      await wait(2199);
++      expect(toast()).toBe('저장됨');
++      await wait(1);
++      expect(toast()).toBeNull();
++    });
++    expect(patches(log).map((one) => one[3])).toEqual(['셋째 번호', '둘째 번호', '200', '100', '흰색']);
++  });
++
 +  it('품목 줄의 [저장]은 그 줄의 금액과 날짜만 저장한다', async () => {
 +    const log = await inline(async ({ write, leave, wait }) => {
 +      write('#row1 [data-erp=price]', '5000');
@@ -1231,7 +1343,8 @@ index 000000000..72ec921dd
 +    const log = await inline(async ({ log: seen, show }) => {
 +      Object.assign(window, { fomsProductItem: { init: (root: Element) => { seen.push(['품목 시작', root.id]); } } });
 +      await show(page());
-+      await show('<div id="erp-order-config" data-order-id="31" data-foms-inline-enabled="true"></div><p id="foms-inline-onboarding"></p>');
++      await show('<div id="erp-order-config" data-order-id="31" data-foms-inline-enabled="true"></div><div id="erp-form"><p id="foms-inline-onboarding"></p></div>');
++      expect(document.querySelectorAll('#foms-inline-onboarding')).toHaveLength(1);
 +      Object.assign(window, { fomsProductItem: {} });
 +      await show(page());
 +    });
