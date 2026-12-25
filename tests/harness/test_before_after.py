@@ -82,6 +82,12 @@ def test_time_inside_a_number_is_a_difference() -> None:
     assert clean("al_1766400000000_0a1b", BASE) != clean("al_1766400000001_0a1b", BASE)
 
 
+def test_version_number_of_a_picture_is_not_a_difference() -> None:
+    """그림은 판 번호가 붙든 안 붙든 같은 그림이다. 스크립트는 번호가 빠지면 옛 파일이 남아 돌 수 있어 다르다고 한다."""
+    assert clean("/static/images/logo.png?v=ab12", BASE) == clean("/static/images/logo.png", BASE)
+    assert clean("/static/js/board.js?v=ab12", BASE) != clean("/static/js/board.js", BASE)
+
+
 def test_long_row_shows_the_place_that_differs() -> None:
     """DB 한 줄은 수천 자라서, 앞만 보여 주면 어디가 다른지 알 수 없다."""
     same = "가" * 3000

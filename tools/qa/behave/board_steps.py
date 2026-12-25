@@ -15,8 +15,10 @@ from tools.qa.behave.tab import MISSED, Tab
 ENDLESS = ("socket.io", "/stream", "/events")
 CALM, LONGEST = 0.6, 20.0
 #: 현황판에서 옛 화면과 새 화면이 저마다 붙이는 표시. 옛 화면이 태그에 적던 움직임은 새 화면에서 data-board-… 로 바뀌었다.
+# data-graft-done 은 공용 스크립트가 서버 답을 받은 뒤에 붙인다. 언제 붙는지는 이 화면과 상관없다.
 UNSEEN = (
     "class", "style", "hidden", "onclick", "onchange", "data-board-filter", "data-board-save-draftsmen", "data-board-send-revision",
+    "data-graft-done",
 )
 #: 주소가 짚은 주문의 줄. 부드럽게 굴러가 잠깐 물들었다가 2.6초 뒤에 빠진다.
 FOCUSED = ".is-focused"

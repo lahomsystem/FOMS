@@ -38,7 +38,8 @@ PROFILE = AreaProfile(
     root=".erp-history-mobile-shell",
     windows=".offcanvas.show, .modal.show, dialog[open]",
     # 줄 이름과 옆 창 주소는 새 화면에서 바뀌거나 없어졌다. 보이는 모양으로 견준다.
-    unseen=("class", "style", "hidden", "aria-hidden", "data-foms-sheet-url"),
+    # data-graft-done 은 공용 스크립트가 서버 답을 받은 뒤에 붙인다. 언제 붙는지는 이 화면과 상관없다.
+    unseen=("class", "style", "hidden", "aria-hidden", "data-foms-sheet-url", "data-graft-done"),
     fixture="board",
     tests="history.txt",
     away="/erp/drawing-workbench",
