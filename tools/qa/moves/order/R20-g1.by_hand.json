@@ -22,5 +22,25 @@
   "_FIELD_CHANGE_ROW_LIMIT": {
     "why": "묶음 하나에서 보여 주는 칸 수. 주소가 아니라 칸을 읽는 규칙이 쓰는 값이라 service/field_history.py 로 옮겼다. 값은 같다",
     "test": "tests/areas/order_changes/test_same_g1a.py::test_field_changes_limits_are_the_same"
+  },
+  "api_order_change_events": {
+    "why": "목록 만들기 · 바뀜 하나의 글 만들기를 service 의 함수로 나누고 DB 를 읽는 줄은 queries 로 옮겼다. 몇 개를 볼지는 옛것처럼 직원을 찾은 뒤에 읽는다",
+    "test": "tests/areas/order_changes/test_same_g1b.py::test_order_change_events"
+  },
+  "api_my_change_events": {
+    "why": "바뀜 하나의 글 만들기를 한 주문의 목록과 함께 쓰고 DB 를 읽는 줄은 queries 로 옮겼다. 몇 개를 볼지는 옛것처럼 직원을 찾은 뒤에 읽는다",
+    "test": "tests/areas/order_changes/test_same_g1b.py::test_my_change_events"
+  },
+  "_compensate_drawing_assignee": {
+    "why": "또 바뀌었는지 보기 · 앞의 담당자 찾기 · 주문에 적기를 함수로 나누고 직원을 읽는 줄은 queries 로 옮겼다",
+    "test": "tests/areas/order_changes/test_same_g1b.py::test_undo_event_of_old_shapes"
+  },
+  "api_compensate_change_event": {
+    "why": "되돌릴 일 찾기 · 되돌리기 · 기록 남기기를 service 의 함수로 나눴다. 커밋과 되감는 자리는 옛것과 같다",
+    "test": "tests/areas/order_changes/test_same_g1b.py::test_undo_event_by_number"
+  },
+  "api_restore_field_change": {
+    "why": "되돌릴 칸 찾기 · 주문을 잠그고 적기 · 기록 남기기를 service 의 함수로 나눴다. 잠근 뒤에 다시 보는 것과 커밋 · 되감는 자리는 옛것과 같다",
+    "test": "tests/areas/order_changes/test_same_g1b.py::test_restore_writes_once"
   }
 }

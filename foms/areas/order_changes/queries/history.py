@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from typing import Any, Optional
 
 from models import Order, OrderEvent, OrderFieldChange, User
@@ -23,6 +24,35 @@ def recent_order_events(db: Any, order_id: int, event_types: list[str], limit: i
     if event_types:
         query = query.filter(OrderEvent.event_type.in_(event_types))
     return query.order_by(OrderEvent.created_at.desc()).limit(limit).all()
+
+
+def latest_events_of_order(db: Any, order_id: int, actor_user_id: Optional[int], limit: int) -> list[OrderEvent]:
+    """주문에 있었던 일을 최근 것부터 읽는다. 직원 번호를 주면 그 직원이 한 일만 읽는다."""
+    query = db.query(OrderEvent).filter(OrderEvent.order_id == order_id)
+    if actor_user_id is not None:
+        query = query.filter(OrderEvent.created_by_user_id == actor_user_id)
+    return query.order_by(OrderEvent.created_at.desc()).limit(limit).all()
+
+
+def latest_events_by_user(db: Any, user_id: Optional[int], limit: int) -> list[OrderEvent]:
+    """한 직원이 여러 주문에서 한 일을 최근 것부터 읽는다."""
+    return db.query(OrderEvent).filter(
+        OrderEvent.created_by_user_id == user_id
+    ).order_by(OrderEvent.created_at.desc()).limit(limit).all()
+
+
+def orders_by_ids(db: Any, order_ids: set[int]) -> list[Order]:
+    """번호로 주문 여럿을 한 번에 읽는다."""
+    if not order_ids:
+        return []
+    return db.query(Order).filter(Order.id.in_(order_ids)).all()  # perf-ok: 한 번에 묶어 읽는다
+
+
+def users_by_ids(db: Any, user_ids: Collection[int]) -> list[User]:
+    """번호로 직원 여럿을 한 번에 읽는다."""
+    if not user_ids:
+        return []
+    return db.query(User).filter(User.id.in_(user_ids)).all()  # perf-ok: 한 번에 묶어 읽는다
 
 
 def user_names(db: Any, user_ids: set[int]) -> dict[int, str]:
