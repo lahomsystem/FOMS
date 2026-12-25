@@ -222,5 +222,249 @@
   "static/js/brain/ds/ds-search.js:view": {
     "why": "전역에서 꺼내 담던 값을 지우고 import 로 바꿨다.",
     "test": "tests/frontend/knowledge/search-same.test.ts::켠 뒤와 누른 뒤마다 옛 화면과 같다"
+  },
+  "static/js/brain/brain-graph-view.js:api": {
+    "why": "전역 객체로 내놓던 이름을 하나씩 export 하게 바꿨다.",
+    "test": "tests/frontend/knowledge/item-same.test.ts::값을 섞어도 옛 함수와 같은 것을 낸다"
+  },
+  "static/js/brain/brain-item-actions.js:root": {
+    "why": "시작 함수 안에서 읽던 값을 파일 안 변수로 두고 시작 함수와 readCard 에서 채운다.",
+    "test": "tests/frontend/knowledge/item-same.test.ts::제안 단추 · 보내기 · 경고 · 되돌리기가 옛 화면과 같다"
+  },
+  "static/js/brain/brain-item-actions.js:key": {
+    "why": "시작 함수 안에서 읽던 값을 파일 안 변수로 두고 시작 함수와 readCard 에서 채운다.",
+    "test": "tests/frontend/knowledge/item-same.test.ts::제안 단추 · 보내기 · 경고 · 되돌리기가 옛 화면과 같다"
+  },
+  "static/js/brain/brain-item-actions.js:version": {
+    "why": "시작 함수 안에서 읽던 값을 파일 안 변수로 두고 시작 함수와 readCard 에서 채운다.",
+    "test": "tests/frontend/knowledge/item-same.test.ts::제안 단추 · 보내기 · 경고 · 되돌리기가 옛 화면과 같다"
+  },
+  "static/js/brain/brain-item-actions.js:current": {
+    "why": "시작 함수 안에서 읽던 값을 파일 안 변수로 두고 시작 함수와 readCard 에서 채운다.",
+    "test": "tests/frontend/knowledge/item-same.test.ts::제안 단추 · 보내기 · 경고 · 되돌리기가 옛 화면과 같다"
+  },
+  "static/js/brain/brain-item-actions.js:display": {
+    "why": "시작 함수 안에서 읽던 값을 파일 안 변수로 두고 시작 함수와 readCard 에서 채운다.",
+    "test": "tests/frontend/knowledge/item-same.test.ts::제안 단추 · 보내기 · 경고 · 되돌리기가 옛 화면과 같다"
+  },
+  "static/js/brain/brain-item-actions.js:url": {
+    "why": "시작 함수 안에서 읽던 값을 파일 안 변수로 두고 시작 함수와 readCard 에서 채운다.",
+    "test": "tests/frontend/knowledge/item-same.test.ts::제안 단추 · 보내기 · 경고 · 되돌리기가 옛 화면과 같다"
+  },
+  "static/js/brain/brain-item-actions.js:inboxPage": {
+    "why": "시작 함수 안에서 읽던 값을 파일 안 변수로 두고 시작 함수와 readCard 에서 채운다.",
+    "test": "tests/frontend/knowledge/item-same.test.ts::제안 단추 · 보내기 · 경고 · 되돌리기가 옛 화면과 같다"
+  },
+  "static/js/brain/brain-item-actions.js:rollbackAction": {
+    "why": "시작 함수 안에서 읽던 값을 파일 안 변수로 두고 시작 함수와 readCard 에서 채운다.",
+    "test": "tests/frontend/knowledge/item-same.test.ts::제안 단추 · 보내기 · 경고 · 되돌리기가 옛 화면과 같다"
+  },
+  "static/js/brain/brain-item-actions.js:form": {
+    "why": "시작 함수 안에서 읽던 값을 파일 안 변수로 두고 시작 함수와 readCard 에서 채운다.",
+    "test": "tests/frontend/knowledge/item-same.test.ts::제안 단추 · 보내기 · 경고 · 되돌리기가 옛 화면과 같다"
+  },
+  "static/js/brain/brain-item-actions.js:fields": {
+    "why": "시작 함수 안에서 읽던 값을 파일 안 변수로 두고 시작 함수와 readCard 에서 채운다.",
+    "test": "tests/frontend/knowledge/item-same.test.ts::제안 단추 · 보내기 · 경고 · 되돌리기가 옛 화면과 같다"
+  },
+  "static/js/brain/brain-item-actions.js:title": {
+    "why": "시작 함수 안에서 읽던 값을 파일 안 변수로 두고 시작 함수와 readCard 에서 채운다.",
+    "test": "tests/frontend/knowledge/item-same.test.ts::제안 단추 · 보내기 · 경고 · 되돌리기가 옛 화면과 같다"
+  },
+  "static/js/brain/brain-item-actions.js:status": {
+    "why": "시작 함수 안에서 읽던 값을 파일 안 변수로 두고 시작 함수와 readCard 에서 채운다.",
+    "test": "tests/frontend/knowledge/item-same.test.ts::제안 단추 · 보내기 · 경고 · 되돌리기가 옛 화면과 같다"
+  },
+  "static/js/brain/brain-item-actions.js:rollbackStatus": {
+    "why": "시작 함수 안에서 읽던 값을 파일 안 변수로 두고 시작 함수와 readCard 에서 채운다.",
+    "test": "tests/frontend/knowledge/item-same.test.ts::제안 단추 · 보내기 · 경고 · 되돌리기가 옛 화면과 같다"
+  },
+  "static/js/brain/brain-item-actions.js:setSubmitLabel": {
+    "why": "타입을 맞추며 단추와 저장 글을 읽는 줄을 손봤다.",
+    "test": "tests/frontend/knowledge/item-same.test.ts::제안 단추 · 보내기 · 경고 · 되돌리기가 옛 화면과 같다"
+  },
+  "static/js/brain/brain-item-actions.js:showWarnings": {
+    "why": "화면 조각 만들기 함수를 import 한 이름으로 부르고 타입을 붙였다.",
+    "test": "tests/frontend/knowledge/item-same.test.ts::제안 단추 · 보내기 · 경고 · 되돌리기가 옛 화면과 같다"
+  },
+  "static/js/brain/brain-item-actions.js:fill": {
+    "why": "칸 이름과 사유 칸을 읽는 줄에 타입을 붙였다.",
+    "test": "tests/frontend/knowledge/item-same.test.ts::제안 단추 · 보내기 · 경고 · 되돌리기가 옛 화면과 같다"
+  },
+  "static/js/brain/brain-item-actions.js:done": {
+    "why": "다른 파일의 함수를 import 한 이름으로 부르고 답의 타입을 붙였다.",
+    "test": "tests/frontend/knowledge/item-same.test.ts::제안 단추 · 보내기 · 경고 · 되돌리기가 옛 화면과 같다"
+  },
+  "static/js/brain/brain-item-actions.js:submit": {
+    "why": "갈래가 너무 많아 바꾼 칸을 싣는 부분을 addChanges 함수로 뺐다.",
+    "test": "tests/frontend/knowledge/item-same.test.ts::제안 단추 · 보내기 · 경고 · 되돌리기가 옛 화면과 같다"
+  },
+  "static/js/brain/brain-item-actions.js:dom": {
+    "why": "전역에서 꺼내 쓰던 묶음을 import 로 바꿔 변수가 없어졌다.",
+    "test": "tests/frontend/knowledge/item-same.test.ts::제안 단추 · 보내기 · 경고 · 되돌리기가 옛 화면과 같다"
+  },
+  "static/js/brain/brain-item-actions.js:review": {
+    "why": "전역에서 꺼내 쓰던 묶음을 import 로 바꿔 변수가 없어졌다.",
+    "test": "tests/frontend/knowledge/item-same.test.ts::제안 단추 · 보내기 · 경고 · 되돌리기가 옛 화면과 같다"
+  },
+  "static/js/brain/brain-item-actions.js:view": {
+    "why": "전역에서 꺼내 쓰던 묶음을 import 로 바꿔 변수가 없어졌다.",
+    "test": "tests/frontend/knowledge/item-same.test.ts::제안 단추 · 보내기 · 경고 · 되돌리기가 옛 화면과 같다"
+  },
+  "static/js/brain/brain-neighbours.js:root": {
+    "why": "시작 함수 안에서 만들던 값을 파일 안 변수로 두고 startNeighbours 에서 채운다.",
+    "test": "tests/frontend/knowledge/item-same.test.ts::연결된 지식 — 그림 · 목록 · 단계 · 종류 칩 · 고르기가 옛 화면과 같다"
+  },
+  "static/js/brain/brain-neighbours.js:display": {
+    "why": "시작 함수 안에서 만들던 값을 파일 안 변수로 두고 startNeighbours 에서 채운다.",
+    "test": "tests/frontend/knowledge/item-same.test.ts::연결된 지식 — 그림 · 목록 · 단계 · 종류 칩 · 고르기가 옛 화면과 같다"
+  },
+  "static/js/brain/brain-neighbours.js:order": {
+    "why": "시작 함수 안에서 만들던 값을 파일 안 변수로 두고 startNeighbours 에서 채운다.",
+    "test": "tests/frontend/knowledge/item-same.test.ts::연결된 지식 — 그림 · 목록 · 단계 · 종류 칩 · 고르기가 옛 화면과 같다"
+  },
+  "static/js/brain/brain-neighbours.js:canvas": {
+    "why": "시작 함수 안에서 만들던 값을 파일 안 변수로 두고 startNeighbours 에서 채운다.",
+    "test": "tests/frontend/knowledge/item-same.test.ts::연결된 지식 — 그림 · 목록 · 단계 · 종류 칩 · 고르기가 옛 화면과 같다"
+  },
+  "static/js/brain/brain-neighbours.js:list": {
+    "why": "시작 함수 안에서 만들던 값을 파일 안 변수로 두고 startNeighbours 에서 채운다.",
+    "test": "tests/frontend/knowledge/item-same.test.ts::연결된 지식 — 그림 · 목록 · 단계 · 종류 칩 · 고르기가 옛 화면과 같다"
+  },
+  "static/js/brain/brain-neighbours.js:chips": {
+    "why": "시작 함수 안에서 만들던 값을 파일 안 변수로 두고 startNeighbours 에서 채운다.",
+    "test": "tests/frontend/knowledge/item-same.test.ts::연결된 지식 — 그림 · 목록 · 단계 · 종류 칩 · 고르기가 옛 화면과 같다"
+  },
+  "static/js/brain/brain-neighbours.js:status": {
+    "why": "시작 함수 안에서 만들던 값을 파일 안 변수로 두고 startNeighbours 에서 채운다.",
+    "test": "tests/frontend/knowledge/item-same.test.ts::연결된 지식 — 그림 · 목록 · 단계 · 종류 칩 · 고르기가 옛 화면과 같다"
+  },
+  "static/js/brain/brain-neighbours.js:startKey": {
+    "why": "시작 함수 안에서 만들던 값을 파일 안 변수로 두고 startNeighbours 에서 채운다.",
+    "test": "tests/frontend/knowledge/item-same.test.ts::연결된 지식 — 그림 · 목록 · 단계 · 종류 칩 · 고르기가 옛 화면과 같다"
+  },
+  "static/js/brain/brain-neighbours.js:itemBase": {
+    "why": "시작 함수 안에서 만들던 값을 파일 안 변수로 두고 startNeighbours 에서 채운다.",
+    "test": "tests/frontend/knowledge/item-same.test.ts::연결된 지식 — 그림 · 목록 · 단계 · 종류 칩 · 고르기가 옛 화면과 같다"
+  },
+  "static/js/brain/brain-neighbours.js:state": {
+    "why": "시작 함수 안에서 만들던 값을 파일 안 변수로 두고 startNeighbours 에서 채운다.",
+    "test": "tests/frontend/knowledge/item-same.test.ts::연결된 지식 — 그림 · 목록 · 단계 · 종류 칩 · 고르기가 옛 화면과 같다"
+  },
+  "static/js/brain/brain-neighbours.js:cy": {
+    "why": "시작 함수 안에서 만들던 값을 파일 안 변수로 두고 startNeighbours 에서 채운다.",
+    "test": "tests/frontend/knowledge/item-same.test.ts::연결된 지식 — 그림 · 목록 · 단계 · 종류 칩 · 고르기가 옛 화면과 같다"
+  },
+  "static/js/brain/brain-neighbours.js:started": {
+    "why": "시작 함수 안에서 만들던 값을 파일 안 변수로 두고 startNeighbours 에서 채운다.",
+    "test": "tests/frontend/knowledge/item-same.test.ts::연결된 지식 — 그림 · 목록 · 단계 · 종류 칩 · 고르기가 옛 화면과 같다"
+  },
+  "static/js/brain/brain-neighbours.js:seq": {
+    "why": "시작 함수 안에서 만들던 값을 파일 안 변수로 두고 startNeighbours 에서 채운다.",
+    "test": "tests/frontend/knowledge/item-same.test.ts::연결된 지식 — 그림 · 목록 · 단계 · 종류 칩 · 고르기가 옛 화면과 같다"
+  },
+  "static/js/brain/brain-neighbours.js:fetchAround": {
+    "why": "물음 글 함수를 import 한 이름으로 부르고 타입을 붙였다.",
+    "test": "tests/frontend/knowledge/item-same.test.ts::연결된 지식 — 그림 · 목록 · 단계 · 종류 칩 · 고르기가 옛 화면과 같다"
+  },
+  "static/js/brain/brain-neighbours.js:renderChips": {
+    "why": "화면 조각 만들기 함수를 import 한 이름으로 부르고 타입을 붙였다.",
+    "test": "tests/frontend/knowledge/item-same.test.ts::연결된 지식 — 그림 · 목록 · 단계 · 종류 칩 · 고르기가 옛 화면과 같다"
+  },
+  "static/js/brain/brain-neighbours.js:renderList": {
+    "why": "화면 조각 만들기 함수를 import 한 이름으로 부르고 타입을 붙였다.",
+    "test": "tests/frontend/knowledge/item-same.test.ts::연결된 지식 — 그림 · 목록 · 단계 · 종류 칩 · 고르기가 옛 화면과 같다"
+  },
+  "static/js/brain/brain-neighbours.js:renderGraph": {
+    "why": "요소 만들기 함수를 import 한 이름으로 부르고 타입을 붙였다.",
+    "test": "tests/frontend/knowledge/item-same.test.ts::연결된 지식 — 그림 · 목록 · 단계 · 종류 칩 · 고르기가 옛 화면과 같다"
+  },
+  "static/js/brain/brain-neighbours.js:select": {
+    "why": "갈래가 너무 많아 그림을 밝고 흐리게 칠하는 부분을 paintGraph 함수로 뺐다.",
+    "test": "tests/frontend/knowledge/item-same.test.ts::연결된 지식 — 그림 · 목록 · 단계 · 종류 칩 · 고르기가 옛 화면과 같다"
+  },
+  "static/js/brain/brain-neighbours.js:loadGraph": {
+    "why": "그림 라이브러리를 받는 import() 에 타입을 붙이고 모양 함수를 import 한 이름으로 부른다.",
+    "test": "tests/frontend/knowledge/item-same.test.ts::연결된 지식 — 그림 · 목록 · 단계 · 종류 칩 · 고르기가 옛 화면과 같다"
+  },
+  "static/js/brain/brain-neighbours.js:card": {
+    "why": "전역 묶음과 시작할 때만 쓰던 값이 import 와 함수 인자로 바뀌어 변수가 없어졌다.",
+    "test": "tests/frontend/knowledge/item-same.test.ts::연결된 지식 — 그림 · 목록 · 단계 · 종류 칩 · 고르기가 옛 화면과 같다"
+  },
+  "static/js/brain/brain-neighbours.js:dom": {
+    "why": "전역 묶음과 시작할 때만 쓰던 값이 import 와 함수 인자로 바뀌어 변수가 없어졌다.",
+    "test": "tests/frontend/knowledge/item-same.test.ts::연결된 지식 — 그림 · 목록 · 단계 · 종류 칩 · 고르기가 옛 화면과 같다"
+  },
+  "static/js/brain/brain-neighbours.js:view": {
+    "why": "전역 묶음과 시작할 때만 쓰던 값이 import 와 함수 인자로 바뀌어 변수가 없어졌다.",
+    "test": "tests/frontend/knowledge/item-same.test.ts::연결된 지식 — 그림 · 목록 · 단계 · 종류 칩 · 고르기가 옛 화면과 같다"
+  },
+  "static/js/brain/brain-neighbours.js:graph": {
+    "why": "전역 묶음과 시작할 때만 쓰던 값이 import 와 함수 인자로 바뀌어 변수가 없어졌다.",
+    "test": "tests/frontend/knowledge/item-same.test.ts::연결된 지식 — 그림 · 목록 · 단계 · 종류 칩 · 고르기가 옛 화면과 같다"
+  },
+  "static/js/brain/brain-neighbours.js:button": {
+    "why": "전역 묶음과 시작할 때만 쓰던 값이 import 와 함수 인자로 바뀌어 변수가 없어졌다.",
+    "test": "tests/frontend/knowledge/item-same.test.ts::연결된 지식 — 그림 · 목록 · 단계 · 종류 칩 · 고르기가 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-item.js:root": {
+    "why": "시작 함수 안의 값을 파일 안 변수로 두고 startItem 에서 채운다.",
+    "test": "tests/frontend/knowledge/item-same.test.ts::탭 · 화살표 · 쓰인 곳 · 되돌리기 목록이 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-item.js:display": {
+    "why": "시작 함수 안의 값을 파일 안 변수로 두고 startItem 에서 채운다.",
+    "test": "tests/frontend/knowledge/item-same.test.ts::탭 · 화살표 · 쓰인 곳 · 되돌리기 목록이 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-item.js:dom": {
+    "why": "전역 묶음은 import 로, 시작할 때만 쓰던 값은 함수 안 변수로 바꿨다.",
+    "test": "tests/frontend/knowledge/item-same.test.ts::탭 · 화살표 · 쓰인 곳 · 되돌리기 목록이 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-item.js:sv": {
+    "why": "전역 묶음은 import 로, 시작할 때만 쓰던 값은 함수 안 변수로 바꿨다.",
+    "test": "tests/frontend/knowledge/item-same.test.ts::탭 · 화살표 · 쓰인 곳 · 되돌리기 목록이 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-item.js:card": {
+    "why": "전역 묶음은 import 로, 시작할 때만 쓰던 값은 함수 안 변수로 바꿨다.",
+    "test": "tests/frontend/knowledge/item-same.test.ts::탭 · 화살표 · 쓰인 곳 · 되돌리기 목록이 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-item.js:toggle": {
+    "why": "전역 묶음은 import 로, 시작할 때만 쓰던 값은 함수 안 변수로 바꿨다.",
+    "test": "tests/frontend/knowledge/item-same.test.ts::탭 · 화살표 · 쓰인 곳 · 되돌리기 목록이 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-item.js:olders": {
+    "why": "전역 묶음은 import 로, 시작할 때만 쓰던 값은 함수 안 변수로 바꿨다.",
+    "test": "tests/frontend/knowledge/item-same.test.ts::탭 · 화살표 · 쓰인 곳 · 되돌리기 목록이 옛 화면과 같다"
+  },
+  "static/js/brain/brain-item-actions.js:open": {
+    "why": "몸은 같고 전역 묶음으로 부르던 함수를 import 한 이름으로 부른다.",
+    "test": "tests/frontend/knowledge/item-same.test.ts::제안 단추 · 보내기 · 경고 · 되돌리기가 옛 화면과 같다"
+  },
+  "static/js/brain/brain-item-actions.js:typedValues": {
+    "why": "몸은 같고 전역 묶음으로 부르던 함수를 import 한 이름으로 부른다.",
+    "test": "tests/frontend/knowledge/item-same.test.ts::제안 단추 · 보내기 · 경고 · 되돌리기가 옛 화면과 같다"
+  },
+  "static/js/brain/brain-item-actions.js:rollbackTo": {
+    "why": "몸은 같고 전역 묶음으로 부르던 함수를 import 한 이름으로 부른다.",
+    "test": "tests/frontend/knowledge/item-same.test.ts::제안 단추 · 보내기 · 경고 · 되돌리기가 옛 화면과 같다"
+  },
+  "static/js/brain/brain-neighbours.js:refresh": {
+    "why": "몸은 같고 전역 묶음으로 부르던 함수를 import 한 이름으로 부른다.",
+    "test": "tests/frontend/knowledge/item-same.test.ts::연결된 지식 — 그림 · 목록 · 단계 · 종류 칩 · 고르기가 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-item.js:bars": {
+    "why": "몸은 같고 전역 묶음으로 부르던 함수를 import 한 이름으로 부른다.",
+    "test": "tests/frontend/knowledge/item-same.test.ts::탭 · 화살표 · 쓰인 곳 · 되돌리기 목록이 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-item.js:recent": {
+    "why": "몸은 같고 전역 묶음으로 부르던 함수를 import 한 이름으로 부른다.",
+    "test": "tests/frontend/knowledge/item-same.test.ts::탭 · 화살표 · 쓰인 곳 · 되돌리기 목록이 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-item.js:erpLinks": {
+    "why": "몸은 같고 전역 묶음으로 부르던 함수를 import 한 이름으로 부른다.",
+    "test": "tests/frontend/knowledge/item-same.test.ts::탭 · 화살표 · 쓰인 곳 · 되돌리기 목록이 옛 화면과 같다"
+  },
+  "static/js/brain/ds/ds-item.js:loadUsage": {
+    "why": "몸은 같고 전역 묶음으로 부르던 함수를 import 한 이름으로 부른다.",
+    "test": "tests/frontend/knowledge/item-same.test.ts::탭 · 화살표 · 쓰인 곳 · 되돌리기 목록이 옛 화면과 같다"
   }
 }

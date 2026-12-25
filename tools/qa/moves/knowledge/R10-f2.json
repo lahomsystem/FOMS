@@ -21,33 +21,43 @@
     "static/js/brain/ds/ds-inbox-ask.js:review",
     "static/js/brain/ds/ds-inbox-ask.js:kit",
     "static/js/brain/ds/ds-inbox-ask.js:el",
-    "static/js/brain/ds/ds-inbox-ask.js:MIN_NOTE",
-    "static/js/brain/ds/ds-inbox-ask.js:LINK_HEAD",
-    "static/js/brain/ds/ds-inbox-ask.js:DROP_HEAD",
-    "static/js/brain/ds/ds-inbox-ask.js:ANSWER_CODES",
     "static/js/brain/ds/ds-inbox-ask.js:EDIT_YES",
     "static/js/brain/ds/ds-inbox-ask.js:asks",
     "static/js/brain/ds/ds-inbox-ask.js:marked",
-    "static/js/brain/ds/ds-inbox-ask.js:rejectReady",
-    "static/js/brain/ds/ds-inbox-ask.js:syncReject",
-    "static/js/brain/ds/ds-inbox-ask.js:pickChip",
-    "static/js/brain/ds/ds-inbox-ask.js:rejectBox",
     "static/js/brain/ds/ds-inbox-ask.js:actions",
     "static/js/brain/ds/ds-inbox-ask.js:askOf",
     "static/js/brain/ds/ds-inbox-ask.js:isUnsure",
     "static/js/brain/ds/ds-inbox-ask.js:syncUnsure",
     "static/js/brain/ds/ds-inbox-ask.js:laterTitle",
+    "static/js/brain/ds/ds-inbox-ask.js:question",
+    "static/js/brain/ds/ds-inbox-ask.js:block",
+    "static/js/brain/ds/ds-inbox-ask.js:phone",
+    "static/js/brain/ds/ds-inbox-ask.js:create"
+   ]
+  },
+  "frontend/knowledge/inbox/ask-reject.ts": {
+   "about": "승인 대기 — inbox-ask-reject.",
+   "from": [
+    "static/js/brain/ds/ds-inbox-ask.js:MIN_NOTE",
+    "static/js/brain/ds/ds-inbox-ask.js:LINK_HEAD",
+    "static/js/brain/ds/ds-inbox-ask.js:DROP_HEAD",
+    "static/js/brain/ds/ds-inbox-ask.js:ANSWER_CODES",
+    "static/js/brain/ds/ds-inbox-ask.js:rejectReady",
+    "static/js/brain/ds/ds-inbox-ask.js:syncReject",
+    "static/js/brain/ds/ds-inbox-ask.js:pickChip",
+    "static/js/brain/ds/ds-inbox-ask.js:rejectBox",
+    "static/js/brain/ds/ds-inbox-ask.js:noBox"
+   ]
+  },
+  "frontend/knowledge/inbox/ask-row.ts": {
+   "about": "승인 대기 — inbox-ask-row.",
+   "from": [
     "static/js/brain/ds/ds-inbox-ask.js:btn",
     "static/js/brain/ds/ds-inbox-ask.js:pickBtn",
     "static/js/brain/ds/ds-inbox-ask.js:questionText",
     "static/js/brain/ds/ds-inbox-ask.js:unsureButton",
     "static/js/brain/ds/ds-inbox-ask.js:fillRow",
-    "static/js/brain/ds/ds-inbox-ask.js:noBox",
-    "static/js/brain/ds/ds-inbox-ask.js:question",
-    "static/js/brain/ds/ds-inbox-ask.js:editPart",
-    "static/js/brain/ds/ds-inbox-ask.js:block",
-    "static/js/brain/ds/ds-inbox-ask.js:phone",
-    "static/js/brain/ds/ds-inbox-ask.js:create"
+    "static/js/brain/ds/ds-inbox-ask.js:editPart"
    ]
   },
   "frontend/knowledge/inbox/bundle.ts": {

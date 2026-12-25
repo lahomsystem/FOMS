@@ -1,0 +1,134 @@
+{
+  "static/js/brain/ds/ds-agents-grow.js:send": {
+    "why": "화면 요소 · 요청 함수를 전역 묶음에서 꺼내 부르던 것을 shell/dom.ts 에서 import 해서 부른다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/agents-same.test.ts::고친 답 칸이 같게 그리고 같게 보낸다"
+  },
+  "static/js/brain/ds/ds-agents-grow.js:row": {
+    "why": "화면 요소 · 요청 함수를 전역 묶음에서 꺼내 부르던 것을 shell/dom.ts 에서 import 해서 부른다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/agents-same.test.ts::고친 답 칸이 같게 그리고 같게 보낸다"
+  },
+  "static/js/brain/ds/ds-agents-grow.js:fill": {
+    "why": "화면 요소 · 요청 함수를 전역 묶음에서 꺼내 부르던 것을 shell/dom.ts 에서 import 해서 부른다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/agents-same.test.ts::고친 답 칸이 같게 그리고 같게 보낸다"
+  },
+  "static/js/brain/ds/ds-agents-grow.js:load": {
+    "why": "답을 받고 늦게 온 것을 버리는 앞부분이 채점 칸과 같아서 marks.ts 의 readLatest 로 모았다.",
+    "test": "tests/frontend/knowledge/agents-same.test.ts::고친 답 칸이 같게 그리고 같게 보낸다"
+  },
+  "static/js/brain/ds/ds-agents-grow.js:dom": {
+    "why": "전역 묶음을 꺼내 오던 작은 함수다. 이제 shell/dom.ts 에서 바로 import 하므로 없앴다.",
+    "test": "tests/frontend/knowledge/agents-same.test.ts::고친 답 칸이 같게 그리고 같게 보낸다"
+  },
+  "static/js/brain/ds/ds-agents-grow.js:button": {
+    "why": "채점 칸과 똑같은 코드가 두 벌이라 marks.ts 하나를 함께 쓴다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/agents-same.test.ts::고친 답 칸이 같게 그리고 같게 보낸다"
+  },
+  "static/js/brain/ds/ds-agents-grow.js:block": {
+    "why": "채점 칸과 똑같은 코드가 두 벌이라 marks.ts 하나를 함께 쓴다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/agents-same.test.ts::고친 답 칸이 같게 그리고 같게 보낸다"
+  },
+  "static/js/brain/ds/ds-agents-grow.js:setDisabled": {
+    "why": "채점 칸과 똑같은 코드가 두 벌이라 marks.ts 하나를 함께 쓴다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/agents-same.test.ts::고친 답 칸이 같게 그리고 같게 보낸다"
+  },
+  "static/js/brain/ds/ds-agents-kit.js:navItem": {
+    "why": "같은 아이콘 함수가 화면마다 하나씩 있어서 shell/icon.ts 하나로 모았다. 아이콘 이름 앞의 'i-' 는 떼고 넘긴다.",
+    "test": "tests/frontend/knowledge/agents-same.test.ts::왼쪽 직원 줄과 머리가 같다"
+  },
+  "static/js/brain/ds/ds-agents-kit.js:reads": {
+    "why": "같은 아이콘 함수가 화면마다 하나씩 있어서 shell/icon.ts 하나로 모았다. 쉬운 말 사전과 자세히 칸은 shell/words.ts 를 import 해서 쓴다.",
+    "test": "tests/frontend/knowledge/agents-same.test.ts::읽는 것과 도구 표가 같다"
+  },
+  "static/js/brain/ds/ds-agents-kit.js:failures": {
+    "why": "같은 아이콘 함수가 화면마다 하나씩 있어서 shell/icon.ts 하나로 모았다.",
+    "test": "tests/frontend/knowledge/agents-same.test.ts::최근 실패 · 시간 · 비용 줄이 같다"
+  },
+  "static/js/brain/ds/ds-agents-kit.js:usage": {
+    "why": "같은 아이콘 함수가 화면마다 하나씩 있어서 shell/icon.ts 하나로 모았다. 그래서 아이콘 이름을 'i-' 없이 적는다.",
+    "test": "tests/frontend/knowledge/agents-same.test.ts::최근 실패 · 시간 · 비용 줄이 같다"
+  },
+  "static/js/brain/ds/ds-agents-kit.js:STEP_ICONS": {
+    "why": "함께 쓰는 아이콘 함수에 맞춰 이름 앞의 'i-' 를 뺐다.",
+    "test": "tests/frontend/knowledge/agents-same.test.ts::실행 기록이 같다"
+  },
+  "static/js/brain/ds/ds-agents-kit.js:trace": {
+    "why": "긴 함수를 담당 그리기와 단계 하나 그리기로 나눴다. 쉬운 말 사전은 shell/words.ts 를 쓰고 아이콘은 shell/icon.ts 를 쓴다.",
+    "test": "tests/frontend/knowledge/agents-same.test.ts::실행 기록이 같다"
+  },
+  "static/js/brain/ds/ds-agents-kit.js:dom": {
+    "why": "전역 묶음을 꺼내 오던 작은 함수다. 이제 shell/dom.ts 에서 바로 import 하므로 없앴다.",
+    "test": "tests/frontend/knowledge/agents-same.test.ts::왼쪽 직원 줄과 머리가 같다"
+  },
+  "static/js/brain/ds/ds-agents-kit.js:el": {
+    "why": "전역 묶음을 꺼내 오던 작은 함수다. 이제 shell/dom.ts 에서 바로 import 하므로 없앴다.",
+    "test": "tests/frontend/knowledge/agents-same.test.ts::왼쪽 직원 줄과 머리가 같다"
+  },
+  "static/js/brain/ds/ds-agents-kit.js:icon": {
+    "why": "같은 아이콘 함수가 화면마다 하나씩 있어서 shell/icon.ts 하나로 모았다.",
+    "test": "tests/frontend/knowledge/agents-same.test.ts::왼쪽 직원 줄과 머리가 같다"
+  },
+  "static/js/brain/ds/ds-agents-kit.js:tag": {
+    "why": "화면 요소 · 요청 함수를 전역 묶음에서 꺼내 부르던 것을 shell/dom.ts 에서 import 해서 부른다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/agents-same.test.ts::왼쪽 직원 줄과 머리가 같다"
+  },
+  "static/js/brain/ds/ds-agents-kit.js:label": {
+    "why": "화면 요소 · 요청 함수를 전역 묶음에서 꺼내 부르던 것을 shell/dom.ts 에서 import 해서 부른다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/agents-same.test.ts::할 일 표가 같다"
+  },
+  "static/js/brain/ds/ds-agents-kit.js:head": {
+    "why": "화면 요소 · 요청 함수를 전역 묶음에서 꺼내 부르던 것을 shell/dom.ts 에서 import 해서 부른다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/agents-same.test.ts::왼쪽 직원 줄과 머리가 같다"
+  },
+  "static/js/brain/ds/ds-agents-kit.js:levelCell": {
+    "why": "화면 요소 · 요청 함수를 전역 묶음에서 꺼내 부르던 것을 shell/dom.ts 에서 import 해서 부른다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/agents-same.test.ts::할 일 표가 같다"
+  },
+  "static/js/brain/ds/ds-agents-kit.js:rateCell": {
+    "why": "화면 요소 · 요청 함수를 전역 묶음에서 꺼내 부르던 것을 shell/dom.ts 에서 import 해서 부른다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/agents-same.test.ts::할 일 표가 같다"
+  },
+  "static/js/brain/ds/ds-agents-kit.js:duties": {
+    "why": "화면 요소 · 요청 함수를 전역 묶음에서 꺼내 부르던 것을 shell/dom.ts 에서 import 해서 부른다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/agents-same.test.ts::할 일 표가 같다"
+  },
+  "static/js/brain/ds/ds-agents-marks.js:dom": {
+    "why": "전역 묶음을 꺼내 오던 작은 함수다. 이제 shell/dom.ts 에서 바로 import 하므로 없앴다.",
+    "test": "tests/frontend/knowledge/agents-same.test.ts::채점 칸이 같게 그리고 같게 보낸다"
+  },
+  "static/js/brain/ds/ds-agents-marks.js:button": {
+    "why": "화면 요소 · 요청 함수를 전역 묶음에서 꺼내 부르던 것을 shell/dom.ts 에서 import 해서 부른다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/agents-same.test.ts::채점 칸이 같게 그리고 같게 보낸다"
+  },
+  "static/js/brain/ds/ds-agents-marks.js:block": {
+    "why": "화면 요소 · 요청 함수를 전역 묶음에서 꺼내 부르던 것을 shell/dom.ts 에서 import 해서 부른다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/agents-same.test.ts::채점 칸이 같게 그리고 같게 보낸다"
+  },
+  "static/js/brain/ds/ds-agents-marks.js:send": {
+    "why": "화면 요소 · 요청 함수를 전역 묶음에서 꺼내 부르던 것을 shell/dom.ts 에서 import 해서 부른다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/agents-same.test.ts::채점 칸이 같게 그리고 같게 보낸다"
+  },
+  "static/js/brain/ds/ds-agents-marks.js:askReason": {
+    "why": "화면 요소 · 요청 함수를 전역 묶음에서 꺼내 부르던 것을 shell/dom.ts 에서 import 해서 부른다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/agents-same.test.ts::채점 칸이 같게 그리고 같게 보낸다"
+  },
+  "static/js/brain/ds/ds-agents-marks.js:choices": {
+    "why": "화면 요소 · 요청 함수를 전역 묶음에서 꺼내 부르던 것을 shell/dom.ts 에서 import 해서 부른다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/agents-same.test.ts::채점 칸이 같게 그리고 같게 보낸다"
+  },
+  "static/js/brain/ds/ds-agents-marks.js:row": {
+    "why": "화면 요소 · 요청 함수를 전역 묶음에서 꺼내 부르던 것을 shell/dom.ts 에서 import 해서 부른다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/agents-same.test.ts::채점 칸이 같게 그리고 같게 보낸다"
+  },
+  "static/js/brain/ds/ds-agents-marks.js:load": {
+    "why": "긴 함수에서 받은 자료를 그리는 부분은 fill 로, 늦게 온 답을 버리는 부분은 readLatest 로 나눴다.",
+    "test": "tests/frontend/knowledge/agents-same.test.ts::채점 칸이 같게 그리고 같게 보낸다"
+  },
+  "static/js/brain/ds/ds-agents-short.js:listNode": {
+    "why": "요소 만드는 함수를 넘겨받던 것을 shell/dom.ts 에서 import 해서 부른다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/agents-same.test.ts::점검 질문 줄이 같다"
+  },
+  "static/js/brain/ds/ds-agents-short.js:textNode": {
+    "why": "화면 요소 · 요청 함수를 전역 묶음에서 꺼내 부르던 것을 shell/dom.ts 에서 import 해서 부른다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/agents-same.test.ts::점검 질문 줄이 같다"
+  }
+}

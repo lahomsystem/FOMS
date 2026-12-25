@@ -5,7 +5,8 @@
     "knowledge-search": "search/main.ts",
     "knowledge-ask-admin": "ask/admin.ts",
     "knowledge-request-start": "request/start.ts",
-    "knowledge-request": "request/main.ts"
+    "knowledge-request": "request/main.ts",
+    "knowledge-item": "item/main.ts"
   },
   "styles": {
     "knowledge.css": "main.css",

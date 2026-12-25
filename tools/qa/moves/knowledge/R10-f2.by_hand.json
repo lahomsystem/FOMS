@@ -8,7 +8,7 @@
     "test": "tests/frontend/knowledge/inbox-same.test.ts::화면 값이 같다"
   },
   "static/js/brain/ds/ds-inbox-kit.js:icon": {
-    "why": "같은 아이콘 함수가 화면마다 하나씩 있어서 shell/icon.ts 하나로 모았다.",
+    "why": "옛 코드가 전역 묶음의 이름으로 부르던 함수를 import 해서 부른다. 하는 일은 그대로다.",
     "test": "tests/frontend/knowledge/inbox-same.test.ts::카드 머리 · 자세히 · 검사 · 확인 칸 · 관리용이 같다"
   },
   "static/js/brain/ds/ds-inbox-kit.js:button": {
@@ -134,5 +134,121 @@
   "static/js/brain/ds/ds-inbox-view.js:peekText": {
     "why": "긴 함수를 뜻대로 나눠 읽기 쉽게 했다. 같은 값을 넣으면 옛 함수와 같은 답이 나온다.",
     "test": "tests/frontend/knowledge/inbox-same.test.ts::묶음 고르기 · 줄 세우기 · 미리 보기가 같다"
+  },
+  "static/js/brain/ds/ds-inbox-ask.js:actions": {
+    "why": "옛 코드가 전역 묶음의 이름으로 부르던 함수를 import 해서 부른다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/inbox-ask-same.test.ts::결정 줄 · 폰 카드 · 예전 단추 줄 · 거절 칸이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-ask.js:question": {
+    "why": "옛 코드가 전역 묶음의 이름으로 부르던 함수를 import 해서 부른다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/inbox-ask-same.test.ts::결정 줄 · 폰 카드 · 예전 단추 줄 · 거절 칸이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-ask.js:noBox": {
+    "why": "옛 코드가 전역 묶음의 이름으로 부르던 함수를 import 해서 부른다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/inbox-ask-same.test.ts::결정 줄 · 폰 카드 · 예전 단추 줄 · 거절 칸이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-ask.js:isUnsure": {
+    "why": "갈래 수를 줄이려고 card.main 을 먼저 따로 받고 타입을 붙였다. 판정은 그대로다.",
+    "test": "tests/frontend/knowledge/inbox-ask-same.test.ts::모르겠다고 한 카드 줄 세우기가 같다"
+  },
+  "static/js/brain/ds/ds-inbox-ask.js:block": {
+    "why": "옛 코드가 전역 묶음의 이름으로 부르던 함수를 import 해서 부른다. 하는 일은 그대로다. 쓰지 않는 셋째 인자는 _c 로 이름만 바꿨다.",
+    "test": "tests/frontend/knowledge/inbox-ask-same.test.ts::결정 줄 · 폰 카드 · 예전 단추 줄 · 거절 칸이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-ask.js:phone": {
+    "why": "옛 코드가 전역 묶음의 이름으로 부르던 함수를 import 해서 부른다. 하는 일은 그대로다. 쓰지 않는 셋째 인자는 _c 로 이름만 바꿨다.",
+    "test": "tests/frontend/knowledge/inbox-ask-same.test.ts::결정 줄 · 폰 카드 · 예전 단추 줄 · 거절 칸이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-ask.js:create": {
+    "why": "안에 있던 모르겠음 · 고치기 · 되묻기 · 까닭 문장 처리를 바깥 함수로 꺼냈다. 누를 때 하는 일과 보내는 것은 그대로다.",
+    "test": "tests/frontend/knowledge/inbox-ask-same.test.ts::되묻기 · 까닭 문장 · 모르겠음 · 고치기를 누른 뒤가 같다"
+  },
+  "static/js/brain/ds/ds-inbox-ask.js:rejectReady": {
+    "why": "Array.prototype.slice.call 을 Array.from 으로 바꿨다. 같은 목록이 나온다.",
+    "test": "tests/frontend/knowledge/inbox-ask-same.test.ts::거절 칸에 칩을 고르고 글을 쓰는 것이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-ask.js:pickChip": {
+    "why": "Array.prototype.slice.call 을 Array.from 으로 바꿨다. 같은 목록이 나온다.",
+    "test": "tests/frontend/knowledge/inbox-ask-same.test.ts::거절 칸에 칩을 고르고 글을 쓰는 것이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-ask.js:rejectBox": {
+    "why": "긴 함수에서 안내 글과 까닭 칩 줄을 만드는 부분을 rejectHead · reasonChips 로 꺼냈다. 같은 화면이 나온다.",
+    "test": "tests/frontend/knowledge/inbox-ask-same.test.ts::결정 줄 · 폰 카드 · 예전 단추 줄 · 거절 칸이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-ask.js:btn": {
+    "why": "타입을 맞추려고 속성 값을 변수에 먼저 받았다. 붙는 속성은 그대로다.",
+    "test": "tests/frontend/knowledge/inbox-ask-same.test.ts::결정 줄 · 폰 카드 · 예전 단추 줄 · 거절 칸이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-ask.js:fillRow": {
+    "why": "긴 함수를 첫 단계 · 차례로 묻는 단계 · 예 단추를 만드는 함수로 나눴다. 단계마다 같은 단추가 같은 차례로 놓인다.",
+    "test": "tests/frontend/knowledge/inbox-ask-same.test.ts::되묻기 · 까닭 문장 · 모르겠음 · 고치기를 누른 뒤가 같다"
+  },
+  "static/js/brain/ds/ds-inbox-ask.js:editPart": {
+    "why": "이 글 고치기 링크를 만드는 부분을 editLink 로 꺼냈다. 같은 화면이 나온다.",
+    "test": "tests/frontend/knowledge/inbox-ask-same.test.ts::결정 줄 · 폰 카드 · 예전 단추 줄 · 거절 칸이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-bundle.js:section": {
+    "why": "옛 코드가 전역 묶음의 이름으로 부르던 함수를 import 해서 부른다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/inbox-ask-same.test.ts::묶음 카드 줄이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-bundle.js:block": {
+    "why": "옛 코드가 전역 묶음의 이름으로 부르던 함수를 import 해서 부른다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/inbox-ask-same.test.ts::묶음 카드 줄이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-linkpick.js:question": {
+    "why": "옛 코드가 전역 묶음의 이름으로 부르던 함수를 import 해서 부른다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/inbox-ask-same.test.ts::조사 · 물음 · 고르기 단추 · 보낼 본문이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-linkpick.js:pickButton": {
+    "why": "옛 코드가 전역 묶음의 이름으로 부르던 함수를 import 해서 부른다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/inbox-ask-same.test.ts::조사 · 물음 · 고르기 단추 · 보낼 본문이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-linkpick.js:bothBox": {
+    "why": "옛 코드가 전역 묶음의 이름으로 부르던 함수를 import 해서 부른다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/inbox-ask-same.test.ts::조사 · 물음 · 고르기 단추 · 보낼 본문이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-linkpick.js:actions": {
+    "why": "긴 함수에서 다시 보기 단추와 연결 단추를 recheckButtons · linkButtons 로 꺼냈고, 거절 칸은 카드 묶음을 거치지 않고 rejectBox 를 import 해서 붙인다. 같은 화면이 나온다.",
+    "test": "tests/frontend/knowledge/inbox-ask-same.test.ts::조사 · 물음 · 고르기 단추 · 보낼 본문이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-ask.js:dom": {
+    "why": "전역 묶음을 담던 이름이라 import 로 바꾸며 없앴다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/inbox-ask-same.test.ts::결정 줄 · 폰 카드 · 예전 단추 줄 · 거절 칸이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-ask.js:review": {
+    "why": "전역 묶음을 담던 이름이라 import 로 바꾸며 없앴다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/inbox-ask-same.test.ts::결정 줄 · 폰 카드 · 예전 단추 줄 · 거절 칸이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-ask.js:kit": {
+    "why": "전역 묶음을 담던 이름이라 import 로 바꾸며 없앴다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/inbox-ask-same.test.ts::결정 줄 · 폰 카드 · 예전 단추 줄 · 거절 칸이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-ask.js:el": {
+    "why": "전역 묶음을 담던 이름이라 import 로 바꾸며 없앴다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/inbox-ask-same.test.ts::결정 줄 · 폰 카드 · 예전 단추 줄 · 거절 칸이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-bundle.js:dom": {
+    "why": "전역 묶음을 담던 이름이라 import 로 바꾸며 없앴다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/inbox-ask-same.test.ts::묶음 카드 줄이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-bundle.js:el": {
+    "why": "전역 묶음을 담던 이름이라 import 로 바꾸며 없앴다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/inbox-ask-same.test.ts::묶음 카드 줄이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-linkpick.js:dom": {
+    "why": "전역 묶음을 담던 이름이라 import 로 바꾸며 없앴다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/inbox-ask-same.test.ts::조사 · 물음 · 고르기 단추 · 보낼 본문이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-linkpick.js:review": {
+    "why": "전역 묶음을 담던 이름이라 import 로 바꾸며 없앴다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/inbox-ask-same.test.ts::조사 · 물음 · 고르기 단추 · 보낼 본문이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-linkpick.js:kit": {
+    "why": "전역 묶음을 담던 이름이라 import 로 바꾸며 없앴다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/inbox-ask-same.test.ts::조사 · 물음 · 고르기 단추 · 보낼 본문이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-linkpick.js:el": {
+    "why": "전역 묶음을 담던 이름이라 import 로 바꾸며 없앴다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/inbox-ask-same.test.ts::조사 · 물음 · 고르기 단추 · 보낼 본문이 같다"
   }
 }
