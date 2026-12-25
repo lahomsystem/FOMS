@@ -130,5 +130,157 @@
   "static/js/brain/ds/ds-agents-short.js:textNode": {
     "why": "화면 요소 · 요청 함수를 전역 묶음에서 꺼내 부르던 것을 shell/dom.ts 에서 import 해서 부른다. 하는 일은 그대로다.",
     "test": "tests/frontend/knowledge/agents-same.test.ts::점검 질문 줄이 같다"
+  },
+  "static/js/brain/ds/ds-agents-evals.js:icon": {
+    "why": "화면 요소 · 요청 함수를 전역 묶음에서 꺼내 부르던 것을 shell/dom.ts 에서 import 해서 부른다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/agents-main-same.test.ts::지시문 창과 시험 칸의 단추가 옛것과 같게 그리고 같게 보낸다"
+  },
+  "static/js/brain/ds/ds-agents-evals.js:refresh": {
+    "why": "화면 요소 · 요청 함수를 전역 묶음에서 꺼내 부르던 것을 shell/dom.ts 에서 import 해서 부른다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/agents-main-same.test.ts::지시문 창과 시험 칸의 단추가 옛것과 같게 그리고 같게 보낸다"
+  },
+  "static/js/brain/ds/ds-agents-evals.js:lastLine": {
+    "why": "화면 요소 · 요청 함수를 전역 묶음에서 꺼내 부르던 것을 shell/dom.ts 에서 import 해서 부른다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/agents-main-same.test.ts::지시문 창과 시험 칸의 단추가 옛것과 같게 그리고 같게 보낸다"
+  },
+  "static/js/brain/ds/ds-agents-evals.js:failures": {
+    "why": "화면 요소 · 요청 함수를 전역 묶음에서 꺼내 부르던 것을 shell/dom.ts 에서 import 해서 부른다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/agents-main-same.test.ts::지시문 창과 시험 칸의 단추가 옛것과 같게 그리고 같게 보낸다"
+  },
+  "static/js/brain/ds/ds-agents-evals.js:draw": {
+    "why": "화면 요소 · 요청 함수를 전역 묶음에서 꺼내 부르던 것을 shell/dom.ts 에서 import 해서 부른다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/agents-main-same.test.ts::지시문 창과 시험 칸의 단추가 옛것과 같게 그리고 같게 보낸다"
+  },
+  "static/js/brain/ds/ds-agents-evals.js:other": {
+    "why": "화면 요소 · 요청 함수를 전역 묶음에서 꺼내 부르던 것을 shell/dom.ts 에서 import 해서 부른다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/agents-main-same.test.ts::지시문 창과 시험 칸의 단추가 옛것과 같게 그리고 같게 보낸다"
+  },
+  "static/js/brain/ds/ds-agents-evals.js:run": {
+    "why": "화면 요소 · 요청 함수를 전역 묶음에서 꺼내 부르던 것을 shell/dom.ts 에서 import 해서 부른다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/agents-main-same.test.ts::지시문 창과 시험 칸의 단추가 옛것과 같게 그리고 같게 보낸다"
+  },
+  "static/js/brain/ds/ds-agents-evals.js:row": {
+    "why": "전역 묶음 대신 import 해서 부른다. 문제 글을 채우는 짧은 답 칸은 늘 켜져 있으므로 있는지 묻지 않고 short.ts 를 바로 부른다.",
+    "test": "tests/frontend/knowledge/agents-main-same.test.ts::지시문 창과 시험 칸의 단추가 옛것과 같게 그리고 같게 보낸다"
+  },
+  "static/js/brain/ds/ds-agents-evals.js:fillForm": {
+    "why": "폼 칸을 이름으로 찾는 일을 field 함수로 뺐다. 채우는 값은 그대로다.",
+    "test": "tests/frontend/knowledge/agents-main-same.test.ts::지시문 창과 시험 칸의 단추가 옛것과 같게 그리고 같게 보낸다"
+  },
+  "static/js/brain/ds/ds-agents-evals.js:save": {
+    "why": "폼 칸을 field 함수로 찾고 요청 함수는 import 해서 부른다. 보내는 내용은 그대로다.",
+    "test": "tests/frontend/knowledge/agents-main-same.test.ts::지시문 창과 시험 칸의 단추가 옛것과 같게 그리고 같게 보낸다"
+  },
+  "static/js/brain/ds/ds-agents-evals.js:fix": {
+    "why": "지금 문제가 고정돼 있는지 묻는 식을 isFixed 함수로 뺐다. 보내는 내용과 알림 글은 그대로다.",
+    "test": "tests/frontend/knowledge/agents-main-same.test.ts::지시문 창과 시험 칸의 단추가 옛것과 같게 그리고 같게 보낸다"
+  },
+  "static/js/brain/ds/ds-agents-evals.js:paint": {
+    "why": "함수가 너무 갈라져서 [시험 다시 실행] 단추를 만드는 부분을 runButton 으로 나눴다.",
+    "test": "tests/frontend/knowledge/agents-main-same.test.ts::지시문 창과 시험 칸의 단추가 옛것과 같게 그리고 같게 보낸다"
+  },
+  "static/js/brain/ds/ds-agents-evals.js:dom": {
+    "why": "전역 묶음을 꺼내 오던 작은 함수다. 이제 shell/dom.ts 에서 바로 import 하므로 없앴다.",
+    "test": "tests/frontend/knowledge/agents-main-same.test.ts::지시문 창과 시험 칸의 단추가 옛것과 같게 그리고 같게 보낸다"
+  },
+  "static/js/brain/ds/ds-agents-evals.js:form": {
+    "why": "켤 때 시험 설정 폼을 찾아 담아 두던 이름이다. 귀 여는 일을 모은 startEvals 안으로 옮겼다.",
+    "test": "tests/frontend/knowledge/agents-main-same.test.ts::지시문 창과 시험 칸의 단추가 옛것과 같게 그리고 같게 보낸다"
+  },
+  "static/js/brain/ds/ds-agents-evals.js:fixButton": {
+    "why": "켤 때 고정 단추를 찾아 담아 두던 이름이다. 귀 여는 일을 모은 startEvals 안으로 옮겼다.",
+    "test": "tests/frontend/knowledge/agents-main-same.test.ts::지시문 창과 시험 칸의 단추가 옛것과 같게 그리고 같게 보낸다"
+  },
+  "static/js/brain/ds/ds-agents.js:href": {
+    "why": "파일 맨 위에 흩어져 있던 주소와 화면 자리를 화면 묶음 page 하나로 모으고 거기서 꺼내 쓴다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/agents-main-same.test.ts::켜고 직원을 고르고 수준을 바꾸고 되돌리는 화면이 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-agents.js:drawNav": {
+    "why": "파일 맨 위에 흩어져 있던 주소와 화면 자리를 화면 묶음 page 하나로 모으고 거기서 꺼내 쓴다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/agents-main-same.test.ts::켜고 직원을 고르고 수준을 바꾸고 되돌리는 화면이 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-agents.js:loadList": {
+    "why": "파일 맨 위에 흩어져 있던 주소와 화면 자리를 화면 묶음 page 하나로 모으고 거기서 꺼내 쓴다. 하는 일은 그대로다. 요청 · 알림 줄 함수는 import 해서 부른다.",
+    "test": "tests/frontend/knowledge/agents-main-same.test.ts::관리자가 아닌 화면과 목록을 못 읽은 화면이 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-agents.js:drawSaved": {
+    "why": "파일 맨 위에 흩어져 있던 주소와 화면 자리를 화면 묶음 page 하나로 모으고 거기서 꺼내 쓴다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/agents-main-same.test.ts::켜고 직원을 고르고 수준을 바꾸고 되돌리는 화면이 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-agents.js:draw": {
+    "why": "화면 자리는 page 에서 꺼내고, 그리는 함수는 kit.ts 에서 import 해 옛것과 같은 차례로 부른다.",
+    "test": "tests/frontend/knowledge/agents-main-same.test.ts::켜고 직원을 고르고 수준을 바꾸고 되돌리는 화면이 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-agents.js:open": {
+    "why": "파일 맨 위에 흩어져 있던 주소와 화면 자리를 화면 묶음 page 하나로 모으고 거기서 꺼내 쓴다. 하는 일은 그대로다. 요청 함수는 import 해서 부른다.",
+    "test": "tests/frontend/knowledge/agents-main-same.test.ts::켜고 직원을 고르고 수준을 바꾸고 되돌리는 화면이 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-agents.js:saveLevel": {
+    "why": "파일 맨 위에 흩어져 있던 주소와 화면 자리를 화면 묶음 page 하나로 모으고 거기서 꺼내 쓴다. 하는 일은 그대로다. 요청 함수는 import 해서 부른다.",
+    "test": "tests/frontend/knowledge/agents-main-same.test.ts::거절당하면 옛것과 같은 말을 보인다"
+  },
+  "static/js/brain/ds/ds-agents.js:showPrompt": {
+    "why": "파일 맨 위에 흩어져 있던 주소와 화면 자리를 화면 묶음 page 하나로 모으고 거기서 꺼내 쓴다. 하는 일은 그대로다. 요청 함수는 import 해서 부른다.",
+    "test": "tests/frontend/knowledge/agents-main-same.test.ts::지시문 창과 시험 칸의 단추가 옛것과 같게 그리고 같게 보낸다"
+  },
+  "static/js/brain/ds/ds-agents.js:dom": {
+    "why": "전역 묶음을 담던 이름이다. 이제 shell/dom.ts 에서 바로 import 하므로 없앴다.",
+    "test": "tests/frontend/knowledge/agents-main-same.test.ts::켜고 직원을 고르고 수준을 바꾸고 되돌리는 화면이 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-agents.js:kit": {
+    "why": "전역 그리기 묶음을 담던 이름이다. 이제 kit.ts 에서 바로 import 하므로 없앴다.",
+    "test": "tests/frontend/knowledge/agents-main-same.test.ts::켜고 직원을 고르고 수준을 바꾸고 되돌리는 화면이 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-agents.js:listUrl": {
+    "why": "파일 맨 위 이름이던 것을 화면 묶음 page 의 칸(findScreen 이 채운다)으로 옮겼다.",
+    "test": "tests/frontend/knowledge/agents-main-same.test.ts::켜고 직원을 고르고 수준을 바꾸고 되돌리는 화면이 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-agents.js:levelsUrl": {
+    "why": "파일 맨 위 이름이던 것을 화면 묶음 page 의 칸(findScreen 이 채운다)으로 옮겼다.",
+    "test": "tests/frontend/knowledge/agents-main-same.test.ts::켜고 직원을 고르고 수준을 바꾸고 되돌리는 화면이 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-agents.js:pageUrl": {
+    "why": "파일 맨 위 이름이던 것을 화면 묶음 page 의 칸(findScreen 이 채운다)으로 옮겼다.",
+    "test": "tests/frontend/knowledge/agents-main-same.test.ts::켜고 직원을 고르고 수준을 바꾸고 되돌리는 화면이 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-agents.js:status": {
+    "why": "파일 맨 위 이름이던 것을 화면 묶음 page 의 칸(findScreen 이 채운다)으로 옮겼다.",
+    "test": "tests/frontend/knowledge/agents-main-same.test.ts::켜고 직원을 고르고 수준을 바꾸고 되돌리는 화면이 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-agents.js:side": {
+    "why": "파일 맨 위 이름이던 것을 화면 묶음 page 의 칸(findScreen 이 채운다)으로 옮겼다.",
+    "test": "tests/frontend/knowledge/agents-main-same.test.ts::켜고 직원을 고르고 수준을 바꾸고 되돌리는 화면이 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-agents.js:nav": {
+    "why": "파일 맨 위 이름이던 것을 화면 묶음 page 의 칸(findScreen 이 채운다)으로 옮겼다.",
+    "test": "tests/frontend/knowledge/agents-main-same.test.ts::켜고 직원을 고르고 수준을 바꾸고 되돌리는 화면이 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-agents.js:heading": {
+    "why": "파일 맨 위 이름이던 것을 화면 묶음 page 의 칸(findScreen 이 채운다)으로 옮겼다.",
+    "test": "tests/frontend/knowledge/agents-main-same.test.ts::켜고 직원을 고르고 수준을 바꾸고 되돌리는 화면이 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-agents.js:aside": {
+    "why": "파일 맨 위 이름이던 것을 화면 묶음 page 의 칸(findScreen 이 채운다)으로 옮겼다.",
+    "test": "tests/frontend/knowledge/agents-main-same.test.ts::켜고 직원을 고르고 수준을 바꾸고 되돌리는 화면이 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-agents.js:refs": {
+    "why": "파일 맨 위 이름이던 것을 화면 묶음 page 의 칸(findScreen 이 채운다)으로 옮겼다.",
+    "test": "tests/frontend/knowledge/agents-main-same.test.ts::켜고 직원을 고르고 수준을 바꾸고 되돌리는 화면이 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-agents.js:runRefs": {
+    "why": "파일 맨 위 이름이던 것을 화면 묶음 page 의 칸(findScreen 이 채운다)으로 옮겼다.",
+    "test": "tests/frontend/knowledge/agents-main-same.test.ts::켜고 직원을 고르고 수준을 바꾸고 되돌리는 화면이 옛것과 같다"
+  },
+  "static/js/brain/ds/ds-agents.js:promptBox": {
+    "why": "파일 맨 위 이름이던 것을 화면 묶음 page 의 칸(findScreen 이 채운다)으로 옮겼다.",
+    "test": "tests/frontend/knowledge/agents-main-same.test.ts::지시문 창과 시험 칸의 단추가 옛것과 같게 그리고 같게 보낸다"
+  },
+  "static/js/brain/ds/ds-agents.js:promptUrl": {
+    "why": "파일 맨 위 이름이던 것을 화면 묶음 page 의 칸(findScreen 이 채운다)으로 옮겼다.",
+    "test": "tests/frontend/knowledge/agents-main-same.test.ts::지시문 창과 시험 칸의 단추가 옛것과 같게 그리고 같게 보낸다"
+  },
+  "static/js/brain/ds/ds-agents.js:promptOpen": {
+    "why": "지시문 보기 단추를 담던 이름이다. 귀 여는 일을 모은 listen 안으로 옮겼다.",
+    "test": "tests/frontend/knowledge/agents-main-same.test.ts::지시문 창과 시험 칸의 단추가 옛것과 같게 그리고 같게 보낸다"
   }
 }

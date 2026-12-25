@@ -149,3 +149,65 @@ export interface ActionButton {
   cls: string;
   action: 'approve' | 'reject' | 'remove';
 }
+
+/** 직원 하나 자세히(화면 전체). `evals` 는 상담 AI 와 지식 물어보기만 있다. */
+export interface AgentPage extends AgentDetail {
+  reads_note: string | null;
+  duties: Duty[];
+  failures: Failure[];
+  usage: Usage;
+  run: Run | null;
+  foot: string | null;
+  evals?: EvalsData | null;
+}
+
+/** 지시문 보기 창. */
+export interface Instructions {
+  label: string;
+  note: string | null;
+  sections: { title: string; text: string }[];
+}
+
+/** 'AI 시험' 결과 줄 하나. */
+export interface EvalRow extends ShortLine {
+  key: string;
+  label: string;
+  pct: number | null;
+  verdict: Badge;
+}
+
+export interface LastRun {
+  at: string | null;
+  progress: string;
+  status_label: string;
+  reason: string | null;
+  model: string | null;
+  cost?: string | null;
+}
+
+/** 시험 설정(ADMIN 에게만 온다). */
+export interface EvalSettings {
+  cap_usd: number | string;
+  past_size: number;
+  risk_size: number;
+  past_target_pct: number;
+  repeats: number;
+  fixed?: { count: number; day: string | null } | null;
+}
+
+export interface EvalFailure {
+  code: string;
+  label: string;
+  reason: string;
+}
+
+export interface EvalsData {
+  rows?: EvalRow[];
+  failures?: EvalFailure[];
+  last: LastRun | null;
+  running: boolean;
+  note?: string;
+  can_run?: boolean;
+  blocked?: { code: string; message: string } | null;
+  settings?: EvalSettings | null;
+}

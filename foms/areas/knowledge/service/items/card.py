@@ -130,7 +130,7 @@ def evidence_place(ref: Any) -> Optional[str]:
 
 
 def approver_label(item: dict[str, Any], names: dict[int, str]) -> str:
-    """사람 승인자 — 웹 승인 동작만 채운다(R10-18). 옮긴 확정 항목은 '옮김'(D102), 없으면 '승인 전'."""
+    """승인한 사람의 이름. 화면에서 승인했을 때만 채워진다. 지식 문서에서 옮긴 항목이면 옮겼다고 적는다."""
     approver = item.get("human_approver_id")
     if approver is not None:
         return names.get(int(approver), "삭제된 계정")

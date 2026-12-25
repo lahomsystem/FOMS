@@ -54,7 +54,7 @@
 .fb-agents-progress.is-warning::-moz-progress-bar { background: var(--orange3); border-radius: 40px; }
 .fb-agents-duties .fb-agents-label { display: none; }
 
-/* 'AI 시험' 칸 — T16 조각이 없으면(빈 칸) 숨는다 */
+/* 'AI 시험' 칸 — 내용이 없으면 숨는다 */
 .fb-agents-evals:empty { display: none; }
 
 /* 오른쪽 실행 기록 — 머리(제목 · 담당) · 아이콘 · 단계 · 시간 세 칸 */

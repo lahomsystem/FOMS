@@ -100,7 +100,7 @@
   .fb-inbox { gap: 12px; }
   .fb-phone { display: flex; gap: 12px; }
   .fb-phone-card__title { min-height: 44px; }  /* 누르는 것 44px 이상 */
-  /* 옆 창(T8 '제안 자세히')은 폰에서 화면을 덮는다 — 아래 탭(틀의 --fb-tabbar-h)은 남긴다. */
+  /* 옆 창('제안 자세히')은 폰에서 화면을 덮는다 — 아래 탭(틀의 --fb-tabbar-h)은 남긴다. */
   .fb-inbox-aside {
     position: fixed; left: 0; right: 0; top: 0; bottom: calc(var(--fb-tabbar-h, 68px) + env(safe-area-inset-bottom, 0px)); z-index: 12;
     overflow-y: auto; box-shadow: var(--shadow-3);
