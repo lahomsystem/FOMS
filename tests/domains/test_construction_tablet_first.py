@@ -21,7 +21,7 @@ from foms.services.construction_read_model import (
     paginate_construction_orders,
 )
 from foms.services.sales_commission.settings import load_settings, save_freelancer
-from foms.services.shipment.tablet_day_sheet import build_tablet_day_sheet
+from tests.support.ship_board_paths import build_tablet_day_sheet
 from models import Order, OrderFreelancerLink, OrderScheduleDate
 from tests.domains.test_auth_finance import _make_user
 

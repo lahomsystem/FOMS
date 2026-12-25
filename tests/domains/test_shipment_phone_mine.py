@@ -24,8 +24,8 @@ from werkzeug.security import generate_password_hash
 from db import db_session
 from foms.services.datetime_kst import get_today_kst
 from foms.services.erp_shipment_settings import ERP_SHIPMENT_SETTINGS_KEY
-from foms.services.shipment.phone_rows import mine_pairs
-from foms.services.shipment.phone_scope import phone_scope, table_args, team_start
+from tests.support.ship_board_paths import mine_pairs
+from tests.support.ship_board_paths import phone_scope, table_args, team_start
 from models import Order, OrderScheduleDate, SystemSetting, User
 from tests.support.dashboard_cache_reset import reset_dashboard_cache as _reset_cache  # noqa: F401 — autouse fixture
 from tests.support.sql_capture import statements as capture_statements
@@ -357,7 +357,7 @@ def test_주문_만들기는_떠_있지_않고_머리_줄_끝에(app, client, mo
 # 쿼리
 # --------------------------------------------------------------------------- #
 def test_내_주문_쿼리는_줄_수와_상관없고_거르기는_한_번(app, client, monkeypatch):
-    import foms.web.shipment.dashboard as dash
+    import tests.support.ship_board_paths as dash
 
     _seed()
     _login(client, monkeypatch)
@@ -367,7 +367,8 @@ def test_내_주문_쿼리는_줄_수와_상관없고_거르기는_한_번(app, 
         _order(f"가짜더{i}", days=(_d(i), _d(i + 5)), stage="PRODUCTION" if i % 2 else "CONSTRUCTION")
     calls: list[int] = []
     real = dash.is_order_related_to_user
-    monkeypatch.setattr(dash, "is_order_related_to_user", lambda o, u, **kw: calls.append(o.id) or real(o, u, **kw))
+    for place in ("is_order_related_to_user", "is_order_related_to_user_in_rows"):
+        monkeypatch.setattr(*dash.patch_target(place), lambda o, u, **kw: calls.append(o.id) or real(o, u, **kw))
     big = _statements(client, URL)
     assert calls and sorted(set(calls)) == sorted(calls), "같은 주문을 두 번 거른다(mine 이중 적용)"
     assert [m.group(1) for s in big for m in [_LAZY_COLUMN.search(s)] if m] == []

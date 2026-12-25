@@ -13,7 +13,7 @@ from sqlalchemy.orm import load_only
 
 from db import db_session, engine
 from foms.services.erp_display import get_today_kst
-from foms.web.shipment.dashboard import _hydrate_structured_data
+from tests.support.ship_board_paths import _hydrate_structured_data
 from models import Order, OrderScheduleDate
 from functools import partial
 from tests.support.session_login import login_admin_user

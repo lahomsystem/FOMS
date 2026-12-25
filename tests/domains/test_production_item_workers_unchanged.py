@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from foms.services.production import separate_rows
 from foms.services.production.separate_rows import day_views, is_outsource_sd
-from foms.services.shipment.separate_install import separate_map
+from tests.support.ship_assign_paths import separate_map
 from tests.support.item_workers_seed import D, D2, SETTINGS, day_numbers, item, order, uid
 
 SEP = separate_map(SETTINGS)

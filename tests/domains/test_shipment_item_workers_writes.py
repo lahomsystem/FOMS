@@ -15,7 +15,7 @@ from db import db_session
 from foms.api import erp_orders_structured
 from foms.services.datetime_kst import get_today_kst
 from foms.services.erp_shipment_settings import ERP_SHIPMENT_SETTINGS_KEY
-from foms.services.shipment.separate_install import judge_order
+from tests.support.ship_assign_paths import judge_order
 from models import Order, SystemSetting, User
 from tests.domains.test_as_cancel import _cancel, _register
 

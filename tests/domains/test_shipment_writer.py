@@ -20,7 +20,7 @@ from werkzeug.security import generate_password_hash
 
 from db import db_session
 from models import Order, OrderEvent, User
-from foms.services.shipment.writer import (
+from tests.support.ship_assign_paths import (
     CONSTRUCTION_WORKERS_MAX,
     DEFAULT_SITE_EXTRA_COLOR,
     SETTINGS_STRING_MAX,

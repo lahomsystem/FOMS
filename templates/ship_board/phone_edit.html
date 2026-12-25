@@ -1,0 +1,35 @@
+{#- 휴대폰에서 출고 정보를 고치는 창. 고칠 수 있는 사람에게만 싣는다. -#}
+<div class="offcanvas offcanvas-bottom" tabindex="-1" id="erp-shipment-mobile-edit-sheet" aria-labelledby="erp-shipment-mobile-edit-title">
+  <div class="offcanvas-header">
+    <div>
+      <h5 class="offcanvas-title" id="erp-shipment-mobile-edit-title">출고 정보 수정</h5>
+      <p class="mb-0 small text-muted">PC 출고표와 같은 저장 계약으로 반영됩니다.</p>
+    </div>
+    <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="닫기"></button>
+  </div>
+  <div class="offcanvas-body">
+    <form data-shipment-mobile-edit-form data-foms-erp-no-shell="1">
+      <input type="hidden" name="order_id">
+      <div class="mb-3">
+        <label class="form-label">시공시간</label>
+        <input class="form-control" name="construction_time" autocomplete="off">
+      </div>
+      <div class="mb-3">
+        <label class="form-label">도면담당자</label>
+        <input class="form-control" name="drawing_managers" autocomplete="off" placeholder="쉼표로 구분">
+      </div>
+      <div class="mb-3">
+        <label class="form-label">시공자</label>
+        <input class="form-control" name="construction_workers" autocomplete="off" placeholder="쉼표로 구분">
+        {#- 품목마다 시공자를 다르게 정한 주문은 이 칸을 잠그고 까닭을 보인다. -#}
+        <div class="form-text" data-shipment-mobile-workers-lock hidden>품목마다 다르게 정한 주문이에요. 출고표에서 고쳐 주세요</div>
+      </div>
+      <div class="mb-3">
+        <label class="form-label">현장주소 추가 정보</label>
+        <textarea class="form-control" name="site_extra" rows="3" placeholder="한 줄에 하나씩 입력"></textarea>
+      </div>
+      <div class="alert alert-danger d-none" data-shipment-mobile-edit-error data-foms-no-autodismiss></div>
+      <button type="submit" class="foms-btn foms-btn--primary foms-btn--full" data-shipment-mobile-edit-submit>저장</button>
+    </form>
+  </div>
+</div>

@@ -1,0 +1,89 @@
+/* PC 출고 표의 칸 너비 조절. 너비는 표의 colgroup 이 정한다. */
+
+/* 칸 너비를 colgroup 대로 고정한다 */
+#shipment-dashboard-table {
+  table-layout: fixed;
+}
+
+/* 너비 손잡이를 칸 오른쪽 끝에 놓을 기준 자리 */
+#shipment-dashboard-table th,
+#shipment-dashboard-table td {
+  position: relative;
+  overflow: hidden;
+}
+
+/* 너비 손잡이 */
+#shipment-dashboard-table .col-resize-handle {
+  position: absolute;
+  top: 0;
+  right: -4px;
+  width: 8px;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  cursor: col-resize;
+  z-index: 10;
+  padding: 0;
+  margin: 0;
+  display: block;
+}
+
+#shipment-dashboard-table th:hover .col-resize-handle {
+  background: rgba(13, 110, 253, 0.12);
+  border-radius: 2px;
+}
+
+#shipment-dashboard-table .col-resize-handle:focus {
+  outline: none;
+}
+
+/* 제품 · 현장주소는 줄을 바꿀 수 있다 */
+#shipment-dashboard-table td.shipment-product-cell {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+#shipment-dashboard-table td.shipment-address-cell {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  vertical-align: top;
+}
+
+/* 너비를 끄는 동안 글자가 골라지지 않게 한다 */
+#shipment-dashboard-table.col-resizing,
+#shipment-dashboard-table.col-resizing * {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+body.col-resizing-active {
+  cursor: col-resize;
+}
+
+/* 휴대폰에서는 너비를 바꾸지 않는다 */
+@media (max-width: 768px) {
+  #shipment-dashboard-table .col-resize-handle {
+    display: none;
+  }
+}
+
+/* PC '날짜별 시공' 줄의 "10 · AS 3". AS 방문이 있는 날만 붙는다. 색은 출고 표의 AS 배지와, 크기는 옆 시공 수 배지와 같다. */
+.erp-shipment-scheduler-col .erp-scheduler-count-sep {
+  padding: 0 2px;
+  color: var(--foms-text-tertiary, #6b7380);
+  font-weight: 700;
+}
+.erp-shipment-scheduler-col .erp-scheduler-count-as {
+  font-size: 0.85rem;
+  padding: 2px 5px;
+}
+
+/* AS 일정 추천 창의 진행 막대. 처음에는 비어 있고, 찬 만큼은 스크립트가 태그에 적는다. */
+#shipment-as-rec-progress {
+  height: 6px;
+}
+#shipment-as-rec-progress .progress-bar {
+  width: 0;
+}

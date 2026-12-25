@@ -1,0 +1,314 @@
+/* 시공일이 바뀐 주문을 알리는 띠 · 바로 가기 칩 · 줄 배지.
+   색과 모양은 AS 화면의 일정 알림과 같다: 옅은 바탕에 왼쪽 진한 띠, 흰 알약 칩, 단색 줄 배지.
+   AS 화면의 CSS 를 함께 싣지 않고 여기 다시 적는다. 함께 실으면 AS 표의 칸 · 줄 바탕색까지 따라와 출고 표가 바뀐다.
+   띠 전체를 진한 빨강으로 채우지 않는다. 목록 위를 크게 덮어 너무 빨갛게 보이기 때문이다.
+   그리는 템플릿은 templates/ship_board/row_change.html 이다. */
+
+/* 재시공 띠와 같은 높이의 한 줄 띠. 제목 · 건수 · 이름표 · 안내를 한 줄에 놓고, 많으면 다음 줄로 넘긴다. */
+.erp-ship-change-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-bottom: 0.75rem;
+  padding: 6px 14px;
+  border: 1px solid #fca5a5;
+  border-radius: var(--erp-radius-lg, 0.75rem);
+  background: #fef2f2;
+  color: var(--erp-danger-dark, #dc2626);
+}
+
+.erp-ship-change-banner__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+.erp-ship-change-banner__icon {
+  flex: none;
+  font-size: calc(14px * var(--foms-fs, 1));
+}
+
+.erp-ship-change-banner__title {
+  font-size: calc(14px * var(--foms-fs, 1));
+  font-weight: 700;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+.erp-ship-change-banner__n {
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--erp-danger-dark, #dc2626);
+  color: var(--erp-text-white, #fff);
+  font-size: calc(12px * var(--foms-fs, 1));
+  font-weight: 700;
+  line-height: 1.6;
+}
+
+/* 이름표 줄. 좁은 화면에서도 옆으로 밀지 않고 띠 안에서 줄을 바꾼다. */
+.erp-ship-change-banner__chips {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.erp-ship-change-banner__hint {
+  margin-left: auto;
+  color: var(--erp-text-muted, #6b7280);
+  font-size: calc(12px * var(--foms-fs, 1));
+  white-space: nowrap;
+}
+
+.erp-ship-change-banner__overflow {
+  font-size: 0.86rem;
+  font-weight: 700;
+  opacity: 0.9;
+}
+
+/* 바로 가기 칩: 흰 알약에 빨간 글자. 옅은 띠 위에서는 흰 바탕만으로 경계가 흐려 테두리를 둔다. */
+.erp-ship-change-chip {
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 1px 10px;
+  border: 1px solid #fca5a5;
+  border-radius: 999px;
+  background: var(--erp-text-white, #fff);
+  color: var(--erp-danger-dark, #dc2626);
+  font-size: calc(13px * var(--foms-fs, 1));
+  font-weight: 700;
+  line-height: 1.5;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.erp-ship-change-chip:hover,
+.erp-ship-change-chip:focus-visible {
+  color: var(--erp-danger-dark, #dc2626);
+  filter: brightness(0.94);
+}
+
+.erp-ship-change-chip__id {
+  opacity: 0.75;
+  font-weight: 600;
+}
+
+.erp-ship-change-chip__old,
+.erp-ship-change-chip__arrow {
+  font-weight: 500;
+  opacity: 0.7;
+}
+
+.erp-ship-change-chip__new {
+  font-weight: 800;
+}
+
+/* 화면마다 다른 칩: 보통은 PC 표의 줄로 가는 칩만 보인다. 태블릿 가로에서는 PC 표를 숨기므로
+   (tablet-frame.css) 같은 조건에서 태블릿 표의 줄로 가는 칩을 대신 보인다. */
+.erp-ship-change-chip--pc {
+  display: inline-flex;
+}
+
+.erp-ship-change-chip--tablet {
+  display: none;
+}
+
+/* 칩을 누르거나 알림으로 들어온 줄을 짚어 보인다. 깜빡이는 클래스는 change-alert/jump.ts 가 누를 때마다 다시 붙인다.
+   `:target` 만으로는 같은 칩을 다시 눌렀을 때 깜빡이지 않는다. 칸에는 시공팀 색 · 완료 색이 이미 깔려 있어
+   바탕색 대신 덮는 막으로 표시한다. 칸은 너비 조절 때문에 넘친 것을 자르므로 짚는 동안에만 풀어 둔다.
+   위에 붙는 머리 줄 높이만큼 굴림 여백을 둔다. */
+#shipment-dashboard-table tbody tr[id^='shipment-row-'],
+#foms-tablet-ship-grid tbody tr[id^='shipment-tgrid-row-'] {
+  scroll-margin-top: 56px;
+}
+
+#shipment-dashboard-table tbody tr:target > td,
+#shipment-dashboard-table tbody tr.erp-ship-change-flash > td,
+#foms-tablet-ship-grid tbody tr:target > td,
+#foms-tablet-ship-grid tbody tr.erp-ship-change-flash > td {
+  overflow: visible;
+  box-shadow:
+    inset 0 3px 0 var(--erp-danger-dark, #dc2626),
+    inset 0 -3px 0 var(--erp-danger-dark, #dc2626);
+}
+
+/* 깜빡임 · 남는 테두리는 칸 위에 덮는 얇은 막(td::after)으로 칠한다.
+   칸의 box-shadow 는 칸 안쪽 덩어리(시공자 단추 · 흰 바탕 칸)에 가려 몇 칸이 하얗게 남는다.
+   막은 칸 안의 것 위에 한 장으로 깔리므로 모든 칸이 같은 색으로 고르게 물든다.
+   - erp-ship-change-flash: 알림으로 들어온 줄이 1.8초 깜빡인다(change-alert/jump.ts 가 붙였다 뗀다).
+   - erp-ship-focus-mark: 깜빡임이 끝난 뒤에도 그 줄에 옅은 테두리를 남긴다. 다른 줄을 누르면 board/focus-mark.ts 가 뗀다. */
+#shipment-dashboard-table tbody tr.erp-ship-change-flash > td,
+#shipment-dashboard-table tbody tr.erp-ship-focus-mark > td,
+#foms-tablet-ship-grid tbody tr.erp-ship-change-flash > td,
+#foms-tablet-ship-grid tbody tr.erp-ship-focus-mark > td {
+  position: relative;
+}
+
+#shipment-dashboard-table tbody tr.erp-ship-change-flash > td::after,
+#shipment-dashboard-table tbody tr.erp-ship-focus-mark > td::after,
+#foms-tablet-ship-grid tbody tr.erp-ship-change-flash > td::after,
+#foms-tablet-ship-grid tbody tr.erp-ship-focus-mark > td::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+
+#shipment-dashboard-table tbody tr.erp-ship-focus-mark > td::after,
+#foms-tablet-ship-grid tbody tr.erp-ship-focus-mark > td::after {
+  border-top: 2px solid rgba(220, 38, 38, 0.55);
+  border-bottom: 2px solid rgba(220, 38, 38, 0.55);
+}
+
+#shipment-dashboard-table tbody tr.erp-ship-focus-mark > td:first-child::after,
+#foms-tablet-ship-grid tbody tr.erp-ship-focus-mark > td:first-child::after {
+  border-left: 2px solid rgba(220, 38, 38, 0.55);
+}
+
+#shipment-dashboard-table tbody tr.erp-ship-focus-mark > td:last-child::after,
+#foms-tablet-ship-grid tbody tr.erp-ship-focus-mark > td:last-child::after {
+  border-right: 2px solid rgba(220, 38, 38, 0.55);
+}
+
+#shipment-dashboard-table tbody tr.erp-ship-change-flash > td::after,
+#foms-tablet-ship-grid tbody tr.erp-ship-change-flash > td::after {
+  animation: erp-ship-change-target-flash 0.9s ease-out 2;
+}
+
+/* 막의 바탕색만 옅어진다(끝난 뒤에는 바탕 없음 — 테두리만 남는다). */
+@keyframes erp-ship-change-target-flash {
+  from {
+    background-color: rgba(220, 38, 38, 0.32);
+  }
+
+  to {
+    background-color: rgba(220, 38, 38, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #shipment-dashboard-table tbody tr.erp-ship-change-flash > td::after,
+  #foms-tablet-ship-grid tbody tr.erp-ship-change-flash > td::after {
+    animation: none;
+    background-color: rgba(220, 38, 38, 0.18);
+  }
+}
+
+/* 재시공 알림으로 들어온 띠 줄 — 그 줄에 옅은 붉은 테두리를 더한다. */
+.ship-rmk__row.erp-ship-focus-mark {
+  box-shadow: inset 0 0 0 2px rgba(220, 38, 38, 0.55);
+}
+
+/* 줄 배지와 [확인]. 좁은 고객 칸에서도 배지가 칸을 넘지 않고 배지 안에서 줄을 바꾼다. */
+.erp-ship-change {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  margin-top: 4px;
+}
+
+/* PC 표의 고객 칸에서는 배지를 제 줄로 내린다. 이 칸은 줄을 바꾸지 않고 넘친 것을 자르므로,
+   전화번호와 같은 줄에 두면 배지 오른쪽이 잘린다. max-width: 100% 는 남은 자리가 아니라 칸 너비를 따져 이를 막지 못한다.
+   태블릿 표(#foms-tablet-ship-grid)는 칸이 넓어 고객 이름 옆에 그대로 둔다. */
+#shipment-dashboard-table .erp-ship-change {
+  display: flex;
+}
+
+.erp-ship-change__badge {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 5px;
+  max-width: 100%;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: var(--erp-danger-dark, #dc2626);
+  color: var(--erp-text-white, #fff);
+  font-size: 0.86rem;
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.erp-ship-change__icon {
+  font-size: 0.92em;
+}
+
+/* 옛 시공일: 이제 맞지 않는 날이라 줄을 긋고 흐리게 한다. */
+.erp-ship-change__old,
+.erp-ship-change__arrow {
+  font-weight: 500;
+  opacity: 0.85;
+}
+
+/* 새 시공일: 지금 맞춰야 할 날이라 굵게 한다. */
+.erp-ship-change__new {
+  font-weight: 800;
+}
+
+/* 여러 번 옮긴 주문: 처음 날과 마지막 날만 보이고, 중간은 횟수로만 알린다. */
+.erp-ship-change__count {
+  padding-left: 4px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  opacity: 0.9;
+}
+
+.erp-ship-change__ack {
+  padding: 2px 8px;
+  border: 1px solid #ced4da;
+  border-radius: 6px;
+  background: #fff;
+  color: #495057;
+  font-size: 0.76rem;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.erp-ship-change__ack:hover:not(:disabled) {
+  background: #f1f3f5;
+}
+
+.erp-ship-change__ack:disabled {
+  opacity: 0.55;
+  cursor: progress;
+}
+
+/* 실패 글. 비어 있을 때만 접는다. 성공하면 배지가 통째로 사라진다. */
+.erp-ship-change__msg {
+  color: var(--erp-danger-dark, #dc2626);
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+.erp-ship-change__msg:empty {
+  display: none;
+}
+
+/* 세부 창의 띠: 머리 줄 바로 아래에 놓인다. */
+.foms-ship-sheet__change {
+  margin: 8px 0 4px;
+}
+
+@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
+  /* 태블릿 가로: PC 표를 숨기므로 태블릿 표의 줄로 가는 칩으로 바꿔 보인다.
+     조건은 tablet-frame.css 에서 PC 표를 숨기는 조건과 같아야 한다. */
+  body.erp-mobile-v2-layout .erp-ship-change-chip--pc {
+    display: none;
+  }
+
+  body.erp-mobile-v2-layout .erp-ship-change-chip--tablet {
+    display: inline-flex;
+  }
+}

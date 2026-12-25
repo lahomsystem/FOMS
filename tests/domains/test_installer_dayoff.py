@@ -14,7 +14,7 @@ import pytest
 from werkzeug.security import generate_password_hash
 
 from db import db_session
-from foms.services import installer_dayoff as svc
+from tests.support import dayoff_paths as svc
 from foms.services.datetime_kst import get_today_kst
 from foms.services.erp_shipment_settings import ERP_SHIPMENT_SETTINGS_KEY
 from models import InstallerDayoffRequest, Order, OrderScheduleDate, SecurityLog, SystemSetting, User

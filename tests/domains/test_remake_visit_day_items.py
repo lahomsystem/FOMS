@@ -13,7 +13,7 @@ from sqlalchemy.orm.attributes import flag_modified
 
 from db import db_session
 from foms.services.orders import remake_state as rs
-from foms.services.shipment_dashboard_helpers import visible_items_for_dates, visible_spec_units
+from tests.support.ship_assign_paths import visible_items_for_dates, visible_spec_units
 from models import Order
 from tests.domains.test_remake_shipment_count import _visit
 from tests.domains.test_schedule_row_kind_surfaces import (  # noqa: F401 — _reset_cache 는 fixture

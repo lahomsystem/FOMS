@@ -7,8 +7,8 @@ from __future__ import annotations
 
 import copy
 
-from foms.services.shipment.main_installers import MAIN_INSTALLERS_KEY, MAIN_UNTIL_KEY, keep_main_on_change
-from foms.services.shipment.writer import apply_shipment_settings
+from tests.support.ship_assign_paths import MAIN_INSTALLERS_KEY, MAIN_UNTIL_KEY, keep_main_on_change
+from tests.support.ship_assign_paths import apply_shipment_settings
 from tests.domains.test_as_cancel import _login, _order, _register, _reload
 from tests.domains.test_as_cancel_restore import _edit_sd
 

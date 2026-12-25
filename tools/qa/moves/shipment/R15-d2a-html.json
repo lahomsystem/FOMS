@@ -1,0 +1,65 @@
+{
+  "moves": {
+    "templates/dayoff/worker_assets.html": {
+      "about": "시공자 휴무 신청 창의 CSS 와 스크립트. 공용 셸이 시공팀에게만 싣는다.",
+      "from": [
+        "templates/partials/shared/foms_app_shell.html:29-31"
+      ]
+    },
+    "frontend/dayoff/shared.css": {
+      "about": "시공자 신청 창과 관리자 처리 창이 함께 쓰는 휴무 창의 색 · 겹 · 단추 · 배지.",
+      "from": [
+        "static/css/components/foms-dayoff.css:1-43",
+        "static/css/components/foms-dayoff.css:45-47",
+        "static/css/components/foms-dayoff.css:81-85",
+        "static/css/components/foms-dayoff.css:87-91",
+        "static/css/components/foms-dayoff.css:97-100",
+        "static/css/components/foms-dayoff.css:103-106",
+        "static/css/components/foms-dayoff.css:108-116",
+        "static/css/components/foms-dayoff.css:122-129",
+        "static/css/components/foms-dayoff.css:206-206"
+      ]
+    },
+    "frontend/dayoff/worker.css": {
+      "about": "시공자 휴무 신청 창과 내 휴무 화면.",
+      "from": [
+        "static/css/components/foms-dayoff.css:48-80",
+        "static/css/components/foms-dayoff.css:86-86",
+        "static/css/components/foms-dayoff.css:92-92",
+        "static/css/components/foms-dayoff.css:118-121"
+      ]
+    },
+    "frontend/dayoff/construction-home.css": {
+      "about": "시공 첫 화면에 놓이는 휴무 단추 · 받으실 돈 칸 · 주 달력의 쉬는 날. 신청 창과 처리 창의 CSS 가 함께 불러온다.",
+      "from": [
+        "static/css/components/foms-dayoff.css:149-187"
+      ]
+    },
+    "frontend/dayoff/admin.css": {
+      "about": "관리자 휴무 처리 창: 출고 폰의 신청 목록, 컴퓨터의 신청 표, 출고 설정의 시공자 휴무.",
+      "from": [
+        "static/css/components/foms-dayoff.css:44-44",
+        "static/css/components/foms-dayoff.css:93-96",
+        "static/css/components/foms-dayoff.css:101-102",
+        "static/css/components/foms-dayoff.css:117-117",
+        "static/css/components/foms-dayoff.css:130-147",
+        "static/css/components/foms-dayoff.css:189-205",
+        "static/css/components/foms-dayoff.css:207-240"
+      ]
+    }
+  },
+  "assets": {
+    "css/components/foms-dayoff.css": "dist/dayoff-worker.css",
+    "js/construction/dayoff-sheet.js": "dist/dayoff-worker.js",
+    "js/construction/dayoff-mine.js": ""
+  },
+  "loads": {
+    "old": [
+      "static/css/components/foms-dayoff.css"
+    ],
+    "new": [
+      "frontend/dayoff/worker.css",
+      "frontend/dayoff/admin.css"
+    ]
+  }
+}

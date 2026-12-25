@@ -1,0 +1,41 @@
+/* 시공 첫 화면에 놓이는 휴무 단추 · 받으실 돈 칸 · 주 달력의 쉬는 날.
+   탭을 옮겨도 앞 화면의 CSS 는 남는다. 관리자는 홈이나 출고에서 받은 CSS 로 시공 첫 화면을 보므로 두 창의 CSS 에 모두 넣는다. */
+/* 시공 첫 화면의 [전체 목록으로 보기] · [휴무 신청] 단추. 모양이 같고, 휴무 신청 옆에는 기다리는 수가 붙는다. */
+.erp-construction-mobile-v2 a.fld-listlink {
+  min-height: 52px; border-radius: 16px; border-color: #E6E2EE; color: #4A4760;
+  font-size: calc(16px * var(--foms-fs, 1)); font-weight: 700;
+}
+.erp-construction-mobile-v2 a.fld-listlink--dayoff { margin-top: -2px; } /* 칸 사이 12px 에서 2px 를 줄여 두 단추 사이를 10px 로 맞춘다. */
+.fdo-home-cnt {
+  margin-left: 6px; font-size: calc(13px * var(--foms-fs, 1)); font-weight: 700;
+  border-radius: 999px; padding: 3px 10px; background: #FFF1D6; color: #B7791F;
+}
+
+/* 시공 첫 화면의 '받으실 돈' 칸 */
+.erp-construction-mobile-v2 a.fld-paycard {
+  display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--fld-ink, #2e2a44);
+  background: linear-gradient(135deg, #efeaff 0%, #e3f0ff 100%); border-radius: 18px; padding: 14px 16px;
+}
+.fld-paycard__ic { font-size: calc(22px * var(--foms-fs, 1)); color: var(--fld-action-text, #5443cf); }
+.fld-paycard__x { flex: 1; min-width: 0; }
+.fld-paycard__x > span { display: block; font-size: calc(13px * var(--foms-fs, 1)); color: var(--fld-ink-2, #565170); }
+.fld-paycard__x > b { display: block; font-size: calc(19px * var(--foms-fs, 1)); }
+.fld-paycard__badge {
+  display: inline-flex; align-items: center; border-radius: 999px; padding: 3px 10px; white-space: nowrap;
+  font-size: calc(12px * var(--foms-fs, 1)); font-weight: 700; background: var(--fld-wait-soft, #c7d9fb); color: var(--fld-wait-text, #1c58ad);
+}
+.fld-paycard__badge--check { background: var(--fld-action-soft, #f1eeff); color: var(--fld-action-text, #5443cf); }
+.fld-paycard__badge--closed { background: var(--fld-doing-soft, #ffe9be); color: var(--fld-doing-text, #8a5a00); }
+.fld-paycard__badge--paid { background: var(--fld-done-soft, #d2f8ea); color: var(--fld-done-text, #027a51); }
+.fld-paycard__go { color: var(--fld-ink-3, #6c6686); }
+
+/* 시공 첫 화면의 주 달력에서 쉬는 날 */
+.erp-construction-mobile-v2 .fld-week__day.fld-week__day--off .fld-week__num { color: #D64A6B; }
+.erp-construction-mobile-v2 .fld-week__day--off .fld-week__dot { display: none; }
+/* 고른 날이 쉬는 날이면 바탕이 보라색이라 숫자를 흰색으로 쓴다. '휴무' 표시는 분홍색 그대로다. */
+.erp-construction-mobile-v2 .fld-week__day.fld-week__day--off.fld-week__day--selected .fld-week__num { color: #ffffff; }
+.fld-week__offtag {
+  display: inline-block; font-size: calc(11px * var(--foms-fs, 1)); font-weight: 700; color: #D64A6B;
+  background: #FFE7EC; border-radius: 6px; padding: 0 5px; line-height: 1.5;
+  margin-bottom: calc(7px - 1.5em); /* 점과 같은 7px 자리만 차지하게 해 옆 날과 요일 · 숫자의 높이를 맞춘다. */
+}

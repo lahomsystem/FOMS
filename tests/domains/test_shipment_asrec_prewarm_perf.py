@@ -28,11 +28,11 @@ import pytest
 from sqlalchemy import event
 from werkzeug.security import generate_password_hash
 
-import foms.api.shipment.recommendations as shipment_rec_api
+import tests.support.ship_recommend_paths as shipment_rec_api
 import foms.services.shipment_as_recommendation_cache as asrec_cache
 from db import db_session, engine
 from foms.services import feature_flags
-from foms.services.schedule_recommendations import recommend_nearby_schedules_for_targets
+from tests.support.ship_recommend_paths import recommend_nearby_schedules_for_targets
 from models import InstallationWorker, Order, User
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -159,14 +159,14 @@ def test_linked_schedules_query_count_does_not_grow_with_links(app) -> None:
 
 def _stub_pool_and_cache(monkeypatch, candidates: list[dict[str, Any]] | None = None) -> None:
     monkeypatch.setattr(
-        shipment_rec_api, "get_or_compute_candidate_pool",
+        *shipment_rec_api.patch_target("get_or_compute_candidate_pool"),
         lambda *a, **k: (
             {"candidates": candidates or [], "link_as_to_shipment": {}, "pool_version": "pv"},
             {"candidate_pool_hit": True, "candidate_count": len(candidates or [])},
         ),
     )
-    monkeypatch.setattr(shipment_rec_api, "get_cached_target", lambda _ck: None)
-    monkeypatch.setattr(shipment_rec_api, "set_cached_target", lambda _ck, _row: None)
+    monkeypatch.setattr(*shipment_rec_api.patch_target("get_cached_target"), lambda _ck: None)
+    monkeypatch.setattr(*shipment_rec_api.patch_target("set_cached_target"), lambda _ck, _row: None)
 
 
 def _spy_recommend(monkeypatch) -> list[dict[str, Any]]:
@@ -183,7 +183,7 @@ def _spy_recommend(monkeypatch) -> list[dict[str, Any]]:
             "partial": False, "warnings": [],
         }
 
-    monkeypatch.setattr(shipment_rec_api, "recommend_nearby_schedules_for_targets", fake)
+    monkeypatch.setattr(*shipment_rec_api.patch_target("recommend_nearby_schedules_for_targets"), fake)
     return calls
 
 
@@ -194,7 +194,7 @@ def test_prewarm_releases_db_before_kakao_and_skips_linked(client, monkeypatch) 
     linked_calls: list[int] = []
     real_linked = shipment_rec_api._build_linked_schedules_for_targets
     monkeypatch.setattr(
-        shipment_rec_api, "_build_linked_schedules_for_targets",
+        *shipment_rec_api.patch_target("_build_linked_schedules_for_targets"),
         lambda db, ids, lm: linked_calls.append(1) or real_linked(db, ids, lm),
     )
     sid = _ship()

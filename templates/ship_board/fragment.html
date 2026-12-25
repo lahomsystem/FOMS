@@ -1,0 +1,6 @@
+{# 다른 탭에서 넘어올 때 갈아 끼우는 출고 일정판. 온 화면이 head 에서 싣는 모양 두 가지를 여기서는 직접 싣는다. #}
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-as-timeline.css') }}">
+{% if erp_mobile_v2_enabled %}
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-packing.css') }}">
+{% endif %}
+{% include 'ship_board/body.html' %}

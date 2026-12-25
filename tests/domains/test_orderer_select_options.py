@@ -17,7 +17,7 @@ def _read(rel: str) -> str:
 
 
 def test_schema_accepts_orderer_options_and_keeps_them_when_absent() -> None:
-    from foms.services.shipment_reference import (
+    from tests.support.ship_setup_paths import (
         ShipmentReferenceDuplicateError,
         project_to_legacy_shape,
         validate_reference_payload,
@@ -77,13 +77,18 @@ def test_settings_card_add_remove_save_in_real_browser(app) -> None:
     import re
 
     sync_api = pytest.importorskip("playwright.sync_api")
+    from tests.support import ship_setup_paths
     from tests.domains.test_auth_finance import _login, _make_user
     from tests.domains.test_orderer_freelancer_option import _options, _order
 
     client = app.test_client()
     _login(client, _make_user("ADMIN", None))
     page_html = client.get("/erp/shipment-settings").get_data(as_text=True)
-    page_html = re.sub(r"<script[^>]*src=[^>]*></script>", "", page_html)      # 바깥 스크립트 없이 카드 스크립트만
+    own_script = ship_setup_paths.SAVE_SCRIPT      # 새 화면은 카드 스크립트가 파일로 따로 있다
+    if own_script and not (ROOT / "static" / own_script).is_file():
+        pytest.skip("화면 묶음을 아직 만들지 않았다(npm run build)")
+    page_html = re.sub(r"<script[^>]*src=[^>]*></script>",      # 바깥 스크립트 없이 카드 스크립트만
+                       lambda tag: tag[0] if own_script and own_script in tag[0] else "", page_html)
     posted: list[dict] = []
 
     with sync_api.sync_playwright() as p:
@@ -105,6 +110,8 @@ def test_settings_card_add_remove_save_in_real_browser(app) -> None:
                                      content_type="application/json")
             if path.endswith("/erp/shipment-settings"):
                 return route.fulfill(body=page_html, content_type="text/html; charset=utf-8")
+            if own_script and path.endswith(own_script):
+                return route.fulfill(path=ROOT / "static" / own_script, content_type="text/javascript; charset=utf-8")
             return route.fulfill(status=404, body="")
 
         page.route("**/*", _serve)

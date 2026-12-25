@@ -1,0 +1,4 @@
+{
+  "shared": { "dayoff-worker": "worker.ts", "dayoff-admin": "admin.ts" },
+  "styles": { "dayoff-worker.css": "worker.css", "dayoff-admin.css": "admin.css" }
+}

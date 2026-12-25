@@ -38,7 +38,7 @@ def _order(oid: int, workers: list[str], status: str = "CONSTRUCTION"):
 
 def test_pc_card_rows_순서_번호_카드_경계() -> None:
     """시공자 없음 → 설정 순 → 그 밖. 카드 = 첫 시공자 묶음, 덩어리 = 같은 구성끼리 이어진다."""
-    from foms.services.shipment.tablet_day_sheet import build_tablet_day_sheet, pc_card_rows
+    from tests.support.ship_board_paths import build_tablet_day_sheet, pc_card_rows
 
     rows = [_order(1, ["나"]), _order(2, []), _order(3, ["가"]), _order(4, ["가", "나"]), _order(5, ["가"]), _order(6, [])]
     sheet = build_tablet_day_sheet(rows, [{"name": "가", "capacity": 60}, {"name": "나", "capacity": 60}], "2026-11-23")

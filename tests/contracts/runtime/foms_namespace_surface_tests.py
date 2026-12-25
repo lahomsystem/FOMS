@@ -508,7 +508,7 @@ def test_channel_delivery_lazy_callers_removed_after_auto_push_retired() -> None
     """ERP save paths no longer lazy-import mark_order_updated_for_channel."""
     from foms.api import erp_orders_structured
     from foms.api import measurement as erp_measurement
-    from foms.api.shipment import settings as erp_shipment_settings
+    from tests.support import ship_assign_paths as erp_shipment_settings
 
     expected_import = "from foms.services.channel_delivery import mark_order_updated_for_channel"
     for source in (
@@ -1713,12 +1713,12 @@ def test_strict_canonical_orders_dashboard_templates() -> None:
 
 def test_strict_canonical_shipment_settings_page_template() -> None:
     """§2.2.1: ERP shipment settings page under templates/shipment/settings.html."""
-    p = _REPO_ROOT / "templates" / "shipment" / "settings.html"
-    assert p.is_file()
-    from foms.api.shipment import settings as shipment_settings_mod
+    from tests.support import ship_setup_paths as shipment_settings_mod
+
+    assert (_REPO_ROOT / "templates" / shipment_settings_mod.PAGE_HTML).is_file()
 
     src = inspect.getsource(shipment_settings_mod.erp_shipment_settings)
-    assert "shipment/settings.html" in src
+    assert shipment_settings_mod.PAGE_HTML in src
     assert "erp_shipment_settings.html" not in src
 
 

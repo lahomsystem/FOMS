@@ -1,0 +1,5 @@
+{# 잔금 완료 표시. PC 표 · 태블릿 표 · 휴대폰이 함께 쓴다.
+    paid = foms/services/shipment/balance_badge.py 의 값: True 받음 · False 아직 · None 볼 수 없는 사람(아무것도 그리지 않는다).
+    pay_attr 는 시공자 단추를 감싼 칸에 단다. 시공자 이름판이 읽어 안내 한 줄을 넣는다. -#}
+{%- macro paid_badge(paid) -%}{% if paid %}<span class="ship-paid">잔금 완료</span>{% endif %}{%- endmacro -%}
+{%- macro pay_attr(paid) -%}{% if paid is not none %} data-ship-pay="{{ '1' if paid else '0' }}"{% endif %}{%- endmacro -%}

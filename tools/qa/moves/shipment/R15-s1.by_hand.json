@@ -1,0 +1,23 @@
+{
+  "normalize_drawing_managers": {"why": "담당자 한 줄에서 이름 · 영문 · 전화를 읽는 같은 코드가 두 곳에 있어 _read_drawing_manager 로 모았다.", "test": "tests/areas/ship_setup/test_reference_rules.py::test_도면_담당_다듬기"},
+  "_validate_drawing_managers": {"why": "담당자 한 줄에서 이름 · 영문 · 전화를 읽는 같은 코드가 두 곳에 있어 _read_drawing_manager 로 모았다.", "test": "tests/areas/ship_setup/test_reference_rules.py::test_같은_것이_두_번이면_422"},
+  "validate_reference_payload": {"why": "보냈을 때만 싣는 목록 넷을 if 네 번 대신 _OPTIONAL_LISTS 표로 돈다. 살피는 차례는 그대로다.", "test": "tests/areas/ship_setup/test_reference_rules.py::test_다듬은_값"},
+  "update_shipment_reference_lists": {"why": "설정을 foms.core.settings 의 문으로 잠그고 쓴다. 같은 요청 알아보기 · 합치기 · 저장 · 영수증을 작은 함수로 나눴고 차례는 그대로다.", "test": "tests/areas/ship_setup/test_settings.py::test_저장하면_옛_칸은_지우고_보내지_않은_목록은_남긴다"},
+  "_write_canonical": {"why": "값을 합치는 일은 _merged 로, 저장하는 일은 _write 로 갔다.", "test": "tests/areas/ship_setup/test_settings.py::test_저장된_값이_이상해도_새로_쓴다"},
+  "_STATIC_IMAGES": {"why": "파일이 한 폴더 더 깊어져 parents 번호가 3 에서 4 가 됐다. 가리키는 폴더는 같다.", "test": "tests/areas/ship_setup/test_logos.py::test_그림"},
+  "_row": {"why": "설정 줄 읽기와 잠그기를 foms.core.settings 의 saved_setting · locked_setting 이 한다.", "test": "tests/areas/ship_setup/test_logos.py::test_목록"},
+  "load_entries": {"why": "설정 문으로 읽는다. 줄이 없는지는 판 번호 0 으로 안다.", "test": "tests/areas/ship_setup/test_logos.py::test_목록"},
+  "_save": {"why": "설정 문으로 쓴다. 저장되는 값 · 설명 · 번호는 같다.", "test": "tests/areas/ship_setup/test_logos.py::test_처음_올리면_기본_세_줄_뒤에_붙는다"},
+  "add_logo": {"why": "잠그고 읽는 두 줄이 세 함수에 똑같이 있어 _locked_entries 로 모았다.", "test": "tests/areas/ship_setup/test_logos.py::test_올리기"},
+  "update_logo": {"why": "잠그고 읽는 두 줄이 세 함수에 똑같이 있어 _locked_entries 로 모았다.", "test": "tests/areas/ship_setup/test_logos.py::test_고치기"},
+  "delete_logo": {"why": "잠그고 읽는 두 줄이 세 함수에 똑같이 있어 _locked_entries 로 모았다.", "test": "tests/areas/ship_setup/test_logos.py::test_지우기"},
+  "_current_settings_version": {"why": "설정 문이 주는 판 번호를 쓴다. 줄이 없으면 0 인 것도 같다.", "test": "tests/areas/ship_setup/test_settings.py::test_저장한_적이_없어도_읽힌다"},
+  "_reference_policy_decision": {"why": "권한 표를 묻는 일을 service 의 reference_decision 으로 뺐다. 묻는 규칙은 같다.", "test": "tests/areas/ship_setup/test_settings.py::test_저장_권한"},
+  "erp_shipment_settings": {"why": "로그인 · 권한 꾸밈을 foms.core 의 문에서 가져온다.", "test": "tests/areas/ship_setup/test_settings.py::test_읽기와_권한"},
+  "api_erp_shipment_settings_save": {"why": "거절 답을 만드는 같은 코드 둘을 _refused 로 모았다. 답의 칸은 같다.", "test": "tests/areas/ship_setup/test_settings.py::test_판_번호"},
+  "_invalidate_reference_caches": {"why": "캐시 비우기를 foms.core.cache 의 문에서 파일 맨 위에 가져온다.", "test": "tests/areas/ship_setup/test_settings.py::test_캐시를_못_비워도_저장은_남는다"},
+  "_audit": {"why": "log_access 를 foms.core.auth 의 문에서 가져온다. 남는 기록은 같다.", "test": "tests/areas/ship_setup/test_logos.py::test_올리기"},
+  "api_orderer_logos_add": {"why": "DB · 파일 저장소 · 로그인을 foms.core 의 문으로 쓴다.", "test": "tests/areas/ship_setup/test_logos.py::test_올리기"},
+  "api_orderer_logos_update": {"why": "DB · 파일 저장소 · 로그인을 foms.core 의 문으로 쓴다.", "test": "tests/areas/ship_setup/test_logos.py::test_고치기"},
+  "api_orderer_logos_image": {"why": "DB · 파일 저장소 · 로그인을 foms.core 의 문으로 쓴다.", "test": "tests/areas/ship_setup/test_logos.py::test_그림"}
+}

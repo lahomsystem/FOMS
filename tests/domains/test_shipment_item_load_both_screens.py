@@ -11,6 +11,7 @@ import re
 from db import db_session
 from models import Order
 from tests.domains.test_shipment_load_split_screens import _fragment, _login, _order_by_item
+from tests.support.ship_board_paths import load_pick_css
 
 BOTH_BTN = "data-load-both"
 
@@ -71,7 +72,8 @@ def test_pc_sheet_has_both_button_on(client, monkeypatch):
     other_uid = db_session.get(Order, oid).structured_data["items"][1]["uid"]
     assert 'aria-pressed="false"' in _button(body, BOTH_BTN, other_uid)
     assert body.count(BOTH_BTN) == 3  # 제품 셋마다 하나
-    assert "foms-load-pick.css" in body
+    # 단추 모양은 옆 창이 스스로 싣거나, 옆 창이 떠 있는 일정판이 이미 실어 두었다.
+    assert load_pick_css in body + _fragment(client)
 
 
 def test_tablet_sheet_uses_tab_size_and_only_that_day_products(client, monkeypatch):

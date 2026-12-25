@@ -11,10 +11,7 @@ import datetime
 
 from flask import request
 
-from foms.services.shipment_dashboard_filters import (
-    ShipmentDashboardFilters,
-    parse_shipment_dashboard_filters,
-)
+from tests.support.ship_board_paths import ShipmentDashboardFilters, parse_shipment_dashboard_filters
 
 TODAY = datetime.date(2026, 6, 28)
 

@@ -14,9 +14,9 @@ import pytest
 from db import db_session
 from foms.services.datetime_kst import get_today_kst
 from foms.services.orders import schedule_row_kind as rk
-from foms.services.shipment.tablet_day_sheet import build_tablet_day_sheet
-from foms.services.shipment_dashboard_display import attach_shipment_row_kinds
-from foms.services.shipment_read_model import compute_shipment_panel_aggregates
+from tests.support.ship_board_paths import build_tablet_day_sheet
+from tests.support.ship_board_paths import attach_shipment_row_kinds
+from tests.support.ship_board_paths import compute_shipment_panel_aggregates
 from models import Order
 from tests.domains.test_schedule_row_kind_surfaces import (  # noqa: F401 — _reset_cache 는 fixture
     WORKERS,

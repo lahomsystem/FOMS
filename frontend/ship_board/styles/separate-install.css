@@ -1,0 +1,331 @@
+/* 별도 시공(우리 시공팀이 가지 않는 시공) 표시.
+   날짜 숫자 · PC 표 맨 끝의 '별도 시공' 묶음 · 시공자 칸 · 태블릿 표 · 휴대폰 · 이름판 · 세부 창이 함께 쓴다.
+   배지는 templates/ship_board/row_separate.html 이 그린다.
+   색은 화면의 다른 뜻(빨강 AS · 급함, 주황 제작, 파랑 · 분홍 오전 · 오후, 보라 휴대폰 AS)과 겹치지 않게 골랐다:
+   청록은 별도 숫자 · 묶음, 갈색은 지방 상차, 연두는 협력사 시공, 연보라는 외주 시공이다. '품목 나누기 필요'는 짙은 하늘,
+   '설정에 없는 이름'은 짙은 겨자이고 둘 다 위의 색들과 ΔE2000 10 이상, 색약으로 보아도 6 이상 차이 난다.
+   글자는 14px 이상이고, 날짜 숫자 '별도 n'만 옆 숫자의 크기를 따른다.
+   제품마다 시공자를 고르는 목록과 품목 시공자 칸의 기본 숨김도 여기에 둔다.
+   같은 세기의 태블릿 표 · PC 카드 규칙을 이기도록 그 파일들보다 뒤에 싣는다. */
+
+/* 품목 줄로 나뉜 시공자 칸은 pc-cards.css 가 먹는 화면에서만 보인다. 다른 화면에서는 숨기고 목록 칸을 보인다. */
+#shipment-dashboard-table .ship-iw,
+#shipment-dashboard-table .ship-iw__marks { display: none; }
+
+/* --- 종류 배지 · 표시 글(PC 표 · 태블릿 표 · 휴대폰이 함께 쓴다) --- */
+.ship-sep-kb {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 0 7px;
+  border: 1px solid;
+  border-radius: 6px;
+  font-size: calc(14px * var(--foms-fs, 1));
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.ship-sep-kb[data-sep-kind="load"] { background: #f1e4d3; color: #6b3a14; border-color: #c9a27a; }
+.ship-sep-kb[data-sep-kind="partner"] { background: #e3f5c4; color: #365314; border-color: #9ccc4f; }
+.ship-sep-kb[data-sep-kind="outsource"] { background: #ece6fd; color: #4c1d95; border-color: #b9a5f5; }
+.ship-sep-load,
+.ship-sep-note {
+  font-size: calc(14px * var(--foms-fs, 1));
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.ship-sep-load { font-weight: 700; color: #4b525d; }
+.ship-sep-note { font-weight: 700; }
+.ship-sep-note--marks { color: #0e7490; }
+.ship-sep-note--unknown { color: #a16207; }
+
+/* 시공자 칸의 표시 묶음: 카드 모양이 아닌 PC 창에서 보인다. [이미지 저장]은 이 글을 읽는다. */
+.shipment-sep-marks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  margin-top: 4px;
+}
+
+/* --- PC '날짜별 시공' 줄의 "11 · AS 5 · 별도 3": 청록 배지에 흰 글. 크기 · 여백은 pc-columns.css 의 AS 배지와 같다. --- */
+.erp-shipment-scheduler-col .erp-scheduler-count-separate {
+  padding: 2px 5px;
+  background: #0f766e;
+  color: #fff;
+  font-size: 0.85rem;
+}
+
+/* --- PC 카드 모양의 출고 표(마우스 · 992px 이상, pc-cards.css 와 같은 조건) --- */
+@media (min-width: 992px) and (pointer: fine) {
+  /* 맨 끝 '별도 시공' 묶음의 머리: '시공자 없음 n건' 줄과 같은 모양에 청록 */
+  #shipment-dashboard-table[data-ship-card] > tbody > tr.shipment-card-gap.is-sep > td {
+    padding: 14px 10px 4px;
+    text-align: left;
+  }
+  #shipment-dashboard-table[data-ship-card] > tbody > tr.shipment-card-gap.is-sep .shipment-card-gap__lbl {
+    color: #115e59;
+    font-weight: 800;
+  }
+  /* 별도 시공 카드: 청록 테두리 · 옅은 청록 줄 */
+  #shipment-dashboard-table[data-ship-card] > tbody > tr.shipment-row.shipment-row--sep > td { background-color: #f0fdfa; }
+  #shipment-dashboard-table[data-ship-card] > tbody > tr.shipment-row.shipment-row--sep > td.shipment-worker-cell.has-wk-btn {
+    background-color: #f0fdfa !important; /* noqa: FOMS1 — 공용 모양과의 세기 차례가 여기에 걸려 있다 */
+    background: #f0fdfa !important; /* noqa: FOMS1 — 공용 모양과의 세기 차례가 여기에 걸려 있다 */
+  }
+  #shipment-dashboard-table[data-ship-card] > tbody > tr.shipment-row--sep:hover > td.shipment-worker-cell.has-wk-btn {
+    background-color: #f3f5f9 !important; /* noqa: FOMS1 — 공용 모양과의 세기 차례가 여기에 걸려 있다 */
+    background: #f3f5f9 !important; /* noqa: FOMS1 — 공용 모양과의 세기 차례가 여기에 걸려 있다 */
+  }
+  #shipment-dashboard-table[data-ship-card] > tbody > tr.shipment-row[data-card~="sep"] > td:first-child { border-left-color: #99d8cf; }
+  #shipment-dashboard-table[data-ship-card] > tbody > tr.shipment-row[data-card~="sep"] > td:last-child { border-right-color: #99d8cf; }
+  #shipment-dashboard-table[data-ship-card] > tbody > tr.shipment-row[data-card~="sep"][data-card~="first"] > td { border-top-color: #99d8cf; }
+  #shipment-dashboard-table[data-ship-card] > tbody > tr.shipment-row[data-card~="sep"][data-card~="last"] > td,
+  #shipment-dashboard-table[data-ship-card] > tbody > tr.shipment-row[data-card~="sep"][data-card~="last"] > td.shipment-worker-cell.has-wk-btn {
+    border-bottom-color: #99d8cf;
+  }
+
+  /* 시공자 칸: 표시가 붙는 줄은 칸을 높여 사람 색 덩어리 아래에 배지 줄을 둔다 */
+  #shipment-dashboard-table[data-ship-card] td.shipment-worker-cell.has-wk-btn > .shipment-sep-marks { display: none; }
+  #shipment-dashboard-table[data-ship-card] > tbody > tr.shipment-row > td.shipment-worker-cell.has-wk-btn.has-sep-marks { height: 76px; }
+  #shipment-dashboard-table[data-ship-card] .shipment-wk-marks {
+    flex: 0 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 2px 4px;
+    padding: 3px 0 2px;
+    overflow: hidden;
+  }
+  /* 이름 없는 별도 시공(지방 상차): 배지 줄을 칸 가운데에 둔다 */
+  #shipment-dashboard-table[data-ship-card] .shipment-wk-btn.is-empty > .shipment-wk-marks { flex: 1 1 auto; }
+  /* 설정에 없는 이름: 겨자색 점선 테두리(이름 옆 '설정에 없는 이름' 글과 같은 색) */
+  #shipment-dashboard-table[data-ship-card] .foms-tablet-shipgrid__who.is-unknown {
+    outline: 2px dashed #a16207;
+    outline-offset: -2px;
+  }
+}
+
+/* --- 태블릿 가로의 하루 출고표 · 위 줄 날짜 단추(tablet-grid.css 와 같은 조건) --- */
+@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
+  /* 단추 "11 · AS 5 · 별도 3": 14일 가운데 별도 시공이 있는 날이 하루라도 있으면 모두 같이 넓힌다 */
+  body.erp-mobile-v2-layout .foms-ship-days.has-sep {
+    --ship-day-w: calc(108px * var(--foms-fs, 1));
+  }
+  body.erp-mobile-v2-layout .foms-ship-day__sep {
+    color: #0f766e;
+    font-weight: 800;
+  }
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__lbl.foms-tablet-shipgrid__lbl--sep {
+    font-size: calc(14px * var(--foms-fs, 1));
+    font-weight: 800;
+    color: #115e59;
+  }
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__card.foms-tablet-shipgrid__card--sep { border-color: #99d8cf; }
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__card--sep .foms-tablet-shipgrid__row > td { background: #f0fdfa; }
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__row.has-sep-marks { --ship-rh: 72px; }
+  /* 제품명 칸의 '품목 표시 필요': 태블릿은 시공자 칸이 좁아 제품명 아래에 한 줄로 둔다 */
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__product > .foms-tablet-shipgrid__flag.ship-sep-note--marks {
+    font-size: calc(14px * var(--foms-fs, 1));
+    font-weight: 700;
+    color: #0e7490;
+  }
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__wbtn .shipment-wk-marks {
+    flex: 0 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 2px 4px;
+    padding: 3px 0 2px;
+    overflow: hidden;
+  }
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__wbtn.is-empty > .shipment-wk-marks { flex: 1 1 auto; }
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__who.is-unknown {
+    outline: 2px dashed #a16207;
+    outline-offset: -2px;
+  }
+}
+
+/* --- 이름판의 '별도 시공' 묶음(PC · 태블릿 공용) ---
+   여기에는 두 묶음을 가르는 머리와 청록 단추만 둔다. 태블릿 이름 단추 규칙을 이기도록 .foms-ship-names 를 앞에 붙인다. */
+.foms-ship-names .foms-ship-names__sub {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 12px 0 6px;
+  padding-top: 10px;
+  border-top: 1px solid #e8ebf0;
+  font-size: calc(15px * var(--foms-fs, 1));
+  font-weight: 800;
+  color: var(--foms-text-primary, #14171c);
+}
+.foms-ship-names .foms-ship-names__sub.foms-ship-names__sub--our {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+.foms-ship-names .foms-ship-names__sub small {
+  font-size: calc(14px * var(--foms-fs, 1));
+  font-weight: 600;
+  color: var(--foms-text-tertiary, #6b7380);
+}
+.foms-ship-names .foms-ship-names__sub.foms-ship-names__sub--sep { color: #115e59; }
+/* 별도 단추는 이름 아래에 배지와 'n건'이 한 줄로 놓인다. 세 칸이면 '협력사 시공' 뒤의 건수가 잘려 두 칸으로 둔다. */
+.foms-ship-names .foms-ship-names__grid.foms-ship-names__grid--sep { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.foms-ship-names .foms-ship-names__nb.foms-ship-names__nb--sep {
+  border-color: #99d8cf;
+  background: #f0fdfa;
+}
+.foms-ship-names .foms-ship-names__nb.foms-ship-names__nb--sep::before { background: #0f766e; }
+.foms-ship-names .foms-ship-names__nb.foms-ship-names__nb--sep.is-on {
+  border-color: var(--foms-text-primary, #14171c);
+  background: var(--foms-surface-raised, #f7f8fa);
+}
+.foms-ship-names .foms-ship-names__k {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+}
+.foms-ship-names .foms-ship-names__k small {
+  flex: 0 0 auto;
+  font-size: calc(14px * var(--foms-fs, 1));
+}
+
+/* --- 세부 창의 품목 칸(PC 세부 창 · 태블릿 서랍 공용) ---
+   품목마다 사람이 다르면 줄 끝에 그 품목의 시공자를 보인다. 비어 있으면 빨간 '미정'이다. 여기서는 고치지 않는다.
+   "남은 자수에서 빼는 자수" 줄은 외주 · 협력사 이름만 있는 품목이 있을 때만 나온다. */
+.foms-ship-sheet .ship-iw-sheet {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-top: 4px;
+}
+.foms-ship-sheet .ship-iw-sheet__who {
+  font-size: calc(15px * var(--foms-fs, 1));
+  font-weight: 700;
+  color: var(--foms-text-primary, #14171c);
+}
+.foms-ship-sheet .ship-iw-sheet__miss {
+  font-size: calc(15px * var(--foms-fs, 1));
+  font-weight: 800;
+  color: var(--foms-color-danger-600, #dc2626);
+}
+.foms-ship-sheet .ship-sep-sum {
+  margin: 8px 0 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--foms-border-subtle, #dde1e6);
+  font-size: calc(15px * var(--foms-fs, 1));
+  font-weight: 700;
+  color: #115e59;
+}
+
+/* --- 이름판의 품목 목록(PC · 태블릿 공용) ---
+   줄마다 체크 · 제품 이름 · 자수 · 지금 시공자(없으면 '미정')를 보인다. 줄 높이는 손가락으로도 누를 수 있게 44px 이다.
+   다섯 줄을 넘으면 목록 안에서만 굴린다. 체크한 줄은 청록이다. */
+.foms-ship-names .ship-iw-chks {
+  --iw-row: 44px;
+  display: grid;
+  gap: 4px;
+  max-height: calc(var(--iw-row) * 5 + 4px * 4 + 12px);
+  margin: 0 0 12px;
+  padding: 6px;
+  border-radius: 10px;
+  background: var(--foms-surface-raised, #f7f8fa);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.foms-ship-names .ship-iw-chk {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) 64px 112px;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--iw-row);
+  padding: 0 10px 0 8px;
+  border: 1px solid var(--foms-border-subtle, #dde1e6);
+  border-radius: 8px;
+  background: var(--foms-surface-base, #fff);
+  color: inherit;
+  font-size: calc(15px * var(--foms-fs, 1));
+  text-align: left;
+  cursor: pointer;
+}
+.foms-ship-names .ship-iw-chk[aria-checked="true"] {
+  border: 2px solid #0f766e;
+  background: #f0fdfa;
+}
+.foms-ship-names .ship-iw-chk__box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--foms-border-default, #c1c7d0);
+  border-radius: 6px;
+  background: var(--foms-surface-base, #fff);
+  color: #fff;
+  font-size: calc(15px * var(--foms-fs, 1));
+  font-weight: 800;
+}
+.foms-ship-names .ship-iw-chk[aria-checked="true"] .ship-iw-chk__box { border-color: #0f766e; background: #0f766e; }
+.foms-ship-names .ship-iw-chk__p { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.foms-ship-names .ship-iw-chk__w { font-weight: 700; text-align: right; white-space: nowrap; }
+.foms-ship-names .ship-iw-chk__who {
+  font-size: calc(14px * var(--foms-fs, 1));
+  font-weight: 600;
+  color: var(--foms-text-secondary, #4b525d);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* 일부만 체크했을 때의 안내 글 "품목 2개 · 5.4자에 넣어요": 청록 */
+.foms-ship-names .foms-ship-names__hint.is-item { color: #115e59; }
+.foms-ship-names.is-busy .ship-iw-chks { opacity: 0.55; pointer-events: none; }
+/* 손가락(태블릿): 화면 크기 80% · 90% 에서도 체크 줄이 44px 로 보이게 배율로 나눈다. */
+@media (pointer: coarse) {
+  .foms-ship-names .ship-iw-chks { --iw-row: calc(44px / var(--foms-ui-zoom, 1)); }
+}
+
+/* '잔금 완료' 배지 · 시공자 이름판 안내. PC 표 · 태블릿 표 · 휴대폰이 함께 쓴다.
+   준비 배지 · 시공시간 색과 겹치지 않는 연두색이다. 따로 실으면 화면 조각이 크기 한도(14,000바이트)를 넘어 여기에 둔다. */
+/* 칸이 넓으면 배지가 이름 옆에 오고 긴 이름은 '…' 로 줄인다. 칸이 125px 보다 좁으면 이름이 칸을 다 쓰고 배지가 아랫줄로 내려간다.
+   max-width 에 9999 를 곱한 것은 '125px 보다 좁은가'에 따라 0% 와 100% 가운데 하나가 되게 하는 셈이다. */
+.ship-cust { display: flex; flex-wrap: wrap; align-items: center; gap: 1px 6px; min-width: 0; }
+.ship-cust__n {
+  min-width: 0;
+  max-width: max(calc(100% - 72px * var(--foms-fs, 1)), min(100%, calc((125px * var(--foms-fs, 1) - 100%) * 9999)));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ship-paid {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 0 7px;
+  border-radius: 6px;
+  background: #e3f58c;
+  color: #3f5200;
+  font-size: calc(13px * var(--foms-fs, 1));
+  font-weight: 800;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+/* 이름판 안내 한 줄 */
+.ship-pop-pay {
+  margin: 0 0 12px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  font-size: calc(15px * var(--foms-fs, 1));
+  font-weight: 700;
+}
+.ship-pop-pay.is-paid { background: #e3f58c; color: #3f5200; }
+.ship-pop-pay.is-not { background: #ffe1c9; color: #9a3412; }

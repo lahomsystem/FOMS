@@ -1,0 +1,22 @@
+{
+  "templates/shipment/settings.html": {
+    "why": "몸 템플릿의 이름과 설명글만 바꾸었다",
+    "test": "tests/areas/ship_setup/test_page_html.py::test_화면_글이_옛것과_같다"
+  },
+  "templates/shipment/settings_fragment.html": {
+    "why": "몸 템플릿의 이름과 설명글만 바꾸었다",
+    "test": "tests/areas/ship_setup/test_page_html.py::test_화면_글이_옛것과_같다"
+  },
+  "templates/shipment/partials/settings_body.html": {
+    "why": "안에 적혀 있던 스크립트를 한 파일로 옮기고, 기본 설정 탭과 시공자 탭을 다른 파일로 나누었다",
+    "test": "tests/areas/ship_setup/test_page_html.py::test_싣는_파일은_정해_둔_것만_바뀐다"
+  },
+  "templates/shipment/partials/settings_body.html:27-114": {
+    "why": "설명글을 고치고, 글에 적혀 있던 기본 발주사 이름을 서버가 쓰는 값에서 받아 적는다. 나오는 글은 같다",
+    "test": "tests/areas/ship_setup/test_page_html.py::test_화면_글이_옛것과_같다"
+  },
+  "templates/shipment/partials/orderer_logos_tab.html": {
+    "why": "로고 모양과 스크립트를 화면 묶음 하나로 합쳐 싣는 줄 둘을 뺐다",
+    "test": "tests/areas/ship_setup/test_page_html.py::test_싣는_파일은_정해_둔_것만_바뀐다"
+  }
+}

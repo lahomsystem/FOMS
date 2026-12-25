@@ -1,0 +1,80 @@
+/* 관리자 휴무 처리 창: 출고 폰의 신청 목록, 컴퓨터의 신청 표, 출고 설정의 시공자 휴무. */
+@import './shared.css';
+@import './construction-home.css';
+
+.fdo-sheet--short { top: auto; min-height: 340px; }
+.fdo-btn--no { background: #fff; color: var(--fdo-no-ink); border: 1px solid #F3C1C6; box-shadow: none; }
+.fdo-btn--send-no { background: var(--fdo-no-ink); box-shadow: none; }
+.fdo-two { display: flex; gap: 8px; margin-top: 12px; }
+.fdo-two .fdo-btn { flex: 1 1 0; min-width: 0; height: 46px; font-size: calc(16px * var(--foms-fs, 1)); }
+.fdo-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+.fdo-label { font-size: calc(14px * var(--foms-fs, 1)); color: var(--fdo-sub); margin-bottom: 8px; }
+button.fdo-sec { display: block; border: 0; background: none; padding: 0; }
+.fdo-req .fdo-rtop { display: flex; align-items: center; gap: 8px; }
+.fdo-req .fdo-nm { font-size: calc(18px * var(--foms-fs, 1)); font-weight: 800; flex: 1; }
+.fdo-req .fdo-dates { font-size: calc(16px * var(--foms-fs, 1)); font-weight: 700; margin: 8px 0 4px; }
+.fdo-req .fdo-meta { font-size: calc(13px * var(--foms-fs, 1)); color: var(--fdo-sub); line-height: 1.6; }
+.fdo-req .fdo-clash {
+  margin-top: 8px; font-size: calc(13px * var(--foms-fs, 1)); font-weight: 700; color: var(--fdo-no-ink);
+  background: var(--fdo-no-soft); border-radius: 10px; padding: 6px 10px;
+}
+.fdo-over { color: var(--fdo-no-ink); }
+
+/* 휴대폰 출고 첫 화면에서 기다리는 신청을 알리는 줄 */
+.fdo-next {
+  width: 100%; border: 0; text-align: left; background: #FFF1D6; border-radius: 18px; padding: 14px 16px;
+  font-size: calc(15px * var(--foms-fs, 1)); display: flex; align-items: center; margin-bottom: 12px; color: #1F1D2B;
+}
+.ship-ph > .fdo-next { width: calc(100% - 32px); margin: 14px 16px 12px; }
+.fdo-next b { color: #B7791F; margin-right: 10px; }
+.fdo-next > span { flex: 1; }
+/* 컴퓨터: 출고 대시보드 머리 단추와 오른쪽 위 창. 단추는 옆 단추(erp-pro-btn)와 같은 틀에 노란색만 입힌다. */
+.erp-pro-btn.fdo-head-btn { border-color: #F6C25B; background: #FFF6DD; color: #8A5A00; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; padding: 9px 16px; }
+.erp-pro-btn.fdo-head-btn:hover, .erp-pro-btn.fdo-head-btn:focus { border-color: #F6C25B; background: #FFEFC2; color: #8A5A00; }
+.fdo-head-btn .fdo-badge { padding: 0 8px; }
+.fdo-pop {
+  position: fixed; right: 24px; top: 212px; width: 520px; max-width: calc(100vw - 48px); max-height: calc(100vh / var(--foms-ui-zoom, 1) - 240px); overflow-y: auto;
+  background: #fff; border-radius: 14px; box-shadow: 0 12px 40px rgba(0, 0, 0, .18); z-index: 1055; font-size: calc(14px * var(--foms-fs, 1)); color: #212529;
+}
+.fdo-pc .fdo-h { padding: 16px; border-bottom: 1px solid #E9ECEF; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+.fdo-pc .fdo-x { margin-left: auto; color: #6C757D; font-weight: 400; border: 0; background: none; padding: 0 4px; font-size: inherit; }
+.fdo-pc .fdo-link { margin-left: auto; font-weight: 400; color: #6C757D; font-size: calc(13px * var(--foms-fs, 1)); border: 0; background: none; padding: 0; }
+.fdo-pop-foot { display: block; padding: 10px 16px; font-size: calc(13px * var(--foms-fs, 1)); color: #0D6EFD; text-decoration: none; }
+.fdo-rq { width: 100%; border-collapse: collapse; font-size: calc(14px * var(--foms-fs, 1)); }
+.fdo-rq th { background: #F8F9FA; text-align: left; padding: 10px 12px; color: #495057; border-bottom: 1px solid #DEE2E6; font-weight: 700; }
+.fdo-rq td { padding: 12px; border-bottom: 1px solid #E9ECEF; vertical-align: middle; }
+.fdo-rq .fdo-nw { white-space: nowrap; }
+.fdo-rq .fdo-small { font-size: calc(12px * var(--foms-fs, 1)); color: #6C757D; }
+.fdo-sb {
+  border-radius: 8px; padding: 7px 14px; font-weight: 700; border: 1px solid #CED4DA; background: #fff;
+  font-size: calc(14px * var(--foms-fs, 1)); line-height: 1.2;
+}
+/* 단추 때문에 표의 줄이 높아지지 않게 위아래 바깥 여백을 음수로 준다. */
+.fdo-rq .fdo-sb { display: inline-block; line-height: 1.45; margin-top: -8px; margin-bottom: -8px; vertical-align: middle; }
+.fdo-sb--ok { background: #0D6EFD; color: #fff; border-color: #0D6EFD; }
+.fdo-sb--no { color: #DC3545; border-color: #F1AEB5; }
+.fdo-clashs { color: #C53340; font-weight: 700; font-size: calc(13px * var(--foms-fs, 1)); word-break: keep-all; white-space: nowrap; }
+.fdo-pc .fdo-over { color: #C53340; }
+.fdo-pc .fdo-b-wait { background: #FFF1D6; color: #B7791F; }
+/* 기사님이 스스로 취소한 신청은 보라색으로 보인다. */
+.fdo-b-cancel { background: #EFEBFF; color: #5443CF; }
+
+/* 컴퓨터의 출고 설정에서 시공자 칸 */
+.fdo-set-card { background: #fff; border-radius: 14px; box-shadow: 0 1px 4px rgba(0, 0, 0, .05); margin-bottom: 14px; }
+.fdo-set-card > .fdo-h { font-size: calc(14px * var(--foms-fs, 1)); }
+.fdo-ruleline {
+  font-size: calc(13px * var(--foms-fs, 1)); color: #7A5410; background: #FFF7E6; border: 1px solid #F6E0B0;
+  border-radius: 10px; padding: 8px 12px; margin: 12px 16px 12px;
+}
+.fdo-set-gap { height: 8px; }
+.fdo-set-legend { margin: 0 0 10px; font-size: calc(12px * var(--foms-fs, 1)); color: #6C757D; }
+.worker-cal-cell.fdo-cell-wait { background: #FFE08A; color: #7A5200; font-weight: 700; }
+.fdo-cnt-wait { color: #B7791F; font-weight: 700; }
+
+/* 컴퓨터의 날짜별 시공 줄에서 그날 쉬는 사람 이름 */
+.erp-scheduler-off {
+  margin-left: 8px; background: #FFE7EC; color: #D64A6B; border-radius: 6px; padding: 1px 7px;
+  font-weight: 700; font-size: calc(12px * var(--foms-fs, 1)); white-space: nowrap;
+  /* 여러 명이 쉬는 날에도 오른쪽 끝의 숫자를 밀어내지 않게, 자리가 모자라면 이름을 줄이고 '…' 로 끝낸다. */
+  flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis;
+}

@@ -14,11 +14,11 @@ import pytest
 from werkzeug.security import generate_password_hash
 
 from db import db_session
-from foms.api.shipment import settings as settings_api
+from tests.support import ship_assign_paths as settings_api
 from foms.services.audit_message_display import path_label
 from foms.services.datetime_kst import get_today_kst
 from foms.services.erp_shipment_settings import ERP_SHIPMENT_SETTINGS_KEY
-from foms.services.shipment.writer import ALLOWED_SETTINGS_KEYS
+from tests.support.ship_assign_paths import ALLOWED_SETTINGS_KEYS
 from models import Order, OrderFieldChange, OrderScheduleDate, SecurityLog, SystemSetting, User
 from tests.support.dashboard_cache_reset import reset_dashboard_cache as _reset_cache  # noqa: F401 — autouse fixture
 
@@ -168,7 +168,7 @@ def test_sales_and_construction_teams_403(app, client, team) -> None:
 def test_save_clears_shipment_cache(app, client, monkeypatch) -> None:
     """저장 뒤 출고 캐시 묶음 비우기 조건에 품목 칸(안 하면 날짜 숫자 · 남은 자수가 최대 300초 늦다)."""
     calls: list[int] = []
-    monkeypatch.setattr(settings_api, "_invalidate_shipment_after_workers", lambda order: calls.append(order.id))
+    monkeypatch.setattr(*settings_api.patch_target("_invalidate_shipment_after_workers"), lambda order: calls.append(order.id))
     oid = _order()
     _login(client)
     assert _save(client, oid, {"item_workers": {U1: ["가짜최동욱"]}}).status_code == 200

@@ -20,13 +20,10 @@ from foms.services.construction import tablet_view as tv
 from foms.services.construction_read_model import CONSTRUCTION_ACTIVE_STAGE_CODES
 from foms.services.datetime_kst import get_today_kst
 from foms.services.orders import schedule_row_kind as rk
-from foms.services.shipment.tablet_day_sheet import build_tablet_day_sheet
-from foms.services.shipment_dashboard_display import (
-    attach_shipment_row_kinds,
-    sort_shipment_rows,
-)
-from foms.services.shipment_dashboard_helpers import AS_SHIPMENT_STATUSES
-from foms.services.shipment_read_model import compute_shipment_panel_aggregates
+from tests.support.ship_board_paths import build_tablet_day_sheet
+from tests.support.ship_board_paths import attach_shipment_row_kinds, sort_shipment_rows
+from tests.support.ship_assign_paths import AS_SHIPMENT_STATUSES
+from tests.support.ship_board_paths import compute_shipment_panel_aggregates
 from models import Order, OrderScheduleDate, PartnerOrg, User
 from tests.support.dashboard_cache_reset import reset_dashboard_cache as _reset_cache  # noqa: F401 — autouse fixture
 from tests.support.partner_portal_paths import partner_shipment_board
@@ -358,7 +355,7 @@ def _query_count(fn) -> int:
 
 def test_row_kind_date_lookup_does_not_grow_queries_per_order(app) -> None:
     """본 흐름이 열린 AS 주문이 늘어도 일정 줄 읽기 쿼리는 늘지 않는다(협력사 출고 탭 · PC 출고 협력사 희망일 줄)."""
-    from foms.web.shipment.dashboard import _preload_schedule_dates
+    from tests.support.ship_board_paths import _preload_schedule_dates
 
     org = PartnerOrg(name=f"가짜협력사{next(_seq)}")
     db_session.add(org)

@@ -347,12 +347,11 @@ MOBILE_ONLY_BUILDERS = [
 def test_mobile_only_data_is_built_only_when_surface_renders(
     client, monkeypatch, path, module, attr, hints, expect_called
 ) -> None:
-    import importlib
-
     from foms.services.common import dashboard_cache as dc
+    from tests.support.ship_board_paths import page_reads
 
     dc.reset_dashboard_cache_runtime_for_tests()
-    target = importlib.import_module(module)
+    target, attr = page_reads(module, attr)
     original = getattr(target, attr)
     calls: list[int] = []
 

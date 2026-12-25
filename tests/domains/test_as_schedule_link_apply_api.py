@@ -40,7 +40,7 @@ def _ship_with_crew(names: list[str], date_str: str = "2026-08-05") -> int:
 
 
 def _active_crew(order_id: int) -> list:
-    from foms.services.crew.assignments import active_worker_ids
+    from tests.support.ship_assign_paths import active_worker_ids
 
     db_session.expire_all()
     return active_worker_ids(db_session, order_id)

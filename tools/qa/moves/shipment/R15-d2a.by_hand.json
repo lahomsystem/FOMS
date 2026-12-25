@@ -1,0 +1,122 @@
+{
+  "pad": {
+    "why": "두 자리로 맞추는 셈을 padStart 로 적었다. 나오는 글자는 같다.",
+    "test": "tests/frontend/dayoff/worker/sheet.test.ts::칸마다 휴무 · 기다림 · 못 고름 · 시공이 옛것과 같다"
+  },
+  "iso": {
+    "why": "글자 잇기를 백틱 글로 적었다. 나오는 글자는 같다.",
+    "test": "tests/frontend/dayoff/worker/sheet.test.ts::칸마다 휴무 · 기다림 · 못 고름 · 시공이 옛것과 같다"
+  },
+  "D.md": {
+    "why": "글자 잇기를 백틱 글로 적었다. 나오는 글자는 같다.",
+    "test": "tests/frontend/dayoff/worker/sheet.test.ts::날을 고르고 다시 누르면 풀린다. 못 고르는 칸은 눌러도 그대로다"
+  },
+  "D.wd": {
+    "why": "요일 이름은 공용 날짜 도구(frontend/shell/dates.ts)에서 가져온다.",
+    "test": "tests/frontend/dayoff/worker/mine.test.ts::달마다 묶고, 앞으로의 달은 이른 날부터 지난 달은 가까운 날부터 보인다"
+  },
+  "ymKey": {
+    "why": "해와 달을 따로 받지 않고 날짜 글자에서 바로 셈한다. 번호는 같다.",
+    "test": "tests/frontend/dayoff/worker/sheet.test.ts::처음 보이는 달: %s"
+  },
+  "D": {
+    "why": "window 에 걸던 묶음을 없애고, 받은 정보를 담는 클래스로 바꿨다. 이 두 파일 밖에서는 아무도 부르지 않는다.",
+    "test": "tests/frontend/dayoff/worker/sheet.test.ts::열면 불러오는 중을 보였다가 달력을 그린다"
+  },
+  "D.load": {
+    "why": "받는 일과 담아 두는 일을 갈랐다. 못 받은 까닭은 콘솔에도 남긴다. 까닭이 글자가 아닌 묶음으로 와도 옛것처럼 글자로 바꿔 보인다. 화면 글과 요청은 같다.",
+    "test": "tests/frontend/dayoff/worker/sheet.test.ts::정보를 못 받음: %s"
+  },
+  "D.post": {
+    "why": "성공이면 null, 아니면 화면에 보일 까닭을 돌려준다. fomsWriteFetch 는 대기 줄(queue)을 켜지 않으면 fetch 를 그대로 부르므로 fetch 로 바로 보낸다. 까닭이 글자가 아닌 묶음으로 와도 옛것처럼 글자로 바꾼다. 주소 · 본문 · 머리글은 같다.",
+    "test": "tests/frontend/dayoff/worker/sheet.test.ts::신청 실패: %s — 까닭을 알리고 고른 날을 남겨 다시 누를 수 있다"
+  },
+  "D.waitDates": {
+    "why": "되풀이를 filter 와 flatMap 으로 적었다. 차례는 같다.",
+    "test": "tests/frontend/dayoff/worker/sheet.test.ts::칸마다 휴무 · 기다림 · 못 고름 · 시공이 옛것과 같다"
+  },
+  "D.monthCount": {
+    "why": "빈 값 확인을 ?? 로 적었다. 서버는 늘 숫자를 주므로 숫자로 바꾸는 일은 뺐다.",
+    "test": "tests/frontend/dayoff/worker/sheet.test.ts::합계와 네 번 알림: %s"
+  },
+  "D.toast": {
+    "why": "창을 body 에 붙이는 일을 다른 창과 함께 쓰는 addLayer 로 모았다. 출고팀 처리 창도 함께 쓰도록 알림 표시를 인자로 받는다.",
+    "test": "tests/frontend/dayoff/worker/sheet.test.ts::신청 실패: %s — 까닭을 알리고 고른 날을 남겨 다시 누를 수 있다"
+  },
+  "D.closeLayers": {
+    "why": "화살표 함수로 적었다. 하는 일은 같다.",
+    "test": "tests/frontend/dayoff/worker/sheet.test.ts::바깥 누르기와 Escape 로 닫힌다. 다른 키나 창 안쪽은 닫지 않는다"
+  },
+  "sheetEl": {
+    "why": "창이 아니라 창 안의 내용 자리를 바로 찾는다. 신청 창과 내 휴무가 함께 쓴다.",
+    "test": "tests/frontend/dayoff/worker/mine.test.ts::뒤로 닫고, 목록에서 신청 창으로 건너간다"
+  },
+  "paint": {
+    "why": "45줄짜리 함수를 칸의 모양 고르기(lookOf) · 칸 그리기(dayCell) · 달력(calendarCells) · 합계(sumOf, sumLine) · 화면에 넣기(paintMonth)로 나눴다. 줄이 갈리지 않게 붙이는 빈칸은 정규식 대신 처음부터 붙여 적는다.",
+    "test": "tests/frontend/dayoff/worker/sheet.test.ts::합계와 네 번 알림: %s"
+  },
+  "mainHtml": {
+    "why": "값이 들어가지 않는 글이라 함수 대신 상수로 두었다.",
+    "test": "tests/frontend/dayoff/worker/sheet.test.ts::열면 불러오는 중을 보였다가 달력을 그린다"
+  },
+  "renderMain": {
+    "why": "처음 보일 달을 고르는 셈에서 결과가 바뀌지 않는 조건 하나를 뺐다. 최소 날짜가 이번 달 안이면 앞의 셈만으로도 이번 달이 나온다.",
+    "test": "tests/frontend/dayoff/worker/sheet.test.ts::처음 보이는 달: %s"
+  },
+  "onCell": {
+    "why": "고른 날 목록을 제자리에서 고치지 않고 새로 만든다. 날짜 없는 빈칸은 이 함수까지 오지 않으므로 그 확인은 뺐다.",
+    "test": "tests/frontend/dayoff/worker/sheet.test.ts::날을 고르고 다시 누르면 풀린다. 못 고르는 칸은 눌러도 그대로다"
+  },
+  "onGo": {
+    "why": "실패한 까닭을 글자로 받는다. 보내는 것과 알림은 같다.",
+    "test": "tests/frontend/dayoff/worker/sheet.test.ts::신청하면 고른 날과 말을 보내고, 다시 받아 보던 달에 그린다"
+  },
+  "D.openSheet": {
+    "why": "창의 상태를 클래스 안에 두었다. 여는 일은 open 이 한다.",
+    "test": "tests/frontend/dayoff/worker/sheet.test.ts::열면 불러오는 중을 보였다가 달력을 그린다"
+  },
+  "BADGE": {
+    "why": "순번으로 꺼내던 class 와 글에 이름을 붙였다.",
+    "test": "tests/frontend/dayoff/worker/mine.test.ts::달마다 묶고, 앞으로의 달은 이른 날부터 지난 달은 가까운 날부터 보인다"
+  },
+  "entries": {
+    "why": "되풀이를 filter 와 flatMap 으로 적었다. 차례는 같다.",
+    "test": "tests/frontend/dayoff/worker/mine.test.ts::달마다 묶고, 앞으로의 달은 이른 날부터 지난 달은 가까운 날부터 보인다"
+  },
+  "rowHtml": {
+    "why": "아래에 붙는 작은 글을 noteOf 로 나눴다. 값은 html 이 저절로 글자로만 넣는다.",
+    "test": "tests/frontend/dayoff/worker/mine.test.ts::달마다 묶고, 앞으로의 달은 이른 날부터 지난 달은 가까운 날부터 보인다"
+  },
+  "listHtml": {
+    "why": "달 하나를 그리는 일을 monthCard 로 나눴다.",
+    "test": "tests/frontend/dayoff/worker/mine.test.ts::달마다 묶고, 앞으로의 달은 이른 날부터 지난 달은 가까운 날부터 보인다"
+  },
+  "renderMine": {
+    "why": "못 받은 까닭이 비는 일이 없어, 까닭이 없을 때 쓰던 글을 뺐다.",
+    "test": "tests/frontend/dayoff/worker/sheet.test.ts::정보를 못 받음: %s"
+  },
+  "D.openMine": {
+    "why": "창의 상태를 클래스 안에 두었다. 여는 일은 open 이 한다.",
+    "test": "tests/frontend/dayoff/worker/mine.test.ts::뒤로 닫고, 목록에서 신청 창으로 건너간다"
+  },
+  "onCancel": {
+    "why": "묻는 글 만들기를 cancelQuestion 으로 나눴다.",
+    "test": "tests/frontend/dayoff/worker/mine.test.ts::신청 %i 을 취소하면 묻고 보낸 뒤 다시 그린다"
+  },
+  "paintMarks": {
+    "why": "기다리는 신청 표시와 하루 칸 표시를 작은 함수로 나누고, 정보를 인자로 받는다.",
+    "test": "tests/frontend/dayoff/worker/start.test.ts::처음 화면에서 받아 기다리는 신청 수와 휴무 날을 표시한다"
+  },
+  "refresh": {
+    "why": "마지막으로 받은 때를 함수 안에 가둔다. 받은 지 1분이 안 됐을 때의 표시는 부르는 쪽이 이어서 하므로 두 번 하지 않는다.",
+    "test": "tests/frontend/dayoff/worker/start.test.ts::%s: 1분 안이면 받아 둔 것으로 새 화면에 표시하고, 1분이 지나면 다시 받는다"
+  },
+  "openFromUrl": {
+    "why": "어느 창을 열지만 돌려주고 여는 일은 부르는 쪽이 한다. 주소를 고치지 못한 까닭은 콘솔에 남긴다.",
+    "test": "tests/frontend/dayoff/worker/start.test.ts::%s"
+  },
+  "boot": {
+    "why": "누름 · 키 · 화면 바뀜 듣기를 한 함수에서 건다. 모듈은 문서를 다 읽은 뒤에 돌아 DOMContentLoaded 를 기다리지 않는다.",
+    "test": "tests/frontend/dayoff/worker/start.test.ts::휴무 단추가 없는 화면에서는 받지 않는다. 단추가 있는 화면으로 옮기면 받는다"
+  }
+}

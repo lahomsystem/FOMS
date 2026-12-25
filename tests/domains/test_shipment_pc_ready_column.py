@@ -23,6 +23,7 @@ from foms.services.erp_shipment_settings import ERP_SHIPMENT_SETTINGS_KEY
 from models import Order, OrderScheduleDate, SystemSetting, User
 from tests.support.asset_urls import hashed_asset_ref
 from tests.support.color_contrast import contrast_ratio, hex_rgb, pair_distances
+from tests.support.ship_board_paths import ready_badge_css
 from tests.support.dashboard_cache_reset import reset_dashboard_cache as _reset_cache  # noqa: F401 — autouse fixture
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -113,7 +114,7 @@ def test_시공시간_뒤_준비_칸(client, monkeypatch):
     assert re.findall(r'<col data-col-key="(\w+)"', table) == new_keys
     assert '<th data-col-key="ready">준비<button class="col-resize-handle"' in table
     assert set(re.findall(r'colspan="(\d+)"', table)) == {"12"}
-    assert hashed_asset_ref("css/contexts/shipment/ready-badge.css") in html
+    assert hashed_asset_ref(ready_badge_css) in html
     expect = {"late": "도면 늦음", "make": "제작 중", "made": "제작 완료", "partner": "제작 완료"}
     for name, label in expect.items():
         row = _row(table, ids[name])

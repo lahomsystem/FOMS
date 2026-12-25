@@ -86,6 +86,15 @@ _SINK_ALLOWED = {
     ("frontend/board/phone/day-sheet.ts", "data.html"): "서버가 화면 틀로 그려 준 그날의 일 목록이다(값은 틀이 바꿔 넣었다)",
     ("frontend/board/queue/more-cards.ts", "html.trim()"): "서버가 화면 틀로 그려 준 다음 쪽을 화면 밖 칸에 담는다(값은 틀이 바꿔 넣었다)",
     ("frontend/board/queue/more-cards.ts", "'beforeend', chunk.innerHTML)"): "서버가 화면 틀로 그려 준 다음 쪽의 카드다(값은 틀이 바꿔 넣었다)",
+    ("frontend/ship_board/image-export/export.ts", "originalText"): "그림을 만드는 동안 바꿔 둔 단추 글을 처음 것으로 되돌린다",
+    ("frontend/ship_board/image-export/late-table.ts", "html"): "서버가 화면 틀로 그려 준 표를 template 에 담는다(값은 틀이 바꿔 넣었다)",
+    ("frontend/ship_board/item-workers/fold.ts", "first"): "제품마다 펼친 칸을 접을 때 펼치기 전 모습으로 되돌린다",
+    ("frontend/ship_board/phone/drawer.ts", "await response.text())"): "서버가 화면 틀로 그려 준 세부다(값은 틀이 바꿔 넣었다)",
+    ("frontend/ship_board/recommend/cards.ts", "found.as_timeline_html || '<div class=\"text-muted small\">기록 없음</div>'"):
+        "서버가 화면 틀로 그려 준 AS 기록이다(값은 틀이 바꿔 넣었다)",
+    ("frontend/ship_board/side-sheet/for-pc.ts", "log))"): "서버가 화면 틀로 그려 준 AS 기록이다(값은 틀이 바꿔 넣었다)",
+    ("frontend/ship_board/side-sheet/load.ts", "sheet))"): "서버가 화면 틀로 그려 준 세부다(값은 틀이 바꿔 넣었다)",
+    ("frontend/ship_board/tablet/row-drawer.ts", "await response.text())"): "서버가 화면 틀로 그려 준 AS 기록이다(값은 틀이 바꿔 넣었다)",
 }
 
 

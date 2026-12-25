@@ -1,0 +1,25 @@
+# 출고 설정 구역의 시험. 옛 코드로 한 번, 새 코드로 한 번 돌린다(tools/qa/area_tests.py).
+tests/domains/test_as_worker_blank_and_technicians.py
+tests/domains/test_drawing_manager_phone.py
+tests/domains/test_installer_dayoff.py
+tests/domains/test_installer_notices.py
+tests/domains/test_orderer_logos.py
+tests/domains/test_orderer_select_options.py
+tests/domains/test_separate_install_calendars_1203.py
+tests/domains/test_shipment_item_load_save.py
+tests/domains/test_shipment_item_workers_save.py
+tests/domains/test_shipment_item_workers_screens.py
+tests/domains/test_shipment_item_workers_writes.py
+tests/domains/test_shipment_load_change_notification.py
+tests/domains/test_shipment_pc_ready_column.py
+tests/domains/test_shipment_phone_mine.py
+tests/domains/test_shipment_phone_mine_load.py
+tests/domains/test_shipment_phone_schedule.py
+tests/domains/test_shipment_separate_install_counts.py
+tests/domains/test_shipment_separate_items_save.py
+tests/domains/test_shipment_separate_items_screens.py
+tests/domains/test_shipment_separate_settings.py
+tests/domains/test_worker_name_digits_1217.py
+tests/postgres/test_shipment_reference.py
+tests/security/test_freelancer_screen_polish.py
+tests/security/test_freelancer_screen_shipment.py

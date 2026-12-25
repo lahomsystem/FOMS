@@ -1,0 +1,14 @@
+{
+  "_WORKERS": {"why": "쿼리와 함께 queries/separate_days.py 로 옮겼다.", "test": "tests/areas/ship_assign/test_change_events.py::test_날마다_우리_시공_수를_센다"},
+  "_MAIN_WORKERS": {"why": "쿼리와 함께 queries/separate_days.py 로 옮겼다.", "test": "tests/areas/ship_assign/test_change_events.py::test_날마다_우리_시공_수를_센다"},
+  "_construction_rows": {"why": "쿼리와 함께 queries/separate_days.py 로 옮겼다.", "test": "tests/areas/ship_assign/test_change_events.py::test_날마다_우리_시공_수를_센다"},
+  "_named_separate_by_day": {"why": "쿼리를 queries 로 옮겼다. 거르는 말과 차례는 같다.", "test": "tests/areas/ship_assign/test_change_events.py::test_고른_날과_별도_상자가_달라도_같다"},
+  "construction_counts_ours": {"why": "쿼리를 queries 로 옮겼다. 거르는 말과 차례는 같다.", "test": "tests/areas/ship_assign/test_change_events.py::test_날마다_우리_시공_수를_센다"},
+  "extract_all_construction_dates": {"why": "쉼표로 나누는 되풀이를 _comma_parts 로 모으고 들여쓰기를 줄였다.", "test": "tests/areas/ship_assign/test_change_events.py::test_시공일을_모두_모은다"},
+  "_lock_order": {"why": "주문을 잠그는 쿼리를 queries 로 옮겼다. 잠그는 차례는 같다.", "test": "tests/areas/ship_assign/test_crew.py::test_배정을_통째로_바꾼다"},
+  "_active_rows": {"why": "queries/crew.py 의 active_assignments 로 옮겼다.", "test": "tests/areas/ship_assign/test_crew.py::test_배정을_통째로_바꾼다"},
+  "_assert_active_worker": {"why": "쿼리를 queries 로 옮겼다. 거르는 말과 차례는 같다.", "test": "tests/areas/ship_assign/test_crew.py::test_배정을_통째로_바꾼다"},
+  "active_worker_ids": {"why": "쿼리를 queries 로 옮겼다. 거르는 말과 차례는 같다.", "test": "tests/areas/ship_assign/test_crew.py::test_배정을_통째로_바꾼다"},
+  "_clean_reason": {"why": "까닭이 꼭 있어야 하는 갈래를 뺐다. 그 갈래는 부르는 곳이 없는 옛 release_worker 만 썼다.", "test": "tests/areas/ship_assign/test_crew.py::test_배정을_통째로_바꾼다"},
+  "replace_workers": {"why": "_clean_reason 에서 뺀 인자를 주지 않고, 붙은 줄은 queries 에서 읽는다. 맞추는 차례는 같다.", "test": "tests/areas/ship_assign/test_crew.py::test_배정을_통째로_바꾼다"}
+}

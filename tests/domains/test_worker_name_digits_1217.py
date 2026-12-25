@@ -8,8 +8,8 @@
 from __future__ import annotations
 
 from foms.services.orders.structured_data_readers import normalize_construction_workers, strip_worker_name_digits
-from foms.services.shipment.writer import build_shipment_settings_patch, normalize_item_workers_payload
-from foms.services.shipment_reference import _validate_construction_workers
+from tests.support.ship_assign_paths import build_shipment_settings_patch, normalize_item_workers_payload
+from tests.support.ship_setup_paths import _validate_construction_workers
 
 
 def test_strip_trailing_digits() -> None:

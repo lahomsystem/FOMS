@@ -1,0 +1,193 @@
+/* 시공자 카드와 쉬는 날 달력 · 별도 시공 줄의 모양. */
+.worker-settings-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 8px;
+}
+
+.worker-settings-grid .list-group-item {
+  border: 1px solid #e9ecef;
+  border-radius: 6px;
+  padding: 8px;
+}
+
+.worker-row-compact {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.worker-row-compact .worker-top {
+  display: flex;
+  gap: 6px;
+}
+
+.worker-row-compact .worker-top input {
+  height: 28px;
+}
+
+.worker-calendar-panel {
+  min-width: 0;
+}
+
+.worker-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+
+.worker-cal-cell {
+  width: 100%;
+  height: 20px;
+  line-height: 20px;
+  text-align: center;
+  border-radius: 5px;
+  font-size: 0.7rem;
+  cursor: pointer;
+}
+
+.worker-cal-cell.is-off {
+  background: #dc3545;
+  color: #fff;
+}
+
+.worker-cal-cell.is-empty {
+  background: transparent;
+  cursor: default;
+}
+
+.worker-cal-cell.is-header {
+  font-weight: 600;
+  color: #6c757d;
+  cursor: default;
+}
+
+.worker-cal-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.worker-cal-toolbar {
+  font-size: calc(13px * var(--foms-fs, 1));
+  color: #212529;
+}
+
+.worker-cal-toolbar .worker-cal-nav {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 2px;
+  height: auto;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: inherit;
+  font-family: inherit;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.worker-cal-toolbar .worker-cal-nav:hover,
+.worker-cal-toolbar .worker-cal-nav:focus {
+  background: transparent;
+  color: #0D6EFD;
+}
+
+/* 이름 · 자수 · 전화번호 칸과 지우기 단추를 모두 회색 둥근 칸으로 보인다. */
+.worker-row-compact .setting-worker-phone {
+  height: 28px;
+}
+
+.worker-row-compact .setting-worker-phone,
+.worker-row-compact .worker-top input,
+.worker-row-compact .worker-top .btn-remove-setting {
+  background: #EEF0F4;
+  border: 0;
+  border-radius: 10px;
+}
+
+.worker-row-compact .worker-top .btn-remove-setting {
+  color: #DC3545;
+  padding: 0 16px;
+}
+
+.worker-row-compact .worker-top .btn-remove-setting:hover,
+.worker-row-compact .worker-top .btn-remove-setting:focus {
+  background: #F8D7DA;
+  color: #DC3545;
+}
+
+.worker-cal-toolbar .worker-cal-nav i {
+  display: inline-block;
+  line-height: 1;
+}
+
+.worker-off-count {
+  font-size: 0.75rem;
+}
+
+/* 별도 시공 줄. 종류는 협력사가 연두, 외주가 연보라이고 글자 크기는 옆에 있는 이름 칸과 같다. */
+.separate-installer-row {
+  flex-wrap: wrap;
+}
+
+.separate-installer-row .setting-sep-name {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+
+.sep-kind-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.sep-kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 31px;
+  padding: 0 10px;
+  border: 1px solid #c1c7d0;
+  border-radius: 6px;
+  background: #fff;
+  font-size: 0.875rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.sep-kind input {
+  margin: 0;
+}
+
+.sep-kind[data-kind="partner"]:has(input:checked) {
+  background: #e3f5c4;
+  border-color: #9ccc4f;
+  color: #365314;
+  font-weight: 700;
+}
+
+.sep-kind[data-kind="outsource"]:has(input:checked) {
+  background: #ece6fd;
+  border-color: #b9a5f5;
+  color: #4c1d95;
+  font-weight: 700;
+}
+
+.sep-kind[data-kind="partner"] input {
+  accent-color: #365314;
+}
+
+.sep-kind[data-kind="outsource"] input {
+  accent-color: #4c1d95;
+}
+
+.sep-auto-note {
+  color: #115e59;
+  font-weight: 600;
+}

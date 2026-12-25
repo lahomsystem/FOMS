@@ -1,0 +1,70 @@
+{# 태블릿 가로 화면의 위 줄: 날짜 단추 · 돋보기 · 지도 · AS 넣기 · 더보기. 태블릿 가로에서는 PC 제목과 거르기 칸을 숨기고 이 줄이 대신한다. #}
+{% set _ship_days = construction_panel_dates[:14] %}
+{% set _ship_day_set = _ship_days | map(attribute='date') | list %}
+{% set _ship_has_as = (_ship_days | selectattr('as_count') | list | length) > 0 %}
+{% set _ship_has_sep = (_ship_days | selectattr('separate_count') | list | length) > 0 %}
+{% set _ship_wdn = ['월','화','수','목','금','토','일'] %}
+{% macro _ship_day_url(d) -%}
+  {{ url_for('erp_shipment_page.erp_shipment_dashboard', date=d, q=search_q or '') }}{% if erp_mine_only %}&mine=1{% endif %}
+{%- endmacro %}
+<div class="foms-ship-pcbar" aria-label="출고 대시보드 요약" data-ship-datebar>
+  <div class="foms-ship-pcbar__lead">
+    <div class="foms-ship-days{% if _ship_has_as %} has-as{% endif %}{% if _ship_has_sep %} has-sep{% endif %}" role="group" aria-label="출고 날짜 고르기">
+      <button type="button" class="foms-ship-days__nav" data-ship-days-nav="-1" aria-label="앞 7일">&#9664;</button>
+      <div class="foms-ship-days__track" data-ship-days-track>
+        {% if selected_date and selected_date not in _ship_day_set %}
+        <a class="foms-ship-day is-selected is-outside" href="{{ _ship_day_url(selected_date) }}" aria-current="date" data-ship-day="{{ selected_date }}" title="{{ selected_date }}"><b>{{ selected_date[5:7]|int }}/{{ selected_date[8:10]|int }}</b></a>
+        {% endif %}
+        {% for d in _ship_days %}
+        <a class="foms-ship-day{% if d.date == selected_date %} is-selected{% endif %}{% if d.date == today_date %} is-today{% endif %}{% if d.is_holiday or d.is_weekend %} is-off{% endif %}" href="{{ _ship_day_url(d.date) }}"{% if d.date == selected_date %} aria-current="date"{% endif %} data-ship-day="{{ d.date }}" title="{{ d.date }} {{ _ship_wdn[d.weekday] }}요일{% if d.is_holiday %} 휴일{% endif %}{% if d.date == today_date %} 오늘{% endif %}"><b>{{ d.date[8:10]|int }} {{ _ship_wdn[d.weekday] }}</b>{% if d.as_count or d.separate_count %}<em>{{ d.count }}{% if d.as_count %} · <span class="foms-ship-day__as">AS {{ d.as_count }}</span>{% endif %}{% if d.separate_count %} · <span class="foms-ship-day__sep">별도 {{ d.separate_count }}</span>{% endif %}</em>{% else %}<em>{{ d.count }}건</em>{% endif %}</a>
+        {% endfor %}
+      </div>
+      <button type="button" class="foms-ship-days__nav" data-ship-days-nav="1" aria-label="뒤 7일">&#9654;</button>
+    </div>
+    {% set _miss_n = (tablet_day_sheet.unassigned_orders if tablet_day_sheet and tablet_day_sheet.unassigned_orders is defined else (tablet_day_sheet.unassigned if tablet_day_sheet else 0)) %}
+    {% if _miss_n %}<span class="foms-ship-pcbar__miss">시공자 없음 {{ _miss_n }}</span>{% endif %}
+    {% include 'ship_board/partner_drop_button.html' %}
+  </div>
+  <div class="foms-ship-pcbar__actions">
+    <div class="foms-ship-find" data-ship-pop data-ship-find>
+      <button type="button" class="foms-ship-pcbar__btn foms-ship-pcbar__icon{% if search_q %} is-active{% endif %}" data-ship-search-toggle aria-expanded="false" aria-controls="foms-ship-pcbar-filter" aria-label="검색 열기"><i class="fas fa-search" aria-hidden="true"></i>{% if search_q %}<span class="foms-ship-find__q">{{ search_q }}</span>{% endif %}</button>
+      <form class="foms-ship-pcbar__filter" id="foms-ship-pcbar-filter" method="get" role="search" aria-label="출고 검색">
+        <input type="search" class="foms-ship-pcbar__filter-q" name="q" value="{{ search_q or '' }}" placeholder="고객 · 주소 · 전화" aria-label="검색">
+        <button type="submit" class="foms-ship-pcbar__filter-go" aria-label="조회"><i class="fas fa-search" aria-hidden="true"></i></button>
+      </form>
+    </div>
+    {% if selected_date %}
+    <button type="button" class="foms-ship-pcbar__btn" data-ship-map-open data-date="{{ selected_date }}"><i class="fas fa-map-marked-alt" aria-hidden="true"></i><span>지도</span></button>
+    {% endif %}
+    {% if can_edit_shipment and not shipment_freelancer_view and selected_date %}
+    <button type="button" class="foms-ship-pcbar__btn" data-as-seq-fast data-date="{{ selected_date }}" title="AS 를 시공 시간 빠른 순으로"><i class="far fa-clock" aria-hidden="true"></i><span>AS 빠른 순</span></button>
+    {% endif %}
+    {% if can_edit_shipment and not shipment_freelancer_view %}
+    <button type="button" class="foms-ship-pcbar__btn" data-shipment-as-recommend-open
+            title="현재 표시된 출고 건 기준 인근 AS 일정 추천">
+      <i class="fas fa-magic" aria-hidden="true"></i><span>AS 넣기</span>
+    </button>
+    {% endif %}
+    <div class="foms-ship-more" data-ship-pop data-ship-more>
+      <button type="button" class="foms-ship-pcbar__btn" data-ship-more-toggle aria-expanded="false" aria-controls="foms-ship-more-menu">더보기 &#9662;</button>
+      <div class="foms-ship-more__menu" id="foms-ship-more-menu" aria-label="더보기">
+        <div class="foms-ship-more__item foms-ship-more__row">
+          <label class="foms-ship-more__label" for="foms-ship-pcbar-date">다른 날짜 고르기</label>
+          <input type="date" id="foms-ship-pcbar-date" class="foms-ship-pcbar__filter-date" name="date" form="foms-ship-pcbar-filter" value="{{ selected_date or '' }}" aria-label="기준 날짜">
+          <button type="submit" class="foms-ship-more__go" form="foms-ship-pcbar-filter">열기</button>
+        </div>
+        {% if not shipment_freelancer_view %}
+        <button type="button" class="foms-ship-more__item foms-ship-pcbar__cap-toggle" data-ship-cap-toggle aria-expanded="false" aria-controls="foms-ship-cap-strip">날짜별 남은 자수</button>
+        {% endif %}
+        <div class="foms-ship-more__item foms-ship-more__row">
+          <span class="foms-ship-more__label">줄 높이</span>
+          {% set foms_density_target = '#shipment-dashboard-table, #foms-tablet-ship-grid' %}
+          {% include 'partials/shared/foms_density_toggle.html' %}
+        </div>
+        <button type="button" class="foms-ship-more__item js-shipment-export-trigger" title="오늘 출고표를 그림으로 내려받기">
+          <i class="fas fa-file-image" aria-hidden="true"></i><span>이미지 저장</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

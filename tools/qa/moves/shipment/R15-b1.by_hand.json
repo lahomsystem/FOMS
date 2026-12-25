@@ -1,0 +1,10 @@
+{
+  "build_tablet_day_sheet": {"why": "긴 함수를 시공자 줄 · 묶음 · 배정판 만들기로 나눴다.", "test": "tests/areas/ship_board/test_day_sheet.py::test_same_as_old"},
+  "compute_shipment_panel_aggregates": {"why": "날마다 줄 세기와 시공자 · 자수 모으기를 작은 함수로 나눴다.", "test": "tests/areas/ship_board/test_read_model.py::test_counts_same_as_old"},
+  "compute_shipment_derived_template_payloads": {"why": "남은 자수 칸 하나를 만드는 부분을 작은 함수로 나눴다.", "test": "tests/areas/ship_board/test_read_model.py::test_payloads_same_as_old"},
+  "enrich_shipment_rows": {"why": "상차 값 · AS 값 · 생산 승인 붙이기를 작은 함수로 나눴다.", "test": "tests/areas/ship_board/test_rows_filters.py::test_row_same_as_old"},
+  "parse_shipment_dashboard_filters": {"why": "주소에서 날짜를 읽고 확인하는 되풀이를 작은 함수로 모았다.", "test": "tests/areas/ship_board/test_rows_filters.py::test_filters_same_as_old"},
+  "DEFAULT_ORDERER": {"why": "회사마다 다른 값이라 회사 설정의 기본 발주사(current_company().default_orderer)로 옮겼다.", "test": "tests/areas/ship_board/test_list_download.py::test_blank_orderer_is_our_company"},
+  "foms/services/shipment/ship_list_download.py:_row": {"why": "빈 발주사 자리에 상수 대신 회사 설정의 기본 발주사를 쓴다. 값은 같다.", "test": "tests/areas/ship_board/test_list_download.py::test_same_file_as_old"},
+  "foms/services/shipment/ship_list_download.py:__all__": {"why": "없어진 상수 DEFAULT_ORDERER 만 목록에서 뺐다.", "test": "tests/areas/ship_board/test_list_download.py::test_blank_orderer_is_our_company"}
+}

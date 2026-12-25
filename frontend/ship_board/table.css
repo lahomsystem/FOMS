@@ -1,0 +1,6 @@
+/* PC 출고 표의 칸 · 고치는 칸 · 시공일 바뀜 알림. 표 바로 앞에서 싣는다. */
+@import './styles/table-cells.css';
+@import './styles/table-edit.css';
+@import './styles/table-phone.css';
+@import './styles/change-alert.css';
+@import './styles/table-notes.css';

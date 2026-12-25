@@ -19,7 +19,7 @@ from werkzeug.security import generate_password_hash
 from db import db_session
 from foms.services.construction import tablet_first as tf
 from foms.services.datetime_kst import get_today_kst
-from foms.services.shipment_dashboard_display import shipment_load_text
+from tests.support.ship_board_paths import load_split_css, shipment_load_text
 from models import Order, OrderScheduleDate, User
 from tests.support.asset_urls import css_bundle
 from tests.support.query_count import count_queries_only as _count
@@ -105,7 +105,7 @@ def test_shipment_fragment_draws_load_split_in_grid_pc_and_phone(client, monkeyp
     mixed = _order("가짜섞임", f2=True)
     plain = _order("가짜평범", f2=False)
     html = _fragment(client)
-    assert html.count(CSS_FILE) == 2
+    assert html.count(load_split_css) == 2
     assert f'data-ship-load>{MIXED_HTML}</span>' not in html  # 하루치 출고표 고객 칸 글 — 상차지 단추로 바뀜(2026-12-07)
     assert html.count(f'<div class="small foms-load-split" data-shipment-load>{MIXED_HTML}</div>') == 0  # PC 표 고객 칸 — 상차지 단추로 바뀜(2026-12-07)
     assert html.count(f'data-ship-row-load data-load-places="1,2" data-load-chips data-order-id="{mixed}"') == 1  # 폰 줄
@@ -139,7 +139,7 @@ def test_side_sheet_head_line_only_for_mixed(client, monkeypatch):
     m = client.get(f"/erp/shipment/tablet-sheet/{mixed}").get_data(as_text=True)
     p = client.get(f"/erp/shipment/tablet-sheet/{plain}").get_data(as_text=True)
     assert f'<div class="foms-ship-sheet__count foms-load-split" data-ship-load>{MIXED_HTML}</div>' in m
-    assert m.count(CSS_FILE) == 1
+    assert m.count(load_split_css) == 1
     assert "foms-load-split" not in p and "상차 1공장" not in p and "foms-fac" not in p
 
 

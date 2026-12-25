@@ -21,7 +21,7 @@ from types import SimpleNamespace
 
 from sqlalchemy import event
 
-import foms.api.shipment.recommendations as shipment_rec_api
+import tests.support.ship_recommend_paths as shipment_rec_api
 from tests.support import board_paths as orders_dashboard_web
 from db import db_session, engine
 from foms.services.construction.tablet_first import count_houses_by_date, scope_conditions
@@ -29,8 +29,8 @@ from foms.services.datetime_kst import get_today_kst
 from foms.services.erp_shipment_settings import ERP_SHIPMENT_SETTINGS_KEY
 from tests.support import board_paths as tower
 from tests.support.board_paths import company_separate_fingerprint
-from foms.services.shipment.separate_day_counts import construction_counts_ours
-from foms.services.shipment.separate_install import separate_map
+from tests.support.ship_assign_paths import construction_counts_ours
+from tests.support.ship_assign_paths import separate_map
 from models import Order, OrderScheduleDate, PartnerOrg, SystemSetting
 from tests.domains.test_shipment_separate_install_counts import (
     SETTINGS,

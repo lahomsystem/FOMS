@@ -63,7 +63,7 @@ def test_sort_shipment_rows_survives_scalar_manager() -> None:
     수정 전에는 ``(sd.get('parties') or {}).get('manager') or {}).get('name')`` 이
     manager="99"(스칼라 user id 문자열) 인 주문에서 ``.get('name')`` 호출 시 크래시했다.
     """
-    from foms.services.shipment_dashboard_display import sort_shipment_rows
+    from tests.support.ship_board_paths import sort_shipment_rows
 
     scalar_manager_order = SimpleNamespace(
         id=1,

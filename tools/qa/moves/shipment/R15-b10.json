@@ -1,0 +1,57 @@
+{
+  "moves": {
+    "frontend/ship_board/board/row-order.ts": {
+      "about": "일정판 줄을 세우는 차례. AS 는 뒤로, 그다음 시공자 · 담당자 · 주문 번호 차례다.",
+      "from": [
+        "static/js/shipment/shipment-dashboard.js:__shipDashCompareRowKeys as compareRowKeys"
+      ]
+    },
+    "frontend/ship_board/recommend/targets.ts": {
+      "about": "추천의 기준이 되는 오늘의 시공 주문을 화면에서 고른다.",
+      "from": [
+        "static/js/shipment/shipment-dashboard.js:collectTargetOrderIdsWithoutTable",
+        "static/js/shipment/shipment-dashboard.js:collectTargetOrderIds"
+      ]
+    },
+    "frontend/ship_board/recommend/modals.ts": {
+      "about": "추천 창과 지도 창을 화면이 바뀌어도 남는 자리로 옮긴다.",
+      "from": [
+        "static/js/shipment/shipment-dashboard.js:adoptModalFromMain",
+        "static/js/shipment/shipment-dashboard.js:getMapModal",
+        "static/js/shipment/shipment-dashboard.js:getModal"
+      ]
+    },
+    "frontend/ship_board/recommend/cards.ts": {
+      "about": "추천받은 AS 를 카드로 그린다.",
+      "from": [
+        "static/js/shipment/shipment-dashboard.js:hydrateAsRecTimelines",
+        "static/js/shipment/shipment-dashboard.js:renderAll"
+      ]
+    },
+    "frontend/ship_board/recommend/load.ts": {
+      "about": "추천을 나눠 받아 창에 보여 준다.",
+      "from": [
+        "static/js/shipment/shipment-dashboard.js:setStatus",
+        "static/js/shipment/shipment-dashboard.js:showProgress",
+        "static/js/shipment/shipment-dashboard.js:mergeTargets",
+        "static/js/shipment/shipment-dashboard.js:loadRecommendations"
+      ]
+    },
+    "frontend/ship_board/recommend/link.ts": {
+      "about": "추천받은 AS 를 출고 일정에 넣고 뺀다.",
+      "from": [
+        "static/js/shipment/shipment-dashboard.js:refreshShipmentFragment",
+        "static/js/shipment/shipment-dashboard.js:parseJsonResponse",
+        "static/js/shipment/shipment-dashboard.js:postApply",
+        "static/js/shipment/shipment-dashboard.js:postCancel"
+      ]
+    },
+    "frontend/ship_board/recommend/prewarm.ts": {
+      "about": "추천을 미리 계산해 두라고 서버에 부탁한다.",
+      "from": [
+        "static/js/shipment/shipment-dashboard.js:isWideMousePc",
+        "static/js/shipment/shipment-dashboard.js:scheduleShipmentAsRecPrewarm"
+      ]
+    }
+  }
+}

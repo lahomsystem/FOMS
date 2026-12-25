@@ -12,7 +12,7 @@ import datetime
 from sqlalchemy.orm import Session
 
 from tests.support import board_paths as tower
-from foms.web.shipment.dashboard import _partner_pending_orders
+from tests.support.ship_board_paths import _partner_pending_orders
 from models import Order, PartnerOrg, User
 from tests.postgres._helpers import time_suffix as _suffix
 from tests.support.partner_portal_paths import (

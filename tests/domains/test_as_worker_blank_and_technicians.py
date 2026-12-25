@@ -40,7 +40,7 @@ def test_clears_workers_on_register(stage, workers, expected) -> None:
 
 def test_settings_schema_accepts_as_technicians_and_keeps_them_when_absent() -> None:
     from foms.services.erp_shipment_settings import _project_loaded_settings, normalize_as_technicians
-    from foms.services.shipment_reference import (
+    from tests.support.ship_setup_paths import (
         ShipmentReferenceDuplicateError,
         project_to_legacy_shape,
         validate_reference_payload,
@@ -68,7 +68,7 @@ def _row(oid, workers, status="RECEIVED"):
 
 
 def test_day_sheet_people_mark_as_technicians() -> None:
-    from foms.services.shipment.tablet_day_sheet import build_tablet_day_sheet
+    from tests.support.ship_board_paths import build_tablet_day_sheet
 
     settings = [{"name": "가짜시공자", "capacity": 60, "off_dates": []}]
     sheet = build_tablet_day_sheet(
@@ -121,7 +121,7 @@ def test_order_screen_adopts_the_cleared_workers_before_it_saves() -> None:
 
 def test_unassigned_as_rows_go_to_the_bottom_group() -> None:
     """시공자 없는 시공 줄은 맨 위, 시공자 없는 AS 줄은 맨 아래 묶음(사장님 2026-11-24 "배정 안 된 AS 건은 하단 배치")."""
-    from foms.services.shipment.tablet_day_sheet import build_tablet_day_sheet, pc_card_rows
+    from tests.support.ship_board_paths import build_tablet_day_sheet, pc_card_rows
 
     rows = [_row(1, [], status="AS_RECEIVED"), _row(2, ["가짜시공자"]), _row(3, []), _row(4, ["가짜시공자"], status="AS_RECEIVED"),
             _row(5, [], status="AS_RECEIVED")]

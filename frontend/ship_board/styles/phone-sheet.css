@@ -1,0 +1,323 @@
+@media (max-width: 991.98px),
+  ((min-width: 992px) and (pointer: coarse) and (orientation: portrait)) {
+  /* --- 아래에서 올라오는 세부 창: 부트스트랩 서랍(포장 · 출고 정보 수정 · 기록)보다 아래 겹 --- */
+  .ship-ph-dim {
+    position: fixed;
+    inset: 0;
+    z-index: 1035;
+    background: rgba(20, 23, 28, .42);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 180ms ease;
+  }
+  .ship-ph-drw {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1036;
+    display: flex;
+    flex-direction: column;
+    max-width: 720px;
+    max-height: calc(88vh / var(--foms-ui-zoom, 1));
+    margin: 0 auto;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    background: var(--foms-surface-base, #fff);
+    border-radius: 16px 16px 0 0;
+    box-shadow: 0 -10px 28px rgba(15, 17, 21, .18);
+    transform: translateY(104%);
+    visibility: hidden;
+    transition: transform 240ms ease, visibility 0s linear 240ms;
+  }
+  .ship-ph.is-drawer .ship-ph-dim { opacity: 1; pointer-events: auto; }
+  .ship-ph.is-drawer .ship-ph-drw { transform: none; visibility: visible; transition: transform 240ms ease; }
+  /* 아래로 끌어 닫기: phone/drag.ts 가 손가락을 따라 --ship-ph-drag 를 바꾼다. 놓으면 제자리로 돌아오거나 닫힌다. */
+  .ship-ph.is-drawer .ship-ph-drw.is-dragging { transform: translateY(var(--ship-ph-drag, 0px)); transition: none; }
+  .ship-ph-drw__grab { flex: 0 0 auto; width: 40px; height: 5px; margin: 8px auto 2px; border-radius: 3px; background: var(--ph-line2); }
+  .ship-ph-drw__body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  .ship-ph-drw__msg { margin: 0; padding: 28px 16px; color: var(--ph-t2); font-size: calc(15px * var(--foms-fs, 1)); text-align: center; }
+
+  .ship-ph-sheet { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  .ship-ph-sheet__scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 16px 10px; }
+  .ship-ph-sheet__top { display: flex; align-items: flex-start; gap: 4px; padding: 4px 0 8px; }
+  .ship-ph-sheet__who { flex: 1 1 auto; min-width: 0; }
+  .ship-ph-sheet__name {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+    margin: 0;
+    font-size: calc(20px * var(--foms-fs, 1));
+    font-weight: 800;
+  }
+  .ship-ph-sheet__sub { margin: 2px 0 0; color: var(--ph-t3); font-size: calc(14px * var(--foms-fs, 1)); font-weight: 600; }
+  .ship-ph-sheet__ic {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    margin-top: -4px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--ph-t2);
+    font-size: calc(18px * var(--foms-fs, 1));
+  }
+  /* 시공일이 바뀐 줄: PC 표 · 태블릿과 같은 빨간 배지와 [확인]. 표의 모양 파일은 다른 화면에서 넘어오면
+     실리지 않을 때가 있어 필요한 값을 여기에 모두 적는다. */
+  .ship-ph-sheet__change .erp-ship-change {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+    max-width: 100%;
+    margin: 0 0 8px;
+  }
+  .ship-ph-sheet__change .erp-ship-change__badge {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 6px;
+    min-height: 32px;
+    padding: 4px 10px;
+    border-radius: 8px;
+    background: #dc2626;
+    color: #fff;
+    font-size: calc(15px * var(--foms-fs, 1));
+    font-weight: 700;
+    line-height: 1.3;
+  }
+  .ship-ph-sheet__change .erp-ship-change__old,
+  .ship-ph-sheet__change .erp-ship-change__arrow { font-weight: 500; opacity: .85; }
+  .ship-ph-sheet__change .erp-ship-change__new { font-weight: 800; }
+  .ship-ph-sheet__change .erp-ship-change__count { font-size: calc(14px * var(--foms-fs, 1)); font-weight: 600; }
+  .ship-ph-btn,
+  .ship-ph-sheet__change .erp-ship-change__ack {
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid var(--ph-line2);
+    border-radius: 10px;
+    background: #fff;
+    color: var(--ph-t1);
+    font-size: calc(15px * var(--foms-fs, 1));
+    font-weight: 700;
+  }
+  .ship-ph-sheet__change .erp-ship-change__ack {
+    line-height: 1.2;
+  }
+  .ship-ph-sheet__change .erp-ship-change__msg { color: var(--ph-danger); font-size: calc(14px * var(--foms-fs, 1)); }
+  .ship-ph-sheet__change .erp-ship-change__msg:empty { display: none; }
+  .ship-ph-sheet__alert,
+  .ship-ph-sheet__note {
+    margin: 0 0 8px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    font-size: calc(15px * var(--foms-fs, 1));
+    font-weight: 700;
+  }
+  .ship-ph-sheet__alert { background: var(--ph-danger-50); color: var(--ph-danger); }
+  .ship-ph-sheet__note { background: var(--ph-brand-50); color: var(--ph-brand-d); }
+
+  .ship-ph-kv { margin: 0; border-top: 1px solid var(--ph-rowline); }
+  .ship-ph-kv > div { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 4px 0; border-bottom: 1px solid var(--ph-rowline); }
+  .ship-ph-kv dt { flex: 0 0 74px; color: var(--ph-t3); font-size: calc(14px * var(--foms-fs, 1)); font-weight: 700; }
+  .ship-ph-kv dd { flex: 1 1 auto; min-width: 0; margin: 0; font-size: calc(15px * var(--foms-fs, 1)); font-weight: 600; word-break: keep-all; overflow-wrap: anywhere; }
+  .ship-ph-kv__text { white-space: pre-line; }
+  .ship-ph-kv__sub { color: var(--ph-sep-fg); font-size: calc(14px * var(--foms-fs, 1)); }
+  .ship-ph-kv__inline { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .ship-ph-kv__btn {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 44px;
+    padding: 0 14px;
+    border: 1px solid var(--ph-line2);
+    border-radius: 10px;
+    background: #fff;
+    color: var(--ph-brand-d);
+    font-size: calc(15px * var(--foms-fs, 1));
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  /* 담당 줄: 아래로 길어지는 칸이라 이름표(dt)를 첫 줄 높이(44px)에 맞춰 위에 붙인다. */
+  .ship-ph-kv > .ship-ph-kv__top { align-items: flex-start; }
+  .ship-ph-kv__top > dt { line-height: 44px; }
+  .ship-ph-kv__three { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; }
+  .ship-ph-kv__three > span { display: inline-flex; align-items: baseline; min-height: 44px; padding: 11px 0; white-space: nowrap; color: var(--ph-t3); font-size: calc(14px * var(--foms-fs, 1)); font-weight: 600; }
+  /* 준비 칸 회색 상자의 글이 시작하는 자리를 위 칸들과 맞춘다. 위는 이름표 74 + 사이 10 = 84,
+     상자는 안쪽 12 + 이름표 64 + 사이 8 = 84 다. '내가 할 일'이 64 안에 들어간다. */
+  .ship-ph-drw .ship-rd__line { grid-template-columns: 64px minmax(0, 1fr); gap: 8px; }
+  .ship-ph-kv__three b { min-width: 0; margin-left: 4px; white-space: normal; overflow-wrap: anywhere; color: var(--ph-t1); font-size: calc(15px * var(--foms-fs, 1)); font-weight: 700; }
+  .ship-ph-kv__three b a { display: inline-flex; align-items: center; min-height: 44px; margin: -11px 0; color: var(--ph-brand-d); }
+  .ship-ph-kv__three b.is-miss { color: var(--ph-danger); }
+
+  /* 준비 칸: 휴대폰에서는 테두리 상자 대신 제목 · 띠 · 상자로 보인다 */
+  .ship-ph-sheet .ship-rd.foms-ship-sheet__card {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 12px 0 4px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+  .ship-ph-sheet .ship-rd .foms-ship-sheet__card-title { font-size: calc(15px * var(--foms-fs, 1)); font-weight: 800; color: var(--ph-t1); }
+  .ship-ph-load { display: grid; gap: 10px; padding: 14px 0 4px; }
+  .ship-ph-load__h { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: calc(15px * var(--foms-fs, 1)); font-weight: 800; color: var(--ph-t1); }
+  .ship-ph-load__sum { font-size: calc(14px * var(--foms-fs, 1)); font-weight: 500; color: var(--ph-t3); }
+  .ship-ph-load__list { display: flex; flex-direction: column; border: 1px solid var(--ph-line); border-radius: 16px; overflow: hidden; }
+  .ship-ph-load__row { display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 14px; border-bottom: 1px solid var(--ph-rowline); }
+  .ship-ph-load__row:last-child { border-bottom: 0; }
+  .ship-ph-load__nm { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; }
+  .ship-ph-load__nm strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(15px * var(--foms-fs, 1)); font-weight: 700; }
+  .ship-ph-load__nm span { color: var(--ph-t3); font-size: calc(14px * var(--foms-fs, 1)); }
+  .ship-ph-load__notice { display: flex; align-items: center; gap: 8px; margin: 0; padding: 10px 12px; border-radius: 12px; background: #fff7ed; color: #9a3412; font-size: calc(14px * var(--foms-fs, 1)); }
+  .ship-ph-load__notice[hidden],
+  .ship-ph-load__msg[hidden] { display: none; }
+  .ship-ph-load__msg { margin: 0; color: var(--ph-danger); font-size: calc(14px * var(--foms-fs, 1)); font-weight: 700; }
+
+  .ship-ph-todo { display: grid; gap: 6px; margin-top: 10px; }
+  .ship-ph-todo__why { margin: 0; color: var(--ship-rd-make-fg, #9a3412); font-size: calc(15px * var(--foms-fs, 1)); font-weight: 700; }
+  .ship-ph-tools { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .ship-ph-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .ship-ph-btn--pri { border-color: var(--ph-brand); background: var(--ph-brand); color: #fff; }
+  .ship-ph-btn .foms-packing-badge { font-size: calc(14px * var(--foms-fs, 1)); }
+  .ship-ph-drawings { margin-top: 10px; }
+  .ship-ph-gallery { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .ship-ph-gallery__img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border: 1px solid var(--ph-line); border-radius: 8px; background: var(--ph-raised); }
+  /* 마지막 검수 사진: 목록의 장수와 세부 창의 칸 */
+  .ship-ph-row__ph { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 3px; margin-left: auto; padding-left: 8px; color: #4a55b8; font-size: calc(14px * var(--foms-fs, 1)); font-weight: 700; white-space: nowrap; }
+  .ship-ph-row__ph svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .ship-ph-sheet .ship-insp.foms-ship-sheet__card { gap: 0; margin: 16px 0 0; padding: 0; border: 0; border-radius: 0; background: transparent; }
+  .ship-ph-sheet .ship-insp > .foms-ship-sheet__card-title { margin-bottom: 4px; color: var(--ph-t1); font-size: calc(15px * var(--foms-fs, 1)); font-weight: 800; }
+  .ship-insp__by { margin: 0 0 8px; color: #4b525d; font-size: calc(14px * var(--foms-fs, 1)); }
+  .ship-insp__g + .ship-insp__by { margin-top: 14px; }
+  .ship-insp button { min-width: 0; padding: 0; border: 0; background: none; cursor: pointer; }
+  .ship-insp img { display: block; width: 100%; }
+  .ship-ph-muted { margin: 0; color: var(--ph-t3); font-size: calc(14px * var(--foms-fs, 1)); }
+
+  .ship-ph-sheet__foot {
+    flex: 0 0 auto;
+    display: flex;
+    gap: 8px;
+    padding: 10px 16px 14px;
+    border-top: 1px solid var(--ph-rowline);
+    background: #fff;
+  }
+  .ship-ph-sheet__foot .ship-ph-btn { min-height: 48px; }
+  .ship-ph-btn--open { flex: 1 1 auto; border: 0; background: var(--ph-brand); color: #fff; font-size: calc(16px * var(--foms-fs, 1)); font-weight: 800; }
+
+  /* --- 시공자 이름판: 문서 끝에 붙는 판을 휴대폰에서는 아래에서 올라오는 창으로 보인다.
+     PC · 태블릿 이름판 모양은 992px 이상에서만 먹어 여기에 다시 적는다. --- */
+  .foms-ship-names.is-sheet {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1090;
+    max-width: 720px;
+    max-height: calc(80vh / var(--foms-ui-zoom, 1));
+    margin: 0 auto;
+    padding: 14px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+    border-radius: 16px 16px 0 0;
+    background: #fff;
+    box-shadow: 0 -12px 32px rgba(20, 23, 28, .22);
+    color: #14171c;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .foms-ship-names.is-sheet .foms-ship-names__top { display: flex; align-items: flex-start; gap: 8px; }
+  .foms-ship-names.is-sheet .foms-ship-names__head { flex: 1 1 auto; min-width: 0; }
+  .foms-ship-names.is-sheet .foms-ship-names__title { font-size: calc(16px * var(--foms-fs, 1)); font-weight: 800; }
+  .foms-ship-names.is-sheet .foms-ship-names__hint { margin: 4px 0 10px; color: #5d6470; font-size: calc(14px * var(--foms-fs, 1)); }
+  .foms-ship-names.is-sheet .foms-ship-names__close {
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    font-size: calc(18px * var(--foms-fs, 1));
+  }
+  .foms-ship-names.is-sheet .foms-ship-names__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .foms-ship-names.is-sheet .foms-ship-names__nb {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    min-width: 0;
+    min-height: 56px;
+    padding: 0 10px 0 16px;
+    border: 1px solid #dde1e6;
+    border-radius: 10px;
+    background: #fff;
+    color: inherit;
+    text-align: left;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .foms-ship-names.is-sheet .foms-ship-names__nb::before { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 6px; background: var(--ship-pc, #e8ebf0); }
+  .foms-ship-names.is-sheet .foms-ship-names__nb.is-on { border: 2px solid #14171c; background: #f7f8fa; }
+  .foms-ship-names.is-sheet .foms-ship-names__nb.is-off { opacity: .4; }
+  .foms-ship-names.is-sheet .foms-ship-names__nb b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: calc(16px * var(--foms-fs, 1)); font-weight: 800; }
+  .foms-ship-names.is-sheet .foms-ship-names__nb small { color: #5d6470; font-size: calc(14px * var(--foms-fs, 1)); font-weight: 600; }
+  .foms-ship-names.is-sheet .foms-ship-names__nb small.is-over { color: #c81e1e; }
+  .foms-ship-names.is-sheet .foms-ship-names__write { display: flex; gap: 8px; margin-top: 10px; }
+  .foms-ship-names.is-sheet .foms-ship-names__write[hidden] { display: none; }
+  .foms-ship-names.is-sheet .foms-ship-names__input { flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 0 12px; border: 1px solid #c1c7d0; border-radius: 10px; }
+  .foms-ship-names.is-sheet .foms-ship-names__foot { display: flex; gap: 8px; margin-top: 10px; }
+  .foms-ship-names.is-sheet .foms-ship-names__btn { flex: 1 1 0; min-height: 44px; border: 1px solid #c1c7d0; border-radius: 10px; background: #fff; font-weight: 700; }
+  .foms-ship-names.is-sheet .foms-ship-names__msg { margin-top: 8px; color: #5d6470; font-size: calc(14px * var(--foms-fs, 1)); }
+  .foms-ship-names.is-sheet .foms-ship-names__msg:empty { display: none; }
+  .foms-ship-names.is-sheet.is-busy .foms-ship-names__grid { opacity: .55; pointer-events: none; }
+
+  /* 세부 창 [담당] 줄의 시공자: 누르면 이름판이 열린다. 제품마다 정하는 주문은 제품 줄마다 단추가 있다. */
+  .ship-ph-wk { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; width: 100%; }
+  .ship-ph-wk__row { display: flex; align-items: center; gap: 8px; }
+  .ship-ph-wk__p { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ph-t2); font-size: calc(14px * var(--foms-fs, 1)); font-weight: 600; }
+  .ship-ph-wk__btn { flex: 0 1 auto; max-width: 60%; min-height: 44px; padding: 0 14px; border: 1px solid var(--ph-line2); border-radius: 10px; background: #fff; color: var(--ph-brand-d); font-size: calc(15px * var(--foms-fs, 1)); font-weight: 700; }
+  .ship-ph-wk__btn.is-open { border: 2px solid var(--ph-t1); }
+
+  /* 세부 창이 열린 동안 뒤 화면이 같이 밀리지 않게 */
+  html.ship-ph-lock,
+  html.ship-ph-lock body { overflow: hidden; }
+
+  /* '내 주문' 맨 위의 오늘 상차 순서: 어두운 카드. 1은 먼저 가는 곳, 2는 들렀다 가는 곳이다. */
+  .ship-ph-lp { display: flex; flex-direction: column; gap: 4px; margin: 10px 12px 0; padding: 16px; border-radius: 20px; background: #0f172a; color: #fff; box-shadow: 0 10px 24px rgba(15, 23, 42, 0.18); }
+  .ship-ph-lp__head { display: flex; align-items: center; gap: 8px; padding-bottom: 10px; }
+  .ship-ph-lp__head strong { font-size: calc(16px * var(--foms-fs, 1)); }
+  .ship-ph-lp__sub { margin-left: auto; color: #94a3b8; font-size: calc(14px * var(--foms-fs, 1)); }
+  .ship-ph-lp__stop { display: flex; gap: 12px; }
+  .ship-ph-lp__rail { display: flex; flex-direction: column; align-items: center; width: 40px; }
+  .ship-ph-lp__rail .ship-load-chip { width: 40px; height: 40px; justify-content: center; border-radius: 12px; font-size: calc(15px * var(--foms-fs, 1)); }
+  .ship-ph-lp__line { flex: 1 1 auto; width: 2px; min-height: 14px; background: repeating-linear-gradient(#475569 0 4px, transparent 4px 8px); }
+  .ship-ph-lp__body { display: flex; flex-direction: column; gap: 2px; flex: 1 1 auto; min-width: 0; padding-bottom: 14px; }
+  .ship-ph-lp__stop:last-child .ship-ph-lp__body { padding-bottom: 0; }
+  .ship-ph-lp__body strong { font-size: calc(15px * var(--foms-fs, 1)); }
+  .ship-ph-lp__body span { color: #cbd5e1; font-size: calc(14px * var(--foms-fs, 1)); line-height: 1.4; overflow-wrap: anywhere; }
+  .ship-ph-lpn { display: flex; align-items: center; gap: 8px; margin: 8px 12px 0; padding: 11px 14px; border-radius: 14px; background: #fff7ed; color: #9a3412; font-size: calc(14px * var(--foms-fs, 1)); }
+  /* 알림에서 넘어온 주문 줄 짚기. change-alert/jump.ts 가 .erp-ship-change-flash 를 잠깐 붙인다.
+     왼쪽 띠가 box-shadow 라 바탕과 바깥 테두리로만 표시한다. */
+  .ship-ph-row { scroll-margin-top: 72px; }
+  .ship-ph-row.erp-ship-change-flash {
+    outline: 3px solid var(--erp-danger-dark, #dc2626);
+    outline-offset: -3px;
+    animation: ship-ph-focus-flash 0.9s ease-out 2;
+    background: #fee2e2;
+  }
+  @keyframes ship-ph-focus-flash {
+    from { background: #fecaca; }
+    to { background: var(--foms-surface-base, #fff); }
+  }
+}

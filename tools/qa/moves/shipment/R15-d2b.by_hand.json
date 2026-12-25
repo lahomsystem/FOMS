@@ -1,0 +1,186 @@
+{
+  "post": {
+    "why": "시공자 신청 창과 함께 쓰는 send 로 모았다. 성공이면 null, 아니면 까닭을 글자로 돌려준다. fomsWriteFetch 는 대기 줄(queue)을 켜지 않으면 fetch 를 그대로 부르므로 fetch 로 바로 보낸다. 주소 · 본문 · 머리글은 같다.",
+    "test": "tests/frontend/dayoff/admin/decide.test.ts::실패: %s — 까닭을 4초 알리고 다시 누를 수 있다"
+  },
+  "toast": {
+    "why": "시공자 신청 창과 함께 쓰는 showNotice 로 모았다. 알림 표시는 옛것 그대로 따로 둔다.",
+    "test": "tests/frontend/dayoff/admin/decide.test.ts::실패: %s — 까닭을 4초 알리고 다시 누를 수 있다"
+  },
+  "mon": {
+    "why": "늘 월 글자와 일을 붙여 쓰므로 monthDay 로 모았다.",
+    "test": "tests/frontend/dayoff/admin/lists.test.ts::휴대폰 목록: 쉬려는 날 · 이번 달 합계 · 겹친 시공을 보인다"
+  },
+  "wd": {
+    "why": "요일 이름은 공용 날짜 도구(frontend/shell/dates.ts)에서 가져온다.",
+    "test": "tests/frontend/dayoff/admin/lists.test.ts::휴대폰 목록: 쉬려는 날 · 이번 달 합계 · 겹친 시공을 보인다"
+  },
+  "state": {
+    "why": "받아 둔 신청을 담는 클래스로 바꿨다.",
+    "test": "tests/frontend/dayoff/admin/start.test.ts::%s: 컴퓨터 창을 닫고, 1분 안이면 받아 둔 것으로 칠하고 1분이 지나면 다시 받는다"
+  },
+  "getData": {
+    "why": "주소 전체 대신 상태만 받는다. 받지 못한 까닭은 콘솔에도 남긴다. 요청은 같다.",
+    "test": "tests/frontend/dayoff/admin/lists.test.ts::신청을 못 받음: %s — 여는 단추와 설정 칸을 숨긴 채 둔다"
+  },
+  "find": {
+    "why": "두 목록을 이어 찾는 일을 전개와 find 로 적었다.",
+    "test": "tests/frontend/dayoff/admin/decide.test.ts::그사이 목록에서 사라진 신청이면 창을 열지 않는다"
+  },
+  "load": {
+    "why": "클래스 안으로 옮기고, 화면 칠하기는 만들 때 받은 함수에 맡긴다.",
+    "test": "tests/frontend/dayoff/admin/start.test.ts::%s: 컴퓨터 창을 닫고, 1분 안이면 받아 둔 것으로 칠하고 1분이 지나면 다시 받는다"
+  },
+  "loadPast": {
+    "why": "클래스 안으로 옮겼다. 받지 못하면 빈 목록인 것도 같다.",
+    "test": "tests/frontend/dayoff/admin/lists.test.ts::지난 신청만 못 받으면 빈 목록으로 보인다"
+  },
+  "togglePast": {
+    "why": "클래스 안으로 옮겼다. 하는 일은 같다.",
+    "test": "tests/frontend/dayoff/admin/lists.test.ts::휴대폰 목록: 지난 신청을 펼치고 다시 접는다"
+  },
+  "STATUS": {
+    "why": "순번으로 꺼내던 class 와 글에 이름을 붙였다. 모르는 상태에 쓰는 취소 배지는 따로 두었다.",
+    "test": "tests/frontend/dayoff/admin/lists.test.ts::휴대폰 목록: 지난 신청을 펼치고 다시 접는다"
+  },
+  "day": {
+    "why": "일 글자까지 붙여 돌려준다.",
+    "test": "tests/frontend/dayoff/admin/lists.test.ts::컴퓨터 창: 단추 아래에 열고, 이번 달 번수와 겹친 시공을 짧게 보인다"
+  },
+  "dates": {
+    "why": "요일을 붙이는 글과 안 붙이는 글(plainDates)로 나누고, 달을 빼는 일은 shortDays 가 한다.",
+    "test": "tests/frontend/dayoff/admin/lists.test.ts::휴대폰 목록: 쉬려는 날 · 이번 달 합계 · 겹친 시공을 보인다"
+  },
+  "count": {
+    "why": "가장 많이 쉬는 달을 reduce 로 고른다. 번수가 같으면 앞의 달인 것도 같다.",
+    "test": "tests/frontend/dayoff/admin/lists.test.ts::휴대폰 목록: 쉬려는 날 · 이번 달 합계 · 겹친 시공을 보인다"
+  },
+  "totalHtml": {
+    "why": "값을 html 이 저절로 글자로만 넣는다.",
+    "test": "tests/frontend/dayoff/admin/lists.test.ts::휴대폰 목록: 쉬려는 날 · 이번 달 합계 · 겹친 시공을 보인다"
+  },
+  "countLong": {
+    "why": "글자 잇기를 html 로 적었다. 나오는 글은 같다.",
+    "test": "tests/frontend/dayoff/admin/lists.test.ts::휴대폰 목록: 쉬려는 날 · 이번 달 합계 · 겹친 시공을 보인다"
+  },
+  "countShort": {
+    "why": "글자 잇기를 백틱 글로 적었다. 나오는 글은 같다.",
+    "test": "tests/frontend/dayoff/admin/lists.test.ts::설정 칸: 받으면 바로 보이고, 지난 신청 표를 아래에 펼친다"
+  },
+  "created": {
+    "why": "빈 값 확인을 ?? 로 적었다. 나오는 글자는 같다.",
+    "test": "tests/frontend/dayoff/admin/lists.test.ts::휴대폰 목록: 쉬려는 날 · 이번 달 합계 · 겹친 시공을 보인다"
+  },
+  "memoLine": {
+    "why": "글자로 바꾸는 일은 html 이 하므로 여기서는 글만 만든다.",
+    "test": "tests/frontend/dayoff/admin/lists.test.ts::휴대폰 목록: 쉬려는 날 · 이번 달 합계 · 겹친 시공을 보인다"
+  },
+  "clashLong": {
+    "why": "날짜 글을 휴무 창이 함께 쓰는 monthDay 로 만든다.",
+    "test": "tests/frontend/dayoff/admin/lists.test.ts::휴대폰 목록: 쉬려는 날 · 이번 달 합계 · 겹친 시공을 보인다"
+  },
+  "clashShort": {
+    "why": "뒤에 붙는 말로 갈리던 두 글을 shortClashes 와 fullClashes 로 나눴다.",
+    "test": "tests/frontend/dayoff/admin/lists.test.ts::컴퓨터 창: 단추 아래에 열고, 이번 달 번수와 겹친 시공을 짧게 보인다"
+  },
+  "datesCard": {
+    "why": "글자 잇기를 html 로 적었다. 하루짜리에만 하루를 붙이는 것은 같다.",
+    "test": "tests/frontend/dayoff/admin/lists.test.ts::휴대폰 목록: 쉬려는 날 · 이번 달 합계 · 겹친 시공을 보인다"
+  },
+  "phoneCard": {
+    "why": "배지 아래 글과 처리 단추를 noteBelow · decision 으로 나눴다.",
+    "test": "tests/frontend/dayoff/admin/lists.test.ts::휴대폰 목록: 쉬려는 날 · 이번 달 합계 · 겹친 시공을 보인다"
+  },
+  "phoneList": {
+    "why": "비었을 때의 글을 고르는 일을 cards 로 모았다.",
+    "test": "tests/frontend/dayoff/admin/lists.test.ts::휴대폰 목록: 지난 신청을 펼치고 다시 접는다"
+  },
+  "buttons": {
+    "why": "휴대폰 단추와 컴퓨터 단추를 저마다의 파일로 나눴다.",
+    "test": "tests/frontend/dayoff/admin/lists.test.ts::컴퓨터 창: 단추 아래에 열고, 이번 달 번수와 겹친 시공을 짧게 보인다"
+  },
+  "pcRow": {
+    "why": "글자 잇기를 html 로 적었다. 나오는 화면은 같다.",
+    "test": "tests/frontend/dayoff/admin/lists.test.ts::컴퓨터 창: 단추 아래에 열고, 이번 달 번수와 겹친 시공을 짧게 보인다"
+  },
+  "pcPop": {
+    "why": "빈 표의 줄을 고르는 일을 rows 로 모았다.",
+    "test": "tests/frontend/dayoff/admin/lists.test.ts::컴퓨터 창: 단추 아래에 열고, 이번 달 번수와 겹친 시공을 짧게 보인다"
+  },
+  "setRow": {
+    "why": "기다리는 신청과 지난 신청이 다른 두 칸을 lastCells 로 나눴다.",
+    "test": "tests/frontend/dayoff/admin/lists.test.ts::설정 칸: 받으면 바로 보이고, 지난 신청 표를 아래에 펼친다"
+  },
+  "settingsCard": {
+    "why": "지난 신청 표를 pastTable 로 나눴다.",
+    "test": "tests/frontend/dayoff/admin/lists.test.ts::설정 칸: 받으면 바로 보이고, 지난 신청 표를 아래에 펼친다"
+  },
+  "rejectSheet": {
+    "why": "글자 잇기를 html 로 적었다. 나오는 화면은 같다.",
+    "test": "tests/frontend/dayoff/admin/decide.test.ts::까닭을 적어 보내면 창을 닫고 알린 뒤 목록을 다시 받는다"
+  },
+  "norm": {
+    "why": "빈 값 확인을 ?? 로 적었다. 나오는 글자는 같다.",
+    "test": "tests/frontend/dayoff/admin/start.test.ts::기다리는 날만 표시한다. 이미 쉬는 날과 다른 달은 세지 않는다"
+  },
+  "paintWaits": {
+    "why": "이름으로 모으기(datesByWorker) · 한 사람 칠하기(paintWorker) · 세기(countShown) · 글 붙이기(paintCount)로 나눴다. 달력이 바뀌는 것을 지켜보는 observer 도 그 안에 가뒀다.",
+    "test": "tests/frontend/dayoff/admin/start.test.ts::기다리는 날만 표시한다. 이미 쉬는 날과 다른 달은 세지 않는다"
+  },
+  "paintCounts": {
+    "why": "되풀이 안에서 고치는 것은 같고, 받은 신청을 인자로 받는다.",
+    "test": "tests/frontend/dayoff/admin/lists.test.ts::신청을 못 받음: %s — 여는 단추와 설정 칸을 숨긴 채 둔다"
+  },
+  "render": {
+    "why": "설정 달력을 칠하는 일은 부르는 쪽이 이어서 한다.",
+    "test": "tests/frontend/dayoff/admin/start.test.ts::%s: 컴퓨터 창을 닫고, 1분 안이면 받아 둔 것으로 칠하고 1분이 지나면 다시 받는다"
+  },
+  "closeLayer": {
+    "why": "찾는 글을 layerNamed 로 모았다.",
+    "test": "tests/frontend/dayoff/admin/start.test.ts::Escape 는 위에 있는 창부터 하나씩 닫는다. 다른 키는 닫지 않는다"
+  },
+  "openList": {
+    "why": "창을 붙이는 일을 addLayer 로 모으고, 칠하는 일은 부르는 쪽이 이어서 한다.",
+    "test": "tests/frontend/dayoff/admin/start.test.ts::휴대폰 목록은 뒤로 단추로 닫는다. 두 번 열어도 하나다"
+  },
+  "closePop": {
+    "why": "없을 수 있는 창을 ?. 로 적었다.",
+    "test": "tests/frontend/dayoff/admin/start.test.ts::컴퓨터 창은 단추를 다시 누르거나 ✕ 나 바깥을 누르면 닫힌다. 창 안을 누르면 그대로다"
+  },
+  "togglePop": {
+    "why": "열었는지만 돌려주고, 칠하기와 다시 받기는 부르는 쪽이 한다. 배율은 공용 pageZoom 이 준다.",
+    "test": "tests/frontend/dayoff/admin/lists.test.ts::컴퓨터 창: 화면 크기를 줄여 쓰면 자리를 배율로 나눈다"
+  },
+  "openReject": {
+    "why": "신청을 찾는 일은 부르는 쪽이 하고, 창을 붙이는 일은 addLayer 가 한다.",
+    "test": "tests/frontend/dayoff/admin/decide.test.ts::까닭을 적어 보내면 창을 닫고 알린 뒤 목록을 다시 받는다"
+  },
+  "MARKS": {
+    "why": "설정 칸을 찾는 글은 windows.ts 의 SETTINGS 를 함께 쓴다.",
+    "test": "tests/frontend/dayoff/admin/start.test.ts::휴무를 처리하는 자리가 없으면 받지 않는다. 있는 화면으로 옮기면 받는다"
+  },
+  "approve": {
+    "why": "단추를 잠그고 실패를 알리는 일을 안 됨과 함께 쓰는 sendOnce 로 모았다.",
+    "test": "tests/frontend/dayoff/admin/decide.test.ts::실패: %s — 까닭을 4초 알리고 다시 누를 수 있다"
+  },
+  "sendReject": {
+    "why": "단추를 잠그고 실패를 알리는 일을 받아 주기와 함께 쓰는 sendOnce 로 모았다.",
+    "test": "tests/frontend/dayoff/admin/decide.test.ts::실패: %s — 창과 적은 까닭을 남기고 다시 누를 수 있다"
+  },
+  "openSettingsTab": {
+    "why": "화면 주소는 늘 읽을 수 있으므로 주소를 못 읽을 때의 갈래를 뺐다.",
+    "test": "tests/frontend/dayoff/admin/start.test.ts::%s"
+  },
+  "boot": {
+    "why": "누름 · 키 · 화면 바뀜 듣기를 한 함수에서 건다. 모듈은 문서를 다 읽은 뒤에 돌아 DOMContentLoaded 를 기다리지 않는다.",
+    "test": "tests/frontend/dayoff/admin/start.test.ts::%s: 컴퓨터 창을 닫고, 1분 안이면 받아 둔 것으로 칠하고 1분이 지나면 다시 받는다"
+  },
+  "static/js/shipment/dayoff-admin.js:@208": {
+    "why": "차례로 묻던 갈래를 표로 적고, 앞에서부터 처음 맞는 것만 한다. 묻는 차례와 하는 일은 같다.",
+    "test": "tests/frontend/dayoff/admin/start.test.ts::처리 단추는 휴무 창 안에서만 듣는다"
+  },
+  "static/js/shipment/dayoff-admin.js:@233": {
+    "why": "Escape 인지 묻는 일은 듣기를 거는 쪽이 한다. 닫는 차례는 같다.",
+    "test": "tests/frontend/dayoff/admin/start.test.ts::Escape 는 위에 있는 창부터 하나씩 닫는다. 다른 키는 닫지 않는다"
+  }
+}

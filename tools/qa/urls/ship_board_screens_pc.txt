@@ -1,0 +1,37 @@
+# 일정판에서 누르는 장면(PC). tools/qa/fixtures/shipment.py 자료와 함께 pc 크기로 돌린다.
+#   python -X utf8 tools/qa/compare_area.py ship_board <새 코드 폴더> screens --only 'screens-desk-*'
+# 저장하는 단추는 누르지 않는다. 그 장면은 behave/ship_board*.py 에 있다.
+
+# 화면 열기: 계정 넷과 볼 수만 있는 사람
+/erp/shipment
+@shipper /erp/shipment
+@installer /erp/shipment
+@freelancer /erp/shipment
+@viewer /erp/shipment
+
+# 주소로 여는 상태: 어제 · 내일 · 다음 주 · 쉬는 날 신청이 있는 날 · 빈 날 · 찾기
+/erp/shipment?date=2026-12-15
+/erp/shipment?date=2026-12-17
+/erp/shipment?date=2026-12-18
+/erp/shipment?date=2026-12-22
+/erp/shipment?date=2026-12-27
+/erp/shipment?date=2026-12-28
+/erp/shipment?q=%EC%8B%9C%ED%97%98%EC%86%90%EB%8B%98%EC%84%9E%EC%9E%84
+/erp/shipment?q=%EC%97%86%EB%8A%94%EB%A7%90
+@installer /erp/shipment?date=2026-12-17
+@freelancer /erp/shipment?date=2026-12-17
+
+# 이름판 · AS 글 창 · 협력사 희망일 판 · 추천 창
+/erp/shipment >> [data-ship-worker-cell]
+@shipper /erp/shipment >> [data-ship-worker-cell]
+/erp/shipment >> #shipment-row-1 [data-ship-worker-cell]
+/erp/shipment >> [data-as-note-open]
+/erp/shipment >> [data-prb-chip]
+/erp/shipment >> [data-prb-fold]
+/erp/shipment >> #shipment-as-recommend-btn
+@shipper /erp/shipment >> #shipment-as-recommend-btn
+
+# 날짜 누르기
+/erp/shipment >> #date-2026-12-17
+/erp/shipment >> #date-2026-12-27
+@installer /erp/shipment >> #date-2026-12-17

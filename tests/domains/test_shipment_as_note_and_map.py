@@ -3,9 +3,9 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from tests.support.site_map_paths import AS_PIN, SHIP_PIN, decorate_ship_items, parse_ship_marks
-from foms.services.shipment.as_note import as_note_choices, as_note_text
-from foms.services.shipment.writer import apply_shipment_settings
-from foms.services.shipment_dashboard_display import sort_shipment_rows
+from tests.support.ship_board_paths import as_note_choices, as_note_text
+from tests.support.ship_assign_paths import apply_shipment_settings
+from tests.support.ship_board_paths import sort_shipment_rows
 
 from tests.support.asset_urls import asset_url_call
 

@@ -1,0 +1,36 @@
+# 협력사 희망일을 받아 시공일로 정하고, 되돌리고, 시공일을 바로 고친다. 36~41번이 희망일만 있는 주문이다.
+@installer POST /api/erp/shipment/partner-requests/36/confirm {"date": "2026-12-17", "time": "오전"} => 403
+@viewer POST /api/erp/shipment/partner-requests/36/confirm {"date": "2026-12-17", "time": "오전"} => 403
+@partner POST /api/erp/shipment/partner-requests/36/confirm {"date": "2026-12-17", "time": "오전"} => 403
+POST /api/erp/shipment/partner-requests/99999/confirm {"date": "2026-12-17"} => 404
+POST /api/erp/shipment/partner-requests/1/confirm {"date": "2026-12-17"} => 404
+POST /api/erp/shipment/partner-requests/36/confirm {"date": "글"} => 400
+POST /api/erp/shipment/partner-requests/36/confirm {} => 400
+POST /api/erp/shipment/partner-requests/36/revert {} => 409
+POST /api/erp/shipment/partner-requests/36/confirm {"date": "2026-12-17", "time": "오전"}
+POST /api/erp/shipment/partner-requests/36/confirm {"date": "2026-12-17", "time": "오전"} => 409
+@shipper POST /api/erp/shipment/partner-requests/37/confirm {"date": "2026-12-23", "time": "10:30"} => 400
+@shipper POST /api/erp/shipment/partner-requests/37/confirm {"date": "2026-12-23", "time": "종일"}
+@sales POST /api/erp/shipment/partner-requests/39/confirm {"date": "2026-12-21", "time": ""}
+/erp/shipment?date=2026-12-17
+@installer POST /api/erp/shipment/partner-requests/36/revert {} => 403
+POST /api/erp/shipment/partner-requests/99999/revert {} => 404
+POST /api/erp/shipment/partner-requests/1/revert {} => 404
+POST /api/erp/shipment/partner-requests/36/revert {}
+POST /api/erp/shipment/partner-requests/36/revert {} => 409
+POST /api/erp/shipment/partner-requests/42/revert {}
+/erp/shipment?date=2026-12-17
+# 시공일 바로 고치기
+@installer POST /api/orders/14/construction-schedule {"date": "2026-12-18", "time": "오후"} => 403
+@viewer POST /api/orders/14/construction-schedule {"date": "2026-12-18", "time": "오후"} => 403
+POST /api/orders/99999/construction-schedule {"date": "2026-12-18", "time": "오후"} => 404
+POST /api/orders/16/construction-schedule {"date": "2026-12-18", "time": "오후"} => 404
+POST /api/orders/14/construction-schedule {"date": "글", "time": "오후"} => 400
+POST /api/orders/14/construction-schedule {"date": "2026-02-30"} => 400
+POST /api/orders/14/construction-schedule {"date": "2026-12-18", "time": "오후"}
+POST /api/orders/14/construction-schedule {"date": "2026-12-18", "time": "오후"}
+@shipper POST /api/orders/11/construction-schedule {"date": "2026-12-23", "time": "오전", "from_date": "2026-12-22"}
+@sales POST /api/orders/31/construction-schedule {"date": "2026-12-24", "time": "종일"}
+POST /api/orders/31/construction-schedule {"date": "", "time": ""} => 400
+/erp/shipment?date=2026-12-18
+/erp/shipment?date=2026-12-23

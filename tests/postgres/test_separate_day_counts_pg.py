@@ -13,7 +13,7 @@ import time
 
 from sqlalchemy.orm import Session
 
-from foms.services.shipment.separate_day_counts import construction_counts_ours
+from tests.support.ship_assign_paths import construction_counts_ours
 from models import Order, OrderScheduleDate, PartnerOrg
 
 _D0, _D1, _D2 = "2031-03-01", "2031-03-04", "2031-03-05"

@@ -1,0 +1,34 @@
+{# 태블릿 가로 화면 왼쪽의 날짜별 남은 자수 띠. 태블릿 가로에서는 왼쪽 날짜 칸 대신 이 띠를 쓴다.
+   찬 만큼은 svg 의 width 로 적는다. 태그에 모양을 적지 않고도 서버가 폭을 정할 수 있다. #}
+<aside class="foms-ship-cap-strip" id="foms-ship-cap-strip" aria-label="잔여 자수 용량">
+  <div class="foms-ship-cap-strip__head">
+    {% set _cm = (selected_date or today_date)[5:7]|int %}
+    {% set _cd = (selected_date or today_date)[8:10]|int %}
+    <span class="foms-ship-cap-strip__title">{{ _cm }}월 {{ ((_cd - 1) // 7) + 1 }}주</span>
+    <span class="foms-ship-cap-strip__label">잔여 자수</span>
+  </div>
+  <div class="foms-ship-cap-strip__list">
+    {% for item in remaining_panel_dates %}
+    {% set _cap = item.total_capacity or 0 %}
+    {% set _used = item.used_capacity or 0 %}
+    {% set _off = item.is_weekend or item.is_holiday or (_cap <= 0) %}
+    {% set _pct = ((_used / _cap * 100) if _cap > 0 else 0) %}
+    {% set _pct = 100 if _pct > 100 else _pct %}
+    {% set _state = 'off' if _off else ('warn' if item.alert_capacity else 'ok') %}
+    {% set _wd = construction_panel_dates[loop.index0].weekday if loop.index0 < construction_panel_dates|length else none %}
+    <a class="foms-ship-cap-card is-{{ _state }}{% if item.is_selected %} is-selected{% endif %}"
+       href="{{ url_for('erp_shipment_page.erp_shipment_dashboard', date=item.date, q=search_q or '') }}#date-{{ item.date }}">
+      <span class="foms-ship-cap-card__top">
+        <span class="foms-ship-cap-card__date">{{ item.date[5:7]|int }}/{{ item.date[8:10]|int }}{% if _wd is not none %} ({{ ['월','화','수','목','금','토','일'][_wd] }}){% endif %}</span>
+        <span class="foms-ship-cap-card__val">{{ item.used_capacity }}/{{ item.total_capacity }}</span>
+      </span>
+      <span class="foms-ship-cap-card__bar"><svg class="foms-ship-cap-card__bar-fill" width="{{ _pct|round(0, 'floor')|int }}%" aria-hidden="true"></svg></span>
+    </a>
+    {% endfor %}
+  </div>
+  {% if not is_construction_team and not shipment_freelancer_view %}
+  <a class="foms-ship-cap-strip__settings" href="{{ url_for('erp_shipment.erp_shipment_settings') }}">
+    <i class="fas fa-cog" aria-hidden="true"></i><span>출고 설정</span>
+  </a>
+  {% endif %}
+</aside>

@@ -1,0 +1,48 @@
+{# PC 표 한 줄의 제품 · 규격 · 상차 칸. pc_table 의 줄 안에서만 부른다.
+#}                  <td class="cell-wrap shipment-product-cell" data-label="제품">
+                    {% if _row_as %}
+                    {#- AS 줄에는 출고팀이 적은 글만 보인다. 비어 있으면 [입력] 단추를 두고, 누르면 적는 창이 열린다. -#}
+                    {% if _pc_assign %}
+                    <button type="button" class="ship-as-note{% if r.as_note_text %} has-text{% endif %}" data-as-note-open data-order-id="{{ r.id }}"
+                      data-customer="{{ customer or '' }}" data-as-note-text="{{ r.as_note_text or '' }}" data-as-note-choices='{{ (r.as_note_choices or [])|tojson }}'>{{ r.as_note_text or '입력' }}</button>
+                    {% elif r.as_note_text %}
+                    <div class="ship-as-note-text">{{ r.as_note_text }}</div>
+                    {% endif %}
+                    {% else %}
+                    <div class="d-flex flex-column gap-1 shipment-product-list">
+                      {% set is_erp_order = r.is_erp_order %}
+                      {% if is_erp_order and erp_items %}
+                      {% for it in erp_items %}
+                      {% set pn = (it.get('product_name') or '')|string|trim %}
+                      {%- set pn_text = (pn or '-')|strip_product_w or '-' %}
+                      <div class="shipment-product-line"{% if _il_multi %} title="{{ pn_text }}"{% endif %}>{% if _il_multi %}<span class="ship-iw-pn">{{ pn_text }}</span>{% else %}{{ pn_text }}{% endif %}</div>
+                      {% endfor %}
+                      {% else %}
+                      <div class="shipment-product-line">{{ (product_display or '-')|strip_product_w or '-' }}</div>
+                      {% endif %}
+                    </div>
+                    {% endif %}
+                  </td>
+                  <td class="cell-wrap" data-col-key="spec" data-label="규격(W/300)">
+                    {% if _row_as %}
+                    <span class="badge bg-danger mb-1">AS</span>
+                    {% if _pc_assign and selected_date %}
+                    <span class="ship-as-seq" aria-label="AS 순서"><button type="button" class="ship-as-seq__btn" data-as-seq-move="-1" aria-label="위로">▲</button><button type="button" class="ship-as-seq__btn" data-as-seq-move="1" aria-label="아래로">▼</button></span>
+                    {% endif %}
+                    {% else %}
+                    <div class="d-flex flex-column gap-1 shipment-spec-list">
+                      {% if is_erp_order and erp_items %}
+                      {% for it in erp_items %}
+                      <div class="shipment-spec-line">{{ it|item_spec_w300 or '-' }}</div>
+                      {% endfor %}
+                      {% else %}
+                      <div class="shipment-spec-line">-</div>
+                      {% endif %}
+                    </div>
+                    {% endif %}
+                  </td>
+                  <td class="shipment-load-cell" data-col-key="load" data-label="상차">{% if not _row_as and _il and _il.lines %}
+                    <div class="shipment-load-list" data-load-mode="instant" data-order-id="{{ r.id }}" data-version="{{ r.mutation_version if r.mutation_version is not none else '' }}"{% if not _pc_assign %} data-load-chips{% endif %}>{% for ln in _il.lines %}{% set _ln_load = ln.load if ln.load is defined and ln.load else 0 %}
+                      <div class="shipment-load-line">{% if _ln_load and _pc_assign and ln.ref %}{{ load_pick(r.id, ln.ref, _ln_load, 'pc') }}{% elif _ln_load %}{{ load_chip(_ln_load) }}{% endif %}</div>{% endfor %}
+                    </div>{% endif %}
+                  </td>

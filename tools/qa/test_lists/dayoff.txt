@@ -1,0 +1,7 @@
+# 기사 쉬는 날 구역의 시험. 옛 코드로 한 번, 새 코드로 한 번 돌린다(tools/qa/area_tests.py).
+tests/domains/test_installer_dayoff.py
+tests/domains/test_installer_dayoff_entry.py
+tests/domains/test_installer_notices.py
+tests/domains/test_notification_link_focus_1218.py
+tests/domains/test_shell_swap_clears_sheet_lock_real_browser.py
+tests/visual/test_fixture_installer_dayoff.py

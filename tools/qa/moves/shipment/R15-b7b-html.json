@@ -1,0 +1,37 @@
+{
+  "moves": {
+    "templates/ship_board/tablet_grid.html": {
+      "about": "태블릿을 가로로 들었을 때 보는 하루치 출고표.",
+      "from": ["templates/shipment/partials/tablet_ship_grid.html"]
+    },
+    "templates/ship_board/side_sheet.html": {
+      "about": "표에서 누른 주문의 출고 세부.",
+      "from": ["templates/shipment/partials/tablet_sheet.html"]
+    },
+    "templates/ship_board/partner_board.html": {
+      "about": "협력사 희망 시공일 두 주 판.",
+      "from": ["templates/shipment/partials/partner_request_board.html"]
+    },
+    "templates/ship_board/partner_chip.html": {
+      "about": "협력사 희망 시공일 판의 주문 하나.",
+      "from": ["templates/shipment/partials/partner_request_chip.html"]
+    },
+    "templates/ship_board/partner_drop_button.html": {
+      "about": "협력사 희망 시공일 판을 여는 단추.",
+      "from": ["templates/shipment/partials/partner_request_drop_button.html"]
+    }
+  },
+  "keep_calling": {
+    "templates/shipment/partials/shipment_change_macros.html": "templates/ship_board/row_change.html",
+    "templates/shipment/partials/separate_marks.html": "templates/ship_board/row_separate.html",
+    "templates/shipment/partials/item_worker_cells.html": "templates/ship_board/row_workers.html",
+    "templates/shipment/partials/item_load_cells.html": "templates/ship_board/row_load.html",
+    "templates/shipment/partials/balance_marks.html": "templates/ship_board/row_paid.html",
+    "templates/shipment/partials/ready_marks.html": "templates/ship_board/row_ready.html"
+  },
+  "assets": {
+    "css/components/foms-load-pick.css": "",
+    "css/components/foms-load-split.css": "dist/ship-board-load.css",
+    "css/contexts/shipment/partner-request-board.css": "dist/ship-board-partner.css"
+  }
+}

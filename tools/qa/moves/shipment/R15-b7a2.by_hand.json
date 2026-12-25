@@ -1,0 +1,90 @@
+{
+  "static/js/shipment/tablet-ship-capstrip.js:memo": {
+    "why": "화면을 다시 받으면 모듈 변수가 사라지므로, 마지막으로 여닫은 것을 화면들이 함께 보는 자리에 이 이름으로 적는다",
+    "test": "tests/frontend/ship_board/tablet/spare-strip.test.ts::저장소가 막혀도 여닫히고, 화면을 다시 받은 뒤까지 이어진다"
+  },
+  "static/js/shipment/tablet-ship-capstrip.js:readOpen": {
+    "why": "저장소가 막히면 함께 보는 자리의 값을 쓰고 경고를 남긴다",
+    "test": "tests/frontend/ship_board/tablet/spare-strip.test.ts::저장소가 막혀도 여닫히고, 화면을 다시 받은 뒤까지 이어진다"
+  },
+  "static/js/shipment/tablet-ship-capstrip.js:writeOpen": {
+    "why": "저장소가 막히면 함께 보는 자리에만 남기고 경고를 남긴다",
+    "test": "tests/frontend/ship_board/tablet/spare-strip.test.ts::누르면 열고 기억하고, 다시 누르면 닫고 지운다"
+  },
+  "static/js/shipment/tablet-ship-capstrip.js:apply": {
+    "why": "문서에서 찾던 화면을 켤 때 받은 것으로 쓴다",
+    "test": "tests/frontend/ship_board/tablet/spare-strip.test.ts::누르면 열고 기억하고, 다시 누르면 닫고 지운다"
+  },
+  "static/js/shipment/tablet-ship-datebar.js:step": {
+    "why": "변수 이름만 바꾸고 var 를 const 로 적었다",
+    "test": "tests/frontend/ship_board/tablet/date-bar.test.ts::%s: 한 번에 이레만큼 부드럽게 넘긴다"
+  },
+  "static/js/shipment/tablet-ship-datebar.js:syncNav": {
+    "why": "띠를 감싼 칸이 없을 때 돌아가던 줄을 ?. 로 적었다",
+    "test": "tests/frontend/ship_board/tablet/date-bar.test.ts::끝에서 1 안쪽이면 단추를 끄고, 그보다 멀면 켠다"
+  },
+  "static/js/shipment/tablet-ship-datebar.js:showSelected": {
+    "why": "고른 날을 찾던 반복을 findIndex 로 적었다",
+    "test": "tests/frontend/ship_board/tablet/date-bar.test.ts::%s: 고른 날이 든 이레를 보인다"
+  },
+  "static/js/shipment/tablet-ship-datebar.js:setPop": {
+    "why": "단추와 검색칸을 찾는 줄을 ?. 로 적었다",
+    "test": "tests/frontend/ship_board/tablet/date-bar.test.ts::검색을 누르면 열고 커서를 두고, 다시 누르면 닫는다"
+  },
+  "static/js/shipment/tablet-ship-datebar.js:closePops": {
+    "why": "for…of 로 돌고, 남길 창이 없을 때 null 을 넘기지 않는다",
+    "test": "tests/frontend/ship_board/tablet/date-bar.test.ts::하나를 열면 다른 하나는 닫힌다"
+  },
+  "static/js/shipment/tablet-ship-datebar.js:@61": {
+    "why": "띠 넘기기를 turn 으로 떼고, 창 안팎을 가르는 차례를 하나로 묶었다",
+    "test": "tests/frontend/ship_board/tablet/date-bar.test.ts::더보기를 열고 %s 누르기"
+  },
+  "static/js/shipment/tablet-ship-datebar.js:@84": {
+    "why": "Esc 인지와 열린 창이 있는지를 한 줄에서 본다",
+    "test": "tests/frontend/ship_board/tablet/date-bar.test.ts::Esc 로 닫고 커서를 단추로 돌려준다. 다른 글쇠와 닫힌 창에는 아무 일도 없다"
+  },
+  "static/js/shipment/tablet-ship-datebar.js:@94": {
+    "why": "속성을 보던 것을 선택자로 본다",
+    "test": "tests/frontend/ship_board/tablet/date-bar.test.ts::다른 자리를 굴리면 단추를 다시 보지 않는다"
+  },
+  "static/js/shipment/tablet-ship-datebar.js:sync": {
+    "why": "켜는 함수 안으로 들어갔다",
+    "test": "tests/frontend/ship_board/tablet/date-bar.test.ts::화면을 다시 받으면 고른 날을 다시 보이고, 한 번 누르면 한 번만 바뀐다"
+  },
+  "static/js/shipment/tablet-prb-drop.js:place": {
+    "why": "배율을 공용 pageZoom 으로 얻는다",
+    "test": "tests/frontend/ship_board/tablet/partner-drop.test.ts::화면 배율이 %s 이면 잰 값을 배율로 나눈다"
+  },
+  "static/js/shipment/tablet-prb-drop.js:setOpen": {
+    "why": "켜는 함수 안으로 들어갔고, 이 화면 안의 단추만 고친다",
+    "test": "tests/frontend/ship_board/tablet/partner-drop.test.ts::화면을 열 때는 닫혀 있고, 단추를 누를 때마다 여닫힌다"
+  },
+  "static/js/shipment/tablet-ship-sheet.js:@25": {
+    "why": "줄을 찾는 줄과 날짜를 읽는 줄을 짧게 적었다",
+    "test": "tests/frontend/ship_board/tablet/row-drawer.test.ts::줄을 누르면 서랍이 열리기 전에 고른 날짜가 붙고, 앞서 붙은 것은 떨어진다"
+  },
+  "static/js/shipment/tablet-ship-sheet.js:@38": {
+    "why": "파일 여는 일을 openFile 로 떼고, 누른 자리는 pressFirst 로 가른다",
+    "test": "tests/frontend/ship_board/tablet/row-drawer.test.ts::%s 를 누르면 시간 칸이 \"%s\""
+  },
+  "static/js/shipment/tablet-ship-sheet.js:setState": {
+    "why": "다시 불러오기 단추를 offerRetry 로 뗐다",
+    "test": "tests/frontend/ship_board/tablet/row-drawer.test.ts::%s 이면 못 불러왔다고 적고, 다시 불러오기로 받는다"
+  },
+  "static/js/shipment/tablet-ship-sheet.js:@77": {
+    "why": "약속을 기다리지 않는다고 void 로 적었다",
+    "test": "tests/frontend/ship_board/tablet/row-drawer.test.ts::다시 불러오기를 잇달아 두 번 누르면 두 번 부른다"
+  },
+  "static/js/shipment/tablet-ship-sheet.js:loadAsLog": {
+    "why": "받는 일과 붙이는 일을 fetchLog 와 showLog 로 뗐다",
+    "test": "tests/frontend/ship_board/tablet/row-drawer.test.ts::서랍이 들어오면 기록을 받아 붙이고 금액 칸은 지운다"
+  },
+  "static/js/shipment/tablet-ship-sheet.js:@98": {
+    "why": "for…of 로 돌며 지운다",
+    "test": "tests/frontend/ship_board/tablet/row-drawer.test.ts::서랍이 들어오면 기록을 받아 붙이고 금액 칸은 지운다"
+  },
+  "static/js/shipment/tablet-ship-sheet.js:@110": {
+    "why": "신호에 실린 것을 바로 풀어 읽는다",
+    "test": "tests/frontend/ship_board/tablet/row-drawer.test.ts::다른 곳에 들어온 조각이거나 AS 기록 자리가 없으면 부르지 않는다"
+  }
+}

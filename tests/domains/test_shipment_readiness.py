@@ -15,7 +15,7 @@ from sqlalchemy import event
 from foms.services.common.business_calendar import add_business_days
 from foms.services.datetime_kst import get_today_kst
 from foms.services.orders.schedule_row_kind import ROW_IS_AS_ATTR
-from foms.services.shipment.readiness import (
+from tests.support.ship_board_paths import (
     READY_LABELS,
     attach_ship_readiness,
     departed_day,
@@ -23,7 +23,7 @@ from foms.services.shipment.readiness import (
     ready_detail,
     ship_readiness,
 )
-from foms.services.shipment.separate_install import SeparateView
+from tests.support.ship_assign_paths import SeparateView
 
 TODAY = get_today_kst()
 OWNER = [{"name": "가짜도면"}]

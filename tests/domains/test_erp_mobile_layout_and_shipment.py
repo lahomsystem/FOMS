@@ -7,6 +7,7 @@ from db import db_session
 from models import ChannelDeliveryLog, Order, OrderScheduleDate, User
 from functools import partial
 from tests.support.measure_paths import patch_target
+from tests.support.ship_board_paths import columns_css
 from tests.support.session_login import login_admin_user
 
 
@@ -113,7 +114,7 @@ def test_shipment_mobile_markup_includes_colgroup_reset_override(client, monkeyp
     assert response.status_code == 200
     body = response.get_data(as_text=True)
     assert 'id="shipment-dashboard-table"' in body
-    assert "shipment-dashboard-columns.css" in body
+    assert columns_css in body
     assert "erp-shipment-mobile-summary__eyebrow" in body
     assert "erp-shipment-mobile-summary__title" in body and "출고 큐" not in body  # 11-08: 기계 말 "큐" 뺌
     # 편집 행 마크업은 static 모듈이 클라이언트에서 생성(서버 HTML 미포함)
@@ -375,10 +376,10 @@ def test_shipment_update_noop_does_not_create_channel_delivery(client):
 
 def test_shipment_construction_panel_count_excludes_as_orders(client, monkeypatch):
     """날짜별 시공 패널 badge-count는 AS 건을 제외한 순수 시공 건수만 집계한다."""
-    from foms.web.shipment import dashboard as shipment_dashboard
+    from tests.support import ship_board_paths as shipment_dashboard
 
     fake_today = date(2026, 5, 30)
-    monkeypatch.setattr(shipment_dashboard, "get_today_kst", lambda: fake_today)
+    monkeypatch.setattr(*shipment_dashboard.patch_target("get_today_kst"), lambda: fake_today)
     _login_erp_admin(client)
     today = fake_today.strftime("%Y-%m-%d")
 

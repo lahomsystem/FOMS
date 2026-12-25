@@ -1,0 +1,172 @@
+{# PC 출고 일정판의 상차 요약 띠와 표. 줄의 칸은 pc_row_* 가 나누어 그린다.
+   받는 값
+     줄       rows · pc_card_rows(카드 모양일 때의 줄 순서. 없으면 rows 를 그대로 쓴다)
+     볼 사람  can_edit_shipment · can_edit_order_here · shipment_freelancer_view · ship_ready_col(준비 칸을 보일지)
+     날짜     selected_date · today_date
+     자료     tablet_day_sheet(시공자 목록과 상차 합계) · load_summary · shipment_team_group_meta
+   아래에서 정한 값은 pc_row_* 가 그대로 읽는다. 조각 안에서 정한 값은 밖으로 나오지 않으니, 함께 쓰는 값은 여기서 정한다. -#}
+{% from 'ship_board/row_change.html' import render_shipment_change_badge -%}
+{% from 'ship_board/row_separate.html' import sep_marks -%}
+{% from 'ship_board/row_ready.html' import ready_badge -%}
+{% from 'ship_board/row_workers.html' import iw_attrs, iw_stack -%}
+{% from 'ship_board/row_load.html' import load_pick, load_chip, load_head -%}
+{% from 'ship_board/row_paid.html' import paid_badge, pay_attr %}          {# 줄 순서 · 번호 · 사람 색은 서버가 줄에 붙인 pc_card 를 그리기만 한다. 태블릿 표와 같은 값이다.
+             시공자 이름판은 아래 표를 감싼 칸의 data-ship-people 을 읽는다. #}
+          {% set _pc_rows = pc_card_rows if pc_card_rows is defined and pc_card_rows else none %}
+          {% set _pc_assign = (can_edit_shipment|default(false, true)) and not (shipment_freelancer_view|default(false, true)) %}{% set _ready_col = ship_ready_col|default(false) %}{% set _ncol = 12 if _ready_col else 11 %}
+          {% set _ls = load_summary if load_summary is defined and load_summary else ((tablet_day_sheet or {}).get('load_summary') if _pc_rows else none) %}
+          {% if _ls and _ls.homes %}
+          <div class="shipment-load-summary" data-load-summary aria-label="오늘 상차 요약">
+            <div class="shipment-load-summary__title"><span class="shipment-load-summary__day">{{ (selected_date or today_date)[5:7]|int }}월 {{ (selected_date or today_date)[8:10]|int }}일 · 상차</span><strong><span data-ls="homes">{{ _ls.homes }}</span>건 · 제품 <span data-ls="items">{{ _ls['items'] }}</span>개</strong></div>
+            <span class="shipment-load-summary__sep" aria-hidden="true"></span>
+            <span class="shipment-load-summary__grp">{{ load_chip(1) }}<strong><span data-ls="one">{{ _ls.one }}</span>건</strong></span>
+            <span class="shipment-load-summary__grp">{{ load_chip(2) }}<strong><span data-ls="two">{{ _ls.two }}</span>건</strong></span>
+            <span class="shipment-load-summary__both"><span class="ship-load-mix" aria-hidden="true"></span>두 곳 들르는 건 <strong data-ls="both">{{ _ls.both }}</strong></span>
+            <span class="shipment-load-summary__hint">처음엔 만든 공장으로 정해져 있어요</span>
+          </div>
+          {% endif %}
+          <div class="table-responsive shipment-table-wrapper"{% if _pc_rows %} data-ship-people='{{ ((tablet_day_sheet or {}).get('people') or [])|tojson }}' data-ship-can-assign="{{ 'true' if _pc_assign else 'false' }}"{% endif %}>
+            <link rel="stylesheet" href="{{ asset_url('dist/ship-board-table.css') }}">
+            <table class="table table-sm table-hover align-middle shipment-table erp-mobile-card-table" id="shipment-dashboard-table"{% if _pc_rows %} data-ship-card="1"{% endif %}>
+{% include 'ship_board/pc_head.html' %}
+              <tbody>
+                {% if rows %}
+                {# 줄에 나오는 시공자를 순서대로 모은다. 이 순서로 색을 고른다. #}
+                {% set worker_list = [] %}
+                {% for r in rows %}
+                {% set _sd = r.structured_data or {} %}
+                {% set _ship = _sd.get('shipment') or {} %}
+                {#- 시공 줄은 본 시공자, AS 줄은 지금 시공자 칸의 이름이다. 서버가 ship_row_workers 로 붙여 준다. -#}
+                {% set _cw = r.ship_row_workers if r.ship_row_workers is defined else (_ship.get('construction_workers') or []) %}
+                {% set ns_first = namespace(val='') %}
+                {% for _w in _cw %}
+                {% if _w|string|trim and not ns_first.val %}
+                {% set ns_first.val = _w|string|trim %}
+                {% endif %}
+                {% endfor %}
+                {#- 우리 시공자와 바깥 시공자가 함께 든 주문은 우리 시공자 이름으로 묶는다. -#}
+                {% set _rsep = r.shipment_separate if r.shipment_separate is defined else none %}
+                {% set _first = _rsep.our_names[0] if (_rsep and _rsep.our_names and not _rsep.separate) else ns_first.val %}
+                {% if _first and _first not in worker_list %}
+                {% set _ = worker_list.append(_first) %}
+                {% endif %}
+                {% endfor %}
+                {% set pastel_colors = ['#B8D4E3', '#FFE5CC', '#E8D5E9', '#D5E9D5', '#F0D5D5', '#D5D5E9', '#FFF0D5',
+                '#D5E9E5', '#F5D5E5', '#E9E5D5'] %}
+
+                {# 시공자가 앞줄과 달라지는 자리에 묶음 머리 줄을 넣는다. 앞줄의 묶음을 여기에 적어 둔다. #}
+                {% set grp_ns = namespace(prev='__START__') %}
+                {% for r in (_pc_rows or rows) %}
+                {% set _pc = r.pc_card if (_pc_rows and r.pc_card is defined) else none %}
+                {# 서버가 줄에 붙여 둔 값 #}
+                {% set customer = r.customer_name %}
+                {% set orderer = r.orderer_name or '-' %}
+                {% set address = r.address %}
+                {% set phone = r.phone %}
+
+                {% set sd = r.structured_data or {} %}
+                {% set shipment = sd.get('shipment') or {} %}
+                {% set site_extra = shipment.get('site_extra') or [] %}
+                {% set construction_time = shipment.get('construction_time') or (((sd.get('schedule') or {}).get('construction') or {}).get('time')) or '' %}
+                {% set drawing_manager_values = shipment.get('drawing_managers') or [] %}
+                {% set drawing_ns = namespace(values=[]) %}
+                {% for dm in drawing_manager_values %}
+                {% if dm|string|trim %}
+                {% set drawing_ns.values = drawing_ns.values + [dm|string|trim] %}
+                {% endif %}
+                {% endfor %}
+                {% set drawing_managers = drawing_ns.values %}
+                {% if not drawing_managers and shipment.get('drawing_manager') %}
+                {% set drawing_managers = [shipment.get('drawing_manager')] %}
+                {% endif %}
+                {% set construction_worker_values = r.ship_row_workers if r.ship_row_workers is defined else (shipment.get('construction_workers') or []) %}
+                {#- 끝난 시공 줄은 본 시공자를 보여 준다. 글 칸에 적으면 지금 시공자로 저장되므로 읽기만 하고, 이름판으로만 고친다. -#}
+                {% set _wk_main = r.ship_row_main is defined and r.ship_row_main %}
+                {% set _wk_edit = can_edit_shipment and not _wk_main %}
+                {% set _wk_assign = _pc_assign %}
+                {% set worker_ns = namespace(values=[]) %}
+                {% for w in construction_worker_values %}
+                {% if w|string|trim %}
+                {% set worker_ns.values = worker_ns.values + [w|string|trim] %}
+                {% endif %}
+                {% endfor %}
+                {% set construction_workers = worker_ns.values %}
+                {% set ns_key = namespace(val='') %}
+                {% for _w in construction_workers %}
+                {% if _w|string|trim and not ns_key.val %}
+                {% set ns_key.val = _w|string|trim %}
+                {% endif %}
+                {% endfor %}
+                {#- 함께 든 주문은 우리 시공자 이름으로 묶고, 맨 끝 별도 시공 묶음(_pc.sep)은 사람 색이 없다. -#}
+                {% set _sepv = r.shipment_separate if r.shipment_separate is defined else none %}
+                {% set _sep_row = (_pc is not none and _pc.sep is defined and _pc.sep) %}
+                {% set worker_key = '' if _sep_row else (_sepv.our_names[0] if (_sepv and _sepv.our_names) else ns_key.val) %}
+                {% set ns = namespace(worker_index=-1) %}
+                {% for w in worker_list %}
+                {% if w == worker_key %}{% set ns.worker_index = loop.index0 %}{% endif %}
+                {% endfor %}
+                {% if ns.worker_index >= 0 %}
+                {% set worker_bg_color = pastel_colors[ns.worker_index % pastel_colors|length] %}
+                {% else %}
+                {% set worker_bg_color = '#E9ECEF' %}
+                {% endif %}
+                {% set worker_text_color = '#000000' %}
+
+                {# 제품과 규격은 품목마다 한 줄씩 적는다. #}
+                {# 고른 날짜에 나가는 품목만 보인다. 날짜는 서버가 가려서 붙여 준다. #}
+                {% set erp_items = r.shipment_visible_items if r.shipment_visible_items is defined else (sd.get('items') or []) %}
+                {% set item_count = erp_items|length %}
+                {% if item_count == 0 and (r.product or '') %}
+                {% set item_count = (r.product or '')|split_count(',') %}
+                {% endif %}
+                {% if item_count == 0 %}{% set item_count = 1 %}{% endif %}
+                {% set product_display = r.product or '-' %}
+
+                {# 묶음 이름은 "AS 인지|시공자" 다. 줄을 다시 놓는 스크립트도 이 이름을 쓴다. #}
+                {# 그날의 줄이 시공인지 AS 인지는 서버가 정해 붙인다. 붙지 않은 줄은 주문 상태로 본다. #}
+                {% set _row_as = r.schedule_row_is_as if (r.schedule_row_is_as is defined and r.schedule_row_is_as is not none) else (r.status in ('AS', 'AS_RECEIVED', 'AS_COMPLETED')) %}
+                {% set _row_as_too = (r.schedule_as_visit_too is defined and r.schedule_as_visit_too is true) %}
+                {#- 시공 줄에 덧붙이는 AS 방문 글 -#}
+                {% set _row_as_visit_text = r.schedule_as_visit_text if (r.schedule_as_visit_text is defined and r.schedule_as_visit_text) else ('AS 방문도' if _row_as_too else '') %}
+                {% set _as_int = 1 if _row_as else 0 %}
+                {% set _gcomposite = 'sep' if _sep_row else (_as_int ~ '|' ~ (worker_key|lower)) %}
+{% include 'ship_board/pc_row_group.html' %}
+                {# 위쪽 띠의 이름표가 이 id 로 찾아온다. 태블릿 표의 줄과 id 가 겹치지 않게 앞부분이 다르다. #}
+                {#- 그날 품목이 둘 이상인 시공 줄은 제품 · 규격 · 시공자 칸을 품목마다 같은 높이로 맞춘다. -#}
+                {%- set _il = _pc.item_lines if (_pc and _pc.item_lines is defined and _pc.item_lines) else none %}
+                {%- set _il_multi = (_il is not none) and _il.lines|length > 1 and r.is_erp_order and not _row_as %}
+                {% if _pc and _pc.first %}
+                {% if _sep_row %}
+                <tr class="shipment-card-gap is-sep"><td colspan="{{ _ncol }}"><span class="shipment-card-gap__lbl">별도 시공 {{ _pc.count }}건 · 건수 제외 · 합계 {{ '%.1f'|format(_pc.sep_units or 0) }}자</span></td></tr>
+                {% else %}
+                {#- 시공자가 빈 품목이 있어 다른 묶음에 선 주문도 함께 센다. 어느 묶음에 몇 건 있는지 덧붙인다. -#}
+                {%- set _ew = (_pc.elsewhere if _pc.elsewhere is defined and _pc.elsewhere else []) %}
+                <tr class="shipment-card-gap{% if _pc.miss %} is-miss{% endif %}"><td colspan="{{ _ncol }}">{% if _pc.miss %}<span class="shipment-card-gap__lbl">{% if _pc.as_miss %}AS · {% endif %}시공자 없음 {{ _pc.count + (_ew|sum(attribute='count')) }}건{% for e in _ew %} · {{ e.count }}건은 {{ e.name or ('별도 시공' if e.separate else '시공자 없음') }} 묶음에{% endfor %}</span>{% endif %}</td></tr>
+                {% endif %}
+                {% endif %}
+                <tr id="shipment-row-{{ r.id }}" data-order-id="{{ r.id }}" class="shipment-row{% if _sep_row %} shipment-row--sep{% endif %}" data-load-places="{{ (r.load_places or [])|join(',') }}" data-load-n="{{ (r.load_refs or [])|length }}"
+                  {% if _pc %}data-card="{{ 'first ' if _pc.first }}{{ 'last ' if _pc.last }}{{ 'miss' if _pc.miss }}{{ 'sep' if _sep_row }}"{% endif %}
+                  data-foms-sheet-url="{{ url_for('erp_shipment_page.erp_shipment_tablet_sheet', order_id=r.id) }}"
+                  data-as="{{ _as_int }}" data-as-grp="{{ _gcomposite }}" data-ship-time="{{ construction_time }}"
+                  data-team-color-index="{{ ns.worker_index }}"
+                  data-manager="{{ (r.manager_name or '')|e }}"{% if _ready_col and r.ship_ready %} data-ready="{{ r.ship_ready.key }}"{% endif %}{% if _il_multi %} data-item-lines="{{ _il.lines|length }}"{% endif %}{{ pay_attr(r.balance_paid|default(none)) }}>
+{% include 'ship_board/pc_row_customer.html' %}
+                  <td data-label="대리점(발주사)">
+                    {{ orderer or '-' }}
+                  </td>
+{% include 'ship_board/pc_row_items.html' %}
+{% include 'ship_board/pc_row_address.html' %}
+{% include 'ship_board/pc_row_schedule.html' %}{% include 'ship_board/pc_row_workers.html' %}
+                  <td data-col-key="manager" data-label="담당자">
+                    {{ (r|manager_label) or '-' }}
+                  </td>
+                </tr>
+                {% endfor %}
+                {% else %}
+                <tr>
+                  <td colspan="{{ _ncol }}" class="text-center text-muted py-4">데이터가 없습니다.</td>
+                </tr>
+                {% endif %}
+              </tbody>
+            </table>
+          </div>

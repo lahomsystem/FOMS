@@ -1,0 +1,78 @@
+{
+  "static/js/shipment/phone-ship-sheet.js:rootOf": {
+    "why": "빈 값 확인을 ?. 로 적고 두루 쓰던 고르는 글을 그 자리에 적었다",
+    "test": "tests/frontend/ship_board/phone/drawer.test.ts::줄을 누르면 세부를 받아 열고, 닫으면 그 줄로 돌아온다"
+  },
+  "static/js/shipment/phone-ship-sheet.js:liveRoot": {
+    "why": "고르는 글을 그 자리에 적었다",
+    "test": "tests/frontend/ship_board/phone/drawer.test.ts::줄을 누르면 세부를 받아 열고, 닫으면 그 줄로 돌아온다"
+  },
+  "static/js/shipment/phone-ship-sheet.js:drawerOf": {
+    "why": "화면이 없는 경우는 부르는 쪽이 먼저 거른다",
+    "test": "tests/frontend/ship_board/phone/drawer.test.ts::줄을 누르면 세부를 받아 열고, 닫으면 그 줄로 돌아온다"
+  },
+  "static/js/shipment/phone-ship-sheet.js:setMessage": {
+    "why": "본문 칸을 찾는 일을 합치고, 만든 요소를 DOM 도구로 넣는다",
+    "test": "tests/frontend/ship_board/phone/drawer.test.ts::실패한 창을 닫은 뒤 남은 단추를 눌러도 다시 받지 않는다"
+  },
+  "static/js/shipment/phone-ship-sheet.js:markOpen": {
+    "why": "forEach.call 을 for…of 로 적었다",
+    "test": "tests/frontend/ship_board/phone/drawer.test.ts::줄을 누르면 세부를 받아 열고, 닫으면 그 줄로 돌아온다"
+  },
+  "static/js/shipment/phone-ship-sheet.js:show": {
+    "why": "열고 닫는 일을 값 하나로 나누고, 창 찾기를 부르는 쪽에서 받는다",
+    "test": "tests/frontend/ship_board/phone/drawer.test.ts::줄을 누르면 세부를 받아 열고, 닫으면 그 줄로 돌아온다"
+  },
+  "static/js/shipment/phone-ship-sheet.js:close": {
+    "why": "모듈 변수였던 연 줄을 창 묶음이 들고 있고, 인자가 없으면 지금 화면을 닫는다",
+    "test": "tests/frontend/ship_board/phone/drawer.test.ts::줄을 누르면 세부를 받아 열고, 닫으면 그 줄로 돌아온다"
+  },
+  "static/js/shipment/phone-ship-sheet.js:load": {
+    "why": "늦은 답을 가르는 번호를 창 묶음이 들고, 받기와 채우기를 나눴다",
+    "test": "tests/frontend/ship_board/phone/drawer.test.ts::실패한 창을 닫은 뒤 남은 단추를 눌러도 다시 받지 않는다"
+  },
+  "static/js/shipment/phone-ship-sheet.js:open": {
+    "why": "연 줄을 창 묶음에 적는다",
+    "test": "tests/frontend/ship_board/phone/drawer.test.ts::줄을 누르면 세부를 받아 열고, 닫으면 그 줄로 돌아온다"
+  },
+  "static/js/shipment/phone-ship-sheet.js:loadDrawings": {
+    "why": "펼칠 칸을 밖에서 찾아 받고 async 로 적었다",
+    "test": "tests/frontend/ship_board/phone/drawer.test.ts::도면은 처음 펼칠 때 한 번만 받아 큰 그림 보기에 묶는다"
+  },
+  "static/js/shipment/phone-ship-sheet.js:trapTab": {
+    "why": "첫 칸과 끝 칸 고르기를 짧게 적고 창을 부르는 쪽에서 받는다",
+    "test": "tests/frontend/ship_board/phone/drawer.test.ts::Tab 은 창 안에서 돌고 Esc 는 창을 닫는다"
+  },
+  "static/js/shipment/phone-ship-sheet.js:endDrag": {
+    "why": "닫을지 정하는 셈만 떼고, 모양 되돌리기는 끌기를 마치는 곳에 두었다",
+    "test": "tests/frontend/ship_board/phone/drag.test.ts::두 손가락이 닿으면 끌지 않고, 닫힌 창은 끌리지 않는다"
+  },
+  "static/js/shipment/phone-ship-sheet.js:reloadScreen": {
+    "why": "셸은 다리로 부르고, 콘솔에 남기는 글을 우리말로 고쳤다",
+    "test": "tests/frontend/ship_board/phone/edit.test.ts::고쳐서 저장하면 창이 닫힌 뒤 화면을 한 번만 다시 받는다"
+  },
+  "static/js/shipment/phone-ship-sheet.js:submitOtherDay": {
+    "why": "requestSubmit 이 없는 브라우저의 길을 따로 뗐다",
+    "test": "tests/frontend/ship_board/phone/drawer.test.ts::다른 날을 고르면 바로 보낸다 (requestSubmit 있음: %s)"
+  },
+  "static/js/shipment/phone-ship-sheet.js:showSelectedChip": {
+    "why": "화면을 켤 때 받은 것으로 쓴다",
+    "test": "tests/frontend/ship_board/phone/drawer.test.ts::고른 날짜 칩이 보이게 칩 줄을 민다"
+  },
+  "templates/shipment/partials/shipment_mobile_edit_sheet.html#1:splitList": {
+    "why": "칸의 값은 늘 글이라 빈 값 바꾸기를 뺐다",
+    "test": "tests/frontend/ship_board/phone/edit.test.ts::고쳐서 저장하면 창이 닫힌 뒤 화면을 한 번만 다시 받는다"
+  },
+  "templates/shipment/partials/shipment_mobile_edit_sheet.html#1:setError": {
+    "why": "알림 칸을 폼에서 찾는다",
+    "test": "tests/frontend/ship_board/phone/edit.test.ts::고쳐서 저장하면 창이 닫힌 뒤 화면을 한 번만 다시 받는다"
+  },
+  "templates/shipment/partials/shipment_mobile_edit_sheet.html#1:setLoading": {
+    "why": "저장 단추를 폼에서 찾는다",
+    "test": "tests/frontend/ship_board/phone/edit.test.ts::저장하는 동안 단추를 막고, 그사이 또 보내면 두 번 간다"
+  },
+  "templates/shipment/partials/shipment_mobile_edit_sheet.html#1:syncShipmentMobileDetail": {
+    "why": "값을 적던 카드 칸을 그리는 화면이 없어 카드 맞춤은 뺐고, 저장한 값을 단추에 적어 두는 일만 남겼다",
+    "test": "tests/frontend/ship_board/phone/edit.test.ts::고쳐서 저장하면 창이 닫힌 뒤 화면을 한 번만 다시 받는다"
+  }
+}

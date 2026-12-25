@@ -91,7 +91,7 @@ def test_three_way_share_keeps_fraction_and_sums_close():
 
 def test_shares_match_shipment_item_shares():
     _load_app_or_skip()
-    from foms.services.shipment.item_workers import item_shares
+    from tests.support.ship_assign_paths import item_shares
 
     per_item = [["김일", "이이", "박삼"], ["김일", "외주팀"], ["이이"]]
     units = [10.0, 4.5, 2.4]
