@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import datetime
 from typing import Any
 
 import pytest
@@ -162,6 +163,13 @@ SHIPS = {
     "좌표가 있음": {"lat": 37.31, "lng": 127.1, "geocode_status": "success"},
     "좌표를 못 믿음": {"lat": 37.31, "lng": 127.1, "geocode_status": "failed"},
     "경도가 없음": {"lat": 37.31, "geocode_status": "success"},
+    "위도가 없음": {"lng": 127.1, "geocode_status": "success"},
+    "지운 때만 적힘": {"deleted_at": datetime.datetime(2031, 3, 1)},
+    "시공일에 빈칸": {"structured_data": {"schedule": {"construction": {"date": f" {TODAY} "}}}},
+    "시공일이 빈 글": {
+        "structured_data": {"schedule": {"construction": {"date": " "}}}, "scheduled_date": "2031-03-09",
+    },
+    "작업자 이름에 빈칸": {"structured_data": {"shipment": {"construction_workers": [" 기사0 ", " ", ""]}}},
     "시공일이 없음": {"structured_data": {"shipment": {}}},
     "시공일이 옛 칸에 있음": {"structured_data": {"shipment": []}, "scheduled_date": "2031-03-09"},
     "옛 주문": {"is_erp_order": False, "scheduled_date": "2031-03-09"},
@@ -174,7 +182,7 @@ SHIPS = {
 def test_unusual_ships(bench, client, name: str) -> None:
     """기준이 될 수 없는 줄은 빠지고, 될 수 있는 줄은 읽은 값 그대로 나온다."""
     result = bench.both(lambda: Board(client, ship=SHIPS[name]), _show())
-    left_out = {"지워짐", "AS 줄", "끝난 AS 줄", "지방 상차"}
+    left_out = {"지워짐", "지운 때만 적힘", "AS 줄", "끝난 AS 줄", "지방 상차"}
     assert len(_targets(client, result["answer"])) == (0 if name in left_out else 2)
 
 
@@ -213,6 +221,8 @@ PEOPLE = {
     "시공팀": ({"team": "CONSTRUCTION", "role": "ADMIN"}, 403),
     "보기만 하는 사람": ({"role": "VIEWER"}, 403),
     "관리자": ({"role": "ADMIN", "team": "SALES"}, 200),
+    "매니저": ({"role": "MANAGER"}, 200),
+    "영업팀 매니저": ({"role": "MANAGER", "team": "SALES"}, 403),
     "로그인 없음": ({"login": False}, None),
 }
 

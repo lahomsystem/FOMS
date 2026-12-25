@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import copy
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
 
 from foms.api.shipment import recommendations as old_code
+from foms.areas.ship_recommend.routes import recommend as new_routes
 from foms.areas.ship_recommend.service import targets as new_code
 from tests.areas.ship_recommend.board import URL, Board
 from tests.areas.ship_recommend.compare import answer_of
@@ -112,3 +114,20 @@ def test_odd_pools(bench, client, monkeypatch, name: str) -> None:
     _both_codes(monkeypatch, "get_or_compute_candidate_pool", change)
     first, _again = _answers(client, bench.both(prepare, _show_twice))
     assert (first["cache"]["candidate_pool_hit"], first["cache"]["candidate_count"]) == (True, 3)
+
+
+@pytest.mark.parametrize("name", ["SHREC_SOURCE", "AS_STATUSES", "SHIPMENT_AS_ROW_STATUSES", "RULE_VERSION"])
+def test_fixed_words_are_same(name: str) -> None:
+    """저장해 둔 추천의 열쇠에 들어가는 말이 다르면 스위치를 켤 때 모두 새로 셈하게 된다."""
+    assert getattr(new_code, name) == getattr(old_code, name)
+
+
+@pytest.mark.parametrize("status", [401, 403])
+def test_refusal_is_same(client, status: int) -> None:
+    """주소의 권한 꾸밈이 꺼져 있을 때 안에서 거절하는 답."""
+    decision = SimpleNamespace(reason="가짜 까닭", code="FAKE_CODE", status=status)
+    with client.application.test_request_context():
+        (old, old_status), (new, new_status) = (code._policy_denied(decision) for code in (old_code, new_routes))
+        assert new.get_json() == old.get_json()
+    assert new_status == old_status == status
+    assert new.get_json()["code"] == "FAKE_CODE"

@@ -138,7 +138,7 @@ def test_도면_담당_다듬기(raw) -> None:
 
 @pytest.mark.parametrize(("names", "english"), [
     (None, None), (["가짜갑", " 가짜을 ", ""], {"가짜갑": " A ", "가짜병": "C", " ": "D", "가짜을": None}),
-    ("글자", {"가짜갑": "A"}), (["가짜갑"], ["글자"]),
+    ("글자", {"가짜갑": "A"}), (["가짜갑"], ["글자"]), ([7, "  ", "가짜갑"], {" 가짜병 ": " C ", 8: "D", "가짜갑": 9}),
 ])
 def test_옛_도면_담당_두_칸을_합친다(names, english) -> None:
     assert _same("backfill_drawing_managers_from_legacy", names, english)[0] == "값"
