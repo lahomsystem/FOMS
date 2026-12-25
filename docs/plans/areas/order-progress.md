@@ -27,7 +27,7 @@
 | R20-r7 카드 | 됨 | `test_same_r7a.py` · `test_same_r7b.py` 52 passed. 둘째 몫은 스물한 군데를 틀리게 바꿔 모두 잡혔다. 첨부와 지난 일을 묶어 읽는 일은 `queries/card_files.py` 에 있다 |
 | R20-r9 시공일 · 완료 | 됨 | `test_same_r9a.py` 15 passed · `test_same_r9b.py` 44 passed. 틀리게 바꾼 서른한 군데가 모두 잡혔다. 완료로 보내는 함수들의 답은 응답 객체가 아니라 `(본문, 번호)` 다. 부르는 쪽(t · q2 · f1)에서 맞춘다 |
 | R20-q1 할 일 규칙 | 됨 | `test_same_q1a.py` 60 passed · `test_same_q1b.py` 105 passed. 틀리게 바꾼 쉰두 군데 가운데 쉰 군데가 잡혔고, 나머지 둘은 지워도 답이 같은 줄이다. 이로써 `clean_area.py order_rules` 가 0줄이다 |
-| R20-n1 주문 등록의 몸 | 하는 중 | 앞 몫(만들기 · 첨부 · 문서로 바꾸기) 됨. 뒤 몫(쓰다 만 주문 저장) 하는 중 |
+| R20-n1 주문 등록의 몸 | 됨 | 만들기 · 첨부 · 문서로 바꾸기 · 쓰다 만 주문 저장 |
 | R20-q2 할 일 승인 | 됨 | `test_same_q2a.py` · `test_same_q2b.py` 43 passed. 승인 · 읽기 · 만들기 · 상태 바꾸기 네 주소의 답과 저장된 줄, SQL 차례가 옛것과 같다 |
 | R20-t3 CS 완료 · 시공 되돌리기 | 됨 | `test_same_t3.py` 28 passed. 틀리게 바꾼 열두 군데가 모두 잡혔다. `_idempotency_key` 가 `status_common.py` 에도 있어 t1 에서 하나로 합친다 |
 | 나머지 | 아직 | 차례는 계획서 6절. 옮긴 그대로라 `clean_area.py` 에는 아직 810줄이 걸린다. 손보는 작업에서 없앤다 |

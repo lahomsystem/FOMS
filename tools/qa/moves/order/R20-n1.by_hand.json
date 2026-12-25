@@ -23,12 +23,28 @@
     "why": "첨부 훑기를 첨부 옮기기와 함께 쓰는 iter_item_attachments 로 바꿈",
     "test": "tests/areas/order_new/test_same_n1a.py::test_attachment_keys_and_cleanup"
   },
-  "_draft_list_row": {
-    "why": "본문은 그대로이고 부르는 시각 함수와 바꾸기 함수가 새 자리 것",
-    "test": "tests/areas/order_new/test_same_n1a.py::test_draft_list_row"
+  "foms/services/order_draft_service.py:OrderDraftConflictError": {
+    "why": "옛 주소와 새 주소가 같은 예외를 잡도록 새로 만들지 않고 옛 모듈의 것을 불러 씀",
+    "test": "tests/areas/order_new/test_same_n1b.py::test_draft_errors_are_the_old_classes"
   },
-  "_enqueue_draft_attachment_cleanup": {
-    "why": "본문은 그대로이고 부르는 첨부 key 모으기가 바뀜",
-    "test": "tests/areas/order_new/test_same_n1a.py::test_attachment_keys_and_cleanup"
+  "foms/services/order_draft_service.py:OrderDraftUnchanged": {
+    "why": "옛 주소와 새 주소가 같은 예외를 잡도록 새로 만들지 않고 옛 모듈의 것을 불러 씀",
+    "test": "tests/areas/order_new/test_same_n1b.py::test_draft_errors_are_the_old_classes"
+  },
+  "foms/services/order_draft_service.py:OrderDraftNotFoundError": {
+    "why": "옛 주소와 새 주소가 같은 예외를 잡도록 새로 만들지 않고 옛 모듈의 것을 불러 씀",
+    "test": "tests/areas/order_new/test_same_n1b.py::test_draft_errors_are_the_old_classes"
+  },
+  "upsert_draft": {
+    "why": "고칠 행이 없을 때의 갈래를 _create_missing_draft 로 꺼내고 설명글의 날짜 · 문서 길을 지움",
+    "test": "tests/areas/order_new/test_same_n1b.py::test_upsert_draft"
+  },
+  "_DEFAULT_ORDERER": {
+    "why": "글자 상수를 없애고 쓰는 자리에서 current_company().default_orderer 를 읽음",
+    "test": "tests/areas/order_new/test_same_n1b.py::test_blank_draft_default_orderer"
+  },
+  "_default_orderer": {
+    "why": "목록이 비면 회사 기본 발주사를 그때그때 읽음",
+    "test": "tests/areas/order_new/test_same_n1b.py::test_blank_default_is_read_every_time"
   }
 }

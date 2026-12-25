@@ -15,6 +15,13 @@ from sqlalchemy.orm.exc import StaleDataError
 from foms.areas.order_new.queries.drafts import get_draft
 from foms.areas.order_new.service.draft_blank import is_blank_draft_data
 from foms.services.datetime_kst import get_today_kst, now_utc_naive
+
+# 옛 주소와 새 주소가 같은 예외를 잡아야 해서 옛 모듈의 것을 그대로 쓴다(두 벌로 만들지 않는다).
+from foms.services.order_draft_service import (
+    OrderDraftConflictError,
+    OrderDraftNotFoundError,
+    OrderDraftUnchanged,
+)
 from models import OrderDraft
 
 _DRAFT_V1_REQUIRED = frozenset({"schema_version", "step", "data"})
@@ -42,35 +49,6 @@ def has_send_history_clause():
         OrderDraft.send_history.isnot(None),
         or_(*[as_text.like(f'%"{kind}"%') for kind in sorted(_SEND_KINDS)]),
     )
-
-
-class OrderDraftConflictError(Exception):
-    """Raised when X-If-Match does not match the stored draft."""
-
-    def __init__(self, current: dict[str, Any]) -> None:
-        super().__init__("CONFLICT")
-        self.current = current
-
-
-class OrderDraftUnchanged(Exception):
-    """Raised when the incoming content already is what the row holds, so nothing is written."""
-
-    def __init__(self, current: dict[str, Any]) -> None:
-        super().__init__("UNCHANGED")
-        self.current = current
-
-
-class OrderDraftNotFoundError(LookupError):
-    """Raised when a server-only write targets a draft the user does not own.
-
-    읽기(:func:`get_draft_send_history`)는 ``{}`` 로 답하지만 쓰기는 조용히 무시하면
-    "보냈는데 기록이 없는" 상태가 된다 — 발송은 이미 고객에게 나갔기 때문에 호출자가
-    반드시 알아야 한다.
-    """
-
-    def __init__(self, draft_key: str) -> None:
-        super().__init__("DRAFT_NOT_FOUND")
-        self.draft_key = draft_key
 
 
 def format_updated_at(value: datetime.datetime | None) -> str:
@@ -128,9 +106,8 @@ def list_open_drafts(
 ) -> list[OrderDraft]:
     """아직 주문이 되지 않은 내 초안을 최신순으로 준다.
 
-    초안은 TTL 이 지나면 조용히 사라진다(``new.*`` 7일·``edit.*`` 24시간). 목록이 없던
-    시절에는 화면을 한 번 떠난 사용자가 그것을 되찾을 방법이 아예 없었다 — 실제로
-    2026-09-02·09-03·09-10 세 건이 그렇게 유실됐다.
+    초안은 TTL 이 지나면 조용히 사라진다(``new.*`` 7일·``edit.*`` 24시간). 목록을 보여 주지
+    않으면 화면을 한 번 떠난 사용자가 그것을 되찾을 방법이 없다.
 
     셋을 모두 건다(하나라도 빠지면 남의 초안이나 죽은 초안이 목록에 선다):
 
@@ -138,7 +115,7 @@ def list_open_drafts(
     * ``order_id IS NULL`` — 이미 주문이 된 초안(편집 초안)은 "작성 중"이 아니다.
     * ``expires_at > now`` — 만료분은 곧 정리 대상이라 이어서 쓸 수 없다. **단 발송 기록이
       있는 초안은 만료돼도 남긴다** — 고객·실측방은 안내를 받았는데 주문이 없는 상태라
-      조용히 지우면 안 된다(정리 cron 도 지우지 않는다, 2026-10-20).
+      조용히 지우면 안 된다(정리 cron 도 지우지 않는다).
 
     Args:
         db: 조회 세션.
@@ -180,7 +157,7 @@ def count_open_drafts(db: Session, user_id: int, *, now: datetime.datetime | Non
     """:func:`list_open_drafts` 와 같은 조건의 건수 — 홈이 초안 띠를 첫 그림에 그릴지 정한다.
 
     목록(이름·주소·단계)은 여전히 그린 뒤 API 로 받는다. 첫 그림에는 "있다 · 몇 건"만 있으면 띠가
-    늦게 끼어들어 아래 단추를 밀지 않는다(2026-11-16 폰 실측). 색인 ``uq_order_drafts_user_key`` 의
+    늦게 끼어들어 아래 단추를 밀지 않는다. 색인 ``uq_order_drafts_user_key`` 의
     앞 칸(user_id)을 타는 COUNT 1문이다.
 
     Args:
@@ -306,6 +283,41 @@ def _insert_or_recover_draft(
     return row
 
 
+def _create_missing_draft(
+    db: Session,
+    *,
+    user_id: int,
+    key: str,
+    step: int,
+    validated: dict[str, Any],
+    now: datetime.datetime,
+    order_id: int | None,
+    if_match: str | None,
+    late: bool,
+) -> OrderDraft | None:
+    """고칠 행이 없을 때 새로 만든다.
+
+    값이 하나도 없는 payload 면 만들지 않고 ``None`` 을 돌려준다(마법사를 열었다 닫기만 해도
+    빈 초안 행이 생기지 않게). 표식(If-Match)을 들고 늦게 온 저장이면 고치려던 초안이 그사이
+    등록되거나 버려진 것이라 되살리지 않고 ``OrderDraftNotFoundError`` 를 낸다.
+    """
+    if late and if_match:
+        raise OrderDraftNotFoundError(key)
+    if is_blank_draft_data(validated.get("data"), today_kst=get_today_kst().strftime("%Y-%m-%d")):
+        return None
+
+    return _insert_or_recover_draft(
+        db,
+        user_id=user_id,
+        key=key,
+        step=step,
+        validated=validated,
+        now=now,
+        order_id=order_id,
+        late=late,
+    )
+
+
 def upsert_draft(
     db: Session,
     *,
@@ -323,14 +335,9 @@ def upsert_draft(
     workers) can miss the SELECT and both INSERT. UniqueViolation is absorbed
     as an UPDATE of the winner row — last write wins, same as a later autosave.
 
-    행이 **없고** 값이 하나도 없는 payload 면 만들지 않고 ``None`` 을 돌려준다 — 마법사를 열었다
-    닫기만 해도 생기던 빈 초안 행을 막는다(2026-10-26 설계서
-    ``docs/plans/2026-10-26-wizard-empty-draft-cleanup-spec.md`` D1). 행이 이미 있으면 빈
-    payload 라도 지금처럼 고친다(사용자가 일부러 다 지운 것일 수 있다).
-
-    ``late`` 는 끊긴 동안 기기에 남았다가 늦게 온 저장이다. 고치려던 초안이 그사이 등록되거나
-    버려져 없으면 되살리지 않고 ``OrderDraftNotFoundError`` 를 낸다. 이미 있는 초안을 덮어도
-    되는지는 :func:`_check_not_stale` 이 가린다.
+    행이 없으면 :func:`_create_missing_draft` 가 만든다. 행이 이미 있으면 빈 payload 라도
+    고친다(사용자가 일부러 다 지운 것일 수 있다). ``late`` 는 끊긴 동안 기기에 남았다가 늦게 온
+    저장이며, 이미 있는 초안을 덮어도 되는지는 :func:`_check_not_stale` 이 가린다.
     """
     key = draft_key.strip()
     if not key:
@@ -341,29 +348,17 @@ def upsert_draft(
     now = datetime.datetime.now()
 
     existing = get_draft(db, user_id, key)
-    if existing is not None:
-        _check_not_stale(existing, validated, if_match, late)
-        _apply_draft_fields(
-            existing, step=step, validated=validated, now=now, draft_key=key, order_id=order_id
+    if existing is None:
+        return _create_missing_draft(
+            db, user_id=user_id, key=key, step=step, validated=validated, now=now,
+            order_id=order_id, if_match=if_match, late=late,
         )
-        _flush_changed(db, key)
-        return existing
-
-    if late and if_match:
-        raise OrderDraftNotFoundError(key)
-    if is_blank_draft_data(validated.get("data"), today_kst=get_today_kst().strftime("%Y-%m-%d")):
-        return None
-
-    return _insert_or_recover_draft(
-        db,
-        user_id=user_id,
-        key=key,
-        step=step,
-        validated=validated,
-        now=now,
-        order_id=order_id,
-        late=late,
+    _check_not_stale(existing, validated, if_match, late)
+    _apply_draft_fields(
+        existing, step=step, validated=validated, now=now, draft_key=key, order_id=order_id
     )
+    _flush_changed(db, key)
+    return existing
 
 
 def record_draft_send(

@@ -95,7 +95,6 @@
     "foms.services.order_draft_service:write_draft_send_history_meta": "foms.areas.order_new.service.drafts:write_draft_send_history_meta",
     "foms.services.order_draft_service:get_draft_send_history": "foms.areas.order_new.service.drafts:get_draft_send_history",
     "foms.services.order_draft_service:delete_draft": "foms.areas.order_new.queries.drafts:delete_draft",
-    "foms.services.order_draft_blank:_DEFAULT_ORDERER": "foms.areas.order_new.service.draft_blank:_DEFAULT_ORDERER",
     "foms.services.order_draft_blank:_default_orderer": "foms.areas.order_new.service.draft_blank:_default_orderer",
     "foms.services.order_draft_blank:_DEFAULT_ITEM_TEXT": "foms.areas.order_new.service.draft_blank:_DEFAULT_ITEM_TEXT",
     "foms.services.order_draft_blank:_ITEM_TEXT_DEFAULT_KEYS": "foms.areas.order_new.service.draft_blank:_ITEM_TEXT_DEFAULT_KEYS",

@@ -4,16 +4,14 @@ from __future__ import annotations
 
 from typing import Any
 
+from foms.core.company import current_company
 from foms.services.erp_shipment_settings import orderer_select_options
-
-#: 1단계 발주사 숨은 기본값 = 출고 설정 발주사 목록 첫 이름(``templates/orders/wizard/step1_basic.html``).
-#: 목록을 못 읽으면 예전 기본 "라홈" 으로 본다.
-_DEFAULT_ORDERER = "라홈"
 
 
 def _default_orderer() -> str:
+    """1단계 발주사 숨은 기본값 = 출고 설정 발주사 목록 첫 이름, 목록이 비면 회사 기본 발주사."""
     names = orderer_select_options()
-    return names[0] if names else _DEFAULT_ORDERER
+    return names[0] if names else current_company().default_orderer
 
 
 #: 2단계 제품 카드 글자 칸 기본값(``templates/orders/wizard/step2_products.html``).
@@ -65,7 +63,7 @@ def is_blank_draft_data(data: Any, *, today_kst: str) -> bool:
         today_kst: 오늘 날짜 ``YYYY-MM-DD``(KST). 접수일 기본값 비교용.
 
     Returns:
-        값이 하나도 없으면 True. 기본값(발주사 "라홈"·접수일 오늘·제품 글자 칸 "상담"·계약금 0)은
+        값이 하나도 없으면 True. 기본값(발주사 첫 이름·접수일 오늘·제품 글자 칸 "상담"·계약금 0)은
         값으로 치지 않는다.
     """
     if not isinstance(data, dict):
