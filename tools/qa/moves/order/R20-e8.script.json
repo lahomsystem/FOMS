@@ -1,0 +1,163 @@
+{
+  "moves": {
+    "frontend/order_edit/panels/push-confirm.ts": {
+      "about": "같은 안내를 또 보낼 때 까닭을 묻는다.",
+      "from": [
+        "static/js/orders/erp-channel-push-confirm.js:MIN_NOTE_LEN",
+        "static/js/orders/erp-channel-push-confirm.js:HISTORY_KEYS",
+        "static/js/orders/erp-channel-push-confirm.js:PUSH_LABELS",
+        "static/js/orders/erp-channel-push-confirm.js:PUSH_BUTTON_IDS",
+        "static/js/orders/erp-channel-push-confirm.js:erpChannelPushHistoryKey",
+        "static/js/orders/erp-channel-push-confirm.js:erpHasPriorChannelPush",
+        "static/js/orders/erp-channel-push-confirm.js:erpIsChannelPushResendNoteRequired",
+        "static/js/orders/erp-channel-push-confirm.js:erpMarkChannelPushSent",
+        "static/js/orders/erp-channel-push-confirm.js:_pendingResolve",
+        "static/js/orders/erp-channel-push-confirm.js:_resolvedBySend",
+        "static/js/orders/erp-channel-push-confirm.js:_finishPending",
+        "static/js/orders/erp-channel-push-confirm.js:_setChannelPushButtonsLocked",
+        "static/js/orders/erp-channel-push-confirm.js:erpMountChannelPushResendModal",
+        "static/js/orders/erp-channel-push-confirm.js:erpPromptChannelPushResendNote",
+        "static/js/orders/erp-channel-push-confirm.js:_pendingKindResolve",
+        "static/js/orders/erp-channel-push-confirm.js:_pickedKind",
+        "static/js/orders/erp-channel-push-confirm.js:_finishPendingKind",
+        "static/js/orders/erp-channel-push-confirm.js:erpMountChannelPushPickerModal",
+        "static/js/orders/erp-channel-push-confirm.js:erpPromptChannelPushKind"
+      ]
+    },
+    "frontend/order_edit/panels/as-receive-draft.ts": {
+      "about": "AS 접수 창에 쓰던 글과 사진을 이 기기에 남긴다.",
+      "from": [
+        "static/js/orders/as-receive-draft.js:DB_NAME",
+        "static/js/orders/as-receive-draft.js:STORE",
+        "static/js/orders/as-receive-draft.js:MAX_AGE_MS",
+        "static/js/orders/as-receive-draft.js:SAVE_DELAY_MS",
+        "static/js/orders/as-receive-draft.js:dbPromise",
+        "static/js/orders/as-receive-draft.js:saveTimer",
+        "static/js/orders/as-receive-draft.js:restoring",
+        "static/js/orders/as-receive-draft.js:openDb",
+        "static/js/orders/as-receive-draft.js:run",
+        "static/js/orders/as-receive-draft.js:keyOf",
+        "static/js/orders/as-receive-draft.js:currentKey",
+        "static/js/orders/as-receive-draft.js:byId",
+        "static/js/orders/as-receive-draft.js:currentFiles",
+        "static/js/orders/as-receive-draft.js:collect",
+        "static/js/orders/as-receive-draft.js:isEmpty",
+        "static/js/orders/as-receive-draft.js:saveNow",
+        "static/js/orders/as-receive-draft.js:scheduleSave",
+        "static/js/orders/as-receive-draft.js:apply",
+        "static/js/orders/as-receive-draft.js:restore",
+        "static/js/orders/as-receive-draft.js:clear",
+        "static/js/orders/as-receive-draft.js:bind"
+      ]
+    },
+    "frontend/order_edit/panels/as-rounds.ts": {
+      "about": "지난 AS 회차를 보여 준다.",
+      "from": [
+        "static/js/orders/erp-order-as-rounds.js:rounds",
+        "static/js/orders/erp-order-as-rounds.js:files",
+        "static/js/orders/erp-order-as-rounds.js:esc",
+        "static/js/orders/erp-order-as-rounds.js:set",
+        "static/js/orders/erp-order-as-rounds.js:filePic",
+        "static/js/orders/erp-order-as-rounds.js:roundsHtml",
+        "static/js/orders/erp-order-as-rounds.js:photoPic",
+        "static/js/orders/erp-order-as-rounds.js:photosHtml",
+        "static/js/orders/erp-order-as-rounds.js:sectionHtml",
+        "static/js/orders/erp-order-as-rounds.js:fullscreenPayload",
+        "static/js/orders/erp-order-as-rounds.js:open",
+        "static/js/orders/erp-order-as-rounds.js:window.erpAsRounds.count"
+      ]
+    },
+    "frontend/order_edit/panels/as-drawing.ts": {
+      "about": "AS 도면을 부탁하고 진행을 본다.",
+      "from": [
+        "static/js/orders/erp-as-drawing-panel.js:STATUS_LABELS",
+        "static/js/orders/erp-as-drawing-panel.js:el",
+        "static/js/orders/erp-as-drawing-panel.js:call",
+        "static/js/orders/erp-as-drawing-panel.js:filesList",
+        "static/js/orders/erp-as-drawing-panel.js:setStatus",
+        "static/js/orders/erp-as-drawing-panel.js:render",
+        "static/js/orders/erp-as-drawing-panel.js:load",
+        "static/js/orders/erp-as-drawing-panel.js:act",
+        "static/js/orders/erp-as-drawing-panel.js:init"
+      ]
+    },
+    "frontend/order_edit/panels/measure-done.ts": {
+      "about": "실측을 끝내고 도면으로 넘긴다.",
+      "from": [
+        "static/js/orders/erp-measure-done.js:productsWithoutWidth",
+        "static/js/orders/erp-measure-done.js:approveToDrawing",
+        "static/js/orders/erp-measure-done.js:goDashboard",
+        "static/js/orders/erp-measure-done.js:run",
+        "static/js/orders/erp-measure-done.js:setFold",
+        "static/js/orders/erp-measure-done.js:updateFoldCount",
+        "static/js/orders/erp-measure-done.js:bindFoldCount"
+      ]
+    },
+    "frontend/order_edit/panels/construction-done.ts": {
+      "about": "품목마다 시공이 끝난 표시를 붙인다.",
+      "from": [
+        "static/js/orders/erp-item-construction-done.js:HOST_SEL",
+        "static/js/orders/erp-item-construction-done.js:LINE_CLASS",
+        "static/js/orders/erp-item-construction-done.js:UNDO_SEL",
+        "static/js/orders/erp-item-construction-done.js:REASON_MAX",
+        "static/js/orders/erp-item-construction-done.js:safeJsonParse",
+        "static/js/orders/erp-item-construction-done.js:readConfig",
+        "static/js/orders/erp-item-construction-done.js:lineFor",
+        "static/js/orders/erp-item-construction-done.js:decorate",
+        "static/js/orders/erp-item-construction-done.js:askReason",
+        "static/js/orders/erp-item-construction-done.js:sendUndo",
+        "static/js/orders/erp-item-construction-done.js:onClick",
+        "static/js/orders/erp-item-construction-done.js:start"
+      ]
+    },
+    "frontend/order_edit/panels/as-drift.ts": {
+      "about": "AS 날짜가 일정과 어긋나면 알려 준다.",
+      "from": [
+        "static/js/orders/as-drift-banner.js:HOOKS",
+        "static/js/orders/as-drift-banner.js:parseJsonResponse",
+        "static/js/orders/as-drift-banner.js:postJson",
+        "static/js/orders/as-drift-banner.js:errorText",
+        "static/js/orders/as-drift-banner.js:showMessage",
+        "static/js/orders/as-drift-banner.js:writeAsVisitDate",
+        "static/js/orders/as-drift-banner.js:postScheduleLink"
+      ]
+    },
+    "frontend/order_edit/panels/same-customer.ts": {
+      "about": "같은 손님의 다른 주문을 알려 준다.",
+      "from": [
+        "static/js/orders/erp-same-customer-notice.js:fieldValue",
+        "static/js/orders/erp-same-customer-notice.js:isNewOrder",
+        "static/js/orders/erp-same-customer-notice.js:currentOrderId",
+        "static/js/orders/erp-same-customer-notice.js:shortDate",
+        "static/js/orders/erp-same-customer-notice.js:orderText",
+        "static/js/orders/erp-same-customer-notice.js:hide",
+        "static/js/orders/erp-same-customer-notice.js:readJson",
+        "static/js/orders/erp-same-customer-notice.js:render",
+        "static/js/orders/erp-same-customer-notice.js:lookup",
+        "static/js/orders/erp-same-customer-notice.js:checkForm"
+      ]
+    },
+    "frontend/order_edit/panels/construction-only.ts": {
+      "about": "시공 날짜만 따로 고친다.",
+      "from": [
+        "static/js/orders/erp-construction-only.js:safeJsonParse",
+        "static/js/orders/erp-construction-only.js:splitDates",
+        "static/js/orders/erp-construction-only.js:todayIso",
+        "static/js/orders/erp-construction-only.js:shortLabel",
+        "static/js/orders/erp-construction-only.js:fillFromSelect",
+        "static/js/orders/erp-construction-only.js:syncDates",
+        "static/js/orders/erp-construction-only.js:fromBox",
+        "static/js/orders/erp-construction-only.js:dateDiff",
+        "static/js/orders/erp-construction-only.js:syncFromPick",
+        "static/js/orders/erp-construction-only.js:root",
+        "static/js/orders/erp-construction-only.js:isOpen",
+        "static/js/orders/erp-construction-only.js:lock",
+        "static/js/orders/erp-construction-only.js:note",
+        "static/js/orders/erp-construction-only.js:readTime",
+        "static/js/orders/erp-construction-only.js:save",
+        "static/js/orders/erp-construction-only.js:addSave",
+        "static/js/orders/erp-construction-only.js:start"
+      ]
+    }
+  }
+}

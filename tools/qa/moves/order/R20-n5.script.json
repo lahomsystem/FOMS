@@ -1,0 +1,93 @@
+{
+  "moves": {
+    "frontend/order_new/send/trace.ts": {
+      "about": "손님에게 보낸 기록과 못 보낸 까닭 글.",
+      "from": [
+        "static/js/foms/wizard-send.js:ENDPOINTS",
+        "static/js/foms/wizard-send.js:REASON_LABELS",
+        "static/js/foms/wizard-send.js:TRACE_PREFIX",
+        "static/js/foms/wizard-send.js:reasonLabel",
+        "static/js/foms/wizard-send.js:formatStamp",
+        "static/js/foms/wizard-send.js:renderTrace"
+      ]
+    },
+    "frontend/order_new/send/server.ts": {
+      "about": "서버에 묻고 답을 읽는다.",
+      "from": [
+        "static/js/foms/wizard-send.js:state",
+        "static/js/foms/wizard-send.js:root",
+        "static/js/foms/wizard-send.js:draftKey",
+        "static/js/foms/wizard-send.js:readBody",
+        "static/js/foms/wizard-send.js:errorCode",
+        "static/js/foms/wizard-send.js:flushDraft"
+      ]
+    },
+    "frontend/order_new/send/sheet.ts": {
+      "about": "보내기 전에 미리 보는 창을 채운다.",
+      "from": [
+        "static/js/foms/wizard-send.js:setStatus",
+        "static/js/foms/wizard-send.js:toggleSheet",
+        "static/js/foms/wizard-send.js:lockButtons",
+        "static/js/foms/wizard-send.js:markPendingSubmit",
+        "static/js/foms/wizard-send.js:lockSubmitButton",
+        "static/js/foms/wizard-send.js:fillSheet",
+        "static/js/foms/wizard-send.js:showRegisterOnly",
+        "static/js/foms/wizard-send.js:openPreview"
+      ]
+    },
+    "frontend/order_new/send/send.ts": {
+      "about": "주문을 등록하고 손님에게 안내를 보낸다.",
+      "from": [
+        "static/js/foms/wizard-send.js:ORDER_EDIT_HREF_PREFIX",
+        "static/js/foms/wizard-send.js:DASHBOARD_HREF",
+        "static/js/foms/wizard-send.js:REDIRECT_DELAY_MS",
+        "static/js/foms/wizard-send.js:confirmSend",
+        "static/js/foms/wizard-send.js:submitErrorLabel",
+        "static/js/foms/wizard-send.js:goToDashboard",
+        "static/js/foms/wizard-send.js:goToOrder",
+        "static/js/foms/wizard-send.js:registerAndPush",
+        "static/js/foms/wizard-send.js:bind",
+        "static/js/foms/wizard-send.js:window.FomsWizardRegisterWithPush",
+        "static/js/foms/wizard-send.js:window.FomsWizardHasPendingSend"
+      ]
+    },
+    "frontend/order_new/send/attachments.ts": {
+      "about": "마법사에 사진과 파일을 붙인다.",
+      "from": [
+        "static/js/foms/wizard-attachments.js:UPLOAD_URL",
+        "static/js/foms/wizard-attachments.js:VIDEO_RE",
+        "static/js/foms/wizard-attachments.js:activePreview",
+        "static/js/foms/wizard-attachments.js:readAttachments",
+        "static/js/foms/wizard-attachments.js:renderPreview",
+        "static/js/foms/wizard-attachments.js:resolveFileType",
+        "static/js/foms/wizard-attachments.js:openPreviewModal",
+        "static/js/foms/wizard-attachments.js:bindPreviewModal",
+        "static/js/foms/wizard-attachments.js:uploadFiles",
+        "static/js/foms/wizard-attachments.js:bindCard",
+        "static/js/foms/wizard-attachments.js:bindAll",
+        "static/js/foms/wizard-attachments.js:applyAttachments",
+        "static/js/foms/wizard-attachments.js:resetCard"
+      ]
+    },
+    "frontend/order_new/send/enrich.ts": {
+      "about": "주소 찾기, 연락처 고르기처럼 칸을 거드는 것.",
+      "from": [
+        "static/js/foms/wizard-enrich.js:ready",
+        "static/js/foms/wizard-enrich.js:@16 as enrichWhenReady"
+      ]
+    },
+    "frontend/order_new/send/same-customer.ts": {
+      "about": "같은 손님의 지난 주문을 알려 준다.",
+      "from": [
+        "static/js/foms/wizard-same-customer.js:fieldValue",
+        "static/js/foms/wizard-same-customer.js:shortDate",
+        "static/js/foms/wizard-same-customer.js:orderText",
+        "static/js/foms/wizard-same-customer.js:hide",
+        "static/js/foms/wizard-same-customer.js:readJson",
+        "static/js/foms/wizard-same-customer.js:render",
+        "static/js/foms/wizard-same-customer.js:check",
+        "static/js/foms/wizard-same-customer.js:onStepChange"
+      ]
+    }
+  }
+}

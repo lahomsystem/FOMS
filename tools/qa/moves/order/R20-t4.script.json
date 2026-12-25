@@ -1,0 +1,91 @@
+{
+  "moves": {
+    "frontend/order_stage/override/words.ts": {
+      "about": "단계를 옮길 때 쓰는 이름과 안내 글.",
+      "from": [
+        "static/js/orders/erp-stage-override.js:RANK",
+        "static/js/orders/erp-stage-override.js:LABELS",
+        "static/js/orders/erp-stage-override.js:ADMIN_ONLY_TARGETS",
+        "static/js/orders/erp-stage-override.js:ERROR_MESSAGES",
+        "static/js/orders/erp-stage-override.js:ITEMS_OPEN_CODE",
+        "static/js/orders/erp-stage-override.js:CLOSE_ITEMS_CONFIRM",
+        "static/js/orders/erp-stage-override.js:closeItemsText",
+        "static/js/orders/erp-stage-override.js:adminTargetKind",
+        "static/js/orders/erp-stage-override.js:AS_OVERLAY_KEPT_MSG",
+        "static/js/orders/erp-stage-override.js:asOverlayKeptText",
+        "static/js/orders/erp-stage-override.js:REV_CONFLICT_CODES",
+        "static/js/orders/erp-stage-override.js:REV_CONFLICT_MSG",
+        "static/js/orders/erp-stage-override.js:isRevConflictCode",
+        "static/js/orders/erp-stage-override.js:isAdminRole",
+        "static/js/orders/erp-stage-override.js:DRAWING_STATUS_WORDS",
+        "static/js/orders/erp-stage-override.js:PRODUCTION_AND_AFTER",
+        "static/js/orders/erp-stage-override.js:DRAWING_UNKNOWN_WARNING",
+        "static/js/orders/erp-stage-override.js:drawingWarningText",
+        "static/js/orders/erp-stage-override.js:resolveDrawingStatus",
+        "static/js/orders/erp-stage-override.js:BLOCK_MSG"
+      ]
+    },
+    "frontend/order_stage/override/rules.ts": {
+      "about": "어느 단계로 옮길 수 있는지 가린다.",
+      "from": [
+        "static/js/orders/erp-stage-override.js:syncDrawingWarning",
+        "static/js/orders/erp-stage-override.js:forceMoveNotice",
+        "static/js/orders/erp-stage-override.js:confirmForceMove",
+        "static/js/orders/erp-stage-override.js:confirmForceMoveBulk",
+        "static/js/orders/erp-stage-override.js:formatFromStages",
+        "static/js/orders/erp-stage-override.js:rankOf",
+        "static/js/orders/erp-stage-override.js:classifyMove",
+        "static/js/orders/erp-stage-override.js:LOGISTICS_CODES",
+        "static/js/orders/erp-stage-override.js:isLogisticsCode",
+        "static/js/orders/erp-stage-override.js:needsOverride",
+        "static/js/orders/erp-stage-override.js:modeHint",
+        "static/js/orders/erp-stage-override.js:resolveOrderId",
+        "static/js/orders/erp-stage-override.js:canOverride",
+        "static/js/orders/erp-stage-override.js:currentStageFromUi",
+        "static/js/orders/erp-stage-override.js:currentMutationVersion",
+        "static/js/orders/erp-stage-override.js:showError",
+        "static/js/orders/erp-stage-override.js:openAsInScope",
+        "static/js/orders/erp-stage-override.js:syncModeHint"
+      ]
+    },
+    "frontend/order_stage/override/move.ts": {
+      "about": "단계를 옮기기 전에 까닭을 묻고 서버에 보낸다.",
+      "from": [
+        "static/js/orders/erp-stage-override.js:_pending",
+        "static/js/orders/erp-stage-override.js:settlePendingCancel",
+        "static/js/orders/erp-stage-override.js:openModal",
+        "static/js/orders/erp-stage-override.js:closeModal",
+        "static/js/orders/erp-stage-override.js:submitOverride"
+      ]
+    },
+    "frontend/order_stage/override/wire.ts": {
+      "about": "단계 고르는 칸을 바꾸면 옮기기 창을 띄운다.",
+      "from": [
+        "static/js/orders/erp-stage-override.js:_guardLastOk",
+        "static/js/orders/erp-stage-override.js:_serverStage",
+        "static/js/orders/erp-stage-override.js:noteCurrentStage",
+        "static/js/orders/erp-stage-override.js:noteServerStage",
+        "static/js/orders/erp-stage-override.js:_modalHideWired",
+        "static/js/orders/erp-stage-override.js:wireUi",
+        "static/js/orders/erp-stage-override.js:interceptStatusChange",
+        "static/js/orders/erp-stage-override.js:interceptBulkStatusChange",
+        "static/js/orders/erp-stage-override.js:boot"
+      ]
+    },
+    "frontend/order_stage/override/admin-ask.ts": {
+      "about": "막힌 일을 관리자가 까닭을 적고 넘기게 한다.",
+      "from": [
+        "static/js/foms/foms-admin-override.js:SHEET_SEL",
+        "static/js/foms/foms-admin-override.js:RETRYABLE_CODES",
+        "static/js/foms/foms-admin-override.js:canOverride",
+        "static/js/foms/foms-admin-override.js:isRetryable",
+        "static/js/foms/foms-admin-override.js:newIdempotencyKey",
+        "static/js/foms/foms-admin-override.js:cloneHeaders",
+        "static/js/foms/foms-admin-override.js:cloneBody",
+        "static/js/foms/foms-admin-override.js:askReason",
+        "static/js/foms/foms-admin-override.js:retry",
+        "static/js/foms/foms-admin-override.js:sendOnce"
+      ]
+    }
+  }
+}

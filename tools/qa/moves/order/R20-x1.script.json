@@ -1,0 +1,29 @@
+{
+  "moves": {
+    "frontend/order_trash/page/delete-reason.ts": {
+      "about": "주문을 지울 때 까닭을 묻는다.",
+      "from": [
+        "static/js/orders/order-delete-reason.js:setHidden"
+      ]
+    },
+    "frontend/order_trash/page/mobile-delete.ts": {
+      "about": "휴대폰에서 주문을 지우고 되돌린다.",
+      "from": [
+        "static/js/foms/mobile-detail-delete.js:HOLD_MS",
+        "static/js/foms/mobile-detail-delete.js:UNDO_KEY",
+        "static/js/foms/mobile-detail-delete.js:qs",
+        "static/js/foms/mobile-detail-delete.js:readUndo",
+        "static/js/foms/mobile-detail-delete.js:writeUndo",
+        "static/js/foms/mobile-detail-delete.js:clearUndo",
+        "static/js/foms/mobile-detail-delete.js:postJson",
+        "static/js/foms/mobile-detail-delete.js:showToast",
+        "static/js/foms/mobile-detail-delete.js:renderUndoToastIfAny",
+        "static/js/foms/mobile-detail-delete.js:mount",
+        "static/js/foms/mobile-detail-delete.js:unmount",
+        "static/js/foms/mobile-detail-delete.js:openMenu",
+        "static/js/foms/mobile-detail-delete.js:openConfirm",
+        "static/js/foms/mobile-detail-delete.js:init"
+      ]
+    }
+  }
+}

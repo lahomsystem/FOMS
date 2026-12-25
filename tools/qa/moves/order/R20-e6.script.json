@@ -1,0 +1,81 @@
+{
+  "moves": {
+    "frontend/order_edit/fields/date-multi.ts": {
+      "about": "날짜를 여러 날 고르는 칸.",
+      "from": [
+        "static/js/orders/erp-date-multi.js:INPUT_VALUE",
+        "static/js/orders/erp-date-multi.js:GAP",
+        "static/js/orders/erp-date-multi.js:DAY",
+        "static/js/orders/erp-date-multi.js:seq",
+        "static/js/orders/erp-date-multi.js:isPhoneForm",
+        "static/js/orders/erp-date-multi.js:hookList",
+        "static/js/orders/erp-date-multi.js:noPosition",
+        "static/js/orders/erp-date-multi.js:addBar",
+        "static/js/orders/erp-date-multi.js:findLabel",
+        "static/js/orders/erp-date-multi.js:focusDay",
+        "static/js/orders/erp-date-multi.js:keepKeyboardFocus",
+        "static/js/orders/erp-date-multi.js:mountView",
+        "static/js/orders/erp-date-multi.js:keepViewAboveSheet",
+        "static/js/orders/erp-date-multi.js:onSheetOpen",
+        "static/js/orders/erp-date-multi.js:onSheetClose",
+        "static/js/orders/erp-date-multi.js:attach"
+      ]
+    },
+    "frontend/order_edit/fields/name-chips.ts": {
+      "about": "이름을 하나씩 넣고 빼는 칸.",
+      "from": [
+        "static/js/orders/erp-name-chips.js:SELECTOR",
+        "static/js/orders/erp-name-chips.js:splitOutsideParens",
+        "static/js/orders/erp-name-chips.js:insideParens",
+        "static/js/orders/erp-name-chips.js:splitNames",
+        "static/js/orders/erp-name-chips.js:valueDescriptor",
+        "static/js/orders/erp-name-chips.js:fire",
+        "static/js/orders/erp-name-chips.js:enhance",
+        "static/js/orders/erp-name-chips.js:enhanceAll"
+      ]
+    },
+    "frontend/order_edit/fields/discounts.ts": {
+      "about": "할인 줄을 더하고 합계를 맞춘다.",
+      "from": [
+        "static/js/orders/erp-discount-items.js:DEFAULT_LABEL",
+        "static/js/orders/erp-discount-items.js:MAX_ROWS",
+        "static/js/orders/erp-discount-items.js:rows",
+        "static/js/orders/erp-discount-items.js:coerce",
+        "static/js/orders/erp-discount-items.js:formatWon",
+        "static/js/orders/erp-discount-items.js:totalOf",
+        "static/js/orders/erp-discount-items.js:syncTotal",
+        "static/js/orders/erp-discount-items.js:formatExpr",
+        "static/js/orders/erp-discount-items.js:evalExpr",
+        "static/js/orders/erp-discount-items.js:bindExprInput",
+        "static/js/orders/erp-discount-items.js:buildRow",
+        "static/js/orders/erp-discount-items.js:render",
+        "static/js/orders/erp-discount-items.js:getItems",
+        "static/js/orders/erp-discount-items.js:setItems",
+        "static/js/orders/erp-discount-items.js:bindAddButton"
+      ]
+    },
+    "frontend/order_edit/fields/send-trace.ts": {
+      "about": "손님에게 보낸 안내가 갔는지 보여 준다.",
+      "from": [
+        "static/js/orders/erp-send-trace.js:TEXT_CHANNELS",
+        "static/js/orders/erp-send-trace.js:PUSH_KINDS",
+        "static/js/orders/erp-send-trace.js:SHARE_LABELS",
+        "static/js/orders/erp-send-trace.js:SVG_OPEN",
+        "static/js/orders/erp-send-trace.js:ICONS",
+        "static/js/orders/erp-send-trace.js:_foldOpen",
+        "static/js/orders/erp-send-trace.js:_ms",
+        "static/js/orders/erp-send-trace.js:_kstParts",
+        "static/js/orders/erp-send-trace.js:shortWhen",
+        "static/js/orders/erp-send-trace.js:_reasonLabel",
+        "static/js/orders/erp-send-trace.js:_isText",
+        "static/js/orders/erp-send-trace.js:buildModel",
+        "static/js/orders/erp-send-trace.js:_chip",
+        "static/js/orders/erp-send-trace.js:_noneChip",
+        "static/js/orders/erp-send-trace.js:_renderWide",
+        "static/js/orders/erp-send-trace.js:_renderFold",
+        "static/js/orders/erp-send-trace.js:erpSendTraceRender",
+        "static/js/orders/erp-send-trace.js:_later"
+      ]
+    }
+  }
+}

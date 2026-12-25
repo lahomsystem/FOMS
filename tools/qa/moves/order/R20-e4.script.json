@@ -1,0 +1,160 @@
+{
+  "moves": {
+    "frontend/order_edit/autosave/kept.ts": {
+      "about": "이 기기에 남긴 저장본을 읽고 지운다.",
+      "from": [
+        "static/js/orders/erp-order-autosave.js:LS_KEY_PREFIX",
+        "static/js/orders/erp-order-autosave.js:LEGACY_LS_KEY",
+        "static/js/orders/erp-order-autosave.js:EDIT_SNAP_FORMAT",
+        "static/js/orders/erp-order-autosave.js:MAX_WAITING_SNAPS",
+        "static/js/orders/erp-order-autosave.js:resolveCurrentUserId",
+        "static/js/orders/erp-order-autosave.js:localStorageKey",
+        "static/js/orders/erp-order-autosave.js:purgeLegacyLocalStorage",
+        "static/js/orders/erp-order-autosave.js:isAddDraftMode",
+        "static/js/orders/erp-order-autosave.js:resolvedEditOrderId",
+        "static/js/orders/erp-order-autosave.js:isEditMode",
+        "static/js/orders/erp-order-autosave.js:editLocalStorageKey",
+        "static/js/orders/erp-order-autosave.js:workStorageKey",
+        "static/js/orders/erp-order-autosave.js:waitingStorageKey",
+        "static/js/orders/erp-order-autosave.js:readJson",
+        "static/js/orders/erp-order-autosave.js:removeKey",
+        "static/js/orders/erp-order-autosave.js:isMine",
+        "static/js/orders/erp-order-autosave.js:clearEditLocal",
+        "static/js/orders/erp-order-autosave.js:writeWaiting",
+        "static/js/orders/erp-order-autosave.js:saveEditLocal",
+        "static/js/orders/erp-order-autosave.js:saveLocal",
+        "static/js/orders/erp-order-autosave.js:readLocal",
+        "static/js/orders/erp-order-autosave.js:clearLocal"
+      ]
+    },
+    "frontend/order_edit/autosave/collect.ts": {
+      "about": "주문서의 값을 저장할 꼴로 모은다.",
+      "from": [
+        "static/js/orders/erp-order-autosave.js:editedParts",
+        "static/js/orders/erp-order-autosave.js:editCompareJson",
+        "static/js/orders/erp-order-autosave.js:hasItemPricing",
+        "static/js/orders/erp-order-autosave.js:draftToken",
+        "static/js/orders/erp-order-autosave.js:getVal",
+        "static/js/orders/erp-order-autosave.js:getCheck",
+        "static/js/orders/erp-order-autosave.js:constructionType",
+        "static/js/orders/erp-order-autosave.js:collectPayload",
+        "static/js/orders/erp-order-autosave.js:autosaveCoerceAmount",
+        "static/js/orders/erp-order-autosave.js:autosaveTextValue",
+        "static/js/orders/erp-order-autosave.js:hasPaymentContent",
+        "static/js/orders/erp-order-autosave.js:hasEstimatePreviewContent",
+        "static/js/orders/erp-order-autosave.js:hasMeaningfulContent",
+        "static/js/orders/erp-order-autosave.js:sameValue",
+        "static/js/orders/erp-order-autosave.js:takeSavedCells"
+      ]
+    },
+    "frontend/order_edit/autosave/save.ts": {
+      "about": "쓰던 주문서를 저절로 저장한다.",
+      "from": [
+        "static/js/orders/erp-order-autosave.js:LOCAL_DEBOUNCE_MS",
+        "static/js/orders/erp-order-autosave.js:SERVER_DEBOUNCE_MS",
+        "static/js/orders/erp-order-autosave.js:AUTOSAVE_URL",
+        "static/js/orders/erp-order-autosave.js:GET_DRAFT_URL",
+        "static/js/orders/erp-order-autosave.js:DISCARD_URL",
+        "static/js/orders/erp-order-autosave.js:_localTimer",
+        "static/js/orders/erp-order-autosave.js:_serverTimer",
+        "static/js/orders/erp-order-autosave.js:_lastServerJson",
+        "static/js/orders/erp-order-autosave.js:_started",
+        "static/js/orders/erp-order-autosave.js:_editBaselineJson",
+        "static/js/orders/erp-order-autosave.js:_unsent",
+        "static/js/orders/erp-order-autosave.js:_suspended",
+        "static/js/orders/erp-order-autosave.js:_loading",
+        "static/js/orders/erp-order-autosave.js:_waiting",
+        "static/js/orders/erp-order-autosave.js:_serverSaving",
+        "static/js/orders/erp-order-autosave.js:_versionBeforeSave",
+        "static/js/orders/erp-order-autosave.js:_savingJson",
+        "static/js/orders/erp-order-autosave.js:_typedWhileSaving",
+        "static/js/orders/erp-order-autosave.js:updateWaiting",
+        "static/js/orders/erp-order-autosave.js:captureEditBaseline",
+        "static/js/orders/erp-order-autosave.js:isEditPayloadDirty",
+        "static/js/orders/erp-order-autosave.js:hasUnsavedEdits",
+        "static/js/orders/erp-order-autosave.js:serverPayloadJson",
+        "static/js/orders/erp-order-autosave.js:serverBody",
+        "static/js/orders/erp-order-autosave.js:saveServer",
+        "static/js/orders/erp-order-autosave.js:resendUnsent",
+        "static/js/orders/erp-order-autosave.js:beaconFlush",
+        "static/js/orders/erp-order-autosave.js:schedule",
+        "static/js/orders/erp-order-autosave.js:showRestoreBanner",
+        "static/js/orders/erp-order-autosave.js:setTypedAside",
+        "static/js/orders/erp-order-autosave.js:pageDraft",
+        "static/js/orders/erp-order-autosave.js:findOpenDraft",
+        "static/js/orders/erp-order-autosave.js:resumeServerDraft",
+        "static/js/orders/erp-order-autosave.js:collectWaiting",
+        "static/js/orders/erp-order-autosave.js:offerWaiting",
+        "static/js/orders/erp-order-autosave.js:addWaiting",
+        "static/js/orders/erp-order-autosave.js:dropWaiting",
+        "static/js/orders/erp-order-autosave.js:settleEditSnaps",
+        "static/js/orders/erp-order-autosave.js:start",
+        "static/js/orders/erp-order-autosave.js:isDirty",
+        "static/js/orders/erp-order-autosave.js:recaptureBaseline"
+      ]
+    },
+    "frontend/order_edit/autosave/restore.ts": {
+      "about": "남겨 둔 저장본을 되살릴지 묻는다.",
+      "from": [
+        "static/js/orders/erp-order-autosave.js:showIndicator",
+        "static/js/orders/erp-order-autosave.js:bindInputs",
+        "static/js/orders/erp-order-autosave.js:relTime",
+        "static/js/orders/erp-order-autosave.js:offerNext",
+        "static/js/orders/erp-order-autosave.js:applyLocalSnapshot",
+        "static/js/orders/erp-order-autosave.js:restoredStage",
+        "static/js/orders/erp-order-autosave.js:offerAddDraft",
+        "static/js/orders/erp-order-autosave.js:offerLocalDrafts",
+        "static/js/orders/erp-order-autosave.js:isOldFalseEditSnap",
+        "static/js/orders/erp-order-autosave.js:maybeOfferEditRestore"
+      ]
+    },
+    "frontend/order_edit/autosave/cohort.ts": {
+      "about": "창 너비가 바뀌어도 쓰던 값을 잃지 않게 한다.",
+      "from": [
+        "static/js/orders/erp-order-cohort.js:GATE",
+        "static/js/orders/erp-order-cohort.js:mql",
+        "static/js/orders/erp-order-cohort.js:frozen",
+        "static/js/orders/erp-order-cohort.js:isDirtyNow",
+        "static/js/orders/erp-order-cohort.js:showFreezeBanner",
+        "static/js/orders/erp-order-cohort.js:onCohortChange"
+      ]
+    },
+    "frontend/order_edit/autosave/detail.ts": {
+      "about": "주문 상세 조각의 첨부와 담당자를 그린다.",
+      "from": [
+        "static/js/orders/order-detail-fragment.js:parseAttachmentsPayload",
+        "static/js/orders/order-detail-fragment.js:orderDetailIsImageFile",
+        "static/js/orders/order-detail-fragment.js:sanitizeAttachmentUrl",
+        "static/js/orders/order-detail-fragment.js:buildDwAttachPanelHtml",
+        "static/js/orders/order-detail-fragment.js:buildMainAttachThumbsHtml",
+        "static/js/orders/order-detail-fragment.js:isViewerType",
+        "static/js/orders/order-detail-fragment.js:registerOrderDetailDrawingViewerGroups",
+        "static/js/orders/order-detail-fragment.js:resetOrderDetailContainerState",
+        "static/js/orders/order-detail-fragment.js:invalidateOrderDetailRuntimeState",
+        "static/js/orders/order-detail-fragment.js:erpNormalizeConstructionWorkerNames",
+        "static/js/orders/order-detail-fragment.js:resolveOrderRoleAssignees",
+        "static/js/orders/order-detail-fragment.js:buildOrderRoleAssigneesHtml",
+        "static/js/orders/order-detail-fragment.js:patchOrderDetailAttachments"
+      ]
+    },
+    "frontend/order_edit/autosave/inline.ts": {
+      "about": "주문서의 칸을 고치면 그 자리에서 바로 저장한다.",
+      "from": [
+        "static/js/foms/inline-edit.js:DEBOUNCE_MS",
+        "static/js/foms/inline-edit.js:UNDO_MS",
+        "static/js/foms/inline-edit.js:updatedAt",
+        "static/js/foms/inline-edit.js:orderId",
+        "static/js/foms/inline-edit.js:undoTimer",
+        "static/js/foms/inline-edit.js:FIELD_MAP",
+        "static/js/foms/inline-edit.js:ITEM_FIELDS",
+        "static/js/foms/inline-edit.js:toast",
+        "static/js/foms/inline-edit.js:patchField",
+        "static/js/foms/inline-edit.js:itemIndexFromRow",
+        "static/js/foms/inline-edit.js:bindHeaderFields",
+        "static/js/foms/inline-edit.js:bindItemDelegation",
+        "static/js/foms/inline-edit.js:loadUpdatedAt",
+        "static/js/foms/inline-edit.js:init"
+      ]
+    }
+  }
+}

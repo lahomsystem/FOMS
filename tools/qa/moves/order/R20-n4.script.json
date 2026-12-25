@@ -1,0 +1,107 @@
+{
+  "moves": {
+    "frontend/order_new/wizard/collect.ts": {
+      "about": "마법사의 칸에서 값을 모은다.",
+      "from": [
+        "static/js/foms/wizard.js:readValue",
+        "static/js/foms/wizard.js:collectBasic",
+        "static/js/foms/wizard.js:collectSchedule",
+        "static/js/foms/wizard.js:collectPayment",
+        "static/js/foms/wizard.js:readChecked",
+        "static/js/foms/wizard.js:collectFlags",
+        "static/js/foms/wizard.js:readSpecWidth",
+        "static/js/foms/wizard.js:collectProducts"
+      ]
+    },
+    "frontend/order_new/wizard/merge.ts": {
+      "about": "받아 둔 초안과 화면의 값을 합친다.",
+      "from": [
+        "static/js/foms/wizard.js:preferNonEmpty",
+        "static/js/foms/wizard.js:mergeAttachmentLists",
+        "static/js/foms/wizard.js:mergeProductItem",
+        "static/js/foms/wizard.js:mergeSchedule",
+        "static/js/foms/wizard.js:mergeDraftPayload",
+        "static/js/foms/wizard.js:buildPayload"
+      ]
+    },
+    "frontend/order_new/wizard/fill.ts": {
+      "about": "초안의 값을 마법사의 칸에 채운다.",
+      "from": [
+        "static/js/foms/wizard.js:syncFlagFieldVisibility",
+        "static/js/foms/wizard.js:applyFlags",
+        "static/js/foms/wizard.js:applyPayload",
+        "static/js/foms/wizard.js:applyBasic",
+        "static/js/foms/wizard.js:applyPayment",
+        "static/js/foms/wizard.js:applySchedule",
+        "static/js/foms/wizard.js:applyAlpineErrors",
+        "static/js/foms/wizard.js:clearAlpineErrors"
+      ]
+    },
+    "frontend/order_new/wizard/product-cards.ts": {
+      "about": "마법사의 제품 카드를 늘리고 다시 센다.",
+      "from": [
+        "static/js/foms/wizard.js:renumberProductCards",
+        "static/js/foms/wizard.js:cloneProductCard",
+        "static/js/foms/wizard.js:updateSpecDelVisibility",
+        "static/js/foms/wizard.js:updateSpecWidthPreview",
+        "static/js/foms/wizard.js:refreshSpecWidthPreviews",
+        "static/js/foms/wizard.js:addSpecRow",
+        "static/js/foms/wizard.js:setSpecRowCount",
+        "static/js/foms/wizard.js:fillProductCard",
+        "static/js/foms/wizard.js:expandWizardCard",
+        "static/js/foms/wizard.js:revealEmptyProductCard",
+        "static/js/foms/wizard.js:findFirstEmptyProductCard",
+        "static/js/foms/wizard.js:applyProducts"
+      ]
+    },
+    "frontend/order_new/wizard/amounts.ts": {
+      "about": "제품 값과 계약금을 셈해 보여 준다.",
+      "from": [
+        "static/js/foms/wizard.js:esc",
+        "static/js/foms/wizard.js:parseAmount",
+        "static/js/foms/wizard.js:formatMoneyKRW",
+        "static/js/foms/wizard.js:formatDepositDisplay",
+        "static/js/foms/wizard.js:buildWizardTotals",
+        "static/js/foms/wizard.js:recalcWizardAmounts",
+        "static/js/foms/wizard.js:bindWizardAmountInput",
+        "static/js/foms/wizard.js:bindWizardDepositInput",
+        "static/js/foms/wizard.js:bindWizardPriceInputs"
+      ]
+    },
+    "frontend/order_new/wizard/check.ts": {
+      "about": "다음 단계로 넘어가기 전에 빠진 칸을 찾는다.",
+      "from": [
+        "static/js/foms/wizard.js:validateStep"
+      ]
+    },
+    "frontend/order_new/wizard/summary.ts": {
+      "about": "마지막 단계의 요약을 그린다.",
+      "from": [
+        "static/js/foms/wizard.js:sumRow",
+        "static/js/foms/wizard.js:renderFlagsSummaryRow",
+        "static/js/foms/wizard.js:renderSummary"
+      ]
+    },
+    "frontend/order_new/wizard/steps.ts": {
+      "about": "단계를 넘기고 첫 칸에 커서를 둔다.",
+      "from": [
+        "static/js/foms/wizard.js:MAX_STEP",
+        "static/js/foms/wizard.js:FOCUS_SKIP_TYPES",
+        "static/js/foms/wizard.js:isFocusableField",
+        "static/js/foms/wizard.js:findFirstFocusableField",
+        "static/js/foms/wizard.js:focusStepFirstField",
+        "static/js/foms/wizard.js:isIosLike",
+        "static/js/foms/wizard.js:setStep"
+      ]
+    },
+    "frontend/order_new/wizard/start.ts": {
+      "about": "주문 마법사를 켠다.",
+      "from": [
+        "static/js/foms/wizard.js:DEFAULT_EXIT_HREF",
+        "static/js/foms/wizard.js:readWizardExitHref",
+        "static/js/foms/wizard.js:submitOrderWithFeedback",
+        "static/js/foms/wizard.js:init"
+      ]
+    }
+  }
+}

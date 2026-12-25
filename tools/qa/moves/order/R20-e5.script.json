@@ -1,0 +1,170 @@
+{
+  "moves": {
+    "frontend/order_edit/items/master.ts": {
+      "about": "품목을 왼쪽 목록과 오른쪽 칸으로 나눠 보여 준다.",
+      "from": [
+        "static/js/orders/erp-items-master-detail.js:selectedIdx",
+        "static/js/orders/erp-items-master-detail.js:searchQuery",
+        "static/js/orders/erp-items-master-detail.js:shell",
+        "static/js/orders/erp-items-master-detail.js:isActive",
+        "static/js/orders/erp-items-master-detail.js:rows",
+        "static/js/orders/erp-items-master-detail.js:railListEl",
+        "static/js/orders/erp-items-master-detail.js:clampIndex",
+        "static/js/orders/erp-items-master-detail.js:shouldShowEmptyState",
+        "static/js/orders/erp-items-master-detail.js:syncRailHeight",
+        "static/js/orders/erp-items-master-detail.js:syncRailTotal",
+        "static/js/orders/erp-items-master-detail.js:syncNavPos",
+        "static/js/orders/erp-items-master-detail.js:applyVisibility",
+        "static/js/orders/erp-items-master-detail.js:renderRail",
+        "static/js/orders/erp-items-master-detail.js:selectItem",
+        "static/js/orders/erp-items-master-detail.js:refresh",
+        "static/js/orders/erp-items-master-detail.js:afterRemove",
+        "static/js/orders/erp-items-master-detail.js:bindHeightSync",
+        "static/js/orders/erp-items-master-detail.js:bindControls",
+        "static/js/orders/erp-items-master-detail.js:bindKeyboard",
+        "static/js/orders/erp-items-master-detail.js:init",
+        "static/js/orders/erp-items-master-detail.js:tryInit"
+      ]
+    },
+    "frontend/order_edit/items/row-words.ts": {
+      "about": "품목 줄에서 규격과 값과 상태를 읽는다.",
+      "from": [
+        "static/js/orders/erp-items-master-detail.js:rowSpecText",
+        "static/js/orders/erp-items-master-detail.js:rowPriceText",
+        "static/js/orders/erp-items-master-detail.js:rowStatus",
+        "static/js/orders/erp-items-master-detail.js:rowIsEmpty",
+        "static/js/orders/erp-items-master-detail.js:emptyStateHtml",
+        "static/js/orders/erp-items-master-detail.js:pipClass",
+        "static/js/orders/erp-items-master-detail.js:escapeHtml"
+      ]
+    },
+    "frontend/order_edit/items/pick-one.ts": {
+      "about": "하나만 고르는 규격 창.",
+      "from": [
+        "static/js/orders/erp-spec-picker.js:single",
+        "static/js/orders/erp-spec-picker.js:ensureSingleOverlay",
+        "static/js/orders/erp-spec-picker.js:bindReposition",
+        "static/js/orders/erp-spec-picker.js:unbindReposition",
+        "static/js/orders/erp-spec-picker.js:positionSingle",
+        "static/js/orders/erp-spec-picker.js:closeSingle",
+        "static/js/orders/erp-spec-picker.js:openSingle"
+      ]
+    },
+    "frontend/order_edit/items/pick-many.ts": {
+      "about": "여러 개를 고르는 규격 창.",
+      "from": [
+        "static/js/orders/erp-spec-picker.js:multi",
+        "static/js/orders/erp-spec-picker.js:ensureMultiOverlay",
+        "static/js/orders/erp-spec-picker.js:makeCheckRow",
+        "static/js/orders/erp-spec-picker.js:expandMaddGroup",
+        "static/js/orders/erp-spec-picker.js:renderMultiGroups",
+        "static/js/orders/erp-spec-picker.js:applyMultiFilter",
+        "static/js/orders/erp-spec-picker.js:updateMultiFooter",
+        "static/js/orders/erp-spec-picker.js:confirmMulti",
+        "static/js/orders/erp-spec-picker.js:closeMulti",
+        "static/js/orders/erp-spec-picker.js:openMulti"
+      ]
+    },
+    "frontend/order_edit/items/picker-place.ts": {
+      "about": "규격 창에 줄을 만들고 자리를 잡는다.",
+      "from": [
+        "static/js/orders/erp-spec-picker.js:PANEL_MARGIN",
+        "static/js/orders/erp-spec-picker.js:PANEL_GAP",
+        "static/js/orders/erp-spec-picker.js:PANEL_MIN_HEIGHT",
+        "static/js/orders/erp-spec-picker.js:PANEL_PREFERRED_MAX",
+        "static/js/orders/erp-spec-picker.js:isMobile",
+        "static/js/orders/erp-spec-picker.js:makeOptRow",
+        "static/js/orders/erp-spec-picker.js:expandCatGroup",
+        "static/js/orders/erp-spec-picker.js:getScrollParents"
+      ]
+    },
+    "frontend/order_edit/items/catalog.ts": {
+      "about": "제품과 옵션 목록을 받아 찾기 쉽게 묶는다.",
+      "from": [
+        "static/js/orders/erp-spec-calc.js:PRESET_FIELDS",
+        "static/js/orders/erp-spec-calc.js:FIELD_LABELS",
+        "static/js/orders/erp-spec-calc.js:INTERNAL_CATEGORY",
+        "static/js/orders/erp-spec-calc.js:_catalogPromise",
+        "static/js/orders/erp-spec-calc.js:_productNames",
+        "static/js/orders/erp-spec-calc.js:_productByName",
+        "static/js/orders/erp-spec-calc.js:_presets",
+        "static/js/orders/erp-spec-calc.js:_optionList",
+        "static/js/orders/erp-spec-calc.js:_optionsByCategory",
+        "static/js/orders/erp-spec-calc.js:_optionLookup",
+        "static/js/orders/erp-spec-calc.js:_fetchJson",
+        "static/js/orders/erp-spec-calc.js:_norm",
+        "static/js/orders/erp-spec-calc.js:_structuredOrdererName",
+        "static/js/orders/erp-spec-calc.js:_currentOrdererName",
+        "static/js/orders/erp-spec-calc.js:_isLahomOrderer",
+        "static/js/orders/erp-spec-calc.js:_buildOptionIndex",
+        "static/js/orders/erp-spec-calc.js:_buildProductIndex",
+        "static/js/orders/erp-spec-calc.js:_ensureCatalog",
+        "static/js/orders/erp-spec-calc.js:_findProductByName"
+      ]
+    },
+    "frontend/order_edit/items/options.ts": {
+      "about": "품목의 옵션 줄을 읽고 고른 것을 채운다.",
+      "from": [
+        "static/js/orders/erp-spec-calc.js:_presetNames",
+        "static/js/orders/erp-spec-calc.js:_singleItems",
+        "static/js/orders/erp-spec-calc.js:_buildOptionGroups",
+        "static/js/orders/erp-spec-calc.js:_buildCategoryOptionGroups",
+        "static/js/orders/erp-spec-calc.js:_currentOptionKeys",
+        "static/js/orders/erp-spec-calc.js:_currentCategoryOptionKeys",
+        "static/js/orders/erp-spec-calc.js:_parseOptionRows",
+        "static/js/orders/erp-spec-calc.js:_optionTokenCounts",
+        "static/js/orders/erp-spec-calc.js:_findOptionInCategory",
+        "static/js/orders/erp-spec-calc.js:_parseCategoryOptionRows",
+        "static/js/orders/erp-spec-calc.js:_aggregateOptionRows",
+        "static/js/orders/erp-spec-calc.js:_syncOptionRows",
+        "static/js/orders/erp-spec-calc.js:_onOptionTextChange",
+        "static/js/orders/erp-spec-calc.js:_applyOptionSelection",
+        "static/js/orders/erp-spec-calc.js:_applyCategoryOptionSelection"
+      ]
+    },
+    "frontend/order_edit/items/calc.ts": {
+      "about": "규격으로 제품 값을 셈해 채운다.",
+      "from": [
+        "static/js/orders/erp-spec-calc.js:_computeWidthMm",
+        "static/js/orders/erp-spec-calc.js:_attachTrigger",
+        "static/js/orders/erp-spec-calc.js:_enhanceProductField",
+        "static/js/orders/erp-spec-calc.js:_enhancePresetFields",
+        "static/js/orders/erp-spec-calc.js:_enhanceOptionField",
+        "static/js/orders/erp-spec-calc.js:_populateRow",
+        "static/js/orders/erp-spec-calc.js:_setTextControl",
+        "static/js/orders/erp-spec-calc.js:_autoFillHandle",
+        "static/js/orders/erp-spec-calc.js:_resolveProduct",
+        "static/js/orders/erp-spec-calc.js:_openProductPicker",
+        "static/js/orders/erp-spec-calc.js:_openPresetPicker",
+        "static/js/orders/erp-spec-calc.js:_openOptionPicker",
+        "static/js/orders/erp-spec-calc.js:_manualPriceFromRow",
+        "static/js/orders/erp-spec-calc.js:_bindRow",
+        "static/js/orders/erp-spec-calc.js:ErpSpecCalc",
+        "static/js/orders/erp-spec-calc.js:_enhanceExistingRows"
+      ]
+    },
+    "frontend/order_edit/items/view.ts": {
+      "about": "주문 상세의 품목 목록과 자세한 칸.",
+      "from": [
+        "static/js/foms/order-items-md.js:esc",
+        "static/js/foms/order-items-md.js:text",
+        "static/js/foms/order-items-md.js:specOf",
+        "static/js/foms/order-items-md.js:priceNum",
+        "static/js/foms/order-items-md.js:priceText",
+        "static/js/foms/order-items-md.js:nav",
+        "static/js/foms/order-items-md.js:render",
+        "static/js/foms/order-items-md.js:select"
+      ]
+    },
+    "frontend/order_edit/items/wdc-split.ts": {
+      "about": "주문서 옆에 견적 계산 화면을 나란히 연다.",
+      "from": [
+        "static/js/orders/erp-wdc-split.js:ready",
+        "static/js/orders/erp-wdc-split.js:getCustomerName",
+        "static/js/orders/erp-wdc-split.js:buildFrameSrc",
+        "static/js/orders/erp-wdc-split.js:postCustomerName",
+        "static/js/orders/erp-wdc-split.js:@48 as splitWhenReady"
+      ]
+    }
+  }
+}

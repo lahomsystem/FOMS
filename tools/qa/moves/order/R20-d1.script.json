@@ -1,0 +1,102 @@
+{
+  "moves": {
+    "frontend/order_detail/mobile/attachments.ts": {
+      "about": "휴대폰 주문 상세의 사진과 파일.",
+      "from": [
+        "static/js/foms/mobile-detail-attachments.js:escapeHtml",
+        "static/js/foms/mobile-detail-attachments.js:ensureModalLifecycle",
+        "static/js/foms/mobile-detail-attachments.js:openAttachmentPreview",
+        "static/js/foms/mobile-detail-attachments.js:attachViewUrl",
+        "static/js/foms/mobile-detail-attachments.js:bindGallery",
+        "static/js/foms/mobile-detail-attachments.js:activateAttachTab",
+        "static/js/foms/mobile-detail-attachments.js:bindAttachPanel",
+        "static/js/foms/mobile-detail-attachments.js:mountAll"
+      ]
+    },
+    "frontend/order_detail/mobile/products.ts": {
+      "about": "휴대폰 주문 상세의 제품 줄을 접고 편다.",
+      "from": [
+        "static/js/foms/mobile-detail-products.js:PRODUCT_ROW",
+        "static/js/foms/mobile-detail-products.js:PRODUCT_TOGGLE",
+        "static/js/foms/mobile-detail-products.js:toggleProduct",
+        "static/js/foms/mobile-detail-products.js:bindProductRow",
+        "static/js/foms/mobile-detail-products.js:initMobileDetailProducts"
+      ]
+    },
+    "frontend/order_detail/mobile/quest.ts": {
+      "about": "할 일 자리로 화면을 내린다.",
+      "from": [
+        "static/js/foms/mobile-detail-quest.js:scrollToQuestAnchor"
+      ]
+    },
+    "frontend/order_detail/mobile/call-log.ts": {
+      "about": "손님과 통화한 내용을 적는다.",
+      "from": [
+        "static/js/orders/foms-call-log.js:SHEET_SEL",
+        "static/js/orders/foms-call-log.js:recognition",
+        "static/js/orders/foms-call-log.js:writeFetch",
+        "static/js/orders/foms-call-log.js:getSheet",
+        "static/js/orders/foms-call-log.js:setError",
+        "static/js/orders/foms-call-log.js:setMicStatus",
+        "static/js/orders/foms-call-log.js:pad2",
+        "static/js/orders/foms-call-log.js:toIsoDate",
+        "static/js/orders/foms-call-log.js:populateDateChips",
+        "static/js/orders/foms-call-log.js:applyDateChip",
+        "static/js/orders/foms-call-log.js:stopRecognition",
+        "static/js/orders/foms-call-log.js:toggleMic",
+        "static/js/orders/foms-call-log.js:openSheet",
+        "static/js/orders/foms-call-log.js:closeSheet",
+        "static/js/orders/foms-call-log.js:readValue",
+        "static/js/orders/foms-call-log.js:submitSheet"
+      ]
+    },
+    "frontend/order_detail/mobile/call-filter.ts": {
+      "about": "통화 결과로 목록을 거른다.",
+      "from": [
+        "static/js/orders/foms-call-filter.js:NO_ANSWER",
+        "static/js/orders/foms-call-filter.js:scopeOf",
+        "static/js/orders/foms-call-filter.js:applyFilter",
+        "static/js/orders/foms-call-filter.js:setChip"
+      ]
+    },
+    "frontend/order_detail/mobile/timeline.ts": {
+      "about": "주문의 지난 일을 창으로 보여 준다.",
+      "from": [
+        "static/js/foms/foms-order-timeline-sheet.js:SHEET_ID",
+        "static/js/foms/foms-order-timeline-sheet.js:loading",
+        "static/js/foms/foms-order-timeline-sheet.js:hasOffcanvas",
+        "static/js/foms/foms-order-timeline-sheet.js:buildSkeleton",
+        "static/js/foms/foms-order-timeline-sheet.js:openSheet",
+        "static/js/foms/foms-order-timeline-sheet.js:loadTimeline"
+      ]
+    },
+    "frontend/order_detail/mobile/urgent-call.ts": {
+      "about": "급한 전화에 붙일 주문을 찾는다.",
+      "from": [
+        "static/js/foms/urgent-call-order.js:MODAL_ID",
+        "static/js/foms/urgent-call-order.js:SEARCH_MIN",
+        "static/js/foms/urgent-call-order.js:SEARCH_DEBOUNCE_MS",
+        "static/js/foms/urgent-call-order.js:SEARCH_LIMIT",
+        "static/js/foms/urgent-call-order.js:current",
+        "static/js/foms/urgent-call-order.js:searchSeq",
+        "static/js/foms/urgent-call-order.js:searchTimer",
+        "static/js/foms/urgent-call-order.js:q",
+        "static/js/foms/urgent-call-order.js:toggle",
+        "static/js/foms/urgent-call-order.js:orderLabel",
+        "static/js/foms/urgent-call-order.js:render",
+        "static/js/foms/urgent-call-order.js:collectHits",
+        "static/js/foms/urgent-call-order.js:searchUrl",
+        "static/js/foms/urgent-call-order.js:resolveLabel",
+        "static/js/foms/urgent-call-order.js:renderResults",
+        "static/js/foms/urgent-call-order.js:showSearchError",
+        "static/js/foms/urgent-call-order.js:runSearch",
+        "static/js/foms/urgent-call-order.js:window.fomsUrgentOrder.set",
+        "static/js/foms/urgent-call-order.js:window.fomsUrgentOrder.get",
+        "static/js/foms/urgent-call-order.js:window.fomsUrgentOrder.clear",
+        "static/js/foms/urgent-call-order.js:window.fomsUrgentOrder.openSearch",
+        "static/js/foms/urgent-call-order.js:window.fomsUrgentOrder.onInput",
+        "static/js/foms/urgent-call-order.js:window.fomsUrgentOrder.pick"
+      ]
+    }
+  }
+}

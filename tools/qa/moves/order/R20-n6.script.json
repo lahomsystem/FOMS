@@ -1,0 +1,77 @@
+{
+  "moves": {
+    "frontend/order_new/draft/client.ts": {
+      "about": "쓰던 주문을 저절로 저장한다.",
+      "from": [
+        "static/js/foms/draft.js:DEBOUNCE_MS",
+        "static/js/foms/draft.js:IDLE_MS",
+        "static/js/foms/draft.js:API_BASE",
+        "static/js/foms/draft.js:FomsDraftClient",
+        "static/js/foms/draft.js:FomsDraftClient.prototype.markBaseline",
+        "static/js/foms/draft.js:FomsDraftClient.prototype._unchangedSinceOpen",
+        "static/js/foms/draft.js:FomsDraftClient.prototype._headers",
+        "static/js/foms/draft.js:FomsDraftClient.prototype.load",
+        "static/js/foms/draft.js:FomsDraftClient.prototype._keep",
+        "static/js/foms/draft.js:FomsDraftClient.prototype._saved",
+        "static/js/foms/draft.js:FomsDraftClient.prototype._notSaved",
+        "static/js/foms/draft.js:FomsDraftClient.prototype._stopTrying",
+        "static/js/foms/draft.js:FomsDraftClient.prototype._forgetKept",
+        "static/js/foms/draft.js:FomsDraftClient.prototype._sendInOrder",
+        "static/js/foms/draft.js:FomsDraftClient.prototype._request",
+        "static/js/foms/draft.js:FomsDraftClient.prototype._send",
+        "static/js/foms/draft.js:FomsDraftClient.prototype._finish",
+        "static/js/foms/draft.js:FomsDraftClient.prototype._body",
+        "static/js/foms/draft.js:FomsDraftClient.prototype.flush",
+        "static/js/foms/draft.js:FomsDraftClient.prototype.scheduleSave",
+        "static/js/foms/draft.js:FomsDraftClient.prototype._resetIdle",
+        "static/js/foms/draft.js:FomsDraftClient.prototype._showAutosave",
+        "static/js/foms/draft.js:FomsDraftClient.prototype._resend",
+        "static/js/foms/draft.js:FomsDraftClient.prototype.bindAutosave"
+      ]
+    },
+    "frontend/order_new/draft/submit.ts": {
+      "about": "저장해 둔 초안을 주문으로 넘긴다.",
+      "from": [
+        "static/js/foms/draft.js:FomsDraftClient.prototype.deleteDraft",
+        "static/js/foms/draft.js:FomsDraftClient.prototype._markSubmitted",
+        "static/js/foms/draft.js:FomsDraftClient.prototype.submitOrder",
+        "static/js/foms/draft.js:FomsDraftClient.prototype.applyRemote"
+      ]
+    },
+    "frontend/order_new/draft/resume.ts": {
+      "about": "쓰다 만 주문을 이어서 쓰게 한다.",
+      "from": [
+        "static/js/foms/draft_resume.js:LIST_URL",
+        "static/js/foms/draft_resume.js:DELETE_URL",
+        "static/js/foms/draft_resume.js:MAX_STEP",
+        "static/js/foms/draft_resume.js:el",
+        "static/js/foms/draft_resume.js:notify",
+        "static/js/foms/draft_resume.js:confirmText",
+        "static/js/foms/draft_resume.js:draftName",
+        "static/js/foms/draft_resume.js:syncCount",
+        "static/js/foms/draft_resume.js:deleteDraft",
+        "static/js/foms/draft_resume.js:renderRow",
+        "static/js/foms/draft_resume.js:render",
+        "static/js/foms/draft_resume.js:init"
+      ]
+    },
+    "frontend/order_new/draft/device.ts": {
+      "about": "인터넷이 끊겨도 쓰던 주문을 이 기기에 남긴다.",
+      "from": [
+        "static/js/foms/draft-device.js:proto._headers",
+        "static/js/foms/draft-device.js:proto._request",
+        "static/js/foms/draft-device.js:proto._sendInOrder",
+        "static/js/foms/draft-device.js:proto._deviceKey",
+        "static/js/foms/draft-device.js:proto._keep",
+        "static/js/foms/draft-device.js:proto._stopTrying",
+        "static/js/foms/draft-device.js:proto._saved",
+        "static/js/foms/draft-device.js:proto._forgetKept",
+        "static/js/foms/draft-device.js:proto._notSaved",
+        "static/js/foms/draft-device.js:proto._openKept",
+        "static/js/foms/draft-device.js:proto._askWhichOne",
+        "static/js/foms/draft-device.js:proto.load",
+        "static/js/foms/draft-device.js:proto.deleteDraft"
+      ]
+    }
+  }
+}

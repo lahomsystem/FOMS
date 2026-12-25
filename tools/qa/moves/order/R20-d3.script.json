@@ -1,0 +1,137 @@
+{
+  "moves": {
+    "frontend/order_detail/panel/core.ts": {
+      "about": "대시보드가 함께 쓰는 설정과 글.",
+      "from": [
+        "static/js/orders/dashboard/erp-dashboard-core.js:window.fomsSyncErpDashboardUserGlobals",
+        "static/js/orders/dashboard/erp-dashboard-core.js:escapeHtml",
+        "static/js/orders/dashboard/erp-dashboard-core.js:formatScheduleDateTimeDisplay",
+        "static/js/orders/dashboard/erp-dashboard-core.js:showErpToast",
+        "static/js/orders/dashboard/erp-dashboard-core.js:safeJsonParse",
+        "static/js/orders/dashboard/erp-dashboard-core.js:_cfg",
+        "static/js/orders/dashboard/erp-dashboard-core.js:TEAM_LABELS",
+        "static/js/orders/dashboard/erp-dashboard-core.js:STAGE_LABELS",
+        "static/js/orders/dashboard/erp-dashboard-core.js:CAN_EDIT_ERP",
+        "static/js/orders/dashboard/erp-dashboard-core.js:label"
+      ]
+    },
+    "frontend/order_detail/panel/grid-resize.ts": {
+      "about": "목록과 상세 사이의 너비를 끌어서 바꾼다.",
+      "from": [
+        "static/js/orders/dashboard/erp-dashboard-core.js:@66 as makeGridResize"
+      ]
+    },
+    "frontend/order_detail/panel/attachment-list.ts": {
+      "about": "상세에 보일 첨부를 종류별로 묶는다.",
+      "from": [
+        "static/js/orders/dashboard/erp-dashboard-core.js:__selectedOrderId",
+        "static/js/orders/dashboard/erp-dashboard-core.js:__attachmentsCache",
+        "static/js/orders/dashboard/erp-dashboard-core.js:__attachmentsCacheAt",
+        "static/js/orders/dashboard/erp-dashboard-core.js:__orderDetailLoadGen",
+        "static/js/orders/dashboard/erp-dashboard-core.js:invalidateOrderDetailAttachments",
+        "static/js/orders/dashboard/erp-dashboard-core.js:__currentAttachmentList",
+        "static/js/orders/dashboard/erp-dashboard-core.js:__currentAttachmentIndex",
+        "static/js/orders/dashboard/erp-dashboard-core.js:__drawingCurrentFilesByOrder",
+        "static/js/orders/dashboard/erp-dashboard-core.js:__activeAttachmentCategory",
+        "static/js/orders/dashboard/erp-dashboard-core.js:__attachmentsByCategory",
+        "static/js/orders/dashboard/erp-dashboard-core.js:ATTACHMENT_CATEGORY_META",
+        "static/js/orders/dashboard/erp-dashboard-core.js:normalizeAttachmentCategory",
+        "static/js/orders/dashboard/erp-dashboard-core.js:getAttachmentCategoryLabel",
+        "static/js/orders/dashboard/erp-dashboard-core.js:renderAttachmentCategoryTabs",
+        "static/js/orders/dashboard/erp-dashboard-core.js:renderAttachmentCategoryGallery",
+        "static/js/orders/dashboard/erp-dashboard-core.js:selectAttachmentCategory",
+        "static/js/orders/dashboard/erp-dashboard-core.js:openAttachmentFromCategory",
+        "static/js/orders/dashboard/erp-dashboard-attachments.js:openAttachmentsPreview",
+        "static/js/orders/dashboard/erp-dashboard-attachments.js:showAttachmentAtIndex"
+      ]
+    },
+    "frontend/order_detail/panel/gateway.ts": {
+      "about": "도면 파일의 주소를 만들고 크게 연다.",
+      "from": [
+        "static/js/orders/dashboard/erp-dashboard-gateway.js:__drawingGatewayImageGroups",
+        "static/js/orders/dashboard/erp-dashboard-gateway.js:gatewayFileName",
+        "static/js/orders/dashboard/erp-dashboard-gateway.js:gatewayViewUrl",
+        "static/js/orders/dashboard/erp-dashboard-gateway.js:gatewaySmallUrl",
+        "static/js/orders/dashboard/erp-dashboard-gateway.js:gatewayDownloadUrl",
+        "static/js/orders/dashboard/erp-dashboard-gateway.js:openDrawingGatewayImageViewer"
+      ]
+    },
+    "frontend/order_detail/panel/attachments.ts": {
+      "about": "첨부를 크게 보고 앞뒤로 넘긴다.",
+      "from": [
+        "static/js/orders/dashboard/erp-dashboard-attachments.js:attachmentsShowSupersededOnPage",
+        "static/js/orders/dashboard/erp-dashboard-attachments.js:orderAttachmentsCurrentFirst",
+        "static/js/orders/dashboard/erp-dashboard-attachments.js:openAttachmentPreviewModal"
+      ]
+    },
+    "frontend/order_detail/panel/drawing-targets.ts": {
+      "about": "고칠 도면을 고르는 카드.",
+      "from": [
+        "static/js/orders/dashboard/erp-dashboard-attachments.js:getDrawingCurrentFiles",
+        "static/js/orders/dashboard/erp-dashboard-attachments.js:getDrawingTargetNumber",
+        "static/js/orders/dashboard/erp-dashboard-attachments.js:isDrawingImageFile",
+        "static/js/orders/dashboard/erp-dashboard-attachments.js:updateDrawingRevisionPreview",
+        "static/js/orders/dashboard/erp-dashboard-attachments.js:openDrawingRevisionViewer",
+        "static/js/orders/dashboard/erp-dashboard-attachments.js:buildDrawingTargetCards",
+        "static/js/orders/dashboard/erp-dashboard-attachments.js:syncDrawingTargetCardSelection",
+        "static/js/orders/dashboard/erp-dashboard-attachments.js:selectDrawingTargetByCard",
+        "static/js/orders/dashboard/erp-dashboard-attachments.js:renderRevisionTargetSelector"
+      ]
+    },
+    "frontend/order_detail/panel/drawing.ts": {
+      "about": "도면을 고쳐 달라고 부탁하고 담당을 정한다.",
+      "from": [
+        "static/js/orders/dashboard/erp-dashboard-drawing.js:USE_DIRECT_UPLOAD",
+        "static/js/orders/dashboard/erp-dashboard-drawing.js:__currentRevisionOrderId",
+        "static/js/orders/dashboard/erp-dashboard-drawing.js:openRevisionRequestModal",
+        "static/js/orders/dashboard/erp-dashboard-drawing.js:uploadRevisionGatewayFiles",
+        "static/js/orders/dashboard/erp-dashboard-drawing.js:MAX_REVISION_FILES",
+        "static/js/orders/dashboard/erp-dashboard-drawing.js:submitDrawingRevision",
+        "static/js/orders/dashboard/erp-dashboard-drawing.js:__currentAssignOrderId",
+        "static/js/orders/dashboard/erp-dashboard-drawing.js:__drawingUsersCache",
+        "static/js/orders/dashboard/erp-dashboard-drawing.js:renderErpDraftsmanCheckboxList",
+        "static/js/orders/dashboard/erp-dashboard-drawing.js:openDraftsmanAssignModal",
+        "static/js/orders/dashboard/erp-dashboard-drawing.js:saveDraftsmanAssignment"
+      ]
+    },
+    "frontend/order_detail/panel/quest.ts": {
+      "about": "할 일 표시와 승인.",
+      "from": [
+        "static/js/orders/dashboard/erp-dashboard-quest.js:renderBadges",
+        "static/js/orders/dashboard/erp-dashboard-quest.js:beginQuestApprove",
+        "static/js/orders/dashboard/erp-dashboard-quest.js:punchQuestApprove",
+        "static/js/orders/dashboard/erp-dashboard-quest.js:failQuestApprove",
+        "static/js/orders/dashboard/erp-dashboard-quest.js:approveQuestTeam",
+        "static/js/orders/dashboard/erp-dashboard-quest.js:approveQuestAssignee"
+      ]
+    },
+    "frontend/order_detail/panel/detail.ts": {
+      "about": "주문 상세를 불러와 그린다.",
+      "from": [
+        "static/js/orders/dashboard/erp-dashboard-detail-dom.js:safeJsonFetch",
+        "static/js/orders/dashboard/erp-dashboard-detail-dom.js:__orderDetailPayloadCache",
+        "static/js/orders/dashboard/erp-dashboard-detail-dom.js:fetchOrderDetailPayload",
+        "static/js/orders/dashboard/erp-dashboard-detail-dom.js:loadOrderDetail"
+      ]
+    },
+    "frontend/order_detail/panel/start.ts": {
+      "about": "대시보드의 단추에 할 일을 건다.",
+      "from": [
+        "static/js/orders/dashboard/erp-dashboard-detail-dom.js:initErpDashboardBoundaryResize",
+        "static/js/orders/dashboard/erp-dashboard-detail-dom.js:fomsErpDashboardInitMain",
+        "static/js/orders/dashboard/erp-dashboard-detail-dom.js:fomsErpDashboardScheduleMainInit"
+      ]
+    },
+    "frontend/order_detail/panel/entry.ts": {
+      "about": "대시보드에 들어올 때만 스크립트를 싣는다.",
+      "from": [
+        "static/js/orders/erp-dashboard-entry.js:chainUrls",
+        "static/js/orders/erp-dashboard-entry.js:loads",
+        "static/js/orders/erp-dashboard-entry.js:loadScript",
+        "static/js/orders/erp-dashboard-entry.js:hasDashboardRoot",
+        "static/js/orders/erp-dashboard-entry.js:ensureBundle",
+        "static/js/orders/erp-dashboard-entry.js:kick"
+      ]
+    }
+  }
+}

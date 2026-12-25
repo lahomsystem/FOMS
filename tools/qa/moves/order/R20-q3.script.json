@@ -1,0 +1,28 @@
+{
+  "moves": {
+    "frontend/order_quest/approve/place.ts": {
+      "about": "승인한 뒤 화면을 다시 받아도 보던 카드로 돌아가게 한다.",
+      "from": [
+        "static/js/foms/erp-quest-approve.js:RESTORE_KEY",
+        "static/js/foms/erp-quest-approve.js:RESTORE_TTL_MS",
+        "static/js/foms/erp-quest-approve.js:HIGHLIGHT_MS",
+        "static/js/foms/erp-quest-approve.js:rememberPlace",
+        "static/js/foms/erp-quest-approve.js:takeRememberedPlace",
+        "static/js/foms/erp-quest-approve.js:highlightCard",
+        "static/js/foms/erp-quest-approve.js:announceRestore",
+        "static/js/foms/erp-quest-approve.js:restorePlace"
+      ]
+    },
+    "frontend/order_quest/approve/approve.ts": {
+      "about": "카드의 승인 단추를 누르면 할 일을 승인한다.",
+      "from": [
+        "static/js/foms/erp-quest-approve.js:SELECTOR",
+        "static/js/foms/erp-quest-approve.js:toast",
+        "static/js/foms/erp-quest-approve.js:invalidateShellCache",
+        "static/js/foms/erp-quest-approve.js:resultMessage",
+        "static/js/foms/erp-quest-approve.js:refreshAfterApprove",
+        "static/js/foms/erp-quest-approve.js:approve"
+      ]
+    }
+  }
+}

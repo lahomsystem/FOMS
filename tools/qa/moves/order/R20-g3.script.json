@@ -1,0 +1,44 @@
+{
+  "moves": {
+    "frontend/order_changes/history/reason.ts": {
+      "about": "주문을 고친 까닭을 묻는 창과 띠.",
+      "from": [
+        "static/js/orders/order-change-reason.js:CODES_ENDPOINT",
+        "static/js/orders/order-change-reason.js:codesPromise",
+        "static/js/orders/order-change-reason.js:activeHost",
+        "static/js/orders/order-change-reason.js:pendingResolve",
+        "static/js/orders/order-change-reason.js:settle",
+        "static/js/orders/order-change-reason.js:loadCodes",
+        "static/js/orders/order-change-reason.js:dismiss",
+        "static/js/orders/order-change-reason.js:submit",
+        "static/js/orders/order-change-reason.js:buildChoices",
+        "static/js/orders/order-change-reason.js:resolveCollected",
+        "static/js/orders/order-change-reason.js:openModal",
+        "static/js/orders/order-change-reason.js:openBanner",
+        "static/js/orders/order-change-reason.js:prompt"
+      ]
+    },
+    "frontend/order_changes/history/history.ts": {
+      "about": "주문의 변경 이력을 보여 주고 되돌린다.",
+      "from": [
+        "static/js/orders/order-change-history.js:restoreUrl",
+        "static/js/orders/order-change-history.js:showMessage",
+        "static/js/orders/order-change-history.js:buildChangeList",
+        "static/js/orders/order-change-history.js:renderChangeSet",
+        "static/js/orders/order-change-history.js:appendRestoreControl",
+        "static/js/orders/order-change-history.js:openRestoreForm",
+        "static/js/orders/order-change-history.js:submitRestore",
+        "static/js/orders/order-change-history.js:render",
+        "static/js/orders/order-change-history.js:load"
+      ]
+    },
+    "frontend/order_changes/history/stats.ts": {
+      "about": "변경 까닭을 모아 보여 준다.",
+      "from": [
+        "static/js/orders/change-reason-stats.js:tile",
+        "static/js/orders/change-reason-stats.js:render",
+        "static/js/orders/change-reason-stats.js:load"
+      ]
+    }
+  }
+}
