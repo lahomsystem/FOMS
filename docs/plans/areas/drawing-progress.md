@@ -6,22 +6,22 @@
 
 **지금 하는 것**: 서브에이전트 셋의 일을 덜 끝난 채로 가지에 옮겨 담았고, 이어서 하면서 10분마다 올린다. 맡긴 글과 메모는 `drawing-jobs.md` 에 있다.
 
-- **d2a 상세 화면 카드 스크립트 넷(확정 도면 펜 · 도면과 제품 잇기)**: 막 시작했다. 맡긴 글은 `drawing-jobs.md` 에 있다.
-- **r3a 작업실 보드 스크립트 넷 옮기기**: 막 시작했다. 맡긴 글은 `drawing-jobs.md` 에 있다.
+- **d2a 상세 화면 카드 스크립트 넷(확정 도면 펜 · 도면과 제품 잇기)**: 코드와 시험이 다 들어왔고 틀린 사본에서 놓친 자리를 메우는 중이다.
+- **r3b 작업실 목록 스크립트**(`workbench-dashboard.js`): 막 시작했다. 맡긴 글은 `drawing-jobs.md` 에 있다. 보드 스크립트 넷(r3a)은 끝났다.
 - **d1 상세 화면 서버 나누기**: 코드 · 자리표 · 견주는 시험까지 들어왔다. 남은 것은 틀린 사본에서 놓친 자리 메우기와 마지막 확인이다.
 - 끝난 덩이는 `drawing_agent` 하나다. 켠 스위치는 없다.
 - 서버를 다 나눈 덩이: agent · pen · as · fix · confirm · wizard · workbench · handoff. 마법사 화면은 아직 손대지 않았다.
 
 다음에 할 것:
 
-1. h1 · r1 을 끝까지 확인하고(두 갈래 시험, `moved_same.py`, `clean_area.py`), 상세 화면 서버 d1 을 한다. `drawing_handoff` 는 그때 다시 견준다.
+1. (h1 · r1 은 끝남) 상세 화면 서버 d1 을 받아 확인하고 `drawing_detail` · `drawing_workbench` 를 화면까지 견준다.
 2. (끝남) 마법사 그림 · 문구의 틀린 사본.
 3. h1 과 d1 을 받은 뒤 발맞춤 장부(`in_step.py`)를 맞춘다. 지금 빨간 26곳은 모두 두 작업이 고치는 중인 새 코드다.
 4. pen · as · fix · confirm 을 덩이마다 끝내기: 틀린 사본, `area_gate.py --skip smoke`, 검토.
 5. 서버 나머지: d1.
 6. 시험 표는 모두 만들었다.
 7. 마법사 몸통(w5a~h): 가를 자리와 옮기는 차례는 `drawing-wizard-split.md` 에 있다. 합본 `R19-w5.json` 으로 한 번에 옮긴 다음 나눠 맡긴다. 공용 도구 `declare.mjs` 를 먼저 고쳐야 옮긴 뒤의 견주기까지 끝난다(`drawing-needs.tsv` 맨 아래).
-8. 나머지 화면: r3b(목록 스크립트) · r3c(태블릿 스크립트 둘) · r3d(템플릿 · CSS) · d2b · d2c(나머지 카드 스크립트 11개) · d3 · w8~w11, 그다음 e1 과 z1~z4, 구역 마무리.
+8. 나머지 화면: r3c(태블릿 스크립트 둘) · r3d(템플릿 · CSS) · d2b · d2c(나머지 카드 스크립트 11개) · d3 · w8~w11, 그다음 e1 과 z1~z4, 구역 마무리.
 
 ## 덩이마다 어디까지 왔나
 
@@ -56,7 +56,8 @@
 | R19-p1 준비물 | 됨 | 주문 43개. 새 주문은 맨 뒤에 넣는다 |
 | R19-p2 시험 표 | 여섯 됨 | agent · pen · as · fix · confirm · handoff. wizard · workbench · detail 이 남았다 |
 | R19-r2 작업실의 요청 서랍 · 읽기 모델 · 태블릿 창 | 됨 | 견주는 시험 703개와 옛 시험이 두 갈래 모두 통과. 틀린 사본에서 남은 자리는 바꿔도 결과가 같다 |
-| 나머지 | 아직 | h1 · r1 · d1(서버), w4~w11 · r3 · d2 · d3(화면), e1, z1~z4 |
+| R19-r3a 작업실 보드 스크립트 넷 | 됨 | 화면 시험 117개. 틀린 사본 74곳 가운데 73곳을 잡았고 하나는 바꿔도 같은 자리 |
+| 나머지 | 아직 | d1(서버), w5~w11 · r3 의 나머지 · d2 · d3(화면), e1, z1~z4 |
 
 ## 정한 것과 까닭
 
@@ -89,6 +90,7 @@
 - 요청 서랍은 `templates/drawing/partials/workbench_dashboard_body.html` 과 `workbench_detail_body.html` 이 싣는다. 둘 다 `drawing_request_drawer_on` 이 켜졌을 때만이고, 이 조건을 그대로 지킨다.
 - 내 할 일도 서랍을 쓴다. `templates/my_tasks/shell.html` 이 옛 서랍 CSS 를 싣고, `frontend/my_tasks/desk/` 가 `dwrd-` 클래스와 전역 `FOMSRequestDrawer` 의 `isOpen` · `close` 를 쓴다. 옛 파일을 지우기 전에 새 이름으로 돌려야 한다.
 - 전역에서 뺀 이름(`esc` · `finished` · `dueLabel` · `byDue` · `visible` · `groups` · `counts` · `listHtml` · `boot`, `FOMSRequestDrawerAS`)은 옛 화면 시험만 쓴다.
+- 작업실 보드: `templates/drawing/partials/workbench_board_b4.html` 56~59줄(스크립트 넷)을 `<script type="module" src="{{ asset_url('dist/drawing-workbench-board.js') }}"></script>` 한 줄로.
 
 ## 화면을 갈아 끼울 때 값과 창이 남는지 본 것
 
@@ -131,6 +133,8 @@
 - 도면 전달은 `If-Match` 와 `Idempotency-Key` 를 보지 않아 같은 요청을 두 번 보내면 두 번 전달된다. AS 로 보내는 길만 본다.
 - 주문 문서의 `drawing_wizard` 가 글자로 깨져 있으면 작업실 목록의 줄을 만들다 넘어진다. 주문 하나 때문에 목록 전체가 안 열릴 수 있다(함수에서만 확인).
 - 주문 문서가 묶음이 아니라 글자로 저장돼 있으면 태블릿 도면 창이 500 을 낸다.
+- 작업실 보드에서 다음 주 토 · 일에 놓인 주문은 '주말' 칸과 '다음 주 뒤' 칸에서 두 번 센다.
+- 작업실 보드의 '저장해 둔 검색어로 바로 찾기'는 돌지 않는다. 검색어를 저장하지 않고, 판이 켜질 때 찾는 칸을 비운다.
 
 ## 전체 총괄에게 부탁
 

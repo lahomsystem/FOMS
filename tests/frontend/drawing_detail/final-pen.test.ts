@@ -177,6 +177,34 @@ describe('전에 저장한 장을 다시 열기', () => {
     expect(only(log, '쓰게 한다')).toEqual([true]);
   });
 
+  it('얹는 사이 다른 장으로 갔으면 떠난 장을 쓰게 하지 않는다', async () => {
+    const log = await samePen(async (page) => {
+      await openWith(page, sheet(1), sheet(2));
+      let finish = (): void => undefined;
+      page.el(SHEET(1)).click();
+      page.ink().mounted = () => new Promise((resolve) => { finish = () => resolve(true); });
+      await calm();
+      await page.press(SHEET(0));
+      finish();
+      await calm();
+    });
+    expect(only(log, '얹는다')).toHaveLength(3);
+    expect(only(log, '쓰게 한다')).toEqual([true, true]);
+  });
+
+  it('펜으로 고쳐 저장해도 바탕은 처음 그림 그대로다', async () => {
+    const log = await samePen(async (page) => {
+      page.on(NOTE, () => savedReply({ note: before }));
+      await openWith(page, saved, sheet(2));
+      await page.press(SHEET(0));
+      page.on(SAVE, () => savedReply({ current_key: 'new/1' }));
+      await page.press(PEN('save'));
+      await page.press(SHEET(0));
+      note(page, page.el('[data-pp-v-img]').getAttribute('src'));
+    });
+    expect(only(log, '본다')).toEqual(['/files/first.png']);
+  });
+
   it('얹는 사이 닫았으면 쓰게 하지 않는다', async () => {
     const log = await samePen(async (page) => {
       let send = (): void => undefined;
@@ -226,6 +254,29 @@ describe('머리 줄', () => {
       note(page, toast(page));
     });
     expect(only(log, '본다')).toEqual([[true, true], [false, true], [true, false], true, '']);
+  });
+
+  it('앞에 띄운 글의 시간이 다 되어도, 뒤에 띄운 머무는 글은 사라지지 않는다', async () => {
+    const log = await samePen(async (page) => {
+      await openWith(page, sheet(1));
+      await page.press('[data-pp-tool="erase"]');
+      page.ink().options.onLimit();
+      vi.advanceTimersByTime(5000);
+      note(page, toast(page));
+    });
+    expect(only(log, '본다')).toEqual(['기록이 너무 많아요. 조금 지우고 다시 저장해 주세요.']);
+  });
+
+  it('닫았다가 다시 열어도 글 칸을 떠날 때 한 번만 얹는다', async () => {
+    const log = await samePen(async (page) => {
+      await openWith(page, sheet(1));
+      await page.press(PEN('cancel'));
+      await page.open();
+      const count = only(page.log, '글을 얹는다').length;
+      page.el('[data-pp-ptext]').dispatchEvent(new Event('blur'));
+      note(page, only(page.log, '글을 얹는다').length - count);
+    });
+    expect(only(log, '본다')).toEqual([1]);
   });
 
   it('그림 위의 글 칸은 Enter 로 얹고 Esc 로 버리며, Esc 로 펜 화면이 닫히지 않는다', async () => {
@@ -311,6 +362,9 @@ describe('저장', () => {
       page.el(SHEET(1)).click();
       page.el('[data-pp-tool="text"]').click();
       page.el(PEN('cancel')).click();
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      page.el('[data-pp-width-range]').dispatchEvent(new Event('input', { bubbles: true }));
+      page.look('저장하는 동안 누른 것은 받지 않는다');
       await calm();
       page.look('다음 장');
       note(page, toast(page));

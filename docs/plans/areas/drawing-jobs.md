@@ -38,6 +38,7 @@
 - final-pen.test 통과, pen-zoom.test 씀. 다음 item-link.test
 - 107개 통과. 틀린 사본 도는 중 /tmp/r19-d2a-w.txt (목록 -wrong.json). 다음: moved_same by_hand, build, 놓친 자리 메우기
 - moved_same rc=0 (표·by_hand 다 씀). 시험 4개 더함(ok 안 봄·들고 있던 것 버림·닫은 뒤 온 답). 다음: 틀린 사본 끝까지 보고 놓친 것만 다시, tsc/vitest/clean_area, 보고.
+- 틀린 사본: 잡음 94 놓침 19. 놓친 것 시험으로 메우는 중(못 닿는 것: 저장 중 또 누름·PDF 저장·꺼진 단추·글 칸 Esc)
 
 ## 작업 d2a — 작업실 상세의 카드 스크립트 넷 옮기기(화면)
 사본: `git clone -q --shared -b clean/drawing /home/user/FOMS /tmp/r19-d2a`, `node_modules` 는 `/home/user/FOMS/node_modules` 를 링크로 건다.
@@ -52,24 +53,16 @@
 - 확인: `npx tsc --noEmit`, `npx vitest run tests/frontend/drawing_detail`, `npm run build`, `clean_area.py drawing_detail`, `moved_same.py drawing_detail --tables tools/qa/moves/drawing --kind ts`(까닭은 `R19-d2a.by_hand.json`), 틀린 사본. `dist` 로 만든 파일은 옮겨 담지 않는다.
 - 언제든 멈출 수 있다. 사본이 늘 돌아가는 상태가 되게 작게 고치고 `/tmp/r19-d2a-memo.md` 에 한 것과 남은 것을 그때그때 적는다. 초안 파일을 저장소 안에 두지 않는다.
 
-## 일꾼 메모 r3a
-
-# r3a 메모
-- 표를 R19-r3a.json 으로 떼고 도구로 옮김. 다음: 타입, entries.json(shared: drawing-workbench-board), 시험, by_hand.
-- 네 파일 + board-main.ts + entries.json(shared) 손으로 정리함. 다음: tsc, 시험, by_hand, clean_area, moved_same, build, 틀린 사본
-- 시험 세 개 씀(tests/frontend/drawing_workbench/board-*). 돌려 보며 고치는 중. 옛 결함: 다음 주 토일은 주말 칸과 '다음 주 뒤' 칸에 함께 셈
-- board-row.ts 로 나눔, 시험 115개 초록. 남음: by_hand 확인, clean_area, build, 틀린 사본(/tmp/r3a-wrong.json), 최종 재확인, 보고
-- 틀린 사본 돌리는 중: /tmp/r3a-wrong2.txt(뒤 68개), 앞 6개는 가벼워진 시험으로 다시 봐야 함. by_hand · clean · build 끝
-- 모두 끝남. 보고만 남음
-
-## 작업 r3a — 작업실 목록의 보드 스크립트 네 개 옮기기(화면)
-사본: `git clone -q --shared -b clean/drawing /home/user/FOMS /tmp/r19-r3a`, `node_modules` 는 `/home/user/FOMS/node_modules` 를 링크로 건다(옮길 때 빼니 커밋 대상이 아니다).
-대상(702줄): `static/js/drawing/workbench-board-{data,render,actions,as-search}.js` → `frontend/drawing_workbench/list/board-{data,render,actions,as-search}.ts`. 표는 `tools/qa/moves/drawing/R19-r3.json` 에서 이 네 파일 몫만 떼어 `R19-r3a.json` 으로 만들고, `R19-r3.json` 에는 나머지를 남긴다.
-- 도구로 옮긴 다음 타입을 달고, 전역 이름(`window.X`)은 import 나 `hub.offer`/`ask` 로 바꾼다. 아직 옛 스크립트가 부르는 이름은 `forOldScripts` 로 남긴다. 부르는 쪽을 먼저 `grep` 으로 모두 찾는다(내 할 일 화면과 태블릿 스크립트도).
-- `workbench-dashboard.js`, 태블릿 스크립트 둘, 템플릿, CSS 는 이 작업이 아니다. 템플릿은 고치지 않고, 화면을 켤 때 바꿀 줄(파일:줄)만 보고에 적는다.
-- 조각은 작업실 목록을 갈아 끼울 때마다 다시 돈다. 옛 스크립트가 문서에 한 번만 묶은 듣기, 저장 줄 세우기, 타이머, 받아 둔 값이 있으면 `vi.resetModules()` 뒤 시작 파일을 다시 불러 옛것과 견준다. body 에 붙는 창의 듣기는 창 자신에 묶는다.
+## 작업 r3b — 작업실 목록 스크립트(`workbench-dashboard.js`) 옮기기(화면)
+사본: `git clone -q --shared -b clean/drawing /home/user/FOMS /tmp/r19-r3b`, `node_modules` 는 `/home/user/FOMS/node_modules` 를 링크로 건다(옮길 때 뺀다).
+대상(490줄): `static/js/drawing/workbench-dashboard.js` 하나. 표는 `tools/qa/moves/drawing/R19-r3.json` 에서 이 파일 몫만 떼어 `R19-r3b.json` 으로 만들고, `R19-r3.json` 에는 태블릿 둘을 남긴다. 표 `about` 은 쉬운 한글로 적는다.
+- 파일 나누기 길잡이(300줄 이하, 함수 50줄 이하, `frontend/drawing_workbench/list/` 아래): 줄 고르기와 묶음 막대(`pick-rows.ts`), 담당 지정 창(`assign.ts`), 주소 만들기 · 단계 · 빠른 거르기 옮겨 가기(`go.ts`), 줄 눌러 들어가기(`row-open.ts`), 시작(`dashboard-main.ts`). 읽어 보고 더 맞는 자리가 있으면 바꾼다.
+- `frontend/drawing_workbench/entries.json` 은 이미 있다(`shared` 에 `drawing-workbench-board`). 덮지 말고 줄을 더한다. 이웃 본보기는 같은 폴더의 `board-*.ts` 와 `tests/frontend/drawing_workbench/board-screen.ts` 다.
+- 옛 스크립트는 문서에 한 번만 묶는 것(`__DW_WORKBENCH_PIPELINE_BOUND`, `__DW_WORKBENCH_ROW_NAV_BOUND`)과 화면이 바뀔 때마다 다시 묶는 것(`foms:erp-shell-fragment-swapped`)이 섞여 있다. 옛것이 실제로 몇 번 도는지(태그의 `defer`, 셸이 조각의 스크립트를 다시 돌리는지) 먼저 확인하고 `shared` 인지 `screens` 인지 정한다. 어느 쪽이든 단추를 한 번 눌렀을 때 요청이 옛것과 같은 수만큼 나가야 한다. 스위치를 바꾼 탭에 옛 스크립트와 새 스크립트가 함께 있어도 두 번 일하지 않게 한다.
+- 창 이름 `toggleSelectAll` · `updateBatchBar` · `clearAllSelections` · `openBatchAssignModal` · `openSingleAssignModal` · `build_sort_url` · `build_page_url` 은 템플릿 `onclick` 과 옛 태블릿 스크립트와 `board-actions.ts` 가 부른다. `hub.offer(…, { forOldScripts: true })` 로 내놓고, 부르는 쪽을 `grep` 으로 모두 찾아 보고한다. 이 이름은 도면 화면이 아닌 곳에서 덮어쓰지 않아야 한다(옛것은 `isDrawingWorkbenchDashboard` 를 본다).
+- 담당 지정 창이 열린 채로 화면을 갈아 끼울 때, 저장이 끝나기 전에 다른 화면으로 갈 때, 저장을 두 번 누를 때를 옛것과 견준다. 다시 도는 것은 `vi.resetModules()` 뒤 시작 파일을 다시 불러 본다.
+- `workbench-board-*.js`(끝남), 태블릿 스크립트 둘, 템플릿, CSS 는 이 작업이 아니다. 템플릿은 고치지 않고 화면을 켤 때 바꿀 줄(파일:줄)만 보고에 적는다.
 - 듣기를 뗄 때 `signal` 을 쓰지 않는다. 서버가 준 까닭은 `reasonText` 로 감싼다. 다른 파일이 부르는 이름에 밑줄을 붙이지 않는다.
-- 시험 `tests/frontend/drawing_workbench/board-*.test.ts`: 옛 스크립트와 새 스크립트를 같은 화면에서 눌러 남은 HTML · 보낸 요청 · 저장한 값(localStorage)을 견준다. 장면: 칸마다, 내 것만, 생산 칸, 쉬는 날, 담당 고르기, 찾기, AS 찾기의 성공 · 빈 답 · 실패, 깨진 `data-board-rows`, 연속 누름.
-- 확인: `npx tsc --noEmit`, `npx vitest run tests/frontend/drawing_workbench`, `npm run build`, `clean_area.py drawing_workbench`, `moved_same.py drawing_workbench --tables tools/qa/moves/drawing --kind ts`(까닭은 `R19-r3a.by_hand.json`), 틀린 사본.
-- `dist` 로 만든 파일은 옮겨 담지 않는다.
-- 언제든 멈출 수 있다. 사본이 늘 돌아가는 상태가 되게 작게 고치고 `/tmp/r19-r3a-memo.md` 에 한 것과 남은 것을 그때그때 적는다. 초안 파일을 저장소 안에 두지 않는다.
+- 시험 `tests/frontend/drawing_workbench/dashboard-*.test.ts`: 옛 스크립트와 새 스크립트를 같은 화면(옛 템플릿에서 뽑은 꼴)에서 눌러 남은 HTML · 보낸 요청 · 옮겨 간 주소 · 알림 글을 견준다. 장면: 모두 고르기 · 하나씩 · 비우기 · 묶음 막대 숫자, 담당 지정 창(한 주문 · 여러 주문)의 목록 성공 · 빈 답 · 실패 · 망 끊김, 저장 성공 · 거절 · 망 끊김, 아무도 안 고름, 차례 · 쪽 · 단계 · 빠른 거르기 주소(있던 값이 남는지까지), 줄 누르기(안의 단추를 눌렀을 때는 안 감, Ctrl · 가운데 단추, 엔터 · 빈칸 글쇠), 화면 갈아 끼우기.
+- 확인: `npx tsc --noEmit`, `npx vitest run tests/frontend/drawing_workbench`, `npm run build`, `clean_area.py drawing_workbench`, `moved_same.py drawing_workbench --tables tools/qa/moves/drawing --kind ts`(까닭은 `R19-r3b.by_hand.json`, indent 1), 틀린 사본(60~90곳, 시작 파일 하나에 시험 파일 하나씩만 돌려 가볍게).
+- `dist` 로 만든 파일은 옮겨 담지 않는다. 사본이 늘 돌아가는 상태가 되게 작게 고치고 `/tmp/r19-r3b-memo.md` 에 한 것과 남은 것을 그때그때 적는다(10분마다 총괄이 사본을 옮겨 올린다). 초안 파일을 저장소 안에 두지 않는다.

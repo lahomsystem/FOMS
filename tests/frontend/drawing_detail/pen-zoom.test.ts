@@ -227,6 +227,29 @@ describe('펜 화면의 그림 확대', () => {
     });
   });
 
+  it('1배와 거의 같게 줄이면 꼭 1배가 된다', async () => {
+    const log = await samePen(async (page) => {
+      const hands = await openZoom(page);
+      for (let turn = 0; turn < 19; turn += 1) hands.send('wheel', { deltaY: turn < 10 ? -1 : 1, ...at(700, 500) });
+      page.log.push(['칸', page.el('[data-pp-v-zoom]').className.includes('is-zoomed')]);
+    });
+    expect(only(log, '칸')).toEqual([false]);
+  });
+
+  it('1배일 때 칸이 바뀌었으면 다음에 키울 때 그림을 다시 잰다', async () => {
+    const log = await samePen(async (page) => {
+      const hands = await openZoom(page);
+      hands.send('wheel', { deltaY: -1, ...at(700, 500) });
+      hands.send('wheel', { deltaY: 1, ...at(700, 500) });
+      const measure = vi.spyOn(page.el('[data-pp-v-img]'), 'getBoundingClientRect').mockReturnValue(box(0, 0, 3000, 2000));
+      measure.mockClear();
+      hands.send('resize', {}, window);
+      hands.send('wheel', { deltaY: -1, ...at(1000, 700) });
+      page.log.push(['잰 횟수', measure.mock.calls.length]);
+    });
+    expect(only(log, '잰 횟수')).toEqual([1]);
+  });
+
   it.each([1, 2, 3, 4, 5, 6])('아무 손짓이나 이어도 옛것과 같은 자리에 있다: %i', async (seed) => {
     const log = await samePen(async (page) => {
       const hands = await openZoom(page, seed % 2 ? 1 : 1.2);

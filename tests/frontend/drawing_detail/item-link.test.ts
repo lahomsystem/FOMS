@@ -252,6 +252,43 @@ describe('어느 제품 도면인지 묻기', () => {
     expect(read).toEqual(asked);
   });
 
+  it('생산으로 넘어간 주문은 도면이 한 장뿐이어도 고른 도면만 바꾸는 것으로 본다', async () => {
+    const { read } = await sameDialog((dialog) => {
+      hung.FomsWorkbenchFix = { active: () => true, picked: () => ['NEW'] };
+      dialog.open();
+      dialog.mode('APPEND');
+      return names(CURRENT);
+    }, { ...CONFIG, drawing_status: 'RETURNED', drawing_files: DRAWINGS.slice(0, 1), item_link: { items: ITEMS, files: {} } });
+    expect(read).toEqual(['거실.png']);
+  });
+
+  it('창에서 고른 지금 도면은 그사이 제품이 정해져도 그대로 둔다', async () => {
+    const { read } = await sameDialog((dialog) => {
+      dialog.open();
+      dialog.mode('APPEND');
+      dialog.chip(CURRENT, 0, '신발장');
+      const files = { ...CONFIG.item_link.files, 'd/b.pdf': ['r1'], 'd/c.PNG': ['r1'] };
+      need(document, '#erp-drawing-workbench-config').textContent = JSON.stringify({ ...CONFIG, item_link: { items: ITEMS, files } });
+      return itemLink().links();
+    });
+    expect(read).toEqual({ 'd/b.pdf': ['r2'] });
+  });
+
+  it('창을 다시 열면 바꾸기를 누른 줄도 처음으로 돌아간다', async () => {
+    const { read } = await sameDialog((dialog) => {
+      dialog.open();
+      dialog.mode('REPLACE');
+      dialog.files(file('새.png'));
+      dialog.tick('d/a.png');
+      dialog.chip(UPLOADS, 0, '다른 제품이면 바꾸기');
+      const isAsked = (): boolean => document.querySelector(`${UPLOADS} .dip-ask`) !== null;
+      const pressed = isAsked();
+      dialog.open();
+      return [pressed, isAsked()];
+    });
+    expect(read).toEqual([true, false]);
+  });
+
   it('뺀 파일의 미리 보기를 놓아주고, 기존 유지로 바꿔도 파일 칸은 그대로 둔다', async () => {
     const { log } = await sameDialog((dialog) => {
       dialog.open();
@@ -309,6 +346,7 @@ describe('어느 제품 도면인지 묻기', () => {
       const other = need(document, '#other');
       other.dispatchEvent(new Event('show.bs.modal', { bubbles: true }));
       need(document, UPLOADS).innerHTML = '';
+      Object.defineProperty(need(document, '#dw-transfer-files'), 'files', { value: [file('하나.png'), file('둘.png')], configurable: true });
       other.click();
       vi.runAllTimers();
       return [need(document, UPLOADS).innerHTML, itemLink().links([{ key: '1' }], [file('하나.png')])];
