@@ -63,16 +63,23 @@ export function onUploadClick(): void {
   input.click();
 }
 
-/** 올리기 단추 옆에 지금 어떻게 되고 있는지 적는다. `hideAfter` 가 있으면 그만큼 뒤에 감춘다. */
-function showProgress(text: string, hideAfter?: number): void {
+type ShowProgress = (text: string, hideAfter?: number) => void;
+
+/**
+ * 올리기 단추 옆에 지금 어떻게 되고 있는지 적는 함수를 만든다. `hideAfter` 가 있으면 그만큼 뒤에 감춘다.
+ * 올리는 동안 화면을 옮겨도 새 화면에 적지 않도록, 올리기 시작한 화면의 자리를 붙들어 둔다.
+ */
+function progressWriter(): ShowProgress {
   const box = byId('as-modal-upload-status');
-  if (!box) return;
-  box.style.display = 'block';
-  box.textContent = text;
-  if (hideAfter) setTimeout(() => { box.style.display = 'none'; }, hideAfter);
+  return (text, hideAfter) => {
+    if (!box) return;
+    box.style.display = 'block';
+    box.textContent = text;
+    if (hideAfter) setTimeout(() => { box.style.display = 'none'; }, hideAfter);
+  };
 }
 
-async function upload(orderId: string, files: File[], anchor: { asLogId: string | number; nextSort: number }): Promise<UploadResult> {
+async function upload(orderId: string, files: File[], anchor: { asLogId: string | number; nextSort: number }, showProgress: ShowProgress): Promise<UploadResult> {
   const cards = addWaitingCards(galleryBox(), files);
   showProgress(`업로드 중... (0/${files.length})`);
   const uploadAll = uploader();
@@ -92,7 +99,7 @@ async function upload(orderId: string, files: File[], anchor: { asLogId: string 
   });
 }
 
-async function showUploaded(ok: number, total: number): Promise<void> {
+async function showUploaded(ok: number, total: number, showProgress: ShowProgress): Promise<void> {
   showProgress(ok === total ? '업로드 완료.' : `업로드 완료 (${ok}/${total}).`, 2000);
   if (ok <= 0) {
     showFeedback('AS 사진 업로드에 실패했습니다.', true);
@@ -109,6 +116,7 @@ export async function onUploadChange(e: Event): Promise<void> {
   input.value = '';
   if (!orderId || !files.length) return;
   const button = uploadButton();
+  const showProgress = progressWriter();
   setDisabled(button, true);
   try {
     const makeAnchor = anchorMaker();
@@ -116,8 +124,8 @@ export async function onUploadChange(e: Event): Promise<void> {
       showFeedback('AS 첨부 위치를 준비하지 못했습니다.', true);
       return;
     }
-    const { ok } = await upload(orderId, files, await makeAnchor(orderId));
-    await showUploaded(ok, files.length);
+    const { ok } = await upload(orderId, files, await makeAnchor(orderId), showProgress);
+    await showUploaded(ok, files.length, showProgress);
   } catch (error) {
     console.error(error);
     showProgress('업로드 중 오류가 발생했습니다.', 2500);

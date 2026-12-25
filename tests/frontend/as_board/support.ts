@@ -44,6 +44,8 @@ export interface Options {
   hidden?: boolean;
   /** 다른 스크립트가 내놓는 것. 적는 목록을 받아 만든다. */
   tools?: (note: (what: string, detail?: unknown) => void) => Record<string, unknown>;
+  /** 참이면 태그 옆의 빈칸은 견주지 않는다. 줄바꿈으로 낸 틈과 빈칸으로 낸 틈이 섞인 화면에 쓰고, 틈은 글로 따로 견준다. */
+  looseGaps?: boolean;
   /** 스크립트를 켜기 전에 할 일. */
   before?: () => void;
 }
@@ -287,7 +289,8 @@ export async function expectSame(options: Options, act: Act = () => undefined): 
   const old = await play(startOld, act, options);
   const fresh = await play(startNew, act, options);
   expect(fresh.log).toEqual(old.log);
-  expect(fresh.screens).toEqual(old.screens);
+  const shown = (screens: string[]): string[] => (options.looseGaps ? screens.map((one) => one.replace(/\s*(<[^>]*>)\s*/g, '$1\n')) : screens);
+  expect(shown(fresh.screens)).toEqual(shown(old.screens));
   expect(fresh.left, '화면을 떠난 뒤 남은 이벤트').toEqual([]);
   return { log: old.log, screens: old.screens };
 }
