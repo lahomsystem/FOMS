@@ -18,6 +18,7 @@
 - 틀린 사본은 bash /tmp/r19-d1-w.sh 로 다시 돌림(bp · bt · p1~p3)
 - moved_same 통과, by_hand 10줄. 남은 것: 틀린 사본 결과 보기, 두 갈래 고친 시험, 보고
 - 장면 둘 더함(번호가 글자 · 파일 없는 전달), 109 passed, postgres 두 갈래 6 passed. 남은 것: 틀린 사본 나머지 · 놓친 자리 다시 보기 · 보고
+- 틀린 사본 840곳 모두 돌림. 놓친 자리 메우는 중. 다시 돌리기: python /tmp/r19-d1-again.py <놓침 목록> '<시험>' <결과> 1/1
 
 ## 작업 d1 — 작업실 상세 화면 주소와 도면 한 장 주소 나누기(서버)
 사본: `git clone -q --shared -b clean/drawing /home/user/FOMS /tmp/r19-d1`. npm 은 필요 없다.
@@ -27,37 +28,26 @@
 - 견주는 시험 `tests/areas/drawing_detail/`: 템플릿에 넘긴 문맥 전체 · 답 · 저장한 것 · 기록 · SQL 수. 장면: 단계마다 · 사람마다 · `drawing_key · tab · event_id · target_no · fix` · 도면 없음 · 한 장 빠짐 · AS · 고치기 요청 · 공장 둘 · 고객 확인 · 확정 · 취소 제품 · 지운 주문 · 깨진 문서, 도면 한 장 주소 넷(올리기 · 완료 · 읽기 · 지우기)의 성공과 실패.
 - `wrong_copies.py` 로 놓친 자리를 메우고 `/tmp/r19-d1-by_hand.json` 을 쓴다. 표의 `from` 이 바뀌면 적는다.
 
-## 일꾼 메모 d2a
-
-# d2a 메모
-- 사본 /tmp/r19-d2a, 표를 R19-d2a.json 으로 떼었다
-- 네 옛 파일은 모두 문서에 한 번만 도는 것이라 entries.json 의 shared 로 만든다
-- item-link(-rows,-main).ts 씀. 다음: final-pen 넷
-- final-pen 7개 파일 씀. 다음: tsc, 시험
-- 시험 tests/frontend/drawing_detail/{document,pen-screen}.ts 씀. 다음: final-pen.test · pen-zoom.test · item-link.test
-- final-pen.test 통과, pen-zoom.test 씀. 다음 item-link.test
-- 107개 통과. 틀린 사본 도는 중 /tmp/r19-d2a-w.txt (목록 -wrong.json). 다음: moved_same by_hand, build, 놓친 자리 메우기
-- moved_same rc=0 (표·by_hand 다 씀). 시험 4개 더함(ok 안 봄·들고 있던 것 버림·닫은 뒤 온 답). 다음: 틀린 사본 끝까지 보고 놓친 것만 다시, tsc/vitest/clean_area, 보고.
-- 틀린 사본: 잡음 94 놓침 19. 놓친 것 시험으로 메우는 중(못 닿는 것: 저장 중 또 누름·PDF 저장·꺼진 단추·글 칸 Esc)
-- 다 끝남. 시험 120개, 보고만 남음
-
-## 작업 d2a — 작업실 상세의 카드 스크립트 넷 옮기기(화면)
-사본: `git clone -q --shared -b clean/drawing /home/user/FOMS /tmp/r19-d2a`, `node_modules` 는 `/home/user/FOMS/node_modules` 를 링크로 건다.
-대상(786줄): `static/js/drawing/{drawing-item-link,foms-drawing-final-pen-note,foms-drawing-final-pen-zoom,foms-drawing-final-pen}.js` → `frontend/drawing_detail/cards/{item-link,final-pen-note,final-pen-zoom,final-pen}.ts`. 표는 `tools/qa/moves/drawing/R19-d2.json` 에서 이 네 파일 몫만 떼어 `R19-d2a.json` 으로 만들고, `R19-d2.json` 에는 나머지를 남긴다.
-- 펜은 생산이 주인이다. `static/js/production/foms-production-pen-*.js` 는 옛 자리에서 옛 이름으로 부르고 옮기지 않는다. 확정 도면 펜이 켜졌는지는 템플릿이 넘기는 값으로만 안다.
-- `drawing-item-link` 의 `drawRow` 안 변수 `del` 은 도구가 알려 준 대로 다룬다.
-- 도구로 옮긴 다음 타입을 달고, 전역 이름(`window.X`)은 import 나 `hub.offer`/`ask` 로 바꾼다. 아직 옛 스크립트가 부르는 이름은 `forOldScripts` 로 남긴다. 부르는 쪽을 먼저 `grep` 으로 모두 찾는다.
+## 작업 d2b — 작업실 상세의 AS 카드 · 주문 변경 띠 · 미전달 파일 스크립트 옮기기(화면)
+사본: `git clone -q --shared -b clean/drawing /home/user/FOMS /tmp/r19-d2b`, `node_modules` 는 `/home/user/FOMS/node_modules` 를 링크로 건다(옮길 때 뺀다).
+대상(641줄): `static/js/drawing/{order-change-banner,workbench-as,workbench-as-files}.js`, `static/js/foms/drawing-stray-files.js` → `frontend/drawing_detail/cards/{order-change-banner,as,as-files,stray-files}.ts`(300줄을 넘거나 덩어리가 크면 더 나눈다. 시작 파일은 `…-main.ts`). 표는 `tools/qa/moves/drawing/R19-d2.json` 에서 이 네 파일 몫만 떼어 `R19-d2b.json` 으로 만들고, `R19-d2.json` 에는 나머지를 남긴다. `about` 은 쉬운 한글로 적는다.
+- 본보기는 바로 옆 `frontend/drawing_detail/cards/item-link*.ts` 와 `tests/frontend/drawing_detail/document.ts`(시험 도우미)다. `frontend/drawing_detail/entries.json` 은 이미 있으니 덮지 말고 줄을 더한다. 함께 쓸 것(방 바뀜 신호 `as-room-push`, 큰 그림 등)이 `frontend/drawing_base/` 와 `frontend/shell/` 에 이미 있으면 그것을 쓴다.
+- 네 스크립트는 모두 문서에 한 번만 묶는다(`__FOMS_DW_ORDER_CHANGE_BOUND`, `__FOMS_DRAWING_AS_BOUND`, `__FOMS_DRAWING_AS_FILES_BOUND`, `__FOMS_DRAWING_STRAY_FILES_BOUND`). 그래서 `shared` 묶음이 맞다. 스위치를 바꾼 탭에 옛 스크립트와 새 스크립트가 함께 있어도 한 번 누르면 요청은 한 번만 나가야 하니 그 표시를 그대로 지킨다.
+- `window.FomsDrawingAsCard`(`card · base · lock · setStatus · reloadSoon`)는 `workbench-as-files.js` 가 부른다. 새 파일끼리는 import 로 잇고, 네 파일 밖에서 부르는 곳이 있는지 `grep` 으로 모두 찾아(템플릿 인라인 · 마법사의 `wizard-as.js` · 주문 화면까지) 있으면 `hub.offer(…, { forOldScripts: true })` 로 남긴다. `compressImageFile` · `openDrawingGatewayImageViewer` · `showToast` · `fomsShowToast` 는 옛것이 없을 때의 갈래까지 같게 한다.
+- 올리는 중 · 저장 중에 다른 화면으로 갔다가 돌아왔을 때 잠금과 글이 옛것과 같은지, `reloadSoon` 이 화면을 옮긴 뒤에도 새로 읽는지 견준다. 다시 도는 것은 `vi.resetModules()` 뒤 시작 파일을 다시 불러 본다. 문서 `body` 에 붙는 창의 듣기는 창 자신에 묶는다.
+- 듣기를 뗄 때 `signal` 을 쓰지 않는다. 서버가 준 까닭은 `reasonText` 로 감싼다. 다른 파일이 부르는 이름에 밑줄을 붙이지 않는다. 주소 · 보내는 값 · 화면 글 · 확인 창 글은 글자까지 같게 둔다.
 - 템플릿과 CSS 는 고치지 않는다. 화면을 켤 때 바꿀 줄(파일:줄)만 보고에 적는다.
-- 조각은 화면을 갈아 끼울 때마다 다시 돈다. 옛 스크립트가 문서에 한 번만 묶은 듣기 · 저장 줄 세우기 · 타이머 · 받아 둔 값이 있으면 `vi.resetModules()` 뒤 시작 파일을 다시 불러 옛것과 견준다. body 에 붙는 창의 듣기는 창 자신에 묶는다. 그리던 것이 있을 때 화면을 떠나는 장면도 본다.
-- 듣기를 뗄 때 `signal` 을 쓰지 않는다. 서버가 준 까닭은 `reasonText` 로 감싼다. 다른 파일이 부르는 이름에 밑줄을 붙이지 않는다.
-- 시험 `tests/frontend/drawing_detail/*.test.ts`: 옛 스크립트와 새 스크립트를 같은 화면에서 눌러 남은 HTML · 보낸 요청 · 안내 글을 견준다. 성공 · 거절 · 인터넷 끊김 · 연속 누름 · 빈 값.
-- 확인: `npx tsc --noEmit`, `npx vitest run tests/frontend/drawing_detail`, `npm run build`, `clean_area.py drawing_detail`, `moved_same.py drawing_detail --tables tools/qa/moves/drawing --kind ts`(까닭은 `R19-d2a.by_hand.json`), 틀린 사본. `dist` 로 만든 파일은 옮겨 담지 않는다.
-- 언제든 멈출 수 있다. 사본이 늘 돌아가는 상태가 되게 작게 고치고 `/tmp/r19-d2a-memo.md` 에 한 것과 남은 것을 그때그때 적는다. 초안 파일을 저장소 안에 두지 않는다.
+- 시험 `tests/frontend/drawing_detail/{as-card,as-files,order-change,stray-files}.test.ts`: 옛 스크립트와 새 스크립트를 같은 화면에서 눌러 남은 HTML · 보낸 요청 · 안내 글을 견준다. 성공 · 거절(까닭이 글자일 때와 묶음일 때) · 인터넷 끊김 · 두 번 누름 · 빈 값 · 파일 수와 크기 한도 · 사진 줄이기 실패 · 확인 창에서 그만두기.
+- 확인: `npx tsc --noEmit`, `npx vitest run tests/frontend/drawing_detail`, `npm run build`, `clean_area.py drawing_detail`, `moved_same.py drawing_detail --tables tools/qa/moves/drawing --kind ts`(까닭은 `R19-d2b.by_hand.json`, indent 1), 틀린 사본(60~100곳, 고친 파일에 맞는 시험 파일만 돌려 가볍게. 시험이나 코드를 고쳤으면 그 파일 몫은 다시 돌린다).
+- `dist` 로 만든 파일은 옮겨 담지 않는다. 사본이 늘 돌아가는 상태가 되게 작게 고치고 `/tmp/r19-d2b-memo.md` 에 한 것과 남은 것을 그때그때 적는다(10분마다 총괄이 사본을 옮겨 올린다). 초안 파일을 저장소 안에 두지 않는다.
 
 ## 일꾼 메모 r3b
 
 # r3b 메모
 - [시작] 사본 만들고 옛 스크립트를 읽었다.
+- 정한 것: 옛 태그는 run-once 표시가 없어 셸이 목록을 열 때마다 새로 돈다(그때마다 담당 저장 단추에 듣기가 하나씩 더 붙는다. 옛 결함, 그대로 둔다). 그래서 새것은 screens 묶음.
+- 옛 스크립트가 남은 탭: 새 스크립트가 시작할 때 oldScriptRan 이면 새로 고침. 반대로 새 스크립트가 남은 탭에 옛 화면이 오면 새것은 쉰다.
+- 파일: list/{pick-rows,assign,go,row-open,dashboard-main}.ts
 
 ## 작업 r3b — 작업실 목록 스크립트(`workbench-dashboard.js`) 옮기기(화면)
 사본: `git clone -q --shared -b clean/drawing /home/user/FOMS /tmp/r19-r3b`, `node_modules` 는 `/home/user/FOMS/node_modules` 를 링크로 건다(옮길 때 뺀다).
