@@ -10,8 +10,8 @@ import pytest
 from werkzeug.security import generate_password_hash
 
 from db import db_session
-from foms.web.auth.routes import _AUDITED_USER_FIELDS, _user_audit_snapshot
 from models import SecurityLog, User
+from tests.support.company_admin_paths import _AUDITED_USER_FIELDS, _user_audit_snapshot
 from tests.support.session_pin_login import login_pinned
 
 _STRONG_PW = "Abcdef12"

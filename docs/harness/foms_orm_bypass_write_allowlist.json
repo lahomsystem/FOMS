@@ -97,6 +97,12 @@
       "reason": "notification_events + notification_user_states only."
     },
     {
+      "path": "foms/areas/company_admin/service/user_removal.py",
+      "func": "_detach_notification_user_states",
+      "signal": "UNTRACKED_TABLE",
+      "reason": "notification_events + notification_user_states only."
+    },
+    {
       "path": "scripts/maintenance/naver_claim_drill.py",
       "func": "_delete_notifications",
       "signal": "UNTRACKED_TABLE",

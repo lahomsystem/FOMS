@@ -22,7 +22,6 @@ from typing import Any
 from werkzeug.security import generate_password_hash
 
 from db import db_session
-from foms.api.ops_worker_heartbeat import summarize_heartbeats
 from foms.services import sidefx_worker
 from foms.services.sidefx_worker import (
     WORKER_KIND_DELIVERY,
@@ -34,6 +33,7 @@ from foms.services.sidefx_worker import (
     WORKER_KINDS,
 )
 from models import User
+from tests.support.operations_paths import summarize_heartbeats
 
 HEARTBEAT_URL = "/api/foms/ops/worker-heartbeats"
 
