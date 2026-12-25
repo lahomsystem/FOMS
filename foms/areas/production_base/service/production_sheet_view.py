@@ -1,4 +1,4 @@
-"""production_sheet_view.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""주문 한 건의 작업 시트에 그릴 값을 만든다. 도면 · 규격 · 공정 · 불량 · AS · 공장과 날짜 단추를 한 사전에 모은다."""
 
 from __future__ import annotations
 
@@ -105,9 +105,9 @@ _WEEKDAY_KO = '월화수목금토일'
 
 
 def _prod_item_total_w_mm(item: dict[str, Any]) -> float:
-    """항목의 총 가로 폭(mm). spec_rows 있으면 각 행 W 합, 없으면 spec_width/spec 평가.
+    """품목의 가로 폭 합(mm). ``spec_rows`` 가 있으면 줄마다 더하고, 없으면 품목의 규격 글로 셈한다.
 
-    ``item_spec_w300_value``와 동일 규칙(÷300 이전의 원 폭값).
+    ``item_spec_w300_value`` 와 같은 규칙이고, 300 으로 나누기 전 값이다.
     """
     if not isinstance(item, dict):
         return 0.0
@@ -122,9 +122,9 @@ def _prod_item_total_w_mm(item: dict[str, Any]) -> float:
 
 
 def _prod_item_whd(item: dict[str, Any]) -> str:
-    """'W3100 × D500 × H2300'(전체 화면 시트 '만들 것', 시안 안 2). 칸이 여럿이면 ' / ' 로 잇는다. 값 없는 축은 뺀다.
+    """'만들 것'에 적는 치수 글('W3100 × D500 × H2300'). 칸이 여럿이면 ' / ' 로 잇고, 값이 없는 치수는 뺀다.
 
-    ``spec_rows`` 가 있으면 그것만 읽는다(규칙 정본 = production_dashboard_display ``_whd_text``).
+    ``spec_rows`` 가 있으면 그것만 읽는다. 글을 만드는 규칙은 ``production_dashboard_display._whd_text`` 에 있다.
     """
     if isinstance(item.get('spec_rows'), list) and item.get('spec_rows'):
         return _spec_rows_whd(item)
@@ -132,7 +132,7 @@ def _prod_item_whd(item: dict[str, Any]) -> str:
 
 
 def _prod_sheet_spec_rows_view(items: list[Any]) -> list[dict[str, Any]]:
-    """규격 미니테이블 행: {label(품목), w(가로 mm 표시), whd(W×D×H 글), qty(수량)}."""
+    """'만들 것' 표의 줄. ``{label: 품목, w: 가로 mm, whd: 치수 글, qty: 수량}``."""
     view: list[dict[str, Any]] = []
     for item in items:
         if not isinstance(item, dict):
@@ -148,7 +148,7 @@ def _prod_sheet_spec_rows_view(items: list[Any]) -> list[dict[str, Any]]:
 
 
 def _prod_sheet_total_units(items: list[Any]) -> str:
-    """총 자수(모든 항목 W/300 합)을 소수 1자리 문자열로."""
+    """총 자수. 모든 품목의 가로 폭을 300 으로 나눠 더하고 소수 한 자리로 적는다."""
     total = 0.0
     for item in items:
         total += item_spec_w300_value(item)
@@ -156,7 +156,7 @@ def _prod_sheet_total_units(items: list[Any]) -> str:
 
 
 def _prod_sheet_load_md(value: Any) -> str:
-    """시공(상차) 예정일 → 'M/D'. 미정/파싱 실패 시 '-'."""
+    """날짜를 'M/D' 로 적는다. 비었거나 못 읽으면 '-'."""
     norm = _normalize_date_to_yyyymmdd(value)
     if not norm:
         return '-'
@@ -168,16 +168,14 @@ def _prod_sheet_load_md(value: Any) -> str:
 
 
 def _small_drawing_url(entry: dict[str, Any], view: str) -> str:
-    """작은 줄(112x76 · 112x80) 그림 = 320px 작은 그림 길(key 에서 계산). 만들 수 없는 key 면 원본."""
+    """작은 줄에 쓰는 320px 그림 주소. 저장소 key 로 만들 수 없으면 원본 주소다."""
     return list_thumb_url(str(entry.get('key') or '')) or view
 
 
 def _prod_sheet_drawing_thumb(sd: dict[str, Any]) -> dict[str, str] | None:
-    """도면 전달본 썸네일: resolve_final_drawing_files(고객컨펌 완료와 같은 함수)의 첫 이미지.
+    """대표로 보일 도면 한 장. 그림 파일을 먼저 고르고, 볼 수 있는 도면이 없으면 None.
 
-    전달 API 가 계산해 둔 현재 도면 목록(``drawing_current_files``, view_url/download_url
-    same-origin)을 쓴다 — 고객컨펌 완료본과 같은 답이다. 이미지 파일을 우선 정렬해 <img> 렌더가
-    가능한 항목을 앞세운다.
+    고객 컨펌 완료와 같은 함수(``resolve_final_drawing_files``)로 확정 도면을 읽어 두 곳이 늘 같은 도면을 보인다.
     """
     files = resolve_final_drawing_files(sd)
     ordered = sorted(
@@ -203,17 +201,17 @@ def _item_refs(sd: dict[str, Any]) -> dict[str, Any]:
 
 
 def _drawing_title(sd: dict[str, Any], refs: dict[str, Any], f: dict[str, Any]) -> str:
-    """도면 한 장의 품목 이름("거실장, 신발장") — 못 이으면 ''."""
+    """도면 한 장에 이어진 품목 이름("거실장, 신발장"). 이어진 품목이 없으면 빈 글."""
     return ', '.join(n for n in (str(refs[u].get('product_name') or refs[u].get('name') or '').strip()
                                  for u in file_item_uids(sd, f) if u in refs) if n)
 
 
 def _rework_pick(sd: dict[str, Any], user: Any) -> dict[str, Any]:
-    """[수정 제작] 고르기 창 재료(설계서 2026-11-28 흐름 셋 §2-2 · 쿼리 0 — 이미 읽은 주문 JSON · 사용자 행).
+    """[수정 제작]을 눌렀을 때 뜨는 고르기 창의 재료. 이미 읽은 주문만 보고 쿼리하지 않는다.
 
-    도면이 있는 주문 = 지금 도면 줄(``key`` · 번호 · 품목 · 작은 그림(그림 파일만 — 그 밖은 파일 이름) · 섞인 주문이면 공장 칩 ·
-    ``locked`` = 반장이 못 고르는 남의 공장 도면의 글 "2공장에서 작업하는 도면이에요."), 도면이 없는 주문 = 공정 넷. 서버 문
-    (``rework_sheets.read_pick``)과 같은 판정이다(지금 확정 도면 · ``can_write_sheet``).
+    확정 도면이 있으면 도면 줄, 없으면 공정(재단 · 조립 · 검수) 줄이다. 그림이 아닌 도면은 ``thumb`` 이 비고, ``fac`` 은 두 공장이 섞인
+    주문에만 있다. ``locked`` 는 남의 공장 도면이라 못 고르는 까닭 글이다. 서버 검사(``rework_sheets.read_pick``)와 같은 판정을 써야
+    화면에서 고른 것이 거절되지 않는다.
     """
     files = resolve_final_drawing_files(sd)
     if not files:
@@ -235,11 +233,10 @@ def _rework_pick(sd: dict[str, Any], user: Any) -> dict[str, Any]:
 
 
 def _prod_sheet_drawing_files(sd: dict[str, Any], user: Any = None) -> list[dict[str, Any]]:
-    """도면 전달본 **전체**(저장 순서 = 도면 번호). 이미지는 kind 'image', 그 밖(PDF 등)은 'file'.
+    """확정 도면 전부. 그림이면 ``kind`` 가 'image', PDF 같은 그 밖의 파일이면 'file' 이다.
 
-    한 공장 계정(``user``)이 섞인 주문을 보면 그 공장 장이 앞 — 순서만 바뀌고 ``no``(도면 번호)는 원래 그대로다.
-
-    섞인 주문(2공장 장이 있는 주문, 설계서 2026-11-23 §8-3)은 2공장 장에 ``fac`` = "2공장"(목록 칩) — 1공장 장 · 한 공장 주문은 칸 없음.
+    두 공장이 섞인 주문은 보는 사람 공장의 도면을 앞에 놓고, 2공장 도면에만 ``fac``("2공장")을 단다. 차례가 바뀌어도 도면
+    번호(``no``)는 그대로다.
     """
     out: list[dict[str, Any]] = []
     mixed = has_second_factory(sd)
@@ -251,14 +248,14 @@ def _prod_sheet_drawing_files(sd: dict[str, Any], user: Any = None) -> list[dict
             continue
         name = f.get('filename') or '도면'
         item = {
-            'no': f['_no'],  # 원래 도면 번호(화면 순서가 바뀌어도 이 번호를 그린다)
-            'key': f['key'],  # 펜 기록을 장에 잇는 열쇠(2026-11-28 — 템플릿은 안 그린다)
+            'no': f['_no'],  # 차례가 바뀌어도 원래 도면 번호
+            'key': f['key'],  # 펜 기록을 도면에 잇는 열쇠
             'kind': 'image' if name.lower().endswith(_PROD_SHEET_IMG_EXT) else 'file',
-            'view': view,  # 큰 그림 · 눌러 크게 보기 = 원본
-            'thumb': _small_drawing_url(f, view),  # 작은 줄만
+            'view': view,  # 큰 그림과 크게 보기에 쓰는 원본
+            'thumb': _small_drawing_url(f, view),  # 작은 줄에 쓰는 그림
             'download': (f.get('download_url') or view).strip(),
             'label': name,
-            # 그림 위 제목 = 품목 이름(도면 칸 "도면 1 · 거실장"과 같은 이음 — 사장님 2026-11-26, 파일 이름 · 확장자 대신). 못 이으면 ''.
+            # 그림 위 제목은 파일 이름이 아니라 품목 이름이다. 이어진 품목이 없으면 빈 글
             'title': _drawing_title(sd, refs, f),
         }
         if mixed and sheet_factory(sd, f) == FACTORY_2:
@@ -267,7 +264,7 @@ def _prod_sheet_drawing_files(sd: dict[str, Any], user: Any = None) -> list[dict
     return out
 
 
-#: 공정 체크 · 불량 기록 시각 → 'M/D HH:MM'(KST). 첫 화면 공정 칸과 같은 함수(production_home_read_model 로 옮김, 옛 이름 유지).
+#: 공정 체크와 불량 기록 시각을 한국 시각 'M/D HH:MM' 으로. 첫 화면의 공정 칸과 같은 함수다.
 _format_at_kst = format_step_at_kst
 
 
@@ -326,16 +323,15 @@ def _full_sheet_extras(sd: dict[str, Any], items: list[Any], construction_date: 
         'drawing_files': _prod_sheet_drawing_files(sd, user),
         'steps': steps,
         'steps_done': sum(1 for s in steps if s['done']),
-        # [제작 완료] 를 누를 수 있는지(검수까지 끝남) — 제작 완료 API 와 같은 한 함수(서버 · 화면 같은 규칙, 11-21).
-        # 카드를 쓴 주문은 표시 줄로 판정한다(2026-11-23 §4-3) — 공정 칸 옆 "카드 3/5" · 손 체크 확인 창 장 수도 같은 값.
+        # [제작 완료]를 누를 수 있는지. 제작 완료 API 와 같은 함수이고, 카드를 쓴 주문은 카드 표시로 판정한다
         'complete_ready': complete_ready(sd, marks),
         'final_sheet_count': len(resolve_final_drawing_files(sd)),
         'part_progress': parts_progress(sd, marks),
-        # 도면이 있는 주문 = 공정 칸 켜기 거절 글(공정 API 와 같은 값 — 낡은 화면 · 옆 시트가 요청 없이 보인다, 사장님 2026-11-27)
+        # 도면이 있는 주문에서 공정 칸을 못 켜는 까닭. 공정 API 의 거절 글과 같아 화면이 요청하지 않고도 보인다
         'per_sheet_note': step_api_extras(sd, marks).get('per_sheet'),
-        # 도면이 있는 주문의 공정 칸 = 보기 줄 넷(사장님 2026-11-27 "도면이 주, 작업 시트는 보기" — 도면 0장 주문은 None, 체크 칸 그대로)
+        # 도면이 있는 주문은 공정 칸 자리에 보기만 하는 줄을 둔다. 도면이 없으면 None 이고 체크 칸을 그대로 쓴다
         'step_lines': sheet_step_lines(sd, marks, today),
-        # 공정 칸 옆 "카드 3/5 · 2장 미완료" · [제작 완료] 까닭 · 바뀐 기록 번호(카드를 쓴 주문만 — 그 밖은 지금 글 그대로)
+        # 공정 칸 옆 진행 글, [제작 완료]가 막힌 까닭, 바뀐 기록에 쓰는 도면 key
         **sheet_part_extras(sd, marks),
         'latest_defect': {
             'reason': str(latest.get('reason') or ''),
@@ -345,33 +341,32 @@ def _full_sheet_extras(sd: dict[str, Any], items: list[Any], construction_date: 
 
 
 def _drawing_wait(db: Any, order: Order, sd: dict[str, Any], today: datetime.date | None, lang: str = KO) -> dict[str, Any] | None:
-    """안 내려온 주문(첫 화면 '도면·컨펌 기다림' 과 같은 판정)의 도면 칸 글 — 내려온 주문 · 첫 화면에 없는 단계는 None.
+    """확정 도면이 아직 안 내려온 주문의 도면 칸 글(까닭 · 담당 · 마감). 첫 화면의 '도면·컨펌 기다림'에 들지 않는 주문은 None.
 
-    설계서 2026-11-22-production-drawing-arrival-upgrade §5-7: 까닭 · 도면 담당 · 영업 담당 · 마감(기준 날 = 첫 화면과 같은 출고일).
-    '알림 보냄 …' 줄(§9-6)은 도면 마감 알림 스위치가 켜졌을 때만 기록 줄 하나를 읽는다(안 내려온 주문만 +1, 꺼지면 쿼리 0).
+    알림을 보냈다는 줄은 도면 마감 알림 스위치가 켜졌을 때만 기록을 한 번 읽어 채운다.
     """
     raw_stage = _erp_get_stage(order, sd)
     if raw_stage not in PRODUCTION_HOME_STAGE_CODES or production_home_stage(raw_stage, False, [], False)[2] != 'wait':
         return None
     manager = manager_label_from_parties(sd.get('parties')) or '-'
     day = today or get_today_kst()
-    # 마감 기준 = 첫 화면 띠 · 장과 같은 기준 출고일(사장님 2026-11-25 "출고 일정 = 제작 일정") — 이미 읽은 주문 칸, 쿼리 0
+    # 마감은 첫 화면과 같은 기준 출고일로 센다
     view = sheet_wait_view(sd, due_day((d for d, _k in order_ship_dates(order)), day), manager, day, lang)
     view['alert_line'] = sheet_alert_line(db, order.id)
     return view
 
 
 def _attach_as(db: Any, order: Order, sd: dict[str, Any], sheet: dict[str, Any], today: datetime.date, *, notes: bool) -> None:
-    """AS 주문의 칸(내용 · AS 도면 · AS 줄이 서는 날)을 시트에 싣는다. AS 가 아니면 빈 값만."""
-    # 사무실이 올린 AS 도면 — AS 주문만 쿼리 +1
+    """AS 주문이면 AS 내용 · AS 도면 · AS 날을 시트에 싣는다. AS 가 아니면 빈 값만 싣는다."""
+    # 사무실이 올린 AS 도면은 AS 주문일 때만 읽는다(쿼리 1)
     office_atts = office_as_drawings(db, [order.id]).get(order.id) if is_as_status(order) else None
     sheet.update(as_sheet_fields(order, sd, office_atts))
-    as_day = as_sheet_day(order, today)  # AS 줄이 서는 날(첫 화면과 같은 날) — 없으면 시공일 글 그대로
+    as_day = as_sheet_day(order, today)  # 첫 화면의 AS 줄과 같은 날. 없으면 시공일 글을 그대로 둔다
     sheet['as_day_fields'] = as_day_fields(as_day)
     if as_day:
         sheet['construction_label'] = _construction_label(as_day.isoformat())
     if sheet['is_as']:
-        # AS 도면은 맨 앞 · 보기만(펜 기록 없음). 장 수 · 공정 · 수정 제작은 처음 도면 기준 그대로(위에서 이미 계산)
+        # AS 도면은 맨 앞에 두고 보기만 한다. 도면 수 · 공정 · 수정 제작은 처음 도면으로 이미 셌다
         as_items = as_sheet_items(sd, office_atts)
         for item in as_items if notes else ():
             item['note'] = None
@@ -379,7 +374,7 @@ def _attach_as(db: Any, order: Order, sd: dict[str, Any], sheet: dict[str, Any],
 
 
 def _day_items_view(sd: dict[str, Any], items: list[Any], groups: list[Any], picked: Any) -> dict[str, Any]:
-    """한 시공일만 볼 때의 품목 칸(머리 제품 이름 · 만들 것 · 총 자수 · 색상) — 그 날 품목으로만 다시 센다."""
+    """시공일 하나만 볼 때 그날 품목으로 다시 셈한 값(제품 이름 · 만들 것 · 총 자수 · 색상)."""
     mine = items_on_day(sd, items, groups, picked)
     return {
         'total_units_display': _prod_sheet_total_units(mine),
@@ -393,20 +388,20 @@ def _day_items_view(sd: dict[str, Any], items: list[Any], groups: list[Any], pic
 def build_production_sheet_view(db: Any, order: Order, user: Any, *, full: bool = False,
                                 today: datetime.date | None = None, notes: bool = False, lang: str = KO,
                                 day: Any = None) -> dict[str, Any]:
-    """작업 시트 뷰 모델. 쿼리: current run 1 + 도면 게이트 + 변경 알림(OrderEvent IN) — 옆 시트와 같다.
-    ``full`` 이면 그 주문 표시 줄 +1(카드를 쓴 주문의 완료 판정 · 파트 진행, 설계서 2026-11-23 §4-3).
+    """작업 시트에 그릴 값을 만든다. 기본 쿼리는 지금 제작 기록 · 도면 확인 · 변경 알림이고, ``full`` 이면 카드 표시도 읽는다.
 
     Args:
-        db: 세션. order: 이미 읽은 ``Order``. user: 보는 사람(변경 알림 ack 판정).
-        full: 전체 화면 시트 키(전화·주소·도면 전체·공정·최근 불량 · 안 내려온 주문의 도면 칸 글 ``dw_wait``)를 덧붙인다.
-        today: KST 오늘(시험 주입용, 없으면 ``get_today_kst()``) — 도면 마감 상태에만 쓴다.
-        notes: ``full`` 일 때 도면 장마다 펜 기록 ``note``(작업 시트 화면만, 설계서 2026-11-28 §2-2 · 약속 3).
-            스위치가 켜졌을 때만 기록 머리 읽기 +1 이고, '생산 기록 먼저 보기'를 켠 사람은 큰 그림 주소가 합친 그림이다.
-        lang: 영어(``'en'`` — 태블릿 작업 시트, 설계서 2026-12-03)면 화면 글을 영어로(``lang_sheet.localize_sheet``, 쿼리 0). PC 는 한글.
-        day: ``full`` 일 때 볼 시공일(주소 ``?day=``) — 날짜 나눔 주문이면 그 날 도면만(:mod:`~foms.services.production.sheet_day`).
+        db: 세션.
+        order: 이미 읽은 주문.
+        user: 보는 사람. 변경 알림을 확인했는지와 단추 권한을 가른다.
+        full: 전체 화면 시트에만 쓰는 값(전화 · 주소 · 도면 전부 · 공정 · 불량 · 단추)을 더한다.
+        today: 한국 오늘 날짜. 시험에서 넣고, 없으면 ``get_today_kst()`` 다.
+        notes: ``full`` 일 때 도면마다 펜 기록을 단다. 기록을 먼저 보기로 한 사람은 큰 그림도 기록이 합쳐진 것으로 바뀐다.
+        lang: ``'en'`` 이면 화면 글을 영어로 바꾼다.
+        day: ``full`` 일 때 볼 시공일(주소 ``?day=``). 날짜를 나눈 주문이면 그날 도면만 남긴다.
     """
     sd = _ensure_dict(order.structured_data)
-    items = drop_no_drawing(active_items(sd))  # 취소 품목 · "도면 없음" 품목은 생산 시트에서 뺀다(DRAWING-PARTIAL-CONFIRM · 설계서 2026-12-16 (B))
+    items = drop_no_drawing(active_items(sd))  # 취소한 품목과 "도면 없음" 품목은 만들지 않으니 뺀다
     construction_date = (((sd.get('schedule') or {}).get('construction') or {}).get('date'))
     notes_raw = sd.get('notes')
     _prod = sd.get('production') if isinstance(sd.get('production'), dict) else {}
@@ -433,13 +428,13 @@ def build_production_sheet_view(db: Any, order: Order, user: Any, *, full: bool 
         'rework_active': bool(_rework.get('active')),
         'rework_reason': (_rework.get('reason') or '').strip() if isinstance(_rework.get('reason'), str) else '',
         'rework_count': int(_rework.get('count') or 0),
-        # 품목 하나만 취소된 주문(사장님 2026-12-02 답 204) — 머리 빨간 표 '화장대 취소' · '만들 것'에 치수 그대로 줄 그은 줄(총 자수는 뺀 값 그대로)
+        # 확정 뒤 취소한 품목. 머리에 '화장대 취소' 표를 달고 '만들 것'에는 줄을 그어 남긴다. 총 자수에는 넣지 않는다
         'item_cancel_tag': cancel_tag(cancel_names(sd)),
         'cancelled_rows_view': _prod_sheet_spec_rows_view(cancelled_after_confirm(sd)),
         'hold_history': _prod.get('hold_history') if isinstance(_prod.get('hold_history'), list) else [],
         'stage': stage_label,
         'is_sales_approved': bool(is_sales_approved),
-        # [제작 완료] 확인 창의 한 줄 — 서로 다른 시공일이 둘 이상일 때만 글이 있다.
+        # [제작 완료] 확인 창에 더하는 한 줄. 서로 다른 시공일이 둘 이상일 때만 글이 있다
         'production_split_note': production_split_note(sd),
     }
     attach_production_drawing_gate(db, [sheet], {order.id: order})
@@ -454,32 +449,29 @@ def build_production_sheet_view(db: Any, order: Order, user: Any, *, full: bool 
         if notes:
             attach_sheet_notes(db, order, user, sheet['drawing_files'])
         _attach_as(db, order, sd, sheet, today or get_today_kst(), notes=notes)
-        # 2공장(설계서 2026-11-23 §4-14): 섞인 주문만 공장 줄 · 공장 단추(한 공장 주문은 None — 지금 시트 그대로). 같은 표시 줄(쿼리 0)
+        # 두 공장이 섞인 주문만 공장 줄과 공장 단추를 둔다. 한 공장 주문은 None
         sheet['factory_sheet'] = factory_sheet_view(sd, marks, user, stage_label=stage_label)
         groups = order_date_groups(order, sd)
-        sheet['day_pick'] = apply_sheet_day(sheet, groups, day)  # 그 날 도면만(사장님 2026-12-24) — 고른 날이 없으면 None
+        sheet['day_pick'] = apply_sheet_day(sheet, groups, day)  # 고른 날이 없으면 None
         if sheet['day_pick']:
             sheet['construction_label'] = _construction_label(day)
             sheet.update(_day_items_view(sd, items, groups, sheet['day_pick']))
-        sheet['date_sheet'] = date_sheet_view(sd, marks, user, stage_label=stage_label, groups=groups)  # 나눠 시공 날짜 단추(2026-12-17 §8-5) — 나눔 아니면 None
-        # 파트 계정 · 파트도 반장도 아닌 생산팀 = 공정 단추 읽기 전용 + 한 줄(설계서 §15.4 · '승인 때 고친 것' 5 — 공정 API 403 과 같은 판정)
-        # · 반장에게 장이 모두 남의 공장인 주문(비평 C02 — 공정 API 403 OTHER_FACTORY 와 같은 판정, 글 = 남의 공장 카드 글)
+        sheet['date_sheet'] = date_sheet_view(sd, marks, user, stage_label=stage_label, groups=groups)  # 날짜별 완료 단추. 날짜를 나누지 않은 주문은 None
+        # 공정 칸을 못 쓰는 계정이거나 도면이 모두 남의 공장이면 읽기 전용으로 두고 까닭을 적는다. 공정 API 의 거절과 같은 판정이다
         lock = steps_lock(user)
         note = lock.message if lock else steps_factory_note(user, sd)
-        # [완료 취소] · [수정 제작] 단추 = 반장 · 관리자만(사장님 2026-11-28 — 두 API 403 LEAD_REQUIRED 와 같은 함수). 파트 계정에게는 안 그린다.
-        # 주문 전체 단추([보류] · [제작 시작] · [제작 시작 취소] · [제작 완료] · 공장 단추)도 같은 값으로 그린다(UI 평가 G10, 2026-11-29)
+        # can_revert: 주문 전체를 바꾸는 단추는 반장 · 관리자에게만 그린다. [완료 취소] · [수정 제작] API 의 거절과 같은 함수다
         sheet.update(steps_locked=bool(note), steps_locked_note=note or '', can_revert=can_revert_completed(user))
-        # 검수 파트 계정은 공정 넷이 실제로 다 끝난 주문에서만 [제작 완료] · 자기 공장 [N공장 제작 완료](사장님 2026-11-29 답 63 "두 곳 다" —
-        # 서버 문 can_complete_order 는 이미 받는다). 다른 주문 전체 단추(제작 시작 · 취소 · 보류)는 계속 반장 · 관리자만(답 46 · 54)
+        # 검수 계정에게는 재단 · 조립 · 검수가 모두 끝난 주문에서만 [제작 완료]와 자기 공장의 완료 단추를 더 그린다
         sheet.update(can_finish=is_inspect_account(user), steps_all_done=steps_all_done(sd, marks))
-        # 다시 만들 도면을 골라 수정 제작 중인 주문은 고른 도면 표시가 전부 미정이어도 도면으로 본다(parts_in_use) — 바뀐 기록 · [제작 완료] 까닭
+        # 도면을 골라 수정 제작 중이면 카드 표시가 모두 미정이어도 카드를 쓴 주문으로 본다
         if not sheet['uses_cards'] and parts_in_use(sd, marks):
             sheet.update(uses_cards=True, complete_why=(complete_block_body(sd, marks) or {}).get('message', ''))
-        # [수정 제작] 고르기 창 재료 — 그 단추가 그려지는 화면만(제작 완료 단계 · 반장 · 관리자), 그 밖은 None
+        # 고르기 창은 [수정 제작] 단추가 보이는 화면에만 필요하다
         sheet['rework_pick'] = _rework_pick(sd, user) if sheet['can_revert'] and stage_label == '제작완료' else None
-        # 막힌 도면이 있는 주문만 통째 작업 확인 창 본문 재료(2026-11-25 설계서 §2-4, 쿼리 0). 없으면 None
+        # 고치는 중이라 막힌 도면이 있을 때만 확인 창에 더할 값이 있다. 없으면 None
         sheet['fix_confirm'] = confirm_extras(sd).get('fix')
-        sheet['dw_wait'] = _drawing_wait(db, order, sd, today, lang)  # 안 내려온 주문의 도면 칸 글(§5-7 · 알림 켬이면 +1)
+        sheet['dw_wait'] = _drawing_wait(db, order, sd, today, lang)  # 도면이 안 내려온 주문의 도면 칸 글
     if lang == EN:
         localize_sheet(sheet, sd)
     return sheet

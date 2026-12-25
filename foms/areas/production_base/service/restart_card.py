@@ -1,4 +1,4 @@
-"""restart_card.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""바뀐 도면의 '다시 시작' 카드를 세울지 정하고, 옛 도면에 열려 있는 작업 기록을 멈춤으로 닫는다."""
 
 from __future__ import annotations
 
@@ -18,40 +18,37 @@ from foms.areas.production_base.service.part_mark_rules import (
     MarkDecision,
 )
 
-#: 카드 단추 글 — 사장님이 물음 글에서 본 글 그대로(답 98). '다시 시작'은 붙인 칸(큰 글자에서 "… —" / "다시 시작"으로 꺾임 — [같이 작업]과 같은 꼴).
+#: 카드 단추 글. '다시'와 '시작'은 줄이 바뀌어도 떨어지지 않게 붙는 빈칸으로 잇는다.
 RESTART_TEXT = "도면이 바뀌었어요 — 다시" + chr(0xA0) + "시작"
 
-#: 옛 줄을 닫은 표시 이벤트의 ``via``(바뀐 기록에서 다시 시작으로 닫은 줄을 가린다).
+#: 여기서 닫은 줄의 이벤트에 적는 ``via``. 바뀐 기록이 사람이 직접 끝낸 줄과 가른다.
 VIA_RESTART = "restart"
 
-#: 다시 시작으로 닫은 옛 줄 · 그 사건의 낱말 — 옛 판 글 "옛 도면 작업 멈춤(오재단)" · 바뀐 기록 "오재단 작업 멈춤"(사장님 2026-12-02 답 196).
+#: 여기서 닫은 줄을 화면에서 부르는 말. 끝낸 것이 아니라 멈춘 것이라 '완료'라고 적지 않는다.
 STOP_WORD = "작업 멈춤"
 
-#: 다시 시작이 닫기를 거는 쓰기 — 새 도면 [<파트> 시작] · [<파트> 같이 작업](늦게 누르면 서버가 시작 ↔ 같이 작업으로 넘긴다).
+#: 새 도면에서 누르면 옛 줄도 닫는 동작. 늦게 누르면 서버가 시작과 같이 작업을 서로 바꾸므로 둘 다 둔다.
 RESTART_ACTIONS: tuple[str, ...] = (ACTION_TAKE, ACTION_JOIN)
 
 
 def _slot(entry: dict[str, Any], successor: str = "") -> str:
-    """바뀐 도면 짝을 찾는 자리 — 시트 신원, 없으면 파일 이어받기 ``file:<옛 key>``(``part_board.replaced_info`` 와 같은 자리)."""
+    """옛 도면을 찾는 자리. 시트 신원이고, 없으면 이어받은 옛 key 로 만든 ``file:<옛 key>`` 다. ``part_board.replaced_info`` 와 같다."""
     return str(entry.get("sheet_id") or "") or (f"file:{successor}" if successor else "")
 
 
 def old_held(order_id: int, entry: dict[str, Any], current_keys: Iterable[str], by_sheet: dict[tuple[int, str], list[Any]],
              part: str, user_id: Any, successor: str = "", *, anyone: bool = False) -> list[Any]:
-    """같은 시트 옛 key 줄 가운데 그 파트 · 내 몫이 아직 작업 중인 줄(``anyone`` 이면 누구 몫이든 작업 중인 줄 — 답 195 ②).
+    """같은 시트의 옛 도면에서 그 공정의 내 몫이 아직 작업 중인 줄. 없으면 빈 목록.
 
     Args:
         order_id: 주문 id.
         entry: 지금 확정 도면 항목.
-        current_keys: 그 주문 지금 확정 도면 key 들(옛 key 만 본다).
-        by_sheet: :func:`~foms.services.production.part_board_ctx.index_marks` 의 시트 신원 사전.
-        part: 파트 key.
-        user_id: 보는(누른) 사람 id.
-        successor: 파일 도면이 이어받은 옛 key(없으면 빈 글).
-        anyone: 참이면 사람을 안 가린다(작업 중인 옛 줄 전부).
-
-    Returns:
-        표시 줄 목록(없으면 빈 목록).
+        current_keys: 그 주문의 지금 확정 도면 key. 이 key 의 줄은 뺀다.
+        by_sheet: :func:`~foms.areas.production_base.service.part_board_ctx.index_marks` 가 만든 시트 신원 사전.
+        part: 공정 key.
+        user_id: 보거나 누른 사람 id.
+        successor: 직접 올린 파일 도면이 이어받은 옛 key. 없으면 빈 글.
+        anyone: 참이면 누구 몫이든 작업 중인 줄을 모두 준다.
     """
     slot = _slot(entry, successor)
     if not slot or (user_id is None and not anyone):
@@ -63,7 +60,7 @@ def old_held(order_id: int, entry: dict[str, Any], current_keys: Iterable[str], 
 
 
 def stands(mark: Any, user_id: Any, old: list[Any]) -> bool:
-    """'다시 시작' 카드가 서는지 — 옛 줄 내 몫이 작업 중(``old``)이고 새 도면 줄이 미정 · 작업 중이며 내가 그 목록에 없다."""
+    """'다시 시작' 카드를 세울지. 옛 도면에 내 몫이 작업 중이고, 새 도면은 미정이거나 작업 중이며 내가 아직 안 들어갔을 때다."""
     if not old:
         return False
     state = str(getattr(mark, "state", None) or MARK_STATE_NONE) if mark is not None else MARK_STATE_NONE
@@ -73,17 +70,19 @@ def stands(mark: Any, user_id: Any, old: list[Any]) -> bool:
 def closing(order_id: int, rows: Iterable[Any], entry: dict[str, Any], current_keys: Iterable[str], part: str, user_id: int,
             user_name: Optional[str], now: datetime.datetime, successor: str = "", *,
             everyone: bool = False) -> list[tuple[Any, MarkDecision]]:
-    """옛 줄 몫을 완료로 닫는 결정들 — ``[(옛 줄, 결정)]``. 같이 하던 사람이 남으면 줄은 작업 중, 모두 끝났으면 완료.
+    """옛 도면 줄에서 열린 몫을 닫는 결정들 ``[(옛 줄, 결정)]``.
 
     Args:
         order_id: 주문 id.
-        rows: 그 주문 표시 줄 전부(쓰기 몸통이 잠금 아래 이미 읽은 것).
+        rows: 그 주문의 표시 줄 전부. 부르는 쪽이 잠근 뒤 읽은 것이어야 한다.
         entry: 누른 새 도면 항목.
-        current_keys: 그 주문 지금 확정 도면 key 들.
-        part · user_id · user_name · now: 파트 · 누른 사람 · 쓰는 시각(UTC naive).
-        successor: 파일 도면이 이어받은 옛 key.
-        everyone: 거짓 = 누른 사람 몫만(새 도면 시작 · 같이 작업), 참 = 작업 중인 몫 전부(새 도면 그 파트가 끝남 — 답 195 ②).
-            몫마다 완료 칸 이름은 그 몫 사람(누른 사람 몫은 ``user_name``) · 표지 ``stopped``(멈춤 — 답 196).
+        current_keys: 그 주문의 지금 확정 도면 key.
+        part: 공정 key.
+        user_id: 누른 사람 id.
+        user_name: 누른 사람 이름.
+        now: 쓰는 시각(UTC naive).
+        successor: 직접 올린 파일 도면이 이어받은 옛 key.
+        everyone: 거짓이면 누른 사람 몫만, 참이면 작업 중인 몫을 모두 닫는다. 새 도면에서 그 공정이 끝났을 때 참이다.
     """
     slot = _slot(entry, successor)
     same = [r for r in rows if (r.sheet_id and str(r.sheet_id) == slot) or f"file:{r.drawing_key}" == slot]
@@ -94,8 +93,10 @@ def closing(order_id: int, rows: Iterable[Any], entry: dict[str, Any], current_k
 
 def _stop(row: Any, now: datetime.datetime, user_id: Any = None, user_name: Optional[str] = None, *,
           everyone: bool = True) -> MarkDecision:
-    """한 줄의 열린 몫을 멈춤으로 닫는 결정 — ``everyone`` 이면 열린 몫 전부, 아니면 ``user_id`` 몫만. 완료 칸 이름은 그 몫 사람
-    (``user_id`` 몫은 ``user_name``) · 표지 ``stopped``(답 196). 같이 하던 사람이 남으면 줄은 작업 중, 모두 끝났으면 완료."""
+    """한 줄의 열린 몫을 멈춤(``stopped``)으로 닫는 결정. ``everyone`` 이 거짓이면 ``user_id`` 몫만 닫는다.
+
+    완료 칸에는 누른 사람이 아니라 그 몫의 사람 이름을 적는다. 열린 몫이 남으면 줄은 작업 중이고, 모두 닫히면 완료다.
+    """
     crew = mc.crew_of(row)
     for item in [m for m in crew if not mc.is_done(m) and (everyone or m.get("uid") == user_id)]:
         uid = item.get("uid")
@@ -106,11 +107,10 @@ def _stop(row: Any, now: datetime.datetime, user_id: Any = None, user_name: Opti
 
 
 def stopping(rows: Iterable[Any], keys: Iterable[str], now: datetime.datetime) -> list[tuple[Any, MarkDecision]]:
-    """확정 도면에서 빠진 장(``keys``)의 작업 중 줄에서 열린 몫을 모두 닫는 결정들 — ``[(줄, 결정)]``.
+    """품목을 취소해 확정 도면에서 빠진 도면(``keys``)의 열린 몫을 모두 닫는 결정들 ``[(줄, 결정)]``.
 
-    품목 취소(사장님 2026-12-02 답 230 ① "취소할 때 '작업 중' 표시 닫기" — 질문 창 설명 "품목을 취소하면 그 도면의 열린 작업 기록을
-    닫습니다(\"작업 멈춤\"으로 남음).")가 쓴다. 닫는 법 · 표지는 :func:`closing` 의 ``everyone`` 과 같다(몫마다 그 사람 이름 · ``stopped``).
-    이미 끝낸 몫 · 다른 장 · 작업 중이 아닌 줄은 건드리지 않는다. 쿼리 0 — 부르는 쪽이 잠금 아래 읽은 줄을 넘긴다.
+    닫는 법은 :func:`closing` 의 ``everyone`` 과 같다. 이미 끝낸 몫과 작업 중이 아닌 줄은 건드리지 않는다. 쿼리하지 않으므로 부르는
+    쪽이 잠근 뒤 읽은 줄을 넘긴다.
     """
     wanted = {str(k) for k in keys}
     return [(row, _stop(row, now)) for row in rows
