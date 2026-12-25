@@ -199,3 +199,17 @@ def test_list_calls_a_link_expired_at_the_exact_moment(app, monkeypatch, staff):
         monkeypatch.setattr(module, "now_utc_naive", lambda: end)
     answer = _both(app, monkeypatch, "GET", f"/api/share/list/{staff.order}", who=staff.people[2])
     assert json.loads(answer.data)["data"]["items"][0]["status"] == "expired"
+
+
+def test_own_phone_text_uses_the_customer_and_brand_of_the_order(app, monkeypatch, staff):
+    texts = []
+    for orderer in ("라홈", "하우드"):
+        order = _order(files=(), sd={"parties": {"customer": {"name": "김철수", "phone": "010-0000-0000"},
+                                                 "orderer": {"name": orderer}}})
+        answers = [json.loads(_ask(app, monkeypatch, new, "POST", f"/api/share/create/{order}", who=staff.people[2],
+                                   json={"kind": "drawing"}).data)["data"] for new in (False, True)]
+        assert [answer["to_phone"] for answer in answers] == ["01000000000"] * 2
+        bare = [answer["sms_text"].replace(answer["url"], "") for answer in answers]
+        assert bare[0] == bare[1]
+        texts.append(bare[1])
+    assert texts[0] != texts[1]
