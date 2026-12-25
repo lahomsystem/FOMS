@@ -125,8 +125,12 @@ class Copy:
         text = tree.raw(file.path).replace("\r\n", "\n")
         order = [new.name for new in table.moves.values() if new.path == file.path]
         for block, names, _, is_constant in file.blocks:
-            name = min(names, key=order.index)
             module = read_module(file.path, text)
+            if names & file.loggers.keys():
+                # 이미 쓰는 로거가 있으면 그대로 둔다. 옛것과 다른 로거면 끝에서 견줄 때 걸린다.
+                text = text if names & {*module.units, *module.imports} else _inserted(module, block, [], is_constant)
+                continue
+            name = min(names, key=order.index)
             lines = _lines(module)
             if name in module.units:
                 start, end = _span(module, name)

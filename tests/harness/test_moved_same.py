@@ -270,15 +270,102 @@ def test_moved_sheets_pass_in_a_mixed_table(sheets: tuple[Path, str, str], capsy
     assert "표 1개를 견줌 · 모자란 것 0개" in capsys.readouterr().out
 
 
-def test_a_changed_sheet_fails_even_with_a_reason(sheets: tuple[Path, str, str], capsys: Said) -> None:
+class Sheet:
+    """옛것과 다르게 고친 템플릿이나 CSS 가 든 작은 저장소. ``key`` 는 까닭을 적을 이름이다."""
+
+    def __init__(self, root: Path, kind: str, new: str) -> None:
+        self.root, self.kind, self.new = root, kind, new
+        self.key = {"html": moving_templates.OLD, "css": moving_styles.OLD}[kind]
+        self.text = (root / new).read_text(encoding="utf-8")
+        write(root / new, self.text.replace('data-tone="' if kind == "html" else "is-late", "changed"))
+        write(root / TEST, "def test_many(): ...\n")
+
+    def reasons(self, reasons: object) -> None:
+        write(self.root / moved_same.MOVES / "board/S1.by_hand.json", reasons)
+
+    def run(self, area: str = "board") -> int:
+        return moved_same.main([area, "--kind", self.kind], self.root)
+
+
+@pytest.fixture
+def sheet(sheets: tuple[Path, str, str]) -> Sheet:
+    return Sheet(*sheets)
+
+
+def test_a_changed_sheet_fails_without_a_reason(sheet: Sheet, capsys: Said) -> None:
     """견주는 도구는 다른 것이 있어도 0 으로 끝난다. 적은 글을 읽지 않으면 놓친다."""
-    root, kind, new = sheets
-    text = (root / new).read_text(encoding="utf-8")
-    write(root / new, text.replace("board" if kind == "html" else "is-late", "changed"))
-    write(root / moved_same.MOVES / "board/S1.by_hand.json", {new: WHY})
-    assert moved_same.main(["board", "--kind", kind], root) == 1
-    assert f"→ {new}" in next(line for line in capsys.readouterr().out.splitlines() if line.startswith("[모자람] S1.json: ["))
-    assert moved_same.main(["second", "--kind", kind], root) == 0, "다른 구역은 이 표를 보지 않는다"
+    assert sheet.run() == 1
+    assert f"{sheet.key} → {sheet.new}: 까닭이 없습니다" in capsys.readouterr().out
+    assert sheet.run("second") == 0, "다른 구역은 이 표를 보지 않는다"
+
+
+def test_a_changed_sheet_with_a_reason_passes_but_is_shown(sheet: Sheet, capsys: Said) -> None:
+    sheet.reasons({sheet.key: WHY})
+    assert sheet.run() == 0
+    said = capsys.readouterr().out
+    line = next(line for line in said.splitlines() if line.startswith("[알림] 한 번 볼 것: "))
+    assert line.endswith(f"{sheet.key} → {sheet.new}: {WHY['why']}")
+    assert "지울 것" not in said
+
+
+@pytest.mark.parametrize(("reason", "said"), [
+    ({"why": WHY["why"], "test": " "}, "적은 시험 파일이 없습니다: (빈칸)"),
+    ({"why": " ", "test": WHY["test"]}, "까닭(why)이 비어 있습니다"),
+])
+def test_a_weak_reason_does_not_count_for_a_sheet(sheet: Sheet, capsys: Said, reason: dict[str, str], said: str) -> None:
+    sheet.reasons({sheet.key: reason})
+    assert sheet.run() == 1
+    told = capsys.readouterr().out
+    assert said in told
+    assert "한 번 볼 것" not in told
+
+
+def test_a_reason_counts_only_for_the_name_as_shown(sheet: Sheet, capsys: Said) -> None:
+    sheet.reasons({sheet.key.rpartition("/")[2]: WHY, f"{sheet.key}:1": WHY, sheet.new: WHY})
+    assert sheet.run() == 1
+    said = capsys.readouterr().out
+    assert f"{sheet.key} → {sheet.new}: 까닭이 없습니다" in said
+    assert f"'{sheet.new}' 는 표에 없는 이름입니다" in said
+
+
+def test_a_sheet_reason_no_longer_needed_is_pointed_out(sheet: Sheet, capsys: Said) -> None:
+    write(sheet.root / sheet.new, sheet.text)
+    sheet.reasons({sheet.key: WHY})
+    assert sheet.run() == 0
+    assert f"[알림] S1.by_hand.json 에서 지울 것: '{sheet.key}' 는 이미 '" in capsys.readouterr().out
+
+
+def test_a_missing_template_needs_a_reason(tmp_path: Path, capsys: Said) -> None:
+    table = moving_templates.moved(tmp_path)
+    write(tmp_path / moved_same.MOVES / "board/S1.json", table.read_text(encoding="utf-8"))
+    (tmp_path / moving_templates.ROWS).unlink()
+    write(tmp_path / TEST, "def test_many(): ...\n")
+    part = f"{moving_templates.OLD}:11-18"
+    write(tmp_path / moved_same.MOVES / "board/S1.by_hand.json", {moving_templates.OLD: WHY})
+    assert moved_same.main(["board", "--kind", "html"], tmp_path) == 1
+    assert f"[모자람] S1.json: [없어짐] {part} → {moving_templates.ROWS}: 까닭이 없습니다" in capsys.readouterr().out
+    write(tmp_path / moved_same.MOVES / "board/S1.by_hand.json", {moving_templates.OLD: WHY, part: WHY})
+    assert moved_same.main(["board", "--kind", "html"], tmp_path) == 0
+
+
+def test_what_is_left_around_a_cut_is_judged(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """떼고 남은 옛 템플릿이 달라졌으면 새 파일 자리에 괄호 글이 온다."""
+    said = "[다름] templates/x.html → (둘레는 옮기지 않고 떼기만 함)"
+    monkeypatch.setitem(moved_same.SHEETS, "html", lambda argv, root: print(said) or 0)
+    judged = moved_same.judge_sheet(tmp_path / "S1.json", tmp_path, "html")
+    assert [str(one) for one in judged] == [said]
+    assert list(moved_same.lacking(judged, {}, ["board"], tmp_path)) == [f"{said}: 까닭이 없습니다"]
+
+
+def test_a_broken_style_fails_whatever_is_written(tmp_path: Path, capsys: Said) -> None:
+    table = moving_styles.moved(tmp_path)
+    write(tmp_path / moved_same.MOVES / "board/S1.json", table.read_text(encoding="utf-8"))
+    write(tmp_path / TEST, "def test_many(): ...\n")
+    write(tmp_path / moved_same.MOVES / "board/S1.by_hand.json", {moving_styles.OLD: WHY, "frontend/board/css/gone.css": WHY})
+    main = tmp_path / moving_styles.MAIN
+    write(main, main.read_text(encoding="utf-8") + "@import './css/gone.css';\n")
+    assert moved_same.main(["board", "--kind", "css"], tmp_path) == 1
+    assert "새 파일을 읽지 못했습니다: [없어짐] frontend/board/css/gone.css" in capsys.readouterr().out
 
 
 def test_a_lost_rule_fails(tmp_path: Path, capsys: Said) -> None:
@@ -301,6 +388,23 @@ def test_a_wrong_sheet_table_fails(sheets: tuple[Path, str, str], capsys: Said) 
 def test_tables_without_sheets_are_not_compared(sample: Sample, capsys: Said, kind: str) -> None:
     assert sample.run(kind=kind) == 0
     assert f"[알림] 견줄 {kind} 표가 없습니다: sample" in capsys.readouterr().out
+
+
+@needs_node
+def test_a_script_inside_a_template_needs_a_reason(script: Sample, capsys: Said) -> None:
+    """템플릿 안에 든 스크립트는 ``템플릿#몇 번째:이름`` 으로 적는다."""
+    page = "templates/list.html"
+    write(script.root / page, f"<p>목록</p>\n<script>\n{OLD_SCRIPT}</script>\n")
+    write(script.moves / "S1.json", {"moves": {TYPED: {"from": [f"{page}#1:{name}" for name in ("LIMIT", "few", "titles")]}}})
+    assert script.run(kind="ts") == 0
+    write(script.root / TYPED, NEW_SCRIPT.replace("length < LIMIT", "length <= LIMIT").replace("function titles", "function names"))
+    script.reasons({f"{page}#1:few": WHY})
+    assert script.run(kind="ts") == 1
+    said = capsys.readouterr().out
+    assert f"[없어짐] {page}#1:titles → {TYPED}: 까닭이 없습니다" in said
+    assert f"{page}#1:few → {TYPED}: 까닭이 없습니다" not in said
+    script.reasons({f"{page}#1:few": WHY, "titles": WHY})
+    assert script.run(kind="ts") == 0
 
 
 @needs_node
