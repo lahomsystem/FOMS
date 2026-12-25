@@ -123,12 +123,34 @@ def test_wrong_tables_stop_the_build(tmp_path: Path, tables: dict[str, str], rea
     assert reason in result.stdout
 
 
-def test_shared_helper_does_not_become_a_second_file(tmp_path: Path):
-    """두 구역이 같은 도우미를 써도 조각 파일이 생기지 않아야 한다. 배포 중인 옛 서버에는 그 파일이 없다."""
+def _build(root: Path, files: dict[str, str]) -> Path:
+    """root/frontend 에 파일을 만들고 진짜로 빌드한 결과 폴더."""
     node = shutil.which("node")
     vite = ROOT / "node_modules/vite/bin/vite.js"
     if node is None or not vite.is_file():
         pytest.skip("node 나 화면 패키지가 없음: npm ci")
+    for name, text in files.items():
+        (root / "frontend" / name).parent.mkdir(parents=True, exist_ok=True)
+        (root / "frontend" / name).write_text(text, encoding="utf-8")
+    result = subprocess.run([node, str(vite), "build", "--config", str(ROOT / "vite.config.mjs")],
+                            cwd=root, capture_output=True, encoding="utf-8", timeout=60)
+    assert result.returncode == 0, result.stdout + result.stderr
+    return root / "static/dist"
+
+
+def test_a_picture_in_css_points_at_the_built_file(tmp_path: Path):
+    """CSS 가 부르는 그림은 빌드 폴더의 주소로 적히고, 그 파일이 거기 있어야 한다."""
+    picture = "x" * 5000  # 4KB 보다 작으면 파일로 내지 않고 CSS 안에 넣는다
+    built = _build(tmp_path, {
+        "one/entries.json": '{"shared": {"one": "main.ts"}, "styles": {"one.css": "a.css"}}', "one/main.ts": "console.log(1);\n",
+        "one/a.css": '.one { background: url("./img/sky.webp?v=20251001"); }\n', "one/img/sky.webp": picture})
+    urls = re.findall(r"url\([\"']?([^\"')]+)", (built / "one.css").read_text(encoding="utf-8"))
+    assert urls == ["/static/dist/sky.webp?v=20251001"]
+    assert (built / "sky.webp").read_text(encoding="utf-8") == picture
+
+
+def test_shared_helper_does_not_become_a_second_file(tmp_path: Path):
+    """두 구역이 같은 도우미를 써도 조각 파일이 생기지 않아야 한다. 배포 중인 옛 서버에는 그 파일이 없다."""
     files = {"shell/help.ts": "export const help = (name: string) => console.log('help', name, 'x'.repeat(9));\n"}
     for area in ("one", "two"):
         files[f"{area}/entries.json"] = json.dumps({
@@ -136,13 +158,7 @@ def test_shared_helper_does_not_become_a_second_file(tmp_path: Path):
         files[f"{area}/main.ts"] = f"import {{ help }} from '../shell/help';\nhelp('{area}');\n"
         files[f"{area}/screen.ts"] = "void import('../shell/help').then(({ help }) => help('later'));\n"
         files[f"{area}/a.css"] = f".{area} {{ color: red; }}\n"  # 내용이 똑같은 CSS 는 Vite 가 하나만 낸다
-    for name, text in files.items():
-        (tmp_path / "frontend" / name).parent.mkdir(parents=True, exist_ok=True)
-        (tmp_path / "frontend" / name).write_text(text, encoding="utf-8")
-    result = subprocess.run([node, str(vite), "build", "--config", str(ROOT / "vite.config.mjs")],
-                            cwd=tmp_path, capture_output=True, encoding="utf-8", timeout=60)
-    assert result.returncode == 0, result.stdout + result.stderr
-    built = tmp_path / "static/dist"
+    built = _build(tmp_path, files)
     assert sorted(path.relative_to(built).as_posix() for path in built.rglob("*") if path.is_file()) == [
         "one-screen.js", "one.css", "one.js", "two-screen.js", "two.css", "two.js"]
 

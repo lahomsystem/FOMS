@@ -51,6 +51,21 @@ def test_does_nothing_without_areas(monkeypatch, capsys, child) -> None:
     assert "아무것도 하지 않음" in capsys.readouterr().out
 
 
+@pytest.mark.parametrize(
+    ("asked", "chosen"),
+    [("records, settlement records", ["records", "settlement"]), ("all", ["completion", "settlement"]), ("records,all", ["completion", "settlement"])],
+)
+def test_all_means_every_area_with_a_list(monkeypatch, asked, chosen) -> None:
+    monkeypatch.setattr(compare_areas, "area_names", lambda: ["completion", "settlement"])
+    monkeypatch.setenv(compare_areas.AREAS_ENV, asked)
+    assert compare_areas.chosen_areas() == chosen
+
+
+def test_the_nightly_step_outlasts_the_comparison() -> None:
+    step = next(step for step in nightly.NIGHTLY_STEPS if step.name == "compare_areas")
+    assert step.timeout > compare_areas.BUDGET + len(compare_areas.SIDES) * compare_areas.GRACE
+
+
 def test_web_switches_reach_only_the_child(monkeypatch, capsys, child) -> None:
     child("""
 import os, pathlib, sys
