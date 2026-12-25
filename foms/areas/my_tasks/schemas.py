@@ -24,6 +24,7 @@ __all__ = [
     "Unowned",
     "Unplanned",
     "Waiting",
+    "WaitingKind",
 ]
 
 #: 고객에게 보냈는지. 나갔는지 모름 · 보냄 · 링크만 만듦 · 더 온 도면을 안 보냄 · 실패 · 안 보냄.
@@ -37,6 +38,9 @@ AsAction = Literal["confirm", "revise"]
 
 #: 일정의 종류. 시공 · 실측 · AS.
 ScheduleKind = Literal["construction", "measurement", "as"]
+
+#: 도면팀이 그리는 도면의 종류. 시공 도면 · AS 도면.
+WaitingKind = Literal["construction", "as"]
 
 #: 일정 줄에 붙이는 딱지의 (색, 글). 색은 급함(risk) · 살펴볼 것(warn) · 다 됨(ok) 셋이다.
 Tag = tuple[Literal["risk", "warn", "ok"], str]
@@ -85,7 +89,7 @@ class AsDrawing(TypedDict):
         round: 몇 번째 AS 도면인지('1차').
         came_at: 도면팀이 보낸 시각.
         what: 부탁한 글. 고쳐 달라고 한 뒤 다시 온 도면이면 그때 적은 글이다.
-        visit: AS 방문일. 오늘 이후 가장 가까운 날이고, 없으면 지난 7일 안의 방문일이다.
+        visit: AS 방문일. 오늘 이후 가장 가까운 날이다.
         can: 이 사람이 누를 수 있는 일. 비었으면 지정된 담당자가 아니다.
     """
 
@@ -111,7 +115,7 @@ class Confirm(TypedDict):
         just_now: 세는 시각이 한 시간 안인지.
         late: 이틀이 지났는지.
         sub: 둘째 줄 글. 날수는 넣지 않는다.
-        due: 시공일. 오늘 이후 가장 가까운 날이고, 없으면 마지막으로 지난 날이다.
+        due: 시공일. 오늘 이후 가장 가까운 날이다.
         can: 이 사람이 누를 수 있는 일. 비었으면 지정된 담당자가 아니다.
     """
 
@@ -148,12 +152,19 @@ class Payment(TypedDict):
 
 
 class Waiting(TypedDict):
-    """도면팀이 그리고 있는 주문 한 건. `days` 와 `just_now` 는 `Confirm` 과 같은 뜻이다."""
+    """도면팀이 그리고 있는 주문 한 건. `days` 와 `just_now` 는 `Confirm` 과 같은 뜻이다.
+
+    Attributes:
+        kind: 무엇을 그리는지. 둘 다 그리면 날이 더 빠른 쪽이다.
+        due: 시공일. AS 도면이면 AS 방문일이다.
+    """
 
     id: int
     name: str
     days: int | None
     just_now: bool
+    kind: WaitingKind
+    due: str
 
 
 class ScheduleRow(TypedDict):

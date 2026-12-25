@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import type { Confirm } from '../../../frontend/my_tasks/lib/types';
+import type { Confirm, Waiting } from '../../../frontend/my_tasks/lib/types';
 import { dateBox, unownedBox, unplannedBox, workingBox } from '../../../frontend/my_tasks/lib/parts';
 import { cameText, confirmBadge, confirmLeft, confirmSub, dayAndLeft, dayLeft, waitingText } from '../../../frontend/my_tasks/lib/text';
 import { setHtml, type Html } from '../../../frontend/shell/html';
@@ -49,11 +49,15 @@ it('아직 안 보낸 도면만 둘째 줄 앞에 온 지 며칠인지 붙인다
   expect(confirmSub(confirm('failed', 3))).toBe('둘째 줄');
 });
 
-it('도면팀 작업 중은 이틀 넘은 것이 몇 건인지 적고, 펼쳐야 주문이 보인다', () => {
-  const rows = [{ id: 1, name: '장임시', days: 4, just_now: false }, { id: 2, name: '임가정', days: 1, just_now: false }];
+it('도면팀 작업 중은 이틀 넘은 것이 몇 건인지 적고, 펼치면 주문마다 시공일이 보인다', () => {
+  const rows: Waiting[] = [
+    { id: 1, name: '장임시', days: 4, just_now: false, kind: 'construction', due: '2026-12-31' },
+    { id: 2, name: '임가정', days: 1, just_now: false, kind: 'as', due: '' },
+  ];
   expect(words(drawn(workingBox(rows, new Set())))).toBe('도면팀 작업 중 2건 · 이틀 넘음 1건');
-  expect(words(drawn(workingBox(rows, new Set(['working']))))).toContain('장임시 #1');
-  expect(waitingText({ id: 1, name: '', days: null, just_now: false })).toBe('');
+  const lines = [...drawn(workingBox(rows, new Set(['working']))).querySelectorAll('li')].map(words);
+  expect(lines).toEqual(['장임시 #1시공 12/31(목) · 4일째', '임가정 #2AS 방문일 미정 · 1일째']);
+  expect(waitingText({ id: 1, name: '', days: null, just_now: false, kind: 'construction', due: '' })).toBe('');
 });
 
 it('실측한 지 한 달 넘은 주문은 접힌 한 줄이고, 펼치면 실측한 날과 주문으로 가는 고리가 있다', () => {

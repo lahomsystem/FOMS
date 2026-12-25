@@ -133,13 +133,13 @@ function paymentRow({ id, name, phone, amount, due, item }: Payment, today: stri
 function confirmSection(rows: readonly Confirm[], today: string): Html {
   const late = rows.filter((row) => row.late).length;
   const alert = late ? html`<b>늦음 ${late}건</b> — 이틀 넘게 컨펌이 안 끝났습니다` : NOTHING;
-  return section(`고객 컨펌 ${rows.length}건`, '보낸 지 오래된 순', alert, rows.map((row) => confirmRow(row, today)));
+  return section(`고객 컨펌 ${rows.length}건`, '시공일 빠른 순', alert, rows.map((row) => confirmRow(row, today)));
 }
 
 export function todoList({ today, as_drawings: drawings, confirms, payments, waiting }: MyTasks, opened: ReadonlySet<string>): Html {
   const isDone = !drawings.length && !confirms.length && !payments.length;
   return html`${drawings.length
-    ? section(`AS 도면 확인 ${drawings.length}건`, '도면 온 시각', NOTHING, drawings.map((row) => asRow(row, today))) : NOTHING}
+    ? section(`AS 도면 확인 ${drawings.length}건`, '방문일 빠른 순', NOTHING, drawings.map((row) => asRow(row, today))) : NOTHING}
     ${confirms.length ? confirmSection(confirms, today) : NOTHING}
     ${payments.length
       ? section(`잔금 미수 · 시공 임박 ${payments.length}건`, '', NOTHING, payments.map((row) => paymentRow(row, today))) : NOTHING}
