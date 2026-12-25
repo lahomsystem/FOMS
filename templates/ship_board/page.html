@@ -1,0 +1,10 @@
+{% extends 'cs/layout.html' %}
+
+{% block styles %}
+{% if erp_mobile_v2_enabled %}
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-packing.css') }}">
+{% endif %}
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-as-timeline.css') }}">
+{% endblock %}
+
+{% block content %}{% include 'ship_board/body.html' %}{% endblock %}

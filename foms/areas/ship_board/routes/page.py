@@ -87,7 +87,7 @@ def _board_url(args: dict[str, str], **extra: str) -> str:
 
 def _page_response(context: dict, started: float):
     """온 화면이나 화면 조각을 그린 답. 그리는 데 걸린 시간을 머리글에 적는다."""
-    template = 'shipment/partials/dashboard_fragment.html' if wants_erp_shell_tab_body(request) else 'shipment/dashboard.html'
+    template = 'ship_board/fragment.html' if wants_erp_shell_tab_body(request) else 'ship_board/page.html'
     response = make_response(render_template(template, **context))
     render_ms = (time.perf_counter() - started) * 1000.0
     apply_erp_shell_fragment_headers(response, request)

@@ -32,6 +32,7 @@ from tests.areas.ship_assign.seeds import DAY, OURS, OURS_2, OUTSOURCE, SETTINGS
 from tests.areas.ship_board.test_list_download import _parts
 from tests.areas.ship_board.test_phone_parts import SHELL, _partner_order
 from tests.areas.ship_board.test_tablet_sheet import (
+    NEW_TEMPLATES,
     CREW,
     CREWS,
     DESK,
@@ -256,7 +257,7 @@ def board(both, monkeypatch):  # noqa: F811 — 위에서 불러온 준비를 �
 
         answers = both(seed, act, (page, "build_panel"), who=who, calls=times if calls is None else calls)
         old, new = runs[-2:]
-        assert [template for template, _ in new.drawn] == [template for template, _ in old.drawn]
+        assert [template for template, _ in new.drawn] == [NEW_TEMPLATES.get(template, template) for template, _ in old.drawn]
         for (_, was), (_, now) in zip(old.drawn, new.drawn, strict=True):
             assert now.keys() == was.keys()
             assert [name for name in was if was[name] != now[name]] == []

@@ -83,3 +83,11 @@ body.col-resizing-active {
   font-size: 0.85rem;
   padding: 2px 5px;
 }
+
+/* AS 일정 추천 창의 진행 막대. 처음에는 비어 있고, 찬 만큼은 스크립트가 태그에 적는다. */
+#shipment-as-rec-progress {
+  height: 6px;
+}
+#shipment-as-rec-progress .progress-bar {
+  width: 0;
+}

@@ -23,3 +23,4 @@ tests/conftest.py: 시험마다 비우는 캐시	`as_tab_access._CACHE` 와 `ass
 foms.core.company: 기본 발주사 로고 목록	로고를 한 번도 저장하지 않은 회사에 보여 줄 기본 세 줄(열쇠 · 이름 · 그림 파일)을 회사 설정에서 받는다. 세 줄 가운데 하나는 사람 이름이라 새 코드에 적어 두면 안 되는데, 화면에 그대로 나오는 값이라 지어낸 이름으로 바꾸면 옛 화면과 달라진다	R15-s1	foms/areas/ship_setup/service/logos.py 의 SEED_ENTRIES
 tools/qa/move_template.py: if 안에서 정한 값	같은 `if` 안에서 먼저 정한 값을 그 안의 `for` 에서 읽으면 정해진 것으로 본다. 지금은 '정하기 전에 먼저 읽음'으로 늘 막는다	PC 일정판의 표(손으로 옮김)	tools/qa/move_template.py
 tools/qa/before_after.py: 메뉴 기억 끄기	견주는 동안 메뉴를 30초 기억하지 않게 한다. 기억이 끊기는 때가 양쪽이 달라 SQL 횟수가 하나씩 흔들린다. 지금은 주소를 8줄씩 나눠 돌린다	출고 일정판 견주기	foms/services/common/menu_choice.py
+foms/services/common/template_warm.py: 새 템플릿 데우기	서버를 켤 때 `ship_board/body.html` 과 `ship_board/tablet_grid.html` 도 미리 읽어 둔다. 목록에 옛 이름(`shipment/partials/dashboard_main.html` · `tablet_ship_grid.html`)만 있어 새 화면은 첫 사람이 느리다	출고 일정판 켜기 전	foms/services/common/template_warm.py

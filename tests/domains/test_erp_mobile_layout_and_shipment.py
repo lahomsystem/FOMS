@@ -6,6 +6,7 @@ from werkzeug.security import generate_password_hash
 from db import db_session
 from models import ChannelDeliveryLog, Order, OrderScheduleDate, User
 from functools import partial
+from tests.support.ship_board_paths import columns_css
 from tests.support.session_login import login_admin_user
 
 
@@ -112,7 +113,7 @@ def test_shipment_mobile_markup_includes_colgroup_reset_override(client, monkeyp
     assert response.status_code == 200
     body = response.get_data(as_text=True)
     assert 'id="shipment-dashboard-table"' in body
-    assert "shipment-dashboard-columns.css" in body
+    assert columns_css in body
     assert "erp-shipment-mobile-summary__eyebrow" in body
     assert "erp-shipment-mobile-summary__title" in body and "출고 큐" not in body  # 11-08: 기계 말 "큐" 뺌
     # 편집 행 마크업은 static 모듈이 클라이언트에서 생성(서버 HTML 미포함)

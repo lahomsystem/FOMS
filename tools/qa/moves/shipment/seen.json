@@ -1045,7 +1045,7 @@
     "foms/web/shipment/dashboard.py:_hydrate_structured_data → foms/areas/ship_board/queries/panel.py:_hydrate_structured_data": {"old": "69c470ca2f4c9ed9", "new": "69c470ca2f4c9ed9", "verdict": "같음"},
     "foms/web/shipment/dashboard.py:_panel_off_names → foms/areas/ship_board/service/page_parts.py:_panel_off_names": {"old": "a369e733f521cf91", "new": "a369e733f521cf91", "verdict": "주석만 다름"},
     "foms/web/shipment/dashboard.py:_partner_pending_orders → foms/areas/ship_board/queries/panel.py:_partner_pending_orders": {"old": "4adedc734be6781f", "new": "4adedc734be6781f", "verdict": "주석만 다름"},
-    "foms/web/shipment/dashboard.py:_phone_drawings_response → foms/areas/ship_board/routes/sheet.py:_phone_drawings_response": {"old": "92deef3697bf2237", "new": "b184f5d2d7a04a42", "verdict": "주석만 다름"},
+    "foms/web/shipment/dashboard.py:_phone_drawings_response → foms/areas/ship_board/routes/sheet.py:_phone_drawings_response": {"old": "92deef3697bf2237", "new": "9cd254b8b70c557a", "verdict": "다름"},
     "foms/web/shipment/dashboard.py:_pick_shipment_search_focus_date → foms/areas/ship_board/service/page_parts.py:_pick_shipment_search_focus_date": {"old": "38faa603e9932faa", "new": "5bb04080e9b45012", "verdict": "같음"},
     "foms/web/shipment/dashboard.py:_preload_schedule_dates → foms/areas/ship_board/queries/panel.py:_preload_schedule_dates": {"old": "e13fbfe07869836e", "new": "713ebeb8fa9f2bfd", "verdict": "같음"},
     "foms/web/shipment/dashboard.py:_sales_owner → foms/areas/ship_board/routes/sheet.py:_sales_owner": {"old": "fb71db9df39eb99a", "new": "fb71db9df39eb99a", "verdict": "주석만 다름"},
@@ -1095,8 +1095,8 @@
     "foms/areas/ship_assign/service/separate_install.py": "03ba6c10ceba88c9",
     "foms/areas/ship_board/queries/panel.py": "57b60866ff5780ad",
     "foms/areas/ship_board/queries/sheet.py": "768ca1a093215cd4",
-    "foms/areas/ship_board/routes/page.py": "f2cb7b2969da1e80",
-    "foms/areas/ship_board/routes/sheet.py": "c45c62c381b3c7a4",
+    "foms/areas/ship_board/routes/page.py": "c063115e9fdf461e",
+    "foms/areas/ship_board/routes/sheet.py": "483c884aaa2c5b44",
     "foms/areas/ship_board/service/balance_badge.py": "50fa5f2bbaec85b0",
     "foms/areas/ship_board/service/day_sheet.py": "8f7b0c8543519abc",
     "foms/areas/ship_board/service/item_lines.py": "cc611efe6f70ab1b",
@@ -1249,6 +1249,16 @@
    "reads": {},
    "rest": {},
    "text": "38b91ee5bab79004"
+  },
+  "R15-b5b2-html": {
+   "pairs": {},
+   "reads": {
+    "tools/qa/moves/shipment/R15-b5b1-html.json": "38b91ee5bab79004",
+    "tools/qa/moves/shipment/R15-b7b-html.json": "dbef1bb4c90c2a55",
+    "tools/qa/moves/shipment/R15-b8-html.json": "758a8b0e654ab782"
+   },
+   "rest": {},
+   "text": "66b6aa810ffbef30"
   },
   "R15-b6a": {
    "pairs": {

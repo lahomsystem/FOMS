@@ -270,7 +270,17 @@ _PATCHES: dict[str, tuple[str, str]] = {
     ),
 }
 
-_TABLE = AreaPaths("ship_board", _CODE, _PATCHES, {})
+#: 화면이 싣는 모양 파일. 새 화면은 작은 파일 여럿을 묶어 싣는다.
+_FILES = {
+    "columns_css": ("css/contexts/shipment/shipment-dashboard-columns.css", "dist/ship-board.css"),
+    "load_pick_css": ("css/components/foms-load-pick.css", "dist/ship-board.css"),
+    "load_split_css": ("css/components/foms-load-split.css", "dist/ship-board-load.css"),
+    "ready_badge_css": ("css/contexts/shipment/ready-badge.css", "dist/ship-board-ready.css"),
+    "phone_schedule_css": ("css/contexts/shipment/phone-schedule.css", "dist/ship-board-phone.css"),
+    "mobile_css": ("css/components/foms-shipment-mobile.css", "dist/ship-board.css"),
+}
+
+_TABLE = AreaPaths("ship_board", _CODE, _PATCHES, _FILES)
 
 
 def __getattr__(name: str) -> Any:

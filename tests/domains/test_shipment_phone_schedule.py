@@ -24,7 +24,7 @@ from werkzeug.security import generate_password_hash
 from db import db_session
 from foms.services.datetime_kst import get_today_kst
 from foms.services.erp_shipment_settings import ERP_SHIPMENT_SETTINGS_KEY
-from tests.support.ship_board_paths import time_sort_key, time_tone
+from tests.support.ship_board_paths import phone_schedule_css, ready_badge_css, time_sort_key, time_tone
 from models import Order, OrderScheduleDate, SystemSetting, User
 from tests.support.asset_urls import asset_url_call, strip_jinja_comments
 from tests.support.dashboard_cache_reset import reset_dashboard_cache as _reset_cache  # noqa: F401 — autouse fixture
@@ -141,7 +141,7 @@ def test_하루_출고표와_묶음_차례(app, client, monkeypatch):
     ids = _seed()
     _login(client, monkeypatch)
     body = _get(client, f"{URL}?date={_d(0)}")
-    assert "phone-schedule.css" in body and "ready-badge.css" in body
+    assert phone_schedule_css in body and ready_badge_css in body
     sec = _section(body)
     # 묶음 차례 = 시공자 미정 → 설정 차례 시공자 → 맨 끝 별도 시공, AS 는 그 시공자 묶음 끝(PC 표와 같은 build_tablet_day_sheet)
     assert _rows(sec) == ["가짜늦음", "가짜제작", "가짜준비", "가짜출발", "가짜에이에스", "가짜협력", "가짜외주"]

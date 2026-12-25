@@ -81,7 +81,7 @@ def _sheet_response(db, day: SheetDay, context: dict):
     ready_view = _sheet_ready_view(db, day.order, day.user, day.target_date, day.separate,
                                    run_ids=phone['run_ids'] if phone else None)
     response = make_response(render_template(
-        'shipment/partials/shipment_phone_sheet.html' if day.on_phone else 'shipment/partials/tablet_sheet.html',
+        'ship_board/phone_sheet.html' if day.on_phone else 'ship_board/side_sheet.html',
         **context, ready_view=ready_view,
     ))
     apply_erp_shell_fragment_headers(response, request)
@@ -92,7 +92,7 @@ def _phone_drawings_response(db, order, user, day):
     """폰 세부 창 [도면 n장]을 눌렀을 때 받는 도면 미리보기 조각 — 쿼리 1.
 
     시공팀은 그날(``day``) 내 품목 도면만 받는다."""
-    response = make_response(render_template('shipment/partials/shipment_phone_drawings.html',
+    response = make_response(render_template('ship_board/phone_drawings.html',
                                              order=order, drawings=phone_drawings(db, order, user=user, day=day)))
     apply_erp_shell_fragment_headers(response, request)
     return response

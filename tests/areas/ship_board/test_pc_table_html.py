@@ -20,6 +20,7 @@ from db import db_session
 from foms.services.datetime_kst import get_today_kst
 from foms.services.erp_shipment_settings import ERP_SHIPMENT_SETTINGS_KEY
 from models import Order, OrderScheduleDate, SystemSetting, User
+from tests.areas.ship_assign.conftest import modes  # noqa: F401 — 시험이 이름으로 받는다
 from tests.support.dashboard_cache_reset import reset_dashboard_cache as _reset_cache  # noqa: F401 (저절로 도는 준비)
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -92,8 +93,9 @@ def _fill_day() -> None:
 
 
 @pytest.fixture
-def seen(client):
+def seen(client, modes):  # noqa: F811 — 위에서 불러온 준비를 받는다
     """주소를 불러, 서버가 넘긴 값으로 옛 표와 새 표를 함께 그린다. change 로 값을 바꿔 볼 수 있다."""
+    modes["ship_board"] = "old"
     db_session.add(SystemSetting(setting_key=ERP_SHIPMENT_SETTINGS_KEY, setting_value=SETTINGS, version=1))
     user = User(username="ship_pc_table", password=generate_password_hash("x"), role="ADMIN", team="CS", name="가짜직원",
                 is_active=True)

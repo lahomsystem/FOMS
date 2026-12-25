@@ -8,7 +8,7 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
-from flask import template_rendered
+from flask import render_template, template_rendered
 
 from db import db_session
 from foms.areas.ship_board.routes import sheet as new_view
@@ -61,9 +61,27 @@ def _template_values(context: dict[str, Any]) -> dict[str, str]:
     return {**out, "phone_assign": str(context.get("phone_assign") is None)}
 
 
+#: 옛 템플릿 → 그 자리의 새 템플릿. 서버를 견줄 때는 옛 코드도 새 템플릿으로 그려, 넘긴 값의 차이만 드러나게 한다.
+#: 템플릿이 서로 같은지는 test_page_html · test_tablet_html · test_phone_html · test_phone_sheet_html 이 본다.
+NEW_TEMPLATES = {
+    "shipment/dashboard.html": "ship_board/page.html",
+    "shipment/partials/dashboard_fragment.html": "ship_board/fragment.html",
+    "shipment/partials/tablet_sheet.html": "ship_board/side_sheet.html",
+    "shipment/partials/shipment_phone_sheet.html": "ship_board/phone_sheet.html",
+    "shipment/partials/shipment_phone_drawings.html": "ship_board/phone_drawings.html",
+}
+
+
+def _draw_new(name: str, **values: Any) -> str:
+    """옛 코드가 고른 템플릿과 짝인 새 템플릿으로 그린다."""
+    return render_template(NEW_TEMPLATES[name], **values)
+
+
 @pytest.fixture()
 def both(client, monkeypatch, modes):  # noqa: F811 — 위에서 불러온 준비를 받는다
     """``both(씨앗, 요청, 새 코드에서 셀 것)`` 을 옛 코드와 새 코드로 돌려 같은지 보고, 새 코드가 준 답들을 준다."""
+    monkeypatch.setattr(old_view, "render_template", _draw_new)
+
     def compare(seed, act, spy: tuple[Any, str], *, who=DESK, calls: int = 1) -> list[tuple]:
         module, name = spy
         seen: list[int] = []

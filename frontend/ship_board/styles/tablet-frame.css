@@ -374,12 +374,11 @@
     background: var(--foms-surface-muted, #eceef1);
     overflow: hidden;
   }
-  /* 진행률 채움 — 폭은 데이터 구동(인라인 --cap-fill), 색/형태는 CSS. off(주말·휴일·
-     capacity 0)=디밍 회색, ok(정상)=녹색, warn(잔여 임박=alert_capacity)=앰버. */
+  /* 진행률 채움. 폭은 태그의 width 값이 정한다. 여기에 width 를 적으면 그 값을 이기니 적지 않는다.
+     off(주말·휴일·capacity 0)=회색, ok(정상)=녹색, warn(잔여 임박=alert_capacity)=앰버. */
   body.erp-mobile-v2-layout .foms-ship-cap-card__bar-fill {
     display: block;
     height: 100%;
-    width: var(--cap-fill, 0%);
     border-radius: 999px;
     background: var(--foms-text-tertiary, #9aa2ad);
   }
