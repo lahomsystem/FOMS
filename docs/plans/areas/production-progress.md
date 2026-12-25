@@ -4,9 +4,11 @@
 
 ## 지금 상태 (2026-12-25)
 
-- 바탕 `73f5bff90` 에서 시작했다. `cloud_ready.sh` 결과는 `APP_OK`, 선반은 못 찾은 파일 0 이다.
-- 옮길 표 19장(`tools/qa/moves/production/`)을 미리 보기로 돌려 모두 종료 0 을 확인했다. 아직 옮긴 코드는 없다.
-- 다음 할 일: a1(폴더와 스위치 자리) → 표 하나(m1 자재)를 끝까지 해 보기 → 나머지 표.
+- 끝: a1(폴더와 스위치 자리), 옮길 표 19장(서버 코드 전부), r11(바탕의 문으로 바꾸기와 층 가르기). 새 모듈은 모두 읽히고 `APP_OK` 다.
+- 하는 중: `production_base` 설명글 다듬기 · a2 견줄 준비물 · 자재 덩이(h7 의 자재 몫과 j1). 일꾼은 저마다 `/tmp/w-…` 사본에서 하고 커밋하지 않는다.
+- 다음: 포장(h5 · j2) → 재제작(h7 의 재제작 몫 · j3) → 부품 표시 → 제작 단계 → 현장.
+- 켜진 주소는 아직 없다. `routes/__init__.py` 에 `NEW_VIEWS` 를 단 폴더가 생기면 여기에 적는다.
+- pytest · npm · 견주기는 아직 돌리지 않았다. 덩이마다 끝에서 돌린다.
 
 ## 계획에서 바꾼 것
 
@@ -17,6 +19,22 @@
    스크립트 열둘과 `pen-record.css` 는 작업 j10 으로 더한다. 도면 최종 펜 화면도 싣는 파일이라 옛 파일은 남긴다.
 3. 계획서가 바탕 파일을 고치라고 한 곳은 고치지 않고 `production-needs.tsv` 에 적는다.
 4. z1(뒤에서 도는 일)은 스위치를 운영에서 14일 켠 뒤의 일이라 이번에 하지 않는다.
+
+5. `drawing_arrival` · `drawing_notes_read` · `pen_record` · `drawing_item_link` 는 표에 적었던 `production_marks` 가 아니라 `production_base` 에 둔다. 다른 덩이도 함께 부르기 때문이다.
+6. 답을 만드는 파일(`jsonify` 를 부르던 것)은 `routes` 로 옮겼다. `service` 와 `queries` 는 값만 돌려준다.
+7. 화면 언어는 요청 그릇에 매달아 둔다(`screen_lang.bind_production_lang`). 부르는 쪽이 그릇을 넘기므로 `service` 가 flask 를 모른다.
+
+## 옛 코드를 지울 때 새 자리로 옮겨야 하는 것
+
+스위치는 view 만 바꾼다. 아래는 옛 Blueprint 와 앱에 달린 채 새 코드에서도 그대로 돈다. 그래서 새 코드에 또 달지 않았다. 옛 파일을 지우는 날 함께 옮기지 않으면 기능이 사라진다.
+
+- 재제작 주소의 켜고 끄는 문(`foms/api/remake.py` 의 `_switch_gate`)
+- 답의 언어를 바꾸는 고리(`lang_reply` 의 `reply_body` 를 부르는 after_request)
+- 템플릿 전역과 거르개: `T` · `tr` · `tr_html` · `tr_card` · `no_tr` · `prod_lang` · `prod_lang_toggle` · `prod_lang_words` · `production_nav_href` · `production_work_user` · `PRODUCTION_FINISHED_STAGE`
+- 단계가 생산으로 넘어올 때 주문 카드를 옮기는 고리(`carry_on_production_entry`, `STAGE_WRITE_HOOKS`)
+- 되풀이 요청을 가르는 표에 이름을 올리는 줄(`foms/api/production/orders.py` 의 `COMMAND_REGISTRY.setdefault`)
+- 현장 알람이 배지를 비우는 고리(`set_badge_hook`)
+- 재제작을 등록한 뒤 시공비 기억을 비우는 줄(`live_cache.drop`)은 새 코드에도 있다. 시공비 구역이 기대므로 지우지 않는다.
 
 ## 갈림 줄을 넣은 옛 파일
 
