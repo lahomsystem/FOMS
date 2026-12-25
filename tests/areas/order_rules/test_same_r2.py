@@ -89,6 +89,16 @@ def test_every_policy_gives_the_same_answer_to_everyone(name: str) -> None:
     assert allowed == {True, False} or name == "ACCOUNT_ANON", allowed
 
 
+@pytest.mark.parametrize("name", list(old_policy.POLICY_REGISTRY))
+def test_the_screen_hides_the_same_buttons(name: str) -> None:
+    """화면이 버튼을 감출지 묻는 함수는 지금 요청의 사용자로 같은 답을 낸다."""
+    app = Flask("screen")
+    for who in PEOPLE:
+        with app.test_request_context("/"):
+            g.current_user = who
+            assert old_policy._template_policy_can(name) == policy_guard._template_policy_can(name), (name, who)
+
+
 def test_named_gates_and_unknown_policy() -> None:
     gates = {one.gate for one in old_policy.POLICY_REGISTRY.values() if getattr(one, "gate", None)}
     for spec in gates | {"없는.모듈:이름", "foms.services.orders.assignment:없음"}:

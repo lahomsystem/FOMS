@@ -98,5 +98,21 @@
   "_resolve_due_date": {
     "why": "기준마다 함수로 나눴다",
     "test": "tests/areas/order_rules/test_same_r2.py::test_due_dates"
+  },
+  "_active_ids_for": {
+    "why": "함수 안에서 불러오던 것을 맨 위로 옮기고 DB 를 바탕의 문으로 얻는다",
+    "test": "tests/areas/order_rules/test_same_r2.py::test_every_policy_gives_the_same_answer_to_everyone"
+  },
+  "enforce_order_mutation_policy": {
+    "why": "옛 함수 맨 위의 갈림 줄을 뺐고, 다시 채우던 전역 사전 대신 주소마다의 정책을 한 물건이 들고 있다",
+    "test": "tests/areas/order_rules/test_same_r2.py::test_the_guard_answers_the_same"
+  },
+  "register_order_mutation_policy": {
+    "why": "옛 함수 맨 위의 갈림 줄을 뺐고, 다시 채우던 전역 사전 대신 주소마다의 정책을 한 물건이 들고 있다",
+    "test": "tests/areas/order_rules/test_same_r2.py::test_the_guard_answers_the_same"
+  },
+  "_template_policy_can": {
+    "why": "옛 함수 맨 위의 갈림 줄을 뺐다",
+    "test": "tests/areas/order_rules/test_same_r2.py::test_the_screen_hides_the_same_buttons"
   }
 }
