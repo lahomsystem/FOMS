@@ -155,10 +155,8 @@
     margin-top: var(--foms-space-4, 1rem);
   }
 
-  /* 리스트 카드 = 탭 타깃(버튼). 최소 높이 = 편안한 터치 타깃.
-     flex:0 0 auto — 근본수정: __items(flex column, overflow-y:auto) 안에서 기본 flex-shrink:1 이
-     콘텐츠가 컨테이너를 넘칠 때 모든 카드를 압축해 텍스트 줄이 겹치던 원인. 카드는 절대 수축 금지,
-     콘텐츠 높이 그대로 유지하고 넘치면 컨테이너가 스크롤한다. */
+  /* 목록의 카드. 손가락으로 누르기 편한 높이를 지킨다. 줄어들지 않게(flex: 0 0 auto) 해야
+     카드가 많을 때 글줄이 겹치지 않는다. 넘치면 목록이 스크롤된다. */
   body.erp-mobile-v2-layout .erp-measurement-dashboard .foms-tablet-measure-card {
     display: flex;
     flex: 0 0 auto;

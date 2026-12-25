@@ -12,7 +12,7 @@ from tests.support.measure_paths import (
     visit_entry,
 )
 
-_MARK_KW = {"at_iso": "2026-09-23T14:05:11+09:00", "by_user_id": 12, "by_name": "최진호"}
+_MARK_KW = {"at_iso": "2026-09-23T14:05:11+09:00", "by_user_id": 12, "by_name": "홍길동"}
 
 
 @pytest.mark.parametrize(
@@ -37,7 +37,7 @@ def test_mark_then_unmark_reports_changed():
     sd = {}
     assert apply_visit_mark(sd, "2026-09-23", True, **_MARK_KW) is True
     entry = sd[MEASUREMENT_VISITS_KEY]["2026-09-23"]
-    assert entry == {"at": _MARK_KW["at_iso"], "by_user_id": 12, "by_name": "최진호"}
+    assert entry == {"at": _MARK_KW["at_iso"], "by_user_id": 12, "by_name": "홍길동"}
     assert is_visit_marked(sd, "2026-09-23") is True
     assert visit_entry(sd, "2026-09-23") == entry
 
@@ -113,27 +113,27 @@ def _row(oid, manager, *, done=False, phone=None):
 
 def test_groups_follow_row_order_and_only_merge_consecutive_runs():
     rows = [
-        _row(1, "최진호", done=True, phone="010-1111-2222"),
-        _row(2, " 최진호 ", phone="010-9999-9999"),
+        _row(1, "홍길동", done=True, phone="010-1111-2222"),
+        _row(2, " 홍길동 ", phone="010-9999-9999"),
         _row(3, "김영업"),
-        _row(4, "최진호", done=True),
+        _row(4, "홍길동", done=True),
     ]
     groups = build_measurement_glance_groups(rows)
-    assert [g["manager_name"] for g in groups] == ["최진호", "김영업", "최진호"]
+    assert [g["manager_name"] for g in groups] == ["홍길동", "김영업", "홍길동"]
     assert [[r["id"] for r in g["rows"]] for g in groups] == [[1, 2], [3], [4]]
     assert [(g["done"], g["total"]) for g in groups] == [(1, 2), (0, 1), (1, 1)]
     assert groups[0]["manager_phone"] == "010-1111-2222"  # 첫 행에 번호가 있으면 그 값
-    assert groups[0]["key"] == "최진호"
+    assert groups[0]["key"] == "홍길동"
 
 
 def test_group_phone_falls_back_to_first_non_empty_row_phone():
     """첫 주문에 번호가 없어도 묶음 전화 링크가 사라지지 않는다(사용자 요구: 이름·전화 버튼으로 바로 전화)."""
     rows = [
-        _row(1, "최진호", phone=None),
-        _row(2, "최진호", phone="-"),
-        _row(3, "최진호", phone="  "),
-        _row(4, "최진호", phone="010-3333-4444"),
-        _row(5, "최진호", phone="010-5555-6666"),
+        _row(1, "홍길동", phone=None),
+        _row(2, "홍길동", phone="-"),
+        _row(3, "홍길동", phone="  "),
+        _row(4, "홍길동", phone="010-3333-4444"),
+        _row(5, "홍길동", phone="010-5555-6666"),
         _row(6, "김영업", phone=None),
     ]
     groups = build_measurement_glance_groups(rows)
@@ -193,20 +193,20 @@ def test_glance_key_free_text_formats():
 
 def test_glance_groups_sort_rows_within_group_stably_and_keep_group_order():
     rows = [
-        _trow(1, "최진호", "오후"),
-        _trow(2, "최진호", "2시"),
-        _trow(3, "최진호", "오전"),
-        _trow(4, "최진호", "13:00"),
-        _trow(5, "최진호", "10:00"),
-        _trow(6, "최진호", "9:00"),
-        _trow(7, "최진호", "10시"),  # 5번과 같은 시각 → 원래 순서(5 → 7)
+        _trow(1, "홍길동", "오후"),
+        _trow(2, "홍길동", "2시"),
+        _trow(3, "홍길동", "오전"),
+        _trow(4, "홍길동", "13:00"),
+        _trow(5, "홍길동", "10:00"),
+        _trow(6, "홍길동", "9:00"),
+        _trow(7, "홍길동", "10시"),  # 5번과 같은 시각 → 원래 순서(5 → 7)
         _trow(8, "김영업", "-"),
         _trow(9, "김영업", "11시"),
         _row(10, "김영업"),  # structured_data 없음 → 미상(맨 뒤)
         _trow(11, "박실측", "오후"),
     ]
     groups = build_measurement_glance_groups(rows)
-    assert [g["manager_name"] for g in groups] == ["최진호", "김영업", "박실측"]
+    assert [g["manager_name"] for g in groups] == ["홍길동", "김영업", "박실측"]
     assert [[r["id"] for r in g["rows"]] for g in groups] == [
         [6, 5, 7, 3, 4, 2, 1],
         [9, 8, 10],

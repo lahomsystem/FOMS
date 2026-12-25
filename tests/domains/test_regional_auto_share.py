@@ -25,7 +25,7 @@ def _history(*actions: str) -> dict:
 
 def _mk_order(history=("TRANSFER",), **kwargs) -> Order:
     fields = dict(
-        received_date=datetime.date(2026, 12, 6), customer_name="이서연", phone="010-1234-6789",
+        received_date=datetime.date(2026, 12, 6), customer_name="홍길동", phone="010-1234-6789",
         address="청주", product="가구", status="ERPORDER", is_erp_order=True, is_regional=True,
         structured_data=_history(*history) if history else {},
     )
@@ -99,7 +99,7 @@ def test_not_first_asks_admin(enqueued, pushed, history, reason):
     assert len(asks) == 1 and asks[0].payload["reason"] == reason
     note = db_session.query(Notification).filter_by(notification_type="REGIONAL_SHARE_ASK").one()
     assert note.target_type == "ROLE" and note.target_role == "ADMIN"
-    assert note.title == "지방 도면 확인 — 이서연"
+    assert note.title == "지방 도면 확인 — 홍길동"
     assert note.facts == {"kind": "regional_share_ask"}
     assert pushed == [note.id]
 
@@ -174,7 +174,7 @@ def test_send_failed_notice_text(pushed):
     ras.notify_admin_send_failed(db_session, order, "INVALID_PHONE")
     ras.notify_admin_send_failed(db_session, order, "weird")
     titles = [n.title for n in db_session.query(Notification).order_by(Notification.id)]
-    assert titles == ["도면 못 보냄 — 이서연 · 휴대폰 번호 없음", "도면 못 보냄 — 이서연 · 보내기 실패"]
+    assert titles == ["도면 못 보냄 — 홍길동 · 휴대폰 번호 없음", "도면 못 보냄 — 홍길동 · 보내기 실패"]
     assert all(n.facts == {"kind": "regional_share_failed"} for n in db_session.query(Notification))
 
 

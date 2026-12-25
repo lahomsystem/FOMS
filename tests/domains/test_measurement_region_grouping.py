@@ -25,9 +25,9 @@ def test_region_key_forms():
 
 def test_sido_inferred_from_sibling_case():
     cases = [
-        _case("수원시 권선구 효원로 146, 매교역펠루시드 107동1004호", "최은혜"),
-        _case("경기 수원시 권선구 효원로 146, 매교역펠루시드아파트 115-203", "강미정"),
-        _case("안산시 단원구 선부광장남로 113, 주공아파트 1201동 501호", "박혜주"),
+        _case("수원시 권선구 효원로 146, 매교역펠루시드 107동1004호", "홍길동"),
+        _case("경기 수원시 권선구 효원로 146, 매교역펠루시드아파트 115-203", "김철수"),
+        _case("안산시 단원구 선부광장남로 113, 주공아파트 1201동 501호", "이영희"),
     ]
     annotate_measurement_case_groups(cases)
     assert cases[0]["region_label"] == "경기 수원시"

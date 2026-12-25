@@ -25,7 +25,7 @@ def _read(rel: str) -> str:
 
 
 def _row(i: int, memo: dict) -> dict:
-    return {"id": i, "customer_name": f"고객{i}", "manager_name": "최진호", "measurement_visit_done": False,
+    return {"id": i, "customer_name": f"고객{i}", "manager_name": "홍길동", "measurement_visit_done": False,
             "structured_data": {}, "alerts": {}, "attachment_preview_items": [], "attachments_count": 0,
             "address": "경기도 안양시 평촌대로 1", "phone": "010-0000-1234",
             "site_memo": memo, "site_memo_count": sum(1 for v in memo.values() if v)}
@@ -37,7 +37,7 @@ def _render(app, rows) -> str:
             "measurement/partials/mobile_list.html", mobile_queue_rows=rows,
             mobile_glance_groups=build_measurement_glance_groups(rows), measurement_visit_date="2026-04-08",
             can_mark_measurement_visit=True, selected_date="2026-04-08", today_date="2026-04-08",
-            current_user=SimpleNamespace(name="최진호"), erp_mine_only=False,
+            current_user=SimpleNamespace(name="홍길동"), erp_mine_only=False,
         )
 
 

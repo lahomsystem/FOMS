@@ -285,7 +285,7 @@ def test_measurement_map_payload_has_no_as_fields(client, login):
         address='서울시 강남구 테헤란로 100',
         product='붙박이장',
         status='MEASURE',
-        manager_name='이시영',
+        manager_name='홍길동',
         measurement_date='2026-03-31',
         lat=37.501,
         lng=127.039,

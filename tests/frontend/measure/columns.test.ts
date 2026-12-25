@@ -253,3 +253,24 @@ it('창을 넓힌 바로 뒤에 화면을 떠나면 손잡이를 만들지 않�
   vi.advanceTimersByTime(500);
   expect(made).toBe(0);
 });
+
+it('글꼴이 실리면 손잡이를 다시 맞추고, 그 전에 떠났으면 맞추지 않는다', async () => {
+  document.body.innerHTML = TABLES.모두 ?? '';
+  layOut();
+  screenSize(1400);
+  let synced = 0;
+  globals.ColumnResizer = class { onResize = (): void => { synced += 1; }; };
+  for (const [stays, more] of [[true, 1], [false, 0]] as const) {
+    let loaded = (): void => {};
+    Object.defineProperty(document, 'fonts', { configurable: true, value: { ready: new Promise<void>((done) => { loaded = done; }) } });
+    const run = start('new');
+    const before = synced;
+    if (!stays) run.leave();
+    loaded();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(synced - before).toBe(more);
+    run.leave();
+  }
+  Reflect.deleteProperty(document, 'fonts');
+});
