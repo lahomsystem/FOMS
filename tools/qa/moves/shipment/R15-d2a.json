@@ -1,0 +1,77 @@
+{
+  "moves": {
+    "frontend/dayoff/worker/days.ts": {
+      "about": "휴무 달력에서 쓰는 날짜 글자와 달 번호.",
+      "from": [
+        "static/js/construction/dayoff-sheet.js:WD as WEEKDAYS",
+        "static/js/construction/dayoff-sheet.js:pad as twoDigits",
+        "static/js/construction/dayoff-sheet.js:iso as isoOf",
+        "static/js/construction/dayoff-sheet.js:D.md as monthDay",
+        "static/js/construction/dayoff-sheet.js:D.wd as weekdayName",
+        "static/js/construction/dayoff-sheet.js:ymKey as monthNumber"
+      ]
+    },
+    "frontend/dayoff/worker/data.ts": {
+      "about": "시공자의 휴무 정보를 받고, 신청과 취소를 보낸다.",
+      "from": [
+        "static/js/construction/dayoff-sheet.js:API as ADDRESS",
+        "static/js/construction/dayoff-sheet.js:LOAD_FAIL as LOAD_FAILED",
+        "static/js/construction/dayoff-sheet.js:D as DayoffBook",
+        "static/js/construction/dayoff-sheet.js:D.load as readInfo",
+        "static/js/construction/dayoff-sheet.js:D.post as send",
+        "static/js/construction/dayoff-sheet.js:D.waitDates as waitingDates",
+        "static/js/construction/dayoff-sheet.js:D.monthCount as monthCount"
+      ]
+    },
+    "frontend/dayoff/worker/layers.ts": {
+      "about": "화면 위에 덮는 휴무 창과 아래쪽 알림 띠.",
+      "from": [
+        "static/js/construction/dayoff-sheet.js:D.toast as showToast",
+        "static/js/construction/dayoff-sheet.js:D.closeLayers as closeLayers",
+        "static/js/construction/dayoff-sheet.js:sheetEl as layerBody"
+      ]
+    },
+    "frontend/dayoff/worker/calendar.ts": {
+      "about": "휴무 신청 창의 달력과 합계 줄.",
+      "from": [
+        "static/js/construction/dayoff-sheet.js:paint as calendarCells"
+      ]
+    },
+    "frontend/dayoff/worker/sheet.ts": {
+      "about": "휴무 신청 창. 달력에서 쉴 날을 골라 신청한다.",
+      "from": [
+        "static/js/construction/dayoff-sheet.js:mainHtml as FORM",
+        "static/js/construction/dayoff-sheet.js:renderMain as draw",
+        "static/js/construction/dayoff-sheet.js:onCell as toggle",
+        "static/js/construction/dayoff-sheet.js:onGo as submit",
+        "static/js/construction/dayoff-sheet.js:D.openSheet as RequestSheet"
+      ]
+    },
+    "frontend/dayoff/worker/mine.ts": {
+      "about": "내 휴무 목록. 달마다 묶어 보여 주고, 기다리는 신청은 취소할 수 있다.",
+      "from": [
+        "static/js/construction/dayoff-mine.js:BADGE as BADGES",
+        "static/js/construction/dayoff-mine.js:entries as entriesOf",
+        "static/js/construction/dayoff-mine.js:rowHtml as rowOf",
+        "static/js/construction/dayoff-mine.js:listHtml as listOf",
+        "static/js/construction/dayoff-mine.js:renderMine as draw",
+        "static/js/construction/dayoff-mine.js:D.openMine as MyDayoffs",
+        "static/js/construction/dayoff-mine.js:onCancel as cancel"
+      ]
+    },
+    "frontend/dayoff/worker/marks.ts": {
+      "about": "서랍의 \"대기 n\" 과 첫 화면 주 달력의 \"휴무\" 표시.",
+      "from": [
+        "static/js/construction/dayoff-mine.js:paintMarks as paintMarks"
+      ]
+    },
+    "frontend/dayoff/worker/start.ts": {
+      "about": "휴무 창을 여는 길과, 화면이 바뀔 때 표시를 새로 고치는 때.",
+      "from": [
+        "static/js/construction/dayoff-mine.js:refresh as loadWhenOld",
+        "static/js/construction/dayoff-mine.js:openFromUrl as takeWantedWindow",
+        "static/js/construction/dayoff-mine.js:boot as startWorkerDayoff"
+      ]
+    }
+  }
+}

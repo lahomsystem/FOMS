@@ -1,0 +1,83 @@
+/* 시공자 신청 창과 관리자 처리 창이 함께 쓰는 휴무 창의 색 · 겹 · 단추 · 배지.
+   글자 크기는 모두 화면의 글자 배율(--foms-fs)을 곱한다. */
+.fdo-layer,
+.fdo-pc,
+.fdo-head-btn,
+.fdo-next {
+  --fdo-bg: #F7F4EF;
+  --fdo-ink: #1F1D2B;
+  --fdo-sub: #6B6880;
+  --fdo-line: #E6E2EE;
+  --fdo-pri: #6C5CE7;
+  --fdo-pri-ink: #5443CF;
+  --fdo-pri-soft: #EFEBFF;
+  --fdo-pri-line: #D9D2F5;
+  --fdo-ok-soft: #DDF5E8;
+  --fdo-ok-ink: #1F8A53;
+  --fdo-wait-soft: #FFF1D6;
+  --fdo-wait-ink: #B7791F;
+  --fdo-no-soft: #FDE2E4;
+  --fdo-no-ink: #C53340;
+  --fdo-off-soft: #FFE7EC;
+  --fdo-off-ink: #D64A6B;
+  --fdo-top: 0px;
+  --fdo-bot: 0px;
+  color: var(--fdo-ink);
+}
+
+@media (max-width: 991.98px) {
+  body.erp-mobile-v2-layout .fdo-layer {
+    --fdo-top: var(--foms-shell-header-h, 48px);
+    --fdo-bot: calc(var(--foms-shell-bottom-nav-h, 60px) + var(--foms-safe-area-bottom, 0px));
+  }
+}
+
+/* 휴대폰에서 아래에서 올라오는 창과 뒤의 어두운 막 */
+.fdo-layer { position: fixed; inset: 0; z-index: 1055; pointer-events: none; }
+.fdo-layer > * { pointer-events: auto; }
+.fdo-dim { position: fixed; left: 0; right: 0; top: var(--fdo-top); bottom: var(--fdo-bot); background: rgba(20, 16, 40, .38); }
+.fdo-sheet {
+  position: fixed; left: 0; right: 0; top: calc(var(--fdo-top) + 52px); bottom: var(--fdo-bot);
+  max-width: 560px; margin: 0 auto; background: #fff; border-radius: 24px 24px 0 0;
+  padding: 10px 16px 16px; display: flex; flex-direction: column; overflow-y: auto;
+}
+.fdo-grab { width: 40px; height: 5px; border-radius: 3px; background: #D9D5E3; margin: 0 auto 10px; flex: none; }
+.fdo-sh-t { display: flex; align-items: center; gap: 8px; font-size: calc(19px * var(--foms-fs, 1)); font-weight: 800; margin: 0 0 10px; }
+.fdo-sh-t > span { flex: 1; }
+.fdo-memo {
+  width: 100%; border: 1px solid var(--fdo-line); border-radius: 12px; padding: 10px 12px; flex: none;
+  font-size: calc(15px * var(--foms-fs, 1)); color: var(--fdo-ink); background: #fff; margin-bottom: 12px; outline: 0;
+}
+.fdo-memo::placeholder { color: #A19DB0; }
+.fdo-btn {
+  width: 100%; height: 52px; border-radius: 16px; border: 0; background: var(--fdo-pri); color: #fff; flex: none;
+  font-size: calc(17px * var(--foms-fs, 1)); font-weight: 700; box-shadow: 0 6px 16px rgba(108, 92, 231, .25);
+}
+.fdo-btn:disabled { opacity: .6; }
+.fdo-pill {
+  border: 1px solid var(--fdo-pri-line); color: var(--fdo-pri-ink); border-radius: 15px; height: 30px; padding: 0 12px;
+  font-size: calc(13px * var(--foms-fs, 1)); font-weight: 700; background: #fff; display: inline-flex; align-items: center; gap: 4px; flex: none;
+}
+.fdo-toast {
+  position: fixed; left: 16px; right: 16px; bottom: calc(var(--fdo-bot) + 16px); z-index: 1075; max-width: 528px; margin: 0 auto;
+  background: #2A2640; color: #fff; border-radius: 14px; padding: 12px 14px; font-size: calc(14px * var(--foms-fs, 1));
+}
+/* 휴대폰을 꽉 채우는 화면(내 휴무 · 휴무 신청 목록) */
+.fdo-page { position: fixed; left: 0; right: 0; top: 0; bottom: var(--fdo-bot); background: var(--fdo-bg); display: flex; flex-direction: column; }
+.fdo-hdr { height: 56px; background: #fff; border-bottom: 1px solid var(--fdo-line); display: flex; align-items: center; padding: 0 16px; gap: 14px; flex: none; }
+.fdo-hdr .fdo-t { flex: 1; text-align: center; font-size: calc(19px * var(--foms-fs, 1)); font-weight: 700; }
+.fdo-hdr .fdo-ic { width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; font-size: calc(20px * var(--foms-fs, 1)); border: 0; background: none; padding: 0; color: var(--fdo-ink); }
+.fdo-body { flex: 1; overflow-y: auto; padding: 14px 16px; }
+.fdo-card { background: #fff; border-radius: 22px; padding: 16px; box-shadow: 0 2px 8px rgba(40, 30, 90, .05); margin-bottom: 12px; }
+/* 시공자 창만 쓰지만 .fdo-card 바로 뒤에 둔다. 두 창의 CSS 를 함께 싣는 화면에서 .fdo-card 가 나중에 또 실려도 안쪽 여백이 바뀌지 않는다. */
+.fdo-card--rows { padding: 6px 16px; }
+.fdo-sec { font-size: calc(15px * var(--foms-fs, 1)); font-weight: 800; margin: 14px 2px 8px; color: #4A4760; }
+.fdo-badge {
+  display: inline-flex; align-items: center; gap: 4px; font-size: calc(13px * var(--foms-fs, 1)); font-weight: 700;
+  border-radius: 999px; padding: 3px 10px; white-space: nowrap;
+}
+.fdo-b-ok { background: var(--fdo-ok-soft); color: var(--fdo-ok-ink); }
+.fdo-b-wait { background: var(--fdo-wait-soft); color: var(--fdo-wait-ink); }
+.fdo-b-no { background: var(--fdo-no-soft); color: var(--fdo-no-ink); }
+.fdo-empty { color: var(--fdo-sub); font-size: calc(15px * var(--foms-fs, 1)); text-align: center; padding: 24px 0; }
+.fdo-dt { white-space: nowrap; }

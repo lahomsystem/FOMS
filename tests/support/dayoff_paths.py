@@ -22,7 +22,13 @@ _CODE = {
 #: 바꿔치기할 때는 이름을 만든 모듈이 아니라 읽어 쓰는 모듈을 적는다.
 _PATCHES: dict[str, tuple[str, str]] = {}
 
-_TABLE = AreaPaths("dayoff", _CODE, _PATCHES, {})
+_FILES = {
+    "SHEET_SCRIPT": ("js/construction/dayoff-sheet.js", "dist/dayoff-worker.js"),
+    "MINE_SCRIPT": ("js/construction/dayoff-mine.js", "dist/dayoff-worker.js"),
+    "WORKER_CSS": ("css/components/foms-dayoff.css", "dist/dayoff-worker.css"),
+}
+
+_TABLE = AreaPaths("dayoff", _CODE, _PATCHES, _FILES)
 
 
 def __getattr__(name: str) -> Any:

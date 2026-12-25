@@ -1,0 +1,10 @@
+{
+  "templates/partials/shared/foms_app_shell.html:29-31": {
+    "why": "옛 스크립트 둘을 새 묶음 하나로 싣는다. 새 묶음은 문서마다 한 번만 도는 ES 모듈이라 type=\"module\" 을 붙였고, 모듈은 원래 문서를 다 읽은 뒤 돌아 defer 를 뺐다.",
+    "test": "tests/areas/dayoff/test_worker_assets.py::test_새_묶음을_문서마다_한_번만_싣는다"
+  },
+  "templates/partials/shared/foms_app_shell.html": {
+    "why": "둘레는 이 조각에서 옮기지 않는다. 다르게 보이는 줄은 위에 적은 스크립트 줄이다.",
+    "test": "tests/areas/dayoff/test_worker_assets.py::test_새_묶음을_문서마다_한_번만_싣는다"
+  }
+}

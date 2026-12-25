@@ -64,8 +64,6 @@
   "static/css/contexts/shipment/separate-install.css": ["aa8298b1d625750b", "86e96348aec7a0b3"],
   "static/css/contexts/shipment/shipment-dashboard-columns.css": ["f4f62fd456560928", "6d16b304d1021172"],
   "static/css/contexts/shipment/tablet-day-sheet.css": ["0328889190c2fadc", "3fbd4103c09f50c8"],
-  "static/js/construction/dayoff-mine.js": ["5aa57ec4abed737d", "6a31c9bcfc6e5335"],
-  "static/js/construction/dayoff-sheet.js": ["e97c2685542e0600", "512d862c2ae58b11"],
   "static/js/shipment/dayoff-admin-views.js": ["75ba8238662b3a2b", "cc169747dd4372c1"],
   "static/js/shipment/dayoff-admin.js": ["49d61a80aca2e256", "5df930e142a9c1b9"],
   "static/js/shipment/pc-ship-sheet.js": ["57f3223d65a74466", "b816d80113185733"],
@@ -1675,6 +1673,66 @@
    },
    "rest": {},
    "text": "b8c0d5d03f6d2254"
+  },
+  "R15-d2a": {
+   "pairs": {
+    "static/js/construction/dayoff-mine.js:BADGE → frontend/dayoff/worker/mine.ts:BADGES": {"old": "12625a23d9bf6373", "new": "87873c2e2320398c", "verdict": "다름"},
+    "static/js/construction/dayoff-mine.js:D.openMine → frontend/dayoff/worker/mine.ts:MyDayoffs": {"old": "f221a040da00a9e8", "new": "eec1b308596ddc26", "verdict": "다름"},
+    "static/js/construction/dayoff-mine.js:boot → frontend/dayoff/worker/start.ts:startWorkerDayoff": {"old": "b379417f6d9c2b02", "new": "32b4a9588f0b8873", "verdict": "다름"},
+    "static/js/construction/dayoff-mine.js:entries → frontend/dayoff/worker/mine.ts:entriesOf": {"old": "bd6b06f16abae8f3", "new": "abd6d6d59f041133", "verdict": "다름"},
+    "static/js/construction/dayoff-mine.js:listHtml → frontend/dayoff/worker/mine.ts:listOf": {"old": "6dd8295a5c30788f", "new": "ef0ae6324925d616", "verdict": "다름"},
+    "static/js/construction/dayoff-mine.js:onCancel → frontend/dayoff/worker/mine.ts:cancel": {"old": "813a4290e2432912", "new": "2060e9c1c2015f21", "verdict": "다름"},
+    "static/js/construction/dayoff-mine.js:openFromUrl → frontend/dayoff/worker/start.ts:takeWantedWindow": {"old": "691f47b6a9449f59", "new": "24dacac4ff0b4a59", "verdict": "다름"},
+    "static/js/construction/dayoff-mine.js:paintMarks → frontend/dayoff/worker/marks.ts:paintMarks": {"old": "e3c57f3d692f2d9f", "new": "fbad3e1c41fd3371", "verdict": "다름"},
+    "static/js/construction/dayoff-mine.js:refresh → frontend/dayoff/worker/start.ts:loadWhenOld": {"old": "d1dd33ced2605d22", "new": "185472c7142edfdf", "verdict": "다름"},
+    "static/js/construction/dayoff-mine.js:renderMine → frontend/dayoff/worker/mine.ts:draw": {"old": "c1e295f5c54e7bb4", "new": "568880b361b50934", "verdict": "다름"},
+    "static/js/construction/dayoff-mine.js:rowHtml → frontend/dayoff/worker/mine.ts:rowOf": {"old": "36eadc001e3e1021", "new": "743e99081d10797b", "verdict": "다름"},
+    "static/js/construction/dayoff-sheet.js:API → frontend/dayoff/worker/data.ts:ADDRESS": {"old": "4ca16342410533de", "new": "f97887fe743c3f31", "verdict": "선언만 다름"},
+    "static/js/construction/dayoff-sheet.js:D → frontend/dayoff/worker/data.ts:DayoffBook": {"old": "6cbf3ab1cd2dceef", "new": "9620c31e554589e2", "verdict": "다름"},
+    "static/js/construction/dayoff-sheet.js:D.closeLayers → frontend/dayoff/worker/layers.ts:closeLayers": {"old": "b2cffcd84a2406b9", "new": "a3e42f7ed7b5767f", "verdict": "다름"},
+    "static/js/construction/dayoff-sheet.js:D.load → frontend/dayoff/worker/data.ts:readInfo": {"old": "54cb2bc96d95001a", "new": "932ca560454d317d", "verdict": "다름"},
+    "static/js/construction/dayoff-sheet.js:D.md → frontend/dayoff/worker/days.ts:monthDay": {"old": "f3088827c51c3656", "new": "0387bead64ca6fbf", "verdict": "다름"},
+    "static/js/construction/dayoff-sheet.js:D.monthCount → frontend/dayoff/worker/data.ts:monthCount": {"old": "748ac59208320c15", "new": "62e29b61c7e80e35", "verdict": "다름"},
+    "static/js/construction/dayoff-sheet.js:D.openSheet → frontend/dayoff/worker/sheet.ts:RequestSheet": {"old": "0cc6c1ae6e5d093c", "new": "35587574acdfa60a", "verdict": "다름"},
+    "static/js/construction/dayoff-sheet.js:D.post → frontend/dayoff/worker/data.ts:send": {"old": "3df535859994d05e", "new": "f5305a3d146b344d", "verdict": "다름"},
+    "static/js/construction/dayoff-sheet.js:D.toast → frontend/dayoff/worker/layers.ts:showToast": {"old": "b24f9f5396dcbd1c", "new": "44a8acf195acca05", "verdict": "다름"},
+    "static/js/construction/dayoff-sheet.js:D.waitDates → frontend/dayoff/worker/data.ts:waitingDates": {"old": "41b22b4396e15d12", "new": "d131e0c09799d6b5", "verdict": "다름"},
+    "static/js/construction/dayoff-sheet.js:D.wd → frontend/dayoff/worker/days.ts:weekdayName": {"old": "06b781d0972fb464", "new": "bc6fc1d19016d209", "verdict": "다름"},
+    "static/js/construction/dayoff-sheet.js:LOAD_FAIL → frontend/dayoff/worker/data.ts:LOAD_FAILED": {"old": "82e38016dc21fda2", "new": "609cd9e965c33f76", "verdict": "선언만 다름"},
+    "static/js/construction/dayoff-sheet.js:WD → frontend/dayoff/worker/days.ts:WEEKDAYS": {"old": "6d1e1517dad37f70", "new": "7227a915669ea897", "verdict": "선언만 다름"},
+    "static/js/construction/dayoff-sheet.js:iso → frontend/dayoff/worker/days.ts:isoOf": {"old": "3e02072e6460f0dc", "new": "070fcee2c2d9f4e4", "verdict": "다름"},
+    "static/js/construction/dayoff-sheet.js:mainHtml → frontend/dayoff/worker/sheet.ts:FORM": {"old": "d2753015f59accd5", "new": "6449df21f178b0c8", "verdict": "다름"},
+    "static/js/construction/dayoff-sheet.js:onCell → frontend/dayoff/worker/sheet.ts:toggle": {"old": "f45ca6b360768963", "new": "3a713ff0ee39726c", "verdict": "다름"},
+    "static/js/construction/dayoff-sheet.js:onGo → frontend/dayoff/worker/sheet.ts:submit": {"old": "290631bc44952612", "new": "780051bbb8a8e6aa", "verdict": "다름"},
+    "static/js/construction/dayoff-sheet.js:pad → frontend/dayoff/worker/days.ts:twoDigits": {"old": "ffd28fdfc4920ce3", "new": "ad1111c2785e7323", "verdict": "다름"},
+    "static/js/construction/dayoff-sheet.js:paint → frontend/dayoff/worker/calendar.ts:calendarCells": {"old": "dbae1cfaae712fcb", "new": "07b5684b7b9d65dc", "verdict": "다름"},
+    "static/js/construction/dayoff-sheet.js:renderMain → frontend/dayoff/worker/sheet.ts:draw": {"old": "3d2418d0f56533c5", "new": "7f56322ff6500673", "verdict": "다름"},
+    "static/js/construction/dayoff-sheet.js:sheetEl → frontend/dayoff/worker/layers.ts:layerBody": {"old": "6e54692a85a3fb5e", "new": "02fab872cc6127f7", "verdict": "다름"},
+    "static/js/construction/dayoff-sheet.js:ymKey → frontend/dayoff/worker/days.ts:monthNumber": {"old": "a6d0061683199f79", "new": "c3bfbac9ab0d9fef", "verdict": "다름"}
+   },
+   "reads": {
+    "frontend/dayoff/worker/calendar.ts": "b3973ef9d53af46c",
+    "frontend/dayoff/worker/data.ts": "6b7f10f2c784afea",
+    "frontend/dayoff/worker/days.ts": "204d3c8ee7f62353",
+    "frontend/dayoff/worker/layers.ts": "d9392930ebed0511",
+    "frontend/dayoff/worker/marks.ts": "968699b9d988940d",
+    "frontend/dayoff/worker/mine.ts": "d54e6e02814bf388",
+    "frontend/dayoff/worker/sheet.ts": "368c52f9b23cd0ae",
+    "frontend/dayoff/worker/start.ts": "35a3c4a2a14f0d41",
+    "static/js/construction/dayoff-mine.js": "5aa57ec4abed737d",
+    "static/js/construction/dayoff-sheet.js": "e97c2685542e0600"
+   },
+   "rest": {
+    "static/js/construction/dayoff-mine.js": "4126714ad3ffe15a",
+    "static/js/construction/dayoff-sheet.js": "2ab9face78f19bd6"
+   },
+   "text": "13df3bebd34ec821"
+  },
+  "R15-d2a-html": {
+   "pairs": {},
+   "reads": {},
+   "rest": {},
+   "text": "66f0e486b76fbc4f"
   },
   "R15-r1": {
    "pairs": {
