@@ -6,7 +6,7 @@ from typing import Any, Iterable
 
 from sqlalchemy.orm import object_session
 
-from foms.services.production import mark_crew
+from foms.areas.production_base.service import mark_crew
 from models import ProductionPartMark, ProductionRun
 
 

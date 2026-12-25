@@ -5,16 +5,24 @@ from __future__ import annotations
 import datetime
 from typing import Any, Iterable
 
+from foms.areas.production_base.service.home_day import production_home_day
 from foms.areas.production_base.service.lang import KO, t
 from foms.areas.production_base.service.pc_view import pc_due
 from foms.areas.production_base.service.production_dashboard_display import (
     _production_first_item,
     _production_product_label,
 )
-from foms.areas.production_base.service.production_home_read_model import _load_mark, production_home_steps
-from foms.areas.production_base.service.ship_dates import SHIP_LOAD, loading_day, row_due, ship_fields
+from foms.areas.production_base.service.production_home_read_model import (
+    _load_mark,
+    production_home_steps,
+)
+from foms.areas.production_base.service.ship_dates import (
+    SHIP_LOAD,
+    loading_day,
+    row_due,
+    ship_fields,
+)
 from foms.services.datetime_kst import parse_datetime_utc
-from foms.services.production_home_read_model import production_home_day
 
 #: 취소 줄 행의 ``home_view`` — 만들 것 · 기다림 · 제작 완료 · 알림 줄 어디에도 안 든다.
 CANCEL_VIEW = 'cancel'

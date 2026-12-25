@@ -7,11 +7,18 @@ from typing import Any, Optional
 
 from sqlalchemy.orm.attributes import flag_modified
 
-from foms.areas.production_base.service.order_write_helpers import _request_hash, _scope_hash
+from foms.areas.production_base.service.order_write_helpers import (
+    _request_hash,
+    _scope_hash,
+)
 from foms.services.datetime_kst import format_datetime_kst, parse_iso_as_utc
 from foms.services.orders.as_drawing import STATUS_CANCELLED, rounds
 from foms.services.orders.as_drawing_sent import last_transfer
-from foms.services.orders.as_log import append_production_log, current_as_cycle_id, current_as_round
+from foms.services.orders.as_log import (
+    append_production_log,
+    current_as_cycle_id,
+    current_as_round,
+)
 from foms.services.orders.revision import execute_order_mutation
 
 PRODUCTION_LOG_TYPE = "production"

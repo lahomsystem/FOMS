@@ -4,18 +4,28 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
-from foms.areas.packing.queries.packing_load import group_made, moved_loads, second_load_chosen, sheet_load_factory
+from foms.areas.packing.queries.packing_load import (
+    group_made,
+    moved_loads,
+    second_load_chosen,
+    sheet_load_factory,
+)
 from foms.areas.packing.schemas.packing_factory import (
-    HARDWARE_LABEL,
-    LAYOUT_FACTORY,
-    LAYOUT_KEY,
-    LOADED_KEY,
     _CUSTOM,
     _HW,
     _LEGACY_KEY,
     _STATE_KEYS,
+    HARDWARE_LABEL,
+    LAYOUT_FACTORY,
+    LAYOUT_KEY,
+    LOADED_KEY,
 )
-from foms.areas.production_base.service.factory_constants import DEFAULT_FACTORY, FACTORIES, FACTORY_2, factory_label
+from foms.areas.production_base.service.factory_constants import (
+    DEFAULT_FACTORY,
+    FACTORIES,
+    FACTORY_2,
+    factory_label,
+)
 from foms.services.datetime_kst import parse_iso_as_utc
 from foms.services.orders.drawing_confirm_partial import file_item_uids, item_ref
 from foms.services.orders.drawing_factory import current_factories, has_second_factory

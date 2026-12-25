@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from typing import Any
 
+from foms.areas.remake.schemas import remake_state as rs
 from foms.areas.remake.schemas.remake_rows import _VIEW_PREFIX
 from foms.services.files.list_thumb import list_thumb_url
-from foms.services.orders import remake_state as rs
 from models import OrderAttachment
 
 #: 공장 화면에 보이는 상태(차례 = 화면 순서와 무관, 조건용).

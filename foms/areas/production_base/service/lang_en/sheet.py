@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-WORDS: dict[str, object] = {
+WORDS: dict[str, str | tuple[str, str]] = {
     # ── 머리 줄 · 도면 칸 ───────────────────────────────────────────────
     "상세": "Details", "{n}회": "×{n}", "도면이 아직 안 내려왔어요": "The drawing has not come yet",
     "AS 도면 {i} / {n}": "AS drawing {i} / {n}", "AS 도면 {nums}": "AS drawing {nums}", "AS 내용": "AS details",
@@ -53,7 +53,7 @@ WORDS: dict[str, object] = {
 }
 
 #: 작업 시트 스크립트(foms-production-sheet-page.js · -sheet-parts.js · -sheet-rework.js · -sheet-factory.js).
-SCRIPT: dict[str, object] = {
+SCRIPT: dict[str, str | tuple[str, str]] = {
     "서버 응답을 읽지 못했어요.": "Could not read the server answer.",
     "연결 좋음": "Online", "연결 끊김": "Offline", "저장됨 {hm}": "Saved {hm}", "지금 여기": "Now here",
     "도면 {i} / {n}": "Drawing {i} / {n}", "도면": "Drawing",

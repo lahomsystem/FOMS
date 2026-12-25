@@ -4,9 +4,13 @@ from __future__ import annotations
 
 from typing import Any, Iterable, Optional
 
+from foms.areas.production_base.service import mark_crew as mc
 from foms.areas.production_base.service.part_mark_notes import actor_name
-from foms.areas.production_base.service.part_mark_rules import MarkSnapshot, holder_rows, subject_particle
-from foms.services.production import mark_crew as mc
+from foms.areas.production_base.service.part_mark_rules import (
+    MarkSnapshot,
+    holder_rows,
+    subject_particle,
+)
 
 NBSP = " "
 

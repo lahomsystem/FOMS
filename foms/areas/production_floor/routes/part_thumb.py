@@ -10,11 +10,18 @@ from foms.areas.production_base.service.home_access import can_view_production_h
 from foms.areas.production_base.service.part_board import is_part_thumb_image
 from foms.core.auth import login_required
 from foms.core.db import get_db
+from foms.core.files import get_storage
 from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
-from foms.services.files.part_thumb import PART_THUMB_CACHE_CONTROL, part_thumb_key, render_part_thumb
-from foms.services.files.part_thumb_schedule import part_thumb_worker_enabled, schedule_part_thumb
+from foms.services.files.part_thumb import (
+    PART_THUMB_CACHE_CONTROL,
+    part_thumb_key,
+    render_part_thumb,
+)
+from foms.services.files.part_thumb_schedule import (
+    part_thumb_worker_enabled,
+    schedule_part_thumb,
+)
 from foms.services.orders.order_mutation_policy import user_can_read_order
-from foms.services.storage import get_storage
 from models import Order
 
 

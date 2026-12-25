@@ -4,16 +4,23 @@ from __future__ import annotations
 
 from typing import Any
 
+from foms.areas.production_base.service import inspect_photos as ip
 from foms.areas.production_base.service.part_mark_notes import actor_name
 from foms.areas.production_base.service.part_mark_write import MarkRefusal
-from foms.areas.production_marks.queries.inspect_photo_write import _alive_order, _event_and_audit, _number
-from foms.areas.production_marks.schemas.inspect_photo_write import FORBIDDEN_MESSAGE, PHOTO_GONE_MESSAGE
+from foms.areas.production_marks.queries.inspect_photo_write import (
+    _alive_order,
+    _event_and_audit,
+    _number,
+)
+from foms.areas.production_marks.schemas.inspect_photo_write import (
+    FORBIDDEN_MESSAGE,
+    PHOTO_GONE_MESSAGE,
+)
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.files.purge_policy import ATTACHMENT_PURGE_GRACE
 from foms.services.orders.drawing_factory import sheet_factory
 from foms.services.orders.revision import lock_order_row
 from foms.services.orders.state_axes import read_main_stage
-from foms.services.production import inspect_photos as ip
 from foms.services.sidefx_outbox import enqueue_side_effect
 
 DELETED_EVENT = "PRODUCTION_INSPECT_PHOTO_DELETED"

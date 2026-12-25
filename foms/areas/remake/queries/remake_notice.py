@@ -6,20 +6,25 @@ from typing import Any, Iterable, List
 
 from foms.areas.production_base.service.part_access import is_production_lead
 from foms.areas.remake.schemas.remake_notice import (
+    _ADMIN_ROLE,
+    _DRAWING_TEAM,
+    _SHIPMENT_TEAM,
     EXCLUDED_TEAM,
     TYPE_MADE,
     TYPE_REGISTERED,
     TYPE_TO_FACTORY,
-    _ADMIN_ROLE,
-    _DRAWING_TEAM,
-    _SHIPMENT_TEAM,
     logger,
 )
 from foms.services.notifications.drawing_file_removed import send_drawing_room_message
 from foms.services.notifications.muted_teams import muted_user_ids
 from foms.services.notifications.push_sender import enqueue_push_for_notification
-from foms.services.notifications.realtime_notifications import emit_erp_notification_to_users
-from foms.services.notifications.recipients import fan_out_new_notification, resolve_recipients_for_notification
+from foms.services.notifications.realtime_notifications import (
+    emit_erp_notification_to_users,
+)
+from foms.services.notifications.recipients import (
+    fan_out_new_notification,
+    resolve_recipients_for_notification,
+)
 from models import Notification, User
 
 

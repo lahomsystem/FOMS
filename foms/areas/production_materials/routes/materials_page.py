@@ -4,12 +4,12 @@ from __future__ import annotations
 
 from flask import abort, g, render_template
 
+from foms.areas.production_base.service import materials
 from foms.areas.production_base.service.home_access import can_view_production_home
+from foms.areas.production_base.service.screen_lang import bind_production_lang
 from foms.areas.production_base.service.write_access import can_write_production
 from foms.areas.production_materials.service.materials_stats import presets
 from foms.core.auth import login_required
-from foms.services.production import materials
-from foms.web.production.blueprint import bind_production_lang
 
 
 @login_required
@@ -20,7 +20,7 @@ def erp_production_materials():
     user = getattr(g, 'current_user', None)
     if not can_view_production_home(user):
         abort(403)
-    bind_production_lang(user)
+    bind_production_lang(g, user)
     return render_template(
         'production/materials.html',
         can_edit=bool(can_write_production(user)),
@@ -37,5 +37,5 @@ def erp_production_materials_stats():
     user = getattr(g, 'current_user', None)
     if not can_view_production_home(user):
         abort(403)
-    bind_production_lang(user)
+    bind_production_lang(g, user)
     return render_template('production/materials_stats.html', presets=presets())

@@ -8,12 +8,19 @@ from typing import Any
 
 from foms.areas.production_base.service.as_row import as_drawing_label
 from foms.areas.production_base.service.change_more import change_head, change_more
-from foms.areas.production_base.service.home_day import production_home_day, production_home_day_plain
-from foms.areas.production_base.service.item_cancel_tag import cancel_short, cancel_tag, line_alerts
+from foms.areas.production_base.service.drawing_arrival import drawing_people
+from foms.areas.production_base.service.home_day import (
+    production_home_day,
+    production_home_day_plain,
+)
+from foms.areas.production_base.service.item_cancel_tag import (
+    cancel_short,
+    cancel_tag,
+    line_alerts,
+)
 from foms.areas.production_base.service.lang import EN, t
 from foms.areas.production_base.service.late_rule import late_of
 from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
-from foms.services.production.drawing_arrival import drawing_people
 
 #: 단계 큰 글 가운데 공정 이름이 앞에 붙는 꼴(``production_home_stage`` · ``part_holders.stage_none``).
 STAGE_TAILS = (' 작업 중', ' 미정')

@@ -6,16 +6,25 @@ import hashlib
 import json
 from typing import Any
 
-from flask import jsonify
 from sqlalchemy.orm.attributes import flag_modified
 
-from foms.areas.production_base.service.part_mark_gates import DRAWING_REVISING, REVISING_MESSAGE
+from foms.areas.production_base.service.part_mark_gates import (
+    DRAWING_REVISING,
+    REVISING_MESSAGE,
+)
 from foms.areas.production_base.service.part_progress import complete_block_body
 from foms.services.datetime_kst import now_utc_naive
-from foms.services.orders.drawing_fix import blocked, complete_blocked, per_drawing_numbers
+from foms.services.orders.drawing_fix import (
+    blocked,
+    complete_blocked,
+    per_drawing_numbers,
+)
 from foms.services.orders.erp_policy_quests import check_quest_approvals_complete
 from foms.services.orders.hold_axis_release import release_hold_axis_in_sd
-from foms.services.orders.order_transition_service import StageConflictError, get_command
+from foms.services.orders.order_transition_service import (
+    StageConflictError,
+    get_command,
+)
 from models import OrderEvent, ProductionRun
 
 #: 보류 이력(hold_history) 캡 — 완료 후에도 보존되는 해제된 보류 기록(최근 20건 유지).
@@ -94,7 +103,7 @@ def _hold_block_response(sd: dict[str, Any], release_hold: bool):
     reason = hold.get("reason")
     if reason:
         message += f" (사유: {reason})"
-    return jsonify({"success": False, "code": "HOLD_ACTIVE", "message": message, "hold": hold}), 409
+    return {"success": False, "code": "HOLD_ACTIVE", "message": message, "hold": hold}, 409
 
 
 def _revising_block_response(sd: dict[str, Any]):
@@ -107,11 +116,11 @@ def _revising_block_response(sd: dict[str, Any]):
     """
     block = blocked(sd)
     if block.whole:
-        return jsonify({"success": False, "code": DRAWING_REVISING, "message": REVISING_MESSAGE}), 409
+        return {"success": False, "code": DRAWING_REVISING, "message": REVISING_MESSAGE}, 409
     if not complete_blocked(sd, block=block):
         return None
-    return jsonify({"success": False, "code": DRAWING_REVISING, "message": REVISING_MESSAGE,
-                    "numbers": per_drawing_numbers(sd, block=block)}), 409
+    return {"success": False, "code": DRAWING_REVISING, "message": REVISING_MESSAGE,
+                    "numbers": per_drawing_numbers(sd, block=block)}, 409
 
 
 def _stage_quest_block(sd: dict[str, Any], stage_code: str, stage_label: str, *, require_quest: bool = False):
@@ -133,10 +142,10 @@ def _stage_quest_block(sd: dict[str, Any], stage_code: str, stage_label: str, *,
             return None
         _complete, missing = check_quest_approvals_complete(sd, stage_code)
         return (
-            jsonify({
+            {
                 "success": False, "code": "QUEST_INCOMPLETE", "reason": "QUEST_MISSING",
                 "message": f"{stage_label} 승인이 먼저 필요해요.", "missing_teams": missing,
-            }),
+            },
             409,
         )
     for stage in (stage_code, stage_label):
@@ -145,10 +154,10 @@ def _stage_quest_block(sd: dict[str, Any], stage_code: str, stage_label: str, *,
             return None
     _complete, missing = check_quest_approvals_complete(sd, stage_code)
     return (
-        jsonify({
+        {
             "success": False, "code": "QUEST_INCOMPLETE",
             "message": "필수 승인이 완료되지 않아 다음 단계로 넘길 수 없어요.", "missing_teams": missing,
-        }),
+        },
         409,
     )
 
@@ -159,14 +168,14 @@ def _steps_incomplete_block(sd: dict[str, Any], marks: list[Any]):
     판정 · 글은 :func:`complete_block_body` 한 곳(작업 시트 단추 · 일반 단계 쓰기와 같은 함수, §4-3).
     """
     body = complete_block_body(sd, marks)
-    return None if body is None else (jsonify(body), 409)
+    return None if body is None else (body, 409)
 
 
 def _transition_error_response(exc: Exception):
     """전이 엔진/REV helper 예외를 route JSON 오류로 매핑(stage 불일치는 INVALID_STAGE)."""
     code = "INVALID_STAGE" if isinstance(exc, StageConflictError) else getattr(exc, "error_code", "TRANSITION_ERROR")
     status = getattr(exc, "status_code", 409)
-    return jsonify({"success": False, "code": code, "message": str(exc)}), status
+    return {"success": False, "code": code, "message": str(exc)}, status
 
 
 def _is_rework_completion(sd: dict[str, Any]) -> bool:

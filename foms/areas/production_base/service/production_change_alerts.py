@@ -5,10 +5,20 @@ from __future__ import annotations
 import datetime
 from typing import Any
 
-from foms.areas.production_base.queries.production_read_model import fetch_production_current_run_ids
+from foms.areas.production_base.queries.production_read_model import (
+    fetch_production_current_run_ids,
+)
 from foms.areas.production_base.schemas.defect_board import WINDOW_DAYS
-from foms.areas.production_base.service.change_entered_at import INNER_MOVE_EVENT_TYPES, entered_by_traces
-from foms.areas.production_base.service.change_entry_time import before_second, parse_entry_time
+from foms.areas.production_base.service.change_entered_at import (
+    DOWNSTREAM_STAGES,
+    INNER_MOVE_EVENT_TYPES,
+    STAGE_MOVE_EVENT_TYPES,
+    entered_by_traces,
+)
+from foms.areas.production_base.service.change_entry_time import (
+    before_second,
+    parse_entry_time,
+)
 from foms.areas.production_base.service.change_items import (
     DRAWING_FIX_LINE_LABELS,
     _drawing_fix_item,
@@ -20,7 +30,10 @@ from foms.areas.production_base.service.change_tag import (
     successor_idents,
     transfer_targets,
 )
-from foms.areas.production_base.service.item_cancel_tag import ITEM_CANCEL_EVENT, cancel_line
+from foms.areas.production_base.service.item_cancel_tag import (
+    ITEM_CANCEL_EVENT,
+    cancel_line,
+)
 from foms.areas.production_base.service.production_dashboard_display import (
     _production_first_item,
     _production_product_label,
@@ -33,7 +46,6 @@ from foms.services.erp_display import _ensure_dict
 from foms.services.erp_permissions import is_order_related_to_user
 from foms.services.orders.drawing_fix_marks import written_by_current_stage_move
 from foms.services.orders.drawing_transfer_plan import changed_detail
-from foms.services.production_change_alerts import _DOWNSTREAM_STAGES, _STAGE_MOVE_EVENT_TYPES
 from foms.services.shipment_change_alerts import _dates_to_md
 from models import Order, OrderEvent
 
@@ -51,7 +63,7 @@ SHEET_FACTORY_CHANGE_EVENT = "DRAWING_SHEET_FACTORY_CHANGED"
 
 _RELEVANT_EVENT_TYPES = (
     "PRODUCTION_CHANGE_ACK",
-    *_STAGE_MOVE_EVENT_TYPES,
+    *STAGE_MOVE_EVENT_TYPES,
     *INNER_MOVE_EVENT_TYPES,  # 넘어온 기록 없는 옛 주문의 되짚기가 "안쪽 이동이 있었나"를 본다(답 205)
     "CONSTRUCTION_DATE_CHANGED",
     SHEET_FACTORY_CHANGE_EVENT,
@@ -92,7 +104,7 @@ def compute_window_start(
     Returns:
         윈도 시작 naive ``datetime`` 또는 폴백도 없으면 ``None``.
     """
-    if getattr(order, "erp_stage_code", None) not in _DOWNSTREAM_STAGES:
+    if getattr(order, "erp_stage_code", None) not in DOWNSTREAM_STAGES:
         return _window_before_floor(order, events, user_id)
     entered = _production_entry_floor(order, events) or entered_by_traces(order, events)
     return max((t for t in (entered, _last_ack_time(events, user_id)) if t is not None), default=None)
@@ -104,14 +116,14 @@ def _production_entry_floor(order: Order, events: list[OrderEvent]) -> datetime.
     진입 = 단계 이동 이벤트 중 ``to`` 가 생산·시공이고 ``from`` 이 그 밖(고객컨펌 등)인 것. 지금 컨펌 단계인 주문
     (생산에서 되돌린 것 포함)은 바닥선이 없다 — 컨펌 기다림 알림은 전과 같다.
     """
-    if getattr(order, "erp_stage_code", None) not in _DOWNSTREAM_STAGES:
+    if getattr(order, "erp_stage_code", None) not in DOWNSTREAM_STAGES:
         return None
     times = []
     for e in events:
-        if e.event_type not in _STAGE_MOVE_EVENT_TYPES or e.created_at is None:
+        if e.event_type not in STAGE_MOVE_EVENT_TYPES or e.created_at is None:
             continue
         payload = e.payload if isinstance(e.payload, dict) else {}
-        if payload.get("to") in _DOWNSTREAM_STAGES and payload.get("from") not in _DOWNSTREAM_STAGES:
+        if payload.get("to") in DOWNSTREAM_STAGES and payload.get("from") not in DOWNSTREAM_STAGES:
             times.append(e.created_at)
     return max(times) if times else None
 

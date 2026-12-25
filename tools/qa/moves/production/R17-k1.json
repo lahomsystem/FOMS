@@ -125,7 +125,7 @@
     "foms/api/shipment/packing.py:api_shipment_packing_save"
    ]
   },
-  "foms/areas/packing/queries/packing.py": {
+  "foms/areas/packing/routes/packing_read.py": {
    "about": "packing.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
    "from": [
     "foms/api/shipment/packing.py:_can_edit_packing",

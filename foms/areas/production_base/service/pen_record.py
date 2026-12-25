@@ -4,9 +4,12 @@ from __future__ import annotations
 
 from typing import Any
 
+from foms.areas.production_base.service.part_constants import (
+    account_pen_first,
+    account_pen_write,
+)
+from foms.areas.production_base.service.write_access import can_write_production
 from foms.services.feature_flags import env_bool
-from foms.services.production.part_constants import account_pen_first, account_pen_write
-from foms.services.production.write_access import can_write_production
 
 SWITCH_ENV = "FOMS_PRODUCTION_PEN_RECORD"
 

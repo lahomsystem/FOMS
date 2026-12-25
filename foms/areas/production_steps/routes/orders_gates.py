@@ -7,8 +7,13 @@ from typing import Any, Callable
 from flask import jsonify, request, session
 from sqlalchemy.orm.attributes import flag_modified
 
+from foms.areas.production_base.service import floor_alarm
 from foms.areas.production_base.service.complete_order import reopen_after_uncomplete
 from foms.areas.production_base.service.date_complete import clear_dates_for_keys
+from foms.areas.production_base.service.factory_marks import (
+    clear_date_done,
+    clear_factory_marks,
+)
 from foms.areas.production_base.service.order_write_helpers import (
     _hold_active,
     _merge_event_payload,
@@ -34,16 +39,16 @@ from foms.areas.production_base.service.write_access import (
     can_ack_production_change,
     can_write_production,
 )
-from foms.areas.production_steps.queries.orders import _audit_production, _reopen_last_production_run
+from foms.areas.production_steps.queries.orders import (
+    _audit_production,
+    _reopen_last_production_run,
+)
+from foms.core.auth import get_user_by_id
 from foms.services.erp_display import _ensure_dict
 from foms.services.erp_sync_columns import sync_erp_flat_columns
 from foms.services.orders.drawing_factory import has_second_factory
 from foms.services.orders.final_drawing_gate import final_drawing_block
 from foms.services.orders.hold_axis_release import reproject_legacy_status
-from foms.services.production import floor_alarm
-from foms.services.production.complete_order import clear_factory_marks
-from foms.services.production.date_groups import clear_date_done
-from foms.web.auth import get_user_by_id
 from models import Order, OrderEvent
 
 # --- 생산 쓰기 권한 ------------------------------------------------------------------

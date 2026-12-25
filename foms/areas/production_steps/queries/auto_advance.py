@@ -6,7 +6,11 @@ import datetime
 from typing import Any
 
 from foms.areas.production_base.service.date_groups import split_groups
-from foms.areas.production_steps.schemas.auto_advance import DATE_PATTERN, PRODUCTION_STAGE_CODES, logger
+from foms.areas.production_steps.schemas.auto_advance import (
+    DATE_PATTERN,
+    PRODUCTION_STAGE_CODES,
+    logger,
+)
 from foms.services.erp_display import _ensure_dict
 from models import Order
 

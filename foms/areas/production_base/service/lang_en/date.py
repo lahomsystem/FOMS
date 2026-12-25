@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-WORDS: dict[str, object] = {
+WORDS: dict[str, str | tuple[str, str]] = {
     # ── 왼쪽 날짜 칸 ─────────────────────────────────────────────────
     "출고일 2주": "Ship dates · 2 weeks", "만들 것 / 전체": "To make / All", "없음": "None",
     "지난 7일": "Past 7 days", "지난 7일 {span}": "Past 7 days {span}", "그 뒤": "Later", "{md} 뒤": "From {md}",
@@ -50,7 +50,7 @@ WORDS: dict[str, object] = {
 }
 
 #: 날짜 탭 스크립트(foms-production-home-days.js — 날 장을 못 받았을 때).
-SCRIPT: dict[str, object] = {
+SCRIPT: dict[str, str | tuple[str, str]] = {
     "그날을 받지 못했어요. 잠시 뒤 다시 눌러 주세요.": "Could not load this day. Tap again in a moment.",
     # AS 생산 완료 칸(foms-production-as-done.js) — 실패 글은 재시공 카드와 같은 문장 · 같은 영어
     "AS 생산 완료": "AS production done", "생산 완료": "Production done", "생산 완료 취소": "Cancel done",

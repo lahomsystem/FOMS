@@ -7,14 +7,20 @@ from typing import Any, Callable
 from flask import request
 from sqlalchemy.exc import SQLAlchemyError
 
+from foms.areas.production_base.service import materials
 from foms.areas.production_base.service.home_access import can_view_production_home
 from foms.areas.production_base.service.materials import MaterialRefusal
-from foms.areas.production_materials.queries.materials import _fail, _fail_plain, _ok, _user, _write
+from foms.areas.production_materials.routes.material_answers import (
+    _fail,
+    _fail_plain,
+    _ok,
+    _user,
+    _write,
+)
 from foms.areas.production_materials.queries.materials_write import order_sheets
 from foms.areas.production_materials.service.materials_stats import parse_query, stats
 from foms.areas.production_materials.service.materials_write import save_sheet
 from foms.core.db import get_db
-from foms.services.production import materials
 
 _READ_FAILED = "불러오지 못했어요. 잠시 뒤 다시 열어 주세요."
 

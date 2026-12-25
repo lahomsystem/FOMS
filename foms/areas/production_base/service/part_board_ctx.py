@@ -7,8 +7,13 @@ from typing import Any, Iterable, Optional
 
 from sqlalchemy import or_, select
 
+from foms.areas.production_base.service import mark_crew as mc
+from foms.areas.production_base.service.drawing_notes_read import board_notes
 from foms.areas.production_base.service.factory_scope import board_factory, scene_on
-from foms.areas.production_base.service.finish_offer import card_finish, is_inspect_account
+from foms.areas.production_base.service.finish_offer import (
+    card_finish,
+    is_inspect_account,
+)
 from foms.areas.production_base.service.inspect_photo_board import BoardPhotos
 from foms.areas.production_base.service.order_card import is_order_entry, row_files
 from foms.areas.production_base.service.part_access import (
@@ -19,15 +24,16 @@ from foms.areas.production_base.service.part_access import (
     writable_parts,
 )
 from foms.areas.production_base.service.part_card_state import hand_cell, order_block
-from foms.areas.production_base.service.part_constants import MARK_STATE_NEED, PRODUCTION_PART_KEYS
+from foms.areas.production_base.service.part_constants import (
+    MARK_STATE_NEED,
+    PRODUCTION_PART_KEYS,
+)
 from foms.areas.production_base.service.part_mark_notes import actor_name
 from foms.areas.production_base.service.restart_card import old_held, stands
 from foms.services.datetime_kst import get_today_kst
 from foms.services.orders.drawing_factory import sheet_factory
 from foms.services.orders.drawing_fix import blocked, file_successor
 from foms.services.orders.drawing_fix_requests import board_request_options
-from foms.services.production import mark_crew as mc
-from foms.services.production.drawing_notes_read import board_notes
 from models import ProductionPartMark
 
 MarkIndex = dict[tuple[int, str, str], Any]

@@ -7,10 +7,10 @@ from typing import Any
 from flask import abort, g, jsonify, request
 from sqlalchemy.exc import SQLAlchemyError
 
+from foms.areas.production_base.service import lang as prod_lang
 from foms.areas.production_base.service.home_access import can_view_production_home
 from foms.core.db import get_db
 from foms.services.audit_writer import normalize_security_detail
-from foms.services.production import lang as prod_lang
 from models import SecurityLog
 
 #: 보안 기록 낱말(관리자 화면 감사 글과 같은 말 — 저장되는 글이라 한글).

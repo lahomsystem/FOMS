@@ -7,19 +7,23 @@ import json
 import logging
 from typing import Any, Callable, Optional
 
-from flask import abort, g, jsonify, request
+from flask import g, jsonify, request
 from sqlalchemy.exc import SQLAlchemyError
 
-from foms.api.remake import remake_api_bp
 from foms.areas.production_base.service.write_access import can_write_production
+from foms.areas.remake.queries import remake_notice as remake_notice_new
+from foms.areas.remake.schemas import remake_notice, remake_state
+from foms.areas.remake.service import remake_service as svc
+from foms.areas.remake.service import remake_state as rs
 from foms.core.db import get_db
 from foms.services.common.dashboard_cache import invalidate_order_dashboard_families
 from foms.services.erp_display import _ensure_dict
 from foms.services.erp_permissions import can_act_construction, can_edit_shipment
 from foms.services.installer_pay import live_cache
-from foms.services.notifications import remake_notice
-from foms.services.notifications.installer_notices import added_names, notify_installer_assigned
-from foms.services.orders import remake_service as svc, remake_state as rs
+from foms.services.notifications.installer_notices import (
+    added_names,
+    notify_installer_assigned,
+)
 from foms.services.orders.drawing_fix_transfer import can_fix_production_drawing
 from foms.services.orders.item_construction_done import item_lines
 from foms.services.orders.revision import RevisionError
@@ -32,12 +36,6 @@ _NOT_FOUND = "주문을 찾을 수 없습니다."
 _FORBIDDEN = "이 일을 할 권한이 없습니다."
 _SAVE_FAILED = "저장하지 못했습니다. 잠시 뒤 다시 해 주세요."
 _PHOTO_BAD = "시공 사진만 붙일 수 있습니다. 사진을 다시 올려 주세요."
-
-
-@remake_api_bp.before_request
-def _switch_gate():
-    if not rs.enabled():
-        abort(404)
 
 
 def _fail(status: int, code: str, message: str):
@@ -136,7 +134,7 @@ def _run(order_id: int, command: str, allowed: Callable[[Any, Order], bool],
     if notice is not None and view is not None and not result.replayed and view.get("status") != before_status:
         kind = notice(user, order, view)
         if kind:
-            remake_notice.notify(db, order, kind, no=int(view.get("no") or 0),
+            remake_notice_new.notify(db, order, kind, no=int(view.get("no") or 0),
                                  items=[i.get("name") for i in view["items"]], actor_user_id=int(user.id))
     if after is not None and not result.replayed:
         after(user, order, before)
@@ -247,7 +245,7 @@ def api_remake_register(order_id: int):
 
 def _cancelled(user: Any, order: Order, before: dict) -> None:
     if before:
-        remake_notice.notify_cancelled(get_db(), order, no=int(before.get("no") or 0),
+        remake_notice_new.notify_cancelled(get_db(), order, no=int(before.get("no") or 0),
                                        items=[i.get("name") for i in before.get("items") or [] if isinstance(i, dict)])
 
 
@@ -272,7 +270,7 @@ def api_remake_cancel(order_id: int):
 
 
 def _decided(user: Any, order: Order, view: dict) -> Optional[str]:
-    return remake_notice.TYPE_TO_FACTORY if view.get("status") == rs.TO_FACTORY else None
+    return remake_notice.TYPE_TO_FACTORY if view.get("status") == remake_state.TO_FACTORY else None
 
 
 def api_remake_decide(order_id: int):

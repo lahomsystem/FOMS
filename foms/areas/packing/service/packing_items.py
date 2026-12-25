@@ -4,7 +4,11 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
-from foms.areas.packing.queries.packing_factory import factory_groups, is_factory_layout, stored_packing
+from foms.areas.packing.queries.packing_factory import (
+    factory_groups,
+    is_factory_layout,
+    stored_packing,
+)
 from foms.areas.packing.queries.packing_items import day_rows, derive_packing_items
 from foms.areas.packing.service.packing_factory import packing_glance
 

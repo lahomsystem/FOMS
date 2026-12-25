@@ -171,7 +171,7 @@
     "foms/api/production/alarms.py:_answer"
    ]
   },
-  "foms/areas/production_floor/queries/lang.py": {
+  "foms/areas/production_floor/routes/lang.py": {
    "about": "lang.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
    "from": [
     "foms/api/production/lang.py:LANG_LABELS",
@@ -208,7 +208,7 @@
     "foms/web/production/home.py:erp_production_sheet_page"
    ]
   },
-  "foms/areas/production_floor/queries/home.py": {
+  "foms/areas/production_floor/routes/home_order.py": {
    "about": "home.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
    "from": [
     "foms/web/production/home.py:_home_order_or_404"

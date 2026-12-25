@@ -4,7 +4,10 @@ from __future__ import annotations
 
 from typing import Any
 
-from foms.areas.production_base.service.change_tag import factory_targets, fix_line_targets
+from foms.areas.production_base.service.change_tag import (
+    factory_targets,
+    fix_line_targets,
+)
 from foms.areas.production_base.service.factory_constants import factory_label
 from foms.services.orders.drawing_fix import numbers_text
 from foms.services.orders.drawing_fix_marks import FIX_STARTED_EVENT, FIX_STOPPED_EVENT

@@ -5,17 +5,37 @@ from __future__ import annotations
 import datetime
 from typing import Any, Optional
 
-from foms.areas.production_base.service.factory_constants import FACTORIES, factory_label
+from foms.areas.production_base.service import mark_crew as mc
+from foms.areas.production_base.service.factory_constants import (
+    FACTORIES,
+    factory_label,
+)
 from foms.areas.production_base.service.item_cancel_tag import cancelled_drawing_keys
-from foms.areas.production_base.service.part_board import card_item_parts, card_item_text, is_part_thumb_image
-from foms.areas.production_base.service.part_card_state import hand_cell, inspect_block, order_block
+from foms.areas.production_base.service.part_board import (
+    card_item_parts,
+    card_item_text,
+    is_part_thumb_image,
+)
+from foms.areas.production_base.service.part_card_state import (
+    hand_cell,
+    inspect_block,
+    order_block,
+)
 from foms.areas.production_base.service.part_color import card_color
-from foms.areas.production_base.service.part_constants import PART_INSPECT, PRODUCTION_PART_LABELS, VIEW_ONLY_PARTS
+from foms.areas.production_base.service.part_constants import (
+    PART_INSPECT,
+    PRODUCTION_PART_LABELS,
+    VIEW_ONLY_PARTS,
+)
 from foms.areas.production_base.service.part_holders import HOLDER_NONE
 from foms.areas.production_base.service.part_mark_gates import PART_USES_CARDS_MESSAGE
 from foms.areas.production_base.service.part_mark_notes import state_words
 from foms.areas.production_base.service.part_mark_rules import MarkSnapshot
-from foms.areas.production_base.service.part_progress import marks_by_part, part_progress, per_sheet_only
+from foms.areas.production_base.service.part_progress import (
+    marks_by_part,
+    part_progress,
+    per_sheet_only,
+)
 from foms.areas.production_base.service.production_dashboard_display import (
     _production_first_item,
     _production_material,
@@ -26,7 +46,6 @@ from foms.services.datetime_kst import md_hm, parse_datetime_utc
 from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
 from foms.services.orders.drawing_factory import has_second_factory, sheet_factory
 from foms.services.orders.drawing_fix import blocked
-from foms.services.production import mark_crew as mc
 
 #: 줄 단추 — 미완료 장을 완료로 처리 · 완료한 장 완료 취소.
 ACT_CHECK = "check"

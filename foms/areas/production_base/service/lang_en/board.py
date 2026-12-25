@@ -8,9 +8,9 @@ import re
 _PAIR = re.compile(r"<([^/<>]+)/([^/<>]+)>")
 
 
-def _both(table: dict[str, object]) -> dict[str, object]:
+def _both(table: dict[str, str | tuple[str, str]]) -> dict[str, str | tuple[str, str]]:
     """``<이/가>`` 토씨 짝을 두 꼴 열쇠로 편다(같은 영어). 짝이 여럿이면 모든 짝 맞춤."""
-    out: dict[str, object] = {}
+    out: dict[str, str | tuple[str, str]] = {}
     for key, value in table.items():
         pairs = _PAIR.findall(key)
         for pick in itertools.product(*pairs):
@@ -22,7 +22,7 @@ def _both(table: dict[str, object]) -> dict[str, object]:
 #: '바뀐 것' 이름(change_tag.CHANGE_TAG_NOUNS) — 카드 빨간 표 "도면 · 시공일 바뀜"은 이름이 바뀐 차례대로 이어진다.
 _NOUNS = {"시공일": "Install date", "도면": "Drawing", "공장": "Factory"}
 
-WORDS: dict[str, object] = {
+WORDS: dict[str, str | tuple[str, str]] = {
     # ── 판 머리 · 탭 · 고르기 ─────────────────────────────────────────
     "파트 고르기": "Pick a part", "공장 고르기": "Pick a factory", "{f}공장": "Factory {f}", "칸": "Tabs",
     "전체": "All", "전체 도면": "All drawings", "남은 도면": "Drawings left", "내 작업": "Mine", "모두": "All", "보기": "View",
@@ -311,6 +311,3 @@ WORDS: dict[str, object] = {
     "연결이 끊겨 저장하지 못했어요.": "Not saved. The connection was lost.",
     "다시 연결되면 한 번 더 눌러 주세요.": "Tap again when you are back online.",
 }
-
-#: 영어 계정 화면 스크립트에 싣는 글은 WORDS 와 합쳐 실린다(lang.script_words) — 스크립트만 쓰는 글도 위 표 하나에 둔다.
-SCRIPT: dict[str, object] = {}

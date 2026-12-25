@@ -6,8 +6,13 @@ import math
 from typing import Any, Callable, Optional
 
 from foms.areas.production_base.service.part_card_state import FINISHED_STATES
-from foms.areas.production_base.service.part_constants import COLOR_LABEL_PARTS, EDGE_COMMON_COLORS
-from foms.areas.production_base.service.production_dashboard_display import _production_material
+from foms.areas.production_base.service.part_constants import (
+    COLOR_LABEL_PARTS,
+    EDGE_COMMON_COLORS,
+)
+from foms.areas.production_base.service.production_dashboard_display import (
+    _production_material,
+)
 from foms.services.orders.drawing_confirm_partial import file_item_uids, item_ref
 from foms.services.orders.item_no_drawing import drop_no_drawing
 

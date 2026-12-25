@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-WORDS: dict[str, object] = {
+WORDS: dict[str, str | tuple[str, str]] = {
     # ── 제목 줄 · 보기 전용 · [고치기] ─────────────────────────────────────
     "{m}월 {d}일 ({wd})": "{m}/{d} ({wd})",  # 날짜 숫자는 한글 화면과 같다(답 256) — 요일만 영어
     "전체 {n}건": "All {n}",

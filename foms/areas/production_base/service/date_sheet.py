@@ -5,7 +5,11 @@ from __future__ import annotations
 from typing import Any, Iterable, Optional
 
 from foms.areas.production_base.service.date_complete import _left_message, day_label
-from foms.areas.production_base.service.date_groups import DateGroup, date_done_map, group_complete_state
+from foms.areas.production_base.service.date_groups import (
+    DateGroup,
+    date_done_map,
+    group_complete_state,
+)
 from foms.areas.production_base.service.part_access import can_revert_completed
 
 

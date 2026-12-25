@@ -8,7 +8,10 @@ from typing import Any
 from foms.areas.production_base.service.factory_scope import order_elsewhere
 from foms.areas.production_base.service.lang import EN, KO, t
 from foms.areas.production_base.service.lang_reply import localize_block
-from foms.areas.production_base.service.part_card_state import BLOCK_REVISE, _hold_reason
+from foms.areas.production_base.service.part_card_state import (
+    BLOCK_REVISE,
+    _hold_reason,
+)
 from foms.areas.production_base.service.part_mark_gates import (
     DRAWING_REVISING,
     PART_USES_CARDS,
@@ -17,12 +20,23 @@ from foms.areas.production_base.service.part_mark_gates import (
     step_cell_gate,
 )
 from foms.areas.production_base.service.part_progress import part_progress
-from foms.areas.production_base.service.production_dashboard_display import _production_first_item
-from foms.areas.production_base.service.production_home_read_model import PRODUCTION_HOME_STEP_DEFS
-from foms.areas.production_base.service.production_sheet_view import _PROD_SHEET_IMG_EXT, _format_at_kst
+from foms.areas.production_base.service.production_dashboard_display import (
+    _production_first_item,
+)
+from foms.areas.production_base.service.production_home_read_model import (
+    PRODUCTION_HOME_STEP_DEFS,
+)
+from foms.areas.production_base.service.production_sheet_view import (
+    _PROD_SHEET_IMG_EXT,
+    _format_at_kst,
+)
 from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
 from foms.services.files.list_thumb import mid_thumb_url
-from foms.services.orders.drawing_fix import blocked_left_numbers, fixing_label, per_drawing_numbers
+from foms.services.orders.drawing_fix import (
+    blocked_left_numbers,
+    fixing_label,
+    per_drawing_numbers,
+)
 
 #: 검수 탭의 '다음 공정' — 공정 4칸 뒤는 작업 시트의 [제작 완료](설계서 §3-3).
 STEP_PANEL_LAST_NEXT = '제작 완료'

@@ -9,8 +9,15 @@ from foms.areas.production_base.service.defect_board import notify_on, reporter_
 from foms.areas.production_base.service.part_mark_rules import subject_particle
 from foms.services.auth.partner_scope import is_partner_order
 from foms.services.notifications import push_sender, realtime_notifications
-from foms.services.notifications.recipients import fan_out_new_notification, linked_freelancers, matching_manager_names
-from foms.services.orders.manager_names import MANAGER_NAMES_SEPARATOR, order_manager_names
+from foms.services.notifications.recipients import (
+    fan_out_new_notification,
+    linked_freelancers,
+    matching_manager_names,
+)
+from foms.services.orders.manager_names import (
+    MANAGER_NAMES_SEPARATOR,
+    order_manager_names,
+)
 from foms.services.sales_commission.links import REL_CREATOR, REL_ORDERER
 from models import Notification
 

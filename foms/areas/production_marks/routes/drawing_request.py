@@ -12,21 +12,29 @@ from flask import Blueprint, g, jsonify, request
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm.attributes import flag_modified
 
-from foms.api.drawing.erp_orders_drawing import log_access
-from foms.api.notifications import invalidate_badge_cache_for_user_ids
+from foms.areas.production_base.service import floor_alarm
+from foms.areas.production_base.service.part_card_state import order_block
 from foms.areas.production_marks.service.request_pen_copy import (
     check_pen_note,
     copy_note_picture,
     discard_copy,
     parse_note_id,
 )
+from foms.core.auth import log_access
 from foms.core.db import get_db
+from foms.core.files import get_storage
+from foms.core.notify import invalidate_badge_cache_for_user_ids
 from foms.services.audit_message_display import describe_order_action
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.erp_display import _ensure_dict
-from foms.services.notifications.drawing_factory_request_push import REQUEST_TITLE, REQUEST_TYPE
+from foms.services.notifications.drawing_factory_request_push import (
+    REQUEST_TITLE,
+    REQUEST_TYPE,
+)
 from foms.services.notifications.push_sender import enqueue_push_for_notification
-from foms.services.notifications.realtime_notifications import emit_erp_notification_to_users
+from foms.services.notifications.realtime_notifications import (
+    emit_erp_notification_to_users,
+)
 from foms.services.notifications.recipients import fan_out_new_notification
 from foms.services.orders.audit_order_context import order_audit_context
 from foms.services.orders.drawing_fix_marks import FixRefusal, resolve_targets
@@ -43,8 +51,8 @@ from foms.services.orders.drawing_fix_requests import (
     REQUEST_NOTE_REQUIRED,
     REQUEST_PHOTOS,
     REQUEST_PICK,
-    RequestRefusal,
     STAGE_PRODUCTION,
+    RequestRefusal,
     add_request,
     can_request_drawing_fix,
     can_request_people,
@@ -58,13 +66,16 @@ from foms.services.orders.drawing_fix_requests import (
     request_id,
     request_message,
 )
-from foms.services.orders.drawing_gate_followups import invalidate_after_drawing_revision
+from foms.services.orders.drawing_gate_followups import (
+    invalidate_after_drawing_revision,
+)
 from foms.services.orders.drawing_revision_files import normalize_revision_files
-from foms.services.orders.revision import RevisionError, execute_order_mutation, lock_order_row
+from foms.services.orders.revision import (
+    RevisionError,
+    execute_order_mutation,
+    lock_order_row,
+)
 from foms.services.orders.state_axes import read_main_stage
-from foms.services.production import floor_alarm
-from foms.services.production.part_card_state import order_block
-from foms.services.storage import get_storage
 from models import Notification, NotificationUserState, Order, OrderEvent
 
 logger = logging.getLogger(__name__)

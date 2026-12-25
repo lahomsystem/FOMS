@@ -5,11 +5,11 @@ from __future__ import annotations
 from typing import Any
 
 from foms.areas.production_base.schemas.floor_alarm_text import (
-    PREFIX,
     _MERGE_TAIL,
     _MERGE_TAIL_EN,
     _NUMBER_EN_RE,
     _NUMBER_RE,
+    PREFIX,
 )
 
 NEW_GIVEN = PREFIX + "NEW_GIVEN"

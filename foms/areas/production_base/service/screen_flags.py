@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
+from foms.areas.production_base.service import floor_alarm, materials, pen_record
 from foms.areas.production_base.service.defect_board import extra_on as defect_extra_on
 from foms.areas.production_base.service.lang import enabled as lang_on
-from foms.services.production import floor_alarm, materials, pen_record
 
 
 def production_template_flags() -> dict[str, bool]:

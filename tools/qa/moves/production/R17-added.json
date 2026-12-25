@@ -24,13 +24,13 @@
         "foms/api/production/pen_rec.py:*"
       ]
     },
-    "foms/areas/production_marks/service/drawing_arrival.py": {
+    "foms/areas/production_base/service/drawing_arrival.py": {
       "about": "새 도면이 온 때를 셈한다.",
       "from": [
         "foms/services/production/drawing_arrival.py:*"
       ]
     },
-    "foms/areas/production_marks/service/drawing_item_link.py": {
+    "foms/areas/production_base/service/drawing_item_link.py": {
       "about": "도면 장과 제품을 잇는다.",
       "from": [
         "foms/services/production/drawing_item_link.py:*"
@@ -42,13 +42,13 @@
         "foms/services/production/drawing_note_write.py:*"
       ]
     },
-    "foms/areas/production_marks/service/drawing_notes_read.py": {
+    "foms/areas/production_base/service/drawing_notes_read.py": {
       "about": "도면 위에 쓴 것을 읽는다.",
       "from": [
         "foms/services/production/drawing_notes_read.py:*"
       ]
     },
-    "foms/areas/production_marks/service/pen_record.py": {
+    "foms/areas/production_base/service/pen_record.py": {
       "about": "펜 자국 녹화를 두고 읽는다.",
       "from": [
         "foms/services/production/pen_record.py:*"

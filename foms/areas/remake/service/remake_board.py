@@ -6,7 +6,8 @@ from typing import Any, Iterable, Optional
 
 from sqlalchemy import false
 
-from foms.services.orders import remake_state as rs
+from foms.areas.remake.schemas import remake_state
+from foms.areas.remake.service import remake_state as rs
 from foms.services.orders.drawing_confirm_partial import item_ref
 from models import Order
 
@@ -16,8 +17,8 @@ KIND = "remake_visit"
 #: 그날 표 줄에 붙이는 글(시공자 칸 아래 작은 글 — AS 방문 글과 같은 자리).
 VISIT_TEXT = "재시공 방문"
 
-_STATUS_WORDS = {rs.RECEIVED: "접수", rs.DRAWING_FIX: "도면 고치는 중", rs.TO_FACTORY: "공장으로 넘어감",
-                 rs.MAKING: "만드는 중", rs.MADE: "제작 완료"}
+_STATUS_WORDS = {rs.RECEIVED: "접수", rs.DRAWING_FIX: "도면 고치는 중", remake_state.TO_FACTORY: "공장으로 넘어감",
+                 remake_state.MAKING: "만드는 중", rs.MADE: "제작 완료"}
 _WEEK = "월화수목금토일"
 
 #: 기사님이 접수 때 고른 까닭(공장이 다시 정했으면 그 까닭) — 정산 · 생산 화면과 같은 말.

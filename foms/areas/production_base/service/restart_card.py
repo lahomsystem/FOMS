@@ -5,7 +5,11 @@ from __future__ import annotations
 import datetime
 from typing import Any, Iterable, Optional
 
-from foms.areas.production_base.service.part_constants import MARK_STATE_NEED, MARK_STATE_NONE
+from foms.areas.production_base.service import mark_crew as mc
+from foms.areas.production_base.service.part_constants import (
+    MARK_STATE_NEED,
+    MARK_STATE_NONE,
+)
 from foms.areas.production_base.service.part_mark_rules import (
     ACTION_DONE,
     ACTION_JOIN,
@@ -13,7 +17,6 @@ from foms.areas.production_base.service.part_mark_rules import (
     DECISION_APPLY,
     MarkDecision,
 )
-from foms.services.production import mark_crew as mc
 
 #: 카드 단추 글 — 사장님이 물음 글에서 본 글 그대로(답 98). '다시 시작'은 붙인 칸(큰 글자에서 "… —" / "다시 시작"으로 꺾임 — [같이 작업]과 같은 꼴).
 RESTART_TEXT = "도면이 바뀌었어요 — 다시" + chr(0xA0) + "시작"

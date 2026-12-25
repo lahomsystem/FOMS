@@ -5,7 +5,10 @@ from __future__ import annotations
 import datetime
 from typing import Any, Optional
 
-from foms.areas.production_base.service.part_constants import PART_INSPECT, PRODUCTION_PART_LABELS
+from foms.areas.production_base.service.part_constants import (
+    PART_INSPECT,
+    PRODUCTION_PART_LABELS,
+)
 from foms.areas.production_base.service.part_holders import handed_text, since_text
 from foms.areas.production_base.service.part_mark_gates import (
     DRAWING_REVISING,

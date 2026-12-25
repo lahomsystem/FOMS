@@ -6,9 +6,12 @@ from typing import Any, Optional
 
 from sqlalchemy import and_
 
-from foms.areas.production_base.service.part_access import can_write_sheet, part_account_parts
+from foms.areas.production_base.service import mark_crew as mc
+from foms.areas.production_base.service.part_access import (
+    can_write_sheet,
+    part_account_parts,
+)
 from foms.areas.production_base.service.part_mark_notes import actor_name
-from foms.services.production import mark_crew as mc
 from models import Order, ProductionPartMark, User
 
 #: 사람 없는 줄의 바뀔 줄 앞쪽 낱말("담당 미정 → 담당 오재단").

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Iterable, Optional
 
+from foms.areas.production_base.service import mark_crew as mc
 from foms.areas.production_base.service.part_constants import (
     BASIC_ALLOWED_PART,
     MARK_STATE_BASIC,
@@ -20,7 +21,6 @@ from foms.areas.production_base.service.part_mark_rules import (
     MarkDecision,
     MarkSnapshot,
 )
-from foms.services.production import mark_crew as mc
 
 #: 이름을 모를 때 감사 글 자리(지금 글 그대로).
 NO_HOLDER = "담당 없음"

@@ -8,6 +8,7 @@ from typing import Any, Callable
 from flask import Blueprint, abort, g, jsonify, request
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
+from foms.areas.production_base.service import pen_record
 from foms.areas.production_base.service.home_access import can_view_production_home
 from foms.areas.production_marks.service.drawing_note_write import (
     MAX_INK_BYTES,
@@ -19,9 +20,11 @@ from foms.areas.production_marks.service.drawing_note_write import (
     save_note,
 )
 from foms.core.db import get_db
-from foms.services.common.dashboard_cache import ATTACHMENT_DASHBOARD_FAMILIES, invalidate_dashboard_families
+from foms.services.common.dashboard_cache import (
+    ATTACHMENT_DASHBOARD_FAMILIES,
+    invalidate_dashboard_families,
+)
 from foms.services.orders.order_mutation_policy import user_can_read_order
-from foms.services.production import pen_record
 
 production_drawing_notes_bp = Blueprint("production_drawing_notes", __name__, url_prefix="/api/production")
 

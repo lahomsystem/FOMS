@@ -4,10 +4,12 @@ from __future__ import annotations
 
 from typing import Any
 
-from foms.services.production import floor_alarm_rules as rules, floor_alarm_text as T
+from foms.areas.production_base.queries import floor_alarm_text as T
+from foms.areas.production_base.schemas import floor_alarm_reads
+from foms.areas.production_base.service import floor_alarm_reads as rules
 
 
-def _merge_target(reads: rules.Reads, order_id: Any, actor_id: Any, alarm: rules.Alarm) -> Any:
+def _merge_target(reads: rules.Reads, order_id: Any, actor_id: Any, alarm: floor_alarm_reads.Alarm) -> Any:
     """60초 안 · 같은 주문 · 같은 종류 · 같은 준 사람 · 같은 받는 사람 · 안 누른 알람(제목 앞머리가 같은 것) — 없으면 None."""
     if alarm.render is None or order_id is None:
         return None

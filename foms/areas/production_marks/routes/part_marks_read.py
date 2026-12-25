@@ -10,8 +10,15 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from foms.areas.production_base.service.finish_offer import is_inspect_account
 from foms.areas.production_base.service.home_access import can_view_production_home
-from foms.areas.production_base.service.part_access import can_revert_completed, own_parts
-from foms.areas.production_base.service.part_board import mine_other, other_part_word, part_sync_cursor
+from foms.areas.production_base.service.part_access import (
+    can_revert_completed,
+    own_parts,
+)
+from foms.areas.production_base.service.part_board import (
+    mine_other,
+    other_part_word,
+    part_sync_cursor,
+)
 from foms.areas.production_base.service.part_card_crew import attach_crew
 from foms.areas.production_base.service.part_mark_rules import mark_payload
 from foms.areas.production_marks.queries.part_marks_read import fetch_finish, fetch_sync

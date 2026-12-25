@@ -6,22 +6,42 @@ import datetime
 from functools import partial
 from typing import Any, Callable, Iterable, Optional
 
+from foms.areas.production_base.queries import floor_alarm_text
 from foms.areas.production_base.queries.floor_alarm_reads import Plan, is_open
 from foms.areas.production_base.queries.floor_alarm_rules import _ONCE_TYPES
-from foms.areas.production_base.schemas.floor_alarm_reads import RECENT_HOURS, SENT_HOURS
+from foms.areas.production_base.schemas.floor_alarm_reads import (
+    RECENT_HOURS,
+    SENT_HOURS,
+)
 from foms.areas.production_base.schemas.floor_alarm_rules import STAGE_PRODUCTION, Text
-from foms.areas.production_base.service.factory_constants import DEFAULT_FACTORY, account_production_factory
-from foms.areas.production_base.service.floor_alarm_reads import Reads, actor_factory, can_receive, make_alarm, people
+from foms.areas.production_base.service import floor_alarm_text as T
+from foms.areas.production_base.service.factory_constants import (
+    DEFAULT_FACTORY,
+    account_production_factory,
+)
+from foms.areas.production_base.service.floor_alarm_reads import (
+    Reads,
+    actor_factory,
+    can_receive,
+    make_alarm,
+    people,
+)
 from foms.areas.production_base.service.order_card import alarm_numbers
 from foms.areas.production_base.service.separate_rows import unmade_outsource
-from foms.areas.production_base.service.ship_dates import due_day, kind_word, order_ship_dates
-from foms.areas.production_base.service.steps import PRODUCTION_WORK_STEP_KEYS, step_done_map
+from foms.areas.production_base.service.ship_dates import (
+    due_day,
+    kind_word,
+    order_ship_dates,
+)
+from foms.areas.production_base.service.steps import (
+    PRODUCTION_WORK_STEP_KEYS,
+    step_done_map,
+)
 from foms.services.orders.drawing_factory import present_factories
 from foms.services.orders.drawing_fix import blocked, blocked_entries
 from foms.services.orders.drawing_fix_requests import find_request
 from foms.services.orders.order_mutation_policy import normalize_team
 from foms.services.orders.state_axes import read_main_stage
-from foms.services.production import floor_alarm_text as T
 
 #: 시공일 임박 띠(#12) — 바뀐 뒤 출고일이 오늘부터 이 날 수 안일 때만.
 DATE_NEAR_DAYS = 2
@@ -137,7 +157,7 @@ class _Case:
     def close_stale_revising(self) -> set[int]:
         """안 누른 '도면 수정 중' 멈춤 알람 가운데 까닭이 사라진 것(지금 막힌 도면을 작업 중이지 않은 사람 것)을 닫는다. 완료한 사람 ·
         반장의 것은 막힌 도면이 하나라도 남아 있는 동안 남긴다."""
-        pending = self.sent(T.STOP_REVISING, open_only=True)
+        pending = self.sent(floor_alarm_text.STOP_REVISING, open_only=True)
         if not pending:
             return set()
         now_blocked = self.blocked_keys()
@@ -148,7 +168,7 @@ class _Case:
 
     def close_given(self, uid: Any, part: str) -> None:
         """받은 사람이 그 파트 도면에서 다 빠졌으면 안 누른 '새 일' 알람을 닫는다(띠 없음 — §2-2)."""
-        mine = [row for row in self.sent(T.NEW_GIVEN, open_only=True).get(uid, []) if T.given_part_in(row[0].title, part)]
+        mine = [row for row in self.sent(floor_alarm_text.NEW_GIVEN, open_only=True).get(uid, []) if T.given_part_in(row[0].title, part)]
         if mine and uid not in people(self.marks, self.numbers, done=False, part=part):
             self.close(mine)
 
@@ -173,7 +193,7 @@ class _Case:
 def _given(c: _Case) -> None:
     key, part = str(c.m.get("drawing_key") or ""), str(c.m.get("part") or "")
     for uid in c.m.get("to") or []:
-        c.add(uid, T.NEW_GIVEN, partial(T.given, c.scene([c.numbers.get(key)], part)), numbers=[n for n in (c.numbers.get(key),) if n],
+        c.add(uid, floor_alarm_text.NEW_GIVEN, partial(T.given, c.scene([c.numbers.get(key)], part)), numbers=[n for n in (c.numbers.get(key),) if n],
               render=lambda nums, lang: T.given(c.scene(nums, part), lang))
 
 
@@ -185,7 +205,7 @@ def _taken(c: _Case) -> None:
         return T.taken(c.scene(nums, part), to_name=to_name, self_take=self_take, lang=lang)
 
     for uid in c.m.get("to") or []:
-        c.add(uid, T.STOP_TAKEN, partial(render, [c.numbers.get(key)]), numbers=[n for n in (c.numbers.get(key),) if n], render=render)
+        c.add(uid, floor_alarm_text.STOP_TAKEN, partial(render, [c.numbers.get(key)]), numbers=[n for n in (c.numbers.get(key),) if n], render=render)
         c.close_given(uid, part)
 
 
@@ -203,7 +223,7 @@ def _drawing_replaced(c: _Case) -> None:
     given = c.m.get("numbers") if isinstance(c.m.get("numbers"), dict) else {}
     keys = {str(k): given.get(k) for k in c.m.get("drawing_keys") or []}
     working, finished = people(c.marks, keys, done=False), people(c.marks, keys, done=True)
-    waited = c.sent(T.STOP_REVISING)
+    waited = c.sent(floor_alarm_text.STOP_REVISING)
     asked = {c.m.get("request_user_id")} | {(find_request(c.sd, rid) or {}).get("by_user_id") for rid in c.m.get("request_ids") or []}
     every = [n for n in keys.values() if n]
     gone = c.close_stale_revising()
@@ -212,7 +232,7 @@ def _drawing_replaced(c: _Case) -> None:
         mine = working.get(uid) or finished.get(uid) or (None if uid in asked else here.get(uid))  # 요청한 사람은 바뀐 도면 번호
         c.add(uid, T.NOTICE_FIX_APPLIED, partial(T.fix_applied, c.scene(mine or every)))
     team = c.by_drawing_team
-    _tell(c, T.STOP_DRAWING, lambda role, nums: partial(T.stop_drawing, c.scene(nums), drawing_team=team, role=role), keys)  # #5 · #6
+    _tell(c, floor_alarm_text.STOP_DRAWING, lambda role, nums: partial(T.stop_drawing, c.scene(nums), drawing_team=team, role=role), keys)  # #5 · #6
     if not c.in_production:  # 생산 단계가 아니면 완료한 사람은 지금처럼 띠(#6)
         for uid, nums in finished.items():
             if not c.has(uid):
@@ -224,8 +244,8 @@ def _drawing_revising(c: _Case) -> None:
     keys = {k: n for k, n in now_blocked.items() if k in picked} if picked else now_blocked
     if not keys:
         return
-    pending, team = c.sent(T.STOP_REVISING, open_only=True), c.by_drawing_team
-    _tell(c, T.STOP_REVISING, lambda role, nums: partial(T.stop_revising, c.scene(nums), drawing_team=team, role=role), keys,
+    pending, team = c.sent(floor_alarm_text.STOP_REVISING, open_only=True), c.by_drawing_team
+    _tell(c, floor_alarm_text.STOP_REVISING, lambda role, nums: partial(T.stop_revising, c.scene(nums), drawing_team=team, role=role), keys,
           skip=set(pending))
 
 
@@ -237,7 +257,7 @@ def _fix_stopped(c: _Case) -> None:
 
 def _fix_rejected(c: _Case) -> None:
     keys = c.material_keys()
-    working, waited = people(c.marks, keys, done=False), c.sent(T.STOP_REVISING)
+    working, waited = people(c.marks, keys, done=False), c.sent(floor_alarm_text.STOP_REVISING)
     c.close_stale_revising()
     for uid in {c.m.get("request_user_id")} | {u for u in working if u in waited}:
         c.add(uid, T.NOTICE_FIX_REJECTED, partial(T.fix_rejected, c.scene(keys.values()), reason=str(c.m.get("reason") or "")))
@@ -287,7 +307,7 @@ def _factory_moved(c: _Case) -> None:
     if not keys:
         return
     moved = [f for f in [*(c.m.get("from_factories") or []), c.m.get("to_factory")] if f]
-    _tell(c, T.STOP_FACTORY, lambda role, nums: partial(T.stop_factory, c.scene(nums), factory=c.m.get("to_factory"), role=role),
+    _tell(c, floor_alarm_text.STOP_FACTORY, lambda role, nums: partial(T.stop_factory, c.scene(nums), factory=c.m.get("to_factory"), role=role),
           keys, factories=moved)
 
 
@@ -303,14 +323,14 @@ def _item_cancelled(c: _Case) -> None:
     working = people(c.marks, keys, done=False)
     for uid in c.m.get("stopped") or []:
         working.setdefault(uid, set())
-    _tell(c, T.STOP_CANCELLED, lambda role, _nums: partial(T.stop_cancelled, c.scene(), item=True, role=role), keys, working=working)
+    _tell(c, floor_alarm_text.STOP_CANCELLED, lambda role, _nums: partial(T.stop_cancelled, c.scene(), item=True, role=role), keys, working=working)
 
 
 def _hold_released(c: _Case) -> None:
-    pending = c.sent(T.STOP_HOLD, open_only=True)
+    pending = c.sent(floor_alarm_text.STOP_HOLD, open_only=True)
     for rows in pending.values():
         c.close(rows)
-    for uid in c.only_workers(set(c.sent(T.STOP_HOLD)) | set(pending)):  # 보류 멈춤이 나갔던 사람(24시간 안) + 안 누른 채 닫히는 사람
+    for uid in c.only_workers(set(c.sent(floor_alarm_text.STOP_HOLD)) | set(pending)):  # 보류 멈춤이 나갔던 사람(24시간 안) + 안 누른 채 닫히는 사람
         c.add(uid, T.NOTICE_HOLD_RELEASED, partial(T.hold_released, c.scene()))
 
 
@@ -327,7 +347,7 @@ def _date_changed(c: _Case) -> None:
     left = [part for part in PRODUCTION_WORK_STEP_KEYS if not done_map.get(part)]  # 엣지는 보기만 — 남은 공정에 안 넣는다
     # 2026-12-09 사장님 결정 — 조건은 그대로, 등급(띠 → 전체 화면)과 받는 사람(반장 → 반장 + 작업한 사람)만 바뀐다. 글은 셋 다 같다.
     text = partial(T.date_changed, c.scene(), detail=str(c.m.get("detail") or ""), left_parts=left)
-    _tell(c, T.STOP_DATE, lambda _role, _nums: text, c.numbers)
+    _tell(c, floor_alarm_text.STOP_DATE, lambda _role, _nums: text, c.numbers)
 
 
 def _defect(c: _Case) -> None:
@@ -350,9 +370,9 @@ _RULES: dict[str, Callable[[_Case], None]] = {
     "drawing_revising": _drawing_revising,
     "fix_stopped": _fix_stopped,
     "fix_rejected": _fix_rejected,
-    "hold": _order_stop(T.STOP_HOLD, lambda c, role: partial(T.stop_hold, c.scene(), reason=str(c.m.get("reason") or ""), role=role)),
+    "hold": _order_stop(floor_alarm_text.STOP_HOLD, lambda c, role: partial(T.stop_hold, c.scene(), reason=str(c.m.get("reason") or ""), role=role)),
     "hold_released": _hold_released,
-    "cancelled": _order_stop(T.STOP_CANCELLED, lambda c, role: partial(T.stop_cancelled, c.scene(), role=role)),
+    "cancelled": _order_stop(floor_alarm_text.STOP_CANCELLED, lambda c, role: partial(T.stop_cancelled, c.scene(), role=role)),
     "item_cancelled": _item_cancelled,
     "factory_moved": _factory_moved,
     "date_changed": _date_changed,

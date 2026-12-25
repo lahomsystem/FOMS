@@ -10,18 +10,36 @@ from sqlalchemy import insert, update
 
 from foms.areas.production_base.queries.part_steps_sync import step_event_rows
 from foms.areas.production_base.schemas.part_steps_sync import STEP_EVENT
+from foms.areas.production_base.service import mark_crew as mc
 from foms.areas.production_base.service.factory_constants import DEFAULT_FACTORY
 from foms.areas.production_base.service.factory_marks import clear_factory_marks
-from foms.areas.production_base.service.factory_scope import OTHER_FACTORY, other_factory_message
+from foms.areas.production_base.service.factory_scope import (
+    OTHER_FACTORY,
+    other_factory_message,
+)
 from foms.areas.production_base.service.order_card import order_entry
 from foms.areas.production_base.service.part_access import can_write_sheet
-from foms.areas.production_base.service.part_constants import MARK_STATE_NONE, ORDER_CARD_KEY, PRODUCTION_PART_KEYS
+from foms.areas.production_base.service.part_constants import (
+    MARK_STATE_NONE,
+    ORDER_CARD_KEY,
+    PRODUCTION_PART_KEYS,
+)
 from foms.areas.production_base.service.part_mark_notes import actor_name
-from foms.areas.production_base.service.part_mark_write import MarkWrite, after_views, plan_write
+from foms.areas.production_base.service.part_mark_write import (
+    MarkWrite,
+    after_views,
+    plan_write,
+)
 from foms.areas.production_base.service.part_marks_query import order_marks
 from foms.areas.production_base.service.part_progress import cards_used, marks_by_part
-from foms.areas.production_base.service.part_steps_sync import apply_part_step_changes, plan_part_step_changes
-from foms.areas.production_base.service.step_expand import UNKNOWN_FINISHER, expand_hand_step
+from foms.areas.production_base.service.part_steps_sync import (
+    apply_part_step_changes,
+    plan_part_step_changes,
+)
+from foms.areas.production_base.service.step_expand import (
+    UNKNOWN_FINISHER,
+    expand_hand_step,
+)
 from foms.areas.production_base.service.steps import (
     PRODUCTION_STEP_KEYS,
     PRODUCTION_STEP_LABELS,
@@ -34,7 +52,6 @@ from foms.areas.production_base.service.steps import (
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
 from foms.services.orders.drawing_factory import sheet_factory
-from foms.services.production import mark_crew as mc
 from models import OrderEvent, ProductionPartMark
 
 REWORK_PICK_REQUIRED = "REWORK_PICK_REQUIRED"

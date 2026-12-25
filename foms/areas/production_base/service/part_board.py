@@ -5,9 +5,19 @@ from __future__ import annotations
 import datetime
 from typing import Any, Optional
 
-from foms.areas.production_base.service.change_tag import card_alerts, change_tag, restart_tag
+from foms.areas.production_base.service import mark_crew as mc
+from foms.areas.production_base.service.change_tag import (
+    card_alerts,
+    change_tag,
+    restart_tag,
+)
 from foms.areas.production_base.service.date_groups import group_files, row_finish
-from foms.areas.production_base.service.factory_scope import elsewhere_head, elsewhere_info, other_factories
+from foms.areas.production_base.service.drawing_notes_read import card_note
+from foms.areas.production_base.service.factory_scope import (
+    elsewhere_head,
+    elsewhere_info,
+    other_factories,
+)
 from foms.areas.production_base.service.item_cancel_tag import drop_cancel_lines
 from foms.areas.production_base.service.order_card import is_order_entry
 from foms.areas.production_base.service.part_access import (
@@ -17,7 +27,11 @@ from foms.areas.production_base.service.part_access import (
     part_account_parts,
     part_view_mode,
 )
-from foms.areas.production_base.service.part_board_ctx import MarkIndex, SheetIndex, board_ctx
+from foms.areas.production_base.service.part_board_ctx import (
+    MarkIndex,
+    SheetIndex,
+    board_ctx,
+)
 from foms.areas.production_base.service.part_card_crew import card_crew
 from foms.areas.production_base.service.part_card_state import (
     FINISHED_STATES,
@@ -32,6 +46,8 @@ from foms.areas.production_base.service.part_color import (
     card_color,
     color_rank,
     color_runs,
+)
+from foms.areas.production_base.service.part_color import (
     linked_items as _linked_items,
 )
 from foms.areas.production_base.service.part_constants import (
@@ -46,20 +62,25 @@ from foms.areas.production_base.service.part_constants import (
     basic_view,
     basic_word,
 )
-from foms.areas.production_base.service.part_mark_rules import MarkSnapshot, mark_payload
+from foms.areas.production_base.service.part_mark_rules import (
+    MarkSnapshot,
+    mark_payload,
+)
 from foms.areas.production_base.service.production_dashboard_display import (
     _production_material,
     _production_spec_display,
 )
 from foms.areas.production_base.service.restart_card import STOP_WORD
-from foms.areas.production_base.service.steps import REWORK_KEYS, REWORK_STEPS, rework_pick
+from foms.areas.production_base.service.steps import (
+    REWORK_KEYS,
+    REWORK_STEPS,
+    rework_pick,
+)
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.orders.drawing_factory import sheet_factory
 from foms.services.orders.drawing_fix import file_successor
 from foms.services.orders.drawing_fix_requests import can_request_people
 from foms.services.orders.item_no_drawing import drop_no_drawing
-from foms.services.production import mark_crew as mc
-from foms.services.production.drawing_notes_read import card_note
 
 #: 한 장(날짜 하나)에 그리는 카드 상한 — 넘친 수는 ``hidden`` 으로 알린다(§15.6 안전 캡).
 PART_BOARD_CARD_CAP = 200

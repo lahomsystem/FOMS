@@ -17,7 +17,11 @@ from foms.areas.production_materials.queries.materials_stats import (
     _orders,
     _period_rows,
 )
-from foms.areas.production_materials.service.product_family import FAMILY_NAMES, FAMILY_UNKNOWN, family_of
+from foms.areas.production_materials.service.product_family import (
+    FAMILY_NAMES,
+    FAMILY_UNKNOWN,
+    family_of,
+)
 from foms.services.datetime_kst import get_today_kst
 from foms.services.orders.drawing_factory import current_factories
 from foms.services.orders.drawing_fix import fix_ident

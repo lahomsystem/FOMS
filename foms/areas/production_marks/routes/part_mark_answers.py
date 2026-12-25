@@ -7,13 +7,13 @@ from typing import Any
 from flask import g, jsonify
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
+from foms.areas.production_base.service import floor_alarm
 from foms.areas.production_base.service.part_card_crew import attach_crew
 from foms.areas.production_base.service.part_mark_rules import STALE_MESSAGE
 from foms.areas.production_base.service.part_mark_write import MarkRefusal
 from foms.areas.production_marks.schemas.part_marks import _SAVE_FAILED
 from foms.core.db import get_db
 from foms.services.orders.revision import RevisionError
-from foms.services.production import floor_alarm
 
 
 def _ok(data: dict[str, Any]):

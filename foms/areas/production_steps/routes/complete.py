@@ -3,13 +3,18 @@
 from flask import request, session
 
 from foms.areas.production_base.service.complete_order import complete_production
-from foms.areas.production_base.service.part_access import COMPLETE_LEAD_ONLY_MESSAGE, can_complete_order
+from foms.areas.production_base.service.part_access import (
+    COMPLETE_LEAD_ONLY_MESSAGE,
+    can_complete_order,
+)
 from foms.areas.production_steps.queries.orders import _audit_production
-from foms.areas.production_steps.routes.orders_gates import _idempotency_key, _production_steps_edit_required
+from foms.areas.production_steps.routes.orders_gates import (
+    _idempotency_key,
+    _production_steps_edit_required,
+)
 from foms.areas.production_steps.routes.revert_gate import lead_or_admin_required
-from foms.core.auth import login_required
+from foms.core.auth import get_user_by_id, login_required
 from foms.core.db import get_db
-from foms.web.auth import get_user_by_id
 
 
 @login_required

@@ -3,18 +3,24 @@
 from __future__ import annotations
 
 import logging
-from typing import Any, Callable, Iterable, Optional
+from typing import Any, Callable, Optional
 
 from sqlalchemy import event
 from sqlalchemy.orm import Session
 
+from foms.areas.production_base.queries import floor_alarm_reads
+from foms.areas.production_base.queries import floor_alarm_text as T
 from foms.areas.production_base.queries.floor_alarm import _merge_target
+from foms.areas.production_base.service import floor_alarm_reads as rules
+from foms.areas.production_base.service import floor_alarm_rules
+from foms.core.notify import invalidate_badge_cache_for_user_ids
 from foms.services.datetime_kst import get_today_kst, now_utc_naive
 from foms.services.feature_flags import env_bool
 from foms.services.notifications.choice_catalog import item_key_for_type, read_off
 from foms.services.notifications.push_sender import enqueue_push_for_notification
-from foms.services.notifications.realtime_notifications import emit_erp_notification_to_users
-from foms.services.production import floor_alarm_rules as rules, floor_alarm_text as T
+from foms.services.notifications.realtime_notifications import (
+    emit_erp_notification_to_users,
+)
 from models import (
     Notification,
     NotificationEvent,
@@ -26,13 +32,6 @@ from models import (
 logger = logging.getLogger(__name__)
 SWITCH_ENV = "FOMS_PRODUCTION_FLOOR_ALARM"
 POCKET = "floor_alarm"
-_badge_hook: Optional[Callable[[Iterable[int]], None]] = None
-
-
-def set_badge_hook(hook: Optional[Callable[[Iterable[int]], None]]) -> None:
-    """받는 사람 종 숫자 캐시를 비우는 함수를 꽂는다(api 층이 앱을 만들 때 한 번)."""
-    global _badge_hook
-    _badge_hook = hook
 
 
 def enabled() -> bool:
@@ -133,7 +132,7 @@ def note(db: Any, kind: str, order_id: Any, actor: Any, **material: Any) -> None
         **material: 종류마다의 재료(약속 4 — ``reason`` · ``drawing_keys`` · ``detail`` …).
     """
     try:
-        if enabled() and kind in rules.KINDS:
+        if enabled() and kind in floor_alarm_rules.KINDS:
             _put(db, kind, order_id, actor, material)
     except Exception:  # noqa: BLE001 - 알람 적기가 본 쓰기를 깨면 안 된다(기록만)
         logger.warning("[floor-alarm] note failed kind=%s", kind, exc_info=True)
@@ -168,7 +167,7 @@ class Outbox:
         self.closed: dict[int, list[int]] = {}
 
 
-def save(db: Any, reads: rules.Reads, plan: rules.Plan, out: Outbox, *, order_id: Any = None, actor_id: Any = None,
+def save(db: Any, reads: rules.Reads, plan: floor_alarm_reads.Plan, out: Outbox, *, order_id: Any = None, actor_id: Any = None,
          actor_name: str = "") -> None:
     """알람 줄(알림 · 받는 사람 상태 · 이벤트)을 세션에 만든다 — 커밋은 부르는 쪽. 합칠 수 있으면 앞 줄의 글만 고친다.
 
@@ -214,8 +213,8 @@ def deliver(db: Any, out: Outbox) -> None:
     """커밋 뒤 — 종 숫자 캐시 비우기 · 개인 방 실시간 · 긴급 새 줄의 폰 알림. 한 건이 실패해도 나머지는 보낸다."""
     people = sorted({uid for uid, _body, _new in out.sent} | set(out.closed))
     steps: list[Callable[[], Any]] = []
-    if people and _badge_hook is not None:
-        steps.append(lambda: _badge_hook(people))
+    if people:
+        steps.append(lambda: invalidate_badge_cache_for_user_ids(people))
     # 닫기 먼저 — 보류 풀기처럼 멈춤 창을 닫으며 띠를 보낼 때, 화면이 멈춤 소리를 먼저 그쳐야 띠 소리가 난다(띠 소리는 다른 소리가
     # 울리는 중이면 건너뛴다 — urgent-sound.js play). 11-28 실측: 띠 먼저 보내면 안 누른 멈춤 창 뒤 띠 소리 0회.
     for uid, ids in out.closed.items():
@@ -229,7 +228,7 @@ def deliver(db: Any, out: Outbox) -> None:
     for step in steps:
         try:
             step()
-        except Exception:  # noqa: BLE001 - 배달 실패는 기록만(줄은 남아 다시 받기가 살린다)
+        except Exception:  # noqa: BLE001 — 배달 실패는 기록만(줄은 남아 다시 받기가 살린다)
             logger.warning("[floor-alarm] delivery step failed", exc_info=True)
 
 
@@ -249,7 +248,7 @@ def flush(db: Any) -> None:
         reads, out = rules.Reads(db, now, today), Outbox()
         reads.users({uid for n in notes for uid in (n.get("m") or {}).get("to") or []})  # 사람 지정 받는 사람을 한 번에
         for item in notes:
-            save(db, reads, rules.plan(reads, item), out, order_id=item["order_id"], actor_id=item.get("by"),
+            save(db, reads, floor_alarm_rules.plan(reads, item), out, order_id=item["order_id"], actor_id=item.get("by"),
                  actor_name=item.get("by_name") or "")
         if not out.sent and not out.closed:
             return

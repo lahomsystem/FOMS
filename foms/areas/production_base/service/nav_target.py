@@ -5,8 +5,6 @@ from __future__ import annotations
 import datetime
 from typing import Any
 
-from flask import g, has_request_context
-
 from foms.areas.production_base.schemas.defect_board import WINDOW_DAYS
 from foms.areas.production_base.service.home_access import PRODUCTION_HOME_PATH
 from foms.services import datetime_kst
@@ -25,16 +23,6 @@ PRODUCTION_DEFECTS_HREF = f"{PRODUCTION_HOME_PATH}?tab=defects"
 
 #: 주문 하나의 생산 작업 시트(``erp_production_page.erp_production_sheet_page``) — 탭 기간을 넘긴 불량 알림이 연다.
 PRODUCTION_SHEET_PATH = "/erp/production/sheet"
-
-
-def request_user() -> Any:
-    """요청 안이면 지금 사용자(``g.current_user``), 요청 밖(순수 함수 시험 · 작업자)이면 None."""
-    return getattr(g, "current_user", None) if has_request_context() else None
-
-
-def production_nav_href(user: Any = None) -> str:
-    """생산 메뉴 칸 주소 — 누구든 첫 화면(``user`` 는 부르는 쪽 서명을 지키려고 받기만 한다)."""
-    return PRODUCTION_HOME_PATH
 
 
 def production_order_link(order_id: int, user: Any = None) -> tuple[str, dict[str, int]]:

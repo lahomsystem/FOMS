@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-WORDS: dict[str, object] = {
+WORDS: dict[str, str | tuple[str, str]] = {
     # ── 담당 변경(#1 받은 사람 · #2 원래 담당) ─────────────────────────────
     "{name}이 {part} 담당을 당신으로 변경했어요": "{name} changed the {part} owner to you",
     "{name}이 {part} 담당을 {to}로 변경했어요": "{name} changed the {part} owner to {to}",

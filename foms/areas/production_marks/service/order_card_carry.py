@@ -4,11 +4,11 @@ from __future__ import annotations
 
 import copy
 import datetime
-from types import SimpleNamespace
 from typing import Any, Iterable, Optional
 
 from sqlalchemy import insert, update
 
+from foms.areas.production_base.service import mark_crew as mc
 from foms.areas.production_base.service.factory_constants import DEFAULT_FACTORY
 from foms.areas.production_base.service.order_card import order_entry
 from foms.areas.production_base.service.part_constants import (
@@ -27,18 +27,23 @@ from foms.areas.production_base.service.part_mark_rules import (
     MARK_COLUMNS,
     MarkSnapshot,
 )
-from foms.areas.production_base.service.part_mark_write import MarkWrite, PART_MARK_EVENT, plan_write
-from foms.areas.production_base.service.part_marks_query import order_marks
-from foms.areas.production_base.service.part_progress import cards_used, marks_by_part, order_card_parts
+from foms.areas.production_base.service.part_mark_write import (
+    PART_MARK_EVENT,
+    MarkWrite,
+    plan_write,
+)
+from foms.areas.production_base.service.part_progress import (
+    cards_used,
+    marks_by_part,
+    order_card_parts,
+)
 from foms.areas.production_base.service.step_expand import expand_hand_step
 from foms.areas.production_base.service.steps import step_done_map
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
-from foms.services.orders.confirm_drawing_gate import normalize_stage_code
 from foms.services.orders.drawing_factory import sheet_factory
 from foms.services.orders.drawing_transfer import is_drawing_hotfix_stage
-from foms.services.production import mark_crew as mc
-from models import Order, OrderEvent, ProductionPartMark, User
+from models import OrderEvent, ProductionPartMark
 
 _PRODUCTION = "PRODUCTION"
 
@@ -179,32 +184,3 @@ def carry_order_card(db: Any, order: Any, sd: dict[str, Any], marks: Iterable[An
         for row in marks:
             db.expire(row)
     return [part for part in PRODUCTION_PART_KEYS if part in carried or part in hand]
-
-
-def carry_on_production_entry(db: Any, order_id: int, sd: Any, *, from_stage: Any, to_stage: Any, user_id: Any,
-                              by_name: Optional[str] = None) -> list[str]:
-    """주문이 생산 단계로 **들어가는** 쓰기 안(같은 tx · 주문 잠금 아래)에서 남은 '도면 없음' 카드 줄을 한 번 옮긴다(ⓑ 검토 2 — 사장님 "고침").
-
-    단계 쓰기 자리마다 부르는 ``drawing_fix_marks.release_on_stage_exit`` 가 부른다(그 함수를 부르는 곳 = 상태 전이 엔진 ``transition_order``
-    · 강제 단계 변경 한 건 · 일괄 · ``update_order_status`` · ``update_order_field``). 생산 → 생산 · 생산 밖으로 가는 쓰기 · 확정 도면 0장
-    (주문 카드 그대로)은 쿼리 0. 그 밖은 표시 줄 읽기 1 — 미정 아닌 ``@order`` 줄이 없으면 거기서 끝(쓰기 0). 공정 칸은 바꾸지 않는다(옮긴 줄과
-    지금 칸이 이미 같은 답 — 완료 줄 = 켜진 칸, 작업 중 = 꺼진 칸, 손 체크 = 켜진 칸을 완료 줄로).
-
-    Args:
-        db: 세션. order_id: 잠근 주문 id. sd: 쓰는 쪽 ``structured_data``(읽기만). from_stage · to_stage: 바뀌기 전 · 뒤 단계(영문 · 한글).
-        user_id · by_name: 단계를 바꾼 사람(이벤트 사람 — 사용자 행은 보통 같은 세션에 있어 쿼리 0).
-
-    Returns:
-        옮긴 파트 key 들(없으면 빈 목록).
-    """
-    if normalize_stage_code(to_stage) != _PRODUCTION or normalize_stage_code(from_stage) == _PRODUCTION:
-        return []
-    entries = resolve_final_drawing_files(sd if isinstance(sd, dict) else {})
-    if not entries:
-        return []
-    marks = order_marks(db, int(order_id))
-    if not order_card_parts(marks):
-        return []
-    user = db.get(User, int(user_id)) if str(user_id or "").isdigit() else None
-    actor = user if user is not None else SimpleNamespace(id=None, name=by_name or None, username=None)
-    return carry_order_card(db, db.get(Order, int(order_id)), sd, marks, user=actor, before_keys=[e["key"] for e in entries])

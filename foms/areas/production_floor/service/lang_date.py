@@ -5,12 +5,20 @@ from __future__ import annotations
 import datetime
 from typing import Any, Iterable, Optional
 
+from foms.areas.production_base.service.drawing_arrival import (
+    NO_DATE_WAIT_HEAD,
+    arrival_line,
+    wait_head_for_day,
+)
 from foms.areas.production_base.service.lang import EN, t
 from foms.areas.production_base.service.lang_row import localize_row, stage_words
 from foms.areas.production_base.service.part_holders import attach_part_holders
 from foms.areas.production_base.service.ship_dates import PANE_NONE
-from foms.areas.production_floor.service.production_home_days import bucket_words, ship_head_parts, ship_head_text
-from foms.services.production.drawing_arrival import NO_DATE_WAIT_HEAD, arrival_line, wait_head_for_day
+from foms.areas.production_floor.service.production_home_days import (
+    bucket_words,
+    ship_head_parts,
+    ship_head_text,
+)
 
 #: 장 안 줄 묶음(그리는 차례와 상관없이 모두).
 ROW_GROUPS = ('wait_rows', 'make_rows', 'elsewhere_rows', 'done_rows', 'notice_rows', 'remake_rows', 'as_rows', 'as_nodate_rows',

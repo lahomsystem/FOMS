@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-WORDS: dict[str, object] = {
+WORDS: dict[str, str | tuple[str, str]] = {
     # ── 공정 줄 · 곧 올 것 ─────────────────────────────────────────────
     "{part}에 와 있는 주문이 없어요.": "No orders at {part}.",
     "곧 올 것": "Coming next", "{part} 중": "At {part}", "— 작업 시트에서 [제작 시작]": "— tap [Start production] on the work sheet",
@@ -15,7 +15,7 @@ WORDS: dict[str, object] = {
 }
 
 #: '남은 공정' 스크립트(foms-production-home-steps.js · foms-production-home-steppane.js).
-SCRIPT: dict[str, object] = {
+SCRIPT: dict[str, str | tuple[str, str]] = {
     "재단": "Cutting", "엣지": "Edging", "조립": "Assembly", "검수": "Inspection",
     "다른 사람이 먼저 바꿨어요. [다시 받기]를 눌러 주세요.": "Someone else changed this first. Tap [Refresh].",
     "저장하는 중…": "Saving…",

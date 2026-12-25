@@ -6,12 +6,11 @@ import datetime
 from types import SimpleNamespace
 from typing import Any, Iterable
 
-from foms.areas.production_base.service.lang import EN, KO, t
+from foms.areas.production_base.service.lang import EN, KO, STRIP_SCOPE, inner, t
 from foms.areas.production_base.service.ship_dates import row_due
 from foms.services.common.business_calendar import add_business_days
 from foms.services.orders.confirm_drawing_gate import effective_drawing_status
 from foms.services.orders.erp_policy_permissions import get_assignee_ids
-from foms.services.production.lang import STRIP_SCOPE, inner
 
 #: 도면이 늦어도 생산에 내려와야 하는 날 = 시공일 앞 영업일 수(사장님 2026-11-22 "늦어도 시공 2영업일 전").
 DRAWING_DEADLINE_WORKDAYS = 2

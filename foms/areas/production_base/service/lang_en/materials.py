@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-_CELL: dict[str, object] = {
+_CELL: dict[str, str | tuple[str, str]] = {
     "다 넣음": "All in",
     "도면 {k}/{n} 넣음": "Drawing {k}/{n} in",
     "미입력 · 도면 0/{n}": "Not entered · Drawing 0/{n}",
 }
 
-WORDS: dict[str, object] = {
+WORDS: dict[str, str | tuple[str, str]] = {
     "자재": "Materials", **_CELL,
     "자재 입력": "Enter materials",
     "자재 목록": "Material list",
@@ -28,7 +28,7 @@ WORDS: dict[str, object] = {
 }
 
 #: 자재 입력 창 스크립트.
-SCRIPT: dict[str, object] = {
+SCRIPT: dict[str, str | tuple[str, str]] = {
     **_CELL,
     "빼기": "Remove", "더하기": "Add",
     "{n}공장": "Factory {n}",

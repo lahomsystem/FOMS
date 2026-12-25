@@ -6,17 +6,42 @@ import datetime
 import re
 from typing import Any
 
-from foms.areas.production_base.service.as_sheet import as_day_fields, as_sheet_day, as_sheet_fields, as_sheet_items
+from foms.areas.production_base.service.as_sheet import (
+    as_day_fields,
+    as_sheet_day,
+    as_sheet_fields,
+    as_sheet_items,
+)
 from foms.areas.production_base.service.date_groups import order_date_groups
 from foms.areas.production_base.service.date_sheet import date_sheet_view
-from foms.areas.production_base.service.factory_constants import FACTORY_2, factory_label
+from foms.areas.production_base.service.drawing_arrival import sheet_wait_view
+from foms.areas.production_base.service.drawing_notes_read import attach_sheet_notes
+from foms.areas.production_base.service.factory_constants import (
+    FACTORY_2,
+    factory_label,
+)
 from foms.areas.production_base.service.factory_home import factory_sheet_view
-from foms.areas.production_base.service.factory_scope import other_factory_note, steps_factory_note, viewer_first
-from foms.areas.production_base.service.finish_offer import is_inspect_account, steps_all_done
-from foms.areas.production_base.service.item_cancel_tag import cancel_names, cancel_tag, cancelled_after_confirm
+from foms.areas.production_base.service.factory_scope import (
+    other_factory_note,
+    steps_factory_note,
+    viewer_first,
+)
+from foms.areas.production_base.service.finish_offer import (
+    is_inspect_account,
+    steps_all_done,
+)
+from foms.areas.production_base.service.item_cancel_tag import (
+    cancel_names,
+    cancel_tag,
+    cancelled_after_confirm,
+)
 from foms.areas.production_base.service.lang import EN, KO
 from foms.areas.production_base.service.lang_sheet import localize_sheet
-from foms.areas.production_base.service.part_access import can_revert_completed, can_write_sheet, steps_lock
+from foms.areas.production_base.service.part_access import (
+    can_revert_completed,
+    can_write_sheet,
+    steps_lock,
+)
 from foms.areas.production_base.service.part_marks_query import order_marks
 from foms.areas.production_base.service.part_progress import (
     complete_block_body,
@@ -25,7 +50,9 @@ from foms.areas.production_base.service.part_progress import (
     parts_progress,
     step_api_extras,
 )
-from foms.areas.production_base.service.production_change_alerts import collect_production_change_alerts
+from foms.areas.production_base.service.production_change_alerts import (
+    collect_production_change_alerts,
+)
 from foms.areas.production_base.service.production_dashboard_display import (
     _production_first_item,
     _production_material,
@@ -46,24 +73,31 @@ from foms.areas.production_base.service.sheet_parts import sheet_part_extras
 from foms.areas.production_base.service.sheet_step_lines import sheet_step_lines
 from foms.areas.production_base.service.ship_dates import due_day, order_ship_dates
 from foms.areas.production_base.service.steps import PRODUCTION_WORK_STEP_DEFS
+from foms.areas.production_marks.service.drawing_gate import (
+    attach_production_drawing_gate,
+)
 from foms.services.construction.as_visit_drawings import office_as_drawings
 from foms.services.datetime_kst import get_today_kst
 from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
-from foms.services.erp_display import _erp_get_stage
+from foms.services.erp_display import (
+    _ensure_dict,
+    _erp_get_stage,
+    _normalize_date_to_yyyymmdd,
+)
 from foms.services.erp_template_filters import eval_spec_width_mm, item_spec_w300_value
 from foms.services.files.list_thumb import list_thumb_url
 from foms.services.notifications.drawing_deadline_alert import sheet_alert_line
 from foms.services.orders.construction_dates import production_split_note
-from foms.services.orders.drawing_confirm_partial import active_items, file_item_uids, item_ref
+from foms.services.orders.drawing_confirm_partial import (
+    active_items,
+    file_item_uids,
+    item_ref,
+)
 from foms.services.orders.drawing_factory import has_second_factory, sheet_factory
 from foms.services.orders.drawing_fix import confirm_extras
 from foms.services.orders.item_no_drawing import drop_no_drawing
 from foms.services.orders.manager_names import manager_label_from_parties
 from foms.services.orders.schedule_row_kind import is_as_status
-from foms.services.production.drawing_arrival import sheet_wait_view
-from foms.services.production.drawing_notes_read import attach_sheet_notes
-from foms.services.production_dashboard_display import _ensure_dict, _normalize_date_to_yyyymmdd
-from foms.services.production_drawing_gate_display import attach_production_drawing_gate
 from models import Order, ProductionRun
 
 _PROD_SHEET_IMG_EXT = ('.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp')

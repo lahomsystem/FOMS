@@ -7,13 +7,19 @@ from typing import Any
 
 from sqlalchemy.orm.attributes import flag_modified
 
-from foms.areas.production_base.service.date_complete import DATE_UNCOMPLETED_EVENT, POLICY_DATE_DONE
-from foms.areas.production_base.service.factory_marks import DATE_DONE_KEY, clear_date_done
+from foms.areas.production_base.service.date_complete import (
+    DATE_UNCOMPLETED_EVENT,
+    POLICY_DATE_DONE,
+)
+from foms.areas.production_base.service.factory_marks import (
+    DATE_DONE_KEY,
+    clear_date_done,
+)
 from foms.areas.production_steps.schemas.date_done_clear import (
     CLEARED,
+    NO_MARK,
     NOT_FOUND,
     NOT_PRODUCTION,
-    NO_MARK,
     SOURCE_OPS_CLI,
     WOULD_CLEAR,
 )

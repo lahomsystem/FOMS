@@ -7,7 +7,10 @@ from typing import Any, Optional, Tuple
 
 from sqlalchemy.orm import Session
 
-from foms.areas.production_base.schemas.production_change import DEBOUNCE_SECONDS, NOTIFICATION_TYPE
+from foms.areas.production_base.schemas.production_change import (
+    DEBOUNCE_SECONDS,
+    NOTIFICATION_TYPE,
+)
 from foms.services.notifications.facts import read_facts
 from foms.services.notifications.type_catalog import production_change_kind
 from models import Notification

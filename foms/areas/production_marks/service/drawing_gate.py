@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Iterable, Mapping
 
+from foms.areas.production_base.service.part_mark_gates import REVISING_MESSAGE
 from foms.services.erp_display import _ensure_dict
 from foms.services.orders.confirm_drawing_gate import (
     effective_drawing_status,
@@ -13,7 +14,6 @@ from foms.services.orders.confirm_drawing_gate import (
 )
 from foms.services.orders.drawing_fix import fixing_label, per_drawing_numbers
 from foms.services.orders.erp_policy_permissions import get_assignee_ids
-from foms.services.production.part_mark_gates import REVISING_MESSAGE
 from models import OrderAssignment, User
 
 __all__ = ["attach_production_drawing_gate"]

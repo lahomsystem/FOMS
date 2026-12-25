@@ -69,7 +69,7 @@
     "foms/api/production/inspect_photos.py:_SAVE_FAILED"
    ]
   },
-  "foms/areas/production_marks/queries/inspect_photos.py": {
+  "foms/areas/production_marks/routes/inspect_photos_list.py": {
    "about": "inspect_photos.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
    "from": [
     "foms/api/production/inspect_photos.py:_ok",
@@ -170,7 +170,7 @@
     "foms/api/production/part_marks.py:_SAVE_FAILED"
    ]
   },
-  "foms/areas/production_marks/queries/part_marks.py": {
+  "foms/areas/production_marks/routes/part_mark_answers.py": {
    "about": "part_marks.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
    "from": [
     "foms/api/production/part_marks.py:_ok",
@@ -205,7 +205,7 @@
     "foms/api/production/part_sheet.py:PC_MACROS"
    ]
   },
-  "foms/areas/production_marks/queries/part_sheet.py": {
+  "foms/areas/production_marks/routes/part_sheet.py": {
    "about": "part_sheet.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
    "from": [
     "foms/api/production/part_sheet.py:_fail",

@@ -10,8 +10,16 @@ from sqlalchemy import and_
 from foms.areas.production_base.service.as_production_done import as_production_state
 from foms.areas.production_base.service.ship_dates import PANE_PAST, pane_key
 from foms.services.datetime_kst import format_datetime_kst
-from foms.services.orders.as_axis_read import AS_OPEN_VALUES, LEGACY_AS_STATUS_TO_AXIS, open_as_status_text
-from foms.services.orders.as_drawing import AS_DRAWING_STATUS_KEY, STATUS_CANCELLED, open_as_cycle_id
+from foms.services.orders.as_axis_read import (
+    AS_OPEN_VALUES,
+    LEGACY_AS_STATUS_TO_AXIS,
+    open_as_status_text,
+)
+from foms.services.orders.as_drawing import (
+    AS_DRAWING_STATUS_KEY,
+    STATUS_CANCELLED,
+    open_as_cycle_id,
+)
 from foms.services.orders.as_drawing_sent import SENT_STATUSES, latest_round
 from foms.services.shipment_dashboard_helpers import (
     extract_all_construction_dates,

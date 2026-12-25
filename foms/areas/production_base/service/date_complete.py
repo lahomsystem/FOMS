@@ -6,18 +6,17 @@ import copy
 import logging
 from typing import Any, Iterable, Optional
 
-from flask import jsonify
 from sqlalchemy.orm.attributes import flag_modified
 
 from foms.areas.production_base.service.complete_order import (
-    AuditFn,
     POLICY_PRODUCTION_COMPLETE,
+    AuditFn,
     _apply_complete_side_effects,
     _transition_complete,
 )
 from foms.areas.production_base.service.date_groups import (
-    DateGroup,
     SOURCE_BUTTON,
+    DateGroup,
     date_done_entry,
     date_done_map,
     date_groups,
@@ -26,6 +25,10 @@ from foms.areas.production_base.service.date_groups import (
     order_date_groups,
     remaining_groups,
     write_date_done,
+)
+from foms.areas.production_base.service.factory_marks import (
+    DATE_DONE_KEY,
+    clear_date_done,
 )
 from foms.areas.production_base.service.order_write_helpers import (
     _hold_active,
@@ -43,16 +46,25 @@ from foms.areas.production_base.service.part_access import (
     can_complete_order,
     can_revert_completed,
 )
-from foms.areas.production_base.service.part_mark_gates import DRAWING_REVISING, REVISING_MESSAGE, hold_message
+from foms.areas.production_base.service.part_mark_gates import (
+    DRAWING_REVISING,
+    REVISING_MESSAGE,
+    hold_message,
+)
 from foms.areas.production_base.service.part_mark_rules import subject_particle
 from foms.areas.production_base.service.part_marks_query import order_marks
 from foms.services.erp_display import _ensure_dict
 from foms.services.orders.drawing_fix import blocked, blocked_entries, complete_blocked
+from foms.services.orders.gate_helpers import (
+    idempotency_receipt_exists as _idempotency_receipt_exists,
+)
 from foms.services.orders.order_transition_service import TransitionError
-from foms.services.orders.revision import RevisionError, execute_order_mutation, lock_order_row
+from foms.services.orders.revision import (
+    RevisionError,
+    execute_order_mutation,
+    lock_order_row,
+)
 from foms.services.orders.state_axes import read_main_stage
-from foms.services.production.date_groups import DATE_DONE_KEY, clear_date_done
-from foms.services.production.order_write_helpers import _idempotency_receipt_exists
 from models import Order, OrderEvent
 
 logger = logging.getLogger(__name__)
@@ -65,7 +77,7 @@ NOT_SPLIT_MESSAGE = "날짜를 나눠 시공하는 주문이 아니에요. [제�
 
 
 def _fail(status: int, code: str, message: str, **extra: Any) -> Any:
-    return jsonify({"success": False, "data": {"code": code, **extra}, "error": message}), status
+    return {"success": False, "data": {"code": code, **extra}, "error": message}, status
 
 
 def day_label(day: str) -> str:
@@ -83,8 +95,8 @@ def date_done_payload(sd: Any, groups: Optional[list[DateGroup]] = None) -> dict
 
 
 def _ok(sd: Any, *, stage: str, final: bool, changed: bool) -> Any:
-    return jsonify({"success": True, "data": {"date_done": date_done_payload(sd), "stage": stage, "final": final,
-                                              "changed": changed}, "error": None})
+    return {"success": True, "data": {"date_done": date_done_payload(sd), "stage": stage, "final": final,
+                                              "changed": changed}, "error": None}
 
 
 def _done_by_other_message(entry: dict[str, Any], day: str) -> str:

@@ -11,7 +11,10 @@ from foms.services.erp_display import _ensure_dict
 from foms.services.orders.drawing_fix_marks import release_on_stage_exit
 from foms.services.orders.logistics_overlay import close_logistics_before_main
 from foms.services.orders.revision import execute_order_mutation, lock_order_row
-from foms.services.orders.stage_override import AS_OVERLAY_STATUSES, apply_stage_override
+from foms.services.orders.stage_override import (
+    AS_OVERLAY_STATUSES,
+    apply_stage_override,
+)
 from foms.services.orders.state_axes import read_hold, read_main_stage
 
 EARLY_MAIN_STAGES = ("DRAWING", "CONFIRM")

@@ -3,12 +3,20 @@
 from flask import jsonify, request, session
 from sqlalchemy.exc import IntegrityError
 
-from foms.areas.production_steps.queries.orders import _audit_production, _record_immutable_ack_receipt
-from foms.areas.production_steps.routes.orders_gates import _idempotency_key, _production_change_ack_required
+from foms.areas.production_steps.queries.orders import (
+    _audit_production,
+    _record_immutable_ack_receipt,
+)
+from foms.areas.production_steps.routes.orders_gates import (
+    _idempotency_key,
+    _production_change_ack_required,
+)
 from foms.areas.production_steps.schemas.orders import _POLICY_PRODUCTION_ACK
 from foms.core.auth import login_required
 from foms.core.db import get_db
-from foms.services.production.order_write_helpers import _idempotency_receipt_exists
+from foms.services.orders.gate_helpers import (
+    idempotency_receipt_exists as _idempotency_receipt_exists,
+)
 from models import Order, OrderEvent
 
 

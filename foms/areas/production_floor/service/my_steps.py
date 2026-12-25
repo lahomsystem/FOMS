@@ -5,18 +5,27 @@ from __future__ import annotations
 import datetime
 from typing import Any, Iterable, Optional
 
+from foms.areas.production_base.service import mark_crew as mc
+from foms.areas.production_base.service import part_board as pb
 from foms.areas.production_base.service.date_panes import key_slot
+from foms.areas.production_base.service.home_day import production_home_day
 from foms.areas.production_base.service.order_card import order_entry
 from foms.areas.production_base.service.part_access import part_account_parts
 from foms.areas.production_base.service.part_board_ctx import factory_files, for_part
-from foms.areas.production_base.service.part_constants import MARK_STATE_DONE, PRODUCTION_PART_LABELS, WORK_PART_KEYS
+from foms.areas.production_base.service.part_constants import (
+    MARK_STATE_DONE,
+    PRODUCTION_PART_LABELS,
+    WORK_PART_KEYS,
+)
 from foms.areas.production_base.service.part_holders import kst_day
 from foms.areas.production_base.service.production_home_read_model import NO_SHIP_LABEL
-from foms.areas.production_base.service.restart_card import RESTART_TEXT, old_held, stands
+from foms.areas.production_base.service.restart_card import (
+    RESTART_TEXT,
+    old_held,
+    stands,
+)
 from foms.areas.production_base.service.ship_dates import PANE_NONE, PANE_PAST, row_due
 from foms.services.orders.drawing_fix import file_successor
-from foms.services.production import mark_crew as mc, part_board as pb
-from foms.services.production_home_read_model import production_home_day
 
 #: 왼쪽 띠 맨 위 줄 열쇠 · 글(사장님 답 29 "'전체' 줄을 둠").
 STRIP_ALL = "all"

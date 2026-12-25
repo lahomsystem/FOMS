@@ -13,17 +13,27 @@ from flask import jsonify, request, session
 from sqlalchemy.orm import Session
 from sqlalchemy.orm.attributes import flag_modified
 
-from foms.areas.packing.queries.packing import _for_day, _load_packing_items, _packing_payload
-from foms.areas.packing.queries.packing_access import packing_factories, single_factory_can_check
-from foms.areas.packing.queries.packing_items import derive_packing_items as _derive_packing_items
+from foms.areas.packing.queries import packing_factory as pf
+from foms.areas.packing.routes.packing_read import (
+    _for_day,
+    _load_packing_items,
+    _packing_payload,
+)
+from foms.areas.packing.queries.packing_access import (
+    packing_factories,
+    single_factory_can_check,
+)
+from foms.areas.packing.queries.packing_items import (
+    derive_packing_items as _derive_packing_items,
+)
+from foms.areas.packing.service import packing_factory
 from foms.areas.production_base.service.factory_constants import normalize_factory
+from foms.core.auth import get_user_by_id, log_access
 from foms.core.db import get_db
 from foms.services.audit_message_display import describe_order_action
 from foms.services.orders.audit_order_context import order_audit_context
 from foms.services.orders.order_mutation_policy import POLICY_REGISTRY, evaluate_policy
 from foms.services.orders.revision import RevisionError, execute_order_mutation
-from foms.services.shipment import packing_factory as pf
-from foms.web.auth import get_user_by_id, log_access
 from models import Order, OrderEvent
 
 logger = logging.getLogger(__name__)
@@ -159,8 +169,8 @@ def api_shipment_packing_save(order_id: int):
         if pf.is_factory_layout(sd):
             return _mutate_factory(sess, o, sd)
         if loaded is not None:
-            raise pf.PackingRefusal(400, "BAD_REQUEST", "공장마다 상차하는 주문이 아니에요. 화면을 다시 열어 주세요.")
-        pf.require_first_factory(mine)  # 1공장뿐인 주문 = 모든 줄이 1공장 몫(2공장 생산팀 계정은 못 씀)
+            raise packing_factory.PackingRefusal(400, "BAD_REQUEST", "공장마다 상차하는 주문이 아니에요. 화면을 다시 열어 주세요.")
+        packing_factory.require_first_factory(mine)  # 1공장뿐인 주문 = 모든 줄이 1공장 몫(2공장 생산팀 계정은 못 씀)
         shipment = sd.get("shipment")
         if not isinstance(shipment, dict):
             shipment = {}
@@ -247,7 +257,7 @@ def api_shipment_packing_save(order_id: int):
     def _mutate_factory(sess: Session, o: Order, sd: dict[str, Any]) -> Mapping[int, List[str]]:
         """공장 꼴(2공장 장이 섞인 주문) — 같은 한 tx 안에서 packing_factory 규칙으로 쓰고 이벤트 하나."""
         stored = pf.stored_packing(sd)
-        result = pf.apply_factory_write(
+        result = packing_factory.apply_factory_write(
             sd, updates=updates, loaded=loaded, departed=departed_flag, mine=mine,
             add={"label": add_label, "qty": add_qty, "factory": (add or {}).get("factory")} if add_label else None,
             by_name=by_name, user_id=user_id, now_iso=now_iso,
@@ -259,7 +269,7 @@ def api_shipment_packing_save(order_id: int):
         o.structured_data = sd
         flag_modified(o, "structured_data")
         event_payload = {"checked_count": data["checked_count"], "total": data["total"],
-                         "issues_count": data["issues_count"], "layout": pf.LAYOUT_FACTORY}
+                         "issues_count": data["issues_count"], "layout": packing_factory.LAYOUT_FACTORY}
         event_payload.update({k: result[k] for k in ("factory", "factories") if k in result})
         sess.add(OrderEvent(order_id=o.id, event_type=result["event_type"], payload=event_payload,
                             created_by_user_id=user_id))
@@ -297,7 +307,7 @@ def api_shipment_packing_save(order_id: int):
         resp = jsonify({"success": True, "data": {**same.data, "mutation_receipt": None}})
         resp.headers["Cache-Control"] = "no-store"
         return resp
-    except pf.PackingRefusal as refusal:
+    except packing_factory.PackingRefusal as refusal:
         db.rollback()
         return jsonify({"success": False, "data": {"code": refusal.code, **refusal.extra}, "error": refusal.message,
                         "code": refusal.code}), refusal.status

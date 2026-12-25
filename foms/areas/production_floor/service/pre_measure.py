@@ -5,16 +5,32 @@ from __future__ import annotations
 import datetime
 from typing import Any, Iterable
 
+from foms.areas.production_base.service.drawing_arrival import (
+    deadline_fields,
+    drawing_deadline,
+    drawing_people,
+)
+from foms.areas.production_base.service.home_day import production_home_day
 from foms.areas.production_base.service.production_dashboard_display import (
     _production_first_item,
     _production_product_label,
 )
-from foms.areas.production_base.service.production_home_read_model import _by_parts, _load_mark
-from foms.areas.production_base.service.separate_rows import attach_separate, current_sep_map
-from foms.areas.production_base.service.ship_dates import SHIP_LOAD, loading_day, pane_key, placed_days, ship_fields
+from foms.areas.production_base.service.production_home_read_model import (
+    _by_parts,
+    _load_mark,
+)
+from foms.areas.production_base.service.separate_rows import (
+    attach_separate,
+    current_sep_map,
+)
+from foms.areas.production_base.service.ship_dates import (
+    SHIP_LOAD,
+    loading_day,
+    pane_key,
+    placed_days,
+    ship_fields,
+)
 from foms.services.orders.manager_names import manager_label_from_parties
-from foms.services.production.drawing_arrival import deadline_fields, drawing_deadline, drawing_people
-from foms.services.production_home_read_model import production_home_day
 
 #: 줄의 단계 글 · 막힌 까닭 글(사장님 답 61 글자 그대로).
 PRE_MEASURE_LABEL = '실측 전'

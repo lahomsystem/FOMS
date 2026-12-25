@@ -4,7 +4,10 @@ from __future__ import annotations
 
 from typing import Any
 
-from foms.areas.production_base.service.item_cancel_tag import ITEM_CANCEL_KIND, line_alerts
+from foms.areas.production_base.service.item_cancel_tag import (
+    ITEM_CANCEL_KIND,
+    line_alerts,
+)
 from foms.areas.production_base.service.lang import EN, KO, t
 from foms.areas.production_base.service.lang_reply import detail_words
 

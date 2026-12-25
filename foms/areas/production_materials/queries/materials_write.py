@@ -9,13 +9,22 @@ from sqlalchemy import or_
 
 from foms.areas.production_base.service.date_groups import order_date_groups
 from foms.areas.production_base.service.home_access import can_view_production_home
-from foms.areas.production_base.service.materials import MaterialRefusal, card_summary, day_progress
+from foms.areas.production_base.service.materials import (
+    MaterialRefusal,
+    card_summary,
+    day_progress,
+)
 from foms.areas.production_materials.queries.materials_label import sheet_labels
 from foms.services.orders.drawing_factory import current_factories
 from foms.services.orders.drawing_fix import fix_ident
 from foms.services.orders.order_mutation_policy import user_can_read_order
 from foms.services.orders.revision import lock_order_row
-from models import Order, ProductionMaterial, ProductionMaterialNone, ProductionMaterialUse
+from models import (
+    Order,
+    ProductionMaterial,
+    ProductionMaterialNone,
+    ProductionMaterialUse,
+)
 
 
 def _readable_order(db: Any, user: Any, order_id: int, *, lock: bool) -> Order:

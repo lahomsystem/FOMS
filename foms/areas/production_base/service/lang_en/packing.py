@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-WORDS: dict[str, object] = {
+WORDS: dict[str, str | tuple[str, str]] = {
     # ── [패킹] 단추 · 창 머리 · 합계 ────────────────────────────────────────
     "패킹": "Packing", "패킹 {x}/{n}": "Packing {x}/{n}",  # 단추 글 — 뒤 = 체크한 줄 / 전체(packing_entry)
     "패킹 체크 열기": "Open packing check", "출발 보고됨": "Departure reported",

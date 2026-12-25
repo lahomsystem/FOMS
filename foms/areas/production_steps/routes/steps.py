@@ -9,12 +9,28 @@ from sqlalchemy.orm.attributes import flag_modified
 
 from foms.areas.production_base.service.factory_home import factory_step_fields
 from foms.areas.production_base.service.factory_scope import order_factory_gate
-from foms.areas.production_base.service.order_write_helpers import _request_hash, _scope_hash
-from foms.areas.production_base.service.part_access import can_revert_completed, steps_lock
-from foms.areas.production_base.service.part_mark_gates import GateRefusal, step_cell_gate
+from foms.areas.production_base.service.order_write_helpers import (
+    _request_hash,
+    _scope_hash,
+)
+from foms.areas.production_base.service.part_access import (
+    can_revert_completed,
+    steps_lock,
+)
+from foms.areas.production_base.service.part_mark_gates import (
+    GateRefusal,
+    step_cell_gate,
+)
 from foms.areas.production_base.service.part_marks_query import order_marks
-from foms.areas.production_base.service.part_progress import complete_ready, step_api_extras
-from foms.areas.production_base.service.steps import STEP_VIA_SHEET, VIEW_ONLY_STEP_KEYS, set_production_step
+from foms.areas.production_base.service.part_progress import (
+    complete_ready,
+    step_api_extras,
+)
+from foms.areas.production_base.service.steps import (
+    STEP_VIA_SHEET,
+    VIEW_ONLY_STEP_KEYS,
+    set_production_step,
+)
 from foms.areas.production_steps.queries.orders import _audit_production
 from foms.areas.production_steps.routes.orders_gates import (
     _POLICY_PRODUCTION_STEP,
@@ -23,12 +39,11 @@ from foms.areas.production_steps.routes.orders_gates import (
     _normalize_production_steps,
     _production_steps_edit_required,
 )
-from foms.core.auth import login_required
+from foms.core.auth import get_user_by_id, login_required
 from foms.core.db import get_db
 from foms.services.erp_display import _ensure_dict
 from foms.services.orders.drawing_fix import confirm_extras
 from foms.services.orders.revision import RevisionError, execute_order_mutation
-from foms.web.auth import get_user_by_id
 from models import Order, OrderEvent
 
 

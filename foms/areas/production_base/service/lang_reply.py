@@ -66,19 +66,3 @@ def _cancel_reason(part: str) -> str:
         if part == label or part.startswith(label + "("):
             return t(label, EN) + part[len(label):]
     return part
-
-
-def reply_body(body: Optional[dict[str, Any]], lang: str) -> bool:
-    """API 응답 몸 ``{success, data, error}`` 의 ``error`` · ``message`` · ``data.message`` 를 그 언어로(제자리). 바꿨으면 True."""
-    if lang != EN or not isinstance(body, dict):
-        return False
-    changed = False
-    for holder in (body, body.get("data")):
-        if not isinstance(holder, dict):
-            continue
-        for field in ("error", "message"):
-            new = reply_text(holder.get(field), lang)
-            if new is not holder.get(field) and new != holder.get(field):
-                holder[field] = new
-                changed = True
-    return changed

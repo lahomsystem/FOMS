@@ -8,17 +8,23 @@ from typing import Any, Optional
 
 from sqlalchemy import exists
 
+from foms.areas.production_base.queries import floor_alarm_reads
 from foms.areas.production_base.queries.floor_alarm_timed import _customer
 from foms.areas.production_base.queries.separate_rows import has_workers, stored_sep_map
 from foms.areas.production_base.queries.ship_dates import window_condition
 from foms.areas.production_base.schemas.floor_alarm_timed import _PRODUCTION_STAGE_CODES
-from foms.areas.production_base.service.factory_constants import DEFAULT_FACTORY, account_production_factory
+from foms.areas.production_base.service import floor_alarm
+from foms.areas.production_base.service import floor_alarm_reads as rules
+from foms.areas.production_base.service import floor_alarm_text as T
+from foms.areas.production_base.service.factory_constants import (
+    DEFAULT_FACTORY,
+    account_production_factory,
+)
 from foms.areas.production_base.service.floor_alarm_reads import make_alarm
 from foms.areas.production_base.service.separate_rows import is_outsource_order
 from foms.areas.production_base.service.ship_dates import order_ship_dates
 from foms.services.datetime_kst import now_kst, to_utc_naive
 from foms.services.orders.drawing_factory import factory_made, present_factories
-from foms.services.production import floor_alarm, floor_alarm_rules as rules, floor_alarm_text as T
 from models import Notification, Order, ProductionRun
 
 #: 띠를 내는 한국 시각 칸(시) — 사장님 답 2차 4 "오전 9시 · 오후 1시 두 번".
@@ -103,7 +109,7 @@ def run(db: Any, *, now: Optional[datetime.datetime] = None) -> dict[str, Any]:
         _done_slots(today).add(slot)
         return result
     outbox = floor_alarm.Outbox()
-    floor_alarm.save(db, reads, rules.Plan(alarms=alarms), outbox)
+    floor_alarm.save(db, reads, floor_alarm_reads.Plan(alarms=alarms), outbox)
     result.update(notifications=len(alarms), outbox=outbox)
     return result
 

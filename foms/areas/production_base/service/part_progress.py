@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any, Iterable, Optional
 
 import foms.services.orders.drawing_factory as _drawing_factory
+from foms.areas.production_base.service import mark_crew as _mark_crew
 from foms.areas.production_base.service.factory_constants import DEFAULT_FACTORY
 from foms.areas.production_base.service.part_constants import (
     BASIC_ALLOWED_PARTS,
@@ -29,7 +30,6 @@ from foms.areas.production_base.service.steps import (
 )
 from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
 from foms.services.feature_flags import pointer_hint
-from foms.services.production import mark_crew as _mark_crew
 
 #: 검수 앞 파트(§4-7 — 그 장의 이 둘이 완료돼야 검수를 맡는다). 엣지는 보기만 하는 파트라 빠졌다(사장님 2026-12-10).
 INSPECT_PREREQ_PARTS: tuple[str, ...] = (PART_CUT, PART_ASSEMBLE)

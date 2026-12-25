@@ -10,6 +10,11 @@ from sqlalchemy import and_, not_, or_
 from foms.areas.production_base.service.as_row import as_row_fields
 from foms.areas.production_base.service.change_more import attach_change_lines
 from foms.areas.production_base.service.date_panes import date_fields
+from foms.areas.production_base.service.drawing_arrival import LATE as DEADLINE_LATE
+from foms.areas.production_base.service.drawing_arrival import (
+    arrival_line,
+    attach_drawing_arrival,
+)
 from foms.areas.production_base.service.home_day import (
     _day_count,
     _parse_date,
@@ -18,10 +23,17 @@ from foms.areas.production_base.service.home_day import (
 )
 from foms.areas.production_base.service.home_scope import production_home_mine_only
 from foms.areas.production_base.service.lang import EN, KO, t
-from foms.areas.production_base.service.lang_tabs import localize_rows, localize_step_queues
+from foms.areas.production_base.service.lang_tabs import (
+    localize_rows,
+    localize_step_queues,
+)
 from foms.areas.production_base.service.part_card_state import order_block
-from foms.areas.production_base.service.production_change_alerts import collect_production_change_alerts
-from foms.areas.production_base.service.production_dashboard_display import build_production_home_enriched_rows
+from foms.areas.production_base.service.production_change_alerts import (
+    collect_production_change_alerts,
+)
+from foms.areas.production_base.service.production_dashboard_display import (
+    build_production_home_enriched_rows,
+)
 from foms.areas.production_base.service.production_read_model import (
     PRODUCTION_BASE_STAGE_CODES,
     PRODUCTION_KANBAN_MAX_ROWS,
@@ -40,12 +52,14 @@ from foms.areas.production_base.service.ship_dates import (
     row_due,
     ship_fields,
 )
-from foms.areas.production_base.service.steps import PRODUCTION_FINISHED_STAGE, PRODUCTION_WORK_STEP_DEFS
+from foms.areas.production_base.service.steps import (
+    PRODUCTION_FINISHED_STAGE,
+    PRODUCTION_WORK_STEP_DEFS,
+)
 from foms.services.construction.as_visit_drawings import office_as_drawings
 from foms.services.datetime_kst import get_today_kst
 from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
 from foms.services.orders.schedule_row_kind import is_as_status
-from foms.services.production.drawing_arrival import LATE as DEADLINE_LATE, arrival_line, attach_drawing_arrival
 from models import Order
 
 #: 첫 화면에 싣는 단계 — 도면 + 칸반 단계(고객컨펌·생산·시공). 접수·실측은 생산과 무관해 뺀다.

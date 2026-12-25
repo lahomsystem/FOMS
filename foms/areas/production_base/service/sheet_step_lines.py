@@ -5,6 +5,7 @@ from __future__ import annotations
 import datetime
 from typing import Any, Optional
 
+from foms.areas.production_base.service import mark_crew as mc
 from foms.areas.production_base.service.part_card_state import hand_cell
 from foms.areas.production_base.service.part_constants import (
     BASIC_ALLOWED_PARTS,
@@ -16,13 +17,19 @@ from foms.areas.production_base.service.part_constants import (
     basic_word,
 )
 from foms.areas.production_base.service.part_holders import HOLDER_NONE
-from foms.areas.production_base.service.part_progress import current_keys, marks_by_part, part_progress, per_sheet_only
+from foms.areas.production_base.service.part_progress import (
+    current_keys,
+    marks_by_part,
+    part_progress,
+    per_sheet_only,
+)
 from foms.areas.production_base.service.pc_sheet import stamp
-from foms.services.production import mark_crew as mc
-from foms.services.production.sheet_step_lines import TONE_MISS, TONE_OK, TONE_RUN
 
 #: 손으로 켜 둔 옛 칸의 꼬리 — 도면 카드 · PC 도면 목록 창이 같은 칸에 쓰는 작은 글.
 HAND_NOTE = "작업 시트에서 완료"
+TONE_OK = "ok"
+TONE_RUN = "run"
+TONE_MISS = "miss"
 _FLOOR = datetime.datetime.min
 
 

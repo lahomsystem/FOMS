@@ -5,7 +5,11 @@ from __future__ import annotations
 from typing import Any
 
 from foms.areas.production_base.service.step_expand import UNKNOWN_FINISHER
-from foms.areas.production_marks.schemas.part_history import HISTORY_CAP, MARK_EVENT, STEP_EVENT
+from foms.areas.production_marks.schemas.part_history import (
+    HISTORY_CAP,
+    MARK_EVENT,
+    STEP_EVENT,
+)
 from models import Order, OrderEvent, User
 
 HISTORY_EVENT_TYPES: tuple[str, ...] = (MARK_EVENT, STEP_EVENT)

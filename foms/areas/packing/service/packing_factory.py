@@ -11,10 +11,24 @@ from foms.areas.packing.queries.packing_factory import (
     is_factory_layout,
     stored_packing,
 )
-from foms.areas.packing.schemas.packing_factory import LAYOUT_FACTORY, LAYOUT_KEY, LOADED_KEY
-from foms.areas.packing.service.packing_access import FACTORY_FORBIDDEN_CODE, factory_forbidden_message
-from foms.areas.production_base.service.factory_constants import DEFAULT_FACTORY, factory_label, normalize_factory
-from foms.areas.production_base.service.part_mark_gates import DRAWING_REVISING, REVISING_MESSAGE
+from foms.areas.packing.schemas.packing_factory import (
+    LAYOUT_FACTORY,
+    LAYOUT_KEY,
+    LOADED_KEY,
+)
+from foms.areas.packing.service.packing_access import (
+    FACTORY_FORBIDDEN_CODE,
+    factory_forbidden_message,
+)
+from foms.areas.production_base.service.factory_constants import (
+    DEFAULT_FACTORY,
+    factory_label,
+    normalize_factory,
+)
+from foms.areas.production_base.service.part_mark_gates import (
+    DRAWING_REVISING,
+    REVISING_MESSAGE,
+)
 from foms.services.orders.drawing_fix import Block, blocked, entry_blocked
 
 NOT_ALL_CHECKED_MESSAGE = "전 항목 체크 후 출발 보고"  # 지금 글 그대로(출발 보고 문)

@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from typing import Any
 
-from foms.areas.production_base.service.home_access import can_view_production_home_as_team
+from foms.areas.production_base.service.home_access import (
+    can_view_production_home_as_team,
+)
 from foms.services.orders.order_mutation_policy import team_has_capability
 
 #: 생산 쓰기 팀(능력 이름). 관리자(role ADMIN)는 팀과 상관없이 쓴다.

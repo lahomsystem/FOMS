@@ -7,7 +7,10 @@ from typing import Any
 
 from markupsafe import Markup, escape
 
-from foms.areas.production_base.service.factory_constants import FACTORIES, FACTORY_LABELS
+from foms.areas.production_base.service.factory_constants import (
+    FACTORIES,
+    FACTORY_LABELS,
+)
 
 _NUMBER_OF = {FACTORY_LABELS[f]: f for f in FACTORIES}
 _LABEL_RE = re.compile("(" + "|".join(re.escape(FACTORY_LABELS[f]) for f in FACTORIES) + ")")

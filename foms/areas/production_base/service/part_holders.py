@@ -5,11 +5,18 @@ from __future__ import annotations
 import datetime
 from typing import Any, Iterable, Optional
 
+from foms.areas.production_base.service import mark_crew as mc
 from foms.areas.production_base.service.lang import KO, inner, t
-from foms.areas.production_base.service.part_constants import MARK_STATE_NEED, PRODUCTION_PART_LABELS
-from foms.areas.production_base.service.part_progress import marks_by_part, part_progress, sheet_keys
+from foms.areas.production_base.service.part_constants import (
+    MARK_STATE_NEED,
+    PRODUCTION_PART_LABELS,
+)
+from foms.areas.production_base.service.part_progress import (
+    marks_by_part,
+    part_progress,
+    sheet_keys,
+)
 from foms.services.datetime_kst import format_datetime_kst
-from foms.services.production import mark_crew as mc
 
 #: 칸 아래 이름이 없을 때(담당 없음) — 결정표 '미정'(답 ③).
 HOLDER_NONE = "미정"

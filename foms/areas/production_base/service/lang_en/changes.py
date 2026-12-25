@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-WORDS: dict[str, object] = {
+WORDS: dict[str, str | tuple[str, str]] = {
     # ── 머리 · 줄 · 단추 ─────────────────────────────────────────────
     "새로 바뀐 것이 없어요.": "No new changes.", "확인했어요": "Mark as seen", "{name} 확인": "Seen by {name}",
     "확인한 것 {n}건 더 보기": "Show {n} more seen",
@@ -16,6 +16,6 @@ WORDS: dict[str, object] = {
     "고객 변심": "Customer changed mind", "만들던 것은 멈춰 주세요": "Please stop making it",
 }
 
-SCRIPT: dict[str, object] = {
+SCRIPT: dict[str, str | tuple[str, str]] = {
     "새로 바뀐 것이 없어요.": "No new changes.",
 }

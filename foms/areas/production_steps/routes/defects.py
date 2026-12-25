@@ -7,9 +7,16 @@ from typing import Any
 from flask import g, jsonify, request
 from sqlalchemy.exc import SQLAlchemyError
 
+from foms.areas.production_base.service import defect_write
 from foms.areas.production_base.service.defect_board import board_on, can_resolve
-from foms.areas.production_base.service.defect_board_read import resolved_view, visible_orders
-from foms.areas.production_base.service.write_access import PRODUCTION_WRITE_DENIED_MESSAGE, can_write_production
+from foms.areas.production_base.service.defect_board_read import (
+    resolved_view,
+    visible_orders,
+)
+from foms.areas.production_base.service.write_access import (
+    PRODUCTION_WRITE_DENIED_MESSAGE,
+    can_write_production,
+)
 from foms.areas.production_steps.queries.orders import _audit_production
 from foms.areas.production_steps.schemas.defects import (
     BAD_REQUEST_MESSAGE,
@@ -19,7 +26,6 @@ from foms.areas.production_steps.schemas.defects import (
     SAVE_FAILED_MESSAGE,
 )
 from foms.core.db import get_db
-from foms.services.production import defect_write
 from models import Order, ProductionDefect
 
 

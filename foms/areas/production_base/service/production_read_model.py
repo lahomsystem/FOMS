@@ -5,11 +5,15 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from sqlalchemy import String, and_, bindparam, case as sql_case, cast, exists, or_, text
+from sqlalchemy import String, and_, bindparam, cast, exists, or_, text
+from sqlalchemy import case as sql_case
 from sqlalchemy.orm import Query
 
 from foms.services.common.partner_order_filter import partner_order_clause
-from foms.services.drawing_confirm_cleanup import discount_superseded_drawing_rows, load_structured_data_by_order
+from foms.services.drawing_confirm_cleanup import (
+    discount_superseded_drawing_rows,
+    load_structured_data_by_order,
+)
 from foms.services.erp_permissions import build_mine_sql_filter, mine_membership_clause
 from models import Order, ProductionRun
 

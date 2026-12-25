@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-WORDS: dict[str, object] = {
+WORDS: dict[str, str | tuple[str, str]] = {
     # ── 불량 사유(저장 값은 한글 — 화면 글만) ─────────────────────────────────
     "자재 불량": "Material defect", "가공 오류": "Machining error", "파손": "Damage", "기타": "Other",
     # ── '불량' 탭 ──────────────────────────────────────────────────
@@ -20,7 +20,7 @@ WORDS: dict[str, object] = {
 }
 
 #: '불량' 탭 · 불량 알리기 창 스크립트.
-SCRIPT: dict[str, object] = {
+SCRIPT: dict[str, str | tuple[str, str]] = {
     "처리하지 못했어요. 잠시 뒤 다시 눌러 주세요.": "Could not save. Tap again in a moment.",
     "처리 취소": "Cancel resolved", "처리했어요": "Mark resolved", "{name} 처리": "Resolved by {name}", "처리": "Resolved",
     "{name} 불량을 처리했어요": "{name} · defect resolved", "불량을 처리했어요": "Defect resolved",

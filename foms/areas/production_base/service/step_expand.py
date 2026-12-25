@@ -8,10 +8,17 @@ from typing import Any, Iterable, Optional
 from sqlalchemy import insert
 from sqlalchemy.dialects import postgresql, sqlite
 
-from foms.areas.production_base.service.part_constants import MARK_STATE_BASIC, MARK_STATE_DONE, MARK_STATE_NEED
+from foms.areas.production_base.service.part_constants import (
+    MARK_STATE_BASIC,
+    MARK_STATE_DONE,
+    MARK_STATE_NEED,
+)
 from foms.areas.production_base.service.part_mark_rules import ACTION_DONE, MARK_COLUMNS
 from foms.areas.production_base.service.part_mark_write import MarkWrite, plan_write
-from foms.areas.production_base.service.part_progress import mark_finished, marks_by_part
+from foms.areas.production_base.service.part_progress import (
+    mark_finished,
+    marks_by_part,
+)
 from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
 from models import OrderEvent, ProductionPartMark
 

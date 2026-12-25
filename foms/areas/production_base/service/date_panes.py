@@ -5,7 +5,12 @@ from __future__ import annotations
 import datetime
 from typing import Any, Optional
 
-from foms.areas.production_base.service.date_groups import DateGroup, date_done_map, groups_for_kind, key_day
+from foms.areas.production_base.service.date_groups import (
+    DateGroup,
+    date_done_map,
+    groups_for_kind,
+    key_day,
+)
 from foms.areas.production_base.service.materials_card import day_cell
 from foms.areas.production_base.service.production_dashboard_display import (
     _production_material,

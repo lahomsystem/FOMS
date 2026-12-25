@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from typing import Any
 
+from foms.core.settings import read_setting
 from foms.services.erp_shipment_settings import ERP_SHIPMENT_SETTINGS_KEY
 from foms.services.shipment.separate_install import SeparateView, separate_map
-from models import SystemSetting
 
 
 def stored_sep_map(db: Any) -> dict[str, str]:
@@ -15,8 +15,7 @@ def stored_sep_map(db: Any) -> dict[str, str]:
 
     '별도 시공' 칸은 옛 꼴 투영(``shipment_reference.project_to_legacy_shape``)이 그대로 넘기는 칸이라 저장값을 바로 읽어도 같다.
     """
-    raw = db.query(SystemSetting.setting_value).filter(SystemSetting.setting_key == ERP_SHIPMENT_SETTINGS_KEY).scalar()
-    return separate_map(raw)
+    return separate_map(read_setting(db, ERP_SHIPMENT_SETTINGS_KEY))
 
 
 def has_workers(sd: Any) -> bool:

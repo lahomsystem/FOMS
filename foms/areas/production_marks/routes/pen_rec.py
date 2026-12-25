@@ -14,8 +14,8 @@ from datetime import date, timedelta
 from flask import Blueprint, g, jsonify, request
 
 from foms.areas.production_base.service.home_access import can_view_production_home
+from foms.core.files import get_storage
 from foms.services.datetime_kst import get_today_kst
-from foms.services.storage import get_storage
 
 production_pen_rec_bp = Blueprint("production_pen_rec", __name__, url_prefix="/api/production")
 _logger = logging.getLogger("foms.pen_rec")

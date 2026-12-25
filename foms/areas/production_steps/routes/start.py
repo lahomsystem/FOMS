@@ -4,6 +4,7 @@ from typing import Any
 
 from flask import jsonify, request, session
 
+from foms.areas.production_base.service import floor_alarm
 from foms.areas.production_base.service.order_write_helpers import (
     _current_production_run,
     _hold_active,
@@ -24,7 +25,7 @@ from foms.areas.production_steps.routes.orders_gates import (
     _production_steps_edit_required,
 )
 from foms.areas.production_steps.routes.revert_gate import lead_or_admin_required
-from foms.core.auth import login_required
+from foms.core.auth import get_user_by_id, login_required
 from foms.core.db import get_db
 from foms.services.erp_display import _ensure_dict
 from foms.services.orders.admin_override import (
@@ -33,13 +34,24 @@ from foms.services.orders.admin_override import (
     record_admin_override_event,
     resolve_admin_override,
 )
-from foms.services.orders.confirm_drawing_gate import confirm_exit_block, revision_in_flight_block
-from foms.services.orders.order_transition_service import TransitionError, transition_order
-from foms.services.orders.revision import RevisionError, execute_order_mutation, lock_order_row
+from foms.services.orders.confirm_drawing_gate import (
+    confirm_exit_block,
+    revision_in_flight_block,
+)
+from foms.services.orders.gate_helpers import (
+    idempotency_receipt_exists as _idempotency_receipt_exists,
+)
+from foms.services.orders.gate_helpers import punch_or_return as _punch_or_return
+from foms.services.orders.order_transition_service import (
+    TransitionError,
+    transition_order,
+)
+from foms.services.orders.revision import (
+    RevisionError,
+    execute_order_mutation,
+    lock_order_row,
+)
 from foms.services.orders.state_axes import read_main_stage
-from foms.services.production import floor_alarm
-from foms.services.production.order_write_helpers import _idempotency_receipt_exists, _punch_or_return
-from foms.web.auth import get_user_by_id
 from models import Order
 
 

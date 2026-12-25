@@ -7,8 +7,15 @@ from typing import Any
 from flask import request
 
 from foms.areas.production_base.service.part_mark_write import MarkRefusal
-from foms.areas.production_marks.queries.inspect_photo_write import add_photo, discard_uploads
-from foms.areas.production_marks.queries.inspect_photos import _drawing_key, _order_id, _run
+from foms.areas.production_marks.queries.inspect_photo_write import (
+    add_photo,
+    discard_uploads,
+)
+from foms.areas.production_marks.routes.inspect_photos_list import (
+    _drawing_key,
+    _order_id,
+    _run,
+)
 from foms.areas.production_marks.schemas.inspect_photo_write import PhotoJob
 from foms.areas.production_marks.schemas.inspect_photos import _BAD_REQUEST
 from foms.areas.production_marks.service.inspect_photo_write import delete_photo

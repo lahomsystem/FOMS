@@ -23,7 +23,7 @@
     "foms/web/production/home_flow.py:flow_tab"
    ]
   },
-  "foms/areas/production_floor/queries/part_thumb.py": {
+  "foms/areas/production_floor/routes/part_thumb.py": {
    "about": "part_thumb.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
    "from": [
     "foms/web/production/part_thumb.py:_current_entry",

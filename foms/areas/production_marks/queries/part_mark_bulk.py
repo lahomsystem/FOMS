@@ -6,9 +6,15 @@ from typing import Any, Optional
 
 from foms.areas.production_base.service.factory_scope import factory_gate
 from foms.areas.production_base.service.part_access import can_revert_completed
-from foms.areas.production_base.service.part_constants import BASIC_ALLOWED_PART, BASIC_WORDS
+from foms.areas.production_base.service.part_constants import (
+    BASIC_ALLOWED_PART,
+    BASIC_WORDS,
+)
 from foms.areas.production_base.service.part_mark_decide import decide_mark
-from foms.areas.production_base.service.part_mark_gates import hand_step_gate, order_gate
+from foms.areas.production_base.service.part_mark_gates import (
+    hand_step_gate,
+    order_gate,
+)
 from foms.areas.production_base.service.part_mark_notes import actor_name
 from foms.areas.production_base.service.part_mark_rules import (
     ACTION_BASIC,

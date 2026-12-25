@@ -9,26 +9,28 @@ from typing import Any, Optional
 
 from PIL import Image, UnidentifiedImageError
 
+from foms.areas.production_base.service import inspect_photos as ip
 from foms.areas.production_base.service.part_mark_notes import actor_name
 from foms.areas.production_base.service.part_mark_write import (
-    MarkRefusal,
     NOT_FOUND_MESSAGE,
+    MarkRefusal,
     check_order,
     current_entry,
 )
 from foms.areas.production_base.service.part_marks_query import order_marks
 from foms.areas.production_marks.schemas.inspect_photo_write import (
+    _FORMATS,
     ADDED_EVENT,
     FORBIDDEN_MESSAGE,
     MADE_ADD_MESSAGE,
     NOT_IMAGE_MESSAGE,
     NOT_STARTED_MESSAGE,
     PHOTO_GONE_MESSAGE,
-    PhotoJob,
     UPLOAD_FAILED_MESSAGE,
-    _FORMATS,
+    PhotoJob,
     logger,
 )
+from foms.core.files import get_storage
 from foms.services.audit_message_display import describe_order_action
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.files.heic_convert import full_size_jpeg_if_heic
@@ -37,8 +39,6 @@ from foms.services.orders.drawing_factory import sheet_factory
 from foms.services.orders.drawing_fix import fix_ident
 from foms.services.orders.order_mutation_policy import user_can_read_order
 from foms.services.orders.revision import lock_order_row
-from foms.services.production import inspect_photos as ip
-from foms.services.storage import get_storage
 from models import Order, OrderEvent, ProductionInspectPhoto, SecurityLog
 
 

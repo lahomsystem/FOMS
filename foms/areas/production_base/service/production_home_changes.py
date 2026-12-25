@@ -10,8 +10,13 @@ from foms.areas.production_base.service.change_more import attach_change_lines
 from foms.areas.production_base.service.item_cancel_tag import line_alerts
 from foms.areas.production_base.service.lang import EN, KO, t
 from foms.areas.production_base.service.lang_reply import detail_words
-from foms.areas.production_base.service.lang_tabs import localize_changes_rows, localize_inbox
-from foms.areas.production_base.service.production_home_read_model import production_home_inbox
+from foms.areas.production_base.service.lang_tabs import (
+    localize_changes_rows,
+    localize_inbox,
+)
+from foms.areas.production_base.service.production_home_read_model import (
+    production_home_inbox,
+)
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.orders.team_labels import team_label
 

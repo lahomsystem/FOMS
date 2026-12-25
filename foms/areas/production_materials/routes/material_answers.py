@@ -7,11 +7,11 @@ from typing import Any, Callable
 from flask import abort, g, jsonify
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
+from foms.areas.production_base.service import materials
 from foms.areas.production_base.service.materials import MaterialRefusal
 from foms.areas.production_base.service.write_access import can_write_production
 from foms.areas.production_materials.schemas.materials import _SAVE_FAILED
 from foms.core.db import get_db
-from foms.services.production import materials
 
 
 def _ok(data: Any):

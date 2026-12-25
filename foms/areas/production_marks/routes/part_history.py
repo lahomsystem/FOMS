@@ -16,9 +16,15 @@ from foms.areas.production_base.service.part_constants import (
 )
 from foms.areas.production_base.service.restart_card import STOP_WORD, VIA_RESTART
 from foms.areas.production_base.service.step_expand import UNKNOWN_FINISHER
-from foms.areas.production_marks.queries.part_history import _missing_names, fetch_history_events
+from foms.areas.production_marks.queries.part_history import (
+    _missing_names,
+    fetch_history_events,
+)
 from foms.areas.production_marks.schemas.part_history import MARK_EVENT
-from foms.areas.production_marks.service.order_card_carry import ACTION_ORDER_CARD, VIA_ORDER_CARD
+from foms.areas.production_marks.service.order_card_carry import (
+    ACTION_ORDER_CARD,
+    VIA_ORDER_CARD,
+)
 from foms.core.db import get_db
 from foms.services.datetime_kst import parse_datetime_utc
 from foms.services.orders.order_mutation_policy import user_can_read_order

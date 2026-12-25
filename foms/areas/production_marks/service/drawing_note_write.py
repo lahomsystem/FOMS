@@ -12,7 +12,11 @@ from typing import Any, Optional
 
 from PIL import Image, ImageOps
 
-from foms.areas.production_marks.service.drawing_notes_read import note_at, note_view_url
+from foms.areas.production_base.service import pen_record
+from foms.areas.production_base.service.drawing_notes_read import note_at, note_view_url
+from foms.areas.production_base.service.part_board import is_part_thumb_image
+from foms.areas.production_base.service.part_mark_notes import actor_name
+from foms.core.files import get_storage
 from foms.services.audit_message_display import describe_order_action
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
@@ -21,12 +25,14 @@ from foms.services.files.purge_policy import ATTACHMENT_PURGE_GRACE
 from foms.services.orders.audit_order_context import order_audit_context
 from foms.services.orders.order_mutation_policy import user_can_read_order
 from foms.services.orders.revision import lock_order_row
-from foms.services.production import pen_record
-from foms.services.production.part_board import is_part_thumb_image
-from foms.services.production.part_mark_notes import actor_name
 from foms.services.sidefx_outbox import enqueue_side_effect
-from foms.services.storage import get_storage
-from models import Order, OrderAttachment, OrderEvent, ProductionDrawingNote, SecurityLog
+from models import (
+    Order,
+    OrderAttachment,
+    OrderEvent,
+    ProductionDrawingNote,
+    SecurityLog,
+)
 
 SAVED_EVENT = "PRODUCTION_DRAWING_NOTE_SAVED"
 DELETED_EVENT = "PRODUCTION_DRAWING_NOTE_DELETED"

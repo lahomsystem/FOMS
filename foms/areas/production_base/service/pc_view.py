@@ -7,9 +7,17 @@ import time
 from typing import Any
 
 from foms.areas.production_base.service.change_more import attach_change_lines
-from foms.areas.production_base.service.home_step_panel import _prev_line, _run_start_text
+from foms.areas.production_base.service.home_step_panel import (
+    _prev_line,
+    _run_start_text,
+)
 from foms.areas.production_base.service.late_rule import late_of
-from foms.areas.production_base.service.part_access import VIEW_NONE, part_view_mode, steps_lock
+from foms.areas.production_base.service.part_access import (
+    VIEW_NONE,
+    part_view_mode,
+    steps_lock,
+)
+from foms.areas.production_base.service.part_card_state import _hold_reason
 from foms.areas.production_base.service.part_holders import attach_part_holders
 from foms.areas.production_base.service.production_home_read_model import (
     production_home_queue_key,
@@ -17,10 +25,12 @@ from foms.areas.production_base.service.production_home_read_model import (
     production_home_steps,
 )
 from foms.areas.production_base.service.ship_dates import build_day, row_due, wish_text
-from foms.areas.production_base.service.write_access import can_ack_production_change, can_write_production
+from foms.areas.production_base.service.write_access import (
+    can_ack_production_change,
+    can_write_production,
+)
 from foms.services.feature_flags import pointer_hint
 from foms.services.orders.construction_dates import all_construction_dates
-from foms.services.production.home_step_panel import _hold_reason
 
 #: [고치기] 쿠키 — 값 = 켠 시각(epoch 초, 서버 시각 기준으로 JS 가 심는다). Path=/erp/production · 세션 쿠키 · SameSite=Lax.
 EDIT_COOKIE = 'foms_prod_edit'

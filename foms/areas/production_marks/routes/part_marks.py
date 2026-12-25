@@ -7,7 +7,7 @@ from typing import Any
 from flask import g, request
 from sqlalchemy.exc import SQLAlchemyError
 
-from foms.api.production.part_marks import BASIC_NOT_ALLOWED, BASIC_NOT_ALLOWED_MESSAGE
+from foms.areas.production_base.service import floor_alarm
 from foms.areas.production_base.service.factory_scope import factory_gate
 from foms.areas.production_base.service.mark_crew import SHARE_VALUES
 from foms.areas.production_base.service.part_access import (
@@ -31,6 +31,7 @@ from foms.areas.production_base.service.part_mark_rules import (
     ACTION_REMOVE,
     ACTION_TAKEOVER,
     ACTION_UNDO,
+    GIVE_FORBIDDEN,
     GIVE_FORBIDDEN_MESSAGE,
     MARK_ACTIONS,
     SEEN_BY_UNSET,
@@ -43,18 +44,23 @@ from foms.areas.production_base.service.part_mark_write import (
     current_entry,
     mark_one,
 )
-from foms.areas.production_base.service.part_receivers import list_people, order_and_mark
+from foms.areas.production_base.service.part_receivers import (
+    list_people,
+    order_and_mark,
+)
 from foms.areas.production_marks.queries.part_mark_bulk import bulk_basic
-from foms.areas.production_marks.queries.part_marks import _fail, _ok, _run
+from foms.areas.production_marks.routes.part_mark_answers import _fail, _ok, _run
 from foms.core.db import get_db
 from foms.services.orders.drawing_factory import sheet_factory
-from foms.services.production import floor_alarm
-from foms.services.production.part_mark_rules import GIVE_FORBIDDEN
 
 #: 일괄 기본 한 번의 장 수 상한(화면 한 장 카드 캡과 같다).
 BULK_MAX_ITEMS = 200
 
-#: PC [완료 처리](``check``)는 감독 단추 — 반장 · 관리자만(판결 2, 지금 대신 처리 문과 같다).
+#: '기본'(재단) · '조립 없음'(조립)이 없는 파트(엣지 · 검수)에 그 누름이 올 때의 거절.
+BASIC_NOT_ALLOWED = "BASIC_NOT_ALLOWED"
+BASIC_NOT_ALLOWED_MESSAGE = "이 파트에는 없는 처리예요."
+
+#: PC [완료 처리](``check``)는 감독 단추라 반장 · 관리자만 누른다.
 CHECK_FORBIDDEN_MESSAGE = "[완료 처리]는 반장이나 관리자만 할 수 있어요."
 
 #: 미리 보기가 받는 누름 — 표시 줄을 미정으로 돌릴 수 있는 취소 셋(내 시작 취소 · 반장이 남의 시작 취소 · 완료 취소/기본 취소).

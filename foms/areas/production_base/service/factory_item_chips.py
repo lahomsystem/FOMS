@@ -5,8 +5,14 @@ from __future__ import annotations
 from typing import Any, Iterable
 
 from foms.areas.production_base.service.factory_constants import factory_label
-from foms.areas.production_base.service.production_dashboard_display import _production_product_label
-from foms.services.orders.drawing_confirm_partial import file_item_uids, is_item_cancelled, item_ref
+from foms.areas.production_base.service.production_dashboard_display import (
+    _production_product_label,
+)
+from foms.services.orders.drawing_confirm_partial import (
+    file_item_uids,
+    is_item_cancelled,
+    item_ref,
+)
 from foms.services.orders.drawing_factory import current_factories
 from foms.services.orders.item_no_drawing import is_no_drawing
 

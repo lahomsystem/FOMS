@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import html as html_lib
+import math
 import re
 from typing import Any, Optional, Union
 
-from flask import g, has_request_context
 from markupsafe import Markup, escape
 
 from foms.areas.production_base.service.lang_en import SCRIPT, WORDS
+from foms.core.memo import TimedMemo
 from foms.services.feature_flags import env_bool
 
 SWITCH_ENV = "FOMS_PRODUCTION_LANG"
@@ -87,15 +88,15 @@ def user_lang(user: Any) -> str:
 BOUND_G = "foms_prod_lang"
 
 
-def bind_lang(lang: str) -> str:
-    """이 요청의 생산 화면 언어를 묶고 그대로 돌려준다(:data:`BOUND_G`)."""
-    setattr(g, BOUND_G, lang)
+def bind_lang(box: Any, lang: str) -> str:
+    """요청 그릇(flask ``g``)에 생산 화면 언어를 묶고 그대로 돌려준다(:data:`BOUND_G`)."""
+    setattr(box, BOUND_G, lang)
     return lang
 
 
-def bound_lang() -> str:
-    """묶인 언어 — 묶지 않은 요청 · 요청 밖은 ``'ko'``."""
-    return g.get(BOUND_G, KO) if has_request_context() else KO
+def bound_lang(box: Any) -> str:
+    """요청 그릇에 묶인 언어 — 묶지 않은 요청은 ``'ko'``."""
+    return getattr(box, BOUND_G, KO)
 
 
 def _pick(entry: Entry, slots: dict[str, Any]) -> str:
@@ -227,8 +228,8 @@ _SENTENCE_RE = re.compile(r"(?<=[.?!])\s+")
 
 #: 아무 글 자리 — 문장 끝('. ' · '? ' · '! ')을 넘지 않는다(두 문장 글을 '도면 {names}' 같은 열쇠 하나가 통째 삼키지 않게).
 _FREE = r"(?:(?![.?!]\s).)+?"
-_PATTERNS: list[tuple[re.Pattern[str], str, str]] = []
-_CACHE: dict[str, Optional[str]] = {}
+#: 찾은 글 기억 — 표는 앱이 뜰 때 정해져 시간이 지나도 버리지 않고, 수가 넘칠 때만 오래된 것부터 버린다.
+_FOUND = TimedMemo(math.inf, 20000)
 
 
 def _pattern_of(key: str) -> re.Pattern[str]:
@@ -255,12 +256,13 @@ def _rank(key: str) -> tuple[int, int]:
     return -len(SLOT_RE.sub("", key)), sum(1 for name in SLOT_RE.findall(key) if name not in SLOT_PATTERNS)
 
 
-def _patterns() -> list[tuple[re.Pattern[str], str, str]]:
-    """자리 든 열쇠의 (정규식, 열쇠, 먼저 볼 고정 글) — :func:`_rank` 차례. 처음 부를 때 한 번 만든다."""
-    if not _PATTERNS:
-        keys = sorted((k for k in {**WORDS, **SCRIPT} if SLOT_RE.search(k) and _anchored(k)), key=_rank)
-        _PATTERNS.extend((_pattern_of(k), k, max(SLOT_RE.split(k)[::2], key=len)) for k in keys)
-    return _PATTERNS
+def _build_patterns() -> tuple[tuple[re.Pattern[str], str, str], ...]:
+    """자리 든 열쇠의 (정규식, 열쇠, 먼저 볼 고정 글) — :func:`_rank` 차례."""
+    keys = sorted((k for k in {**WORDS, **SCRIPT} if SLOT_RE.search(k) and _anchored(k)), key=_rank)
+    return tuple((_pattern_of(k), k, max(SLOT_RE.split(k)[::2], key=len)) for k in keys)
+
+
+_PATTERNS = _build_patterns()
 
 
 def _part_item(item: str) -> str:
@@ -297,7 +299,7 @@ def _find(core: str, split: bool = True) -> Optional[str]:
     table = {**SCRIPT, **WORDS}
     if core in table:
         return _pick(table[core], {})
-    for pattern, key, needle in _patterns():
+    for pattern, key, needle in _PATTERNS:
         if needle not in core:
             continue
         m = pattern.fullmatch(core)
@@ -317,11 +319,7 @@ def _lookup(core: str, scope: str = "") -> Optional[str]:
     """:func:`_find` + 기억(같은 조각은 한 번만 — 카드마다 같은 글이 되풀이된다). 표는 앱이 뜰 때 정해져 기억을 비울 일이 없다.
     ``scope``(예 :data:`CARD_SCOPE`)가 있으면 그 머리를 붙인 열쇠(꼭 같은 · 자리 꼴)를 먼저 보고, 없으면 보통 열쇠."""
     key = scope + core
-    if key not in _CACHE:
-        if len(_CACHE) > 20000:
-            _CACHE.clear()
-        _CACHE[key] = (_find_scoped(core, scope) if scope else None) or _find(core)
-    return _CACHE[key]
+    return _FOUND.get_or_compute(key, lambda: (_find_scoped(core, scope) if scope else None) or _find(core))
 
 
 def _find_scoped(core: str, scope: str) -> Optional[str]:
@@ -329,7 +327,7 @@ def _find_scoped(core: str, scope: str) -> Optional[str]:
     table, key = {**SCRIPT, **WORDS}, scope + core
     if key in table:
         return _pick(table[key], {})
-    for pattern, pkey, _needle in _patterns():
+    for pattern, pkey, _needle in _PATTERNS:
         m = pattern.fullmatch(key) if pkey.startswith(scope) else None
         if m is not None:
             return t(pkey, EN, **{name: _slot_value(name, value) for name, value in m.groupdict().items()})

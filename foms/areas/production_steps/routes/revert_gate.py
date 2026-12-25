@@ -7,7 +7,10 @@ from typing import Any, Callable, Union
 
 from flask import g, jsonify, request
 
-from foms.areas.production_base.service.part_access import LEAD_ONLY_STEPS_CODE, can_revert_completed
+from foms.areas.production_base.service.part_access import (
+    LEAD_ONLY_STEPS_CODE,
+    can_revert_completed,
+)
 
 #: 거절 글 — 한 문장, 또는 요청 몸(JSON)을 받아 글을 고르는 함수([보류] · [보류 해제]처럼 한 길이 두 단추일 때)
 Message = Union[str, Callable[[dict], str]]

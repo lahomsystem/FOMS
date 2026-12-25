@@ -7,9 +7,15 @@ from typing import Any
 from flask import jsonify, request, session
 from sqlalchemy.orm.attributes import flag_modified
 
-from foms.api.notifications import invalidate_badge_cache_for_user_ids
-from foms.areas.production_base.service.defect_board import request_key as _defect_request_key
-from foms.areas.production_base.service.order_write_helpers import _request_hash, _scope_hash
+from foms.areas.production_base.service import defect_write, floor_alarm
+from foms.areas.production_base.service import production_defect_notice as defect_notice
+from foms.areas.production_base.service.defect_board import (
+    request_key as _defect_request_key,
+)
+from foms.areas.production_base.service.order_write_helpers import (
+    _request_hash,
+    _scope_hash,
+)
 from foms.areas.production_base.service.part_mark_gates import GateRefusal
 from foms.areas.production_steps.queries.orders import _audit_production
 from foms.areas.production_steps.routes.hold import _defect_replay_data
@@ -20,13 +26,11 @@ from foms.areas.production_steps.routes.orders_gates import (
     _production_steps_edit_required,
 )
 from foms.areas.production_steps.service.orders import _PRODUCTION_DEFECT_REASONS
-from foms.core.auth import login_required
+from foms.core.auth import get_user_by_id, login_required
 from foms.core.db import get_db
+from foms.core.notify import invalidate_badge_cache_for_user_ids
 from foms.services.erp_display import _ensure_dict
-from foms.services.notifications import production_defect_notice as defect_notice
 from foms.services.orders.revision import RevisionError, execute_order_mutation
-from foms.services.production import defect_write, floor_alarm
-from foms.web.auth import get_user_by_id
 from models import Order, OrderEvent
 
 

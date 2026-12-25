@@ -5,11 +5,20 @@ from __future__ import annotations
 from flask import g, jsonify, request
 
 from foms.areas.production_base.service.as_production_done import set_as_production_done
-from foms.areas.production_base.service.write_access import PRODUCTION_WRITE_DENIED_MESSAGE, can_write_production
+from foms.areas.production_base.service.write_access import (
+    PRODUCTION_WRITE_DENIED_MESSAGE,
+    can_write_production,
+)
 from foms.areas.production_steps.queries.orders import _audit_production
-from foms.areas.production_steps.schemas.as_done import AS_PRODUCTION_DONE_ACTION, AS_PRODUCTION_UNDONE_ACTION
+from foms.areas.production_steps.schemas.as_done import (
+    AS_PRODUCTION_DONE_ACTION,
+    AS_PRODUCTION_UNDONE_ACTION,
+)
 from foms.core.db import get_db
-from foms.services.common.dashboard_cache import DASHBOARD_FAMILY_PRODUCTION, invalidate_order_dashboard_families
+from foms.services.common.dashboard_cache import (
+    DASHBOARD_FAMILY_PRODUCTION,
+    invalidate_order_dashboard_families,
+)
 from foms.services.orders.revision import RevisionError
 from foms.services.orders.schedule_row_kind import is_as_status
 from models import Order

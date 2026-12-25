@@ -5,7 +5,11 @@ from __future__ import annotations
 import datetime
 from typing import Any
 
-from foms.areas.production_base.service.item_cancel_tag import cancel_names, cancel_short, cancel_tag
+from foms.areas.production_base.service.item_cancel_tag import (
+    cancel_names,
+    cancel_short,
+    cancel_tag,
+)
 from foms.services.datetime_kst import get_today_kst, parse_datetime_utc
 from foms.services.erp_display import (
     _ensure_dict,

@@ -14,13 +14,19 @@ from sqlalchemy import insert, update
 from sqlalchemy.orm.attributes import flag_modified
 
 from foms.areas.production_base.queries.part_receivers import receiver
-from foms.areas.production_base.queries.part_steps_sync import step_change_body, step_event_rows
+from foms.areas.production_base.queries.part_steps_sync import (
+    step_change_body,
+    step_event_rows,
+)
 from foms.areas.production_base.schemas.start_run import VIA_PART_MARKS
 from foms.areas.production_base.service.date_groups import order_date_groups, ready_day
 from foms.areas.production_base.service.factory_home import factory_ready
 from foms.areas.production_base.service.factory_scope import factory_gate
 from foms.areas.production_base.service.order_card import is_order_key, order_entry
-from foms.areas.production_base.service.part_access import can_revert_completed, is_part_admin
+from foms.areas.production_base.service.part_access import (
+    can_revert_completed,
+    is_part_admin,
+)
 from foms.areas.production_base.service.part_constants import (
     MARK_STATE_BASIC,
     MARK_STATE_DONE,
@@ -55,20 +61,33 @@ from foms.areas.production_base.service.part_mark_rules import (
     DECISION_FORBIDDEN,
     DECISION_INVALID,
     DECISION_SAME,
+    RECEIVER_NOT_ALLOWED,
+    SEEN_BY_UNSET,
+    TARGET_GONE,
     MarkDecision,
     MarkSnapshot,
-    SEEN_BY_UNSET,
     mark_payload,
     next_mark_values,
     receiver_not_allowed_message,
     target_gone_message,
 )
-from foms.areas.production_base.service.part_marks_query import order_marks, orders_with_current_run
+from foms.areas.production_base.service.part_marks_query import (
+    order_marks,
+    orders_with_current_run,
+)
 from foms.areas.production_base.service.part_progress import complete_state
 from foms.areas.production_base.service.part_receivers import can_receive
-from foms.areas.production_base.service.part_steps_sync import apply_part_step_changes, plan_part_step_changes
-from foms.areas.production_base.service.restart_card import RESTART_ACTIONS, VIA_RESTART, closing as restart_closing
-from foms.areas.production_base.service.start_rollback import check_cancel_notice, plan_start_rollback, run_tail
+from foms.areas.production_base.service.part_steps_sync import (
+    apply_part_step_changes,
+    plan_part_step_changes,
+)
+from foms.areas.production_base.service.restart_card import RESTART_ACTIONS, VIA_RESTART
+from foms.areas.production_base.service.restart_card import closing as restart_closing
+from foms.areas.production_base.service.start_rollback import (
+    check_cancel_notice,
+    plan_start_rollback,
+    run_tail,
+)
 from foms.areas.production_base.service.start_run import (
     CARD_START_NOTE,
     PRODUCTION_START_POLICY_ID,
@@ -88,11 +107,21 @@ from foms.services.orders.drawing_factory import (
     present_factories,
     sheet_factory,
 )
-from foms.services.orders.drawing_fix import complete_blocked, factory_complete_blocked, file_successor
+from foms.services.orders.drawing_fix import (
+    complete_blocked,
+    factory_complete_blocked,
+    file_successor,
+)
 from foms.services.orders.revision import execute_order_mutation, lock_order_row
 from foms.services.orders.state_axes import read_main_stage
-from foms.services.production.part_mark_rules import RECEIVER_NOT_ALLOWED, TARGET_GONE
-from models import Order, OrderEvent, ProductionPartMark, ProductionRun, SecurityLog, User
+from models import (
+    Order,
+    OrderEvent,
+    ProductionPartMark,
+    ProductionRun,
+    SecurityLog,
+    User,
+)
 
 PART_MARK_EVENT = "PRODUCTION_PART_MARKED"
 

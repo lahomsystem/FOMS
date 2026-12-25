@@ -9,8 +9,15 @@ from foms.areas.production_base.service.ship_dates import due_day
 from foms.services.files.list_thumb import list_thumb_url
 from foms.services.orders.as_content_text import as_factory_text
 from foms.services.orders.as_drawing import as_drawing_files
-from foms.services.orders.schedule_row_kind import SHIPMENT_OPEN_STAGE_CODES, as_hides_main_flow, is_as_status
-from foms.services.shipment_dashboard_helpers import extract_all_construction_dates, extract_as_visit_dates
+from foms.services.orders.schedule_row_kind import (
+    SHIPMENT_OPEN_STAGE_CODES,
+    as_hides_main_flow,
+    is_as_status,
+)
+from foms.services.shipment_dashboard_helpers import (
+    extract_all_construction_dates,
+    extract_as_visit_dates,
+)
 from foms.services.shipment_read_model import as_row_days
 
 _IMG_EXT = ('.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp')

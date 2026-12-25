@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
-from flask import g, has_request_context
 from sqlalchemy.orm.util import identity_key
 
 from foms.areas.packing.queries.packing_access import packing_factories
@@ -15,17 +14,17 @@ from foms.core.db import get_db
 from models import Order
 
 
-def packing_prod_entry(order_id: Any) -> Optional[dict[str, Any]]:
+def packing_prod_entry(order_id: Any, user: Any) -> Optional[dict[str, Any]]:
     """[패킹] 칸을 그릴지 · 무엇을 쓸지 — 패킹을 체크하는 사람이고 이 주문에 내 공장 줄이 있을 때만.
 
     Args:
         order_id: 작업 시트 주문 번호.
+        user: 로그인한 사용자.
 
     Returns:
         ``{order_id, split, text, departed}`` 또는 None. split = 공장 꼴(새 모듈이 연다) · 아니면 지금 목록(옛 모듈).
         text = 숫자 글 — 공장 꼴은 내 공장 몫("2공장 2/3", 관리자는 "1공장 3/4 · 2공장 0/3"), 지금 목록은 "3/6", 저장 전이면 빈 글.
     """
-    user = getattr(g, "current_user", None) if has_request_context() else None
     mine = packing_factories(user)
     try:
         oid = int(order_id)

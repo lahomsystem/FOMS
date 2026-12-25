@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Iterable, Optional
 
+from foms.areas.production_base.service import mark_crew as mc
 from foms.areas.production_base.service.factory_constants import (
     DEFAULT_FACTORY,
     FACTORIES,
@@ -19,11 +20,17 @@ from foms.areas.production_base.service.part_access import (
     user_factory,
     writable_factories,
 )
-from foms.areas.production_base.service.part_constants import PRODUCTION_PART_LABELS, basic_word
+from foms.areas.production_base.service.part_constants import (
+    PRODUCTION_PART_LABELS,
+    basic_word,
+)
 from foms.areas.production_base.service.part_mark_gates import Gate
 from foms.areas.production_base.service.part_mark_rules import ACTION_RELEASE
-from foms.services.orders.drawing_factory import has_second_factory, present_factories, sheet_factory
-from foms.services.production import mark_crew as mc
+from foms.services.orders.drawing_factory import (
+    has_second_factory,
+    present_factories,
+    sheet_factory,
+)
 
 OTHER_FACTORY = "OTHER_FACTORY"
 

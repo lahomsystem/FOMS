@@ -7,7 +7,10 @@ from typing import Any, Optional
 
 from foms.areas.production_base.service.date_panes import key_slot
 from foms.areas.production_base.service.order_card import row_keys
-from foms.areas.production_base.service.part_constants import PRODUCTION_PART_KEYS, PRODUCTION_PART_LABELS
+from foms.areas.production_base.service.part_constants import (
+    PRODUCTION_PART_KEYS,
+    PRODUCTION_PART_LABELS,
+)
 from foms.areas.production_base.service.part_marks_query import my_old_claims
 from foms.services.datetime_kst import to_utc_naive
 

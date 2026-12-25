@@ -16,13 +16,25 @@ from foms.areas.production_base.service.materials import (
 )
 from foms.areas.production_base.service.part_mark_notes import actor_name
 from foms.areas.production_base.service.write_access import can_write_production
-from foms.areas.production_materials.queries.materials_write import _catalog, _name_key, _readable_order, order_sheets
+from foms.areas.production_materials.queries.materials_write import (
+    _catalog,
+    _name_key,
+    _readable_order,
+    order_sheets,
+)
 from foms.services.audit_message_display import describe_order_action
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.orders.audit_order_context import order_audit_context
 from foms.services.orders.drawing_factory import current_factories
 from foms.services.orders.drawing_fix import fix_ident
-from models import Order, OrderEvent, ProductionMaterial, ProductionMaterialNone, ProductionMaterialUse, SecurityLog
+from models import (
+    Order,
+    OrderEvent,
+    ProductionMaterial,
+    ProductionMaterialNone,
+    ProductionMaterialUse,
+    SecurityLog,
+)
 
 SAVED_EVENT = "PRODUCTION_MATERIAL_SAVED"
 MAX_LINES = 60

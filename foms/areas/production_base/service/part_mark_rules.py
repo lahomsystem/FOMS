@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from types import SimpleNamespace
 from typing import Any, Optional
 
+from foms.areas.production_base.service import mark_crew as mc
 from foms.areas.production_base.service.part_constants import (
     MARK_STATE_BASIC,
     MARK_STATE_DONE,
@@ -16,7 +17,6 @@ from foms.areas.production_base.service.part_constants import (
     basic_word,
 )
 from foms.services.datetime_kst import format_datetime_kst, parse_datetime_utc
-from foms.services.production import mark_crew as mc
 
 ACTION_TAKE = "take"
 ACTION_BASIC = "basic"
@@ -60,6 +60,19 @@ REMOVE_FORBIDDEN_MESSAGE = "다른 사람의 시작을 취소하는 것은 반�
 TARGET_REQUIRED_SWAP = "누구와 바꿀지 골라 주세요."
 TARGET_REQUIRED_REMOVE = "누구의 시작을 취소할지 골라 주세요."
 TARGET_DONE_MESSAGE = "완료를 누른 사람은 바꿀 수 없어요."
+#: 거절 코드. 화면이 이 낱말로 갈라 본다.
+JOIN_DONE = "JOIN_DONE"
+RELEASE_AFTER_DONE = "RELEASE_AFTER_DONE"
+UNDO_NOT_MINE = "UNDO_NOT_MINE"
+REMOVE_FORBIDDEN = "REMOVE_FORBIDDEN"
+RELEASE_NOT_HOLDER = "RELEASE_NOT_HOLDER"
+TARGET_REQUIRED = "TARGET_REQUIRED"
+TARGET_DONE = "TARGET_DONE"
+TARGET_GONE = "TARGET_GONE"
+#: 담당 바꾸기에서 받는 사람을 고를 때의 거절 코드.
+GIVE_FORBIDDEN = "GIVE_FORBIDDEN"
+RECEIVER_NOT_ALLOWED = "RECEIVER_NOT_ALLOWED"
+RECEIVER_ALREADY_IN = "RECEIVER_ALREADY_IN"
 GIVE_FORBIDDEN_MESSAGE = "다른 사람에게 주는 것은 반장이나 관리자만 할 수 있어요."
 
 #: 표 ``production_part_marks`` 의 쓰는 칸(``id`` 제외) — 쓰기 API 가 표마다 한 번에 INSERT/UPDATE 할 때 쓴다.

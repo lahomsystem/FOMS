@@ -4,16 +4,30 @@ from __future__ import annotations
 
 from typing import Any, Iterable, Optional
 
-from foms.areas.production_base.service.change_tag import follow_idents, successor_idents
+from foms.areas.production_base.service.change_tag import (
+    follow_idents,
+    successor_idents,
+)
 from foms.areas.production_base.service.date_groups import date_done_map
+from foms.areas.production_base.service.drawing_notes_read import note_at, note_view_url
 from foms.areas.production_base.service.order_card import is_order_entry, order_entry
-from foms.areas.production_base.service.part_access import can_write_sheet, is_part_admin, writable_parts
-from foms.areas.production_base.service.part_constants import MARK_STATE_NONE, PART_INSPECT
+from foms.areas.production_base.service.part_access import (
+    can_write_sheet,
+    is_part_admin,
+    writable_parts,
+)
+from foms.areas.production_base.service.part_constants import (
+    MARK_STATE_NONE,
+    PART_INSPECT,
+)
 from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
 from foms.services.files.list_thumb import list_thumb_url, mid_thumb_url
-from foms.services.orders.drawing_factory import factory_made, hand_checked_parts, sheet_factory
+from foms.services.orders.drawing_factory import (
+    factory_made,
+    hand_checked_parts,
+    sheet_factory,
+)
 from foms.services.orders.drawing_fix import fix_ident
-from foms.services.production.drawing_notes_read import note_at, note_view_url
 from models import ProductionInspectPhoto
 
 _ORDER_IDENT = fix_ident(order_entry())

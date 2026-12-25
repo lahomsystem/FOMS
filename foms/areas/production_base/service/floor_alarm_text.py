@@ -11,9 +11,14 @@ from foms.areas.production_base.queries.floor_alarm_text import URGENT_TYPES
 from foms.areas.production_base.schemas.floor_alarm_text import PREFIX
 from foms.areas.production_base.service.factory_constants import factory_label
 from foms.areas.production_base.service.lang import EN, KO, t, tr_text
-from foms.areas.production_base.service.part_constants import PRODUCTION_PART_KEYS, PRODUCTION_PART_LABELS
-from foms.areas.production_base.service.part_mark_rules import subject_particle, toward_particle
-from foms.services.production.floor_alarm_text import DONE, LEAD, WORKER
+from foms.areas.production_base.service.part_constants import (
+    PRODUCTION_PART_KEYS,
+    PRODUCTION_PART_LABELS,
+)
+from foms.areas.production_base.service.part_mark_rules import (
+    subject_particle,
+    toward_particle,
+)
 
 #: SQL ``LIKE`` 꼴(밑줄은 한 글자 와일드카드라 풀어 쓴다) — ``Notification.notification_type.like(LIKE_PATTERN, escape=LIKE_ESCAPE)``.
 #: 바인드 값 하나로 끝나게 글 이어 붙이기(``startswith``)를 쓰지 않는다(운영 드라이버가 이어 붙인 바인드에 형을 덧붙인다).
@@ -35,6 +40,10 @@ NOTICE_TYPES: tuple[str, ...] = (
     NOTICE_START_CANCELLED, NOTICE_DONE_CANCELLED, NOTICE_DRAWING, NOTICE_HOLD_RELEASED, NOTICE_DATE, NOTICE_DEFECT,
     NOTICE_REWORK, NOTICE_FIX_REJECTED, NOTICE_FIX_APPLIED, NOTICE_UNBLOCKED, NOTICE_DUE_TODAY)
 ALL_TYPES: tuple[str, ...] = URGENT_TYPES + NOTICE_TYPES
+#: 멈춤 알람을 받는 사람 몫 — 작업 중인 사람만 "멈추세요"로 시작하고, 완료한 사람과 반장은 자기 자리에 맞는 말로 받는다.
+WORKER = "worker"
+DONE = "done"
+LEAD = "lead"
 TITLE_MAX = 200
 _MD_KIND_RE = re.compile(r"(\d{1,2}/\d{1,2}) (\S+)")
 _MD_RE = re.compile(r"(\d{1,2})/(\d{1,2})")

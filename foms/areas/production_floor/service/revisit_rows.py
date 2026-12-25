@@ -9,22 +9,42 @@ from sqlalchemy import and_, or_
 from sqlalchemy.orm import joinedload
 
 from foms.areas.production_base.service.as_production_done import as_production_state
+from foms.areas.production_base.service.home_day import production_home_day
 from foms.areas.production_base.service.home_scope import production_home_mine_only
 from foms.areas.production_base.service.lang import KO, t
 from foms.areas.production_base.service.pc_view import pc_due
-from foms.areas.production_base.service.production_dashboard_display import _production_product_label
-from foms.areas.production_base.service.production_home_read_model import PRODUCTION_HOME_STAGE_CODES
-from foms.areas.production_base.service.production_read_model import build_production_orders_query
+from foms.areas.production_base.service.production_dashboard_display import (
+    _production_product_label,
+)
+from foms.areas.production_base.service.production_home_read_model import (
+    PRODUCTION_HOME_STAGE_CODES,
+)
+from foms.areas.production_base.service.production_read_model import (
+    build_production_orders_query,
+)
 from foms.areas.production_base.service.separate_rows import current_sep_map
-from foms.areas.production_base.service.ship_dates import PANE_LATER, PANE_RECENT, PAST_DAYS, pane_key
-from foms.areas.production_floor.service.as_nodate_rows import NODATE_WORD, is_nodate_as, nodate_candidate_clause
+from foms.areas.production_base.service.ship_dates import (
+    PANE_LATER,
+    PANE_RECENT,
+    PAST_DAYS,
+    PRE_MEASURE_STAGES,
+    pane_key,
+)
+from foms.areas.production_floor.service.as_nodate_rows import (
+    NODATE_WORD,
+    is_nodate_as,
+    nodate_candidate_clause,
+)
+from foms.areas.remake.service import remake_state as rs
 from foms.areas.remake.service.remake_board import _STATUS_WORDS
 from foms.areas.remake.service.remake_rows import REASON_WORDS
 from foms.services.construction.as_board import as_worker_names
-from foms.services.construction.as_visit_drawings import as_drawing_items, office_as_drawings
+from foms.services.construction.as_visit_drawings import (
+    as_drawing_items,
+    office_as_drawings,
+)
 from foms.services.construction_read_model import CONSTRUCTION_ALL_STAGE_CODES
 from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
-from foms.services.orders import remake_state as rs
 from foms.services.orders.as_content_text import as_factory_text, without_money
 from foms.services.orders.schedule_row_kind import (
     AS_ORDER_STATUSES,
@@ -32,7 +52,6 @@ from foms.services.orders.schedule_row_kind import (
     as_hides_main_flow,
     is_as_status,
 )
-from foms.services.production_home_read_model import PRE_MEASURE_STAGES, production_home_day
 from foms.services.shipment.separate_install import judge_order
 from foms.services.shipment_dashboard_helpers import (
     extract_all_construction_dates,

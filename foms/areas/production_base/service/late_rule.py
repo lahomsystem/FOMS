@@ -5,18 +5,18 @@ from __future__ import annotations
 import datetime
 from typing import Any
 
-from foms.areas.production_base.service.lang import KO, inner, t
-from foms.areas.production_base.service.ship_dates import kind_word, row_due, wish_text
-from foms.areas.production_base.service.steps import PRODUCTION_FINISHED_STAGE
-from foms.services.common.business_calendar import business_days_between
-from foms.services.production.drawing_arrival import (
-    LATE as DEADLINE_LATE,
-    SOON as DEADLINE_SOON,
+from foms.areas.production_base.service.drawing_arrival import LATE as DEADLINE_LATE
+from foms.areas.production_base.service.drawing_arrival import SOON as DEADLINE_SOON
+from foms.areas.production_base.service.drawing_arrival import (
     deadline_state,
     drawing_deadline,
     parse_day,
     soon_word,
 )
+from foms.areas.production_base.service.lang import KO, inner, t
+from foms.areas.production_base.service.ship_dates import kind_word, row_due, wish_text
+from foms.areas.production_base.service.steps import PRODUCTION_FINISHED_STAGE
+from foms.services.common.business_calendar import business_days_between
 
 LATE = 'late'
 TIGHT = 'tight'

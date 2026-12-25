@@ -5,7 +5,7 @@ from __future__ import annotations
 import datetime
 from typing import Any, Optional
 
-from flask import request, url_for
+from flask import g, request, url_for
 
 from foms.areas.production_base.service.defect_board import DEFECTS_TAB, board_on
 from foms.areas.production_base.service.factory_scope import board_factory, scene_on
@@ -18,12 +18,29 @@ from foms.areas.production_base.service.part_access import (
     writable_parts,
 )
 from foms.areas.production_base.service.part_board import board_head, resolve_board_part
-from foms.areas.production_base.service.part_board_ctx import board_ctx, card_rows, fetch_part_marks, held_counts
-from foms.areas.production_base.service.part_constants import PRODUCTION_PART_KEYS, VIEW_ONLY_PARTS
-from foms.areas.production_floor.queries.part_screen import drawn_order_ids, read_screen_marks
-from foms.areas.production_floor.service.crew_board import CREW_ALL, build_crew, crew_part
+from foms.areas.production_base.service.part_board_ctx import (
+    board_ctx,
+    card_rows,
+    fetch_part_marks,
+    held_counts,
+)
+from foms.areas.production_base.service.part_constants import (
+    PRODUCTION_PART_KEYS,
+    VIEW_ONLY_PARTS,
+)
+from foms.areas.production_floor.queries.part_screen import (
+    drawn_order_ids,
+    read_screen_marks,
+)
+from foms.areas.production_floor.service.crew_board import (
+    CREW_ALL,
+    build_crew,
+    crew_part,
+)
 from foms.areas.production_floor.service.my_steps import build_my_steps, finished_rows
-from foms.areas.production_floor.service.production_home_days import production_home_days
+from foms.areas.production_floor.service.production_home_days import (
+    production_home_days,
+)
 from foms.services.datetime_kst import to_utc_naive
 from foms.services.feature_flags import (
     is_mobile_v2_shell,
@@ -31,7 +48,7 @@ from foms.services.feature_flags import (
     wants_coarse_pointer_surfaces,
     wants_wide_only_surfaces,
 )
-from foms.web.production.blueprint import bound_production_lang
+from foms.areas.production_base.service.lang import bound_lang
 
 FLOW_MINE = 'mine'
 FLOW_CREW = 'crew'
@@ -184,7 +201,7 @@ def flow_tab(db: Any, user: Any, tab: str, rows: list[dict[str, Any]], marks: Op
     ctx = board_ctx(db, user, [*cards, *finished], mode=mode, part=part, marks=marks, today=today,
                     factory=request.args.get('factory'), scene_rows=rows)
     head = board_head(user, mode, part, ctx)
-    lang = bound_production_lang()  # 영어면 손님 · 직원 이름에 표지(글 조각 바꾸기가 건너뛴다 — 틀은 그대로 {{ o.name }} · {{ g.name }})
+    lang = bound_lang(g)  # 영어면 손님 · 직원 이름에 표지(글 조각 바꾸기가 건너뛴다 — 틀은 그대로 {{ o.name }} · {{ g.name }})
     if tab == FLOW_MINE:
         strip = production_home_days(rows, today)['strip']
         mine = build_my_steps(user, cards, ctx, strip, today=today, finished=finished)  # 엣지만 맡은 계정 = None(엣지는 보기만 — 빈 화면, 2026-12-10)
@@ -196,8 +213,8 @@ def flow_tab(db: Any, user: Any, tab: str, rows: list[dict[str, Any]], marks: Op
         return url_for(_HOME_ENDPOINT, tab=FLOW_CREW, part=None if key == CREW_ALL else key, factory=head['url_factory'])
 
     crew = build_crew(user, cards, ctx, part=asked, today=today, href=href)
-    for g in crew.get('people') or []:
-        g['name'] = raw_text(g['name'], lang)
+    for group in crew.get('people') or []:
+        group['name'] = raw_text(group['name'], lang)
     # 2공장 그림이 켜진 관리자의 공장 고르기(도면 카드 화면과 같은 꼴) — 주소는 여기서 한 번 짓는다(템플릿은 주소를 안 짓는다)
     picked_part = None if crew['part'] == CREW_ALL else crew['part']
     crew['factories'] = [{'key': f, 'href': url_for(_HOME_ENDPOINT, tab=FLOW_CREW, part=picked_part, factory=f)}

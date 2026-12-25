@@ -117,7 +117,7 @@
     "foms/api/production/materials.py:api_order_materials_save"
    ]
   },
-  "foms/areas/production_materials/queries/materials.py": {
+  "foms/areas/production_materials/routes/material_answers.py": {
    "about": "materials.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
    "from": [
     "foms/api/production/materials.py:_ok",

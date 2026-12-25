@@ -7,7 +7,11 @@ from typing import Any, Optional
 
 from sqlalchemy import and_, func, or_
 
-from foms.areas.production_base.queries.defect_board_read import _scoped_query, kst_day_start_utc, window_start_utc
+from foms.areas.production_base.queries.defect_board_read import (
+    _scoped_query,
+    kst_day_start_utc,
+    window_start_utc,
+)
 from foms.areas.production_base.schemas.defect_board import WINDOW_DAYS
 from foms.areas.production_base.service.defect_board import (
     DEFECTS_TAB,
@@ -17,7 +21,10 @@ from foms.areas.production_base.service.defect_board import (
     can_resolve,
     tag_on,
 )
-from foms.areas.production_base.service.factory_constants import DEFAULT_FACTORY, factory_label
+from foms.areas.production_base.service.factory_constants import (
+    DEFAULT_FACTORY,
+    factory_label,
+)
 from foms.areas.production_base.service.home_scope import production_home_mine_only
 from foms.areas.production_base.service.lang import EN, KO, t
 from foms.areas.production_base.service.lang_tabs import localize_tab_row

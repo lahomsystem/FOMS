@@ -5,8 +5,6 @@ from __future__ import annotations
 import logging
 from typing import Any, Optional
 
-from flask import jsonify
-
 from foms.areas.production_base.service.complete_order import AuditFn, _done_table
 from foms.areas.production_base.service.factory_constants import factory_label
 from foms.areas.production_base.service.factory_home import factory_left_message
@@ -19,14 +17,26 @@ from foms.areas.production_base.service.part_access import (
     factory_complete_lead_only_message,
     factory_uncomplete_lead_only_message,
 )
-from foms.areas.production_base.service.part_mark_gates import DRAWING_REVISING, REVISING_MESSAGE, hold_message
+from foms.areas.production_base.service.part_mark_gates import (
+    DRAWING_REVISING,
+    REVISING_MESSAGE,
+    hold_message,
+)
 from foms.areas.production_base.service.part_mark_rules import subject_particle
 from foms.areas.production_base.service.part_marks_query import order_marks
 from foms.areas.production_base.service.part_progress import complete_state
-from foms.areas.production_steps.queries.factory_complete import _final_complete, _write_mark, factory_done_payload
+from foms.areas.production_steps.queries.factory_complete import (
+    _final_complete,
+    _write_mark,
+    factory_done_payload,
+)
 from foms.services.erp_display import _ensure_dict
 from foms.services.orders.drawing_factory import factory_done_entry, present_factories
-from foms.services.orders.drawing_fix import blocked, factory_complete_blocked, per_drawing_numbers
+from foms.services.orders.drawing_fix import (
+    blocked,
+    factory_complete_blocked,
+    per_drawing_numbers,
+)
 from foms.services.orders.revision import lock_order_row
 from foms.services.orders.state_axes import read_main_stage
 from models import Order
@@ -35,7 +45,7 @@ logger = logging.getLogger(__name__)
 
 
 def _fail(status: int, code: str, message: str, **extra: Any) -> Any:
-    return jsonify({"success": False, "data": {"code": code, **extra}, "error": message}), status
+    return {"success": False, "data": {"code": code, **extra}, "error": message}, status
 
 
 def _done_by_other_message(sd: dict[str, Any], factory: Optional[int] = None) -> str:
@@ -108,14 +118,14 @@ def finish_factory(db: Any, order_id: int, user: Any, body: dict[str, Any], idem
         alive = factory_done_entry(sd, factory)
         if not done:
             if str(factory) not in _done_table(sd):
-                return jsonify({"success": True, "data": {"factory_done": factory_done_payload(sd), "stage": "PRODUCTION",
-                                                          "final": False, "changed": False}, "error": None})
+                return {"success": True, "data": {"factory_done": factory_done_payload(sd), "stage": "PRODUCTION",
+                                                          "final": False, "changed": False}, "error": None}
             return _write_mark(db, order, user, factory, False, body, idem_key, audit)
         if alive is not None:
             if alive.get("by_user_id") not in (None, getattr(user, "id", None)):
                 return _fail(409, "FACTORY_DONE_ALREADY", _done_by_other_message(sd, factory), factory=factory)
-            return jsonify({"success": True, "data": {"factory_done": factory_done_payload(sd), "stage": "PRODUCTION",
-                                                      "final": False, "changed": False}, "error": None})
+            return {"success": True, "data": {"factory_done": factory_done_payload(sd), "stage": "PRODUCTION",
+                                                      "final": False, "changed": False}, "error": None}
         if _hold_active(sd)[0]:
             return _fail(409, "HOLD_ACTIVE", hold_message(can_revert_completed(user)))  # 글은 누른 사람에 맞춰(답 193)
         others = [f for f in present_factories(sd) if f != factory]

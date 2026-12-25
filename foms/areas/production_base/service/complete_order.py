@@ -6,18 +6,24 @@ import copy
 import datetime
 from typing import Any, Callable, Optional
 
-from flask import jsonify
 from sqlalchemy.orm.attributes import flag_modified
 
+from foms.areas.production_base.service import floor_alarm
 from foms.areas.production_base.service.date_groups import (
-    DateGroup,
     SOURCE_FINAL,
+    DateGroup,
     order_date_groups,
     remaining_groups,
     write_date_done,
 )
-from foms.areas.production_base.service.factory_constants import FACTORIES
-from foms.areas.production_base.service.factory_marks import clear_factory_marks, done_table
+from foms.areas.production_base.service.factory_constants import (
+    FACTORIES,
+    account_production_factory,
+)
+from foms.areas.production_base.service.factory_marks import (
+    clear_factory_marks,
+    done_table,
+)
 from foms.areas.production_base.service.order_write_helpers import (
     _close_current_production_run,
     _enrich_production_completed_event,
@@ -59,13 +65,17 @@ from foms.services.orders.drawing_factory import (
     has_second_factory,
     present_factories,
 )
+from foms.services.orders.gate_helpers import (
+    idempotency_receipt_exists as _idempotency_receipt_exists,
+)
+from foms.services.orders.gate_helpers import punch_or_return as _punch_or_return
 from foms.services.orders.hold_axis_release import reproject_legacy_status
-from foms.services.orders.order_transition_service import TransitionError, transition_order
+from foms.services.orders.order_transition_service import (
+    TransitionError,
+    transition_order,
+)
 from foms.services.orders.revision import RevisionError, lock_order_row
 from foms.services.orders.state_axes import read_main_stage
-from foms.services.production import floor_alarm
-from foms.services.production.order_write_helpers import _idempotency_receipt_exists, _punch_or_return
-from foms.services.production.part_access import account_production_factory
 from models import Order
 
 #: 감사 한 줄을 쓰는 함수 ``(order, action, user_id, *, note=None, extra=None)`` — API 층 ``_audit_production``.
@@ -224,7 +234,7 @@ def complete_production(db: Any, order_id: int, user: Any, user_id: Any, body: d
         # 첫 조회부터 행 잠금 — 카드 쓰기(같은 행을 잠근다)와 줄 세워 표시 줄 판정이 낡지 않게(§4-3).
         order = lock_order_row(db, order_id)
         if not order or order.status == "DELETED" or order.deleted_at is not None:
-            return jsonify({"success": False, "message": "주문을 찾을 수 없어요."}), 404
+            return {"success": False, "message": "주문을 찾을 수 없어요."}, 404
         release_hold = body.get("release_hold") is True
         err = admin_override_error(user, body)
         if err is not None:
@@ -256,10 +266,10 @@ def complete_production(db: Any, order_id: int, user: Any, user_id: Any, body: d
                                         from_value=from_stage, to_value="CONSTRUCTION")
         db.commit()
         floor_alarm.flush(db)  # 커밋 바로 뒤 — 실패해도 완료를 되감지 않는다
-        return jsonify({"success": True, "message": "제작이 완료됐어요. (시공 대기로 바뀜)", "new_status": "CONSTRUCTION"})
+        return {"success": True, "message": "제작이 완료됐어요. (시공 대기로 바뀜)", "new_status": "CONSTRUCTION"}
     except Exception as exc:  # noqa: BLE001 - 최종 방어(구체 전이 예외는 위에서 매핑)
         db.rollback()
-        return jsonify({"success": False, "message": str(exc)}), 500
+        return {"success": False, "message": str(exc)}, 500
 
 
 def _complete_gates(db: Any, order: Order, sd: dict[str, Any], release_hold: bool, override: Any, punched: list, *,
@@ -273,11 +283,11 @@ def _complete_gates(db: Any, order: Order, sd: dict[str, Any], release_hold: boo
     (사장님 2026-11-29 "서버에서 막기"). 보류 아닌 주문의 ``release_hold`` 는 지금처럼 무해하다."""
     if order.erp_stage_code not in ("생산", "PRODUCTION"):
         if override is None:
-            return jsonify({"success": False, "code": "INVALID_STAGE",
-                            "message": "제작 중일 때만 제작을 완료할 수 있어요."}), 409
+            return {"success": False, "code": "INVALID_STAGE",
+                            "message": "제작 중일 때만 제작을 완료할 수 있어요."}, 409
         punched.append("INVALID_STAGE")
     if release_hold and not may_release and _hold_active(sd)[0]:
-        return jsonify({"success": False, "code": LEAD_ONLY_STEPS_CODE, "message": RELEASE_LEAD_ONLY_MESSAGE}), 403
+        return {"success": False, "code": LEAD_ONLY_STEPS_CODE, "message": RELEASE_LEAD_ONLY_MESSAGE}, 403
     blocked = _punch_or_return(_hold_block_response(sd, release_hold), "HOLD_ACTIVE", override, punched)
     if blocked is not None:
         return blocked

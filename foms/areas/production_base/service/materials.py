@@ -15,7 +15,12 @@ from foms.services.datetime_kst import now_utc_naive
 from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
 from foms.services.feature_flags import env_bool
 from foms.services.orders.drawing_fix import fix_ident
-from models import Order, ProductionMaterial, ProductionMaterialNone, ProductionMaterialUse
+from models import (
+    Order,
+    ProductionMaterial,
+    ProductionMaterialNone,
+    ProductionMaterialUse,
+)
 
 SWITCH_ENV = "FOMS_PRODUCTION_MATERIALS"
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
-from foms.areas.packing.schemas.packing_items import PACKING_PART_SUFFIXES, _ITEM_KEY
+from foms.areas.packing.schemas.packing_items import _ITEM_KEY, PACKING_PART_SUFFIXES
 from foms.services.erp_shipment_settings import current_separate_map
 from foms.services.orders.drawing_confirm_partial import is_item_cancelled, item_ref
 from foms.services.shipment.item_workers import outsource_refs

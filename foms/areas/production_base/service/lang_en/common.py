@@ -26,7 +26,7 @@ CORE_STRIP: dict[str, str] = {"도면": "Dwg"}
 #: 위 줄 화면 탭(열쇠 머리 '탭 줄: ' — lang.TAB_SCOPE, 불량 탭이 켜져 탭이 늘 때만)의 줄인 낱말(사장님 답 265 "관리자 위 줄 한 줄로").
 CORE_TAB: dict[str, str] = {"작업 중": "Working"}
 
-WORDS: dict[str, object] = {
+WORDS: dict[str, str | tuple[str, str]] = {
     # ── 공정 이름 · 상태 ─────────────────────────────────────────────
     "재단": "Cutting", "엣지": "Edging", "조립": "Assembly", "검수": "Inspection",
     "완료": "Done", "작업 중": "In progress", "미정": "To do", "보류": "On hold", "취소": "Cancelled",
@@ -83,7 +83,7 @@ WORDS: dict[str, object] = {
 }
 
 #: 화면 스크립트가 쓰는 글(영어 계정일 때만 data-foms-prod-words 로 실린다).
-SCRIPT: dict[str, object] = {
+SCRIPT: dict[str, str | tuple[str, str]] = {
     "방금 받음": "Updated",
     "{n}분 전에 받음": "{n} min ago",  # 'Thu' 처럼 짧은 단위(답 256 과 같은 결) — 위 줄 한 줄을 지킨다
     "연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요.": "Connection lost. Tap again once you are back online.",

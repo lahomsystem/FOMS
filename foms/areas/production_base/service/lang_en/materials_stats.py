@@ -2,19 +2,19 @@
 
 from __future__ import annotations
 
-_FAMILIES: dict[str, object] = {
+_FAMILIES: dict[str, str | tuple[str, str]] = {
     "슬라이딩": "Sliding", "무몰딩 여닫이": "Hinged, no molding", "몰딩 여닫이": "Hinged with molding",
     "여닫이 · 스윙": "Hinged · Swing", "부엌가구": "Kitchen", "신발장": "Shoe cabinet",
     "냉장고장": "Fridge cabinet", "수납장": "Storage cabinet", "화장대 · 파우더장": "Vanity · Powder cabinet",
     "월플렉스": "Wallflex", "도어 교체": "Door replacement", "그 밖": "Others", "제품 모름": "Unknown product",
 }
 
-_BOTH: dict[str, object] = {
+_BOTH: dict[str, str | tuple[str, str]] = {
     "{n}월": "Month {n}",
     "평소보다 많이 쓴 주문": "Orders that used more than usual",
 }
 
-WORDS: dict[str, object] = {
+WORDS: dict[str, str | tuple[str, str]] = {
     **_FAMILIES, **_BOTH,
     "자재 통계": "Material stats",
     "누가 쓰나": "Who uses this",
@@ -35,7 +35,7 @@ WORDS: dict[str, object] = {
     "불러오는 중…": "Loading…",
 }
 
-SCRIPT: dict[str, object] = {
+SCRIPT: dict[str, str | tuple[str, str]] = {
     **_FAMILIES, **_BOTH,
     "입력률": "Entry rate",
     "(도면 {total}장 중 {done}장)": "({done} of {total} drawings)",

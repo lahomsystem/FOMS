@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-WORDS: dict[str, object] = {
+WORDS: dict[str, str | tuple[str, str]] = {
     # ── [끝] 자리 막힘 칸 · 까닭(home_step_panel · factory_scope · drawing_fix · part_mark_gates) ─────────
     "도면 {nums} 수정 중": "Drawing {nums} being fixed",
     "{part} {x}/{n} · {left}장 미완료": "{part} {x}/{n} · {left} left",

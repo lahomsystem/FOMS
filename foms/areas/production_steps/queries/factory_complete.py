@@ -5,19 +5,19 @@ from __future__ import annotations
 import copy
 from typing import Any, Optional
 
-from flask import jsonify
 from sqlalchemy.orm.attributes import flag_modified
 
 from foms.areas.production_base.service.complete_order import (
-    AuditFn,
     FACTORY_COMPLETED_EVENT,
     FACTORY_UNCOMPLETED_EVENT,
     POLICY_FACTORY_DONE,
+    AuditFn,
     _apply_complete_side_effects,
     _transition_complete,
     write_factory_done,
 )
 from foms.areas.production_base.service.factory_constants import factory_label
+from foms.areas.production_base.service.factory_marks import clear_factory_marks
 from foms.areas.production_base.service.order_write_helpers import (
     _is_rework_completion,
     _request_hash,
@@ -31,7 +31,6 @@ from foms.services.orders.drawing_factory import factory_done_entry, present_fac
 from foms.services.orders.order_transition_service import TransitionError
 from foms.services.orders.revision import RevisionError, execute_order_mutation
 from foms.services.orders.state_axes import read_main_stage
-from foms.services.production.complete_order import clear_factory_marks
 from models import Order, OrderEvent
 
 
@@ -74,8 +73,8 @@ def _write_mark(db: Any, order: Order, user: Any, factory: int, done: bool, body
               note=f"{label} 제작 완료" if done else f"{label} 완료 취소", extra={"factory": factory})
     db.commit()
     sd = _ensure_dict(order.structured_data)
-    return jsonify({"success": True, "data": {"factory_done": factory_done_payload(sd), "stage": "PRODUCTION", "final": False,
-                                              "changed": not result.replayed}, "error": None})
+    return {"success": True, "data": {"factory_done": factory_done_payload(sd), "stage": "PRODUCTION", "final": False,
+                                              "changed": not result.replayed}, "error": None}
 
 
 def _final_complete(db: Any, order: Order, user: Any, sd: dict[str, Any], marks: list[Any], body: dict[str, Any],
@@ -95,5 +94,5 @@ def _final_complete(db: Any, order: Order, user: Any, sd: dict[str, Any], marks:
                                      audit=audit)
     db.commit()
     sd = _ensure_dict(order.structured_data)
-    return jsonify({"success": True, "data": {"factory_done": factory_done_payload(sd), "stage": "CONSTRUCTION", "final": True,
-                                              "changed": True}, "error": None})
+    return {"success": True, "data": {"factory_done": factory_done_payload(sd), "stage": "CONSTRUCTION", "final": True,
+                                              "changed": True}, "error": None}

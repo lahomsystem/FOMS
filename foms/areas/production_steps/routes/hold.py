@@ -6,6 +6,7 @@ from typing import Any
 from flask import jsonify, request, session
 from sqlalchemy.orm.attributes import flag_modified
 
+from foms.areas.production_base.service import defect_write, floor_alarm
 from foms.areas.production_base.service.order_write_helpers import (
     _append_hold_history,
     _hold_active,
@@ -13,17 +14,24 @@ from foms.areas.production_base.service.order_write_helpers import (
     _scope_hash,
     _transition_error_response,
 )
-from foms.areas.production_base.service.part_access import HOLD_LEAD_ONLY_MESSAGE, RELEASE_LEAD_ONLY_MESSAGE
+from foms.areas.production_base.service.part_access import (
+    HOLD_LEAD_ONLY_MESSAGE,
+    RELEASE_LEAD_ONLY_MESSAGE,
+)
 from foms.areas.production_steps.queries.orders import _audit_production
-from foms.areas.production_steps.routes.orders_gates import _idempotency_key, _production_steps_edit_required
+from foms.areas.production_steps.routes.orders_gates import (
+    _idempotency_key,
+    _production_steps_edit_required,
+)
 from foms.areas.production_steps.routes.revert_gate import lead_or_admin_required
-from foms.core.auth import login_required
+from foms.core.auth import get_user_by_id, login_required
 from foms.core.db import get_db
 from foms.services.erp_display import _ensure_dict
-from foms.services.orders.order_transition_service import TransitionError, transition_order
+from foms.services.orders.order_transition_service import (
+    TransitionError,
+    transition_order,
+)
 from foms.services.orders.revision import RevisionError
-from foms.services.production import defect_write, floor_alarm
-from foms.web.auth import get_user_by_id
 from models import Order
 
 

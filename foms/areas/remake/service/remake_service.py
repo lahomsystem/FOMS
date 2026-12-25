@@ -12,13 +12,21 @@ from sqlalchemy.orm import Session
 from sqlalchemy.orm.attributes import flag_modified
 
 from foms.areas.remake.queries.remake_service import _close_visit, _reopen_visit
+from foms.areas.remake.schemas import remake_state
+from foms.areas.remake.service import remake_state as rs
 from foms.services.datetime_kst import get_today_kst, now_utc_naive
 from foms.services.notifications.drawing_order_change import format_spec_rows_display
-from foms.services.orders import remake_state as rs
-from foms.services.orders.item_construction_done import item_lines, order_construction_dates
+from foms.services.orders.item_construction_done import (
+    item_lines,
+    order_construction_dates,
+)
 from foms.services.orders.revision import MutationResult, execute_order_mutation
 from foms.services.orders.state_axes import read_as_status, read_hold, read_main_stage
-from foms.services.shipment.item_workers import ITEM_WORKERS_KEY, clean_names, pop_item_workers
+from foms.services.shipment.item_workers import (
+    ITEM_WORKERS_KEY,
+    clean_names,
+    pop_item_workers,
+)
 from foms.services.shipment.main_installers import remember_main
 from models import Order, OrderEvent
 
@@ -31,8 +39,8 @@ POLICY_CANCEL = "STATE_REMAKE_CANCEL"
 
 #: 열린 AS 상태(시공 완료 문지기와 같은 잣대).
 _OPEN_AS = ("RECEIVED", "IN_PROGRESS")
-_ROUTES = {"factory": rs.TO_FACTORY, "fix": rs.DRAWING_FIX}
-_MAKE_STEPS = {"start": (rs.TO_FACTORY, rs.MAKING), "done": (rs.MAKING, rs.MADE)}
+_ROUTES = {"factory": remake_state.TO_FACTORY, "fix": rs.DRAWING_FIX}
+_MAKE_STEPS = {"start": (remake_state.TO_FACTORY, remake_state.MAKING), "done": (remake_state.MAKING, rs.MADE)}
 
 
 class RemakeError(ValueError):
@@ -377,7 +385,7 @@ def advance_after_drawing_fix(sd: Dict[str, Any], *, still_blocked: bool, actor_
     cycle = rs.open_cycle(sd)
     if cycle is None or cycle.get("status") != rs.DRAWING_FIX or still_blocked:
         return False
-    _push(cycle, "REMAKE_FIX_SENT", rs.TO_FACTORY, {}, actor_user_id, now or now_utc_naive())
+    _push(cycle, "REMAKE_FIX_SENT", remake_state.TO_FACTORY, {}, actor_user_id, now or now_utc_naive())
     return True
 
 

@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from typing import Any, Iterable, Optional
 
+from foms.areas.production_base.service import inspect_photos as ip
 from foms.areas.production_base.service.part_access import is_part_admin
 from foms.areas.production_base.service.part_constants import PART_INSPECT
 from foms.services.orders.drawing_factory import sheet_factory
-from foms.services.production import inspect_photos as ip
 
 
 class BoardPhotos:

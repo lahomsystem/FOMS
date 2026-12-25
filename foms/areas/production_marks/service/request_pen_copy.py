@@ -5,11 +5,11 @@ from __future__ import annotations
 import io
 from typing import Any, Optional
 
+from foms.areas.production_base.service import pen_record
 from foms.areas.production_marks.service.drawing_note_write import MESSAGES
 from foms.services.error_logging import log_handled_exception
 from foms.services.orders.drawing_fix_requests import RequestRefusal
 from foms.services.orders.drawing_revision_files import normalize_revision_files
-from foms.services.production import pen_record
 from models import OrderAttachment, ProductionDrawingNote
 
 BAD_REQUEST = "BAD_REQUEST"

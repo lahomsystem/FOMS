@@ -5,7 +5,10 @@ from __future__ import annotations
 import datetime
 from typing import Any
 
-from foms.areas.production_steps.schemas.auto_advance_early import DATE_PATTERN, EARLY_STAGE_CODES
+from foms.areas.production_steps.schemas.auto_advance_early import (
+    DATE_PATTERN,
+    EARLY_STAGE_CODES,
+)
 from models import Order
 
 

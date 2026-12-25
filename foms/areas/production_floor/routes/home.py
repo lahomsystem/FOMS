@@ -9,11 +9,18 @@ import time
 from flask import abort, g, jsonify, make_response, render_template, request
 
 from foms.areas.production_base.service.defect_board_read import defect_screen
+from foms.areas.production_base.service.drawing_notes_read import pen_config
 from foms.areas.production_base.service.factory_constants import factory_label
-from foms.areas.production_base.service.factory_home import attach_factory_rows, attach_factory_stage
-from foms.areas.production_base.service.factory_item_chips import attach_item_factory_chips
+from foms.areas.production_base.service.factory_home import (
+    attach_factory_rows,
+    attach_factory_stage,
+)
+from foms.areas.production_base.service.factory_item_chips import (
+    attach_item_factory_chips,
+)
 from foms.areas.production_base.service.factory_scope import home_factory, scene_on
 from foms.areas.production_base.service.home_access import can_view_production_home
+from foms.areas.production_base.service.home_scope import production_home_mine_only
 from foms.areas.production_base.service.home_step_panel import (
     attach_step_blocks,
     attach_step_confirm,
@@ -23,7 +30,10 @@ from foms.areas.production_base.service.home_step_panel import (
     step_panel_for,
 )
 from foms.areas.production_base.service.lang import EN
-from foms.areas.production_base.service.materials_card import attach_material_cells, user_may_use
+from foms.areas.production_base.service.materials_card import (
+    attach_material_cells,
+    user_may_use,
+)
 from foms.areas.production_base.service.part_access import (
     VIEW_PART,
     VIEW_SUB,
@@ -31,8 +41,15 @@ from foms.areas.production_base.service.part_access import (
     part_view_mode,
     user_factory,
 )
-from foms.areas.production_base.service.part_board import build_part_board, part_sync_cursor, resolve_board_part
-from foms.areas.production_base.service.part_constants import PART_CUT, production_parts_label
+from foms.areas.production_base.service.part_board import (
+    build_part_board,
+    part_sync_cursor,
+    resolve_board_part,
+)
+from foms.areas.production_base.service.part_constants import (
+    PART_CUT,
+    production_parts_label,
+)
 from foms.areas.production_base.service.part_marks_query import marks_by_order
 from foms.areas.production_base.service.pc_view import (
     attach_late_rows,
@@ -56,10 +73,12 @@ from foms.areas.production_base.service.production_home_read_model import (
     production_home_groups,
     production_home_step_queues,
 )
-from foms.areas.production_base.service.production_sheet_view import build_production_sheet_view
+from foms.areas.production_base.service.production_sheet_view import (
+    build_production_sheet_view,
+)
 from foms.areas.production_base.service.ship_dates import ship_fields, wish_text
 from foms.areas.production_base.service.sync_blocks import DONE_BLOCK
-from foms.areas.production_floor.queries.home import _home_order_or_404
+from foms.areas.production_floor.routes.home_order import _home_order_or_404
 from foms.areas.production_floor.routes.home_flow import (
     FLOW_TABS,
     PARTS_TAB_MODES,
@@ -78,20 +97,31 @@ from foms.areas.production_floor.service.cancel_rows import cancel_rows
 from foms.areas.production_floor.service.lang_date import localize_date
 from foms.areas.production_floor.service.part_screen import morning_chip
 from foms.areas.production_floor.service.pre_measure import pre_measure_rows
-from foms.areas.production_floor.service.production_home_days import production_home_days, restripe
+from foms.areas.production_floor.service.production_home_days import (
+    production_home_days,
+    restripe,
+)
 from foms.areas.production_floor.service.revisit_rows import read_revisit_rows
 from foms.areas.production_steps.service.orders import _PRODUCTION_DEFECT_REASONS
 from foms.areas.remake.service.remake_rows import remake_screen
 from foms.core.auth import login_required
 from foms.core.db import get_db
 from foms.services.common.ept_b7_profile import apply_ept_b7_render_headers
-from foms.services.common.erp_shell_http import apply_erp_shell_fragment_headers, wants_erp_shell_tab_body
-from foms.services.common.partner_order_filter import partner_filter_value, partner_query_value
+from foms.services.common.erp_shell_http import (
+    apply_erp_shell_fragment_headers,
+    wants_erp_shell_tab_body,
+)
+from foms.services.common.partner_order_filter import (
+    partner_filter_value,
+    partner_query_value,
+)
 from foms.services.datetime_kst import get_today_kst
-from foms.services.feature_flags import wants_wide_only_surfaces, wants_wide_viewport_surfaces
-from foms.services.production.drawing_notes_read import pen_config
-from foms.services.production_home_read_model import production_home_mine_only
-from foms.web.production.blueprint import bind_production_lang, bound_production_lang
+from foms.services.feature_flags import (
+    wants_wide_only_surfaces,
+    wants_wide_viewport_surfaces,
+)
+from foms.areas.production_base.service.lang import bound_lang
+from foms.areas.production_base.service.screen_lang import bind_production_lang
 
 #: 날짜 한 장 조각(``?view=day&day=``) — 날을 누르면 JS 가 그 장만 받아 끼운다(설계서 §15.6 '날 고르기', 11-14).
 #: 셸 조각(``view=fragment`` + 셸 머리글, 탭 몸통 전체)과 다른 값이라 둘이 섞이지 않는다.
@@ -280,7 +310,7 @@ def _step_panel_response(db, tab: str, surface: bool, rows: list, flags: dict, u
     """
     door = tab == 'steps' and surface and wants_wide_viewport_surfaces()
     order = parse_step_order(request.args.get('order')) if door else None
-    queues = production_home_step_queues(rows, lang=bound_production_lang()) if door else None  # 판 하나 조각도 그 계정 언어
+    queues = production_home_step_queues(rows, lang=bound_lang(g)) if door else None  # 판 하나 조각도 그 계정 언어
     _attach_step_confirm(db, queues, flags, user)  # [끝] 확인 창 자료(+1, 판 하나 조각도 다 그릴 때와 같은 단추)
     panel = step_panel_for(queues, request.args.get('step') or '', order) if door else None
     if panel is None:
@@ -363,7 +393,7 @@ def erp_production_home():
     day_view = request.args.get('view') == DAY_VIEW and tab in ('date', 'parts')
     # 기기 · 권한 판정 한 곳(PC 보기 전용 · [고치기] · 쓰기 단추, 설계서 2026-11-21-production-pc-viewer §4 · §5 · §7)
     flags = production_screen_flags(user, request)
-    lang = bind_production_lang(user)  # 영어 보기(설계서 2026-12-03 — 계정 언어 · 스위치, 태블릿 · PC 같다 · 답 257)
+    lang = bind_production_lang(g, user)  # 영어 보기(설계서 2026-12-03 — 계정 언어 · 스위치, 태블릿 · PC 같다 · 답 257)
     # 협력사 거르기(헤더 메뉴 · 쿠키)를 보드와 같이 먹는다(설계서 2026-11-21-production-pc-viewer §9-11).
     # 쿠키는 거르기 단추가 보이는 PC 만 — 태블릿은 남은 쿠키가 몰래 협력사 주문만 남겼다(12-14 검수 태블릿 3건)
     partner_org = partner_filter_value(request) if flags['pc_view'] else partner_query_value(request)
@@ -467,7 +497,7 @@ def erp_production_sheet_page(order_id: int):
     user = _require_home_user()
     order = _home_order_or_404(db, order_id, user)
     flags = production_screen_flags(user, request)
-    lang = bind_production_lang(user)  # 영어 보기(설계서 2026-12-03 — 태블릿 · PC 같다 · 답 257)
+    lang = bind_production_lang(g, user)  # 영어 보기(설계서 2026-12-03 — 태블릿 · PC 같다 · 답 257)
     sheet = build_production_sheet_view(db, order, user, full=True, notes=True, lang=lang, day=request.args.get('day'))  # 도면 장마다 펜 기록(켬만 +1)
     # PC 머리 시공일 = 첫 화면 ① 칸과 같은 글(M/D (요일) · D-n · 외 n · 상차/희망일 표, 설계서 §6-3 규칙 1 · 사장님 2026-11-25
     # "출고 일정 = 제작 일정" — 같은 출고 칸 ship_fields). 태블릿 · 폰은 지금 글 그대로 — 희망일로 놓인 협력사 주문(시공일 미확정)만

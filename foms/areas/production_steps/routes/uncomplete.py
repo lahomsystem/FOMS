@@ -10,7 +10,10 @@ from foms.areas.production_base.service.order_write_helpers import (
 )
 from foms.areas.production_base.service.part_access import UNCOMPLETE_LEAD_ONLY_MESSAGE
 from foms.areas.production_base.service.rework_sheets import ReworkRefusal
-from foms.areas.production_base.service.uncomplete_pick import read_uncomplete_pick, wants_pick
+from foms.areas.production_base.service.uncomplete_pick import (
+    read_uncomplete_pick,
+    wants_pick,
+)
 from foms.areas.production_steps.routes.orders_gates import (
     _POLICY_PRODUCTION_UNCOMPLETE,
     _apply_uncomplete_side_effects,
@@ -18,7 +21,7 @@ from foms.areas.production_steps.routes.orders_gates import (
     _production_steps_edit_required,
 )
 from foms.areas.production_steps.routes.revert_gate import lead_or_admin_required
-from foms.core.auth import login_required
+from foms.core.auth import get_user_by_id, login_required
 from foms.core.db import get_db
 from foms.services.orders.admin_override import (
     admin_override_error,
@@ -26,11 +29,15 @@ from foms.services.orders.admin_override import (
     record_admin_override_event,
     resolve_admin_override,
 )
-from foms.services.orders.order_transition_service import TransitionError, transition_order
+from foms.services.orders.gate_helpers import (
+    idempotency_receipt_exists as _idempotency_receipt_exists,
+)
+from foms.services.orders.order_transition_service import (
+    TransitionError,
+    transition_order,
+)
 from foms.services.orders.revision import RevisionError
 from foms.services.orders.state_axes import read_main_stage
-from foms.services.production.order_write_helpers import _idempotency_receipt_exists
-from foms.web.auth import get_user_by_id
 from models import Order
 
 

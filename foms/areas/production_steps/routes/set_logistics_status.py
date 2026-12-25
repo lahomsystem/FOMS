@@ -9,13 +9,15 @@ from foms.areas.production_base.service.order_write_helpers import (
 )
 from foms.areas.production_steps.queries.orders import _audit_production
 from foms.areas.production_steps.routes.orders_gates import _idempotency_key
-from foms.core.auth import login_required
+from foms.core.auth import get_user_by_id, login_required
 from foms.core.db import get_db
 from foms.services.orders.order_mutation_policy import POLICY_REGISTRY, evaluate_policy
-from foms.services.orders.order_transition_service import TransitionError, transition_order
+from foms.services.orders.order_transition_service import (
+    TransitionError,
+    transition_order,
+)
 from foms.services.orders.revision import RevisionError
 from foms.services.orders.state_axes import read_logistics
-from foms.web.auth import get_user_by_id
 from models import Order
 
 

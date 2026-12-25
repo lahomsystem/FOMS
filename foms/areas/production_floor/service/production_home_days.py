@@ -6,12 +6,29 @@ import datetime
 from typing import Any
 
 from foms.areas.production_base.service.date_panes import apply_group, group_on
+from foms.areas.production_base.service.drawing_arrival import (
+    NO_DATE_WAIT_HEAD,
+    arrival_line,
+    deadline_fields,
+    drawing_deadline,
+    wait_head_for_day,
+)
 from foms.areas.production_base.service.factory_home import regroup_factory_row
-from foms.areas.production_base.service.home_day import _WEEKDAY_KO
+from foms.areas.production_base.service.home_day import (
+    _WEEKDAY_KO,
+    production_home_day,
+    production_home_day_plain,
+)
 from foms.areas.production_base.service.lang import KO, t
 from foms.areas.production_base.service.part_holders import attach_part_holders
-from foms.areas.production_base.service.pc_view import attach_late_rows, attach_pc_rows, pc_due
-from foms.areas.production_base.service.production_home_read_model import PRODUCTION_HOME_PAST_DAYS
+from foms.areas.production_base.service.pc_view import (
+    attach_late_rows,
+    attach_pc_rows,
+    pc_due,
+)
+from foms.areas.production_base.service.production_home_read_model import (
+    PRODUCTION_HOME_PAST_DAYS,
+)
 from foms.areas.production_base.service.separate_rows import sep_on
 from foms.areas.production_base.service.ship_dates import (
     PANE_LATER,
@@ -28,14 +45,6 @@ from foms.areas.production_base.service.ship_dates import (
 from foms.areas.production_base.service.steps import PRODUCTION_FINISHED_STAGE
 from foms.areas.production_floor.service.cancel_rows import attach_cancel, cancel_on_day
 from foms.services.datetime_kst import get_today_kst
-from foms.services.production.drawing_arrival import (
-    NO_DATE_WAIT_HEAD,
-    arrival_line,
-    deadline_fields,
-    drawing_deadline,
-    wait_head_for_day,
-)
-from foms.services.production_home_read_model import production_home_day, production_home_day_plain
 
 #: 날짜 탭 왼쪽 띠에 서는 날 수 — **내일부터**(사장님 2026-11-25 "당일은 이미 시공 중 … 내일 부터"). 앞에 '지난 7일'(오늘까지),
 #: 뒤에 '그 뒤' 한 줄씩 붙어 13줄(줄 수는 그대로 — 띠 칸 높이 · 줄 나누기 CSS 가 13줄을 잰다).

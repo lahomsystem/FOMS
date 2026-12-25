@@ -6,12 +6,19 @@ import copy
 import datetime
 from typing import Any, Iterable, Optional
 
-from foms.areas.production_base.service.part_constants import MARK_STATE_DONE, MARK_STATE_NEED, MARK_STATE_NONE
+from foms.areas.production_base.service.part_constants import (
+    MARK_STATE_DONE,
+    MARK_STATE_NEED,
+    MARK_STATE_NONE,
+)
 from foms.services.datetime_kst import parse_datetime_utc, to_utc_naive
-from foms.services.production.mark_crew import SHARE_DONE, SHARE_HELD, SHARE_NONE
 
 #: 이름 줄에 이름으로 쓰는 사람 수(Q10 · Q20 — "둘까지 이름, 나머지는 '외 n'").
 NAME_LINE_LIMIT = 2
+#: 내 몫(화면이 보내는 ``seen_me`` 와 같은 낱말).
+SHARE_NONE = "none"
+SHARE_HELD = "held"
+SHARE_DONE = "done"
 SHARE_VALUES: tuple[str, ...] = (SHARE_NONE, SHARE_HELD, SHARE_DONE)
 Member = dict[str, Any]
 

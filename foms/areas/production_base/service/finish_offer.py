@@ -4,17 +4,31 @@ from __future__ import annotations
 
 from typing import Any, Iterable, Optional
 
-from foms.areas.production_base.service.date_groups import DateGroup, group_for_day, ready_day
-from foms.areas.production_base.service.factory_home import factory_finished, factory_offer
+from foms.areas.production_base.service.date_groups import (
+    DateGroup,
+    group_for_day,
+    ready_day,
+)
+from foms.areas.production_base.service.factory_home import (
+    factory_finished,
+    factory_offer,
+)
 from foms.areas.production_base.service.part_access import (
     VIEW_PART,
     can_finish_factory,
     part_account_parts,
     part_view_mode,
 )
-from foms.areas.production_base.service.part_constants import PART_INSPECT, WORK_PART_KEYS
+from foms.areas.production_base.service.part_constants import (
+    PART_INSPECT,
+    WORK_PART_KEYS,
+)
 from foms.areas.production_base.service.part_progress import part_done, sheet_keys
-from foms.services.orders.drawing_factory import factory_done_entry, has_second_factory, present_factories
+from foms.services.orders.drawing_factory import (
+    factory_done_entry,
+    has_second_factory,
+    present_factories,
+)
 
 
 def is_inspect_account(user: Any) -> bool:

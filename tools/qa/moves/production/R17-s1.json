@@ -105,7 +105,7 @@
     "foms/api/production/as_done.py:AS_PRODUCTION_UNDONE_ACTION"
    ]
   },
-  "foms/areas/production_steps/queries/as_done.py": {
+  "foms/areas/production_steps/routes/as_done.py": {
    "about": "as_done.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
    "from": [
     "foms/api/production/as_done.py:_fail",
@@ -130,7 +130,7 @@
     "foms/api/production/defects.py:SAVE_FAILED_MESSAGE"
    ]
   },
-  "foms/areas/production_steps/queries/defects.py": {
+  "foms/areas/production_steps/routes/defects.py": {
    "about": "defects.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
    "from": [
     "foms/api/production/defects.py:_fail",

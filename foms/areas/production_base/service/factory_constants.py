@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
-from foms.areas.production_base.queries.part_constants import team_can_hold_production_part
+from foms.areas.production_base.queries.part_constants import (
+    team_can_hold_production_part,
+)
 from foms.areas.production_base.schemas.factory_constants import FACTORY_1
 
 FACTORY_2 = 2

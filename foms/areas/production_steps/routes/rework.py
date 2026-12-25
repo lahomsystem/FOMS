@@ -5,18 +5,26 @@ import copy
 from flask import jsonify, request, session
 from sqlalchemy.orm.attributes import flag_modified
 
+from foms.areas.production_base.service import floor_alarm
 from foms.areas.production_base.service.date_complete import clear_dates_for_keys
 from foms.areas.production_base.service.part_access import REWORK_LEAD_ONLY_MESSAGE
-from foms.areas.production_base.service.rework_sheets import ReworkRefusal, apply_pick, read_pick
+from foms.areas.production_base.service.rework_sheets import (
+    ReworkRefusal,
+    apply_pick,
+    read_pick,
+)
 from foms.areas.production_steps.queries.orders import (
     _audit_production,
     _drawing_block_response,
     _mint_current_production_run,
 )
-from foms.areas.production_steps.routes.orders_gates import _apply_production_hold_gate, _production_steps_edit_required
+from foms.areas.production_steps.routes.orders_gates import (
+    _apply_production_hold_gate,
+    _production_steps_edit_required,
+)
 from foms.areas.production_steps.routes.revert_gate import lead_or_admin_required
 from foms.areas.remake.service.remake_state import remake_block_body
-from foms.core.auth import login_required
+from foms.core.auth import get_user_by_id, login_required
 from foms.core.db import get_db
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.erp_display import _ensure_dict
@@ -28,12 +36,13 @@ from foms.services.orders.admin_override import (
     resolve_admin_override,
 )
 from foms.services.orders.confirm_drawing_gate import revision_in_flight_block
+from foms.services.orders.gate_helpers import punch_or_return as _punch_or_return
 from foms.services.orders.hold_axis_release import reproject_legacy_status
 from foms.services.orders.revision import lock_order_row
-from foms.services.orders.state_axes import open_as_outranks_main_status_write, read_main_stage
-from foms.services.production import floor_alarm
-from foms.services.production.order_write_helpers import _punch_or_return
-from foms.web.auth import get_user_by_id
+from foms.services.orders.state_axes import (
+    open_as_outranks_main_status_write,
+    read_main_stage,
+)
 from models import OrderEvent
 
 

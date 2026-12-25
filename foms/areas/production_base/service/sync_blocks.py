@@ -2,15 +2,15 @@
 
 from __future__ import annotations
 
-import threading
-import time
-from collections import OrderedDict
 from types import SimpleNamespace
-from typing import Any, Callable, Iterable, Optional
+from typing import Any, Callable, Optional
 
 from foms.areas.production_base.service.part_card_state import BLOCK_HOLD, order_block
 from foms.areas.production_base.service.part_mark_write import NOT_IN_PRODUCTION_MESSAGE
-from foms.areas.production_base.service.production_home_read_model import production_home_stage
+from foms.areas.production_base.service.production_home_read_model import (
+    production_home_stage,
+)
+from foms.core.memo import TimedMemo
 from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
 from foms.services.orders.drawing_fix import blocked
 from foms.services.orders.state_axes import read_main_stage
@@ -86,9 +86,7 @@ CACHE_SIZE = 2000
 
 #: 캐시 수명(초) — 버전을 안 올리는 쓰기 길이 있어도 이 안에 맞춰진다.
 CACHE_TTL_SECONDS = 300.0
-_cache: "OrderedDict[tuple[Any, ...], tuple[dict[str, Any], float]]" = OrderedDict()
-_lock = threading.Lock()
-_clock = time.monotonic  # 시험이 바꿔 끼운다(수명 지남)
+_memo = TimedMemo(CACHE_TTL_SECONDS, CACHE_SIZE)
 
 
 def _key(order_id: Any, head: tuple[Any, Any, Any], lead: bool = False) -> tuple[Any, ...]:
@@ -108,37 +106,19 @@ def cached_blocks(heads: dict[int, tuple[Any, Any, Any]],
     Returns:
         ``{주문 id 글: {all, keys, dkeys}}``(:func:`order_sync_block` 값).
     """
-    now = _clock()
     out: dict[str, dict[str, Any]] = {}
     missing: list[int] = []
-    with _lock:
-        for oid, head in heads.items():
-            hit = _cache.get(_key(oid, head, lead))
-            if hit is not None and now - hit[1] < CACHE_TTL_SECONDS:
-                _cache.move_to_end(_key(oid, head, lead))
-                out[str(oid)] = hit[0]
-            else:
-                missing.append(int(oid))
+    for oid, head in heads.items():
+        hit = _memo.get(_key(oid, head, lead))
+        if hit is not None:
+            out[str(oid)] = hit
+        else:
+            missing.append(int(oid))
     if not missing:
         return out
     sds = load(missing)
-    fresh = {oid: order_sync_block(sds.get(oid), heads[oid][1], heads[oid][2], lead=lead) for oid in missing}
-    with _lock:
-        for oid, block in fresh.items():
-            _cache[_key(oid, heads[oid], lead)] = (block, now)
-            _cache.move_to_end(_key(oid, heads[oid], lead))
-            out[str(oid)] = block
-        while len(_cache) > CACHE_SIZE:
-            _cache.popitem(last=False)
+    for oid in missing:
+        block = order_sync_block(sds.get(oid), heads[oid][1], heads[oid][2], lead=lead)
+        _memo.put(_key(oid, heads[oid], lead), block)
+        out[str(oid)] = block
     return out
-
-
-def clear_sync_cache(order_ids: Optional[Iterable[int]] = None) -> None:
-    """캐시를 비운다(``order_ids`` 를 주면 그 주문 칸만) — 시험이 시험마다 부른다(주문 번호가 시험마다 다시 쓰인다)."""
-    with _lock:
-        if order_ids is None:
-            _cache.clear()
-            return
-        drop = {int(i) for i in order_ids}
-        for key in [k for k in _cache if k[0] in drop]:
-            del _cache[key]

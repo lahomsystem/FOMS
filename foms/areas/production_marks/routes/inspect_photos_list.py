@@ -7,15 +7,25 @@ from typing import Any, Callable, Optional
 from flask import g, jsonify, request
 from sqlalchemy.exc import SQLAlchemyError
 
-from foms.areas.production_base.service.part_mark_write import MarkRefusal, NOT_FOUND_MESSAGE, current_entry
+from foms.areas.production_base.service import inspect_photos as ip
+from foms.areas.production_base.service.part_mark_write import (
+    NOT_FOUND_MESSAGE,
+    MarkRefusal,
+    current_entry,
+)
 from foms.areas.production_base.service.part_marks_query import order_marks
-from foms.areas.production_marks.schemas.inspect_photos import _BAD_REQUEST, _SAVE_FAILED
+from foms.areas.production_marks.schemas.inspect_photos import (
+    _BAD_REQUEST,
+    _SAVE_FAILED,
+)
 from foms.core.db import get_db
-from foms.services.common.dashboard_cache import ATTACHMENT_DASHBOARD_FAMILIES, invalidate_dashboard_families
+from foms.services.common.dashboard_cache import (
+    ATTACHMENT_DASHBOARD_FAMILIES,
+    invalidate_dashboard_families,
+)
 from foms.services.orders.drawing_factory import sheet_factory
 from foms.services.orders.order_mutation_policy import user_can_read_order
 from foms.services.orders.state_axes import read_main_stage
-from foms.services.production import inspect_photos as ip
 from models import Order
 
 

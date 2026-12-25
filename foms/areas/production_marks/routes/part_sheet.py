@@ -9,17 +9,21 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from foms.areas.production_base.service.factory_constants import FACTORIES
 from foms.areas.production_base.service.home_access import can_view_production_home
-from foms.areas.production_base.service.lang import bind_lang, t
+from foms.areas.production_base.service.lang import bind_lang, t, user_lang
 from foms.areas.production_base.service.materials_card import material_cell
-from foms.areas.production_base.service.part_access import can_override_marks, writable_factories
+from foms.areas.production_base.service.part_access import (
+    can_override_marks,
+    writable_factories,
+)
 from foms.areas.production_base.service.part_constants import PRODUCTION_PART_KEYS
 from foms.areas.production_base.service.part_marks_query import order_marks
 from foms.areas.production_base.service.part_progress import step_api_extras
 from foms.areas.production_base.service.pc_sheet import START_NOTE, build_part_sheet
 from foms.areas.production_base.service.pc_view import pc_row_view
-from foms.areas.production_base.service.production_read_model import fetch_production_current_run_starts
+from foms.areas.production_base.service.production_read_model import (
+    fetch_production_current_run_starts,
+)
 from foms.areas.production_base.service.ship_dates import ship_fields
-from foms.areas.production_marks.queries.lang_reply import reply_lang
 from foms.areas.production_marks.schemas.part_sheet import PC_MACROS
 from foms.core.db import get_db
 from foms.services.datetime_kst import get_today_kst
@@ -74,7 +78,7 @@ def api_part_sheet():
     order_id, part = parsed
     # 영어 계정: 줄 매크로(공정 칸 · 상태 칸)가 사람 글 칸에 표지를 달고(화면 스크립트가 바꿀 때 건너뛴다), 줄 이름은 '도면 1/3' = 몇째 장
     # (Drawing 1/3 — 글 조각만으로는 날짜 탭의 내려온 수 'Drawings 11/14' 와 못 가른다). 한글은 그대로.
-    lang = bind_lang(reply_lang())
+    lang = bind_lang(g, user_lang(getattr(g, "current_user", None)))
     db = get_db()
     try:
         order = (db.query(Order).filter(Order.id == order_id, Order.active_filter(), Order.is_erp_order.is_(True))

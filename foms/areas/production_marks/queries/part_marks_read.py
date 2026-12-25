@@ -8,9 +8,17 @@ from typing import Any, Optional
 from sqlalchemy import and_
 
 from foms.areas.production_base.service.date_groups import date_groups, split_groups
-from foms.areas.production_base.service.finish_offer import card_finish, is_inspect_account
-from foms.areas.production_base.service.part_board_ctx import fetch_part_marks, order_marks_of
-from foms.areas.production_base.service.production_home_read_model import PRODUCTION_HOME_STAGE_CODES
+from foms.areas.production_base.service.finish_offer import (
+    card_finish,
+    is_inspect_account,
+)
+from foms.areas.production_base.service.part_board_ctx import (
+    fetch_part_marks,
+    order_marks_of,
+)
+from foms.areas.production_base.service.production_home_read_model import (
+    PRODUCTION_HOME_STAGE_CODES,
+)
 from foms.areas.production_base.service.sync_blocks import cached_blocks
 from models import Order, ProductionPartMark
 

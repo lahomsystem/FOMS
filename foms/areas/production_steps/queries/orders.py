@@ -3,18 +3,20 @@
 import uuid
 from typing import Any, Callable
 
-from flask import jsonify
-
-from foms.areas.production_base.service.order_write_helpers import _current_production_run, _request_hash, _scope_hash
+from foms.areas.production_base.service.order_write_helpers import (
+    _current_production_run,
+    _request_hash,
+    _scope_hash,
+)
 from foms.areas.production_base.service.start_run import mint_current_production_run
 from foms.areas.production_steps.schemas.orders import _POLICY_PRODUCTION_ACK
+from foms.core.auth import log_access
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.orders.assignment import active_assignee_ids
 from foms.services.orders.confirm_drawing_gate import production_block_reason
 from foms.services.orders.erp_policy_permissions import get_assignee_ids
 from foms.services.orders.order_action_audit import build_order_action_audit
 from foms.services.orders.revision import IDEMPOTENCY_REPLAY_WINDOW, READ_RECEIPT_TTL
-from foms.web.auth import log_access
 from models import Order, OrderMutationReceipt, ProductionRun, User
 
 
@@ -70,10 +72,10 @@ def _drawing_block_response(db: Any, order: Order, sd: dict[str, Any], predicate
     # 정본은 배정 표 — 배정 행이 없는 옛 주문만 structured_data 담당 id 로 물러선다.
     ids = active_assignee_ids(db, int(order.id), "SALES") or get_assignee_ids(order, "SALES_DOMAIN")
     names = [n for (n,) in db.query(User.name).filter(User.id.in_(ids)).limit(20).all()] if ids else []
-    return jsonify({
+    return {
         "success": False, "code": block.code,
         "message": production_block_reason(block, names), "drawing_status": block.drawing_status,
-    }), 409
+    }, 409
 
 
 # 회차 열기 · 단계 기록은 첫 카드 맡기(§4-8)와 같이 쓰려고 ``foms/services/production/start_run.py`` 로 옮겼다 — 옛 이름은 남긴다.

@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Iterable, Optional
 
+from foms.areas.production_base.service import mark_crew as mc
 from foms.areas.production_base.service.part_constants import (
     MARK_STATE_DONE,
     PART_INSPECT,
@@ -34,7 +35,6 @@ from foms.areas.production_base.service.part_progress import (
 from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
 from foms.services.orders.confirm_drawing_gate import drawing_revision_in_progress
 from foms.services.orders.drawing_fix import blocked, entry_blocked
-from foms.services.production import mark_crew as mc
 
 HOLD_ACTIVE = "HOLD_ACTIVE"
 DRAWING_REVISING = "DRAWING_REVISING"

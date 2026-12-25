@@ -8,17 +8,32 @@ from typing import Any
 from sqlalchemy import insert, update
 
 from foms.areas.production_base.queries.part_steps_sync import step_event_rows
+from foms.areas.production_base.service import mark_crew as mc
 from foms.areas.production_base.service.factory_marks import clear_factory_marks
-from foms.areas.production_base.service.part_constants import MARK_STATE_NONE, PART_INSPECT, PRODUCTION_PART_KEYS
+from foms.areas.production_base.service.part_constants import (
+    MARK_STATE_NONE,
+    PART_INSPECT,
+    PRODUCTION_PART_KEYS,
+)
 from foms.areas.production_base.service.part_mark_notes import actor_name
-from foms.areas.production_base.service.part_mark_write import MarkWrite, after_views, plan_write
+from foms.areas.production_base.service.part_mark_write import (
+    MarkWrite,
+    after_views,
+    plan_write,
+)
 from foms.areas.production_base.service.part_marks_query import order_marks
 from foms.areas.production_base.service.part_progress import cards_used, marks_by_part
-from foms.areas.production_base.service.part_steps_sync import apply_part_step_changes, plan_part_step_changes
-from foms.areas.production_base.service.rework_sheets import ReworkPick, ReworkRefusal, read_pick
+from foms.areas.production_base.service.part_steps_sync import (
+    apply_part_step_changes,
+    plan_part_step_changes,
+)
+from foms.areas.production_base.service.rework_sheets import (
+    ReworkPick,
+    ReworkRefusal,
+    read_pick,
+)
 from foms.areas.production_base.service.step_expand import expand_hand_step
 from foms.services.datetime_kst import now_utc_naive
-from foms.services.production import mark_crew as mc
 from models import OrderEvent, ProductionPartMark
 
 #: 표시 이벤트 ``action`` · 공정 칸 이벤트 ``trigger``(기록용 낱말 — 도면 쓰기 API 가 받는 누름이 아니다).

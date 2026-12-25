@@ -7,12 +7,12 @@ from typing import Any, Optional
 from foms.areas.production_base.service.home_scope import production_home_mine_only
 from foms.areas.production_base.service.lang import KO, t
 from foms.areas.remake.queries.remake_rows import FACTORY_STATUSES, _photos
-from foms.areas.remake.schemas.remake_rows import CARD_CAP, _VIEW_PREFIX
+from foms.areas.remake.schemas.remake_rows import _VIEW_PREFIX, CARD_CAP
+from foms.areas.remake.service import remake_state as rs
 from foms.services.auth.freelancer_lists import freelancer_mine_sql_filter
 from foms.services.common.partner_order_filter import partner_order_clause
 from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
 from foms.services.files.list_thumb import mid_thumb_url
-from foms.services.orders import remake_state as rs
 from models import Order
 
 #: 기사님이 고른 까닭(도면팀이 바꿨으면 그 값) → 화면 글.

@@ -6,10 +6,10 @@ from typing import Any, Iterable, Optional
 
 from sqlalchemy.orm import load_only
 
+from foms.areas.production_base.service import inspect_photos as ip
 from foms.areas.production_base.service.order_card import is_order_entry
 from foms.areas.production_base.service.part_color import linked_items
 from foms.services.construction.my_drawings import other_people_drawing_keys
-from foms.services.production import inspect_photos as ip
 from models import Order
 
 _NONE: dict[str, Any] = {"count": 0, "groups": [], "viewer": []}

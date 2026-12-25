@@ -6,7 +6,11 @@ import datetime
 from dataclasses import dataclass
 from typing import Any, Optional
 
-from foms.areas.production_base.service.defect_board import MEMO_MAX, extra_on, reporter_label
+from foms.areas.production_base.service.defect_board import (
+    MEMO_MAX,
+    extra_on,
+    reporter_label,
+)
 from foms.areas.production_base.service.floor_alarm_reads import actor_factory
 from foms.areas.production_base.service.part_mark_gates import Gate
 from foms.areas.production_base.service.production_dashboard_display import (

@@ -5,6 +5,8 @@ from __future__ import annotations
 import datetime
 from typing import Any, Callable, Optional
 
+from foms.areas.production_base.service import mark_crew as mc
+from foms.areas.production_base.service import part_board as pb
 from foms.areas.production_base.service.part_board_ctx import factory_files, for_part
 from foms.areas.production_base.service.part_constants import (
     MARK_STATE_NEED,
@@ -14,7 +16,6 @@ from foms.areas.production_base.service.part_constants import (
 )
 from foms.areas.production_base.service.ship_dates import row_due
 from foms.areas.production_floor.service.my_steps import strip_key
-from foms.services.production import mark_crew as mc, part_board as pb
 
 #: 파트 칩 '전체' 열쇠 · 글.
 CREW_ALL = "all"

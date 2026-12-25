@@ -4,9 +4,19 @@ from __future__ import annotations
 
 from typing import Any
 
-from foms.areas.packing.schemas.packing_access import PACKING_VIEW_TEAMS, PACKING_WRITE_TEAMS, PRODUCTION_TEAMS
-from foms.areas.production_base.service.factory_constants import DEFAULT_FACTORY, FACTORIES
-from foms.areas.production_base.service.part_access import user_factory, writable_factories
+from foms.areas.packing.schemas.packing_access import (
+    PACKING_VIEW_TEAMS,
+    PACKING_WRITE_TEAMS,
+    PRODUCTION_TEAMS,
+)
+from foms.areas.production_base.service.factory_constants import (
+    DEFAULT_FACTORY,
+    FACTORIES,
+)
+from foms.areas.production_base.service.part_access import (
+    user_factory,
+    writable_factories,
+)
 from foms.services.orders.order_mutation_policy import team_has_capability
 
 

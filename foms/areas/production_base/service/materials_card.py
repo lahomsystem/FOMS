@@ -5,9 +5,9 @@ from __future__ import annotations
 from types import SimpleNamespace
 from typing import Any
 
+from foms.areas.production_base.service import materials
 from foms.areas.production_base.service.home_access import can_view_production_home
 from foms.areas.production_base.service.home_scope import production_home_mine_only
-from foms.services.production import materials
 
 #: 자재 칸을 그리는 탭 — 태블릿 · PC 날짜 탭(날 장 줄)과 PC 찾기 탭(PC 줄도 같은 공정 칸 매크로).
 _TABS = ("date",)

@@ -9,16 +9,19 @@ from typing import Any, Optional
 
 from sqlalchemy.orm.attributes import flag_modified
 
-from foms.areas.production_base.service.complete_order import _apply_complete_side_effects
+from foms.areas.production_base.service.complete_order import (
+    _apply_complete_side_effects,
+)
 from foms.areas.production_base.service.date_groups import (
-    DateGroup,
     SOURCE_AUTO,
+    DateGroup,
     date_groups,
     group_complete_state,
     order_date_groups,
     remaining_groups,
     write_date_done,
 )
+from foms.areas.production_base.service.factory_marks import DATE_DONE_KEY
 from foms.areas.production_base.service.order_write_helpers import (
     _hold_active,
     _is_rework_completion,
@@ -34,7 +37,6 @@ from foms.services.orders.order_transition_service import transition_order
 from foms.services.orders.revision import execute_order_mutation, lock_order_row
 from foms.services.orders.stage_override import AS_OVERLAY_STATUSES
 from foms.services.orders.state_axes import read_main_stage
-from foms.services.production.date_groups import DATE_DONE_KEY
 from models import Order, OrderEvent
 
 ADVANCED = "advanced"

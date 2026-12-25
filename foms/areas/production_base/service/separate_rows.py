@@ -5,14 +5,27 @@ from __future__ import annotations
 import datetime
 from typing import Any, Iterable, Optional
 
-from foms.areas.production_base.queries.production_read_model import fetch_production_current_run_ids
-from foms.areas.production_base.queries.separate_rows import _outsource_view, _sd, has_workers, stored_sep_map
+from foms.areas.production_base.queries.production_read_model import (
+    fetch_production_current_run_ids,
+)
+from foms.areas.production_base.queries.separate_rows import (
+    _outsource_view,
+    _sd,
+    has_workers,
+    stored_sep_map,
+)
 from foms.areas.production_base.schemas.ship_dates import SHIP_WISH
 from foms.areas.production_base.service.ship_dates import SHIP_LOAD, order_ship_dates
 from foms.services.erp_shipment_settings import load_erp_shipment_settings
 from foms.services.orders.construction_dates import all_construction_dates
 from foms.services.shipment.item_workers import has_empty_item
-from foms.services.shipment.separate_install import SeparateView, judge, judge_order, names_hit, separate_map
+from foms.services.shipment.separate_install import (
+    SeparateView,
+    judge,
+    judge_order,
+    names_hit,
+    separate_map,
+)
 
 
 def current_sep_map() -> dict[str, str]:

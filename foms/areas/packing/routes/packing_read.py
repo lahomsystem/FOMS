@@ -7,14 +7,22 @@ from typing import Any, Callable
 
 from flask import jsonify, request, session
 
-from foms.areas.packing.queries.packing_access import can_view_packing, packing_factories, single_factory_can_check
-from foms.areas.packing.queries.packing_items import day_rows, derive_packing_items as _derive_packing_items
+from foms.areas.packing.queries import packing_factory as pf
+from foms.areas.packing.queries.packing_access import (
+    can_view_packing,
+    packing_factories,
+    single_factory_can_check,
+)
+from foms.areas.packing.queries.packing_items import day_rows
+from foms.areas.packing.queries.packing_items import (
+    derive_packing_items as _derive_packing_items,
+)
+from foms.areas.packing.schemas import packing_factory
 from foms.areas.packing.schemas.packing import _DAY
 from foms.areas.packing.schemas.packing_access import PACKING_DENIED_MESSAGE
+from foms.core.auth import get_request_user, get_user_by_id
 from foms.core.db import get_db
-from foms.services.shipment import packing_factory as pf
 from foms.services.shipment_dashboard_helpers import visible_items_for_dates
-from foms.web.auth import get_request_user, get_user_by_id
 from models import Order
 
 
@@ -93,7 +101,7 @@ def _for_day(order: Any, data: dict[str, Any]) -> dict[str, Any]:
     """
     day = str(request.args.get("date") or "")
     rows = data.get("items")
-    if not _DAY.match(day) or not isinstance(rows, list) or data.get("layout") == pf.LAYOUT_FACTORY:
+    if not _DAY.match(day) or not isinstance(rows, list) or data.get("layout") == packing_factory.LAYOUT_FACTORY:
         return data
     sd = order.structured_data if isinstance(order.structured_data, dict) else {}
     kept = day_rows(sd, rows, visible_items_for_dates(order, target_date=day))

@@ -7,10 +7,22 @@ from typing import Any, Iterable, Optional
 
 from sqlalchemy import insert
 
-from foms.areas.production_base.queries.part_steps_sync import VIA_PART_MARKS, step_change_body, step_event_rows
+from foms.areas.production_base.queries.part_steps_sync import (
+    VIA_PART_MARKS,
+    step_change_body,
+    step_event_rows,
+)
 from foms.areas.production_base.schemas.part_steps_sync import StepChange
-from foms.areas.production_base.service.part_constants import ORDER_CARD_KEY, PRODUCTION_PART_KEYS
-from foms.areas.production_base.service.part_progress import mark_finished, marks_by_part, parts_in_use, sheet_keys
+from foms.areas.production_base.service.part_constants import (
+    ORDER_CARD_KEY,
+    PRODUCTION_PART_KEYS,
+)
+from foms.areas.production_base.service.part_progress import (
+    mark_finished,
+    marks_by_part,
+    parts_in_use,
+    sheet_keys,
+)
 from foms.areas.production_base.service.steps import set_production_step, step_done_map
 from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
 from foms.services.orders.drawing_transfer import is_drawing_hotfix_stage

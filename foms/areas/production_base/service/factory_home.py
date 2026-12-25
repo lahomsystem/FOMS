@@ -4,12 +4,28 @@ from __future__ import annotations
 
 from typing import Any, Iterable, Optional
 
-from foms.areas.production_base.service.factory_constants import FACTORIES, factory_label
+from foms.areas.production_base.service.factory_constants import (
+    FACTORIES,
+    factory_label,
+)
 from foms.areas.production_base.service.factory_item_chips import item_factory_chips
-from foms.areas.production_base.service.part_access import can_finish_factory, can_revert_completed
-from foms.areas.production_base.service.part_constants import MARK_STATE_DONE, PART_INSPECT, WORK_PART_KEYS
-from foms.areas.production_base.service.part_progress import complete_state, part_done, part_progress
-from foms.areas.production_base.service.production_home_read_model import format_step_at_kst
+from foms.areas.production_base.service.part_access import (
+    can_finish_factory,
+    can_revert_completed,
+)
+from foms.areas.production_base.service.part_constants import (
+    MARK_STATE_DONE,
+    PART_INSPECT,
+    WORK_PART_KEYS,
+)
+from foms.areas.production_base.service.part_progress import (
+    complete_state,
+    part_done,
+    part_progress,
+)
+from foms.areas.production_base.service.production_home_read_model import (
+    format_step_at_kst,
+)
 from foms.services.orders.drawing_factory import (
     current_factories,
     factory_done_entry,

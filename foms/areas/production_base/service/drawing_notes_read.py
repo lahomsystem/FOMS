@@ -5,9 +5,9 @@ from __future__ import annotations
 import datetime
 from typing import Any, Iterable, Optional
 
+from foms.areas.production_base.service import pen_record
 from foms.services.datetime_kst import md_hm
 from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
-from foms.services.production import pen_record
 from models import OrderAttachment, ProductionDrawingNote
 
 #: 주문 첨부 목록에서 바뀌기 전 생산 기록 그림에 붙이는 글(§5-3).
