@@ -4,7 +4,11 @@
 """
 from __future__ import annotations
 
-from tools.qa.area_profiles import AreaProfile, BehaveRun, ScreenRun
+from tools.qa.area_profiles import FIRST, AreaProfile, BehaveRun, ScreenRun, Shot
+from tools.qa.page_steps import click
+
+CARD = click(".foms-tablet-measure-card", 1)
+NEXT_CARD = click(".foms-tablet-measure-card", 2)
 
 PROFILE = AreaProfile(
     page="/erp/measurement",
@@ -15,4 +19,11 @@ PROFILE = AreaProfile(
     screens=(ScreenRun("main", "measure_form_screens.txt"),),
     behave=(
         BehaveRun("look", "measure_form", ("lists", "tabs", "cards")),
-        BehaveRun("save", "measure_form", ("order_fields", "items", "conversion", "save_and_done", "refused", "leave_unsaved"))))
+        BehaveRun("save", "measure_form", ("order_fields", "items", "conversion", "save_and_done", "refused", "leave_unsaved"))),
+    shots=(
+        FIRST,
+        Shot("card", "손님 하나를 고름", (CARD,)),
+        Shot("tab", "금액 계산 칸", (click("[data-foms-tmf-tab]", 1),))),
+    presses=(
+        CARD, click("[data-foms-tmf] summary"), click("[data-foms-tmf-tab]", 1), click("[data-foms-tmf-tab]"), NEXT_CARD,
+        click("[data-measure-bucket]")))
