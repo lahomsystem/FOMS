@@ -61,7 +61,7 @@ PROFILE = AreaProfile(
     behave=(
         BehaveRun("lists", "board", ("filters", "pages")),
         BehaveRun("rows", "board", ("rows", "change_dates", "choose_many", "columns")),
-        BehaveRun("tablet", "board", ("sheet", "sheet_refused")),
+        BehaveRun("tablet", "board", ("sheet", "sheet_read_only", "sheet_refused")),
         BehaveRun("home", "board_phone", ("calendar", "day_list", "day_refused", "colors")),
         BehaveRun("queue", "board_phone", ("home_links", "queue"))),
     shots=(
