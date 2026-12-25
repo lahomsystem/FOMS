@@ -108,7 +108,8 @@ def test_last_admin_cannot_be_deleted(client, boss, monkeypatch):
     last = people.add_admin("last")
     db_session.get(User, boss).role = "MANAGER"
     db_session.commit()
-    monkeypatch.setattr("foms.web.auth.routes.get_request_user", lambda _id: SimpleNamespace(id=boss, role="ADMIN"))
+    for place in ("foms.web.auth.routes", "foms.core.access"):
+        monkeypatch.setattr(f"{place}.get_request_user", lambda _id: SimpleNamespace(id=boss, role="ADMIN"))
     client.post(f"{LIST}/delete/{last}")
     assert _notices(client) == ["마지막 관리자는 삭제할 수 없습니다."]
     assert _user(last).is_active

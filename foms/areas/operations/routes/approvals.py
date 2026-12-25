@@ -10,11 +10,10 @@ from werkzeug.security import check_password_hash
 
 from foms.areas.operations.queries.approvals import find_approval
 from foms.areas.operations.service.approvals import masked_detail
-from foms.core.auth import log_access, login_required
+from foms.core.auth import log_access, login_required, role_required
 from foms.core.clock import now_utc_naive
 from foms.core.db import get_db
 from foms.services.security.ops_approval import ApprovalConsumeError, approve_request
-from foms.web.auth import role_required
 from models import OpsApprovalRequest
 
 __all__ = ["NEW_VIEWS"]

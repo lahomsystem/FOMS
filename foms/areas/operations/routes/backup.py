@@ -8,10 +8,9 @@ from flask import Response, jsonify, render_template, request
 
 from foms.areas.operations.routes.answers import refused
 from foms.areas.operations.service.backup import STALE_AFTER_HOURS, evaluate_backup_status, load_heartbeat
-from foms.core.auth import login_required
+from foms.core.auth import login_required, role_required
 from foms.core.db import get_db
 from foms.services.backup_status import SIGNATURE_HEADER, record_heartbeat, verify_heartbeat_signature
-from foms.web.auth import role_required
 from models import SecurityLog
 
 __all__ = ["NEW_VIEWS"]

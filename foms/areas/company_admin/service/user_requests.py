@@ -18,7 +18,7 @@ from foms.areas.company_admin.service.user_removal import (
     detach_user_references_for_deactivate,
     detach_user_references_for_delete,
 )
-from foms.core.auth import log_access
+from foms.core.auth import ROLES, TEAMS, log_access
 from foms.core.clock import now_utc_naive
 from foms.services.error_logging import log_handled_exception
 from foms.services.security.account_requests import (
@@ -28,7 +28,6 @@ from foms.services.security.account_requests import (
     RESET_DONE,
     RESET_PENDING,
 )
-from foms.web.auth import ROLES, TEAMS
 from models import PasswordResetRequest, User
 
 __all__ = ["approve_signup", "close_reset_request", "deactivate_user", "reject_signup"]

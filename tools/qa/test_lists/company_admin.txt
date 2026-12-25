@@ -27,3 +27,5 @@ tests/domains/test_user_deletion.py
 tests/domains/test_user_notif_choice_form.py
 tests/postgres/test_user_deletion_fk.py
 tests/security/test_partner_portal.py
+tests/domains/test_notices_admin_pages.py
+tests/domains/test_wizard_push_register_safety.py

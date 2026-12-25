@@ -77,27 +77,32 @@ def restore_rows(rows: Rows) -> None:
                 conn.execute(table.insert(), rows[table.name])
 
 
-def ask_both(app: Any, monkeypatch: Any, admin_id: int, method: str, url: str, form: dict[str, Any] | None = None) -> Both:
-    """옛 코드에 요청하고, 표를 되돌린 뒤 새 코드에 같은 요청을 한다."""
+def ask_both(app: Any, monkeypatch: Any, admin_id: int, method: str, url: str, form: dict[str, Any] | None = None,
+             **sent: Any) -> Both:
+    """옛 코드에 요청하고, 표를 되돌린 뒤 새 코드에 같은 요청을 한다. ``sent`` 는 시험 클라이언트에 그대로 넘긴다(예: ``json``)."""
     before = read_rows()
     answers = []
     for name in ("old", "new"):
         restore_rows(before)
         with code(monkeypatch, name):
-            answers.append(_ask(app, admin_id, method, url, form or {}))
+            answers.append(_ask(app, admin_id, method, url, form or {}, **sent))
     return Both(*answers)
 
 
-def _ask(app: Any, admin_id: int, method: str, url: str, form: dict[str, Any]) -> Answer:
+def _ask(app: Any, admin_id: int, method: str, url: str, form: dict[str, Any], **sent: Any) -> Answer:
     for limiter in app.extensions.get("limiter", set()):
         limiter.reset()
     client = app.test_client()
     login_pinned(client, db_session.get(User, admin_id))
-    response = client.open(url, method=method, data=form or None, follow_redirects=False)
+    response = client.open(url, method=method, data=form or None, follow_redirects=False, **sent)
     with client.session_transaction() as session:
         flashes = [tuple(one) for one in session.get("_flashes", [])]
         username = session.get("username")
-    page = _read_page(response.get_data(as_text=True)) if response.status_code == 200 else None
+    page = None
+    if response.is_json:
+        page = response.get_json()
+    elif response.status_code != 302:
+        page = _read_page(response.get_data(as_text=True))
     passwords = [form[key] for key in ("password", "new_password") if form.get(key)]
     return Answer(response.status_code, response.headers.get("Location"), flashes, username, page,
                   _steady(read_rows(), passwords))

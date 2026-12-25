@@ -36,7 +36,8 @@
   "foms.web.auth:login_required": "foms.core.auth:login_required",
   "foms.web.auth:log_access": "foms.core.auth:log_access",
   "foms.services.datetime_kst:now_utc_naive": "foms.core.clock:now_utc_naive",
-  "foms.services.common.dashboard_cache:get_dashboard_redis": "foms.core.cache:get_dashboard_redis"
+  "foms.services.common.dashboard_cache:get_dashboard_redis": "foms.core.cache:get_dashboard_redis",
+  "foms.web.auth:role_required": "foms.core.auth:role_required"
  },
  "lift_imports": true,
  "drop_decorators": [

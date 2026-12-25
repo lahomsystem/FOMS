@@ -11,6 +11,7 @@ from werkzeug.datastructures import MultiDict
 
 from foms.areas.company_admin.service.menu_choice_form import MenuPick, read_menu_pick
 from foms.areas.company_admin.service.outcome import Refusal
+from foms.core.auth import ROLES
 from foms.services.channel_manager_room import normalize_channel_group_id
 from foms.services.construction.as_installer import as_installer_for_team
 from foms.services.notifications.choice_catalog import ALL_ITEM_KEYS, normalize_off, validate_off
@@ -22,7 +23,6 @@ from foms.services.production.part_constants import (
     production_lead_for_team,
     production_part_columns,
 )
-from foms.web.auth import ROLES
 from models import User
 
 __all__ = [

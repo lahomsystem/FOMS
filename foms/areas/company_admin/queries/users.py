@@ -15,6 +15,7 @@ __all__ = [
     "find_reset_request",
     "find_user",
     "find_user_by_username",
+    "list_active_users",
     "list_marks_to_do",
     "list_users",
     "list_waiting_resets",
@@ -27,6 +28,11 @@ def list_users(db: Session | scoped_session, team_keys: Sequence[str]) -> list[U
         {team: index for index, team in enumerate(team_keys)}, value=User.team, else_=len(team_keys)
     )
     return db.query(User).order_by(team_order, User.name, User.username).all()
+
+
+def list_active_users(db: Session | scoped_session) -> list[User]:
+    """꺼지지 않은 계정을 모두 읽는다. 가입 승인을 기다리는 사람도 들어 있다."""
+    return db.query(User).filter(User.is_active.is_(True)).all()
 
 
 def find_user(db: Session | scoped_session, user_id: int) -> User | None:

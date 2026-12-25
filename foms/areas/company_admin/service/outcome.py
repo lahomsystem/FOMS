@@ -12,7 +12,7 @@ class Notice(NamedTuple):
     """화면 위에 띄울 안내 한 줄."""
 
     text: str
-    kind: Literal["success", "info", "error"]
+    kind: Literal["success", "info", "warning", "error"]
 
 
 @dataclass(frozen=True)

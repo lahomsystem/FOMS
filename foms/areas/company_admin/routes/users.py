@@ -10,9 +10,8 @@ from foms.areas.company_admin.service import user_requests
 from foms.areas.company_admin.service.outcome import Outcome
 from foms.areas.company_admin.service.user_pages import add_page, list_page
 from foms.areas.company_admin.service.user_save import add_user as save_new_user
-from foms.core.auth import login_required
+from foms.core.auth import login_required, role_required
 from foms.core.db import get_db
-from foms.web.auth import role_required
 
 __all__ = ["NEW_VIEWS"]
 

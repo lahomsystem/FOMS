@@ -1,0 +1,66 @@
+{% extends "admin/layout.html" %}
+
+{% block styles %}
+<link rel="stylesheet" href="{{ asset_url('dist/company-admin.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8 mx-auto">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">관리자 설정</h5>
+                {% include 'partials/shared/foms_font_scale_control.html' %}
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2 mb-4">
+                    <a href="{{ url_for('auth.user_list') }}" class="btn btn-primary">사용자 관리</a>
+                    <a href="{{ url_for('admin.partners') }}" class="btn btn-outline-primary"><i class="fas fa-handshake me-1"></i>협력사 관리</a>
+                    <a href="{{ url_for('admin.sales_freelancers') }}" class="btn btn-outline-primary"><i class="fas fa-user-tie me-1"></i>프리랜서 수수료 설정</a>
+                    <a href="{{ url_for('admin.security_logs') }}" class="btn btn-info">보안 로그 조회</a>
+                    <a href="{{ url_for('admin.file_access_logs') }}" class="btn btn-info">파일 열람 기록 조회</a>
+                    <a href="{{ url_for('admin.alimtalk_failures') }}" class="btn btn-warning"><i class="fas fa-comment-slash me-1"></i>손님에게 못 간 안내</a>
+                    <a href="{{ url_for('admin.sent_unregistered_drafts') }}" class="btn btn-warning"><i class="fas fa-paper-plane me-1"></i>발송 후 미등록 초안</a>
+                    <a href="{{ url_for('admin.admin_notifications') }}" class="btn btn-outline-danger"><i class="fas fa-bullhorn me-1"></i>공지/알림 발송</a>
+                    <a href="{{ url_for('notices_admin.notices_list') }}" class="btn foms-notice-entry-btn" data-notice-admin-entry><i class="fas fa-clipboard-list me-1"></i>공지사항</a>
+                    <a href="{{ url_for('admin.backup_status') }}" class="btn btn-outline-secondary"><i class="fas fa-database me-1"></i>백업 상황판</a>
+                    <a href="{{ url_for('admin.cs_agent_panel') }}" class="btn btn-outline-dark"><i class="fas fa-robot me-1"></i>AI 상담팀원 관리</a>
+                </div>
+
+                <div class="card mb-4 border-info" data-channel-stats>
+                    <div class="card-header bg-info text-white d-flex flex-wrap gap-2 justify-content-between align-items-center">
+                        <h6 class="mb-0">ChannelTalk Pilot 지표 (Phase F)</h6>
+                        <button class="btn btn-sm btn-light text-nowrap" id="refreshChannelStats" data-channel-refresh>새로고침</button>
+                    </div>
+                    <div class="card-body">
+                        <div class="row row-cols-2 row-cols-sm-4 g-3 text-center" id="channelStatsRow">
+                            <div class="col">
+                                <h6 class="text-muted">Push 성공률</h6>
+                                <h4 id="statPushSuccess" data-channel-push class="mb-0">-</h4>
+                            </div>
+                            <div class="col">
+                                <h6 class="text-muted">중복 비율</h6>
+                                <h4 id="statDuplicate" data-channel-duplicate class="mb-0">-</h4>
+                            </div>
+                            <div class="col">
+                                <h6 class="text-muted">Inbound 파싱 성공률</h6>
+                                <h4 id="statParseSuccess" data-channel-parse class="mb-0">-</h4>
+                            </div>
+                            <div class="col">
+                                <h6 class="text-muted">대기 백로그</h6>
+                                <h4 id="statBacklog" data-channel-backlog class="mb-0">-</h4>
+                            </div>
+                        </div>
+                        <hr>
+                        <div id="channelAlerts" data-channel-alerts class="small text-danger"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script type="module" src="{{ asset_url('dist/company-admin.js') }}"></script>
+{% endblock %}

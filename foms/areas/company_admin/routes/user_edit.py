@@ -9,9 +9,8 @@ from foms.areas.company_admin.queries.users import count_admins, find_user
 from foms.areas.company_admin.routes.notices import show_notices
 from foms.areas.company_admin.service.user_pages import edit_page
 from foms.areas.company_admin.service.user_save import edit_user as save_user
-from foms.core.auth import login_required
+from foms.core.auth import login_required, role_required
 from foms.core.db import get_db
-from foms.web.auth import role_required
 from models import User
 
 __all__ = ["NEW_VIEWS"]

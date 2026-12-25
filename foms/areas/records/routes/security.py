@@ -6,9 +6,8 @@ from flask import render_template, request
 
 from foms.areas.records.schemas import page_number, security_log_filters
 from foms.areas.records.service.security_log import screen_values
-from foms.core.auth import login_required
+from foms.core.auth import login_required, role_required
 from foms.core.db import get_db
-from foms.web.auth import role_required
 
 __all__ = ["NEW_VIEWS"]
 

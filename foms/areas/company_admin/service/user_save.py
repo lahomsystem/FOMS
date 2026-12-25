@@ -22,7 +22,7 @@ from foms.areas.company_admin.service.user_form import (
     read_sender_phone,
     read_work_fields,
 )
-from foms.core.auth import log_access
+from foms.core.auth import ROLES, log_access
 from foms.services.production import mark_crew
 from foms.services.production.factory_constants import factory_label
 from foms.services.production.part_mark_rules import subject_particle
@@ -33,7 +33,6 @@ from foms.services.security.password_policy import (
     validate_password_strength,
 )
 from foms.services.security.session_guard import bump_session_version
-from foms.web.auth import ROLES
 from models import User
 
 __all__ = ["add_user", "edit_user", "held_marks_note"]

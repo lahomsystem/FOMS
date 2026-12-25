@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session, scoped_session
 from foms.areas.company_admin.queries.users import count_admins, list_users, list_waiting_resets
 from foms.areas.company_admin.service.menu_choice_form import edit_context
 from foms.areas.company_admin.service.outcome import Outcome
+from foms.core.auth import ROLES, TEAMS
 from foms.services.construction.as_installer import account_as_installer
 from foms.services.notifications.choice_catalog import GROUPS, read_off
 from foms.services.production.factory_constants import (
@@ -32,7 +33,6 @@ from foms.services.security.password_policy import (
     is_policy_enforced,
     legacy_counts_by_role,
 )
-from foms.web.auth import ROLES, TEAMS
 from models import User
 
 __all__ = ["add_page", "edit_page", "list_page", "team_line_label"]

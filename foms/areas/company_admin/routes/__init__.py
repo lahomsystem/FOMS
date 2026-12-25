@@ -2,9 +2,15 @@
 
 from __future__ import annotations
 
-from foms.areas.company_admin.routes import user_edit, users
+from foms.areas.company_admin.routes import drafts, home, team_menus, user_edit, users
 
 __all__ = ["NEW_VIEWS"]
 
 #: endpoint 이름 → 새 view.
-NEW_VIEWS = {**users.NEW_VIEWS, **user_edit.NEW_VIEWS}
+NEW_VIEWS = {
+    **home.NEW_VIEWS,
+    **users.NEW_VIEWS,
+    **user_edit.NEW_VIEWS,
+    **drafts.NEW_VIEWS,
+    **team_menus.NEW_VIEWS,
+}

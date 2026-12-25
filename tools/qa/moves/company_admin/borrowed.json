@@ -1,5 +1,3 @@
 {
-  "foms.web.auth.role_required": "역할로 막는 울타리가 foms.core.auth 에 아직 없다. 막은 일을 기록하고 돌려보내는 곳까지 옛 것과 같아야 한다.",
-  "foms.web.auth.ROLES": "역할 이름표가 foms.core 에 아직 없다. 로그인 · 가입 화면도 같은 표를 쓴다.",
-  "foms.web.auth.TEAMS": "팀 이름표가 foms.core 에 아직 없다. 가입 화면과 팀 메뉴 화면도 같은 표를 쓴다."
+  "foms.api.erp_order_draft._enqueue_draft_attachment_cleanup": "초안에 붙은 임시 파일을 지우도록 예약하는 함수가 주문 등록 API 안에 있다. 주문 등록 구역이 옮기면 그 구역의 service 함수로 바꾼다."
 }
