@@ -31,15 +31,16 @@ def is_local(host: Any) -> bool:
         return False
 
 
-def block_outbound(on_try: Callable[[str, str], str]) -> None:
+def block_outbound(on_try: Callable[[str, str], str], names: frozenset[str] = frozenset()) -> None:
     """바깥으로 가려는 것을 모두 막는다.
 
     Args:
         on_try: 막기 바로 앞에 부른다. 하려던 일(`DNS` · `CONNECT`)과 갈 곳을 받고, 오류에 적을 말을 돌려준다.
+        names: 주소를 찾는 것까지는 두는 이름. psycopg 는 DB 에 붙기 전에 파이썬으로 이름을 찾는다. 붙는 것은 그대로 막는다.
     """
     def look_up(host: Any) -> None:
-        if not is_local(host):
-            target = host.decode("utf-8", "ignore") if isinstance(host, bytes) else str(host)
+        target = host.decode("utf-8", "ignore") if isinstance(host, bytes) else str(host)
+        if not is_local(host) and target not in names:
             raise socket.gaierror(socket.EAI_NONAME, on_try("DNS", target))
 
     def reach(address: Any) -> None:

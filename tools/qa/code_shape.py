@@ -114,7 +114,7 @@ class _Dump:
             elif top and name == "decorator_list":
                 part = [d for d in part if decorator_name(d) not in self.dropped]
             elif name == "body" and self.loose and isinstance(node, (*FUNCTIONS, ast.ClassDef)):
-                part = _without_doc(part)
+                part = without_doc(part)
             elif name in ("module", "level") and isinstance(node, ast.ImportFrom):
                 part = full_name(node, self.unit.package) if name == "module" else 0
             yield name, part
@@ -124,7 +124,8 @@ class _Dump:
         return (name == "annotation" and isinstance(node, ast.arg)) or (name == "returns" and isinstance(node, FUNCTIONS))
 
 
-def _without_doc(body: list[ast.stmt]) -> list[ast.stmt]:
+def without_doc(body: list[ast.stmt]) -> list[ast.stmt]:
+    """맨 앞의 설명글을 뺀 몸. 설명글뿐이면 ``pass`` 를 준다."""
     first = body[0]
     is_doc = isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant) and isinstance(first.value.value, str)
     return (body[1:] or [ast.Pass()]) if is_doc else body
