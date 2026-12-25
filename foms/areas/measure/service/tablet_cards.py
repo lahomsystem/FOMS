@@ -41,6 +41,6 @@ def _days_left(raw_date, today: datetime.date) -> int | None:
         return None
     try:
         day = datetime.datetime.strptime(str(raw_date).split(",")[0].strip(), "%Y-%m-%d").date()
-    except ValueError:
+        return (day - today).days
+    except (ValueError, TypeError):
         return None
-    return (day - today).days

@@ -1,0 +1,65 @@
+# 실측 현황을 여는 주소. tools/qa/fixtures/measure.py 자료와 함께 쓴다.
+# 화면: 계정마다
+/erp/measurement
+@accounting /erp/measurement
+@cs_manager /erp/measurement
+@sales /erp/measurement
+@production /erp/measurement
+@installer /erp/measurement => 302
+@as_installer /erp/measurement => 302
+@freelancer /erp/measurement
+@viewer /erp/measurement
+@partner /erp/measurement => 302
+# 화면: 날짜와 기간(잘못 적은 날짜, 거꾸로 된 기간, 석 달을 넘는 기간)
+/erp/measurement?date=2026-12-10
+/erp/measurement?date=2026-12-15
+/erp/measurement?date=2026-12-17
+/erp/measurement?date=2027-01-01
+/erp/measurement?date=2027-01-01&open_map=1 => 302
+/erp/measurement?date=2026-12-32
+/erp/measurement?date=12-16
+/erp/measurement?date_from=2026-12-10&date_to=2026-12-17
+/erp/measurement?date_from=2026-12-17&date_to=2026-12-10
+/erp/measurement?date_from=2026-12-01&date_to=2027-06-30
+/erp/measurement?date_from=2026-08-01&date_to=2026-10-01
+/erp/measurement?date_from=2026-12-10
+/erp/measurement?date_from=x&date_to=y
+/erp/measurement?date_from=2026-12-10&date_to=2026-12-17&date=2026-12-16
+# 화면: 찾는 말, 담당, 내 것만, 가리킨 주문(다른 날 · 지운 것 · 없는 것)
+/erp/measurement?q=%EC%8B%9C%ED%97%98%EC%86%90%EB%8B%98%EC%98%A4%EB%8A%98%EC%95%84%EC%B9%A8
+/erp/measurement?q=%EB%B6%84%EB%8B%B9
+/erp/measurement?search=%EB%B6%80%EC%82%B0
+/erp/measurement?manager=%EC%8B%9C%ED%97%98%EC%83%81%EB%8B%B4%EC%9E%A5
+/erp/measurement?q=%EC%97%86%EB%8A%94%20%EC%86%90%EB%8B%98
+/erp/measurement?q=%25
+/erp/measurement?q=%20
+/erp/measurement?manager_filter=%EC%8B%9C%ED%97%98%EC%98%81%EC%97%85
+/erp/measurement?manager_filter=%EC%8B%9C%ED%97%98%EC%83%81%EB%8B%B4%EC%9E%A5
+/erp/measurement?manager_filter=%EC%97%86%EB%8A%94%20%EB%8B%B4%EB%8B%B9
+/erp/measurement?mine=1
+/erp/measurement?focus_order=1
+/erp/measurement?focus_order=14
+/erp/measurement?focus_order=29
+/erp/measurement?focus_order=99999
+/erp/measurement?focus_order=x
+@sales /erp/measurement?mine=1
+@cs_manager /erp/measurement?mine=1
+@partner /erp/measurement?date_from=2026-12-10&date_to=2026-12-17 => 302
+@partner /erp/measurement?focus_order=1 => 302
+@partner /erp/measurement?focus_order=36 => 302
+# 날짜 요약과 날짜 없는 주문
+/api/erp/measurement/summary
+/api/erp/measurement/summary?mine=1
+@sales /api/erp/measurement/summary?mine=1
+@viewer /api/erp/measurement/summary
+@partner /api/erp/measurement/summary => 403
+@installer /api/erp/measurement/summary
+/api/erp/measurement/undated
+/api/erp/measurement/undated?q=%EC%B6%94%ED%9B%84
+/api/erp/measurement/undated?q=%EC%97%86%EB%8A%94%20%EC%86%90%EB%8B%98
+/api/erp/measurement/undated?manager_filter=%EC%8B%9C%ED%97%98%EC%83%81%EB%8B%B4%EC%9E%A5
+/api/erp/measurement/undated?manager_filter=%EC%97%86%EB%8A%94%20%EB%8B%B4%EB%8B%B9
+@sales /api/erp/measurement/undated?mine=1
+@viewer /api/erp/measurement/undated
+@partner /api/erp/measurement/undated => 403
+@freelancer /api/erp/measurement/undated
