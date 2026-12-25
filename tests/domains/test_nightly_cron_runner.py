@@ -68,7 +68,7 @@ def test_all_steps_run_in_order_with_their_arguments_and_exit_zero() -> None:
         assert command[0] == sys.executable
         assert command[2:] == list(step.args)
         assert kwargs["cwd"] == nightly.REPO_ROOT
-        assert kwargs["timeout"] == nightly.STEP_TIMEOUT_SECONDS
+        assert kwargs["timeout"] == step.timeout
 
 
 def test_failing_first_step_does_not_stop_the_purges(caplog) -> None:

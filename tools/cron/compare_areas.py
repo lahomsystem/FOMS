@@ -27,10 +27,13 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
 from tools.cron.compare_areas_text import changed_lines, masked, shape, words_of  # noqa: E402
+from tools.qa.area_profiles import area_names  # noqa: E402
 
 AREAS_ENV = "FOMS_NIGHT_COMPARE"
-#: 모든 구역을 더해 쓰는 시간(초). 밤 작업의 한 단계는 20분에 끊긴다.
-BUDGET = 900.0
+#: 구역 이름 대신 이것을 적으면 견줄 목록이 있는 구역을 모두 본다. 구역이 늘어도 환경값을 고치지 않는다.
+EVERY_AREA = "all"
+#: 모든 구역을 더해 쓰는 시간(초). 밤 작업의 이 단계는 두 시간에 끊긴다(`nightly.py`).
+BUDGET = 6000.0
 #: 멈출 때가 지나도 안 끝나는 프로세스를 이만큼 더 기다렸다가 끊는다(초).
 GRACE = 20.0
 CHILD = ROOT / "tools/cron/compare_areas_child.py"
@@ -177,8 +180,14 @@ def compare(area: str, seconds: float) -> None:
         tell(area, folder)
 
 
+def chosen_areas() -> list[str]:
+    """환경값에 적힌 구역을 적힌 차례로. `all` 이 있으면 견줄 목록이 있는 구역 모두."""
+    named = list(dict.fromkeys(filter(None, re.split(r"[,\s]+", os.environ.get(AREAS_ENV, "")))))
+    return area_names() if EVERY_AREA in named else named
+
+
 def main(budget: float = BUDGET) -> int:
-    areas = list(dict.fromkeys(filter(None, re.split(r"[,\s]+", os.environ.get(AREAS_ENV, "")))))
+    areas = chosen_areas()
     if not areas:
         print(f"미리 견주기: {AREAS_ENV} 가 비어 있어 아무것도 하지 않음", flush=True)
         return 0
