@@ -7,6 +7,7 @@ from foms.areas.attachments.schemas.categories import (
     parse_as_kind,
     parse_attachment_item_index,
 )
+from foms.areas.attachments.schemas.shape import resolve_attachment_category
 from foms.areas.attachments.schemas.upload_keys import category_upload_allowed, parse_upload_folder, validate_upload_key
 from foms.areas.attachments.schemas.upload_policy import DIRECT_UPLOAD_ALLOWED_CONTENT_TYPES
 from foms.areas.attachments.service.events import ATTACHMENT_ADDED, emit_attachment_event
@@ -15,7 +16,6 @@ from foms.areas.attachments.service.shape import (
     bind_as_log_id_for_upload,
     get_erp_media_max_size,
     resolve_as_sort_order,
-    resolve_attachment_category,
     serialize_attachment,
 )
 from foms.core.auth import get_user_by_id, login_required

@@ -10,5 +10,41 @@
   "foms/services/order_storage_cleanup.py:storage_targets_for_orders": {
     "why": "표에서 모으기 · 도면에서 모으기 · 주문에서 모으기를 세 함수로 나눴다. 고른 파일 목록은 글자 그대로 같다.",
     "test": "tests/domains/test_attachments_new_cleanup.py::test_the_same_files_are_picked_for_deletion"
+  },
+  "issue_ticket": {
+    "why": "품목 찾기와 저장 열쇠 짓기를 작은 함수로 나눴다. 확인하는 차례와 오류 글은 전과 같다.",
+    "test": "tests/domains/test_attachments_new_upload_ticket.py::test_issue_gives_the_same_ticket_or_error"
+  },
+  "complete_ticket": {
+    "why": "끝난 표의 첨부 찾기, 기한 확인, 주문과 품목 잠그기, 첨부 만들기를 작은 함수로 나눴다. 잠그고 확인하고 끝내는 차례는 전과 같다.",
+    "test": "tests/domains/test_attachments_new_upload_ticket.py::test_complete_gives_the_same_answer_rows_and_locks"
+  },
+  "convert_order_attachment_heic": {
+    "why": "읽어서 바꾸기, 첨부 잠그기, 갈아 끼우기, 기록 남기기, 되돌리기를 작은 함수로 나눴다. 저장하는 차례와 실패할 때 치우는 파일은 전과 같다.",
+    "test": "tests/domains/test_attachments_new_pictures.py::test_converting_leaves_the_same_things"
+  },
+  "_generate_order_attachment_thumbnail_background": {
+    "why": "첨부에 열쇠를 적는 일을 작은 함수로 뺐다. 이미 작은 그림이 있으면 덮어쓰지 않는 것도 전과 같다.",
+    "test": "tests/domains/test_attachments_new_pictures.py::test_small_picture_key_is_written_once"
+  },
+  "schedule_order_attachment_thumbnail_generation": {
+    "why": "함수 안에 있던 import 를 파일 맨 위로 올리고 공통 대기열 함수를 부른다. 대기열이 안 될 때 이 서버에서 돌리는 것은 전과 같다.",
+    "test": "tests/domains/test_attachments_new_pictures.py::test_small_picture_goes_to_the_queue_then_to_the_server"
+  },
+  "_executor": {
+    "why": "옛 코드가 이미 만든 일꾼 줄을 함께 쓴다. 따로 만들면 동시에 도는 수가 두 배가 된다.",
+    "test": "tests/domains/test_attachments_new_pictures.py::test_old_and_new_share_the_same_worker_lines"
+  },
+  "_thumb_workers_raw": {
+    "why": "옛 코드의 일꾼 줄을 함께 써서, 일꾼 수를 읽는 일도 옛 코드에만 둔다.",
+    "test": "tests/domains/test_attachments_new_pictures.py::test_old_and_new_share_the_same_worker_lines"
+  },
+  "_thumb_workers": {
+    "why": "옛 코드의 일꾼 줄을 함께 써서, 일꾼 수를 정하는 일도 옛 코드에만 둔다.",
+    "test": "tests/domains/test_attachments_new_pictures.py::test_old_and_new_share_the_same_worker_lines"
+  },
+  "_thumbnail_executor": {
+    "why": "옛 코드가 이미 만든 일꾼 줄을 함께 쓴다. 따로 만들면 동시에 도는 수가 두 배가 된다.",
+    "test": "tests/domains/test_attachments_new_pictures.py::test_old_and_new_share_the_same_worker_lines"
   }
 }

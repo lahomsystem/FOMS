@@ -2,28 +2,38 @@
 
 from __future__ import annotations
 
-import os
-from concurrent.futures import ThreadPoolExecutor
-
 from foms.areas.files.service.list_thumb_schedule import schedule_list_thumb
 from foms.core.db import db_session
 from foms.core.files import LIST_THUMB_SIZES, get_storage
+from foms.core.jobs import enqueue_thumbnail_generation
 from foms.services.error_logging import log_handled_exception
+
+# 옛 코드와 함께 쓰는 일꾼 줄이다. 따로 만들면 동시에 도는 수가 두 배가 된다.
+from foms.services.order_attachment_thumbnail import _thumbnail_executor
 from models import OrderAttachment
 
 __all__ = ["schedule_order_attachment_thumbnail_generation"]
-_thumb_workers_raw = os.environ.get("ORDER_ATTACHMENT_THUMBNAIL_WORKERS", "2")
 
-try:
-    _thumb_workers = int(_thumb_workers_raw or 2)
-except (TypeError, ValueError):
-    _thumb_workers = 2
-_thumb_workers = max(1, min(_thumb_workers, 4))
-_thumbnail_executor = ThreadPoolExecutor(max_workers=_thumb_workers)
+
+def _save_thumbnail_key(attachment_id: int, thumbnail_key: str) -> None:
+    """첨부에 작은 그림이 아직 없을 때만 그 열쇠를 적는다."""
+    attachment_db = db_session()
+    try:
+        attachment = attachment_db.query(OrderAttachment).filter(
+            OrderAttachment.id == attachment_id
+        ).first()
+        if attachment is not None:
+            key = getattr(attachment, "thumbnail_key", None)
+            if key is None or key == "":
+                attachment.thumbnail_key = thumbnail_key
+            attachment_db.commit()
+    finally:
+        attachment_db.close()
+        db_session.remove()
 
 
 def _generate_order_attachment_thumbnail_background(attachment_id: int, storage_key: str) -> None:
-    """Generate and persist a thumbnail for a stored order attachment."""
+    """저장된 첨부의 작은 그림을 만들고 그 열쇠를 첨부에 적는다."""
     if not attachment_id or not storage_key:
         return
     try:
@@ -34,48 +44,32 @@ def _generate_order_attachment_thumbnail_background(attachment_id: int, storage_
         thumbnail_key = result.get("thumbnail_key")
         if not thumbnail_key:
             return
-
-        attachment_db = db_session()
-        try:
-            attachment = attachment_db.query(OrderAttachment).filter(
-                OrderAttachment.id == attachment_id
-            ).first()
-            if attachment is not None:
-                key = getattr(attachment, "thumbnail_key", None)
-                if key is None or key == "":
-                    attachment.thumbnail_key = thumbnail_key
-                attachment_db.commit()
-        finally:
-            attachment_db.close()
-            db_session.remove()
-    except Exception as exc:
+        _save_thumbnail_key(attachment_id, thumbnail_key)
+    except Exception as exc:  # noqa: BLE001 — 작은 그림을 못 만들어도 첨부는 그대로 쓸 수 있다
         print(f"[OrderAttachmentThumbnail] background generation error: {exc}")
 
 
 def _schedule_list_thumbs_now(storage_key: str) -> None:
-    """올린 순간 목록 작은 그림(320) · 창 중간 그림(640)을 워커에 미리 맡긴다.
+    """목록용 작은 그림(320)과 창에 쓰는 중간 그림(640)을 올리자마자 맡긴다.
 
-    처음 여는 사람이 원본(평균 2.4MB)을 받아 화면이 멈추던 것(완료 탭 2026-12-15 운영: 작은 그림 302 의
-    79% 가 주문 첨부) — 처음 열 때 만들던 것을 올릴 때로 당긴다. 큐가 막혀도 업로드는 그대로 간다.
+    처음 여는 사람이 큰 원본을 받느라 기다리지 않게 하려는 것이다. 맡기지 못해도 올리기는 그대로 끝난다.
     """
     try:
         for size in LIST_THUMB_SIZES:
             schedule_list_thumb(storage_key, size)
-    except Exception:
+    except Exception:  # noqa: BLE001 — 맡기지 못해도 올리기는 끝나야 한다
         log_handled_exception("list thumb pre-schedule")
 
 
 def schedule_order_attachment_thumbnail_generation(attachment_id: int, storage_key: str) -> None:
-    """Schedule thumbnail generation through RQ first, then ThreadPool fallback."""
+    """작은 그림 만들기를 대기열에 맡긴다. 대기열이 안 되면 이 서버의 뒷일로 돌린다."""
     if not attachment_id or not storage_key:
         return
     _schedule_list_thumbs_now(storage_key)
     try:
-        from foms.services.jobs.queue import enqueue_thumbnail_generation
-
         if enqueue_thumbnail_generation(attachment_id, storage_key):
             return
-    except Exception:
+    except Exception:  # noqa: BLE001 — 대기열이 어떻게 고장 나도 아래에서 대신 돌린다
         log_handled_exception("thumbnail enqueue")
     try:
         _thumbnail_executor.submit(
@@ -83,5 +77,5 @@ def schedule_order_attachment_thumbnail_generation(attachment_id: int, storage_k
             int(attachment_id),
             storage_key,
         )
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 — 맡기지 못해도 올리기는 끝나야 한다
         print(f"[OrderAttachmentThumbnail] schedule error: {exc}")

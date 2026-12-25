@@ -18,24 +18,21 @@ from models import OrderAttachment
 
 
 def _att_key(att: OrderAttachment, key: str) -> str | None:
-    """ORM 인스턴스에서 storage_key/thumbnail_key 값을 꺼낸다."""
+    """첨부 줄에서 저장 열쇠를 글자로 꺼낸다. 비어 있으면 None 이다."""
     value = getattr(att, key, None)
     return str(value) if value is not None and value else None
 
 
 def resolve_as_log_ref(order: Any, category, raw_as_log_id):
-    """AS 첨부를 타임라인 기록에 결합할 ``as_log_id`` 검증 (AS-FRESH-01 T2).
-
-    form 업로드와 direct 업로드 완료 두 경로가 공유한다 — 한쪽만 손보면 같은 파일이
-    올라온 경로에 따라 결합되기도 안 되기도 한다.
+    """AS 첨부를 어느 AS 기록에 묶을지 확인한다. 서버를 거쳐 올리든 저장소로 바로 올리든 같은 규칙을 쓴다.
 
     Args:
-        order: 대상 ``Order``(structured_data 로 항목 존재를 확인).
-        category: 정규화된 첨부 카테고리.
-        raw_as_log_id: 요청이 보낸 원값(없으면 None/빈 문자열).
+        order: 대상 주문. 그 AS 기록이 정말 있는지 본다.
+        category: 정리된 첨부 종류.
+        raw_as_log_id: 화면이 보낸 값 그대로. 없으면 None 이나 빈 글자.
 
     Returns:
-        ``(ok, as_log_id | None, 오류문구 | None)``. 값이 없으면 ``(True, None, None)``.
+        ``(통과, 기록 번호 또는 None, 오류 글 또는 None)``. 값이 없으면 ``(True, None, None)``.
     """
     log_id = str(raw_as_log_id or "").strip()
     if not log_id:
@@ -43,8 +40,7 @@ def resolve_as_log_ref(order: Any, category, raw_as_log_id):
     if len(log_id) > 64:
         return False, None, "as_log_id 형식이 올바르지 않습니다."
     if category != "as":
-        # 결합 축은 AS 첨부 전용이다. 다른 분류에 붙으면 회차 필터·기록별 렌더가
-        # 조용히 오작동한다(조용한 무시 대신 명시 거부).
+        # 다른 종류의 첨부에 붙으면 회차별로 거르는 화면이 말없이 틀어지므로, 무시하지 않고 거절한다.
         return False, None, "as_log_id 는 AS 첨부에만 지정할 수 있습니다."
     structured = getattr(order, "structured_data", None)
     entries = ((structured or {}).get("shipment") or {}).get("as_log")
@@ -59,17 +55,17 @@ def resolve_as_log_ref(order: Any, category, raw_as_log_id):
 
 
 def bind_as_log_id_for_upload(db, order, category, raw_as_log_id, user):
-    """업로드 결합 id. 명시값은 검증, AS 빈 값은 현재 회차 앵커 (AS-BIND-01).
+    """올린 첨부를 묶을 AS 기록을 정한다. 보낸 값이 있으면 확인하고, AS 첨부인데 비어 있으면 지금 회차에 묶는다.
 
     Args:
         db: 세션.
         order: 대상 주문.
-        category: 정규화된 분류.
-        raw_as_log_id: 요청 원값.
-        user: 업로드 직원.
+        category: 정리된 첨부 종류.
+        raw_as_log_id: 화면이 보낸 값 그대로.
+        user: 올린 직원.
 
     Returns:
-        ``(ok, as_log_id | None, 오류문구 | None)``.
+        ``(통과, 기록 번호 또는 None, 오류 글 또는 None)``.
     """
     ok, log_id, err = resolve_as_log_ref(order, category, raw_as_log_id)
     if not ok or log_id or category != "as":
@@ -82,19 +78,17 @@ def bind_as_log_id_for_upload(db, order, category, raw_as_log_id, user):
 
 
 def resolve_as_sort_order(db, order_id, category, as_log_id, raw):
-    """업로드 요청의 sort_order 를 확정한다 (AS-SORT-01).
-
-    AS 첨부가 값을 안 보내면 같은 기록 그룹의 max+1. 다른 분류는 NULL 유지.
+    """올린 첨부의 차례를 정한다. AS 첨부인데 차례를 보내지 않았으면 같은 기록의 맨 뒤에 놓고, 다른 종류는 비워 둔다.
 
     Args:
         db: 세션.
-        order_id: 주문 PK.
-        category: 정규화된 분류.
-        as_log_id: 결합된 기록 id(없으면 None).
-        raw: 요청 원값.
+        order_id: 주문 번호.
+        category: 정리된 첨부 종류.
+        as_log_id: 묶인 AS 기록 번호. 없으면 None.
+        raw: 화면이 보낸 값 그대로.
 
     Returns:
-        ``(ok, sort_order|None, 오류문구|None)``.
+        ``(통과, 차례 또는 None, 오류 글 또는 None)``.
     """
     ok, sort_order, err = parse_attachment_sort_order(raw)
     if not ok:
@@ -105,7 +99,7 @@ def resolve_as_sort_order(db, order_id, category, as_log_id, raw):
 
 
 def get_erp_media_max_size(filename):
-    """ERP Beta 첨부 파일 타입별 최대 크기 (바이트)."""
+    """파일 꼴마다 올릴 수 있는 가장 큰 크기(바이트)를 돌려준다."""
     if "." not in filename:
         return 10 * 1024 * 1024
     ext = filename.rsplit(".", 1)[1].lower()
@@ -118,28 +112,13 @@ def get_erp_media_max_size(filename):
     return 20 * 1024 * 1024
 
 
-def resolve_attachment_category(folder: str, category_param):
-    """Infer attachment category from explicit param or upload folder."""
-    if category_param is not None:
-        return normalize_attachment_category(category_param) or "measurement"
-    parts = folder.split("/")
-    if len(parts) >= 2 and parts[0] == "orders" and parts[1].isdigit():
-        seg = parts[2] if len(parts) > 2 else "measurement"
-        if seg == "drawing_gateway":
-            return "drawing"
-        if seg == "blueprint":
-            return "measurement"
-        return normalize_attachment_category(seg) or "measurement"
-    return "measurement"
-
-
 def serialize_attachment(
     att: OrderAttachment,
     *,
     order: Any | None = None,
     user: Any | None = None,
 ) -> dict:
-    """Convert attachment ORM object to API payload with resolved URLs."""
+    """첨부 한 줄을 보기 · 내려받기 · 작은 그림 주소까지 붙여 화면에 줄 모양으로 만든다."""
     data = att.to_dict()
     data["category"] = normalize_attachment_category(data.get("category")) or "measurement"
     storage_key = _att_key(att, "storage_key")
@@ -147,14 +126,12 @@ def serialize_attachment(
     data["view_url"] = build_file_view_url(storage_key) if storage_key else ""
     data["download_url"] = build_file_download_url(storage_key) if storage_key else ""
     data["thumbnail_view_url"] = build_file_view_url(thumbnail_key) if thumbnail_key else None
-    # 작은 칸(40~110px) <img src> 전용 320px 작은 그림 길(SPEC 2026-11-19). 그림이 아니면 None — 화면은 지금 주소로 떨어진다.
-    # 더하기만 한다: view_url(원본) · thumbnail_view_url(옛 300px)은 큰 자리 · 뷰어가 그대로 쓴다.
+    # 작은 칸에 쓰는 320px 그림 주소. 그림이 아니면 None 이고, 화면은 위의 주소를 쓴다.
     data["small_url"] = list_thumb_url(storage_key)
-    # PC 대시보드 첨부 창 카드(높이 180 · col-md-4) 등 중간 크기 칸용 640 길(SPEC 2026-11-20-mid-size-image). 더하기만 한다.
+    # 첨부 창의 카드처럼 중간 크기 칸에 쓰는 640px 그림 주소.
     data["mid_url"] = mid_thumb_url(storage_key)
     if order is not None and user is not None:
-        # 지금 최종 도면(drawing_current_files)은 삭제 API 가 누구에게나 409 다 — 휴지통 버튼을
-        # 그리면 눌러도 안 지워진다(주문 5690, 실패 문구는 화면 밖에 떴다).
+        # 지금 쓰는 최종 도면은 누구도 지울 수 없다. 눌러도 안 지워지는 휴지통 버튼이 나오지 않게 한다.
         data["can_delete"] = (
             storage_key not in _current_drawing_keys(order)
             and can_delete_order_attachment(user, order, att)

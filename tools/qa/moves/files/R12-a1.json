@@ -29,6 +29,10 @@
         "foms/services/files/upload_authz.py:*"
       ]
     },
+    "foms/areas/attachments/schemas/shape.py": {
+      "about": "올린 폴더나 받은 값으로 첨부의 종류를 정한다.",
+      "from": ["foms/api/files/common.py:resolve_attachment_category"]
+    },
     "foms/areas/attachments/service/shape.py": {
       "about": "첨부 한 줄을 화면에 줄 모양으로 만들고, AS 묶음과 차례를 정한다.",
       "from": [
@@ -37,7 +41,6 @@
         "foms/api/files/common.py:bind_as_log_id_for_upload",
         "foms/api/files/common.py:resolve_as_sort_order",
         "foms/api/files/common.py:get_erp_media_max_size",
-        "foms/api/files/common.py:resolve_attachment_category",
         "foms/api/files/common.py:serialize_attachment",
         "foms/api/files/common.py:_current_drawing_keys"
       ]
