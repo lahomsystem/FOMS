@@ -82,12 +82,6 @@
         "foms/api/regional_share.py:regional_share_send",
         "foms/api/regional_share.py:regional_share_dismiss"
       ]
-    },
-    "foms/areas/regional/routes/metro.py": {
-      "about": "수도권 주문판 화면의 주소.",
-      "from": [
-        "foms/web/measurement/dashboard.py:metropolitan_dashboard"
-      ]
     }
   },
   "keep_calling": {

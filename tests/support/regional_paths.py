@@ -1,4 +1,4 @@
-"""지방 · 자가실측 · 수도권 주문판 시험이 쓰는 이름마다 옛 자리와 새 자리를 적은 표."""
+"""지방 · 자가실측 주문판 시험이 쓰는 이름마다 옛 자리와 새 자리를 적은 표."""
 from __future__ import annotations
 
 from types import ModuleType

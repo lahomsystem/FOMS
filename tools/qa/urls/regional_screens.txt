@@ -1,4 +1,4 @@
-# 지방 · 자가실측 · 수도권 주문판의 장면. 저장하거나 보내는 단추는 누르지 않는다.
+# 지방 · 자가실측 주문판의 장면. 저장하거나 보내는 단추는 누르지 않는다.
 /regional_dashboard
 @sales /regional_dashboard
 @viewer /regional_dashboard
@@ -6,6 +6,3 @@
 /regional_dashboard?search_query=%EC%8B%9C%ED%97%98%EC%86%90%EB%8B%98%EC%83%81%EC%B0%A8
 /self_measurement_dashboard
 @sales /self_measurement_dashboard
-/metropolitan_dashboard
-@sales /metropolitan_dashboard
-/metropolitan_dashboard?search_query=%EC%8B%9C%ED%97%98%EC%86%90%EB%8B%98%EC%98%A4%EB%8A%98

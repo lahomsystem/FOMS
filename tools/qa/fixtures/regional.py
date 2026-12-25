@@ -1,4 +1,4 @@
-"""지방 · 자가실측 · 수도권 주문판 비교용 준비물 — 칸 하나마다 주문 하나.
+"""지방 · 자가실측 주문판 비교용 준비물 — 칸 하나마다 주문 하나.
 
 손님 이름이 곧 붙잡는 갈래다(`시험손님상차오늘` = 상차일이 오늘인 집).
 날짜는 비교 시각 2026-12-16 14:00 과 2027-01-01 00:30 에 맞춰 골랐다.
@@ -139,24 +139,9 @@ def seed_self(boards: Boards) -> None:
     boards.regional("시험손님협력사", "DRAWING", partner_org_id=org.id)
 
 
-def seed_metro(boards: Boards) -> None:
-    """수도권 — 알림 네 칸 · AS · 보류, 쉼표로 이은 날짜와 읽지 못하는 날짜. 한 번에 보여 줄 수를 넘기는 주문은 맨 뒤에 넣는다."""
+def seed_other(boards: Boards) -> None:
+    """지방도 자가실측도 아닌 주문 하나. 두 주문판에 오르지 않고, 체크 칸과 메모 저장도 거절된다."""
     boards.order("시험손님오늘실측", "MEASURED", measurement_date=TODAY)
-    boards.order("시험손님여러날실측", "MEASURED", measurement_date=f"{BEFORE}, {TODAY},{NEW_YEAR}")
-    boards.order("시험손님설치미정", "MEASURED", measurement_date=BEFORE, scheduled_date="")
-    boards.order("시험손님설치정함", "MEASURED", measurement_date=BEFORE, scheduled_date="2026-12-20")
-    boards.order("시험손님실측글", "MEASURED", measurement_date="다음 주")
-    boards.order("시험손님실측내일", "RECEIVED", measurement_date=TOMORROW)
-    boards.order("시험손님설치지남", "SCHEDULED", scheduled_date=BEFORE)
-    boards.order("시험손님상차예정지남", "SHIPPED_PENDING", scheduled_date=f"글,{BEFORE}")
-    boards.order("시험손님설치새해", "SCHEDULED", scheduled_date=NEW_YEAR)
-    boards.order("시험손님수도권에이에스", "AS_RECEIVED", as_received_date=BEFORE)
-    boards.order("시험손님수도권보류", "ON_HOLD")
-    for number in range(22):
-        boards.order(f"시험손님진행{number}", "PRODUCTION")
-    for number in range(51):
-        day = datetime(2026, 10, 1) + timedelta(days=number)
-        boards.order(f"시험손님완료{number}", "AS_COMPLETED" if number % 5 == 0 else "COMPLETED", completion_date=f"{day:%Y-%m-%d}")
 
 
 def seed(ctx: Any) -> None:
@@ -164,7 +149,7 @@ def seed(ctx: Any) -> None:
     people.finish(ctx)
     desk = Desk(ctx)
     boards = Boards(desk)
-    for part in (seed_regional, seed_shares, seed_missing, seed_self, seed_metro):
+    for part in (seed_regional, seed_shares, seed_missing, seed_self, seed_other):
         part(boards)
     ctx.flask_app.config["WRITE_GUARD_ENABLED"] = True
     print("SEEDED regional " + " ".join(f"{name}={number}" for name, number in desk.ids.items()), flush=True)

@@ -1,4 +1,4 @@
-# 지방 · 자가실측 · 수도권 주문판을 여는 주소. tools/qa/fixtures/regional.py 자료와 함께 쓴다.
+# 지방 · 자가실측 주문판을 여는 주소. tools/qa/fixtures/regional.py 자료와 함께 쓴다.
 # 지방: 계정마다, 찾는 말마다
 /regional_dashboard
 @accounting /regional_dashboard
@@ -37,25 +37,6 @@
 /self_measurement_dashboard?search_query=%EC%96%B4%EB%94%98%EA%B0%80
 /self_measurement_dashboard?search_query=%EC%97%86%EB%8A%94%20%EC%86%90%EB%8B%98
 /self_measurement_dashboard?search_query=%20
-# 수도권: 계정마다, 찾는 말마다
-/metropolitan_dashboard
-@accounting /metropolitan_dashboard
-@cs_manager /metropolitan_dashboard
-@sales /metropolitan_dashboard
-@production /metropolitan_dashboard
-@installer /metropolitan_dashboard => 302
-@as_installer /metropolitan_dashboard => 302
-@freelancer /metropolitan_dashboard => 302
-@viewer /metropolitan_dashboard
-@partner /metropolitan_dashboard => 302
-/metropolitan_dashboard?search_query=%EC%8B%9C%ED%97%98%EC%86%90%EB%8B%98%EC%83%81%EC%B0%A8
-/metropolitan_dashboard?search_query=0000
-/metropolitan_dashboard?search_query=%EC%8B%9C%ED%97%98%EC%98%81%EC%97%85
-/metropolitan_dashboard?search_query=%EB%AC%B8%20%EC%95%9E%EC%97%90
-/metropolitan_dashboard?search_query=%EC%98%88%EC%A0%84%20%EC%A3%BC%EB%AC%B8
-/metropolitan_dashboard?search_query=%EC%96%B4%EB%94%98%EA%B0%80
-/metropolitan_dashboard?search_query=%EC%97%86%EB%8A%94%20%EC%86%90%EB%8B%98
-/metropolitan_dashboard?search_query=%20
 # 주문판에 빠진 지방 주문을 펴서 열기
 /regional_dashboard?missing=1
 @sales /regional_dashboard?missing=1

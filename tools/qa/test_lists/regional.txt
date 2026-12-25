@@ -1,4 +1,4 @@
-# 지방 · 자가실측 · 수도권 주문판의 시험. 옛 코드로 한 번, 새 코드로 한 번 돌린다(tools/qa/area_tests.py).
+# 지방 · 자가실측 주문판의 시험. 옛 코드로 한 번, 새 코드로 한 번 돌린다(tools/qa/area_tests.py).
 tests/domains/test_regional_*.py
 tests/domains/test_audit_gap_regional.py
 tests/domains/test_audit_gap_ghost_rows.py

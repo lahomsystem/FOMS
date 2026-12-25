@@ -1,4 +1,4 @@
-"""나눈 주문판 셋이 옛 함수와 같은 화면을 그리는지 본다. 옛 함수를 통째로 불러 넘긴 값과 HTML 을 견준다."""
+"""나눈 주문판 둘이 옛 함수와 같은 화면을 그리는지 본다. 옛 함수를 통째로 불러 넘긴 값과 HTML 을 견준다."""
 from __future__ import annotations
 
 import itertools
@@ -11,7 +11,6 @@ import time_machine
 from flask import template_rendered
 
 from db import db_session
-from foms.areas.regional.routes import metro as new_metro
 from foms.areas.regional.routes import page as new_page
 from foms.services.orders import regional_auto_share as ras
 from foms.web.measurement import dashboard as old
@@ -23,8 +22,6 @@ BOARDS = {
     "/regional_dashboard": ("dashboards.regional_dashboard", old.regional_dashboard, new_page.regional_dashboard),
     "/self_measurement_dashboard": (
         "dashboards.self_measurement_dashboard", old.self_measurement_dashboard, new_page.self_measurement_dashboard),
-    "/metropolitan_dashboard": (
-        "dashboards.metropolitan_dashboard", old.metropolitan_dashboard, new_metro.metropolitan_dashboard),
 }
 STATUSES = ("RECEIVED", "MEASURED", "SCHEDULED", "SHIPPED_PENDING", "ON_HOLD", "COMPLETED", "AS_RECEIVED",
             "AS_COMPLETED", "CS", "DRAWING", "DELETED")
@@ -54,7 +51,7 @@ def _add(number: int, **columns) -> Order:
 
 
 def _seed_boards() -> None:
-    """지방 · 자가실측은 상태마다 상차일 갈래를, 수도권은 상태마다 실측일 · 설치일 갈래를 모두 넣는다."""
+    """지방 · 자가실측은 상태마다 상차일 갈래를 모두 넣고, 두 판에 오르지 않을 주문도 섞는다."""
     numbers = itertools.count(1)
     for status, day in itertools.product(STATUSES, DATES):
         number = next(numbers)
@@ -100,9 +97,8 @@ def _open(client, monkeypatch, view, url: str) -> tuple:
 _PASSED = {
     "share_status", "drawing_ctas", "drawing_workbench_ids", "complete_ctas", "pending_orders", "scheduled_orders",
     "completed_orders", "as_orders", "shipping_alerts", "missing_regional_orders", "open_missing_regional_orders",
-    "can_fix_missing_regional_orders", "missing_orders_return_to", "STATUS", "SELF_BOARD_STATUS", "METRO_BOARD_STATUS",
-    "search_query", "today", "tomorrow", "urgent_alerts", "measurement_alerts", "pre_measurement_alerts",
-    "installation_alerts", "hold_orders", "normal_orders",
+    "can_fix_missing_regional_orders", "missing_orders_return_to", "STATUS", "SELF_BOARD_STATUS",
+    "search_query", "today", "tomorrow",
 }
 
 
@@ -177,14 +173,3 @@ def test_boards_send_strangers_to_login_the_same(client, monkeypatch, url):
         response = client.get(url)
         answers.append((response.status_code, response.headers.get("Location")))
     assert answers[0] == answers[1] and answers[0][0] == 302
-
-
-def test_metro_cuts_long_lists_the_same(client, monkeypatch):
-    """진행 중은 20건, 완료는 50건까지만 올린다."""
-    login_new_user(client, "qa_board", "STAFF")
-    for number in range(60):
-        _add(number, is_regional=False, status="SHIPPED_PENDING")
-        _add(number, is_regional=False, status="COMPLETED", completion_date=f"2026-{1 + number % 12:02}-01")
-    db_session.commit()
-    context = _same(client, monkeypatch, "/metropolitan_dashboard")
-    assert (len(context["normal_orders"]), len(context["completed_orders"])) == (20, 50)
