@@ -3,6 +3,7 @@
  * 한 번만 도니 그 안의 변수는 문서에 하나뿐이고, 함수 밖의 변수로 옮겨도 뜻이 같다.
  */
 import { readyFunction } from './ready.mjs';
+import { isCovered } from './screen.mjs';
 import { calledAtOnce, isFunction, walk } from './tree.mjs';
 
 const WINDOW = new Set(['window', 'globalThis', 'self']);
@@ -126,7 +127,7 @@ export function isFixed(node) {
   let isIt = true;
   walk(node ?? { type: 'Literal' }, (one) => {
     if (isFunction(one)) return false;
-    isIt &&= FIXED.has(one.type);
+    isIt &&= FIXED.has(one.type) || isCovered(one.name);
     return isIt;
   });
   return isIt;

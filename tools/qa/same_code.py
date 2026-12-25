@@ -8,7 +8,7 @@
 판정
     같음            글자와 뜻이 같고, 부르는 것도 하나하나 끝까지 같다. 함수 안의 import 를 파일 위로 올린 것은 따로 센다.
     주석만 다름     설명글 · 주석 · 타입 표기만 다르다.
-    표대로만 다름   표의 keep_calling · drop_decorators 에 적은 것만 다르다. 그 바꿈 하나하나를 사람이 한 번 보면 된다.
+    표대로만 다름   표의 keep_calling · drop_decorators · after 에 적은 것만 다르다. 그 바꿈 하나하나를 사람이 한 번 보면 된다.
     부르는 것이 다름  몸은 같은데 부르는 것 가운데 다르거나 증명되지 않은 것이 있다.
     다름            몸이 다르다. 사람이 고친 것이니 같은 자료를 넣어 답을 견주는 시험이 있어야 한다.
     없어짐          새 자리에 그 이름이 없다. 새로 썼거나 빠뜨린 것이다.
@@ -32,8 +32,9 @@ sys.path.insert(0, str(ROOT))
 from tools.qa.code_eyes import every_eye, is_changeable  # noqa: E402
 from tools.qa.code_names import Import  # noqa: E402
 from tools.qa.code_shape import Ref, comments, decorator_name, shape_of, source_of  # noqa: E402
-from tools.qa.code_tree import Module, Tree, Unit  # noqa: E402
+from tools.qa.code_tree import Module, Target, Tree, Unit  # noqa: E402
 from tools.qa.move_table import Place, Table, TableError, read_table  # noqa: E402
+from tools.qa.old_loggers import same_logger  # noqa: E402
 
 SAME, NOTES, DECLARED, CALLS = "같음", "주석만 다름", "표대로만 다름", "부르는 것이 다름"
 DIFFERENT, GONE, NEW = "다름", "없어짐", "새것"
@@ -127,7 +128,7 @@ class Judge:
         whole = [shape_of(self.old, *before, dropped=dropped), shape_of(self.new, *after)]
         loose = [shape_of(self.old, *before, loose=True, dropped=dropped), shape_of(self.new, *after, loose=True)]
         if loose[0].text != loose[1].text or names[0] != names[1] or self._second_copy(pair, before[1]):
-            return Fact(DIFFERENT, level=UNPROVEN)
+            return Fact(NOTES, level=AS_TABLE) if same_logger(before, after) else Fact(DIFFERENT, level=UNPROVEN)
         notes = [comments(source_of(*side)) for side in (before, after)]
         same = whole[0].text == whole[1].text and notes[0] == notes[1]
         decorators = [decorator_name(d) for node in before[1].nodes for d in getattr(node, "decorator_list", [])]
@@ -138,14 +139,14 @@ class Judge:
 
     def _second_copy(self, pair: Pair, unit: Unit) -> bool:
         """표에 없는 짝인데 값을 담는 상수가 두 자리에 따로 있다. 글자가 같아도 같은 그릇이 아니다."""
-        return pair[0] != pair[1] and self.table.moves.get(pair[0]) != pair[1] and is_changeable(unit)
+        return pair[0] != pair[1] and self.table.home(pair[0]) != pair[1] and is_changeable(unit)
 
     def _pair(self, need: tuple[Ref, Ref]) -> Pair | None:
         """견줘 봐야 아는 짝. 같은 폴더의 같은 자리면 볼 것도 없이 같다."""
         old, new = need[0].target, need[1].target
         if old.kind != "unit" or new.kind != "unit" or (self.old is self.new and old == new):
             return None
-        return Place(old.place, old.name), Place(new.place, new.name)
+        return _place(old), _place(new)
 
     def _level(self, need: tuple[Ref, Ref]) -> int:
         old, new = need
@@ -154,7 +155,9 @@ class Judge:
         return min(level, AS_TABLE) if self._declared(old, new) else level
 
     def _declared(self, old: Ref, new: Ref) -> bool:
-        """표에 적은 대로 불러오는 곳을 바꾼 것인가."""
+        """표에 적은 대로 불러오는 곳을 바꾼 것인가. 앞 표가 옮긴 것이 옛것과 같은지는 앞 표를 견줄 때 본다."""
+        if old.target.kind == "unit" and self.table.moved_before.get(_place(old.target)) == _place(new.target):
+            return True
         module, _, name = self.table.redirect(old.asked).rpartition(".")
         return bool(module) and self.new.resolve(Import(module, name)) == new.target
 
@@ -179,18 +182,29 @@ class Judge:
         yield from (line for line in difflib.unified_diff(*texts, lineterm="", n=0) if not line.startswith(("---", "+++", "@@")))
 
     def _new_ones(self) -> Iterator[Result]:
-        known = {*self.table.moves.values()}
+        known = {*self.table.moves.values(), *self.table.moved_before.values(), *self._loggers()}
         for path in self._new_files():
             module = self.new.file(path)
             for name, unit in module.units.items() if module else ():
                 if Place(path, name) not in known:
                     yield Result(None, Place(path, name), NEW, unit.kind, source_of(module, unit).count("\n"))
 
+    def _loggers(self) -> Iterator[Place]:
+        """새 파일마다 옛 이름으로 둔 로거. 옛 파일에 있던 것이라 새로 생긴 것이 아니다."""
+        for old, new in self.facts:
+            before, after = self._unit(self.old, old), self._unit(self.new, new)
+            if before and after and same_logger(before, after):
+                yield new
+
     def _new_files(self) -> list[str]:
         """표의 새 파일과, 그 구역 폴더에 있는 다른 파일까지."""
         areas = {"/".join(path.split("/")[:3]) for path in self.table.about if path.startswith("foms/areas/")}
         inside = {f.relative_to(self.new.root).as_posix() for area in areas for f in (self.new.root / area).rglob("*.py")}
         return sorted({*self.table.about, *inside})
+
+
+def _place(target: Target) -> Place:
+    return Place(target.place, target.name)
 
 
 def summary(results: Iterable[Result]) -> list[str]:

@@ -1,0 +1,6 @@
+{
+  "foms/services/cs_agent/brain.py:_default_client": {
+    "why": "바탕이 구역의 오류 BrainNotReady 를 알면 안 되므로, 자격을 못 읽었을 때 AnthropicError 를 그대로 낸다. BrainNotReady 로 바꾸는 일은 부르는 구역이 한다.",
+    "test": "tests/domains/test_core_ai.py::test_unreadable_credentials_raise_the_sdk_error"
+  }
+}

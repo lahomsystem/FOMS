@@ -172,7 +172,7 @@
   /**
    * edit: 사람이 이 폼에서 고치고 [저장]해야 남는 것만 추린다. 폼을 읽을 때 딸려 오는 나머지까지 견주면 열어 보기만
    * 하거나 PUSH 만 보내도 '고친 것'이 된다. 빼는 것:
-   *  - 화면 사본에서 그대로 옮겨 싣는 키(PUSH 기록 · AS 기록 …). 그 가운데 사람이 고치는 시공 담당자와 견적서 손줄은 남긴다.
+   *  - 화면 사본에서 그대로 옮겨 싣는 키(AS 기록 …). 그 가운데 사람이 고치는 시공 담당자와 견적서 손줄은 남긴다.
    *  - 단계 말고 workflow 에 딸린 기록
    *  - 입금 확인 · 잔금 결제수단: 누르는 순간 서버에 저장된다. 초안은 [저장]해야 남으니 그대로 둔다.
    *  - 품목마다 붙는 단가 묶음(pricing): 제품명 · 규격 · 옵션 · 금액 칸에서 계산한 값이라 고치면 그 칸에서 드러난다.
@@ -952,6 +952,23 @@
     });
   }
 
+  /**
+   * PUSH 나 AS 도면 확인이 주문 번호를 from 에서 to 로 올렸다. 이 폼에 없는 기록만 적으니, 그 앞 번호를 보고 쓴 작업본은 새 번호를 본
+   * 것과 같다 — 안 옮기면 이어쓴 뒤 저장할 때 고친 사람이 없는데 덮어쓸지 묻는다.
+   */
+  function followRecordVersion(from, to) {
+    if (!isEditMode()) return;
+    function move(snap) {
+      if (snap.base_version === from) snap.base_version = to;
+      return snap;
+    }
+    var working = readJson(editLocalStorageKey());
+    if (working && working.base_version === from) {
+      try { localStorage.setItem(editLocalStorageKey(), JSON.stringify(move(working))); } catch (e) {}
+    }
+    updateWaiting(move);
+  }
+
   function start() {
     if (_started) return;
     if (isAddDraftMode()) {
@@ -1051,7 +1068,7 @@
   }
 
   window.__ERP_AUTOSAVE_BOUND = true;
-  window.fomsErpAutosave = { clearLocal: clearLocal, saveServer: saveServer, start: start, isDirty: isDirty, hasUnsavedEdits: hasUnsavedEdits, recaptureBaseline: recaptureBaseline };
+  window.fomsErpAutosave = { clearLocal: clearLocal, saveServer: saveServer, start: start, isDirty: isDirty, hasUnsavedEdits: hasUnsavedEdits, recaptureBaseline: recaptureBaseline, followRecordVersion: followRecordVersion };
 
   // erp-order-shared.js가 surface를 준비한 뒤 시작. ERP 탭이 늦게 활성화되는
   // 경우(?open=erp-order 아님)도 탭 최초 표시에서 start.

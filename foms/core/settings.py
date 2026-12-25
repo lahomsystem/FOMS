@@ -73,14 +73,16 @@ class SettingConflictError(RuntimeError):
         self.current_version = current_version
 
 
-def saved_setting(db: Session | scoped_session, key: str) -> SavedSetting:
+def saved_setting(db: Session | scoped_session, key: str, *, fresh: bool = False) -> SavedSetting:
     """설정 한 줄의 값과 판 번호를 함께 읽는다. 화면에 판 번호를 내줄 때는 반드시 이것을 쓴다.
 
     Args:
         db: `foms.core.db.get_db` 가 내준 세션.
         key: `system_settings` 표의 이름.
+        fresh: 이 세션이 먼저 읽어 둔 것을 쓰지 않고 DB 에서 다시 읽는다. 잠그지는 않으니, 고쳐 쓸 때는
+            `locked_setting` 을 쓴다. 이 줄을 고치기 전에 읽는다. 고쳐 놓고 아직 DB 에 내려보내지 않은 것은 사라진다.
     """
-    return _saved(db.get(SystemSetting, key))
+    return _saved(db.get(SystemSetting, key, populate_existing=fresh))
 
 
 def read_setting(db: Session | scoped_session, key: str) -> dict[str, Any]:
