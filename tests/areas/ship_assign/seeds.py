@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
+from datetime import timedelta
 from typing import Any
 
 from db import db_session
 from foms.services.erp_shipment_settings import ERP_SHIPMENT_SETTINGS_KEY
-from models import Order, OrderScheduleDate, SystemSetting, User
+from foms.services.datetime_kst import now_utc_naive
+from models import Order, OrderEvent, OrderScheduleDate, PartnerOrg, SystemSetting, User
 
-DAY = "2026-12-17"
+DAY, NEXT = "2026-12-17", "2026-12-18"
 OURS, OURS_2, OUTSOURCE = "가짜우리A", "가짜우리B", "가짜행거외주"
 U1, U2, U3 = (f"00000000-0000-4000-8000-00000000000{n}" for n in (1, 2, 3))
 SETTINGS = {
@@ -60,3 +62,41 @@ def add_order(*, workers: list | None = None, items: list | None = None, status:
             db_session.add(OrderScheduleDate(order_id=order.id, kind="construction", date=day, source="test"))
     db_session.commit()
     return order.id
+
+
+def add_change(order_id: int, before: Any, after: Any, *, hours_ago: int, ack_by: int | None = None) -> None:
+    """시공일이 바뀐 기록 하나. ``ack_by`` 를 주면 그 사람이 확인했다는 기록을 대신 넣는다."""
+    db_session.add(OrderEvent(
+        order_id=order_id, event_type="CONSTRUCTION_DATE_CHANGED" if ack_by is None else "SHIPMENT_CHANGE_ACK",
+        payload={"from": before, "to": after} if ack_by is None else {"source": "test"},
+        created_by_user_id=ack_by, created_at=now_utc_naive() - timedelta(hours=hours_ago)))
+    db_session.commit()
+
+
+def add_wished(org_id: int, workers: list[str]) -> None:
+    """협력사가 바라는 날만 적고 시공일은 아직 없는 주문."""
+    add_order(days=(), columns={"partner_org_id": org_id}, document={
+        "workflow": {"stage": "DRAWING"}, "items": [item(U1)], "shipment": {"construction_workers": workers},
+        "partner_intake": {"requested_construction": {"date": NEXT, "time": "오후"}}})
+
+
+def add_calendar() -> None:
+    """우리 · 별도 · 섞인 주문 · 나눈 주문 · 본 시공자 · 지방 상차 · 희망일 주문."""
+    org = PartnerOrg(name="가짜협력사")
+    db_session.add(org)
+    db_session.commit()
+    add_order()
+    add_order(workers=[OUTSOURCE])
+    add_order(workers=[OUTSOURCE], days=(NEXT,))
+    add_order(workers=[OURS, OUTSOURCE])
+    add_order(workers=[])
+    add_order(workers=[OURS, OUTSOURCE], days=(DAY, NEXT), item_workers={U1: [OURS], U2: [OUTSOURCE]},
+              items=[{**item(U1), "construction_date": DAY}, {**item(U2), "construction_date": NEXT}])
+    for _ in range(2):
+        add_order(workers=[], status="AS_RECEIVED", main_installers=[OUTSOURCE])
+    add_order(workers=[OUTSOURCE], status="AS_RECEIVED", main_installers=[OURS])
+    add_order(columns={"is_regional": True, "shipping_scheduled_date": "2026-12-16"})
+    add_order(workers=[OURS], columns={"is_regional": True, "shipping_scheduled_date": "2026-12-19"})
+    add_order(workers=[OUTSOURCE], status="DELETED")
+    for workers in ([OUTSOURCE], [OURS]):
+        add_wished(org.id, workers)

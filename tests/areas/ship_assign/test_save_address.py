@@ -7,14 +7,16 @@ from itertools import groupby
 from typing import Any
 
 import pytest
+from sqlalchemy import event
+from sqlalchemy.orm import Session
 
-from db import db_session
+from db import db_session, engine
 from foms.api.shipment import settings as old_view
 from foms.areas.ship_assign.routes import update as new_view
-from foms.areas.ship_assign.service import save_request
+from foms.areas.ship_assign.service import save_order, save_request
 from foms.services.common import dashboard_cache
 from foms.services.orders import revision
-from models import Order, SystemSetting
+from models import Notification, Order, SystemSetting, User
 from tests.areas.ship_assign.both_ways import (
     answer,
     first_differences,
@@ -81,7 +83,9 @@ def both(client, monkeypatch, modes):
                 sess.clear()
                 if user_id:
                     sess.update(user_id=user_id, username=login, role=role)
-            return [answer(client.post(f"/api/erp/shipment/update/{order_id}", json=body,
+            # 시험 클라이언트는 json= 으로 받은 칸을 이름 차례로 바꿔 보내므로, 적은 차례 그대로 보낸다.
+            return [answer(client.post(f"/api/erp/shipment/update/{order_id}", content_type="application/json",
+                                       data=body if isinstance(body, str) else json.dumps(body),
                                        headers={"X-Requested-With": "XMLHttpRequest", **headers}))
                     for body, headers in requests]
 
@@ -160,6 +164,35 @@ def test_같은_요청을_두_번_보내면_한_번만_적고_알린다(both) ->
     assert told[0] and told[1] == []
 
 
+def test_칸을_보낸_차례만_다르면_같은_요청이다(both) -> None:
+    key = {"Idempotency-Key": "same-key-2"}
+    answers = both(add_order, [({"site_extra": ["메모"], "construction_time": "오후"}, key),
+                               ({"construction_time": "오후", "site_extra": ["메모"]}, key)])
+    assert [status for status, _, _ in answers] == [200, 200]
+
+
+def test_감사_기록은_저장과_함께_적힌다(both, monkeypatch) -> None:
+    """감사 기록이 혼자 먼저 저장하면 뒤에서 실패해도 되감을 수 없다."""
+    calls: list[tuple] = []
+    for module in (old_view, save_order):
+        monkeypatch.setattr(module, "log_access", lambda *args, **more: calls.append((args, more)))
+    both(add_order, [({"site_extra": ["메모"], "construction_time": "오후"}, {})])
+    assert len(calls) == 2 and calls[0] == calls[1] and calls[1][1]["auto_commit"] is False
+
+
+@pytest.mark.parametrize("many", [True, False])
+def test_옛_문서가_특이해도_저장된다(both, many) -> None:
+    """열 명이 넘게 적힌 옛 주문과 문서가 비어 있는 주문."""
+    def seed() -> int:
+        order_id = add_order(workers=SIX + FIVE)
+        if not many:
+            db_session.get(Order, order_id).structured_data = None
+            db_session.commit()
+        return order_id
+
+    assert _one(both(seed, [({"construction_time": "오후"}, {})]))[0] == 200
+
+
 @pytest.mark.parametrize("body, status", [
     ({"construction_workers": [OURS_2]}, 200),
     ({"construction_workers": [f" {OURS} ", OURS, {"name": OURS_2}, "", None]}, 200),
@@ -175,6 +208,7 @@ def test_같은_요청을_두_번_보내면_한_번만_적고_알린다(both) ->
     ({"item_workers": {"없는참조": [OURS_2]}}, 200),
     ({"item_workers": {U1: [OURS, OUTSOURCE]}}, 422),
     ({"item_workers": {U1: SIX, U2: FIVE}}, 422),
+    ({"item_workers": {U1: SIX, U2: FIVE[:4], U3: SIX}}, 200),
     ({"item_workers": {U1: [OURS]}, "construction_workers": [OURS]}, 400),
 ])
 def test_시공자(both, body, status) -> None:
@@ -263,11 +297,38 @@ _MAIN = {"main_installers": [OURS, OURS_2], "main_installers_until": DAY}
     ({**_MAIN, "main_item_workers": {U1: [OURS], U2: [OURS], U3: [OURS_2]}}, {"item_workers": {U3: ["가짜새일꾼"]}}, 200),
     (_MAIN, {"construction_workers": [OURS_2], "item_load": {U1: 2}}, 400),
     (_MAIN, {"construction_workers": [OURS_2], "as_note": "메모"}, 400),
+    (_MAIN, {"construction_workers": [OURS_2], "as_seq": {"date": DAY, "n": 1}}, 400),
+    (_MAIN, {"construction_workers": [OURS_2], "site_extra": ["메모"]}, 400),
+    (_MAIN, {"construction_workers": [OURS_2], "construction_time": "오후"}, 400),
     (_MAIN, {}, 200),
 ])
 def test_본_시공자_줄(both, shipment, body, status) -> None:
     answers = both(lambda: add_order(workers=["가짜AS기사"], status="AS_RECEIVED", **shipment), [({**body, "main_row": True}, {})])
     assert _one(answers)[0] == status
+
+
+@pytest.mark.parametrize("shipment, main_row, drivers", [({}, False, 1), (_MAIN, False, 1), (_MAIN, True, 0)])
+def test_AS_를_받은_뒤_바꾼_시공자는_맡은_기사로_적힌다(both, shipment, main_row, drivers) -> None:
+    """본 시공자를 고칠 때는 AS 기사로 적지 않는다. 답에는 고친 쪽 칸의 이름이 온다."""
+    cycle = {"cycle_id": "c1", "received_date": "2026-12-10", "transitions": [{"to": "RECEIVED", "at": "2026-12-10T00:00:00"}]}
+    document = {"items": [item(U1), item(U2)], "schedule": {"construction": {"date": "2026-12-01"}},
+                "shipment": {"construction_workers": ["가짜AS기사"], **shipment},
+                "as_lifecycle": {"current_cycle_id": "c1", "cycles": [cycle]}}
+    body = {"construction_workers": ["가짜새일꾼"], **({"main_row": True} if main_row else {})}
+    status, text = _one(both(lambda: add_order(status="AS_RECEIVED", document=document), [(body, {})]))
+    assert status == 200 and json.loads(text)["data"]["construction_workers"] == ["가짜새일꾼"]
+    assignees = db_session.query(Order).one().structured_data["as_lifecycle"]["cycles"][0].get("assignees", [])
+    assert [one["by"] for one in assignees if one["names"] == ["가짜새일꾼"]] == [EDITOR] * drivers
+
+
+@pytest.mark.parametrize("marks", [{}, {"separate_items": [U2]}], ids=["표시없음", "별도표시"])
+def test_나누지_않은_주문을_품목마다_나누면_별도_시공자는_남는다(both, marks: dict) -> None:
+    """별도 시공으로 표시한 품목이 있으면, 처음 나눌 때 별도 시공자를 그 품목으로 옮긴다."""
+    document = {"items": [item(U1), item(U2)], "schedule": {"construction": {"date": DAY}},
+                "shipment": {"construction_workers": [OURS, OUTSOURCE], **marks}}
+    status, text = _one(both(lambda: add_order(document=document), [({"item_workers": {U1: [OURS_2]}}, {})]))
+    assert status == 200
+    assert json.loads(text)["data"]["item_workers"][U2] == ([OUTSOURCE] if marks else [OURS, OUTSOURCE])
 
 
 def _linked_as(client) -> int:
@@ -286,6 +347,64 @@ def test_묶인_AS_의_시공자도_같이_바뀐다(both, client) -> None:
     both(lambda: _linked_as(client), [({"construction_workers": [OURS]}, {}), ({"item_workers": {U1: [OURS_2]}}, {})], two_orders=True)
     as_order = db_session.query(Order).filter_by(status="AS_RECEIVED").one()
     assert as_order.structured_data["shipment"]["construction_workers"]
+
+
+def test_본_시공자를_바꿔도_묶인_AS_는_그대로다(both, client) -> None:
+    def seed() -> int:
+        ship_id = _linked_as(client)
+        order = db_session.get(Order, ship_id)
+        order.structured_data = {**order.structured_data, "shipment": {**order.structured_data["shipment"], **_MAIN}}
+        db_session.commit()
+        return ship_id
+
+    assert _one(both(seed, [({"construction_workers": ["가짜새일꾼"], "main_row": True}, {})]))[0] == 200
+
+
+@pytest.fixture()
+def break_after_save():
+    """``break_after_save(글자)``: 저장을 커밋한 바로 뒤, 그 글자가 든 첫 SQL 한 번이 실패한다."""
+    listeners: list[tuple[str, Any]] = []
+    broken: list[str] = []
+
+    def start(words: str) -> list[str]:
+        step = {"now": "기다림"}
+
+        def on_sql(_conn, _cursor, statement, parameters, _context, _many) -> None:
+            if "SHIPMENT_SETTINGS_UPDATED" in repr(parameters):
+                step["now"] = "저장함"
+            elif step["now"] == "커밋함" and words in statement:
+                step["now"] = "기다림"
+                broken.append(statement)
+                raise RuntimeError("일부러 낸 실패")
+
+        def on_commit(_conn) -> None:
+            if step["now"] == "저장함":
+                step["now"] = "커밋함"
+
+        listeners.extend([("before_cursor_execute", on_sql), ("commit", on_commit)])
+        for name, listener in listeners:
+            event.listen(engine, name, listener)
+        return broken
+
+    yield start
+    for name, listener in listeners:
+        event.remove(engine, name, listener)
+
+
+def test_묶인_AS_를_못_맞춰도_저장은_남는다(both, client, break_after_save) -> None:
+    broken = break_after_save("FROM orders")
+    assert _one(both(lambda: _linked_as(client), [({"construction_workers": [OURS]}, {})], two_orders=True))[0] == 200
+    assert len(broken) == 2
+
+
+def test_상차지_알림을_못_적어도_저장은_남는다(both, break_after_save) -> None:
+    def seed() -> int:
+        add_user(OURS, team="CONSTRUCTION")
+        return add_order(workers=[OURS])
+
+    broken = break_after_save("INSERT INTO notifications")
+    status, text = _one(both(seed, [({"item_load": {U1: 2}}, {})]))
+    assert status == 200 and json.loads(text)["data"]["load_notified"] == [] and len(broken) == 2
 
 
 @pytest.mark.parametrize("columns", [{"status": "DELETED"}, None])
@@ -310,6 +429,47 @@ def test_저장하다_난_모르는_실패는_되감고_500(both, monkeypatch) -
     assert status == 500 and "message" in text
 
 
+@pytest.mark.parametrize("body, status", [({"construction_time": "오후", "settings_version": 999}, 409), ({"item_load": {U1: 3}}, 422)])
+def test_거절한_저장은_그_자리에서_되감는다(both, monkeypatch, body, status) -> None:
+    rolled: list[int] = []
+    real = Session.rollback
+
+    def counted(self: Session) -> None:
+        rolled.append(1)
+        real(self)
+
+    monkeypatch.setattr(Session, "rollback", counted)
+    counts: list[int] = []
+
+    def seed() -> int:
+        counts.append(len(rolled))
+        return add_order()
+
+    assert _one(both(seed, [(body, {})]))[0] == status
+    before_old, before_new = counts
+    assert before_new - before_old == len(rolled) - before_new > 0
+
+
+@pytest.mark.parametrize("name", ["  가짜 출고 ", ""])
+def test_바꾼_사람_이름은_앞뒤_빈칸을_떼고_적는다(both, name) -> None:
+    def seed() -> int:
+        order_id = add_order()
+        db_session.query(User).filter_by(username=EDITOR).update({"name": name})
+        db_session.commit()
+        add_user(OURS, team="CONSTRUCTION")
+        return order_id
+
+    status, text = _one(both(seed, [({"item_load": {U1: 2}}, {})]))
+    assert status == 200 and json.loads(text)["data"]["load_notified"] == [OURS]
+    assert [row.created_by_name for row in db_session.query(Notification)] == [name.strip() or None]
+
+
+def test_요청_열쇠_앞뒤_빈칸은_뗀다(both) -> None:
+    body = {"item_load": {U1: 2}}
+    answers = both(add_order, [(body, {"Idempotency-Key": key}) for key in ("k-9", "  k-9  ")])
+    assert json.loads(answers[0][2])["data"]["mutation_receipt"] == json.loads(answers[1][2])["data"]["mutation_receipt"]
+
+
 def test_캐시를_못_비워도_저장은_끝난다(both, monkeypatch) -> None:
     def broken(*_args: Any, **_kwargs: Any) -> None:
         raise RuntimeError("일부러 낸 실패")
@@ -320,6 +480,11 @@ def test_캐시를_못_비워도_저장은_끝난다(both, monkeypatch) -> None:
 
 def test_본문이_목록이면_500(both) -> None:
     assert _one(both(add_order, [(["목록"], {})]))[0] == 500
+
+
+@pytest.mark.parametrize("body", ["", "null", "{깨진 글"])
+def test_본문을_못_읽으면_빈_저장으로_본다(both, body) -> None:
+    assert _one(both(add_order, [(body, {})]))[0] == 200
 
 
 def test_설정이_없어도_저장된다(both) -> None:

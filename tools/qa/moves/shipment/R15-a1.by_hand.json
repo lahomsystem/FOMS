@@ -1,0 +1,7 @@
+{
+  "day_load_summary": {"why": "두 군데에 똑같이 있던 하루치 세기를 count_day_loads 하나로 모았다.", "test": "tests/areas/ship_assign/test_day_summary.py::test_하루치_상차가_옛것과_같다"},
+  "today_load_plan": {"why": "그날 제품을 상차지마다 세는 부분을 작은 함수로 나눴다.", "test": "tests/areas/ship_assign/test_day_summary.py::test_두_곳을_들르는_집과_그날_몫"},
+  "foms/services/shipment/item_load.py:__all__": {"why": "함께 쓰는 count_day_loads 를 내놓는 이름에 더했다.", "test": "tests/areas/ship_assign/test_day_summary.py::test_하루치_상차가_옛것과_같다"},
+  "day_summary": {"why": "두 군데에 똑같이 있던 하루치 세기를 count_day_loads 하나로 모았다.", "test": "tests/areas/ship_assign/test_day_summary.py::test_하루치_상차가_옛것과_같다"},
+  "apply_shipment_settings": {"why": "AS 글 적기와 AS 차례 적기를 작은 함수로 나눴다.", "test": "tests/areas/ship_assign/test_day_summary.py::test_출고_칸_적기가_옛것과_같다"}
+}
