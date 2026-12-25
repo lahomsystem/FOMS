@@ -5,7 +5,7 @@ from flask import abort, flash, g, redirect, render_template, request, url_for
 from foms.core.auth import login_required
 from foms.core.db import get_db
 from foms.services.as_dashboard_display import build_schedule_link_drift
-from foms.areas.order_rules.schemas.document import _ensure_dict
+from foms.areas.order_rules.service.display_utils import _ensure_dict
 from foms.services.erp_mobile_order_display import build_mobile_queue_batch_context, build_mobile_queue_order_row
 from foms.services.erp_order_deeplink import resolve_edit_return_back_endpoint
 from foms.services.erp_permissions import can_edit_erp, can_view_order_amounts
@@ -16,7 +16,7 @@ from models import Order
 
 @login_required
 def erp_order_mobile_detail(order_id: int):
-    """P1 mockup: 모바일 주문 상세 (/erp/orders/<id>/mobile)."""
+    """휴대폰 주문 상세 화면."""
     db = get_db()
     order = (
         db.query(Order)
@@ -28,14 +28,13 @@ def erp_order_mobile_detail(order_id: int):
         return redirect(url_for('erp_dashboard.erp_dashboard'))
 
     current_user = getattr(g, 'current_user', None)
-    # 단건이라도 batch_ctx 없이는 ~5쿼리(첨부/미리보기/타임라인/담당자 단건조회) —
-    # shipment/measurement/fragment.py 와 동일 배치 패턴.
+    # 한 건이라도 묶어 읽는다. 그러지 않으면 첨부 · 미리보기 · 담당자를 하나씩 따로 읽는다.
     _batch_ctx = build_mobile_queue_batch_context(db, [order])
     order_row = build_mobile_queue_order_row(db, order, current_user, batch_ctx=_batch_ctx)
     can_edit_erp_flag = can_edit_erp(current_user)
     show_amounts = can_view_order_amounts(current_user)
     if not show_amounts:
-        # 생산팀(D7): 금액 절·품목 금액을 값부터 빼서 보낸다(템플릿 가드와 함께 이중).
+        # 금액을 볼 수 없는 사람에게는 값부터 빼서 보낸다. 템플릿에서도 한 번 더 가린다.
         order_row["amount_summary"] = None
         for _item in order_row.get("product_items") or []:
             _item["price_label"] = "-"
@@ -44,9 +43,8 @@ def erp_order_mobile_detail(order_id: int):
     return_to = (request.args.get('return_to') or '').strip()
     back_endpoint = resolve_edit_return_back_endpoint(return_to)
 
-    # AS 기준 일정 드리프트 배너(상세 최상단). 링크가 없으면 쿼리도 마크업도 없다.
-
-    # MOBILE-DELETE-01: ⋯ 메뉴 노출은 서버 정책 게이트(ORDER_SOFT_DELETE)와 같은 값.
+    # 화면 맨 위의 AS 일정 어긋남 알림은 연결된 AS 가 없으면 읽지도 그리지도 않는다.
+    # 더 보기 메뉴를 보일지는 서버가 삭제를 허락하는 기준과 같은 값으로 정한다.
     mobile_delete = build_mobile_delete_context(order, current_user)
 
     return render_template(
@@ -67,7 +65,7 @@ def erp_order_mobile_detail(order_id: int):
 
 @login_required
 def erp_order_label(order_id: int):
-    """B4: 주문 QR 인쇄 라벨(고객명·주문번호·품목 1줄·QR). 새 탭 인쇄용."""
+    """새 탭에서 인쇄하는 QR 라벨(고객 이름 · 주문 번호 · 품목 한 줄 · QR)."""
     db = get_db()
     order = (
         db.query(Order)

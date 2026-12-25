@@ -1,0 +1,26 @@
+{
+  "log_call_response": {
+    "why": "144줄 함수를 단계마다 나누고 요청·로그인 값은 주소에서 받는다. 답은 (본문, 번호, 머리글)로 주고 캐시 비우기 import 는 맨 위로 올렸다",
+    "test": "tests/areas/order_detail/test_same_d1a.py::test_saved_calls"
+  },
+  "_resolve_by_name": {
+    "why": "세션에서 읽던 로그인 아이디를 값으로 받는다",
+    "test": "tests/areas/order_detail/test_same_d1a.py::test_saved_calls"
+  },
+  "api_order_call_log": {
+    "why": "요청·세션을 읽고 jsonify 와 머리글 붙이기를 주소에서 한다",
+    "test": "tests/areas/order_detail/test_same_d1a.py::test_saved_calls"
+  },
+  "render_order_qr_svg": {
+    "why": "주문 읽기와 그림 그리기를 안쪽 층으로 내리고 flask 답 만들기만 주소에 남겼다",
+    "test": "tests/areas/order_detail/test_same_d1a.py::test_qr"
+  },
+  "api_order_qr_svg": {
+    "why": "부르는 그림 함수가 같은 파일로 옮겨 왔다",
+    "test": "tests/areas/order_detail/test_same_d1a.py::test_qr"
+  },
+  "erp_order_label": {
+    "why": "문서를 dict 로 읽는 함수를 주문 규칙의 화면 도구에 있는 것으로 부른다",
+    "test": "tests/areas/order_detail/test_same_d1a.py::test_label"
+  }
+}

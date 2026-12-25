@@ -17,7 +17,10 @@
       "about": "통화 기록과 QR 그림의 주소.",
       "from": [
         "foms/api/orders/__init__.py:api_order_call_log",
-        "foms/api/orders/__init__.py:api_order_qr_svg"
+        "foms/api/orders/__init__.py:api_order_qr_svg",
+        "foms/api/orders/qr.py:_CACHE_CONTROL",
+        "foms/api/orders/qr.py:build_order_mobile_url",
+        "foms/api/orders/qr.py:render_order_qr_svg"
       ]
     },
     "foms/areas/order_detail/service/call_log.py": {
@@ -46,14 +49,6 @@
       "from": [
         "foms/api/orders/qr.py:logger"
       ]
-    },
-    "foms/areas/order_detail/queries/qr.py": {
-      "about": "주문 상세로 가는 QR 그림을 만든다 — DB 를 읽고 쓰는 곳.",
-      "from": [
-        "foms/api/orders/qr.py:_CACHE_CONTROL",
-        "foms/api/orders/qr.py:build_order_mobile_url",
-        "foms/api/orders/qr.py:render_order_qr_svg"
-      ]
     }
   },
   "keep_calling": {
@@ -64,7 +59,8 @@
     "foms.api.files.routes:build_file_view_url": "foms.core.files:file_view_url",
     "foms.api.files.routes:build_file_download_url": "foms.core.files:file_download_url",
     "foms.api.notifications:invalidate_badge_cache_for_user_ids": "foms.core.notify:invalidate_badge_cache_for_user_ids",
-    "foms.services.order_date_sync:_resolve_event_actor_and_source": "foms.core.auth:event_actor_and_source"
+    "foms.services.order_date_sync:_resolve_event_actor_and_source": "foms.core.auth:event_actor_and_source",
+    "foms.services.common.dashboard_cache": "foms.core.cache"
   },
   "lift_imports": true,
   "drop_decorators": [
