@@ -746,12 +746,10 @@ def test_p1_completion_dashboard_renders_home_ia(
 
 def test_p1_history_mobile_v2_home_ia_parity() -> None:
     """탭8 과거이력: 모바일 v2가 홈 IA 셸/칩/큐/섹션/FAB 셀렉터를 사용한다."""
-    body = (ROOT / f"templates/{history_paths.BODY_TEMPLATE}").read_text(
-        encoding="utf-8"
-    )
+    body = history_paths.body_text()
     for selector in (
         "foms-shell-body",
-        "history_mobile_filters.html",
+        history_paths.PHONE_FILTERS_TEMPLATE,
         "foms-mobile-queue-list",
         "foms-shell-fab",
         "render_queue_card_v2",
@@ -863,7 +861,7 @@ def test_p1_workflow_tabs_use_clean_queue_card_v2() -> None:
     for rel in (
         "templates/measurement/partials/mobile_list.html",
         "templates/construction/partials/mobile_queue.html",
-        f"templates/{history_paths.BODY_TEMPLATE}",
+        *(f"templates/{part}" for part in history_paths.BODY_PARTS if part.endswith(("_body.html", "/phone.html"))),
     ):
         src = (ROOT / rel).read_text(encoding="utf-8")
         assert "shared/erp_mobile_queue_card_v2.html" in src, rel

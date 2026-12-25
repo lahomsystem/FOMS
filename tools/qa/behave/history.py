@@ -2,7 +2,7 @@
 
     python -X utf8 tools/qa/same_actions.py history --data board …      부르는 법은 same_actions.py 맨 위
 
-주문 번호는 `tools/qa/fixtures/board.py` 가 넣은 차례다(146 과입금, 152 품목 넷과 사진, 163 지운 주문).
+주문 번호는 `tools/qa/fixtures/board.py` 가 넣은 차례다(152 품목 넷과 사진).
 """
 from __future__ import annotations
 
@@ -12,9 +12,8 @@ from tools.qa.page_text import Screen
 
 PAGE = "/erp/history/"
 SHELL = ".erp-history-mobile-shell"
-SHEET = ".foms-tablet-sheet"
 #: 셸 머리는 다른 구역 것이고 알림 수가 때에 따라 다르다. 화면 몸통만 적는다.
-BODY = (".erp-history-mobile-v2", f"{SHELL} .foms-shell-desktop-only", SHEET)
+BODY = (".erp-history-mobile-v2", f"{SHELL} .foms-shell-desktop-only")
 LOOK = Look(page=PAGE, screen=Screen(whole=BODY, texts=BODY, history=True, storage="foms[._](tablet|fs)"),
             quiet=("/api/notices", "notif", "favicon"))
 #: 2026-03-02 에 넣은 지난 주문들. 품목과 돈이 갈리는 주문(145-155)이 모두 이날 것이다.
@@ -78,32 +77,14 @@ def pc_shell(tab: Tab) -> None:
 
 
 @patient
-def tablet_sheet(tab: Tab) -> None:
-    """태블릿 가로에서 줄을 누르면 옆 창이 열린다."""
+def tablet_list(tab: Tab) -> None:
+    """태블릿 가로 화면. 줄을 눌러 여는 옆 창은 새 화면에 두지 않으므로 줄은 누르지 않는다."""
     tab.go(OLD_ORDERS)
-    for order in (146, 152, 151, 153, 155):
-        tab.click(f'.history-main-row[data-order-id="{order}"] td', 2)
-    tab.key("Escape")
-    tab.click('.history-main-row[data-order-id="145"] td', 1)
-    tab.click(f"{SHEET}__close")
-    tap(tab, '.history-chevron[data-order-id="146"]')
     tab.click_each(".foms-history-pcbar button", 4)
-    tab.click('.history-main-row[data-order-id="150"] td', 2)
-    leave_and_return(tab, f"{SHEET} .foms-tsheet-foot__btn")
-
-
-@patient
-def tablet_refused(tab: Tab) -> None:
-    """옆 창의 답이 없을 때 · 고장일 때 · 엉뚱한 글일 때. 주소를 바로 열면 이력 화면으로 넘어간다."""
-    tab.go(OLD_ORDERS)
-    row, address = '.history-main-row[data-order-id="146"] td', "**/erp/history/tablet-sheet/**"
-    for status, body in ((404, "없음"), (500, "고장"), (200, ""), (200, "<p>엉뚱한 글</p>")):
-        tab.answer(address, status, body, "text/html")
-        tab.click(row, 2, name=f"옆 창 답 {status} {body!r}")
-        tab.key("Escape")
-    tab.real_answer(address)
-    tab.click(row, 2)
-    tab.go(f"{PAGE}tablet-sheet/146", "옆 창 주소를 바로 열기")
+    tab.page.locator(f"{FORM} [name=q]").first.fill("시험손님과입금")
+    tab.key("Enter", "찾기", on=f"{FORM} [name=q]")
+    tab.go(f"{PAGE}?stage=COMPLETED&from_search=1")
+    tab.click(".page-link", 2)
 
 
 @patient
@@ -135,6 +116,6 @@ def phone_pages(tab: Tab) -> None:
 RUNS = [
     *(Run("admin", "pc", act) for act in (pc_filters, pc_rows, pc_pages, pc_shell)),
     Run("sales", "pc", pc_filters), Run("freelancer", "pc", pc_filters),
-    Run("admin", "tablet", tablet_sheet), Run("viewer", "tablet", tablet_sheet), Run("admin", "tablet", tablet_refused),
+    Run("admin", "tablet", tablet_list), Run("viewer", "tablet", tablet_list),
     Run("admin", "phone", phone_lists), Run("sales", "phone", phone_lists), Run("admin", "phone", phone_pages),
 ]

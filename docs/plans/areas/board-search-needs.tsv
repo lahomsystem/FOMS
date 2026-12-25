@@ -1,5 +1,4 @@
 이름	무엇을 하는 것	쓰는 곳	비슷한 옛 코드
 셸의 검색 스크립트 가르기	templates/partials/shared/foms_app_shell.html 의 search.js 줄을 {% if area_is_new('search') %} 로 갈라 새 파일(dist/search.js, shared)과 옛 파일 가운데 하나만 싣는다. 검색 창 include 도 함께 가른다	R4-s2	js/foms/search.js · partials/shared/foms_search_overlay.html
 셸의 휴대폰 목록 스크립트 가르기	같은 파일의 mobile-queue-scroll · mobile-queue-focus · mobile-tower · mobile-tower-colors 네 줄을 {% if area_is_new('board') %} 로 갈라 새 파일(dist/board-phone.js)과 옛 파일 가운데 하나만 싣는다	R4-b4	js/foms/mobile-queue-*.js · mobile-tower*.js
-새 템플릿 미리 데우기	foms/services/common/template_warm.py 목록에 board/ 템플릿 이름을 더한다(이름은 R4-b3 · b4 가 끝나면 여기에 적는다)	R4-b3 · R4-b4	template_warm.py 의 현황판 이름 여섯
-채널톡 데스크 주소 설정	foms/core/settings.py 에서 CHANNEL_DESK_URL 환경변수를 읽는다	R4-b2	현황판 라우트의 _channel_desk_url
+새 템플릿 미리 데우기	foms/services/common/template_warm.py 목록에 새 템플릿 이름을 더한다. 이력은 history/page.html · history/fragment.html · history/body.html · history/pc.html · history/table.html · history/phone.html · history/phone_filters.html · history/row_detail.html · history/notice.html. 현황판 이름은 R4-b3 · b4 가 끝나면 여기에 적는다	R4-h1 · R4-b3 · R4-b4	template_warm.py 의 현황판 이름 여섯

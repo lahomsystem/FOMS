@@ -26,7 +26,6 @@ DENSITY_PARTIAL = "templates/partials/shared/foms_density_toggle.html"
 LANDSCAPE_CSS = "static/css/foundation/foms-tablet-landscape.css"
 LAYOUT_SCRIPTS = "templates/partials/shared/layout_scripts.html"
 DASHBOARD_GRID = f"templates/{board_paths.GRID_TEMPLATE}"
-HISTORY_BODY = f"templates/{history_paths.BODY_TEMPLATE}"
 DASHBOARD_ROUTE = board_paths.SHEET_ROUTE_SOURCE
 SHEET_TEMPLATE = f"templates/{board_paths.TABLET_SHEET_TEMPLATE}"
 
@@ -135,7 +134,7 @@ def test_density_toggle_placed_in_dashboard_pcbar() -> None:
 
 
 def test_density_toggle_placed_in_history_table_top() -> None:
-    body = _read(HISTORY_BODY)
+    body = history_paths.body_text()
     assert "partials/shared/foms_density_toggle.html" in body
     assert "set foms_density_target = '.erp-history-mobile-shell'" in body
 

@@ -7,13 +7,17 @@
 - 12-25 클라우드 총괄이 시작했다. 컴퓨터 준비를 마쳤고(`cloud_ready.sh` 35초, `APP_OK`), 옮길 표를 모두 미리 돌려 봤다(R4-a1 끝).
 - 빈 틀(R4-c0) 끝. 바탕에 바라는 것은 `board-search-needs.tsv` 에 적었다.
 - 시험 표(R4-p2) 끝. 목록 셋은 겹치는 것을 빼고 144파일이다. 일꾼이 옛 코드로 돌린 결과는 이력 1296 · 검색 870 · 현황판 2600개 통과이고, 총괄은 이번에 고친 시험 1479개를 다시 돌려 모두 통과하는 것을 봤다. 화면 파일의 새 자리는 아직 비어 있다(현황판 26 · 검색 4 · 이력 7).
-- 하는 중: 준비물(R4-p1) · 이력 화면(R4-h1) · 검색 서버(R4-s1).
+- 준비물(R4-p1) 끝. 견주기에 쓰는 자료 · 주소 표 · 눌러 보기 표가 들어 있다.
+- 이력 화면(R4-h1): 템플릿 · CSS · 스크립트를 옮겼고 시험이 옛것과 새것을 골라 본다. 덩이 끝 확인이 남았다.
+- 휴대폰 현황판 스크립트(R4-c1): `frontend/board/phone/` 에 옮겼다. 셸에 잇는 줄은 R4-b4 가 넣는다.
+- 현황판 서버(R4-b1 · b2): 옮기기는 끝났고 긴 함수 나누기가 남았다. 그래서 `test_our_new_code_is_clean` 은 나누기가 끝날 때까지 빨갛다.
+- 하는 중: 검색 서버(R4-s1) · 현황판 서버 나누기.
 
 ## 이미 들어 있는 것 (12-25 전체 총괄이 넣음)
 
 | 무엇 | 어디 | 어디까지 |
 |---|---|---|
-| 과거 이력 서버 | `foms/areas/history/` · 표 `R4-h1.json` | 다 옮겼다. 함수 9개 가운데 7개는 옛것과 같고 둘(`history_dashboard` · `history_tablet_sheet`)은 나눠 썼다. `tests/domains/test_history_same.py` 가 역할 8가지로 주소 290개쯤의 답 · SQL 을 옛것과 견준다. 스위치 이름은 `history` |
+| 과거 이력 서버 | `foms/areas/history/` · 표 `R4-h1.json` | 다 옮겼다. `history_dashboard` 는 나눠 썼고 나머지는 옛것과 같다. 태블릿 옆 창(`history_tablet_sheet`)은 빼기로 하셔서 새 코드에 없다. `tests/domains/test_history_same.py` 가 역할 8가지로 주소 290개쯤의 답 · SQL 을 옛것과 견준다. 스위치 이름은 `history` |
 | 과거 이력 시험 표 | `tests/support/history_paths.py` | 이력 시험 셋이 이 표로 옛 자리와 새 자리를 고른다 |
 | 과거 이력 휴대폰 스크립트 | `frontend/history/phone.ts` · 표 `R4-h2-script.json` | 옮기기만 했다. 화면에 잇지 않았다(`entries.json` 없음) |
 | 통합 검색 스크립트 | `frontend/search/*.ts` · 표 `R4-s2-script.json` | 옮기기만 했다. 잇지 않았다 |
@@ -30,7 +34,11 @@
 
 ## 정한 것과 까닭
 
+- 과거 이력의 태블릿 옆 창은 새 코드로 옮기지 않는다(2026-12-25 결정). 여는 화살표도 새 화면에서 뺐다. 태블릿을 가로로 들면 그 화살표가 제품 정보를 펼쳐 보는 유일한 길이었으므로 새 화면에서는 볼 길이 없다. PC 처럼 줄을 펼치는 화살표를 태블릿에도 보일지는 정해 주셔야 한다.
+
 ## 남은 것
+
+- `tests/performance/test_template_warm.py::test_warm_list_covers_erp_tab_bodies` 는 새 이력으로 돌리면 빨갛다. 옛 파일 `template_warm.py` 의 목록에 `history/body.html` 이 없기 때문이다. 넣을 이름은 `board-search-needs.tsv` 에 적었고, 구역을 합칠 때 전체 총괄이 더한다.
 
 - `test_history_same.py` 는 옛것과 새것을 부르는 사이에 메뉴 기본값의 30초 기억이 끝나면 옛 쪽에 SQL 이 한 줄 더 나와 가끔 빨개진다. 견주는 동안 그 값을 고정해야 한다(R4-h1 뒤에 고친다).
 - `tests/visual` 의 셋(`test_erp_mobile_v2_shell_regression` · `test_mobile_date_chip_compact` · `test_p1_mobile_ux_smoke`)은 고치지 않은 코드에서도 클라우드에서 10개가 실패한다. 목록에 넣지 않았으니 전체 총괄이 사내 컴퓨터에서 봐야 한다.

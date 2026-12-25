@@ -2,12 +2,12 @@
 
 import time
 
-from flask import Response, abort, make_response, redirect, render_template, request, url_for
+from flask import Response, make_response, redirect, render_template, request, url_for
 from sqlalchemy.orm import Session
 
 from foms.areas.history.queries.history import HISTORY_DASHBOARD_PAGE_SIZE
 from foms.areas.history.schemas.history import HistoryAsk, HistoryPage
-from foms.areas.history.service.history import list_rows, load_page, sheet_values
+from foms.areas.history.service.history import list_rows, load_page
 from foms.core.auth import current_user, login_required
 from foms.core.db import get_db
 from foms.services.auth.freelancer_lists import is_list_freelancer
@@ -33,7 +33,7 @@ from foms.services.erp_permissions import can_edit_erp
 from foms.services.orders.dashboard_filters import parse_orders_dashboard_filters
 from foms.services.orders.dashboard_read_model import build_orders_dashboard_queries
 from foms.services.request_utils import get_search_query_arg
-from models import Order, User
+from models import User
 
 __all__ = ["NEW_VIEWS"]
 
@@ -145,7 +145,7 @@ def history_dashboard() -> Response:
 
 def _draw(user: User, ask: HistoryAsk, page: HistoryPage, rows: list[dict]) -> tuple[Response, float]:
     """화면과, 그리는 데 걸린 시간(밀리초)."""
-    whole, fragment = "orders/history_dashboard.html", "orders/partials/history_dashboard_fragment.html"
+    whole, fragment = "history/page.html", "history/fragment.html"
     started = time.perf_counter()
     response = make_response(
         render_template(
@@ -177,25 +177,7 @@ def _with_headers(response: Response, render_ms: float, user: User, ask: History
     return response
 
 
-@login_required
-def history_tablet_sheet(order_id: int) -> Response:
-    """태블릿에서 줄을 눌렀을 때 옆에 뜨는 창. 보기만 하고, 고치려면 주문 화면으로 간다."""
-    if current_user().team == "CONSTRUCTION":
-        abort(404)
-    if request.headers.get("Sec-Fetch-Dest") == "document":
-        # 주소창에 바로 치면 모양이 없는 조각만 보이므로 주문 화면으로 보낸다.
-        return redirect(url_for("order_edit.edit_order", order_id=order_id, open="erp-order"))
-    db = get_db()
-    order = db.query(Order).filter(Order.id == order_id, Order.not_deleted_filter()).first()
-    if order is None:
-        abort(404)
-    response = make_response(render_template("orders/partials/history_tablet_sheet.html", **sheet_values(db, order)))
-    apply_erp_shell_fragment_headers(response, request)
-    return response
-
-
 #: endpoint 이름 → 새 view.
 NEW_VIEWS = {
     "erp_history.history_dashboard": history_dashboard,
-    "erp_history.history_tablet_sheet": history_tablet_sheet,
 }

@@ -1,0 +1,83 @@
+<div class="erp-pro-card mt-3">
+  <div class="erp-pro-card__header foms-section-header section-header">
+    <h3 class="erp-pro-card__title foms-section-header__title">
+      <i class="fas fa-list"></i> 검색 결과 (총 {{ total_orders }}건)
+    </h3>
+  </div>
+  <div class="erp-pro-card__body p-0 foms-shell-body">
+    <div class="table-responsive">
+      <table class="table table-hover erp-pro-table mb-0">
+        <thead>
+          <tr>
+            <th data-col-key="id">ID</th>
+            <th data-col-key="status">단계</th>
+            <th data-col-key="customer">고객명</th>
+            <th data-col-key="phone">전화번호</th>
+            <th data-col-key="address">주소</th>
+            <th data-col-key="product">제품</th>
+            <th data-col-key="completed">완료일</th>
+            <th data-col-key="created">생성일</th>
+            <th data-col-key="detail">상세</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in orders %}
+          {% set o = item._order %}
+          {% set d = item.display_o %}
+          <tr class="history-main-row">
+            <td data-col-key="id">
+              <i class="fas fa-chevron-down history-chevron me-2 text-primary" data-order-id="{{ o.id }}" role="button" aria-expanded="false" title="주문 상세 보기"></i>
+              {{ o.id }}
+            </td>
+            <td data-col-key="status">
+              <span class="erp-pro-badge erp-pro-badge--{{ item.stage|replace(' ', '-') }}">{{ item.stage }}</span>
+            </td>
+            <td data-col-key="customer">{{ d.customer_name }}</td>
+            <td data-col-key="phone">{{ d.phone }}</td>
+            <td data-col-key="address" class="text-truncate" title="{{ d.address }}">{{ d.address }}</td>
+            <td data-col-key="product" class="text-truncate" title="{{ d.product }}">{{ d.product }}</td>
+            <td data-col-key="completed">{{ item.completed_date or '-' }}</td>
+            <td data-col-key="created">{{ (o.created_at|format_datetime_kst('%Y-%m-%d')) if o.created_at else '-' }}</td>
+            <td data-col-key="detail">
+              {% if not is_construction_team|default(false) %}
+              <a href="{{ url_for('order_edit.edit_order', order_id=o.id) }}{% if o.is_erp_order %}?open=erp-order{% endif %}" class="btn btn-sm btn-outline-secondary" target="_blank">
+                상세보기
+              </a>
+              {% else %}
+              <span class="text-muted small">—</span>
+              {% endif %}
+            </td>
+          </tr>
+          <tr class="history-detail-row" id="detail-{{ o.id }}" data-order-id="{{ o.id }}" aria-hidden="true">
+            <td colspan="9">
+              {% include 'history/row_detail.html' %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% if total_pages > 1 %}
+  <div class="erp-pro-card__footer d-flex justify-content-center">
+    <nav aria-label="Page navigation">
+      <ul class="pagination pagination-sm mb-0">
+        <li class="page-item {% if page == 1 %}disabled{% endif %}">
+          <a class="page-link" href="?page={{ page - 1 }}{% if page_query %}&{{ page_query }}{% endif %}">이전</a>
+        </li>
+        {% set start_page = page - 2 if page > 2 else 1 %}
+        {% set end_page = start_page + 4 if start_page + 4 <= total_pages else total_pages %}
+        {% set start_page = end_page - 4 if end_page - 4 > 0 else 1 %}
+        {% for p in range(start_page, end_page + 1) %}
+        <li class="page-item {% if p == page %}active{% endif %}">
+          <a class="page-link" href="?page={{ p }}{% if page_query %}&{{ page_query }}{% endif %}">{{ p }}</a>
+        </li>
+        {% endfor %}
+        <li class="page-item {% if page == total_pages %}disabled{% endif %}">
+          <a class="page-link" href="?page={{ page + 1 }}{% if page_query %}&{{ page_query }}{% endif %}">다음</a>
+        </li>
+      </ul>
+    </nav>
+  </div>
+  {% endif %}
+</div>

@@ -1,4 +1,4 @@
-"""수정 이력 목록의 한 줄과 옆 창에 보일 값을 만든다."""
+"""수정 이력 목록에 보일 줄을 만든다."""
 
 from copy import deepcopy
 from typing import Any
@@ -12,8 +12,7 @@ from foms.areas.history.queries.history import (
     history_orders,
 )
 from foms.areas.history.schemas.history import HistoryAsk, HistoryPage
-from foms.core.money import balance, overpaid, won
-from foms.core.order_doc import deposit_amount, read_doc, shipping_price
+from foms.core.order_doc import read_doc
 from foms.services.common.dashboard_cache import (
     KEY_VERSION,
     TTL_PANEL_ROWS,
@@ -141,27 +140,3 @@ def _shown(order: Order) -> dict[str, Any]:
         "display_o": shown,
         "completed_date": ((doc.get("schedule") or {}).get("construction") or {}).get("date") or None,
     }
-
-
-def sheet_values(db: Session, order: Order) -> dict[str, Any]:
-    """옆 창에 보일 주문 하나와 받을 돈."""
-    row = _shown(order)
-    build_product_items_for_orders(db, [row["display_o"]])
-    price, deposit = shipping_price(row["_sd"]), deposit_amount(row["_sd"])
-    # 받을 돈은 0 아래로 내려가지 않으므로, 더 받은 돈은 따로 보여 준다.
-    extra = 0 if price is None else overpaid(price, deposit or 0)
-    return {
-        "o": order,
-        "d": row["display_o"],
-        "stage": row["stage"],
-        "completed_date": row["completed_date"],
-        "shipping_price_display": _krw(price),
-        "deposit_display": _krw(deposit),
-        "balance_display": _krw(None if price is None else balance(price, deposit or 0)),
-        "overpaid_display": _krw(extra) if extra else "",
-        "has_settlement": price is not None or deposit is not None,
-    }
-
-
-def _krw(value: int | None) -> str:
-    return won(value) if value is None else f"{won(value)}원"

@@ -1,5 +1,4 @@
-/** 휴대폰의 수정 이력 화면. 처음 열면 찾는 칸에 커서를 두고, 주소에 적힌 주문의 카드를 눈에 띄게 보인다. */
-import { startScreen } from '../shell/start';
+/** 휴대폰의 과거 이력 화면. 처음 열면 찾는 칸에 커서를 두고, 주소에 적힌 주문의 카드를 눈에 띄게 보인다. */
 
 /** 아직 아무것도 찾지 않았으면 바로 적을 수 있게 한다. */
 function focusSearch(): void {
@@ -42,12 +41,10 @@ function start(): void {
  *
  * 신호는 문서에 한 번만 걸어 두면 화면을 갈아 끼워도 남는다. 다시 불렸을 때 바로 하지 않는 까닭은 곧이어 오는 신호에 맡기기 위해서다.
  */
-function startAndListen(): void {
+export function startPhone(): void {
   const page = document.documentElement;
   if (page.dataset.historyPhone) return;
   page.dataset.historyPhone = 'listening';
   start();
   document.addEventListener('foms:erp-shell-fragment-swapped', start);
 }
-
-startScreen('.erp-history-mobile-shell[data-erp-mobile-v2="true"]', '__HISTORY_FOMS_BOUND', startAndListen);

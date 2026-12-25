@@ -1,0 +1,122 @@
+/* 태블릿을 가로로 들고 볼 때의 모양. 다른 화면에서는 태블릿 머리줄과 완료일을 감춘다. */
+.foms-history-pcbar {
+  display: none;
+}
+
+.erp-history-mobile-shell th[data-col-key="completed"],
+.erp-history-mobile-shell td[data-col-key="completed"] {
+  display: none;
+}
+
+@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
+  /* PC 머리글을 감추고 태블릿 머리줄을 보인다. */
+  body.erp-mobile-v2-layout .erp-history-mobile-shell .erp-pro-header {
+    display: none;
+  }
+
+  body.erp-mobile-v2-layout .erp-history-mobile-shell .foms-history-pcbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--foms-space-3, 0.75rem);
+    margin-bottom: var(--foms-space-3, 0.75rem);
+  }
+
+  body.erp-mobile-v2-layout .foms-history-pcbar__lead {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: var(--foms-space-2, 0.5rem);
+    min-width: 0;
+  }
+
+  body.erp-mobile-v2-layout .foms-history-pcbar__title {
+    margin: 0;
+    font-size: var(--foms-font-size-xl, 1.25rem);
+    font-weight: var(--foms-font-weight-bold, 700);
+    color: var(--foms-text-primary, #1f2733);
+  }
+
+  body.erp-mobile-v2-layout .foms-history-pcbar__sub {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--foms-space-1, 0.25rem);
+    font-size: var(--foms-font-size-sm, 0.875rem);
+    color: var(--foms-text-tertiary, #6b7380);
+  }
+
+  body.erp-mobile-v2-layout .foms-history-pcbar__actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--foms-space-2, 0.5rem);
+  }
+
+  /* 자리가 좁아 전화 · 주소 · 생성일을 감추고 완료일을 보인다. */
+  body.erp-mobile-v2-layout .erp-history-mobile-shell th[data-col-key="phone"],
+  body.erp-mobile-v2-layout .erp-history-mobile-shell td[data-col-key="phone"],
+  body.erp-mobile-v2-layout .erp-history-mobile-shell th[data-col-key="address"],
+  body.erp-mobile-v2-layout .erp-history-mobile-shell td[data-col-key="address"],
+  body.erp-mobile-v2-layout .erp-history-mobile-shell th[data-col-key="created"],
+  body.erp-mobile-v2-layout .erp-history-mobile-shell td[data-col-key="created"] {
+    display: none;
+  }
+
+  body.erp-mobile-v2-layout .erp-history-mobile-shell th[data-col-key="completed"],
+  body.erp-mobile-v2-layout .erp-history-mobile-shell td[data-col-key="completed"] {
+    display: table-cell;
+  }
+
+  /* 태블릿에서는 줄을 펼치지 않으므로 화살표를 감춘다. */
+  body.erp-mobile-v2-layout .erp-history-mobile-shell .history-chevron {
+    display: none;
+  }
+
+  /* 손가락으로 누르기 좋은 줄 높이. 화면에서 고른 줄 간격이 있으면 그것을 따른다. */
+  body.erp-mobile-v2-layout .erp-history-mobile-shell tr.history-main-row {
+    height: var(--foms-touch-target-min);
+  }
+
+  body.erp-mobile-v2-layout .erp-history-mobile-shell[data-foms-density="40"] tr.history-main-row {
+    height: 40px;
+  }
+
+  body.erp-mobile-v2-layout .erp-history-mobile-shell[data-foms-density="56"] tr.history-main-row {
+    height: 56px;
+  }
+
+  /* 찾는 칸을 이름표 없이 얇은 한 줄로 보인다. */
+  body.erp-mobile-v2-layout .erp-history-mobile-shell .erp-pro-card--filters {
+    border: none;
+    box-shadow: none;
+    background: transparent;
+    border-radius: 0;
+    margin-bottom: var(--foms-space-3, 0.75rem);
+  }
+
+  body.erp-mobile-v2-layout .erp-history-mobile-shell .erp-pro-card--filters .erp-pro-card__body {
+    padding: 0;
+  }
+
+  body.erp-mobile-v2-layout .erp-history-mobile-shell .erp-pro-card--filters .erp-pro-filters__label {
+    display: none;
+  }
+
+  body.erp-mobile-v2-layout .erp-history-mobile-shell .erp-pro-filters-form .row {
+    flex-wrap: nowrap;
+    align-items: center;
+    --bs-gutter-y: 0;
+  }
+  /* 화면 배율이 80%여도 손가락으로 누르는 자리는 44px로 보이게 한다. */
+  body.erp-mobile-v2-layout .erp-history-mobile-shell .erp-pro-filters-form .erp-pro-btn {
+    min-height: calc(44px / var(--foms-ui-zoom, 1));
+    padding-top: var(--foms-space-1, 0.25rem);
+    padding-bottom: var(--foms-space-1, 0.25rem);
+  }
+
+  body.erp-mobile-v2-layout .erp-history-mobile-shell .erp-pro-filters-form .form-control,
+  body.erp-mobile-v2-layout .erp-history-mobile-shell .erp-pro-filters-form .form-select {
+    min-height: calc(44px / var(--foms-ui-zoom, 1));
+  }
+}

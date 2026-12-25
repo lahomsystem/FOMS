@@ -165,7 +165,7 @@ def test_orders_dashboard_fragment_returns_fragment_header(client, monkeypatch):
         ("/erp/production/home", b"foms-prod-home"),
         ("/erp/construction/dashboard", b"erp-dashboard"),
         ("/erp/completion", b"erp-completion"),
-        ("/erp/history/", b"history-chevron"),
+        ("/erp/history/", b"erp-history-mobile-shell"),
     ],
 )
 def test_other_erp_tab_fragments_return_fragment_header(client, monkeypatch, path, needle):

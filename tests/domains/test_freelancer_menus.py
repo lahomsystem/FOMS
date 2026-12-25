@@ -268,7 +268,7 @@ def test_normal_sales_keeps_header_buttons(app, monkeypatch):
 _HOME_BTN = 'erp-pro-btn--secondary" href="/"'
 _HOME_TEMPLATES = (
     f"templates/{board_paths.FRAGMENT_TEMPLATE}",
-    f"templates/{history_paths.BODY_TEMPLATE}",
+    f"templates/{history_paths.PC_HEAD_TEMPLATE}",
     "templates/construction/partials/dashboard_body.html",
     "templates/cs/partials/settlement_dashboard_body.html",
 )

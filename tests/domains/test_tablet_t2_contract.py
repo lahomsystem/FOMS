@@ -22,6 +22,8 @@ import re
 from pathlib import Path
 from types import SimpleNamespace
 
+import pytest
+
 from tests.support.asset_urls import asset_url_call, css_bundle
 from tests.support import board_paths, history_paths
 
@@ -605,7 +607,6 @@ def test_tablet_bundle_loads_gallery_completion_and_drawing_detail() -> None:
 # =====================================================================
 
 AS_DASHBOARD_BODY = "templates/cs/partials/as_dashboard_body.html"
-HISTORY_DASHBOARD_BODY = f"templates/{history_paths.BODY_TEMPLATE}"
 
 
 def test_side_sheet_delegation_extended_to_as_and_history_rows() -> None:
@@ -644,12 +645,13 @@ def test_as_pc_table_main_row_exposes_side_sheet_source() -> None:
     assert '<tr id="as-row-{{ r.id }}" data-order-id="{{ r.id }}">' in body
 
 
+@pytest.mark.skipif(not history_paths.opens_side_sheet(), reason="새 이력 화면에는 태블릿 옆 창이 없다")
 def test_history_main_row_has_side_sheet_source_class_and_order_id() -> None:
     """이력 본행 <tr> 이 history-main-row + data-order-id 를 가져 side-sheet 위임 대상이 된다.
     이력은 읽기전용(감사) 화면이므로 편집 fragment 폴백 대신 읽기전용 스냅샷 시트를 명시 지정한다
     (data-foms-sheet-url → erp_history.history_tablet_sheet). 확장행(history-detail-row)과
     chevron([role=button]) 확장 UX 는 무변경(회귀 금지 동반 확인)."""
-    body = _norm(_read(HISTORY_DASHBOARD_BODY))
+    body = _norm(history_paths.body_text())
     assert '<tr class="history-main-row" data-order-id="{{ o.id }}"' in body
     # 읽기전용 스냅샷 시트 명시 지정(편집 fragment 폴백 차단 — gap1).
     assert "data-foms-sheet-url=" in body

@@ -1,0 +1,46 @@
+{% from 'partials/shared/mobile_queue_pager.html' import render_mobile_pager %}
+{% from 'partials/shared/erp_mobile_queue_card_v2.html' import render_queue_card_v2 %}
+{% include 'history/phone_filters.html' %}
+
+{% if from_dashboard or from_search %}
+{% set notice_gap = 'mb-0' %}
+{% include 'history/notice.html' %}
+{% elif auto_browse_mine %}
+<div class="alert alert-light border py-2 mb-0" role="status">
+  내 담당 주문 최근 {{ total_orders }}건입니다.
+</div>
+{% endif %}
+
+{% if not has_filter %}
+  <div class="erp-pro-empty erp-history-mobile-empty">
+    <i class="fas fa-search erp-pro-empty__icon"></i>
+    <p class="erp-pro-empty__text">단계를 선택하거나 검색어를 입력하세요.</p>
+    <p class="text-muted small">과거 이력은 데이터가 방대하므로 조건 없이 전체 조회를 지원하지 않습니다.</p>
+  </div>
+{% elif not orders %}
+  <div class="erp-pro-empty">
+    <i class="fas fa-inbox erp-pro-empty__icon"></i>
+    <p class="erp-pro-empty__text">조건에 맞는 이력이 없습니다.</p>
+  </div>
+{% else %}
+  <div class="erp-history-mobile-list foms-mobile-queue-list">
+    <div class="erp-history-mobile-list__summary">
+      <div>
+        <span class="erp-history-mobile-list__eyebrow">주문 목록</span>
+        <h3 class="erp-history-mobile-list__title">검색 결과</h3>
+      </div>
+      <span class="erp-history-mobile-list__count">{{ total_orders }}건</span>
+    </div>
+    {% for item in orders %}
+    {% set queue_row = item.queue_row %}
+    {% if queue_row %}
+      {{ render_queue_card_v2(queue_row, can_edit_erp|default(false), None, None, None, edit_return_to='erp_history_dashboard', detail_return_to='erp_history_dashboard') }}
+    {% endif %}
+    {% endfor %}
+  </div>
+  {{ render_mobile_pager(history_url, page_query, page, total_pages) }}
+{% endif %}
+
+<a class="foms-shell-fab" href="{{ url_for('order_pages.add_order', open='erp-order', wizard=1) }}" aria-label="주문 생성">
+  <i class="fas fa-plus" aria-hidden="true"></i>
+</a>

@@ -150,48 +150,6 @@
 @sales /erp/history/?mine=1&stage=COMPLETED&date_to=2026-03-10
 /erp/history/?stage=DRAWING&date_from=2026-03-01&from_dashboard=1&q=%EC%8B%9C%ED%97%98
 
-# 태블릿 옆 창: 돈 · 품목 꼴마다. 지운 주문과 없는 주문은 못 연다
-/erp/history/tablet-sheet/1
-/erp/history/tablet-sheet/121
-/erp/history/tablet-sheet/145
-/erp/history/tablet-sheet/146
-/erp/history/tablet-sheet/147
-/erp/history/tablet-sheet/148
-/erp/history/tablet-sheet/149
-/erp/history/tablet-sheet/150
-/erp/history/tablet-sheet/151
-/erp/history/tablet-sheet/152
-/erp/history/tablet-sheet/153
-/erp/history/tablet-sheet/154
-/erp/history/tablet-sheet/155
-/erp/history/tablet-sheet/156
-/erp/history/tablet-sheet/157
-/erp/history/tablet-sheet/158
-/erp/history/tablet-sheet/159
-/erp/history/tablet-sheet/160
-/erp/history/tablet-sheet/161
-/erp/history/tablet-sheet/162
-/erp/history/tablet-sheet/164
-/erp/history/tablet-sheet/167
-/erp/history/tablet-sheet/163 => 404
-/erp/history/tablet-sheet/166 => 404
-/erp/history/tablet-sheet/99999 => 404
-/erp/history/tablet-sheet/abc => 404
-
-# 태블릿 옆 창: 계정마다. 시공팀은 못 열고 프리랜서는 자기 주문만 연다
-@cs_manager /erp/history/tablet-sheet/146
-@sales /erp/history/tablet-sheet/146
-@drawing /erp/history/tablet-sheet/146
-@production /erp/history/tablet-sheet/146
-@shipment /erp/history/tablet-sheet/146
-@measure /erp/history/tablet-sheet/146
-@viewer /erp/history/tablet-sheet/146
-@accounting /erp/history/tablet-sheet/146
-@installer /erp/history/tablet-sheet/146 => 404
-@freelancer /erp/history/tablet-sheet/165
-@freelancer /erp/history/tablet-sheet/146 => 404
-@partner /erp/history/tablet-sheet/164 => 302
-
 # 협력사 고르기. 고른 값이 쿠키에 남으므로 맨 끝에 둔다
 /erp/history/?partner_org=1&stage=COMPLETED
 /erp/history/?stage=CONSTRUCTION

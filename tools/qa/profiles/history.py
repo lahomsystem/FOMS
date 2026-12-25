@@ -36,7 +36,7 @@ def stage_steps(_get: Get, size: str) -> list[Step]:
 PROFILE = AreaProfile(
     page=PAGE,
     root=".erp-history-mobile-shell",
-    windows=".foms-tablet-sheet:not([hidden]), .offcanvas.show, .modal.show, dialog[open]",
+    windows=".offcanvas.show, .modal.show, dialog[open]",
     fixture="board",
     tests="history.txt",
     away="/erp/drawing-workbench",
@@ -51,7 +51,7 @@ PROFILE = AreaProfile(
         ScreenRun("hand", "history_screens_phone.txt", ("phone",))),
     behave=(
         BehaveRun("pc", "history", ("pc_filters", "pc_rows", "pc_pages", "pc_shell")),
-        BehaveRun("tablet", "history", ("tablet_sheet", "tablet_refused")),
+        BehaveRun("tablet", "history", ("tablet_list",)),
         BehaveRun("phone", "history", ("phone_lists", "phone_pages"))),
     shots=(
         FIRST,

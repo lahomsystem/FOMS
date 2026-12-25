@@ -216,7 +216,7 @@ def test_erp_dashboard_search_excludes_manager_name_only_match(login):
 def test_erp_search_placeholders_use_whole_search_label():
     template_paths = [
         f"templates/{board_paths.FILTERS_TEMPLATE}",
-        f"templates/{history_paths.BODY_TEMPLATE}",
+        f"templates/{history_paths.PC_HEAD_TEMPLATE}",
         "templates/construction/partials/filters.html",
         "templates/construction/partials/mobile_filters.html",
         "templates/measurement/partials/dashboard_main.html",

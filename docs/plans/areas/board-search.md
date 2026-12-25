@@ -17,7 +17,7 @@
 | GET /erp/orders/<int:order_id>/mobile | foms/web/orders/dashboard.py:920 | 저장 · 표 order_assignments, order_attachments, order_events, orders, production_runs, users |  |  |
 | GET /erp/orders/<int:order_id>/label | foms/web/orders/dashboard.py:979 | 표 orders |  |  |
 | GET /erp/history/ | foms/web/orders/history.py:171 | 저장 · 표 order_attachments, order_events, order_freelancer_links, order_schedule_dates, orders, production_runs, system_settings, users |  |  |
-| GET /erp/history/tablet-sheet/<int:order_id> | foms/web/orders/history.py:393 | 표 order_attachments, orders |  |  |
+| GET /erp/history/tablet-sheet/<int:order_id> | foms/web/orders/history.py:393 | 표 order_attachments, orders | 뺌: 줄을 누르면 옆에 뜨는 태블릿 주문 보기 창 | 빼기로 하심(2026-12-25) |
 | GET /api/foms/search | foms/api/foms_search.py:19 | 표 order_freelancer_links, orders, system_settings |  |  |
 | GET /api/foms/search/fragment | foms/api/foms_search.py:42 | 표 order_freelancer_links, orders, system_settings |  |  |
 
@@ -574,7 +574,7 @@
 | history_mobile_filters.html <input> id=erp-history-mobile-date-to | templates/orders/partials/history_mobile_filters.html:116 | type=date |  |  |
 | history_mobile_filters.html <a> href={{ _h_base }} 초기화 | templates/orders/partials/history_mobile_filters.html:125 |  |  |  |
 | history_mobile_filters.html <button> class=btn btn-primary 적용 | templates/orders/partials/history_mobile_filters.html:126 | type=submit |  |  |
-| history_tablet_sheet.html <a> href={{ url_for('order_edit.edit_order', order_id=o.id) }}?open=erp-order | templates/orders/partials/history_tablet_sheet.html:76 |  |  |  |
+| history_tablet_sheet.html <a> href={{ url_for('order_edit.edit_order', order_id=o.id) }}?open=erp-order | templates/orders/partials/history_tablet_sheet.html:76 |  | 뺌: 줄을 누르면 옆에 뜨는 태블릿 주문 보기 창 | 빼기로 하심(2026-12-25) |
 | tablet_dashboard_sheet.html <span> data-order-id={{ o.id }} 첨부 파일 미리보기 | templates/orders/partials/tablet_dashboard_sheet.html:63 |  |  |  |
 | tablet_dashboard_sheet.html <a> href={{ url_for('order_edit.edit_order', order_id=o.id) }}?open=erp-order aria-label=첨부 추가 첨부 추가 | templates/orders/partials/tablet_dashboard_sheet.html:70 |  |  |  |
 | tablet_dashboard_sheet.html <a> href=tel:{{ phone_digits }} aria-label=전화 전화 | templates/orders/partials/tablet_dashboard_sheet.html:84 |  |  |  |
@@ -620,7 +620,7 @@
 | dashboard_mobile_tower.html data-foms-cal-endpoint | templates/orders/partials/dashboard_mobile_tower.html | {{ url_for('erp_dashboard.erp_dashboard_field_calendar') }} |  |  |
 | dashboard_mobile_tower.html data-foms-day-endpoint | templates/orders/partials/dashboard_mobile_tower.html | {{ url_for('erp_dashboard.erp_dashboard_field_ops') }} |  |  |
 | dashboard_mobile_tower.html data-foms-colors-endpoint | templates/orders/partials/dashboard_mobile_tower.html | {{ url_for('erp_dashboard.erp_dashboard_calendar_colors_save') }} |  |  |
-| history_dashboard_body.html data-foms-sheet-url | templates/orders/partials/history_dashboard_body.html | {{ url_for('erp_history.history_tablet_sheet', order_id=o.id) }} |  |  |
+| history_dashboard_body.html data-foms-sheet-url | templates/orders/partials/history_dashboard_body.html | {{ url_for('erp_history.history_tablet_sheet', order_id=o.id) }} | 뺌: 줄을 누르면 옆에 뜨는 태블릿 주문 보기 창 | 빼기로 하심(2026-12-25) |
 | tablet_workqueue_grid.html data-foms-sheet-url | templates/orders/partials/tablet_workqueue_grid.html | {{ url_for('erp_dashboard.erp_dashboard_tablet_sheet', order_id=o.id) }} |  |  |
 
 ## 설정 (3)

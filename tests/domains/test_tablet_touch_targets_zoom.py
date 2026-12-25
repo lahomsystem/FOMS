@@ -175,7 +175,8 @@ def test_대시보드_AS_완료_도면_이력_서명_옆_시트() -> None:
     assert GAP in _rule(land, "body.erp-mobile-v2-layout .erp-dashboard-filters .form-check:last-child .form-check-label")
     # 이력 [검색]: history-tablet.css 의 'min-height: 0'(같은 특이도) 뒤에 있어야 이긴다
     hist = _tablet_text("history")
-    assert hist.rindex(f"min-height: {TAP}") > hist.rindex("min-height: 0;")
+    assert f"min-height: {TAP}" in hist
+    assert hist.rfind(f"min-height: {TAP}") > hist.rfind("min-height: 0;")
     assert "display: inline-flex" in _rule(land, ".foms-tablet-sheet__retry")
     a = _tablet_text("as")
     idx = _rule(a, "body.erp-mobile-v2-layout .erp-as-dashboard a.foms-as-compare-card__id::after")
@@ -431,7 +432,7 @@ def test_손가락_크기를_고친_CSS_를_화면이_싣는다():
             "css/components/foms-tablet-day-strip.css",
             "css/contexts/construction/tablet-first.css",
         ),
-        history_paths.BODY_TEMPLATE: (history_paths.TABLET_CSS,),
+        history_paths.BODY_TEMPLATE: (history_paths.LINKED_CSS,),
     }
     for template, rels in linked.items():
         html = (ROOT / "templates" / template).read_text(encoding="utf-8")
