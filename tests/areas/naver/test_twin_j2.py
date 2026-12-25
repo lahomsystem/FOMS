@@ -11,90 +11,19 @@ import pytest
 
 from db import db_session
 from foms.services.integrations.naver_commerce.link_mirror import claim_mirror_values
-from foms.services.integrations.naver_commerce.mapping import group_key_text
 from models import ExternalOrderLink, Order, User
-from tests.areas.naver.shop import PHONES, Calls, all_of, days_ago, fill
+from tests.areas.naver.samples import EXPECTED, SETTLED
+from tests.areas.naver.samples import data as _data
+from tests.areas.naver.samples import link as _link
+from tests.areas.naver.samples import order as _order
+from tests.areas.naver.samples import runner as _runner
+from tests.areas.naver.shop import PHONES, Calls, all_of, fill
 from tests.support.naver_twin import DB, pair
 
 GHOST = "ghost_orders:"
 RECONCILE = "repay_reconcile:"
-EXPECTED = "naver_repay_expected"
-SETTLED = "naver_repay_settled"
 MARK = {"at": "2026-09-14 10:00", "by": 1, "by_name": "보기직원", "note": "다시 결제한다고 함"}
 STAGES = ["RECEIVED", "MEASURE", "DRAWING", "PRODUCTION", "COMPLETED", "없는단계"]
-
-
-def _snapshot(state: str | None, order_no: str, item_no: str, *, kind: str = "CANCEL",
-              amount: Any = 100000, phone: str = PHONES[0]) -> dict[str, Any]:
-    """클레임 상태를 정해 만든 네이버 원본."""
-    product_order: dict[str, Any] = {
-        "productOrderId": item_no, "productName": "보기 붙박이장", "productOrderStatus": "PAYED",
-        "totalPaymentAmount": amount,
-        "shippingAddress": {"name": "김보기", "tel1": phone, "baseAddress": "서울시 강남구 테헤란로 152"}}
-    snapshot = {"order": {"orderId": order_no, "ordererName": "김보기", "ordererTel": phone},
-                "productOrder": product_order}
-    if state:
-        product_order.update(claimType=kind, claimStatus=state)
-        snapshot[kind.lower()] = {"claimStatus": state}
-    return snapshot
-
-
-def _link(order: Order | None, order_no: str, item: int, state: str | None = None, *, mirror: bool = True,
-          relation: str = "NEW", days: float = 1, **options: Any) -> ExternalOrderLink:
-    """연결 줄 하나. ``mirror`` 가 꺼지면 옮겨 적은 칸을 비워 둔다."""
-    snapshot = _snapshot(state, order_no, f"P-{order_no}-{item}", **options)
-    link = ExternalOrderLink(
-        channel="NAVER", external_id=f"P-{order_no}-{item}", external_order_no=order_no,
-        sync_status="LINKED" if order is not None else "COLLECTED", raw_snapshot=snapshot,
-        order_id=order.id if order is not None else None, group_key=group_key_text(snapshot),
-        created_at=days_ago(days))
-    if order is not None:
-        link.relation = relation
-    if mirror:
-        for name, value in claim_mirror_values(snapshot).items():
-            setattr(link, name, value)
-    db_session.add(link)
-    db_session.flush()
-    return link
-
-
-def _order(status: str = "RECEIVED", *, phone: str = PHONES[0], data: Any = None, trashed: bool = False,
-           amount: int = 500000) -> Order:
-    """우리 주문 하나."""
-    order = Order(received_date="2026-09-01", customer_name="김보기", phone=phone, erp_phone_digits=phone,
-                  address="서울시 강남구 테헤란로 152", product="붙박이장", status=status, payment_amount=amount,
-                  created_at=days_ago(5), structured_data=data)
-    if trashed:
-        order.status, order.original_status, order.deleted_at = "DELETED", status, "2026-09-05 10:00:00"
-    db_session.add(order)
-    db_session.flush()
-    return order
-
-
-def _data(*, expected: Any = None, settled: Any = None, **more: Any) -> dict[str, Any]:
-    """표시가 든 주문 문서."""
-    data: dict[str, Any] = {"payments": {"deposit": 100000}, **more}
-    if expected is not None:
-        data[EXPECTED] = expected
-    if settled is not None:
-        data[SETTLED] = settled
-    return data
-
-
-def _runner(name: str, calls: list[Callable[[Callable, Any], Any]]) -> tuple[Callable, Callable]:
-    """부르는 꼴이 저마다 다른 함수를 한 번에 견주게 묶는다. 낸 오류도 답으로 담는다."""
-    def make(function: Callable) -> Callable:
-        def run(session: Any) -> list[Any]:
-            answers = []
-            for call in calls:
-                try:
-                    answers.append(copy.deepcopy(call(function, session)))
-                except (ValueError, TypeError) as error:
-                    answers.append([type(error).__name__, str(error)])
-            return answers
-        return run
-    old, new = pair(name)
-    return make(old), make(new)
 
 
 @pytest.fixture(params=range(5))
