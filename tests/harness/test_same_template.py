@@ -112,3 +112,54 @@ def test_gone_and_new_files_and_the_old_tree(tmp_path: Path, capsys: pytest.Capt
     (root / ROWS).unlink()
     assert same_template.main([str(table), "--old", str(kept)], root) == 0
     assert f"[{GONE}]" in capsys.readouterr().out
+
+
+def split(root: Path, first: int, last: int, switch: str = "board", path: str = OLD) -> None:
+    """옛 템플릿의 그 줄들을 갈림 줄로 감싼다. 줄 수가 그대로여서 표를 고치지 않아도 된다."""
+    lines = (root / path).read_text(encoding="utf-8").splitlines(keepends=True)
+    lines[first - 1] = f"{{% if area_is_new('{switch}') %}}<p>새 화면</p>{{% else %}}{lines[first - 1]}"
+    lines[last - 1] = lines[last - 1].removesuffix("\n") + "{% endif %}\n"
+    (root / path).write_text("".join(lines), encoding="utf-8")
+
+
+SPLITS = {"싣는 태그": (4, 5), "글 가운데": (9, 9), "조각을 부르는 줄": (21, 21), "for 통째로": (10, 19), "떼어 낸 조각 안": (13, 17)}
+
+
+@pytest.mark.parametrize("first, last", SPLITS.values(), ids=SPLITS.keys())
+def test_our_own_switch_around_old_lines_changes_nothing(tmp_path: Path, first: int, last: int) -> None:
+    table = moved(tmp_path, {"assets": ASSETS})
+    split(tmp_path, first, last)
+    if first == 10:  # 새 파일이 떼어 낸 줄이 감싼 줄 안에 통째로 들어 있다
+        split(tmp_path, 12, 12)
+    assert verdicts(tmp_path, table) == {NEW: DECLARED, ROWS: SAME}
+
+
+@pytest.mark.parametrize("before, after", [("많음", "적음"), ("order.done %}\n    <em>끝남", "order.late %}\n    <em>끝남")])
+def test_a_change_inside_our_own_switch_is_different(tmp_path: Path, before: str, after: str) -> None:
+    table = moved(tmp_path)
+    split(tmp_path, 13, 17)
+    assert set(verdicts(tmp_path, table).values()) == {SAME}
+    change(tmp_path, before, after, OLD)
+    assert set(verdicts(tmp_path, table).values()) == {DIFFERENT}
+
+
+@pytest.mark.parametrize("condition", ["area_is_new('calendar')", "not area_is_new('board')", "area_is_new('board') and tone", "is_new('board')"])
+def test_another_condition_is_not_taken_off(tmp_path: Path, condition: str) -> None:
+    table = moved(tmp_path)
+    split(tmp_path, 9, 9)
+    change(tmp_path, "area_is_new('board')", condition, OLD)
+    assert verdicts(tmp_path, table)[NEW] == DIFFERENT
+
+
+def test_a_switch_inside_the_new_file_stays(tmp_path: Path) -> None:
+    table = moved(tmp_path)
+    split(tmp_path, 3, 3, path=ROWS)
+    assert set(verdicts(tmp_path, table).values()) == {DIFFERENT}
+
+
+def test_a_shared_frame_that_carries_our_switch_is_the_same(tmp_path: Path) -> None:
+    """새 화면도 공용 틀을 그대로 부른다. 틀 안에 우리 갈림 줄이 있어도 두 화면이 부르는 틀은 같다."""
+    table = moved(tmp_path)
+    split(tmp_path, 1, 1, path="templates/base.html")
+    split(tmp_path, 1, 1, path="templates/partials/pager.html")
+    assert set(verdicts(tmp_path, table).values()) == {SAME}

@@ -1,0 +1,79 @@
+{% extends "admin/layout.html" %}
+
+{% block title %}변경 로그{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="{{ asset_url('dist/records.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+  <div class="row">
+    <div class="col-12">
+      <div class="card shadow">
+        <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+          <h4 class="mb-0"><i class="fas fa-history"></i> 변경 로그</h4>
+          <button type="button" class="btn btn-light btn-sm" id="btn-refresh-events">
+            <i class="fas fa-sync-alt"></i> 새로고침
+          </button>
+        </div>
+        <div class="card-body">
+          {% if current_user.role == 'ADMIN' %}
+          <div class="alert alert-info">
+            <i class="fas fa-info-circle"></i> 관리자는 모든 변경 로그를 조회할 수 있습니다.
+            <strong>각 주문 상세 페이지</strong>에서 해당 주문의 전체 변경 로그를 확인하세요.
+          </div>
+          {% endif %}
+
+          <div class="alert alert-secondary">
+            <i class="fas fa-user"></i> <strong>{{ current_user.name }}</strong>님이 수정한 내역을 확인할 수 있습니다.
+          </div>
+
+          <div id="loading" class="text-center py-5" hidden>
+            <div class="spinner-border text-primary" role="status">
+              <span class="visually-hidden">로딩 중...</span>
+            </div>
+            <div class="mt-2">로그를 불러오는 중...</div>
+          </div>
+
+          {# 목록은 스크립트가 받아 그린다. #}
+          <div id="events-container"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{# 되돌리기 전에 까닭을 받는 창 #}
+<div class="modal fade" id="revertModal" tabindex="-1" aria-labelledby="revertModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header bg-warning">
+        <h5 class="modal-title" id="revertModalLabel"><i class="fas fa-undo"></i> 변경 되돌리기</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="alert alert-warning">
+          <i class="fas fa-exclamation-triangle"></i> 이 변경을 되돌리시겠습니까?
+        </div>
+        <div id="revert-event-info" class="mb-3"></div>
+        <div class="mb-3">
+          <label for="revert-reason" class="form-label"><strong>되돌리기 사유 <span class="text-danger">*</span></strong></label>
+          <textarea class="form-control" id="revert-reason" rows="3" placeholder="되돌리기 사유를 입력하세요..." required></textarea>
+          <small class="text-muted">예: 실수로 잘못 변경함, 고객 요청으로 원복 필요 등</small>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">취소</button>
+        <button type="button" class="btn btn-warning" id="btn-confirm-revert">
+          <i class="fas fa-undo"></i> 되돌리기 실행
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ asset_url('dist/records.js') }}" defer></script>
+{% endblock %}

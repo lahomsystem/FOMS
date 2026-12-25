@@ -1,7 +1,7 @@
 """비교 도구(before_after · same_styles) 자체를 시험하는 준비물. 업무 화면이 아니다.
 
 `/qa-probe/...` 주소를 몇 개 달고, 환경변수 `QA_PROBE_PLANT` 에 적힌 오류를 심는다(쉼표로 여럿).
-저장 save · 폼 form · 안내 글 flash · 시각 clock · PostgreSQL pg · 대기열 queue · 바깥 요청 outbound · 눌러야 나오는 글 click · 화면에 하나 더 있는 글 extra ·
+저장 save · 폼 form · 안내 글 flash · 시각 clock · PostgreSQL pg · 대기열 queue · 바깥 요청 outbound · 눌러야 나오는 글 click · 화면에 하나 더 있는 글 extra · 클래스 이름만 다른 요소 renamed ·
 화면이 한 번 더 부르는 SQL sql.
 """
 from __future__ import annotations
@@ -73,7 +73,8 @@ def seed(ctx: Any) -> None:
     def page() -> str:
         if "sql" in planted:
             db.execute(select(1))
-        return PAGE + ('<p id="extra">하나 더 있는 글</p>' if "extra" in planted else "")
+        page = PAGE.replace('id="box"', 'id="box" class="renamed"') if "renamed" in planted else PAGE
+        return page + ('<p id="extra">하나 더 있는 글</p>' if "extra" in planted else "")
 
     def script() -> Any:
         return Response(SCRIPT % ("달라진 글" if "click" in planted else "눌러야 나오는 글"), mimetype="text/javascript")

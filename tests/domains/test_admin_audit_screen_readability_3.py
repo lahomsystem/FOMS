@@ -19,6 +19,7 @@ from functools import partial
 from db import db_session
 from foms.services.audit_message_display import ACTION_LABELS, action_label
 from models import AccessLog, SecurityLog
+from tests.support import records_paths
 from tests.support.users import create_user
 from tests.support.client_helpers import client_logged_in_by_id as _client
 
@@ -108,7 +109,7 @@ def test_detail_is_collapsed_by_default_but_content_survives(app):
 
 def test_collapsed_summary_stays_single_line():
     """접힘 줄이 두 줄로 접히면 행 높이를 줄인 의미가 없다."""
-    css = (_REPO_ROOT / "static" / "css" / "contexts" / "admin" / "audit-tables.css").read_text(
+    css = (_REPO_ROOT / records_paths.TABLE_STYLE_SOURCE).read_text(
         encoding="utf-8")
     block = css.split(".admin-audit-table .audit-detail-toggle > summary", 1)[1].split("}", 1)[0]
     assert "white-space: nowrap" in block

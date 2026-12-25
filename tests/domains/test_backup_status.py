@@ -4,11 +4,8 @@ import datetime
 
 import pytest
 
-from foms.services.backup_status import (
-    STALE_AFTER_HOURS,
-    evaluate_backup_status,
-    verify_heartbeat_signature,
-)
+from foms.services.backup_status import verify_heartbeat_signature
+from tests.support.operations_paths import STALE_AFTER_HOURS, evaluate_backup_status
 
 _NOW = datetime.datetime(2026, 8, 20, 12, 0, 0)
 

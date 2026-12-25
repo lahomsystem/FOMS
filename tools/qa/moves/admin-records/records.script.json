@@ -1,0 +1,16 @@
+{
+  "moves": {
+    "frontend/records/table-columns.ts": {
+      "about": "보안 로그 · 파일 열람 표의 칸 폭을 끌어 바꾸고 이 컴퓨터에 남긴다.",
+      "from": [
+        "static/js/admin/audit-table-columns.js:canResize",
+        "static/js/admin/audit-table-columns.js:storageKey as keyOf",
+        "static/js/admin/audit-table-columns.js:readWidths as keptWidths",
+        "static/js/admin/audit-table-columns.js:saveWidths as keepWidths",
+        "static/js/admin/audit-table-columns.js:attach",
+        "static/js/admin/audit-table-columns.js:onViewportChange as whenResized",
+        "static/js/admin/audit-table-columns.js:init as startColumns"
+      ]
+    }
+  }
+}
