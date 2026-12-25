@@ -4,17 +4,17 @@
 # 태블릿은 첫 화면을 한 번 연 뒤에야 저장 단추가 나온다.
 @lead /erp/production/home
 
-# 남은 급한 알림이 화면을 가린다. 계정마다 있는 만큼 먼저 확인한다.
-@cutter /erp/production/home >> #foms-urgent-alert .foms-urgent-alert__btn >> #foms-urgent-alert .foms-urgent-alert__btn >> #foms-urgent-alert .foms-urgent-alert__btn
-@assembler /erp/production/home >> #foms-urgent-alert .foms-urgent-alert__btn >> #foms-urgent-alert .foms-urgent-alert__btn
-@english /erp/production/home >> #foms-urgent-alert .foms-urgent-alert__btn >> #foms-urgent-alert .foms-urgent-alert__btn
-@inspector /erp/production/home >> #foms-urgent-alert .foms-urgent-alert__btn >> #foms-urgent-alert .foms-urgent-alert__btn
+# 남은 급한 알림이 화면을 가린다. 계정마다 있는 만큼 먼저 확인한다. 마지막 알림의 주문을 열어 두면 다른 화면으로 넘어가지 않는다.
+@cutter /erp/production/home?order=10 >> #foms-urgent-alert .foms-urgent-alert__btn >> #foms-urgent-alert .foms-urgent-alert__btn >> #foms-urgent-alert .foms-urgent-alert__btn
+@assembler /erp/production/home?order=12 >> #foms-urgent-alert .foms-urgent-alert__btn >> #foms-urgent-alert .foms-urgent-alert__btn
+@english /erp/production/home?order=12 >> #foms-urgent-alert .foms-urgent-alert__btn >> #foms-urgent-alert .foms-urgent-alert__btn
+@inspector /erp/production/home?order=12 >> #foms-urgent-alert .foms-urgent-alert__btn >> #foms-urgent-alert .foms-urgent-alert__btn
 
 # 날짜 탭: 다른 날 · 위 탭 · 다시 받기
 @lead /erp/production/home >> [data-foms-home-daybtn="2026-12-18"]
 @lead /erp/production/home >> [data-foms-home-daybtn="none"]
 @lead /erp/production/home >> [data-foms-home-daybtn="recent"]
-@lead /erp/production/home >> a[href="/erp/production/home?tab=steps"]
+@lead /erp/production/home >> a[href="/erp/production/home?tab=steps"] >> [data-foms-home-steptab="cut"]
 @lead /erp/production/home >> [data-foms-home-reload]
 @lead /erp/production/home?day=2026-12-17 >> [data-foms-home-dayrow="1"]
 

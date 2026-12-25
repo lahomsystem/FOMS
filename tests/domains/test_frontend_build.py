@@ -12,6 +12,7 @@ from tools.ops import build_frontend
 
 ROOT = Path(__file__).resolve().parents[2]
 DIST_TAG = re.compile(r"<(?:script|link)[^>]*asset_url\('dist/([\w.-]+)'\)[^>]*>")
+DIST_ADDRESS = re.compile(r"asset_url\('dist/([\w.-]+)'\)")
 GROUPS = ("shared", "screens", "styles")
 # 빌드 설정의 표 읽기와 이름 검사만 부른다. argv[1] 은 표를 둔 폴더다.
 CHECK_TABLES = ("import { checkNames, readEntries } from './vite.config.mjs';"
@@ -54,8 +55,11 @@ def test_every_dist_tag_matches_the_vite_config():
 
 
 def test_every_built_file_is_called_by_a_template():
+    """늦게 받는 파일은 태그 없이 `data-…` 칸에 주소만 적으므로 주소로 센다."""
     built = {name for group in _vite_entries().values() for name in group}
-    assert built == {name for name, _ in _dist_tags()}
+    called = {name for path in (ROOT / "templates").rglob("*.html")
+              for name in DIST_ADDRESS.findall(path.read_text(encoding="utf-8"))}
+    assert built == called
 
 
 def test_every_vite_entry_has_a_source():
