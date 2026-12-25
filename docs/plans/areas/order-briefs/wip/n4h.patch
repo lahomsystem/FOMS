@@ -1,0 +1,2515 @@
+# base cf046ba6ae6bc414a2359d46a2d89458a090e926
+diff --git a/frontend/order_new/draft/foms-draft-resume.css b/frontend/order_new/draft/foms-draft-resume.css
+index 04f5632a2..e09d6f5d8 100644
+--- a/frontend/order_new/draft/foms-draft-resume.css
++++ b/frontend/order_new/draft/foms-draft-resume.css
+@@ -1,17 +1,10 @@
+-/* 작성 중인 주문(초안) 되찾기 줄 — 모바일 홈 대시보드 상단.
+-   초안은 TTL 이 지나면 조용히 사라지는데 목록이 없어 되찾을 길이 없었다
+-   (2026-09-02·09-03·09-10 유실 3건). 자세한 경위는
+-   docs/plans/2026-09-11-erporder-channel-push-missing-order-ledger.md */
++/* 작성 중인 주문(초안)을 되찾는 줄. 휴대폰 홈 화면 맨 위에 보인다. */
++@import './notice-box.css';
+ 
+ .foms-draft-resume {
+   margin: var(--foms-space-2, 8px) var(--foms-space-3, 12px) 0;
+-  /* 모바일 홈 본문은 `display: grid` 다(foundation/foms-shell.css). 그리드 아이템은
+-     기본값이 `min-width: auto` 라 **내용의 최소 폭 아래로 줄어들지 못한다.** 이 띠 안의
+-     주소는 `white-space: nowrap` 이라 주소가 길면 그 최소 폭이 화면을 넘고, 줄어들 수
+-     없으니 그리드 칼럼째 넓어져 **홈 화면 전체가 오른쪽으로 밀린다**
+-     (2026-09-15 제보: 주소가 긴 초안이 있을 때만 나타난다).
+-     타워 CSS 가 자기 자식들에게 하나씩 걸어 둔 것과 같은 계약을 여기서도 건다 —
+-     이 파일에 두면 타워·큐 두 분기에 함께 적용된다. */
++  /* 홈 본문은 격자라, 이 줄이 없으면 안에 든 것의 가장 좁은 폭보다 줄어들지 못한다. 주소는 한 줄로 길게
++     놓이므로 주소가 긴 초안이 있으면 격자가 넓어져 홈 화면 전체가 오른쪽으로 밀린다. */
+   min-width: 0;
+   max-width: 100%;
+ }
+@@ -28,10 +21,6 @@
+   width: 100%;
+   min-height: 44px; /* 터치 영역 기준 */
+   padding: var(--foms-space-2, 8px) var(--foms-space-3, 12px);
+-  border: 1px solid var(--foms-color-warning-500, #f59e0b);
+-  border-radius: var(--foms-radius-md, 8px);
+-  background: var(--foms-color-warning-50, #fffbeb);
+-  color: var(--foms-text-primary, #111827);
+   font-size: var(--foms-font-size-sm, 13px);
+   font-weight: 600;
+   text-align: left;
+@@ -108,8 +97,8 @@
+   text-overflow: ellipsis;
+ }
+ 
+-/* 행(이어쓰기 링크) + 지우기 버튼을 한 줄에 세운다. 버튼을 링크 안에 넣으면 모바일에서
+-   탭이 링크로 새므로 형제로 둔다. */
++/* 행(이어쓰기 링크) + 지우기 버튼을 한 줄에 세운다. 버튼을 링크 안에 넣으면 휴대폰에서
++   누를 때 링크까지 눌리므로 나란히 둔다. */
+ .foms-draft-resume__item {
+   display: flex;
+   align-items: stretch;
+@@ -118,10 +107,10 @@
+ 
+ .foms-draft-resume__item .foms-draft-resume__row {
+   flex: 1 1 auto;
+-  min-width: 0; /* 없으면 __address 의 말줄임이 죽고 시트가 가로로 삐져나온다 */
++  min-width: 0; /* 없으면 긴 주소가 줄지 않아 목록이 옆으로 삐져나온다 */
+ }
+ 
+-/* 삭제는 되돌리는 UI 가 없는 동작이라 위험색으로 분리한다. */
++/* 지우면 되돌릴 수 없어서 빨간색으로 구분한다. */
+ .foms-draft-resume__delete {
+   flex: 0 0 auto;
+   width: 44px;
+diff --git a/frontend/order_new/entries.json b/frontend/order_new/entries.json
+index 4f793c968..0c7cea488 100644
+--- a/frontend/order_new/entries.json
++++ b/frontend/order_new/entries.json
+@@ -1,3 +1,11 @@
+ {
+-  "screens": { "order-new": "main.ts", "order-new-resume": "resume-main.ts", "order-new-product-rows": "product-rows-main.ts" }
+-}
++  "screens": {
++    "order-new": "main.ts",
++    "order-new-resume": "resume-main.ts",
++    "order-new-product-rows": "product-rows-main.ts"
++  },
++  "styles": {
++    "order-new.css": "main.css",
++    "order-new-resume.css": "draft/foms-draft-resume.css"
++  }
++}
+\ No newline at end of file
+diff --git a/frontend/order_new/wizard/foms-wizard.css b/frontend/order_new/wizard/foms-wizard.css
+deleted file mode 100644
+index a445722e1..000000000
+--- a/frontend/order_new/wizard/foms-wizard.css
++++ /dev/null
+@@ -1,912 +0,0 @@
+-/* P1-03 mobile new-order wizard (mockup: mobile-wizard-new-order.html) */
+-
+-.foms-wizard-page .navbar,
+-.foms-wizard-page .sidebar {
+-  display: none !important;
+-}
+-
+-.foms-wizard-page #main-content {
+-  padding: 0 !important;
+-  max-width: 100% !important;
+-}
+-
+-.foms-wizard {
+-  min-height: calc(100dvh / var(--foms-ui-zoom, 1));
+-  display: flex;
+-  flex-direction: column;
+-  background: var(--foms-surface-base, #fff);
+-  font-family: var(--foms-font-sans);
+-}
+-
+-.foms-wizard .icon-btn,
+-.foms-wizard-page .icon-btn {
+-  width: 44px;
+-  height: 44px;
+-  display: flex;
+-  align-items: center;
+-  justify-content: center;
+-  background: transparent;
+-  border: none;
+-  border-radius: var(--foms-radius-md, 8px);
+-  color: var(--foms-text-primary, #111);
+-  cursor: pointer;
+-}
+-
+-.foms-wizard .icon-btn:active,
+-.foms-wizard-page .icon-btn:active {
+-  background: var(--foms-interactive-secondary, #f3f4f6);
+-}
+-
+-.foms-wizard__head {
+-  flex-shrink: 0;
+-  padding: var(--foms-space-3, 12px) var(--foms-space-4, 16px) var(--foms-space-2, 8px);
+-  border-bottom: 1px solid var(--foms-border-subtle, #e5e7eb);
+-  display: grid;
+-  gap: var(--foms-space-3, 12px);
+-}
+-
+-.foms-wizard__head-top {
+-  display: grid;
+-  grid-template-columns: 44px 1fr 44px;
+-  align-items: center;
+-}
+-
+-.foms-wizard__counter {
+-  text-align: center;
+-  font-size: var(--foms-font-size-sm, 14px);
+-  color: var(--foms-text-tertiary, #6b7280);
+-  font-variant-numeric: tabular-nums;
+-}
+-
+-.foms-wizard__progress {
+-  display: flex;
+-  gap: 4px;
+-  margin: 0;
+-}
+-
+-.foms-wizard__progress-seg {
+-  flex: 1;
+-  height: 4px;
+-  border-radius: 999px;
+-  background: var(--foms-border-subtle, #e5e7eb);
+-}
+-
+-.foms-wizard__progress-seg.is-done {
+-  background: var(--foms-color-success-500, #22c55e);
+-}
+-
+-.foms-wizard__progress-seg.is-current {
+-  background: var(--foms-interactive-primary, #2563eb);
+-}
+-
+-.foms-wizard__body {
+-  flex: 1;
+-  overflow-y: auto;
+-  padding: var(--foms-space-4, 16px);
+-  padding-bottom: calc(92px + env(safe-area-inset-bottom, 0));
+-}
+-
+-.foms-wizard__title {
+-  font-size: var(--foms-font-size-2xl, 24px);
+-  font-weight: 700;
+-  margin: 0 0 var(--foms-space-1, 4px);
+-  line-height: var(--foms-line-height-tight, 1.25);
+-}
+-
+-.foms-wizard__subtitle {
+-  color: var(--foms-text-secondary, #4b5563);
+-  margin: 0 0 var(--foms-space-5, 20px);
+-  font-size: var(--foms-font-size-base, 1rem);
+-}
+-
+-.foms-wizard__error {
+-  margin: 0;
+-  color: var(--foms-color-danger-500, #ef4444);
+-  font-size: var(--foms-text-xs, 12px);
+-}
+-
+-.foms-wizard__add-product {
+-  width: 100%;
+-  margin-top: var(--foms-space-3, 12px);
+-}
+-
+-.foms-wizard__field {
+-  display: grid;
+-  gap: 8px;
+-  margin-bottom: var(--foms-space-4, 16px);
+-}
+-
+-.foms-wizard__label--required::after {
+-  content: " *";
+-  color: var(--foms-color-danger-500, #ef4444);
+-}
+-
+-.foms-wizard__autosave {
+-  position: fixed;
+-  top: 14px;
+-  right: 60px;
+-  font-size: calc(11px * var(--foms-fs, 1));
+-  color: var(--foms-color-success-600, #16a34a);
+-  background: var(--foms-color-success-50, #f0fdf4);
+-  padding: 2px 8px;
+-  border-radius: 999px;
+-  opacity: 0;
+-  pointer-events: none;
+-  transition: opacity 0.2s;
+-  z-index: 20;
+-}
+-
+-.foms-wizard__autosave.is-warning {
+-  color: var(--foms-color-warning-700, #b45309);
+-  background: var(--foms-color-warning-50, #fffbeb);
+-}
+-
+-.foms-wizard__autosave.is-visible {
+-  opacity: 1;
+-}
+-
+-.foms-wizard__action-bar {
+-  position: fixed;
+-  inset: auto 0 0 0;
+-  display: flex;
+-  gap: 12px;
+-  padding: 12px 16px;
+-  padding-bottom: calc(12px + env(safe-area-inset-bottom, 0));
+-  background: var(--foms-surface-base, #fff);
+-  border-top: 1px solid var(--foms-border-subtle, #e5e7eb);
+-  box-shadow: 0 -4px 12px rgba(15, 17, 21, 0.06);
+-  z-index: 10;
+-}
+-
+-.foms-wizard__action-bar .foms-btn {
+-  flex: 1;
+-}
+-
+-.foms-wizard__action-bar .foms-btn--primary {
+-  flex: 2;
+-}
+-
+-.foms-wizard__step {
+-  display: none;
+-}
+-
+-.foms-wizard__step.is-active {
+-  display: block;
+-}
+-
+-.foms-wizard__product-card {
+-  border: 1px solid var(--foms-border-subtle, #e5e7eb);
+-  border-radius: var(--foms-radius-lg, 12px);
+-  padding: 12px;
+-  margin-bottom: 16px;
+-}
+-
+-/* 규격 행: 가로(W)는 복합 표기(예: 5700(2402+1864+1638))를 담아야 하므로 한 줄을 통째로 쓰고,
+-   깊이(D)·높이(H)·삭제는 아랫줄에 둔다. ERP 모바일 폼(foms-form-field.css #erp-items)과 같은 규칙. */
+-.foms-wizard__spec-rows {
+-  display: grid;
+-  gap: var(--foms-space-3, 12px);
+-}
+-
+-.foms-wizard__spec-row {
+-  display: grid;
+-  /* 명시 트랙은 D·H 둘뿐이다. 삭제 버튼은 3번째(암시) 열로 밀어
+-     버튼이 hidden 일 때 트랙 자체가 생기지 않게 한다(오른쪽 빈 gap 방지). */
+-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+-  grid-auto-columns: var(--foms-touch-target-min, 48px);
+-  grid-auto-flow: row;
+-  gap: var(--foms-space-2, 8px);
+-  align-items: end;
+-}
+-/* 첫줄: 가로(W)가 행 전체를 차지한다. */
+-.foms-wizard__spec-row > .foms-wizard__spec-cell--w {
+-  grid-column: 1 / -1;
+-  grid-row: 1;
+-}
+-/* 행을 **명시**한다. `1 / -1` 은 명시 트랙(2열)까지만 덮으므로, 삭제 버튼이 만드는
+-   3번째 암시 열이 1행에 빈 칸으로 남고 자동 배치가 깊이 칸을 그 48px 자리로 빨아들인다
+-   (2026-09-15 스테이징 실화면에서 깊이 칸이 마이크만 남은 채 눌려 있었다). */
+-.foms-wizard__spec-row > .foms-wizard__spec-cell:not(.foms-wizard__spec-cell--w) {
+-  grid-row: 2;
+-}
+-/* 둘째줄: 삭제 버튼은 D·H 오른쪽 끝. */
+-.foms-wizard__spec-row > .foms-wizard__spec-del {
+-  grid-column: 3;
+-  grid-row: 2;
+-}
+-/* 2행 이상일 때만 행 경계를 그어 두 줄짜리 행이 섞여 보이지 않게 한다. */
+-.foms-wizard__spec-row + .foms-wizard__spec-row {
+-  padding-top: var(--foms-space-3, 12px);
+-  border-top: 1px solid var(--foms-border-default, #dee2e6);
+-}
+-.foms-wizard__spec-cell {
+-  display: grid;
+-  gap: var(--foms-space-1, 4px);
+-  min-width: 0;
+-}
+-.foms-wizard__spec-lbl {
+-  margin: 0;
+-  font-size: var(--foms-font-size-xs, 12px);
+-  color: var(--foms-text-tertiary, #6b7280);
+-}
+-.foms-wizard__spec-w {
+-  min-height: var(--foms-touch-target-min, 48px);
+-}
+-/* 가로 합계 미리보기·입력 힌트 */
+-.foms-wizard__spec-w-preview:empty {
+-  display: none;
+-}
+-.foms-wizard__spec-w-preview {
+-  font-size: var(--foms-font-size-xs, 12px);
+-  color: var(--foms-text-tertiary, #6b7280);
+-}
+-.foms-wizard__spec-w-preview.is-invalid {
+-  color: var(--foms-color-danger-500, #ef4444);
+-}
+-.foms-wizard__spec-hint {
+-  margin: var(--foms-space-1, 4px) 0 0;
+-  font-size: var(--foms-font-size-xs, 12px);
+-  color: var(--foms-text-tertiary, #6b7280);
+-}
+-/* 터치 타겟 48px(--foms-touch-target-min). H 입력칸과 아랫변이 맞는다. */
+-.foms-wizard__spec-del {
+-  width: var(--foms-touch-target-min, 48px);
+-  min-width: var(--foms-touch-target-min, 48px);
+-  height: var(--foms-touch-target-min, 48px);
+-  min-height: var(--foms-touch-target-min, 48px);
+-  padding: 0;
+-  border: 1px solid var(--foms-border-default, #dee2e6);
+-  background: var(--foms-surface-base, #fff);
+-  color: var(--foms-color-danger-500, #ef4444);
+-  border-radius: var(--foms-radius-md, 8px);
+-  font-size: calc(18px * var(--foms-fs, 1));
+-  line-height: 1;
+-  cursor: pointer;
+-}
+-.foms-wizard__spec-del:active {
+-  background: var(--foms-interactive-secondary, #f3f4f6);
+-}
+-.foms-wizard__spec-del[hidden] {
+-  display: none;
+-}
+-.foms-wizard__spec-add {
+-  margin-top: var(--foms-space-1, 4px);
+-  color: var(--foms-color-brand-600, #2563eb);
+-}
+-/* 아주 좁은 단말에서는 삭제 버튼을 아랫줄로 내려 D·H 칸 폭을 되돌린다. */
+-@media (max-width: 360px) {
+-  .foms-wizard__spec-row > .foms-wizard__spec-del {
+-    grid-column: 1 / -1;
+-    justify-self: end;
+-  }
+-}
+-.foms-wizard__autosize {
+-  resize: none;
+-  overflow: hidden;
+-  min-height: 44px;
+-  line-height: 1.4;
+-}
+-
+-.foms-wizard__grid-2 {
+-  display: grid;
+-  grid-template-columns: 1fr 1fr;
+-  gap: 8px 12px;
+-}
+-
+-.foms-wizard__conflict {
+-  position: fixed;
+-  inset: 0;
+-  background: rgba(0, 0, 0, 0.45);
+-  display: none;
+-  align-items: center;
+-  justify-content: center;
+-  z-index: 100;
+-  padding: 16px;
+-}
+-
+-.foms-wizard__conflict.is-open {
+-  display: flex;
+-}
+-
+-.foms-wizard__conflict-panel {
+-  background: #fff;
+-  border-radius: 12px;
+-  padding: 20px;
+-  max-width: 360px;
+-  width: 100%;
+-}
+-
+-.foms-wizard__recover-toast {
+-  position: fixed;
+-  left: 16px;
+-  right: 16px;
+-  bottom: calc(96px + env(safe-area-inset-bottom, 0));
+-  background: #1f2937;
+-  color: #fff;
+-  padding: 12px 16px;
+-  border-radius: 12px;
+-  display: none;
+-  align-items: center;
+-  justify-content: space-between;
+-  gap: 12px;
+-  z-index: 30;
+-}
+-
+-.foms-wizard__recover-toast.is-visible {
+-  display: flex;
+-}
+-
+-/* 안내 글이 길어도 단추 글자가 두 줄로 쪼개지지 않게 한다 */
+-.foms-wizard__recover-toast .foms-btn {
+-  flex: none;
+-}
+-
+-.foms-wizard__photo-actions {
+-  display: flex;
+-  gap: 8px;
+-  flex-wrap: wrap;
+-}
+-
+-.foms-wizard__attachment-preview {
+-  display: flex;
+-  flex-wrap: wrap;
+-  gap: 8px;
+-  margin-top: 8px;
+-}
+-
+-.foms-wizard__attachment-preview[data-empty="true"]::before {
+-  content: "아직 첨부된 파일이 없습니다";
+-  color: var(--foms-text-tertiary, #6b7280);
+-  font-size: calc(12px * var(--foms-fs, 1));
+-}
+-
+-.foms-wizard__attachment-thumb {
+-  position: relative;
+-  width: 56px;
+-  height: 56px;
+-  border-radius: 8px;
+-  border: 1px solid var(--foms-border-subtle, #e5e7eb);
+-  padding: 0;
+-  overflow: hidden;
+-  background: var(--foms-surface-muted, #f3f4f6);
+-  font-size: calc(10px * var(--foms-fs, 1));
+-  cursor: pointer;
+-}
+-
+-.foms-wizard__attachment-thumb img {
+-  width: 100%;
+-  height: 100%;
+-  object-fit: cover;
+-  display: block;
+-}
+-
+-.foms-wizard__attachment-name {
+-  display: flex;
+-  align-items: center;
+-  justify-content: center;
+-  width: 100%;
+-  height: 100%;
+-  padding: 4px;
+-  text-align: center;
+-  word-break: break-all;
+-  color: var(--foms-text-secondary, #4b5563);
+-}
+-
+-/* 콤보 필드(프리셋 select + 직접입력 custom 입력) 간격 */
+-.foms-wizard__combo-custom {
+-  margin-top: var(--foms-space-2, 8px);
+-}
+-
+-/* 음성 입력(P2-05 voice-input.js): 입력칸 우측 내부 심플 마이크.
+-   wizard는 foms-swipe-actions.css(.foms-voice-btn 정의)를 로드하지 않으므로 여기서 정의. */
+-.foms-voice-wrap {
+-  position: relative;
+-  display: block;
+-}
+-.foms-input.foms-voice-has-btn {
+-  padding-right: 40px;
+-}
+-.foms-voice-btn {
+-  position: absolute;
+-  top: 6px;
+-  right: 6px;
+-  width: 32px;
+-  height: 32px;
+-  display: inline-flex;
+-  align-items: center;
+-  justify-content: center;
+-  padding: 0;
+-  border: 0;
+-  border-radius: var(--foms-radius-md, 8px);
+-  background: transparent;
+-  color: var(--foms-text-tertiary, #6b7280);
+-  font-size: calc(15px * var(--foms-fs, 1));
+-  cursor: pointer;
+-}
+-.foms-voice-btn:active {
+-  background: var(--foms-interactive-secondary, #f3f4f6);
+-}
+-.foms-voice-btn.is-active {
+-  color: var(--foms-interactive-primary, #2563eb);
+-  background: var(--foms-color-brand-50, #eff6ff);
+-}
+-
+-/* ── Step 1: 연락처/주소 보조 버튼(addon) + 힌트 ── */
+-.foms-wizard__addon {
+-  display: grid;
+-  grid-template-columns: 1fr auto;
+-  gap: var(--foms-space-2, 8px);
+-  align-items: stretch;
+-}
+-.foms-wizard__addon .foms-btn--sm {
+-  min-height: 44px;
+-  min-width: 48px;
+-  font-size: calc(18px * var(--foms-fs, 1));
+-}
+-.foms-wizard__sub-label {
+-  margin-top: var(--foms-space-3, 12px);
+-}
+-.foms-wizard__hint {
+-  display: block;
+-  font-size: var(--foms-font-size-xs, 12px);
+-  color: var(--foms-text-tertiary, #6b7280);
+-  margin-top: 4px;
+-}
+-
+-/* ── Step 4: 같은 고객의 진행 중 주문 안내(맨 위 한 줄). 알리기만 한다 — 비었을 때는 visually-hidden 으로 눈에만 숨긴다. ── */
+-.foms-wizard__same-customer {
+-  margin: 0 0 var(--foms-space-4, 16px);
+-  padding: var(--foms-space-3, 12px);
+-  border: 1px solid var(--foms-color-warning-500, #f59e0b);
+-  border-radius: var(--foms-radius-md, 8px);
+-  background: var(--foms-color-warning-50, #fffbeb);
+-  color: var(--foms-text-primary, #111827);
+-  font-size: var(--foms-font-size-sm, 14px);
+-  line-height: 1.5;
+-  overflow-wrap: anywhere;
+-}
+-
+-.foms-wizard__same-customer > * {
+-  display: block;
+-}
+-
+-.foms-wizard__same-customer a {
+-  display: inline-block;
+-  padding: 6px 0;
+-  color: var(--foms-color-warning-700, #b45309);
+-  font-weight: 600;
+-  text-decoration: underline;
+-}
+-
+-/* ── Step 4: 확인 요약 카드 ── */
+-.foms-wizard__summary-card {
+-  background: var(--foms-surface-raised, #f9fafb);
+-  border: 1px solid var(--foms-border-subtle, #e5e7eb);
+-  border-radius: var(--foms-radius-lg, 12px);
+-  padding: var(--foms-space-3, 12px);
+-  margin-bottom: var(--foms-space-3, 12px);
+-}
+-.foms-wizard__summary-head {
+-  display: flex;
+-  align-items: center;
+-  justify-content: space-between;
+-  margin-bottom: var(--foms-space-2, 8px);
+-}
+-.foms-wizard__summary-title {
+-  font-size: var(--foms-font-size-xs, 12px);
+-  font-weight: 700;
+-  text-transform: uppercase;
+-  letter-spacing: 0.06em;
+-  color: var(--foms-text-tertiary, #6b7280);
+-  margin: 0;
+-}
+-.foms-wizard__summary-edit {
+-  font-size: var(--foms-font-size-sm, 14px);
+-  color: var(--foms-text-link, #2563eb);
+-  background: transparent;
+-  border: none;
+-  cursor: pointer;
+-  padding: 4px 6px;
+-  min-height: 32px;
+-}
+-.foms-wizard__summary-dl {
+-  margin: 0;
+-}
+-.foms-wizard__summary-row {
+-  display: grid;
+-  grid-template-columns: 64px 1fr;
+-  gap: var(--foms-space-2, 8px);
+-  padding: 3px 0;
+-  font-size: var(--foms-font-size-sm, 14px);
+-}
+-.foms-wizard__summary-row dt {
+-  color: var(--foms-text-tertiary, #6b7280);
+-  margin: 0;
+-}
+-.foms-wizard__summary-row dd {
+-  margin: 0;
+-}
+-.foms-wizard__summary-product {
+-  display: flex;
+-  flex-wrap: wrap;
+-  align-items: baseline;
+-  gap: 4px 10px;
+-  padding: 6px 0;
+-  border-top: 1px solid var(--foms-border-subtle, #e5e7eb);
+-  font-size: var(--foms-font-size-sm, 14px);
+-}
+-.foms-wizard__summary-product:first-child {
+-  border-top: none;
+-}
+-.foms-wizard__summary-product-name {
+-  font-weight: 600;
+-}
+-.foms-wizard__summary-product-spec {
+-  color: var(--foms-text-tertiary, #6b7280);
+-}
+-.foms-wizard__summary-product-amt {
+-  margin-left: auto;
+-  font-weight: 600;
+-  color: var(--foms-color-brand-700, #1d4ed8);
+-}
+-.foms-wizard__summary-card--total {
+-  background: var(--foms-color-success-50, #f0fdf4);
+-  border-color: var(--foms-color-success-200, #bbf7d0);
+-}
+-.foms-wizard__summary-card--total .foms-wizard__summary-title {
+-  color: var(--foms-color-success-600, #16a34a);
+-}
+-.foms-wizard__summary-total {
+-  font-weight: 700;
+-  font-size: 1.125rem;
+-}
+-.foms-wizard__summary-balance {
+-  font-weight: 700;
+-  color: var(--foms-color-brand-700, #1d4ed8);
+-}
+-.foms-wizard__amounts {
+-  margin-top: var(--foms-space-4, 16px);
+-}
+-.foms-wizard__amounts .erp-amount-value--deposit {
+-  text-align: right;
+-  background: #ffb6c1;
+-  color: #000 !important;
+-  border: 0 !important;
+-  margin: 0 !important;
+-  font-weight: 700;
+-}
+-.foms-wizard__amounts .erp-amount-value--deposit::placeholder {
+-  color: rgba(0, 0, 0, 0.5);
+-}
+-.foms-wizard__amounts .erp-amount-value--balance {
+-  background: #90ee90;
+-  color: #000 !important;
+-  border: 0 !important;
+-}
+-.foms-wizard__amounts .erp-mobile-amount-chip {
+-  justify-content: flex-end;
+-}
+-
+-/* 주문 구분 토글 칩(지방주문·라홈시스템·긴급) — 모바일 탭 타깃 44px 이상 */
+-.foms-wizard__flags {
+-  display: grid;
+-  grid-template-columns: repeat(3, 1fr);
+-  gap: var(--foms-space-2, 8px);
+-}
+-
+-.foms-wizard__flag {
+-  position: relative;
+-  display: block;
+-  margin: 0;
+-  cursor: pointer;
+-}
+-
+-.foms-wizard__flag input {
+-  position: absolute;
+-  opacity: 0;
+-  width: 1px;
+-  height: 1px;
+-  pointer-events: none;
+-}
+-
+-.foms-wizard__flag-body {
+-  display: flex;
+-  flex-direction: column;
+-  align-items: center;
+-  justify-content: center;
+-  gap: 2px;
+-  min-height: 56px;
+-  padding: var(--foms-space-2, 8px) 4px;
+-  border: 1px solid var(--foms-border-subtle, #e5e7eb);
+-  border-radius: var(--foms-radius-lg, 12px);
+-  background: var(--foms-surface-base, #fff);
+-  color: var(--foms-text-secondary, #4b5563);
+-  font-size: var(--foms-font-size-sm, 14px);
+-  font-weight: 600;
+-  line-height: 1.2;
+-  text-align: center;
+-  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+-}
+-
+-.foms-wizard__flag-ico {
+-  font-size: 1.05rem;
+-  line-height: 1;
+-}
+-
+-.foms-wizard__flag input:focus-visible + .foms-wizard__flag-body {
+-  outline: 2px solid var(--foms-color-brand-500, #3b82f6);
+-  outline-offset: 2px;
+-}
+-
+-.foms-wizard__flag input:checked + .foms-wizard__flag-body {
+-  border-color: var(--foms-color-brand-500, #3b82f6);
+-  background: var(--foms-color-brand-50, #eff6ff);
+-  color: var(--foms-color-brand-700, #1d4ed8);
+-}
+-
+-.foms-wizard__flag--urgent input:checked + .foms-wizard__flag-body {
+-  border-color: var(--foms-color-danger-500, #ef4444);
+-  background: var(--foms-color-danger-50, #fef2f2);
+-  color: var(--foms-color-danger-600, #dc2626);
+-}
+-
+-.foms-wizard__flag input:active + .foms-wizard__flag-body,
+-.foms-wizard__flag-body:active {
+-  transform: scale(0.98);
+-}
+-
+-.foms-wizard__summary-flags {
+-  display: flex;
+-  flex-wrap: wrap;
+-  gap: 4px;
+-}
+-
+-.foms-wizard__summary-flag {
+-  display: inline-flex;
+-  align-items: center;
+-  gap: 2px;
+-  padding: 1px 8px;
+-  border-radius: 999px;
+-  font-size: var(--foms-font-size-xs, 12px);
+-  font-weight: 600;
+-  background: var(--foms-color-brand-50, #eff6ff);
+-  color: var(--foms-color-brand-700, #1d4ed8);
+-}
+-
+-.foms-wizard__summary-flag--urgent {
+-  background: var(--foms-color-danger-50, #fef2f2);
+-  color: var(--foms-color-danger-600, #dc2626);
+-}
+-
+-.foms-wizard__summary-flag-reason {
+-  margin-top: 2px;
+-  font-size: var(--foms-font-size-xs, 12px);
+-  color: var(--foms-text-secondary, #4b5563);
+-}
+-
+-/* ── Step 4: 등록 전 발송 액션(실측 PUSH · 알림톡) + 확인 시트 ── */
+-
+-/* 브랜드 고정색. 디자인 토큰(팔레트)이 아니라 외부 서비스가 정한 값이라 라이트/다크·
+-   테마 변경에도 그대로 유지해야 한다. 값을 여기 한 번만 적고 아래는 var() 로만 쓴다. */
+-:root {
+-  --foms-brand-kakao-bg: #fee500;
+-  --foms-brand-kakao-bg-hover: #f2d900;
+-  --foms-brand-kakao-fg: #191600;
+-}
+-
+-.foms-wizard__send {
+-  margin-top: var(--foms-space-4, 16px);
+-}
+-
+-.foms-wizard__send-actions {
+-  display: grid;
+-  grid-template-columns: 1fr;
+-  gap: var(--foms-space-2, 8px);
+-}
+-
+-/* 비상 등록(PUSH 없이 주문만) — 평소엔 숨어 있고, 눈에 띄되 큰 버튼과 겨루지 않게 글자 링크로. */
+-.foms-wizard__register-only {
+-  display: block;
+-  width: 100%;
+-  margin-top: var(--foms-space-2, 8px);
+-  padding: var(--foms-space-2, 8px) 0;
+-  border: 0;
+-  background: none;
+-  color: var(--foms-color-danger-600, #c62828);
+-  font-size: var(--foms-font-size-sm, 14px);
+-  font-weight: 700;
+-  text-decoration: underline;
+-}
+-
+-.foms-wizard__register-only[hidden] {
+-  display: none;
+-}
+-
+-/* 좁은 폭(320px)에서도 글자가 세로로 깨지지 않게 한 줄로 고정한다.
+-   두 버튼은 요약 카드 위에서 바로 눈에 들어와야 하는 행동 유도 버튼이라
+-   보조 버튼(회색)이 아니라 각 채널 색을 그대로 입힌다. */
+-.foms-wizard__send-btn {
+-  display: flex;
+-  align-items: center;
+-  justify-content: center;
+-  gap: 6px;
+-  min-width: 0;
+-  min-height: 46px;
+-  padding: 0 var(--foms-space-2, 8px);
+-  border: 0;
+-  border-radius: var(--foms-radius-md, 10px);
+-  font-size: var(--foms-font-size-sm, 14px);
+-  font-weight: 700;
+-  overflow: hidden;
+-}
+-
+-.foms-wizard__send-btn-icon {
+-  flex: 0 0 auto;
+-  font-size: calc(15px * var(--foms-fs, 1));
+-  line-height: 1;
+-}
+-
+-/* 알림톡 = 카카오 노랑 + 카카오 브라운 텍스트(카카오 브랜드 규약 조합). */
+-.foms-wizard__send-btn--alimtalk {
+-  background: var(--foms-brand-kakao-bg);
+-  color: var(--foms-brand-kakao-fg);
+-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+-}
+-
+-.foms-wizard__send-btn--alimtalk:hover:not(:disabled),
+-.foms-wizard__send-btn--alimtalk:focus-visible {
+-  background: var(--foms-brand-kakao-bg-hover);
+-  color: var(--foms-brand-kakao-fg);
+-}
+-
+-/* 전송 중 잠금 상태에서도 어느 채널인지 읽혀야 하므로 색은 남기고 흐리게만 한다. */
+-.foms-wizard__send-btn:disabled {
+-  opacity: 0.5;
+-  box-shadow: none;
+-  cursor: not-allowed;
+-}
+-
+-.foms-wizard__send-btn-label {
+-  display: block;
+-  min-width: 0;
+-  overflow: hidden;
+-  white-space: nowrap;
+-  text-overflow: ellipsis;
+-}
+-
+-.foms-wizard__send-status {
+-  margin: var(--foms-space-2, 8px) 0 0;
+-  font-size: var(--foms-font-size-xs, 12px);
+-  color: var(--foms-text-secondary, #4b5563);
+-  min-height: 1em;
+-}
+-
+-.foms-wizard__send-status.is-error {
+-  color: var(--foms-color-danger-600, #dc2626);
+-}
+-
+-/* 발송 완료 · 등록 전 — 남은 한 걸음을 눈에 띄게 한다(WIZ-SEND-01 후속, 2026-09-11).
+-   발송 버튼은 설계상 주문을 만들지 않는데 "발송 완료" 만 보고 나가 주문이 유실된
+-   사고가 있었다(초안 푸시 54건 중 3건). 문구만으로는 못 잡아서 시각 신호를 함께 준다. */
+-.foms-btn.is-pending-submit {
+-  box-shadow: 0 0 0 3px var(--foms-color-warning-500, #f59e0b);
+-  animation: foms-wizard-pending-submit 1.4s ease-in-out 3;
+-}
+-
+-@keyframes foms-wizard-pending-submit {
+-  0%,
+-  100% {
+-    transform: scale(1);
+-  }
+-  50% {
+-    transform: scale(1.03);
+-  }
+-}
+-
+-@media (prefers-reduced-motion: reduce) {
+-  .foms-btn.is-pending-submit {
+-    animation: none;
+-  }
+-}
+-
+-.foms-wizard__send-trace {
+-  margin: 2px 0 0;
+-  font-size: var(--foms-font-size-xs, 12px);
+-  color: var(--foms-text-tertiary, #6b7280);
+-}
+-
+-.foms-wizard__send-trace[hidden] {
+-  display: none;
+-}
+-
+-.foms-wizard__sheet {
+-  position: fixed;
+-  inset: 0;
+-  display: none;
+-  align-items: flex-end;
+-  justify-content: center;
+-  z-index: 100;
+-}
+-
+-.foms-wizard__sheet.is-open {
+-  display: flex;
+-}
+-
+-.foms-wizard__sheet-backdrop {
+-  position: absolute;
+-  inset: 0;
+-  background: rgba(0, 0, 0, 0.45);
+-}
+-
+-.foms-wizard__sheet-panel {
+-  position: relative;
+-  width: 100%;
+-  max-width: 480px;
+-  max-height: calc(85dvh / var(--foms-ui-zoom, 1));
+-  overflow-y: auto;
+-  display: grid;
+-  gap: var(--foms-space-3, 12px);
+-  padding: var(--foms-space-4, 16px);
+-  padding-bottom: calc(var(--foms-space-4, 16px) + env(safe-area-inset-bottom, 0));
+-  background: var(--foms-surface-base, #fff);
+-  border-radius: var(--foms-radius-lg, 12px) var(--foms-radius-lg, 12px) 0 0;
+-  box-shadow: 0 -4px 12px rgba(15, 17, 21, 0.06);
+-}
+-
+-.foms-wizard__sheet-title {
+-  margin: 0;
+-  font-size: var(--foms-font-size-lg, 18px);
+-  font-weight: 700;
+-  color: var(--foms-text-primary, #111);
+-}
+-
+-.foms-wizard__sheet-notice {
+-  margin: 0;
+-  font-size: var(--foms-font-size-sm, 14px);
+-  color: var(--foms-color-danger-600, #dc2626);
+-}
+-
+-.foms-wizard__sheet-notice[hidden],
+-.foms-wizard__sheet-meta[hidden],
+-.foms-wizard__sheet-note[hidden] {
+-  display: none;
+-}
+-
+-.foms-wizard__sheet-preview {
+-  margin: 0;
+-  max-height: 44dvh;
+-  overflow: auto;
+-  padding: var(--foms-space-3, 12px);
+-  background: var(--foms-surface-raised, #f9fafb);
+-  border: 1px solid var(--foms-border-subtle, #e5e7eb);
+-  border-radius: var(--foms-radius-md, 8px);
+-  font-family: var(--foms-font-sans);
+-  font-size: var(--foms-font-size-sm, 14px);
+-  line-height: 1.5;
+-  color: var(--foms-text-primary, #111);
+-  white-space: pre-wrap;
+-  word-break: break-word;
+-}
+-
+-.foms-wizard__sheet-meta {
+-  margin: 0;
+-  font-size: var(--foms-font-size-xs, 12px);
+-  color: var(--foms-text-tertiary, #6b7280);
+-}
+-
+-.foms-wizard__sheet-note {
+-  display: grid;
+-  gap: 4px;
+-  margin: 0;
+-}
+-
+-.foms-wizard__sheet-note-label {
+-  font-size: var(--foms-font-size-xs, 12px);
+-  color: var(--foms-text-tertiary, #6b7280);
+-}
+-
+-.foms-wizard__sheet-actions {
+-  display: grid;
+-  grid-template-columns: 1fr 1fr;
+-  gap: var(--foms-space-2, 8px);
+-}
+diff --git a/frontend/order_new/wizard/summary.ts b/frontend/order_new/wizard/summary.ts
+index 340bb0260..b8e718c81 100644
+--- a/frontend/order_new/wizard/summary.ts
++++ b/frontend/order_new/wizard/summary.ts
+@@ -29,13 +29,13 @@ function regionalLabel(type: string): string {
+   return type ? "지방주문 · " + type.replace(" 시공", "") : "지방주문";
+ }
+ 
+-function flagChips(flags: DraftFlags): string {
++function flagChips(flags: DraftFlags, factory2Label: string): string {
+   const chips: string[] = [];
+   if (flags.regional_order) {
+     chips.push('<span class="foms-wizard__summary-flag">' + esc(regionalLabel(flags.regional_construction_type)) + "</span>");
+   }
+   if (flags.factory2) {
+-    chips.push('<span class="foms-wizard__summary-flag">라홈시스템</span>');
++    chips.push('<span class="foms-wizard__summary-flag">' + esc(factory2Label) + "</span>");
+   }
+   if (flags.urgent) {
+     chips.push('<span class="foms-wizard__summary-flag foms-wizard__summary-flag--urgent">긴급</span>');
+@@ -45,7 +45,7 @@ function flagChips(flags: DraftFlags): string {
+ 
+ function renderFlagsSummaryRow(root: Element): string {
+   const flags = collectFlags(root);
+-  const chips = flagChips(flags);
++  const chips = flagChips(flags, root.getAttribute("data-factory2-label") || "");
+   if (!chips) return "";
+   const reason = flags.urgent_reason
+     ? '<div class="foms-wizard__summary-flag-reason">' + esc(flags.urgent_reason) + "</div>"
+diff --git a/templates/order_new/wizard/step1_basic.html b/templates/order_new/wizard/step1_basic.html
+index b45556067..12a6d2a40 100644
+--- a/templates/order_new/wizard/step1_basic.html
++++ b/templates/order_new/wizard/step1_basic.html
+@@ -4,14 +4,14 @@
+ 
+   <div class="foms-wizard__field">
+     <label class="field__label foms-wizard__label--required" for="wiz-customer-name">고객명</label>
+-    <input class="foms-input" id="wiz-customer-name" name="customer_name" data-wizard-field autocomplete="name" placeholder="예: 고명옥" @input="clear('customer_name')" />
++    <input class="foms-input" id="wiz-customer-name" name="customer_name" data-wizard-field autocomplete="name" placeholder="예: 홍길동" @input="clear('customer_name')" />
+     <p class="foms-wizard__error" x-show="has('customer_name')" x-text="errors.customer_name" role="alert"></p>
+   </div>
+ 
+   <div class="foms-wizard__field">
+     <label class="field__label foms-wizard__label--required" for="wiz-phone">연락처</label>
+     <div class="foms-wizard__addon">
+-      <input class="foms-input foms-tabular" id="wiz-phone" name="phone" data-wizard-field type="tel" autocomplete="tel" placeholder="010-0000-0000" @input="clear('phone')" />
++      <input class="foms-input foms-tabular" id="wiz-phone" name="phone" data-wizard-field type="tel" autocomplete="tel" placeholder="010-0000-0000" @input="clear('phone')" />{# noqa: FOMS1 — 보기로 적은 번호다. 어느 회사의 전화도 아니다. #}
+       <button type="button" class="foms-btn foms-btn--secondary foms-btn--sm" id="wiz-contacts-btn" data-wizard-contacts hidden aria-label="연락처에서 가져오기">📇</button>
+     </div>
+     <span class="foms-wizard__hint" id="wiz-contacts-hint" hidden>전화부 권한 허용 시 자동 채우기</span>
+@@ -21,7 +21,7 @@
+   <div class="foms-wizard__field">
+     <label class="field__label" for="wiz-orderer-mode">발주사</label>
+     <select class="foms-select" id="wiz-orderer-mode" data-combo="text" data-combo-for="wiz-orderer">
+-      {# 선택지는 출고 설정 '발주사' 목록(기본 라홈 · 하우드 · 숨고 · AHWI · 최진호 — foms/services/erp_shipment_settings.py). #}
++      {# 고를 이름은 출고 설정의 발주사 목록에서 온다. #}
+       {% set orderer_opts = foms_orderer_select_options() %}
+       {% for o_name in orderer_opts %}<option value="{{ o_name }}">{{ o_name }}</option>{% endfor %}
+       <option value="__custom__">직접 입력</option>
+diff --git a/templates/order_new/wizard/step3_schedule.html b/templates/order_new/wizard/step3_schedule.html
+index a6711e8b4..e3dd32ba0 100644
+--- a/templates/order_new/wizard/step3_schedule.html
++++ b/templates/order_new/wizard/step3_schedule.html
+@@ -62,7 +62,7 @@
+         <input type="checkbox" id="wiz-flag-factory2" data-wizard-field data-wizard-flag="factory2" />
+         <span class="foms-wizard__flag-body">
+           <span class="foms-wizard__flag-ico" aria-hidden="true">🏭</span>
+-          <span class="foms-wizard__flag-txt">라홈시스템</span>
++          <span class="foms-wizard__flag-txt">{{ current_company().factory2_label }}</span>
+         </span>
+       </label>
+       <label class="foms-wizard__flag foms-wizard__flag--urgent" for="wiz-flag-urgent">
+diff --git a/templates/order_new/wizard/step4_confirm.html b/templates/order_new/wizard/step4_confirm.html
+index 43a807eb6..55bea9634 100644
+--- a/templates/order_new/wizard/step4_confirm.html
++++ b/templates/order_new/wizard/step4_confirm.html
+@@ -1,8 +1,8 @@
+ <section class="foms-wizard__step" data-wizard-step="4" aria-labelledby="wizard-step4-title">
+   <h2 class="foms-wizard__title" id="wizard-step4-title">확인</h2>
+   <p class="foms-wizard__subtitle">아래 내용으로 주문을 등록합니다</p>
+-  {# 같은 고객의 진행 중 주문 안내(설계서 2026-11-20 6.2) — wizard-same-customer.js 가 4단계에 들어올 때 채운다. 등록은 막지 않는다.
+-       비었을 때 hidden 이 아니라 visually-hidden 인 까닭: 화면 낭독기가 채워지기 전부터 알림 자리를 알아야 첫 안내를 읽는다. #}
++  {# 같은 고객의 진행 중 주문 안내. 이 단계에 들어올 때 채우고, 등록은 막지 않는다.
++       비었을 때도 hidden 으로 감추지 않는다. 화면을 읽어 주는 기기가 자리를 미리 알아야 첫 안내를 읽는다. #}
+   <div class="foms-wizard__same-customer visually-hidden" id="foms-wizard-same-customer" role="status" aria-live="polite"
+     data-lookup-url="{{ url_for('orders.api_open_orders_for_customer') }}"></div>
+ 
+@@ -50,10 +50,8 @@
+     </dl>
+   </div>
+ 
+-  {# 실측 PUSH 는 아래 큰 버튼("등록하고 실측 PUSH")이 맡는다 — 위·아래 두 등록 버튼이 헷갈려 하나로
+-     합쳤다(2026-10-27). 여기는 등록 전 알림톡만 남는다.
+-     등록 전 발송 액션(WIZ-SEND-01). 본문은 서버가 초안 payload 로 조립하므로
+-     클릭 → 초안 강제 flush → 미리보기 → 확인 시트 순서로만 동작한다. #}
++  {# 여기에는 등록 전에 보내는 알림톡만 둔다. 실측 PUSH 는 아래 큰 단추("등록하고 실측 PUSH")가 보낸다.
++     보낼 글은 서버가 저장된 초안으로 쓴다. 그래서 누르면 초안을 먼저 저장하고, 미리 보여 준 뒤, 확인을 받아 보낸다. #}
+   <div class="foms-wizard__send" id="foms-wizard-send">
+     <div class="foms-wizard__send-actions">
+       <button
+@@ -61,11 +59,10 @@
+         class="foms-btn foms-wizard__send-btn foms-wizard__send-btn--alimtalk"
+         id="foms-wizard-alimtalk-btn"
+         data-wizard-send="alimtalk"
+-      >{# 카카오 말풍선 마크. FA6 free 에는 카카오 아이콘이 없어 인라인 SVG 로 넣는다. #}<svg class="foms-wizard__send-btn-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 3C6.9 3 2.75 6.29 2.75 10.35c0 2.6 1.72 4.88 4.32 6.19l-1.09 4.02a.35.35 0 0 0 .53.38l4.7-3.1c.26.02.52.03.79.03 5.1 0 9.25-3.29 9.25-7.52S17.1 3 12 3Z"/></svg><span class="foms-wizard__send-btn-label">알림톡 · 예약 내역</span></button>
++      >{# 카카오 말풍선 그림. 쓰는 글꼴에 카카오 그림이 없어 직접 넣는다. #}<svg class="foms-wizard__send-btn-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 3C6.9 3 2.75 6.29 2.75 10.35c0 2.6 1.72 4.88 4.32 6.19l-1.09 4.02a.35.35 0 0 0 .53.38l4.7-3.1c.26.02.52.03.79.03 5.1 0 9.25-3.29 9.25-7.52S17.1 3 12 3Z"/></svg><span class="foms-wizard__send-btn-label">알림톡 · 예약 내역</span></button>
+     </div>
+     <p class="foms-wizard__send-status" id="foms-wizard-send-status" role="status" aria-live="polite"></p>
+-    {# 비상 등록: 실측 PUSH 를 못 보낼 때(채널톡 미설정·미리보기 실패)만 보인다. 채널톡 PUSH 는
+-       백업이고 정본은 ERP 주문이라, PUSH 가 막혀도 등록은 할 수 있어야 한다(2026-10-27 사용자). #}
++    {# 실측 PUSH 를 보낼 수 없을 때만 보인다. PUSH 가 막혀도 주문은 등록할 수 있어야 한다. #}
+     <button type="button" class="foms-wizard__register-only" id="foms-wizard-register-only" data-wizard-register-only hidden>PUSH 없이 주문만 등록</button>
+     <p class="foms-wizard__send-trace" id="foms-wizard-send-trace-channel" data-wizard-send-trace="channel" hidden></p>
+     <p class="foms-wizard__send-trace" id="foms-wizard-send-trace-alimtalk" data-wizard-send-trace="alimtalk" hidden></p>
+diff --git a/templates/order_new/wizard/wizard_shell.html b/templates/order_new/wizard/wizard_shell.html
+index e5145bf75..048dd3143 100644
+--- a/templates/order_new/wizard/wizard_shell.html
++++ b/templates/order_new/wizard/wizard_shell.html
+@@ -1,13 +1,10 @@
+ {% extends "orders/layout.html" %}
+ 
+ {% block styles %}
+-{# foms 컴포넌트 기본 스타일(.foms-input/.foms-select/.foms-btn). /add는 /erp 경로가
+-   아니라 layout_head의 foms-mobile-surfaces 번들 조건을 타지 않으므로 직접 로드한다.
+-   누락 시 입력이 네이티브 기본형으로 렌더되어 plain·가로 오버플로 발생. #}
++{# 칸과 단추의 기본 모양. 이 화면은 휴대폰 화면 묶음을 싣지 않으므로 여기서 직접 싣는다. 없으면 칸이 브라우저 기본 모양으로 나온다. #}
+ <link rel="stylesheet" href="{{ asset_url('css/components/foms-buttons.css') }}">
+ <link rel="stylesheet" href="{{ asset_url('css/components/foms-form-field.css') }}">
+-<link rel="stylesheet" href="{{ asset_url('css/components/foms-wizard.css') }}">
+-<link rel="stylesheet" href="{{ asset_url('css/components/foms-product-item.css') }}">
++<link rel="stylesheet" href="{{ asset_url('dist/order-new.css') }}">
+ <link rel="stylesheet" href="{{ asset_url('css/foms/photo-capture.css') }}">
+ {% endblock %}
+ 
+@@ -20,6 +17,7 @@
+   data-initial-step="{{ initial_step }}"
+   data-received-date="{{ today }}"
+   data-received-time="{{ current_time }}"
++  data-factory2-label="{{ current_company().factory2_label }}"
+   data-exit-href="{{ url_for('erp_dashboard.erp_dashboard') }}"
+ >
+   <header class="foms-wizard__head">
+@@ -39,10 +37,10 @@
+   <span class="foms-wizard__autosave" id="foms-wizard-autosave" aria-live="polite">✓ 자동저장됨</span>
+ 
+   <div class="foms-wizard__body">
+-    {% include 'orders/wizard/step1_basic.html' %}
+-    {% include 'orders/wizard/step2_products.html' %}
+-    {% include 'orders/wizard/step3_schedule.html' %}
+-    {% include 'orders/wizard/step4_confirm.html' %}
++    {% include 'order_new/wizard/step1_basic.html' %}
++    {% include 'order_new/wizard/step2_products.html' %}
++    {% include 'order_new/wizard/step3_schedule.html' %}
++    {% include 'order_new/wizard/step4_confirm.html' %}
+   </div>
+ 
+   <footer class="foms-wizard__action-bar">
+@@ -57,9 +55,9 @@
+ 
+   <div class="foms-wizard__conflict" id="foms-wizard-conflict" role="dialog" aria-modal="true" aria-label="저장 충돌">
+     <div class="foms-wizard__conflict-panel">
+-      <h3 class="foms-wizard__title" style="font-size:calc(18px * var(--foms-fs, 1))">다른 기기에서 변경됨</h3>
++      <h3 class="foms-wizard__title">다른 기기에서 변경됨</h3>
+       <p class="foms-wizard__subtitle">어떤 내용을 유지할까요?</p>
+-      <div style="display:grid;gap:8px;margin-top:12px">
++      <div class="foms-wizard__conflict-actions">
+         <button type="button" class="foms-btn foms-btn--secondary" data-conflict="mine">내 변경 유지</button>
+         <button type="button" class="foms-btn foms-btn--secondary" data-conflict="remote">다른 기기 내용</button>
+         <button type="button" class="foms-btn foms-btn--primary" data-conflict="merge">병합</button>
+@@ -73,9 +71,6 @@
+ {% endblock %}
+ 
+ {% block scripts %}
+-<script>
+-  document.body.classList.add("foms-wizard-page");
+-</script>
+ {% include 'partials/shared/alpine_layout.html' %}
+ {% include 'partials/shared/foms_alpine_toast.html' %}
+ <script src="{{ asset_url('js/foms/haptic.js') }}" defer></script>
+@@ -84,18 +79,12 @@
+ <script src="{{ asset_url('js/foms/sync.js') }}" defer></script>
+ <script src="{{ asset_url('js/foms/offline-queue.js') }}" defer></script>
+ {% endif %}
+-<script src="{{ asset_url('js/foms/draft.js') }}" defer></script>
+-<script src="{{ asset_url('js/foms/draft-device.js') }}" defer></script>
+ <script src="{{ asset_url('js/foms/photo-capture.js') }}" defer></script>
+-<script src="{{ asset_url('js/foms/product-item.js') }}" defer></script>
++<script src="{{ asset_url('dist/order-new-product-rows.js') }}" defer></script>
+ <script src="{{ asset_url('js/foms/attachment-preview-zoom.js') }}" defer></script>
+ <script src="{{ asset_url('js/foms/erp-attachment-preview-open.js') }}" defer></script>
+-<script src="{{ asset_url('js/foms/wizard-attachments.js') }}" defer></script>
+ <script src="//t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js" defer></script>
+ <script src="{{ asset_url('js/wdcalculator/spec-width-eval.js') }}" defer></script>
+-<script src="{{ asset_url('js/foms/wizard-enrich.js') }}" defer></script>
+-<script src="{{ asset_url('js/foms/wizard.js') }}" defer></script>
+-<script src="{{ asset_url('js/foms/wizard-send.js') }}" defer></script>
+-<script src="{{ asset_url('js/foms/wizard-same-customer.js') }}" defer></script>
++<script src="{{ asset_url('dist/order-new.js') }}" defer></script>
+ {% endblock %}
+ 
+diff --git a/tests/frontend/order_new/n4a.test.ts b/tests/frontend/order_new/n4a.test.ts
+index 4a632b74f..7a07336c4 100644
+--- a/tests/frontend/order_new/n4a.test.ts
++++ b/tests/frontend/order_new/n4a.test.ts
+@@ -35,11 +35,12 @@ interface World {
+ }
+ 
+ const plain = (html: string) => html
++  .replace('{{ current_company().factory2_label }}', '라홈시스템')
+   .replace(/\{% for [^%]*%\}.*?\{% endfor %\}/gs, '<option value="홍길동">홍길동</option><option value="김철수">김철수</option>')
+   .replace(/\{%.*?%\}|\{\{.*?\}\}/gs, '');
+ /** 화면에는 없지만 문서에 칸이 있는 것도 견주게 제품 카드에 넣는다. */
+ const EXTRA = ['measurement_date', 'construction_date'].map((name) => `<input data-product-field="${name}">`).join('');
+-const PAGE = `<div id="foms-wizard-root">${[step1, step2, step3, step4]
++const PAGE = `<div id="foms-wizard-root" data-factory2-label="라홈시스템">${[step1, step2, step3, step4]
+   .map(plain).join('').replace(/(<div class="[^"]*foms-wizard__product-card"[^>]*>)/, `$1${EXTRA}`)}</div>`;
+ 
+ const el = <T extends HTMLElement = HTMLInputElement>(selector: string, at = 0) =>
+diff --git a/tests/frontend/order_new/n4b.test.ts b/tests/frontend/order_new/n4b.test.ts
+index 63a520c91..4ffab9679 100644
+--- a/tests/frontend/order_new/n4b.test.ts
++++ b/tests/frontend/order_new/n4b.test.ts
+@@ -49,11 +49,12 @@ const STEPS: Record<string, string> = {
+   step1_basic: step1, step2_products: step2, step3_schedule: step3, step4_confirm: step4,
+ };
+ const plain = (html: string) => html
++  .replace('{{ current_company().factory2_label }}', '라홈시스템')
+   .replace(/\{% for [^%]*%\}.*?\{% endfor %\}/gs, '<option value="홍길동">홍길동</option>')
+   .replace(/\{%.*?%\}|\{\{.*?\}\}/gs, '');
+ const page = shell.replace(/\r\n/g, '\n');
+-const PAGE = `<div id="foms-wizard-root">${plain(page.slice(page.indexOf('<header'), page.lastIndexOf('</div>\n{% endblock %}'))
+-  .replace(/\{% include 'orders\/wizard\/(\w+)\.html' %\}/g, (_all, name: string) => STEPS[name] ?? ''))}</div>`;
++const PAGE = `<div id="foms-wizard-root" data-factory2-label="라홈시스템">${plain(page.slice(page.indexOf('<header'), page.lastIndexOf('</div>\n{% endblock %}'))
++  .replace(/\{% include 'order_new\/wizard\/(\w+)\.html' %\}/g, (_all, name: string) => STEPS[name] ?? ''))}</div>`;
+ 
+ const el = <T extends HTMLElement = HTMLInputElement>(selector: string, at = 0) => {
+   const found = document.querySelectorAll<T>(selector)[at];
+diff --git a/tools/qa/moves/order/R20-look-order_new.json b/tools/qa/moves/order/R20-look-order_new.json
+index e3ca2b646..b3d386f3d 100644
+--- a/tools/qa/moves/order/R20-look-order_new.json
++++ b/tools/qa/moves/order/R20-look-order_new.json
+@@ -36,6 +36,55 @@
+         "templates/orders/wizard/wizard_shell.html"
+       ]
+     },
++    "frontend/order_new/wizard/page.css": {
++      "about": "마법사의 뼈대 모양.",
++      "from": [
++        "static/css/components/foms-wizard.css:1-182"
++      ]
++    },
++    "frontend/order_new/wizard/spec-rows.css": {
++      "about": "제품 카드의 규격 줄 모양.",
++      "from": [
++        "static/css/components/foms-wizard.css:183-289"
++      ]
++    },
++    "frontend/order_new/wizard/fields.css": {
++      "about": "칸을 놓는 모양.",
++      "from": [
++        "static/css/components/foms-wizard.css:290-295",
++        "static/css/components/foms-wizard.css:394-455"
++      ]
++    },
++    "frontend/order_new/wizard/windows.css": {
++      "about": "저장 충돌 창과 되찾기 띠 모양.",
++      "from": [
++        "static/css/components/foms-wizard.css:296-343"
++      ]
++    },
++    "frontend/order_new/wizard/photos.css": {
++      "about": "사진과 첨부 미리 보기 모양.",
++      "from": [
++        "static/css/components/foms-wizard.css:344-393"
++      ]
++    },
++    "frontend/order_new/wizard/confirm.css": {
++      "about": "확인 단계의 안내와 요약 모양.",
++      "from": [
++        "static/css/components/foms-wizard.css:456-589"
++      ]
++    },
++    "frontend/order_new/wizard/flags.css": {
++      "about": "주문 구분 칩과 표시 모양.",
++      "from": [
++        "static/css/components/foms-wizard.css:590-686"
++      ]
++    },
++    "frontend/order_new/wizard/send.css": {
++      "about": "알림톡 단추와 확인 시트 모양.",
++      "from": [
++        "static/css/components/foms-wizard.css:687-912"
++      ]
++    },
+     "frontend/order_new/add/foms-product-item.css": {
+       "about": "foms-product-item 화면 모양.",
+       "from": [
+@@ -47,12 +96,6 @@
+       "from": [
+         "static/css/components/foms-draft-resume.css"
+       ]
+-    },
+-    "frontend/order_new/wizard/foms-wizard.css": {
+-      "about": "foms-wizard 화면 모양.",
+-      "from": [
+-        "static/css/components/foms-wizard.css"
+-      ]
+     }
+   }
+ }
+diff --git a/tools/qa/moves/order/R20-n4.script.by_hand.json b/tools/qa/moves/order/R20-n4.script.by_hand.json
+index ef70433c5..ee7bfbf7d 100644
+--- a/tools/qa/moves/order/R20-n4.script.by_hand.json
++++ b/tools/qa/moves/order/R20-n4.script.by_hand.json
+@@ -84,7 +84,7 @@
+     "test": "tests/frontend/order_new/n4a.test.ts"
+   },
+   "renderFlagsSummaryRow": {
+-    "why": "표시 만들기를 flagChips · regionalLabel 로 나눔",
++    "why": "표시 만들기를 flagChips · regionalLabel 로 나눴다. 회사 이름은 화면이 넘긴 값으로 보인다",
+     "test": "tests/frontend/order_new/n4a.test.ts"
+   },
+   "renderSummary": {
+diff --git a/frontend/order_new/draft/notice-box.css b/frontend/order_new/draft/notice-box.css
+new file mode 100644
+index 000000000..3c8e0c850
+--- /dev/null
++++ b/frontend/order_new/draft/notice-box.css
+@@ -0,0 +1,9 @@
++/* 눈여겨볼 것을 알리는 노란 상자의 테두리와 바탕. 같은 고객 안내와 초안 되찾기 줄이 함께 쓴다. */
++
++.foms-wizard__same-customer,
++.foms-draft-resume__bar {
++  border: 1px solid var(--foms-color-warning-500, #f59e0b);
++  border-radius: var(--foms-radius-md, 8px);
++  background: var(--foms-color-warning-50, #fffbeb);
++  color: var(--foms-text-primary, #111827);
++}
+diff --git a/frontend/order_new/main.css b/frontend/order_new/main.css
+new file mode 100644
+index 000000000..1c6620978
+--- /dev/null
++++ b/frontend/order_new/main.css
+@@ -0,0 +1,10 @@
++/* 새 주문 마법사 화면의 스타일을 모은다. */
++@import './wizard/page.css';
++@import './wizard/spec-rows.css';
++@import './wizard/fields.css';
++@import './wizard/windows.css';
++@import './wizard/photos.css';
++@import './wizard/confirm.css';
++@import './wizard/flags.css';
++@import './wizard/send.css';
++@import './add/foms-product-item.css';
+diff --git a/frontend/order_new/wizard/confirm.css b/frontend/order_new/wizard/confirm.css
+new file mode 100644
+index 000000000..be95257d2
+--- /dev/null
++++ b/frontend/order_new/wizard/confirm.css
+@@ -0,0 +1,133 @@
++/* 확인 단계: 같은 고객 안내, 요약 카드, 금액. */
++@import '../draft/notice-box.css';
++
++/* 같은 고객의 진행 중 주문 안내. 알리기만 하고, 비었을 때는 visually-hidden 으로 눈에만 숨긴다.
++   테두리와 바탕은 draft/notice-box.css 에 있다. */
++.foms-wizard__same-customer {
++  margin: 0 0 var(--foms-space-4, 16px);
++  padding: var(--foms-space-3, 12px);
++  font-size: var(--foms-font-size-sm, 14px);
++  line-height: 1.5;
++  overflow-wrap: anywhere;
++}
++
++.foms-wizard__same-customer > * {
++  display: block;
++}
++
++.foms-wizard__same-customer a {
++  display: inline-block;
++  padding: 6px 0;
++  color: var(--foms-color-warning-700, #b45309);
++  font-weight: 600;
++  text-decoration: underline;
++}
++
++/* 요약 카드 */
++.foms-wizard__summary-card {
++  background: var(--foms-surface-raised, #f9fafb);
++  border: 1px solid var(--foms-border-subtle, #e5e7eb);
++  border-radius: var(--foms-radius-lg, 12px);
++  padding: var(--foms-space-3, 12px);
++  margin-bottom: var(--foms-space-3, 12px);
++}
++.foms-wizard__summary-head {
++  display: flex;
++  align-items: center;
++  justify-content: space-between;
++  margin-bottom: var(--foms-space-2, 8px);
++}
++.foms-wizard__summary-title {
++  font-size: var(--foms-font-size-xs, 12px);
++  font-weight: 700;
++  text-transform: uppercase;
++  letter-spacing: 0.06em;
++  color: var(--foms-text-tertiary, #6b7280);
++  margin: 0;
++}
++.foms-wizard__summary-edit {
++  font-size: var(--foms-font-size-sm, 14px);
++  color: var(--foms-text-link, #2563eb);
++  background: transparent;
++  border: none;
++  cursor: pointer;
++  padding: 4px 6px;
++  min-height: 32px;
++}
++.foms-wizard__summary-dl {
++  margin: 0;
++}
++.foms-wizard__summary-row {
++  display: grid;
++  grid-template-columns: 64px 1fr;
++  gap: var(--foms-space-2, 8px);
++  padding: 3px 0;
++  font-size: var(--foms-font-size-sm, 14px);
++}
++.foms-wizard__summary-row dt {
++  color: var(--foms-text-tertiary, #6b7280);
++  margin: 0;
++}
++.foms-wizard__summary-row dd {
++  margin: 0;
++}
++.foms-wizard__summary-product {
++  display: flex;
++  flex-wrap: wrap;
++  align-items: baseline;
++  gap: 4px 10px;
++  padding: 6px 0;
++  border-top: 1px solid var(--foms-border-subtle, #e5e7eb);
++  font-size: var(--foms-font-size-sm, 14px);
++}
++.foms-wizard__summary-product:first-child {
++  border-top: none;
++}
++.foms-wizard__summary-product-name {
++  font-weight: 600;
++}
++.foms-wizard__summary-product-spec {
++  color: var(--foms-text-tertiary, #6b7280);
++}
++.foms-wizard__summary-product-amt {
++  margin-left: auto;
++  font-weight: 600;
++  color: var(--foms-color-brand-700, #1d4ed8);
++}
++.foms-wizard__summary-card--total {
++  background: var(--foms-color-success-50, #f0fdf4);
++  border-color: var(--foms-color-success-200, #bbf7d0);
++}
++.foms-wizard__summary-card--total .foms-wizard__summary-title {
++  color: var(--foms-color-success-600, #16a34a);
++}
++.foms-wizard__summary-total {
++  font-weight: 700;
++  font-size: 1.125rem;
++}
++.foms-wizard__summary-balance {
++  font-weight: 700;
++  color: var(--foms-color-brand-700, #1d4ed8);
++}
++.foms-wizard__amounts {
++  margin-top: var(--foms-space-4, 16px);
++}
++.foms-wizard__amounts .erp-amount-value--deposit {
++  text-align: right;
++  background: #ffb6c1;
++  color: #000;
++  border: 0;
++  margin: 0;
++  font-weight: 700;
++}
++.foms-wizard__amounts .erp-amount-value--deposit::placeholder {
++  color: rgba(0, 0, 0, 0.5);
++}
++.foms-wizard__amounts .erp-amount-value--balance {
++  background: #90ee90;
++  color: #000;
++  border: 0;
++}
++.foms-wizard__amounts .erp-mobile-amount-chip {
++  justify-content: flex-end;
++}
+diff --git a/frontend/order_new/wizard/fields.css b/frontend/order_new/wizard/fields.css
+new file mode 100644
+index 000000000..89c417b98
+--- /dev/null
++++ b/frontend/order_new/wizard/fields.css
+@@ -0,0 +1,67 @@
++/* 칸을 놓는 모양: 두 칸 나란히, 직접 적는 칸, 말로 적기 단추, 칸 옆 단추, 도움말. */
++
++.foms-wizard__grid-2 {
++  display: grid;
++  grid-template-columns: 1fr 1fr;
++  gap: 8px 12px;
++}
++
++/* 고르는 칸과 그 아래 직접 적는 칸의 사이 */
++.foms-wizard__combo-custom {
++  margin-top: var(--foms-space-2, 8px);
++}
++
++/* 말로 적기 단추: 칸 안 오른쪽의 마이크. 이 화면은 밀어서 여는 줄의 스타일을 싣지 않아 여기서 정한다. */
++.foms-voice-wrap {
++  position: relative;
++  display: block;
++}
++.foms-input.foms-voice-has-btn {
++  padding-right: 40px;
++}
++.foms-voice-btn {
++  position: absolute;
++  top: 6px;
++  right: 6px;
++  width: 32px;
++  height: 32px;
++  display: inline-flex;
++  align-items: center;
++  justify-content: center;
++  padding: 0;
++  border: 0;
++  border-radius: var(--foms-radius-md, 8px);
++  background: transparent;
++  color: var(--foms-text-tertiary, #6b7280);
++  font-size: calc(15px * var(--foms-fs, 1));
++  cursor: pointer;
++}
++.foms-voice-btn:active {
++  background: var(--foms-interactive-secondary, #f3f4f6);
++}
++.foms-voice-btn.is-active {
++  color: var(--foms-interactive-primary, #2563eb);
++  background: var(--foms-color-brand-50, #eff6ff);
++}
++
++/* 연락처와 주소 칸 옆의 단추, 그 아래 도움말 */
++.foms-wizard__addon {
++  display: grid;
++  grid-template-columns: 1fr auto;
++  gap: var(--foms-space-2, 8px);
++  align-items: stretch;
++}
++.foms-wizard__addon .foms-btn--sm {
++  min-height: 44px;
++  min-width: 48px;
++  font-size: calc(18px * var(--foms-fs, 1));
++}
++.foms-wizard__sub-label {
++  margin-top: var(--foms-space-3, 12px);
++}
++.foms-wizard__hint {
++  display: block;
++  font-size: var(--foms-font-size-xs, 12px);
++  color: var(--foms-text-tertiary, #6b7280);
++  margin-top: 4px;
++}
+diff --git a/frontend/order_new/wizard/flags.css b/frontend/order_new/wizard/flags.css
+new file mode 100644
+index 000000000..2238de110
+--- /dev/null
++++ b/frontend/order_new/wizard/flags.css
+@@ -0,0 +1,98 @@
++/* 주문 구분(지방 주문, 공장 표시, 긴급)을 고르는 칩과 요약에 보이는 표시. */
++
++/* 손가락으로 누르기 쉽게 칩 높이는 44px 이상으로 둔다. */
++.foms-wizard__flags {
++  display: grid;
++  grid-template-columns: repeat(3, 1fr);
++  gap: var(--foms-space-2, 8px);
++}
++
++.foms-wizard__flag {
++  position: relative;
++  display: block;
++  margin: 0;
++  cursor: pointer;
++}
++
++.foms-wizard__flag input {
++  position: absolute;
++  opacity: 0;
++  width: 1px;
++  height: 1px;
++  pointer-events: none;
++}
++
++.foms-wizard__flag-body {
++  display: flex;
++  flex-direction: column;
++  align-items: center;
++  justify-content: center;
++  gap: 2px;
++  min-height: 56px;
++  padding: var(--foms-space-2, 8px) 4px;
++  border: 1px solid var(--foms-border-subtle, #e5e7eb);
++  border-radius: var(--foms-radius-lg, 12px);
++  background: var(--foms-surface-base, #fff);
++  color: var(--foms-text-secondary, #4b5563);
++  font-size: var(--foms-font-size-sm, 14px);
++  font-weight: 600;
++  line-height: 1.2;
++  text-align: center;
++  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
++}
++
++.foms-wizard__flag-ico {
++  font-size: 1.05rem;
++  line-height: 1;
++}
++
++.foms-wizard__flag input:focus-visible + .foms-wizard__flag-body {
++  outline: 2px solid var(--foms-color-brand-500, #3b82f6);
++  outline-offset: 2px;
++}
++
++.foms-wizard__flag input:checked + .foms-wizard__flag-body {
++  border-color: var(--foms-color-brand-500, #3b82f6);
++  background: var(--foms-color-brand-50, #eff6ff);
++  color: var(--foms-color-brand-700, #1d4ed8);
++}
++
++.foms-wizard__flag--urgent input:checked + .foms-wizard__flag-body {
++  border-color: var(--foms-color-danger-500, #ef4444);
++  background: var(--foms-color-danger-50, #fef2f2);
++  color: var(--foms-color-danger-600, #dc2626);
++}
++
++.foms-wizard__flag input:active + .foms-wizard__flag-body,
++.foms-wizard__flag-body:active {
++  transform: scale(0.98);
++}
++
++.foms-wizard__summary-flags {
++  display: flex;
++  flex-wrap: wrap;
++  gap: 4px;
++}
++
++.foms-wizard__summary-flag {
++  display: inline-flex;
++  align-items: center;
++  gap: 2px;
++  padding: 1px 8px;
++  border-radius: 999px;
++  font-size: var(--foms-font-size-xs, 12px);
++  font-weight: 600;
++  background: var(--foms-color-brand-50, #eff6ff);
++  color: var(--foms-color-brand-700, #1d4ed8);
++}
++
++.foms-wizard__summary-flag--urgent {
++  background: var(--foms-color-danger-50, #fef2f2);
++  color: var(--foms-color-danger-600, #dc2626);
++}
++
++.foms-wizard__summary-flag-reason {
++  margin-top: 2px;
++  font-size: var(--foms-font-size-xs, 12px);
++  color: var(--foms-text-secondary, #4b5563);
++}
+diff --git a/frontend/order_new/wizard/page.css b/frontend/order_new/wizard/page.css
+new file mode 100644
+index 000000000..541afb959
+--- /dev/null
++++ b/frontend/order_new/wizard/page.css
+@@ -0,0 +1,183 @@
++/* 새 주문 마법사의 뼈대: 머리, 진행 막대, 본문, 단계, 아래 단추 줄. */
++
++/* 마법사가 있는 화면에서는 위 메뉴를 감추고 본문을 화면 끝까지 쓴다. 왼쪽 메뉴 줄이 본문을 미는 여백도 이긴다. */
++body:has(#foms-wizard-root) .navbar,
++body:has(#foms-wizard-root) .sidebar {
++  display: none;
++}
++
++body:has(#foms-wizard-root) #main-content {
++  padding: 0;
++  max-width: 100%;
++}
++
++.foms-wizard {
++  min-height: calc(100dvh / var(--foms-ui-zoom, 1));
++  display: flex;
++  flex-direction: column;
++  background: var(--foms-surface-base, #fff);
++  font-family: var(--foms-font-sans);
++}
++
++.foms-wizard .icon-btn,
++:where(body):has(.foms-wizard) .icon-btn {
++  width: 44px;
++  height: 44px;
++  display: flex;
++  align-items: center;
++  justify-content: center;
++  background: transparent;
++  border: none;
++  border-radius: var(--foms-radius-md, 8px);
++  color: var(--foms-text-primary, #111);
++  cursor: pointer;
++}
++
++.foms-wizard .icon-btn:active,
++:where(body):has(.foms-wizard) .icon-btn:active {
++  background: var(--foms-interactive-secondary, #f3f4f6);
++}
++
++.foms-wizard__head {
++  flex-shrink: 0;
++  padding: var(--foms-space-3, 12px) var(--foms-space-4, 16px) var(--foms-space-2, 8px);
++  border-bottom: 1px solid var(--foms-border-subtle, #e5e7eb);
++  display: grid;
++  gap: var(--foms-space-3, 12px);
++}
++
++.foms-wizard__head-top {
++  display: grid;
++  grid-template-columns: 44px 1fr 44px;
++  align-items: center;
++}
++
++.foms-wizard__counter {
++  text-align: center;
++  font-size: var(--foms-font-size-sm, 14px);
++  color: var(--foms-text-tertiary, #6b7280);
++  font-variant-numeric: tabular-nums;
++}
++
++.foms-wizard__progress {
++  display: flex;
++  gap: 4px;
++  margin: 0;
++}
++
++.foms-wizard__progress-seg {
++  flex: 1;
++  height: 4px;
++  border-radius: 999px;
++  background: var(--foms-border-subtle, #e5e7eb);
++}
++
++.foms-wizard__progress-seg.is-done {
++  background: var(--foms-color-success-500, #22c55e);
++}
++
++.foms-wizard__progress-seg.is-current {
++  background: var(--foms-interactive-primary, #2563eb);
++}
++
++.foms-wizard__body {
++  flex: 1;
++  overflow-y: auto;
++  padding: var(--foms-space-4, 16px);
++  padding-bottom: calc(92px + env(safe-area-inset-bottom, 0));
++}
++
++.foms-wizard__title {
++  font-size: var(--foms-font-size-2xl, 24px);
++  font-weight: 700;
++  margin: 0 0 var(--foms-space-1, 4px);
++  line-height: var(--foms-line-height-tight, 1.25);
++}
++
++.foms-wizard__subtitle {
++  color: var(--foms-text-secondary, #4b5563);
++  margin: 0 0 var(--foms-space-5, 20px);
++  font-size: var(--foms-font-size-base, 1rem);
++}
++
++.foms-wizard__error {
++  margin: 0;
++  color: var(--foms-color-danger-500, #ef4444);
++  font-size: var(--foms-text-xs, 12px);
++}
++
++.foms-wizard__add-product {
++  width: 100%;
++  margin-top: var(--foms-space-3, 12px);
++}
++
++.foms-wizard__field {
++  display: grid;
++  gap: 8px;
++  margin-bottom: var(--foms-space-4, 16px);
++}
++
++.foms-wizard__label--required::after {
++  content: " *";
++  color: var(--foms-color-danger-500, #ef4444);
++}
++
++.foms-wizard__autosave {
++  position: fixed;
++  top: 14px;
++  right: 60px;
++  font-size: calc(11px * var(--foms-fs, 1));
++  color: var(--foms-color-success-600, #16a34a);
++  background: var(--foms-color-success-50, #f0fdf4);
++  padding: 2px 8px;
++  border-radius: 999px;
++  opacity: 0;
++  pointer-events: none;
++  transition: opacity 0.2s;
++  z-index: 20;
++}
++
++.foms-wizard__autosave.is-warning {
++  color: var(--foms-color-warning-700, #b45309);
++  background: var(--foms-color-warning-50, #fffbeb);
++}
++
++.foms-wizard__autosave.is-visible {
++  opacity: 1;
++}
++
++.foms-wizard__action-bar {
++  position: fixed;
++  inset: auto 0 0 0;
++  display: flex;
++  gap: 12px;
++  padding: 12px 16px;
++  padding-bottom: calc(12px + env(safe-area-inset-bottom, 0));
++  background: var(--foms-surface-base, #fff);
++  border-top: 1px solid var(--foms-border-subtle, #e5e7eb);
++  box-shadow: 0 -4px 12px rgba(15, 17, 21, 0.06);
++  z-index: 10;
++}
++
++.foms-wizard__action-bar .foms-btn {
++  flex: 1;
++}
++
++.foms-wizard__action-bar .foms-btn--primary {
++  flex: 2;
++}
++
++.foms-wizard__step {
++  display: none;
++}
++
++.foms-wizard__step.is-active {
++  display: block;
++}
++
++.foms-wizard__product-card {
++  border: 1px solid var(--foms-border-subtle, #e5e7eb);
++  border-radius: var(--foms-radius-lg, 12px);
++  padding: 12px;
++  margin-bottom: 16px;
++}
+diff --git a/frontend/order_new/wizard/photos.css b/frontend/order_new/wizard/photos.css
+new file mode 100644
+index 000000000..056d0f566
+--- /dev/null
++++ b/frontend/order_new/wizard/photos.css
+@@ -0,0 +1,52 @@
++/* 제품 카드의 사진과 첨부 파일 미리 보기. */
++
++.foms-wizard__photo-actions {
++  display: flex;
++  gap: 8px;
++  flex-wrap: wrap;
++}
++
++.foms-wizard__attachment-preview {
++  display: flex;
++  flex-wrap: wrap;
++  gap: 8px;
++  margin-top: 8px;
++}
++
++.foms-wizard__attachment-preview[data-empty="true"]::before {
++  content: "아직 첨부된 파일이 없습니다";
++  color: var(--foms-text-tertiary, #6b7280);
++  font-size: calc(12px * var(--foms-fs, 1));
++}
++
++.foms-wizard__attachment-thumb {
++  position: relative;
++  width: 56px;
++  height: 56px;
++  border-radius: 8px;
++  border: 1px solid var(--foms-border-subtle, #e5e7eb);
++  padding: 0;
++  overflow: hidden;
++  background: var(--foms-surface-muted, #f3f4f6);
++  font-size: calc(10px * var(--foms-fs, 1));
++  cursor: pointer;
++}
++
++.foms-wizard__attachment-thumb img {
++  width: 100%;
++  height: 100%;
++  object-fit: cover;
++  display: block;
++}
++
++.foms-wizard__attachment-name {
++  display: flex;
++  align-items: center;
++  justify-content: center;
++  width: 100%;
++  height: 100%;
++  padding: 4px;
++  text-align: center;
++  word-break: break-all;
++  color: var(--foms-text-secondary, #4b5563);
++}
+diff --git a/frontend/order_new/wizard/send.css b/frontend/order_new/wizard/send.css
+new file mode 100644
+index 000000000..55d13ebb6
+--- /dev/null
++++ b/frontend/order_new/wizard/send.css
+@@ -0,0 +1,223 @@
++/* 등록 전에 보내는 알림톡과 확인 시트. */
++
++/* 카카오가 정한 색이라 밝은 화면과 어두운 화면에서 똑같이 쓴다. */
++:root {
++  --foms-brand-kakao-bg: #fee500;
++  --foms-brand-kakao-bg-hover: #f2d900;
++  --foms-brand-kakao-fg: #191600;
++}
++
++.foms-wizard__send {
++  margin-top: var(--foms-space-4, 16px);
++}
++
++.foms-wizard__send-actions {
++  display: grid;
++  grid-template-columns: 1fr;
++  gap: var(--foms-space-2, 8px);
++}
++
++/* PUSH 없이 주문만 등록하는 단추. 평소엔 숨어 있고, 큰 단추와 겨루지 않게 글자 링크로 둔다. */
++.foms-wizard__register-only {
++  display: block;
++  width: 100%;
++  margin-top: var(--foms-space-2, 8px);
++  padding: var(--foms-space-2, 8px) 0;
++  border: 0;
++  background: none;
++  color: var(--foms-color-danger-600, #c62828);
++  font-size: var(--foms-font-size-sm, 14px);
++  font-weight: 700;
++  text-decoration: underline;
++}
++
++.foms-wizard__register-only[hidden] {
++  display: none;
++}
++
++/* 좁은 화면(320px)에서도 글자가 세로로 깨지지 않게 한 줄로 둔다.
++   요약 카드 위에서 바로 눈에 들어와야 하는 단추라 회색이 아니라 보내는 곳의 색을 쓴다. */
++.foms-wizard__send-btn {
++  display: flex;
++  align-items: center;
++  justify-content: center;
++  gap: 6px;
++  min-width: 0;
++  min-height: 46px;
++  padding: 0 var(--foms-space-2, 8px);
++  border: 0;
++  border-radius: var(--foms-radius-md, 10px);
++  font-size: var(--foms-font-size-sm, 14px);
++  font-weight: 700;
++  overflow: hidden;
++}
++
++.foms-wizard__send-btn-icon {
++  flex: 0 0 auto;
++  font-size: calc(15px * var(--foms-fs, 1));
++  line-height: 1;
++}
++
++/* 알림톡은 카카오 노랑 바탕에 카카오 갈색 글자 */
++.foms-wizard__send-btn--alimtalk {
++  background: var(--foms-brand-kakao-bg);
++  color: var(--foms-brand-kakao-fg);
++  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
++}
++
++.foms-wizard__send-btn--alimtalk:hover:not(:disabled),
++.foms-wizard__send-btn--alimtalk:focus-visible {
++  background: var(--foms-brand-kakao-bg-hover);
++  color: var(--foms-brand-kakao-fg);
++}
++
++/* 보내는 동안에도 어디로 보내는지 읽히게 색은 남기고 흐리게만 한다. */
++.foms-wizard__send-btn:disabled {
++  opacity: 0.5;
++  box-shadow: none;
++  cursor: not-allowed;
++}
++
++.foms-wizard__send-btn-label {
++  display: block;
++  min-width: 0;
++  overflow: hidden;
++  white-space: nowrap;
++  text-overflow: ellipsis;
++}
++
++.foms-wizard__send-status {
++  margin: var(--foms-space-2, 8px) 0 0;
++  font-size: var(--foms-font-size-xs, 12px);
++  color: var(--foms-text-secondary, #4b5563);
++  min-height: 1em;
++}
++
++.foms-wizard__send-status.is-error {
++  color: var(--foms-color-danger-600, #dc2626);
++}
++
++/* 알림톡은 보냈지만 아직 등록하지 않았을 때 등록 단추를 눈에 띄게 한다. 보내기는 주문을 만들지 않는데
++   "발송 완료" 만 보고 나가면 주문이 남지 않는다. 글만으로는 놓치기 쉬워 움직임도 함께 준다. */
++.foms-btn.is-pending-submit {
++  box-shadow: 0 0 0 3px var(--foms-color-warning-500, #f59e0b);
++  animation: foms-wizard-pending-submit 1.4s ease-in-out 3;
++}
++
++@keyframes foms-wizard-pending-submit {
++  0%,
++  100% {
++    transform: scale(1);
++  }
++  50% {
++    transform: scale(1.03);
++  }
++}
++
++@media (prefers-reduced-motion: reduce) {
++  .foms-btn.is-pending-submit {
++    animation: none;
++  }
++}
++
++.foms-wizard__send-trace {
++  margin: 2px 0 0;
++  font-size: var(--foms-font-size-xs, 12px);
++  color: var(--foms-text-tertiary, #6b7280);
++}
++
++.foms-wizard__send-trace[hidden] {
++  display: none;
++}
++
++.foms-wizard__sheet {
++  position: fixed;
++  inset: 0;
++  display: none;
++  align-items: flex-end;
++  justify-content: center;
++  z-index: 100;
++}
++
++.foms-wizard__sheet.is-open {
++  display: flex;
++}
++
++.foms-wizard__sheet-backdrop {
++  position: absolute;
++  inset: 0;
++  background: rgba(0, 0, 0, 0.45);
++}
++
++.foms-wizard__sheet-panel {
++  position: relative;
++  width: 100%;
++  max-width: 480px;
++  max-height: calc(85dvh / var(--foms-ui-zoom, 1));
++  overflow-y: auto;
++  display: grid;
++  gap: var(--foms-space-3, 12px);
++  padding: var(--foms-space-4, 16px);
++  padding-bottom: calc(var(--foms-space-4, 16px) + env(safe-area-inset-bottom, 0));
++  background: var(--foms-surface-base, #fff);
++  border-radius: var(--foms-radius-lg, 12px) var(--foms-radius-lg, 12px) 0 0;
++  box-shadow: 0 -4px 12px rgba(15, 17, 21, 0.06);
++}
++
++.foms-wizard__sheet-title {
++  margin: 0;
++  font-size: var(--foms-font-size-lg, 18px);
++  font-weight: 700;
++  color: var(--foms-text-primary, #111);
++}
++
++.foms-wizard__sheet-notice {
++  margin: 0;
++  font-size: var(--foms-font-size-sm, 14px);
++  color: var(--foms-color-danger-600, #dc2626);
++}
++
++.foms-wizard__sheet-notice[hidden],
++.foms-wizard__sheet-meta[hidden],
++.foms-wizard__sheet-note[hidden] {
++  display: none;
++}
++
++.foms-wizard__sheet-preview {
++  margin: 0;
++  max-height: 44dvh;
++  overflow: auto;
++  padding: var(--foms-space-3, 12px);
++  background: var(--foms-surface-raised, #f9fafb);
++  border: 1px solid var(--foms-border-subtle, #e5e7eb);
++  border-radius: var(--foms-radius-md, 8px);
++  font-family: var(--foms-font-sans);
++  font-size: var(--foms-font-size-sm, 14px);
++  line-height: 1.5;
++  color: var(--foms-text-primary, #111);
++  white-space: pre-wrap;
++  word-break: break-word;
++}
++
++.foms-wizard__sheet-meta {
++  margin: 0;
++  font-size: var(--foms-font-size-xs, 12px);
++  color: var(--foms-text-tertiary, #6b7280);
++}
++
++.foms-wizard__sheet-note {
++  display: grid;
++  gap: 4px;
++  margin: 0;
++}
++
++.foms-wizard__sheet-note-label {
++  font-size: var(--foms-font-size-xs, 12px);
++  color: var(--foms-text-tertiary, #6b7280);
++}
++
++.foms-wizard__sheet-actions {
++  display: grid;
++  grid-template-columns: 1fr 1fr;
++  gap: var(--foms-space-2, 8px);
++}
+diff --git a/frontend/order_new/wizard/spec-rows.css b/frontend/order_new/wizard/spec-rows.css
+new file mode 100644
+index 000000000..8a971c703
+--- /dev/null
++++ b/frontend/order_new/wizard/spec-rows.css
+@@ -0,0 +1,106 @@
++/* 제품 카드의 규격 줄: 가로, 깊이, 높이 칸과 줄을 더하고 지우는 단추. */
++
++/* 규격 행: 가로(W)는 복합 표기(예: 5700(2402+1864+1638))를 담아야 하므로 한 줄을 통째로 쓰고,
++   깊이(D)·높이(H)·삭제는 아랫줄에 둔다. 휴대폰 주문 고치기 화면과 같은 규칙이다. */
++.foms-wizard__spec-rows {
++  display: grid;
++  gap: var(--foms-space-3, 12px);
++}
++
++.foms-wizard__spec-row {
++  display: grid;
++  /* 열은 깊이와 높이 둘만 적는다. 삭제 단추는 저절로 생기는 셋째 열에 놓아,
++     단추를 감추면 열도 함께 없어지고 오른쪽에 빈틈이 남지 않는다. */
++  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
++  grid-auto-columns: var(--foms-touch-target-min, 48px);
++  grid-auto-flow: row;
++  gap: var(--foms-space-2, 8px);
++  align-items: end;
++}
++/* 첫줄: 가로(W)가 행 전체를 차지한다. */
++.foms-wizard__spec-row > .foms-wizard__spec-cell--w {
++  grid-column: 1 / -1;
++  grid-row: 1;
++}
++/* 몇째 줄인지 꼭 적는다. `1 / -1` 은 적어 둔 두 열까지만 덮어서, 삭제 단추로 생긴 셋째 열이
++   첫 줄에 빈칸으로 남는다. 줄을 적지 않으면 깊이 칸이 그 좁은 자리로 들어가 눌린다. */
++.foms-wizard__spec-row > .foms-wizard__spec-cell:not(.foms-wizard__spec-cell--w) {
++  grid-row: 2;
++}
++/* 둘째줄: 삭제 버튼은 D·H 오른쪽 끝. */
++.foms-wizard__spec-row > .foms-wizard__spec-del {
++  grid-column: 3;
++  grid-row: 2;
++}
++/* 2행 이상일 때만 행 경계를 그어 두 줄짜리 행이 섞여 보이지 않게 한다. */
++.foms-wizard__spec-row + .foms-wizard__spec-row {
++  padding-top: var(--foms-space-3, 12px);
++  border-top: 1px solid var(--foms-border-default, #dee2e6);
++}
++.foms-wizard__spec-cell {
++  display: grid;
++  gap: var(--foms-space-1, 4px);
++  min-width: 0;
++}
++.foms-wizard__spec-lbl {
++  margin: 0;
++  font-size: var(--foms-font-size-xs, 12px);
++  color: var(--foms-text-tertiary, #6b7280);
++}
++.foms-wizard__spec-w {
++  min-height: var(--foms-touch-target-min, 48px);
++}
++/* 가로 합계 미리보기·입력 힌트 */
++.foms-wizard__spec-w-preview:empty {
++  display: none;
++}
++.foms-wizard__spec-w-preview {
++  font-size: var(--foms-font-size-xs, 12px);
++  color: var(--foms-text-tertiary, #6b7280);
++}
++.foms-wizard__spec-w-preview.is-invalid {
++  color: var(--foms-color-danger-500, #ef4444);
++}
++.foms-wizard__spec-hint {
++  margin: var(--foms-space-1, 4px) 0 0;
++  font-size: var(--foms-font-size-xs, 12px);
++  color: var(--foms-text-tertiary, #6b7280);
++}
++/* 터치 타겟 48px(--foms-touch-target-min). H 입력칸과 아랫변이 맞는다. */
++.foms-wizard__spec-del {
++  width: var(--foms-touch-target-min, 48px);
++  min-width: var(--foms-touch-target-min, 48px);
++  height: var(--foms-touch-target-min, 48px);
++  min-height: var(--foms-touch-target-min, 48px);
++  padding: 0;
++  border: 1px solid var(--foms-border-default, #dee2e6);
++  background: var(--foms-surface-base, #fff);
++  color: var(--foms-color-danger-500, #ef4444);
++  border-radius: var(--foms-radius-md, 8px);
++  font-size: calc(18px * var(--foms-fs, 1));
++  line-height: 1;
++  cursor: pointer;
++}
++.foms-wizard__spec-del:active {
++  background: var(--foms-interactive-secondary, #f3f4f6);
++}
++.foms-wizard__spec-del[hidden] {
++  display: none;
++}
++.foms-wizard__spec-add {
++  margin-top: var(--foms-space-1, 4px);
++  color: var(--foms-color-brand-600, #2563eb);
++}
++/* 아주 좁은 단말에서는 삭제 버튼을 아랫줄로 내려 D·H 칸 폭을 되돌린다. */
++@media (max-width: 360px) {
++  .foms-wizard__spec-row > .foms-wizard__spec-del {
++    grid-column: 1 / -1;
++    justify-self: end;
++  }
++}
++.foms-wizard__autosize {
++  resize: none;
++  overflow: hidden;
++  min-height: 44px;
++  line-height: 1.4;
++}
+diff --git a/frontend/order_new/wizard/windows.css b/frontend/order_new/wizard/windows.css
+new file mode 100644
+index 000000000..56fd6d141
+--- /dev/null
++++ b/frontend/order_new/wizard/windows.css
+@@ -0,0 +1,59 @@
++/* 저장 충돌을 묻는 창과 적던 내용을 되찾는 띠. */
++
++.foms-wizard__conflict {
++  position: fixed;
++  inset: 0;
++  background: rgba(0, 0, 0, 0.45);
++  display: none;
++  align-items: center;
++  justify-content: center;
++  z-index: 100;
++  padding: 16px;
++}
++
++.foms-wizard__conflict.is-open {
++  display: flex;
++}
++
++.foms-wizard__conflict-panel {
++  background: #fff;
++  border-radius: 12px;
++  padding: 20px;
++  max-width: 360px;
++  width: 100%;
++}
++
++.foms-wizard__conflict-panel .foms-wizard__title {
++  font-size: calc(18px * var(--foms-fs, 1));
++}
++
++.foms-wizard__conflict-actions {
++  display: grid;
++  gap: 8px;
++  margin-top: 12px;
++}
++
++.foms-wizard__recover-toast {
++  position: fixed;
++  left: 16px;
++  right: 16px;
++  bottom: calc(96px + env(safe-area-inset-bottom, 0));
++  background: #1f2937;
++  color: #fff;
++  padding: 12px 16px;
++  border-radius: 12px;
++  display: none;
++  align-items: center;
++  justify-content: space-between;
++  gap: 12px;
++  z-index: 30;
++}
++
++.foms-wizard__recover-toast.is-visible {
++  display: flex;
++}
++
++/* 안내 글이 길어도 단추 글자가 두 줄로 쪼개지지 않게 한다 */
++.foms-wizard__recover-toast .foms-btn {
++  flex: none;
++}
+diff --git a/tests/areas/order_new/test_same_n4h.py b/tests/areas/order_new/test_same_n4h.py
+new file mode 100644
+index 000000000..ef018be44
+--- /dev/null
++++ b/tests/areas/order_new/test_same_n4h.py
+@@ -0,0 +1,155 @@
++"""새 주문 마법사 화면의 템플릿과 스타일이 옛것과 같은 화면을 그리는지 본다."""
++
++from __future__ import annotations
++
++import re
++from collections.abc import Iterator
++from html.parser import HTMLParser
++from pathlib import Path
++from types import SimpleNamespace
++
++import pytest
++from flask import render_template
++
++from app import app
++
++ROOT = Path(__file__).resolve().parents[3]
++STYLES = ROOT / "frontend/order_new"
++OLD = "orders/wizard/wizard_shell.html"
++NEW = "order_new/wizard/wizard_shell.html"
++
++Event = tuple[str, str, dict[str, str]]
++
++
++class _Page(HTMLParser):
++    """태그 · 속성 · 글을 차례대로 적는다. 빈칸만 있는 글은 뺀다."""
++
++    def __init__(self) -> None:
++        super().__init__()
++        self.events: list[Event] = []
++
++    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
++        self.events.append(("열기", tag, {name: value or "" for name, value in attrs}))
++
++    def handle_endtag(self, tag: str) -> None:
++        self.events.append(("닫기", tag, {}))
++
++    def handle_data(self, data: str) -> None:
++        if text := " ".join(data.split()):
++            self.events.append(("글", text, {}))
++
++
++def _draw(template: str, step: int = 1) -> list[Event]:
++    with app.test_request_context("/add"):
++        html = render_template(
++            template, today="2026-01-02", current_time="09:30", draft_key="new.0123456789abcdef", initial_step=step,
++            wizard_sales_staff=["홍길동", "김철수"], wizard_construction_staff=["이영희"])
++    page = _Page()
++    page.feed(html)
++    return page.events
++
++
++def _wizard(events: list[Event]) -> list[Event]:
++    """마법사 뿌리부터 화면 아래 스크립트 앞까지."""
++    start = next(i for i, event in enumerate(events) if event[2].get("id") == "foms-wizard-root")
++    end = next(i for i, event in enumerate(events) if i > start and event[1] == "script")
++    return events[start:end]
++
++
++def _files(events: list[Event]) -> list[str]:
++    """화면이 싣는 스크립트와 스타일을 차례대로. 주소 뒤의 판 번호는 뺀다."""
++    found = [event[2].get("src") or event[2].get("href") or "" for event in events
++             if event[0] == "열기" and event[1] in ("script", "link")]
++    return [name.split("?")[0].removeprefix("/static/") for name in found if name]
++
++
++def _different(old: list[Event], new: list[Event]) -> list[tuple[Event, Event]]:
++    assert len(new) == len(old)
++    return [(before, after) for before, after in zip(old, new, strict=True) if before != after]
++
++
++@pytest.mark.parametrize("step", [1, 2, 3, 4])
++def test_only_the_known_places_differ(step: int) -> None:
++    places = _different(_wizard(_draw(OLD, step)), _wizard(_draw(NEW, step)))
++    changed = [{name: (before[2].get(name), after[2].get(name))
++                for name in before[2].keys() | after[2].keys() if before[2].get(name) != after[2].get(name)}
++               for before, after in places]
++    assert [(before[0], before[1]) for before, _ in places] == [(after[0], after[1]) for _, after in places]
++    assert [sorted(names) for names in changed] == [
++        ["data-factory2-label"], ["placeholder"], ["style"], ["class", "style"]]
++    assert changed[0]["data-factory2-label"] == (None, "라홈시스템")
++    assert changed[1]["placeholder"][1] == "예: 홍길동"
++    assert changed[2]["style"] == ("font-size:calc(18px * var(--foms-fs, 1))", None)
++    assert changed[3] == {"style": ("display:grid;gap:8px;margin-top:12px", None),
++                          "class": (None, "foms-wizard__conflict-actions")}
++
++
++def test_company_name_comes_from_the_company(monkeypatch: pytest.MonkeyPatch) -> None:
++    monkeypatch.setitem(app.jinja_env.globals, "current_company", lambda: SimpleNamespace(factory2_label="다른 <공장>"))
++    page = _wizard(_draw(NEW))
++    assert page[0][2]["data-factory2-label"] == "다른 <공장>"
++    label = next(i for i, event in enumerate(page) if event[2].get("id") == "wiz-flag-factory2")
++    assert "다른 <공장>" in [event[1] for event in page[label:label + 12] if event[0] == "글"]
++    assert "라홈시스템" not in [event[1] for event in page]
++
++
++def test_page_loads_the_bundles_in_place_of_the_old_files() -> None:
++    old, new = _files(_draw(OLD)), _files(_draw(NEW))
++    bundled = {f"js/foms/{name}.js" for name in (
++        "draft", "draft-device", "wizard-attachments", "wizard-enrich", "wizard", "wizard-send", "wizard-same-customer")}
++    assert bundled <= set(old)
++    swapped = {"js/foms/product-item.js": "dist/order-new-product-rows.js",
++               "css/components/foms-wizard.css": "dist/order-new.css"}
++    dropped = bundled | {"css/components/foms-product-item.css"}
++    expected = [swapped.get(name, name) for name in old if name not in dropped]
++    expected.insert(expected.index("js/wdcalculator/spec-width-eval.js") + 1, "dist/order-new.js")
++    assert new == expected
++
++
++def test_page_has_no_script_that_marks_the_body() -> None:
++    assert any("foms-wizard-page" in event[1] for event in _draw(OLD))
++    assert not any("foms-wizard-page" in event[1] for event in _draw(NEW))
++
++
++def _rules(text: str) -> Iterator[tuple[str, tuple[str, ...]]]:
++    """스타일의 규칙을 (고르는 말, 값들)로 편다. @media 안의 것은 조건을 앞에 붙인다."""
++    text = re.sub(r"/\*.*?\*/|@import[^;]*;", "", text, flags=re.S)
++    around, chosen, start = "", "", 0
++    for found in re.finditer(r"[{}]", text):
++        said = " ".join(text[start:found.start()].split())
++        start = found.end()
++        if found[0] == "{":
++            if said.startswith("@"):
++                around = said + " "
++            else:
++                chosen = said
++        elif said:
++            values = re.split(r";\s*", said.rstrip("; "))
++            yield around + chosen, tuple(values)
++        elif text[:found.start()].rstrip().endswith("}"):
++            around = ""
++
++
++def _all_values(paths: list[Path]) -> set[tuple[str, str]]:
++    """쉼표로 묶은 말을 풀어 (고르는 말 하나, 값 하나)로 모은다."""
++    return {(one.strip(), re.sub(r"\s*!important", "", value).replace(": ", ":"))
++            for path in paths for chosen, values in _rules(path.read_text(encoding="utf-8"))
++            for one in re.split(r",(?![^(]*\))", chosen) for value in values}
++
++
++def test_styles_keep_every_value() -> None:
++    old = _all_values([ROOT / "static/css/components/foms-wizard.css", ROOT / "static/css/components/foms-draft-resume.css"])
++    new = _all_values([*sorted((STYLES / "wizard").glob("*.css")), *sorted((STYLES / "draft").glob("*.css"))])
++
++    def renamed(rule: tuple[str, str]) -> tuple[str, str]:
++        chosen, value = rule
++        marked = ":where(body):has(.foms-wizard)" if ".icon-btn" in chosen else "body:has(#foms-wizard-root)"
++        return re.sub(r"\.foms-wizard-page\b", marked, chosen), value
++
++    assert {renamed(rule) for rule in old} - new == set()
++    assert new - {renamed(rule) for rule in old} == {
++        (".foms-wizard__conflict-panel .foms-wizard__title", "font-size:calc(18px * var(--foms-fs, 1))"),
++        (".foms-wizard__conflict-actions", "display:grid"),
++        (".foms-wizard__conflict-actions", "gap:8px"),
++        (".foms-wizard__conflict-actions", "margin-top:12px"),
++    }
+diff --git a/tools/qa/moves/order/R20-look-order_new.by_hand.json b/tools/qa/moves/order/R20-look-order_new.by_hand.json
+new file mode 100644
+index 000000000..b26a1d5f2
+--- /dev/null
++++ b/tools/qa/moves/order/R20-look-order_new.by_hand.json
+@@ -0,0 +1,26 @@
++{
++  "templates/orders/wizard/step1_basic.html": {
++    "why": "보기 글의 사람 이름을 지어낸 이름으로 바꿨다. 나머지 글과 태그는 같다",
++    "test": "tests/areas/order_new/test_same_n4h.py"
++  },
++  "templates/orders/wizard/step3_schedule.html": {
++    "why": "회사 이름을 회사 값에서 읽는다. 우리 회사 값이면 보이는 글이 옛것과 같다",
++    "test": "tests/areas/order_new/test_same_n4h.py"
++  },
++  "templates/orders/wizard/wizard_shell.html": {
++    "why": "화면 안 스크립트와 style= 두 곳을 스타일 파일로 옮기고, 옛 스크립트와 스타일 줄을 묶은 파일로 바꿨다. 회사 이름은 data-factory2-label 로 넘긴다. 태그 차례와 보이는 글은 같다",
++    "test": "tests/areas/order_new/test_same_n4h.py"
++  },
++  "static/css/components/foms-wizard.css:1-182": {
++    "why": "화면 안 스크립트가 body 에 붙이던 foms-wizard-page 대신 마법사가 있는지를 보고 고른다. 메뉴 감추기와 본문 여백은 앞선 규칙보다 세게 골라 important 표시를 뺐다. 고르는 요소와 값은 같다",
++    "test": "tests/areas/order_new/test_same_n4h.py"
++  },
++  "static/css/components/foms-wizard.css:456-589": {
++    "why": "같은 고객 안내와 초안 줄이 함께 쓰는 네 값을 frontend/order_new/draft/notice-box.css 로 모았다. 금액 칸의 important 표시는 함께 싣는 금액 스타일에 같은 값이 있어 뺐다",
++    "test": "tests/areas/order_new/test_same_n4h.py"
++  },
++  "static/css/components/foms-draft-resume.css": {
++    "why": "같은 고객 안내와 초안 줄이 함께 쓰는 네 값을 frontend/order_new/draft/notice-box.css 로 모았다",
++    "test": "tests/areas/order_new/test_same_n4h.py"
++  }
++}

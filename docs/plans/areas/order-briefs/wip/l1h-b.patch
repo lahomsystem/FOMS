@@ -1,0 +1,1398 @@
+# base cf046ba6ae6bc414a2359d46a2d89458a090e926
+diff --git a/frontend/order_list/page/columns.css b/frontend/order_list/page/columns.css
+index 09ebaf561..abe17b37c 100644
+--- a/frontend/order_list/page/columns.css
++++ b/frontend/order_list/page/columns.css
+@@ -95,14 +95,18 @@
+   vertical-align: middle;
+ }
+ 
+-/* 라홈 주문 표시 */
+-.order-list-container .erp-lahom-logo {
++/* 우리 브랜드로 들어온 주문의 로고 */
++.order-list-container .order-list-brand-logo {
+   height: 1.25em;
+   width: auto;
+   vertical-align: middle;
+   flex-shrink: 0;
+ }
+ 
++:where(.order-list-container) .order-list-table-container .table-fixed-header .order-list-region-mark {
++  font-size: 0.8em;
++}
++
+ /* 작업: 수정 · 삭제 단추 두 개가 딱 들어가는 너비로 묶어 옆의 접수일을 덮지 않게 한다. */
+ :where(.order-list-container) .order-list-table-container .th-actions {
+   width: 72px;
+diff --git a/frontend/order_list/page/long-text.css b/frontend/order_list/page/long-text.css
+index 8fc28a52e..30ad26e7f 100644
+--- a/frontend/order_list/page/long-text.css
++++ b/frontend/order_list/page/long-text.css
+@@ -39,6 +39,13 @@
+   white-space: pre-line;
+ }
+ 
++/* 글로만 적힌 옵션을 펼쳤을 때 */
++:where(.order-list-container) .options-plain-text {
++  margin-bottom: 0;
++  white-space: pre-wrap;
++  word-break: break-all;
++}
++
+ :where(.order-list-container) .options-summary {
+   flex-grow: 1;
+   overflow: hidden;
+@@ -149,7 +156,15 @@
+   min-height: 32px;
+ }
+ 
++:where(.order-list-container) #toggle-all-options {
++  width: 18px;
++  height: 18px;
++  font-size: 0.6rem;
++  line-height: 1;
++}
++
+ :where(.order-list-container) #toggle-all-notes {
++  font-size: 0.75rem;
+   padding: 2px 6px !important; /* noqa: FOMS1 — 전역 단추 여백이 !important 다 */
+   line-height: 1;
+ }
+diff --git a/templates/order_list/index.html b/templates/order_list/index.html
+index 1963d0175..e1d6f84fc 100644
+--- a/templates/order_list/index.html
++++ b/templates/order_list/index.html
+@@ -6,18 +6,17 @@
+ 
+ {% block content %}
+ <link rel="stylesheet" href="{{ asset_url('dist/order-list.css') }}">
++<script defer src="{{ asset_url('dist/order-list.js') }}"></script>
+ {% from 'partials/shared/channel_mark.html' import channel_mark %}
+ {% from 'partials/shared/channel_mark.html' import partner_mark %}
+ <div class="erp-pro order-list-container">
+-    {# === 네이버 수집 인박스 스트립 (T14-A) — 확인 대기>0 일 때만. 카운트는
+-       naver_triage_pending 30초 전역 캐시 재사용이라 목록 렌더 비용 불변. === #}
++    {# 확인을 기다리는 네이버 주문이 있을 때만 보인다. #}
+     {% if naver_triage_pending %}
+     <div class="naver-inbox-strip" role="status">
+         <span class="naver-inbox-strip__count">{{ naver_triage_pending }}</span>
+         <div class="naver-inbox-strip__text">
+             <div class="naver-inbox-strip__title">네이버 새 수집</div>
+-            {# 단위는 '집'(묶음)이다 — 네이버는 본품과 옵션을 각각 다른 상품주문으로 주므로
+-               링크 행을 세면 같은 일감이 몇 배로 읽힌다(2026-08-20 감사 결함 #2). #}
++            {# 네이버는 본품과 옵션을 따로 주므로, 상품이 아니라 묶음(집)으로 센 수다. #}
+             <div class="naver-inbox-strip__sub">주문 만들기·확인 대기 {{ naver_triage_pending }}집</div>
+         </div>
+         <a href="{{ url_for('admin.naver_ingest_triage') }}"
+@@ -25,15 +24,13 @@
+     </div>
+     {% endif %}
+ 
+-    {# === 페이지 헤더 === #}
+     <header class="order-list-page-header">
+         <h1 class="order-list-page-header__title">
+             <i class="fas fa-list-alt"></i>
+             <span>주문 관리</span>
+         </h1>
+         <div class="order-list-page-header__actions">
+-          {# 탭별 글자 크기(2026-11-09 사용자) #}
+-          {% include 'partials/shared/foms_font_scale_control.html' %}
++            {% include 'partials/shared/foms_font_scale_control.html' %}
+             <a href="{{ url_for('order_pages.add_order') }}" class="erp-pro-btn erp-pro-btn--primary">
+                 <i class="fas fa-plus"></i>
+                 <span>새 주문</span>
+@@ -41,470 +38,22 @@
+         </div>
+     </header>
+ 
+-    {# === 검색 폼 (hidden, 검색 input과 연결) === #}
+-    <form method="get" action="{{ url_for('order_pages.index') }}" id="main-filter-form" style="display: none;"
++    {# 도구바의 검색 칸과 열 거르기가 이 폼으로 보낸다. 보이는 것은 없다. #}
++    <form method="get" action="{{ url_for('order_pages.index') }}" id="main-filter-form" class="d-none"
+         data-current-status="{{ current_status or '' }}" data-current-region="{{ current_region or '' }}">
+     </form>
+ 
+-    {# === 통합 도구바: 일괄작업 + 검색 === #}
+-    <div class="order-list-toolbar">
+-        {# 일괄 작업 영역 #}
+-        <div class="order-list-bulk-actions">
+-            <span class="order-list-bulk-actions__label">선택 항목:</span>
+-            <select id="bulk-action" name="action" form="bulk-action-form">
+-                <option selected disabled>작업 선택</option>
+-                <option value="delete">삭제</option>
+-                <option value="copy">복사</option>
+-                <optgroup label="상태 변경">
+-                    {# STATE-CONTROLS-01: 완료·AS·삭제는 canonical 전이 전용 — bulk 직접 선택 제거 #}
+-                    {% for code, name_val in BULK_ACTION_STATUS.items() if code not in ['COMPLETED', 'AS', 'AS_RECEIVED', 'AS_COMPLETED'] %}
+-                    <option value="status_{{ code }}">{{ name_val }}</option>
+-                    {% endfor %}
+-                </optgroup>
+-            </select>
+-            <select name="new_status" class="d-none" id="status-select" form="bulk-action-form">
+-                <option value="">상태 선택</option>
+-                {% for code, name_val in BULK_ACTION_STATUS.items() if code not in ['COMPLETED', 'AS', 'AS_RECEIVED', 'AS_COMPLETED'] %}
+-                <option value="{{ code }}">{{ name_val }}</option>
+-                {% endfor %}
+-            </select>
+-            <input type="date" name="new_measurement_date" class="d-none" id="measurement-date-input"
+-                form="bulk-action-form">
+-            <input type="text" name="new_manager_name" class="d-none" id="manager-name-input" placeholder="담당자 이름"
+-                form="bulk-action-form">
+-            <button type="submit" form="bulk-action-form" class="erp-pro-btn erp-pro-btn--primary erp-pro-btn--sm"
+-                id="bulk-action-btn">
+-                <i class="fas fa-check"></i>
+-                <span>적용</span>
+-            </button>
+-        </div>
+-
+-        {# 검색 영역 #}
+-        <div class="order-list-search" role="search">
+-            <label for="order-search-input" class="visually-hidden">주문 전체 검색</label>
+-            <input type="text" id="order-search-input" name="search" form="main-filter-form" placeholder="전체 검색..."
+-                value="{{ search_query or '' }}">
+-            <button type="submit" form="main-filter-form" class="erp-pro-btn erp-pro-btn--primary erp-pro-btn--sm" aria-label="전체 검색">
+-                <i class="fas fa-search"></i>
+-            </button>
+-        </div>
+-        {# 컬럼 필터 적용/초기화 (필터 라인 작업 셀에서 이동) #}
+-        <div class="order-list-filter-actions">
+-            <button type="button" id="apply-column-filters-btn"
+-                class="erp-pro-btn erp-pro-btn--secondary erp-pro-btn--sm" title="컬럼 필터 적용">필터 적용</button>
+-            <a href="{{ url_for('order_pages.index', status=current_status, search=search_query) }}"
+-                class="erp-pro-btn erp-pro-btn--outline erp-pro-btn--sm" title="컬럼 필터 초기화">초기화</a>
+-        </div>
+-    </div>
++    {% include 'order_list/toolbar.html' %}
+ 
+-    {# === 테이블 영역 === #}
+     <form action="{{ url_for('order_pages.bulk_action') }}" method="post" id="bulk-action-form">
+         <div class="order-list-table-container">
+             <div class="table-responsive table-fixed-header">
+                 <table class="table table-bordered table-hover erp-mobile-card-table">
+-                    <thead class="table-light">
+-                        <tr>
+-                            <th class="th-select">
+-                                <input type="checkbox" id="select-all" aria-label="전체 주문 선택">
+-                                <span class="resize-handle"></span>
+-                            </th>
+-                            <th class="th-id">
+-                                <div>번호</div><span class="resize-handle"></span>
+-                            </th>
+-                            <th class="th-actions">
+-                                <div>작업</div><span class="resize-handle"></span>
+-                            </th>
+-                            <th class="th-received-date">
+-                                <div>접수일</div><span class="resize-handle"></span>
+-                            </th>
+-                            <th class="th-received-time">
+-                                <div>접수시간</div><span class="resize-handle"></span>
+-                            </th>
+-                            <th class="th-customer-name">
+-                                <div>고객명</div><span class="resize-handle"></span>
+-                            </th>
+-                            <th class="th-phone">
+-                                <div>전화번호</div><span class="resize-handle"></span>
+-                            </th>
+-                            <th class="th-address">
+-                                <div>주소</div><span class="resize-handle"></span>
+-                            </th>
+-                            <th class="th-product">
+-                                <div>제품</div><span class="resize-handle"></span>
+-                            </th>
+-                            <th class="th-options" data-column-name="options">
+-                                옵션
+-                                <button type="button" id="toggle-all-options"
+-                                    class="btn btn-xs btn-outline-secondary ms-1 p-0"
+-                                    style="font-size: 0.6rem; line-height: 1; width: 18px; height: 18px;"
+-                                    aria-expanded="false" aria-label="모든 옵션 토글">
+-                                    <i class="fas fa-plus"></i>
+-                                </button>
+-                                <span class="resize-handle"></span>
+-                            </th>
+-                            <th class="th-notes" data-column-name="notes">
+-                                비고
+-                                <button type="button" id="toggle-all-notes" class="btn btn-sm btn-outline-primary ms-2"
+-                                    style="padding: 2px 6px; font-size: 0.75rem;" title="모든 비고 펼치기/접기" aria-expanded="false" aria-label="모든 비고 펼치기 또는 접기">
+-                                    <i class="fas fa-chevron-down"></i>
+-                                </button>
+-                                <span class="resize-handle"></span>
+-                            </th>
+-                            <th class="th-payment-amount" data-column-name="payment_amount">결제금액<span
+-                                    class="resize-handle"></span></th>
+-                            <th class="th-measurement-date" data-column-name="measurement_date">실측일<span
+-                                    class="resize-handle"></span></th>
+-                            <th class="th-measurement-time">
+-                                <div>실측시간</div><span class="resize-handle"></span>
+-                            </th>
+-                            <th class="th-scheduled-date" data-column-name="scheduled_date">설치 예정일<span
+-                                    class="resize-handle"></span></th>
+-                            <th class="th-manager-name">
+-                                <div>담당자</div><span class="resize-handle"></span>
+-                            </th>
+-                            <th class="th-status">
+-                                <div>상태</div><span class="resize-handle"></span>
+-                            </th>
+-                        </tr>
+-                        <!-- 컬럼별 필터링 행 추가 -->
+-                        <tr class="column-filter-row">
+-                            <th></th>
+-                            <th><input type="text" name="filter_id" class="form-control form-control-sm column-filter"
+-                                    placeholder="번호" value="{{ active_column_filters.get('id', '') }}"></th>
+-                            <th class="filter-buttons-cell">&nbsp;</th>
+-                            <th><input type="text" name="filter_received_date"
+-                                    class="form-control form-control-sm column-filter" placeholder="접수일"
+-                                    value="{{ active_column_filters.get('received_date', '') }}"></th>
+-                            <th><input type="text" name="filter_received_time"
+-                                    class="form-control form-control-sm column-filter" placeholder="접수시간"
+-                                    value="{{ active_column_filters.get('received_time', '') }}"></th>
+-                            <th><input type="text" name="filter_customer_name"
+-                                    class="form-control form-control-sm column-filter" placeholder="고객명"
+-                                    value="{{ active_column_filters.get('customer_name', '') }}"></th>
+-                            <th><input type="text" name="filter_phone"
+-                                    class="form-control form-control-sm column-filter" placeholder="전화번호"
+-                                    value="{{ active_column_filters.get('phone', '') }}"></th>
+-                            <th><input type="text" name="filter_address"
+-                                    class="form-control form-control-sm column-filter" placeholder="주소"
+-                                    value="{{ active_column_filters.get('address', '') }}"></th>
+-                            <th><input type="text" name="filter_product"
+-                                    class="form-control form-control-sm column-filter" placeholder="제품"
+-                                    value="{{ active_column_filters.get('product', '') }}"></th>
+-                            <th><input type="text" name="filter_options"
+-                                    class="form-control form-control-sm column-filter" placeholder="옵션"
+-                                    value="{{ active_column_filters.get('options', '') }}"></th>
+-                            <th><input type="text" name="filter_notes"
+-                                    class="form-control form-control-sm column-filter" placeholder="비고"
+-                                    value="{{ active_column_filters.get('notes', '') }}"></th>
+-                            <th><input type="text" name="filter_payment_amount"
+-                                    class="form-control form-control-sm column-filter" placeholder="결제금액"
+-                                    value="{{ active_column_filters.get('payment_amount', '') }}"></th>
+-                            <th><input type="text" name="filter_measurement_date"
+-                                    class="form-control form-control-sm column-filter" placeholder="실측일"
+-                                    value="{{ active_column_filters.get('measurement_date', '') }}"></th>
+-                            <th><input type="text" name="filter_measurement_time"
+-                                    class="form-control form-control-sm column-filter" placeholder="실측시간"
+-                                    value="{{ active_column_filters.get('measurement_time', '') }}"></th>
+-                            <th><input type="text" name="filter_scheduled_date"
+-                                    class="form-control form-control-sm column-filter" placeholder="설치 예정일"
+-                                    value="{{ active_column_filters.get('scheduled_date', '') }}"></th>
+-                            <th><input type="text" name="filter_manager_name"
+-                                    class="form-control form-control-sm column-filter" placeholder="담당자"
+-                                    value="{{ active_column_filters.get('manager_name', '') }}"></th>
+-                            <th>
+-                                <select name="filter_status" class="form-select form-select-sm column-filter">
+-                                    <option value="">상태 전체</option>
+-                                    {% for code, name_val in ALL_STATUS.items() %}
+-                                    <option value="{{ code }}" {% if active_column_filters.get('status')==code
+-                                        %}selected{% endif %}>{{ name_val }}</option>
+-                                    {% endfor %}
+-                                </select>
+-                            </th>
+-                        </tr>
+-                    </thead>
++                    {% include 'order_list/table_head.html' %}
+                     <tbody>
+-                        {% set ns = namespace(copy_counters={}) %} {# 복사본 카운터 초기화 #}
++                        {% set ns = namespace(copy_counters={}) %}
+                         {% for order in orders %}
+-                        <tr data-order-id="{{ order.id }}">
+-                            <td class="th-select" data-label="선택">
+-                                <input type="checkbox" name="selected_order" value="{{ order.id }}"
+-                                    class="order-checkbox">
+-                            </td>
+-                            <td class="th-id" data-label="번호">
+-                                {% set is_copied = order.customer_name.startswith('[복사: 원본 #') %}
+-                                {% if is_copied %}
+-                                {% set parts = order.customer_name.split('#', 1)[1].split(']', 1) %}
+-                                {% set original_id = parts[0] | int %}
+-                                {# 카운터 업데이트 및 가져오기 #}
+-                                {% set counter = ns.copy_counters.get(original_id, 0) + 1 %}
+-                                {% set _ = ns.copy_counters.update({original_id: counter}) %}
+-                                <span class="badge bg-info text-dark ms-1">{{ original_id }}-{{ counter }}</span>
+-                                {% else %}
+-                                {{ order.id }}
+-                                {% endif %}
+-                            </td>
+-                            <td class="th-actions" data-label="작업">
+-                                <div class="btn-group">
+-                                    <a href="{{ url_for('order_edit.edit_order', order_id=order.id) }}"
+-                                        class="btn btn-sm btn-outline-primary" title="수정" aria-label="주문 {{ order.id }} 수정">
+-                                        <i class="fas fa-edit"></i>
+-                                    </a>
+-                                    {# soft delete 는 POST 전용(GET 405)·공용 CSRF 가드 소비.
+-                                       행이 bulk-action-form 안에 있어 별도 form(order-trash-move-form)에
+-                                       연결해 벌크 검증 핸들러와 분리한다. csrf_token 은 layout_head 전역
+-                                       주입기가 제출 시 자동 삽입한다. #}
+-                                    {# ORDER-REASON-00: 취소 사유를 **요청 전에** 받는다 —
+-                                       삭제는 되돌리기가 비싸고 요청 후에는 화면을 떠난다.
+-                                       order-delete-reason.js 가 첫 클릭을 가로채 사유를 받고
+-                                       hidden 필드를 채운 뒤 다시 클릭한다(자산 없으면 기존 흐름). #}
+-                                    <button type="submit" form="order-trash-move-form"
+-                                        data-foms-delete-reason="{{ order.id }}"
+-                                        formaction="{{ url_for('order_trash.delete_order', order_id=order.id) }}"
+-                                        class="btn btn-sm btn-outline-danger" title="휴지통으로 이동"
+-                                        aria-label="주문 {{ order.id }} 휴지통으로 이동"
+-                                        onclick="return confirm('이 주문을 휴지통으로 이동하시겠습니까?');">
+-                                        <i class="fas fa-trash"></i>
+-                                    </button>
+-                                </div>
+-                            </td>
+-                            <td class="th-received-date" data-label="접수일">{{ order.received_date }}</td>
+-                            <td class="th-received-time" data-label="접수시간">{{ order.received_time or '' }}</td>
+-                            <td class="th-customer-name customer-name-cell" data-label="고객명">
+-                                {% set is_copied = order.customer_name.startswith('[복사:') %}
+-                                {% set display_name = order.customer_name %}
+-                                {% if is_copied %}
+-                                {# '[복사: 원본 #ID] ' 부분 제거 #}
+-                                {% set display_name = order.customer_name.split('] ', 1)[1] if '] ' in
+-                                order.customer_name else order.customer_name %}
+-                                {% endif %}
+-                                <span class="d-inline-flex align-items-center gap-1 flex-nowrap erp-customer-name-wrap" title="{{ order.customer_name }}">
+-                                    <span class="text-truncate erp-customer-name-text">{{ display_name }}</span>
+-                                    {{ channel_mark(order.channel_source) }} {{ partner_mark(order.partner_name|default(none, true)) }}
+-                                    {% if (order.orderer_name|default('')) and '라홈' in (order.orderer_name|default('')) %}
+-                                    <img src="{{ url_for('static', filename='images/lahom-logo.png') }}" alt="라홈" class="erp-lahom-logo ms-1" title="라홈 주문">
+-                                    {% endif %}
+-                                    {% if order.is_regional %}
+-                                    <i class="fas fa-map-marker-alt text-warning ms-1" title="지방 주문"
+-                                        style="font-size: 0.8em;"></i>
+-                                    {% endif %}
+-                                </span>
+-                                {% if is_copied %}
+-                                <span class="badge bg-info text-dark ms-1">복사</span>
+-                                {% endif %}
+-                            </td>
+-                            <td class="th-phone" data-label="전화번호">{{ order.phone|format_phone }}</td>
+-                            <td class="th-address td-address" data-label="주소" title="{{ order.address }}">{{ order.address }}</td>
+-                            <td class="th-product" data-label="제품" title="{{ order.product }}">{{ order.product }}</td>
+-                            <td class="th-options options-cell td-options" data-label="옵션">
+-                                {% if order.options %}
+-                                {% set options_str = order.options %}
+-                                {% set options_json = parse_json_string(options_str) %}
+-
+-                                {# 버튼 표시 여부 결정 로직 변경 - 단순히 JSON이라고 버튼 표시하지 않고 실제 내용 고려 #}
+-                                {% set summary_content = "" %}
+-                                {% set has_extra_content = false %}
+-
+-                                {# 요약 내용 미리 계산 #}
+-                                {% if options_json and options_json is mapping %}
+-                                {# 중첩된 JSON 구조 처리를 개선하여 details 객체 내의 정보도 표시 #}
+-                                {% set product_name = none %}
+-                                {% set color = none %}
+-                                {% set standard = none %}
+-
+-                                {# 최상위 수준에서 우선 확인 #}
+-                                {% if options_json.get('product_name') %}
+-                                {% set product_name = options_json.get('product_name') %}
+-                                {% elif options_json.get('color') %}
+-                                {% set color = options_json.get('color') %}
+-                                {% elif options_json.get('standard') %}
+-                                {% set standard = options_json.get('standard') %}
+-                                {% endif %}
+-
+-                                {# details 객체 내부에서 확인 #}
+-                                {% if not product_name and not color and not standard and options_json.get('details')
+-                                and options_json.get('details') is mapping %}
+-                                {% if options_json.get('details').get('product_name') %}
+-                                {% set product_name = options_json.get('details').get('product_name') %}
+-                                {% elif options_json.get('details').get('color') %}
+-                                {% set color = options_json.get('details').get('color') %}
+-                                {% elif options_json.get('details').get('standard') %}
+-                                {% set standard = options_json.get('details').get('standard') %}
+-                                {% endif %}
+-                                {% endif %}
+-
+-                                {# 온라인 요약 정보가 있으면 우선 표시 #}
+-                                {% if options_json.get('online_options_summary') %}
+-                                {% set online_summary = options_json.get('online_options_summary') %}
+-                                {% set summary_lines = online_summary.split('\n') if online_summary else [] %}
+-
+-                                {# 첫 번째 줄만 요약으로 표시 #}
+-                                {% if summary_lines | length > 0 %}
+-                                {% set first_line = summary_lines[0] %}
+-                                {% set summary_content = first_line %}
+-
+-                                {# 줄이 2개 이상이면 추가 내용이 있다고 표시 #}
+-                                {% if summary_lines | length > 1 %}
+-                                {% set has_extra_content = true %}
+-                                {% endif %}
+-                                {% else %}
+-                                {% set summary_content = '' %}
+-                                {% endif %}
+-                                {% else %}
+-                                {# 발견된 값들 중 하나를 표시 (우선순위: 제품명 > 색상 > 규격) #}
+-                                {% set summary_content = product_name or color or standard or '상세 정보 있음' %}
+-                                {% endif %}
+-
+-                                {# 추가 정보가 있는지 확인 - 최소 2개 이상의 필드가 채워져 있어야 함 #}
+-                                {% set filled_fields_count = 0 %}
+-
+-                                {# 직접입력 방식인지 확인 - 직접입력 방식이면 항상 버튼 표시 #}
+-                                {% if options_json.get('option_type') == 'direct' %}
+-                                {% set has_extra_content = true %}
+-                                {% else %}
+-                                {# 최상위 필드 확인 #}
+-                                {% for key, value in options_json.items() %}
+-                                {% if key != 'option_type' and key != 'details' and key != 'online_options_summary' and
+-                                value %}
+-                                {% set filled_fields_count = filled_fields_count + 1 %}
+-                                {% endif %}
+-                                {% endfor %}
+-
+-                                {# details 내부 필드 확인 #}
+-                                {% if options_json.get('details') and options_json.get('details') is mapping %}
+-                                {% for key, value in options_json.get('details').items() %}
+-                                {% if value %}
+-                                {% set filled_fields_count = filled_fields_count + 1 %}
+-                                {% endif %}
+-                                {% endfor %}
+-                                {% endif %}
+-
+-                                {# 필드가 2개 이상 채워져 있거나 옵션 문자열이 길면 추가 내용이 있다고 판단 #}
+-                                {% if filled_fields_count > 1 %}
+-                                {% set has_extra_content = true %}
+-                                {% endif %}
+-                                {% endif %}
+-
+-                                {% else %}
+-                                {# 단순 문자열인 경우 #}
+-                                {% set summary_content = options_str[:30] %}
+-                                {% if options_str|length > 30 %}
+-                                {% set summary_content = summary_content ~ "..." %}
+-                                {% set has_extra_content = true %}
+-                                {% endif %}
+-                                {% endif %}
+-
+-                                <div class="options-summary-container">
+-                                    <span class="options-summary">{{ summary_content }}</span>
+-                                    {% if has_extra_content %}
+-                                    <button type="button" class="btn btn-sm btn-outline-secondary toggle-options"
+-                                        aria-expanded="false" aria-label="옵션 상세 내용 보기">
+-                                        <i class="fas fa-plus"></i>
+-                                    </button>
+-                                    {% endif %}
+-                                </div>
+-
+-                                {% if has_extra_content %}
+-                                <div id="options-full-{{ order.id }}" class="options-full-content"
+-                                    style="display: none;">
+-                                    {# 옵션 상세 내용 - 여기를 수정 #}
+-                                    {% if options_json and options_json is mapping %}
+-                                    {# 키-한글 레이블 매핑 정의 #}
+-                                    {% set key_korean_map = {
+-                                    'online_options_summary': '온라인 요약',
+-                                    'product_name': '제품명',
+-                                    'standard': '규격',
+-                                    'internal': '내부',
+-                                    'color': '색상',
+-                                    'option_detail': '상세옵션',
+-                                    'handle': '손잡이',
+-                                    'misc': '기타',
+-                                    'quote': '견적내용'
+-                                    } %}
+-                                    {# JSON 객체일 경우, 보기 좋게 표시 #}
+-                                    <ul class="list-unstyled mb-0 small">
+-                                        {% for key, value in options_json.items() %}
+-                                        {# option_type 같은 내부 키는 숨기거나, 필요에 따라 표시 #}
+-                                        {% if key != 'option_type' and value %}
+-                                        {# 'details' 객체 안의 내용을 표시 #}
+-                                        {% if key == 'details' and value is mapping %}
+-                                        {% for d_key, d_value in value.items() %}
+-                                        {% if d_value %}
+-                                        <li><strong>{{ key_korean_map.get(d_key, d_key) }}:</strong> {{ d_value }}</li>
+-                                        {# 매핑 적용 #}
+-                                        {% endif %}
+-                                        {% endfor %}
+-                                        {# 기타 최상위 키-값 표시 #}
+-                                        {% elif key != 'details' %}
+-                                        {# online_options_summary 같은 키는 레이블 없이 값만 표시하거나, 필요시 레이블 추가 #}
+-                                        {% if key == 'online_options_summary' %}
+-                                        <li class="options-online-summary">{{ value }}</li> {# autoescape + CSS pre-line 줄바꿈 (P0-20: <br>|safe XSS sink 제거) #}
+-                                        {% else %}
+-                                        <li><strong>{{ key_korean_map.get(key, key) }}:</strong> {{ value }}</li> {# 매핑
+-                                        적용 #}
+-                                        {% endif %}
+-                                        {% endif %}
+-                                        {% endif %}
+-                                        {% endfor %}
+-                                    </ul>
+-                                    {% elif options_str %}
+-                                    {# 단순 문자열일 경우 그대로 표시 #}
+-                                    <pre
+-                                        style="white-space: pre-wrap; word-break: break-all; margin-bottom: 0;">{{ options_str }}</pre>
+-                                    {% else %}
+-                                    (상세 정보 없음)
+-                                    {% endif %}
+-                                </div>
+-                                {% endif %}
+-                                {% else %}
+-                                ''
+-                                {% endif %}
+-                            </td>
+-                            <td class="th-notes td-notes notes-cell" data-label="비고">
+-                                {% if order.happy_call %}<span class="badge bg-warning text-dark me-1" data-happy-call="{{ order.happy_call }}">{{ order.happy_call }}</span>{% endif %}
+-                                {% if order.notes %}
+-                                {% set notes_content = order.notes | string %}
+-                                {# 비고가 있으면 항상 버튼 표시 (간단하게 변경) #}
+-
+-                                <div class="notes-summary-container">
+-                                    <span class="notes-summary">{{ notes_content }}</span>
+-                                    <button type="button" class="toggle-notes" title="펼치기/접기" aria-expanded="false"
+-                                        aria-controls="notes-full-{{ order.id }}" aria-label="비고 상세 내용 보기">
+-                                        <i class="fas fa-chevron-down"></i>
+-                                    </button>
+-                                </div>
+-
+-                                <div id="notes-full-{{ order.id }}" class="notes-full-content" style="display: none;">
+-                                    <div class="notes-content-text">{{ notes_content }}</div>
+-                                </div>
+-                                {% endif %}
+-                            </td>
+-                            <td class="td-payment-amount" data-label="결제금액">
+-                                {% if order.payment_amount is not none %}
+-                                {{ "{:,.0f}".format(order.payment_amount) }}원
+-                                {% endif %}
+-                            </td>
+-                            <td class="td-measurement-date" data-label="실측일">{{ order.measurement_date if order.measurement_date else ''
+-                                }}</td>
+-                            <td class="th-measurement-time" data-label="실측시간">{{ order.measurement_time or '' }}</td>
+-                            <td class="th-scheduled-date" data-label="설치 예정일">{{ order.scheduled_date or '' }}</td>
+-                            <td class="th-manager-name" data-label="담당자">{{ (order|manager_label) or '' }}</td>
+-                            <td class="th-status" data-label="상태">
+-                                <span class="badge 
+-                                {% if order.status == 'RECEIVED' %}bg-primary
+-                                {% elif order.status == 'MEASURED' %}bg-warning
+-                                {% elif order.status == 'REGIONAL_MEASURED' %}bg-purple
+-                                {% elif order.status == 'SCHEDULED' %}bg-danger
+-                                {% elif order.status == 'SHIPPED_PENDING' %}bg-info
+-                                {% elif order.status == 'COMPLETED' %}bg-success
+-                                {% elif order.status == 'AS_RECEIVED' %}bg-dark
+-                                {% elif order.status == 'AS_COMPLETED' %}bg-secondary
+-                                {% elif order.status == 'ON_HOLD' %}bg-purple
+-                                {% else %}bg-secondary
+-                                {% endif %}">
+-                                    {{ STATUS.get(order.status, order.status) }}
+-                                </span>
+-                            </td>
+-                        </tr>
++                        {% include 'order_list/order_row.html' %}
+                         {% else %}
+                         <tr>
+                             <td colspan="16" class="text-center">주문 내역이 없습니다.</td>
+@@ -513,11 +62,9 @@
+                     </tbody>
+                 </table>
+             </div>
+-        </div> {# order-list-table-container 종료 #}
+-    </form> {# 일괄 작업 폼 종료 #}
+-    {# 행별 휴지통 이동(soft delete) 전용 POST form. 각 행의 삭제 버튼이 form= 로 연결되며
+-       formaction 이 대상 order_id 를 지정한다. csrf_token 은 layout_head 전역 주입기가 제출
+-       시 자동 삽입한다(라우트별 ad hoc 토큰 주입 금지). #}
++        </div>
++    </form>
++    {# 줄마다 있는 휴지통 단추가 이 폼으로 보낸다. 어느 주문인지는 단추의 formaction 에 있다. #}
+     <form id="order-trash-move-form" method="post"></form>
+ </div>
+ 
+diff --git a/tests/areas/order_list/test_same_l1h_a.py b/tests/areas/order_list/test_same_l1h_a.py
+index 29b014afd..a889fe3bc 100644
+--- a/tests/areas/order_list/test_same_l1h_a.py
++++ b/tests/areas/order_list/test_same_l1h_a.py
+@@ -8,7 +8,7 @@ import re
+ from html.parser import HTMLParser
+ from pathlib import Path
+ from types import SimpleNamespace
+-from typing import Any
++from typing import Any, Callable
+ from urllib.parse import urlsplit
+ 
+ import pytest
+@@ -40,7 +40,9 @@ class _Page(HTMLParser):
+             self.styles += 1
+             self._in_style = True
+         else:
+-            self.events.append(("열기", tag, tuple((name, value or "") for name, value in attrs)))
++            # class 안의 줄바꿈과 들여쓰기는 뜻이 없어 한 칸으로 줄인다.
++            self.events.append(("열기", tag, tuple(
++                (name, " ".join((value or "").split()) if name == "class" else value or "") for name, value in attrs)))
+ 
+     def handle_endtag(self, tag: str) -> None:
+         if tag == "style":
+@@ -64,6 +66,61 @@ def _is_own_css(event: Event) -> bool:
+     return event[1] == "link" and "dist/order-list.css" in dict(event[2]).get("href", "")
+ 
+ 
++def _is_own_script(event: Event) -> bool:
++    return event[0] == "열기" and event[1] == "script" and "dist/order-list.js" in dict(event[2]).get("src", "")
++
++
++def without_own_files(events: list[Event]) -> list[Event]:
++    """새 화면이 싣는 제 CSS 와 제 스크립트(여닫는 태그 둘)만 뺀다."""
++    kept: list[Event] = []
++    closing = False
++    for event in events:
++        if closing:
++            assert event == ("닫기", "script", ())
++            closing = False
++        elif _is_own_script(event):
++            closing = True
++        elif not _is_own_css(event):
++            kept.append(event)
++    return kept
++
++
++TRASH_QUESTION = "이 주문을 휴지통으로 이동하시겠습니까?"
++# 화면에 적혀 있던 모양과 묻는 말 가운데 옮긴 것 전부다. (태그, 옛 속성) → 새 속성
++MOVED: dict[tuple[str, str, str], tuple[str, str] | None] = {
++    ("form", "style", "display: none;"): ("class", "d-none"),
++    ("div", "style", "display: none;"): None,
++    ("button", "style", "font-size: 0.6rem; line-height: 1; width: 18px; height: 18px;"): None,
++    ("button", "style", "padding: 2px 6px; font-size: 0.75rem;"): None,
++    ("pre", "style", "white-space: pre-wrap; word-break: break-all; margin-bottom: 0;"): ("class", "options-plain-text"),
++    ("i", "class", "fas fa-map-marker-alt text-warning ms-1"):
++        ("class", "fas fa-map-marker-alt text-warning ms-1 order-list-region-mark"),
++    ("i", "style", "font-size: 0.8em;"): None,
++    ("img", "class", "erp-lahom-logo ms-1"): ("class", "order-list-brand-logo ms-1"),
++    ("button", "onclick", f"return confirm('{TRASH_QUESTION}');"): ("data-list-confirm", TRASH_QUESTION),
++}
++
++
++def _is_moved_place(tag: str, attrs: dict[str, str]) -> bool:
++    if tag in ("form", "div"):
++        return attrs.get("id") == "main-filter-form" or attrs.get("class") in ("options-full-content", "notes-full-content")
++    return True
++
++
++def moved(events: list[Event]) -> list[Event]:
++    """옛 화면의 태그를 새 화면에 있어야 할 꼴로 바꾼다. 속성의 순서는 보지 않는다."""
++    answer: list[Event] = []
++    for kind, name, attrs in events:
++        if kind == "열기" and _is_moved_place(name, dict(attrs)):
++            attrs = tuple(new for old in attrs if (new := MOVED.get((name, *old), old)) is not None)
++        answer.append((kind, name, tuple(sorted(attrs))))
++    return answer
++
++
++def in_any_order(events: list[Event]) -> list[Event]:
++    return [(kind, name, tuple(sorted(attrs))) for kind, name, attrs in events]
++
++
+ def _order(number: int, **values: Any) -> SimpleNamespace:
+     base = dict(id=number, received_date="2026-01-02", received_time="10:30", customer_name="홍길동",
+                 phone="010-0000-0000", address="서울시 어딘가 1길 2", product="붙박이장", options="", notes="",
+@@ -98,8 +155,9 @@ def _draw(template: str, parent: str, orders: list[SimpleNamespace]) -> str:
+ def test_the_list_page_draws_the_same(parent: str, orders: list[SimpleNamespace]) -> None:
+     old = _parse(_draw("orders/index.html", parent, orders))
+     new = _parse(_draw("order_list/index.html", parent, orders))
+-    assert [event for event in new.events if not _is_own_css(event)] == old.events
++    assert in_any_order(without_own_files(new.events)) == moved(old.events)
+     assert sum(map(_is_own_css, new.events)) == 1
++    assert sum(map(_is_own_script, new.events)) == 1
+     assert new.styles == old.styles - 1
+ 
+ 
+@@ -122,7 +180,9 @@ SNAPSHOT = """() => [document.body, ...document.querySelectorAll('.order-list-co
+   .flatMap(e => ['', '::before', '::after'].map(part => {
+     const look = getComputedStyle(e, part || null), box = e.getBoundingClientRect();
+     if (part && ['none', 'normal'].includes(look.content)) return '';
+-    return [e.tagName, e.id, e.className, part, box.x, box.y, box.width, box.height,
++    const names = String(e.className).trim().replace(/\\s+/g, ' ').replace('order-list-brand-logo', 'erp-lahom-logo')
++      .replace(/ order-list-region-mark$|^options-plain-text$|^d-none$/, '');
++    return [e.tagName, e.id, names, part, box.x, box.y, box.width, box.height,
+       ...[...look].filter(p => !p.startsWith('--')).map(p => p + ':' + look.getPropertyValue(p))].join('|');
+   }))"""
+ FINISH = "() => document.getAnimations().forEach(a => { try { a.finish(); } catch { a.cancel(); } })"
+@@ -139,7 +199,25 @@ PICK_ROWS = """() => {
+ }"""
+ 
+ 
+-def _looks(browser: Any, html: str, width: int, motion: str, *, with_old_global: bool) -> dict[str, list[str]]:
++Keep = Callable[[str], None]
++
++
++def _walk(page: Any, keep: Keep) -> None:
++    keep("처음")
++    page.evaluate(OPEN_LONG_TEXT)
++    keep("긴 글을 펼침")
++    page.evaluate(PICK_ROWS)
++    keep("줄을 고르고 열 너비를 끄는 중")
++    for spot in ("tbody tr:nth-child(1) td.th-id", "tbody tr:nth-child(2) td.th-id", "#toggle-all-notes",
++                 "tbody .toggle-options"):
++        target = page.locator(spot).first
++        if target.is_visible():
++            target.hover(force=True)
++            keep(f"마우스를 올림 {spot}")
++
++
++def _looks(browser: Any, html: str, width: int, motion: str, *, with_old_global: bool,
++           walk: Callable[[Any, Keep], None] = _walk) -> dict[str, list[str]]:
+     shelf = Path(os.environ.get("FOMS_CDN_SHELF") or "/nowhere")
+     own_css = "\n".join((PAGE / name).read_text(encoding="utf-8") for name in PIECES)
+ 
+@@ -169,17 +247,7 @@ def _looks(browser: Any, html: str, width: int, motion: str, *, with_old_global:
+         page.evaluate(FINISH)
+         seen[name] = page.evaluate(SNAPSHOT)
+ 
+-    keep("처음")
+-    page.evaluate(OPEN_LONG_TEXT)
+-    keep("긴 글을 펼침")
+-    page.evaluate(PICK_ROWS)
+-    keep("줄을 고르고 열 너비를 끄는 중")
+-    for spot in ("tbody tr:nth-child(1) td.th-id", "tbody tr:nth-child(2) td.th-id", "#toggle-all-notes",
+-                 "tbody .toggle-options"):
+-        target = page.locator(spot).first
+-        if target.is_visible():
+-            target.hover(force=True)
+-            keep(f"마우스를 올림 {spot}")
++    walk(page, keep)
+     context.close()
+     return seen
+ 
+diff --git a/frontend/order_list/page/trash-confirm.ts b/frontend/order_list/page/trash-confirm.ts
+new file mode 100644
+index 000000000..0cbea4642
+--- /dev/null
++++ b/frontend/order_list/page/trash-confirm.ts
+@@ -0,0 +1,16 @@
++/** 줄마다 있는 휴지통 단추를 누르면 정말 옮길지 먼저 묻는다. 아니오면 보내지 않는다. */
++
++function onClick(event: Event): void {
++  if (!(event.target instanceof Element)) return;
++  const question = event.target.closest<HTMLElement>('[data-list-confirm]')?.dataset.listConfirm;
++  if (question && !window.confirm(question)) event.preventDefault();
++}
++
++const started = new WeakSet<HTMLElement>();
++
++/** 주문 목록 화면의 뿌리에 한 번만 건다. 화면을 갈아 끼우면 새 뿌리로 다시 부른다. */
++export function startTrashConfirm(root: HTMLElement): void {
++  if (started.has(root)) return;
++  started.add(root);
++  root.addEventListener('click', onClick);
++}
+diff --git a/templates/order_list/options_cell.html b/templates/order_list/options_cell.html
+new file mode 100644
+index 000000000..24126e432
+--- /dev/null
++++ b/templates/order_list/options_cell.html
+@@ -0,0 +1,143 @@
++{# 주문 줄의 옵션 칸: 한 줄로 줄인 글과, 단추를 누르면 펼쳐지는 자세한 글. #}
++<td class="th-options options-cell td-options" data-label="옵션">
++    {% if order.options %}
++    {% set options_str = order.options %}
++    {% set options_json = parse_json_string(options_str) %}
++
++    {# 한 줄로 줄인 글과, 펼칠 것이 더 있는지를 먼저 정한다. #}
++    {% set summary_content = "" %}
++    {% set has_extra_content = false %}
++
++    {% if options_json and options_json is mapping %}
++    {# 제품명 · 색상 · 규격 가운데 먼저 나온 하나를 쓴다. 바깥에 없으면 details 안에서 찾는다. #}
++    {% set product_name = none %}
++    {% set color = none %}
++    {% set standard = none %}
++
++    {% if options_json.get('product_name') %}
++    {% set product_name = options_json.get('product_name') %}
++    {% elif options_json.get('color') %}
++    {% set color = options_json.get('color') %}
++    {% elif options_json.get('standard') %}
++    {% set standard = options_json.get('standard') %}
++    {% endif %}
++
++    {% if not product_name and not color and not standard and options_json.get('details')
++    and options_json.get('details') is mapping %}
++    {% if options_json.get('details').get('product_name') %}
++    {% set product_name = options_json.get('details').get('product_name') %}
++    {% elif options_json.get('details').get('color') %}
++    {% set color = options_json.get('details').get('color') %}
++    {% elif options_json.get('details').get('standard') %}
++    {% set standard = options_json.get('details').get('standard') %}
++    {% endif %}
++    {% endif %}
++
++    {# 온라인에서 고른 옵션이 있으면 그 첫 줄이 먼저다. #}
++    {% if options_json.get('online_options_summary') %}
++    {% set online_summary = options_json.get('online_options_summary') %}
++    {% set summary_lines = online_summary.split('\n') if online_summary else [] %}
++
++    {% if summary_lines | length > 0 %}
++    {% set first_line = summary_lines[0] %}
++    {% set summary_content = first_line %}
++
++    {% if summary_lines | length > 1 %}
++    {% set has_extra_content = true %}
++    {% endif %}
++    {% else %}
++    {% set summary_content = '' %}
++    {% endif %}
++    {% else %}
++    {% set summary_content = product_name or color or standard or '상세 정보 있음' %}
++    {% endif %}
++
++    {# 채워진 칸을 세지만, for 안에서 더한 값은 밖으로 나오지 않아 늘 0 이다. 그래서 직접 적은 옵션과 두 줄이 넘는 온라인 옵션에만 단추가 뜬다. #}
++    {% set filled_fields_count = 0 %}
++
++    {% if options_json.get('option_type') == 'direct' %}
++    {% set has_extra_content = true %}
++    {% else %}
++    {% for key, value in options_json.items() %}
++    {% if key != 'option_type' and key != 'details' and key != 'online_options_summary' and
++    value %}
++    {% set filled_fields_count = filled_fields_count + 1 %}
++    {% endif %}
++    {% endfor %}
++
++    {% if options_json.get('details') and options_json.get('details') is mapping %}
++    {% for key, value in options_json.get('details').items() %}
++    {% if value %}
++    {% set filled_fields_count = filled_fields_count + 1 %}
++    {% endif %}
++    {% endfor %}
++    {% endif %}
++
++    {% if filled_fields_count > 1 %}
++    {% set has_extra_content = true %}
++    {% endif %}
++    {% endif %}
++
++    {% else %}
++    {# 글로만 적힌 옵션은 30자까지만 보인다. #}
++    {% set summary_content = options_str[:30] %}
++    {% if options_str|length > 30 %}
++    {% set summary_content = summary_content ~ "..." %}
++    {% set has_extra_content = true %}
++    {% endif %}
++    {% endif %}
++
++    <div class="options-summary-container">
++        <span class="options-summary">{{ summary_content }}</span>
++        {% if has_extra_content %}
++        <button type="button" class="btn btn-sm btn-outline-secondary toggle-options"
++            aria-expanded="false" aria-label="옵션 상세 내용 보기">
++            <i class="fas fa-plus"></i>
++        </button>
++        {% endif %}
++    </div>
++
++    {% if has_extra_content %}
++    <div id="options-full-{{ order.id }}" class="options-full-content">
++        {% if options_json and options_json is mapping %}
++        {% set key_korean_map = {
++        'online_options_summary': '온라인 요약',
++        'product_name': '제품명',
++        'standard': '규격',
++        'internal': '내부',
++        'color': '색상',
++        'option_detail': '상세옵션',
++        'handle': '손잡이',
++        'misc': '기타',
++        'quote': '견적내용'
++        } %}
++        <ul class="list-unstyled mb-0 small">
++            {% for key, value in options_json.items() %}
++            {% if key != 'option_type' and value %}
++            {% if key == 'details' and value is mapping %}
++            {% for d_key, d_value in value.items() %}
++            {% if d_value %}
++            <li><strong>{{ key_korean_map.get(d_key, d_key) }}:</strong> {{ d_value }}</li>
++            {% endif %}
++            {% endfor %}
++            {% elif key != 'details' %}
++            {% if key == 'online_options_summary' %}
++            <li class="options-online-summary">{{ value }}</li>
++            {% else %}
++            <li><strong>{{ key_korean_map.get(key, key) }}:</strong> {{ value }}</li>
++            {% endif %}
++            {% endif %}
++            {% endif %}
++            {% endfor %}
++        </ul>
++        {% elif options_str %}
++        <pre class="options-plain-text">{{ options_str }}</pre>
++        {% else %}
++        (상세 정보 없음)
++        {% endif %}
++    </div>
++    {% endif %}
++    {% else %}
++    ''
++    {% endif %}
++</td>
+diff --git a/templates/order_list/order_row.html b/templates/order_list/order_row.html
+new file mode 100644
+index 000000000..7bc9c74c4
+--- /dev/null
++++ b/templates/order_list/order_row.html
+@@ -0,0 +1,111 @@
++{# 주문 표의 한 줄. 좁은 화면에서는 data-label 이 칸 이름이 되어 카드처럼 보인다. #}
++<tr data-order-id="{{ order.id }}">
++    <td class="th-select" data-label="선택">
++        <input type="checkbox" name="selected_order" value="{{ order.id }}"
++            class="order-checkbox">
++    </td>
++    <td class="th-id" data-label="번호">
++        {% set is_copied = order.customer_name.startswith('[복사: 원본 #') %}
++        {% if is_copied %}
++        {% set parts = order.customer_name.split('#', 1)[1].split(']', 1) %}
++        {% set original_id = parts[0] | int %}
++        {# 같은 주문의 복사본에는 위에서부터 1 · 2 · 3 을 붙인다. #}
++        {% set counter = ns.copy_counters.get(original_id, 0) + 1 %}
++        {% set _ = ns.copy_counters.update({original_id: counter}) %}
++        <span class="badge bg-info text-dark ms-1">{{ original_id }}-{{ counter }}</span>
++        {% else %}
++        {{ order.id }}
++        {% endif %}
++    </td>
++    <td class="th-actions" data-label="작업">
++        <div class="btn-group">
++            <a href="{{ url_for('order_edit.edit_order', order_id=order.id) }}"
++                class="btn btn-sm btn-outline-primary" title="수정" aria-label="주문 {{ order.id }} 수정">
++                <i class="fas fa-edit"></i>
++            </a>
++            {# 이 줄은 한꺼번에 바꾸는 폼 안에 있어서, 휴지통 단추는 form= 으로 따로 있는 폼에 잇는다.
++               취소하는 까닭은 보내기 전에 묻는다. #}
++            <button type="submit" form="order-trash-move-form"
++                data-foms-delete-reason="{{ order.id }}"
++                formaction="{{ url_for('order_trash.delete_order', order_id=order.id) }}"
++                class="btn btn-sm btn-outline-danger" title="휴지통으로 이동"
++                aria-label="주문 {{ order.id }} 휴지통으로 이동"
++                data-list-confirm="이 주문을 휴지통으로 이동하시겠습니까?">
++                <i class="fas fa-trash"></i>
++            </button>
++        </div>
++    </td>
++    <td class="th-received-date" data-label="접수일">{{ order.received_date }}</td>
++    <td class="th-received-time" data-label="접수시간">{{ order.received_time or '' }}</td>
++    <td class="th-customer-name customer-name-cell" data-label="고객명">
++        {% set is_copied = order.customer_name.startswith('[복사:') %}
++        {% set display_name = order.customer_name %}
++        {% if is_copied %}
++        {# 이름 앞의 '[복사: 원본 #번호] ' 는 떼고 보인다. #}
++        {% set display_name = order.customer_name.split('] ', 1)[1] if '] ' in
++        order.customer_name else order.customer_name %}
++        {% endif %}
++        <span class="d-inline-flex align-items-center gap-1 flex-nowrap erp-customer-name-wrap" title="{{ order.customer_name }}">
++            <span class="text-truncate erp-customer-name-text">{{ display_name }}</span>
++            {{ channel_mark(order.channel_source) }} {{ partner_mark(order.partner_name|default(none, true)) }}
++            {% if current_company().brand_keyword in (order.orderer_name|default('', true)) %}
++            {% set brand = current_company().brands[0] %}
++            <img src="{{ url_for('static', filename=brand.logo) }}" alt="{{ brand.label }}" class="order-list-brand-logo ms-1" title="{{ brand.label }} 주문">
++            {% endif %}
++            {% if order.is_regional %}
++            <i class="fas fa-map-marker-alt text-warning ms-1 order-list-region-mark" title="지방 주문"></i>
++            {% endif %}
++        </span>
++        {% if is_copied %}
++        <span class="badge bg-info text-dark ms-1">복사</span>
++        {% endif %}
++    </td>
++    <td class="th-phone" data-label="전화번호">{{ order.phone|format_phone }}</td>
++    <td class="th-address td-address" data-label="주소" title="{{ order.address }}">{{ order.address }}</td>
++    <td class="th-product" data-label="제품" title="{{ order.product }}">{{ order.product }}</td>
++    {% include 'order_list/options_cell.html' %}
++    <td class="th-notes td-notes notes-cell" data-label="비고">
++        {% if order.happy_call %}<span class="badge bg-warning text-dark me-1" data-happy-call="{{ order.happy_call }}">{{ order.happy_call }}</span>{% endif %}
++        {% if order.notes %}
++        {% set notes_content = order.notes | string %}
++
++        <div class="notes-summary-container">
++            <span class="notes-summary">{{ notes_content }}</span>
++            <button type="button" class="toggle-notes" title="펼치기/접기" aria-expanded="false"
++                aria-controls="notes-full-{{ order.id }}" aria-label="비고 상세 내용 보기">
++                <i class="fas fa-chevron-down"></i>
++            </button>
++        </div>
++
++        <div id="notes-full-{{ order.id }}" class="notes-full-content">
++            <div class="notes-content-text">{{ notes_content }}</div>
++        </div>
++        {% endif %}
++    </td>
++    <td class="td-payment-amount" data-label="결제금액">
++        {% if order.payment_amount is not none %}
++        {{ "{:,.0f}".format(order.payment_amount) }}원
++        {% endif %}
++    </td>
++    <td class="td-measurement-date" data-label="실측일">{{ order.measurement_date if order.measurement_date else ''
++        }}</td>
++    <td class="th-measurement-time" data-label="실측시간">{{ order.measurement_time or '' }}</td>
++    <td class="th-scheduled-date" data-label="설치 예정일">{{ order.scheduled_date or '' }}</td>
++    <td class="th-manager-name" data-label="담당자">{{ (order|manager_label) or '' }}</td>
++    <td class="th-status" data-label="상태">
++        <span class="badge 
++        {% if order.status == 'RECEIVED' %}bg-primary
++        {% elif order.status == 'MEASURED' %}bg-warning
++        {% elif order.status == 'REGIONAL_MEASURED' %}bg-purple
++        {% elif order.status == 'SCHEDULED' %}bg-danger
++        {% elif order.status == 'SHIPPED_PENDING' %}bg-info
++        {% elif order.status == 'COMPLETED' %}bg-success
++        {% elif order.status == 'AS_RECEIVED' %}bg-dark
++        {% elif order.status == 'AS_COMPLETED' %}bg-secondary
++        {% elif order.status == 'ON_HOLD' %}bg-purple
++        {% else %}bg-secondary
++        {% endif %}">
++            {{ STATUS.get(order.status, order.status) }}
++        </span>
++    </td>
++</tr>
+diff --git a/templates/order_list/table_head.html b/templates/order_list/table_head.html
+new file mode 100644
+index 000000000..836a48521
+--- /dev/null
++++ b/templates/order_list/table_head.html
+@@ -0,0 +1,120 @@
++{# 주문 표의 머리 줄과 거르기 줄. #}
++<thead class="table-light">
++    <tr>
++        <th class="th-select">
++            <input type="checkbox" id="select-all" aria-label="전체 주문 선택">
++            <span class="resize-handle"></span>
++        </th>
++        <th class="th-id">
++            <div>번호</div><span class="resize-handle"></span>
++        </th>
++        <th class="th-actions">
++            <div>작업</div><span class="resize-handle"></span>
++        </th>
++        <th class="th-received-date">
++            <div>접수일</div><span class="resize-handle"></span>
++        </th>
++        <th class="th-received-time">
++            <div>접수시간</div><span class="resize-handle"></span>
++        </th>
++        <th class="th-customer-name">
++            <div>고객명</div><span class="resize-handle"></span>
++        </th>
++        <th class="th-phone">
++            <div>전화번호</div><span class="resize-handle"></span>
++        </th>
++        <th class="th-address">
++            <div>주소</div><span class="resize-handle"></span>
++        </th>
++        <th class="th-product">
++            <div>제품</div><span class="resize-handle"></span>
++        </th>
++        <th class="th-options" data-column-name="options">
++            옵션
++            <button type="button" id="toggle-all-options"
++                class="btn btn-xs btn-outline-secondary ms-1 p-0"
++                aria-expanded="false" aria-label="모든 옵션 토글">
++                <i class="fas fa-plus"></i>
++            </button>
++            <span class="resize-handle"></span>
++        </th>
++        <th class="th-notes" data-column-name="notes">
++            비고
++            <button type="button" id="toggle-all-notes" class="btn btn-sm btn-outline-primary ms-2"
++                title="모든 비고 펼치기/접기" aria-expanded="false" aria-label="모든 비고 펼치기 또는 접기">
++                <i class="fas fa-chevron-down"></i>
++            </button>
++            <span class="resize-handle"></span>
++        </th>
++        <th class="th-payment-amount" data-column-name="payment_amount">결제금액<span
++                class="resize-handle"></span></th>
++        <th class="th-measurement-date" data-column-name="measurement_date">실측일<span
++                class="resize-handle"></span></th>
++        <th class="th-measurement-time">
++            <div>실측시간</div><span class="resize-handle"></span>
++        </th>
++        <th class="th-scheduled-date" data-column-name="scheduled_date">설치 예정일<span
++                class="resize-handle"></span></th>
++        <th class="th-manager-name">
++            <div>담당자</div><span class="resize-handle"></span>
++        </th>
++        <th class="th-status">
++            <div>상태</div><span class="resize-handle"></span>
++        </th>
++    </tr>
++    {# 열마다 있는 거르기 칸 #}
++    <tr class="column-filter-row">
++        <th></th>
++        <th><input type="text" name="filter_id" class="form-control form-control-sm column-filter"
++                placeholder="번호" value="{{ active_column_filters.get('id', '') }}"></th>
++        <th class="filter-buttons-cell">&nbsp;</th>
++        <th><input type="text" name="filter_received_date"
++                class="form-control form-control-sm column-filter" placeholder="접수일"
++                value="{{ active_column_filters.get('received_date', '') }}"></th>
++        <th><input type="text" name="filter_received_time"
++                class="form-control form-control-sm column-filter" placeholder="접수시간"
++                value="{{ active_column_filters.get('received_time', '') }}"></th>
++        <th><input type="text" name="filter_customer_name"
++                class="form-control form-control-sm column-filter" placeholder="고객명"
++                value="{{ active_column_filters.get('customer_name', '') }}"></th>
++        <th><input type="text" name="filter_phone"
++                class="form-control form-control-sm column-filter" placeholder="전화번호"
++                value="{{ active_column_filters.get('phone', '') }}"></th>
++        <th><input type="text" name="filter_address"
++                class="form-control form-control-sm column-filter" placeholder="주소"
++                value="{{ active_column_filters.get('address', '') }}"></th>
++        <th><input type="text" name="filter_product"
++                class="form-control form-control-sm column-filter" placeholder="제품"
++                value="{{ active_column_filters.get('product', '') }}"></th>
++        <th><input type="text" name="filter_options"
++                class="form-control form-control-sm column-filter" placeholder="옵션"
++                value="{{ active_column_filters.get('options', '') }}"></th>
++        <th><input type="text" name="filter_notes"
++                class="form-control form-control-sm column-filter" placeholder="비고"
++                value="{{ active_column_filters.get('notes', '') }}"></th>
++        <th><input type="text" name="filter_payment_amount"
++                class="form-control form-control-sm column-filter" placeholder="결제금액"
++                value="{{ active_column_filters.get('payment_amount', '') }}"></th>
++        <th><input type="text" name="filter_measurement_date"
++                class="form-control form-control-sm column-filter" placeholder="실측일"
++                value="{{ active_column_filters.get('measurement_date', '') }}"></th>
++        <th><input type="text" name="filter_measurement_time"
++                class="form-control form-control-sm column-filter" placeholder="실측시간"
++                value="{{ active_column_filters.get('measurement_time', '') }}"></th>
++        <th><input type="text" name="filter_scheduled_date"
++                class="form-control form-control-sm column-filter" placeholder="설치 예정일"
++                value="{{ active_column_filters.get('scheduled_date', '') }}"></th>
++        <th><input type="text" name="filter_manager_name"
++                class="form-control form-control-sm column-filter" placeholder="담당자"
++                value="{{ active_column_filters.get('manager_name', '') }}"></th>
++        <th>
++            <select name="filter_status" class="form-select form-select-sm column-filter">
++                <option value="">상태 전체</option>
++                {% for code, name_val in ALL_STATUS.items() %}
++                <option value="{{ code }}" {% if active_column_filters.get('status')==code
++                    %}selected{% endif %}>{{ name_val }}</option>
++                {% endfor %}
++            </select>
++        </th>
++    </tr>
++</thead>
+diff --git a/templates/order_list/toolbar.html b/templates/order_list/toolbar.html
+new file mode 100644
+index 000000000..dd18e32eb
+--- /dev/null
++++ b/templates/order_list/toolbar.html
+@@ -0,0 +1,47 @@
++{# 목록 위 도구바: 한꺼번에 바꾸기 · 전체 검색 · 열 거르기. 칸들은 form= 으로 목록 화면의 폼에 이어진다. #}
++<div class="order-list-toolbar">
++    <div class="order-list-bulk-actions">
++        <span class="order-list-bulk-actions__label">선택 항목:</span>
++        <select id="bulk-action" name="action" form="bulk-action-form">
++            <option selected disabled>작업 선택</option>
++            <option value="delete">삭제</option>
++            <option value="copy">복사</option>
++            <optgroup label="상태 변경">
++                {# 완료 · AS 는 정해진 단추로만 바꾼다. 여기서 한꺼번에 고르지 못하게 뺀다. #}
++                {% for code, name_val in BULK_ACTION_STATUS.items() if code not in ['COMPLETED', 'AS', 'AS_RECEIVED', 'AS_COMPLETED'] %}
++                <option value="status_{{ code }}">{{ name_val }}</option>
++                {% endfor %}
++            </optgroup>
++        </select>
++        <select name="new_status" class="d-none" id="status-select" form="bulk-action-form">
++            <option value="">상태 선택</option>
++            {% for code, name_val in BULK_ACTION_STATUS.items() if code not in ['COMPLETED', 'AS', 'AS_RECEIVED', 'AS_COMPLETED'] %}
++            <option value="{{ code }}">{{ name_val }}</option>
++            {% endfor %}
++        </select>
++        <input type="date" name="new_measurement_date" class="d-none" id="measurement-date-input"
++            form="bulk-action-form">
++        <input type="text" name="new_manager_name" class="d-none" id="manager-name-input" placeholder="담당자 이름"
++            form="bulk-action-form">
++        <button type="submit" form="bulk-action-form" class="erp-pro-btn erp-pro-btn--primary erp-pro-btn--sm"
++            id="bulk-action-btn">
++            <i class="fas fa-check"></i>
++            <span>적용</span>
++        </button>
++    </div>
++
++    <div class="order-list-search" role="search">
++        <label for="order-search-input" class="visually-hidden">주문 전체 검색</label>
++        <input type="text" id="order-search-input" name="search" form="main-filter-form" placeholder="전체 검색..."
++            value="{{ search_query or '' }}">
++        <button type="submit" form="main-filter-form" class="erp-pro-btn erp-pro-btn--primary erp-pro-btn--sm" aria-label="전체 검색">
++            <i class="fas fa-search"></i>
++        </button>
++    </div>
++    <div class="order-list-filter-actions">
++        <button type="button" id="apply-column-filters-btn"
++            class="erp-pro-btn erp-pro-btn--secondary erp-pro-btn--sm" title="컬럼 필터 적용">필터 적용</button>
++        <a href="{{ url_for('order_pages.index', status=current_status, search=search_query) }}"
++            class="erp-pro-btn erp-pro-btn--outline erp-pro-btn--sm" title="컬럼 필터 초기화">초기화</a>
++    </div>
++</div>
+diff --git a/tests/areas/order_list/test_same_l1h_b.py b/tests/areas/order_list/test_same_l1h_b.py
+new file mode 100644
+index 000000000..4d43e5c9a
+--- /dev/null
++++ b/tests/areas/order_list/test_same_l1h_b.py
+@@ -0,0 +1,116 @@
++"""주문 목록의 몸을 조각으로 나눈 뒤에도, 주문이 어떤 꼴이든 옛것과 같은 줄을 그리고 똑같이 펼쳐지는지 본다."""
++
++from __future__ import annotations
++
++import json
++from pathlib import Path
++from types import SimpleNamespace
++from typing import Any
++
++import pytest
++
++from tests.areas.order_list import test_same_l1h_a as look
++from tests.areas.order_list.test_same_l1h_a import _order
++
++PIECES = Path(__file__).resolve().parents[3] / "templates/order_list"
++OPTIONS: dict[str, Any] = {
++    "없음": None,
++    "빈 묶음": "{}",
++    "제품명": json.dumps({"product_name": "옷장"}),
++    "색상": json.dumps({"color": "흰색", "standard": "2400"}),
++    "규격": json.dumps({"standard": "2400"}),
++    "안쪽 제품명": json.dumps({"option_type": "direct", "details": {"product_name": "옷장", "color": "흰색", "없는 칸": "값"}}),
++    "안쪽 색상": json.dumps({"option_type": "direct", "details": {"color": "흰색", "handle": ""}}),
++    "안쪽 규격": json.dumps({"details": {"standard": "2400", "internal": "서랍", "misc": "기타"}}),
++    "채운 칸이 여럿": json.dumps({"product_name": "옷장", "color": "흰색", "handle": "손잡이", "quote": "견적"}),
++    "온라인 한 줄": json.dumps({"online_options_summary": "색상: 흰색", "product_name": "옷장"}),
++    "온라인 여러 줄": json.dumps({"online_options_summary": "색상: 흰색\n폭: 1200\n<b>높이</b>", "color": "흰색"}),
++    "이름 없는 칸만": json.dumps({"memo": "메모"}),
++    "목록": json.dumps(["하나", "둘", "셋", "넷", "다섯", "여섯", "일곱"]),
++    "글 30자": "가" * 30,
++    "글 31자": "나" * 31,
++    "여러 줄 글": "첫 줄 <b>굵게</b>\n둘째 줄\n\n넷째 줄은 조금 더 길게 적는다",
++}
++OTHERS: dict[str, dict[str, Any]] = {
++    "복사본 셋": {"customer_name": "[복사: 원본 #7] 홍길동"},
++    "복사본 넷": {"customer_name": "[복사: 원본 #7] 김철수", "is_regional": True},
++    "다른 주문의 복사본": {"customer_name": "[복사: 원본 #8] 이영희"},
++    "번호 없는 복사본": {"customer_name": "[복사: 옛것] 이영희"},
++    "우리 브랜드": {"orderer_name": "라홈"},
++    "이름에 브랜드가 든 곳": {"orderer_name": "주식회사 라홈 부산", "is_regional": True},
++    "다른 발주사": {"orderer_name": "다른 가구"},
++    "발주사 없음": {"orderer_name": None},
++    "네이버 · 협력사": {"channel_source": "NAVER", "partner_name": "협력 가구"},
++    "빈 날짜": {"received_time": None, "measurement_date": None, "measurement_time": None, "scheduled_date": None,
++             "manager_name": None, "payment_amount": 0},
++    "비고와 해피콜": {"notes": "문 앞 <b>놓기</b>\n둘째 줄", "happy_call": "완료"},
++    **{f"상태 {name}": {"status": name} for name in (
++        "RECEIVED", "MEASURED", "REGIONAL_MEASURED", "SCHEDULED", "SHIPPED_PENDING", "COMPLETED", "AS_RECEIVED",
++        "AS_COMPLETED", "ON_HOLD", "처음 보는 상태")},
++}
++SHAPES = {**{f"옵션 {name}": {"options": value} for name, value in OPTIONS.items()}, **OTHERS}
++
++
++def _events(template: str, orders: list[SimpleNamespace]) -> list[look.Event]:
++    return look._parse(look._draw(template, "orders/gnav_swap_shell.html", orders)).events
++
++
++@pytest.mark.parametrize("shape", SHAPES)
++def test_one_order_of_any_shape_draws_the_same(shape: str) -> None:
++    orders = [_order(11, **SHAPES[shape])]
++    new = look.in_any_order(look.without_own_files(_events("order_list/index.html", orders)))
++    assert new == look.moved(_events("orders/index.html", orders))
++
++
++def test_all_shapes_together_number_the_copies_the_same() -> None:
++    orders = [_order(number, **values) for number, values in enumerate(SHAPES.values(), 1)]
++    new = look.in_any_order(look.without_own_files(_events("order_list/index.html", orders)))
++    assert new == look.moved(_events("orders/index.html", orders))
++    assert [event[1] for event in new if event[1] in ("7-1", "7-2", "8-1")] == ["7-1", "7-2", "8-1"]
++
++
++def test_every_moved_place_was_really_there() -> None:
++    """옮겼다고 적은 것이 옛 화면에 하나도 없으면, 견주는 표가 헛돈 것이다."""
++    orders = [_order(number, **values) for number, values in enumerate(SHAPES.values(), 1)]
++    seen = {(event[1], *attr) for event in _events("orders/index.html", orders) for attr in event[2]}
++    assert set(look.MOVED) - seen == set()
++
++
++def test_the_pieces_hold_no_look_or_script_of_their_own() -> None:
++    for name in ("toolbar.html", "table_head.html", "order_row.html", "options_cell.html"):
++        text = (PIECES / name).read_text(encoding="utf-8")
++        assert not any(word in text for word in (" style=", " onclick=", "<script", "<style", "라홈"))
++
++
++def _press_everything(page: Any, keep: look.Keep) -> None:
++    """화면에 적힌 스크립트를 그대로 돌려 단추를 차례로 누르고, 누를 때마다 모양을 적는다."""
++    keep("처음")
++    for turn in ("펼침", "접음"):
++        for button in ("tbody .toggle-options", "tbody .toggle-notes", "#toggle-all-options", "#toggle-all-notes"):
++            page.locator(button).first.evaluate("button => button.click()")
++            keep(f"{button} {turn}")
++    page.locator("#toggle-all-options").evaluate("button => button.click()")
++    page.locator("#toggle-all-notes").evaluate("button => button.click()")
++    keep("모두 펼침")
++    page.locator("tbody tr").nth(1).locator("td.th-address").evaluate("cell => cell.click()")
++    keep("모두 펼친 채 줄을 고름")
++
++
++@pytest.mark.parametrize("width", [1440, 390])
++def test_pressing_the_buttons_looks_the_same_in_a_browser(width: int) -> None:
++    sync_api = pytest.importorskip("playwright.sync_api")
++    chosen = ["옵션 안쪽 제품명", "옵션 온라인 여러 줄", "옵션 여러 줄 글", "이름에 브랜드가 든 곳", "비고와 해피콜", "옵션 없음"]
++    orders = [_order(number, **{"notes": "비고 글 " * 9, **SHAPES[name]}) for number, name in enumerate(chosen, 1)]
++    with sync_api.sync_playwright() as play:
++        try:
++            browser = play.chromium.launch()
++        except sync_api.Error:
++            pytest.skip("크로미움이 없다")
++        old, new = (look._looks(browser, look._draw(template, "orders/layout.html", orders), width, "no-preference",
++                                with_old_global=True, walk=_press_everything)
++                    for template in ("orders/index.html", "order_list/index.html"))
++    assert old["처음"] != old["모두 펼침"] != old["모두 펼친 채 줄을 고름"]
++    assert old["tbody .toggle-options 펼침"] != old["처음"]
++    for scene, before in old.items():
++        different = [(a, b) for a, b in zip(before, new[scene], strict=True) if a != b]
++        assert not different, (scene, look._first(different[0]))
+diff --git a/tests/frontend/order_list/l1h-b.test.ts b/tests/frontend/order_list/l1h-b.test.ts
+new file mode 100644
+index 000000000..89a36f165
+--- /dev/null
++++ b/tests/frontend/order_list/l1h-b.test.ts
+@@ -0,0 +1,54 @@
++/** 휴지통 단추가 묻는 말과, 아니오 · 네를 눌렀을 때 하는 일이 옛 화면과 같은지 본다. */
++import { afterEach, describe, expect, it, vi } from 'vitest';
++import { startTrashConfirm } from '../../../frontend/order_list/page/trash-confirm';
++
++const QUESTION = '이 주문을 휴지통으로 이동하시겠습니까?';
++const button = (how: string): string =>
++  `<div class="order-list-container"><button type="submit" form="move" ${how}><i class="fas fa-trash"></i></button>
++   <button type="submit" form="move" id="plain">다른 단추</button></div><form id="move"></form>`;
++const OLD = button('id="old"');
++const NEW = button(`data-list-confirm="${QUESTION}"`);
++
++type Seen = { asked: unknown[][]; reached: boolean[]; sent: number };
++
++/** 단추를 누른 뒤 무엇을 물었고, 문서까지 온 누름이 막혔는지, 폼이 나갔는지를 적는다. */
++function press(html: string, answer: boolean, selector: string, starts: number): Seen {
++  const confirm = vi.fn(() => answer);
++  vi.stubGlobal('confirm', confirm);
++  document.body.innerHTML = html;
++  const root = document.querySelector<HTMLElement>('.order-list-container')!;
++  // 시험 브라우저는 태그에 적힌 onclick 을 돌리지 않아, 옛 화면에 적혀 있던 말을 그대로 손으로 건다.
++  const old = document.querySelector<HTMLElement>('#old');
++  if (old) old.onclick = () => window.confirm(QUESTION);
++  for (let turn = 0; turn < starts; turn += 1) startTrashConfirm(root);
++  const seen: Seen = { asked: [], reached: [], sent: 0 };
++  const watch = (event: Event): void => { seen.reached.push(event.defaultPrevented); };
++  document.addEventListener('click', watch);
++  document.querySelector('form')!.addEventListener('submit', (event) => { event.preventDefault(); seen.sent += 1; });
++  document.querySelector(selector)!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
++  document.removeEventListener('click', watch);
++  seen.asked = confirm.mock.calls;
++  return seen;
++}
++
++afterEach(() => {
++  document.body.innerHTML = '';
++  vi.unstubAllGlobals();
++});
++
++describe('휴지통으로 옮기기 전에 묻기', () => {
++  it.each([true, false])('답이 %s 일 때 옛 화면과 같다', (answer) => {
++    const old = press(OLD, answer, 'i', 0);
++    expect(old).toEqual({ asked: [[QUESTION]], reached: [!answer], sent: answer ? 1 : 0 });
++    expect(press(NEW, answer, 'i', 1)).toEqual(old);
++  });
++
++  it('다른 단추를 누르면 묻지 않는다', () => {
++    expect(press(NEW, false, '#plain', 1)).toEqual({ asked: [], reached: [false], sent: 1 });
++  });
++
++  it('같은 화면에 두 번 걸어도 한 번만 묻고, 갈아 끼운 화면에서도 다시 묻는다', () => {
++    expect(press(NEW, false, 'i', 2).asked).toHaveLength(1);
++    expect(press(NEW, false, 'i', 1).asked).toHaveLength(1);
++  });
++});
