@@ -25,6 +25,7 @@ import re
 from pathlib import Path
 
 import pytest
+from tests.support.as_board_paths import name_in_page
 from tests.support.as_board_paths import source as as_source
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -744,7 +745,7 @@ COARSE_ONLY_SURFACES = (
     # (대시보드 body 템플릿, 태블릿 파티셜, 그 표면의 CSS) — 생산 칸반은 2026-11-27 옛 생산 보드와 함께 지움
     (
         "templates/cs/partials/as_dashboard_body.html",
-        "cs/partials/tablet_as_compare_body.html",
+        name_in_page("cs/partials/tablet_as_compare_body.html"),
         "static/css/foundation/foms-tablet-as-compare.css",
     ),
     # 완료 금액 그리드는 2026-12-18 그리지 않게 됐다(태블릿도 PC 세 칸 화면) — test_tablet_t2_contract 가 빠짐을 지킨다.

@@ -173,7 +173,12 @@ def _one_side(app: Any, monkeypatch: Any, caplog: Any, new: bool, user_id: int, 
         _still(patch, run, address, journal)
         with _writes(journal):
             answers = [step(Side(app, client, run, patch, journal)) for step in steps]
-        logs = [(line.name, line.levelname, line.getMessage()) for line in caplog.records]
+        # 느린 요청에만 남는 시간 기록은 컴퓨터가 바쁜 정도에 따라 생겼다 없어졌다 하므로 뺀다
+        logs = [
+            (line.name, line.levelname, line.getMessage())
+            for line in caplog.records
+            if not line.getMessage().startswith("req_duration ")
+        ]
     return Left(_steady(answers), _steady(read_rows()), journal, logs)
 
 

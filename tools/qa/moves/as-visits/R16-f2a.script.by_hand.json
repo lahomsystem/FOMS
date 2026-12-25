@@ -12,7 +12,7 @@
     "test": "tests/frontend/as_board/confirm-push.test.ts::빼고 되살리고 차례를 바꾼 대로 보낸다"
   },
   "static/js/cs/as-push-confirm.js:pushFileCard": {
-    "why": "글자를 이어 붙이던 것을 html`` 로 만든다. 그려지는 요소는 같고, 옛 코드가 그대로 넣던 파일 주소도 막아 넣는다.",
+    "why": "글자를 이어 붙이던 것을 html`` 로 만든다. 그려지는 요소는 같다.",
     "test": "tests/frontend/as_board/confirm-push.test.ts::파일이 %s 때"
   },
   "static/js/cs/as-push-confirm.js:syncPushCount": {

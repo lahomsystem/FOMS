@@ -27,6 +27,7 @@ from db import db_session
 from models import Order, OrderAttachment
 
 from tests.support.asset_urls import css_bundle
+from tests.support.as_board_paths import name_in_page
 from tests.support.as_board_paths import source as as_source
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -105,7 +106,7 @@ def test_as_dashboard_body_includes_compare_cohort_gated() -> None:
     body = _norm(_read(AS_DASHBOARD_BODY))
     assert (
         "{% if erp_mobile_v2_enabled and coarse_pointer_surfaces and wide_viewport_surfaces %}"
-        "{% include 'cs/partials/tablet_as_compare_body.html' %}"
+        f"{{% include '{name_in_page('cs/partials/tablet_as_compare_body.html')}' %}}"
         "{% endif %}"
     ) in body
 

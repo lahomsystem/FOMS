@@ -10,6 +10,7 @@ from werkzeug.security import generate_password_hash
 from db import db_session
 from models import User
 from tests.support.asset_urls import css_bundle
+from tests.support.as_board_paths import name_in_page
 from tests.support.as_board_paths import source as as_source
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -594,7 +595,7 @@ def test_p1_as_mobile_v2_home_ia_parity() -> None:
     for selector in ("foms-shell-body", "foms-mobile-queue-list", "foms-shell-fab"):
         assert selector in body, selector
     # 슬림 sticky 요약 바(section-header + 건수)는 as_mobile_summary.html로 분리
-    assert "as_mobile_summary.html" in body
+    assert name_in_page("cs/partials/as_mobile_summary.html") in body
     assert "foms-section-header" in summary
     assert "erp-as-mobile-controls__count" in summary
     assert "erp-as-mobile-controls__mine-toggle" not in summary

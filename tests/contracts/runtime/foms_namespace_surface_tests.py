@@ -73,6 +73,7 @@ from foms.persistence.main import models as namespaced_models
 import foms.services.notifications.realtime_notifications as pkg_realtime_notifications
 from tests.support.as_board_paths import (
     files as as_files,
+    name_in_page as as_name_in_page,
     page_module as erp_as_page,
     patch_target as board_target,
     sanitize_canonical,
@@ -1692,8 +1693,8 @@ def test_strict_canonical_as_cs_dashboard_template() -> None:
     """§2.2.1: AS/CS dashboard lives under templates/cs/as_dashboard.html."""
     assert all(path.is_file() for path in as_files("templates/cs/as_dashboard.html"))
 
-    src = inspect.getsource(erp_as_page.erp_as_dashboard)
-    assert "cs/as_dashboard.html" in src
+    src = inspect.getsource(erp_as_page)
+    assert as_name_in_page("cs/as_dashboard.html") in src
     assert "erp_as_dashboard.html" not in src
 
 

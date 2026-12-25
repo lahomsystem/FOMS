@@ -171,6 +171,15 @@ _NAMES_IN_PAGE = {
         "cs/partials/as_mobile_controls.html",
         "as_board/phone_controls.html",
     ),
+    "cs/partials/as_mobile_summary.html": (
+        "cs/partials/as_mobile_summary.html",
+        "as_board/phone_summary.html",
+    ),
+    "cs/partials/tablet_as_compare_body.html": (
+        "cs/partials/tablet_as_compare_body.html",
+        "as_board/tablet_compare.html",
+    ),
+    "cs/as_dashboard.html": ("cs/as_dashboard.html", "as_board/page.html"),
 }
 
 _TABLE = AreaPaths(
