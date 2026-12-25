@@ -13,12 +13,10 @@ from types import SimpleNamespace
 
 import pytest
 
-import foms.api.files.order_routes as order_routes
-import foms.services.storage_delete_handler as handler_mod
 from db import db_session
 from foms.services.attachment_visibility import include_deleted
-from foms.services.storage_delete_handler import handle_storage_delete
 from models import DomainSideEffectOutbox, Order, OrderAttachment, OrderEvent, User
+from tests.support.attachments_paths import patch_target, storage_delete_handler as handler_mod
 
 _n = itertools.count(1)
 
@@ -37,7 +35,7 @@ class _Storage:
 @pytest.fixture
 def storage(monkeypatch):
     fake = _Storage()
-    monkeypatch.setattr(order_routes, "get_storage", lambda: fake)
+    monkeypatch.setattr(*patch_target("get_storage"), lambda: fake)
     return fake
 
 
@@ -184,7 +182,7 @@ def _run_purges_as_worker(monkeypatch):
     monkeypatch.setattr(handler_mod, "get_storage",
                         lambda: SimpleNamespace(delete_file=lambda k: deleted.append(k) or True))
     for row in _outbox():
-        handle_storage_delete(row)
+        handler_mod.handle_storage_delete(row)
         row.status = "DONE"  # sidefx_worker 의 finalize 와 같은 결과
     db_session.commit()
     return deleted

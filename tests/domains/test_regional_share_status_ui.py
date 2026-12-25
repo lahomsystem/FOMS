@@ -7,14 +7,15 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from foms.services.orders import regional_auto_share as ras
 from tests.domains.drawing_transfer_helpers import _create_order, _login, _make_user
+from tests.support.share_paths import patch_target
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
 def _fake(monkeypatch, status: dict) -> None:
-    monkeypatch.setattr(ras, "build_share_status", lambda db, orders, user: {o.id: dict(status) for o in orders})
+    monkeypatch.setattr(*patch_target("dashboard_build_share_status"),
+                        lambda db, orders, user: {o.id: dict(status) for o in orders})
 
 
 def _st(**kw) -> dict:
@@ -92,7 +93,7 @@ def test_dashboard_renders_when_builder_raises(client, monkeypatch) -> None:
     def boom(db, orders, user):
         raise RuntimeError("x")
 
-    monkeypatch.setattr(ras, "build_share_status", boom)
+    monkeypatch.setattr(*patch_target("dashboard_build_share_status"), boom)
     _login(client, _make_user(role="ADMIN", team="SALES", username="rshare-boom"))
     _create_order(stage="DRAWING", status="DRAWING", is_regional=True)
     assert client.get("/regional_dashboard").status_code == 200

@@ -8,9 +8,9 @@ import datetime
 import pytest
 
 from db import db_session
-from foms.services import order_share as osvc
 from foms.services.datetime_kst import now_utc_naive
 from models import Order, OrderShareToken
+from tests.support import share_paths as osvc
 from tests.support.db_fixture import db  # noqa: F401
 
 

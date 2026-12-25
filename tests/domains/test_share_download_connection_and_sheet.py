@@ -14,12 +14,13 @@ import io
 import pytest
 from PIL import Image, ImageDraw
 
-import foms.api.share as share_routes
 from db import db_session
 from foms.services import audit_writer
-from foms.services import order_share as osvc
 from foms.services import rate_limit
 from models import Order, OrderAttachment
+from tests.support import share_paths as osvc
+from tests.support import share_paths as share_routes
+from tests.support.share_paths import patch_target
 from tests.support.db_fixture import db  # noqa: F401
 from tests.support.rate_limit_test_env import reset_limiter
 
@@ -92,7 +93,7 @@ def _order_with_drawings(names):
 @pytest.fixture
 def storage(monkeypatch):
     stub = RecordingR2()
-    monkeypatch.setattr(share_routes, 'get_storage', lambda: stub)
+    monkeypatch.setattr(*patch_target('get_storage'), lambda: stub)
     return stub
 
 
@@ -175,7 +176,7 @@ _MIXED = [(900, 600, 'RGB'), (1800, 1200, 'RGBA'), (700, 500, 'P'), (400, 900, '
 @pytest.mark.parametrize('max_pixels', [16_000_000, 1_500_000], ids=['as-is', 'shrunk'])
 def test_sheet_bytes_identical_to_before(max_pixels, monkeypatch):
     """폭 1400 상한 · 픽셀 상한 줄이기 · 투명 바탕 펴기 · LANCZOS 결과가 고치기 전과 바이트까지 같다."""
-    monkeypatch.setattr(share_routes, '_SHEET_MAX_PIXELS', max_pixels)
+    monkeypatch.setattr(*patch_target('_SHEET_MAX_PIXELS'), max_pixels)
     blobs = [_drawing_png(w, h, seed=i, mode=m) for i, (w, h, m) in enumerate(_MIXED)]
     new_png, message = share_routes._compose_drawing_sheet(blobs, share_id=1)
     assert message is None
@@ -188,7 +189,7 @@ def test_sheet_bytes_identical_to_before(max_pixels, monkeypatch):
 def test_sheet_bytes_identical_through_the_route(client, db, monkeypatch):
     blobs = {f'p{i}.png': _drawing_png(w, h, seed=i, mode=m) for i, (w, h, m) in enumerate(_MIXED)}
     stub = RecordingR2(lambda key: blobs[key.rsplit('/', 1)[-1]])
-    monkeypatch.setattr(share_routes, 'get_storage', lambda: stub)
+    monkeypatch.setattr(*patch_target('get_storage'), lambda: stub)
     _, token = _order_with_drawings(list(blobs))
     resp = client.get(f'/s/{token}/drawings-sheet.png')
     assert resp.status_code == 200
@@ -216,7 +217,7 @@ def test_ten_big_pages_hold_at_most_one_original_at_a_time(monkeypatch):
         image.close = close
         return image
 
-    monkeypatch.setattr(share_routes, '_flatten_image', tracking_flatten)
+    monkeypatch.setattr(*patch_target('_flatten_image'), tracking_flatten)
     png, message = share_routes._compose_drawing_sheet(blobs, share_id=1)
     assert message is None and png
     assert peak[0] == 1, f'동시에 풀린 원본 {peak[0]}장'
@@ -233,7 +234,7 @@ def test_sheet_compose_goes_through_dedicated_pool(client, db, storage, monkeypa
         calls.append((name, fn))
         return fn(*args)
 
-    monkeypatch.setattr(share_routes, 'run_cpu_dedicated', spy_run_cpu)
+    monkeypatch.setattr(*patch_target('run_cpu_dedicated'), spy_run_cpu)
     _, token = _order_with_drawings(['a.png', 'b.png'])
     assert client.get(f'/s/{token}/drawings-sheet.png').status_code == 200
     assert calls == [(share_routes._SHEET_POOL_NAME, share_routes._compose_sheet_job)]
@@ -241,7 +242,7 @@ def test_sheet_compose_goes_through_dedicated_pool(client, db, storage, monkeypa
 
 def test_second_sheet_waits_then_gets_503_without_reading_storage(client, db, storage, monkeypatch):
     """다른 합본이 돌고 있으면 줄을 서고, 너무 오래 기다리면 '잠시 후 다시' 503 — R2 도 읽지 않는다."""
-    monkeypatch.setattr(share_routes, '_SHEET_WAIT_SECONDS', 0.05)
+    monkeypatch.setattr(*patch_target('_SHEET_WAIT_SECONDS'), 0.05)
     _, token = _order_with_drawings(['a.png'])
     assert share_routes._SHEET_GATE.acquire(timeout=1)  # 앞선 합본 하나가 도는 중
     try:
@@ -257,7 +258,7 @@ def test_second_sheet_waits_then_gets_503_without_reading_storage(client, db, st
 
 def test_sheet_gate_is_released_after_failure(client, db, monkeypatch):
     stub = RecordingR2(lambda key: b'NOT-AN-IMAGE')
-    monkeypatch.setattr(share_routes, 'get_storage', lambda: stub)
+    monkeypatch.setattr(*patch_target('get_storage'), lambda: stub)
     _, token = _order_with_drawings(['a.png'])
     assert client.get(f'/s/{token}/drawings-sheet.png').status_code == 503
     assert share_routes._SHEET_GATE.acquire(timeout=0)
@@ -265,7 +266,7 @@ def test_sheet_gate_is_released_after_failure(client, db, monkeypatch):
 
 
 def test_sheet_original_bytes_capped_like_zip(client, db, storage, monkeypatch):
-    monkeypatch.setattr(share_routes, '_ZIP_MAX_TOTAL_BYTES', 10)
+    monkeypatch.setattr(*patch_target('sheet_max_total_bytes'), 10)
     _, token = _order_with_drawings(['a.png', 'b.png'])
     resp = client.get(f'/s/{token}/drawings-sheet.png')
     assert resp.status_code == 503
@@ -283,7 +284,7 @@ def _limit_of(spec):
 @pytest.fixture
 def cheap_sheet(monkeypatch, storage):
     """한도 시험은 요청을 수십 번 보내므로 합치기 자체는 건너뛴다(한도는 그 앞에서 센다)."""
-    monkeypatch.setattr(share_routes, '_build_sheet_png', lambda *a: (b'PNG', None))
+    monkeypatch.setattr(*patch_target('_build_sheet_png'), lambda *a: (b'PNG', None))
     return storage
 
 

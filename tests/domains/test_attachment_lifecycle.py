@@ -26,13 +26,13 @@ from pathlib import Path
 import pytest
 from sqlalchemy import text
 
-import foms.api.files.order_routes as order_routes
-import foms.api.files.routes as file_routes
 from db import db_session
 from foms.services.attachment_visibility import INCLUDE_DELETED_OPTION, include_deleted
 from foms.services.order_event_display import translate_event_type_to_korean
 from models import DomainSideEffectOutbox, Order, OrderAttachment, OrderEvent, User
+from tests.support.attachments_paths import patch_target, upload_routes as order_routes
 from tests.support.client_helpers import client_for_user_or_anon as _client
+from tests.support.files_paths import file_routes
 
 _counter = itertools.count(1)
 _REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -71,7 +71,7 @@ class FakeR2Storage:
 def r2_storage(monkeypatch):
     """파일 라우트의 storage 를 R2 stub 으로 교체한다."""
     monkeypatch.setattr(file_routes, "get_storage", lambda: FakeR2Storage())
-    monkeypatch.setattr(order_routes, "get_storage", lambda: FakeR2Storage())
+    monkeypatch.setattr(*patch_target("get_storage"), lambda: FakeR2Storage())
     return FakeR2Storage()
 
 
@@ -546,7 +546,7 @@ def test_emit_helper_records_added_event(app):
 
 def test_upload_routes_emit_attachment_added(app):
     """업로드 라우트 2곳(멀티파트·direct complete) 모두 emit 배선이 있다."""
-    import foms.api.files.direct_upload as direct_upload
+    from tests.support.attachments_paths import direct_upload
 
     for module, func_name in (
         (order_routes, "api_order_attachments_upload"),

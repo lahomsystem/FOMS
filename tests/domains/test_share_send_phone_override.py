@@ -17,9 +17,9 @@ from werkzeug.security import generate_password_hash
 
 from db import db_session
 from foms.services import kakao_alimtalk as ka
-from foms.services import order_share as osvc
 from foms.services.orders.drawing_customer_send import INVALID_PHONE, resolve_send_phone
 from models import AccessLog, DomainSideEffectOutbox, Order, OrderEvent, User
+from tests.support import share_paths as osvc
 
 _ENV_KEYS = ('SOLAPI_PF_ID_HAUD', 'SOLAPI_TEMPLATE_SHARE_ID_HAUD', 'SOLAPI_TEMPLATE_SHARE_BOTH_ID_HAUD',
              'SOLAPI_SENDER_PHONE_HAUD', 'SOLAPI_SENDER_PHONE', 'SOLAPI_SENDER_FALLBACK_HAUD')

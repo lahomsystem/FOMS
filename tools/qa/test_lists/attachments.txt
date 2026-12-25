@@ -1,0 +1,18 @@
+# 첨부 구역의 시험. 옛 코드로 한 번, 새 코드로 한 번 돌린다(tools/qa/area_tests.py).
+tests/domains/test_as_attachment_kind.py
+tests/domains/test_as_log_attachments.py
+tests/domains/test_attachment_delete_drawing_guard.py
+tests/domains/test_attachment_lifecycle.py
+tests/domains/test_attachment_list_include_superseded.py
+tests/domains/test_attachment_upload_prebuilds_list_thumbs.py
+tests/domains/test_attachment_upload_releases_connection.py
+tests/domains/test_drawing_upload_goes_to_drawing_folder.py
+tests/domains/test_order_attachment_permissions.py
+tests/domains/test_order_attachment_thumbnail.py
+tests/domains/test_purge_storage_files.py
+tests/domains/test_superseded_drawing_counts.py
+tests/domains/test_superseded_drawing_rows_hidden.py
+tests/domains/test_upload_auth.py
+tests/postgres/test_attachment_lifecycle_pg.py
+tests/postgres/test_upload_02.py
+tests/domains/test_attachments_new_cleanup.py

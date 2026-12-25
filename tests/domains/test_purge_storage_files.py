@@ -2,12 +2,12 @@
 
 import pytest
 
-import foms.services.order_storage_cleanup as cleanup
 from db import db_session
 from foms.services.storage import StorageAdapter
 import datetime
 
 from models import DrawingWizardPending, Order, OrderAttachment, UploadDraft, UploadTicket
+from tests.support.attachments_paths import order_storage_cleanup as cleanup
 
 
 def _order(**kw):

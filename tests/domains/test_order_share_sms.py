@@ -10,11 +10,11 @@ from functools import partial
 import pytest
 from werkzeug.security import generate_password_hash
 
-import foms.api.share as share_routes
 from db import db_session
 from foms.services import kakao_alimtalk as ka
-from foms.services import order_share as osvc
 from models import DomainSideEffectOutbox, Order, OrderEvent, SecurityLog, User
+from tests.support import share_paths as osvc
+from tests.support import share_paths as share_routes
 from tests.support.db_fixture import db  # noqa: F401
 from tests.support.session_login import login_new_user
 
@@ -115,7 +115,7 @@ def test_send_regional_uses_head_office_sender(client, db, sms_stub, clock):
 
 def test_regional_self_sms_body_shows_head_office_contact(client, db, clock):
     """'내 문자로 보내기' 본문(알림톡 문구 미러)도 지방 주문이면 본사 CS 번호를 안내한다."""
-    from foms.api.share import share_link_message
+    from tests.support.share_paths import share_link_message
 
     order = _mk_order(is_regional=True, manager_name='박협력')
     with client.application.test_request_context():

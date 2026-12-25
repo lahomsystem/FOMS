@@ -6,14 +6,15 @@ from werkzeug.security import generate_password_hash
 
 from db import db_session
 from foms.services.attachment_visibility import include_deleted
-from foms.services.order_attachment_permissions import (
+from models import Order, OrderAttachment, User
+from tests.support.attachments_paths import (
     can_delete_order_attachment,
     can_manage_order_attachments,
     can_modify_order_attachment,
     can_reorder_order_attachments,
+    patch_target,
     user_may_reorder_attachments,
 )
-from models import Order, OrderAttachment, User
 from tests.support.session_login import login_user as _login
 
 
@@ -156,7 +157,7 @@ def test_attachment_delete_api_allows_order_manager_for_others_upload(client, mo
         def delete_file(self, key):
             return True
 
-    monkeypatch.setattr("foms.api.files.order_routes.get_storage", lambda: DummyStorage())
+    monkeypatch.setattr(*patch_target("get_storage"), lambda: DummyStorage())
 
     _login(client, manager)
     response = client.delete(f"/api/orders/{order.id}/attachments/{attachment_id}")
@@ -261,7 +262,7 @@ def test_attachment_delete_api_allows_admin(client, monkeypatch) -> None:
         def delete_file(self, key):
             return True
 
-    monkeypatch.setattr("foms.api.files.order_routes.get_storage", lambda: DummyStorage())
+    monkeypatch.setattr(*patch_target("get_storage"), lambda: DummyStorage())
 
     _login(client, admin)
     response = client.delete(f"/api/orders/{order.id}/attachments/{attachment.id}")
@@ -355,7 +356,7 @@ def test_attachment_delete_api_assignee_ids_without_name_match(client, monkeypat
         def delete_file(self, key):
             return True
 
-    monkeypatch.setattr("foms.api.files.order_routes.get_storage", lambda: DummyStorage())
+    monkeypatch.setattr(*patch_target("get_storage"), lambda: DummyStorage())
 
     _login(client, manager)
     response = client.delete(f"/api/orders/{order.id}/attachments/{attachment.id}")
@@ -383,7 +384,7 @@ def test_attachment_delete_api_uploader_self_delete(client, monkeypatch) -> None
         def delete_file(self, key):
             return True
 
-    monkeypatch.setattr("foms.api.files.order_routes.get_storage", lambda: DummyStorage())
+    monkeypatch.setattr(*patch_target("get_storage"), lambda: DummyStorage())
 
     _login(client, uploader)
     response = client.delete(f"/api/orders/{order.id}/attachments/{attachment.id}")

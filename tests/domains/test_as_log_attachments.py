@@ -13,14 +13,13 @@ from datetime import date
 from werkzeug.security import generate_password_hash
 
 from db import db_session
-from foms.api.files.common import resolve_as_log_ref
-from foms.services.attachment_sort import parse_attachment_sort_order
 from foms.services.orders.as_round_chart import build_as_round_chart_view
 from foms.services.orders.as_upload_anchor import (
     AS_UPLOAD_PARK_FLAG,
     peek_as_upload_anchor,
 )
 from models import Order, OrderAttachment, User
+from tests.support.attachments_paths import parse_attachment_sort_order, resolve_as_log_ref
 
 
 class _FakeOrder:

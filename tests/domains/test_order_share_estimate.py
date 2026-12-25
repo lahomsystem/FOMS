@@ -10,8 +10,8 @@ import pytest
 from werkzeug.security import generate_password_hash
 
 from db import db_session
-from foms.services import order_share as osvc
 from models import Order, OrderShareToken, User
+from tests.support import share_paths as osvc
 from tests.support.db_fixture import db  # noqa: F401
 
 # 브랜드별 계좌 리터럴(estimate_defaults SSOT) — 교차 유출 assert 에 쓴다.

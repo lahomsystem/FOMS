@@ -10,12 +10,13 @@ from functools import partial
 import pytest
 from werkzeug.security import generate_password_hash
 
-import foms.api.share as share_routes
 from db import db_session
 from foms.services import kakao_alimtalk as ka
-from foms.services import order_share as osvc
 from models import (DomainSideEffectOutbox, Order, OrderEvent, OrderShareToken,
                     SecurityLog, User)
+from tests.support import share_paths as osvc
+from tests.support import share_paths as share_routes
+from tests.support.share_paths import patch_target
 from tests.support.db_fixture import db  # noqa: F401
 from tests.support.kakao_alimtalk_stub import install_ata_stub
 from tests.support.session_login import login_new_user
@@ -101,7 +102,7 @@ def test_send_alimtalk_success_with_variables(client, db, ata_stub, clock):
 
 def _mk_bundle_share(order_id):
     """bundle 링크 발급(계약서 동결 스냅샷 동반 — 실제 발급 경로와 같은 모양)."""
-    from foms.services.order_share import build_estimate_snapshot
+    from tests.support.share_paths import build_estimate_snapshot
     from models import Order as _Order
     order = db_session.get(_Order, order_id)
     row, token = osvc.create_share_token(db_session, order_id, 'bundle',
@@ -195,7 +196,7 @@ def test_send_alimtalk_contact_from_shipment_settings(client, db, ata_stub, cloc
     표시용 연락처만 설정 목록에서 온다.
     """
     monkeypatch.setattr(
-        'foms.services.orders.share_send_variables.load_erp_shipment_settings',
+        *patch_target('load_erp_shipment_settings'),
         lambda: {'measurement_manager': [
             {'name': '한용희', 'phone': '010-6425-9873', 'sort_order': 7},
         ]})
@@ -213,7 +214,7 @@ def test_send_alimtalk_user_sender_phone_beats_settings(client, db, ata_stub, cl
                                                         monkeypatch):
     """계정 발신번호가 있으면 설정 목록보다 우선한다(사용자 결정 2026-09-01)."""
     monkeypatch.setattr(
-        'foms.services.orders.share_send_variables.load_erp_shipment_settings',
+        *patch_target('load_erp_shipment_settings'),
         lambda: {'measurement_manager': [
             {'name': '한용희', 'phone': '010-6425-9873', 'sort_order': 7},
         ]})

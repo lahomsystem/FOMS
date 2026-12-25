@@ -9,11 +9,12 @@ import types
 import pytest
 
 from db import db_session
-from foms.services.orders import regional_auto_share as ras
-from foms.services.orders import share_bundle_send as bundle_send
 from models import SecurityLog
 from foms.services.notifications import push_sender
 from tests.domains.test_regional_auto_share import _login, _mk_order, _share_event
+from tests.support.share_paths import patch_target
+from tests.support.share_paths import regional_auto_share as ras
+from tests.support.share_paths import share_bundle_send as bundle_send
 
 
 @pytest.fixture
@@ -56,7 +57,7 @@ def test_send_route_calls_bundle_send_as_admin(client, monkeypatch):
         return {"ok": True, "status": "sent", "error": None, "event_id": 7}
 
     fake.send_bundle_alimtalk = _send
-    monkeypatch.setattr(bundle_send, "send_bundle_alimtalk", fake.send_bundle_alimtalk)
+    monkeypatch.setattr(*patch_target("button_send_bundle_alimtalk"), fake.send_bundle_alimtalk)
     order_id = order.id  # 요청이 감사 한 줄을 커밋하고 세션을 닫아 order 가 떨어진다
     resp = client.post(f"/api/regional-share/{order_id}/send", json={})
     assert resp.status_code == 200 and resp.get_json()["data"]["event_id"] == 7
@@ -85,7 +86,7 @@ def _fake_send(monkeypatch, result=None):
         return result or {"ok": True, "status": "sent", "error": None, "event_id": 1}
 
     fake.send_bundle_alimtalk = _send
-    monkeypatch.setattr(bundle_send, "send_bundle_alimtalk", fake.send_bundle_alimtalk)
+    monkeypatch.setattr(*patch_target("button_send_bundle_alimtalk"), fake.send_bundle_alimtalk)
     return calls
 
 
@@ -142,7 +143,7 @@ def test_send_route_keeps_ask_open_when_send_rolls_back(client, monkeypatch, pus
         return {"ok": False, "status": "skipped", "error": "duplicate_send", "event_id": None}
 
     fake.send_bundle_alimtalk = _send
-    monkeypatch.setattr(bundle_send, "send_bundle_alimtalk", fake.send_bundle_alimtalk)
+    monkeypatch.setattr(*patch_target("button_send_bundle_alimtalk"), fake.send_bundle_alimtalk)
     assert client.post(f"/api/regional-share/{order_id}/send", json={}).status_code == 422
     assert ras.has_open_ask(db_session, order_id)
 
@@ -164,8 +165,8 @@ def test_send_route_records_failed_event_on_db_error(client, monkeypatch, pushed
     recorded: list[tuple] = []
     fake.send_bundle_alimtalk = _send
     fake.record_failure_after_rollback = _record
-    monkeypatch.setattr(bundle_send, "send_bundle_alimtalk", fake.send_bundle_alimtalk)
-    monkeypatch.setattr(bundle_send, "record_failure_after_rollback", fake.record_failure_after_rollback)
+    monkeypatch.setattr(*patch_target("button_send_bundle_alimtalk"), fake.send_bundle_alimtalk)
+    monkeypatch.setattr(*patch_target("button_record_failure_after_rollback"), fake.record_failure_after_rollback)
     assert client.post(f"/api/regional-share/{order_id}/send", json={}).status_code == 500
     assert recorded == [(order_id, "admin_ask", "send_exception")]
     assert ras.error_label("send_exception") != bundle_send._ERROR_FALLBACK

@@ -15,12 +15,13 @@ import zipfile
 
 import pytest
 
-import foms.api.share as share_routes
 from db import db_session
 from foms.services import audit_writer
-from foms.services import order_share as osvc
 from foms.services.datetime_kst import now_utc_naive
 from models import AccessLog, Order, OrderAttachment, OrderShareToken
+from tests.support import share_paths as osvc
+from tests.support import share_paths as share_routes
+from tests.support.share_paths import patch_target
 from tests.support.db_fixture import db  # noqa: F401
 from tests.support.rate_limit_test_env import reset_limiter
 from tests.support.asset_urls import asset_calls, hashed_asset_ref
@@ -77,7 +78,7 @@ def _limiter_isolation(app):
 @pytest.fixture
 def r2(monkeypatch):
     stub = FakeR2Storage()
-    monkeypatch.setattr(share_routes, 'get_storage', lambda: stub)
+    monkeypatch.setattr(*patch_target('get_storage'), lambda: stub)
     return stub
 
 
@@ -252,7 +253,7 @@ def test_view_deleted_order_404(client, db, r2):
 
 
 def _mk_estimate_share(order) -> tuple[OrderShareToken, str]:
-    from foms.services.order_share import build_estimate_snapshot
+    from tests.support.share_paths import build_estimate_snapshot
     snap = build_estimate_snapshot(order)
     row, token = osvc.create_share_token(db_session, order.id, 'estimate', snapshot=snap)
     db_session.commit()
@@ -350,8 +351,8 @@ def test_view_estimate_has_copy_and_png_and_amount_and_assets(client, db, r2):
     assert 'erp-est-col--amount' in body
     assert '금액 <span class="erp-est-th-vat">(VAT 포함)</span>' in body
     # (d) 신규 자산 주소(파일 내용에서 버전이 나와야 배포 뒤 옛 스타일이 남지 않는다).
-    assert hashed_asset_ref("css/orders/foms-share-contract.css") in body
-    assert hashed_asset_ref("js/orders/share-contract.js") in body
+    assert hashed_asset_ref(osvc.CONTRACT_CSS) in body
+    assert hashed_asset_ref(osvc.CONTRACT_JS) in body
 
 
 def test_view_estimate_has_no_inline_style_or_script(client, db, r2):
@@ -387,7 +388,7 @@ def test_view_estimate_factory2_uses_lahom_logo_and_stamp(client, db, r2):
 
 
 def _mk_bundle_share(order) -> tuple[OrderShareToken, str]:
-    from foms.services.order_share import build_estimate_snapshot
+    from tests.support.share_paths import build_estimate_snapshot
     snap = build_estimate_snapshot(order)
     row, token = osvc.create_share_token(db_session, order.id, 'bundle', snapshot=snap)
     db_session.commit()
@@ -454,8 +455,8 @@ def test_view_bundle_uses_same_contract_partial(client, db, r2):
     assert 'data-share-copy-value="461-082990-04-011"' in body
     assert 'data-share-contract-save' in body
     assert 'erp-est-col--amount' in body
-    assert hashed_asset_ref("css/orders/foms-share-contract.css") in body
-    assert hashed_asset_ref("js/orders/share-contract.js") in body
+    assert hashed_asset_ref(osvc.CONTRACT_CSS) in body
+    assert hashed_asset_ref(osvc.CONTRACT_JS) in body
     assert 'window.print()' not in body
 
 
@@ -478,7 +479,7 @@ def test_view_bundle_503_when_contract_data_unavailable(client, db, r2, monkeypa
     _add_drawing_attachment(order, 'plan-nosnap.png')
     row, token = osvc.create_share_token(db_session, order.id, 'bundle')
     db_session.commit()
-    monkeypatch.setattr(share_routes.share_service, 'build_estimate_snapshot',
+    monkeypatch.setattr(*patch_target('build_estimate_snapshot'),
                         lambda _order: {})
 
     assert client.get(f'/s/{token}').status_code == 503
@@ -500,7 +501,7 @@ def test_view_estimate_503_when_live_and_stored_both_unavailable(client, db, r2,
     order = _mk_order()
     row, token = osvc.create_share_token(db_session, order.id, 'estimate')
     db_session.commit()
-    monkeypatch.setattr(share_routes.share_service, 'build_estimate_snapshot',
+    monkeypatch.setattr(*patch_target('build_estimate_snapshot'),
                         lambda _order: {})
     assert client.get(f'/s/{token}').status_code == 503
 
@@ -512,9 +513,9 @@ def test_view_estimate_falls_back_to_stored_when_live_too_large(client, db, r2, 
     row, token = _mk_estimate_share(order)
 
     def _boom(_order):
-        raise osvc.SnapshotTooLargeError(osvc.SNAPSHOT_TOO_LARGE_MSG)
+        raise osvc.CaughtSnapshotTooLargeError(osvc.SNAPSHOT_TOO_LARGE_MSG)
 
-    monkeypatch.setattr(share_routes.share_service, 'build_estimate_snapshot', _boom)
+    monkeypatch.setattr(*patch_target('build_estimate_snapshot'), _boom)
     resp = client.get(f'/s/{token}')
     assert resp.status_code == 200
     assert '1,000,000' in resp.get_data(as_text=True)  # 발급 시점 값
@@ -533,7 +534,7 @@ def test_view_estimate_revoked_410(client, db, r2):
 
 
 def test_view_local_storage_fail_closed_503(client, db, monkeypatch):
-    monkeypatch.setattr(share_routes, 'get_storage', lambda: LocalStorage())
+    monkeypatch.setattr(*patch_target('get_storage'), lambda: LocalStorage())
     order = _mk_order()
     _add_drawing_attachment(order)
     _, token = _mk_share(order)
@@ -543,7 +544,7 @@ def test_view_local_storage_fail_closed_503(client, db, monkeypatch):
 
 
 def test_view_all_presign_failures_503_not_blank(client, db, monkeypatch):
-    monkeypatch.setattr(share_routes, 'get_storage', lambda: BrokenPresignStorage())
+    monkeypatch.setattr(*patch_target('get_storage'), lambda: BrokenPresignStorage())
     order = _mk_order()
     _add_drawing_attachment(order)
     _, token = _mk_share(order)
@@ -643,7 +644,7 @@ def test_zip_no_drawings_404(client, db, r2):
 
 
 def test_zip_local_storage_fail_closed_503(client, db, monkeypatch):
-    monkeypatch.setattr(share_routes, 'get_storage', lambda: LocalStorage())
+    monkeypatch.setattr(*patch_target('get_storage'), lambda: LocalStorage())
     order = _mk_order()
     _add_drawing_attachment(order, 'plan-local.png')
     _, token = _mk_share(order)
@@ -654,7 +655,7 @@ def test_zip_local_storage_fail_closed_503(client, db, monkeypatch):
 
 def test_zip_all_reads_fail_503_not_empty_zip(client, db, monkeypatch):
     """한 장도 못 읽으면 빈 zip 을 내려보내지 않는다(조용한 실패 금지)."""
-    monkeypatch.setattr(share_routes, 'get_storage', lambda: BrokenReadStorage())
+    monkeypatch.setattr(*patch_target('get_storage'), lambda: BrokenReadStorage())
     order = _mk_order()
     _add_drawing_attachment(order, 'plan-unreadable.png')
     _, token = _mk_share(order)
@@ -663,7 +664,7 @@ def test_zip_all_reads_fail_503_not_empty_zip(client, db, monkeypatch):
 
 def test_zip_over_size_limit_503(client, db, r2, monkeypatch):
     """총 바이트 상한을 넘으면 503 — 무한 메모리 적재 금지."""
-    monkeypatch.setattr(share_routes, '_ZIP_MAX_TOTAL_BYTES', 4)
+    monkeypatch.setattr(*patch_target('zip_max_total_bytes'), 4)
     order = _mk_order()
     _add_drawing_attachment(order, 'plan-huge.png')
     _, token = _mk_share(order)
@@ -1057,7 +1058,7 @@ class SheetR2Storage(FakeR2Storage):
 @pytest.fixture
 def sheet_r2(monkeypatch):
     stub = SheetR2Storage()
-    monkeypatch.setattr(share_routes, 'get_storage', lambda: stub)
+    monkeypatch.setattr(*patch_target('get_storage'), lambda: stub)
     return stub
 
 
@@ -1183,7 +1184,7 @@ def test_sheet_no_drawings_at_all_404(client, db, sheet_r2):
 
 def test_sheet_local_storage_fail_closed_503(client, db, monkeypatch):
     """로컬 스토리지면 fail-closed — 열람·ZIP 과 같은 규약."""
-    monkeypatch.setattr(share_routes, 'get_storage', lambda: LocalStorage())
+    monkeypatch.setattr(*patch_target('get_storage'), lambda: LocalStorage())
     order = _mk_order()
     _add_drawing_attachment(order, 'sheet-a.png')
     _, token = _mk_share(order)
@@ -1249,7 +1250,7 @@ def test_sheet_isolates_other_order_keys(client, db, sheet_r2):
 def test_sheet_over_pixel_budget_shrinks_instead_of_refusing(client, db, sheet_r2,
                                                              monkeypatch):
     """총 픽셀 상한을 넘으면 거절하지 않고 줄여서 맞춘다 — 거절하면 받을 길이 없다."""
-    monkeypatch.setattr(share_routes, '_SHEET_MAX_PIXELS', 20_000)
+    monkeypatch.setattr(*patch_target('_SHEET_MAX_PIXELS'), 20_000)
     order = _mk_order()
     _add_drawing_attachment(order, 'sheet-a.png')
     _add_drawing_attachment(order, 'sheet-b.png')
@@ -1264,7 +1265,7 @@ def test_sheet_over_pixel_budget_shrinks_instead_of_refusing(client, db, sheet_r
 
 def test_sheet_width_capped_at_max_width(client, db, sheet_r2, monkeypatch):
     """가장 넓은 장이 상한보다 넓으면 비율 유지로 줄인다."""
-    monkeypatch.setattr(share_routes, '_SHEET_MAX_WIDTH', 150)
+    monkeypatch.setattr(*patch_target('_SHEET_MAX_WIDTH'), 150)
     order = _mk_order()
     _add_drawing_attachment(order, 'sheet-a.png')
     _, token = _mk_share(order)

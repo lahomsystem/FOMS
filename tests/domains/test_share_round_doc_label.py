@@ -14,11 +14,9 @@ import pytest
 from flask import template_rendered
 from werkzeug.security import generate_password_hash
 
-import foms.api.share as share_routes
 import foms.services.storage as storage_module
 from db import db_session
 from foms.services import kakao_alimtalk as ka
-from foms.services import order_share as osvc
 from foms.services.orders import drawing_customer_send_view as view_mod
 from foms.services.orders.drawing_customer_send import (
     SHARE_ROUND_DOC_LABEL_ENV,
@@ -26,6 +24,8 @@ from foms.services.orders.drawing_customer_send import (
     share_round_label,
 )
 from models import Order, User
+from tests.support import share_paths as osvc
+from tests.support import share_paths as share_routes
 from tests.support.kakao_alimtalk_stub import install_ata_stub
 
 _ENV_KEYS = ('SOLAPI_PF_ID_LAHOM', 'SOLAPI_PF_ID_HAUD',
@@ -239,5 +239,5 @@ def test_share_view_passes_share_round_label(app, client, monkeypatch, n, on, ex
     with _captured(app) as rendered:
         res = client.get(f'/s/{token}')
     assert res.status_code == 200
-    ctx = next(c for name, c in rendered if name == 'orders/share_view.html')
+    ctx = next(c for name, c in rendered if name == osvc.VIEW_TEMPLATE)
     assert ctx['share_round_label'] == expected

@@ -11,10 +11,10 @@ from __future__ import annotations
 
 import re
 
-import foms.api.files.routes as file_routes
 from db import db_session
 from models import OrderAttachment, User
 from tests.security.partner_fixtures import _client, _create, _to_stage, world  # noqa: F401 — pytest fixture 재노출
+from tests.support.files_paths import file_routes
 
 
 def _mid(key: str) -> str:

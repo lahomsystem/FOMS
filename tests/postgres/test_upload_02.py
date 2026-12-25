@@ -26,18 +26,11 @@ from sqlalchemy import text
 
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.orders.item_identity import get_or_create_identity
-from foms.services.orders.upload_ticket import (
-    UploadTicketError,
-    UploadTicketForbidden,
-    complete_ticket,
-    issue_ticket,
-)
 from foms.services.sidefx_worker import (
     clear_expiry_scan_providers,
     register_expiry_scan_provider,
     run_expiry_scan_once,
 )
-from foms.services.upload_cleanup import run_upload_expiry_scan_once
 from models import (
     DomainSideEffectOutbox,
     OrderAttachment,
@@ -48,6 +41,13 @@ from models import (
 from tests.postgres._helpers import pg_session as _session
 from tests.postgres._helpers import make_plain_order as _make_order
 from tests.postgres._helpers import utc_now as _now
+from tests.support.attachments_paths import (
+    UploadTicketError,
+    UploadTicketForbidden,
+    complete_ticket,
+    issue_ticket,
+    run_upload_expiry_scan_once,
+)
 
 
 def _retire(session, ident):

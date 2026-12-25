@@ -22,11 +22,11 @@ from werkzeug.security import generate_password_hash
 
 import foms.api.drawing.erp_orders_revision as revision_api
 import foms.api.erp_orders_structured as structured_api
-import foms.api.share as share_api
 from foms.services import kakao_alimtalk as ka
-from foms.services import order_share as osvc
 from models import Order, User
 from tests.postgres._helpers import pg_session as _session
+from tests.support import share_paths as osvc
+from tests.support.share_paths import patch_target
 from tests.support.pg_row_lock_race import pg_app  # noqa: F401
 from tests.support.pg_row_lock_race import final_state as _final
 from tests.support.pg_row_lock_race import hold_and_write as _hold_and_write
@@ -152,7 +152,7 @@ def test_share_history_write_waits_for_concurrent_drawing_write(pg_engine, pg_ap
     if mode == "plain":
         a_read = threading.Event()
         real_record = ka.record_share_history
-        monkeypatch.setattr(share_api, "lock_order_row", lambda db, order_id: None)
+        monkeypatch.setattr(*patch_target("lock_order_row"), lambda db, order_id: None)
 
         def _record_after_stale_refresh(session, order, **kwargs):
             real_refresh = session.refresh

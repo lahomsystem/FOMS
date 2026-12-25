@@ -1,0 +1,14 @@
+# 파일 구역의 시험. 옛 코드로 한 번, 새 코드로 한 번 돌린다(tools/qa/area_tests.py).
+tests/domains/test_file_access_log.py
+tests/domains/test_file_download_auth.py
+tests/domains/test_file_url_lifecycle.py
+tests/domains/test_heic_convert.py
+tests/domains/test_image_handoff.py
+tests/domains/test_list_thumb_more_slots.py
+tests/domains/test_list_thumb_route.py
+tests/domains/test_mid_thumb.py
+tests/domains/test_part_thumb_worker.py
+tests/postgres/test_file_access_log_pg.py
+tests/security/test_partner_list_thumb_more_slots.py
+tests/security/test_partner_mid_thumb.py
+tests/domains/test_files_new_routes.py

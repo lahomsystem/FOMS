@@ -13,17 +13,18 @@ import inspect
 import pytest
 from werkzeug.security import generate_password_hash
 
-import foms.api.share as share_routes
 from db import db_session
 from foms.services import kakao_alimtalk as ka
-from foms.services import order_share as osvc
 from models import Order, User
+from tests.support import share_paths as osvc
+from tests.support import share_paths as share_routes
+from tests.support.share_paths import patch_target
 
 _ENV_KEYS = ('SOLAPI_PF_ID_HAUD', 'SOLAPI_TEMPLATE_SHARE_ID_HAUD', 'SOLAPI_TEMPLATE_SHARE_BOTH_ID_HAUD',
              'SOLAPI_SENDER_PHONE_HAUD', 'SOLAPI_SENDER_PHONE', 'SOLAPI_SENDER_FALLBACK_HAUD')
 
 
-@pytest.mark.parametrize("func", [share_routes.api_share_send_alimtalk, share_routes.api_share_send_sms])
+@pytest.mark.parametrize("func", [share_routes.alimtalk_trace, share_routes.sms_trace])
 def test_lock_precedes_record_share_history_in_source(func):
     src = inspect.getsource(func)
     assert "lock_order_row(" in src
@@ -44,7 +45,7 @@ def recorder(monkeypatch):
         calls.append(("record", order.id))
         return real_record(session, order, **kwargs)
 
-    monkeypatch.setattr(share_routes, "lock_order_row", _lock)
+    monkeypatch.setattr(*patch_target("lock_order_row"), _lock)
     monkeypatch.setattr(ka, "record_share_history", _record)
     monkeypatch.setattr(ka, "_solapi_send", lambda **k: "ATA-1")
     monkeypatch.setattr(ka, "_solapi_send_text", lambda **k: "SMS-1")

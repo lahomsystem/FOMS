@@ -13,12 +13,11 @@ import re
 
 from sqlalchemy.orm.attributes import flag_modified
 
-import foms.api.files.routes as file_routes
-import foms.services.files.list_thumb_schedule as schedule_mod
 from db import db_session
 from models import Order, OrderAttachment, User
 from tests.security.partner_fixtures import _client, world  # noqa: F401 — pytest fixture 재노출
 from tests.security.test_partner_list_sort import _order
+from tests.support.files_paths import file_routes, list_thumb_schedule as schedule_mod
 
 
 def _thumb(key: str) -> str:

@@ -11,10 +11,10 @@ import io
 from types import SimpleNamespace
 
 from db import db_session
-from foms.api.files.common import parse_as_kind
 from foms.services.construction.as_installer_detail import build_installer_detail
 from models import OrderAttachment
 from tests.domains.test_as_log_attachments import _as_order, _login_user
+from tests.support.attachments_paths import parse_as_kind
 
 
 def _add_attachment(order_id: int, *, category: str = "as", as_kind=None, name: str = "a.jpg") -> OrderAttachment:

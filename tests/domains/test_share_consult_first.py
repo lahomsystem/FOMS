@@ -11,9 +11,9 @@ from werkzeug.security import generate_password_hash
 from db import db_session
 from foms.services import channel_client, channel_inbound
 from foms.services import kakao_alimtalk as ka
-from foms.services import order_share as osvc
-from foms.services import share_consult as sc
 from models import ChannelInboundEventLog, Order, OrderEvent, OrderShareToken, User
+from tests.support import share_paths as osvc
+from tests.support.share_paths import share_consult as sc
 from tests.support.db_fixture import db  # noqa: F401
 
 _SD = {

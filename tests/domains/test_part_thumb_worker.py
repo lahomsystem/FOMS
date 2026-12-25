@@ -7,8 +7,7 @@ import io
 import pytest
 from PIL import Image
 
-from foms.services.files import part_thumb as svc
-from foms.services.files import part_thumb_schedule as sched
+from tests.support.files_paths import part_thumb as svc, part_thumb_schedule as sched, pause_target
 
 
 class _Storage:
@@ -62,6 +61,7 @@ def test_pixel_cap_default_is_forty_million():
 
 
 def test_job_task_is_registered_and_web_names_are_reexported():
+    from foms.services.files import part_thumb as svc  # 제작 화면은 옛 모듈을 부른다
     from foms.services.jobs import tasks
     from foms.web.production import part_thumb as web
 
@@ -88,11 +88,11 @@ def test_schedule_uses_own_job_id_and_backs_off(monkeypatch):
         return "unavailable"
 
     monkeypatch.setattr(sched, "enqueue_part_thumb_generation", fake)
-    monkeypatch.setattr(sched, "_enqueue_backoff_until", 0.0)
+    monkeypatch.setattr(*pause_target(sched), 0.0)
     assert sched.schedule_part_thumb("o/a.png") is False
     assert sched.schedule_part_thumb("o/b.png") is False  # 실패 뒤 60초는 다시 시도하지 않는다
     assert len(calls) == 1 and calls[0][1].startswith("part_thumb720_") and calls[0][2] == 6 * 3600
-    monkeypatch.setattr(sched, "_enqueue_backoff_until", 0.0)
+    monkeypatch.setattr(*pause_target(sched), 0.0)
     assert sched.schedule_part_thumb("o/pthumb720_a.png.jpg") is False and len(calls) == 1
 
 

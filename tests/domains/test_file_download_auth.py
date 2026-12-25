@@ -22,10 +22,10 @@ import itertools
 
 import pytest
 
-import foms.api.files.routes as file_routes
 from db import db_session
 from models import Order, OrderAttachment, User
 from tests.support.client_helpers import client_for_user_or_anon as _client
+from tests.support.files_paths import file_routes, patch_target
 
 _counter = itertools.count(1)
 
@@ -115,7 +115,7 @@ def test_canonical_key_with_read_scope_serves_file(app, r2_storage):
 
 def test_read_scope_denied_blocks_canonical_key(app, r2_storage, monkeypatch):
     """order read scope 가 없으면 canonical key 도 거부(read scope 게이트 증명)."""
-    monkeypatch.setattr(file_routes, "user_can_read_order", lambda u, o=None: False)
+    monkeypatch.setattr(*patch_target("user_can_read_order"), lambda u, o=None: False)
     with app.app_context():
         user = _make_user()
         order = _make_order()
