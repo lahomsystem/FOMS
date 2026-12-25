@@ -8,6 +8,7 @@ from typing import Any, Callable, Mapping, Optional
 from flask import g, jsonify, request
 from sqlalchemy.exc import SQLAlchemyError
 
+from foms.areas.knowledge.service.inbox import actions
 from foms.areas.knowledge.service.inbox.action_runner import perform
 from foms.areas.knowledge.service.inbox.inbox import inbox, inbox_counts
 from foms.areas.knowledge.service.inbox.learned import learned_list
@@ -30,7 +31,6 @@ from foms.areas.knowledge.service.items.schemas import spec_table
 from foms.areas.knowledge.service.items.scope import Viewer
 from foms.areas.knowledge.service.links.link_life import with_links
 from foms.core.db import get_db
-from foms.services.brain import actions
 from foms.services.datetime_kst import get_today_kst, now_utc_naive
 
 logger = logging.getLogger(__name__)

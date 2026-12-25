@@ -28,6 +28,7 @@ from foms.areas.knowledge.service.change.change_request_words import (
     tidy,
     tidy_bundle,
 )
+from foms.areas.knowledge.service.inbox import actions
 from foms.areas.knowledge.service.items.constants import (
     BRANDS,
     DOC_TYPES,
@@ -57,7 +58,6 @@ from foms.areas.knowledge.service.propose.proposals import (
 )
 from foms.persistence.brain.models import BrainChange, BrainObject
 from foms.services.ai_staff.levels import LEVEL_LABELS
-from foms.services.brain import actions
 from foms.services.cs_agent.masking import leak_counts
 
 KIND_UPDATE, KIND_CREATE, KIND_RETIRE, KIND_SETTING = "update", "create", "retire", "setting"

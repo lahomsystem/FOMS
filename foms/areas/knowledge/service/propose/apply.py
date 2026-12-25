@@ -12,6 +12,7 @@ from sqlalchemy import and_, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 
 from foms.areas.knowledge.service.inbox.inbox_bins import label_only_change
+from foms.areas.knowledge.service.items import releases
 from foms.areas.knowledge.service.items.access import approval_problem
 from foms.areas.knowledge.service.items.constants import (
     AUTO_LINK_HELD_ENDS,
@@ -61,7 +62,9 @@ from foms.areas.knowledge.service.items.store import (
     kst_day,
     values_of,
 )
+from foms.areas.knowledge.service.links import bundle_apply, merge_apply
 from foms.areas.knowledge.service.links.link_life import touching
+from foms.areas.knowledge.service.propose import born_apply, born_links
 from foms.areas.knowledge.service.propose.ai_gates import sources
 from foms.areas.knowledge.service.propose.doc_sync import sync_documents
 from foms.areas.knowledge.service.propose.gates import link_problems, object_problems
@@ -69,7 +72,6 @@ from foms.areas.knowledge.service.propose.link_rules import check_link_rules, su
 from foms.areas.knowledge.service.propose.proposals import IMPORT_PROPOSER, link_target_type
 from foms.areas.knowledge.service.propose.quality import check_link_limit
 from foms.persistence.brain.models import BrainChange, BrainLink, BrainObject
-from foms.services.brain import born_apply, born_links, bundle_apply, merge_apply, releases
 from foms.services.datetime_kst import now_utc_naive
 from models import SecurityLog
 

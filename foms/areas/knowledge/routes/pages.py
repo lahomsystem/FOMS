@@ -14,6 +14,7 @@ from foms.areas.knowledge.service.change.change_request_store import (
     can_use as change_can_use,
     view as change_view,
 )
+from foms.areas.knowledge.service.inbox import actions
 from foms.areas.knowledge.service.inbox.inbox import inbox_counts
 from foms.areas.knowledge.service.inbox.learned import learned_counts
 from foms.areas.knowledge.service.inbox.recheck import recheck_counts
@@ -52,7 +53,6 @@ from foms.areas.knowledge.service.items.scope import ROLE_MANAGER, viewer_of
 from foms.core.auth import login_required
 from foms.core.db import get_db
 from foms.services import graft_flags
-from foms.services.brain import actions
 from foms.services.datetime_kst import format_datetime_kst, get_today_kst, now_utc_naive
 from foms.services.erp_actions.access import actions_viewer
 from foms.services.erp_actions.views import decidable_count

@@ -9,6 +9,7 @@ from typing import Any, Optional
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm.attributes import flag_modified
 
+from foms.areas.knowledge.service.items import releases
 from foms.areas.knowledge.service.items.constants import (
     CHANGE_APPLIED,
     LAYERS,
@@ -29,7 +30,6 @@ from foms.areas.knowledge.service.items.store import LINK_FIELDS, current_link, 
 from foms.areas.knowledge.service.propose.apply import apply_change
 from foms.areas.knowledge.service.propose.proposals import Proposer, propose_delete, propose_link, propose_rollback
 from foms.persistence.brain.models import BrainChange, BrainLink, BrainRelease
-from foms.services.brain import releases
 from foms.services.datetime_kst import now_utc_naive
 from models import SecurityLog
 

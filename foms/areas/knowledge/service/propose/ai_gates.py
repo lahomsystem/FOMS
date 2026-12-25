@@ -14,6 +14,7 @@ from foms.areas.knowledge.service.ask.chat_model import build_params, call_model
 from foms.areas.knowledge.service.ask.chat_settings import read_chat_settings
 from foms.areas.knowledge.service.ask.chat_tools import score_values, search_objects, terms
 from foms.areas.knowledge.service.ask.embeddings import HELD_SCOPES, account_like, nearest
+from foms.areas.knowledge.service.items import word_search
 from foms.areas.knowledge.service.items.constants import (
     AGENT_WORK_TYPES,
     BORN_REF_HEADS,
@@ -32,7 +33,6 @@ from foms.areas.knowledge.service.items.scope import SYSTEM
 from foms.areas.knowledge.service.items.store import current_object
 from foms.areas.knowledge.service.propose.eval_set import stored_questions
 from foms.persistence.brain.models import BrainObject
-from foms.services.brain import word_search
 from foms.services.cs_agent.brain_spend import BrainError
 from foms.services.cs_agent.masking import leak_counts
 from foms.services.datetime_kst import get_today_kst, now_kst

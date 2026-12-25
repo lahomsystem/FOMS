@@ -7,6 +7,7 @@ import datetime
 from typing import Any, Callable, Mapping, Optional
 
 from foms.areas.knowledge.service.ask.chat_reports import build_conflict_proposal
+from foms.areas.knowledge.service.inbox import learned, link_pick
 from foms.areas.knowledge.service.inbox.actions import ActionType, parse
 from foms.areas.knowledge.service.inbox.decide import (
     apply_decision,
@@ -26,7 +27,9 @@ from foms.areas.knowledge.service.items.errors import BrainPermissionError, Brai
 from foms.areas.knowledge.service.items.read import current_item, item_history
 from foms.areas.knowledge.service.items.schemas import PAYLOAD, payload_props
 from foms.areas.knowledge.service.items.scope import Viewer, viewer_of
+from foms.areas.knowledge.service.links import bundle_apply, merge_apply
 from foms.areas.knowledge.service.links.link_life_act import decide_link
+from foms.areas.knowledge.service.propose import apply as engine
 from foms.areas.knowledge.service.propose.proposals import (
     Proposer,
     propose_create,
@@ -36,7 +39,6 @@ from foms.areas.knowledge.service.propose.proposals import (
     propose_update,
 )
 from foms.areas.knowledge.service.propose.rollback import rollback_release
-from foms.services.brain import apply as engine, bundle_apply, learned, link_pick, merge_apply
 from foms.services.datetime_kst import now_utc_naive
 
 Handler = Callable[[Any, Any, dict[str, Any], datetime.datetime], dict[str, Any]]
