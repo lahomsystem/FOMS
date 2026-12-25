@@ -37,9 +37,9 @@ def _describe_channel_push(payload: dict[str, Any]) -> str:
 
 
 def _describe_naver_link_change(event_type: str, payload: dict[str, Any]) -> str:
-    """네이버 수집분 연결·해제를 "무엇이 얼마" 문장으로 만든다 (스펙 2026-08-24 R3).
+    """네이버 수집분 연결·해제를 "무엇이 얼마" 문장으로 만든다.
 
-    08-19 §3.3 이 약속한 문장이다. 없으면 변경 로그 행이 기본값 "변경 이력"으로 떨어져
+    이 문장이 없으면 바뀐 내역 줄이 기본값 "변경 이력"으로 나와
     무엇이 붙었는지 사람이 알 수 없다.
 
     Args:
@@ -67,7 +67,7 @@ def _describe_naver_link_change(event_type: str, payload: dict[str, Any]) -> str
 
 
 def _describe_naver_return_reject(payload: dict[str, Any]) -> str:
-    """반품 거부를 "몇 건에 무슨 말을 보냈나" 문장으로 만든다 (T8-S3).
+    """반품 거부를 "몇 건에 무슨 말을 보냈나" 문장으로 만든다.
 
     **보낸 문장을 그대로 싣는다.** 요약하면 이 줄이 쓸모를 잃는다 — 나중에 분쟁이 오면
     필요한 것은 "거부했다"가 아니라 **구매자가 받은 그 문장**이다.
@@ -93,7 +93,7 @@ def _describe_naver_return_reject(payload: dict[str, Any]) -> str:
 
 
 def _describe_naver_claim_approve(event_type: str, payload: dict[str, Any]) -> str:
-    """취소·반품 **승인**을 "몇 건에 얼마가 환불됐나" 문장으로 만든다 (T9).
+    """취소·반품 **승인**을 "몇 건에 얼마가 환불됐나" 문장으로 만든다.
 
     거부(:func:`_describe_naver_return_reject`)와 짝이다. 거부는 보낸 **문장**이 핵심이고
     승인은 **돈이 나갔다**는 사실이 핵심이라, 싣는 값이 다르다 — 승인에는 구매자에게 가는
@@ -146,7 +146,7 @@ def _describe_quest_approval(payload: dict[str, Any]) -> str:
 
 
 def _short_day_label(raw: Any) -> str:
-    """``2026-11-05`` → ``11/5``. 못 읽으면 빈 글."""
+    """``연-월-일`` 글을 ``월/일`` 로 줄인다. 못 읽으면 빈 글."""
     try:
         day = datetime.strptime(str(raw or "").strip(), "%Y-%m-%d")
     except ValueError:
@@ -236,10 +236,11 @@ def _object(name: str) -> str:
 
 
 def _describe_part_claim(event_type: str, payload: dict[str, Any]) -> str:
-    """파트 카드 3판에 새로 생긴 기록만 글로(설계서 2026-11-23 §4-11) — 담당 바꾸기 · 시작 취소 · 같이 작업 · 반장의 남의 시작
-    취소(2026-11-25 multi-holder §8-1 · §8-2 26) · 공정 칸 손 체크.
+    """파트 카드의 기록 가운데 새로 생긴 것만 글로 푼다. 담당 바꾸기 · 시작 취소 · 같이 작업 ·
+    반장이 남의 시작을 취소하기 · 공정 칸 손 체크다.
 
-    지금 있던 기록(작업 시작 · 기본 · 완료 · 되돌리기 · 옛 공정 칸 체크)은 빈 글을 돌려 지금 글 그대로 둔다.
+    전부터 있던 기록(작업 시작 · 기본 · 완료 · 되돌리기 · 옛 공정 칸 체크)은 빈 글을 돌려
+    지금 글 그대로 둔다.
     """
     if event_type == "PRODUCTION_PART_MARKED":
         part = _PRODUCTION_PART_KR.get(str(payload.get("part") or ""), "")

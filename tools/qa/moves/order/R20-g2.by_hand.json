@@ -10,5 +10,21 @@
   "generate_change_description": {
     "why": "종류마다 늘어놓은 갈래를 늘 같은 말 표와 종류별 작은 함수로 나눴다",
     "test": "tests/areas/order_changes/test_same_g2a.py::test_change_descriptions_are_same"
+  },
+  "is_reason_required": {
+    "why": "바뀐 칸 하나를 보는 함수를 떼고, 본체는 하나라도 걸리면 참을 주게 했다",
+    "test": "tests/areas/order_changes/test_same_g2b.py::test_reason_required_is_same"
+  },
+  "attach_reason": {
+    "why": "DB 읽기 둘을 queries 로 보내고, 붙일 수 없는 경우를 거절하는 함수를 뗐다",
+    "test": "tests/areas/order_changes/test_same_g2b.py::test_attach_reason_is_same"
+  },
+  "reasons_for_change_sets": {
+    "why": "DB 읽기를 queries 로 보냈다",
+    "test": "tests/areas/order_changes/test_same_g2b.py::test_reasons_for_change_sets_is_same"
+  },
+  "reason_stats": {
+    "why": "DB 읽기 둘을 queries 로 보냈다",
+    "test": "tests/areas/order_changes/test_same_g2b.py::test_reason_stats_is_same"
   }
 }

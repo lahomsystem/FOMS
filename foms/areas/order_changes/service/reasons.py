@@ -7,8 +7,7 @@ import logging
 import re
 from typing import Any, Iterable, Mapping
 
-from sqlalchemy import func
-
+from foms.areas.order_changes.queries import reasons as reason_queries
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.orders.order_field_change_writer import path_template_of
 from foms.services.orders.structured_diff import (
@@ -18,22 +17,22 @@ from foms.services.orders.structured_diff import (
     SENSITIVE_ITEM_TEMPLATE,
     STAGE_TEMPLATES,
 )
-from models import OrderChangeReason, OrderFieldChange, SecurityLog
+from models import OrderChangeReason
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.orders.change_reason")
 
 #: 금액 변경을 "물어볼 만큼 큰 변경"으로 볼 절대 기준(원). 잔돈 조정까지 사유를 물으면
-#: 창이 아무 때나 뜨고, 그러면 직원이 목록에서 아무거나 고른다(사용자 결정 2026-08-13).
+#: 창이 아무 때나 뜨고, 그러면 직원이 목록에서 아무거나 고른다.
 AMOUNT_MATERIAL_ABSOLUTE = 50_000
 
 #: 같은 판정의 상대 기준. 작은 금액에서는 5% 가 5만원보다 먼저 걸린다(둘 중 하나만 넘으면 된다).
 AMOUNT_MATERIAL_RATIO = 0.05
 
-#: 사유를 붙일 수 있는 기간. 감사 기록이라 무한 소급 입력은 허용하지 않는다 —
+#: 사유를 붙일 수 있는 기간. 감사 기록이라 언제까지나 거슬러 적게 두지 않는다 —
 #: 한참 뒤에 적는 사유는 기억이 아니라 재구성이다.
 REASON_ATTACH_WINDOW = datetime.timedelta(hours=24)
 
-#: 메모 컬럼 상한(마이그레이션 ``orderreason_00`` 과 같은 값).
+#: 메모를 담는 DB 칸의 길이와 같은 값.
 REASON_NOTE_LIMIT = 200
 
 #: 메모가 **필수**인 코드. 나머지는 목록 선택만으로 끝난다.
@@ -43,7 +42,7 @@ REASON_OTHER = "other"
 REASON_UNSPECIFIED = "unspecified"
 
 #: 사용자가 고르는 사유 코드(순서 = 화면 노출 순서). 자유 입력이 아니라 목록인 이유는
-#: "입력 오류 정정이 이번 달 몇 건" 같은 질문이 인덱스를 타야 하기 때문이다(사용자 결정).
+#: "입력 오류 정정이 이번 달 몇 건" 같은 물음에 색인으로 바로 답해야 하기 때문이다.
 REASON_CODES: tuple[str, ...] = (
     "customer_request",
     "site_condition",
@@ -75,12 +74,12 @@ def reason_label(code: str | None) -> str:
 
 
 def _as_amount(value: Any) -> float | None:
-    """원장에 실린 금액 문자열을 숫자로 읽는다(읽을 수 없으면 ``None``).
+    """바뀐 기록에 실린 금액 글자를 숫자로 읽는다(읽을 수 없으면 ``None``).
 
     ``"1,300,000"``·``1300000``·``"130만"`` 같은 값이 섞여 들어온다. 숫자로 못 읽는 값은
     비교하지 않고 **변경으로 인정**한다(모르면 묻는 쪽이 안전하다 — 아래 호출부 참고).
 
-    :param value: 원장 값.
+    :param value: 기록에 적힌 값.
     :return: 숫자 또는 ``None``.
     """
     if value is None:
@@ -97,7 +96,7 @@ def _as_amount(value: Any) -> float | None:
 
 
 def _is_edit_of_existing_value(change: Mapping[str, Any]) -> bool:
-    """이미 값이 있던 항목을 **고친** 변경인지 판정한다 (사용자 결정 2026-08-14).
+    """이미 값이 있던 항목을 **고친** 변경인지 판정한다.
 
     빈칸을 처음 채우는 것(접수 직후 규격·금액 입력)은 "변경"이 아니라 입력이다. 그때까지
     사유를 물으면 신규 주문 한 건에 사유 창이 여러 번 뜨고, 정작 분쟁이 나는 **재조정**과
@@ -115,11 +114,11 @@ def _is_edit_of_existing_value(change: Mapping[str, Any]) -> bool:
 
 
 def is_material_amount_change(change: Mapping[str, Any]) -> bool:
-    """금액 변경이 사유를 물어야 할 만큼 큰지 판정한다 (ORDER-REASON-00).
+    """금액 변경이 사유를 물어야 할 만큼 큰지 판정한다.
 
     기준은 **절대·상대 둘 중 하나**다: :data:`AMOUNT_MATERIAL_ABSOLUTE` 이상이거나
     이전 값의 :data:`AMOUNT_MATERIAL_RATIO` 이상. 값을 숫자로 못 읽으면 참으로 본다 —
-    감사 원장에서 "몰라서 안 물었다"보다 "물었다"가 낫다.
+    감사 기록에서 "몰라서 안 물었다"보다 "물었다"가 낫다.
 
     :param change: ``diff_structured`` 가 만든 변경 dict.
     :return: 사유를 물어야 하면 ``True``.
@@ -141,64 +140,49 @@ def is_reason_required(
 ) -> bool:
     """이 저장이 변경 사유를 물어야 하는지 판정한다.
 
-축은 셋이고 규칙이 서로 다르다:
+    묻는 것은 셋이고 규칙이 서로 다르다.
 
-    * **시공 일정** — 고객 컨펌(:data:`~foms.services.orders.structured_diff.CONFIRMED_STAGES`)
-      이후에만 묻는다. 접수·실측·도면 단계의 시공일은 아직 잡는 중인 값이라 바뀌는 게 정상이다.
-    * 금액(:data:`~foms.services.orders.structured_diff.AMOUNT_PATH_TEMPLATES`) — **크게**
-      바뀌어야 묻는다(:func:`is_material_amount_change`). 잔돈 조정까지 물으면 창이 아무 때나
-      뜨고, 그러면 목록에서 아무거나 고르게 된다.
-    **제품 세부 내역은 축이 아니다**(사용자 결정 2026-08-14, 실측 근거). 규격·색상·손잡이·
-    옵션 변경은 :class:`~models.OrderFieldChange` 원장에 ``before → after`` 로 계속 남지만
-    사유는 묻지 않는다 — 축에 넣으면 사유 창이 저장의 60% 에서 뜨고(빼면 16%), 그 대부분이
-    손잡이·색상 같은 잦은 실무 수정이었다.
+    * 시공 일정 — 고객 컨펌(``CONFIRMED_STAGES``) 뒤에만 묻는다. 접수 · 실측 · 도면 단계의
+      시공일은 아직 잡는 중이라 바뀌는 게 정상이다.
+    * 금액(``AMOUNT_PATH_TEMPLATES``) — 크게 바뀌어야 묻는다(:func:`is_material_amount_change`).
+    * 단계 이동(취소 · 보류 포함).
 
-    품목 경로는 인덱스를 지운 템플릿으로 대조하므로 품목 번호가 밀려도 판정이 흔들리지
-    않는다(ORDER-DIFF-01 의 ``path_template`` 과 같은 열쇠).
+    제품 세부 내역(규격 · 색상 · 손잡이 · 옵션)과 품목 추가 · 삭제는 기록만 남기고 묻지 않는다.
+    자주 고치는 것까지 물으면 창이 너무 자주 떠서 목록에서 아무거나 고르게 된다.
+
+    품목 경로는 번호를 지운 꼴로 견주므로 품목 번호가 밀려도 판정이 같다.
 
     :param changes: ``diff_structured`` 결과의 ``changes`` 목록.
-    :param stage: 저장 후 ``workflow.stage``. 모르면(``None``·빈 값) 시공 일정도 묻는 쪽으로 본다 —
-        단계를 못 읽었다는 이유로 기록이 비는 것보다 낫다.
+    :param stage: 저장 후 ``workflow.stage``. 모르면(``None`` · 빈 값) 시공 일정도 묻는다.
     :return: 사유를 물어야 하면 ``True``.
     """
     stage_code = str(stage or "").strip().upper()
-    # 빈 값·미상 단계는 "확정된 것으로" 본다 — 못 읽었다는 이유로 기록이 비면 안 된다.
+    # 빈 값 · 모르는 단계는 확정된 것으로 본다. 못 읽었다는 이유로 기록이 비면 안 된다.
     confirmed = not stage_code or stage_code in CONFIRMED_STAGES
-    for change in changes or ():
-        path = str((change or {}).get("path") or "")
-        if not path:
-            continue
-        template = path_template_of(path)
+    return any(_change_asks_reason(change or {}, confirmed) for change in changes or ())
 
-        # 품목 추가·삭제는 제품 세부 축과 함께 기록 전용이 됐다(2026-08-14) — 원장에는
-        # 남지만 사유는 묻지 않는다.
-        if template == SENSITIVE_ITEM_TEMPLATE:
-            continue
 
-        if not _is_edit_of_existing_value(change or {}):
-            continue   # 최초 입력(빈칸 → 값)은 묻지 않는다.
-
-        # 시공 일정: 고객과 약속이 선 뒤(확정 이후)의 변경만 사유 대상이다.
-        if template in CONSTRUCTION_SCHEDULE_TEMPLATES:
-            if confirmed:
-                return True
-            continue
-
-        # 금액은 "바뀌었나"가 아니라 "크게 바뀌었나"로 본다(잔돈 조정 제외).
-        if template in AMOUNT_PATH_TEMPLATES and is_material_amount_change(change or {}):
-            return True
-
-        # 단계 이동(취소·보류 포함).
-        if template in STAGE_TEMPLATES:
-            return True
-    return False
+def _change_asks_reason(change: Mapping[str, Any], confirmed: bool) -> bool:
+    """바뀐 칸 하나가 사유를 물어야 하는 변경인지 본다. ``confirmed`` 는 고객 확정 뒤인지."""
+    path = str(change.get("path") or "")
+    if not path:
+        return False
+    template = path_template_of(path)
+    # 품목 추가 · 삭제는 기록만 남긴다. 빈칸을 처음 채우는 것은 묻지 않는다.
+    if template == SENSITIVE_ITEM_TEMPLATE or not _is_edit_of_existing_value(change):
+        return False
+    if template in CONSTRUCTION_SCHEDULE_TEMPLATES:
+        return confirmed
+    if template in AMOUNT_PATH_TEMPLATES and is_material_amount_change(change):
+        return True
+    return template in STAGE_TEMPLATES
 
 
 def normalize_reason(code: Any, note: Any) -> tuple[str, str | None]:
-    """입력받은 사유를 원장에 넣을 형태로 정규화한다.
+    """입력받은 사유를 DB 에 넣을 꼴로 다듬는다.
 
     :param code: 사유 코드(목록 밖 값은 거부한다 — 집계가 목적이라 자유 코드를 허용하면
-        목록으로 받은 의미가 없다).
+        목록으로 받은 뜻이 없다).
     :param note: 메모. ``other`` 일 때만 필수이며 :data:`REASON_NOTE_LIMIT` 자로 자른다.
     :return: ``(code, note)``.
     :raises ValueError: 목록 밖 코드이거나 ``other`` 인데 메모가 비었을 때.
@@ -214,7 +198,7 @@ def normalize_reason(code: Any, note: Any) -> tuple[str, str | None]:
 
 
 class ReasonAttachError(Exception):
-    """사유 첨부 거절 — ``status`` 로 HTTP 코드를 함께 나른다.
+    """사유 붙이기 거절 — ``status`` 로 HTTP 코드를 함께 나른다.
 
     :param message: 사용자에게 보여줄 한글 사유.
     :param status: 응답 상태 코드(404 없음 · 403 권한 · 409 중복 · 410 기간 만료).
@@ -235,37 +219,48 @@ def attach_reason(
     actor_user_id: int | None,
     is_admin: bool = False,
 ) -> OrderChangeReason:
-    """저장 1회(change set)에 사유를 붙인다.
+    """저장 한 번(change set)에 사유를 붙인다.
 
-    저장 경로와 달리 여기는 **fail-open 이 아니다** — 사유 첨부가 실패했는데 성공한 척하면
-    화면이 "기록됐다"고 말하고 원장에는 없다. 거절 사유는 그대로 사용자에게 보인다.
+    저장할 때와 달리 여기서는 실패를 넘기지 않는다. 실패했는데 성공한 척하면 화면은
+    "기록됐다"고 하는데 기록이 없게 된다. 거절하는 까닭은 그대로 사용자에게 보인다.
 
-    규칙 4개:
+    규칙: 이 주문의 저장이어야 하고(404), 본인이 한 저장이어야 하며(403, ADMIN 은 모두),
+    ``REASON_ATTACH_WINDOW`` 안이어야 하고(410), 이미 적힌 사유는 덮어쓰지 않는다(409).
 
-    1. change set 이 **이 주문의 것**이어야 한다(다른 주문 이력에 사유를 심을 수 없다).
-    2. 저장 후 :data:`REASON_ATTACH_WINDOW` 안에만 붙일 수 있다.
-    3. 본인이 한 저장만. ADMIN 은 전체(대리 입력).
-    4. **이미 사유가 있으면 409** — 감사 원장은 덮어쓰지 않는다.
-
-    :param session: 호출부 트랜잭션 세션(여기서 commit 하지 않는다).
+    :param session: 부르는 쪽의 트랜잭션 세션(여기서 commit 하지 않는다).
     :param order_id: 대상 주문 id.
-    :param change_set_id: 저장 1회 묶음 id.
-    :param code: 사유 코드(:data:`REASON_CODES`).
-    :param note: 메모(``other`` 필수).
+    :param change_set_id: 저장 한 번의 묶음 id.
+    :param code: 사유 코드(``REASON_CODES``).
+    :param note: 메모(``other`` 면 필수).
     :param actor_user_id: 사유를 적는 사람.
-    :param is_admin: ADMIN 여부(타인 저장 대리 입력 허용).
-    :return: 만들어진 원장 행(세션에 add 된 상태).
-    :raises ValueError: 코드·메모가 규칙에 안 맞을 때.
-    :raises ReasonAttachError: 위 규칙 1~4 위반.
+    :param is_admin: ADMIN 여부(남의 저장에 대신 적을 수 있다).
+    :return: 만들어진 행(세션에 add 된 상태).
+    :raises ValueError: 코드 · 메모가 규칙에 안 맞을 때.
+    :raises ReasonAttachError: 위 규칙을 어겼을 때.
     """
     normalized_code, normalized_note = normalize_reason(code, note)
 
-    rows = (
-        session.query(OrderFieldChange)
-        .filter(OrderFieldChange.change_set_id == str(change_set_id or ""))
-        .limit(200)
-        .all()  # perf-ok: change set 은 저장 1회분이라 유계
+    rows = reason_queries.field_changes_of_set(session, str(change_set_id or ""))
+    _reject_unless_attachable(
+        rows, order_id=order_id, actor_user_id=actor_user_id, is_admin=is_admin,
     )
+    if reason_queries.reason_of_set(session, str(change_set_id)) is not None:
+        raise ReasonAttachError("이미 사유가 기록된 저장입니다.", 409)
+
+    return _insert_reason(
+        session, order_id=order_id, change_set_id=change_set_id,
+        code=normalized_code, note=normalized_note, actor_user_id=actor_user_id,
+    )
+
+
+def _reject_unless_attachable(
+    rows: list[Any],
+    *,
+    order_id: int,
+    actor_user_id: int | None,
+    is_admin: bool,
+) -> None:
+    """그 저장 기록에 지금 이 사람이 사유를 붙일 수 없으면 거절한다."""
     if not rows or any(row.order_id != int(order_id) for row in rows):
         raise ReasonAttachError("해당 저장 기록을 찾을 수 없습니다.", 404)
 
@@ -275,19 +270,6 @@ def attach_reason(
     saved_at = min((row.created_at for row in rows if row.created_at), default=None)
     if saved_at is not None and now_utc_naive() - saved_at > REASON_ATTACH_WINDOW:
         raise ReasonAttachError("사유 입력 기간(24시간)이 지났습니다.", 410)
-
-    existing = (
-        session.query(OrderChangeReason)
-        .filter(OrderChangeReason.change_set_id == str(change_set_id))
-        .first()
-    )
-    if existing is not None:
-        raise ReasonAttachError("이미 사유가 기록된 저장입니다.", 409)
-
-    return _insert_reason(
-        session, order_id=order_id, change_set_id=change_set_id,
-        code=normalized_code, note=normalized_note, actor_user_id=actor_user_id,
-    )
 
 
 def _insert_reason(
@@ -304,9 +286,9 @@ def _insert_reason(
     :param session: 트랜잭션 세션.
     :param order_id: 대상 주문 id.
     :param change_set_id: 저장·행위 1회 묶음 id.
-    :param code: 정규화된 사유 코드.
-    :param note: 정규화된 메모.
-    :param actor_user_id: 행위자.
+    :param code: 다듬은 사유 코드.
+    :param note: 다듬은 메모.
+    :param actor_user_id: 한 사람.
     :return: 만들어진 행.
     """
     reason = OrderChangeReason(
@@ -329,21 +311,21 @@ def record_action_reason(
     note: Any,
     actor_user_id: int | None,
 ) -> tuple[str, str | None]:
-    """저장이 아닌 **행위**(주문 취소=휴지통 이동)의 사유를 남긴다.
+    """저장이 아닌 **행위**(주문 취소 = 휴지통으로 옮기기)의 사유를 남긴다.
 
-    :func:`attach_reason` 과 달리 change set 검증을 하지 않는다 — 삭제는 필드 변경을 남기지
-    않으므로 대조할 ``order_field_changes`` 행이 없다. 대신 호출부가 그 행위의 묶음 id 를
-    만들어 감사 헤더(``security_logs.detail['change_set']``)와 같은 값으로 넘긴다.
+    :func:`attach_reason` 과 달리 저장 기록을 확인하지 않는다. 삭제는 바뀐 칸을 남기지 않아
+    견줄 ``order_field_changes`` 행이 없다. 대신 부르는 쪽이 그 행위의 묶음 id 를 만들어
+    감사 기록(``security_logs.detail['change_set']``)과 같은 값으로 넘긴다.
 
-    사유가 없거나 형식이 틀리면 :data:`REASON_UNSPECIFIED` 로 남긴다 — **삭제 자체를 막지
-    않는다**(저장 경로와 같은 fail-open 원칙). 기록 실패도 삭제를 죽이지 않는다.
+    사유가 없거나 꼴이 틀리면 ``REASON_UNSPECIFIED`` 로 남긴다. **삭제 자체는 막지 않는다.**
+    기록에 실패해도 삭제는 이어진다.
 
     :param session: 삭제 트랜잭션 세션(여기서 commit 하지 않는다).
     :param order_id: 대상 주문 id.
     :param change_set_id: 행위 묶음 id.
     :param code: 사용자가 고른 사유 코드.
-    :param note: 메모(``other`` 필수).
-    :param actor_user_id: 행위자.
+    :param note: 메모(``other`` 면 필수).
+    :param actor_user_id: 한 사람.
     :return: 실제로 기록된 ``(code, note)``.
     """
     try:
@@ -373,11 +355,7 @@ def reasons_for_change_sets(session: Any, change_set_ids: Iterable[str]) -> dict
     ids = [str(value) for value in change_set_ids if value]
     if not ids:
         return {}
-    rows = (
-        session.query(OrderChangeReason)
-        .filter(OrderChangeReason.change_set_id.in_(ids))
-        .all()  # perf-ok: batched by change set id
-    )
+    rows = reason_queries.reasons_of_sets(session, ids)
     return {
         row.change_set_id: {
             'code': row.reason_code,
@@ -389,12 +367,10 @@ def reasons_for_change_sets(session: Any, change_set_ids: Iterable[str]) -> dict
 
 
 def reason_stats(session: Any, *, days: int = 30) -> dict[str, Any]:
-    """최근 N일 사유 분포와 **미입력 비율**을 센다 (ORDER-REASON-00).
+    """최근 N일의 사유 분포와 **미입력 수**를 센다.
 
-    "입력 오류 정정이 이번 달 몇 건" 이 목록형 사유를 택한 이유였다. 여기가 그 질문을 받는
-    자리이고, 함께 세는 것이 **우회율**이다 — 사유를 물어야 했던 저장(감사 헤더
-    ``detail.reason_required``) 대비 실제로 붙은 사유 수. 이 값이 높으면 규칙이 잘못됐거나
-    화면이 불편하다는 뜻이다(어느 쪽이든 숫자 없이는 알 수 없다).
+    물어야 했던 저장(감사 기록의 ``detail.reason_required``) 수와 실제로 붙은 사유 수를 함께
+    센다. 안 붙은 저장이 많으면 규칙이 잘못됐거나 화면이 불편하다는 뜻이다.
 
     :param session: 조회 세션.
     :param days: 집계 기간(일).
@@ -402,25 +378,10 @@ def reason_stats(session: Any, *, days: int = 30) -> dict[str, Any]:
     """
     since = now_utc_naive() - datetime.timedelta(days=max(int(days), 1))
 
-    rows = (
-        session.query(OrderChangeReason.reason_code, func.count(OrderChangeReason.id))
-        .filter(OrderChangeReason.created_at >= since)
-        .group_by(OrderChangeReason.reason_code)
-        .all()  # perf-ok: ix_order_change_reasons_code_time
-    )
+    rows = reason_queries.reason_counts_since(session, since)
     counts = {code: int(total) for code, total in rows}
     attached = sum(counts.values())
-
-    # 사유를 물어야 했던 저장 수 — 헤더(security_logs)가 저장 시점에 남긴 표식으로 센다.
-    required = (
-        session.query(func.count(SecurityLog.id))
-        .filter(SecurityLog.action == 'ORDER_STRUCTURED_SAVED')
-        .filter(SecurityLog.timestamp >= since)
-        # ``as_boolean`` 은 PG(JSONB)·SQLite(JSON) 양쪽에서 같은 의미로 컴파일된다
-        # (``astext`` 는 PG 전용이라 테스트 레인에서 죽는다).
-        .filter(SecurityLog.detail['reason_required'].as_boolean().is_(True))
-        .scalar()
-    ) or 0
+    required = reason_queries.count_saves_asking_reason(session, since) or 0
 
     return {
         'days': int(days),
@@ -431,6 +392,6 @@ def reason_stats(session: Any, *, days: int = 30) -> dict[str, Any]:
         ],
         'attached': attached,
         'required': int(required),
-        # 물었는데 안 붙은 저장. 음수가 나오지 않도록 하한을 둔다(사후 첨부가 기간을 넘나든다).
+        # 물었는데 안 붙은 저장. 뒤늦게 적은 사유가 기간을 넘나들 수 있어 0 아래로는 내리지 않는다.
         'skipped': max(0, int(required) - attached),
     }

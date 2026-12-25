@@ -12,13 +12,13 @@ from foms.services.orders.order_field_change_writer import ledger_text, record_f
 from foms.services.orders.structured_diff import get_path
 from models import OrderFieldChange
 
-#: 값 되쓰기로 복원해도 다른 축이 어긋나지 않는 경로(v1). 전부 문자열 축이다.
+#: 값을 다시 적는 것만으로 되돌려도 다른 값이 어긋나지 않는 경로. 모두 글자 값이다.
 #:
-#: 여기서 뺀 것과 이유(스펙 §3.4):
-#: ``totals.*``·``payment.*`` = 파생·별도 확인 축, ``parties.*`` = PII,
-#: ``site.address_*`` = full/detail 합본 규약, ``notes`` = 장문(대개 절단),
-#: ``items.*`` = 인덱스 드리프트, ``workflow.stage`` = 전이 규칙·부수효과,
-#: ``flags.urgent``·``shipment.as_pending`` = bool, ``shipment.as_billing`` = dict.
+#: 뺀 것과 까닭:
+#: ``totals.*`` · ``payment.*`` = 계산해 내는 값이거나 따로 확인하는 값, ``parties.*`` = 개인정보,
+#: ``site.address_*`` = 전체 주소와 상세 주소를 합쳐 쓰는 규칙이 있음, ``notes`` = 긴 글(대개 잘림),
+#: ``items.*`` = 품목 번호가 밀림, ``workflow.stage`` = 단계 이동 규칙과 따라오는 일이 있음,
+#: ``flags.urgent`` · ``shipment.as_pending`` = 참/거짓, ``shipment.as_billing`` = 묶음 값.
 RESTORABLE_PATHS: frozenset[str] = frozenset({
     "schedule.measurement.date",
     "schedule.measurement.time",
@@ -135,22 +135,21 @@ def apply_restore(
     actor_user_id: int,
     change_set_id: str,
 ) -> dict[str, Any]:
-    """잠긴 주문에 복원을 적용한다(REV-00 mutation 콜백 안에서만 호출한다).
+    """잠긴 주문에 되돌리기를 적용한다(주문을 잠그고 고치는 흐름 안에서만 부른다).
 
-    쓰기가 이 모듈에 있는 이유는 mutation writer 인벤토리가 **파일 단위**로 분류하기
-    때문이다 — 라우트 파일(``foms/api/events.py``)에 두면 그 파일의 기존 EXTERNAL 사이트와
-    같은 등급으로 묶여 EXTERNAL 이 늘어난다. 정본 mutator 파일에 두고 CANONICAL 로 등재한다.
+    쓰기를 라우트가 아니라 이 파일에 두는 것은, 주문을 고치는 코드를 파일마다 나눠 적어 두는
+    검사가 있기 때문이다.
 
-    lock 획득 뒤 :func:`plan_restore` 를 **다시** 부른다 — 대기 중 다른 트랜잭션이 같은
-    필드를 고쳤을 수 있어 요청 시점 판정만 믿으면 lost update 가 된다.
+    잠근 뒤 :func:`plan_restore` 를 **다시** 부른다. 기다리는 동안 다른 저장이 같은 칸을 고쳤을
+    수 있어, 요청을 받았을 때의 판정만 믿으면 그 고침을 덮어쓰게 된다.
 
-    :param session: mutation 트랜잭션 세션(커밋은 호출자 소유).
-    :param order: ``FOR UPDATE`` 로 잠긴 :class:`~models.Order`.
-    :param row: 되돌릴 원장 행.
-    :param actor_user_id: 행위자 user id.
-    :param change_set_id: 이번 복원의 change set id.
-    :return: 적용된 복원안(``plan_restore`` 반환값).
-    :raises RestoreRejected: lock 뒤 재판정에서 거부됐을 때.
+    :param session: 트랜잭션 세션(커밋은 부르는 쪽 몫).
+    :param order: ``FOR UPDATE`` 로 잠근 :class:`~models.Order`.
+    :param row: 되돌릴 바뀐 기록 한 줄.
+    :param actor_user_id: 되돌리는 사람.
+    :param change_set_id: 이번 되돌리기의 묶음 id.
+    :return: 적용한 안(``plan_restore`` 가 돌려준 값).
+    :raises RestoreRejected: 잠근 뒤 다시 판정해 거절됐을 때.
     """
     sd = copy.deepcopy(order.structured_data or {})
     confirmed = plan_restore(row, sd)
@@ -158,7 +157,7 @@ def apply_restore(
     order.structured_data = sd
     flag_modified(order, "structured_data")
     sync_erp_flat_columns(order, sd)
-    # 복원도 변경이다 — 같은 원장에 남겨야 다음 사람이 되짚을 수 있다.
+    # 되돌리기도 바꾼 것이다. 같은 기록에 남겨야 다음 사람이 되짚을 수 있다.
     record_field_changes(
         session,
         [{
