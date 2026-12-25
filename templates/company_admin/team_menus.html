@@ -1,0 +1,64 @@
+{% extends "auth/layout.html" %}
+
+{% block head %}
+<title>팀 기본 메뉴 - 가구 주문 관리 시스템</title>
+<link rel="stylesheet" href="{{ asset_url('dist/company-admin.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4 foms-team-menus" data-team-menus-root data-page-url="{{ url_for('team_menus.team_menus_page') }}">
+    <h2 class="foms-team-menus__title">팀 기본 메뉴</h2>
+    <p class="foms-team-menus__lead">팀마다 보여 줄 메뉴를 고릅니다. 그 팀 사람 모두에게 적용됩니다. 한 사람만 다르게 하려면 사용자 수정 화면의 '보이는 메뉴'에서 고칩니다.</p>
+    <div class="form-text">메뉴에서만 숨깁니다. 주소를 직접 열면 지금처럼 열립니다.</div>
+
+    <div class="foms-team-menus__grid">
+        {% for box in boxes %}
+        <form class="card foms-team-menus__box" id="team-{{ box.key }}" method="post"
+              action="{{ url_for('team_menus.team_menus_save') }}"
+              data-team-menu-box data-team="{{ box.key }}" data-total="{{ box.total }}"
+              data-first-ids="{{ box.first_ids | tojson | forceescape }}">
+            <input type="hidden" name="team" value="{{ box.key }}">
+            <input type="hidden" name="base_version" value="{{ version }}">
+            <div class="foms-team-menus__head">
+                <span class="foms-team-menus__tname">{{ box.name }}</span><span class="foms-team-menus__tmeta"> · {{ box.people }}명 · <span data-team-menu-count>{{ box.total }}개 중 {{ box.count }}개 보임</span></span>
+                {% if box.own %}<div class="foms-team-menus__own">따로 고친 사람 {{ box.own }}명</div>{% endif %}
+            </div>
+            <div class="foms-team-menus__body">
+                <div data-team-menu-alert>
+                    {% if box.message %}
+                    <div class="alert {{ 'alert-success' if box.message.kind == 'ok' else 'alert-danger' }} alert-dismissible fade show" role="alert">
+                        <span>{{ box.message.text }}</span>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="닫기"></button>
+                    </div>
+                    {% endif %}
+                </div>
+                <div class="foms-team-menus__rows">
+                    {% for row in box.rows %}
+                    <div class="foms-team-menus__row{{ ' is-off' if row.locked else '' }}">
+                        <label>
+                            <input type="checkbox" class="form-check-input" name="menu" value="{{ row.id }}" data-team-menu-item
+                                   {{ 'checked' if row.checked else '' }} {{ 'disabled' if row.locked else '' }}>
+                            <span>
+                                <span class="foms-team-menus__name">{{ row.label }}</span>
+                                {% if row.note == 'locked' %}<span class="foms-team-menus__note is-red">시공팀은 열 수 없는 화면입니다.</span>
+                                {% elif row.note == 'as' %}<span class="foms-team-menus__note is-blue">AS 담당이거나 본인에게 온 AS 가 있는 사람에게만 보입니다.</span>
+                                {% elif row.note == 'perm' %}<span class="foms-team-menus__note is-blue">권한이 있는 사람에게만 보입니다.</span>{% endif %}
+                            </span>
+                        </label>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="foms-team-menus__foot">
+                <button type="button" class="btn btn-outline-secondary foms-team-menus__btn" data-team-menu-first>처음 값으로</button>
+                <button type="submit" class="btn btn-primary foms-team-menus__btn">저장</button>
+            </div>
+        </form>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ asset_url('dist/company-admin.js') }}" defer></script>
+{% endblock %}

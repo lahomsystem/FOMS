@@ -6,7 +6,7 @@ import uuid
 import pytest
 from werkzeug.exceptions import NotFound
 
-from foms.web.admin.ops_approvals import _normalize_approval_id
+from tests.support.operations_paths import _normalize_approval_id
 
 
 def test_valid_uuid_is_returned_canonical():

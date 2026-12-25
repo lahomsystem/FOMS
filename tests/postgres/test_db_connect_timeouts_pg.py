@@ -84,7 +84,7 @@ def test_relax_statement_timeout_lifts_only_current_transaction(pg_admin_url) ->
     from sqlalchemy import create_engine, text
     from sqlalchemy.orm import Session
 
-    from db import relax_statement_timeout
+    from tests.support.operations_paths import relax_statement_timeout
 
     engine = create_engine(
         "postgresql+psycopg://",

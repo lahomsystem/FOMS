@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import inspect
 import json
 import os
 import subprocess
@@ -134,7 +135,9 @@ def test_every_new_view_is_attached_to_the_real_app(app, area) -> None:
     assert routes is None or views or blueprints, "routes 가 있는데 내놓은 주소가 없다"
     assert app.extensions["area_switch"].get(area) == (import_module(f"foms.areas.{area}").TITLE if views or not blueprints else None)
     for endpoint in views:
-        assert app.view_functions[endpoint].__code__.co_filename == area_switch.__file__
+        # 요청 횟수 제한이 스위치를 한 겹 더 감싼 주소도 있다. 그 안에 스위치가 있으면 달린 것이다.
+        attached = inspect.unwrap(app.view_functions[endpoint], stop=lambda view: view.__code__.co_filename == area_switch.__file__)
+        assert attached.__code__.co_filename == area_switch.__file__
     for blueprint in blueprints:
         assert app.blueprints[blueprint.name] is blueprint
 
