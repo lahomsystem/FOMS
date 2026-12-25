@@ -113,6 +113,7 @@ def pen_no_right(tab: Tab) -> None:
     tab.click(f"{card(12)} [data-pp-open]", name="크게 보기", ms=1500)
     body = {"order_id": 12, "drawing_key": key(12, 1), "seen_version": 1}
     tab.note("권한 없는 지우기", tab.page.evaluate(SEND, ["DELETE", NOTES, body]))
+    tab.click("[data-pp-v-close]", name="크게 보기 닫기")
 
 
 ASK, ASK_SEND, ASK_CLOSE, WHY = "[data-pp-v-req]", "[data-pp-rq-send]", "[data-pp-rq-close]", "[data-pp-rq-note]"

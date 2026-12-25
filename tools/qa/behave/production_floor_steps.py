@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import json
 
-from tools.qa.behave.production_floor_open import GUARD, NO, REASON, REASON_OK, YES, again, home, later, send, sheet
+from tools.qa.behave.production_floor_open import GUARD, NO, REASON, REASON_OK, YES, again, click_and_wait, home, later, send, sheet
 from tools.qa.behave.tab import Tab
 
 
@@ -17,7 +17,7 @@ def steps(tab: Tab, number: int, step: str) -> None:
 
 def finish(tab: Tab, name: str, ms: int = 2500) -> None:
     """15번의 [완료]를 누른다. 저장하면 화면이 바뀌고, 막 뜬 화면의 단추는 시계가 가야 풀린다."""
-    tab.click(f"{pane(15)} [data-foms-step-finish]", name=name, ms=ms)
+    click_and_wait(tab, f"{pane(15)} [data-foms-step-finish]", name, ms)
     later(tab)
 
 
@@ -25,25 +25,25 @@ def steps_finish(tab: Tab) -> None:
     """공정을 끝내고 바로 되돌린다. 다시 끝내고 새로 연다. 도면이 있는 주문은 도면 카드로 간다."""
     steps(tab, 15, "assemble")
     finish(tab, "완료")
-    tab.click("[data-foms-step-undo]", name="완료 취소", ms=2500)
+    click_and_wait(tab, "[data-foms-step-undo]", "완료 취소")
     finish(tab, "다시 완료")
     again(tab)
     steps(tab, 13, "cut")
-    tab.click(f"{pane(13)} [data-foms-step-cards]", name="도면 카드로 감", ms=3000)
+    click_and_wait(tab, f"{pane(13)} [data-foms-step-cards]", "도면 카드로 감")
 
 
 def steps_row(tab: Tab) -> None:
     """PC 는 [고치기]를 켜야 줄에 완료 단추가 나온다."""
     home(tab, "tab=steps", "남은 공정")
     tab.click('[data-foms-home-steptab="inspect"]', name="검수 줄")
-    tab.click("[data-foms-prod-edit]", name="고치기 켬", ms=2500)
+    click_and_wait(tab, "[data-foms-prod-edit]", "고치기 켬")
     tab.click('[data-foms-home-steptab="inspect"]', name="검수 줄")
     done = '[data-foms-home-step-done][data-order-id="15"]'
     tab.answer("**/production/steps", 500, json.dumps({"success": False, "error": "저장하지 못했습니다"}))
     tab.click(done, name="고장", ms=1500)
     tab.real_answer("**/production/steps")
-    tab.click(done, name="줄의 완료", ms=2500)
-    tab.click('[data-foms-prod-edit="off"]', name="고치기 끔", ms=2500)
+    click_and_wait(tab, done, "줄의 완료")
+    click_and_wait(tab, '[data-foms-prod-edit="off"]', "고치기 끔")
 
 
 def hold_button(number: int) -> str:
@@ -57,13 +57,13 @@ def steps_hold(tab: Tab) -> None:
     tab.key("Escape", "그만둠")
     tab.press(hold_button(8))
     tab.visible(REASON).first.fill("색을 다시 고르는 중")
-    tab.click(REASON_OK, name="보류", ms=2500)
+    click_and_wait(tab, REASON_OK, "보류")
     tab.click(hold_button(8), name="보류 해제 창", ms=GUARD)
     later(tab)
     tab.click(NO, name="해제를 그만둠")
     tab.press(hold_button(8), ms=GUARD)
     later(tab)
-    tab.click(YES, name="보류 해제", ms=2500)
+    click_and_wait(tab, YES, "보류 해제")
 
 
 def steps_refused(tab: Tab) -> None:
@@ -96,6 +96,7 @@ def steps_no_right(tab: Tab) -> None:
     send(tab, "권한 없는 완료", "/api/orders/15/production/steps", {"key": "cut", "done": False})
     send(tab, "권한 없는 보류", "/api/orders/15/production/hold", {"active": True, "reason": "멈춤"})
     again(tab)
+    steps(tab, 8, "cut")
 
 
 def ask_and_save(tab: Tab, target: str, name: str) -> None:
@@ -103,7 +104,7 @@ def ask_and_save(tab: Tab, target: str, name: str) -> None:
     tab.click(target, name=f"{name} 누름", ms=GUARD)
     later(tab)
     if tab.visible(YES).count():
-        tab.click(YES, name=name, ms=3000)
+        click_and_wait(tab, YES, name)
 
 
 def sheet_start(tab: Tab) -> None:

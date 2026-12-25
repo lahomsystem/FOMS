@@ -17,6 +17,14 @@ PRESSES = (
     click('[data-foms-home-daybtn="2026-12-18"]'), go(f"{PAGE}?tab=steps"), click("[data-foms-home-steptab]", 1),
     go(f"{PAGE}?tab=all"), click('[data-foms-home-view="changed"]'), go(f"{PAGE}?tab=parts"), click("[data-pp-open]"),
     click("[data-pp-v-close]"), go(f"{SHEET}/1"), click("[data-foms-sheet-dwg-next]"))
+#: 스크립트가 시작했다고 뿌리에 적는 표시. 옛것과 이름이 다르고 화면에는 드러나지 않는다.
+STARTED = tuple(f"data-started-{name}" for name in (
+    "as-done", "board", "days", "defect-report", "defects", "edit", "flow", "home", "pc-sheet", "pen-owners", "request",
+    "request-image", "sheet", "sheet-page", "step-confirm", "steps"))
+OLD_STARTED = tuple(f"data-foms-{name}-bound" for name in (
+    "as-done", "defect-report", "defects", "home", "home-days", "home-steps", "pc-sheet"))
+#: 펜 스크립트의 주소를 적는 칸. 새것은 묶음 둘이다.
+PEN_FILES = tuple(f"data-pp-pen-{name}" for name in ("js", "live", "erase", "white", "ink", "touch", "mag", "mag-fwd", "native", "rec"))
 SHOTS = (
     FIRST, Shot("steps", "남은 공정", (go(f"{PAGE}?tab=steps"),)), Shot("parts", "도면 카드", (go(f"{PAGE}?tab=parts"),)),
     Shot("all", "찾기", (go(f"{PAGE}?tab=all"),)), Shot("defects", "불량", (go(f"{PAGE}?tab=defects"),)),
@@ -41,6 +49,7 @@ PROFILE = AreaProfile(
     tests="production_floor.txt",
     new_mark="dist/production-floor-",
     away="/erp/shipment",
+    unseen=(*STARTED, *OLD_STARTED, *PEN_FILES),
     api=(
         ApiRun("read", "production_floor_read.txt"),
         ApiRun("read-new-year", "production_floor_read.txt", NEW_YEAR),

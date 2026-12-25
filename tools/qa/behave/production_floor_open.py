@@ -19,7 +19,18 @@ YES, NO = "[data-foms-sheet-confirm-yes]", ".foms-btn[data-foms-sheet-confirm-no
 REASON, REASON_OK = "[data-foms-reason-detail]", "[data-foms-reason-submit]"
 #: 확인 창이 막 열리면 잘못 누른 것을 잠깐(0.4 ~ 0.8초) 버린다.
 GUARD = 1100
-ALARMS = "**/api/production/alarms/pending"
+#: 현장 알람과 급한 알림이 없다는 답, 종에 붙는 숫자의 답.
+QUIET = {"**/api/production/alarms/pending": {"data": {"urgent": [], "notices": []}}, "**/erp/api/notifications/pending-urgent*": {"data": {"items": []}},
+         "**/erp/api/notifications/badge*": {"count": 0}}
+#: 화면을 한 쪽씩 끝까지 내렸다가 맨 위로 올린다.
+SWEEP = """async () => {
+  for (let top = 0; top < document.documentElement.scrollHeight; top += innerHeight / 2) {
+    scrollTo(0, top);
+    await new Promise((done) => requestAnimationFrame(() => setTimeout(done, 30)));
+  }
+  scrollTo(0, 0);
+  await new Promise((done) => setTimeout(done, 200));
+}"""
 #: 저장 번호를 늘 같게 만든다. 서버가 저장 요청의 지문을 남기므로 번호가 다르면 DB 도 달라진다. 번호는 주소마다 다르고, 한 장면 안에서는 하나씩 커진다.
 #: 천천히 받는 그림은 바로 받게 한다. 그림 높이와 굴린 자리가 받는 때에 따라 달라지지 않게 하려는 것이고, 받은 뒤에는 표시를 제자리로 돌려 둔다.
 STEADY = """Math.random = () => 0.5;
@@ -43,9 +54,10 @@ new MutationObserver((changes) => changes.forEach((change) => change.addedNodes.
 
 
 def steady(tab: Tab) -> None:
-    """현장 알람도 없다고 답한다. 알람 창이 화면을 가리고, [확인]을 누르면 그 주문 화면으로 옮겨 가기 때문이다."""
+    """알람과 알림도 없다고 답한다. 알람 창은 화면을 가리고 [확인]을 누르면 다른 주문 화면으로 옮겨 가며, 종의 숫자는 늦게 온다."""
     tab.page.add_init_script(STEADY)
-    tab.answer(ALARMS, 200, json.dumps({"success": True, "data": {"urgent": [], "notices": []}, "error": None}))
+    for address, body in QUIET.items():
+        tab.answer(address, 200, json.dumps({"success": True, "error": None, **body}))
 
 
 def later(tab: Tab) -> None:
@@ -54,13 +66,13 @@ def later(tab: Tab) -> None:
 
 
 def settle(tab: Tab) -> None:
-    """늦게 받는 숫자와 그림이 다 오기를 기다린 뒤 맨 위로 올린다. 처음 굴러가는 자리는 그림을 받는 때에 따라 다르다."""
+    """늦게 받는 숫자와 그림을 기다리고, 끝까지 내렸다가 맨 위로 올린다. 카드는 화면에 들어와야 제 높이가 되어, 훑지 않으면 굴린 자리가 달라진다."""
     from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 
     with suppress(PlaywrightTimeoutError):
         tab.page.wait_for_load_state("networkidle", timeout=15000)
         tab.page.wait_for_function("[...document.images].every((image) => image.complete || !image.getClientRects().length)", timeout=15000)
-    tab.page.evaluate("scrollTo(0, 0)")
+    tab.page.evaluate(SWEEP)
 
 
 def again(tab: Tab) -> None:
@@ -68,6 +80,13 @@ def again(tab: Tab) -> None:
     tab.page.reload(wait_until="load")
     settle(tab)
     tab.snap("새로고침")
+
+
+def click_and_wait(tab: Tab, target: str, name: str, ms: int = 2500) -> None:
+    """누르면 화면을 새로 여는 단추. 늦게 오는 숫자까지 기다린 뒤 적는다."""
+    if tab.press(target, ms=ms):
+        settle(tab)
+        tab.snap(name)
 
 
 def show(tab: Tab, address: str, name: str) -> None:
