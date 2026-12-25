@@ -3,11 +3,10 @@
 from __future__ import annotations
 
 import re
-from typing import Any, Optional
+from typing import Any
 
-from sqlalchemy.orm.attributes import flag_modified
 
-from models import SystemSetting
+from foms.core.settings import locked_setting, read_setting, setting_version, write_setting
 
 SETTINGS_KEY = "partner_statement_profile"
 DEFAULT_PREFIX = "HD"
@@ -63,14 +62,9 @@ def _clean(raw: Any, fields) -> dict[str, str]:
     return {name: _text(raw.get(name), limit, multiline) for name, _label, limit, multiline in fields}
 
 
-def _row(db) -> Optional[SystemSetting]:
-    return db.get(SystemSetting, SETTINGS_KEY)
-
-
 def load_profile(db) -> dict[str, Any]:
     """저장한 양식 정보(없는 칸은 빈 글 · 기본값) + ``version``."""
-    row = _row(db)
-    value = row.setting_value if row is not None and isinstance(row.setting_value, dict) else {}
+    value = read_setting(db, SETTINGS_KEY)
     supplier = _clean(value.get("supplier"), SUPPLIER_FIELDS)
     supplier["doc_prefix"] = supplier["doc_prefix"] or DEFAULT_PREFIX
     supplier["pay_deadline"] = supplier["pay_deadline"] or DEFAULT_DEADLINE
@@ -78,7 +72,7 @@ def load_profile(db) -> dict[str, Any]:
     receivers = value.get("receivers") if isinstance(value.get("receivers"), dict) else {}
     return {"supplier": supplier,
             "receivers": {str(k): _clean(v, RECEIVER_FIELDS) for k, v in receivers.items()},
-            "version": int(row.version or 1) if row is not None else 0}
+            "version": setting_version(db, SETTINGS_KEY)}
 
 
 def receiver_block(profile: dict[str, Any], org: Any) -> dict[str, str]:
@@ -107,8 +101,8 @@ def save_profile(db, org_id: int, raw: Any, *, base_version: Any) -> tuple[int, 
     receiver["doc_prefix"] = receiver["doc_prefix"].upper()
     if receiver["doc_prefix"] and not _PREFIX_RE.match(receiver["doc_prefix"]):
         raise ProfileError("이 협력사 문서번호 머리는 영문 대문자 1~6자로 적어 주세요(예: RD). 공급자 것을 쓰려면 비워 두세요.")
-    row = db.query(SystemSetting).filter(SystemSetting.setting_key == SETTINGS_KEY).with_for_update().first()
-    current = int(row.version or 1) if row is not None else 0
+    value = locked_setting(db, SETTINGS_KEY)
+    current = setting_version(db, SETTINGS_KEY)
     try:
         base = int(base_version or 0)
     except (TypeError, ValueError):
@@ -119,16 +113,8 @@ def save_profile(db, org_id: int, raw: Any, *, base_version: Any) -> tuple[int, 
     old_receiver = before["receivers"].get(str(org_id)) or _clean({}, RECEIVER_FIELDS)
     changed = [f"supplier.{k}" for k, v in supplier.items() if before["supplier"].get(k) != v]
     changed += [f"receiver.{k}" for k, v in receiver.items() if old_receiver.get(k) != v]
-    value = dict(row.setting_value) if row is not None and isinstance(row.setting_value, dict) else {}
     receivers = dict(value.get("receivers") or {})
     receivers[str(org_id)] = receiver
     value.update({"supplier": supplier, "receivers": receivers})
-    if row is None:
-        row = SystemSetting(setting_key=SETTINGS_KEY, description="협력사 거래명세서 양식 정보", version=1)
-        db.add(row)
-    else:
-        row.version = current + 1
-    row.setting_value = value
-    flag_modified(row, "setting_value")
-    db.flush()
-    return int(row.version), changed
+    write_setting(db, SETTINGS_KEY, value)
+    return current + 1, changed

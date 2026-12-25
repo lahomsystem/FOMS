@@ -2,15 +2,13 @@
 
 from __future__ import annotations
 
-import copy
 import re
-from typing import Any, Optional
+from typing import Any
 
-from sqlalchemy.orm.attributes import flag_modified
 
 from foms.areas.partner_admin.service.price_list import active_price_list, iter_items
 from foms.areas.partner_portal.service.item_options import _names
-from models import SystemSetting
+from foms.core.settings import locked_setting, read_setting, setting_version, write_setting
 
 SETTINGS_KEY = "partner_width_presets"
 MAX_PRESETS = 30
@@ -24,14 +22,6 @@ class PresetError(ValueError):
     def __init__(self, message: str, status: int = 400):
         super().__init__(message)
         self.status = status
-
-
-def _row(db) -> Optional[SystemSetting]:
-    return db.get(SystemSetting, SETTINGS_KEY)
-
-
-def _value(row: Optional[SystemSetting]) -> dict[str, Any]:
-    return row.setting_value if row is not None and isinstance(row.setting_value, dict) else {}
 
 
 def _public(raw: Any) -> list[dict[str, Any]]:
@@ -52,10 +42,9 @@ def _public(raw: Any) -> list[dict[str, Any]]:
 
 def load_presets(db, org_id: int) -> dict[str, Any]:
     """이 협력사 단추 목록 + ``version``(줄이 아직 없으면 0)."""
-    row = _row(db)
-    orgs = _value(row).get("orgs")
+    orgs = read_setting(db, SETTINGS_KEY).get("orgs")
     orgs = orgs if isinstance(orgs, dict) else {}
-    return {"presets": _public(orgs.get(str(org_id))), "version": int(row.version or 1) if row is not None else 0}
+    return {"presets": _public(orgs.get(str(org_id))), "version": setting_version(db, SETTINGS_KEY)}
 
 
 def product_names(db, org_id: int) -> list[str]:
@@ -103,27 +92,19 @@ def save_presets(db, org_id: int, raw: Any, *, base_version: Any) -> tuple[int, 
     화면이 본 ``base_version`` 과 지금 version 이 다르면 409(그사이 다른 사람이 저장함).
     """
     presets = _clean(raw)
-    row = db.query(SystemSetting).filter(SystemSetting.setting_key == SETTINGS_KEY).with_for_update().first()
-    current = int(row.version or 1) if row is not None else 0
+    value = locked_setting(db, SETTINGS_KEY)
+    current = setting_version(db, SETTINGS_KEY)
     try:
         base = int(base_version or 0)
     except (TypeError, ValueError):
         base = -1
     if base != current:
         raise PresetError("그사이 다른 사람이 빼는 폭 단추를 저장했습니다. 화면을 새로 고친 뒤 다시 고쳐 주세요.", 409)
-    value = copy.deepcopy(_value(row))
     orgs = value.get("orgs") if isinstance(value.get("orgs"), dict) else {}
     before = {p["name"]: p for p in _public(orgs.get(str(org_id)))}
     changed = sorted({p["name"] for p in presets if before.get(p["name"]) != p}
                      | {name for name in before if name not in {p["name"] for p in presets}})
     orgs[str(org_id)] = presets
     value["orgs"] = orgs
-    if row is None:
-        row = SystemSetting(setting_key=SETTINGS_KEY, description="협력사 명세서 빼는 폭 단추", version=1)
-        db.add(row)
-    else:
-        row.version = current + 1
-    row.setting_value = value
-    flag_modified(row, "setting_value")
-    db.flush()
-    return int(row.version), changed
+    write_setting(db, SETTINGS_KEY, value)
+    return current + 1, changed
