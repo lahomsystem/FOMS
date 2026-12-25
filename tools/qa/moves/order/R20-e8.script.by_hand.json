@@ -50,5 +50,149 @@
   "static/js/orders/erp-as-drawing-panel.js:init": {
     "why": "눌린 곳과 단추에 형을 붙였다. 듣는 것과 부르는 차례는 같다.",
     "test": "tests/frontend/order_edit/e8a.test.ts"
+  },
+  "productsWithoutWidth": {
+    "why": "형을 붙였습니다. 빈 칸을 읽는 방식만 바뀌고 세는 법은 같습니다.",
+    "test": "tests/frontend/order_edit/e8b.test.ts"
+  },
+  "approveToDrawing": {
+    "why": "긴 함수를 답 읽기와 나눴습니다. 보내는 것과 실패 알림 글은 같습니다.",
+    "test": "tests/frontend/order_edit/e8b.test.ts"
+  },
+  "goDashboard": {
+    "why": "공유 모듈의 같은 주소 함수를 불러 씁니다. 가는 주소는 같습니다.",
+    "test": "tests/frontend/order_edit/e8b.test.ts"
+  },
+  "static/js/orders/erp-measure-done.js:run": {
+    "why": "묻기 · 저장과 넘기기 · 알림 보내기로 나눴습니다. 부르는 차례는 같습니다.",
+    "test": "tests/frontend/order_edit/e8b.test.ts"
+  },
+  "setFold": {
+    "why": "형을 붙였습니다. 접고 펴는 동작은 같습니다.",
+    "test": "tests/frontend/order_edit/e8b.test.ts"
+  },
+  "updateFoldCount": {
+    "why": "발송 수 세는 곳을 나눴습니다. 화면에 적는 글은 같습니다.",
+    "test": "tests/frontend/order_edit/e8b.test.ts"
+  },
+  "askReason": {
+    "why": "사유 창으로 묻기와 입력 창으로 묻기로 나눴습니다. 200자 확인과 글은 같습니다.",
+    "test": "tests/frontend/order_edit/e8b.test.ts"
+  },
+  "sendUndo": {
+    "why": "보내는 부분을 따로 뺐습니다. 실패하면 단추를 되살리는 것도 같습니다.",
+    "test": "tests/frontend/order_edit/e8b.test.ts"
+  },
+  "onClick": {
+    "why": "형을 붙였습니다. 두 번 눌러도 한 번만 보내는 것은 같습니다.",
+    "test": "tests/frontend/order_edit/e8b.test.ts"
+  },
+  "static/js/orders/erp-item-construction-done.js:start": {
+    "why": "화면이 갈리면 창 전역을 거치지 않고 이 함수를 바로 부릅니다. 다는 줄은 같습니다.",
+    "test": "tests/frontend/order_edit/e8b.test.ts"
+  },
+  "parseJsonResponse": {
+    "why": "답에 형을 붙였습니다. 로그인 화면 · 빈 답을 거르는 법은 같습니다.",
+    "test": "tests/frontend/order_edit/e8b.test.ts"
+  },
+  "writeAsVisitDate": {
+    "why": "방문일 적기에 형을 붙였습니다. 보내는 값은 같습니다.",
+    "test": "tests/frontend/order_edit/e8b.test.ts"
+  },
+  "postScheduleLink": {
+    "why": "일정 연결 보내기에 형을 붙였습니다. 보내는 값은 같습니다.",
+    "test": "tests/frontend/order_edit/e8b.test.ts"
+  },
+  "box": {
+    "why": "화면이 갈리면 새 자리를 다시 잡는 모듈 값이 됐습니다.",
+    "test": "tests/frontend/order_edit/e8b.test.ts"
+  },
+  "lookupUrl": {
+    "why": "화면이 갈리면 다시 읽는 모듈 값이 됐습니다.",
+    "test": "tests/frontend/order_edit/e8b.test.ts"
+  },
+  "isNewOrder": {
+    "why": "공유 모듈의 같은 판정 함수를 불러 씁니다.",
+    "test": "tests/frontend/order_edit/e8b.test.ts"
+  },
+  "currentOrderId": {
+    "why": "공유 모듈의 같은 주문 번호 함수를 불러 씁니다.",
+    "test": "tests/frontend/order_edit/e8b.test.ts"
+  },
+  "shortDate": {
+    "why": "숫자 바꾸기 함수만 달라졌습니다. 적는 날짜 글은 같습니다.",
+    "test": "tests/frontend/order_edit/e8b.test.ts"
+  },
+  "hide": {
+    "why": "자리가 없을 때를 거르고 비우는 방식만 바꿨습니다. 보이는 것은 같습니다.",
+    "test": "tests/frontend/order_edit/e8b.test.ts"
+  },
+  "static/js/orders/erp-same-customer-notice.js:render": {
+    "why": "제목 · 줄 · 여는 링크를 만드는 함수로 나눴습니다. 만드는 모양은 같습니다.",
+    "test": "tests/frontend/order_edit/e8b.test.ts"
+  },
+  "lookup": {
+    "why": "답 보여 주기를 따로 뺐습니다. 묻는 주소와 늦은 답을 버리는 법은 같습니다.",
+    "test": "tests/frontend/order_edit/e8b.test.ts"
+  },
+  "checkForm": {
+    "why": "형을 붙였습니다. 읽는 칸은 같습니다.",
+    "test": "tests/frontend/order_edit/e8b.test.ts"
+  },
+  "config": {
+    "why": "시작 함수가 채우는 모듈 값이 됐습니다.",
+    "test": "tests/frontend/order_edit/e8b.test.ts"
+  },
+  "orderId": {
+    "why": "시작 함수가 채우는 모듈 값이 됐습니다.",
+    "test": "tests/frontend/order_edit/e8b.test.ts"
+  },
+  "knownDates": {
+    "why": "시작 함수가 채우는 모듈 값이 됐습니다.",
+    "test": "tests/frontend/order_edit/e8b.test.ts"
+  },
+  "static/js/orders/erp-construction-only.js:safeJsonParse": {
+    "why": "형을 붙였습니다. 못 읽으면 빈 값을 주는 것은 같습니다.",
+    "test": "tests/frontend/order_edit/e8b.test.ts"
+  },
+  "splitDates": {
+    "why": "형을 붙였습니다. 날짜를 가르는 법은 같습니다.",
+    "test": "tests/frontend/order_edit/e8b.test.ts"
+  },
+  "fillFromSelect": {
+    "why": "형을 붙였습니다. 시간을 고르는 법은 같습니다.",
+    "test": "tests/frontend/order_edit/e8b.test.ts"
+  },
+  "dateDiff": {
+    "why": "빠진 날과 새 날 고르기에 형을 붙였습니다. 결과는 같습니다.",
+    "test": "tests/frontend/order_edit/e8b.test.ts"
+  },
+  "syncFromPick": {
+    "why": "저장한 뒤 날 목록 맞추기를 따로 뺐습니다. 맞추는 값은 같습니다.",
+    "test": "tests/frontend/order_edit/e8b.test.ts"
+  },
+  "root": {
+    "why": "형을 붙였습니다. 찾는 자리는 같습니다.",
+    "test": "tests/frontend/order_edit/e8b.test.ts"
+  },
+  "lock": {
+    "why": "형을 붙였습니다. 잠그는 칸은 같습니다.",
+    "test": "tests/frontend/order_edit/e8b.test.ts"
+  },
+  "readTime": {
+    "why": "공유 모듈의 같은 시간 읽기 함수를 불러 씁니다.",
+    "test": "tests/frontend/order_edit/e8b.test.ts"
+  },
+  "save": {
+    "why": "날 고르기 · 확인 · 값 읽기 · 보내기로 나눴습니다. 보내는 값과 알림 글은 같습니다.",
+    "test": "tests/frontend/order_edit/e8b.test.ts"
+  },
+  "addSave": {
+    "why": "단추를 만든 자리에서 바로 듣기를 답니다. 단추 모양은 같습니다.",
+    "test": "tests/frontend/order_edit/e8b.test.ts"
+  },
+  "static/js/orders/erp-construction-only.js:start": {
+    "why": "형을 붙였습니다. 잠그고 단추를 다는 차례는 같습니다.",
+    "test": "tests/frontend/order_edit/e8b.test.ts"
   }
 }

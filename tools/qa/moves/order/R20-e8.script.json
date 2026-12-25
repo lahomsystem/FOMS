@@ -125,6 +125,17 @@
     "frontend/order_edit/panels/same-customer.ts": {
       "about": "같은 손님의 다른 주문을 알려 준다.",
       "from": [
+        "static/js/orders/erp-same-customer-notice.js:TITLE",
+        "static/js/orders/erp-same-customer-notice.js:OPEN_LABEL",
+        "static/js/orders/erp-same-customer-notice.js:PHONE_ID",
+        "static/js/orders/erp-same-customer-notice.js:ADDRESS_ID",
+        "static/js/orders/erp-same-customer-notice.js:ADDRESS_MODAL_ID",
+        "static/js/orders/erp-same-customer-notice.js:EMPTY_CLASS",
+        "static/js/orders/erp-same-customer-notice.js:box",
+        "static/js/orders/erp-same-customer-notice.js:lookupUrl",
+        "static/js/orders/erp-same-customer-notice.js:lastKey",
+        "static/js/orders/erp-same-customer-notice.js:requestSeq",
+        "static/js/orders/erp-same-customer-notice.js:denied",
         "static/js/orders/erp-same-customer-notice.js:fieldValue",
         "static/js/orders/erp-same-customer-notice.js:isNewOrder",
         "static/js/orders/erp-same-customer-notice.js:currentOrderId",
@@ -140,6 +151,11 @@
     "frontend/order_edit/panels/construction-only.ts": {
       "about": "시공 날짜만 따로 고친다.",
       "from": [
+        "static/js/orders/erp-construction-only.js:config",
+        "static/js/orders/erp-construction-only.js:orderId",
+        "static/js/orders/erp-construction-only.js:OPEN_IDS",
+        "static/js/orders/erp-construction-only.js:TIMES",
+        "static/js/orders/erp-construction-only.js:knownDates",
         "static/js/orders/erp-construction-only.js:safeJsonParse",
         "static/js/orders/erp-construction-only.js:splitDates",
         "static/js/orders/erp-construction-only.js:todayIso",
