@@ -248,10 +248,6 @@
    없지만 프래그먼트 경로에도 함께 실려야 지도 버튼이 죽지 않는다. #}
 <script src="{{ asset_url('js/common/foms-schedule-map.js') }}" defer data-foms-run-once="foms-schedule-map"></script>
 <script src="{{ asset_url('dist/as-board.js') }}" defer></script>
-{# AS 화면 'AS도면' 칸 [도면팀 부탁] 작은 창(완료 주문 AS 도면 설계서 §4.4). 파일 자체가 싱글턴 가드를 든다. #}
-<script src="{{ asset_url('js/cs/as-dashboard-drawing-request.js') }}" defer data-foms-run-once="as-dashboard-drawing-request"></script>
-{# 재접수 시트를 움직이는 스크립트. 본문에 두어야 셸이 화면을 갈아 끼울 때도 함께 실린다. #}
-<script src="{{ asset_url('js/cs/as-reintake-sheet.js') }}" defer data-foms-run-once="as-reintake-sheet"></script>
 {# 완료일 칸의 [방문 없이 종료]와 회차 차트의 [AS 접수 취소]는 주문 화면과 같은 시트로 까닭을 묻는다. #}
 {% include 'partials/shared/foms_reason_sheet.html' %}
 <link rel="stylesheet" href="{{ asset_url('css/components/foms-reason-sheet.css') }}">

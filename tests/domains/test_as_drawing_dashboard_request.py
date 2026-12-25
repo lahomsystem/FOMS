@@ -25,7 +25,7 @@ from tests.domains.test_as_drawing_round import (  # noqa: F401 - 픽스처도 �
     _user,
 )
 from tests.support.asset_urls import hashed_asset_ref
-from tests.support.as_board_paths import source as as_source
+from tests.support.as_board_paths import name_in_page, source as as_source
 
 ROOT = Path(__file__).resolve().parents[2]
 _PC_UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0) Chrome/130"}
@@ -174,7 +174,7 @@ def test_dashboard_cell_offers_request_only_when_allowed(client):
     # 'AS도면' 체크 칸 뜻은 그대로다(약식 도면 표시).
     assert 'class="form-check-input as-blueprint-checkbox"' in _row(html, ready)
     assert "js/cs/as-dashboard-drawing-request.js') }}?v=" not in html  # 렌더된 주소
-    assert "/static/" + hashed_asset_ref("js/cs/as-dashboard-drawing-request.js") in html
+    assert "/static/" + hashed_asset_ref(name_in_page("js/cs/as-dashboard-drawing-request.js")) in html
 
 
 def test_dashboard_request_script_contract():

@@ -32,9 +32,12 @@ function availLabel(v: Availability): string {
   return label;
 }
 
-/** 열려 있는 창. body 에 붙어 화면을 갈아 끼워도 남으므로, 다시 켠 스크립트도 화면에서 찾는다. */
+/**
+ * 열려 있는 창. body 에 붙어 화면을 갈아 끼워도 남으므로, 다시 켠 스크립트도 화면에서 찾는다.
+ * 도면팀 부탁 창도 같은 모양의 class 를 쓰므로 뺀다.
+ */
 function openedPop(): HTMLElement | null {
-  return document.querySelector<HTMLElement>('.erp-as-avail-pop');
+  return document.querySelector<HTMLElement>('.erp-as-avail-pop:not(.erp-as-drawing-req-pop)');
 }
 
 function closePop(): void {

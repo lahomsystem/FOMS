@@ -1,9 +1,6 @@
 {# 휴대폰에서 AS 를 다시 접수하는 아래 서랍.
-#}{# AS 재접수 바텀시트(목업 2-B) — 모바일 v2 카드의 [data-as-reintake-open] 탭으로 열린다.
-   Bootstrap offcanvas-bottom(프로젝트 관행: as_mobile_controls.html 필터 드로어와 동일 패턴).
-   배선은 static/js/cs/as-reintake-sheet.js 한 곳(문서 위임 + 싱글턴 가드) — 인라인 script 금지.
-   제출은 기존 라우트 POST /api/orders/<id>/as/register 를 그대로 쓴다(새 URL 없음 →
-   write-guard/mutation-policy manifest 추가 등재 불필요). #}
+#}{# 카드의 [data-as-reintake-open] 단추로 열고, 채우기와 보내기는 frontend/as_board/reintake-sheet.ts 가 한다.
+   접수는 POST /api/orders/<id>/as/register 로 보낸다. #}
 <div
   class="offcanvas offcanvas-bottom erp-as-reintake-sheet"
   tabindex="-1"

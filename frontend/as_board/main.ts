@@ -8,6 +8,7 @@ import { listenCancel } from './cancel';
 import { listenCloseNoVisit } from './close-no-visit';
 import { listenColumns } from './columns';
 import { bindAsDateAndWorkerInputs } from './date-inputs';
+import { listenDrawingRequest } from './drawing-request';
 import { listenToEvents } from './events';
 import { offerFinishAsk } from './finish-ask';
 import { highlightTimelineStatic } from './highlight';
@@ -16,6 +17,7 @@ import { scrollToFocusedOrder, wireTimelineHint } from './list-load';
 import { stops } from './listen';
 import { watchPcTable } from './pc-table';
 import { offerPushConfirm } from './push-confirm';
+import { listenReintakeSheet } from './reintake-sheet';
 import { listenTabletCompare } from './tablet-compare';
 
 startScreen('.erp-as-dashboard', '__fomsAsDashboardAbortController', (root) => {
@@ -33,6 +35,8 @@ startScreen('.erp-as-dashboard', '__fomsAsDashboardAbortController', (root) => {
   offerAttachmentOrder();
   wireCameraBar();
   listenTabletCompare();
+  listenDrawingRequest();
+  listenReintakeSheet();
   bindAsDateAndWorkerInputs(document);
   loadConstructionWorkerOptions().catch(() => undefined);
   stopWhenRemoved(root, stops);

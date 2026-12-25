@@ -176,14 +176,14 @@
                 <input type="checkbox" class="form-check-input as-blueprint-checkbox"
                   {% if r.has_as_blueprint %}checked{% endif %} aria-label="주문 #{{ r.id }} AS도면 여부">
                 {% if r.as_drawing_state %}<a class="d-block small lh-sm" href="/edit/{{ r.id }}" title="{{ r.as_drawing_state.title }}">{% for w in r.as_drawing_state.words %}<span class="text-nowrap">{{ w }}</span> {% endfor %}</a>{% endif %}
-                {# [도면팀 부탁](완료 주문 AS 도면 설계서 §4.4): 열린 AS 접수에 부탁만 붙인다 — 접수는 다시 저장하지 않는다.
-                   작은 창 · 칸 글자 바꾸기는 as-dashboard-drawing-request.js. 서버가 같은 조건으로 한 번 더 막는다. #}
+                {# [도면팀 부탁]은 열린 AS 접수에 부탁만 붙이고 접수를 다시 저장하지 않는다.
+                   작은 창은 frontend/as_board/drawing-request.ts 가 연다. 서버가 같은 조건으로 한 번 더 막는다. #}
                 {% if r.as_drawing_can_request and can_edit_erp|default(false) %}<button type="button" class="erp-as-drawing-req-btn" data-as-drawing-request
                   data-as-received="{{ r.as_received_date or '' }}" aria-label="도면팀에 정확한 도면 부탁"><span class="text-nowrap">도면팀</span> <span class="text-nowrap">부탁</span></button>{% endif %}
               </td>
               <td class="erp-as-content-cell">
-                {# 재발 칩은 매크로 바깥(형제)에 둔다 — as-dashboard.js replaceAsCellSummary 는
-                   .as-tl-cell outerHTML 만 갈아끼우므로 타임라인 갱신 뒤에도 칩이 살아남는다. #}
+                {# 재발 칩은 매크로 바깥(형제)에 둔다. 타임라인을 새로 그릴 때는
+                   .as-tl-cell 만 갈아 끼우므로 칩이 남는다. #}
                 {% if r.as_recurrence %}<span class="erp-as-recur-chip"
                   title="지난 건과 같은 증상이 다시 생긴 AS입니다">재발</span>{% endif %}
                 {{ render_as_timeline_cell(r.id, r.as_timeline_view) }}

@@ -1,0 +1,134 @@
+{
+  "static/js/cs/as-reintake-sheet.js:buildPrevLines": {
+    "why": "머리 줄 만드는 일을 prevHead 로 나누고 빈 줄은 마지막에 거른다. 나오는 줄은 같다.",
+    "test": "tests/frontend/as_board/reintake-sheet.test.ts::누른 카드의 값으로 채우고, 조금 뒤 글 칸에 초점을 준다"
+  },
+  "static/js/cs/as-reintake-sheet.js:fillPrev": {
+    "why": "옛 q 는 inSheet 로 부른다. 줄이 없을 때 일찍 끝내던 것을 상자를 감추는 한 줄로 합쳤다. 화면은 같다.",
+    "test": "tests/frontend/as_board/reintake-sheet.test.ts::누른 카드의 값으로 채우고, 조금 뒤 글 칸에 초점을 준다"
+  },
+  "static/js/cs/as-reintake-sheet.js:resetForm": {
+    "why": "칸마다 적던 같은 일을 이름 목록으로 묶고, 화면을 넘겨 이어지는 상태를 받아 비운다. 비우는 칸과 값은 같다.",
+    "test": "tests/frontend/as_board/reintake-sheet.test.ts::고르고 적은 것은 다시 열면 비운다"
+  },
+  "static/js/cs/as-reintake-sheet.js:fillWorkerOptions": {
+    "why": "이름을 추리는 일을 workerNames 로 나눴다. 묻는 주소와 채우는 목록은 같다.",
+    "test": "tests/frontend/as_board/reintake-sheet.test.ts::처음에 목록을 못 불러왔으면 서랍을 열 때 다시 묻는다"
+  },
+  "static/js/cs/as-reintake-sheet.js:openSheet": {
+    "why": "제목과 주문 줄을 fillHead 로 나누고 bootstrap 은 부를 때 찾는다. 차례와 글은 같다.",
+    "test": "tests/frontend/as_board/reintake-sheet.test.ts::누른 카드의 값으로 채우고, 조금 뒤 글 칸에 초점을 준다"
+  },
+  "static/js/cs/as-reintake-sheet.js:@296": {
+    "why": "서랍 안 단추는 onSheetClick 으로 나눴다. 옛 스크립트가 켜진 화면에서는 새 코드가 손대지 않는다.",
+    "test": "tests/frontend/as_board/reintake-sheet.test.ts::고른 것을 모두 싣고 사진을 올린 뒤 미완료 탭으로 간다"
+  },
+  "static/js/cs/as-reintake-sheet.js:@335": {
+    "why": "상태를 받아 쓰고, 옛 스크립트가 켜진 화면에서는 손대지 않는다. 담는 파일과 장수 글은 같다.",
+    "test": "tests/frontend/as_board/reintake-sheet.test.ts::고른 것을 모두 싣고 사진을 올린 뒤 미완료 탭으로 간다"
+  },
+  "static/js/cs/as-reintake-sheet.js:state": {
+    "why": "묶음은 화면을 갈아 끼울 때마다 다시 돌므로 상태를 kept 로 이어 간다. 옛 스크립트가 한 번만 켜지던 것과 같다.",
+    "test": "tests/frontend/as_board/reintake-sheet.test.ts::돌아와 다시 눌러도 두 번 접수하지 않고, 끝난 뒤에는 다시 보낼 수 있다"
+  },
+  "static/js/cs/as-reintake-sheet.js:q": {
+    "why": "서랍을 찾는 sheetEl 을 합쳤다. 찾는 요소는 같다.",
+    "test": "tests/frontend/as_board/reintake-sheet.test.ts::누른 카드의 값으로 채우고, 조금 뒤 글 칸에 초점을 준다"
+  },
+  "static/js/cs/as-reintake-sheet.js:toast": {
+    "why": "띠에 띄우는 일을 도면 부탁 창과 함께 쓰는 showScreenToast 로 옮겼다. 띠, 휴대폰 알림, 경고 창의 차례는 같다.",
+    "test": "tests/frontend/as_board/reintake-sheet.test.ts::알림 띠가 없으면 휴대폰 알림, 그것도 없으면 경고 창으로 알린다"
+  },
+  "static/js/cs/as-reintake-sheet.js:setStatus": {
+    "why": "옛 q 는 inSheet 로 부른다. 오류 여부는 안 주면 거짓이다. 글과 모양은 같다.",
+    "test": "tests/frontend/as_board/reintake-sheet.test.ts::적지 않으면 보내지 않고 알려 준다"
+  },
+  "static/js/cs/as-reintake-sheet.js:closeSheet": {
+    "why": "bootstrap 을 부를 때 찾아 같은 서랍을 닫는다.",
+    "test": "tests/frontend/as_board/reintake-sheet.test.ts::고른 것을 모두 싣고 사진을 올린 뒤 미완료 탭으로 간다"
+  },
+  "static/js/cs/as-reintake-sheet.js:incompleteTabUrl": {
+    "why": "문법만 바꿨다. 만드는 주소는 같다.",
+    "test": "tests/frontend/as_board/reintake-sheet.test.ts::고른 것을 모두 싣고 사진을 올린 뒤 미완료 탭으로 간다"
+  },
+  "static/js/cs/as-reintake-sheet.js:selectedBillingType": {
+    "why": "고른 비용을 읽는 일과 싣는 일을 addBilling 하나로 합쳤다. 싣는 값은 같다.",
+    "test": "tests/frontend/as_board/reintake-sheet.test.ts::유상인데 금액이 0"
+  },
+  "static/js/cs/as-reintake-sheet.js:uploadPhotos": {
+    "why": "상태를 받아 쓰고 올리는 도구는 부를 때 찾는다. 보내는 값과 알림 글은 같다.",
+    "test": "tests/frontend/as_board/reintake-sheet.test.ts::사진 올리는 일이"
+  },
+  "static/js/cs/as-reintake-sheet.js:submit": {
+    "why": "본문 만들기, 접수, 뒷일을 payloadOf · register · finishUp 으로 나눴다. 요청과 알림의 차례는 같다.",
+    "test": "tests/frontend/as_board/reintake-sheet.test.ts::보내는 동안 다시 눌러도 한 번만 보낸다"
+  },
+  "static/js/cs/as-dashboard-drawing-request.js:drafts": {
+    "why": "drafts · pop · ctl · busy 를 state 하나로 묶어 kept 로 화면을 넘겨 이어 간다.",
+    "test": "tests/frontend/as_board/drawing-request.test.ts::닫아 둔 글은 화면을 옮겼다 돌아와도 남는다"
+  },
+  "static/js/cs/as-dashboard-drawing-request.js:orderIdOf": {
+    "why": "문법만 바꿨다. 읽는 주문 번호는 같다.",
+    "test": "tests/frontend/as_board/drawing-request.test.ts::단추로 열고 같은 단추로 닫으며, 다른 줄의 단추를 누르면 그 줄의 창으로 바뀐다"
+  },
+  "static/js/cs/as-dashboard-drawing-request.js:files": {
+    "why": "담는 칸을 state.order 에서 읽는다.",
+    "test": "tests/frontend/as_board/drawing-request.test.ts::올리는 중에 옮겼다 돌아와도 창이 닫히지 않고, 끝나면 닫힌다"
+  },
+  "static/js/cs/as-dashboard-drawing-request.js:closePop": {
+    "why": "state 를 쓰고, 닫을 때 문서에 단 듣기를 뗀다. 남기는 글과 파일은 같다.",
+    "test": "tests/frontend/as_board/drawing-request.test.ts::Esc · 바깥 누르기 · 닫기 단추로 닫고, 닫기 단추는 부탁 단추에 초점을 돌려준다"
+  },
+  "static/js/cs/as-dashboard-drawing-request.js:clipboardImages": {
+    "why": "그림 하나를 만드는 일을 shotOf 로 나눴다. 파일 이름 짓는 법은 같다.",
+    "test": "tests/frontend/as_board/drawing-request.test.ts::고르기 · 붙여 넣기 · 끌어다 놓기로 담고, 다른 파일은 받지 않는다"
+  },
+  "static/js/cs/as-dashboard-drawing-request.js:addFiles": {
+    "why": "담는 칸을 state.order 에서 읽는다. 거르는 조건과 알림 글은 같다.",
+    "test": "tests/frontend/as_board/drawing-request.test.ts::고르기 · 붙여 넣기 · 끌어다 놓기로 담고, 다른 파일은 받지 않는다"
+  },
+  "static/js/cs/as-dashboard-drawing-request.js:isFileDrag": {
+    "why": "문법만 바꿨다.",
+    "test": "tests/frontend/as_board/drawing-request.test.ts::붙여 넣기와 끌어다 놓기는 브라우저가 따로 처리하지 않게 막는다"
+  },
+  "static/js/cs/as-dashboard-drawing-request.js:position": {
+    "why": "배율은 셸의 pageZoom 으로 읽는다. 자리 계산은 같다.",
+    "test": "tests/frontend/as_board/drawing-request.test.ts::화면 크기를 키운 화면에서는 배율로 나눈다"
+  },
+  "static/js/cs/as-dashboard-drawing-request.js:openPop": {
+    "why": "창 모양은 buildWindow, 파일 칸은 mountFiles, 창 안의 일은 wire 로 나눴다. 그려지는 요소와 차례는 같다.",
+    "test": "tests/frontend/as_board/drawing-request.test.ts::단추로 열고 같은 단추로 닫으며, 다른 줄의 단추를 누르면 그 줄의 창으로 바뀐다"
+  },
+  "static/js/cs/as-dashboard-drawing-request.js:@284": {
+    "why": "단추만 화면에서 듣고, 바깥 누르기와 Esc 는 창이 떠 있는 동안에만 듣는다. 옛 스크립트가 켜진 화면에서는 손대지 않는다.",
+    "test": "tests/frontend/as_board/drawing-request.test.ts::창과 적던 것이 남고, 붙여 넣기 · 끌어다 놓기 · Esc 가 그대로 된다"
+  },
+  "static/js/cs/as-dashboard-drawing-request.js:actButton": {
+    "why": "안에서 쓰는 이름만 바꿨다.",
+    "test": "tests/frontend/as_board/drawing-request.test.ts::Esc · 바깥 누르기 · 닫기 단추로 닫고, 닫기 단추는 부탁 단추에 초점을 돌려준다"
+  },
+  "static/js/cs/as-dashboard-drawing-request.js:stateLink": {
+    "why": "요소를 하나씩 만들어 붙인다. 주소, 설명 글, 낱말 칸의 모양은 같다.",
+    "test": "tests/frontend/as_board/drawing-request.test.ts::글만 보내면 칸에 지금 상태를 적는다"
+  },
+  "static/js/cs/as-dashboard-drawing-request.js:settle": {
+    "why": "안에서 쓰는 이름만 바꿨다.",
+    "test": "tests/frontend/as_board/drawing-request.test.ts::글만 보내면 칸에 지금 상태를 적는다"
+  },
+  "static/js/cs/as-dashboard-drawing-request.js:feedback": {
+    "why": "띠에 띄우는 일을 재접수 서랍과 함께 쓰는 showScreenToast 로 옮겼다. 띠가 없으면 경고 창인 것은 같다.",
+    "test": "tests/frontend/as_board/drawing-request.test.ts::알림 띠가 없으면 경고 창으로 알린다"
+  },
+  "static/js/cs/as-dashboard-drawing-request.js:post": {
+    "why": "문법과 타입만 바꿨다. 보내는 요청과 끊겼을 때의 글은 같다.",
+    "test": "tests/frontend/as_board/drawing-request.test.ts::올리는 동안에는 닫히지 않고, 다른 단추를 눌러도 그대로이며, 한 번만 보낸다"
+  },
+  "static/js/cs/as-dashboard-drawing-request.js:upload": {
+    "why": "창의 자리 묶음을 받고 올리는 도구는 부를 때 찾는다. 못 올린 개수를 세는 법은 같다.",
+    "test": "tests/frontend/as_board/drawing-request.test.ts::기록 번호가 없으면 파일은 못 올린 것으로 알린다"
+  },
+  "static/js/cs/as-dashboard-drawing-request.js:send": {
+    "why": "거절을 refused, 끝난 알림을 announce 로 나눴다. 창 상태는 SendWindow 로 다룬다. 차례는 같다.",
+    "test": "tests/frontend/as_board/drawing-request.test.ts::남은 창에서 보내면 한 번만 나가고 알린다"
+  }
+}

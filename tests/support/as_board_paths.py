@@ -157,6 +157,8 @@ _NAMES_IN_PAGE = {
             "js/cs/as-dashboard-columns.js",
             "js/foms/tablet-as-compare.js",
             "js/foms/as-camera-bar.js",
+            "js/cs/as-dashboard-drawing-request.js",
+            "js/cs/as-reintake-sheet.js",
         )
     },
     **{
