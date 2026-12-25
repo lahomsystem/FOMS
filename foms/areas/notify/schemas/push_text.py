@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from typing import Any, Dict, Mapping, Optional, Sequence, Tuple
 
 from foms.areas.notify.schemas.cs_draft_link import NOTIFY_DRAFT_READY
@@ -32,7 +33,7 @@ _URGENT_WITH_OWN_TEXT = frozenset({"URGENT_MENTION", "NAVER_ORDER_CLAIMED", "NAV
 _DATE_RE = re.compile(r"^(\d{4})-(\d{2})-(\d{2})$")
 _NAME_MAX = 20
 
-#: 종류마다 (제목, 본문 꼬리). 꼬리 앞에 ``이름 #번호 · `` 가 붙는다. 사실이 필요한 종류는 ``_resolve`` 가 따로 만든다.
+#: 종류마다 (제목, 본문 꼬리). 꼬리 앞에 ``이름 #번호 · `` 가 붙는다. 사실이 필요한 종류는 ``resolve`` 가 따로 만든다.
 _STATIC: Dict[str, Tuple[str, str]] = {
     "DRAWING_REVISION": ("도면 수정 요청", "수정 요청이 들어왔습니다"),
     "DRAWING_TRANSFER_CANCELLED": ("도면 전달 취소", "도면팀이 전달을 취소했습니다. 받은 도면은 쓰지 마세요"),
@@ -47,10 +48,10 @@ _STATIC: Dict[str, Tuple[str, str]] = {
     "MEASURE_SAME_DAY_ADDED": ("긴급 실측 추가", "오늘 실측이 긴급 추가됐습니다"),
     "SALES_COMMISSION_DEDUCTION": ("수수료 차감", "수수료 차감이 바뀌었습니다. 눌러서 확인해 주세요"),
     "SALES_ORDER_ASSIGNED": ("새 주문 배정", "새 주문이 배정됐습니다. 눌러서 확인해 주세요"),
-    # 기사님이 [시공 완료]를 누름 — 출고 · CS · 회계 팀과 그 주문 영업 담당 폰에(설계서 2026-12-17-installer-dayoff-and-notices §3).
+    # 기사님이 [시공 완료]를 누름 — 출고 · CS · 회계 팀과 그 주문 영업 담당 폰에 간다.
     "CONSTRUCTION_DONE": ("시공 완료", "기사님이 시공을 마쳤습니다"),
     "CONSTRUCTION_UNDONE": ("시공 완료 취소", "잘못 누른 시공 완료를 취소했습니다"),
-    # 회계팀이 시공비 문의에 답함 — 기사님 폰에만. 금액 · 줄 내용은 잠금 화면에 싣지 않는다(설계서 2026-12-19 §3.5).
+    # 회계팀이 시공비 문의에 답함 — 기사님 폰에만. 금액 · 줄 내용은 잠금 화면에 싣지 않는다.
     "INSTALLER_PAY_INQUIRY_ANSWERED": ("시공비 문의에 답이 왔습니다", "회계팀이 답을 남겼습니다. 눌러서 확인해 주세요"),
     "SHIPMENT_LOAD_CHANGED": ("상차지 변경", "상차지가 바뀌었습니다. 눌러서 출고 탭을 확인해 주세요"),
     "PRODUCTION_DEFECT_ALERT": ("생산 불량", "불량을 알렸습니다. 눌러서 확인해 주세요"),
@@ -94,7 +95,7 @@ def _person(value: Any) -> str:
 
 
 def _md(value: Any) -> str:
-    """``2026-12-18`` → ``12/18``. 꼴이 다르면 빈 글."""
+    """날짜 글(``YYYY-MM-DD``)을 ``12/18`` 꼴로 바꾼다. 꼴이 다르면 빈 글."""
     match = _DATE_RE.match(value) if isinstance(value, str) else None
     return f"{int(match.group(2))}/{int(match.group(3))}" if match else ""
 
@@ -135,6 +136,10 @@ def _date_changed_tail(facts: Mapping[str, Any]) -> str:
     if added:  # 하루 → 이틀: 늘어난 날만
         return f"{added} 시공일이 추가됐습니다"
     return "시공일이 바뀌었습니다. 확인해 주세요"
+
+
+def _shipment_date(facts: Mapping[str, Any]) -> Tuple[str, str]:
+    return "시공일 변경", _date_changed_tail(facts)
 
 
 def _is_hotfix(title: str, facts: Mapping[str, Any]) -> bool:
@@ -263,7 +268,7 @@ _NAVER_CLAIM_TITLE_RE = re.compile(r"^네이버 ([가-힣]+(?: [가-힣]+)?)(?: 
 
 
 def _naver_claim(title: str) -> Tuple[str, str]:
-    """반품 · 교환 · 직권취소도 '취소 요청'으로 뜨던 것을 알림 제목의 실제 상태로 바꾼다(12-18 판정)."""
+    """반품 · 교환 · 직권취소도 '취소 요청'으로 보이지 않게, 알림 제목에 적힌 실제 상태로 글을 만든다."""
     m = _NAVER_CLAIM_TITLE_RE.match(title.strip())
     if not m:
         return _STATIC["NAVER_ORDER_CLAIMED"]
@@ -271,32 +276,35 @@ def _naver_claim(title: str) -> Tuple[str, str]:
     return f"네이버 {label}", f"네이버에서 {label} 상태로 바뀌었습니다. 눌러서 확인해 주세요"
 
 
+#: 알림 제목과 사실 칸을 함께 보고 글을 만드는 종류.
+_BY_TITLE: Dict[str, Callable[[str, Mapping[str, Any]], Tuple[str, str]]] = {
+    "PRODUCTION_ORDER_CHANGED": _production,
+    "DRAWING_TRANSFERRED": _transferred,
+    "REGIONAL_SHARE_ASK": _regional,
+}
+
+#: 사실 칸만 보고 글을 만드는 종류.
+_BY_FACTS: Dict[str, Callable[[Mapping[str, Any]], Tuple[str, str]]] = {
+    "URGENT_ESCALATION": _escalation,
+    "URGENT_MENTION": _mention,
+    "NAVER_APP_EXPIRY": _expiry,
+    "ERP_ORDER_CHANGED": _order_changed,
+    "SHIPMENT_ORDER_CHANGED": _shipment_date,
+    "DRAWING_FILE_REMOVED": _file_removed,
+    "DRAWING_HANDOFF_DUE": _handoff_due,
+}
+
+
 def resolve(ntype: str, title: str = "", facts: Optional[Mapping[str, Any]] = None) -> Tuple[str, str]:
-    """종류 → (제목, 본문 꼬리). 사실 칸이 비어 있어도 4-1 표의 고정 부분은 나온다."""
+    """종류에 맞는 (제목, 본문 꼬리). 사실 칸이 비어 있어도 정해진 글은 나온다."""
     facts = facts if isinstance(facts, dict) else {}
     title = str(title or "")
-    if ntype == "PRODUCTION_ORDER_CHANGED":
-        return _production(title, facts)
-    if ntype == "DRAWING_TRANSFERRED":
-        return _transferred(title, facts)
-    if ntype == "REGIONAL_SHARE_ASK":
-        return _regional(title, facts)
-    if ntype == "URGENT_ESCALATION":
-        return _escalation(facts)
-    if ntype == "URGENT_MENTION":
-        return _mention(facts)
+    if ntype in _BY_TITLE:
+        return _BY_TITLE[ntype](title, facts)
+    if ntype in _BY_FACTS:
+        return _BY_FACTS[ntype](facts)
     if ntype == "NAVER_ORDER_CLAIMED":
         return _naver_claim(title)
-    if ntype == "NAVER_APP_EXPIRY":
-        return _expiry(facts)
-    if ntype == "ERP_ORDER_CHANGED":
-        return _order_changed(facts)
-    if ntype == "SHIPMENT_ORDER_CHANGED":
-        return "시공일 변경", _date_changed_tail(facts)
-    if ntype == "DRAWING_FILE_REMOVED":
-        return _file_removed(facts)
-    if ntype == "DRAWING_HANDOFF_DUE":
-        return _handoff_due(facts)
     return _STATIC.get(ntype, _UNKNOWN)
 
 

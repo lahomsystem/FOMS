@@ -2,5 +2,9 @@
   "foms/services/notifications/backfill.py:process_notification": {
     "why": "DB 에 넣지 않고 세기만 하는 길을 _count_only 로 떼어 냈다. 세는 법과 조회 차례는 전과 같다.",
     "test": "tests/domains/test_notify_payload_same.py::test_fill_one_old_notice"
+  },
+  "foms/services/notifications/escalation.py:_stage_minutes": {
+    "why": "환경변수를 읽는 일만 공용 함수(env_text)에 맡겼다. 없는 값 · 빈칸 · 앞뒤 공백을 다루는 결과는 전과 같다.",
+    "test": "tests/domains/test_notify_text_same.py::test_settings_read_the_same"
   }
 }

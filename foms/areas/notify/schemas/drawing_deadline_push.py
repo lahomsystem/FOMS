@@ -7,7 +7,7 @@ from typing import Any, Tuple
 
 NOTIFICATION_TYPE = "DRAWING_DEADLINE_DUE"
 
-#: 주문 하나짜리 알림의 제목 — 마감 날 · 마감 뒤 일하는 날(§9-4 · §9-7).
+#: 주문 하나짜리 알림의 제목 — 마감 날 아침과, 마감이 지난 뒤 일하는 날 아침에 쓴다.
 TITLE_MORNING = "오늘 도면 마감이에요"
 TITLE_LATE = "도면 마감이 지났어요"
 TITLES = (TITLE_MORNING, TITLE_LATE)
@@ -38,7 +38,7 @@ def is_drawing_deadline_type(notification_type: Any) -> bool:
 
 
 def drawing_deadline_deep_link(order_id: Any) -> str:
-    """누르면 여는 곳 = 도면 작업실 그 주문(까닭 다섯 가운데 넷 — 그리기 · 고치기 · 담당 정하기 · 고객컨펌 완료 — 을 거기서 한다).
+    """누르면 여는 곳은 도면 작업실의 그 주문이다. 그리기 · 고치기 · 담당 정하기 · 고객컨펌 완료를 모두 거기서 한다.
 
     Args:
         order_id: 주문 번호(없으면 도면 작업실 목록).
@@ -59,12 +59,12 @@ def bundle_title(count: int) -> str:
 
 
 def drawing_deadline_push_text(title: Any, order_id: Any, customer_name: str) -> Tuple[str, str]:
-    """폰 배너 (제목, 본문). 알려진 제목에만 맞는 폰 제목을 쓰고, 본문은 이 파일의 고정 글로 만든다.
+    """폰 알림 (제목, 본문). 알려진 제목에만 맞는 폰 제목을 쓰고, 본문은 이 파일의 고정 글로 만든다.
 
     Args:
         title: 알림 줄 제목(:data:`TITLES` 가운데 하나이거나 :func:`bundle_title` 꼴이어야 맞는 글을 쓴다).
         order_id: 주문 번호(여럿을 모은 알림은 비어 있다).
-        customer_name: 배너용 고객 이름(이미 다듬은 값 — 비면 ``주문 #번호``).
+        customer_name: 폰 알림에 싣는 고객 이름(이미 다듬은 값 — 비면 ``주문 #번호``).
 
     Returns:
         ``('오늘 도면 마감입니다', '김가짜 #12 · 오늘까지 도면이 생산으로 내려와야 합니다')`` 꼴. 여럿이면

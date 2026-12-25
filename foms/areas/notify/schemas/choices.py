@@ -114,13 +114,13 @@ GROUPS: tuple[ChoiceGroup, ...] = (
     )),
 )
 
-#: 협력사 직원만 받는 알림 — 이 화면에서 고르지 않는다(협력사 관리 화면 몫, 설계서 §4 '빠지는 것').
+#: 협력사 직원만 받는 알림 — 이 화면에서 고르지 않는다(협력사 관리 화면에서 정한다).
 PARTNER_ONLY_TYPES = frozenset({
     "PARTNER_NOTICE", "PARTNER_DRAWING_READY", "PARTNER_CONSTRUCTION_DATE", "PARTNER_AS_VISIT",
     "PARTNER_CONSTRUCTION_DONE", "PARTNER_CONSTRUCTION_UNDONE",
 })
 
-#: 마지막 한 명은 끌 수 없는 관리 줄(사장님 답 2026-12-18 #2) — 켜 둔 활성 관리자가 한 명은 남아야 한다.
+#: 마지막 한 명은 끌 수 없는 관리 줄 — 켜 둔 활성 관리자가 한 명은 남아야 한다.
 ADMIN_GUARDED_KEYS: tuple[str, ...] = ("account_requests", "worker_status")
 ITEMS: tuple[ChoiceItem, ...] = tuple(item for group in GROUPS for item in group.items)
 ALL_ITEM_KEYS: frozenset[str] = frozenset(item.key for item in ITEMS)

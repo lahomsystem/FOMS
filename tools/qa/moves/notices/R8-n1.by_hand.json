@@ -1,0 +1,30 @@
+{
+  "foms/services/notifications/facts.py:_check_value": {
+    "why": "칸마다 다른 검사를 작은 함수로 나누고 칸 이름으로 찾는 표(_CHECKS)로 만들었다. 받는 값과 오류 글은 전과 같다.",
+    "test": "tests/domains/test_notify_text_same.py::test_every_box_takes_the_same_values"
+  },
+  "foms/services/notifications/facts.py:make_facts": {
+    "why": "칸 검사를 _check_value 대신 표(_CHECKS)에서 찾아 부른다. 칸을 보는 차례와 오류 글은 전과 같다.",
+    "test": "tests/domains/test_notify_text_same.py::test_every_box_takes_the_same_values"
+  },
+  "foms/services/notifications/facts.py:safe_facts": {
+    "why": "함수 안에서 하던 logging 불러오기를 파일 맨 위로 옮겼다. 기록하는 이름과 글은 전과 같다.",
+    "test": "tests/domains/test_notify_text_same.py::test_every_box_takes_the_same_values"
+  },
+  "foms/services/notifications/push_text.py:resolve": {
+    "why": "종류마다 이어지던 if 를 종류로 찾는 표로 바꿨다. 나오는 제목과 본문은 전과 같다.",
+    "test": "tests/domains/test_notify_text_same.py::test_text_of_every_kind"
+  },
+  "foms/services/notifications/link_target.py:_rule_url": {
+    "why": "이어지던 if 를 종류로 찾는 표와 종류별 작은 함수로 나눴다. 갈 곳은 전과 같다.",
+    "test": "tests/domains/test_notify_link_target_same.py::test_every_kind_for_everyone"
+  },
+  "foms/services/notifications/link_target.py:_rule_url_tail": {
+    "why": "_rule_url 의 뒷부분이어서 같은 표에 합쳤다. 갈 곳은 전과 같다.",
+    "test": "tests/domains/test_notify_link_target_same.py::test_every_kind_for_everyone"
+  },
+  "foms/services/notifications/link_target.py:notification_target": {
+    "why": "흩어져 있던 값을 한 묶음(_Tap)으로 만들어 _rule_url 에 넘긴다. 갈 곳은 전과 같다.",
+    "test": "tests/domains/test_notify_link_target_same.py::test_every_kind_for_everyone"
+  }
+}

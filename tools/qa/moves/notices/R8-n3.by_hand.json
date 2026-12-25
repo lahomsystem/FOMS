@@ -38,5 +38,9 @@
   "foms/services/notifications/notification_push_delivery.py:_warn_missing_env_once": {
     "why": "환경변수를 읽는 일만 공용 함수(env_text)에 맡겼다. 없는 값 · 빈칸 · 앞뒤 공백을 다루는 결과는 전과 같다.",
     "test": "tests/domains/test_notify_push_same.py::test_background_job"
+  },
+  "foms/services/notifications/push_sender.py:_p1_types": {
+    "why": "환경변수를 읽는 일만 공용 함수(env_text)에 맡겼다. 없는 값 · 빈칸 · 앞뒤 공백을 다루는 결과는 전과 같다.",
+    "test": "tests/domains/test_notify_text_same.py::test_settings_read_the_same"
   }
 }

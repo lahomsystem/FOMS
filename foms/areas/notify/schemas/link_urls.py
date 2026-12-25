@@ -59,11 +59,11 @@ _ORDER_SCREEN_TYPES = frozenset({
     "URGENT_MENTION", CONSTRUCTION_UNDONE,
 })
 
-# 시공 완료 · 협력사 주문 삭제 — 받는 사람에 따라 시공 완료 탭 · 휴지통 · 종 목록으로 간다(2026-12-18).
+# 시공 완료 · 협력사 주문 삭제 — 받는 사람에 따라 시공 완료 탭 · 휴지통 · 종 목록으로 간다.
 _COMPLETION_TYPES = frozenset({CONSTRUCTION_DONE})
 _TRASH_TYPES = frozenset({"PARTNER_ORDER_DELETED"})
 
-# 관리자 공지 — 주문이 걸렸으면 그 주문 화면, 아니면 대시보드를 열면서 종 목록을 펼쳐 그 공지를 보여 준다(2026-12-18).
+# 관리자 공지 — 주문이 걸렸으면 그 주문 화면, 아니면 대시보드를 열면서 종 목록을 펼쳐 그 공지를 보여 준다.
 _ANNOUNCEMENT_TYPES = frozenset({"ANNOUNCEMENT", "URGENT_ANNOUNCEMENT"})
 OPEN_NOTIF_PARAM = "open_notif"  # 대시보드 화면 쪽(JS)과 맞춘 이름 — 바꾸면 화면도 함께 바꾼다
 _AS_SCREEN_TYPES = frozenset({"PARTNER_AS_REGISTERED", "AS_DRAWING"})
@@ -80,11 +80,11 @@ _CS_AGENT_TYPES = frozenset({
     "CS_MEMO_PUBLIC", "CS_MEMO_UNVERIFIED", "CS_MODEL_CHANGED",
 })
 
-# 시공 배정 · 휴무 결과 — 시공 첫 화면. 폰 알림은 push_sender 가 그날 주소를 따로 싣는다(installer_notice_text).
+# 시공 배정 · 휴무 결과 — 시공 첫 화면. 폰 알림에는 그날 주소를 따로 싣는다(push_payload).
 _INSTALLER_TYPES = frozenset({INSTALLER_ASSIGNED, INSTALLER_DAYOFF_DECIDED})
 _AS_FOCUS_TEAMS = frozenset({"SALES", "CS"})  # AS 도면 전달을 'AS 도면' 묶음으로 여는 팀 · 관리자는 도면 · 생산 · 출고 팀이 아닐 때
 
-# 이 함수가 갈래를 갖고 있는 종류 전부(현장 알람 PRODUCTION_FLOOR_* 는 머리글자로 따로 본다).
+# 누를 곳을 아는 종류 전부(현장 알람 PRODUCTION_FLOOR_* 는 머리글자로 따로 본다).
 KNOWN_TYPES = frozenset(
     set(_HISTORY_TYPES) | _WORKBENCH_TYPES | _ORDER_SCREEN_TYPES | _COMPLETION_TYPES | _TRASH_TYPES | _ANNOUNCEMENT_TYPES | _AS_SCREEN_TYPES | _NAVER_TRIAGE_TYPES
     | _DRAFT_TYPES | _REMAKE_TYPES | _ACCOUNT_TYPES | _CS_AGENT_TYPES | _BELL_ONLY_TYPES | _INSTALLER_TYPES | PAY_INQUIRY_TYPES
@@ -102,7 +102,7 @@ KNOWN_TYPES = frozenset(
 
 
 def is_known_type(notification_type: Any) -> bool:
-    """이 함수가 누를 곳을 아는 종류인지(현장 알람은 머리글자로)."""
+    """누를 곳을 아는 종류인지(현장 알람은 머리글자로)."""
     ntype = str(notification_type or "").strip().upper()
     return ntype in KNOWN_TYPES or ntype.startswith(FLOOR_ALARM_PREFIX)
 

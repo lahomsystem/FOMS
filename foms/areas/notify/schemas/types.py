@@ -15,25 +15,25 @@ from foms.services.notifications.drawing_factory_request_push import (
 )
 from foms.services.production import floor_alarm_text
 
-# 긴급이 아니어도 push 를 발송하는 P1 종류 기본 집합. 목록에 없으면 enqueue 해도 조용히 안 나간다(등록 누락 = 무음 push 의 유일한 기전).
+# 긴급이 아니어도 폰에 보내는 종류의 기본 목록. 여기에 없으면 보내려 해도 아무 말 없이 나가지 않는다.
 # 운영 WORKER 에 FOMS_PUSH_P1_TYPES 가 있으면 그 값이 이 목록을 통째로 덮으므로, 새 종류는 그 값에도 더해야 나간다.
 DEFAULT_P1_TYPES = frozenset(
     {
-        # 지방 주문 도면 자동 보내기 — 관리자에게 "다시 보낼까요?" · "도면을 못 보냈습니다"(설계서 2026-12-06).
+        # 지방 주문 도면 자동 보내기 — 관리자에게 "다시 보낼까요?" · "도면을 못 보냈습니다".
         "REGIONAL_SHARE_ASK",
         "DRAWING_TRANSFERRED",
         "DRAWING_REVISION",
         # 전달 취소도 영업 휴대폰에 알린다 — 받은 도면을 그대로 들고 고객에게 가면 안 된다.
         "DRAWING_TRANSFER_CANCELLED",
-        # 컨펌 전 도면 한 장 빼기(설계서 2026-12-08) — 영업이 들고 있는 도면에서 한 장이 빠졌다.
+        # 컨펌 전 도면 한 장 빼기 — 영업이 들고 있는 도면에서 한 장이 빠졌다.
         "DRAWING_FILE_REMOVED",
-        # 영업이 고객컨펌 완료를 누르면 도면팀이 최종 도면을 올려 생산으로 넘긴다(사장님 2026-12-15).
+        # 영업이 고객컨펌 완료를 누르면 도면팀이 최종 도면을 올려 생산으로 넘긴다.
         "DRAWING_CUSTOMER_CONFIRMED",
-        # 도면팀이 최종 도면을 올리고 생산으로 넘기면 영업 담당에게(2026-12-15).
+        # 도면팀이 최종 도면을 올리고 생산으로 넘기면 영업 담당에게 간다.
         "DRAWING_HANDED_TO_PRODUCTION",
-        # 시공일이 오늘~모레인데 아직 고객컨펌 단계면 도면팀에게 하루 한 번(2026-12-16).
+        # 시공일이 오늘~모레인데 아직 고객컨펌 단계면 도면팀에게 하루 한 번 간다.
         "DRAWING_HANDOFF_DUE",
-        # 완료 주문 AS 도면(설계서 2026-11-11-as-drawing-after-completion) — 도면팀 부탁 · 영업에게 도착 · 도면팀에 수정 요청.
+        # 완료 주문 AS 도면 — 도면팀 부탁 · 영업에게 도착 · 도면팀에 수정 요청.
         "AS_DRAWING_REQUEST",
         "AS_DRAWING_TRANSFERRED",
         "AS_DRAWING_REVISION",
@@ -48,50 +48,49 @@ DEFAULT_P1_TYPES = frozenset(
         "DRAFT_SENT_NOT_REGISTERED",
         # 안 보낸 초안이라도 고객명 · 연락처까지 적고 떠났으면 작성자 폰에 한 번 알린다.
         "DRAFT_NOT_REGISTERED",
-        # 에스컬레이션 row 는 is_urgent=False(재진입 방지)이므로 P1 로 OS push 허용.
+        # 다시 알리는 알림은 또 다시 알리지 않게 긴급 표시를 끄고 만들므로, 여기에 있어야 폰에 간다.
         "URGENT_ESCALATION",
-        # 앱 인증 만료는 화면을 안 보고 있어도 알려야 한다 — 만료되면 주문 수집이 조용히 전면 중단된다(NAVER-INGEST-01 §5).
+        # 앱 인증 만료는 화면을 안 보고 있어도 알려야 한다 — 만료되면 주문 수집이 아무 말 없이 모두 멈춘다.
         "NAVER_APP_EXPIRY",
         # 수집 뒤 고객이 취소한 건. 화면을 안 보고 있으면 취소된 집으로 생산 · 시공이 나간다.
         "NAVER_ORDER_CLAIMED",
-        # 시공 배정 · 휴무 신청 결과(설계서 2026-12-17-installer-dayoff-and-notices §2) — 시공팀은 목록이 안 보여 폰이 유일한 길이다.
+        # 시공 배정 · 휴무 신청 결과 — 시공팀은 알림 목록이 안 보여 폰이 유일한 길이다.
         # 시공팀이라도 이 두 종류는 muted_teams.PUSH_ALLOWED_FOR_MUTED_TYPES 로 상태 · 푸시가 만들어진다.
         "INSTALLER_ASSIGNED",
         "INSTALLER_DAYOFF_DECIDED",
-        # 회계팀이 시공비 문의에 답하면 그 기사님 폰에(설계서 2026-12-19-installer-pay-phone-dashboard §3.5). 문의(기사님 → 회계)는 화면 알림만이라 여기에 없다.
-        # 운영에 FOMS_PUSH_P1_TYPES 가 있으면 이 목록을 통째로 덮으므로 승격 때 그 값에도 더해야 한다.
+        # 회계팀이 시공비 문의에 답하면 그 기사님 폰에 간다. 문의(기사님 → 회계)는 화면 알림만이라 여기에 없다.
         "INSTALLER_PAY_INQUIRY_ANSWERED",
-        # 기사님이 [시공 완료]를 누르면 출고 · CS · 회계 팀과 그 주문 영업 담당 폰에도(사장님 12-17 "폰 푸시도").
+        # 기사님이 [시공 완료]를 누르면 출고 · CS · 회계 팀과 그 주문 영업 담당 폰에도 간다.
         "CONSTRUCTION_DONE",
         "CONSTRUCTION_UNDONE",
-        # 워커 정지. 이 알림만은 rq 를 거치지 않고 감시자(SIDEFX)가 직접 발송한다(2026-09-08 사고).
+        # 워커가 멈췄다. 대기열도 함께 멈춰 있으므로 이 알림만은 지켜보는 쪽(SIDEFX)이 바로 보낸다.
         "WORKER_STALLED",
-        # 복구도 push 한다. 멎음 push 와 같은 tag 라 OS 알림이 쌓이지 않고 교체되며 renotify=False 라 소리 없이 배너만 바뀐다.
+        # 돌아온 것도 폰에 알린다. 멈춤 알림과 꼬리표가 같아 쌓이지 않고, 소리 없이 글만 바뀐다.
         "WORKER_RECOVERED",
         # 오늘(KST) 실측이 새로 들어온 주문. 영업이 화면을 안 보고 있어도 당일 안에 알아야 한다.
         "MEASURE_SAME_DAY_ADDED",
-        # AI 상담 초안이 떴다(플랜 C10-5) — 구독한 상담 직원에게만 만든다(cs_agent.staff_alert).
+        # AI 상담 초안이 떴다 — 구독한 상담 직원에게만 만든다(cs_agent.staff_alert).
         NOTIFY_DRAFT_READY,
         # 협력사 명세서 발행 대기(출고 전날 9시, 주문마다 한 번) — 입금 기한(출고 전날 16:00) 전에 발행해야 한다.
         "PARTNER_STATEMENT_DUE",
-        # 프리랜서 영업 차감이 생기거나 취소됨(FCOMM-01 §7 · D17) — 프리랜서는 회사 화면을 늘 보지 않는다.
+        # 프리랜서 영업 차감이 생기거나 취소됨 — 프리랜서는 회사 화면을 늘 보지 않는다.
         "SALES_COMMISSION_DEDUCTION",
-        # 프리랜서가 주문 담당으로 새로 들어감(FCOMM-01 §5 · §7) — 당일 추가 주문도 바로 알아야 한다(§6.1-2).
+        # 프리랜서가 주문 담당으로 새로 들어감 — 당일 추가 주문도 바로 알아야 한다.
         "SALES_ORDER_ASSIGNED",
-        # AI 할 일 제안 승인 대기(접목판 3.14 · D210) — 알림 줄은 FOMS_GRAFT_PUSH 가 켜졌을 때만 생긴다.
+        # AI 할 일 제안 승인 대기 — 알림 줄은 FOMS_GRAFT_PUSH 가 켜졌을 때만 생긴다.
         ERP_ACTION_PROPOSAL_TYPE,
-        # 물어보기 [○○팀에 묻기](D233) — 그 팀 직원 폰에도 알린다(사용자 결정 D240). 질문 글은 싣지 않는다.
+        # 물어보기 [○○팀에 묻기] — 그 팀 직원 폰에도 알린다. 질문 글은 싣지 않는다.
         BRAIN_ASK_TEAM_TYPE,
-        # 도면 마감 알림(설계서 2026-11-22-production-drawing-arrival-upgrade §9-5) — 일하는 날 아침 하루 한 번, 걸린 주문을 사람마다 한 줄로 모은다.
+        # 도면 마감 알림 — 일하는 날 아침 하루 한 번, 걸린 주문을 사람마다 한 줄로 모은다.
         DRAWING_DEADLINE_DUE,
-        # 공장 도면 수정 요청(설계서 2026-11-25 §6) — 영업 수정 요청(DRAWING_REVISION)과 똑같이 도면팀 전원 + 관리자 폰에.
+        # 공장 도면 수정 요청 — 영업 수정 요청(DRAWING_REVISION)과 똑같이 도면팀 모두와 관리자 폰에 간다.
         DRAWING_FACTORY_REQUEST,
-        # 도면팀 [요청 반려] — 요청한 사람(반장 · 파트 담당) 폰에.
+        # 도면팀 [요청 반려] — 요청한 사람(반장 · 파트 담당) 폰에 간다.
         DRAWING_FACTORY_REQUEST_REJECTED,
-        # 생산 불량 — 그 주문 영업 담당 · 관리자 폰에(설계서 2026-12-01 불량 모아 보기 §5, 사장님 답 133). 줄은 스위치
+        # 생산 불량 — 그 주문 영업 담당 · 관리자 폰에 간다. 줄은 스위치
         # FOMS_PRODUCTION_DEFECT_NOTIFY 가 켜졌을 때만 생긴다.
         "PRODUCTION_DEFECT_ALERT",
-        # 하우드 상담 새 글 — CS팀 · 관리자 폰에(사장님 답 2026-12-14 "알림 종 + 앱 푸시").
+        # 하우드 상담 새 글 — CS팀과 관리자 폰에 간다.
         "HAUD_CONSULT_MESSAGE",
     }
 )
@@ -185,7 +184,7 @@ def tag_group(ntype: Any, title: Any, facts: Optional[Mapping[str, Any]]) -> str
     return slot[0] if slot else nt.lower()
 
 
-#: 이 종류는 같은 꼬리표의 앞 배너를 바꿀 때 다시 울린다 — 할 일이 있는 것(지방 도면 묻기 · 수정 요청 · 취소)과 도면 바로 반영.
+#: 이 종류는 같은 꼬리표의 앞 알림을 바꿀 때 다시 울린다 — 할 일이 있는 것(지방 도면 묻기 · 수정 요청 · 취소)과 도면 바로 반영.
 _RENOTIFY_TYPES = frozenset(
     {"REGIONAL_SHARE_ASK", "DRAWING_REVISION", "DRAWING_TRANSFER_CANCELLED"}
 )
@@ -193,7 +192,7 @@ _RENOTIFY_PRODUCTION_KINDS = frozenset({"drawing_hotfix", "drawing_revision_requ
 
 
 def renotify_again(ntype: Any, title: Any, facts: Optional[Mapping[str, Any]]) -> bool:
-    """같은 꼬리표 배너를 바꿀 때 소리 · 진동을 다시 낼 종류인가."""
+    """같은 꼬리표의 알림을 바꿀 때 소리 · 진동을 다시 낼 종류인가."""
     nt = normalize_type(ntype)
     if nt in _RENOTIFY_TYPES:
         return True

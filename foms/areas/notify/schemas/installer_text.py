@@ -53,7 +53,7 @@ def _parse_day(value: Any) -> Optional[datetime.date]:
 
 
 def day_label(value: Any) -> str:
-    """``2026-12-23`` → ``12/23(수)``(못 읽으면 빈 글)."""
+    """날짜 글(``YYYY-MM-DD``)을 ``12/23(수)`` 꼴로 바꾼다. 못 읽으면 빈 글."""
     day = _parse_day(value)
     return f"{day.month}/{day.day}({_WEEKDAYS[day.weekday()]})" if day else ""
 
@@ -83,7 +83,7 @@ def assigned_day(sd: Any, today: datetime.date) -> str:
     """배정 알림에 쓸 시공일(``YYYY-MM-DD``, 날짜가 없으면 빈 글).
 
     열린 재방문 날 → AS 방문일 → 시공일(오늘 이후 가장 이른 날, 없으면 가장 늦은 날) 차례로 본다.
-    재방문 · AS 는 처음 시공일이 지난 날이라, 그 날을 쓰면 지난 날 화면이 열린다(판정 #12).
+    재방문 · AS 는 처음 시공일이 지난 날이라, 그 날을 쓰면 지난 날 화면이 열린다.
     """
     visit = (open_cycle(sd) or {}).get("visit")
     for raw in ((visit or {}).get("date") if isinstance(visit, dict) else None,
@@ -113,14 +113,14 @@ def dayoff_message(dates: Iterable[Any], approved: bool, reason: Any = "") -> st
 
 
 def done_message(customer: str, installer_names: Iterable[str], at: datetime.datetime) -> str:
-    """``[시공 완료] 홍길동 · 박준호 기사님 · 12/17 15:20``(기사님 이름이 없으면 그 칸을 뺀다)."""
+    """``[시공 완료] 홍길동 · 김철수 기사님 · 12/17 15:20``(기사님 이름이 없으면 그 칸을 뺀다)."""
     names = " · ".join(n for n in (str(x or "").strip() for x in installer_names or ()) if n)
     parts = [_cut(customer, 20), f"{names} 기사님" if names else "", f"{at.month}/{at.day} {at:%H:%M}"]
     return "[시공 완료] " + " · ".join(p for p in parts if p)
 
 
 def undone_message(customer: str, who: str, at: datetime.datetime) -> str:
-    """``[시공 완료 취소] 홍길동 · 박준호 님이 취소했습니다 · 12/22 15:40``."""
+    """``[시공 완료 취소] 홍길동 · 김철수 님이 취소했습니다 · 12/22 15:40``."""
     name = str(who or "").strip()
     parts = [_cut(customer, 20), f"{name} 님이 취소했습니다" if name else "취소했습니다", f"{at.month}/{at.day} {at:%H:%M}"]
     return "[시공 완료 취소] " + " · ".join(p for p in parts if p)

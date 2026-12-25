@@ -9,10 +9,10 @@ def open_path(notification_id: int) -> str:
 
 
 #: 알림으로 그 주문을 짚으러 온 길 표시. 이 표시와 ``focus_order``(생산 첫 화면은 ``order``)가 함께 있으면 협력사 거르기(30일 쿠키)가
-#: 그 주문을 걸러 내지 않는다(2026-12-19 사장님 '알림일 때만 그 주문을 보임'). 검색 등 다른 길은 그대로 거른다.
+#: 그 주문을 걸러 내지 않는다. 검색 등 다른 길은 그대로 거른다.
 ALERT_ENTRY_PARAM = "from_alert"
 
-#: 생산 첫 화면은 그 주문을 ``order=`` 로 짚는다(foms/services/production/nav_target.py) — 이 주소도 알림 길로 본다(12-19 판정).
+#: 생산 첫 화면은 그 주문을 ``order=`` 로 짚는다(foms/services/production/nav_target.py). 이 주소도 알림을 눌러 온 길로 본다.
 PRODUCTION_HOME_PATH = "/erp/production/home"
 
 

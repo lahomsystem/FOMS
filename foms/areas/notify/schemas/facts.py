@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+import logging
 import re
+from collections.abc import Callable
 from datetime import date as _date
 from typing import Any
+
+logger = logging.getLogger("foms.services.notifications.facts")
 
 # 생산 쪽 변경 종류
 PRODUCTION_CHANGE_KINDS = (
@@ -78,56 +82,86 @@ def _check_date(key: str, value: Any) -> str:
     return value
 
 
-def _check_value(key: str, value: Any) -> Any:
-    if key in DATE_FIELDS:
-        return _check_date(key, value)
-    if key in NAME_FIELDS:
-        if not isinstance(value, str):
-            raise ValueError(f'{key}: 문자열만 허용')
-        return value.strip()[:MAX_NAME_LEN]
-    if key in COUNT_FIELDS:
-        if not _is_int(value) or value < 0:
-            raise ValueError(f'{key}: 0 이상 정수만 허용')
-        return value
-    if key == 'sheets':
-        if not isinstance(value, (list, tuple)) or len(value) > MAX_SHEETS:
-            raise ValueError(f'sheets: 최대 {MAX_SHEETS}개 리스트만 허용')
-        if any(not _is_int(v) or v <= 0 for v in value):
-            raise ValueError('sheets: 양의 정수만 허용')
-        return list(value)
-    if key == 'fields':
-        if not isinstance(value, (list, tuple)):
-            raise ValueError('fields: 리스트만 허용')
-        if any(v not in ALLOWED_FIELD_WORDS for v in value):
-            raise ValueError(f'fields: {ALLOWED_FIELD_WORDS} 중에서만 허용')
-        return list(value)
-    if key == 'draft_key':
-        if not isinstance(value, str) or len(value) > MAX_DRAFT_KEY_LEN or not _DRAFT_KEY_RE.match(value):
-            raise ValueError(f'draft_key: 영문 · 숫자 · 점 · 밑줄 · 붙임표 {MAX_DRAFT_KEY_LEN}자 이내만 허용')
-        return value
-    if key == 'step':
-        if not _is_int(value) or not 1 <= value <= MAX_STEP:
-            raise ValueError(f'step: 1~{MAX_STEP} 정수만 허용')
-        return value
-    if key == 'link_id':
-        if not _is_int(value) or value <= 0:
-            raise ValueError('link_id: 양의 정수만 허용')
-        return value
-    if key == 'month':
-        if not isinstance(value, str) or not _MONTH_RE.match(value):
-            raise ValueError('month: YYYY-MM 꼴만 허용')
-        return value
-    if key == 'worker_key':
-        # 기사님 열쇠는 소문자로 맞춘 이름(한글 가능)이다. 주소에는 인코딩해서 싣는다 — 줄바꿈 · 제어 글자만 막는다.
-        if (not isinstance(value, str) or not value.strip() or len(value) > MAX_WORKER_KEY_LEN
-                or not value.isprintable()):
-            raise ValueError(f'worker_key: 눈에 보이는 글자 {MAX_WORKER_KEY_LEN}자 이내만 허용')
-        return value.strip()
-    if key == 'source_type':
-        if not isinstance(value, str) or len(value) > MAX_SOURCE_TYPE_LEN or not _SOURCE_RE.match(value):
-            raise ValueError(f'source_type: 영대문자·밑줄 {MAX_SOURCE_TYPE_LEN}자 이내만 허용')
-        return value
-    raise ValueError(f'모르는 칸: {key}')
+def _check_name(key: str, value: Any) -> str:
+    if not isinstance(value, str):
+        raise ValueError(f'{key}: 문자열만 허용')
+    return value.strip()[:MAX_NAME_LEN]
+
+
+def _check_count(key: str, value: Any) -> int:
+    if not _is_int(value) or value < 0:
+        raise ValueError(f'{key}: 0 이상 정수만 허용')
+    return value
+
+
+def _check_sheets(_key: str, value: Any) -> list:
+    if not isinstance(value, (list, tuple)) or len(value) > MAX_SHEETS:
+        raise ValueError(f'sheets: 최대 {MAX_SHEETS}개 리스트만 허용')
+    if any(not _is_int(v) or v <= 0 for v in value):
+        raise ValueError('sheets: 양의 정수만 허용')
+    return list(value)
+
+
+def _check_fields(_key: str, value: Any) -> list:
+    if not isinstance(value, (list, tuple)):
+        raise ValueError('fields: 리스트만 허용')
+    if any(v not in ALLOWED_FIELD_WORDS for v in value):
+        raise ValueError(f'fields: {ALLOWED_FIELD_WORDS} 중에서만 허용')
+    return list(value)
+
+
+def _check_draft_key(_key: str, value: Any) -> str:
+    if not isinstance(value, str) or len(value) > MAX_DRAFT_KEY_LEN or not _DRAFT_KEY_RE.match(value):
+        raise ValueError(f'draft_key: 영문 · 숫자 · 점 · 밑줄 · 붙임표 {MAX_DRAFT_KEY_LEN}자 이내만 허용')
+    return value
+
+
+def _check_step(_key: str, value: Any) -> int:
+    if not _is_int(value) or not 1 <= value <= MAX_STEP:
+        raise ValueError(f'step: 1~{MAX_STEP} 정수만 허용')
+    return value
+
+
+def _check_link_id(_key: str, value: Any) -> int:
+    if not _is_int(value) or value <= 0:
+        raise ValueError('link_id: 양의 정수만 허용')
+    return value
+
+
+def _check_month(_key: str, value: Any) -> str:
+    if not isinstance(value, str) or not _MONTH_RE.match(value):
+        raise ValueError('month: YYYY-MM 꼴만 허용')
+    return value
+
+
+def _check_worker_key(_key: str, value: Any) -> str:
+    """기사님 열쇠는 소문자로 맞춘 이름이라 한글도 된다. 주소에는 인코딩해서 실으므로 줄바꿈 · 제어 글자만 막는다."""
+    if (not isinstance(value, str) or not value.strip() or len(value) > MAX_WORKER_KEY_LEN
+            or not value.isprintable()):
+        raise ValueError(f'worker_key: 눈에 보이는 글자 {MAX_WORKER_KEY_LEN}자 이내만 허용')
+    return value.strip()
+
+
+def _check_source_type(_key: str, value: Any) -> str:
+    if not isinstance(value, str) or len(value) > MAX_SOURCE_TYPE_LEN or not _SOURCE_RE.match(value):
+        raise ValueError(f'source_type: 영대문자·밑줄 {MAX_SOURCE_TYPE_LEN}자 이내만 허용')
+    return value
+
+
+#: 칸마다 값을 살피는 함수. 어긋나면 ValueError 를 낸다.
+_CHECKS: dict[str, Callable[[str, Any], Any]] = {
+    **dict.fromkeys(DATE_FIELDS, _check_date),
+    **dict.fromkeys(NAME_FIELDS, _check_name),
+    **dict.fromkeys(COUNT_FIELDS, _check_count),
+    'sheets': _check_sheets,
+    'fields': _check_fields,
+    'draft_key': _check_draft_key,
+    'step': _check_step,
+    'link_id': _check_link_id,
+    'month': _check_month,
+    'worker_key': _check_worker_key,
+    'source_type': _check_source_type,
+}
 
 
 def make_facts(kind: str, **fields: Any) -> dict:
@@ -140,7 +174,7 @@ def make_facts(kind: str, **fields: Any) -> dict:
             raise ValueError(f'모르는 칸: {key}')
         if value is None:
             continue
-        result[key] = _check_value(key, value)
+        result[key] = _CHECKS[key](key, value)
     return result
 
 
@@ -149,8 +183,7 @@ def safe_facts(kind: str, **fields: Any) -> dict | None:
     try:
         return make_facts(kind, **fields)
     except ValueError:
-        import logging
-        logging.getLogger(__name__).warning('[facts] %s 사실 칸을 적지 못함', kind, exc_info=True)
+        logger.warning('[facts] %s 사실 칸을 적지 못함', kind, exc_info=True)
         return None
 
 
