@@ -17,12 +17,11 @@ from models import Order
 
 
 def _lock_draft_row(db: Session, order_id: int) -> Optional[Order]:
-    """``FOR UPDATE`` 로 잠근 최신 행을 돌려준다(자동저장이 승격을 되돌리지 못하게).
+    """``FOR UPDATE`` 로 잠근 최신 행을 돌려준다. 자동 저장이 진짜 주문을 초안으로 되돌리지 못하게 한다.
 
-    명시 저장(PUT structured)은 REV-00 mutation core 가 같은 행을 ``FOR UPDATE`` 로
-    잡고 draft 를 승격한다. 자동저장이 잠금 없이 미리 읽은 draft 스냅샷을 그대로 쓰면,
-    승격 커밋 직후에 ``meta.draft=True`` 를 되살려 주문이 대시보드에서 사라진다
-    (production 실사고). 같은 잠금을 태워 승격 완료를 관측한 뒤 재판정한다.
+    저장 버튼은 같은 줄을 잠그고 초안을 진짜 주문으로 바꾼다. 자동 저장이 잠그지 않고 미리 읽어 둔
+    초안을 그대로 쓰면, 막 진짜 주문이 된 것을 다시 초안으로 되돌려 주문이 현황판에서 사라진다.
+    그래서 같은 줄을 잠그고 다시 읽은 다음 초안인지 살핀다.
 
     Args:
         db: 활성 세션.

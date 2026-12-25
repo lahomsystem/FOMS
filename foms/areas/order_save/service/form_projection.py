@@ -81,8 +81,7 @@ SERVER_LOCKED_KEYS = frozenset({
     "blueprint",
     "quests",
     # 정산 묶음(차감 · 현금영수증 · 정산 상태)은 전용 API 만 쓴다(차감 넣기 · 취소, 현금영수증 발행).
-    # 폼은 이 키를 렌더하지도 보내지도 않는다. 잠그지 않으면 주문 저장 한 번에 차감을 지우거나
-    # 취소 표시를 붙여 수수료 · 시공비 차감을 피할 수 있었다(T18 R2 — 모든 직원에게 열린 구멍).
+    # 주문 화면은 이 칸을 보여 주지도 보내지도 않으므로, 저장할 때 늘 저장돼 있던 값을 지킨다.
     "settlement",
     # 채널톡 PUSH 기록은 보낼 때 서버만 쓴다. 주문 화면은 '보냈다'만 알고 어느 글로 · 어느 AS 건으로 나갔는지는
     # 모른다 — 화면이 든 옛 기록으로 덮으면 같은 AS 를 다시 보낼 때 [수정]이 아니라 새 AS 접수로 또 나간다.
@@ -109,7 +108,7 @@ SERVER_LOCKED_SUBKEYS = {
     "shipment": ("packing",),
 }
 
-#: ``payment`` 안에서 결제 확인 API(``POST /api/orders/<id>/payment-confirm``)만 쓰는 칸(T18 R4).
+#: ``payment`` 안에서 결제 확인 API(``POST /api/orders/<id>/payment-confirm``)만 쓰는 칸.
 #: 예약금 · 잔금 금액 · 할인 · 자유입력 같은 나머지 ``payment`` 칸은 지금처럼 폼 값이 들어간다.
 PAYMENT_CONFIRM_GROUPS = {
     "deposit": ("deposit_confirmed", "deposit_confirmed_at", "deposit_confirmed_by",
@@ -165,7 +164,7 @@ def lock_server_owned_keys(old_sd: dict, structured_data: dict) -> list[str]:
             new_parent = {}
             structured_data[parent] = new_parent
         ignored.extend(_lock_mapping(old_parent, new_parent, subkeys, parent + "."))
-    # PARTNER-03: 외부 협력사 주문은 발주사(협력사 이름) · 담당 · 출처 표식 · 등록 원문을 직원 폼이 못 바꾼다.
+    # 외부 협력사 주문은 발주사(협력사 이름) · 담당 · 출처 표식 · 등록 원문을 직원 폼이 못 바꾼다.
     # 권한 판정은 orders.partner_org_id 라 영향이 없지만, 발주사 이름은 화면 표식·브랜드 판정이 읽는다.
     if is_partner_sd(existing):
         ignored.extend(_lock_mapping(existing, structured_data, ["partner_intake", "source"], ""))
@@ -174,7 +173,7 @@ def lock_server_owned_keys(old_sd: dict, structured_data: dict) -> list[str]:
         if not isinstance(new_parties, dict):
             new_parties = {}
             structured_data["parties"] = new_parties
-        # PARTNER-04: 담당(협력사 직원 · 연락처)은 협력사 화면의 "담당 바꾸기"·연락처 저장만 바꾼다.
+        # 담당(협력사 직원 · 연락처)은 협력사 화면의 "담당 바꾸기"·연락처 저장만 바꾼다.
         ignored.extend(_lock_mapping(old_parties, new_parties, ["orderer", "manager"], "parties."))
     if ignored:
         logger.warning("[DATA-01] ignored client values for server-locked keys: %s", ignored)

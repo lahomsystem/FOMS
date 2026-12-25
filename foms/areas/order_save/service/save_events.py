@@ -38,18 +38,16 @@ _DETAIL_CHANGES_BUDGET = 3200
 
 
 def _new_change_set_id() -> str:
-    """저장 1회 묶음 id 를 만든다 (ORDER-DIFF-01).
+    """저장 한 번을 묶는 번호를 만든다.
 
-    같은 값이 감사 헤더(``security_logs.detail['change_set']``)와 항목 원장
-    (``order_field_changes.change_set_id``) 양쪽에 들어가 **FK 없이** 둘을 잇는다.
-
-    :return: UUID4 문자열.
+    감사 기록(``security_logs.detail['change_set']``)과 변경 내역(``order_field_changes.change_set_id``)에
+    같은 번호를 적어 둘을 잇는다.
     """
     return str(uuid.uuid4())
 
 
 def _save_note(base: str, diff: DiffResult) -> str:
-    """저장 로그 문장의 꼬리말을 만든다 (ORDER-DIFF-00).
+    """저장 로그 문장의 꼬리말을 만든다.
 
     변경이 있으면 저장 종류 뒤에 요약을 붙인다 — ``전체 저장 · 실측일 8/12 → 8/14 외 3건``.
     변경이 없으면 기존 문장 그대로 둔다(없는 변경을 지어내지 않는다).
@@ -63,26 +61,15 @@ def _save_note(base: str, diff: DiffResult) -> str:
 
 
 def _diff_detail(diff: DiffResult, change_set_id: str, reason_required: bool = False) -> dict:
-    """변경 비교 결과를 ``security_logs.detail`` 조각으로 만든다 (ORDER-DIFF-00·01).
+    """변경 비교 결과를 ``security_logs.detail`` 조각으로 만든다.
 
-    detail 은 **화면용**이라 두 겹으로 줄인다:
+    화면에 보일 몫만 담는다. 바뀐 칸 수를 :data:`~foms.services.orders.structured_diff.MAX_CHANGES` 로 자르고,
+    글자 수도 센다. 4,000자를 넘기면 기록 전체가 '넘쳤다'는 표식으로 바뀌어 손님 이름 같은 맥락까지 사라진다.
+    담지 못한 것은 개수만 적는다. 바뀐 칸 전부와 품목 번호(``uid``)는 변경 내역(``order_field_changes``)에 있다.
 
-    1. 건수 상한(:data:`~foms.services.orders.structured_diff.MAX_CHANGES`)
-    2. **바이트 예산** — ``normalize_security_detail`` 은 4,000자를 넘는 detail 을 통째로
-       ``{'truncated': True, 'size': N}`` 표식으로 바꾼다. 그러면 변경 목록만이 아니라
-       ``mode``·``customer_name`` 같은 맥락까지 사라진다. 건수만 세다가 그 한도를 넘긴 실사고가
-       있었다(품목을 한꺼번에 많이 바꾼 저장).
-
-    품목 식별자(``uid``)는 화면이 쓰지 않으므로 여기서 뺀다 — 그 값은 질의용이라
-    ``order_field_changes`` 원장에만 실린다(같은 값을 두 곳에 두면 예산만 먹는다).
-
-    넘친 분량은 사라지지 않는다: 원장에 전량이 있고 여기서는 ``truncated`` 개수로 표시한다.
-
-    :param diff: 변경 비교 결과(상한 없이 계산된 전량).
-    :param change_set_id: 저장 1회 묶음 id — 항목 원장과 잇는 유일한 열쇠다.
-    :param reason_required: 사유를 물어야 하는 저장인지(ORDER-REASON-00). 참일 때만 키를 넣고
-        그 몫을 예산에서 **먼저** 뺀다 — 변경 목록이 예산을 다 쓴 뒤 이 키를 얹으면 detail
-        전체가 표식으로 바뀐다.
+    :param diff: 개수를 자르지 않고 견준 결과.
+    :param change_set_id: 저장 한 번을 묶는 번호. 변경 내역과 이 기록을 잇는다.
+    :param reason_required: 바꾼 까닭을 물어야 하는 저장인지. 참일 때만 칸을 넣고, 그 글자 수를 먼저 뺀다.
     :return: ``{'change_set','change_count','truncated','changes'[,'reason_required']}``.
     """
     shown: list[dict] = []
@@ -286,19 +273,13 @@ def _event_actor_user_id() -> Optional[int]:
 
 
 def _emit_draft_created_event(db: Session, order_id: int, created_via: str) -> None:
-    """draft 행이 **새로 만들어진** 시점에 ``ORDER_DRAFT_CREATED`` 1건을 남긴다.
+    """초안을 새로 만들었을 때 ``ORDER_DRAFT_CREATED`` 이벤트를 하나 남긴다.
 
-    자동저장(기존 draft 재저장)에서는 부르지 않는다 — draft 는 수십 번 갱신되므로
-    "언제 누가 이 초안을 열었나"만이 감사 가치가 있다. 이벤트는 draft insert 와 같은
-    트랜잭션에 동승하므로 생성이 롤백되면 이벤트도 함께 사라진다.
+    이미 있는 초안을 다시 저장할 때는 부르지 않는다. 언제 누가 이 초안을 열었는지만 남기면 된다.
+    커밋은 부르는 쪽이 하므로, 초안 만들기가 되감기면 이벤트도 함께 사라진다.
 
-    Args:
-        db: draft 를 생성 중인 활성 세션(별도 commit 하지 않는다).
-        order_id: flush 로 확보한 draft 주문 id.
-        created_via: ``meta.created_via``(``ADD_ORDER`` · ``ADD_ORDER_AUTOSAVE``).
-
-    Returns:
-        None.
+    :param order_id: 방금 만든 초안의 번호.
+    :param created_via: 어느 길로 만들었는지(``ADD_ORDER`` · ``ADD_ORDER_AUTOSAVE``).
     """
     db.add(OrderEvent(
         order_id=order_id,
@@ -309,19 +290,12 @@ def _emit_draft_created_event(db: Session, order_id: int, created_via: str) -> N
 
 
 def _emit_order_created_event(order: Order) -> None:
-    """draft → 실주문 승격이 확정된 지점에 ``ORDER_CREATED`` 1건을 남긴다.
+    """초안이 진짜 주문이 되면 ``ORDER_CREATED`` 이벤트를 하나 남긴다.
 
-    ERP 주력 생성 경로(draft POST → 자동저장 → 전체저장 승격)는 ``create_order()`` 를
-    경유하지 않아 운영 대부분 주문에 "누가 만들었나" 기록이 0이었다. 승격이 곧 생성이므로
-    정본과 같은 타입을 쓰되 payload ``via`` 로 경로를 구분한다. 같은 주문에 생성 이벤트가
-    이미 있으면(레거시 ``create_order`` 경유 주문이 draft 플래그를 다시 통과하는 경우)
-    추가하지 않는다 — 주문당 정확히 1건이 계약이다.
+    초안에서 시작한 주문은 ``create_order()`` 를 거치지 않으므로 누가 만들었는지를 여기서 남긴다.
+    종류는 같고 ``via`` 칸으로 길을 가른다. 주문마다 하나만 있어야 하니, 이미 있으면 더하지 않는다.
 
-    Args:
-        order: 승격이 확정된 주문(활성 세션에 attach 된 상태여야 한다).
-
-    Returns:
-        None.
+    :param order: 진짜 주문이 된 주문. DB 세션에 붙어 있어야 한다.
     """
     db = object_session(order)
     if db is None or getattr(order, 'id', None) is None:

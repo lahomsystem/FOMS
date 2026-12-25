@@ -36,7 +36,7 @@ def _denied_flag_paths(
     regional_locked: bool = True,
     factory2_locked: bool = True,
 ) -> list[str]:
-    """무권한 요청이 실제로 바꾸려 한 플래그 경로만 골라낸다 (ORDER-FLAG-01).
+    """무권한 요청이 실제로 바꾸려 한 플래그 칸만 골라낸다.
 
     폼은 저장할 때마다 세 값을 늘 함께 보낸다 — 값이 그대로인 요청까지 감사에 남기면
     무권한 사용자가 주문을 열어보기만 해도 ``ACCESS_DENIED`` 가 쌓인다.
@@ -81,15 +81,13 @@ def _normalize_happy_call(flags: dict) -> None:
 
 
 def _restore_locked_factory2(old_sd: Mapping[str, Any], structured_data: dict) -> None:
-    """저장 직전에 ``flags.factory2`` 를 기존값으로 되돌린다 (ORDER-FLAG-01).
+    """저장하기 바로 전에 ``flags.factory2`` 를 저장돼 있던 값으로 되돌린다.
 
-    ``flags`` 는 서버 보존 대상이 아니라 클라이언트가 통째로 덮는 자리다
-    (``_preserve_operational_structured_state`` 의 deep-merge 목록에 없다). 그래서
-    무권한 요청은 payload 를 고쳐 놓는 것 말고는 막을 자리가 없다. 키가 없었으면
-    없는 채로 되돌린다 — 없던 키를 ``False`` 로 채우면 원장에 없는 변경이 생긴다.
+    ``flags`` 는 화면이 보낸 값이 통째로 들어가는 자리라, 바꿀 권한이 없는 사람의 값은
+    여기서 되돌린다. 칸이 없었으면 없는 채로 둔다. ``False`` 로 채우면 변경 내역에 하지 않은 일이 남는다.
 
-    :param old_sd: 락 아래에서 읽은 저장값.
-    :param structured_data: 이번 요청의 payload(제자리 수정).
+    :param old_sd: 주문을 잠그고 읽은 저장값.
+    :param structured_data: 이번에 저장할 문서(그 자리에서 고친다).
     """
     stored_flags = old_sd.get('flags') if isinstance(old_sd.get('flags'), dict) else {}
     if 'factory2' in stored_flags:
@@ -101,12 +99,11 @@ def _restore_locked_factory2(old_sd: Mapping[str, Any], structured_data: dict) -
 #: 상차일 입력 형식(``<input type="date">`` 값).
 _ISO_DATE_RE = re.compile(r'^\d{4}-\d{2}-\d{2}$')
 
-#: PUT 이 setattr 하는 평면 컬럼 → 원장 ``path`` (ORDER-FLAG-01 · AUDIT-GAP-01).
+#: 통째 저장이 바꾸는 주문 줄의 칸 → 변경 내역에 적을 이름.
 #:
-#: 경로는 점 없는 컬럼명을 그대로 쓴다 — 점 경로로 적으면 되돌리기가 없는
-#: ``structured_data`` 키를 만들어 두 벌 진실이 된다. ``notes`` 만 이름이 다른데,
-#: ``sd['notes']`` 는 phone/address/measurement/construction 4칸짜리 **객체**라 같은 path 를
-#: 쓰면 서로 다른 두 필드가 한 이력으로 합쳐지기 때문이다.
+#: 칸 이름을 점 없이 그대로 쓴다. 점을 넣으면 되돌리기가 문서에 없던 칸을 만든다.
+#: ``notes`` 만 다른 이름을 쓴다. 문서 안의 ``notes`` 는 네 칸짜리 묶음이라, 이름이 같으면
+#: 서로 다른 두 칸의 내역이 하나로 섞인다.
 _FLAT_LEDGER_PATHS: dict[str, str] = {
     'is_regional': 'is_regional',
     'construction_type': 'construction_type',
@@ -139,14 +136,14 @@ def _flat_text_value(value: Any) -> Optional[str]:
 
 
 def _flat_flag_changes(order: Order, old_values: Mapping[str, Any]) -> list[dict[str, Any]]:
-    """평면 컬럼 변경을 원장 change dict 로 옮긴다 (ORDER-FLAG-01 · AUDIT-GAP-01).
+    """주문 줄에서 바뀐 칸을 변경 내역의 모양으로 만든다.
 
-    자가실측·지방주문·시공구분·접수일·접수시간·주문비고는 ``structured_data`` 밖이라
-    :func:`diff_structured` 가 못 본다. 값이 실제로 달라진 컬럼만 싣는다 — 저장 버튼만 눌러도
-    행이 쌓이면 진짜 변경이 묻힌다.
+    자가실측 · 지방주문 · 시공구분 · 접수일 · 접수시간 · 주문비고는 문서 밖에 있어
+    :func:`diff_structured` 가 보지 못한다. 값이 정말 달라진 칸만 싣는다. 저장만 눌러도
+    줄이 쌓이면 진짜 바뀐 것이 묻힌다.
 
-    :param order: setattr 이 모두 끝난 주문(현재값 출처).
-    :param old_values: setattr **전에** 떠 둔 저장값 스냅샷(컬럼명 → 값).
+    :param order: 새 값을 모두 넣은 주문.
+    :param old_values: 새 값을 넣기 전에 적어 둔 값(칸 이름 → 값).
     :return: ``{'path','before','after','op'}`` 목록(변경 없으면 빈 목록).
     """
     changes: list[dict[str, Any]] = []

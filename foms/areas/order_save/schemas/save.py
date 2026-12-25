@@ -6,15 +6,14 @@ from foms.services.orders.estimate_defaults import ERP_DRAFT_PLACEHOLDER_CUSTOME
 
 logger = logging.getLogger("foms.api.erp_orders_structured")  # 운영 기록에 남는 이름을 옛것과 같게 둔다
 
-#: structured PUT 저장의 mutation 정책 id(receipt policy_id·OrderEvent scope). AUTH-01 manifest
-#: 는 이 엔드포인트를 STAFF_MUTATION guard 로 이미 enforce 하므로 route 는 정책 id 만 공유한다.
+#: 주문 통째 저장을 가리키는 규칙 이름. 저장 영수증과 주문 이벤트에 이 이름으로 남는다.
 STRUCTURED_PUT_POLICY_ID = "ERP_STRUCTURED_PUT"
 
-#: ERP 주력 생성 경로(draft → 승격)가 남기는 정본 생성 이벤트. ``create_order()`` 가 쓰는
-#: 타입과 같고 payload ``via`` 로 경로를 구분한다(타임라인·감사 질의를 한 타입으로 통일).
+#: 초안이 진짜 주문이 될 때 남기는 이벤트. ``create_order()`` 가 남기는 것과 같은 종류이고,
+#: 어느 길로 만들었는지는 ``via`` 칸으로 가른다.
 ORDER_CREATED_EVENT = "ORDER_CREATED"
 
-#: draft 행이 **처음 만들어진** 시점의 이벤트(설계 결정 ② — 승격 이벤트와 분리).
+#: 초안을 처음 만들었을 때 남기는 이벤트. 진짜 주문이 될 때의 이벤트와는 다른 것이다.
 ORDER_DRAFT_CREATED_EVENT = "ORDER_DRAFT_CREATED"
 
 #: 새 주문 화면 복원 띠의 '버리기'로 초안을 지운 시점.

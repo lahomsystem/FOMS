@@ -68,11 +68,10 @@ def _draft_created_by_me() -> Any:
 
 
 def _find_existing_draft_by_token(db: Session, draft_token: str) -> Optional[Order]:
-    """Find a still-open draft created by the same browser-page token **and the current user**.
+    """같은 화면에서 지금 로그인한 사람이 만든, 아직 열려 있는 초안을 찾는다.
 
-    T18 R6: 토큰은 브라우저가 보내는 값이라 남의 토큰을 실으면 남의 초안에 묶였다(세션 · 자동 저장 · 버리기).
-    초안을 만든 기록(``ORDER_DRAFT_CREATED`` 작성자)이 지금 사용자인 초안만 찾는다 — 아니면 없는 것으로 보고
-    부르는 쪽이 새 초안을 만든다.
+    화면이 보낸 표만 믿지 않는다. 초안을 만든 기록이 지금 사람의 것일 때만 돌려주고,
+    아니면 없는 것으로 보아 부르는 쪽이 새 초안을 만든다.
     """
     created_by_me = _draft_created_by_me()
     if not draft_token or created_by_me is None:
