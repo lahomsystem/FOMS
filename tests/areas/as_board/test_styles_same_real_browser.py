@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import mimetypes
+import os
 import re
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -16,6 +17,7 @@ from flask import render_template, template_rendered
 
 from foms.core.company import current_company
 from tests.areas.as_board.test_screens_same import NEW_NAMES, _open
+from tools.qa.cdn_shelf import ENV, shelved
 
 sync_api = pytest.importorskip("playwright.sync_api")
 
@@ -31,26 +33,43 @@ SIZES = {
 STATES = {
     "가만히": "",
     "올렸을 때": "qa-hover",
-    "누를 때": "qa-hover qa-active",
-    "글을 넣을 때": "qa-focus qa-focus-visible qa-focus-within",
+    "누를 때": "qa-hover qa-active qa-focus qa-focus-visible qa-focus-within",
     "켜졌을 때": "active is-active is-on is-open show",
 }
+HELPERS = ".text-nowrap{white-space:nowrap!important}.w-100{width:100%!important}.d-none{display:none!important}"
 STATE_RULE = re.compile(r":(hover|active|focus-visible|focus-within|focus)(?![\w-])")
-READ_LOOKS = """
-(added) => {
-  const all = [...document.body.querySelectorAll('*')].filter((el) => !['SCRIPT', 'LINK', 'STYLE'].includes(el.tagName));
+#: 두 화면을 같은 크기의 틀에 나란히 띄우고 같은 차례의 요소끼리 견준다. 다른 것만 돌려준다.
+COMPARE = """
+async (added) => {
+  const bodies = ['old', 'new'].map((name) => document.getElementById(name).contentDocument.body);
+  const [olds, news] = bodies.map((body) => [...body.querySelectorAll('*')].filter((el) => !el.matches('script, link, style')));
+  // 도는 그림은 재는 때마다 각도가 다르고, 색이 바뀌는 데 걸리는 시간도 잰 값을 흔든다. 처음 자리에 세워 둔다.
+  bodies.forEach((body) => body.ownerDocument.getAnimations().forEach((moving) => { moving.pause(); moving.currentTime = 0; }));
+  const pictures = [...olds, ...news].filter((el) => el.tagName === 'IMG');
+  await Promise.all(pictures.map((el) => { el.loading = 'eager'; return el.decode().catch(() => null); }));
   const names = added.split(' ').filter(Boolean);
-  all.forEach((el) => names.forEach((name) => { if (!el.classList.contains(name)) { el.classList.add(name); (el.qaAdded ||= []).push(name); } }));
-  const read = (el, part) => {
-    const style = getComputedStyle(el, part);
-    if (part && style.content === 'none') return '';
-    return [...style].map((name) => `${name}:${style.getPropertyValue(name)}`).join('\\n');
-  };
-  const looks = all.map((el) => [
-    `${el.tagName.toLowerCase()}#${el.id}.${el.getAttribute('class') || ''}`, read(el, null), read(el, '::before'), read(el, '::after'),
-  ]);
-  all.forEach((el) => { (el.qaAdded || []).forEach((name) => el.classList.remove(name)); delete el.qaAdded; });
-  return looks;
+  const put = (el) => names.filter((name) => !el.classList.contains(name) && (el.classList.add(name), true));
+  const before = [...olds, ...news].map((el) => [el, put(el)]);
+  bodies.forEach((body) => body.ownerDocument.getAnimations().forEach((moving) => {
+    if (moving instanceof body.ownerDocument.defaultView.CSSTransition) moving.finish();
+  }));
+  const found = [];
+  olds.forEach((el, at) => {
+    const twin = news[at];
+    if (!twin) return;
+    [null, '::before', '::after'].forEach((part) => {
+      const one = el.ownerDocument.defaultView.getComputedStyle(el, part);
+      const two = twin.ownerDocument.defaultView.getComputedStyle(twin, part);
+      if (part && one.content === 'none' && two.content === 'none') return;
+      const gaps = [...one].filter((name) => one.getPropertyValue(name) !== two.getPropertyValue(name));
+      if (gaps.length) {
+        const said = gaps.slice(0, 8).map((name) => `${name}: ${one.getPropertyValue(name)} → ${two.getPropertyValue(name)}`);
+        found.push(`${twin.tagName.toLowerCase()}#${twin.id}.${twin.getAttribute('class')} ${part || ''} ${said.join(' | ')}`);
+      }
+    });
+  });
+  before.forEach(([el, mine]) => mine.forEach((name) => el.classList.remove(name)));
+  return {counts: [olds.length, news.length], found};
 }
 """
 
@@ -63,11 +82,23 @@ def _bundle() -> str:
     return "\n".join((folder / name).read_text(encoding="utf-8") for name in names)
 
 
+def _outside(url: str) -> str:
+    """바깥 CSS. 선반이 있으면 진짜 파일을, 없으면 옮긴 화면이 기대는 부트스트랩 도우미 몇 개만 준다."""
+    if not urlsplit(url).path.endswith(".css"):
+        return ""
+    folder = os.environ.get(ENV)
+    found = shelved(url, Path(folder)) if folder else None
+    if found:
+        return found[0].decode("utf-8")
+    return HELPERS if "/bootstrap" in url else ""
+
+
 def _serve(pages: dict[str, str], missing: set[str]):
     def answer(route) -> None:
         path = urlsplit(route.request.url).path
         if not route.request.url.startswith(HOST):
-            route.abort()
+            sheet = _outside(route.request.url)
+            route.fulfill(body=STATE_RULE.sub(r".qa-\1", sheet), content_type="text/css") if sheet else route.abort()
             return
         if path in pages:
             route.fulfill(body=pages[path], content_type="text/html; charset=utf-8")
@@ -78,6 +109,8 @@ def _serve(pages: dict[str, str], missing: set[str]):
             route.fulfill(body=STATE_RULE.sub(r".qa-\1", _bundle()), content_type="text/css")
         elif path.startswith("/static/") and file.is_file() and kind == "text/css":
             route.fulfill(body=STATE_RULE.sub(r".qa-\1", file.read_text(encoding="utf-8")), content_type=kind)
+        elif path.startswith("/static/") and file.is_file() and kind.startswith("image/"):
+            route.fulfill(path=file, content_type=kind)
         else:
             missing.add(path)
             route.abort()
@@ -110,40 +143,25 @@ def chrome():
         browser.close()
 
 
-def _looks(chrome, pages: dict[str, str], size: dict) -> dict[str, dict[str, list]]:
-    """화면마다 상태마다 요소의 모양을 읽는다."""
-    context = chrome.new_context(**size, java_script_enabled=True, reduced_motion="reduce")
-    missing: set[str] = set()
-    context.route("**/*", _serve(pages, missing))
-    found = {}
-    for address in ("/old", "/new"):
-        page = context.new_page()
-        page.goto(HOST + address)
-        found[address] = {state: page.evaluate(READ_LOOKS, added) for state, added in STATES.items()}
-    context.close()
-    assert not [path for path in missing if path.endswith(".css")], missing
-    return found
-
-
-def _differences(old: list, new: list) -> list[str]:
-    assert len(old) == len(new), "두 화면의 요소 수가 다릅니다"
-    found = []
-    for before, after in zip(old, new, strict=True):
-        for part, (one, two) in enumerate(zip(before[1:], after[1:], strict=True)):
-            if one != two:
-                gone, come = set(one.split("\n")) - set(two.split("\n")), set(two.split("\n")) - set(one.split("\n"))
-                found.append(f"{after[0]} {('', '::before', '::after')[part]}\n  옛 {sorted(gone)}\n  새 {sorted(come)}")
-    return found
-
-
 @pytest.mark.parametrize("query", ["tab=incomplete", "tab=all&as_pc_table=1&sort=visit"])
 @pytest.mark.parametrize("size", list(SIZES))
 def test_styles_same(client, pages, chrome, monkeypatch, size, query):
     device = size.split(" 세로")[0]
     _open(client, monkeypatch, device, True)
     assert client.get(f"/erp/as?{query}", follow_redirects=True).status_code == 200
-    looks = _looks(chrome, pages, SIZES[size])
-    assert len(looks["/old"]["가만히"]) > 100, "빈 화면끼리 견주면 안 됩니다"
-    for state in STATES:
-        different = _differences(looks["/old"][state], looks["/new"][state])
-        assert not different, f"{state}: {len(different)}곳\n" + "\n".join(different[:12])
+    assert set(pages) == {"/old", "/new"}
+    frame = '<iframe id="{0}" src="/{0}" style="border:0;width:100vw;height:100vh"></iframe>'
+    head = '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><body style="margin:0">'
+    pages["/both"] = head + frame.format("old") + frame.format("new")
+    context = chrome.new_context(**SIZES[size], reduced_motion="reduce")
+    missing: set[str] = set()
+    context.route("**/*", _serve(pages, missing))
+    page = context.new_page()
+    page.goto(HOST + "/both")
+    answers = {state: page.evaluate(COMPARE, added) for state, added in STATES.items()}
+    context.close()
+    assert not [path for path in missing if path.endswith(".css")], missing
+    for state, answer in answers.items():
+        old, new = answer["counts"]
+        assert old == new > 100, "두 화면의 요소 수가 다르거나 빈 화면입니다"
+        assert not answer["found"], f"{state}: {len(answer['found'])}곳\n" + "\n".join(answer["found"][:12])

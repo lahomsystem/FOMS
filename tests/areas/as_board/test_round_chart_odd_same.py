@@ -1,0 +1,95 @@
+"""값이 비었거나 꼴이 어긋난 옛 자료에서도 기록 창의 새 셈이 옛 셈과 같은지 본다.
+
+여러 갈래를 섞은 주문을 만든 다음, 아무 자리나 골라 빈 값 · 숫자 · 목록 같은 어긋난 값으로 바꾼다.
+답이 같아야 하고, 옛 셈이 멈추는 자료에서는 새 셈도 멈춰야 한다. 어긋난 자리가 둘이면 먼저 닿는 쪽이 다를 수 있어
+멈춘 까닭까지는 견주지 않는다.
+"""
+
+from __future__ import annotations
+
+import copy
+import random
+from typing import Any
+
+import pytest
+
+from foms.areas.as_board.service import round_chart as new
+from foms.services.orders import as_round_chart as old
+from tests.areas.as_board.test_round_chart_same import ONE, TODAY, _entry, _files, _mixed_order, _order
+
+ODD = [None, None, "", " ", "  글 n0  ", "글\n둘째 줄", 0, 1, 7, True, False, [], {}, ["글"], {"a": 1}, "2026-12-09", "가" * 60, "가" * 61]
+BILLINGS = [
+    {"type": "paid", "confirmed": True, "note": "부품비"}, {"type": "free", "confirmed": True}, {"type": "paid"},
+    {"type": "free", "note": " 줄\n바꿈 "}, {"confirmed": True}, {"type": "모름", "confirmed": True}, None, "유상", 3, [],
+]
+BILLING_LINES = [
+    "유상 확정: 부품비", "무상 확정", "무상 확정: ", "유상 확정", "비용 미정 처리", "미정 처리: 다시 봄", "유상 전환", "무상 전환: 하자",
+    "비용 확정: 유상", "방문일 취소", "방문일 확정: ", "방문일 변경: 2026-12-09", "가능시간: ", "가능시간 초기화",
+]
+
+
+def _places(node: Any) -> list[tuple[Any, Any]]:
+    """바꿔 끼울 수 있는 자리 모두."""
+    keys = list(node) if isinstance(node, dict) else list(range(len(node))) if isinstance(node, list) else []
+    return [(node, key) for key in keys] + [found for key in keys for found in _places(node[key])]
+
+
+def _broken(pick: random.Random) -> dict:
+    """한두 자리가 어긋난 주문."""
+    sd = _mixed_order(pick)
+    sd["shipment"]["as_billing"] = copy.deepcopy(pick.choice(BILLINGS))
+    for entry in sd["shipment"]["as_log"]:
+        if entry["type"] == "system":
+            entry["text"] = pick.choice(BILLING_LINES)
+        if pick.random() < 0.15:
+            entry.pop(pick.choice(["ts", "text", "by", "type", "id"]))
+    sd = copy.deepcopy(sd)
+    for _ in range(pick.randint(1, 3)):
+        node, key = pick.choice(_places(sd))
+        node[key] = copy.deepcopy(pick.choice(ODD))
+    return sd
+
+
+def _answer(module: Any, sd: Any, files: Any) -> Any:
+    """답이나, 멈췄다는 표시."""
+    try:
+        return module.build_as_round_chart_view(copy.deepcopy(sd), today=TODAY, attachments_by_log_id=files)
+    except (AttributeError, KeyError, TypeError, ValueError):
+        return "멈춤"
+
+
+def _attached(sd: Any) -> dict:
+    try:
+        return _files(sd)
+    except (AttributeError, KeyError, TypeError):
+        return {}
+
+
+@pytest.mark.parametrize("seed", range(12))
+def test_odd_values_give_the_same_answer(seed):
+    pick = random.Random(1000 + seed)
+    drawn = 0
+    for _ in range(250):
+        sd = _broken(pick)
+        files = _attached(sd)
+        expected = _answer(old, sd, files)
+        assert _answer(new, sd, files) == expected, sd
+        drawn += isinstance(expected, dict)
+    assert drawn > 100, "멈추는 자료끼리만 견주면 안 됩니다"
+
+
+@pytest.mark.parametrize("length", [39, 40, 41, 59, 60, 61, 119, 120, 121])
+@pytest.mark.parametrize("filler", ["가", "가 ", "가\n"])
+def test_long_texts_are_cut_the_same(length, filler):
+    text = (filler * length)[:length]
+    log = [_entry(f"n{at}", kind, text=text, cycle_id="c1", round=at + 1, verdict="unresolved")
+           for at, kind in enumerate(["reception", "plan", "memo", "verdict", "completion", "system"])]
+    sd = _order(log, ONE, "c1", content=text)
+    assert _answer(new, sd, {}) == _answer(old, sd, {})
+
+
+@pytest.mark.parametrize("line", BILLING_LINES)
+@pytest.mark.parametrize("billing", BILLINGS)
+def test_billing_is_said_the_same(billing, line):
+    sd = _order([_entry("a", "system", text=line), _entry("b", "plan")], ONE, "c1", shipment={"as_billing": billing})
+    assert _answer(new, sd, {}) == _answer(old, sd, {})
