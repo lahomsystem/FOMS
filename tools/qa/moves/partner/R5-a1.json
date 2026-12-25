@@ -22,6 +22,7 @@
   "foms/areas/partner_admin/routes/price_list.py": {
    "about": "단가표와 거래명세서 양식 정보를 읽고 저장하는 주소.",
    "from": [
+    "foms/api/partner_price_list.py:logger",
     "foms/api/partner_price_list.py:_SAVE_FAILED",
     "foms/api/partner_price_list.py:_ok",
     "foms/api/partner_price_list.py:_fail",

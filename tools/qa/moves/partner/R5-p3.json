@@ -14,6 +14,7 @@
   "foms/areas/partner_portal/routes/channel_push.py": {
    "about": "협력사가 발주방에 글을 보내는 주소.",
    "from": [
+    "foms/api/partner/channel_push.py:logger",
     "foms/api/partner/channel_push.py:_SEND_FAILED",
     "foms/api/partner/channel_push.py:AUTO_SENT_NOTE",
     "foms/api/partner/channel_push.py:AUTO_FAILED_NOTE",
@@ -33,6 +34,7 @@
   "foms/areas/partner_portal/routes/as_intake.py": {
    "about": "협력사가 AS 를 접수하는 주소.",
    "from": [
+    "foms/api/partner/as_intake.py:logger",
     "foms/api/partner/as_intake.py:AS_FOLDER",
     "foms/api/partner/as_intake.py:MAX_FILES_PER_RECEPTION",
     "foms/api/partner/as_intake.py:_BUSY",

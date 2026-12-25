@@ -34,7 +34,6 @@
     "frontend/partner_bills/list/load.ts": {
       "about": "발행 대기, 옵션 채울 주문, 발행함을 차례로 받아 그리고, 다 찬 주문을 한꺼번에 발행한다.",
       "from": [
-        "static/js/cs/partner-statements.js:status",
         "static/js/cs/partner-statements.js:load",
         "static/js/cs/partner-statements.js:@181 as issueComplete"
       ]
@@ -73,7 +72,6 @@
     "frontend/partner_bills/statement/groups.ts": {
       "about": "제품 묶음마다 줄과 금액을 표로 그린다. 초안이면 단가와 금액을 고칠 수 있다.",
       "from": [
-        "static/js/cs/partner-statement-edit.js:priceCell",
         "static/js/cs/partner-statement-edit.js:drawGroups"
       ]
     },
@@ -104,7 +102,7 @@
       "about": "확정한 옵션 고치기.",
       "from": [
         "static/js/cs/partner-statement-options.js:summary",
-        "static/js/cs/partner-statement-options.js:open as openOptions"
+        "static/js/cs/partner-statement-options.js:open as openEditor"
       ]
     },
     "frontend/partner_bills/option-fill/fill.ts": {
@@ -191,6 +189,18 @@
         "static/js/cs/partner-width-presets.js:draw",
         "static/js/cs/partner-width-presets.js:lock",
         "static/js/cs/partner-width-presets.js:status"
+      ]
+    },
+    "frontend/partner_bills/list/status.ts": {
+      "about": "목록 화면 위쪽의 알림 글.",
+      "from": [
+        "static/js/cs/partner-statements.js:status"
+      ]
+    },
+    "frontend/partner_bills/statement/price.ts": {
+      "about": "표의 단가 칸.",
+      "from": [
+        "static/js/cs/partner-statement-edit.js:priceCell"
       ]
     }
   }

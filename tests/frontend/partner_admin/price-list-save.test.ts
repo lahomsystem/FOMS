@@ -67,8 +67,11 @@ describe('편집하기', () => {
     expect(names()).toEqual(['슬라이딩', '여닫이 몰딩', '화장대 600']);
     await press(root, `${LEFT} tr:nth-child(2) [aria-label="아래로"]`);
     expect(names()).toEqual(['슬라이딩', '화장대 600', '여닫이 몰딩']);
+    await press(root, `${LEFT} tr:nth-child(1) .foms-pl__pick`);
+    expect(root.querySelector('[data-pl-panel-body]')?.childElementCount).toBeGreaterThan(0);
     await press(root, `${LEFT} tr:nth-child(1) [aria-label="줄 빼기"]`);
     expect(names()).toEqual(['화장대 600', '여닫이 몰딩']);
+    expect(root.querySelector('[data-pl-panel-body]')?.childElementCount).toBe(0);
   });
 });
 

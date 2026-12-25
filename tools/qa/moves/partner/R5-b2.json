@@ -3,6 +3,7 @@
   "foms/areas/partner_bills/routes/option_fill.py": {
    "about": "옵션이 빈 주문에 옵션을 채우는 주소.",
    "from": [
+    "foms/api/partner_option_fill_staff.py:logger",
     "foms/api/partner_option_fill_staff.py:_ok",
     "foms/api/partner_option_fill_staff.py:api_fill_list",
     "foms/api/partner_option_fill_staff.py:api_fill_get",

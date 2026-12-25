@@ -1,5 +1,5 @@
 이름	무엇을 하는 것	쓰는 곳	비슷한 옛 코드
-foms.core.settings: write_setting 에 설명 글	설정 줄을 처음 만들 때 description 칸에 적을 글을 받는다. 지금은 비워 둔다	statement_profile · width_presets · statement_reminder	옛 코드는 줄을 만들 때 '협력사 거래명세서 양식 정보' 같은 글을 적었다. 화면에는 안 나온다. 운영에는 이미 줄이 있어 달라질 것이 없다
+(해결됨) foms.core.settings: write_setting 에 설명 글	설정 줄을 처음 만들 때 description 칸에 적을 글을 받는다. 새 바탕의 description 인자를 쓴다	statement_profile · width_presets · statement_reminder	옛 코드는 줄을 만들 때 '협력사 거래명세서 양식 정보' 같은 글을 적었다. 화면에는 안 나온다. 운영에는 이미 줄이 있어 달라질 것이 없다
 template_warm.py 에 새 템플릿 이름	화면을 미리 데운다	partner_portal/statements.html · statement_view.html · statement_form.html	partner/ 아래 같은 이름의 옛 템플릿
 tests/domains/test_request_body_limits.py 가 더한 시험용 주소를 앱에 남기지 않게	시험용 주소를 더하는 일을 fixture 안에서 따로 만든 앱에 하거나, test_new_areas 가 그 두 주소를 빼고 견준다	한 프로세스에서 test_new_areas 와 함께 모으면 test_all_areas_on_app_boots 가 늘 빨갛다	협력사와 상관없이 바탕에서도 난다. 우리 시험 표에서는 빼고 따로 돌린다(48 통과)
 tools/qa 의 바깥 막기(install_egress_guard)	프록시가 이 컴퓨터 안(127.0.0.1)에 있으면 바깥으로 가는 요청을 안쪽 연결로 보고 놓친다. 요청이 가려는 주소로 막아야 한다	모든 구역의 준비물	협력사는 fixtures/partner.py 의 keep_off_the_network 로 막았다. 다른 구역의 준비물도 같은지 보아야 한다

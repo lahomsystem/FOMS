@@ -10,6 +10,7 @@
   "foms/areas/partner_bills/routes/statements.py": {
    "about": "직원이 거래명세서를 만들고 발행하는 주소.",
    "from": [
+    "foms/api/partner_statements_staff.py:logger",
     "foms/api/partner_statements_staff.py:_FAILED",
     "foms/api/partner_statements_staff.py:_ok",
     "foms/api/partner_statements_staff.py:_body",
@@ -45,6 +46,7 @@
   "foms/areas/partner_bills/routes/payments.py": {
    "about": "협력사 입금을 적고 취소하고 내려받는 주소.",
    "from": [
+    "foms/api/partner_payments_staff.py:logger",
     "foms/api/partner_payments_staff.py:_FAILED",
     "foms/api/partner_payments_staff.py:_org_id",
     "foms/api/partner_payments_staff.py:_payload",

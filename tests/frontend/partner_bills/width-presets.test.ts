@@ -2,8 +2,8 @@
 
 import { beforeEach, expect, it, onTestFinished } from 'vitest';
 import template from '../../../templates/partner_bills/width_presets.html?raw';
-import { need, press, textOf, textsOf } from '../support/screen';
-import { json } from '../support/server';
+import { need, press, settled, textOf, textsOf } from '../support/screen';
+import { delayed, json } from '../support/server';
 import type { Server } from '../support/server';
 import { API, mount, open, type } from './bills-screen';
 
@@ -82,4 +82,19 @@ it('지우는 단추는 무엇을 지우는지 이름으로 알린다', async ()
 
   expect(Array.from(root.querySelectorAll('[data-pwp-rows] .foms-ps__btn--danger'), (drop) => drop.getAttribute('aria-label')))
     .toEqual(['기둥 지우기', '이 단추 지우기']);
+});
+
+it('저장하는 동안에는 저장과 줄 더하기를 누를 수 없다', async () => {
+  const late = delayed();
+  const { root, server } = await openPresets((s) => s.on(`POST ${PRESETS}/3`, () => late.reply));
+  const locked = (): boolean[] => ['[data-pwp-save]', '[data-pwp-add]'].map((name) => need<HTMLButtonElement>(root, name).disabled);
+
+  await press(root, '[data-pwp-save]');
+  expect(locked()).toEqual([true, true]);
+  await press(root, '[data-pwp-save]');
+  late.send(json({ success: true, data: { ...saved, version: 3 } }));
+  await settled();
+
+  expect(server.sentTo(`POST ${PRESETS}/3`)).toHaveLength(1);
+  expect(locked()).toEqual([false, false]);
 });

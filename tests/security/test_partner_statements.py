@@ -169,6 +169,19 @@ def test_page_carries_the_notified_order_for_the_row_mark(app):
         assert "data-ps-focus-order" not in client.get(url).get_data(as_text=True), url
 
 
+def test_edit_page_opens_with_its_number(app, priced):
+    """명세서 화면은 연 장의 번호와 인쇄 주소를 갖고 열리고, 없는 장은 404 다."""
+    cs = _cs(app)
+    oid = _confirmed_order(app, priced, [_item(lines=[{"key": "r4", "qty": 1}])])
+    sid = _draft(cs, oid)["id"]
+    page = cs.get(f"/erp/partner-statements/{sid}")
+    html = page.get_data(as_text=True)
+    assert page.status_code == 200
+    assert f'data-id="{sid}"' in html
+    assert f'data-print="/erp/partner-statements/{sid}/print"' in html
+    assert cs.get(f"/erp/partner-statements/{sid + 999}").status_code == 404
+
+
 def test_pending_list_and_bulk_issue_only_complete(app, priced):
     ready = _confirmed_order(app, priced, [_item(lines=[{"key": "r4", "qty": 1}])])
     custom = _confirmed_order(app, priced, [_item(customs=[{"text": "특수 선반"}])], date="2026-11-30")
