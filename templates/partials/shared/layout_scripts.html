@@ -82,9 +82,9 @@
 {# 공지 알림을 눌러 들어온 주소(?open_notif=번호)면 종 목록을 펼치고 그 줄을 짚는다. mobile-notification.js 뒤에 싣는다. #}
 <script src="{{ asset_url('js/foms/mobile-notification-focus.js') }}" defer></script>
 {# 긴급 호출 공용 창: 맨 위 줄 ⚡(PC·모바일)·도면·주문 화면 공통(SPEC 2026-10-01). #}
-{% include 'partials/shared/urgent_call.html' %}
-<script src="{{ asset_url('js/foms/urgent-call-order.js') }}" defer></script>
-<script src="{{ asset_url('js/foms/urgent-call.js') }}" defer></script>
+{% if area_is_new('alerts') %}{% include 'alerts/urgent_call.html' %}{% else %}{% include 'partials/shared/urgent_call.html' %}{% endif %}
+{% if area_is_new('alerts') %}<script type="module" src="{{ asset_url('dist/alerts-urgent-call.js') }}"></script>{% else %}<script src="{{ asset_url('js/foms/urgent-call-order.js') }}" defer></script>
+<script src="{{ asset_url('js/foms/urgent-call.js') }}" defer></script>{% endif %}
 {# 도면 수정 요청 확인창(ACTION-REQUIRED). 종 배지로는 놓쳐서 90일 21건 중 8건이 미독이었다. #}
 <link rel="stylesheet" href="{{ asset_url('css/components/foms-drawing-alert.css') }}">
 <script src="{{ asset_url('js/foms/foms-drawing-alert.js') }}" defer></script>
