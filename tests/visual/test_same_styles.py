@@ -28,12 +28,14 @@ def _run(folder: Path, *more: str) -> tuple[int, str]:
 
 
 def test_only_the_screen_after_the_click_is_different(tmp_path: Path) -> None:
-    """같은 코드는 같고, 누른 뒤의 글만 바꾸면 누른 화면에서만 다르다고 한다."""
-    with ThreadPoolExecutor(2) as pool:
+    """같은 코드와 클래스 이름만 바꾼 것은 같고, 누른 뒤의 글만 바꾸면 누른 화면에서만 다르다고 한다."""
+    with ThreadPoolExecutor(3) as pool:
         same = pool.submit(_run, tmp_path / "same")
+        renamed = pool.submit(_run, tmp_path / "renamed", "--new-env", "QA_PROBE_PLANT=renamed")
         planted = pool.submit(_run, tmp_path / "planted", "--new-env", "QA_PROBE_PLANT=click")
-    code, out = same.result()
-    assert code == 0, out
+    for alike in (same, renamed):
+        code, out = alike.result()
+        assert code == 0, out
     code, out = planted.result()
     assert code == 1, out
     different = [line for line in out.splitlines() if line.startswith("다름")]
@@ -49,6 +51,15 @@ def test_a_part_removed_on_purpose_can_be_left_out(tmp_path: Path) -> None:
     assert code == 1, out
     code, out = without.result()
     assert code == 0, out
+
+
+def test_an_element_that_only_changed_its_class_name_looks_the_same() -> None:
+    """`style` 을 클래스로 바꾼 요소는 모양과 글이 같으면 같은 것이다. 모양 · 글 · 태그 · id 가 다르면 다르다."""
+    old = [["div#box.container", "너비 640", "", "", "승인"]]
+    assert same_styles.looks(old) == same_styles.looks([["div#box.container.operations-approval", *old[0][1:]]])
+    for other in (["div#box.container", "너비 700", "", "", "승인"], ["div#box.container", "너비 640", "", "", "거절"],
+                  ["span#box.container", "너비 640", "", "", "승인"], ["div#other.container", "너비 640", "", "", "승인"]):
+        assert same_styles.looks(old) != same_styles.looks([other]), other
 
 
 def test_waits_while_too_many_ports_are_still_held(monkeypatch: pytest.MonkeyPatch) -> None:

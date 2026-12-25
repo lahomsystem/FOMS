@@ -540,8 +540,10 @@ def test_audit_screen_orders_by_the_indexed_key():
     import ast
     from pathlib import Path
 
+    from tests.support import records_paths
+
     repo_root = Path(__file__).resolve().parents[2]
-    body = (repo_root / "foms/web/admin/audit.py").read_text(encoding="utf-8")
+    body = (repo_root / records_paths.SECURITY_QUERY_SOURCE).read_text(encoding="utf-8")
     tree = ast.parse(body)
     ordered = [
         ast.unparse(node) for node in ast.walk(tree)

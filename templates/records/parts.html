@@ -1,0 +1,62 @@
+{# 보안 로그와 파일 열람 기록이 함께 쓰는 조각 #}
+
+{% macro user_picker(label, users, chosen) -%}
+<label for="user_id" class="form-label">{{ label }}</label>
+<select name="user_id" id="user_id" class="form-select">
+    <option value="">모든 사용자</option>
+    {% for user in users %}
+    <option value="{{ user.id }}" {% if chosen == user.id %}selected{% endif %}>{{ user.username }} ({{ user.name }})</option>
+    {% endfor %}
+</select>
+{%- endmacro %}
+
+{# 한국 날짜로 받는다. DB 에 적힌 시각으로 바꾸는 일은 서버가 한다. #}
+{% macro period(filters) -%}
+{% for name, label in (("date_from", "시작일(KST)"), ("date_to", "종료일(KST)")) %}
+<div class="col-md-2">
+    <label for="{{ name }}" class="form-label">{{ label }}</label>
+    <input type="date" name="{{ name }}" id="{{ name }}" class="form-control" value="{{ filters[name] }}">
+</div>
+{% endfor %}
+{%- endmacro %}
+
+{# 처음에는 빼 두는 기록을 함께 보는 칸 #}
+{% macro include_box(name, label, checked) -%}
+<div class="col-md-6 d-flex align-items-end">
+    <div class="form-check">
+        <input class="form-check-input" type="checkbox" name="{{ name }}" value="1" id="{{ name }}" {% if checked %}checked{% endif %}>
+        <label class="form-check-label" for="{{ name }}">{{ label }}</label>
+    </div>
+</div>
+{%- endmacro %}
+
+{% macro filter_buttons(endpoint, total) -%}
+<div class="col-12">
+    <button type="submit" class="btn btn-primary">필터 적용</button>
+    <a href="{{ url_for(endpoint) }}" class="btn btn-secondary">초기화</a>
+    <span class="ms-2 text-muted">총 {{ total }}건</span>
+</div>
+{%- endmacro %}
+
+{# 계정이 지워졌으면 번호만, 로그인하지 않았으면 nobody 를 보인다. #}
+{% macro person(user_id, user_map, nobody) -%}
+{% set user = user_map.get(user_id) %}
+{% if user %}{{ user.username }} ({{ user.name }}){% elif user_id %}#{{ user_id }}{% else %}{{ nobody }}{% endif %}
+{%- endmacro %}
+
+{# kept 는 쪽을 넘겨도 이어 갈 거르기 조건이다. #}
+{% macro pager(endpoint, label, page, total_pages, kept) -%}
+{% if total_pages > 1 %}
+<nav aria-label="{{ label }}">
+    <ul class="pagination">
+        <li class="page-item {% if page <= 1 %}disabled{% endif %}">
+            <a class="page-link" href="{{ url_for(endpoint, page=page - 1, **kept) }}">이전</a>
+        </li>
+        <li class="page-item disabled"><span class="page-link">{{ page }} / {{ total_pages }}</span></li>
+        <li class="page-item {% if page >= total_pages %}disabled{% endif %}">
+            <a class="page-link" href="{{ url_for(endpoint, page=page + 1, **kept) }}">다음</a>
+        </li>
+    </ul>
+</nav>
+{% endif %}
+{%- endmacro %}

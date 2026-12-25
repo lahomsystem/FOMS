@@ -1,0 +1,10 @@
+/* 관리자 홈의 공지사항 단추. */
+.btn.foms-notice-entry-btn {
+  background: var(--foms-color-brand-50, #f3f4ff) !important; /* noqa: FOMS1 — 공통 .btn 이 !important 로 칠한다 */
+  color: var(--foms-color-brand-700, #3a4490) !important; /* noqa: FOMS1 — 공통 .btn 이 !important 로 칠한다 */
+  border: 1px solid var(--foms-color-brand-300, #9ea4ff) !important; /* noqa: FOMS1 — 공통 .btn 이 !important 로 칠한다 */
+}
+
+.btn.foms-notice-entry-btn:hover {
+  background: var(--foms-color-brand-100, #e6e8ff) !important; /* noqa: FOMS1 — 공통 .btn 이 !important 로 칠한다 */
+}
