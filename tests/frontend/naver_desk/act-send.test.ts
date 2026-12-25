@@ -138,3 +138,8 @@ it('고른 것을 모두 지운다', async () => {
   await same({ html: BULK }, async (side) => { await side.check('.wb-pick[data-group-id="11"]', true); await side.click('#wb-bulk-clear'); });
   await same({ html: BULK, answers: { [STATE]: DONE } }, async (side) => { await side.check('#wb-pick-all', true); await side.check('#wb-pick-all', false); });
 });
+
+it('어느 집인지 모르는 되돌리기 단추는 보내지 않는다', async () => {
+  const html = desk('<button id="wb-detach" data-link-id="">되돌리기</button>');
+  expect(await same({ html }, (side) => side.click('#wb-detach'))).toEqual([]);
+});

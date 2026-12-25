@@ -157,3 +157,35 @@ it('어느 집인지 모르면 보내지 않는다', async () => {
   const plan = desk('<button class="wb-plan-approve-confirm" data-kind="cancel">확인</button>');
   expect(await same({ html: plan }, (side) => side.click('.wb-plan-approve-confirm'))).toEqual([]);
 });
+
+it('저장하는 동안 한 번 더 눌러도 한 번만 저장한다', async () => {
+  const saved = ok({ templates: [{ label: '제작', text: '새 말' }], version: 4 });
+  const seen = await same({ html: reject(), answers: { [`POST ${HOME}reject-templates`]: saved } }, async (side) => {
+    await side.fill('#wb-reject-reason', '새 말');
+    await side.fill('#wb-reject-name', '제작');
+    document.querySelector<HTMLButtonElement>('#wb-reject-save')?.click();
+    await side.click('#wb-reject-save');
+    await side.wait(100);
+  });
+  expect(posts(seen)).toHaveLength(1);
+});
+
+it('거부 창에 없는 칸이 있어도 멈추지 않는다', async () => {
+  const saved = ok({ templates: [{ label: '제작', text: '새 말' }], version: 4 });
+  const pages = [
+    reject().replace('data-text="제작을 시작했습니다."', 'data-text=""'),
+    reject().replace('<textarea id="wb-reject-reason"></textarea>', ''),
+    reject().replace('<p id="wb-reject-echo" hidden></p>', ''),
+    reject('1', ''),
+  ];
+  for (const html of pages) {
+    await same({ html, answers: { [`POST ${HOME}reject-templates`]: saved } }, async (side) => {
+      if (html.includes('id="wb-reject-reason"')) await side.fill('#wb-reject-reason', '먼저 적은 말');
+      if (html.includes('wb-reject-fill"')) await side.click('.wb-reject-fill');
+      await side.fill('#wb-reject-name', '제작');
+      await side.click('#wb-reject-save');
+      await side.wait(100);
+      side.snap('끝');
+    });
+  }
+});

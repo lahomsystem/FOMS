@@ -180,3 +180,12 @@ it('번호가 없는 단추는 아무것도 하지 않는다', async () => {
   });
   expect(seen).toEqual([]);
 });
+
+it.each(['cancel', 'return'])('줄을 고르지 않고 창의 단추만 누르면 보내지 않는다: %s', async (kind) => {
+  const html = strip().replace(/ disabled>/g, '>');
+  const seen = await same({ html, answers: { [STATE]: DONE } }, async (side) => {
+    await side.fill(`#wb-origin-${kind}-reason`, 'INTENT_CHANGED', 'change');
+    await side.click(`#wb-origin-${kind}-confirm`);
+  });
+  expect(posts(seen)).toEqual([]);
+});
