@@ -1,11 +1,11 @@
-"""도면 마법사의 규칙."""
+"""보내기 전 임시본을 읽고, 보낼 때 시트의 지난 판을 남기는 규칙."""
 
 import io
 import json
 import logging
 import re
+from typing import Any
 
-from flask import jsonify
 from werkzeug.datastructures import FileStorage
 
 from foms.areas.drawing_as.service.drawing import current_round as current_as_round
@@ -17,12 +17,12 @@ from foms.services.datetime_kst import now_kst
 
 logger = logging.getLogger(__name__)
 
-# 버전 이력 — 전달 시점 시트 상태 스냅샷 포인터 최대 보관 수(초과 시 오래된 것부터 제거).
+# 주문마다 남겨 두는 지난 판의 수. 넘으면 오래된 것부터 뺀다.
 _MAX_VERSIONS = 30
 
 
 def _versions_prefix(order_id: int) -> str:
-    """주문별 버전 스냅샷 R2 접두사(경로 격리 검증·업로드 폴더 공용, 끝에 ``/``)."""
+    """그 주문의 지난 판을 두는 저장소 폴더. 끝에 ``/`` 가 붙는다. 다른 주문의 파일을 막을 때도 쓴다."""
     return f"orders/{order_id}/drawing_wizard/versions/"
 
 
@@ -41,7 +41,7 @@ def _clean_pending_sig(raw) -> str | None:
 def _pending_list(sd: dict) -> list[dict]:
     """``sd['drawing_wizard']['pending']`` (dict) → 목록 [{sheet_id, key, filename, at, sheet_name, sig?}].
 
-    key 가 비어있거나 항목이 dict 가 아니면 건너뛴다(방어). 삽입 순서를 그대로 유지한다.
+    파일 자리가 비었거나 꼴이 틀린 항목은 건너뛴다. 넣은 차례를 그대로 지킨다.
     ``sig`` 는 [저장] 때 그림 지문이 있을 때만 싣는다(형식이 틀린 옛 값은 뺀다).
     """
     dw = sd.get('drawing_wizard') if isinstance(sd, dict) else None
@@ -85,13 +85,11 @@ def _alive_pending_list(sd: dict) -> list[dict]:
 def _append_sheet_version(storage, order_id: int, sheet: dict, sheet_id: str,
                           sheet_name: str, versions: list, current_user,
                           stale_keys: list | None = None) -> int | None:
-    """검증된 시트 1장을 버전 스냅샷 파일로 업로드하고 ``versions`` 포인터 리스트에 append한다.
+    """시트 한 장을 지난 판 파일로 올리고 ``versions`` 목록 끝에 적는다. 새 판 번호를 준다.
 
-    ``versions`` 를 in-place 로 갱신하며(30개 초과분은 오래된 것부터 포인터 제거), 새 버전
-    번호를 반환한다. 업로드 실패 시 ``versions`` 를 건드리지 않고 ``None`` 을 반환한다.
-    제거한 포인터의 R2 파일은 ``stale_keys`` 가 주어지면 거기에 모아 호출자가 **커밋 뒤**
-    지우게 하고(트랜잭션이 롤백되면 포인터는 남는데 파일만 사라지는 일을 막는다), 없으면
-    바로 지운다(삭제 실패는 로그만).
+    파일을 올리지 못하면 목록을 건드리지 않고 ``None`` 을 준다. 30개를 넘으면 오래된 것부터 목록에서 뺀다.
+    뺀 판의 파일은 ``stale_keys`` 를 주면 거기에 모아 부르는 쪽이 커밋한 뒤 지운다. 먼저 지우면 저장이
+    취소됐을 때 목록에는 남았는데 파일만 사라진다. ``stale_keys`` 를 주지 않으면 바로 지운다.
     """
     next_v = max([p.get('v', 0) for p in versions if isinstance(p, dict)], default=0) + 1
     payload = json.dumps(sheet, ensure_ascii=False).encode('utf-8')
@@ -121,7 +119,7 @@ def _append_sheet_version(storage, order_id: int, sheet: dict, sheet_id: str,
 
 
 def delete_stale_version_files(keys, storage=None) -> None:
-    """버전 포인터에서 빠진 스냅샷 파일을 R2 에서 지운다(실패는 로그만 — 고아 파일일 뿐)."""
+    """목록에서 빠진 지난 판 파일을 저장소에서 지운다. 못 지우면 기록만 남긴다."""
     if not keys:
         return
     storage = storage or get_storage()
@@ -129,38 +127,48 @@ def delete_stale_version_files(keys, storage=None) -> None:
         try:
             storage.delete_file(stale_key)
         except Exception as del_err:  # noqa: BLE001 — 옛 판 파일을 못 지워도 저장 결과는 그대로다
-            logger.warning("version-snapshot stale delete failed (%s): %s", stale_key, del_err)
+            logger.warning("version-snapshot stale delete failed (%s): %s", stale_key, del_err,
+                           exc_info=True)
+
+
+def _clear_pending(dw: dict[str, Any], sheet_ids: list | None) -> None:
+    """보낸 시트를 임시본에서 뺀다. ``sheet_ids`` 가 None 이면 모두 비운다."""
+    pending_map = dw.get('pending')
+    if sheet_ids is None or not isinstance(pending_map, dict):
+        dw['pending'] = {}
+        return
+    for sid in sheet_ids:
+        pending_map.pop(str(sid), None)
+        pending_map.pop(sid, None)
 
 
 def stage_pending_snapshot(sd: dict, order_id, current_user, sheet_ids=None,
                            stale_keys: list | None = None) -> int:
-    """대기(pending) 시트를 버전 스냅샷으로 올리고 pending 에서 빼는 변경을 ``sd`` 에 담는다(공용).
+    """보내는 시트의 지난 판을 남기고 임시본에서 빼는 일을 주문 문서 ``sd`` 에 담는다. 커밋은 하지 않는다.
 
-    도면 전달(``perform_drawing_transfer`` 의 ``prepare_structured``)이 행 잠금을 쥔 채,
-    구조화 쓰기 **직전에** 부른다. ``sd`` 는 전달이 잠근 최신 행에서 deepcopy 한 dict 이고,
-    전달의 REV-00 엔진 쓰기가 이것을 재대입·``flag_modified`` 하므로 스냅샷과 전달이 한
-    트랜잭션·버전 +1 한 번이다. 예전에는 전달 커밋(잠금 해제) 뒤 잠금 없이 다시 읽고 R2 에
-    올린 다음 통째로 되써서, 그 사이 커밋된 남의 쓰기(수정요청·폼 저장)를 지웠다(리뷰 P2).
-    여기서는 커밋하지 않는다. 30개를 넘겨 빠진 옛 스냅샷 파일 key 는 ``stale_keys`` 에 모아
-    호출자가 커밋 뒤 :func:`delete_stale_version_files` 로 지운다.
+    도면 보내기가 주문을 잠근 채 저장하기 바로 전에 부른다. 그래서 지난 판과 보내기가 한 번에 저장된다.
+    보내기를 저장한 뒤 따로 하면, 그 사이 다른 사람이 저장한 수정 요청이나 주문 내용을 덮어쓴다.
 
-    :param sheet_ids: ``None`` 이면 전체 pending 을 스냅샷+초기화(작업실 일괄 transfer-pending
-        동작 그대로). 리스트면 해당 ``sheet_id`` 들만 스냅샷하고 pending 에서 제거(부분 전달).
-    :returns: 스냅샷 대상 대기 시트 수(int).
+    Args:
+        sd: 고칠 주문 문서. 잠근 주문에서 베낀 것이다.
+        order_id: 주문 번호.
+        current_user: 보내는 사람. 지난 판에 이름을 적는다.
+        sheet_ids: 보내는 시트 번호들. None 이면 임시본 전부다.
+        stale_keys: 30개를 넘어 빠진 지난 판의 파일 자리를 모을 목록. 커밋한 뒤
+            :func:`delete_stale_version_files` 로 지운다.
+
+    Returns:
+        지난 판을 남길 임시본의 수.
     """
     dw = sd.get('drawing_wizard')
     if not isinstance(dw, dict):
         dw = {}
-
-    sheets_by_id = {}
-    for s in (dw.get('sheets') or []):
-        if isinstance(s, dict) and isinstance(s.get('id'), str):
-            sheets_by_id[s['id']] = s
+    sheets_by_id = {s['id']: s for s in (dw.get('sheets') or [])
+                    if isinstance(s, dict) and isinstance(s.get('id'), str)}
     versions = dw.get('versions')
     if not isinstance(versions, list):
         versions = []
 
-    # 스냅샷 대상 = pending 유효 목록(_pending_list) 중 sheet_ids 필터.
     pending_items = _pending_list(sd)
     if sheet_ids is not None:
         wanted = {str(sid) for sid in sheet_ids}
@@ -169,26 +177,13 @@ def stage_pending_snapshot(sd: dict, order_id, current_user, sheet_ids=None,
     storage = get_storage()
     for item in pending_items:
         sheet = sheets_by_id.get(item['sheet_id'])
-        if isinstance(sheet, dict):
+        if sheet is not None:
             _append_sheet_version(
                 storage, order_id, sheet, item['sheet_id'], item['sheet_name'],
                 versions, current_user, stale_keys=stale_keys,
             )
     dw['versions'] = versions
-
-    # pending 비움: None=전체 초기화, 리스트=해당 sheet_id 만 제거.
-    if sheet_ids is None:
-        dw['pending'] = {}
-    else:
-        pending_map = dw.get('pending')
-        if isinstance(pending_map, dict):
-            for sid in sheet_ids:
-                pending_map.pop(str(sid), None)
-                pending_map.pop(sid, None)
-            dw['pending'] = pending_map
-        else:
-            dw['pending'] = {}
-
+    _clear_pending(dw, sheet_ids)
     sd['drawing_wizard'] = dw
     return len(pending_items)
 
@@ -196,7 +191,7 @@ def stage_pending_snapshot(sd: dict, order_id, current_user, sheet_ids=None,
 def _current_sigs(sd: dict) -> list[dict]:
     """지금 전달본의 시트별 그림 지문 [{sheet_id, sig}] — 지문이 없는 옛 전달본은 ``sig`` 가 ``None``.
 
-    저장 창(save-send.js)이 [저장] + 발송 때 전달본과 달라진 다른 시트를 다시 그려 함께 보낸다.
+    저장 창이 [저장] 하고 보낼 때, 전달본과 달라진 다른 시트를 다시 그려 함께 보내려고 본다.
     시트 id 가 없는 항목은 뺀다.
     """
     out = []
@@ -209,23 +204,25 @@ def _current_sigs(sd: dict) -> list[dict]:
     return out
 
 
-def transfer_pending_as(db, order, current_user, note: str, *, if_match: str | None, idempotency_key: str | None):
+def transfer_pending_as(db, order, current_user, note: str, *, if_match: str | None,
+                        idempotency_key: str | None) -> tuple[dict[str, Any], int]:
     """시공이 끝난 주문의 [저장] 창 보내기 → AS 도면 보내기(``drawing_run.run_transfer``).
 
-    transfer-pending(작업실 일괄)과 transfer-drawing(마법사 [저장] 창 '도면 발송')이 같이 쓴다.
+    작업실에서 한꺼번에 보낼 때와 마법사 [저장] 창에서 도면을 보낼 때 함께 쓴다.
 
-    응답 모양은 지금 transfer-pending 과 같다(``{success, data:{count, message}}``) — 화면을 고치지 않는다.
+    Returns:
+        ``(답, 상태 번호)``. 답은 최종 도면을 보낼 때와 같은 꼴이라 화면이 나눠 읽지 않아도 된다.
     """
-    db.rollback()  # 첫 조회 행 잠금을 풀고 AS 전달 mutation 이 다시 잠근다
+    db.rollback()  # 처음 읽을 때 건 잠금을 푼다. AS 도면 보내기가 다시 잠근다
     if current_as_round(_load_structured_data(order)) is None:
-        return jsonify({'success': False, 'error': 'NO_OPEN_ROUND',
-                        'message': '시공이 끝난 주문이에요. 실행판에서 [AS 도면 시작]을 먼저 눌러 주세요.'}), 400
+        return {'success': False, 'error': 'NO_OPEN_ROUND',
+                'message': '시공이 끝난 주문이에요. 실행판에서 [AS 도면 시작]을 먼저 눌러 주세요.'}, 400
     result, err = run_transfer(order.id, current_user, note, if_match=if_match, idempotency_key=idempotency_key)
     if err:
-        return jsonify({'success': False, 'error': err.code or 'AS_TRANSFER_FAILED',
-                        'message': err.message or 'AS 도면을 보내지 못했어요.'}), err.status
+        return {'success': False, 'error': err.code or 'AS_TRANSFER_FAILED',
+                'message': err.message or 'AS 도면을 보내지 못했어요.'}, err.status
     count = int(result.get('sent') or 0)
-    return jsonify({'success': True, 'data': {
+    return {'success': True, 'data': {
         'count': count, 'as_drawing': True,
         'message': f'AS 도면 {count}장을 보냈어요. 영업 담당과 AS 담당이 확인해요.',
-    }})
+    }}, 200

@@ -8,6 +8,7 @@ from tests.support.area_paths import AreaPaths
 
 _OLD = "foms.services.drawing_wizard"
 _NEW = "foms.areas.drawing_wizard"
+_OLD_API = "foms.api.drawing.wizard"
 _OLD_PAGE = "foms.web.drawing.wizard"
 _NEW_PAGE = f"{_NEW}.service.page"
 
@@ -38,6 +39,10 @@ _PATCHES = {
     "resolve_manager_phone_for_queue": ("foms.services.erp_mobile_order_display:resolve_manager_phone_for_queue",
                                         f"{_NEW}.service.defaults:resolve_manager_phone_for_queue"),
     **_same_names(_OLD_PAGE, _NEW_PAGE, "can_send_drawing", "is_drawing_hotfix_stage"),
+    # 옛 코드는 한 파일에서, 새 코드는 세 파일에서 저장소를 부른다. 셋을 함께 바꿔야 한다.
+    "assets_storage": (f"{_OLD_API}:get_storage", f"{_NEW}.routes.assets:get_storage"),
+    "pending_storage": (f"{_OLD_API}:get_storage", f"{_NEW}.routes.pending:get_storage"),
+    "versions_storage": (f"{_OLD_API}:get_storage", f"{_NEW}.service.pending_versions:get_storage"),
 }
 
 _TABLE = AreaPaths("drawing_wizard", _CODE, _PATCHES, {})
@@ -50,3 +55,9 @@ def __getattr__(name: str) -> Any:
 def patch_target(name: str) -> tuple[ModuleType, str]:
     """바꿔치기할 (모듈, 속성 이름)을 준다."""
     return _TABLE.patch_target(name)
+
+
+def patch_storage(patch: Any, get_storage: Any) -> None:
+    """저장소를 부르는 자리를 모두 ``get_storage`` 로 바꾼다."""
+    for name in ("assets_storage", "pending_storage", "versions_storage"):
+        patch.setattr(*patch_target(name), get_storage)

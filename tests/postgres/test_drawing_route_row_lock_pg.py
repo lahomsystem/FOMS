@@ -201,7 +201,7 @@ def test_revision_request_waits_for_concurrent_receipt(pg_engine, pg_app, monkey
     history = [{"action": "TRANSFER", "transferred_at": "2026-09-28 10:00:00", "files": []}]
     oid, sales, _drafter = _seed(pg_engine, stage="CONFIRM", drawing_status="TRANSFERRED",
                                  history=history)
-    a_read = _arm_plain(monkeypatch, revision_api, mode)
+    a_read = _arm_plain(monkeypatch, patch_target("revision_lock_order_row")[0], mode)
 
     def _b_confirm(sd):
         sd["drawing_status"] = "CONFIRMED"
@@ -324,7 +324,7 @@ def test_cancel_revision_waits_for_concurrent_revision_check(pg_engine, pg_app, 
     ]
     oid, sales, _drafter = _seed(pg_engine, stage="CONFIRM", drawing_status="RETURNED",
                                  history=history)
-    a_read = _arm_plain(monkeypatch, revision_api, mode)
+    a_read = _arm_plain(monkeypatch, patch_target("revision_lock_order_row")[0], mode)
 
     def _b_check(sd):
         sd["drawing_transfer_history"][1]["review_check"] = {"checked": True, "at": "B"}

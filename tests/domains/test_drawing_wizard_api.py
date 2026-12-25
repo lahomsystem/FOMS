@@ -342,7 +342,7 @@ def test_asset_upload_returns_key_and_view_url(client, monkeypatch):
         def upload_file(self, file_obj, filename, folder):
             return {"success": True, "key": f"{folder}/{filename}"}
 
-    monkeypatch.setattr("foms.api.drawing.wizard.get_storage", lambda: DummyStorage())
+    patch_storage(monkeypatch, lambda: DummyStorage())
 
     resp = client.post(
         f"/api/orders/{order_id}/drawing-wizard/asset",
@@ -380,7 +380,7 @@ def test_asset_upload_trims_uniform_margins(client, monkeypatch):
             stored["bytes"] = file_obj.read()
             return {"success": True, "key": f"{folder}/{filename}"}
 
-    monkeypatch.setattr("foms.api.drawing.wizard.get_storage", lambda: DummyStorage())
+    patch_storage(monkeypatch, lambda: DummyStorage())
 
     resp = client.post(
         f"/api/orders/{order_id}/drawing-wizard/asset",
@@ -414,7 +414,7 @@ def test_asset_upload_skips_trim_when_crop_asks(client, monkeypatch):
             stored["bytes"] = file_obj.read()
             return {"success": True, "key": f"{folder}/{filename}"}
 
-    monkeypatch.setattr("foms.api.drawing.wizard.get_storage", lambda: DummyStorage())
+    patch_storage(monkeypatch, lambda: DummyStorage())
     resp = client.post(
         f"/api/orders/{order.id}/drawing-wizard/asset",
         data={"file": (io.BytesIO(raw.getvalue()), "crop-1.png"), "trim": "0"},
@@ -444,7 +444,7 @@ def test_asset_upload_keeps_original_when_no_margin(client, monkeypatch):
             stored["bytes"] = file_obj.read()
             return {"success": True, "key": f"{folder}/{filename}"}
 
-    monkeypatch.setattr("foms.api.drawing.wizard.get_storage", lambda: DummyStorage())
+    patch_storage(monkeypatch, lambda: DummyStorage())
 
     resp = client.post(
         f"/api/orders/{order_id}/drawing-wizard/asset",
@@ -468,7 +468,7 @@ def test_asset_raw_returns_bytes_with_mimetype(client, monkeypatch):
         def read_file_bytes(self, k):
             return payload if k == key else None
 
-    monkeypatch.setattr("foms.api.drawing.wizard.get_storage", lambda: DummyStorage())
+    patch_storage(monkeypatch, lambda: DummyStorage())
 
     resp = client.get(
         f"/api/orders/{order_id}/drawing-wizard/asset-raw",
@@ -503,7 +503,7 @@ def test_asset_raw_missing_file_returns_404(client, monkeypatch):
         def read_file_bytes(self, k):
             return None
 
-    monkeypatch.setattr("foms.api.drawing.wizard.get_storage", lambda: DummyStorage())
+    patch_storage(monkeypatch, lambda: DummyStorage())
 
     resp = client.get(
         f"/api/orders/{order_id}/drawing-wizard/asset-raw",
@@ -1131,6 +1131,7 @@ from tests.support.drawing_wizard_paths import (  # noqa: E402
     MAX_LABEL_LEN,
     MAX_PRESETS,
     MAX_TEXT_LEN,
+    patch_storage,
     sanitize_wizard_presets,
 )
 from tests.support.session_login import login_new_user
@@ -1410,7 +1411,7 @@ def test_sheet_png_stores_pending_without_attachment(client, monkeypatch):
         def delete_file(self, key):
             return True
 
-    monkeypatch.setattr("foms.api.drawing.wizard.get_storage", lambda: DummyStorage())
+    patch_storage(monkeypatch, lambda: DummyStorage())
 
     resp = client.post(
         f"/api/orders/{order_id}/drawing-wizard/sheet-png",
@@ -1461,7 +1462,7 @@ def test_sheet_png_replace_same_sheet_overwrites_and_deletes_old(client, monkeyp
             deleted.append(key)
             return True
 
-    monkeypatch.setattr("foms.api.drawing.wizard.get_storage", lambda: DummyStorage())
+    patch_storage(monkeypatch, lambda: DummyStorage())
 
     resp1 = client.post(
         f"/api/orders/{order_id}/drawing-wizard/sheet-png",
@@ -1599,7 +1600,7 @@ def test_import_attachment_copies_measure_photo(client, monkeypatch):
         def upload_file(self, file_obj, filename, folder):
             return {"success": True, "key": f"{folder}/{filename}"}
 
-    monkeypatch.setattr("foms.api.drawing.wizard.get_storage", lambda: DummyStorage())
+    patch_storage(monkeypatch, lambda: DummyStorage())
 
     resp = client.post(
         f"/api/orders/{order_id}/drawing-wizard/import-attachment",
@@ -1698,7 +1699,7 @@ def _transfer_with_snapshot(client, monkeypatch):
     _seed_pending(order)
     sheet = copy.deepcopy(order.structured_data["drawing_wizard"]["sheets"][0])
     storage = _CapturingStorage()
-    monkeypatch.setattr("foms.api.drawing.wizard.get_storage", lambda: storage)
+    patch_storage(monkeypatch, lambda: storage)
 
     resp = client.post(f"/api/orders/{order_id}/drawing-wizard/transfer-pending", json={})
     assert resp.status_code == 200, resp.get_json()
@@ -1807,7 +1808,7 @@ def test_transfer_pending_transfers_and_clears(client, monkeypatch):
     _seed_pending(order)
 
     storage = _CapturingStorage()
-    monkeypatch.setattr("foms.api.drawing.wizard.get_storage", lambda: storage)
+    patch_storage(monkeypatch, lambda: storage)
 
     resp = client.post(
         f"/api/orders/{order_id}/drawing-wizard/transfer-pending",
@@ -1921,7 +1922,7 @@ def test_transfer_drawing_merges_pending_sheet_ids(client, monkeypatch):
     _seed_pending(order)
 
     storage = _CapturingStorage()
-    monkeypatch.setattr("foms.api.drawing.wizard.get_storage", lambda: storage)
+    patch_storage(monkeypatch, lambda: storage)
 
     resp = client.post(
         f"/api/orders/{order_id}/transfer-drawing",
@@ -1960,7 +1961,7 @@ def test_transfer_drawing_merges_pending_and_manual(client, monkeypatch):
     _seed_pending(order)
 
     storage = _CapturingStorage()
-    monkeypatch.setattr("foms.api.drawing.wizard.get_storage", lambda: storage)
+    patch_storage(monkeypatch, lambda: storage)
 
     resp = client.post(
         f"/api/orders/{order_id}/transfer-drawing",
@@ -2084,13 +2085,9 @@ def test_delete_pending_removes_entry_and_schedules_outbox_but_keeps_objects(cli
         def delete_file(self, _key):
             raise AssertionError("요청 tx 에서 동기 R2 삭제 금지 — outbox 경유여야 함")
 
-    import foms.api.drawing.wizard as wiz_module  # noqa: PLC0415
-    orig_get_storage = wiz_module.get_storage
-    wiz_module.get_storage = lambda: _Boom()
-    try:
+    with pytest.MonkeyPatch.context() as patch:
+        patch_storage(patch, lambda: _Boom())
         resp = client.delete(f"/api/orders/{order_id}/drawing-wizard/pending/s-1")
-    finally:
-        wiz_module.get_storage = orig_get_storage
     assert resp.status_code == 200, resp.get_json()
     data = resp.get_json()["data"]
     assert data["sheet_id"] == "s-1"
@@ -2134,13 +2131,9 @@ def test_delete_pending_also_schedules_linked_attachment_delete(client):
         def delete_file(self, _key):
             raise AssertionError("요청 tx 에서 동기 R2 삭제 금지 — outbox 경유여야 함")
 
-    import foms.api.drawing.wizard as wiz_module  # noqa: PLC0415
-    orig_get_storage = wiz_module.get_storage
-    wiz_module.get_storage = lambda: _Boom()
-    try:
+    with pytest.MonkeyPatch.context() as patch:
+        patch_storage(patch, lambda: _Boom())
         resp = client.delete(f"/api/orders/{order_id}/drawing-wizard/pending/s-1")
-    finally:
-        wiz_module.get_storage = orig_get_storage
     assert resp.status_code == 200, resp.get_json()
 
     db_session.expire_all()

@@ -320,12 +320,12 @@
   "test": "tests/areas/drawing_as/test_same_rules.py::test_notices_are_the_same"
  },
  "foms/api/drawing/wizard.py:transfer_pending_as": {
-  "why": "다른 구역의 routes 대신 service 를 부른다. 머리글은 부르는 쪽이 건넨다",
+  "why": "요청에서 읽던 두 값을 인자로 받고, 화면 답 대신 답과 상태 번호를 돌려준다. 화면이 받는 답은 옛것과 같다",
   "test": "tests/areas/drawing_as/test_same_wizard_send.py::test_wizard_send_is_the_same"
  },
  "foms/api/drawing/wizard.py:api_post_drawing_wizard_transfer_pending": {
-  "why": "머리글 둘을 건넨다",
-  "test": "tests/areas/drawing_as/test_same_wizard_send.py::test_wizard_send_is_the_same"
+  "why": "긴 함수에서 권한 확인과 최종 도면 보내기를 떼어 냈다. 답과 저장은 옛것과 같다",
+  "test": "tests/areas/drawing_wizard/test_same_pending.py::test_send_is_the_same"
  },
  "foms/services/orders/drawing_fix.py:blocked": {
   "why": "수정 요청 확인 함수가 바닥의 새 자리에 있다. 하는 일은 같다",
@@ -498,5 +498,41 @@
  "foms/services/notifications/drawing_customer_confirmed.py:finalize_drawing_customer_confirmed_alert": {
   "why": "푸시 · 배지 · 실시간으로 내보내는 일을 drawing_base 의 send_notice_rows 에 맡긴다. 보내는 차례는 같다.",
   "test": "tests/areas/drawing_confirm/test_same_receipt.py::test_something_breaks"
+ },
+ "foms/api/drawing/wizard.py:api_delete_drawing_wizard_pending": {
+  "why": "긴 함수에서 권한 확인과 문서에서 임시본을 빼는 일을 떼어 냈다. 답 · 저장 · 삭제 예약 · 커밋하는 때는 옛것과 같다",
+  "test": "tests/areas/drawing_wizard/test_same_pending.py::test_delete_is_the_same"
+ },
+ "foms/api/drawing/wizard.py:stage_pending_snapshot": {
+  "why": "보낸 시트를 임시본에서 빼는 일을 작은 함수로 떼어 냈다",
+  "test": "tests/areas/drawing_wizard/test_same_pending.py::test_snapshot_is_the_same"
+ },
+ "foms/api/drawing/wizard.py:delete_stale_version_files": {
+  "why": "파일을 못 지웠을 때 남기는 기록에 오류가 난 자리를 더했다. 지우는 파일과 차례는 옛것과 같다",
+  "test": "tests/areas/drawing_wizard/test_same_pending.py::test_old_files_are_removed_the_same"
+ },
+ "foms/api/drawing/wizard.py:_enqueue_pending_export_delete": {
+  "why": "임시본을 찾는 조회를 queries 로 내렸다. 예약 줄은 옛것과 같다",
+  "test": "tests/areas/drawing_wizard/test_same_pending.py::test_booking_one_file_is_the_same"
+ },
+ "foms/api/drawing/wizard.py:_enqueue_attachment_delete": {
+  "why": "주문 기록 줄을 더하는 코드를 queries 로 내렸다. 기록과 예약 줄은 옛것과 같다",
+  "test": "tests/areas/drawing_wizard/test_same_pending.py::test_attachment_goes_with_its_file_booking"
+ },
+ "foms/services/orders/drawing_blank_cleanup.py:scan_order": {
+  "why": "도면 한 줄 판정과 건너뛸 까닭 고르기를 떼어 냈다. 판정과 표에 싣는 줄은 옛것과 같다",
+  "test": "tests/areas/drawing_wizard/test_same_blank_cleanup.py::test_scan_is_the_same"
+ },
+ "foms/services/orders/drawing_blank_cleanup.py:preview": {
+  "why": "주문을 읽는 조회를 queries 로 내렸다. 읽는 차례와 돌려주는 것은 옛것과 같다",
+  "test": "tests/areas/drawing_wizard/test_same_blank_cleanup.py::test_whole_table_is_the_same"
+ },
+ "foms/services/orders/drawing_blank_cleanup.py:_exclude_blank": {
+  "why": "바닥(drawing_base)으로 옮긴 빼기 규칙을 부른다. 규칙과 저장은 옛것과 같다",
+  "test": "tests/areas/drawing_wizard/test_same_blank_cleanup.py::test_apply_and_revert_are_the_same"
+ },
+ "foms/api/drawing/wizard.py:api_get_drawing_wizard_version_content": {
+  "why": "로그인 확인 · DB · 저장소를 바탕의 이름으로 부른다. 답은 옛것과 같다",
+  "test": "tests/areas/drawing_wizard/test_same_pending.py::test_version_content_is_the_same"
  }
 }

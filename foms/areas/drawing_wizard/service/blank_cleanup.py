@@ -1,4 +1,4 @@
-"""빈 도면 시트 정리의 규칙."""
+"""그림 없는 빈 도면을 지금 도면 목록에서 치우고 되돌리는 규칙."""
 
 from __future__ import annotations
 
@@ -9,29 +9,29 @@ import uuid
 from dataclasses import dataclass, field
 from typing import Any, Iterable, Optional
 
-from sqlalchemy import select
 from sqlalchemy.orm.attributes import flag_modified
 
 from foms.areas.drawing_base.service.confirm_partial import apply_partial_confirm, plan_partial_confirm
 from foms.areas.drawing_confirm.service.remove_one import DRAWING_REMOVE_ONE_POLICY_ID
+from foms.areas.drawing_wizard.queries.pending import orders_by_id
 from foms.areas.drawing_wizard.service.blank_sheet import is_blank_sheet
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.orders.revision import execute_single_order_write, lock_order_row
 from foms.services.production.item_cancel_stop import stop_excluded_sheets
 from foms.services.production.part_steps_sync import sync_steps_in_drawing_write
-from models import Order
+
+logger = logging.getLogger(__name__)
 
 #: ``drawing_excluded_files[].excluded_reason`` 값(화면 글은 drawing_confirm_partial_view ``_EXCLUDE_LABELS``).
 EXCLUDE_REASON_BLANK_SHEET = "blank_sheet"
 
-#: 같은 묶음으로 뺀 줄 표지 — 되돌리기가 이 값으로 찾는다.
+#: 한 번에 함께 뺀 줄이라는 표시. 되돌리기가 이 값으로 찾는다.
 BATCH_FIELD = "excluded_batch"
 
 #: 공정 칸 이벤트 ``trigger``.
 TRIGGER_BLANK_SHEET = "blank_sheet_cleanup"
 
 #: 끝난 주문 — 건드리지 않는다.
-logger = logging.getLogger(__name__)
 FINISHED_STATUSES = frozenset({"COMPLETED", "AS_COMPLETED", "DELETED"})
 
 # 파일 · 주문 판정 표지(CSV ``verdict``)와 한글 까닭.
@@ -55,10 +55,12 @@ NOTES = {
 
 
 def _file_key(entry: Any) -> str:
+    """도면 줄의 파일 자리. 없거나 꼴이 틀리면 빈 글자다."""
     return str(entry.get("key") or "").strip() if isinstance(entry, dict) else ""
 
 
 def _as_dict(sd: Any) -> dict[str, Any]:
+    """주문 문서를 사전으로 준다. 읽을 수 없으면 빈 사전이다."""
     if isinstance(sd, str):  # 옛 자료는 문자열로 들어 있다
         try:
             sd = json.loads(sd)
@@ -68,6 +70,7 @@ def _as_dict(sd: Any) -> dict[str, Any]:
 
 
 def _sheets_by_id(sd: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    """마법사 시트를 번호로 찾는 표."""
     dw = sd.get("drawing_wizard")
     sheets = dw.get("sheets") if isinstance(dw, dict) else None
     if not isinstance(sheets, list):
@@ -94,7 +97,28 @@ class OrderScan:
 
     @property
     def will_apply(self) -> bool:
+        """뺄 도면이 있고 건너뛸 까닭이 없는지."""
         return bool(self.targets) and self.skip is None
+
+
+def _judge(entry: dict[str, Any], sheets: dict[str, dict[str, Any]]) -> tuple[str, str]:
+    """도면 한 줄의 ``(판정, 시트 이름)``."""
+    sid = str(entry.get("sheet_id") or "").strip()
+    if not sid:
+        return V_NO_SHEET_ID, ""
+    sheet = sheets.get(sid)
+    if sheet is None:
+        return V_SHEET_MISSING, ""
+    return (V_BLANK if is_blank_sheet(sheet) else V_DRAWN), str(sheet.get("name") or "")
+
+
+def _why_skip(files: list[dict[str, Any]], blank_count: int, finished: bool) -> Optional[str]:
+    """빈 장이 있는데도 주문째 건너뛸 까닭. 없으면 None 이다."""
+    if finished:
+        return S_FINISHED
+    if any(not _file_key(f) for f in files):
+        return S_KEYLESS   # 파일 자리가 없는 줄은 빼는 코드가 함께 떨어뜨리므로 손대지 않는다
+    return S_ZERO_LEFT if blank_count >= len(files) else None
 
 
 def scan_order(order: Any) -> OrderScan:
@@ -108,34 +132,14 @@ def scan_order(order: Any) -> OrderScan:
     raw = sd.get("drawing_current_files")
     files = [f for f in raw if isinstance(f, dict)] if isinstance(raw, list) else []
     sheets = _sheets_by_id(sd)
-    judged: list[tuple[dict[str, Any], str, str]] = []  # (줄, 판정, 시트 이름)
-    for f in files:
-        sid = str(f.get("sheet_id") or "").strip()
-        sheet = sheets.get(sid) if sid else None
-        if not sid:
-            verdict = V_NO_SHEET_ID
-        elif sheet is None:
-            verdict = V_SHEET_MISSING
-        else:
-            verdict = V_BLANK if is_blank_sheet(sheet) else V_DRAWN
-        name = str(sheet.get("name") or "") if isinstance(sheet, dict) else ""
-        judged.append((f, verdict, name))
-
-    blanks = [f for f, v, _ in judged if v == V_BLANK]
+    judged = [(f, *_judge(f, sheets)) for f in files]  # (줄, 판정, 시트 이름)
+    blanks = [f for f, verdict, _ in judged if verdict == V_BLANK]
     finished = is_finished(order)
     if blanks:
-        if finished:
-            scan.skip = S_FINISHED
-        elif any(not _file_key(f) for f in files):
-            scan.skip = S_KEYLESS   # apply_partial_confirm 이 key 없는 줄을 떨어뜨리므로 손대지 않는다
-        elif len(blanks) >= len(files):
-            scan.skip = S_ZERO_LEFT
-        else:
-            scan.targets = [_file_key(f) for f in blanks]
+        scan.skip = _why_skip(files, len(blanks), finished)
+        scan.targets = [] if scan.skip else [_file_key(f) for f in blanks]
     for f, verdict, name in judged:
-        if verdict == V_DRAWN and not blanks:
-            continue
-        if finished and verdict != V_BLANK:
+        if verdict != V_BLANK and (finished or (verdict == V_DRAWN and not blanks)):
             continue
         note_key = scan.skip if (verdict == V_BLANK and scan.skip) else verdict
         scan.rows.append({
@@ -152,12 +156,8 @@ def _parse_ids(order_ids: Optional[Iterable[int]]) -> Optional[list[int]]:
 
 def preview(session: Any, order_ids: Optional[Iterable[int]] = None) -> list[OrderScan]:
     """대상 주문을 훑어 판정만 돌려준다(쓰지 않는다). 도면이 있는 주문만 돌려준다."""
-    stmt = select(Order).order_by(Order.id)
-    ids = _parse_ids(order_ids)
-    if ids is not None:
-        stmt = stmt.where(Order.id.in_(ids))
     out: list[OrderScan] = []
-    for order in session.scalars(stmt):
+    for order in orders_by_id(session, _parse_ids(order_ids)):
         scan = scan_order(order)
         if scan.rows:
             out.append(scan)
@@ -181,7 +181,7 @@ def summarize(scans: list[OrderScan]) -> dict[str, int]:
 
 
 def _exclude_blank(session: Any, order: Any, keys: list[str], user: Any, batch_id: str, at_iso: str) -> dict[str, Any]:
-    """잠근 주문에서 ``keys`` 를 빼는 쓰기(execute_single_order_write 의 콜백 몸통)."""
+    """잠근 주문에서 ``keys`` 를 빼는 쓰기(잠근 주문을 받아 한 번에 저장되는 부분)."""
     sd = copy.deepcopy(_as_dict(order.structured_data))
     before = copy.deepcopy(sd.get("drawing_current_files") or [])
     drop = set(keys)

@@ -1,4 +1,4 @@
-"""도면 마법사 임시본의 규칙."""
+"""보내기 전 임시본의 상태를 바꾸는 규칙."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from foms.services.datetime_kst import now_utc_naive
 from models import DRAWING_WIZARD_PENDING_TTL_SECONDS, DrawingWizardPending
 
-#: 허용 state 전이 그래프. DELETED 는 terminal(빈 집합).
+#: 지금 상태에서 넘어갈 수 있는 다음 상태. DELETED 는 끝이라 갈 곳이 없다.
 _TRANSITIONS: dict[str, frozenset[str]] = {
     "READY": frozenset({"CLAIMED", "DELETE_PENDING", "QUARANTINED"}),
     "CLAIMED": frozenset({"DELETE_PENDING", "DELETED", "QUARANTINED"}),
@@ -21,24 +21,24 @@ _TRANSITIONS: dict[str, frozenset[str]] = {
 
 
 class DrawingWizardPendingError(ValueError):
-    """WIZ pending 계약 위반(부재 pending, 잘못된 key, 불법 전이, 낙관적 충돌)."""
+    """임시본을 다룰 수 없을 때 나는 오류. 파일 자리가 틀렸거나 상태를 바꿀 수 없을 때다."""
 
 
 class PendingStateError(DrawingWizardPendingError):
-    """허용되지 않은 state 전이 시도."""
+    """지금 상태에서 넘어갈 수 없는 상태로 바꾸려 했다."""
 
 
 class PendingConcurrencyError(DrawingWizardPendingError):
-    """``expected_row_version`` 불일치(다른 트랜잭션이 먼저 전이함)."""
+    """읽은 뒤에 다른 사람이 먼저 상태를 바꿨다."""
 
 
 def _exports_prefix(order_id: int) -> str:
-    """해당 주문의 server-derived export pending 접두사(끝에 ``/``)."""
+    """그 주문의 임시본 그림을 두는 저장소 폴더. 끝에 ``/`` 가 붙는다."""
     return f"orders/{order_id}/drawing_wizard/exports/"
 
 
 def _validate_object_key(order_id: int, object_key: str) -> None:
-    """object_key 가 해당 주문의 server-derived exports 경로인지 검증(traversal 거부)."""
+    """파일 자리가 그 주문의 임시본 폴더 안인지 본다. 아니면 오류를 낸다."""
     key = (object_key or "").strip()
     if not key or key.startswith("/") or ".." in key:
         raise DrawingWizardPendingError("pending object_key 가 올바르지 않습니다.")
@@ -55,21 +55,21 @@ def record_pending(
     now: Optional[datetime.datetime] = None,
     ttl_seconds: int = DRAWING_WIZARD_PENDING_TTL_SECONDS,
 ) -> DrawingWizardPending:
-    """export 된 sheet PNG 를 READY pending child row 로 기록한다(server-derived key).
+    """저장소에 올린 시트 그림을 임시본 한 줄(READY)로 적는다.
 
     Args:
-        session: business transaction 세션(호출자 소유·commit 미수행).
-        order_id: 대상 주문 id.
-        object_key: server-derived export key(``orders/<id>/drawing_wizard/exports/`` 접두).
-        owner_user_id: export 를 소유한 도면 담당자 id(감사용, None 허용).
-        now: 기준 시각(테스트 주입). 기본 :func:`now_utc_naive`.
-        ttl_seconds: orphan cleanup 지평(초). 기본 7일.
+        session: 쓰고 있는 세션. 커밋은 부르는 쪽이 한다.
+        order_id: 주문 번호.
+        object_key: 그림의 저장소 자리. 그 주문의 임시본 폴더 안이어야 한다.
+        owner_user_id: 그림을 올린 사람 번호. 모르면 None 이다.
+        now: 만든 때. 없으면 지금이다.
+        ttl_seconds: 쓰이지 않은 임시본을 치우기까지의 초. 기본은 7일이다.
 
     Returns:
-        flush 된 READY :class:`~models.DrawingWizardPending`.
+        번호를 받은 임시본 한 줄.
 
     Raises:
-        DrawingWizardPendingError: object_key 가 server-derived exports 경로가 아님.
+        DrawingWizardPendingError: 파일 자리가 그 주문의 임시본 폴더가 아니다.
     """
     _validate_object_key(order_id, object_key)
     now = now or now_utc_naive()
@@ -95,23 +95,23 @@ def transition(
     expected_row_version: Optional[int] = None,
     now: Optional[datetime.datetime] = None,
 ) -> DrawingWizardPending:
-    """pending 을 ``to_state`` 로 전이한다(state machine + optimistic row_version bump).
+    """임시본의 상태를 ``to_state`` 로 바꾸고 저장 번호를 1 올린다.
 
     Args:
-        session: business transaction 세션(호출자 소유).
-        pending: 전이 대상 행(호출자가 ``get_pending(for_update=True)`` 로 잠그길 권장).
-        to_state: 목표 state(:data:`models.DRAWING_WIZARD_PENDING_STATES` 중 하나).
-        expected_row_version: 주면 현재 ``row_version`` 과 일치해야 한다(낙관적 잠금).
-        now: 기준 시각(미사용 시각 주입 여지·현재는 예약).
+        session: 쓰고 있는 세션. 커밋은 부르는 쪽이 한다.
+        pending: 바꿀 임시본. ``get_pending(for_update=True)`` 로 잠가 둔 것이 좋다.
+        to_state: 바꿀 상태(:data:`models.DRAWING_WIZARD_PENDING_STATES` 가운데 하나).
+        expected_row_version: 주면 지금 저장 번호와 같아야 한다. 다르면 다른 사람이 먼저 바꾼 것이다.
+        now: 쓰지 않는다.
 
     Returns:
-        전이된(``row_version`` bump) pending.
+        상태를 바꾼 임시본.
 
     Raises:
-        PendingStateError: 현재 state 에서 ``to_state`` 로의 전이가 허용되지 않음.
-        PendingConcurrencyError: ``expected_row_version`` 불일치.
+        PendingStateError: 지금 상태에서는 ``to_state`` 로 바꿀 수 없다.
+        PendingConcurrencyError: 저장 번호가 다르다.
     """
-    del now  # 시각 기록은 현재 컬럼 없음(예약 인자); 전이는 row_version 만 bump.
+    del now  # 바꾼 때를 적을 칸이 표에 없다
     allowed = _TRANSITIONS.get(pending.state, frozenset())
     if to_state not in allowed:
         raise PendingStateError(
@@ -128,12 +128,12 @@ def transition(
 
 def mark_delete_pending(session: Session, pending: DrawingWizardPending,
                         *, expected_row_version: Optional[int] = None) -> DrawingWizardPending:
-    """pending 을 DELETE_PENDING 으로 전이한다(WIZ-DELETE-01 이 STORAGE_DELETE enqueue 와 동 tx)."""
+    """임시본을 지울 것으로 표시한다. 파일 삭제 예약과 한 번에 저장해야 한다."""
     return transition(session, pending, "DELETE_PENDING",
                       expected_row_version=expected_row_version)
 
 
 def mark_deleted(session: Session, pending: DrawingWizardPending,
                  *, expected_row_version: Optional[int] = None) -> DrawingWizardPending:
-    """DELETE_PENDING pending 을 worker 삭제 확인 후 DELETED terminal 로 전이한다."""
+    """파일이 지워진 것을 확인한 뒤 임시본을 지운 것으로 표시한다."""
     return transition(session, pending, "DELETED", expected_row_version=expected_row_version)

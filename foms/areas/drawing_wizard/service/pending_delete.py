@@ -1,44 +1,42 @@
-"""도면 마법사의 규칙."""
+"""보내기 전 임시본과 거기 이어진 첨부를 지우는 규칙."""
+
+from __future__ import annotations
 
 import logging
+from typing import Any, Optional
 
+from foms.areas.drawing_wizard.queries.pending import add_event, order_attachment, pending_by_key
 from foms.areas.drawing_wizard.service.pending import DrawingWizardPendingError, mark_delete_pending, record_pending
-from foms.services.sidefx_outbox import enqueue_side_effect
-from models import DrawingWizardPending, OrderAttachment, OrderEvent
+from foms.core.jobs import enqueue_side_effect
+from models import OrderAttachment
 
 logger = logging.getLogger(__name__)
 
 
-def _enqueue_pending_export_delete(db, order_id: int, entry: dict, owner_user_id: int | None):
-    """JSON pending export PNG 을 child row 로 브리지해 DELETE_PENDING + STORAGE_DELETE(한 tx).
+def _enqueue_pending_export_delete(
+    db: Any, order_id: int, entry: dict[str, Any], owner_user_id: Optional[int],
+) -> tuple[Optional[str], Optional[int]]:
+    """임시본 그림의 삭제를 예약한다. 파일은 여기서 지우지 않고 뒤에서 도는 일꾼이 지운다.
 
-    WIZ-01-COMPLETION 이 JSON→child 전면 rewire 를 이연했으므로 pending 은 여전히
-    ``structured_data['drawing_wizard']['pending']`` JSON 이 canonical 이다. 삭제 경로에서
-    그 JSON 엔트리의 **server-derived object_key**(``entry['key']``)를 :func:`record_pending`
-    으로 child row 에 materialize(있으면 재사용)하고 ``DELETE_PENDING`` 으로 마크한 뒤,
-    ``WIZARD_PENDING`` ``STORAGE_DELETE`` outbox(``wizard_pending_id`` 실 FK)를 같은 tx 로
-    enqueue 한다. **동기 R2 삭제는 하지 않는다** — worker 의 공용 handler 가 R2 삭제 + child
-    ``DELETED`` 전이를 소유한다. object_key 는 client 가 아닌 서버 JSON 에서만 오며,
-    ``record_pending`` 이 ``orders/<id>/drawing_wizard/exports/`` 접두를 강제한다(traversal·타
-    주문·실측 key 거부). 이미 삭제 요청/완료된 child 는 재-enqueue 없이 idempotent 처리한다.
+    임시본은 주문 문서에 적혀 있고, 표에는 지울 때 한 줄을 만들어 삭제할 것으로 표시한다.
+    표시와 삭제 예약은 한 번에 저장된다. 이미 지우는 중이거나 지운 그림은 다시 예약하지 않는다.
 
     Args:
-        db: 활성 세션(호출자가 commit 소유).
-        order_id: 대상 주문 id.
-        entry: JSON pending 엔트리(``{key, filename, at, sheet_name}``).
-        owner_user_id: 삭제 요청자 id(child audit; None 허용).
+        db: 쓰고 있는 세션. 커밋은 부르는 쪽이 한다.
+        order_id: 주문 번호.
+        entry: 주문 문서에 적힌 임시본 한 건(``{key, filename, at, sheet_name}``).
+        owner_user_id: 지운 사람 번호. 모르면 None 이다.
 
     Returns:
-        ``(deleted_key, pending_id)`` — 유효 export 가 아니거나(빈 key) server-derived key
-        검증 실패면 ``(None, None)``.
+        ``(지울 파일 자리, 임시본 번호)``. 파일 자리가 비었거나 이 주문의 자리가 아니면 ``(None, None)``.
     """
     object_key = (entry.get('key') or '').strip()
     if not object_key:
         return None, None
     try:
-        existing = db.query(DrawingWizardPending).filter_by(object_key=object_key).one_or_none()
+        existing = pending_by_key(db, object_key)
         if existing is not None and existing.state in ('DELETE_PENDING', 'DELETED'):
-            return object_key, existing.id  # 이미 삭제 진행/완료 — idempotent
+            return object_key, existing.id
         child = existing or record_pending(
             db, order_id=order_id, object_key=object_key, owner_user_id=owner_user_id)
         mark_delete_pending(db, child, expected_row_version=child.row_version)
@@ -50,39 +48,35 @@ def _enqueue_pending_export_delete(db, order_id: int, entry: dict, owner_user_id
         )
         return object_key, child.id
     except DrawingWizardPendingError as key_err:
-        # server-derived key 계약 위반(비정상/tamper JSON) — 동기 삭제 없이 로그만, JSON 엔트리는
-        # 호출자가 제거한다(orphan R2 는 outbox 로 안전히 스케줄할 수 없으므로 삭제 예약 skip).
+        # 이 주문의 자리가 아닌 파일은 지우면 안 되므로 기록만 남긴다. 문서에 적힌 줄은 부르는 쪽이 뺀다.
         logger.warning("pending export key rejected (not server-derived): %s (%s)",
                        object_key, key_err)
         return None, None
 
 
-def _enqueue_attachment_delete(db, order_id: int, att: OrderAttachment, sheet: dict,
-                               owner_user_id: int | None) -> None:
-    """연결 도면탭 첨부의 R2 blob 삭제를 ``ORDER_EVENT`` STORAGE_DELETE outbox 로 예약한다.
+def _enqueue_attachment_delete(db: Any, order_id: int, att: OrderAttachment, sheet: dict[str, Any],
+                               owner_user_id: Optional[int]) -> None:
+    """시트에 이어진 도면 탭 첨부를 지우고, 그 파일의 삭제를 예약한다.
 
-    OrderAttachment DB 행은 command tx 에서 삭제하고(내부 write), R2 blob 은 worker 가 삭제한다
-    (동기 외부 삭제 금지 — blueprint_projection 과 동일 규약). 감사 ``OrderEvent`` 를 만들어
-    one-of FK 매트릭스를 만족시키고 삭제 이력을 남기되, ``mutation_version`` 은 건드리지
-    않는다(wizard 낙관적 잠금·REV-00 소비처 무회귀). 시트에서 ``attachment_id`` 를 떼어낸다.
+    첨부 줄은 바로 지우고 파일은 뒤에서 도는 일꾼이 지운다. 삭제 예약에는 주문 기록 번호가 있어야 해서
+    기록 한 줄을 먼저 남긴다. 주문의 저장 번호는 여기서 올리지 않는다. 시트에서 첨부 번호도 떼어 낸다.
 
     Args:
-        db: 활성 세션(호출자가 commit 소유).
-        order_id: 대상 주문 id.
-        att: 삭제할 도면탭 OrderAttachment.
-        sheet: ``attachment_id`` 를 떼어낼 wizard 시트 dict.
-        owner_user_id: 삭제 요청자 id(event 소유자; None 허용).
+        db: 쓰고 있는 세션. 커밋은 부르는 쪽이 한다.
+        order_id: 주문 번호.
+        att: 지울 첨부.
+        sheet: 첨부 번호를 떼어 낼 마법사 시트.
+        owner_user_id: 지운 사람 번호. 모르면 None 이다.
     """
     att_key = (att.storage_key or '').strip()
     if att_key:
-        event = OrderEvent(
+        event = add_event(
+            db,
             order_id=order_id,
             event_type='DRAWING_PENDING_ATTACHMENT_DELETED',
             payload={'object_key': att_key, 'sheet_id': sheet.get('id')},
             created_by_user_id=owner_user_id,
         )
-        db.add(event)
-        db.flush()
         enqueue_side_effect(
             db, source_domain='ORDER_EVENT', source_id=event.id,
             effect_type='STORAGE_DELETE',
@@ -91,3 +85,35 @@ def _enqueue_attachment_delete(db, order_id: int, att: OrderAttachment, sheet: d
         )
     db.delete(att)
     sheet.pop('attachment_id', None)
+
+
+def _delete_linked_attachment(db: Any, dw: dict[str, Any], order_id: int, sheet_id: str,
+                              owner_user_id: Optional[int]) -> None:
+    """임시본의 시트에 도면 탭 첨부가 이어져 있으면 함께 지운다."""
+    sheet = next((s for s in (dw.get('sheets') or []) if isinstance(s, dict) and s.get('id') == sheet_id), None)
+    attachment_id = sheet.get('attachment_id') if sheet is not None else None
+    if not isinstance(attachment_id, int) or isinstance(attachment_id, bool) or attachment_id <= 0:
+        return
+    att = order_attachment(db, order_id, attachment_id)
+    if att is not None:
+        _enqueue_attachment_delete(db, order_id, att, sheet, owner_user_id)
+
+
+def remove_pending_sheet(
+    db: Any, sd: dict[str, Any], order_id: int, sheet_id: str, owner_user_id: Optional[int],
+) -> Optional[tuple[Optional[str], Optional[int]]]:
+    """임시본 한 장을 주문 문서 ``sd`` 에서 빼고 파일 삭제를 예약한다. 그리던 그림은 시트에 그대로 남는다.
+
+    Returns:
+        ``(지울 파일 자리, 임시본 번호)``. 그 시트의 임시본이 없으면 None 이고 아무것도 바꾸지 않는다.
+    """
+    dw = sd.get('drawing_wizard') if isinstance(sd, dict) else None
+    pending = dw.get('pending') if isinstance(dw, dict) else None
+    entry = pending.get(sheet_id) if isinstance(pending, dict) else None
+    if not isinstance(entry, dict):
+        return None
+    deleted = _enqueue_pending_export_delete(db, order_id, entry, owner_user_id)
+    _delete_linked_attachment(db, dw, order_id, sheet_id, owner_user_id)
+    pending.pop(sheet_id, None)
+    sd['drawing_wizard'] = dw
+    return deleted
