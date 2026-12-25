@@ -1,0 +1,78 @@
+{
+  "moves": {
+    "frontend/alerts/push_device.ts": {
+      "about": "이 기기와 브라우저가 휴대폰 알림을 받을 수 있는지 살핀다.",
+      "from": [
+        "static/js/foms/mobile-push.js:pushSupported",
+        "static/js/foms/mobile-push.js:isStandalone",
+        "static/js/foms/mobile-push.js:isIosSafari",
+        "static/js/foms/mobile-push.js:detectPlatform",
+        "static/js/foms/mobile-push.js:detectBrowser",
+        "static/js/foms/mobile-push.js:urlBase64ToUint8Array",
+        "static/js/foms/mobile-push.js:getRegistration"
+      ]
+    },
+    "frontend/alerts/push_steps.ts": {
+      "about": "알림 창 아래에 기기 알림을 켜고 끄는 단추와 안내를 그린다.",
+      "from": [
+        "static/js/foms/mobile-push.js:STEP_ORDER",
+        "static/js/foms/mobile-push.js:ctaEl",
+        "static/js/foms/mobile-push.js:clearCta as openCta",
+        "static/js/foms/mobile-push.js:hideCta",
+        "static/js/foms/mobile-push.js:appendMessage",
+        "static/js/foms/mobile-push.js:renderButton as renderToggle",
+        "static/js/foms/mobile-push.js:renderUnsupported",
+        "static/js/foms/mobile-push.js:guideSteps",
+        "static/js/foms/mobile-push.js:buildGuidePanel",
+        "static/js/foms/mobile-push.js:renderDenied",
+        "static/js/foms/mobile-push.js:renderEnable",
+        "static/js/foms/mobile-push.js:renderDisable",
+        "static/js/foms/mobile-push.js:applySteps",
+        "static/js/foms/mobile-push.js:setBusy"
+      ]
+    },
+    "frontend/alerts/push_state.ts": {
+      "about": "이 기기의 알림이 켜져 있는지 묻고, 앱 아이콘의 숫자를 맞춘다.",
+      "from": [
+        "static/js/foms/mobile-push.js:MOBILE_STATE_URL",
+        "static/js/foms/mobile-push.js:RESUME_BADGE_MIN_MS",
+        "static/js/foms/mobile-push.js:lastResumeBadgeAt",
+        "static/js/foms/mobile-push.js:refreshBadgeOnResume",
+        "static/js/foms/mobile-push.js:applyState",
+        "static/js/foms/mobile-push.js:refresh",
+        "static/js/foms/mobile-push.js:updateAppBadge",
+        "static/js/foms/mobile-push.js:subscribeAppBadge"
+      ]
+    },
+    "frontend/alerts/push_subscribe.ts": {
+      "about": "이 기기의 알림을 켜고 끄고, 시험 알림을 보낸다.",
+      "from": [
+        "static/js/foms/mobile-push.js:VAPID_KEY_URL",
+        "static/js/foms/mobile-push.js:SUBSCRIBE_URL",
+        "static/js/foms/mobile-push.js:TEST_URL",
+        "static/js/foms/mobile-push.js:vapidKeyCache",
+        "static/js/foms/mobile-push.js:writeJson",
+        "static/js/foms/mobile-push.js:fetchVapidKey",
+        "static/js/foms/mobile-push.js:sendTestPush",
+        "static/js/foms/mobile-push.js:enable",
+        "static/js/foms/mobile-push.js:disable"
+      ]
+    },
+    "frontend/alerts/sync.ts": {
+      "about": "다른 탭에서 확인한 알림 창을 닫고, 연결이 끊긴 동안 온 알림을 다시 띄운다.",
+      "from": [
+        "static/js/foms/foms-alert-sync.js:ENDPOINT",
+        "static/js/foms/foms-alert-sync.js:STORAGE_KEY",
+        "static/js/foms/foms-alert-sync.js:MIN_INTERVAL_MS",
+        "static/js/foms/foms-alert-sync.js:memoryLastAt",
+        "static/js/foms/foms-alert-sync.js:inFlight",
+        "static/js/foms/foms-alert-sync.js:RESYNC_TARGET",
+        "static/js/foms/foms-alert-sync.js:alertModule",
+        "static/js/foms/foms-alert-sync.js:CHANNEL_NAME",
+        "static/js/foms/foms-alert-sync.js:readLastAt",
+        "static/js/foms/foms-alert-sync.js:writeLastAt",
+        "static/js/foms/foms-alert-sync.js:resync"
+      ]
+    }
+  }
+}

@@ -94,8 +94,8 @@
 {% if flag_my_tasks %}{% include 'my_tasks/shell.html' %}{% endif %}
 {# 당일 실측 확인창 재조회는 영업(MEASURE 표기 포함)만 — 수신자 규칙 recipients.expand_team_codes('SALES'). #}
 {% set _alert_sync_target = ((current_user.team or '')|string|trim|upper) in ('SALES', 'MEASURE') %}
-<script src="{{ asset_url('js/foms/foms-alert-sync.js') }}" data-alert-sync-target="{{ '1' if _alert_sync_target else '0' }}" defer></script>
-<script src="{{ asset_url('js/foms/mobile-push.js') }}" defer></script>
+{% if area_is_new('alerts') %}<script type="module" src="{{ asset_url('dist/alerts-sync.js') }}" data-alert-sync-target="{{ '1' if _alert_sync_target else '0' }}"></script>{% else %}<script src="{{ asset_url('js/foms/foms-alert-sync.js') }}" data-alert-sync-target="{{ '1' if _alert_sync_target else '0' }}" defer></script>{% endif %}
+{% if area_is_new('alerts') %}<script type="module" src="{{ asset_url('dist/alerts-push.js') }}"></script>{% else %}<script src="{{ asset_url('js/foms/mobile-push.js') }}" defer></script>{% endif %}
 {% endif %}
 {# PWA service worker 등록(전 페이지, 데스크톱 포함) — 데스크톱 full page load의 css/js
    재검증을 SW staticCacheFirst가 흡수하도록 전역 로드. A2HS 설치 배너는 스크립트 내부

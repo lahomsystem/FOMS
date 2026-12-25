@@ -36,6 +36,7 @@ _FILES: dict[str, tuple[str, str]] = {
     "sound_script": ("js/foms/urgent-sound.js", "dist/alerts-urgent.js"),
     "urgent_script": ("js/foms/foms-urgent-alert.js", "dist/alerts-urgent.js"),
     "panel_script": ("js/foms/mobile-notification.js", "dist/alerts-panel.js"),
+    "sync_script": ("js/foms/foms-alert-sync.js", "dist/alerts-sync.js"),
 }
 
 _TABLE = AreaPaths("alerts", _CODE, _PATCHES, _FILES)

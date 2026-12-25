@@ -4,7 +4,9 @@
     "alerts-panel": "panel_main.ts",
     "alerts-urgent": "urgent_main.ts",
     "alerts-urgent-call": "call_main.ts",
-    "alerts-focus": "focus_main.ts"
+    "alerts-focus": "focus_main.ts",
+    "alerts-sync": "sync_main.ts",
+    "alerts-push": "push_main.ts"
   },
   "styles": {
     "alerts-urgent.css": "urgent.css",

@@ -1,19 +1,17 @@
 # 알림 — 진행 글
 
-**지금 하는 것:** 서버 쪽, 공지 화면, 알림톡 화면은 끝났다. 알림(alerts) 화면을 옮기고 있다. 휴대폰 알림 창, 급한 알림 창과 소리, 급한 호출 창, 알림 짚어 주기와 창 모양은 끝났다. 휴대폰 알림 켜기와 여러 탭 맞추기(a3b), 관리자 보내기 화면과 PC 종(a4c)을 만들고 있다.
+**지금 하는 것:** 서버 쪽, 공지 화면, 알림톡 화면은 끝났다. 알림(alerts) 화면을 옮기고 있다. 휴대폰 알림 창, 급한 알림 창과 소리, 급한 호출 창, 알림 짚어 주기와 창 모양, 휴대폰 알림 켜기와 여러 탭 맞추기는 끝났다. 관리자 보내기 화면과 PC 종(a4c)을 만들고 있다.
 
 **다음에 할 것:**
 
-1. a3b · a4c 를 끝나는 대로 합치고 시험한다. 지시 글은 `notices-wip/briefs/` 에 있다.
-2. 고친 화면 목록(`alerts_screens.txt`)으로 옛 코드끼리 다시 견준다.
-3. 기능 목록 `notices.md` 의 빈 '새 위치' 칸을 `notices-wip/tools/fill_places.py` 로 채운다.
-4. 구역 전체를 견주고 관문(`area_gate.py`)을 통과시킨다.
+1. a4c 를 끝나는 대로 합치고 시험한다. 지시 글은 `notices-wip/briefs/` 에 있다.
+2. 기능 목록 `notices.md` 의 빈 '새 위치' 칸을 `notices-wip/tools/fill_places.py` 로 채운다.
+3. 구역 전체를 견주고(공지 · 알림톡은 견주는 중) 관문(`area_gate.py`)을 통과시킨다.
 
 **아직 합치지 않은 것(`notices-wip/`):** 만드는 중인 것을 조각 파일로 담아 두었다. 컴퓨터가 바뀌면 `git apply --3way docs/plans/areas/notices-wip/<이름>.patch` 로 되살린다. `frontend/alerts/entries.json` 과 템플릿은 서로 겹치니 양쪽을 모두 살린다. 다 합치면 이 폴더를 지운다.
 
 | 조각 | 만든 바탕 | 상태 |
 |---|---|---|
-| `a3b.patch` 휴대폰 알림 켜기 · 여러 탭 맞추기 | `ecdaa0a0d` | 만드는 중 |
 | `a4c.patch` 관리자 보내기 화면 · PC 종 | `33d8ba18c` | 만드는 중 |
 
 가지 `clean/notices`. 계획서 `docs/plans/2026-12-25-r8-notices-plan.md`, 작업표 `notices-tasks.json`, 옮길 표 `tools/qa/moves/notices/`.
@@ -30,7 +28,7 @@
 | 작업 | 상태 |
 |---|---|
 | p0 옮길 표 | 끝. 표 열네 장, 옮긴 것이 옛것과 뜻이 같음 |
-| p1 준비물 · 주소 목록 · 견주기 표 | 준비물 · 주소 목록 · 견주기 표를 모두 만듦. 화면 목록과 누르기를 옛 코드끼리 견주어 보는 일이 남음 |
+| p1 준비물 · 주소 목록 · 견주기 표 | 준비물 · 주소 목록 · 견주기 표를 모두 만듦. 화면 목록과 누르기를 옛 코드끼리 견주어 모두 같음을 확인함 |
 | p2 시험 길 표 · '한 번만' 시험 | 끝. 바깥으로 나가려 한 시험은 실패하고(바탕의 막이), '한 번만' 고정 시험 여섯은 스위치를 끈 채로도 켠 채로도 초록 |
 | c0 빈 틀 넷 | 끝 |
 | n1 글 · 규칙 · 갈 곳 | 끝. 옛 함수와 견주는 시험이 있음 |
@@ -45,7 +43,7 @@
 | k3 주문 화면의 알림톡 창 셋 | 끝 |
 | a1 종 알림 주소 | 끝. 옛 함수와 견주는 시험이 있음 |
 | a2 휴대폰 알림 받기 | 끝. 옛 함수와 견주는 시험이 있음 |
-| a3 알림 패널 | 휴대폰 알림 창과 모양 · 알림 짚어 주기는 끝. 휴대폰 알림 켜기 · 여러 탭 맞추기를 옮기는 중 |
+| a3 알림 패널 | 끝. 견주기 브라우저는 알림을 허락하지 않아 거절된 화면만 견줬다. 바꾸기 전에 진짜 아이폰(홈 화면 앱)과 안드로이드에서 켜기 · 시험 알림 · 끄기를 한 번씩 볼 것 |
 | a4 급한 알림 창 · 관리자 알림 보내기 | 급한 알림 창과 소리, 급한 호출 창은 끝(지도 화면과 회사 지식 화면은 급한 알림 창이 뜬 모습을 견주지 못해 스테이징에서 한 번 볼 것). 보내기 화면과 PC 종을 옮기는 중 |
 | b1 공지 서버 | 끝. 옛 함수와 견주는 시험이 있음 |
 | b2 관리자 공지 화면 | 끝. 규칙 목록에서 다른 13건은 까닭이 있음(옮기지 않은 단추 규칙 2 · `[hidden]` 의 `!important` 5쌍 · 차례 1). 요소 모양은 하나도 다르지 않음 |
@@ -80,6 +78,7 @@
 | `templates/partials/shared/layout_scripts.html:64` · `templates/drawing/wizard.html:806` · `templates/brain/ds/layout.html:29` · `templates/measurement/map_view.html:1561` | 알림 쓰기 도움 | `alerts` |
 | `templates/partials/shared/layout_scripts.html:80,81` | 휴대폰 알림 창과 스크립트 | `alerts` |
 | `templates/partials/shared/layout_scripts.html:85~87` | 급한 호출 창과 스크립트 | `alerts` |
+| `templates/partials/shared/layout_scripts.html:97,98` | 여러 탭 맞추기 · 휴대폰 알림 켜기 | `alerts` |
 | `templates/partials/shared/layout_scripts.html:83` · `layout_head.html:386` | 알림 짚어 주기 스크립트 · 휴대폰 알림 창 모양 | `alerts` |
 
 | `templates/partials/shared/layout_head.html:674` · `templates/drawing/wizard.html:808` · `templates/brain/ds/layout.html:30` · `templates/measurement/map_view.html:1562` | 급한 알림 창과 소리 스크립트 | `alerts` |
