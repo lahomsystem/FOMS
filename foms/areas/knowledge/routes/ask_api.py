@@ -31,6 +31,7 @@ from foms.areas.knowledge.service.ask.chat_tools import AGENT_TOOLS, CHAT_OFFERE
 from foms.areas.knowledge.service.inbox.actions import ACTIONS, AGENT_EXPOSED_WRITES
 from foms.areas.knowledge.service.items.access import screen_viewer
 from foms.core.db import get_db
+from foms.core.settings import SettingConflictError
 from foms.services.cs_agent.latest_models import model_choices
 from foms.services.datetime_kst import get_today_kst, now_utc_naive
 
@@ -149,7 +150,7 @@ def brain_chat_settings_save() -> tuple[Any, int]:
         db.rollback()
         status = 409 if exc.code == "conflict" else 400
         return reply(status, {"code": exc.code, "fields": list(exc.fields)}, MESSAGES["settings_" + exc.code])
-    except SQLAlchemyError:
+    except (SQLAlchemyError, SettingConflictError):  # 설정 줄을 처음 만드는 순간에 다른 저장과 겹친 때
         db.rollback()
         return reply(500, None, MESSAGES["db"])
     return reply(200, {"settings": settings_view(cfg, model_choices(db)), "cap_ready": daily_cap(cfg) is not None}, None)

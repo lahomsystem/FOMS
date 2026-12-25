@@ -5,12 +5,15 @@ from __future__ import annotations
 import ast
 import importlib
 import inspect
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
 from flask import Flask, g
+from sqlalchemy.exc import IntegrityError
 
 from foms.areas.knowledge.routes import replies
+from foms.core.settings import SettingConflictError
 
 HOMES = {"foms.api.brain": "read_api", "foms.api.brain_review": "review_api", "foms.api.brain_chat": "ask_api",
          "foms.api.brain_change_requests": "change_api"}
@@ -53,12 +56,14 @@ def _functions(module: Any, change: ast.NodeTransformer | None = None) -> dict[s
 
 #: 옛 화면을 보던 사람을 가르던 줄을 뺀 함수. 새 코드에서는 모두가 새 화면을 본다.
 FOR_OLD_SCREEN = frozenset({"_graft_screen", "brain_chat_history", "brain_chat_question", "brain_chat_ask_team"})
+#: 설정을 쓰는 문이 바뀌어 받는 오류가 하나 늘어난 함수. 답이 같은지는 아래 시험이 본다.
+MORE_ERRORS = frozenset({"brain_chat_settings_save"})
 
 
 @pytest.mark.parametrize("old", HOMES)
 def test_only_the_helper_names_changed(old: str) -> None:
     new = _functions(importlib.import_module(f"foms.areas.knowledge.routes.{HOMES[old]}"))
-    before = {name: body for name, body in _functions(OLD[old], _OneHelper()).items() if name not in FOR_OLD_SCREEN}
+    before = {name: body for name, body in _functions(OLD[old], _OneHelper()).items() if name not in FOR_OLD_SCREEN | MORE_ERRORS}
     assert before.keys() <= new.keys()
     assert {name: new[name] for name in before} == before
 
@@ -117,4 +122,26 @@ def test_reading_asks_and_closes_the_same(app: Flask, old: str, user: Any, viewe
     with app.test_request_context():
         was = _read(OLD[old], OLD[old]._read, user, viewer, data, monkeypatch)
         now = _read(replies, replies.read, user, viewer, data, monkeypatch)
+    assert was == now
+
+
+def _save_that_fails(module: Any, error: Exception, monkeypatch: pytest.MonkeyPatch) -> tuple[Any, ...]:
+    db = _Db()
+
+    def fail(*_args: Any, **_kw: Any) -> None:
+        raise error
+
+    monkeypatch.setattr(module, "get_db", lambda: db)
+    monkeypatch.setattr(module, "_opened", lambda _db: (None, SimpleNamespace(is_admin=True, user_id=1), None))
+    monkeypatch.setattr(module, "save_chat_settings", fail)
+    return (*_seen(module.brain_chat_settings_save()), db.closed)
+
+
+def test_two_first_saves_at_once_get_the_same_answer(app: Flask, monkeypatch: pytest.MonkeyPatch) -> None:
+    """설정 줄이 아직 없을 때 둘이 함께 저장하면, 옛 코드에서는 DB 가 막고 새 코드에서는 설정 문이 막는다. 화면이 받는 답은 같다."""
+    from foms.areas.knowledge.routes import ask_api
+
+    with app.test_request_context(method="POST", json={"changes": {}, "version": 0}):
+        was = _save_that_fails(OLD["foms.api.brain_chat"], IntegrityError("", {}, Exception()), monkeypatch)
+        now = _save_that_fails(ask_api, SettingConflictError(1), monkeypatch)
     assert was == now

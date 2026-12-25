@@ -244,8 +244,8 @@
   "test": "tests/domains/test_knowledge_replies.py::test_only_the_helper_names_changed"
  },
  "foms/api/brain_chat.py:brain_chat_settings_save": {
-  "why": "도우미를 한 벌로 모아 부르는 이름만 바뀌었다",
-  "test": "tests/domains/test_knowledge_replies.py::test_only_the_helper_names_changed"
+  "why": "도우미를 한 벌로 모았고, 설정 줄을 처음 만들 때 다른 저장과 겹치면 설정 문이 내는 오류도 옛것과 같은 답으로 바꾼다",
+  "test": "tests/domains/test_knowledge_replies.py::test_two_first_saves_at_once_get_the_same_answer"
  },
  "foms/services/brain/external.py:_setting_rows": {
   "why": "바탕의 설정 문으로 읽는다",

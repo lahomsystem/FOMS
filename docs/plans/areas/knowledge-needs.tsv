@@ -5,3 +5,4 @@ test_propose_create_callers.py 의 CALLERS	초안을 만드는 새 구역 파일
 outbound_guard.py: 컴퓨터 안 중계 연결	시험이 컴퓨터 안(127.0.0.1)에서 띄운 중계로 잇는 것은 막지 않는다	postgres 시험	tests 의 outbound_guard.py
 core/settings.py: write_setting 이 잠근 줄을 다시 읽지 않게	`locked_setting` 으로 잠가 읽은 뒤 `write_setting` 을 부르면 같은 줄을 한 번 더 읽어 옛 코드보다 SQL 이 1번 많다. 같은 트랜잭션에서 이미 잠근 줄이면 다시 읽지 않는다	service/ask 의 chat_settings (POST /api/brain/chat/settings 9번 -> 10번)	foms/core/settings.py 의 _locked_row
 graft_flags.py: `brain_ui` 에 기대는 스위치 풀기	`actions` 와 `brain_change_request` 는 `brain_ui` 도 켜진 사람에게만 참이다. 새 코드는 `brain_ui` 를 보지 않으므로, 이 구역을 켤 때 운영에서 `brain_ui` 를 모두(`all`)에게 켜거나 `REQUIRES` 에서 두 줄을 빼야 한다	문장으로 고치기 · 주문 칸	foms/services/graft_flags.py 의 REQUIRES
+core/memo.py: 넣을 때마다 전체를 훑지 않게	값을 하나 넣을 때마다 갖고 있는 것을 모두 훑어, 많이 넣을수록 느려진다. 낱말 찾기를 4096개 채우는 데 6.2초가 9.9초로 늘었고, 한도가 찬 뒤에는 새 판마다 약 2ms 가 더 든다. 가장 오래된 것부터 때가 지났는지만 보면 된다	service/find 의 낱말 찾기	foms/core/memo.py
