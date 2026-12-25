@@ -6,7 +6,7 @@
 from __future__ import annotations
 
 from tools.qa.behave.production_sheet_tools import (  # noqa: F401  (LOOK 은 도구가 읽는다)
-    HOME, LOOK, REFUSED, SAVE, SHEET, answer_window, elsewhere, on_edit, on_floor, on_sheet, pass_time, renew, steady)
+    HOME, LOOK, REFUSED, SAVE, SHEET, answer_window, elsewhere, leave, on_edit, on_floor, on_sheet, open_home, pass_time, renew, steady)
 from tools.qa.behave.tab import Run, Tab
 
 STEP, COMPLETE = '[data-foms-sheet-step="{}"]', "[data-foms-sheet-complete]"
@@ -366,9 +366,11 @@ def pc_late(tab: Tab) -> None:
     drawing = "orders/7/drawing/{}.png"
     on_edit(tab, f"{SHEET}7", "작업 시트 7")
     tab.click(PC_CELL.format("cut"), name="재단 목록", ms=1500)
-    for number, seen, name in ((2, "none", "이미 끝난 도면"), (1, "basic", "그사이 달라진 도면")):
-        elsewhere(tab, "/api/production/part-marks", {
-            "order_id": 7, "drawing_key": drawing.format(number), "part": "cut", "action": "check", "seen": seen})
+    for number, name, actions in ((2, "이미 끝난 도면", ("check",)), (1, "그사이 달라진 도면", ("undo", "check"))):
+        for action in actions:
+            elsewhere(tab, "/api/production/part-marks", {
+                "order_id": 7, "drawing_key": drawing.format(number), "part": "cut", "action": action,
+                "seen": "basic" if action == "undo" else "none"})
         tab.click(f'{PC_ROW}[data-key="{drawing.format(number)}"]', name=name, ms=2000)
     tab.click(PC_CLOSE, name="닫기", ms=2000)
 
@@ -403,8 +405,8 @@ def pc_steps(tab: Tab) -> None:
 def alarm(tab: Tab) -> None:
     """남은 알람을 하나씩 [확인]한다. 첫 확인은 저장되지 않는다. 마지막 것을 확인하면 그 주문으로 간다."""
     ok = "#foms-urgent-alert .foms-urgent-alert__btn"
-    tab.new_page(HOME)
-    tab.forget()
+    open_home(tab)
+    leave(tab)
     tab.go(HOME)
     tab.answer("**/erp/api/notifications/*/ack", 500, REFUSED)
     tab.click(ok, name="저장되지 않은 확인", ms=1500)

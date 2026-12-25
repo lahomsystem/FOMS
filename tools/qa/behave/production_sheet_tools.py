@@ -58,6 +58,17 @@ def csrf(tab: Tab) -> str:
     return tab.page.evaluate("document.querySelector('meta[name=csrf-token]').content")
 
 
+def open_home(tab: Tab) -> None:
+    """첫 화면을 연다. 기기 표시(손가락으로 쓰는지)가 제대로 남을 때까지 다시 연다."""
+    tab.new_page(HOME)
+    kind = "coarse" if tab.page.viewport_size["width"] < 1300 else "fine"
+    for _ in range(4):
+        if f"foms_ptr={kind}" in tab.page.evaluate("document.cookie"):
+            return
+        tab.page.reload(wait_until="load")
+        tab.page.wait_for_timeout(700)
+
+
 def leave(tab: Tab) -> None:
     """앞 화면을 떠난다. 그 화면이 뒤늦게 보내는 요청이 다음 장면에 섞이지 않는다."""
     tab.page.goto("about:blank")
@@ -67,7 +78,7 @@ def leave(tab: Tab) -> None:
 
 def on_floor(tab: Tab, address: str, name: str) -> None:
     """화면을 연다. 첫 화면을 먼저 열어 기기 표시를 남겨야 태블릿에서 저장 단추가 나온다."""
-    tab.new_page(HOME)
+    open_home(tab)
     clear_alarms(tab)
     leave(tab)
     tab.go(address, name)
@@ -79,7 +90,7 @@ def on_sheet(tab: Tab, number: int) -> None:
 
 def on_edit(tab: Tab, address: str, name: str) -> None:
     """PC 에서 [고치기]를 켜고 화면을 연다. 첫 화면은 두 번째 열 때부터 이 단추를 보인다."""
-    tab.new_page(HOME)
+    open_home(tab)
     tab.page.reload(wait_until="load")
     tab.press('[data-foms-prod-edit="on"]', ms=2000)
     leave(tab)
