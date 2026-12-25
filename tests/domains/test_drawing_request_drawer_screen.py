@@ -13,9 +13,9 @@ from pathlib import Path
 
 import pytest
 
-from foms.services.drawing import request_drawer
 from tests.support.asset_urls import asset_url_call, hashed_asset_ref
 from tests.support.drawing_fix_transfer_seed import login, make_order, make_user
+from tests.support.drawing_workbench_paths import request_drawer
 from tests.support.js_source_helpers import node_eval
 
 ROOT = Path(__file__).resolve().parents[2]

@@ -4,7 +4,7 @@
 
 ## 여기까지 했고 다음은 이것
 
-**지금 하는 것**: 서브에이전트 셋이 전달 취소 · 담당 지정의 견주는 시험(h2), 도면 전달 나누기(h1), 요청 서랍 나누기(r2 앞 절반)를 한다. 총괄은 그림 판 틀린 사본과 확정 화면 견주기를 한다. 자세한 것은 `drawing-worker-notes.md` 에 있다.
+**지금 하는 것**: 서브에이전트 셋이 전달 취소 · 담당 지정의 견주는 시험(h2), 도면 전달 나누기(h1), 작업실 읽기 모델과 태블릿 창 나누기(r2 뒤 절반)를 한다. 요청 서랍(r2 앞 절반)은 끝났다. 총괄은 그림 판 틀린 사본과 전달 화면 견주기를 한다. 자세한 것은 `drawing-worker-notes.md` 에 있다.
 
 - 끝난 덩이는 `drawing_agent` 하나다. 켠 스위치는 없다.
 - 서버를 다 나눈 덩이: agent · pen · as · fix · confirm · wizard. 마법사 화면은 아직 손대지 않았다.
@@ -16,7 +16,7 @@
 2. 마법사 그림 · 문구의 틀린 사본 나머지 85곳.
 3. `drawing_confirm` 화면 갈래와 `drawing_handoff` 견주기.
 4. pen · as · fix · confirm 을 덩이마다 끝내기: 틀린 사본, `area_gate.py --skip smoke`, 검토.
-5. 서버 나머지: r2(요청 서랍부터) → h1(전달) → r1 → d1.
+5. 서버 나머지: r2 뒤 절반 → h1(전달) → r1 → d1.
 6. 시험 표 나머지: wizard · workbench · detail.
 7. 화면: w4~w11 · r3 · d2 · d3, 그다음 e1 과 z1~z4, 구역 마무리.
 
@@ -52,13 +52,14 @@
 | R19-h2 전달 취소 · 담당 지정 | 반 됨 | 코드는 나눴다. 견주는 시험과 by_hand 가 없다 |
 | R19-p1 준비물 | 됨 | 주문 43개. 새 주문은 맨 뒤에 넣는다 |
 | R19-p2 시험 표 | 여섯 됨 | agent · pen · as · fix · confirm · handoff. wizard · workbench · detail 이 남았다 |
+| R19-r2 요청 서랍(앞 절반) | 됨 | 견주는 시험 둘과 옛 시험이 543개 통과. 틀린 사본 801곳 가운데 남은 33곳쯤은 바꿔도 결과가 같다. Postgres 와 진짜 브라우저는 덩이 끝에서 본다 |
 | 나머지 | 아직 | h1 · r1 · r2 · d1(서버), w4~w11 · r3 · d2 · d3(화면), e1, z1~z4 |
 
 ## 정한 것과 까닭
 
 - `owners.md` 를 따라 도면 한 장 주소(`erp_orders_blueprint.py` · `blueprint_projection.py`)는 `drawing_detail` 에, 여백 자르기(`image_margin_trim.py`)는 `drawing_wizard` 에 넣었다.
 - 화면마다 값을 넣는 등록 둘(`drawing_final_pen_on` · `drawing_request_drawer_on`)과 수령 확인 명령 등록은 옮기지 않고 옛 등록을 쓴다. 두 번 등록하면 앱이 구역을 달지 못한다. **옛 코드를 지울 때 새 자리로 옮겨야 한다.**
-- 주문을 쓰는 새 파일 가운데 옛 파일이 명단에 있는 것은 같은 갈래로 저장 길 명단에 올렸다. 옛 자리도 명단에 없던 다섯은 올리지 않고 `test_rev_99.py` 의 기준값을 34에서 39로 올렸다. **주문 구역도 같은 줄을 34에서 47로 올렸다. 합칠 때는 39와 47 가운데 고르지 말고 늘어난 수를 더한다(34 + 5 + 13 = 52).**
+- 주문을 쓰는 새 파일 가운데 옛 파일이 명단에 있는 것은 같은 갈래로 저장 길 명단에 올렸다. 옛 자리도 명단에 없던 다섯은 올리지 않고 `test_rev_99.py` 의 기준값을 바탕의 39에서 44로 올렸다. **합칠 때는 바탕의 수에 도면의 다섯을 더한다.**
 - `tests/domains/test_new_areas.py` 의 고침은 상담 AI 가지(`clean/assistant`)의 것과 글자까지 같다. 요청 횟수 제한이 스위치를 감싼 주소가 있어서 필요하다.
 - `as_drawing.py` 와 `final_drawing_gate.py` 의 `__all__` 에서 남의 이름 하나씩(`as_drawing_keys` · `DRAWING_GATED_COMMANDS`)을 뺐다. `same_code.py` 의 상수 '다름 2'가 이것이다. 새 코드는 그 이름을 주인 파일에서 바로 부른다.
 

@@ -37,13 +37,6 @@
 - 견주는 시험 `tests/areas/drawing_workbench/test_same_{list_page,list_rows,board}.py`: 템플릿에 넘긴 문맥 전체 · 답 머리글 · SQL 수. 장면: `status · unread · due_today · overdue · dday3 · pending · include_confirmed · assignee · sort · page · focus_order · q` 하나씩과 섞은 것, 사람마다(도면 · 영업 · 관리자 · 보는 사람만 · 프리랜서), 빈 목록, 깨진 문서.
 - `wrong_copies.py` 로 놓친 자리를 메우고 `/tmp/r19-r1-by_hand.json` 을 쓴다. 표의 `from` 이 바뀌면 적는다.
 
-## 작업 r2a — 작업실 요청 서랍 나누기
-사본: `git clone -q --shared -b clean/drawing /home/user/FOMS /tmp/r19-r2a2`. npm 은 필요 없다.
-대상: `foms/areas/drawing_workbench/{queries,routes,service}/request_drawer.py`, `service/{request_drawer_as,request_drawer_rows,tablet_pc_same}.py`. `clean_area.py drawing_workbench` 의 줄 가운데 이 파일들 것만 없앤다: `_team_notes` 갈래 11, `request_drawer_as.py:64` 깊이, `build_items` 63줄 · 갈래 15, `_item` 55줄 · 갈래 15, `queries/request_drawer.py:8` 이 service 를 부름(규칙 함수는 인자로 받거나 자리를 바꾼다), `tablet_pc_same.py:32` 와 `request_drawer.py:35` 의 같은 코드.
-- 옛 시험이 바꿔 끼우는 자리는 새 자리표 `tests/support/drawing_workbench_paths.py`(본보기 `drawing_confirm_paths.py`)로 돌려 두 갈래 모두 통과하게 한다.
-- 견주는 시험 `tests/areas/drawing_workbench/`: 답 본문(키 차례까지) · 부른 SQL 수 · 지우기(dismiss) 저장 · 기록. 장면: 팀마다 · 보는 사람만(VIEWER) · 관리자 · 수정 요청 · 요청 취소 · 고친 도면 · AS 요청 · 주문 바뀜 · 마감 순서(지남 · 오늘 · 나중 · 없음) · 이미 확인함 · 겹치는 요청 · 스위치 `FOMS_DRAWING_REQUEST_DRAWER=0`.
-- `wrong_copies.py` 로 놓친 자리를 메우고 `/tmp/r19-r2a-by_hand.json` 을 쓴다. 함수를 다른 새 파일로 옮겼으면 표(R19-m0)의 `from` 을 어디로 바꿀지도 적는다.
-
 ## 작업 r2b — 작업실 읽기 모델 · 태블릿 옆 창 · AS 줄 · 생산 탭 나누기
 사본: `git clone -q --shared -b clean/drawing /home/user/FOMS /tmp/r19-r2b`. npm 은 필요 없다.
 대상: `foms/areas/drawing_workbench/` 의 `service/{display,read_model,tablet_sheet,as_rows,as_search,production}.py`, `routes/tablet_sheet.py`, `queries/as_rows.py`. `clean_area.py drawing_workbench` 의 줄 가운데 이 파일들 것만 없앤다: `erp_drawing_workbench_tablet_sheet` 78줄, `resolve_row_image_list` 61줄, `build_drawing_queue_filter` 51줄, 설명글의 날짜 · 번호. 나머지 함수는 손대지 않는다. service 에 DB 읽기가 있으면 queries 로 내린다.

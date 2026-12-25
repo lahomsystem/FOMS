@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from foms.areas.drawing_workbench.service.drawing_people import is_drawing_desk_user
 from foms.services.feature_flags import env_bool
-from foms.services.orders.erp_policy_permissions import is_drawing_team_member
 
 SWITCH_ENV = "FOMS_DRAWING_TABLET_PC"
 MARKER_CLASS = "dw-pc-same"
@@ -29,10 +29,4 @@ def applies(user: Any) -> bool:
     Returns:
         스위치 켜짐 + (활성 · 사내 관리자 또는 도면팀 사람)이면 True.
     """
-    if not enabled() or not user:
-        return False
-    if getattr(user, "is_active", None) is False or getattr(user, "partner_org_id", None) is not None:
-        return False
-    if str(getattr(user, "role", None) or "").strip().upper() == "ADMIN":
-        return True
-    return is_drawing_team_member(user)
+    return enabled() and is_drawing_desk_user(user)

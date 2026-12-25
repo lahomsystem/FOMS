@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime
+from collections.abc import Callable
 from types import SimpleNamespace
 from typing import Any, Iterable, Mapping, Optional
 from urllib.parse import quote
@@ -41,6 +42,9 @@ SD_PIECES: tuple[Any, ...] = ("drawing_transfer_history", DRAWING_FIX_KEY, "assi
                               as_drawing.AS_DRAWING_KEY, "remake", ("schedule", "as_visit"), ("shipment", "as_log"),
                               "as_lifecycle")
 PARTNER_TAIL = "(협력사)"
+#: 알림 종류만으로 정해지는 갈래. 여기 없는 종류는 영업 요청으로 본다.
+_SOURCES = {T_URGENT: "urgent", T_REMAKE: "remake", T_FACTORY: "factory", **dict.fromkeys(T_DEADLINE, "deadline"),
+            **dict.fromkeys(T_AS, "as")}
 _UNFINISHED = ("open", "new")
 
 #: 재시공에서 도면팀 몫이 남은 상태(작업실 상세의 재시공 카드가 뜨는 상태와 같다 — workbench_board.remake_card_view).
@@ -229,65 +233,88 @@ def _due(order: Optional[Mapping[str, Any]]) -> str:
     return str(raw or "").strip()[:10]
 
 
+def _of_type(notes: list[dict[str, Any]], *types: str) -> list[dict[str, Any]]:
+    return [n for n in notes if n["type"] in types]
+
+
+def pair_requests(notes: list[dict[str, Any]], orders: Mapping[int, Mapping[str, Any]]) -> dict[int, dict[str, Any]]:
+    """알림 id → 그 알림이 알린 요청(취소 알림은 취소 기록). 짝을 못 찾은 알림은 빠진다."""
+    factory, sales, cancels = [], [], []
+    for oid, order in orders.items():
+        factory += _factory_requests(oid, order)
+        asked, cancelled = _sales_requests(oid, order)
+        sales += asked
+        cancels += cancelled
+    revisions = _of_type(notes, T_REVISION)
+    edits = [n for n in revisions if _is_edit_note(n)]
+    firsts = [n for n in revisions if not _is_edit_note(n)]
+    return {**_pair(_of_type(notes, T_FACTORY), factory), **_pair(firsts, sales),
+            **_pair(_of_type(notes, T_CANCELLED), cancels), **_pair_edits(edits, sales)}
+
+
+def group_notes(notes: list[dict[str, Any]], paired: Mapping[int, dict[str, Any]]) -> list[tuple[dict[str, Any], list[dict[str, Any]]]]:
+    """줄이 될 알림마다 ``(그 알림, 그 줄에 합쳐진 모든 알림)``. 알림의 차례를 지킨다.
+
+    같은 요청은 한 줄이다(처음 알림 + 고침 알림 → 가장 늦은 알림). 취소 알림이 목록에 있으면 그 요청의 처음 알림은 감추고 취소 줄에 합친다.
+    """
+    shown_cancels = {id(paired[n["id"]]) for n in _of_type(notes, T_CANCELLED) if n["id"] in paired}
+    members: dict[int, list[dict[str, Any]]] = {}  # 요청 → 그 요청에 짝지어진 모든 알림(처음 · 고침)
+    hidden: dict[int, list[dict[str, Any]]] = {}  # 취소 기록 → 취소로 감춘 처음 알림
+    for n in notes:
+        cand = paired.get(n["id"])
+        if cand is None:
+            continue
+        members.setdefault(id(cand), []).append(n)
+        if cand.get("cancelled"):
+            hidden.setdefault(id(cand["cancel"]), []).append(n)
+    out = []
+    for n in notes:
+        cand = paired.get(n["id"])
+        if cand is None:
+            out.append((n, [n]))
+        elif cand["kind"] == "cancel":
+            out.append((n, [n, *hidden.get(id(cand), [])]))
+        elif _latest(members[id(cand)]) is n and not (cand.get("cancelled") and id(cand["cancel"]) in shown_cancels):
+            out.append((n, members[id(cand)]))
+    return out
+
+
+def _latest(group: list[dict[str, Any]]) -> dict[str, Any]:
+    return max(group, key=lambda n: (n["t"] or 0, n["id"]))
+
+
+def _is_past_due(item: Mapping[str, Any], today: datetime.date) -> bool:
+    return bool(item["due"]) and item["due"] < today.isoformat()
+
+
+def _is_put_away(n: Mapping[str, Any], item: Mapping[str, Any], *, past_due: bool) -> bool:
+    """목록에서 뺄 줄인지. 안 끝난 요청은 종에서 보관해도 남고, 시공일이 지난 뒤에는 [확인]을 누르면 빠진다."""
+    if n.get("archived_at") and item["status"] != "open":
+        return True
+    if not past_due:
+        return False
+    return item["status"] not in _UNFINISHED or bool(n.get("archived_at") or n.get("dismissed_at"))
+
+
 def build_items(notes: Iterable[Mapping[str, Any]], orders: Mapping[int, Mapping[str, Any]], *, me_id: Any,
-                today: datetime.date, open_url_of) -> list[dict[str, Any]]:
+                today: datetime.date, open_url_of: Callable[[Mapping[str, Any]], str]) -> list[dict[str, Any]]:
     """알림(새것부터) · 주문 조각 → 서랍 줄(새것부터). AS 알림은 건너뛴다(``request_drawer_as.build_as_items`` 몫).
 
     ``notes`` 한 건 = ``{id, type, title, message, by, by_name, created_at, order_id, read_at, ack_at, archived_at}``.
     ``orders[id]`` = ``{customer, due, stage, history, fix, assignments, drawing_assignees, as_drawing}``(지워진 주문은 빼고 넘긴다).
     ``open_url_of(note)`` = 주문 없는 알림을 열 주소.
     """
-    notes = [dict(n, t=_ts(n.get("created_at"))) for n in notes]
-    notes = [n for n in notes if n["type"] not in T_AS and (n.get("order_id") is None or n["order_id"] in orders)]
-    factory_c, sales_c, cancel_c = [], [], []
-    for oid, order in orders.items():
-        factory_c += _factory_requests(oid, order)
-        reqs, cancels = _sales_requests(oid, order)
-        sales_c += reqs
-        cancel_c += cancels
-    by_type = lambda *ts: [n for n in notes if n["type"] in ts]  # noqa: E731 — 이 함수 안에서만 쓰는 한 줄 거르개다
-    edits = [n for n in by_type(T_REVISION) if _is_edit_note(n)]
-    firsts = [n for n in by_type(T_REVISION) if not _is_edit_note(n)]
-    paired = {**_pair(by_type(T_FACTORY), factory_c), **_pair(firsts, sales_c), **_pair(by_type(T_CANCELLED), cancel_c),
-              **_pair_edits(edits, sales_c)}
-
-    # 같은 요청 = 한 줄(처음 알림 + 고침 알림 → 가장 늦은 알림). 취소 알림이 목록에 있으면 그 요청의 처음 알림은 감춘다.
-    shown_cancels = {id(paired[n["id"]]) for n in by_type(T_CANCELLED) if n["id"] in paired}
-    latest_of_req: dict[int, dict[str, Any]] = {}
-    members: dict[int, list[dict[str, Any]]] = {}  # 요청 → 그 요청에 짝지어진 모든 알림(처음 · 고침)
-    hidden_by_cancel: dict[int, list[dict[str, Any]]] = {}  # 취소 기록 → 취소로 감춘 처음 알림
-    for n in notes:
-        cand = paired.get(n["id"])
-        if cand is None or cand["kind"] == "cancel":
-            continue
-        members.setdefault(id(cand), []).append(n)
-        if cand.get("cancelled"):
-            hidden_by_cancel.setdefault(id(cand["cancel"]), []).append(n)
-        prev = latest_of_req.get(id(cand))
-        if prev is None or (n["t"] or 0, n["id"]) > (prev["t"] or 0, prev["id"]):
-            latest_of_req[id(cand)] = n
-
+    timed = [dict(n, t=_ts(n.get("created_at"))) for n in notes]
+    timed = [n for n in timed if n["type"] not in T_AS and (n.get("order_id") is None or n["order_id"] in orders)]
+    paired = pair_requests(timed, orders)
     items = []
-    for n in notes:
-        cand = paired.get(n["id"])
-        group = [n]
-        if cand is not None and cand["kind"] != "cancel":
-            if latest_of_req.get(id(cand)) is not n:
-                continue
-            if cand.get("cancelled") and id(cand["cancel"]) in shown_cancels:
-                continue
-            group = members[id(cand)]
-        elif cand is not None:
-            group = [n, *hidden_by_cancel.get(id(cand), [])]
-        item = _item(n, cand, orders.get(n.get("order_id")), me_id=me_id, open_url_of=open_url_of, today=today,
-                     group=group)
-        if n.get("archived_at") and item["status"] != "open":
-            continue  # 종에서 보관한 줄 — 안 끝난 요청만 남긴다(시공일 지난 줄은 아래에서 뺀다)
-        if item["due"] and item["due"] < today.isoformat():
-            if item["status"] not in _UNFINISHED:
-                continue  # 시공일 지난 주문 — 끝난 것은 뺀다
-            if n.get("archived_at") or n.get("dismissed_at"):
-                continue  # 시공일 지난 줄은 [확인]을 누르면 안 끝났어도 뺀다("확인 하면 없어지게")
+    for n, group in group_notes(timed, paired):
+        item = _item(n, paired.get(n["id"]), orders.get(n.get("order_id")), me_id=me_id, open_url_of=open_url_of,
+                     today=today, group=group)
+        past_due = _is_past_due(item, today)
+        if _is_put_away(n, item, past_due=past_due):
+            continue
+        if past_due:
             item["late"] = True
         items.append(item)
     items.sort(key=lambda it: (it["at"], it["id"]), reverse=True)
@@ -299,48 +326,52 @@ def _dday(due: str, today: datetime.date) -> Optional[int]:
     return business_days_until(due, today=today) if due else None
 
 
-def _item(n: Mapping[str, Any], cand: Optional[Mapping[str, Any]], order: Optional[Mapping[str, Any]], *, me_id: Any,
-          open_url_of, today: datetime.date, group: list[Mapping[str, Any]]) -> dict[str, Any]:
-    """줄 하나. ``group`` = 이 줄에 합쳐진 모든 알림(자기 자신 포함 — 취소로 감춘 처음 알림도). 안 본 것 = 그 가운데 하나라도 읽음이 없음."""
+def row_source(n: Mapping[str, Any], cand: Optional[Mapping[str, Any]]) -> str:
+    """줄의 갈래(``urgent`` · ``factory`` · ``sales`` · ``partner`` 들). 요청을 낸 쪽이 협력사면 ``partner`` 다."""
+    kind = n["type"]
+    if kind == T_CANCELLED:
+        inner = cand["req"].get("request") if cand else None
+        return "partner" if cand and _is_partner(n, inner if isinstance(inner, dict) else None) else "sales"
+    if kind == T_REVISION and _is_partner(n, cand["req"] if cand else None):
+        return "partner"
+    return _SOURCES.get(kind, "sales")
+
+
+def row_state(n: Mapping[str, Any], cand: Optional[Mapping[str, Any]], order: Mapping[str, Any]) -> dict[str, Any]:
+    """줄의 상태 · 덧붙는 줄 · 펜 그림 · 도면 번호 · 글. AS 줄의 상태는 ``request_drawer_as`` 가 차수에서 정한다."""
     kind = n["type"]
     state: dict[str, Any] = {"status": _seen_status(n), "sub": None, "pen": None, "target": "",
                              "text": str(n.get("message") or "")}
-    src = "sales"
-    if kind == T_URGENT:
-        src = "urgent"
-    elif kind in T_DEADLINE:
-        src = "deadline"
-    elif kind in T_AS:
-        src = "as"  # 상태 · 제목 · 방문일은 request_drawer_as 가 차수에서 정한다
-    elif kind == T_REMAKE:
-        src = "remake"
-        cycle = remake_state.open_cycle({"remake": (order or {}).get("remake")}) or {}
+    if kind == T_REMAKE:
+        cycle = remake_state.open_cycle({"remake": order.get("remake")}) or {}
         state["status"] = "open" if cycle.get("status") in _REMAKE_OPEN else "done"
-    elif kind == T_FACTORY:
-        src = "factory"
-        if cand:
-            state.update(_factory_state(n["order_id"], cand["req"]))
+    elif kind == T_CONFIRMED:
+        state["status"] = "open" if normalize_stage_code(order.get("stage")) == "CONFIRM" else "done"
     elif kind == T_CANCELLED:
         state["status"] = "cancel"
-        if cand:
-            reason = str(cand["req"].get("reason") or "").strip()
-            state["text"] = reason or state["text"]
-            inner = cand["req"].get("request")
-            if _is_partner(n, inner if isinstance(inner, dict) else None):
-                src = "partner"
-    elif kind == T_CONFIRMED:
-        state["status"] = "open" if normalize_stage_code((order or {}).get("stage")) == "CONFIRM" else "done"
-    elif kind == T_REVISION:
-        req = cand["req"] if cand else None
-        if _is_partner(n, req):
-            src = "partner"
-        if cand:
-            state.update(_sales_state(cand))
+        state["text"] = str((cand["req"].get("reason") if cand else "") or "").strip() or state["text"]
+    elif kind == T_FACTORY and cand:
+        state.update(_factory_state(n["order_id"], cand["req"]))
+    elif kind == T_REVISION and cand:
+        state.update(_sales_state(cand))
+    return state
+
+
+def _row_due(src: str, order: Mapping[str, Any]) -> str:
+    """줄에 적을 시공일. 재시공은 처음 시공일이 이미 지났으니 재방문 날(없으면 날 없음)로 본다."""
+    if src == "remake":
+        return remake_state.visit_date(remake_state.open_cycle({"remake": order.get("remake")})) or ""
+    return _due(order)
+
+
+def _item(n: Mapping[str, Any], cand: Optional[Mapping[str, Any]], order: Optional[Mapping[str, Any]], *, me_id: Any,
+          open_url_of: Callable[[Mapping[str, Any]], str], today: datetime.date,
+          group: list[Mapping[str, Any]]) -> dict[str, Any]:
+    """줄 하나. ``group`` = 이 줄에 합쳐진 모든 알림(자기 자신 포함 — 취소로 감춘 처음 알림도). 안 본 것 = 그 가운데 하나라도 읽음이 없음."""
+    src, state = row_source(n, cand), row_state(n, cand, order or {})
     oid = n.get("order_id")
     status = state["status"]
-    due = _due(order)
-    if src == "remake":  # 처음 시공일은 이미 지났다 — 재방문 날(없으면 날 없음)로 본다
-        due = remake_state.visit_date(remake_state.open_cycle({"remake": (order or {}).get("remake")})) or ""
+    due = _row_due(src, order or {})
     return {
         "id": n["id"], "src": src, "title": str(n.get("title") or ""), "status": status,
         "note_ids": sorted({int(m["id"]) for m in group} | {int(n["id"])}),

@@ -20,10 +20,9 @@ from sqlalchemy.orm.attributes import flag_modified
 
 from db import db_session
 from foms.services.datetime_kst import get_today_kst, now_utc_naive
-from foms.services.drawing import request_drawer
-from foms.services.drawing.request_drawer_rows import PAIR_WINDOW_SECONDS
 from models import Notification, NotificationUserState, Order, User
 from tests.support.drawing_fix_transfer_seed import login, make_order, make_user
+from tests.support.drawing_workbench_paths import PAIR_WINDOW_SECONDS, request_drawer
 
 URL = "/erp/api/drawing-workbench/request-drawer"
 T0 = now_utc_naive().replace(microsecond=0) - datetime.timedelta(days=2)
@@ -312,7 +311,7 @@ def test_drawer_data_uses_at_most_three_queries(app, on, people):
 # --------------------------------------------------------------------------- E. D-day · 합친 줄 읽음
 def test_dday_counts_business_days_like_the_workbench_list(client, on, people):
     from foms.services.common.business_calendar import business_days_until
-    from foms.services.drawing.request_drawer_rows import build_items
+    from tests.support.drawing_workbench_paths import build_items
 
     friday = datetime.date(2026, 12, 18)
     note = {"id": 1, "type": "DRAWING_DEADLINE_DUE", "title": "마감", "message": "글", "by": None, "by_name": None,
@@ -364,7 +363,7 @@ def test_merged_line_is_seen_only_when_all_notes_read(client, on, people):
 
 # --------------------------------------------------------------------------- F. 열기 주소(공장 요청 번호)
 def test_open_url_carries_factory_request_id_only_for_factory_rows():
-    from foms.services.drawing.request_drawer_rows import _open_url
+    from tests.support.drawing_workbench_paths import _open_url
 
     base = "/erp/drawing-workbench/7?tab=requests"
     assert _open_url(7, "factory", {"req": {"id": "ab12"}}) == base + "&fix=ab12"
@@ -375,8 +374,8 @@ def test_open_url_carries_factory_request_id_only_for_factory_rows():
 
 def test_sales_and_partner_rows_open_their_own_request_card():
     """영업 · 협력사 요청 줄은 작업실 상세의 이력 열쇠를 ``&event_id=`` 로 싣는다 — 작업실이 만드는 열쇠와 글자까지 같아야 그 카드로 간다."""
-    from foms.services.drawing.request_drawer_rows import _open_url, _sales_requests
     from foms.web.drawing.workbench import _build_detail_history
+    from tests.support.drawing_workbench_paths import _open_url, _sales_requests
 
     history = [
         {"action": "TRANSFER", "transferred_at": "2026-12-19T01:00:00Z", "by_user_id": 5, "files": []},

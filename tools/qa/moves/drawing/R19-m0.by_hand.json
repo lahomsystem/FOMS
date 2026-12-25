@@ -674,5 +674,41 @@
  "foms/services/image_margin_trim.py:trim_uniform_margins": {
   "why": "여백을 뺀 자리를 찾는 일을 _content_box 로 뗐다.",
   "test": "tests/areas/drawing_wizard/test_same_assets.py::test_trim"
+ },
+ "foms/services/drawing/request_drawer.py:applies": {
+  "why": "관리자나 도면팀인지 보는 줄을 drawing_people.py 의 is_drawing_desk_user 로 옮겨 태블릿 화면과 함께 쓴다.",
+  "test": "tests/areas/drawing_workbench/test_same_request_drawer.py::test_applies"
+ },
+ "foms/services/drawing/tablet_pc_same.py:applies": {
+  "why": "관리자나 도면팀인지 보는 줄을 drawing_people.py 의 is_drawing_desk_user 로 옮겨 요청 서랍과 함께 쓴다.",
+  "test": "tests/areas/drawing_workbench/test_same_request_drawer.py::test_applies"
+ },
+ "foms/services/drawing/request_drawer.py:_team_notes": {
+  "why": "알림을 읽는 SQL 을 queries 의 team_note_rows 로, 같은 알림을 한 줄로 합치는 일을 merge_team_notes 로 뗐다.",
+  "test": "tests/areas/drawing_workbench/test_same_request_drawer.py::test_admin_twin_notes"
+ },
+ "foms/services/drawing/request_drawer.py:drawer_data": {
+  "why": "읽을 알림 종류와 주문 기록 조각의 이름을 queries 에 넘긴다.",
+  "test": "tests/areas/drawing_workbench/test_same_request_drawer.py::test_member_sees_every_kind"
+ },
+ "foms/services/drawing/request_drawer.py:_notes": {
+  "why": "알림 종류를 인자로 받는다. 자료를 읽는 파일이 규칙 파일을 부르지 않게 했다.",
+  "test": "tests/areas/drawing_workbench/test_same_request_drawer.py::test_member_sql"
+ },
+ "foms/services/drawing/request_drawer.py:_orders": {
+  "why": "주문 기록에서 읽을 조각의 이름을 인자로 받는다. 자료를 읽는 파일이 규칙 파일을 부르지 않게 했다.",
+  "test": "tests/areas/drawing_workbench/test_same_request_drawer.py::test_member_sees_every_kind"
+ },
+ "foms/services/drawing/request_drawer_as.py:_rounds_of_notes": {
+  "why": "고쳐 달라고 한 때를 모으는 일을 revision_moments 로 뗐다.",
+  "test": "tests/areas/drawing_workbench/test_same_request_rows.py::test_as_rounds_keep_their_notes"
+ },
+ "foms/services/drawing/request_drawer_rows.py:build_items": {
+  "why": "요청을 모아 짝짓는 일을 pair_requests 로, 한 줄로 합치는 일을 group_notes 로, 뺄 줄을 가리는 일을 _is_put_away 로 뗐다.",
+  "test": "tests/areas/drawing_workbench/test_same_request_rows.py::test_mixed"
+ },
+ "foms/services/drawing/request_drawer_rows.py:_item": {
+  "why": "줄의 갈래는 row_source, 상태는 row_state, 시공일은 _row_due 가 정한다.",
+  "test": "tests/areas/drawing_workbench/test_same_request_rows.py::test_note_alone"
  }
 }

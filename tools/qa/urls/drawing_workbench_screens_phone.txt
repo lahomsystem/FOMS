@@ -1,0 +1,10 @@
+# 휴대폰의 도면 작업실 목록. 자료는 drawing_workbench_screens.txt 와 같다.
+@drawing /erp/drawing-workbench
+@drawing /erp/drawing-workbench?list=1
+@drawing /erp/drawing-workbench?list=1&status=RETURNED
+@drawing /erp/drawing-workbench?list=1&include_confirmed=1
+@drawing /erp/drawing-workbench?list=1&sort=schedule
+@drawing /erp/drawing-workbench?focus_order=16
+@sales /erp/drawing-workbench
+@production /erp/drawing-workbench
+/erp/drawing-workbench

@@ -58,17 +58,22 @@ def _nearest_before(note: Mapping[str, Any], opened: list[dict[str, Any]]) -> Op
     return best[1] if best else None
 
 
+def revision_moments(oid: int, rnd: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """차수 이력에서 고쳐 달라고 한 때마다 하나씩 — 알림과 짝을 지을 후보."""
+    return [{"order_id": oid, "by": _int(h.get("by")), "t": _ts(h.get("at")), "round": rnd}
+            for h in rnd.get("history") or [] if isinstance(h, dict) and h.get("action") == "REQUEST_REVISION"]
+
+
 def _rounds_of_notes(notes: list[dict[str, Any]], orders: Mapping[int, Mapping[str, Any]]) -> dict[int, dict[str, Any]]:
     """알림 id → 차수. 시각으로 짝을 짓고(:func:`_pair`), 남은 알림은 가장 가까운 앞선 차수에 붙인다."""
-    opened, revised = [], []
+    opened: list[dict[str, Any]] = []
+    revised: list[dict[str, Any]] = []
     for oid, order in orders.items():
         for rnd in as_drawing.rounds({as_drawing.AS_DRAWING_KEY: order.get("as_drawing")}):
             if _round_status(rnd) is None:
                 continue
             opened.append({"order_id": oid, "by": _int(rnd.get("opened_by")), "t": _ts(rnd.get("opened_at")), "round": rnd})
-            for h in rnd.get("history") or []:
-                if isinstance(h, dict) and h.get("action") == "REQUEST_REVISION":
-                    revised.append({"order_id": oid, "by": _int(h.get("by")), "t": _ts(h.get("at")), "round": rnd})
+            revised += revision_moments(oid, rnd)
     paired = {**_pair([n for n in notes if n["type"] == T_AS_REQUEST], opened),
               **_pair([n for n in notes if n["type"] == T_AS_REVISION], revised)}
     out = {}
@@ -158,7 +163,7 @@ def build_as_items(notes: Iterable[Mapping[str, Any]], orders: Mapping[int, Mapp
     """AS 알림 · 주문 조각 → AS 줄. 줄 꼴은 서랍의 다른 줄과 같고 ``visit`` · ``as_box`` · ``sent_at`` 이 더 있다.
 
     Args:
-        notes: 서랍 알림(AS 가 아닌 것은 건너뛴다). 꼴은 :func:`~foms.services.drawing.request_drawer_rows.build_items` 와 같다.
+        notes: 서랍 알림(AS 가 아닌 것은 건너뛴다). 꼴은 :func:`~foms.areas.drawing_workbench.service.request_drawer_rows.build_items` 와 같다.
         orders: 주문 번호 → 조각(``as_drawing`` · ``as_visit`` · ``as_log`` · ``as_lifecycle`` 포함, 지워진 주문은 빠져 있다).
         me_id: 보는 사람(내 주문 표시).
         today: 오늘(KST).

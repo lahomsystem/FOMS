@@ -2,18 +2,19 @@
 
 from __future__ import annotations
 
-import datetime
+from collections.abc import Iterable
 from typing import Any
 
 from foms.areas.drawing_workbench.queries.request_drawer import (
-    LOOKBACK_DAYS,
     MAX_NOTES,
     _drawing_team_ids,
     _notes,
     _orders,
+    team_note_rows,
 )
 from foms.areas.drawing_workbench.service import request_drawer_as as as_rows
 from foms.areas.drawing_workbench.service import request_drawer_rows as rows
+from foms.areas.drawing_workbench.service.drawing_people import is_drawing_desk_user
 from foms.services.datetime_kst import get_today_kst, now_utc_naive
 from foms.services.feature_flags import env_bool
 from foms.services.notifications.badge_cache import record_event
@@ -32,13 +33,48 @@ def enabled() -> bool:
 
 def applies(user: Any) -> bool:
     """이 사람에게 서랍을 보이나 — 스위치 켜짐 + (관리자 또는 도면팀). 협력사 · 쉬는 계정은 아님. 조회 없음."""
-    if not enabled() or not user:
-        return False
-    if getattr(user, "is_active", None) is False or getattr(user, "partner_org_id", None) is not None:
-        return False
-    if str(getattr(user, "role", None) or "").strip().upper() == "ADMIN":
-        return True
-    return is_drawing_team_member(user)
+    return enabled() and is_drawing_desk_user(user)
+
+
+def _twin_key(note: Any) -> tuple[Any, ...]:
+    """사람마다 따로 만든 같은 알림(마감 알림 등)을 알아보는 열쇠 — 같은 종류 · 주문 · 제목 · 2분 안."""
+    minutes = int(note.created_at.timestamp() // 120) if note.created_at else None
+    return note.notification_type, note.order_id, note.title, minutes
+
+
+def _add_state(line: dict[str, Any], state: Any) -> None:
+    """도면팀 한 사람의 읽음 · 확인 · 보관을 줄에 더한다."""
+    line["read_at"] = line["read_at"] or state.read_at
+    line["ack_at"] = line["ack_at"] or state.ack_at
+    if not state.archived_at:
+        line["archived_at"] = None
+    elif line["archived_at"]:
+        line["archived_at"] = min(line["archived_at"], state.archived_at)  # 가장 먼저 보관한 때 — 그 뒤에 보낸 AS 도면은 다시 보인다
+
+
+def merge_team_notes(pairs: Iterable[Any]) -> tuple[dict[int, dict[str, Any]], dict[int, int]]:
+    """도면팀 사람들의 ``(알림, 상태 줄)`` 을 알림마다 한 줄로 합친다.
+
+    Returns:
+        (줄 번호 → 줄, 알림 번호 → 그 알림이 합쳐진 줄 번호). 줄은 :data:`MAX_NOTES` 개까지만 만든다.
+    """
+    by_id: dict[int, dict[str, Any]] = {}
+    twin: dict[tuple[Any, ...], int] = {}
+    shown_as: dict[int, int] = {}
+    for n, state in pairs:
+        key = _twin_key(n)
+        cur = by_id.get(n.id if n.id in by_id else twin.get(key, n.id))
+        if cur is None:
+            if len(by_id) >= MAX_NOTES:
+                continue
+            twin[key] = n.id
+            cur = by_id[n.id] = {"id": n.id, "type": n.notification_type, "title": n.title, "message": n.message,
+                                 "by": n.created_by_user_id, "by_name": n.created_by_name, "created_at": n.created_at,
+                                 "order_id": n.order_id, "read_at": None, "ack_at": None, "archived_at": state.archived_at,
+                                 "_note": n}
+        shown_as[n.id] = cur["id"]
+        _add_state(cur, state)
+    return by_id, shown_as
 
 
 def _team_notes(db: Any, team_ids: list[int], me_id: int) -> list[dict[str, Any]]:
@@ -49,44 +85,11 @@ def _team_notes(db: Any, team_ids: list[int], me_id: int) -> list[dict[str, Any]
     """
     if not team_ids:
         return []
-    since = now_utc_naive() - datetime.timedelta(days=LOOKBACK_DAYS)
-    q = (db.query(Notification, NotificationUserState)
-         .join(NotificationUserState, NotificationUserState.notification_id == Notification.id)
-         .filter(NotificationUserState.user_id.in_([*team_ids, me_id]),
-                 Notification.notification_type.in_(rows.TYPES),
-                 Notification.created_at >= since)
-         .order_by(Notification.created_at.desc(), Notification.id.desc())
-         .limit(MAX_NOTES * (len(team_ids) + 1)))
-    by_id: dict[int, dict[str, Any]] = {}
-    twin: dict[tuple[Any, ...], int] = {}  # 사람마다 따로 만든 같은 알림(마감 알림 등) — 같은 종류 · 주문 · 제목 · 2분 안
-    shown_as: dict[int, int] = {}  # 알림 → 그 알림이 합쳐진 줄
-    dismissed: dict[int, Any] = {}  # 관리자가 확인한 알림
-    for n, state in q.all():
-        if state.user_id == me_id:
-            if state.archived_at:
-                dismissed[n.id] = state.archived_at
-            continue
-        key = (n.notification_type, n.order_id, n.title, int(n.created_at.timestamp() // 120) if n.created_at else None)
-        nid = n.id if n.id in by_id else twin.get(key, n.id)
-        cur = by_id.get(nid)
-        if cur is None:
-            if len(by_id) >= MAX_NOTES:
-                continue
-            twin[key] = n.id
-            cur = by_id[n.id] = {"id": n.id, "type": n.notification_type, "title": n.title, "message": n.message,
-                                 "by": n.created_by_user_id, "by_name": n.created_by_name, "created_at": n.created_at,
-                                 "order_id": n.order_id, "read_at": None, "ack_at": None, "archived_at": state.archived_at,
-                                 "_note": n}
-        shown_as[n.id] = cur["id"]
-        cur["read_at"] = cur["read_at"] or state.read_at
-        cur["ack_at"] = cur["ack_at"] or state.ack_at
-        if not state.archived_at:
-            cur["archived_at"] = None
-        elif cur["archived_at"]:
-            cur["archived_at"] = min(cur["archived_at"], state.archived_at)  # 가장 먼저 보관한 때 — 그 뒤에 보낸 AS 도면은 다시 보인다
-    for nid, at in dismissed.items():
-        if nid in shown_as:
-            by_id[shown_as[nid]]["dismissed_at"] = at
+    pairs = team_note_rows(db, team_ids, me_id, rows.TYPES)
+    by_id, shown_as = merge_team_notes((n, state) for n, state in pairs if state.user_id != me_id)
+    for n, state in pairs:
+        if state.user_id == me_id and state.archived_at and n.id in shown_as:
+            by_id[shown_as[n.id]]["dismissed_at"] = state.archived_at
     return list(by_id.values())
 
 
@@ -96,8 +99,8 @@ def drawer_data(db: Any, user: Any) -> dict[str, Any]:
     도면팀이 아닌 관리자는 받은 도면 알림이 없어 서랍이 늘 비었다 — 도면팀이 받은 알림을 대신 보인다(watch=True).
     """
     watch = not is_drawing_team_member(user)
-    notes = _team_notes(db, _drawing_team_ids(db), int(user.id)) if watch else _notes(db, int(user.id))
-    orders = _orders(db, {int(n["order_id"]) for n in notes if n["order_id"] is not None})
+    notes = _team_notes(db, _drawing_team_ids(db), int(user.id)) if watch else _notes(db, int(user.id), rows.TYPES)
+    orders = _orders(db, {int(n["order_id"]) for n in notes if n["order_id"] is not None}, rows.SD_PIECES)
 
     def _open_url(note: dict[str, Any]) -> str:
         return mark_alert_entry(open_target(note["_note"], {}, user, phone=False).url)  # 바깥 주소는 같은 사이트 주소로 바꾼다

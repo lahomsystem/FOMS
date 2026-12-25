@@ -1,0 +1,107 @@
+# 도면 작업실 목록 · 요청 서랍 · 끝난 주문 찾기 · 태블릿 도면 창을 읽는 주소. tools/qa/fixtures/drawing.py 자료와 함께 쓴다.
+# 비교 시각은 2026-12-16T14:00:00+09:00 이다. 서랍의 [확인]은 요청 머리글이 있어야 해서 여기서는 거절만 본다. 확인은 시험이 본다.
+# 계정 번호: 5 영업 · 13 도면 · 14 도면 둘.
+
+# 목록: 사람마다
+/erp/drawing-workbench
+@drawing /erp/drawing-workbench
+@drawing_other /erp/drawing-workbench
+@sales /erp/drawing-workbench
+@production /erp/drawing-workbench
+@viewer /erp/drawing-workbench
+@installer /erp/drawing-workbench
+@cs_manager /erp/drawing-workbench
+@foreman /erp/drawing-workbench
+@partner /erp/drawing-workbench
+@freelancer /erp/drawing-workbench
+
+# 목록: 판 대신 목록으로
+@drawing /erp/drawing-workbench?list=1
+@sales /erp/drawing-workbench?list=1
+/erp/drawing-workbench?list=1
+
+# 목록: 상태 거르기(모르는 값 · 작은 글자도)
+/erp/drawing-workbench?list=1&status=WAITING
+/erp/drawing-workbench?list=1&status=IN_PROGRESS
+/erp/drawing-workbench?list=1&status=RETURNED
+/erp/drawing-workbench?list=1&status=TRANSFERRED
+/erp/drawing-workbench?list=1&status=CONFIRMED
+/erp/drawing-workbench?list=1&status=HANDOVER_WAIT
+/erp/drawing-workbench?list=1&status=returned
+/erp/drawing-workbench?list=1&status=NONE
+@drawing /erp/drawing-workbench?status=RETURNED
+
+# 목록: 켜고 끄는 거르기
+/erp/drawing-workbench?list=1&unread=1
+/erp/drawing-workbench?list=1&due_today=1
+/erp/drawing-workbench?list=1&overdue=1
+/erp/drawing-workbench?list=1&dday3=1
+/erp/drawing-workbench?list=1&pending=1
+/erp/drawing-workbench?list=1&include_confirmed=1
+/erp/drawing-workbench?list=1&include_confirmed=1&dday3=1
+@drawing /erp/drawing-workbench?list=1&unread=1
+
+# 목록: 담당 거르기
+/erp/drawing-workbench?list=1&assignee=13
+/erp/drawing-workbench?list=1&assignee=14
+/erp/drawing-workbench?list=1&assignee=me
+/erp/drawing-workbench?list=1&assignee=none
+/erp/drawing-workbench?list=1&assignee=9999
+@drawing /erp/drawing-workbench?list=1&assignee=me
+
+# 목록: 차례
+/erp/drawing-workbench?list=1&sort=sla
+/erp/drawing-workbench?list=1&sort=-sla
+/erp/drawing-workbench?list=1&sort=status
+/erp/drawing-workbench?list=1&sort=-status
+/erp/drawing-workbench?list=1&sort=updated_at
+/erp/drawing-workbench?list=1&sort=-updated_at
+/erp/drawing-workbench?list=1&sort=unread
+/erp/drawing-workbench?list=1&sort=id
+/erp/drawing-workbench?list=1&sort=-id
+/erp/drawing-workbench?list=1&sort=schedule
+/erp/drawing-workbench?list=1&sort=-schedule
+/erp/drawing-workbench?list=1&sort=none
+
+# 목록: 쪽 · 찾는 말 · 한 주문 짚기
+/erp/drawing-workbench?list=1&page=2
+/erp/drawing-workbench?list=1&page=0
+/erp/drawing-workbench?list=1&page=abc
+/erp/drawing-workbench?list=1&page=99
+/erp/drawing-workbench?list=1&q=CLAUDE
+/erp/drawing-workbench?focus_order=16
+/erp/drawing-workbench?focus_order=9999
+@drawing /erp/drawing-workbench?focus_order=24
+
+# 요청 서랍
+/erp/api/drawing-workbench/request-drawer
+@drawing /erp/api/drawing-workbench/request-drawer
+@drawing_other /erp/api/drawing-workbench/request-drawer
+@sales /erp/api/drawing-workbench/request-drawer => 403
+@viewer /erp/api/drawing-workbench/request-drawer => 403
+@partner /erp/api/drawing-workbench/request-drawer => 403
+@drawing POST /erp/api/drawing-workbench/request-drawer/dismiss {"note_ids": [1]} => 403
+
+# 끝난 주문 찾기(AS 도면을 붙일 주문)
+/erp/api/drawing-workbench/as-search?q=CLAUDE
+/erp/api/drawing-workbench/as-search?q=
+/erp/api/drawing-workbench/as-search?q=28
+/erp/api/drawing-workbench/as-search?q=%EC%97%86%EB%8A%94%EB%A7%90
+@drawing /erp/api/drawing-workbench/as-search?q=CLAUDE
+@sales /erp/api/drawing-workbench/as-search?q=CLAUDE
+@partner /erp/api/drawing-workbench/as-search?q=CLAUDE
+@freelancer /erp/api/drawing-workbench/as-search?q=CLAUDE
+
+# 태블릿 도면 창
+@drawing /erp/drawing-workbench/tablet-sheet/10
+@drawing /erp/drawing-workbench/tablet-sheet/14
+@drawing /erp/drawing-workbench/tablet-sheet/16
+@drawing /erp/drawing-workbench/tablet-sheet/21
+@drawing /erp/drawing-workbench/tablet-sheet/23
+@drawing /erp/drawing-workbench/tablet-sheet/24
+@drawing /erp/drawing-workbench/tablet-sheet/28
+@drawing /erp/drawing-workbench/tablet-sheet/39
+@drawing /erp/drawing-workbench/tablet-sheet/9999
+@sales /erp/drawing-workbench/tablet-sheet/14
+@partner /erp/drawing-workbench/tablet-sheet/14
+@freelancer /erp/drawing-workbench/tablet-sheet/13

@@ -18,10 +18,10 @@ import pytest
 from werkzeug.security import generate_password_hash
 
 from db import db_session
-from foms.services.drawing import tablet_pc_same
 from foms.services.orders import order_mutation_policy
 from foms.services.orders.erp_policy_permissions import can_set_sheet_factory, is_drawing_team_member
 from models import Order, User
+from tests.support.drawing_workbench_paths import tablet_pc_same
 
 ROOT = Path(__file__).resolve().parents[2]
 CSS = ROOT / "static" / "css" / "foundation"
