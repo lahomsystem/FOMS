@@ -98,6 +98,8 @@ async function buildAll(builder) {
 }
 
 export default defineConfig({
+  // 적지 않으면 CSS 안의 그림 주소가 /month-01.webp 처럼 적혀 404 가 난다.
+  base: '/static/dist/',
   publicDir: false,
   build: {
     outDir: OUT_DIR,
