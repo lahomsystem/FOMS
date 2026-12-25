@@ -1,0 +1,51 @@
+/* PC 의 찾기 줄과 사진 올리기 창에서 이 화면만 쓰는 모양. */
+.erp-dashboard-filters.foms-cons-filters {
+  padding: 0.75rem 1.25rem;
+  border-top: 1px solid #e9ecef;
+  border-bottom-right-radius: 8px;
+  border-bottom-left-radius: 8px;
+}
+
+.foms-cons-filters .foms-cons-filters__name {
+  color: #6c757d;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+#erp-filters-form .foms-cons-filters__search {
+  flex: 1;
+  width: auto;
+  min-width: 200px;
+  max-width: 320px;
+}
+
+#erp-filters-form .foms-cons-filters__select {
+  width: auto;
+  min-width: 110px;
+}
+
+#erp-filters-form .foms-cons-filters__check {
+  width: 1.1em;
+  height: 1.1em;
+  cursor: pointer;
+}
+
+#erp-filters-form .foms-cons-filters__check-name {
+  padding-top: 2px;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.modal-body .foms-cons-photo-box {
+  border: 1px dashed #dee2e6;
+  background-color: #f8f9fa;
+}
+
+/* 올린 만큼은 스크립트가 --foms-cons-progress 에 백분율로 적는다. */
+.modal-body .foms-cons-progress {
+  height: 18px;
+}
+
+.modal-body .foms-cons-progress .progress-bar {
+  width: var(--foms-cons-progress, 0%);
+}

@@ -1,25 +1,6 @@
-{# PC 스크립트와 알림 칸.
-#}{# PC 시공 화면의 스크립트. 셸이 화면을 갈아 끼울 때마다 다시 실행된다. #}
+{# PC 시공 화면의 스크립트. 셸이 화면을 갈아 끼울 때마다 다시 실행된다. #}
 <div id="foms-construction-config" hidden
      data-foms-direct-upload="{{ 'true' if use_direct_upload else 'false' }}"></div>
 <script src="{{ asset_url('js/foms/as-photo-input.js') }}" defer></script>
 <script src="{{ asset_url('js/construction/dashboard.js') }}" defer></script>
-
-<!-- 알림 패널 -->
-<div id="notification-panel" class="notification-panel" style="display: none;">
-  <div class="notification-panel__header">
-    <h4><i class="fas fa-bell"></i> 알림</h4>
-    <button class="notification-panel__close" onclick="toggleNotificationPanel()">
-      <i class="fas fa-times"></i>
-    </button>
-  </div>
-  <div class="notification-panel__actions">
-    <button class="btn btn-sm btn-outline-secondary" onclick="markAllNotificationsRead()">
-      <i class="fas fa-check-double"></i> 모두 읽음
-    </button>
-  </div>
-  <div class="notification-panel__list" id="notification-list">
-    <div class="notification-empty">알림이 없습니다.</div>
-  </div>
-</div>
 {# 까닭 창과 관리자 강제 진행 스크립트는 body.html 이 이 파일 바로 뒤에서 한 벌만 싣는다. 여기에도 두면 두 번 실행된다. #}

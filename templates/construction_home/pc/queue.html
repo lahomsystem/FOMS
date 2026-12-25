@@ -2,6 +2,7 @@
 #}{# 실측일/시공일 헤더 정렬: ERP 작업 큐와 같은 매크로·같은 sort/dir 규약.
    sort 미지정(기본)이면 기존 접수 최신순을 그대로 쓴다. #}
 {% from 'orders/partials/sort_header_macro.html' import erp_sort_header with context %}
+{% set own_company = current_company() %}
   <div class="erp-dashboard-layout px-3 pt-3">
     <!-- Middle: Grid -->
     <div class="erp-dashboard-workqueue">
@@ -115,8 +116,8 @@
                     <div class="d-flex flex-column">
                       <span class="d-inline-flex align-items-center gap-1 flex-nowrap">
                         {{ o.customer_name }}
-                        {% if (o.orderer_name or '')|string and '라홈' in (o.orderer_name or '') %}
-                        <img src="{{ url_for('static', filename='images/lahom-logo.png') }}" alt="라홈" class="erp-lahom-logo ms-1" title="라홈 주문">
+                        {% if own_company.brand_keyword in (o.orderer_name or '') %}
+                        <img src="{{ url_for('static', filename=own_company.brands[0].logo) }}" alt="{{ own_company.brands[0].label }}" class="foms-cons-brand-logo ms-1" title="{{ own_company.brands[0].label }} 주문">
                         {% endif %}
                       </span>
                       {% if o.is_self_measurement|default(false) %}

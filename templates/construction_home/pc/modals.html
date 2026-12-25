@@ -37,20 +37,20 @@
           <textarea id="erp-cons-complete-note" class="form-control mb-3" rows="2" placeholder="시공 완료 코멘트 (특이사항 등)"></textarea>
           <input type="hidden" id="erp-cons-complete-order-id">
           <div class="fw-bold mb-2 pt-3 border-top"><i class="fas fa-camera"></i> 시공 완료 사진 업로드</div>
-          <div class="border rounded p-3" style="border-style: dashed !important; background-color: #f8f9fa;">
+          <div class="foms-cons-photo-box rounded p-3">
             <input type="file" id="erp-cons-complete-input" accept="image/*,video/*" capture="environment" multiple class="form-control form-control-sm mb-2">
             <small class="text-muted d-block mb-2">여러 개 선택 가능 (시공 카테고리에 업로드됩니다)</small>
             <div class="small text-muted" id="erp-cons-complete-status"></div>
             <div id="erp-cons-complete-progress" class="mt-2 d-none">
-              <div class="progress" style="height: 18px;">
-                <div class="progress-bar progress-bar-striped progress-bar-animated bg-success" id="erp-cons-complete-progress-bar" role="progressbar" style="width: 0%">0%</div>
+              <div class="progress foms-cons-progress">
+                <div class="progress-bar progress-bar-striped progress-bar-animated bg-success" id="erp-cons-complete-progress-bar" role="progressbar">0%</div>
               </div>
             </div>
           </div>
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">취소</button>
-          <button type="button" class="btn btn-success" id="erp-cons-complete-btn" onclick="submitConstructionComplete()">
+          <button type="button" class="btn btn-success" id="erp-cons-complete-btn">
             <i class="fas fa-check"></i> 완료 처리
           </button>
         </div>
@@ -79,15 +79,15 @@
             </label>
             <div class="small text-muted" id="erp-cons-reupload-status"></div>
             <div id="erp-cons-reupload-progress" class="mt-2 d-none">
-              <div class="progress" style="height: 18px;">
-                <div class="progress-bar progress-bar-striped progress-bar-animated bg-info" id="erp-cons-reupload-progress-bar" role="progressbar" style="width: 0%">0%</div>
+              <div class="progress foms-cons-progress">
+                <div class="progress-bar progress-bar-striped progress-bar-animated bg-info" id="erp-cons-reupload-progress-bar" role="progressbar">0%</div>
               </div>
             </div>
           </div>
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">취소</button>
-          <button type="button" class="btn btn-info" id="erp-cons-reupload-btn" onclick="submitConstructionReupload()">
+          <button type="button" class="btn btn-info" id="erp-cons-reupload-btn">
             <i class="fas fa-redo"></i> 재업로드
           </button>
         </div>
@@ -112,21 +112,21 @@
             <textarea id="erp-cons-as-content" class="form-control" rows="3" placeholder="AS 접수 내용을 입력하세요. (AS 대시보드에 표시됩니다)"></textarea>
           </div>
           <div class="fw-bold mb-2 pt-2 border-top"><i class="fas fa-camera"></i> AS 사진 선택</div>
-          <div class="border rounded p-3" style="border-style: dashed !important; background-color: #f8f9fa;">
+          <div class="foms-cons-photo-box rounded p-3">
             {# data-foms-no-capture: 아이폰에서 카메라만 열리지 않게 한다. 고르는 창 안에 카메라도 있다. #}
             <input type="file" id="erp-cons-as-input" accept="image/*,video/*" multiple data-foms-no-capture class="form-control form-control-sm mb-2">
             <small class="text-muted d-block mb-2">여러 개 선택 가능</small>
             <div class="small text-muted" id="erp-cons-as-status"></div>
             <div id="erp-cons-as-progress" class="mt-2 d-none">
-              <div class="progress" style="height: 18px;">
-                <div class="progress-bar progress-bar-striped progress-bar-animated bg-info" id="erp-cons-as-progress-bar" role="progressbar" style="width: 0%">0%</div>
+              <div class="progress foms-cons-progress">
+                <div class="progress-bar progress-bar-striped progress-bar-animated bg-info" id="erp-cons-as-progress-bar" role="progressbar">0%</div>
               </div>
             </div>
           </div>
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">취소</button>
-          <button type="button" class="btn btn-info" id="erp-cons-as-btn" onclick="submitAsAccept()">
+          <button type="button" class="btn btn-info" id="erp-cons-as-btn">
             <i class="fas fa-upload"></i> AS 접수 업로드
           </button>
         </div>
@@ -134,4 +134,4 @@
     </div>
   </div>
 
-  <div id="erp-dashboard-config" data-team-labels="{{ team_labels|tojson|e }}" data-stage-labels="{{ stage_labels|tojson|e }}" data-current-user-id="{{ current_user.id if current_user else '' }}" style="display:none" aria-hidden="true"></div>
+  <div id="erp-dashboard-config" data-team-labels="{{ team_labels|tojson|e }}" data-stage-labels="{{ stage_labels|tojson|e }}" data-current-user-id="{{ current_user.id if current_user else '' }}" hidden aria-hidden="true"></div>

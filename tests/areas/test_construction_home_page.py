@@ -22,6 +22,7 @@ from foms.services.common import erp_navigation_contract as contract
 from foms.services.common.partner_order_filter import PARTNER_FILTER_COOKIE
 from foms.web.construction import dashboard as old_page
 from models import Order
+from tests.areas._construction_home_rewritten import as_new
 from tests.support.dashboard_cache_reset import reset_dashboard_cache  # noqa: F401 — 시험마다 캐시를 비운다
 from tests.support.production_factory_seed import set_cookies
 from tests.support.session_pin_login import login_pinned
@@ -186,7 +187,7 @@ def _compare(client: Any, query: str) -> tuple[Seen, list[str]]:
     assert old.prints and new.prints, f"{query}: 고른 코드가 돌지 않았다"
     names = ("status", "headers", "queries", "prints")
     wrong = [name for name in names if getattr(old, name) != getattr(new, name)]
-    if _filled_lines(old.html) != _filled_lines(new.html):
+    if _filled_lines(as_new(old.html)) != _filled_lines(new.html):
         wrong.append("html")
     if _files(old.html) != _files(new.html):
         wrong.append("files")

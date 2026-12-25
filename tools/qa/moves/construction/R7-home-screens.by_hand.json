@@ -8,11 +8,27 @@
     "test": "tests/areas/test_construction_home_page.py::test_pc_screen_is_the_same"
   },
   "templates/construction/partials/dashboard_body.html": {
-    "why": "스타일 링크를 styles.html 한 곳에 모아 본문 맨 앞에서 싣는다. 옛 CSS 넷은 묶음 하나(dist/construction-home.css)가 되었고, 겹치는 선택자의 차례는 그대로다",
+    "why": "스타일 링크를 styles.html 한 곳에 모아 본문 맨 앞에서 싣는다. 옛 CSS 넷은 묶음 하나(dist/construction-home.css)가 되었고, 겹치는 선택자의 차례는 그대로다. 종 숫자의 display:none 은 이미 붙어 있는 hidden 과 같은 뜻이라 뗐다",
     "test": "tests/areas/test_construction_home_page.py::test_pc_screen_is_the_same"
   },
   "templates/construction/partials/styles.html": {
     "why": "스타일 링크를 styles.html 한 곳에 모아 본문 맨 앞에서 싣는다. 옛 CSS 넷은 묶음 하나(dist/construction-home.css)가 되었고, 겹치는 선택자의 차례는 그대로다",
+    "test": "tests/areas/test_construction_home_page.py::test_pc_screen_is_the_same"
+  },
+  "templates/construction/partials/filters.html": {
+    "why": "인라인 모양 아홉을 pc-filters.css 의 클래스로, 고르면 바로 찾는 onchange 넷을 data-cons-filter-submit 표시로 바꾸었다. 나머지 글자는 같다",
+    "test": "tests/areas/test_construction_home_page.py::test_pc_screen_is_the_same"
+  },
+  "templates/construction/partials/modals.html": {
+    "why": "점선 상자 · 진행 막대의 인라인 모양을 pc-filters.css 의 클래스로 바꾸고, 단추 셋의 onclick 을 스크립트가 id 로 듣는다. 설정 칸은 display:none 대신 hidden 이다",
+    "test": "tests/areas/test_construction_home_page.py::test_pc_screen_is_the_same"
+  },
+  "templates/construction/partials/filters_grid.html": {
+    "why": "회사 이름과 로고를 회사 설정(current_company)에서 읽는다. 그린 글자와 그림은 같고 로고의 클래스 이름만 foms-cons-brand-logo 로 바뀌었다",
+    "test": "tests/areas/test_construction_home_page.py::test_pc_screen_is_the_same"
+  },
+  "templates/construction/partials/scripts.html": {
+    "why": "여는 단추가 없어 열 수 없던 알림 칸(#notification-panel)을 옮기지 않았다. 종 단추는 두 화면 모두 공용 알림 시트를 연다",
     "test": "tests/areas/test_construction_home_page.py::test_pc_screen_is_the_same"
   }
 }
