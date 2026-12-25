@@ -1,0 +1,9 @@
+{
+  "_write_ship_recommendations": {"why": "출고 쪽 기록을 바꾸는 일과 AS 주문을 고치는 일을 작은 함수로 나눴다.", "test": "tests/areas/ship_recommend/test_link_changes.py::test_apply_is_same"},
+  "apply_as_recommendation": {"why": "AS 에 날짜와 시공자를 옮겨 적는 부분을 작은 함수로 나눴다.", "test": "tests/areas/ship_recommend/test_link_changes.py::test_apply_is_same"},
+  "cancel_as_recommendation": {"why": "되돌릴 기록 찾기 · 손으로 바꿨는지 보기 · 되돌리기를 작은 함수로 나눴다.", "test": "tests/areas/ship_recommend/test_link_changes.py::test_cancel_is_same"},
+  "_sync_one": {"why": "따라 바꿔도 되는지 보는 부분을 작은 함수로 나눴다.", "test": "tests/areas/ship_recommend/test_link_changes.py::test_sync_is_same"},
+  "detach_as_recommendation_and_commit": {"why": "세 함수에 되풀이되던 저장 · 기록 · 캐시 비우기를 한 함수로 모았다.", "test": "tests/areas/ship_recommend/test_link_changes.py::test_detach_is_same"},
+  "apply_as_recommendation_and_commit": {"why": "세 함수에 되풀이되던 저장 · 기록 · 캐시 비우기를 한 함수로 모았다.", "test": "tests/areas/ship_recommend/test_link_changes.py::test_broken_save_is_same"},
+  "cancel_as_recommendation_and_commit": {"why": "세 함수에 되풀이되던 저장 · 기록 · 캐시 비우기를 한 함수로 모았다.", "test": "tests/areas/ship_recommend/test_link_changes.py::test_broken_cache_is_same"}
+}

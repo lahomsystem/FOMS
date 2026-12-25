@@ -16,7 +16,7 @@
   "erp_shipment_settings": {"why": "로그인 · 권한 꾸밈을 foms.core 의 문에서 가져온다.", "test": "tests/areas/ship_setup/test_settings.py::test_읽기와_권한"},
   "api_erp_shipment_settings_save": {"why": "거절 답을 만드는 같은 코드 둘을 _refused 로 모았다. 답의 칸은 같다.", "test": "tests/areas/ship_setup/test_settings.py::test_판_번호"},
   "_invalidate_reference_caches": {"why": "캐시 비우기를 foms.core.cache 의 문에서 파일 맨 위에 가져온다.", "test": "tests/areas/ship_setup/test_settings.py::test_캐시를_못_비워도_저장은_남는다"},
-  "_audit": {"why": "log_access 가 부르던 record_security_log 를 바로 부른다. 남는 기록은 같다.", "test": "tests/areas/ship_setup/test_logos.py::test_올리기"},
+  "_audit": {"why": "log_access 를 foms.core.auth 의 문에서 가져온다. 남는 기록은 같다.", "test": "tests/areas/ship_setup/test_logos.py::test_올리기"},
   "api_orderer_logos_add": {"why": "DB · 파일 저장소 · 로그인을 foms.core 의 문으로 쓴다.", "test": "tests/areas/ship_setup/test_logos.py::test_올리기"},
   "api_orderer_logos_update": {"why": "DB · 파일 저장소 · 로그인을 foms.core 의 문으로 쓴다.", "test": "tests/areas/ship_setup/test_logos.py::test_고치기"},
   "api_orderer_logos_image": {"why": "DB · 파일 저장소 · 로그인을 foms.core 의 문으로 쓴다.", "test": "tests/areas/ship_setup/test_logos.py::test_그림"}

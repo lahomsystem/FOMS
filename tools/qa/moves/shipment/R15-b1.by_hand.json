@@ -1,0 +1,7 @@
+{
+  "build_tablet_day_sheet": {"why": "긴 함수를 시공자 줄 · 묶음 · 배정판 만들기로 나눴다.", "test": "tests/areas/ship_board/test_day_sheet.py::test_same_as_old"},
+  "compute_shipment_panel_aggregates": {"why": "날마다 줄 세기와 시공자 · 자수 모으기를 작은 함수로 나눴다.", "test": "tests/areas/ship_board/test_read_model.py::test_counts_same_as_old"},
+  "compute_shipment_derived_template_payloads": {"why": "남은 자수 칸 하나를 만드는 부분을 작은 함수로 나눴다.", "test": "tests/areas/ship_board/test_read_model.py::test_payloads_same_as_old"},
+  "enrich_shipment_rows": {"why": "상차 값 · AS 값 · 생산 승인 붙이기를 작은 함수로 나눴다.", "test": "tests/areas/ship_board/test_rows_filters.py::test_row_same_as_old"},
+  "parse_shipment_dashboard_filters": {"why": "주소에서 날짜를 읽고 확인하는 되풀이를 작은 함수로 모았다.", "test": "tests/areas/ship_board/test_rows_filters.py::test_filters_same_as_old"}
+}
