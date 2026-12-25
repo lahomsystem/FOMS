@@ -21,7 +21,7 @@
 | 이름 | 언제 | 조심할 것 |
 |---|---|---|
 | `auth` 의 `login_required` · `role_required` · `current_user` · `get_request_user` · `check_password` · `user_team` · `ROLES` · `TEAMS` | 사람과 역할 | `log_access` 는 옛 `foms.web.auth` 의 것과 같다 |
-| `settings` 의 `read_setting` · `locked_setting` · `write_setting` | 저장해 둔 설정 | 고쳐 쓸 때는 `locked_setting` 으로 읽고 `write_setting` 으로 쓴다. 커밋은 부르는 쪽이 한다. `expected_version` 이 다르면 `SettingConflictError`(409) |
+| `settings` 의 `read_setting` · `locked_setting` · `write_setting` · `setting_version` | 저장해 둔 설정 | 고쳐 쓸 때는 `locked_setting` 으로 읽고 `write_setting` 으로 쓴다. 커밋은 부르는 쪽이 한다. `expected_version` 이 다르면 `SettingConflictError`(409) |
 | `settings` 의 `env_text` · `env_bool` · `data_file` · `is_production` | 환경 값 · 함께 배포되는 자료 파일 | 구역 코드는 `os.environ` 을 직접 읽지 않는다 |
 | `db` 의 `hold_lock(db, "이름")` | 서버 여러 대 가운데 한 곳만 할 일 | 못 쥐면 기다리지 않고 거짓을 준다. 이름은 옛 잠금 이름에서 `foms:` 를 뺀 것이다 |
 | `memo.TimedMemo` | 몇 초 낡아도 되는 값 | 커밋한 뒤에 `forget` 한다. `forget` 은 그 프로세스에서만 잊는다(웹은 서버마다 프로세스가 둘이다). DB 객체는 담지 않는다. 옛 코드의 기억과는 따로다 |
@@ -34,6 +34,10 @@
 | `channeltalk` | 채널톡으로 글 보내기 | 시험에서는 이 한 자리만 가짜로 바꾸면 된다 |
 | `files` | 파일 저장소와 파일 주소 | 저장소는 `get_storage()` 로 얻는다. 올리기도 그 안의 `upload_file` 이다 |
 | `order_doc` 의 `editing` | 주문 문서 고치기 | `execute_order_mutation` 안에서만 부른다 |
+
+**`cache` · `channeltalk` · `files` · `jobs` · `notify` 의 문은 부를 때마다 옛 함수를 다시 찾아 부른다.** 그래서 두 가지가 달라진다.
+- 옮길 표의 `keep_calling` 에 문을 적는다. 예: `"foms.services.jobs.queue": "foms.core.jobs"`. 적으면 `same_code` 가 '표대로만 다름'으로 보고, 안 적으면 '부르는 것이 다름'으로 본다.
+- 시험에서 옛 자리의 함수를 가짜로 바꾸면, 문으로 불러도 가짜가 불린다. 문의 함수가 옛 함수와 같은 것인지 `is` 로 견주는 시험은 틀린다.
 
 ## 화면 (`frontend/shell/`)
 
@@ -70,3 +74,6 @@
 | 시험에서 바깥으로 나가는 것 막기 | 모든 시험에서 저절로 막힌다. 나가려 한 시험은 실패하고 어디로 가려 했는지 표로 나온다. 견주기 서버도 같다 |
 | 저장하는 주소가 감사 기록을 남기는지 세는 도구가 새 구역도 보게 하기 | 지금도 `foms/` 전체를 훑지만, `NEW_VIEWS` 의 함수에는 주소 꾸밈이 없어 세지 않는다. 옛 함수와 남긴 기록이 같은지는 같은 답 시험으로 본다 |
 | 옛 코드가 바뀌면 빨개지는 검사 | `tools/qa/in_step.py` |
+| 30일 동안 안 쓰인 주소 목록 | 저장소에 두지 않는다(누구나 본다). 전체 총괄이 사장님께 여쭙고, 빼기로 한 것이 생기면 여기에 적는다. 적힌 것이 없으면 모두 옮긴다 |
+| 계획서에 나오는데 저장소에 없는 도구(`gen_…` · `unused_by_area.py`) | 계획을 세울 때 쓰고 버린 것이다. 만들어 둔 표를 그대로 쓴다 |
+| 스위치가 없는 폴더(`production_base` 처럼 여러 스위치가 함께 쓰는 것) | `routes` 폴더를 두지 않으면 스위치가 생기지 않는다. 견주기와 시험은 그것을 부르는 스위치로 본다 |
