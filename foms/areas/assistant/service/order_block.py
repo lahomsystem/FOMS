@@ -1,4 +1,4 @@
-"""두뇌 재료의 '이 손님 주문."""
+"""두뇌 재료 가운데 '이 손님 주문' 칸."""
 
 from __future__ import annotations
 

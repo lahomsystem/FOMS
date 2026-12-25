@@ -1,4 +1,4 @@
-"""관리 패널 '바꿔 묻기 대응."""
+"""관리 패널의 '바꿔 묻기 대응' 칸."""
 
 from __future__ import annotations
 

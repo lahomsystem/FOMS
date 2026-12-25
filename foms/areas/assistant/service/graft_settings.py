@@ -1,4 +1,4 @@
-"""관리 패널 '접목."""
+"""관리 패널의 '접목' 칸."""
 
 from __future__ import annotations
 
