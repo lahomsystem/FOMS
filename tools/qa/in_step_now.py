@@ -175,13 +175,14 @@ def look_at_table(repo: Repo, table: TableFile, others: list[TableFile], missing
     """
     tree = repo.tree
     seen = SeenTable(repo.text_id(table.path.relative_to(repo.root).as_posix()))
-    _look_at_python(read_table(table.path, tree, missing, table.moves), tree, seen)
+    moves = read_table(table.path, tree, missing, table.moves)
+    _look_at_python(moves, tree, seen)
     if before and before.text == seen.text and not changed_scripts(repo, table, before):
         seen.pairs |= {key: pair for key, pair in before.pairs.items() if key.partition(" → ")[2].partition(":")[0].endswith(SCRIPTS)}
         seen.rest = before.rest
     elif table.scripts:
         _look_at_scripts(repo, table, others, seen)
-    seen.reads = {path: repo.text_id(path) for path in [*tree.opened, *table.scripts]}
+    seen.reads = {path: repo.text_id(path) for path in [*tree.opened, *table.scripts, *(path.relative_to(repo.root).as_posix() for path in moves.after)]}
     return seen
 
 
