@@ -153,11 +153,11 @@ def test_products_asset_pin_is_single_repo_wide(asset):
 
 
 def test_products_scripts_are_deferred_and_entry_loads_last(client, app):
-    """제품별 탭의 스크립트가 전부 defer 이고, 진입점이 조각들 뒤에 실린다."""
+    """스크립트 5개가 전부 defer 이고, 진입점(products.js)이 조각들 뒤에 실린다."""
     _login_allowed(client)
     html = _fragment_html(client)
     positions = []
-    for asset in paths.PRODUCTS_PAGE_SCRIPTS:
+    for asset in JS_ASSETS:
         tag = re.search(r"<script\b[^>]*%s[^>]*>" % re.escape(asset), html)
         assert tag, f"{asset} 스크립트가 렌더에 없다"
         assert re.search(r"\bdefer\b", tag.group(0)), tag.group(0)
