@@ -5,6 +5,7 @@
 보는 자리는 ``foms/areas/<구역>/`` · ``frontend/<구역>/`` · ``templates/<구역>/`` 와, 모두가 쓰는 ``foms/core/`` 다.
 꼭 필요한 예외는 그 줄에 ``# noqa: 규칙 — 까닭`` 으로 적는다. 까닭이 없으면 걸린다.
 글자를 찾아 막는 것(회사 이름 · ``!important`` …)과 모듈 맨 위의 빈 그릇의 규칙 이름은 ``FOMS1`` 이다. CSS 는 ``/* noqa: FOMS1 — 까닭 */`` 으로 적는다.
+바깥 라이브러리가 붙이는 class 이름처럼 우리 화면에서 찾을 수 없는 이름도 그 줄에 이렇게 적으면 넘어간다.
 회사마다 다른 값(회사 이름 · 전화번호 …)은 코드에 적은 것만 센다. 설명글과 주석은 화면에도 동작에도 나가지 않는다.
 아직 옮기지 않은 구역의 함수가 ``foms.api`` · ``foms.web`` 에 있어 빌려 써야 하면 ``tools/qa/moves/<구역>/borrowed.json`` 에
 ``{"foms.api.….함수": "누가 옮기면 무엇으로 바꾸는지"}`` 로 적는다. 다 옮긴 뒤에는 이 파일이 없어야 한다.
@@ -25,12 +26,16 @@ import tokenize
 from collections import defaultdict
 from itertools import accumulate
 from pathlib import Path
-from typing import Iterator
+from typing import Iterable, Iterator
 
 from pygments.lexers import get_lexer_by_name
 from pygments.token import Comment, Text
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+
+from tools.qa.css_names import others_using  # noqa: E402 — 바로 실행해도 저장소의 모듈을 찾게 한 뒤에 부른다
+
 CORE = "core"
 #: 모든 구역의 화면이 함께 쓰는 조각. 규칙은 core 와 함께 본다.
 SHELL = "frontend/shell"
@@ -60,12 +65,15 @@ ONLY_THROUGH_CORE = ("db", "redis", "rq", "flask_socketio", "boto3", "threading"
                      "sqlalchemy.orm.sessionmaker", "foms.services.storage", "foms.services.jobs", "models.SystemSetting")
 #: 옛 주소와 화면이 있는 자리.
 OLD_SCREENS = ("foms.api.", "foms.web.")
-#: 이력은 커밋 메시지에 적는다.
-HISTORY = re.compile(r"\b20\d\d-\d\d-\d\d\b|사장님")
+#: 이력은 커밋 메시지에 적는다. 옛 코드에 붙어 있던 작업 번호(REV-00 · HB-S1 · P1-2 · T11)도 읽는 사람에게는 뜻이 없는 이력이다.
+HISTORY = re.compile(r"\b20\d\d-\d\d-\d\d\b|사장님|\b(?:[A-Z]{2,}-)+(?:\d{2}|[A-Z]\d)\b|\b[A-Z]\d{1,2}-\d+\b|\bT\d{1,2}\b(?!:)")
 BARE_NOQA = re.compile(r"(?:#|//|/\*)\s*noqa(?!:\s*[A-Z0-9, ]+\s+—\s*[^\s*])")
 #: 화면 틀의 주석. 파이썬과 화면 코드의 주석은 낱말로 잘라서 찾는다.
 TEMPLATE_NOTES = re.compile(r"\{#.*?#\}|<!--.*?-->", re.S)
 EXCUSED = re.compile(r"(?:#|//|/\*)\s*noqa:\s*FOMS1\s+—\s*[^\s*]")
+#: CSS 에서 이름을 쓴다고 볼 수 없는 자리. ``:not()`` 안의 이름은 화면에 없어도 규칙이 듣는다.
+CSS_ASIDES = re.compile(r"/\*.*?\*/|:not\((?:[^()]|\([^()]*\))*\)", re.S)
+CSS_CLASS = re.compile(r"\.(-?[A-Za-z_][\w-]*)(?=[^{};]*\{)")
 #: 구역 안에서 부르는 차례. 뒤의 것이 앞의 것을 부르면 안 된다.
 LAYERS = ("routes", "service", "queries", "schemas")
 #: 화면 코드가 다른 화면 코드를 부르는 줄.
@@ -135,7 +143,7 @@ class Area:
         for path, text in self.files.items():
             for line, note in self._notes_in(path, text):
                 if HISTORY.search(note):
-                    yield f"{self._at(path, line)} 설명글에 날짜나 정한 사람을 적었다"
+                    yield f"{self._at(path, line)} 설명글에 날짜 · 정한 사람 · 옛 작업 번호를 적었다"
                 if BARE_NOQA.search(note):
                     yield f"{self._at(path, line)} noqa 에 규칙이나 까닭이 없다(# noqa: 규칙 — 까닭)"
 
@@ -206,22 +214,35 @@ class Area:
         """아무 데서도 부르지 않는 함수와 CSS 이름."""
         names = [(path, node.lineno, node.name) for path, tree in self.trees.items() for node in tree.body
                  if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) and not node.decorator_list]
-        classes = {(path, found[1]): text.count("\n", 0, found.start()) + 1 for path, text in self.files.items() if path.suffix == ".css"
-                   for found in re.finditer(r"\.(-?[A-Za-z_][\w-]*)(?=[^{};]*\{)", text)}
+        classes = self._css_classes()
         if not names and not classes:
             return
-        everything = {f: f.read_text(encoding="utf-8", errors="replace") for part in ("foms", "frontend", "templates")
-                      for f in (self.root / part).rglob("*") if f.suffix in LONGEST_FILE}
         seen: dict[str, int] = defaultdict(int)
-        for path, text in everything.items():
-            for word in re.findall(r"[\w-]+", text):
-                seen[f"{word}{path.suffix == '.css'}"] += 1
+        for path in (path for part in ("foms", "frontend", "templates") for path in (self.root / part).rglob("*")):
+            if path.suffix in LONGEST_FILE and path.suffix != ".css":
+                for word in re.findall(r"[\w-]+", path.read_text(encoding="utf-8", errors="replace")):
+                    seen[word] += 1
         for path, line, name in names:
-            if seen[f"{name}False"] < 2:
+            if seen[name] < 2:
                 yield f"{self._at(path, line)} 아무도 부르지 않는 {name}"
+        lost = {name for _, name in classes if not seen[name]}
+        # 이름을 이어 붙여 만드는 화면과 옛 스크립트까지 다시 찾는다. 오래 걸려서 못 찾은 이름이 있을 때만 한다.
+        lost -= others_using(self.root, lost, set()).keys() if lost else set()
         for (path, name), line in classes.items():
-            if not seen[f"{name}False"]:
+            if name in lost:
                 yield f"{self._at(path, line)} 쓰는 화면이 없는 .{name}"
+
+    def _css_classes(self) -> dict[tuple[Path, str], int]:
+        """CSS 파일과 그 안의 class 이름마다 처음 나온 줄. 까닭을 적은 줄은 세지 않는다."""
+        found: dict[tuple[Path, str], int] = {}
+        for path, text in ((path, text) for path, text in self.files.items() if path.suffix == ".css"):
+            lines = text.split("\n")
+            rules = blanked(text, (aside.span() for aside in CSS_ASIDES.finditer(text)))
+            for name in CSS_CLASS.finditer(rules):
+                line = rules.count("\n", 0, name.start())
+                if not EXCUSED.search(lines[line]):
+                    found.setdefault((path, name[1]), line + 1)
+        return found
 
 
 def is_empty_box(value: ast.expr | None) -> bool:
@@ -240,6 +261,11 @@ def without_notes(suffix: str, text: str, tree: ast.Module | None) -> str:
     else:
         tokens = get_lexer_by_name("typescript").get_tokens_unprocessed(text)
         spans = [(start, start + len(value)) for start, kind, value in tokens if kind in Comment]
+    return blanked(text, spans)
+
+
+def blanked(text: str, spans: Iterable[tuple[int, int]]) -> str:
+    """``spans`` 자리를 빈칸으로 바꾼 글. 글자 수와 줄 수는 그대로다."""
     letters = list(text)
     for start, end in spans:
         letters[start:end] = (letter if letter == "\n" else " " for letter in letters[start:end])
