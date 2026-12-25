@@ -8,17 +8,9 @@ import json
 import re
 from typing import Any
 
+from foms.areas.as_installer.queries.board import BOARD_PATHS, board_records
+from foms.areas.construction_home.service.address_region import address_city, address_dong
 from foms.services.as_dashboard_display import _normalize_construction_worker_names
-from foms.services.as_dashboard_helpers import (
-    _as_visit_date_expr,
-    _erp_as_completed_condition,
-    _erp_as_incomplete_condition,
-    _json_text_expr,
-    _sales_delivery_expr,
-    _sales_delivery_true_filter,
-    erp_as_scope_condition,
-)
-from foms.services.construction.address_region import address_city, address_dong
 from foms.services.erp_permissions import can_edit_erp, can_edit_erp_construction
 from foms.services.orders.as_cycle_service import AS_IN_PROGRESS, AS_RECEIVED, cycle_status
 from foms.services.orders.as_log import (
@@ -28,7 +20,6 @@ from foms.services.orders.as_log import (
     current_as_round,
 )
 from foms.services.orders.as_round_visit import current_cycle as _current_cycle, round_visit_date
-from models import Order
 
 
 def as_worker_names(sd: dict | None) -> list[str]:
@@ -70,7 +61,7 @@ def round_verdict(sd: dict | None) -> dict | None:
 
 
 def installer_verdict_denial(sd: dict | None, user: Any, today: str) -> str:
-    """AS 담당 기사님이 이 건을 완결 · 미결로 정할 수 없는 까닭(되면 빈 글) — 설계서 §3-1.
+    """AS 담당 기사님이 이 건을 완결 · 미결로 정할 수 없는 까닭(되면 빈 글).
 
     본인이 그 회차 AS 기사이고 그 회차 방문일(:func:`round_visit_date`)이 오늘이거나 지난 건만 된다.
 
@@ -95,7 +86,7 @@ class AsCompleteDenied(Exception):
 
 
 def as_complete_denial(sd: dict | None, user: Any) -> str:
-    """이 사람이 이 AS 를 끝낼 수 없는 까닭(되면 빈 글) — 사장님 2026-12-23 "담당 기사와 사무실만".
+    """이 사람이 이 AS 를 끝낼 수 없는 까닭(되면 빈 글). 담당 기사와 사무실만 끝낸다.
 
     사무실(관리자 · 시공팀이 아닌 팀)은 언제든 된다. 시공팀은 그 건 AS 기사로 정해진 사람만 되고, 기사가 아직
     안 정해졌으면 아무도 안 된다. 방문 날은 보지 않는다(:func:`installer_verdict_denial` 과 다른 점).
@@ -177,17 +168,6 @@ def board_row(fields: dict[str, Any], sd: dict, user: Any, today: str) -> dict[s
     }
 
 
-#: 목록이 읽는 structured_data 칸(통째로 읽지 않는다) — (결과 이름, JSON 경로).
-_BOARD_PATHS: tuple[tuple[str, tuple[str, ...]], ...] = (
-    ("sd_customer_name", ("parties", "customer", "name")),
-    ("address_full", ("site", "address_full")),
-    ("workers", ("shipment", "construction_workers")),
-    ("as_content", ("shipment", "as_content")),
-    ("as_log", ("shipment", "as_log")),
-    ("as_visit", ("schedule", "as_visit")),
-    ("as_lifecycle", ("as_lifecycle",)),
-)
-
 #: 객체 · 배열이 드는 칸(되읽는다). 나머지는 글 그대로 — '[급함] 문 처짐' 같은 AS 내용을 되읽지 않는다.
 _JSON_KEYS = frozenset({"workers", "as_log", "as_visit", "as_lifecycle"})
 
@@ -207,7 +187,7 @@ def _json_value(raw: Any) -> Any:
 
 def _board_sd(values: dict[str, Any]) -> dict[str, Any]:
     """꺼낸 칸들로 목록용 작은 structured_data 를 짓는다(순수 함수들이 그대로 읽는 모양)."""
-    v = {key: (_json_value(values.get(key)) if key in _JSON_KEYS else values.get(key)) for key, _path in _BOARD_PATHS}
+    v = {key: (_json_value(values.get(key)) if key in _JSON_KEYS else values.get(key)) for key, _path in BOARD_PATHS}
     return {
         "parties": {"customer": {"name": v["sd_customer_name"]}},
         "site": {"address_full": v["address_full"]},
@@ -216,6 +196,14 @@ def _board_sd(values: dict[str, Any]) -> dict[str, Any]:
         "schedule": {"as_visit": v["as_visit"] if isinstance(v["as_visit"], dict) else {}},
         "as_lifecycle": v["as_lifecycle"] if isinstance(v["as_lifecycle"], dict) else None,
     }
+
+
+def _region_counts(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """지역마다 몇 건인지. 많은 곳부터, 같으면 이름 차례."""
+    regions: dict[str, int] = {}
+    for row in rows:
+        regions[row["region"]] = regions.get(row["region"], 0) + 1
+    return [{"name": k, "count": v} for k, v in sorted(regions.items(), key=lambda kv: (-kv[1], kv[0]))]
 
 
 def build_installer_board(db: Any, user: Any, *, view: str, week: str | None, state: str,
@@ -230,36 +218,13 @@ def build_installer_board(db: Any, user: Any, *, view: str, week: str | None, st
         state: ``open``(못 끝낸 것) | ``done``(그 주에 끝낸 것).
         today: 오늘(KST).
     """
-    from sqlalchemy import or_
-
     start, end = week_range(week, today)
     start_s, end_s, today_s = start.isoformat(), end.isoformat(), today.isoformat()
-    dialect = db.get_bind().dialect.name
-    columns = [Order.id, Order.customer_name, Order.address, Order.as_completed_date]
-    columns += [_json_text_expr(*path, dialect_name=dialect).label(key) for key, path in _BOARD_PATHS]
-    query = db.query(*columns).filter(Order.active_filter(), erp_as_scope_condition())
-    if state == "done":
-        query = query.filter(_erp_as_completed_condition(), Order.as_completed_date >= start_s,
-                             Order.as_completed_date <= end_s)
-    else:
-        visit = _as_visit_date_expr(dialect_name=dialect)
-        query = query.filter(
-            _erp_as_incomplete_condition(),
-            ~_sales_delivery_true_filter(_sales_delivery_expr(dialect_name=dialect)),
-            or_(visit == "", visit < today_s, visit.between(start_s, end_s)),
-        )
-    rows = []
-    for record in query.all():
-        values = dict(record._mapping)
-        fields = {"id": values["id"], "customer_name": values["customer_name"], "address": values["address"],
-                  "as_completed_date": values["as_completed_date"]}
-        rows.append(board_row(fields, _board_sd(values), user, today_s))
-    if str(getattr(user, "team", "") or "").strip().upper() == "CONSTRUCTION":  # 기사님은 본인 AS 만(12-17) — 사무실은 모두
+    records = board_records(db, state=state, start=start_s, end=end_s, today=today_s)
+    rows = [board_row(values, _board_sd(values), user, today_s) for values in records]
+    if str(getattr(user, "team", "") or "").strip().upper() == "CONSTRUCTION":  # 기사님은 본인 AS 만, 사무실은 모두
         rows = [r for r in rows if r["is_mine"]]
     rows.sort(key=lambda r: (r["visit_date"] is None, r["visit_date"] or "", r["visit_time"] or "", r["order_id"]))
-    regions: dict[str, int] = {}
-    for row in rows:
-        regions[row["region"]] = regions.get(row["region"], 0) + 1
     return {
         "view": "region" if view == "region" else "date",
         "state": "done" if state == "done" else "open",
@@ -269,5 +234,5 @@ def build_installer_board(db: Any, user: Any, *, view: str, week: str | None, st
         "rows": rows,
         "undated_count": sum(1 for r in rows if not r["visit_date"]),
         "overdue_count": sum(1 for r in rows if r["overdue"]),
-        "regions": [{"name": k, "count": v} for k, v in sorted(regions.items(), key=lambda kv: (-kv[1], kv[0]))],
+        "regions": _region_counts(rows),
     }

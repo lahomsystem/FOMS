@@ -7,7 +7,7 @@ from types import SimpleNamespace
 from foms.services.datetime_kst import get_today_kst
 from foms.services.orders import as_cycle_service
 from foms.services.orders import as_log
-from foms.services.orders.as_installer_done import (
+from tests.support.as_installer_paths import (
     INSTALLER_DONE_KEY,
     can_modify_installer_done,
     installer_done_entry,

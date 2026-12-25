@@ -8,10 +8,10 @@ import copy
 
 from sqlalchemy.orm.attributes import flag_modified
 
-from foms.services.construction.as_installer_detail import _main_and_history
 from tests.domains.test_as_installer_phone_page import phone  # noqa: F401  (fixture)
 from tests.domains.test_as_installer_verdict_api import _login_installer, _open_as
 from tests.domains.test_as_cancel import _reload
+from tests.support.as_installer_paths import _main_and_history
 
 
 def _set_main(oid: int) -> None:

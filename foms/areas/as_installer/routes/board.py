@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from flask import g, jsonify, request
 
-from foms.api.cs.as_orders import login_required
-from foms.areas.as_installer.routes.verdict import _fail
+from foms.areas.as_installer.routes.answers import fail
 from foms.areas.as_installer.service.board import build_installer_board
+from foms.core.auth import login_required
 from foms.core.db import get_db
 from foms.services.construction.as_tab_access import account_sees_as_tab
 from foms.services.erp_display import get_today_kst
@@ -21,7 +21,7 @@ def api_as_installer_board():
     user = getattr(g, "current_user", None)
     team = str(getattr(user, "team", "") or "").strip().upper()
     if user is None or (team == "CONSTRUCTION" and not account_sees_as_tab(user)):
-        return _fail("AS 담당 기사님만 볼 수 있습니다.", 403)
+        return fail("AS 담당 기사님만 볼 수 있습니다.", 403)
     data = build_installer_board(
         get_db(), user,
         view=str(request.args.get("view") or "date"),

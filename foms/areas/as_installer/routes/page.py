@@ -6,18 +6,17 @@ from typing import Any
 
 from flask import abort, g, make_response, render_template, request
 
+from foms.areas.as_installer.queries.detail import as_attachments, find_as_order
 from foms.areas.as_installer.service.board import build_installer_board, is_my_as
 from foms.areas.as_installer.service.detail import build_installer_detail
 from foms.core.auth import login_required
 from foms.core.db import get_db
-from foms.services.as_dashboard_helpers import erp_as_scope_condition
 from foms.services.attachment_sort import attachment_sort_key
 from foms.services.common.erp_shell_http import apply_erp_shell_fragment_headers, wants_erp_shell_tab_body
 from foms.services.construction.as_installer import account_as_installer
 from foms.services.construction.as_tab_access import account_sees_as_tab
 from foms.services.erp_display import apply_erp_display_fields_to_orders, get_today_kst
 from foms.services.feature_flags import is_mobile_v2_shell, resolve_shell_variant_cached
-from models import Order, OrderAttachment
 
 
 def _phone_installer(user: Any) -> bool:
@@ -56,16 +55,13 @@ def erp_as_installer_detail(order_id: int):
     if user is None or (team == "CONSTRUCTION" and not account_sees_as_tab(user)):
         abort(403)
     db = get_db()
-    order = (db.query(Order).filter(Order.active_filter()).filter(erp_as_scope_condition())
-             .filter(Order.id == order_id).first())
+    order = find_as_order(db, order_id)
     if order is None:
         abort(404)
     if team == "CONSTRUCTION" and not account_as_installer(user) and not is_my_as(order.structured_data, user):
-        abort(403)  # 일반 기사님은 본인 AS 만(사장님 12-17)
+        abort(403)  # 일반 기사님은 본인 AS 만
     apply_erp_display_fields_to_orders([order])
-    atts = (db.query(OrderAttachment)
-            .filter(OrderAttachment.order_id == order_id)
-            .filter(OrderAttachment.category.in_(("as", "construction"))).all())
+    atts = as_attachments(db, order_id)
     atts.sort(key=attachment_sort_key)
     detail = build_installer_detail(order, user, get_today_kst(), atts, db=db)
     return render_template("cs/partials/as_installer_detail.html", d=detail)

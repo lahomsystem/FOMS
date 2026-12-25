@@ -10,16 +10,15 @@ import pathlib
 
 import pytest
 
-from foms.web.cs import as_installer_page
 from tests.domains.test_as_installer_verdict_api import _login_installer, _open_as
+from tests.support.as_installer_paths import pretend_phone
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 
 
 @pytest.fixture
 def phone(monkeypatch):
-    monkeypatch.setattr(as_installer_page, "resolve_shell_variant_cached", lambda _uid: "v2")
-    monkeypatch.setattr(as_installer_page, "is_mobile_v2_shell", lambda _v: True)
+    pretend_phone(monkeypatch)
 
 
 def test_as_installer_phone_gets_new_screen_only(client, phone) -> None:
@@ -105,7 +104,7 @@ def _detail_of(sd: dict, today: str = "2026-12-17") -> dict:
     import datetime
     from types import SimpleNamespace
 
-    from foms.services.construction.as_installer_detail import build_installer_detail
+    from tests.support.as_installer_paths import build_installer_detail
 
     order = SimpleNamespace(id=1, structured_data=sd, customer_name="홍길동", as_completed_date=None)
     return build_installer_detail(order, SimpleNamespace(name="김대수", username="ds"), datetime.date.fromisoformat(today))
@@ -136,14 +135,14 @@ def test_timeline_text_is_sanitized_html_not_double_escaped() -> None:
 
 
 def test_board_summary_unescapes_entities() -> None:
-    from foms.services.construction.as_board import _short_content
+    from tests.support.as_installer_paths import _short_content
 
     assert _short_content({"shipment": {"as_content": "<p>문 &amp; 경첩&nbsp;교체</p>"}}) == "문 & 경첩 교체"
 
 
 def test_first_as_words_only_when_no_past_as() -> None:
     """새로 접수한 둘째 AS 는 회차가 다시 1 이라, 접수 건 수로 '첫 AS' 인지 본다."""
-    from foms.services.construction.as_installer_detail import _has_past_as
+    from tests.support.as_installer_paths import _has_past_as
     assert _has_past_as({}) is False
     assert _has_past_as({"as_lifecycle": {"cycles": [{"cycle_id": "a"}]}}) is False
     assert _has_past_as({"as_lifecycle": {"cycles": [{"cycle_id": "a"}, {"cycle_id": "b"}]}}) is True

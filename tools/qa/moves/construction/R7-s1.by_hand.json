@@ -1,0 +1,42 @@
+{
+  "foms/services/construction/as_board.py:build_installer_board": {
+    "why": "DB 읽기를 queries/board.py 로, 지역마다 세는 일을 _region_counts 로 뺐다",
+    "test": "tests/areas/test_as_installer_screens_same.py::test_board"
+  },
+  "foms/services/construction/as_installer_detail.py:build_installer_detail": {
+    "why": "칸 이름과 장수는 _tabs 로, 고객 칸은 _customer 로 뺐다",
+    "test": "tests/areas/test_as_installer_screens_same.py::test_full_detail"
+  },
+  "foms/api/cs/as_installer_done.py:_error": {
+    "why": "세 주소 파일이 함께 쓰게 routes/answers.py 의 fail 로 옮겼다",
+    "test": "tests/areas/test_as_installer_done_same.py::test_who_may_change"
+  },
+  "foms/api/cs/as_installer_done.py:api_as_installer_done": {
+    "why": "주소는 값 읽기와 답 만들기만 하고 저장은 service/done_changes.py 의 save_done 이 한다",
+    "test": "tests/areas/test_as_installer_done_same.py::test_who_may_finish"
+  },
+  "foms/api/cs/as_installer_done.py:api_as_installer_done_patch": {
+    "why": "저장은 service/done_changes.py 의 save_patch 가, 기록과 캐시 비우기는 confirm_patch 가 한다",
+    "test": "tests/areas/test_as_installer_done_same.py::test_same_key_twice"
+  },
+  "foms/api/cs/as_installer_done.py:api_as_installer_done_cancel": {
+    "why": "저장은 service/done_changes.py 의 save_cancel 이, 기록과 캐시 비우기는 confirm_cancel 이 한다",
+    "test": "tests/areas/test_as_installer_done_same.py::test_same_key_twice"
+  },
+  "foms/api/cs/as_installer_verdict.py:api_as_installer_verdict": {
+    "why": "본문 읽기 · 되는지 확인 · 저장 · 기록을 service/verdict.py 의 함수로 나눴다",
+    "test": "tests/areas/test_as_installer_verdict_same.py::test_assigned_installer_and_office_decide"
+  },
+  "foms/api/cs/as_installer_verdict.py:_check": {
+    "why": "서비스가 화면 답을 만들지 않게 답 대신 예외를 낸다",
+    "test": "tests/areas/test_as_installer_verdict_same.py::test_who_and_when"
+  },
+  "foms/api/cs/as_installer_verdict.py:_replay_if_seen": {
+    "why": "영수증 찾기를 queries/receipt.py 로 옮기고 답 묶음은 주소가 만든다",
+    "test": "tests/areas/test_as_installer_verdict_same.py::test_same_key_twice"
+  },
+  "foms/web/cs/as_installer_page.py:erp_as_installer_detail": {
+    "why": "주문과 첨부 읽기를 queries/detail.py 로 옮겼다",
+    "test": "tests/areas/test_as_installer_screens_same.py::test_who_may_open_the_detail"
+  }
+}

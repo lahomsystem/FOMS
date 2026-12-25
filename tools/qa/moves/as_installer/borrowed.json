@@ -1,0 +1,14 @@
+{
+ "foms.api.cs.as_orders.POLICY_AS_LOG_PATCH": "AS 구역 것이다. 그 구역이 새 자리로 옮기면 그 구역 service 의 같은 이름으로 바꾼다",
+ "foms.api.cs.as_orders.POLICY_AS_VERDICT": "AS 구역 것이다. 그 구역이 새 자리로 옮기면 그 구역 service 의 같은 이름으로 바꾼다",
+ "foms.api.cs.as_orders._as_error_response": "AS 구역 것이다. 그 구역이 새 자리로 옮기면 그 구역 service 의 같은 이름으로 바꾼다",
+ "foms.api.cs.as_orders._audit_as": "AS 구역 것이다. 그 구역이 새 자리로 옮기면 그 구역 service 의 같은 이름으로 바꾼다",
+ "foms.api.cs.as_orders._clean_as_log_text": "AS 구역 것이다. 그 구역이 새 자리로 옮기면 그 구역 service 의 같은 이름으로 바꾼다",
+ "foms.api.cs.as_orders._guard_as_log_raw_size": "AS 구역 것이다. 그 구역이 새 자리로 옮기면 그 구역 service 의 같은 이름으로 바꾼다",
+ "foms.api.cs.as_orders._idempotency_key": "AS 구역 것이다. 그 구역이 새 자리로 옮기면 그 구역 service 의 같은 이름으로 바꾼다",
+ "foms.api.cs.as_orders._invalidate_shipment_asrec_caches": "AS 구역 것이다. 그 구역이 새 자리로 옮기면 그 구역 service 의 같은 이름으로 바꾼다",
+ "foms.api.cs.as_orders._load_active_order": "AS 구역 것이다. 그 구역이 새 자리로 옮기면 그 구역 service 의 같은 이름으로 바꾼다",
+ "foms.api.cs.as_orders._request_hash": "AS 구역 것이다. 그 구역이 새 자리로 옮기면 그 구역 service 의 같은 이름으로 바꾼다",
+ "foms.api.cs.as_orders._run_sd_mutation": "AS 구역 것이다. 그 구역이 새 자리로 옮기면 그 구역 service 의 같은 이름으로 바꾼다",
+ "foms.api.cs.as_orders._scope_hash": "AS 구역 것이다. 그 구역이 새 자리로 옮기면 그 구역 service 의 같은 이름으로 바꾼다"
+}

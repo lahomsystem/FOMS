@@ -10,13 +10,12 @@ from foms.areas.as_installer.service.board import (
     as_worker_names,
     installer_verdict_denial,
     round_verdict,
+    round_visit_date,
 )
+from foms.areas.construction_home.service.drawing_glance import drawing_glance, is_drawing_file_entry
 from foms.services.as_content_safety import sanitize_as_content_html
 from foms.services.as_dashboard_display import build_schedule_link_drift
-from foms.services.construction.as_board import round_visit_date
 from foms.services.construction.as_visit_drawings import drawing_pic
-from foms.services.construction.drawing_glance import drawing_glance
-from foms.services.construction_dashboard_display import _is_drawing_file_entry
 from foms.services.datetime_kst import format_datetime_kst
 from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
 from foms.services.files.list_thumb import mid_thumb_url
@@ -188,7 +187,7 @@ def _as_drawings(sd: dict, office_items: list | None = None) -> dict:
 
 
 def _orig_drawings(sd: dict, today: datetime.date) -> dict:
-    files = [f for f in resolve_final_drawing_files(sd) if _is_drawing_file_entry(f)]
+    files = [f for f in resolve_final_drawing_files(sd) if is_drawing_file_entry(f)]
     items = [{"cap": f"{i}번 도면", "href": _view_url(f["key"]), "src": mid_thumb_url(f["key"]) or _view_url(f["key"])}
              for i, f in enumerate(files, start=1)]
     date = str(drawing_glance(sd, today=today).get("date") or "")
@@ -275,6 +274,23 @@ def _main_and_history(sd: dict) -> dict:
     return {"main": ", ".join(main_names(sd)) or "미정", "history": build_history_line(sd)}
 
 
+def _tabs(photos: dict, asdw: dict, orig: dict) -> list[dict]:
+    """사진 · 도면 칸 다섯 개의 이름과 장수."""
+    tabs = [("cust", "AS 사진", len(photos["cust"]["items"])), ("asdw", "AS 도면", len(asdw["items"])),
+            ("done", "지난 AS 완료 사진", len(photos["done"]["items"])), ("orig", "원래 도면", len(orig["items"])),
+            ("cons", "시공 사진", len(photos["cons"]["items"]))]
+    return [{"key": k, "label": label, "count": n} for k, label, n in tabs]
+
+
+def _customer(order: Any, sd: dict, address: str) -> dict:
+    """고객 칸 — 전화 · 주소 · 발주처 · 영업 담당 · 전달 방법 · 비용."""
+    return {"phone": str(getattr(order, "phone", "") or "").strip(), "address": address,
+            "orderer": str(getattr(order, "orderer_name", "") or "").strip() or "-",
+            "manager": str(getattr(order, "manager_name", "") or "").strip() or "-",
+            "visit_way": "영업 담당이 전달" if _shipment(sd).get("sales_delivery") is True else "기사님이 방문",
+            "billing": _billing(sd)}
+
+
 def build_installer_detail(order: Any, user: Any, today: datetime.date, attachments: list | None = None, *,
                            db: Any = None) -> dict:
     """상세 한 건 값.
@@ -298,9 +314,6 @@ def build_installer_detail(order: Any, user: Any, today: datetime.date, attachme
     photos = _photo_tabs(sd, attachments or [], {str(e.get("id")): e for e in entries if e.get("id")},
                          round_no, cycle_id, received_md, _md(built))
     asdw, orig = _as_drawings(sd, photos["office_dw"]), _orig_drawings(sd, today)
-    tabs = [("cust", "AS 사진", len(photos["cust"]["items"])), ("asdw", "AS 도면", len(asdw["items"])),
-            ("done", "지난 AS 완료 사진", len(photos["done"]["items"])), ("orig", "원래 도면", len(orig["items"])),
-            ("cons", "시공 사진", len(photos["cons"]["items"]))]
     address = str(getattr(order, "address", "") or "").strip()
     return {
         "order_id": order.id,
@@ -315,7 +328,7 @@ def build_installer_detail(order: Any, user: Any, today: datetime.date, attachme
         "as_main": _main_and_history(sd),
         "drift": _drift_text(sd, db, user),
         "content_html": sanitize_as_content_html(_shipment(sd).get("as_content")),
-        "tabs": [{"key": k, "label": label, "count": n} for k, label, n in tabs],
+        "tabs": _tabs(photos, asdw, orig),
         "first_tab": "asdw" if asdw["items"] else "cust",
         "photos": photos, "asdw": asdw, "orig": orig,
         "built": {"date": _kor_md(built) or "-", "workers": ", ".join(main_names(sd)) or "-",
@@ -323,11 +336,7 @@ def build_installer_detail(order: Any, user: Any, today: datetime.date, attachme
         "rounds": _rounds_table(entries, round_no, cycle_id, received_md) if round_no >= 2 else [],
         "first_as": not _has_past_as(sd),
         "timeline": _timeline(entries),
-        "customer": {"phone": str(getattr(order, "phone", "") or "").strip(), "address": address,
-                     "orderer": str(getattr(order, "orderer_name", "") or "").strip() or "-",
-                     "manager": str(getattr(order, "manager_name", "") or "").strip() or "-",
-                     "visit_way": "영업 담당이 전달" if _shipment(sd).get("sales_delivery") is True else "기사님이 방문",
-                     "billing": _billing(sd)},
+        "customer": _customer(order, sd, address),
         "foot": _foot(sd, user, today_s, done),
         "map_query": address,
     }

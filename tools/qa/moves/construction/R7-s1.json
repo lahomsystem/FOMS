@@ -3,7 +3,21 @@
     "foms/areas/as_installer/service/board.py": {
       "about": "AS 기사가 볼 AS 목록과, 누가 AS 를 판정 · 완료할 수 있는지.",
       "from": [
-        "foms/services/construction/as_board.py:*"
+        "foms/services/construction/as_board.py:as_worker_names",
+        "foms/services/construction/as_board.py:is_my_as",
+        "foms/services/construction/as_board.py:as_visit_time",
+        "foms/services/construction/as_board.py:round_verdict",
+        "foms/services/construction/as_board.py:installer_verdict_denial",
+        "foms/services/construction/as_board.py:AsCompleteDenied",
+        "foms/services/construction/as_board.py:as_complete_denial",
+        "foms/services/construction/as_board.py:require_as_completer",
+        "foms/services/construction/as_board.py:_short_content",
+        "foms/services/construction/as_board.py:week_range",
+        "foms/services/construction/as_board.py:board_row",
+        "foms/services/construction/as_board.py:_JSON_KEYS",
+        "foms/services/construction/as_board.py:_json_value",
+        "foms/services/construction/as_board.py:_board_sd",
+        "foms/services/construction/as_board.py:build_installer_board"
       ]
     },
     "foms/areas/as_installer/service/detail.py": {
@@ -15,7 +29,12 @@
     "foms/areas/as_installer/routes/done.py": {
       "about": "AS 기사가 AS 를 끝내고, 고치고, 취소하는 주소.",
       "from": [
-        "foms/api/cs/as_installer_done.py:*"
+        "foms/api/cs/as_installer_done.py:logger",
+        "foms/api/cs/as_installer_done.py:_today",
+        "foms/api/cs/as_installer_done.py:_error",
+        "foms/api/cs/as_installer_done.py:api_as_installer_done",
+        "foms/api/cs/as_installer_done.py:api_as_installer_done_patch",
+        "foms/api/cs/as_installer_done.py:api_as_installer_done_cancel"
       ]
     },
     "foms/areas/as_installer/routes/verdict.py": {
@@ -23,24 +42,6 @@
       "from": [
         "foms/api/cs/as_installer_verdict.py:logger",
         "foms/api/cs/as_installer_verdict.py:_MSG_NO_RIGHT",
-        "foms/api/cs/as_installer_verdict.py:_MSG_ALREADY",
-        "foms/api/cs/as_installer_verdict.py:_MSG_KEY_REUSED",
-        "foms/api/cs/as_installer_verdict.py:_RESPONSE_KEY",
-        "foms/api/cs/as_installer_verdict.py:_MSG_ROUND_MOVED",
-        "foms/api/cs/as_installer_verdict.py:_MSG_BAD_VERDICT",
-        "foms/api/cs/as_installer_verdict.py:_MSG_TOO_LONG",
-        "foms/api/cs/as_installer_verdict.py:_DEFAULT_TEXT",
-        "foms/api/cs/as_installer_verdict.py:_Denied",
-        "foms/api/cs/as_installer_verdict.py:_Conflict",
-        "foms/api/cs/as_installer_verdict.py:_fail",
-        "foms/api/cs/as_installer_verdict.py:_already_message",
-        "foms/api/cs/as_installer_verdict.py:_check",
-        "foms/api/cs/as_installer_verdict.py:_receipt",
-        "foms/api/cs/as_installer_verdict.py:_stored_payload",
-        "foms/api/cs/as_installer_verdict.py:_replayed",
-        "foms/api/cs/as_installer_verdict.py:_replay_if_seen",
-        "foms/api/cs/as_installer_verdict.py:_payload",
-        "foms/api/cs/as_installer_verdict.py:_parse_body",
         "foms/api/cs/as_installer_verdict.py:api_as_installer_verdict"
       ]
     },
@@ -61,11 +62,73 @@
       "from": [
         "foms/services/orders/as_installer_done.py:*"
       ]
+    },
+    "foms/areas/as_installer/queries/board.py": {
+      "about": "AS 기사가 볼 AS 목록을 읽는다.",
+      "from": [
+        "foms/services/construction/as_board.py:_BOARD_PATHS as BOARD_PATHS"
+      ]
+    },
+    "foms/areas/as_installer/queries/receipt.py": {
+      "about": "같은 요청이 이미 처리됐는지 알려 주는 영수증을 찾는다.",
+      "from": [
+        "foms/api/cs/as_installer_verdict.py:_receipt as find_receipt"
+      ]
+    },
+    "foms/areas/as_installer/routes/answers.py": {
+      "about": "AS 기사 주소들이 함께 쓰는 실패 응답.",
+      "from": [
+        "foms/api/cs/as_installer_done.py:_fail as fail",
+        "foms/api/cs/as_installer_done.py:_load as load_order"
+      ]
+    },
+    "foms/areas/as_installer/service/done_changes.py": {
+      "about": "AS 기사가 AS 를 끝내고, 완료 글을 고치고, 완료를 취소하는 저장.",
+      "from": [
+        "foms/api/cs/as_installer_done.py:NOTE_MAX",
+        "foms/api/cs/as_installer_done.py:_MSG_NEED_NOTE",
+        "foms/api/cs/as_installer_done.py:_MSG_TOO_LONG",
+        "foms/api/cs/as_installer_done.py:_MSG_NOT_INSTALLER",
+        "foms/api/cs/as_installer_done.py:_MSG_DAY_PASSED",
+        "foms/api/cs/as_installer_done.py:_MSG_NOT_OWNER",
+        "foms/api/cs/as_installer_done.py:_CANCEL_REASON",
+        "foms/api/cs/as_installer_done.py:_CANCEL_LOG_TEXT",
+        "foms/api/cs/as_installer_done.py:_Denied as DoneDenied",
+        "foms/api/cs/as_installer_done.py:_read_note as read_note",
+        "foms/api/cs/as_installer_done.py:_deny_message as deny_message"
+      ]
+    },
+    "foms/areas/as_installer/service/verdict.py": {
+      "about": "AS 기사가 정한 방문 결과(완결 · 미결)를 검사하고 저장한다.",
+      "from": [
+        "foms/api/cs/as_installer_verdict.py:_MSG_ALREADY",
+        "foms/api/cs/as_installer_verdict.py:_MSG_KEY_REUSED",
+        "foms/api/cs/as_installer_verdict.py:_RESPONSE_KEY",
+        "foms/api/cs/as_installer_verdict.py:_MSG_ROUND_MOVED",
+        "foms/api/cs/as_installer_verdict.py:_MSG_BAD_VERDICT",
+        "foms/api/cs/as_installer_verdict.py:_MSG_TOO_LONG",
+        "foms/api/cs/as_installer_verdict.py:_DEFAULT_TEXT",
+        "foms/api/cs/as_installer_verdict.py:_already_message",
+        "foms/api/cs/as_installer_verdict.py:_stored_payload",
+        "foms/api/cs/as_installer_verdict.py:_payload",
+        "foms/api/cs/as_installer_verdict.py:_Denied as VerdictDenied",
+        "foms/api/cs/as_installer_verdict.py:_Conflict as VerdictConflict",
+        "foms/api/cs/as_installer_verdict.py:_check as check_verdict",
+        "foms/api/cs/as_installer_verdict.py:_replay_if_seen as seen_answer",
+        "foms/api/cs/as_installer_verdict.py:_parse_body as parse_body"
+      ]
     }
   },
   "keep_calling": {
     "db:get_db": "foms.core.db:get_db",
-    "foms.web.auth:login_required": "foms.core.auth:login_required"
+    "foms.web.auth:login_required": "foms.core.auth:login_required",
+    "foms.web.auth:get_user_by_id": "foms.core.auth:get_user_by_id",
+    "foms.api.cs.as_orders:login_required": "foms.core.auth:login_required",
+    "foms.api.cs.as_orders:get_user_by_id": "foms.core.auth:get_user_by_id",
+    "foms.services.construction.address_region:address_city": "foms.areas.construction_home.service.address_region:address_city",
+    "foms.services.construction.address_region:address_dong": "foms.areas.construction_home.service.address_region:address_dong",
+    "foms.services.construction.drawing_glance:drawing_glance": "foms.areas.construction_home.service.drawing_glance:drawing_glance",
+    "foms.services.construction_dashboard_display:_is_drawing_file_entry": "foms.areas.construction_home.service.drawing_glance:is_drawing_file_entry"
   },
   "lift_imports": true,
   "drop_decorators": [
