@@ -1,0 +1,50 @@
+{
+  "moves": {
+    "frontend/ship_board/tablet/spare-strip.ts": {
+      "about": "날짜마다 남은 자수를 보이는 띠를 여닫는다. 열어 둔 것은 이 브라우저에 남는다.",
+      "from": [
+        "static/js/shipment/tablet-ship-capstrip.js:KEY",
+        "static/js/shipment/tablet-ship-capstrip.js:memo as LAST",
+        "static/js/shipment/tablet-ship-capstrip.js:readOpen as remembered",
+        "static/js/shipment/tablet-ship-capstrip.js:writeOpen as remember",
+        "static/js/shipment/tablet-ship-capstrip.js:apply as startSpareStrip"
+      ]
+    },
+    "frontend/ship_board/tablet/date-bar.ts": {
+      "about": "태블릿 위 줄의 날짜 띠를 한 주씩 넘기고, 검색칸과 더보기 창을 여닫는다.",
+      "from": [
+        "static/js/shipment/tablet-ship-datebar.js:PAGE as WEEK",
+        "static/js/shipment/tablet-ship-datebar.js:TOGGLE",
+        "static/js/shipment/tablet-ship-datebar.js:step as dayWidth",
+        "static/js/shipment/tablet-ship-datebar.js:syncNav as syncArrows",
+        "static/js/shipment/tablet-ship-datebar.js:showSelected",
+        "static/js/shipment/tablet-ship-datebar.js:setPop",
+        "static/js/shipment/tablet-ship-datebar.js:closePops",
+        "static/js/shipment/tablet-ship-datebar.js:@61 as onClick",
+        "static/js/shipment/tablet-ship-datebar.js:@84 as onKey",
+        "static/js/shipment/tablet-ship-datebar.js:@94 as onScroll",
+        "static/js/shipment/tablet-ship-datebar.js:sync as startDateBar"
+      ]
+    },
+    "frontend/ship_board/tablet/partner-drop.ts": {
+      "about": "협력사 희망 판을 위 줄 바로 아래로 내려오는 서랍으로 여닫는다.",
+      "from": [
+        "static/js/shipment/tablet-prb-drop.js:OPEN",
+        "static/js/shipment/tablet-prb-drop.js:place",
+        "static/js/shipment/tablet-prb-drop.js:setOpen as startPartnerDrop"
+      ]
+    },
+    "frontend/ship_board/tablet/row-drawer.ts": {
+      "about": "태블릿에서 누른 줄의 세부 서랍에서 고른 날짜 · 시간 단추 · AS 기록을 맡는다.",
+      "from": [
+        "static/js/shipment/tablet-ship-sheet.js:@25 as addDay",
+        "static/js/shipment/tablet-ship-sheet.js:@38 as onClick",
+        "static/js/shipment/tablet-ship-sheet.js:setState as say",
+        "static/js/shipment/tablet-ship-sheet.js:@77 as offerRetry",
+        "static/js/shipment/tablet-ship-sheet.js:loadAsLog as loadLog",
+        "static/js/shipment/tablet-ship-sheet.js:@98 as showLog",
+        "static/js/shipment/tablet-ship-sheet.js:@110 as onSwapped"
+      ]
+    }
+  }
+}
