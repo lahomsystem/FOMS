@@ -116,6 +116,8 @@
     "foms/areas/construction_home/queries/tablet_days.py": {
       "about": "태블릿 첫 화면의 날마다 집 수와 그날 주문을 DB 에서 읽는다.",
       "from": [
+        "foms/services/construction/tablet_first.py:_ONE",
+        "foms/services/construction/tablet_first.py:_ZERO",
         "foms/services/construction/tablet_first.py:_day_pairs",
         "foms/services/construction/tablet_first.py:scope_conditions",
         "foms/services/construction/tablet_first.py:undated_conditions",
@@ -220,6 +222,12 @@
         "foms/web/construction/dashboard.py:_phone_site",
         "foms/web/construction/dashboard.py:_split_ids",
         "foms/web/construction/dashboard.py:erp_construction_dashboard"
+      ]
+    },
+    "foms/areas/construction_home/service/as_open_label.py": {
+      "about": "열려 있는 AS 의 상태 글.",
+      "from": [
+        "foms/services/orders/as_open_label.py:*"
       ]
     }
   },

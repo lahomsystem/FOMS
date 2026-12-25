@@ -55,6 +55,12 @@
       "from": [
         "foms/web/cs/as_installer_page.py:*"
       ]
+    },
+    "foms/areas/as_installer/service/as_done.py": {
+      "about": "AS 시공자가 끝냈다고 적은 기록을 읽는다.",
+      "from": [
+        "foms/services/orders/as_installer_done.py:*"
+      ]
     }
   },
   "keep_calling": {

@@ -112,6 +112,12 @@
       "from": [
         "foms/api/construction/undo.py:*"
       ]
+    },
+    "foms/areas/construction_work/service/as_room_push.py": {
+      "about": "시공팀이 AS 를 접수하면 AS방에도 알린다.",
+      "from": [
+        "foms/api/cs/as_construction_push.py:*"
+      ]
     }
   },
   "keep_calling": {
