@@ -1468,10 +1468,10 @@ index 000000000..d621d6874
 +    assert "cycle_id" not in left.document["shipment"]["as_log"][-1]
 diff --git a/tests/areas/as_visits/test_content_text_same.py b/tests/areas/as_visits/test_content_text_same.py
 new file mode 100644
-index 000000000..bcf42f513
+index 000000000..07090b5ad
 --- /dev/null
 +++ b/tests/areas/as_visits/test_content_text_same.py
-@@ -0,0 +1,79 @@
+@@ -0,0 +1,88 @@
 +"""공장 · 접수 화면에 보일 AS 내용 글이 옛 함수와 같은지 본다."""
 +
 +from __future__ import annotations
@@ -1493,6 +1493,8 @@ index 000000000..bcf42f513
 +    "홍길동 123456789012 계좌 문짝", "홍길동 010-0000-0000 입금 문짝", "₩30000 문짝 조정", "3만원\n문짝 교체\n\n잔금 2만",
 +    "<p>문짝 <b>교체</b></p><p>5만원 입금</p>", "&lt;문짝&gt; 교체", "카드로 결제 문짝", "문짝 유상 3만", "문짝 무상", "3 만 문짝", "3천 원 문짝",
 +    "문짝·경첩 3만원", "문짝.  서랍 3만원", "총 10만원 받음 문짝 수리 완료",
++    "문짝 교체 / 경첩 수리", "문짝(경첩 3만원 입금) / 서랍 수리", "문짝 교체(안쪽), 5만원 입금", "문짝 교체 ,  3만원 입금 / 경첩 수리  ", "  서랍 조정  \n \n 문짝 3만원 입금 ", "안내비용 3만원 문짝",
++    "문짝 안내비용 3만원", "4/8 5만원 ~ 3만원", "3만원. 문짝 교체.", "4/8, (수)",
 +]
 +
 +
@@ -1527,6 +1529,8 @@ index 000000000..bcf42f513
 +    "다른 건 메모": [note("a", "memo", "서랍 수리", None, EARLY), note("b", "memo", "문짝 수리", "c0", LATE)],
 +    "지운 메모와 옛 글": [note("a", "memo", "서랍 수리", "c1", None), note("b", "memo", "문짝 수리", "c1", LATE, deleted=True),
 +                  note("c", "memo", "경첩 수리", "c1", LATE, legacy=True), "글"],
++    "때가 뒤섞인 메모": [note("a", "memo", "서랍 수리", "c1", LATE), note("b", "memo", "문짝 수리", "c1", EARLY),
++                  note("c", "memo", "경첩 수리", "c1", None)],
 +    "시스템 글": [note("a", "system", "문짝 수리", "c1", LATE)],
 +}
 +CASES: dict[str, Any] = {
@@ -1536,7 +1540,7 @@ index 000000000..bcf42f513
 +}
 +
 +
-+@pytest.mark.parametrize(("log", "case", "before"), itertools.product(LOGS, CASES, [None, "<p>선반 처짐</p>", "4/8"]))
++@pytest.mark.parametrize(("log", "case", "before"), itertools.product(LOGS, CASES, [None, "<p>선반 처짐</p>", "4/8", "3만원 입금"]))
 +def test_which_line_is_shown(log, case, before):
 +    sd = {**CASES[case], "shipment": {"as_log": LOGS[log], "as_content": before}}
 +    assert answers(content_text, sd) == answers(old_text, sd)
@@ -1546,6 +1550,11 @@ index 000000000..bcf42f513
 +    sd = {**CASES["접수한 건"], "shipment": {"as_log": LOGS["날짜뿐인 접수와 메모"]}}
 +    assert answers(content_text, sd) == ["2만원 입금", "서랍 수리", "4월 8일"]
 +    assert content_text.without_money("문짝 교체 5만 5천 원 입금 완료") == "문짝 교체"
++
++
++def test_newest_memo_is_read_first():
++    for name, answer in (("같은 때 메모", "문짝 수리"), ("때가 뒤섞인 메모", "서랍 수리")):
++        assert content_text.as_factory_text({**CASES["접수한 건"], "shipment": {"as_log": LOGS[name]}}) == answer
 +
 +
 +@pytest.mark.parametrize("sd", [{}, {"shipment": None}, {"shipment": {}}])
@@ -1765,14 +1774,17 @@ index 000000000..c4dd8bc76
 +    assert codes(left) == [200, 200, 409] and len(left.document["as_lifecycle"]["cycles"]) == 1
 diff --git a/tests/areas/as_visits/test_save_same.py b/tests/areas/as_visits/test_save_same.py
 new file mode 100644
-index 000000000..7b7410b33
+index 000000000..c7d3095ca
 --- /dev/null
 +++ b/tests/areas/as_visits/test_save_same.py
-@@ -0,0 +1,53 @@
-+"""AS 를 저장한 뒤 목록 캐시를 비우는 새 함수가 옛 함수와 같은 캐시를 같은 차례로 비우는지 본다."""
+@@ -0,0 +1,98 @@
++"""AS 를 저장한 뒤 목록 캐시를 비우는 새 함수와 도면 · 감사 기록을 남기는 함수가 옛 것과 같은지 본다."""
 +
 +from __future__ import annotations
 +
++import copy
++import datetime
++from types import SimpleNamespace
 +from typing import Any
 +
 +import pytest
@@ -1781,6 +1793,7 @@ index 000000000..7b7410b33
 +from foms.areas.as_visits.service import save
 +from foms.services import shipment_as_recommendation_cache as recommendations
 +from foms.services.common import dashboard_cache as dashboard
++from models import Order
 +
 +EMPTIES = ("invalidate_all_dashboard_slice_caches", "invalidate_dashboard_families")
 +
@@ -1822,12 +1835,53 @@ index 000000000..7b7410b33
 +def test_drawing_caches(app, monkeypatch, caplog, fails):
 +    old, new = (emptied(monkeypatch, caplog, module, "_invalidate_drawing_dashboards", fails) for module in (old_save, save))
 +    assert new == old and len(new[0]) == 1 and len(new[1]) == bool(fails)
++
++
++SPEC = {"source": "AS_REQUEST", "status": "WAITING", "memo": "문짝 새로 그리기", "registered_as": 1}
++OPEN = {"as_lifecycle": {"current_cycle_id": "c1", "cycles": [
++    {"cycle_id": "c1", "transitions": [{"command": "AS_REGISTER", "to_status": "RECEIVED"}]}]}}
++
++
++@pytest.mark.parametrize(("sd", "spec", "user", "as_stage", "answer"), [
++    (OPEN, SPEC, SimpleNamespace(id=3, name="홍길동"), True, "opened"),
++    ({}, {"source": "AS_REQUEST", "status": "WAITING"}, None, True, "opened"),
++    ({}, {**SPEC, "memo": None}, SimpleNamespace(id=3, name=None), True, "opened"),
++    ({}, SPEC, None, False, "not_as_stage"),
++    ({"as_drawing": {"current_round_id": "r", "rounds": [{"round_id": "r", "status": "WAITING"}]}}, SPEC, None, True,
++     "already_open")])
++def test_drawing_round(monkeypatch, sd, spec, user, as_stage, answer):
++    seen = []
++    for module in (old_save, save):
++        mine, given = copy.deepcopy(sd), []
++
++        def opening(target: Any, _given: list[Any] = given, **named: Any) -> None:
++            _given.append(named)
++            target["as_drawing"] = named
++
++        monkeypatch.setattr(module, "open_drawing_round", opening)
++        monkeypatch.setattr(module, "now_utc_naive", lambda: datetime.datetime(2026, 4, 8, 3))
++        seen.append((module._open_drawing_round_on_register(mine, spec, user, as_stage=as_stage), mine, given))
++    assert seen[0] == seen[1] and seen[1][0] == answer
++    if answer == "opened":
++        named = seen[1][2][0]
++        assert named["now_iso"] == "2026-04-08T03:00:00" and isinstance(named["registered_as"], bool)
++        assert named["cycle_id"] == ("c1" if sd else None) and named["memo"] == (spec.get("memo") or "")
++
++
++@pytest.mark.parametrize("more", [{}, {"note": "사유", "extra": {"cycle_id": "c1"}}])
++def test_audit(app, monkeypatch, more):
++    order = Order(id=7, customer_name="홍길동", status="AS_RECEIVED")
++    seen = []
++    for module in (old_save, save):
++        monkeypatch.setattr(module, "log_access", lambda *args, **named: seen.append((args, named)))
++        module._audit_as(order, "AS_STARTED", 3, **more)
++    assert len(seen) == 2 and seen[0] == seen[1]
 diff --git a/tests/areas/as_visits/test_upload_anchor_same.py b/tests/areas/as_visits/test_upload_anchor_same.py
 new file mode 100644
-index 000000000..386e2a7b9
+index 000000000..66a537f65
 --- /dev/null
 +++ b/tests/areas/as_visits/test_upload_anchor_same.py
-@@ -0,0 +1,178 @@
+@@ -0,0 +1,227 @@
 +"""AS 사진을 접수 줄로 옮기는 새 함수와 사진을 올릴 때 잡는 잠금이 옛 것과 같은지 본다."""
 +
 +from __future__ import annotations
@@ -2006,3 +2060,52 @@ index 000000000..386e2a7b9
 +    works = kind == "postgresql" and order_id != "일곱"
 +    assert asked == ([("SELECT pg_advisory_xact_lock(hashtext(:k))", {"k": "as-upload-anchor:7"})] if works else [])
 +    assert bool(raised) == (works and isinstance(fails, OperationalError))
++
++
++def case(*ids: str, status: str = "RECEIVED") -> dict[str, Any]:
++    """AS 건 여럿. 마지막 것이 지금 건이다."""
++    return {"current_cycle_id": ids[-1], "cycles": [
++        {"cycle_id": name, "transitions": [{"command": "AS_REGISTER", "to_status": status}]} for name in ids]}
++
++
++PHOTOS = [{"as_log_id": log, "as_kind": kind} for log in ("r", "p", "q", "", None) for kind in ("photo", "drawing", None)]
++
++
++@pytest.mark.parametrize("sd", [
++    {}, {"shipment": None}, {"shipment": {"as_log": "글"}},
++    {"as_lifecycle": case("c1"), "shipment": {"as_log": [line("r", cycle_id="c1"), parked("p", cycle_id="c1")]}},
++    {"as_lifecycle": case("c1", status="COMPLETED"), "shipment": {"as_log": [line("r", cycle_id="c1")]}},
++    {"as_lifecycle": case("c1"), "shipment": {"as_log": [parked("p"), parked("q", cycle_id="c0"), line("r", "memo")]}},
++    {"as_lifecycle": case("c0", "c1"), "shipment": {"as_log": [parked("p"), parked("q", cycle_id="c1"), line("r")]}},
++    {"as_lifecycle": case("c1"), "shipment": {"as_log": [line("", cycle_id="c1"), parked("p", cycle_id="c1")]}},
++    {"shipment": {"as_log": [line("r"), parked("p")]}}, {"shipment": {"as_log": [parked("p"), line("", "reception")]}},
++    {"shipment": {"as_log": [line("r", round=1), parked("p", round=2), line("q", "memo", round=2)]}},
++    {"shipment": {"as_log": [line("r", round=1), line("q", round=2, deleted=True), parked("p", round=1)]}},
++])
++def test_where_photos_belong(sd):
++    seen = []
++    for module in (old_anchor, upload_anchor):
++        items = copy.deepcopy(PHOTOS)
++        module.mark_reception_photos(sd, items)
++        seen.append((items, module.peek_as_upload_anchor(sd)))
++    assert seen[0] == seen[1]
++
++
++def test_which_photo_was_sent_at_reception():
++    items = copy.deepcopy(PHOTOS)
++    upload_anchor.mark_reception_photos(
++        {"as_lifecycle": case("c1"), "shipment": {"as_log": [line("r", cycle_id="c1"), parked("p", cycle_id="c1")]}}, items)
++    assert [one["as_log_id"] for one in items if one["is_as_reception"]] == ["r", "r"]
++
++
++@pytest.mark.parametrize("user", [None, SimpleNamespace(id=3, name="홍길동"), SimpleNamespace(id=3, name=None)])
++def test_new_parked_line(monkeypatch, user):
++    seen = []
++    for module in (old_anchor, upload_anchor):
++        sd: dict[str, Any] = {"shipment": {"as_log": [line("r")]}}
++        name = module.append_as_upload_park(sd, user)
++        added = sd["shipment"]["as_log"][-1]
++        assert name == added.pop("id") and added.pop("ts")
++        seen.append(sd)
++    assert seen[0] == seen[1]
++    assert seen[1]["shipment"]["as_log"][-1]["as_upload_park"] is True
