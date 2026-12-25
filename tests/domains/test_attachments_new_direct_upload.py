@@ -217,6 +217,10 @@ def test_empty_completion_is_refused(ask, world, body):
     assert (answer.status, answer.body["success"]) == (400, False)
 
 
+def test_a_list_body_when_completing(ask, world):
+    assert ask(f"/api/orders/{world.orders['주문']}/attachments/complete", [1]).status == 500
+
+
 def test_refusals_when_completing_tell_why(complete):
     assert complete("보기만").body["message"] == NO_RIGHT
     missing = complete(options={"stored": False}).body["message"]

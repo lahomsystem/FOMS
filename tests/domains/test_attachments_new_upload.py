@@ -396,6 +396,7 @@ def test_as_order_is_locked_again_after_uploading(post, monkeypatch, world):
         monkeypatch.setattr(module, "lock_as_upload_anchor", lambda _db, order_id: seen.append(order_id))
     post(category="as", sort_order="3")
     post()
+    assert len(seen) == 2
     assert seen == [world.orders["주문"]] * 2
 
 
@@ -408,8 +409,9 @@ def test_storage_refusal_leaves_nothing(post, world, result, message):
     assert new_file(answer)["id"] == max(world.files.values())
 
 
-def test_storage_without_a_key(post):
-    answer = post(options={"upload_result": {"success": True}})
+@pytest.mark.parametrize("result", [{"success": True}, {"success": True, "key": ""}])
+def test_storage_without_a_key(post, result):
+    answer = post(options={"upload_result": result})
     assert not any(step.startswith(("schedule", "지움")) for step in answer.steps)
 
 
