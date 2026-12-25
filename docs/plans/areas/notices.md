@@ -6,69 +6,69 @@
 
 | 이름 | 옛 위치 | 자세히 | 새 위치 | 확인 |
 |---|---|---|---|---|
-| GET /erp/api/notifications | foms/api/notifications/__init__.py:171 | 표 notification_user_states, notifications, orders, system_settings, users |  |  |
-| GET /erp/api/notifications/badge | foms/api/notifications/__init__.py:248 | 표 notification_user_states, users |  |  |
-| GET /erp/api/notifications/pending-interrupts | foms/api/notifications/__init__.py:288 | 표 notification_user_states, notifications, orders, users |  |  |
-| GET /erp/api/notifications/pending-urgent | foms/api/notifications/__init__.py:374 | 표 notification_user_states, notifications, users |  |  |
-| POST /erp/api/notifications/<int:notification_id>/read | foms/api/notifications/__init__.py:427 | 저장 · 표 notification_events, notification_user_states, notifications |  |  |
-| POST /erp/api/notifications/read-all | foms/api/notifications/__init__.py:468 | 저장 · 표 notification_events, notification_user_states |  |  |
-| POST /erp/api/notifications/<int:notification_id>/archive | foms/api/notifications/__init__.py:511 | 저장 · 표 notification_events, notification_user_states, security_logs |  |  |
-| POST /erp/api/notifications/archive-all | foms/api/notifications/__init__.py:548 | 저장 · 표 notification_events, notification_user_states, security_logs |  |  |
-| POST /erp/api/notifications/<int:notification_id>/ack | foms/api/notifications/__init__.py:597 | 저장 · 표 notification_events, notification_user_states |  |  |
-| GET /erp/api/urgent-targets | foms/api/notifications/__init__.py:668 | 표 system_settings, users |  |  |
-| POST /erp/api/notifications/send | foms/api/notifications/__init__.py:687 | 대기열 push_for_notification · 실시간 · 저장 · 표 notification_events, notification_user_states, notifications, order_freelancer_links, security_logs, system_settings, users |  |  |
-| POST /erp/api/urgent-call | foms/api/notifications/__init__.py:1016 | 대기열 side_effect · 실시간 · 저장 · 표 domain_side_effect_outbox, notification_events, notification_user_states, notifications, orders, security_logs, system_settings, users |  |  |
-| GET /erp/api/notifications/push/vapid-public-key | foms/api/notifications/push.py:169 | |  |  |
-| DELETE/POST /erp/api/notifications/push/subscribe | foms/api/notifications/push.py:182 | 저장 · 표 notification_push_subscriptions |  |  |
-| POST /erp/api/notifications/push/test | foms/api/notifications/push.py:294 | 바깥 notifications/push_sender.py · 저장 · 표 notification_push_subscriptions |  |  |
-| POST /erp/api/notifications/push/event | foms/api/notifications/push.py:338 | 저장 · 표 notification_events, notification_user_states |  |  |
-| GET /erp/api/notifications/push/health | foms/api/notifications/push.py:414 | |  |  |
-| GET /erp/api/notifications/push/subscriptions-status | foms/api/notifications/push.py:451 | 표 notification_events, notification_push_subscriptions, users |  |  |
-| GET /erp/api/notifications/mobile-state | foms/api/notifications/push.py:465 | 표 notification_push_subscriptions, notification_user_states, users |  |  |
-| GET /admin/alimtalk-failures | foms/web/admin/alimtalk_failures.py:279 | 저장 · 표 domain_side_effect_outbox, order_events, orders, security_logs, users |  |  |
-| GET /api/kakao/alimtalk/preview/<int:order_id> | foms/api/kakao/__init__.py:66 | 저장 · 표 orders, security_logs, users |  |  |
-| POST /api/kakao/alimtalk/send-manual/<int:order_id> | foms/api/kakao/__init__.py:94 | 저장 · 표 order_events, orders, security_logs, users |  |  |
-| POST /api/kakao/alimtalk/confirm-channel/<int:order_id> | foms/api/kakao/__init__.py:146 | 저장 · 표 orders, security_logs, users |  |  |
-| GET /api/admin/notices | foms/api/notices/__init__.py:133 | 표 notice_acks, notices, partner_orgs, users |  |  |
-| GET /api/admin/notices/audience-options | foms/api/notices/__init__.py:143 | 표 partner_orgs, users |  |  |
-| POST /api/admin/notices/images | foms/api/notices/__init__.py:152 | 바깥 storage.py · 저장 · 표 security_logs |  |  |
-| GET /api/admin/notices/images/file | foms/api/notices/__init__.py:180 | 바깥 storage.py |  |  |
-| POST /api/admin/notices | foms/api/notices/__init__.py:189 | 대기열 push_for_notification · 바깥 notifications/push_sender.py · 저장 · 표 notice_acks, notices, notification_events, notification_push_subscriptions, notification_user_states, notifications, order_freelancer_links, orders, partner_orgs, security_logs, system_settings, users |  |  |
-| GET /api/admin/notices/<int:notice_id> | foms/api/notices/__init__.py:211 | 표 notices, partner_orgs |  |  |
-| PUT /api/admin/notices/<int:notice_id> | foms/api/notices/__init__.py:223 | 대기열 push_for_notification · 바깥 notifications/push_sender.py · 저장 · 표 notice_acks, notices, notification_events, notification_push_subscriptions, notification_user_states, notifications, order_freelancer_links, orders, partner_orgs, security_logs, system_settings, users |  |  |
-| DELETE /api/admin/notices/<int:notice_id> | foms/api/notices/__init__.py:248 | 저장 · 표 notice_acks, notices, notification_user_states, security_logs |  |  |
-| GET /api/admin/notices/<int:notice_id>/status | foms/api/notices/__init__.py:267 | 표 notice_acks, notices, partner_orgs, users |  |  |
-| GET /api/notices | foms/api/notices/__init__.py:282 | 표 notice_acks, notices, partner_orgs |  |  |
-| GET /api/notices/<int:notice_id>/images/<int:idx> | foms/api/notices/__init__.py:300 | 바깥 storage.py · 표 notices, partner_orgs |  |  |
-| POST /api/notices/<int:notice_id>/ack | foms/api/notices/__init__.py:317 | 저장 · 표 notice_acks, notices, notification_user_states, partner_orgs |  |  |
-| POST /api/notices/<int:notice_id>/read | foms/api/notices/__init__.py:336 | 저장 · 표 notice_acks, notices, notification_user_states, partner_orgs |  |  |
-| GET /admin/notices | foms/web/admin/notices.py:86 | 저장 · 표 security_logs, users |  |  |
-| GET /admin/notices/new | foms/web/admin/notices.py:94 | 저장 · 표 security_logs, users |  |  |
-| GET /admin/notices/<int:notice_id>/edit | foms/web/admin/notices.py:103 | 저장 · 표 notices, security_logs, users |  |  |
-| GET /admin/notices/<int:notice_id>/status | foms/web/admin/notices.py:115 | 저장 · 표 notices, partner_orgs, security_logs, users |  |  |
-| GET /notices | foms/web/notices.py:20 | 표 notice_acks, notices, partner_orgs |  |  |
-| GET /erp/notifications/<int:notification_id>/open | foms/web/notification_open.py:46 | 저장 · 표 notification_events, notification_user_states, notifications, orders, system_settings |  |  |
+| GET /erp/api/notifications | foms/api/notifications/__init__.py:171 | 표 notification_user_states, notifications, orders, system_settings, users | foms/areas/alerts/routes/bell.py:api_notifications_list |  |
+| GET /erp/api/notifications/badge | foms/api/notifications/__init__.py:248 | 표 notification_user_states, users | foms/areas/alerts/routes/bell.py:api_notifications_badge |  |
+| GET /erp/api/notifications/pending-interrupts | foms/api/notifications/__init__.py:288 | 표 notification_user_states, notifications, orders, users | foms/areas/alerts/routes/bell.py:api_notifications_pending_interrupts |  |
+| GET /erp/api/notifications/pending-urgent | foms/api/notifications/__init__.py:374 | 표 notification_user_states, notifications, users | foms/areas/alerts/routes/bell.py:api_notifications_pending_urgent |  |
+| POST /erp/api/notifications/<int:notification_id>/read | foms/api/notifications/__init__.py:427 | 저장 · 표 notification_events, notification_user_states, notifications | foms/areas/alerts/routes/bell_write.py:api_notification_mark_read |  |
+| POST /erp/api/notifications/read-all | foms/api/notifications/__init__.py:468 | 저장 · 표 notification_events, notification_user_states | foms/areas/alerts/routes/bell_write.py:api_notifications_mark_all_read |  |
+| POST /erp/api/notifications/<int:notification_id>/archive | foms/api/notifications/__init__.py:511 | 저장 · 표 notification_events, notification_user_states, security_logs | foms/areas/alerts/routes/bell_write.py:api_notification_archive |  |
+| POST /erp/api/notifications/archive-all | foms/api/notifications/__init__.py:548 | 저장 · 표 notification_events, notification_user_states, security_logs | foms/areas/alerts/routes/bell_write.py:api_notifications_archive_all |  |
+| POST /erp/api/notifications/<int:notification_id>/ack | foms/api/notifications/__init__.py:597 | 저장 · 표 notification_events, notification_user_states | foms/areas/alerts/routes/bell_write.py:api_notification_ack |  |
+| GET /erp/api/urgent-targets | foms/api/notifications/__init__.py:668 | 표 system_settings, users | foms/areas/alerts/routes/urgent.py:api_urgent_targets |  |
+| POST /erp/api/notifications/send | foms/api/notifications/__init__.py:687 | 대기열 push_for_notification · 실시간 · 저장 · 표 notification_events, notification_user_states, notifications, order_freelancer_links, security_logs, system_settings, users | foms/areas/alerts/routes/send.py:api_notifications_send |  |
+| POST /erp/api/urgent-call | foms/api/notifications/__init__.py:1016 | 대기열 side_effect · 실시간 · 저장 · 표 domain_side_effect_outbox, notification_events, notification_user_states, notifications, orders, security_logs, system_settings, users | foms/areas/alerts/routes/urgent.py:api_urgent_call |  |
+| GET /erp/api/notifications/push/vapid-public-key | foms/api/notifications/push.py:169 | | foms/areas/alerts/routes/push.py:vapid_public_key |  |
+| DELETE/POST /erp/api/notifications/push/subscribe | foms/api/notifications/push.py:182 | 저장 · 표 notification_push_subscriptions | foms/areas/alerts/routes/push.py:subscribe |  |
+| POST /erp/api/notifications/push/test | foms/api/notifications/push.py:294 | 바깥 notifications/push_sender.py · 저장 · 표 notification_push_subscriptions | foms/areas/alerts/routes/push.py:push_test |  |
+| POST /erp/api/notifications/push/event | foms/api/notifications/push.py:338 | 저장 · 표 notification_events, notification_user_states | foms/areas/alerts/routes/push.py:push_event |  |
+| GET /erp/api/notifications/push/health | foms/api/notifications/push.py:414 | | foms/areas/alerts/routes/push.py:push_health |  |
+| GET /erp/api/notifications/push/subscriptions-status | foms/api/notifications/push.py:451 | 표 notification_events, notification_push_subscriptions, users | foms/areas/alerts/routes/push.py:push_subscriptions_status |  |
+| GET /erp/api/notifications/mobile-state | foms/api/notifications/push.py:465 | 표 notification_push_subscriptions, notification_user_states, users | foms/areas/alerts/routes/push.py:mobile_state |  |
+| GET /admin/alimtalk-failures | foms/web/admin/alimtalk_failures.py:279 | 저장 · 표 domain_side_effect_outbox, order_events, orders, security_logs, users | foms/areas/alimtalk/routes/failures.py:alimtalk_failures |  |
+| GET /api/kakao/alimtalk/preview/<int:order_id> | foms/api/kakao/__init__.py:66 | 저장 · 표 orders, security_logs, users | foms/areas/alimtalk/routes/api.py:api_alimtalk_preview |  |
+| POST /api/kakao/alimtalk/send-manual/<int:order_id> | foms/api/kakao/__init__.py:94 | 저장 · 표 order_events, orders, security_logs, users | foms/areas/alimtalk/routes/api.py:api_alimtalk_send_manual |  |
+| POST /api/kakao/alimtalk/confirm-channel/<int:order_id> | foms/api/kakao/__init__.py:146 | 저장 · 표 orders, security_logs, users | foms/areas/alimtalk/routes/api.py:api_alimtalk_confirm_channel |  |
+| GET /api/admin/notices | foms/api/notices/__init__.py:133 | 표 notice_acks, notices, partner_orgs, users | foms/areas/notice_board/routes/admin_api.py:api_create_notice |  |
+| GET /api/admin/notices/audience-options | foms/api/notices/__init__.py:143 | 표 partner_orgs, users | foms/areas/notice_board/routes/admin_api.py:audience_options |  |
+| POST /api/admin/notices/images | foms/api/notices/__init__.py:152 | 바깥 storage.py · 저장 · 표 security_logs | foms/areas/notice_board/routes/admin_api.py:upload_image |  |
+| GET /api/admin/notices/images/file | foms/api/notices/__init__.py:180 | 바깥 storage.py | foms/areas/notice_board/routes/admin_api.py:admin_image_file |  |
+| POST /api/admin/notices | foms/api/notices/__init__.py:189 | 대기열 push_for_notification · 바깥 notifications/push_sender.py · 저장 · 표 notice_acks, notices, notification_events, notification_push_subscriptions, notification_user_states, notifications, order_freelancer_links, orders, partner_orgs, security_logs, system_settings, users | foms/areas/notice_board/routes/admin_api.py:api_create_notice |  |
+| GET /api/admin/notices/<int:notice_id> | foms/api/notices/__init__.py:211 | 표 notices, partner_orgs | foms/areas/notice_board/routes/admin_api.py:api_delete_notice |  |
+| PUT /api/admin/notices/<int:notice_id> | foms/api/notices/__init__.py:223 | 대기열 push_for_notification · 바깥 notifications/push_sender.py · 저장 · 표 notice_acks, notices, notification_events, notification_push_subscriptions, notification_user_states, notifications, order_freelancer_links, orders, partner_orgs, security_logs, system_settings, users | foms/areas/notice_board/routes/admin_api.py:api_delete_notice |  |
+| DELETE /api/admin/notices/<int:notice_id> | foms/api/notices/__init__.py:248 | 저장 · 표 notice_acks, notices, notification_user_states, security_logs | foms/areas/notice_board/routes/admin_api.py:api_delete_notice |  |
+| GET /api/admin/notices/<int:notice_id>/status | foms/api/notices/__init__.py:267 | 표 notice_acks, notices, partner_orgs, users | foms/areas/notice_board/routes/admin_api.py:notice_status |  |
+| GET /api/notices | foms/api/notices/__init__.py:282 | 표 notice_acks, notices, partner_orgs | foms/areas/notice_board/routes/api.py:list_notices |  |
+| GET /api/notices/<int:notice_id>/images/<int:idx> | foms/api/notices/__init__.py:300 | 바깥 storage.py · 표 notices, partner_orgs | foms/areas/notice_board/routes/api.py:notice_image |  |
+| POST /api/notices/<int:notice_id>/ack | foms/api/notices/__init__.py:317 | 저장 · 표 notice_acks, notices, notification_user_states, partner_orgs | foms/areas/notice_board/routes/api.py:ack_notice |  |
+| POST /api/notices/<int:notice_id>/read | foms/api/notices/__init__.py:336 | 저장 · 표 notice_acks, notices, notification_user_states, partner_orgs | foms/areas/notice_board/routes/api.py:read_notice |  |
+| GET /admin/notices | foms/web/admin/notices.py:86 | 저장 · 표 security_logs, users | foms/areas/notice_board/routes/admin_pages.py:notices_list |  |
+| GET /admin/notices/new | foms/web/admin/notices.py:94 | 저장 · 표 security_logs, users | foms/areas/notice_board/routes/admin_pages.py:notice_new |  |
+| GET /admin/notices/<int:notice_id>/edit | foms/web/admin/notices.py:103 | 저장 · 표 notices, security_logs, users | foms/areas/notice_board/routes/admin_pages.py:notice_edit |  |
+| GET /admin/notices/<int:notice_id>/status | foms/web/admin/notices.py:115 | 저장 · 표 notices, partner_orgs, security_logs, users | foms/areas/notice_board/routes/admin_pages.py:notice_status |  |
+| GET /notices | foms/web/notices.py:20 | 표 notice_acks, notices, partner_orgs | foms/areas/notice_board/routes/pages.py:notice_list |  |
+| GET /erp/notifications/<int:notification_id>/open | foms/web/notification_open.py:46 | 저장 · 표 notification_events, notification_user_states, notifications, orders, system_settings | foms/areas/alerts/routes/open.py:open_notification |  |
 
 ## 뒤에서 도는 일 (16)
 
 | 이름 | 옛 위치 | 자세히 | 새 위치 | 확인 |
 |---|---|---|---|---|
-| run_domain_side_effect_outbox.main | tools/ops/run_domain_side_effect_outbox.py:360 | 닿는 파일 foms/services/alimtalk_delivery_handler.py, foms/services/kakao_alimtalk.py, foms/services/notices/audience.py, foms/services/notices/push.py, foms/services/notices/service.py, foms/services/notifications/choice_catalog.py, foms/services/notifications/erp_action_push.py, foms/services/notifications/facts.py, foms/services/notifications/muted_teams.py, foms/services/notifications/notice_push.py, foms/services/notifications/notification_push_delivery.py, foms/services/notifications/push_overlap.py, foms/services/notifications/push_sender.py, foms/services/notifications/push_text.py, foms/services/notifications/recipients.py, foms/services/notifications/type_catalog.py |  |  |
-| drawing_agent_note.main | tools/cron/drawing_agent_note.py:74 | 닿는 파일 foms/services/notifications/choice_catalog.py, foms/services/notifications/muted_teams.py, foms/services/notifications/recipients.py |  |  |
-| brain_chat_gaps.main | tools/cron/brain_chat_gaps.py:56 | 닿는 파일 foms/services/notifications/choice_catalog.py, foms/services/notifications/muted_teams.py, foms/services/notifications/recipients.py |  |  |
-| ai_staff_sweep.main | tools/cron/ai_staff_sweep.py:78 | 닿는 파일 foms/services/erp_actions/notify.py, foms/services/notifications/choice_catalog.py, foms/services/notifications/erp_action_push.py, foms/services/notifications/muted_teams.py, foms/services/notifications/recipients.py |  |  |
-| tasks.process_channeltalk_inbound | foms/services/jobs/tasks.py:230 | 닿는 파일 foms/services/kakao_alimtalk.py, foms/services/notifications/choice_catalog.py, foms/services/notifications/haud_consult_alert.py, foms/services/notifications/push_sender.py, foms/services/notifications/realtime_notifications.py, foms/services/notifications/recipients.py |  |  |
-| tasks.send_push_for_notification_task | foms/services/jobs/tasks.py:247 | 닿는 파일 foms/services/notifications/choice_catalog.py, foms/services/notifications/erp_action_push.py, foms/services/notifications/facts.py, foms/services/notifications/muted_teams.py, foms/services/notifications/notice_push.py, foms/services/notifications/push_overlap.py, foms/services/notifications/push_sender.py, foms/services/notifications/push_text.py, foms/services/notifications/type_catalog.py |  |  |
-| tasks.run_naver_refresh_task | foms/services/jobs/tasks.py:524 | 닿는 파일 foms/services/notifications/choice_catalog.py, foms/services/notifications/facts.py, foms/services/notifications/muted_teams.py, foms/services/notifications/push_sender.py, foms/services/notifications/recipients.py |  |  |
-| tasks.run_naver_backfill_task | foms/services/jobs/tasks.py:566 | 닿는 파일 foms/services/notifications/choice_catalog.py, foms/services/notifications/facts.py, foms/services/notifications/muted_teams.py, foms/services/notifications/recipients.py |  |  |
-| tasks.run_naver_order_sync_task | foms/services/jobs/tasks.py:607 | 닿는 파일 foms/services/notifications/choice_catalog.py, foms/services/notifications/facts.py, foms/services/notifications/muted_teams.py, foms/services/notifications/push_sender.py, foms/services/notifications/recipients.py |  |  |
-| tasks.run_brain_change_request_task | foms/services/jobs/tasks.py:696 | 닿는 파일 foms/services/notifications/choice_catalog.py, foms/services/notifications/muted_teams.py, foms/services/notifications/recipients.py |  |  |
-| push_sender.send_push_for_notification | foms/services/notifications/push_sender.py:770 | 닿는 파일 foms/services/notifications/choice_catalog.py, foms/services/notifications/erp_action_push.py, foms/services/notifications/facts.py, foms/services/notifications/muted_teams.py, foms/services/notifications/notice_push.py, foms/services/notifications/push_overlap.py, foms/services/notifications/push_sender.py, foms/services/notifications/push_text.py, foms/services/notifications/type_catalog.py |  |  |
-| push_sender.enqueue_push_for_notification | foms/services/notifications/push_sender.py:834 | 닿는 파일 foms/services/notifications/push_sender.py |  |  |
-| push_sender.send_test_push | foms/services/notifications/push_sender.py:942 | 닿는 파일 foms/services/notifications/push_sender.py |  |  |
-| push_sender.subscription_status_rows | foms/services/notifications/push_sender.py:1016 | 닿는 파일 foms/services/notifications/push_sender.py |  |  |
-| evals_run.run_eval | foms/services/ai_staff/evals_run.py:459 | 닿는 파일 foms/services/notifications/choice_catalog.py, foms/services/notifications/muted_teams.py, foms/services/notifications/recipients.py |  |  |
-| evals_run.run_eval_job | foms/services/ai_staff/evals_run.py:489 | 닿는 파일 foms/services/notifications/choice_catalog.py, foms/services/notifications/muted_teams.py, foms/services/notifications/recipients.py |  |  |
+| run_domain_side_effect_outbox.main | tools/ops/run_domain_side_effect_outbox.py:360 | 닿는 파일 foms/services/alimtalk_delivery_handler.py, foms/services/kakao_alimtalk.py, foms/services/notices/audience.py, foms/services/notices/push.py, foms/services/notices/service.py, foms/services/notifications/choice_catalog.py, foms/services/notifications/erp_action_push.py, foms/services/notifications/facts.py, foms/services/notifications/muted_teams.py, foms/services/notifications/notice_push.py, foms/services/notifications/notification_push_delivery.py, foms/services/notifications/push_overlap.py, foms/services/notifications/push_sender.py, foms/services/notifications/push_text.py, foms/services/notifications/recipients.py, foms/services/notifications/type_catalog.py | 남의 구역(부르기만 함) |  |
+| drawing_agent_note.main | tools/cron/drawing_agent_note.py:74 | 닿는 파일 foms/services/notifications/choice_catalog.py, foms/services/notifications/muted_teams.py, foms/services/notifications/recipients.py | 남의 구역(부르기만 함) |  |
+| brain_chat_gaps.main | tools/cron/brain_chat_gaps.py:56 | 닿는 파일 foms/services/notifications/choice_catalog.py, foms/services/notifications/muted_teams.py, foms/services/notifications/recipients.py | 남의 구역(부르기만 함) |  |
+| ai_staff_sweep.main | tools/cron/ai_staff_sweep.py:78 | 닿는 파일 foms/services/erp_actions/notify.py, foms/services/notifications/choice_catalog.py, foms/services/notifications/erp_action_push.py, foms/services/notifications/muted_teams.py, foms/services/notifications/recipients.py | 남의 구역(부르기만 함) |  |
+| tasks.process_channeltalk_inbound | foms/services/jobs/tasks.py:230 | 닿는 파일 foms/services/kakao_alimtalk.py, foms/services/notifications/choice_catalog.py, foms/services/notifications/haud_consult_alert.py, foms/services/notifications/push_sender.py, foms/services/notifications/realtime_notifications.py, foms/services/notifications/recipients.py | 남의 구역(부르기만 함) |  |
+| tasks.send_push_for_notification_task | foms/services/jobs/tasks.py:247 | 닿는 파일 foms/services/notifications/choice_catalog.py, foms/services/notifications/erp_action_push.py, foms/services/notifications/facts.py, foms/services/notifications/muted_teams.py, foms/services/notifications/notice_push.py, foms/services/notifications/push_overlap.py, foms/services/notifications/push_sender.py, foms/services/notifications/push_text.py, foms/services/notifications/type_catalog.py | 남의 구역(부르기만 함) |  |
+| tasks.run_naver_refresh_task | foms/services/jobs/tasks.py:524 | 닿는 파일 foms/services/notifications/choice_catalog.py, foms/services/notifications/facts.py, foms/services/notifications/muted_teams.py, foms/services/notifications/push_sender.py, foms/services/notifications/recipients.py | 남의 구역(부르기만 함) |  |
+| tasks.run_naver_backfill_task | foms/services/jobs/tasks.py:566 | 닿는 파일 foms/services/notifications/choice_catalog.py, foms/services/notifications/facts.py, foms/services/notifications/muted_teams.py, foms/services/notifications/recipients.py | 남의 구역(부르기만 함) |  |
+| tasks.run_naver_order_sync_task | foms/services/jobs/tasks.py:607 | 닿는 파일 foms/services/notifications/choice_catalog.py, foms/services/notifications/facts.py, foms/services/notifications/muted_teams.py, foms/services/notifications/push_sender.py, foms/services/notifications/recipients.py | 남의 구역(부르기만 함) |  |
+| tasks.run_brain_change_request_task | foms/services/jobs/tasks.py:696 | 닿는 파일 foms/services/notifications/choice_catalog.py, foms/services/notifications/muted_teams.py, foms/services/notifications/recipients.py | 남의 구역(부르기만 함) |  |
+| push_sender.send_push_for_notification | foms/services/notifications/push_sender.py:770 | 닿는 파일 foms/services/notifications/choice_catalog.py, foms/services/notifications/erp_action_push.py, foms/services/notifications/facts.py, foms/services/notifications/muted_teams.py, foms/services/notifications/notice_push.py, foms/services/notifications/push_overlap.py, foms/services/notifications/push_sender.py, foms/services/notifications/push_text.py, foms/services/notifications/type_catalog.py | foms/areas/notify/service/push_send.py:send_push_for_notification |  |
+| push_sender.enqueue_push_for_notification | foms/services/notifications/push_sender.py:834 | 닿는 파일 foms/services/notifications/push_sender.py | foms/areas/notify/service/push_queue.py:enqueue_push_for_notification |  |
+| push_sender.send_test_push | foms/services/notifications/push_sender.py:942 | 닿는 파일 foms/services/notifications/push_sender.py | foms/areas/notify/service/push_send.py:send_test_push |  |
+| push_sender.subscription_status_rows | foms/services/notifications/push_sender.py:1016 | 닿는 파일 foms/services/notifications/push_sender.py | foms/areas/notify/service/push_status.py:subscription_status_rows |  |
+| evals_run.run_eval | foms/services/ai_staff/evals_run.py:459 | 닿는 파일 foms/services/notifications/choice_catalog.py, foms/services/notifications/muted_teams.py, foms/services/notifications/recipients.py | 남의 구역(부르기만 함) |  |
+| evals_run.run_eval_job | foms/services/ai_staff/evals_run.py:489 | 닿는 파일 foms/services/notifications/choice_catalog.py, foms/services/notifications/muted_teams.py, foms/services/notifications/recipients.py | 남의 구역(부르기만 함) |  |
 
 ## 빌려 쓰는 곳 (206)
 
