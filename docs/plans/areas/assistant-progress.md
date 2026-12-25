@@ -85,7 +85,23 @@
 
 ## 확인 결과
 
-(하는 중)
+바탕 `05d1362de` 를 합친 코드로 돌린 것
+
+- `area_gate.py assistant ai_staff --skip smoke`: "통과 11 · 실패 1 · 도구 없음 0 · 건너뜀 2". 실패는 `area_tests` 하나이고, 옛 코드와 새 코드가 똑같이 "1 failed, 4819 passed" 다. 그 하나(`test_similar_cases_use_pg_trgm_and_match_the_python_fallback`)는 이 컴퓨터의 PostgreSQL 지역 설정 탓에 빨갛다.
+- `tests/areas/assistant` · `tests/areas/ai_staff` 를 두 스위치를 켜고 돌린 것: "2257 passed, 4 skipped". 뒤에 더한 `test_eval_settings_same.py` 는 따로 27개 통과.
+- 넓은 시험 묶음(`smoke_select.py --since-ref 05d1362de --run`): (도는 중)
+
+바탕을 합치기 앞(`d0102d967`)에 돌린 것. 새 코드는 그 뒤로 바뀌지 않았고 시험만 더했다.
+
+- `compare_area.py assistant`: "갈래 9 · 같음 5 · 다름 4 · 못 돎 0". 화면 셋(PC · 태블릿 · 폰)과 눌러 보기 둘은 같음. 다름은 답이 HTML 인 주소(새 틀로 그려 늘 다르다)와, 위에 적은 설정 저장의 SQL 횟수다.
+- `compare_area.py ai_staff`: "갈래 4 · 같음 2 · 다름 2 · 못 돎 0". 다름은 설정 저장의 SQL 횟수뿐이다.
+- `side_by_side.py assistant`: 18장면 모두 같음. `switch_moment` assistant: "비교 4 · 다름 0". `ai_staff` 는 화면이 없어 둘 다 해당 없음.
+- 기능 표: "모두 640줄 · 채워진 것 640". 두 구역 모두 `feature_seen` 통과.
+- 넓은 시험 묶음(`--since-ref 51f9058ae`): "5 failed, 30881 passed, 366 skipped". 하나는 고쳤고, 넷은 바탕이나 이 컴퓨터 탓이었다.
+
+일부러 틀리게 해 보기: 보내기 · 고치기 · 설정 · 돈 문 · 평가 설정에서 자리를 뽑아 한 곳씩 틀리게 바꿨다. 시험이 놓친 자리를 보고 견주기 시험 셋(`test_edit_photos_same.py` · `test_spend_and_send_door_same.py` · `test_eval_settings_same.py`)을 더했다. 돈 문은 놓친 9곳 가운데 8곳, 평가 설정은 7곳 가운데 6곳을 이제 잡는다. 그 둘에 남은 한 곳씩은 바꿔도 결과가 같다. 보내기 · 고치기에 남은 놓침은 뜻이 같은 바꿈이거나, 옛 글과 같다고 확인한 코드라 시험을 더하지 않았다.
+
+보지 못한 것: PostgreSQL 에서 여러 사람이 똑같은 순간에 누르는 것, 진짜 AI · 채널톡 · 알림으로 나가는 것, 진짜 저장소에 사진을 올리는 것(가짜 저장소로만 봤다).
 
 ## 안내서에서 막히거나 모호했던 것 (2026-12-25)
 
