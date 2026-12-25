@@ -32,21 +32,11 @@ def _record_immutable_ack_receipt(
     db: Any, actor_user_id: Any, order_id: int, idem_key: str,
     body: dict[str, Any], response_body: dict[str, Any],
 ) -> None:
-    """Order 불변 ack 의 idempotency receipt 1건을 기록한다(mutation_version bump 없음).
+    """확인했다는 요청을 받았다는 기록만 남긴다. 주문의 버전은 올리지 않는다.
 
-    execute_order_mutation 은 version 을 무조건 bump 하므로 ack(Order 불변)에는 쓸 수 없다.
-    대신 REV-00 receipt 만 receipt-only 경로로 남겨 same-token 재요청을 replay(event 0)로
-    수렴시킨다. resulting_versions 는 빈 dict(변경 order 없음)로 둔다.
-
-    (actor, PRODUCTION_CHANGE_ACK, key) unique 제약이 same-token 동시 요청을 막는다 — 두
-    번째 insert 는 flush 에서 IntegrityError 를 던져 호출부가 rollback→replay 하게 한다.
-
-    :param db: business 트랜잭션 세션(호출부가 commit 소유).
-    :param actor_user_id: 요청 actor(receipt 소유자·idempotency scope).
-    :param order_id: 대상 주문 id(scope_hash 구성).
-    :param idem_key: idempotency key(≤64자, None 아님 — 호출부가 존재 확인 후 전달).
-    :param body: 요청 payload(request_hash 계산).
-    :param response_body: replay 시 돌려줄 저장 응답 body.
+    `execute_order_mutation` 은 버전을 늘 올려서, 주문을 바꾸지 않는 확인에는 쓸 수 없다.
+    같은 키로 다시 온 요청은 이 기록을 보고 처음 답을 그대로 돌려준다.
+    바뀐 주문이 없으니 `resulting_versions` 는 빈 사전이다.
     """
     now = now_utc_naive()
     db.add(
