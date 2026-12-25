@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import importlib.util
 import logging
 from types import ModuleType
 from typing import Any, Iterator
@@ -12,6 +13,18 @@ from sqlalchemy import event, select
 
 from db import db_session, engine
 from models import AiStaffEvalMark, CsAgentTurn, SecurityLog, SystemSetting
+from tests.support.area_paths import AREAS_ENV
+
+
+def on_the_old_side(name: str) -> ModuleType:
+    """시험 재료 모듈을 스위치를 끈 채 따로 한 벌 불러온다. 어느 스위치를 켜고 돌려도 재료가 옛 자리의 클래스로 만들어진다."""
+    spec = importlib.util.find_spec(name)
+    assert spec is not None and spec.loader is not None, name
+    copy = importlib.util.module_from_spec(spec)
+    with pytest.MonkeyPatch.context() as patch:
+        patch.delenv(AREAS_ENV, raising=False)
+        spec.loader.exec_module(copy)
+    return copy
 
 
 def share_imports(monkeypatch: pytest.MonkeyPatch, old: ModuleType, new: ModuleType) -> None:

@@ -17,7 +17,7 @@
 | s1 ~ s3 | AI 직원 손보기 | 끝 |
 | t1 | 워커 바퀴 견주기 시험 | 끝 |
 | w1 | 워커 코드가 새 자리에서 도는지 미리 보기 | 끝. 아래 '워커 쪽 미리 보기' |
-| r1 | 검토 | 셋으로 나눠 다 봤다. 찾은 것 셋은 고쳤고, 하나는 이름만 남기면 없어진다(아래 '할 일' 7) |
+| r1 | 검토 | 셋으로 나눠 다 봤다. 찾은 것 셋은 고쳤고, 하나는 이름만 남기면 없어진다(아래 '할 일' 7). 그 뒤 두 갈래로 한 번 더 봤고 고칠 것은 없었다 |
 
 ## 정한 것과 까닭
 
@@ -58,12 +58,12 @@
 2. `evals/base.py` 의 `JOB_PATH` 는 대기열에 넣는 글자라 옛 자리 그대로다. 옛 파일을 지우기 전에, 대기열이 빈 때를 골라 새 자리로 바꾼다.
 3. `foms/services/orders/order_mutation_policy.py` 의 `foms.services.cs_agent.send_auth:can_use_send_screen` 글자도 옛 파일을 지우기 전에 바꾼다.
 4. `test_cs_memo` 의 '메모와 보내기만 채널톡에 쓴다' 시험은 옛 폴더만 본다. 옛 코드를 지울 때 새 폴더를 보게 바꾼다.
-5. `tests/areas/assistant` · `tests/areas/ai_staff` 의 옛/새 견주기 시험은 옛 코드를 지울 때 함께 정리한다.
+5. `tests/areas/` 는 `tools/qa/test_lists/` 의 구역 시험 표에 없어서 `area_gate.py` 가 돌리지 않는다(다른 구역도 같다). 켜기 전에 `python -m pytest tests/areas/assistant tests/areas/ai_staff` 를 따로 돌린다. `tests/areas/assistant` · `tests/areas/ai_staff` 의 옛/새 견주기 시험은 옛 코드를 지울 때 함께 정리한다.
 6. AI 에게 보내는 글과 저장되는 까닭 글에 남은 날짜 · '사장님'은 글이 바뀌면 답이 달라지므로 그대로 뒀다(`onto/block.py` · `weekly_fix/store.py` · `resort.py`).
 7. 옛 `brain_spend.py` 를 이름만 남기는 일은 워커를 새 코드로 바꾸는 일과 같은 배포에 넣는다. 그 사이에는 `BrainError` 가 두 벌이라, 뜻 찾기 돈 줄이 부르는 도중에 깨지면 새 초안 코드가 회사 지식 쪽 오류를 못 알아본다. 배우기 바퀴는 두 벌을 다 받게 해 두었다. 이름만 남기면 한 벌이 되어 저절로 없어진다.
 8. `judge.py` 의 `differs_verdict` 는 시험만 부른다. 옛 코드를 지울 때 뺄지 정한다.
 
-함께 쓰는 시험 가운데 고친 것: 이 구역 시험 184개 파일이 옛 코드와 새 코드를 이름표 하나로 함께 보게 했고, `test_cs_latest_models` 의 AI 부르는 파일 목록과 `test_notification_type_catalog` 의 알림 보내는 자리 목록에 새 자리를 더했다.
+함께 쓰는 시험 가운데 고친 것: 이 구역 시험 184개 파일이 옛 코드와 새 코드를 이름표 하나로 함께 보게 했고, `test_cs_latest_models` 의 AI 부르는 파일 목록과 `test_notification_type_catalog` 의 알림 보내는 자리 목록, `test_propose_create_callers` 의 부르는 자리 목록에 새 자리를 더했다. `test_new_areas` 도 고쳤다(위 '정한 것').
 
 ## 옛 결함 (고치지 않고 적어만 둔다. 새 코드도 똑같다)
 

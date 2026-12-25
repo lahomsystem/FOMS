@@ -19,8 +19,9 @@ from foms.services.cs_agent.brain_spend import BrainUnavailable
 from foms.services.cs_agent.masking import MaskLeak
 from foms.services.cs_agent.state import KST
 from foms.services.jobs import queue as job_queue
-from tests.areas.ai_staff.evals_pair import clear, share_imports, stored, watched
-from tests.domains import test_ai_staff_evals as ev
+from tests.areas.ai_staff.evals_pair import clear, on_the_old_side, share_imports, stored, watched
+
+ev = on_the_old_side("tests.domains.test_ai_staff_evals")
 
 NOW = datetime.datetime(2026, 5, 20, 14, 0, tzinfo=KST)
 ASKED_AT = datetime.datetime(2026, 5, 10, 20, 0)  # UTC 로 적힌 때 — 한국은 다음 날이다

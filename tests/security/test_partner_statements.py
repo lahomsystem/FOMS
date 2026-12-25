@@ -191,6 +191,8 @@ def test_pending_list_and_bulk_issue_only_complete(app, priced):
     assert [r["order_id"] for r in client.get(f"{API}/pending").get_json()["data"]["rows"]] == [ready, custom]
     bulk = client.post(f"{API}/issue-complete").get_json()["data"]
     assert len(bulk["issued"]) == 1 and bulk["skipped"] == []
+    logged = db_session.query(SecurityLog).filter_by(action="PARTNER_STATEMENT_ISSUED").all()
+    assert len(logged) == 1 and "한꺼번에" in logged[0].message
     left = [r["order_id"] for r in client.get(f"{API}/pending").get_json()["data"]["rows"]]
     assert left == [custom]
     issued = client.get(f"{API}/issued").get_json()["data"]["rows"]

@@ -7,7 +7,7 @@ from __future__ import annotations
 from sqlalchemy.orm.attributes import flag_modified
 
 from db import db_session
-from models import Notification, Order, SecurityLog, User
+from models import Notification, Order, OrderMutationReceipt, SecurityLog, User
 from tests.security.partner_fixtures import (  # noqa: F401 — pytest fixture 재노출
     _PAYLOAD,
     _client,
@@ -85,6 +85,7 @@ def test_info_edit_while_intake_open_updates_columns_intake_and_history(app, wor
     assert intake["measured_time"] == "10:30" and intake["requested_construction"]["date"] == "2026-11-03"
     assert intake["info_edits"][-1]["before"]["customer"]["name"] == _PAYLOAD["customer_name"]
     assert db_session.query(SecurityLog).filter_by(action="PARTNER_ORDER_INFO_EDITED", target_id=order_id).count() == 1
+    assert db_session.query(OrderMutationReceipt).filter_by(policy_id="PARTNER_INFO_EDIT").count() == 1
     assert db_session.query(Notification).filter_by(order_id=order_id,
                                                     notification_type="PARTNER_ORDER_INFO_EDITED").count() == 1
     assert len(_shipment_notes(order_id)) == 1
