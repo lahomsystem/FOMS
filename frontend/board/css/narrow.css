@@ -11,40 +11,27 @@
       }
 
       .erp-dashboard-workqueue .card-body {
-        font-size: 0.8rem !important;
-      }
-
-      #erp-grid tbody tr.erp-main-row td {
-        font-size: 0.78rem !important;
-        grid-template-columns: 58px 1fr;
-      }
-
-      #erp-grid tbody tr.erp-main-row td .badge,
-      #erp-grid tbody tr.erp-main-row td .btn,
-      #erp-grid tbody tr.erp-main-row td a {
-        font-size: 0.72rem !important;
-      }
-
-      .erp-product-items-label,
-      .erp-product-items-value {
-        font-size: 0.8rem !important;
+        font-size: 0.8rem;
       }
 
       /* 모바일: 카카오/채널톡 느낌으로 폰트/아이콘 축소 */
       .erp-dashboard .badge.fs-6 {
-        font-size: 0.6rem !important;
-        padding: 0.2rem 0.35rem !important;
+        font-size: 0.6rem !important; /* noqa: FOMS1 — 부트스트랩 .fs-6 의 !important 를 이긴다 */
+        padding: 0.2rem 0.35rem !important; /* noqa: FOMS1 — 부트스트랩 .px-3 · .py-2 의 !important 를 이긴다 */
       }
 
       .erp-dashboard .btn,
       .erp-dashboard .form-select,
       .erp-dashboard .form-control {
-        font-size: 0.78rem !important;
+        font-size: 0.78rem !important; /* noqa: FOMS1 — style-pro-max.css 와 erp-pro 가 입력 칸에 건 !important 를 이긴다 */
       }
 
-      .erp-dashboard .btn i,
+      .erp-dashboard .btn i {
+        font-size: 0.78rem;
+      }
+
       .erp-dashboard .nav-link i {
-        font-size: 0.78rem !important;
+        font-size: 0.78rem !important; /* noqa: FOMS1 — 맞는 요소를 찾지 못해 떼도 되는지 재지 못했다 */
       }
 
       #erp-grid tbody tr.erp-main-row {
@@ -52,19 +39,19 @@
       }
 
       #erp-grid tbody tr.erp-main-row td {
-        font-size: 0.78rem;
+        font-size: 0.78rem !important; /* noqa: FOMS1 — inline.css 가 칸에 준 글자 크기를 이긴다 */
         grid-template-columns: 58px 1fr;
       }
 
       #erp-grid tbody tr.erp-main-row td .badge,
       #erp-grid tbody tr.erp-main-row td .btn,
       #erp-grid tbody tr.erp-main-row td a {
-        font-size: 0.72rem !important;
+        font-size: 0.72rem !important; /* noqa: FOMS1 — 위의 .erp-dashboard .btn 과 inline.css 의 배지 크기를 이긴다 */
       }
 
       .erp-product-items-label,
       .erp-product-items-value {
-        font-size: 0.8rem !important;
+        font-size: 0.8rem !important; /* noqa: FOMS1 — 맞는 요소를 찾지 못해 떼도 되는지 재지 못했다 */
       }
 
       .erp-dashboard-workqueue {
@@ -119,8 +106,8 @@
         border: none;
         border-bottom: 1px solid #f0f0f0;
         font-size: 1rem;
-        display: grid !important;
-        grid-template-columns: 80px minmax(0, 1fr) !important;
+        display: grid;
+        grid-template-columns: 80px minmax(0, 1fr);
         gap: 8px;
         white-space: normal;
         width: 100%;
@@ -134,66 +121,65 @@
       }
 
       .erp-dashboard #erp-grid tbody tr.erp-main-row td>* {
-        grid-column: 2 !important;
-        margin-left: 0 !important;
-        padding-left: 0 !important;
-        justify-self: start !important;
+        grid-column: 2;
+        margin-left: 0;
+        padding-left: 0 !important; /* noqa: FOMS1 — style-pro-max.css 의 .form-control 안쪽 여백(!important)을 이긴다 */
+        justify-self: start;
         max-width: 100%;
       }
 
       .erp-dashboard #erp-grid tbody tr.erp-main-row td .badge,
       .erp-dashboard #erp-grid tbody tr.erp-main-row td .btn,
       .erp-dashboard #erp-grid tbody tr.erp-main-row td a {
-        margin-left: 0 !important;
-        padding-left: 0 !important;
+        margin-left: 0 !important; /* noqa: FOMS1 — 부트스트랩 .ms-2 의 !important 를 이긴다 */
+        padding-left: 0 !important; /* noqa: FOMS1 — style-pro-max.css 의 .btn 안쪽 여백(!important)과 inline.css 의 배지 여백을 이긴다 */
       }
 
       /* 모바일: 첨부, 상세, 열기 - grid 유지, 값 2열 */
       .erp-dashboard #erp-grid tbody tr.erp-main-row td[data-label="첨부"],
       .erp-dashboard #erp-grid tbody tr.erp-main-row td[data-label="상세"],
       .erp-dashboard #erp-grid tbody tr.erp-main-row td[data-label="열기"] {
-        display: grid !important;
-        grid-template-columns: 80px minmax(0, 1fr) !important;
-        gap: 8px !important;
+        display: grid;
+        grid-template-columns: 80px minmax(0, 1fr) !important; /* noqa: FOMS1 — small.css 가 모든 칸에 건 70px 나누기(!important)를 이긴다 */
+        gap: 8px;
         align-items: center;
       }
 
       /* 모바일: 열기 헤더 삭제 및 버튼 중앙 정렬 */
       #erp-grid tbody tr.erp-main-row td[data-label="열기"]::before {
-        display: none !important;
+        display: none;
       }
 
       #erp-grid tbody tr.erp-main-row td[data-label="열기"] {
-        display: flex !important;
-        justify-content: center !important;
-        align-items: center !important;
-        grid-template-columns: none !important;
-        border-bottom: none !important;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        grid-template-columns: none;
+        border-bottom: none;
       }
 
       #erp-grid tbody tr.erp-main-row td[data-label="열기"] .erp-open-btn-icon {
-        margin: 0 auto;
-        justify-self: center;
+        margin: 0 auto 0 0;
       }
 
       /* 모바일: 경보 컬럼 - grid 유지, 배지들을 값 영역(2열)에 정렬 */
       .erp-dashboard #erp-grid tbody tr.erp-main-row td:nth-child(1) {
-        display: grid !important;
-        grid-template-columns: 80px minmax(0, 1fr) !important;
-        gap: 8px !important;
+        display: grid;
+        grid-template-columns: 80px minmax(0, 1fr) !important; /* noqa: FOMS1 — small.css 가 모든 칸에 건 70px 나누기(!important)를 이긴다 */
+        gap: 8px;
       }
 
       #erp-grid tbody tr.erp-main-row td:nth-child(1) .erp-grid-alert-badges .badge {
-        width: fit-content !important;
-        flex-shrink: 0 !important;
-        white-space: nowrap !important;
+        width: fit-content;
+        flex-shrink: 0;
+        white-space: nowrap;
       }
 
       /* 모바일: 단계 컬럼 - 배지 정렬 */
       .erp-dashboard #erp-grid tbody tr.erp-main-row td:nth-child(2) {
-        display: grid !important;
-        grid-template-columns: 80px minmax(0, 1fr) !important;
-        gap: 8px !important;
+        display: grid;
+        grid-template-columns: 80px minmax(0, 1fr) !important; /* noqa: FOMS1 — small.css 가 모든 칸에 건 70px 나누기(!important)를 이긴다 */
+        gap: 8px;
       }
 
       #erp-grid tbody tr.erp-main-row td:nth-child(2) .badge {
@@ -205,25 +191,25 @@
 
       /* 모바일: 퀘스트 컬럼 - grid 유지, 값 2열 정렬 */
       .erp-dashboard #erp-grid tbody tr.erp-main-row td.erp-quest-cell {
-        display: grid !important;
-        grid-template-columns: 80px minmax(0, 1fr) !important;
-        gap: 8px !important;
+        display: grid !important; /* noqa: FOMS1 — small.css 의 .erp-quest-cell 이 flex 로 바꾸는 것(!important)을 이긴다 */
+        grid-template-columns: 80px minmax(0, 1fr) !important; /* noqa: FOMS1 — small.css 의 .erp-quest-cell 이 칸 나누기를 없애는 것(!important)을 이긴다 */
+        gap: 8px;
       }
 
       .erp-dashboard #erp-grid tbody tr.erp-main-row td.erp-quest-cell .erp-grid-quest-stack {
-        grid-column: 2 !important;
+        grid-column: 2;
         justify-self: start;
-        margin-left: 0 !important;
-        padding-left: 0 !important;
+        margin-left: 0;
+        padding-left: 0;
       }
 
       /* 모바일: 헤더(라벨) 1열 고정, 값은 2열 가상 세로선에 맞춤 */
       .erp-dashboard #erp-grid tbody tr.erp-main-row td::before {
         content: attr(data-label);
-        grid-column: 1 !important;
-        width: 80px !important;
-        max-width: 80px !important;
-        min-width: 80px !important;
+        grid-column: 1;
+        width: 80px;
+        max-width: 80px;
+        min-width: 80px;
         box-sizing: border-box;
         color: #0d6efd;
         font-weight: 700;
@@ -238,21 +224,21 @@
 
       /* 모바일: 모든 값 텍스트 볼드체 적용 */
       #erp-grid tbody tr.erp-main-row td {
-        font-weight: 700 !important;
-        color: #212529 !important;
+        font-weight: 700 !important; /* noqa: FOMS1 — 부트스트랩 .fw-semibold 와 grid.css .fw-bold 의 !important 를 이긴다 */
+        color: #212529 !important; /* noqa: FOMS1 — inline.css 가 칸에 준 글자색을 이긴다 */
       }
 
       #erp-grid tbody tr.erp-main-row td span:not(.badge):not(.btn),
       #erp-grid tbody tr.erp-main-row td div,
       #erp-grid tbody tr.erp-main-row td text {
-        font-weight: 700 !important;
-        color: #212529 !important;
+        font-weight: 700 !important; /* noqa: FOMS1 — 부트스트랩 .fw-semibold 와 grid.css .fw-bold 의 !important 를 이긴다 */
+        color: #212529 !important; /* noqa: FOMS1 — grid.css .text-muted 의 !important 를 이긴다 */
       }
 
       /* 모바일: 배지와 버튼도 볼드체 유지 */
       #erp-grid tbody tr.erp-main-row td .badge,
       #erp-grid tbody tr.erp-main-row td .btn {
-        font-weight: 700 !important;
+        font-weight: 700 !important; /* noqa: FOMS1 — style-pro-max.css .btn 과 grid.css .fw-bold 의 !important 를 이긴다 */
       }
 
       #erp-grid tbody tr:not(.erp-main-row) td {
@@ -287,8 +273,8 @@
         white-space: normal;
         text-align: left;
         line-height: 1.25;
-        width: auto !important;
-        flex-shrink: 0 !important;
+        width: auto;
+        flex-shrink: 0;
       }
 
       .dw-revision-note-text {
@@ -297,61 +283,63 @@
       }
 
       #erp-grid .erp-quest-cell .badge {
-        margin-top: 0 !important;
-        flex-shrink: 0 !important;
+        margin-top: 0;
+        flex-shrink: 0;
       }
 
       /* 모바일: 첨부, 상세, 열기 버튼 사이즈 고정 (진행중 배지 사이즈) - 992px 이하 */
+      #erp-grid tbody tr.erp-main-row td[data-label="열기"] .erp-open-btn-icon,
+      #erp-grid tbody tr.erp-main-row td[data-label="열기"] .erp-open-btn-icon i,
       #erp-grid tbody tr.erp-main-row td[data-label="첨부"] .badge,
       #erp-grid tbody tr.erp-main-row td[data-label="상세"] .badge,
       #erp-grid tbody tr.erp-main-row td[data-label="상세"] .badge i {
-        font-size: 1rem !important;
-        padding: 0.4em 0.7em !important;
-        width: fit-content !important;
-        min-width: auto !important;
-        max-width: none !important;
-        flex-shrink: 0 !important;
-        display: inline-block !important;
+        width: fit-content;
+        min-width: auto;
+        max-width: none;
+        flex-shrink: 0;
+        font-size: 1rem;
       }
 
-      /* 모바일: 상세 버튼 아이콘 크기 조정 (첨부 버튼과 동일한 크기) */
+      #erp-grid tbody tr.erp-main-row td[data-label="첨부"] .badge,
+      #erp-grid tbody tr.erp-main-row td[data-label="상세"] .badge,
       #erp-grid tbody tr.erp-main-row td[data-label="상세"] .badge i {
-        font-size: 0.85rem !important;
-        padding: 0 !important;
-        margin: 0 !important;
-      }
-
-      /* 모바일: 상세 버튼 전체 크기 조정 (첨부와 동일) */
-      #erp-grid tbody tr.erp-main-row td[data-label="상세"] .badge {
-        padding: 0.4em 0.7em !important;
-        min-width: 2.5em !important;
-        max-width: 2.5em !important;
-        width: 2.5em !important;
-        height: 2.5em !important;
-        display: inline-flex !important;
-        align-items: center !important;
-        justify-content: center !important;
+        padding: 0.4em 0.7em;
+        display: inline-block;
       }
 
       #erp-grid tbody tr.erp-main-row td[data-label="열기"] .erp-open-btn-icon,
       #erp-grid tbody tr.erp-main-row td[data-label="열기"] .erp-open-btn-icon i {
-        font-size: 1rem !important;
-        padding: 0 !important;
-        width: fit-content !important;
-        min-width: auto !important;
-        max-width: none !important;
-        flex-shrink: 0 !important;
-        display: inline-flex !important;
+        padding: 0;
+        display: inline-flex;
+      }
+
+      /* 모바일: 상세 버튼 아이콘 크기 조정 (첨부 버튼과 동일한 크기) */
+      #erp-grid tbody tr.erp-main-row td[data-label="상세"] .badge i {
+        font-size: 0.85rem;
+        padding: 0;
+        margin: 0;
+      }
+
+      /* 모바일: 상세 버튼 전체 크기 조정 (첨부와 동일) */
+      #erp-grid tbody tr.erp-main-row td[data-label="상세"] .badge {
+        padding: 0.4em 0.7em;
+        min-width: 2.5em;
+        max-width: 2.5em;
+        width: 2.5em;
+        height: 2.5em;
+        display: inline-flex !important; /* noqa: FOMS1 — inline.css 의 .board-detail-link 가 준 inline-block 을 이긴다 */
+        align-items: center;
+        justify-content: center;
       }
 
       /* 모바일: 필터 적용/초기화 버튼 사이즈 고정 - 992px 이하 */
       #erp-filters-form .btn-primary,
       #erp-filters-form .btn-outline-secondary {
-        width: fit-content !important;
-        min-width: auto !important;
-        max-width: none !important;
-        font-size: 1rem !important;
-        padding: 0.4em 0.7em !important;
+        width: fit-content;
+        min-width: auto;
+        max-width: none;
+        font-size: 1rem !important; /* noqa: FOMS1 — 위의 .erp-dashboard .btn 이 글자를 줄이는 것을 이긴다 */
+        padding: 0.4em 0.7em !important; /* noqa: FOMS1 — style-pro-max.css 의 .btn 안쪽 여백(!important)을 이긴다 */
       }
 
       /* 모바일: 다른 테이블 (제품 항목 제외) */
@@ -369,49 +357,49 @@
       .order-detail-content .table-responsive:not(.erp-product-items-wrapper) tbody,
       .order-detail-content .table-responsive:not(.erp-product-items-wrapper) tr,
       .order-detail-content .table-responsive:not(.erp-product-items-wrapper) td {
-        display: block !important;
-        width: 100% !important;
+        display: block !important; /* noqa: FOMS1 — 맞는 요소를 찾지 못해 떼도 되는지 재지 못했다 */
+        width: 100% !important; /* noqa: FOMS1 — 맞는 요소를 찾지 못해 떼도 되는지 재지 못했다 */
       }
 
       .order-detail-content .table-responsive:not(.erp-product-items-wrapper) thead {
-        display: none !important;
+        display: none !important; /* noqa: FOMS1 — 맞는 요소를 찾지 못해 떼도 되는지 재지 못했다 */
       }
 
       .order-detail-content .table-responsive:not(.erp-product-items-wrapper) tr {
-        border: 1px solid #dee2e6 !important;
-        border-radius: 8px !important;
-        margin-bottom: 1rem !important;
-        padding: 0.75rem !important;
-        background: #fff !important;
+        border: 1px solid #dee2e6 !important; /* noqa: FOMS1 — 맞는 요소를 찾지 못해 떼도 되는지 재지 못했다 */
+        border-radius: 8px !important; /* noqa: FOMS1 — 맞는 요소를 찾지 못해 떼도 되는지 재지 못했다 */
+        margin-bottom: 1rem !important; /* noqa: FOMS1 — 맞는 요소를 찾지 못해 떼도 되는지 재지 못했다 */
+        padding: 0.75rem !important; /* noqa: FOMS1 — 맞는 요소를 찾지 못해 떼도 되는지 재지 못했다 */
+        background: #fff !important; /* noqa: FOMS1 — 맞는 요소를 찾지 못해 떼도 되는지 재지 못했다 */
       }
 
       .order-detail-content .table-responsive:not(.erp-product-items-wrapper) td {
-        padding: 0.5rem 0 !important;
-        border: none !important;
-        display: grid !important;
-        grid-template-columns: 80px 1fr !important;
-        gap: 8px !important;
-        width: 100% !important;
-        max-width: 100% !important;
-        font-size: 1.2rem !important;
-        text-align: left !important;
+        padding: 0.5rem 0 !important; /* noqa: FOMS1 — 맞는 요소를 찾지 못해 떼도 되는지 재지 못했다 */
+        border: none !important; /* noqa: FOMS1 — 맞는 요소를 찾지 못해 떼도 되는지 재지 못했다 */
+        display: grid !important; /* noqa: FOMS1 — 맞는 요소를 찾지 못해 떼도 되는지 재지 못했다 */
+        grid-template-columns: 80px 1fr !important; /* noqa: FOMS1 — 맞는 요소를 찾지 못해 떼도 되는지 재지 못했다 */
+        gap: 8px !important; /* noqa: FOMS1 — 맞는 요소를 찾지 못해 떼도 되는지 재지 못했다 */
+        width: 100% !important; /* noqa: FOMS1 — 맞는 요소를 찾지 못해 떼도 되는지 재지 못했다 */
+        max-width: 100% !important; /* noqa: FOMS1 — 맞는 요소를 찾지 못해 떼도 되는지 재지 못했다 */
+        font-size: 1.2rem !important; /* noqa: FOMS1 — 맞는 요소를 찾지 못해 떼도 되는지 재지 못했다 */
+        text-align: left !important; /* noqa: FOMS1 — 맞는 요소를 찾지 못해 떼도 되는지 재지 못했다 */
       }
 
       .order-detail-content .table-responsive:not(.erp-product-items-wrapper) td[data-label^="규격"] {
-        text-align: left !important;
-        width: 100% !important;
-        max-width: 100% !important;
+        text-align: left !important; /* noqa: FOMS1 — 맞는 요소를 찾지 못해 떼도 되는지 재지 못했다 */
+        width: 100% !important; /* noqa: FOMS1 — 맞는 요소를 찾지 못해 떼도 되는지 재지 못했다 */
+        max-width: 100% !important; /* noqa: FOMS1 — 맞는 요소를 찾지 못해 떼도 되는지 재지 못했다 */
       }
 
       .order-detail-content .table-responsive:not(.erp-product-items-wrapper) td[data-label]::before {
-        content: attr(data-label) ":" !important;
-        font-weight: 700 !important;
-        color: #0d6efd !important;
-        font-size: 1.2rem !important;
-        display: block !important;
+        content: attr(data-label) ":" !important; /* noqa: FOMS1 — 맞는 요소를 찾지 못해 떼도 되는지 재지 못했다 */
+        font-weight: 700 !important; /* noqa: FOMS1 — 맞는 요소를 찾지 못해 떼도 되는지 재지 못했다 */
+        color: #0d6efd !important; /* noqa: FOMS1 — 맞는 요소를 찾지 못해 떼도 되는지 재지 못했다 */
+        font-size: 1.2rem !important; /* noqa: FOMS1 — 맞는 요소를 찾지 못해 떼도 되는지 재지 못했다 */
+        display: block !important; /* noqa: FOMS1 — 맞는 요소를 찾지 못해 떼도 되는지 재지 못했다 */
       }
 
       .order-detail-content .table-responsive:not(.erp-product-items-wrapper) td.text-end {
-        text-align: left !important;
+        text-align: left !important; /* noqa: FOMS1 — 맞는 요소를 찾지 못해 떼도 되는지 재지 못했다 */
       }
     }

@@ -139,16 +139,12 @@
   cursor: pointer;
 }
 
-/* 좁은 화면의 표 규칙이 배지와 아이콘을 맨 센 규칙으로 줄인다. 이 단추들은 줄지 않아야 한다.
-   그 규칙이 약해지면 이 묶음은 통째로 지운다. */
+/* 좁은 화면의 표 규칙이 배지의 글자와 여백을 줄인다. 이 단추들은 줄지 않아야 한다.
+   narrow.css 와 small.css 의 배지 규칙이 약해지면 이 묶음은 통째로 지운다. */
 @media (max-width: 992px) {
   #erp-grid#erp-grid .board-file-count,
   #erp-grid#erp-grid .board-detail-link {
-    padding: 0.4em 0.7em !important;
-    font-size: 1rem !important;
-  }
-
-  #erp-grid#erp-grid .board-detail-icon {
-    font-size: 1rem !important;
+    padding: 0.4em 0.7em !important; /* noqa: FOMS1 — small.css 의 단추 칸 배지 여백(!important)을 이긴다 */
+    font-size: 1rem !important; /* noqa: FOMS1 — narrow.css 의 td .badge 글자 크기(!important)를 이긴다 */
   }
 }
