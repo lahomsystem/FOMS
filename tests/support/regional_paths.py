@@ -29,6 +29,8 @@ _CODE = {
 _PATCHES: dict[str, tuple[str, str]] = {}
 
 _FILES = {
+    # '보낼까요?' 창을 여닫는 스크립트.
+    "SHARE_STATUS_SCRIPT": ("regional-share-status.js", "dist/regional.js"),
     # 지방 · 자가실측 주문판을 여는 동안 도는 파일.
     "BOARD_SOURCES": (
         ("foms/web/measurement/dashboard.py",),

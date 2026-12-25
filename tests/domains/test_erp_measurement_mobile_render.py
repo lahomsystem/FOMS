@@ -1,7 +1,7 @@
 from datetime import date
 from pathlib import Path
 
-from tests.support.measure_paths import patch_target
+from tests.support.measure_paths import PAGE_STYLE, patch_target
 from werkzeug.security import generate_password_hash
 
 from db import db_session
@@ -412,7 +412,7 @@ def test_measurement_shell_fragment_includes_page_local_css(client, monkeypatch)
 
     full = client.get("/erp/measurement").get_data(as_text=True)
     assert hashed_asset_ref("css/components/foms-v2-domain-heroes.css") in full
-    assert hashed_asset_ref("css/measurement/foms-route-strip.css") in full
+    assert hashed_asset_ref(PAGE_STYLE) in full
 
     frag_resp = client.get(
         "/erp/measurement?view=fragment",
@@ -421,7 +421,7 @@ def test_measurement_shell_fragment_includes_page_local_css(client, monkeypatch)
     assert frag_resp.status_code == 200
     frag = frag_resp.get_data(as_text=True)
     assert hashed_asset_ref("css/components/foms-v2-domain-heroes.css") in frag
-    assert hashed_asset_ref("css/measurement/foms-route-strip.css") in frag
+    assert hashed_asset_ref(PAGE_STYLE) in frag
     assert "<html" not in frag.lower()
 
 

@@ -90,6 +90,9 @@ _PATCHES = {
 #: 글을 직접 읽어 보는 시험이 여는 파일과, 거기 있어야 하는 줄.
 _FILES = {
     "SITE_MEMO_FILE": ("foms/web/measurement/dashboard.py", "foms/areas/measure/service/phone_rows.py"),
+    # 화면 틀의 이름과, 이 화면만 쓰는 스타일.
+    "PAGE_TEMPLATE": ("measurement/dashboard.html", "measure/page.html"),
+    "PAGE_STYLE": ("css/measurement/foms-route-strip.css", "dist/measure.css"),
     "SITE_MEMO_LINE": ("_row.update(build_site_memo(_o))", "row.update(build_site_memo(order))"),
 }
 

@@ -103,22 +103,6 @@
     "why": "창 닫기를 감싸던 try 를 없앴다. 돌아가는 주소는 같다.",
     "test": "tests/frontend/site_map/load-map.test.ts::닫으면 지도를 연 화면으로 간다 (%s)"
   },
-  "templates/measurement/map_view.html#3:warmMapContentEl": {
-    "why": "파일을 읽을 때 하던 카카오 준비를 화면을 시작할 때 openFirstMap 이 한다.",
-    "test": "tests/frontend/site_map/load-map.test.ts::주소의 값대로 칸을 채우고 지도를 부른다 (%s)"
-  },
-  "templates/measurement/map_view.html#3:warmKakaoKey": {
-    "why": "파일을 읽을 때 하던 카카오 준비를 화면을 시작할 때 openFirstMap 이 한다.",
-    "test": "tests/frontend/site_map/load-map.test.ts::주소의 값대로 칸을 채우고 지도를 부른다 (%s)"
-  },
-  "templates/measurement/map_view.html#3:managerInput": {
-    "why": "파일을 읽을 때 달던 손짓을 화면을 시작할 때 startControls 가 단다.",
-    "test": "tests/frontend/site_map/load-map.test.ts::칸을 바꾸면 다시 받고, 다른 날짜에는 출고 번호를 보내지 않는다"
-  },
-  "templates/measurement/map_view.html#3:searchInput": {
-    "why": "파일을 읽을 때 달던 손짓을 화면을 시작할 때 startControls 가 단다.",
-    "test": "tests/frontend/site_map/load-map.test.ts::칸을 바꾸면 다시 받고, 다른 날짜에는 출고 번호를 보내지 않는다"
-  },
   "templates/measurement/map_view.html#3:asVisitValueHtml": {
     "why": "글을 이어 붙이던 것을 html 틀로 바꿔 넣는 값이 저절로 막힌다. 보이는 글은 같다.",
     "test": "tests/frontend/site_map/order-list.test.ts::AS 카드에 방문일까지 남은 날을 적는다"

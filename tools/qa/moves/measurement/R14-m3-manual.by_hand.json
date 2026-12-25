@@ -7,10 +7,6 @@
     "why": "이어지는 줄을 내려가는 되풀이 둘을 함수 하나로 모았다. 고르는 줄은 같다.",
     "test": "tests/frontend/measure/manual-rows.test.ts::%s / 날짜 \"%s\""
   },
-  "static/js/measurement/manual-rows.js:scrapeManualRow": {
-    "why": "타입만 더했다.",
-    "test": "tests/frontend/measure/manual-rows.test.ts::%s / 날짜 \"%s\""
-  },
   "static/js/measurement/manual-rows.js:persistManualRows": {
     "why": "차례 글자가 없으면 빈 글자를 읽는다. 둘 다 0 이 된다.",
     "test": "tests/frontend/measure/manual-rows.test.ts::%s / 날짜 \"%s\""
