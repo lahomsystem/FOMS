@@ -75,7 +75,7 @@ def _undo_created_order_response(db: Session, link_id: int) -> Response:
                                     user_id=session.get("user_id"), is_admin=viewer_is_admin()))
 
 
-#: endpoint 이름 → 새 view.
+#: 주소 이름 → 새 주소 함수.
 NEW_VIEWS = {
     "admin.naver_ingest_attach_order": naver_ingest_attach_order,
     "admin.naver_ingest_repay_reconcile": naver_ingest_repay_reconcile,

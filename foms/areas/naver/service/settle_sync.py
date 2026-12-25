@@ -37,18 +37,17 @@ logger = logging.getLogger("foms.services.integrations.naver_commerce.settle_syn
 
 
 def default_sync_window(today: date, backfill_from: Optional[date]) -> tuple[date, date]:
-    """이번 실행이 훑을 구간 ``(start, end)`` — ``backfill_from`` 또는 오늘-30, 그리고 오늘+14.
+    """이번에 훑을 기간을 정한다. ``backfill_from`` (없으면 30일 전)부터 14일 뒤까지다.
 
-    :func:`run_settle_sync` 와 화면의 동기화 요청 감사 행(``foms/api/cs/settlement_channel.py``)이
-    **같은 함수**를 부른다 — 식을 두 곳에 베끼면 한쪽에 클램프·보정이 붙는 날 감사 행이 조용히
-    거짓이 된다.
+    화면에서 동기화를 요청하면 ``foms/api/cs/settlement_channel.py`` 가 요청한 기간을 접속 기록에 남긴다.
+    그 기간도 이 함수로 구한다. 계산을 두 곳에 따로 두면 한쪽만 고쳤을 때 기록이 실제와 달라진다.
 
     Args:
         today: 오늘(KST 날짜).
-        backfill_from: 소급 적재 시작일(없으면 기본 롤링 구간).
+        backfill_from: 지난 기간을 다시 받을 때의 시작일(없으면 기본 기간).
 
     Returns:
-        ``(구간 시작, 구간 끝)`` — 끝 포함.
+        ``(시작일, 끝일)``. 끝일도 포함한다.
     """
     start = backfill_from or (today - timedelta(days=DEFAULT_ROLLING_DAYS))
     return start, today + timedelta(days=DEFAULT_FUTURE_DAYS)
@@ -59,27 +58,26 @@ def run_settle_sync(session: Session, client: Any, *, today: date, trigger: str,
                     backfill_from: Optional[date] = None, dry_run: bool = False,
                     sleep: Callable[[float], Any] = time.sleep,
                     channel: str = NAVER_SETTLE_CHANNEL_DEFAULT) -> dict[str, Any]:
-    """정산 동기화 1회 실행(커밋은 이 함수가 소유한다).
+    """정산 동기화를 한 번 돌린다. commit 도 이 함수가 한다.
 
-    구간은 기본 ``today-30 .. today+14``, ``backfill_from`` 이 있으면
-    ``backfill_from .. today+14`` 를 30일 창으로 쪼개 순차로 돈다.
+    기간은 :func:`default_sync_window` 가 정한다. 그 기간을 30일씩 나눠 차례로 받는다.
 
     Args:
         session: DB 세션.
-        client: :class:`NaverCommerceClient` 또는 같은 계약의 객체.
+        client: :class:`NaverCommerceClient` 또는 같은 메서드를 가진 객체.
         today: 오늘(KST 날짜).
         trigger: ``SCHEDULE``/``MANUAL``/``BACKFILL``.
         actor_user_id: 화면에서 누른 사람(기록용).
-        backfill_from: 소급 적재 시작일(없으면 기본 구간).
-        dry_run: True 면 **조회만** 하고 DB 에 아무것도 쓰지 않는다(이력 행도 없다).
-        sleep: 호출 간격 대기 함수(테스트 주입용).
+        backfill_from: 지난 기간을 다시 받을 때의 시작일(없으면 기본 기간).
+        dry_run: True 면 조회만 하고 DB 에 아무것도 쓰지 않는다. 실행 기록도 남기지 않는다.
+        sleep: 호출 사이에 쉬는 함수. 시험할 때 바꿔 넣는다.
         channel: 채널 코드.
 
     Returns:
         ``{ok, status, run_id, dry_run, scope, stats, error}``.
 
     Raises:
-        ValueError: ``trigger`` 가 허용 집합 밖일 때(호출 0회로 거절).
+        ValueError: ``trigger`` 가 정해 둔 값이 아닐 때. 네이버를 부르기 전에 거절한다.
     """
     if trigger not in NAVER_SETTLE_RUN_TRIGGERS:
         raise ValueError(f"알 수 없는 실행 유형입니다: {trigger!r}")
@@ -90,7 +88,7 @@ def run_settle_sync(session: Session, client: Any, *, today: date, trigger: str,
     ctx = SyncContext(session=session, client=client, today=today, channel=channel,
                        trigger=trigger, backfill=backfill_from is not None,
                        dry_run=bool(dry_run), sleep=sleep, now=now_utc_naive())
-    # 같은 날짜 행을 지우고 다시 넣는 실행이 둘 겹치면 행이 두 벌 들어간다 — 하나만 돌린다.
+    # 같은 날짜의 줄을 지우고 다시 넣는 일이 둘 겹치면 줄이 두 벌 들어가므로 하나만 돌린다.
     # dry_run 은 아무것도 쓰지 않으니 잠그지 않는다.
     with (nullcontext(True) if ctx.dry_run else settle_sync_lock(session)) as acquired:
         if not acquired:
@@ -98,7 +96,7 @@ def run_settle_sync(session: Session, client: Any, *, today: date, trigger: str,
             return {"ok": False, "status": SETTLE_SYNC_SKIPPED_LOCKED, "run_id": None, "dry_run": False,
                     "scope": scope, "stats": {}, "error": SETTLE_SYNC_SKIPPED_MESSAGE}
         if hasattr(client, "last_quota_limit_header"):
-            # 지난 호출의 관측값이 남아 있으면 첫 호출부터 중단으로 오판한다.
+            # 지난번에 받은 값이 남아 있으면 첫 호출부터 한도에 걸린 줄 알고 멈춘다.
             client.last_quota_limit_header = None
         _open_run(ctx, scope=scope, actor_user_id=actor_user_id)
         return _drive(ctx, start=start, end=end, scope=scope, backfill_from=backfill_from)
@@ -106,8 +104,8 @@ def run_settle_sync(session: Session, client: Any, *, today: date, trigger: str,
 
 def _drive(ctx: SyncContext, *, start: date, end: date, scope: dict,
            backfill_from: Optional[date]) -> dict[str, Any]:
-    """구간을 실제로 훑고 결과를 확정한다(예외를 삼켜 상태로 바꾼다)."""
-    # 진행 표시의 분모. 창을 어떻게 쪼개든 훑는 날짜의 총합은 같다.
+    """기간을 훑고 결과를 적는다. 예외가 나면 밖으로 던지지 않고 실패 상태로 바꿔 돌려준다."""
+    # 진행률을 셈할 때 쓰는 전체 날짜 수. 기간을 어떻게 나누든 같다.
     ctx.total_days = len(list(iter_days(start, end)))
     ctx.note_progress(phase="settle")
     try:
@@ -128,25 +126,25 @@ def _drive(ctx: SyncContext, *, start: date, end: date, scope: dict,
 
 
 def _sync_window(ctx: SyncContext, window_start: date, window_end: date) -> None:
-    """창 하나를 훑는다: 일별 정산 1회 + 건별/수수료는 하루씩."""
+    """나눈 구간 하나를 훑는다. 일별 정산은 한 번에, 건별 정산과 수수료는 하루씩 받는다."""
     sync_settle_daily(ctx, window_start, window_end)
     for day in iter_days(window_start, window_end):
         if ctx.skip_day(day):
-            # 건너뛴 날도 분모에 들어 있다 — 안 세면 진행률이 100% 에 못 닿는다.
+            # 건너뛴 날도 전체 날짜 수에 들어 있어, 세지 않으면 진행률이 100% 가 되지 않는다.
             ctx.note_progress(day=day, advance=True)
             continue
         sync_settle_case(ctx, day)
         sync_settle_commission(ctx, day)
         ctx.note_progress(day=day, advance=True)
     if not ctx.dry_run:
-        # 창마다 커밋한다 — 중간에 멈춰도 여기까지 받은 것은 남는다.
+        # 구간마다 commit 해서 중간에 멈춰도 여기까지 받은 것은 남긴다.
         ctx.session.commit()
-        # 여기까지의 소급 변경은 커밋됐다 — 뒤 창이 실패해도 되돌림 대상이 아니다.
+        # 여기까지의 소급 변경은 저장됐으므로 뒤 구간이 실패해도 되돌리지 않는다.
         ctx.committed_retro = len(ctx.stats["retro_changes"])
 
 
 def _open_run(ctx: SyncContext, *, scope: dict, actor_user_id: Optional[int]) -> None:
-    """실행 이력 행을 ``RUNNING`` 으로 연다(dry_run 은 아무것도 쓰지 않는다)."""
+    """실행 기록 줄을 ``RUNNING`` 으로 만든다. dry_run 이면 아무것도 쓰지 않는다."""
     if ctx.dry_run:
         return
     run = NaverSettleSyncRun(
@@ -158,20 +156,18 @@ def _open_run(ctx: SyncContext, *, scope: dict, actor_user_id: Optional[int]) ->
 
 
 def _discard_failed_window(ctx: SyncContext) -> None:
-    """실패한 창의 부분 교체를 버린다 — 창 단위 원자성.
+    """실패한 구간에서 바꾸다 만 줄을 되돌린다.
 
-    일별은 창 전체를 먼저 교체하고 건별·수수료는 하루씩 교체하므로, 창 도중 예외가 나면
-    세션에 **반쯤 교체된 파티션**이 남는다. 그것을 커밋하면 다음 OK 까지 일별↔건별이 어긋난
-    채로 화면에 실린다(재현: 2일째 예외 → DAILY 는 새 run, CASE 는 하루만 새 run). 앞선 창들은
-    :func:`_sync_window` 가 이미 커밋해 그대로 남는다.
+    일별 정산은 구간 전체를 먼저 바꾸고 건별 정산과 수수료는 하루씩 바꾼다. 그래서 중간에 예외가 나면
+    일별은 새 값인데 건별은 일부만 새 값인 상태가 된다. 이대로 commit 하면 다음에 성공할 때까지 화면의
+    일별 금액과 건별 금액이 맞지 않는다. 앞 구간은 :func:`_sync_window` 가 이미 commit 해서 그대로 남는다.
 
-    되돌린 소급 변경은 관측으로만 남기고(``retro_changes_rolled_back``) RETRO 예외 재료
-    (``retro_changes``)에서는 **미커밋 몫만** 뺀다 — 앞 창에서 커밋된 소급 변경은 DB 가 이미 새 값이라
-    다음 OK 실행이 다시 감지하지 못하므로 여기서 빼면 화면 RETRO 가 그 변화를 영구히 놓친다. 그래서
-    실패 실행에서는 RETRO 와 ``SYNC_FAILED`` 가 공존한다(기본 05:30 실행도 창 2개다).
+    되돌린 소급 변경은 ``retro_changes`` 에서 빼고 ``retro_changes_rolled_back`` 에 적어 둔다. 앞 구간에서
+    저장된 소급 변경은 빼지 않는다. DB 가 이미 새 값이라 다음 실행이 다시 찾아내지 못하므로, 여기서 빼면
+    화면에 영영 나오지 않는다. 그래서 실패한 실행이라도 화면에 소급 변경과 ``SYNC_FAILED`` 가 함께 나올 수 있다.
 
     Args:
-        ctx: 실행 컨텍스트(세션·집계).
+        ctx: 이번 실행의 값(세션 · 집계).
     """
     ctx.session.rollback()
     retro = list(ctx.stats.get("retro_changes") or [])
@@ -181,12 +177,11 @@ def _discard_failed_window(ctx: SyncContext) -> None:
 
 def _finish(ctx: SyncContext, *, status: str, scope: dict,
             error: Optional[str]) -> dict[str, Any]:
-    """이력 행과 워터마크를 마무리하고 반환 dict 을 만든다.
+    """실행 기록과 어디까지 받았는지를 마저 적고 돌려줄 dict 를 만든다.
 
-    ``OK`` 일 때만 성공 구간(coverage)과 ``last_ok_at`` 이 전진한다 — 쿼터 중단·실패는
-    다음 실행이 같은 구간을 다시 훑도록 제자리에 둔다. 그 두 경우는 실패 창의 부분 교체를
-    **먼저 되돌린 뒤**(:func:`_discard_failed_window`) 이력 행만 닫는다 — 이력 행은 별도
-    커밋이라 화면이 실패를 본다. 반환 ``stats`` 는 되돌림 뒤의 것이다(run.stats 와 같다).
+    받아 둔 기간과 ``last_ok_at`` 은 ``OK`` 일 때만 고친다. 호출 한도에 걸렸거나 실패했으면 바꾸다 만 줄을
+    먼저 되돌리고(:func:`_discard_failed_window`), 실행 기록에 실패를 적어 따로 commit 한다. 그래야 화면에
+    실패가 보인다. 돌려주는 ``stats`` 는 되돌린 뒤의 값이라 실행 기록의 ``stats`` 와 같다.
     """
     if not ctx.dry_run and status != "OK":
         _discard_failed_window(ctx)
@@ -206,7 +201,7 @@ def _finish(ctx: SyncContext, *, status: str, scope: dict,
 
 
 def _close_run(ctx: SyncContext, *, status: str, error: Optional[str]) -> None:
-    """실행 이력 행을 종료 상태로 덮는다."""
+    """실행 기록 줄에 끝난 상태를 적는다."""
     if ctx.run_id is None:
         return
     run = ctx.session.get(NaverSettleSyncRun, ctx.run_id)
@@ -220,7 +215,7 @@ def _close_run(ctx: SyncContext, *, status: str, error: Optional[str]) -> None:
 
 def _write_watermark(ctx: SyncContext, *, status: str, scope: dict,
                      error: Optional[str]) -> None:
-    """상태 행을 갱신한다(성공했을 때만 구간을 전진시킨다)."""
+    """동기화 상태를 고친다. 받아 둔 기간은 성공했을 때만 늘린다."""
     state = read_settle_state(ctx.session)
     state["rev"] = int(state.get("rev") or 0) + 1
     state["last_run_at"] = ctx.now.isoformat()

@@ -10,15 +10,15 @@ from foms.areas.naver.service.claim_phase import extract_claim
 
 logger = logging.getLogger("foms.services.integrations.naver_commerce.link_mirror")
 
-#: 사본 컬럼 이름과 상한. 상한은 원본 규격이 아니라 우리가 자르는 길이다 — 채널이 더 긴
-#: 코드를 보내도 사본이 수집을 깨지 않게 한다(마이그레이션 ``nvmirror_00`` 와 같은 값).
+#: 베껴 두는 글자 칸과 그 길이. 네이버가 더 긴 코드를 보내도 수집이 멈추지 않도록 이 길이로 자른다.
+#: DB 칸의 길이와 같아야 한다.
 MIRROR_MAX_LENGTHS = {
     "product_order_status": 30,
     "claim_status": 40,
     "claim_type": 20,
 }
 
-#: 사본 컬럼 전체(정수 컬럼 포함). 갱신 자리가 빠짐없이 쓰는지 계약 테스트가 이 목록을 쓴다.
+#: 베껴 두는 칸 전부. 정수 칸인 결제 금액도 들어 있다.
 MIRROR_COLUMNS = ("product_order_status", "claim_status", "claim_type", "payment_amount")
 
 
@@ -27,7 +27,7 @@ def _text(value: Any) -> str:
 
 
 def _product_order(detail: Any) -> dict[str, Any]:
-    """``productOrder`` 블록. 평평한 응답이면 최상위가 그 역할을 한다(``unwrap_detail`` 규약)."""
+    """상품주문 부분을 준다. ``productOrder`` 가 따로 없으면 상세 전체가 상품주문이다."""
     if not isinstance(detail, dict):
         return {}
     nested = detail.get("productOrder")
@@ -35,15 +35,13 @@ def _product_order(detail: Any) -> dict[str, Any]:
 
 
 def claim_mirror_values(detail: Any) -> dict[str, Optional[Any]]:
-    """스냅샷 1건에서 사본 컬럼 네 개의 값을 만든다.
+    """원본 1건에서 베껴 둘 네 칸의 값을 만든다.
 
-    반환 규약(모듈 docstring 의 NULL/`''` 구분):
-
-    * 계산에 성공했고 값이 없으면 ``''``(금액은 ``0``) — "클레임 없음" 을 뜻한다.
-    * 계산 자체를 못 했으면 ``None`` — "모름" 이고, 읽는 쪽이 스냅샷으로 폴백한다.
+    * 원본에 값이 없으면 ``''``, 금액은 ``0`` 이다. 클레임이 없다는 뜻이다.
+    * 원본을 읽지 못했으면 ``None`` 이다. 모른다는 뜻이라, 읽는 쪽이 원본을 직접 본다.
 
     Args:
-        detail: 상품주문 상세 1건(``raw_snapshot`` 에 넣는 것과 같은 문서).
+        detail: 상품주문 상세 1건. ``raw_snapshot`` 에 넣는 것과 같다.
 
     Returns:
         ``{"product_order_status", "claim_status", "claim_type", "payment_amount"}``.
@@ -58,19 +56,18 @@ def claim_mirror_values(detail: Any) -> dict[str, Optional[Any]]:
     status = _text(product.get("productOrderStatus")) or _text(detail.get("productOrderStatus"))
     values["product_order_status"] = status[:MIRROR_MAX_LENGTHS["product_order_status"]]
 
-    # 금액은 중첩 `productOrder` 안만 본다. `ghost_orders._fold_link` 가 그렇게 읽으므로,
-    # 여기서 평평한 최상위까지 폴백하면 평평한 응답에서 사본이 스냅샷보다 큰 합계를 낸다
-    # (계약 테스트가 이 차이를 잡았다 — 사본은 동치가 먼저다).
+    # 금액은 `productOrder` 안에서만 찾는다. 원본을 읽는 `ghost_orders.fold_link` 도 그렇게 한다.
+    # 여기서만 바깥 값까지 보면, 베낀 값으로 낸 합계가 원본으로 낸 합계보다 커진다.
     nested = detail.get("productOrder")
     amount = nested.get("totalPaymentAmount") if isinstance(nested, dict) else None
-    # `bool` 은 `int` 의 하위형이다 — True 가 1원으로 새지 않게 막는다.
+    # 파이썬은 True 도 정수로 본다. 1원으로 적히지 않게 막는다.
     values["payment_amount"] = (
         amount if isinstance(amount, int) and not isinstance(amount, bool) else 0)
 
     try:
         claim = extract_claim(detail)
     except (ValueError, TypeError, AttributeError, KeyError) as exc:
-        # 사본이라 흐름을 막지 않는다. 클레임 축만 "모름" 으로 남기고 나머지 둘은 유지한다.
+        # 베껴 두는 값이라 수집을 막지 않는다. 클레임 두 칸만 모름으로 두고 나머지 둘은 그대로 준다.
         logger.warning("[NAVER] 클레임 사본 추출 실패(무시): %s", exc)
         values["claim_status"] = None
         values["claim_type"] = None
@@ -82,27 +79,23 @@ def claim_mirror_values(detail: Any) -> dict[str, Optional[Any]]:
 
 
 def apply_claim_mirror(link: Any, detail: Any) -> dict[str, Optional[Any]]:
-    """링크 객체에 사본 값을 제자리로 얹는다(수집·클레임 스윕이 함께 쓴다).
+    """새 원본에서 꺼낸 값을 연결 줄의 칸에 옮겨 적는다. 원본을 새로 받아 바꿀 때 부른다.
 
-    발주확인(``fulfillment``)은 부르지 않는다 — 그 경로는 ``placeOrderStatus`` 만 바꾸고
-    클레임 축·금액·``productOrderStatus`` 는 건드리지 않는다.
-
-    값을 못 뽑아도 기존 사본을 지우지 않는다 — 옛 사본이 빈 값보다 정확하다
-    (``claim_watch`` 의 ``group_key`` 갱신과 같은 규율).
+    발주확인은 ``placeOrderStatus`` 만 바꾸므로 이 함수를 부르지 않아도 된다.
+    꺼내지 못한 값은 옛 값을 그대로 둔다. 비워 두는 것보다 옛 값이 정확하다.
 
     Args:
-        link: ``ExternalOrderLink`` 인스턴스.
+        link: ``ExternalOrderLink`` 줄.
         detail: 상품주문 상세 1건.
 
     Returns:
-        실제로 얹은 값들(진단·테스트용).
+        실제로 옮겨 적은 값.
     """
     values = claim_mirror_values(detail)
     applied: dict[str, Optional[Any]] = {}
     for name in MIRROR_COLUMNS:
         value = values.get(name)
-        # ``None`` = 모름. 덮지 않는다 — 옛 사본이 "모름" 보다 정확하다.
-        # ``''``·``0`` 은 계산된 값이므로 그대로 쓴다(그게 폴백을 끊는 신호다).
+        # ``None`` 은 모른다는 뜻이라 덮어쓰지 않는다. ``''`` 와 ``0`` 은 값이 없다고 확인한 것이라 적는다.
         if value is None:
             continue
         setattr(link, name, value)
@@ -112,22 +105,19 @@ def apply_claim_mirror(link: Any, detail: Any) -> dict[str, Optional[Any]]:
 
 def snapshot_from_mirror(*, claim_status: Any, claim_type: Any,
                          payment_amount: Any) -> dict[str, Any]:
-    """사본 값으로 판정용 최소 스냅샷을 만든다 — 술어를 두 벌로 만들지 않으려고.
+    """베껴 둔 값을 원본과 같은 모양으로 되돌린다.
 
-    사본을 읽는 쪽이 `if 사본: ... else: 스냅샷 ...` 처럼 판정을 따로 쓰면 그 순간 술어가
-    두 벌이 되어 어긋난다. 대신 사본을 같은 모양의 문서로 되돌려 기존 판정
-    함수(:func:`mapping.extract_claim`·``ghost_orders._fold_link``)에 그대로 넣는다.
-
-    되돌릴 수 있는 이유: ``claim_status``·``claim_type`` 자체가 :func:`mapping.extract_claim`
-    의 결과라, 그것을 ``productOrder`` 자리에 놓으면 같은 함수가 같은 값을 다시 낸다.
+    베낀 값을 볼 때와 원본을 볼 때 판정 코드를 따로 쓰면 둘이 어긋날 수 있다. 모양을 맞춰 주면
+    :func:`extract_claim` 과 ``ghost_orders.fold_link`` 를 그대로 쓸 수 있다. 클레임 두 칸은
+    :func:`extract_claim` 이 낸 값이라, 되돌려 넣어도 같은 값이 나온다.
 
     Args:
-        claim_status: 사본 ``claim_status``.
-        claim_type: 사본 ``claim_type``.
-        payment_amount: 사본 ``payment_amount``.
+        claim_status: 연결 줄의 ``claim_status``.
+        claim_type: 연결 줄의 ``claim_type``.
+        payment_amount: 연결 줄의 ``payment_amount``.
 
     Returns:
-        ``{"productOrder": {...}}`` 모양의 문서.
+        ``{"productOrder": {...}}`` 모양의 dict.
     """
     return {
         "productOrder": {

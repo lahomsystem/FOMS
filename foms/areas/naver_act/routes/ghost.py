@@ -49,7 +49,7 @@ def naver_ingest_ghost_repay_settled(order_id: int):
                                    user_id=session.get("user_id"), username=session.get("username")))
 
 
-#: endpoint 이름 → 새 view.
+#: 주소 이름 → 새 주소 함수.
 NEW_VIEWS = {
     "admin.naver_ingest_ghost_discard": naver_ingest_ghost_discard,
     "admin.naver_ingest_ghost_repay_expected": naver_ingest_ghost_repay_expected,

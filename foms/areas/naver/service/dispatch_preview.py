@@ -21,18 +21,18 @@ from foms.core.settings import env_text
 
 logger = logging.getLogger("foms.services.integrations.naver_commerce.bulk_dispatch")
 
-#: 수집 커버리지 시작에 두는 안전 여유(일). ERP 접수일은 네이버 주문일보다 **뒤**일 수
-#: 있어(며칠 뒤 입력), 접수일이 커버리지 안이어도 원본은 커버리지 밖일 수 있다. 경계
-#: 근처는 "네이버 주문이 아니다"로 단정하지 않고 모른다고 말한다.
+#: 수집을 시작한 날에 더하는 여유(일). ERP 접수일은 네이버 주문일보다 며칠 늦을 수 있어, 접수일이
+#: 수집한 기간 안이어도 네이버 원본은 그 기간 밖일 수 있다. 시작 무렵의 주문은 "네이버 주문이
+#: 아니다"라고 단정하지 않고 모른다고 말한다.
 COVERAGE_MARGIN_DAYS = 14
 
 
 def coverage_start(session: Session) -> Optional[str]:
-    """수집이 실제로 훑은 구간의 시작(``YYYY-MM-DD``) — 모르면 None.
+    """수집이 실제로 훑은 기간의 첫날(``YYYY-MM-DD``). 모르면 None.
 
-    소급 수집(백필)을 돌렸으면 그 요청 시작이 커버리지 시작이다. 안 돌렸으면 워터마크
-    이후만 있으므로 **모른다**고 답한다 — 모름을 아는 척하면 화면이 "네이버 주문이 아니다"를
-    틀리게 단정하고, 진짜 네이버 건을 판매자센터로 떠넘기게 된다.
+    지난 주문 다시 훑기를 돌렸으면 그때 고른 시작일이 첫날이다. 돌리지 않았으면 언제부터 모았는지
+    알 수 없어 모른다고 답한다. 아는 척하면 화면이 진짜 네이버 주문을 "네이버 주문이 아니다"라고
+    잘못 말해 직원을 판매자센터로 보내게 된다.
 
     Args:
         session: DB 세션.
@@ -45,12 +45,13 @@ def coverage_start(session: Session) -> Optional[str]:
     return raw[:10] or None
 
 
-def _is_lahom_orderer(sd: Any) -> bool:
-    """발주사가 우리 브랜드인가 — ``parties.orderer.name`` 에 회사 표의 ``brand_keyword`` 가 들어 있는지.
+def _is_our_orderer(sd: Any) -> bool:
+    """발주사가 우리 브랜드인가. ``parties.orderer.name`` 에 회사 표의 ``brand_keyword`` 가 들어 있는지 본다.
 
-    판정 규칙은 브랜드 판정(:func:`foms.services.kakao_alimtalk.resolve_brand`)·도면 로고
-    (``drawing_wizard_defaults._resolve_logo``)와 같다. 발주사가 비어 있으면 우리 브랜드가 아니다 —
-    네이버 수집분은 발주사를 항상 채워서 만든다(:func:`~foms.areas.naver.service.constants.default_orderer_name`).
+    브랜드를 가리는 :func:`foms.services.kakao_alimtalk.resolve_brand` 와 도면 로고를 고르는
+    ``drawing_wizard_defaults._resolve_logo`` 도 같은 규칙을 쓴다. 발주사가 비어 있으면 우리 브랜드가
+    아니다. 네이버에서 모은 주문은 발주사를 늘 채워서 만든다
+    (:func:`~foms.areas.naver.service.constants.default_orderer_name`).
 
     Args:
         sd: 주문 ``structured_data``.
@@ -97,7 +98,7 @@ def _split_by_origin(orders: list[Any], *, closed: set[int],
     unknown: list[dict[str, Any]] = []
     skipped = 0
     for oid, name, received, sd in orders:
-        if not _is_lahom_orderer(sd):
+        if not _is_our_orderer(sd):
             skipped += 1
             continue
         row = {"order_id": int(oid), "customer": str(name or ""),
@@ -114,22 +115,22 @@ def _split_by_origin(orders: list[Any], *, closed: set[int],
 def classify_unsendable(session: Session, *, on_date: str,
                         matched_order_ids: Optional[set[int]] = None,
                         closed_order_ids: Optional[set[int]] = None) -> dict[str, Any]:
-    """그날 실측인데 **여기서는 보낼 수 없는** 주문을 갈래로 나눈다 — 읽기 전용.
+    """그날 실측이지만 여기서는 보낼 수 없는 주문을 갈래로 나눈다. 읽기만 한다.
 
-    링크가 없다는 것만으로는 원본이 없는 건과 네이버 주문이 아닌 건을 가를 수 없다. 접수일이
-    수집이 훑은 구간 안인데 원본이 없으면 네이버 주문이 아니고, 구간 밖이면 **모른다**.
+    연결 줄이 없다는 것만으로는 원본을 못 받은 주문과 네이버 주문이 아닌 것을 가를 수 없다. 접수일이
+    수집한 기간 안인데 원본이 없으면 네이버 주문이 아니고, 기간 밖이면 모른다고 답한다.
 
     Args:
         session: DB 세션.
         on_date: ``YYYY-MM-DD``.
         matched_order_ids: :func:`find_unlinked_matches` 가 이미 짚은 주문 id. 두 줄이 같은
             집을 두고 다른 말을 하지 않게 뺀다.
-        closed_order_ids: 이미 끝난 집이라 후보에서 **뺀** 집이 짚던 주문 id. 원본이 있으니
+        closed_order_ids: 이미 끝난 집이라 후보에서 뺀 집이 짚던 주문 id. 원본이 있으니
             네이버 주문이 아니라고 하지 않고 모르는 쪽에 넣는다.
 
     Returns:
         ``{"foreign": [...], "unknown": [...], "coverage_from": "YYYY-MM-DD"|""}``.
-        각 행은 ``{"order_id", "customer", "received_date"}``.
+        각 줄은 ``{"order_id", "customer", "received_date"}``.
     """
     start = coverage_start(session)
     blank: dict[str, Any] = {"foreign": [], "unknown": [], "coverage_from": start or ""}
@@ -154,21 +155,21 @@ def classify_unsendable(session: Session, *, on_date: str,
 
 
 def _row_of(target: BulkDispatchTarget) -> dict[str, Any]:
-    """집 1개를 템플릿이 읽는 평평한 dict 로 편다.
+    """집 한 곳을 템플릿이 바로 읽을 수 있는 한 겹짜리 dict 로 바꾼다.
 
     Args:
-        target: 집 1개.
+        target: 집 한 곳.
 
     Returns:
-        렌더 값 dict.
+        화면에 그릴 값 dict.
     """
     return {
         "link_id": target.link_id,
         "order_no": target.external_order_no,
         "order_ids": target.order_ids,
         "customer": " · ".join(target.customer_names) or "(주문 미생성)",
-        "product_orders": len(target.pending_link_ids),      # 그대로 — superseded 줄이 이 값을 쓴다
-        "sendable_orders": len(target.sendable_link_ids),    # 새 키: 실제로 나갈 건수
+        "product_orders": len(target.pending_link_ids),      # 아직 안 나간 건수. superseded 줄이 이 값을 쓴다
+        "sendable_orders": len(target.sendable_link_ids),    # 실제로 나갈 건수
         "claim_excluded": len(target.claim_excluded_link_ids),
         "sent_orders": len(target.sent_link_ids),
         "measurement_done": target.measurement_done,
@@ -273,9 +274,9 @@ def build_preview(session: Session, *, on_date: str) -> dict[str, Any]:
     Returns:
         :func:`_empty_preview` 와 같은 칸을 가진 dict.
 
-        * ``count``/``rows``: **보낼 게 남은** 집(막힌 집 포함).
-        * ``superseded``: 취소 확정 뒤 재결제 집으로 나간 집 수.
-        * ``day_total``/``day_rows``: 오늘 네이버 집 **전체**(이미 나간 집 포함).
+        * ``count``/``rows``: 보낼 것이 남은 집(막힌 집 포함).
+        * ``superseded``: 취소가 확정된 뒤 재결제한 집으로 나간 집 수.
+        * ``day_total``/``day_rows``: 오늘 네이버 집 전체(이미 나간 집 포함).
         * ``state``: ``"none"``(대상이 없음) · :func:`_day_state` 의 답.
         * ``unlinked_excluded``: 취소·반품 확정이라 "붙이면 대상" 후보에서 뺀 집 수.
         * ``unlinked_excluded_closed``: 구매확정으로 이미 끝나 뺀 집 수. 까닭이 달라 합치지 않는다.
@@ -300,20 +301,20 @@ def build_preview(session: Session, *, on_date: str) -> dict[str, Any]:
 
 def select_sendable(session: Session, *, on_date: str,
                     limit: Optional[int] = None) -> tuple[list[BulkDispatchTarget], int]:
-    """지금 **보낼 수 있는** 집만 상한까지 골라 준다 — 실행 경로 전용.
+    """지금 보낼 수 있는 집만 상한까지 골라 준다. 실제로 발송할 때만 쓴다.
 
-    화면이 보낸 목록을 믿지 않고 서버가 **다시 계산**한다. 되돌릴 수 없는 조작의 대상을
-    화면이 정하게 두면, 화면이 낡았거나 조작됐을 때 그대로 네이버로 나간다.
+    화면이 보낸 목록을 믿지 않고 서버가 다시 고른다. 발송은 되돌릴 수 없는데 대상을 화면이 정하게
+    두면, 화면이 낡았거나 조작됐을 때 그대로 네이버로 나간다.
 
     Args:
         session: DB 세션.
         on_date: ``YYYY-MM-DD``.
-        limit: 상한. ``None`` 이면 :data:`BULK_DISPATCH_LIMIT` 를 **호출 시점에** 읽는다
-            (기본 인자로 묶으면 def 시점에 값이 굳어 상한을 바꿔도 안 먹는다).
+        limit: 상한. ``None`` 이면 부를 때마다 :data:`BULK_DISPATCH_LIMIT` 를 읽는다. 기본값으로
+            적어 두면 함수를 정의할 때 값이 굳어 나중에 상한을 바꿔도 반영되지 않는다.
 
     Returns:
-        ``(보낼 집 목록, 상한 전 전체 수)``. 두 번째 값이 목록보다 크면 잘린 것이다 —
-        부르는 쪽이 그 사실을 사람에게 **반드시** 말해야 한다.
+        ``(보낼 집 목록, 상한으로 자르기 전 전체 수)``. 전체 수가 목록보다 크면 잘린 것이므로
+        부르는 쪽이 그 사실을 사람에게 꼭 알려야 한다.
     """
     limit = BULK_DISPATCH_LIMIT if limit is None else limit
     sendable = [target for target in select_targets(session, on_date=on_date)

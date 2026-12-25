@@ -57,7 +57,7 @@ def naver_ingest_dock_state(link_id: int):
                     "error": None})
 
 
-#: endpoint 이름 → 새 view.
+#: 주소 이름 → 새 주소 함수.
 NEW_VIEWS = {
     "admin.naver_ingest_dock_state": naver_ingest_dock_state,
 }

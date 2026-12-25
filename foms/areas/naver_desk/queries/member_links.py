@@ -12,6 +12,6 @@ def links_by_id(db: Any, link_ids: list[int]) -> dict[int, ExternalOrderLink]:
     return {
         row.id: row
         for row in db.query(ExternalOrderLink)
-        .filter(ExternalOrderLink.id.in_(link_ids))  # perf-ok: 한 집(최대 십수 건) batch
+        .filter(ExternalOrderLink.id.in_(link_ids))  # perf-ok: 한 집(많아야 십수 건)을 한꺼번에 읽음
         .all()
     }

@@ -76,7 +76,7 @@ def chosen_tab() -> str:
     뜻하던 거르기는 :func:`chosen_filter` 가 살린다.
     """
     if viewer_is_freelancer():
-        # 프리랜서는 이력 탭만 있다(처리 탭은 남의 수집분 전체 · 처리 단추라 열지 않는다).
+        # 프리랜서에게는 전체 내역 탭만 연다. 처리 탭에는 남이 맡은 주문과 처리 단추가 모두 보인다.
         return "all" if can_view_history() else "work"
     raw = (request.args.get("tab") or "").strip().lower()
     tab = raw if raw in WORKBENCH_TABS else "work"

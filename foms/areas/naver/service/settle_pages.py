@@ -1,4 +1,4 @@
-"""정산 동기화 한 번의 진행을 들고 다니며 쪽마다 받아 온다."""
+"""정산 자료를 한 쪽씩 받아 오면서 어디까지 했는지 적는다."""
 
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ logger = logging.getLogger("foms.services.integrations.naver_commerce.settle_syn
 
 @dataclass
 class SyncContext:
-    """한 번의 실행이 들고 다니는 것들(세션·클라이언트·집계)."""
+    """한 번 도는 동안 들고 다니는 값(세션 · 클라이언트 · 집계)."""
 
     session: Session
     client: Any
@@ -38,17 +38,17 @@ class SyncContext:
     now: datetime
     run_id: Optional[int] = None
     calls: int = 0
-    #: 마지막 창 커밋 시점의 ``retro_changes`` 길이. 창마다 커밋되므로 실패 때 되돌릴 수 있는
-    #: 소급 변경은 이 표식 뒤의 꼬리만이다(앞 창의 것은 DB 에 이미 새 값).
+    #: 마지막으로 commit 했을 때의 ``retro_changes`` 길이. 날짜 구간마다 commit 하므로, 실패했을 때
+    #: 되돌릴 수 있는 소급 변경은 이 길이 뒤에 쌓인 것뿐이다. 앞 구간의 것은 이미 DB 에 저장됐다.
     committed_retro: int = 0
-    #: 진행 표시용 — 이번 실행이 훑을 전체 날짜 수와 지금까지 끝낸 수.
+    #: 진행률을 보일 때 쓴다. 이번에 훑을 전체 날짜 수와 지금까지 끝낸 날짜 수다.
     total_days: int = 0
     done_days: int = 0
-    #: 지금 무엇을 하는 중인가(``settle``/``vat``). 화면 문구가 이 값으로 갈린다.
+    #: 지금 받고 있는 것(``settle`` 또는 ``vat``). 이 값에 따라 화면 글이 달라진다.
     phase: str = "settle"
-    #: 지금 훑고 있는 날짜(화면이 "언제까지 왔는지" 를 말한다).
+    #: 지금 훑고 있는 날짜. 화면에 어디까지 왔는지 보여 줄 때 쓴다.
     current_day: Optional[date] = None
-    #: 마지막으로 진행 상황을 DB 에 새긴 시각(``time.monotonic``). 조이는 데 쓴다.
+    #: 마지막으로 진행 상황을 DB 에 적은 시각(``time.monotonic``). 너무 자주 적지 않으려고 본다.
     progress_written_at: Optional[float] = None
     stats: dict[str, Any] = field(default_factory=lambda: {
         "calls": {}, "rows": {}, "retro_changes": [], "partitions": 0,
@@ -56,20 +56,20 @@ class SyncContext:
     })
 
     def note_call(self, endpoint: str) -> None:
-        """호출 1회를 집계한다."""
+        """네이버를 한 번 부른 것을 센다."""
         self.calls += 1
         counters = self.stats["calls"]
         counters[endpoint] = int(counters.get(endpoint, 0)) + 1
 
     def note_coverage(self, endpoint: str, through: date) -> None:
-        """엔드포인트가 어느 날짜까지 성공적으로 훑었는지 기록한다(뒤로 가지 않는다)."""
+        """API 주소마다 어느 날짜까지 받았는지 적는다. 이미 적은 날짜보다 앞으로 되돌리지 않는다."""
         covered = self.stats["last_dates"]
         current = str(covered.get(endpoint) or "")
         covered[endpoint] = max(current, through.isoformat())
 
     def note_progress(self, *, day: Optional[date] = None, phase: Optional[str] = None,
                       advance: bool = False) -> None:
-        """진행 상황을 갱신하고 필요하면 DB 에 새긴다(실패해도 본 작업을 안 막는다)."""
+        """진행 상황을 고치고 필요하면 DB 에 적는다. 적지 못해도 동기화는 계속한다."""
         if phase:
             self.phase = phase
         if day is not None:
@@ -79,7 +79,7 @@ class SyncContext:
         _publish_progress(self)
 
     def progress_payload(self) -> dict[str, Any]:
-        """화면이 그대로 그리는 진행 dict."""
+        """화면에 그대로 보여 줄 진행 상황 dict."""
         total = max(0, int(self.total_days))
         done = min(max(0, int(self.done_days)), total) if total else 0
         return {
@@ -93,22 +93,22 @@ class SyncContext:
         }
 
     def note_rows(self, table: str, count: int) -> None:
-        """적재 행수를 집계한다."""
+        """표마다 넣은 줄 수를 센다."""
         counters = self.stats["rows"]
         counters[table] = int(counters.get(table, 0)) + int(count)
 
     def note_retro(self, change: Optional[dict]) -> None:
-        """소급 변경 1건을 남긴다(None 이면 아무 일도 없다)."""
+        """소급 변경 하나를 적어 둔다. ``None`` 이면 아무것도 하지 않는다."""
         if change:
             self.stats["retro_changes"].append(change)
             logger.warning("[NAVER][정산] 소급 변경 감지 %s", change)
 
     def skip_day(self, day: date) -> bool:
-        """확정 구간(예정일+30일 경과)이면 건너뛴다 — 백필은 건너뛰지 않는다."""
+        """정산 예정일이 30일 넘게 지나 더 바뀌지 않는 날이면 True. 지난 기간을 다시 받을 때는 건너뛰지 않는다."""
         return (not self.backfill) and is_finalized(day, self.today)
 
     def check_quota(self) -> None:
-        """쿼터 헤더가 왔으면 순회를 중단시킨다.
+        """네이버가 호출 한도에 걸렸다는 헤더를 보냈으면 멈춘다.
 
         Raises:
             SettleSyncQuotaAborted: ``client.last_quota_limit_header`` 가 채워졌을 때.
@@ -118,15 +118,15 @@ class SyncContext:
             raise SettleSyncQuotaAborted(f"네이버 호출 쿼터 제한(gncp-gw-quota-limit={header})")
 
 
-#: 진행 상황을 DB 에 새기는 최소 간격(초). 하루치가 1~2초라 매 하루 쓰면 60초 실행에
-#: UPDATE 가 45번 난다 — 화면 갱신 주기(2초)보다 촘촘할 이유가 없다.
+#: 진행 상황을 DB 에 적는 최소 간격(초). 화면이 2초마다 새로 읽으므로 그보다 자주 적을 까닭이 없다.
+#: 하루치를 받는 데 1~2초라 날마다 적으면 1분쯤 도는 동안 UPDATE 가 45번 나간다.
 PROGRESS_MIN_INTERVAL_SECONDS = 2.0
 
 
 def _publish_progress(ctx: SyncContext, *, force: bool = False) -> None:
     """진행 상황을 실행 기록 줄에 적는다. 끝나면 마지막 집계가 이 값을 덮는다.
 
-    표시가 본 작업을 막으면 안 되므로 어떤 실패도 경고 로그로만 남긴다.
+    진행 표시 때문에 동기화가 멈추면 안 되므로 실패해도 경고 로그만 남긴다.
     """
     if ctx.dry_run or ctx.run_id is None:
         return
@@ -143,24 +143,24 @@ def _publish_progress(ctx: SyncContext, *, force: bool = False) -> None:
 
 def fetch_pages(ctx: SyncContext, endpoint: str,
                  call: Callable[[int], dict]) -> list[dict]:
-    """페이지를 끝까지 훑어 ``elements`` 를 모은다(호출 간격 준수 + 쿼터 감시).
+    """마지막 쪽까지 받아 ``elements`` 를 모은다. 호출 간격을 지키고 호출 한도도 살핀다.
 
     Args:
-        ctx: 실행 컨텍스트.
-        endpoint: 집계용 엔드포인트 이름.
-        call: 페이지 번호를 받아 응답 dict 을 주는 호출.
+        ctx: 이번 실행의 값.
+        endpoint: 호출 수를 셀 때 쓰는 API 이름.
+        call: 쪽 번호를 받아 응답 dict 를 주는 함수.
 
     Returns:
-        모든 페이지의 element 목록.
+        모든 쪽의 항목 목록.
 
     Raises:
-        SettleSyncQuotaAborted: 쿼터 헤더를 만났을 때.
+        SettleSyncQuotaAborted: 호출 한도에 걸렸을 때.
     """
     elements: list[dict] = []
     page = 1
     while True:
         if ctx.calls:
-            # 자사 스토어 앱은 2 RPS 고정이고 초과분은 처리되지 않고 실패한다.
+            # 우리 앱은 1초에 두 번까지만 부를 수 있고, 넘긴 호출은 실패한다.
             ctx.sleep(CALL_INTERVAL_SECONDS)
         payload = call(page) or {}
         ctx.note_call(endpoint)
@@ -173,15 +173,15 @@ def fetch_pages(ctx: SyncContext, endpoint: str,
 
 
 def apply_matching(session: Session, rows: list[dict], *, channel: str) -> None:
-    """건별 정산 행에 ``foms_order_id``·``link_id``·``match_status`` 를 채운다(제자리 수정).
+    """건별 정산 줄에 ``foms_order_id`` · ``link_id`` · ``match_status`` 를 채운다. 받은 목록을 바로 고친다.
 
-    ``PROD_ORDER`` 가 아닌 행(배송비·기타비용·리뷰 적립 등)은 붙을 주문이 애초에 없으므로
-    ``NA`` 다 — 미매칭으로 세면 매칭률이 영원히 100% 에 못 닿는다.
+    ``PROD_ORDER`` 가 아닌 줄(배송비 · 기타 비용 · 리뷰 적립 등)은 이을 주문이 애초에 없으므로 ``NA`` 로 둔다.
+    잇지 못한 줄로 세면 연결된 비율이 100% 가 될 수 없다.
 
     Args:
         session: DB 세션.
-        rows: :func:`build_row` 결과 목록(``product_order_id``·``product_order_type`` 보유).
-        channel: 채널 코드(링크도 같은 채널만 본다).
+        rows: :func:`build_row` 결과 목록. ``product_order_id`` 와 ``product_order_type`` 이 있어야 한다.
+        channel: 채널 코드. 연결 줄도 같은 채널 것만 본다.
     """
     wanted = {
         str(row.get("product_order_id"))
@@ -203,7 +203,7 @@ def apply_matching(session: Session, rows: list[dict], *, channel: str) -> None:
 
 
 def is_finalized(day: date, today: date) -> bool:
-    """정산 예정일이 확정 구간(더 이상 안 바뀜)에 들어갔는지.
+    """정산 예정일이 오래 지나 이제 정산 값이 바뀌지 않는 날인지.
 
     Args:
         day: 판정할 날짜.

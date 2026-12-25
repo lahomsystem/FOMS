@@ -12,16 +12,16 @@ class DispatchCalls:
     _request: Callable[..., dict]
 
     def confirm_place_orders(self, product_order_ids: Sequence[str]) -> dict:
-        """발주확인 처리 — ``placeOrderStatus`` 를 확인 완료로 올린다.
+        """발주확인을 보낸다. 네이버의 ``placeOrderStatus`` 가 확인 완료로 바뀐다.
 
-        결제완료 뒤 판매자가 "이 주문 받았다"를 네이버에 알리는 단계다. 이걸 안 하면 발송
+        결제가 끝난 주문을 판매자가 받았다고 네이버에 알리는 단계다. 이것을 하지 않으면 발송
         단계로 넘어가지 않는다.
 
         Args:
             product_order_ids: 발주확인할 ``productOrderId`` 목록.
 
         Returns:
-            응답 payload(원본). 실패는 :class:`NaverCommerceHTTPError` 로 던진다.
+            네이버가 준 응답 그대로. 실패하면 :class:`NaverCommerceHTTPError` 를 낸다.
 
         Raises:
             ValueError: 상품주문번호가 비었을 때. 빈 요청은 보내지 않는다.
@@ -36,21 +36,21 @@ class DispatchCalls:
         )
 
     def dispatch_product_orders(self, dispatches: Sequence[dict]) -> dict:
-        """발송처리 — 배송 시작을 네이버에 기록한다.
+        """발송처리를 보낸다. 네이버에 배송이 시작됐다고 남는다.
 
-        가구는 자사 배송·시공이라 택배사·송장번호가 없다. 그 경우 배송방법은
+        가구는 우리가 직접 배송하고 시공해서 택배사와 송장번호가 없다. 그래서 배송방법은
         ``DIRECT_DELIVERY``(직접 전달)를 쓴다. 구매자는 배송을 추적할 수 없고, 자동 구매확정
         기준이 택배와 달라 정산 시점도 달라진다.
 
         Args:
             dispatches: ``{"productOrderId", "deliveryMethod", "dispatchDate", ...}`` 목록.
-                ``dispatchDate`` 는 ISO8601(밀리초 + 타임존) 이어야 한다.
+                ``dispatchDate`` 는 밀리초와 시간대가 붙은 ISO-8601 이어야 한다.
 
         Returns:
-            응답 payload(원본).
+            네이버가 준 응답 그대로.
 
         Raises:
-            ValueError: 목록이 비었거나 필수 키가 없을 때.
+            ValueError: 목록이 비었거나 꼭 있어야 할 값이 없을 때.
         """
         rows = [row for row in (dispatches or []) if isinstance(row, dict)]
         if not rows:

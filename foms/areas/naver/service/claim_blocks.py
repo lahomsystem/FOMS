@@ -60,13 +60,13 @@ CLAIM_REASON_LABELS = {
 
 
 def claim_reason_text(code: str) -> str:
-    """클레임 사유 코드를 사람이 읽는 문구로. 모르는 코드는 원문 그대로.
+    """클레임 사유 코드를 사람이 읽는 말로 바꾼다. 모르는 코드는 받은 그대로 준다.
 
     Args:
-        code: 네이버가 준 사유 코드(``cancelReason``·``returnReason``).
+        code: 네이버가 준 사유 코드(``cancelReason`` · ``returnReason``).
 
     Returns:
-        한국어 라벨. 매핑에 없으면 입력 원문(빈 값이면 빈 문자열).
+        화면에 보일 한글 사유. 코드가 비어 있으면 빈 문자열.
     """
     raw = (code or "").strip()
     return CLAIM_REASON_LABELS.get(raw.upper(), raw)
@@ -230,11 +230,11 @@ def return_blocks(detail: Any) -> list[dict]:
 
 
 def first_text(blocks: list[dict], *keys: str) -> str:
-    """블록 목록에서 주어진 키 중 처음 만나는 비어 있지 않은 값을 문자열로 준다.
+    """여러 덩이에서 주어진 키의 값을 차례로 찾아, 처음 나온 비어 있지 않은 값을 문자열로 준다.
 
     Args:
         blocks: :func:`claim_blocks` 결과.
-        keys: 같은 뜻으로 쓰이는 키 이름들(취소·반품 이름이 다른 자리).
+        keys: 같은 뜻으로 쓰이는 키 이름들. 취소와 반품은 같은 값을 다른 이름으로 싣는다.
 
     Returns:
         찾은 값(없으면 빈 문자열).

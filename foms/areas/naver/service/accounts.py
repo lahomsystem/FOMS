@@ -10,18 +10,17 @@ from models import User
 
 
 class IngestAccountError(RuntimeError):
-    """수집용 시스템 계정이 없거나 정책에 맞지 않는다 — 주문을 만들지 않는다."""
+    """수집용 시스템 계정이 없거나 조건에 맞지 않는다. 이때는 주문을 만들지 않는다."""
 
 
 def resolve_ingest_account_ids(session: Session) -> tuple[int, int]:
-    """actor(봇)·owner(미배정 보류함) user id 를 확정한다.
+    """주문을 만드는 봇 계정과, 담당이 정해질 때까지 맡아 두는 계정의 id 를 찾는다.
 
-    owner 는 ``create_order`` 의 owner 계약(활성 SALES)을 그대로 만족해야 한다. 아니면
-    주문을 만들지 않는다 — 계정이 잘못된 채로 만들면 엉뚱한 사람에게 배정된다.
+    맡아 두는 계정은 ``create_order`` 가 담당자에게 바라는 조건(사용 중인 SALES)을 그대로 만족해야
+    한다. 아니면 주문을 만들지 않는다. 계정이 잘못된 채로 만들면 엉뚱한 사람에게 배정된다.
 
-    이 함수가 ``ingest`` 가 아니라 여기 있는 이유: 주문 생성은 web 에서도 일어나는데
-    (관리 화면 "주문 만들기") web 이 ``ingest`` 를 import 하면 "네이버 HTTP 는 WORKER
-    단일 출구" 계약 테스트가 red 가 된다. 이 모듈은 DB 만 본다.
+    주문은 관리 화면의 "주문 만들기"로 web 에서도 만든다. 네이버는 워커만 부를 수 있어 web 이
+    ``ingest`` 를 import 하면 안 되므로, 이 함수는 DB 만 읽는 이 파일에 둔다.
 
     Args:
         session: DB 세션.
@@ -30,7 +29,7 @@ def resolve_ingest_account_ids(session: Session) -> tuple[int, int]:
         ``(actor_user_id, owner_user_id)``.
 
     Raises:
-        IngestAccountError: 계정 부재·비활성·비SALES owner.
+        IngestAccountError: 계정이 없거나 멈췄을 때, 또는 맡아 둘 계정이 SALES 가 아닐 때.
     """
 
     actor = session.query(User).filter(User.username == ACTOR_USERNAME).first()

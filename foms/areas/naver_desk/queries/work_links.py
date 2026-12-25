@@ -31,7 +31,7 @@ def order_nos_of_links(db: Any, link_ids: list[int]) -> set[str]:
         return set()
     found = (
         db.query(ExternalOrderLink.external_order_no)
-        .filter(ExternalOrderLink.id.in_(link_ids))  # perf-ok: 페이지 대표 링크 batch
+        .filter(ExternalOrderLink.id.in_(link_ids))  # perf-ok: 이 쪽의 대표 연결 줄을 한꺼번에 읽음
         .all()
     )
     return {(row[0] or "").strip() for row in found if (row[0] or "").strip()}

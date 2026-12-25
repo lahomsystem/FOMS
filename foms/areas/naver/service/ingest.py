@@ -34,29 +34,29 @@ def ingest_detail(
     session: Session, detail: dict, *, today: str, now: Optional[datetime] = None,
     reviewed: bool = False, reviewed_reason: str = "backfill",
 ) -> str:
-    """상세 1건을 **링크로만** 보관한다. 결과 코드를 돌려준다.
+    """상세 1건을 연결 줄로만 보관하고 결과 코드를 돌려준다.
 
     주문은 사람이 "주문 만들기"를 누를 때 만든다. 그래도 필수값이 다 있는지는 여기서 미리
     보고, 없으면 ``PENDING_REVIEW`` 로 남긴다.
 
     Args:
-        session: 호출자 소유 세션(커밋은 호출자).
+        session: 부르는 쪽의 세션. commit 도 부르는 쪽이 한다.
         detail: 상품주문 상세 1건.
-        today: 접수일 대체값(매핑 검증용).
-        now: 테스트용 시각 주입.
-        reviewed: True 면 만든 링크를 **확인 완료로 표시**해 처리 큐에 넣지 않는다.
-        reviewed_reason: ``reviewed`` 표식을 남길 때 쓸 ``triage_state`` 키
-            (``"backfill"`` = 과거 긁어오기, ``"sweep_unknown"`` = 스윕이 처음 본 건).
+        today: 주문 날짜를 읽을 수 없을 때 접수일로 쓸 오늘 날짜.
+        now: 테스트에서 넣는 현재 시각.
+        reviewed: True 면 만든 줄을 확인 완료로 표시해 처리할 목록에 넣지 않는다.
+        reviewed_reason: 확인 완료로 표시한 까닭. ``triage_state`` 의 키로 쓴다. ``"backfill"`` 은
+            지난 구간을 가져온 것이고, ``"sweep_unknown"`` 은 정해진 때마다 도는 수집이 처음 본 것이다.
 
     Returns:
         ``"collected"`` / ``"skipped"`` / ``"pending_review"``.
 
     Raises:
-        NaverMappingError: 상품주문번호가 없어 링크를 만들 수 없을 때.
+        NaverMappingError: 상품주문번호가 없어 연결 줄을 만들 수 없을 때.
     """
     external_id = extract_external_id(detail)
     if not external_id:
-        # 멱등 키가 없으면 링크 행조차 만들 수 없다(UNIQUE 키의 절반이 빈다).
+        # 상품주문번호로 같은 주문이 두 번 들어오는 것을 막으므로, 없으면 연결 줄도 만들 수 없다.
         raise NaverMappingError("productOrderId 가 없어 링크를 만들 수 없다")
 
     try:
@@ -75,7 +75,7 @@ def ingest_detail(
         session.flush()
         savepoint.commit()
     except IntegrityError:
-        # UNIQUE (channel, external_id) — 동시 실행이 먼저 만든 것. 실패가 아니라 skip.
+        # 함께 돌던 다른 수집이 같은 상품주문을 먼저 넣었다. 실패가 아니므로 건너뛴다.
         savepoint.rollback()
         logger.info("[NAVER] 중복 수집 차단(UNIQUE) — productOrderId=%s", external_id)
         return "skipped"
@@ -88,22 +88,22 @@ def sync_naver_orders(
     notify_claims: bool = True, collect_all: bool = False,
     mark_reviewed: bool = False,
 ) -> SyncResult:
-    """한 구간을 수집한다(호출자가 commit 을 소유한다).
+    """한 구간의 주문을 모은다. commit 은 부르는 쪽이 한다.
 
     Args:
         session: DB 세션.
         client: 네이버 클라이언트.
-        start: 구간 시작(워터마크).
+        start: 구간 시작. 보통 지난번에 어디까지 받았는지 적어 둔 시각이다.
         end: 구간 끝(보통 지금).
-        dry_run: True 면 조회까지만 하고 링크를 만들지 않는다.
-        now: 테스트용 시각 주입.
-        notify_claims: False 면 취소·반품 상태는 반영하되 **알림을 만들지 않는다**.
-        collect_all: True 면 **상태로 거르지 않고** 전부 후보로 삼는다(과거 구간 소급 수집).
-            변경 목록에는 **지금** 상태가 실려서, 오래된 주문은 결제완료로 거르면 안 걸린다.
-        mark_reviewed: True 면 만든 링크를 모두 확인 완료로 표시해 처리 큐에 넣지 않는다.
+        dry_run: True 면 조회만 하고 연결 줄을 만들지 않는다.
+        now: 테스트에서 넣는 현재 시각.
+        notify_claims: False 면 취소 · 반품 상태는 반영하되 알림은 만들지 않는다.
+        collect_all: True 면 상태로 거르지 않고 모두 가져온다. 지난 구간을 가져올 때 쓴다.
+            변경 목록에는 주문의 지금 상태가 실려서, 결제완료만 고르면 오래된 주문이 빠진다.
+        mark_reviewed: True 면 만든 줄을 모두 확인 완료로 표시해 처리할 목록에 넣지 않는다.
 
     Returns:
-        :class:`SyncResult` 집계.
+        :class:`SyncResult` 에 담은 건수.
     """
     result = SyncResult()
     changed = client.get_last_changed_statuses(start, end)
@@ -140,7 +140,7 @@ def _pick_fresh(
     """변경 목록에서 상세를 받아 올 새 번호를 고르고, 거른 수를 집계에 적는다.
 
     Returns:
-        ``(새 번호 목록, 그중 처리 큐에 넣지 않을 번호)``. 가르는 규칙은 :func:`partition_feed` 에 있다.
+        ``(새 번호 목록, 그중 처리할 목록에 넣지 않을 번호)``. 가르는 규칙은 :func:`partition_feed` 에 있다.
     """
     folded = feed_status_map(changed)
     known = existing_external_ids(session, list(folded.keys()))
@@ -181,20 +181,19 @@ def run_sweep(
     session: Session, *, client: Any = None, dry_run: bool = False,
     now: Optional[datetime] = None,
 ) -> dict[str, Any]:
-    """워터마크 구간을 1회 수집하고 결과 dict 를 돌려준다(러너·rq job 공용 진입점).
+    """지난번에 받은 곳부터 지금까지를 한 번 모으고 결과를 dict 로 돌려준다.
 
-    성공하면 워터마크를 구간 끝으로 전진시키고, 실패하면 **전진시키지 않고** 사유만
-    기록한다 — 다음 실행이 같은 구간을 다시 훑는다(유실 방지). 커밋은 이 함수가 한다
-    (러너/워커가 tx 를 소유하지 않는 단발 실행이라).
+    성공하면 어디까지 받았는지 적어 둔 시각을 구간 끝으로 옮긴다. 실패하면 옮기지 않고 까닭만
+    적어, 다음 수집이 같은 구간을 다시 읽게 한다. 그래야 빠지는 주문이 없다. commit 은 이 함수가 한다.
 
     Args:
         session: DB 세션.
-        client: 미지정이면 환경변수로 클라이언트를 만든다(WORKER 전용).
-        dry_run: True 면 조회까지만 하고 아무것도 만들지 않으며 워터마크도 안 움직인다.
-        now: 테스트용 시각 주입(KST aware).
+        client: 없으면 환경변수로 만든다. 네이버가 허락한 IP 에서 도는 WORKER 에서만 된다.
+        dry_run: True 면 조회만 하고, 연결 줄도 어디까지 받았는지 적어 둔 시각도 그대로 둔다.
+        now: 테스트에서 넣는 현재 시각. KST 시간대가 붙어 있어야 한다.
 
     Returns:
-        집계 dict(``window`` 구간 + :meth:`SyncResult.as_dict`).
+        모은 구간(``window``)과 :meth:`SyncResult.as_dict` 의 건수.
     """
     current = now or datetime.now(KST)
     start, end = wm.resolve_window(session, now=current)
@@ -227,10 +226,9 @@ def run_sweep(
 
 
 def _check_app_expiry(session: Session, current: datetime) -> Optional[int]:
-    """앱 인증 만료 임박 알림을 태운다. 여기서 나는 오류가 수집을 되돌리면 안 된다.
+    """앱 인증이 끝날 날이 가까우면 알린다. 알림에 실패해도 오류를 올리지 않는다.
 
-    수집은 이미 성공했고 워터마크도 전진했다. 부가 알림 실패로 예외를 올리면 호출자가
-    tx 를 롤백해 **성공한 수집이 통째로 사라진다** — 부가 기능이 본체를 죽이는 구조는 금지.
+    이때는 수집이 끝났지만 아직 commit 전이다. 여기서 오류를 올리면 모은 주문까지 저장되지 않는다.
     """
     try:
         return app_expiry.check_and_notify(session, today=current.date(), now=now_utc_naive())

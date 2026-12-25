@@ -19,11 +19,11 @@ from foms.areas.naver_desk.service.history_axes import (
     history_shipping_due,
 )
 
-#: 클레임 배지에 붙는 미확정 꼬리(목업 `취소 요청 · 확정 전`). 네이버가 아직 확정하지
-#: 않은 두 단계에만 붙고, 라벨 자체는 손대지 않는다 — 정본은 ``CLAIM_STATUS_LABELS`` 다.
+#: 클레임 배지 뒤에 붙여 아직 확정 전임을 알리는 말(예: ``취소 요청 · 확정 전``). 네이버가 확정하지
+#: 않은 두 단계에만 붙인다. 앞의 이름은 ``CLAIM_STATUS_LABELS`` 의 것을 그대로 쓴다.
 _CLAIM_UNSETTLED_TAIL = " · 확정 전"
 
-#: 수거 완료 배지 낱말(``CLAIM_STATUS_LABELS['COLLECT_DONE']``). 꼬리와 겹치는지 볼 때 쓴다.
+#: 수거 완료 배지 낱말(``CLAIM_STATUS_LABELS['COLLECT_DONE']``). 뒤에 붙는 말과 겹치는지 볼 때 쓴다.
 _CLAIM_COLLECT_DONE_LABEL = "수거 완료"
 
 
@@ -127,7 +127,7 @@ def _history_pipe_fields(*, group_size: int, place_done_count: int,
         "dispatch_mismatch_ours_at": dispatch["mismatch_ours_at"],
         "dispatch_state": dispatch_state,
         "dispatch_text": dispatch_text,
-        # 파이프 옆 부속 문구 — 종류는 템플릿이 CSS 클래스로만 옮긴다.
+        # 막대 옆에 붙는 짧은 글. 템플릿은 종류를 CSS 클래스 이름으로만 쓴다.
         "pipe_note_kind": note_kind,
         "pipe_note_text": note_text,
         "naver_skipped": naver_axis["naver_skipped"],
@@ -209,14 +209,14 @@ def history_group_row(group: list[dict[str, Any]]) -> dict[str, Any]:
     Returns:
         내역 표 한 줄.
     """
-    # 대표(본품) = 금액 최대. 0원 구성이 제목이 되면 무슨 주문인지 알 수 없다.
+    # 금액이 가장 큰 줄이 대표(본품)다. 0원짜리 구성품이 제목이 되면 무슨 주문인지 알 수 없다.
     lead = max(group, key=lambda row: (row["amount"] or 0, -row["id"]))
     rest = [row for row in group if row["id"] != lead["id"]]
     amounts = [row["amount"] for row in group if row["amount"] is not None]
     quantities = [row["quantity"] for row in group if row["quantity"] is not None]
     pending = [row for row in group if not row["order_id"]
                and row["sync_status"] in ("COLLECTED", "PENDING_REVIEW")]
-    # 묶음 안 상태를 중복 없이(표시 순서 유지) — 한 집에 성공/실패가 섞일 수 있다.
+    # 한 집에 성공과 실패가 섞일 수 있어, 화면에 보이는 차례대로 겹치지 않게 모은다.
     statuses = list(dict.fromkeys(row["sync_status"] for row in group))
     return {
         "id": lead["id"],
@@ -230,8 +230,8 @@ def history_group_row(group: list[dict[str, Any]]) -> dict[str, Any]:
         "quantity": sum(quantities) if quantities else None,
         "amount": sum(amounts) if amounts else None,
         "payment": lead["payment"],
-        # 승격은 집 단위다 — 한 건이라도 취소·반품이면 promote_link_to_order 가 막는다
-        # (promotion.py). 화면도 같은 판정으로 버튼을 잠가야 헛클릭이 안 난다.
+        # 주문은 집 단위로 만든다. 한 건이라도 취소 · 반품이면 promote_link_to_order 가 막으므로
+        # 화면도 같은 판정으로 단추를 잠근다.
         "claim_blocking": any(row["claim_blocking"] for row in group),
         # 돈이 돌아가는 줄이 하나라도 있으면 집도 빨강이다.
         "claim_money_back": any(row["claim_money_back"] for row in group),
@@ -246,6 +246,6 @@ def history_group_row(group: list[dict[str, Any]]) -> dict[str, Any]:
                               statuses=statuses),
         "pending_link_id": pending[0]["id"] if pending else None,
         "pending_count": len(pending),
-        # 펼침 목록도 대표 먼저(map_group·도크·확인 화면과 같은 순서 규칙).
+        # 펼친 목록도 대표를 맨 앞에 둔다. 주문 문서와 네이버 창도 같은 차례다.
         "members": [lead, *rest],
     }

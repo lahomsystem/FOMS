@@ -36,27 +36,27 @@ OWNER_USERNAME = _OWNER_USERNAME
 
 @dataclass
 class SyncResult:
-    """한 번의 수집 실행 결과(운영 로그·관리 화면 표시용)."""
+    """수집을 한 번 돌린 결과. 로그와 관리 화면에 보여 준다."""
 
-    changed: int = 0            # 변경분 이벤트 총건수
-    candidates: int = 0         # 그중 결제완료(PAYED) 후보
+    changed: int = 0            # 상태가 바뀌었다고 온 이벤트 수
+    candidates: int = 0         # 그중 가져올 상품주문 수(이미 가진 것도 센다)
     fetched: int = 0            # 상세를 실제로 받아온 건수
-    collected: int = 0          # 링크로 보관한 건수(주문은 만들지 않는다)
-    skipped: int = 0            # 이미 수집된 건(멱등 skip)
-    pending_review: int = 0     # 매핑 실패로 보류한 건
-    claims_refreshed: int = 0   # 수집 후 변경분 재조회로 원본을 갱신한 건
-    claims_flagged: int = 0     # 그중 취소·반품 상태인 건
-    claims_notified: int = 0    # 그로 인해 보낸 알림 건수
-    quiet_collected: int = 0    # 처음 본 비결제완료 건(큐 밖으로 수집)
-    dropped_by_status: dict[str, int] = field(default_factory=dict)  # 상태별 버린 건수
+    collected: int = 0          # 연결 줄로 보관한 건수(주문은 만들지 않는다)
+    skipped: int = 0            # 이미 가지고 있어 건너뛴 건수
+    pending_review: int = 0     # 꼭 있어야 할 값이 없어 보류한 건수
+    claims_refreshed: int = 0   # 이미 모은 주문 중 원본을 새로 받아 바꾼 건수
+    claims_flagged: int = 0     # 그중 취소 · 반품 상태인 건수
+    claims_notified: int = 0    # 그 때문에 보낸 알림 수
+    quiet_collected: int = 0    # 처음 봤는데 결제완료가 아니라 처리할 목록에 넣지 않은 건수
+    dropped_by_status: dict[str, int] = field(default_factory=dict)  # 상태별로 가져오지 않은 건수
     link_ids: list[int] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
 
     def as_dict(self) -> dict[str, Any]:
-        """JSON 출력용 dict(runner --json 이 그대로 찍는다).
+        """JSON 으로 내보낼 dict 를 만든다.
 
-        ``created`` 는 **항상 0** 으로 함께 싣는다 — 워터마크에 남은 옛 요약과 관리 화면이
-        같은 키를 읽어 오므로 키를 없애면 과거 실행 기록 표시가 깨진다.
+        수집은 주문을 만들지 않으므로 ``created`` 는 늘 0 이다. 수집을 돌리는 스크립트가
+        이 키를 읽으므로 빼지 않는다.
         """
         return {
             "changed": self.changed,
@@ -82,14 +82,14 @@ resolve_ingest_accounts = _resolve_ingest_account_ids
 
 
 def existing_external_ids(session: Session, external_ids: list[str]) -> set[str]:
-    """이미 링크된 ``productOrderId`` 집합을 배치 조회로 구한다(N+1 금지)."""
+    """이미 연결 줄이 있는 상품주문번호를 한꺼번에 찾는다. 한 건씩 묻지 않는다."""
     if not external_ids:
         return set()
     return collected_external_ids(session, external_ids, channel=CHANNEL)
 
 
 def record_pending(session: Session, *, external_id: str, detail: dict, reason: str) -> None:
-    """매핑 실패 건을 주문 없이 보류 링크로 남긴다(원본 보존)."""
+    """꼭 있어야 할 값이 없는 건을 보류로 남긴다. 원본도 함께 보관한다."""
     session.add(new_link(external_id, detail, sync_status="PENDING_REVIEW", failure_reason=reason[:2000]))
     session.flush()
 
@@ -121,38 +121,37 @@ def new_link(external_id: str, detail: dict, **own: Any) -> ExternalOrderLink:
 
 
 def _place_status_value(detail: dict) -> Optional[str]:
-    """원본에서 발주 상태를 뽑아 컬럼에 넣을 값으로 만든다(없으면 None).
+    """원본에서 발주 상태를 꺼내 칸에 넣을 값으로 만든다.
 
-    정본은 ``raw_snapshot`` 이고 이 컬럼은 필터 전용 사본이다 — 추출이 실패해도 수집은
-    막지 않는다(못 받은 주문은 되돌릴 수 없다).
+    기준이 되는 값은 ``raw_snapshot`` 이고, 이 칸은 목록을 거를 때만 쓴다. 꺼내지 못해도 주문을
+    놓치면 안 되므로 수집은 계속한다.
 
     Args:
         detail: 상품주문 상세 1건.
 
     Returns:
-        상태 문자열(최대 20자) 또는 None.
+        상태 문자열(최대 20자). 없으면 ``None``.
     """
     try:
         status = extract_place_status(detail)["status"]
-    except (ValueError, TypeError, AttributeError, KeyError) as exc:  # 표시용 값이라 흐름을 막지 않는다
+    except (ValueError, TypeError, AttributeError, KeyError) as exc:  # 목록을 거를 때만 쓰는 값이라 수집을 막지 않는다
         logger.warning("[NAVER] 발주 상태 추출 실패(무시): %s", exc)
         return None
     return status[:20] or None
 
 
 def _match_key_values(detail: dict) -> dict[str, Optional[str]]:
-    """원본에서 매칭 축 사본(수령인명·수취인 전화·주문자 전화)을 뽑는다.
+    """원본에서 받는 사람 이름 · 전화와 주문자 전화를 꺼낸다.
 
-    ``_group_key_value`` 와 같은 규약이다 — 정본은 ``raw_snapshot`` 이고 이 값들은 SQL 이
-    "오늘 실측인데 안 붙은 집"을 좁힐 수 있게 두는 필터 전용 사본이다. 추출이 실패해도
-    수집은 막지 않는다(못 받은 주문은 되돌릴 수 없다).
+    기준이 되는 값은 ``raw_snapshot`` 이고, 이 칸들은 오늘 실측인데 주문에 안 붙은 집을 SQL 로 찾을
+    때만 쓴다. 꺼내지 못해도 주문을 놓치면 안 되므로 수집은 계속한다.
 
     Args:
         detail: 상품주문 상세 1건.
 
     Returns:
         ``{"recipient_name", "recipient_phone_digits", "orderer_phone_digits"}``.
-        못 뽑으면 값은 None(읽는 쪽이 옛 스캔 경로로 폴백한다).
+        꺼내지 못한 값은 ``None`` 이고, 그때는 읽는 쪽이 원본을 직접 본다.
     """
     empty = {"recipient_name": None, "recipient_phone_digits": None,
              "orderer_phone_digits": None}
@@ -169,27 +168,26 @@ def _match_key_values(detail: dict) -> dict[str, Optional[str]]:
 
 
 def _group_key_value(detail: dict) -> Optional[str]:
-    """원본에서 묶음('집') 키를 만들어 컬럼에 넣을 값으로 만든다(못 만들면 None).
+    """원본에서 한 집으로 묶는 열쇠를 만든다.
 
-    ``_place_status_value`` 와 같은 규약이다 — 정본은 ``raw_snapshot`` 이고 이 컬럼은
-    이력 표가 SQL 로 집을 셀 수 있게 하는 사본이다. 추출이 실패해도 수집은 막지 않는다
-    (못 받은 주문은 되돌릴 수 없다). 값이 없으면 읽는 쪽이 주문번호로 폴백한다.
+    기준이 되는 값은 ``raw_snapshot`` 이고, 이 칸은 SQL 로 집을 셀 때 쓴다. 만들지 못해도 주문을
+    놓치면 안 되므로 수집은 계속한다. 값이 없으면 읽는 쪽이 주문번호로 묶는다.
 
     Args:
         detail: 상품주문 상세 1건.
 
     Returns:
-        묶음키 문자열 또는 None.
+        집 열쇠 문자열. 만들지 못하면 ``None``.
     """
     try:
         return group_key_text(detail) or None
-    except (ValueError, TypeError, AttributeError, KeyError) as exc:  # 표시용 사본이라 흐름을 막지 않는다
+    except (ValueError, TypeError, AttributeError, KeyError) as exc:  # 집을 셀 때만 쓰는 값이라 수집을 막지 않는다
         logger.warning("[NAVER] 묶음키 계산 실패(무시): %s", exc)
         return None
 
 
 def _safe_unwrap(detail: dict) -> tuple[dict, dict, dict]:
-    """매핑 모듈의 unwrap 을 쓰되 실패해도 흐름을 막지 않는다."""
+    """상세 1건을 :func:`unwrap_detail` 로 나눈다. 실패하면 빈 dict 셋을 주고 계속한다."""
     try:
         return unwrap_detail(detail)
     except Exception as exc:  # noqa: BLE001 — 보류 기록 경로라 실패해도 진행한다
@@ -197,21 +195,21 @@ def _safe_unwrap(detail: dict) -> tuple[dict, dict, dict]:
         return ({}, {}, {})
 
 
-#: 상태 문자열이 아예 없는 변경 이벤트를 셀 때 쓰는 자리표시 키.
+#: 상태가 없이 온 변경 이벤트를 셀 때 쓰는 이름.
 UNKNOWN_STATUS = "UNKNOWN"
 
 
 def feed_status_map(changed: list[dict]) -> dict[str, str]:
-    """변경 이벤트 목록을 ``{상품주문번호: 대표 상태}`` 로 접는다.
+    """변경 이벤트를 상품주문마다 하나로 모아 ``{상품주문번호: 상태}`` 로 만든다.
 
-    같은 상품주문에 이벤트가 여러 개 실려 오면 ``PAYED`` 를 우선한다 — 결제완료 이벤트가
-    하나라도 있으면 그 건은 지금까지와 똑같이 처리 큐 안으로 들어가야 한다.
+    한 상품주문에 이벤트가 여럿이면 ``PAYED`` 를 고른다. 결제완료가 하나라도 있으면 처리할 목록에
+    들어가야 한다.
 
     Args:
         changed: ``last-changed-statuses`` 응답 항목 목록.
 
     Returns:
-        상품주문번호 → 상태(대문자) 사전. 번호가 없는 항목은 버린다.
+        상품주문번호와 대문자로 쓴 상태. 번호가 없는 항목은 버린다.
     """
     folded: dict[str, str] = {}
     for entry in changed or []:
@@ -229,26 +227,22 @@ def feed_status_map(changed: list[dict]) -> dict[str, str]:
 def partition_feed(
     folded: dict[str, str], known: set[str], *, collect_all: bool,
 ) -> tuple[list[str], set[str], dict[str, int]]:
-    """변경 피드를 후보/조용한 후보/버린 것으로 가른다.
+    """바뀐 상품주문을 가져올 것과 가져오지 않을 것으로 가른다.
 
-    규칙 세 줄이 전부다:
-
-    * ``PAYED`` 는 지금까지와 똑같이 후보다(처리 큐 안).
-    * **우리가 모르는** 상품주문번호는 상태와 무관하게 후보로 삼되 '조용한' 쪽에 넣는다.
-      결제가 스윕 시작보다 앞서고 그 뒤 상태 변경만 있는 주문은 결제완료 이벤트를 영영
-      다시 주지 않아, 상태로 거르면 어느 경로에도 안 걸린다.
-      수집 대상 상태를 열거하는 방식은 쓰지 않는다 — 관측하지 못한 상태에서 같은 누락이
-      되풀이된다.
-    * 이미 아는 번호의 비결제완료 이벤트는 지금처럼 상세를 조회하지 않는다(호출량 불변).
-      대신 상태별로 세어 남긴다 — 무음으로 버리면 사후 규명이 불가능하다.
+    * ``PAYED`` 는 가져와서 처리할 목록에 넣는다.
+    * 처음 보는 번호는 상태가 무엇이든 가져오되 처리할 목록에는 넣지 않는다. 수집을 시작하기 전에
+      결제된 주문은 결제완료 이벤트가 다시 오지 않아, 상태로 거르면 끝내 빠진다. 가져올 상태를
+      하나하나 적어 두지 않는 것도, 적지 못한 상태의 주문이 빠지기 때문이다.
+    * 이미 가진 번호가 결제완료가 아닌 상태로 오면 가져오지 않는다. 나중에 까닭을 찾을 수 있게
+      상태별로 세어 둔다.
 
     Args:
         folded: :func:`feed_status_map` 결과.
-        known: 이미 링크가 있는 상품주문번호 집합.
-        collect_all: True 면 상태로 거르지 않는다(과거 구간 소급 수집).
+        known: 이미 연결 줄이 있는 상품주문번호.
+        collect_all: True 면 상태로 거르지 않는다. 지난 구간을 가져올 때 쓴다.
 
     Returns:
-        ``(후보 번호 목록, 조용히 넣을 번호 집합, 상태별 버린 건수)``.
+        ``(가져올 번호, 그중 처리할 목록에 넣지 않을 번호, 상태별로 가져오지 않은 건수)``.
     """
     if collect_all:
         return (list(folded.keys()), set(), {})

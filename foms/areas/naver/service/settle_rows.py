@@ -14,16 +14,16 @@ logger = logging.getLogger("foms.services.integrations.naver_commerce.settle_syn
 
 
 def parse_settle_date(value: Any) -> Optional[date]:
-    """``"YYYY-MM-DD"`` 문자열을 :class:`datetime.date` 로(빈 값·형식 오류는 None).
+    """``"YYYY-MM-DD"`` 문자열을 :class:`datetime.date` 로 바꾼다. 비었거나 형식이 틀리면 None.
 
-    날짜에 시각을 붙이지 않는다 — 정산 날짜는 KST 달력 날짜이고, ``DateTime`` 으로 올리면
-    naive=UTC 저장 규약과 섞여 하루씩 밀린다.
+    날짜에 시각을 붙이지 않는다. 정산 날짜는 한국 달력 날짜인데, 우리 DB 는 시간대 없는 시각을 UTC 로 보므로
+    ``DateTime`` 으로 바꾸면 하루씩 밀린다.
 
     Args:
-        value: 네이버 원문 값(문자열 또는 ``date``).
+        value: 네이버가 준 값(문자열 또는 ``date``).
 
     Returns:
-        파싱된 날짜 또는 None.
+        날짜 또는 None.
     """
     if isinstance(value, datetime):
         return value.date()
@@ -40,12 +40,12 @@ def parse_settle_date(value: Any) -> Optional[date]:
 
 
 def parse_settle_amount(value: Any) -> Optional[Decimal]:
-    """네이버 금액을 :class:`~decimal.Decimal` 로 **그대로** 옮긴다(부호 보존·재계산 금지).
+    """네이버 금액을 :class:`~decimal.Decimal` 로 그대로 옮긴다. 부호를 바꾸거나 다시 계산하지 않는다.
 
-    ``float`` 로 받지 않는 이유는 회계 대사다 — 이진 부동소수는 합계가 1원씩 어긋난다.
+    ``float`` 로 받으면 더할 때 오차가 생겨 합계가 1원씩 어긋날 수 있다.
 
     Args:
-        value: 네이버 원문 값(숫자 또는 숫자 문자열).
+        value: 네이버가 준 값(숫자 또는 숫자 문자열).
 
     Returns:
         Decimal 또는 None(빈 값·숫자가 아닌 값).
@@ -60,14 +60,14 @@ def parse_settle_amount(value: Any) -> Optional[Decimal]:
 
 
 def build_row(element: dict, fields: Sequence[tuple[str, str, str]]) -> dict[str, Any]:
-    """응답 element 하나를 컬럼 dict 으로 옮긴다(원본은 ``raw_snapshot`` 에 통째로).
+    """응답 항목 하나를 우리 표의 칸에 맞춘 dict 로 옮긴다. 원본은 ``raw_snapshot`` 에 통째로 담는다.
 
     Args:
         element: 네이버 응답 ``elements`` 의 한 항목.
-        fields: ``(원문 키, 컬럼명, 종류)`` 지도.
+        fields: ``(네이버 칸 이름, 우리 칸 이름, 종류)`` 목록.
 
     Returns:
-        모델 생성자에 그대로 넘길 수 있는 dict.
+        모델을 만들 때 그대로 넘길 수 있는 dict.
     """
     row: dict[str, Any] = {"raw_snapshot": dict(element)}
     for source_key, column, kind in fields:

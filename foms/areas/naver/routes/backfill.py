@@ -33,11 +33,10 @@ def naver_ingest_backfill():
 def naver_ingest_backfill_state():
     """소급 수집이 어디까지 갔는지만 돌려준다(읽기 전용 GET).
 
-    백필은 창(하루)마다 커밋하며 진척을 남긴다. 화면은 이 경로를 폴링해 ``rev`` 가 바뀌면
-    다시 그린다 — F5 를 기다리게 하면 사람은 멈춘 것으로 읽는다.
+    소급 수집은 하루치가 끝날 때마다 어디까지 했는지 적는다. 화면은 이 주소를 되풀이해 물어보고
+    ``rev`` 가 바뀌면 다시 그린다. 새로고침해야만 바뀌면 사람은 멈춘 줄 안다.
 
-    **쓰기가 없다** — write manifest 등재도 감사 라벨도 없다(GET 은 대상 밖). 권한은
-    실행과 같은 ADMIN 으로 묶는다.
+    DB 에 쓰지 않으므로 접속 기록을 남기지 않는다. 권한은 소급 수집을 시키는 것과 같은 ADMIN 이다.
 
     Returns:
         ``{"success": True, "data": {"rev", "running", "requested_from", "requested_to",
@@ -72,7 +71,7 @@ def naver_ingest_set_app_expiry():
     return jsonify(body), status
 
 
-#: endpoint 이름 → 새 view.
+#: endpoint 이름마다 연결할 view.
 NEW_VIEWS = {
     "admin.naver_ingest_backfill": naver_ingest_backfill,
     "admin.naver_ingest_backfill_state": naver_ingest_backfill_state,

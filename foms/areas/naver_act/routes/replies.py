@@ -17,7 +17,7 @@ __all__ = ["answers_refusal", "asked", "asked_order_id", "asked_text", "need_wor
 
 
 def answers_refusal(view: Callable[..., Any]) -> Callable[..., Any]:
-    """view 가 낸 :class:`Refused` 를 까닭이 담긴 답으로 바꾼다."""
+    """주소 함수가 낸 :class:`Refused` 를 까닭이 담긴 답으로 바꾼다."""
     @wraps(view)
     def wrapped(*args: Any, **kwargs: Any) -> Any:
         try:
@@ -39,7 +39,7 @@ def viewer_is_admin() -> bool:
 
 
 def asked() -> dict[str, Any]:
-    """요청의 JSON 몸. 없거나 못 읽으면 빈 dict."""
+    """요청의 JSON 본문. 없거나 못 읽으면 빈 dict."""
     return request.get_json(silent=True) or {}
 
 

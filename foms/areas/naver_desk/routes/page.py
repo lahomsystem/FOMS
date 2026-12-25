@@ -50,7 +50,7 @@ def naver_ingest_triage():
 
     if viewer_is_freelancer() and not (is_naver_workbench_enabled(session.get("user_id"))
                                         and can_view_history()):
-        # 프리랜서에게 여는 것은 워크벤치의 이력 탭뿐이다.
+        # 프리랜서에게는 작업대의 전체 내역 탭만 연다.
         abort(404)
     # 화면을 그리는 데 걸린 시간을 응답 헤더에 싣는다. 대시보드와 같은 방법이라 두 화면을 견줄 수 있다.
     _t0 = time.perf_counter()
@@ -101,7 +101,7 @@ def naver_ingest_triage_detail() -> str:
     )
 
 
-#: endpoint 이름 → 새 view.
+#: 주소 이름 → 새 주소 함수.
 NEW_VIEWS = {
     "admin.naver_ingest_dashboard": naver_ingest_dashboard,
     "admin.naver_ingest_triage": naver_ingest_triage,

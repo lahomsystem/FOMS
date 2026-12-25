@@ -24,19 +24,19 @@ class SettleCalls:
                          page_size: int = SETTLE_MAX_PAGE_SIZE) -> dict:
         """일별 정산 내역 한 쪽을 조회한다(``GET /v1/pay-settle/settle/daily``).
 
-        네 파라미터(startDate·endDate·pageNumber·pageSize)가 모두 필수인 엔드포인트다.
+        네이버는 시작일 · 종료일 · 쪽 번호 · 쪽 크기를 모두 요구한다.
 
         Args:
             start_date: 조회 시작일.
             end_date: 조회 종료일.
-            page: 페이지 번호(1부터).
-            page_size: 페이지 크기(1~1000).
+            page: 쪽 번호(1부터).
+            page_size: 한 쪽에 담을 건수(1~1000).
 
         Returns:
-            ``{"elements": [...], "pagination": {...}}`` 파싱 결과 원본.
+            네이버가 준 ``{"elements": [...], "pagination": {...}}`` 그대로.
 
         Raises:
-            ValueError: 날짜 타입·페이지 범위가 규격을 벗어날 때.
+            ValueError: 날짜가 아니거나 쪽 번호 · 쪽 크기가 범위를 벗어날 때.
         """
         params = self._settle_period_params(start_date, end_date, page, page_size)
         return self._request("GET", "/v1/pay-settle/settle/daily", params=params)
@@ -48,24 +48,24 @@ class SettleCalls:
     ) -> dict:
         """건별 정산 내역 한 쪽을 조회한다(``GET /v1/pay-settle/settle/case``).
 
-        **기간 조회를 지원하지 않는다** — 하루(``searchDate``)씩 호출한다(Discussion #3709).
+        기간으로는 조회할 수 없어 하루(``searchDate``)씩 부른다(네이버 공개 토론 #3709).
         ``settle_decision_type`` 은 ``period_type`` 이 결제일 기준일 때만 뜻이 있다.
 
         Args:
             search_date: 조회일(하루).
-            period_type: 기간 기준 enum. ``None`` 이면 파라미터를 보내지 않는다.
-            settle_type: 정산 구분 필터(선택).
-            settle_decision_type: 결제일 구분 필터(선택).
-            order_id: 주문 번호 필터(선택).
-            product_order_id: 상품 주문 번호 필터(선택).
-            page: 페이지 번호(1부터).
-            page_size: 페이지 크기(1~1000).
+            period_type: 어느 날짜로 찾을지 정하는 코드. ``None`` 이면 보내지 않는다.
+            settle_type: 이 정산 구분만 찾는다(선택).
+            settle_decision_type: 이 결제일 구분만 찾는다(선택).
+            order_id: 이 주문만 찾는다(선택).
+            product_order_id: 이 상품주문만 찾는다(선택).
+            page: 쪽 번호(1부터).
+            page_size: 한 쪽에 담을 건수(1~1000).
 
         Returns:
-            ``{"elements": [...], "pagination": {...}}`` 파싱 결과 원본.
+            네이버가 준 ``{"elements": [...], "pagination": {...}}`` 그대로.
 
         Raises:
-            ValueError: 날짜 타입·페이지 범위·enum 값이 규격을 벗어날 때.
+            ValueError: 날짜가 아니거나, 쪽 번호 · 쪽 크기 · 코드가 정해진 값이 아닐 때.
         """
         params = self._settle_case_params(
             search_date, period_type=period_type, settle_type=settle_type,
@@ -81,24 +81,24 @@ class SettleCalls:
     ) -> dict:
         """수수료 상세 내역 한 쪽을 조회한다(``GET /v1/pay-settle/settle/commission-details``).
 
-        파라미터는 건별 정산과 같다. 같은 상품 주문이 ``commissionType`` 별로 여러 줄로
-        쪼개져 오므로 분개 키는 ``(productOrderId, commissionType)`` 조합이다.
+        받는 값은 건별 정산과 같다. 상품주문 하나가 ``commissionType`` 마다 한 줄씩 나뉘어 오므로,
+        줄을 구별할 때는 ``(productOrderId, commissionType)`` 을 함께 본다.
 
         Args:
             search_date: 조회일(하루).
-            period_type: 기간 기준 enum. ``None`` 이면 파라미터를 보내지 않는다.
-            settle_type: 정산 구분 필터(선택).
-            settle_decision_type: 결제일 구분 필터(선택).
-            order_id: 주문 번호 필터(선택).
-            product_order_id: 상품 주문 번호 필터(선택).
-            page: 페이지 번호(1부터).
-            page_size: 페이지 크기(1~1000).
+            period_type: 어느 날짜로 찾을지 정하는 코드. ``None`` 이면 보내지 않는다.
+            settle_type: 이 정산 구분만 찾는다(선택).
+            settle_decision_type: 이 결제일 구분만 찾는다(선택).
+            order_id: 이 주문만 찾는다(선택).
+            product_order_id: 이 상품주문만 찾는다(선택).
+            page: 쪽 번호(1부터).
+            page_size: 한 쪽에 담을 건수(1~1000).
 
         Returns:
-            ``{"elements": [...], "pagination": {...}}`` 파싱 결과 원본.
+            네이버가 준 ``{"elements": [...], "pagination": {...}}`` 그대로.
 
         Raises:
-            ValueError: 날짜 타입·페이지 범위·enum 값이 규격을 벗어날 때.
+            ValueError: 날짜가 아니거나, 쪽 번호 · 쪽 크기 · 코드가 정해진 값이 아닐 때.
         """
         params = self._settle_case_params(
             search_date, period_type=period_type, settle_type=settle_type,
@@ -111,20 +111,20 @@ class SettleCalls:
                       page_size: int = SETTLE_MAX_PAGE_SIZE) -> dict:
         """일별 부가세 내역 한 쪽을 조회한다(``GET /v1/pay-settle/vat/daily``).
 
-        **전월 말일까지만 조회된다** — 당월 구간을 넣으면 400 이다. 구간 판단은 호출자
-        (정산 동기화)가 하고 여기서는 받은 구간을 그대로 보낸다.
+        지난달 말일까지만 조회된다. 이번 달이 들어가면 400 이 온다. 구간은 부르는 쪽(정산 동기화)이
+        맞춰 주고, 여기서는 받은 대로 보낸다.
 
         Args:
             start_date: 조회 시작일.
             end_date: 조회 종료일.
-            page: 페이지 번호(1부터).
-            page_size: 페이지 크기(1~1000).
+            page: 쪽 번호(1부터).
+            page_size: 한 쪽에 담을 건수(1~1000).
 
         Returns:
-            ``{"elements": [...], "pagination": {...}}`` 파싱 결과 원본.
+            네이버가 준 ``{"elements": [...], "pagination": {...}}`` 그대로.
 
         Raises:
-            ValueError: 날짜 타입·페이지 범위가 규격을 벗어날 때.
+            ValueError: 날짜가 아니거나 쪽 번호 · 쪽 크기가 범위를 벗어날 때.
         """
         params = self._settle_period_params(start_date, end_date, page, page_size)
         return self._request("GET", "/v1/pay-settle/vat/daily", params=params)
@@ -133,19 +133,19 @@ class SettleCalls:
                       page_size: int = SETTLE_MAX_PAGE_SIZE) -> dict:
         """건별 부가세 내역 한 쪽을 조회한다(``GET /v1/pay-settle/vat/case``).
 
-        일별 부가세와 같은 기간 제약(전월 말일까지)을 받는다.
+        일별 부가세처럼 지난달 말일까지만 조회된다.
 
         Args:
             start_date: 조회 시작일.
             end_date: 조회 종료일.
-            page: 페이지 번호(1부터).
-            page_size: 페이지 크기(1~1000).
+            page: 쪽 번호(1부터).
+            page_size: 한 쪽에 담을 건수(1~1000).
 
         Returns:
-            ``{"elements": [...], "pagination": {...}}`` 파싱 결과 원본.
+            네이버가 준 ``{"elements": [...], "pagination": {...}}`` 그대로.
 
         Raises:
-            ValueError: 날짜 타입·페이지 범위가 규격을 벗어날 때.
+            ValueError: 날짜가 아니거나 쪽 번호 · 쪽 크기가 범위를 벗어날 때.
         """
         params = self._settle_period_params(start_date, end_date, page, page_size)
         return self._request("GET", "/v1/pay-settle/vat/case", params=params)
@@ -162,22 +162,9 @@ class SettleCalls:
                             settle_type: Optional[str], settle_decision_type: Optional[str],
                             order_id: Optional[str], product_order_id: Optional[str],
                             page: int, page_size: int) -> dict:
-        """건별 정산·수수료 상세 공용 파라미터를 만든다 — ``None`` 은 **보내지 않는다**.
+        """건별 정산과 수수료 상세가 함께 쓰는 요청 칸을 만든다.
 
-        빈 필터를 실어 보내면 400 이 나므로 값이 없는 파라미터는 키째로 뺀다.
-
-        Args:
-            search_date: 조회일.
-            period_type: 기간 기준 enum(``None`` 이면 생략).
-            settle_type: 정산 구분 enum(``None`` 이면 생략).
-            settle_decision_type: 결제일 구분 enum(``None`` 이면 생략).
-            order_id: 주문 번호(``None``·공백이면 생략).
-            product_order_id: 상품 주문 번호(``None``·공백이면 생략).
-            page: 페이지 번호.
-            page_size: 페이지 크기.
-
-        Returns:
-            쿼리 파라미터 dict.
+        빈 값을 실어 보내면 400 이 나므로, ``None`` 이거나 공백뿐인 값은 칸째로 뺀다.
         """
         optional = {
             "periodType": self._settle_enum(period_type, PERIOD_TYPES, "period_type"),
@@ -194,17 +181,17 @@ class SettleCalls:
 
     @staticmethod
     def _settle_page_params(page: int, page_size: int) -> dict:
-        """페이지 파라미터를 검증해 만든다(문서 규격: 번호 1 이상, 크기 1~1000).
+        """쪽 번호와 쪽 크기를 확인해 요청 칸으로 만든다.
 
         Args:
-            page: 페이지 번호.
-            page_size: 페이지 크기.
+            page: 쪽 번호(1부터).
+            page_size: 한 쪽에 담을 건수(1~1000).
 
         Returns:
             ``{"pageNumber": ..., "pageSize": ...}``.
 
         Raises:
-            ValueError: 규격 밖일 때 — 400 을 맞기 전에 여기서 멈춘다.
+            ValueError: 범위를 벗어났을 때. 네이버에 보내 400 을 받기 전에 멈춘다.
         """
         try:
             page_no = int(page)
@@ -223,21 +210,21 @@ class SettleCalls:
 
     @staticmethod
     def _settle_enum(value: Optional[str], allowed: dict, field: str) -> Optional[str]:
-        """enum 파라미터를 허용 집합으로 검증한다 — ``None``·공백이면 ``None``(생략).
+        """보내도 되는 코드인지 확인한다. ``None`` 이거나 공백뿐이면 ``None`` 을 준다.
 
-        문서에 없는 값을 보내면 400 이다. 스냅샷에서 처음 본 코드를 그대로 요청에 싣지
-        않도록, 보내는 값은 공식 범례(``settle_enums``)로만 받는다.
+        문서에 없는 코드를 보내면 400 이 온다. 그래서 네이버 문서의 코드를 옮겨 둔 ``settle_enums``
+        에 있는 것만 받는다.
 
         Args:
             value: 요청에 실을 코드.
-            allowed: 허용 코드 카탈로그(코드→라벨).
-            field: 오류 문구에 쓸 파라미터 이름.
+            allowed: 보내도 되는 코드와 그 이름.
+            field: 오류 글에 적을 인자 이름.
 
         Returns:
-            검증된 코드 또는 ``None``.
+            확인한 코드 또는 ``None``.
 
         Raises:
-            ValueError: 허용 집합 밖의 코드일 때.
+            ValueError: ``allowed`` 에 없는 코드일 때.
         """
         if value is None:
             return None
@@ -252,17 +239,17 @@ class SettleCalls:
 
     @staticmethod
     def _settle_date(value: date, field: str) -> str:
-        """조회 날짜를 ``yyyy-MM-dd`` 문자열로 만든다(KST 날짜 그대로).
+        """조회 날짜를 ``yyyy-MM-dd`` 문자열로 만든다. 시간대는 바꾸지 않는다.
 
         Args:
-            value: ``datetime.date``(``datetime`` 이면 날짜 부분만 쓴다).
-            field: 오류 문구에 쓸 파라미터 이름.
+            value: 날짜. ``datetime`` 이면 날짜 부분만 쓴다.
+            field: 오류 글에 적을 인자 이름.
 
         Returns:
-            ISO 날짜 문자열.
+            ``yyyy-MM-dd`` 문자열.
 
         Raises:
-            ValueError: date 가 아닐 때 — 문자열을 그대로 넘겨 조용히 400 을 맞지 않게.
+            ValueError: 날짜가 아닐 때. 문자열을 그대로 보냈다가 400 을 받지 않게 막는다.
         """
         if isinstance(value, datetime):
             value = value.date()
@@ -274,14 +261,7 @@ class SettleCalls:
 
     @staticmethod
     def _settle_text(value: Optional[str]) -> Optional[str]:
-        """선택 문자열 파라미터를 정리한다 — 공백뿐이면 ``None``(빈 필터를 안 보낸다).
-
-        Args:
-            value: 원본 값.
-
-        Returns:
-            공백 제거 문자열 또는 ``None``.
-        """
+        """앞뒤 공백을 뗀 글을 준다. 남는 글이 없으면 ``None`` 을 주어 보내지 않게 한다."""
         if value is None:
             return None
         text = str(value).strip()

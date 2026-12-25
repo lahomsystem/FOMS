@@ -20,7 +20,7 @@ from models import ExternalOrderLink, Order
 def _history_key_query(db: Any, key_col: Any, *, status: Optional[str], place_pending: bool,
                        dispatch_pending: bool, relation_filter: bool, find: str,
                        mine_user_id: Optional[int], mine_is_freelancer: bool) -> Any:
-    """걸러 보기에 맞는 집을 집마다 한 줄로 고르는 query.
+    """걸러 보기에 맞는 집을 집마다 한 줄로 고르는 조회문.
 
     걸러 보기는 모두 '그런 연결 줄이 하나라도 있는 집'을 고른다.
     """
@@ -66,7 +66,7 @@ def links_of_keys(db: Any, key_col: Any, page_keys: list) -> list[ExternalOrderL
     return (
         db.query(ExternalOrderLink)
         .filter(ExternalOrderLink.channel == "NAVER",
-                key_col.in_(page_keys))  # perf-ok: 페이지 키 batch(최대 PAGE_SIZE)
+                key_col.in_(page_keys))  # perf-ok: 이 쪽의 묶음 키로 한꺼번에 읽음(최대 PAGE_SIZE)
         .order_by(ExternalOrderLink.created_at.desc(), ExternalOrderLink.id.desc())
         .all()
     )

@@ -59,13 +59,13 @@ def naver_ingest_save_reject_templates():
         f"네이버 반품 거부 상용구 저장 ({len(result['templates'])}개)",
         session.get("user_id"),
         action="NAVER_INGEST_REJECT_TEMPLATES_SAVE",
-        # 어떤 문장이 언제 들어갔는지가 곧 "고객이 무슨 말을 받았나"의 뿌리다.
+        # 고객이 어떤 글을 받았는지 나중에 확인할 수 있게 저장한 글을 그대로 남긴다.
         detail={"templates": result["templates"], "version": result["version"]},
     )
     return jsonify({"success": True, "data": result, "error": None})
 
 
-#: endpoint 이름 → 새 view.
+#: endpoint 이름마다 연결할 view.
 NEW_VIEWS = {
     "admin.naver_ingest_save_reject_templates": naver_ingest_save_reject_templates,
 }

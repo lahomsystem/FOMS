@@ -31,15 +31,15 @@ def iter_days(start: date, end: date) -> list[date]:
 
 def split_windows(start: date, end: date, size_days: int = BACKFILL_WINDOW_DAYS
                   ) -> list[tuple[date, date]]:
-    """긴 구간을 ``size_days`` 짜리 창으로 쪼갠다(끝 포함, 한 job 안에서 순차 처리).
+    """긴 기간을 ``size_days`` 일씩 나눈다. 시작일과 끝일을 모두 포함한다.
 
     Args:
         start: 구간 시작.
         end: 구간 끝.
-        size_days: 창 길이(일).
+        size_days: 한 구간의 날짜 수.
 
     Returns:
-        ``(창 시작, 창 끝)`` 목록.
+        ``(구간 시작, 구간 끝)`` 목록.
     """
     if end < start:
         return []
@@ -54,7 +54,7 @@ def split_windows(start: date, end: date, size_days: int = BACKFILL_WINDOW_DAYS
 
 
 def last_month_bounds(today: date) -> tuple[date, date]:
-    """전월 1일과 말일을 준다(부가세는 전월 말일까지만 조회된다)."""
+    """지난달 1일과 말일을 준다. 부가세는 지난달 말일까지만 조회된다."""
     first_of_this_month = today.replace(day=1)
     last_day = first_of_this_month - timedelta(days=1)
     return (last_day.replace(day=1), last_day)
@@ -62,15 +62,15 @@ def last_month_bounds(today: date) -> tuple[date, date]:
 
 def resolve_vat_months(state: dict[str, Any], today: date, *,
                        backfill_from: Optional[date]) -> list[tuple[date, date]]:
-    """이번 실행에서 적재할 부가세 달 목록을 정한다.
+    """이번에 부가세를 받을 달을 정한다.
 
-    규칙: 매달 10일 이후에 전월 확정본을 **한 번만** 당긴다(``vat_final_month`` 로 기억).
-    백필이면 ``backfill_from`` 의 달부터 전월까지 월 단위로 전부 다시 받는다.
+    매달 10일부터 지난달의 확정된 값을 한 번만 받고, 받은 달을 ``vat_final_month`` 에 적어 둔다.
+    지난 기간을 다시 받을 때는 ``backfill_from`` 이 든 달부터 지난달까지 한 달씩 전부 다시 받는다.
 
     Args:
         state: 현재 상태 dict.
         today: 오늘.
-        backfill_from: 백필 시작일(아니면 None).
+        backfill_from: 지난 기간을 다시 받을 때의 시작일(아니면 None).
 
     Returns:
         ``(달 첫날, 달 말일)`` 목록(할 일이 없으면 빈 목록).
@@ -92,9 +92,9 @@ def resolve_vat_months(state: dict[str, Any], today: date, *,
 
 
 def sync_settle_daily(ctx: SyncContext, start: date, end: date) -> None:
-    """일별 정산을 구간으로 받아 ``settle_expect_date`` 별 파티션으로 교체한다.
+    """일별 정산을 기간으로 받아 ``settle_expect_date`` 날짜마다 옛 줄을 새 줄로 바꾼다.
 
-    응답에 없는 날짜도 **비운다** — 행이 통째로 사라진 소급 변경을 놓치지 않기 위해서다.
+    응답에 없는 날짜의 줄도 지운다. 그래야 네이버에서 줄이 통째로 사라진 소급 변경을 놓치지 않는다.
     """
     elements: list[dict] = []
     for win_start, win_end in split_windows(start, end, DAILY_RANGE_MAX_DAYS):
@@ -124,7 +124,7 @@ def sync_settle_daily(ctx: SyncContext, start: date, end: date) -> None:
 
 
 def sync_settle_case(ctx: SyncContext, day: date) -> None:
-    """건별 정산 하루치를 받아 ``search_date`` 파티션으로 교체한다(매칭 포함)."""
+    """건별 정산 하루치를 받아 우리 주문과 잇고, ``search_date`` 가 그날인 옛 줄을 새 줄로 바꾼다."""
     elements = fetch_pages(
         ctx, "settle/case",
         lambda page: ctx.client.get_settle_cases(day, page=page))
@@ -145,7 +145,7 @@ def sync_settle_case(ctx: SyncContext, day: date) -> None:
 
 
 def sync_settle_commission(ctx: SyncContext, day: date) -> None:
-    """수수료 상세 하루치를 받아 ``search_date`` 파티션으로 교체한다."""
+    """수수료 상세 하루치를 받아 ``search_date`` 가 그날인 옛 줄을 새 줄로 바꾼다."""
     elements = fetch_pages(
         ctx, "settle/commission-details",
         lambda page: ctx.client.get_settle_commission_details(day, page=page))
@@ -165,10 +165,10 @@ def sync_settle_commission(ctx: SyncContext, day: date) -> None:
 
 
 def sync_vat_month(ctx: SyncContext, month_start: date, month_end: date) -> None:
-    """부가세 한 달치(일별 + 건별)를 받아 ``settle_basis_date`` 파티션으로 교체한다.
+    """부가세 한 달치를 일별 · 건별로 받아 ``settle_basis_date`` 날짜마다 옛 줄을 새 줄로 바꾼다.
 
-    전월 말일까지만 조회되는 구간이므로 여기 들어온 값은 전부 **확정본**이다
-    (``is_final=True``).
+    지난달 말일까지만 조회되므로 여기서 받는 값은 모두 확정된 값이다. 그래서 일별 줄에
+    ``is_final=True`` 를 적는다.
     """
     for endpoint, fetch, model, fields in (
         ("vat/daily", ctx.client.get_vat_daily, NaverVatDaily, VAT_DAILY_FIELDS),

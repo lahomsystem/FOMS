@@ -10,14 +10,13 @@ from models import ExternalOrderLink
 
 
 def group_key_expression() -> Any:
-    """묶음키 SQL 식 — ``group_key`` → ``external_order_no`` → ``link:<id>`` 순 폴백.
+    """집을 묶는 열쇠를 SQL 식으로 준다.
 
-    ``group_key`` 컬럼이 정본이다. 비어 있는 행(컬럼 신설 전 수집분·backfill 전)은
-    예전 규칙인 주문번호로 떨어진다 — 정확도는 예전만 못해도 화면이 죽지 않는다.
-    둘 다 없으면 링크 단독으로 센다.
+    ``group_key`` 칸을 쓰고, 비었으면 주문번호(``external_order_no``)를 대신 쓴다. 주문번호로는 덜
+    정확하게 묶이지만 화면은 그대로 볼 수 있다. 둘 다 없으면 ``link:<id>`` 로 그 줄만 한 집으로 센다.
 
     Returns:
-        ``gk`` 라벨이 붙은 SQLAlchemy 식.
+        ``gk`` 라는 이름을 붙인 SQLAlchemy 식.
     """
 
     return func.coalesce(
@@ -28,20 +27,18 @@ def group_key_expression() -> Any:
 
 
 def resolve_group_key(link: Any) -> str:
-    """파이썬 쪽 같은 규칙 — :func:`group_key_expression` 과 결과가 같아야 한다.
+    """연결 줄 하나의 집 열쇠를 준다. :func:`group_key_expression` 과 결과가 같아야 한다.
 
-    ``.strip()`` 을 쓰지 않는다. 묶음키의 구분자(:data:`mapping.GROUP_KEY_SEP`)는
-    제어문자 U+001F 인데, 파이썬은 이걸 공백문자로 친다(``GROUP_KEY_SEP.isspace()``
-    가 True). 전화·주소가 빈 집의 키(``"N-1" + SEP + SEP``)에서 ``.strip()`` 이 구분자를
-    잘라 ``"N-1"`` 을 만드는데, SQL 쪽 ``nullif(group_key, '')`` 는 자르지 않는다 —
-    같은 행이 두 키로 읽혀 이 모듈이 없애려던 '정의가 두 벌' 결함이 그대로 재발한다.
-    빈 문자열만 값이 아닌 것으로 보는 것이 ``nullif`` 와 정확히 같은 판정이다.
+    ``.strip()`` 을 쓰면 안 된다. 열쇠의 세 값을 잇는 제어 문자(``order_fields.GROUP_KEY_SEP``)를
+    파이썬은 공백으로 본다. 전화와 주소가 빈 집은 열쇠가 이 문자로 끝나서 ``.strip()`` 이 잘라 내지만,
+    SQL 의 ``nullif`` 는 자르지 않는다. 그러면 같은 줄의 열쇠가 둘로 갈린다. 그래서 ``nullif`` 처럼
+    빈 문자열만 값이 없는 것으로 본다.
 
     Args:
-        link: ``ExternalOrderLink`` 행.
+        link: ``ExternalOrderLink`` 줄.
 
     Returns:
-        묶음키 문자열.
+        집 열쇠 문자열.
     """
     stored = getattr(link, "group_key", None) or ""
     if stored:

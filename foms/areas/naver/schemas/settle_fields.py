@@ -5,42 +5,42 @@ from __future__ import annotations
 from decimal import Decimal
 from typing import Optional
 
-#: 정산 동기화 상태(워터마크)를 담는 ``SystemSetting`` 키. 주문 수집 워터마크
-#: (``naver_sync_watermark``)·백필 상태(``naver_backfill_state``)와 **다른 행**이다.
+#: 정산을 어디까지 받았는지 적는 ``SystemSetting`` 키. 주문 수집(``naver_sync_watermark``)이나
+#: 주문 소급 수집(``naver_backfill_state``)과는 따로 적는다.
 SETTING_KEY = "naver_settle_sync_state"
 
-#: 다른 정산 동기화가 돌고 있어 건너뛴 실행의 상태. 이력 행을 만들지 않으므로 DB 상태 집합
-#: (``NAVER_SETTLE_RUN_STATUSES``)에는 없고 반환 dict 에만 실린다.
+#: 다른 정산 동기화가 돌고 있어 건너뛰었다는 상태. 실행 기록을 만들지 않으므로 DB 에 적는 상태
+#: (``NAVER_SETTLE_RUN_STATUSES``)에는 없고 돌려주는 dict 에만 담긴다.
 SETTLE_SYNC_SKIPPED_LOCKED = "SKIPPED_LOCKED"
 SETTLE_SYNC_SKIPPED_MESSAGE = "이미 다른 곳에서 정산 동기화가 돌고 있어 건너뛰었습니다."
 
-#: 기본 구간: 오늘에서 이만큼 뒤로.
+#: 따로 정하지 않으면 며칠 전부터 받을지.
 DEFAULT_ROLLING_DAYS = 30
 
-#: 기본 구간: 오늘에서 이만큼 앞으로(정산 예정일은 미래 날짜로 잡힌다).
+#: 며칠 뒤까지 받을지. 정산 예정일은 앞으로 올 날짜로 잡히기 때문이다.
 DEFAULT_FUTURE_DAYS = 14
 
-#: 정산 예정일이 이 일수보다 과거면 네이버가 더 이상 바꾸지 않는다(확정 구간).
+#: 정산 예정일이 이 일수보다 더 지났으면 네이버가 이제 바꾸지 않는 것으로 본다.
 FINALIZED_AFTER_DAYS = 30
 
-#: 백필을 쪼개는 창 길이(일). 한 job 안에서 순차로 돈다.
+#: 긴 기간을 며칠씩 나눠 받을지. 나눈 구간은 작업 하나 안에서 차례로 돈다.
 BACKFILL_WINDOW_DAYS = 30
 
-#: ``settle/daily`` 한 번의 ``startDate``~``endDate`` 폭 상한. 네이버는 **1개월 이내**만 받는다
-#: (문서에는 없고, 넘기면 400 ``LocalDatePeriod`` 가 온다). 28일이면 2월 포함 어느 달에도 안전하다.
+#: ``settle/daily`` 를 한 번 부를 때 물을 수 있는 가장 긴 날짜 수. 네이버는 한 달 안쪽만 받고, 넘기면
+#: 400 ``LocalDatePeriod`` 를 준다(문서에는 없다). 28일이면 2월에도 넘지 않는다.
 DAILY_RANGE_MAX_DAYS = 28
 
-#: 부가세 확정본을 당길 수 있는 날(익월 이 날 이후). 네이버는 확정 여부를 알려주지
-#: 않으므로 우리가 규칙을 정한다(문서에는 없다).
+#: 다음 달 며칠부터 지난달 부가세를 확정된 값으로 보고 받을지. 네이버가 확정됐는지 알려 주지 않아
+#: 우리가 정한 날이다.
 VAT_FINAL_DAY = 10
 
-#: 페이지 순회 상한. ``totalPages`` 가 깨져 와도 무한 루프에 빠지지 않게 하는 안전판이다.
+#: 가장 많이 받을 쪽 수. ``totalPages`` 가 잘못 와도 끝없이 돌지 않게 막는다.
 MAX_PAGES = 500
 
-#: 매칭 조회를 나누는 크기. SQLite 의 바인딩 변수 상한(999)에 걸리지 않게 한다.
+#: 우리 주문과 이을 때 한 번에 조회할 번호 수. SQLite 가 한 번에 받는 값은 999개까지다.
 MATCH_CHUNK = 400
 
-#: ERP 주문에 붙일 수 있는 정산 행의 유형. 배송비·기타비용 행은 붙을 주문이 없다.
+#: 우리 주문과 이을 수 있는 정산 줄의 종류. 배송비나 기타 비용 줄은 이을 주문이 없다.
 MATCHABLE_PRODUCT_ORDER_TYPE = "PROD_ORDER"
 DATE = "date"
 AMOUNT = "amount"
@@ -48,7 +48,7 @@ _TEXT = "text"
 
 
 class SettleSyncQuotaAborted(RuntimeError):
-    """쿼터 헤더를 만나 순회를 중단했다(실패가 아니라 정상 중단)."""
+    """네이버 호출 한도에 걸려 멈췄다. 오류로 실패한 것과는 다르게 다룬다."""
 
 
 DAILY_FIELDS: tuple[tuple[str, str, str], ...] = (
@@ -101,7 +101,7 @@ CASE_FIELDS: tuple[tuple[str, str, str], ...] = (
 )
 
 COMMISSION_FIELDS: tuple[tuple[str, str, str], ...] = (
-    # 수수료 상세만 주문번호 키가 ``orderNo`` 다(건별 정산은 ``orderId``). 원문 그대로다.
+    # 주문번호 칸이 건별 정산은 ``orderId`` 인데 수수료 상세는 ``orderNo`` 로 온다.
     ("orderNo", "order_no", _TEXT),
     ("productOrderId", "product_order_id", _TEXT),
     ("productOrderType", "product_order_type", _TEXT),
@@ -123,8 +123,8 @@ COMMISSION_FIELDS: tuple[tuple[str, str, str], ...] = (
      "maximum_selling_interlock_commission_amount", AMOUNT),
 )
 
-#: 부가세 금액 8종. 원문 대소문자가 우리 규약과 어긋나는 두 개(``cashInComeDeductionAmount``·
-#: ``cashOutGoingEvidenceAmount``)는 **여기서만** 편다 — 컬럼명은 snake_case 정본이다.
+#: 부가세 금액 여덟 가지. ``cashInComeDeductionAmount`` 와 ``cashOutGoingEvidenceAmount`` 는 네이버가
+#: 대문자를 이렇게 섞어 보낸다. 우리 칸 이름은 ``cash_income`` · ``cash_outgoing`` 으로 쓴다.
 _VAT_AMOUNT_FIELDS: tuple[tuple[str, str, str], ...] = (
     ("totalSalesAmount", "total_sales_amount", AMOUNT),
     ("taxationSalesAmount", "taxation_sales_amount", AMOUNT),
@@ -156,8 +156,8 @@ VAT_CASE_FIELDS: tuple[tuple[str, str, str], ...] = (
     + (("merchantId", "merchant_id", _TEXT), ("merchantName", "merchant_name", _TEXT))
 )
 
-#: 소급 변경 판정에 쓰는 대표 금액 컬럼(테이블마다 하나). 행수만으로는 "금액만 바뀐"
-#: 정정을 못 잡고, 전 컬럼을 비교하면 판정이 무거워지기만 한다.
+#: 소급 변경인지 볼 때 견주는 금액 칸(표마다 하나). 줄 수만 보면 금액만 바뀐 것을 놓치고,
+#: 모든 칸을 견주면 느려진다.
 PARTITION_TOTAL_ATTR: dict[str, str] = {
     "naver_settle_daily": "settle_amount",
     "naver_settle_case": "pay_settle_amount",
@@ -169,7 +169,7 @@ _CENT = Decimal("0.01")
 
 
 def q(value: Optional[Decimal]) -> Decimal:
-    """금액을 원 단위 소수 2자리로 맞춘다(SQLite 합계의 부동소수 잡음 제거용)."""
+    """금액을 소수점 아래 두 자리로 맞춘다. SQLite 가 합계를 낼 때 생기는 작은 오차를 없앤다."""
     if value is None:
         return Decimal("0.00")
     return Decimal(str(value)).quantize(_CENT)

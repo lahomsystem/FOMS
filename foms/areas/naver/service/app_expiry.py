@@ -22,21 +22,21 @@ SETTING_KEY = "naver_app_expiry"
 ENV_KEY = "NAVER_COMMERCE_APP_EXPIRES_ON"
 NOTIFICATION_TYPE = "NAVER_APP_EXPIRY"
 
-#: 남은 일수가 이 값 **이하**가 되는 순간 한 번씩 알린다. 7일 전에 처음 알리고,
+#: 남은 일수가 이 값 이하가 되는 순간 한 번씩 알린다. 7일 전에 처음 알리고,
 #: 한 번 놓쳐도 또 보게 날이 다가올수록 다시 알린다.
 THRESHOLDS = (7, 3, 1, 0)
 
 
 def _notified(state: dict[str, Any]) -> list[int]:
-    """이미 알린 임계값들. 숫자가 아닌 것은 버린다."""
+    """이미 알린 기준 일수들. 숫자가 아닌 것은 버린다."""
     return [int(x) for x in (state.get("notified") or []) if str(x).lstrip("-").isdigit()]
 
 
 def read_expiry_date(session: Session) -> Optional[date]:
-    """만료일을 준다. setting 우선, 없으면 환경변수. 형식이 깨지면 None.
+    """만료일을 준다. 저장된 설정을 먼저 보고 없으면 환경변수를 읽는다. 형식이 깨졌으면 None.
 
-    None 이면 알림을 보내지 않는다 — 만료일을 모르는 상태를 "만료 임박"으로 오해해
-    매 스윕마다 알림을 쏘면 알림이 잡음이 되고 정작 진짜 경고를 못 본다.
+    None 이면 알림을 보내지 않는다. 만료일을 모르는 것을 곧 만료되는 것으로 보면 수집이 돌 때마다
+    알림이 나가, 정작 진짜 경고를 놓치게 된다.
     """
     state = saved_state(session, SETTING_KEY)
     raw = str(state.get("expires_on") or env_text(ENV_KEY)).strip()
@@ -50,11 +50,11 @@ def read_expiry_date(session: Session) -> Optional[date]:
 
 
 def set_expiry_date(session: Session, expires_on: date) -> None:
-    """만료일을 기록한다(관리 화면/운영자용). 날짜가 바뀌면 알림 이력을 초기화한다."""
+    """관리 화면에서 받은 만료일을 저장한다. 날짜가 바뀌면 알린 기록을 지운다."""
     state = saved_state(session, SETTING_KEY)
     new_value = expires_on.strftime("%Y-%m-%d")
     if state.get("expires_on") != new_value:
-        # 인증을 갱신했으면 이전 임계값 알림 이력은 의미가 없다(다시 알려야 한다).
+        # 인증을 갱신했으면 새 만료일에 맞춰 처음부터 다시 알려야 한다.
         state["notified"] = []
     state["expires_on"] = new_value
     write_setting(session, SETTING_KEY, state,
@@ -62,7 +62,7 @@ def set_expiry_date(session: Session, expires_on: date) -> None:
 
 
 def _mark_notified(session: Session, threshold: int) -> None:
-    """이 임계값은 알렸다고 기록한다(같은 임계값 중복 발송 방지)."""
+    """이 기준 일수는 알렸다고 적어 같은 알림이 두 번 나가지 않게 한다."""
     state = saved_state(session, SETTING_KEY)
     notified = _notified(state)
     if threshold not in notified:
@@ -72,7 +72,7 @@ def _mark_notified(session: Session, threshold: int) -> None:
 
 
 def _due_threshold(days_left: int, notified: list[int]) -> Optional[int]:
-    """지금 알려야 할 임계값(가장 촘촘한 미발송 임계값). 없으면 None."""
+    """지금 알려야 할 기준 일수. 아직 알리지 않은 것 가운데 가장 작은 값을 고른다. 없으면 None."""
     for threshold in sorted(THRESHOLDS):
         if days_left <= threshold and threshold not in notified:
             return threshold
@@ -85,12 +85,12 @@ def check_and_notify(
     """만료가 다가왔으면 관리자 모두에게 한 번 알린다.
 
     Args:
-        session: DB 세션(커밋은 호출자).
-        today: 기준일(테스트 주입).
-        now: 생성 시각(테스트 주입).
+        session: DB 세션(commit 은 부르는 쪽이 한다).
+        today: 기준일(시험에서 넣는다).
+        now: 알림을 만든 시각(시험에서 넣는다).
 
     Returns:
-        이번에 발송한 임계값(예: 7). 보낼 게 없으면 None.
+        이번에 알린 기준 일수(예: 7). 보낼 것이 없으면 None.
     """
     expires_on = read_expiry_date(session)
     if expires_on is None:

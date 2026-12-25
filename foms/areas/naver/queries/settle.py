@@ -29,7 +29,7 @@ def read_settle_state(session: Session) -> dict[str, Any]:
 
 
 def write_settle_state(session: Session, state: dict[str, Any]) -> None:
-    """상태 행을 만들거나 갱신한다(커밋은 호출자).
+    """동기화 상태를 적는다. 줄이 없으면 만든다. commit 은 부르는 쪽이 한다.
 
     Args:
         session: DB 세션.
@@ -57,23 +57,23 @@ def write_run_progress(session: Session, run_id: int, progress: dict[str, Any]) 
 def replace_partition(session: Session, model: Any, *, channel: str, axis_column: Any,
                       axis_value: date, rows: list[dict], run_id: Optional[int] = None,
                       now: Optional[datetime] = None) -> Optional[dict]:
-    """``(channel, axis_value)`` 파티션을 지우고 ``rows`` 를 넣는다(같은 트랜잭션).
+    """그 채널의 하루치 줄을 지우고 ``rows`` 를 넣는다. 둘은 한 트랜잭션이다.
 
-    교체 **직전** 합계를 재어 새 합계와 다르면 소급 변경으로 판정한다. 옛 행이 0건이면
-    첫 적재이므로 변경으로 세지 않는다.
+    지우기 전의 줄 수나 금액 합계가 새것과 다르면 소급 변경으로 본다. 옛 줄이 없으면 처음 넣는
+    것이므로 변경으로 세지 않는다.
 
     Args:
-        session: DB 세션(커밋은 호출자).
+        session: DB 세션. commit 은 부르는 쪽이 한다.
         model: 대상 모델 클래스.
         channel: 채널 코드.
-        axis_column: 파티션 축 컬럼(InstrumentedAttribute).
-        axis_value: 파티션 축 값(날짜).
+        axis_column: 하루치를 가르는 날짜 칸(모델의 컬럼).
+        axis_value: 바꿀 날짜.
         rows: :func:`build_row` 결과 목록.
-        run_id: 실행 이력 id(소프트 참조).
-        now: 적재 시각(미지정이면 지금).
+        run_id: 실행 기록 id. 외래 키로 묶여 있지는 않다.
+        now: 넣은 시각으로 적을 값(없으면 지금).
 
     Returns:
-        소급 변경 dict 또는 None.
+        소급 변경이면 앞뒤 줄 수와 금액을 담은 dict, 아니면 None.
     """
     total_attr = PARTITION_TOTAL_ATTR[model.__tablename__]
     scope = (model.channel == channel, axis_column == axis_value)
@@ -92,7 +92,7 @@ def replace_partition(session: Session, model: Any, *, channel: str, axis_column
 
 def _partition_totals(session: Session, model: Any, total_attr: str,
                       scope: tuple) -> tuple[int, Decimal]:
-    """교체 전 파티션의 ``(행수, 금액 합)`` 을 잰다."""
+    """바꾸기 전 하루치의 ``(줄 수, 금액 합계)``."""
     column = getattr(model, total_attr)
     row = (session.query(func.count(model.id), func.sum(column))
            .filter(*scope).one())
@@ -101,7 +101,7 @@ def _partition_totals(session: Session, model: Any, total_attr: str,
 
 def link_ids_by_product_order(session: Session, product_order_ids: Sequence[str], *,
                  channel: str) -> dict[str, tuple[Optional[int], Optional[int]]]:
-    """상품주문번호 → ``(link_id, order_id)`` 지도를 배치 조회로 만든다(N+1 금지)."""
+    """상품주문번호마다 ``(link_id, order_id)`` 를 찾는다. 한 건씩 묻지 않고 여러 번호를 한꺼번에 조회한다."""
     found: dict[str, tuple[Optional[int], Optional[int]]] = {}
     for start in range(0, len(product_order_ids), MATCH_CHUNK):
         chunk = list(product_order_ids[start:start + MATCH_CHUNK])

@@ -75,19 +75,19 @@ class NaverCommerceClient(OrderCalls, DispatchCalls, ClaimCalls, SettleCalls):
         sleep: Any = time.sleep,
         claim_spacer: Optional[CallSpacer] = None,
     ) -> None:
-        """자격증명은 인자 우선, 없으면 환경변수에서 읽는다(저장소에 두지 않는다).
+        """인증 값은 인자로 받은 것을 먼저 쓰고, 없으면 환경변수에서 읽는다. 저장소에는 두지 않는다.
 
         Args:
-            client_id: 미지정 시 ``NAVER_COMMERCE_CLIENT_ID``.
-            client_secret: 미지정 시 ``NAVER_COMMERCE_CLIENT_SECRET``.
-            base_url: API 베이스(테스트 스텁용으로만 바꾼다).
+            client_id: 없으면 ``NAVER_COMMERCE_CLIENT_ID``.
+            client_secret: 없으면 ``NAVER_COMMERCE_CLIENT_SECRET``.
+            base_url: API 주소의 앞부분. 테스트할 때만 바꾼다.
             token_cache: 토큰 저장소. 기본은 Redis(없으면 메모리).
             transport: ``request(method, url, **kwargs)`` 를 가진 객체(기본 ``requests.Session``).
-            timeout: 요청 타임아웃(초).
-            max_retries: 재시도 횟수(첫 시도 제외).
-            sleep: 백오프·간격 조절 대기 함수(테스트 주입용).
-            claim_spacer: 클레임 호출 간격 조절기. 기본은 프로세스 전역
-                :data:`CLAIM_CALL_SPACER`(테스트는 가짜 시계를 쓴 것을 넣는다).
+            timeout: 답을 기다리는 시간(초).
+            max_retries: 다시 보내는 횟수. 처음 보낸 것은 세지 않는다.
+            sleep: 다시 보내기 전이나 간격을 벌릴 때 쉬는 함수. 테스트에서 바꿔 넣는다.
+            claim_spacer: 클레임 호출 간격 조절기. 없으면 프로세스가 함께 쓰는
+                :data:`CLAIM_CALL_SPACER`. 테스트는 가짜 시계로 만든 것을 넣는다.
         """
         self.client_id = client_id if client_id is not None else os.environ.get("NAVER_COMMERCE_CLIENT_ID", "")
         self._client_secret = (
@@ -101,29 +101,29 @@ class NaverCommerceClient(OrderCalls, DispatchCalls, ClaimCalls, SettleCalls):
         self._max_retries = max_retries
         self._sleep = sleep
         self._claim_spacer = claim_spacer if claim_spacer is not None else CLAIM_CALL_SPACER
-        #: 마지막 응답의 시간당 할당 헤더(``gncp-gw-quota-limit``). **관측 전용**이다 —
-        #: 값이 있으면 벌칙성 제한이 걸린 것이라 순회 호출자(정산 동기화)가 그 자리에서
-        #: 멈추고 워터마크를 전진시키지 않는다. 헤더가 없는 응답이면 ``None`` 으로 돌아간다.
+        #: 마지막 응답의 시간당 할당 헤더(``gncp-gw-quota-limit``). 이 클래스는 적어 두기만 한다.
+        #: 값이 있으면 벌칙으로 제한이 걸린 것이라, 여러 번 이어 부르는 정산 동기화가 이 값을 보고
+        #: 바로 멈춘다. 헤더가 없는 응답을 받으면 다시 ``None`` 이 된다.
         self.last_quota_limit_header: Optional[str] = None
 
     @property
     def _cache_key(self) -> str:
-        """client_id를 해시해 캐시 키를 만든다(원문을 Redis에 남기지 않는다)."""
+        """client_id 를 해시해 캐시 키를 만든다. 원래 값은 Redis 에 남기지 않는다."""
         digest = hashlib.sha256(self.client_id.encode("utf-8")).hexdigest()[:16]
         return cache_name("naver_commerce", "token", digest)
 
     def get_access_token(self, *, force_refresh: bool = False) -> str:
-        """유효한 액세스 토큰을 준다(캐시 히트면 발급하지 않는다).
+        """쓸 수 있는 액세스 토큰을 준다. 캐시에 있으면 새로 받지 않는다.
 
         Args:
-            force_refresh: True면 캐시를 무시하고 재발급한다(401 복구 경로).
+            force_refresh: True 면 캐시를 보지 않고 새로 받는다. 401 을 받았을 때 쓴다.
 
         Returns:
             Bearer 토큰 문자열.
 
         Raises:
             NaverCommerceAuthError: 발급 응답에 ``access_token`` 이 없을 때.
-            NaverCommerceConfigError: 자격증명 미설정·형식 오류.
+            NaverCommerceConfigError: 인증 값이 없거나 형식이 틀렸을 때.
         """
         if not force_refresh:
             cached = self._cache.get(self._cache_key)
@@ -135,7 +135,7 @@ class NaverCommerceClient(OrderCalls, DispatchCalls, ClaimCalls, SettleCalls):
         return token
 
     def _issue_token(self) -> tuple[str, int]:
-        """토큰 발급 호출. ``(토큰, expires_in)`` 을 돌려준다."""
+        """토큰을 새로 받아 ``(토큰, 유효한 초)`` 로 돌려준다."""
         timestamp_ms = int(time.time() * 1000)
         form = {
             "client_id": self.client_id,
@@ -158,7 +158,7 @@ class NaverCommerceClient(OrderCalls, DispatchCalls, ClaimCalls, SettleCalls):
         return str(token), int(payload.get("expires_in") or 3600)
 
     def _session(self) -> Any:
-        """전송 객체를 준다(주입된 것이 있으면 그것, 없으면 requests 세션)."""
+        """요청을 보낼 객체를 준다. 넘겨받은 것이 없으면 requests 세션을 만든다."""
         if self._transport is None:
             self._transport = requests.Session()
         return self._transport
@@ -236,14 +236,14 @@ class NaverCommerceClient(OrderCalls, DispatchCalls, ClaimCalls, SettleCalls):
         return True
 
     def _wait_for_claim_slot(self, method: str, path: str) -> float:
-        """클레임 호출 칸을 예약하고 그 칸까지 잔다(잠은 조절기 잠금 밖에서).
+        """클레임을 보낼 차례를 받고 그때까지 쉰다. 쉬는 동안 조절기를 잠가 두지 않는다.
 
         Args:
-            method: HTTP 메서드(로그 식별용).
-            path: 호출 경로(로그 식별용).
+            method: 로그에 적을 HTTP 메서드.
+            path: 로그에 적을 호출 경로.
 
         Returns:
-            실제로 기다린 초(바로 나갔으면 0).
+            기다린 초. 바로 보냈으면 0.
         """
         delay = self._claim_spacer.reserve()
         if delay > 0:
@@ -253,20 +253,17 @@ class NaverCommerceClient(OrderCalls, DispatchCalls, ClaimCalls, SettleCalls):
 
     def _log_rate_limit(self, response: Any, *, method: str, path: str,
                         status: int) -> None:
-        """호출 한도 응답 헤더를 로그에 남긴다 — **관측 전용**(호출 동작은 바뀌지 않는다).
+        """응답 헤더에 실려 온 호출 한도를 로그에 남긴다. 호출 동작은 바꾸지 않는다.
 
-        헤더가 없으면 아무것도 남기지 않는다. 커머스API 밖(토큰 발급 등)이나 테스트용
-        전송처럼 헤더를 안 싣는 응답에서 매 호출 잡음을 만들지 않기 위해서다.
+        토큰 발급이나 테스트처럼 한도 헤더가 없는 응답도 있다. 그때마다 쓸모없는 로그가 쌓이지
+        않도록, 헤더가 없으면 아무것도 남기지 않는다. 헤더를 읽다가 실패해도 예외를 올리지 않고
+        debug 로그만 남긴다. 로그 때문에 본 호출이 막히면 안 된다.
 
         Args:
-            response: 전송 계층 응답 객체.
-            method: HTTP 메서드(로그 식별용).
-            path: 호출 경로(로그 식별용).
-            status: 응답 상태 코드 — 429 는 남은 값과 무관하게 경고로 남긴다.
-
-        Returns:
-            None. 헤더 추출이 실패해도 예외를 올리지 않는다(진단 로그가 본 호출을 막으면
-            안 된다 — 실패 사실 자체는 debug 로 남긴다).
+            response: 받은 응답.
+            method: 로그에 적을 HTTP 메서드.
+            path: 로그에 적을 호출 경로.
+            status: 응답 상태 코드. 429 는 남은 횟수와 상관없이 경고로 남긴다.
         """
         try:
             remaining = header_int(response, RATE_LIMIT_REMAINING_HEADER)
@@ -288,14 +285,14 @@ class NaverCommerceClient(OrderCalls, DispatchCalls, ClaimCalls, SettleCalls):
             logger.debug(line, *args)
 
     def _backoff(self, attempt: int, *, reason: str) -> None:
-        """지수 백오프 대기(상한 있음). 재시도 사유를 남긴다."""
+        """다시 보내기 전에 쉰다. 횟수마다 두 배로 길어지되 상한이 있고, 까닭을 로그에 남긴다."""
         delay = min(BACKOFF_BASE_SECONDS * (2 ** (attempt - 1)), BACKOFF_CAP_SECONDS)
         logger.warning("[NAVER] 재시도 %d회차 %.1fs 대기 (%s)", attempt, delay, reason)
         self._sleep(delay)
 
     @staticmethod
     def _parse_json(response: Any, url: str) -> dict:
-        """2xx 응답 본문을 dict로 판다. 본문이 dict가 아니면 오류로 올린다."""
+        """성공한 응답의 본문을 dict 로 읽는다. dict 가 아니면 오류를 낸다."""
         try:
             payload = response.json()
         except Exception as exc:  # noqa: BLE001 — 본문 파싱 실패는 그대로 실패다
@@ -306,7 +303,7 @@ class NaverCommerceClient(OrderCalls, DispatchCalls, ClaimCalls, SettleCalls):
 
     @staticmethod
     def _body_text(response: Any) -> str:
-        """오류 응답 본문을 문자열로 뽑는다(없으면 빈 문자열)."""
+        """오류 응답의 본문을 문자열로 준다. 없으면 빈 문자열."""
         try:
             return str(getattr(response, "text", "") or "")
         except Exception as exc:  # noqa: BLE001 — 진단 문자열 추출 실패가 오류 보고를 막지 않게

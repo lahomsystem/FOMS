@@ -20,37 +20,37 @@ from foms.core.settings import write_setting
 
 logger = logging.getLogger("foms.services.integrations.naver_commerce.backfill")
 
-#: 백필 진행 상태를 담는 ``SystemSetting`` 키. 워터마크(``naver_sync_watermark``)와 **다른**
-#: 행이다 — 백필이 정상 수집의 전진 기록을 건드리면 안 된다.
+#: 소급 수집이 어디까지 됐는지 적는 ``SystemSetting`` 키. 평소 수집이 어디까지 받았는지
+#: (``naver_sync_watermark``)를 건드리지 않도록 따로 둔다.
 SETTING_KEY = "naver_backfill_state"
 
-#: 한 번의 백필이 훑을 수 있는 최대 길이.
-#: 넘겨서 부르면 실행하지 않고 거절한다 — 조용히 잘라 주면 "다 긁었다"로 읽힌다.
+#: 소급 수집 한 번에 훑을 수 있는 가장 긴 기간. 넘으면 돌리지 않고 거절한다.
+#: 말없이 잘라서 돌리면 사람은 전부 받은 줄 안다.
 MAX_RANGE = timedelta(days=90)
 
-#: 네이버 호출 사이에 두는 간격(초). 자사 스토어 앱은 전 API 2 RPS 고정이고 초과분은
-#: 429 로 **처리되지 않고** 실패한다. 초당 2회의 절반인 0.5초를 둔다.
+#: 네이버를 부르는 사이에 쉬는 시간(초). 우리 앱은 모든 API 를 합쳐 1초에 두 번까지만 부를 수 있고,
+#: 넘긴 호출은 429 로 실패한다.
 CALL_INTERVAL_SECONDS = 0.5
 
 
 @dataclass
 class BackfillResult:
-    """백필 1회 실행 집계(운영 로그·화면 표시용)."""
+    """소급 수집을 한 번 돌린 집계. 로그와 화면에 쓴다."""
 
-    windows: int = 0            # 훑은 시간창 수
-    changed: int = 0            # 변경분 이벤트 총건수
-    candidates: int = 0         # 그중 결제완료(PAYED) 후보
+    windows: int = 0            # 훑은 구간 수
+    changed: int = 0            # 바뀌었다고 알려 온 건수
+    candidates: int = 0         # 그중 결제가 끝난(PAYED) 건수
     fetched: int = 0            # 상세를 실제로 받아온 건수
-    collected: int = 0          # 새로 보관한 링크 수
-    skipped: int = 0            # 이미 있던 건(멱등 skip)
-    pending_review: int = 0     # 매핑 실패로 보류한 건
-    claims_refreshed: int = 0   # 과거 클레임을 반영한 건
-    claims_flagged: int = 0     # 그중 취소·반품 상태인 건
+    collected: int = 0          # 새로 저장한 연결 줄 수
+    skipped: int = 0            # 이미 있어서 건너뛴 건수
+    pending_review: int = 0     # 우리 주문 칸으로 옮기지 못해 보류한 건수
+    claims_refreshed: int = 0   # 지난 취소 · 반품을 반영한 건수
+    claims_flagged: int = 0     # 그중 지금 취소 · 반품 상태인 건수
     errors: list[str] = field(default_factory=list)
-    done_through: Optional[str] = None  # 성공적으로 끝낸 마지막 창의 끝(ISO)
+    done_through: Optional[str] = None  # 마지막으로 끝낸 구간의 끝(ISO)
 
     def as_dict(self) -> dict[str, Any]:
-        """JSON 출력용 dict."""
+        """JSON 으로 내보낼 dict."""
         return {
             "windows": self.windows,
             "changed": self.changed,
@@ -67,11 +67,11 @@ class BackfillResult:
 
 
 class BackfillRangeError(ValueError):
-    """요청 구간이 규칙에 맞지 않는다(빈 구간·미래·상한 초과)."""
+    """요청한 기간이 비었거나, 미래이거나, 너무 길다."""
 
 
 def read_window_start(session: Session) -> str:
-    """마지막 소급 수집이 **어디서부터** 훑었는지(``ISO`` 문자열, 없으면 빈 문자열).
+    """마지막 소급 수집이 어디서부터 훑었는지(ISO 문자열, 없으면 빈 문자열).
 
     발송할 주문을 고르는 코드는 화면 요청을 읽지 못하게 막혀 있어 ``request`` 라는 글자도
     담을 수 없다. 그래서 칸 이름은 상태를 가진 이 모듈만 안다.
@@ -86,7 +86,7 @@ def read_window_start(session: Session) -> str:
 
 
 def read_state(session: Session) -> dict[str, Any]:
-    """저장된 백필 상태를 준다(없으면 빈 dict).
+    """저장된 소급 수집 상태를 준다(없으면 빈 dict).
 
     Args:
         session: DB 세션.
@@ -98,29 +98,29 @@ def read_state(session: Session) -> dict[str, Any]:
 
 
 def _write_state(session: Session, state: dict[str, Any]) -> None:
-    """백필 상태 행을 만들거나 갱신한다(커밋은 호출자)."""
+    """소급 수집 상태를 적는다. 줄이 없으면 만든다. commit 은 부르는 쪽이 한다."""
     write_setting(session, SETTING_KEY, state,
                   description="네이버 과거 주문 소급 수집(백필) 상태 (NAVER-INGEST-BACKFILL)")
 
 
 def _aware(value: datetime) -> datetime:
-    """naive 면 KST 로 간주해 aware 로 만든다."""
+    """시간대가 없으면 KST 를 붙인다."""
     return value if value.tzinfo else value.replace(tzinfo=KST)
 
 
 def validate_range(start: datetime, end: datetime, *, now: datetime) -> tuple[datetime, datetime]:
-    """요청 구간을 검사해 ``(시작, 끝)`` 을 돌려준다.
+    """요청한 기간을 검사해 ``(시작, 끝)`` 을 돌려준다.
 
     Args:
         start: 구간 시작.
         end: 구간 끝.
-        now: 현재 시각(미래 판정 기준).
+        now: 현재 시각. 끝이 미래인지 볼 때 쓴다.
 
     Returns:
-        KST aware 로 맞춘 ``(start, end)``.
+        시간대를 붙인 ``(start, end)``.
 
     Raises:
-        BackfillRangeError: 빈 구간·역순·미래 끝·상한(:data:`MAX_RANGE`) 초과.
+        BackfillRangeError: 시작이 끝과 같거나 뒤일 때, 끝이 미래일 때, :data:`MAX_RANGE` 보다 길 때.
     """
     begin, finish, current = _aware(start), _aware(end), _aware(now)
     if begin >= finish:
@@ -140,25 +140,25 @@ def run_backfill(
     dry_run: bool = False, now: Optional[datetime] = None,
     sleep: Callable[[float], Any] = time.sleep,
 ) -> dict[str, Any]:
-    """``[start, end]`` 를 하루 단위 창으로 나눠 소급 수집한다(커밋은 이 함수가 한다).
+    """``[start, end]`` 를 하루씩 나눠 지난 주문을 모은다. commit 도 이 함수가 한다.
 
-    창 하나가 끝날 때마다 커밋하고 진행 상태를 남긴다 — 중간에 죽어도 이미 받은 원본은
-    남는다. **워터마크는 건드리지 않는다.** 중복은 정상 수집과 같은 두 겹이 막는다.
+    하루치가 끝날 때마다 commit 하고 어디까지 했는지 적으므로, 중간에 죽어도 이미 받은 원본은 남는다.
+    평소 수집이 어디까지 받았는지는 건드리지 않는다. 같은 주문이 두 번 들어가는 것은 평소 수집과 똑같이 막는다.
 
     Args:
         session: DB 세션.
         start: 구간 시작(보통 90일 전).
         end: 구간 끝.
-        client: 미지정이면 환경변수로 만든다(WORKER 전용).
+        client: 넘기지 않으면 환경변수로 만든다. 그 환경변수는 WORKER 에만 있다.
         dry_run: True 면 조회까지만 하고 아무것도 만들지 않는다.
-        now: 테스트용 시각 주입(KST aware).
-        sleep: 호출 간격 대기 함수(테스트 주입용).
+        now: 현재 시각. 시험할 때 바꿔 넣는다.
+        sleep: 호출 사이에 쉬는 함수. 시험할 때 바꿔 넣는다.
 
     Returns:
-        구간·집계 dict. 한 창이 실패하면 거기서 멈추고 ``failed`` 에 까닭을 담는다.
+        기간과 집계를 담은 dict. 하루라도 실패하면 거기서 멈추고 ``failed`` 에 까닭을 담는다.
 
     Raises:
-        BackfillRangeError: 구간 규칙 위반(네이버 호출 0회).
+        BackfillRangeError: 기간이 규칙에 맞지 않을 때. 네이버를 부르기 전에 거절한다.
     """
     current = _aware(now or datetime.now(KST))
     begin, finish = validate_range(start, end, now=current)
@@ -187,16 +187,16 @@ def _sweep_windows(
     session: Session, result: BackfillResult, record: Callable[..., None], *, api: Any,
     begin: datetime, finish: datetime, now: datetime, dry_run: bool, sleep: Callable[[float], Any],
 ) -> Optional[str]:
-    """창을 차례로 훑으며 하나 끝날 때마다 커밋한다.
+    """하루씩 나눈 구간을 차례로 훑으며 하나 끝날 때마다 commit 한다.
 
     Returns:
-        끝까지 갔으면 ``None``. 실패했으면 그 창을 되돌린 뒤의 까닭이고, 뒤 창은 훑지 않는다.
+        끝까지 갔으면 ``None``. 실패하면 그 구간을 되돌리고 까닭을 돌려주며, 뒤 구간은 훑지 않는다.
     """
     for index, (window_start, window_end) in enumerate(
         iter_time_windows(begin, finish, MAX_WINDOW), start=1
     ):
         if index > 1:
-            # 창 사이에도 간격을 둔다 — 2 RPS 방벽은 워커 동시성 1 하나뿐이다.
+            # 구간 사이에도 쉰다. 쉬지 않으면 1초에 두 번이라는 호출 한도를 넘길 수 있다.
             sleep(CALL_INTERVAL_SECONDS)
         try:
             window_result = sync_naver_orders(
@@ -220,7 +220,7 @@ def _sweep_windows(
 
 
 def _add_window(result: BackfillResult, window: SyncResult, window_end: datetime) -> None:
-    """창 하나의 집계를 전체 집계에 더하고 어디까지 끝냈는지 적는다."""
+    """구간 하나의 집계를 전체 집계에 더하고 어디까지 끝냈는지 적는다."""
     result.windows += 1
     result.changed += window.changed
     result.candidates += window.candidates
@@ -236,7 +236,7 @@ def _add_window(result: BackfillResult, window: SyncResult, window_end: datetime
 
 def _mark_running(session: Session, *, begin: datetime, finish: datetime,
                   now: datetime, dry_run: bool) -> None:
-    """시작했다는 사실을 먼저 남긴다 — 화면이 "넣었는데 아무 일도 없다"를 안 겪게."""
+    """시작했다고 먼저 적는다. 그래야 화면에서 요청한 사람이 돌고 있는 줄 안다."""
     state = read_state(session)
     state.update({
         "running": True,
@@ -254,7 +254,7 @@ def _mark_running(session: Session, *, begin: datetime, finish: datetime,
 
 def _record(session: Session, result: BackfillResult, *, begin: datetime, finish: datetime,
             now: datetime, dry_run: bool, finished: bool, failed: Optional[str] = None) -> None:
-    """진행/종료 상태를 기록한다(창마다 1회 — 진척을 잃지 않는다)."""
+    """어디까지 했는지, 끝났는지를 적는다. 구간이 끝날 때마다 한 번 부른다."""
     state = read_state(session)
     state.update({
         "running": not finished,

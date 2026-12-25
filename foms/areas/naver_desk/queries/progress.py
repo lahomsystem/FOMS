@@ -21,7 +21,7 @@ def links_of_households(db: Any, keys: list[str]) -> list[ExternalOrderLink]:
     group_key = group_key_expression()
     return (
         db.query(ExternalOrderLink)
-        .filter(ExternalOrderLink.channel == "NAVER", group_key.in_(keys))  # perf-ok: 묶음키 IN 배치
+        .filter(ExternalOrderLink.channel == "NAVER", group_key.in_(keys))  # perf-ok: 묶음 키로 한꺼번에 읽음
         .order_by(ExternalOrderLink.id)
         .all()
     )

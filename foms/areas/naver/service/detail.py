@@ -16,11 +16,11 @@ COLLECTIBLE_STATUS = "PAYED"
 
 
 class NaverMappingError(ValueError):
-    """필수 값 누락·형식 불일치 — 주문을 만들지 않고 보류(PENDING_REVIEW) 로 남긴다."""
+    """꼭 있어야 할 값이 없거나 형식이 틀렸다. 주문을 만들지 않고 보류(``PENDING_REVIEW``)로 남긴다."""
 
 
 def as_text(value: Any) -> str:
-    """None/공백을 빈 문자열로 정규화한 문자열."""
+    """앞뒤 공백을 뗀 문자열을 준다. ``None`` 은 빈 문자열이 된다."""
     if value is None:
         return ""
     return str(value).strip()
@@ -31,7 +31,7 @@ _SAFE_NUMBER_RE = re.compile(r"^050\d")
 
 
 def customer_phone(order: dict, shipping: dict) -> str:
-    """고객 연락처 — 수취인 번호가 안심번호면 주문자 실제 번호를 쓴다."""
+    """고객 연락처를 고른다. 받는 사람 번호가 안심번호면 주문자 번호를 쓴다."""
     tel1 = as_text(shipping.get("tel1"))
     orderer_tel = as_text(order.get("ordererTel"))
     if tel1 and _SAFE_NUMBER_RE.match(re.sub(r"\D", "", tel1)) and orderer_tel:
@@ -40,7 +40,7 @@ def customer_phone(order: dict, shipping: dict) -> str:
 
 
 def as_int(value: Any) -> int:
-    """금액류를 정수로. 콤마·소수점·빈 값을 견딘다(파싱 실패는 0)."""
+    """금액을 정수로 바꾼다. 쉼표와 소수점이 있어도 되고, 비었거나 숫자가 아니면 0 이다."""
     raw = as_text(value).replace(",", "")
     if not raw:
         return 0
@@ -51,10 +51,10 @@ def as_int(value: Any) -> int:
 
 
 def as_bool(value: Any) -> bool:
-    """참/거짓 값 정규화. 문자열 ``"false"``·``"0"`` 을 참으로 읽지 않는다.
+    """참인지 거짓인지 읽는다. 문자열 ``"false"`` 와 ``"0"`` 은 거짓이다.
 
-    원본은 JSONB 를 왕복하면서 불리언이 문자열로 굳는 경우가 있다. ``bool("false")`` 는
-    True 라서 그대로 쓰면 송장 오류가 아닌 건이 오류로 뜬다.
+    원본의 참/거짓이 문자열로 들어 있을 때가 있다. ``bool("false")`` 는 True 라서, 그대로 쓰면
+    송장 오류가 아닌 건이 오류로 뜬다.
     """
     if isinstance(value, str):
         return value.strip().lower() not in ("", "false", "0", "no", "n")
@@ -62,17 +62,17 @@ def as_bool(value: Any) -> bool:
 
 
 def known_int(source: dict, key: str) -> Optional[int]:
-    """값이 실제로 온 경우에만 정수를 준다(키가 없거나 빈 값이면 None).
+    """값이 실제로 왔을 때만 정수를 준다.
 
-    "0 이 왔다"와 "안 왔다"를 가르기 위한 헬퍼다. 둘을 같이 0 으로 뭉개면 값이 없는
-    원본이 "초기값 0"으로 읽혀 없는 부분취소가 생긴다.
+    0 이 온 것과 값이 오지 않은 것을 가른다. 둘 다 0 으로 보면 처음 값이 0 이었던 것으로 읽혀,
+    있지도 않은 부분취소가 생긴다.
 
     Args:
         source: 읽을 dict.
-        key: 원본 필드명.
+        key: 원본의 칸 이름.
 
     Returns:
-        정수(파싱 실패는 0), 값이 아예 없으면 None.
+        정수. 숫자가 아니면 0, 칸이 없거나 비었으면 ``None``.
     """
     if not isinstance(source, dict) or key not in source:
         return None
@@ -82,16 +82,16 @@ def known_int(source: dict, key: str) -> Optional[int]:
 
 
 def unwrap_detail(detail: dict) -> tuple[dict, dict, dict]:
-    """상세 응답 1건을 ``(order, product_order, shipping_address)`` 로 푼다.
+    """상세 1건을 주문 · 상품주문 · 배송지로 나눈다.
 
-    네이버 응답은 ``{"order": {...}, "productOrder": {...}}`` 중첩이지만, 배치 조회 형태에
-    따라 평평하게 오는 경우도 있어 양쪽을 모두 받아준다.
+    네이버 응답은 보통 ``{"order": {...}, "productOrder": {...}}`` 모양이지만, 상품주문의 값이
+    바깥에 바로 놓여 올 때도 있어 둘 다 받는다.
 
     Args:
         detail: ``product-orders/query`` 응답의 항목 1개.
 
     Returns:
-        ``(order, productOrder, shippingAddress)`` — 없으면 빈 dict.
+        ``(order, productOrder, shippingAddress)``. 없는 것은 빈 dict.
     """
     if not isinstance(detail, dict):
         return ({}, {}, {})
@@ -106,21 +106,21 @@ def unwrap_detail(detail: dict) -> tuple[dict, dict, dict]:
 
 
 def extract_external_id(detail: dict) -> str:
-    """멱등 키(``productOrderId``)를 뽑는다. 없으면 빈 문자열."""
+    """상품주문번호(``productOrderId``)를 꺼낸다. 없으면 빈 문자열."""
     _order, product_order, _shipping = unwrap_detail(detail)
     return as_text(product_order.get("productOrderId"))
 
 
 def parse_order_datetime(value: Any) -> tuple[str, Optional[str]]:
-    """네이버 ISO 시각을 KST 기준 ``(YYYY-MM-DD, HH:MM)`` 으로 바꾼다.
+    """네이버가 준 시각을 KST 의 ``(YYYY-MM-DD, HH:MM)`` 으로 바꾼다.
 
-    파싱 실패 시 날짜는 빈 문자열, 시각은 None 을 준다(호출자가 오늘 날짜로 대체).
+    읽을 수 없으면 날짜는 빈 문자열, 시각은 ``None`` 이다. 부르는 쪽이 오늘 날짜를 대신 쓴다.
 
     Args:
         value: ``2026-08-12T14:23:11.000+09:00`` 형태의 문자열.
 
     Returns:
-        ``(날짜문자열, 시각문자열|None)``.
+        ``(날짜, 시각)``. 시각이 없으면 ``None``.
     """
     raw = as_text(value)
     if not raw:
@@ -139,14 +139,14 @@ def parse_order_datetime(value: Any) -> tuple[str, Optional[str]]:
 
 
 def build_address(shipping: dict) -> str:
-    """``baseAddress`` + ``detailedAddress`` 를 하나의 주소 문자열로 결합한다."""
+    """기본 주소와 상세 주소를 한 줄로 잇는다."""
     base = as_text(shipping.get("baseAddress"))
     detail = as_text(shipping.get("detailedAddress"))
     return " ".join(part for part in (base, detail) if part).strip()
 
 
 def extract_shipping_memo(detail: dict) -> str:
-    """배송 요청사항을 뽑는다.
+    """배송 요청사항을 꺼낸다.
 
     보통 ``productOrder`` 에 실려 온다. 배송지나 주문에 실려 오는 꼴도 받아 준다.
 

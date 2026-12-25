@@ -24,7 +24,7 @@ logger = logging.getLogger("foms.services.integrations.naver_commerce.promotion"
 #: 기존 주문에 붙일 수 있는 관계. ``NEW`` 는 붙이기가 아니라 주문 생성 경로다.
 ATTACHABLE_RELATIONS = ("ADDON", "REPAY")
 
-#: 추가결제 기록이 사는 자리. 기록만 하고 출고가와 잔금은 바꾸지 않는다.
+#: 추가결제를 적어 두는 자리. 적기만 하고 출고가와 잔금은 바꾸지 않는다.
 EXTRA_PAYMENTS_KEY = "extra_payments"
 
 #: 네이버 결제를 처음 붙이기 전에 있던 예약금. 네이버 창은 이 값에 네이버 결제액을 더해 예약금을 안내한다.
@@ -34,16 +34,16 @@ NAVER_DEPOSIT_BASE_KEY = "naver_deposit_base"
 
 def _extra_payment_entry(link: ExternalOrderLink, *, relation: str,
                          actor_user_id: Optional[int], now: datetime) -> dict[str, Any]:
-    """링크 1건을 추가결제 기록 항목으로 만든다.
+    """연결 줄 한 건을 추가결제 기록 한 건으로 만든다.
 
     Args:
-        link: 붙이는 수집 링크.
+        link: 붙이는 연결 줄.
         relation: ``ADDON`` 또는 ``REPAY``.
         actor_user_id: 누른 사람.
-        now: 기록 시각(UTC naive).
+        now: 기록 시각(시간대 표시가 없는 UTC).
 
     Returns:
-        ``pricing.extra_payments`` 에 append 할 dict.
+        ``pricing.extra_payments`` 에 더할 dict.
     """
     summary = summarize_snapshot(link.raw_snapshot)
     payment = build_payment_info(link.raw_snapshot or {})

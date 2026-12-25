@@ -15,7 +15,7 @@ logger = logging.getLogger("foms.services.integrations.naver_commerce.dock")
 
 
 def _row_axes(row: dict[str, Any]) -> dict[str, str]:
-    """행의 사양 축 값 — 판정은 :func:`attribution.axis_values` 가 한다(옵션 원문 우선)."""
+    """상품 줄의 사양 값. 옵션을 먼저 보는 :func:`attribution.axis_values` 로 읽는다."""
     return axis_values(row.get("product_name") or "", row.get("option_text") or "")
 
 

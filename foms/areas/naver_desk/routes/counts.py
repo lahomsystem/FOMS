@@ -105,7 +105,7 @@ def naver_ingest_fulfillment_progress():
                     "error": None})
 
 
-#: endpoint 이름 → 새 view.
+#: 주소 이름 → 새 주소 함수.
 NEW_VIEWS = {
     "admin.naver_ingest_triage_pending_count": naver_ingest_triage_pending_count,
     "admin.naver_ingest_fulfillment_state": naver_ingest_fulfillment_state,

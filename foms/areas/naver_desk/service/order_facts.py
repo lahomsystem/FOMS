@@ -8,16 +8,16 @@ from foms.areas.naver.service.order_fields import build_payment_info
 
 
 def order_has_spec_rows(order: Any) -> bool:
-    """주문에 규격표가 한 행이라도 입력됐는지 (CS 완료 판정용).
+    """주문에 규격표가 한 줄이라도 입력됐는가. CS 가 끝났는지 가릴 때 쓴다.
 
-    규격 SSOT 는 ``structured_data['items'][*]['spec_rows']`` 다(품목 안에 있다 —
-    최상위 ``spec_rows`` 를 보면 항상 비어 있는 것으로 잘못 읽는다).
+    규격은 품목 안의 ``structured_data['items'][*]['spec_rows']`` 에 있다. 맨 위의 ``spec_rows`` 를
+    찾으면 늘 비어 있는 것으로 잘못 읽는다.
 
     Args:
         order: :class:`models.Order` 또는 None.
 
     Returns:
-        규격 행이 하나라도 있으면 True.
+        규격 줄이 하나라도 있으면 True.
     """
     data = getattr(order, "structured_data", None)
     if not isinstance(data, dict):
@@ -33,13 +33,13 @@ def order_has_spec_rows(order: Any) -> bool:
 
 
 def payment_summary(raw_snapshot: Any) -> dict[str, Any]:
-    """이력 표에 실을 결제 요약(결제일·수단·할인 합계).
+    """전체 내역 표에 실을 결제 요약(결제일 · 결제 수단 · 할인 합계).
 
     Args:
         raw_snapshot: ``ExternalOrderLink.raw_snapshot``.
 
     Returns:
-        ``{"paid_at", "means", "discount"}`` — 원본이 없으면 빈 값.
+        ``{"paid_at", "means", "discount"}``. 원본이 없으면 빈 값.
     """
 
     if not isinstance(raw_snapshot, dict) or not raw_snapshot:

@@ -845,7 +845,7 @@
    "from": [
     "foms/services/integrations/naver_commerce/bulk_dispatch.py:COVERAGE_MARGIN_DAYS",
     "foms/services/integrations/naver_commerce/bulk_dispatch.py:coverage_start",
-    "foms/services/integrations/naver_commerce/bulk_dispatch.py:_is_lahom_orderer",
+    "foms/services/integrations/naver_commerce/bulk_dispatch.py:_is_lahom_orderer as _is_our_orderer",
     "foms/services/integrations/naver_commerce/bulk_dispatch.py:classify_unsendable",
     "foms/services/integrations/naver_commerce/bulk_dispatch.py:_row_of",
     "foms/services/integrations/naver_commerce/bulk_dispatch.py:auto_dispatch_notice",

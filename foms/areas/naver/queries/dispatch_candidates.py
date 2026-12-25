@@ -14,7 +14,7 @@ def linked_order_ids(session: Session, order_ids: list[int], *, channel: str) ->
     rows = (
         session.query(ExternalOrderLink.order_id)
         .filter(ExternalOrderLink.channel == channel,
-                ExternalOrderLink.order_id.in_(order_ids))  # perf-ok: 당일 실측분 batch
+                ExternalOrderLink.order_id.in_(order_ids))  # perf-ok: 당일 실측분을 한꺼번에 읽음
         .all()
     )
     return {row[0] for row in rows if row[0]}
@@ -25,6 +25,6 @@ def order_origins(session: Session, order_ids: list[int]) -> list[Any]:
     return (
         session.query(Order.id, Order.customer_name, Order.received_date,
                       Order.structured_data)
-        .filter(Order.id.in_(order_ids))  # perf-ok: 당일 실측분 batch
+        .filter(Order.id.in_(order_ids))  # perf-ok: 당일 실측분을 한꺼번에 읽음
         .all()
     )

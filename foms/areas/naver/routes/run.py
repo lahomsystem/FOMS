@@ -1,4 +1,4 @@
-"""지금 모으기와 그 상태를 묻는 주소."""
+""""지금 수집" 과 그 상태, 받아 둔 네이버 원본을 보는 주소."""
 
 from __future__ import annotations
 
@@ -17,10 +17,10 @@ __all__ = ["NEW_VIEWS"]
 @login_required
 @role_required(["ADMIN"])
 def naver_ingest_snapshot(link_id: int):
-    """채널 원본 응답을 그대로 보여준다(**관리자 전용**).
+    """네이버가 준 원본 응답을 그대로 보여 준다. 관리자만 볼 수 있다.
 
-    실번호·주소가 그대로 들어 있는 개인정보 덩어리라 열람 자체를 감사 원장에 남긴다.
-    매핑을 고친 뒤 무엇이 잘못 들어왔는지 대조하는 것이 이 화면의 용도다.
+    전화번호와 주소가 그대로 들어 있어 누가 보았는지 접속 기록에 남긴다.
+    우리 주문에 값이 잘못 들어왔을 때 원본과 견줘 보는 데 쓴다.
     """
     db = get_db()
     link = (
@@ -65,20 +65,19 @@ def naver_ingest_run_now():
 @login_required
 @role_required(["ADMIN", "MANAGER", "STAFF"])
 def naver_ingest_run_state():
-    """수집 워터마크의 현재 상태만 돌려준다 — "지금 수집" 이 끝났는지 묻는 자리.
+    """수집이 어디까지 됐는지만 돌려준다. 화면이 "지금 수집" 이 끝났는지 물을 때 쓴다.
 
-    "지금 수집" 은 enqueue 로 끝나고 실제 수집은 WORKER 가 몇 초~몇 분 뒤에 한다. 화면이
-    F5 를 기다리는 대신 이 경로를 짧게 폴링해 ``rev`` 가 바뀌면 그때 다시 그린다.
+    "지금 수집" 은 대기열에 넣기만 하고, 실제 수집은 WORKER 가 몇 초에서 몇 분 뒤에 한다. 화면은
+    이 주소를 되풀이해 물어보고 ``rev`` 가 바뀌면 다시 그린다.
 
-    **읽기 전용 GET 이다** — mutation 이 아니라 write manifest 등재도 감사 라벨도 없다.
-    다만 실행 이력은 수집 규모를 드러내므로 권한은 "지금 수집" 과 같은 자격(ADMIN + CS 팀,
-    :func:`can_run_ingest_now`)으로 묶는다(:func:`naver_ingest_run_now`). 판정은 하지 않는다 — 성공/실패를 어떻게 보여줄지는
-    화면 몫이고, 여기서는 워커가 쓴 값과 그 지문만 준다.
+    DB 에 쓰지 않으므로 접속 기록을 남기지 않는다. 다만 수집한 건수가 드러나므로 "지금 수집" 을 누를 수
+    있는 사람(:func:`can_run_ingest_now`)만 볼 수 있다. 성공인지 실패인지는 여기서 가리지 않고
+    WORKER 가 적은 값만 준다. 어떻게 보여 줄지는 화면이 정한다.
 
     Returns:
         ``{"success": True, "data": {"rev", "last_run_at", "last_summary", "last_error"},
-        "error": None}``. ``last_summary`` 는 화면 문구와 같은 한 줄 문자열이다.
-        자격 없음: 403.
+        "error": None}``. ``last_summary`` 는 화면에 그대로 보일 한 줄이다.
+        권한이 없으면 403.
     """
     if not can_run_ingest_now(current_user()):
         return jsonify({"success": False, "data": None,
@@ -93,7 +92,7 @@ def naver_ingest_run_state():
     }})
 
 
-#: endpoint 이름 → 새 view.
+#: endpoint 이름마다 연결할 view.
 NEW_VIEWS = {
     "admin.naver_ingest_snapshot": naver_ingest_snapshot,
     "admin.naver_ingest_run_now": naver_ingest_run_now,

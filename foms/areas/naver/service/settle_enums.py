@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from typing import Mapping, Optional
 
-#: 조회 기간 기준(``periodType`` 요청 파라미터). settle/case·commission-details 공용.
-#: ``SETTLE_CASEBYCASE_PAY_DATE`` 일 때만 :data:`SETTLE_DECISION_TYPES` 가 뜻을 가진다.
+#: 조회 기간을 어느 날짜로 잡을지(요청 값 ``periodType``). settle/case 와 commission-details 가 함께 쓴다.
+#: ``SETTLE_CASEBYCASE_PAY_DATE`` 일 때만 :data:`SETTLE_DECISION_TYPES` 를 쓴다.
 PERIOD_TYPES: dict[str, str] = {
     "SETTLE_CASEBYCASE_SETTLE_SCHEDULE_DATE": "정산 예정일",
     "SETTLE_CASEBYCASE_SETTLE_BASIS_DATE": "정산 기준일",
@@ -14,15 +14,15 @@ PERIOD_TYPES: dict[str, str] = {
     "SETTLE_CASEBYCASE_TAXRETURN_BASIS_DATE": "세금 신고 기준일",
 }
 
-#: 결제일 구분(``settleDecisionType``). periodType 이 결제일 기준일 때만 의미가 있다.
+#: 정산이 확정됐는지 구분(``settleDecisionType``). ``periodType`` 이 결제일일 때만 쓴다.
 SETTLE_DECISION_TYPES: dict[str, str] = {
     "SETTLED": "정산 확정 건",
     "UNSETTLED": "정산 미확정 건",
     "BEFORE_CANCEL": "정산 전 취소 건",
 }
 
-#: 정산 상태 구분(``settleType``) — 요청 필터이자 응답 값.
-#: 차감/환급 계열은 :data:`NEGATIVE_SETTLE_TYPES` 참고.
+#: 정산 상태 구분(``settleType``). 조회 조건으로도 보내고 응답으로도 받는다.
+#: 차감 · 환급에 드는 것은 :data:`NEGATIVE_SETTLE_TYPES` 에 있다.
 SETTLE_TYPES: dict[str, str] = {
     "NORMAL_SETTLE_ORIGINAL": "일반 정산",
     "NORMAL_SETTLE_AFTER_CANCEL": "정산 후 취소",
@@ -33,8 +33,8 @@ SETTLE_TYPES: dict[str, str] = {
     "QUANTITY_CANCEL_RESTORE": "수량 취소 정산(환급)",
 }
 
-#: 정산 대상 구분(``productOrderType`` 응답 값). 상품 주문 외에 배송비·기타 비용·리뷰 적립
-#: 같은 비주문 행이 섞여 온다 — ERP 주문 매칭은 ``PROD_ORDER`` 행만 시도한다.
+#: 정산 대상 구분(``productOrderType`` 응답 값). 상품 주문 말고도 배송비 · 기타 비용 · 리뷰 적립 같은
+#: 줄이 섞여 온다. 우리 주문과 잇는 것은 ``PROD_ORDER`` 줄뿐이다.
 PRODUCT_ORDER_TYPES: dict[str, str] = {
     "PROD_ORDER": "상품 주문",
     "DELIVERY": "배송비",
@@ -65,7 +65,7 @@ PRODUCT_ORDER_TYPES: dict[str, str] = {
     "CONCESSION": "구매자 보상",
 }
 
-#: 수수료 타입(``commissionType`` 응답 값). 같은 상품 주문이 유형별로 여러 줄로 분해된다.
+#: 수수료 종류(``commissionType`` 응답 값). 상품 주문 하나가 수수료 종류마다 한 줄씩 나뉘어 온다.
 COMMISSION_TYPES: dict[str, str] = {
     "SALE_COMMISSION": "(구)판매 수수료",
     "PAY_COMMISSION": "Npay 수수료",
@@ -103,14 +103,14 @@ PAY_MEANS_TYPES: dict[str, str] = {
     "PAYMEANS_TYPE_OVERSEAS_CARD": "해외 카드",
 }
 
-#: 정산 방법(``settleMethodType`` 응답 값). ``CHARGE_AMT`` 는 통장에 찍히지 않는다 —
-#: 입금 대사에서 계좌 이체와 반드시 갈라 봐야 한다.
+#: 정산 방법(``settleMethodType`` 응답 값). ``CHARGE_AMT`` 는 통장에 찍히지 않으므로
+#: 입금을 맞춰 볼 때 계좌 이체와 반드시 나눠 봐야 한다.
 SETTLE_METHOD_TYPES: dict[str, str] = {
     "ACCOUNT": "계좌 이체",
     "CHARGE_AMT": "충전금",
 }
 
-#: 은행·증권사(``bankType`` 응답 값). 원문 순서 그대로 옮겼다.
+#: 은행·증권사(``bankType`` 응답 값). 네이버 문서에 적힌 순서 그대로다.
 BANK_TYPES: dict[str, str] = {
     "KDB": "산업은행",
     "IBK": "기업은행",
@@ -178,7 +178,7 @@ BANK_TYPES: dict[str, str] = {
     "KSFC": "한국증권금융",
 }
 
-#: 부가세 상세 유형(``detailType`` 응답 값) — 결제 대금 정산·혜택 정산·공제/환급.
+#: 부가세 상세 유형(``detailType`` 응답 값). 결제 대금 정산 · 혜택 정산 · 공제/환급으로 나뉜다.
 VAT_DETAIL_TYPES: dict[str, str] = {
     "VOUCH_DETAIL_PAYMENT_SETL": "결제 대금 정산",
     "VOUCH_DETAIL_PRODUCT_COUPON_SETL": "혜택 정산(상품 할인)",
@@ -201,10 +201,10 @@ VAT_STATUSES: dict[str, str] = {
     "VOUCH_RSTOR_CANCEL": "환급 취소",
 }
 
-#: 차감/환급 계열 정산 구분 — 원거래와 부호가 반대다(문서 서술 근거).
+#: 차감 · 환급에 드는 정산 구분. 네이버 문서에 따르면 원래 거래와 부호가 반대다.
 #:
-#: **부호 판정에 쓰지 않는다.** 금액의 부호는 네이버가 준 값을 그대로 믿는다(재계산 금지).
-#: 이 집합은 라벨·필터·예외 큐 분류 같은 **표시 목적** 전용이다.
+#: 이 값으로 금액의 부호를 정하지 않는다. 부호는 네이버가 준 값을 그대로 믿고 다시 계산하지 않는다.
+#: 화면에 이름을 붙이거나 거르거나 나눠 보여 줄 때만 쓴다.
 NEGATIVE_SETTLE_TYPES: frozenset[str] = frozenset({
     "NORMAL_SETTLE_AFTER_CANCEL",
     "NORMAL_SETTLE_BEFORE_CANCEL",
@@ -214,14 +214,14 @@ NEGATIVE_SETTLE_TYPES: frozenset[str] = frozenset({
 
 
 def label(mapping: Mapping[str, str], code: Optional[str]) -> str:
-    """enum 코드를 한글 라벨로 바꾼다 — 모르는 코드는 코드 그대로 돌려준다.
+    """네이버 코드를 한글 이름으로 바꾼다. 모르는 코드는 그대로 돌려준다.
 
     Args:
-        mapping: 이 모듈의 카탈로그 dict 중 하나(예: :data:`SETTLE_TYPES`).
-        code: 네이버 응답의 enum 코드. ``None``/빈 문자열이면 빈 문자열을 돌려준다.
+        mapping: 이 파일의 이름표 dict 중 하나(예: :data:`SETTLE_TYPES`).
+        code: 네이버 응답의 코드. ``None`` 이나 빈 문자열이면 빈 문자열을 돌려준다.
 
     Returns:
-        한글 라벨. 카탈로그에 없으면 입력 코드 문자열(화면이 빈칸이 되지 않게).
+        한글 이름. 이름표에 없으면 화면이 빈칸이 되지 않게 받은 코드를 그대로 준다.
     """
     if not code:
         return ""

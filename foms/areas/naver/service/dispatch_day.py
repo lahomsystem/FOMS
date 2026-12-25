@@ -31,7 +31,7 @@ HouseholdKey = tuple[str, str, str]
 
 @dataclass(frozen=True)
 class _DaySplit:
-    """그날 모집단에 든 상품주문을 보낼 것과 보낸 것으로 나눈 연결 줄 id.
+    """그날 보낼 대상에 든 상품주문을 보낼 것과 보낸 것으로 나눈 연결 줄 id.
 
     Attributes:
         pending: 아직 발송 전인 것.
@@ -52,21 +52,20 @@ class _DaySplit:
 
 
 def build_day_summary(session: Session, *, on_date: str) -> list[BulkDispatchTarget]:
-    """그날 실측 스케줄의 네이버 주문을 집 단위로 **전부** 모은다 — **읽기 전용**.
+    """그날 실측 일정이 잡힌 네이버 주문을 집마다 하나씩 모두 모은다. 읽기만 한다.
 
-    :func:`select_targets` 와 달리 **이미 발송된 집도 함께** 돌려준다. 그게 이 함수가
-    있는 이유다 — "다 나갔다"와 "애초에 대상이 없었다"는 다른 사실인데, 발송 전만 세면
-    둘 다 0집이 되어 화면이 그 둘을 구별해 말할 수 없다.
+    :func:`select_targets` 와 달리 이미 발송된 집도 돌려준다. 발송 전인 집만 세면 다 나간 날도,
+    처음부터 대상이 없던 날도 0집이 되어 화면이 둘을 갈라 말할 수 없다.
 
-    보낼 수 없는 집도 :attr:`BulkDispatchTarget.eligible` 거짓으로 **함께 돌려준다**.
-    조용히 빼면 화면이 "대상 N집"이라고 말하면서 실제로는 다른 수를 보내게 된다.
+    보낼 수 없는 집도 :attr:`BulkDispatchTarget.eligible` 을 거짓으로 두고 함께 돌려준다.
+    말없이 빼면 화면이 "대상 N집"이라고 말한 수와 실제로 보내는 수가 달라진다.
 
     Args:
         session: DB 세션.
         on_date: ``YYYY-MM-DD``.
 
     Returns:
-        집 목록(발송 완료분 포함). 정렬은 대표 링크 id 오름차순(재현 가능하도록).
+        집 목록(이미 발송한 집 포함). 볼 때마다 같도록 대표 연결 줄 id 가 작은 것부터 놓는다.
     """
     order_ids = measurement_order_ids(session, on_date=on_date)
     day_links = links_of_day(session, order_ids)
@@ -95,10 +94,10 @@ def build_day_summary(session: Session, *, on_date: str) -> list[BulkDispatchTar
 def _day_households(
     session: Session, day_links: list[ExternalOrderLink],
 ) -> list[tuple[HouseholdKey, list[ExternalOrderLink], list[int]]]:
-    """그날 링크가 속한 집마다 집 열쇠 · 집 전체 링크 · 그날 모집단에 든 링크 id 를 모은다.
+    """그날 연결 줄이 속한 집마다 집 열쇠 · 집 전체 연결 줄 · 그날 대상인 연결 줄 id 를 모은다.
 
-    주문번호로 넓게 걷으면 그날 링크가 하나도 없는 남의 집도 딸려 온다. 그런 집은 뺀다.
-    링크와 id 는 id 오름차순이다.
+    주문번호로 넓게 읽으면 그날 연결 줄이 하나도 없는 남의 집도 딸려 온다. 그런 집은 뺀다.
+    연결 줄과 id 는 모두 id 가 작은 것부터 놓는다.
     """
     day_ids = {row.id for row in day_links}
     groups: dict[HouseholdKey, list[ExternalOrderLink]] = {}
@@ -116,24 +115,23 @@ def _day_households(
 
 
 def _mark_repay_superseded(targets: list[BulkDispatchTarget]) -> None:
-    """취소 확정 뒤 **재결제 집으로 이미 나간** 집을 `superseded` 로 바꾼다.
+    """취소가 확정된 뒤 재결제한 집으로 이미 나간 집을 ``superseded`` 로 바꾼다.
 
-    고객이 취소하고 다시 결제하면 같은 ERP 주문에 집이 둘 붙는다. 발송은 재결제 집으로
-    나가는데, 옛 집은 보낼 게 남은 채 취소가 걸려 있어 `보낼 수 없음` 빨간 줄로 **매일**
+    고객이 취소하고 다시 결제하면 같은 ERP 주문에 집이 둘 붙는다. 발송은 재결제한 집으로
+    나가는데, 옛 집은 보낼 것이 남은 채 취소가 걸려 있어 ``보낼 수 없음`` 빨간 줄로 매일
     남는다. 그러면 사람이 매일 같은 줄을 다시 판단해야 한다.
 
-    조건 셋을 **모두** 만족할 때만 내린다:
+    아래 세 조건을 모두 만족할 때만 바꾼다.
 
-    * 옛 집의 상품주문이 **전부 취소·반품 확정**이고(확정 전은 아직 살아 있을 수 있다),
-    * 아직 보낼 게 남아 있고(이미 나간 집은 그냥 ``sent`` 다),
-    * **같은 ERP 주문**에 붙은 **다른 집**이 이미 전부 나갔다.
+    * 옛 집의 상품주문이 모두 취소 · 반품으로 확정됐다. 확정 전이면 아직 살아 있을 수 있다.
+    * 아직 보낼 것이 남아 있다. 이미 나간 집은 그냥 ``sent`` 다.
+    * 같은 ERP 주문에 붙은 다른 집이 이미 모두 나갔다.
 
-    목록에서 빼지 않는다 — 조용히 빼면 화면이 "대상 N집"이라 말하면서 다른 수를 센다.
-    어느 집으로 나갔는지를 함께 싣는 이유도 같다: 사람이 그 사실을 화면에서 확인할 수
-    있어야 한다.
+    목록에서는 빼지 않는다. 말없이 빼면 화면이 말하는 "대상 N집"과 세는 수가 달라진다.
+    어느 집으로 나갔는지도 함께 실어 사람이 화면에서 확인할 수 있게 한다.
 
     Args:
-        targets: 같은 날의 집 전체(제자리에서 고친다).
+        targets: 같은 날의 집 전체. 받은 목록을 그대로 고친다.
 
     Returns:
         None.
@@ -143,7 +141,7 @@ def _mark_repay_superseded(targets: list[BulkDispatchTarget]) -> None:
         if target.state != "sent":
             continue
         for order_id in target.order_ids:
-            # 여러 집이 나갔으면 **가장 최근에** 나간 집을 말한다.
+            # 여러 집이 나갔으면 가장 최근에 나간 집을 말한다.
             prev = sent_by_order.get(order_id)
             if prev is None or (target.sent_at or "") >= prev[1]:
                 sent_by_order[order_id] = (target.external_order_no, target.sent_at or "")
@@ -154,36 +152,34 @@ def _mark_repay_superseded(targets: list[BulkDispatchTarget]) -> None:
             continue
         for order_id in target.order_ids:
             pair = sent_by_order.get(order_id)
-            # 자기 자신은 짝이 아니다(같은 주문번호면 같은 집이다).
+            # 자기 자신은 재결제한 집이 아니다(주문번호가 같으면 같은 집이다).
             if not pair or pair[0] == target.external_order_no:
                 continue
             target.state = "superseded"
             target.eligible = False
             target.superseded_by, target.superseded_at = pair
-            # 사유 칸은 비운다 — 이제 이 줄은 막힌 줄이 아니라 끝난 줄이다.
+            # 이 줄은 막힌 줄이 아니라 끝난 줄이 됐으므로 사유 칸을 비운다.
             target.reason = ""
             target.failure_reason = ""
             break
 
 
 def all_money_back_settled(snapshots: list[Any]) -> bool:
-    """이 집이 **전부 취소·반품 확정**인가 — 집 단위 클레임 판정의 SSOT.
+    """이 집의 상품주문이 모두 취소 · 반품으로 확정됐는가. 집 단위 판정은 모두 이 함수를 쓴다.
 
-    판정 축은 :func:`extract_claim` 이 뽑은 ``phase`` 가
-    :data:`CLAIM_PHASE_DONE` 이고 :func:`is_money_back_claim` 인 것 —
-    돈이 되돌아간 클레임이 **확정**된 상태다. 이웃 모듈
-    :data:`ghost_orders.GHOST_CLAIM_PHASES` 는 요청·진행 단계까지 담는데, 그쪽은 "유령
-    후보로 볼 것인가"라 안전측으로 넓힌 축이다. 여기서 그 축을 쓰면 거부되면 되살아날
-    **확정 전** 클레임 집까지 화면에서 지워 버린다 — 그래서 확정만 본다.
+    :func:`extract_claim` 이 뽑은 ``phase`` 가 :data:`CLAIM_PHASE_DONE` 이고
+    :func:`is_money_back_claim` 이 참인 것, 곧 돈이 되돌아가기로 확정된 클레임만 센다.
+    :data:`ghost_orders.GHOST_CLAIM_PHASES` 는 요청 · 진행 단계까지 담는다. 그 기준을 여기서 쓰면
+    거부되어 되살아날 수 있는 확정 전 집까지 끝난 집으로 보게 된다.
 
-    ``all`` 이다: 형제 상품주문 하나라도 살아 있으면 그 집은 아직 살아 있다(부분 취소).
+    상품주문이 하나라도 살아 있으면(일부만 취소) 그 집은 아직 살아 있다.
 
     Args:
-        snapshots: 그 집 링크들의 ``raw_snapshot`` 목록.
+        snapshots: 그 집 연결 줄들의 ``raw_snapshot`` 목록.
 
     Returns:
-        bool: 비어 있지 않고 전부 확정 취소·반품이면 True(``all([])`` 은 참이라 빈 집은
-        False 로 답한다 — 근거 없이 "취소된 집"이라 말하지 않는다).
+        목록이 비어 있지 않고 모두 취소 · 반품으로 확정됐으면 True. ``all([])`` 은 참이므로 빈 집은
+        따로 False 로 답한다. 근거 없이 취소된 집이라고 말하지 않으려는 것이다.
     """
     claims = [extract_claim(snapshot or {}) for snapshot in snapshots]
     return bool(claims) and all(
@@ -194,9 +190,9 @@ def all_money_back_settled(snapshots: list[Any]) -> bool:
 
 
 def _split_day_links(links: list[ExternalOrderLink], day_link_ids: list[int]) -> _DaySplit:
-    """그날 링크를 보낼 것 · 클레임으로 빠진 것 · 나간 것으로 나눈다.
+    """그날 연결 줄을 보낼 것 · 클레임으로 빠진 것 · 나간 것으로 나눈다.
 
-    클레임이 걸린 행과 우리가 부분 취소한 행은 그날 모집단에 있어도 네이버로 나가지 않는다.
+    클레임이 걸린 줄과 우리가 부분 취소한 줄은 그날 대상에 들어 있어도 네이버로 나가지 않는다.
     :func:`fulfillment.dispatch_order` 가 실제로 보내는 수와 화면의 수가 같도록 여기서도 뺀다.
     """
     by_id = {row.id: row for row in links}
@@ -212,7 +208,7 @@ def _split_day_links(links: list[ExternalOrderLink], day_link_ids: list[int]) ->
 
 
 def _first_failure(day_links: list[ExternalOrderLink]) -> str:
-    """그날 링크에 남은 첫 발송 실패 사유. 없으면 빈 글자."""
+    """그날 연결 줄에 남은 첫 발송 실패 사유. 없으면 빈 글자."""
     for link in day_links:
         failure = dispatch_failure(link)
         if failure:
@@ -253,12 +249,12 @@ def _household_state(split: _DaySplit, *, reason: str, failure: str) -> str:
 def _build_target(key: HouseholdKey, links: list[ExternalOrderLink],
                   day_link_ids: list[int],
                   display: dict[int, tuple[str, bool]]) -> BulkDispatchTarget:
-    """집 1개의 상태를 조립한다.
+    """집 한 곳의 상태를 만든다.
 
     Args:
         key: :func:`fulfillment.household_key` 결과.
-        links: 집 전체 링크(id 오름차순).
-        day_link_ids: 그중 그날 모집단에 속한 링크 id.
+        links: 집 전체 연결 줄(id 가 작은 것부터).
+        day_link_ids: 그 가운데 그날 대상인 연결 줄 id.
         display: :func:`order_display` 결과.
     """
     by_id = {row.id: row for row in links}
@@ -280,7 +276,7 @@ def _build_target(key: HouseholdKey, links: list[ExternalOrderLink],
         claim_excluded_link_ids=split.claim_excluded,
         order_ids=order_ids,
         customer_names=[name for name, _done in seen if name],
-        # 붙은 주문이 하나도 없으면 '완료'라고 말하지 않는다 — all([]) 은 참이다.
+        # all([]) 은 참이라, 붙은 주문이 하나도 없는 집을 '완료'라고 말하지 않게 따로 본다.
         measurement_done=bool(seen) and all(done for _name, done in seen),
         eligible=bool(split.sendable) and not reason,
         reason=reason,
@@ -294,17 +290,16 @@ def _build_target(key: HouseholdKey, links: list[ExternalOrderLink],
 
 
 def select_targets(session: Session, *, on_date: str) -> list[BulkDispatchTarget]:
-    """그날 **아직 보낼 게 남은** 집만 — :func:`build_day_summary` 위의 얇은 필터.
+    """:func:`build_day_summary` 의 집 가운데 그날 아직 보낼 것이 남은 집만 고른다.
 
-    술어를 여기서 다시 짜지 않는다. 같은 축의 판정을 두 벌 두면 두 화면이 다른 수를
-    말하게 되고, 그게 화면 큐와 워커가 갈렸던 결함의 모양이다.
+    조건을 여기서 따로 짜지 않는다. 같은 판정을 두 곳에 두면 화면마다 다른 수를 말하게 된다.
 
     Args:
         session: DB 세션.
         on_date: ``YYYY-MM-DD``.
 
     Returns:
-        보낼 게 남은 집 목록(막힌 집도 사유와 함께 **포함**).
+        보낼 것이 남은 집 목록. 막힌 집도 사유와 함께 넣는다.
     """
     return [target for target in build_day_summary(session, on_date=on_date)
             if target.pending_link_ids]

@@ -10,10 +10,10 @@ from models import ExternalOrderLink
 
 
 def place_view(link: ExternalOrderLink) -> dict[str, Any]:
-    """링크의 발주 상태 표시값 — 컬럼 우선, 없으면 원본 스냅샷.
+    """연결 줄의 발주 상태를 화면에 줄 값으로 만든다. 옮겨 적은 칸을 먼저 보고, 비었으면 원본을 읽는다.
 
-    컬럼만 보면 백필 전 데이터가 빈칸이 되고, 스냅샷만 보면 우리가 발주확인을 보낸 뒤에도
-    "발주확인 전"으로 남는다(버튼이 사라지지 않는다). 둘을 이 순서로 합친다.
+    칸만 보면 아직 옮겨 적지 않은 줄이 빈칸이 된다. 원본만 보면 우리가 발주확인을 보낸 뒤에도
+    "발주확인 전"으로 남아 단추가 사라지지 않는다.
     """
 
     column = (link.place_order_status or "").strip()
@@ -26,28 +26,24 @@ def place_view(link: ExternalOrderLink) -> dict[str, Any]:
 
 
 def dispatch_result_view(link: ExternalOrderLink) -> dict[str, Any]:
-    """발송 결과 한 줄 — **우리 기록과 네이버가 말하는 것을 나란히** 놓는다 (F-2).
+    """발송 결과 한 줄에 우리 기록과 네이버 기록을 나란히 담는다.
 
-    발송처리는 우리가 눌러서 나가는 되돌릴 수 없는 호출인데, 지금까지 화면은 우리 쪽
-    표식(``triage_state['fulfillment']['dispatched_at']``)만 읽었다. 네이버는 그 결과를
-    원본 스냅샷의 ``delivery.sendDate``·``delivery.deliveryStatus`` 로 돌려주는데
-    아무도 안 읽어서 **"우리는 보냈다는데 네이버에는 안 찍힌"** 어긋남이 화면에 없었다
-    (``docs/guides/NAVER_FIELD_INVENTORY.md`` §2.4).
+    발송처리는 되돌릴 수 없다. 우리 표식(``triage_state['fulfillment']['dispatched_at']``)만 보면
+    우리는 보냈는데 네이버에는 기록이 없는 집을 알아챌 수 없다. 그래서 네이버 원본의
+    ``delivery.sendDate`` 와 ``delivery.deliveryStatus`` 도 함께 읽는다.
 
-    시각 문자열을 사람이 읽는 형식으로 바꾸는 것은 화면 몫이라 여기서 한다
-    (``extract_delivery`` 는 원문 그대로 준다). **읽을 수 없는 값은 원문을 그대로**
-    남긴다 — 못 읽었다고 지우면 화면이 "발송 기록이 없다"고 거짓말을 한다.
+    ``extract_delivery`` 는 시각을 받은 글자 그대로 주므로 여기서 사람이 읽는 글자로 바꾼다. 못 읽는
+    값은 받은 그대로 둔다. 지우면 화면이 발송 기록이 없다고 잘못 말한다.
 
     Args:
-        link: pane 에 띄운 링크.
+        link: 옆 창에 띄운 연결 줄.
 
     Returns:
-        ``ours_at``(우리 기록 KST) · ``naver_at``(네이버 sendDate KST) ·
-        ``naver_status``·``naver_status_label``·``method``·``wrong_tracking`` ·
-        ``known``(어느 한쪽이라도 말이 있는가) ·
-        ``mismatch``(**우리 기록만 있고 네이버가 침묵하는가** — 되돌릴 수 없는 호출이
-        유실된 자리다. 반대 방향은 판매자센터 직접 발송이라 경고가 아니다).
-        ``known`` 이 False 면 화면은 **그 줄 자체를 내지 않는다**.
+        ``ours_at``(우리 기록, KST) · ``naver_at``(네이버 ``sendDate``, KST) ·
+        ``naver_status`` · ``naver_status_label`` · ``method`` · ``wrong_tracking`` ·
+        ``known``(어느 한쪽이라도 기록이 있는가) ·
+        ``mismatch``(우리 기록만 있고 네이버에는 없는가. 보낸 것이 네이버에 닿지 않았을 수 있다).
+        ``known`` 이 False 면 화면은 이 줄을 그리지 않는다.
     """
 
     delivery = extract_delivery(link.raw_snapshot or {})
