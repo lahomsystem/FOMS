@@ -14,10 +14,13 @@
 | R20-c0 빈 틀 | 됨 | 파이썬 폴더 14개, 화면이 있는 덩이 9개에 `entries.json` 과 빈 `main.ts`. 빌드 · 형 검사 · `npm test` · ruff 종료 0 |
 | R20-m0 파이썬 옮기기 | 하는 중 | 표 14장 모두 `--write`. `same_code.py` 14장 까닭 없는 다름 0. 앱 주소 수 앞뒤 701. 템플릿과 CSS 56개는 글자 그대로 복사했다. 남은 것: 등록을 세는 시험(p2 가 함께 만든다) |
 | R20-h1 여럿이 쓰는 조각 | 됨 | 여덟 조각을 `templates/order_rules/shared/` 에 두었다. `test_same_h1.py` 14 passed |
-| R20-p1 준비물 · 주소 목록 · 장면 | 하는 중 | 일꾼이 사본에서 한다 |
-| R20-p2 시험 목록 · 고정 시험 | 하는 중 | 일꾼이 사본에서 한다 |
-| R20-m1 스크립트 옮기기 | 하는 중 | 일꾼이 사본에서 한다 |
+| R20-p1 준비물 · 주소 목록 · 장면 | 하는 중 | 준비물(`tools/qa/fixtures/orders.py`)과 주소 목록 19개가 들어왔다. 프로필과 쓰기 목록을 만드는 중이다 |
+| R20-p2 시험 목록 · 고정 시험 | 하는 중 | `test_who_can.py` 73 · `test_shapes_stay.py` 56 · `test_registered_once.py` 12 passed. 남은 것: 바꿔치기 표 |
+| R20-m1 스크립트 옮기기 | 됨 | 표 16장을 모두 옮겼다. 없어진 함수 0. 형은 작업마다 달아 나가므로 그때까지 `npm run check` 는 실패한다 |
 | R20-r1 주문 쓰기 문 | 됨 | `test_same_r1.py` 11 passed(PostgreSQL 에서 옛 함수와 나란히 돌려 답 · 영수증 · 주문 값 · 오류를 견준다). `same_code.py` 의 다름 둘은 나눈 `execute_order_mutation` 과 자리를 옮긴 `if_match_enforced` 다. 일부러 틀리게 해 보는 확인은 p1 의 자료가 온 뒤에 한다 |
+| R20-r2 화면에 보일 글과 순서 | 됨 | `test_same_r2.py` 80 passed |
+| R20-r3 단계 전이 | 됨 | `test_same_r3.py` 76 passed. 명령 · 단계 쌍 · 막히는 까닭마다 답 · 기록 · 뒷일 상자 · 오류가 같다. 딥링크 도우미 `_deeplink` 는 고정 글자로 바꿔 없앴고, 요청 안과 밖에서 옛것과 같은 주소가 나오는지 시험이 본다 |
+| R20-r4 · R20-r5 | 하는 중 | 일꾼이 사본에서 한다 |
 | 나머지 | 아직 | 차례는 계획서 6절. 옮긴 그대로라 `clean_area.py` 에는 아직 810줄이 걸린다. 손보는 작업에서 없앤다 |
 
 ## 전체 총괄이 알린 것
@@ -36,6 +39,22 @@
 - `parts` 라는 폴더는 `.gitignore` 가 무시한다. 그래서 `templates/order_rules/shared/` 와 `templates/order_edit/panels/` 로 이름을 바꾸고 계획서와 작업표도 고쳤다.
 - 잔금 배지 조각(`order_rules/shared/deposit_coin_badge.html`)은 회사 이름을 값 `brand_label` 로 받는다. 끼우는 화면이 `current_company().brand_label` 을 넘겨야 한다. 이 조각을 새로 끼우는 다른 구역도 같다.
 - `if_match_enforced` 는 요청 설정을 읽어서 `order_save/routes/if_match.py` 로 보냈다(`flask` 는 `routes` 에서만 쓸 수 있다). 부르는 곳은 주문 저장 하나뿐이다. 옛 파일에 이름만 남길 때는 그 이름을 거기서 다시 내보내면 된다.
+
+- 팀 이름표를 한 곳에서만 쓰는지 보는 시험(`tests/contracts/runtime/test_team_labels_single_source.py`)을 고쳤다. 옛 자리와 새 자리 둘을 모두 정본으로 보고, 둘의 내용이 같은지 견준다.
+
+## 알고 있는 실패(손보는 작업이 끝나면 v1 에서 맞춘다)
+
+- 새 파일이 옛 파일의 사본이라, 파일 이름을 적어 둔 옛 시험이 새 파일을 모른다고 빨갛다: `test_deleted_at_write_convention.py` · `test_attachment_lifecycle.py` · `test_confirm_drawing_gate.py` · `test_as_timeline_contract.py` · `test_state_guard.py`. 파일이 계속 나뉘므로 마지막 길로 한 번에 올린다.
+- 손보면 저절로 줄어드는 것: 함수 안 import 수 · 기록 없는 넓은 except 수 · 100줄 넘는 함수 · 파일 길이 · `test_our_new_code_is_clean` · 화면 묶음을 부르는 템플릿이 없다는 `test_every_built_file_is_called_by_a_template`.
+- 옮긴 스크립트에 형이 없어 `npm run check` 가 실패한다.
+
+## 주문서 큰 스크립트를 이어서 손볼 사람에게
+
+- 약 60개가 `window.이름 || function` 꼴이다. 묶음이 다시 돌면 앞 번 함수를 집으므로 `main.ts` 에 잇기 전에 푼다.
+- 화면을 갈아 끼울 때는 `DOMContentLoaded` 가 다시 오지 않는다. `start.ts` 의 처리기를 부를 때를 `main.ts` 가 정한다.
+- `ORDER_ID` 는 옛 `erp-order-shared.js` 와 한 화면에 함께 실리면 오류가 난다. 둘 가운데 하나만 싣는다.
+- `erpTogglePayment` 는 옛 동작대로 `ERP_ORDER_ENABLED` 일 때만 밖에 내놓는다.
+- 아직 전역으로 부르는 이름은 `docs/plans/areas/order-scripts-left.tsv` 에 있다.
 
 ## 갈림 줄을 넣은 곳
 
