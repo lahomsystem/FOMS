@@ -6,14 +6,14 @@
 """
 from __future__ import annotations
 
-from tools.qa.behave.board_steps import leave_and_return, patient, tap
+from tools.qa.behave.board_steps import UNSEEN, leave_and_return, patient, tap
 from tools.qa.behave.tab import Look, Run, Tab
 from tools.qa.page_text import Screen
 
 PAGE = "/erp/dashboard"
 BODY = (".erp-dashboard-orders", ".offcanvas")
 LOOK = Look(page=PAGE, screen=Screen(whole=BODY, texts=BODY, history=True, storage="erp[-_.]",
-                                    unseen=("class", "style", "hidden"), styled=True),
+                                    unseen=UNSEEN, styled=True),
             quiet=("/api/notices", "notif", "favicon"))
 MONTH, DAY_SHEET, COLORS = ".foms-tower__cal-arrow", "[data-foms-day-ops]", "[data-foms-colors-sheet]"
 CARD = ".foms-queue-card-v2"

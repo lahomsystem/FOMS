@@ -4,6 +4,7 @@ from __future__ import annotations
 from urllib.parse import quote
 
 from tools.qa.area_profiles import FIRST, NEW_YEAR, ApiRun, AreaProfile, BehaveRun, Get, ScreenRun, Shot
+from tools.qa.behave.board_steps import UNSEEN
 from tools.qa.page_steps import Step, click, key, narrow, pick
 
 PAGE = "/erp/dashboard"
@@ -38,6 +39,7 @@ PROFILE = AreaProfile(
     page=PAGE,
     root=".erp-dashboard-orders",
     windows=".foms-tablet-sheet:not([hidden]), .offcanvas.show, .modal.show, dialog[open]",
+    unseen=UNSEEN,
     fixture="board",
     tests="board.txt",
     away="/erp/history/",

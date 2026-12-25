@@ -33,6 +33,7 @@ PROFILE = AreaProfile(
     page="/erp/dashboard",
     root=BOX,
     windows="dialog[open]",
+    unseen=("class", "style", "hidden"),
     fixture="board",
     tests="search.txt",
     away="/erp/history/",

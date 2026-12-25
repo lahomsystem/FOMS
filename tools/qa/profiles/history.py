@@ -37,6 +37,8 @@ PROFILE = AreaProfile(
     page=PAGE,
     root=".erp-history-mobile-shell",
     windows=".offcanvas.show, .modal.show, dialog[open]",
+    # 줄 이름과 옆 창 주소는 새 화면에서 바뀌거나 없어졌다. 보이는 모양으로 견준다.
+    unseen=("class", "style", "hidden", "aria-hidden", "data-foms-sheet-url"),
     fixture="board",
     tests="history.txt",
     away="/erp/drawing-workbench",
