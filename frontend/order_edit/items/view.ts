@@ -1,7 +1,19 @@
 /** 주문 상세의 품목 목록과 자세한 칸. */
 import { offer } from '../../shell/hub';
 
-function esc(v) {
+interface ViewItem {
+  spec_width?: unknown;
+  spec_depth?: unknown;
+  spec_height?: unknown;
+  spec?: unknown;
+  price?: number | string | null;
+  product_name?: unknown;
+  name?: unknown;
+  option_detail?: unknown;
+  options?: unknown;
+}
+
+function esc(v: unknown): string {
   return String(v == null ? '' : v)
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
@@ -10,11 +22,11 @@ function esc(v) {
     .replace(/'/g, '&#39;');
 }
 
-function text(v) {
+function text(v: unknown): string {
   return v === null || v === undefined ? '' : String(v).trim();
 }
 
-function specOf(item) {
+function specOf(item: ViewItem): string {
   let w = text(item.spec_width);
   let d = text(item.spec_depth);
   let h = text(item.spec_height);
@@ -25,19 +37,19 @@ function specOf(item) {
   return [w, d, h].filter(function (s) { return s && s !== '-'; }).join('×');
 }
 
-function priceNum(item) {
+function priceNum(item: ViewItem): number {
   const n = Number(String(item.price == null ? '' : item.price).replace(/[^0-9.-]/g, ''));
   return Number.isFinite(n) && n > 0 ? n : 0;
 }
 
-function priceText(item) {
+function priceText(item: ViewItem): string {
   const raw = item.price;
   if (raw == null || raw === '') return '-';
   const n = Number(raw);
   return n ? n.toLocaleString('ko-KR') + '원' : String(raw);
 }
 
-function nav(idx, total) {
+function nav(idx: number, total: number): string {
   return '<div class="od-item-nav">'
     + '<button type="button" class="btn btn-sm btn-outline-secondary" data-od-nav="-1"' + (idx === 0 ? ' disabled' : '') + ' aria-label="이전 제품"><i class="fas fa-chevron-left"></i></button>'
     + '<span class="od-item-nav__pos">' + (idx + 1) + ' / ' + total + '</span>'
@@ -45,7 +57,7 @@ function nav(idx, total) {
     + '</div>';
 }
 
-function render(items, cards) {
+function render(items: ViewItem[], cards: string[]): string {
   let sum = 0;
   const rail = items.map(function (item, idx) {
     sum += priceNum(item);
@@ -74,14 +86,14 @@ function render(items, cards) {
     + '</div>';
 }
 
-function select(md, idx) {
-  const cards = md.querySelectorAll('[data-od-card-index]');
+function select(md: HTMLElement, idx: number): void {
+  const cards = md.querySelectorAll<HTMLElement>('[data-od-card-index]');
   if (idx < 0 || idx >= cards.length) return;
   md.dataset.odCurrent = String(idx);
   cards.forEach(function (card) {
     card.classList.toggle('d-none', Number(card.dataset.odCardIndex) !== idx);
   });
-  md.querySelectorAll('[data-od-rail-index]').forEach(function (btn) {
+  md.querySelectorAll<HTMLElement>('[data-od-rail-index]').forEach(function (btn) {
     const on = Number(btn.dataset.odRailIndex) === idx;
     btn.classList.toggle('is-selected', on);
     btn.setAttribute('aria-selected', on ? 'true' : 'false');
@@ -89,16 +101,17 @@ function select(md, idx) {
 }
 
 export function startOrderItemsView(): void {
-  if (!window.__fomsOrderItemsMdBound) {
-    window.__fomsOrderItemsMdBound = true;
+  const page = window as Window & { __fomsOrderItemsMdBound?: boolean };
+  if (!page.__fomsOrderItemsMdBound) {
+    page.__fomsOrderItemsMdBound = true; // noqa: FOMS1 — 옛 스크립트와 두 번 걸지 않으려고 함께 보는 표시
     document.addEventListener('click', function (ev) {
-      const t = ev.target;
+      const t = ev.target as Element | null;
       if (!t || typeof t.closest !== 'function') return;
-      const md = t.closest('[data-od-items-md]');
+      const md = t.closest<HTMLElement>('[data-od-items-md]');
       if (!md) return;
-      const railBtn = t.closest('[data-od-rail-index]');
+      const railBtn = t.closest<HTMLElement>('[data-od-rail-index]');
       if (railBtn) { select(md, Number(railBtn.dataset.odRailIndex)); return; }
-      const navBtn = t.closest('[data-od-nav]');
+      const navBtn = t.closest<HTMLElement>('[data-od-nav]');
       if (navBtn) select(md, Number(md.dataset.odCurrent || 0) + Number(navBtn.dataset.odNav));
     });
   }

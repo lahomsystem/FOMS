@@ -30,5 +30,73 @@
   "static/js/orders/erp-spec-picker.js:positionSingle": {
     "why": "화면 배율 함수 fomsUiZoom 을 ask 로 찾는다. 없으면 1 인 것은 그대로다",
     "test": "tests/frontend/order_edit/e5a.test.ts"
+  },
+  "static/js/orders/erp-spec-calc.js:_buildOptionIndex": {
+    "why": "목록과 찾기 표를 함수 안에서 만든 뒤 모듈 값에 넣는다. 받은 답의 형을 적었다. 항목과 찾는 열쇠는 그대로다",
+    "test": "tests/frontend/order_edit/e5b.test.ts"
+  },
+  "static/js/orders/erp-spec-calc.js:_buildProductIndex": {
+    "why": "이름 목록과 찾기 표를 함수 안에서 만든 뒤 모듈 값에 넣는다. 받은 답의 형을 적었다. 담는 값은 그대로다",
+    "test": "tests/frontend/order_edit/e5b.test.ts"
+  },
+  "static/js/orders/erp-spec-calc.js:_buildOptionGroups": {
+    "why": "줄의 형을 적었다. 창에 넘기는 묶음은 그대로다",
+    "test": "tests/frontend/order_edit/e5b.test.ts"
+  },
+  "static/js/orders/erp-spec-calc.js:_buildCategoryOptionGroups": {
+    "why": "줄의 형을 적었다. 창에 넘기는 묶음은 그대로다",
+    "test": "tests/frontend/order_edit/e5b.test.ts"
+  },
+  "static/js/orders/erp-spec-calc.js:_currentOptionKeys": {
+    "why": "지금 고른 열쇠를 찾는 두 함수의 겹친 몸통을 _matchedKeys 하나로 묶었다. 열쇠는 그대로다",
+    "test": "tests/frontend/order_edit/e5b.test.ts"
+  },
+  "static/js/orders/erp-spec-calc.js:_currentCategoryOptionKeys": {
+    "why": "지금 고른 열쇠를 찾는 두 함수의 겹친 몸통을 _matchedKeys 하나로 묶었다. 열쇠는 그대로다",
+    "test": "tests/frontend/order_edit/e5b.test.ts"
+  },
+  "static/js/orders/erp-spec-calc.js:_aggregateOptionRows": {
+    "why": "같은 이름 줄을 한 번만 찾아 변수에 둔다. 수량을 더하는 규칙은 그대로다",
+    "test": "tests/frontend/order_edit/e5b.test.ts"
+  },
+  "static/js/orders/erp-spec-calc.js:_applyOptionSelection": {
+    "why": "고른 옵션을 칸에 다시 쓰는 겹친 몸통을 _rebuildField 로 묶었다. 쓰는 글과 뒤에 부르는 일은 그대로다",
+    "test": "tests/frontend/order_edit/e5b.test.ts"
+  },
+  "static/js/orders/erp-spec-calc.js:_applyCategoryOptionSelection": {
+    "why": "고른 옵션을 칸에 다시 쓰는 겹친 몸통을 _rebuildField 로 묶었다. 쓰는 글과 뒤에 부르는 일은 그대로다",
+    "test": "tests/frontend/order_edit/e5b.test.ts"
+  },
+  "static/js/orders/erp-spec-calc.js:_setTextControl": {
+    "why": "칸에 넣는 값을 글자로 바꿔 넣는다. 화면 칸이 하던 바꿈과 같다",
+    "test": "tests/frontend/order_edit/e5b.test.ts"
+  },
+  "static/js/orders/erp-spec-calc.js:_openProductPicker": {
+    "why": "window.ErpSpecPicker 를 ask 로 찾고 고른 값의 형을 적었다. 창에 넘기는 값은 그대로다",
+    "test": "tests/frontend/order_edit/e5b.test.ts"
+  },
+  "static/js/orders/erp-spec-calc.js:_openPresetPicker": {
+    "why": "window.ErpSpecPicker 를 ask 로 찾고 고른 값의 형을 적었다. 창에 넘기는 값은 그대로다",
+    "test": "tests/frontend/order_edit/e5b.test.ts"
+  },
+  "static/js/orders/erp-spec-calc.js:_openOptionPicker": {
+    "why": "window.ErpSpecPicker 를 ask 로 찾고 고른 값의 형을 적었다. 창에 넘기는 값은 그대로다",
+    "test": "tests/frontend/order_edit/e5b.test.ts"
+  },
+  "static/js/orders/erp-spec-calc.js:ErpSpecCalc": {
+    "why": "고르기 창을 켤지는 ask 로 읽고, 줄의 값 상태는 _pricingStateOf 로 나눴다. 모으는 값은 그대로다",
+    "test": "tests/frontend/order_edit/e5b.test.ts"
+  },
+  "static/js/orders/erp-spec-calc.js:_enhanceExistingRows": {
+    "why": "window.ERP_SPEC_PICKER_ENABLED 를 ask 로 읽는다. 꾸미는 줄은 그대로다",
+    "test": "tests/frontend/order_edit/e5b.test.ts"
+  },
+  "static/js/orders/erp-wdc-split.js:@48": {
+    "why": "긴 시작 함수를 findSplit, setOpen, bindFrameLoad, splitWhenReady 로 나눴다. 듣기를 묶는 차례는 그대로다",
+    "test": "tests/frontend/order_edit/e5b-views.test.ts"
+  },
+  "static/js/orders/erp-wdc-split.js:setOpen": {
+    "why": "안쪽 함수였던 것을 밖으로 빼고 화면 요소를 값으로 받는다. 여닫는 동작은 그대로다",
+    "test": "tests/frontend/order_edit/e5b-views.test.ts"
   }
 }

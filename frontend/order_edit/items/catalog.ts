@@ -1,30 +1,59 @@
 /** 제품과 옵션 목록을 받아 찾기 쉽게 묶는다. */
 
-// 단일 피커로 강화할 텍스트 칸(제품명은 별도 처리, 옵션은 다중 피커 처리).
+/** 고르는 창이 주는 추가옵션 하나. */
+export interface OptionEntry {
+  name: string;
+  price: number;
+  category: string;
+  token: string; // '카테고리 > 이름'
+}
+
+interface Product {
+  id?: number | string;
+  name?: string;
+}
+
+interface OptionCategory {
+  name?: string;
+  options?: ({ name?: string; price?: number | string } | null)[];
+}
+
+interface OrdererData {
+  parties?: { orderer?: string | { name?: string; value?: string } };
+}
+
+interface CatalogAnswer {
+  success?: boolean;
+  products?: (Product | null)[];
+  spec_field_presets?: Record<string, ({ name?: string } | null)[]>;
+  categories?: (OptionCategory | null)[];
+}
+
+// 하나 고르는 창을 붙일 글자 칸(제품명은 따로 다루고, 옵션은 여러 개 고르는 창을 쓴다).
 export const PRESET_FIELDS = ['color', 'handle', 'internal', 'misc'];
 export const FIELD_LABELS = { color: '색상', handle: '손잡이', internal: '내부', misc: '기타 / 설치위치' };
 export const INTERNAL_CATEGORY = '내부구성'; // 내부 칸 데이터 출처(추가옵션 카테고리명)
 
-let _catalogPromise = null;
-export let productNames = null; // [name] (trim, 제품명 피커용)
-let _productByName = null; // Map<normName, product>
-export let presets = null; // {field: [{id,name}]}
-export let optionList = null; // [{name, price, category, token}] (추가옵션 평면화)
-let _optionsByCategory = null; // {categoryName: [optionName,...]}
-export let optionLookup = null; // Map<normToken|normName, optionEntry>
+let _catalogPromise: Promise<void[]> | null = null;
+export let productNames: string[] | null = null; // 제품명 고르는 창에 보일 이름(앞뒤 빈칸 없음)
+let _productByName: Map<string, Product | null> | null = null; // 맞춰 보기용 이름 → 제품
+export let presets: NonNullable<CatalogAnswer['spec_field_presets']> | null = null; // 칸 이름 → 고를 값
+export let optionList: OptionEntry[] | null = null; // 카테고리를 풀어 한 줄로 늘어놓은 추가옵션
+export let optionsByCategory: Record<string, string[]> | null = null; // 카테고리 이름 → 옵션 이름(아직 읽는 곳은 없다)
+export let optionLookup: Map<string, OptionEntry> | null = null; // 맞춰 보기용 글자 → 옵션
 
-// ----- lazy 로더 -----
-function _fetchJson(url) {
+// ----- 목록은 처음 쓸 때 받는다 -----
+function _fetchJson(url: string): Promise<CatalogAnswer | null> {
   return fetch(url, { headers: { 'Accept': 'application/json' } })
     .then(function (r) { return r.json(); });
 }
 
-/** 매칭 정규화: 공백 제거 + '›'→'>' 통일 + 소문자. */
-export function norm(s) {
+/** 맞춰 보기 전에 빈칸을 없애고 '›' 는 '>' 로 바꾸고 소문자로 만든다. */
+export function norm(s: unknown): string {
   return String(s == null ? '' : s).replace(/\s+/g, '').replace(/›/g, '>').toLowerCase();
 }
 
-function _structuredOrdererName(structuredData) {
+function _structuredOrdererName(structuredData: OrdererData): string {
   const parties = structuredData && structuredData.parties;
   const orderer = parties && parties.orderer;
   if (!orderer) return '';
@@ -32,27 +61,30 @@ function _structuredOrdererName(structuredData) {
   return orderer.name || orderer.value || '';
 }
 
-function _currentOrdererName() {
-  const direct = document.getElementById('erp-orderer-direct');
-  const selectEl = document.getElementById('erp-orderer-select');
-  const input = document.getElementById('erp-orderer');
+function _currentOrdererName(): string {
+  const direct = document.getElementById('erp-orderer-direct') as HTMLInputElement | null;
+  const selectEl = document.getElementById('erp-orderer-select') as HTMLSelectElement | null;
+  const input = document.getElementById('erp-orderer') as HTMLInputElement | null;
   if (direct && direct.checked && input) return input.value || '';
   if (selectEl) return selectEl.value || '';
   return input ? input.value : '';
 }
 
-export function isLahomOrderer(structuredData) {
+export function isLahomOrderer(structuredData?: OrdererData | null): boolean {
   const ordererName = structuredData ? _structuredOrdererName(structuredData) : _currentOrdererName();
   return String(ordererName || '') === '라홈';
 }
 
-function _buildOptionIndex(cats) {
-  optionList = [];
-  _optionsByCategory = {};
-  optionLookup = new Map();
+function _buildOptionIndex(cats: (OptionCategory | null)[]): void {
+  const list: OptionEntry[] = [];
+  const byCategory: Record<string, string[]> = {};
+  const lookup = new Map<string, OptionEntry>();
+  optionList = list;
+  optionsByCategory = byCategory;
+  optionLookup = lookup;
   cats.forEach(function (cat) {
     const catName = (cat && cat.name) ? String(cat.name) : '';
-    const names = [];
+    const names: string[] = [];
     (cat && cat.options ? cat.options : []).forEach(function (o) {
       if (!(o && o.name)) return;
       const entry = {
@@ -61,30 +93,32 @@ function _buildOptionIndex(cats) {
         category: catName,
         token: (catName ? catName + ' > ' : '') + o.name
       };
-      optionList.push(entry);
+      list.push(entry);
       names.push(entry.name);
-      optionLookup.set(norm(entry.token), entry);
+      lookup.set(norm(entry.token), entry);
       const nk = norm(entry.name);
-      if (!optionLookup.has(nk)) optionLookup.set(nk, entry); // 이름 단독 매칭(첫 항목 우선)
+      if (!lookup.has(nk)) lookup.set(nk, entry); // 이름만 적어도 찾는다(같은 이름은 먼저 나온 것)
     });
-    if (catName) _optionsByCategory[catName] = names;
+    if (catName) byCategory[catName] = names;
   });
 }
 
-function _buildProductIndex(products) {
-  productNames = [];
-  _productByName = new Map();
+function _buildProductIndex(products: (Product | null)[]): void {
+  const names: string[] = [];
+  const byName = new Map<string, Product | null>();
+  productNames = names;
+  _productByName = byName;
   (products || []).forEach(function (p) {
     const nm = String((p && p.name) || '').trim();
     if (!nm) return;
-    productNames.push(nm);
+    names.push(nm);
     const k = norm(nm);
-    if (!_productByName.has(k)) _productByName.set(k, p);
+    if (!byName.has(k)) byName.set(k, p);
   });
-  productNames.sort(function (a, b) { return a < b ? -1 : (a > b ? 1 : 0); });
+  names.sort(function (a, b) { return a < b ? -1 : (a > b ? 1 : 0); });
 }
 
-export function ensureCatalog() {
+export function ensureCatalog(): Promise<void[]> {
   if (_catalogPromise) return _catalogPromise;
   _catalogPromise = Promise.all([
     _fetchJson('/api/wdcalculator/products').then(function (d) {
@@ -100,8 +134,8 @@ export function ensureCatalog() {
   return _catalogPromise;
 }
 
-// ----- 유틸 -----
-export function findProductByName(name) {
+// ----- 찾기 -----
+export function findProductByName(name: string): Product | null {
   if (!_productByName) return null;
   return _productByName.get(norm(name)) || null;
 }

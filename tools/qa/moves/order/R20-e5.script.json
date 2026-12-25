@@ -89,7 +89,7 @@
         "static/js/orders/erp-spec-calc.js:_productByName",
         "static/js/orders/erp-spec-calc.js:_presets as presets",
         "static/js/orders/erp-spec-calc.js:_optionList as optionList",
-        "static/js/orders/erp-spec-calc.js:_optionsByCategory",
+        "static/js/orders/erp-spec-calc.js:_optionsByCategory as optionsByCategory",
         "static/js/orders/erp-spec-calc.js:_optionLookup as optionLookup",
         "static/js/orders/erp-spec-calc.js:_fetchJson",
         "static/js/orders/erp-spec-calc.js:_norm as norm",
@@ -122,21 +122,26 @@
         "static/js/orders/erp-spec-calc.js:_applyCategoryOptionSelection as applyCategoryOptionSelection"
       ]
     },
+    "frontend/order_edit/items/calc-fields.ts": {
+      "about": "품목 줄 칸 옆에 ▾ 단추를 붙이고, 누르면 고르는 창을 연다.",
+      "from": [
+        "static/js/orders/erp-spec-calc.js:_attachTrigger",
+        "static/js/orders/erp-spec-calc.js:_enhanceProductField as enhanceProductField",
+        "static/js/orders/erp-spec-calc.js:_enhancePresetFields as enhancePresetFields",
+        "static/js/orders/erp-spec-calc.js:_enhanceOptionField as enhanceOptionField",
+        "static/js/orders/erp-spec-calc.js:_setTextControl as setTextControl",
+        "static/js/orders/erp-spec-calc.js:_openProductPicker",
+        "static/js/orders/erp-spec-calc.js:_openPresetPicker",
+        "static/js/orders/erp-spec-calc.js:_openOptionPicker"
+      ]
+    },
     "frontend/order_edit/items/calc.ts": {
       "about": "규격으로 제품 값을 셈해 채운다.",
       "from": [
         "static/js/orders/erp-spec-calc.js:_computeWidthMm",
-        "static/js/orders/erp-spec-calc.js:_attachTrigger",
-        "static/js/orders/erp-spec-calc.js:_enhanceProductField",
-        "static/js/orders/erp-spec-calc.js:_enhancePresetFields",
-        "static/js/orders/erp-spec-calc.js:_enhanceOptionField",
         "static/js/orders/erp-spec-calc.js:_populateRow",
-        "static/js/orders/erp-spec-calc.js:_setTextControl",
         "static/js/orders/erp-spec-calc.js:_autoFillHandle",
         "static/js/orders/erp-spec-calc.js:_resolveProduct",
-        "static/js/orders/erp-spec-calc.js:_openProductPicker",
-        "static/js/orders/erp-spec-calc.js:_openPresetPicker",
-        "static/js/orders/erp-spec-calc.js:_openOptionPicker",
         "static/js/orders/erp-spec-calc.js:_manualPriceFromRow",
         "static/js/orders/erp-spec-calc.js:_bindRow",
         "static/js/orders/erp-spec-calc.js:ErpSpecCalc",
@@ -163,7 +168,8 @@
         "static/js/orders/erp-wdc-split.js:getCustomerName",
         "static/js/orders/erp-wdc-split.js:buildFrameSrc",
         "static/js/orders/erp-wdc-split.js:postCustomerName",
-        "static/js/orders/erp-wdc-split.js:@48 as splitWhenReady"
+        "static/js/orders/erp-wdc-split.js:@48 as splitWhenReady",
+        "static/js/orders/erp-wdc-split.js:setOpen"
       ]
     }
   }

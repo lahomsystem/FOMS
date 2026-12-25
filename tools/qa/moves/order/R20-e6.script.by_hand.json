@@ -1,0 +1,58 @@
+{
+  "mountView": {
+    "why": "보기 칸 만들기 · 값 그리기 · 값 따라가기 · 누름 받기 함수로 나눴다",
+    "test": "tests/frontend/order_edit/e6w.test.ts::폰 보기 칸이 값을 따라가고 눌러서 여는 방식이 같다"
+  },
+  "keepViewAboveSheet": {
+    "why": "window 와 화면 크기 배율 함수에 형을 붙였다",
+    "test": "tests/frontend/order_edit/e6w.test.ts::달력이 올라올 때 칸을 판 위로 올리는 방식이 같다"
+  },
+  "attach": {
+    "why": "폰 달력 꾸미기와 선택값 만들기를 함수로 나눴다",
+    "test": "tests/frontend/order_edit/e6w.test.ts::PC 칸에 달력을 붙이는 방식이 같다"
+  },
+  "splitOutsideParens": {
+    "why": "괄호 밖에서 나누는 일은 함께 쓰는 erpSplitNamesOutsideParens 를 부른다",
+    "test": "tests/frontend/order_edit/e6w.test.ts::나누기 · 그리기 · 적기 · 빼기가 같다"
+  },
+  "enhance": {
+    "why": "칸 만들기 · 뱃지 그리기 · 값 따라가기 · 적는 칸 듣기를 함수로 나눴다",
+    "test": "tests/frontend/order_edit/e6w.test.ts::나누기 · 그리기 · 적기 · 빼기가 같다"
+  },
+  "coerce": {
+    "why": "window 의 금액 함수에 형을 붙였다",
+    "test": "tests/frontend/order_edit/e6w.test.ts::다른 스크립트의 금액 함수를 쓰고, 읽는 중에는 다 읽은 뒤에 단추를 건다"
+  },
+  "formatWon": {
+    "why": "window 의 금액 표시 함수에 형을 붙였다",
+    "test": "tests/frontend/order_edit/e6w.test.ts::다른 스크립트의 금액 함수를 쓰고, 읽는 중에는 다 읽은 뒤에 단추를 건다"
+  },
+  "syncTotal": {
+    "why": "칸과 잔금 함수에 형을 붙였다",
+    "test": "tests/frontend/order_edit/e6w.test.ts::채우고 더하고 지우는 것이 같다"
+  },
+  "_reasonLabel": {
+    "why": "window 의 까닭 글 함수에 형을 붙였다",
+    "test": "tests/frontend/order_edit/e6w.test.ts::칸 만들기와 시각 글이 같다"
+  },
+  "buildModel": {
+    "why": "예약 안내 · 링크 · PUSH 칩 만들기와 정렬을 함수로 나눴다",
+    "test": "tests/frontend/order_edit/e6w.test.ts::칸 만들기와 시각 글이 같다"
+  },
+  "_chip": {
+    "why": "칩과 그림 모음에 형을 붙였다",
+    "test": "tests/frontend/order_edit/e6w.test.ts::화면에 그리기와 펼치기가 같다"
+  },
+  "_renderWide": {
+    "why": "for 문을 forEach 로 바꾸고 형을 붙였다",
+    "test": "tests/frontend/order_edit/e6w.test.ts::화면에 그리기와 펼치기가 같다"
+  },
+  "_renderFold": {
+    "why": "실패 표시와 요약 한 줄 만들기를 함수로 나눴다",
+    "test": "tests/frontend/order_edit/e6w.test.ts::화면에 그리기와 펼치기가 같다"
+  },
+  "erpSendTraceRender": {
+    "why": "for 문을 forEach 로 바꾸고 형을 붙였다",
+    "test": "tests/frontend/order_edit/e6w.test.ts::화면에 그리기와 펼치기가 같다"
+  }
+}

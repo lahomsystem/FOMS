@@ -1,28 +1,50 @@
 /** 할인 줄을 더하고 합계를 맞춘다. */
 import { offer } from '../../shell/hub';
 
+interface Row {
+  label: string;
+  amount: number;
+  /** 입력 중인 덧셈 · 뺄셈 식. 칸을 벗어나면 비운다. */
+  expr?: string;
+}
+
+/** 서버에서 온 줄 하나. */
+interface SavedRow {
+  label?: unknown;
+  amount?: unknown;
+  expr?: unknown;
+}
+
+type AmountPage = Window & {
+  erpCoerceAmount?: (value: unknown) => number;
+  erpFormatDepositDisplay?: (amount: number) => string;
+  erpCalculateRemaining?: () => void;
+};
+
 const DEFAULT_LABEL = "할인";
 const MAX_ROWS = 20;
-let rows = [];
+let rows: Row[] = [];
 
-function coerce(value) {
-  if (typeof window.erpCoerceAmount === "function") return window.erpCoerceAmount(value);
+function coerce(value: unknown): number {
+  const page = window as AmountPage;
+  if (typeof page.erpCoerceAmount === "function") return page.erpCoerceAmount(value);
   const n = parseInt(String(value == null ? "" : value).replace(/[^0-9]/g, ""), 10);
   return Number.isFinite(n) && n > 0 ? n : 0;
 }
 
-function formatWon(n) {
-  if (typeof window.erpFormatDepositDisplay === "function") return window.erpFormatDepositDisplay(n);
+function formatWon(n: number): string {
+  const page = window as AmountPage;
+  if (typeof page.erpFormatDepositDisplay === "function") return page.erpFormatDepositDisplay(n);
   return n > 0 ? n.toLocaleString("ko-KR") + "원" : "0원";
 }
 
-function totalOf(list) {
+function totalOf(list: Row[]): number {
   return list.reduce(function (sum, row) { return sum + coerce(row.amount); }, 0);
 }
 
-function syncTotal() {
+function syncTotal(): void {
   const sum = totalOf(rows);
-  const hidden = document.getElementById("erp-discount-amount");
+  const hidden = document.getElementById("erp-discount-amount") as HTMLInputElement | null;
   if (hidden) hidden.value = formatWon(sum);
   const sumEl = document.getElementById("erp-discount-sum");
   if (sumEl) {
@@ -30,31 +52,33 @@ function syncTotal() {
     sumEl.textContent = "합계 −" + formatWon(sum);
     sumEl.hidden = rows.length < 2 || sum <= 0;
   }
-  if (typeof window.erpCalculateRemaining === "function") window.erpCalculateRemaining();
+  const page = window as AmountPage;
+  if (typeof page.erpCalculateRemaining === "function") page.erpCalculateRemaining();
 }
 
-/** "50000-10000" → 50,000-10,000 처럼 숫자마다 쉼표. 연산자가 없으면 null. */
-function formatExpr(raw) {
+/** "50000-10000" → 50,000-10,000 처럼 숫자마다 쉼표를 찍는다. 연산자가 없으면 null. */
+function formatExpr(raw: string): string | null {
   if (!/[0-9][+-]/.test(raw)) return null;
   return raw.replace(/[0-9]+/g, function (d) { return parseInt(d, 10).toLocaleString("ko-KR"); });
 }
 
 /** 덧셈·뺄셈 식 결과(0 이상). 서버 eval_discount_expr 와 같은 규칙. */
-function evalExpr(text) {
+function evalExpr(text: string): number {
   const body = String(text || "").replace(/[^0-9+-]/g, "");
   let total = 0;
   const re = /([+-]?)([0-9]+)/g;
   let m;
   while ((m = re.exec(body)) !== null) {
-    const n = parseInt(m[2], 10);
+    // 식에 걸린 자리에는 숫자 묶음이 늘 있다.
+    const n = parseInt(m[2]!, 10);
     total += m[1] === "-" ? -n : n;
   }
   return Math.max(0, total);
 }
 
 /** 할인 금액 칸: 입력 중엔 "50,000-10,000" 식을 받고, 칸을 벗어나면 결과 "40,000원"만 남긴다. */
-function bindExprInput(el, row) {
-  function apply(raw) {
+function bindExprInput(el: HTMLInputElement, row: Row): void {
+  function apply(raw: string): void {
     const expr = formatExpr(raw);
     if (expr) {
       el.value = expr;
@@ -74,7 +98,8 @@ function bindExprInput(el, row) {
   el.addEventListener("keydown", function (event) {
     if (event.key !== "Backspace") return;
     const v = String(el.value || "");
-    if (!v.endsWith("원") || el.selectionStart !== el.selectionEnd || el.selectionStart < v.length - 1) return;
+    // 글자 칸이라 커서 자리는 늘 숫자다.
+    if (!v.endsWith("원") || el.selectionStart !== el.selectionEnd || el.selectionStart! < v.length - 1) return;
     event.preventDefault();
     const digits = v.replace(/[^0-9]/g, "");
     apply(digits.slice(0, -1));
@@ -93,7 +118,7 @@ function bindExprInput(el, row) {
   });
 }
 
-function buildRow(row, index) {
+function buildRow(row: Row, index: number): HTMLDivElement {
   const wrap = document.createElement("div");
   wrap.className = "erp-discount-row";
 
@@ -125,7 +150,7 @@ function buildRow(row, index) {
   remove.addEventListener("click", function () {
     rows.splice(index, 1);
     render();
-    // 자동저장은 폼의 input 이벤트로 변경을 감지한다.
+    // 저절로 저장은 폼의 input 이벤트로 바뀐 것을 안다.
     const hidden = document.getElementById("erp-discount-amount");
     if (hidden) hidden.dispatchEvent(new Event("input", { bubbles: true }));
   });
@@ -136,7 +161,7 @@ function buildRow(row, index) {
   return wrap;
 }
 
-function render() {
+function render(): void {
   const list = document.getElementById("erp-discount-list");
   if (list) {
     list.textContent = "";
@@ -147,11 +172,11 @@ function render() {
   syncTotal();
 }
 
-/** 저장용 목록 — 금액 0 줄은 뺀다(서버도 다시 정리한다). */
-function getItems() {
+/** 저장할 목록. 금액이 0 인 줄은 뺀다(서버도 다시 정리한다). */
+function getItems(): Row[] {
   return rows
     .map(function (row) {
-      const item = { label: String(row.label || "").trim() || DEFAULT_LABEL, amount: coerce(row.amount) };
+      const item: Row = { label: String(row.label || "").trim() || DEFAULT_LABEL, amount: coerce(row.amount) };
       if (row.expr) item.expr = row.expr;
       return item;
     })
@@ -160,12 +185,12 @@ function getItems() {
 
 /**
  * 서버 값으로 줄을 채운다.
- * @param {Array|undefined} items payment.discounts
- * @param {number} legacyAmount payment.discount (목록이 없을 때 한 줄로)
+ * @param items payment.discounts
+ * @param legacyAmount payment.discount (목록이 없을 때 한 줄로 보여 준다)
  */
-function setItems(items, legacyAmount) {
+function setItems(items: unknown, legacyAmount?: unknown): void {
   if (Array.isArray(items)) {
-    rows = items
+    rows = (items as SavedRow[])
       .filter(function (row) { return row && typeof row === "object"; })
       .map(function (row) {
         const expr = typeof row.expr === "string" ? row.expr : "";
@@ -179,7 +204,7 @@ function setItems(items, legacyAmount) {
   render();
 }
 
-function bindAddButton() {
+function bindAddButton(): void {
   const add = document.getElementById("erp-discount-add");
   if (!add || add.dataset.erpDiscountBound === "1") return;
   add.dataset.erpDiscountBound = "1";
@@ -187,12 +212,14 @@ function bindAddButton() {
     if (rows.length >= MAX_ROWS) return;
     rows.push({ label: "", amount: 0 });
     render();
-    const inputs = document.querySelectorAll("#erp-discount-list .erp-discount-row__label");
-    if (inputs.length) inputs[inputs.length - 1].focus();
+    const inputs = document.querySelectorAll<HTMLInputElement>("#erp-discount-list .erp-discount-row__label");
+    if (inputs.length) inputs[inputs.length - 1]!.focus();
   });
 }
 
 export function startDiscountItems(): void {
+  // 화면이 갈아 끼워지면 빈 목록에서 다시 시작한다. 앞 주문의 할인 줄이 다음 주문에 남으면 안 된다.
+  rows = [];
   offer('erpGetDiscountItems', getItems, { forOldScripts: true });
   offer('erpSetDiscountItems', setItems, { forOldScripts: true });
 

@@ -1,6 +1,6 @@
 /** 주문서 옆에 견적 계산 화면을 나란히 연다. */
 
-function ready(fn) {
+function ready(fn: () => void): void {
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", fn, { once: true });
   } else {
@@ -8,16 +8,16 @@ function ready(fn) {
   }
 }
 
-function getCustomerName() {
-  const erpCustomer = document.getElementById("erp-customer-name");
+function getCustomerName(): string {
+  const erpCustomer = document.getElementById("erp-customer-name") as HTMLInputElement | null;
   if (erpCustomer && erpCustomer.value) {
     return erpCustomer.value.trim();
   }
-  const legacyCustomer = document.getElementById("customer_name");
+  const legacyCustomer = document.getElementById("customer_name") as HTMLInputElement | null;
   return legacyCustomer && legacyCustomer.value ? legacyCustomer.value.trim() : "";
 }
 
-function buildFrameSrc(frame) {
+function buildFrameSrc(frame: HTMLIFrameElement): string {
   const base = frame.getAttribute("data-src") || "/wdcalculator?embedded=1";
   const url = new URL(base, window.location.origin);
   url.searchParams.set("embedded", "1");
@@ -28,7 +28,7 @@ function buildFrameSrc(frame) {
   return url.pathname + url.search + url.hash;
 }
 
-function postCustomerName(frame) {
+function postCustomerName(frame: HTMLIFrameElement): void {
   if (!frame || !frame.contentWindow) {
     return;
   }
@@ -41,42 +41,37 @@ function postCustomerName(frame) {
   );
 }
 
-function splitWhenReady() {
+interface Split {
+  shell: HTMLElement;
+  pane: HTMLElement;
+  frame: HTMLIFrameElement;
+  toggle: HTMLElement;
+}
+
+function findSplit(): Split | null {
   const shell = document.getElementById("erpEditShell");
   const pane = document.getElementById("erpWdcSplitPane");
-  const frame = document.getElementById("erpWdcSplitFrame");
+  const frame = document.getElementById("erpWdcSplitFrame") as HTMLIFrameElement | null;
   const toggle = document.getElementById("erpWdcSplitToggle");
-  const closeBtn = document.getElementById("erpWdcSplitClose");
+  return shell && pane && frame && toggle ? { shell, pane, frame, toggle } : null;
+}
+
+function setOpen({ shell, pane, frame, toggle }: Split, nextOpen: boolean): void {
+  shell.classList.toggle("is-wdc-split-open", nextOpen);
+  pane.classList.toggle("d-none", !nextOpen);
+  toggle.setAttribute("aria-expanded", nextOpen ? "true" : "false");
+  // 단추 안의 span 은 화면에 늘 있다.
+  toggle.querySelector("span")!.textContent = nextOpen ? "계산기 닫기" : "계산기 같이 보기";
+
+  if (nextOpen && !frame.getAttribute("src")) {
+    frame.setAttribute("src", buildFrameSrc(frame));
+  } else if (nextOpen) {
+    postCustomerName(frame);
+  }
+}
+
+function bindFrameLoad(frame: HTMLIFrameElement): void {
   const loadingWrap = document.getElementById("erpWdcSplitLoading");
-  const customerInput = document.getElementById("erp-customer-name");
-
-  if (!shell || !pane || !frame || !toggle) {
-    return;
-  }
-
-  function setOpen(nextOpen) {
-    shell.classList.toggle("is-wdc-split-open", nextOpen);
-    pane.classList.toggle("d-none", !nextOpen);
-    toggle.setAttribute("aria-expanded", nextOpen ? "true" : "false");
-    toggle.querySelector("span").textContent = nextOpen ? "계산기 닫기" : "계산기 같이 보기";
-
-    if (nextOpen && !frame.getAttribute("src")) {
-      frame.setAttribute("src", buildFrameSrc(frame));
-    } else if (nextOpen) {
-      postCustomerName(frame);
-    }
-  }
-
-  toggle.addEventListener("click", function () {
-    setOpen(!shell.classList.contains("is-wdc-split-open"));
-  });
-
-  if (closeBtn) {
-    closeBtn.addEventListener("click", function () {
-      setOpen(false);
-    });
-  }
-
   frame.addEventListener("load", function () {
     const frameWrap = frame.closest(".erp-wdc-split-frame-wrap");
     if (frameWrap) {
@@ -87,6 +82,28 @@ function splitWhenReady() {
     }
     postCustomerName(frame);
   });
+}
+
+function splitWhenReady(): void {
+  const split = findSplit();
+  if (!split) {
+    return;
+  }
+  const { shell, frame, toggle } = split;
+  const closeBtn = document.getElementById("erpWdcSplitClose");
+  const customerInput = document.getElementById("erp-customer-name");
+
+  toggle.addEventListener("click", function () {
+    setOpen(split, !shell.classList.contains("is-wdc-split-open"));
+  });
+
+  if (closeBtn) {
+    closeBtn.addEventListener("click", function () {
+      setOpen(split, false);
+    });
+  }
+
+  bindFrameLoad(frame);
 
   if (customerInput) {
     customerInput.addEventListener("input", function () {
@@ -95,14 +112,14 @@ function splitWhenReady() {
       }
     });
   }
-
 }
 
 export function startWdcSplit(): void {
-  if (window.__erpWdcSplitBound) {
+  const page = window as Window & { __erpWdcSplitBound?: boolean };
+  if (page.__erpWdcSplitBound) {
     return;
   }
-  window.__erpWdcSplitBound = true;
+  page.__erpWdcSplitBound = true; // noqa: FOMS1 — 옛 스크립트와 두 번 걸지 않으려고 함께 보는 표시
 
   ready(splitWhenReady);
 }
