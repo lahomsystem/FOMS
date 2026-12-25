@@ -1,0 +1,1124 @@
+# base b1cbb2b989e0200d932730e117f644dbf3806fe3
+diff --git a/frontend/order_edit/fields/date-multi.ts b/frontend/order_edit/fields/date-multi.ts
+index a77765905..69ff0f03b 100644
+--- a/frontend/order_edit/fields/date-multi.ts
++++ b/frontend/order_edit/fields/date-multi.ts
+@@ -1,28 +1,67 @@
+ /** 날짜를 여러 날 고르는 칸. */
+ import { offer } from '../../shell/hub';
+ 
+-const INPUT_VALUE = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
++interface Picker {
++  calendarContainer: HTMLElement;
++  input: DateInput;
++  isOpen: boolean;
++  latestSelectedDateObj?: Date;
++  currentYearElement?: HTMLInputElement;
++  /** 마지막으로 자판으로 움직였는지. 손가락으로 누르면 꺼진다. */
++  _erpByKeyboard?: boolean;
++  open(): void;
++  close(): void;
++  clear(triggerChange: boolean, toInitial: boolean): void;
++}
++
++type DateInput = HTMLInputElement & { _flatpickr?: Picker; _erpDateView?: HTMLElement };
++type DayCell = HTMLElement & { dateObj?: Date };
++type Hook = (dates: Date[], text: string, picker: Picker) => void;
++
++interface PickerOptions {
++  [name: string]: unknown;
++  onReady?: Hook | Hook[];
++  onOpen?: Hook | Hook[];
++  onClose?: Hook | Hook[];
++  onChange?: Hook | Hook[];
++}
++
++type CalendarPage = Window & {
++  ErpDateMulti?: unknown;
++  flatpickr?: (input: DateInput, options: PickerOptions) => Picker;
++  fomsUiZoom?: () => number;
++};
++
++/** 보기 칸과 그 안의 값 자리, 자리 글 자리. */
++interface View {
++  view: HTMLElement;
++  valueEl: HTMLElement;
++  holder: HTMLElement;
++}
++
++// 브라우저의 input 에는 늘 value 의 읽기 · 쓰기가 있다.
++const INPUT_VALUE = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value') as Required<PropertyDescriptor>;
+ const GAP = 12;
+ const DAY = '.flatpickr-day:not(.prevMonthDay):not(.nextMonthDay)';
+ let seq = 0;
+ 
+-/** 모바일 폼 칸인가. 항목 행은 문서에 붙기 전에 달력을 붙이므로(erpNewItemRow) 그때는 문서에 모바일 폼이 있는지로 본다
+- *  — erpNewItemRow 가 모바일 칸 모양을 고르는 erpIsMobileFormContext 와 같은 판정. */
+-function isPhoneForm(input) {
++/** 모바일 폼 칸인가. 항목 줄은 문서에 붙기 전에 달력을 붙이므로(erpNewItemRow) 그때는 문서에 모바일 폼이 있는지로 본다.
++ *  erpNewItemRow 가 모바일 칸 모양을 고를 때 쓰는 erpIsMobileFormContext 와 같은 판정이다. */
++function isPhoneForm(input: DateInput): boolean {
+   if (input.isConnected) return !!input.closest('.erp-order-mobile-form');
+   return !!document.querySelector('.erp-order-mobile-form');
+ }
+ 
+-function hookList(first, second) {
+-  return [].concat(first || [], second || []);
++function hookList(first: Hook | Hook[] | undefined, second: Hook | Hook[] | undefined): Hook[] {
++  return ([] as Hook[]).concat(first || [], second || []);
+ }
+ 
+-function noPosition() {
++function noPosition(): void {
+   // 폰 달력 자리는 CSS(.erp-fp-sheet — 화면 아래)가 정한다. flatpickr 가 칸 옆 좌표를 넣지 않게 비워 둔다.
+ }
+ 
+-/** 달력 아래 줄: [확인](PC · 폰) — 폰은 왼쪽에 [지우기]도. 여러 날짜 달력은 날짜를 눌러도 저절로 닫히지 않는다. */
+-function addBar(fp, phone) {
++/** 달력 아래 줄: [확인](PC · 폰), 폰은 왼쪽에 [지우기]도. 여러 날짜 달력은 날짜를 눌러도 저절로 닫히지 않는다. */
++function addBar(fp: Picker, phone: boolean): void {
+   const cal = fp.calendarContainer;
+   if (!cal || cal.querySelector('.erp-fp-done-bar')) return;
+   const bar = document.createElement('div');
+@@ -32,7 +71,7 @@ function addBar(fp, phone) {
+     clearBtn.type = 'button';
+     clearBtn.className = 'erp-fp-clear-btn';
+     clearBtn.textContent = '지우기';
+-    // 보던 달은 그대로 두고(toInitial=false) 고른 날짜만 비운다 — change 이벤트가 나가 자동 저장이 잡는다.
++    // 보던 달은 그대로 두고(toInitial=false) 고른 날짜만 비운다. change 이벤트가 나가 저절로 저장이 잡는다.
+     clearBtn.addEventListener('click', function () { fp.clear(true, false); });
+     bar.appendChild(clearBtn);
+   }
+@@ -45,10 +84,10 @@ function addBar(fp, phone) {
+   cal.appendChild(bar);
+ }
+ 
+-/** 칸 이름 label: for= 로 이어진 것, 없으면 칸을 감싼 줄(두 겹까지)의 첫 label(항목 칸은 for 가 없다). */
+-function findLabel(input) {
++/** 칸 이름 label 은 for= 로 이어진 것이고, 없으면 칸을 감싼 줄(두 겹까지)의 첫 label 이다(항목 칸은 for 가 없다). */
++function findLabel(input: DateInput): HTMLLabelElement | null {
+   if (input.id && input.isConnected) {
+-    const byFor = document.querySelector('label[for="' + input.id + '"]');
++    const byFor = document.querySelector<HTMLLabelElement>('label[for="' + input.id + '"]');
+     if (byFor) return byFor;
+   }
+   let box = input.parentElement;
+@@ -59,31 +98,33 @@ function findLabel(input) {
+   return null;
+ }
+ 
+-/** 열린 달력의 날짜 칸에 포커스(고른 날 → 오늘 → 그 달 첫날) — 그다음 화살표 · Enter · Escape 는 flatpickr 가 받는다. */
+-function focusDay(fp) {
++/** 열린 달력의 날짜 칸에 포커스(고른 날 → 오늘 → 그 달 첫날). 그다음 화살표 · Enter · Escape 는 flatpickr 가 받는다. */
++function focusDay(fp: Picker): void {
+   const cal = fp.calendarContainer;
+-  const day = cal.querySelector(DAY + '.selected') || cal.querySelector(DAY + '.today') || cal.querySelector(DAY);
++  const day = cal.querySelector<HTMLElement>(DAY + '.selected') || cal.querySelector<HTMLElement>(DAY + '.today')
++    || cal.querySelector<HTMLElement>(DAY);
+   if (day) day.focus();
+ }
+ 
+-/** 키보드로 날짜를 고르면 flatpickr 가 날짜 칸을 새로 그려(buildDays) 포커스가 사라진다 — 다음 화살표 · Escape 가 안 먹던 것.
+- *  키보드로 움직이던 때만 방금 고른 날짜 칸에 포커스를 되돌린다(손가락으로 누를 때는 회색 포커스 표시를 만들지 않는다). */
+-function keepKeyboardFocus(fp) {
++/** 자판으로 날짜를 고르면 flatpickr 가 날짜 칸을 새로 그려 포커스가 사라지고, 다음 화살표 · Escape 가 안 먹는다.
++ *  자판으로 움직일 때만 방금 고른 날짜 칸에 포커스를 되돌린다(손가락으로 누를 때는 포커스 표시를 만들지 않는다). */
++function keepKeyboardFocus(fp: Picker): void {
+   const cal = fp.calendarContainer;
+   if (!fp._erpByKeyboard || !fp.isOpen || cal.contains(document.activeElement)) return;
+   const picked = fp.latestSelectedDateObj && fp.latestSelectedDateObj.getTime();
+-  const days = cal.querySelectorAll(DAY);
++  const days = cal.querySelectorAll<DayCell>(DAY);
+   for (let i = 0; i < days.length; i += 1) {
+-    if (days[i].dateObj && days[i].dateObj.getTime() === picked) {
+-      days[i].focus();
++    // i 는 늘 칸 수 안이다.
++    if (days[i]!.dateObj && days[i]!.dateObj!.getTime() === picked) {
++      days[i]!.focus();
+       return;
+     }
+   }
+   focusDay(fp);
+ }
+ 
+-/** 폰: 입력 칸 대신 보이는 보기 칸. 값은 늘 입력 칸 value 를 그대로 비춘다. */
+-function mountView(input) {
++/** 입력 칸의 foms- 모양을 이어받은 빈 보기 칸을 만든다. */
++function buildView(input: DateInput): View {
+   seq += 1;
+   const view = document.createElement('div');
+   view.className = input.className.split(/\s+/).filter(function (c) { return /^foms-/.test(c); })
+@@ -93,42 +134,46 @@ function mountView(input) {
+   view.tabIndex = 0;
+   const valueEl = document.createElement('span');
+   valueEl.id = 'erp-fp-value-' + seq;
+-  // 빈 칸의 자리 글은 보이기만 한다 — 화면 읽기는 값으로 읽지 않는다.
++  // 빈 칸의 자리 글은 보이기만 한다. 화면 읽기는 값으로 읽지 않는다.
+   const holder = document.createElement('span');
+   holder.className = 'erp-fp-placeholder';
+   holder.setAttribute('aria-hidden', 'true');
+   view.appendChild(valueEl);
+   view.appendChild(holder);
+-  const label = findLabel(input);
+-  if (label) {
+-    if (!label.id) label.id = 'erp-fp-label-' + seq;
+-    view.setAttribute('aria-labelledby', label.id + ' ' + valueEl.id);
+-  }
+-  // 글은 저장 값 그대로("2026-11-26, 2026-12-01"). 날짜 하나(쉼표 포함)는 한 덩어리(.erp-fp-date — 줄을 안 꺾음)라
+-  // 칸이 좁으면 ', ' 뒤에서만 다음 줄로 간다('2026-11-' / '30' · 줄 맨 앞 쉼표처럼 꺾이지 않게).
+-  function render() {
+-    const value = String(INPUT_VALUE.get.call(input) || '').trim();
+-    valueEl.textContent = '';
+-    holder.textContent = value ? '' : (input.getAttribute('placeholder') || '');
+-    view.classList.toggle('is-empty', !value);
+-    if (!value) return;
+-    const parts = value.split(', ');
+-    parts.forEach(function (part, i) {
+-      if (i) valueEl.appendChild(document.createTextNode(' '));
+-      const span = document.createElement('span');
+-      span.className = 'erp-fp-date';
+-      span.textContent = i < parts.length - 1 ? part + ',' : part;
+-      valueEl.appendChild(span);
+-    });
+-  }
+-  // 이 칸 값을 쓰는 곳이 여럿이다(달력 · 서버 값 채우기 erpLoadStructured · 작성 중 복원 erp-order-autosave).
+-  // 어디서 value 를 써도 보기 칸이 따라오게 이 칸의 value 쓰기에 다시 그리기를 잇는다(읽기 · 쓰기 자체는 원래 그대로).
++  return { view: view, valueEl: valueEl, holder: holder };
++}
++
++// 글은 저장 값 그대로(쉼표로 이은 날짜들)다. 날짜 하나(쉼표 포함)는 한 덩어리(.erp-fp-date 는 줄을 안 꺾는다)라
++// 칸이 좁으면 ', ' 뒤에서만 다음 줄로 간다. 날짜 가운데가 꺾이거나 쉼표가 줄 맨 앞에 오지 않는다.
++function drawValue(input: DateInput, parts: View): void {
++  const { view, valueEl, holder } = parts;
++  const value = String(INPUT_VALUE.get.call(input) || '').trim();
++  valueEl.textContent = '';
++  holder.textContent = value ? '' : (input.getAttribute('placeholder') || '');
++  view.classList.toggle('is-empty', !value);
++  if (!value) return;
++  const dates = value.split(', ');
++  dates.forEach(function (part, i) {
++    if (i) valueEl.appendChild(document.createTextNode(' '));
++    const span = document.createElement('span');
++    span.className = 'erp-fp-date';
++    span.textContent = i < dates.length - 1 ? part + ',' : part;
++    valueEl.appendChild(span);
++  });
++}
++
++// 이 칸 값을 쓰는 곳이 여럿이다(달력 · 서버 값 채우기 erpLoadStructured · 작성 중 복원).
++// 어디서 value 를 써도 보기 칸이 따라오게 이 칸의 value 쓰기에 다시 그리기를 잇는다(읽기 · 쓰기 자체는 원래 그대로다).
++function followValue(input: DateInput, render: () => void): void {
+   Object.defineProperty(input, 'value', {
+     configurable: true,
+     get: function () { return INPUT_VALUE.get.call(this); },
+     set: function (next) { INPUT_VALUE.set.call(this, next); render(); }
+   });
+-  function openPicker(byKeyboard) {
++}
++
++function bindViewEvents(input: DateInput, view: HTMLElement, label: HTMLLabelElement | null): void {
++  function openPicker(byKeyboard: boolean): void {
+     const fp = input._flatpickr;
+     if (!fp) return;
+     fp.open();
+@@ -155,6 +200,20 @@ function mountView(input) {
+       openPicker(false);
+     });
+   }
++}
++
++/** 폰: 입력 칸 대신 보이는 보기 칸. 값은 늘 입력 칸 value 를 그대로 비춘다. */
++function mountView(input: DateInput): HTMLElement {
++  const parts = buildView(input);
++  const view = parts.view;
++  const label = findLabel(input);
++  if (label) {
++    if (!label.id) label.id = 'erp-fp-label-' + seq;
++    view.setAttribute('aria-labelledby', label.id + ' ' + parts.valueEl.id);
++  }
++  function render(): void { drawValue(input, parts); }
++  followValue(input, render);
++  bindViewEvents(input, view, label);
+   input.classList.add('erp-fp-src');
+   input.insertAdjacentElement('afterend', view);
+   input._erpDateView = view;
+@@ -165,32 +224,34 @@ function mountView(input) {
+ /** 폰: 달력이 올라오면 그 칸이 판에 가리지 않게 칸을 판 위로 올린다(고르는 동안 칸 글이 바로 바뀌는 게 보이게).
+  *  안쪽이 따로 스크롤되는 곳(태블릿 옆 시트 · 분할 칸)도 있어 scrollIntoView 에 맡기고, 판 높이만큼을 칸의
+  *  scroll-margin-bottom(CSS --erp-fp-sheet-h)으로 준다. 판이 화면을 거의 덮으면(가로 폰) 올릴 자리가 없어 그대로 둔다. */
+-function keepViewAboveSheet(fp) {
++function keepViewAboveSheet(fp: Picker): void {
+   const view = fp.input && fp.input._erpDateView;
+   if (!view || !fp.isOpen) return;
+-  // 판은 올라오는 중(transform)이라 top 을 바로 읽으면 아래로 치우친다 — 화면 아래에 붙으니 높이로 자리를 센다.
++  // 판은 올라오는 중(transform)이라 top 을 바로 읽으면 아래로 치우친다. 화면 아래에 붙으니 높이로 자리를 센다.
+   const sheetH = fp.calendarContainer.getBoundingClientRect().height;
+   const sheetTop = window.innerHeight - sheetH;
+   const rect = view.getBoundingClientRect();
+   if (rect.bottom + GAP <= sheetTop || sheetTop - GAP < rect.height) return;
+   // rect 는 화면 크기 배율(html zoom)이 붙은 값, CSS 값은 배율 전 값.
+-  const zoom = typeof window.fomsUiZoom === 'function' ? Number(window.fomsUiZoom()) || 1 : 1;
++  const page = window as CalendarPage;
++  const zoom = typeof page.fomsUiZoom === 'function' ? Number(page.fomsUiZoom()) || 1 : 1;
+   view.style.setProperty('--erp-fp-sheet-h', Math.ceil(sheetH / zoom) + 'px');
+   view.scrollIntoView({ block: 'nearest' });
+ }
+ 
+-function onSheetOpen(_dates, _str, fp) {
++function onSheetOpen(_dates: Date[], _str: string, fp: Picker): void {
+   const input = fp.input;
+-  input._erpDateView.setAttribute('aria-expanded', 'true');
+-  // 인라인 저장(static/js/foms/inline-edit.js)은 칸이 포커스를 받을 때 '바꾸기 전 값'을 적는다(칸 focus · #erp-items focusin).
+-  // 폰의 입력 칸은 숨어 포커스를 못 받는다 — 달력이 열리는 때를 같은 신호로 알린다(포커스는 옮기지 않는다: 자판 없음).
++  // 이 함수는 보기 칸을 붙인 폰 달력에만 건다.
++  input._erpDateView!.setAttribute('aria-expanded', 'true');
++  // 바로 고치는 저장은 칸이 포커스를 받을 때 '바꾸기 전 값'을 적는다(칸 focus · #erp-items focusin).
++  // 폰의 입력 칸은 숨어 포커스를 못 받으므로 달력이 열리는 때를 같은 신호로 알린다(포커스는 옮기지 않아 자판이 안 뜬다).
+   input.dispatchEvent(new FocusEvent('focus'));
+   input.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+   keepViewAboveSheet(fp);
+ }
+ 
+-function onSheetClose(_dates, _str, fp) {
+-  const view = fp.input._erpDateView;
++function onSheetClose(_dates: Date[], _str: string, fp: Picker): void {
++  const view = fp.input._erpDateView!;
+   view.setAttribute('aria-expanded', 'false');
+   // [확인] · Escape 로 닫으면 포커스를 보기 칸으로 돌린다. 다른 칸을 눌러 닫힌 때는 그 칸에 둔다.
+   const active = document.activeElement;
+@@ -199,19 +260,17 @@ function onSheetClose(_dates, _str, fp) {
+   }
+ }
+ 
+-/**
+- * 여러 날짜 달력을 칸에 붙인다. 이미 붙어 있거나 flatpickr 가 없으면 아무것도 안 한다.
+- *
+- * @param {HTMLInputElement} input 달력을 붙일 입력 칸(저장 값이 들어 있는 칸).
+- * @param {Object} [extra] 더할 flatpickr 옵션(onReady · onOpen 같은 훅은 이 파일 훅과 함께 부른다).
+- * @returns {Object|undefined} flatpickr 인스턴스.
+- */
+-function attach(input, extra) {
+-  if (!input || typeof window.flatpickr !== 'function') return undefined;
+-  if (input._flatpickr) return input._flatpickr;
+-  const ex = extra || {};
+-  const phone = isPhoneForm(input);
+-  const opts = Object.assign({}, ex, {
++/** 폰에서 달력 판을 화면 아래에 띄우는 모양과 동작. */
++function dressSheet(fp: Picker): void {
++  fp.calendarContainer.classList.add('erp-fp-sheet');
++  fp.calendarContainer.addEventListener('keydown', function () { fp._erpByKeyboard = true; }, true);
++  fp.calendarContainer.addEventListener('pointerdown', function () { fp._erpByKeyboard = false; }, true);
++  // 해 칸은 숫자 입력이라 누르면 자판이 뜬다. 폰은 읽기만 한다(해는 앞뒤 달 단추로 넘어간다).
++  if (fp.currentYearElement) fp.currentYearElement.readOnly = true;
++}
++
++function baseOptions(ex: PickerOptions, phone: boolean): PickerOptions {
++  return Object.assign({}, ex, {
+     mode: 'multiple',
+     dateFormat: 'Y-m-d',
+     locale: 'ko',
+@@ -220,31 +279,43 @@ function attach(input, extra) {
+     onReady: hookList(function (_d, _s, fp) {
+       addBar(fp, phone);
+       if (!phone) return;
+-      fp.calendarContainer.classList.add('erp-fp-sheet');
+-      fp.calendarContainer.addEventListener('keydown', function () { fp._erpByKeyboard = true; }, true);
+-      fp.calendarContainer.addEventListener('pointerdown', function () { fp._erpByKeyboard = false; }, true);
+-      // 해 칸은 숫자 입력이라 누르면 자판이 뜬다 — 폰은 읽기만(해는 앞뒤 달 단추로 넘어간다).
+-      if (fp.currentYearElement) fp.currentYearElement.readOnly = true;
++      dressSheet(fp);
+     }, ex.onReady)
+   });
+-  if (phone) {
+-    const view = mountView(input);
+-    opts.position = noPosition;
+-    // 보기 칸을 눌러도 '달력 밖을 눌렀다'로 닫지 않는다(인스턴스마다 새 배열 — flatpickr 기본 배열은 모두가 같이 쓴다).
+-    opts.ignoredFocusElements = [view];
+-    opts.onOpen = hookList(ex.onOpen, onSheetOpen);
+-    opts.onClose = hookList(ex.onClose, onSheetClose);
+-    // 날짜를 더하면 칸이 줄바꿈으로 길어진다 — 그때도 칸 아래 끝이 판에 안 덮이게.
+-    opts.onChange = hookList(ex.onChange, function (_d, _s, fp) {
+-      keepKeyboardFocus(fp);
+-      keepViewAboveSheet(fp);
+-    });
+-  }
+-  return window.flatpickr(input, opts);
++}
++
++function addPhoneOptions(opts: PickerOptions, ex: PickerOptions, view: HTMLElement): void {
++  opts.position = noPosition;
++  // 보기 칸을 눌러도 '달력 밖을 눌렀다'로 닫지 않는다(인스턴스마다 새 배열이다. flatpickr 기본 배열은 모두가 같이 쓴다).
++  opts.ignoredFocusElements = [view];
++  opts.onOpen = hookList(ex.onOpen, onSheetOpen);
++  opts.onClose = hookList(ex.onClose, onSheetClose);
++  // 날짜를 더하면 칸이 줄바꿈으로 길어진다. 그때도 칸 아래 끝이 판에 안 덮이게 한다.
++  opts.onChange = hookList(ex.onChange, function (_d, _s, fp) {
++    keepKeyboardFocus(fp);
++    keepViewAboveSheet(fp);
++  });
++}
++
++/**
++ * 여러 날짜 달력을 칸에 붙인다. 이미 붙어 있거나 flatpickr 가 없으면 아무것도 안 한다.
++ *
++ * @param input 달력을 붙일 입력 칸(저장 값이 들어 있는 칸).
++ * @param extra 더할 flatpickr 옵션(onReady · onOpen 같은 훅은 이 파일 훅과 함께 부른다).
++ */
++function attach(input: DateInput | null | undefined, extra?: PickerOptions): Picker | undefined {
++  const page = window as CalendarPage;
++  if (!input || typeof page.flatpickr !== 'function') return undefined;
++  if (input._flatpickr) return input._flatpickr;
++  const ex = extra || {};
++  const phone = isPhoneForm(input);
++  const opts = baseOptions(ex, phone);
++  if (phone) addPhoneOptions(opts, ex, mountView(input));
++  return page.flatpickr(input, opts);
+ }
+ 
+ export function startDateMulti(): void {
+-  if (window.ErpDateMulti) return;
++  if ((window as CalendarPage).ErpDateMulti) return;
+ 
+   offer('ErpDateMulti', { attach: attach }, { forOldScripts: true });
+ }
+diff --git a/frontend/order_edit/fields/discounts.ts b/frontend/order_edit/fields/discounts.ts
+index c52400c68..91d308657 100644
+--- a/frontend/order_edit/fields/discounts.ts
++++ b/frontend/order_edit/fields/discounts.ts
+@@ -1,28 +1,50 @@
+ /** 할인 줄을 더하고 합계를 맞춘다. */
+ import { offer } from '../../shell/hub';
+ 
++interface Row {
++  label: string;
++  amount: number;
++  /** 입력 중인 덧셈 · 뺄셈 식. 칸을 벗어나면 비운다. */
++  expr?: string;
++}
++
++/** 서버에서 온 줄 하나. */
++interface SavedRow {
++  label?: unknown;
++  amount?: unknown;
++  expr?: unknown;
++}
++
++type AmountPage = Window & {
++  erpCoerceAmount?: (value: unknown) => number;
++  erpFormatDepositDisplay?: (amount: number) => string;
++  erpCalculateRemaining?: () => void;
++};
++
+ const DEFAULT_LABEL = "할인";
+ const MAX_ROWS = 20;
+-let rows = [];
++let rows: Row[] = [];
+ 
+-function coerce(value) {
+-  if (typeof window.erpCoerceAmount === "function") return window.erpCoerceAmount(value);
++function coerce(value: unknown): number {
++  const page = window as AmountPage;
++  if (typeof page.erpCoerceAmount === "function") return page.erpCoerceAmount(value);
+   const n = parseInt(String(value == null ? "" : value).replace(/[^0-9]/g, ""), 10);
+   return Number.isFinite(n) && n > 0 ? n : 0;
+ }
+ 
+-function formatWon(n) {
+-  if (typeof window.erpFormatDepositDisplay === "function") return window.erpFormatDepositDisplay(n);
++function formatWon(n: number): string {
++  const page = window as AmountPage;
++  if (typeof page.erpFormatDepositDisplay === "function") return page.erpFormatDepositDisplay(n);
+   return n > 0 ? n.toLocaleString("ko-KR") + "원" : "0원";
+ }
+ 
+-function totalOf(list) {
++function totalOf(list: Row[]): number {
+   return list.reduce(function (sum, row) { return sum + coerce(row.amount); }, 0);
+ }
+ 
+-function syncTotal() {
++function syncTotal(): void {
+   const sum = totalOf(rows);
+-  const hidden = document.getElementById("erp-discount-amount");
++  const hidden = document.getElementById("erp-discount-amount") as HTMLInputElement | null;
+   if (hidden) hidden.value = formatWon(sum);
+   const sumEl = document.getElementById("erp-discount-sum");
+   if (sumEl) {
+@@ -30,31 +52,33 @@ function syncTotal() {
+     sumEl.textContent = "합계 −" + formatWon(sum);
+     sumEl.hidden = rows.length < 2 || sum <= 0;
+   }
+-  if (typeof window.erpCalculateRemaining === "function") window.erpCalculateRemaining();
++  const page = window as AmountPage;
++  if (typeof page.erpCalculateRemaining === "function") page.erpCalculateRemaining();
+ }
+ 
+-/** "50000-10000" → 50,000-10,000 처럼 숫자마다 쉼표. 연산자가 없으면 null. */
+-function formatExpr(raw) {
++/** "50000-10000" → 50,000-10,000 처럼 숫자마다 쉼표를 찍는다. 연산자가 없으면 null. */
++function formatExpr(raw: string): string | null {
+   if (!/[0-9][+-]/.test(raw)) return null;
+   return raw.replace(/[0-9]+/g, function (d) { return parseInt(d, 10).toLocaleString("ko-KR"); });
+ }
+ 
+ /** 덧셈·뺄셈 식 결과(0 이상). 서버 eval_discount_expr 와 같은 규칙. */
+-function evalExpr(text) {
++function evalExpr(text: string): number {
+   const body = String(text || "").replace(/[^0-9+-]/g, "");
+   let total = 0;
+   const re = /([+-]?)([0-9]+)/g;
+   let m;
+   while ((m = re.exec(body)) !== null) {
+-    const n = parseInt(m[2], 10);
++    // 식에 걸린 자리에는 숫자 묶음이 늘 있다.
++    const n = parseInt(m[2]!, 10);
+     total += m[1] === "-" ? -n : n;
+   }
+   return Math.max(0, total);
+ }
+ 
+ /** 할인 금액 칸: 입력 중엔 "50,000-10,000" 식을 받고, 칸을 벗어나면 결과 "40,000원"만 남긴다. */
+-function bindExprInput(el, row) {
+-  function apply(raw) {
++function bindExprInput(el: HTMLInputElement, row: Row): void {
++  function apply(raw: string): void {
+     const expr = formatExpr(raw);
+     if (expr) {
+       el.value = expr;
+@@ -74,7 +98,8 @@ function bindExprInput(el, row) {
+   el.addEventListener("keydown", function (event) {
+     if (event.key !== "Backspace") return;
+     const v = String(el.value || "");
+-    if (!v.endsWith("원") || el.selectionStart !== el.selectionEnd || el.selectionStart < v.length - 1) return;
++    // 글자 칸이라 커서 자리는 늘 숫자다.
++    if (!v.endsWith("원") || el.selectionStart !== el.selectionEnd || el.selectionStart! < v.length - 1) return;
+     event.preventDefault();
+     const digits = v.replace(/[^0-9]/g, "");
+     apply(digits.slice(0, -1));
+@@ -93,7 +118,7 @@ function bindExprInput(el, row) {
+   });
+ }
+ 
+-function buildRow(row, index) {
++function buildRow(row: Row, index: number): HTMLDivElement {
+   const wrap = document.createElement("div");
+   wrap.className = "erp-discount-row";
+ 
+@@ -125,7 +150,7 @@ function buildRow(row, index) {
+   remove.addEventListener("click", function () {
+     rows.splice(index, 1);
+     render();
+-    // 자동저장은 폼의 input 이벤트로 변경을 감지한다.
++    // 저절로 저장은 폼의 input 이벤트로 바뀐 것을 안다.
+     const hidden = document.getElementById("erp-discount-amount");
+     if (hidden) hidden.dispatchEvent(new Event("input", { bubbles: true }));
+   });
+@@ -136,7 +161,7 @@ function buildRow(row, index) {
+   return wrap;
+ }
+ 
+-function render() {
++function render(): void {
+   const list = document.getElementById("erp-discount-list");
+   if (list) {
+     list.textContent = "";
+@@ -147,11 +172,11 @@ function render() {
+   syncTotal();
+ }
+ 
+-/** 저장용 목록 — 금액 0 줄은 뺀다(서버도 다시 정리한다). */
+-function getItems() {
++/** 저장할 목록. 금액이 0 인 줄은 뺀다(서버도 다시 정리한다). */
++function getItems(): Row[] {
+   return rows
+     .map(function (row) {
+-      const item = { label: String(row.label || "").trim() || DEFAULT_LABEL, amount: coerce(row.amount) };
++      const item: Row = { label: String(row.label || "").trim() || DEFAULT_LABEL, amount: coerce(row.amount) };
+       if (row.expr) item.expr = row.expr;
+       return item;
+     })
+@@ -160,12 +185,12 @@ function getItems() {
+ 
+ /**
+  * 서버 값으로 줄을 채운다.
+- * @param {Array|undefined} items payment.discounts
+- * @param {number} legacyAmount payment.discount (목록이 없을 때 한 줄로)
++ * @param items payment.discounts
++ * @param legacyAmount payment.discount (목록이 없을 때 한 줄로 보여 준다)
+  */
+-function setItems(items, legacyAmount) {
++function setItems(items: unknown, legacyAmount?: unknown): void {
+   if (Array.isArray(items)) {
+-    rows = items
++    rows = (items as SavedRow[])
+       .filter(function (row) { return row && typeof row === "object"; })
+       .map(function (row) {
+         const expr = typeof row.expr === "string" ? row.expr : "";
+@@ -179,7 +204,7 @@ function setItems(items, legacyAmount) {
+   render();
+ }
+ 
+-function bindAddButton() {
++function bindAddButton(): void {
+   const add = document.getElementById("erp-discount-add");
+   if (!add || add.dataset.erpDiscountBound === "1") return;
+   add.dataset.erpDiscountBound = "1";
+@@ -187,12 +212,14 @@ function bindAddButton() {
+     if (rows.length >= MAX_ROWS) return;
+     rows.push({ label: "", amount: 0 });
+     render();
+-    const inputs = document.querySelectorAll("#erp-discount-list .erp-discount-row__label");
+-    if (inputs.length) inputs[inputs.length - 1].focus();
++    const inputs = document.querySelectorAll<HTMLInputElement>("#erp-discount-list .erp-discount-row__label");
++    if (inputs.length) inputs[inputs.length - 1]!.focus();
+   });
+ }
+ 
+ export function startDiscountItems(): void {
++  // 화면이 갈아 끼워지면 빈 목록에서 다시 시작한다. 앞 주문의 할인 줄이 다음 주문에 남으면 안 된다.
++  rows = [];
+   offer('erpGetDiscountItems', getItems, { forOldScripts: true });
+   offer('erpSetDiscountItems', setItems, { forOldScripts: true });
+ 
+diff --git a/frontend/order_edit/fields/name-chips.ts b/frontend/order_edit/fields/name-chips.ts
+index 2cf7a7716..afe6f6404 100644
+--- a/frontend/order_edit/fields/name-chips.ts
++++ b/frontend/order_edit/fields/name-chips.ts
+@@ -1,34 +1,47 @@
+ /** 이름을 하나씩 넣고 빼는 칸. */
+ import { offer } from '../../shell/hub';
++import { erpSplitNamesOutsideParens } from '../shared/names';
++
++interface NameChips {
++  box: HTMLElement;
++  entry: HTMLInputElement;
++  render: () => void;
++  names: () => string[];
++}
++
++/** 이름을 담아 두는 원래 칸. */
++type Source = (HTMLInputElement | HTMLTextAreaElement) & { __fomsNameChips?: NameChips };
++
++interface ValueAccess {
++  get(): string;
++  set(value: string): void;
++}
++
++/** 뱃지 모양으로 바꾼 칸 하나가 함께 쓰는 것. */
++interface Field {
++  source: Source;
++  desc: ValueAccess;
++  sep: string;
++  markPrimary: boolean;
++  box: HTMLElement;
++  chips: HTMLElement;
++  entry: HTMLInputElement;
++}
+ 
+ const SELECTOR = "[data-name-chips]";
+ 
+-// 괄호 밖 쉼표·줄바꿈에서만 나눈다 — "백재현(2번, 3번)" 은 한 사람(운영 #5579).
+-function splitOutsideParens(text) {
+-  const parts = [];
+-  let buf = "";
+-  let depth = 0;
+-  String(text == null ? "" : text).split("").forEach(function (ch) {
+-    if (ch === "(") depth += 1;
+-    else if (ch === ")" && depth > 0) depth -= 1;
+-    if (depth === 0 && (ch === "," || ch === "\n")) {
+-      parts.push(buf);
+-      buf = "";
+-    } else {
+-      buf += ch;
+-    }
+-  });
+-  parts.push(buf);
+-  return parts;
++// 괄호 밖 쉼표 · 줄바꿈에서만 나눈다. "홍길동(2번, 3번)" 은 한 사람이다.
++function splitOutsideParens(text: unknown): string[] {
++  return erpSplitNamesOutsideParens(text == null ? "" : String(text), ",\n");
+ }
+ 
+-function insideParens(text) {
++function insideParens(text: string): boolean {
+   return (String(text).match(/\(/g) || []).length > (String(text).match(/\)/g) || []).length;
+ }
+ 
+-function splitNames(value) {
+-  const raw = Array.isArray(value) ? value : splitOutsideParens(value);
+-  const names = [];
++function splitNames(value: unknown): string[] {
++  const raw: unknown[] = Array.isArray(value) ? value : splitOutsideParens(value);
++  const names: string[] = [];
+   raw.forEach(function (item) {
+     const name = String(item == null ? "" : item).trim();
+     if (name && names.indexOf(name) === -1) names.push(name);
+@@ -36,33 +49,28 @@ function splitNames(value) {
+   return names;
+ }
+ 
+-function valueDescriptor(el) {
++function valueDescriptor(el: Element): ValueAccess | null {
+   let proto = Object.getPrototypeOf(el);
+   while (proto) {
+     const desc = Object.getOwnPropertyDescriptor(proto, "value");
+-    if (desc && desc.get && desc.set) return desc;
++    if (desc && desc.get && desc.set) return desc as ValueAccess;
+     proto = Object.getPrototypeOf(proto);
+   }
+   return null;
+ }
+ 
+-function fire(el) {
++function fire(el: Element): void {
+   el.dispatchEvent(new Event("input", { bubbles: true }));
+   el.dispatchEvent(new Event("change", { bubbles: true }));
+ }
+ 
+-function enhance(source) {
+-  if (!source || source.__fomsNameChips) return source && source.__fomsNameChips;
+-  const desc = valueDescriptor(source);
+-  if (!desc) return null;
+-  // 한 줄 input 은 값의 줄바꿈을 지워 이름이 붙어 버린다 — 줄바꿈 구분자는 textarea 만.
+-  const sep = source.getAttribute("data-name-chips-sep") === "newline" && source.tagName === "TEXTAREA" ? "\n" : ", ";
+-  const markPrimary = source.hasAttribute("data-name-chips-primary");
+-
++function createBox(source: Source): HTMLDivElement {
+   const box = document.createElement("div");
+   box.className = "foms-name-chips " + source.className.replace(/\berp-autosize-textarea\b|\berp-flex-textarea\b|\bd-none\b/g, "");
+-  const chips = document.createElement("span");
+-  chips.className = "foms-name-chips__list";
++  return box;
++}
++
++function createEntry(source: Source): HTMLInputElement {
+   const entry = document.createElement("input");
+   entry.type = "text";
+   entry.className = "foms-name-chips__entry";
+@@ -70,91 +78,123 @@ function enhance(source) {
+   entry.autocomplete = "off";
+   entry.setAttribute("lang", source.getAttribute("lang") || "ko");
+   entry.placeholder = source.getAttribute("placeholder") || "";
+-  if (source.getAttribute("list")) entry.setAttribute("list", source.getAttribute("list"));
++  const list = source.getAttribute("list");
++  if (list) entry.setAttribute("list", list);
++  return entry;
++}
++
++/** 뱃지 자리와 적는 칸을 만들어 원래 칸 바로 뒤에 놓고, 원래 칸은 숨긴다. */
++function buildField(source: Source, desc: ValueAccess): Field {
++  // 한 줄 input 은 값의 줄바꿈을 지워 이름이 붙어 버린다. 줄바꿈 구분자는 textarea 만 쓴다.
++  const sep = source.getAttribute("data-name-chips-sep") === "newline" && source.tagName === "TEXTAREA" ? "\n" : ", ";
++  const markPrimary = source.hasAttribute("data-name-chips-primary");
++
++  const box = createBox(source);
++  const chips = document.createElement("span");
++  chips.className = "foms-name-chips__list";
++  const entry = createEntry(source);
+   box.appendChild(chips);
+   box.appendChild(entry);
+ 
+   if (source.id) {
+-    document.querySelectorAll('label[for="' + source.id + '"]').forEach(function (label) {
++    document.querySelectorAll<HTMLLabelElement>('label[for="' + source.id + '"]').forEach(function (label) {
+       label.htmlFor = entry.id;
+     });
+   }
+   source.classList.add("foms-name-chips__source");
+   source.setAttribute("aria-hidden", "true");
+   source.tabIndex = -1;
+-  source.parentNode.insertBefore(box, source.nextSibling);
++  // 화면에 있는 칸만 바꾸므로 늘 부모가 있다.
++  source.parentNode!.insertBefore(box, source.nextSibling);
++  return { source: source, desc: desc, sep: sep, markPrimary: markPrimary, box: box, chips: chips, entry: entry };
++}
+ 
+-  function current() {
+-    return splitNames(desc.get.call(source));
+-  }
++function currentNames(field: Field): string[] {
++  return splitNames(field.desc.get.call(field.source));
++}
+ 
+-  function locked() {
+-    return source.disabled || source.readOnly;
+-  }
++function isLocked(field: Field): boolean {
++  return field.source.disabled || field.source.readOnly;
++}
+ 
+-  function render() {
+-    const names = current();
+-    chips.textContent = "";
+-    names.forEach(function (name, index) {
+-      const chip = document.createElement("span");
+-      chip.className = "foms-name-chips__chip";
+-      if (markPrimary && index === 0 && names.length > 1) {
+-        chip.classList.add("is-primary");
+-        chip.title = "대표 담당자";
+-      }
+-      const text = document.createElement("span");
+-      text.className = "foms-name-chips__text";
+-      text.textContent = name;
+-      chip.appendChild(text);
+-      if (!locked()) {
+-        const remove = document.createElement("button");
+-        remove.type = "button";
+-        remove.className = "foms-name-chips__remove";
+-        remove.setAttribute("aria-label", name + " 빼기");
+-        remove.textContent = "×";
+-        remove.addEventListener("click", function (event) {
+-          event.stopPropagation();
+-          write(current().filter(function (n) { return n !== name; }));
+-          entry.focus();
+-        });
+-        chip.appendChild(remove);
+-      }
+-      chips.appendChild(chip);
+-    });
+-    entry.disabled = !!source.disabled;
+-    entry.readOnly = !!source.readOnly;
+-    entry.placeholder = names.length ? "" : source.getAttribute("placeholder") || "";
+-    box.classList.toggle("is-locked", locked());
+-  }
++function removeButton(field: Field, name: string): HTMLButtonElement {
++  const remove = document.createElement("button");
++  remove.type = "button";
++  remove.className = "foms-name-chips__remove";
++  remove.setAttribute("aria-label", name + " 빼기");
++  remove.textContent = "×";
++  remove.addEventListener("click", function (event) {
++    event.stopPropagation();
++    writeNames(field, currentNames(field).filter(function (n) { return n !== name; }));
++    field.entry.focus();
++  });
++  return remove;
++}
+ 
+-  function write(names) {
+-    desc.set.call(source, splitNames(names).join(sep));
+-    render();
+-    fire(source);
++function buildChip(field: Field, name: string, primary: boolean): HTMLSpanElement {
++  const chip = document.createElement("span");
++  chip.className = "foms-name-chips__chip";
++  if (primary) {
++    chip.classList.add("is-primary");
++    chip.title = "대표 담당자";
+   }
++  const text = document.createElement("span");
++  text.className = "foms-name-chips__text";
++  text.textContent = name;
++  chip.appendChild(text);
++  if (!isLocked(field)) chip.appendChild(removeButton(field, name));
++  return chip;
++}
+ 
+-  function commit() {
+-    const typed = splitNames(entry.value);
+-    entry.value = "";
+-    if (!typed.length) return;
+-    write(current().concat(typed));
+-  }
++function drawChips(field: Field): void {
++  const { source, entry, chips } = field;
++  const names = currentNames(field);
++  chips.textContent = "";
++  names.forEach(function (name, index) {
++    chips.appendChild(buildChip(field, name, field.markPrimary && index === 0 && names.length > 1));
++  });
++  entry.disabled = !!source.disabled;
++  entry.readOnly = !!source.readOnly;
++  entry.placeholder = names.length ? "" : source.getAttribute("placeholder") || "";
++  field.box.classList.toggle("is-locked", isLocked(field));
++}
+ 
+-  function isListOption(value) {
+-    const listId = entry.getAttribute("list");
+-    const list = listId && document.getElementById(listId);
+-    if (!list) return false;
+-    return Array.prototype.some.call(list.options, function (opt) { return opt.value === value; });
+-  }
++function writeNames(field: Field, names: string[]): void {
++  field.desc.set.call(field.source, splitNames(names).join(field.sep));
++  drawChips(field);
++  fire(field.source);
++}
++
++/** 적던 글을 이름으로 넣는다. */
++function commitTyped(field: Field): void {
++  const typed = splitNames(field.entry.value);
++  field.entry.value = "";
++  if (!typed.length) return;
++  writeNames(field, currentNames(field).concat(typed));
++}
+ 
+-  Object.defineProperty(source, "value", {
++function isListOption(field: Field, value: string): boolean {
++  const listId = field.entry.getAttribute("list");
++  const list = listId && document.getElementById(listId);
++  if (!list) return false;
++  return Array.prototype.some.call((list as HTMLDataListElement).options, function (opt: HTMLOptionElement) { return opt.value === value; });
++}
++
++/** 다른 스크립트가 원래 칸에 값을 써도 뱃지가 따라오게 한다. */
++function followValue(field: Field): void {
++  Object.defineProperty(field.source, "value", {
+     configurable: true,
+-    get: function () { return desc.get.call(source); },
++    get: function () { return field.desc.get.call(field.source); },
+     set: function (v) {
+-      desc.set.call(source, splitNames(v).join(sep));
+-      render();
++      field.desc.set.call(field.source, splitNames(v).join(field.sep));
++      drawChips(field);
+     },
+   });
++}
++
++function bindEntry(field: Field): void {
++  const { entry } = field;
++  function commit(): void { commitTyped(field); }
+ 
+   entry.addEventListener("keydown", function (event) {
+     if (event.isComposing) return;
+@@ -162,30 +202,41 @@ function enhance(source) {
+       event.preventDefault();
+       commit();
+     } else if (event.key === "Backspace" && !entry.value) {
+-      const names = current();
+-      if (names.length) write(names.slice(0, -1));
++      const names = currentNames(field);
++      if (names.length) writeNames(field, names.slice(0, -1));
+     }
+   });
+   entry.addEventListener("input", function (event) {
++    const { inputType } = event as InputEvent;
+     if (splitOutsideParens(entry.value).length > 1) {
+       commit();
+-    } else if (event.inputType === "insertReplacementText" || (!event.inputType && isListOption(entry.value))) {
++    } else if (inputType === "insertReplacementText" || (!inputType && isListOption(field, entry.value))) {
+       commit(); // 목록(datalist)에서 고른 이름
+     }
+   });
+   entry.addEventListener("blur", commit);
+-  box.addEventListener("click", function (event) {
+-    if (event.target === box || event.target === chips) entry.focus();
++}
++
++function enhance(source: Source | null | undefined): NameChips | null | undefined {
++  if (!source || source.__fomsNameChips) return source && source.__fomsNameChips;
++  const desc = valueDescriptor(source);
++  if (!desc) return null;
++  const field = buildField(source, desc);
++  followValue(field);
++  bindEntry(field);
++  field.box.addEventListener("click", function (event) {
++    if (event.target === field.box || event.target === field.chips) field.entry.focus();
+   });
++  function render(): void { drawChips(field); }
+   new MutationObserver(render).observe(source, { attributes: true, attributeFilter: ["disabled", "readonly"] });
+ 
+   render();
+-  source.__fomsNameChips = { box: box, entry: entry, render: render, names: current };
++  source.__fomsNameChips = { box: field.box, entry: field.entry, render: render, names: function () { return currentNames(field); } };
+   return source.__fomsNameChips;
+ }
+ 
+-function enhanceAll(root) {
+-  (root || document).querySelectorAll(SELECTOR).forEach(enhance);
++function enhanceAll(root?: ParentNode | null): void {
++  (root || document).querySelectorAll<Source>(SELECTOR).forEach(enhance);
+ }
+ 
+ export function startNameChips(): void {
+diff --git a/frontend/order_edit/fields/send-trace-model.ts b/frontend/order_edit/fields/send-trace-model.ts
+new file mode 100644
+index 000000000..c7b2381c6
+--- /dev/null
++++ b/frontend/order_edit/fields/send-trace-model.ts
+@@ -0,0 +1,184 @@
++/** 보낸 안내 기록을 칩 목록으로 바꾼다. 화면은 만지지 않는다. */
++
++export interface Chip {
++    kind: 'fail' | 'sms' | 'alim' | 'push';
++    label: string;
++    meta: string;
++    ms: number;
++    resent: boolean;
++}
++
++export interface SendModel {
++    chips: Chip[];
++    measurementSent: boolean;
++}
++
++/** 주문 문서의 보낸 기록 하나에서 읽는 칸. */
++interface SentRecord {
++    sent_at?: string | null;
++    error?: string | null;
++    channel?: string | null;
++    kind?: string | null;
++    pushed?: unknown;
++    stale_drawing_at?: string | null;
++    is_modified?: unknown;
++}
++
++type SendData = Record<string, unknown>;
++
++interface PushKind {
++    key: string;
++    label: string;
++}
++
++interface KstParts {
++    day: string;
++    month: number;
++    date: number;
++    clock: string;
++}
++
++// 보내는 업체가 '문자로 대신 보냈다'고 답하는 type 들(발송 이력 창과 같은 값).
++const TEXT_CHANNELS = ['SMS', 'LMS', 'MMS'];
++
++// push 종류마다 주문 문서의 이력 키와 칩 이름. 서버 _PUSH_KIND_CONFIG / _ESTIMATE_PUSH_HISTORY_KEY 와 같은 키다.
++const PUSH_KINDS: PushKind[] = [
++    { key: 'channeltalk_push_drawing', label: '발주 PUSH' },
++    { key: 'channeltalk_push', label: '영발 PUSH' },
++    { key: 'channeltalk_push_measure_room', label: '실측 PUSH' },
++    { key: 'channeltalk_push_as', label: 'AS PUSH' },
++    { key: 'channeltalk_push_estimate', label: '견적서 PUSH' },
++    { key: 'channeltalk_push_drawing_room', label: '도면방 PUSH' },
++];
++
++// 공유 링크 종류. 칩 폭(모바일 두 칸 격자 약 176px)에 들어가도록 짧은 이름을 쓴다.
++// 원래 이름(도면·계약서 링크)은 이력 창에 그대로 나온다.
++const SHARE_LABELS: Record<string, string> = { drawing: '도면 링크', estimate: '계약서 링크', bundle: '도면+계약 링크' };
++
++/** ISO 문자열을 ms 로 바꾼다. 시간대 표기가 없으면 UTC 로 읽고, 모르면 0 이다. */
++function _ms(value: unknown): number {
++    if (!value) return 0;
++    const raw = String(value);
++    const zoned = /(Z|[+-]\d{2}:?\d{2})$/.test(raw) ? raw : raw + 'Z';
++    const ms = new Date(zoned).getTime();
++    return isNaN(ms) ? 0 : ms;
++}
++
++/** 한국 시각의 날짜 조각. */
++function _kstParts(ms: number): KstParts {
++    const parts = new Intl.DateTimeFormat('ko-KR', {
++        timeZone: 'Asia/Seoul',
++        year: 'numeric',
++        month: '2-digit',
++        day: '2-digit',
++        hour: '2-digit',
++        minute: '2-digit',
++        hour12: false,
++    }).formatToParts(new Date(ms));
++    const pick = function (type: Intl.DateTimeFormatPartTypes): string {
++        const found = parts.find(function (p) { return p.type === type; });
++        return found ? found.value : '';
++    };
++    const hour = pick('hour') === '24' ? '00' : pick('hour');
++    return {
++        day: pick('year') + '-' + pick('month') + '-' + pick('day'),
++        month: parseInt(pick('month'), 10),
++        date: parseInt(pick('day'), 10),
++        clock: hour + ':' + pick('minute'),
++    };
++}
++
++/** 칩에 적는 시각. 오늘은 `14:05`, 어제는 `어제 18:30`, 그 전은 `9/21` 이다. nowMs 는 기준 시각(시험에서 고정한다). */
++export function shortWhen(ms: number, nowMs: number): string {
++    if (!ms) return '';
++    const sent = _kstParts(ms);
++    if (sent.day === _kstParts(nowMs).day) return sent.clock;
++    if (sent.day === _kstParts(nowMs - 24 * 60 * 60 * 1000).day) return '어제 ' + sent.clock;
++    return sent.month + '/' + sent.date;
++}
++
++function _reasonLabel(code: unknown): string {
++    const page = window as Window & { erpAlimtalkReasonLabel?: (code: unknown) => string };
++    if (typeof page.erpAlimtalkReasonLabel === 'function') {
++        return page.erpAlimtalkReasonLabel(code);
++    }
++    return String(code || '알 수 없는 오류');
++}
++
++function _isText(channel: unknown): boolean {
++    return TEXT_CHANNELS.indexOf(String(channel || '').toUpperCase()) !== -1;
++}
++
++/** 예약 안내 칩. 보낸 적도 실패한 적도 없으면 null 이다. */
++function measureChip(measure: SentRecord | undefined): Chip | null {
++    const measurementSent = !!(measure && typeof measure === 'object' && (measure.sent_at || measure.error));
++    if (!measurementSent) return null;
++    const failed = !!measure.error;
++    return {
++        kind: failed ? 'fail' : (_isText(measure.channel) ? 'sms' : 'alim'),
++        label: failed ? '예약 안내 실패' : '예약 안내',
++        meta: failed ? _reasonLabel(measure.error) : '',
++        ms: _ms(measure.sent_at),
++        resent: false,
++    };
++}
++
++/** 도면 · 계약서 링크를 보낸 칩. */
++function shareChip(share: SentRecord | undefined): Chip | null {
++    if (!share || typeof share !== 'object' || (!share.sent_at && !share.error)) return null;
++    const failed = !!share.error;
++    const name = SHARE_LABELS[share.kind as string] || '링크';
++    return {
++        kind: failed ? 'fail' : (String(share.channel || '') === 'sms' ? 'sms' : 'alim'),
++        label: failed ? name + ' 실패' : name,
++        meta: failed ? _reasonLabel(share.error) : '',
++        ms: _ms(share.sent_at),
++        resent: false,
++    };
++}
++
++function pushChip(spec: PushKind, record: SentRecord | undefined): Chip | null {
++    if (!record || typeof record !== 'object' || (!record.pushed && !record.sent_at)) return null;
++    // 발주 PUSH 뒤에 도면을 다시 전달했다는 표시(서버 _mark_order_push_stale). 다시 보내면 사라진다.
++    if (record.stale_drawing_at) {
++        return { kind: 'fail', label: spec.label + ' · 도면 바뀜', meta: '다시 보내기', ms: _ms(record.stale_drawing_at), resent: false };
++    }
++    return {
++        kind: 'push',
++        label: spec.label,
++        meta: '',
++        ms: _ms(record.sent_at),
++        resent: !!record.is_modified,
++    };
++}
++
++/** 못 보낸 것을 먼저, 그다음은 최근 순으로 놓는다. */
++function byFailThenRecent(a: Chip, b: Chip): number {
++    const af = a.kind === 'fail' ? 0 : 1;
++    const bf = b.kind === 'fail' ? 0 : 1;
++    if (af !== bf) return af - bf;
++    return b.ms - a.ms;
++}
++
++/** 주문 문서에서 칩 목록(정렬을 끝낸 것)과 예약 안내 기록이 있는지를 뽑는다. */
++export function buildModel(sd: unknown, nowMs: number): SendModel {
++    const data = (sd && typeof sd === 'object' ? sd : {}) as SendData;
++    const chips: Chip[] = [];
++    const add = function (chip: Chip | null): void {
++        if (chip) chips.push(chip);
++    };
++
++    const measure = measureChip(data.alimtalk_measurement as SentRecord | undefined);
++    const measurementSent = !!measure;
++    add(measure);
++    add(shareChip(data.alimtalk_share as SentRecord | undefined));
++    PUSH_KINDS.forEach(function (spec) {
++        add(pushChip(spec, data[spec.key] as SentRecord | undefined));
++    });
++
++    chips.forEach(function (chip) {
++        if (!chip.meta) chip.meta = shortWhen(chip.ms, nowMs);
++    });
++    chips.sort(byFailThenRecent);
++    return { chips: chips, measurementSent: measurementSent };
++}

@@ -1,0 +1,1250 @@
+# base b1cbb2b989e0200d932730e117f644dbf3806fe3
+diff --git a/frontend/order_edit/items/calc.ts b/frontend/order_edit/items/calc.ts
+index f4b6d0849..7097987cf 100644
+--- a/frontend/order_edit/items/calc.ts
++++ b/frontend/order_edit/items/calc.ts
+@@ -1,33 +1,23 @@
+ /** 규격으로 제품 값을 셈해 채운다. */
+-import { offer } from '../../shell/hub';
+-import {
+-  FIELD_LABELS,
+-  INTERNAL_CATEGORY,
+-  PRESET_FIELDS,
+-  ensureCatalog,
+-  findProductByName,
+-  isLahomOrderer,
+-  productNames,
+-} from './catalog';
+-import {
+-  applyCategoryOptionSelection,
+-  applyOptionSelection,
+-  buildCategoryOptionGroups,
+-  buildOptionGroups,
+-  currentCategoryOptionKeys,
+-  currentOptionKeys,
+-  onOptionTextChange,
+-  presetNames,
+-  singleItems,
+-  syncOptionRows,
+-} from './options';
++import { ask, offer } from '../../shell/hub';
++import { ensureCatalog, findProductByName, isLahomOrderer } from './catalog';
++import { enhanceOptionField, enhancePresetFields, enhanceProductField, setTextControl } from './calc-fields';
++import { onOptionTextChange, syncOptionRows } from './options';
++import type { PricedRow, RowPricing, TextField } from './options';
+ 
+-/** 복합 W 표기에서 계산폭(mm)을 산출: 모든 숫자 토큰을 합산(괄호 내부는 분해의 일부로 보고 제외). */
+-function _computeWidthMm(row) {
+-  const firstW = row.querySelector('.erp-spec-row [data-erp="spec_width"]');
++interface SavedItem {
++  pricing?: Partial<RowPricing> | null;
++}
++
++/** 고르는 창 기능을 켰는지. 화면이 적어 준다. */
++const pickerOn = (): boolean => !!ask<boolean>('ERP_SPEC_PICKER_ENABLED');
++
++/** 여러 폭을 적은 W 칸에서 계산에 쓸 폭(mm)을 낸다. 적힌 숫자를 모두 더하되 괄호 안은 총폭을 풀어 쓴 것이라 뺀다. */
++function _computeWidthMm(row: HTMLElement): number {
++  const firstW = row.querySelector<TextField>('.erp-spec-row [data-erp="spec_width"]');
+   const raw = firstW ? String(firstW.value || '').trim() : '';
+   if (!raw) return 0;
+-  // 괄호 안 분해 표기(예: 5700(2402+1864+1638))는 앞 총폭이 합과 같으므로 괄호 부분 제거 후 합산
++  // 예: 5700(2402+1864+1638) 은 괄호 앞 총폭이 안의 합과 같다
+   const stripped = raw.replace(/\([^)]*\)/g, ' ');
+   const tokens = stripped.match(/\d+(?:\.\d+)?/g);
+   if (!tokens || !tokens.length) return 0;
+@@ -36,79 +26,28 @@ function _computeWidthMm(row) {
+   return Math.round(sum);
+ }
+ 
+-// ----- DOM 강화(▾ 트리거 + 피커) -----
+-/**
+- * 기존 입력 컨트롤(textarea/input)을 보존한 채 우측에 ▾ 트리거 버튼을 붙인다.
+- * 컨트롤을 .erp-calc-field 래퍼로 감싸 트리거를 우상단에 절대배치 → textarea가
+- * 늘어나도 트리거 위치는 고정. onOpen(anchorEl)에서 ErpSpecPicker를 연다.
+- */
+-function _attachTrigger(control, label, onOpen) {
+-  if (!control || control.dataset.erpCalcTrigger === '1') return;
+-  control.dataset.erpCalcTrigger = '1';
+-  control.classList.add('erp-calc-has-trigger');
+-  const wrap = document.createElement('div');
+-  wrap.className = 'erp-calc-field';
+-  control.parentNode.insertBefore(wrap, control);
+-  wrap.appendChild(control);
+-  const btn = document.createElement('button');
+-  btn.type = 'button';
+-  btn.className = 'erp-calc-trigger';
+-  btn.tabIndex = -1;
+-  btn.setAttribute('aria-label', label + ' 목록 열기');
+-  btn.innerHTML = '<span aria-hidden="true">▾</span>';
+-  btn.addEventListener('click', function (e) {
+-    e.preventDefault();
+-    onOpen(wrap);
+-  });
+-  wrap.appendChild(btn);
+-}
+-
+-function _enhanceProductField(row) {
+-  const input = row.querySelector('[data-erp="product_name"]'); // 제품명은 항상 input
+-  if (input) _attachTrigger(input, '제품명', function (anchor) { _openProductPicker(row, anchor); });
+-}
+-
+-function _enhancePresetFields(row) {
+-  PRESET_FIELDS.forEach(function (field) {
+-    const ctrl = row.querySelector('[data-erp="' + field + '"]');
+-    if (ctrl) _attachTrigger(ctrl, FIELD_LABELS[field] || field, function (anchor) { _openPresetPicker(row, field, anchor); });
+-  });
+-}
+-
+-function _enhanceOptionField(row) {
+-  const ctrl = row.querySelector('[data-erp="option_detail"]');
+-  if (ctrl) _attachTrigger(ctrl, '옵션', function (anchor) { _openOptionPicker(row, anchor); });
+-}
+-
+-function _populateRow(row) {
+-  _resolveProduct(row, false);   // 로드 시: 저장된 제품명 → product_id 확정(손잡이 자동입력 금지)
+-  onOptionTextChange(row);      // 로드 시: 콤마 텍스트 → option_rows 재구성
+-}
+-
+-// ----- 이벤트 -----
+-function _setTextControl(ctrl, value) {
+-  if (!ctrl) return;
+-  ctrl.value = value;
+-  ctrl.dispatchEvent(new Event('input', { bubbles: true }));
++function _populateRow(row: PricedRow): void {
++  _resolveProduct(row, false);   // 불러올 때: 저장된 제품명으로 제품 번호를 정한다(손잡이는 채우지 않는다)
++  onOptionTextChange(row);      // 불러올 때: 쉼표로 적힌 글에서 옵션 줄을 다시 만든다
+ }
+ 
+ /** 제품명에 따라 손잡이 자동 입력(슬라이딩 > 피닉스바 > 푸쉬). 미해당이면 손잡이 보존. */
+-function _autoFillHandle(row, product) {
++function _autoFillHandle(row: PricedRow, product: { name?: string }): void {
+   const name = String((product && product.name) || '');
+   let handle = '';
+   if (name.indexOf('슬라이딩') >= 0) handle = '슬라이딩';
+   else if (name.indexOf('피닉스바') >= 0) handle = '피닉스바';
+   else if (name.indexOf('푸쉬') >= 0) handle = '푸쉬';
+   if (!handle) return;
+-  const hInput = row.querySelector('[data-erp="handle"]');
+-  if (hInput) _setTextControl(hInput, handle);
++  const hInput = row.querySelector<TextField>('[data-erp="handle"]');
++  if (hInput) setTextControl(hInput, handle);
+ }
+ 
+-/** 제품명 텍스트 → product_id/enabled 해석(저장 스냅샷용). allowHandleFill=true이고 제품이 새로 바뀌면 손잡이 자동입력. */
+-function _resolveProduct(row, allowHandleFill) {
++/** 적힌 제품명으로 저장할 제품 번호를 정한다. allowHandleFill 이 참이고 제품이 바뀌었으면 손잡이도 채운다. */
++function _resolveProduct(row: PricedRow, allowHandleFill: boolean): void {
+   const st = row.__erpPricing;
+   if (!st) return;
+-  const input = row.querySelector('[data-erp="product_name"]');
++  const input = row.querySelector<TextField>('[data-erp="product_name"]');
+   const name = input ? String(input.value || '').trim() : '';
+   const prod = name ? findProductByName(name) : null;
+   const prevId = st.product_id;
+@@ -123,97 +62,48 @@ function _resolveProduct(row, allowHandleFill) {
+   }
+ }
+ 
+-// ----- 피커 오픈 핸들러(카탈로그 준비 보장 후 ErpSpecPicker 호출) -----
+-function _openProductPicker(row, anchor) {
+-  if (!window.ErpSpecPicker) return;
+-  ensureCatalog().then(function () {
+-    const input = row.querySelector('[data-erp="product_name"]');
+-    window.ErpSpecPicker.openSingle({
+-      title: '제품 선택',
+-      anchor: anchor,
+-      current: input ? input.value : '',
+-      topItems: singleItems(productNames || []),
+-      onPick: function (value) { _setTextControl(input, value); } // input 리스너가 제품 해석/손잡이 자동
+-    });
+-  });
+-}
+-
+-function _openPresetPicker(row, field, anchor) {
+-  if (!window.ErpSpecPicker) return;
+-  ensureCatalog().then(function () {
+-    const ctrl = row.querySelector('[data-erp="' + field + '"]');
+-    if (field === 'internal') {
+-      window.ErpSpecPicker.openMulti({
+-        title: '내부 선택',
+-        groups: buildCategoryOptionGroups(INTERNAL_CATEGORY),
+-        selectedKeys: currentCategoryOptionKeys(ctrl, INTERNAL_CATEGORY),
+-        onConfirm: function (payloads) { applyCategoryOptionSelection(row, ctrl, INTERNAL_CATEGORY, payloads); }
+-      });
+-      return;
+-    }
+-    const values = presetNames(field);
+-    window.ErpSpecPicker.openSingle({
+-      title: (FIELD_LABELS[field] || field) + ' 선택',
+-      anchor: anchor,
+-      current: ctrl ? ctrl.value : '',
+-      topItems: singleItems(values),
+-      onPick: function (value) { _setTextControl(ctrl, value); }
+-    });
+-  });
+-}
+-
+-function _openOptionPicker(row, anchor) {
+-  if (!window.ErpSpecPicker) return;
+-  ensureCatalog().then(function () {
+-    const ctrl = row.querySelector('[data-erp="option_detail"]');
+-    window.ErpSpecPicker.openMulti({
+-      title: '옵션 선택',
+-      anchor: anchor,
+-      groups: buildOptionGroups(),
+-      selectedKeys: currentOptionKeys(ctrl),
+-      onConfirm: function (payloads) { applyOptionSelection(row, ctrl, payloads); }
+-    });
+-  });
+-}
+-
+-function _manualPriceFromRow(row) {
+-  const priceInput = row.querySelector('[data-erp="price"]');
++function _manualPriceFromRow(row: HTMLElement): number {
++  const priceInput = row.querySelector<TextField>('[data-erp="price"]');
+   if (!priceInput) return 0;
+   const digits = String(priceInput.value || '').replace(/[^0-9]/g, '');
+   return digits ? parseInt(digits, 10) : 0;
+ }
+ 
+-function _bindRow(row) {
+-  // 위임: 내부/옵션 텍스트 직접편집 → 스냅샷 option_rows 재파싱
++function _bindRow(row: PricedRow): void {
++  // 내부 · 옵션 칸을 손으로 고치면 옵션 줄을 다시 읽는다
+   row.addEventListener('input', function (e) {
+-    const t = e.target;
++    const t = e.target as Element | null;
+     if (!t || !t.matches) return;
+     if (t.matches('[data-erp="internal"]')) syncOptionRows(row);
+     else if (t.matches('[data-erp="option_detail"]')) onOptionTextChange(row);
+   });
+   const pInput = row.querySelector('[data-erp="product_name"]');
+   if (pInput) {
+-    // 직접 타이핑 또는 피커 선택 모두 input 이벤트로 들어옴 → 즉시 해석(손잡이 자동입력 허용)
++    // 손으로 적든 창에서 고르든 input 으로 들어온다. 바로 제품을 찾고 손잡이도 채운다
+     pInput.addEventListener('input', function () { _resolveProduct(row, true); });
+     pInput.addEventListener('change', function () { _resolveProduct(row, true); });
+   }
+ }
+ 
+-// ----- 공개 API -----
++function _pricingStateOf(item: SavedItem | undefined): RowPricing {
++  const pricing = (item && item.pricing && typeof item.pricing === 'object') ? item.pricing : null;
++  return {
++    enabled: pricing ? pricing.enabled !== false && !!pricing.product_id : false,
++    product_id: pricing ? (pricing.product_id || null) : null,
++    option_rows: (pricing && Array.isArray(pricing.option_rows)) ? pricing.option_rows : []
++  };
++}
++
++// ----- 다른 스크립트가 부르는 것 -----
+ const ErpSpecCalc = {
+-  enhanceItemRow: function (row, item) {
+-    if (!window.ERP_SPEC_PICKER_ENABLED || !isLahomOrderer()) return;
++  enhanceItemRow: function (row: PricedRow | null, item?: SavedItem) {
++    if (!pickerOn() || !isLahomOrderer()) return;
+     if (!row || row.dataset.erpCalcEnhanced === '1') return;
+     row.dataset.erpCalcEnhanced = '1';
+-    const pricing = (item && item.pricing && typeof item.pricing === 'object') ? item.pricing : null;
+-    row.__erpPricing = {
+-      enabled: pricing ? pricing.enabled !== false && !!pricing.product_id : false,
+-      product_id: pricing ? (pricing.product_id || null) : null,
+-      option_rows: (pricing && Array.isArray(pricing.option_rows)) ? pricing.option_rows : []
+-    };
+-    _enhanceProductField(row);
+-    _enhancePresetFields(row);
+-    _enhanceOptionField(row);
++    row.__erpPricing = _pricingStateOf(item);
++    enhanceProductField(row);
++    enhancePresetFields(row);
++    enhanceOptionField(row);
+     _bindRow(row);
+     ensureCatalog().then(function () {
+       _populateRow(row);
+@@ -222,13 +112,13 @@ const ErpSpecCalc = {
+     });
+   },
+ 
+-  /** 저장 스냅샷 수집: 금액은 항상 수동 입력이므로 manual_override 고정 + computed=수동 금액. */
+-  collectPricing: function (row, obj) {
+-    if (!window.ERP_SPEC_PICKER_ENABLED || !isLahomOrderer()) return;
++  /** 저장할 값 계산 정보를 담는다. 금액은 늘 손으로 적으므로 손 금액 표시를 켜고 계산 값도 적힌 금액이다. */
++  collectPricing: function (row: PricedRow | null, obj: { pricing?: unknown }) {
++    if (!pickerOn() || !isLahomOrderer()) return;
+     const st = row && row.__erpPricing;
+-    if (!st || !st.enabled || !st.product_id) return; // 레거시/직접입력 항목은 pricing 미첨부
+-    const manualPrice = _manualPriceFromRow(row);
+-    const widthMm = _computeWidthMm(row);
++    if (!st || !st.enabled || !st.product_id) return; // 옛 품목이나 손으로 적은 품목에는 계산 정보를 붙이지 않는다
++    const manualPrice = _manualPriceFromRow(row!); // 상태가 있으니 줄도 있다
++    const widthMm = _computeWidthMm(row!);
+     obj.pricing = {
+       enabled: true,
+       product_id: st.product_id,
+@@ -251,15 +141,15 @@ const ErpSpecCalc = {
+     };
+   },
+ 
+-  refreshForOrderer: function (root) {
++  refreshForOrderer: function (root?: Document) {
+     _enhanceExistingRows(root || document);
+   }
+ };
+ 
+-function _enhanceExistingRows(root) {
+-  if (!window.ERP_SPEC_PICKER_ENABLED) return;
++function _enhanceExistingRows(root: Document): void {
++  if (!pickerOn()) return;
+   const scope = (root && typeof root.querySelectorAll === 'function') ? root : document;
+-  const rows = scope.querySelectorAll('#erp-items .erp-item-row');
++  const rows = scope.querySelectorAll<PricedRow>('#erp-items .erp-item-row');
+   rows.forEach(function (row) {
+     if (isLahomOrderer() && !row.__erpPricing) {
+       ErpSpecCalc.enhanceItemRow(row, {});
+@@ -268,8 +158,9 @@ function _enhanceExistingRows(root) {
+ }
+ 
+ export function startSpecCalc(): void {
+-  if (window.__erpSpecCalcBound) return;
+-  window.__erpSpecCalcBound = true;
++  const page = window as Window & { __erpSpecCalcBound?: boolean };
++  if (page.__erpSpecCalcBound) return;
++  page.__erpSpecCalcBound = true; // noqa: FOMS1 — 옛 스크립트와 두 번 걸지 않으려고 함께 보는 표시
+ 
+   offer('ErpSpecCalc', ErpSpecCalc, { forOldScripts: true });
+ 
+diff --git a/frontend/order_edit/items/catalog.ts b/frontend/order_edit/items/catalog.ts
+index e0c35eab7..9cc41cb9a 100644
+--- a/frontend/order_edit/items/catalog.ts
++++ b/frontend/order_edit/items/catalog.ts
+@@ -1,30 +1,59 @@
+ /** 제품과 옵션 목록을 받아 찾기 쉽게 묶는다. */
+ 
+-// 단일 피커로 강화할 텍스트 칸(제품명은 별도 처리, 옵션은 다중 피커 처리).
++/** 고르는 창이 주는 추가옵션 하나. */
++export interface OptionEntry {
++  name: string;
++  price: number;
++  category: string;
++  token: string; // '카테고리 > 이름'
++}
++
++interface Product {
++  id?: number | string;
++  name?: string;
++}
++
++interface OptionCategory {
++  name?: string;
++  options?: ({ name?: string; price?: number | string } | null)[];
++}
++
++interface OrdererData {
++  parties?: { orderer?: string | { name?: string; value?: string } };
++}
++
++interface CatalogAnswer {
++  success?: boolean;
++  products?: (Product | null)[];
++  spec_field_presets?: Record<string, ({ name?: string } | null)[]>;
++  categories?: (OptionCategory | null)[];
++}
++
++// 하나 고르는 창을 붙일 글자 칸(제품명은 따로 다루고, 옵션은 여러 개 고르는 창을 쓴다).
+ export const PRESET_FIELDS = ['color', 'handle', 'internal', 'misc'];
+ export const FIELD_LABELS = { color: '색상', handle: '손잡이', internal: '내부', misc: '기타 / 설치위치' };
+ export const INTERNAL_CATEGORY = '내부구성'; // 내부 칸 데이터 출처(추가옵션 카테고리명)
+ 
+-let _catalogPromise = null;
+-export let productNames = null; // [name] (trim, 제품명 피커용)
+-let _productByName = null; // Map<normName, product>
+-export let presets = null; // {field: [{id,name}]}
+-export let optionList = null; // [{name, price, category, token}] (추가옵션 평면화)
+-let _optionsByCategory = null; // {categoryName: [optionName,...]}
+-export let optionLookup = null; // Map<normToken|normName, optionEntry>
++let _catalogPromise: Promise<void[]> | null = null;
++export let productNames: string[] | null = null; // 제품명 고르는 창에 보일 이름(앞뒤 빈칸 없음)
++let _productByName: Map<string, Product | null> | null = null; // 맞춰 보기용 이름 → 제품
++export let presets: NonNullable<CatalogAnswer['spec_field_presets']> | null = null; // 칸 이름 → 고를 값
++export let optionList: OptionEntry[] | null = null; // 카테고리를 풀어 한 줄로 늘어놓은 추가옵션
++export let optionsByCategory: Record<string, string[]> | null = null; // 카테고리 이름 → 옵션 이름(아직 읽는 곳은 없다)
++export let optionLookup: Map<string, OptionEntry> | null = null; // 맞춰 보기용 글자 → 옵션
+ 
+-// ----- lazy 로더 -----
+-function _fetchJson(url) {
++// ----- 목록은 처음 쓸 때 받는다 -----
++function _fetchJson(url: string): Promise<CatalogAnswer | null> {
+   return fetch(url, { headers: { 'Accept': 'application/json' } })
+     .then(function (r) { return r.json(); });
+ }
+ 
+-/** 매칭 정규화: 공백 제거 + '›'→'>' 통일 + 소문자. */
+-export function norm(s) {
++/** 맞춰 보기 전에 빈칸을 없애고 '›' 는 '>' 로 바꾸고 소문자로 만든다. */
++export function norm(s: unknown): string {
+   return String(s == null ? '' : s).replace(/\s+/g, '').replace(/›/g, '>').toLowerCase();
+ }
+ 
+-function _structuredOrdererName(structuredData) {
++function _structuredOrdererName(structuredData: OrdererData): string {
+   const parties = structuredData && structuredData.parties;
+   const orderer = parties && parties.orderer;
+   if (!orderer) return '';
+@@ -32,27 +61,30 @@ function _structuredOrdererName(structuredData) {
+   return orderer.name || orderer.value || '';
+ }
+ 
+-function _currentOrdererName() {
+-  const direct = document.getElementById('erp-orderer-direct');
+-  const selectEl = document.getElementById('erp-orderer-select');
+-  const input = document.getElementById('erp-orderer');
++function _currentOrdererName(): string {
++  const direct = document.getElementById('erp-orderer-direct') as HTMLInputElement | null;
++  const selectEl = document.getElementById('erp-orderer-select') as HTMLSelectElement | null;
++  const input = document.getElementById('erp-orderer') as HTMLInputElement | null;
+   if (direct && direct.checked && input) return input.value || '';
+   if (selectEl) return selectEl.value || '';
+   return input ? input.value : '';
+ }
+ 
+-export function isLahomOrderer(structuredData) {
++export function isLahomOrderer(structuredData?: OrdererData | null): boolean {
+   const ordererName = structuredData ? _structuredOrdererName(structuredData) : _currentOrdererName();
+   return String(ordererName || '') === '라홈';
+ }
+ 
+-function _buildOptionIndex(cats) {
+-  optionList = [];
+-  _optionsByCategory = {};
+-  optionLookup = new Map();
++function _buildOptionIndex(cats: (OptionCategory | null)[]): void {
++  const list: OptionEntry[] = [];
++  const byCategory: Record<string, string[]> = {};
++  const lookup = new Map<string, OptionEntry>();
++  optionList = list;
++  optionsByCategory = byCategory;
++  optionLookup = lookup;
+   cats.forEach(function (cat) {
+     const catName = (cat && cat.name) ? String(cat.name) : '';
+-    const names = [];
++    const names: string[] = [];
+     (cat && cat.options ? cat.options : []).forEach(function (o) {
+       if (!(o && o.name)) return;
+       const entry = {
+@@ -61,30 +93,32 @@ function _buildOptionIndex(cats) {
+         category: catName,
+         token: (catName ? catName + ' > ' : '') + o.name
+       };
+-      optionList.push(entry);
++      list.push(entry);
+       names.push(entry.name);
+-      optionLookup.set(norm(entry.token), entry);
++      lookup.set(norm(entry.token), entry);
+       const nk = norm(entry.name);
+-      if (!optionLookup.has(nk)) optionLookup.set(nk, entry); // 이름 단독 매칭(첫 항목 우선)
++      if (!lookup.has(nk)) lookup.set(nk, entry); // 이름만 적어도 찾는다(같은 이름은 먼저 나온 것)
+     });
+-    if (catName) _optionsByCategory[catName] = names;
++    if (catName) byCategory[catName] = names;
+   });
+ }
+ 
+-function _buildProductIndex(products) {
+-  productNames = [];
+-  _productByName = new Map();
++function _buildProductIndex(products: (Product | null)[]): void {
++  const names: string[] = [];
++  const byName = new Map<string, Product | null>();
++  productNames = names;
++  _productByName = byName;
+   (products || []).forEach(function (p) {
+     const nm = String((p && p.name) || '').trim();
+     if (!nm) return;
+-    productNames.push(nm);
++    names.push(nm);
+     const k = norm(nm);
+-    if (!_productByName.has(k)) _productByName.set(k, p);
++    if (!byName.has(k)) byName.set(k, p);
+   });
+-  productNames.sort(function (a, b) { return a < b ? -1 : (a > b ? 1 : 0); });
++  names.sort(function (a, b) { return a < b ? -1 : (a > b ? 1 : 0); });
+ }
+ 
+-export function ensureCatalog() {
++export function ensureCatalog(): Promise<void[]> {
+   if (_catalogPromise) return _catalogPromise;
+   _catalogPromise = Promise.all([
+     _fetchJson('/api/wdcalculator/products').then(function (d) {
+@@ -100,8 +134,8 @@ export function ensureCatalog() {
+   return _catalogPromise;
+ }
+ 
+-// ----- 유틸 -----
+-export function findProductByName(name) {
++// ----- 찾기 -----
++export function findProductByName(name: string): Product | null {
+   if (!_productByName) return null;
+   return _productByName.get(norm(name)) || null;
+ }
+diff --git a/frontend/order_edit/items/options.ts b/frontend/order_edit/items/options.ts
+index 7f97aaa93..791986f21 100644
+--- a/frontend/order_edit/items/options.ts
++++ b/frontend/order_edit/items/options.ts
+@@ -1,90 +1,111 @@
+ /** 품목의 옵션 줄을 읽고 고른 것을 채운다. */
+ import { INTERNAL_CATEGORY, norm, optionList, optionLookup, presets } from './catalog';
++import type { OptionEntry } from './catalog';
+ 
+-// ----- 카탈로그 로드 후 행 동기화 -----
+-export function presetNames(field) {
++export interface OptionRow {
++  name: string;
++  price: number;
++  quantity: number;
++}
++
++/** 품목 줄에 붙여 두는 값 계산 상태. */
++export interface RowPricing {
++  enabled: boolean;
++  product_id: number | string | null;
++  option_rows: OptionRow[];
++}
++
++export type PricedRow = HTMLElement & { __erpPricing?: RowPricing };
++
++export type TextField = HTMLInputElement | HTMLTextAreaElement;
++
++type FindOption = (token: string) => OptionEntry | null | undefined;
++
++// ----- 목록을 받은 뒤 줄에 반영 -----
++export function presetNames(field: string): unknown[] {
+   const list = (presets && Array.isArray(presets[field])) ? presets[field] : [];
+   return list.map(function (p) { return p && p.name; }).filter(Boolean);
+ }
+ 
+-/** 단일 피커용 항목 변환: 값/표시 동일한 평면 목록. */
+-export function singleItems(values) {
++/** 하나 고르는 창에 넣을 목록. 값과 보이는 글이 같다. */
++export function singleItems(values: unknown[] | null): { value: string; text: string }[] {
+   return (values || []).filter(function (v) { return v != null && v !== ''; })
+     .map(function (v) { return { value: String(v), text: String(v) }; });
+ }
+ 
+-/** 옵션 다중 피커용 그룹: _optionList를 카테고리별로 묶고 토큰을 key로 사용. */
++function _choiceOf(e: OptionEntry) {
++  return {
++    key: e.token,
++    label: e.name,
++    meta: e.price > 0 ? (e.price.toLocaleString() + '원') : '',
++    payload: e
++  };
++}
++
++/** 옵션 여러 개 고르는 창의 묶음. 추가옵션을 카테고리별로 묶는다. */
+ export function buildOptionGroups() {
+-  const byCat = {};
+-  const order = [];
++  const byCat: Record<string, ReturnType<typeof _choiceOf>[]> = {};
++  const order: string[] = [];
+   (optionList || []).forEach(function (e) {
+     const c = e.category || '기타';
+     if (!byCat[c]) { byCat[c] = []; order.push(c); }
+-    byCat[c].push({
+-      key: e.token,
+-      label: e.name,
+-      meta: e.price > 0 ? (e.price.toLocaleString() + '원') : '',
+-      payload: e
+-    });
++    byCat[c].push(_choiceOf(e));
+   });
+   return order.map(function (c) { return { label: c, items: byCat[c] }; });
+ }
+ 
+-/** 특정 추가옵션 카테고리를 다중 피커 그룹으로 변환한다(내부구성 전용). */
+-export function buildCategoryOptionGroups(categoryName) {
+-  const items = [];
++/** 추가옵션 카테고리 하나만 묶음으로 만든다(내부 칸에서 쓴다). */
++export function buildCategoryOptionGroups(categoryName: string) {
++  const items: ReturnType<typeof _choiceOf>[] = [];
+   (optionList || []).forEach(function (e) {
+     if (!e || e.category !== categoryName) return;
+-    items.push({
+-      key: e.token,
+-      label: e.name,
+-      meta: e.price > 0 ? (e.price.toLocaleString() + '원') : '',
+-      payload: e
+-    });
++    items.push(_choiceOf(e));
+   });
+   return [{ label: categoryName, items: items }];
+ }
+ 
+-/** 현재 옵션 칸 텍스트에서 카탈로그와 매칭되는 토큰(피커 사전선택 key)을 추출. */
+-export function currentOptionKeys(ctrl) {
+-  const keys = [];
+-  if (!ctrl || !optionLookup) return keys;
++/** 칸에 쉼표로 적힌 것 가운데 목록에 있는 옵션의 key. */
++function _matchedKeys(ctrl: TextField, finder: FindOption): string[] {
++  const keys: string[] = [];
+   String(ctrl.value || '').split(',').forEach(function (tok) {
+     const t = tok.trim();
+     if (!t) return;
+-    const e = optionLookup.get(norm(t));
++    const e = finder(t);
+     if (e && keys.indexOf(e.token) === -1) keys.push(e.token);
+   });
+   return keys;
+ }
+ 
+-/** 현재 카테고리 필드 텍스트에서 카탈로그와 매칭되는 토큰(피커 사전선택 key)을 추출. */
+-export function currentCategoryOptionKeys(ctrl, categoryName) {
+-  const keys = [];
+-  if (!ctrl) return keys;
+-  String(ctrl.value || '').split(',').forEach(function (tok) {
+-    const t = tok.trim();
+-    if (!t) return;
+-    const e = _findOptionInCategory(t, categoryName);
+-    if (e && keys.indexOf(e.token) === -1) keys.push(e.token);
++/** 옵션 칸에 적힌 것 가운데 목록에 있는 옵션. 고르는 창에서 미리 체크한다. */
++export function currentOptionKeys(ctrl: TextField | null): string[] {
++  if (!ctrl || !optionLookup) return [];
++  return _matchedKeys(ctrl, function (t) {
++    return optionLookup!.get(norm(t)); // 위에서 없으면 이미 돌아갔다
+   });
+-  return keys;
+ }
+ 
+-function _parseOptionRows(text) {
+-  const rows = [];
++/** 내부 칸에 적힌 것 가운데 그 카테고리에 있는 옵션. 고르는 창에서 미리 체크한다. */
++export function currentCategoryOptionKeys(ctrl: TextField | null, categoryName: string): string[] {
++  if (!ctrl) return [];
++  return _matchedKeys(ctrl, function (t) {
++    return _findOptionInCategory(t, categoryName);
++  });
++}
++
++function _parseOptionRows(text: string): OptionRow[] {
++  const rows: OptionRow[] = [];
+   if (!optionLookup) return rows;
+   String(text || '').split(',').forEach(function (tok) {
+     const t = tok.trim();
+     if (!t) return;
+-    const e = optionLookup.get(norm(t));
++    const e = optionLookup!.get(norm(t)); // 위에서 없으면 이미 돌아갔다
+     if (e && e.price >= 0) rows.push({ name: e.token, price: e.price, quantity: 1 });
+   });
+   return rows;
+ }
+ 
+-function _optionTokenCounts(text, finder) {
+-  const counts = new Map();
++function _optionTokenCounts(text: string, finder: FindOption): Map<string, number> {
++  const counts = new Map<string, number>();
+   String(text || '').split(',').forEach(function (tok) {
+     const t = tok.trim();
+     if (!t || t === '상담') return;
+@@ -95,7 +116,7 @@ function _optionTokenCounts(text, finder) {
+   return counts;
+ }
+ 
+-function _findOptionInCategory(value, categoryName) {
++function _findOptionInCategory(value: string, categoryName: string): OptionEntry | null {
+   const needle = norm(value);
+   if (!needle || !optionList) return null;
+   for (let i = 0; i < optionList.length; i += 1) {
+@@ -106,9 +127,9 @@ function _findOptionInCategory(value, categoryName) {
+   return null;
+ }
+ 
+-function _parseCategoryOptionRows(row, field, categoryName) {
+-  const ctrl = row.querySelector('[data-erp="' + field + '"]');
+-  const rows = [];
++function _parseCategoryOptionRows(row: PricedRow, field: string, categoryName: string): OptionRow[] {
++  const ctrl = row.querySelector<TextField>('[data-erp="' + field + '"]');
++  const rows: OptionRow[] = [];
+   if (!ctrl) return rows;
+   String(ctrl.value || '').split(',').forEach(function (tok) {
+     const t = tok.trim();
+@@ -119,13 +140,14 @@ function _parseCategoryOptionRows(row, field, categoryName) {
+   return rows;
+ }
+ 
+-function _aggregateOptionRows(rows) {
+-  const byName = new Map();
++function _aggregateOptionRows(rows: OptionRow[]): OptionRow[] {
++  const byName = new Map<string, OptionRow>();
+   (rows || []).forEach(function (row) {
+     if (!row || !row.name) return;
+     const qty = Number(row.quantity) || 1;
+-    if (byName.has(row.name)) {
+-      byName.get(row.name).quantity += qty;
++    const same = byName.get(row.name);
++    if (same) {
++      same.quantity += qty;
+       return;
+     }
+     byName.set(row.name, { name: row.name, price: row.price, quantity: qty });
+@@ -133,72 +155,61 @@ function _aggregateOptionRows(rows) {
+   return Array.from(byName.values());
+ }
+ 
+-export function syncOptionRows(row) {
++export function syncOptionRows(row: PricedRow): void {
+   const st = row.__erpPricing;
+   if (!st) return;
+-  const ctrl = row.querySelector('[data-erp="option_detail"]');
++  const ctrl = row.querySelector<TextField>('[data-erp="option_detail"]');
+   st.option_rows = _aggregateOptionRows(
+     _parseCategoryOptionRows(row, 'internal', INTERNAL_CATEGORY)
+       .concat(_parseOptionRows(ctrl ? ctrl.value : ''))
+   );
+ }
+ 
+-export function onOptionTextChange(row) {
++export function onOptionTextChange(row: PricedRow): void {
+   syncOptionRows(row);
+ }
+ 
+ /**
+- * 다중 피커 확인 → 옵션 칸 재구성. 카탈로그 옵션은 피커가 SSOT로 관리(체크/해제),
+- * 카탈로그에 없는 자유 입력 토큰은 보존. 기본 placeholder '상담'은 제거.
++ * 칸의 글을 다시 짓는다. 목록에 있는 옵션은 창에서 체크한 대로 바꾸고(같은 것을 여러 번 적었으면 그 수만큼),
++ * 목록에 없는 손으로 적은 글은 남긴다. 처음에 채워 두는 '상담'은 지운다.
+  */
+-export function applyOptionSelection(row, ctrl, payloads) {
+-  if (!ctrl) return;
++function _rebuildField(ctrl: TextField, payloads: OptionEntry[], finder: FindOption, written: (p: OptionEntry) => string): void {
+   const current = String(ctrl.value || '').trim();
+   const tokens = current ? current.split(',').map(function (s) { return s.trim(); }).filter(Boolean) : [];
+-  const counts = _optionTokenCounts(current, function (t) {
+-    return optionLookup ? optionLookup.get(norm(t)) : null;
+-  });
++  const counts = _optionTokenCounts(current, finder);
+   const freeTokens = tokens.filter(function (t) {
+     if (t === '상담') return false;
+-    return !optionLookup || !optionLookup.has(norm(t));
++    return !finder(t);
+   });
+-  const combined = [];
++  const combined: string[] = [];
+   freeTokens.forEach(function (t) {
+     if (t) combined.push(t);
+   });
+   (payloads || []).forEach(function (p) {
+     const n = counts.get(p.token) || 1;
+-    for (let i = 0; i < n; i += 1) combined.push(p.token);
++    for (let i = 0; i < n; i += 1) combined.push(written(p));
+   });
+   ctrl.value = combined.join(', ');
+   ctrl.dispatchEvent(new Event('input', { bubbles: true }));
++}
++
++/** 옵션 고르는 창에서 확인을 누르면 옵션 칸을 다시 짓는다. */
++export function applyOptionSelection(row: PricedRow, ctrl: TextField | null, payloads: OptionEntry[]): void {
++  if (!ctrl) return;
++  _rebuildField(ctrl, payloads, function (t) {
++    return optionLookup ? optionLookup.get(norm(t)) : null;
++  }, function (p) { return p.token; });
+   onOptionTextChange(row);
+ }
+ 
+ /**
+- * 내부 다중 피커 확인 → 내부 칸 재구성. 화면에는 카테고리 없는 이름만 남기고,
+- * 저장 시에는 _syncOptionRows가 내부구성 토큰으로 변환해 스냅샷에 담는다.
++ * 내부 고르는 창에서 확인을 누르면 내부 칸을 다시 짓는다. 화면에는 카테고리를 뺀 이름만 남기고,
++ * 저장할 값에는 syncOptionRows 가 '카테고리 > 이름' 으로 바꿔 담는다.
+  */
+-export function applyCategoryOptionSelection(row, ctrl, categoryName, payloads) {
++export function applyCategoryOptionSelection(row: PricedRow, ctrl: TextField | null, categoryName: string, payloads: OptionEntry[]): void {
+   if (!ctrl) return;
+-  const current = String(ctrl.value || '').trim();
+-  const tokens = current ? current.split(',').map(function (s) { return s.trim(); }).filter(Boolean) : [];
+-  const counts = _optionTokenCounts(current, function (t) {
++  _rebuildField(ctrl, payloads, function (t) {
+     return _findOptionInCategory(t, categoryName);
+-  });
+-  const freeTokens = tokens.filter(function (t) {
+-    if (t === '상담') return false;
+-    return !_findOptionInCategory(t, categoryName);
+-  });
+-  const combined = [];
+-  freeTokens.forEach(function (t) {
+-    if (t) combined.push(t);
+-  });
+-  (payloads || []).forEach(function (p) {
+-    const n = counts.get(p.token) || 1;
+-    for (let i = 0; i < n; i += 1) combined.push(p.name);
+-  });
+-  ctrl.value = combined.join(', ');
+-  ctrl.dispatchEvent(new Event('input', { bubbles: true }));
++  }, function (p) { return p.name; });
+   syncOptionRows(row);
+ }
+diff --git a/frontend/order_edit/items/view.ts b/frontend/order_edit/items/view.ts
+index 1321729c7..a4e4a9d05 100644
+--- a/frontend/order_edit/items/view.ts
++++ b/frontend/order_edit/items/view.ts
+@@ -1,7 +1,19 @@
+ /** 주문 상세의 품목 목록과 자세한 칸. */
+ import { offer } from '../../shell/hub';
+ 
+-function esc(v) {
++interface ViewItem {
++  spec_width?: unknown;
++  spec_depth?: unknown;
++  spec_height?: unknown;
++  spec?: unknown;
++  price?: number | string | null;
++  product_name?: unknown;
++  name?: unknown;
++  option_detail?: unknown;
++  options?: unknown;
++}
++
++function esc(v: unknown): string {
+   return String(v == null ? '' : v)
+     .replace(/&/g, '&amp;')
+     .replace(/</g, '&lt;')
+@@ -10,11 +22,11 @@ function esc(v) {
+     .replace(/'/g, '&#39;');
+ }
+ 
+-function text(v) {
++function text(v: unknown): string {
+   return v === null || v === undefined ? '' : String(v).trim();
+ }
+ 
+-function specOf(item) {
++function specOf(item: ViewItem): string {
+   let w = text(item.spec_width);
+   let d = text(item.spec_depth);
+   let h = text(item.spec_height);
+@@ -25,19 +37,19 @@ function specOf(item) {
+   return [w, d, h].filter(function (s) { return s && s !== '-'; }).join('×');
+ }
+ 
+-function priceNum(item) {
++function priceNum(item: ViewItem): number {
+   const n = Number(String(item.price == null ? '' : item.price).replace(/[^0-9.-]/g, ''));
+   return Number.isFinite(n) && n > 0 ? n : 0;
+ }
+ 
+-function priceText(item) {
++function priceText(item: ViewItem): string {
+   const raw = item.price;
+   if (raw == null || raw === '') return '-';
+   const n = Number(raw);
+   return n ? n.toLocaleString('ko-KR') + '원' : String(raw);
+ }
+ 
+-function nav(idx, total) {
++function nav(idx: number, total: number): string {
+   return '<div class="od-item-nav">'
+     + '<button type="button" class="btn btn-sm btn-outline-secondary" data-od-nav="-1"' + (idx === 0 ? ' disabled' : '') + ' aria-label="이전 제품"><i class="fas fa-chevron-left"></i></button>'
+     + '<span class="od-item-nav__pos">' + (idx + 1) + ' / ' + total + '</span>'
+@@ -45,7 +57,7 @@ function nav(idx, total) {
+     + '</div>';
+ }
+ 
+-function render(items, cards) {
++function render(items: ViewItem[], cards: string[]): string {
+   let sum = 0;
+   const rail = items.map(function (item, idx) {
+     sum += priceNum(item);
+@@ -74,14 +86,14 @@ function render(items, cards) {
+     + '</div>';
+ }
+ 
+-function select(md, idx) {
+-  const cards = md.querySelectorAll('[data-od-card-index]');
++function select(md: HTMLElement, idx: number): void {
++  const cards = md.querySelectorAll<HTMLElement>('[data-od-card-index]');
+   if (idx < 0 || idx >= cards.length) return;
+   md.dataset.odCurrent = String(idx);
+   cards.forEach(function (card) {
+     card.classList.toggle('d-none', Number(card.dataset.odCardIndex) !== idx);
+   });
+-  md.querySelectorAll('[data-od-rail-index]').forEach(function (btn) {
++  md.querySelectorAll<HTMLElement>('[data-od-rail-index]').forEach(function (btn) {
+     const on = Number(btn.dataset.odRailIndex) === idx;
+     btn.classList.toggle('is-selected', on);
+     btn.setAttribute('aria-selected', on ? 'true' : 'false');
+@@ -89,16 +101,17 @@ function select(md, idx) {
+ }
+ 
+ export function startOrderItemsView(): void {
+-  if (!window.__fomsOrderItemsMdBound) {
+-    window.__fomsOrderItemsMdBound = true;
++  const page = window as Window & { __fomsOrderItemsMdBound?: boolean };
++  if (!page.__fomsOrderItemsMdBound) {
++    page.__fomsOrderItemsMdBound = true; // noqa: FOMS1 — 옛 스크립트와 두 번 걸지 않으려고 함께 보는 표시
+     document.addEventListener('click', function (ev) {
+-      const t = ev.target;
++      const t = ev.target as Element | null;
+       if (!t || typeof t.closest !== 'function') return;
+-      const md = t.closest('[data-od-items-md]');
++      const md = t.closest<HTMLElement>('[data-od-items-md]');
+       if (!md) return;
+-      const railBtn = t.closest('[data-od-rail-index]');
++      const railBtn = t.closest<HTMLElement>('[data-od-rail-index]');
+       if (railBtn) { select(md, Number(railBtn.dataset.odRailIndex)); return; }
+-      const navBtn = t.closest('[data-od-nav]');
++      const navBtn = t.closest<HTMLElement>('[data-od-nav]');
+       if (navBtn) select(md, Number(md.dataset.odCurrent || 0) + Number(navBtn.dataset.odNav));
+     });
+   }
+diff --git a/frontend/order_edit/items/wdc-split.ts b/frontend/order_edit/items/wdc-split.ts
+index 6773ec2e4..a18873512 100644
+--- a/frontend/order_edit/items/wdc-split.ts
++++ b/frontend/order_edit/items/wdc-split.ts
+@@ -1,6 +1,6 @@
+ /** 주문서 옆에 견적 계산 화면을 나란히 연다. */
+ 
+-function ready(fn) {
++function ready(fn: () => void): void {
+   if (document.readyState === "loading") {
+     document.addEventListener("DOMContentLoaded", fn, { once: true });
+   } else {
+@@ -8,16 +8,16 @@ function ready(fn) {
+   }
+ }
+ 
+-function getCustomerName() {
+-  const erpCustomer = document.getElementById("erp-customer-name");
++function getCustomerName(): string {
++  const erpCustomer = document.getElementById("erp-customer-name") as HTMLInputElement | null;
+   if (erpCustomer && erpCustomer.value) {
+     return erpCustomer.value.trim();
+   }
+-  const legacyCustomer = document.getElementById("customer_name");
++  const legacyCustomer = document.getElementById("customer_name") as HTMLInputElement | null;
+   return legacyCustomer && legacyCustomer.value ? legacyCustomer.value.trim() : "";
+ }
+ 
+-function buildFrameSrc(frame) {
++function buildFrameSrc(frame: HTMLIFrameElement): string {
+   const base = frame.getAttribute("data-src") || "/wdcalculator?embedded=1";
+   const url = new URL(base, window.location.origin);
+   url.searchParams.set("embedded", "1");
+@@ -28,7 +28,7 @@ function buildFrameSrc(frame) {
+   return url.pathname + url.search + url.hash;
+ }
+ 
+-function postCustomerName(frame) {
++function postCustomerName(frame: HTMLIFrameElement): void {
+   if (!frame || !frame.contentWindow) {
+     return;
+   }
+@@ -41,42 +41,37 @@ function postCustomerName(frame) {
+   );
+ }
+ 
+-function splitWhenReady() {
++interface Split {
++  shell: HTMLElement;
++  pane: HTMLElement;
++  frame: HTMLIFrameElement;
++  toggle: HTMLElement;
++}
++
++function findSplit(): Split | null {
+   const shell = document.getElementById("erpEditShell");
+   const pane = document.getElementById("erpWdcSplitPane");
+-  const frame = document.getElementById("erpWdcSplitFrame");
++  const frame = document.getElementById("erpWdcSplitFrame") as HTMLIFrameElement | null;
+   const toggle = document.getElementById("erpWdcSplitToggle");
+-  const closeBtn = document.getElementById("erpWdcSplitClose");
+-  const loadingWrap = document.getElementById("erpWdcSplitLoading");
+-  const customerInput = document.getElementById("erp-customer-name");
+-
+-  if (!shell || !pane || !frame || !toggle) {
+-    return;
+-  }
+-
+-  function setOpen(nextOpen) {
+-    shell.classList.toggle("is-wdc-split-open", nextOpen);
+-    pane.classList.toggle("d-none", !nextOpen);
+-    toggle.setAttribute("aria-expanded", nextOpen ? "true" : "false");
+-    toggle.querySelector("span").textContent = nextOpen ? "계산기 닫기" : "계산기 같이 보기";
+-
+-    if (nextOpen && !frame.getAttribute("src")) {
+-      frame.setAttribute("src", buildFrameSrc(frame));
+-    } else if (nextOpen) {
+-      postCustomerName(frame);
+-    }
+-  }
++  return shell && pane && frame && toggle ? { shell, pane, frame, toggle } : null;
++}
+ 
+-  toggle.addEventListener("click", function () {
+-    setOpen(!shell.classList.contains("is-wdc-split-open"));
+-  });
++function setOpen({ shell, pane, frame, toggle }: Split, nextOpen: boolean): void {
++  shell.classList.toggle("is-wdc-split-open", nextOpen);
++  pane.classList.toggle("d-none", !nextOpen);
++  toggle.setAttribute("aria-expanded", nextOpen ? "true" : "false");
++  // 단추 안의 span 은 화면에 늘 있다.
++  toggle.querySelector("span")!.textContent = nextOpen ? "계산기 닫기" : "계산기 같이 보기";
+ 
+-  if (closeBtn) {
+-    closeBtn.addEventListener("click", function () {
+-      setOpen(false);
+-    });
++  if (nextOpen && !frame.getAttribute("src")) {
++    frame.setAttribute("src", buildFrameSrc(frame));
++  } else if (nextOpen) {
++    postCustomerName(frame);
+   }
++}
+ 
++function bindFrameLoad(frame: HTMLIFrameElement): void {
++  const loadingWrap = document.getElementById("erpWdcSplitLoading");
+   frame.addEventListener("load", function () {
+     const frameWrap = frame.closest(".erp-wdc-split-frame-wrap");
+     if (frameWrap) {
+@@ -87,6 +82,28 @@ function splitWhenReady() {
+     }
+     postCustomerName(frame);
+   });
++}
++
++function splitWhenReady(): void {
++  const split = findSplit();
++  if (!split) {
++    return;
++  }
++  const { shell, frame, toggle } = split;
++  const closeBtn = document.getElementById("erpWdcSplitClose");
++  const customerInput = document.getElementById("erp-customer-name");
++
++  toggle.addEventListener("click", function () {
++    setOpen(split, !shell.classList.contains("is-wdc-split-open"));
++  });
++
++  if (closeBtn) {
++    closeBtn.addEventListener("click", function () {
++      setOpen(split, false);
++    });
++  }
++
++  bindFrameLoad(frame);
+ 
+   if (customerInput) {
+     customerInput.addEventListener("input", function () {
+@@ -95,14 +112,14 @@ function splitWhenReady() {
+       }
+     });
+   }
+-
+ }
+ 
+ export function startWdcSplit(): void {
+-  if (window.__erpWdcSplitBound) {
++  const page = window as Window & { __erpWdcSplitBound?: boolean };
++  if (page.__erpWdcSplitBound) {
+     return;
+   }
+-  window.__erpWdcSplitBound = true;
++  page.__erpWdcSplitBound = true; // noqa: FOMS1 — 옛 스크립트와 두 번 걸지 않으려고 함께 보는 표시
+ 
+   ready(splitWhenReady);
+ }
+diff --git a/tools/qa/moves/order/R20-e5.script.json b/tools/qa/moves/order/R20-e5.script.json
+index 04aa01adb..4a07eab05 100644
+--- a/tools/qa/moves/order/R20-e5.script.json
++++ b/tools/qa/moves/order/R20-e5.script.json
+@@ -89,7 +89,7 @@
+         "static/js/orders/erp-spec-calc.js:_productByName",
+         "static/js/orders/erp-spec-calc.js:_presets as presets",
+         "static/js/orders/erp-spec-calc.js:_optionList as optionList",
+-        "static/js/orders/erp-spec-calc.js:_optionsByCategory",
++        "static/js/orders/erp-spec-calc.js:_optionsByCategory as optionsByCategory",
+         "static/js/orders/erp-spec-calc.js:_optionLookup as optionLookup",
+         "static/js/orders/erp-spec-calc.js:_fetchJson",
+         "static/js/orders/erp-spec-calc.js:_norm as norm",
+@@ -122,21 +122,26 @@
+         "static/js/orders/erp-spec-calc.js:_applyCategoryOptionSelection as applyCategoryOptionSelection"
+       ]
+     },
++    "frontend/order_edit/items/calc-fields.ts": {
++      "about": "품목 줄 칸 옆에 ▾ 단추를 붙이고, 누르면 고르는 창을 연다.",
++      "from": [
++        "static/js/orders/erp-spec-calc.js:_attachTrigger",
++        "static/js/orders/erp-spec-calc.js:_enhanceProductField as enhanceProductField",
++        "static/js/orders/erp-spec-calc.js:_enhancePresetFields as enhancePresetFields",
++        "static/js/orders/erp-spec-calc.js:_enhanceOptionField as enhanceOptionField",
++        "static/js/orders/erp-spec-calc.js:_setTextControl as setTextControl",
++        "static/js/orders/erp-spec-calc.js:_openProductPicker",
++        "static/js/orders/erp-spec-calc.js:_openPresetPicker",
++        "static/js/orders/erp-spec-calc.js:_openOptionPicker"
++      ]
++    },
+     "frontend/order_edit/items/calc.ts": {
+       "about": "규격으로 제품 값을 셈해 채운다.",
+       "from": [
+         "static/js/orders/erp-spec-calc.js:_computeWidthMm",
+-        "static/js/orders/erp-spec-calc.js:_attachTrigger",
+-        "static/js/orders/erp-spec-calc.js:_enhanceProductField",
+-        "static/js/orders/erp-spec-calc.js:_enhancePresetFields",
+-        "static/js/orders/erp-spec-calc.js:_enhanceOptionField",
+         "static/js/orders/erp-spec-calc.js:_populateRow",
+-        "static/js/orders/erp-spec-calc.js:_setTextControl",
+         "static/js/orders/erp-spec-calc.js:_autoFillHandle",
+         "static/js/orders/erp-spec-calc.js:_resolveProduct",
+-        "static/js/orders/erp-spec-calc.js:_openProductPicker",
+-        "static/js/orders/erp-spec-calc.js:_openPresetPicker",
+-        "static/js/orders/erp-spec-calc.js:_openOptionPicker",
+         "static/js/orders/erp-spec-calc.js:_manualPriceFromRow",
+         "static/js/orders/erp-spec-calc.js:_bindRow",
+         "static/js/orders/erp-spec-calc.js:ErpSpecCalc",
+@@ -163,7 +168,8 @@
+         "static/js/orders/erp-wdc-split.js:getCustomerName",
+         "static/js/orders/erp-wdc-split.js:buildFrameSrc",
+         "static/js/orders/erp-wdc-split.js:postCustomerName",
+-        "static/js/orders/erp-wdc-split.js:@48 as splitWhenReady"
++        "static/js/orders/erp-wdc-split.js:@48 as splitWhenReady",
++        "static/js/orders/erp-wdc-split.js:setOpen"
+       ]
+     }
+   }
+diff --git a/frontend/order_edit/items/calc-fields.ts b/frontend/order_edit/items/calc-fields.ts
+new file mode 100644
+index 000000000..32e5c7bc1
+--- /dev/null
++++ b/frontend/order_edit/items/calc-fields.ts
+@@ -0,0 +1,133 @@
++/** 품목 줄 칸 옆에 ▾ 단추를 붙이고, 누르면 고르는 창을 연다. */
++import { ask } from '../../shell/hub';
++import {
++  FIELD_LABELS,
++  INTERNAL_CATEGORY,
++  PRESET_FIELDS,
++  ensureCatalog,
++  productNames,
++} from './catalog';
++import type { OptionEntry } from './catalog';
++import {
++  applyCategoryOptionSelection,
++  applyOptionSelection,
++  buildCategoryOptionGroups,
++  buildOptionGroups,
++  currentCategoryOptionKeys,
++  currentOptionKeys,
++  presetNames,
++  singleItems,
++} from './options';
++import type { PricedRow, TextField } from './options';
++import type { PickManyOptions } from './pick-many';
++import type { PickOneOptions } from './pick-one';
++
++interface SpecPicker {
++  openSingle: (options: PickOneOptions) => void;
++  // 여러 개 고르는 창은 anchor 를 쓰지 않지만 옵션 칸에서는 함께 넘긴다.
++  openMulti: (options: PickManyOptions & { anchor?: HTMLElement }) => void;
++}
++
++const specPicker = (): SpecPicker | null => ask<SpecPicker>('ErpSpecPicker');
++
++export function setTextControl(ctrl: TextField | null, value: string | number): void {
++  if (!ctrl) return;
++  ctrl.value = String(value);
++  ctrl.dispatchEvent(new Event('input', { bubbles: true }));
++}
++
++// ----- ▾ 단추 붙이기 -----
++/**
++ * 원래 입력 칸은 그대로 두고 오른쪽 위에 ▾ 단추를 붙인다.
++ * 칸을 .erp-calc-field 로 감싸므로 글이 늘어 칸이 커져도 단추 자리는 그대로다.
++ */
++function _attachTrigger(control: TextField | null, label: string, onOpen: (anchor: HTMLElement) => void): void {
++  if (!control || control.dataset.erpCalcTrigger === '1') return;
++  control.dataset.erpCalcTrigger = '1';
++  control.classList.add('erp-calc-has-trigger');
++  const wrap = document.createElement('div');
++  wrap.className = 'erp-calc-field';
++  control.parentNode!.insertBefore(wrap, control); // 줄 안에서 찾은 칸이라 부모가 있다
++  wrap.appendChild(control);
++  const btn = document.createElement('button');
++  btn.type = 'button';
++  btn.className = 'erp-calc-trigger';
++  btn.tabIndex = -1;
++  btn.setAttribute('aria-label', label + ' 목록 열기');
++  btn.innerHTML = '<span aria-hidden="true">▾</span>';
++  btn.addEventListener('click', function (e) {
++    e.preventDefault();
++    onOpen(wrap);
++  });
++  wrap.appendChild(btn);
++}
++
++export function enhanceProductField(row: PricedRow): void {
++  const input = row.querySelector<TextField>('[data-erp="product_name"]'); // 제품명은 항상 input
++  if (input) _attachTrigger(input, '제품명', function (anchor) { _openProductPicker(row, anchor); });
++}
++
++export function enhancePresetFields(row: PricedRow): void {
++  PRESET_FIELDS.forEach(function (field) {
++    const ctrl = row.querySelector<TextField>('[data-erp="' + field + '"]');
++    if (ctrl) _attachTrigger(ctrl, FIELD_LABELS[field as keyof typeof FIELD_LABELS] || field, function (anchor) { _openPresetPicker(row, field, anchor); });
++  });
++}
++
++export function enhanceOptionField(row: PricedRow): void {
++  const ctrl = row.querySelector<TextField>('[data-erp="option_detail"]');
++  if (ctrl) _attachTrigger(ctrl, '옵션', function (anchor) { _openOptionPicker(row, anchor); });
++}
++
++// ----- 고르는 창 열기(목록을 다 받은 뒤 연다) -----
++function _openProductPicker(row: PricedRow, anchor: HTMLElement): void {
++  if (!specPicker()) return;
++  ensureCatalog().then(function () {
++    const input = row.querySelector<TextField>('[data-erp="product_name"]');
++    specPicker()!.openSingle({
++      title: '제품 선택',
++      anchor: anchor,
++      current: input ? input.value : '',
++      topItems: singleItems(productNames || []),
++      onPick: function (value) { setTextControl(input, value); } // 칸의 input 듣기가 제품을 찾고 손잡이를 채운다
++    });
++  });
++}
++
++function _openPresetPicker(row: PricedRow, field: string, anchor: HTMLElement): void {
++  if (!specPicker()) return;
++  ensureCatalog().then(function () {
++    const ctrl = row.querySelector<TextField>('[data-erp="' + field + '"]');
++    if (field === 'internal') {
++      specPicker()!.openMulti({
++        title: '내부 선택',
++        groups: buildCategoryOptionGroups(INTERNAL_CATEGORY),
++        selectedKeys: currentCategoryOptionKeys(ctrl, INTERNAL_CATEGORY),
++        onConfirm: function (payloads) { applyCategoryOptionSelection(row, ctrl, INTERNAL_CATEGORY, payloads as OptionEntry[]); }
++      });
++      return;
++    }
++    const values = presetNames(field);
++    specPicker()!.openSingle({
++      title: (FIELD_LABELS[field as keyof typeof FIELD_LABELS] || field) + ' 선택',
++      anchor: anchor,
++      current: ctrl ? ctrl.value : '',
++      topItems: singleItems(values),
++      onPick: function (value) { setTextControl(ctrl, value); }
++    });
++  });
++}
++
++function _openOptionPicker(row: PricedRow, anchor: HTMLElement): void {
++  if (!specPicker()) return;
++  ensureCatalog().then(function () {
++    const ctrl = row.querySelector<TextField>('[data-erp="option_detail"]');
++    specPicker()!.openMulti({
++      title: '옵션 선택',
++      anchor: anchor,
++      groups: buildOptionGroups(),
++      selectedKeys: currentOptionKeys(ctrl),
++      onConfirm: function (payloads) { applyOptionSelection(row, ctrl, payloads as OptionEntry[]); }
++    });
++  });
++}

@@ -1,0 +1,1002 @@
+# base b1cbb2b989e0200d932730e117f644dbf3806fe3
+diff --git a/frontend/order_edit/panels/as-drawing.ts b/frontend/order_edit/panels/as-drawing.ts
+index 1181289a9..8510d6b94 100644
+--- a/frontend/order_edit/panels/as-drawing.ts
++++ b/frontend/order_edit/panels/as-drawing.ts
+@@ -1,19 +1,53 @@
+ /** AS 도면을 부탁하고 진행을 본다. */
++import { erpFollowRecordVersion } from '../shared/order-id';
+ 
+-const STATUS_LABELS = {
++interface DrawingFile {
++  view_url: string;
++  key?: string | null;
++  small_url?: string | null;
++  name?: string | null;
++}
++
++/** 도면팀이 한 번 맡은 AS 도면. */
++interface DrawingRound {
++  no: number;
++  status?: string;
++  memo?: string;
++  files?: DrawingFile[] | null;
++}
++
++interface DrawingData {
++  rounds?: DrawingRound[];
++  current?: DrawingRound | null;
++  can_review?: boolean;
++  workbench_url?: string;
++  base_mutation_version?: number | null;
++  mutation_version?: number | null;
++}
++
++interface Answer {
++  success?: boolean;
++  data?: DrawingData;
++  error?: string;
++  message?: string;
++}
++
++type Reply = { ok: true; data: DrawingData } | { ok: false; message: string };
++
++const STATUS_LABELS: Record<string, string> = {
+   WAITING: '도면팀 대기중', IN_PROGRESS: '도면팀 작업중', TRANSFERRED: '왔어요 · 확인해 주세요',
+   RETURNED: '고쳐 달라고 함', CONFIRMED: '확인함', CANCELLED: '그만둠',
+ };
+ 
+-function el(tag, cls, text) {
++function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string | null, text?: string | null): HTMLElementTagNameMap[K] {
+   const node = document.createElement(tag);
+   if (cls) node.className = cls;
+   if (text != null) node.textContent = text;
+   return node;
+ }
+ 
+-async function call(url, method, body) {
+-  let data = {};
++async function call(url: string, method?: string, body?: object): Promise<Reply> {
++  let data: Answer | null = {};
+   try {
+     const res = await fetch(url, {
+       method: method || 'GET',
+@@ -21,7 +55,8 @@ async function call(url, method, body) {
+       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+       body: body ? JSON.stringify(body) : undefined,
+     });
+-    try { data = await res.json(); } catch (_) { data = {}; }
++    // JSON 이 아닌 답(점검 화면 따위)은 내용이 없는 것으로 본다.
++    try { data = await res.json() as Answer | null; } catch (_) { data = {}; }
+   } catch (e) {
+     data = { success: false, error: '인터넷 연결을 확인해 주세요.' };
+   }
+@@ -31,7 +66,7 @@ async function call(url, method, body) {
+   return { ok: true, data: data.data || {} };
+ }
+ 
+-function filesList(files) {
++function filesList(files?: DrawingFile[] | null): HTMLUListElement {
+   const ul = el('ul', 'dw-as-files list-unstyled mb-2');
+   (files || []).forEach(function (f) {
+     const li = el('li');
+@@ -39,12 +74,12 @@ function filesList(files) {
+     a.href = f.view_url;
+     a.target = '_blank';
+     a.rel = 'noopener';
+-    if (/\.pdf$/i.test(f.key || '')) {   // PDF 는 그림으로 못 그린다 — 도면 작업실 카드와 같은 'PDF' 칸
++    if (/\.pdf$/i.test(f.key || '')) {   // PDF 는 그림으로 못 그려 도면 작업실 카드처럼 'PDF' 글자를 둔다
+       a.appendChild(el('b', 'dw-as-files__pdf', 'PDF'));
+     } else {
+       const img = el('img');
+       img.loading = 'lazy';
+-      // 칸(96x68)은 320px 작은 그림, 링크(a.href)는 원본 — 작은 그림을 못 만드는 파일은 지금 주소.
++      // 칸에는 작은 그림을 쓰고 누르면 원본을 연다. 작은 그림을 못 만든 파일은 원본 주소를 쓴다.
+       img.src = f.small_url || f.view_url;
+       img.alt = f.name || 'AS 도면';
+       a.appendChild(img);
+@@ -56,7 +91,7 @@ function filesList(files) {
+   return ul;
+ }
+ 
+-function setStatus(panel, text, ok) {
++function setStatus(panel: HTMLElement, text: string, ok: boolean): void {
+   const s = panel.querySelector('[data-erp-as-status]');
+   if (!s) return;
+   s.textContent = text || '';
+@@ -65,112 +100,140 @@ function setStatus(panel, text, ok) {
+   s.classList.toggle('text-danger', !ok);
+ }
+ 
+-function render(panel, data) {
+-  const rounds = data.rounds || [];
+-  if (!rounds.length) { panel.classList.add('d-none'); return; }
+-  const cur = data.current || rounds[rounds.length - 1];
+-  panel.textContent = '';
++/** 머리 줄: 몇 차인지와 지금 어디까지 왔는지. */
++function headRow(cur: DrawingRound): HTMLDivElement {
+   const head = el('div', 'dw-as-head');
+   head.appendChild(el('span', 'dw-as-badge', 'AS'));
+   head.appendChild(el('strong', null, 'AS 도면 ' + cur.no + '차'));
+   head.appendChild(el('span', 'dw-as-status is-' + String(cur.status || '').toLowerCase(),
+-    STATUS_LABELS[cur.status] || cur.status || ''));
+-  panel.appendChild(head);
+-  if (cur.memo) panel.appendChild(el('p', 'dw-as-memo mb-1', cur.memo));
+-  panel.appendChild(el('p', 'small text-muted mb-1', '원래 최종 도면은 아래 도면 칸 그대로예요.'));
+-  if ((cur.files || []).length) panel.appendChild(filesList(cur.files));
++    STATUS_LABELS[cur.status as string] || cur.status || ''));
++  return head;
++}
+ 
++function actButton(cls: string, text: string, act: string): HTMLButtonElement {
++  const button = el('button', cls, text);
++  button.type = 'button';
++  button.setAttribute('data-erp-as-act', act);
++  return button;
++}
++
++/** 확인하는 사람이 누르는 단추와 도면 작업실 연결. */
++function actionRow(data: DrawingData): HTMLDivElement {
+   const actions = el('div', 'dw-as-actions');
+   if (data.can_review) {
+-    const ok = el('button', 'btn btn-sm btn-success', '확인했어요');
+-    ok.type = 'button';
+-    ok.setAttribute('data-erp-as-act', 'confirm');
+-    const back = el('button', 'btn btn-sm btn-outline-danger', '고쳐 주세요');
+-    back.type = 'button';
+-    back.setAttribute('data-erp-as-act', 'revision-open');
+-    actions.appendChild(ok);
+-    actions.appendChild(back);
++    actions.appendChild(actButton('btn btn-sm btn-success', '확인했어요', 'confirm'));
++    actions.appendChild(actButton('btn btn-sm btn-outline-danger', '고쳐 주세요', 'revision-open'));
+   }
+   const link = el('a', 'btn btn-sm btn-outline-secondary', '도면 작업실에서 보기');
+   link.href = data.workbench_url || '#';
+   actions.appendChild(link);
+-  panel.appendChild(actions);
++  return actions;
++}
+ 
+-  if (data.can_review) {
+-    const form = el('div', 'dw-as-revision-form d-none');
+-    form.setAttribute('data-erp-as-revision-form', '');
+-    const label = el('label', 'small fw-semibold', '무엇을 고쳐야 하나요');
+-    label.htmlFor = 'erp-as-revision-reason';
+-    const ta = el('textarea', 'form-control form-control-sm');
+-    ta.id = 'erp-as-revision-reason';
+-    ta.rows = 2;
+-    ta.maxLength = 500;
+-    const send = el('button', 'btn btn-sm btn-danger mt-1', '고쳐 달라고 보내기');
+-    send.type = 'button';
+-    send.setAttribute('data-erp-as-act', 'revision');
+-    form.appendChild(label);
+-    form.appendChild(ta);
+-    form.appendChild(send);
+-    panel.appendChild(form);
+-  }
++/** '고쳐 주세요'를 누르면 펼치는 까닭 적는 칸. */
++function revisionForm(): HTMLDivElement {
++  const form = el('div', 'dw-as-revision-form d-none');
++  form.setAttribute('data-erp-as-revision-form', '');
++  const label = el('label', 'small fw-semibold', '무엇을 고쳐야 하나요');
++  label.htmlFor = 'erp-as-revision-reason';
++  const ta = el('textarea', 'form-control form-control-sm');
++  ta.id = 'erp-as-revision-reason';
++  ta.rows = 2;
++  ta.maxLength = 500;
++  form.appendChild(label);
++  form.appendChild(ta);
++  form.appendChild(actButton('btn btn-sm btn-danger mt-1', '고쳐 달라고 보내기', 'revision'));
++  return form;
++}
++
++function statusLine(): HTMLDivElement {
+   const status = el('div', 'small mt-2 d-none');
+   status.setAttribute('data-erp-as-status', '');
+   status.setAttribute('role', 'status');
+-  panel.appendChild(status);
++  return status;
++}
++
++function render(panel: HTMLElement, data: DrawingData): void {
++  const rounds = data.rounds || [];
++  if (!rounds.length) { panel.classList.add('d-none'); return; }
++  // 차수가 하나라도 있으면 마지막 차수는 늘 있다.
++  const cur = data.current || rounds[rounds.length - 1]!;
++  panel.textContent = '';
++  panel.appendChild(headRow(cur));
++  if (cur.memo) panel.appendChild(el('p', 'dw-as-memo mb-1', cur.memo));
++  panel.appendChild(el('p', 'small text-muted mb-1', '원래 최종 도면은 아래 도면 칸 그대로예요.'));
++  if ((cur.files || []).length) panel.appendChild(filesList(cur.files));
++  panel.appendChild(actionRow(data));
++  if (data.can_review) panel.appendChild(revisionForm());
++  panel.appendChild(statusLine());
+   panel.classList.remove('d-none');
+ }
+ 
+-async function load(panel) {
++async function load(panel: HTMLElement): Promise<void> {
+   const id = panel.getAttribute('data-order-id') || '';
+   if (!id) return;
+   const r = await call('/api/orders/' + encodeURIComponent(id) + '/drawing/as');
+-  if (!r.ok) return;   // 볼 수 없는 주문 · 오류는 조용히 숨긴다(원래 도면 칸은 그대로)
++  if (!r.ok) return;   // 볼 수 없는 주문이나 오류는 조용히 숨긴다. 원래 도면 칸은 그대로다.
+   render(panel, r.data);
+ }
+ 
+-async function act(panel, name, btn) {
+-  const id = panel.getAttribute('data-order-id') || '';
+-  const base = '/api/orders/' + encodeURIComponent(id) + '/drawing/as/';
+-  if (name === 'revision-open') {
+-    const f = panel.querySelector('[data-erp-as-revision-form]');
+-    if (f) { f.classList.remove('d-none'); const t = f.querySelector('textarea'); if (t) t.focus(); }
+-    return;
+-  }
+-  let r;
++function openRevisionForm(panel: HTMLElement): void {
++  const f = panel.querySelector('[data-erp-as-revision-form]');
++  if (!f) return;
++  f.classList.remove('d-none');
++  const t = f.querySelector('textarea');
++  if (t) t.focus();
++}
++
++/** 누른 단추대로 서버에 보낸다. 보내지 않기로 했으면 null 이다. */
++async function send(panel: HTMLElement, name: string, btn: HTMLButtonElement, base: string): Promise<Reply | null> {
+   if (name === 'confirm') {
+-    if (!window.confirm('이 AS 도면을 확인했어요. 도면팀에 알려요.')) return;
+-    btn.disabled = true;
+-    r = await call(base + 'confirm', 'POST', {});
+-  } else if (name === 'revision') {
+-    const ta = panel.querySelector('#erp-as-revision-reason');
+-    const reason = ta ? ta.value.trim() : '';
+-    if (!reason) { setStatus(panel, '무엇을 고쳐야 하는지 적어 주세요.', false); if (ta) ta.focus(); return; }
++    if (!window.confirm('이 AS 도면을 확인했어요. 도면팀에 알려요.')) return null;
+     btn.disabled = true;
+-    r = await call(base + 'request-revision', 'POST', { reason: reason });
+-  } else {
+-    return;
++    return call(base + 'confirm', 'POST', {});
+   }
++  if (name !== 'revision') return null;
++  const ta = panel.querySelector<HTMLTextAreaElement>('#erp-as-revision-reason');
++  const reason = ta ? ta.value.trim() : '';
++  if (!reason) { setStatus(panel, '무엇을 고쳐야 하는지 적어 주세요.', false); if (ta) ta.focus(); return null; }
++  btn.disabled = true;
++  return call(base + 'request-revision', 'POST', { reason: reason });
++}
++
++async function act(panel: HTMLElement, name: string, btn: HTMLButtonElement): Promise<void> {
++  const id = panel.getAttribute('data-order-id') || '';
++  if (name === 'revision-open') { openRevisionForm(panel); return; }
++  const r = await send(panel, name, btn, '/api/orders/' + encodeURIComponent(id) + '/drawing/as/');
++  if (!r) return;
+   if (!r.ok) { btn.disabled = false; setStatus(panel, r.message, false); return; }
+-  if (typeof window.erpFollowRecordVersion === 'function') window.erpFollowRecordVersion(id, r.data);
++  erpFollowRecordVersion(id, r.data);
+   await load(panel);
+   setStatus(panel, name === 'confirm' ? '확인했어요.' : '고쳐 달라고 보냈어요.', true);
+ }
+ 
+-function init() {
++function init(): void {
+   const panel = document.getElementById('erp-as-drawing-panel');
+   if (!panel) return;
+   panel.addEventListener('click', function (ev) {
+-    const btn = ev.target && ev.target.closest ? ev.target.closest('[data-erp-as-act]') : null;
++    const target = ev.target as Element | null;
++    const btn = target && target.closest ? target.closest<HTMLButtonElement>('[data-erp-as-act]') : null;
+     if (!btn) return;
+     ev.preventDefault();
+-    act(panel, btn.getAttribute('data-erp-as-act'), btn);
++    // 위 선택자로 찾은 단추라 속성이 늘 있다.
++    act(panel, btn.getAttribute('data-erp-as-act')!, btn);
+   });
+   load(panel);
+ }
+ 
++declare global {
++  interface Window {
++    __FOMS_ERP_AS_DRAWING_PANEL_BOUND?: boolean;
++  }
++}
++
+ export function startAsDrawing(): void {
+   if (window.__FOMS_ERP_AS_DRAWING_PANEL_BOUND) return;
+-  window.__FOMS_ERP_AS_DRAWING_PANEL_BOUND = true;
++  window.__FOMS_ERP_AS_DRAWING_PANEL_BOUND = true; // noqa: FOMS1 — 옛 스크립트와 함께 보는 '한 번만 묶기' 표시
+ 
+   if (document.readyState === 'loading') {
+     document.addEventListener('DOMContentLoaded', init, { once: true });
+diff --git a/frontend/order_edit/panels/as-receive-draft.ts b/frontend/order_edit/panels/as-receive-draft.ts
+index 51671f098..ec00680f6 100644
+--- a/frontend/order_edit/panels/as-receive-draft.ts
++++ b/frontend/order_edit/panels/as-receive-draft.ts
+@@ -1,16 +1,32 @@
+ /** AS 접수 창에 쓰던 글과 사진을 이 기기에 남긴다. */
+ import { offer } from '../../shell/hub';
++import { erpAppendAsReceiveFiles } from '../shared/as-receive-files';
++
++/** 이 기기에 남기는 접수 창의 내용. */
++interface Draft {
++    content: string;
++    billing: string;
++    amount: string;
++    recurrence: boolean;
++    installerFault: boolean;
++    files: File[];
++    key?: string;
++    savedAt?: number;
++}
++
++/** 사진 차례를 바꾸는 도구가 붙은 미리보기 칸. */
++type OrderedPreview = HTMLElement & { _asOrder?: { getFiles(): File[] } };
+ 
+ const DB_NAME = 'foms-as-receive-draft';
+ const STORE = 'drafts';
+ const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+ const SAVE_DELAY_MS = 400;
+ 
+-let dbPromise = null;
+-let saveTimer = null;
++let dbPromise: Promise<IDBDatabase | null> | null = null;
++let saveTimer: ReturnType<typeof setTimeout> | null = null;
+ let restoring = false;
+ 
+-function openDb() {
++function openDb(): Promise<IDBDatabase | null> {
+     if (dbPromise) return dbPromise;
+     dbPromise = new Promise(function (resolve) {
+         try {
+@@ -25,16 +41,17 @@ function openDb() {
+             req.onerror = function () { resolve(null); };
+             req.onblocked = function () { resolve(null); };
+         } catch (_e) {
++            // 저장 칸을 막아 둔 브라우저에서는 초안 없이 그냥 쓴다.
+             resolve(null);
+         }
+     });
+     return dbPromise;
+ }
+ 
+-function run(mode, fn) {
++function run<T>(mode: IDBTransactionMode, fn: (store: IDBObjectStore) => IDBRequest<T> | null): Promise<T | null> {
+     return openDb().then(function (db) {
+         if (!db) return null;
+-        return new Promise(function (resolve) {
++        return new Promise<T | null>(function (resolve) {
+             try {
+                 const tx = db.transaction(STORE, mode);
+                 const result = fn(tx.objectStore(STORE));
+@@ -42,29 +59,30 @@ function run(mode, fn) {
+                 tx.onerror = function () { resolve(null); };
+                 tx.onabort = function () { resolve(null); };
+             } catch (_e) {
++                // 저장에 실패해도 접수는 그대로 할 수 있어야 하니 조용히 넘긴다.
+                 resolve(null);
+             }
+         });
+     });
+ }
+ 
+-function keyOf(orderId, mode) {
++function keyOf(orderId: number, mode: string): string {
+     return `${orderId}:${mode}`;
+ }
+ 
+-function currentKey() {
++function currentKey(): string {
+     const orderId = window.__erpAsReceiveTargetId;
+     const mode = window.__erpAsReceiveMode;
+     if (!orderId || orderId <= 0 || !mode) return '';
+     return keyOf(orderId, mode);
+ }
+ 
+-function byId(id) {
+-    return document.getElementById(id);
++function byId<T extends HTMLElement = HTMLInputElement>(id: string): T | null {
++    return document.getElementById(id) as T | null;
+ }
+ 
+-function currentFiles() {
+-    const previewEl = byId('as-receive-preview');
++function currentFiles(): File[] {
++    const previewEl = byId<OrderedPreview>('as-receive-preview');
+     if (previewEl && previewEl._asOrder) return previewEl._asOrder.getFiles();
+     const clip = window.__erpAsReceiveClipboardFiles;
+     if (Array.isArray(clip) && clip.length) return clip.slice();
+@@ -72,25 +90,28 @@ function currentFiles() {
+     return filesEl && filesEl.files ? Array.from(filesEl.files) : [];
+ }
+ 
+-function collect() {
+-    const billing = document.querySelector('input[name="as-receive-billing"]:checked');
++const textOf = (id: string): string => byId(id)?.value || '';
++const isChecked = (id: string): boolean => !!byId(id)?.checked;
++
++function collect(): Draft {
++    const billing = document.querySelector<HTMLInputElement>('input[name="as-receive-billing"]:checked');
+     return {
+-        content: (byId('as-receive-content') || {}).value || '',
++        content: textOf('as-receive-content'),
+         billing: billing ? billing.value : '',
+-        amount: (byId('as-receive-amount') || {}).value || '',
+-        recurrence: !!(byId('as-receive-recurrence') || {}).checked,
+-        installerFault: !!(byId('as-receive-installer-fault') || {}).checked,
++        amount: textOf('as-receive-amount'),
++        recurrence: isChecked('as-receive-recurrence'),
++        installerFault: isChecked('as-receive-installer-fault'),
+         files: currentFiles(),
+     };
+ }
+ 
+-function isEmpty(state) {
++function isEmpty(state: Draft): boolean {
+     return !state.content.trim() && !state.files.length && !state.amount && !state.recurrence && !state.installerFault;
+ }
+ 
+-function saveNow() {
++function saveNow(): Promise<unknown> {
+     if (restoring) return Promise.resolve(null);
+-    // 접수 성공 때 erp-order-shared.js 가 초안 표식을 비운다 — 그 뒤 닫힘 이벤트가 옛 글을 다시 넣지 않게.
++    // 접수에 성공하면 접수 창 쪽에서 초안 표시를 비운다. 그 뒤에 창이 닫혀도 지난 글을 다시 남기지 않는다.
+     if (window.__erpAsReceiveSubmitted === true || !window.__erpAsReceiveDraftKey) {
+         return Promise.resolve(null);
+     }
+@@ -103,42 +124,50 @@ function saveNow() {
+     return run('readwrite', function (store) { return store.put(state); });
+ }
+ 
+-function scheduleSave() {
++function scheduleSave(): void {
+     if (saveTimer) clearTimeout(saveTimer);
+     saveTimer = setTimeout(function () { saveTimer = null; saveNow(); }, SAVE_DELAY_MS);
+ }
+ 
+-function apply(draft) {
+-    const contentEl = byId('as-receive-content');
+-    if (contentEl && typeof draft.content === 'string') contentEl.value = draft.content;
+-    const radios = Array.from(document.querySelectorAll('input[name="as-receive-billing"]'));
+-    const target = radios.find(function (r) { return r.value === draft.billing && !r.disabled; });
++/** 비용 구분을 고르고, 고른 것을 접수 창이 알아차리게 한다. */
++function applyBilling(billing: string): void {
++    const radios = Array.from(document.querySelectorAll<HTMLInputElement>('input[name="as-receive-billing"]'));
++    const target = radios.find(function (r) { return r.value === billing && !r.disabled; });
+     if (target) {
+         target.checked = true;
+         target.dispatchEvent(new Event('change', { bubbles: true }));
+     }
+-    const amountEl = byId('as-receive-amount');
+-    if (amountEl && !amountEl.disabled && draft.amount) amountEl.value = draft.amount;
++}
++
++function applyChecks(draft: Draft): void {
+     const recurEl = byId('as-receive-recurrence');
+-    const recurWrap = byId('as-receive-recurrence-wrap');
++    const recurWrap = byId<HTMLElement>('as-receive-recurrence-wrap');
+     if (recurEl && recurWrap && !recurWrap.classList.contains('d-none')) {
+         recurEl.checked = !!draft.recurrence;
+     }
+     const faultEl = byId('as-receive-installer-fault');
+     if (faultEl) faultEl.checked = !!draft.installerFault;
++}
++
++function apply(draft: Draft): void {
++    const contentEl = byId<HTMLTextAreaElement>('as-receive-content');
++    if (contentEl && typeof draft.content === 'string') contentEl.value = draft.content;
++    applyBilling(draft.billing);
++    // 비용 구분을 고른 뒤라야 금액 칸이 열려 있다.
++    const amountEl = byId('as-receive-amount');
++    if (amountEl && !amountEl.disabled && draft.amount) amountEl.value = draft.amount;
++    applyChecks(draft);
+     const files = Array.isArray(draft.files) ? draft.files : [];
+-    if (files.length && typeof window.erpAppendAsReceiveFiles === 'function') {
+-        window.erpAppendAsReceiveFiles(files);
+-    }
++    if (files.length) erpAppendAsReceiveFiles(files);
+ }
+ 
+ /**
+- * 그 주문·모드의 초안이 있으면 창 칸에 되살린다. 창을 연 직후(초기화 뒤)에 부른다.
+- * @returns {Promise<boolean>} 되살렸으면 true.
++ * 그 주문과 접수 방식의 초안이 있으면 창 칸에 되살린다. 창을 열고 칸을 비운 바로 뒤에 부른다.
++ * 되살렸으면 true 를 돌려준다.
+  */
+-function restore(orderId, mode) {
++function restore(orderId: number, mode: string): Promise<boolean> {
+     const key = keyOf(orderId, mode);
+-    return run('readonly', function (store) { return store.get(key); }).then(function (draft) {
++    return run('readonly', function (store) { return store.get(key) as IDBRequest<Draft | undefined>; }).then(function (draft) {
+         if (!draft) return false;
+         if (!draft.savedAt || Date.now() - draft.savedAt > MAX_AGE_MS) {
+             run('readwrite', function (store) { return store.delete(key); });
+@@ -151,8 +180,8 @@ function restore(orderId, mode) {
+     });
+ }
+ 
+-/** 접수 성공 뒤 그 주문의 초안(모든 모드)을 지운다. */
+-function clear(orderId) {
++/** 접수에 성공한 뒤 그 주문의 초안을 접수 방식 가릴 것 없이 지운다. */
++function clear(orderId: number): Promise<unknown> {
+     if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
+     const prefix = `${orderId}:`;
+     return run('readwrite', function (store) {
+@@ -161,8 +190,8 @@ function clear(orderId) {
+     });
+ }
+ 
+-function bind() {
+-    const modalEl = byId('asReceiveModal');
++function bind(): void {
++    const modalEl = byId<HTMLElement>('asReceiveModal');
+     if (!modalEl || modalEl.dataset.asDraftBound === '1') return;
+     modalEl.dataset.asDraftBound = '1';
+     modalEl.addEventListener('input', scheduleSave);
+@@ -177,6 +206,11 @@ function bind() {
+ }
+ 
+ export function startAsReceiveDraft(): void {
++  // 옛 스크립트는 화면에 다시 실릴 때마다 저장 칸 연결과 기다리던 저장 표시를 새로 잡았다.
++  dbPromise = null;
++  saveTimer = null;
++  restoring = false;
++
+   offer('fomsAsReceiveDraft', {
+       restore: restore,
+       clear: clear,
+diff --git a/frontend/order_edit/panels/as-rounds.ts b/frontend/order_edit/panels/as-rounds.ts
+index 45e3c68ac..ed492f2f8 100644
+--- a/frontend/order_edit/panels/as-rounds.ts
++++ b/frontend/order_edit/panels/as-rounds.ts
+@@ -5,22 +5,46 @@ import {
+   erpSyncAttachmentPreviewActions,
+ } from '../shared/attachment-rights';
+ import { erpAsKindBadgeHtml } from '../shared/attachment-tile';
+-import { offer } from '../../shell/hub';
++import type { Attachment } from '../shared/attachments';
++import { ask, offer } from '../../shell/hub';
+ 
+-let rounds = [];
+-let files = []; // 화면 순서 그대로 편 목록 — 단추의 data-as-round-file 이 이 순번이다.
++interface RoundFile {
++    name: string;
++    filename?: string;
++    thumbnail_url?: string;
++    view_url: string;
++    download_url: string;
++    key?: string;
++    is_image?: boolean;
++    is_pdf?: boolean;
++}
++
++/** 도면팀이 한 번 보낸 AS 도면 묶음. */
++interface Round {
++    no: number;
++    sent_label?: string;
++    files: RoundFile[];
++}
+ 
+-function esc(value) {
++type BindImageZoom = (body: HTMLElement, options: {
++    ensureModalReset: () => void;
++    fullscreen: () => ReturnType<typeof fullscreenPayload>;
++}) => void;
++
++let rounds: Round[] = [];
++let files: RoundFile[] = []; // 화면 순서 그대로 편 목록 — 단추의 data-as-round-file 이 이 순번이다.
++
++function esc(value: unknown): string {
+     return String(value == null ? '' : value).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+         .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+ }
+ 
+-function set(list) {
+-    rounds = Array.isArray(list) ? list.filter((r) => r && Array.isArray(r.files) && r.files.length) : [];
+-    files = rounds.reduce((all, r) => all.concat(r.files), []);
++function set(list: unknown): void {
++    rounds = Array.isArray(list) ? (list as (Round | null)[]).filter((r): r is Round => !!(r && Array.isArray(r.files) && r.files.length)) : [];
++    files = rounds.reduce<RoundFile[]>((all, r) => all.concat(r.files), []);
+ }
+ 
+-function filePic(f, idx) {
++function filePic(f: RoundFile, idx: number): string {
+     if (f.is_image) {
+         return `<button type="button" class="foms-as-img__pic" data-as-round-file="${idx}" aria-label="${esc(f.name)} 크게 보기">
+ <img src="${esc(f.thumbnail_url || f.view_url)}" alt="${esc(f.name)}" loading="lazy" decoding="async"></button>`;
+@@ -29,7 +53,7 @@ function filePic(f, idx) {
+     return `<button type="button" class="foms-as-img__pic foms-as-img__pic--pdf" data-as-round-file="${idx}" aria-label="${esc(f.name)} 보기">${kind}</button>`;
+ }
+ 
+-function roundsHtml() {
++function roundsHtml(): string {
+     let idx = -1;
+     return rounds.map((r) => {
+         const cards = r.files.map((f) => {
+@@ -47,7 +71,7 @@ ${filePic(f, idx)}
+     }).join('');
+ }
+ 
+-function photoPic(a) {
++function photoPic(a: Attachment): string {
+     const open = `onclick="erpOpenAttachmentPreview('${esc(a.id)}')"`;
+     const name = esc(a.filename);
+     if (a.file_type === 'image') {
+@@ -60,7 +84,7 @@ function photoPic(a) {
+     return `<button type="button" class="foms-as-img__pic foms-as-img__pic--file" ${open} aria-label="${name} 보기">파일</button>`;
+ }
+ 
+-function photosHtml(photos) {
++function photosHtml(photos: Attachment[]): string {
+     if (!photos.length) return '';
+     const cards = photos.map((a) => `
+ <div class="foms-as-img__card">
+@@ -75,7 +99,7 @@ ${erpCanDeleteAttachment(a) ? `<button type="button" class="foms-as-img__btn" on
+ }
+ 
+ /** AS 무리 전체(머리 줄 + 차수별 도면 + AS 사진). 숫자는 도면과 사진을 합한 수다. */
+-function sectionHtml(label, photos) {
++function sectionHtml(label: string, photos: Attachment[]): string {
+     return `
+ <div class="col-12 foms-as-img">
+ <div class="d-flex justify-content-between align-items-center mb-1 mt-2">
+@@ -87,7 +111,7 @@ ${roundsHtml()}${photosHtml(photos)}
+ }
+ 
+ /** 넘기기 목록은 AS 도면 그림끼리만 — 첨부 사진과 섞지 않는다. */
+-function fullscreenPayload(file) {
++function fullscreenPayload(file: RoundFile) {
+     const images = files.filter((f) => f.is_image);
+     const index = images.indexOf(file);
+     if (index < 0) return null;
+@@ -99,29 +123,28 @@ function fullscreenPayload(file) {
+     };
+ }
+ 
+-function open(file) {
++function open(file: RoundFile): void {
+     if (!file.is_image) {
+-        // PDF 는 브라우저가 바로 보여 준다 — 확대 창은 그림 전용이라 새 창으로 연다.
++        // PDF 는 브라우저가 바로 보여 준다. 확대 창은 그림 전용이라 새 창으로 연다.
+         window.open(file.view_url, '_blank', 'noopener');
+         return;
+     }
+     const modalEl = document.getElementById('erpAttachmentPreviewModal');
+     const body = document.getElementById('erp-attachment-preview-body');
+-    const dl = document.getElementById('erp-attachment-preview-download');
++    const dl = document.getElementById('erp-attachment-preview-download') as HTMLAnchorElement | null;
+     if (!modalEl || !body || !dl) return;
+     dl.href = file.download_url;
+     erpSyncAttachmentPreviewActions(null);  // 앞서 연 첨부의 삭제 · 제품 연결 단추를 감춘다
+     body.innerHTML = `
+ <img src="${esc(file.view_url)}" alt="${esc(file.name)}" class="img-fluid rounded erp-attachment-preview-img" draggable="false">
+ <div class="small text-muted mt-2 erp-attachment-preview-caption">${esc(file.name)}</div>`;
+-    if (typeof window.fomsBindAttachmentPreviewImageZoom === 'function') {
+-        window.fomsBindAttachmentPreviewImageZoom(body, {
+-            ensureModalReset: erpEnsureAttachmentPreviewModalZoomReset,
+-            fullscreen: () => fullscreenPayload(file)
+-        });
+-    }
++    ask<BindImageZoom>('fomsBindAttachmentPreviewImageZoom')?.(body, {
++        ensureModalReset: erpEnsureAttachmentPreviewModalZoomReset,
++        fullscreen: () => fullscreenPayload(file)
++    });
+     erpEnsureAttachmentPreviewModalZoomReset();
+-    bootstrap.Modal.getOrCreateInstance(modalEl).show();
++    // 주문서 화면에는 부트스트랩 5 가 늘 실려 있다.
++    window.bootstrap!.Modal!.getOrCreateInstance!(modalEl).show();
+ }
+ 
+ const count = () => files.length;
+@@ -130,7 +153,8 @@ export function startAsRounds(): void {
+   if (window.erpAsRounds) return;
+ 
+   document.addEventListener('click', (ev) => {
+-      const btn = ev.target.closest && ev.target.closest('[data-as-round-file]');
++      const target = ev.target as Element;
++      const btn = target.closest && target.closest<HTMLElement>('[data-as-round-file]');
+       const file = btn && files[Number(btn.dataset.asRoundFile)];
+       if (file) open(file);
+   });
+diff --git a/frontend/order_edit/panels/push-confirm.ts b/frontend/order_edit/panels/push-confirm.ts
+index f1199effb..37a9eae70 100644
+--- a/frontend/order_edit/panels/push-confirm.ts
++++ b/frontend/order_edit/panels/push-confirm.ts
+@@ -1,15 +1,31 @@
+ /** 같은 안내를 또 보낼 때 까닭을 묻는다. */
+ import { offer } from '../../shell/hub';
+ 
++declare global {
++    interface Window {
++        __ERP_CHANNEL_PUSH_RESEND_BOUND?: boolean;
++        __ERP_CHANNEL_PUSH_PICKER_BOUND?: boolean;
++    }
++}
++
++/** 주문 문서에 종류마다 남는 보낸 기록. */
++interface PushRecord {
++    pushed?: boolean;
++    sent_at?: string;
++    is_modified?: boolean;
++}
++
++type PushRecords = Record<string, PushRecord | undefined>;
++
+ const MIN_NOTE_LEN = 1;
+-const HISTORY_KEYS = {
++const HISTORY_KEYS: Record<string, string> = {
+     measurement: 'channeltalk_push',
+     measure_room: 'channeltalk_push_measure_room',
+     drawing: 'channeltalk_push_drawing',
+     estimate: 'channeltalk_push_estimate',
+     as: 'channeltalk_push_as',
+ };
+-const PUSH_LABELS = {
++const PUSH_LABELS: Record<string, string> = {
+     measurement: '영발 PUSH',
+     measure_room: '실측 PUSH',
+     drawing: '발주 PUSH',
+@@ -24,79 +40,81 @@ const PUSH_BUTTON_IDS = [
+     'erp-channeltalk-push-picker-btn',
+ ];
+ 
+-/** @returns {string} structured_data 이력 키 */
+-function erpChannelPushHistoryKey(pushKind) {
++/** 주문 문서에서 그 종류의 보낸 기록이 있는 자리 이름. */
++function erpChannelPushHistoryKey(pushKind: string): string {
+     return HISTORY_KEYS[pushKind] || HISTORY_KEYS.measurement;
+ }
+ 
+-/** @returns {boolean} 해당 push_kind로 이전 전송 이력이 있는지 */
+-export function erpHasPriorChannelPush(pushKind) {
+-    const sd = window.__erpLastStructuredData;
++/** 같은 종류로 보낸 적이 있는지. */
++export function erpHasPriorChannelPush(pushKind: string): boolean {
++    const sd = window.__erpLastStructuredData as PushRecords | null | undefined;
+     if (!sd || typeof sd !== 'object') return false;
+     const rec = sd[erpChannelPushHistoryKey(pushKind)];
+     return !!(rec && rec.pushed);
+ }
+ 
+-/**
+- * 서버 400: 재전송 change_note 필수 응답인지 판별.
+- * @param {string} message
+- * @returns {boolean}
+- */
+-export function erpIsChannelPushResendNoteRequired(message) {
++/** 다시 보낼 때는 바뀐 내용을 적으라는 서버의 거절인지. */
++export function erpIsChannelPushResendNoteRequired(message: unknown): boolean {
+     return String(message || '').indexOf('재전송 시 변경 내용') >= 0;
+ }
+ 
+ /**
+- * 전송 성공 후 클라이언트 structured_data 푸시 플래그 갱신 + 발송 흔적 칩 다시 그리기.
++ * 보낸 뒤 화면이 들고 있는 주문 문서에 '보냄'을 적고 발송 기록 칩을 다시 그리게 한다.
+  *
+- * ``sentAt`` 은 **실제로 방금 보낸** 경로만 넘긴다. '재전송 메모 필요' 응답은 이미 보낸
+- * 기록이 있다는 뜻일 뿐이라 시각을 바꾸면 칩이 거짓 발송 시각을 보여 준다.
+- *
+- * @param {string} pushKind
+- * @param {string} [sentAt] 방금 보낸 시각(ISO). 없으면 pushed 플래그만 올린다.
++ * `sentAt` 은 방금 실제로 보냈을 때만 넘긴다. '바뀐 내용을 적으라'는 답은 전에 보낸 적이 있다는 뜻일 뿐이라,
++ * 시각까지 바꾸면 칩이 보내지 않은 시각을 보여 준다.
+  */
+-export function erpMarkChannelPushSent(pushKind, sentAt) {
++export function erpMarkChannelPushSent(pushKind: string, sentAt?: string): void {
+     const key = erpChannelPushHistoryKey(pushKind);
+     if (!window.__erpLastStructuredData || typeof window.__erpLastStructuredData !== 'object') {
+-        window.__erpLastStructuredData = {};
++        window.__erpLastStructuredData = {}; // noqa: FOMS1 — 옛 스크립트도 이 값을 읽고 고친다
+     }
+-    const prev = window.__erpLastStructuredData[key] || {};
+-    const next = Object.assign({}, prev, { pushed: true });
++    const sd = window.__erpLastStructuredData as PushRecords;
++    const prev: PushRecord = sd[key] || {};
++    const next: PushRecord = Object.assign({}, prev, { pushed: true });
+     if (sentAt) {
+         next.sent_at = sentAt;
+         next.is_modified = !!prev.pushed;
+     }
+-    window.__erpLastStructuredData[key] = next;
++    sd[key] = next;
+     document.dispatchEvent(new CustomEvent('foms:channel-push-trace-update', {
+         detail: { pushKind: pushKind },
+     }));
+ }
+ 
+-let _pendingResolve = null;
++let _pendingResolve: ((note: string | null) => void) | null = null;
+ let _resolvedBySend = false;
+ 
+-function _finishPending(value) {
++function _finishPending(value: string | null): void {
+     if (typeof _pendingResolve !== 'function') return;
+     const resolve = _pendingResolve;
+     _pendingResolve = null;
+     resolve(value);
+ }
+ 
+-/** Modal 열림 동안 영발/발주 PUSH 버튼 중복 클릭 차단 (M2). */
+-function _setChannelPushButtonsLocked(locked) {
++/** 묻는 창이 열려 있는 동안 PUSH 단추를 또 누르지 못하게 잠근다. */
++function _setChannelPushButtonsLocked(locked: boolean): void {
+     PUSH_BUTTON_IDS.forEach(function (id) {
+-        const el = document.getElementById(id);
++        const el = document.getElementById(id) as HTMLButtonElement | null;
+         if (el) el.disabled = !!locked;
+     });
+ }
+ 
+-/** Modal send/cancel/hidden — singleton bind (G4). */
+-export function erpMountChannelPushResendModal() {
++// 부트스트랩 5 의 창에는 getOrCreateInstance 가 늘 있어 `!` 를 붙였다.
++const newOrSameModal = (el: Element) => (window.bootstrap && window.bootstrap.Modal
++    ? window.bootstrap.Modal.getOrCreateInstance!(el)
++    : null);
++const openedModal = (el: Element) => (window.bootstrap && window.bootstrap.Modal
++    ? window.bootstrap.Modal.getInstance(el)
++    : null);
++
++/** 묻는 창의 보내기와 닫힘을 한 번만 묶는다. */
++export function erpMountChannelPushResendModal(): void {
+     if (window.__ERP_CHANNEL_PUSH_RESEND_BOUND) return;
+-    window.__ERP_CHANNEL_PUSH_RESEND_BOUND = true;
++    window.__ERP_CHANNEL_PUSH_RESEND_BOUND = true; // noqa: FOMS1 — 옛 스크립트와 함께 보는 '한 번만 묶기' 표시
+ 
+     const modalEl = document.getElementById('erpChannelPushResendModal');
+-    const textarea = document.getElementById('erp-channel-push-resend-note');
++    const textarea = document.getElementById('erp-channel-push-resend-note') as HTMLTextAreaElement | null;
+     const sendBtn = document.getElementById('erp-channel-push-resend-send-btn');
+     if (!modalEl || !textarea || !sendBtn) return;
+ 
+@@ -107,9 +125,7 @@ export function erpMountChannelPushResendModal() {
+             textarea.focus();
+             return;
+         }
+-        const bsModal = window.bootstrap && window.bootstrap.Modal
+-            ? window.bootstrap.Modal.getInstance(modalEl)
+-            : null;
++        const bsModal = openedModal(modalEl);
+         _resolvedBySend = true;
+         _finishPending(trimmed);
+         if (bsModal) bsModal.hide();
+@@ -124,12 +140,14 @@ export function erpMountChannelPushResendModal() {
+     });
+ }
+ 
+-/**
+- * 재전송 변경 내용 입력 modal/sheet.
+- * @param {string} pushKind 'measurement' | 'drawing'
+- * @returns {Promise<string|null>} 확인 시 note, 취소 시 null
+- */
+-export function erpPromptChannelPushResendNote(pushKind) {
++/** 창을 띄울 도구가 없을 때 브라우저의 입력 창으로 묻는다. */
++function askNoteByBrowser(): Promise<string | null> {
++    const trimmed = (window.prompt('변경 내용을 입력해주세요') || '').trim();
++    return Promise.resolve(trimmed.length >= MIN_NOTE_LEN ? trimmed : null);
++}
++
++/** 다시 보낼 때 바뀐 내용을 묻는다. 보내기를 누르면 적은 글을, 그만두면 null 을 돌려준다. */
++export function erpPromptChannelPushResendNote(pushKind: string): Promise<string | null> {
+     erpMountChannelPushResendModal();
+ 
+     if (typeof _pendingResolve === 'function') {
+@@ -137,7 +155,7 @@ export function erpPromptChannelPushResendNote(pushKind) {
+     }
+ 
+     const modalEl = document.getElementById('erpChannelPushResendModal');
+-    const textarea = document.getElementById('erp-channel-push-resend-note');
++    const textarea = document.getElementById('erp-channel-push-resend-note') as HTMLTextAreaElement | null;
+     const titleEl = document.getElementById('erp-channel-push-resend-title');
+     if (!modalEl || !textarea) {
+         return Promise.resolve(null);
+@@ -148,14 +166,8 @@ export function erpPromptChannelPushResendNote(pushKind) {
+     textarea.value = '';
+     _resolvedBySend = false;
+ 
+-    const bsModal = window.bootstrap && window.bootstrap.Modal
+-        ? window.bootstrap.Modal.getOrCreateInstance(modalEl)
+-        : null;
+-    if (!bsModal) {
+-        const fallback = window.prompt('변경 내용을 입력해주세요');
+-        const trimmed = (fallback || '').trim();
+-        return Promise.resolve(trimmed.length >= MIN_NOTE_LEN ? trimmed : null);
+-    }
++    const bsModal = newOrSameModal(modalEl);
++    if (!bsModal) return askNoteByBrowser();
+ 
+     return new Promise(function (resolve) {
+         _pendingResolve = resolve;
+@@ -167,33 +179,29 @@ export function erpPromptChannelPushResendNote(pushKind) {
+     });
+ }
+ 
+-// --- PUSH 종류 선택 시트 (모바일 하단 액션바 전용) ---------------------------------
+-// 모바일 액션바에 PUSH 버튼 3개를 나란히 두면 좁은 폭에서 라벨이 깨지므로,
+-// 버튼 1개 → 시트에서 영발/발주/AS 중 선택으로 바꾼다. 재전송 note modal 과
+-// 겹치지 않도록 선택 결과는 시트가 완전히 닫힌 뒤(hidden.bs.modal) 반환한다.
+-let _pendingKindResolve = null;
+-let _pickedKind = null;
++// 종류 고르기 창: 좁은 화면의 아래 막대는 PUSH 단추 하나만 두고 여기서 종류를 고른다.
++// 바뀐 내용을 묻는 창과 겹치지 않게, 고른 값은 이 창이 다 닫힌 뒤(hidden.bs.modal)에 돌려준다.
++let _pendingKindResolve: ((kind: string | null) => void) | null = null;
++let _pickedKind: string | null = null;
+ 
+-function _finishPendingKind(value) {
++function _finishPendingKind(value: string | null): void {
+     if (typeof _pendingKindResolve !== 'function') return;
+     const resolve = _pendingKindResolve;
+     _pendingKindResolve = null;
+     resolve(value);
+ }
+ 
+-/** 선택 시트 버튼/닫힘 이벤트 singleton bind. */
+-function erpMountChannelPushPickerModal() {
++/** 고르기 창의 단추와 닫힘을 한 번만 묶는다. */
++function erpMountChannelPushPickerModal(): void {
+     if (window.__ERP_CHANNEL_PUSH_PICKER_BOUND) return;
+     const modalEl = document.getElementById('erpChannelPushPickerModal');
+     if (!modalEl) return;
+-    window.__ERP_CHANNEL_PUSH_PICKER_BOUND = true;
++    window.__ERP_CHANNEL_PUSH_PICKER_BOUND = true; // noqa: FOMS1 — 옛 스크립트와 함께 보는 '한 번만 묶기' 표시
+ 
+     modalEl.querySelectorAll('[data-erp-push-kind]').forEach(function (btn) {
+         btn.addEventListener('click', function () {
+             _pickedKind = btn.getAttribute('data-erp-push-kind') || null;
+-            const bsModal = window.bootstrap && window.bootstrap.Modal
+-                ? window.bootstrap.Modal.getInstance(modalEl)
+-                : null;
++            const bsModal = openedModal(modalEl);
+             if (bsModal) {
+                 bsModal.hide();
+                 return;
+@@ -210,11 +218,8 @@ function erpMountChannelPushPickerModal() {
+     });
+ }
+ 
+-/**
+- * PUSH 종류 선택 시트.
+- * @returns {Promise<string|null>} 선택 시 push_kind, 취소/닫힘 시 null
+- */
+-export function erpPromptChannelPushKind() {
++/** PUSH 종류를 고르게 한다. 고르면 그 종류를, 그냥 닫으면 null 을 돌려준다. */
++export function erpPromptChannelPushKind(): Promise<string | null> {
+     erpMountChannelPushPickerModal();
+ 
+     const modalEl = document.getElementById('erpChannelPushPickerModal');
+@@ -222,9 +227,7 @@ export function erpPromptChannelPushKind() {
+         return Promise.resolve(null);
+     }
+ 
+-    const bsModal = window.bootstrap && window.bootstrap.Modal
+-        ? window.bootstrap.Modal.getOrCreateInstance(modalEl)
+-        : null;
++    const bsModal = newOrSameModal(modalEl);
+     if (!bsModal) {
+         return Promise.resolve(null);
+     }
+@@ -237,6 +240,12 @@ export function erpPromptChannelPushKind() {
+ }
+ 
+ export function startPushConfirm(): void {
++  // 옛 스크립트는 화면에 다시 실릴 때마다 묻던 일을 처음 상태로 되돌렸다. 한 번만 묶는 표시는 그대로 둔다.
++  _pendingResolve = null;
++  _resolvedBySend = false;
++  _pendingKindResolve = null;
++  _pickedKind = null;
++
+   offer('erpChannelPushHistoryKey', erpChannelPushHistoryKey, { forOldScripts: true });
+   offer('erpHasPriorChannelPush', erpHasPriorChannelPush, { forOldScripts: true });
+   offer('erpIsChannelPushResendNoteRequired', erpIsChannelPushResendNoteRequired, { forOldScripts: true });
+diff --git a/frontend/order_edit/shared/channel-push.ts b/frontend/order_edit/shared/channel-push.ts
+index f16c705de..e25efcad1 100644
+--- a/frontend/order_edit/shared/channel-push.ts
++++ b/frontend/order_edit/shared/channel-push.ts
+@@ -46,7 +46,7 @@ const BUTTON_COLORS = [
+ const DONE_SHOWN_MS = 3000;
+ 
+ /** 바뀐 내용을 받는다. 그만두면 빈 값이다. */
+-const askNote = (pushKind: string) => erpPromptChannelPushResendNote(pushKind) as Promise<string | null>;
++const askNote = (pushKind: string) => erpPromptChannelPushResendNote(pushKind);
+ 
+ const hasUnsaved = (): boolean => !!ask<{ isDirty?: () => boolean }>('fomsErpAutosave')?.isDirty?.();
+ 
