@@ -23,7 +23,8 @@ SCENES = ("가득", "가득 · 수정 요청", "가득 · 확정", "도면 한 �
           "전달 기록이 없음", "다른 시트를 기다림", "시공 대기", "날이 갈림", "취소한 제품", "AS", "재시공", "아무것도 없음", "담당이 여럿",
           "번호가 글자", "파일 없는 전달", "다른 시트를 기다림 · RETURNED · PRODUCTION", "다른 시트를 기다림 · TRANSFERRED · PRODUCTION",
           "다른 시트를 기다림 · CONFIRMED · CONFIRM")
-PEOPLE = ("me", "other", "sales", "maker", "admin", "stray")
+PEOPLE = ("me", "other", "sales", "maker", "admin", "stray", "outsider")
+SHELL = {"X-FOMS-ERP-Shell": "1"}
 #: 주소 뒤에 붙는 것. ``{number}`` 에는 주문 번호가 들어간다.
 ASKS = ("", "tab=requests", "tab= REQUESTS ", "tab=compare", "tab=모르는탭", "target_no=1", "target_no=2", "target_no=9", "target_no=0", "target_no=-1",
         "target_no=글자", "drawing_key=orders/{number}/drawing/2신발장.pdf", "drawing_key=orders/{number}/drawing/1장롱.png&target_no=2",
@@ -85,9 +86,12 @@ def test_page_text_is_the_same(screen: Screen, staff: Any) -> None:
     screen.draw = True
     for name, who in (("가득", staff.me), ("가득 · 수정 요청", staff.sales), ("가득 · 확정", staff.admin), ("재시공", staff.me), ("AS", staff.admin)):
         number = made(staff, name)
-        for headers in (None, {"X-FOMS-ERP-Shell": "1"}):
-            page = screen.open(f"/erp/drawing-workbench/{number}", who, headers=headers)
+        for headers, piece in ((None, False), (SHELL, True)):
+            page = screen.open(f"/erp/drawing-workbench/{number}?foms_shell=fragment", who, headers=headers)
             assert page["status"] == 200 and "CLAUDE-TEST-상세" in page["page"]
+            assert ("fragment" in page["template"]) is piece and ("<html" in page["page"]) is not piece
+        tag = {**SHELL, "If-None-Match": dict(page["headers"])["ETag"]}
+        assert screen.open(f"/erp/drawing-workbench/{number}?foms_shell=fragment", who, headers=tag)["status"] == 304
 
 
 def test_phone_page_is_the_same(screen: Screen, staff: Any, monkeypatch: pytest.MonkeyPatch) -> None:

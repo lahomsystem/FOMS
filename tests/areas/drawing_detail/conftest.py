@@ -15,9 +15,10 @@ from tests.areas.drawing_workbench.drawer_world import NOW, person
 
 @pytest.fixture
 def staff(app: Any) -> SimpleNamespace:
-    """시험에 나오는 사람들. ``stray`` 는 팀이 없는 직원이다."""
+    """시험에 나오는 사람들. ``stray`` 는 팀이 없는 직원, ``outsider`` 는 목록에 없는 팀의 직원이다."""
     return SimpleNamespace(me=person("홍길동", "DRAWING"), other=person("김철수", "DRAWING"), sales=person("이영희", "SALES"),
-                           maker=person("이영희", "PRODUCTION"), admin=person("홍길동", None, "ADMIN"), stray=person("김철수", None))
+                           maker=person("이영희", "PRODUCTION"), admin=person("홍길동", None, "ADMIN"), stray=person("김철수", None),
+                           outsider=person("김철수", "기타"))
 
 
 @pytest.fixture

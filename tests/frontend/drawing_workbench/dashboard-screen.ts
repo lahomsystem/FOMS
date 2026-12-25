@@ -9,7 +9,8 @@ import { nextTurn } from '../support/turn';
 
 const OLD = readFileSync('static/js/drawing/workbench-dashboard.js', 'utf8');
 const NAMES = ['toggleSelectAll', 'updateBatchBar', 'clearAllSelections', 'openBatchAssignModal', 'openSingleAssignModal', 'build_sort_url',
-  'build_page_url', '__DW_WORKBENCH_PIPELINE_BOUND', '__DW_WORKBENCH_ROW_NAV_BOUND', 'fomsHub', 'bootstrap'];
+  'build_page_url', '__DW_WORKBENCH_PIPELINE_BOUND', '__DW_WORKBENCH_ROW_NAV_BOUND', 'fomsHub', 'bootstrap',
+  'FomsFixSend', '__FOMS_DRAWING_GALLERY_BOUND'];
 export const HOME = '/erp/drawing-workbench';
 export const USERS = { success: true, users: [{ id: 11, name: '김철수', team: 'DRAWING' }, { id: 12, name: '<b>이영희</b>', team: 'DRAWING' }] };
 
@@ -34,8 +35,8 @@ function fill(piece: string, id: number): string {
 
 const ROW = /<tr class="erp-workbench-row[\s\S]*?<\/tr>/;
 
-/** 서버가 그린 목록. 글로 주면 그대로 쓴다. */
-function listHtml(ids: readonly number[]): string {
+/** 서버가 그린 목록. */
+export function listHtml(ids: readonly number[]): string {
   const rowPiece = ROW.exec(body)![0];
   const html = body.replace(ROW, '@줄@').replace(/<link[^>]*>|<script[\s\S]*?<\/script>/g, '');
   const cards = ids.map((id) => fill(card, id)).join('');
@@ -105,7 +106,9 @@ function watchWindow(log: string[]): void {
   vi.spyOn(window.location, 'href', 'set').mockImplementation((url) => { log.push(`옮김 ${url}`); });
   vi.spyOn(window.location, 'reload').mockImplementation(() => { log.push('새로 읽음'); });
   vi.spyOn(HTMLFormElement.prototype, 'submit').mockImplementation(function submit(this: HTMLFormElement) { log.push(`조회 ${this.isConnected}`); });
-  vi.spyOn(console, 'error').mockImplementation((error: unknown) => { log.push(`오류 ${(error as Error).name}`); });
+  vi.spyOn(console, 'error').mockImplementation((...told: unknown[]) => {
+    log.push(`오류 ${told.map((part) => (part instanceof Error ? part.name : String(part))).join(' ')}`);
+  });
   window.alert = (text?: unknown) => { log.push(`알림 ${String(text)}`); };
   window.addEventListener('click', (event) => {
     const link = (event.target as Element).closest('a');
@@ -122,6 +125,10 @@ export interface Options {
   bootstrap?: boolean;
   /** 스크립트를 싣기 바로 전에 화면을 고친다. */
   before?: (main: HTMLElement) => void;
+  /** 옛 스크립트를 싣는 일과 새 엔트리를 싣는 일. 주지 않으면 목록 화면의 것만 싣는다. */
+  runs?: readonly [Run, Run];
+  /** 서버가 그린 화면. */
+  page?: (ids: readonly number[]) => string;
 }
 
 export class Tab {
@@ -151,7 +158,7 @@ export class Tab {
   }
 
   showList(ids: readonly number[] = this.options.ids ?? [1, 2, 3]): void {
-    this.fillMain(listHtml(ids));
+    this.fillMain((this.options.page ?? listHtml)(ids));
     this.options.before?.(this.main);
   }
 
@@ -199,10 +206,10 @@ export async function answered(): Promise<void> {
   for (let turn = 0; turn < 8; turn += 1) await nextTurn();
 }
 
-/** 화면의 글과 켜 둔 칸. */
-function look(tab: Tab): unknown {
-  const checked = Array.from(tab.main.querySelectorAll('input'), (input) => input.checked);
-  return { html: tab.main.innerHTML, checked };
+/** 문서에 붙은 막대와 창까지 넣은 화면의 글과 켜 둔 칸. */
+function look(): unknown {
+  const checked = Array.from(document.querySelectorAll('input'), (input) => input.checked);
+  return { html: document.body.innerHTML, checked };
 }
 
 /** 같은 일을 옛 스크립트와 새 엔트리에 시키고, 일어난 일과 남은 화면이 같은지 본다. 화면은 새 엔트리의 것이 남는다. */
@@ -214,7 +221,7 @@ export async function same(scenario: (tab: Tab) => unknown, options: Options = {
   });
   const results: unknown[] = [];
   let last: { tab: Tab; log: string[] } | null = null;
-  for (const run of [runOld, runNew]) {
+  for (const run of options.runs ?? [runOld, runNew]) {
     vi.restoreAllMocks();
     const tab = new Tab(run, options);
     tab.showList();
@@ -222,7 +229,7 @@ export async function same(scenario: (tab: Tab) => unknown, options: Options = {
     await scenario(tab);
     await answered();
     last = { tab, log: [...tab.log] };
-    results.push({ log: last.log, look: look(tab) });
+    results.push({ log: last.log, look: look() });
   }
   expect(results[1]).toEqual(results[0]);
   return last!;
