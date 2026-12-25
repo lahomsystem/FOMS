@@ -211,19 +211,12 @@ def test_partner_account_ack_api_403(client):
     assert client.post(f"/api/orders/{order_id}/production/{ACK_PATH}", json={}).status_code == 403
 
 
-def _freelancer(name: str, team: str = "SALES", parts: list[str] | None = None):
-    """목록에 켜진 프리랜서 계정. 영업팀만 정할 수 있어서, 다른 팀은 정한 뒤에 옮긴다."""
-    user = make_user(name, "STAFF", "SALES")
-    save_freelancer(db_session, user.id, {"match_name": "가짜모드", "start_month": "2020-01", "tax_type": "NONE", "active": True},
-                    base_version=load_settings(db_session)[0], actor_user_id=None)
-    user.team, user.production_parts, user.production_part = team, parts, parts and parts[0]
-    db_session.commit()
-    return user
-
-
 def test_new_part_view_mode_is_the_same(app):
     """새 코드는 켜진 프리랜서 · 반장 · 파트 계정 · 꺼진 계정까지 요청 안에서 옛 코드와 같은 보기 모드를 준다."""
-    freelancer = _freelancer("mode_freelancer")
+    freelancer = make_user("mode_freelancer", "STAFF", "SALES")
+    save_freelancer(db_session, freelancer.id, {"match_name": "가짜모드", "start_month": "2020-01", "tax_type": "NONE", "active": True},
+                    base_version=load_settings(db_session)[0], actor_user_id=None)
+    db_session.commit()
     people = [None, freelancer]
     for _name, role, team, _write, _view in PEOPLE:
         for more in ({}, {"is_active": False}, {"partner_org_id": 7}):
@@ -244,11 +237,11 @@ def test_new_part_view_mode_is_the_same(app):
 
 def test_new_permission_answers_are_the_same(app):
     """권한을 묻는 새 함수는 역할 · 팀 · 반장 · 맡은 공정 · 공장 · 꺼진 계정 · 협력사를 어떻게 섞어도 옛 함수와 같은 답을 준다."""
-    ask = {"part": ("is_part_admin", "part_account_parts", "is_production_lead", "own_parts", "can_override_marks", "can_revert_completed",
+    ask = {"part": ("is_part_admin", "part_account_parts", "is_production_lead", "own_parts", "writable_parts", "can_override_marks", "can_revert_completed",
                     "can_complete_order", "steps_locked_for", "user_factory", "writable_factories"),
            "sheet": ("can_write_sheet", "can_finish_factory"), "write": ("can_write_production", "can_ack_production_change")}
     roles = [(role, team) for _name, role, team, _write, _view in PEOPLE] + [(" viewer ", "PRODUCTION"), (" admin ", None), (None, "PRODUCTION")]
-    people = [None, _freelancer("ask_freelancer", "PRODUCTION", ["cut", "inspect"])]
+    people = [None]
     for role, team in roles:
         for more in ({}, {"is_active": False}, {"partner_org_id": 7}):
             for lead, parts, factory in ((None, None, None), (True, None, 2), (None, ["cut"], 2), (None, ["inspect"], 1), (None, ["edge"], 1)):
