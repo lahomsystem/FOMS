@@ -4,144 +4,52 @@ import { watchOriginAct } from './origin';
 import { safeId } from '../lib/dom';
 import { hideModal } from '../lib/modals';
 import { BASE, postJson } from '../lib/net';
-import { markOriginActQueued, watchFulfillment } from '../pane/watch';
+import { markOriginActQueued, watchFulfillment, type Queued } from '../pane/watch';
 
-/**
- * 판매자 직접취소 — 사유는 네이버 코드 그대로 보내고 서버가 다시 검사한다.
- */
-export async function submitCancel(btn: HTMLButtonElement) {
-    const id = safeId(btn.dataset.linkId);
-    if (!id) {
-        return;
-    }
-    const reasonEl = document.getElementById('wb-cancel-reason') as HTMLInputElement | null;
-    const detailEl = document.getElementById('wb-cancel-detail') as HTMLInputElement | null;
+/** 보낼 까닭. 상품을 고르는 목록이 있으면 고른 상품주문도 함께 보낸다. */
+interface ClaimBody {
+    reason: string;
+    detail: string;
+    approve?: boolean;
+    product_order_ids?: string[];
+}
+
+/** 창에서 고른 까닭과 자세한 말을 읽는다. 까닭을 안 골랐으면 알리고 null. */
+function readClaim(prefix: string, emptyText: string): ClaimBody | null {
+    const reasonEl = document.getElementById(prefix + '-reason') as HTMLInputElement | null;
+    const detailEl = document.getElementById(prefix + '-detail') as HTMLInputElement | null;
     if (!reasonEl || !reasonEl.value) {
-        window.alert('취소 사유를 고르세요.');
-        return;
+        window.alert(emptyText);
+        return null;
     }
-    const body = {
+    return {
         reason: reasonEl.value,
         detail: detailEl ? detailEl.value : ''
     };
-    // 부분 선택(NVCLAIM-PARTIAL-01): 체크 목록이 있으면(게이트 ON) 사람이 고른 상품주문만
-    // `product_order_ids` 로 싣는다. 비어 있으면 요청 자체를 보내지 않는다 — "선택 없으면
-    // 전체" 패턴은 쓰지 않는다(`submitBulk` 주석, 2026-08-14 일괄 완료처리 AS 증발 사고).
-    // 목록이 없으면(게이트 OFF) 키를 넣지 않는다 = 서버가 오늘처럼 집 전체를 잡는다.
-    const scope = document.getElementById('wb-cancel-scope');
-    if (scope) {
-        const ids = scopeSelection('cancel');
-        if (!ids.length) {
-            window.alert('대상 상품주문을 고르세요.');
-            return;
-        }
-        body.product_order_ids = ids;
+}
+
+/**
+ * 고른 상품주문을 보낼 글에 넣는다. 아무것도 안 골랐으면 알리고 false 다.
+ * 고르는 목록이 아예 없는 화면이면 넣지 않고, 그때는 서버가 주문 전체를 잡는다.
+ */
+function addPicked(kind: string, body: ClaimBody) {
+    if (!document.getElementById('wb-' + kind + '-scope')) {
+        return true;
     }
+    const ids = scopeSelection(kind);
+    if (!ids.length) {
+        window.alert('대상 상품주문을 고르세요.');
+        return false;
+    }
+    body.product_order_ids = ids;
+    return true;
+}
+
+/** 보내고 옆 창에서 끝나기를 기다린다. 거절당하면 까닭을 알리고 단추를 다시 연다. */
+async function sendAndWatch(btn: HTMLButtonElement, id: string, path: string, body: object,
+                            label: string, modalId: string) {
     btn.disabled = true;
-    const result = await postJson(BASE + id + '/cancel', body);
-    if (!result.ok) {
-        window.alert(result.error);
-        btn.disabled = false;
-        return;
-    }
-    watchFulfillment(id, result.data && result.data.rev, '취소',
-                     result.data && result.data.err_at,
-                     result.data && result.data.sync_at);
-    await hideModal(document.getElementById('wb-modal-cancel'));
-}
-
-/**
- * 판매자 반품 접수 — 취소의 거울이다. 사유 목록이 다르고(RETURN_REASONS), 회수 방법은
- * 화면이 고르지 않는다(서버 상수 한 값). 서버가 사유를 다시 검사한다.
- */
-export async function submitReturn(btn: HTMLButtonElement) {
-    const id = safeId(btn.dataset.linkId);
-    if (!id) {
-        return;
-    }
-    const reasonEl = document.getElementById('wb-return-reason') as HTMLInputElement | null;
-    const detailEl = document.getElementById('wb-return-detail') as HTMLInputElement | null;
-    if (!reasonEl || !reasonEl.value) {
-        window.alert('반품 사유를 고르세요.');
-        return;
-    }
-    // 승인까지 한 번에 (T8-S2). 체크박스가 없으면 **끈 것으로 본다** — 환불이 나가는
-    // 갈래라 "모르면 안 켠다"가 안전한 기본값이다.
-    const approveEl = document.getElementById('wb-return-approve') as HTMLInputElement | null;
-    const approve = !!(approveEl && approveEl.checked);
-    const body = {
-        reason: reasonEl.value,
-        detail: detailEl ? detailEl.value : '',
-        approve: approve
-    };
-    // 부분 선택(NVCLAIM-PARTIAL-01) — 취소와 같은 규율. 체크 목록이 있으면 고른 것만 싣고,
-    // 비면 보내지 않는다("선택 없으면 전체" 금지, 2026-08-14 사고). 목록이 없으면 키 부재.
-    const scope = document.getElementById('wb-return-scope');
-    if (scope) {
-        const ids = scopeSelection('return');
-        if (!ids.length) {
-            window.alert('대상 상품주문을 고르세요.');
-            return;
-        }
-        body.product_order_ids = ids;
-    }
-    btn.disabled = true;
-    const result = await postJson(BASE + id + '/return', body);
-    if (!result.ok) {
-        window.alert(result.error);
-        btn.disabled = false;
-        return;
-    }
-    watchFulfillment(id, result.data && result.data.rev,
-                     approve ? '반품 접수+승인' : '반품 접수',
-                     result.data && result.data.err_at,
-                     result.data && result.data.sync_at);
-    await hideModal(document.getElementById('wb-modal-return'));
-}
-
-/**
- * 구매자가 낸 취소 요청을 **승인**한다 (T9-G1).
- *
- * 거부와 같은 모양이되 보낼 본문이 없다 — 네이버 규격이 path 파라미터만 받는다.
- * 그래서 입력 검증도 없고, 확인은 모달의 목록 재진술과 경고가 맡는다.
- *
- * **되돌릴 수 없다.** 승인 시점에 환불이 확정되고, 취소를 거절하는 API 는 없다.
- *
- * @param {HTMLElement} btn 확인 버튼(`data-link-id`).
- */
-export async function submitCancelApprove(btn: HTMLButtonElement) {
-    await submitClaimApprove(btn, 'cancel');
-}
-
-/**
- * 고객이 낸 반품 요청을 **승인**한다 — 접수와 분리된 독립 경로 (T9-G2).
- *
- * @param {HTMLElement} btn 확인 버튼(`data-link-id`).
- */
-export async function submitReturnApprove(btn: HTMLButtonElement) {
-    await submitClaimApprove(btn, 'return');
-}
-
-/**
- * 승인 2종의 공통 몸통 — 라우트·라벨·모달 id 만 다르다 (T9).
- *
- * 한 벌로 두는 이유는 서버 라우트와 같다: 갈래를 복사하면 `watchFulfillment` 로
- * 결과를 지켜보는 자리나 실패 시 버튼을 되살리는 자리가 한쪽에서만 조용히 낡는다.
- *
- * @param {HTMLElement} btn 확인 버튼(`data-link-id`).
- * @param {string} kind `'cancel'` 또는 `'return'`.
- */
-async function submitClaimApprove(btn: HTMLButtonElement, kind: string) {
-    const id = safeId(btn.dataset.linkId);
-    if (!id) {
-        return;
-    }
-    const isCancel = kind === 'cancel';
-    const path = isCancel ? '/cancel-approve' : '/return-approve';
-    const label = isCancel ? '취소 승인' : '반품 승인';
-    const modalId = isCancel ? 'wb-modal-cancel-approve' : 'wb-modal-return-approve';
-    btn.disabled = true;
-    const result = await postJson(BASE + id + path, {});
+    const result = await postJson<Queued>(BASE + id + path, body);
     if (!result.ok) {
         window.alert(result.error);
         btn.disabled = false;
@@ -153,24 +61,65 @@ async function submitClaimApprove(btn: HTMLButtonElement, kind: string) {
     await hideModal(document.getElementById(modalId));
 }
 
+/** 우리가 먼저 취소한다. */
+export async function submitCancel(btn: HTMLButtonElement) {
+    const id = safeId(btn.dataset.linkId);
+    if (!id) {
+        return;
+    }
+    const body = readClaim('wb-cancel', '취소 사유를 고르세요.');
+    if (!body || !addPicked('cancel', body)) {
+        return;
+    }
+    await sendAndWatch(btn, id, '/cancel', body, '취소', 'wb-modal-cancel');
+}
+
+/** 우리가 반품을 접수한다. '승인까지'를 켰을 때만 환불까지 간다. */
+export async function submitReturn(btn: HTMLButtonElement) {
+    const id = safeId(btn.dataset.linkId);
+    if (!id) {
+        return;
+    }
+    const body = readClaim('wb-return', '반품 사유를 고르세요.');
+    if (!body) {
+        return;
+    }
+    const approveEl = document.getElementById('wb-return-approve') as HTMLInputElement | null;
+    const approve = !!(approveEl && approveEl.checked);
+    body.approve = approve;
+    if (!addPicked('return', body)) {
+        return;
+    }
+    await sendAndWatch(btn, id, '/return', body,
+                       approve ? '반품 접수+승인' : '반품 접수', 'wb-modal-return');
+}
+
+/** 손님이 낸 취소를 받아들인다. 환불이 확정되고 되돌릴 수 없다. */
+export async function submitCancelApprove(btn: HTMLButtonElement) {
+    await submitClaimApprove(btn, 'cancel');
+}
+
+/** 손님이 낸 반품을 받아들인다. */
+export async function submitReturnApprove(btn: HTMLButtonElement) {
+    await submitClaimApprove(btn, 'return');
+}
+
+/** 취소와 반품 승인이 함께 쓰는 길. 주소와 부르는 이름, 창만 다르다. */
+async function submitClaimApprove(btn: HTMLButtonElement, kind: string) {
+    const id = safeId(btn.dataset.linkId);
+    if (!id) {
+        return;
+    }
+    const isCancel = kind === 'cancel';
+    const path = isCancel ? '/cancel-approve' : '/return-approve';
+    const label = isCancel ? '취소 승인' : '반품 승인';
+    const modalId = isCancel ? 'wb-modal-cancel-approve' : 'wb-modal-return-approve';
+    await sendAndWatch(btn, id, path, {}, label, modalId);
+}
+
 /**
- * 정리 계획 카드에서 **옛 결제**의 취소·반품을 승인한다 (2026-09-07).
- *
- * 지금 집 승인(:func:`submitClaimApprove`)과 몸통을 합치지 않는다 — 그쪽은
- * `watchFulfillment` 로 **pane 을 잠그고**(`lockPaneActions`·`setPaneAck`·`softRefresh`)
- * 결과를 pane 에 쓴다. 여기서 그걸 부르면 지금 열려 있는 **새 결제**의 화면이 잠기고
- * 남의 자리에 결과가 찍힌다(:func:`watchOriginAct` 가 같은 이유를 이미 적어 뒀다).
- * 그래서 결과는 **버튼 자신**이 말한다.
- *
- * 보낼 본문이 없다 — 네이버 규격이 path 파라미터만 받는다. 대상은 서버가 그 집에서
- * 다시 고른다(`_links_of_group`) — 화면은 서버가 준 `data-link-id` 를 옮기기만 하고
- * 목록을 다시 세거나 고르지 않는다.
- *
- * **되돌릴 수 없다.** 승인 시점에 환불이 확정된다. 다만 **즉시** 확정되는 것은
- * 아니다(워커가 네이버로 보낸다) — 그래서 `정리 실행` 의 잠금은 여기서 풀지 않는다.
- * 확정된 뒤 서버가 새로 렌더할 때 열린다.
- *
- * @param {HTMLElement} btn 확인 버튼(`data-link-id`·`data-kind`).
+ * 정리 카드에서 옛 결제의 취소나 반품을 받아들인다. 되돌릴 수 없다.
+ * 옆 창에는 새 결제가 열려 있으므로 옆 창을 잠그지 않고, 결과는 누른 단추에 적는다.
  */
 export async function submitPlanClaimApprove(btn: HTMLButtonElement) {
     const id = safeId(btn.dataset.linkId);
@@ -181,11 +130,10 @@ export async function submitPlanClaimApprove(btn: HTMLButtonElement) {
     const isCancel = kind === 'cancel';
     const path = isCancel ? '/cancel-approve' : '/return-approve';
     const label = isCancel ? '취소 승인' : '반품 승인';
-    // 결과를 말하는 자리는 **모달이 아니라** 카드의 그 버튼이다. 모달은 닫히고,
-    // 같은 집에 취소·반품 버튼이 나란히 설 수 있어 `data-kind` 까지 물어야 한다.
+    // 같은 카드에 취소와 반품 단추가 나란히 있을 수 있어 어느 쪽인지까지 가린다.
     const selector = '.wb-plan-approve[data-kind="' + kind + '"]';
     btn.disabled = true;
-    const result = await postJson(BASE + id + path, {});
+    const result = await postJson<Queued>(BASE + id + path, {});
     if (!result.ok) {
         window.alert(result.error);
         btn.disabled = false;
@@ -194,18 +142,10 @@ export async function submitPlanClaimApprove(btn: HTMLButtonElement) {
     await hideModal(btn.closest<HTMLElement>('.modal'));
     markOriginActQueued(id, label, selector,
                         label + ' 보냄 — 워커가 처리합니다(끝나면 화면이 스스로 갱신됩니다)');
-    // 완료 문장은 **사실 그대로**다(CEO FIX 2026-09-07). 여기서 폴링이 보는 것은
-    // 승인 표식(`cancel.approved_at`)이 뒤집힌 순간이고, `정리 실행` 을 여는 것은 그
-    // 뒤에 따라오는 **스냅샷 재조회**다(`_enqueue_refresh_after` → 집계가 `all_done`
-    // → `run_gate`). 그 사이에 "열립니다"라고 단정하면 새로고침한 사람이 여전히
-    // 잠긴 버튼을 보고 화면이 거짓말했다고 읽는다.
     watchOriginAct(id, result.data && result.data.rev, label, {
         selector: selector,
         errAt: result.data && result.data.err_at,
-        // 2026-09-09 담당자 지적: 계획 카드는 `정리한 뒤 옛 주문을 반품하세요` 라고
-        // 말하는데 이 문장은 `정리 실행이 열립니다` 라고 말했다 — 카드 지시대로 정리를
-        // 먼저 한 사람에게는 뜻이 없는 말이다(이미 열렸고 이미 눌렀다). 그래서 순서를
-        // 전제하지 않는 사실만 말한다: 네이버가 확정하면 상태가 바뀐다.
+        // 환불은 네이버가 확정해야 끝나므로 '끝났다'고 하지 않는다.
         doneText: label + ' 보냄 — 네이버가 확정하면 화면 상태가 바뀝니다'
     });
 }

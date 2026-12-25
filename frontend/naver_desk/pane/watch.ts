@@ -9,6 +9,13 @@ const STATE_URL = '/admin/naver-ingest/triage/fulfillment-state';
 export const POLL_INTERVAL_MS = 2000;
 export const POLL_TIMEOUT_MS = 25000;
 
+/** 보낸 일을 서버가 받아 두고 돌려주는 답. 그 뒤 바뀌었는지를 이 값과 견줘 안다. */
+export interface Queued {
+    rev?: string | null;
+    err_at?: string | null;
+    sync_at?: string | null;
+}
+
 /** 서버가 알려 주는 집의 처리 상태. `rev` 는 처리가 끝나면 바뀌고 `sync_at` 은 네이버에서 다시 읽으면 바뀐다. */
 export interface FulfillmentState {
     rev?: string | null;

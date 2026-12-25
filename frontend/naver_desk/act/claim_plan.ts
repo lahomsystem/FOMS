@@ -2,22 +2,29 @@
 import { safeId, setText } from '../lib/dom';
 import { BASE, getJson } from '../lib/net';
 
-/** 미리보기 요청 토큰(kind 별). 늦게 온 응답이 더 새 체크 상태를 덮지 않게 한다. */
-const planToken = { cancel: 0, return: 0 };
+/** 고른 상품으로 보내면 어떻게 되는지 서버가 셈한 것. */
+interface ClaimPlan {
+    ok?: boolean;
+    message?: string;
+    todo: (string | number)[];
+    auto_added?: (string | number)[];
+    rows?: unknown[];
+}
+
+/** 몇 번째로 물었는지. 늦게 온 답이 더 새 고르기를 덮지 않게 한다. */
+const planToken: Record<'cancel' | 'return', number> = { cancel: 0, return: 0 };
 
 /**
- * 사용자가 **직접 고른** 상품주문 id 목록(문자열). 자동 동반 행(`data-auto="1"`)과 보낼 수
- * 없는 행(`data-sendable="0"`)은 뺀다 — 자동 동반은 서버 `plan_claim_scope` 가 다시 붙이고,
- * 요청 본문에는 사람이 고른 것만 실린다(계약 §0). 빈 배열은 그대로 빈 배열이다 —
- * "선택 없으면 전체" 패턴은 여기서도 쓰지 않는다(`submitBulk` 주석, 2026-08-14 사고).
+ * 사람이 직접 고른 상품주문 번호. 본품을 따라 저절로 들어간 것과 보낼 수 없는 것은 뺀다.
+ * 저절로 들어가는 것은 서버가 다시 붙인다. 아무것도 안 골랐으면 빈 목록이고, '전부'로 보지 않는다.
  */
 export function scopeSelection(kind: string) {
     const scope = document.getElementById('wb-' + kind + '-scope');
     if (!scope) {
         return [];
     }
-    const ids = [];
-    scope.querySelectorAll<HTMLElement>('input.wb-scope-pick:checked').forEach(function (box) {
+    const ids: string[] = [];
+    scope.querySelectorAll<HTMLInputElement>('input.wb-scope-pick:checked').forEach(function (box) {
         if (box.dataset.sendable === '1' && box.dataset.auto !== '1' && box.value) {
             ids.push(String(box.value));
         }
@@ -26,10 +33,8 @@ export function scopeSelection(kind: string) {
 }
 
 /**
- * 체크가 바뀌면 서버 `claim-plan` 미리보기를 다시 받아 재진술을 갱신한다(계약 C1 — 화면은
- * 서버 계획을 재진술만 한다). 네이버 호출은 없다(web 에서 계산만). `po=` 는 고른 목록
- * 그대로다 — 비어 있으면 서버가 "대상 상품주문을 고르세요" 로 답하고 확인 버튼이 닫힌다.
- * 요청 중에는 확인 버튼을 잠근다 — 옛 계획을 보고 누르는 자리가 없어야 한다.
+ * 고른 것이 바뀌면 서버에 다시 셈하게 하고 안내를 새로 그린다. 네이버에는 묻지 않는다.
+ * 묻는 동안에는 확인 단추를 잠가, 옛 안내를 보고 누르지 못하게 한다.
  */
 export async function refreshClaimPlan(kind: string) {
     if (kind !== 'cancel' && kind !== 'return') {
@@ -46,13 +51,13 @@ export async function refreshClaimPlan(kind: string) {
     }
     const token = ++planToken[kind];
     const ids = scopeSelection(kind);
-    const result = await getJson(BASE + id + '/claim-plan?action=' + kind
+    const result = await getJson<ClaimPlan>(BASE + id + '/claim-plan?action=' + kind
         + '&po=' + encodeURIComponent(ids.join(',')));
     if (token !== planToken[kind]) {
         return;
     }
     if (!result.ok) {
-        // 미리보기를 못 받았으면 확인 버튼은 잠긴 채 둔다 — 모르는 계획으로 불가역 호출을 열지 않는다.
+        // 안내를 못 받았으면 확인 단추를 잠근 채 둔다. 되돌릴 수 없는 일이라 모르고 누르게 하지 않는다.
         const errEl = document.getElementById('wb-' + kind + '-scope-error');
         if (errEl) {
             errEl.textContent = result.error;
@@ -63,12 +68,8 @@ export async function refreshClaimPlan(kind: string) {
     renderClaimPlan(kind, result.data);
 }
 
-/**
- * 서버 계획(`plan_claim_scope` dict)을 모달에 그린다 — textContent 만 쓴다.
- * 자동 동반 행은 체크+잠금(`data-auto="1"`), 자동에서 풀린 행은 체크 해제+잠금 해제,
- * 보낼 수 없는 행(`data-sendable="0"`)은 건드리지 않는다. 확인 버튼은 `plan.ok` 에만 열린다.
- */
-function renderClaimPlan(kind: string, plan: Record<string, unknown>) {
+/** 서버가 셈한 것을 창에 그린다. 보내도 된다고 할 때만 확인 단추를 연다. */
+function renderClaimPlan(kind: string, plan: ClaimPlan) {
     if (!plan || !Array.isArray(plan.todo)) {
         return;
     }
@@ -78,40 +79,11 @@ function renderClaimPlan(kind: string, plan: Record<string, unknown>) {
     setText('wb-' + kind + '-auto-count', autoIds.length);
     const scope = document.getElementById('wb-' + kind + '-scope');
     if (scope) {
-        const boxes = scope.querySelectorAll<HTMLElement>('input.wb-scope-pick');
+        const boxes = scope.querySelectorAll<HTMLInputElement>('input.wb-scope-pick');
         const total = Array.isArray(plan.rows) ? plan.rows.length : boxes.length;
         setText('wb-' + kind + '-rest-count', Math.max(0, total - plan.todo.length));
-        const notes = scope.querySelectorAll<HTMLElement>('.wb-scope__note');
         boxes.forEach(function (box) {
-            if (box.dataset.sendable !== '1') {
-                return;
-            }
-            const isAuto = autoIds.indexOf(String(box.value)) !== -1;
-            const wasAuto = box.dataset.auto === '1';
-            if (isAuto === wasAuto) {
-                return;
-            }
-            let note = null;
-            notes.forEach(function (el) {
-                if (el.dataset.poNote === String(box.value)) {
-                    note = el;
-                }
-            });
-            if (isAuto) {
-                box.checked = true;
-                box.disabled = true;
-                box.dataset.auto = '1';
-                if (note) {
-                    note.textContent = '본품과 함께 자동 포함';
-                }
-            } else {
-                box.checked = false;
-                box.disabled = false;
-                box.dataset.auto = '0';
-                if (note) {
-                    note.textContent = '';
-                }
-            }
+            markAutoBox(scope, box, autoIds.indexOf(String(box.value)) !== -1);
         });
     }
     const autoEl = document.getElementById('wb-' + kind + '-scope-auto');
@@ -126,5 +98,25 @@ function renderClaimPlan(kind: string, plan: Record<string, unknown>) {
     const confirmBtn = document.getElementById('wb-' + kind + '-confirm') as HTMLButtonElement | null;
     if (confirmBtn) {
         confirmBtn.disabled = !plan.ok;
+    }
+}
+
+/**
+ * 본품을 따라 저절로 들어가는 상품은 켜고 잠근다. 더는 아니면 끄고 푼다.
+ * 보낼 수 없는 상품과 그대로인 상품은 건드리지 않는다.
+ */
+function markAutoBox(scope: HTMLElement, box: HTMLInputElement, isAuto: boolean) {
+    if (box.dataset.sendable !== '1' || isAuto === (box.dataset.auto === '1')) {
+        return;
+    }
+    box.checked = isAuto;
+    box.disabled = isAuto;
+    box.dataset.auto = isAuto ? '1' : '0';
+    const notes = Array.from(scope.querySelectorAll<HTMLElement>('.wb-scope__note')).filter(function (el) {
+        return el.dataset.poNote === String(box.value);
+    });
+    const note = notes[notes.length - 1];
+    if (note) {
+        note.textContent = isAuto ? '본품과 함께 자동 포함' : '';
     }
 }
