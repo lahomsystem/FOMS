@@ -99,4 +99,38 @@ const quote = [{ mode: "select", productId: 3, widthMm: 3000 }, { mode: "select"
     page.arrive(PRODUCTS);
     assertEq([page.told, page.counted], [[], []], "기다린 칸이 없으면 알리지도 다시 셈하지도 않는다");
 }
+
+/** 수정 중인 견적 카드. 카드에 적힌 금액이 [견적 저장]에 그대로 실린다. */
+function openCard(components) {
+    const page = { products: [], cards: [{ id: "e1", basePrice: 780000 }], shown: 0 };
+    let arrived = () => {};
+    const document = { readyState: "complete", addEventListener() {}, getElementById: () => null };
+    const sandbox = { document, console, setTimeout: (run) => run(), clearTimeout() {} };
+    sandbox.window = sandbox;
+    sandbox.WdCalculatorProductsState = { getProducts: () => page.products, onProductsChange: (listener) => { arrived = listener; } };
+    sandbox.WdCalculatorEditingEstimateId = { getEditingEstimateId: () => "e1" };
+    sandbox.WdCalculatorEstimatesState = { getEstimates: () => page.cards };
+    sandbox.WdCalculatorAddEstimate = { updateExistingEstimate: (list, index, next) => { list[index] = { id: "e1", basePrice: next.basePrice }; } };
+    sandbox.WdCalculatorRenderEstimatesList = { refreshEstimateCard: () => { page.shown += 1; } };
+    vm.createContext(sandbox);
+    ["pricing-core.js", "multi-add-picker.js"].forEach((name) => vm.runInContext(read(name), sandbox, { filename: name }));
+    const current = sandbox.WdCalculatorCurrentEstimateOrchestration;
+    current.configure({ documentRef: document, getProducts: () => page.products, readBaseComponentsFromUI: () => components,
+        resolveCurrentEstimateMath: sandbox.WdCalculatorCalculationResolvers.resolveCurrentEstimateMath });
+    return Object.assign(page, { current, arrive(list) { page.products = list; arrived(list); } });
+}
+
+const PRICED = [{ id: 3, name: "시험 붙박이장", pricing_type: "30cm", price_30cm: 30000, price_1cm: 1000 }];
+const fee = { name: "시험 추가금", amount: 480000 };
+
+{
+    const page = openCard([{ mode: "select", productId: 3, widthMm: 3000, widthInput: "3000", additionalFees: [fee] }]);
+    assertEq([page.current.isWaitingForProducts(), page.current.collectCurrentEstimate()], [true, null], "목록이 오기 전에는 추가금만 셈한 견적을 내주지 않는다");
+    page.arrive(PRICED);
+    assertEq([page.current.isWaitingForProducts(), page.cards, page.shown], [false, [{ id: "e1", basePrice: 780000 }], 1], "목록이 오면 카드를 제품 값까지 셈해 맞춘다");
+}
+{
+    const page = openCard([{ mode: "direct", productId: null, widthMm: 0, additionalFees: [fee] }]);
+    assertEq([page.current.isWaitingForProducts(), page.current.collectCurrentEstimate().basePrice], [false, 480000], "직접 적은 견적은 목록을 기다리지 않는다");
+}
 console.log("ok");
