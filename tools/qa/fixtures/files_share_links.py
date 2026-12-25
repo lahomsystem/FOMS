@@ -98,11 +98,14 @@ class _Memory:
 
 
 def _serve_extras(inner: Callable[..., Iterable[bytes]]) -> Callable[..., Iterable[bytes]]:
-    """서명한 주소의 파일을 내주고, 이미지 맡기기에는 폼에 든 그림만 꺼내 넘긴다(비교 도구는 폼으로만 그림을 보낸다)."""
+    """서명한 주소의 파일을 내주고 받아 두며, 이미지 맡기기에는 폼에 든 그림만 꺼내 넘긴다(비교 도구는 폼으로만 그림을 보낸다)."""
     def wsgi(environ: dict[str, Any], start_response: Any) -> Iterable[bytes]:
         path = environ.get("PATH_INFO", "")
         if path.startswith(STORAGE_PATH):
             file = Path(os.environ["UPLOAD_FOLDER"], path[len(STORAGE_PATH):])
+            if environ["REQUEST_METHOD"] == "PUT":
+                file.parent.mkdir(parents=True, exist_ok=True)
+                file.write_bytes(environ["wsgi.input"].read(int(environ["CONTENT_LENGTH"])))
             kind = "application/pdf" if file.suffix == ".pdf" else "image/png"
             start_response("200 OK" if file.is_file() else "404 Not Found", [("Content-Type", kind)])
             return [file.read_bytes() if file.is_file() else b""]

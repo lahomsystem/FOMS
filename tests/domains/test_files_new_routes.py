@@ -294,6 +294,14 @@ def test_list_schedule_sizes(monkeypatch, size):
     assert len(calls) == (2 if size in (320, 640) else 0)
 
 
+@pytest.mark.parametrize(("old", "new", "name", "enqueue"), _SCHEDULES)
+@pytest.mark.parametrize(("keys", "count"), [(["a/b.png", "a/sthumb320_b.png.jpg", "", "a/c.png"], 2), ([""], 0), ([], 0), (None, 0)])
+def test_scheduling_many_counts_only_the_new_ones(monkeypatch, old, new, name, enqueue, keys, count):
+    for module in (old, new):
+        monkeypatch.setattr(module, enqueue, lambda *a, **k: queue_mod.LIST_THUMB_ENQUEUE_QUEUED)
+        assert getattr(module, f"{name}s")(keys) == count
+
+
 @pytest.mark.parametrize("value", [None, "", "0", "1", " TRUE ", "yes", "On", "off", "2"])
 def test_part_thumb_switch(monkeypatch, value):
     monkeypatch.delenv(old_part.PART_THUMB_WORKER_ENV, raising=False)
@@ -324,6 +332,8 @@ def test_handoff_shares_one_store_with_the_old_code(monkeypatch):
     assert new_handoff.get_image(7, "짧은 열쇠") is None
     assert [ex for _, ex in store.rows.values()] == [600, 600]
     assert all(re.fullmatch(r"foms:image_handoff:7:[\w-]{32}", key) for key in store.rows)
+    store.set("foms:image_handoff:7:short", b"x", ex=600)
+    assert old_handoff.get_image(7, "short") is new_handoff.get_image(7, "short") is None
 
 
 def test_handoff_without_redis(monkeypatch):
