@@ -23,7 +23,7 @@ PROFILE = AreaProfile(
     screens=(ScreenRun("main", "regional_screens.txt"),),
     behave=(
         BehaveRun("look", "regional", ("filters", "jumps", "search", "drawings", "share", "phone_cards")),
-        BehaveRun("save", "regional", ("checks", "dates", "memos", "self_board", "refused"))),
+        BehaveRun("save", "regional", ("checks", "phone_checks", "dates", "memos", "self_board", "refused"))),
     shots=(
         FIRST,
         Shot("others", "완료된 주문도 봄", (OTHERS,)),

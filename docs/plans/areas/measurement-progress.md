@@ -2,22 +2,31 @@
 
 가지 `clean/measurement` · 계획서 `docs/plans/2026-12-25-r14-measurement-plan.md` · 표 `tools/qa/moves/measurement/`
 
-## 지금
+## 끝난 덩이
 
-- 네 스위치(`measure` · `regional` · `site_map` · `measure_form`)의 코드를 모두 옮겼다. `moved_same.py` 에서 모자란 것 0, `clean_area.py` 모두 지킴.
-- 하는 중: 진짜 브라우저로 옛 화면과 견주기, 눌러 보는 장면, 덩이마다 `area_gate.py` 와 검토. 이것이 끝나기 전까지는 확인이 끝난 코드가 아니다.
-- 태블릿 양식은 틀 템플릿 두 곳(needs 의 '양식 갈림 줄')을 넣은 뒤에만 켤 수 있다. 넣지 않고 켜면 옛 스크립트와 새 스크립트가 함께 실려 화면을 끝없이 새로 읽는다. 견주기는 그 줄을 넣은 사본에서 한다.
+- 덩이 site_map 끝 · 덩이 measure 끝 · 덩이 regional 끝 · 덩이 measure_form 끝 (2026-12-25)
+- 네 스위치 모두 `area_gate.py <스위치> --tables tools/qa/moves/measurement --skip smoke --jobs 1` 결과가 `통과 12 · 실패 0 · 도구 없음 0 · 건너뜀 2`, 종료 0.
+- 구역 시험(옛 코드와 새 코드가 같은 수로 통과): measure `1766 passed` · regional `1349 passed` · site_map `1001 passed` · measure_form `947 passed`. 화면 스크립트 시험 `Test Files 94 passed · Tests 2340 passed`.
+- 기능 목록: `모두 608줄 · 채워진 것 608`, 종료 0.
+- 넓은 시험 `smoke_select.py --since-ref origin/clean/base --run`: `3 failed, 13202 passed, 223 skipped`. 둘(시험 파일 길이, 지방 휴대폰 체크 장면이 표에 없던 것)은 고친 뒤 그 시험만 다시 돌려 통과했다. **하나는 아직 빨갛다**: `test_frontend_build.py::test_every_built_file_is_called_by_a_template`. `dist/measure-form.css` 를 부르는 줄이 틀 템플릿에 들어가야 풀린다(needs 의 '양식 갈림 줄').
+
+| 스위치 | 옛 화면과 견준 것 |
+| --- | --- |
+| site_map (지도) | 쓰기 44개 같음(SQLite · PostgreSQL). 화면 요소와 눌러 보는 장면 같음 |
+| measure (실측) | 쓰기 같음, 화면 요소 다름 0. 눌러 보는 장면은 요청이 적힌 차례와 한글로 바꾼 콘솔 글만 다름 |
+| regional (지방 · 자가) | 쓰기와 DB 에 묻는 글 같음. 장면 같음. 상차 알림의 번쩍임은 재는 도구가 움직임을 꺼서 다르게 나온다 |
+| measure_form (태블릿 양식) | 화면 요소 같음. 장면은 요청이 적힌 차례만 다름. 틀 템플릿에 갈림 줄을 넣은 사본에서 견주었다 |
+
+- 함께 켜는 경우: 새 실측 + 옛 양식, 옛 실측 + 새 양식, 둘 다 새것을 모두 보았다. 다름은 요청 차례뿐이다.
+- 켜고 끄는 순간(열어 둔 탭이 있을 때): 네 스위치 모두 화면이 멈추지 않는다.
+
+## 켜기 전에 할 일 (전체 총괄)
+
+- 틀 템플릿 두 곳에 needs 의 '양식 갈림 줄'을 넣은 뒤에만 `measure_form` 을 켠다. 넣지 않고 켜면 옛 스크립트와 새 스크립트가 함께 실려 화면을 끝없이 새로 읽는다.
+- `template_warm.py` 에 새 템플릿 이름을 더한다(needs 에 목록).
+- 스테이징에서 볼 것: 진짜 카카오 지도, 휴대폰에서 손으로 끌기, 진짜 태블릿과 펜. 여기서는 볼 수 없었다.
 - 지도 자료는 AS · 출고 것까지 실측이 맡는다. 수도권 주문판은 옮기지 않는다(2026-12-25 결정).
-- 바탕(`clean/base`)에서 이미 빨간 시험이 다섯 있다: `test_settlement_channel_export_scope` 1개, `test_mockup_compare_fill` 4개. 이 구역이 만든 것이 아니다.
-
-## 덩이
-
-| 스위치 | 서버 | 화면 | 견주기 | 끝 |
-| --- | --- | --- | --- | --- |
-| site_map (지도) | 옮김, 시험 끝 | 옮김, 시험 끝 | 하는 중 | - |
-| measure (실측) | 옮김, 시험 끝 | 옮김, 시험 끝 | 하는 중 | - |
-| regional (지방 · 자가) | 옮김, 시험 끝 | 옮김, 시험 끝 | 하는 중 | - |
-| measure_form (태블릿 양식) | 옮길 것 없음 | 옮김, 시험 끝 | 아직 | - |
+- 바탕(`clean/base`)에서 이미 빨간 시험이 다섯 있었다: `test_settlement_channel_export_scope` 1개, `test_mockup_compare_fill` 4개. 이 구역이 만든 것이 아니다.
 
 ## 옛 코드에 넣은 갈림 줄
 
