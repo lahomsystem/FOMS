@@ -12,7 +12,8 @@ from tools.qa.page_text import Screen
 
 PAGE = "/erp/dashboard"
 BODY = (".erp-dashboard-orders", ".offcanvas")
-LOOK = Look(page=PAGE, screen=Screen(whole=BODY, texts=BODY, history=True, storage="erp[-_.]"),
+LOOK = Look(page=PAGE, screen=Screen(whole=BODY, texts=BODY, history=True, storage="erp[-_.]",
+                                    unseen=("class", "style", "hidden"), styled=True),
             quiet=("/api/notices", "notif", "favicon"))
 MONTH, DAY_SHEET, COLORS = ".foms-tower__cal-arrow", "[data-foms-day-ops]", "[data-foms-colors-sheet]"
 CARD = ".foms-queue-card-v2"

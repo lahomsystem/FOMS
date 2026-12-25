@@ -14,7 +14,8 @@ PAGE = "/erp/dashboard"
 SHEET = ".foms-tablet-sheet"
 #: 셸 머리는 다른 구역 것이고 알림 수가 때에 따라 다르다. 화면 몸통과 창만 적는다.
 BODY = (".erp-dashboard-orders", SHEET, ".modal")
-LOOK = Look(page=PAGE, screen=Screen(whole=BODY, texts=BODY, history=True, storage="foms[._](tablet|fs)|erp[-_.]"),
+LOOK = Look(page=PAGE, screen=Screen(whole=BODY, texts=BODY, history=True, storage="foms[._](tablet|fs)|erp[-_.]",
+                                    unseen=("class", "style", "hidden"), styled=True),
             quiet=("/api/notices", "notif", "favicon"))
 QUERY = "form:has(#f-urgent) [name=q]"
 #: 태블릿 가로의 줄 목록과 PC 의 줄 목록이 다른 표다.

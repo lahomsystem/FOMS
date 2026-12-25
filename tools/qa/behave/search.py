@@ -16,7 +16,8 @@ BOX = "#foms-search-overlay"
 INPUT, OPEN = "#foms-search-input", "[data-foms-search-open]"
 RESULT, ALL_RESULTS = "[data-search-result]", "[data-search-history-fallback]"
 RECENT = "[data-foms-search-recent-term]"
-LOOK = Look(page=HOME, screen=Screen(whole=(BOX,), texts=(BOX,), history=True, storage="foms[._]search"),
+LOOK = Look(page=HOME, screen=Screen(whole=(BOX,), texts=(BOX,), history=True, storage="foms[._]search",
+                                    unseen=("class", "style", "hidden"), styled=True),
             quiet=("/api/notices", "notif", "favicon"))
 #: 한 글자 · 두 글자 · 초성 · 전화 뒤 네 자리 · 주문 번호 · 주소 · 없는 말 · 지난 주문만 걸리는 말
 WORDS = ("시", "가나", "ㄱㄴ", "7788", "#146", "부산 언덕길", "없는말없는말", "하나뿐시험", "<b>")
