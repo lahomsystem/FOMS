@@ -33,7 +33,7 @@ def _render_asrec_timelines(db, as_order_ids: list[int], render: Callable[..., s
             continue
         sd = order.structured_data if isinstance(order.structured_data, dict) else {}
         html_by_id[aid] = render(
-            "shipment/partials/asrec_timeline_partial.html",
+            "ship_recommend/asrec_timeline.html",
             order_id=aid,
             view=build_as_timeline_view(sd, recent_limit=8),
         )

@@ -125,6 +125,11 @@ def seed_drawings(desk: Desk) -> None:
     desk.db.commit()
 
 
+def seed_busy_day(desk: Desk) -> None:
+    """쉬는 날을 신청한 날에 이미 잡힌 시공. 번호가 밀리지 않게 늘 맨 뒤에 넣는다."""
+    build(desk, "시험손님쉬는날겹침", "2026-12-28", shipment=workers(ENGINEER))
+
+
 def seed(desk: Desk) -> None:
     """시공 주문을 갈래마다 하나씩 넣는다."""
     for part in (seed_crews, seed_loads, seed_days, seed_readiness, seed_alerts, seed_drawings):

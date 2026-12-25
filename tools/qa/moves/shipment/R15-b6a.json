@@ -1,0 +1,146 @@
+{
+  "moves": {
+    "frontend/ship_board/item-workers/items.ts": {
+      "about": "시공자 칸이 들고 있는 품목 자료를 읽는다.",
+      "from": [
+        "static/js/shipment/ship-item-workers.js:parse",
+        "static/js/shipment/ship-item-workers.js:fmt",
+        "static/js/shipment/ship-item-workers.js:keyOf",
+        "static/js/shipment/ship-item-workers.js:sameSet",
+        "static/js/shipment/ship-item-workers.js:holder",
+        "static/js/shipment/ship-item-workers.js:btns",
+        "static/js/shipment/ship-item-workers.js:itemsOf",
+        "static/js/shipment/ship-item-workers.js:on as isItemCell"
+      ]
+    },
+    "frontend/ship_board/item-workers/rules.ts": {
+      "about": "이름을 누르거나 품목을 체크했을 때 누가 들어가고 빠지는지 정한다.",
+      "from": [
+        "static/js/shipment/ship-item-workers.js:MAX",
+        "static/js/shipment/ship-item-workers.js:isSep",
+        "static/js/shipment/ship-item-workers.js:ordered",
+        "static/js/shipment/ship-item-workers.js:mix",
+        "static/js/shipment/ship-item-workers.js:prechecked",
+        "static/js/shipment/ship-item-workers.js:merged",
+        "static/js/shipment/ship-item-workers.js:nextList",
+        "static/js/shipment/ship-item-workers.js:onAdd",
+        "static/js/shipment/ship-item-workers.js:join",
+        "static/js/shipment/tablet-ship-assign-sep.js:order as ourNamesFirst"
+      ]
+    },
+    "frontend/ship_board/item-workers/cells.ts": {
+      "about": "품목마다 나눈 시공자 단추를 그린다.",
+      "from": [
+        "static/js/shipment/ship-item-workers.js:KIND",
+        "static/js/shipment/ship-item-workers.js:inner",
+        "static/js/shipment/ship-item-workers.js:paintBtn",
+        "static/js/shipment/ship-item-workers.js:paint"
+      ]
+    },
+    "frontend/ship_board/item-workers/fold.ts": {
+      "about": "태블릿에서 한 줄로 접힌 품목을 펼치고 다시 접는다.",
+      "from": [
+        "static/js/shipment/ship-item-workers.js:folded",
+        "static/js/shipment/ship-item-workers.js:expand"
+      ]
+    },
+    "frontend/ship_board/item-workers/place.ts": {
+      "about": "이름판을 누른 칸 옆에 둔다.",
+      "from": [
+        "static/js/shipment/ship-item-workers.js:uiZoom",
+        "static/js/shipment/ship-item-workers.js:place"
+      ]
+    },
+    "frontend/ship_board/item-workers/panel.ts": {
+      "about": "이름판 맨 위의 품목 체크 목록. 체크한 품목에 같은 시공자를 한 번에 넣는다.",
+      "from": [
+        "static/js/shipment/ship-item-workers.js:S as opened",
+        "static/js/shipment/ship-item-workers.js:draw",
+        "static/js/shipment/ship-item-workers.js:open",
+        "static/js/shipment/ship-item-workers.js:send",
+        "static/js/shipment/ship-item-workers.js:tally",
+        "static/js/shipment/ship-item-workers.js:pick",
+        "static/js/shipment/ship-item-workers.js:check",
+        "static/js/shipment/ship-item-workers.js:close"
+      ]
+    },
+    "frontend/ship_board/item-workers/refs.ts": {
+      "about": "저장한 뒤 같은 주문의 시공자 칸에 새 판 번호와 새 품목 참조를 적는다.",
+      "from": [
+        "static/js/shipment/ship-item-workers.js:fixRefs",
+        "static/js/shipment/ship-item-workers.js:synced"
+      ]
+    },
+    "frontend/ship_board/item-workers/pick.ts": {
+      "about": "제품마다 시공자를 고른다.",
+      "from": [
+        "static/js/shipment/ship-item-workers.js:@257 as onRefsChanged"
+      ]
+    },
+    "frontend/ship_board/item-load/buttons.ts": {
+      "about": "상차지 단추를 찾고, 지금 값을 읽고, 칠한다.",
+      "from": [
+        "static/js/shipment/ship-item-load.js:all",
+        "static/js/shipment/ship-item-load.js:sel as ofOrder",
+        "static/js/shipment/ship-item-load.js:isOn",
+        "static/js/shipment/ship-item-load.js:modeOf as isStaged",
+        "static/js/shipment/ship-item-load.js:boxOf",
+        "static/js/shipment/ship-item-load.js:paint",
+        "static/js/shipment/ship-item-load.js:paintItem",
+        "static/js/shipment/ship-item-load.js:valsOf",
+        "static/js/shipment/ship-item-load.js:placesOf"
+      ]
+    },
+    "frontend/ship_board/item-load/repaint.ts": {
+      "about": "저장한 상차지로 같은 주문의 단추와 칩을 다시 칠한다.",
+      "from": [
+        "static/js/shipment/ship-item-load.js:ICO",
+        "static/js/shipment/ship-item-load.js:chipsHtml",
+        "static/js/shipment/ship-item-load.js:fixRefs",
+        "static/js/shipment/ship-item-load.js:repaint"
+      ]
+    },
+    "frontend/ship_board/item-load/save.ts": {
+      "about": "상차지를 저장한다. 저장하는 동안 누른 것은 모아 두었다가 이어 보낸다.",
+      "from": [
+        "static/js/shipment/ship-item-load.js:busy",
+        "static/js/shipment/ship-item-load.js:later",
+        "static/js/shipment/ship-item-load.js:newKey",
+        "static/js/shipment/ship-item-load.js:toast",
+        "static/js/shipment/ship-item-load.js:say",
+        "static/js/shipment/ship-item-load.js:versionOf",
+        "static/js/shipment/ship-item-load.js:post"
+      ]
+    },
+    "frontend/ship_board/item-load/staged.ts": {
+      "about": "휴대폰 세부 창에서는 고른 것을 모아 두었다가 [저장]을 누를 때 보낸다.",
+      "from": [
+        "static/js/shipment/ship-item-load.js:remember",
+        "static/js/shipment/ship-item-load.js:revert",
+        "static/js/shipment/ship-item-load.js:changedIn",
+        "static/js/shipment/ship-item-load.js:stagedSync",
+        "static/js/shipment/ship-item-load.js:onSave",
+        "static/js/shipment/ship-item-load.js:closeSheet"
+      ]
+    },
+    "frontend/ship_board/item-load/summary.ts": {
+      "about": "상차 요약 줄의 숫자를 화면에 있는 줄로 다시 센다.",
+      "from": [
+        "static/js/shipment/ship-item-load.js:countRows",
+        "static/js/shipment/ship-item-load.js:recount"
+      ]
+    },
+    "frontend/ship_board/item-load/pick.ts": {
+      "about": "제품마다 상차지를 고른다.",
+      "from": [
+        "static/js/shipment/ship-item-load.js:onPick",
+        "static/js/shipment/ship-item-load.js:onAll",
+        "static/js/shipment/ship-item-load.js:@266 as onRefsChanged",
+        "static/js/shipment/ship-item-load.js:@272 as onLoadSaved",
+        "static/js/shipment/ship-item-load.js:@274 as onClick",
+        "static/js/shipment/ship-item-load-both.js:onBoth",
+        "static/js/shipment/ship-item-load-both.js:@30 as onBothClick"
+      ]
+    }
+  }
+}

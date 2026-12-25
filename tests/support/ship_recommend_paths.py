@@ -85,7 +85,11 @@ _PATCHES: dict[str, tuple[str, str]] = {
     ),
 }
 
-_TABLE = AreaPaths("ship_recommend", _CODE, _PATCHES, {})
+_FILES = {
+    "TIMELINE_TEMPLATE": ("shipment/partials/asrec_timeline_partial.html", "ship_recommend/asrec_timeline.html"),
+}
+
+_TABLE = AreaPaths("ship_recommend", _CODE, _PATCHES, _FILES)
 
 
 def __getattr__(name: str) -> Any:

@@ -114,6 +114,8 @@ def seed(ctx: Any) -> None:
         shipment_orders.seed(desk)
         shipment_visits.seed(desk)
         seed_dayoffs(ctx)
+        shipment_orders.seed_busy_day(desk)
+        ctx.db_session.commit()
     print("SEEDED shipment " + " ".join(f"{name}={number}" for name, number in desk.ids.items()), flush=True)
 
 

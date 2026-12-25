@@ -1,0 +1,4 @@
+# 일정판에서 쉬는 날 처리 창을 여는 장면(휴대폰). tools/qa/fixtures/shipment.py 자료와 함께 휴대폰 크기로만 돌린다.
+#   python -X utf8 tools/qa/compare_area.py dayoff <새 코드 폴더> screens
+/erp/shipment >> [data-fdo-admin-bar]
+@shipper /erp/shipment >> [data-fdo-admin-bar]

@@ -17,7 +17,7 @@ from db import db_session
 from foms.services.orders.as_log import build_as_log_entry
 from models import Order, OrderScheduleDate, User
 
-_TIMELINE_TEMPLATE = "shipment/partials/asrec_timeline_partial.html"
+_TIMELINE_TEMPLATE = shipment_rec_api.TIMELINE_TEMPLATE
 
 
 def _login_cs_staff(client, username: str) -> User:
