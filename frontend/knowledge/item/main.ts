@@ -120,7 +120,7 @@ async function loadUsage(): Promise<void> {
   body.appendChild(erpLinks(res.data));
 }
 
-/** 그림 위젯 스크립트(뒤에 실린다)가 듣개를 단 뒤에 주소 끝의 탭을 연다. */
+/** 그림 위젯이 듣는 이름으로 신호를 내며 주소 끝에 적힌 탭을 연다. */
 function start(): void {
   const name = HASH_TABS[window.location.hash];
   if (name) show(name);
