@@ -84,10 +84,7 @@
   "frontend/knowledge/inbox/clock.ts": {
    "about": "승인 대기 — inbox-clock.",
    "from": [
-    "static/js/brain/ds/ds-inbox-clock.js:make",
-    "static/js/brain/ds/ds-inbox-clock.js:api",
-    "static/js/brain/ds/ds-inbox-clock.js:win",
-    "static/js/brain/ds/ds-inbox-clock.js:doc"
+    "static/js/brain/ds/ds-inbox-clock.js:make"
    ]
   },
   "frontend/knowledge/inbox/erp-aside.ts": {
@@ -230,12 +227,6 @@
   "frontend/knowledge/inbox/kit.ts": {
    "about": "승인 대기 — inbox-kit.",
    "from": [
-    "static/js/brain/ds/ds-inbox-kit.js:dom",
-    "static/js/brain/ds/ds-inbox-kit.js:view",
-    "static/js/brain/ds/ds-inbox-kit.js:review",
-    "static/js/brain/ds/ds-inbox-kit.js:iv",
-    "static/js/brain/ds/ds-inbox-kit.js:el",
-    "static/js/brain/ds/ds-inbox-kit.js:plain",
     "static/js/brain/ds/ds-inbox-kit.js:memo",
     "static/js/brain/ds/ds-inbox-kit.js:RECHECK",
     "static/js/brain/ds/ds-inbox-kit.js:ctx",
@@ -307,8 +298,6 @@
   "frontend/knowledge/inbox/merge.ts": {
    "about": "승인 대기 — inbox-merge.",
    "from": [
-    "static/js/brain/ds/ds-inbox-merge.js:dom",
-    "static/js/brain/ds/ds-inbox-merge.js:el",
     "static/js/brain/ds/ds-inbox-merge.js:LINK_PARTS",
     "static/js/brain/ds/ds-inbox-merge.js:section",
     "static/js/brain/ds/ds-inbox-merge.js:retireLine",
@@ -350,8 +339,6 @@
   "frontend/knowledge/inbox/plain.ts": {
    "about": "승인 대기 — inbox-plain.",
    "from": [
-    "static/js/brain/ds/ds-inbox-plain.js:dom",
-    "static/js/brain/ds/ds-inbox-plain.js:el",
     "static/js/brain/ds/ds-inbox-plain.js:DICT",
     "static/js/brain/ds/ds-inbox-plain.js:KEYS",
     "static/js/brain/ds/ds-inbox-plain.js:NUM_FAIL",
@@ -361,8 +348,7 @@
     "static/js/brain/ds/ds-inbox-plain.js:gateText",
     "static/js/brain/ds/ds-inbox-plain.js:titleOf",
     "static/js/brain/ds/ds-inbox-plain.js:confirmText",
-    "static/js/brain/ds/ds-inbox-plain.js:admin",
-    "static/js/brain/ds/ds-inbox-plain.js:api"
+    "static/js/brain/ds/ds-inbox-plain.js:admin"
    ]
   },
   "frontend/knowledge/inbox/question.ts": {
@@ -474,23 +460,27 @@
   "frontend/knowledge/inbox/undo.ts": {
    "about": "승인 대기 — inbox-undo.",
    "from": [
-    "static/js/brain/ds/ds-inbox-undo.js:dom",
-    "static/js/brain/ds/ds-inbox-undo.js:kit",
-    "static/js/brain/ds/ds-inbox-undo.js:c",
-    "static/js/brain/ds/ds-inbox-undo.js:line",
-    "static/js/brain/ds/ds-inbox-undo.js:button",
     "static/js/brain/ds/ds-inbox-undo.js:KEEP_MS",
-    "static/js/brain/ds/ds-inbox-undo.js:shell",
-    "static/js/brain/ds/ds-inbox-undo.js:key",
-    "static/js/brain/ds/ds-inbox-undo.js:text",
-    "static/js/brain/ds/ds-inbox-undo.js:label",
-    "static/js/brain/ds/ds-inbox-undo.js:last",
     "static/js/brain/ds/ds-inbox-undo.js:store",
     "static/js/brain/ds/ds-inbox-undo.js:read",
     "static/js/brain/ds/ds-inbox-undo.js:show",
     "static/js/brain/ds/ds-inbox-undo.js:offer",
     "static/js/brain/ds/ds-inbox-undo.js:clear",
     "static/js/brain/ds/ds-inbox-undo.js:undo"
+   ]
+  },
+  "frontend/knowledge/inbox/diff.ts": {
+   "about": "승인 대기 — 바깥 글 칸과 바뀌는 곳 견주기.",
+   "from": [
+    "static/js/brain/ds/ds-inbox-view.js:CARD_HEAD",
+    "static/js/brain/ds/ds-inbox-view.js:CLASH",
+    "static/js/brain/ds/ds-inbox-view.js:flat",
+    "static/js/brain/ds/ds-inbox-view.js:outsideDraft",
+    "static/js/brain/ds/ds-inbox-view.js:DIFF_MAX",
+    "static/js/brain/ds/ds-inbox-view.js:words",
+    "static/js/brain/ds/ds-inbox-view.js:put",
+    "static/js/brain/ds/ds-inbox-view.js:middle",
+    "static/js/brain/ds/ds-inbox-view.js:textDiff"
    ]
   },
   "frontend/knowledge/inbox/view.ts": {
@@ -523,17 +513,7 @@
     "static/js/brain/ds/ds-inbox-view.js:whenText",
     "static/js/brain/ds/ds-inbox-view.js:bulkScope",
     "static/js/brain/ds/ds-inbox-view.js:confirmTableText",
-    "static/js/brain/ds/ds-inbox-view.js:doneText",
-    "static/js/brain/ds/ds-inbox-view.js:CARD_HEAD",
-    "static/js/brain/ds/ds-inbox-view.js:CLASH",
-    "static/js/brain/ds/ds-inbox-view.js:flat",
-    "static/js/brain/ds/ds-inbox-view.js:outsideDraft",
-    "static/js/brain/ds/ds-inbox-view.js:DIFF_MAX",
-    "static/js/brain/ds/ds-inbox-view.js:words",
-    "static/js/brain/ds/ds-inbox-view.js:put",
-    "static/js/brain/ds/ds-inbox-view.js:middle",
-    "static/js/brain/ds/ds-inbox-view.js:textDiff",
-    "static/js/brain/ds/ds-inbox-view.js:api"
+    "static/js/brain/ds/ds-inbox-view.js:doneText"
    ]
   },
   "frontend/knowledge/inbox/main.ts": {

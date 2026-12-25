@@ -1,0 +1,138 @@
+{
+  "static/js/brain/ds/ds-inbox-clock.js:make": {
+    "why": "긴 함수를 뜻대로 나눠 읽기 쉽게 했다. 같은 값을 넣으면 옛 함수와 같은 답이 나온다.",
+    "test": "tests/frontend/knowledge/inbox-same.test.ts::본 시간이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-kit.js:ctx": {
+    "why": "긴 함수를 뜻대로 나눠 읽기 쉽게 했다. 같은 값을 넣으면 옛 함수와 같은 답이 나온다.",
+    "test": "tests/frontend/knowledge/inbox-same.test.ts::화면 값이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-kit.js:icon": {
+    "why": "옛 코드가 전역 묶음의 이름으로 부르던 함수를 import 해서 부른다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/inbox-same.test.ts::카드 머리 · 자세히 · 검사 · 확인 칸 · 관리용이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-kit.js:button": {
+    "why": "옛 코드가 전역 묶음의 이름으로 부르던 함수를 import 해서 부른다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/inbox-same.test.ts::카드 머리 · 자세히 · 검사 · 확인 칸 · 관리용이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-kit.js:statusLine": {
+    "why": "옛 코드가 전역 묶음의 이름으로 부르던 함수를 import 해서 부른다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/inbox-same.test.ts::카드 머리 · 자세히 · 검사 · 확인 칸 · 관리용이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-kit.js:typeTag": {
+    "why": "긴 함수를 뜻대로 나눠 읽기 쉽게 했다. 같은 값을 넣으면 옛 함수와 같은 답이 나온다.",
+    "test": "tests/frontend/knowledge/inbox-same.test.ts::카드 머리 · 자세히 · 검사 · 확인 칸 · 관리용이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-kit.js:headOf": {
+    "why": "긴 함수를 뜻대로 나눠 읽기 쉽게 했다. 같은 값을 넣으면 옛 함수와 같은 답이 나온다.",
+    "test": "tests/frontend/knowledge/inbox-same.test.ts::카드 머리 · 자세히 · 검사 · 확인 칸 · 관리용이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-kit.js:diffTable": {
+    "why": "옛 코드가 전역 묶음의 이름으로 부르던 함수를 import 해서 부른다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/inbox-same.test.ts::카드 머리 · 자세히 · 검사 · 확인 칸 · 관리용이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-kit.js:reasonText": {
+    "why": "긴 함수를 뜻대로 나눠 읽기 쉽게 했다. 같은 값을 넣으면 옛 함수와 같은 답이 나온다.",
+    "test": "tests/frontend/knowledge/inbox-same.test.ts::카드 머리 · 자세히 · 검사 · 확인 칸 · 관리용이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-kit.js:reasonLine": {
+    "why": "옛 코드가 전역 묶음의 이름으로 부르던 함수를 import 해서 부른다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/inbox-same.test.ts::카드 머리 · 자세히 · 검사 · 확인 칸 · 관리용이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-kit.js:glanceRow": {
+    "why": "옛 코드가 전역 묶음의 이름으로 부르던 함수를 import 해서 부른다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/inbox-same.test.ts::카드 머리 · 자세히 · 검사 · 확인 칸 · 관리용이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-kit.js:linkLines": {
+    "why": "옛 코드가 전역 묶음의 이름으로 부르던 함수를 import 해서 부른다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/inbox-same.test.ts::카드 머리 · 자세히 · 검사 · 확인 칸 · 관리용이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-kit.js:proofLine": {
+    "why": "옛 코드가 전역 묶음의 이름으로 부르던 함수를 import 해서 부른다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/inbox-same.test.ts::카드 머리 · 자세히 · 검사 · 확인 칸 · 관리용이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-kit.js:photoChips": {
+    "why": "옛 코드가 전역 묶음의 이름으로 부르던 함수를 import 해서 부른다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/inbox-same.test.ts::카드 머리 · 자세히 · 검사 · 확인 칸 · 관리용이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-kit.js:detailBits": {
+    "why": "긴 함수를 뜻대로 나눠 읽기 쉽게 했다. 같은 값을 넣으면 옛 함수와 같은 답이 나온다.",
+    "test": "tests/frontend/knowledge/inbox-same.test.ts::카드 머리 · 자세히 · 검사 · 확인 칸 · 관리용이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-kit.js:gates": {
+    "why": "긴 함수를 뜻대로 나눠 읽기 쉽게 했다. 같은 값을 넣으면 옛 함수와 같은 답이 나온다.",
+    "test": "tests/frontend/knowledge/inbox-same.test.ts::카드 머리 · 자세히 · 검사 · 확인 칸 · 관리용이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-kit.js:confirmBox": {
+    "why": "긴 함수를 뜻대로 나눠 읽기 쉽게 했다. 같은 값을 넣으면 옛 함수와 같은 답이 나온다. 조사 붙이는 함수는 전역 대신 셋째 인자로 받는다.",
+    "test": "tests/frontend/knowledge/inbox-same.test.ts::카드 머리 · 자세히 · 검사 · 확인 칸 · 관리용이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-kit.js:adminDrawer": {
+    "why": "긴 함수를 뜻대로 나눠 읽기 쉽게 했다. 같은 값을 넣으면 옛 함수와 같은 답이 나온다.",
+    "test": "tests/frontend/knowledge/inbox-same.test.ts::카드 머리 · 자세히 · 검사 · 확인 칸 · 관리용이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-merge.js:section": {
+    "why": "옛 코드가 전역 묶음의 이름으로 부르던 함수를 import 해서 부른다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/inbox-same.test.ts::카드 머리 · 자세히 · 검사 · 확인 칸 · 관리용이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-merge.js:block": {
+    "why": "옛 코드가 전역 묶음의 이름으로 부르던 함수를 import 해서 부른다. 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/inbox-same.test.ts::카드 머리 · 자세히 · 검사 · 확인 칸 · 관리용이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-plain.js:admin": {
+    "why": "긴 함수를 뜻대로 나눠 읽기 쉽게 했다. 같은 값을 넣으면 옛 함수와 같은 답이 나온다.",
+    "test": "tests/frontend/knowledge/inbox-same.test.ts::카드 머리 · 자세히 · 검사 · 확인 칸 · 관리용이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-undo.js:store": {
+    "why": "긴 함수를 뜻대로 나눠 읽기 쉽게 했다. 같은 값을 넣으면 옛 함수와 같은 답이 나온다. 조용히 넘기던 실패는 브라우저 기록에 한 줄 남긴다.",
+    "test": "tests/frontend/knowledge/inbox-same.test.ts::누른 차례마다 화면 · 보낸 값 · 기억이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-undo.js:read": {
+    "why": "긴 함수를 뜻대로 나눠 읽기 쉽게 했다. 같은 값을 넣으면 옛 함수와 같은 답이 나온다. 조용히 넘기던 실패는 브라우저 기록에 한 줄 남긴다.",
+    "test": "tests/frontend/knowledge/inbox-same.test.ts::누른 차례마다 화면 · 보낸 값 · 기억이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-undo.js:show": {
+    "why": "긴 함수를 뜻대로 나눠 읽기 쉽게 했다. 같은 값을 넣으면 옛 함수와 같은 답이 나온다.",
+    "test": "tests/frontend/knowledge/inbox-same.test.ts::누른 차례마다 화면 · 보낸 값 · 기억이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-undo.js:offer": {
+    "why": "긴 함수를 뜻대로 나눠 읽기 쉽게 했다. 같은 값을 넣으면 옛 함수와 같은 답이 나온다.",
+    "test": "tests/frontend/knowledge/inbox-same.test.ts::누른 차례마다 화면 · 보낸 값 · 기억이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-undo.js:clear": {
+    "why": "긴 함수를 뜻대로 나눠 읽기 쉽게 했다. 같은 값을 넣으면 옛 함수와 같은 답이 나온다.",
+    "test": "tests/frontend/knowledge/inbox-same.test.ts::누른 차례마다 화면 · 보낸 값 · 기억이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-undo.js:undo": {
+    "why": "긴 함수를 뜻대로 나눠 읽기 쉽게 했다. 같은 값을 넣으면 옛 함수와 같은 답이 나온다. 조용히 넘기던 실패는 브라우저 기록에 한 줄 남긴다.",
+    "test": "tests/frontend/knowledge/inbox-same.test.ts::누른 차례마다 화면 · 보낸 값 · 기억이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-view.js:outsideDraft": {
+    "why": "긴 함수를 뜻대로 나눠 읽기 쉽게 했다. 같은 값을 넣으면 옛 함수와 같은 답이 나온다.",
+    "test": "tests/frontend/knowledge/inbox-same.test.ts::바깥 글 칸 · 바뀌는 곳이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-view.js:middle": {
+    "why": "긴 함수를 뜻대로 나눠 읽기 쉽게 했다. 같은 값을 넣으면 옛 함수와 같은 답이 나온다.",
+    "test": "tests/frontend/knowledge/inbox-same.test.ts::바깥 글 칸 · 바뀌는 곳이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-view.js:textDiff": {
+    "why": "긴 함수를 뜻대로 나눠 읽기 쉽게 했다. 같은 값을 넣으면 옛 함수와 같은 답이 나온다.",
+    "test": "tests/frontend/knowledge/inbox-same.test.ts::바깥 글 칸 · 바뀌는 곳이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-view.js:binOf": {
+    "why": "긴 함수를 뜻대로 나눠 읽기 쉽게 했다. 같은 값을 넣으면 옛 함수와 같은 답이 나온다.",
+    "test": "tests/frontend/knowledge/inbox-same.test.ts::묶음 고르기 · 줄 세우기 · 미리 보기가 같다"
+  },
+  "static/js/brain/ds/ds-inbox-view.js:linkText": {
+    "why": "긴 함수를 뜻대로 나눠 읽기 쉽게 했다. 같은 값을 넣으면 옛 함수와 같은 답이 나온다.",
+    "test": "tests/frontend/knowledge/inbox-same.test.ts::묶음 고르기 · 줄 세우기 · 미리 보기가 같다"
+  },
+  "static/js/brain/ds/ds-inbox-view.js:brandRank": {
+    "why": "긴 함수를 뜻대로 나눠 읽기 쉽게 했다. 같은 값을 넣으면 옛 함수와 같은 답이 나온다.",
+    "test": "tests/frontend/knowledge/inbox-same.test.ts::묶음 고르기 · 줄 세우기 · 미리 보기가 같다"
+  },
+  "static/js/brain/ds/ds-inbox-view.js:peekText": {
+    "why": "긴 함수를 뜻대로 나눠 읽기 쉽게 했다. 같은 값을 넣으면 옛 함수와 같은 답이 나온다.",
+    "test": "tests/frontend/knowledge/inbox-same.test.ts::묶음 고르기 · 줄 세우기 · 미리 보기가 같다"
+  }
+}
