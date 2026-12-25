@@ -80,9 +80,7 @@
   "static/css/settlement/settlement-installer-pay-remake.css": ["1c94cf27ce79ba51", "5a7aba7f5db9054b"],
   "static/css/settlement/settlement-installer-pay-settings.css": ["c62c38465b80ca76", "572a257da87a20dc"],
   "static/css/settlement/settlement-installer-pay.css": ["2314636a1106959d", "a841f31b8e76e2ba"],
-  "static/js/admin/sales-freelancers.js": ["d64cde0dccff9126", "9a1d590d06170bd3"],
   "static/js/installer_pay/my-statement.js": ["f9d2fbd6cf669d16", "45dde04f92add079"],
-  "static/js/sales_commission/my-commission-drawings.js": ["4178839d4fc10b07", "c1a2c2802ad66ee1"],
   "static/js/settlement/commission-close.js": ["501973f85153e432", "1bae01b8343a4ada"],
   "static/js/settlement/commission-closing-detail.js": ["b96ed7c347c6cc78", "2322ac096795d292"],
   "static/js/settlement/commission-core.js": ["e42655db9e404044", "8211c4a15777b6f5"],
@@ -333,8 +331,7 @@
     "foms/services/sales_commission/statement_detail.py:build_order_detail → foms/areas/commission/service/statement_detail.py:build_order_detail": {"old": "0e1bdc06571a3c4f", "new": "b2a8de838040280c", "verdict": "주석만 다름"},
     "foms/services/sales_commission/statement_detail.py:order_details → foms/areas/commission/service/statement_detail.py:order_details": {"old": "1d0b3e9dd8d6790c", "new": "4fb1505f4069f5b7", "verdict": "같음"},
     "foms/services/sales_commission/statement_detail.py:shipping_changed → foms/areas/commission/service/statement_detail.py:shipping_changed": {"old": "cd5fece04b43a854", "new": "90e296eee17aa66a", "verdict": "같음"},
-    "foms/web/admin/sales_freelancers.py:sales_freelancers → foms/areas/commission/routes/settings_page.py:sales_freelancers": {"old": "1cf2b70253cd919d", "new": "4d97df21b271deae", "verdict": "표대로만 다름", "dropped": "@admin_bp.route('/admin/sales-freelancers')"},
-    "foms/web/auth/routes.py:login_required → foms/core/auth.py:login_required": {"old": "2547327a488d6da9", "new": "5e2036655d770a5a", "verdict": "다름", "beside": true},
+    "foms/web/admin/sales_freelancers.py:sales_freelancers → foms/areas/commission/routes/settings_page.py:sales_freelancers": {"old": "1cf2b70253cd919d", "new": "02749f805ed26439", "verdict": "다름", "dropped": "@admin_bp.route('/admin/sales-freelancers')"},
     "foms/web/sales_commission.py:RECENT_CLOSINGS → foms/areas/commission/service/my_page.py:RECENT_CLOSINGS": {"old": "703bdfae2a287dc1", "new": "703bdfae2a287dc1", "verdict": "같음"},
     "foms/web/sales_commission.py:_CHANGED_NOTE → foms/areas/commission/service/my_page.py:_CHANGED_NOTE": {"old": "01e3878d90bd5572", "new": "01e3878d90bd5572", "verdict": "같음"},
     "foms/web/sales_commission.py:_DATE_RE → foms/areas/commission/service/my_page.py:_DATE_RE": {"old": "8514e6026dec9969", "new": "8514e6026dec9969", "verdict": "같음"},
@@ -355,7 +352,7 @@
     "foms/web/sales_commission.py:_target_user_id → foms/areas/commission/routes/page.py:_target_user_id": {"old": "bccd35e562ec66a6", "new": "bccd35e562ec66a6", "verdict": "같음"},
     "foms/web/sales_commission.py:_tax_line → foms/areas/commission/service/my_page.py:_tax_line": {"old": "88b557ff6e0a431b", "new": "84e5ee704f9d2bc3", "verdict": "같음"},
     "foms/web/sales_commission.py:_won → foms/areas/commission/service/my_page.py:_won": {"old": "bb1db6cbef44d61c", "new": "bb1db6cbef44d61c", "verdict": "같음"},
-    "foms/web/sales_commission.py:my_commission → foms/areas/commission/routes/page.py:my_commission": {"old": "caa9da15b0ab9cff", "new": "f929100b23468d8f", "verdict": "다름", "dropped": "@sales_commission_web_bp.route('/my-commission')"}
+    "foms/web/sales_commission.py:my_commission → foms/areas/commission/routes/page.py:my_commission": {"old": "caa9da15b0ab9cff", "new": "bc8ae312a27f2ead", "verdict": "다름", "dropped": "@sales_commission_web_bp.route('/my-commission')"}
    },
    "reads": {
     "db.py": "e5b0397c25164962",
@@ -368,9 +365,9 @@
     "foms/areas/commission/queries/rows.py": "99c9bad3aebc0154",
     "foms/areas/commission/routes/access.py": "8779a5e247581937",
     "foms/areas/commission/routes/api.py": "205f0562c884797b",
-    "foms/areas/commission/routes/page.py": "18cccc7d68ff5f95",
+    "foms/areas/commission/routes/page.py": "275390fa0418ce76",
     "foms/areas/commission/routes/settings.py": "fe53be8db13e0773",
-    "foms/areas/commission/routes/settings_page.py": "26c5124fde10ee67",
+    "foms/areas/commission/routes/settings_page.py": "73afd4f6ab3dac17",
     "foms/areas/commission/schemas/numbers.py": "e2b44c4afc767ac9",
     "foms/areas/commission/schemas/rows.py": "3caaa952d30a57ff",
     "foms/areas/commission/service/__init__.py": "e69de29bb2d1d643",
@@ -1434,6 +1431,52 @@
    },
    "rest": {},
    "text": "5917f8eb1236dcef"
+  },
+  "R6-m4": {
+   "pairs": {
+    "static/js/sales_commission/my-commission-drawings.js:fileOf → frontend/commission/my.ts:photoOf": {"old": "d46f0476e8be829f", "new": "e956a0ae7a3427a7", "verdict": "다름"}
+   },
+   "reads": {
+    "frontend/commission/my.ts": "7846fbfd3d019986",
+    "static/js/sales_commission/my-commission-drawings.js": "4178839d4fc10b07"
+   },
+   "rest": {
+    "static/js/sales_commission/my-commission-drawings.js": "2c907de29c4cb8bb"
+   },
+   "text": "cbd02760c0457768"
+  },
+  "R6-m5": {
+   "pairs": {
+    "static/js/admin/sales-freelancers.js:TAX_LABELS → frontend/commission/settings/tables.ts:TAX_LABELS": {"old": "1ad53604ed6c8986", "new": "b96e29ee7c606c7f", "verdict": "선언만 다름"},
+    "static/js/admin/sales-freelancers.js:bpToPercent → frontend/commission/settings/rates.ts:percentText": {"old": "61f96cbe99ba75d0", "new": "38bb6543ec88192c", "verdict": "다름"},
+    "static/js/admin/sales-freelancers.js:call → frontend/commission/settings/server.ts:call": {"old": "27e62843f6ab122b", "new": "", "verdict": "없어짐"},
+    "static/js/admin/sales-freelancers.js:draw → frontend/commission/settings.ts:SettingsScreen.take": {"old": "219dc23373eb710e", "new": "1565fd229e5eb14e", "verdict": "다름"},
+    "static/js/admin/sales-freelancers.js:drawHistory → frontend/commission/settings/tables.ts:drawHistory": {"old": "d57071df5effe3b9", "new": "0737729a81e0ad8a", "verdict": "다름"},
+    "static/js/admin/sales-freelancers.js:drawList → frontend/commission/settings/tables.ts:drawList": {"old": "38e901c4886b650f", "new": "1ffedfc1f7e4218c", "verdict": "다름"},
+    "static/js/admin/sales-freelancers.js:fillSelect → frontend/commission/settings/person-form.ts:fill": {"old": "0d1e9e4f6e7d3928", "new": "73f61906d9073ef0", "verdict": "다름"},
+    "static/js/admin/sales-freelancers.js:find → frontend/commission/settings.ts:SettingsScreen.personOf": {"old": "e5aeb95e8122c7e3", "new": "43ac7a7116afee6e", "verdict": "다름"},
+    "static/js/admin/sales-freelancers.js:percentToBp → frontend/commission/settings/rates.ts:readPercent": {"old": "87645f06548fd48e", "new": "7650b1a778f7f032", "verdict": "다름"},
+    "static/js/admin/sales-freelancers.js:readRate → frontend/commission/settings/rates.ts:readRates": {"old": "218f9839db91dea2", "new": "d4b5ce98bdc3be82", "verdict": "다름"},
+    "static/js/admin/sales-freelancers.js:reload → frontend/commission/settings.ts:SettingsScreen.reload": {"old": "1145821ce09514f9", "new": "f2ba99d717fbef26", "verdict": "다름", "calls": {"call → loadSettings (frontend/commission/settings/server)": ""}},
+    "static/js/admin/sales-freelancers.js:resetForm → frontend/commission/settings/person-form.ts:PersonForm.startNew": {"old": "ec4460d3bacd57b7", "new": "0e382c15ad5636df", "verdict": "다름"},
+    "static/js/admin/sales-freelancers.js:select → frontend/commission/settings.ts:SettingsScreen.select": {"old": "fd879ac67038c8e3", "new": "42a382ad686c23c1", "verdict": "다름"},
+    "static/js/admin/sales-freelancers.js:startEdit → frontend/commission/settings/person-form.ts:PersonForm.startEdit": {"old": "fff7963de03fa84f", "new": "5d25b17d5a663f2d", "verdict": "다름"},
+    "static/js/admin/sales-freelancers.js:status → frontend/commission/settings.ts:SettingsScreen.say": {"old": "e18ffa6c672a87e7", "new": "f38987bb0187d61d", "verdict": "다름", "calls": {"$ → need (frontend/commission/lib/dom)": ""}},
+    "static/js/admin/sales-freelancers.js:submitProfile → frontend/commission/settings.ts:SettingsScreen.savePerson": {"old": "67a882676df16b05", "new": "42bf7986b1023fcb", "verdict": "다름"},
+    "static/js/admin/sales-freelancers.js:submitRate → frontend/commission/settings.ts:SettingsScreen.saveRate": {"old": "0be35ff26d163058", "new": "d720c9ec21ca8481", "verdict": "다름"}
+   },
+   "reads": {
+    "frontend/commission/settings.ts": "fcbfe0bb43acbbd7",
+    "frontend/commission/settings/person-form.ts": "4c3c7a564f09dbe3",
+    "frontend/commission/settings/rates.ts": "7f6dba8f2d81a7e3",
+    "frontend/commission/settings/server.ts": "290fc006ea0e9ec7",
+    "frontend/commission/settings/tables.ts": "5ccf1ac6ad99d9d5",
+    "static/js/admin/sales-freelancers.js": "d64cde0dccff9126"
+   },
+   "rest": {
+    "static/js/admin/sales-freelancers.js": "aa55cc9803b94261"
+   },
+   "text": "e74c634ea14a34fe"
   }
  }
 }

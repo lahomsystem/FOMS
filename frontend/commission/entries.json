@@ -1,0 +1,4 @@
+{
+  "screens": { "commission-settings": "settings.ts", "commission-my": "my.ts" },
+  "styles": { "commission-settings.css": "settings.css", "commission-my.css": "my.css" }
+}

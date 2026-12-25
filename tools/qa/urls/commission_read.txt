@@ -143,4 +143,4 @@
 @accounting /admin/sales-freelancers
 @accounting_staff /admin/sales-freelancers
 @sales /admin/sales-freelancers => 403
-@freelancer /admin/sales-freelancers => 403
+@freelancer /admin/sales-freelancers => 302

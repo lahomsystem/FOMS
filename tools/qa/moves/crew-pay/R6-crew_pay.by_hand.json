@@ -56,11 +56,11 @@
     "test": "tests/domains/test_crew_pay_money_same.py::test_adjustment_rules_same"
   },
   "foms/services/installer_pay/live_cache.py:month": {
-    "why": "직접 만든 기억 대신 foms.core.memo 를 쓴다. 시간과 개수는 같다",
+    "why": "직접 만든 기억 대신 foms.core.memo 를 쓴다. 기억하는 5분은 같고, 재기 시작하는 때가 셈을 마친 때에서 셈을 시작한 때로 바뀌어 셈에 걸린 만큼 일찍 새로 센다",
     "test": "tests/domains/test_crew_pay_money_same.py::test_remembered_month_same"
   },
   "foms/services/installer_pay/live_cache.py:drop": {
-    "why": "직접 만든 기억 대신 foms.core.memo 를 쓴다. 시간과 개수는 같다",
+    "why": "직접 만든 기억 대신 foms.core.memo 를 쓴다. 기억하는 5분은 같고, 재기 시작하는 때가 셈을 마친 때에서 셈을 시작한 때로 바뀌어 셈에 걸린 만큼 일찍 새로 센다",
     "test": "tests/domains/test_crew_pay_money_same.py::test_remembered_month_same"
   },
   "foms/services/installer_pay/advances.py:_tax_types": {

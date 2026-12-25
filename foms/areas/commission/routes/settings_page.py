@@ -15,7 +15,7 @@ def sales_freelancers():
     if not is_accounting_or_admin(user) or getattr(user, "partner_org_id", None) is not None:
         abort(403)
     can_edit = str(getattr(user, "role", "") or "").strip().upper() == "ADMIN"
-    return render_template("admin/sales_freelancers.html", can_edit=can_edit,
+    return render_template("commission/settings.html", can_edit=can_edit,
                            api_url="/api/admin/sales-freelancers")
 
 

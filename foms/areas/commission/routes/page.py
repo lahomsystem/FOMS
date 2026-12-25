@@ -108,7 +108,7 @@ def my_commission():
 
     next_month = _shift_month(month, 1)
     return render_template(
-        "sales_commission/my_commission.html",
+        "commission/my.html",
         **view,
         viewing_name=name,
         month_label=f"{month[:4]}년 {int(month[5:7])}월",

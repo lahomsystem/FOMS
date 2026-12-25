@@ -104,7 +104,7 @@ POST /api/admin/sales-freelancers {"user_id": 5, "match_name": "시험영업", "
 POST /api/admin/sales-freelancers {"user_id": 5, "match_name": "시험영업", "start_month": "2026-11", "tax_type": "없는 방식", "active": true, "rate": {"effective_month": "2026-11", "lahom_bp": 100, "haud_bp": 200, "personal_bp": 300}, "version": 3} => 400
 POST /api/admin/sales-freelancers {"user_id": 2, "match_name": "시험영업", "start_month": "2026-11", "tax_type": "NONE", "active": true, "rate": {"effective_month": "2026-11", "lahom_bp": 100, "haud_bp": 200, "personal_bp": 300}, "version": 3} => 400
 POST /api/admin/sales-freelancers {"user_id": 99999, "match_name": "시험영업", "start_month": "2026-11", "tax_type": "NONE", "active": true, "rate": {"effective_month": "2026-11", "lahom_bp": 100, "haud_bp": 200, "personal_bp": 300}, "version": 3} => 404
-POST /api/admin/sales-freelancers {} => 400
+POST /api/admin/sales-freelancers {} => 409
 POST /api/admin/sales-freelancers {"user_id": 5, "match_name": "시험영업", "start_month": "2026-11", "tax_type": "NONE", "active": true, "rate": {"effective_month": "2026-11", "lahom_bp": 100, "haud_bp": 200, "personal_bp": 300}, "version": 3}
 /api/admin/sales-freelancers
 POST /api/admin/sales-freelancers {"user_id": 5, "match_name": "시험영업 둘", "start_month": "2026-11", "tax_type": "VAT_10", "active": true, "rate": {"effective_month": "2026-11", "lahom_bp": 100, "haud_bp": 200, "personal_bp": 300}, "version": 4}

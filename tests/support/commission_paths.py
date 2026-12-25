@@ -82,7 +82,13 @@ _CODE = {
 
 _PATCHES: dict[str, tuple[str, str]] = {}
 
-_FILES: dict[str, tuple[str, str]] = {}
+_FILES: dict[str, tuple[str, str]] = {
+    # templates · static 아래 경로
+    "SETTINGS_SCRIPT": ("js/admin/sales-freelancers.js", "dist/commission-settings.js"),
+    "MY_TEMPLATE": ("sales_commission/my_commission.html", "commission/my.html"),
+    "MY_SCRIPT": ("js/sales_commission/my-commission-drawings.js", "dist/commission-my.js"),
+    "MY_STYLE": ("css/contexts/sales_commission/my-commission.css", "dist/commission-my.css"),
+}
 
 _TABLE = AreaPaths("commission", _CODE, _PATCHES, _FILES)
 

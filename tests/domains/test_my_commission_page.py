@@ -14,6 +14,7 @@ from db import db_session
 from foms.services.sales_commission.settings import add_rate, load_settings, save_freelancer
 from models import Order, SalesCommissionInput
 from tests.domains.test_auth_finance import _make_user
+from tests.support import commission_paths
 from tests.support.client_helpers import client_logged_in as _client
 
 PAGE = "/erp/my-commission"
@@ -278,11 +279,11 @@ def test_no_inline_style_and_no_script(app):
     content = _content(_html(_client(app, world["fl"])))
     assert 'style="' not in content
     assert "<script" not in content
-    src = open("templates/sales_commission/my_commission.html", encoding="utf-8").read()
+    src = open(f"templates/{commission_paths.MY_TEMPLATE}", encoding="utf-8").read()
     assert not re.search(r"\sstyle=", src)
     scripts = re.findall(r"<script\b[^>]*>", src)
-    assert scripts == ["<script src=\"{{ asset_url('js/sales_commission/my-commission-drawings.js') }}\" defer>"]
-    assert "css/contexts/sales_commission/my-commission.css" in src
+    assert scripts == [f"<script src=\"{{{{ asset_url('{commission_paths.MY_SCRIPT}') }}}}\" defer>"]
+    assert commission_paths.MY_STYLE in src
 
 
 # --------------------------------------------------------------------------

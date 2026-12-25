@@ -1,0 +1,19 @@
+{
+  "moves": {
+    "templates/commission/my.html": {
+      "about": "프리랜서 본인이 보는 내 수수료 화면.",
+      "from": ["templates/sales_commission/my_commission.html"]
+    },
+    "frontend/commission/my.css": {
+      "about": "내 수수료 화면의 꾸밈.",
+      "from": ["static/css/contexts/sales_commission/my-commission.css"]
+    },
+    "frontend/commission/my.ts": {
+      "from": ["static/js/sales_commission/my-commission-drawings.js:fileOf as photoOf"]
+    }
+  },
+  "assets": {
+    "css/contexts/sales_commission/my-commission.css": "dist/commission-my.css",
+    "js/sales_commission/my-commission-drawings.js": "dist/commission-my.js"
+  }
+}

@@ -21,6 +21,7 @@ from foms.services.sales_commission.settings import (
 )
 from models import SecurityLog, SystemSetting, User
 from tests.domains.test_auth_finance import _login, _make_user
+from tests.support import commission_paths
 from tests.support.policy_fixtures import policy_on  # noqa: F401 — fixture
 
 API = "/api/admin/sales-freelancers"
@@ -285,7 +286,7 @@ def test_page_admin_has_edit_controls(app):
     html = resp.get_data(as_text=True)
     assert resp.status_code == 200
     assert 'data-can-edit="1"' in html and "data-sf-form" in html and "data-sf-rate-form" in html
-    assert "js/admin/sales-freelancers.js?v=" in html
+    assert f"{commission_paths.SETTINGS_SCRIPT}?v=" in html
 
 
 @pytest.mark.parametrize("role,team", [("MANAGER", "ACCOUNTING"), ("STAFF", "ACCOUNTING")])
