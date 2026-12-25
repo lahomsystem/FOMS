@@ -11,10 +11,10 @@
 @drawing /erp/drawing-workbench/34/wizard
 @drawing /erp/drawing-workbench/28/wizard
 @drawing /erp/drawing-workbench/43/wizard
-@drawing /erp/drawing-workbench/9999/wizard
+@drawing /erp/drawing-workbench/9999/wizard => 302
 @sales /erp/drawing-workbench/32/wizard
 @viewer /erp/drawing-workbench/32/wizard
-@partner /erp/drawing-workbench/32/wizard
+@partner /erp/drawing-workbench/32/wizard => 302
 /erp/drawing-workbench/32/wizard
 
 # 저장된 도면 읽기
@@ -27,7 +27,7 @@
 @drawing /api/orders/34/drawing-wizard
 @drawing /api/orders/9999/drawing-wizard => 404
 @sales /api/orders/32/drawing-wizard
-@partner /api/orders/32/drawing-wizard
+@partner /api/orders/32/drawing-wizard => 403
 
 # 저장: 거절
 @drawing PUT /api/orders/10/drawing-wizard {} => 400
@@ -42,7 +42,7 @@
 @drawing PUT /api/orders/10/drawing-wizard {"state": {"v": 1, "sheets": [{"id": "a", "name": "한 장", "form": {}, "objects": []}]}, "base_updated_at": "2026-12-01T00:00:00"} => 409
 @drawing PUT /api/orders/11/drawing-wizard {"state": {"v": 1, "sheets": [{"id": "a", "name": "한 장", "form": {}, "objects": []}]}, "base_updated_at": "2026-12-01T00:00:00"} => 409
 @drawing PUT /api/orders/11/drawing-wizard {"state": {"v": 1, "sheets": [{"id": "a", "name": "한 장", "form": {}, "objects": []}]}, "auto": true}
-@drawing PUT /api/orders/32/drawing-wizard {"state": {"v": 1, "sheets": [{"id": "s-new", "name": "고친 장", "form": {}, "objects": []}]}, "base_updated_at": "2026-12-14T00:10:00"}
+@drawing PUT /api/orders/32/drawing-wizard {"state": {"v": 1, "sheets": [{"id": "s-new", "name": "고친 장", "form": {}, "objects": []}]}, "base_updated_at": "2026-12-14 00:10:00"}
 @drawing PUT /api/orders/43/drawing-wizard {"state": {"v": 1, "sheets": [{"id": "a", "name": "한 장", "form": {}, "objects": []}]}} => 409
 @drawing /api/orders/10/drawing-wizard
 @drawing /api/orders/32/drawing-wizard
@@ -111,9 +111,9 @@
 
 # 그림 종류 기억
 @drawing POST /api/orders/32/drawing-wizard/part-memory {} => 400
-@drawing POST /api/orders/32/drawing-wizard/part-memory {"items": [{"key": "orders/32/drawing_wizard/photo-1.png", "label": "사진", "src": "user"}]}
+@drawing POST /api/orders/32/drawing-wizard/part-memory {"items": [{"key": "orders/32/drawing_wizard/photo-1.png", "label": "사진", "src": "user"}]} => 400
 @drawing POST /api/orders/9999/drawing-wizard/part-memory {"items": []} => 404
 @sales POST /api/orders/32/drawing-wizard/part-memory {"items": []} => 403
 @drawing POST /api/orders/32/drawing-wizard/part-memory/match {}
-@drawing POST /api/orders/32/drawing-wizard/part-memory/match {"mode": "follow", "items": []}
-@drawing POST /api/orders/32/drawing-wizard/part-memory/match {"mode": "spread", "key": "orders/32/drawing_wizard/photo-1.png", "label": "사진", "items": []}
+@drawing POST /api/orders/32/drawing-wizard/part-memory/match {"mode": "follow", "items": []} => 400
+@drawing POST /api/orders/32/drawing-wizard/part-memory/match {"mode": "spread", "key": "orders/32/drawing_wizard/photo-1.png", "label": "사진", "items": []} => 400

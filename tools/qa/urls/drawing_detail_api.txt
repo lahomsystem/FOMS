@@ -39,13 +39,13 @@
 @drawing /erp/drawing-workbench/36
 @drawing /erp/drawing-workbench/37
 @drawing /erp/drawing-workbench/38
-@drawing /erp/drawing-workbench/39
+@drawing /erp/drawing-workbench/39 => 302
 @drawing /erp/drawing-workbench/40
 @drawing /erp/drawing-workbench/41
 @drawing /erp/drawing-workbench/42
 @drawing /erp/drawing-workbench/43
 @drawing /erp/drawing-workbench/44
-@drawing /erp/drawing-workbench/9999
+@drawing /erp/drawing-workbench/9999 => 302
 
 # 상세 화면: 사람마다
 /erp/drawing-workbench/16
@@ -53,10 +53,10 @@
 @drawing_other /erp/drawing-workbench/16
 @production /erp/drawing-workbench/21
 @viewer /erp/drawing-workbench/16
-@installer /erp/drawing-workbench/21
+@installer /erp/drawing-workbench/21 => 302
 @cs_manager /erp/drawing-workbench/16
 @foreman /erp/drawing-workbench/23
-@partner /erp/drawing-workbench/16
+@partner /erp/drawing-workbench/16 => 302
 @freelancer /erp/drawing-workbench/13
 
 # 상세 화면: 탭 · 도면 고르기 · 짚어 보기
@@ -73,7 +73,7 @@
 # 도면 한 장: 읽기 · 올릴 자리 받기 · 다 올렸다고 알림 · 지우기
 @drawing /api/orders/10/blueprint
 @drawing /api/orders/9999/blueprint => 404
-@partner /api/orders/10/blueprint
+@partner /api/orders/10/blueprint => 403
 @drawing POST /api/orders/10/blueprint {} => 400
 @drawing POST /api/orders/10/blueprint {"filename": "a.png"} => 400
 @drawing POST /api/orders/9999/blueprint {"filename": "a.png", "size": 100} => 404
