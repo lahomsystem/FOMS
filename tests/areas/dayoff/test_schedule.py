@@ -61,3 +61,14 @@ def test_한_주문이_그날_줄을_여러_개_가져도_한_곳으로_센다(c
     db_session.commit()
     counted = new.worker_day_counts(db_session, ["2026-12-23"])
     assert counted == old.worker_day_counts(db_session, ["2026-12-23"]) == {"2026-12-23": {ME.name: 1}}
+
+
+def test_옛_방식_주문은_시공_날짜_줄이_남아도_세지_않는다(client) -> None:
+    paper = add_order(days=("2026-12-23",), workers=[ME.name])
+    db_session.get(Order, paper).is_erp_order = False
+    db_session.commit()
+    db_session.query(OrderScheduleDate).filter_by(order_id=paper).delete()
+    db_session.add(OrderScheduleDate(order_id=paper, kind="construction", date="2026-12-23", source="test"))
+    db_session.commit()
+    counted = new.worker_day_counts(db_session, ["2026-12-23"])
+    assert counted == old.worker_day_counts(db_session, ["2026-12-23"]) == {}

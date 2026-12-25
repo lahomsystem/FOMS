@@ -43,7 +43,7 @@ def _statuses(answers) -> list[int]:
 
 
 def _waiting() -> None:
-    """신청 1 · 2 는 기다리는 것, 3 은 받아 준 것, 4 는 거절한 것, 5 는 취소한 것, 6 은 설정에서 사라진 이름."""
+    """신청 1 · 2 는 기다리는 것, 3 은 받아 준 것, 4 는 거절한 것, 5 는 취소한 것, 6 은 설정에서 사라진 이름, 7 은 하나 더 기다리는 것."""
     add_settings()
     add_work()
     add_request(1, ["2026-12-24", "2026-12-23", MY_OFF], memo="가짜 까닭")
@@ -52,6 +52,7 @@ def _waiting() -> None:
     add_request(1, ["2026-12-30"], status="REJECTED", reason="가짜 거절")
     add_request(1, ["2026-12-31"], status="CANCELED")
     add_request(1, ["2027-01-02"], name="가짜떠난이")
+    add_request(1, ["2027-01-03"])
 
 
 @pytest.mark.parametrize("query", ["", "?status=all", "?status=ALL", "?status=WAITING", "?status=모름", "?status= ALL "])
@@ -59,8 +60,8 @@ def test_목록(pair, query) -> None:
     (status, text), = pair(_waiting, [_list(query)])
     data = json.loads(text)["data"]
     assert status == 200
-    assert data["waiting_count"] == 3
-    assert len(data["requests"]) == (6 if "ALL" in query.upper() else 3)
+    assert data["waiting_count"] == 4
+    assert len(data["requests"]) == (7 if "ALL" in query.upper() else 4)
 
 
 def test_신청이_없어도_목록은_열린다(pair) -> None:
