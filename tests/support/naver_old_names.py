@@ -326,6 +326,8 @@ class Watch:
     """시험마다 새 네이버 함수와 옛 네이버 함수 가운데 무엇이 돌았는지 적는 pytest 플러그인."""
 
     TOOL = 4
+    #: 이 준비물을 쓰는 시험은 같은 주소를 옛 코드와 새 코드에 차례로 묻는다(`tests/domains/test_area_guard.py`). 옛 함수가 도는 것이 맞다.
+    ASKS_BOTH = "answers"
 
     def __init__(self, names: OldNames) -> None:
         self.tests: dict[str, Ran] = {}
@@ -358,7 +360,7 @@ class Watch:
     @pytest.hookimpl(wrapper=True)
     def pytest_runtest_call(self, item: pytest.Item) -> Iterator[None]:
         result = yield
-        if self._now.old:
+        if self._now.old and self.ASKS_BOTH not in getattr(item, "fixturenames", ()):
             pytest.fail(f"새 코드로 돌리는 시험인데 옛 네이버 함수가 돌았습니다: {', '.join(sorted(self._now.old))}", pytrace=False)
         return result
 

@@ -43,10 +43,10 @@ PROFILE = AreaProfile(
         BehaveRun("phone-manage", "naver", ("phone_history", "phone_manage"))),
     shots=(
         FIRST,
+        Shot("ghost", "짝 없는 주문을 폄", (click("summary.wb-ghost__head"),)),
         Shot("house", "집 하나를 엶", (click(".wb-row", 1),)),
-        Shot("claim", "취소 · 반품만", (click('.wb-chip[data-filter="claim"]'),)),
-        Shot("ghost", "짝 없는 주문을 폄", (click('.wb-chip[data-filter="all"]'), click("summary.wb-ghost__head"))),
         Shot("bulk", "모두 고름", (click("#wb-pick-all"),)),
+        Shot("claim", "취소 · 반품만", (click('.wb-chip[data-filter="claim"]'),)),
         Shot("history", "이력", (click('.wb-tab[data-tab="all"]'),))),
     phone_shots=(
         FIRST,

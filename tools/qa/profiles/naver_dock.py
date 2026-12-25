@@ -29,7 +29,7 @@ PROFILE = AreaProfile(
         BehaveRun("dock", "naver_dock", ("chips", "fill_all", "marks", "phone_marks", "assign", "not_saved", "drawer")),),
     shots=(
         FIRST,
-        Shot("filled", "칩을 눌러 넣음", (go("/edit/5"), *CHIPS)),
+        Shot("filled", "칩을 눌러 넣음", (go("/edit/5"), *CHIPS), optional=True),  # 태블릿에서는 창이 닫혀 있어 누를 칩이 없다
         Shot("extra", "추가 상품이 있는 주문", (go("/edit/15"),))),
     phone_shots=(
         FIRST,
