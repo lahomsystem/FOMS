@@ -134,6 +134,7 @@ def people(app: Any, tmp_path: Any, monkeypatch: pytest.MonkeyPatch) -> Iterator
     """견주기 도구와 같은 자료를 심고 계정을 준다. 자료가 바꿔 놓은 환경 값은 끝나고 되돌린다."""
     before = dict(os.environ)
     monkeypatch.chdir(tmp_path)
+    monkeypatch.setitem(app.config, "WRITE_GUARD_ENABLED", True)  # 자료가 켜 놓은 값도 끝나면 되돌린다
     with app.app_context():
         admin = create_user("qa_admin", role="ADMIN", name="이영희", password="x")
         users = {key: create_user(who["username"], role=who["role"], team=who["team"], name=who["name"], password="x")
