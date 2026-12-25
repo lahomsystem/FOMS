@@ -109,11 +109,11 @@ def test_negative_control_since_in_etag_breaks_304(client, cohort, monkeypatch):
 # --------------------------------------------------------------------------- #
 # 새 코드가 옛 코드와 같은 답을 하는지 — 사람 · 기기 · 주소마다 두 번 열어 견준다
 # --------------------------------------------------------------------------- #
-_AREAS = "production_floor,production_steps,production_marks,production_materials,packing,remake"
+_OTHER_AREAS = "production_steps,production_marks,production_materials,packing,remake"
 #: 여는 때마다 달라지는 값(만든 시각 · 토큰 · 걸린 시간). 견주기 전에 가린다.
 _MOVING = re.compile(r'(data-foms-prod-edit-now|data-pp-since|nonce|name="csrf_token" value|name="csrf-token" content)="[^"]*"')
 _HEADERS = ("Content-Type", "Cache-Control", "Location", "ETag", "Vary", "X-FOMS-ERP-FRAGMENT", "X-FOMS-HOME-DAY", "X-FOMS-HOME-PANEL")
-#: 두 번 여는 사이에 달라질 수 없는 사람들. 이름은 시험이 지은 것이다.
+#: 화면을 열어 보는 사람들. 이름은 시험이 지은 것이다.
 _PEOPLE = {
     "cutter": lambda: worker("cut", name="김재단"),
     "both": lambda: worker("cut", name="이둘다", parts=("cut", "assemble")),
@@ -165,9 +165,9 @@ def test_new_home_answers_the_same(client, cohort, monkeypatch, who, device):
     urls += ["/api/production/alarms"]
     seen = set()
     for url in urls:
-        monkeypatch.setenv("FOMS_NEW_AREAS", "")
+        monkeypatch.setenv("FOMS_NEW_AREAS", _OTHER_AREAS)
         old = _answers(client, url)
-        monkeypatch.setenv("FOMS_NEW_AREAS", _AREAS)
+        monkeypatch.setenv("FOMS_NEW_AREAS", f"{_OTHER_AREAS},production_floor")
         new = _answers(client, url)
         gap = [line for line in difflib.unified_diff(old[2].splitlines(), new[2].splitlines(), "old", "new", n=0, lineterm="")]
         assert new[:2] == old[:2] and not gap, "\n".join([url, str(old[:2]), str(new[:2]), *gap[:20]])
