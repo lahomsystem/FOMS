@@ -1,0 +1,204 @@
+{# AS 화면의 창들. 사진 · PUSH 확인 · 주변 일정 · 지도 · 영업 전달 배정과 알림 글.
+#}<div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1060;">
+  <div id="saveToast" class="toast align-items-center text-white bg-success border-0 shadow-lg" role="alert"
+    aria-live="assertive" aria-atomic="true">
+    <div class="d-flex">
+      <div class="toast-body d-flex align-items-center">
+        <i class="fas fa-check-circle me-2"></i>
+        <span id="toastMessage">변경사항이 저장되었습니다.</span>
+      </div>
+      <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"
+        aria-label="Close"></button>
+    </div>
+  </div>
+</div>
+
+<!-- AS 대시보드 첨부 파일 모달 (ERP 첨부 파일 모달과 동일 구조: 탭 + 카드 갤러리, 미리보기 시 GlobalImageViewer) -->
+<div class="modal fade" id="asErpAttachmentsCategoryModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-xl modal-fullscreen-md-down">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="fas fa-paperclip"></i> 첨부 파일</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+          <div class="d-flex flex-wrap gap-2 flex-grow-1" id="erp-attachments-category-tabs">
+            <!-- 실측/도면/시공/AS 탭, JS로 채움 -->
+          </div>
+          <div class="d-flex align-items-center gap-2">
+            <div class="foms-as-kind" role="group" aria-label="올리는 것"><button type="button" data-as-kind="" aria-pressed="true">사진</button><button type="button" data-as-kind="drawing" aria-pressed="false">도면</button></div>
+            <input type="file" id="as-modal-upload-input" class="d-none" accept="image/*,video/*,.pdf,.doc,.docx"
+              multiple>
+            <button type="button" class="btn btn-sm btn-primary" id="as-modal-upload-btn" title="AS 사진/파일 추가 (R2 업로드)">
+              <i class="fas fa-upload"></i> AS 사진 추가
+            </button>
+          </div>
+        </div>
+        <div id="as-modal-upload-status" class="small text-muted mb-2" style="display: none;"></div>
+        <div class="row g-2" id="erp-attachments-category-gallery">
+          <!-- 카드 갤러리, JS로 채움 -->
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-info" id="as-modal-channel-push-btn"
+          title="AS 접수 내용 + AS 첨부만 AS방으로 전송">
+          <i class="fas fa-paper-plane"></i> AS PUSH
+        </button>
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+          <i class="fas fa-times"></i> 닫기
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% include 'as_board/push_confirm.html' %}
+
+<!-- Schedule Search Modal -->
+<div class="modal fade" id="scheduleSearchModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-fullscreen-md-down">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="fas fa-map-marked-alt"></i> 가까운 일정 찾기</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <small class="text-muted">기준 주소 <span class="text-secondary">(수정 후 재검색 가능)</span></small>
+            <a id="scheduleMapLink" href="#" target="_blank" rel="noopener noreferrer"
+               class="btn btn-sm btn-outline-warning" style="display:none; white-space:nowrap;">
+              <i class="fas fa-map-marker-alt me-1"></i>카카오지도 보기
+            </a>
+          </div>
+          <div class="input-group input-group-sm">
+            <input type="text" id="scheduleSearchAddr" class="form-control" placeholder="주소 입력">
+            <button type="button" class="btn btn-primary" id="scheduleSearchRetryBtn">
+              <i class="fas fa-search"></i> 재검색
+            </button>
+          </div>
+          <div id="scheduleSearchFallbackAlert" class="alert alert-warning py-1 px-2 mt-2 small mb-0" style="display:none;" data-foms-no-autodismiss>
+            <i class="fas fa-exclamation-triangle me-1"></i>주소를 지도에서 찾을 수 없어 날짜순으로 표시합니다. 주소를 수정 후 재검색하세요.
+          </div>
+        </div>
+        <div id="scheduleSearchRadiusBadge" class="text-muted small mb-2 px-1" style="display:none;">
+          <i class="fas fa-circle-notch me-1"></i><span id="scheduleSearchRadiusText"></span>
+        </div>
+        <!-- 정렬 탭 -->
+        <ul class="nav nav-tabs mb-3" id="scheduleSortTabs" role="tablist" style="display:none;">
+          <li class="nav-item" role="presentation">
+            <button class="nav-link active" data-sort="distance" type="button" role="tab">
+              <i class="fas fa-route me-1"></i>거리순
+            </button>
+          </li>
+          <li class="nav-item" role="presentation">
+            <button class="nav-link" data-sort="date" type="button" role="tab">
+              <i class="fas fa-calendar-alt me-1"></i>날짜순
+            </button>
+          </li>
+          <li class="nav-item" role="presentation">
+            <button class="nav-link" data-sort="combined" type="button" role="tab">
+              <i class="fas fa-layer-group me-1"></i>복합
+            </button>
+          </li>
+        </ul>
+        <div class="list-group" id="scheduleSearchResults">
+          <!-- Results -->
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Schedule Map Modal (가까운 일정 찾기 — 기준↔시공지 경로)
+     지도 = 카카오 지도 JS SDK(실측 지도와 동일 스택). SDK 는 모달을 처음 열 때 공용 모듈
+     static/js/common/foms-schedule-map.js 가 lazy 주입한다 — 여기서 CDN script 를 미리 걸지
+     않는다(가드 G2). 키 SSOT = geocode_config. -->
+<div class="modal fade" id="scheduleMapModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-fullscreen-md-down">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">
+          <i class="fas fa-route"></i> 기준 ↔ 시공지 거리 측정
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-0">
+        <div id="scheduleMapContainer" class="schedule-map-container" data-kakao-js-key="{{ kakao_js_key or '' }}"></div>
+        <div id="scheduleMapRouteInfo" class="p-3">
+          <div class="text-center text-muted py-3">
+            <div class="spinner-border spinner-border-sm me-2" role="status"></div>경로 계산 중...
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 전달 배정 모달 (AS 영업/택배 → 영업 실측 일정에 태우기)
+     스펙: docs/specs/2026-09-09-as-sales-delivery-measurement-assignment-design.md §7.
+     목업: Claude Design "AS 전달 배정 화면" AssignModal / NoCandidate 아트보드.
+     후보는 GET /api/orders/nearby?kind=measurement 가, 쓰기는 POST /api/orders/<id>/sales-delivery
+     가 소유한다. 기존 '가까운 일정 찾기' 모달(#scheduleSearchModal)과는 엔드포인트·상태·
+     액션이 전부 달라 재사용하지 않는다(설계서 §7 — 분리 지시). -->
+<div class="modal fade" id="salesDeliveryModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-xl modal-dialog-centered modal-fullscreen-md-down">
+    <div class="modal-content erp-as-sd-modal">
+      <div class="modal-header">
+        <div class="erp-as-sd-modal__titlewrap">
+          <h5 class="modal-title" id="salesDeliveryModalTitle">실측 일정에 태우기</h5>
+          <div class="erp-as-sd-modal__subtitle" id="salesDeliveryModalSubtitle"></div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="닫기"></button>
+      </div>
+      <div class="modal-body">
+        <div class="erp-as-sd-modal__addr">
+          <i class="fas fa-map-marker-alt erp-as-sd-modal__pin" aria-hidden="true"></i>
+          <span class="erp-as-sd-modal__addr-text" id="salesDeliveryModalAddress"></span>
+          <span class="erp-as-sd-modal__radius" id="salesDeliveryRadius"></span>
+        </div>
+        {# 정렬 탭 3종 — 후보 리스트 3개(by_distance/by_date/by_combined)를 갈아끼운다. #}
+        <ul class="nav nav-tabs erp-as-sd-modal__tabs" id="salesDeliverySortTabs" role="tablist">
+          <li class="nav-item"><button type="button" class="nav-link active" data-sd-sort="distance">가까운 순</button></li>
+          <li class="nav-item"><button type="button" class="nav-link" data-sd-sort="date">빠른 날짜순</button></li>
+          <li class="nav-item"><button type="button" class="nav-link" data-sd-sort="combined">복합 추천</button></li>
+        </ul>
+        <div class="erp-as-sd-modal__list" id="salesDeliveryResults" aria-live="polite"></div>
+        {# 후보 0건(parcel_suggested) 빈 상태 — 택배 전환이 1차 버튼이다(사용자 결정 2026-09-09). #}
+        <div class="erp-as-sd-empty d-none" id="salesDeliveryEmpty">
+          <i class="fas fa-map-location-dot erp-as-sd-empty__icon" aria-hidden="true"></i>
+          <div class="erp-as-sd-empty__title">30km 안에 예정된 실측 일정이 없습니다</div>
+          <div class="erp-as-sd-empty__desc">
+            <span>앞으로 이 주소 근처로 나가는 실측 일정이 없습니다.</span>
+            <span>택배로 보내면 오늘 바로 처리됩니다.</span>
+          </div>
+          <div class="erp-as-sd-empty__actions">
+            <button type="button" class="erp-as-sd-empty__primary js-as-sd-parcel">
+              <i class="fas fa-truck" aria-hidden="true"></i><span>택배로 보내기</span>
+            </button>
+            <div class="erp-as-sd-parcelbox">
+              <span class="erp-as-sd-parcelbox__label">택배 정보 (보내기 전에 적어도 됩니다)</span>
+              <div class="erp-as-sd-parcelbox__row">
+                <input type="text" class="erp-pro-input erp-as-sd-parcelbox__carrier" id="salesDeliveryCarrier"
+                  placeholder="택배사(선택)" maxlength="60">
+                <input type="text" class="erp-pro-input erp-as-sd-parcelbox__tracking" id="salesDeliveryTracking"
+                  placeholder="송장번호 입력(선택)" maxlength="60">
+              </div>
+            </div>
+            <button type="button" class="erp-as-sd-empty__secondary" data-bs-dismiss="modal">
+              <i class="far fa-clock" aria-hidden="true"></i><span>그래도 대기 목록에 두기</span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer erp-as-sd-modal__footer">
+        <button type="button" class="erp-as-sd-modal__parcel js-as-sd-parcel">
+          <i class="fas fa-truck" aria-hidden="true"></i><span>택배로 보내기</span>
+        </button>
+        <span class="erp-as-sd-modal__status js-as-sd-modal-msg" role="status" aria-live="polite"></span>
+        <button type="button" class="erp-pro-btn erp-pro-btn--secondary" data-bs-dismiss="modal">닫기</button>
+      </div>
+    </div>
+  </div>
+</div>

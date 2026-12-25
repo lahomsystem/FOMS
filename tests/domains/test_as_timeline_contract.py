@@ -322,7 +322,7 @@ _AS_LOG_WRITE_CALL_SITES = {
     # append_production_log 가 escape 해 넣는다(사용자 입력 없음).
     ("foms/services/production/as_production_done.py", "append_production_log"),
     # 새 AS 구역(as_board · as_visits) — 위 옛 자리들을 글자 그대로 옮긴 사본이라 거르는 자리도 같다.
-    ("foms/areas/as_board/service/round_chart.py", "_legacy_entries_from_content"),
+    ("foms/areas/as_board/service/round_entries.py", "_legacy_entries_from_content"),
     ("foms/areas/as_visits/routes/fault.py", "append_system_log"),
     ("foms/areas/as_visits/routes/log.py", "append_client_log"),
     ("foms/areas/as_visits/routes/log.py", "append_verdict_log"),

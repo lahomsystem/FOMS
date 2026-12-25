@@ -1,0 +1,291 @@
+{# AS 화면 본문. 알림 띠 · 탭 · 목록 · 쪽 번호의 자리를 잡는다.
+#}{# AS 날짜 컬럼 헤더 정렬 링크. 활성 열은 방향을 뒤집고, 비활성 열은 오름차순부터 시작한다
+   (sort_key/sort_dir 서버 정렬이라 페이지 경계를 넘어 전체가 정렬된다). #}
+{% macro as_sort_link(key, label) %}
+  {% set _active = (sort_key|default('received')) == key %}
+  {% set _next_dir = ('asc' if sort_dir == 'desc' else 'desc') if _active else 'asc' %}
+  <a href="{{ url_for('erp_as_page.erp_as_dashboard', tab=as_tab, status=status_filter or '', billing=billing_filter or '', q=search_q or '', sort_key=key, sort_dir=_next_dir, mine='1' if erp_mine_only else '') }}"
+    class="text-decoration-none text-dark" title="클릭 시 {{ label }} 기준 정렬">
+    {{ label }}
+    {%- if _active %} {% if sort_dir == 'desc' %}<i class="fas fa-sort-down ms-1"></i>{% else %}<i class="fas fa-sort-up ms-1"></i>{% endif %}
+    {%- else %} <i class="fas fa-sort ms-1 text-muted"></i>{% endif %}
+  </a>
+{% endmacro %}
+{# foms-kv-rollout: erp_mobile_shell → kv-copy.js + queue card foms_order_contact_kv #}
+{% from 'as_visits/macros.html' import render_as_orderer_line, render_as_construction_workers, render_as_main_installer, render_as_history_line, render_as_timeline_cell, render_as_billing_badge, render_as_schedule_drift_badge, render_as_drift_jump_chip, render_sales_delivery_cell %}
+
+{# AS 타임라인 공용 컴포넌트(SSOT) — 컨텍스트 오버라이드(as-dashboard-body.css)보다 먼저 로드해
+   캐스케이드 순서를 지킨다(컴포넌트 → 컨텍스트 오버라이드). #}
+<link rel="stylesheet" href="{{ asset_url('dist/as-board.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-as-round-chart.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-as-attachment-order.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/contexts/cs/as-dashboard-body.css') }}">
+{# [방문 없이 종료] 단추 · '방문 없이 종료' 알약 · 닫힌 건의 흐린 방문일 — 주문 화면 창과 같은 파일(색 · 모양 한 벌). #}
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-as-close-no-visit.css') }}">
+{# 카드 CSS는 body 파셜에 둔다 → fast-tab 프래그먼트 스왑(as_dashboard_fragment.html)에도
+   함께 실려, 탭 이동 첫 진입에서 카드가 원시(미스타일)로 뜨는 FOUC를 막는다.
+   (head_extra 전용이면 전체 새로고침 전까지 카드 CSS가 누락된다) #}
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-as-mobile-card.css') }}">
+{# x-ignore 는 무거운 목록 칸(PC 표 · 카드 목록)에만 건다 — 셸이 조각을 끼우면 Alpine 의 MutationObserver 가 새 요소를
+   전부 훑는데(폰 AS 1만3천 개 — 4배 CPU 175~324ms) x-ignore 칸에서 멈춘다. 화면 뿌리에 걸면 안 된다: 뿌리 안에는
+   Alpine 토스트 호스트(#foms-alpine-toast-root)가 있어, 다른 탭에서 AS 로 넘어오면 토스트가 안 떴다(2026-11-18 실측, 11-17 판).
+   목록 칸 안에 Alpine 을 쓰려면 그 칸의 속성을 먼저 뺀다. #}
+<div class="erp-pro erp-mobile-shell erp-as-dashboard" data-erp-mobile-v2="{{ 'true' if erp_mobile_v2_enabled else 'false' }}">
+  {% if erp_mobile_v2_enabled %}
+    {% include 'partials/shared/erp_mobile_shell.html' %}
+    {% include 'as_board/phone_camera_bar.html' %}
+    <a class="foms-shell-fab d-md-none" href="{{ url_for('order_pages.add_order', open='erp-order', wizard=1) }}" aria-label="주문 생성">
+      <i class="fas fa-plus" aria-hidden="true"></i>
+    </a>
+  {% endif %}
+  <!-- Modern Header -->
+  <header class="erp-pro-header">
+    <h1 class="erp-pro-header__title">
+      <i class="fas fa-wrench"></i>
+      <span>AS 대시보드</span>
+    </h1>
+    <div class="erp-pro-header__actions">
+      {# 탭별 글자 크기(2026-11-09 사용자) #}
+      {% include 'partials/shared/foms_font_scale_control.html' %}
+      <a class="erp-pro-btn erp-pro-btn--secondary" href="{{ url_for('erp_dashboard.erp_dashboard') }}">
+        <i class="fas fa-arrow-left"></i>
+        <span class="d-none d-md-inline">ERP</span>
+      </a>
+    </div>
+  </header>
+  {% set erp_sub_nav_active = 'as' %}
+  {% include 'partials/shared/erp_sub_nav.html' %}
+
+  {# T15 과도기 안내 — "AS 내용" 2패널이 타임라인으로 바뀐 첫 진입에서 닫을 때까지. 닫음 정본은
+     쿠키 foms_as_timeline_hint_dismissed 라 서버가 그릴지 말지 정한다(as-dashboard.js 가 닫을 때 쓴다).
+     2026-11-16: 예전엔 d-none 으로 그린 뒤 JS 가 약 1초 뒤 벗겨 아래 단추 19개를 68px 밀었다(CLS 0.068). #}
+  {% if request.cookies.get('foms_as_timeline_hint_dismissed') != '1' %}
+  <div id="as-timeline-hint" class="as-timeline-hint" role="status">
+    <span class="as-timeline-hint__text">AS 내용이 이력 형식으로 바뀌었습니다. 기존 내용은 '이전 기록'에 그대로 있습니다.</span>
+    <button type="button" class="as-timeline-hint__dismiss" aria-label="안내 닫기">&times;</button>
+  </div>
+  {% endif %}
+
+  {# 기준 일정 드리프트 배너 — 렌더된 행 집합 기준(스펙 §8, 전체 미완료 AS 스캔 아님)이라
+     문구도 "현재 목록에서"로 정직하게 쓴다. 행 액션(재적용/무시/해제)은 행 배지가 소유하고
+     배너는 "누구인지 + 거기로 데려다주기"만 한다 — 건수만 알려주던 첫 배포판은 목록에서
+     빨간 배지를 손으로 찾아야 했다(실사용 피드백).
+     톤은 행 배지(.erp-as-drift-badge--ref_moved)·주문 상세 배너(.foms-as-drift-banner)와
+     같은 --erp-danger-dark 단색 채움. erp-pro-card 를 쓰지 않는 이유: 모바일 v2 코호트에서
+     foms-as-mobile-card.css 가 .erp-pro-card 를 background:transparent 로 덮어(더 높은
+     명시도 + 늦은 로드) 흰 글자만 남는다. #}
+  {% if drift_banner and drift_banner.count %}
+  <div class="as-schedule-drift-banner mb-3" id="as-schedule-drift-banner" role="alert">
+    <div class="as-schedule-drift-banner__head">
+      <i class="fas fa-exclamation-triangle as-schedule-drift-banner__icon" aria-hidden="true"></i>
+      <span class="as-schedule-drift-banner__title">현재 목록에서 기준 일정이 변경된 AS {{ drift_banner.count }}건</span>
+    </div>
+    <div class="as-schedule-drift-banner__chips">
+      {% for chip in drift_banner.chips %}
+      {{ render_as_drift_jump_chip(chip, 'as-row-', 'd-none d-md-inline-flex') }}
+      {{ render_as_drift_jump_chip(chip, 'as-card-', 'd-inline-flex d-md-none') }}
+      {% endfor %}
+      {# 상한 초과분은 반드시 문구로 밝힌다 — 조용한 절단 금지. #}
+      {% if drift_banner.overflow %}
+      <span class="as-schedule-drift-banner__overflow">외 {{ drift_banner.overflow }}건</span>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="erp-pro-card">
+{% include 'as_board/filters.html' %}
+    <div class="erp-pro-card__body">
+      {% if as_tab == 'incomplete' %}
+      {# 요약 pill = 버킷 필터 링크(데스크톱). 모바일 stats 칩과 동일 백엔드(bucket) 사용. #}
+      <div class="erp-as-summary-strip{% if erp_mobile_v2_enabled %} d-none d-md-grid{% endif %}" role="group" aria-label="AS 미완료 버킷 필터">
+        {% for b in [
+          {'key': 'total', 'label': '총 건수'},
+          {'key': 'visit_confirmed', 'label': '방문 확정'},
+          {'key': 'pending', 'label': '미결'},
+          {'key': 'unassigned', 'label': '아직 미정'},
+          {'key': 'paid_unconfirmed', 'label': '유상 미확정'}
+        ] %}
+        {% set _bucket_active = (as_bucket == b.key) or (b.key == 'total' and not as_bucket) %}
+        <a class="erp-as-summary-pill{% if _bucket_active %} is-active{% endif %}"
+          data-as-incomplete-summary="{{ b.key }}"
+          data-count="{{ as_incomplete_summary[b.key] }}"
+          {% if _bucket_active %}aria-current="true"{% endif %}
+          href="{{ url_for('erp_as_page.erp_as_dashboard', tab='incomplete', bucket=(none if b.key == 'total' else b.key), status=status_filter or '', billing=billing_filter or '', q=search_q or '', sort_dir=sort_dir, mine='1' if erp_mine_only else '') }}">
+          <span class="erp-as-summary-pill__label">{{ b.label }}</span>
+          <span class="erp-as-summary-pill__value">{{ as_incomplete_summary[b.key] }}건</span>
+        </a>
+        {% endfor %}
+      </div>
+      {% endif %}
+      {# 영업/택배 탭 요약 pill 4개(미배정/배정/전달완료/택배). 숫자는 **렌더된 행에서
+         파이썬이 집계**한 값이다(as_dashboard_display.apply_sales_delivery_display_fields
+         → drift_banner.sales_delivery_summary). 탭 카운트 SQL·탭 마크업은 손대지 않는다 —
+         그쪽은 test_erp_as_dashboard_tabs.py 의 정규식 계약이 고정한다. 필터 링크가 아닌
+         이유: 서버에 배정 상태 술어가 없다(JSONB 무인덱스 스캔 금지, 스펙 §9). #}
+      {% set _sd_sum = (drift_banner or {}).get('sales_delivery_summary') %}
+      {% if as_tab == 'sales_delivery' and _sd_sum %}
+      <div class="erp-as-sd-summary" role="group" aria-label="전달 배정 요약">
+        {% for p in [
+          {'key': 'unassigned', 'label': '미배정'},
+          {'key': 'assigned', 'label': '배정'},
+          {'key': 'delivered', 'label': '전달완료'},
+          {'key': 'parcel', 'label': '택배'}
+        ] %}
+        <span class="erp-as-sd-summary__pill erp-as-sd-summary__pill--{{ p.key }}"
+          data-as-sd-summary="{{ p.key }}" data-count="{{ _sd_sum[p.key] }}">
+          <span class="erp-as-sd-summary__dot" aria-hidden="true"></span>
+          <span class="erp-as-sd-summary__label">{{ p.label }}</span>
+          <span class="erp-as-sd-summary__value">{{ _sd_sum[p.key] }}</span>
+        </span>
+        {% endfor %}
+      </div>
+      {% if _sd_sum.drift %}
+      <div class="erp-as-sd-driftbar" role="alert">
+        <i class="fas fa-triangle-exclamation" aria-hidden="true"></i>
+        <span>실측일이 바뀐 전달 건 {{ _sd_sum.drift }}건 — 다시 확인이 필요합니다.</span>
+      </div>
+      {% endif %}
+      {% endif %}
+      {# 태블릿 가로(코호트) 전/후 대조 표면. 표시/은닉·배타(대조 표시 + 아래 데스크톱 테이블
+         은닉)는 foms-tablet-as-compare.css 코호트 @media 소유. 코호트 밖에선 base display:none
+         으로 완전 무동작 → 폰/세로/데스크톱 동작 불변(데스크톱 테이블 그대로). #}
+      {# coarse_pointer_surfaces: 위 @media 는 (pointer: coarse) 필수라 마우스 기기엔 표시
+         불가능한 죽은 마크업(실측 277.6KB = AS fragment 의 31.2%) — 아예 렌더하지 않는다. #}
+      {# 폰(터치 + 992 미만 창)도 대조 표면을 안 그린다 — 좁은 창은 위 @media(가로 ≥992)에 안 걸린다(판정 feature_flags.wants_wide_viewport_surfaces,
+         표식 wide_surface_omitted_marker.html: 창이 992 이상이 되면 foms-wide-surface-recover.js 가 다시 받는다). 아래 PC 표는 d-md-block 이라
+         폰 가로(768 이상)에서 보이지만 세로(대부분의 시간)엔 안 보인다 — 그래서 폰엔 자리표만 두고 창이 768 이상이 될 때 받아 끼운다(아래). #}{% if erp_mobile_v2_enabled and coarse_pointer_surfaces and wide_viewport_surfaces %}{% include 'as_board/tablet_compare.html' %}{% endif %}{% if erp_mobile_v2_enabled and not wide_viewport_surfaces %}{% include 'partials/shared/wide_surface_omitted_marker.html' %}{% endif %}
+{% include 'as_board/pc_table.html' %}
+
+      <!-- Mobile Card View -->
+      {# 광폭 마우스 PC(foms_ptr=fine + foms_vw=wide)에선 이 목록이 d-md-none 으로 꺼지므로 렌더하지
+         않고 표식만 남긴다 — 숨은 채로 프래그먼트의 절반(스테이징 실측 279KB·DOM 3,643개)을 차지해
+         AS 탭 전환이 9탭 중 가장 느렸다(2026-10-01 성능 검사). 창이 좁아지면 erp-shell.js 가 표식을
+         보고 화면을 다시 받는다(판정 feature_flags.wants_mobile_width_surfaces). #}
+      {% if erp_mobile_v2_enabled and mobile_width_surfaces %}
+      {% from 'partials/shared/mobile_queue_pager.html' import render_mobile_pager %}
+      {% set _as_ctx = [] %}
+      {% if as_tab %}{% set _ = _as_ctx.append('tab=' ~ as_tab|urlencode) %}{% endif %}
+      {% if status_filter %}{% set _ = _as_ctx.append('status=' ~ status_filter|urlencode) %}{% endif %}
+      {% if as_bucket %}{% set _ = _as_ctx.append('bucket=' ~ as_bucket|urlencode) %}{% endif %}
+      {% if billing_filter %}{% set _ = _as_ctx.append('billing=' ~ billing_filter|urlencode) %}{% endif %}
+      {% if search_q %}{% set _ = _as_ctx.append('q=' ~ search_q|urlencode) %}{% endif %}
+      {% if sort_dir %}{% set _ = _as_ctx.append('sort_dir=' ~ sort_dir|urlencode) %}{% endif %}
+      {% if erp_mine_only %}{% set _ = _as_ctx.append('mine=1') %}{% endif %}
+      <section class="erp-as-mobile-list foms-shell-body d-md-none" aria-label="AS 모바일 대시보드">
+        <div class="erp-as-mobile-list__sticky">
+          {% include 'as_board/phone_summary.html' %}
+        </div>
+        {% include 'as_board/phone_controls.html' %}
+        {# AS 재접수 바텀시트(T4). 카드마다 만들지 않고 목록당 1개만 두고 JS 가 탭한 카드의
+           data-* 로 채운다(카드 100장 × 시트 = fragment 비만). v2 코호트 전용 —
+           레거시 카드에는 재접수 버튼 자체가 없다. #}
+        {% include 'as_board/reintake_sheet.html' %}
+        {% if rows %}
+          <div class="erp-pro-order-cards foms-mobile-queue-list" x-ignore>
+            {% for r in rows %}{% include 'as_board/phone_card.html' %}{% endfor %}
+          </div>
+          {{ render_mobile_pager(url_for('erp_as_page.erp_as_dashboard'), _as_ctx|join('&'), page, total_pages) }}
+        {% else %}
+          <div class="erp-pro-empty">
+            <i class="fas fa-inbox"></i>
+            <p>데이터가 없습니다.</p>
+          </div>
+        {% endif %}
+      </section>
+      {% elif erp_mobile_v2_enabled %}
+      {% include 'partials/shared/mobile_surface_omitted_marker.html' %}
+      {% else %}
+      <div class="erp-pro-order-cards d-md-none" x-ignore>
+        {% if rows %}
+        {% for r in rows %}{% include 'as_board/phone_card.html' %}{% endfor %}
+        {% else %}
+        <div class="erp-pro-empty">
+          <i class="fas fa-inbox"></i>
+          <p>데이터가 없습니다.</p>
+        </div>
+        {% endif %}
+      </div>
+      {% endif %}
+      
+      <!-- Pagination (모바일 v2는 무한스크롤이 대체 → 데스크톱 전용) -->
+      {% if total_pages > 1 %}
+      <div class="mt-4 mb-2 d-flex flex-column align-items-center{% if erp_mobile_v2_enabled %} d-none d-md-block{% endif %}">
+        <nav aria-label="Page navigation">
+          <ul class="pagination pagination-sm mb-1">
+            <li class="page-item {% if page <= 1 %}disabled{% endif %}">
+              <a class="page-link" href="{{ url_for('erp_as_page.erp_as_dashboard', page=page-1, tab=as_tab, status=status_filter or '', billing=billing_filter or '', q=search_q or '', sort_key=sort_key|default('received'), sort_dir=sort_dir, mine='1' if erp_mine_only else '') }}" aria-label="Previous">
+                <span aria-hidden="true">&laquo;</span>
+              </a>
+            </li>
+            
+            {% set start_page = page - 2 %}
+            {% set end_page = page + 2 %}
+            {% if start_page < 1 %}
+              {% set start_page = 1 %}
+              {% set end_page = start_page + 4 %}
+            {% endif %}
+            {% if end_page > total_pages %}
+              {% set end_page = total_pages %}
+              {% set start_page = end_page - 4 %}
+              {% if start_page < 1 %}{% set start_page = 1 %}{% endif %}
+            {% endif %}
+
+            {% for p in range(start_page, end_page + 1) %}
+            <li class="page-item {% if p == page %}active{% endif %}">
+              <a class="page-link" href="{{ url_for('erp_as_page.erp_as_dashboard', page=p, tab=as_tab, status=status_filter or '', billing=billing_filter or '', q=search_q or '', sort_key=sort_key|default('received'), sort_dir=sort_dir, mine='1' if erp_mine_only else '') }}">{{ p }}</a>
+            </li>
+            {% endfor %}
+
+            <li class="page-item {% if page >= total_pages %}disabled{% endif %}">
+              <a class="page-link" href="{{ url_for('erp_as_page.erp_as_dashboard', page=page+1, tab=as_tab, status=status_filter or '', billing=billing_filter or '', q=search_q or '', sort_key=sort_key|default('received'), sort_dir=sort_dir, mine='1' if erp_mine_only else '') }}" aria-label="Next">
+                <span aria-hidden="true">&raquo;</span>
+              </a>
+            </li>
+          </ul>
+        </nav>
+        <div class="text-muted small">총 {{ total_orders }}건 ({{ page }}/{{ total_pages }}페이지)</div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div><!-- end erp-pro -->
+
+<datalist id="datalist-construction-workers"></datalist>
+
+<!-- Toast 알림 -->
+{% include 'as_board/modals.html' %}
+
+<div id="as-dashboard-config" class="d-none" data-search-query-compact="{{ (compact_search_q or '')|e }}" data-current-as-tab="{{ (as_tab or 'incomplete')|e }}" data-as-today="{{ as_today_iso|default('') }}"></div>
+{# 아래 스크립트 중 as-dashboard.js 만 셸 교체마다 다시 돈다(화면 초기화가 그 실행에 묶여 있다). 나머지는 문서 위임 + 싱글턴 가드뿐이라
+   다시 실행해도 가드에서 바로 돌아오므로 data-foms-run-once 로 문서당 한 번만 싣는다(erp-shell.js activateScripts — 교체마다 7개 덜 실행).
+   열 폭(as-dashboard-columns.js)은 교체 이벤트 · PC 표 늦게 받기 이벤트를 스스로 듣는다. #}
+{# 기준↔시공지 지도 공용 모듈(출고 AS 일정추천 모달과 공유). 클릭 시점 호출이라 순서 의존은
+   없지만 프래그먼트 경로에도 함께 실려야 지도 버튼이 죽지 않는다. #}
+<script src="{{ asset_url('js/common/foms-schedule-map.js') }}" defer data-foms-run-once="foms-schedule-map"></script>
+<script src="{{ asset_url('js/cs/as-attachment-order.js') }}" defer data-foms-run-once="as-attachment-order"></script>
+<script src="{{ asset_url('js/cs/as-push-confirm.js') }}" defer data-foms-run-once="as-push-confirm"></script>
+<script src="{{ asset_url('dist/as-board.js') }}" defer></script>
+{# AS 화면 'AS도면' 칸 [도면팀 부탁] 작은 창(완료 주문 AS 도면 설계서 §4.4). 파일 자체가 싱글턴 가드를 든다. #}
+<script src="{{ asset_url('js/cs/as-dashboard-drawing-request.js') }}" defer data-foms-run-once="as-dashboard-drawing-request"></script>
+{# PC 12열 컬럼 폭 조절(드래그 + localStorage). 모바일은 파일 자체가 조기 반환 —
+   body 파셜에 두는 이유는 CSS 와 같다(fast-tab 프래그먼트 스왑에도 함께 실려야 재초기화된다). #}
+<script src="{{ asset_url('js/cs/as-dashboard-columns.js') }}" defer data-foms-run-once="as-dashboard-columns"></script>
+{# 모바일 재접수 바텀시트 배선(T4). body 파셜에 둬야 fast-tab 프래그먼트 스왑에도 실린다
+   (erp-shell activateScripts 가 swap 마다 재실행 → 파일 자체가 싱글턴 가드를 든다). #}
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-as-finish-ask.css') }}">
+<script src="{{ asset_url('js/cs/as-finish-ask.js') }}" defer data-foms-run-once="as-finish-ask"></script>
+<script src="{{ asset_url('js/cs/as-reintake-sheet.js') }}" defer data-foms-run-once="as-reintake-sheet"></script>
+{# 회차 차트 현재 건 머리의 [AS 접수 취소] 단추(문서 위임 · 파일 자체가 싱글턴 가드). 주문 화면과 같은 파일이다. #}
+<script src="{{ asset_url('js/orders/erp-as-cancel.js') }}" defer data-foms-run-once="erp-as-cancel"></script>
+{# 완료일 칸의 [방문 없이 종료] 단추(문서 위임 · 싱글턴 가드). 주문 화면과 같은 파일이다.
+   사유는 주문 화면과 같은 공용 사유 시트로 묻는다(2026-12-17 시안 m2 — 안내 상자 notice 옵션이 든 판이라 핀을 새로 쓴다). #}
+{% include 'partials/shared/foms_reason_sheet.html' %}
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-reason-sheet.css') }}">
+<script src="{{ asset_url('js/foms/foms-reason-sheet.js') }}" defer></script>
+<script src="{{ asset_url('js/orders/erp-as-close-no-visit.js') }}" defer data-foms-run-once="erp-as-close-no-visit"></script>
+{# 태블릿 가로 대조 표면 CTA(일정 변경·AS 완료) 배선 — v2 코호트(폰+태블릿)만 로드.
+   표시 게이트는 CSS(coarse landscape)가 소유하므로 폰에선 버튼 은닉·무동작(문서 위임+싱글턴 가드). #}
+{% if erp_mobile_v2_enabled %}
+<script src="{{ asset_url('js/foms/tablet-as-compare.js') }}" defer data-foms-run-once="tablet-as-compare"></script>
+{% endif %}

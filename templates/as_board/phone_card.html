@@ -1,0 +1,262 @@
+{# 휴대폰 목록의 카드 한 장.
+#}{# AS 모바일 주문 카드 1건 — 초기 렌더 루프와 무한스크롤 청크가 공유(SSOT). 루프 변수 r 필요. #}
+{% from 'as_visits/macros.html' import render_as_orderer_line, render_as_construction_workers, render_as_main_installer, render_as_timeline, render_as_schedule_drift_badge, render_sales_delivery_cell, render_as_date_tile %}
+
+{% if erp_mobile_v2_enabled %}
+{# v2 compact: 현장 담당자가 스크롤 최소로 건 스캔·방문일·사진·미결 처리 #}
+{% set safe_phone = (r.phone or '')|replace('-', '')|replace(' ', '') %}
+{% set has_phone = safe_phone and safe_phone != '-' %}
+{# AS 건(cycle) 표식·재접수 게이트. 투영 SSOT = foms/services/orders/as_cycle_view.py
+   (project_as_cycle_row) — 표면마다 따로 세면 PC 표·모바일 카드·차트의 건 번호가 어긋난다. #}
+{% set as_cycle_status = r.as_cycle_status|default('NONE') %}
+{% set as_prev_cycle = r.as_prev_cycle|default(none) %}
+{# 재접수는 '닫힌 건'에서만 낸다. 열린 건(RECEIVED/IN_PROGRESS)에서 다시 접수하면 서버는
+   새 건이 아니라 접수 기록만 갱신하는데(foms/api/cs/as_orders.py 재접수 분기) 화면에는
+   그 차이가 안 보인다 → 진행 중 카드에는 버튼을 내지 않는다(목업 2-C).
+   cycle 이 아예 없는 옛 주문은 order.status 로만 완료를 판정한다. #}
+{% set as_reintake_ready = as_cycle_status == 'COMPLETED' or (as_cycle_status == 'NONE' and r.status == 'AS_COMPLETED') %}
+{# 권한 근거: 서버 게이트 @erp_construction_edit_required(foms/api/cs/as_orders.py)
+   = can_edit_erp(ADMIN·라홈·하우드·영업) **또는** 시공팀(can_edit_erp_construction,
+   foms/services/erp_permissions.py). 화면 게이트를 서버와 같은 술어로 둔다 — 좁히면 목업의
+   주 페르소나인 현장 기사에게 버튼이 사라진다. 최종 판정은 언제나 서버가 한다(클라=노출용).
+   ⚠ 현재 시공팀은 /erp/as 자체를 못 연다 — _erp_construction_team_restrict
+   (foms/platform/http.py)가 CONSTRUCTION 팀의 /erp/* 를 출고 대시보드로 302 시킨다.
+   그래서 아래 시공팀 갈래는 지금은 도달 불가이며, 그 가드를 푸는 순간 바로 맞게 동작한다. #}
+{% set as_can_reintake = can_edit_erp|default(false) or (current_user and (current_user.team or '')|trim == 'CONSTRUCTION') %}
+{# id: 드리프트 배너 점프 칩(`#as-card-<id>`) 앵커 + `:target` 하이라이트 대상.
+   PC 표 행은 `as-row-<id>`로 따로 잡는다(두 표면이 동시에 DOM 에 있어 중복 id 금지). #}
+<article
+  id="as-card-{{ r.id }}"
+  class="erp-pro-order-card erp-as-mobile-card erp-as-mobile-card--v2{% if r.as_pending %} is-pending{% endif %}"
+  data-order-id="{{ r.id }}">
+  {# 건 표식 줄(목업 2-A②/2-C/2-D). 순서 고정 = [N번째 AS] [재발]. 1번째 건은 배지를 붙이지
+     않는다(소음 방지 규약, as_cycle_view.project_as_cycle_row docstring).
+     이력 불명(LEGACY_BRIDGE) 건은 순번을 셀 수 없으므로 보라 배지 대신 회색 '이력 시작 전'
+     하나만 낸다(둘 다 렌더 금지 — 모르는 걸 아는 척하지 않는다). #}
+  {% if r.as_history_unknown or (r.as_cycle_no|default(0)) > 1 or r.as_recurrence %}
+  <div class="erp-as-mobile-card__marks">
+    {% if r.as_history_unknown %}
+    <span class="erp-as-cycle-legacy"
+      title="옛 주문이라 이전 AS 이력이 복원되지 않았습니다(몇 번째 AS인지 셀 수 없음)">이력 시작 전</span>
+    {% elif (r.as_cycle_no|default(0)) > 1 %}
+    <span class="erp-as-cycle-badge"
+      title="이 주문에서 {{ r.as_cycle_no }}번째로 접수된 AS 건입니다">{{ r.as_cycle_no }}번째 AS</span>
+    {% endif %}
+    {% if r.as_recurrence %}
+    <span class="erp-as-recur-chip" title="지난 건과 같은 증상이 다시 생긴 AS입니다">재발</span>
+    {% endif %}
+  </div>
+  {% endif %}
+  <header class="erp-as-mobile-card__head{% if r.as_pending %} erp-as-customer-row--pending{% endif %}">
+    <div class="erp-as-mobile-card__identity">
+      {% if r.as_thumb_enabled %}
+      <div class="erp-as-mobile-card__thumb{% if not r.thumbnail_url %} is-placeholder{% endif %}" aria-hidden="true">
+        {% if r.thumbnail_url %}
+        <img src="{{ r.thumbnail_url }}" alt="" loading="lazy" decoding="async">
+        {% else %}
+        <i class="fas fa-image"></i>
+        {% endif %}
+      </div>
+      {% endif %}
+      <div class="erp-as-mobile-card__who">
+        <div class="erp-as-mobile-card__topline">
+          {% if can_edit_erp|default(false) %}
+          <a href="{{ url_for('order_edit.edit_order', order_id=r.id) }}?open=erp-order"
+            class="erp-as-mobile-card__id erp-pro-order-card__id">#{{ r.id }}</a>
+          {% else %}
+          <span class="erp-as-mobile-card__id erp-pro-order-card__id">#{{ r.id }}</span>
+          {% endif %}
+        </div>
+        <h3 class="erp-as-mobile-card__customer">
+          {{ (r.customer_name or '-') }}{% if r.is_self_measurement|default(false) %}
+          <span class="erp-as-mobile-card__self-badge" title="자가실측"><i class="fas fa-ruler-combined"></i></span>{% endif %}
+        </h3>
+        <div class="erp-as-mobile-card__contact-row">
+          {% if has_phone %}
+          <a class="erp-as-mobile-card__phone" href="tel:{{ safe_phone }}">{{ r.phone|format_phone }}</a>
+          {% else %}
+          <span class="erp-as-mobile-card__phone text-muted">-</span>
+          {% endif %}
+          <span class="erp-as-mobile-card__manager">
+            <span class="erp-as-mobile-card__manager-label">담당</span>
+            <span class="erp-as-mobile-card__manager-value">{{ (r|manager_label) or '-' }}</span>
+          </span>
+        </div>
+        {% if r.orderer_name %}
+        <div class="erp-as-mobile-card__orderer" aria-label="발주처">{{ render_as_orderer_line(r.orderer_name) }}</div>
+        {% endif %}
+      </div>
+    </div>
+    {# 방문 없이 종료로 닫힌 건은 상태 배지 아래에 알약을 같이 낸다(PC 표 상태 칸과 같은 글). #}
+    <div class="erp-as-mobile-card__status">
+      <span
+        class="foms-stage-badge foms-stage-badge{{ r.stage_badge_modifier }} erp-as-status-badge"
+        role="status">
+        {% if r.as_pending %}미결{% else %}{{ STATUS.get(r.status, r.status) }}{% endif %}
+      </span>
+      {% if r|as_no_visit_closed %}<span class="erp-as-novisit-chip">방문 없이 종료</span>{% endif %}
+    </div>
+  </header>
+
+  {# A안 2단 날짜(2026-09-28): 3칸 상자(접수·방문·완료)는 좁은 폰에서 날짜가 잘렸다.
+     접수 = 한 줄 캡션, 방문·완료 = 2칸 타일(타일 매크로 주석 참고), 가능시간 = 그 아래 자기 줄.
+     입력 노출 게이트는 서버 저장 게이트와 같은 술어다 — as_visit_date/as_completed_date 쓰기는
+     update_order_field 가 역할 ADMIN·MANAGER·STAFF 만 받는다(foms/api/orders/field_update.py).
+     can_edit_erp 로 좁히면 저장 가능한 STAFF 가 입력을 잃는다. #}
+  {% set dv = r.as_date_view or {} %}
+  {% set as_dates_editable = current_user and (current_user.role or '') in ('ADMIN', 'MANAGER', 'STAFF') %}
+  <div class="erp-as-mobile-card__schedule">
+    <p class="erp-as-mobile-card__received">
+      <span class="erp-as-mobile-card__received-label">접수</span>
+      {# 이력 불명 건의 접수일은 실제 접수일이 아니라 레거시 전환(LEGACY_BRIDGE)이 돌아간
+         시각이다 — 그대로 찍으면 화면이 거짓말을 하므로 '불명'으로 낸다(목업 2-D). #}
+      {% if r.as_history_unknown %}<span class="erp-as-unknown-date">불명</span>{% else %}<span class="foms-tabular">{{ dv.received_text or r.as_received_date or '-' }}</span>{% endif %}
+    </p>
+    <div class="erp-as-mobile-card__date-grid">
+      {{ render_as_date_tile('visit', r.as_visit_date, dv.visit_text, dv.visit_year_tag, dv.visit_overdue_days, r.id, as_dates_editable) }}
+      {{ render_as_date_tile('complete', r.as_completed_date, dv.completed_text, dv.completed_year_tag, 0, r.id, as_dates_editable) }}
+    </div>
+    {# 드리프트 배지는 버튼(재적용·무시·연결 해제)을 품으므로 투명 입력이 덮는 타일 안에 둘 수 없다. #}
+    {{ render_as_schedule_drift_badge(r.schedule_link_drift, r.id) }}
+    {# 방문 가능시간 칩 — PC와 같은 클래스·data-avail-*(팝오버 위임, applyChipState 갱신).
+       data-avail-label-*: 이 표면만 문구가 길다('방문 가능 · 평일·오후'). JS 가 저장 뒤 같은 문구로 다시 쓴다. #}
+    <button type="button" class="erp-as-avail-chip erp-as-mobile-card__avail{% if r.as_availability %} erp-as-avail-chip--set{% endif %}"
+      data-avail-days="{{ r.as_availability.days if r.as_availability else '' }}"
+      data-avail-time="{{ r.as_availability.time if r.as_availability else '' }}"
+      data-avail-note="{{ r.as_availability.note if r.as_availability and r.as_availability.note else '' }}"
+      data-avail-label-prefix="방문 가능 · "
+      data-avail-label-empty="방문 가능 시간 입력"
+      aria-label="방문 가능시간">
+      <i class="far fa-clock" aria-hidden="true"></i><span class="erp-as-avail-chip__label">{% if r.as_availability and r.as_availability_label %}방문 가능 · {{ r.as_availability_label }}{% else %}방문 가능 시간 입력{% endif %}</span>
+    </button>
+  </div>
+
+  {# 본 시공자 · AS 기사 한 줄 — 칸이 좁아 이력 한 줄은 자세히 · 재접수 시트에만 둔다(설계서 2026-12-22 §5.1). #}
+  <div class="erp-as-mobile-card__prev erp-as-mobile-card__workers">
+    <span class="erp-as-mobile-card__prev-label">본 시공자</span>
+    <span class="erp-as-mobile-card__prev-value">{{ render_as_main_installer(r.as_main_names) }}</span>
+    <span class="erp-as-mobile-card__prev-label">AS 기사</span>
+    <span class="erp-as-mobile-card__prev-value"><span class="erp-as-main-installer">{{ (r.construction_workers or [])|join(', ') or '미정' }}</span></span>
+  </div>
+
+  {# 지난 AS 한 줄(목업 2-A②). 값은 직전 종결 건의 봉인 스냅샷(as_prev_cycle)만 쓴다 —
+     완료일·비용은 S1 봉인이 있는 건에만 남으므로 빈 값이면 그 조각을 통째로 숨긴다(추정 금지).
+     지난 '증상' 원문은 cycle_summary 에 없으므로 여기서 지어내지 않는다. #}
+  {% if as_prev_cycle %}
+  <div class="erp-as-mobile-card__prev">
+    <span class="erp-as-mobile-card__prev-label">지난 AS</span>
+    <span class="erp-as-mobile-card__prev-value">
+      {%- if as_prev_cycle.history_unknown %}이력 시작 전{% else %}{{ as_prev_cycle.ordinal }}번째{% endif -%}
+      {%- if as_prev_cycle.received_date %} · {{ as_prev_cycle.received_date }} 접수{% endif -%}
+      {%- if as_prev_cycle.completed_date %} · {{ as_prev_cycle.completed_date }} 완료{% endif -%}
+      {%- if as_prev_cycle.billing_text %} · {{ as_prev_cycle.billing_text }}{% endif -%}
+    </span>
+  </div>
+  {% endif %}
+
+  <div class="erp-as-mobile-card__address erp-pro-order-card__row erp-pro-order-card__row--full">
+    <p class="erp-as-mobile-card__address-text">{{ r.address or '-' }}</p>
+    {% if r.address %}
+    <button type="button" class="erp-as-mobile-card__schedule-btn find-schedule-btn"
+      data-address="{{ r.address }}"
+      data-lat="{{ r.lat or '' }}"
+      data-lng="{{ r.lng or '' }}"
+      data-linked-ref-order-id="{{ r.schedule_link_drift.ref_order_id or '' }}"
+      title="주변 일정 찾기">
+      <i class="fas fa-map-marker-alt" aria-hidden="true"></i>
+      <span>일정</span>
+    </button>
+    {% endif %}
+  </div>
+
+  {# 전달 배정 칩(모바일 v2). PC 표 "전달 배정" 열과 **같은 매크로**를 쓴다 — 표면마다
+     따로 조립하면 상태 표기가 갈라진다. 영업/택배 건에만 낸다(그 외에는 의미 없는 줄). #}
+  {% if r.is_sales_delivery %}
+  <div class="erp-as-mobile-card__sd">
+    <span class="erp-as-mobile-card__sd-label">전달</span>
+    {{ render_sales_delivery_cell(r, can_edit_erp|default(false)) }}
+  </div>
+  {% endif %}
+
+  <footer class="erp-as-mobile-card__actions" aria-label="AS 빠른 작업">
+    {% if can_view_as_photos %}
+    <button type="button"
+      class="erp-as-mobile-card__action as-photos-btn{% if not r.has_as_photos %} as-photos-btn--no-photos{% endif %}"
+      title="AS 사진 보기">
+      <i class="fas fa-paperclip" aria-hidden="true"></i>
+      <span>사진</span>
+    </button>
+    {% endif %}
+    {% if r.as_visit_date %}
+    <button type="button" class="erp-as-mobile-card__action erp-as-mobile-card__action--pending erp-as-pending-btn as-pending-btn{% if r.as_pending %} erp-as-pending-btn--active{% endif %}"
+      data-as-pending="{% if r.as_pending %}1{% else %}0{% endif %}"
+      title="{% if r.as_pending %}미결 표시 해제{% else %}미결 표시{% endif %}">
+      <i class="fas fa-circle-exclamation" aria-hidden="true"></i>
+      <span>{% if r.as_pending %}해제{% else %}미결{% endif %}</span>
+    </button>
+    {% endif %}
+    {# 모바일 v2: 'AS도면' 체크는 현장 빠른작업 흐름에 불필요 → 데스크톱/레거시 카드에만 유지 #}
+    {% if has_phone %}
+    <a class="erp-as-mobile-card__action" href="tel:{{ safe_phone }}">
+      <i class="fas fa-phone" aria-hidden="true"></i>
+      <span>전화</span>
+    </a>
+    {% endif %}
+    {% if can_edit_erp|default(false) %}
+    <a class="erp-as-mobile-card__action erp-as-mobile-card__action--primary"
+      href="{{ url_for('order_edit.edit_order', order_id=r.id) }}?open=erp-order">
+      <i class="fas fa-pen" aria-hidden="true"></i>
+      <span>편집</span>
+    </a>
+    {% endif %}
+    {# 재접수(목업 2-A①). 액션 칩 줄에 5번째로 끼우지 않는다 — 카드 안쪽 폭 352px 에
+       flex:1 1 0 / min-width:56px 규칙이면 5개째부터 개당 65px 로 글자가 빠듯하다.
+       flex-basis 100% 로 **자기 줄을 통째로** 쓰고 높이 48px(터치 44px 규칙 상회).
+       기존 칩 높이(34px)는 건드리지 않는다(회귀 위험).
+       '지난 건' 요약은 **지금 막 끝난 현재 건**이다 — 새로 여는 건 기준으로 그게 직전이고,
+       as_prev_cycle 은 그보다 한 칸 더 과거다(1건뿐인 주문에선 None). 현재 건이 아예 없는
+       옛 주문(NONE)일 때만 as_prev_cycle 로 떨어진다. #}
+    {% if as_reintake_ready and as_can_reintake %}
+    <button type="button"
+      class="erp-as-mobile-card__action erp-as-mobile-card__action--reintake as-reintake-btn"
+      data-as-reintake-open
+      data-order-id="{{ r.id }}"
+      data-as-customer-name="{{ r.customer_name or '' }}"
+      data-as-main-names="{{ (r.as_main_names or [])|join(', ') }}"
+      data-as-assignee-names="{{ (r.construction_workers or [])|join(', ') }}"
+      data-as-history-line="{{ r.as_history_line|default('') }}"
+      data-as-next-cycle-no="{% if r.as_history_unknown %}0{% else %}{{ (r.as_cycle_no|default(0)) + 1 }}{% endif %}"
+      {% if as_cycle_status != 'NONE' %}
+      data-prev-ordinal="{{ r.as_cycle_no|default(0) }}"
+      data-prev-unknown="{% if r.as_history_unknown %}1{% else %}0{% endif %}"
+      data-prev-received="{% if r.as_history_unknown %}{% else %}{{ r.as_received_date or '' }}{% endif %}"
+      data-prev-completed="{{ r.as_completed_date or '' }}"
+      data-prev-billing="{{ r.as_billing_state_text|default('') }}"
+      {% elif as_prev_cycle %}
+      data-prev-ordinal="{{ as_prev_cycle.ordinal }}"
+      data-prev-unknown="{% if as_prev_cycle.history_unknown %}1{% else %}0{% endif %}"
+      data-prev-received="{{ as_prev_cycle.received_date }}"
+      data-prev-completed="{{ as_prev_cycle.completed_date }}"
+      data-prev-billing="{{ as_prev_cycle.billing_text }}"
+      {% endif %}
+      title="이 주문에 AS를 새로 접수합니다(새 건이 열리고 미완료 탭으로 옮겨집니다)">
+      <i class="fas fa-rotate-left" aria-hidden="true"></i>
+      <span>재접수</span>
+      <span class="erp-as-mobile-card__action-sub">(또 문제 생겼어요)</span>
+    </button>
+    {% endif %}
+  </footer>
+
+  {# D1c: content-tabs(에디터 2패널·시공자)를 eager 렌더하지 않고 열릴 때 fetch 주입한다.
+     (100행 × 2패널 폼 = fragment 비만의 잔여 최대 덩어리). 주입/재배선은 as-dashboard.js. #}
+  <details class="erp-as-mobile-card__detail">
+    <summary class="erp-as-mobile-card__detail-toggle">시공·AS 내용</summary>
+    <div class="erp-as-mobile-card__detail-body" data-as-card-lazy>
+      <div class="erp-as-card-lazy__status text-muted small py-2">여는 중...</div>
+    </div>
+  </details>
+</article>
+
+{% else %}
+{% include 'as_board/phone_card_plain.html' %}
+{% endif %}

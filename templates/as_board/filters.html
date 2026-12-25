@@ -1,0 +1,87 @@
+{# PC 와 태블릿의 탭 줄과 거르는 칸.
+#}    <div class="erp-as-top-tabs erp-as-desktop-nav border-bottom mb-3{% if erp_mobile_v2_enabled %} d-none d-md-block{% endif %}">
+      <ul class="nav nav-tabs nav-fill border-bottom-0">
+        <li class="nav-item">
+          <a class="nav-link {{ 'active' if as_tab == 'sales_delivery' else '' }}"
+            data-as-tab-key="sales_delivery"
+            data-as-tab-count="{{ as_tab_counts.sales_delivery }}"
+            href="{{ url_for('erp_as_page.erp_as_dashboard', tab='sales_delivery', status=status_filter or '', billing=billing_filter or '', q=search_q or '', sort_dir=sort_dir, mine='1' if erp_mine_only else '') }}"
+            title="영업/택배">
+            <i class="fas fa-truck text-secondary fs-5"></i>
+            <span class="ms-1">영업/택배</span>
+            <span class="erp-as-tab-count">{{ as_tab_counts.sales_delivery }}</span>
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link {{ 'active' if as_tab == 'incomplete' else '' }}"
+            data-as-tab-key="incomplete"
+            data-as-tab-count="{{ as_tab_counts.incomplete }}"
+            href="{{ url_for('erp_as_page.erp_as_dashboard', tab='incomplete', status=status_filter or '', billing=billing_filter or '', q=search_q or '', sort_dir=sort_dir, mine='1' if erp_mine_only else '') }}"
+            title="완료 안된 건">
+            <i class="fas fa-times text-danger fs-5"></i>
+            <span class="ms-1">미완료</span>
+            <span class="erp-as-tab-count">{{ as_tab_counts.incomplete }}</span>
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link {{ 'active' if as_tab == 'completed' else '' }}"
+            data-as-tab-key="completed"
+            data-as-tab-count="{{ as_tab_counts.completed }}"
+            href="{{ url_for('erp_as_page.erp_as_dashboard', tab='completed', status=status_filter or '', billing=billing_filter or '', q=search_q or '', sort_dir=sort_dir, mine='1' if erp_mine_only else '') }}"
+            title="완료 된 건">
+            <i class="far fa-circle text-primary fw-bold fs-5"></i>
+            <span class="ms-1">완료</span>
+            <span class="erp-as-tab-count">{{ as_tab_counts.completed }}</span>
+          </a>
+        </li>
+      </ul>
+    </div>
+    <div class="erp-pro-card__header erp-pro-card__header--filter pt-0 erp-as-desktop-filters{% if erp_mobile_v2_enabled %} d-none d-md-block{% endif %}">
+      <form class="erp-pro-filter-form erp-pro-filter-form--inline-mobile" method="get">
+        <input type="hidden" name="tab" value="{{ as_tab or 'incomplete' }}">
+        <input type="hidden" name="sort_dir" value="{{ sort_dir or 'desc' }}">
+        {% if erp_mine_only %}
+        <input type="hidden" name="mine" value="1">
+        {% endif %}
+        <div class="erp-pro-filter-group">
+          <label class="erp-pro-filter-label">AS 상태</label>
+          <select class="erp-pro-select" name="status">
+            <option value="">전체</option>
+            <option value="AS_RECEIVED" {% if status_filter=='AS_RECEIVED' %}selected{% endif %}>AS 접수</option>
+            <option value="AS_COMPLETED" {% if status_filter=='AS_COMPLETED' %}selected{% endif %}>AS 완료</option>
+          </select>
+        </div>
+        <div class="erp-pro-filter-group">
+          <label class="erp-pro-filter-label">비용</label>
+          <select class="erp-pro-select" name="billing">
+            <option value="">전체</option>
+            <option value="free" {% if billing_filter=='free' %}selected{% endif %}>무상</option>
+            <option value="paid" {% if billing_filter=='paid' %}selected{% endif %}>유상</option>
+            <option value="undecided" {% if billing_filter=='undecided' %}selected{% endif %}>미정</option>
+          </select>
+        </div>
+        <div class="erp-pro-filter-group">
+          <label class="erp-pro-filter-label">검색</label>
+          <input type="text" class="erp-pro-input" name="q" value="{{ search_q or '' }}" placeholder="전체 검색...">
+        </div>
+        <div class="erp-pro-filter-actions">
+          <button class="erp-pro-btn erp-pro-btn--primary" type="submit">
+            <i class="fas fa-search"></i>
+            <span>조회</span>
+          </button>
+          {# AS 지도는 날짜 무관(미완료 전체) — 항상 노출, 현재 버킷 전달 #}
+          <a class="erp-pro-btn erp-pro-btn--secondary"
+            href="{{ url_for('erp_as_page.erp_as_dashboard', tab=as_tab, bucket=as_bucket or none, status=status_filter or '', billing=billing_filter or '', q=search_q or '', sort_dir=sort_dir, mine='1' if erp_mine_only else '', open_map='1') }}">
+            <i class="fas fa-map"></i>
+            <span class="d-none d-sm-inline">지도</span>
+          </a>
+          {# 컬럼 폭 초기화 — 드래그로 열을 뭉갠 뒤 되돌릴 길이 없으면 지원 요청이 된다.
+             출고 대시보드의 #btn-reset-column-widths 와 같은 역할(저장분 삭제 → CSS 기본폭 복귀). #}
+          <button type="button" class="erp-pro-btn erp-pro-btn--ghost" id="as-btn-reset-column-widths"
+            title="컬럼 너비를 기본값으로 되돌립니다">
+            <i class="fas fa-table-columns"></i>
+            <span class="d-none d-lg-inline">열너비 초기화</span>
+          </button>
+        </div>
+      </form>
+    </div>

@@ -1,0 +1,111 @@
+{# 새 휴대폰 화면을 쓰지 않는 사람에게 내는 카드.
+#}{# Legacy mobile card (non-v2 cohort). id 계약은 v2 카드와 동일(`as-card-<id>`). #}
+<div id="as-card-{{ r.id }}" class="erp-pro-order-card erp-as-mobile-card" data-order-id="{{ r.id }}">
+  <div class="erp-pro-order-card__header">
+    {% if can_edit_erp|default(false) %}
+    <a href="{{ url_for('order_edit.edit_order', order_id=r.id) }}?open=erp-order"
+      class="erp-pro-order-card__id">#{{ r.id }}</a>
+    {% else %}
+    <span class="erp-pro-order-card__id">#{{ r.id }} <span class="text-muted small">(권한없음)</span></span>
+    {% endif %}
+    <div class="erp-as-mobile-card__status">
+      <span
+        class="erp-pro-badge erp-as-status-badge {% if r.as_pending %}erp-pro-badge--pending{% elif r.status == 'AS_COMPLETED' %}erp-pro-badge--success{% else %}erp-pro-badge--info{% endif %}">
+        {% if r.as_pending %}미결{% else %}{{ STATUS.get(r.status, r.status) }}{% endif %}
+      </span>
+      {% if r|as_no_visit_closed %}<span class="erp-as-novisit-chip">방문 없이 종료</span>{% endif %}
+    </div>
+  </div>
+  <div class="erp-pro-order-card__body">
+    <div class="erp-pro-order-card__row {% if r.as_pending %}erp-as-customer-row--pending{% endif %}">
+      <span class="erp-pro-order-card__label">고객</span>
+      <div class="erp-pro-order-card__value">
+        <span class="d-block">{{ (r.customer_name or '-') }}{% if r.is_self_measurement|default(false) %}
+          <span class="badge bg-info text-white ms-1" title="자가실측"><i class="fas fa-ruler-combined"></i> 자가실측</span>{% endif %}</span>
+        <span class="d-block small text-muted">{{ r.phone|format_phone }}</span>
+        {{ render_as_orderer_line(r.orderer_name) }}
+      </div>
+    </div>
+    <div class="erp-pro-order-card__row">
+      <span class="erp-pro-order-card__label">담당자</span>
+      <span class="erp-pro-order-card__value">{{ (r|manager_label) or '-' }}</span>
+    </div>
+    <div class="erp-pro-order-card__row">
+      <span class="erp-pro-order-card__label">본 시공자</span>
+      <span class="erp-pro-order-card__value">{{ render_as_main_installer(r.as_main_names) }}</span>
+    </div>
+    <div class="erp-pro-order-card__row">
+      <span class="erp-pro-order-card__label">AS 기사</span>
+      <div class="erp-pro-order-card__value w-100">
+        {{ render_as_construction_workers(r.id, r.construction_workers, can_edit_erp|default(false)) }}
+      </div>
+    </div>
+    <div class="erp-pro-order-card__row">
+      <span class="erp-pro-order-card__label">AS 접수</span>
+      <span class="erp-pro-order-card__value">{{ r.as_received_date or '-' }}</span>
+    </div>
+    <div
+      class="erp-pro-order-card__row erp-as-visit-cell {% if r.as_visit_date %}erp-as-visit-row--set{% endif %}">
+      <span class="erp-pro-order-card__label">AS 방문일</span>
+      <div class="erp-as-visit-cell-wrap">
+        <input type="date" class="erp-pro-input editable-date-as" value="{{ r.as_visit_date or '' }}"
+          data-field="as_visit_date">
+      </div>
+      {{ render_as_schedule_drift_badge(r.schedule_link_drift, r.id) }}
+      {% if r.as_visit_date %}
+      <button type="button" class="erp-as-pending-btn as-pending-btn{% if r.as_pending %} erp-as-pending-btn--active{% endif %}"
+        data-as-pending="{% if r.as_pending %}1{% else %}0{% endif %}"
+        title="{% if r.as_pending %}미결 표시 해제{% else %}미결 표시{% endif %}">{% if r.as_pending %}미결 해제{% else %}미결{% endif %}</button>
+      {% endif %}
+    </div>
+    <div class="erp-pro-order-card__row {% if r.as_completed_date %}erp-as-complete-row--set{% endif %}">
+      <span class="erp-pro-order-card__label">AS 완료</span>
+      <input type="date" class="erp-pro-input editable-date-as" value="{{ r.as_completed_date or '' }}"
+        data-field="as_completed_date">
+    </div>
+    <div class="erp-pro-order-card__row erp-pro-order-card__row--full">
+      <span class="erp-pro-order-card__label">주소</span>
+      <div class="d-flex justify-content-between align-items-start w-100">
+        <span class="erp-pro-order-card__value mb-1">{{ r.address or '-' }}</span>
+        {% if r.address %}
+        <button type="button" class="btn btn-sm btn-outline-secondary find-schedule-btn ms-2 p-0 px-2"
+          data-address="{{ r.address }}"
+          data-lat="{{ r.lat or '' }}"
+          data-lng="{{ r.lng or '' }}"
+          data-linked-ref-order-id="{{ r.schedule_link_drift.ref_order_id or '' }}"
+          title="주변 일정 찾기" style="font-size: 0.75rem; white-space: nowrap;">
+          <i class="fas fa-map-marker-alt"></i> 일정
+        </button>
+        {% endif %}
+      </div>
+    </div>
+    {% if can_view_as_photos %}
+    <div class="erp-pro-order-card__row">
+      <span class="erp-pro-order-card__label">AS 사진</span>
+      <button type="button"
+        class="btn btn-sm as-photos-btn {{ 'btn-outline-primary' if r.has_as_photos else 'as-photos-btn--no-photos' }}"
+        title="AS 사진 보기">
+        <i class="fas fa-paperclip"></i> 보기
+      </button>
+    </div>
+    {% endif %}
+    {% if r.is_sales_delivery %}
+    <div class="erp-pro-order-card__row erp-pro-order-card__row--full">
+      <span class="erp-pro-order-card__label">전달 배정</span>
+      <div class="mt-1 w-100">{{ render_sales_delivery_cell(r, can_edit_erp|default(false)) }}</div>
+    </div>
+    {% endif %}
+    <div class="erp-pro-order-card__row">
+      <span class="erp-pro-order-card__label">AS도면</span>
+      <input type="checkbox" class="form-check-input as-blueprint-checkbox"
+        {% if r.has_as_blueprint %}checked{% endif %} aria-label="주문 #{{ r.id }} AS도면 여부">
+    </div>
+    <div class="erp-pro-order-card__row erp-pro-order-card__row--full">
+      <span class="erp-pro-order-card__label">AS 타임라인</span>
+      <div class="mt-1 w-100">
+        {# 레거시(비-v2) 카드는 상세가 eager 렌더라 비고는 싣지 않는다(목록 payload 불변). #}
+        {{ render_as_timeline(r.id, r.as_timeline_view, can_edit_erp|default(false), is_sales_delivery=r.is_sales_delivery, billing_state=r.as_billing_state_text|default(''), billing_type=r.as_billing_type|default('free')) }}
+      </div>
+    </div>
+  </div>
+</div>

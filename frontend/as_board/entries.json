@@ -1,3 +1,4 @@
 {
-  "screens": { "as-board": "main.ts" }
+  "screens": { "as-board": "main.ts" },
+  "styles": { "as-board.css": "main.css" }
 }

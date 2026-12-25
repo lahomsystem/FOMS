@@ -1,0 +1,281 @@
+/* 휴대폰 카드의 단추 줄 · 펼친 상세 · 건 표식. */
+@media (max-width: 991.98px), ((min-width: 992px) and (pointer: coarse) and (orientation: portrait)) {
+
+  /* repeat(auto-fit, minmax(54px,1fr))은 가변 버튼 수(사진/미결/전화/편집)에서
+     트랙을 잘못 접어 마지막 칩(미결)을 카드 우측 밖으로 밀어 overflow:hidden에
+     잘리게 했다. flex 균등분할로 항상 한 줄에 안전하게 채우고 넘치면 wrap. */
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-mobile-card__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-mobile-card__action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+    flex: 1 1 0;
+    min-width: 56px;
+    /* 장갑 낀 손 기준 터치 타깃 44px(목업 2-A③). 기존 34px 는 손가락이 빗나갔다.
+       폭은 그대로라 카드 안쪽 352px 에 4개(개당 83px)가 계속 한 줄로 들어간다. */
+    min-height: 44px;
+    padding: 0 0.375rem;
+    border: 1px solid var(--foms-border-subtle, #dde1e6);
+    border-radius: var(--foms-radius-md, 8px);
+    background: var(--foms-surface-base, #fff);
+    color: var(--foms-text-primary, #14171c);
+    font-size: 0.8125rem;
+    font-weight: var(--foms-font-weight-bold, 700);
+    line-height: 1;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-mobile-card__action i {
+    flex: 0 0 auto;
+    font-size: 0.75rem;
+  }
+
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-mobile-card__action span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-mobile-card__action--primary {
+    border-color: transparent;
+    background: var(--foms-interactive-primary, #5a67d8);
+    color: #fff;
+  }
+
+  /* 레거시 .erp-as-pending-btn{position:absolute;right:4px;bottom:4px}(as-dashboard-body.css)이
+     v2 footer flex 항목인 미결 버튼을 flow에서 빼내 카드 우측 밖으로 절대배치 →
+     overflow:hidden에 잘려 "미결 카드 밖으로" 증상. v2에선 일반 flex 칩으로 되돌린다. */
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-mobile-card__action--pending {
+    position: static;
+    right: auto;
+    bottom: auto;
+    color: var(--foms-color-warning-700, #b45309);
+  }
+
+  body.erp-mobile-v2-layout
+    .erp-as-dashboard[data-erp-mobile-v2='true']
+    .erp-as-mobile-card__action--pending.erp-as-pending-btn--active {
+    border-color: color-mix(in srgb, var(--foms-color-warning-500, #f59e0b) 42%, var(--foms-border-subtle, #dde1e6));
+    background: var(--foms-color-warning-50, #fffbeb);
+  }
+
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-mobile-card__action.as-photos-btn--no-photos {
+    color: var(--foms-text-tertiary, #6b7380);
+  }
+
+  /* 일정 변경 줄 단추(재적용·무시·연결 해제) — PC 표의 24px 크기를 그대로 받아 폰에서
+     손가락이 빗나갔다. 카드 단추와 같은 44px · 13px 로 맞추고, 카드 안 세로 간격은
+     .erp-as-mobile-card__schedule 의 gap 이 맡으니 PC 용 위·왼쪽 4px 여백은 뺀다.
+     카드 안 단추만 고친다(768~991px 에 나오는 PC 표 칸의 단추는 그대로). */
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-mobile-card__schedule .erp-as-drift-actions {
+    gap: 0.375rem;
+    margin: 0;
+  }
+
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-mobile-card__schedule .erp-as-drift-action {
+    min-height: 44px;
+    padding: 0 0.75rem;
+    font-size: 0.8125rem;
+  }
+
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-mobile-card__detail {
+    margin-top: -0.125rem;
+    border-top: 1px dashed var(--foms-border-subtle, #dde1e6);
+    padding-top: 0.125rem;
+  }
+
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-mobile-card__detail-toggle {
+    list-style: none;
+    min-height: 30px;
+    padding: 0.3125rem 0 0;
+    color: var(--foms-text-secondary, #4b525d);
+    font-size: 0.75rem;
+    font-weight: var(--foms-font-weight-semibold, 600);
+    line-height: 1.2;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-mobile-card__detail-toggle::-webkit-details-marker {
+    display: none;
+  }
+
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-mobile-card__detail-toggle::before {
+    content: '›';
+    display: inline-block;
+    margin-right: 0.25rem;
+    transition: transform var(--foms-duration-fast, 120ms) var(--foms-ease-standard, ease);
+  }
+
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-mobile-card__detail[open] .erp-as-mobile-card__detail-toggle::before {
+    transform: rotate(90deg);
+  }
+
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-mobile-card__detail-body {
+    display: grid;
+    gap: 0.5rem;
+    padding-top: 0.375rem;
+  }
+
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-mobile-card__detail-row {
+    display: grid;
+    gap: 0.25rem;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-mobile-card__detail-label {
+    color: var(--foms-text-tertiary, #6b7380);
+    font-size: 0.6875rem;
+    font-weight: var(--foms-font-weight-bold, 700);
+    line-height: 1;
+  }
+
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-mobile-card__detail-value,
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-mobile-card__content {
+    min-width: 0;
+  }
+
+  /* AS 타임라인 모바일 밀도 — PC 기본값(as-dashboard-body.css)을 12px 계열로 압축한다.
+     구 contenteditable 입력부 규칙은 타임라인 전환으로 소비자가 0이라 삭제. */
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .as-tl-item {
+    padding: 0.25rem 0;
+  }
+
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .as-tl-item__meta {
+    gap: 0.25rem;
+    font-size: 0.6875rem;
+  }
+
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .as-tl-item__body {
+    font-size: 0.75rem;
+  }
+
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .as-tl-chip {
+    font-size: 0.6875rem;
+  }
+
+  /* 44px 터치 타깃은 유지(카드 내 다른 입력과 동일 규약), 글자만 줄인다 */
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .as-timeline__text {
+    max-height: 120px;
+    font-size: 0.8125rem;
+  }
+
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .as-timeline__notes-body {
+    font-size: 0.75rem;
+  }
+
+  /* ── AS 재접수 / 건(cycle) 표식 (목업 2-A~2-D) ──────────────────────────────
+     PC 표(as-dashboard-body.css)와 **같은 클래스 이름**을 쓰되 밀도만 모바일로 맞춘다.
+     보라 = 'AS 건', 빨강 = '재발', 회색 = '이력 시작 전' — 세 표식의 의미는 전 표면 공통.
+     팔레트에 보라 계열 토큰이 --foms-stage-drawing 하나뿐이라 로컬 별칭으로 받아 쓴다
+     (다크 모드에서도 함께 밝아진다). 이 화면에는 도면 배지가 없어 의미 충돌이 없다. */
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-mobile-card--v2 {
+    --erp-as-cycle-accent: var(--foms-stage-drawing, #8b5cf6);
+  }
+
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-mobile-card__marks {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem;
+    min-width: 0;
+  }
+
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-cycle-badge,
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-recur-chip,
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-cycle-legacy {
+    display: inline-flex;
+    align-items: center;
+    min-height: 20px;
+    padding: 1px 8px;
+    border-radius: var(--foms-radius-full, 9999px);
+    font-size: 0.75rem;
+    font-weight: var(--foms-font-weight-bold, 700);
+    line-height: 1.4;
+    white-space: nowrap;
+  }
+
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-cycle-badge {
+    border: 1px solid color-mix(in srgb, var(--erp-as-cycle-accent, #8b5cf6) 40%, transparent);
+    background: color-mix(in srgb, var(--erp-as-cycle-accent, #8b5cf6) 12%, transparent);
+    color: var(--erp-as-cycle-accent, #8b5cf6);
+  }
+
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-recur-chip {
+    border: 1px solid color-mix(in srgb, var(--foms-stage-cs, #ef4444) 42%, transparent);
+    background: color-mix(in srgb, var(--foms-stage-cs, #ef4444) 12%, transparent);
+    color: var(--foms-stage-cs, #ef4444);
+  }
+
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-cycle-legacy {
+    border: 1px solid var(--foms-border-subtle, #dde1e6);
+    background: var(--foms-surface-muted, #eef0f3);
+    color: var(--foms-text-secondary, #4b525d);
+  }
+
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-unknown-date {
+    color: var(--foms-text-tertiary, #6b7380);
+    font-weight: var(--foms-font-weight-medium, 500);
+  }
+
+  /* 지난 AS 한 줄 — 값이 있는 조각만 서버가 렌더한다(템플릿에서 빈 값 차단). */
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-mobile-card__prev {
+    display: flex;
+    align-items: baseline;
+    gap: 0.375rem;
+    min-width: 0;
+    padding: 0.3125rem 0.5rem;
+    border-radius: var(--foms-radius-md, 8px);
+    background: color-mix(in srgb, var(--erp-as-cycle-accent, #8b5cf6) 7%, transparent);
+    font-size: 0.75rem;
+    line-height: 1.35;
+  }
+
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-mobile-card__prev-label {
+    flex: 0 0 auto;
+    color: var(--erp-as-cycle-accent, #8b5cf6);
+    font-weight: var(--foms-font-weight-bold, 700);
+  }
+
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-mobile-card__prev-value {
+    min-width: 0;
+    color: var(--foms-text-secondary, #4b525d);
+    overflow-wrap: anywhere;
+  }
+
+  /* 재접수는 액션 칩 줄에 5번째로 끼우지 않는다 — flex-basis 100% 로 자기 줄을 통째로 쓴다.
+     (카드 안쪽 352px 에 칩 5개면 개당 65px 로 글자가 빠듯하다. 기존 칩 4개는 폭 그대로
+     높이만 44px 로 올렸다 — 목업 2-A③.) */
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-mobile-card__action--reintake {
+    flex: 1 1 100%;
+    min-height: 48px;
+    padding: 0 0.75rem;
+    border-color: transparent;
+    background: var(--erp-as-cycle-accent, #8b5cf6);
+    color: #fff;
+    font-size: 0.8125rem;
+  }
+
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-mobile-card__action--reintake i {
+    font-size: 0.8125rem;
+  }
+
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-mobile-card__action-sub {
+    font-weight: var(--foms-font-weight-medium, 500);
+    opacity: 0.86;
+  }
+}

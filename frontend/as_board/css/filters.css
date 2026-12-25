@@ -1,0 +1,162 @@
+/* 탭 · 버킷 알약 · 상태와 비용 배지. */
+  .erp-as-top-tabs .nav-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .erp-as-tab-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 28px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.08);
+    color: #475569;
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .erp-as-top-tabs .nav-link.active .erp-as-tab-count {
+    background: rgba(13, 110, 253, 0.12);
+    color: #0d6efd;
+  }
+
+  .erp-as-summary-strip {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .erp-as-summary-pill {
+    display: block;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    background: #f8fafc;
+    padding: 12px 14px;
+    text-decoration: none;
+    cursor: pointer;
+    transition: border-color 0.12s ease, background-color 0.12s ease, box-shadow 0.12s ease;
+  }
+
+  .erp-as-summary-pill:hover {
+    border-color: #c7d2fe;
+    background: #f5f7ff;
+  }
+
+  /* 활성 버킷(현재 필터) 강조 */
+  .erp-as-summary-pill.is-active {
+    border-color: #6366f1;
+    background: #eef2ff;
+    box-shadow: 0 0 0 1px rgba(99, 102, 241, 0.25);
+  }
+
+  .erp-as-summary-pill.is-active .erp-as-summary-pill__label {
+    color: #4f46e5;
+  }
+
+  .erp-as-summary-pill__label {
+    display: block;
+    color: #64748b;
+    font-size: 0.78rem;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+
+  .erp-as-summary-pill__value {
+    display: block;
+    color: #0f172a;
+    font-size: 1.1rem;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+
+  .erp-as-mobile-tabs__count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 24px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.08);
+    color: inherit;
+    font-size: 0.72rem;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .erp-as-mobile-tabs__item.is-active .erp-as-mobile-tabs__count {
+    background: rgba(255, 255, 255, 0.22);
+    color: #fff;
+  }
+
+  @media (max-width: 992px) {
+    .erp-as-summary-strip {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .erp-as-summary-pill {
+      padding: 10px 12px;
+    }
+
+    .erp-as-summary-pill__value {
+      font-size: 1rem;
+    }
+  }
+
+  /* 상태 배지(AS 접수/완료/미결) — 전역 .erp-pro-badge 는 --erp-font-size-xs 라 작다.
+     타 페이지 파급 없이 이 대시보드에서만 한 단계 키운다. */
+  .erp-as-dashboard .erp-pro-badge {
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+
+  /* 고객 칸 '자가실측' 같은 Bootstrap .badge 는 0.75em(= 표 14px 의 10.5px)이라 너무 작다. */
+  #as-dashboard-table .badge {
+    font-size: 0.75rem;
+  }
+
+  /* 상태 셀 비용 배지. 무상 확정은 렌더되지 않는다(무배지) — 서버 _as_billing_badge 소관. */
+  .erp-as-billing-badge {
+    display: inline-block;
+    margin-top: 3px;
+    padding: 1px 7px;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1.45;
+  }
+
+  /* 클릭 = 그 비용 상태로 필터(발견성 보강). 배지 자체가 상태 표기라 링크 장식은
+     주지 않고 커서·호버만으로 조작 가능함을 알린다. */
+  .erp-as-billing-badge[data-billing-filter] {
+    cursor: pointer;
+  }
+
+  .erp-as-billing-badge[data-billing-filter]:hover,
+  .erp-as-billing-badge[data-billing-filter]:focus-visible {
+    outline: 2px solid rgba(13, 110, 253, 0.45);
+    outline-offset: 1px;
+  }
+
+  .erp-as-billing-badge--paid {
+    background: #f59f00;
+    color: #fff;
+  }
+
+  .erp-as-billing-badge--undecided {
+    background: #e9ecef;
+    color: #495057;
+  }
+
+  /* 미확정(추정)은 점선 테두리로 "아직 판정 전"을 시각 구분 */
+  .erp-as-billing-badge--paid_unconfirmed {
+    background: #fff;
+    color: #d9480f;
+    border: 1px dashed #f59f00;
+  }

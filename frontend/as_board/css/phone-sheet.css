@@ -1,0 +1,406 @@
+/* 다시 접수 서랍과 옛 카드 · 어두운 화면 · 태블릿 맞춤. */
+@media (max-width: 991.98px), ((min-width: 992px) and (pointer: coarse) and (orientation: portrait)) {
+
+  /* ── 재접수 바텀시트 (목업 2-B) ────────────────────────────────────────────
+     Bootstrap offcanvas-bottom 위에 얹는다. 제출 버튼은 시트 하단 고정(엄지 자리). */
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-reintake-sheet {
+    --erp-as-cycle-accent: var(--foms-stage-drawing, #8b5cf6);
+    display: flex;
+    flex-direction: column;
+    max-height: calc(88vh / var(--foms-ui-zoom, 1));
+    height: auto;
+    border-top-left-radius: var(--foms-radius-lg, 12px);
+    border-top-right-radius: var(--foms-radius-lg, 12px);
+    background: var(--foms-surface-base, #fff);
+    color: var(--foms-text-primary, #14171c);
+  }
+
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-reintake-sheet__head {
+    align-items: flex-start;
+    gap: 0.5rem;
+    padding: 0.75rem 1rem 0.5rem;
+    border-bottom: 1px solid var(--foms-border-subtle, #dde1e6);
+  }
+
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-reintake-sheet__heading {
+    min-width: 0;
+  }
+
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-reintake-sheet__title {
+    margin: 0;
+    font-size: 1.0625rem;
+    font-weight: var(--foms-font-weight-bold, 700);
+  }
+
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-reintake-sheet__sub {
+    margin: 0.125rem 0 0;
+    color: var(--foms-text-secondary, #4b525d);
+    font-size: 0.75rem;
+  }
+
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-reintake-sheet__body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+    padding: 0.75rem 1rem;
+    overflow-y: auto;
+  }
+
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-reintake-sheet__prev {
+    border: 1px solid var(--foms-border-subtle, #dde1e6);
+    border-radius: var(--foms-radius-md, 8px);
+    background: var(--foms-surface-raised, #f7f8fa);
+  }
+
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-reintake-sheet__prev-summary {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 0.75rem;
+    color: var(--erp-as-cycle-accent, #8b5cf6);
+    font-size: 0.8125rem;
+    font-weight: var(--foms-font-weight-bold, 700);
+    cursor: pointer;
+  }
+
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-reintake-sheet__prev-body {
+    padding: 0 0.75rem 0.625rem;
+    color: var(--foms-text-secondary, #4b525d);
+    font-size: 0.78125rem;
+    line-height: 1.5;
+  }
+
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-reintake-sheet__field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3125rem;
+    min-width: 0;
+  }
+
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-reintake-sheet__label {
+    color: var(--foms-text-primary, #14171c);
+    font-size: 0.8125rem;
+    font-weight: var(--foms-font-weight-bold, 700);
+  }
+
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-reintake-sheet__textarea {
+    width: 100%;
+    min-height: 88px;
+    padding: 0.5rem 0.625rem;
+    border: 1px solid var(--foms-border-default, #c1c7d0);
+    border-radius: var(--foms-radius-md, 8px);
+    background: var(--foms-surface-base, #fff);
+    color: var(--foms-text-primary, #14171c);
+    /* 16px 미만이면 iOS 가 포커스 시 페이지를 확대한다(시트가 화면 밖으로 밀림). */
+    font-size: 1rem;
+    line-height: 1.45;
+    resize: vertical;
+  }
+
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-reintake-sheet__hint {
+    color: var(--foms-text-tertiary, #6b7380);
+    font-size: 0.71875rem;
+    line-height: 1.4;
+  }
+
+  /* 체크박스는 글자까지 통째로 누를 수 있게 <label> 이 감싼다(누를 면적 = 줄 전체). */
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-reintake-sheet__check {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 52px;
+    margin: 0;
+    padding: 0 0.75rem;
+    border: 1px solid var(--foms-border-subtle, #dde1e6);
+    border-radius: var(--foms-radius-md, 8px);
+    background: var(--foms-surface-base, #fff);
+    cursor: pointer;
+  }
+
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-reintake-sheet__check input {
+    flex: 0 0 auto;
+    width: 22px;
+    height: 22px;
+    margin: 0;
+    accent-color: var(--erp-as-cycle-accent, #8b5cf6);
+  }
+
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-reintake-sheet__check-text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    min-width: 0;
+    font-size: 0.8125rem;
+    font-weight: var(--foms-font-weight-bold, 700);
+  }
+
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-reintake-sheet__check-sub {
+    color: var(--foms-text-tertiary, #6b7380);
+    font-size: 0.71875rem;
+    font-weight: var(--foms-font-weight-normal, 400);
+  }
+
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-reintake-sheet__costlock {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 52px;
+    padding: 0 0.75rem;
+    border: 1px dashed var(--foms-border-default, #c1c7d0);
+    border-radius: var(--foms-radius-md, 8px);
+    background: var(--foms-surface-raised, #f7f8fa);
+    color: var(--foms-text-secondary, #4b525d);
+  }
+
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-reintake-sheet__costlock-text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    min-width: 0;
+    font-size: 0.8125rem;
+  }
+
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-reintake-sheet__costlock-sub {
+    color: var(--foms-text-tertiary, #6b7380);
+    font-size: 0.71875rem;
+  }
+
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-reintake-sheet__office {
+    padding: 1px 6px;
+    border-radius: var(--foms-radius-full, 9999px);
+    background: var(--foms-chip-badge-bg, #eef0f3);
+    color: var(--foms-text-secondary, #4b525d);
+    font-size: 0.6875rem;
+  }
+
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-reintake-sheet__seg {
+    display: flex;
+    gap: 0.375rem;
+  }
+
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-reintake-sheet__seg-btn {
+    flex: 1 1 0;
+    min-height: 44px;
+    padding: 0 0.5rem;
+    border: 1px solid var(--foms-border-subtle, #dde1e6);
+    border-radius: var(--foms-radius-md, 8px);
+    background: var(--foms-surface-base, #fff);
+    color: var(--foms-text-primary, #14171c);
+    font-size: 0.8125rem;
+    font-weight: var(--foms-font-weight-bold, 700);
+    cursor: pointer;
+  }
+
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-reintake-sheet__seg-btn.is-on {
+    border-color: transparent;
+    background: var(--foms-interactive-primary, #5a67d8);
+    color: #fff;
+  }
+
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-reintake-sheet__amount-input {
+    width: 100%;
+    min-height: 44px;
+    padding: 0 0.625rem;
+    border: 1px solid var(--foms-border-default, #c1c7d0);
+    border-radius: var(--foms-radius-md, 8px);
+    background: var(--foms-surface-base, #fff);
+    color: var(--foms-text-primary, #14171c);
+    font-size: 1rem;
+  }
+
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-reintake-sheet__photo {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 52px;
+    padding: 0 0.75rem;
+    border: 1px dashed color-mix(in srgb, var(--foms-interactive-primary, #5a67d8) 45%, transparent);
+    border-radius: var(--foms-radius-md, 8px);
+    background: var(--foms-interactive-primary-soft, #f3f4ff);
+    color: var(--foms-interactive-primary, #5a67d8);
+    font-size: 0.8125rem;
+    font-weight: var(--foms-font-weight-bold, 700);
+    cursor: pointer;
+  }
+
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-reintake-sheet__photo-text {
+    flex: 1 1 auto;
+    text-align: left;
+  }
+
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-reintake-sheet__photo-count {
+    flex: 0 0 auto;
+    color: var(--foms-text-secondary, #4b525d);
+    font-weight: var(--foms-font-weight-medium, 500);
+  }
+
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-reintake-sheet__status {
+    margin: 0;
+    color: var(--foms-text-secondary, #4b525d);
+    font-size: 0.78125rem;
+  }
+
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-reintake-sheet__status.is-error {
+    color: var(--foms-stage-cs, #ef4444);
+    font-weight: var(--foms-font-weight-bold, 700);
+  }
+
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-reintake-sheet__foot {
+    flex: 0 0 auto;
+    padding: 0.625rem 1rem calc(0.625rem + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--foms-border-subtle, #dde1e6);
+    background: var(--foms-surface-base, #fff);
+  }
+
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-reintake-sheet__submit {
+    width: 100%;
+    min-height: 52px;
+    border: 0;
+    border-radius: var(--foms-radius-md, 8px);
+    background: var(--erp-as-cycle-accent, #8b5cf6);
+    color: #fff;
+    font-size: 0.9375rem;
+    font-weight: var(--foms-font-weight-bold, 700);
+    cursor: pointer;
+  }
+
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-reintake-sheet__submit:disabled {
+    opacity: 0.6;
+  }
+}
+
+/* Legacy full-width thumb (non-v2 cohort) */
+.erp-as-mobile-card__thumb {
+  aspect-ratio: 16 / 9;
+  width: 100%;
+  margin: 0 0 0.75rem;
+  border-radius: var(--foms-radius-md, 8px);
+  overflow: hidden;
+  background: var(--erp-pro-surface-muted, #f1f5f9);
+}
+
+.erp-as-mobile-card__thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.erp-as-mobile-card__thumb.is-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-height: 6rem;
+  color: var(--erp-pro-text-muted, #64748b);
+  font-size: 0.85rem;
+}
+
+/* ─────────── T15 원탭 프리셋(모바일 전용) ───────────
+   노출은 매크로의 .d-md-none 이 담당한다(표면 토글과 같은 md 브레이크포인트).
+   가로 스크롤로 두는 이유: 4개가 좁은 폰에서 2줄로 접히면 quick-add 가 화면 밖으로 밀린다. */
+.as-timeline__presets {
+  display: flex;
+  gap: var(--foms-space-2, 0.5rem);
+  margin-bottom: var(--foms-space-2, 0.5rem);
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.as-timeline__presets::-webkit-scrollbar {
+  display: none;
+}
+
+.as-tl-preset {
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding: 0 0.75rem;
+  border: 1px solid var(--foms-border-default, #cbd5e1);
+  border-radius: var(--foms-radius-full, 9999px);
+  background: var(--foms-surface-raised, #fff);
+  color: var(--foms-text-secondary, #475569);
+  font-size: var(--foms-font-size-xs, 0.75rem);
+  font-weight: var(--foms-font-weight-semibold, 600);
+  line-height: var(--foms-line-height-tight, 1.25);
+  white-space: nowrap;
+}
+
+.as-tl-preset:active {
+  background: var(--foms-color-info-50, #eff6ff);
+  border-color: var(--foms-color-info-500, #3b82f6);
+  color: var(--foms-color-info-600, #2563eb);
+}
+
+/* ─────────── T15 과도기 힌트 배너 ───────────
+   d-none 으로 렌더돼 JS 가 1회만 벗긴다(localStorage). PC/모바일 공통 표면.
+   id 가 아니라 클래스로 스타일한다 — id 특이도(100)는 유틸리티/테마 오버라이드를 이겨버린다.
+   #as-timeline-hint 는 JS getElementById 전용 훅. */
+.as-timeline-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--foms-space-2, 0.5rem);
+  margin-bottom: var(--foms-space-3, 0.75rem);
+  padding: var(--foms-space-3, 0.75rem);
+  border: 1px solid var(--foms-color-info-500, #3b82f6);
+  border-radius: var(--foms-radius-md, 8px);
+  background: var(--foms-color-info-50, #eff6ff);
+  color: var(--foms-color-info-600, #2563eb);
+  font-size: var(--foms-font-size-xs, 0.75rem);
+  line-height: var(--foms-line-height-tight, 1.25);
+}
+
+/* 어두운 테마: 연파랑 바탕(info-50)이 흰 상자로 남았다(2026-11-08 점검) — 토큰 파일의
+   어두운 정보 바탕(--foms-chip-badge-info-bg 와 같은 반투명 파랑)으로 바꾼다. */
+[data-theme='dark'] .as-timeline-hint {
+  background: rgba(59, 130, 246, 0.18);
+  border-color: rgba(59, 130, 246, 0.45);
+  color: #bfdbfe;
+}
+
+.as-timeline-hint__text {
+  flex: 1 1 auto;
+}
+
+.as-timeline-hint__dismiss {
+  flex: 0 0 auto;
+  min-width: 32px;
+  min-height: 32px;
+  margin: -0.25rem -0.25rem -0.25rem 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 1.125rem;
+  line-height: 1;
+}
+
+/* 터치 태블릿 누름 칸 44px(보이는 크기, 2026-11-22 터치 점검) — 안내 [×] 가 화면 크기 80% 에서 26px 로 보였다.
+   모양 · 안내 상자 높이는 그대로 두고 투명 누름 칸(::after)만 '44px ÷ 배율'(보이는 44×44)로 넓힌다. */
+@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
+  .as-timeline-hint__dismiss {
+    position: relative;
+  }
+  .as-timeline-hint__dismiss::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    top: 50%;
+    width: calc(44px / var(--foms-ui-zoom, 1));
+    height: calc(44px / var(--foms-ui-zoom, 1));
+    transform: translateY(-50%); /* 오른쪽 끝에 붙여 왼쪽으로만 넓힌다 — 화면 밖으로 나가 가로 굴림이 생기지 않게 */
+  }
+}
+
+/* 본 시공자 · 시공자 이력 한 줄 — AS 탭 카드 · 자세히(설계서 2026-12-22 §5.1) */
+.erp-as-main-installer,
+.erp-as-history-line {
+  font-size: calc(13px * var(--foms-fs, 1));
+  overflow-wrap: anywhere;
+}
+.erp-as-history-line {
+  color: var(--foms-text-muted, #5b6472);
+}
+.erp-as-mobile-card__workers {
+  flex-wrap: wrap;
+}

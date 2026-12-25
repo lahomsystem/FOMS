@@ -1,4 +1,8 @@
-"""AS 화면 구역 시험이 쓰는 이름마다 옛 자리와 새 자리를 적은 표."""
+"""AS 화면 구역 시험이 쓰는 이름마다 옛 자리와 새 자리를 적은 표.
+
+스크립트는 이 표에 없다. 글자를 찾는 시험은 옛 스크립트를 읽고, 새 스크립트의 동작은
+``tests/frontend/as_board/`` 가 옛것과 나란히 돌려 본다.
+"""
 from __future__ import annotations
 
 from pathlib import Path
@@ -74,49 +78,18 @@ _NEW = "foms/areas/as_board"
 _PARTIALS = "templates/cs/partials"
 _NEW_TEMPLATES = "templates/as_board"
 _COMPONENTS = "static/css/components"
-_NEW_SCRIPTS = "frontend/as_board"
 _NEW_CSS = "frontend/as_board/css"
-
-_SCRIPTS = {
-    "static/js/cs/as-dashboard.js": [
-        f"{_NEW_SCRIPTS}/{name}.ts"
-        for name in (
-            "state",
-            "config",
-            "list-load",
-            "date-fields",
-            "installers",
-            "timeline",
-            "card-lazy",
-            "attachments",
-            "nearby",
-            "quick-add",
-            "billing",
-            "schedule-link",
-            "pc-table",
-        )
-    ],
-    "static/js/cs/as-attachment-order.js": [f"{_NEW_SCRIPTS}/attachment-order.ts"],
-    "static/js/cs/as-dashboard-columns.js": [f"{_NEW_SCRIPTS}/columns.ts"],
-    "static/js/cs/as-finish-ask.js": [f"{_NEW_SCRIPTS}/finish-ask.ts"],
-    "static/js/cs/as-push-confirm.js": [f"{_NEW_SCRIPTS}/push-confirm.ts"],
-    "static/js/cs/as-reintake-sheet.js": [f"{_NEW_SCRIPTS}/reintake-sheet.ts"],
-    "static/js/foms/as-camera-bar.js": [f"{_NEW_SCRIPTS}/camera-bar.ts"],
-    "static/js/foms/tablet-as-compare.js": [f"{_NEW_SCRIPTS}/tablet-compare.ts"],
-    "static/js/orders/erp-as-cancel.js": [f"{_NEW_SCRIPTS}/cancel.ts"],
-    "static/js/orders/erp-as-close-no-visit.js": [f"{_NEW_SCRIPTS}/close-no-visit.ts"],
-}
 
 _TEMPLATES = {
     "templates/cs/as_dashboard.html": [f"{_NEW_TEMPLATES}/page.html"],
-    f"{_PARTIALS}/as_dashboard_fragment.html": [f"{_NEW_TEMPLATES}/body.html"],
+    f"{_PARTIALS}/as_dashboard_fragment.html": [f"{_NEW_TEMPLATES}/fragment.html"],
     f"{_PARTIALS}/as_dashboard_body.html": [
-        f"{_NEW_TEMPLATES}/{name}.html" for name in ("body", "tabs", "pc_table", "modals")
+        f"{_NEW_TEMPLATES}/{name}.html" for name in ("body", "filters", "pc_table", "modals")
     ],
     f"{_PARTIALS}/as_mobile_controls.html": [f"{_NEW_TEMPLATES}/phone_controls.html"],
     f"{_PARTIALS}/as_mobile_order_card.html": [
         f"{_NEW_TEMPLATES}/phone_card.html",
-        f"{_NEW_TEMPLATES}/phone_card_body.html",
+        f"{_NEW_TEMPLATES}/phone_card_plain.html",
     ],
     f"{_PARTIALS}/as_mobile_summary.html": [f"{_NEW_TEMPLATES}/phone_summary.html"],
     f"{_PARTIALS}/as_mobile_v2_camera_bar.html": [f"{_NEW_TEMPLATES}/phone_camera_bar.html"],
@@ -133,12 +106,23 @@ _TEMPLATES = {
 
 _STYLES = {
     "static/css/contexts/cs/as-dashboard-body.css": [
-        f"{_NEW_CSS}/{name}.css" for name in ("page", "filters", "pc-table", "pc-cells", "modals")
+        f"{_NEW_CSS}/{name}.css"
+        for name in (
+            "list",
+            "filters",
+            "drift",
+            "people",
+            "visit-windows",
+            "cycles",
+            "sales-delivery",
+            "sales-delivery-assign",
+            "drawing-request",
+        )
     ],
     f"{_COMPONENTS}/foms-as-mobile-card.css": [
-        f"{_NEW_CSS}/{name}.css" for name in ("phone-card", "phone-card-parts", "phone-controls")
+        f"{_NEW_CSS}/{name}.css" for name in ("phone-controls", "phone-card", "phone-card-parts", "phone-sheet")
     ],
-    f"{_COMPONENTS}/foms-as-finish-ask.css": [f"{_NEW_CSS}/phone-sheet.css"],
+    f"{_COMPONENTS}/foms-as-finish-ask.css": [f"{_NEW_CSS}/finish-ask.css"],
     f"{_COMPONENTS}/foms-as-round-chart.css": [f"{_NEW_CSS}/round-chart.css", f"{_NEW_CSS}/round-chart-parts.css"],
     f"{_COMPONENTS}/foms-as-timeline.css": [f"{_NEW_CSS}/timeline.css"],
     f"{_COMPONENTS}/foms-as-attachment-order.css": [f"{_NEW_CSS}/attachment-order.css"],
@@ -160,7 +144,7 @@ _SERVER = {
 }
 
 _TABLE = AreaPaths(
-    "as_board", _CODE, _PATCHES, file_places({**_SERVER, **_SCRIPTS, **_TEMPLATES, **_STYLES})
+    "as_board", _CODE, _PATCHES, file_places({**_SERVER, **_TEMPLATES, **_STYLES})
 )
 
 

@@ -1,0 +1,30 @@
+{# 휴대폰 카드를 펼칠 때 받아 끼우는 상세 조각.
+#}{# AS 모바일 카드 상세(시공자 + AS 회차 차트) 단건 파셜 — D1c lazy 렌더.
+   닫힌 <details>가 열릴 때 GET /erp/as/card-detail/<id>가 이 파셜만 렌더해 반환한다.
+   T15c: 타임라인 표면을 ver7 회차 차트로 교체 — PC 확장 fragment 와 같은 부품(SSOT)이라
+   quick-add·수정/삭제·판정 배선 계약이 두 표면에서 동일하다.
+   변수: r(단건 Order, 표시필드 보강 완료 — as_round_chart_view 포함), can_edit_erp. #}
+{% from 'as_visits/macros.html' import render_as_construction_workers, render_as_main_installer, render_as_history_line %}
+{% from 'as_board/round_chart.html' import render_as_round_chart %}
+<div class="erp-as-mobile-card__detail-row erp-pro-order-card__row">
+  <span class="erp-as-mobile-card__detail-label">본 시공자</span>
+  <div class="erp-as-mobile-card__detail-value">{{ render_as_main_installer(r.as_main_names) }}</div>
+</div>
+<div class="erp-as-mobile-card__detail-row erp-pro-order-card__row">
+  <span class="erp-as-mobile-card__detail-label">AS 기사</span>
+  <div class="erp-as-mobile-card__detail-value">
+    {{ render_as_construction_workers(r.id, r.construction_workers, can_edit_erp|default(false)) }}
+  </div>
+</div>
+{% if r.as_history_line %}
+<div class="erp-as-mobile-card__detail-row erp-pro-order-card__row">
+  <span class="erp-as-mobile-card__detail-label">시공자 이력</span>
+  <div class="erp-as-mobile-card__detail-value">{{ render_as_history_line(r.as_history_line) }}</div>
+</div>
+{% endif %}
+<div class="erp-as-mobile-card__detail-row erp-pro-order-card__row erp-pro-order-card__row--full">
+  <span class="erp-as-mobile-card__detail-label">AS 기록</span>
+  <div class="erp-as-mobile-card__content">
+    {{ render_as_round_chart(r.id, r.as_round_chart_view, can_edit_erp|default(false), notes=r.notes or '', is_sales_delivery=r.is_sales_delivery, billing_state=r.as_billing_state_text|default(''), billing_type=r.as_billing_type|default('free'), can_cancel=(can_edit_erp|default(false)) and (r|as_cancel_allowed(current_user if current_user is defined else none))) }}
+  </div>
+</div>

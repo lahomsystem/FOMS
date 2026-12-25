@@ -1,0 +1,346 @@
+{
+  "moves": {
+    "templates/as_board/page.html": {
+      "about": "AS 화면을 주소로 바로 열 때의 바깥 틀.",
+      "from": [
+        "templates/cs/as_dashboard.html"
+      ]
+    },
+    "templates/as_board/fragment.html": {
+      "about": "셸이 AS 화면만 갈아 끼울 때 내는 조각.",
+      "from": [
+        "templates/cs/partials/as_dashboard_fragment.html"
+      ]
+    },
+    "templates/as_board/body.html": {
+      "about": "AS 화면 본문. 알림 띠 · 탭 · 목록 · 쪽 번호의 자리를 잡는다.",
+      "from": [
+        "templates/cs/partials/as_dashboard_body.html"
+      ]
+    },
+    "templates/as_board/filters.html": {
+      "about": "PC 와 태블릿의 탭 줄과 거르는 칸.",
+      "from": [
+        "templates/cs/partials/as_dashboard_body.html:96-181"
+      ]
+    },
+    "templates/as_board/pc_table.html": {
+      "about": "PC 목록 표. 휴대폰에는 자리표만 두고 창이 넓어지면 받아 끼운다.",
+      "from": [
+        "templates/cs/partials/as_dashboard_body.html:242-467"
+      ]
+    },
+    "templates/as_board/modals.html": {
+      "about": "AS 화면의 창들. 사진 · PUSH 확인 · 주변 일정 · 지도 · 영업 전달 배정과 알림 글.",
+      "from": [
+        "templates/cs/partials/as_dashboard_body.html:566-768"
+      ]
+    },
+    "templates/as_board/phone_card.html": {
+      "about": "휴대폰 목록의 카드 한 장.",
+      "from": [
+        "templates/cs/partials/as_mobile_order_card.html"
+      ]
+    },
+    "templates/as_board/phone_card_plain.html": {
+      "about": "새 휴대폰 화면을 쓰지 않는 사람에게 내는 카드.",
+      "from": [
+        "templates/cs/partials/as_mobile_order_card.html:260-369"
+      ]
+    },
+    "templates/as_board/phone_controls.html": {
+      "about": "휴대폰의 버킷 칩 · 탭 · 거르는 서랍.",
+      "from": [
+        "templates/cs/partials/as_mobile_controls.html"
+      ]
+    },
+    "templates/as_board/phone_summary.html": {
+      "about": "휴대폰 목록 위에 붙어 있는 제목과 건수 줄.",
+      "from": [
+        "templates/cs/partials/as_mobile_summary.html"
+      ]
+    },
+    "templates/as_board/phone_camera_bar.html": {
+      "about": "휴대폰의 바로 찍기 줄.",
+      "from": [
+        "templates/cs/partials/as_mobile_v2_camera_bar.html"
+      ]
+    },
+    "templates/as_board/reintake_sheet.html": {
+      "about": "휴대폰에서 AS 를 다시 접수하는 아래 서랍.",
+      "from": [
+        "templates/cs/partials/as_reintake_sheet.html"
+      ]
+    },
+    "templates/as_board/push_confirm.html": {
+      "about": "PUSH 를 보내기 전에 받는 사람을 확인하는 창.",
+      "from": [
+        "templates/cs/partials/as_push_confirm_modal.html"
+      ]
+    },
+    "templates/as_board/tablet_compare.html": {
+      "about": "태블릿 가로 화면의 전 · 후 대조 목록.",
+      "from": [
+        "templates/cs/partials/tablet_as_compare_body.html"
+      ]
+    },
+    "templates/as_board/card_detail.html": {
+      "about": "휴대폰 카드를 펼칠 때 받아 끼우는 상세 조각.",
+      "from": [
+        "templates/cs/partials/as_card_detail_partial.html"
+      ]
+    },
+    "templates/as_board/timeline.html": {
+      "about": "표의 AS 내용 칸을 펼칠 때 받아 끼우는 회차 차트 조각.",
+      "from": [
+        "templates/cs/partials/as_timeline_partial.html"
+      ]
+    },
+    "templates/as_board/round_chart.html": {
+      "about": "회차 차트. 상태 줄 · 회차 묶음 · 적는 칸.",
+      "from": [
+        "templates/cs/partials/as_round_chart.html"
+      ]
+    },
+    "templates/as_visits/macros.html": {
+      "about": "AS 화면과 저장 답이 함께 쓰는 조각.",
+      "from": [
+        "templates/cs/partials/as_card_macros.html"
+      ]
+    },
+    "templates/as_visits/billing_badge.html": {
+      "about": "비용 상태를 바꾼 뒤 답에 싣는 배지.",
+      "from": [
+        "templates/cs/partials/as_billing_badge_partial.html"
+      ]
+    },
+    "templates/as_visits/timeline_entry.html": {
+      "about": "기록을 적거나 고친 뒤 답에 싣는 기록 한 줄.",
+      "from": [
+        "templates/cs/partials/as_timeline_entry_partial.html"
+      ]
+    },
+    "templates/as_visits/timeline_cell.html": {
+      "about": "기록이 바뀐 뒤 답에 싣는 표의 AS 내용 칸.",
+      "from": [
+        "templates/cs/partials/as_timeline_cell_partial.html"
+      ]
+    },
+    "frontend/as_board/css/timeline.css": {
+      "about": "기록 줄과 적는 칸.",
+      "from": [
+        "static/css/components/foms-as-timeline.css"
+      ]
+    },
+    "frontend/as_board/css/round-chart.css": {
+      "about": "회차 차트의 머리 · 상태 카드 · 회차 묶음.",
+      "from": [
+        "static/css/components/foms-as-round-chart.css:1-460"
+      ]
+    },
+    "frontend/as_board/css/round-chart-parts.css": {
+      "about": "회차 차트의 접은 지난 건 · 적는 칸 · 첨부.",
+      "from": [
+        "static/css/components/foms-as-round-chart.css:461-812"
+      ]
+    },
+    "frontend/as_board/css/attachment-order.css": {
+      "about": "첨부 사진과 차례 바꾸기.",
+      "from": [
+        "static/css/components/foms-as-attachment-order.css"
+      ]
+    },
+    "frontend/as_board/css/list.css": {
+      "about": "PC 표의 줄 색 · 열 폭 · 고정 머리 · 펼친 기록.",
+      "from": [
+        "static/css/contexts/cs/as-dashboard-body.css:1-382"
+      ]
+    },
+    "frontend/as_board/css/filters.css": {
+      "about": "탭 · 버킷 알약 · 상태와 비용 배지.",
+      "from": [
+        "static/css/contexts/cs/as-dashboard-body.css:383-544"
+      ]
+    },
+    "frontend/as_board/css/drift.css": {
+      "about": "기준 일정이 바뀐 건의 알림 띠 · 배지 · 단추.",
+      "from": [
+        "static/css/contexts/cs/as-dashboard-body.css:545-830"
+      ]
+    },
+    "frontend/as_board/css/people.css": {
+      "about": "고객 칸의 발주사와 시공자 칸.",
+      "from": [
+        "static/css/contexts/cs/as-dashboard-body.css:831-1006"
+      ]
+    },
+    "frontend/as_board/css/visit-windows.css": {
+      "about": "방문 가능 시간 칸과 PUSH 확인 창.",
+      "from": [
+        "static/css/contexts/cs/as-dashboard-body.css:1007-1263"
+      ]
+    },
+    "frontend/as_board/css/cycles.css": {
+      "about": "AS 건 표식 · 다시 접수 · 완료일 비우기 창.",
+      "from": [
+        "static/css/contexts/cs/as-dashboard-body.css:1264-1601"
+      ]
+    },
+    "frontend/as_board/css/sales-delivery.css": {
+      "about": "영업 전달 배정 칸.",
+      "from": [
+        "static/css/contexts/cs/as-dashboard-body.css:1602-1888"
+      ]
+    },
+    "frontend/as_board/css/sales-delivery-assign.css": {
+      "about": "영업 전달을 배정하는 창.",
+      "from": [
+        "static/css/contexts/cs/as-dashboard-body.css:1889-2226"
+      ]
+    },
+    "frontend/as_board/css/drawing-request.css": {
+      "about": "마우스로 쓰는 작은 단추와 AS 도면 부탁 창.",
+      "from": [
+        "static/css/contexts/cs/as-dashboard-body.css:2227-2362"
+      ]
+    },
+    "frontend/as_board/css/close-no-visit.css": {
+      "about": "방문 없이 종료 단추와 표시.",
+      "from": [
+        "static/css/components/foms-as-close-no-visit.css"
+      ]
+    },
+    "frontend/as_board/css/phone-controls.css": {
+      "about": "휴대폰 화면의 바탕 · 붙어 있는 줄 · 칩 · 탭 · 거르는 서랍.",
+      "from": [
+        "static/css/components/foms-as-mobile-card.css:1-366"
+      ]
+    },
+    "frontend/as_board/css/phone-card.css": {
+      "about": "휴대폰 카드의 사진 · 고객 · 날짜 칸.",
+      "from": [
+        "static/css/components/foms-as-mobile-card.css:367-826"
+      ]
+    },
+    "frontend/as_board/css/phone-card-parts.css": {
+      "about": "휴대폰 카드의 단추 줄 · 펼친 상세 · 건 표식.",
+      "from": [
+        "static/css/components/foms-as-mobile-card.css:827-1104"
+      ]
+    },
+    "frontend/as_board/css/phone-sheet.css": {
+      "about": "다시 접수 서랍과 옛 카드 · 어두운 화면 · 태블릿 맞춤.",
+      "from": [
+        "static/css/components/foms-as-mobile-card.css:1105-1507"
+      ]
+    },
+    "frontend/as_board/css/finish-ask.css": {
+      "about": "AS 를 끝낼 때 묻는 창.",
+      "from": [
+        "static/css/components/foms-as-finish-ask.css"
+      ]
+    }
+  },
+  "loads": {
+    "old": [
+      "static/css/components/foms-as-timeline.css",
+      "static/css/components/foms-as-round-chart.css",
+      "static/css/components/foms-as-attachment-order.css",
+      "static/css/contexts/cs/as-dashboard-body.css",
+      "static/css/components/foms-as-close-no-visit.css",
+      "static/css/components/foms-as-mobile-card.css",
+      "static/css/components/foms-as-finish-ask.css"
+    ],
+    "new": [
+      "frontend/as_board/main.css"
+    ]
+  },
+  "screens": [
+    "templates/as_board/body.html",
+    "templates/as_board/card_detail.html",
+    "templates/as_board/filters.html",
+    "templates/as_board/fragment.html",
+    "templates/as_board/modals.html",
+    "templates/as_board/page.html",
+    "templates/as_board/pc_table.html",
+    "templates/as_board/phone_camera_bar.html",
+    "templates/as_board/phone_card.html",
+    "templates/as_board/phone_card_plain.html",
+    "templates/as_board/phone_controls.html",
+    "templates/as_board/phone_summary.html",
+    "templates/as_board/push_confirm.html",
+    "templates/as_board/reintake_sheet.html",
+    "templates/as_board/round_chart.html",
+    "templates/as_board/tablet_compare.html",
+    "templates/as_board/timeline.html",
+    "templates/as_visits/billing_badge.html",
+    "templates/as_visits/macros.html",
+    "templates/as_visits/timeline_cell.html",
+    "templates/as_visits/timeline_entry.html",
+    "frontend/as_board/apply-response.ts",
+    "frontend/as_board/attachment-modal.ts",
+    "frontend/as_board/attachments.ts",
+    "frontend/as_board/availability.ts",
+    "frontend/as_board/billing-decision.ts",
+    "frontend/as_board/billing.ts",
+    "frontend/as_board/busy.ts",
+    "frontend/as_board/candidates.ts",
+    "frontend/as_board/card-lazy.ts",
+    "frontend/as_board/chart-dock.ts",
+    "frontend/as_board/chart-files.ts",
+    "frontend/as_board/chart-upload.ts",
+    "frontend/as_board/clear-dialog.ts",
+    "frontend/as_board/config.ts",
+    "frontend/as_board/date-fields.ts",
+    "frontend/as_board/date-inputs.ts",
+    "frontend/as_board/date-tiles.ts",
+    "frontend/as_board/events.ts",
+    "frontend/as_board/file-order.ts",
+    "frontend/as_board/highlight.ts",
+    "frontend/as_board/installer-menu.ts",
+    "frontend/as_board/installers.ts",
+    "frontend/as_board/json-answer.ts",
+    "frontend/as_board/list-load.ts",
+    "frontend/as_board/listen.ts",
+    "frontend/as_board/log-edit.ts",
+    "frontend/as_board/main.ts",
+    "frontend/as_board/mark-clicks.ts",
+    "frontend/as_board/marks.ts",
+    "frontend/as_board/move-notice.ts",
+    "frontend/as_board/nearby.ts",
+    "frontend/as_board/orders.ts",
+    "frontend/as_board/outside.ts",
+    "frontend/as_board/pc-table.ts",
+    "frontend/as_board/quick-add.ts",
+    "frontend/as_board/round-chart.ts",
+    "frontend/as_board/row-stage.ts",
+    "frontend/as_board/sales-delivery-assign.ts",
+    "frontend/as_board/sales-delivery-list.ts",
+    "frontend/as_board/sales-delivery-window.ts",
+    "frontend/as_board/sales-delivery.ts",
+    "frontend/as_board/save-field.ts",
+    "frontend/as_board/schedule-link.ts",
+    "frontend/as_board/search-results.ts",
+    "frontend/as_board/search.ts",
+    "frontend/as_board/state.ts",
+    "frontend/as_board/timeline-cell.ts",
+    "frontend/as_board/timeline.ts",
+    "frontend/as_board/upload-cards.ts",
+    "templates/layout.html",
+    "templates/partials/shared/layout_head.html",
+    "static/js/cs/as-attachment-order.js",
+    "static/js/cs/as-push-confirm.js",
+    "static/js/cs/as-dashboard-drawing-request.js",
+    "static/js/cs/as-dashboard-columns.js",
+    "static/js/cs/as-finish-ask.js",
+    "static/js/cs/as-reintake-sheet.js",
+    "static/js/orders/erp-as-cancel.js",
+    "static/js/orders/erp-as-close-no-visit.js",
+    "static/js/foms/tablet-as-compare.js",
+    "static/js/foms/as-camera-bar.js"
+  ],
+  "assets": {
+    "css/components/foms-as-timeline.css": "dist/as-board.css",
+    "js/cs/as-dashboard.js": "dist/as-board.js"
+  }
+}

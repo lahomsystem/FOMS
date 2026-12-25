@@ -1,0 +1,286 @@
+/* 기준 일정이 바뀐 건의 알림 띠 · 배지 · 단추. */
+  /* 2026-07-30 T4: 기준 일정 드리프트 배너 + 행 배지(스펙 §4 판정표).
+     2026-07-30 2차: "몇 건인지만 알려주고 어느 건인지는 안 알려준다"는 신고 반영 —
+     배너가 대상 AS 를 칩으로 호명하고 클릭하면 그 행/카드로 점프한다.
+     채움은 행 배지(.erp-as-drift-badge--ref_moved)·주문 상세 배너(.foms-as-drift-banner)와
+     같은 --erp-danger-dark 단색: 세 표면이 한 시스템으로 읽혀야 한다.
+     erp-pro-card 를 안 쓰는 이유는 템플릿 주석 참조(모바일 v2 코호트가 그 클래스를
+     background:transparent 로 덮어 흰 글자만 남는다). */
+  /* 2026-07-30 3차: 단색 빨강 블록은 목록 상단을 통째로 덮어 "너무 빨갛다"는 신고.
+     파스텔 채움 + 진한 좌측 띠로 바꾼다 — 눈에 띄는 역할은 띠·아이콘·굵은 제목이
+     가져가고 면적은 순해진다. 글자는 danger-dark 라 대비는 유지(5.3:1). */
+  .as-schedule-drift-banner {
+    padding: 12px 14px;
+    border-radius: var(--erp-radius-lg, 0.75rem);
+    border: 1px solid var(--erp-danger, #ef4444);
+    border-left: 5px solid var(--erp-danger-dark);
+    background: var(--erp-danger-light);
+    color: var(--erp-danger-dark);
+  }
+
+  .as-schedule-drift-banner__head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .as-schedule-drift-banner__icon {
+    flex: none;
+    font-size: 1.05rem;
+  }
+
+  .as-schedule-drift-banner__title {
+    font-size: 1rem;
+    font-weight: 800;
+    line-height: 1.35;
+  }
+
+  /* 칩 줄 — 모바일에서도 가로 스크롤 없이 배너 안에서 접힌다(wrap). */
+  .as-schedule-drift-banner__chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+  }
+
+  .as-schedule-drift-banner__overflow {
+    font-size: 0.875rem;
+    font-weight: 700;
+    opacity: 0.9;
+  }
+
+  /* 점프 칩 = 흰 알약 + 빨간 글자. 파스텔 배너 위에서는 흰 배경만으로는 경계가
+     흐려지므로 테두리를 줘 "누를 수 있는 것"으로 읽히게 한다. */
+  .as-drift-chip {
+    align-items: center;
+    gap: 4px;
+    max-width: 100%;
+    padding: 4px 10px;
+    border: 1px solid var(--erp-danger-dark);
+    border-radius: 999px;
+    background: var(--erp-text-white);
+    color: var(--erp-danger-dark);
+    font-size: 0.875rem;
+    font-weight: 700;
+    line-height: 1.3;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+
+  .as-drift-chip:hover,
+  .as-drift-chip:focus-visible {
+    color: var(--erp-danger-dark);
+    filter: brightness(0.94);
+  }
+
+  /* both_moved 는 행 배지와 같은 주황 계열 글자로 상태를 구분한다(칩 배경은 흰색 유지). */
+  .as-drift-chip--both_moved {
+    border-color: var(--erp-warning-dark);
+    color: var(--erp-warning-dark);
+  }
+
+  .as-drift-chip--both_moved:hover,
+  .as-drift-chip--both_moved:focus-visible {
+    color: var(--erp-warning-dark);
+  }
+
+  .as-drift-chip__id {
+    opacity: 0.75;
+    font-weight: 600;
+  }
+
+  .as-drift-chip__old {
+    font-weight: 500;
+    opacity: 0.7;
+  }
+
+  .as-drift-chip__arrow {
+    font-weight: 500;
+    opacity: 0.7;
+  }
+
+  .as-drift-chip__new {
+    font-weight: 800;
+  }
+
+  /* 점프 착지 하이라이트 — 칩은 순수 해시 링크라 JS 가 없다. `:target` 이 그 자리를 대신한다.
+     배경색을 쓰지 않는 이유: AS 상태별 셀/행 배경(.erp-as-visit-cell--set 등)이 !important 라
+     애니메이션조차 이긴다. box-shadow/outline 은 그 경합 밖이라 어떤 행에서도 똑같이 보인다.
+     스크롤 여백은 각 표면의 고정 헤드(표는 sticky th, 모바일은 셸 헤더)만큼 확보한다. */
+  #as-dashboard-table tbody tr[id^='as-row-'] {
+    scroll-margin-top: 48px;
+  }
+
+  #as-dashboard-table tbody tr:target > td {
+    box-shadow:
+      inset 0 3px 0 var(--erp-danger-dark),
+      inset 0 -3px 0 var(--erp-danger-dark);
+    animation: as-drift-target-flash 0.9s ease-out 2;
+  }
+
+  .erp-as-mobile-card {
+    scroll-margin-top: 84px;
+  }
+
+  .erp-as-mobile-card:target {
+    outline: 3px solid var(--erp-danger-dark);
+    outline-offset: 2px;
+    animation: as-drift-target-flash 0.9s ease-out 2;
+  }
+
+  /* spread 를 크게 준 inset 그림자는 배경색과 무관하게 셀/카드 전면을 물들였다가 빠진다. */
+  @keyframes as-drift-target-flash {
+    from {
+      box-shadow: inset 0 0 0 200px rgba(220, 38, 38, 0.32);
+    }
+
+    to {
+      box-shadow: inset 0 0 0 0 rgba(220, 38, 38, 0);
+    }
+  }
+
+  /* 2026-07-30 가독성 개선: 배지가 비용 배지(.erp-as-billing-badge)와 같은 각주급
+     알약(0.72rem)이라 목록에서 묻힌다는 신고 3건 반영 — 1차 상태 칩으로 승격한다.
+     inline-flex + flex-wrap: 좁은 컬럼(PC 190px 방문일 열·모바일 카드 1/3 폭)에서
+     아이콘·이름·날짜가 옆으로 넘치지 않고 배지 안에서 줄바꿈한다(max-width:100%
+     가 컬럼 폭을 절대 넘지 않게 고정 — 표 레이아웃/모바일 카드 모두 overflow 없음). */
+  .erp-as-drift-badge {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 5px;
+    max-width: 100%;
+    margin-top: 4px;
+    padding: 4px 10px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    font-size: 0.875rem;
+    font-weight: 700;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+
+  .erp-as-drift-badge__icon {
+    font-size: 0.92em;
+  }
+
+  /* 옛 기준일(D0) = 더 이상 유효하지 않음 → 취소선 + 낮춘 명도로 시선에서 물러나게. */
+  .erp-as-drift-badge__old {
+    font-weight: 500;
+    opacity: 0.8;
+  }
+
+  .erp-as-drift-badge__arrow {
+    font-weight: 500;
+    opacity: 0.8;
+  }
+
+  /* 새 기준일(Ds) = 지금 맞춰야 할 값 → 굵게 강조. */
+  .erp-as-drift-badge__new {
+    font-weight: 800;
+  }
+
+  /* ref_moved: 주 케이스(방문일이 옛 기준일에 맞춰진 채 기준이 움직임) — 진한 빨강 단색
+     채움 + 흰 글자로 "지금 조치 필요"를 가장 크게 낸다. */
+  /* 채움색은 -dark 계열을 쓴다: 흰 글자 대비가 danger 2.9:1 → 4.8:1 로 올라가
+     작은 칩에서도 읽힌다(밝은 원색 채움은 흰 글자가 뭉개진다). */
+  .erp-as-drift-badge--ref_moved {
+    background: var(--erp-danger-dark);
+    border-color: var(--erp-danger-dark);
+    color: var(--erp-text-white);
+  }
+
+  /* both_moved: 방문일도 다른 값으로 움직여 자동 판단이 애매한 케이스 — 같은 톤의
+     주황 단색 채움(경계 신호, ref_moved 보다는 한 단계 낮은 긴급도). */
+  .erp-as-drift-badge--both_moved {
+    background: var(--erp-warning-dark);
+    border-color: var(--erp-warning-dark);
+    color: var(--erp-text-white);
+  }
+
+  /* acked(경고 무시)·ref_gone(기준 주문 삭제)은 더 이상 조치를 요구하지 않는 회색 표기만. */
+  .erp-as-drift-badge--acked,
+  .erp-as-drift-badge--ref_gone {
+    background: #e9ecef;
+    color: #495057;
+  }
+
+  /* ok: 기준과 일치(정상) · resolved: 방문일을 이미 새 기준에 맞춰 렌더 시엔 경고를 내지 않는다
+     (스펙 §4 — 실제 ref_date 자동 갱신은 다음 링크 API 호출 때).
+     2026-07-30 2차: 아웃라인 칩은 행 배경색(AS 상태별 분홍·노랑 등)에 묻혀 "매칭됨"이
+     안 보인다는 신고 반영 — 파랑 단색으로 바꿔 행 배경과 무관하게 뜨게 한다. 경고 2색
+     (빨강 ref_moved · 주황 both_moved)과 색상환에서 멀어 상태 혼동도 없다. */
+  .erp-as-drift-badge--ok,
+  .erp-as-drift-badge--resolved {
+    background: var(--erp-primary-dark);
+    border-color: var(--erp-primary-dark);
+    color: var(--erp-text-white);
+    font-weight: 700;
+  }
+
+  /* 2026-07-30 T5: 드리프트 행 액션(재적용/무시/연결 해제).
+     배지가 1차 상태 칩(0.875rem)으로 커진 만큼 버튼도 한 단계 키워 배지 옆에서
+     짓눌려 보이지 않게 한다 — 세 표면(PC 셀·모바일 v2 카드·legacy 카드) 모두 같은
+     컨테이너 폭 제약을 받으므로 표면별 분기 없이 wrap 으로 흘린다. */
+  .erp-as-drift-actions {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    margin-top: 4px;
+    margin-left: 4px;
+    vertical-align: middle;
+  }
+
+  .erp-as-drift-action {
+    padding: 2px 8px;
+    border: 1px solid #ced4da;
+    border-radius: 6px;
+    background: #fff;
+    color: #495057;
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.5;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .erp-as-drift-action:hover:not(:disabled) {
+    background: #f1f3f5;
+  }
+
+  .erp-as-drift-action:disabled {
+    opacity: 0.55;
+    cursor: progress;
+  }
+
+  /* 재적용 = 권장 조치라 유일하게 채색, 연결 해제 = 파괴적이라 경고색 테두리. */
+  .erp-as-drift-action--relink {
+    border-color: var(--erp-primary, #0d6efd);
+    background: var(--erp-primary, #0d6efd);
+    color: #fff;
+  }
+
+  .erp-as-drift-action--relink:hover:not(:disabled) {
+    filter: brightness(0.93);
+    background: var(--erp-primary, #0d6efd);
+  }
+
+  .erp-as-drift-action--unlink {
+    border-color: #f1aeb5;
+    color: #b02a37;
+  }
+
+  /* 가까운 일정 찾기 모달(T3): 지도 + '이 일정에 매칭' 버튼 묶음 + 행 오류 메시지 슬롯.
+     실패 메시지는 행 안에서 나야 한다 — 모달이 열려 있으면 페이지 토스트가 뒤에 가린다. */
+  .as-schedule-result__btns {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .as-schedule-link-msg:empty {
+    display: none;
+  }

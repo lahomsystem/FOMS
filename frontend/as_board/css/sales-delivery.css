@@ -1,0 +1,287 @@
+/* 영업 전달 배정 칸. */
+/* ══ AS 영업 전달 배정(전달 배정 열 · 요약 pill · 모달) ═══════════════════════
+   스펙: docs/specs/2026-09-09-as-sales-delivery-measurement-assignment-design.md §6.1·§7.
+   목업(Claude Design "AS 전달 배정 화면")의 인라인 값을 그대로 옮긴 클래스 체계다 —
+   템플릿·매크로에는 style= 을 하나도 두지 않는다(프로젝트 규약: 인라인 스타일 금지).
+   색은 목업 팔레트 고정값: 배정 #4a55b8/#f3f4ff, 전달완료 #059669/#D1FAE5,
+   택배 #4b525d/#eef0f3, 미배정·경고 #D97706/#FEF3C7, drift #DC2626/#EF4444. */
+
+.erp-as-sd-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.erp-as-sd-summary__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid transparent;
+  border-radius: 9999px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.erp-as-sd-summary__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background: currentColor;
+}
+
+.erp-as-sd-summary__value {
+  font-weight: 800;
+}
+
+.erp-as-sd-summary__pill--unassigned {
+  background: #fef3c7;
+  color: #d97706;
+}
+
+.erp-as-sd-summary__pill--assigned {
+  background: #f3f4ff;
+  color: #4a55b8;
+}
+
+.erp-as-sd-summary__pill--delivered {
+  background: #d1fae5;
+  color: #059669;
+}
+
+.erp-as-sd-summary__pill--parcel {
+  background: #eef0f3;
+  border-color: #dde1e6;
+  color: #4b525d;
+}
+
+/* 실측일이 바뀐 전달 건 경고 띠(목업 Main 5). 배너가 아니라 얇은 띠다 —
+   조치 버튼은 행 셀이 소유하고 여기서는 "몇 건인지"만 알린다. */
+.erp-as-sd-driftbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  background: #fee2e2;
+  color: #dc2626;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+/* ── 전달 배정 셀 ─────────────────────────────────────────────────────────── */
+.erp-as-sd-td {
+  vertical-align: middle;
+}
+
+.erp-as-sd-cell {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.erp-as-sd-cell__sub {
+  flex: 0 0 100%;
+  color: #6b7380;
+  font-size: 0.75rem;
+  line-height: 1.35;
+}
+
+.erp-as-sd-cell__icons {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* 무음 실패 금지 — 실패/성공 문구는 .alert(5초 자동 닫힘) 말고 이 자리에도 남는다. */
+.erp-as-sd-cell__msg:empty {
+  display: none;
+}
+
+.erp-as-sd-cell__msg {
+  flex: 0 0 100%;
+  color: #b45309;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  word-break: break-word;
+}
+
+.erp-as-sd-cell__msg.is-error {
+  color: #dc2626;
+  font-weight: 600;
+}
+
+.erp-as-sd-cell__msg.is-ok {
+  color: #059669;
+}
+
+.erp-as-sd-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid #2563eb;
+  border-radius: 8px;
+  background: #fff;
+  color: #2563eb;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.erp-as-sd-btn:hover:not(:disabled) {
+  background: #eff6ff;
+}
+
+.erp-as-sd-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.erp-as-sd-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 5px 10px;
+  border: 1px solid #dde1e6;
+  border-radius: 9999px;
+  background: #f3f4ff;
+  color: #14171c;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.erp-as-sd-chip--parcel {
+  background: #eef0f3;
+  color: #4b525d;
+}
+
+.erp-as-sd-chip__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: #3b82f6;
+}
+
+.erp-as-sd-chip__when {
+  color: #4b525d;
+}
+
+.erp-as-sd-chip__old {
+  color: #6b7380;
+}
+
+.erp-as-sd-chip__arrow {
+  color: #dc2626;
+  font-weight: 800;
+}
+
+.erp-as-sd-chip__new,
+.erp-as-sd-chip__gone {
+  color: #dc2626;
+  font-weight: 800;
+}
+
+/* drift 는 칩을 감싸는 빨강 테두리로 낸다(목업 Main 6 - #4712 행). */
+.erp-as-sd-cell--drift .erp-as-sd-chip {
+  border: 1.5px solid #ef4444;
+  background: #fff5f5;
+}
+
+.erp-as-sd-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  background: #d1fae5;
+  color: #059669;
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.erp-as-sd-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid #c1c7d0;
+  border-radius: 6px;
+  background: #fff;
+  color: #6b7380;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.erp-as-sd-icon:hover:not(:disabled) {
+  border-color: #2563eb;
+  color: #2563eb;
+}
+
+.erp-as-sd-icon:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.erp-as-sd-icon--go:hover:not(:disabled) {
+  border-color: #059669;
+  color: #059669;
+}
+
+.erp-as-sd-drift-actions {
+  display: inline-flex;
+  flex: 0 0 100%;
+  align-items: center;
+  gap: 6px;
+}
+
+.erp-as-sd-mini {
+  padding: 4px 8px;
+  border: 1px solid #c1c7d0;
+  border-radius: 6px;
+  background: #fff;
+  color: #4b525d;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.erp-as-sd-mini--primary {
+  border-color: #2563eb;
+  color: #2563eb;
+}
+
+.erp-as-sd-mini:hover:not(:disabled) {
+  filter: brightness(0.97);
+}
+
+.erp-as-sd-mini:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* 모바일 카드(v2) 전달 줄 — PC 와 같은 매크로라 클래스만 감싼다. */
+.erp-as-mobile-card__sd {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 12px;
+}
+
+.erp-as-mobile-card__sd-label {
+  flex: 0 0 auto;
+  color: #6b7380;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.9;
+}

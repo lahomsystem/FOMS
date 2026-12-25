@@ -1,0 +1,227 @@
+{# PC 목록 표. 휴대폰에는 자리표만 두고 창이 넓어지면 받아 끼운다.
+#}      <!-- PC Table View -->
+      {# 컬럼 폭의 SSOT = colgroup(기본값은 as-dashboard-body.css 의 col[data-col-key] 규칙,
+         사용자 조정분은 as-dashboard-columns.js 가 인라인으로 덮어씀). 구 <th style="width:">
+         인라인 폭은 auto table-layout 의 '힌트'일 뿐이라 한 열이 폭을 삼키면 무너졌다
+         (2026-07-28 주소 1글자 세로 붕괴). table-layout:fixed + colgroup 이 그 재분배 자체를 없앤다.
+         출고 대시보드(shipment-dashboard-table)의 colgroup+data-col-key 계약을 그대로 따른다. #}
+      {# 폰(터치 + 992 미만 창, wide_viewport_surfaces=False)은 PC 표를 그리지 않는다 — 세로 폰에선 d-md-block 이라 안 보이는데
+         조각의 절반(준비물 100행 480KB · 요소 5,800개)을 차지해 AS 교체가 9탭 중 가장 느렸다(2026-11-16, 4배 CPU 실측).
+         폰 가로(768~991)에서는 보여야 하므로 자리표를 두고, as-dashboard.js 가 창이 768 이상일 때(처음부터 · 돌렸을 때)
+         같은 화면을 as_pc_table=1 로 다시 받아 표만 끼운다(서버는 그 값이면 창 구간과 무관하게 표를 그린다).
+         768 기준 창 구간 쿠키는 없다(foms_vw 는 992 기준) — 그래서 서버가 아니라 화면이 판정한다. 태블릿 · PC 는 지금 그대로다. #}
+      {% if erp_mobile_v2_enabled and not wide_viewport_surfaces and not as_force_pc_table|default(false) %}
+      <div class="erp-as-table-deferred d-none d-md-block" data-as-pc-table-deferred data-as-pc-table-src="{{ as_pc_table_src|default('') }}">
+        <p class="text-muted small py-3 mb-0">표를 불러오는 중...</p>
+      </div>
+      {% else %}
+      <div class="erp-pro-table-wrapper erp-as-table-wrapper d-none d-md-block" x-ignore>
+        <table class="erp-pro-table erp-as-table" id="as-dashboard-table">
+          <colgroup>
+            <col data-col-key="order">
+            <col data-col-key="received">
+            <col data-col-key="visit">
+            <col data-col-key="completed">
+            <col data-col-key="manager">
+            <col data-col-key="workers">
+            <col data-col-key="customer">
+            <col data-col-key="address">
+            <col data-col-key="sales_delivery">
+            <col data-col-key="attach">
+            <col data-col-key="blueprint">
+            <col data-col-key="content">
+            <col data-col-key="status">
+          </colgroup>
+          <thead>
+            <tr>
+              <th data-col-key="order">주문<button type="button" class="col-resize-handle" aria-label="주문 열 너비 조절"></button></th>
+              {# 날짜 3열(접수일/방문일/완료일) 모두 정렬 토글. 같은 열을 다시 누르면 방향이
+                 뒤집히고, 다른 열을 누르면 그 열 오름차순부터 시작한다. #}
+              <th data-col-key="received" class="erp-as-sort-th">
+                {{ as_sort_link('received', 'AS 접수일') }}<button type="button" class="col-resize-handle" aria-label="AS 접수일 열 너비 조절"></button>
+              </th>
+              <th data-col-key="visit" class="erp-as-sort-th">
+                {{ as_sort_link('visit', 'AS 방문일') }}<button type="button" class="col-resize-handle" aria-label="AS 방문일 열 너비 조절"></button>
+              </th>
+              <th data-col-key="completed" class="erp-as-sort-th">
+                {{ as_sort_link('completed', 'AS 완료일') }}<button type="button" class="col-resize-handle" aria-label="AS 완료일 열 너비 조절"></button>
+              </th>
+              <th data-col-key="manager">담당자<button type="button" class="col-resize-handle" aria-label="담당자 열 너비 조절"></button></th>
+              <th data-col-key="workers">AS 기사<button type="button" class="col-resize-handle" aria-label="AS 기사 열 너비 조절"></button></th>
+              <th data-col-key="customer">고객<button type="button" class="col-resize-handle" aria-label="고객 열 너비 조절"></button></th>
+              <th data-col-key="address">주소<button type="button" class="col-resize-handle" aria-label="주소 열 너비 조절"></button></th>
+              {# 전달 배정 열(스펙 §6.1). 주소 바로 뒤에 둔다 — 배정 판단의 근거가 주소다.
+                 customer 는 여전히 7번째라 as-dashboard.js 의 td:nth-child(7) 계약이 그대로 산다.
+                 드래그 핸들을 달지 않는 이유: 핸들 개수가 test_as_timeline_wiring.py 의
+                 리사이저 DOM 계약(11개)으로 고정돼 있다. 폭은 CSS 기본값(268px)이 소유한다. #}
+              <th data-col-key="sales_delivery">전달 배정</th>
+              <th data-col-key="attach">첨부<button type="button" class="col-resize-handle" aria-label="첨부 열 너비 조절"></button></th>
+              <th data-col-key="blueprint" class="text-center" title="AS도면">
+                <span class="d-inline-block small lh-sm">AS<br>도면</span><button type="button" class="col-resize-handle" aria-label="AS도면 열 너비 조절"></button>
+              </th>
+              <th data-col-key="content">AS 내용<button type="button" class="col-resize-handle" aria-label="AS 내용 열 너비 조절"></button></th>
+              <th data-col-key="status">상태</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% if rows %}
+            {% for r in rows %}
+            {# id: 드리프트 배너 점프 칩(`#as-row-<id>`)의 앵커 + `:target` 하이라이트 대상.
+               모바일 카드는 `as-card-<id>`로 따로 잡는다(중복 id 금지 — 매크로 주석 참조). #}
+            <tr id="as-row-{{ r.id }}" data-order-id="{{ r.id }}">
+              <td>
+                {% if can_edit_erp|default(false) %}
+                <a href="{{ url_for('order_edit.edit_order', order_id=r.id) }}?open=erp-order" class="erp-pro-link">#{{
+                  r.id }}</a>
+                {% else %}
+                #{{ r.id }} <span class="text-muted small">(권한없음)</span>
+                {% endif %}
+                {# AS 건(cycle) 표식. 투영 SSOT = foms/services/orders/as_cycle_view.py
+                   (project_as_cycle_row) — 표면마다 따로 세면 PC 표·모바일 카드·차트의
+                   건 번호가 어긋난다. 1번째 건은 배지를 붙이지 않는다(소음 방지 규약).
+                   이력 불명(LEGACY_BRIDGE) 건은 순번을 셀 수 없으므로 보라 배지 대신
+                   회색 '이력 시작 전'만 낸다(둘 다 렌더 금지). #}
+                {% if r.as_history_unknown %}
+                <span class="erp-as-cycle-legacy"
+                  title="옛 주문이라 이전 AS 이력이 복원되지 않았습니다(몇 번째 AS인지 셀 수 없음)">이력 시작 전</span>
+                {% elif (r.as_cycle_no|default(0)) > 1 %}
+                <span class="erp-as-cycle-badge"
+                  title="이 주문에서 {{ r.as_cycle_no }}번째로 접수된 AS 건입니다">{{ r.as_cycle_no }}번째 AS</span>
+                {% endif %}
+              </td>
+              {# 이력 불명 건의 접수일은 실제 접수일이 아니라 레거시 전환이 돌아간 시각이다 —
+                 그대로 찍으면 화면이 거짓말을 하므로 '불명'으로 낸다(as_cycle_view 규약). #}
+              <td>{% if r.as_history_unknown %}<span class="erp-as-unknown-date">불명</span>{% else %}{{ r.as_received_date or '-' }}{% endif %}</td>
+              {# 방문 없이 종료로 닫힌 건: 분홍 '설정됨' 바탕을 빼고 방문일을 흐리게 + "방문 안 함" 작은 글. #}
+              {% set as_no_visit = (r|as_no_visit_closed) %}
+              <td class="erp-as-visit-cell {% if as_no_visit %}erp-as-visit-cell--novisit{% elif r.as_visit_date %}erp-as-visit-cell--set{% endif %}">
+                <div class="erp-as-visit-cell-wrap">
+                  <input type="date" class="erp-pro-input editable-date-as" value="{{ r.as_visit_date or '' }}"
+                    data-field="as_visit_date" style="width: 100%;">
+                </div>
+                {% if as_no_visit %}<div class="erp-as-novisit-note">방문 안 함</div>{% endif %}
+                {{ render_as_schedule_drift_badge(r.schedule_link_drift, r.id) }}
+                {# 방문 가능시간 칩 — 클릭=팝오버 편집(as-dashboard.js 위임) #}
+                <button type="button" class="erp-as-avail-chip{% if r.as_availability %} erp-as-avail-chip--set{% endif %}"
+                  data-avail-days="{{ r.as_availability.days if r.as_availability else '' }}"
+                  data-avail-time="{{ r.as_availability.time if r.as_availability else '' }}"
+                  data-avail-note="{{ r.as_availability.note if r.as_availability and r.as_availability.note else '' }}"
+                  title="방문 가능시간 {{ '수정' if r.as_availability else '입력' }}">
+                  <i class="far fa-clock"></i><span class="erp-as-avail-chip__label">{{ r.as_availability_label or '가능시간' }}</span>
+                </button>
+                {% if r.as_visit_date %}
+                <button type="button" class="erp-as-pending-btn as-pending-btn{% if r.as_pending %} erp-as-pending-btn--active{% endif %}"
+                  data-as-pending="{% if r.as_pending %}1{% else %}0{% endif %}"
+                  title="{% if r.as_pending %}미결 표시 해제{% else %}미결 표시{% endif %}">{% if r.as_pending %}미결 해제{% else %}미결{% endif %}</button>
+                {% endif %}
+              </td>
+              <td class="{% if r.as_completed_date %}erp-as-complete-cell--set{% endif %}">
+                {# data-as-cycle-status: 완료일을 비울 때 서버가 갈라지는 술어와 같은 값
+                   (RECEIVED/IN_PROGRESS=날짜만 삭제, 그 외=완료 되돌리기 — field_update.py
+                   _bridge_as_completed_date). 화면이 한 가지 질문만 하면 열린 건에서
+                   '되돌리기'라는 거짓말을 하게 되므로 행에 실어 보내고 JS가 그것만 읽는다.
+                   data-as-reintake-url 은 편집 권한이 있을 때만 실린다 = '새로 접수' 갈래 게이트. #}
+                <input type="date" class="erp-pro-input editable-date-as" value="{{ r.as_completed_date or '' }}"
+                  data-field="as_completed_date"
+                  data-as-cycle-status="{{ r.as_cycle_status or 'NONE' }}"
+                  data-as-cycle-no="{{ r.as_cycle_no|default(0) }}"
+                  data-as-customer-name="{{ r.customer_name or '' }}"
+                  {% if can_edit_erp|default(false) %}data-as-reintake-url="{{ url_for('order_edit.edit_order', order_id=r.id) }}?open=erp-order&amp;as_reintake=1"{% endif %}
+                  style="width: 100%;">
+                {% if r.as_done_by and r.as_completed_date %}<small class="erp-as-done-by" data-done-date="{{ r.as_completed_date }}">{{ r.as_done_by }} 처리</small>{% endif %}
+                {# 방문 없이 AS 를 완료로 닫는 단추 — 열린 건 + 권한이 있을 때만(API 와 같은 판정). 누름은 erp-as-close-no-visit.js 가 받는다.
+                   주문 번호는 줄(tr)의 data-order-id 를 쓴다 — 줄 자손에 data-order-id 를 두지 않는 약속(test_as_row_order_id_scope). #}
+                {% if r|as_close_no_visit_allowed(current_user) %}
+                <button type="button" class="btn btn-sm erp-as-novisit-btn erp-as-novisit-btn--row"
+                  data-erp-as-close-no-visit data-visit-date="{{ r.as_visit_date or '' }}">방문 없이 종료</button>
+                {% endif %}
+              </td>
+              <td>{{ (r|manager_label) or '-' }}</td>
+              <td>{{ render_as_construction_workers(r.id, r.construction_workers, can_edit_erp|default(false)) }}
+                {#- 칸을 늘리지 않고 AS 기사 아래에 본 시공자와 이력을 둔다(사장님 2026-12-22 "메인 시공자는 as 접수를 해도 빠지면 안 돼"). #}
+                <span class="d-block mt-1 text-muted">본 시공자 {{ render_as_main_installer(r.as_main_names) }}</span>
+                {% if r.as_history_line %}<span class="d-block">{{ render_as_history_line(r.as_history_line) }}</span>{% endif %}
+              </td>
+              <td class="{% if r.as_pending %}erp-as-customer-cell--pending{% endif %}">
+                <span class="d-block">{{ (r.customer_name or '-') }}{% if r.is_self_measurement|default(false) %}
+                  <span class="badge bg-info text-white ms-1" title="자가실측"><i class="fas fa-ruler-combined"></i> 자가실측</span>{% endif %}</span>
+                <span class="d-block small text-muted">{{ r.phone|format_phone }}</span>
+                {{ render_as_orderer_line(r.orderer_name) }}
+              </td>
+              {# erp-as-address-cell: '일정' 버튼 nowrap 훅(as-dashboard-body.css).
+                 열 폭 자체는 colgroup 이, 드래그 하한은 as-dashboard-columns.js 의
+                 MIN_WIDTHS.address 가 소유한다. #}
+              <td class="erp-pro-table__cell--wrap erp-as-address-cell">
+                <div class="d-flex justify-content-between align-items-start">
+                  <span>{{ r.address or '-' }}</span>
+                  {% if r.address %}
+                  <button type="button" class="btn btn-sm btn-outline-secondary ms-1 find-schedule-btn p-0 px-1"
+                    data-address="{{ r.address }}"
+                    data-lat="{{ r.lat or '' }}"
+                    data-lng="{{ r.lng or '' }}"
+                    data-linked-ref-order-id="{{ r.schedule_link_drift.ref_order_id or '' }}"
+                    title="주변 일정 찾기" style="font-size: 0.75rem; line-height: 1.5;">
+                    <i class="fas fa-map-marker-alt"></i> 일정
+                  </button>
+                  {% endif %}
+                </div>
+              </td>
+              <td class="erp-as-sd-td">{{ render_sales_delivery_cell(r, can_edit_erp|default(false)) }}</td>
+              <td>
+                {% if can_view_as_photos %}
+                <button type="button"
+                  class="btn btn-sm p-1 as-photos-btn {{ 'btn-outline-primary' if r.has_as_photos else 'as-photos-btn--no-photos' }}"
+                  title="AS 사진 보기">
+                  <i class="fas fa-paperclip"></i>
+                </button>
+                {% else %}
+                <span class="text-muted small">-</span>
+                {% endif %}
+              </td>
+              <td class="text-center align-middle">
+                <input type="checkbox" class="form-check-input as-blueprint-checkbox"
+                  {% if r.has_as_blueprint %}checked{% endif %} aria-label="주문 #{{ r.id }} AS도면 여부">
+                {% if r.as_drawing_state %}<a class="d-block small lh-sm" href="/edit/{{ r.id }}" title="{{ r.as_drawing_state.title }}">{% for w in r.as_drawing_state.words %}<span class="text-nowrap">{{ w }}</span> {% endfor %}</a>{% endif %}
+                {# [도면팀 부탁](완료 주문 AS 도면 설계서 §4.4): 열린 AS 접수에 부탁만 붙인다 — 접수는 다시 저장하지 않는다.
+                   작은 창 · 칸 글자 바꾸기는 as-dashboard-drawing-request.js. 서버가 같은 조건으로 한 번 더 막는다. #}
+                {% if r.as_drawing_can_request and can_edit_erp|default(false) %}<button type="button" class="erp-as-drawing-req-btn" data-as-drawing-request
+                  data-as-received="{{ r.as_received_date or '' }}" aria-label="도면팀에 정확한 도면 부탁"><span class="text-nowrap">도면팀</span> <span class="text-nowrap">부탁</span></button>{% endif %}
+              </td>
+              <td class="erp-as-content-cell">
+                {# 재발 칩은 매크로 바깥(형제)에 둔다 — as-dashboard.js replaceAsCellSummary 는
+                   .as-tl-cell outerHTML 만 갈아끼우므로 타임라인 갱신 뒤에도 칩이 살아남는다. #}
+                {% if r.as_recurrence %}<span class="erp-as-recur-chip"
+                  title="지난 건과 같은 증상이 다시 생긴 AS입니다">재발</span>{% endif %}
+                {{ render_as_timeline_cell(r.id, r.as_timeline_view) }}
+              </td>
+              <td class="erp-as-status-cell">
+                <span
+                  class="erp-pro-badge {% if r.as_pending %}erp-pro-badge--pending{% elif r.status == 'AS_COMPLETED' %}erp-pro-badge--success{% else %}erp-pro-badge--info{% endif %}">
+                  {% if r.as_pending %}미결{% else %}{{ STATUS.get(r.status, r.status) }}{% endif %}
+                </span>
+                {% if as_no_visit %}<div><span class="erp-as-novisit-chip">방문 없이 종료</span></div>{% endif %}
+                {{ render_as_billing_badge(r.as_billing_badge) }}
+                {# 재접수는 완료 탭에서만 낸다 — 열린 건에서 다시 접수하면 새 건이 아니라 접수
+                   기록만 갱신되는데(as_orders.py 재접수 분기) 화면에는 그 차이가 안 보인다.
+                   13번째 열을 만들지 않는 이유: colspan="12"·_COL_KEYS·td:nth-child 위치
+                   셀렉터 계약이 전부 깨진다 → 기존 상태 셀 안에 둔다.
+                   동작은 주문 상세 딥링크 이동(대시보드에는 #asReceiveModal 이 없다). #}
+                {% if as_tab == 'completed' and can_edit_erp|default(false) %}
+                <div class="erp-as-status-cell__actions">
+                  <a class="erp-as-reintake-btn"
+                    href="{{ url_for('order_edit.edit_order', order_id=r.id) }}?open=erp-order&amp;as_reintake=1"
+                    title="이 주문에 AS를 새로 접수합니다(새 건이 열리고 미완료 탭으로 옮겨집니다)">↺ 재접수</a>
+                </div>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+            {% else %}
+            <tr>
+              <td colspan="13" class="text-center text-muted py-4">데이터가 없습니다.</td>
+            </tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+      {% endif %}

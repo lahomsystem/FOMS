@@ -1,0 +1,338 @@
+/* 영업 전달을 배정하는 창. */
+/* ── 배정 모달 ───────────────────────────────────────────────────────────── */
+.erp-as-sd-modal__titlewrap {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.erp-as-sd-modal__subtitle {
+  color: #4b525d;
+  font-size: 0.875rem;
+}
+
+.erp-as-sd-modal__addr {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border: 1px solid #dde1e6;
+  border-radius: 8px;
+  background: #f7f8fa;
+  font-size: 0.875rem;
+}
+
+.erp-as-sd-modal__pin {
+  color: #ef4444;
+}
+
+.erp-as-sd-modal__addr-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: #14171c;
+}
+
+.erp-as-sd-modal__radius {
+  flex: 0 0 auto;
+  padding: 3px 8px;
+  border-radius: 9999px;
+  background: #eef0f3;
+  color: #4b525d;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.erp-as-sd-modal__radius:empty {
+  display: none;
+}
+
+.erp-as-sd-modal__tabs {
+  margin: 12px 0 8px;
+}
+
+.erp-as-sd-modal__list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 120px;
+}
+
+.erp-as-sd-cand {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 9px 12px;
+  border: 1px solid #dde1e6;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.erp-as-sd-cand--top {
+  border: 2px solid #5a67d8;
+  box-shadow: 0 1px 3px rgba(15, 17, 21, 0.06);
+}
+
+.erp-as-sd-cand__main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.erp-as-sd-cand__date {
+  flex: 0 0 66px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.erp-as-sd-cand__date-md {
+  color: #14171c;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.erp-as-sd-cand__date-dow {
+  color: #4b525d;
+  font-size: 0.75rem;
+}
+
+.erp-as-sd-cand__body {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.erp-as-sd-cand__line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.erp-as-sd-cand__manager {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  background: #eef0f3;
+  color: #14171c;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.erp-as-sd-cand__who {
+  color: #14171c;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.erp-as-sd-cand__time {
+  color: #4b525d;
+  font-size: 0.75rem;
+}
+
+.erp-as-sd-cand__addr {
+  overflow: hidden;
+  color: #6b7380;
+  font-size: 0.75rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.erp-as-sd-cand__dist {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+  color: #14171c;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.erp-as-sd-cand__dist-sub {
+  color: #6b7380;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.erp-as-sd-cand__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.erp-as-sd-cand__note {
+  color: #6b7380;
+  font-size: 0.75rem;
+}
+
+.erp-as-sd-cand__pick {
+  padding: 5px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: #2563eb;
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.erp-as-sd-cand__pick:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.erp-as-sd-cand__msg:empty {
+  display: none;
+}
+
+.erp-as-sd-cand__msg {
+  color: #dc2626;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.erp-as-sd-modal__hint {
+  padding: 16px 4px;
+  color: #6b7380;
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.erp-as-sd-modal__hint--error {
+  color: #dc2626;
+  font-weight: 600;
+}
+
+/* 후보 0건 빈 상태 — 택배 전환이 1차 버튼(사용자 결정 2026-09-09). */
+.erp-as-sd-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 28px 16px 8px;
+  text-align: center;
+}
+
+.erp-as-sd-empty__icon {
+  color: #c1c7d0;
+  font-size: 2.75rem;
+}
+
+.erp-as-sd-empty__title {
+  color: #14171c;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.erp-as-sd-empty__desc {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: #4b525d;
+  font-size: 0.875rem;
+}
+
+.erp-as-sd-empty__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(380px, 100%);
+}
+
+.erp-as-sd-empty__primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 48px;
+  border: 0;
+  border-radius: 8px;
+  background: #2563eb;
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.erp-as-sd-empty__secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 48px;
+  border: 1px solid #c1c7d0;
+  border-radius: 8px;
+  background: transparent;
+  color: #4b525d;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.erp-as-sd-parcelbox {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid #dde1e6;
+  border-radius: 8px;
+  background: #f7f8fa;
+}
+
+.erp-as-sd-parcelbox__label {
+  color: #6b7380;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-align: left;
+}
+
+.erp-as-sd-parcelbox__row {
+  display: flex;
+  gap: 8px;
+}
+
+.erp-as-sd-parcelbox__carrier {
+  flex: 0 0 130px;
+}
+
+.erp-as-sd-parcelbox__tracking {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.erp-as-sd-modal__footer {
+  justify-content: space-between;
+}
+
+.erp-as-sd-modal__parcel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #4a55b8;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.erp-as-sd-modal__status:empty {
+  display: none;
+}
+
+.erp-as-sd-modal__status {
+  flex: 1 1 auto;
+  color: #dc2626;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-align: center;
+}
