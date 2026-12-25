@@ -21,7 +21,7 @@
 <link rel="stylesheet" href="{{ asset_url('css/settlement/settlement-operations.css') }}">
 <link rel="stylesheet" href="{{ asset_url('css/settlement/settlement-products.css') }}">
 {% if can_view_channel_settlement %}<link rel="stylesheet" href="{{ asset_url('css/settlement/settlement-channel.css') }}">{% endif %}
-<link rel="stylesheet" href="{{ asset_url('css/settlement/settlement-commission.css') }}">
+{% if area_is_new('commission') %}<link rel="stylesheet" href="{{ asset_url('dist/commission.css') }}">{% else %}<link rel="stylesheet" href="{{ asset_url('css/settlement/settlement-commission.css') }}">{% endif %}
 <link rel="stylesheet" href="{{ asset_url('css/settlement/settlement-installer-pay.css') }}">
 <link rel="stylesheet" href="{{ asset_url('css/settlement/settlement-installer-pay-panel.css') }}">
 <link rel="stylesheet" href="{{ asset_url('css/settlement/settlement-installer-pay-dialogs.css') }}">
@@ -502,7 +502,7 @@
     <div class="s-pane" role="tabpanel" id="foms-settle-pane-commission"
       data-settlement-pane="commission" aria-labelledby="foms-settle-tab-commission" tabindex="0" hidden>
       <div class="s-pane-mount" id="foms-settle-commission-mount">
-        {% include 'cs/partials/settlement_commission_body.html' %}
+        {% if area_is_new('commission') %}{% include 'commission/tab.html' %}{% else %}{% include 'cs/partials/settlement_commission_body.html' %}{% endif %}
       </div>
     </div>
 
@@ -526,14 +526,14 @@
 <script src="{{ asset_url('js/settlement/products-quality.js') }}" defer></script>
 <script src="{{ asset_url('js/settlement/products.js') }}" defer></script>
 {% if can_view_channel_settlement %}<script src="{{ asset_url('js/settlement/channel.js') }}" defer></script>{% endif %}
-<script src="{{ asset_url('js/settlement/commission-core.js') }}" defer></script>
+{% if area_is_new('commission') %}<script src="{{ asset_url('dist/commission.js') }}" defer></script>{% else %}<script src="{{ asset_url('js/settlement/commission-core.js') }}" defer></script>
 <script src="{{ asset_url('js/settlement/commission-table.js') }}" defer></script>
 <script src="{{ asset_url('js/settlement/commission-edit.js') }}" defer></script>
 <script src="{{ asset_url('js/settlement/commission-deduct.js') }}" defer></script>
 <script src="{{ asset_url('js/settlement/commission-close.js') }}" defer></script>
 <script src="{{ asset_url('js/settlement/commission-closing-detail.js') }}" defer></script>
 <script src="{{ asset_url('js/settlement/commission-peek.js') }}" defer></script>
-<script src="{{ asset_url('js/settlement/commission.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/commission.js') }}" defer></script>{% endif %}
 {# 설치 시공비 탭 — 조각 12개(파일당 300줄 래칫). 진입점은 installer-pay-table.js, 마지막에 싣는다. #}
 <script src="{{ asset_url('js/settlement/installer-pay-num.js') }}" defer></script>
 <script src="{{ asset_url('js/settlement/installer-pay-core.js') }}" defer></script>

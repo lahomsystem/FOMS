@@ -14,7 +14,7 @@ class="s-pane" role="tabpanel" id="foms-settle-pane-{{ name }}"
 {%- endmacro %}
 <link rel="stylesheet" href="{{ asset_url('dist/settlement.css') }}">
 {% if can_view_channel_settlement %}<link rel="stylesheet" href="{{ asset_url('dist/settlement-channel.css') }}">{% endif %}
-<link rel="stylesheet" href="{{ asset_url('css/settlement/settlement-commission.css') }}">
+{% if area_is_new('commission') %}<link rel="stylesheet" href="{{ asset_url('dist/commission.css') }}">{% else %}<link rel="stylesheet" href="{{ asset_url('css/settlement/settlement-commission.css') }}">{% endif %}
 <link rel="stylesheet" href="{{ asset_url('css/settlement/settlement-installer-pay.css') }}">
 <link rel="stylesheet" href="{{ asset_url('css/settlement/settlement-installer-pay-panel.css') }}">
 <link rel="stylesheet" href="{{ asset_url('css/settlement/settlement-installer-pay-dialogs.css') }}">
@@ -165,7 +165,7 @@ class="s-pane" role="tabpanel" id="foms-settle-pane-{{ name }}"
 
     <div {{ pane_attrs('commission') }} hidden>
       <div class="s-pane-mount" id="foms-settle-commission-mount">
-        {% include 'cs/partials/settlement_commission_body.html' %}
+        {% if area_is_new('commission') %}{% include 'commission/tab.html' %}{% else %}{% include 'cs/partials/settlement_commission_body.html' %}{% endif %}
       </div>
     </div>
 
@@ -180,14 +180,14 @@ class="s-pane" role="tabpanel" id="foms-settle-pane-{{ name }}"
 </div>
 <script src="{{ asset_url('dist/settlement.js') }}" defer></script>
 {% if can_view_channel_settlement %}<script src="{{ asset_url('dist/settlement-channel.js') }}" defer></script>{% endif %}
-<script src="{{ asset_url('js/settlement/commission-core.js') }}" defer></script>
+{% if area_is_new('commission') %}<script src="{{ asset_url('dist/commission.js') }}" defer></script>{% else %}<script src="{{ asset_url('js/settlement/commission-core.js') }}" defer></script>
 <script src="{{ asset_url('js/settlement/commission-table.js') }}" defer></script>
 <script src="{{ asset_url('js/settlement/commission-edit.js') }}" defer></script>
 <script src="{{ asset_url('js/settlement/commission-deduct.js') }}" defer></script>
 <script src="{{ asset_url('js/settlement/commission-close.js') }}" defer></script>
 <script src="{{ asset_url('js/settlement/commission-closing-detail.js') }}" defer></script>
 <script src="{{ asset_url('js/settlement/commission-peek.js') }}" defer></script>
-<script src="{{ asset_url('js/settlement/commission.js') }}" defer></script>
+<script src="{{ asset_url('js/settlement/commission.js') }}" defer></script>{% endif %}
 <script src="{{ asset_url('js/settlement/installer-pay-num.js') }}" defer></script>
 <script src="{{ asset_url('js/settlement/installer-pay-core.js') }}" defer></script>
 <script src="{{ asset_url('js/settlement/installer-pay-settings-rules.js') }}" defer></script>

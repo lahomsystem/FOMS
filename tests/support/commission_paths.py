@@ -88,6 +88,8 @@ _FILES: dict[str, tuple[str, str]] = {
     "MY_TEMPLATE": ("sales_commission/my_commission.html", "commission/my.html"),
     "MY_SCRIPT": ("js/sales_commission/my-commission-drawings.js", "dist/commission-my.js"),
     "MY_STYLE": ("css/contexts/sales_commission/my-commission.css", "dist/commission-my.css"),
+    "TAB_SCRIPT": ("js/settlement/commission.js", "dist/commission.js"),
+    "TAB_STYLE": ("css/settlement/settlement-commission.css", "dist/commission.css"),
 }
 
 _TABLE = AreaPaths("commission", _CODE, _PATCHES, _FILES)
