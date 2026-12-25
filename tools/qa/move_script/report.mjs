@@ -73,6 +73,7 @@ export function writeReport(plan, found, errors) {
     ...section('새 파일', files),
     ...section('표에 없어 옮기지 않은 것', left),
     ...section('표에 없는데 옮긴 코드가 쓰는 이름', missingLines(plan.pieces)),
+    ...section('새 템플릿에 더할 속성 (더한 뒤 same_script.mjs 로 다시 견준다)', [...new Set(plan.pieces.flatMap((piece) => piece.wanted))]),
     ...section('이름이 겹치는 것 (표에서 "as 새이름" 으로 다른 이름을 준다)', hiddenLines(plan.pieces)),
     ...section('다른 파일로 갈라져 값을 넣을 수 없는 변수', plan.writtenFromOthers.map(({ piece, unit }) => `${unit.path}: ${piece.entry.target} 의 ${piece.entry.newName} 이 값을 넣는다`)),
     ...section('var 로 둔 것 (바꾸면 뜻이 달라질 수 있다)', keptLines(plan.kept)),

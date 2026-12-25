@@ -2,6 +2,7 @@
 import { posix } from 'node:path';
 import { isInside } from '../same_script/meaning.mjs';
 import { whyNotOne } from '../same_script/reasons.mjs';
+import { isCovered } from '../same_script/screen.mjs';
 import { lineAt, walk } from '../same_script/tree.mjs';
 import { linesOf, memberOf, unitOf } from '../same_script/units.mjs';
 import { resolve } from '../same_script/wrappers.mjs';
@@ -58,7 +59,7 @@ export function readNames(file, unit, moved) {
     if (isHidden(file, unit, newName, node)) names.hidden.add(newName);
   };
   walk(root, (node) => {
-    const binding = node.type === 'Identifier' ? file.scopes.bindings.get(node) : null;
+    const binding = node.type === 'Identifier' && !isCovered(node.name) ? file.scopes.bindings.get(node) : null;
     if (!binding || isInside(unit, binding)) return;
     const real = resolve(file, node);
     const owner = unitOf(file, real.binding);

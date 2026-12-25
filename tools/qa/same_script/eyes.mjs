@@ -1,5 +1,6 @@
 /** 나무를 맞춰 봐도 증명되지 않는 것을 모은다. 사람이 두 파일을 나란히 놓고 봐야 한다. */
 import { leansOnCaller } from './compare.mjs';
+import { screenLines } from './screen.mjs';
 import { calledAtOnce, chainOf, isFunction, lineAt, snippet, walk } from './tree.mjs';
 import { wrapperAt } from './wrappers.mjs';
 
@@ -74,6 +75,8 @@ const shortened = (pairs) => pairs.flatMap(({ now, pairs: renamed }) => renamed
   .filter(({ from, to }) => from.includes('.') !== to.split(' ')[0].includes('.'))
   .map(({ from, to }) => `${now.file.path}: ${now.path} 안의 ${from} → ${to}. 불린 쪽이 this 를 쓰는지 본다`));
 
+const readFromScreen = (pairs) => pairs.flatMap(({ now, values }) => values.map(({ from, to }) => `${now.file.path}: ${now.path} 의 ${from} → ${to}`));
+
 /** 제목마다 볼 것들을 준다. */
 export function thingsToSee(oldFiles, newFiles, pairs) {
   const olds = [...oldFiles.values()];
@@ -85,6 +88,8 @@ export function thingsToSee(oldFiles, newFiles, pairs) {
   return [
     ['파일을 읽자마자 도는 줄 — 옛 파일', olds.flatMap(loadLines)],
     ['파일을 읽자마자 도는 줄 — 새 파일', news.flatMap((file) => loadLines(file.typed))],
+    ['템플릿의 Jinja 조건과 include', olds.flatMap(screenLines)],
+    ['화면에서 읽는 값 — 그 요소가 화면에 있는지, 값에 & < > 따옴표가 들 수 있는지 본다(옛 화면은 그 글자를 &amp; 처럼 바꿔 찍었다)', readFromScreen(pairs)],
     ['this 가 달라질 수 있는 곳', [...callerLines(pairs), ...shortened(pairs)]],
     ['엄격 모드', loose],
     ['옛 파일이 전역으로 내놓던 이름', given],

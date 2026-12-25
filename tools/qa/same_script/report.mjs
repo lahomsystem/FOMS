@@ -1,5 +1,5 @@
 /** 견준 결과를 사람이 읽을 글로 적는다. */
-import { DECLARED, DIFFERENT, RENAMED, SAME } from './judge.mjs';
+import { DECLARED, DIFFERENT, FROM_SCREEN, RENAMED, SAME } from './judge.mjs';
 import { snippet } from './tree.mjs';
 import { linesOf, typedLinesOf } from './units.mjs';
 
@@ -14,9 +14,10 @@ function spotLines({ old, now }, { reason, old: before, now: after }) {
 }
 
 function pairLines(pair, showAll) {
-  const { old, now, verdict, spots, pairs } = pair;
+  const { old, now, verdict, spots, pairs, values } = pair;
   const lines = [`  [${verdict}] ${label(old, linesOf(old))} → ${label(now, typedLinesOf(now))}`];
   for (const { from, to, isProven } of pairs) lines.push(`    ${from} → ${to}${isProven ? ' (같은 것이 맞다)' : ' (같은 일을 하는지 직접 본다)'}`);
+  for (const { from, to, note } of values) lines.push(`    ${from} → ${to}${note && ` · ${note}`}`);
   for (const spot of showAll ? spots : spots.slice(0, 1)) lines.push(...spotLines(pair, spot));
   if (!showAll && spots.length > 1) lines.push(`    - 이 밖에 ${spots.length - 1}곳 (--show 로 모두 본다)`);
   return lines;
@@ -24,7 +25,7 @@ function pairLines(pair, showAll) {
 
 /** 판정마다 몇 개 몇 줄인지. */
 function countLine(name, pairs) {
-  const counts = [SAME, DECLARED, RENAMED, DIFFERENT].map((verdict) => {
+  const counts = [SAME, DECLARED, FROM_SCREEN, RENAMED, DIFFERENT].map((verdict) => {
     const some = pairs.filter((one) => one.verdict === verdict);
     return `${verdict} ${some.length}개 ${oldLines(some)}줄`;
   });
@@ -46,7 +47,7 @@ function unmatchedLines({ gone, left, added }) {
 }
 
 function moduleLines(files) {
-  const lines = [...files.values()].map((file) => file.text.trimEnd().split('\n').length);
+  const lines = [...files.values()].map((file) => file.lines ?? file.text.trimEnd().split('\n').length);
   return `${lines.length}개 ${total(lines)}줄`;
 }
 

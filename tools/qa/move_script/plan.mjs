@@ -83,5 +83,5 @@ export class Plan {
   }
 }
 
-/** 다 된 글을 옛 파일과 견준 결과. `readOld` 는 경로를 받아 옛 글을 준다. */
-export const compareTexts = (entries, readOld, texts) => compareAll(entries, { old: readOld, now: (path) => texts.get(path) });
+/** 다 된 글을 옛 파일과 견준 결과. `readOld` 는 경로를 받아 옛 글을 주고, `pages` 는 새 템플릿들이다. */
+export const compareTexts = (entries, readOld, texts, pages = []) => compareAll(entries, { old: readOld, now: (path) => texts.get(path), pages });

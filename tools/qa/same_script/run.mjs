@@ -11,9 +11,9 @@ export function judgeAll(matched, newFiles) {
   return found.map((one) => ({ ...one, ...judge(meaning, one.old, one.now) }));
 }
 
-/** 보고에 적을 것을 모두 모은다. `texts` 는 { old(경로), now(경로) } 로 파일의 글을 준다. */
+/** 보고에 적을 것을 모두 모은다. `texts` 는 { old(경로), now(경로), pages } 로 파일의 글을 준다. */
 export async function compareAll(entries, texts) {
-  const files = { oldFiles: readOldFiles(entries, texts.old), newFiles: await readNewFiles(entries, texts.now) };
+  const files = { oldFiles: readOldFiles(entries, texts.old, texts.pages), newFiles: await readNewFiles(entries, texts.now) };
   const matched = pairUp(entries, files);
   const pairs = judgeAll(matched, files.newFiles);
   const moved = new Set(matched.map((one) => one.old));
