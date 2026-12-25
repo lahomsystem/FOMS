@@ -174,3 +174,89 @@ export interface Inquiry {
   status: string;
   created_at?: string | null;
 }
+
+/** 줄마다 넣을 수 있는 추가 항목. */
+export interface ExtraItem {
+  key: string;
+  label: string;
+  unit_price: number;
+  unit?: string;
+  /** 금액을 줄에 넣을 때 적는다. */
+  free_amount?: boolean;
+}
+
+export interface AsItem {
+  key: string;
+  label: string;
+  amount: number;
+}
+
+/** 적용 시작일마다 하나씩 있는 단가표. */
+export interface PriceVersion {
+  effective_date: string;
+  min_day_units?: number | null;
+  rates?: Record<string, number>;
+  extras?: ExtraItem[];
+  as_items?: AsItem[];
+  freight?: Record<string, number>;
+}
+
+export interface CategoryRule {
+  contains: string;
+  category: string;
+}
+
+/** 높이로 분류를 바꾸는 조건. `from` 분류 중 이 높이 이하면 `to` 로 센다. */
+export interface HeightRule {
+  from: string;
+  to: string;
+  max_height: number;
+}
+
+export interface RegionFreight {
+  region: string;
+  amount: number;
+}
+
+/** 설정에 적힌 기사님 한 분. */
+export interface WorkerSetting {
+  name: string;
+  aliases?: string[];
+  tax_type?: TaxType | null;
+  user_id?: number | null;
+  freight_regions?: RegionFreight[];
+}
+
+/** 운임을 재는 기준 주소. */
+export interface Origin {
+  address?: string;
+  lat?: number | null;
+  lng?: number | null;
+}
+
+export type PhoneLevel = 'hidden' | 'basic' | 'all';
+
+export interface Settings {
+  price_versions?: PriceVersion[];
+  category_rules?: CategoryRule[];
+  height_rules?: HeightRule[];
+  workers?: WorkerSetting[];
+  origin?: Origin;
+  phone_level?: PhoneLevel;
+  office_phone?: string;
+  pay_day?: number | null;
+}
+
+/** 기사님과 이을 수 있는 시공팀 로그인 계정. */
+export interface CrewAccount {
+  id: number;
+  name: string;
+  username: string;
+}
+
+/** 설정 화면의 답. 저장한 뒤의 답에는 `accounts` 가 없다. */
+export interface SavedSettings {
+  version: number;
+  settings?: Settings;
+  accounts?: CrewAccount[];
+}

@@ -5,6 +5,7 @@ import { startScreen } from '../shell/start';
 import { readAddress } from './tab/address';
 import { listenToClosing } from './tab/closing/actions';
 import { listenToTable, loadWhenActive } from './tab/screen';
+import { settingsPart } from './tab/settings/part';
 import { createTab } from './tab/state';
 import { tablePart } from './tab/table/part';
 import { totalsPart } from './tab/table/totals';
@@ -16,6 +17,7 @@ startScreen('[data-foms-settlement-installer-pay]', 'FomsSettleInstallerPay', (r
   listenToClosing(tab);
   tab.parts.table = tablePart(tab);
   tab.parts.totals = totalsPart(tab);
+  tab.parts.settings = settingsPart(tab);
   loadWhenActive(tab);
   stopWhenRemoved(root, tab.stops);
 });

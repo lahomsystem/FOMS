@@ -26,7 +26,6 @@ const NOT_MOVED = [
   '[data-settlement-ip-charts]', // charts
   '[data-settlement-ip-issues]', // issues
   '[data-settlement-ip-panel]', // detail
-  '[data-settlement-ip-settings]', // settings
 ];
 /** 아직 옮기지 않은 조각이 탭 틀에 적는 속성. */
 const NOT_MOVED_ATTRIBUTES = ['style']; // detail 의 창 높이

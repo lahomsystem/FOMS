@@ -1,0 +1,142 @@
+{
+  "S.newKey": {
+    "why": "줄 번호를 세는 수를 모듈 안의 값으로 두었다. 만드는 글자는 같다",
+    "test": "tests/frontend/crew_pay/settings-form.test.ts"
+  },
+  "S.inp": {
+    "why": "입력 칸을 만드는 함수가 꼴 있는 공용 함수로 바뀌었다. 붙는 속성과 클래스는 같다",
+    "test": "tests/frontend/crew_pay/settings-form.test.ts"
+  },
+  "S.btn": {
+    "why": "단추를 만드는 공용 함수를 쓰고 받는 값의 꼴을 정했다",
+    "test": "tests/frontend/crew_pay/settings-form.test.ts"
+  },
+  "S.box": {
+    "why": "상자를 만드는 공용 함수를 쓰고 받는 값의 꼴을 정했다",
+    "test": "tests/frontend/crew_pay/settings-form.test.ts"
+  },
+  "S.table": {
+    "why": "표를 만드는 공용 함수를 쓰고 받는 값의 꼴을 정했다",
+    "test": "tests/frontend/crew_pay/settings-form.test.ts"
+  },
+  "td": {
+    "why": "칸에 넣을 것의 꼴을 정했다",
+    "test": "tests/frontend/crew_pay/settings-form.test.ts"
+  },
+  "S.acts": {
+    "why": "단추를 한 줄에 모으는 함수가 꼴 있는 공용 함수로 바뀌었다",
+    "test": "tests/frontend/crew_pay/settings-form.test.ts"
+  },
+  "S.val": {
+    "why": "칸이 없을 때 빈 글을 주는 것은 같고, 받는 꼴을 정했다",
+    "test": "tests/frontend/crew_pay/settings-form.test.ts"
+  },
+  "S.money": {
+    "why": "잘못 적은 금액이면 같은 글로 멈춘다. 받는 꼴을 정했다",
+    "test": "tests/frontend/crew_pay/settings-form.test.ts"
+  },
+  "heightText": {
+    "why": "높이 규칙의 꼴을 정했다. 보이는 글은 같다",
+    "test": "tests/frontend/crew_pay/settings-form.test.ts"
+  },
+  "rateRow": {
+    "why": "금액 칸과 새 줄 만들기를 함수로 나눴다",
+    "test": "tests/frontend/crew_pay/settings-form.test.ts"
+  },
+  "rateBox": {
+    "why": "버전 줄과 하루 최소 자수 칸을 함수로 나눴다",
+    "test": "tests/frontend/crew_pay/settings-form.test.ts"
+  },
+  "catNames": {
+    "why": "표의 줄에서 분류 이름을 모으는 일을 꼴 있는 코드로 썼다",
+    "test": "tests/frontend/crew_pay/settings-form.test.ts"
+  },
+  "extraRow": {
+    "why": "금액 칸, 단위 칸, 새 줄 만들기를 함수로 나눴다",
+    "test": "tests/frontend/crew_pay/settings-form.test.ts"
+  },
+  "extraBox": {
+    "why": "공용 표 함수를 쓰고 새 줄 만들기를 나눴다",
+    "test": "tests/frontend/crew_pay/settings-form.test.ts"
+  },
+  "fillCats": {
+    "why": "고르는 칸 하나를 채우는 일과 모두 새로 채우는 일을 나눴다",
+    "test": "tests/frontend/crew_pay/settings-form.test.ts"
+  },
+  "ruleRow": {
+    "why": "고르는 칸의 항목과 새 줄 만들기를 함수로 나눴다",
+    "test": "tests/frontend/crew_pay/settings-form.test.ts"
+  },
+  "ruleBox": {
+    "why": "공용 표 함수를 쓰고 새 줄 만들기를 나눴다",
+    "test": "tests/frontend/crew_pay/settings-form.test.ts"
+  },
+  "P.buildSettingsForm": {
+    "why": "상자마다 함수를 부른다. 운임, AS, 기사님 상자는 extra-boxes.ts 가 채운다",
+    "test": "tests/frontend/crew_pay/settings-form.test.ts"
+  },
+  "onBodyClick": {
+    "why": "줄을 더하고 옮기는 일을 함수로 나눴다",
+    "test": "tests/frontend/crew_pay/settings-form.test.ts"
+  },
+  "P.collectSettingsForm": {
+    "why": "상자마다 값을 모으는 함수로 나눴다. 보내는 값은 옛것과 견준다",
+    "test": "tests/frontend/crew_pay/settings-form.test.ts"
+  },
+  "LEVELS": {
+    "why": "고를 수 있는 값의 꼴을 정했다",
+    "test": "tests/frontend/crew_pay/settings-form.test.ts"
+  },
+  "levelOption": {
+    "why": "받는 값의 꼴을 정하고 공용 함수로 만든다",
+    "test": "tests/frontend/crew_pay/settings-form.test.ts"
+  },
+  "fieldRow": {
+    "why": "받는 값의 꼴을 정하고 공용 함수로 만든다",
+    "test": "tests/frontend/crew_pay/settings-form.test.ts"
+  },
+  "P.buildPhoneBox": {
+    "why": "범위, 전화번호, 돈 드리는 날 줄을 함수로 나눴다",
+    "test": "tests/frontend/crew_pay/settings-form.test.ts"
+  },
+  "P.collectPhone": {
+    "why": "돈 드리는 날을 읽는 일을 함수로 나눴다",
+    "test": "tests/frontend/crew_pay/settings-form.test.ts"
+  },
+  "line": {
+    "why": "받는 값의 꼴을 정하고 공용 함수로 만든다",
+    "test": "tests/frontend/crew_pay/settings-regions.test.ts"
+  },
+  "P.regionRow": {
+    "why": "표 만들기를 함수로 나눴다",
+    "test": "tests/frontend/crew_pay/settings-regions.test.ts"
+  },
+  "P.collectRegions": {
+    "why": "한 줄을 읽는 일을 함수로 나눴다",
+    "test": "tests/frontend/crew_pay/settings-regions.test.ts"
+  },
+  "P.bindSettings": {
+    "why": "안에 있던 함수들을 파일 바로 아래로 꺼내 화면 상태를 넘겨받게 하고, 화면을 떠날 때 나가기 전 물음을 거두게 했다",
+    "test": "tests/frontend/crew_pay/settings.test.ts"
+  },
+  "nodes": {
+    "why": "화면의 상자는 tab.boxes 가 준다",
+    "test": "tests/frontend/crew_pay/settings.test.ts"
+  },
+  "P.openSettings": {
+    "why": "tab.parts.settings.open 이 맡는다",
+    "test": "tests/frontend/crew_pay/settings.test.ts"
+  },
+  "P.closeSettings": {
+    "why": "tab.parts.settings.close 가 맡는다",
+    "test": "tests/frontend/crew_pay/settings.test.ts"
+  },
+  "DAY_ASK": {
+    "why": "날짜를 묻는 글을 payDayOf 안에 적었다",
+    "test": "tests/frontend/crew_pay/settings.test.ts"
+  },
+  "S.td": {
+    "why": "cell 하나로 합쳤다",
+    "test": "tests/frontend/crew_pay/settings.test.ts"
+  }
+}
