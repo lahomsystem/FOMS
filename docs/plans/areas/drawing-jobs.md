@@ -17,6 +17,7 @@
 - 옛 시험 두 갈래 1913개씩 모두 통과(옛 1050초 · 새 1041초). test_same_rules.py 더함. 올리기(bp) 틀린 사본은 시험을 고친 뒤 다시 돌린다
 - 틀린 사본은 bash /tmp/r19-d1-w.sh 로 다시 돌림(bp · bt · p1~p3)
 - moved_same 통과, by_hand 10줄. 남은 것: 틀린 사본 결과 보기, 두 갈래 고친 시험, 보고
+- 장면 둘 더함(번호가 글자 · 파일 없는 전달), 109 passed, postgres 두 갈래 6 passed. 남은 것: 틀린 사본 나머지 · 놓친 자리 다시 보기 · 보고
 
 ## 작업 d1 — 작업실 상세 화면 주소와 도면 한 장 주소 나누기(서버)
 사본: `git clone -q --shared -b clean/drawing /home/user/FOMS /tmp/r19-d1`. npm 은 필요 없다.
@@ -38,6 +39,7 @@
 - 돌린 것: drawing_handoff 목록 옛 995 passed · 새 971 passed(PG 24개는 따로 24 passed), 도면 구역 시험 1398 + 1851 passed.
 - 남은 것: 틀린 사본에서 놓친 자리(/tmp/r19-h1-w-three.txt)만 새 시험으로 다시 돌리기, 마지막 확인(ruff · clean_area · 길이 시험), 보고.
 - 새 시험 test_same_transfer_rules.py 더함(작은 함수 바로 견주기 · AS 로 넘긴 값). 놓친 자리 다시 돌리는 중: /tmp/r19-h1-w-five.txt
+- 틀린 사본 다 봄. 남은 것은 뜻이 같은 자리뿐. 구역 시험 433 passed. 가드 시험 도는 중(/tmp/r19-h1-guard.log) → 끝나면 보고.
 
 ## 작업 h1 — 도면 전달(perform_drawing_transfer 430줄) 나누기
 사본: `git clone -q --shared -b clean/drawing /home/user/FOMS /tmp/r19-h1`. npm 은 필요 없다.

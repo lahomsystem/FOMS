@@ -18,7 +18,7 @@ def file(number: int, name: str, **more: Any) -> Document:
     return {"key": f"orders/{number}/drawing/{name}", "filename": name, "sheet_id": f"s-{name[0]}", **more}
 
 
-def sent(by: Any, sec: float, files: list[Any], **more: Any) -> Document:
+def sent(by: Any, sec: float, files: list[Any] | None, **more: Any) -> Document:
     """도면을 전달한 기록."""
     return {"action": "TRANSFER", "transferred_at": text_at(sec), "by_user_id": by.id, "by_user_name": by.name, "files": files, **more}
 
@@ -97,6 +97,12 @@ def scenes(staff: Any) -> dict[str, tuple[Callable[[int], Document], dict[str, A
         "요청이 더 나중": (lambda n: {"drawing_status": "RETURNED", "drawing_current_files": [file(n, "1장롱.png"), file(n, "2신발장.png")],
                                 "drawing_transfer_history": [sent(me, 1, [file(n, "1장롱.png")], by_user_id="글자"),
                                                              revision(sales, 5, target_drawing_numbers=[2], target_drawing_number=2)]}, {"holder": me}),
+        "번호가 글자": (lambda n: {"drawing_status": "TRANSFERRED", "drawing_current_files": [file(n, "1장롱.png"), {"filename": "이름만.jpg"}],
+                              "drawing_transfer_history": [
+                                  revision(staff.maker, 1, source="CUSTOMER", source_via="KAKAO"), revision(sales, 2, by_user_id=str(sales.id)),
+                                  revision(staff.other, 3, target_drawing_numbers=[]), sent(me, 9, [file(n, "1장롱.png"), {"filename": "이름만.jpg"}])]}, {"holder": me}),
+        "파일 없는 전달": (lambda n: {"drawing_status": "TRANSFERRED", "drawing_current_files": [file(n, "1장롱.png")],
+                               "drawing_transfer_history": [revision(sales, 1), sent(me, 9, None)]}, {"holder": me}),
         "바뀐 것을 모두 봄": (lambda n: {"drawing_transfer_history": [sent(me, 1, []), changed(2, COLOR, acked=True, acked_by_name="김철수"),
                                                              changed(3, SIZE, acked=True)], "drawing": {"order_change_pending": True}}, {"holder": me}),
         "전달 기록이 없음": (lambda n: {"drawing_status": "TRANSFERRED", "drawing_current_files": [file(n, "1장롱.png")]}, {"holder": me}),

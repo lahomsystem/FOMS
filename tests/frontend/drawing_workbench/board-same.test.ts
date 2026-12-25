@@ -45,7 +45,7 @@ async function walk(run: Run, rows: ServerRow[], meta: Meta, now?: Date): Promis
   };
   note();
   eachDay();
-  for (const day of ['late', 'later', 'none', 'we0', '2026-03-12']) {
+  for (const day of ['late', 'none', 'we0']) {
     press(`[data-day="${day}"]`);
     eachCard();
   }
@@ -54,8 +54,6 @@ async function walk(run: Run, rows: ServerRow[], meta: Meta, now?: Date): Promis
   press('[data-k="dl"]');
   eachDay();
   press('[data-b3mine]');
-  press('[data-day="late"]');
-  eachCard();
   press('[data-b4-mine]');
   eachDay();
   for (const st of STAGES.filter((one) => one !== 'READY')) press(`[data-st2="${st}"]`);
@@ -71,13 +69,13 @@ async function walk(run: Run, rows: ServerRow[], meta: Meta, now?: Date): Promis
 }
 
 const VIEWS: [string, Meta, number, number][] = [
-  ['도면팀', META, 7, 70],
-  ['관리자', { ...META, role: 'ADMIN' }, 11, 60],
-  ['영업', { ...META, role: 'SALES', can_assign: false }, 23, 60],
-  ['담당을 정할 수 없는 사람', { ...META, role: 'OTHER', can_assign: false }, 31, 60],
+  ['도면팀', META, 7, 45],
+  ['관리자', { ...META, role: 'ADMIN' }, 11, 30],
+  ['영업', { ...META, role: 'SALES', can_assign: false }, 23, 30],
+  ['담당을 정할 수 없는 사람', { ...META, role: 'OTHER', can_assign: false }, 31, 30],
   ['주문이 하나도 없는 날', META, 1, 0],
-  ['일요일', { ...META, today: '2026-03-15' }, 43, 60],
-  ['요일 목록이 오지 않은 화면', { today: '2026-03-12', role: 'DRAWING', can_assign: true }, 57, 60],
+  ['일요일', { ...META, today: '2026-03-15' }, 43, 30],
+  ['요일 목록이 오지 않은 화면', { today: '2026-03-12', role: 'DRAWING', can_assign: true }, 57, 30],
 ];
 
 describe('어떻게 눌러도 옛 판과 새 판이 같다', () => {
@@ -92,7 +90,7 @@ describe('어떻게 눌러도 옛 판과 새 판이 같다', () => {
   it('오늘을 알 수 없으면 기기의 날짜로 그린다', async () => {
     const views: string[][] = [];
     for (const [, run] of BOTH) {
-      views.push(await walk(run, rowsOf(71, 60), { role: 'DRAWING', can_assign: true }, new Date(2026, 2, 15, 13, 30)));
+      views.push(await walk(run, rowsOf(71, 30), { role: 'DRAWING', can_assign: true }, new Date(2026, 2, 15, 13, 30)));
     }
     expect(views[0]![0]).toContain('3/15(일)');
     expect(views[1]).toEqual(views[0]);

@@ -196,3 +196,10 @@ def test_places_of_random_transfers() -> None:
         for count in (len(case[0][0]), pick.randint(0, 2)):
             assert new.shown_mode(plan, count) == _old_mode(plan, count), (plan, count)
     assert len(errors) == 6  # 거절 다섯 가지와 거절 없음이 모두 나왔다
+
+
+@pytest.mark.parametrize("body", ["null", "{}", "[]", "{"])
+def test_sending_an_empty_body(transfer: Any, crew: Any, body: str) -> None:
+    oid = drawn_order("PENDING", crew.drawer)
+    seen = _view(transfer, "api_order_transfer_drawing", crew.drawer, oid, lambda: {"data": body, "content_type": "application/json"})
+    assert seen["answer"][0] == (500 if body == "{" else 200), seen["answer"]

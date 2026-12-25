@@ -20,10 +20,11 @@ from tests.areas.drawing_workbench.list_world import scenes as listed_scenes
 import foms.areas.drawing_detail.routes.detail_page as new  # isort: skip
 
 SCENES = ("가득", "가득 · 수정 요청", "가득 · 확정", "도면 한 장", "요청이 더 나중", "바뀐 것을 모두 봄", "공장 요청", "공장과 영업 요청",
-          "전달 기록이 없음", "다른 시트를 기다림", "시공 대기", "날이 갈림", "취소한 제품", "AS", "재시공", "아무것도 없음", "담당이 여럿")
+          "전달 기록이 없음", "다른 시트를 기다림", "시공 대기", "날이 갈림", "취소한 제품", "AS", "재시공", "아무것도 없음", "담당이 여럿",
+          "번호가 글자", "파일 없는 전달")
 PEOPLE = ("me", "other", "sales", "maker", "admin", "stray")
 #: 주소 뒤에 붙는 것. ``{number}`` 에는 주문 번호가 들어간다.
-ASKS = ("", "tab=requests", "tab= REQUESTS ", "tab=compare", "tab=모르는탭", "target_no=2", "target_no=9", "target_no=0", "target_no=-1",
+ASKS = ("", "tab=requests", "tab= REQUESTS ", "tab=compare", "tab=모르는탭", "target_no=1", "target_no=2", "target_no=9", "target_no=0", "target_no=-1",
         "target_no=글자", "drawing_key=orders/{number}/drawing/2신발장.pdf", "drawing_key=orders/{number}/drawing/1장롱.png&target_no=2",
         "drawing_key=없는도면", "drawing_key=없는도면&target_no=2", "drawing_key=drawing-4", "event_id=없는기록", "fix=r1", "tab=requests&fix=r1",
         "tab=requests&fix=없음", "tab=requests&target_no=2")
@@ -63,7 +64,7 @@ def test_every_listed_order_opens_the_same(screen: Screen, staff: Any, name: str
 
 @pytest.mark.parametrize("ask", ASKS)
 def test_every_ask_is_the_same(screen: Screen, staff: Any, ask: str) -> None:
-    for name in ("가득", "도면 한 장", "공장과 영업 요청", "요청이 더 나중", "취소한 제품"):
+    for name in ("가득", "도면 한 장", "공장과 영업 요청", "요청이 더 나중", "취소한 제품", "번호가 글자"):
         _open(screen, made(staff, name), staff.me, ask)
 
 
