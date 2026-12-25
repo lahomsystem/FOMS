@@ -77,7 +77,7 @@
 | GET /api/partner-statements/fill | foms/api/partner_option_fill_staff.py:37 | 표 order_item_options, orders, partner_orgs, partner_price_lists |  |  |
 | GET /api/partner-statements/orders/<int:order_id>/options | foms/api/partner_option_fill_staff.py:46 | 표 order_item_options, orders, partner_price_lists |  |  |
 | POST /api/partner-statements/orders/<int:order_id>/options | foms/api/partner_option_fill_staff.py:62 | 저장 · 표 order_item_options, orders, partner_price_lists, security_logs |  |  |
-| GET /erp/partner-statements | foms/web/cs/partner_statements.py:31 | |  |  |
+| GET /erp/partner-statements | foms/web/cs/partner_statements.py:31 |  |  |  |
 | GET /erp/partner-statements/<int:statement_id> | foms/web/cs/partner_statements.py:45 | 표 partner_statements |  |  |
 | GET /erp/partner-statements/<int:statement_id>/print | foms/web/cs/partner_statements.py:59 | 표 orders, partner_orgs, partner_statements, system_settings, users |  |  |
 | GET /erp/partner-statements/orders/<int:order_id>/options | foms/web/cs/partner_statements.py:74 | 표 orders |  |  |
