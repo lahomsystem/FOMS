@@ -4,11 +4,16 @@
 는 그대로 둔다. 그 결과를 ``title="..."``·``data-*="..."`` 같은 속성값에 넣으면 파일 이름·
 제품명·주소에 든 따옴표가 속성을 끝내 버린다. 정적 JS·템플릿의 이스케이프 함수 정의를
 전부 찾아 몸통이 두 따옴표를 바꾸는지(또는 그런 함수에 맡기는지) 본다.
+
+새 화면 코드(frontend/**/*.ts)는 ``frontend/shell/html.ts`` 의 ``html`` · ``setHtml`` 이 값을 바꿔 넣는다.
+그 길을 건너뛰어 ``innerHTML`` 에 글을 바로 넣거나 ``new Html(...)`` 로 안전하다고 우기는 자리도 막는다.
 """
 
 import re
 import subprocess
 from pathlib import Path
+
+import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -24,11 +29,11 @@ _DELEGATE = re.compile(r"\b(?:escapeHtml|escHtml|_escapeHtml)\s*\(")
 
 def _sources():
     out = subprocess.run(
-        ["git", "ls-files", "static/js", "templates"],
+        ["git", "ls-files", "static/js", "templates", "frontend"],
         cwd=ROOT, capture_output=True, text=True, encoding="utf-8", check=True,
     ).stdout.split()
     for rel in out:
-        if not rel.endswith((".js", ".html")) or "/vendor/" in rel or ".min." in rel:
+        if not rel.endswith((".js", ".ts", ".tsx", ".html")) or "/vendor/" in rel or ".min." in rel:
             continue
         yield rel, (ROOT / rel).read_text(encoding="utf-8")
 
@@ -61,6 +66,51 @@ def _quote_safe(body):
     if _DQ.search(body) and _SQ.search(body):
         return True
     return bool(_DELEGATE.search(body)) and not ("textContent" in body or "innerHTML" in body)
+
+
+_SAFE_HTML = "frontend/shell/html.ts"
+_SINK = re.compile(
+    r"\.(?:innerHTML|outerHTML|srcdoc)\s*\+?=(?!=)\s*(?P<value>[^\n]*)"
+    r"|\b(?:insertAdjacentHTML|createContextualFragment|document\.write(?:ln)?)\s*\((?P<call>[^\n]*)"
+    r"|\bnew Html\((?P<made>[^\n]*)"
+)
+# 값이 끼지 않는 글자 그대로. 백틱 글은 ``${`` 가 없을 때만이다.
+_LITERAL = r"""(?:'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|`(?:[^`$\\\n]|\\.)*`)"""
+# (파일, 넣는 값) -> 바꾸지 않고 넣어도 되는 까닭
+_SINK_ALLOWED = {
+    ("frontend/my_tasks/actions/customer.ts", "String((source as { html?: string } | null)?.html ?? '')"):
+        "서버가 화면 틀로 그려 준 창을 template 에 담는다(값은 틀이 바꿔 넣었다)",
+}
+
+
+def _raw_sinks(rel, text):
+    for m in _SINK.finditer(text):
+        value = next(v for v in m.group("value", "call", "made") if v is not None).strip().removesuffix(";")
+        fixed = re.fullmatch(_LITERAL, value.removesuffix(")") if m["made"] is not None else value)
+        named = re.fullmatch(r"[A-Z][A-Z0-9_]*", value)
+        if fixed or (named and re.search(rf"^const {value} = {_LITERAL};", text, re.M)):
+            continue
+        if (rel, value) not in _SINK_ALLOWED:
+            yield f"{rel}:{text.count(chr(10), 0, m.start()) + 1} {m[0].strip()}"
+
+
+def test_new_screens_put_values_in_only_through_the_html_helper():
+    bad = [hit for rel, text in _sources() if rel.startswith("frontend/") and rel != _SAFE_HTML
+           for hit in _raw_sinks(rel, text)]
+    assert not bad, "값을 바꾸지 않고 HTML 로 넣는 자리:\n" + "\n".join(bad)
+
+
+@pytest.mark.parametrize("line", [
+    "box.innerHTML = `<b>${name}</b>`;", "box.innerHTML = '<b>' + name + '</b>';", "box.innerHTML += row;",
+    "box.insertAdjacentHTML('beforeend', `<li>${name}</li>`);", "setHtml(box, new Html(name));",
+])
+def test_raw_sink_check_catches_an_unescaped_value(line):
+    assert list(_raw_sinks("frontend/x/a.ts", line))
+
+
+def test_raw_sink_check_lets_fixed_words_through():
+    text = "const ONE = '<option value=\"\">부서만</option>';\nbox.innerHTML = ONE;\nbox.innerHTML = '<div></div>';\n"
+    assert not list(_raw_sinks("frontend/x/a.ts", text))
 
 
 def test_finds_escape_definitions():

@@ -74,3 +74,28 @@ def test_team_labels_table() -> None:
 def test_js_has_no_team_labels_copy() -> None:
     src = (ROOT / "static" / "js" / "orders" / "erp-order-shared.js").read_text(encoding="utf-8")
     assert "ERP_TEAM_LABELS" not in src
+
+
+_SCRIPT_COPY_RE = re.compile(r"""\bCS['"]?\s*:\s*['"`][^'"`\n]*팀['"`]""")
+
+
+def _script_copy_hits(source: str) -> list[str]:
+    """새 화면 스크립트에 적은 팀 이름 사본: 'CS' 키에 '…팀' 값을 주거나, 선택 칸 이름이 정본과 다른 곳."""
+    return _SCRIPT_COPY_RE.findall(source) + [str(bad) for bad in _option_mismatches(source)]
+
+
+def test_new_screen_scripts_have_no_team_labels_copy() -> None:
+    scripts = sorted((ROOT / "frontend").rglob("*.ts*"))
+    assert scripts, "새 화면 스크립트를 찾지 못했다"
+    found = [
+        f"{path.relative_to(ROOT).as_posix()}: {bad}"
+        for path in scripts
+        for bad in _script_copy_hits(path.read_text(encoding="utf-8"))
+    ]
+    assert found == [], found
+
+
+def test_script_detector_catches_a_copy() -> None:
+    assert _script_copy_hits("const TEAMS = { CS: 'CS팀', SALES: '영업팀' };")
+    assert _script_copy_hits('const html = `<option value="CS">라홈팀</option>`;')
+    assert not _script_copy_hits("const DONE = { CS: '완료' };")
