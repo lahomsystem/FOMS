@@ -18,7 +18,7 @@ index 20d85513d..ffd7f8e04 100644
      Returns:
 diff --git a/foms/areas/as_board/queries/page_orders.py b/foms/areas/as_board/queries/page_orders.py
 new file mode 100644
-index 000000000..4d8e9d3ee
+index 000000000..4566f36f7
 --- /dev/null
 +++ b/foms/areas/as_board/queries/page_orders.py
 @@ -0,0 +1,80 @@
@@ -55,9 +55,9 @@ index 000000000..4d8e9d3ee
 +    return base_query if status_condition is None else base_query.filter(status_condition)
 +
 +
-+def only_mine(base_query: Any, user: Any) -> Any:
++def only_mine(base_query: Any, current_user: Any) -> Any:
 +    """내가 맡은 주문만 남긴다. 내 것을 가릴 조건이 없는 사람에게는 한 건도 보이지 않는다."""
-+    conds = build_mine_sql_filter(user)
++    conds = build_mine_sql_filter(current_user)
 +    if not conds:
 +        return base_query.filter(Order.id == -1)
 +    return base_query.filter(mine_membership_clause(conds, scope_conds=[base_query.whereclause]))
@@ -1369,15 +1369,16 @@ index 000000000..a759a4d39
 +    assert old.status == 404
 diff --git a/tests/areas/as_board/test_page_values_same.py b/tests/areas/as_board/test_page_values_same.py
 new file mode 100644
-index 000000000..a0a5b63e2
+index 000000000..49e81d69a
 --- /dev/null
 +++ b/tests/areas/as_board/test_page_values_same.py
-@@ -0,0 +1,80 @@
+@@ -0,0 +1,107 @@
 +"""AS 화면의 주소를 나눈 작은 함수들이 옛 함수와 같은 답을 내는지 본다. 화면을 열어서는 닿기 어려운 값까지 넣는다."""
 +
 +from __future__ import annotations
 +
 +from types import SimpleNamespace
++from typing import ClassVar
 +
 +import pytest
 +from sqlalchemy.dialects import postgresql, sqlite
@@ -1435,6 +1436,32 @@ index 000000000..a0a5b63e2
 +    assert _sql(plain, dialect) == _sql(old_page._erp_order_search_filter(base, text), dialect)
 +
 +
++class _Written(Query):
++    """DB 에 묻지 않고 물으려던 조회만 적어 둔다."""
++
++    asked: ClassVar[list[Query]] = []
++
++    def all(self):
++        self.asked.append(self)
++        return []
++
++
++@pytest.mark.parametrize("dialect", list(DIALECTS))
++def test_preview_same(dialect, monkeypatch):
++    """한 사람만 걸리는 이름인지 볼 때 묻는 두 조회. 이름은 DB 종류에 맞는 식으로 견준다."""
++    monkeypatch.setattr(_Written, "asked", [])
++    base, regex, newest = _Written(Order), dialect == "postgresql", Order.id.desc()
++    assert page_search.preview_search(base, " 홍 길동 ", dialect_name=dialect) == ([], [])
++    name = old_page._sql_compact(
++        old_page._display_customer_name_expr(dialect_name=dialect), use_postgres_regex=regex)
++    old = [
++        old_page._erp_order_search_filter(base, " 홍 길동 ", dialect_name=dialect, use_postgres_regex=regex),
++        base.filter(name == "홍길동"),
++    ]
++    assert [_sql(query, dialect) for query in _Written.asked] == [
++        _sql(query.order_by(newest).limit(2), dialect) for query in old]
++
++
 +@pytest.mark.parametrize(("asked", "orders", "shown"), [
 +    (1, 0, (1, 0)), (9, 0, (9, 0)), (0, 0, (1, 0)), (-3, 5, (1, 1)), (1, 100, (1, 1)), (2, 100, (1, 1)),
 +    (2, 101, (2, 2)), (3, 201, (3, 3)), (4, 201, (3, 3)),
@@ -1466,6 +1493,23 @@ index d5bd735ad..bcacf856f 100644
      assert (
          getattr(*board_target("apply_erp_display_fields_to_orders"))
          is namespaced_erp_display.apply_erp_display_fields_to_orders
+diff --git a/tests/domains/test_as_billing.py b/tests/domains/test_as_billing.py
+index 8cc859804..fe012a2a7 100644
+--- a/tests/domains/test_as_billing.py
++++ b/tests/domains/test_as_billing.py
+@@ -320,8 +320,11 @@ def test_route_redirects_also_preserve_billing():
+         c for c in calls
+         if "erp_as_page.erp_as_dashboard" in c and "status=" in c and "status=''" not in c
+     ]
++    # 새 코드는 넘길 값을 묶음({'tab': …, 'status': …})으로 돌려준 뒤 한 곳에서 주소로 만든다.
++    moves = [chunk.split("}")[0] for chunk in src.split("return {")[1:]]
++    status_calls += [m for m in moves if "'tab':" in m and "'status':" in m and "'status': ''" not in m]
+     assert status_calls
+-    missing = [c for c in status_calls if "billing=" not in c]
++    missing = [c for c in status_calls if "billing=" not in c and "'billing':" not in c]
+     assert not missing, missing
+ 
+ 
 diff --git a/tests/domains/test_mine_filter_scoped_screens.py b/tests/domains/test_mine_filter_scoped_screens.py
 index 7e0b188fc..ab15c10e6 100644
 --- a/tests/domains/test_mine_filter_scoped_screens.py
