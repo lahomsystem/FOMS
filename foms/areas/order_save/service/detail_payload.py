@@ -1,6 +1,6 @@
 """주문 상세에 내려줄 자료를 만든다."""
 
-from foms.areas.order_rules.schemas.document import _ensure_dict
+from foms.areas.order_rules.service.display_utils import _ensure_dict
 from foms.services.erp_quest_display import load_assignee_user_map_batch, resolve_order_role_assignees
 
 

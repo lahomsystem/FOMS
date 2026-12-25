@@ -315,7 +315,7 @@ def api_put_order_structured(order_id):
                 if not structured_data.get('assignments'):
                     structured_data['assignments'] = {}
                 _preserve_operational_structured_state(old_sd, structured_data)
-                _preserve_or_normalize_construction_workers(old_sd, structured_data, actor=_actor_name(db))
+                _preserve_or_normalize_construction_workers(old_sd, structured_data, actor=_actor_name(db, session.get('user_id'), session.get('username')))
                 normalize_manager_party(structured_data)
                 # DATA-01 정본 projection: partial allowlist · provenance lock · server pricing.
                 project_structured_form(old_sd, structured_data)
@@ -337,7 +337,7 @@ def api_put_order_structured(order_id):
                 # 커밋 뒤 canonical 엔진이 맡는다.
 
                 t0 = time.perf_counter()
-                _record_structured_events(sess, o, old_sd, structured_data)
+                _record_structured_events(sess, o, old_sd, structured_data, session.get('user_id'))
                 _apply_structured_side_effects(sess, o.id, structured_data)
                 side_effect_time = (time.perf_counter() - t0) * 1000
                 logger.info(f"save latency - side_effects: {side_effect_time:.1f}ms")
@@ -355,9 +355,12 @@ def api_put_order_structured(order_id):
                     new_is_regional=getattr(o, 'is_regional', None),
                     old_construction_type=old_construction_type,
                     new_construction_type=getattr(o, 'construction_type', None),
+                    session_user_id=session.get('user_id'),
+                    session_username=session.get('username'),
                 )
                 prod_notif, prod_notif_created = _emit_production_change_if_needed(
-                    sess, o, old_sd, structured_data
+                    sess, o, old_sd, structured_data,
+                    session_user_id=session.get('user_id'), session_username=session.get('username'),
                 )
                 captured['drawing_notif'] = drawing_notif
                 captured['drawing_notif_created'] = drawing_notif_created

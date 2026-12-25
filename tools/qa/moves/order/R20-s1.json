@@ -182,6 +182,7 @@
     "foms.api.erp_orders_structured:_ERP_DRAFT_TOKEN_MAX_LENGTH": "foms.areas.order_save.schemas.save:_ERP_DRAFT_TOKEN_MAX_LENGTH",
     "foms.api.erp_orders_structured:_PAYMENT_TYPE_LABELS": "foms.areas.order_save.schemas.save:_PAYMENT_TYPE_LABELS",
     "foms.web.auth": "foms.core.auth",
+    "foms.services.erp_display:_ensure_dict": "foms.areas.order_rules.service.display_utils:_ensure_dict",
     "foms.web.auth.routes": "foms.core.auth",
     "foms.api.files.routes:build_file_view_url": "foms.core.files:file_view_url",
     "foms.api.files.routes:build_file_download_url": "foms.core.files:file_download_url",

@@ -14,8 +14,8 @@ def _field_affects_totals(field: str) -> bool:
     (:func:`~foms.services.orders.structured_form_projection.recompute_totals`).
     그 두 곳을 고쳤는데 재계산을 안 하면 저장된 ``totals`` 가 옛 값으로 남아, 저장
     ``totals`` 를 먼저 읽는 표면(모바일 요약 등)이 **품목금액을 넣었는데도 잔금 0원**을
-    계속 보여준다. 2026-08-26 CEO 지적(M-1): 품목금액 인라인 저장 버튼을 화면에 다는
-    순간 돈이 사라지는 트립와이어였다.
+    계속 보여준다. 품목금액을 인라인으로 저장하는 화면이 있으니 돈이 사라져 보이는
+    자리다.
 
     Args:
         field: 인라인 패치 경로(예: ``items.0.price``, ``payment.deposit``).
@@ -44,7 +44,7 @@ def _denied_flag_paths(
     :param order: 대상 주문(현재 저장값 비교 기준).
     :param payload: 요청 JSON.
     :param regional_locked: 지방주문·시공 구분이 잠겼는지.
-    :param factory2_locked: 라홈시스템이 잠겼는지.
+    :param factory2_locked: 2공장 칸이 잠겼는지.
     :return: 실제로 달라진 경로 목록(``is_regional``·``construction_type``·``flags.factory2``).
     """
     denied: list[str] = []

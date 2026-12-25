@@ -49,7 +49,7 @@ FORM_INTRODUCED_KEYS = frozenset(PROVENANCE_KEYS | {
 #: ``structured_data.pop("as_lifecycle", None)``(erp_orders_structured.py:519) 이며,
 #: 서버값이 dict 가 아닐 때 폼이 보낸 stale 스냅샷을 떨어뜨린다. 아래
 #: :func:`preserve_non_form_keys` 의 "빠진 옛 키 복원" 규칙이 이 키를 되살리면 그 pop 이
-#: 무효가 되므로 예외로 둔다. 2026-09-11 실측: 폼 저장 경로의 최상위 키 제거는 이 한 곳뿐이다
+#: 무효가 되므로 예외로 둔다. 폼 저장 경로의 최상위 키 제거는 이 한 곳뿐이다
 #: (``grep -n "structured_data.pop\|del structured_data" foms/api/erp_orders_structured.py``).
 SERVER_OWNED_REMOVABLE_KEYS = frozenset({"as_lifecycle"})
 
@@ -71,11 +71,11 @@ SERVER_LOCKED_KEYS = frozenset({
     "last_drawing_transfer",
     "drawing_assignees",
     "drawing_wizard",
-    # 도면 장의 공장(설계서 2026-11-23 §6-3, 3단계) — 공장 지정 API(erp_orders_sheet_factory)만 쓴다.
+    # 도면 장의 공장 — 공장 지정 API(erp_orders_sheet_factory)만 쓴다.
     "drawing_factory",
-    # 생산 넘어간 주문의 도면 수정(고치는 중 · 공장 요청 · 기록, 설계서 2026-11-25 §3-8) — 도면 수정 API · 전달만 쓴다.
+    # 생산 넘어간 주문의 도면 수정(고치는 중 · 공장 요청 · 기록) — 도면 수정 API · 전달만 쓴다.
     "drawing_fix",
-    # 완료 주문 AS 도면 차수(설계서 2026-11-11-as-drawing-after-completion) — 전용 API 만 쓴다.
+    # 완료 주문 AS 도면 차수 — 전용 API 만 쓴다.
     "as_drawing",
     "as_drawing_status",
     "blueprint",
@@ -100,10 +100,10 @@ SERVER_LOCKED_KEYS = frozenset({
 #: 쓴다), ``assignments`` 의 나머지 하위 키(영업 담당 등)는 지금처럼 폼 값이 들어간다. 공장 완료 표지도 같다(아래).
 SERVER_LOCKED_SUBKEYS = {
     "assignments": ("drawing_assignee_user_ids", "drawing_assignees"),
-    # 공장마다 제작 완료 표지(설계서 2026-11-23 §4-14 · §6-6, 3단계 ⑥) — 공장 완료 API · 제작 완료 · 완료 취소 · 재제작 · 제작 취소만
+    # 공장마다 제작 완료 표지 — 공장 완료 API · 제작 완료 · 완료 취소 · 재제작 · 제작 취소만
     # 쓴다. ``production`` 의 나머지 칸(공정 · 보류 · 불량)은 지금처럼 폼 값이 들어간다.
     "production": ("factory_done",),
-    # 출고 패킹(줄 체크 · 출발 보고 departed_at/by_name · 공장 꼴 layout · 공장 상차 완료 factory_loaded, 2026-11-24 3단계 ⑦) —
+    # 출고 패킹(줄 체크 · 출발 보고 departed_at/by_name · 공장 꼴 layout · 공장 상차 완료 factory_loaded) —
     # 패킹 API(/api/erp/shipment/packing/<id>)만 쓴다. ``shipment`` 의 나머지 칸(시공자 · 시공시간 · 현장 메모 등)은 지금처럼 폼 값.
     # 예전엔 폼이 연 순간의 shipment.packing 스냅샷을 되실어 보내 그사이 현장에서 한 체크 · 출발 보고를 옛 값으로 덮었다.
     "shipment": ("packing",),
@@ -125,14 +125,16 @@ def _lock_mapping(old: dict, new: dict, keys, prefix: str) -> list[str]:
     changed: list[str] = []
     for key in keys:
         client_has = key in new
-        if key in old:
-            if not client_has or new[key] != old[key]:
-                if client_has:
-                    changed.append(prefix + key)
-                new[key] = copy.deepcopy(old[key])
-        elif client_has:
+        if key not in old:
+            if client_has:
+                changed.append(prefix + key)
+                del new[key]
+            continue
+        if client_has and not new[key] != old[key]:
+            continue
+        if client_has:
             changed.append(prefix + key)
-            del new[key]
+        new[key] = copy.deepcopy(old[key])
     return changed
 
 
@@ -201,6 +203,22 @@ def _stamp_draft_payment_confirmation(new_pay: dict, actor: tuple) -> None:
     new_pay["balance_method"], new_pay["balance_method_text"] = method, text
 
 
+def _keep_server_confirmation(old_pay: dict, new_pay: dict) -> list[str]:
+    """결제 확인 칸을 서버값으로 고정한다(in-place). 폼이 다르게 보내 무시한 칸 경로를 반환한다."""
+    ignored: list[str] = []
+    for key in PAYMENT_CONFIRM_SUBKEYS:
+        if key in old_pay:
+            if key in new_pay and new_pay[key] != old_pay[key]:
+                ignored.append("payment." + key)
+            new_pay[key] = copy.deepcopy(old_pay[key])
+        elif key in new_pay:
+            # 폼은 확인 전 주문에도 빈 값(False · None)을 늘 싣는다 — 그건 바꾸려던 것이 아니다.
+            if new_pay[key] not in (None, False, ""):
+                ignored.append("payment." + key)
+            del new_pay[key]
+    return ignored
+
+
 def lock_payment_confirmation(old_sd: dict, structured_data: dict, *, draft: bool = False,
                               actor: Optional[tuple] = None) -> list[str]:
     """결제 확인 칸(:data:`PAYMENT_CONFIRM_GROUPS`)을 서버 소유로 다룬다(in-place). 무시한 칸 경로를 반환한다.
@@ -233,17 +251,7 @@ def lock_payment_confirmation(old_sd: dict, structured_data: dict, *, draft: boo
     if draft and actor is not None:
         _stamp_draft_payment_confirmation(new_pay, actor)
         return []
-    ignored: list[str] = []
-    for key in PAYMENT_CONFIRM_SUBKEYS:
-        if key in old_pay:
-            if key in new_pay and new_pay[key] != old_pay[key]:
-                ignored.append("payment." + key)
-            new_pay[key] = copy.deepcopy(old_pay[key])
-        elif key in new_pay:
-            # 폼은 확인 전 주문에도 빈 값(False · None)을 늘 싣는다 — 그건 바꾸려던 것이 아니다.
-            if new_pay[key] not in (None, False, ""):
-                ignored.append("payment." + key)
-            del new_pay[key]
+    ignored = _keep_server_confirmation(old_pay, new_pay)
     if ignored:
         logger.warning("[DATA-01] ignored client values for payment confirmation: %s", ignored)
     return ignored
@@ -257,13 +265,9 @@ def preserve_non_form_keys(old_sd: dict, structured_data: dict) -> list[str]:
     키를 걷어낼 뿐 **빠진 옛 키를 되살리지 않으므로**, 폼이 렌더하지도 보내지도 않는 서버 소유
     키는 지금까지 "보존 목록에 이름을 적어야만" 살아남았다.
 
-    2026-09-10 주문 5177: 영업 담당자의 전체 폼 저장 1회가
-    ``structured_data['drawing_wizard']`` 를 통째로 지웠다(도면 시트 2장의 ``objects`` 와
-    ``pending``·``versions``). 그 키만 ``_OPERATIONAL_TOP_LEVEL_KEYS`` 에 빠져 있었고, 폼이
-    애초에 보내지 않는 키라 strip 목록에도 안 남아 **경고 로그조차 없었다**. 감사 원장에는
-    ``change_count 0`` 으로 기록됐다. 같은 계열 사고는 ``source``·``naver``·``pricing``·
-    ``alimtalk_measurement``·``schedule.as_visit`` 에 이어 여섯 번째였다. 그래서 목록 등재가
-    아니라 **기본값 자체를 "비-폼 키는 보존"으로 뒤집는다**.
+    그래서 목록에 이름이 빠진 키는 전체 폼 저장 한 번에 통째로 지워졌고, 폼이 애초에 보내지
+    않는 키라 strip 목록에도 안 남아 **경고 로그조차 없었다**. 목록 등재가 아니라
+    **기본값 자체가 "비-폼 키는 보존"** 이다.
 
     복원 대상: old_sd 의 최상위 키 중 :data:`FORM_INTRODUCED_KEYS` 에도
     :data:`SERVER_OWNED_REMOVABLE_KEYS` 에도 없고, ``structured_data`` 에 없는 키.
@@ -354,8 +358,7 @@ def recompute_totals(structured_data: dict) -> dict:
     입력 소스: ``items[].price``(품목합), ``payment.free_input``(배송/자유입력),
     ``payment.discount``(할인), ``payment.deposit``(예약금). 클라이언트가 보낸 ``totals`` 는
     폐기하고 재계산한다. 출고가(shipping_price) = ``max(0, 품목합 + 배송 - 할인)``. 저장
-    ``totals.items_total`` 은 품목 price 합만 담는다(재정의 금지) —
-    [[project_shipping_price_grand_total]].
+    ``totals.items_total`` 은 품목 price 합만 담는다(재정의 금지).
 
     Args:
         structured_data: in-place 로 ``totals`` 가 재계산될 dict.
@@ -367,8 +370,6 @@ def recompute_totals(structured_data: dict) -> dict:
         return {}
     # 클라이언트 totals 폐기 후 authoritative source(payment/items)만 읽게 한다.
     structured_data.pop("totals", None)
-
-    # 순환 import 방지 위해 함수 지역 import(erp_display 헬퍼도 estimate_service 를 지역 import).
 
     items = structured_data.get("items")
     items_total = 0

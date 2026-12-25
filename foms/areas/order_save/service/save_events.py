@@ -5,7 +5,6 @@ import json
 import uuid
 from typing import Any, Optional, Tuple
 
-from flask import has_request_context, session
 from sqlalchemy.orm import Session, object_session
 
 from foms.areas.order_save.queries.save_events import _actor_name
@@ -18,6 +17,7 @@ from foms.areas.order_save.schemas.save import (
     logger,
 )
 from foms.areas.order_save.service.draft_cookie import forget_draft, known_draft_ids
+from foms.core.auth import event_actor_and_source
 from foms.services.audit_message_display import summarize_changes
 from foms.services.erp_order_flags import is_erp_draft_structured_data, is_erp_order_draft
 from foms.services.erp_sync_columns import is_placeholder_phone, sync_identity_phone_column
@@ -71,7 +71,7 @@ def _diff_detail(diff: DiffResult, change_set_id: str, reason_required: bool = F
     2. **바이트 예산** — ``normalize_security_detail`` 은 4,000자를 넘는 detail 을 통째로
        ``{'truncated': True, 'size': N}`` 표식으로 바꾼다. 그러면 변경 목록만이 아니라
        ``mode``·``customer_name`` 같은 맥락까지 사라진다. 건수만 세다가 그 한도를 넘긴 실사고가
-       있었다(품목 46개 일괄 변경, 2026-08-11).
+       있었다(품목을 한꺼번에 많이 바꾼 저장).
 
     품목 식별자(``uid``)는 화면이 쓰지 않으므로 여기서 뺀다 — 그 값은 질의용이라
     ``order_field_changes`` 원장에만 실린다(같은 값을 두 곳에 두면 예산만 먹는다).
@@ -115,12 +115,27 @@ def _record_structured_events(
     order: Order,
     old_sd: dict,
     structured_data: dict,
+    actor_user_id: Any,
 ) -> None:
     """긴급/실측일/실측시간/오너팀 변경 이벤트 기록.
 
     시공일(``CONSTRUCTION_DATE_CHANGED``)은 제외 — ``order_date_sync`` before_flush 훅이
-    SSOT 다.
+    SSOT 다. 여기서도 적으면 같은 변경이 2건으로 남는다.
+
+    Args:
+        db: 저장 중인 세션.
+        order: 저장 중인 주문.
+        old_sd: 저장 전 structured_data.
+        structured_data: 저장되는 structured_data.
+        actor_user_id: 로그인한 사람 번호(세션 값 그대로).
     """
+    _record_urgent_change(db, order, old_sd, structured_data, actor_user_id)
+    _record_measurement_changes(db, order, old_sd, structured_data, actor_user_id)
+    _record_owner_team_change(db, order, old_sd, structured_data, actor_user_id)
+
+
+def _record_urgent_change(db: Session, order: Order, old_sd: dict, structured_data: dict, actor_user_id: Any) -> None:
+    """긴급 표시가 바뀌었으면 ``URGENT_CHANGED`` 를 남긴다. 실패해도 저장은 계속."""
     try:
         new_urgent = bool((structured_data.get('flags') or {}).get('urgent'))
         old_urgent = bool((old_sd.get('flags') or {}).get('urgent'))
@@ -129,15 +144,21 @@ def _record_structured_events(
                 order_id=order.id,
                 event_type='URGENT_CHANGED',
                 payload={'from': old_urgent, 'to': new_urgent, 'reason': (structured_data.get('flags') or {}).get('urgent_reason')},
-                created_by_user_id=session.get('user_id')
+                created_by_user_id=actor_user_id
             ))
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 — 이력 한 줄이 실패해도 주문 저장은 끝낸다
         logger.warning("URGENT_CHANGED event record failed: %s", e, exc_info=True)
+
+
+def _record_measurement_changes(
+    db: Session, order: Order, old_sd: dict, structured_data: dict, actor_user_id: Any,
+) -> None:
+    """실측일 · 실측시간이 바뀌었으면 각각 이벤트를 남긴다. 실패해도 저장은 계속."""
     try:
         new_meas = (structured_data.get('schedule') or {}).get('measurement') or {}
         old_meas = (old_sd.get('schedule') or {}).get('measurement') or {}
         # 알림톡 실측 안내는 날짜와 시간을 같이 싣는다 — 시간만 바뀌어도 타임라인에 남아야
-        # 재발송 근거를 추적할 수 있다(같은 try: 새 broad catch 를 늘리지 않는다).
+        # 재발송 근거를 추적할 수 있다.
         for key, event_type in (
             ('date', 'MEASUREMENT_DATE_CHANGED'),
             ('time', 'MEASUREMENT_TIME_CHANGED'),
@@ -147,13 +168,16 @@ def _record_structured_events(
                     order_id=order.id,
                     event_type=event_type,
                     payload={'from': old_meas.get(key), 'to': new_meas.get(key)},
-                    created_by_user_id=session.get('user_id')
+                    created_by_user_id=actor_user_id
                 ))
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 — 이력 한 줄이 실패해도 주문 저장은 끝낸다
         logger.warning("MEASUREMENT_DATE/TIME_CHANGED event record failed: %s", e, exc_info=True)
-    # CONSTRUCTION_DATE_CHANGED 는 여기서 남기지 않는다 — 시공일 이벤트 SSOT 는
-    # foms/services/order_date_sync.py 의 전역 before_flush 훅이다(모든 쓰기 경로가
-    # 통과하는 유일 지점). 여기서도 add 하면 같은 변경이 2건으로 기록된다.
+
+
+def _record_owner_team_change(
+    db: Session, order: Order, old_sd: dict, structured_data: dict, actor_user_id: Any,
+) -> None:
+    """담당 팀이 바뀌었으면 ``OWNER_TEAM_CHANGED`` 를 남긴다. 실패해도 저장은 계속."""
     try:
         new_team = (structured_data.get('assignments') or {}).get('owner_team')
         old_team = (old_sd.get('assignments') or {}).get('owner_team')
@@ -162,9 +186,9 @@ def _record_structured_events(
                 order_id=order.id,
                 event_type='OWNER_TEAM_CHANGED',
                 payload={'from': old_team, 'to': new_team},
-                created_by_user_id=session.get('user_id')
+                created_by_user_id=actor_user_id
             ))
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 — 이력 한 줄이 실패해도 주문 저장은 끝낸다
         logger.warning("OWNER_TEAM_CHANGED event record failed: %s", e, exc_info=True)
 
 
@@ -172,7 +196,7 @@ def _apply_structured_side_effects(db: Session, order_id: int, structured_data: 
     """auto-task 적용."""
     try:
         apply_auto_tasks(db, order_id, structured_data)
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 — 자동 할 일이 실패해도 주문 저장은 끝낸다
         logger.warning("[ERP_ORDER] auto-task apply: %s", e, exc_info=True)
 
 
@@ -188,10 +212,12 @@ def _emit_drawing_order_change_if_needed(
     new_is_regional: Any,
     old_construction_type: Any,
     new_construction_type: Any,
+    session_user_id: Any,
+    session_username: Optional[str],
 ) -> Tuple[Any, bool]:
     """도면팀 ERP_ORDER_CHANGED 알림·history 반영. 실패해도 저장은 계속."""
     try:
-        actor_id, actor_name = _actor_name(db)
+        actor_id, actor_name = _actor_name(db, session_user_id, session_username)
         return apply_drawing_order_change_alert(
             db,
             order,
@@ -206,7 +232,7 @@ def _emit_drawing_order_change_if_needed(
             old_construction_type=old_construction_type,
             new_construction_type=new_construction_type,
         )
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 — 알림이 실패해도 주문 저장은 끝낸다
         logger.warning("[ERP_ORDER] drawing order-change alert failed: %s", e, exc_info=True)
         return None, False
 
@@ -216,6 +242,9 @@ def _emit_production_change_if_needed(
     order: Order,
     old_sd: dict,
     new_sd: dict,
+    *,
+    session_user_id: Any,
+    session_username: Optional[str],
 ) -> Tuple[Any, bool]:
     """시공일 변경 시 생산팀 알림 반영(생산 파이프라인 게이트는 서비스가 판정).
 
@@ -229,7 +258,7 @@ def _emit_production_change_if_needed(
         if old_date == new_date:
             return None, False
 
-        actor_id, actor_name = _actor_name(db)
+        actor_id, actor_name = _actor_name(db, session_user_id, session_username)
         return apply_production_change_alert(
             db,
             order,
@@ -239,13 +268,13 @@ def _emit_production_change_if_needed(
             actor_name=actor_name,
             **date_change_fields(old_date, new_date),  # 옮김 · 늘림 · 줄임을 가려 적는다
         )
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 — 알림이 실패해도 주문 저장은 끝낸다
         logger.warning("[ERP_ORDER] production change alert failed: %s", e, exc_info=True)
         return None, False
 
 
 def _event_actor_user_id() -> Optional[int]:
-    """생성 이벤트의 actor(세션 사용자 id).
+    """생성 이벤트의 actor(로그인한 사람 번호).
 
     요청 밖(백필 스크립트·워커)에서 호출돼도 예외를 던지지 않고 ``None`` 을 돌려준다 —
     감사 기록의 부재가 주문 저장을 죽여선 안 된다.
@@ -253,10 +282,7 @@ def _event_actor_user_id() -> Optional[int]:
     Returns:
         세션 사용자 id(요청 밖이거나 미로그인이면 ``None``).
     """
-    if not has_request_context():
-        return None
-    raw = session.get('user_id')
-    return int(raw) if str(raw or '').strip().isdigit() else None
+    return event_actor_and_source()[0]
 
 
 def _emit_draft_created_event(db: Session, order_id: int, created_via: str) -> None:
@@ -328,17 +354,13 @@ def _sync_identity_flat_columns(order: Order, structured_data: dict) -> None:
     """고객 신원 flat 컬럼(``customer_name``·``phone``)을 structured_data 에 맞춘다.
 
     **왜 저장 경로마다 부르는가.** ``structured_data`` 가 정본이고 flat 컬럼은 SQL 이
-    물을 수 있게 편 사본이다. 그런데 이 두 컬럼은 승격 시점에만 동기됐고, 승격 뒤 고객이
-    전화를 바꾸면 :func:`sync_erp_flat_columns` 는 ``erp_phone_digits`` 만 새 값으로
-    갱신하고 ``phone`` 컬럼은 옛 값 그대로 남았다. 표시 경로가
+    물을 수 있게 편 사본이다. 승격 시점에만 맞추면, 승격 뒤 고객이 전화를 바꿨을 때
+    :func:`sync_erp_flat_columns` 는 ``erp_phone_digits`` 만 새 값으로 갱신하고 ``phone``
+    컬럼은 옛 값 그대로 남는다. 표시 경로가
     :func:`~foms.services.erp_display.apply_erp_display_fields` 로 덮어 그려서 화면은 늘
-    옳고 **SQL 만 틀린** 무증상 상태가 됐다(운영 활성 주문 130건이 신호 없이 쌓였다).
-
-    그 어긋남이 실제로 낸 사고: 네이버 수집 자동 매칭이 ``erp_phone_digits`` 로 사람을
-    찾는데 그 값만 새 번호로 바뀌어, 옛 번호로 결제된 수집분이 같은 고객의 주문을 못 찾았다
-    (2026-09-01, ``docs/incidents/2026-09-01-naver-triage-auto-match-miss.md``).
-    ``customer_name`` 도 같은 구멍이다 — 자동 매칭의 이름 축은 이 컬럼을 **정확일치**로
-    본다.
+    옳고 **SQL 만 틀린** 상태가 신호 없이 쌓인다. 네이버 수집 자동 매칭처럼 전화로 사람을
+    찾는 곳은 이때 같은 고객의 주문을 놓친다. ``customer_name`` 도 같다 — 자동 매칭의
+    이름 축은 이 컬럼을 **정확일치**로 본다.
 
     **주소·제품은 여기서 다루지 않는다.** 주소는 저장 경로가 이미
     :func:`~foms.services.order_geocode.reset_order_geocode_on_address_change` 로 동기하고,
@@ -413,7 +435,7 @@ def _finalize_draft_state(
                 order.status = stage if stage in STATUS else 'RECEIVED'
                 _sync_promoted_flat_columns(order, structured_data)
                 promoted = True
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 — 초안 표시를 못 지워도 주문 저장은 끝낸다
             logger.warning("draft meta clear failed: %s", e, exc_info=True)
     if promoted:
         _emit_order_created_event(order)
@@ -421,6 +443,6 @@ def _finalize_draft_state(
         if order.id in known_draft_ids():
             forget_draft(order.id)
             draft_cleared = True
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 — 쿠키 정리가 실패해도 주문 저장은 끝낸다
         logger.warning("session erp_draft_order_id clear failed: %s", e, exc_info=True)
     return draft_cleared

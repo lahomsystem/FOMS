@@ -6,5 +6,41 @@
   "_missing_required_structured_fields": {
     "why": "빈칸 대신 넣는 손님 이름 · 제품명 목록을 새 구역의 schemas 에서 읽는다",
     "test": "tests/areas/order_save/test_same_s1a.py::test_missing_required_fields"
+  },
+  "_record_structured_events": {
+    "why": "긴급 · 실측 · 담당 팀 기록을 함수 셋으로 나누고, 로그인한 사람 번호는 routes 가 넘겨준다",
+    "test": "tests/areas/order_save/test_same_s1b.py::test_record_structured_events"
+  },
+  "_actor_name": {
+    "why": "세션을 읽지 않고 사람 번호와 로그인 이름을 받는다",
+    "test": "tests/areas/order_save/test_same_s1b.py::test_actor_name"
+  },
+  "_emit_drawing_order_change_if_needed": {
+    "why": "세션 값을 routes 에서 받아 _actor_name 에 넘긴다",
+    "test": "tests/areas/order_save/test_same_s1b.py::test_change_alerts"
+  },
+  "_emit_production_change_if_needed": {
+    "why": "세션 값을 routes 에서 받아 _actor_name 에 넘긴다",
+    "test": "tests/areas/order_save/test_same_s1b.py::test_change_alerts"
+  },
+  "_event_actor_user_id": {
+    "why": "세션을 직접 읽지 않고 core 의 event_actor_and_source 를 쓴다",
+    "test": "tests/areas/order_save/test_same_s1b.py::test_event_actor_user_id"
+  },
+  "_sync_identity_flat_columns": {
+    "why": "부르는 이름만 새 자리의 것이다",
+    "test": "tests/areas/order_save/test_same_s1b.py::test_finalize_and_events"
+  },
+  "_sync_promoted_flat_columns": {
+    "why": "부르는 이름만 새 자리의 것이다",
+    "test": "tests/areas/order_save/test_same_s1b.py::test_finalize_and_events"
+  },
+  "_lock_mapping": {
+    "why": "겹친 갈림을 일찍 빠져나가는 꼴로 폈다",
+    "test": "tests/areas/order_save/test_same_s1a.py::test_server_owned_keys"
+  },
+  "lock_payment_confirmation": {
+    "why": "서버 확인 칸을 지키는 부분을 _keep_server_confirmation 으로 나눴다",
+    "test": "tests/areas/order_save/test_same_s1a.py::test_lock_payment_confirmation_odd_input"
   }
 }

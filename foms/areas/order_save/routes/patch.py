@@ -108,7 +108,7 @@ def api_patch_order_structured_fields(order_id: int):
                 setattr(order, 'product', prod)
 
         now = datetime.datetime.now()
-        _record_structured_events(db, order, old_sd, structured_data)
+        _record_structured_events(db, order, old_sd, structured_data, session.get('user_id'))
         drawing_notif, drawing_notif_created = _emit_drawing_order_change_if_needed(
             db,
             order,
@@ -120,9 +120,12 @@ def api_patch_order_structured_fields(order_id: int):
             new_is_regional=getattr(order, 'is_regional', None),
             old_construction_type=old_construction_type,
             new_construction_type=getattr(order, 'construction_type', None),
+            session_user_id=session.get('user_id'),
+            session_username=session.get('username'),
         )
         prod_notif, prod_notif_created = _emit_production_change_if_needed(
-            db, order, old_sd, structured_data
+            db, order, old_sd, structured_data,
+            session_user_id=session.get('user_id'), session_username=session.get('username'),
         )
         order.structured_data = copy.deepcopy(structured_data)
         flag_modified(order, 'structured_data')
