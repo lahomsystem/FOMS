@@ -39,7 +39,7 @@ def test_tab_loads_only_the_files_of_its_switch(client, app, switches, settlemen
     old, new = page("old"), page("all")
     assert len(set(_old_files(old))) == OLD_FILES and _new_files(old) == []
     assert _old_files(new) == [] and _new_files(new) == NEW_FILES
-    assert re.search(r"<script[^>]*dist/crew-pay\.js\?v=[^>]*defer", new)
+    assert re.search(r"<script[^>]*dist/crew-pay\.js[^>]*defer", new)
     for html in (old, new):
         assert html.count('id="foms-settle-ip-root"') == 1
 

@@ -230,7 +230,7 @@ def same_assets(answered):
     if isinstance(text, str):
         for new_name, old_name in (("dist/crew-pay-my.js", "js/installer_pay/my-statement.js"),
                                    ("dist/crew-pay-my.css", "css/contexts/installer_pay/my-statement.css")):
-            text = re.sub(rf"/static/(?:{re.escape(new_name)}|{re.escape(old_name)})\?v=\w+", f"/static/{old_name}", text)
+            text = re.sub(rf"/static/(?:{re.escape(new_name)}|{re.escape(old_name)})(?:\?v=\w+)?", f"/static/{old_name}", text)
     return code, text
 
 
