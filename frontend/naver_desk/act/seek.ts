@@ -86,7 +86,8 @@ function showSeekResult(data: AttachResult, label: string, depositSentence: stri
         return;
     }
     if (box) {
-        box.innerHTML = '';   // 같은 목록에서 또 누르지 못하게 한다.
+        // 같은 목록에서 또 누르지 못하게 한다.
+        box.innerHTML = '';
     }
     done.textContent = '';
     const title = document.createElement('div');

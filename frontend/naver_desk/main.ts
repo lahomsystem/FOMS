@@ -26,27 +26,33 @@ function watchPhoneWidth(): void {
   else if (typeof phone.addListener === 'function') phone.addListener(onLeave); // 사파리 13 까지
 }
 
+/** 붙이는 차례대로 적는다. scroll 과 <dialog> 의 close 는 위로 올라오지 않아 내려가는 길에서 받는다. */
+const LISTENERS: readonly [EventTarget, string, unknown, (boolean | AddEventListenerOptions)?][] = [
+  [document, 'click', onClick],
+  [document, 'change', onChange],
+  [document, 'keydown', onKeydown],
+  [document, 'input', onInput],
+  [document, 'show.bs.modal', onModalShow],
+  [window, 'popstate', onPopState],
+  [document, 'scroll', onChipsScroll, true],
+  [window, 'scroll', onToTopScroll, { passive: true }],
+  [document, 'shown.bs.collapse', syncMenuTop],
+  [document, 'close', onHistSheetClose, true],
+  [document, 'close', onSheetClose, true],
+  [document, 'hidden.bs.modal', onProxyModalHidden],
+  [window, 'resize', scheduleNavOffset],
+];
+
 function listen(): void {
-  document.addEventListener('click', onClick);
-  document.addEventListener('change', onChange);
-  document.addEventListener('keydown', onKeydown);
-  document.addEventListener('input', onInput);
-  document.addEventListener('show.bs.modal', onModalShow);
-  window.addEventListener('popstate', onPopState);
-  // scroll 과 <dialog> 의 close 는 위로 올라오지 않아 내려가는 길에서 받는다.
-  document.addEventListener('scroll', onChipsScroll, true);
-  window.addEventListener('scroll', onToTopScroll, { passive: true });
-  document.addEventListener('shown.bs.collapse', syncMenuTop);
-  document.addEventListener('close', onHistSheetClose, true);
-  document.addEventListener('close', onSheetClose, true);
-  document.addEventListener('hidden.bs.modal', onProxyModalHidden);
+  for (const [target, name, act, how] of LISTENERS) {
+    target.addEventListener(name, act as EventListener, how); // perf-ok: 이 주소는 셸이 갈아 끼우지 않고 통째로 읽어 문서마다 한 번만 돈다
+  }
   watchPhoneWidth();
-  window.addEventListener('resize', scheduleNavOffset);
-  if (typeof window.ResizeObserver === 'function') window.addEventListener('DOMContentLoaded', observeNav);
+  if (typeof window.ResizeObserver === 'function') window.addEventListener('DOMContentLoaded', observeNav, { once: true });
 }
 
 startScreen('.naver-workbench', '', () => {
   listen();
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
   else init();
 });

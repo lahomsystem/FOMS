@@ -125,6 +125,12 @@
       "func": "replace_partition",
       "signal": "UNTRACKED_TABLE",
       "reason": "naver_settle_daily/case/commission, naver_vat_daily/case only (NAVER-SETTLE-01 partition replace) — VERSIONED_TABLES 밖이고 읽기 API(/api/settlement/channel)는 캐시가 없다."
+    },
+    {
+      "path": "foms/areas/naver/queries/settle.py",
+      "func": "replace_partition",
+      "signal": "UNTRACKED_TABLE",
+      "reason": "옮긴 함수. 쓰는 표는 naver_settle_daily/case/commission, naver_vat_daily/case 뿐이다 — VERSIONED_TABLES 밖이고 읽는 주소(/api/settlement/channel)는 캐시가 없다."
     }
   ]
 }

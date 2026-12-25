@@ -91,11 +91,14 @@ function onFocus(event: Event): void {
   if (row) lastItemRow = row;
 }
 
+function onKeydown(event: Event): void {
+  if ((event as KeyboardEvent).key === 'Escape') closeDrawer();
+}
+
+const LISTENERS = { focusin: onFocus, click: onClick, change: onChange, keydown: onKeydown };
+
 export function listen(): void {
-  document.addEventListener('focusin', onFocus);
-  document.addEventListener('click', onClick);
-  document.addEventListener('change', onChange);
-  document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') closeDrawer();
-  });
+  for (const [name, act] of Object.entries(LISTENERS)) {
+    document.addEventListener(name, act); // perf-ok: main.ts 가 문서에 이미 붙었는지 보고 한 번만 부른다
+  }
 }
