@@ -18,7 +18,7 @@ LOADS = re.compile(r'<link rel="stylesheet" href="/static/(?:css/contexts/brain|
                    r'|<script src="/static/(?:js/brain|dist/knowledge)[^>]*></script>')
 #: 요청마다 바뀌는 글자.
 ONCE = re.compile(r'(<meta name="csrf-token" content=")[^"]*|(name="csrf_token" value=")[^"]*')
-PLACES = re.compile(r"data-modules=\"[^\"]*\"")
+PLACES = re.compile(r"data-(?:modules|scene-url)=\"[^\"]*\"")
 
 
 def _visits() -> list[Visit]:

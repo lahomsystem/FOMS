@@ -34,5 +34,125 @@
   "static/js/brain/brain3d-layout.js:positionFor": {
     "why": "몸은 그대로이고, 전역에서 꺼내 쓰던 계산을 import 한 core 모듈에서 부른다.",
     "test": "tests/frontend/knowledge/map3d-same.test.ts::점 자리 · 줄 곡선 · 주름 잡음이 옛것과 같다"
+  },
+  "static/js/brain/brain3d-scene.js:create": {
+    "why": "무대 만들기를 작은 함수들로 나누고, 자리 · 껍데기 · 점 · 이름표 묶음은 인자로 받지 않고 import 해서 쓴다.",
+    "test": "tests/frontend/knowledge/map3d-screen-same.test.ts::옛것과 새것이 단계마다 같다"
+  },
+  "static/js/brain/brain3d-tab.js:decide": {
+    "why": "화면 요소를 바깥 변수 대신 인자로 받고, 화면 크기 · 매체 물음은 작은 함수로 뺐다.",
+    "test": "tests/frontend/knowledge/map3d-screen-same.test.ts::옛것과 새것이 단계마다 같다"
+  },
+  "static/js/brain/brain3d-tab.js:hideTab": {
+    "why": "바깥 변수 대신 탭 상태 객체를 인자로 받고, 상태 글은 import 한 함수로 쓴다.",
+    "test": "tests/frontend/knowledge/map3d-screen-same.test.ts::옛것과 새것이 단계마다 같다"
+  },
+  "static/js/brain/brain3d-tab.js:loadAround": {
+    "why": "주소 만들기 함수를 안으로 합치고, 받아 둔 값은 탭 상태 객체에 담는다.",
+    "test": "tests/frontend/knowledge/map3d-screen-same.test.ts::옛것과 새것이 단계마다 같다"
+  },
+  "static/js/brain/brain3d-tab.js:select": {
+    "why": "바깥 변수 대신 탭 상태 객체를 쓰고, 연결 목록 만들기와 밝히기를 작은 함수로 뺐다.",
+    "test": "tests/frontend/knowledge/map3d-screen-same.test.ts::옛것과 새것이 단계마다 같다"
+  },
+  "static/js/brain/brain3d-tab.js:open": {
+    "why": "스크립트 · three · 점 · 이웃을 받는 일과 무대 만들기를 작은 함수로 나눴다. 옛 스크립트 태그 다섯 개 대신 무대 묶음 하나를 받는다.",
+    "test": "tests/frontend/knowledge/map3d-screen-same.test.ts::옛것과 새것이 단계마다 같다"
+  },
+  "static/js/brain/brain3d-tab.js:close": {
+    "why": "바깥 변수 대신 탭 상태 객체를 인자로 받는다.",
+    "test": "tests/frontend/knowledge/map3d-screen-same.test.ts::옛것과 새것이 단계마다 같다"
+  },
+  "static/js/brain/brain3d-tab.js:renderPanel": {
+    "why": "옆 패널을 panel.ts 로 옮기고 머리와 줄 만들기를 작은 함수로 나눴다.",
+    "test": "tests/frontend/knowledge/map3d-screen-same.test.ts::옛것과 새것이 단계마다 같다"
+  },
+  "static/js/brain/brain3d-tab.js:root": {
+    "why": "파일 바깥에 두던 값을 탭 상태 객체의 칸으로 옮겨 변수가 없어졌다.",
+    "test": "tests/frontend/knowledge/map3d-screen-same.test.ts::옛것과 새것이 단계마다 같다"
+  },
+  "static/js/brain/brain3d-tab.js:card": {
+    "why": "파일 바깥에 두던 값을 탭 상태 객체의 칸으로 옮겨 변수가 없어졌다.",
+    "test": "tests/frontend/knowledge/map3d-screen-same.test.ts::옛것과 새것이 단계마다 같다"
+  },
+  "static/js/brain/brain3d-tab.js:display": {
+    "why": "파일 바깥에 두던 값을 탭 상태 객체의 칸으로 옮겨 변수가 없어졌다.",
+    "test": "tests/frontend/knowledge/map3d-screen-same.test.ts::옛것과 새것이 단계마다 같다"
+  },
+  "static/js/brain/brain3d-tab.js:tabItem": {
+    "why": "파일 바깥에 두던 값을 탭 상태 객체의 칸으로 옮겨 변수가 없어졌다.",
+    "test": "tests/frontend/knowledge/map3d-screen-same.test.ts::옛것과 새것이 단계마다 같다"
+  },
+  "static/js/brain/brain3d-tab.js:status": {
+    "why": "파일 바깥에 두던 값을 탭 상태 객체의 칸으로 옮겨 변수가 없어졌다.",
+    "test": "tests/frontend/knowledge/map3d-screen-same.test.ts::옛것과 새것이 단계마다 같다"
+  },
+  "static/js/brain/brain3d-tab.js:panel": {
+    "why": "파일 바깥에 두던 값을 탭 상태 객체의 칸으로 옮겨 변수가 없어졌다.",
+    "test": "tests/frontend/knowledge/map3d-screen-same.test.ts::옛것과 새것이 단계마다 같다"
+  },
+  "static/js/brain/brain3d-tab.js:startKey": {
+    "why": "파일 바깥에 두던 값을 탭 상태 객체의 칸으로 옮겨 변수가 없어졌다.",
+    "test": "tests/frontend/knowledge/map3d-screen-same.test.ts::옛것과 새것이 단계마다 같다"
+  },
+  "static/js/brain/brain3d-tab.js:reduced": {
+    "why": "파일 바깥에 두던 값을 탭 상태 객체의 칸으로 옮겨 변수가 없어졌다.",
+    "test": "tests/frontend/knowledge/map3d-screen-same.test.ts::옛것과 새것이 단계마다 같다"
+  },
+  "static/js/brain/brain3d-tab.js:stage": {
+    "why": "파일 바깥에 두던 값을 탭 상태 객체의 칸으로 옮겨 변수가 없어졌다.",
+    "test": "tests/frontend/knowledge/map3d-screen-same.test.ts::옛것과 새것이 단계마다 같다"
+  },
+  "static/js/brain/brain3d-tab.js:loading": {
+    "why": "파일 바깥에 두던 값을 탭 상태 객체의 칸으로 옮겨 변수가 없어졌다.",
+    "test": "tests/frontend/knowledge/map3d-screen-same.test.ts::옛것과 새것이 단계마다 같다"
+  },
+  "static/js/brain/brain3d-tab.js:items": {
+    "why": "파일 바깥에 두던 값을 탭 상태 객체의 칸으로 옮겨 변수가 없어졌다.",
+    "test": "tests/frontend/knowledge/map3d-screen-same.test.ts::옛것과 새것이 단계마다 같다"
+  },
+  "static/js/brain/brain3d-tab.js:index": {
+    "why": "파일 바깥에 두던 값을 탭 상태 객체의 칸으로 옮겨 변수가 없어졌다.",
+    "test": "tests/frontend/knowledge/map3d-screen-same.test.ts::옛것과 새것이 단계마다 같다"
+  },
+  "static/js/brain/brain3d-tab.js:selected": {
+    "why": "파일 바깥에 두던 값을 탭 상태 객체의 칸으로 옮겨 변수가 없어졌다.",
+    "test": "tests/frontend/knowledge/map3d-screen-same.test.ts::옛것과 새것이 단계마다 같다"
+  },
+  "static/js/brain/brain3d-tab.js:core": {
+    "why": "전역에서 꺼내 쓰던 묶음을 import 로 바꿔 변수가 없어졌다.",
+    "test": "tests/frontend/knowledge/map3d-screen-same.test.ts::옛것과 새것이 단계마다 같다"
+  },
+  "static/js/brain/brain3d-tab.js:dom": {
+    "why": "전역에서 꺼내 쓰던 묶음을 import 로 바꿔 변수가 없어졌다.",
+    "test": "tests/frontend/knowledge/map3d-screen-same.test.ts::옛것과 새것이 단계마다 같다"
+  },
+  "static/js/brain/brain3d-tab.js:view": {
+    "why": "전역에서 꺼내 쓰던 묶음을 import 로 바꿔 변수가 없어졌다.",
+    "test": "tests/frontend/knowledge/map3d-screen-same.test.ts::옛것과 새것이 단계마다 같다"
+  },
+  "static/js/brain/brain3d-tab.js:graph": {
+    "why": "전역에서 꺼내 쓰던 묶음을 import 로 바꿔 변수가 없어졌다.",
+    "test": "tests/frontend/knowledge/map3d-screen-same.test.ts::옛것과 새것이 단계마다 같다"
+  },
+  "static/js/brain/brain3d-tab.js:modules": {
+    "why": "따로 받던 스크립트 다섯 개가 무대 묶음 하나가 되어, 주소 목록 대신 data-scene-url 하나를 읽는다.",
+    "test": "tests/frontend/knowledge/map3d-screen-same.test.ts::옛것과 새것이 단계마다 같다"
+  },
+  "static/js/brain/brain3d-tab.js:cache": {
+    "why": "받아 둔 점 · 이웃을 탭 상태 객체의 points · around 칸에 따로 담는다.",
+    "test": "tests/frontend/knowledge/map3d-screen-same.test.ts::옛것과 새것이 단계마다 같다"
+  },
+  "static/js/brain/brain3d-tab.js:button": {
+    "why": "탭 단추는 켤 때 한 번 찾아 그 자리에서만 쓴다.",
+    "test": "tests/frontend/knowledge/map3d-screen-same.test.ts::옛것과 새것이 단계마다 같다"
+  },
+  "static/js/brain/brain3d-tab.js:aroundUrl": {
+    "why": "한 곳에서만 쓰던 주소 만들기를 loadAround 안으로 합쳤다.",
+    "test": "tests/frontend/knowledge/map3d-screen-same.test.ts::옛것과 새것이 단계마다 같다"
+  },
+  "static/js/brain/brain3d-tab.js:buildItems": {
+    "why": "상태 이름을 만드는 함수를 전역 묶음 대신 import 한 것으로 부르고, 받아 둔 점은 탭 상태 객체에서 읽는다.",
+    "test": "tests/frontend/knowledge/map3d-screen-same.test.ts::옛것과 새것이 단계마다 같다"
   }
 }

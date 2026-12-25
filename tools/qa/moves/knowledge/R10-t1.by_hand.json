@@ -50,5 +50,9 @@
   "templates/brain/ds/partials/inbox_side.html": {
     "why": "옛 조각이 저마다 싣던 스크립트와 스타일을 화면의 묶음 하나로 모았다. 나머지 글자는 옛 화면과 같다.",
     "test": "tests/domains/test_knowledge_screens_same.py::test_every_screen_draws_the_same_page"
+  },
+  "templates/brain/partials/card_brain3d.html": {
+    "why": "따로 받던 무대 스크립트 다섯 개가 묶음 하나가 되어, 스크립트 주소 목록 data-modules 를 묶음 주소 data-scene-url 하나로 바꿨다. 나머지 글자는 옛 화면과 같다.",
+    "test": "tests/domains/test_knowledge_screens_same.py::test_every_screen_draws_the_same_page"
   }
 }

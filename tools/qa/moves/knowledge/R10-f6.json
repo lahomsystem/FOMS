@@ -139,10 +139,15 @@
     "static/js/brain/brain3d-tab.js:aroundUrl",
     "static/js/brain/brain3d-tab.js:loadAround",
     "static/js/brain/brain3d-tab.js:buildItems",
-    "static/js/brain/brain3d-tab.js:renderPanel",
     "static/js/brain/brain3d-tab.js:select",
     "static/js/brain/brain3d-tab.js:open",
     "static/js/brain/brain3d-tab.js:close"
+   ]
+  },
+  "frontend/knowledge/map3d/panel.ts": {
+   "about": "뇌 보기 — 옆 패널.",
+   "from": [
+    "static/js/brain/brain3d-tab.js:renderPanel"
    ]
   }
  },

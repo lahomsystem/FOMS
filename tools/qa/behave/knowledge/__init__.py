@@ -16,7 +16,7 @@ PAGE = "/brain"
 ROOTS = ("[data-ds-shell]",)
 #: `data-ds-shell-ready` 는 옛 틀 스크립트가 두 번 켜지지 않으려고 적던 표시다. 새 화면은 한 번만 켜져서 적지 않는다.
 LOOK = Look(page=PAGE, screen=Screen(
-    whole=(*ROOTS, ".modal.show"), texts=ROOTS, unseen=("data-brain3d-fps", "data-ds-shell-ready"), history=True, styled=True))
+    whole=(*ROOTS, ".modal.show"), texts=ROOTS, unseen=("data-brain3d-fps", "data-ds-shell-ready", "data-modules", "data-scene-url"), history=True, styled=True))
 #: 모든 스위치를 켠 관리자 · 팀장.
 NEW_ADMIN, NEW_LEAD = "admin", "cs_manager"
 #: 화면이 스스로 재는 시간(카드를 몇 밀리초 보았는지)을 한 값에 멈춘다. 그 값이 저장 요청과 기록에 실려 돌릴 때마다 달라진다.

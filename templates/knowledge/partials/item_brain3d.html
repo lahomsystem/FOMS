@@ -1,12 +1,8 @@
 {#- 뇌 보기. -#}
-{% set modules = {
-  'layout': asset_url('js/brain/brain3d-layout.js'), 'shell': asset_url('js/brain/brain3d-shell.js'),
-  'nodes': asset_url('js/brain/brain3d-nodes.js'), 'labels': asset_url('js/brain/brain3d-labels.js'),
-  'scene': asset_url('js/brain/brain3d-scene.js')} %}
 <div class="brain3d" data-brain3d
      data-three-url="{{ url_for('static', filename='vendor/three-0.187.0/three.module.js') }}"
      data-orbit-url="{{ url_for('static', filename='vendor/three-0.187.0/OrbitControls.js') }}"
-     data-modules="{{ modules|tojson|forceescape }}"
+     data-scene-url="{{ asset_url('dist/knowledge-brain3d.js') }}"
      data-points-url="{{ url_for('brain_api.brain_points_api') }}"
      data-around-url="{{ url_for('brain_api.brain_around') }}">
   <p class="brain-status-line" data-brain3d-status role="status" aria-live="polite"></p>

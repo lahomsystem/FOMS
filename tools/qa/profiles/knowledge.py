@@ -40,7 +40,7 @@ PROFILE = AreaProfile(
     root="[data-ds-shell]",
     fixture="knowledge",
     tests="knowledge.txt",
-    unseen=("data-brain3d-fps", "data-ds-shell-ready"),
+    unseen=("data-brain3d-fps", "data-ds-shell-ready", "data-modules", "data-scene-url"),
     api=_api_runs(),
     screens=(
         ScreenRun("new", "knowledge_screens_new.txt", ("pc", "tablet")),

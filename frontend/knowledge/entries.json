@@ -21,5 +21,8 @@
     "knowledge-search.css": "search.css",
     "knowledge-agents.css": "agents.css",
     "knowledge-pieces.css": "pieces.css"
+  },
+  "shared": {
+    "knowledge-brain3d": "map3d/scene.ts"
   }
 }

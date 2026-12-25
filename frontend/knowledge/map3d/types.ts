@@ -1,5 +1,15 @@
 /** 뇌 보기가 서버에서 받는 것과 파일끼리 주고받는 것의 모양. */
 
+import type { Around, Neighbour } from '../item/types';
+
+/** 이웃 답의 지식에는 그림이 쓰는 층과 쓰인 횟수도 온다. */
+interface BrainExtra {
+  layer?: string;
+  usage_count?: number;
+}
+
+export type BrainAround = Around & { start: Around['start'] & BrainExtra; items: Array<Neighbour & BrainExtra> };
+
 /** 바탕 점 답. 줄 하나는 [키, 유형 번호, 상태 비트, 쓰인 횟수] 다. */
 export interface PointsAnswer {
   types?: string[];

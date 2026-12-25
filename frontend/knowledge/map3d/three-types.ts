@@ -53,6 +53,58 @@ export interface Group extends Object3D {
   add(...objects: Object3D[]): unknown;
 }
 
+export interface Vector3 {
+  x: number;
+  y: number;
+  z: number;
+  set(x: number, y: number, z: number): Vector3;
+  project(camera: Camera): Vector3;
+}
+
+export interface Camera {
+  position: Vector3;
+  aspect: number;
+  updateProjectionMatrix(): void;
+}
+
+export interface Context {
+  getExtension(name: string): { UNMASKED_RENDERER_WEBGL: number } | null;
+  getParameter(name: number): unknown;
+  RENDERER: number;
+}
+
+export interface RendererParams {
+  antialias: boolean;
+  alpha: boolean;
+  powerPreference: string;
+  failIfMajorPerformanceCaveat: boolean;
+}
+
+export interface Renderer extends Disposable {
+  domElement: HTMLCanvasElement;
+  setPixelRatio(ratio: number): void;
+  setClearColor(color: number, alpha: number): void;
+  setSize(width: number, height: number, updateStyle: boolean): void;
+  setAnimationLoop(loop: (() => void) | null): unknown;
+  render(scene: Scene, camera: Camera): void;
+  getContext(): Context;
+  forceContextLoss(): void;
+}
+
+export interface Controls extends Disposable {
+  target: Vector3;
+  enableDamping: boolean;
+  minDistance: number;
+  maxDistance: number;
+  autoRotate: boolean;
+  autoRotateSpeed: number;
+  update(): boolean;
+  addEventListener(type: 'change' | 'start', listener: () => void): void;
+}
+
+/** 화면에서 `import()` 로 받은 OrbitControls 생성자. */
+export type OrbitControlsMaker = new (camera: Camera, element: HTMLElement) => Controls;
+
 export interface Scene {
   add(...objects: Object3D[]): unknown;
   remove(...objects: Object3D[]): unknown;
@@ -87,6 +139,10 @@ export interface ShaderParams<U> {
 export interface Three {
   LessEqualDepth: number;
   AdditiveBlending: number;
+  WebGLRenderer: new (params: RendererParams) => Renderer;
+  PerspectiveCamera: new (fov: number, aspect: number, near: number, far: number) => Camera;
+  Scene: new () => Scene;
+  Vector3: new () => Vector3;
   Vector2: new (x: number, y: number) => Vector2;
   Color: new (color: string) => Color;
   Matrix4: new () => Matrix4;

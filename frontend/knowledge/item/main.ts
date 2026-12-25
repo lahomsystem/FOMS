@@ -1,5 +1,5 @@
 /**
- * 지식 상세 화면([data-ds-item]) — 탭 · 되돌리기 목록 펼치기 · 쓰인 곳. 제안 단추와 연결된 지식 탭도 여기서 켠다.
+ * 지식 상세 화면([data-ds-item]) — 탭 · 되돌리기 목록 펼치기 · 쓰인 곳. 제안 단추 · 연결된 지식 탭 · 뇌 보기 탭도 여기서 켠다.
  *
  * - 탭: 패널을 보이고 숨긴 뒤 탭 단추에 'shown.bs.tab' · 'hidden.bs.tab' 을 쏜다. 그림을 그리는 쪽이 이 사건을 듣고 탭을 열 때만
  *   라이브러리를 받는다. 주소 끝 #neighbours · #brain3d · #history 면 그 탭으로 열고, 화살표 키로 탭을 옮긴다.
@@ -8,6 +8,7 @@
 
 import type { Display } from '../lib/types';
 import { clear, el, getJson, safeJsonParse, setStatus } from '../shell/dom';
+import { startBrain3d } from '../map3d/tab';
 import { erpChip, num, shortDay, toneCls, usageBars } from '../search/view';
 import { startActions } from './actions';
 import { startNeighbours } from './neighbours';
@@ -169,10 +170,11 @@ export function startItem(page: HTMLElement): void {
   else start();
 }
 
-// 거는 차례가 뜻이 있다: 탭(주소 끝의 탭 열기까지) → 제안 단추 → 연결된 지식.
+// 거는 차례가 뜻이 있다: 탭(주소 끝의 탭 열기까지) → 제안 단추 → 연결된 지식 → 뇌 보기.
 const page = document.querySelector<HTMLElement>('[data-ds-item]');
 if (page) startItem(page);
 const brainCard = document.querySelector<HTMLElement>('[data-brain-card]');
 if (brainCard) startActions(brainCard);
 const around = document.querySelector<HTMLElement>('[data-brain-nb]');
 if (around && brainCard) startNeighbours(around, brainCard);
+startBrain3d();
