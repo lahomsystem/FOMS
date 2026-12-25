@@ -16,7 +16,7 @@
     "test": "tests/areas/ship_setup/test_page_html.py::test_화면_글이_옛것과_같다"
   },
   "templates/shipment/partials/orderer_logos_tab.html": {
-    "why": "로고 스크립트를 화면 스크립트 하나로 합쳐 싣는 줄을 뺐다",
+    "why": "로고 모양과 스크립트를 화면 묶음 하나로 합쳐 싣는 줄 둘을 뺐다",
     "test": "tests/areas/ship_setup/test_page_html.py::test_싣는_파일은_정해_둔_것만_바뀐다"
   }
 }

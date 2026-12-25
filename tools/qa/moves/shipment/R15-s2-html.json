@@ -27,10 +27,15 @@
     "frontend/ship_setup/lists.css": {
       "about": "시공자 카드와 쉬는 날 달력 · 별도 시공 줄의 모양.",
       "from": ["static/css/components/foms-shipment-worker-calendar.css"]
+    },
+    "frontend/ship_setup/logos.css": {
+      "about": "발주사 로고 탭의 그림과 칸 너비.",
+      "from": ["static/css/components/foms-orderer-logos.css"]
     }
   },
   "assets": {
     "css/components/foms-shipment-worker-calendar.css": "dist/ship-setup.css",
+    "css/components/foms-orderer-logos.css": "",
     "js/shipment/orderer-logos.js": ""
   }
 }

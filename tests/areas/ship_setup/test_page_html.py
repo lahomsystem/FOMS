@@ -75,8 +75,8 @@ def test_싣는_파일은_정해_둔_것만_바뀐다(pair, monkeypatch, path, h
     calendar = '<link rel="stylesheet" href="/static/css/components/foms-shipment-worker-calendar.css">'
     assert calendar in old
     expected = [tag.replace("css/components/foms-shipment-worker-calendar", "dist/ship-setup") for tag in old
-                if "orderer-logos.js" not in tag and "collectSettings" not in tag]
-    assert len(expected) == len(old) - 2
+                if "orderer-logos." not in tag and "collectSettings" not in tag]
+    assert len(expected) == len(old) - 3
     assert new.count(mine) == 1
     assert [tag for tag in new if tag != mine] == expected
     assert "dayoff-admin-views.js" in new[new.index(mine) + 1]
