@@ -1,6 +1,6 @@
 /** 확인을 눌러야만 닫히는 공지 창. 아직 확인하지 않은 공지를 한 건씩 보인다. 차례는 서버가 정한다. */
 import { ask } from '../../shell/hub';
-import { need } from '../statement/dom';
+import { need } from '../dom';
 
 interface Notice {
   id: number | string;

@@ -4,7 +4,7 @@
     "test": "tests/frontend/partner_portal/statement.test.ts::문의를 보내면 칸을 비우고 받은 문의와 답을 다시 그린다"
   },
   "static/js/partner/partner-statement.js:post": {
-    "why": "바탕의 postData 로 보내고 거절 글은 reasonText 로 읽는다. 보이는 글은 같다.",
+    "why": "바탕의 postData 로 보내고 거절 글은 reasonText 로 읽는다. 서버가 거절 까닭을 {code, message} 로 주면 옛 화면은 '[object Object]' 를, 새 화면은 그 글을 보인다. 그 밖의 글은 같다.",
     "test": "tests/frontend/partner_portal/statement.test.ts::문의를 못 보내면 적은 글을 그대로 둔다"
   },
   "static/js/partner/partner-statement.js:drawQuestions": {

@@ -2,7 +2,7 @@
 import { initItems } from '../items/items';
 import { bindOptions } from '../items/options';
 import { bindRail } from '../items/rail';
-import { need } from '../statement/dom';
+import { need } from '../dom';
 import { bindPhotos } from '../upload/photos';
 import { bindFields } from './fields';
 import { bindSave } from './save';

@@ -2,7 +2,7 @@
  * 제품 항목의 왼쪽 목록. 넓은 화면에서는 고른 항목 하나만 펼치고, 휴대폰에서는 카드를 모두 보인다.
  * 직원 주문 화면의 CSS(erp-items-master-detail.css)를 함께 쓰므로 클래스 이름도 그쪽 것이다.
  */
-import { el, need } from '../statement/dom';
+import { el, need } from '../dom';
 import type { ItemsChanged } from './items';
 
 const NO_NAME = '미입력';

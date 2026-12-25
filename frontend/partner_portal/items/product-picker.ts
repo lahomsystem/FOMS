@@ -2,7 +2,7 @@
  * 제품 고르기 창을 열고 닫는다. 대분류 › 중분류 › 제품을 차례로 고르거나 찾고, 목록에 없으면 이름을 직접 적는다.
  * 협력사가 보는 창이라 이름만 다루고 금액은 보이지 않는다.
  */
-import { el } from '../statement/dom';
+import { el } from '../dom';
 import { draw, narrow } from './product-picker-list';
 import type { Picker, ProductTree } from './product-picker-list';
 

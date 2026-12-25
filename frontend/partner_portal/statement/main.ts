@@ -1,5 +1,5 @@
 /** 협력사가 거래명세서를 보고 확인하고 묻는 화면. */
-import { el, need } from './dom';
+import { el, need } from '../dom';
 import { foldGroups } from './fold';
 import { post } from './post';
 import { listenAsk } from './questions';

@@ -1,5 +1,5 @@
 /** 제품 고르기 창의 세 칸(대분류 · 중분류 · 제품)과 찾은 결과를 그린다. */
-import { el } from '../statement/dom';
+import { el } from '../dom';
 
 /** 단가표의 제품 이름. 대분류 안에 중분류가 있고 그 안에 제품이 있다. */
 export type ProductTree = { label: string; groups: { label: string; items: string[] }[] }[];

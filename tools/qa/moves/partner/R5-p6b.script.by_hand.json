@@ -56,7 +56,7 @@
     "test": "tests/frontend/partner_portal/order-channel-push.test.ts::변환을 누르면 보낼 글과 지금 상태를 보인다"
   },
   "static/js/partner/partner-order-delete.js:@16": {
-    "why": "파일을 읽자마자 단추 셋을 묶던 줄을 함수 하나로 모으고, 보내는 일을 remove 로 떼어 냈다.",
+    "why": "파일을 읽자마자 단추 셋을 묶던 줄을 함수 하나로 모으고, 보내는 일을 remove 로 떼어 냈다. 서버가 거절 까닭을 {code, message} 로 주면 옛 화면은 '[object Object]' 를, 새 화면은 그 글을 보인다. 그 밖의 글은 같다.",
     "test": "tests/frontend/partner_portal/order-delete.test.ts::이유 칸을 펼치고, 그만두면 적은 것을 비우고 접는다"
   },
   "static/js/partner/partner-portal.js:bindMoreFiles": {

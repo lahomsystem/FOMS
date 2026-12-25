@@ -1,5 +1,5 @@
 /** 알림 받기 판. PC 머리줄과 휴대폰 위 줄에 하나씩 있어 칸마다 따로 묶는다. */
-import { need } from '../statement/dom';
+import { need } from '../dom';
 import { currentSubscription, isIos, openedAsApp, sendTest, subscribe, supported, unsubscribe } from './push-device';
 
 const HOME_SCREEN_STEPS = [

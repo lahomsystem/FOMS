@@ -3,7 +3,7 @@ import { collectItems } from '../items/items';
 import type { Collected, ItemData } from '../items/items';
 import { afterCreate } from '../order/channel-push';
 import type { Created } from '../order/channel-push';
-import { need } from '../statement/dom';
+import { need } from '../dom';
 import { commonJobs } from '../upload/photos';
 import { postJson, setStatus, uploadFiles, withOrderId } from '../upload/send';
 

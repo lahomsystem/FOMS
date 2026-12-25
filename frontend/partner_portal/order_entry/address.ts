@@ -1,6 +1,6 @@
 /** 주소를 찾아 현장 주소 칸에 넣는 창. */
 import { closeSheet } from '../shell/sheet';
-import { need } from '../statement/dom';
+import { need } from '../dom';
 
 interface Place { road_address_name?: string; address_name?: string; building_name?: string; region_3depth_name?: string }
 interface Found { success?: boolean; message?: string; results?: Place[] }

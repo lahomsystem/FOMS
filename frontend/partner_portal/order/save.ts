@@ -1,6 +1,6 @@
 /** 접수를 확인하는 동안 품목과 주문 정보를 고쳐 저장하고, 보낸 사진을 제품에 잇는다. */
 import { collectItems, initItems } from '../items/items';
-import { need } from '../statement/dom';
+import { need } from '../dom';
 import { filesOf } from '../upload/photos';
 import { jsonBody, post, setStatus, uploadFiles } from '../upload/send';
 import { teller } from './forms';

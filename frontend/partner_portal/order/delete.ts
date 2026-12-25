@@ -1,5 +1,5 @@
 /** 주문 지우기. 이유를 적어야 지울 수 있다. */
-import { need } from '../statement/dom';
+import { need } from '../dom';
 import { jsonBody, post } from '../upload/send';
 
 const FAILED = '지우지 못했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.';

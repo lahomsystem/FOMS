@@ -294,8 +294,10 @@ test('못 올린 파일이 있어도 나머지는 올리고 까닭을 알린 채
   server.on(FILES, () => (forms.length === 4 ? json({ success: true }) : json({ success: false, error: '받을 수 없는 파일입니다.' }, 400)));
   server.on(PUSH, () => json({ success: true, data: {} }));
   write(modal, CONTENT, '문이 안 닫힘');
+  const later = vi.spyOn(window, 'setTimeout');
   await press(modal, SUBMIT);
   await settled();
+  expect(later.mock.calls.filter(([, wait]) => wait === 900)).toEqual([]);
   expect(server.sentTo(FILES)).toHaveLength(3);
   expect(textOf(modal, STATUS)).toBe('못 올린 파일: 큰.mp4 — 50MB 를 넘습니다, 나.png — 받을 수 없는 파일입니다.');
   await press(modal, '.modal-footer [data-pp-asm-close]');

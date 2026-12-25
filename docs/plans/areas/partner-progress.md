@@ -58,8 +58,14 @@
 아래는 고쳐도 답 · 저장한 값 · 화면이 같아서 시험으로 가를 수 없다.
 
 - `partner_admin`: `routes/pages.py` 33 · 34 · 123줄, `service/price_list.py` 213줄.
-- `partner_bills`: `option_correct.py` 102 · 144줄과 `option_fill.py` 92 · 105 · 144줄의 `or ""`(빈 값이 뒤에서 어차피 빈 글자가 된다), `option_correct.py` 155줄(깊은 사본을 다시 넣으므로 `flag_modified` 가 없어도 저장된다), `statement_edits.py` 44줄의 `int`, `routes/pages.py` 41줄(새 템플릿이 그 값을 쓰지 않는다).
-- `partner_portal`: `drawing_confirm.py` 55 · 121 · 185줄, `info_edit.py` 63줄, `orders.py` 155줄, `item_options.py` 19줄.
+- `partner_bills`
+  - `option_correct.py` 102 · 144줄과 `option_fill.py` 92 · 105 · 144줄의 `or ""`: 빈 값이 뒤에서 어차피 빈 글자가 되거나 같은 까닭으로 거절된다.
+  - `option_correct.py` 155줄의 `flag_modified`: 깊은 사본을 다시 넣으므로 없어도 저장된다.
+  - `statement_edits.py` 44줄의 `int`: 이미 정수다.
+  - `routes/pages.py` 41줄은 새 템플릿이 쓰지 않는 값이고, 53줄은 외래 키 때문에 생길 수 없는 경우이고, 82줄은 메뉴가 없는 화면에 넘기는 메뉴 이름이다. 셋 다 옛 코드와 같다.
+- `partner_portal`
+  - `drawing_confirm.py` 55 · 185줄: 바로 뒤에서 한 번 더 거른다. `info_edit.py` 63줄과 `schedule_request.py` 72줄: 빈 값 처리가 두 곳에 겹쳐 있다.
+  - `orders.py` 155줄의 `str`: 오류 글이 같다. `schedule_request.py` 197 · 212 · 278줄: 앞에서 이미 걸러 그 값이 올 수 없다.
 
 ### 옛 코드와 다른 작은 것 넷
 

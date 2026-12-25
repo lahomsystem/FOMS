@@ -1,5 +1,5 @@
 /** 금액 문의를 보내고, 받은 문의와 답을 다시 그린다. */
-import { el, need } from './dom';
+import { el, need } from '../dom';
 import { post } from './post';
 
 interface Question { line: string; asked_at: string; text: string; answer?: string | null }

@@ -1,5 +1,5 @@
 /** 품목의 옵션 칸을 그린다. 고른 옵션마다 수와 위치를, 커스텀은 적은 글을 한 줄씩 보인다. */
-import { el } from '../statement/dom';
+import { el } from '../dom';
 import { setStatus } from '../upload/send';
 import { pickOptions } from './options-pick';
 import { SPECIAL, chosenOf, isSpecial, unitOf } from './options-state';

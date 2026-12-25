@@ -1,6 +1,6 @@
 {
   "moves": {
-    "frontend/partner_portal/statement/dom.ts": {
+    "frontend/partner_portal/dom.ts": {
       "about": "요소를 만들고 찾는다.",
       "from": [
         "static/js/partner/partner-statement.js:el"

@@ -1859,9 +1859,9 @@
    },
    "reads": {
     "frontend/partner_portal/shell/board.ts": "d21dd831aee45ad0",
-    "frontend/partner_portal/shell/notice.ts": "1dcd58b5d2425392",
+    "frontend/partner_portal/shell/notice.ts": "4c53cd0c90305d65",
     "frontend/partner_portal/shell/push-device.ts": "d6da50cbde856820",
-    "frontend/partner_portal/shell/push.ts": "b1af6615d5960c92",
+    "frontend/partner_portal/shell/push.ts": "883eeab589f61fa9",
     "frontend/partner_portal/shell/sheet.ts": "0c5ef3b179432d8f",
     "static/js/partner/partner-notice.js": "7d2d7fb24fafe35e",
     "static/js/partner/partner-portal.js": "1f3107abed70bda5",
@@ -1950,12 +1950,12 @@
   "R5-p5b.script": {
    "pairs": {
     "static/js/partner/partner-product-picker.js:CUSTOM_HINT → frontend/partner_portal/items/product-picker-list.ts:CUSTOM_HINT": {"old": "08efefea872ddf04", "new": "268b39e8a7f23310", "verdict": "선언만 다름"},
-    "static/js/partner/partner-product-picker.js:build → frontend/partner_portal/items/product-picker.ts:build": {"old": "1197ab3d52ee500c", "new": "39c24c0c8ffa0036", "verdict": "다름", "calls": {"el → el (frontend/partner_portal/statement/dom)": ""}},
-    "static/js/partner/partner-product-picker.js:button → frontend/partner_portal/items/product-picker-list.ts:button": {"old": "97de553a2d7502bc", "new": "e03542a688aae5af", "verdict": "다름", "calls": {"el → el (frontend/partner_portal/statement/dom)": ""}},
+    "static/js/partner/partner-product-picker.js:build → frontend/partner_portal/items/product-picker.ts:build": {"old": "1197ab3d52ee500c", "new": "39c24c0c8ffa0036", "verdict": "다름", "calls": {"el → el (frontend/partner_portal/dom)": ""}},
+    "static/js/partner/partner-product-picker.js:button → frontend/partner_portal/items/product-picker-list.ts:button": {"old": "97de553a2d7502bc", "new": "e03542a688aae5af", "verdict": "다름", "calls": {"el → el (frontend/partner_portal/dom)": ""}},
     "static/js/partner/partner-product-picker.js:close → frontend/partner_portal/items/product-picker.ts:close": {"old": "c9b53ceecba3843c", "new": "756972867377bfb9", "verdict": "다름"},
     "static/js/partner/partner-product-picker.js:draw → frontend/partner_portal/items/product-picker-list.ts:draw": {"old": "b42802db85374794", "new": "44836ab647a59fa0", "verdict": "다름"},
-    "static/js/partner/partner-product-picker.js:drawCustom → frontend/partner_portal/items/product-picker-list.ts:drawCustom": {"old": "d41c049afb933355", "new": "616e38b4b65179fe", "verdict": "다름", "calls": {"el → el (frontend/partner_portal/statement/dom)": ""}},
-    "static/js/partner/partner-product-picker.js:drawSearch → frontend/partner_portal/items/product-picker-list.ts:drawSearch": {"old": "10b04f3c1860f110", "new": "ff7d6ac0df86fe64", "verdict": "다름", "calls": {"el → el (frontend/partner_portal/statement/dom)": ""}},
+    "static/js/partner/partner-product-picker.js:drawCustom → frontend/partner_portal/items/product-picker-list.ts:drawCustom": {"old": "d41c049afb933355", "new": "616e38b4b65179fe", "verdict": "다름", "calls": {"el → el (frontend/partner_portal/dom)": ""}},
+    "static/js/partner/partner-product-picker.js:drawSearch → frontend/partner_portal/items/product-picker-list.ts:drawSearch": {"old": "10b04f3c1860f110", "new": "ff7d6ac0df86fe64", "verdict": "다름", "calls": {"el → el (frontend/partner_portal/dom)": ""}},
     "static/js/partner/partner-product-picker.js:locate → frontend/partner_portal/items/product-picker.ts:locate": {"old": "e05868dc077093b6", "new": "847b9810003f23fe", "verdict": "다름"},
     "static/js/partner/partner-product-picker.js:narrow → frontend/partner_portal/items/product-picker-list.ts:narrow": {"old": "f251cf7c9f06888f", "new": "5d27ccbc2c2b6e38", "verdict": "같음"},
     "static/js/partner/partner-product-picker.js:norm → frontend/partner_portal/items/product-picker-list.ts:norm": {"old": "d8dc6c9c82f89acf", "new": "a9193bdbdf5d924b", "verdict": "다름"},
@@ -1964,8 +1964,8 @@
     "static/js/partner/partner-product-picker.js:state → frontend/partner_portal/items/product-picker.ts:state": {"old": "2a72334d3e70b4fa", "new": "", "verdict": "없어짐"}
    },
    "reads": {
-    "frontend/partner_portal/items/product-picker-list.ts": "da92ba2279ad00a8",
-    "frontend/partner_portal/items/product-picker.ts": "6a7fa6b79892563e",
+    "frontend/partner_portal/items/product-picker-list.ts": "da2b0dcabf849379",
+    "frontend/partner_portal/items/product-picker.ts": "d2a2c0c0141f9abe",
     "static/js/partner/partner-product-picker.js": "f43a8408bd4699a0"
    },
    "rest": {
@@ -2003,7 +2003,7 @@
    },
    "reads": {
     "frontend/partner_portal/items/items.ts": "5957c30dbf50bff7",
-    "frontend/partner_portal/items/rail.ts": "719e176f1368696c",
+    "frontend/partner_portal/items/rail.ts": "83f08511703a926a",
     "static/js/partner/partner-items-rail.js": "2b221cbb9abf0d83",
     "static/js/partner/partner-items.js": "ea5f4a2949d9e10d"
    },
@@ -2021,10 +2021,10 @@
     "static/js/partner/partner-item-options.js:SPECIAL → frontend/partner_portal/items/options-state.ts:SPECIAL": {"old": "ffd8f0e50ce9b01a", "new": "c0fb2ab43b596511", "verdict": "선언만 다름"},
     "static/js/partner/partner-item-options.js:UNIT → frontend/partner_portal/items/options-state.ts:units": {"old": "92d77f6b232d3aee", "new": "a06e48780cb77d06", "verdict": "다름"},
     "static/js/partner/partner-item-options.js:blockIfMissing → frontend/partner_portal/items/options-guard.ts:blockIfMissing": {"old": "00dc35b9822bb183", "new": "fdf86ce37bd09af1", "verdict": "다름"},
-    "static/js/partner/partner-item-options.js:button → frontend/partner_portal/items/options-rows.ts:button": {"old": "be7f360525ea624b", "new": "c5f1734497d77e63", "verdict": "다름", "calls": {"el → el (frontend/partner_portal/statement/dom)": ""}},
+    "static/js/partner/partner-item-options.js:button → frontend/partner_portal/items/options-rows.ts:button": {"old": "be7f360525ea624b", "new": "c5f1734497d77e63", "verdict": "다름", "calls": {"el → el (frontend/partner_portal/dom)": ""}},
     "static/js/partner/partner-item-options.js:catalog → frontend/partner_portal/items/options-state.ts:catalog": {"old": "f5ed93afe0d36a25", "new": "36414728b9e6b93a", "verdict": "다름"},
-    "static/js/partner/partner-item-options.js:customNode → frontend/partner_portal/items/options-rows.ts:customRow": {"old": "7689fd175d977e46", "new": "5625560c52a44d6d", "verdict": "다름", "calls": {"el → el (frontend/partner_portal/statement/dom)": ""}},
-    "static/js/partner/partner-item-options.js:lineNode → frontend/partner_portal/items/options-rows.ts:lineRow": {"old": "ed531d173a3b946b", "new": "bd1334f0bbba180d", "verdict": "다름", "calls": {"el → el (frontend/partner_portal/statement/dom)": ""}},
+    "static/js/partner/partner-item-options.js:customNode → frontend/partner_portal/items/options-rows.ts:customRow": {"old": "7689fd175d977e46", "new": "5625560c52a44d6d", "verdict": "다름", "calls": {"el → el (frontend/partner_portal/dom)": ""}},
+    "static/js/partner/partner-item-options.js:lineNode → frontend/partner_portal/items/options-rows.ts:lineRow": {"old": "ed531d173a3b946b", "new": "bd1334f0bbba180d", "verdict": "다름", "calls": {"el → el (frontend/partner_portal/dom)": ""}},
     "static/js/partner/partner-item-options.js:missing → frontend/partner_portal/items/options-state.ts:isMissing": {"old": "5964a14fd0a5cb53", "new": "a805d40beb1825bb", "verdict": "다름"},
     "static/js/partner/partner-item-options.js:pick → frontend/partner_portal/items/options-pick.ts:pickOptions": {"old": "6fcf02fa5ab00e65", "new": "71275a7c54e41806", "verdict": "다름"},
     "static/js/partner/partner-item-options.js:productOf → frontend/partner_portal/items/options-state.ts:productIn": {"old": "dcac9a7b3bb9d56c", "new": "893ba28a15525dff", "verdict": "다름"},
@@ -2038,7 +2038,7 @@
    "reads": {
     "frontend/partner_portal/items/options-guard.ts": "61d39bca6de7e750",
     "frontend/partner_portal/items/options-pick.ts": "9f9cbc0309488a66",
-    "frontend/partner_portal/items/options-rows.ts": "3fe911ca8f09df69",
+    "frontend/partner_portal/items/options-rows.ts": "240cb6daf2309bfd",
     "frontend/partner_portal/items/options-state.ts": "f2289fa52a8db926",
     "frontend/partner_portal/items/options.ts": "aac510e3c4b57538",
     "static/js/partner/partner-item-options.js": "88db92e34b1a1612"
@@ -2064,9 +2064,9 @@
     "static/js/partner/partner-portal.js:bindNewOrder → frontend/partner_portal/order_entry/save.ts:bindSave": {"old": "e8dcd80d5527069f", "new": "793074ea38ca0294", "verdict": "다름"}
    },
    "reads": {
-    "frontend/partner_portal/order_entry/address.ts": "9ef5ce7c0b4eb17d",
+    "frontend/partner_portal/order_entry/address.ts": "1d8e80e294b5e0b4",
     "frontend/partner_portal/order_entry/fields.ts": "c848f6b91b916db6",
-    "frontend/partner_portal/order_entry/save.ts": "fc165ce34df1afa1",
+    "frontend/partner_portal/order_entry/save.ts": "dbd1bfeb1bb5458e",
     "static/js/partner/partner-order-entry.js": "135035d8277b24d0",
     "static/js/partner/partner-portal.js": "1f3107abed70bda5"
    },
@@ -2146,9 +2146,9 @@
    },
    "reads": {
     "frontend/partner_portal/order/channel-push.ts": "a2bb3e5935de9c34",
-    "frontend/partner_portal/order/delete.ts": "b392ca1d0f252aba",
+    "frontend/partner_portal/order/delete.ts": "6877ab113b5a2929",
     "frontend/partner_portal/order/forms.ts": "0059b5c236e645b8",
-    "frontend/partner_portal/order/save.ts": "a4a304cf5e24af9f",
+    "frontend/partner_portal/order/save.ts": "f36e406c19d8d9a2",
     "frontend/partner_portal/order/tabs.ts": "63c2fa2194bc4d22",
     "static/js/partner/partner-channel-push.js": "97c59c271de2c250",
     "static/js/partner/partner-order-delete.js": "5497405a01db4ab1",
@@ -2170,18 +2170,18 @@
     "static/js/partner/partner-statement.js:@59 → frontend/partner_portal/statement/questions.ts:listenAsk": {"old": "47d1b5e0f87b0432", "new": "2e464cc33229d3f3", "verdict": "다름"},
     "static/js/partner/partner-statement.js:@77 → frontend/partner_portal/statement/fold.ts:foldGroup": {"old": "cb4f30d467ce355f", "new": "20128e09bf4fe32c", "verdict": "다름"},
     "static/js/partner/partner-statement.js:@94 → frontend/partner_portal/statement/main.ts:listenCopy": {"old": "472a0155ddb6c33b", "new": "0b323ccd47db7db3", "verdict": "다름"},
-    "static/js/partner/partner-statement.js:drawQuestions → frontend/partner_portal/statement/questions.ts:drawQuestions": {"old": "41c67a46fe3f0e52", "new": "3fee8897dfe620e3", "verdict": "다름", "calls": {"root.querySelector → need (frontend/partner_portal/statement/dom)": ""}},
-    "static/js/partner/partner-statement.js:el → frontend/partner_portal/statement/dom.ts:el": {"old": "e54cf58cdd5e4f95", "new": "35bd4940b281ce6f", "verdict": "다름"},
+    "static/js/partner/partner-statement.js:drawQuestions → frontend/partner_portal/statement/questions.ts:drawQuestions": {"old": "41c67a46fe3f0e52", "new": "3fee8897dfe620e3", "verdict": "다름", "calls": {"root.querySelector → need (frontend/partner_portal/dom)": ""}},
+    "static/js/partner/partner-statement.js:el → frontend/partner_portal/dom.ts:el": {"old": "e54cf58cdd5e4f95", "new": "35bd4940b281ce6f", "verdict": "다름"},
     "static/js/partner/partner-statement.js:post → frontend/partner_portal/statement/post.ts:post": {"old": "15c4f1d171d36a45", "new": "3d5fc53f83e6db7e", "verdict": "다름"},
-    "static/js/partner/partner-statement.js:status → frontend/partner_portal/statement/main.ts:status": {"old": "38f83948a404f983", "new": "eddcd7d40cacbbf5", "verdict": "다름", "calls": {"root.querySelector → need (frontend/partner_portal/statement/dom)": ""}}
+    "static/js/partner/partner-statement.js:status → frontend/partner_portal/statement/main.ts:status": {"old": "38f83948a404f983", "new": "eddcd7d40cacbbf5", "verdict": "다름", "calls": {"root.querySelector → need (frontend/partner_portal/dom)": ""}}
    },
    "reads": {
-    "frontend/partner_portal/statement/dom.ts": "bc95bd48d33239f2",
+    "frontend/partner_portal/dom.ts": "bc95bd48d33239f2",
     "frontend/partner_portal/statement/fold.ts": "7099a7c5d17db6a8",
-    "frontend/partner_portal/statement/main.ts": "dcedd2fb6d505cb2",
+    "frontend/partner_portal/statement/main.ts": "56eb9eb9e50cb25c",
     "frontend/partner_portal/statement/post.ts": "8f87cbadd14a25b6",
     "frontend/partner_portal/statement/print.ts": "2c1df238496fc52d",
-    "frontend/partner_portal/statement/questions.ts": "702461f71b9c065f",
+    "frontend/partner_portal/statement/questions.ts": "de4f462a559504ff",
     "static/js/partner/partner-statement-form.js": "cd8a3cac6848ddf6",
     "static/js/partner/partner-statement.js": "649868ff1af7662c"
    },
@@ -2189,7 +2189,7 @@
     "static/js/partner/partner-statement-form.js": "87525380e77a7e0c",
     "static/js/partner/partner-statement.js": "1d2452ba15e354d7"
    },
-   "text": "4449bd2d6c216a9b"
+   "text": "4de970d1496708e7"
   }
  }
 }
