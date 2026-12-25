@@ -18,5 +18,13 @@
   "_create_session_draft": {
     "why": "빈 초안을 만들어 저장하는 부분을 만들기 주소와 함께 쓰도록 _create_draft 로 합치고, DB 에 줄을 넣는 일만 queries 의 _add_draft_order 에 두었다. 저장 차례를 맡으므로 서비스로 옮겼다",
     "test": "tests/areas/order_save/test_same_s3.py::test_autosave_writes_the_draft"
+  },
+  "_draft_created_by_me": {
+    "why": "몸은 옛것 그대로다. 로그인한 사람 번호를 읽는 _event_actor_user_id 를 새 자리에서 부르고, 그 함수가 바탕의 event_actor_and_source 를 쓴다.",
+    "test": "tests/areas/order_save/test_same_s3.py::test_offer"
+  },
+  "api_erp_discard_draft": {
+    "why": "몸은 옛것 그대로다. 손본 _event_actor_user_id · _lock_my_draft · _find_existing_draft_by_token 을 새 자리에서 부른다.",
+    "test": "tests/areas/order_save/test_same_s3.py::test_discard_by_number_by_token_and_nothing"
   }
 }

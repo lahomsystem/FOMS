@@ -67,6 +67,9 @@ class Desk:
     def offer(self) -> tuple[Any, int]:
         return self.press("api_erp_get_draft")
 
+    def discard(self, body: Any) -> tuple[Any, int]:
+        return self.press("api_erp_discard_draft", body)
+
     def seed(self, **columns: Any) -> int:
         """이미 있는 초안 한 줄을 심는다."""
         number, self.next_order = self.next_order, self.next_order + 1
@@ -229,6 +232,32 @@ def test_offer_with_broken_time_and_failure(both: Both) -> None:
     answers, _ = both(story)
     assert answers[0][0]["draft"]["updated_at_ms"] is None
     assert answers[1] == ({"success": False, "message": "터짐"}, 500)
+
+
+def test_discard_by_number_by_token_and_nothing(both: Both) -> None:
+    def story(desk: Desk) -> Any:
+        made = desk.create({"draft_token": "one"})
+        gone = desk.discard({"order_id": made[0]["order_id"]})
+        by_token = desk.create({"draft_token": "two"})
+        desk.cookie.pop("erp_draft_order_id")
+        found = desk.discard({"draft_token": "two"})
+        placed = desk.seed(status="RECEIVED")
+        return [made, gone, by_token, found, desk.discard({"order_id": placed}), desk.discard({"order_id": 1}),
+                desk.discard({}), desk.offer()]
+
+    answers, rows = both(story)
+    assert [status for _, status in answers] == [200] * 8
+    assert [row.count("'DELETED'") + row.count('"DELETED"') for row in rows["orders"]] == [1, 1, 0]
+    assert sum("ORDER_DRAFT_DISCARDED" in row for row in rows["order_events"]) == 2
+
+
+def test_discard_failure(both: Both) -> None:
+    def story(desk: Desk) -> Any:
+        desk.mine("_lock_my_draft", _raise(RuntimeError("터짐")), new_routes)
+        return desk.discard({"order_id": desk.seed()})
+
+    answer, _ = both(story)
+    assert answer == ({"success": False, "message": "터짐"}, 500)
 
 
 @pytest.mark.parametrize("first_is_new", [False, True])
