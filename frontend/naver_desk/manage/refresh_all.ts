@@ -1,6 +1,6 @@
 /** 네이버 주문을 모두 다시 읽고 얼마나 됐는지 보여 준다. */
 import { safeId } from '../lib/dom';
-import { BASE, postJson, readState } from '../lib/net';
+import { BASE, postFrom, postJson, readState } from '../lib/net';
 import { softRefresh } from '../pane/refresh';
 
 const REFRESH_PROGRESS_URL = '/admin/naver-ingest/triage/refresh-progress';
@@ -193,11 +193,8 @@ function stopRefreshAllWatch() {
 
 /** 정리를 기다리는 옛 주문을 모두 다시 읽는다. 읽기만 하므로 묻지 않는다. 어느 집인지는 서버가 정한다. */
 export async function submitOriginRefreshAll(button: HTMLButtonElement) {
-    button.disabled = true;
-    const result = await postJson<Queued>(BASE + 'origin-cleanup/refresh', {});
-    if (!result.ok) {
-        window.alert(result.error);
-        button.disabled = false;
+    const result = await postFrom<Queued>(button, BASE + 'origin-cleanup/refresh', {});
+    if (!result) {
         return;
     }
     const data = result.data || {};

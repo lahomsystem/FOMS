@@ -3,65 +3,48 @@ import { BULK_REFRESH_MS } from './bulk';
 import { replacePaneState, urlWithoutSelection } from '../lib/address';
 import { safeId } from '../lib/dom';
 import { hideModal } from '../lib/modals';
-import { BASE, postJson } from '../lib/net';
+import { BASE, postFrom, postJson } from '../lib/net';
 import { softRefresh } from '../pane/refresh';
 import { watchFulfillment, type Queued } from '../pane/watch';
+
+/** 보내고 옆 창에서 끝나기를 기다린다. 창을 띄우고 묻는 일이면 그 창을 닫는다. */
+export async function sendAndWatch(btn: HTMLButtonElement, id: string, path: string, body: object,
+                                   label: string, modalId?: string) {
+    const result = await postFrom<Queued>(btn, BASE + id + path, body);
+    if (!result) {
+        return;
+    }
+    // 창이 닫히는 동안 옆 창 단추가 한 번 더 눌리지 않게, 닫기 전에 기다리기부터 시작한다.
+    watchFulfillment(id, result.data && result.data.rev, label,
+                     result.data && result.data.err_at,
+                     result.data && result.data.sync_at);
+    if (modalId) {
+        await hideModal(document.getElementById(modalId));
+    }
+}
 
 /** 한 주문에 발주확인을 보내고, 끝나면 옆 창만 새로 받는다. */
 export async function submitConfirm(btn: HTMLButtonElement) {
     const id = safeId(btn.dataset.linkId);
-    if (!id) {
-        return;
+    if (id) {
+        await sendAndWatch(btn, id, '/fulfillment', { action: 'confirm' }, '발주확인', 'wb-modal-confirm');
     }
-    btn.disabled = true;
-    const result = await postJson<Queued>(BASE + id + '/fulfillment', { action: 'confirm' });
-    if (!result.ok) {
-        window.alert(result.error);
-        btn.disabled = false;
-        return;
-    }
-    // 창이 닫히는 동안 옆 창 단추가 한 번 더 눌리지 않게, 닫기 전에 기다리기부터 시작한다.
-    watchFulfillment(id, result.data && result.data.rev, '발주확인',
-                     result.data && result.data.err_at,
-                     result.data && result.data.sync_at);
-    await hideModal(document.getElementById('wb-modal-confirm'));
 }
 
 /** 이 주문을 네이버에서 다시 읽는다. 네이버에 보내는 것이 없어 되묻지 않는다. */
 export async function submitRefresh(btn: HTMLButtonElement) {
     const id = safeId(btn.dataset.linkId);
-    if (!id) {
-        return;
+    if (id) {
+        await sendAndWatch(btn, id, '/refresh', {}, '다시 읽기');
     }
-    btn.disabled = true;
-    const result = await postJson<Queued>(BASE + id + '/refresh', {});
-    if (!result.ok) {
-        window.alert(result.error);
-        btn.disabled = false;
-        return;
-    }
-    watchFulfillment(id, result.data && result.data.rev, '다시 읽기',
-                     result.data && result.data.err_at,
-                     result.data && result.data.sync_at);
 }
 
 /** 네이버에 물건이 나갔다고 알린다. 되돌릴 수 없어 두 번 눌리지 않게 단추부터 잠근다. */
 export async function submitDispatch(btn: HTMLButtonElement) {
     const id = safeId(btn.dataset.linkId);
-    if (!id) {
-        return;
+    if (id) {
+        await sendAndWatch(btn, id, '/fulfillment', { action: 'dispatch' }, '발송처리', 'wb-modal-dispatch');
     }
-    btn.disabled = true;
-    const result = await postJson<Queued>(BASE + id + '/fulfillment', { action: 'dispatch' });
-    if (!result.ok) {
-        window.alert(result.error);
-        btn.disabled = false;
-        return;
-    }
-    watchFulfillment(id, result.data && result.data.rev, '발송처리',
-                     result.data && result.data.err_at,
-                     result.data && result.data.sync_at);
-    await hideModal(document.getElementById('wb-modal-dispatch'));
 }
 
 /** 이 결제로 주문을 만들고, 고치는 화면은 새 탭에 연다. */
@@ -70,11 +53,8 @@ export async function submitCreateOrder(btn: HTMLButtonElement) {
     if (!id) {
         return;
     }
-    btn.disabled = true;
-    const result = await postJson<{ edit_url?: string }>(BASE + id + '/create-order', {});
-    if (!result.ok) {
-        window.alert(result.error);
-        btn.disabled = false;
+    const result = await postFrom<{ edit_url?: string }>(btn, BASE + id + '/create-order', {});
+    if (!result) {
         return;
     }
     if (result.data && result.data.edit_url) {
@@ -130,11 +110,8 @@ export async function submitDetach(btn: HTMLButtonElement) {
         }
         body.reason = reason.trim();
     }
-    btn.disabled = true;
-    const result = await postJson(BASE + id + '/detach', body);
-    if (!result.ok) {
-        window.alert(result.error);
-        btn.disabled = false;
+    const result = await postFrom(btn, BASE + id + '/detach', body);
+    if (!result) {
         return;
     }
     window.location.reload();
@@ -146,11 +123,8 @@ export async function submitAck(btn: HTMLButtonElement) {
     if (!id) {
         return;
     }
-    btn.disabled = true;
-    const result = await postJson(BASE + id + '/fulfillment-clear', {});
-    if (!result.ok) {
-        window.alert(result.error);
-        btn.disabled = false;
+    const result = await postFrom(btn, BASE + id + '/fulfillment-clear', {});
+    if (!result) {
         return;
     }
     window.location.reload();

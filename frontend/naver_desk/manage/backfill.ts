@@ -18,12 +18,18 @@ interface BackfillState {
     last_summary?: { collected?: number; skipped?: number; pending_review?: number } | null;
 }
 
-/** 고른 기간의 지난 주문을 받아오게 하고 끝날 때까지 지켜본다. */
-export async function submitBackfill(btn: HTMLButtonElement) {
+/** 칸에 적힌 시작일과 종료일. 안 적었으면 빈 글이다. */
+export function readRange() {
     const from = document.getElementById('wb-backfill-from') as HTMLInputElement | null;
     const to = document.getElementById('wb-backfill-to') as HTMLInputElement | null;
     const fromValue = from ? String(from.value || '') : '';
     const toValue = to ? String(to.value || '') : '';
+    return { fromValue, toValue };
+}
+
+/** 고른 기간의 지난 주문을 받아오게 하고 끝날 때까지 지켜본다. */
+export async function submitBackfill(btn: HTMLButtonElement) {
+    const { fromValue, toValue } = readRange();
     if (!fromValue || !toValue) {
         setBackfillNote('시작일과 종료일을 모두 골라 주세요.');
         return;

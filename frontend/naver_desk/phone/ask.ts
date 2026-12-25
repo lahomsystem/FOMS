@@ -1,6 +1,6 @@
 /** 네이버로 보내기 전에 휴대폰에서 한 번 더 묻는 시트. */
 import { setText } from '../lib/dom';
-import { submitBackfill } from '../manage/backfill';
+import { readRange, submitBackfill } from '../manage/backfill';
 import { submitRunNow } from '../manage/run_now';
 import { paneLeadId } from '../pane/load';
 import { paneActionButton } from './primary';
@@ -142,10 +142,7 @@ export function askRunNow(btn: HTMLButtonElement) {
 
 /** `과거 긁어오기` 는 기간과 걸리는 시간을 먼저 알리고 묻는다. 빈 칸이 있으면 묻지 않고 받는 쪽이 알려 준다. */
 export function askBackfill(btn: HTMLButtonElement) {
-    const from = document.getElementById('wb-backfill-from') as HTMLInputElement | null;
-    const to = document.getElementById('wb-backfill-to') as HTMLInputElement | null;
-    const fromValue = from ? String(from.value || '') : '';
-    const toValue = to ? String(to.value || '') : '';
+    const { fromValue, toValue } = readRange();
     if (!fromValue || !toValue) {
         submitBackfill(btn);
         return;

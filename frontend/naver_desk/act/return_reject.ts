@@ -1,8 +1,7 @@
 /** 반품을 거부하고, 자주 쓰는 까닭을 저장해 둔다. */
+import { sendAndWatch } from './send';
 import { safeId } from '../lib/dom';
-import { hideModal } from '../lib/modals';
 import { BASE, postJson } from '../lib/net';
-import { watchFulfillment, type Queued } from '../pane/watch';
 
 /** 자주 쓰는 거부 까닭 하나. */
 interface RejectTemplate {
@@ -159,15 +158,5 @@ export async function submitReturnReject(btn: HTMLButtonElement) {
         }
         return;
     }
-    btn.disabled = true;
-    const result = await postJson<Queued>(BASE + id + '/return-reject', { reason: text });
-    if (!result.ok) {
-        window.alert(result.error);
-        btn.disabled = false;
-        return;
-    }
-    watchFulfillment(id, result.data && result.data.rev, '반품 거부',
-                     result.data && result.data.err_at,
-                     result.data && result.data.sync_at);
-    await hideModal(document.getElementById('wb-modal-return-reject'));
+    await sendAndWatch(btn, id, '/return-reject', { reason: text }, '반품 거부', 'wb-modal-return-reject');
 }

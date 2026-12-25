@@ -1,10 +1,11 @@
 /** 취소와 반품을 보내고, 들어온 것을 승인한다. */
 import { scopeSelection } from './claim_plan';
 import { watchOriginAct } from './origin';
+import { sendAndWatch } from './send';
 import { safeId } from '../lib/dom';
 import { hideModal } from '../lib/modals';
-import { BASE, postJson } from '../lib/net';
-import { markOriginActQueued, watchFulfillment, type Queued } from '../pane/watch';
+import { BASE, postFrom } from '../lib/net';
+import { markOriginActQueued, type Queued } from '../pane/watch';
 
 /** 보낼 까닭. 상품을 고르는 목록이 있으면 고른 상품주문도 함께 보낸다. */
 interface ClaimBody {
@@ -43,22 +44,6 @@ function addPicked(kind: string, body: ClaimBody) {
     }
     body.product_order_ids = ids;
     return true;
-}
-
-/** 보내고 옆 창에서 끝나기를 기다린다. 거절당하면 까닭을 알리고 단추를 다시 연다. */
-async function sendAndWatch(btn: HTMLButtonElement, id: string, path: string, body: object,
-                            label: string, modalId: string) {
-    btn.disabled = true;
-    const result = await postJson<Queued>(BASE + id + path, body);
-    if (!result.ok) {
-        window.alert(result.error);
-        btn.disabled = false;
-        return;
-    }
-    watchFulfillment(id, result.data && result.data.rev, label,
-                     result.data && result.data.err_at,
-                     result.data && result.data.sync_at);
-    await hideModal(document.getElementById(modalId));
 }
 
 /** 우리가 먼저 취소한다. */
@@ -132,11 +117,8 @@ export async function submitPlanClaimApprove(btn: HTMLButtonElement) {
     const label = isCancel ? '취소 승인' : '반품 승인';
     // 같은 카드에 취소와 반품 단추가 나란히 있을 수 있어 어느 쪽인지까지 가린다.
     const selector = '.wb-plan-approve[data-kind="' + kind + '"]';
-    btn.disabled = true;
-    const result = await postJson<Queued>(BASE + id + path, {});
-    if (!result.ok) {
-        window.alert(result.error);
-        btn.disabled = false;
+    const result = await postFrom<Queued>(btn, BASE + id + path, {});
+    if (!result) {
         return;
     }
     await hideModal(btn.closest<HTMLElement>('.modal'));

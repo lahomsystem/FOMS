@@ -1,6 +1,7 @@
 /** 붙일 주문을 찾는다. */
+import { addOrderLink } from './plan_result';
 import { safeId } from '../lib/dom';
-import { BASE, postJson } from '../lib/net';
+import { BASE, postFrom } from '../lib/net';
 
 /** 주문에 붙인 결과. */
 interface AttachResult {
@@ -63,14 +64,11 @@ export async function submitSeekAttach(btn: HTMLButtonElement) {
             + '\n\n새 주문을 만들지 않습니다. 되돌릴 수 있습니다.')) {
         return;
     }
-    btn.disabled = true;
-    const result = await postJson<AttachResult>(BASE + linkId + '/attach', {
+    const result = await postFrom<AttachResult>(btn, BASE + linkId + '/attach', {
         order_id: Number(orderId),
         relation: relation
     });
-    if (!result.ok) {
-        window.alert(result.error);
-        btn.disabled = false;
+    if (!result) {
         return;
     }
     showSeekResult(result.data || {}, label, btn.dataset.deposit || '');
@@ -106,13 +104,7 @@ function showSeekResult(data: AttachResult, label: string, depositSentence: stri
         done.appendChild(money);
     }
     if (data.edit_url) {
-        const link = document.createElement('a');
-        link.className = 'btn btn-sm btn-outline-primary';
-        link.href = data.edit_url;
-        link.target = '_blank';
-        link.rel = 'noopener';
-        link.textContent = '주문 #' + data.order_id + ' 열어서 넣기 ↗';
-        done.appendChild(link);
+        addOrderLink(done, data.edit_url, data.order_id);
     }
     const hint = document.createElement('div');
     hint.className = 'wb-plan__d';

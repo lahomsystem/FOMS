@@ -1,6 +1,6 @@
 /** 네이버에서 취소된 주문을 정리한다. */
 import { safeId } from '../lib/dom';
-import { BASE, postJson } from '../lib/net';
+import { BASE, postFrom, postJson } from '../lib/net';
 import { softRefresh } from '../pane/refresh';
 
 /** 위쪽 띠에서 남은 주문을 휴지통으로 보낸다. */
@@ -73,11 +73,8 @@ export async function submitPaneGhostDiscard(button: HTMLButtonElement) {
             + ' 을 휴지통으로 보냅니다. 복구할 수 있습니다.')) {
         return;
     }
-    button.disabled = true;
-    const result = await postJson(BASE + 'ghost/' + orderId + '/discard', { reason: note });
-    if (!result.ok) {
-        button.disabled = false;
-        window.alert(result.error);
+    const result = await postFrom(button, BASE + 'ghost/' + orderId + '/discard', { reason: note });
+    if (!result) {
         return;
     }
     await softRefresh();
@@ -104,12 +101,9 @@ export async function submitGhostRepayExpected(button: HTMLButtonElement) {
     } else if (!window.confirm(head + ' 의 재결제 예정 표시를 풉니다.')) {
         return;
     }
-    button.disabled = true;
-    const result = await postJson(BASE + 'ghost/' + orderId + '/repay-expected',
+    const result = await postFrom(button, BASE + 'ghost/' + orderId + '/repay-expected',
         { expected: expected, note: note });
-    if (!result.ok) {
-        button.disabled = false;
-        window.alert(result.error);
+    if (!result) {
         return;
     }
     await softRefresh();
@@ -140,12 +134,9 @@ export async function submitGhostRepaySettled(button: HTMLButtonElement) {
     } else if (!window.confirm(head + ' 의 받음 처리를 되돌립니다. 목록에 다시 나타납니다.')) {
         return;
     }
-    button.disabled = true;
-    const result = await postJson(BASE + 'ghost/' + orderId + '/repay-settled',
+    const result = await postFrom(button, BASE + 'ghost/' + orderId + '/repay-settled',
         { settled: settled, note: note });
-    if (!result.ok) {
-        button.disabled = false;
-        window.alert(result.error);
+    if (!result) {
         return;
     }
     await softRefresh();

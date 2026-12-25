@@ -83,16 +83,21 @@ function addMoney(done: HTMLElement, data: PlanDone) {
     done.appendChild(money);
 }
 
+/** 붙인 주문을 새 탭에 여는 단추. */
+export function addOrderLink(parent: HTMLElement, href: string, orderId: number | undefined) {
+    const link = document.createElement('a');
+    link.className = 'btn btn-sm btn-outline-primary';
+    link.href = href;
+    link.target = '_blank';
+    link.rel = 'noopener';
+    link.textContent = '주문 #' + orderId + ' 열어서 넣기 ↗';
+    parent.appendChild(link);
+}
+
 /** 붙인 주문을 여는 단추, 또는 새 주문이 어디 있는지. */
 function addNext(done: HTMLElement, data: PlanDone) {
     if (data.edit_url && !data.discarded) {
-        const link = document.createElement('a');
-        link.className = 'btn btn-sm btn-outline-primary';
-        link.href = data.edit_url;
-        link.target = '_blank';
-        link.rel = 'noopener';
-        link.textContent = '주문 #' + data.order_id + ' 열어서 넣기 ↗';
-        done.appendChild(link);
+        addOrderLink(done, data.edit_url, data.order_id);
     } else if (data.discarded) {
         addBox(done, 'wb-plan__d', '새 주문은 처리 목록에 그대로 있습니다.');
     }

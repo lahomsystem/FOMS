@@ -1,7 +1,7 @@
 /** 다시 결제한 옛 주문의 원본을 열어 취소하거나 반품한다. */
 import { safeId } from '../lib/dom';
 import { hideModal, modalInstance } from '../lib/modals';
-import { BASE, postJson } from '../lib/net';
+import { BASE, postFrom, postJson } from '../lib/net';
 import { softRefresh } from '../pane/refresh';
 import { POLL_INTERVAL_MS, POLL_TIMEOUT_MS, markOriginActQueued, readFulfillmentState, type Queued } from '../pane/watch';
 
@@ -128,11 +128,8 @@ function readOriginReason(prefix: string, emptyText: string) {
 /** 옛 주문에 보내고, 결과는 띠의 그 줄이 말하게 한다. */
 async function sendOrigin(btn: HTMLButtonElement, id: string, path: string, body: object,
                           label: string, modalId: string) {
-    btn.disabled = true;
-    const result = await postJson<Queued>(BASE + id + path, body);
-    if (!result.ok) {
-        window.alert(result.error);
-        btn.disabled = false;
+    const result = await postFrom<Queued>(btn, BASE + id + path, body);
+    if (!result) {
         return;
     }
     await hideModal(document.getElementById(modalId));
