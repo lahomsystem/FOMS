@@ -10,10 +10,10 @@
     }
 
     #erp-grid thead th {
-      position: sticky !important;
+      position: sticky;
       top: 0;
       z-index: 12;
-      background: #f8f9fa !important;
+      background: #f8f9fa !important; /* noqa: FOMS1 — style-pro-max.css 의 표 머리 바탕(!important)을 이긴다 */
       background-clip: padding-box;
       font-weight: 600;
       color: #495057;
@@ -46,13 +46,13 @@
     }
 
     #erp-grid .fw-bold {
-      font-weight: 600 !important;
+      font-weight: 600 !important; /* noqa: FOMS1 — 부트스트랩 .fw-bold 의 !important 를 이긴다 */
       color: #212529;
       font-size: 1rem;
     }
 
     #erp-grid .text-muted {
-      color: #6c757d !important;
+      color: #6c757d !important; /* noqa: FOMS1 — 부트스트랩 .text-muted 의 !important 를 이긴다 */
       font-size: 0.95rem;
     }
 
@@ -64,33 +64,33 @@
     }
 
     #erp-grid .badge.bg-danger {
-      background-color: #dc3545 !important;
-      color: #fff !important;
+      background-color: #dc3545 !important; /* noqa: FOMS1 — 부트스트랩 .bg-danger 의 !important 를 이긴다 */
+      color: #fff;
     }
 
     #erp-grid .badge.bg-warning {
-      background-color: #ffc107 !important;
-      color: #000 !important;
+      background-color: #ffc107 !important; /* noqa: FOMS1 — 부트스트랩 .bg-warning 의 !important 를 이긴다 */
+      color: #000 !important; /* noqa: FOMS1 — 부트스트랩 .text-dark 의 !important 를 이긴다 */
     }
 
     #erp-grid .badge.bg-success {
-      background-color: #198754 !important;
-      color: #fff !important;
+      background-color: #198754 !important; /* noqa: FOMS1 — 부트스트랩 .bg-success 의 !important 를 이긴다 */
+      color: #fff !important; /* noqa: FOMS1 — 부트스트랩 .text-white 의 !important 를 이긴다 */
     }
 
     #erp-grid .badge.bg-secondary {
-      background-color: #6c757d !important;
-      color: #fff !important;
+      background-color: #6c757d !important; /* noqa: FOMS1 — 부트스트랩 .bg-secondary 의 !important 를 이긴다 */
+      color: #fff;
     }
 
     #erp-grid .badge.bg-info {
-      background-color: #0dcaf0 !important;
-      color: #000 !important;
+      background-color: #0dcaf0 !important; /* noqa: FOMS1 — 부트스트랩 .bg-info 의 !important 를 이긴다 */
+      color: #000 !important; /* noqa: FOMS1 — 부트스트랩 .text-white 의 !important 를 이긴다 */
     }
 
     #erp-grid .badge.bg-primary {
-      background-color: #0d6efd !important;
-      color: #fff !important;
+      background-color: #0d6efd !important; /* noqa: FOMS1 — 부트스트랩 .bg-primary 의 !important 를 이긴다 */
+      color: #fff !important; /* noqa: FOMS1 — 부트스트랩 .text-white 의 !important 를 이긴다 */
     }
 
     /* 버튼 스타일 개선 */
@@ -118,8 +118,8 @@
     }
 
     #erp-grid tbody td:nth-child(1) .erp-grid-alert-badges .badge:not(.erp-amount-value) {
-      font-size: 0.75rem !important;   /* 11.2px → 12px */
-      padding: 0.2em 0.35em !important;
+      font-size: 0.75rem !important; /* noqa: FOMS1 — narrow.css 의 td .badge 글자 크기(!important)를 이긴다 */
+      padding: 0.2em 0.35em !important; /* noqa: FOMS1 — narrow.css 의 td .badge 왼쪽 여백(!important)을 이긴다 */
       margin: 0;
       white-space: nowrap;
       line-height: 1.2;
@@ -133,8 +133,8 @@
     }
 
     #erp-grid tbody td:nth-child(2) .badge {
-      font-size: 0.85rem !important;
-      padding: 0.35em 0.6em !important;
+      font-size: 0.85rem;
+      padding: 0.35em 0.6em;
       margin: 0 0 4px 0;
       white-space: nowrap;
       display: block;
@@ -150,32 +150,32 @@
     .table-responsive {
       overflow-x: auto;
       -webkit-overflow-scrolling: touch;
-      width: 100% !important;
-      max-width: 100% !important;
+      width: 100%;
+      max-width: 100%;
       box-sizing: border-box;
     }
 
     /* PC 화면: 미니멀 테이블 디자인 (UI/UX Pro Max) */
     @media (min-width: 993px) {
       .table-responsive {
-        overflow-x: auto !important;
+        overflow-x: auto;
         overflow-y: visible;
-        width: 100% !important;
-        max-width: 100% !important;
+        width: 100%;
+        max-width: 100%;
       }
 
       #erp-grid {
-        width: 100% !important;
-        table-layout: auto !important;
+        width: 100%;
+        table-layout: auto;
         border-collapse: separate;
         border-spacing: 0;
       }
 
       #erp-grid thead th {
         border-right: 1px solid #e9ecef;
-        position: sticky !important;
+        position: sticky;
         top: 0;
-        background: #f8f9fa !important;
+        background: #f8f9fa;
         background-clip: padding-box;
         z-index: 12;
         box-shadow: inset 0 -1px 0 #dee2e6, 0 2px 6px rgba(15, 23, 42, 0.06);
@@ -215,21 +215,11 @@
         vertical-align: top;
       }
 
-      #erp-grid tbody td:nth-child(1) .erp-grid-alert-badges .badge:not(.erp-amount-value) {
-        font-size: 0.75rem;
-        padding: 0.2rem 0.35rem;
-      }
-
       /* 단계 컬럼 - 최소화 */
       #erp-grid thead th:nth-child(2),
       #erp-grid tbody td:nth-child(2) {
         width: 80px;
         min-width: 80px;
-      }
-
-      #erp-grid tbody td:nth-child(2) .badge {
-        font-size: 0.8rem;
-        padding: 0.3rem 0.5rem;
       }
 
       /* 퀘스트 컬럼 - 중간 */
@@ -328,7 +318,7 @@
       }
 
       #erp-grid .erp-quest-cell {
-        white-space: normal !important;
+        white-space: normal;
       }
 
       /* 행 호버 효과 */
@@ -339,7 +329,7 @@
 
     @media (min-width: 993px) and (max-width: 1600px) {
       #erp-grid {
-        width: 100% !important;
+        width: 100%;
       }
 
       #erp-grid .erp-open-btn-icon {
@@ -350,8 +340,8 @@
     /* 프로세스 맵 1줄 고정 */
     .erp-pro-pipeline__stage {
       min-width: 100px;
-      padding: 0.4rem !important;
-      box-shadow: none !important;
+      padding: 0.4rem !important; /* noqa: FOMS1 — foms-tablet-landscape.css 가 단계 칸에 준 여백을 이긴다 */
+      box-shadow: none;
     }
 
     .erp-pro-pipeline__stage .fw-bold {
@@ -379,26 +369,26 @@
       padding: 0.3rem 0.45rem;
     }
 
-    /* 위 규칙은 전역 .form-control·.form-select·.btn(style-pro-max.css, !important)에 져서 PC 필터가 50px
+    /* 위 규칙은 전역 .form-control·.form-select·.btn(style-pro-max.css 의 가장 센 규칙)에 져서 PC 필터가 50px
        높이·16px 글자로 커지고, 담당팀 select 는 화살표가 글자를 덮었다.
-       PC(마우스)에서만 !important 로 의도한 값을 살린다 — 손가락 태블릿은 foms-tablet-landscape.css 가 맡는다. */
+       PC(마우스)에서만 더 센 규칙으로 의도한 값을 살린다 — 손가락 태블릿은 foms-tablet-landscape.css 가 맡는다. */
     @media (min-width: 993px) and (hover: hover) and (pointer: fine) {
       #erp-filters-form .form-control,
       #erp-filters-form .form-select,
       #erp-filters-form .btn {
-        font-size: 0.85rem !important;
-        padding: 0.3rem 0.45rem !important;
+        font-size: 0.85rem !important; /* noqa: FOMS1 — style-pro-max.css 의 입력 칸 글자 크기(!important)를 이긴다 */
+        padding: 0.3rem 0.45rem !important; /* noqa: FOMS1 — style-pro-max.css 의 입력 칸 안쪽 여백(!important)을 이긴다 */
       }
 
       #erp-filters-form .form-select {
-        padding-right: 1.75rem !important;
-        background-position: right 0.45rem center !important;
+        padding-right: 1.75rem !important; /* noqa: FOMS1 — 바로 위 규칙의 안쪽 여백을 이긴다 */
+        background-position: right 0.45rem center;
       }
 
       /* 돋보기 단추가 29px 폭으로 눌려 보여 좌우만 넓힌다(입력 32px 높이와 비슷한 정사각에 가깝게). */
       #erp-filters-form .input-group .btn {
-        padding-left: 0.75rem !important;
-        padding-right: 0.75rem !important;
+        padding-left: 0.75rem !important; /* noqa: FOMS1 — 위의 #erp-filters-form .btn 안쪽 여백을 이긴다 */
+        padding-right: 0.75rem !important; /* noqa: FOMS1 — 위의 #erp-filters-form .btn 안쪽 여백을 이긴다 */
       }
     }
 
@@ -423,18 +413,18 @@
     .erp-order-detail .erp-detail-label,
     .erp-order-detail .erp-detail-value,
     .erp-order-detail .erp-detail-text {
-      font-size: var(--erp-detail-font) !important;
+      font-size: var(--erp-detail-font);
     }
 
     .order-detail-content {
-      font-size: 1.2rem !important;
+      font-size: 1.2rem;
     }
 
     /* 열기 버튼: 아이콘만 */
     .erp-open-btn-icon {
-      background: transparent !important;
-      border: 0 !important;
-      padding: 0 !important;
+      background: transparent;
+      border: 0;
+      padding: 0;
       color: #6c757d;
       display: inline-flex;
       align-items: center;

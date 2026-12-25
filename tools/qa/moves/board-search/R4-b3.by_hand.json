@@ -32,7 +32,19 @@
     "test": "tests/domains/test_board_page_same.py::test_list_is_the_same"
   },
   "static/css/contexts/orders/dashboard-grid.css:748-1164": {
-    "why": "이길 상대가 없는 !important 를 떼고, 두 번 적힌 규칙을 하나로 합쳤다. 폭 열네 가지에서 요소마다 계산된 스타일이 고치기 전과 같다(이 견주기는 사람이 돌린 것이고, 시험은 새 화면이 이 묶음을 싣는지만 본다).",
+    "why": "이길 상대가 없는 !important 를 떼고, 두 번 적힌 규칙을 하나로 합쳤다. 폭 열여섯 가지에서 요소마다 계산된 스타일이 고치기 전과 같다(이 견주기는 사람이 돌린 것이고, 시험은 새 화면이 이 묶음을 싣는지만 본다).",
+    "test": "tests/domains/test_board_page_same.py::test_new_page_loads_the_new_files"
+  },
+  "static/css/contexts/orders/dashboard-grid.css:1-143": {
+    "why": "이길 상대가 없는 !important 를 뗐다. 폭 열여섯 가지에서 요소마다 계산된 스타일이 고치기 전과 같다(이 견주기는 사람이 돌린 것이고, 시험은 새 화면이 이 묶음을 싣는지만 본다).",
+    "test": "tests/domains/test_board_page_same.py::test_new_page_loads_the_new_files"
+  },
+  "static/css/contexts/orders/dashboard-grid.css:286-747": {
+    "why": "이길 상대가 없는 !important 를 뗐다. 늘 져서 쓰인 적이 없던 넓은 화면의 배지 크기 규칙 둘도 지웠다. 폭 열여섯 가지에서 요소마다 계산된 스타일이 고치기 전과 같다(이 견주기는 사람이 돌린 것이고, 시험은 새 화면이 이 묶음을 싣는지만 본다).",
+    "test": "tests/domains/test_board_page_same.py::test_new_page_loads_the_new_files"
+  },
+  "static/css/contexts/orders/dashboard-grid.css:1350-1517": {
+    "why": "이길 상대가 없는 !important 를 뗐다. 폭 열여섯 가지에서 요소마다 계산된 스타일이 고치기 전과 같다(이 견주기는 사람이 돌린 것이고, 시험은 새 화면이 이 묶음을 싣는지만 본다).",
     "test": "tests/domains/test_board_page_same.py::test_new_page_loads_the_new_files"
   }
 }

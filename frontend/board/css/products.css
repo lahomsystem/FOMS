@@ -1,52 +1,52 @@
 /* 주문 상세의 제품 칸. */
     /* 제품 항목 카드 그리드 (모바일 + PC 공통, 전역) */
     .erp-product-items-grid {
-      display: grid !important;
-      grid-template-columns: 1fr !important;
-      gap: 1rem !important;
-      width: 100% !important;
+      display: grid !important; /* noqa: FOMS1 — 맞는 요소를 찾지 못해 떼도 되는지 재지 못했다 */
+      grid-template-columns: 1fr !important; /* noqa: FOMS1 — 맞는 요소를 찾지 못해 떼도 되는지 재지 못했다 */
+      gap: 1rem !important; /* noqa: FOMS1 — 맞는 요소를 찾지 못해 떼도 되는지 재지 못했다 */
+      width: 100% !important; /* noqa: FOMS1 — 맞는 요소를 찾지 못해 떼도 되는지 재지 못했다 */
     }
 
     .erp-product-items-card {
-      border: 1px solid #dee2e6 !important;
-      border-radius: 8px !important;
-      padding: 1rem !important;
-      background: #fff !important;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1) !important;
+      border: 1px solid #dee2e6 !important; /* noqa: FOMS1 — 맞는 요소를 찾지 못해 떼도 되는지 재지 못했다 */
+      border-radius: 8px !important; /* noqa: FOMS1 — 맞는 요소를 찾지 못해 떼도 되는지 재지 못했다 */
+      padding: 1rem !important; /* noqa: FOMS1 — 맞는 요소를 찾지 못해 떼도 되는지 재지 못했다 */
+      background: #fff !important; /* noqa: FOMS1 — 맞는 요소를 찾지 못해 떼도 되는지 재지 못했다 */
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1) !important; /* noqa: FOMS1 — 맞는 요소를 찾지 못해 떼도 되는지 재지 못했다 */
     }
 
     .erp-product-items-row {
-      display: grid !important;
-      grid-template-columns: 70px minmax(0, 1fr) !important;
-      column-gap: 4px !important;
-      padding: 0.4rem 0 !important;
-      border-bottom: 1px solid #f0f0f0 !important;
+      display: grid !important; /* noqa: FOMS1 — 맞는 요소를 찾지 못해 떼도 되는지 재지 못했다 */
+      grid-template-columns: 70px minmax(0, 1fr) !important; /* noqa: FOMS1 — 맞는 요소를 찾지 못해 떼도 되는지 재지 못했다 */
+      column-gap: 4px !important; /* noqa: FOMS1 — 맞는 요소를 찾지 못해 떼도 되는지 재지 못했다 */
+      padding: 0.4rem 0 !important; /* noqa: FOMS1 — 맞는 요소를 찾지 못해 떼도 되는지 재지 못했다 */
+      border-bottom: 1px solid #f0f0f0 !important; /* noqa: FOMS1 — 맞는 요소를 찾지 못해 떼도 되는지 재지 못했다 */
     }
 
     .erp-product-items-row:last-child {
-      border-bottom: none !important;
+      border-bottom: none !important; /* noqa: FOMS1 — 맞는 요소를 찾지 못해 떼도 되는지 재지 못했다 */
     }
 
     .erp-product-items-label {
-      font-weight: 700 !important;
-      color: #0d6efd !important;
-      font-size: var(--erp-detail-font, 1.1rem) !important;
-      white-space: nowrap !important;
+      font-weight: 700 !important; /* noqa: FOMS1 — 맞는 요소를 찾지 못해 떼도 되는지 재지 못했다 */
+      color: #0d6efd !important; /* noqa: FOMS1 — 맞는 요소를 찾지 못해 떼도 되는지 재지 못했다 */
+      font-size: var(--erp-detail-font, 1.1rem) !important; /* noqa: FOMS1 — 맞는 요소를 찾지 못해 떼도 되는지 재지 못했다 */
+      white-space: nowrap !important; /* noqa: FOMS1 — 맞는 요소를 찾지 못해 떼도 되는지 재지 못했다 */
     }
 
     .erp-product-items-value {
-      color: #212529 !important;
-      font-size: var(--erp-detail-font, 1.1rem) !important;
-      font-weight: 700 !important;
-      white-space: normal !important;
-      word-break: normal !important;
-      overflow-wrap: break-word !important;
-      min-width: 0 !important;
+      color: #212529 !important; /* noqa: FOMS1 — 맞는 요소를 찾지 못해 떼도 되는지 재지 못했다 */
+      font-size: var(--erp-detail-font, 1.1rem) !important; /* noqa: FOMS1 — 맞는 요소를 찾지 못해 떼도 되는지 재지 못했다 */
+      font-weight: 700 !important; /* noqa: FOMS1 — 맞는 요소를 찾지 못해 떼도 되는지 재지 못했다 */
+      white-space: normal !important; /* noqa: FOMS1 — 맞는 요소를 찾지 못해 떼도 되는지 재지 못했다 */
+      word-break: normal !important; /* noqa: FOMS1 — 맞는 요소를 찾지 못해 떼도 되는지 재지 못했다 */
+      overflow-wrap: break-word !important; /* noqa: FOMS1 — 맞는 요소를 찾지 못해 떼도 되는지 재지 못했다 */
+      min-width: 0 !important; /* noqa: FOMS1 — 맞는 요소를 찾지 못해 떼도 되는지 재지 못했다 */
     }
 
     @media (min-width: 993px) {
       .erp-product-items-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important; /* noqa: FOMS1 — 맞는 요소를 찾지 못해 떼도 되는지 재지 못했다 */
       }
     }
 

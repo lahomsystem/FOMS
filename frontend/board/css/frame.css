@@ -4,7 +4,7 @@
    dashboard_main.html에서 ?v= 스탬프 <link>로 1회 로드. 규칙 무변경(1:1 이전). */
     /* collapse 애니메이션 단축 — 즉각 반응 체감 */
     #erp-grid .collapsing {
-      transition-duration: 0.15s !important;
+      transition-duration: 0.15s;
     }
 
     /* ============================================
@@ -68,7 +68,7 @@
 
     /* style-pro-max.css의 .card { overflow: hidden }이 thead sticky를 차단 → 작업 큐 카드만 overflow 제거 */
     .erp-dashboard-workqueue .card {
-      overflow: visible !important;
+      overflow: visible;
     }
     /* 작업 큐 그리드 스크롤 영역: 이 컨테이너가 유일한 스크롤 컨테이너 → thead sticky 동작 */
     .erp-grid-scroll-wrap {
@@ -78,7 +78,7 @@
     }
     /* table-responsive가 overflow를 가지면 sticky가 그 기준을 따름 → erp-grid-scroll-wrap 내부에서만 overflow 제거 */
     .erp-grid-scroll-wrap .table-responsive {
-      overflow: visible !important;
+      overflow: visible;
     }
     /* 일괄 적용 바: 위 스크롤 영역 기준 상단 고정(선택 건 상태 변경 시 하단 주문도 적용 가능) */
     #erp-grid-bulk-bar {
@@ -101,13 +101,13 @@
     /* erp-dashboard-layout은 전체 너비 사용, 내부 요소에 padding 적용 */
     .erp-dashboard-layout {
       display: block;
-      width: 100% !important;
-      max-width: 100% !important;
-      min-width: 0 !important;
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
       padding-left: 1rem;
       padding-right: 1rem;
-      box-sizing: border-box !important;
-      margin: 0 !important;
+      box-sizing: border-box;
+      margin: 0;
     }
 
     .erp-dashboard-filters,

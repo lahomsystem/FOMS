@@ -140,7 +140,7 @@
       .erp-dashboard #erp-grid tbody tr.erp-main-row td[data-label="상세"],
       .erp-dashboard #erp-grid tbody tr.erp-main-row td[data-label="열기"] {
         display: grid;
-        grid-template-columns: 80px minmax(0, 1fr) !important; /* noqa: FOMS1 — small.css 가 모든 칸에 건 70px 나누기(!important)를 이긴다 */
+        grid-template-columns: 80px minmax(0, 1fr);
         gap: 8px;
         align-items: center;
       }
@@ -165,7 +165,7 @@
       /* 모바일: 경보 컬럼 - grid 유지, 배지들을 값 영역(2열)에 정렬 */
       .erp-dashboard #erp-grid tbody tr.erp-main-row td:nth-child(1) {
         display: grid;
-        grid-template-columns: 80px minmax(0, 1fr) !important; /* noqa: FOMS1 — small.css 가 모든 칸에 건 70px 나누기(!important)를 이긴다 */
+        grid-template-columns: 80px minmax(0, 1fr);
         gap: 8px;
       }
 
@@ -178,7 +178,7 @@
       /* 모바일: 단계 컬럼 - 배지 정렬 */
       .erp-dashboard #erp-grid tbody tr.erp-main-row td:nth-child(2) {
         display: grid;
-        grid-template-columns: 80px minmax(0, 1fr) !important; /* noqa: FOMS1 — small.css 가 모든 칸에 건 70px 나누기(!important)를 이긴다 */
+        grid-template-columns: 80px minmax(0, 1fr);
         gap: 8px;
       }
 
@@ -191,8 +191,8 @@
 
       /* 모바일: 퀘스트 컬럼 - grid 유지, 값 2열 정렬 */
       .erp-dashboard #erp-grid tbody tr.erp-main-row td.erp-quest-cell {
-        display: grid !important; /* noqa: FOMS1 — small.css 의 .erp-quest-cell 이 flex 로 바꾸는 것(!important)을 이긴다 */
-        grid-template-columns: 80px minmax(0, 1fr) !important; /* noqa: FOMS1 — small.css 의 .erp-quest-cell 이 칸 나누기를 없애는 것(!important)을 이긴다 */
+        display: grid;
+        grid-template-columns: 80px minmax(0, 1fr);
         gap: 8px;
       }
 

@@ -38,21 +38,21 @@
     /* 퀘스트 상황판에서는 어떤 이미지도 썸네일 크기로 강제 */
     .erp-quest-cell .erp-drawing-gateway-card img,
     .erp-quest-cell .erp-drawing-gateway-card .drawing-gateway-thumb img {
-      width: 44px !important;
-      height: 44px !important;
-      max-width: 44px !important;
-      max-height: 44px !important;
-      object-fit: cover !important;
+      width: 44px !important; /* noqa: FOMS1 — 맞는 요소를 찾지 못해 떼도 되는지 재지 못했다 */
+      height: 44px !important; /* noqa: FOMS1 — 맞는 요소를 찾지 못해 떼도 되는지 재지 못했다 */
+      max-width: 44px !important; /* noqa: FOMS1 — 맞는 요소를 찾지 못해 떼도 되는지 재지 못했다 */
+      max-height: 44px !important; /* noqa: FOMS1 — 맞는 요소를 찾지 못해 떼도 되는지 재지 못했다 */
+      object-fit: cover !important; /* noqa: FOMS1 — 맞는 요소를 찾지 못해 떼도 되는지 재지 못했다 */
       border-radius: 8px;
     }
 
     .erp-quest-cell .erp-drawing-gateway-card .drawing-gateway-thumb,
     .erp-quest-cell .erp-drawing-gateway-card .drawing-gateway-thumb-wrap {
-      width: 44px !important;
-      min-width: 44px !important;
-      max-width: 44px !important;
-      height: 44px !important;
-      overflow: hidden !important;
+      width: 44px !important; /* noqa: FOMS1 — 맞는 요소를 찾지 못해 떼도 되는지 재지 못했다 */
+      min-width: 44px !important; /* noqa: FOMS1 — 맞는 요소를 찾지 못해 떼도 되는지 재지 못했다 */
+      max-width: 44px !important; /* noqa: FOMS1 — 맞는 요소를 찾지 못해 떼도 되는지 재지 못했다 */
+      height: 44px !important; /* noqa: FOMS1 — 맞는 요소를 찾지 못해 떼도 되는지 재지 못했다 */
+      overflow: hidden !important; /* noqa: FOMS1 — 맞는 요소를 찾지 못해 떼도 되는지 재지 못했다 */
     }
 
     .erp-drawing-gateway-actions {

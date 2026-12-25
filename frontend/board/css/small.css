@@ -17,7 +17,7 @@
       }
 
       .erp-dashboard #erp-grid tbody tr.erp-main-row td {
-        grid-template-columns: 70px minmax(0, 1fr) !important;
+        grid-template-columns: 70px minmax(0, 1fr);
         gap: 10px;
         font-size: 0.95rem;
       }
@@ -27,41 +27,41 @@
         text-align: left;
         align-self: start;
         padding-right: 8px;
-        width: 70px !important;
-        max-width: 70px !important;
-        min-width: 70px !important;
+        width: 70px;
+        max-width: 70px;
+        min-width: 70px;
       }
 
       /* 모바일: 퀘스트 셀을 flex로 변경하여 헤더와 버튼을 같은 줄에 배치 - 576px 이하 */
       #erp-grid tbody tr.erp-main-row td.erp-quest-cell {
-        display: flex !important;
-        align-items: center !important;
-        gap: 8px !important;
-        grid-template-columns: none !important;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        grid-template-columns: none;
       }
 
       #erp-grid tbody tr.erp-main-row td.erp-quest-cell::before {
-        flex-shrink: 0 !important;
-        margin-right: 0 !important;
+        flex-shrink: 0;
+        margin-right: 0;
       }
 
       #erp-grid .erp-quest-cell .btn {
-        width: auto !important;
-        flex-shrink: 0 !important;
+        width: auto;
+        flex-shrink: 0;
       }
 
       #erp-grid .erp-quest-cell .badge {
-        margin-top: 0 !important;
-        flex-shrink: 0 !important;
+        margin-top: 0;
+        flex-shrink: 0;
       }
 
       /* 모바일: 열기 헤더 삭제 및 버튼 중앙 정렬 - 576px 이하 */
       #erp-grid tbody tr.erp-main-row td[data-label="열기"]::before {
-        display: none !important;
+        display: none;
       }
 
       #erp-grid tbody tr.erp-main-row td[data-label="열기"] {
-        justify-content: center !important;
+        justify-content: center;
       }
 
       #erp-grid .erp-cell-actions {
@@ -71,8 +71,8 @@
       /* 모바일: 경보/단계 배지 작게 */
       #erp-grid tbody td:nth-child(1) .erp-grid-alert-badges .badge:not(.erp-amount-value),
       #erp-grid tbody td:nth-child(2) .badge:not(.erp-amount-value) {
-        font-size: 0.7rem !important;
-        padding: 0.2em 0.45em !important;
+        font-size: 0.7rem !important; /* noqa: FOMS1 — grid.css 와 narrow.css 의 배지 글자 크기(!important)를 이긴다 */
+        padding: 0.2em 0.45em !important; /* noqa: FOMS1 — grid.css 의 경보 배지 여백(!important)을 이긴다 */
         line-height: 1.1;
       }
 
@@ -82,23 +82,23 @@
       #erp-grid tbody tr.erp-main-row td[data-label="상세"] .badge i,
       #erp-grid tbody tr.erp-main-row td[data-label="열기"] .erp-open-btn-icon,
       #erp-grid tbody tr.erp-main-row td[data-label="열기"] .erp-open-btn-icon i {
-        font-size: 1rem !important;
-        padding: 0 !important;
-        width: fit-content !important;
-        min-width: auto !important;
-        max-width: none !important;
-        flex-shrink: 0 !important;
-        display: inline-flex !important;
+        font-size: 1rem;
+        padding: 0;
+        width: fit-content;
+        min-width: auto;
+        max-width: none;
+        flex-shrink: 0;
+        display: inline-flex !important; /* noqa: FOMS1 — inline.css 의 .board-file-count 가 준 inline-block 을 이긴다 */
       }
 
       /* 모바일: 필터 적용/초기화 버튼 사이즈 고정 - 576px 이하 */
       #erp-filters-form .btn-primary,
       #erp-filters-form .btn-outline-secondary {
-        width: fit-content !important;
-        min-width: auto !important;
-        max-width: none !important;
-        font-size: 1rem !important;
-        padding: 0.4em 0.7em !important;
+        width: fit-content;
+        min-width: auto;
+        max-width: none;
+        font-size: 1rem;
+        padding: 0.4em 0.7em;
       }
 
       #erp-grid tbody td:nth-child(1),
@@ -114,7 +114,7 @@
     }
 
     .card-body .small {
-      font-size: 0.9rem !important;
+      font-size: 0.9rem !important; /* noqa: FOMS1 — grid.css 의 #erp-grid .text-muted 글자 크기를 이긴다 */
     }
 
     .card-body h5,
@@ -133,7 +133,7 @@
 
     .erp-pro-pipeline__stage:hover {
       transform: translateY(-2px);
-      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1) !important;
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
     }
 
     /* 넓은 화면(992px 이상)에서는 휴대폰 화면과 떠 있는 단추를 숨긴다.
@@ -145,7 +145,7 @@
       ((min-width: 992px) and (pointer: none)) {
       body.erp-mobile-v2-layout .foms-mobile-v2-dashboard,
       body.erp-mobile-v2-layout .foms-shell-fab {
-        display: none !important;
+        display: none;
       }
     }
 
