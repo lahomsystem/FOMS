@@ -9,11 +9,11 @@
 @cutter /api/erp/shipment/packing/20
 @english /api/erp/shipment/packing/20
 @shipper /api/erp/shipment/packing/20
-@production /api/erp/shipment/packing/20
+@production /api/erp/shipment/packing/20 => 403
 @sales /api/erp/shipment/packing/20
-@viewer /api/erp/shipment/packing/20
-@partner /api/erp/shipment/packing/20
-@freelancer /api/erp/shipment/packing/20
+@viewer /api/erp/shipment/packing/20 => 403
+@partner /api/erp/shipment/packing/20 => 403
+@freelancer /api/erp/shipment/packing/20 => 404
 
 /api/erp/shipment/packing/1
 /api/erp/shipment/packing/4
@@ -26,8 +26,8 @@
 /api/erp/shipment/packing/21
 /api/erp/shipment/packing/24
 /api/erp/shipment/packing/26
-/api/erp/shipment/packing/28
-/api/erp/shipment/packing/999
+/api/erp/shipment/packing/28 => 404
+/api/erp/shipment/packing/999 => 404
 
 # 시공일을 나눈 주문은 날짜를 함께 묻는다
 /api/erp/shipment/packing/3

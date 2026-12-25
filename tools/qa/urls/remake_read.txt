@@ -5,19 +5,19 @@
 /api/orders/25/remake/form
 @installer /api/orders/25/remake/form
 @cs_manager /api/orders/25/remake/form
-@lead /api/orders/25/remake/form
+@lead /api/orders/25/remake/form => 403
 @sales /api/orders/25/remake/form
-@viewer /api/orders/25/remake/form
-@partner /api/orders/25/remake/form
-@freelancer /api/orders/25/remake/form
+@viewer /api/orders/25/remake/form => 403
+@partner /api/orders/25/remake/form => 403
+@freelancer /api/orders/25/remake/form => 403
 /api/orders/17/remake/form
 /api/orders/22/remake/form
 /api/orders/23/remake/form
 /api/orders/24/remake/form
 /api/orders/1/remake/form
 /api/orders/8/remake/form
-/api/orders/28/remake/form
-/api/orders/999/remake/form
+/api/orders/28/remake/form => 404
+/api/orders/999/remake/form => 404
 
 # 재제작 줄이 나오는 화면
 /erp/construction/dashboard

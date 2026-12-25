@@ -12,10 +12,10 @@
 
 # 두 공장 주문: 공장마다 체크하고 싣는다
 @lead POST /api/erp/shipment/packing/21 {"updates": [{"key": "sheet:s21-1", "checked": true}]}
-@lead POST /api/erp/shipment/packing/21 {"loaded": 1}
+@lead POST /api/erp/shipment/packing/21 {"loaded": 1} => 400
 @lead POST /api/erp/shipment/packing/21 {"updates": [{"key": "hardware:1", "checked": true}]}
 @lead POST /api/erp/shipment/packing/21 {"loaded": 1}
-@lead2 POST /api/erp/shipment/packing/21 {"loaded": 2}
+@lead2 POST /api/erp/shipment/packing/21 {"loaded": 2} => 400
 @lead2 POST /api/erp/shipment/packing/21 {"updates": [{"key": "sheet:s21-2", "checked": true}, {"key": "hardware:2", "checked": true}]}
 @lead2 POST /api/erp/shipment/packing/21 {"loaded": 2}
 @installer POST /api/erp/shipment/packing/21 {"departed": true}
@@ -23,7 +23,7 @@
 /api/erp/shipment/packing/21
 
 # 출발 보고: 덜 챙긴 주문 · 이미 출발한 주문에 다시
-@installer POST /api/erp/shipment/packing/20 {"departed": true}
+@installer POST /api/erp/shipment/packing/20 {"departed": true} => 400
 @installer POST /api/erp/shipment/packing/20 {"updates": [{"key": "item0_body", "checked": true}, {"key": "item0_door", "checked": true}, {"key": "item0_hardware", "checked": true}, {"key": "item1_body", "checked": true}, {"key": "item1_door", "checked": true}, {"key": "item1_hardware", "checked": true}, {"key": "custom_1797378000000_6", "checked": true}], "departed": true}
 @installer POST /api/erp/shipment/packing/19 {"departed": true}
 @installer POST /api/erp/shipment/packing/19 {"updates": [{"key": "item0_body", "checked": false}]}
@@ -34,21 +34,21 @@
 @lead POST /api/erp/shipment/packing/3 {"updates": [{"key": "item0_body", "checked": true}]}
 
 # 거절되는 것: 틀린 본문 · 권한 없음 · 없는 주문 · 지운 주문
-@lead POST /api/erp/shipment/packing/20 {}
-@lead POST /api/erp/shipment/packing/20 {"updates": "가"}
-@lead POST /api/erp/shipment/packing/20 {"add": "가"}
-@lead POST /api/erp/shipment/packing/20 {"add": {"label": "  "}}
-@lead POST /api/erp/shipment/packing/20 {"loaded": 3}
-@lead POST /api/erp/shipment/packing/20 {"updates": [{"key": "item0_body", "issue": "lost"}]}
+@lead POST /api/erp/shipment/packing/20 {} => 400
+@lead POST /api/erp/shipment/packing/20 {"updates": "가"} => 400
+@lead POST /api/erp/shipment/packing/20 {"add": "가"} => 400
+@lead POST /api/erp/shipment/packing/20 {"add": {"label": "  "}} => 400
+@lead POST /api/erp/shipment/packing/20 {"loaded": 3} => 400
+@lead POST /api/erp/shipment/packing/20 {"updates": [{"key": "item0_body", "issue": "lost"}]} => 400
 @lead POST /api/erp/shipment/packing/20 {"updates": [{"key": "sheet:nothing", "checked": true}]}
-@viewer POST /api/erp/shipment/packing/20 {"departed": true}
-@sales POST /api/erp/shipment/packing/20 {"departed": true}
-@shipper POST /api/erp/shipment/packing/20 {"departed": true}
+@viewer POST /api/erp/shipment/packing/20 {"departed": true} => 403
+@sales POST /api/erp/shipment/packing/20 {"departed": true} => 403
+@shipper POST /api/erp/shipment/packing/20 {"departed": true} => 403
 @cutter POST /api/erp/shipment/packing/20 {"updates": [{"key": "item0_body", "checked": true}]}
-@production POST /api/erp/shipment/packing/20 {"departed": true}
-@partner POST /api/erp/shipment/packing/20 {"departed": true}
-@admin POST /api/erp/shipment/packing/999 {"departed": true}
-@admin POST /api/erp/shipment/packing/28 {"departed": true}
+@production POST /api/erp/shipment/packing/20 {"departed": true} => 403
+@partner POST /api/erp/shipment/packing/20 {"departed": true} => 403
+@admin POST /api/erp/shipment/packing/999 {"departed": true} => 404
+@admin POST /api/erp/shipment/packing/28 {"departed": true} => 404
 
 # 저장한 것이 생산 작업 시트에 그대로 나오는지
 @lead /erp/production/sheet/21

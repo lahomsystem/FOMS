@@ -19,7 +19,7 @@
 @viewer /erp/production/home
 @freelancer /erp/production/home
 @installer /erp/production/home
-@partner /erp/production/home
+@partner /erp/production/home => 302
 
 # 탭마다
 @lead /erp/production/home?tab=parts
@@ -87,8 +87,8 @@
 @lead /erp/production/sheet/29
 @lead /erp/production/sheet/32
 @lead /erp/production/sheet/33
-@lead /erp/production/sheet/28
-@lead /erp/production/sheet/999
+@lead /erp/production/sheet/28 => 404
+@lead /erp/production/sheet/999 => 404
 
 # 작업 시트: 계정마다 · 날짜와 공장과 도면을 골라서
 @cutter /erp/production/sheet/1
@@ -96,23 +96,42 @@
 @english /erp/production/sheet/29
 @sales /erp/production/sheet/7
 @viewer /erp/production/sheet/1
-@freelancer /erp/production/sheet/1
+@freelancer /erp/production/sheet/1 => 404
 @installer /erp/production/sheet/1
-@partner /erp/production/sheet/1
+@partner /erp/production/sheet/1 => 302
 @lead /erp/production/sheet/3?day=2026-12-21
 @lead /erp/production/sheet/4?factory=2
 @lead /erp/production/sheet/1?part=cut
 @lead /erp/production/sheet/1?key=orders/1/drawing/2.png
 
 # 부품 판의 작은 그림 · 현장 알림
-@lead /erp/production/parts/thumb/1
+@lead /erp/production/parts/thumb/1 => 404
 @lead /erp/production/parts/thumb/1?key=orders/1/drawing/1.png
-@lead /erp/production/parts/thumb/999
-@partner /erp/production/parts/thumb/1
+@lead /erp/production/parts/thumb/999 => 404
+@partner /erp/production/parts/thumb/1 => 302
 @lead /api/production/alarms/pending
 @cutter /api/production/alarms/pending
 @cutter2 /api/production/alarms/pending
 @assembler /api/production/alarms/pending
 @english /api/production/alarms/pending
 @viewer /api/production/alarms/pending
-@partner /api/production/alarms/pending
+@partner /api/production/alarms/pending => 403
+/api/production/alarms/pending
+@freelancer /api/production/alarms/pending => 403
+
+# 위 탭 숫자만 받기 · 남은 공정 판 하나만 받기
+@lead /erp/production/home?view=counts
+@cutter /erp/production/home?view=counts
+@english /erp/production/home?view=counts&tab=mine
+/erp/production/home?view=counts
+@viewer /erp/production/home?view=counts
+@partner /erp/production/home?view=counts => 302
+@lead /erp/production/home?tab=steps&view=panel&step=cut&order=1
+@cutter /erp/production/home?tab=steps&view=panel&step=cut&order=1 => 404
+@english /erp/production/home?tab=steps&view=panel&step=cut&order=1 => 404
+@viewer /erp/production/home?tab=steps&view=panel&step=cut&order=1
+@lead /erp/production/home?tab=steps&view=panel&step=cut&order=3
+@lead /erp/production/home?tab=steps&view=panel&step=edge&order=3 => 404
+@lead /erp/production/home?tab=steps&view=panel&step=cut&order=15 => 404
+@lead /erp/production/home?tab=steps&view=panel&step=cut&order=999 => 404
+@lead /erp/production/home?tab=date&view=panel&step=cut&order=1 => 404

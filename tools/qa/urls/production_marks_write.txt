@@ -6,7 +6,7 @@
 @cutter POST /api/production/part-marks {"order_id": 1, "drawing_key": "orders/1/drawing/3.png", "part": "cut", "action": "take", "seen": "none"}
 @cutter POST /api/production/part-marks {"order_id": 1, "drawing_key": "orders/1/drawing/3.png", "part": "cut", "action": "take", "seen": "none"}
 @cutter POST /api/production/part-marks {"order_id": 1, "drawing_key": "orders/1/drawing/3.png", "part": "cut", "action": "basic", "seen": "need"}
-@cutter POST /api/production/part-marks {"order_id": 1, "drawing_key": "orders/1/drawing/3.png", "part": "cut", "action": "undo", "seen": "basic"}
+@cutter POST /api/production/part-marks {"order_id": 1, "drawing_key": "orders/1/drawing/3.png", "part": "cut", "action": "undo", "seen": "basic"} => 409
 @cutter POST /api/production/part-marks {"order_id": 1, "drawing_key": "orders/1/drawing/3.png", "part": "cut", "action": "take", "seen": "none"}
 @cutter POST /api/production/part-marks {"order_id": 1, "drawing_key": "orders/1/drawing/3.png", "part": "cut", "action": "done", "seen": "need"}
 @cutter POST /api/production/part-marks {"order_id": 1, "drawing_key": "orders/1/drawing/3.png", "part": "cut", "action": "undo", "seen": "done"}
@@ -31,65 +31,65 @@
 @cutter POST /api/production/part-marks {"order_id": 33, "drawing_key": "orders/33/drawing/1.png", "part": "cut", "action": "release", "seen": "need", "seen_cancel": true}
 
 # 거절되는 것: 보류 · 남의 공장 · 권한 없음 · 틀린 값 · 없는 주문
-@cutter POST /api/production/part-marks {"order_id": 6, "drawing_key": "orders/6/drawing/1.png", "part": "cut", "action": "done", "seen": "need"}
-@cutter POST /api/production/part-marks {"order_id": 5, "drawing_key": "orders/5/drawing/2.png", "part": "cut", "action": "take", "seen": "none"}
-@assembler POST /api/production/part-marks {"order_id": 1, "drawing_key": "orders/1/drawing/3.png", "part": "cut", "action": "take", "seen": "none"}
-@production POST /api/production/part-marks {"order_id": 1, "drawing_key": "orders/1/drawing/3.png", "part": "cut", "action": "take", "seen": "none"}
-@viewer POST /api/production/part-marks {"order_id": 1, "drawing_key": "orders/1/drawing/3.png", "part": "cut", "action": "take", "seen": "none"}
-@cutter POST /api/production/part-marks {"order_id": 1, "drawing_key": "orders/1/drawing/3.png", "part": "cut", "action": "fly", "seen": "none"}
-@cutter POST /api/production/part-marks {"order_id": 1, "drawing_key": "orders/1/drawing/9.png", "part": "cut", "action": "take", "seen": "none"}
-@cutter POST /api/production/part-marks {"order_id": 999, "drawing_key": "a", "part": "cut", "action": "take", "seen": "none"}
-@cutter POST /api/production/part-marks {}
+@cutter POST /api/production/part-marks {"order_id": 6, "drawing_key": "orders/6/drawing/1.png", "part": "cut", "action": "done", "seen": "need"} => 409
+@cutter POST /api/production/part-marks {"order_id": 5, "drawing_key": "orders/5/drawing/2.png", "part": "cut", "action": "take", "seen": "none"} => 403
+@assembler POST /api/production/part-marks {"order_id": 1, "drawing_key": "orders/1/drawing/3.png", "part": "cut", "action": "take", "seen": "none"} => 403
+@production POST /api/production/part-marks {"order_id": 1, "drawing_key": "orders/1/drawing/3.png", "part": "cut", "action": "take", "seen": "none"} => 403
+@viewer POST /api/production/part-marks {"order_id": 1, "drawing_key": "orders/1/drawing/3.png", "part": "cut", "action": "take", "seen": "none"} => 403
+@cutter POST /api/production/part-marks {"order_id": 1, "drawing_key": "orders/1/drawing/3.png", "part": "cut", "action": "fly", "seen": "none"} => 400
+@cutter POST /api/production/part-marks {"order_id": 1, "drawing_key": "orders/1/drawing/9.png", "part": "cut", "action": "take", "seen": "none"} => 409
+@cutter POST /api/production/part-marks {"order_id": 999, "drawing_key": "a", "part": "cut", "action": "take", "seen": "none"} => 404
+@cutter POST /api/production/part-marks {} => 400
 
 # 여러 장을 한 번에 기본 끝
 @cutter POST /api/production/part-marks/basic {"part": "cut", "seen": "none", "items": [{"order_id": 9, "drawing_key": "orders/9/drawing/1.png"}, {"order_id": 9, "drawing_key": "orders/9/drawing/2.png"}, {"order_id": 6, "drawing_key": "orders/6/drawing/1.png"}]}
-@cutter POST /api/production/part-marks/basic {"part": "cut", "seen": "none", "items": []}
-@cutter POST /api/production/part-marks/basic {"part": "cut", "seen": "done", "items": [{"order_id": 9, "drawing_key": "orders/9/drawing/3.png"}]}
-@viewer POST /api/production/part-marks/basic {"part": "cut", "seen": "none", "items": [{"order_id": 9, "drawing_key": "orders/9/drawing/3.png"}]}
+@cutter POST /api/production/part-marks/basic {"part": "cut", "seen": "none", "items": []} => 400
+@cutter POST /api/production/part-marks/basic {"part": "cut", "seen": "done", "items": [{"order_id": 9, "drawing_key": "orders/9/drawing/3.png"}]} => 400
+@viewer POST /api/production/part-marks/basic {"part": "cut", "seen": "none", "items": [{"order_id": 9, "drawing_key": "orders/9/drawing/3.png"}]} => 403
 
 # 도면 위 메모: 새로 · 고치기 · 낡은 화면 · 지우기 · 틀린 값 · 권한 없음
 @lead PUT /api/production/drawing-notes form {"payload": "{\"order_id\": 1, \"drawing_key\": \"orders/1/drawing/1.png\", \"seen_version\": 0, \"objects\": [{\"type\": \"pen\", \"points\": [10, 10, 60, 40], \"stroke\": \"#e11d1d\", \"strokeWidth\": 5}], \"base_w\": 1200, \"base_h\": 840}", "ink": "@png"}
 @lead PUT /api/production/drawing-notes form {"payload": "{\"order_id\": 1, \"drawing_key\": \"orders/1/drawing/1.png\", \"seen_version\": 1, \"objects\": [{\"type\": \"pen\", \"points\": [10, 10, 90, 60], \"stroke\": \"#e11d1d\", \"strokeWidth\": 5}], \"base_w\": 1200, \"base_h\": 840}", "ink": "@png"}
-@lead PUT /api/production/drawing-notes form {"payload": "{\"order_id\": 1, \"drawing_key\": \"orders/1/drawing/1.png\", \"seen_version\": 1, \"objects\": [{\"type\": \"pen\", \"points\": [10, 10, 20, 20], \"stroke\": \"#e11d1d\", \"strokeWidth\": 5}], \"base_w\": 1200, \"base_h\": 840}", "ink": "@png"}
+@lead PUT /api/production/drawing-notes form {"payload": "{\"order_id\": 1, \"drawing_key\": \"orders/1/drawing/1.png\", \"seen_version\": 1, \"objects\": [{\"type\": \"pen\", \"points\": [10, 10, 20, 20], \"stroke\": \"#e11d1d\", \"strokeWidth\": 5}], \"base_w\": 1200, \"base_h\": 840}", "ink": "@png"} => 409
 @lead /api/production/drawing-notes?order_id=1&drawing_key=orders/1/drawing/1.png
-@lead PUT /api/production/drawing-notes form {"payload": "{\"order_id\": 1, \"drawing_key\": \"orders/1/drawing/1.png\", \"seen_version\": 2, \"objects\": [{\"type\": \"pen\", \"points\": [10, 10, 60, 40], \"stroke\": \"#e11d1d\", \"strokeWidth\": 5}], \"base_w\": 0, \"base_h\": 840}", "ink": "@png"}
-@lead PUT /api/production/drawing-notes form {"payload": "{\"order_id\": 1, \"drawing_key\": \"orders/1/drawing/1.png\", \"seen_version\": 2, \"objects\": \"가\", \"base_w\": 1200, \"base_h\": 840}", "ink": "@png"}
-@lead PUT /api/production/drawing-notes form {"payload": "{\"order_id\": 1, \"drawing_key\": \"orders/1/drawing/9.png\", \"seen_version\": 0, \"objects\": [{\"type\": \"pen\", \"points\": [10, 10, 60, 40], \"stroke\": \"#e11d1d\", \"strokeWidth\": 5}], \"base_w\": 1200, \"base_h\": 840}", "ink": "@png"}
-@cutter PUT /api/production/drawing-notes form {"payload": "{\"order_id\": 1, \"drawing_key\": \"orders/1/drawing/1.png\", \"seen_version\": 0, \"objects\": [{\"type\": \"pen\", \"points\": [10, 10, 60, 40], \"stroke\": \"#e11d1d\", \"strokeWidth\": 5}], \"base_w\": 1200, \"base_h\": 840}", "ink": "@png"}
-@viewer PUT /api/production/drawing-notes form {"payload": "{\"order_id\": 1, \"drawing_key\": \"orders/1/drawing/1.png\", \"seen_version\": 0, \"objects\": [{\"type\": \"pen\", \"points\": [10, 10, 60, 40], \"stroke\": \"#e11d1d\", \"strokeWidth\": 5}], \"base_w\": 1200, \"base_h\": 840}", "ink": "@png"}
-@lead DELETE /api/production/drawing-notes {"order_id": 1, "drawing_key": "orders/1/drawing/1.png", "seen_version": 1}
+@lead PUT /api/production/drawing-notes form {"payload": "{\"order_id\": 1, \"drawing_key\": \"orders/1/drawing/1.png\", \"seen_version\": 2, \"objects\": [{\"type\": \"pen\", \"points\": [10, 10, 60, 40], \"stroke\": \"#e11d1d\", \"strokeWidth\": 5}], \"base_w\": 0, \"base_h\": 840}", "ink": "@png"} => 400
+@lead PUT /api/production/drawing-notes form {"payload": "{\"order_id\": 1, \"drawing_key\": \"orders/1/drawing/1.png\", \"seen_version\": 2, \"objects\": \"가\", \"base_w\": 1200, \"base_h\": 840}", "ink": "@png"} => 400
+@lead PUT /api/production/drawing-notes form {"payload": "{\"order_id\": 1, \"drawing_key\": \"orders/1/drawing/9.png\", \"seen_version\": 0, \"objects\": [{\"type\": \"pen\", \"points\": [10, 10, 60, 40], \"stroke\": \"#e11d1d\", \"strokeWidth\": 5}], \"base_w\": 1200, \"base_h\": 840}", "ink": "@png"} => 409
+@cutter PUT /api/production/drawing-notes form {"payload": "{\"order_id\": 1, \"drawing_key\": \"orders/1/drawing/1.png\", \"seen_version\": 0, \"objects\": [{\"type\": \"pen\", \"points\": [10, 10, 60, 40], \"stroke\": \"#e11d1d\", \"strokeWidth\": 5}], \"base_w\": 1200, \"base_h\": 840}", "ink": "@png"} => 403
+@viewer PUT /api/production/drawing-notes form {"payload": "{\"order_id\": 1, \"drawing_key\": \"orders/1/drawing/1.png\", \"seen_version\": 0, \"objects\": [{\"type\": \"pen\", \"points\": [10, 10, 60, 40], \"stroke\": \"#e11d1d\", \"strokeWidth\": 5}], \"base_w\": 1200, \"base_h\": 840}", "ink": "@png"} => 403
+@lead DELETE /api/production/drawing-notes {"order_id": 1, "drawing_key": "orders/1/drawing/1.png", "seen_version": 1} => 409
 @lead DELETE /api/production/drawing-notes {"order_id": 1, "drawing_key": "orders/1/drawing/1.png", "seen_version": 2}
-@lead DELETE /api/production/drawing-notes {"order_id": 1, "drawing_key": "orders/1/drawing/1.png", "seen_version": 2}
-@viewer DELETE /api/production/drawing-notes {"order_id": 1, "drawing_key": "orders/1/drawing/1.png", "seen_version": 2}
+@lead DELETE /api/production/drawing-notes {"order_id": 1, "drawing_key": "orders/1/drawing/1.png", "seen_version": 2} => 409
+@viewer DELETE /api/production/drawing-notes {"order_id": 1, "drawing_key": "orders/1/drawing/1.png", "seen_version": 2} => 403
 @lead /api/production/drawing-notes?order_id=1&drawing_key=orders/1/drawing/1.png
 
 # 검수 사진: 올리기 · 지우기 · 사진 없음 · 권한 없음
 @inspector POST /api/production/inspect-photos form {"order_id": "16", "drawing_key": "orders/16/drawing/1.png", "file": "@png"}
-@inspector POST /api/production/inspect-photos form {"order_id": "16", "drawing_key": "orders/16/drawing/1.png"}
-@viewer POST /api/production/inspect-photos form {"order_id": "16", "drawing_key": "orders/16/drawing/1.png", "file": "@png"}
+@inspector POST /api/production/inspect-photos form {"order_id": "16", "drawing_key": "orders/16/drawing/1.png"} => 400
+@viewer POST /api/production/inspect-photos form {"order_id": "16", "drawing_key": "orders/16/drawing/1.png", "file": "@png"} => 403
 @inspector /api/production/inspect-photos?order_id=16&drawing_key=orders/16/drawing/1.png
-@inspector DELETE /api/production/inspect-photos/999
-@viewer DELETE /api/production/inspect-photos/1
+@inspector DELETE /api/production/inspect-photos/999 => 404
+@viewer DELETE /api/production/inspect-photos/1 => 403
 @inspector DELETE /api/production/inspect-photos/1
 
 # 도면 수정 요청: 사진 · 보내기 · 이미 막힌 도면 · 까닭 없음 · 권한 없음
 @lead POST /api/orders/1/production/drawing-request/photo form {"file": "@png"}
-@lead POST /api/orders/1/production/drawing-request/photo form {"note": "가"}
-@viewer POST /api/orders/1/production/drawing-request/photo form {"file": "@png"}
+@lead POST /api/orders/1/production/drawing-request/photo form {"note": "가"} => 400
+@viewer POST /api/orders/1/production/drawing-request/photo form {"file": "@png"} => 403
 @lead POST /api/orders/1/production/drawing-request {"targets": [{"key": "orders/1/drawing/2.png"}], "note": "서랍 높이가 실측과 다릅니다"}
-@lead POST /api/orders/1/production/drawing-request {"targets": [{"key": "orders/1/drawing/2.png"}], "note": "한 번 더 보냅니다"}
-@lead POST /api/orders/1/production/drawing-request {"targets": []}
-@lead POST /api/orders/1/production/drawing-request {"targets": [{"key": "orders/1/drawing/9.png"}], "note": "없는 도면"}
-@viewer POST /api/orders/1/production/drawing-request {"targets": [{"key": "orders/1/drawing/3.png"}], "note": "가"}
-@lead POST /api/orders/999/production/drawing-request {"targets": [{"key": "a"}], "note": "가"}
+@lead POST /api/orders/1/production/drawing-request {"targets": [{"key": "orders/1/drawing/2.png"}], "note": "한 번 더 보냅니다"} => 409
+@lead POST /api/orders/1/production/drawing-request {"targets": []} => 400
+@lead POST /api/orders/1/production/drawing-request {"targets": [{"key": "orders/1/drawing/9.png"}], "note": "없는 도면"} => 409
+@viewer POST /api/orders/1/production/drawing-request {"targets": [{"key": "orders/1/drawing/3.png"}], "note": "가"} => 403
+@lead POST /api/orders/999/production/drawing-request {"targets": [{"key": "a"}], "note": "가"} => 404
 
 # 펜이 느린 까닭을 찾는 기록
 @cutter POST /api/production/pen-log {"dev": {"w": 1280}, "strokes": [{"n": 12, "ms": 340}]}
-@cutter POST /api/production/pen-log {"strokes": []}
-@partner POST /api/production/pen-log {"strokes": [{"n": 1}]}
-@cutter POST /api/production/pen-rec {"sid": "abcdef123456", "dev": "tab-s9", "seq": 0, "total": 1, "rows": 2, "gz": "H4sIAAAAAAAAA3PRMdQx0jHm8tUx0THVMeMCAKb7kxgQAAAA"}
-@cutter POST /api/production/pen-rec {"sid": "짧음", "dev": "tab-s9", "seq": 0, "total": 1, "rows": 2, "gz": "가"}
-@assembler POST /api/production/pen-rec {"sid": "abcdef123456", "dev": "tab-s9", "seq": 0, "total": 1, "rows": 2, "gz": "H4sIAAAAAAAAA3PRMdQx0jHm8tUx0THVMeMCAKb7kxgQAAAA"}
+@cutter POST /api/production/pen-log {"strokes": []} => 400
+@partner POST /api/production/pen-log {"strokes": [{"n": 1}]} => 403
+@cutter POST /api/production/pen-rec {"sid": "abcdef123456", "dev": "tab-s9", "seq": 0, "total": 1, "rows": 2, "gz": "H4sIAAAAAAAAA3PRMdQx0jHm8tUx0THVMeMCAKb7kxgQAAAA"} => 503
+@cutter POST /api/production/pen-rec {"sid": "짧음", "dev": "tab-s9", "seq": 0, "total": 1, "rows": 2, "gz": "가"} => 400
+@assembler POST /api/production/pen-rec {"sid": "abcdef123456", "dev": "tab-s9", "seq": 0, "total": 1, "rows": 2, "gz": "H4sIAAAAAAAAA3PRMdQx0jHm8tUx0THVMeMCAKb7kxgQAAAA"} => 403
 
 # 바뀐 결과가 화면에 그대로 나오는지
 @lead /erp/production/home

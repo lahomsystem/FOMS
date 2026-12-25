@@ -6,67 +6,67 @@
 @installer POST /api/orders/25/construction/start {}
 @installer POST /api/orders/25/attachments form {"category": "construction", "file": "@png"}
 @installer POST /api/orders/25/remake/photos {"photo_ids": [4]}
-@installer POST /api/orders/25/remake/photos {"photo_ids": [999]}
+@installer POST /api/orders/25/remake/photos {"photo_ids": [999]} => 400
 @installer POST /api/orders/25/remake/photos {"photo_ids": "가"}
 @installer POST /api/orders/25/remake/photos {}
-@viewer POST /api/orders/25/remake/photos {"photo_ids": [4]}
-@installer POST /api/orders/999/remake/photos {"photo_ids": [4]}
+@viewer POST /api/orders/25/remake/photos {"photo_ids": [4]} => 403
+@installer POST /api/orders/999/remake/photos {"photo_ids": [4]} => 404
 /api/orders/25/remake/form
 
 # 접수: 사진 없음 · 품목 없음 · 까닭 틀림 · 권한 없음 · 시공 전 주문
-@installer POST /api/orders/25/remake {"item_refs": [], "reason": "make", "photo_ids": []}
-@installer POST /api/orders/25/remake {"item_refs": ["없는품목"], "reason": "make", "photo_ids": [1]}
-@installer POST /api/orders/25/remake {"item_refs": [], "reason": "밤", "photo_ids": ["가"]}
-@viewer POST /api/orders/25/remake {"reason": "make"}
-@installer POST /api/orders/1/remake {"reason": "make"}
-@installer POST /api/orders/999/remake {"reason": "make"}
+@installer POST /api/orders/25/remake {"item_refs": [], "reason": "make", "photo_ids": []} => 400
+@installer POST /api/orders/25/remake {"item_refs": ["없는품목"], "reason": "make", "photo_ids": [1]} => 400
+@installer POST /api/orders/25/remake {"item_refs": [], "reason": "밤", "photo_ids": ["가"]} => 400
+@viewer POST /api/orders/25/remake {"reason": "make"} => 403
+@installer POST /api/orders/1/remake {"reason": "make"} => 400
+@installer POST /api/orders/999/remake {"reason": "make"} => 404
 
 # 공장이 만드는 차례: 시작 · 되풀이 · 끝 · 틀린 값 · 권한 없음
 @lead POST /api/orders/22/remake/make {"step": "start"}
-@lead POST /api/orders/22/remake/make {"step": "start"}
+@lead POST /api/orders/22/remake/make {"step": "start"} => 409
 @lead POST /api/orders/22/remake/make {"step": "done"}
 @lead POST /api/orders/23/remake/make {"step": "done"}
-@lead POST /api/orders/23/remake/make {"step": "fly"}
-@sales POST /api/orders/23/remake/make {"step": "done"}
-@lead POST /api/orders/25/remake/make {"step": "start"}
-@lead POST /api/orders/999/remake/make {"step": "start"}
+@lead POST /api/orders/23/remake/make {"step": "fly"} => 400
+@sales POST /api/orders/23/remake/make {"step": "done"} => 403
+@lead POST /api/orders/25/remake/make {"step": "start"} => 409
+@lead POST /api/orders/999/remake/make {"step": "start"} => 404
 
 # 누가 맡을지 정하기: 이미 정한 것 · 접수가 없는 주문 · 권한 없음
-@admin POST /api/orders/23/remake/decide {"route": "factory", "decided_reason": "make"}
-@admin POST /api/orders/25/remake/decide {"route": "factory"}
-@installer POST /api/orders/23/remake/decide {"route": "factory"}
+@admin POST /api/orders/23/remake/decide {"route": "factory", "decided_reason": "make"} => 409
+@admin POST /api/orders/25/remake/decide {"route": "factory"} => 409
+@installer POST /api/orders/23/remake/decide {"route": "factory"} => 403
 
 # 재방문 잡기: 새로 · 바꾸기 · 틀린 날짜 · 아직 안 만든 것 · 권한 없음
 @admin POST /api/orders/22/remake/visit {"date": "2026-12-19", "time": "오전", "workers": ["시험시공"]}
 @admin POST /api/orders/24/remake/visit {"date": "2026-12-20", "time": "오후", "workers": ["시험시공"]}
-@admin POST /api/orders/24/remake/visit {"date": "2026-13-20"}
-@admin POST /api/orders/25/remake/visit {"date": "2026-12-19"}
-@viewer POST /api/orders/24/remake/visit {"date": "2026-12-19"}
+@admin POST /api/orders/24/remake/visit {"date": "2026-13-20"} => 400
+@admin POST /api/orders/25/remake/visit {"date": "2026-12-19"} => 400
+@viewer POST /api/orders/24/remake/visit {"date": "2026-12-19"} => 403
 
 # 접수 취소: 이미 공장에 넘긴 것 · 접수가 없는 것
-@installer POST /api/orders/22/remake/cancel {"note": "잘못 접수했습니다"}
-@admin POST /api/orders/25/remake/cancel {}
-@viewer POST /api/orders/22/remake/cancel {}
+@installer POST /api/orders/22/remake/cancel {"note": "잘못 접수했습니다"} => 409
+@admin POST /api/orders/25/remake/cancel {} => 409
+@viewer POST /api/orders/22/remake/cancel {} => 403
 
 # 처음부터 끝까지: 까닭을 모른 채 접수 → 접수 취소 → 다시 접수 → 공장으로 정함 → 만들기 → 재방문
 @installer POST /api/orders/25/remake {"item_refs": ["00000000-0000-4000-8000-000000000001"], "reason": "unknown", "photo_ids": [4], "note": "왜 안 맞는지 모르겠습니다", "idempotency_key": "remake-1"}
 @installer POST /api/orders/25/remake {"item_refs": ["00000000-0000-4000-8000-000000000001"], "reason": "unknown", "photo_ids": [4], "note": "왜 안 맞는지 모르겠습니다", "idempotency_key": "remake-1"}
-@installer POST /api/orders/25/remake {"item_refs": ["00000000-0000-4000-8000-000000000002"], "reason": "make", "photo_ids": [4]}
+@installer POST /api/orders/25/remake {"item_refs": ["00000000-0000-4000-8000-000000000002"], "reason": "make", "photo_ids": [4]} => 409
 /api/orders/25/remake/form
 @installer POST /api/orders/25/remake/cancel {"note": "잘못 접수했습니다"}
 @installer POST /api/orders/25/remake {"item_refs": ["00000000-0000-4000-8000-000000000002"], "reason": "unknown", "photo_ids": [4], "rest_installed": true, "idempotency_key": "remake-2"}
-@admin POST /api/orders/25/remake/decide {"route": "fly"}
+@admin POST /api/orders/25/remake/decide {"route": "fly"} => 400
 @admin POST /api/orders/25/remake/decide {"route": "factory", "decided_reason": "make"}
 @lead POST /api/orders/25/remake/make {"step": "start"}
 @lead POST /api/orders/25/remake/make {"step": "done"}
 @admin POST /api/orders/25/remake/visit {"date": "2026-12-22", "time": "오전", "workers": ["시험시공"]}
-@installer POST /api/orders/25/remake/cancel {}
+@installer POST /api/orders/25/remake/cancel {} => 409
 /api/orders/25/remake/form
 
 # 재방문 수당
-@admin POST /api/installer-pay/remake-line {"order_id": 24, "cycle_id": "없음", "amount": 50000}
-@admin POST /api/installer-pay/remake-line {"order_id": "가", "cycle_id": "", "amount": 50000}
-@viewer POST /api/installer-pay/remake-line {"order_id": 24, "cycle_id": "없음", "amount": 50000}
+@admin POST /api/installer-pay/remake-line {"order_id": 24, "cycle_id": "없음", "amount": 50000} => 400
+@admin POST /api/installer-pay/remake-line {"order_id": "가", "cycle_id": "", "amount": 50000} => 400
+@viewer POST /api/installer-pay/remake-line {"order_id": 24, "cycle_id": "없음", "amount": 50000} => 403
 
 # 바뀐 결과가 화면에 그대로 나오는지
 @installer /erp/construction/dashboard

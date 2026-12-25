@@ -4,157 +4,157 @@
 
 # 제작 시작: 되는 것, 이미 시작한 주문, 도면 없는 주문, 권한 없음, 없는 주문, 지운 주문
 @lead POST /api/orders/2/production/start {}
-@lead POST /api/orders/2/production/start {}
-@cutter POST /api/orders/33/production/start {}
+@lead POST /api/orders/2/production/start {} => 409
+@cutter POST /api/orders/33/production/start {} => 403
 @lead POST /api/orders/33/production/start {"idempotency_key": "start-33"}
 @lead POST /api/orders/33/production/start {"idempotency_key": "start-33"}
 @lead POST /api/orders/34/production/start {"idempotency_key": "start-34"}
 @lead POST /api/orders/34/production/start {"idempotency_key": "start-34"}
-@lead POST /api/orders/35/production/start {}
+@lead POST /api/orders/35/production/start {} => 409
 @admin POST /api/orders/35/production/start {"admin_override": true, "override_reason": "손님이 전화로 확인했습니다"}
-@lead POST /api/orders/15/production/start {}
-@sales POST /api/orders/2/production/start {}
-@viewer POST /api/orders/2/production/start {}
-@partner POST /api/orders/2/production/start {}
-@lead POST /api/orders/999/production/start {}
-@lead POST /api/orders/28/production/start {}
+@lead POST /api/orders/15/production/start {} => 409
+@sales POST /api/orders/2/production/start {} => 403
+@viewer POST /api/orders/2/production/start {} => 403
+@partner POST /api/orders/2/production/start {} => 403
+@lead POST /api/orders/999/production/start {} => 404
+@lead POST /api/orders/28/production/start {} => 404
 
 # 공정 칸: 켜기 · 끄기 · 보기만 하는 칸 · 틀린 값 · 권한 없음
 @lead POST /api/orders/15/production/steps {"key": "assemble", "done": true}
 @lead POST /api/orders/15/production/steps {"key": "assemble", "done": false}
-@lead POST /api/orders/15/production/steps {"key": "edge", "done": true}
-@lead POST /api/orders/15/production/steps {"key": "paint", "done": true}
-@lead POST /api/orders/15/production/steps {"key": "cut", "done": "yes"}
-@cutter POST /api/orders/15/production/steps {"key": "inspect", "done": true}
-@viewer POST /api/orders/15/production/steps {"key": "cut", "done": true}
-@lead POST /api/orders/999/production/steps {"key": "cut", "done": true}
-@lead POST /api/orders/1/production/steps {"key": "cut", "done": true}
+@lead POST /api/orders/15/production/steps {"key": "edge", "done": true} => 403
+@lead POST /api/orders/15/production/steps {"key": "paint", "done": true} => 400
+@lead POST /api/orders/15/production/steps {"key": "cut", "done": "yes"} => 400
+@cutter POST /api/orders/15/production/steps {"key": "inspect", "done": true} => 403
+@viewer POST /api/orders/15/production/steps {"key": "cut", "done": true} => 403
+@lead POST /api/orders/999/production/steps {"key": "cut", "done": true} => 404
+@lead POST /api/orders/1/production/steps {"key": "cut", "done": true} => 409
 
 # 보류: 걸기 · 다시 걸기 · 풀기 · 까닭 없음 · 반장이 아닌 사람 · 권한 없음
 @lead POST /api/orders/1/production/hold {"active": true, "reason": "손님이 색을 다시 고르는 중"}
-@lead POST /api/orders/1/production/hold {"active": true, "reason": "자재를 기다리는 중"}
-@cutter POST /api/orders/1/production/hold {"active": false}
+@lead POST /api/orders/1/production/hold {"active": true, "reason": "자재를 기다리는 중"} => 409
+@cutter POST /api/orders/1/production/hold {"active": false} => 403
 @lead POST /api/orders/1/production/hold {"active": false}
 @lead POST /api/orders/1/production/hold {"active": true}
-@lead POST /api/orders/1/production/hold {"active": "yes", "reason": "가"}
-@cutter POST /api/orders/1/production/hold {"active": true, "reason": "가"}
-@sales POST /api/orders/1/production/hold {"active": true, "reason": "가"}
-@lead POST /api/orders/999/production/hold {"active": true, "reason": "가"}
+@lead POST /api/orders/1/production/hold {"active": "yes", "reason": "가"} => 400
+@cutter POST /api/orders/1/production/hold {"active": true, "reason": "가"} => 403
+@sales POST /api/orders/1/production/hold {"active": true, "reason": "가"} => 403
+@lead POST /api/orders/999/production/hold {"active": true, "reason": "가"} => 404
 
 # 불량: 넣기 · 까닭 없음 · 처리함 · 처리 취소 · 없는 불량 · 권한 없음
 @cutter POST /api/orders/1/production/defect {"reason": "가공 오류", "memo": "구멍 자리가 틀렸습니다"}
 @cutter POST /api/orders/1/production/defect {"reason": "파손", "idempotency_key": "defect-1"}
 @cutter POST /api/orders/1/production/defect {"reason": "파손", "idempotency_key": "defect-1"}
-@cutter POST /api/orders/1/production/defect {}
-@viewer POST /api/orders/1/production/defect {"reason": "가공 오류"}
-@lead POST /api/orders/999/production/defect {"reason": "가공 오류"}
+@cutter POST /api/orders/1/production/defect {} => 400
+@viewer POST /api/orders/1/production/defect {"reason": "가공 오류"} => 403
+@lead POST /api/orders/999/production/defect {"reason": "가공 오류"} => 404
 @lead POST /api/orders/7/production/defects/2/resolve {"done": true}
 @lead POST /api/orders/7/production/defects/2/resolve {"done": true}
 @lead POST /api/orders/7/production/defects/2/resolve {"done": false}
-@lead POST /api/orders/7/production/defects/2/resolve {}
-@cutter POST /api/orders/7/production/defects/2/resolve {"done": true}
-@viewer POST /api/orders/7/production/defects/2/resolve {"done": true}
-@lead POST /api/orders/1/production/defects/2/resolve {"done": true}
-@lead POST /api/orders/7/production/defects/999/resolve {"done": true}
+@lead POST /api/orders/7/production/defects/2/resolve {} => 400
+@cutter POST /api/orders/7/production/defects/2/resolve {"done": true} => 403
+@viewer POST /api/orders/7/production/defects/2/resolve {"done": true} => 403
+@lead POST /api/orders/1/production/defects/2/resolve {"done": true} => 404
+@lead POST /api/orders/7/production/defects/999/resolve {"done": true} => 404
 
 # 바뀐 것 확인
 @lead POST /api/orders/10/production/change-ack {"idempotency_key": "ack-10"}
 @lead POST /api/orders/10/production/change-ack {"idempotency_key": "ack-10"}
 @lead POST /api/orders/1/production/change-ack {}
-@viewer POST /api/orders/10/production/change-ack {}
-@lead POST /api/orders/999/production/change-ack {}
+@viewer POST /api/orders/10/production/change-ack {} => 403
+@lead POST /api/orders/999/production/change-ack {} => 404
 
 # 하루치 완료(시공일을 나눈 주문): 첫날 · 되풀이 · 취소 · 마지막 날 · 틀린 날짜
-@lead POST /api/orders/3/production/date-done {"date": "2026-12-17", "done": true, "idempotency_key": "date-1"}
-@lead POST /api/orders/3/production/date-done {"date": "2026-12-17", "done": true, "idempotency_key": "date-1"}
+@lead POST /api/orders/3/production/date-done {"date": "2026-12-17", "done": true, "idempotency_key": "date-1"} => 409
+@lead POST /api/orders/3/production/date-done {"date": "2026-12-17", "done": true, "idempotency_key": "date-1"} => 409
 @lead POST /api/orders/3/production/date-done {"date": "2026-12-17", "done": false}
-@lead POST /api/orders/3/production/date-done {"date": "2026-12-17", "done": true}
-@lead POST /api/orders/3/production/date-done {"date": "2026-12-21", "done": true}
-@lead POST /api/orders/3/production/date-done {"date": "2026-12-30", "done": true}
-@lead POST /api/orders/3/production/date-done {"date": "2026-13-40", "done": true}
-@lead POST /api/orders/1/production/date-done {"date": "2026-12-17", "done": true}
-@sales POST /api/orders/3/production/date-done {"date": "2026-12-17", "done": true}
+@lead POST /api/orders/3/production/date-done {"date": "2026-12-17", "done": true} => 409
+@lead POST /api/orders/3/production/date-done {"date": "2026-12-21", "done": true} => 409
+@lead POST /api/orders/3/production/date-done {"date": "2026-12-30", "done": true} => 409
+@lead POST /api/orders/3/production/date-done {"date": "2026-13-40", "done": true} => 400
+@lead POST /api/orders/1/production/date-done {"date": "2026-12-17", "done": true} => 409
+@sales POST /api/orders/3/production/date-done {"date": "2026-12-17", "done": true} => 403
 
-@admin POST /api/orders/3/production/date-done {"date": "2026-12-17", "done": true, "admin_override": true, "override_reason": "급한 시공이라 먼저 넘깁니다"}
+@admin POST /api/orders/3/production/date-done {"date": "2026-12-17", "done": true, "admin_override": true, "override_reason": "급한 시공이라 먼저 넘깁니다"} => 409
 # 도면 작업이 모두 끝난 주문: 첫날 · 되풀이 · 취소 · 마지막 날(제작 완료로 넘어간다)
 @lead POST /api/orders/36/production/date-done {"date": "2026-12-17", "done": true, "idempotency_key": "date-36"}
 @lead POST /api/orders/36/production/date-done {"date": "2026-12-17", "done": true, "idempotency_key": "date-36"}
 @lead POST /api/orders/36/production/date-done {"date": "2026-12-17", "done": false}
 @lead POST /api/orders/36/production/date-done {"date": "2026-12-17", "done": true}
 @lead POST /api/orders/36/production/date-done {"date": "2026-12-21", "done": true}
-@lead POST /api/orders/36/production/date-done {"date": "2026-12-17", "done": false}
+@lead POST /api/orders/36/production/date-done {"date": "2026-12-17", "done": false} => 409
 
 # 공장 하나 완료(두 공장이 나눠 만드는 주문): 1공장 · 되풀이 · 취소 · 2공장 · 틀린 공장
-@lead POST /api/orders/4/production/factory-done {"factory": 1, "done": true, "idempotency_key": "factory-1"}
-@lead POST /api/orders/4/production/factory-done {"factory": 1, "done": true, "idempotency_key": "factory-1"}
+@lead POST /api/orders/4/production/factory-done {"factory": 1, "done": true, "idempotency_key": "factory-1"} => 409
+@lead POST /api/orders/4/production/factory-done {"factory": 1, "done": true, "idempotency_key": "factory-1"} => 409
 @lead POST /api/orders/4/production/factory-done {"factory": 1, "done": false}
-@lead POST /api/orders/4/production/factory-done {"factory": 1, "done": true}
-@lead2 POST /api/orders/4/production/factory-done {"factory": 2, "done": true}
-@lead POST /api/orders/4/production/factory-done {"factory": 3, "done": true}
-@lead POST /api/orders/1/production/factory-done {"factory": 1, "done": true}
-@viewer POST /api/orders/4/production/factory-done {"factory": 1, "done": true}
+@lead POST /api/orders/4/production/factory-done {"factory": 1, "done": true} => 409
+@lead2 POST /api/orders/4/production/factory-done {"factory": 2, "done": true} => 409
+@lead POST /api/orders/4/production/factory-done {"factory": 3, "done": true} => 400
+@lead POST /api/orders/1/production/factory-done {"factory": 1, "done": true} => 409
+@viewer POST /api/orders/4/production/factory-done {"factory": 1, "done": true} => 403
 
-@admin POST /api/orders/4/production/factory-done {"factory": 1, "done": true, "admin_override": true, "override_reason": "급한 시공이라 먼저 넘깁니다"}
+@admin POST /api/orders/4/production/factory-done {"factory": 1, "done": true, "admin_override": true, "override_reason": "급한 시공이라 먼저 넘깁니다"} => 409
 # 도면 작업이 모두 끝난 주문: 1공장 · 되풀이 · 취소 · 마지막 공장(제작 완료로 넘어간다)
 @lead POST /api/orders/37/production/factory-done {"factory": 1, "done": true, "idempotency_key": "factory-37"}
 @lead POST /api/orders/37/production/factory-done {"factory": 1, "done": true, "idempotency_key": "factory-37"}
 @lead POST /api/orders/37/production/factory-done {"factory": 1, "done": false}
 @lead POST /api/orders/37/production/factory-done {"factory": 1, "done": true}
 @lead2 POST /api/orders/37/production/factory-done {"factory": 2, "done": true}
-@lead POST /api/orders/37/production/factory-done {"factory": 1, "done": false}
+@lead POST /api/orders/37/production/factory-done {"factory": 1, "done": false} => 409
 
 # 완료: 덜 끝난 주문 · 다 끝난 주문 · 되풀이 · 보류한 주문 · 관리자가 까닭을 적고 넘김
-@lead POST /api/orders/1/production/complete {}
+@lead POST /api/orders/1/production/complete {} => 409
 @lead POST /api/orders/16/production/complete {"idempotency_key": "complete-16"}
 @lead POST /api/orders/16/production/complete {"idempotency_key": "complete-16"}
-@lead POST /api/orders/6/production/complete {}
-@lead POST /api/orders/6/production/complete {"release_hold": true}
+@lead POST /api/orders/6/production/complete {} => 409
+@lead POST /api/orders/6/production/complete {"release_hold": true} => 409
 @admin POST /api/orders/1/production/complete {"admin_override": true, "override_reason": "급한 시공이라 먼저 넘깁니다"}
-@viewer POST /api/orders/16/production/complete {}
-@lead POST /api/orders/999/production/complete {}
+@viewer POST /api/orders/16/production/complete {} => 403
+@lead POST /api/orders/999/production/complete {} => 404
 
 # 완료 취소: 다 되돌리기 · 공장이나 도면을 골라 되돌리기 · 완료하지 않은 주문
 @lead POST /api/orders/17/production/uncomplete {}
 @lead POST /api/orders/16/production/uncomplete {"keys": ["orders/16/drawing/1.png"]}
 @lead POST /api/orders/37/production/uncomplete {"factories": [2]}
-@lead POST /api/orders/4/production/uncomplete {"factories": [2]}
+@lead POST /api/orders/4/production/uncomplete {"factories": [2]} => 409
 @lead POST /api/orders/19/production/uncomplete {}
-@lead POST /api/orders/2/production/uncomplete {}
-@sales POST /api/orders/18/production/uncomplete {}
-@lead POST /api/orders/999/production/uncomplete {}
+@lead POST /api/orders/2/production/uncomplete {} => 409
+@sales POST /api/orders/18/production/uncomplete {} => 403
+@lead POST /api/orders/999/production/uncomplete {} => 404
 
 # 고쳐서 다시 제작: 까닭과 도면 고르기 · 까닭 없음 · 고르지 않음
 @lead POST /api/orders/18/production/rework {"reason": "치수가 달라 문짝을 다시 만듭니다", "keys": ["orders/18/drawing/1.png"]}
-@lead POST /api/orders/18/production/rework {"reason": "치수가 달라 문짝을 다시 만듭니다"}
-@lead POST /api/orders/18/production/rework {"keys": ["orders/18/drawing/1.png"]}
-@viewer POST /api/orders/18/production/rework {"reason": "가", "keys": ["orders/18/drawing/1.png"]}
-@lead POST /api/orders/999/production/rework {"reason": "가"}
+@lead POST /api/orders/18/production/rework {"reason": "치수가 달라 문짝을 다시 만듭니다"} => 409
+@lead POST /api/orders/18/production/rework {"keys": ["orders/18/drawing/1.png"]} => 409
+@viewer POST /api/orders/18/production/rework {"reason": "가", "keys": ["orders/18/drawing/1.png"]} => 403
+@lead POST /api/orders/999/production/rework {"reason": "가"} => 404
 
 # AS 생산 완료
 @lead POST /api/orders/26/production/as-done {"done": true}
 @lead POST /api/orders/26/production/as-done {"done": true}
 @lead POST /api/orders/26/production/as-done {"done": false}
-@lead POST /api/orders/26/production/as-done {}
-@lead POST /api/orders/1/production/as-done {"done": true}
-@viewer POST /api/orders/26/production/as-done {"done": true}
-@lead POST /api/orders/999/production/as-done {"done": true}
+@lead POST /api/orders/26/production/as-done {} => 400
+@lead POST /api/orders/1/production/as-done {"done": true} => 409
+@viewer POST /api/orders/26/production/as-done {"done": true} => 403
+@lead POST /api/orders/999/production/as-done {"done": true} => 404
 
 # 제작 취소(시작 전으로 되돌림): 까닭 있음 · 없음 · 시작하지 않은 주문
 @lead POST /api/orders/10/production/cancel {"reason": "손님이 날짜를 미뤘습니다"}
 @lead POST /api/orders/12/production/cancel {}
-@lead POST /api/orders/10/production/cancel {"reason": "손님이 날짜를 미뤘습니다"}
-@cutter POST /api/orders/12/production/cancel {"reason": "가"}
-@viewer POST /api/orders/12/production/cancel {"reason": "가"}
-@lead POST /api/orders/999/production/cancel {"reason": "가"}
+@lead POST /api/orders/10/production/cancel {"reason": "손님이 날짜를 미뤘습니다"} => 409
+@cutter POST /api/orders/12/production/cancel {"reason": "가"} => 403
+@viewer POST /api/orders/12/production/cancel {"reason": "가"} => 403
+@lead POST /api/orders/999/production/cancel {"reason": "가"} => 404
 
 # 출고 상태
 @admin POST /api/orders/19/logistics {"status": "SCHEDULED"}
 @shipper POST /api/orders/20/logistics {"status": "SHIPPED_PENDING"}
-@lead POST /api/orders/20/logistics {"status": "SCHEDULED"}
-@admin POST /api/orders/20/logistics {"status": "SHIPPED"}
-@admin POST /api/orders/20/logistics {}
-@viewer POST /api/orders/20/logistics {"status": "SCHEDULED"}
-@admin POST /api/orders/999/logistics {"status": "SCHEDULED"}
+@lead POST /api/orders/20/logistics {"status": "SCHEDULED"} => 403
+@admin POST /api/orders/20/logistics {"status": "SHIPPED"} => 409
+@admin POST /api/orders/20/logistics {} => 400
+@viewer POST /api/orders/20/logistics {"status": "SCHEDULED"} => 403
+@admin POST /api/orders/999/logistics {"status": "SCHEDULED"} => 404
 
 # 바뀐 결과가 생산 첫 화면과 작업 시트에 그대로 나오는지
 /erp/production/home
