@@ -9,7 +9,7 @@ from typing import Any
 from sqlalchemy import and_, or_
 
 from foms.services.datetime_kst import now_utc_naive
-from foms.services.notifications.recipients import fan_out_new_notification
+from foms.core.notify import fan_out_new_notification
 from models import Notification, Order, OrderFieldChange, OrderScheduleDate, PartnerOrg, User
 
 TIME_LIMIT = 20
@@ -24,7 +24,7 @@ _REQUEST_TIME = Order.structured_data["partner_intake"]["requested_construction"
 REQUEST_CLOSED_STAGES = frozenset({"CONSTRUCTION", "CS", "COMPLETED", "AS", "AS_RECEIVED", "AS_COMPLETED"})
 
 # 시공을 마친 뒤 단계 — 희망일을 그 날 시공 · 출고로 더 세지 않는다. 시공 단계(= 제작 완료, 아직 안 나감)는 고치기는
-# 닫혀도 그 날에 센다(사장님 2026-11-29 답 62 "협력사 주문 사라짐" — 출고 날에 [제작 완료]를 누르면 그 날에서 빠졌다).
+# 닫혀도 그 날에 센다(출고 날에 [제작 완료]를 누르면 그 날에서 빠지던 것을 막는다).
 WISH_DAY_DROPPED_STAGES = REQUEST_CLOSED_STAGES - {"CONSTRUCTION"}
 _DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
@@ -54,7 +54,7 @@ def clean_request(data: dict[str, Any]) -> dict[str, str] | None:
 
 
 def request_text(request: dict[str, Any] | None) -> str:
-    """'2026-10-30 오후' 처럼 한 줄(없으면 빈 문자열)."""
+    """날짜와 시간을 한 줄로 잇는다(없으면 빈 문자열)."""
     if not isinstance(request, dict):
         return ""
     return " ".join(v for v in (str(request.get("date") or ""), str(request.get("time") or "")) if v)
@@ -89,26 +89,29 @@ def notify_shipment_request(db, user: Any, order_id: int, customer: str, request
     fan_out_new_notification(db, notification, actor_user_id=user.id)
 
 
+def _sent_request(sd: dict[str, Any]) -> dict[str, Any] | None:
+    """협력사가 보낸 희망 시공일 묶음(날짜 · 시간이 모두 비면 None)."""
+    intake = sd.get("partner_intake") if isinstance(sd.get("partner_intake"), dict) else {}
+    request = intake.get("requested_construction")
+    return request if request_text(request) else None
+
+
 def pending_request(sd: Any, stage: str) -> dict[str, Any] | None:
     """우리가 아직 확정하지 않은 희망 시공일 묶음(없으면 None) — 목록 · 대시보드 · 출고 화면 표시용."""
     if not isinstance(sd, dict) or not request_open(sd, stage):
         return None
-    intake = sd.get("partner_intake") if isinstance(sd.get("partner_intake"), dict) else {}
-    request = intake.get("requested_construction")
-    return request if request_text(request) else None
+    return _sent_request(sd)
 
 
 def wish_day_request(sd: Any, stage: str) -> dict[str, Any] | None:
     """그 날 시공 · 출고로 셀 희망 시공일 묶음(없으면 None) — 출고 화면 · 생산 날짜 · 대시보드 · 달력이 같은 날로 놓는다.
 
-    :func:`pending_request` 와 달리 시공 단계(제작 완료 뒤 시공 전)도 센다(:data:`WISH_DAY_DROPPED_STAGES`, 답 62). 우리
+    :func:`pending_request` 와 달리 시공 단계(제작 완료 뒤 시공 전)도 센다(:data:`WISH_DAY_DROPPED_STAGES`). 우리
     시공일이 잡히면 시공일이 이긴다(None).
     """
     if not isinstance(sd, dict) or construction_confirmed(sd) or (stage or "").upper() in WISH_DAY_DROPPED_STAGES:
         return None
-    intake = sd.get("partner_intake") if isinstance(sd.get("partner_intake"), dict) else {}
-    request = intake.get("requested_construction")
-    return request if request_text(request) else None
+    return _sent_request(sd)
 
 
 def _no_build_conds() -> tuple:
@@ -190,7 +193,7 @@ def pending_request_counts(query, dates: list[str]) -> dict[str, int]:
 
 
 def pending_request_rows(query, dates: list[str]) -> list[tuple[int, str, Any]]:
-    """확정 대기 희망 시공 (주문 번호, 희망일, structured_data) — 그날 출고가를 더할 때 쓴다(사용자 결정 2026-10-29)."""
+    """확정 대기 희망 시공 (주문 번호, 희망일, structured_data) — 그날 출고가를 더할 때 쓴다."""
     if not dates:
         return []
     rows = (query.filter(partner_request_on(dates))
@@ -199,7 +202,7 @@ def pending_request_rows(query, dates: list[str]) -> list[tuple[int, str, Any]]:
 
 
 def pending_request_orders(query, dates: list[str]) -> list[tuple[Any, str]]:
-    """확정 대기 희망 시공 (주문, 희망일) — 출고 화면이 그날 목록 · 자수에 넣을 때 쓴다(사용자 결정 2026-10-29).
+    """확정 대기 희망 시공 (주문, 희망일) — 출고 화면이 그날 목록 · 자수에 넣을 때 쓴다.
 
     시공일 없는 협력사 주문이라 몇 건뿐이다 — 담당 거르기 · 품목 자수에 structured_data 가 필요해 주문째 읽는다.
     """
@@ -210,7 +213,7 @@ def pending_request_orders(query, dates: list[str]) -> list[tuple[Any, str]]:
 
 
 def pending_request_texts(db, order_ids: set[int]) -> dict[int, str]:
-    """주문 번호별 확정 대기 희망 시공일 한 줄('2026-10-30 오후'). 대상이 아니면 빠진다."""
+    """주문 번호별 확정 대기 희망 시공일 한 줄(날짜와 시간). 대상이 아니면 빠진다."""
     if not order_ids:
         return {}
     rows = _unconfirmed_partner_orders(
@@ -223,7 +226,7 @@ def pending_request_texts(db, order_ids: set[int]) -> dict[int, str]:
 def shipment_pending_requests(db, limit: int = _SHIPMENT_SCAN_LIMIT) -> list[dict[str, Any]]:
     """출고 화면 '협력사 희망 시공일 · 확정 대기' 판 — 희망일이 이른 순(날짜 없는 건 뒤).
 
-    판(설계서 2026-11-04-shipment-partner-request-board §2.5)이 쓰는 제품 이름 · 현장 주소 · 협력사 시간 글도
+    판(설계서 shipment-partner-request-board §2.5)이 쓰는 제품 이름 · 현장 주소 · 협력사 시간 글도
     싣는다. 자수는 라우트가 붙인다(판 안 건은 이미 읽은 주문, 나머지만 따로 — :func:`pending_units`).
     """
     rows = _unconfirmed_partner_orders(

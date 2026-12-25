@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime
+from dataclasses import dataclass
 from typing import Any
 
 from foms.areas.partner_portal.queries.construction_calendar import _base
@@ -44,6 +45,56 @@ def _weather_cell(wx_day: Any) -> dict[str, Any]:
     }
 
 
+@dataclass(frozen=True)
+class _MonthFacts:
+    """달력 칸을 채울 날짜별 값."""
+
+    count_by: dict[str, Any]
+    amount_by: dict[str, Any]
+    day_orders: dict[str, Any]
+    holidays: Any
+    weather: dict[str, Any]
+
+
+def _day_cell(day: datetime.date, first: datetime.date, today: datetime.date, facts: _MonthFacts) -> dict[str, Any]:
+    iso = day.isoformat()
+    in_month = (day.year, day.month) == (first.year, first.month)
+    count = int(facts.count_by.get(iso, 0) or 0) if in_month else 0
+    amount = int(facts.amount_by.get(iso, 0) or 0) if in_month else 0
+    cell = {
+        "iso": iso, "day": day.day, "dow": (day.weekday() + 1) % 7, "in_month": in_month,
+        "is_today": day == today, "is_past": day < today, "is_holiday": iso in facts.holidays,
+        "count": count, "own": len(facts.day_orders.get(iso, ())) if in_month else 0,
+        "amount_pill": _pill_label(amount), "amount_label": man_label(amount),
+    }
+    cell.update(_weather_cell(facts.weather.get(iso) if in_month else None))
+    return cell
+
+
+def _month_weeks(first: datetime.date, last: datetime.date, today: datetime.date,
+                 facts: _MonthFacts) -> list[list[dict[str, Any]]]:
+    """일요일에 시작하는 주 격자."""
+    grid_start = first - datetime.timedelta(days=(first.weekday() + 1) % 7)
+    grid_end = last + datetime.timedelta(days=(5 - last.weekday()) % 7)
+    days = [grid_start + datetime.timedelta(days=i) for i in range((grid_end - grid_start).days + 1)]
+    cells = [_day_cell(day, first, today, facts) for day in days]
+    return [cells[i:i + 7] for i in range(0, len(cells), 7)]
+
+
+def _today_line(cells: list[dict[str, Any]], month: int) -> dict[str, Any] | None:
+    """홈 대시보드 '오늘' 줄 값. 이 달에 오늘이 없으면 None."""
+    for c in cells:
+        if c["is_today"]:
+            return {"iso": c["iso"], "label": f"{month}/{c['day']} ({'일월화수목금토'[c['dow']]})",
+                    "count": c["count"], "own": c["own"], "amount": c["amount_label"]}
+    return None
+
+
+def _month_link(target: datetime.date, this_month: datetime.date) -> str | None:
+    """넘겨 볼 수 있는 달이면 그 달, 아니면 None."""
+    return target.strftime("%Y-%m") if abs(_month_gap(target, this_month)) <= MONTH_SPAN else None
+
+
 def partner_construction_calendar(db, org_id: int, month: str | None = None,
                                   today: datetime.date | None = None) -> dict[str, Any]:
     """월 달력(일요일 시작 주 격자). 칸 = 날짜 · 전체 시공 건수 · 그 협력사 출고가."""
@@ -61,50 +112,26 @@ def partner_construction_calendar(db, org_id: int, month: str | None = None,
     own_base = base.filter(Order.partner_org_id == org_id)
     amount_by, month_amount = _construction_amounts(own_base, dates)
     day_orders = own_orders_by_day(own_base, dates)
-    holidays = get_holidays_kr(first.year)
-    wx_days = (_weather_window(db, first) or {}).get("days") or {}
-
-    grid_start = first - datetime.timedelta(days=(first.weekday() + 1) % 7)
-    grid_end = last + datetime.timedelta(days=(5 - last.weekday()) % 7)
-    weeks: list[list[dict[str, Any]]] = []
-    day = grid_start
-    while day <= grid_end:
-        week = []
-        for col in range(7):
-            iso = day.isoformat()
-            in_month = first <= day <= last
-            count = int(cons_by.get(iso, 0) or 0) if in_month else 0
-            amount = int(amount_by.get(iso, 0) or 0) if in_month else 0
-            cell = {
-                "iso": iso, "day": day.day, "dow": col, "in_month": in_month,
-                "is_today": day == today, "is_past": day < today, "is_holiday": iso in holidays,
-                "count": count, "own": len(day_orders.get(iso, ())) if in_month else 0,
-                "amount_pill": _pill_label(amount), "amount_label": man_label(amount),
-            }
-            cell.update(_weather_cell(wx_days.get(iso) if in_month else None))
-            week.append(cell)
-            day += datetime.timedelta(days=1)
-        weeks.append(week)
-
-    prev_first = _shift_month(first, -1)
+    facts = _MonthFacts(count_by=cons_by, amount_by=amount_by, day_orders=day_orders,
+                        holidays=get_holidays_kr(first.year),
+                        weather=(_weather_window(db, first) or {}).get("days") or {})
+    weeks = _month_weeks(first, last, today, facts)
+    month_cells = [c for week in weeks for c in week if c["in_month"]]
     return {
         "month": first.strftime("%Y-%m"),
         "label": f"{first.year}년 {first.month}월",
         "is_this_month": first == this_month,
         "photo": month_photo(first.month),  # 우리 달력과 같은 달 사진 머리띠(흰 글씨가 읽히게)
-        "prev": prev_first.strftime("%Y-%m") if abs(_month_gap(prev_first, this_month)) <= MONTH_SPAN else None,
-        "next": next_first.strftime("%Y-%m") if abs(_month_gap(next_first, this_month)) <= MONTH_SPAN else None,
+        "prev": _month_link(_shift_month(first, -1), this_month),
+        "next": _month_link(next_first, this_month),
         "weeks": weeks,
         "construction_total": sum(int(v or 0) for v in cons_by.values()),
-        "wx_legend": _weather_legend([c for w in weeks for c in w if c["in_month"] and c["wx"]]),
+        "wx_legend": _weather_legend([c for c in month_cells if c["wx"]]),
         "own_amount_label": man_label(month_amount) or "0원",
         "own_total": len({row["id"] for rows in day_orders.values() for row in rows}),
         # 홈 대시보드 '오늘' 줄(우리 모바일 홈 오늘 요약 자리) — 이 달에 오늘이 있을 때만.
-        "today": next(({"iso": c["iso"], "label": f"{first.month}/{c['day']} ({'일월화수목금토'[c['dow']]})",
-                        "count": c["count"], "own": c["own"], "amount": c["amount_label"]}
-                       for w in weeks for c in w if c["in_month"] and c["is_today"]), None),
+        "today": _today_line(month_cells, first.month),
         "day_orders": day_orders,
         # 날짜 고르기 달력(flatpickr)이 칸마다 붙일 숫자 — 이 달 칸만.
-        "days": {c["iso"]: {"count": c["count"], "amount": c["amount_pill"]}
-                 for w in weeks for c in w if c["in_month"]},
+        "days": {c["iso"]: {"count": c["count"], "amount": c["amount_pill"]} for c in month_cells},
     }

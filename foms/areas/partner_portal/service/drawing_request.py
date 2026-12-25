@@ -4,28 +4,24 @@ from __future__ import annotations
 
 import copy
 import datetime
-import hashlib
-import json
 from typing import Any
-
-from sqlalchemy.orm.attributes import flag_modified
 
 from foms.areas.partner_portal.queries.orders import notify_partner_teams
 from foms.areas.partner_portal.service.measure_ready import PRE_DRAWING_STAGES, order_drawing_missing
+from foms.areas.partner_portal.service.quest_approval import (
+    advance_after_approval,
+    approve_stage_quest,
+    record_quest_approval,
+    store_order_doc,
+)
 from foms.services.audit_writer import normalize_security_detail
 from foms.services.auth.partner_scope import partner_can_read_order
-from foms.services.erp_policy import STAGE_NAME_TO_CODE, create_quest_from_template, get_stage
-from foms.services.erp_sync_columns import sync_erp_flat_columns
+from foms.services.erp_policy import get_stage
 from foms.services.orders.confirm_drawing_gate import normalize_stage_code
-from foms.services.orders.quest_transition_service import (
-    advance_stage_on_quest_completion,
-    find_stage_quest_for_approve,
-)
 from foms.services.orders.revision import lock_order_row
-from models import OrderEvent, SecurityLog
+from models import SecurityLog
 
 _COMMAND = "PARTNER_DRAWING_REQUEST"
-_SOURCE_SCREEN = "partner_portal"
 
 
 class PartnerDrawingRequestError(ValueError):
@@ -35,26 +31,6 @@ class PartnerDrawingRequestError(ValueError):
         super().__init__(message)
         self.status = status
         self.missing = missing or []
-
-
-def _approve_measure_quest(sd: dict[str, Any], stage_code: str, approver: str, user_id: int, now: datetime.datetime) -> None:
-    """실측 quest 를 협력사 이름으로 승인 · 완료한다(없으면 템플릿으로 만든다). ``sd`` 를 제자리에서 고친다."""
-    stage_name = {v: k for k, v in STAGE_NAME_TO_CODE.items()}.get(stage_code, stage_code)
-    quest, index = find_stage_quest_for_approve(sd, stage_name, stage_code)
-    if quest is None:
-        quest = create_quest_from_template(stage_name, "", sd)
-        if quest is None:
-            return
-        sd.setdefault("quests", []).append(quest)
-        index = len(sd["quests"]) - 1
-    stamp = now.isoformat()
-    quest = dict(quest)
-    quest["assignee_approval"] = {"approved": True, "approved_by": user_id, "approved_by_name": approver,
-                                  "approved_at": stamp}
-    quest["status"] = "COMPLETED"
-    quest["completed_at"] = stamp
-    quest["updated_at"] = stamp
-    sd["quests"][index] = quest
 
 
 def request_partner_drawing(db, user: Any, order_id: int) -> Any:
@@ -75,32 +51,11 @@ def request_partner_drawing(db, user: Any, order_id: int) -> Any:
         raise PartnerDrawingRequestError("도면을 요청하려면 더 넣어야 할 것이 있습니다.", 400, missing)
 
     now = datetime.datetime.now()
-    approver = f"{user.name} (협력사)"
-    _approve_measure_quest(sd, stage_code, approver, user.id, now)
+    approve_stage_quest(sd, stage_code, user, now)
     sd.setdefault("assignments", {})["owner_team"] = "DRAWING"
-    db.add(OrderEvent(
-        order_id=order.id,
-        event_type="QUEST_APPROVAL_CHANGED",
-        payload={
-            "domain": "SALES_DOMAIN",
-            "action": "QUEST_ASSIGNEE_APPROVED",
-            "target": "quest.assignee_approval",
-            "stage": stage_code,
-            "before": "not_approved",
-            "after": "approved",
-            "change_method": "API",
-            "source_screen": _SOURCE_SCREEN,
-            "reason": "협력사 실측 끝 · 도면 요청",
-            "is_override": False,
-            "override_reason": None,
-        },
-        created_by_user_id=user.id,
-    ))
-    order.structured_data = sd
-    flag_modified(order, "structured_data")
+    record_quest_approval(db, order, user, stage_code, "협력사 실측 끝 · 도면 요청")
     order.measurement_completed = True
-    order.updated_at = now
-    sync_erp_flat_columns(order, sd)
+    store_order_doc(order, sd, now)
     db.add(SecurityLog(
         user_id=user.id,
         message=f"협력사 도면 요청(실측 끝): #{order.id}",
@@ -110,16 +65,8 @@ def request_partner_drawing(db, user: Any, order_id: int) -> Any:
         detail=normalize_security_detail({"partner_org_id": order.partner_org_id}),
     ))
     body = {"order_id": order.id, "partner_drawing_request": True}
-    advance_stage_on_quest_completion(
-        db,
-        order_id=order.id,
-        actor_user_id=user.id,
-        scope_hash=hashlib.sha256(f"{_COMMAND}:{order.id}".encode("utf-8")).hexdigest(),
-        request_hash=hashlib.sha256(json.dumps(body, sort_keys=True).encode("utf-8")).hexdigest(),
-        reason="실측 완료 — 협력사 도면 요청",
-        source_screen=_SOURCE_SCREEN,
-        now=now,
-    )
+    advance_after_approval(db, order, user, command=_COMMAND, body=body, now=now,
+                           reason="실측 완료 — 협력사 도면 요청")
     customer = ((sd.get("parties") or {}).get("customer") or {}).get("name") or order.customer_name or ""
     head = f"[{(sd.get('partner_intake') or {}).get('partner_name') or '협력사'}] 주문 #{order.id} ({customer})"
     notify_partner_teams(db, user, order.id, (

@@ -4,34 +4,32 @@ from __future__ import annotations
 
 import copy
 import datetime
-import hashlib
-import json
 from typing import Any
-
-from sqlalchemy.orm.attributes import flag_modified
 
 from foms.areas.partner_portal.schemas.item_options import ItemOptionsError
 from foms.areas.partner_portal.service.item_options import confirm_partner_options
+from foms.areas.partner_portal.service.quest_approval import (
+    SOURCE_SCREEN,
+    advance_after_approval,
+    approve_stage_quest,
+    partner_approver,
+    record_quest_approval,
+    store_order_doc,
+)
 from foms.services.audit_writer import normalize_security_detail
 from foms.services.auth.partner_scope import partner_can_read_order
 from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
-from foms.services.erp_policy import STAGE_NAME_TO_CODE, create_quest_from_template, get_stage
-from foms.services.erp_sync_columns import sync_erp_flat_columns
+from foms.services.erp_policy import get_stage
 from foms.services.orders.confirm_drawing_gate import confirm_exit_block, normalize_stage_code
 from foms.services.orders.drawing_confirm_partial import PartialConfirmError, PartialConfirmPlan, plan_partial_confirm
 from foms.services.orders.drawing_customer_send import drawing_round_info
 from foms.services.orders.drawing_receipt_command import advance_receipt_stage, record_drawing_receipt
 from foms.services.orders.drawing_transfer import _is_drawing_key
-from foms.services.orders.quest_transition_service import (
-    advance_stage_on_quest_completion,
-    find_stage_quest_for_approve,
-)
 from foms.services.orders.revision import lock_order_row
 from foms.services.orders.state_axes import read_main_stage
-from models import OrderEvent, SecurityLog
+from models import SecurityLog
 
 _COMMAND = "PARTNER_DRAWING_APPROVE"
-_SOURCE_SCREEN = "partner_portal"
 
 
 class PartnerConfirmError(ValueError):
@@ -46,7 +44,7 @@ def final_drawings_for_partner(order: Any) -> list[dict[str, Any]]:
     """협력사에게 보여 줄 우리 최종 도면 — 도면팀이 넘긴 현재 파일만(협력사 초안은 제외).
 
     ``no`` 는 우리 ERP 도면 번호 — ``drawing_current_files`` 안 자리(1부터, 수정 요청 "2번 도면"과 같은 셈).
-    협력사 초안 같은 줄을 걸러도 번호를 다시 세지 않는다(사용자 2026-11-05 "도면 번호와 썸네일 번호가 같아야").
+    협력사 초안 같은 줄을 걸러도 번호를 다시 세지 않는다(도면 번호와 작은 그림 번호가 같아야 한다).
     """
     sd = order.structured_data if isinstance(order.structured_data, dict) else {}
     numbers: dict[str, int] = {}
@@ -59,17 +57,8 @@ def final_drawings_for_partner(order: Any) -> list[dict[str, Any]]:
     ]
 
 
-def approve_partner_drawing(db, user: Any, order_id: int, *, idempotency_key: str | None = None,
-                            options: Any = None) -> Any:
-    """협력사가 최종 도면을 확인하고 제작을 요청한다(호출자가 commit).
-
-    협력사 옵션 줄이 있는 주문이면 같은 트랜잭션에서 옵션도 확정한다(설계서 2026-11-03-partner-statement §5.4) —
-    "상담 후 정함" 품목은 ``options``(``{품목 uid: 고른 옵션}``)로 고른 값을 넣고, 지금 값을 확정본으로 복사하며,
-    확정 목록의 지문을 감사 기록에 남긴다.
-
-    Raises:
-        PartnerConfirmError: 주문 없음(404)·도면 확인 차례 아님·도면 미확정(409).
-    """
+def _order_to_approve(db, user: Any, order_id: int) -> tuple[Any, dict[str, Any], str]:
+    """승인할 주문을 잠그고 ``(주문, 고칠 문서 사본, 단계)`` 를 준다. 승인할 차례가 아니면 거부한다."""
     order = lock_order_row(db, order_id)
     if order is None or not partner_can_read_order(user, order):
         raise PartnerConfirmError("주문을 찾을 수 없습니다.", 404)
@@ -79,60 +68,10 @@ def approve_partner_drawing(db, user: Any, order_id: int, *, idempotency_key: st
         raise PartnerConfirmError("지금은 도면 확인 차례가 아닙니다. 화면을 새로고침해 주세요.")
     if confirm_exit_block(sd) is not None:
         raise PartnerConfirmError("도면이 아직 확정되지 않았습니다. 저희 담당자에게 문의해 주세요.")
-    try:
-        options_fingerprint = confirm_partner_options(db, order, options, user.id, s_data=sd)
-    except ItemOptionsError as exc:
-        raise PartnerConfirmError(str(exc)) from exc
+    return order, sd, stage_code
 
-    stage_name = {v: k for k, v in STAGE_NAME_TO_CODE.items()}.get(stage_code, stage_code)
-    quest, index = find_stage_quest_for_approve(sd, stage_name, stage_code)
-    if quest is None:
-        quest = create_quest_from_template(stage_name, "", sd)
-        if quest is None:
-            raise PartnerConfirmError("도면 확인 단계를 찾을 수 없습니다. 저희 담당자에게 문의해 주세요.")
-        sd.setdefault("quests", []).append(quest)
-        index = len(sd["quests"]) - 1
 
-    now = datetime.datetime.now()
-    approver = f"{user.name} (협력사)"
-    quest["assignee_approval"] = {
-        "approved": True,
-        "approved_by": user.id,
-        "approved_by_name": approver,
-        "approved_at": now.isoformat(),
-    }
-    quest["status"] = "COMPLETED"
-    quest["completed_at"] = now.isoformat()
-    quest["updated_at"] = now.isoformat()
-    sd["quests"][index] = quest
-    blueprint = sd.get("blueprint") if isinstance(sd.get("blueprint"), dict) else {}
-    blueprint.update({"customer_confirmed": True, "confirmed_at": now.isoformat(), "confirmed_by": approver})
-    sd["blueprint"] = blueprint
-
-    round_info = drawing_round_info(sd)
-    finals = [f.get("key") for f in final_drawings_for_partner(order)]
-    db.add(OrderEvent(
-        order_id=order.id,
-        event_type="QUEST_APPROVAL_CHANGED",
-        payload={
-            "domain": "SALES_DOMAIN",
-            "action": "QUEST_ASSIGNEE_APPROVED",
-            "target": "quest.assignee_approval",
-            "stage": stage_code,
-            "before": "not_approved",
-            "after": "approved",
-            "change_method": "API",
-            "source_screen": _SOURCE_SCREEN,
-            "reason": "협력사 도면 확인 — 이대로 제작",
-            "is_override": False,
-            "override_reason": None,
-        },
-        created_by_user_id=user.id,
-    ))
-    order.structured_data = sd
-    flag_modified(order, "structured_data")
-    order.updated_at = now
-    sync_erp_flat_columns(order, sd)
+def _log_approval(db, order: Any, user: Any, drawing_round: Any, finals: list[Any], options_fingerprint: Any) -> None:
     # 누가 · 몇 차 도면 · 어떤 파일을 보고 눌렀는지 — 잘못 만들어졌을 때 책임을 가리는 근거.
     db.add(SecurityLog(
         user_id=user.id,
@@ -142,34 +81,55 @@ def approve_partner_drawing(db, user: Any, order_id: int, *, idempotency_key: st
         target_id=order.id,
         detail=normalize_security_detail({
             "partner_org_id": order.partner_org_id,
-            "drawing_round": getattr(round_info, "round", None),
+            "drawing_round": drawing_round,
             "final_drawing_keys": finals,
             "options_fingerprint": options_fingerprint,
         }),
     ))
+
+
+def approve_partner_drawing(db, user: Any, order_id: int, *, idempotency_key: str | None = None,
+                            options: Any = None) -> Any:
+    """협력사가 최종 도면을 확인하고 제작을 요청한다(호출자가 commit).
+
+    협력사 옵션 줄이 있는 주문이면 같은 트랜잭션에서 옵션도 확정한다(설계서 partner-statement §5.4) —
+    "상담 후 정함" 품목은 ``options``(``{품목 uid: 고른 옵션}``)로 고른 값을 넣고, 지금 값을 확정본으로 복사하며,
+    확정 목록의 지문을 감사 기록에 남긴다.
+
+    Raises:
+        PartnerConfirmError: 주문 없음(404)·도면 확인 차례 아님·도면 미확정(409).
+    """
+    order, sd, stage_code = _order_to_approve(db, user, order_id)
+    try:
+        options_fingerprint = confirm_partner_options(db, order, options, user.id, s_data=sd)
+    except ItemOptionsError as exc:
+        raise PartnerConfirmError(str(exc)) from exc
+
+    now = datetime.datetime.now()
+    if not approve_stage_quest(sd, stage_code, user, now):
+        raise PartnerConfirmError("도면 확인 단계를 찾을 수 없습니다. 저희 담당자에게 문의해 주세요.")
+    blueprint = sd.get("blueprint") if isinstance(sd.get("blueprint"), dict) else {}
+    blueprint.update({"customer_confirmed": True, "confirmed_at": now.isoformat(), "confirmed_by": partner_approver(user)})
+    sd["blueprint"] = blueprint
+
+    round_info = drawing_round_info(sd)
+    finals = [f.get("key") for f in final_drawings_for_partner(order)]
+    record_quest_approval(db, order, user, stage_code, "협력사 도면 확인 — 이대로 제작")
+    store_order_doc(order, sd, now)
+    _log_approval(db, order, user, getattr(round_info, "round", None), finals, options_fingerprint)
     body = {"order_id": order.id, "idempotency_key": idempotency_key}
-    return advance_stage_on_quest_completion(
-        db,
-        order_id=order.id,
-        actor_user_id=user.id,
-        scope_hash=hashlib.sha256(f"{_COMMAND}:{order.id}".encode("utf-8")).hexdigest(),
-        request_hash=hashlib.sha256(json.dumps(body, sort_keys=True).encode("utf-8")).hexdigest(),
-        idempotency_key=idempotency_key,
-        reason="고객컨펌 최종 승인(협력사)",
-        source_screen=_SOURCE_SCREEN,
-        now=now,
-    )
+    return advance_after_approval(db, order, user, command=_COMMAND, body=body, now=now,
+                                  reason="고객컨펌 최종 승인(협력사)", idempotency_key=idempotency_key)
 
 
 def confirm_partner_drawing_receipt(db, user: Any, order_id: int, request_body: Any = None) -> str:
     """협력사가 저희가 보낸 도면을 확인했다(호출자가 commit) — 고객컨펌(CONFIRM)으로 넘어간다.
 
     FOMS 영업 담당의 "도면 고객컨펌 완료"와 같은 한 경로(``advance_receipt_stage`` + ``record_drawing_receipt``)를
-    탄다. 협력사 주문은 담당이 협력사 직원이라 이 단추를 협력사가 누른다(사용자 2026-10-28 — 전에는 우리
-    CS 가 눌렀다). 그 뒤 고객과 확인하고 "이대로 만들어 주세요"(:func:`approve_partner_drawing`).
+    탄다. 협력사 주문은 담당이 협력사 직원이라 이 단추를 협력사가 누른다. 그 뒤 고객과 확인하고 "이대로 만들어 주세요"(:func:`approve_partner_drawing`).
 
     ``request_body`` 의 ``final_drawing_keys`` 가 오면 그 도면만 최종으로 남긴다(우리 영업 확정 창과 같은 ``plan_partial_confirm``,
-    설계서 2026-11-09-partner-receipt-pick-drawings). ``None`` 이면 지금처럼 전부.
+    설계서 partner-receipt-pick-drawings). ``None`` 이면 지금처럼 전부.
 
     Raises:
         PartnerConfirmError: 주문 없음(404) · 보낸 도면 확인 차례가 아님(409) · 고른 도면이 틀림(400).
@@ -189,7 +149,7 @@ def confirm_partner_drawing_receipt(db, user: Any, order_id: int, request_body: 
     stage_moved = advance_receipt_stage(db, order, actor_user_id=user.id, body=body)
     next_stage = record_drawing_receipt(
         db, order, actor_user_id=user.id, actor_name=f"{user.name} (협력사)", old_drawing_status=old_status,
-        old_stage=old_stage, stage_moved=stage_moved, body=body, partial_plan=plan, source_screen=_SOURCE_SCREEN)
+        old_stage=old_stage, stage_moved=stage_moved, body=body, partial_plan=plan, source_screen=SOURCE_SCREEN)
     db.add(SecurityLog(
         user_id=user.id,
         message=f"협력사 도면 확인(받음): #{order.id}",

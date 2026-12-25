@@ -74,7 +74,7 @@ def _record_intake(sd: dict[str, Any], user: Any) -> dict[str, Any]:
 
 def partner_edit_open(order: Any) -> bool:
     """협력사가 정보 · 품목 · 실측 파일을 고칠 수 있는가 — 접수 확인 중이거나, 도면 단계에서 저희가 첫 도면을
-    보내기 전(사용자 2026-10-28: 협력사 주문은 저장하면 바로 도면 단계라). 도면을 보낸 뒤는 수정 요청으로."""
+    보내기 전(협력사 주문은 저장하면 바로 도면 단계라). 도면을 보낸 뒤는 수정 요청으로."""
     stage = (getattr(order, "erp_stage_code", None) or "").upper()
     if stage in ITEMS_EDIT_STAGES:
         return True
@@ -122,7 +122,7 @@ def update_partner_items(db, user: Any, order_id: int, payload: Any) -> list[dic
 
     execute_single_order_write(db, order_id=order.id, actor_user_id=user.id, policy_id=ITEMS_EDIT_POLICY_ID,
                                payload={"items": intake["items"]}, write=_write)
-    if options:  # 협력사 단가표가 있으면 품목 uid 마다 옵션 원문 · 지금 값(설계서 2026-11-03-partner-statement §3.2)
+    if options:  # 협력사 단가표가 있으면 품목 uid 마다 옵션 원문 · 지금 값(설계서 partner-statement §3.2)
         save_partner_options(db, order.id, sd["items"], options[1], options[0].id, user.id)
     moved = _remap_item_attachments(db, order.id, old_items, sd["items"])
     db.add(SecurityLog(

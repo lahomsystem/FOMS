@@ -41,7 +41,7 @@ def _visit(cycle: dict) -> tuple[str, str]:
 
 def _results(logs: list[dict]) -> list[dict]:
     """처리 결과 — 회차 판정(몇 차 완결 · 미결)만, 시간 순. 판정 사유 · 완료 메모 글은 우리 내부 글이라 싣지 않는다
-    (2026-10-19 이력 탭 결정 — tests/security/test_partner_history.py 가 "부품비 우리 부담" 같은 완료 메모를 지킨다)."""
+    (tests/security/test_partner_history.py 가 "부품비 우리 부담" 같은 완료 메모를 지킨다)."""
     return [{"label": f"{e.get('round') or 1}차 {AS_VERDICT_LABELS.get(e.get('verdict'), '판정')}", "at": _at(e.get("ts"))}
             for e in logs if e.get("type") == "verdict"]
 

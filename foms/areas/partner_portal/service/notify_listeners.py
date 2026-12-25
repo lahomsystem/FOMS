@@ -8,30 +8,39 @@ from sqlalchemy import event
 from sqlalchemy.orm import Session
 
 from foms.areas.partner_portal.service.notify import create_partner_notifications
+from foms.core.notify import enqueue_push_for_notification
 from foms.services.error_logging import log_handled_exception
 from foms.services.notifications.partner_push import PARTNER_CONSTRUCTION_DATE
-from foms.services.notifications.push_sender import enqueue_push_for_notification
 from models import Order
 
 _PENDING = "partner_construction_date_notification_ids"
-_LISTENERS_REGISTERED = False
 
-# 시공일 변경 읽기 함수(``order_date_sync.pending_construction_date_changes``). 등록할 때 받는다 —
-# 이 모듈이 order_date_sync 를 import 하면 서로를 부르는 고리가 생긴다(그쪽이 이 모듈을 등록한다).
-_pending_reader: Callable[[Session], dict[int, dict[str, str]]] | None = None
+class _Registration:
+    """리스너를 한 번만 달았는지와, 달 때 받은 읽기 함수.
+
+    읽기 함수(``order_date_sync.pending_construction_date_changes``)는 등록할 때 받는다 —
+    이 모듈이 order_date_sync 를 import 하면 서로를 부르는 고리가 생긴다(그쪽이 이 모듈을 등록한다).
+    """
+
+    def __init__(self) -> None:
+        self.listening = False
+        self.pending_reader: Callable[[Session], dict[int, dict[str, str]]] | None = None
+
+
+_registration = _Registration()
 
 
 def _apply_pending(session: Session) -> None:
-    if _pending_reader is None:
+    if _registration.pending_reader is None:
         return
     session.flush()  # before_commit 은 커밋 flush 보다 먼저 돈다 — 방금 바뀐 시공일을 보려면 한 번 flush
-    changes = _pending_reader(session)
+    changes = _registration.pending_reader(session)
     if not changes:
         return
     ids = session.info.setdefault(_PENDING, set())
     for order_id, change in changes.items():
         order = session.get(Order, order_id)
-        # 시공일을 지운 것(출고 판 [되돌리기])도 알린다 — 이미 받은 '정해졌습니다' 를 바로잡는다(사용자 결정 11-10).
+        # 시공일을 지운 것(출고 판 [되돌리기])도 알린다 — 이미 받은 '정해졌습니다' 를 바로잡는다.
         if order is None or order in session.deleted or not order.partner_org_id or not (change["to"] or change["from"]):
             continue
         rows = create_partner_notifications(
@@ -62,11 +71,10 @@ def register_partner_construction_date_listener(pending_reader: Callable[[Sessio
     Args:
         pending_reader: 이번 트랜잭션의 주문별 시공일 변경 ``{order_id: {"from", "to"}}`` 을 돌려주는 함수.
     """
-    global _LISTENERS_REGISTERED, _pending_reader
-    _pending_reader = pending_reader
-    if _LISTENERS_REGISTERED:
+    _registration.pending_reader = pending_reader
+    if _registration.listening:
         return
-    _LISTENERS_REGISTERED = True
+    _registration.listening = True
     event.listen(Session, "before_commit", _before_commit)
     event.listen(Session, "after_commit", _after_commit)
     event.listen(Session, "after_soft_rollback", lambda session, previous: session.info.pop(_PENDING, None))

@@ -32,10 +32,10 @@ class PartnerManagerError(ValueError):
 
 
 def clean_contact_phone(value: Any) -> str:
-    """연락처를 ``010-1234-5678`` 꼴로 다듬는다. 숫자가 9~12자가 아니면 :class:`PartnerManagerError`."""
+    """연락처를 ``010-1234-5678`` 꼴로 다듬는다. 숫자가 9~12자가 아니면 :class:`PartnerManagerError`."""  # noqa: FOMS1 — 꼴을 보여 주는 보기 번호
     digits = re.sub(r"\D", "", str(value or ""))
     if not (_PHONE_DIGITS_MIN <= len(digits) <= _PHONE_DIGITS_MAX):
-        raise PartnerManagerError("연락처를 숫자로 정확히 넣어 주세요(예: 010-1234-5678).")
+        raise PartnerManagerError("연락처를 숫자로 정확히 넣어 주세요(예: 010-1234-5678).")  # noqa: FOMS1 — 화면에 보이는 보기 번호
     if len(digits) == 11:
         return f"{digits[:3]}-{digits[3:7]}-{digits[7:]}"
     if len(digits) == 10:

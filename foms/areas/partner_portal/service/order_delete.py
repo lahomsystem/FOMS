@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import re
 from typing import Any
 
@@ -12,11 +13,12 @@ from foms.services.audit_writer import normalize_security_detail
 from foms.services.auth.partner_scope import partner_can_read_order
 from foms.services.channel_client import build_channel_bot_name, is_configured, send_group_message
 from foms.services.channel_policy import ChannelGroupBlockedError, get_routing_group_id
-from foms.services.notifications.recipients import fan_out_new_notification
+from foms.core.notify import fan_out_new_notification
 from foms.services.orders.revision import lock_order_row
 from foms.services.orders.soft_delete import soft_delete_order
-from foms.services.partners.order_delete import logger
 from models import Notification, PartnerOrg, PartnerStatement, SecurityLog
+
+logger = logging.getLogger(__name__)
 
 #: "이대로 만들어 주세요"(제작 요청) 전 단계 — 이 단계에서만 협력사가 지운다.
 DELETABLE_STAGES = ("RECEIVED", "MEASURE", "DRAWING", "CONFIRM")
@@ -105,6 +107,6 @@ def send_channel_notice(info: dict[str, Any], user: Any) -> bool:
     except ChannelGroupBlockedError:
         logger.info("[협력사 주문 지움] 발주방이 닫혀 있거나 번호가 없어 글을 건너뜀 order=%s", info["order_id"])
         return False
-    except Exception:  # noqa: BLE001 - 지우기는 끝났다, 글 실패만 남긴다
+    except Exception:  # noqa: BLE001 — 지우기는 끝났다, 글 실패만 남긴다
         logger.exception("[협력사 주문 지움] 발주방 글 실패 order=%s", info["order_id"])
         return False

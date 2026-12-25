@@ -21,7 +21,7 @@ def _sheets(order: Order) -> tuple[list[dict[str, Any]], int]:
     """번호 붙은 도면 그림(그림만, 6장까지)과 전체 장수.
 
     ``url`` = 원본(눌러 크게 보기 ``data-foms-lightbox-src``), ``thumb`` = 120x82 칸 ``<img src>`` 전용 320px 작은
-    그림 길(SPEC 2026-11-19, 만들 수 없는 key 면 원본). 확대 창은 ``data-foms-lightbox-src`` 가 없으면 ``src`` 로
+    그림 길(만들 수 없는 key 면 원본). 확대 창은 ``data-foms-lightbox-src`` 가 없으면 ``src`` 로
     떨어지므로(``lightbox.js``) 두 칸을 꼭 나눠 쓴다.
     """
     finals = final_drawings_for_partner(order)

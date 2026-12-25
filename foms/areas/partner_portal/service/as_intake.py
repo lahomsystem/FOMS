@@ -29,7 +29,7 @@ EARLY_AS_STAGES = frozenset({"PRODUCTION", "CONSTRUCTION"})
 OPEN_STATUSES = (AS_RECEIVED, AS_IN_PROGRESS)
 MODE_NEW = "new"            # 처음 접수
 MODE_REINTAKE = "reintake"  # 지난 AS 가 끝난 뒤 새 건(2번째 AS …)
-MODE_EDIT = "edit"          # 진행 중인 건 고치기(AS 끝나기 전까지 — 사용자 2026-11-13)
+MODE_EDIT = "edit"          # 진행 중인 건 고치기(AS 끝나기 전까지)
 PARTNER_TAIL = " (협력사)"
 SYSTEM_TEXT_NEW = "AS 접수됨 (협력사)"
 SYSTEM_TEXT_EDIT = "AS 접수 수정됨 (협력사)"
@@ -54,7 +54,7 @@ def stage_allows_as(stage: Any, structured_data: Any) -> bool:
     """AS 를 받을 수 있는 단계인가 — 시공 뒤, 또는 먼저 끝낸 제품이 있는 생산 · 시공 단계(N10).
 
     제품마다 '시공 끝'(2단계, 스위치 켜짐)으로 일부 제품을 먼저 끝낸 주문은 주문이 아직 생산 단계여도
-    그 제품의 AS 를 받는다(설계서 2026-11-21-item-construction-done N10). AS 접수 단추(:func:`as_mode`)와
+    그 제품의 AS 를 받는다(설계서 item-construction-done N10). AS 접수 단추(:func:`as_mode`)와
     협력사 화면의 완공 사진 · AS 탭이 같은 판정을 쓴다(검수 E2-3).
     """
     code = str(stage or "").strip().upper()

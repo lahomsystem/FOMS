@@ -8,8 +8,7 @@ import re
 from decimal import Decimal, InvalidOperation
 from typing import Any, Optional
 
-from foms.areas.partner_admin.queries.price_list import active_price_list
-from foms.areas.partner_admin.service.price_list import item_name, iter_items
+from foms.areas.partner_admin.service.price_list import active_price_list, item_name, iter_items
 from foms.areas.partner_portal.queries.item_options import _option_rows
 from foms.areas.partner_portal.schemas.item_options import ItemOptionsError
 from foms.services.datetime_kst import now_utc_naive
@@ -32,6 +31,44 @@ def _names(row: dict[str, Any], item: dict[str, Any]) -> list[str]:
     return list(item.get("pick_names") or []) or [_label(row, item)]
 
 
+def _pickable(category: dict[str, Any]) -> list[tuple[dict[str, Any], dict[str, Any], list[str]]]:
+    """표 하나에서 고를 수 있는 것 ``(줄, 항목, 고르는 이름들)``."""
+    return [(row, item, [n for n in _names(row, item) if n])
+            for row in category.get("rows") or [] for item in row.get("items") or []
+            if item.get("pickable") is not False]
+
+
+def _product_groups(category: dict[str, Any], seen: set[str]) -> list[dict[str, Any]]:
+    groups: list[dict[str, Any]] = []
+    singles: list[str] = []
+    for row, item, names in _pickable(category):
+        if item.get("role") != "product":
+            continue
+        fresh = [n for n in names if n not in seen]
+        seen.update(fresh)
+        if len(names) > 1 and fresh:
+            groups.append({"label": _label(row, item), "items": fresh})
+        else:
+            singles.extend(fresh)
+    if singles:
+        groups.append({"label": category.get("title") or "제품", "items": singles})
+    return groups
+
+
+def _option_items(category: dict[str, Any], seen: set[str]) -> list[dict[str, Any]]:
+    found: list[dict[str, Any]] = []
+    for _row, item, names in _pickable(category):
+        if item.get("role") == "product":
+            continue
+        for name in names:
+            if name in seen:
+                continue
+            seen.add(name)
+            found.append({"key": item["key"], "name": name, "unit": item.get("unit") or "개",
+                          "only": list(item.get("for_products") or [])})
+    return found
+
+
 def pick_lists(sheet: dict[str, Any]) -> dict[str, Any]:
     """협력사 화면에 싣는 목록 — 이름 · 단위 · '이 제품일 때만'만(금액 없음).
 
@@ -43,57 +80,39 @@ def pick_lists(sheet: dict[str, Any]) -> dict[str, Any]:
     seen_products: set[str] = set()
     seen_options: set[str] = set()
     for category in sheet.get("categories") or []:
-        singles: list[str] = []
-        opt_items: list[dict[str, Any]] = []
-        for row in category.get("rows") or []:
-            for item in row.get("items") or []:
-                if item.get("pickable") is False:
-                    continue
-                names = [n for n in _names(row, item) if n]
-                if item.get("role") == "product":
-                    fresh = [n for n in names if n not in seen_products]
-                    seen_products.update(fresh)
-                    if len(names) > 1 and fresh:
-                        products.append({"label": _label(row, item), "items": fresh})
-                    else:
-                        singles.extend(fresh)
-                    continue
-                for name in names:
-                    if name in seen_options:
-                        continue
-                    seen_options.add(name)
-                    opt_items.append({"key": item["key"], "name": name, "unit": item.get("unit") or "개",
-                                      "only": list(item.get("for_products") or [])})
-        if singles:
-            products.append({"label": category.get("title") or "제품", "items": singles})
-        if opt_items:
-            options.append({"label": category.get("title") or "옵션", "items": opt_items})
+        products.extend(_product_groups(category, seen_products))
+        found = _option_items(category, seen_options)
+        if found:
+            options.append({"label": category.get("title") or "옵션", "items": found})
     return {"products": products, "options": options, "tree": product_tree(sheet)}
 
 
+def _tree_place(category: dict[str, Any], row: dict[str, Any], item: dict[str, Any], name: str,
+                many: bool) -> tuple[str, str]:
+    """제품 이름 하나가 들어갈 ``(대분류, 중분류)``."""
+    path = (item.get("tree_by_name") or {}).get(name) or item.get("tree") or []
+    if path:
+        return path[0], path[-1]
+    return "기타", _label(row, item) if many else category.get("title") or "제품"
+
+
 def product_tree(sheet: dict[str, Any]) -> list[dict[str, Any]]:
-    """제품 3단 ``[{label: 대분류, groups: [{label: 중분류, items: [이름]}]}]`` — 금액 없음(설계서 2026-11-04-partner-product-tree §2.2).
+    """제품 3단 ``[{label: 대분류, groups: [{label: 중분류, items: [이름]}]}]`` — 금액 없음(설계서 partner-product-tree §2.2).
 
     이름마다 ``tree_by_name`` → 줄의 ``tree`` 차례로 본다. 대분류 차례는 판의 ``tree_order``(없으면 처음 나온 차례).
     분류가 없는 제품은 맨 뒤 "기타" 밑에 지금 묶음 이름(이름이 여럿인 줄 = 줄 이름, 나머지 = 표 제목)으로 둔다.
     """
     tree: dict[str, dict[str, list[str]]] = {}
     seen: set[str] = set()
-    for category in sheet.get("categories") or []:
-        for row in category.get("rows") or []:
-            for item in row.get("items") or []:
-                if item.get("role") != "product" or item.get("pickable") is False:
-                    continue
-                names = [n for n in _names(row, item) if n]
-                fresh = [n for n in names if n not in seen]
-                if not fresh:
-                    continue
-                seen.update(fresh)
-                etc = ("기타", _label(row, item) if len(names) > 1 else category.get("title") or "제품")
-                for name in fresh:
-                    path = (item.get("tree_by_name") or {}).get(name) or item.get("tree") or []
-                    big, mid = (path[0], path[-1]) if path else etc
-                    tree.setdefault(big, {}).setdefault(mid, []).append(name)
+    for category, row, item in iter_items(sheet):
+        if item.get("role") != "product" or item.get("pickable") is False:
+            continue
+        names = [n for n in _names(row, item) if n]
+        fresh = [n for n in names if n not in seen]
+        seen.update(fresh)
+        for name in fresh:
+            big, mid = _tree_place(category, row, item, name, len(names) > 1)
+            tree.setdefault(big, {}).setdefault(mid, []).append(name)
     rank = {big: i for i, big in enumerate(sheet.get("tree_order") or [])}
     ordered = sorted(tree.items(), key=lambda kv: (kv[0] == "기타", rank.get(kv[0], len(rank))))
     return [{"label": big, "groups": [{"label": mid, "items": items} for mid, items in mids.items()]}
@@ -253,7 +272,7 @@ def option_review(db, order: Any) -> Optional[dict[str, Any]]:
         if current is None:
             continue
         partner = _view(rows.get((uid, "PARTNER")), units)
-        # 바뀐 줄마다 그 줄의 이유(도면팀 전달 · CS 확정 옵션 고치기가 줄마다 적는다 — 설계서 2026-11-11 §2.4)
+        # 바뀐 줄마다 그 줄의 이유(도면팀 전달 · CS 확정 옵션 고치기가 줄마다 적는다 — 설계서 §2.4)
         why = {(c.get("name"), c.get("to")): c.get("reason") for c in current["changes"] if isinstance(c, dict)}
         diff = [{**d, "reason": why.get((d["name"], d["to"])) or ""} for d in diff_options(partner, current, units)]
         items.append({"uid": uid, "no": no, "title": str(item.get("product_name") or ""), "current": current,
@@ -302,6 +321,40 @@ def prepare_review_options(db, order: Any, raw: Any):
     return apply
 
 
+def _pick_later_options(raw: Any, item: dict[str, Any], sheet: Optional[dict[str, Any]], no: int) -> dict[str, Any]:
+    """"상담 후 정함" 품목에 협력사가 이제 고른 옵션. 아직 안 골랐으면 거부한다."""
+    options = clean_item_options(raw, str(item.get("product_name") or ""), sheet, no=no) if raw and sheet else None
+    if options is None or options["state"] == "later":
+        raise ItemOptionsError(f"항목 {no} 옵션이 아직 \"상담 후 정함\"입니다. 주문 화면 도면 탭에서 옵션을 골라 주세요.")
+    return options
+
+
+def _write_summary(s_data: Optional[dict[str, Any]], uid: str, summary: str) -> None:
+    """주문 문서의 그 품목에 옵션 한 줄 글을 적는다."""
+    for item in (s_data or {}).get("items") or []:
+        if isinstance(item, dict) and str(item.get("uid") or "") == uid:
+            item["option_detail"] = summary
+
+
+def _fill_later(db, rows: list[Any], options: dict[str, Any], user_id: Optional[int], now: Any) -> None:
+    for row in rows:
+        if row is None:
+            continue
+        row.state, row.base_key = options["state"], options["base_key"]
+        row.lines, row.customs = options["lines"], options["customs"]
+        row.updated_by, row.updated_at = user_id, now
+        db.add(row)
+
+
+def _copy_confirmed(db, confirmed: Any, current: Any, user_id: Optional[int], now: Any) -> None:
+    """지금 값을 확정본 줄에 옮긴다."""
+    confirmed.state, confirmed.base_key = current.state, current.base_key
+    confirmed.lines, confirmed.customs = list(current.lines or []), list(current.customs or [])
+    confirmed.changes, confirmed.price_list_id = list(current.changes or []), current.price_list_id
+    confirmed.updated_by, confirmed.updated_at = user_id, now
+    db.add(confirmed)
+
+
 def confirm_partner_options(db, order: Any, raw: Any, user_id: Optional[int],
                             s_data: Optional[dict[str, Any]] = None) -> Optional[str]:
     """협력사 "이대로 만들어 주세요" — "상담 후 정함" 품목은 여기서 고른 값을 넣고, 지금 값을 확정본(CONFIRMED)으로 복사한다.
@@ -321,26 +374,11 @@ def confirm_partner_options(db, order: Any, raw: Any, user_id: Optional[int],
     for uid, current in currents:
         no, item = items.get(uid, (0, {}))
         if current.state == "later":
-            picked = raw.get(uid)
-            options = clean_item_options(picked, str(item.get("product_name") or ""), sheet, no=no) \
-                if picked and sheet else None
-            if options is None or options["state"] == "later":
-                raise ItemOptionsError(f"항목 {no} 옵션이 아직 \"상담 후 정함\"입니다. 주문 화면 도면 탭에서 옵션을 골라 주세요.")
-            for other in (s_data or {}).get("items") or []:
-                if isinstance(other, dict) and str(other.get("uid") or "") == uid:
-                    other["option_detail"] = options_summary(options, sheet)
-            for row in (current, rows.get((uid, "PARTNER"))):
-                if row is not None:
-                    row.state, row.base_key = options["state"], options["base_key"]
-                    row.lines, row.customs = options["lines"], options["customs"]
-                    row.updated_by, row.updated_at = user_id, now
-                    db.add(row)
+            options = _pick_later_options(raw.get(uid), item, sheet, no)
+            _write_summary(s_data, uid, options_summary(options, sheet))
+            _fill_later(db, [current, rows.get((uid, "PARTNER"))], options, user_id, now)
         confirmed = rows.get((uid, "CONFIRMED")) or OrderItemOption(order_id=order.id, item_uid=uid, stage="CONFIRMED")
-        confirmed.state, confirmed.base_key = current.state, current.base_key
-        confirmed.lines, confirmed.customs = list(current.lines or []), list(current.customs or [])
-        confirmed.changes, confirmed.price_list_id = list(current.changes or []), current.price_list_id
-        confirmed.updated_by, confirmed.updated_at = user_id, now
-        db.add(confirmed)
+        _copy_confirmed(db, confirmed, current, user_id, now)
         snapshot.append({"uid": uid, "state": current.state, "base_key": current.base_key,
                          "lines": current.lines or [], "customs": current.customs or []})
     db.flush()

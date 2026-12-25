@@ -5,8 +5,9 @@ from __future__ import annotations
 from flask import g, jsonify, request
 from sqlalchemy.exc import SQLAlchemyError
 
-from foms.areas.partner_bills.schemas.statements import StatementError
 from foms.areas.partner_bills.service.statement_partner import ack, ask, questions, visible_statement
+from foms.areas.partner_bills.service.statements import StatementError
+from foms.areas.partner_portal.routes.gate import fail
 from foms.core.db import get_db
 from foms.services.auth.partner_scope import partner_required
 from models import SecurityLog
@@ -14,8 +15,11 @@ from models import SecurityLog
 _FAILED = "보내지 못했습니다. 잠시 뒤 다시 시도해 주세요."
 
 
-def _fail(status: int, error: str):
-    return jsonify({"success": False, "data": None, "error": error}), status
+def _refused(exc: StatementError | SQLAlchemyError):
+    """확인 · 문의가 막혔을 때의 답."""
+    if isinstance(exc, StatementError):
+        return fail(str(exc), exc.status)
+    return fail(_FAILED, 500)
 
 
 def _log(db, action: str, stmt, message: str, **detail) -> None:
@@ -31,17 +35,14 @@ def api_ack(statement_id: int):
     db = get_db()
     stmt = visible_statement(db, g.current_user.partner_org_id, statement_id)
     if stmt is None:
-        return _fail(404, "명세서를 찾을 수 없습니다.")
+        return fail("명세서를 찾을 수 없습니다.", 404)
     try:
         if ack(stmt, g.current_user.id):
             _log(db, "PARTNER_STATEMENT_ACKED", stmt, f"협력사 명세서 확인: {stmt.doc_no}")
         db.commit()
-    except StatementError as exc:
+    except (StatementError, SQLAlchemyError) as exc:
         db.rollback()
-        return _fail(exc.status, str(exc))
-    except SQLAlchemyError:
-        db.rollback()
-        return _fail(500, _FAILED)
+        return _refused(exc)
     return jsonify({"success": True, "data": {"acked": True}, "error": None})
 
 
@@ -51,7 +52,7 @@ def api_ask(statement_id: int):
     db = get_db()
     stmt = visible_statement(db, g.current_user.partner_org_id, statement_id)
     if stmt is None:
-        return _fail(404, "명세서를 찾을 수 없습니다.")
+        return fail("명세서를 찾을 수 없습니다.", 404)
     body = request.get_json(silent=True)
     body = body if isinstance(body, dict) else {}
     try:
@@ -59,10 +60,7 @@ def api_ask(statement_id: int):
         _log(db, "PARTNER_STATEMENT_QUESTION", stmt, f"협력사 명세서 금액 문의: {stmt.doc_no}",
              question_id=question.id, line_ref=question.line_ref)
         db.commit()
-    except StatementError as exc:
+    except (StatementError, SQLAlchemyError) as exc:
         db.rollback()
-        return _fail(exc.status, str(exc))
-    except SQLAlchemyError:
-        db.rollback()
-        return _fail(500, _FAILED)
+        return _refused(exc)
     return jsonify({"success": True, "data": {"questions": questions(db, stmt)}, "error": None})

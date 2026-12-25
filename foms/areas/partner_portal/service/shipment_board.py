@@ -10,6 +10,7 @@ from sqlalchemy.orm import selectinload
 
 from foms.areas.partner_portal.queries.shipment_board import _base
 from foms.areas.partner_portal.service.schedule_request import clean_date, pending_request_ids_by_date
+from foms.areas.partner_portal.service.values import as_dict, as_text
 from foms.services.common.business_calendar import get_holidays_kr
 from foms.services.erp_shipment_settings import load_erp_shipment_settings, normalize_erp_shipment_workers
 from foms.services.erp_template_filters import strip_product_w_filter
@@ -24,14 +25,6 @@ from models import Order, OrderScheduleDate
 
 STRIP_DAYS = 14
 _WEEKDAYS = "월화수목금토일"
-
-
-def _dict(value: Any) -> dict[str, Any]:
-    return value if isinstance(value, dict) else {}
-
-
-def _text(value: Any) -> str:
-    return str(value).strip() if value is not None else ""
 
 
 def _ids_by_day(base, dates: list[str]) -> dict[str, dict[int, bool]]:
@@ -85,7 +78,7 @@ def _pick_day(requested: str, today: datetime.date, counts: dict[str, int]) -> s
 
 
 def _product_text(items: list[dict], fallback: str) -> str:
-    names = [strip_product_w_filter(_text(it.get("product_name"))) for it in items if isinstance(it, dict)]
+    names = [strip_product_w_filter(as_text(it.get("product_name"))) for it in items if isinstance(it, dict)]
     names = [n for n in names if n]
     if not names:
         return strip_product_w_filter(fallback) or ""
@@ -95,26 +88,26 @@ def _product_text(items: list[dict], fallback: str) -> str:
 def _row(entry: dict[str, Any], requested: bool) -> dict[str, Any]:
     """협력사에게 보여 줄 한 줄(dict). 금액 · 자수 · 우리 메모 · AS 내용은 넣지 않는다."""
     order = entry["order"]
-    sd = _dict(order.structured_data)
-    shipment = _dict(sd.get("shipment"))
+    sd = as_dict(order.structured_data)
+    shipment = as_dict(sd.get("shipment"))
     if requested:
-        time, plan = _text(_dict(_dict(sd.get("partner_intake")).get("requested_construction")).get("time")), True
+        time, plan = as_text(as_dict(as_dict(sd.get("partner_intake")).get("requested_construction")).get("time")), True
     else:
-        time, plan = _text(shipment.get("construction_time")), False
+        time, plan = as_text(shipment.get("construction_time")), False
         if not time:
-            time, plan = _text(_dict(_dict(sd.get("schedule")).get("construction")).get("time")), True
+            time, plan = as_text(as_dict(as_dict(sd.get("schedule")).get("construction")).get("time")), True
     return {
         "id": order.id,
         "no": entry["no"],
         "is_as": entry["is_as"],
         "requested": requested,
-        "customer": _text(order.customer_name),
-        "phone": _text(order.phone),
-        "address": _text(order.address),
-        "product": _product_text(getattr(order, "shipment_visible_items", None) or [], _text(order.product)),
+        "customer": as_text(order.customer_name),
+        "phone": as_text(order.phone),
+        "address": as_text(order.address),
+        "product": _product_text(getattr(order, "shipment_visible_items", None) or [], as_text(order.product)),
         "time": time,
         "time_is_plan": plan and bool(time),
-        "manager": _text(_dict(_dict(sd.get("parties")).get("manager")).get("partner_user_name")),
+        "manager": as_text(as_dict(as_dict(sd.get("parties")).get("manager")).get("partner_user_name")),
         "workers": [{"name": w["name"], "color": w["color_index"]} for w in entry["workers"]],
     }
 

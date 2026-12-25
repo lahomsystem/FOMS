@@ -6,7 +6,7 @@ from typing import Any
 
 from foms.areas.partner_portal.schemas.notices import PARTNER_NOTICE_TYPE, _PENDING_LIMIT
 from foms.services.datetime_kst import now_utc_naive
-from foms.services.notifications.recipients import fan_out_new_notification
+from foms.core.notify import fan_out_new_notification
 from models import Notification, NotificationUserState, PartnerOrg, User
 
 

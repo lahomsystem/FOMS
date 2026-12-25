@@ -8,6 +8,7 @@ from typing import Any
 from foms.areas.partner_portal.queries.notify import partner_push_device_counts, partner_staff_ids
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.error_logging import log_handled_exception
+from foms.core.notify import enqueue_push_for_notification, fan_out_new_notification
 from foms.services.notifications.partner_push import (
     PARTNER_AS_VISIT,
     PARTNER_CONSTRUCTION_DATE,
@@ -17,8 +18,6 @@ from foms.services.notifications.partner_push import (
     PARTNER_PUSH_TITLES,
     mask_customer_name,
 )
-from foms.services.notifications.push_sender import enqueue_push_for_notification
-from foms.services.notifications.recipients import fan_out_new_notification
 from models import Notification, Order
 
 # 같은 주문 · 같은 일 · 같은 문장이 이 시간 안에 이미 나갔으면 다시 만들지 않는다(두 번 누름 · 훅 중복).
@@ -129,7 +128,7 @@ def _after_commit(db, order: Order | None, event: str, ready) -> int:
 
 def partner_drawing_turn(order: Order) -> bool:
     """협력사가 도면을 볼 차례인가 — 저희가 보낸 도면(도면 단계 · TRANSFERRED: 확인 또는 수정 요청)이거나
-    고객컨펌 단계(이대로 제작 또는 수정 요청). FOMS 영업 담당과 같은 2단계다(사용자 2026-10-28)."""
+    고객컨펌 단계(이대로 제작 또는 수정 요청). FOMS 영업 담당과 같은 2단계다."""
     stage = (order.erp_stage_code or "").upper()
     sd = order.structured_data if isinstance(order.structured_data, dict) else {}
     return stage == "CONFIRM" or (stage == "DRAWING" and sd.get("drawing_status") == "TRANSFERRED")

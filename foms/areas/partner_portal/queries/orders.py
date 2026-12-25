@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from foms.areas.partner_portal.schemas.orders import PARTNER_ORDER_NOTIFICATION_TYPE
-from foms.services.notifications.recipients import fan_out_new_notification
+from foms.core.notify import fan_out_new_notification
 from models import Notification, Order, User
 
 

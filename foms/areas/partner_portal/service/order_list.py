@@ -26,12 +26,12 @@ _WORK = {
     "도면 작업 중": "저희 도면팀이 도면을 그리고 있습니다",
     "도면 확인 대기": "고객과 도면을 확인한 뒤 승인 또는 수정 요청",
     "생산 중": "공장에서 만들고 있습니다",
-    # 눌러서 들어가면 완공 · AS 탭이 바로 열린다(order_rows.html #completion — 사용자 2026-11-13 "어디서 보냐").
+    # 눌러서 들어가면 완공 · AS 탭이 바로 열린다(order_rows.html #completion).
     "완료": "끝났습니다 · 눌러서 완공 사진 · AS 접수",
     "AS 진행 중": "저희 AS 팀이 처리하고 있습니다 · 눌러서 AS 내역",
 }
 
-# 수정 요청 뒤(RETURNED) — 협력사 버튼이 없는 동안 무엇을 기다리는지(운영 #5888, 2026-10-30).
+# 수정 요청 뒤(RETURNED) — 협력사 버튼이 없는 동안 무엇을 기다리는지.
 REVISION_WORK = "수정 요청을 받아 저희 도면팀이 도면을 고치고 있습니다"
 REVISION_BADGE = "도면 수정 중"
 AS_DONE_BADGE = "AS 완료"
@@ -44,8 +44,8 @@ def as_finished(stage_code: Any, as_axis_status: Any, as_completed_date: Any) ->
 
 
 def stage_badge_text(label: str, drawing_status: Any, as_done: bool = False) -> str:
-    """배지 글자 — 수정 요청 뒤(RETURNED) 도면 작업 중은 "도면 수정 중"(사용자 2026-10-30), AS 끝난 완료 주문은 "AS 완료"
-    (사용자 2026-11-13 "AS 완료 건인지 알아야"). 칸 셈 · 색은 label 그대로."""
+    """배지 글자 — 수정 요청 뒤(RETURNED) 도면 작업 중은 "도면 수정 중", AS 끝난 완료 주문은 "AS 완료"
+    (AS 가 끝난 건인지 목록에서 알 수 있게). 칸 셈 · 색은 label 그대로."""
     if label == "완료" and as_done:
         return AS_DONE_BADGE
     return REVISION_BADGE if label == "도면 작업 중" and drawing_status == "RETURNED" else label
@@ -66,7 +66,7 @@ def partner_list_filters(args: Any) -> dict[str, str]:
         "manager": manager if manager.isdigit() else "",
         "turn": "1" if args.get("turn") == "1" else "",
         "mine": "1" if args.get("mine") == "1" else "",
-        # 메뉴 "완공 사진 · AS" = 완료 + AS 진행 중 한 목록(사용자 2026-11-13).
+        # 메뉴 "완공 사진 · AS" = 완료 + AS 진행 중 한 목록.
         "aftercare": "1" if args.get("aftercare") == "1" else "",
     }
 
@@ -120,7 +120,7 @@ def _rows(db, org_id: int, names: dict[int, str]) -> list[dict[str, Any]]:
         .all()
     )
     drawing = _drawing_status(db, {r.id for r in result if (r.erp_stage_code or "").upper() in ("CONFIRM", "DRAWING")})
-    # 시공일 칸: 우리 시공일이 없으면 보낸 희망 시공일을 "(희망)"으로(사용자 2026-10-28).
+    # 시공일 칸: 우리 시공일이 없으면 보낸 희망 시공일을 "(희망)"으로.
     requested = pending_request_texts(db, {r.id for r in result if not r.erp_construction_date})
     rows: dict[int, dict[str, Any]] = {}
     for r in result:

@@ -106,7 +106,7 @@ def _event_lines(events: list[OrderEvent]) -> list[dict | None]:
             done = _line(ev.created_at, "schedule", "시공 끝", OUR_STAFF, "완공 사진 탭에서 볼 수 있습니다.")
             lines.append(done)
         elif ev.event_type == "CONSTRUCTION_UNDONE" and done is not None and _undid_completion(ev):
-            lines.remove(done)   # 기사님이 잘못 눌러 취소한 [시공 완료] — 협력사 화면에도 남기지 않는다(2026-12-22)
+            lines.remove(done)   # 기사님이 잘못 눌러 취소한 [시공 완료] — 협력사 화면에도 남기지 않는다
             done = None
     return lines
 

@@ -6,33 +6,26 @@ from typing import Any
 
 from foms.areas.partner_portal.service.orders import partner_stage_label
 from foms.areas.partner_portal.service.schedule_request import pending_request_ids_by_date
+from foms.areas.partner_portal.service.values import as_dict, as_text
 from models import Order, OrderScheduleDate
 
 
-def _dict(value: Any) -> dict[str, Any]:
-    return value if isinstance(value, dict) else {}
-
-
-def _text(value: Any) -> str:
-    return str(value).strip() if value is not None else ""
-
-
 def _row(order: Order, requested: bool) -> dict[str, Any]:
-    sd = _dict(order.structured_data)
+    sd = as_dict(order.structured_data)
     status = sd.get("drawing_status")
     if requested:
-        time = _dict(_dict(sd.get("partner_intake")).get("requested_construction")).get("time")
+        time = as_dict(as_dict(sd.get("partner_intake")).get("requested_construction")).get("time")
     else:
-        time = _dict(_dict(sd.get("schedule")).get("construction")).get("time")
+        time = as_dict(as_dict(sd.get("schedule")).get("construction")).get("time")
     stage = (order.erp_stage_code or "").upper()
     return {
         "id": order.id,
-        "name": _text(order.customer_name),
-        "addr": _text(order.address),
-        "product": _text(order.product),
-        "time": _text(time),
+        "name": as_text(order.customer_name),
+        "addr": as_text(order.address),
+        "product": as_text(order.product),
+        "time": as_text(time),
         "requested": requested,
-        "manager": _text(_dict(_dict(sd.get("parties")).get("manager")).get("partner_user_name")),
+        "manager": as_text(as_dict(as_dict(sd.get("parties")).get("manager")).get("partner_user_name")),
         "stage_label": partner_stage_label(stage, order.as_axis_status,
                                            None if stage != "CONFIRM" else status == "CONFIRMED",
                                            status == "TRANSFERRED"),

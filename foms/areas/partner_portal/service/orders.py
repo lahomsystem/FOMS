@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import copy
+import datetime
+from dataclasses import dataclass
 from typing import Any
 
 from foms.areas.partner_portal.queries.item_options import save_partner_options
@@ -34,7 +36,7 @@ ATTRIBUTE_KEYS = ("internal", "color", "option_detail", "handle", "misc")
 
 # 협력사 화면의 쉬운 단계(내부 단계 코드를 묶는다). 스펙 §5.1.
 _PARTNER_STAGE_LABELS = {
-    # 실측 전 주문(사용자 2026-11-01) — 협력사가 실측 뒤 "실측 끝 · 도면 요청"을 누르면 도면 작업 중으로.
+    # 실측 전 주문 — 협력사가 실측 뒤 "실측 끝 · 도면 요청"을 누르면 도면 작업 중으로.
     "RECEIVED": "실측 예정",
     "MEASURE": "실측 예정",
     "DRAWING": "도면 작업 중",
@@ -62,13 +64,13 @@ def partner_stage_label(stage_code: Any, as_axis_status: Any = None, drawing_con
     협력사 차례가 아니다(PARTNER-FOMS 6 §1-9).
 
     ``drawing_sent`` 를 주면 도면 단계라도 저희가 보낸 도면(``drawing_status == TRANSFERRED``)은 "도면 확인 대기"다 —
-    협력사가 FOMS 영업처럼 확인(받음) 또는 수정 요청할 차례(사용자 2026-10-28).
+    협력사가 FOMS 영업처럼 확인(받음) 또는 수정 요청할 차례.
     """
     if str(as_axis_status or "").upper() in ("RECEIVED", "IN_PROGRESS"):
         return "AS 진행 중"
     stage = str(stage_code or "").upper()
-    # 고객컨펌 단계에서 도면팀이 다시 보낸 도면(TRANSFERRED)도 협력사 확인 차례다 — 운영 #5918·#5987(2026-11-13):
-    # 확인(받음) 뒤 재전달되면 "도면 작업 중"에 갇혀 아무도 움직일 수 없었다.
+    # 고객컨펌 단계에서 도면팀이 다시 보낸 도면(TRANSFERRED)도 협력사 확인 차례다.
+    # 확인(받음) 뒤 다시 보내면 "도면 작업 중"에 갇혀 아무도 움직일 수 없기 때문이다.
     if stage in ("DRAWING", "CONFIRM") and drawing_sent:
         return "도면 확인 대기"
     if stage == "CONFIRM" and drawing_confirmed is False:
@@ -146,11 +148,115 @@ def clean_partner_items(raw_items: Any, *, keep_uid: bool = False) -> list[dict[
 
 
 def prepare_options_or_raise(db, org_id: int, raw_items: Any, items: list[dict[str, Any]], error=PartnerOrderError):
-    """협력사 단가표가 있으면 품목마다 옵션 칸을 검사한다(설계서 2026-11-03-partner-statement §5.2). 없으면 None."""
+    """협력사 단가표가 있으면 품목마다 옵션 칸을 검사한다(설계서 partner-statement §5.2). 없으면 None."""
     try:
         return prepare_partner_options(db, org_id, named_raw_items(raw_items), items)
     except ItemOptionsError as exc:
         raise error(str(exc)) from exc
+
+
+@dataclass(frozen=True)
+class _Intake:
+    """협력사가 보낸 주문을 다듬은 값."""
+
+    customer_name: str
+    customer_phone: str
+    address: str
+    items: list[dict[str, Any]]
+    options: Any
+    memo: str
+    measured_on: str
+    measured_time: str
+    requested: dict[str, str] | None
+    measured_done: bool | None
+    to_drawing: bool  # 실측이 끝나 바로 도면 단계로 가는 주문인가
+
+    @property
+    def stage(self) -> str:
+        """처음 놓을 단계."""
+        return "DRAWING" if self.to_drawing else "MEASURE"
+
+
+def _read_intake(db, org: PartnerOrg, data: dict[str, Any]) -> _Intake:
+    customer_name = _text(data.get("customer_name"), 50)
+    customer_phone = _text(data.get("customer_phone"), 30)
+    address = _text(data.get("address"), 300)
+    if not customer_name or not customer_phone or not address:
+        raise PartnerOrderError("고객 이름 · 연락처 · 현장 주소를 넣어 주세요.")
+    items = clean_partner_items(data.get("items"))
+    options = prepare_options_or_raise(db, org.id, data.get("items"), items)
+    measured_on = clean_date(data.get("measured_on"))
+    measured_done = data.get("measured_done")
+    measured_done = measured_done if isinstance(measured_done, bool) else None
+    return _Intake(
+        customer_name=customer_name,
+        customer_phone=customer_phone,
+        address=address,
+        items=items,
+        options=options,
+        memo=_text(data.get("memo"), 2000),
+        measured_on=measured_on,
+        measured_time=clean_time(data.get("measured_time")),
+        requested=clean_request(data),
+        measured_done=measured_done,
+        to_drawing=measured_done is not False and not drawing_request_missing(measured_on, items),
+    )
+
+
+def _order_doc(user: User, org: PartnerOrg, sent: _Intake, submitted_at: datetime.datetime) -> dict[str, Any]:
+    """새 주문의 문서. 협력사가 보낸 원문은 ``partner_intake`` 에 따로 남긴다."""
+    intake = {
+        "partner_org_id": org.id,
+        "partner_name": org.name,
+        "submitted_by_user_id": user.id,
+        "submitted_by_name": user.name,
+        "submitted_at": submitted_at.isoformat(),
+        "customer": {"name": sent.customer_name, "phone": sent.customer_phone},
+        "address": sent.address,
+        "measured_on": sent.measured_on or None,
+        "measured_time": sent.measured_time or None,
+        "requested_construction": sent.requested,
+        "measured_done": sent.measured_done,
+        "items": copy.deepcopy(sent.items),
+        "memo": sent.memo,
+    }
+    return {
+        "source": PARTNER_SOURCE_MARKER,
+        "parties": {
+            "customer": {"name": sent.customer_name, "phone": sent.customer_phone},
+            "orderer": {"name": org.name},
+            "manager": manager_party(user, org),
+        },
+        "site": {"address_full": sent.address},
+        "items": sent.items,
+        "workflow": {"stage": sent.stage},
+        "assignments": {"owner_team": "DRAWING" if sent.to_drawing else "CS"},
+        "flags": {},
+        "notes": sent.memo,
+        "meta": {"created_via": "PARTNER_PORTAL"},
+        "partner_intake": intake,
+    }
+
+
+def _notify_new_order(db, user: User, org: PartnerOrg, order_id: int, sent: _Intake) -> None:
+    """우리 쪽이 새 협력사 주문을 놓치지 않게 벨 목록에 올린다.
+
+    도면 단계면 도면팀(바로 작업)과 CS 팀(협력사 창구)에 1건씩, 실측 예정이면 CS 팀에만(도면팀은 도면 요청 때).
+    담당(협력사 직원)은 알림을 받지 않는다.
+    """
+    head = f"[{org.name}] 주문 #{order_id} ({sent.customer_name}) 접수"
+    if sent.to_drawing:
+        notify_partner_teams(db, user, order_id, (
+            ("DRAWING", f"{head} — 도면 단계로 바로 들어왔습니다. 도면 작업을 시작해 주세요."),
+            ("CS", f"{head} — 도면 단계로 바로 들어갔습니다(확인용)."),
+        ))
+    else:
+        notify_partner_teams(db, user, order_id, (
+            ("CS", f"{head} — 실측 예정(실측일 {sent.measured_on or '미정'}). "
+                   "실측 뒤 협력사가 도면을 요청하면 도면 단계로 갑니다."),
+        ))
+    if sent.requested:
+        notify_shipment_request(db, user, order_id, sent.customer_name, sent.requested)
 
 
 def create_partner_order(db, user: User, org: PartnerOrg, payload: Any) -> Order:
@@ -163,55 +269,8 @@ def create_partner_order(db, user: User, org: PartnerOrg, payload: Any) -> Order
             ``requested_construction_date``·``requested_construction_time``(희망 시공일 — §18, 확정은 우리가 한다)·
             ``measured_done``(실측을 마쳤나 — ``False`` 면 실측 예정, 없으면 옛 화면이라 조건만 본다).
     """
-    data = payload if isinstance(payload, dict) else {}
-    customer_name = _text(data.get("customer_name"), 50)
-    customer_phone = _text(data.get("customer_phone"), 30)
-    address = _text(data.get("address"), 300)
-    if not customer_name or not customer_phone or not address:
-        raise PartnerOrderError("고객 이름 · 연락처 · 현장 주소를 넣어 주세요.")
-    items = clean_partner_items(data.get("items"))
-    options = prepare_options_or_raise(db, org.id, data.get("items"), items)
-    memo = _text(data.get("memo"), 2000)
-    measured_on = clean_date(data.get("measured_on"))
-    measured_time = clean_time(data.get("measured_time"))
-    requested = clean_request(data)
-    measured_done = data.get("measured_done")
-    measured_done = measured_done if isinstance(measured_done, bool) else None
-    to_drawing = measured_done is not False and not drawing_request_missing(measured_on, items)
-    stage = "DRAWING" if to_drawing else "MEASURE"
-
+    sent = _read_intake(db, org, payload if isinstance(payload, dict) else {})
     submitted_at = now_kst()
-    intake = {
-        "partner_org_id": org.id,
-        "partner_name": org.name,
-        "submitted_by_user_id": user.id,
-        "submitted_by_name": user.name,
-        "submitted_at": submitted_at.isoformat(),
-        "customer": {"name": customer_name, "phone": customer_phone},
-        "address": address,
-        "measured_on": measured_on or None,
-        "measured_time": measured_time or None,
-        "requested_construction": requested,
-        "measured_done": measured_done,
-        "items": copy.deepcopy(items),
-        "memo": memo,
-    }
-    sd: dict[str, Any] = {
-        "source": PARTNER_SOURCE_MARKER,
-        "parties": {
-            "customer": {"name": customer_name, "phone": customer_phone},
-            "orderer": {"name": org.name},
-            "manager": manager_party(user, org),
-        },
-        "site": {"address_full": address},
-        "items": items,
-        "workflow": {"stage": stage},
-        "assignments": {"owner_team": "DRAWING" if to_drawing else "CS"},
-        "flags": {},
-        "notes": memo,
-        "meta": {"created_via": "PARTNER_PORTAL"},
-        "partner_intake": intake,
-    }
     order = create_order(
         db,
         actor_user_id=user.id,
@@ -219,23 +278,23 @@ def create_partner_order(db, user: User, org: PartnerOrg, payload: Any) -> Order
         order_fields=dict(
             received_date=get_today_kst().strftime("%Y-%m-%d"),
             received_time=submitted_at.strftime("%H:%M"),
-            customer_name=customer_name,
-            phone=customer_phone,
-            address=address,
-            product=items[0]["product_name"],
+            customer_name=sent.customer_name,
+            phone=sent.customer_phone,
+            address=sent.address,
+            product=sent.items[0]["product_name"],
             options=None,
-            notes=memo or None,
-            status=stage,
+            notes=sent.memo or None,
+            status=sent.stage,
             raw_order_text="",
             structured_confidence=None,
             partner_org_id=org.id,
-            measurement_completed=to_drawing,
+            measurement_completed=sent.to_drawing,
         ),
-        structured_data=sd,
+        structured_data=_order_doc(user, org, sent, submitted_at),
         is_erp_order=True,
     )
-    if options:  # create_order 가 품목 uid 를 붙인 뒤에 품목마다 옵션 줄을 쓴다
-        save_partner_options(db, order.id, order.structured_data["items"], options[1], options[0].id, user.id)
+    if sent.options:  # create_order 가 품목 uid 를 붙인 뒤에 품목마다 옵션 줄을 쓴다
+        save_partner_options(db, order.id, order.structured_data["items"], sent.options[1], sent.options[0].id, user.id)
     # 같은 트랜잭션에 감사 1줄(누가 · 어느 협력사로 · 몇 번 주문을).
     db.add(SecurityLog(
         user_id=user.id,
@@ -245,18 +304,5 @@ def create_partner_order(db, user: User, org: PartnerOrg, payload: Any) -> Order
         target_id=order.id,
         detail=normalize_security_detail({"partner_org_id": org.id}),
     ))
-    # 우리 쪽이 새 협력사 주문을 놓치지 않게 — 도면 단계면 도면팀(바로 작업)과 CS 팀(협력사 창구) 벨 목록에 1건씩,
-    # 실측 예정이면 CS 팀에만(도면팀은 도면 요청 때). 담당(협력사 직원)은 알림을 받지 않는다.
-    head = f"[{org.name}] 주문 #{order.id} ({customer_name}) 접수"
-    if to_drawing:
-        notify_partner_teams(db, user, order.id, (
-            ("DRAWING", f"{head} — 도면 단계로 바로 들어왔습니다. 도면 작업을 시작해 주세요."),
-            ("CS", f"{head} — 도면 단계로 바로 들어갔습니다(확인용)."),
-        ))
-    else:
-        notify_partner_teams(db, user, order.id, (
-            ("CS", f"{head} — 실측 예정(실측일 {measured_on or '미정'}). 실측 뒤 협력사가 도면을 요청하면 도면 단계로 갑니다."),
-        ))
-    if requested:
-        notify_shipment_request(db, user, order.id, customer_name, requested)
+    _notify_new_order(db, user, org, order.id, sent)
     return order

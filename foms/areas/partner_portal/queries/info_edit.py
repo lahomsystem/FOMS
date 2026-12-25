@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from foms.services.notifications.recipients import fan_out_new_notification
+from foms.core.notify import fan_out_new_notification
 from models import Notification
 
 

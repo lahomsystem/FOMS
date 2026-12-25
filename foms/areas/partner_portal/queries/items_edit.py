@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from foms.services.notifications.recipients import fan_out_new_notification
+from foms.core.notify import fan_out_new_notification
 from foms.services.orders.item_identity import get_or_create_identity
 from foms.services.orders.structured_item_uid import item_uid_of
 from models import Notification, OrderAttachment

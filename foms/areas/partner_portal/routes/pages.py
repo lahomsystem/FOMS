@@ -4,12 +4,13 @@ from __future__ import annotations
 
 from flask import abort, g, render_template, request, url_for
 
-from foms.api.files.routes import build_file_download_url, build_file_view_url
 from foms.api.wdcalculator.blueprint import load_products
-from foms.areas.partner_admin.queries.price_list import active_price_list
+from foms.areas.partner_admin.service.price_list import active_price_list
 from foms.areas.partner_bills.service.statement_partner import order_statements
 from foms.areas.partner_portal.queries.item_options import current_options
 from foms.areas.partner_portal.queries.manager import org_member_choices
+from foms.areas.partner_portal.routes.gate import own_order
+from foms.areas.partner_portal.service import as_intake as as_svc
 from foms.areas.partner_portal.service.as_history import as_history_for_partner
 from foms.areas.partner_portal.service.channel_push import push_state
 from foms.areas.partner_portal.service.completion import as_progress_for_partner, construction_photos_for_partner
@@ -27,20 +28,19 @@ from foms.areas.partner_portal.service.revision import pending_revision_for_part
 from foms.areas.partner_portal.service.shipment_board import partner_shipment_board
 from foms.areas.partner_portal.service.view import build_partner_order_view, partner_steps
 from foms.core.db import get_db
-from foms.services.auth.partner_scope import partner_can_read_order, partner_required
+from foms.core.files import file_download_url, file_view_url, list_thumb_url, mid_thumb_url
+from foms.services.auth.partner_scope import partner_required
 from foms.services.datetime_kst import format_datetime_kst, get_today_kst
-from foms.services.files.list_thumb import list_thumb_url, mid_thumb_url
 from foms.services.notices.service import visible_notices
 from foms.services.order_attachment_permissions import is_partner_original_key
 from foms.services.orders.confirm_drawing_gate import confirm_exit_block
 from foms.services.orders.drawing_customer_send import drawing_round_info, round_text
 from foms.services.orders.upload_ticket import _file_type as attachment_file_type
-from foms.services.partners import as_intake as as_svc
 from models import Order, OrderAttachment, PartnerOrg
 
 MAX_PRODUCT_NAMES = 500
 
-# "도면 확인" 탭 정렬 — 기본은 도면 나온 순(목업 2026-10-30). 목록과 같은 sort 인자.
+# "도면 확인" 탭 정렬 — 기본은 도면 나온 순. 목록과 같은 sort 인자.
 TURN_SORTS = (("drawing", "도면 나온 순"), ("date", "시공일"))
 
 
@@ -67,8 +67,8 @@ def _product_names() -> list[str]:
 
 
 def _pick_context(db, org_id: int) -> dict:
-    """제품명 ▾ 목록 · 옵션 칸 목록. 협력사 단가표 지금 판이 있으면 그 이름만(금액 없음 — 설계서 2026-11-03-partner-statement
-    §5.2), 없으면 옛 방식(우리 제품 목록 이름 · 옵션은 글 칸)."""
+    """제품명 ▾ 목록 · 옵션 칸 목록. 협력사 단가표 지금 판이 있으면 그 이름만(금액 없음),
+    없으면 옛 방식(우리 제품 목록 이름 · 옵션은 글 칸)."""
     price_list = active_price_list(db, org_id)
     if price_list is None:
         return {"product_names": _product_names(), "option_catalog": None}
@@ -100,7 +100,7 @@ def home():
     members = org_member_choices(db, org.id)
     filters = partner_list_filters(request.args)
     sort = pick_sort(request.args.get("sort") or ("drawing" if filters["turn"] else None))
-    # 휴대폰 홈 = 달력 대시보드, 주문 목록은 '주문' 탭(?view=orders · 거르기 · 정렬 · 검색). 사용자 2026-10-30.
+    # 휴대폰 홈 = 달력 대시보드, 주문 목록은 '주문' 탭(?view=orders · 거르기 · 정렬 · 검색).
     view = "orders" if (request.args.get("view") == "orders" or any(filters.values()) or request.args.get("sort")) else "home"
     board = partner_order_board(db, org.id, g.current_user.id, filters, {u.id: u.name for u in members}, sort)
     return render_template(
@@ -110,7 +110,7 @@ def home():
         members=members,
         filters=filters,
         # 달력은 걸러 보지 않는 "주문" 첫 화면에만 — 탭(도면 확인 · 완공 · AS) · 칩으로 거르면 달력이 휴대폰
-        # 화면을 다 덮어 목록이 바뀐 게 안 보였다(사용자 2026-10-28).
+        # 화면을 다 덮어 목록이 바뀐 게 안 보였다.
         cal=partner_construction_calendar(db, org.id, request.args.get("cal")) if view == "home" else None,
         view=view,
         cal_url=url_for("partner_portal.home"),
@@ -122,7 +122,7 @@ def home():
 
 @partner_required
 def shipments():
-    """출고 탭 — 우리 출고 탭의 하루치 출고표를 자기 회사 주문만(읽기만). 사용자 2026-11-12.
+    """출고 탭 — 우리 출고 탭의 하루치 출고표를 자기 회사 주문만(읽기만).
 
     회사는 로그인한 계정의 회사로만 정한다(주소로 바꿀 수 없다). 줄은 서비스가 만든 dict 만 받는다.
     """
@@ -142,25 +142,44 @@ def new_order():
     )
 
 
+def _drawing_buttons(order: Order, stage: str, finals: list[dict]) -> dict[str, bool]:
+    """도면 탭에서 지금 누를 수 있는 단추. 누르면 서버가 다시 판정한다."""
+    sd = order.structured_data or {}
+    status = sd.get("drawing_status")
+    in_turn = stage in ("DRAWING", "CONFIRM") and bool(finals)
+    return {
+        # 도면 확인 차례(CONFIRM)이고 도면이 확정됐을 때만 연다.
+        "can_approve": stage == "CONFIRM" and bool(finals) and confirm_exit_block(sd) is None,
+        # 저희가 보낸 도면을 협력사가 확인(받음) — FOMS 영업 "도면 고객컨펌 완료"와 같은 자리.
+        "can_receive": in_turn and status == "TRANSFERRED",
+        "can_revise": in_turn and status in ("TRANSFERRED", "CONFIRMED"),
+    }
+
+
+def _as_buttons(order: Order) -> dict:
+    """AS 할 일 — 진행 중이면 고치기, 시공 뒤면 접수 · 재접수."""
+    mode = as_svc.as_mode(order)
+    is_open = mode == as_svc.MODE_EDIT
+    return {
+        "can_as": mode in (as_svc.MODE_NEW, as_svc.MODE_REINTAKE),
+        "as_open": is_open,
+        "as_mode": mode,
+        "as_push": as_svc.push_status(order) if is_open else None,
+    }
+
+
 @partner_required
 def order_detail(order_id: int):
     db = get_db()
-    order = db.query(Order).filter(Order.id == order_id, Order.active_filter()).first()
-    if not partner_can_read_order(g.current_user, order):
+    order = own_order(db, order_id)
+    if order is None:
         abort(404)
     view = build_partner_order_view(order)
     partner_files, item_photos = _partner_files(db, order, view["items"])
     stage = view["stage_code"]
-    # AS 할 일(설계서 2026-11-13-partner-as-intake-edit-push): 진행 중이면 고치기, 시공 뒤면 접수 · 재접수.
-    as_mode = as_svc.as_mode(order)
-    as_open = as_mode == as_svc.MODE_EDIT
     finals = _final_drawings(order)
     statements = order_statements(db, order.partner_org_id, order.id)
-    # 도면 확인 차례(CONFIRM)이고 도면이 확정됐을 때만 버튼을 연다(서버가 다시 판정한다).
-    can_approve = stage == "CONFIRM" and bool(finals) and confirm_exit_block(order.structured_data or {}) is None
-    # 저희가 보낸 도면을 협력사가 확인(받음) — FOMS 영업 "도면 고객컨펌 완료"와 같은 자리(사용자 2026-10-28).
-    can_receive = (stage in ("DRAWING", "CONFIRM") and bool(finals)
-                   and (order.structured_data or {}).get("drawing_status") == "TRANSFERRED")
+    drawing = _drawing_buttons(order, stage, finals)
     return render_template(
         "partner/order_detail.html",
         org=_org(),
@@ -169,29 +188,23 @@ def order_detail(order_id: int):
         item_photos=item_photos,
         can_upload=partner_edit_open(order),
         final_drawings=finals,
-        can_approve=can_approve,
-        can_receive=can_receive,
-        can_revise=stage in ("DRAWING", "CONFIRM") and bool(finals)
-        and (order.structured_data or {}).get("drawing_status") in ("TRANSFERRED", "CONFIRMED"),
-        can_as=as_mode in (as_svc.MODE_NEW, as_svc.MODE_REINTAKE),
-        as_open=as_open,
-        as_mode=as_mode,
-        as_push=as_svc.push_status(order) if as_open else None,
+        **drawing,
+        **_as_buttons(order),
         drawing_cards=[f for f in finals if f["is_image"]],
         drawing_files=[f for f in finals if not f["is_image"]],
         drawing_round=_drawing_round(order),
         revision_pending=pending_revision_for_partner(order) if stage in ("DRAWING", "CONFIRM") else None,
-        drawing_tab=_drawing_tab(order, finals, can_receive, can_approve),
+        drawing_tab=_drawing_tab(order, finals, drawing["can_receive"], drawing["can_approve"]),
         history=partner_order_history(db, order),
-        active_tab="drawing" if (can_approve or can_receive) else "order",
+        active_tab="drawing" if (drawing["can_approve"] or drawing["can_receive"]) else "order",
         manager_choices=org_member_choices(db, order.partner_org_id),
         channel_push=push_state(order),
         drawing_request=drawing_request_state(order),
         measure_file_count=_measurement_push_count(db, order.id),
-        # 확정 뒤에도 읽기로 보인다 — 우리 CS 가 확정 옵션을 고친 이유(설계서 2026-11-11-partner-confirmed-option-fix §2.4)
+        # 확정 뒤에도 읽기로 보인다 — 우리 CS 가 확정 옵션을 고친 이유
         option_review=option_review(db, order) if finals else None,
         statements=statements,
-        # 주문 지우기(2026-11-04) — "이대로 만들어 주세요" 전 · 발행 명세서 없음(서버가 다시 본다).
+        # 주문 지우기 — "이대로 만들어 주세요" 전 · 발행 명세서 없음(서버가 다시 본다).
         can_delete=partner_delete_open(order) and not statements,
         **(dict(_pick_context(db, order.partner_org_id), item_options=current_options(db, order.id))
            if view["items_editable"] else {"product_names": [], "option_catalog": None, "item_options": {}}),
@@ -220,14 +233,14 @@ def _final_drawings(order: Order) -> list[dict]:
         no = f["no"]  # 우리 ERP 도면 번호(걸러진 줄이 있어도 다시 세지 않는다)
         name = f.get("filename") or f.get("key", "").rsplit("/", 1)[-1]
         rows.append({
-            "key": f["key"],  # "도면 확인했어요" 때 진행할 도면 고르기(설계서 2026-11-09)
+            "key": f["key"],  # "도면 확인했어요" 때 진행할 도면 고르기
             "filename": name,
             "no": no,  # 공통 첨부 도면 썸네일 밑 "1번"(사용자 11-05)
             "label": f"{no}번 · {name}",  # 우리 도면 작업실처럼 번호로 부른다(수정 요청 때 "2번 도면")
-            "url": build_file_view_url(f["key"]),
-            # 파일 탭 '도면' 72x72 칸 <img src> 전용 작은 그림(SPEC 2026-11-19). 도면 탭 16:9 큰 카드는 url(원본).
-            "thumb_url": list_thumb_url(f["key"]) or build_file_view_url(f["key"]),
-            "download_url": build_file_download_url(f["key"]),
+            "url": file_view_url(f["key"]),
+            # 파일 탭 '도면' 72x72 칸 <img src> 전용 작은 그림. 도면 탭 16:9 큰 카드는 url(원본).
+            "thumb_url": list_thumb_url(f["key"]) or file_view_url(f["key"]),
+            "download_url": file_download_url(f["key"]),
             "is_image": attachment_file_type(name) == "image",
         })
     return rows
@@ -238,7 +251,7 @@ def _drawing_tab(order: Order, finals: list[dict], can_receive: bool, can_approv
     tab = build_partner_drawing_tab(order, finals, can_receive=can_receive, can_approve=can_approve)
     for event in tab["thread"]:
         for ref in event["refs"]:
-            ref["url"] = build_file_view_url(ref["key"])
+            ref["url"] = file_view_url(ref["key"])
             # 56x56 칸 <img src> 전용 작은 그림 — 확대 창(data-foms-lightbox-src)은 url(원본).
             ref["thumb_url"] = list_thumb_url(ref["key"]) or ref["url"]
     return tab
@@ -274,10 +287,10 @@ def _partner_files(db, order: Order, items: list) -> tuple[list[dict], dict[int,
             "linkable": a.category == "measurement",
             "kind": "초안 도면" if "/partner_draft/" in (a.storage_key or "") else "실측 사진",
             "item_name": _item_name(items, a.item_index),
-            "url": build_file_view_url(a.storage_key),
-            # 40 · 72px 칸 <img src> — 320px 작은 그림 길이 먼저(SPEC 2026-11-19 — 옛 300px thumb_ 는 투명 칸 검정 ·
+            "url": file_view_url(a.storage_key),
+            # 40 · 72px 칸 <img src> — 320px 작은 그림 길이 먼저(옛 300px thumb_ 는 투명 칸 검정 ·
             # 누운 사진 · no-store). 만들 수 없는 key 면 옛 썸네일 · 원본. 확대 창은 url(원본).
-            "thumb_url": list_thumb_url(a.storage_key) or build_file_view_url(a.thumbnail_key or a.storage_key),
+            "thumb_url": list_thumb_url(a.storage_key) or file_view_url(a.thumbnail_key or a.storage_key),
             "is_image": (a.file_type or "") == "image",
         }
         files.append(entry)
@@ -289,24 +302,23 @@ def _partner_files(db, order: Order, items: list) -> tuple[list[dict], dict[int,
 def _with_urls(photos: list[dict]) -> list[dict]:
     """서비스가 돌려준 key 로 보기 주소를 붙인다(주소 만들기는 웹 층 몫 — 층 의존 규칙).
 
-    완공 · AS 사진 칸(정사각 120px~ · 폰 두 칸 약 175px)의 ``thumb_url`` = 640 중간 크기 그림 길(SPEC
-    2026-11-20-mid-size-image — 320 은 2배 화면에 모자람, 30일 캐시). 만들 수 없는 key 면 옛 썸네일 · 원본.
+    완공 · AS 사진 칸(정사각 120px~ · 폰 두 칸 약 175px)의 ``thumb_url`` = 640 중간 크기 그림 길(320 은 2배 화면에 모자람, 30일 캐시). 만들 수 없는 key 면 옛 썸네일 · 원본.
     확대 창(``data-foms-lightbox-src``)은 ``url``(원본).
     """
     return [
-        {**p, "url": build_file_view_url(p["storage_key"]),
-         "thumb_url": mid_thumb_url(p["storage_key"]) or build_file_view_url(p["thumbnail_key"])}
+        {**p, "url": file_view_url(p["storage_key"]),
+         "thumb_url": mid_thumb_url(p["storage_key"]) or file_view_url(p["thumbnail_key"])}
         for p in photos
     ]
 
 
 def _completion_context(db, order: Order, stage: str) -> dict:
-    """완공 사진 탭(시공이 시작된 뒤만) · AS 진행 상황. 설계서 2026-10-19 §3.6."""
+    """완공 사진 탭(시공이 시작된 뒤만) · AS 진행 상황."""
     show = as_svc.stage_allows_as(stage, order.structured_data)  # AS 접수와 같은 판정(N10 · 검수 E2-3)
     progress = as_progress_for_partner(db, order) if show else None
     if progress is not None:
         progress = {**progress, "photos": _with_urls(progress["photos"])}
-    # AS 내역 — 건마다 접수 내역 · 완료 내역(사용자 2026-11-13). 첫 칸이 진행 중인 건이면 위 진행 칸이 그 건을 그린다.
+    # AS 내역 — 건마다 접수 내역 · 완료 내역. 첫 칸이 진행 중인 건이면 위 진행 칸이 그 건을 그린다.
     history = [{**c, "reception_photos": _with_urls(c["reception_photos"]), "work_photos": _with_urls(c["work_photos"])}
                for c in as_history_for_partner(db, order)] if show else []
     return {

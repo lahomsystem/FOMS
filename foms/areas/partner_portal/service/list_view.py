@@ -57,11 +57,11 @@ def decorate_rows(db, rows: list[dict[str, Any]], today: datetime.date) -> None:
 def sort_rows(rows: list[dict[str, Any]], sort: str) -> list[dict[str, Any]]:
     """정렬. 내 차례는 늘 위(그 안에서도 같은 정렬). 날짜 · 도면이 없는 줄은 아래(번호 큰 순)."""
     if sort == "date":
-        key = lambda r: (not r["turn"], r["sort_day"] is None, r["sort_day"] or datetime.date.max, -r["id"])  # noqa: E731
+        key = lambda r: (not r["turn"], r["sort_day"] is None, r["sort_day"] or datetime.date.max, -r["id"])  # noqa: E731 — 차례 기준을 갈래마다 한 줄로 둔다
     elif sort == "drawing":
-        key = lambda r: (not r["turn"], not r["drawing_at"], _neg(r["drawing_at"]), -r["id"])  # noqa: E731
+        key = lambda r: (not r["turn"], not r["drawing_at"], _neg(r["drawing_at"]), -r["id"])  # noqa: E731 — 차례 기준을 갈래마다 한 줄로 둔다
     else:
-        key = lambda r: (not r["turn"], -r["id"])  # noqa: E731
+        key = lambda r: (not r["turn"], -r["id"])  # noqa: E731 — 차례 기준을 갈래마다 한 줄로 둔다
     return sorted(rows, key=key)
 
 

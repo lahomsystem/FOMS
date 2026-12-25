@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
+import logging
 from typing import Any
 
 from flask import g, jsonify, request
 
 from foms.api.channel.channel_integration import run_manual_push
-from foms.api.notifications import invalidate_badge_cache_for_user_ids, resolve_notification_recipient_user_ids
-from foms.api.partner.channel_push import logger
+from foms.areas.partner_portal.routes.gate import fail, own_order, refresh_team_badges
 from foms.areas.partner_portal.service.channel_push import (
     KINDS,
     MEASURE_DONE_NOTE,
@@ -18,7 +18,7 @@ from foms.areas.partner_portal.service.channel_push import (
 )
 from foms.areas.partner_portal.service.drawing_request import PartnerDrawingRequestError, request_partner_drawing
 from foms.core.db import get_db
-from foms.services.auth.partner_scope import partner_can_read_order, partner_required
+from foms.services.auth.partner_scope import partner_required
 from foms.services.common.dashboard_cache import (
     DASHBOARD_FAMILY_DRAWING,
     DASHBOARD_FAMILY_ORDERS,
@@ -29,20 +29,13 @@ from foms.services.orders.order_transition_service import TransitionError
 from foms.services.orders.revision import RevisionError
 from models import Order
 
+logger = logging.getLogger(__name__)
+
 _SEND_FAILED = "지금은 보내지 못했습니다. 잠시 뒤 다시 시도해 주세요."
 AUTO_SENT_NOTE = "발주방에 도면을 보냈습니다."
 AUTO_FAILED_NOTE = '발주방 전송은 실패했습니다. 주문 화면의 "발주 PUSH"로 다시 보내 주세요.'
 AUTO_MEASURE_SENT_NOTE = "영발방에 보냈습니다."
 AUTO_MEASURE_FAILED_NOTE = '영발방 전송은 실패했습니다. 주문 화면의 "영발 PUSH"로 다시 보내 주세요.'
-
-
-def _fail(message: str, status: int):
-    return jsonify({"success": False, "data": None, "error": message}), status
-
-
-def _own_order(db, order_id: int) -> Order | None:
-    order = db.query(Order).filter(Order.id == order_id, Order.active_filter()).first()
-    return order if partner_can_read_order(g.current_user, order) else None
 
 
 def _send(db, user: Any, order: Order, kind: str, change_note: str, prefix: str = "") -> tuple[bool, str, int]:
@@ -68,9 +61,9 @@ def _send(db, user: Any, order: Order, kind: str, change_note: str, prefix: str 
 def preview_channel_push(order_id: int):
     """변환 — 보낼 글과 영발 · 발주 버튼 상태(보낸 적 · 시각 · 열림)."""
     db = get_db()
-    order = _own_order(db, order_id)
+    order = own_order(db, order_id)
     if order is None:
-        return _fail("주문을 찾을 수 없습니다.", 404)
+        return fail("주문을 찾을 수 없습니다.", 404)
     return jsonify({"success": True, "data": {"text": build_partner_push_text(order), "state": push_state(order)},
                     "error": None})
 
@@ -79,32 +72,32 @@ def preview_channel_push(order_id: int):
 def send_channel_push(order_id: int):
     """영발 · 발주 PUSH. 보낸 적 있으면 ``change_note``(바뀐 내용)가 있어야 한다."""
     db = get_db()
-    order = _own_order(db, order_id)
+    order = own_order(db, order_id)
     if order is None:
-        return _fail("주문을 찾을 수 없습니다.", 404)
+        return fail("주문을 찾을 수 없습니다.", 404)
     payload = request.get_json(silent=True) or {}
     kind = str(payload.get("kind") or "")
     if kind not in KINDS:
-        return _fail("보낼 곳(영발/발주)을 골라 주세요.", 400)
+        return fail("보낼 곳(영발/발주)을 골라 주세요.", 400)
     state = push_state(order)[kind]
     if not state["open"]:
-        return _fail(state["reason"], 409)
+        return fail(state["reason"], 409)
     ok, message, status = _send(db, g.current_user, order, kind, str(payload.get("change_note") or "").strip())
     if not ok:
-        return _fail(message, status)
+        return fail(message, status)
     db.refresh(order)
     return jsonify({"success": True, "data": {"state": push_state(order)}, "error": None})
 
 
 def _measure_before_drawing(db, user: Any, order: Order) -> str | None:
-    """발주 전에 영발이 한 번도 안 나갔으면 영발방에 먼저 한 번(사용자 결정 2026-11-10 — 주문 5911 · 5891 은
-    도면 단계로 바로 등록돼 영발 없이 발주만 나갔다). 실패해도 발주는 그대로 보낸다. 반환: 실패 안내(없으면 None)."""
+    """발주 전에 영발이 한 번도 안 나갔으면 영발방에 먼저 한 번 — 도면 단계로 바로
+    등록된 주문은 영발 없이 발주만 나가기 때문이다. 실패해도 발주는 그대로 보낸다. 반환: 실패 안내(없으면 None)."""
     state = push_state(order)["measurement"]
     if state["pushed"] or not state["open"]:
         return None
     try:
         ok, _message, _status = _send(db, user, order, "measurement", "")
-    except Exception:  # noqa: BLE001 - 발주는 그래도 보낸다
+    except Exception:  # noqa: BLE001 — 발주는 그래도 보낸다
         db.rollback()
         log_handled_exception("partner auto measure before drawing push")
         ok = False
@@ -134,7 +127,7 @@ def auto_drawing_push(db, user: Any, order_id: int) -> str | None:
         ok, _message, _status = _send(db, user, order, "drawing", "")
         note = AUTO_SENT_NOTE if ok else AUTO_FAILED_NOTE
         return f"{measure_note}\n{note}" if measure_note else note
-    except Exception:  # noqa: BLE001 - 승인은 끝났다, 전송 실패만 알린다
+    except Exception:  # noqa: BLE001 — 승인은 끝났다, 전송 실패만 알린다
         db.rollback()
         log_handled_exception("partner auto drawing push")
         return AUTO_FAILED_NOTE
@@ -155,7 +148,7 @@ def auto_measure_push(db, user: Any, order_id: int) -> str | None:
         ok, _message, _status = _send(db, user, order, "measurement", MEASURE_DONE_NOTE if resend else "",
                                       MEASURE_DONE_PREFIX if resend else "")
         return AUTO_MEASURE_SENT_NOTE if ok else AUTO_MEASURE_FAILED_NOTE
-    except Exception:  # noqa: BLE001 - 도면 요청은 끝났다, 전송 실패만 알린다
+    except Exception:  # noqa: BLE001 — 도면 요청은 끝났다, 전송 실패만 알린다
         db.rollback()
         log_handled_exception("partner auto measure push")
         return AUTO_MEASURE_FAILED_NOTE
@@ -174,10 +167,8 @@ def request_drawing(order_id: int):
     except (TransitionError, RevisionError):
         db.rollback()
         log_handled_exception("partner drawing request transition")
-        return _fail("지금은 처리할 수 없습니다. 화면을 새로고침한 뒤 다시 시도해 주세요.", 409)
+        return fail("지금은 처리할 수 없습니다. 화면을 새로고침한 뒤 다시 시도해 주세요.", 409)
     invalidate_dashboard_families(DASHBOARD_FAMILY_ORDERS, DASHBOARD_FAMILY_DRAWING)
-    for team in ("DRAWING", "CS"):
-        invalidate_badge_cache_for_user_ids(resolve_notification_recipient_user_ids(
-            db, target_team=team, target_manager_name=None, include_admin=False))
+    refresh_team_badges(db, ("DRAWING", "CS"))
     push_note = auto_measure_push(db, g.current_user, order_id)
     return jsonify({"success": True, "data": {"order_id": order_id, "push_note": push_note}, "error": None})
