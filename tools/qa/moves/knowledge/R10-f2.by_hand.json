@@ -250,5 +250,153 @@
   "static/js/brain/ds/ds-inbox-linkpick.js:el": {
     "why": "전역 묶음을 담던 이름이라 import 로 바꾸며 없앴다. 하는 일은 그대로다.",
     "test": "tests/frontend/knowledge/inbox-ask-same.test.ts::조사 · 물음 · 고르기 단추 · 보낼 본문이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-card.js:dom": {
+    "why": "옛 코드가 전역 묶음을 담아 두고 부르던 이름이라, 필요한 함수만 import 해서 부르면서 없어졌다.",
+    "test": "tests/frontend/knowledge/inbox-card-same.test.ts::카드 화면과 고친 뒤 모습이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-card.js:review": {
+    "why": "옛 코드가 전역 묶음을 담아 두고 부르던 이름이라, 필요한 함수만 import 해서 부르면서 없어졌다.",
+    "test": "tests/frontend/knowledge/inbox-card-same.test.ts::카드 화면과 고친 뒤 모습이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-card.js:kit": {
+    "why": "옛 코드가 전역 묶음을 담아 두고 부르던 이름이라, 필요한 함수만 import 해서 부르면서 없어졌다.",
+    "test": "tests/frontend/knowledge/inbox-card-same.test.ts::카드 화면과 고친 뒤 모습이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-card.js:ask": {
+    "why": "옛 코드가 전역 묶음을 담아 두고 부르던 이름이라, 필요한 함수만 import 해서 부르면서 없어졌다.",
+    "test": "tests/frontend/knowledge/inbox-card-same.test.ts::카드 화면과 고친 뒤 모습이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-card.js:el": {
+    "why": "옛 코드가 전역 묶음을 담아 두고 부르던 이름이라, 필요한 함수만 import 해서 부르면서 없어졌다.",
+    "test": "tests/frontend/knowledge/inbox-card-same.test.ts::카드 화면과 고친 뒤 모습이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-group.js:dom": {
+    "why": "옛 코드가 전역 묶음을 담아 두고 부르던 이름이라, 필요한 함수만 import 해서 부르면서 없어졌다.",
+    "test": "tests/frontend/knowledge/inbox-card-same.test.ts::누를 때의 화면과 보낸 것이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-group.js:kit": {
+    "why": "옛 코드가 전역 묶음을 담아 두고 부르던 이름이라, 필요한 함수만 import 해서 부르면서 없어졌다.",
+    "test": "tests/frontend/knowledge/inbox-card-same.test.ts::누를 때의 화면과 보낸 것이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-group.js:el": {
+    "why": "옛 코드가 전역 묶음을 담아 두고 부르던 이름이라, 필요한 함수만 import 해서 부르면서 없어졌다.",
+    "test": "tests/frontend/knowledge/inbox-card-same.test.ts::누를 때의 화면과 보낸 것이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-table.js:dom": {
+    "why": "옛 코드가 전역 묶음을 담아 두고 부르던 이름이라, 필요한 함수만 import 해서 부르면서 없어졌다.",
+    "test": "tests/frontend/knowledge/inbox-card-same.test.ts::화면 · 모두 고르기 · 고른 줄 모으기가 같다"
+  },
+  "static/js/brain/ds/ds-inbox-table.js:kit": {
+    "why": "옛 코드가 전역 묶음을 담아 두고 부르던 이름이라, 필요한 함수만 import 해서 부르면서 없어졌다.",
+    "test": "tests/frontend/knowledge/inbox-card-same.test.ts::화면 · 모두 고르기 · 고른 줄 모으기가 같다"
+  },
+  "static/js/brain/ds/ds-inbox-table.js:el": {
+    "why": "옛 코드가 전역 묶음을 담아 두고 부르던 이름이라, 필요한 함수만 import 해서 부르면서 없어졌다.",
+    "test": "tests/frontend/knowledge/inbox-card-same.test.ts::화면 · 모두 고르기 · 고른 줄 모으기가 같다"
+  },
+  "static/js/brain/ds/ds-inbox-table.js:PREF": {
+    "why": "밖에 내놓는 이름과 같게 prefField 로 바로 적었다. 값은 그대로다.",
+    "test": "tests/frontend/knowledge/inbox-card-same.test.ts::화면 · 모두 고르기 · 고른 줄 모으기가 같다"
+  },
+  "static/js/brain/ds/ds-inbox-table.js:BRANDS": {
+    "why": "브랜드 이름을 코드에 적지 않고 화면에 실려 온 이름표(display.brands)에서 찾는다. 서버 이름표의 값은 옛 값과 같다.",
+    "test": "tests/frontend/knowledge/inbox-card-same.test.ts::화면 · 모두 고르기 · 고른 줄 모으기가 같다"
+  },
+  "static/js/brain/ds/ds-inbox-card.js:editsOf": {
+    "why": "Array.prototype.slice.call 대신 Array.from 을 쓰고, 고친 값을 만드는 함수는 import 해서 부른다.",
+    "test": "tests/frontend/knowledge/inbox-card-same.test.ts::고친 값 · 승인 단추 · 확인 칸 잠금이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-card.js:syncApply": {
+    "why": "단추 글이 없을 때 빈 글을 쓰도록 적었다. 단추 글은 늘 있어 하는 일은 그대로다.",
+    "test": "tests/frontend/knowledge/inbox-card-same.test.ts::고친 값 · 승인 단추 · 확인 칸 잠금이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-card.js:sentenceBlock": {
+    "why": "합치기 · 묶음 줄 부품이 있는지 묻지 않고 import 해서 바로 부른다.",
+    "test": "tests/frontend/knowledge/inbox-card-same.test.ts::카드 화면과 고친 뒤 모습이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-card.js:proposal": {
+    "why": "긴 함수를 머리말 · 본문 · 자세히 보기 · 결정 단추 · 듣개로 나눴다. 그리는 차례는 그대로다.",
+    "test": "tests/frontend/knowledge/inbox-card-same.test.ts::카드 화면과 고친 뒤 모습이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-card.js:build": {
+    "why": "다른 부품이 있는지 묻지 않고 import 해서 부르고, 붙은 제안 목록이 없어도 넘어가게 적었다.",
+    "test": "tests/frontend/knowledge/inbox-card-same.test.ts::카드 화면과 고친 뒤 모습이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-card.js:editInput": {
+    "why": "고르기 칸과 글 칸을 만드는 함수 둘로 나눴다.",
+    "test": "tests/frontend/knowledge/inbox-card-same.test.ts::카드 화면과 고친 뒤 모습이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-card.js:afterCell": {
+    "why": "바뀐 곳 표시 함수와 빈 값 확인을 import 해서 부른다.",
+    "test": "tests/frontend/knowledge/inbox-card-same.test.ts::카드 화면과 고친 뒤 모습이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-card.js:beforeCell": {
+    "why": "바뀐 곳 표시 함수와 빈 값 확인을 import 해서 부른다.",
+    "test": "tests/frontend/knowledge/inbox-card-same.test.ts::카드 화면과 고친 뒤 모습이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-card.js:sideTable": {
+    "why": "표 머리와 줄 하나 그리기를 함수로 나눴다.",
+    "test": "tests/frontend/knowledge/inbox-card-same.test.ts::카드 화면과 고친 뒤 모습이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-group.js:actions": {
+    "why": "단추를 만들고 표시를 붙이는 되풀이를 함수 하나로 모았다.",
+    "test": "tests/frontend/knowledge/inbox-card-same.test.ts::누를 때의 화면과 보낸 것이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-group.js:build": {
+    "why": "알림 줄 만들기를 함수로 떼었다.",
+    "test": "tests/frontend/knowledge/inbox-card-same.test.ts::자리표 · 카드 · 폰 안내 · 표 위 놓기가 같다"
+  },
+  "static/js/brain/ds/ds-inbox-group.js:stub": {
+    "why": "단추 만들기와 알림 줄을 함께 쓰는 함수로 바꿨다.",
+    "test": "tests/frontend/knowledge/inbox-card-same.test.ts::자리표 · 카드 · 폰 안내 · 표 위 놓기가 같다"
+  },
+  "static/js/brain/ds/ds-inbox-group.js:mode": {
+    "why": "Array.prototype.slice.call 대신 Array.from 을 쓴다.",
+    "test": "tests/frontend/knowledge/inbox-card-same.test.ts::누를 때의 화면과 보낸 것이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-group.js:wrongIds": {
+    "why": "Array.prototype.slice.call 대신 Array.from 을 쓴다.",
+    "test": "tests/frontend/knowledge/inbox-card-same.test.ts::누를 때의 화면과 보낸 것이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-group.js:unsure": {
+    "why": "단추 잠그기를 함수로 떼고, 목록 다시 읽기는 startGroup 이 받은 함수를 부른다.",
+    "test": "tests/frontend/knowledge/inbox-card-same.test.ts::누를 때의 화면과 보낸 것이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-group.js:save": {
+    "why": "결과 알리기를 함수로 떼고, 목록 다시 읽기는 startGroup 이 받은 함수를 부른다.",
+    "test": "tests/frontend/knowledge/inbox-card-same.test.ts::누를 때의 화면과 보낸 것이 같다"
+  },
+  "static/js/brain/ds/ds-inbox-table.js:rowOf": {
+    "why": "for 문으로 찾던 것을 find 로 바꿨다.",
+    "test": "tests/frontend/knowledge/inbox-card-same.test.ts::화면 · 모두 고르기 · 고른 줄 모으기가 같다"
+  },
+  "static/js/brain/ds/ds-inbox-table.js:head": {
+    "why": "머리 줄 변수 이름을 tr 함수와 겹치지 않게 바꿨다.",
+    "test": "tests/frontend/knowledge/inbox-card-same.test.ts::화면 · 모두 고르기 · 고른 줄 모으기가 같다"
+  },
+  "static/js/brain/ds/ds-inbox-table.js:rowBoxes": {
+    "why": "Array.prototype.slice.call 대신 Array.from 을 쓴다.",
+    "test": "tests/frontend/knowledge/inbox-card-same.test.ts::화면 · 모두 고르기 · 고른 줄 모으기가 같다"
+  },
+  "static/js/brain/ds/ds-inbox-table.js:nameRow": {
+    "why": "PREF 라는 이름의 값을 prefField 라는 이름으로 부른다. 값은 그대로다.",
+    "test": "tests/frontend/knowledge/inbox-card-same.test.ts::화면 · 모두 고르기 · 고른 줄 모으기가 같다"
+  },
+  "static/js/brain/ds/ds-inbox-table.js:calcRow": {
+    "why": "브랜드 이름을 화면에 실려 온 이름표에서 찾는다.",
+    "test": "tests/frontend/knowledge/inbox-card-same.test.ts::화면 · 모두 고르기 · 고른 줄 모으기가 같다"
+  },
+  "static/js/brain/ds/ds-inbox-table.js:SHAPES": {
+    "why": "표 종류를 고를 때 쓰는 기본 꼴(mark)을 이름 있는 값으로 떼었다.",
+    "test": "tests/frontend/knowledge/inbox-card-same.test.ts::화면 · 모두 고르기 · 고른 줄 모으기가 같다"
+  },
+  "static/js/brain/ds/ds-inbox-table.js:render": {
+    "why": "표를 만드는 부분을 함수로 떼고, 묶음 놓기와 본 시간 재기는 import 해서 부른다.",
+    "test": "tests/frontend/knowledge/inbox-card-same.test.ts::화면 · 모두 고르기 · 고른 줄 모으기가 같다"
+  },
+  "static/js/brain/ds/ds-inbox-table.js:collect": {
+    "why": "Array.prototype.slice.call 대신 Array.from 을 쓴다.",
+    "test": "tests/frontend/knowledge/inbox-card-same.test.ts::화면 · 모두 고르기 · 고른 줄 모으기가 같다"
   }
 }

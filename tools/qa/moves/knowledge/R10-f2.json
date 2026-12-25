@@ -77,11 +77,7 @@
     "static/js/brain/ds/ds-inbox-card.js:kit",
     "static/js/brain/ds/ds-inbox-card.js:ask",
     "static/js/brain/ds/ds-inbox-card.js:el",
-    "static/js/brain/ds/ds-inbox-card.js:editInput",
     "static/js/brain/ds/ds-inbox-card.js:EDIT_LABEL",
-    "static/js/brain/ds/ds-inbox-card.js:afterCell",
-    "static/js/brain/ds/ds-inbox-card.js:beforeCell",
-    "static/js/brain/ds/ds-inbox-card.js:sideTable",
     "static/js/brain/ds/ds-inbox-card.js:editsOf",
     "static/js/brain/ds/ds-inbox-card.js:syncApply",
     "static/js/brain/ds/ds-inbox-card.js:syncGate",
@@ -89,6 +85,15 @@
     "static/js/brain/ds/ds-inbox-card.js:sentenceBlock",
     "static/js/brain/ds/ds-inbox-card.js:proposal",
     "static/js/brain/ds/ds-inbox-card.js:build"
+   ]
+  },
+  "frontend/knowledge/inbox/side.ts": {
+   "about": "승인 대기 — 자세히 보기 안의 옆 견줌 표.",
+   "from": [
+    "static/js/brain/ds/ds-inbox-card.js:editInput",
+    "static/js/brain/ds/ds-inbox-card.js:afterCell",
+    "static/js/brain/ds/ds-inbox-card.js:beforeCell",
+    "static/js/brain/ds/ds-inbox-card.js:sideTable"
    ]
   },
   "frontend/knowledge/inbox/clock.ts": {
