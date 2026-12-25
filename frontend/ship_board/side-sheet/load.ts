@@ -1,5 +1,6 @@
 /** 누른 줄의 세부를 받아 창에 넣는다. */
-import { Html, setHtml } from '../../shell/html';
+import { setHtml } from '../../shell/html';
+import { serverPart } from '../lib/server-part';
 import { drawerBody, opened, say, showDrawer } from './drawer';
 import { fitForPc } from './for-pc';
 
@@ -28,10 +29,10 @@ async function load(row: HTMLElement): Promise<void> {
   try {
     const response = await fetch(sheetUrl(row), { credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    const sheet = await response.text();
+    const sheet = await serverPart(response);
     if (isLate()) return;
     const body = drawerBody();
-    setHtml(body, new Html(sheet));
+    setHtml(body, sheet);
     fitForPc(body);
   } catch (error) {
     console.error('[pc-ship-sheet] 세부 불러오기 실패:', error);

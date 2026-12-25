@@ -105,7 +105,7 @@ async function saveBoard(): Promise<void> {
 }
 
 async function onExport(exportBtn: HTMLButtonElement): Promise<void> {
-    const originalText = exportBtn.innerHTML;
+    const face = [...exportBtn.childNodes];
     const stopNotice = showMakingNotice(exportBtn);
     try {
         exportBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> 저장 중...';
@@ -116,7 +116,7 @@ async function onExport(exportBtn: HTMLButtonElement): Promise<void> {
         alert('이미지 저장 중 오류가 발생했습니다.\n' + (err instanceof Error && err.message ? err.message : String(err)));
     } finally {
         stopNotice();
-        exportBtn.innerHTML = originalText;
+        exportBtn.replaceChildren(...face);
         exportBtn.disabled = false;
     }
 }

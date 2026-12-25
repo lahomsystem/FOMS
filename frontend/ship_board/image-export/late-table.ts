@@ -1,5 +1,8 @@
 /** 휴대폰에는 표가 없으니 그림을 만들 때 표만 따로 받아 끼운다. */
 
+import { setHtml } from '../../shell/html';
+import { serverPart } from '../lib/server-part';
+
 const TABLE_LOADED = 'foms:ship-pc-table-loaded';
 
 /** 자리표마다 받는 중인 표. 두 번 눌러도 한 번만 받는다. */
@@ -11,10 +14,10 @@ async function putTable(slot: Element, src: string): Promise<Element | null> {
         headers: { 'X-FOMS-ERP-SHELL': '1', Accept: 'text/html' }
     });
     if (!r.ok) throw new Error('표를 불러오지 못했습니다 (HTTP ' + r.status + ')');
-    const html = await r.text();
+    const drawn = await serverPart(r);
     if (!slot.isConnected) return null; // 그사이 화면이 바뀌었다
     const tpl = document.createElement('template');
-    tpl.innerHTML = html;
+    setHtml(tpl, drawn);
     const wrap = tpl.content.querySelector('.shipment-table-wrapper');
     const table = wrap?.querySelector('#shipment-dashboard-table');
     if (!wrap || !table) throw new Error('표를 불러오지 못했습니다 (응답에 표가 없다)');

@@ -1,5 +1,7 @@
 /** 아래에서 올라오는 세부 창을 여닫고, 누른 줄의 세부를 받아 넣는다. */
-import { Html, html, setHtml } from '../../shell/html';
+import type { Html } from '../../shell/html';
+import { html, setHtml } from '../../shell/html';
+import { serverPart } from '../lib/server-part';
 
 const LOCKED = 'ship-ph-lock';
 
@@ -18,7 +20,7 @@ export async function fetchPart(url: string): Promise<Html> {
     headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'text/html' },
   });
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
-  return new Html(await response.text());
+  return serverPart(response);
 }
 
 function toggle(phone: HTMLElement, opened: boolean): void {

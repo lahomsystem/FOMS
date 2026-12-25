@@ -80,6 +80,10 @@ _LITERAL = r"""(?:'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|`(?:[^`$\\\n]|\\.)*`)"
 _SINK_ALLOWED = {
     ("frontend/my_tasks/actions/customer.ts", "String((source as { html?: string } | null)?.html ?? '')"):
         "서버가 화면 틀로 그려 준 창을 template 에 담는다(값은 틀이 바꿔 넣었다)",
+    ("frontend/ship_board/lib/server-part.ts", "await response.text())"):
+        "서버가 화면 틀로 그려 준 출고 조각이다(값은 틀이 바꿔 넣었다)",
+    ("frontend/ship_board/recommend/cards.ts", """found.as_timeline_html || '<div class="text-muted small">기록 없음</div>'"""):
+        "추천 답에 함께 온 AS 기록 조각이다. 서버가 화면 틀로 그렸다(값은 틀이 바꿔 넣었다)",
 }
 
 

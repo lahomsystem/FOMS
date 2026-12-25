@@ -1,4 +1,5 @@
 /** 저장된 값을 골라 넣는 작은 목록. 누른 단추 바로 아래에 뜬다. */
+import { html, setHtml } from '../../shell/html';
 import { choicesOf, countOnScreen } from './choices';
 import type { SavedKind } from './saved-values';
 
@@ -57,7 +58,7 @@ function menuItem(value: string, count: number): HTMLAnchorElement {
   const item = document.createElement('a');
   item.className = 'dropdown-item';
   item.href = '#';
-  if (count) item.innerHTML = `${value} <span class="text-primary">${count}</span>`;
+  if (count) setHtml(item, html`${value} <span class="text-primary">${count}</span>`);
   else item.textContent = value;
   return item;
 }

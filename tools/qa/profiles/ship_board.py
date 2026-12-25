@@ -37,7 +37,8 @@ PROFILE = AreaProfile(
         BehaveRun("pc", "ship_board", ("pc_*",)),
         BehaveRun("tablet", "ship_board", ("tab_*",)),
         BehaveRun("phone", "ship_board", ("phone_*",)),
-        BehaveRun("recommend", "ship_board", ("rec_*",))),
+        BehaveRun("recommend", "ship_board", ("rec_*",)),
+        BehaveRun("leave", "ship_board", ("leave_*",))),
     shots=(
         FIRST,
         Shot("names", "이름판", (click(NAMES),), optional=True),

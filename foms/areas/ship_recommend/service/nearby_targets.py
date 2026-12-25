@@ -40,7 +40,7 @@ def _batch_geocode_unique_addresses(
         try:
             out[addr] = _geocode_address_for_batch(addr, converter)
         except Exception as exc:  # noqa: BLE001 — 주소 하나를 못 찾아도 나머지 추천은 이어 간다
-            warn("[AS-REC] geocode 실패 (%s): %s", addr, exc)
+            warn("[AS-REC] geocode 실패 (%s): %s", addr, exc)  # failopen: intentional: 부른 쪽이 준 로거(warn)로 남긴다
             out[addr] = (None, None)
 
     with ThreadPoolExecutor(max_workers=min(GEOCODE_WORKERS, len(unique) or 1)) as ex:
@@ -49,7 +49,7 @@ def _batch_geocode_unique_addresses(
             try:
                 fut.result()
             except Exception as exc:  # noqa: BLE001 — 일 하나가 실패해도 나머지 추천은 이어 간다
-                warn("[AS-REC] geocode 작업 오류: %s", exc)
+                warn("[AS-REC] geocode 작업 오류: %s", exc)  # failopen: intentional: 부른 쪽이 준 로거(warn)로 남긴다
     return out
 
 
@@ -179,7 +179,7 @@ def _find_routes(
         try:
             info = provider(*job.start, job.ranked.lat, job.ranked.lng, timeout=timeout_sec)
         except Exception as exc:  # noqa: BLE001 — 길 하나를 못 찾아도 나머지 추천은 이어 간다
-            warn("[AS-REC] 경로 계산 예외: %s", exc)
+            warn("[AS-REC] 경로 계산 예외: %s", exc)  # failopen: intentional: 부른 쪽이 준 로거(warn)로 남긴다
             info = {"status": "error", "message": str(exc)}
         routes[(job.target_index, order_id)] = info
 
@@ -191,7 +191,7 @@ def _find_routes(
             try:
                 future.result()
             except Exception as exc:  # noqa: BLE001 — 일 하나가 실패해도 나머지 추천은 이어 간다
-                warn("[AS-REC] 경로 워커 실패: %s", exc)
+                warn("[AS-REC] 경로 워커 실패: %s", exc)  # failopen: intentional: 부른 쪽이 준 로거(warn)로 남긴다
     return routes
 
 

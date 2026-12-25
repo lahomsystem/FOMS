@@ -106,7 +106,7 @@ def _geocode_candidates(
             try:
                 results.append(future.result())
             except Exception as geo_error:  # noqa: BLE001 — 주소 하나를 못 찾아도 나머지 후보는 추천해야 한다
-                warn("[NEARBY] 좌표 변환 실패: %s", geo_error)
+                warn("[NEARBY] 좌표 변환 실패: %s", geo_error)  # failopen: intentional: 부른 쪽이 준 로거(warn)로 남긴다
                 results.append((item_of[future], None, None))
     return results
 
@@ -200,7 +200,7 @@ def _fill_routes(
             try:
                 future.result()
             except Exception as route_error:  # noqa: BLE001 — 길 하나를 못 찾아도 나머지 후보는 답해야 한다
-                warn("[NEARBY] 경로 계산 실패: %s", route_error)
+                warn("[NEARBY] 경로 계산 실패: %s", route_error)  # failopen: intentional: 부른 쪽이 준 로거(warn)로 남긴다
 
 
 def compute_nearby_success_payload(

@@ -1,7 +1,9 @@
 /** 태블릿에서 누른 줄의 세부 서랍을 돕는다. 고른 날의 품목만 받게 하고, 시간 단추와 AS 기록을 맡는다. 저장은 공용 태블릿 서랍이 한다. */
-import { Html, html, setHtml } from '../../shell/html';
+import type { Html } from '../../shell/html';
+import { html, setHtml } from '../../shell/html';
 import { ask } from '../../shell/hub';
 import { listenOnDocument, pressFirst, stopWhenReplaced } from '../lib/listen';
+import { serverPart } from '../lib/server-part';
 import type { PartSwapped } from './swap-events';
 
 const LOG = 'data-ship-as-log-url';
@@ -64,7 +66,7 @@ function offerRetry(box: Element): void {
 async function fetchLog(url: string): Promise<Html> {
   const response = await fetch(url, { credentials: 'same-origin', headers: { 'X-Requested-With': 'foms-ship-sheet' } });
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
-  return new Html(await response.text());
+  return serverPart(response);
 }
 
 function showLog(box: Element, log: Html): void {

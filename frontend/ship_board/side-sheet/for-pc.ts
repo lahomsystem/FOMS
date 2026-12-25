@@ -1,5 +1,7 @@
 /** 태블릿과 함께 쓰는 세부 글을 PC 에 맞게 고친다. */
-import { Html, html, setHtml } from '../../shell/html';
+import type { Html } from '../../shell/html';
+import { html, setHtml } from '../../shell/html';
+import { serverPart } from '../lib/server-part';
 import { make } from './drawer';
 
 async function copyText(button: HTMLElement, text: string): Promise<void> {
@@ -37,9 +39,9 @@ async function loadAsLog(box: HTMLElement): Promise<void> {
   try {
     const response = await fetch(url, { credentials: 'same-origin', headers: { 'X-Requested-With': 'foms-ship-sheet' } });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    const log = await response.text();
+    const log = await serverPart(response);
     if (!box.isConnected) return;
-    setHtml(box, new Html(log));
+    setHtml(box, log);
     for (const billing of box.querySelectorAll('.as-rchart-field--billing, .as-billing-state')) billing.remove();
     if (!box.querySelector('.as-rchart')) setHtml(box, muted('AS 기록이 없어요'));
   } catch (error) {

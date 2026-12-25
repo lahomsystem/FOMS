@@ -6,7 +6,7 @@ import { paintBtn } from './cells';
 import { btns, fmt, holder, isItemCell, itemsOf } from './items';
 
 /** 펼쳐 둔 줄과, 다시 접을 때 되돌릴 칸마다의 처음 모습. */
-let folded: { row: HTMLElement; keep: [Element, string][] } | null = null;
+let folded: { row: HTMLElement; keep: [Element, Node][] } | null = null;
 
 const line = (text: string): Html => html`<div class="ship-iw-line">${text}</div>`;
 
@@ -22,7 +22,7 @@ export function expand(button: HTMLElement, person: FindPerson): HTMLElement {
   const spec = row?.querySelector('.foms-tablet-shipgrid__spec');
   const items = itemsOf(cell);
   if (items.length < 2 || !row || !product || !spec) return button;
-  folded = { row, keep: [product, spec, cell].map((part) => [part, part.innerHTML]) };
+  folded = { row, keep: [product, spec, cell].map((part) => [part, part.cloneNode(true)]) };
   setHtml(product, html`${items.map(({ name }) => line(name))}`);
   setHtml(spec, html`${items.map(({ units }) => line(units ? fmt(units) : '-'))}`);
   setHtml(cell, html`<div class="ship-iw">${items.map((_, k) => emptyButton(k))}</div>`);
@@ -34,7 +34,7 @@ export function expand(button: HTMLElement, person: FindPerson): HTMLElement {
 /** 펼친 줄을 다시 접는다. 저장한 것이 있으면 곧 화면을 다시 받으니 그대로 둔다. */
 export function foldBack(changed: boolean): void {
   if (folded && !changed && folded.row.isConnected) {
-    for (const [part, first] of folded.keep) part.innerHTML = first;
+    for (const [part, first] of folded.keep) part.replaceChildren(...first.childNodes);
     folded.row.classList.remove('is-items');
   }
   folded = null;
