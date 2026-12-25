@@ -1,3 +1,9 @@
 {
-  "styles": { "alerts-urgent.css": "urgent.css" }
+  "shared": {
+    "alerts-write": "write_main.ts",
+    "alerts-panel": "panel_main.ts"
+  },
+  "styles": {
+    "alerts-urgent.css": "urgent.css"
+  }
 }

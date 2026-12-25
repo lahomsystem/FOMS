@@ -65,6 +65,8 @@
 | `templates/partials/shared/layout_scripts.html:111` | 알림톡 보낸 기록 스크립트 | `alimtalk` |
 | `templates/orders/partials/erp_order_js.html:19` · `templates/measurement/dashboard.html:6` · `templates/measurement/partials/dashboard_fragment.html:8` | 알림톡 보낸 기록 CSS | `alimtalk` |
 | `templates/partials/shared/layout_head.html:673` · `templates/drawing/wizard.html:19` · `templates/brain/ds/layout.html:28` · `templates/measurement/map_view.html:1328` | 급한 알림 창 CSS | `alerts` |
+| `templates/partials/shared/layout_scripts.html:64` · `templates/drawing/wizard.html:806` · `templates/brain/ds/layout.html:29` · `templates/measurement/map_view.html:1561` | 알림 쓰기 도움 | `alerts` |
+| `templates/partials/shared/layout_scripts.html:80,81` | 휴대폰 알림 창과 스크립트 | `alerts` |
 
 ## 전체 총괄이 알아 둘 것
 

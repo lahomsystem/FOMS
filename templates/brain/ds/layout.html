@@ -26,7 +26,7 @@
   {#- 긴급(P0) 빨간 창 — layout_head.html 과 같은 CSS 주소라 브라우저가 한 벌만 받는다(점검 2차 w6-13).
       스크립트는 회사 지식 화면 규칙(defer + asset_url)으로 싣는다. -#}
   {% if area_is_new('alerts') %}<link rel="stylesheet" href="{{ asset_url('dist/alerts-urgent.css') }}">{% else %}<link rel="stylesheet" href="{{ asset_url('css/components/foms-urgent-alert.css') }}">{% endif %}
-  <script src="{{ asset_url('js/foms/notification-write.js') }}" defer></script>
+  {% if area_is_new('alerts') %}<script type="module" src="{{ asset_url('dist/alerts-write.js') }}"></script>{% else %}<script src="{{ asset_url('js/foms/notification-write.js') }}" defer></script>{% endif %}
   <script src="{{ asset_url('js/foms/urgent-sound.js') }}" defer></script>
   <script src="{{ asset_url('js/foms/foms-urgent-keytrap.js') }}" defer></script>
   <script src="{{ asset_url('js/foms/foms-urgent-alert.js') }}" defer></script>
