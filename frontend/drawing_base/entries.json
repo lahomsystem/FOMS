@@ -8,12 +8,16 @@
     "drawing-base-items": "items/main.ts",
     "drawing-base-sheet-factory": "fix/sheet-factory-main.ts"
   },
+  "screens": {
+    "drawing-base-request-drawer": "request_drawer/main.ts"
+  },
   "styles": {
     "drawing-base-hotfix-factory-pick.css": "css/hotfix-factory-pick.css",
     "drawing-base-sheet-factory.css": "css/sheet-factory.css",
     "drawing-base-workbench-as.css": "css/workbench-as.css",
     "drawing-base-workbench-final-handover.css": "css/workbench-final-handover.css",
     "drawing-base-workbench-fix.css": "css/workbench-fix.css",
-    "drawing-base-workbench-remake.css": "css/workbench-remake.css"
+    "drawing-base-workbench-remake.css": "css/workbench-remake.css",
+    "drawing-base-workbench-request-drawer.css": "css/workbench-request-drawer.css"
   }
 }

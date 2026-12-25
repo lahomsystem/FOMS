@@ -15,14 +15,15 @@ from foms.areas.drawing_wizard.queries.presets import (
     DRAWING_WIZARD_PRESETS_KEY,
     WIZ_PRESET_POLICY_ID,
     _lookup_preset_receipt,
-    _write_presets,
+    add_audit,
+    add_receipt,
 )
-from foms.persistence.main.db import db_session
-from foms.persistence.main.models import SystemSetting
+from foms.core.db import db_session
+from foms.core.settings import SettingConflictError, locked_setting, saved_setting, write_setting
 from foms.services.datetime_kst import now_utc_naive
-from models import SecurityLog, SystemSettingReceipt
+from models import SystemSettingReceipt
 
-#: idempotency replay window(커밋+24시간). SHIPMENT-REFERENCE-01 과 동일 규약.
+#: 같은 요청을 다시 보냈을 때 처음 답을 그대로 돌려주는 시간. 출고 설정 저장과 같다.
 IDEMPOTENCY_REPLAY_WINDOW = datetime.timedelta(hours=24)
 MAX_PRESETS = 50
 MAX_LABEL_LEN = 30
@@ -30,17 +31,16 @@ MAX_TEXT_LEN = 2000
 
 
 def sanitize_wizard_presets(presets: object) -> list[dict]:
-    """입력 프리셋 목록을 검증·정규화한다.
+    """양식 목록에서 쓸 수 있는 것만 골라 앞뒤 빈칸을 뗀다.
 
-    비-리스트/비-딕트/비문자열 항목·본문 없는 항목·길이 초과 항목을 제거하고,
-    라벨/본문을 ``strip`` 한 뒤 최대 ``MAX_PRESETS`` 개로 절단한다. 라벨이 비면
-    본문 첫 줄 앞 ``MAX_LABEL_LEN`` 자로 기본 라벨을 만든다.
+    글이 아니거나 본문이 없거나 너무 긴 항목은 빼고 ``MAX_PRESETS`` 개까지만 남긴다. 이름이 비면
+    본문 첫 줄의 앞 ``MAX_LABEL_LEN`` 자를 이름으로 쓴다.
 
     Args:
-        presets: 신뢰할 수 없는 입력(list[dict] 기대, 그 외 타입은 빈 목록).
+        presets: 화면이 보냈거나 저장돼 있던 값. 목록이 아니면 빈 목록으로 본다.
 
     Returns:
-        정규화된 ``[{"label": str, "text": str}]`` 목록.
+        ``[{"label": str, "text": str}]`` 목록.
     """
     if not isinstance(presets, list):
         return []
@@ -69,51 +69,36 @@ def sanitize_wizard_presets(presets: object) -> list[dict]:
 
 
 def load_wizard_presets() -> list[dict]:
-    """도면 마법사 사용자 프리셋을 DB에서 로드한다(없으면 빈 목록).
-
-    Returns:
-        정규화된 프리셋 목록(``sanitize_wizard_presets`` 통과분).
-    """
-    setting = (
-        db_session.query(SystemSetting)
-        .filter_by(setting_key=DRAWING_WIZARD_PRESETS_KEY)
-        .first()
-    )
-    if setting and setting.setting_value:
-        return sanitize_wizard_presets(setting.setting_value)
-    return []
+    """도면팀이 함께 쓰는 양식 묶음을 읽는다. 저장한 것이 없으면 빈 목록이다."""
+    return sanitize_wizard_presets(saved_setting(db_session, DRAWING_WIZARD_PRESETS_KEY).value)
 
 
-# --------------------------------------------------------------------------- #
-# 전역 preset 저장 command: 명시 schema + optimistic lock(version) + idempotency + audit
-# (silent global overwrite 차단 — SHIPMENT-REFERENCE-01 SystemSetting 패턴 재사용)
-# --------------------------------------------------------------------------- #
 _ALLOWED_ITEM_KEYS = frozenset({"label", "text"})
 
 
 class WizardPresetError(RuntimeError):
-    """preset command 계약 위반의 베이스(호출부가 ``status_code`` 로 매핑)."""
+    """양식 묶음을 저장하지 못하는 까닭들의 바탕. 주소 코드가 ``status_code`` 로 답한다."""
 
     status_code = 400
     error_code = "WIZARD_PRESET_ERROR"
 
 
 class WizardPresetSchemaError(WizardPresetError):
-    """preset payload 스키마 위반(비-리스트 payload·비-딕트 항목·임의 필드). 400."""
+    """보낸 값의 형식이 틀렸다."""
 
     status_code = 400
     error_code = "WIZARD_PRESET_SCHEMA"
 
 
 class WizardPresetPreconditionError(WizardPresetError):
-    """If-Match(settings_version) 누락. 428(전역 덮어쓰기 전 version 명시 강제)."""
+    """화면이 읽어 간 판 번호를 보내지 않았다."""
 
     status_code = 428
     error_code = "PRECONDITION_REQUIRED"
 
 
 class WizardPresetConflictError(WizardPresetError):
-    """If-Match 불일치(stale). 409 + 현재 version 동봉(silent global overwrite 차단)."""
+    """화면이 읽어 간 뒤에 다른 사람이 먼저 저장했다. 지금 판 번호를 함께 알린다."""
 
     status_code = 409
     error_code = "REVISION_CONFLICT"
@@ -124,35 +109,30 @@ class WizardPresetConflictError(WizardPresetError):
 
 
 class WizardPresetIdempotencyExpiredError(WizardPresetError):
-    """같은 idempotency key 가 24시간 replay window 를 넘김. 409."""
+    """같은 요청 번호를 ``IDEMPOTENCY_REPLAY_WINDOW`` 가 지난 뒤에 다시 보냈다."""
 
     status_code = 409
     error_code = "IDEMPOTENCY_KEY_EXPIRED"
 
 
 class WizardPresetIdempotencyConflictError(WizardPresetError):
-    """같은 key 를 다른 request_hash 로 재사용(replay 아님). 409."""
+    """같은 요청 번호로 다른 내용을 보냈다."""
 
     status_code = 409
     error_code = "IDEMPOTENCY_KEY_CONFLICT"
 
 
 def validate_wizard_presets(payload: object) -> list[dict]:
-    """preset 저장 payload 를 명시 schema 로 검증·정규화한다(임의 필드 거부).
-
-    구조 위반(비-리스트 payload·비-딕트 항목·``label``/``text`` 외 임의 키)은
-    :class:`WizardPresetSchemaError`(400)로 **강하게 거부**한다. 값 정규화(trim·빈 본문/
-    길이초과 제거·최대 개수 절단)는 :func:`sanitize_wizard_presets` 에 위임한다(기존
-    무손실 sanitize 유지).
+    """저장할 양식 목록의 형식을 검사하고 `sanitize_wizard_presets` 로 다듬는다.
 
     Args:
-        payload: 저장 요청 preset 목록(신뢰 불가).
+        payload: 화면이 보낸 값.
 
     Returns:
-        정규화된 ``[{"label": str, "text": str}]`` 목록.
+        ``[{"label": str, "text": str}]`` 목록.
 
     Raises:
-        WizardPresetSchemaError: 구조 위반(비-리스트·비-딕트 항목·임의 필드). 400.
+        WizardPresetSchemaError: 목록이 아니거나, 항목이 객체가 아니거나, ``label`` · ``text`` 밖의 칸이 있을 때.
     """
     if not isinstance(payload, list):
         raise WizardPresetSchemaError("presets 는 리스트여야 합니다.")
@@ -166,13 +146,13 @@ def validate_wizard_presets(payload: object) -> list[dict]:
 
 
 def request_hash_for(payload: Any) -> str:
-    """canonical preset payload 의 sha256 hex(idempotency same-key/different-hash 감지용)."""
+    """보낸 내용의 지문. 같은 요청 번호로 다른 내용을 보냈는지 가리는 데 쓴다."""
     blob = json.dumps(payload, sort_keys=True, ensure_ascii=False, default=str)
     return hashlib.sha256(blob.encode("utf-8")).hexdigest()
 
 
 class PresetUpdateResult:
-    """preset command 결과(호출부가 HTTP 응답으로 변환). ``replayed`` 면 write 미수행."""
+    """저장한 결과. ``replayed`` 면 새로 저장하지 않고 처음 답을 되돌려 준 것이다."""
 
     def __init__(
         self, *, version: int, receipt_id: str, presets: list[dict],
@@ -186,7 +166,7 @@ class PresetUpdateResult:
 
 
 def _result_from_receipt(receipt: SystemSettingReceipt) -> PresetUpdateResult:
-    """저장된 receipt 를 replay 결과(write 미수행)로 되돌린다."""
+    """남겨 둔 처리 기록을 처음 답 그대로 되돌린다."""
     body = receipt.response_body or {}
     presets = ((body.get("data") or {}).get("presets")) or []
     return PresetUpdateResult(
@@ -199,7 +179,7 @@ def _preset_replay(
     session: Session, actor_user_id: Optional[int], idempotency_key: str,
     req_hash: str, now: datetime.datetime,
 ) -> Optional[PresetUpdateResult]:
-    """idempotency replay 판정: 저장된 receipt 가 있으면 재사용(만료/hash 불일치는 409)."""
+    """같은 요청 번호로 이미 처리한 기록이 있으면 그 답을 돌려준다. 없으면 None 이다."""
     existing = _lookup_preset_receipt(session, actor_user_id, idempotency_key)
     if existing is None:
         return None
@@ -214,20 +194,20 @@ def _record_preset_receipt(
     session: Session, actor_user_id: Optional[int], idempotency_key: Optional[str],
     req_hash: str, cleaned: list[dict], version: int, now: datetime.datetime,
 ) -> PresetUpdateResult:
-    """receipt + SecurityLog 를 같은 transaction 에 기록한다(경합 IntegrityError=replay)."""
+    """처리 기록과 보안 기록을 남긴다. 같은 요청이 먼저 끝났으면 되돌리고 그 답을 돌려준다."""
     receipt_id = str(uuid.uuid4())
     body = {"success": True, "data": {"version": version, "presets": cleaned}}
-    session.add(SystemSettingReceipt(
-        read_receipt_id=receipt_id, actor_user_id=actor_user_id,
+    add_receipt(
+        session, read_receipt_id=receipt_id, actor_user_id=actor_user_id,
         setting_key=DRAWING_WIZARD_PRESETS_KEY, policy_id=WIZ_PRESET_POLICY_ID,
         idempotency_key=idempotency_key, request_hash=req_hash,
         response_status=200, response_body=body, resulting_version=version,
         expires_at=now + IDEMPOTENCY_REPLAY_WINDOW,
-    ))
-    session.add(SecurityLog(
-        user_id=actor_user_id,
+    )
+    add_audit(
+        session, user_id=actor_user_id,
         message=f"DRAWING_WIZARD_PRESET_UPDATE key={DRAWING_WIZARD_PRESETS_KEY} version={version}",
-    ))
+    )
     try:
         session.flush()
     except IntegrityError:
@@ -243,6 +223,22 @@ def _record_preset_receipt(
     )
 
 
+def _save_presets(session: Session, cleaned: list[dict], if_match_version: Optional[int], current_version: int) -> int:
+    """화면이 읽어 간 판 번호가 지금 것과 같을 때만 저장하고 새 판 번호를 돌려준다."""
+    if if_match_version is None:
+        raise WizardPresetPreconditionError("If-Match(settings_version)가 필요합니다.")
+    if if_match_version != current_version:
+        raise WizardPresetConflictError(current_version)
+    try:
+        write_setting(
+            session, DRAWING_WIZARD_PRESETS_KEY, cleaned, expected_version=if_match_version,
+            description="도면 마법사 사용자 프리셋(도면팀 공유 전역)",
+        )
+    except SettingConflictError as error:
+        raise WizardPresetConflictError(error.current_version) from error
+    return current_version + 1
+
+
 def update_wizard_presets(
     session: Session,
     *,
@@ -252,54 +248,28 @@ def update_wizard_presets(
     idempotency_key: Optional[str] = None,
     now: Optional[datetime.datetime] = None,
 ) -> PresetUpdateResult:
-    """전역 preset 목록을 optimistic lock + receipt + audit 로 원자 저장한다.
+    """도면팀이 함께 쓰는 양식 묶음을 통째로 바꿔 저장한다. 커밋은 부르는 쪽이 한다.
 
-    호출부가 ``session.commit()`` 을 소유한다. 순서: schema 검증(400) → SystemSetting row
-    ``FOR UPDATE`` 잠금 → idempotency replay → If-Match(version) 검증(누락 428·불일치 409,
-    silent global overwrite 차단) → 저장 → version bump → receipt/SecurityLog. **Order 는
-    건드리지 않는다**(전역 SystemSetting collection).
+    형식 검사 → 설정 줄 잠금 → 같은 요청을 이미 처리했는지 → 판 번호 검사 → 저장 → 기록 차례다.
 
     Args:
-        session: business transaction 세션(커밋 미수행).
-        actor_user_id: 요청 actor(receipt 소유자·audit 주체).
-        payload: 저장 preset 목록(신뢰 불가; 내부에서 validate).
-        if_match_version: client 가 보낸 현재 version(None 이면 428).
-        idempotency_key: UUID 문자열(≤64자) 또는 None(dedupe 안 함).
-        now: 테스트용 시각 주입(기본 ``now_utc_naive()``).
-
-    Returns:
-        PresetUpdateResult(version/receipt_id/presets/body/replayed).
+        session: 저장할 세션.
+        actor_user_id: 저장하는 사람.
+        payload: 화면이 보낸 양식 목록.
+        if_match_version: 화면이 읽어 간 판 번호.
+        idempotency_key: 요청 번호(64자까지). None 이면 같은 요청인지 가리지 않는다.
+        now: 시험할 때 넣는 지금 시각.
 
     Raises:
-        WizardPresetSchemaError: 스키마 위반(400).
-        WizardPresetPreconditionError: If-Match 누락(428).
-        WizardPresetConflictError: If-Match 불일치(409, 현재 version 동봉).
-        WizardPresetIdempotencyExpiredError/ConflictError: replay window 초과/hash 불일치(409).
+        WizardPresetError: 형식이 틀렸거나(400), 판 번호가 없거나(428), 판 번호나 요청 번호가 맞지 않을 때(409).
     """
-    cleaned = validate_wizard_presets(payload)  # 400 먼저(잠금 전).
+    cleaned = validate_wizard_presets(payload)
     req_hash = request_hash_for(cleaned)
     now = now or now_utc_naive()
-
-    setting = (
-        session.query(SystemSetting)
-        .filter(SystemSetting.setting_key == DRAWING_WIZARD_PRESETS_KEY)
-        .with_for_update()
-        .one_or_none()
-    )
-    current_version = setting.version if setting is not None else 0
-
+    current_version = locked_setting(session, DRAWING_WIZARD_PRESETS_KEY).version
     if idempotency_key is not None:
         replay = _preset_replay(session, actor_user_id, idempotency_key, req_hash, now)
         if replay is not None:
             return replay
-
-    if if_match_version is None:
-        raise WizardPresetPreconditionError("If-Match(settings_version)가 필요합니다.")
-    if if_match_version != current_version:
-        raise WizardPresetConflictError(current_version)
-
-    setting = _write_presets(session, setting, cleaned)
-    setting.version = current_version + 1
-    return _record_preset_receipt(
-        session, actor_user_id, idempotency_key, req_hash, cleaned, setting.version, now,
-    )
+    version = _save_presets(session, cleaned, if_match_version, current_version)
+    return _record_preset_receipt(session, actor_user_id, idempotency_key, req_hash, cleaned, version, now)

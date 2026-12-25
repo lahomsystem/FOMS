@@ -10,7 +10,7 @@ import subprocess
 from pathlib import Path
 from types import SimpleNamespace
 
-import foms.web.drawing.wizard as wizard_route
+from tests.support.drawing_wizard_paths import _save_send_config, patch_target
 
 ROOT = Path(__file__).resolve().parents[2]
 TPL = (ROOT / "templates/drawing/wizard.html").read_text(encoding="utf-8")
@@ -19,11 +19,11 @@ SEND_JS = (ROOT / "static/js/drawing/save-send.js").read_text(encoding="utf-8")
 
 
 def _config(monkeypatch, *, can_transfer: bool, hotfix: bool, partner_org_id):
-    monkeypatch.setattr(wizard_route, "can_send_drawing", lambda user, order: can_transfer)
-    monkeypatch.setattr(wizard_route, "is_drawing_hotfix_stage", lambda order: hotfix)
+    monkeypatch.setattr(*patch_target("can_send_drawing"), lambda user, order: can_transfer)
+    monkeypatch.setattr(*patch_target("is_drawing_hotfix_stage"), lambda order: hotfix)
     user = SimpleNamespace(id=7, role="STAFF")
     order = SimpleNamespace(id=1, partner_org_id=partner_org_id)
-    return wizard_route._save_send_config(user, order)
+    return _save_send_config(user, order)
 
 
 def test_save_send_config_reports_transfer_hotfix_partner(monkeypatch):
@@ -39,9 +39,9 @@ def test_save_send_config_plain_order_without_transfer_right(monkeypatch):
 
 
 def test_save_send_config_without_user_is_locked(monkeypatch):
-    monkeypatch.setattr(wizard_route, "can_send_drawing", lambda user, order: True)
-    monkeypatch.setattr(wizard_route, "is_drawing_hotfix_stage", lambda order: False)
-    cfg = wizard_route._save_send_config(None, SimpleNamespace(id=1, partner_org_id=None))
+    monkeypatch.setattr(*patch_target("can_send_drawing"), lambda user, order: True)
+    monkeypatch.setattr(*patch_target("is_drawing_hotfix_stage"), lambda order: False)
+    cfg = _save_send_config(None, SimpleNamespace(id=1, partner_org_id=None))
     assert cfg["can_transfer"] is False and cfg["user_id"] == 0
 
 

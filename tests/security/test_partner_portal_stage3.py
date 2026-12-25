@@ -23,7 +23,7 @@ from tests.security.partner_fixtures import (  # noqa: F401 — pytest fixture �
 # 3단계 — 협력사 로고
 # --------------------------------------------------------------------------
 def test_wizard_logo_partner_none_and_ours_unchanged(app, world, logo_storage):
-    from foms.services.drawing_wizard_defaults import build_wizard_defaults
+    from tests.support.drawing_wizard_paths import build_wizard_defaults
 
     partner_id = _create(app, world["partner_a"]).get_json()["data"]["order_id"]
     partner_order = db_session.get(Order, partner_id)

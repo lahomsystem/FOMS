@@ -1,0 +1,70 @@
+{
+ "foms/services/drawing_wizard_bom_rules.py:load_bom_rules": {
+  "why": "설정을 읽는 자리를 foms.core.settings 로 바꿨다. 답은 옛것과 같다",
+  "test": "tests/areas/drawing_wizard/test_same_bom_rules.py::test_read_stored"
+ },
+ "foms/services/drawing_wizard_bom_rules.py:update_bom_rules": {
+  "why": "설정을 잠그고 저장하는 자리를 foms.core.settings 로 바꿨다. 판 번호가 없으면 428, 다르면 409 인 것과 남기는 기록이 옛것과 같다",
+  "test": "tests/areas/drawing_wizard/test_same_bom_rules.py::test_save_over"
+ },
+ "foms/services/drawing_wizard_defaults.py:build_wizard_defaults": {
+  "why": "긴 함수에서 고객 칸 · 제품 칸 · 담당 칸 · 쪽 번호를 떼어 냈다",
+  "test": "tests/areas/drawing_wizard/test_same_defaults.py::test_cells"
+ },
+ "foms/services/drawing_wizard_part_memory.py:DEFAULT_POLICY": {
+  "why": "옛 코드와 새 코드가 함께 도는 동안 두 벌이 되지 않게 옛 자리의 것을 빌려 쓴다. 옛 코드를 지울 때 이 자리로 옮긴다",
+  "test": "tests/areas/drawing_wizard/test_same_part_memory.py::test_one_memory_for_both"
+ },
+ "foms/services/drawing_wizard_part_memory.py:_FULL_RELOAD_S": {
+  "why": "옛 자리의 _HumanIndex 만 쓰는 값이라 새 자리에 두지 않았다",
+  "test": "tests/areas/drawing_wizard/test_same_part_memory.py::test_one_memory_for_both"
+ },
+ "foms/services/drawing_wizard_part_memory.py:_HumanIndex": {
+  "why": "옛 코드와 새 코드가 함께 도는 동안 두 벌이 되지 않게 옛 자리의 것을 빌려 쓴다. 옛 코드를 지울 때 이 자리로 옮긴다",
+  "test": "tests/areas/drawing_wizard/test_same_part_memory.py::test_one_memory_for_both"
+ },
+ "foms/services/drawing_wizard_part_memory.py:_INDEX": {
+  "why": "옛 코드와 새 코드가 함께 도는 동안 두 벌이 되지 않게 옛 자리의 것을 빌려 쓴다. 옛 코드를 지울 때 이 자리로 옮긴다",
+  "test": "tests/areas/drawing_wizard/test_same_part_memory.py::test_one_memory_for_both"
+ },
+ "foms/services/drawing_wizard_part_memory.py:load_policy": {
+  "why": "칸 하나의 값을 고르는 일을 _policy_value 로 떼어 냈다",
+  "test": "tests/areas/drawing_wizard/test_same_part_memory.py::test_policy"
+ },
+ "foms/services/drawing_wizard_part_memory.py:parse_items": {
+  "why": "칸마다 하는 검사를 작은 함수로 나눴다. 검사하는 차례와 오류 글은 옛것과 같다",
+  "test": "tests/areas/drawing_wizard/test_same_part_memory.py::test_parse_items"
+ },
+ "foms/services/drawing_wizard_part_memory.py:follow": {
+  "why": "그림 하나를 보는 일과 가장 닮은 기억을 고르는 일을 떼어 냈다",
+  "test": "tests/areas/drawing_wizard/test_same_part_memory.py::test_follow"
+ },
+ "foms/services/drawing_wizard_part_memory.py:spread": {
+  "why": "DB 에서 읽는 일을 queries 로 옮겼다",
+  "test": "tests/areas/drawing_wizard/test_same_part_memory.py::test_spread"
+ },
+ "foms/services/drawing_wizard_presets.py:current_presets_version": {
+  "why": "설정을 읽는 자리를 foms.core.settings 로 바꿨다",
+  "test": "tests/areas/drawing_wizard/test_same_presets.py::test_version"
+ },
+ "foms/services/drawing_wizard_presets.py:_write_presets": {
+  "why": "foms.core.settings 의 write_setting 이 하는 일이라 없앴다",
+  "test": "tests/areas/drawing_wizard/test_same_presets.py::test_save_over"
+ },
+ "foms/services/drawing_wizard_presets.py:load_wizard_presets": {
+  "why": "설정을 읽는 자리를 foms.core.settings 로 바꿨다",
+  "test": "tests/areas/drawing_wizard/test_same_presets.py::test_read"
+ },
+ "foms/services/drawing_wizard_presets.py:update_wizard_presets": {
+  "why": "긴 함수에서 판 번호 검사와 저장을 떼어 내고, 저장은 foms.core.settings 로 한다. 답 · 상태 · 저장 값 · 기록은 옛것과 같다",
+  "test": "tests/areas/drawing_wizard/test_same_presets.py::test_save_over"
+ },
+ "foms/web/drawing/wizard.py:erp_drawing_workbench_wizard": {
+  "why": "주문을 읽는 일을 queries 의 _load_order 로 바꿨다",
+  "test": "tests/areas/drawing_wizard/test_same_page.py::test_page"
+ },
+ "foms/services/drawing_wizard_presets.py:_record_preset_receipt": {
+  "why": "처리 기록과 보안 기록 줄을 만드는 코드를 queries/presets.py 로 내렸다. 남는 줄은 같다",
+  "test": "tests/areas/drawing_wizard/test_same_presets.py::test_save_over"
+ }
+}

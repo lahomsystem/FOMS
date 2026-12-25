@@ -7,9 +7,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from foms.services import erp_mobile_order_display as _display_mod
-from foms.services.drawing_wizard_defaults import (
+from tests.support.drawing_wizard_paths import (
     build_wizard_defaults,
+    patch_target,
     resolve_assignee_drew_en,
 )
 
@@ -23,8 +23,7 @@ def _stub_manager_phone_lookup(monkeypatch):
     개별 테스트에서 monkeypatch로 이 스텁을 덮어쓴다.
     """
     monkeypatch.setattr(
-        _display_mod,
-        "resolve_manager_phone_for_queue",
+        *patch_target("resolve_manager_phone_for_queue"),
         lambda parties, *, manager_name="", order=None, manager_phone_map=None: "",
     )
 
@@ -298,8 +297,7 @@ def test_defaults_manager_phone_uses_structured_phone_stripping_010():
 def test_defaults_manager_phone_falls_back_to_queue_lookup(monkeypatch):
     """manager.phone가 없으면 큐 리졸버 룩업값을 '010' 제거 포맷으로 쓴다."""
     monkeypatch.setattr(
-        _display_mod,
-        "resolve_manager_phone_for_queue",
+        *patch_target("resolve_manager_phone_for_queue"),
         lambda parties, *, manager_name="", order=None, manager_phone_map=None: "01033334444",
     )
     sd = {"parties": {"manager": {"name": "하우드 김성일", "phone": ""}}}
@@ -327,10 +325,8 @@ def test_defaults_drew_blank_when_no_user():
 
 def _patch_drawing_manager_en(monkeypatch, en_map):
     """설정 로더를 monkeypatch해 ``drawing_manager_en`` 매핑만 주입한다 (DB I/O 차단)."""
-    from foms.services import drawing_wizard_defaults as mod
-
     monkeypatch.setattr(
-        mod, "load_erp_shipment_settings", lambda: {"drawing_manager_en": en_map}
+        *patch_target("load_erp_shipment_settings"), lambda: {"drawing_manager_en": en_map}
     )
 
 
@@ -356,12 +352,10 @@ def test_defaults_drew_falls_back_to_korean_when_no_english_mapping(monkeypatch)
 
 def test_defaults_drew_falls_back_to_current_user_when_no_assignee(monkeypatch):
     """도면 담당자 미지정이면 current_user.name으로 폴백하고 설정 로더는 호출하지 않는다."""
-    from foms.services import drawing_wizard_defaults as mod
-
     def _boom():
         raise AssertionError("담당자 미지정 시 설정 로더를 호출하면 안 된다")
 
-    monkeypatch.setattr(mod, "load_erp_shipment_settings", _boom)
+    monkeypatch.setattr(*patch_target("load_erp_shipment_settings"), _boom)
 
     result = build_wizard_defaults(_order(), {}, _user("최상용"))
 
@@ -386,12 +380,10 @@ def test_resolve_assignee_drew_en_blank_when_no_mapping(monkeypatch):
 
 def test_resolve_assignee_drew_en_blank_when_no_assignee(monkeypatch):
     """담당자 미지정이면 빈 문자열이며 설정 로더는 호출하지 않는다."""
-    from foms.services import drawing_wizard_defaults as mod
-
     def _boom():
         raise AssertionError("담당자 미지정 시 설정 로더를 호출하면 안 된다")
 
-    monkeypatch.setattr(mod, "load_erp_shipment_settings", _boom)
+    monkeypatch.setattr(*patch_target("load_erp_shipment_settings"), _boom)
 
     assert resolve_assignee_drew_en({}) == ""
 

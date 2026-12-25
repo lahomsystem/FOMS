@@ -119,7 +119,7 @@ def test_staff_form_cannot_change_partner_manager(app, world):
 # 연락처 → 도면
 # --------------------------------------------------------------------------
 def test_wizard_prints_partner_name_and_phone(app, world):
-    from foms.services.drawing_wizard_defaults import build_wizard_defaults
+    from tests.support.drawing_wizard_paths import build_wizard_defaults
 
     order = db_session.get(Order, _order_id(app, world))
     defaults = build_wizard_defaults(order, order.structured_data, None)

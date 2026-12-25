@@ -1,4 +1,4 @@
-"""그림 조각 기억에 쓸 자료를 DB 에서 읽는다."""
+"""그림 조각 기억을 DB 에서 읽고 남긴다."""
 
 from __future__ import annotations
 
@@ -13,8 +13,17 @@ MAX_ROWS_PER_ORDER = 2000
 UNSURE = "미분류"
 
 
+def rows_with_feature(session: Session, order_id: int, keys: list[str]) -> dict[str, DrawingPartMemory]:
+    """그 주문의 그림 가운데 특징이 남아 있는 줄을 그림 키로 찾게 돌려준다."""
+    return {
+        m.asset_key: m for m in session.query(DrawingPartMemory).filter(
+            DrawingPartMemory.order_id == order_id, DrawingPartMemory.asset_key.in_(keys),
+            DrawingPartMemory.feat.isnot(None))
+    }
+
+
 def save_items(session: Session, order_id: int, user_id: Optional[int], rows: list[dict]) -> dict:
-    """줄을 덮어쓴다(준 칸만). 호출부가 commit 한다. → ``{saved, missing: [특징 없는 키]}``."""
+    """줄마다 보내 온 칸만 덮어쓴다. 커밋은 부르는 쪽이 한다. → ``{saved, missing: [특징 없는 키]}``."""
     keys = [r["key"] for r in rows]
     existing = {
         m.asset_key: m for m in session.query(DrawingPartMemory)

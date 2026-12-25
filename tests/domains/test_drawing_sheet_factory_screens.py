@@ -32,7 +32,7 @@ from foms.services.orders.drawing_factory_view import (
     workbench_factory_view,
 )
 from foms.services.production_change_alerts import SHEET_FACTORY_CHANGE_EVENT, collect_production_change_alerts
-from foms.web.drawing import wizard as wizard_route
+from tests.support.drawing_wizard_paths import _save_send_config, patch_target
 from models import Order, ProductionPartMark, SecurityLog, User
 from tests.support.asset_urls import css_bundle
 from tests.support.production_part_claim_seed import fresh, login, make_order, make_user
@@ -94,10 +94,10 @@ def test_split_text_counts_sheets_and_uploads_and_pending_line():
     ("PRODUCTION", "MANAGER", False), ("SALES", "STAFF", False), ("CS", "STAFF", False), ("DRAWING", "VIEWER", False),
 ])
 def test_save_send_config_carries_factory_right(monkeypatch, team, role, ok):
-    monkeypatch.setattr(wizard_route, "can_send_drawing", lambda user, order: False)
-    monkeypatch.setattr(wizard_route, "is_drawing_hotfix_stage", lambda order: False)
+    monkeypatch.setattr(*patch_target("can_send_drawing"), lambda user, order: False)
+    monkeypatch.setattr(*patch_target("is_drawing_hotfix_stage"), lambda order: False)
     user = SimpleNamespace(id=3, role=role, team=team, is_active=True, partner_org_id=None)
-    cfg = wizard_route._save_send_config(user, SimpleNamespace(id=1, partner_org_id=None))
+    cfg = _save_send_config(user, SimpleNamespace(id=1, partner_org_id=None))
     assert cfg["can_set_factory"] is ok
 
 
@@ -341,7 +341,7 @@ def test_partner_and_freelancer_get_no_selector_or_write_js(client):
                                                  "active": True}, base_version=load_settings(db_session)[0], actor_user_id=None)
     db_session.commit()
     for person in (partner, freelancer):
-        assert wizard_route._save_send_config(db_session.get(User, person.id), fresh(oid))["can_set_factory"] is False
+        assert _save_send_config(db_session.get(User, person.id), fresh(oid))["can_set_factory"] is False
         login(client, person)
         for url in (f"/erp/drawing-workbench/{oid}", f"/erp/drawing-workbench/{oid}/wizard"):  # 지금은 협력사 302 · 프리랜서 404
             body = client.get(url).get_data(as_text=True)

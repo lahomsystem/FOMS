@@ -1,29 +1,26 @@
-"""그림 조각 기억의 규칙."""
+"""그림 조각 기억의 규칙.
+
+사람이 고른 그림의 특징은 프로세스마다 한 벌만 들고 있는다. 옛 주소와 새 주소가 함께 도는 동안에도 한 벌이어야
+하므로 `_INDEX` 와 `DEFAULT_POLICY` 는 옛 자리에서 빌려 쓴다. 옛 코드를 지울 때 그 클래스째 이리로 옮긴다.
+"""
 
 from __future__ import annotations
 
 import base64
 import binascii
 import re
-import threading
-import time
 from typing import Optional
 
 import numpy as np
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Query, Session
 
-from foms.areas.drawing_wizard.queries.part_memory import UNSURE
-from foms.persistence.main.models import SystemSetting
+from foms.areas.drawing_wizard.queries.part_memory import UNSURE, rows_with_feature
+from foms.core.settings import saved_setting
+from foms.services.drawing_wizard_part_memory import _INDEX, DEFAULT_POLICY
 from models import DrawingPartMemory, Order
 
 POLICY_KEY = "drawing_part_memory"
 
-#: store 남기기 · follow 새 그림이 사람 기억 따르기 · spread 한 장 고치면 닮은 그림 같이 고치기.
-#: strict_conf 이상으로 자신 있던 AI 짐작을 뒤집을 때는 min_sim_door 를 넘어야 한다.
-DEFAULT_POLICY = {
-    "store": True, "follow": True, "spread": True,
-    "min_sim": 0.95, "min_sim_door": 0.985, "strict_conf": 0.8,
-}
 FEAT_DIM = 768
 FEAT_BYTES = FEAT_DIM * 2
 FEAT_B64_LEN = 2048
@@ -33,9 +30,8 @@ _FEAT_V_RE = re.compile(r"^[a-z0-9.-]{1,16}$")
 _ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,48}$")
 _DOOR_PAIRS = (frozenset({"정면·내부", "정면·도어"}), frozenset({"입체·내부", "입체·도어"}))
 _NEIGHBORS = 8
-_FULL_RELOAD_S = 600   # 10분마다 통째로 다시 읽어 지워진 주문의 줄을 뺀다
 
-#: 실서버 측정 계정 가상 주문의 고객 이름 머리(정본 docs/guides/REAL_SERVER_TEST_ACCOUNT.md)
+#: 서버를 점검하려고 만든 가짜 주문의 고객 이름 앞머리(docs/guides/REAL_SERVER_TEST_ACCOUNT.md)
 TEST_ORDER_PREFIX = "CLAUDE-TEST-"
 
 
@@ -43,28 +39,31 @@ class PartMemoryError(ValueError):
     """요청 형식이 틀렸다(400)."""
 
 
-def real_orders(query):
-    """기억 줄 조회에서 시험 주문(고객 이름 ``CLAUDE-TEST-``)과 휴지통 주문 줄을 뺀다(주문 표와 잇는다).
-    운영 점검 시험 그림이 학습 요약 숫자에 섞이고(첫 요약 '사람 1/85' 가 시험 줄), 시험 그림에 고른
-    이름표를 실제 주문 그림이 따를 수 있었다. 휴지통에서 되살린 주문의 줄은 다시 쓰인다."""
+def real_orders(query: Query) -> Query:
+    """기억 줄 조회에서 시험 주문(고객 이름 ``CLAUDE-TEST-``)과 휴지통 주문 줄을 뺀다.
+
+    빼지 않으면 점검용 그림이 학습 요약의 숫자에 섞이고, 점검용 그림에 고른 이름표를 실제 주문의 그림이 따른다.
+    줄을 지우지는 않으므로 휴지통에서 되살린 주문의 줄은 다시 쓰인다.
+    """
     return query.join(Order, Order.id == DrawingPartMemory.order_id).filter(
         Order.not_deleted_filter(), ~Order.customer_name.startswith(TEST_ORDER_PREFIX))
 
 
+def _policy_value(default: bool | float, value: object) -> bool | float:
+    """저장된 칸 하나. 형식이 틀리면 기본값이다."""
+    if isinstance(default, bool):
+        return value if isinstance(value, bool) else default
+    if isinstance(value, (int, float)) and not isinstance(value, bool) and 0.5 <= value <= 1:
+        return float(value)
+    return default
+
+
 def load_policy(session: Session) -> dict:
-    """켜고 끄기·문턱. 저장이 없거나 칸 형식이 틀리면 그 칸은 기본값(마법사가 깨지지 않게 관대하게 읽는다)."""
-    policy = dict(DEFAULT_POLICY)
-    setting = session.query(SystemSetting).filter(SystemSetting.setting_key == POLICY_KEY).first()
-    stored = getattr(setting, "setting_value", None) if setting is not None else None
-    if isinstance(stored, dict):
-        for key, default in DEFAULT_POLICY.items():
-            value = stored.get(key)
-            if isinstance(default, bool):
-                if isinstance(value, bool):
-                    policy[key] = value
-            elif isinstance(value, (int, float)) and not isinstance(value, bool) and 0.5 <= value <= 1:
-                policy[key] = float(value)
-    return policy
+    """켜고 끄기와 문턱 값. 저장한 것이 없거나 형식이 틀린 칸은 기본값으로 읽어 마법사가 멈추지 않게 한다."""
+    stored = saved_setting(session, POLICY_KEY).value
+    if not isinstance(stored, dict):
+        return dict(DEFAULT_POLICY)
+    return {key: _policy_value(default, stored.get(key)) for key, default in DEFAULT_POLICY.items()}
 
 
 def _decode_feat(text: object) -> Optional[np.ndarray]:
@@ -87,11 +86,13 @@ def _decode_feat(text: object) -> Optional[np.ndarray]:
 
 
 def _key_ok(order_id: int, key: object) -> bool:
+    """그 주문의 도면 그림 자리를 가리키는 키인지 본다."""
     prefix = f"orders/{order_id}/drawing_wizard/assets/"
     return isinstance(key, str) and key.startswith(prefix) and len(key) <= 500 and ".." not in key
 
 
 def _items_list(items: object) -> list:
+    """보낸 그림 목록. 비었거나 한 번에 받는 수를 넘으면 거절한다."""
     if not isinstance(items, list) or not items:
         raise PartMemoryError("기억할 그림이 없습니다.")
     if len(items) > MAX_ITEMS:
@@ -99,38 +100,72 @@ def _items_list(items: object) -> list:
     return items
 
 
+def _feature_part(item: dict) -> dict:
+    """그림 특징과 그 특징을 뽑은 판."""
+    if "f" not in item:
+        return {}
+    vec = _decode_feat(item.get("f"))
+    fv = item.get("fv")
+    if vec is None or not (isinstance(fv, str) and _FEAT_V_RE.match(fv)):
+        raise PartMemoryError("그림 특징 값이 올바르지 않습니다.")
+    return {"feat": vec.astype("<f2").tobytes(), "fv": fv}
+
+
+def _label_part(item: dict, labels: tuple) -> dict:
+    """이름표와, 그 이름표를 누가 붙였는지."""
+    if "label" not in item:
+        return {}
+    if item["label"] not in labels or item.get("src") not in SOURCES:
+        raise PartMemoryError("그림 종류 값이 올바르지 않습니다.")
+    return {"label": item["label"], "src": item["src"]}
+
+
+def _guess_part(item: dict, labels: tuple) -> dict:
+    """AI 가 짐작한 종류."""
+    if "ai" not in item:
+        return {}
+    if item["ai"] not in labels:
+        raise PartMemoryError("그림 종류 AI 짐작 값이 올바르지 않습니다.")
+    return {"ai": item["ai"]}
+
+
+def _confidence_part(item: dict) -> dict:
+    """AI 가 그 짐작을 얼마나 믿는지(0~1)."""
+    if "conf" not in item:
+        return {}
+    conf = item["conf"]
+    if isinstance(conf, bool) or not isinstance(conf, (int, float)) or not 0 <= conf <= 1:
+        raise PartMemoryError("그림 종류 확신 값이 올바르지 않습니다.")
+    return {"conf": float(conf)}
+
+
+def _head_part(item: dict, head_re: re.Pattern) -> dict:
+    """짐작한 AI 의 판 번호."""
+    if "head" not in item:
+        return {}
+    if not (isinstance(item["head"], str) and head_re.match(item["head"])):
+        raise PartMemoryError("그림 종류 판 번호가 올바르지 않습니다.")
+    return {"head": item["head"]}
+
+
 def parse_items(order_id: int, items: object, *, labels: tuple, head_re: re.Pattern) -> list[dict]:
-    """남기기 줄 검증 → ``[{key, feat?, fv?, ai?, conf?, head?, label?, src?}]``. 하나라도 틀리면 PartMemoryError."""
+    """남길 그림 줄을 검사해 ``[{key, feat?, fv?, label?, src?, ai?, conf?, head?}]`` 로 돌려준다.
+
+    Raises:
+        PartMemoryError: 한 줄이라도 틀렸을 때. 여러 칸이 틀렸으면 키 · 특징 · 이름표 · 짐작 · 확신 · 판 번호 차례로 먼저 걸린 것을 알린다.
+    """
     rows = []
     for item in _items_list(items):
         if not isinstance(item, dict) or not _key_ok(order_id, item.get("key")):
             raise PartMemoryError("그림 키가 올바르지 않습니다.")
-        row = {"key": item["key"]}
-        if "f" in item:
-            vec = _decode_feat(item.get("f"))
-            fv = item.get("fv")
-            if vec is None or not (isinstance(fv, str) and _FEAT_V_RE.match(fv)):
-                raise PartMemoryError("그림 특징 값이 올바르지 않습니다.")
-            row["feat"] = vec.astype("<f2").tobytes()
-            row["fv"] = fv
-        if "label" in item:
-            if item["label"] not in labels or item.get("src") not in SOURCES:
-                raise PartMemoryError("그림 종류 값이 올바르지 않습니다.")
-            row["label"], row["src"] = item["label"], item["src"]
-        if "ai" in item:
-            if item["ai"] not in labels:
-                raise PartMemoryError("그림 종류 AI 짐작 값이 올바르지 않습니다.")
-            row["ai"] = item["ai"]
-        if "conf" in item:
-            conf = item["conf"]
-            if isinstance(conf, bool) or not isinstance(conf, (int, float)) or not 0 <= conf <= 1:
-                raise PartMemoryError("그림 종류 확신 값이 올바르지 않습니다.")
-            row["conf"] = float(conf)
-        if "head" in item:
-            if not (isinstance(item["head"], str) and head_re.match(item["head"])):
-                raise PartMemoryError("그림 종류 판 번호가 올바르지 않습니다.")
-            row["head"] = item["head"]
-        rows.append(row)
+        rows.append({
+            "key": item["key"],
+            **_feature_part(item),
+            **_label_part(item, labels),
+            **_guess_part(item, labels),
+            **_confidence_part(item),
+            **_head_part(item, head_re),
+        })
     return rows
 
 
@@ -170,66 +205,8 @@ def parse_spread(order_id: int, body: dict, *, labels: tuple) -> dict:
     return {"key": body["key"], "label": body["label"], "items": items}
 
 
-class _HumanIndex:
-    """사람 이름표 줄(켜짐·미분류 아님·특징 있음)의 특징 — 바뀐 줄만 다시 읽는다(프로세스마다 하나).
-
-    주문이 지워지면(CASCADE) 그 줄은 '바뀐 줄'로 안 보이므로 10분마다 통째로 다시 읽는다.
-    """
-
-    def __init__(self) -> None:
-        self.lock = threading.Lock()
-        self.rows: dict[int, tuple] = {}
-        self.since = None
-        self.mats: dict[str, tuple] = {}
-        self.loaded = 0.0
-
-    def reset(self) -> None:
-        with self.lock:
-            self.rows, self.since, self.mats = {}, None, {}
-
-    def refresh(self, session: Session) -> None:
-        if self.since is not None and time.monotonic() - self.loaded > _FULL_RELOAD_S:
-            self.rows, self.since, self.mats = {}, None, {}
-        if self.since is None:
-            self.loaded = time.monotonic()
-        q = real_orders(session.query(   # 시험 · 휴지통 주문 이름표는 다른 주문이 따르지 않는다(휴지통은 다음 통째 읽기 때 빠진다)
-            DrawingPartMemory.id, DrawingPartMemory.order_id, DrawingPartMemory.asset_key,
-            DrawingPartMemory.label, DrawingPartMemory.src, DrawingPartMemory.active,
-            DrawingPartMemory.feat, DrawingPartMemory.feat_v, DrawingPartMemory.updated_at,
-        ))
-        if self.since is None:   # 처음엔 쓸 줄만, 그다음엔 바뀐 줄 전부(사람 → AI 로 바뀐 줄을 빼야 한다)
-            q = q.filter(DrawingPartMemory.active.is_(True), DrawingPartMemory.src == "user",
-                         DrawingPartMemory.label != UNSURE, DrawingPartMemory.feat.isnot(None))
-        else:
-            q = q.filter(DrawingPartMemory.updated_at >= self.since)
-        changed = False
-        for r in q:
-            entry = None
-            if r.active and r.src == "user" and r.label != UNSURE and r.feat is not None and r.feat_v:
-                vec = np.frombuffer(r.feat, dtype="<f2").astype(np.float32)
-                norm = float(np.linalg.norm(vec))
-                if vec.shape[0] == FEAT_DIM and norm > 0:
-                    entry = (vec / norm, r.label, r.order_id, r.asset_key, r.feat_v)
-            if entry is not None:
-                self.rows[r.id] = entry
-                changed = True
-            elif self.rows.pop(r.id, None) is not None:
-                changed = True
-            if self.since is None or r.updated_at > self.since:
-                self.since = r.updated_at
-        if changed or not self.mats:
-            self.mats = {}
-            for rid, (vec, label, oid, key, fv) in self.rows.items():
-                self.mats.setdefault(fv, ([], []))
-                self.mats[fv][0].append(vec)
-                self.mats[fv][1].append((rid, label, oid, key))
-            self.mats = {fv: (np.vstack(v), meta) for fv, (v, meta) in self.mats.items()}
-
-
-_INDEX = _HumanIndex()
-
-
 def _door_only(a: str, b: str) -> bool:
+    """두 종류가 같은 그림의 내부와 도어 사이로만 다른지 본다."""
     return a != b and any(a in pair and b in pair for pair in _DOOR_PAIRS)
 
 
@@ -260,44 +237,38 @@ def decide(head_label: str, head_conf: float, neighbors: list[tuple], policy: di
     return {"label": label, "sim": top_sim, "n": len(agree), "conflict": False}
 
 
+def _nearest(item: dict, order_id: int, feats: np.ndarray, owners: list[tuple]) -> list[tuple]:
+    """이 그림과 가장 닮은 사람 기억 ``[(닮음, 이름표, 주문 번호)]``. 닮은 것이 앞이고 자기 자신은 뺀다."""
+    sims = feats @ item["vec"]
+    found = []
+    for i in np.argsort(-sims)[: _NEIGHBORS + 1]:
+        _, label, oid, key = owners[int(i)]
+        if oid != order_id or key != item["key"]:
+            found.append((float(sims[int(i)]), label, oid))
+    return found[:_NEIGHBORS]
+
+
+def _follow_one(item: dict, order_id: int, memories: tuple[np.ndarray, list[tuple]] | None, policy: dict) -> Optional[dict]:
+    """그림 하나가 따를 종류와, 가장 닮은 기억이 같은 주문의 것인지(``scope``). 따를 것이 없으면 None."""
+    if memories is None:
+        return None
+    neighbors = _nearest(item, order_id, *memories)
+    verdict = decide(item["ai"], item["conf"], neighbors, policy, shown=item["label"])
+    if verdict is not None:
+        verdict["scope"] = "order" if neighbors[0][2] == order_id else "other"
+    return verdict
+
+
 def follow(session: Session, order_id: int, items: list[dict], policy: dict) -> dict:
     """새 그림마다 사람 기억에서 따를 종류 → ``{id: {label, sim, n, conflict, scope} | None}``."""
-    out: dict = {}
     with _INDEX.lock:
         _INDEX.refresh(session)
-        for item in items:
-            mat_meta = _INDEX.mats.get(item["fv"])
-            if mat_meta is None:
-                out[item["id"]] = None
-                continue
-            mat, meta = mat_meta
-            sims = mat @ item["vec"]
-            order = np.argsort(-sims)[: _NEIGHBORS + 1]
-            neighbors, top_scope = [], None
-            for i in order:
-                rid, label, oid, key = meta[int(i)]
-                if oid == order_id and key == item["key"]:
-                    continue   # 자기 자신
-                neighbors.append((float(sims[int(i)]), label, oid))
-                if top_scope is None:
-                    top_scope = "order" if oid == order_id else "other"
-                if len(neighbors) >= _NEIGHBORS:
-                    break
-            verdict = decide(item["ai"], item["conf"], neighbors, policy, shown=item["label"])
-            if verdict is not None:
-                verdict["scope"] = top_scope
-            out[item["id"]] = verdict
-    return out
+        return {item["id"]: _follow_one(item, order_id, _INDEX.mats.get(item["fv"]), policy) for item in items}
 
 
 def spread(session: Session, order_id: int, req: dict, policy: dict) -> list[dict]:
     """고친 그림과 닮은 같은 시트 AI 이름표 그림 → ``[{id, sim}]`` (닮음 큰 순)."""
-    keys = [req["key"]] + [i["key"] for i in req["items"]]
-    rows = {
-        m.asset_key: m for m in session.query(DrawingPartMemory).filter(
-            DrawingPartMemory.order_id == order_id, DrawingPartMemory.asset_key.in_(keys),
-            DrawingPartMemory.feat.isnot(None))
-    }
+    rows = rows_with_feature(session, order_id, [req["key"]] + [i["key"] for i in req["items"]])
     base = rows.get(req["key"])
     if base is None:
         return []

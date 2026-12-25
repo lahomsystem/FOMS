@@ -22,7 +22,7 @@ from werkzeug.security import generate_password_hash
 
 from db import db_session
 from foms.api.drawing import wizard as wizard_api
-from foms.services.drawing_wizard_bom_rules import (
+from tests.support.drawing_wizard_paths import (
     BOM_RULES_KEY,
     DEFAULT_RULES,
     BomRulesConflictError,

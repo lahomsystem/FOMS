@@ -16,9 +16,9 @@ import pytest
 
 from db import db_session
 from foms.persistence.main.models import SystemSetting
-from foms.services import drawing_wizard_part_memory as pm
 from models import DrawingPartMemory, Order
 from functools import partial
+from tests.support.drawing_wizard_paths import part_memory as pm
 from tests.support.session_login import login_new_user
 
 _login = partial(login_new_user, password="x", returns="user", username="mem-admin", role="ADMIN", team="DRAWING")

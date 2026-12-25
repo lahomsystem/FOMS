@@ -1,0 +1,30 @@
+{#- 받은 요청과 알림을 모아 보는 서랍. 도면팀과 관리자의 도면 작업실에만 그린다.
+    뼈대만 빈 채로 그리고, 줄과 숫자는 화면이 뜬 뒤 frontend/drawing_base/request_drawer/ 가 받아 와 채운다. -#}
+<link rel="stylesheet" href="{{ asset_url('dist/drawing-base-workbench-request-drawer.css') }}">
+<div class="dwrd" data-dwrd-root data-dwrd-url="/erp/api/drawing-workbench/request-drawer">
+  <button type="button" class="dwrd-tab" data-dwrd-tab aria-controls="dwrd-drawer" aria-expanded="false" title="받은 요청 · 알림 열기">
+    <span class="dwrd-tab-ic" aria-hidden="true">📥</span>
+    <span class="dwrd-tab-vt">요청 · 알림</span>
+    <span class="dwrd-tab-cnt" data-dwrd-cnt hidden></span>
+    <span class="dwrd-tab-urg" data-dwrd-urg hidden></span>
+  </button>
+  <aside class="dwrd-drawer" id="dwrd-drawer" data-dwrd-drawer aria-label="받은 요청 · 알림" hidden>
+    <div class="dwrd-head">
+      <div class="dwrd-title">
+        <h2>받은 요청 · 알림</h2>
+        <span class="dwrd-sum" data-dwrd-sum></span>
+        <button type="button" class="dwrd-x" data-dwrd-close aria-label="닫기">✕</button>
+      </div>
+      <div class="dwrd-chips" data-dwrd-chips></div>
+      <div class="dwrd-opts">
+        <label class="dwrd-sw"><input type="checkbox" data-dwrd-opt="unseen"><span class="dwrd-knob"></span>안 본 것만</label>
+        <label class="dwrd-sw"><input type="checkbox" data-dwrd-opt="open"><span class="dwrd-knob"></span>미완료만</label>
+        <label class="dwrd-sw"><input type="checkbox" data-dwrd-opt="mine"><span class="dwrd-knob"></span>내 주문만</label>
+        <span class="dwrd-range">시공일 가까운 순</span>
+      </div>
+    </div>
+    <div class="dwrd-body" data-dwrd-body></div>
+    <div class="dwrd-foot"><span>요청을 누르면 그 주문의 요청사항 칸이 열려요.</span><a href="#" data-dwrd-bell>알림 전체 보기 →</a></div>
+  </aside>
+</div>
+<script src="{{ asset_url('dist/drawing-base-request-drawer.js') }}" defer></script>

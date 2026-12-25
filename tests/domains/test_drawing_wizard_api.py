@@ -1127,7 +1127,7 @@ def test_put_rejects_non_bool_auto_width(client):
 # 도면 마법사 사용자 프리셋 — 전역 SystemSetting(도면팀 공유) sanitize + API 왕복
 # ---------------------------------------------------------------------------
 
-from foms.services.drawing_wizard_presets import (  # noqa: E402
+from tests.support.drawing_wizard_paths import (  # noqa: E402
     MAX_LABEL_LEN,
     MAX_PRESETS,
     MAX_TEXT_LEN,
