@@ -1,18 +1,18 @@
 /** 짝지은 이름들이 정말 같은 것을 가리키는지 따진다. 글자가 같아도 가리키는 것이 다르면 다르다. */
 import { posix } from 'node:path';
 import { splitsCleanly } from './declare.mjs';
-import { chainOf } from './tree.mjs';
+import { whyNotOne } from './reasons.mjs';
+import { chainOf, rootOf } from './tree.mjs';
+import { memberOf, unitOf } from './units.mjs';
+import { isSteady, resolve } from './wrappers.mjs';
 
 const WINDOW = new Set(['window', 'globalThis', 'self']);
 
-function rootOf(node) {
-  return node.type === 'MemberExpression' ? rootOf(node.object) : node;
-}
-
-/** 함수 안에서 선언한 이름인가(매개변수 포함). */
-export function isInside(unit, binding) {
-  const { node } = binding.scope;
-  return node.type !== 'Program' && unit.node && node.start >= unit.node.start && node.end <= unit.node.end;
+/** 함수나 값 안에서 선언한 이름인가(매개변수, 안쪽 함수 식의 제 이름 포함). */
+export function isInside(unit, { scope, owner, kinds }) {
+  const isIn = (node) => unit.node && node.start >= unit.node.start && node.end <= unit.node.end;
+  if (owner.type === 'FunctionExpression' && kinds.has('function')) return owner !== unit.node && isIn(owner);
+  return scope.node.type !== 'Program' && isIn(scope.node);
 }
 
 /** 밖으로 내놓은 이름이 파일 안에서 무엇인지. `export { a as b }` 를 따라간다. */
@@ -24,15 +24,14 @@ function exportedUnit(file, name) {
 
 /** 이름이 가리키는 곳. */
 class Place {
-  constructor(text, { isGlobal = false, unit = null, rest = [], file = null } = {}) {
-    Object.assign(this, { text, isGlobal, unit, rest, file });
+  constructor(text, { isGlobal = false, unit = null, rest = [], problem = null } = {}) {
+    Object.assign(this, { text, isGlobal, unit, rest, problem });
   }
 
   /** `X.open` 이 가리키는 것을 깊은 쪽부터 준다: 함수 X.open, 그다음 X 와 남은 이름 open. */
   *readings() {
     for (let i = this.rest.length; this.unit && i >= 0; i -= 1) {
-      const path = [this.unit.path, ...this.rest.slice(0, i)].join('.');
-      const unit = i ? this.file.units.find((one) => one.path === path) : this.unit;
+      const unit = memberOf(this.unit, this.rest.slice(0, i));
       if (unit) yield { unit, rest: this.rest.slice(i).join('.') };
     }
   }
@@ -46,15 +45,24 @@ export class Meaning {
   }
 
   #place(file, node) {
-    const chain = chainOf(node);
-    const binding = file.scopes.bindings.get(rootOf(node));
+    const { name, binding } = resolve(file, rootOf(node));
+    const chain = [name ?? 'this', ...chainOf(node).slice(1)];
     if (!binding) {
       const plain = WINDOW.has(chain[0]) && chain.length > 1 ? chain.slice(1) : chain;
       return new Place(plain.join('.'), { isGlobal: true });
     }
     if (binding.kinds.has('import')) return this.#imported(file, binding, chain);
-    const unit = file.units.find((one) => one.owner === binding.owner || one.node === binding.owner);
-    return new Place(chain.join('.'), { unit, rest: chain.slice(1), file });
+    if (binding.kinds.has('param')) return this.#param(file, binding, chain);
+    const problem = whyNotOne(file, binding);
+    // 함수를 담은 변수라도, 부를 때마다 새로 생기고 다른 것으로 갈아 끼우면 표의 짝만으로는 같다고 할 수 없다.
+    const unit = problem && !isSteady(binding) ? null : unitOf(file, binding);
+    return new Place(chain.join('.'), { unit, rest: chain.slice(1), problem });
+  }
+
+  /** 바깥 함수의 매개변수. 그 함수끼리 짝이고 이름도 같을 때만 같은 것이 되게 적는다. */
+  #param(file, binding, chain) {
+    const unit = file.units.find((one) => one.node === binding.owner) ?? null;
+    return new Place(chain.join('.'), { unit, rest: [`(${chain[0]})`, ...chain.slice(1)], problem: whyNotOne(file, binding) });
   }
 
   #imported(file, binding, chain) {
@@ -63,7 +71,7 @@ export class Meaning {
     const path = source.value.startsWith('.') ? posix.join(posix.dirname(file.path), source.value) : source.value;
     const target = this.files.get(path) ?? this.files.get(`${path}.ts`);
     const unit = target && binding.owner.type !== 'ImportNamespaceSpecifier' ? exportedUnit(target, name) : null;
-    return new Place(`${chain.join('.')} (${path})`, { unit, rest: chain.slice(1), file: target });
+    return new Place(`${chain.join('.')} (${path})`, { unit, rest: chain.slice(1) });
   }
 
   #isSame(old, now) {
@@ -91,6 +99,7 @@ export class Meaning {
 
   /** 표로 증명되지 않는 두 이름. 부르는 이름일 때만 짝으로 넘겨, 한결같이 바뀌었는지 따로 본다. */
   #unproven([from, to], names, isCall) {
+    if (from.problem) return { reason: from.problem };
     if (to.isGlobal) return { reason: `${names[0]} 가 새 파일에서는 전역 이름 ${names[1]} 이 된다` };
     if (this.#isCrossed(from, to)) return { reason: `표에는 ${names[0]} 의 짝이 ${names[1]} 이 아니다` };
     if (!isCall) return { reason: `${names[0]} 와 ${names[1]} 이 같은 것인지 표에 없다` };

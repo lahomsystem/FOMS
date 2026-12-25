@@ -6,6 +6,17 @@ import { Piece } from './piece.mjs';
 import { Source } from './source.mjs';
 import { settleVars } from './vars.mjs';
 
+/** 옮길 것 → 표의 줄. */
+function readMoved(entries, oldFiles) {
+  const moved = new Map();
+  for (const entry of entries) {
+    const unit = findOld(entry, oldFiles);
+    if (moved.has(unit)) throw new WrongTable(`${moved.get(unit).entry} 와 ${entry.entry} 는 같은 것이다. 하나만 적는다`);
+    moved.set(unit, entry);
+  }
+  return moved;
+}
+
 function refuseNested(moved) {
   for (const [unit, { entry }] of moved) {
     for (let up = unit.parent; up; up = up.parent) {
@@ -24,7 +35,7 @@ export class Plan {
   /** `abouts` 는 새 파일 → 맨 위에 적을 설명이다. */
   constructor(entries, oldFiles, abouts = {}) {
     Object.assign(this, { entries, oldFiles, abouts, kept: [] });
-    this.moved = new Map(entries.map((entry) => [findOld(entry, oldFiles), entry]));
+    this.moved = readMoved(entries, oldFiles);
     refuseNested(this.moved);
     const sources = new Map([...oldFiles].map(([path, file]) => [path, new Source(file)]));
     this.pieces = [...this.moved].map(([unit, entry]) => new Piece(sources.get(entry.path), entry, unit, readNames(unit.file, unit, this.moved)));

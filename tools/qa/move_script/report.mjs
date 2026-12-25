@@ -35,10 +35,15 @@ const keptLines = (kept) => kept.map(({ piece, group, reason }) => {
   return `${piece.entry.target} ${piece.entry.newName} 의 ${names} (옛 ${piece.source.path}:${line}): ${reason}`;
 });
 
+const adviceOf = ({ entry, why }) => (entry ? `표에 "${entry}" 를 더한다` : why ?? '손으로 옮긴다');
+
 function missingLines(pieces) {
   const found = new Map();
   for (const { entry, names } of pieces) {
-    for (const { name, line } of names.missing) if (!found.has(`${entry.path}:${name}`)) found.set(`${entry.path}:${name}`, `${entry.path}:${line} ${name} (${entry.newName} 이 쓴다)`);
+    for (const one of names.missing) {
+      const key = one.entry ?? `${entry.path}:${one.name}`;
+      if (!found.has(key)) found.set(key, `${entry.path}:${one.line} ${one.name} (${entry.newName} 이 쓴다). ${adviceOf(one)}`);
+    }
   }
   return [...found.values()];
 }
@@ -48,6 +53,16 @@ const hiddenLines = (pieces) => pieces.flatMap(({ entry, names }) => [...names.h
 function typeSection(errors) {
   if (!errors) return ['타입은 재지 못했다. 타입 검사기가 깔려 있지 않다', ''];
   return errors.length ? section(`타입을 달거나 고칠 곳 ${errors.length}곳`, errorLines(errors)) : ['타입 오류 0', ''];
+}
+
+/** 무엇을 어디에 쓸지. `there` 는 이미 있는 새 파일들이다. */
+export function writePreview(plan, there) {
+  const placesOf = (target) => [...plan.moved].filter(([, entry]) => entry.target === target).map(([unit, { newName }]) => {
+    const { from, count } = linesOf(unit);
+    return `  ${unit.file.path}:${from} ${unit.path} ${count}줄 → ${newName}`;
+  });
+  const files = plan.targets.flatMap((target) => [`${target}${there.includes(target) ? ' (이미 있는 파일)' : ''}`, ...placesOf(target)]);
+  return ['미리 보기. 아무것도 쓰지 않았다', '', ...section('어디에 무엇을 쓰나', files)].join('\n');
 }
 
 /** 보고 전체. `found` 는 다 쓴 글을 견준 결과, `errors` 는 타입 오류들이다. */

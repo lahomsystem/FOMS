@@ -1,18 +1,25 @@
 /** 나무를 맞춰 봐도 증명되지 않는 것을 모은다. 사람이 두 파일을 나란히 놓고 봐야 한다. */
 import { leansOnCaller } from './compare.mjs';
 import { calledAtOnce, chainOf, isFunction, lineAt, snippet, walk } from './tree.mjs';
+import { wrapperAt } from './wrappers.mjs';
 
 const QUIET = new Set(['ImportDeclaration', 'FunctionDeclaration', 'ClassDeclaration', 'ExportAllDeclaration']);
 const EVENT = /addEventListener|\.on[a-z]+\s*=|DOMContentLoaded/;
 const WINDOW = /^(?:window|globalThis|self)$/;
 
+/** 문장을 감싼 껍데기의 문장들과, 문서를 다 읽은 뒤에 도는지. 껍데기가 아니면 null. */
+function unwrap(node, wrappers) {
+  const { fn, wrapper } = wrapperAt(node, wrappers) ?? { fn: calledAtOnce(node) };
+  return fn && { body: fn.body.body, isReady: Boolean(wrapper?.isReady) };
+}
+
 /** 옮긴 파일을 읽자마자 차례대로 도는 문장. 통째로 감싼 함수는 벗겨서 본다. */
-function runsOnLoad(body) {
+function runsOnLoad(body, wrappers, isLate = false) {
   return body.flatMap((node) => {
-    const wrapper = calledAtOnce(node);
-    if (wrapper) return runsOnLoad(wrapper.body.body);
+    const inside = unwrap(node, wrappers);
+    if (inside) return runsOnLoad(inside.body, wrappers, isLate || inside.isReady);
     const inner = node.type.startsWith('Export') && node.declaration ? node.declaration : node;
-    return isQuiet(inner) ? [] : [node];
+    return isQuiet(inner) ? [] : [{ node, isLate }];
   });
 }
 
@@ -33,10 +40,15 @@ function computes(declaration) {
   return found;
 }
 
+const markOf = (text, isLate) => {
+  if (isLate) return ' [DOMContentLoaded]';
+  return EVENT.test(text) ? ' [이벤트]' : '';
+};
+
 /** 파일을 읽자마자 도는 줄들. */
 export function loadLines(file) {
-  return runsOnLoad(file.program.body).map((node) => {
-    const mark = EVENT.test(file.text.slice(node.start, node.end)) ? ' [이벤트]' : '';
+  return runsOnLoad(file.program.body, file.wrappers).map(({ node, isLate }) => {
+    const mark = markOf(file.text.slice(node.start, node.end), isLate);
     return `${file.path}:${lineAt(file.text, node.start)}${mark} ${snippet(file.text, node)}`;
   });
 }

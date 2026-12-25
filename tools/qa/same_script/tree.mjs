@@ -35,6 +35,9 @@ export function chainOf(node) {
   return front && [...front, node.property.name];
 }
 
+/** `a.b.c` 의 맨 앞 마디 `a`. */
+export const rootOf = (node) => (node.type === 'MemberExpression' ? rootOf(node.object) : node);
+
 /** `(function () { … })()` 꼴이면 안쪽 함수를 준다. */
 export function calledAtOnce(statement) {
   let node = statement?.type === 'ExpressionStatement' ? statement.expression : null;
@@ -132,8 +135,24 @@ export async function parseNew(path, text) {
   return { ...parse(path, code, { lang: 'js', sourceType: 'module' }), typed };
 }
 
+const lineStarts = new Map();
+
+function startsOf(text) {
+  if (!lineStarts.has(text)) lineStarts.set(text, [0, ...[...text.matchAll(/\n/g)].map((found) => found.index + 1)]);
+  return lineStarts.get(text);
+}
+
 /** 그 자리의 줄 번호. */
-export const lineAt = (text, offset) => text.slice(0, offset).split('\n').length;
+export function lineAt(text, offset) {
+  const starts = startsOf(text);
+  let [low, high] = [0, starts.length];
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    if (starts[middle] <= offset) low = middle + 1;
+    else high = middle;
+  }
+  return low;
+}
 
 /** 보고에 한 줄로 보일 토막. */
 export function snippet(text, node) {

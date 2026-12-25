@@ -1,5 +1,6 @@
 /** 파일에서 짝지을 것을 모은다: 이름 붙은 함수, 그리고 함수 밖에 선언한 값과 클래스. */
-import { calledAtOnce, chainOf, childrenOf, isFunction, lineAt, walk } from './tree.mjs';
+import { chainOf, childrenOf, isFunction, lineAt, rootOf, walk } from './tree.mjs';
+import { findWrappers, resolve } from './wrappers.mjs';
 
 const NAMED = {
   FunctionDeclaration: (node) => [[node.id?.name ?? 'default'], node],
@@ -27,26 +28,53 @@ function kindOf(owner, node, isOuter) {
   return isOuter && (owner.type === 'VariableDeclarator' || owner.type === 'ClassDeclaration') ? 'value' : null;
 }
 
-/** 파일을 통째로 감싸 바로 부르는 함수들. 그 안의 선언은 함수 밖의 것으로 본다. */
-const wrappersOf = (body) => body.map(calledAtOnce).filter(Boolean);
+/** 이름 길의 맨 앞 이름이 적힌 마디. 객체의 항목처럼 변수로 시작하지 않으면 null. */
+function headOf(owner) {
+  if (owner.type === 'AssignmentExpression') return rootOf(owner.left);
+  return owner.id ?? null;
+}
 
+/** 마디가 이름을 붙인 것. 이름은 바깥부터 이어 적는다. */
+function nameIn(owner, { path, head, isOuter }) {
+  const [names, given] = NAMED[owner.type]?.(owner) || [[], null];
+  if (!names.length) return { here: path, from: head, node: null, kind: null };
+  const node = untyped(given);
+  return { here: [...path, ...names], from: path.length ? head : headOf(owner), node, kind: kindOf(owner, node, isOuter) };
+}
+
+/** 껍데기 함수 안의 선언은 함수 밖의 것으로 본다. 찾은 껍데기는 `file.wrappers` 에 남긴다. */
 export function collectUnits(file) {
   const units = [];
   const known = new Set();
-  const wrappers = new Set(wrappersOf(file.program.body));
-  const visit = (owner, path, parent, isOuter) => {
-    const [names, given] = NAMED[owner.type]?.(owner) || [[], null];
-    const node = untyped(given);
-    const here = [...path, ...names];
-    const kind = names.length ? kindOf(owner, node, isOuter) : null;
-    const unit = kind && !known.has(node) ? { kind, path: here.join('.'), owner, node, parent, file } : null;
+  file.wrappers = findWrappers(file.program);
+  const visit = (owner, around) => {
+    const { parent, isOuter } = around;
+    const { here, from, node, kind } = nameIn(owner, around);
+    const unit = kind && !known.has(node) ? { kind, path: here.join('.'), head: from, owner, node, parent, file } : null;
     if (unit) units.push(unit);
     if (unit && node) known.add(node);
-    const stays = isOuter && (!isFunction(owner) || wrappers.has(owner));
-    childrenOf(owner).forEach((child) => visit(child, here, unit ?? parent, stays));
+    const stays = isOuter && (!isFunction(owner) || file.wrappers.has(owner));
+    childrenOf(owner).forEach((child) => visit(child, { path: here, head: from, parent: unit ?? parent, isOuter: stays }));
   };
-  visit(file.program, [], null, true);
+  visit(file.program, { path: [], head: null, parent: null, isOuter: true });
   return units;
+}
+
+/** 이 변수를 선언한 함수나 값. 매개변수는 저만의 자리가 없어 null 이다. */
+export function unitOf(file, binding) {
+  if (!binding || binding.kinds.has('param')) return null;
+  return file.units.find((one) => one.owner === binding.owner || one.node === binding.owner) ?? null;
+}
+
+/** `unit` 에 `rest` 를 이어 적은 이름이 가리키는 것. 여럿이면 어느 것인지 알 수 없어 null 이다. */
+export function memberOf(unit, rest) {
+  if (!rest.length) return unit;
+  const { file } = unit;
+  const tailOf = (one) => one.path.split('.').slice(1).join('.');
+  const tail = [tailOf(unit), ...rest].filter(Boolean).join('.');
+  const { binding } = unit.head ? resolve(file, unit.head) : {};
+  const found = file.units.filter((one) => one.head && binding && tailOf(one) === tail && resolve(file, one.head).binding === binding);
+  return found.length === 1 ? found[0] : null;
 }
 
 /** 함수나 값이 차지하는 줄. */
@@ -78,9 +106,11 @@ function startingAt(file, line) {
   return found.map((node) => file.units.find((unit) => unit.node === node) ?? namelessUnit(file, node, line));
 }
 
-/** 이름으로 찾는다. `open` 처럼 끝 이름만 적어도 하나로 정해지면 된다. */
+/** 이름으로 찾는다. `open` 처럼 끝 이름만 적어도 하나로 정해지면 된다. 같은 이름이 여럿이면 `open@120` 처럼 줄을 붙인다. */
 export function findUnits(file, name) {
-  if (/^@\d+$/.test(name)) return startingAt(file, Number(name.slice(1)));
-  const exact = file.units.filter((unit) => unit.path === name || unit.path === `window.${name}`);
-  return exact.length ? exact : file.units.filter((unit) => unit.path.endsWith(`.${name}`));
+  const [plain, line] = name.split('@');
+  if (!plain) return startingAt(file, Number(line));
+  const pick = (isNamed) => file.units.filter((unit) => isNamed(unit.path) && (!line || linesOf(unit).from === Number(line)));
+  const exact = pick((path) => path === plain || path === `window.${plain}`);
+  return exact.length ? exact : pick((path) => path.endsWith(`.${plain}`));
 }

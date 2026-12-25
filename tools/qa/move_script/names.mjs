@@ -1,7 +1,10 @@
 /** 옮길 글 안에서 쓴 바깥 이름을 찾아 새 이름으로 고친다. */
 import { posix } from 'node:path';
 import { isInside } from '../same_script/meaning.mjs';
+import { whyNotOne } from '../same_script/reasons.mjs';
 import { lineAt, walk } from '../same_script/tree.mjs';
+import { linesOf, memberOf, unitOf } from '../same_script/units.mjs';
+import { resolve } from '../same_script/wrappers.mjs';
 
 const WIDEST = 120;
 const OWN_NAME = new Set(['VariableDeclarator', 'FunctionDeclaration', 'ClassDeclaration']);
@@ -9,10 +12,10 @@ const OWN_NAME = new Set(['VariableDeclarator', 'FunctionDeclaration', 'ClassDec
 /** `X.open` 처럼 이어진 이름을 뒤에서부터 줄여 가며, 표에 있는 것을 가리키는 가장 긴 자리를 찾는다. */
 function longestMoved(file, node, root, moved) {
   const chain = [{ unit: root, at: node }];
-  let path = root.path;
+  const rest = [];
   for (let at = node, up = file.scopes.parents.get(at); up?.type === 'MemberExpression' && up.object === at && !up.computed && !up.optional; at = up, up = file.scopes.parents.get(at)) {
-    path += `.${up.property.name}`;
-    chain.push({ unit: file.units.find((one) => one.path === path), at: up });
+    rest.push(up.property.name);
+    chain.push({ unit: memberOf(root, rest), at: up });
   }
   return chain.reverse().find(({ unit }) => moved.has(unit));
 }
@@ -36,24 +39,35 @@ function isHidden(file, unit, name, node) {
   return [...file.scopes.bindings.values()].some((one) => one?.name === name && isInside(unit, one) && covers(one));
 }
 
+/** 표에 없는 이름 하나. 옮길 수 있으면 표에 더할 줄(`entry`)을, 옮길 수 없으면 까닭(`why`)을 함께 준다. */
+function missingOne(file, node, { name, binding }) {
+  const unit = unitOf(file, binding);
+  const why = whyNotOne(file, binding);
+  const twins = file.units.filter((one) => one.path === unit?.path).length;
+  const entry = unit && !why ? `${file.path}:${unit.path}${twins > 1 ? `@${linesOf(unit).from}` : ''}` : null;
+  return { name, line: lineAt(file.text, node.start), entry, why };
+}
+
 /** { edits: 고칠 자리, uses: 쓴 것들, missing: 표에 없는 이름, hidden: 안쪽 이름에 가린 새 이름 } 을 준다. `moved` 는 옛 것 → 표의 줄이다. */
 export function readNames(file, unit, moved) {
   const names = { edits: [], uses: [], missing: [], hidden: new Set() };
   const root = OWN_NAME.has(unit.owner.type) ? unit.owner : unit.node;
+  const write = (node, at, newName) => {
+    if (file.text.slice(at.start, at.end) === newName) return;
+    names.edits.push(editFor(file, node, at, newName));
+    if (isHidden(file, unit, newName, node)) names.hidden.add(newName);
+  };
   walk(root, (node) => {
     const binding = node.type === 'Identifier' ? file.scopes.bindings.get(node) : null;
     if (!binding || isInside(unit, binding)) return;
-    const owner = file.units.find((one) => one.owner === binding.owner || one.node === binding.owner);
+    const real = resolve(file, node);
+    const owner = unitOf(file, real.binding);
     const found = owner && longestMoved(file, node, owner, moved);
-    if (!found) {
-      names.missing.push({ name: node.name, line: lineAt(file.text, node.start) });
-      return;
-    }
-    const { newName } = moved.get(found.unit);
-    names.uses.push({ unit: found.unit, isWritten: isWritten(file, found.at) });
-    if (file.text.slice(found.at.start, found.at.end) === newName) return;
-    names.edits.push(editFor(file, node, found.at, newName));
-    if (isHidden(file, unit, newName, node)) names.hidden.add(newName);
+    if (found) {
+      names.uses.push({ unit: found.unit, isWritten: isWritten(file, found.at) });
+      write(node, found.at, moved.get(found.unit).newName);
+    } else if (real.binding) names.missing.push(missingOne(file, node, real));
+    else write(node, node, real.name);
   });
   return names;
 }
