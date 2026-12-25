@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any, Iterable
 
 from foms.core.clock import now_utc_naive
-from foms.core.settings import locked_setting, saved_setting, write_setting
+from foms.core.settings import SavedSetting, locked_setting, saved_setting, write_setting
 
 ORDERER_LOGOS_KEY = "orderer_logos"
 LOGO_KEY_PREFIX = "orderer:"
@@ -49,19 +49,19 @@ def _clean(raw: Any) -> list[dict[str, Any]]:
     return out
 
 
-def _entries_of(value: Any) -> list[dict[str, Any]]:
-    """저장된 값에서 읽은 목록. 한 번도 저장한 적이 없으면(None) 기본 세 줄의 사본이다."""
-    return copy.deepcopy(list(SEED_ENTRIES)) if value is None else _clean(value)
+def _entries_of(saved: SavedSetting) -> list[dict[str, Any]]:
+    """저장된 설정에서 읽은 목록. 한 번도 저장한 적이 없으면(판 번호 0) 기본 세 줄의 사본이다."""
+    return copy.deepcopy(list(SEED_ENTRIES)) if saved.version == 0 else _clean(saved.value)
 
 
 def load_entries(db: Any) -> list[dict[str, Any]]:
     """저장된 목록. 저장한 적이 없거나 DB 없이 부르면 기본 세 줄(복사본)."""
-    return _entries_of(None if db is None else saved_setting(db, ORDERER_LOGOS_KEY).value)
+    return _entries_of(SavedSetting(None, 0) if db is None else saved_setting(db, ORDERER_LOGOS_KEY))
 
 
 def _locked_entries(db: Any) -> list[dict[str, Any]]:
     """설정을 잠그고 읽은 목록. 두 사람이 함께 고쳐도 한쪽이 지워지지 않는다."""
-    return _entries_of(locked_setting(db, ORDERER_LOGOS_KEY).value)
+    return _entries_of(locked_setting(db, ORDERER_LOGOS_KEY))
 
 
 def _save(db: Any, entries: list[dict[str, Any]]) -> None:

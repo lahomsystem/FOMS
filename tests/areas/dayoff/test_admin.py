@@ -108,6 +108,15 @@ def test_설정이_없으면_받아_주지_못한다(pair) -> None:
     assert _statuses(pair(lambda: add_request(1, ["2026-12-24"]), [_approve(1)])) == [409]
 
 
+@pytest.mark.parametrize("value", [None, "글자", ["글자"], {}])
+def test_설정_모양이_이상하면_받아_주지_못한다(pair, value) -> None:
+    def seed() -> None:
+        db_session.add(SystemSetting(setting_key=ERP_SHIPMENT_SETTINGS_KEY, setting_value=value, version=1))
+        add_request(1, ["2026-12-24"])
+
+    assert _statuses(pair(seed, [_approve(1)])) == [409]
+
+
 def test_쉬는_날_칸이_빈_기사님도_받아_준다(pair) -> None:
     def seed() -> None:
         value = {"construction_workers": ["글자", {"name": OTHER.name}, {"name": f" {ME.name} ", "off_dates": None}]}

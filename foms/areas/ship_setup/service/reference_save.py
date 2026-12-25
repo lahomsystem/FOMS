@@ -97,9 +97,10 @@ def update_shipment_reference_lists(
     if if_match_version != stored.version:
         raise ShipmentReferenceConflictError(stored.version)
     # 시공자 ↔ 별도 시공 겹침은 잠근 저장값과 견준다(요청에 한쪽만 실려도 막는다).
-    _check_separate_overlap(stored.value or {}, canonical)
+    saved = stored.value if isinstance(stored.value, dict) else {}
+    _check_separate_overlap(saved, canonical)
 
-    _write(session, _merged(stored.value or {}, canonical), if_match_version)
+    _write(session, _merged(saved, canonical), if_match_version)
     version = stored.version + 1
     return _record(session, SystemSettingReceipt(
         read_receipt_id=str(uuid.uuid4()),

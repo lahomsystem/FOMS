@@ -333,7 +333,7 @@ def _add_off_dates(db: Any, *, worker_name: str, dates: list[str], actor_user_id
         DayoffError: 출고 설정 줄이 없거나 그 이름의 시공자가 없음(409).
     """
     stored = locked_setting(db, ERP_SHIPMENT_SETTINGS_KEY)
-    value = stored.value or {}
+    value = stored.value if isinstance(stored.value, dict) else {}
     workers = value.get("construction_workers")
     target = norm_name(worker_name)
     index = next((i for i, w in enumerate(workers or [])

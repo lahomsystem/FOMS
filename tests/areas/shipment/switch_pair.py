@@ -51,7 +51,10 @@ def _send(client: Any, call: Call, ids: dict[Person, int]) -> tuple:
         if call.who:
             login.update(user_id=ids[call.who], username=call.who.name, role=call.who.role)
     body = {} if call.json is None else {"json": call.json}
-    return answer(client.open(call.path, method=call.method, headers={**AJAX, **call.headers}, **body, **call.build()))
+    response = client.open(call.path, method=call.method, headers={**AJAX, **call.headers}, **body, **call.build())
+    if response.mimetype.startswith("image/"):
+        response.set_data(response.get_data().hex())  # 그림은 글자로 읽을 수 없다.
+    return answer(response)
 
 
 class SwitchPair:
