@@ -5,13 +5,12 @@
 
 from __future__ import annotations
 
-import copy
 import datetime
 from typing import Any, Iterable
 
 from sqlalchemy.orm import Session
 
-from foms.areas.board.queries.weather import locked_weather_row, put_weather
+from foms.areas.board.queries.weather import locked_weather, put_weather
 from foms.areas.board.schemas.weather import KINDS, SHORT_MIN_HOURS, day_kind
 from foms.core.clock import now_kst
 
@@ -32,8 +31,7 @@ def merge_days(session: Session, days: dict[str, dict[str, Any]], *, today: date
     Returns:
         새로 저장한 날의 수.
     """
-    row = locked_weather_row(session)
-    current = copy.deepcopy(row.setting_value) if row is not None and isinstance(row.setting_value, dict) else {}
+    current = locked_weather(session)
     stored = current.get("days") if isinstance(current.get("days"), dict) else {}
     today_iso = today.isoformat()
     written = 0
@@ -48,7 +46,7 @@ def merge_days(session: Session, days: dict[str, dict[str, Any]], *, today: date
             del stored[iso]
     oldest = (today - datetime.timedelta(days=RETAIN_PAST_DAYS)).isoformat()
     kept = {iso: day for iso, day in stored.items() if iso >= oldest}
-    put_weather(session, row, {"updated_at": now_kst().replace(microsecond=0).isoformat(), "days": kept})
+    put_weather(session, {"updated_at": now_kst().replace(microsecond=0).isoformat(), "days": kept})
     session.commit()
     return written
 

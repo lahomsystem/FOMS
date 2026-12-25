@@ -17,7 +17,7 @@ from typing import Any
 import pytest
 import requests
 from sqlalchemy import event
-from sqlalchemy.orm import Query
+from sqlalchemy.orm import Query, Session
 
 from db import db_session
 from foms.areas.board.queries import weather as new_store
@@ -63,23 +63,27 @@ def _put(value: Any, version: int = 1) -> None:
     db_session.commit()
 
 
-def _stored() -> str:
-    """커밋된 줄 그대로. 커밋하지 않은 것은 되돌린 뒤 읽는다."""
+def _stored() -> tuple[str, int]:
+    """커밋된 줄의 (값과 설명, 판 번호). 커밋하지 않은 것은 되돌린 뒤 읽고, 줄이 없으면 0판이다."""
     db_session.rollback()
     row = db_session.get(SystemSetting, old.WEATHER_KEY, populate_existing=True)
-    return _same_text(row and [row.setting_value, row.version, row.description])
+    return _same_text(row and [row.setting_value, row.description]), row.version if row else 0
 
 
 def _both(before: Any, call: Callable[[Any], Any], version: int = 1) -> tuple[Any, Any]:
-    """같은 저장값에서 시작해 옛것과 새것을 부르고 (답 · 저장된 줄 · 커밋 횟수)를 하나씩 돌려준다."""
+    """같은 저장값에서 시작해 옛것과 새것을 부르고 (답 · 저장된 줄 · 커밋 횟수)를 하나씩 돌려준다.
+
+    판 번호만 일부러 다르다. 옛것은 그대로 두고, 새것은 저장할 때마다 하나 올린다.
+    """
     seen = []
     for code in (old, SimpleNamespace(refresh_short=weather_refresh.refresh_short, refresh_mid=weather_refresh.refresh_mid,
                                       _merge=weather_merge.merge_days)):
         _put(before, version)
         commits: list[int] = []
 
-        def note(_session: Any, commits: list[int] = commits) -> None:
-            commits.append(1)
+        def note(session: Any, commits: list[int] = commits) -> None:
+            if not session.in_nested_transaction():  # 줄을 새로 만들 때 안에서 한 번 더 감싼 것은 세지 않는다.
+                commits.append(1)
 
         session = db_session()
         event.listen(session, "after_commit", note)
@@ -87,7 +91,10 @@ def _both(before: Any, call: Callable[[Any], Any], version: int = 1) -> tuple[An
             answer = call(code)
         finally:
             event.remove(session, "after_commit", note)
-        seen.append((_same_text(answer), _stored(), len(commits)))
+        line, now_version = _stored()
+        first = version if before is not None else int(line != "null")  # 없던 줄을 만들면 1판이다.
+        assert now_version == first + (len(commits) if code is not old and before is not None else 0)
+        seen.append((_same_text(answer), line, len(commits)))
     return seen[0], seen[1]
 
 
@@ -208,7 +215,7 @@ def _some_box(rng: random.Random) -> Any:
 
 
 def test_new_days_are_merged_and_stored_the_same() -> None:
-    """합친 값 · 판 번호 · 설명 · 커밋 횟수가 같고, 받은 값은 고치지 않는다."""
+    """합친 값 · 설명 · 커밋 횟수가 같고, 받은 값은 고치지 않는다."""
     rng = random.Random(1014)
     for number in range(500):
         before = _some_box(rng)
@@ -223,17 +230,23 @@ def test_new_days_are_merged_and_stored_the_same() -> None:
 
 def test_storing_locks_the_row(monkeypatch) -> None:
     """둘이 함께 저장해도 하나씩 하도록 줄을 잠그고 읽는다."""
-    locked: list[Any] = []
-    plain = Query.with_for_update
+    locked: list[str] = []
+    query_lock, get = Query.with_for_update, Session.get
 
     def lock(query: Any, **options: Any) -> Any:
-        locked.append(options)
-        return plain(query, **options)
+        locked.append("옛것")
+        return query_lock(query, **options)
+
+    def locked_get(session: Any, *words: Any, **options: Any) -> Any:
+        if options.get("with_for_update"):
+            locked.append("새것")
+        return get(session, *words, **options)
 
     monkeypatch.setattr(Query, "with_for_update", lock)
+    monkeypatch.setattr(Session, "get", locked_get)
     for merge in (old._merge, weather_merge.merge_days):
         merge(db_session, {}, today=TODAY, keep_short=False)
-    assert locked == [{}, {}]
+    assert locked == ["옛것", "새것", "새것"]  # 새것은 읽을 때와 쓸 때 한 번씩
 
 
 def test_only_the_weather_line_is_touched() -> None:
@@ -379,7 +392,7 @@ def test_network_failure_is_passed_on(name: str) -> None:
         with pytest.raises(ValueError, match="깨짐"):
             unread = _Kma(dict.fromkeys(["getVilageFcst", "getMidLandFcst"], (200, ValueError("깨짐"))))
             getattr(module, name)(db_session, now=NOW, transport=unread, key="가짜열쇠")
-    assert _stored() == "null"
+    assert _stored() == ("null", 0)
 
 
 # ── 읽기 · 사진 ─────────────────────────────────────────────────

@@ -12,7 +12,7 @@
     "test": "tests/domains/test_board_weather_same.py::test_saved_weather_reads_the_same"
   },
   "_merge": {
-    "why": "길고 갈래가 많아, 줄을 읽고 쓰는 일은 queries 로 보내고 오늘 지난 칸을 지키는 일은 따로 나눴다.",
+    "why": "길고 갈래가 많아, 줄을 읽고 쓰는 일은 queries 로 보내고 오늘 지난 칸을 지키는 일은 따로 나눴다. 저장은 바탕의 write_setting 으로 해서 판 번호가 저장할 때마다 하나 오른다(전체 총괄이 정함).",
     "test": "tests/domains/test_board_weather_same.py::test_new_days_are_merged_and_stored_the_same"
   },
   "_key": {

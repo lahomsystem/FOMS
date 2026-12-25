@@ -8,14 +8,12 @@
 from __future__ import annotations
 
 import datetime
-from typing import Any, Optional
+from typing import Any
 
 from sqlalchemy.orm import Session
-from sqlalchemy.orm.attributes import flag_modified
 
 from foms.areas.board.schemas.weather import KINDS
-from foms.core.settings import saved_setting
-from models import SystemSetting
+from foms.core.settings import locked_setting, saved_setting, write_setting
 
 WEATHER_KEY = "seoul_daily_weather"
 
@@ -41,20 +39,15 @@ def load_days(session: Session, first: datetime.date, last: datetime.date) -> di
 
 
 # ── 저장 ────────────────────────────────────────────────────────
-# 바탕의 write_setting 은 저장할 때마다 판 번호를 올린다. 날씨는 한 시간마다 저절로 바뀌는 자료라
-# 판 번호를 올리지 않고 저장해 왔으므로, 여기서는 줄을 직접 잠그고 쓴다.
 
 
-def locked_weather_row(session: Session) -> Optional[SystemSetting]:
-    """날씨가 저장된 줄을 잠가서 준다. 아직 저장한 적이 없으면 None."""
-    return session.query(SystemSetting).filter(SystemSetting.setting_key == WEATHER_KEY).with_for_update().first()
+def locked_weather(session: Session) -> dict[str, Any]:
+    """날씨가 저장된 줄을 잠그고 그 값을 준다. 없거나 깨졌으면 빈 값."""
+    value = locked_setting(session, WEATHER_KEY).value
+    return value if isinstance(value, dict) else {}
 
 
-def put_weather(session: Session, row: Optional[SystemSetting], value: dict[str, Any]) -> None:
-    """날씨 전체를 바꿔 넣는다. `row` 는 `locked_weather_row` 가 준 줄이고, 커밋은 부르는 쪽이 한다."""
-    if row is None:
-        session.add(SystemSetting(setting_key=WEATHER_KEY, setting_value=value,
-                                  description="모바일 달력 서울 날짜별 날씨(기상청 예보 캐시, SIDEFX 루프가 갱신)"))
-        return
-    row.setting_value = value
-    flag_modified(row, "setting_value")
+def put_weather(session: Session, value: dict[str, Any]) -> None:
+    """날씨 전체를 바꿔 넣는다. 뒤에서 저절로 도는 일이라 판 번호는 견주지 않는다. 커밋은 부르는 쪽이 한다."""
+    write_setting(session, WEATHER_KEY, value,
+                  description="모바일 달력 서울 날짜별 날씨(기상청 예보 캐시, SIDEFX 루프가 갱신)")
