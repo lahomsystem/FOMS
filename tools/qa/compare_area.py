@@ -9,6 +9,7 @@
 `--here` 는 아무것도 올리지 않아서 작업 폴더도 받는다. 대신 도는 동안 그 폴더의 파일을 고치지 않는다. 클라우드 세션이 쓴다.
     api       같은 요청을 보내 답 · 저장한 것 · 밖으로 나간 일을 견준다
     screens   화면을 열고 눌러 규칙 · 모양 · 글을 견준다. 갈래 이름 끝에 크기가 붙는다
+              셸로 갈아 끼우는 화면이면 떠난 뒤 다른 탭의 모양을 보는 `screens-leave-<크기>` 가 저절로 더해진다
     behave    차례로 눌러 가며 화면에 남은 것과 보낸 요청을 견준다. 본 것이 거의 없는 '빈 장면'도 다름으로 친다
 갈래마다 '같음 · 다름 N · 못 돎' 과 다른 까닭을 찍는다. 무엇이 다른지는 <결과 폴더>/<갈래>/run.log 에 있다. 까닭은 이렇게 읽는다.
     화면 HTML      답이 HTML 인 주소. 새 화면은 새 틀로 그려서 늘 다르다. 보이는 글과 모양이 같은지는 screens 와 behave 만 안다.
@@ -16,6 +17,8 @@
     SQL 횟수       새 코드가 DB 를 더 많이 부른 주소. 답이 달라도 따로 센다. 줄어든 것은 run.log 에 `SQL 17->15` 로만 남는다
     CSS 규칙만     규칙은 달라도 요소마다 잰 모양은 모두 같다. 눈에 보이는 화면은 같다
     둘 다 못 누름  옛 화면에도 그 크기에는 없거나 가려진 단추. 새 코드 탓은 아니지만 견주지 못한 장면이다
+    움직임 · 인쇄 · 크기 바꿈 · 어두운 화면  평소 모양은 같은데 그때만 다르다. 움직임은 animation · transition · scroll-behavior 의 값이다
+    한쪽만 새 문서  셸로 다른 탭에 갈 때 한쪽만 화면을 갈아 끼우지 못하고 새 문서를 열었다
     내용           위의 어느 것도 아닌 다름(API 의 답 · 내려받은 파일 · 상태 · 머리글 · 화면의 글). 까닭을 끝까지 찾는다
 종료 코드: 0 모두 같음 · 1 다르거나 못 돈 갈래가 있음 · 2 표에 없는 구역이나 갈래, 또는 작업 폴더를 줌.
 """
@@ -37,8 +40,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from tools.qa.area_profiles import AreaProfile, profile_of  # noqa: E402
+from tools.qa.area_profiles import DAY, SIZES, AreaProfile, profile_of  # noqa: E402
+from tools.qa.leaving import WHOLE_RECORDS_ENV, leaving_scenes  # noqa: E402
 from tools.qa.remote_run.run import Job, Result, default_out, run_remote, snapshot  # noqa: E402
+from tools.qa.states import STATES  # noqa: E402
 
 KINDS = ("api", "screens", "behave")
 SAME, DIFFERENT, BROKEN = "같음", "다름", "못 돎"
@@ -53,6 +58,9 @@ REASONS = (
     ("한쪽만 못 누름", "누르지 못함.* 화면 눌림"), ("둘 다 못 누름", "누르지 못함"),
     ("보낸 요청", r"\n +보낸 요청 [-+] "),
     ("요소", r"요소 수 |요소 [\d,]+ 가운데 [1-9]"),
+    ("움직임", r"움직임 [\d,]+ 다름"),
+    *((name, rf"{name} [\d,]+ 다름") for name in STATES),
+    ("한쪽만 새 문서", "한쪽만 새 문서로 열림"),
     ("CSS 규칙만", r"요소 [\d,]+ 가운데 0 다름 · 규칙 "),
 )
 #: 한꺼번에 보내면 같은 폴더의 git 이 서로 막는다. 하나를 보내고 쉬는 시간(초).
@@ -81,6 +89,9 @@ def jobs(area: str, profile: AreaProfile) -> dict[str, Job]:
         for size in run.sizes:
             add(f"screens-{run.name}-{size}", command("tools/qa/same_styles.py", area, profile, run.clock, "--sizes", size, "--show", "40",
                                                       "--urls", f"tools/qa/urls/{run.urls}", *left_out), run.env)
+    for size in SIZES if leaving_scenes(profile.page) else ():
+        add(f"screens-leave-{size}", command("tools/qa/same_styles.py", area, profile, DAY, "--sizes", size, "--show", "40", "--leave", profile.page),
+            (f"{WHOLE_RECORDS_ENV}=1",))
     for run in profile.behave:
         only = ["--only", ",".join(run.only)] if run.only else []
         add(f"behave-{run.name}", command(f"tools/qa/same_actions.py {run.script}", area, profile, run.clock, "--show", "25", *only))

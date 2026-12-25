@@ -16,6 +16,7 @@ from PIL import Image
 from sqlalchemy import create_engine, text
 
 from foms.platform.area_switch import SETTING_KEY
+from foms.services.common.erp_navigation_contract import ERP_FRAGMENT_READY_PATHS
 from tools.qa.area_profiles import ApiRun, AreaProfile, BehaveRun, ScreenRun, area_names, profile_of
 from tools.qa.area_tests import LISTS, environments, listed
 from tools.qa.before_after import read_list
@@ -23,13 +24,17 @@ from tools.qa.behave.tab import merged_reads, request_line, request_lines
 from tools.qa.compare_area import chosen, jobs, judge, run_here
 from tools.qa.compare_server import SQL_HEADER, SWITCH_KEY, SqlCounter
 from tools.qa.fixture_browser import AreaSwitch, chosen_mode, shows_new_code
+from tools.qa.leaving import GO, go_by_shell, leaving_scenes
 from tools.qa.page_steps import click, fill, go, key, narrow
 from tools.qa.page_text import rounded
 from tools.qa.remote_run.run import NEVER_RAN, Job, exit_code, is_working_folder
 from tools.qa.same_actions import STOPPED, Record, differences, verdict
+from tools.qa.same_styles import Scene, compare_scene
 from tools.qa.side_by_side import differ
 from tools.qa.stage_same import Reply, Stage, TooMany, back_to_old, masked, outline, outside_repository, redrawn, walk
+from tools.qa.states import STATES
 from tools.qa.wrong_copies import read_report
+from tools.qa.states import STATES
 from tools.qa.wrong_copies import verdict as wrong_verdict
 from tools.qa.wrong_list import Wrong, wrongs_in
 
@@ -88,6 +93,91 @@ def test_a_screen_run_can_choose_its_data_and_leave_a_part_out():
     job = jobs("made_up", replace(MADE_UP, screens=(late,)))["screens-late-pc"]
     assert job.env == ("FOMS_FIXTURE_BEAT=late",)
     assert shlex.split(job.command)[-4:] == ["--without", "#tabs", "--without", ".tab-body > p"]
+
+
+# 구역 화면을 떠난 뒤
+
+
+@pytest.mark.parametrize("size", ["pc", "tablet", "phone"])
+def test_a_screen_the_shell_swaps_is_also_watched_after_leaving(size):
+    """셸 목록에 있는 화면은 표에 적지 않아도 떠난 뒤를 본다. 목록에 없는 화면은 떠나면 새 문서가 열려 볼 것이 없다."""
+    work = jobs("made_up", replace(MADE_UP, page="/erp/history/"))
+    assert "--leave /erp/history/" in work[f"screens-leave-{size}"].command and f"--sizes {size}" in work[f"screens-leave-{size}"].command
+    assert jobs("completion", profile_of("completion"))[f"screens-leave-{size}"].env == ("FOMS_FIXTURE_WHOLE_RECORDS=1",)
+    assert not [name for name in jobs("settlement", profile_of("settlement")) if "leave" in name]
+
+
+def test_leaving_goes_to_every_other_tab_and_through_the_screen():
+    scenes = leaving_scenes("/erp/completion?week=1")
+    direct, through = scenes[:-2], scenes[-2:]
+    assert len(direct) == len(set(direct)) == len(ERP_FRAGMENT_READY_PATHS) - 1
+    assert all(one.startswith("/erp/completion?week=1 >> 가기:/erp/") and "가기:/erp/completion" not in one for one in direct)
+    assert through == ["/erp/dashboard >> 가기:/erp/completion?week=1 >> 가기:/erp/measurement",
+                       "/erp/measurement >> 가기:/erp/completion?week=1 >> 가기:/erp/dashboard"]
+    assert leaving_scenes("/erp/history") and not leaving_scenes("/erp/settlement")
+
+
+def test_going_by_the_shell_is_read_from_the_list():
+    scene = Scene.parse("@shipper /erp/dashboard >> #open >> 가기:/erp/measurement", "admin", "pc", 1)
+    assert (scene.who, scene.clicks, scene.leaves) == ("shipper", ("#open", GO + "/erp/measurement"), True)
+    assert not Scene.parse("/erp/dashboard >> 가기:/erp/measurement >> #open", "admin", "pc", 1).leaves
+
+
+class _Opened:
+    """링크를 누르자 새 문서가 열린 화면 흉내. 그 문서의 응답 상태와 닿은 주소만 안다."""
+
+    def __init__(self, status, url):
+        self.url, self._status = url, status
+
+    def on(self, _name, hear):
+        self._hear = hear
+
+    def evaluate(self, _script, _path):
+        self._hear(SimpleNamespace(status=self._status, request=SimpleNamespace(is_navigation_request=lambda: True)))
+
+    def wait_for_function(self, _script, timeout):
+        return SimpleNamespace(json_value=lambda: "새 문서")
+
+
+@pytest.mark.parametrize(
+    ("status", "url", "stuck"),
+    [
+        (200, "http://x/erp/as/", ""),
+        (500, "http://x/erp/as", "가기:/erp/as?week=1 열리지 않음(500 /erp/as)"),
+        (200, "http://x/login", "가기:/erp/as?week=1 열리지 않음(200 /login)"),
+    ],
+)
+def test_an_error_page_is_not_taken_for_the_tab(status, url, stuck):
+    assert go_by_shell(_Opened(status, url), "/erp/as?week=1") == (stuck, True)
+
+
+def _seen(rules=("a { }",), look=1, reopened=(), stuck="", motion=(), odd=""):
+    """화면 하나를 읽은 결과. odd 는 그 상태에서만 모양이 다른 상태의 이름."""
+    return {"seen": {"rules": list(rules), "els": [["p", look, 0, 0, "글"]]}, "sent": [], "stuck": stuck, "reopened": list(reopened),
+            "motion": list(motion), "states": {name: [["p", 2 if name == odd else look, 0, 0, "글"]] for name in STATES}}
+
+
+@pytest.mark.parametrize(
+    ("line", "new", "same", "why"),
+    [
+        ("/a >> 가기:/b", _seen(rules=("a { }", "b { }")), True, ""),
+        ("/a >> #b", _seen(rules=("a { }", "b { }")), False, "CSS 규칙만"),
+        ("/a >> 가기:/b", _seen(rules=("a { }", "b { }"), look=2), False, "요소"),
+        ("/a >> 가기:/b", _seen(reopened=("/b",)), False, "한쪽만 새 문서"),
+        ("/a >> #b", _seen(motion=[[["fade"], [], []]]), False, "움직임"),
+        *(("/a >> #b", _seen(odd=name), False, name) for name in STATES),
+        ("/a >> 가기:/b", _seen(stuck="가기:/b 가지 않음"), False, "한쪽만 못 누름"),
+    ],
+)
+def test_after_leaving_only_what_is_seen_counts(line, new, same, why):
+    """남은 규칙만으로는 다르다고 하지 않고, 요소가 하나라도 달라지면 다르다고 한다."""
+    old, scene = _seen(), Scene.parse(line, "admin", "pc", 1)
+    detail = [{"rules": [], "look": {}}]
+    browsers = [SimpleNamespace(base="http://x", visit=lambda work, one=one: [one if work[0][2] is None else {"seen": detail}]) for one in (old, new)]
+    answer, summary, lines = compare_scene(scene, (old, new), browsers, 5)
+    word = "같음" if answer else "다름"
+    assert answer is same
+    assert judge(int(not same), [f"{word} {scene.text}  {summary}", *("       " + one for one in lines)])[1] == f"견줌 1{f' · {why} 1' if why else ''}"
 
 
 def test_comparisons_are_picked_by_kind_and_name():
