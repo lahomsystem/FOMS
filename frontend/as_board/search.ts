@@ -27,9 +27,9 @@ const FAILED = html`<div class="text-center py-3 text-danger">오류가 발생�
 
 const byId = (id: string) => document.getElementById(id);
 
-function showIn(id: string, display: string): void {
+function showIn(id: string, shown: boolean): void {
   const element = byId(id);
-  if (element) element.style.display = display;
+  if (element) element.hidden = !shown;
 }
 
 function show(sort: string): void {
@@ -40,7 +40,7 @@ function clearScreen(list: Element | null): void {
   const tabs = byId('scheduleSortTabs');
   if (tabs) lightTab(tabs, tabs.querySelector('.nav-link'));
   ['scheduleSortTabs', 'scheduleSearchRadiusBadge', 'scheduleMapLink', 'scheduleSearchFallbackAlert']
-    .forEach((id) => showIn(id, 'none'));
+    .forEach((id) => showIn(id, false));
   if (list) setHtml(list, LOADING);
   refPoint = null;
 }
@@ -65,11 +65,11 @@ function rememberPoint(address: string, { ref_lat: lat, ref_lng: lng }: NearbyAn
 
 /** 찾은 반경과 카카오맵 가는 길을 보여 준다. 주소의 자리를 못 찾아 반경이 없으면 경고를 보여 준다. */
 function showAround(address: string, data: NearbyAnswer): void {
-  showIn('scheduleSearchFallbackAlert', data.search_radius_km ? 'none' : '');
+  showIn('scheduleSearchFallbackAlert', !data.search_radius_km);
   const radius = byId('scheduleSearchRadiusText');
   if (radius && data.search_radius_km) {
     radius.textContent = `반경 ${data.search_radius_km}km 내 검색 결과`;
-    showIn('scheduleSearchRadiusBadge', 'block');
+    showIn('scheduleSearchRadiusBadge', true);
   }
   const link = byId('scheduleMapLink') as HTMLAnchorElement | null;
   if (link) {
@@ -77,9 +77,9 @@ function showAround(address: string, data: NearbyAnswer): void {
     link.href = data.ref_lat && data.ref_lng
       ? `https://map.kakao.com/link/to/${place},${data.ref_lat},${data.ref_lng}`
       : `https://map.kakao.com/?q=${place}`;
-    link.style.display = '';
+    link.hidden = false;
   }
-  showIn('scheduleSortTabs', '');
+  showIn('scheduleSortTabs', true);
 }
 
 /** 주소 가까이의 일정을 찾아 가까운 차례로 보여 준다. */

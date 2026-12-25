@@ -14,7 +14,7 @@ def _render_as_billing_badge(billing: dict) -> str:
     """상태 셀 비용 배지 단건 렌더(목록과 동일 매크로) — 판정 변경 응답의 낙관적 교체용."""
 
     return render_template(
-        "cs/partials/as_billing_badge_partial.html", kind=as_billing_badge_kind(billing)
+        "as_visits/billing_badge.html", kind=as_billing_badge_kind(billing)
     ).strip()
 
 
@@ -27,7 +27,7 @@ def _as_billing_state_text(billing: dict) -> str:
 def _render_as_log_entry(entry: dict) -> str:
     """as_log 항목 1건을 목록과 동일한 매크로로 렌더(낙관적 DOM 삽입용)."""
     return render_template(
-        "cs/partials/as_timeline_entry_partial.html", entry=decorate_entry(entry)
+        "as_visits/timeline_entry.html", entry=decorate_entry(entry)
     )
 
 
@@ -41,5 +41,5 @@ def _render_as_timeline_cell(order_id: int, sd: dict) -> str:
     view = build_as_timeline_view(sd)
     apply_timeline_cell_text(view)
     return render_template(
-        "cs/partials/as_timeline_cell_partial.html", order_id=order_id, view=view
+        "as_visits/timeline_cell.html", order_id=order_id, view=view
     ).strip()

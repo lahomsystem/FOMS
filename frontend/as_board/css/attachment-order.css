@@ -1,5 +1,5 @@
 /* 첨부 사진과 차례 바꾸기. */
-/* AS-SORT-01 올리기 전 미리보기 순서 지정 */
+/* 올리기 전 미리보기에서 사진 차례를 정하는 모양. */
 
 .as-attach-order__item {
   position: relative;

@@ -73,9 +73,9 @@ function progressWriter(): ShowProgress {
   const box = byId('as-modal-upload-status');
   return (text, hideAfter) => {
     if (!box) return;
-    box.style.display = 'block';
+    box.hidden = false;
     box.textContent = text;
-    if (hideAfter) setTimeout(() => { box.style.display = 'none'; }, hideAfter);
+    if (hideAfter) setTimeout(() => { box.hidden = true; }, hideAfter);
   };
 }
 

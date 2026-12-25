@@ -1,5 +1,5 @@
 {# AS 화면의 창들. 사진 · PUSH 확인 · 주변 일정 · 지도 · 영업 전달 배정과 알림 글.
-#}<div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1060;">
+#}<div class="toast-container as-toasts position-fixed bottom-0 end-0 p-3">
   <div id="saveToast" class="toast align-items-center text-white bg-success border-0 shadow-lg" role="alert"
     aria-live="assertive" aria-atomic="true">
     <div class="d-flex">
@@ -35,7 +35,7 @@
             </button>
           </div>
         </div>
-        <div id="as-modal-upload-status" class="small text-muted mb-2" style="display: none;"></div>
+        <div id="as-modal-upload-status" class="small text-muted mb-2" hidden></div>
         <div class="row g-2" id="erp-attachments-category-gallery">
           <!-- 카드 갤러리, JS로 채움 -->
         </div>
@@ -68,7 +68,7 @@
           <div class="d-flex justify-content-between align-items-center mb-1">
             <small class="text-muted">기준 주소 <span class="text-secondary">(수정 후 재검색 가능)</span></small>
             <a id="scheduleMapLink" href="#" target="_blank" rel="noopener noreferrer"
-               class="btn btn-sm btn-outline-warning" style="display:none; white-space:nowrap;">
+               class="btn btn-sm btn-outline-warning text-nowrap" hidden>
               <i class="fas fa-map-marker-alt me-1"></i>카카오지도 보기
             </a>
           </div>
@@ -78,15 +78,15 @@
               <i class="fas fa-search"></i> 재검색
             </button>
           </div>
-          <div id="scheduleSearchFallbackAlert" class="alert alert-warning py-1 px-2 mt-2 small mb-0" style="display:none;" data-foms-no-autodismiss>
+          <div id="scheduleSearchFallbackAlert" class="alert alert-warning py-1 px-2 mt-2 small mb-0" hidden data-foms-no-autodismiss>
             <i class="fas fa-exclamation-triangle me-1"></i>주소를 지도에서 찾을 수 없어 날짜순으로 표시합니다. 주소를 수정 후 재검색하세요.
           </div>
         </div>
-        <div id="scheduleSearchRadiusBadge" class="text-muted small mb-2 px-1" style="display:none;">
+        <div id="scheduleSearchRadiusBadge" class="text-muted small mb-2 px-1" hidden>
           <i class="fas fa-circle-notch me-1"></i><span id="scheduleSearchRadiusText"></span>
         </div>
         <!-- 정렬 탭 -->
-        <ul class="nav nav-tabs mb-3" id="scheduleSortTabs" role="tablist" style="display:none;">
+        <ul class="nav nav-tabs mb-3" id="scheduleSortTabs" role="tablist" hidden>
           <li class="nav-item" role="presentation">
             <button class="nav-link active" data-sort="distance" type="button" role="tab">
               <i class="fas fa-route me-1"></i>거리순
@@ -136,12 +136,9 @@
   </div>
 </div>
 
-<!-- 전달 배정 모달 (AS 영업/택배 → 영업 실측 일정에 태우기)
-     스펙: docs/specs/2026-09-09-as-sales-delivery-measurement-assignment-design.md §7.
-     목업: Claude Design "AS 전달 배정 화면" AssignModal / NoCandidate 아트보드.
-     후보는 GET /api/orders/nearby?kind=measurement 가, 쓰기는 POST /api/orders/<id>/sales-delivery
-     가 소유한다. 기존 '가까운 일정 찾기' 모달(#scheduleSearchModal)과는 엔드포인트·상태·
-     액션이 전부 달라 재사용하지 않는다(설계서 §7 — 분리 지시). -->
+{# 영업 전달 배정 창. AS 물건을 영업 실측 일정에 실어 보낼 때 쓴다.
+     고를 일정은 GET /api/orders/nearby?kind=measurement 로 받고, 저장은 POST /api/orders/<id>/sales-delivery 로 한다.
+     '가까운 일정 찾기' 창(#scheduleSearchModal)과는 주소도 하는 일도 달라 따로 둔다. #}
 <div class="modal fade" id="salesDeliveryModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-xl modal-dialog-centered modal-fullscreen-md-down">
     <div class="modal-content erp-as-sd-modal">
@@ -165,7 +162,7 @@
           <li class="nav-item"><button type="button" class="nav-link" data-sd-sort="combined">복합 추천</button></li>
         </ul>
         <div class="erp-as-sd-modal__list" id="salesDeliveryResults" aria-live="polite"></div>
-        {# 후보 0건(parcel_suggested) 빈 상태 — 택배 전환이 1차 버튼이다(사용자 결정 2026-09-09). #}
+        {# 고를 일정이 하나도 없을 때. 택배로 바꾸는 단추가 첫째 단추다. #}
         <div class="erp-as-sd-empty d-none" id="salesDeliveryEmpty">
           <i class="fas fa-map-location-dot erp-as-sd-empty__icon" aria-hidden="true"></i>
           <div class="erp-as-sd-empty__title">30km 안에 예정된 실측 일정이 없습니다</div>

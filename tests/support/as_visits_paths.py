@@ -200,7 +200,7 @@ _TABLE = AreaPaths(
                 ),
             ],
             f"{_PARTIALS}/as_card_macros.html": [
-                f"{_NEW_TEMPLATES}/macros_people.html",
+                f"{_NEW_TEMPLATES}/macros_cells.html",
                 f"{_NEW_TEMPLATES}/macros_history.html",
             ],
             f"{_PARTIALS}/as_timeline_cell_partial.html": [f"{_NEW_TEMPLATES}/timeline_cell.html"],

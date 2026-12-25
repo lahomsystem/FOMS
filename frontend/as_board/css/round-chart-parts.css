@@ -191,7 +191,7 @@
   color: #64748b;
 }
 
-/* 기록별 첨부(AS-FRESH-01 T4/T5) — 행 본문 아래 썸네일 스트립 + 입력창 첨부 미리보기. */
+/* 기록에 붙은 사진 줄과 입력칸의 사진 미리보기. */
 .as-rchart-row__files {
   display: flex;
   flex-wrap: wrap;

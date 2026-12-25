@@ -1,0 +1,173 @@
+{# AS 기록과 비용 표시. #}
+
+{# 비용 표시. 누르면 그 비용 상태로 목록을 거른다. 판정을 바꾼 뒤의 답도 이 매크로로 그리므로 주소를 여기서 만들지 않는다.
+   거르는 값은 무상 · 유상 · 미정 셋뿐이라 '유상?' 도 유상으로 친다. #}
+{% macro render_as_billing_badge(kind) -%}
+{%- if kind %}<span class="erp-as-billing-badge erp-as-billing-badge--{{ kind }}" data-billing-filter="{{ 'undecided' if kind == 'undecided' else 'paid' }}" role="button" tabindex="0" title="이 비용 상태만 보기">{% if kind == 'paid' %}유상{% elif kind == 'paid_unconfirmed' %}유상?{% else %}미정{% endif %}</span>{% endif -%}
+{%- endmacro %}
+
+{# 타임라인의 기록 한 건. 목록과 저장 뒤의 답이 같은 매크로를 쓴다.
+   entry 는 서버가 시각 · 유형 이름을 채워 준 기록이고, text 는 이미 걸러진 HTML 이라 그대로 넣는다. #}
+{% macro render_as_timeline_entry(e, can_edit=true) -%}
+<div class="as-tl-item{% if e.is_system %} as-tl-item--system{% endif %}{% if e.is_legacy %} as-tl-item--legacy{% endif %}"
+     data-log-id="{{ e.id }}" data-log-type="{{ e.type }}">
+  <div class="as-tl-item__meta">
+    {% if e.is_system %}
+    <i class="fas fa-gear as-tl-item__sysicon" aria-hidden="true"></i>
+    {% else %}
+    <span class="as-tl-chip as-tl-chip--{{ e.type }}">{{ e.type_label }}</span>
+    {% endif %}
+    {% if e.by %}<span class="as-tl-item__by">{{ e.by }}</span>{% endif %}
+    {% if e.ts_abs %}<time class="as-tl-item__time" datetime="{{ e.ts }}" title="{{ e.ts_abs }} KST">{{ e.ts_rel or e.ts_abs }}</time>{% endif %}
+    {% if e.is_legacy %}<span class="as-tl-item__legacy-label">{{ e.legacy_label }}</span>{% endif %}
+    {% if e.is_edited %}<span class="as-tl-item__edited" title="{{ e.edited_at }} · {{ e.edited_by }}">(수정됨)</span>{% endif %}
+    {# 수기 항목만 수정 가능. system/legacy는 PATCH가 400으로 거부하므로 버튼 자체를 안 낸다.
+       작성자/관리자 판정은 서버 403이 소유한다(클라 은닉은 보안 경계가 아니다).
+       order_id는 조상 .as-timeline[data-order-id]에서 읽는다 — 쓰기 API 응답 html도
+       스트림 안에 삽입되므로 두 경로 모두 같은 조상을 갖는다. #}
+    {% if can_edit and not e.is_system and not e.is_legacy %}
+    <button type="button" class="as-tl-item__edit" title="기록 수정" aria-label="기록 수정">
+      <i class="fas fa-pen" aria-hidden="true"></i>
+    </button>
+    {# 삭제는 소프트 삭제(deleted 플래그) — 서버가 화면·집계에서만 감춘다. 수정과 같은
+       권한 매트릭스라 노출 조건도 같다(system/legacy 는 서버가 400 으로 거부). #}
+    <button type="button" class="as-tl-item__delete" title="기록 삭제" aria-label="기록 삭제">
+      <i class="fas fa-trash" aria-hidden="true"></i>
+    </button>
+    {% endif %}
+  </div>
+  <div class="as-tl-item__body">{{ e.text | safe }}</div>
+</div>
+{%- endmacro %}
+
+{# AS 타임라인 전체(헤더 + 앵커 + quick-add + 역시간순 스트림 + 더보기 + 비고).
+   view는 as_log.build_as_timeline_view() 결과. 앵커는 접수 원문과 legacy를 **함께** 낸다
+   (배타 아님 — 상세 근거는 아래 앵커 블록 주석). 재접수해도 앵커는 최초 접수로
+   고정된다(스펙 §5.5) — 이후 접수 원문은 스트림에 흐른다.
+   상호작용(quick-add submit·더보기 fetch·영업/전달 토글)은 as-dashboard.js 위임 배선.
+
+   notes(주문 비고)는 lazy 표면(PC 확장 fragment·모바일 상세)만 전달한다 — 목록은 payload를
+   키우지 않고, 비고는 AS 기록이 아니므로 스트림 밖 읽기 전용 블록으로 명확히 분리한다.
+   is_sales_delivery는 구 툴바 hydrate 주입(.as-tabbed-editor[data-sales-delivery])의 대체다. #}
+{% macro render_as_timeline(order_id, view, can_edit, notes='', is_sales_delivery=false, billing_state='', billing_type='free', show_more=true) -%}
+{% set v = view or {} %}
+<div class="as-timeline" data-order-id="{{ order_id }}">
+  {% if can_edit %}
+  <div class="as-timeline__header">
+    {# 비용 판정 표시 + 변경 진입점. 접수 모달의 "판정 변경은 AS 대시보드에서 하세요" 안내가
+       가리키는 실체가 여기다(그 전까지 POST /as/billing 은 호출자가 없었다).
+       폼은 as-dashboard.js가 만든다(항목 수정 폼과 같은 패턴). #}
+    <span class="as-billing-state" data-billing-type="{{ billing_type }}">비용 {{ billing_state }}</span>
+    <button type="button" class="btn btn-sm btn-outline-secondary as-billing-edit"
+      title="무상/유상 판정 변경">판정 변경</button>
+    <button type="button"
+      class="btn btn-sm as-sales-delivery-btn {{ 'btn-warning' if is_sales_delivery else 'btn-outline-warning' }}"
+      data-sales-delivery-active="{{ '1' if is_sales_delivery else '0' }}"
+      title="영업/전달 분류 토글 후 탭 이동">{{ '☑' if is_sales_delivery else '☐' }} 영업/전달</button>
+  </div>
+  {% endif %}
+  {# 앵커: 접수 원문 + legacy. 둘은 **배타가 아니다** — 기존 as_content 주문을 재접수하면
+     한 요청이 legacy 를 굳히고 reception 을 append 해 공존한다. legacy 는 스트림에 실리지
+     않으므로(앵커 전용) elif 로 묶으면 이전 기록이 어디에도 안 그려졌다. 셀 배지 count 는
+     reception+legacy+stream 을 모두 세므로 수치와 화면이 어긋나는 회귀이기도 하다.
+     두 앵커는 화면에서 떨어져 있다 — 접수 원문은 여기(상단 고정), legacy 는 스트림 맨 아래
+     (더보기 아래). 렌더 자체는 여전히 서로 독립된 if 두 개다. #}
+  {% if v.reception %}
+  <div class="as-timeline__anchor">{{ render_as_timeline_entry(v.reception, can_edit) }}</div>
+  {% endif %}
+  {# 자주 쓰는 말 단추. 누르면 아래 입력칸에 글만 넣고 보내지는 않는다. 가장 많이 쓰는 '부재중' 이 처음이다.
+     글쇠판이 있는 PC 에서는 쓸 일이 적어 휴대폰 화면에만 보인다. #}
+  {% if can_edit %}
+  {# T15a: action/schedule 유형은 입력 퇴역(서버 400) — 프리셋도 허용 유형으로 재배정.
+     '조치 완료'는 판정 흐름(회차 차트)으로 이관됐지만 legacy 표면에서는 memo 로 남긴다. #}
+  <div class="as-timeline__presets d-md-none" role="group" aria-label="빠른 기록">
+    <button type="button" class="as-tl-preset" data-type="call" data-text="고객 부재중, 재연락 예정">부재중</button>
+    <button type="button" class="as-tl-preset" data-type="memo" data-text="방문 조치 완료">조치 완료</button>
+    <button type="button" class="as-tl-preset" data-type="memo" data-text="재방문 필요">재방문 필요</button>
+    <button type="button" class="as-tl-preset" data-type="material" data-text="자재 발주 필요">자재 필요</button>
+  </div>
+  {% endif %}
+  {% if can_edit %}
+  {# data-foms-erp-no-shell 필수: erp-shell.js가 method=get 폼 submit을 capture 단계에서 가로채
+     프래그먼트 스왑으로 바꾼다. 이 폼은 JS가 fetch로 보내므로 셸 내비게이션 대상이 아니다
+     (없으면 기록은 저장되지만 화면이 통째로 다시 그려져 낙관적 삽입·확장 행이 날아간다). #}
+  <form class="as-timeline__quick-add" data-order-id="{{ order_id }}" data-foms-erp-no-shell>
+    <div class="as-timeline__quick-row">
+      {# T15a: action(방문/조치)·schedule(일정) 입력 퇴역 — 방문은 회차 판정, 일정은
+         방문일 팝오버 소관. 신설 '방안'을 포함한 허용 4종만 남긴다(coerce 400 정합). #}
+      <select class="as-timeline__type erp-pro-select" aria-label="유형">
+        <option value="memo" selected>메모</option>
+        <option value="plan">방안</option>
+        <option value="call">통화</option>
+        <option value="material">자재</option>
+      </select>
+    </div>
+    <textarea class="as-timeline__text erp-pro-input" rows="2" aria-label="기록 내용" placeholder="기록 입력... (Ctrl/⌘+Enter로 추가)"></textarea>
+    <button type="submit" class="btn btn-sm btn-primary as-timeline__submit">기록 추가</button>
+  </form>
+  {% endif %}
+  <div class="as-timeline__stream">
+    {% for e in v.stream %}{{ render_as_timeline_entry(e, can_edit) }}{% endfor %}
+  </div>
+  {% if v.has_more %}
+  {# show_more=false: 더보기 fetch 클릭 핸들러가 as-dashboard.js 문서 위임에만 있다. 그 스크립트가
+     없는 표면(출고 AS 일정추천 모달)에서 버튼을 내면 클릭해도 아무 반응이 없는 죽은 버튼이 되므로,
+     같은 정보를 정적 안내 문구로만 낸다(더보기는 AS 대시보드에서). #}
+  {% if show_more %}
+  <button type="button" class="btn btn-sm btn-link as-timeline__more">이전 기록 더보기 ({{ v.stream_total - v.stream|length }})</button>
+  {% else %}
+  <div class="as-timeline__more-hint text-muted small">이전 기록 {{ v.stream_total - v.stream|length }}건은 AS 대시보드에서 확인</div>
+  {% endif %}
+  {% endif %}
+  {# legacy 앵커(이전 기록)는 스트림 **아래**, 더보기 **아래**. 스트림은 역시간순(최신 위)이고
+     legacy 는 as_log 이전 시대의 가장 오래된 본문이라 시간 흐름의 끝이 여기다. 더보기보다
+     아래인 이유: 더보기는 절단된 옛 항목을 스트림에 채워 넣으므로(?full=1 재렌더), legacy 가
+     버튼 위에 있으면 새로 채워진 옛 기록이 legacy 보다 아래로 와 시간순이 뒤집힌다.
+     위 reception 앵커와 배타가 아님에 주의 — 두 if 는 독립이고 공존 시 둘 다 렌더된다. #}
+  {% if v.legacy %}
+  <div class="as-timeline__anchor as-timeline__anchor--legacy">
+    {% for e in v.legacy %}{{ render_as_timeline_entry(e, can_edit) }}{% endfor %}
+  </div>
+  {% endif %}
+  {% if not v.reception and not v.legacy and not v.stream %}
+  <div class="as-timeline__empty text-muted small">기록 없음 · 첫 기록을 남겨보세요.</div>
+  {% endif %}
+  {# 주문 비고 — AS 기록이 아니라 주문 속성이라 스트림 밖 읽기 전용 블록. 평문이므로 |safe 금지. #}
+  {% if notes %}
+  <div class="as-timeline__notes">
+    <div class="as-timeline__notes-label">비고</div>
+    <div class="as-timeline__notes-body">{{ notes }}</div>
+  </div>
+  {% endif %}
+</div>
+{%- endmacro %}
+
+{# PC 표의 내용 칸 요약: 접수 글 한 줄, 최근 기록 한 줄, 기록 수. 펼치면 모든 기록을 그때 받아 온다.
+   기록 수는 화면에 보이는 몇 건이 아니라 전체 수다. 요약 글은 서버가 줄마다 한 번 만들어 준다. #}
+{% macro render_as_timeline_cell(order_id, view) -%}
+{% set v = view or {} %}
+<div class="as-tl-cell" data-order-id="{{ order_id }}">
+  {% if v.cell_anchor_text %}
+  <div class="as-tl-cell__anchor text-truncate">{{ v.cell_anchor_text }}</div>
+  {% endif %}
+  {% if v.stream %}
+  {% set recent = v.stream[0] %}
+  {# 시스템 항목은 전체 매크로와 동일하게 칩 대신 아이콘 — 표면마다 표기가 갈리지 않게 미러링.
+     CSS 쪽 .as-tl-chip--system 과 이중 방어다(한쪽이 빠져도 흰 글자가 사라지지 않는다). #}
+  <div class="as-tl-cell__recent text-truncate">
+    {% if recent.is_system %}
+    <i class="fas fa-gear as-tl-item__sysicon" aria-hidden="true"></i>
+    {% else %}
+    <span class="as-tl-chip as-tl-chip--{{ recent.type }}">{{ recent.type_label }}</span>
+    {% endif %}
+    {{ v.cell_recent_text }}
+  </div>
+  {% endif %}
+  {% if v.count %}
+  <button type="button" class="as-tl-cell__expand">타임라인 {{ v.count }}</button>
+  {% else %}
+  {# 기록 0건도 확장 가능해야 quick-add로 첫 기록을 남길 수 있다(같은 클릭 위임이 받는다). #}
+  <button type="button" class="as-tl-cell__empty text-muted small">기록 없음 · 클릭해 첫 기록</button>
+  {% endif %}
+</div>
+{%- endmacro %}

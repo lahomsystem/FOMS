@@ -13,6 +13,19 @@
     border: 0;
   }
 
+  /* 카드와 시트의 단추. 장갑 낀 손으로도 빗나가지 않게 높이를 44px 로 둔다. */
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-mobile-card__action,
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-mobile-card__schedule-btn,
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-reintake-sheet__seg-btn {
+    min-height: 44px;
+    border: 1px solid var(--foms-border-subtle, #dde1e6);
+    border-radius: var(--foms-radius-md, 8px);
+    background: var(--foms-surface-base, #fff);
+    color: var(--foms-text-primary, #14171c);
+    font-size: 0.8125rem;
+    font-weight: var(--foms-font-weight-bold, 700);
+  }
+
   body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-mobile-card__action {
     display: inline-flex;
     align-items: center;
@@ -22,14 +35,7 @@
     min-width: 56px;
     /* 장갑 낀 손 기준 터치 타깃 44px(목업 2-A③). 기존 34px 는 손가락이 빗나갔다.
        폭은 그대로라 카드 안쪽 352px 에 4개(개당 83px)가 계속 한 줄로 들어간다. */
-    min-height: 44px;
     padding: 0 0.375rem;
-    border: 1px solid var(--foms-border-subtle, #dde1e6);
-    border-radius: var(--foms-radius-md, 8px);
-    background: var(--foms-surface-base, #fff);
-    color: var(--foms-text-primary, #14171c);
-    font-size: 0.8125rem;
-    font-weight: var(--foms-font-weight-bold, 700);
     line-height: 1;
     text-decoration: none;
     white-space: nowrap;
@@ -53,25 +59,40 @@
     color: #fff;
   }
 
-  /* 레거시 .erp-as-pending-btn{position:absolute;right:4px;bottom:4px}(as-dashboard-body.css)이
-     v2 footer flex 항목인 미결 버튼을 flow에서 빼내 카드 우측 밖으로 절대배치 →
-     overflow:hidden에 잘려 "미결 카드 밖으로" 증상. v2에선 일반 flex 칩으로 되돌린다. */
+  /* PC 표의 미결 단추는 칸 오른쪽 아래에 붙는다. 카드에서는 다른 단추와 나란히 놓는다. 색은 PC 표와 같다. */
   body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-mobile-card__action--pending {
     position: static;
     right: auto;
     bottom: auto;
-    color: var(--foms-color-warning-700, #b45309);
+    border-color: #e6d84c;
+    background-color: #fff9c4;
+    color: #333;
   }
 
-  body.erp-mobile-v2-layout
-    .erp-as-dashboard[data-erp-mobile-v2='true']
-    .erp-as-mobile-card__action--pending.erp-as-pending-btn--active {
-    border-color: color-mix(in srgb, var(--foms-color-warning-500, #f59e0b) 42%, var(--foms-border-subtle, #dde1e6));
-    background: var(--foms-color-warning-50, #fffbeb);
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-mobile-card__action--pending:hover {
+    border-color: #d4c43c;
+    background-color: #fff59d;
+    color: #111;
+  }
+
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-mobile-card__action--pending.erp-as-pending-btn--active {
+    border-color: #ffb300;
+    background-color: #ffe082;
+  }
+
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-mobile-card__action--pending.erp-as-pending-btn--active:hover {
+    border-color: #ffa000;
+    background-color: #ffd54f;
   }
 
   body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-mobile-card__action.as-photos-btn--no-photos {
-    color: var(--foms-text-tertiary, #6b7380);
+    border-color: #ffb6c1;
+    color: #ffb6c1;
+  }
+
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-mobile-card__action.as-photos-btn--no-photos:hover {
+    border-color: #e0909e;
+    color: #e0909e;
   }
 
   /* 일정 변경 줄 단추(재적용·무시·연결 해제) — PC 표의 24px 크기를 그대로 받아 폰에서

@@ -79,6 +79,13 @@ function headersOf(headers: HeadersInit | undefined): string[] {
   return [...new Headers(headers).entries()].map(([name, value]) => `${name.toLowerCase()}: ${value}`).sort();
 }
 
+/** 옛 화면은 `style.display` 로, 새 화면은 `hidden` 으로 감추는 자리. 감췄는지만 견준다. */
+const COVERED = ['scheduleSortTabs', 'scheduleSearchRadiusBadge', 'scheduleMapLink', 'scheduleSearchFallbackAlert', 'as-modal-upload-status'];
+
+function coveredIn(root: ParentNode): HTMLElement[] {
+  return COVERED.flatMap((id) => [...root.querySelectorAll<HTMLElement>(`#${id}`)]);
+}
+
 /** 화면 전체를 글로 옮긴다. 보이지 않는 줄바꿈과 스크립트를 켰다는 표시는 빼고, 속성은 이름 차례로 적는다. */
 function snapshot(): string {
   const copy = document.body.cloneNode(true) as HTMLElement;
@@ -89,6 +96,11 @@ function snapshot(): string {
     field.setAttribute('now', `${live.type === 'file' ? live.files?.length : live.value}|${live.checked === true}|${live.disabled}`);
     if (live === document.activeElement) field.setAttribute('focused', '');
   });
+  for (const element of coveredIn(copy)) {
+    const away = element.hidden !== false || element.style.display === 'none';
+    element.style.display = '';
+    element.toggleAttribute('hidden', away);
+  }
   copy.querySelectorAll('[data-started]').forEach((root) => root.removeAttribute('data-started'));
   copy.querySelectorAll('*').forEach((element) => {
     if (element.getAttribute('class')?.trim() === '') element.removeAttribute('class');
@@ -238,6 +250,9 @@ function oldStarter(scripts: string[] = []): () => Promise<void> {
 }
 
 async function startNew(): Promise<void> {
+  for (const element of coveredIn(document)) {
+    if (element.style.display === 'none') { element.style.display = ''; element.hidden = true; }
+  }
   vi.resetModules();
   await import('../../../frontend/as_board/main');
 }

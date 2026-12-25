@@ -24,6 +24,7 @@ from foms.areas.as_board.queries.tabs import (
 from foms.areas.as_board.schemas.filters import parse_as_dashboard_filters
 from foms.areas.as_board.service.rows import apply_as_dashboard_row_display_fields
 from foms.core.auth import login_required
+from foms.core.company import current_company
 from foms.core.db import get_db
 from foms.services.common.ept_b7_profile import apply_ept_b7_render_headers, phase
 from foms.services.common.erp_mine_filter import erp_mine_only_from_request
@@ -315,9 +316,9 @@ def erp_as_dashboard():
     can_view_as_photos = not (current_user and (current_user.team or '').strip() == 'CONSTRUCTION')
 
     template_name = (
-        'cs/partials/as_dashboard_fragment.html'
+        'as_board/fragment.html'
         if wants_erp_shell_tab_body(request)
-        else 'cs/as_dashboard.html'
+        else 'as_board/page.html'
     )
     # 폰 PC 표 늦게 받기(as_dashboard_body.html 자리표 · as-dashboard.js): 폰엔 PC 표를 빼고, 창이 768 이상이 되면
     # 화면이 같은 주소에 as_pc_table=1 을 붙여 다시 받는다. 그 값이면 창 구간과 무관하게 표를 그린다.
@@ -335,6 +336,7 @@ def erp_as_dashboard():
         search_q=search_q,
         selected_date=selected_date,
         rows=rows,
+        brands=current_company().brands,
         can_edit_erp=can_edit_erp(current_user),
         erp_mine_only=erp_mine_only,
         can_view_as_photos=can_view_as_photos,

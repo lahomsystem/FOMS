@@ -1,11 +1,8 @@
 /* 휴대폰 카드의 사진 · 고객 · 날짜 칸. */
 @media (max-width: 991.98px), ((min-width: 992px) and (pointer: coarse) and (orientation: portrait)) {
 
-  /* 첫 화면에 들어오는 앞 4장은 미루지 않는다(2026-11-17 스테이징 폰 4배 CPU 실측, 생산 홈 .fph-dr 와 같은 원인).
-     크롬은 화면 안 판정이 나기 전(4배 CPU 에선 첫 그림 뒤 0.7초)까지 화면 안 첫 카드도 임시 크기(400 + 여백 = 422px)로
-     배치했다. 실제 카드가 그보다 짧으면(387px) 카드의 grid 줄 5개가 7px 씩 늘어나 있다가 판정 뒤 제 크기로 줄어,
-     날짜 · 가능시간 · 빠른 작업 단추 · [시공·AS 내용]이 7 · 14 · 21 · 28px 위로 뛰었다. 카드 높이는 지난 AS 줄 · 전달 줄 ·
-     발주사 · 글자 배율마다 달라 임시 크기 하나로는 못 맞춘다. 4장 = 세로 태블릿(1366px) 첫 화면에 가장 짧은 카드가 들어가는 수보다 많다. */
+  /* 처음 보이는 카드 네 장은 그리기를 미루지 않는다. 미루면 카드가 임시 높이로 먼저 놓였다가
+     제 높이로 줄면서 날짜와 단추가 위로 튄다. 네 장이면 세로 태블릿의 첫 화면도 채운다. */
   body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-mobile-card--v2:nth-of-type(-n+4) {
     content-visibility: visible;
   }
@@ -24,6 +21,10 @@
     padding: 0;
     border: 0;
     background: transparent;
+  }
+
+  body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-mobile-card--v2 .erp-as-mobile-card__head.erp-as-customer-row--pending {
+    background-color: #fff9c4;
   }
 
   body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-mobile-card__identity {
@@ -158,15 +159,11 @@
     max-width: 56px;
   }
 
-  /* ── A안 2단 날짜(2026-09-28) ──────────────────────────────────────────────
-     옛 3칸 상자(접수·방문·완료)는 360px 폭에서 칸당 약 100px 이라 네이티브 date 입력이
-     날짜를 잘라 먹었다. 접수는 한 줄 캡션으로 내리고 방문·완료만 2칸 타일로 키운다.
-     타일 안의 진짜 date 입력은 투명하게 타일 전체를 덮는다(탭 = 네이티브 피커,
-     font-size 16px = iOS 확대 방지). 보이는 글자는 서버 표기(build_as_mobile_date_view)이고
-     저장 직후 갱신은 as-dashboard.js syncAsDateTile 이 같은 규칙으로 다시 쓴다.
-     방문·완료 채움색은 PC 표와 같은 분홍·민트를 쓰되 as-dashboard-body.css 의
-     .erp-as-visit-row--set(!important) 클래스는 일부러 안 쓴다 — 그걸 달면 눌림(:active)
-     배경이 덮여 버린다. */
+  /* ── 날짜 두 칸 ──
+     좁은 휴대폰에서 세 칸으로 나누면 날짜가 잘려서, 접수일은 한 줄 글로 두고 방문일과 완료일만 칸으로 둔다.
+     진짜 날짜 입력칸은 투명하게 칸 전체를 덮는다. 글자가 16px 이어야 아이폰이 화면을 확대하지 않는다.
+     보이는 날짜는 서버가 적고, 저장한 뒤에는 date-tiles.ts 가 같은 꼴로 다시 적는다.
+     바탕색은 PC 표와 같지만 .erp-as-visit-row--set 은 쓰지 않는다. 쓰면 눌렀을 때 색이 바뀌지 않는다. */
   body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-mobile-card__schedule {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -450,14 +447,7 @@
     justify-content: center;
     gap: 0.25rem;
     /* 아래 동작 단추와 같은 44px · 13px. 30px 는 주소 칸 안에서 손가락이 빗나갔다. */
-    min-height: 44px;
     padding: 0 0.75rem;
-    border: 1px solid var(--foms-border-subtle, #dde1e6);
-    border-radius: var(--foms-radius-md, 8px);
-    background: var(--foms-surface-base, #fff);
-    color: var(--foms-text-primary, #14171c);
-    font-size: 0.8125rem;
-    font-weight: var(--foms-font-weight-bold, 700);
     white-space: nowrap;
   }
 }

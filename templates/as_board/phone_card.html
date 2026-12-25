@@ -1,6 +1,6 @@
 {# 휴대폰 목록의 카드 한 장.
 #}{# AS 모바일 주문 카드 1건 — 초기 렌더 루프와 무한스크롤 청크가 공유(SSOT). 루프 변수 r 필요. #}
-{% from 'as_visits/macros.html' import render_as_orderer_line, render_as_construction_workers, render_as_main_installer, render_as_timeline, render_as_schedule_drift_badge, render_sales_delivery_cell, render_as_date_tile %}
+{% from 'as_visits/macros_cells.html' import render_as_orderer_line, render_as_construction_workers, render_as_main_installer, render_as_schedule_drift_badge, render_sales_delivery_cell, render_as_date_tile %}{% from 'as_visits/macros_history.html' import render_as_timeline %}
 
 {% if erp_mobile_v2_enabled %}
 {# v2 compact: 현장 담당자가 스크롤 최소로 건 스캔·방문일·사진·미결 처리 #}
@@ -83,7 +83,7 @@
           </span>
         </div>
         {% if r.orderer_name %}
-        <div class="erp-as-mobile-card__orderer" aria-label="발주처">{{ render_as_orderer_line(r.orderer_name) }}</div>
+        <div class="erp-as-mobile-card__orderer" aria-label="발주처">{{ render_as_orderer_line(r.orderer_name, brands) }}</div>
         {% endif %}
       </div>
     </div>
@@ -98,11 +98,9 @@
     </div>
   </header>
 
-  {# A안 2단 날짜(2026-09-28): 3칸 상자(접수·방문·완료)는 좁은 폰에서 날짜가 잘렸다.
-     접수 = 한 줄 캡션, 방문·완료 = 2칸 타일(타일 매크로 주석 참고), 가능시간 = 그 아래 자기 줄.
-     입력 노출 게이트는 서버 저장 게이트와 같은 술어다 — as_visit_date/as_completed_date 쓰기는
-     update_order_field 가 역할 ADMIN·MANAGER·STAFF 만 받는다(foms/api/orders/field_update.py).
-     can_edit_erp 로 좁히면 저장 가능한 STAFF 가 입력을 잃는다. #}
+  {# 날짜. 세 칸으로 나누면 좁은 휴대폰에서 잘려서 접수일은 한 줄 글로, 방문일과 완료일은 두 칸으로, 가능시간은
+     그 아래 줄로 둔다. 입력칸을 보이는 조건은 서버가 저장을 받아 주는 역할(ADMIN · MANAGER · STAFF)과 같다.
+     can_edit_erp 로 좁히면 저장할 수 있는 직원이 입력칸을 잃는다. #}
   {% set dv = r.as_date_view or {} %}
   {% set as_dates_editable = current_user and (current_user.role or '') in ('ADMIN', 'MANAGER', 'STAFF') %}
   <div class="erp-as-mobile-card__schedule">
@@ -131,7 +129,7 @@
     </button>
   </div>
 
-  {# 본 시공자 · AS 기사 한 줄 — 칸이 좁아 이력 한 줄은 자세히 · 재접수 시트에만 둔다(설계서 2026-12-22 §5.1). #}
+  {# 본 시공자와 AS 기사 한 줄. 칸이 좁아 이력은 자세히와 재접수 시트에만 둔다. #}
   <div class="erp-as-mobile-card__prev erp-as-mobile-card__workers">
     <span class="erp-as-mobile-card__prev-label">본 시공자</span>
     <span class="erp-as-mobile-card__prev-value">{{ render_as_main_installer(r.as_main_names) }}</span>

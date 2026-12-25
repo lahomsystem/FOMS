@@ -46,7 +46,7 @@ def erp_as_card_detail(order_id: int):
         attachments_by_log_id=_as_attachments_by_log_id(db, order.id),
     )
     return render_template(
-        'cs/partials/as_card_detail_partial.html',
+        'as_board/card_detail.html',
         r=order,
         can_edit_erp=can_edit_erp(current_user),
     )
@@ -86,7 +86,7 @@ def erp_as_timeline(order_id: int):
     )
     readonly = request.args.get('readonly') == '1'
     return render_template(
-        'cs/partials/as_timeline_partial.html',
+        'as_board/timeline.html',
         r=order,
         can_edit_erp=False if readonly else can_edit_erp(current_user),
     )

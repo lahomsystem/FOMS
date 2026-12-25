@@ -180,14 +180,7 @@
 
   body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-reintake-sheet__seg-btn {
     flex: 1 1 0;
-    min-height: 44px;
     padding: 0 0.5rem;
-    border: 1px solid var(--foms-border-subtle, #dde1e6);
-    border-radius: var(--foms-radius-md, 8px);
-    background: var(--foms-surface-base, #fff);
-    color: var(--foms-text-primary, #14171c);
-    font-size: 0.8125rem;
-    font-weight: var(--foms-font-weight-bold, 700);
     cursor: pointer;
   }
 
@@ -297,9 +290,8 @@
   font-size: 0.85rem;
 }
 
-/* ─────────── T15 원탭 프리셋(모바일 전용) ───────────
-   노출은 매크로의 .d-md-none 이 담당한다(표면 토글과 같은 md 브레이크포인트).
-   가로 스크롤로 두는 이유: 4개가 좁은 폰에서 2줄로 접히면 quick-add 가 화면 밖으로 밀린다. */
+/* ── 자주 쓰는 말 단추(휴대폰) ──
+   네 개가 두 줄로 접히면 입력칸이 화면 밖으로 밀리므로 옆으로 민다. PC 에서는 .d-md-none 이 숨긴다. */
 .as-timeline__presets {
   display: flex;
   gap: var(--foms-space-2, 0.5rem);
@@ -333,10 +325,8 @@
   color: var(--foms-color-info-600, #2563eb);
 }
 
-/* ─────────── T15 과도기 힌트 배너 ───────────
-   d-none 으로 렌더돼 JS 가 1회만 벗긴다(localStorage). PC/모바일 공통 표면.
-   id 가 아니라 클래스로 스타일한다 — id 특이도(100)는 유틸리티/테마 오버라이드를 이겨버린다.
-   #as-timeline-hint 는 JS getElementById 전용 훅. */
+/* ── 바뀐 화면을 알리는 상자 ──
+   아이디로 모양을 주면 어두운 테마 규칙이 지므로 클래스로 준다. */
 .as-timeline-hint {
   display: flex;
   align-items: flex-start;
@@ -351,8 +341,7 @@
   line-height: var(--foms-line-height-tight, 1.25);
 }
 
-/* 어두운 테마: 연파랑 바탕(info-50)이 흰 상자로 남았다(2026-11-08 점검) — 토큰 파일의
-   어두운 정보 바탕(--foms-chip-badge-info-bg 와 같은 반투명 파랑)으로 바꾼다. */
+/* 어두운 테마에서는 연파랑 바탕이 흰 상자로 보여서 어두운 정보 바탕색으로 바꾼다. */
 [data-theme='dark'] .as-timeline-hint {
   background: rgba(59, 130, 246, 0.18);
   border-color: rgba(59, 130, 246, 0.45);
@@ -375,8 +364,8 @@
   line-height: 1;
 }
 
-/* 터치 태블릿 누름 칸 44px(보이는 크기, 2026-11-22 터치 점검) — 안내 [×] 가 화면 크기 80% 에서 26px 로 보였다.
-   모양 · 안내 상자 높이는 그대로 두고 투명 누름 칸(::after)만 '44px ÷ 배율'(보이는 44×44)로 넓힌다. */
+/* 닫기 단추의 누르는 자리를 44px 로 넓힌다. 보이는 모양과 상자 높이는 그대로 둔다.
+   화면 배율이 80% 여도 44px 로 눌리도록 배율로 나눈다. */
 @media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
   .as-timeline-hint__dismiss {
     position: relative;
@@ -392,7 +381,7 @@
   }
 }
 
-/* 본 시공자 · 시공자 이력 한 줄 — AS 탭 카드 · 자세히(설계서 2026-12-22 §5.1) */
+/* 휴대폰 카드와 자세히에 나오는 본 시공자 · 시공자 이력 한 줄. */
 .erp-as-main-installer,
 .erp-as-history-line {
   font-size: calc(13px * var(--foms-fs, 1));

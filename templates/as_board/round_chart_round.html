@@ -1,0 +1,119 @@
+{# 회차 차트의 회차 한 묶음과 그 안의 기록 줄. #}
+{% macro render_as_rchart_entry_row(e, can_edit=true) -%}
+<div class="as-tl-item as-rchart-row{% if e.is_verdict %} as-rchart-row--verdict{% endif %}"
+     data-log-id="{{ e.id }}" data-log-type="{{ e.type }}">
+  <span class="as-rchart-row__date" title="{{ e.ts_abs }} KST">{{ e.ts_abs or '' }}</span>
+  <span class="as-rchart-row__type">
+    <span class="as-tl-chip as-tl-chip--{{ e.type }}">{{ e.type_label }}</span>
+  </span>
+  <div class="as-rchart-row__text">
+    {% if e.is_verdict %}<span class="as-rchart-verdict-flag as-rchart-verdict-flag--{{ e.verdict }}">{{ e.verdict_label }}</span> {% endif %}
+    <div class="as-tl-item__body">{{ e.text | safe }}</div>
+    {% if e.is_edited %}<span class="as-tl-item__edited" title="{{ e.edited_at }} · {{ e.edited_by }}">(수정됨)</span>{% endif %}
+    {# 이 기록에 붙은 파일. 기록에 붙지 않은 파일은 첨부 창에서 본다. 사진을 누르면 큰 사진 창이 열린다. #}
+    {% if e.files %}
+    <div class="as-rchart-row__files" data-as-log-id="{{ e.id }}">
+      {% for f in e.files %}
+      <div class="as-rchart-file-wrap"{% if can_edit %} draggable="true"{% endif %} data-attachment-id="{{ f.id }}">
+        {% if can_edit %}
+        <span class="as-attach-ord">{{ loop.index }}</span>
+        {% endif %}
+        <button type="button" class="as-rchart-file" draggable="false" data-file-url="{{ f.view_url }}"
+          data-file-name="{{ f.filename }}" data-file-image="{{ '1' if f.is_image else '0' }}"
+          title="{{ f.filename }}">
+          {% if f.is_image %}
+          <img class="as-rchart-file__thumb" src="{{ f.thumb_url }}" alt="{{ f.filename }}" loading="lazy">
+          {% else %}
+          <span class="as-rchart-file__doc"><i class="fas fa-file" aria-hidden="true"></i></span>
+          {% endif %}
+        </button>
+        {% if f.as_kind == 'drawing' %}<span class="foms-as-kind-tag foms-as-kind-tag--on-thumb">도면</span>{% endif %}
+        {% if can_edit %}
+        <button type="button" class="as-kind-flip{% if f.as_kind == 'drawing' %} as-kind-flip--on{% endif %}" aria-pressed="{{ 'true' if f.as_kind == 'drawing' else 'false' }}"
+          title="{{ '도면입니다. 누르면 사진으로 바꿉니다' if f.as_kind == 'drawing' else '사진입니다. 누르면 도면으로 바꿉니다' }}">도면</button>
+        <span class="as-rchart-file__nudge-row">
+          <button type="button" class="as-attach-nudge" data-dir="-1" aria-label="앞으로">▲</button>
+          <button type="button" class="as-attach-nudge" data-dir="1" aria-label="뒤로">▼</button>
+        </span>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+  <span class="as-rchart-row__by">
+    {# 이름은 ellipsis 대상(측정 계정 등 긴 표시명이 행 폭을 밀어 우측이 잘리는 것 방어) #}
+    <span class="as-rchart-row__name" title="{{ e.by or '' }}">{{ e.by or '' }}</span>
+    {# verdict 는 서버가 수정/삭제를 400 으로 거부한다(회차 파생 근거) — 버튼 자체를 안 낸다. #}
+    {% if can_edit and not e.is_system and not e.is_legacy and not e.is_verdict %}
+    <button type="button" class="as-tl-item__attach" title="이 기록에 파일 추가" aria-label="이 기록에 파일 추가"><i class="fas fa-paperclip" aria-hidden="true"></i></button>
+    <button type="button" class="as-tl-item__edit" title="기록 수정" aria-label="기록 수정"><i class="fas fa-pen" aria-hidden="true"></i></button>
+    <button type="button" class="as-tl-item__delete" title="기록 삭제" aria-label="기록 삭제"><i class="fas fa-trash" aria-hidden="true"></i></button>
+    {% endif %}
+  </span>
+</div>
+{%- endmacro %}
+
+{% macro rchart_history(entries) -%}
+{% for h in entries %}
+<div class="as-rchart-hist__line"><span class="as-rchart-hist__ts">{{ h.ts_abs }}</span> {{ h.text | safe }}</div>
+{% endfor %}
+{%- endmacro %}
+
+{# 회차 하나 — 현재 건 인라인과 지난 건 <details> 두 자리에서 같은 마크업을 쓴다(중복 금지).
+   진행 회차는 슬롯 칩 + 펼친 표, 끝난 회차는 details 접힘(as-rchart-round--closed 계약 유지). #}
+{% macro rchart_round(r, can_edit=true, expanded=false) -%}
+{% if r.open %}
+<div class="as-rchart-round as-rchart-round--open" data-round="{{ r.no }}">
+  <div class="as-rchart-round__head">
+    <span class="as-rchart-round__num as-rchart-round__num--on">{{ r.display_no or r.no }}차 · 진행 중</span>
+    {% set next_slot = (r.slots | selectattr('state', 'equalto', 'next') | list | first) %}
+    {% if next_slot %}<span class="as-rchart-round__next">다음: {{ next_slot.label }}</span>{% endif %}
+  </div>
+  <div class="as-rchart-slots">
+    {% for s in r.slots %}
+    <span class="as-rchart-slot as-rchart-slot--{{ s.state }}">{% if s.state == 'done' %}✓ {% elif s.state == 'next' %}! {% endif %}{{ s.label }}</span>
+    {% endfor %}
+  </div>
+  <div class="as-rchart-rows">
+    {% for e in r.entries %}{{ render_as_rchart_entry_row(e, can_edit) }}{% endfor %}
+    {% if not r.entries %}<div class="as-rchart-rows__empty text-muted small">이 회차 기록 없음 · 첫 기록을 남겨보세요.</div>{% endif %}
+    {% if r.hidden_count %}<div class="as-rchart-rows__empty text-muted small">이전 기록 {{ r.hidden_count }}건 생략</div>{% endif %}
+  </div>
+</div>
+{% else %}
+<details class="as-rchart-round as-rchart-round--closed" data-round="{{ r.no }}"{% if expanded %} open{% endif %}>
+  <summary class="as-rchart-round__head">
+    <span class="as-rchart-round__num">{% if r.unassigned %}옛 기록{% else %}{{ r.display_no or r.no }}차{% if r.closed_cycle %} · 종결{% elif r.completed %} · 완결{% endif %}{% endif %}</span>
+    {% if r.summary %}<span class="as-rchart-round__summary">{{ r.summary }}</span>{% endif %}
+    {% if r.verdict %}<span class="as-rchart-verdict-flag as-rchart-verdict-flag--{{ r.verdict.verdict }}">{{ r.verdict.verdict_label }}{% if r.verdict.reason_preview %} — {{ r.verdict.reason_preview }}{% endif %}</span>{% endif %}
+  </summary>
+  <div class="as-rchart-rows">
+    {% if r.verdict %}{{ render_as_rchart_entry_row(r.verdict, can_edit) }}{% endif %}
+    {% for e in r.entries %}{{ render_as_rchart_entry_row(e, can_edit) }}{% endfor %}
+    {% if r.hidden_count %}<div class="as-rchart-rows__empty text-muted small">이전 기록 {{ r.hidden_count }}건 생략</div>{% endif %}
+  </div>
+</details>
+{% endif %}
+{%- endmacro %}
+
+{# 건(cycle) 구분선 — 지난 건 접힘 블록과 '예전 기록' 블록이 같은 껍데기를 쓴다.
+   text 는 호출부가 만든 요약 문구(caller), kind 는 스타일 변형(''|'unassigned'). #}
+{% macro rchart_cycle_divider(text, kind='', free='') -%}
+<summary class="as-rchart-cycle-divider{% if kind %} as-rchart-cycle-divider--{{ kind }}{% endif %}">
+  <span class="as-rchart-cycle-divider__line"></span>
+  <span class="as-rchart-cycle-divider__text">{{ text }}{% if free %} <span class="as-rchart-cycle-divider__free">{{ free }}</span>{% endif %}</span>
+  <span class="as-rchart-cycle-divider__more as-rchart-cycle-divider__more--closed">펼쳐 보기 ▸</span>
+  <span class="as-rchart-cycle-divider__more as-rchart-cycle-divider__more--open">접기 ▾</span>
+  <span class="as-rchart-cycle-divider__line"></span>
+</summary>
+{%- endmacro %}
+
+{# 건 요약 → 구분선 문구. 접수일·완료일·비용은 **봉인된 스냅샷이 있을 때만** 쓴다 —
+   history_unknown(LEGACY_BRIDGE) 건은 접수일을 모르므로 '불명'이라고 쓴다(추정 금지). #}
+{% macro rchart_cycle_label(s) -%}
+{%- if s.history_unknown -%}이력 시작 전 · 접수일 불명
+{%- else -%}{{ s.ordinal }}번째 AS{% if s.received_date %} · {{ s.received_date }} 접수{% else %} · 접수일 불명{% endif %}
+{%- endif -%}
+{%- if s.completed_date %} · {{ s.completed_date }} 완료{% endif -%}
+{%- endmacro %}

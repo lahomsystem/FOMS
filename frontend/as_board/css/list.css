@@ -1,23 +1,23 @@
 /* PC 표의 줄 색 · 열 폭 · 고정 머리 · 펼친 기록. */
 /* AS 방문일이 정해진 주문 셀: 옅은 연분홍 파스텔 */
-  .erp-as-visit-cell--set {
-    background-color: #ffd6e0 !important;
+  .erp-as-dashboard[data-erp-mobile-v2] .erp-as-visit-cell--set {
+    background-color: #ffd6e0;
   }
 
-  .erp-as-visit-row--set {
-    background-color: #ffd6e0 !important;
+  .erp-as-dashboard[data-erp-mobile-v2] .erp-as-visit-row--set {
+    background-color: #ffd6e0;
   }
 
   /* AS 완료일이 정해진 주문 셀 */
-  .erp-as-complete-cell--set {
-    background-color: #d4edda !important;
+  .erp-as-dashboard[data-erp-mobile-v2] .erp-as-complete-cell--set {
+    background-color: #d4edda;
   }
 
-  .erp-as-complete-row--set {
-    background-color: #d4edda !important;
+  .erp-as-dashboard[data-erp-mobile-v2] .erp-as-complete-row--set {
+    background-color: #d4edda;
   }
 
-  /* 기사님이 직접 끝낸 AS: 완료일 아래 "송기사 처리" (시안 AsTabPc 줄 43) */
+  /* 기사님이 직접 끝낸 AS: 완료일 아래 "송기사 처리"  */
   .erp-as-done-by {
     display: block;
     font-size: calc(13px * var(--foms-fs, 1));
@@ -25,24 +25,27 @@
   }
 
   /* AS 사진 보기 버튼: 사진 있음=파란색, 없음=분홍 파스텔 */
-  .as-photos-btn.as-photos-btn--no-photos {
-    color: #FFB6C1 !important;
-    border-color: #FFB6C1 !important;
+  .erp-as-dashboard[data-erp-mobile-v2] .as-photos-btn.as-photos-btn--no-photos {
+    color: #FFB6C1;
+    border-color: #FFB6C1;
+  }
+
+  .erp-as-dashboard[data-erp-mobile-v2] .as-photos-btn.as-photos-btn--no-photos:hover {
+    color: #e0909e;
+    border-color: #e0909e;
   }
 
   .as-photos-btn.as-photos-btn--no-photos:hover {
-    color: #e0909e !important;
-    border-color: #e0909e !important;
     background-color: rgba(255, 182, 193, 0.15);
   }
 
   /* AS 미결: 고객 셀 노란 파스텔 */
-  .erp-as-customer-cell--pending {
-    background-color: #fff9c4 !important;
+  .erp-as-dashboard[data-erp-mobile-v2] .erp-as-customer-cell--pending {
+    background-color: #fff9c4;
   }
 
-  .erp-as-customer-row--pending {
-    background-color: #fff9c4 !important;
+  .erp-as-dashboard[data-erp-mobile-v2] .erp-as-customer-row--pending {
+    background-color: #fff9c4;
   }
 
   .erp-pro-badge--pending {
@@ -63,27 +66,33 @@
     font-size: 0.75rem;
     padding: 2px 6px;
     line-height: 1.2;
-    background-color: #fff9c4 !important;
-    border: 1px solid #e6d84c !important;
-    color: #333 !important;
   }
 
-  .erp-as-pending-btn:hover {
-    background-color: #fff59d !important;
-    border-color: #d4c43c !important;
-    color: #111 !important;
+  .erp-as-dashboard[data-erp-mobile-v2] .erp-as-pending-btn {
+    background-color: #fff9c4;
+    border: 1px solid #e6d84c;
+    color: #333;
+  }
+
+  .erp-as-dashboard[data-erp-mobile-v2] .erp-as-pending-btn:hover {
+    background-color: #fff59d;
+    border-color: #d4c43c;
+    color: #111;
   }
 
   /* 미결 켜짐: 버튼도 살짝 강조 (토글 중 ‘미결 해제’ 상태) */
+  .erp-as-dashboard[data-erp-mobile-v2] .erp-as-pending-btn.erp-as-pending-btn--active {
+    background-color: #ffe082;
+    border-color: #ffb300;
+  }
+
   .erp-as-pending-btn--active {
-    background-color: #ffe082 !important;
-    border-color: #ffb300 !important;
     font-weight: 600;
   }
 
-  .erp-as-pending-btn--active:hover {
-    background-color: #ffd54f !important;
-    border-color: #ffa000 !important;
+  .erp-as-dashboard[data-erp-mobile-v2] .erp-as-pending-btn.erp-as-pending-btn--active:hover {
+    background-color: #ffd54f;
+    border-color: #ffa000;
   }
 
   /* 모바일: 터치 44px, 갤러리 1열 (2026-03 ERP 최적화) */
@@ -101,13 +110,7 @@
     }
   }
 
-  /* ───────────────── AS 타임라인 (P2 개편) ─────────────────
-     구 리치에디터 체계(리치 에디터 박스·툴바·command 버튼·1/2번 탭 패널·contenteditable
-     입력부)의 스타일은 타임라인 전환으로 소비자가 0이 되어 전부 삭제했다.
-     재도입 금지 가드: tests/domains/test_as_timeline_wiring.py.
-     타임라인 카드 코어 렌더 규칙(칩·항목·앵커 등)은 2026-07-30 T1에서
-     static/css/components/foms-as-timeline.css 로 이전(SSOT, 출고 AS 일정추천 모달과 공유).
-     이 파일에는 AS 대시보드 헤더(비용 판정/영업전달)와 테이블 전용 오버라이드만 남는다. */
+  /* 타임라인의 기본 모양은 timeline.css 에 있다. 여기에는 표에서만 쓰는 모양을 둔다. */
 
   /* 비용 판정 표시 — 헤더 좌측을 채워 버튼 두 개를 오른쪽에 붙인다.
      담당자가 확장 행에서 가장 먼저 읽는 값이라 맨몸 텍스트가 아니라 알약 배지로 낸다
@@ -166,17 +169,9 @@
     font-weight: 600;
   }
 
-  /* ══ PC 12열 테이블: 폭 계약 · 리사이저 · 헤드 고정 ═════════════════════
-     [2026-07-28 붕괴 이력] 구조는 <th style="width:Npx"> + auto table-layout 이었다.
-     인라인 폭은 auto 레이아웃에선 '힌트'일 뿐이고, 실제 배분은 열별
-     (max-content − min-content) 비율로 이뤄진다. AS 내용 셀 요약이 .text-truncate
-     (= white-space:nowrap)라 그 열의 max-content 가 "기록 전문 한 줄 길이"로 뛰자
-     여유폭을 통째로 흡수했고(실측 1342px / 테이블 2578px) 나머지 열은 전부
-     min-content 로 주저앉았다. 주소는 word-break:break-word(= overflow-wrap:anywhere)
-     라 min-content 가 '한 글자' → 세로로 흘러내리고 행 높이가 810px 로 터졌다.
-     지금은 table-layout:fixed + colgroup 이 재분배 자체를 없앤다 — 한 열의 내용이
-     아무리 길어도 다른 열 폭에 손댈 수 없다(증상뿐 아니라 메커니즘을 제거).
-     회귀 가드: tests/domains/test_as_timeline_wiring.py §6 */
+  /* ── PC 표: 열 폭 · 폭 조절 손잡이 · 고정 머리 ──
+     열 폭은 table-layout:fixed 와 colgroup 으로만 정한다. 브라우저가 내용 길이로 폭을 나누게 두면
+     긴 기록 한 줄이 남는 폭을 다 가져가고, 주소가 한 글자씩 세로로 흘러내린다. */
   #as-dashboard-table {
     table-layout: fixed;
   }
@@ -185,7 +180,7 @@
      (초기화 = 인라인 제거 → 이 값 복귀). 드래그 하한은 <col> 에 min-width 가 먹지
      않아 JS MIN_WIDTHS 가 소유한다 — 두 값의 역할이 다르니 중복이 아니다. */
   #as-dashboard-table col[data-col-key="order"] { width: 76px; }
-  /* 접수일 '2026-09-23' 은 14px 에서 76px + 칸 좌우 여백 32px = 108px. 104px 면 두 줄로 꺾였다. */
+  /* 접수일은 14px 글자에서 76px 이고 칸 좌우 여백이 32px 이라, 108px 보다 좁으면 두 줄로 꺾인다. */
   #as-dashboard-table col[data-col-key="received"] { width: 112px; }
   #as-dashboard-table col[data-col-key="visit"] { width: 190px; }
   #as-dashboard-table col[data-col-key="completed"] { width: 186px; }
@@ -379,4 +374,18 @@
     color: inherit;
     padding: 0 1px;
     border-radius: 2px;
+  }
+
+  /* '주변 일정 찾기' 단추의 작은 글자. */
+  .erp-as-dashboard .btn.as-nearby-btn {
+    font-size: 0.75rem;
+  }
+
+  .erp-as-address-cell .btn.as-nearby-btn {
+    line-height: 1.5;
+  }
+
+  /* 화면 알림은 열린 창(1055)보다 앞에 둔다. */
+  .toast-container.as-toasts {
+    z-index: 1060;
   }

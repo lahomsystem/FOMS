@@ -1,15 +1,10 @@
 {# PC 목록 표. 휴대폰에는 자리표만 두고 창이 넓어지면 받아 끼운다.
 #}      <!-- PC Table View -->
-      {# 컬럼 폭의 SSOT = colgroup(기본값은 as-dashboard-body.css 의 col[data-col-key] 규칙,
-         사용자 조정분은 as-dashboard-columns.js 가 인라인으로 덮어씀). 구 <th style="width:">
-         인라인 폭은 auto table-layout 의 '힌트'일 뿐이라 한 열이 폭을 삼키면 무너졌다
-         (2026-07-28 주소 1글자 세로 붕괴). table-layout:fixed + colgroup 이 그 재분배 자체를 없앤다.
-         출고 대시보드(shipment-dashboard-table)의 colgroup+data-col-key 계약을 그대로 따른다. #}
-      {# 폰(터치 + 992 미만 창, wide_viewport_surfaces=False)은 PC 표를 그리지 않는다 — 세로 폰에선 d-md-block 이라 안 보이는데
-         조각의 절반(준비물 100행 480KB · 요소 5,800개)을 차지해 AS 교체가 9탭 중 가장 느렸다(2026-11-16, 4배 CPU 실측).
-         폰 가로(768~991)에서는 보여야 하므로 자리표를 두고, as-dashboard.js 가 창이 768 이상일 때(처음부터 · 돌렸을 때)
-         같은 화면을 as_pc_table=1 로 다시 받아 표만 끼운다(서버는 그 값이면 창 구간과 무관하게 표를 그린다).
-         768 기준 창 구간 쿠키는 없다(foms_vw 는 992 기준) — 그래서 서버가 아니라 화면이 판정한다. 태블릿 · PC 는 지금 그대로다. #}
+      {# 열 폭은 colgroup 이 정한다. 기본 폭은 list.css 의 col[data-col-key] 규칙이고, 사용자가 끌어서 바꾼 폭은
+         스크립트가 col 에 적는다. 머리 칸에 폭을 적으면 내용이 긴 열이 폭을 다 가져가 주소가 한 글자씩 세로로 선다. #}
+      {# 휴대폰에서는 PC 표를 그리지 않고 자리표만 둔다. 세워 든 휴대폰에서는 보이지 않는데 받을 양의 절반을 차지한다.
+         눕힌 휴대폰(768px 이상)에서는 보여야 하므로, 창이 그만큼 넓으면 pc-table.ts 가 같은 화면을 as_pc_table=1 로
+         다시 받아 표만 끼운다. 서버가 아는 창 폭은 992px 이 기준이라 768px 은 화면에서 가린다. #}
       {% if erp_mobile_v2_enabled and not wide_viewport_surfaces and not as_force_pc_table|default(false) %}
       <div class="erp-as-table-deferred d-none d-md-block" data-as-pc-table-deferred data-as-pc-table-src="{{ as_pc_table_src|default('') }}">
         <p class="text-muted small py-3 mb-0">표를 불러오는 중...</p>
@@ -96,8 +91,8 @@
               {% set as_no_visit = (r|as_no_visit_closed) %}
               <td class="erp-as-visit-cell {% if as_no_visit %}erp-as-visit-cell--novisit{% elif r.as_visit_date %}erp-as-visit-cell--set{% endif %}">
                 <div class="erp-as-visit-cell-wrap">
-                  <input type="date" class="erp-pro-input editable-date-as" value="{{ r.as_visit_date or '' }}"
-                    data-field="as_visit_date" style="width: 100%;">
+                  <input type="date" class="erp-pro-input editable-date-as w-100" value="{{ r.as_visit_date or '' }}"
+                    data-field="as_visit_date">
                 </div>
                 {% if as_no_visit %}<div class="erp-as-novisit-note">방문 안 함</div>{% endif %}
                 {{ render_as_schedule_drift_badge(r.schedule_link_drift, r.id) }}
@@ -121,13 +116,12 @@
                    _bridge_as_completed_date). 화면이 한 가지 질문만 하면 열린 건에서
                    '되돌리기'라는 거짓말을 하게 되므로 행에 실어 보내고 JS가 그것만 읽는다.
                    data-as-reintake-url 은 편집 권한이 있을 때만 실린다 = '새로 접수' 갈래 게이트. #}
-                <input type="date" class="erp-pro-input editable-date-as" value="{{ r.as_completed_date or '' }}"
+                <input type="date" class="erp-pro-input editable-date-as w-100" value="{{ r.as_completed_date or '' }}"
                   data-field="as_completed_date"
                   data-as-cycle-status="{{ r.as_cycle_status or 'NONE' }}"
                   data-as-cycle-no="{{ r.as_cycle_no|default(0) }}"
                   data-as-customer-name="{{ r.customer_name or '' }}"
-                  {% if can_edit_erp|default(false) %}data-as-reintake-url="{{ url_for('order_edit.edit_order', order_id=r.id) }}?open=erp-order&amp;as_reintake=1"{% endif %}
-                  style="width: 100%;">
+                  {% if can_edit_erp|default(false) %}data-as-reintake-url="{{ url_for('order_edit.edit_order', order_id=r.id) }}?open=erp-order&amp;as_reintake=1"{% endif %}>
                 {% if r.as_done_by and r.as_completed_date %}<small class="erp-as-done-by" data-done-date="{{ r.as_completed_date }}">{{ r.as_done_by }} 처리</small>{% endif %}
                 {# 방문 없이 AS 를 완료로 닫는 단추 — 열린 건 + 권한이 있을 때만(API 와 같은 판정). 누름은 erp-as-close-no-visit.js 가 받는다.
                    주문 번호는 줄(tr)의 data-order-id 를 쓴다 — 줄 자손에 data-order-id 를 두지 않는 약속(test_as_row_order_id_scope). #}
@@ -138,7 +132,7 @@
               </td>
               <td>{{ (r|manager_label) or '-' }}</td>
               <td>{{ render_as_construction_workers(r.id, r.construction_workers, can_edit_erp|default(false)) }}
-                {#- 칸을 늘리지 않고 AS 기사 아래에 본 시공자와 이력을 둔다(사장님 2026-12-22 "메인 시공자는 as 접수를 해도 빠지면 안 돼"). #}
+                {#- 칸을 늘리지 않고 AS 기사 아래에 본 시공자와 이력을 둔다. AS 를 접수해도 본 시공자는 빠지지 않는다. #}
                 <span class="d-block mt-1 text-muted">본 시공자 {{ render_as_main_installer(r.as_main_names) }}</span>
                 {% if r.as_history_line %}<span class="d-block">{{ render_as_history_line(r.as_history_line) }}</span>{% endif %}
               </td>
@@ -146,7 +140,7 @@
                 <span class="d-block">{{ (r.customer_name or '-') }}{% if r.is_self_measurement|default(false) %}
                   <span class="badge bg-info text-white ms-1" title="자가실측"><i class="fas fa-ruler-combined"></i> 자가실측</span>{% endif %}</span>
                 <span class="d-block small text-muted">{{ r.phone|format_phone }}</span>
-                {{ render_as_orderer_line(r.orderer_name) }}
+                {{ render_as_orderer_line(r.orderer_name, brands) }}
               </td>
               {# erp-as-address-cell: '일정' 버튼 nowrap 훅(as-dashboard-body.css).
                  열 폭 자체는 colgroup 이, 드래그 하한은 as-dashboard-columns.js 의
@@ -155,12 +149,12 @@
                 <div class="d-flex justify-content-between align-items-start">
                   <span>{{ r.address or '-' }}</span>
                   {% if r.address %}
-                  <button type="button" class="btn btn-sm btn-outline-secondary ms-1 find-schedule-btn p-0 px-1"
+                  <button type="button" class="btn btn-sm btn-outline-secondary ms-1 find-schedule-btn as-nearby-btn p-0 px-1"
                     data-address="{{ r.address }}"
                     data-lat="{{ r.lat or '' }}"
                     data-lng="{{ r.lng or '' }}"
                     data-linked-ref-order-id="{{ r.schedule_link_drift.ref_order_id or '' }}"
-                    title="주변 일정 찾기" style="font-size: 0.75rem; line-height: 1.5;">
+                    title="주변 일정 찾기">
                     <i class="fas fa-map-marker-alt"></i> 일정
                   </button>
                   {% endif %}

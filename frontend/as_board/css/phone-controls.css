@@ -50,11 +50,8 @@
     padding: 0;
   }
 
-  /* 좌우 padding 은 아래 sticky 바의 음수 margin(space-4)과 한 쌍이다. 예전에는 이 값을
-     .foms-shell-body(foms-shell.css, v2 surfaces 묶음)에서만 받았는데, 그 묶음이 빠진
-     화면(2026-09-28 스테이징 v3 셸 판정)에서는 list padding 이 0 인데 음수 margin 만 남아
-     바가 양옆으로 16px 씩 삐져나가 가로 스크롤이 생겼다(360 폭에서 문서 폭 376).
-     쌍의 두 값을 같은 파일이 쥐어, 어느 CSS 묶음이 오든 바가 화면 폭에 딱 맞게 한다. */
+  /* 좌우 여백은 아래 붙어 있는 줄의 음수 여백과 짝이다. 한쪽만 있으면 줄이 화면 밖으로 16px 씩 나가
+     가로로 밀리므로, 두 값을 이 파일에 함께 둔다. */
   body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-mobile-list {
     min-width: 0;
     padding-left: var(--foms-space-4, 1rem);
@@ -103,9 +100,9 @@
   }
 
   body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-mobile-controls {
-    display: grid !important;
+    display: grid;
     gap: var(--foms-space-2, 0.5rem);
-    padding: 0 !important;
+    padding: 0;
     margin: 0;
     min-width: 0;
     max-width: 100%;
@@ -152,20 +149,20 @@
 
   body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-mobile-controls__stats,
   body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-mobile-controls__quick-actions {
-    position: static !important;
-    top: auto !important;
-    z-index: auto !important;
+    position: static;
+    top: auto;
+    z-index: auto;
     display: flex;
     flex-wrap: nowrap;
     justify-content: flex-start;
     gap: 0.375rem;
-    width: auto !important;
+    width: auto;
     max-width: 100%;
     min-width: 0;
-    margin: 0 !important;
-    padding: 0 !important;
-    border: 0 !important;
-    background: transparent !important;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
     overflow-x: auto;
     overflow-y: hidden;
     scrollbar-width: none;
@@ -345,7 +342,7 @@
     min-width: 0;
     /* FAB(주문생성)가 마지막 카드의 편집/일정 버튼을 덮지 않도록 FAB 높이만큼
        하단 스크롤 여백 확보 → 끝까지 내려도 액션 버튼이 FAB 위로 드러난다. */
-    padding: 0 0 calc(var(--foms-shell-fab-size, 56px) + var(--foms-space-5, 1.25rem) + var(--foms-safe-area-bottom, 0px)) !important;
+    padding: 0 0 calc(var(--foms-shell-fab-size, 56px) + var(--foms-space-5, 1.25rem) + var(--foms-safe-area-bottom, 0px));
   }
 
   body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true'] .erp-as-mobile-card--v2 {
@@ -358,9 +355,8 @@
     background: var(--foms-surface-base, #fff);
     box-shadow: var(--foms-shadow-sm, 0 1px 3px rgba(15, 17, 21, 0.06));
     overflow: hidden;
-    /* 화면 밖 카드는 배치 · 글자 모양 잡기 · 그리기를 미룬다(2026-11-16). 폰 AS 교체 한 번의 긴 작업 대부분이 카드 100장
-       배치(4배 CPU 1,090ms) · 한글 글자 모양(365ms)이었다. 카드는 이미 overflow:hidden 이라 그리기 가둠이 더 자르는 것은 없다.
-       크기 추정 = 실측 카드 높이(419px, 영업 전달 475px) − 안쪽 여백 · 테두리. 한 번 그린 카드는 실제 크기를 기억한다(auto). */
+    /* 화면 밖 카드는 그리기를 미룬다. 카드 백 장을 한꺼번에 그리면 휴대폰에서 화면이 늦게 바뀐다.
+       임시 높이는 보통 카드의 안쪽 높이이고, 한 번 그린 카드는 제 높이를 기억한다(auto). */
     content-visibility: auto;
     contain-intrinsic-size: auto 400px;
   }

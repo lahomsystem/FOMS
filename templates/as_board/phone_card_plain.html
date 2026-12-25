@@ -23,7 +23,7 @@
         <span class="d-block">{{ (r.customer_name or '-') }}{% if r.is_self_measurement|default(false) %}
           <span class="badge bg-info text-white ms-1" title="자가실측"><i class="fas fa-ruler-combined"></i> 자가실측</span>{% endif %}</span>
         <span class="d-block small text-muted">{{ r.phone|format_phone }}</span>
-        {{ render_as_orderer_line(r.orderer_name) }}
+        {{ render_as_orderer_line(r.orderer_name, brands) }}
       </div>
     </div>
     <div class="erp-pro-order-card__row">
@@ -68,12 +68,12 @@
       <div class="d-flex justify-content-between align-items-start w-100">
         <span class="erp-pro-order-card__value mb-1">{{ r.address or '-' }}</span>
         {% if r.address %}
-        <button type="button" class="btn btn-sm btn-outline-secondary find-schedule-btn ms-2 p-0 px-2"
+        <button type="button" class="btn btn-sm btn-outline-secondary find-schedule-btn as-nearby-btn text-nowrap ms-2 p-0 px-2"
           data-address="{{ r.address }}"
           data-lat="{{ r.lat or '' }}"
           data-lng="{{ r.lng or '' }}"
           data-linked-ref-order-id="{{ r.schedule_link_drift.ref_order_id or '' }}"
-          title="주변 일정 찾기" style="font-size: 0.75rem; white-space: nowrap;">
+          title="주변 일정 찾기">
           <i class="fas fa-map-marker-alt"></i> 일정
         </button>
         {% endif %}
