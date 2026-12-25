@@ -12,7 +12,7 @@ export class Piece {
     if (owner.type === 'VariableDeclarator') this.#asVariable(owner);
     else if (owner.type === 'FunctionDeclaration' || owner.type === 'ClassDeclaration') this.range = owner;
     else this.#asFunction(unit.node);
-    this.above = source.commentAbove(this.isLater ? owner.start : this.holder.start);
+    this.above = source.commentAbove(this.isLater ? owner.start : source.startOf(this.holder));
     this.groups = groupVars(source, unit);
   }
 
@@ -39,7 +39,7 @@ export class Piece {
   }
 
   get start() {
-    return this.above?.start ?? (this.isLater ? this.range.start : this.holder.start);
+    return this.above?.start ?? (this.isLater ? this.range.start : this.source.startOf(this.holder));
   }
 
   get #needsSemicolon() {
@@ -55,7 +55,7 @@ export class Piece {
     const head = this.isSplit ? `${this.declaration.now} ` : this.head ?? '';
     const after = source.commentAfter(range.end);
     const body = source.cut(range, source.indentAt(range.start), [...words, ...this.names.edits]);
-    return `${comment}${this.isShared ? 'export ' : ''}${head}${body}${this.#needsSemicolon ? ';' : ''}${after && ` ${after}`}`;
+    return `${comment}${this.isShared || source.isExported(this.holder) ? 'export ' : ''}${head}${body}${this.#needsSemicolon ? ';' : ''}${after && ` ${after}`}`;
   }
 
   /** 옛 파일에서 바로 앞에 붙어 있던 값인가. 그러면 새 파일에서도 빈 줄 없이 붙인다. */

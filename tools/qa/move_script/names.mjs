@@ -25,12 +25,15 @@ function isWritten(file, node) {
   return (up.type === 'AssignmentExpression' && up.left === node) || up.type === 'UpdateExpression';
 }
 
+/** 이름 뒤에 붙은 타입(`a: number`)은 이름 마디에 들어 있어도 이름이 아니다. */
+const endOf = (at) => (at.type === 'Identifier' ? at.start + at.name.length : at.end);
+
 /** 줄임 표기 `{ a }` 의 이름을 바꾸면 `{ a: b }` 가 된다. */
 function editFor(file, node, at, newName) {
   let up = file.scopes.parents.get(node);
   if (up?.type === 'AssignmentPattern') up = file.scopes.parents.get(up);
   const isShort = up?.type === 'Property' && up.key.start === node.start;
-  return { start: at.start, end: at.end, text: isShort ? `${node.name}: ${newName}` : newName };
+  return { start: at.start, end: endOf(at), text: isShort ? `${node.name}: ${newName}` : newName };
 }
 
 /** 그 자리에서 `name` 이라고 적으면 함수 안의 같은 이름이 먼저 잡히는가. */
@@ -53,7 +56,7 @@ export function readNames(file, unit, moved) {
   const names = { edits: [], uses: [], missing: [], hidden: new Set() };
   const root = OWN_NAME.has(unit.owner.type) ? unit.owner : unit.node;
   const write = (node, at, newName) => {
-    if (file.text.slice(at.start, at.end) === newName) return;
+    if (file.text.slice(at.start, endOf(at)) === newName) return;
     names.edits.push(editFor(file, node, at, newName));
     if (isHidden(file, unit, newName, node)) names.hidden.add(newName);
   };

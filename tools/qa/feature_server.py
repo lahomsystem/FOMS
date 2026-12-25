@@ -39,9 +39,13 @@ class Server:
     def views(self) -> dict[str, str]:
         """{`GET /주소`: `파일 (함수)`}"""
         app = importlib.import_module("app").app
-        new = {}
+        addresses = importlib.import_module("foms.platform.new_areas").addresses
+        new, added = {}, set()
         for folder in self.folders:
-            new |= importlib.import_module(f"foms.areas.{folder}.routes").NEW_VIEWS
+            blueprints, new_views = addresses(folder)
+            new |= new_views
+            added |= {blueprint.name for blueprint in blueprints}
+        new |= {endpoint: view for endpoint, view in app.view_functions.items() if endpoint.rpartition(".")[0] in added}
         found = {}
         for rule in app.url_map.iter_rules():
             if rule.endpoint in new:
