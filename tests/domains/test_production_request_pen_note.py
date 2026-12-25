@@ -12,6 +12,7 @@
 """
 from __future__ import annotations
 
+import copy
 import re
 from types import SimpleNamespace
 
@@ -25,8 +26,9 @@ from foms.services.storage import StorageAdapter
 from models import Order, OrderAttachment, ProductionDrawingNote, User
 from tests.support.drawing_fix_workbench_seed import day, make_order as workbench_order, sd_of, sales_request
 from tests.support.drawing_fix_workbench_seed import login as workbench_login, people as workbench_people
-from tests.support.production_factory_seed import factory_user
-from tests.support.production_part_claim_seed import code, fresh, login, make_order, make_user
+from tests.support.production_factory_seed import factory_user, mixed_order
+from tests.support.production_part_claim_seed import code, fresh, login, make_order, make_user, mark
+from tests.support.production_request_pair import Ask, photo_file, same_on_both, wish
 
 request_api = module("drawing_request")
 pen_copy = module("request_pen_copy")
@@ -393,3 +395,93 @@ def test_card_css_has_the_three_pen_blocks_and_no_inline_style_added(client):
     css = open("static/css/contexts/drawing/workbench-fix.css", encoding="utf-8").read()
     assert ".dfr-pen-tag" in css and "#7c3aed" in css and ".dfr-pen .drawing-gateway-thumb" in css and ".dfr-pen-name" in css
     assert "calc(10.5px * var(--foms-fs, 1))" in css and "#6d28d9" in css
+
+
+# --- 옛 코드와 새 코드 견주기 --------------------------------------------------------------
+
+
+def _both(app, monkeypatch, caplog, sent, asks, codes) -> list:
+    return same_on_both(app, monkeypatch, caplog, lambda: copy.deepcopy(sent.storage), asks, codes)
+
+
+def test_new_request_saves_and_tells_the_same(app, client, sent, who, monkeypatch, caplog):
+    monkeypatch.setenv("FOMS_PRODUCTION_FLOOR_ALARM", "on")
+    seed = make_order(3)
+    boss = make_user("한도관", team="DRAWING", role="ADMIN")    # 관리자는 도면팀이어도 알림을 받지 않는다
+    login(client, who.part)
+    assert mark(client, seed, 0, "assemble", "take", "none").status_code == 200    # 요청한 도면을 만들던 사람
+    row = _note(seed, sent, who.lead)
+    photos = [{"key": f"orders/{seed.id}/{COPY_FOLDER}/p.jpg", "filename": "측판.jpg"}]
+    first = wish(seed, 0, 1, pen_note={"note_id": row.id}, photos=photos)
+    asks = [Ask(seed.id, who.lead.id, first, "same-key"), Ask(seed.id, who.lead.id, first, "same-key"),
+            Ask(seed.id, who.admin.id, wish(seed, 2))]
+    answers, told, states, _logs, _objects, uploads, _deleted, changed = _both(app, monkeypatch, caplog, sent, asks, [200] * 3)
+    assert [answer[2]["data"]["changed"] for answer in answers] == [True, False, True]
+    assert changed and len(uploads) == 1 and who.drawer.id in [state[1] for state in states] and boss.id not in [state[1] for state in states]
+    assert [name for where, name, _args in told if where == "요청"] == [
+        "enqueue_push_for_notification", "invalidate_badge_cache_for_user_ids", "emit_erp_notification_to_users",
+        "invalidate_after_drawing_revision"] * 2
+    assert [args[0] for where, name, args in told if (where, name) == ("알람", "화면")] == [[who.part.id], [who.lead.id]]
+
+
+def test_new_request_refuses_the_same(app, sent, who, monkeypatch, caplog):
+    seed, mixed, waiting = make_order(3), mixed_order(3, f2=(2,)), make_order(1)
+    order = db_session.get(Order, waiting.id)
+    order.erp_stage_code = order.status = "DRAWING"
+    order.structured_data = {**order.structured_data, "workflow": {"stage": "DRAWING"}}
+    gone = make_order(1)
+    db_session.get(Order, gone.id).status = "DELETED"
+    db_session.commit()
+    row, dead = _note(seed, sent, who.lead), _note(seed, sent, who.lead, j=1, alive=False)
+    lead = who.lead.id
+    bad_photo = {"key": "orders/1/other/p.jpg", "filename": "p.jpg"}
+    bodies = [(400, None), (400, wish(seed, 0, note="  ")), (400, wish(seed)), (400, {"note": "가", "targets": "x"}),
+              (400, wish(seed, 0, photos="x")), (400, wish(seed, 0, photos=[bad_photo] * 4)), (400, wish(seed, 0, photos=[bad_photo])),
+              (400, wish(seed, 0, pen_note={"note_id": "7"})), (400, wish(seed, 1, pen_note={"note_id": row.id})),
+              (409, wish(seed, 1, pen_note={"note_id": dead.id})), (409, {"note": "가", "targets": [{"key": "없는 도면"}]})]
+    asks = [Ask(seed.id, lead, body) for _code, body in bodies]
+    asks += [Ask(seed.id, None, wish(seed, 0)), Ask(seed.id, who.drawer.id, wish(seed, 0)),
+             Ask(seed.id, who.admin.id, wish(seed, 0, pen_note={"note_id": row.id})), Ask(mixed.id, who.part.id, wish(mixed, 0, 2)),
+             Ask(waiting.id, lead, wish(waiting, 0)), Ask(gone.id, lead, wish(gone, 0)), Ask(999999, lead, wish(seed, 0))]
+    codes = [code_ for code_, _body in bodies] + [401, 403, 403, 403, 409, 404, 404]
+    _answers, told, states, _logs, _objects, uploads, _deleted, changed = _both(app, monkeypatch, caplog, sent, asks, codes)
+    assert not changed and told == [] and states == [] and uploads == []
+
+
+def test_new_request_after_the_first_one_refuses_the_same(app, sent, who, monkeypatch, caplog):
+    """한 번 보낸 뒤 다시 온 것: 이미 막힌 도면, 같은 열쇠의 다른 내용, 요청 줄이 지워진 주문."""
+    seed, lead = make_order(3), who.lead.id
+
+    def lose_the_line():
+        order = db_session.get(Order, seed.id)
+        order.structured_data = {**order.structured_data, "drawing_fix": {"requests": []}}
+        db_session.flush()
+
+    first = Ask(seed.id, lead, wish(seed, 0), "key-1")
+    for again, code_ in ((Ask(seed.id, lead, wish(seed, 0, 1), "key-2"), "REQUEST_BLOCKED"),
+                         (Ask(seed.id, lead, wish(seed, 1), "key-1"), None),
+                         (Ask(seed.id, lead, wish(seed, 0), "key-1", before=lose_the_line), "REQUEST_CLOSED")):
+        answers, *_rest = _both(app, monkeypatch, caplog, sent, [first, again], [200, 409])
+        assert code_ in (None, answers[1][2]["data"]["code"])
+
+
+def test_new_request_that_cannot_be_saved_cleans_up_the_same(app, sent, who, monkeypatch, caplog):
+    seed = make_order(3)
+    row = _note(seed, sent, who.lead)
+    ask = Ask(seed.id, who.lead.id, wish(seed, 0, pen_note={"note_id": row.id}), broken=True)
+    _answers, told, _states, logs, _objects, uploads, deleted, changed = _both(app, monkeypatch, caplog, sent, [ask], [500])
+    assert not changed and told == [] and len(logs) == 1 and len(uploads) == 1 and deleted == uploads
+
+
+def test_new_photo_upload_answers_and_stores_the_same(app, sent, who, monkeypatch, caplog):
+    seed, other = make_order(2), mixed_order(2, f2=(0, 1))
+    part = who.part.id
+    asks = [Ask(seed.id, part, photo=photo_file()), Ask(seed.id, part, photo=photo_file("견적.pdf")), Ask(seed.id, part, photo=dict),
+            Ask(seed.id, part, photo=photo_file("측판.jpg")),    # 저장소가 준 자리가 이 주문 것이 아니라고 보는 이름
+            Ask(seed.id, None, photo=photo_file()), Ask(seed.id, who.drawer.id, photo=photo_file()), Ask(other.id, part, photo=photo_file()),
+            Ask(999999, part, photo=photo_file())]
+    *_rest, uploads, _deleted, changed = _both(app, monkeypatch, caplog, sent, asks, [200, 400, 400, 400, 401, 403, 403, 404])
+    assert changed and len(uploads) == 2
+    sent.storage.fail_upload = True
+    _answers, _told, _states, logs, *_rest, changed = _both(app, monkeypatch, caplog, sent, asks[:1], [400])
+    assert not changed and len(logs) == 1

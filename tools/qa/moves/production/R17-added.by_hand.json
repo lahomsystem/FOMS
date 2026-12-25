@@ -1,0 +1,154 @@
+{
+  "foms/api/production/drawing_request.py:REQUEST_POLICY_ID": {
+    "why": "주소 파일에서 저장하는 파일 service/drawing_request_write.py 로 옮겼고 값은 같다. 영수증 줄에 그대로 남아 두 코드의 줄을 견줄 수 있다.",
+    "test": "tests/domains/test_production_request_pen_note.py::test_new_request_saves_and_tells_the_same"
+  },
+  "foms/api/production/drawing_request.py:_UPLOADED": {
+    "why": "사진 감사 기록의 행동 이름이다. service/drawing_request_write.py 로 옮겼고 값은 같다.",
+    "test": "tests/domains/test_production_request_pen_note.py::test_new_photo_upload_answers_and_stores_the_same"
+  },
+  "foms/api/production/drawing_request.py:erp_orders_drawing_request_bp": {
+    "why": "새 코드는 주소를 따로 만들지 않는다. 옛 endpoint 이름을 NEW_VIEWS 에 적어 그 자리에 새 함수를 끼운다.",
+    "test": "tests/domains/test_production_request_pen_note.py::test_new_request_saves_and_tells_the_same"
+  },
+  "foms/api/production/drawing_request.py:_fail": {
+    "why": "부품 표시 구역의 주소들이 함께 쓰는 routes/answers.py 의 fail 로 합쳤다. 상태 번호와 답의 모양은 같다.",
+    "test": "tests/domains/test_production_request_pen_note.py::test_new_request_refuses_the_same"
+  },
+  "foms/api/production/drawing_request.py:_actor_name": {
+    "why": "하는 일을 그대로 두고 service/drawing_request_write.py 로 옮겼다.",
+    "test": "tests/domains/test_production_request_pen_note.py::test_new_request_saves_and_tells_the_same"
+  },
+  "foms/api/production/drawing_request.py:_drop_copy": {
+    "why": "service/drawing_request_write.py 의 drop_copied_pen 이 되었다. 복사한 펜 그림을 사전 대신 요청 묶음 RequestJob 에서 읽는다.",
+    "test": "tests/domains/test_production_request_pen_note.py::test_new_request_that_cannot_be_saved_cleans_up_the_same"
+  },
+  "foms/api/production/drawing_request.py:_customer": {
+    "why": "service/drawing_request_write.py 로 옮겼다. 부르는 곳이 늘 사전을 주므로 사전인지 다시 묻는 줄을 뺐다.",
+    "test": "tests/domains/test_production_request_pen_note.py::test_new_request_saves_and_tells_the_same"
+  },
+  "foms/api/production/drawing_request.py:_parse": {
+    "why": "service/drawing_request_write.py 로 옮기면서 사진을 확인하는 부분을 _parse_photos 로 나눴다. 사유, 도면, 사진을 보는 차례는 같다.",
+    "test": "tests/domains/test_production_request_pen_note.py::test_new_request_refuses_the_same"
+  },
+  "foms/api/production/drawing_request.py:_locked_order": {
+    "why": "service/drawing_request_write.py 로 옮기면서 없는 주문인지 보는 조건을 is_open_order 로 뺐다. 사진 주소도 그 함수를 함께 쓴다.",
+    "test": "tests/domains/test_production_request_pen_note.py::test_new_request_refuses_the_same"
+  },
+  "foms/api/production/drawing_request.py:_record": {
+    "why": "service/drawing_request_write.py 로 옮겼다. 주문 기록, 감사 기록, 알림 줄을 넣는 차례와 값은 같다.",
+    "test": "tests/domains/test_production_request_pen_note.py::test_new_request_saves_and_tells_the_same"
+  },
+  "foms/api/production/drawing_request.py:_write": {
+    "why": "service/drawing_request_write.py 의 write_request 가 되었다. 확인은 _checked_wish, 주문 문서에 넣는 일은 _add_to_doc 으로 나눴다.",
+    "test": "tests/domains/test_production_request_pen_note.py::test_new_request_after_the_first_one_refuses_the_same"
+  },
+  "foms/api/production/drawing_request.py:_announce": {
+    "why": "service/drawing_request_write.py 로 옮겼다. 저장이 끝난 뒤 tell_drawing_team 이 부르고, 보내는 차례와 내용은 같다.",
+    "test": "tests/domains/test_production_request_pen_note.py::test_new_request_saves_and_tells_the_same"
+  },
+  "foms/api/production/drawing_request.py:_response": {
+    "why": "service/drawing_request_write.py 의 request_answer 가 답에 실을 값을 만들고, JSON 으로 싸는 일은 주소 함수가 한다.",
+    "test": "tests/domains/test_production_request_pen_note.py::test_new_request_saves_and_tells_the_same"
+  },
+  "foms/api/production/drawing_request.py:api_production_drawing_request": {
+    "why": "거절 답을 고르는 일을 _refuse_sender 와 _failed 로, 알리는 일을 tell_drawing_team 으로 나눴다.",
+    "test": "tests/domains/test_production_request_pen_note.py::test_new_request_after_the_first_one_refuses_the_same"
+  },
+  "foms/api/production/drawing_request.py:_audit_photo": {
+    "why": "service/drawing_request_write.py 로 옮기면서 파일 이름과 저장한 자리를 사진 한 줄로 묶어 받는다. 남는 감사 기록은 같다.",
+    "test": "tests/domains/test_production_request_pen_note.py::test_new_photo_upload_answers_and_stores_the_same"
+  },
+  "foms/api/production/drawing_request.py:api_production_drawing_request_photo": {
+    "why": "주문 때문에 거절하는 일을 _refuse_photo_order 로, 올리고 기록하는 일을 service/drawing_request_write.py 의 save_request_photo 로 나눴다.",
+    "test": "tests/domains/test_production_request_pen_note.py::test_new_photo_upload_answers_and_stores_the_same"
+  },
+  "foms/api/production/drawing_request.py:__all__": {
+    "why": "새 파일은 내보낼 것을 NEW_VIEWS 하나로 적는다. 옛 목록에 있던 이름은 위에 적은 자리로 옮겼다.",
+    "test": "tests/domains/test_production_request_pen_note.py::test_new_request_saves_and_tells_the_same"
+  },
+  "foms/api/production/pen_log.py:production_pen_log_bp": {
+    "why": "새 코드는 주소를 따로 만들지 않는다. 옛 endpoint 이름을 NEW_VIEWS 에 적어 그 자리에 새 함수를 끼운다.",
+    "test": "tests/domains/test_production_pen_log.py::test_new_code_answers_and_logs_the_same"
+  },
+  "foms/api/production/pen_log.py:_RATE_LIMIT": {
+    "why": "1분에 받는 횟수다. 두 펜 주소가 함께 쓰는 service/pen_rate.py 의 PenRate(120) 에 넘기는 수가 되었다.",
+    "test": "tests/domains/test_production_pen_log.py::test_new_code_counts_the_same"
+  },
+  "foms/api/production/pen_log.py:_RATE_WINDOW_SEC": {
+    "why": "service/pen_rate.py 의 _WINDOW_SECONDS 가 되었다. 값은 60초로 같다.",
+    "test": "tests/domains/test_production_pen_log.py::test_new_code_counts_the_same"
+  },
+  "foms/api/production/pen_log.py:_MAX_TRACKED_USERS": {
+    "why": "두 펜 주소가 함께 쓰는 service/pen_rate.py 로 옮겼다. 값은 1000 으로 같다.",
+    "test": "tests/domains/test_production_pen_log.py::test_new_code_counts_the_same"
+  },
+  "foms/api/production/pen_log.py:_recent": {
+    "why": "계정마다 센 횟수를 모듈 전역 대신 service/pen_rate.py 의 PenRate 안에 둔다.",
+    "test": "tests/domains/test_production_pen_log.py::test_new_code_counts_the_same"
+  },
+  "foms/api/production/pen_log.py:_fail": {
+    "why": "부품 표시 구역의 주소들이 함께 쓰는 routes/answers.py 의 fail 로 합쳤다. 상태 번호, 머리글, 답의 모양은 같다.",
+    "test": "tests/domains/test_production_pen_log.py::test_new_code_answers_and_logs_the_same"
+  },
+  "foms/api/production/pen_log.py:_too_many": {
+    "why": "service/pen_rate.py 의 PenRate.too_many 로 합쳤다. 계정이 1000 개를 넘으면 표를 통째로 비우는 것까지 같다.",
+    "test": "tests/domains/test_production_pen_log.py::test_new_code_counts_the_same"
+  },
+  "foms/api/production/pen_log.py:api_production_pen_log": {
+    "why": "횟수는 PenRate 로 세고, 답은 routes/answers.py 의 fail 과 ok 로 만든다. 거절하는 차례는 같다.",
+    "test": "tests/domains/test_production_pen_log.py::test_new_code_answers_and_logs_the_same"
+  },
+  "foms/api/production/pen_log.py:__all__": {
+    "why": "새 파일은 내보낼 것을 NEW_VIEWS 하나로 적는다.",
+    "test": "tests/domains/test_production_pen_log.py::test_new_code_answers_and_logs_the_same"
+  },
+  "foms/api/production/pen_rec.py:production_pen_rec_bp": {
+    "why": "새 코드는 주소를 따로 만들지 않는다. 옛 endpoint 이름을 NEW_VIEWS 에 적어 그 자리에 새 함수를 끼운다.",
+    "test": "tests/domains/test_production_pen_rec.py::test_new_code_answers_and_stores_the_same"
+  },
+  "foms/api/production/pen_rec.py:_RATE_LIMIT": {
+    "why": "1분에 받는 횟수다. 두 펜 주소가 함께 쓰는 service/pen_rate.py 의 PenRate(60) 에 넘기는 수가 되었다.",
+    "test": "tests/domains/test_production_pen_rec.py::test_new_code_counts_the_same"
+  },
+  "foms/api/production/pen_rec.py:_RATE_WINDOW_SEC": {
+    "why": "service/pen_rate.py 의 _WINDOW_SECONDS 가 되었다. 값은 60초로 같다.",
+    "test": "tests/domains/test_production_pen_rec.py::test_new_code_counts_the_same"
+  },
+  "foms/api/production/pen_rec.py:_MAX_TRACKED_USERS": {
+    "why": "두 펜 주소가 함께 쓰는 service/pen_rate.py 로 옮겼다. 값은 1000 으로 같다.",
+    "test": "tests/domains/test_production_pen_rec.py::test_new_code_counts_the_same"
+  },
+  "foms/api/production/pen_rec.py:_recent": {
+    "why": "계정마다 센 횟수를 모듈 전역 대신 service/pen_rate.py 의 PenRate 안에 둔다.",
+    "test": "tests/domains/test_production_pen_rec.py::test_new_code_counts_the_same"
+  },
+  "foms/api/production/pen_rec.py:_fail": {
+    "why": "부품 표시 구역의 주소들이 함께 쓰는 routes/answers.py 의 fail 로 합쳤다. 상태 번호, 머리글, 답의 모양은 같다.",
+    "test": "tests/domains/test_production_pen_rec.py::test_new_code_answers_and_stores_the_same"
+  },
+  "foms/api/production/pen_rec.py:_too_many": {
+    "why": "service/pen_rate.py 의 PenRate.too_many 로 합쳤다. 계정이 1000 개를 넘으면 표를 통째로 비우는 것까지 같다.",
+    "test": "tests/domains/test_production_pen_rec.py::test_new_code_counts_the_same"
+  },
+  "foms/api/production/pen_rec.py:_allowed_ids": {
+    "why": "환경변수를 직접 읽지 않고 foms/core/settings.py 의 env_text 로 읽는다. 칸마다 빈칸을 떼므로 나오는 번호는 같다.",
+    "test": "tests/domains/test_production_pen_rec.py::test_new_code_answers_and_stores_the_same"
+  },
+  "foms/api/production/pen_rec.py:_clean_old_folders": {
+    "why": "저장소를 foms/core/files.py 의 get_storage 로 얻는다. 지우는 폴더와 실패했을 때 하는 일은 같다.",
+    "test": "tests/domains/test_production_pen_rec.py::test_new_code_answers_and_stores_the_same"
+  },
+  "foms/api/production/pen_rec.py:api_production_pen_rec_state": {
+    "why": "답을 만드는 줄을 routes/answers.py 의 ok 로 바꿨다. 머리글과 답의 모양은 같다.",
+    "test": "tests/domains/test_production_pen_rec.py::test_new_code_answers_and_stores_the_same"
+  },
+  "foms/api/production/pen_rec.py:api_production_pen_rec": {
+    "why": "횟수는 PenRate 로 세고, 답은 routes/answers.py 의 fail 과 ok 로 만든다. 거절하는 차례는 같다.",
+    "test": "tests/domains/test_production_pen_rec.py::test_new_code_answers_and_stores_the_same"
+  },
+  "foms/api/production/pen_rec.py:__all__": {
+    "why": "새 파일은 내보낼 것을 NEW_VIEWS 하나로 적는다.",
+    "test": "tests/domains/test_production_pen_rec.py::test_new_code_answers_and_stores_the_same"
+  }
+}

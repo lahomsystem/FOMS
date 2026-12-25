@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 
 from tests.support.production_marks_paths import forget_pen_counts
+from tests.support.production_pen_pair import count_the_same, send_to_both
 from tests.domains.test_admin_user_production_part import (  # noqa: F401 — _reset_rate_limits 는 자동 fixture
     _login,
     _make_user,
@@ -167,3 +168,25 @@ def test_route_is_in_both_manifests_and_body_cap():
     from foms.platform.request_limits import _MANIFEST
     caps = [cap for cap in _MANIFEST if cap.category == "pen_log"]
     assert len(caps) == 1 and caps[0].max_body_bytes == 32 * 1024 and caps[0].route_pattern == r"^/api/production/pen-log$"
+
+
+def test_new_code_answers_and_logs_the_same(app, monkeypatch, caplog):
+    from foms.api.production import pen_log as old
+    from foms.areas.production_marks.routes import pen_log as new
+
+    bodies = [_body(), {"strokes": [{"n": 1, "ms": 0.12345}] * 20}, _body(dev=None), *(body for _name, body in _bad_bodies())]
+    writer, outsider = _make_user(team="PRODUCTION"), _make_user(team="FOO")
+    clients = [(app.test_client(), bodies[:1]), (_client(app, outsider), bodies[:1]),
+               (_client(app, writer), bodies + bodies[:1] * 100)]
+    asks = [(client, ENDPOINT, "POST", URL, body) for client, sent in clients for body in sent]
+    was, now = send_to_both(app, monkeypatch, caplog, old, new, asks)
+    assert [answer[0] for answer in was["answers"][:5]] == [401, 403, 200, 200, 200] and was["answers"][-1][0] == 429
+    assert len(was["logs"]) > 22 and was["new_rows"] == 0
+    assert now == was
+
+
+def test_new_code_counts_the_same(monkeypatch):
+    from foms.api.production import pen_log as old
+    from foms.areas.production_marks.routes import pen_log as new
+
+    count_the_same(monkeypatch, old, new)

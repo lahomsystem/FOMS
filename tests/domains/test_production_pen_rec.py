@@ -17,6 +17,7 @@ from pathlib import Path
 import pytest
 
 from tests.support.production_marks_paths import forget_pen_counts, module
+from tests.support.production_pen_pair import count_the_same, send_to_both
 from tests.domains.test_admin_user_production_part import (  # noqa: F401 — _reset_rate_limits 는 자동 fixture
     _login,
     _make_user,
@@ -258,3 +259,38 @@ def test_route_is_in_both_manifests_and_body_cap():
     from foms.platform.request_limits import _MANIFEST
     caps = [cap for cap in _MANIFEST if cap.category == "pen_rec"]
     assert len(caps) == 1 and caps[0].max_body_bytes == 160 * 1024 and caps[0].route_pattern == r"^/api/production/pen-rec$"
+
+
+@pytest.mark.parametrize("put_ok, delete_error", [(True, None), (False, None), (True, RuntimeError("가짜 지우기 실패"))])
+def test_new_code_answers_and_stores_the_same(app, monkeypatch, caplog, put_ok, delete_error):
+    from foms.api.production import pen_rec as old
+    from foms.areas.production_marks.routes import pen_rec as new
+
+    writer, outsider, stranger = (_make_user(team=team) for team in ("PRODUCTION", "FOO", "PRODUCTION"))
+    monkeypatch.setenv("FOMS_PEN_REC_USER_IDS", f" {writer}, 가,,{outsider} ")
+    good = [_body(), _body(seq=2)]
+    clients = [(app.test_client(), good[:1]), (_client(app, outsider), good[:1]), (_client(app, stranger), good[:1]),
+               (_client(app, writer), [*good, *(body for _name, body in _bad_bodies()), *good * 15])]
+    asks = [(client, ENDPOINT + "_state", "GET", STATE, None) for client, _sent in clients]
+    asks += [(client, ENDPOINT, "POST", URL, body) for client, sent in clients for body in sent]
+    stores = {place: FakeStorage(put_ok, delete_error) for place in (old, new)}
+    results = []
+    for day in (TODAY, date(2027, 1, 31), date(2027, 2, 1)):    # 받는 날 · 마지막 날 · 끝난 뒤
+        for place, fake in stores.items():
+            monkeypatch.setattr(place, "get_storage", lambda fake=fake: fake)
+            monkeypatch.setattr(place, "get_today_kst", lambda day=day: day)
+        was, now = send_to_both(app, monkeypatch, caplog, old, new, asks)
+        assert now == was and was["new_rows"] == 0
+        results.append([answer[0] for answer in was["answers"]])
+    first = 200 if put_ok else 503
+    assert results[0][:9] == [200] * 4 + [401, 403, 403, first, first] and results[0][-1] == 429
+    assert set(results[2][4:]) == {401, 403}
+    assert stores[old].puts and (stores[new].puts, stores[new].deleted) == (stores[old].puts, stores[old].deleted)
+    assert bool(stores[old].deleted) == (put_ok and delete_error is None)
+
+
+def test_new_code_counts_the_same(monkeypatch):
+    from foms.api.production import pen_rec as old
+    from foms.areas.production_marks.routes import pen_rec as new
+
+    count_the_same(monkeypatch, old, new)
