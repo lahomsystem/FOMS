@@ -8,7 +8,6 @@ from typing import Any
 
 from sqlalchemy import insert, update
 
-from foms.areas.production_base.queries.part_steps_sync import step_event_rows
 from foms.areas.production_base.schemas.part_steps_sync import STEP_EVENT
 from foms.areas.production_base.service import mark_crew as mc
 from foms.areas.production_base.service.factory_constants import DEFAULT_FACTORY
@@ -17,6 +16,7 @@ from foms.areas.production_base.service.factory_scope import (
     OTHER_FACTORY,
     other_factory_message,
 )
+from foms.areas.production_base.service.marks_undo import Undo, undo_drawings
 from foms.areas.production_base.service.order_card import order_entry
 from foms.areas.production_base.service.part_access import can_write_sheet
 from foms.areas.production_base.service.part_constants import (
@@ -27,18 +27,12 @@ from foms.areas.production_base.service.part_constants import (
 from foms.areas.production_base.service.part_mark_notes import actor_name
 from foms.areas.production_base.service.part_mark_write import (
     MarkWrite,
-    after_views,
     plan_write,
 )
 from foms.areas.production_base.service.part_marks_query import order_marks
-from foms.areas.production_base.service.part_progress import cards_used, marks_by_part
-from foms.areas.production_base.service.part_steps_sync import (
-    apply_part_step_changes,
-    plan_part_step_changes,
-)
+from foms.areas.production_base.service.part_progress import marks_by_part
 from foms.areas.production_base.service.step_expand import (
     UNKNOWN_FINISHER,
-    expand_hand_step,
 )
 from foms.areas.production_base.service.steps import (
     PRODUCTION_STEP_KEYS,
@@ -188,52 +182,11 @@ def apply_pick(db: Any, order: Any, sd: dict[str, Any], pick: ReworkPick, user: 
 
 
 def _apply_drawings(db: Any, order: Any, sd: dict[str, Any], pick: ReworkPick, user: Any, count: int) -> None:
-    now = now_utc_naive()
-    rows = order_marks(db, order.id)  # 네 공정의 줄을 한 번에 읽는다
-    writes = _settle_rest(db, order, sd, rows, set(pick.keys), user, now)
-    by_part = marks_by_part(rows)
-    undone: list[MarkWrite] = []
-    for entry in pick.entries:
-        for part in PRODUCTION_PART_KEYS:
-            row = by_part.get(part, {}).get(entry["key"])
-            if row is None or str(row.state or MARK_STATE_NONE) == MARK_STATE_NONE:
-                continue  # 줄이 없거나 이미 미정이면 쓸 것이 없다
-            write = plan_write(order, entry, row, part=part, target=MARK_STATE_NONE, user=user, action=ACTION_REWORK,
-                               override=False, now=now)
-            write.event["payload"].update(holders_before=_people_before(write.before), rework_count=count)
-            undone.append(write)
-    views = after_views(rows, writes + undone).get(int(order.id), [])
-    # 네 공정 모두 안 끝난 도면이 생겼으므로 켜져 있던 공정 칸이 모두 꺼진다
-    changes = plan_part_step_changes(sd, views, None, PRODUCTION_PART_KEYS)
-    apply_part_step_changes(sd, changes, at_iso=datetime.datetime.now(datetime.timezone.utc).isoformat())
-    events = [w.event for w in undone] + step_event_rows(order.id, changes, actor_user_id=user.id, trigger=TRIGGER_REWORK,
-                                                         actor_name=actor_name(user))
-    if undone:  # 고른 도면이 몇 장이든 표마다 한 번만 쓴다
-        db.execute(update(ProductionPartMark), [{"id": w.row_id, **w.values} for w in undone])
-    if events:
-        db.execute(insert(OrderEvent), events)
-    clear_factory_marks(sd, pick.factories)  # 고른 도면이 없는 공장은 완료로 남긴다
+    def note(write: MarkWrite) -> None:
+        write.event["payload"].update(holders_before=_people_before(write.before), rework_count=count)
 
-
-def _settle_rest(db: Any, order: Any, sd: dict[str, Any], rows: list[Any], picked: set[str], user: Any,
-                 now: datetime.datetime) -> list[MarkWrite]:
-    """카드를 한 번도 안 쓴 공정은 고르지 않은 도면을 모두 완료로 적는다. 카드를 쓴 공정은 건드리지 않는다.
-
-    공정 칸을 손으로 켰으면 그 사람 이름과 시각을, 칸도 켜지 않았으면 이름 없이 지금 시각을 적는다.
-    """
-    used = cards_used(rows)
-    production = sd.get("production") if isinstance(sd.get("production"), dict) else {}
-    steps = {str(s.get("key")): s for s in production.get("steps") or [] if isinstance(s, dict)}
-    writes: list[MarkWrite] = []
-    for part in PRODUCTION_PART_KEYS:
-        if part in used:
-            continue
-        step = steps.get(part) or {}
-        hand = bool(step.get("done"))
-        writes += expand_hand_step(db, order, sd, rows, part, exclude_keys=picked, user=user,
-                                   done_by_name=str(step.get("by_name") or "").strip() if hand else "",
-                                   done_at=(mc.from_iso(step.get("at")) if hand else None) or now)
-    return writes
+    undo_drawings(db, order, sd, Undo(entries=pick.entries, factories=pick.factories, parts=PRODUCTION_PART_KEYS,
+                                      action=ACTION_REWORK, trigger=TRIGGER_REWORK, note=note), user)
 
 
 def _people_before(before: Any) -> list[dict[str, Any]]:

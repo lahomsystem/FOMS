@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime
+from dataclasses import dataclass, field
 from typing import Any
 
 from foms.areas.production_base.queries.production_read_model import (
@@ -156,6 +157,108 @@ def _window_before_floor(
     return getattr(order, "created_at", None)
 
 
+@dataclass
+class _ChangeLists:
+    """한 주문의 변경을 전체(``history``)와 확인 전(``alerts``)으로 가른다. 두 목록은 같은 dict 를 나눠 쓴다.
+
+    창의 시작과 같은 때의 변경은 앞의 것으로 본다. 다만 지금 단계를 만든 쓰기가 함께 남긴 줄(``same_write``)은 뒤의 것이고,
+    본인이 실제로 확인한 때(``acked_at``)로만 조용해진다. 창의 시작이 바로 그 쓰기의 시각일 수 있어서다.
+    """
+
+    entry_window: datetime.datetime | None
+    ack_window: datetime.datetime | None
+    acked_at: datetime.datetime | None
+    alerts: list[dict[str, Any]] = field(default_factory=list)
+    history: list[dict[str, Any]] = field(default_factory=list)
+
+    def add(self, ts: datetime.datetime, item: dict[str, Any], *, same_write: bool = False) -> None:
+        """사건 기록에서 읽은 변경 하나를 넣는다."""
+        start = self.entry_window
+        before = start is not None and (ts < start or (ts == start and not same_write))
+        seen_until = self.acked_at if same_write else self.ack_window
+        self._put(ts, item, before, seen_until is not None and ts <= seen_until)
+
+    def add_by_second(self, ts: datetime.datetime, item: dict[str, Any]) -> None:
+        """도면 이력 한 줄을 넣는다. 초까지만 적힌 시각이라 창도 초까지 잘라 견주고, 같은 초면 뒤의 것으로 본다.
+
+        안 그러면 생산에 들어온 그 초의 변경이 사라진다.
+        """
+        self._put(ts, item, before_second(ts, self.entry_window), before_second(ts, self.ack_window))
+
+    def _put(self, ts: datetime.datetime, item: dict[str, Any], before: bool, seen: bool) -> None:
+        if before:
+            return
+        item["at"] = ts
+        self.history.append(item)
+        if not seen:
+            self.alerts.append(item)
+
+
+def _date_change_item(event: OrderEvent) -> dict[str, Any]:
+    """시공일 변경 한 줄."""
+    payload = event.payload if isinstance(event.payload, dict) else {}
+    from_md, to_md = _dates_to_md(payload.get("from")), _dates_to_md(payload.get("to"))
+    return {"kind": "construction_date", "label": "시공일 변경", "detail": f"{from_md} → {to_md}",
+            "from_md": from_md, "to_md": to_md, "by_id": event.created_by_user_id, "by_name": ""}
+
+
+def _drawing_label(entry: dict[str, Any], action: str) -> str | None:
+    """도면 이력 한 줄의 이름. 보이지 않을 일이면 None."""
+    if action == "TRANSFER":
+        # 바로 반영은 영업 확인 없이 최종이 된 것이라 따로 알아보게 적는다
+        return "도면 바뀜(바로 반영)" if is_hotfix_transfer(entry) else "도면 재전달"
+    # 수정 요청 줄만 있으면 카드 표는 "도면 수정 중"이다(change_tag)
+    return REVISION_REQUEST_LABEL if action == "REQUEST_REVISION" else None
+
+
+def _drawing_detail(entry: dict[str, Any], action: str) -> str:
+    """바뀐 도면 번호와 메모. 번호가 없는 옛 줄은 메모만 적는다."""
+    note = entry.get("note")
+    changed = entry.get("changed")
+    if action == "TRANSFER" and isinstance(changed, dict):
+        return changed_detail(changed, note)
+    return note.strip() if isinstance(note, str) else ""
+
+
+def _drawing_item(entry: dict[str, Any], sd: dict[str, Any], moved: dict[str, Any]) -> dict[str, Any] | None:
+    """도면 이력 한 줄을 변경 줄로 바꾼다. 보이지 않을 일이면 None."""
+    action = str((entry.get("action") or "")).strip().upper()
+    label = _drawing_label(entry, action)
+    if label is None:
+        return None
+    by_id, by_name = entry.get("by_user_id"), entry.get("by_user_name")
+    item = {"kind": "drawing", "label": label, "detail": _drawing_detail(entry, action),
+            "by_id": by_id if isinstance(by_id, int) else None,
+            "by_name": by_name.strip() if isinstance(by_name, str) else ""}
+    # 카드 표를 붙일 도면을 고른다. 어느 도면인지 모르는 옛 줄은 이 값이 없고, 그러면 모든 도면에 붙는다
+    asked = action == "REQUEST_REVISION"
+    targets = revision_targets(entry, sd, moved) if asked else transfer_targets(entry, moved)
+    if asked or targets:
+        item["targets"] = targets
+    return item
+
+
+def _add_events(lists: _ChangeLists, events: list[OrderEvent], sd: dict[str, Any], moved: dict[str, Any]) -> None:
+    """사건 기록의 변경을 시공일 → 도면 고침 → 도면 공장 → 품목 취소 차례로 넣는다."""
+    dated = [e for e in events if e.created_at is not None]
+    for e in dated:
+        if e.event_type == "CONSTRUCTION_DATE_CHANGED":
+            lists.add(e.created_at, _date_change_item(e))
+    for e in dated:
+        item = _drawing_fix_item(e, moved)
+        if item is not None:
+            stage = (sd.get("workflow") or {}).get("stage")
+            lists.add(e.created_at, item, same_write=written_by_current_stage_move(e.payload, stage))
+    for e in dated:
+        item = _factory_change_item(e) if e.event_type == SHEET_FACTORY_CHANGE_EVENT else None
+        if item is not None:
+            lists.add(e.created_at, item)
+    for e in dated:
+        item = cancel_line(e.payload, sd, e.created_by_user_id) if e.event_type == ITEM_CANCEL_EVENT else None
+        if item is not None:
+            lists.add(e.created_at, item)
+
+
 def _build_change_lists(
     events: list[OrderEvent],
     sd: dict[str, Any],
@@ -163,105 +266,17 @@ def _build_change_lists(
     ack_window: datetime.datetime | None,
     acked_at: datetime.datetime | None = None,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    """한 주문의 변경을 한 번만 읽어 전체(``history``, 생산 진입 뒤)와 확인 전(``alerts``, 본인 확인 뒤)으로 가른다.
-
-    * 창의 시작과 같은 때의 변경은 앞의 것으로 본다. 다만 지금 단계를 만든 쓰기가 함께 남긴 줄(``same_write``)은 뒤의 것이고,
-      본인이 실제로 확인한 때(``acked_at``)로만 조용해진다. 창의 시작이 바로 그 쓰기의 시각일 수 있어서다.
-    * 도면 이력은 초까지만 적히므로 창도 초까지 잘라 견주고, 같은 초면 뒤의 것으로 본다. 안 그러면 들어온 그 초의 변경이 사라진다.
-
-    항목마다 ``at`` · ``by_id`` · ``by_name`` 을 실어 누가 언제 바꿨는지 보인다. 두 목록은 같은 dict 를 나눠 쓰므로 고치지 않는다.
-
-    Returns:
-        ``(alerts, history)``.
-    """
-    alerts: list[dict[str, Any]] = []
-    history: list[dict[str, Any]] = []
-
-    def _classify(ts: datetime.datetime, item: dict[str, Any], same_write: bool = False, whole_second: bool = False) -> None:
-        if whole_second:  # 도면 이력은 초 단위로 견준다
-            before, seen = before_second(ts, entry_window), before_second(ts, ack_window)
-        else:
-            before = entry_window is not None and (ts < entry_window or (ts == entry_window and not same_write))
-            seen_until = acked_at if same_write else ack_window
-            seen = seen_until is not None and ts <= seen_until
-        if before:
-            return
-        item["at"] = ts
-        history.append(item)
-        if not seen:
-            alerts.append(item)
-
-    for e in events:
-        if e.event_type != "CONSTRUCTION_DATE_CHANGED" or e.created_at is None:
-            continue
-        payload = e.payload if isinstance(e.payload, dict) else {}
-        _from_md = _dates_to_md(payload.get("from"))
-        _to_md = _dates_to_md(payload.get("to"))
-        _classify(
-            e.created_at,
-            {
-                "kind": "construction_date",
-                "label": "시공일 변경",
-                "detail": f"{_from_md} → {_to_md}",
-                "from_md": _from_md,
-                "to_md": _to_md,
-                "by_id": e.created_by_user_id,
-                "by_name": "",
-            },
-        )
-
+    """한 주문의 변경을 한 번만 읽어 ``(확인 전, 생산 진입 뒤 전체)`` 로 가른다. 줄마다 ``at`` · ``by_id`` · ``by_name`` 이 있다."""
+    lists = _ChangeLists(entry_window, ack_window, acked_at)
     moved = successor_idents(sd)  # 직접 올린 파일로 바뀐 도면은 옛 열쇠를 지금 열쇠로 잇는다
-    for e in events:
-        fix_item = _drawing_fix_item(e, moved) if e.created_at is not None else None
-        if fix_item is not None:
-            _classify(e.created_at, fix_item, written_by_current_stage_move(e.payload, (sd.get("workflow") or {}).get("stage")))
-
-    for e in events:
-        if e.event_type != SHEET_FACTORY_CHANGE_EVENT or e.created_at is None:
-            continue
-        factory_item = _factory_change_item(e)
-        if factory_item is not None:
-            _classify(e.created_at, factory_item)
-
-    for e in events:  # 확정 뒤 품목 취소
-        cancel_item = cancel_line(e.payload, sd, e.created_by_user_id) if e.event_type == ITEM_CANCEL_EVENT and e.created_at else None
-        if cancel_item is not None:
-            _classify(e.created_at, cancel_item)
-
-    dth = sd.get("drawing_transfer_history")
-    for entry in dth if isinstance(dth, list) else []:
+    _add_events(lists, events, sd, moved)
+    transfers = sd.get("drawing_transfer_history")
+    for entry in transfers if isinstance(transfers, list) else []:
         ts = parse_entry_time(entry)
-        if ts is None:
-            continue
-        action = str((entry.get("action") or "")).strip().upper()
-        if action == "TRANSFER":
-            # 바로 반영은 영업 확인 없이 최종이 된 것이라 따로 알아보게 적는다
-            label = "도면 바뀜(바로 반영)" if is_hotfix_transfer(entry) else "도면 재전달"
-        elif action == "REQUEST_REVISION":
-            label = REVISION_REQUEST_LABEL  # 이 줄만 있으면 카드 표는 "도면 수정 중"이다(change_tag)
-        else:
-            continue
-        note = entry.get("note")
-        by_id = entry.get("by_user_id")
-        by_name = entry.get("by_user_name")
-        # 바뀐 도면 번호와 메모를 적는다. 번호가 없는 옛 줄은 메모만 적는다
-        changed = entry.get("changed") if action == "TRANSFER" and isinstance(entry.get("changed"), dict) else None
-        # 카드 표를 붙일 도면을 고른다. 어느 도면인지 모르는 옛 줄은 이 값이 없고, 그러면 모든 도면에 붙는다
-        targets = revision_targets(entry, sd, moved) if action == "REQUEST_REVISION" else transfer_targets(entry, moved)
-        _classify(
-            ts,
-            {
-                "kind": "drawing",
-                "label": label,
-                "detail": changed_detail(changed, note) if changed is not None
-                else (note.strip() if isinstance(note, str) and note.strip() else ""),
-                "by_id": by_id if isinstance(by_id, int) else None,
-                "by_name": by_name.strip() if isinstance(by_name, str) else "",
-                **({"targets": targets} if action == "REQUEST_REVISION" or targets else {}),
-            },
-            whole_second=True,
-        )
-    return alerts, history
+        item = _drawing_item(entry, sd, moved) if ts is not None else None
+        if item is not None:
+            lists.add_by_second(ts, item)
+    return lists.alerts, lists.history
 
 
 def collect_production_change_alerts(
@@ -337,6 +352,28 @@ def production_tombstone_orders(db: Any, user: Any, erp_mine_only: bool, partner
     return found
 
 
+def _acked_deletions(db: Any, user_id: int | None, order_ids: list[int]) -> dict[int, set[str]]:
+    """본인이 확인한 취소 시각 글을 주문마다 모은다."""
+    markers: dict[int, set[str]] = {}
+    if user_id is None:
+        return markers
+    rows = (
+        db.query(OrderEvent)
+        .filter(
+            OrderEvent.order_id.in_(order_ids),
+            OrderEvent.event_type == "PRODUCTION_CHANGE_ACK",
+            OrderEvent.created_by_user_id == user_id,
+        )
+        .all()
+    )
+    for ev in rows:
+        payload = ev.payload if isinstance(ev.payload, dict) else {}
+        marker = payload.get("deleted_at")
+        if isinstance(marker, str):
+            markers.setdefault(ev.order_id, set()).add(marker)
+    return markers
+
+
 def collect_production_tombstones(
     db: Any, user: Any, erp_mine_only: bool, partner_org: str = '', orders: list[Any] | None = None
 ) -> list[dict[str, Any]]:
@@ -351,31 +388,13 @@ def collect_production_tombstones(
     if not candidates:
         return []
 
-    user_id = getattr(user, "id", None)
-    ids = [o.id for o in candidates]
-    ack_markers_by_order: dict[int, set[str]] = {}
-    if user_id is not None:
-        ack_rows = (
-            db.query(OrderEvent)
-            .filter(
-                OrderEvent.order_id.in_(ids),
-                OrderEvent.event_type == "PRODUCTION_CHANGE_ACK",
-                OrderEvent.created_by_user_id == user_id,
-            )
-            .all()
-        )
-        for ev in ack_rows:
-            payload = ev.payload if isinstance(ev.payload, dict) else {}
-            marker = payload.get("deleted_at")
-            if isinstance(marker, str):
-                ack_markers_by_order.setdefault(ev.order_id, set()).add(marker)
-
+    acked = _acked_deletions(db, getattr(user, "id", None), [o.id for o in candidates])
     # 취소돼도 회차는 남아 있어 제작대기 · 제작중을 가를 수 있다
     run_ids = fetch_production_current_run_ids(db, candidates)
     tombstones: list[dict[str, Any]] = []
     for o in candidates:
         # 이 취소를 본인이 확인했으면 뺀다. 시각을 견주지 않고 취소 시각 글이 같은지만 본다
-        if str(o.deleted_at) in ack_markers_by_order.get(o.id, ()):
+        if str(o.deleted_at) in acked.get(o.id, ()):
             continue
         sd = _ensure_dict(o.structured_data)
         _first, items = _production_first_item(sd)

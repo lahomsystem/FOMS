@@ -74,8 +74,7 @@
     "foms/services/production/uncomplete_pick.py:UNDO_PARTS",
     "foms/services/production/uncomplete_pick.py:wants_pick",
     "foms/services/production/uncomplete_pick.py:read_uncomplete_pick",
-    "foms/services/production/uncomplete_pick.py:apply_uncomplete_pick",
-    "foms/services/production/uncomplete_pick.py:_settle_unmarked"
+    "foms/services/production/uncomplete_pick.py:apply_uncomplete_pick"
    ]
   },
   "foms/areas/production_base/service/write_access.py": {
@@ -196,7 +195,6 @@
     "foms/services/production_read_model.py:current_production_run_exists",
     "foms/services/production_read_model.py:build_production_orders_query",
     "foms/services/production_read_model.py:_kpi_stage_label_from_erp_stage",
-    "foms/services/production_read_model.py:fetch_production_attachment_counts",
     "foms/services/production_read_model.py:fetch_production_current_run_starts",
     "foms/services/production_read_model.py:apply_production_dashboard_sort"
    ]
@@ -205,6 +203,12 @@
    "about": "production_read_model.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
    "from": [
     "foms/services/production_read_model.py:fetch_production_current_run_ids"
+   ]
+  },
+  "foms/areas/production_base/service/marks_undo.py": {
+   "about": "고른 도면의 표시를 미정으로 돌리는 두 길을 하나로 모은 것.",
+   "from": [
+    "foms/services/production/uncomplete_pick.py:_settle_unmarked"
    ]
   }
  },

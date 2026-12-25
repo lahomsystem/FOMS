@@ -1,4 +1,4 @@
-"""auto_advance_early.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""시공일이 됐는데 아직 도면이나 컨펌 단계인 주문을 찾는다."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from models import Order
 
 
 def early_candidate_ids(db: Any, *, today: datetime.date, days_ahead: int) -> list[int]:
-    """도면 · 컨펌 단계 ERP 주문 중 시공일이 ``today + days_ahead`` 이하인 주문 id(지난 날짜 포함, id 순)."""
+    """도면 · 컨펌 단계 주문 가운데 시공일이 ``today + days_ahead`` 까지인 주문 번호. 지난 날짜도 넣고 번호 순으로 준다."""
     limit = (today + datetime.timedelta(days=days_ahead)).isoformat()
     rows = (
         db.query(Order.id)

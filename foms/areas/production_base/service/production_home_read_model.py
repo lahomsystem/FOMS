@@ -186,6 +186,27 @@ def _group_sort_key(row: dict[str, Any]) -> tuple[int, str]:
     return (0, day.isoformat()) if day else (1, '')
 
 
+def _day_group(day: datetime.date | None, key: Any, today: datetime.date, lang: str) -> dict[str, Any]:
+    """출고일 하나의 빈 묶음. 오늘과 내일은 펼쳐 둔다."""
+    head, shown = production_home_day(day, today), production_home_day(day, today, lang)  # 펼칠지는 한글 글로 가린다
+    return {
+        'key': key, 'label': shown['label'] if day is not None else t(NO_SHIP_LABEL, lang), 'sub': shown['sub'],
+        'is_today': head['is_today'], 'is_open': head['is_today'] or head['label'].startswith('내일'), 'rows': [], 'changed': 0,
+    }
+
+
+def _past_group(rows: list[dict[str, Any]], hidden: int, lang: str) -> dict[str, Any]:
+    """맨 아래 '지난 출고일' 묶음. 최근 것부터 놓는다."""
+    rows = sorted(rows, key=lambda r: r['day_key'], reverse=True)
+    for row in rows:
+        row['day_key'] = PAST_GROUP_KEY  # 카드의 data-day 가 묶음 키와 같아야 화면에서 제대로 걸러진다
+    return {
+        'key': PAST_GROUP_KEY, 'label': t('지난 출고일 ({n}일 넘음)', lang, n=PRODUCTION_HOME_PAST_DAYS),
+        'sub': t('더 오래된 {n}건은 안 보여요', lang, n=hidden) if hidden else '',
+        'is_today': False, 'is_open': False, 'rows': rows, 'changed': sum(1 for r in rows if r.get('has_changes')),
+    }
+
+
 def production_home_groups(
     rows: list[dict[str, Any]], today: datetime.date | None = None, *, past_hidden: int = 0, lang: str = KO
 ) -> list[dict[str, Any]]:
@@ -199,36 +220,20 @@ def production_home_groups(
         rows = localize_rows(rows, today)
     cutoff = today - datetime.timedelta(days=PRODUCTION_HOME_PAST_DAYS)
     groups: list[dict[str, Any]] = []
-    past: dict[str, Any] = {
-        'key': PAST_GROUP_KEY, 'label': t('지난 출고일 ({n}일 넘음)', lang, n=PRODUCTION_HOME_PAST_DAYS), 'sub': '',
-        'is_today': False, 'is_open': False, 'rows': [], 'changed': 0,
-    }
+    past: list[dict[str, Any]] = []
     for row in sorted(rows, key=_group_sort_key):
         day = _parse_date(row.get('day_key'))
         if day is not None and day < cutoff:
-            past['rows'].append(row)
-            if row.get('has_changes'):
-                past['changed'] += 1
+            past.append(row)
             continue
         if not groups or groups[-1]['key'] != row['day_key']:
-            head, shown = production_home_day(day, today), production_home_day(day, today, lang)  # 펼칠지는 한글 글로 가린다
-            label = shown['label'] if day is not None else t(NO_SHIP_LABEL, lang)
-            groups.append({
-                'key': row['day_key'], 'label': label, 'sub': shown['sub'], 'is_today': head['is_today'],
-                'is_open': head['is_today'] or head['label'].startswith('내일'), 'rows': [], 'changed': 0,
-            })
+            groups.append(_day_group(day, row['day_key'], today, lang))
         groups[-1]['rows'].append(row)
-        if row.get('has_changes'):
-            groups[-1]['changed'] += 1
+        groups[-1]['changed'] += bool(row.get('has_changes'))
     if groups and not any(g['is_open'] for g in groups):
         groups[0]['is_open'] = True
-    if past['rows'] or past_hidden:
-        past['rows'].sort(key=lambda r: r['day_key'], reverse=True)  # 최근 것부터
-        for row in past['rows']:
-            row['day_key'] = PAST_GROUP_KEY  # 카드의 data-day 가 묶음 키와 같아야 화면에서 제대로 걸러진다
-        if past_hidden:
-            past['sub'] = t('더 오래된 {n}건은 안 보여요', lang, n=past_hidden)
-        groups.append(past)
+    if past or past_hidden:
+        groups.append(_past_group(past, past_hidden, lang))
     for group in groups:
         group['rows'].sort(key=lambda r: _VIEW_ORDER.get(r.get('home_view'), 1))  # 같은 칸 안의 순서는 바뀌지 않는다
         group['count'] = len(group['rows'])
@@ -238,6 +243,16 @@ def production_home_groups(
 
 #: 묶음 안 순서 — 도면 · 컨펌 기다림 → 생산 → 제작 완료. 날짜 탭과 같은 순서다.
 _VIEW_ORDER = {'wait': 0, 'prod': 1, 'done': 2}
+
+
+def row_day_cells(row: dict[str, Any]) -> dict[str, Any]:
+    """줄의 시공일 글과 출고 표. '바뀐 것' 장과 공정 탭의 옆 판이 함께 쓴다."""
+    return {
+        'day_label': row.get('day_label') or '',
+        'day_sub': row.get('day_sub') or '',
+        'day_is_today': bool(row.get('day_is_today')),
+        'ship_mark': row.get('ship_mark'),
+    }
 
 
 def production_home_inbox(rows: list[dict[str, Any]], tombstones: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
@@ -253,10 +268,7 @@ def production_home_inbox(rows: list[dict[str, Any]], tombstones: list[dict[str,
             'customer_name': row.get('customer_name') or '-',
             'product_label': row.get('v3_product_label') or '',
             'stage': row.get('stage_none') or row.get('home_stage') or '',  # 담당이 없으면 날짜 탭 줄처럼 '재단 미정'
-            'day_label': row.get('day_label') or '',
-            'day_sub': row.get('day_sub') or '',
-            'day_is_today': bool(row.get('day_is_today')),
-            'ship_mark': row.get('ship_mark'),
+            **row_day_cells(row),
             'alerts': alerts,
         })
     for tomb in tombstones or []:
@@ -348,17 +360,14 @@ def build_production_home_rows(
     return build_production_home(db, user, partner_org=partner_org, today=today)[0]
 
 
-def build_production_home(
-    db: Any, user: Any, *, partner_org: str = '', today: datetime.date | None = None, pre_orders: list[Any] | None = None,
-    outsource_rows: list[dict[str, Any]] | None = None,
-) -> tuple[list[dict[str, Any]], dict[str, int]]:
-    """첫 화면의 행과 통계 ``{'past_hidden', 'total'}``. ``total`` 은 읽지 않은 지난 주문까지 센 수다.
+def _read_home_orders(
+    db: Any, user: Any, partner_org: str, today: datetime.date
+) -> tuple[list[Any], list[Any], dict[str, int]]:
+    """첫 화면에 실을 주문, 실측 단계 주문, 통계를 읽는다.
 
     출고일이 ``PRODUCTION_HOME_PAST_DAYS`` 안이거나 앞날 · 미정일 수 있는 주문은 다 읽고, 더 지난 주문은 최근 것부터
     ``PRODUCTION_KANBAN_MAX_ROWS`` 의 남는 자리만 채운다. 한데 묶어 자르면 옛 주문이 많을 때 최근 · 앞날 주문이 빠진다.
-    실측 단계 주문은 ``pre_orders`` 에, 시작 전인 외주 시공 주문은 ``outsource_rows`` 에 담고 행에서는 뺀다.
     """
-    today = today or get_today_kst()
     cutoff = (today - datetime.timedelta(days=PRODUCTION_HOME_PAST_DAYS)).isoformat()
     base = build_production_orders_query(  # 프리랜서는 내 주문만 보고, 통계도 그만큼만 센다
         db, user, '', '', production_home_mine_only(user), partner_org,
@@ -370,7 +379,7 @@ def build_production_home(
     past_q = base.filter(not_(pre), not_(live))
     past_total = past_q.order_by(None).count()
     live_count = len(orders)
-    room = max(0, PRODUCTION_KANBAN_MAX_ROWS - len(orders))
+    room = max(0, PRODUCTION_KANBAN_MAX_ROWS - live_count)
     if room and past_total:
         orders += (
             past_q.order_by(None)
@@ -379,67 +388,93 @@ def build_production_home(
             .all()
         )
     stats = {'past_hidden': max(0, past_total - min(room, past_total)), 'total': live_count + past_total}
+    return orders, [o for o in picked if o.erp_stage_code in PRE_MEASURE_STAGES], stats
+
+
+def _fill_ship(row: dict[str, Any], order: Any, today: datetime.date) -> None:
+    """시공일과 출고 칸을 단다. 상차하는 지방 주문은 남은 날을 상차일로 센다."""
+    row['construction_date'] = order.erp_construction_date
+    row.update(ship_fields(order, today))
+    load = loading_day(order.shipping_scheduled_date) if (row['ship_mark'] or {}).get('k') == SHIP_LOAD else None
+    if load is not None:
+        row['ship_mark'] = _load_mark(row['ship_mark'], load, row['build_day'], today)
+
+
+def _fill_stage(row: dict[str, Any], sd: dict[str, Any], run_starts: dict[int, Any], today: datetime.date) -> None:
+    """공정 칸과 단계 글, 날짜 글을 단다."""
+    raw_stage = row.get('raw_stage')
+    has_run = row['id'] in run_starts
+    steps = production_home_steps(sd, mark_now=raw_stage in _PRODUCTION_STAGES and has_run)
+    big, sub, view = production_home_stage(raw_stage, has_run, steps, bool(row.get('hold_active')))
+    day = production_home_day(row['build_day'], today)  # 줄에 적는 날은 출고일이 아니라 진짜 시공일이다
+    row.update({
+        'home_steps': steps,
+        # 회차 시작 시각(UTC, 시간대 표시 없음). 재단의 앞 공정 글에 쓴다
+        'run_started_at': run_starts.get(row['id']),
+        'home_has_run': has_run,  # 제작을 시작했는지. 보류 줄의 늦음 자리와 외주 시공 거르기에 쓴다
+        'home_stage': big,
+        'home_stage_sub': sub,
+        'home_view': view,
+        'home_soon': view == 'wait',
+        'day_key': row['ship_due'].isoformat() if row['ship_due'] else 'none',  # 찾기 묶음을 가르는 출고일
+        'day_label': day['label'],
+        'day_sub': day['sub'],
+        'day_is_today': day['is_today'],
+    })
+
+
+def _fill_changes(row: dict[str, Any], change: dict[str, Any]) -> None:
+    """바뀐 것을 단다. 줄과 '바뀐 것' 장이 같은 첫 줄을 쓰도록 가장 최근 변경을 앞에 둔다."""
+    alerts = _newest_first(change.get('alerts') or [])
+    # 확인할 것이 남지 않고 본인이 확인한 적이 있으면, 확인한 변경을 '바뀐 것' 탭 아래에 흐리게 보여 준다
+    acked_at = change.get('acked_at')
+    done = _newest_first(change.get('history') or []) if not alerts and acked_at is not None else []
+    row.update(has_changes=bool(alerts), home_alerts=alerts, home_done=done, home_acked_at=acked_at if done else None)
+    attach_change_lines(row, alerts)  # 바뀐 것 한 줄 글과 [그 외 n건]에 숨은 줄
+
+
+def _search_text(row: dict[str, Any]) -> str:
+    """찾기 칸이 훑는 글. 취소한 품목은 품목 글에 없지만 이름으로 찾을 수 있게 넣는다."""
+    parts = (
+        row.get('customer_name'), f"#{row['id']}", row.get('v3_product_label'),
+        *(row.get('item_cancel_names') or ()), row.get('address'), row.get('phone'), row['home_stage'],
+    )
+    return ' '.join(str(part) for part in parts if part).lower()
+
+
+def build_production_home(
+    db: Any, user: Any, *, partner_org: str = '', today: datetime.date | None = None, pre_orders: list[Any] | None = None,
+    outsource_rows: list[dict[str, Any]] | None = None,
+) -> tuple[list[dict[str, Any]], dict[str, int]]:
+    """첫 화면의 행과 통계 ``{'past_hidden', 'total'}``. ``total`` 은 읽지 않은 지난 주문까지 센 수다.
+
+    실측 단계 주문은 ``pre_orders`` 에, 시작 전인 외주 시공 주문은 ``outsource_rows`` 에 담고 행에서는 뺀다.
+    """
+    today = today or get_today_kst()
+    orders, pre, stats = _read_home_orders(db, user, partner_org, today)
     if pre_orders is not None:  # 실측 단계 주문은 행과 탭 숫자에 넣지 않는다
-        pre_orders.extend(o for o in picked if o.erp_stage_code in PRE_MEASURE_STAGES)
+        pre_orders.extend(pre)
     run_starts = fetch_production_current_run_starts(db, orders)
-    run_ids = set(run_starts)
-    rows = build_production_home_enriched_rows(orders, run_ids)
+    rows = build_production_home_enriched_rows(orders, set(run_starts))
     alerts_by_id = collect_production_change_alerts(db, orders, user.id if user else None, with_ack_time=True)
-    # 출고일 묶음 · 도면 마감 · 늦음 판정이 모두 아래 출고 칸(ship_fields)을 쓴다. AS 도면은 AS 주문이 있을 때만 읽는다
+    # 출고일 묶음 · 도면 마감 · 늦음 판정이 모두 출고 칸(ship_fields)을 쓴다. AS 도면은 AS 주문이 있을 때만 읽는다
     by_id, office_as = {o.id: o for o in orders}, office_as_drawings(db, [o.id for o in orders if is_as_status(o)])
 
     for row in rows:
         order = by_id[row['id']]
-        row['construction_date'] = order.erp_construction_date
-        row.update(ship_fields(order, today))
-        load = loading_day(order.shipping_scheduled_date) if (row['ship_mark'] or {}).get('k') == SHIP_LOAD else None
-        if load is not None:  # 상차하는 지방 주문은 남은 날을 상차일로 센다
-            row['ship_mark'] = _load_mark(row['ship_mark'], load, row['build_day'], today)
         sd = row.get('structured_data') or {}
-        raw_stage = row.get('raw_stage')
-        has_run = row['id'] in run_ids
-        in_production = raw_stage in _PRODUCTION_STAGES and has_run
-        steps = production_home_steps(sd, mark_now=in_production)
-        big, sub, view = production_home_stage(raw_stage, has_run, steps, bool(row.get('hold_active')))
-        day = production_home_day(row['build_day'], today)  # 줄에 적는 날은 출고일이 아니라 진짜 시공일이다
+        _fill_ship(row, order, today)
+        _fill_stage(row, sd, run_starts, today)
         # 바뀐 것은 생산팀이 만들 주문만 센다. 도면 · 컨펌 단계의 잦은 도면 재전달까지 세면 정작 볼 변경이 묻힌다
-        change = (alerts_by_id.get(row['id']) or {}) if view == 'prod' else {}
-        # 줄과 '바뀐 것' 장이 같은 첫 줄을 쓰도록 가장 최근 변경을 앞에 둔다
-        alerts = _newest_first(change.get('alerts') or [])
-        # 확인할 것이 남지 않고 본인이 확인한 적이 있으면, 확인한 변경을 '바뀐 것' 탭 아래에 흐리게 보여 준다
-        acked_at = change.get('acked_at')
-        done = _newest_first(change.get('history') or []) if not alerts and acked_at is not None else []
-        drawing_count = len(resolve_final_drawing_files(sd))
-        row['home_steps'] = steps
-        # 회차 시작 시각(UTC, 시간대 표시 없음). 재단의 앞 공정 글에 쓴다
-        row['run_started_at'] = run_starts.get(row['id'])
-        row['home_has_run'] = has_run  # 제작을 시작했는지. 보류 줄의 늦음 자리와 외주 시공 거르기에 쓴다
-        row['home_stage'] = big
-        row['home_stage_sub'] = sub
-        row['home_view'] = view
-        row['home_soon'] = view == 'wait'
-        row['day_key'] = row['ship_due'].isoformat() if row['ship_due'] else 'none'  # 찾기 묶음을 가르는 출고일
-        row['day_label'] = day['label']
-        row['day_sub'] = day['sub']
-        row['day_is_today'] = day['is_today']
-        row['has_changes'] = bool(alerts)
-        row['home_alerts'] = alerts
-        row['home_done'] = done
-        row['home_acked_at'] = acked_at if done else None
-        attach_change_lines(row, alerts)  # 바뀐 것 한 줄 글과 [그 외 n건]에 숨은 줄
+        _fill_changes(row, (alerts_by_id.get(row['id']) or {}) if row['home_view'] == 'prod' else {})
         row['by_parts'] = _by_parts(row)
+        drawing_count = len(resolve_final_drawing_files(sd))
         row['drawing_label'] = f"도면 {drawing_count}장" if drawing_count else '도면 없음'
         row.update(as_row_fields(order, sd, office_as.get(order.id)))  # AS 주문이면 'AS' 표시와 AS 도면 장수 · 내용
         row.update(date_fields(sd, row['ship_kind']))  # 날짜를 나눈 주문이면 날마다 만들 제품 묶음
-        row['search_text'] = ' '.join(
-            str(part) for part in (
-                row.get('customer_name'), f"#{row['id']}", row.get('v3_product_label'),
-                *(row.get('item_cancel_names') or ()),  # 취소한 품목은 품목 글에 없지만 이름으로 찾을 수 있게 한다
-                row.get('address'), row.get('phone'), big,
-            ) if part
-        ).lower()
+        row['search_text'] = _search_text(row)
     kept = split_separate(rows, by_id, outsource_rows)  # 제작을 시작하지 않은 외주 시공 주문을 뺀다
-    stats['total'], rows = stats['total'] - (len(rows) - len(kept)), kept  # 뺀 만큼 전체 수도 줄인다. past_hidden 은 그대로다
+    stats['total'] -= len(rows) - len(kept)  # 뺀 만큼 전체 수도 줄인다. past_hidden 은 그대로다
     # 도면을 기다리는 행에 도면 마감 · 막힌 까닭 · 담당을 단다
-    attach_drawing_arrival(rows, today)
-    return rows, stats
+    attach_drawing_arrival(kept, today)
+    return kept, stats

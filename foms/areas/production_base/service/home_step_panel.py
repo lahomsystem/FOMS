@@ -25,6 +25,7 @@ from foms.areas.production_base.service.production_dashboard_display import (
 )
 from foms.areas.production_base.service.production_home_read_model import (
     PRODUCTION_HOME_STEP_DEFS,
+    row_day_cells,
 )
 from foms.areas.production_base.service.production_sheet_view import (
     _PROD_SHEET_IMG_EXT,
@@ -43,7 +44,7 @@ STEP_PANEL_LAST_NEXT = '제작 완료'
 
 #: 재단 탭의 '앞 공정'. 누가 시작했는지는 저장하지 않아 시각만 쓴다.
 STEP_PANEL_RUN_START = '제작 시작'
-_LABELS = dict(PRODUCTION_HOME_STEP_DEFS)
+_LABELS = {key: label for key, label in PRODUCTION_HOME_STEP_DEFS}
 _KEYS = [key for key, _ in PRODUCTION_HOME_STEP_DEFS]
 
 
@@ -132,10 +133,7 @@ def production_home_step_panel(row: dict[str, Any], key: str, next_row: dict[str
         'id': row['id'],
         'name': row.get('customer_name') or '-',
         'sub': f"{product} · {spec}" if spec else product,
-        'day_label': row.get('day_label') or '',
-        'day_sub': row.get('day_sub') or '',
-        'day_is_today': bool(row.get('day_is_today')),
-        'ship_mark': row.get('ship_mark'),  # 상차 · 희망일 표. 시공일 옆에 붙는다
+        **row_day_cells(row),  # 시공일과 그 옆에 붙는 상차 · 희망일 표
         'pic': _picture(sd, lang),
         'color': _color_line(row, lang),
         'prev': _prev_line(sd, key, row.get('run_started_at'), lang),

@@ -1,19 +1,14 @@
-"""생산 첫 화면이 읽을 주문을 고르고 세우는 쿼리와, 주문별 첨부 수 · 제작 시작 시각 읽기."""
+"""생산 첫 화면이 읽을 주문을 고르고 세우는 쿼리와, 제작 시작 시각 읽기."""
 
 from __future__ import annotations
 
-import logging
 from typing import Any
 
-from sqlalchemy import String, and_, bindparam, cast, exists, or_, text
+from sqlalchemy import String, and_, cast, exists, or_
 from sqlalchemy import case as sql_case
 from sqlalchemy.orm import Query
 
 from foms.services.common.partner_order_filter import partner_order_clause
-from foms.services.drawing_confirm_cleanup import (
-    discount_superseded_drawing_rows,
-    load_structured_data_by_order,
-)
 from foms.services.erp_permissions import build_mine_sql_filter, mine_membership_clause
 from models import Order, ProductionRun
 
@@ -104,28 +99,6 @@ def _kpi_stage_label_from_erp_stage(stage: str, has_current_run: bool = False) -
     if stage in ('CONSTRUCTION', '시공'):
         return '제작완료'
     return None
-
-
-def fetch_production_attachment_counts(db: Any, page_rows: list[Any]) -> dict[int, int]:
-    att_counts: dict[int, int] = {}
-    if not page_rows:
-        return att_counts
-    try:
-        order_ids = [o.id for o in page_rows]
-        # 직접 쓴 SQL 에는 지운 첨부를 빼 주는 ORM 공통 거르기가 걸리지 않아 여기서 뺀다
-        stmt = text(
-            "SELECT order_id, COUNT(*) AS cnt FROM order_attachments "
-            "WHERE order_id = ANY(:order_ids) AND deleted_at IS NULL GROUP BY order_id"
-        )
-        stmt = stmt.bindparams(bindparam('order_ids', value=order_ids))
-        rows = db.execute(stmt).fetchall()
-        for r in rows:
-            att_counts[int(r.order_id)] = int(r.cnt)
-        # 새 도면으로 바뀐 옛 도면은 '도면' 탭 목록에서도 빠지므로 세지 않는다
-        discount_superseded_drawing_rows(db, att_counts, load_structured_data_by_order(db, order_ids))
-    except Exception as e:  # noqa: BLE001 — 첨부 수를 못 세어도 목록은 떠야 하니 로그만 남긴다.
-        logging.getLogger(__name__).warning("att_counts query failed: %s", e)
-    return att_counts
 
 
 def fetch_production_current_run_starts(db: Any, page_rows: list[Any]) -> dict[int, Any]:

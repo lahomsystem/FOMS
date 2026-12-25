@@ -9,10 +9,11 @@ import uuid
 from typing import Any, Callable, Optional, TypedDict, Unpack
 
 from sqlalchemy.orm import Session
+from sqlalchemy.orm.attributes import flag_modified
 
 from foms.areas.remake.queries.remake_service import close_visit, reopen_visit
 from foms.areas.remake.service import remake_state as rs
-from foms.core.order_doc import editing, execute_order_mutation, read_doc
+from foms.core.order_doc import editing, execute_order_mutation
 from foms.services.datetime_kst import get_today_kst, now_utc_naive
 from foms.services.notifications.drawing_order_change import format_spec_rows_display
 from foms.services.orders.item_construction_done import (
@@ -145,8 +146,11 @@ def _run(session: Session, policy_id: str, event_type: str, apply: Apply, *, ord
 
     def _mutate(sess: Session, orders: list[Order]) -> dict[int, list[str]]:
         order = orders[0]
-        with editing(order) as sd:
-            payload = apply(sess, sd, order, now)
+        # 글자로 담긴 옛 문서를 여기서 풀지 않으려고 `editing` 을 쓰지 않는다.
+        sd = copy.deepcopy(order.structured_data or {})
+        payload = apply(sess, sd, order, now)
+        order.structured_data = sd
+        flag_modified(order, "structured_data")
         reproject(order)
         sess.add(OrderEvent(order_id=order.id, event_type=event_type, payload=payload,
                             created_by_user_id=actor_user_id, created_at=now))
@@ -324,7 +328,7 @@ def cancel_remake(session: Session, *, order_id: int, actor_user_id: int, note: 
 def _close_in_tx(order: Order, *, command: str, to: str, actor_user_id: Optional[int],
                  note: str, now: Optional[datetime.datetime]) -> bool:
     """이미 잠근 주문의 열린 건을 닫는다. 커밋은 부르는 쪽이 한다."""
-    if rs.open_cycle(read_doc(order.structured_data)) is None:
+    if rs.open_cycle(order.structured_data) is None:
         return False
     now = now or now_utc_naive()
     with editing(order) as sd:
@@ -368,5 +372,5 @@ def advance_after_drawing_fix(sd: dict[str, Any], *, still_blocked: bool, actor_
 
 def reproject(order: Order) -> None:
     """평면 칸 ``remake_status`` 를 ``structured_data`` 에 맞춘다(갈고리가 sd 를 고친 뒤)."""
-    cycle = rs.open_cycle(read_doc(order.structured_data))
+    cycle = rs.open_cycle(order.structured_data)
     order.remake_status = cycle.get("status") if cycle is not None else None

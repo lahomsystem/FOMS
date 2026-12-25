@@ -21,7 +21,7 @@ PRODUCTION_PART_DEFS: tuple[tuple[str, str], ...] = (
     (PART_INSPECT, "검수"),
 )
 PRODUCTION_PART_KEYS: tuple[str, ...] = tuple(key for key, _ in PRODUCTION_PART_DEFS)
-PRODUCTION_PART_LABELS: dict[str, str] = dict(PRODUCTION_PART_DEFS)
+PRODUCTION_PART_LABELS: dict[str, str] = {key: label for key, label in PRODUCTION_PART_DEFS}
 
 #: 보기만 하는 공정. 카드와 색 이름표는 보이지만 단추와 표시 쓰기가 없고, 검수 조건 · 제작 완료 · 남은 도면에서 세지 않는다.
 #: ``steps.VIEW_ONLY_STEP_KEYS`` 와 같아야 하며 시험이 맞춰 본다.

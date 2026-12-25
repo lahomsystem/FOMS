@@ -1,4 +1,4 @@
-"""factory_complete.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""공장 하나의 제작 완료와 완료 취소. 할 수 있는지 판정하고, 마지막 공장이면 주문까지 완료한다."""
 
 from __future__ import annotations
 
@@ -49,7 +49,7 @@ def _fail(status: int, code: str, message: str, **extra: Any) -> Any:
 
 
 def _done_by_other_message(sd: dict[str, Any], factory: Optional[int] = None) -> str:
-    """그사이 남이 완료(§4-4) — "그사이 윤검수가 제작 완료했어요. 더 할 일은 없어요." · 공장이면 "그사이 강검수가 2공장 제작 완료했어요. …"."""
+    """그사이 다른 사람이 완료했다는 글. ``factory`` 를 주면 그 공장을, 안 주면 주문 전체를 완료한 사람을 적는다."""
     if factory is not None:
         name = str((factory_done_entry(sd, factory) or {}).get("by_name") or "").strip()
         what = f"{factory_label(factory)} 제작 완료"
@@ -62,8 +62,10 @@ def _done_by_other_message(sd: dict[str, Any], factory: Optional[int] = None) ->
 
 
 def _revising_fail(sd: dict[str, Any], factory: int, final: bool) -> Optional[Any]:
-    """도면 고치는 중 막힘 — 주문 통째(지금 그대로) · 그 공장에 막힌 도면 · 마지막 공장이면 막힌 도면 하나라도(= [제작 완료] 판정,
-    2026-11-25 설계서 §4-3 지휘 풀이). 도면별 막힘은 자료에 ``numbers``(막힌 장 번호)를 싣는다. 안 막히면 None."""
+    """도면을 고치는 중이면 거절하는 답, 아니면 None.
+
+    그 공장 도면이 막혔는지 본다. 마지막 공장이면 주문이 함께 완료되므로 다른 공장 도면이 막혀도 거절한다.
+    """
     block = blocked(sd)
     if block.whole:
         return _fail(409, DRAWING_REVISING, REVISING_MESSAGE)
@@ -74,15 +76,15 @@ def _revising_fail(sd: dict[str, Any], factory: int, final: bool) -> Optional[An
 
 
 def _factory_gate(db: Any, order: Optional[Order], user: Any, factory: int, done: bool) -> Optional[Any]:
-    """공장 완료 전 게이트(잠금 아래) — 막히면 응답 튜플."""
+    """권한 · 공장 · 단계를 보고 거절하는 답, 괜찮으면 None. 주문을 잠근 뒤에 부른다."""
     if order is None or order.status == "DELETED" or order.deleted_at is not None:
         return _fail(404, "NOT_FOUND", "주문을 찾을 수 없어요.")
     if not can_finish_factory(user, factory):
         return _fail(403, "FACTORY_FORBIDDEN", f"{factory_label(factory)} 제작 완료는 {factory_label(factory)} 계정이나 관리자만 할 수 있어요.",
                      factory=factory)
-    if not done and not can_revert_completed(user):  # 공장 완료 취소 = 반장 · 관리자만(사장님 2026-11-28, [완료 취소]와 같은 함수)
+    if not done and not can_revert_completed(user):
         return _fail(403, LEAD_ONLY_STEPS_CODE, factory_uncomplete_lead_only_message(factory), factory=factory)
-    if done and not can_complete_order(user):  # 공장 완료 = 반장 · 관리자 · 검수 파트 계정(2026-11-29 답 54, [제작 완료]와 같은 함수)
+    if done and not can_complete_order(user):
         return _fail(403, LEAD_ONLY_STEPS_CODE, factory_complete_lead_only_message(factory), factory=factory)
     sd = _ensure_dict(order.structured_data)
     if factory not in present_factories(sd):
@@ -95,52 +97,70 @@ def _factory_gate(db: Any, order: Optional[Order], user: Any, factory: int, done
     return None
 
 
+def _unchanged(sd: dict[str, Any]) -> Any:
+    """이미 그렇게 되어 있어 아무것도 쓰지 않았다는 답."""
+    return {"success": True, "data": {"factory_done": factory_done_payload(sd), "stage": "PRODUCTION",
+                                      "final": False, "changed": False}, "error": None}
+
+
+def _already_so(sd: dict[str, Any], user: Any, factory: int, done: bool) -> Optional[Any]:
+    """완료할 것을 이미 완료했거나 취소할 완료가 없으면 그 답, 할 일이 있으면 None."""
+    if not done:
+        return None if str(factory) in _done_table(sd) else _unchanged(sd)
+    alive = factory_done_entry(sd, factory)
+    if alive is None:
+        return None
+    if alive.get("by_user_id") not in (None, getattr(user, "id", None)):
+        return _fail(409, "FACTORY_DONE_ALREADY", _done_by_other_message(sd, factory), factory=factory)
+    return _unchanged(sd)
+
+
+def _is_last_factory(sd: dict[str, Any], factory: int) -> bool:
+    """도면이 있는 다른 공장이 모두 완료했는지."""
+    return all(factory_done_entry(sd, other) is not None for other in present_factories(sd) if other != factory)
+
+
+def _complete_factory(db: Any, order: Order, user: Any, sd: dict[str, Any], body: dict[str, Any],
+                      idem_key: Optional[str], *, factory: int, audit: AuditFn) -> Any:
+    """보류 · 도면 수정 · 덜 끝난 파트가 없으면 공장을 완료한다. 마지막 공장이면 주문을 시공 대기로 넘긴다."""
+    if _hold_active(sd)[0]:
+        return _fail(409, "HOLD_ACTIVE", hold_message(can_revert_completed(user)))
+    final = _is_last_factory(sd, factory)
+    revising = _revising_fail(sd, factory, final)
+    if revising is not None:
+        return revising
+    marks = order_marks(db, order.id)
+    state = complete_state(sd, marks, factory=factory)
+    if not state["ready"]:
+        return _fail(409, "FACTORY_NOT_READY", factory_left_message(factory, state), factory=factory, left=state["left"])
+    if final:
+        return _final_complete(db, order, user, sd, marks, body, idem_key, audit)
+    return _write_mark(db, order, user, factory, True, body, idem_key, audit)
+
+
 def finish_factory(db: Any, order_id: int, user: Any, body: dict[str, Any], idem_key: Optional[str], *, factory: int,
                    done: bool, audit: AuditFn) -> Any:
-    """공장 제작 완료 · 완료 취소(§4-14) — 응답 튜플. 잠금 아래에서 판정(두 공장 마지막 검수가 동시에 와도 한쪽만 '마지막').
+    """공장 하나를 제작 완료하거나(``done=True``) 완료 취소하고 답을 돌려준다. 저장까지 여기서 한다.
+
+    주문을 먼저 잠그고 판정한다. 안 그러면 두 공장이 동시에 완료할 때 둘 다 마지막이 아니라고 보아 주문이 생산에 남는다.
 
     Args:
-        db: 세션(커밋은 여기서).
-        order_id: 주문.
-        user: 누른 사람(이미 읽은 행).
-        body: 요청 몸(영수증 hash).
-        idem_key: 멱등 열쇠(없으면 None).
-        factory: 1 · 2.
-        done: True = 공장 완료, False = 공장 완료 취소.
-        audit: 감사 한 줄 함수(API 층).
+        body: 요청 내용. 같은 ``idem_key`` 로 다른 내용을 보낸 것을 알아채는 데 쓴다.
+        audit: 감사 기록 한 줄을 남기는 함수.
     """
     try:
         order = lock_order_row(db, order_id)
-        blocked = _factory_gate(db, order, user, factory, done)
-        if blocked is not None:
-            return blocked
+        refused = _factory_gate(db, order, user, factory, done)
+        if refused is not None:
+            return refused
         sd = _ensure_dict(order.structured_data)
-        alive = factory_done_entry(sd, factory)
+        settled = _already_so(sd, user, factory, done)
+        if settled is not None:
+            return settled
         if not done:
-            if str(factory) not in _done_table(sd):
-                return {"success": True, "data": {"factory_done": factory_done_payload(sd), "stage": "PRODUCTION",
-                                                          "final": False, "changed": False}, "error": None}
             return _write_mark(db, order, user, factory, False, body, idem_key, audit)
-        if alive is not None:
-            if alive.get("by_user_id") not in (None, getattr(user, "id", None)):
-                return _fail(409, "FACTORY_DONE_ALREADY", _done_by_other_message(sd, factory), factory=factory)
-            return {"success": True, "data": {"factory_done": factory_done_payload(sd), "stage": "PRODUCTION",
-                                                      "final": False, "changed": False}, "error": None}
-        if _hold_active(sd)[0]:
-            return _fail(409, "HOLD_ACTIVE", hold_message(can_revert_completed(user)))  # 글은 누른 사람에 맞춰(답 193)
-        others = [f for f in present_factories(sd) if f != factory]
-        final = all(factory_done_entry(sd, f) is not None for f in others)
-        revising = _revising_fail(sd, factory, final)  # 보류와 같은 자리(2026-11-25) — 마지막 공장(= 주문 제작 완료)도 여기서 막힌다
-        if revising is not None:
-            return revising
-        marks = order_marks(db, order_id)
-        state = complete_state(sd, marks, factory=factory)
-        if not state["ready"]:
-            return _fail(409, "FACTORY_NOT_READY", factory_left_message(factory, state), factory=factory, left=state["left"])
-        if final:
-            return _final_complete(db, order, user, sd, marks, body, idem_key, audit)
-        return _write_mark(db, order, user, factory, True, body, idem_key, audit)
-    except Exception:  # noqa: BLE001 - 최종 방어(구체 예외는 위에서 매핑) — 되감고 로그를 남긴 뒤 해요체 한 문장
+        return _complete_factory(db, order, user, sd, body, idem_key, factory=factory, audit=audit)
+    except Exception:  # noqa: BLE001 — 어떤 오류든 되돌리고, 화면이 읽을 수 있는 답으로 바꾼다.
         db.rollback()
         logger.exception("[PRODUCTION] factory-done failed order=%s factory=%s", order_id, factory)
         return _fail(500, "SAVE_FAILED", "저장하지 못했어요. 잠시 뒤 다시 해 주세요.")

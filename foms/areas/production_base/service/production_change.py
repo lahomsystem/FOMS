@@ -5,7 +5,7 @@ from __future__ import annotations
 import datetime as _dt
 import logging
 import re
-from typing import Any, List, Optional, Sequence, Tuple
+from typing import Callable, Any, List, Optional, Sequence, Tuple
 
 from sqlalchemy.orm import Session
 
@@ -89,6 +89,10 @@ def _year_near_today(month: int, day: int, today: _dt.date) -> Optional[str]:
     return best.isoformat() if best else None
 
 
+#: 받는 곳 ``(팀, 담당 이름, 역할)``.
+_Target = Tuple[Optional[str], Optional[str], Optional[str]]
+
+
 def _parse_move(detail: str) -> Tuple[Optional[str], Optional[str]]:
     """본문 ``7/6 → 7/4`` 에서 (옛 날짜, 새 날짜)를 읽는다. '미정' 이거나 못 읽으면 None."""
     match = _MOVE_RE.search(detail or "")
@@ -135,7 +139,7 @@ def _build_facts(fact_kind: Optional[str], detail: str, *, sheets: Optional[Sequ
         return None
 
 
-def _targets(db: Session, order: Order, fact_kind: Optional[str]) -> List[Tuple[Optional[str], Optional[str], Optional[str]]]:
+def _targets(db: Session, order: Order, fact_kind: Optional[str]) -> List[_Target]:
     """받는 곳 ``(target_team, target_manager_name, target_role)`` 목록.
 
     도면 종류는 생산팀만, 그 밖에는 생산팀과 그 주문의 담당 영업 쪽(:func:`drawing_notice_target`)이다.
@@ -162,7 +166,7 @@ def _alert_text(order: Order, kind: str, detail: str, explicit: Optional[str], *
     return label, title, message, fact_kind, facts
 
 
-def _new_row(db: Session, order: Order, target: Tuple[Optional[str], Optional[str], Optional[str]],
+def _new_row(db: Session, order: Order, target: _Target,
              text: Tuple[str, str, Optional[dict]], actor_user_id: Optional[int], actor_name: str) -> Tuple[Notification, int]:
     """받는 곳 하나에 알림 줄을 만들고 받는 사람에게 퍼뜨린다. ``(알림, 새로 받는 사람 수)``."""
 
@@ -186,6 +190,35 @@ def _new_row(db: Session, order: Order, target: Tuple[Optional[str], Optional[st
     # 관리자는 받지 않는다. 시공팀은 recipients 가 뺀다
     states = fan_out_new_notification(db, notif, actor_user_id=actor_user_id, skip_admins=True)
     return notif, len(states or [])
+
+
+def _recent_finder(db: Session, order: Order, fact_kind: Optional[str],
+                   label: str) -> Callable[[_Target], Optional[Notification]]:
+    """받는 곳마다 합칠 만한 최근 알림을 찾는 함수. 받는 곳이 여럿이어도 같은 시각을 기준으로 본다."""
+    now = now_utc_naive()
+    return lambda target: _find_recent_notification(db, int(order.id), target, now=now, fact_kind=fact_kind, label=label)
+
+
+def _send_to_targets(db: Session, order: Order, targets: List[_Target], text: Tuple[str, str, Optional[dict]],
+                     find: Optional[Callable[[_Target], Optional[Notification]]],
+                     actor: Tuple[Optional[int], str]) -> Tuple[List[Notification], bool]:
+    """받는 곳마다 최근 알림에 합치거나 새로 만든다. ``(알림 목록, 새로 만든 것이 있는가)``."""
+    notifications: List[Notification] = []
+    created = merged = recipients = 0
+    for target in targets:
+        prev = find(target) if find else None
+        if prev is not None:
+            prev.title, prev.message, prev.facts = text
+            merged += 1
+        else:
+            prev, reached = _new_row(db, order, target, text, *actor)
+            created += 1
+            recipients += reached
+        notifications.append(prev)
+    if created and not merged and recipients == 0:
+        # 받을 사람이 한 명도 없으면 아무도 모르게 되므로 영업 · CS 팀 모두에게 보낸다
+        notifications += [_new_row(db, order, (team, None, None), text, *actor)[0] for team in ("SALES", "CS")]
+    return notifications, created > 0
 
 
 def apply_production_change_alert(
@@ -234,38 +267,10 @@ def apply_production_change_alert(
                          **(floor_material or {}))
     label, title, message, fact_kind, facts = _alert_text(
         order, kind, detail, explicit, sheets=sheets, count=count, date_from=date_from, date_to=date_to, date=date)
-    now = now_utc_naive()
-    notifications: List[Notification] = []
-    created_any = False
-    merged_any = False
-    new_recipients = 0
-
-    def _add_row(team: Optional[str], manager: Optional[str], role: Optional[str]) -> None:
-        nonlocal created_any, new_recipients
-        notif, n_states = _new_row(
-            db, order, (team, manager, role), (title, message, facts), actor_user_id, actor_name)
-        new_recipients += n_states
-        notifications.append(notif)
-        created_any = True
-
-    for target in _targets(db, order, fact_kind or production_change_kind(title, None)):
-        prev = (
-            _find_recent_notification(db, int(order.id), target, now=now, fact_kind=fact_kind, label=label)
-            if merge else None
-        )
-        if prev is not None:
-            prev.title = title
-            prev.message = message
-            prev.facts = facts
-            notifications.append(prev)
-            merged_any = True
-            continue
-        _add_row(*target)
-    if created_any and not merged_any and new_recipients == 0:
-        # 받을 사람이 한 명도 없으면 아무도 모르게 되므로 영업 · CS 팀 모두에게 보낸다
-        for team in ("SALES", "CS"):
-            _add_row(team, None, None)
-    return notifications, created_any
+    text = (title, message, facts)
+    targets = _targets(db, order, fact_kind or production_change_kind(title, None))
+    find = _recent_finder(db, order, fact_kind, label) if merge else None
+    return _send_to_targets(db, order, targets, text, find, (actor_user_id, actor_name))
 
 
 def finalize_production_change_alert(

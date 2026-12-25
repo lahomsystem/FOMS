@@ -25,12 +25,6 @@
     "foms/services/production/floor_alarm.py:_drop_pocket_on_rollback"
    ]
   },
-  "foms/areas/production_base/queries/floor_alarm.py": {
-   "about": "floor_alarm.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
-   "from": [
-    "foms/services/production/floor_alarm.py:_merge_target"
-   ]
-  },
   "foms/areas/production_base/schemas/floor_alarm_reads.py": {
    "about": "floor_alarm_reads.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
    "from": [
@@ -47,7 +41,8 @@
     "foms/services/production/floor_alarm_reads.py:can_receive",
     "foms/services/production/floor_alarm_reads.py:actor_factory",
     "foms/services/production/floor_alarm_reads.py:Reads",
-    "foms/services/production/floor_alarm_reads.py:people"
+    "foms/services/production/floor_alarm_reads.py:people",
+    "foms/services/production/floor_alarm.py:_merge_target"
    ]
   },
   "foms/areas/production_base/queries/floor_alarm_reads.py": {

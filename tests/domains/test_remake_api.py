@@ -6,17 +6,32 @@
 """
 from __future__ import annotations
 
+import datetime
 import itertools
 import json
 import re
+from types import SimpleNamespace
 
 import pytest
+from sqlalchemy.exc import SQLAlchemyError
 from werkzeug.security import generate_password_hash
 
 import foms.api.remake as old_api
 from db import db_session
+from foms.areas.remake.queries import remake_rows as new_photos
+from foms.areas.remake.routes import remake as new_api
 from foms.areas.remake.routes.remake import NEW_VIEWS
+from foms.areas.remake.schemas import remake_notice as new_names
+from foms.areas.remake.schemas.remake_rows import VIEW_PREFIX
+from foms.areas.remake.service import remake_board as new_board
+from foms.areas.remake.service import remake_notice as new_notice
+from foms.areas.remake.service import remake_service as new_svc
+from foms.areas.remake.service import remake_state as new_rs
+from foms.services.notifications import remake_notice as old_notice
+from foms.services.orders import remake_service as old_svc
 from foms.services.orders import remake_state as rs
+from foms.services.production import remake_rows as old_rows
+from foms.services.shipment import remake_board as old_board
 from models import Notification, Order, OrderAttachment, OrderConstructionAttempt, OrderEvent, User
 from tests.support.remake_paths import patch_target
 
@@ -386,3 +401,225 @@ def test_new_code_answers_and_stores_the_same(client, monkeypatch, role, team, f
     assert results[0] == results[1]
     if role == "ADMIN":
         assert 500 not in (codes := {step[1] for step in results[0][:-2]}) and 200 in codes
+
+
+def _masked(value) -> list:
+    """시각과 새로 매긴 번호를 가린 값."""
+    text = json.dumps(value, ensure_ascii=False, sort_keys=True, default=str)
+    for pattern, word in _MASKS:
+        text = pattern.sub(word, text)
+    return json.loads(text)
+
+
+def _both_views(client, monkeypatch, ask) -> list:
+    """옛 view 와 새 view 를 번갈아 끼우고 같은 물음의 답(코드 · 본문 · 저장 금지 머리글)을 모은다."""
+    seen = []
+    for views in ({name: getattr(old_api, name.split(".")[1]) for name in NEW_VIEWS}, NEW_VIEWS):
+        for name, view in views.items():
+            monkeypatch.setitem(client.application.view_functions, name, view)
+        seen.append([(a.status_code, a.get_json(), a.headers.get("Cache-Control")) for a in ask()])
+    return seen
+
+
+def test_new_names_hold_the_same_values() -> None:
+    assert (new_names.SHIPMENT_TEAM, new_names.DRAWING_TEAM, new_names.ADMIN_ROLE) == (
+        old_notice._SHIPMENT_TEAM, old_notice._DRAWING_TEAM, old_notice._ADMIN_ROLE)
+    assert new_rs.REASONS == rs.REASONS and VIEW_PREFIX == old_rows._VIEW_PREFIX
+    assert new_board.KIND == old_board.KIND
+    assert new_rs.REASON_WORDS == old_board._REASON_WORDS
+    assert {s: new_rs.STATUS_WORDS.get(s) for s in rs.OPEN_STATUSES} == old_board._STATUS_WORDS
+    # 옛 상태 목록은 옮기지 않았다. 새 코드의 열린 상태 목록이 그 값을 모두 담는다.
+    assert set(new_rs.OPEN_STATUSES) == set(rs.STATUSES)
+
+
+# ── 저장하는 함수에 같은 값을 넣어 견준다(방문 줄이 있는 주문) ──
+_NOW = datetime.datetime(2026, 12, 20, 1, 2, 3)
+_REGISTER = ("register_remake", {"item_refs": ["idx:0"], "reason": "make", "note": "가짜 흠집"})
+_DECIDE = ("decide_remake", {"route": "factory", "decided_reason": "drawing"})
+_CALLS = {
+    "나머지는 달았다": [_REGISTER, _DECIDE, ("make_remake", {"step": "start"}),
+                 ("set_remake_visit", {"date": "2026-12-21", "time": "오전", "workers": ["가짜둘째"]}),
+                 ("make_remake", {"step": "done"}), ("set_remake_pay", {"amount": 30000}), ("close_on_complete", {})],
+    "하나도 못 달았다": [("register_remake", {**_REGISTER[1], "rest_installed": False}), ("cancel_remake", {"note": "가짜 까닭"})],
+    "정한 뒤 취소": [_REGISTER, _DECIDE, ("cancel_remake", {})],
+    "억지로 완료": [_REGISTER, ("close_on_forced_complete", {}), ("close_on_forced_complete", {})],
+    "주문 취소": [_REGISTER, ("close_on_order_cancel", {}), ("close_on_order_cancel", {})],
+}
+
+
+def _call(svc, oid: int, name: str, values: dict, actor: int):
+    order = _reload(oid)
+    if name.startswith("close_on"):
+        return getattr(svc, name)(order, actor_user_id=actor, now=_NOW)
+    if name != "make_remake":
+        values = {"actor_name": "가짜사람", **values} if name in ("register_remake", "set_remake_visit", "set_remake_pay") else values
+    if name == "set_remake_pay":
+        values = {**values, "cycle_id": order.structured_data["remake"]["current_cycle_id"]}
+    result = getattr(svc, name)(db_session, order_id=oid, actor_user_id=actor, scope_hash=f"{oid}-{name}-{values}"[:64],
+                                request_hash="같은 요청", now=_NOW, **values)
+    return result.replayed
+
+
+@pytest.mark.parametrize("calls", _CALLS)
+def test_new_service_stores_the_same(client, calls) -> None:
+    actor, results = _login(client).id, []
+    for svc in (old_svc, new_svc):
+        oid, seen = _order(), []
+        order = _reload(oid)
+        order.structured_data = {**order.structured_data, "construction": {"evidence": {
+            "after": [{"attachment_id": 1}], "signature": {"attachment_id": 3}}}}
+        db_session.add(OrderConstructionAttempt(order_id=oid, status="IN_PROGRESS", is_current=True, evidence={}))
+        db_session.commit()
+        for name, values in _CALLS[calls]:
+            told = _call(svc, oid, name, values, actor)
+            db_session.commit()
+            seen.append([name, told, _kept(oid)])
+        events = db_session.query(OrderEvent).filter_by(order_id=oid).order_by(OrderEvent.id)
+        seen.append([[e.event_type, e.payload, e.created_at] for e in events])
+        results.append(_masked(seen))
+    assert results[0] == results[1]
+    assert results[0][0][2][4][0]["status"] == ("REWORKED" if calls == "하나도 못 달았다" else "VISITED")
+
+
+@pytest.mark.parametrize("as_text", [False, True])
+def test_new_hooks_read_the_document_the_same(as_text) -> None:
+    """상태 칸 맞추기와 건 닫기. 문서가 사전이 아니라 글자로 담긴 주문에도 옛 코드와 똑같이 한다."""
+    results = []
+    for svc in (old_svc, new_svc):
+        doc = {"remake": {"current_cycle_id": "c1", "cycles": [{"cycle_id": "c1", "status": rs.MAKING}]}}
+        order = Order(structured_data=json.dumps(doc) if as_text else doc, remake_status="틀린 값")
+        svc.reproject(order)
+        first = order.remake_status
+        closed = svc.close_on_complete(order, actor_user_id=7, now=_NOW)
+        results.append([first, closed, order.remake_status, order.structured_data])
+    assert results[0] == results[1]
+    assert results[0][:3] == ([None, False, None] if as_text else [rs.MAKING, True, None])
+
+
+@pytest.mark.parametrize("name,values", [_REGISTER, _DECIDE, ("cancel_remake", {})])
+def test_new_service_leaves_a_text_document_alone(client, name, values) -> None:
+    """문서가 글자로 담긴 주문은 옛 코드가 고치지 못한다. 새 코드도 같은 오류를 내고 문서를 그대로 둔다."""
+    actor, results = _login(client).id, []
+    text = json.dumps({"remake": {"current_cycle_id": "c1", "cycles": [{"cycle_id": "c1", "status": rs.RECEIVED}]}})
+    for svc in (old_svc, new_svc):
+        oid = _order()
+        _reload(oid).structured_data = text
+        db_session.commit()
+        with pytest.raises(Exception) as caught:
+            _call(svc, oid, name, values, actor)
+        db_session.rollback()
+        results.append([caught.typename, str(caught.value), _kept(oid)])
+    assert results[0] == results[1] and results[0][2][3] == text
+
+
+# ── 알림 ──
+@pytest.mark.parametrize("kind", [old_notice.TYPE_REGISTERED, old_notice.TYPE_TO_FACTORY, old_notice.TYPE_MADE])
+def test_new_notice_tells_the_same_people(client, monkeypatch, kind) -> None:
+    lead = _login(client, role="STAFF", team="PRODUCTION")
+    lead.production_lead = True
+    not_lead = _login(client, role="STAFF", team="SHIPMENT")
+    not_lead.production_lead = True  # 생산팀이 아니면 반장으로 치지 않는다.
+    db_session.commit()
+    _login(client)
+    lead_id, results = lead.id, []
+    for notice in (old_notice, new_notice):
+        oid, sent = _order(), []
+        monkeypatch.setattr(notice, "enqueue_push_for_notification", lambda _id, db: sent.append("푸시"))
+        monkeypatch.setattr(notice, "emit_erp_notification_to_users", lambda users, body: sent.append(
+            [sorted(users), {k: v for k, v in body.items() if k not in ("notification_id", "order_id")}]))
+        monkeypatch.setattr(notice, "send_drawing_room_message", lambda db, order, text: sent.append(text))
+        made = notice.notify(db_session, _reload(oid), kind, no=2, items=["가짜장"], actor_user_id=None)
+        rows = db_session.query(Notification).filter_by(order_id=oid).order_by(Notification.id)
+        results.append([made, sent, [[n.notification_type, n.title, n.message, n.target_type, n.target_team, n.target_role,
+                                      n.target_user_id, n.is_read] for n in rows]])
+    assert results[0] == results[1]
+    assert results[0][0] > 0 and "푸시" in results[0][1]
+    if kind == old_notice.TYPE_TO_FACTORY:
+        assert [row[6] for row in results[0][2]] == [lead_id]
+
+
+# ── 답 꼴과 거절 ──
+def test_new_views_refuse_the_same(client, monkeypatch) -> None:
+    oid, gone = _order(), _order()
+    _reload(gone).status = "DELETED"
+    db_session.commit()
+
+    def ask() -> list:
+        answers = []
+        for target in (oid, gone, 2000000000):
+            answers.append(client.get(f"/api/orders/{target}/remake/form"))
+            answers += [_post(client, target, path, body) for path, body in (
+                ("/photos", {"photo_ids": [1]}), ("", {**_REG[1], "photo_ids": [1]}), ("", {**_REG[1], "photo_ids": {"0": 1}} if target != oid else {}),
+                ("/cancel", {}), ("/decide", {"route": "factory"}), ("/make", {"step": "start"}), ("/visit", _VISIT))]
+            answers += [client.post("/api/installer-pay/remake-line", json=body)
+                        for body in ({}, {"order_id": "글자"}, {"order_id": target, "amount": 1})]
+        return answers
+
+    codes = set()
+    for person in (None, ("STAFF", "SALES"), ("STAFF", "CONSTRUCTION"), ("ADMIN", "CS")):
+        if person:
+            _login(client, role=person[0], team=person[1])
+        old, new = _both_views(client, monkeypatch, ask)
+        assert old == new
+        codes |= {code for code, _body, _cache in old}
+    assert {200, 400, 403, 404, 409} <= codes
+
+
+def test_new_views_answer_the_same_when_saving_fails(client, monkeypatch) -> None:
+    _login(client)
+    oid = _order()
+
+    def broken(*_args, **_kwargs):
+        raise SQLAlchemyError("가짜 고장")
+
+    monkeypatch.setattr(old_api.svc, "register_remake", broken)
+    monkeypatch.setattr(new_api.svc, "register_remake", broken)
+    old, new = _both_views(client, monkeypatch, lambda: [_register(client, oid)])
+    for (_code, body, _cache), in (old, new):
+        body["error"].pop("request_id")  # 요청마다 새로 매기는 번호.
+    assert old == new and old[0][0] == 500
+    assert _status(oid) is None
+
+
+# ── 화면에 싣는 자료 ──
+def test_new_photos_are_the_same() -> None:
+    oid, ids = _order(), []
+    for key in (f"가짜/{oid}.jpg", " ", f" 가짜/{oid}-2.png "):
+        photo = OrderAttachment(order_id=oid, filename="가짜.jpg", file_type="image", category="construction",
+                                file_size=1, storage_key=key)
+        db_session.add(photo)
+        db_session.commit()
+        ids.append(photo.id)
+    for asked in ([], ids, [ids[0], ids[0], 2000000000]):
+        assert new_photos.read_photos(db_session, asked) == old_rows._photos(db_session, asked)
+    assert sorted(old_rows._photos(db_session, ids)) == [ids[0], ids[2]]
+
+
+@pytest.mark.parametrize("visit", [{}, {"date": "2026-12-20"}, {"date": "2026-12-20", "time": " 오전 "}, {"date": "글자", "time": "10:00"},
+                                   {"date": None, "time": "오후"}, {"date": "2026-12-21", "time": "오후 2시", "workers": ["가짜둘째", " "]}])
+def test_new_board_row_is_the_same(visit) -> None:
+    assert new_board._when(visit) == old_board._when(visit)
+    for status in (*rs.OPEN_STATUSES, rs.CLOSED, "없는 상태"):
+        for reason in (*rs.REASONS, "없는 까닭", None):
+            cycle = {"cycle_id": "c1", "no": 2, "status": status, "reason": "make", "decided_reason": reason, "visit": visit,
+                     "items": [{"name": "가짜장"}, {"name": ""}, "글자"], "first_installers": {"workers": ["가짜기사"]}, "note": " 메모 "}
+            order = SimpleNamespace(id=7, customer_name="가짜고객",
+                                    structured_data={"remake": {"current_cycle_id": "c1", "cycles": [cycle]}})
+            old = old_board._row(order, ["가짜셋째", "가짜기사"])
+            assert new_board._row(order, ["가짜셋째", "가짜기사"]) == old
+            assert (old is None) == (status not in rs.OPEN_STATUSES)
+
+
+def test_new_board_and_day_table_are_the_same(client) -> None:
+    _login(client)
+    for day in ("2026-12-21", "2026-12-20", None):
+        oid = _order()
+        _register(client, oid)
+        if day:
+            assert _post(client, oid, "/visit", {**_VISIT, "date": day}).status_code == 200
+    old = old_board.build_remake_board(db_session, ["가짜셋째", ""])
+    assert old is not None and len(old["rows"]) >= 3 and old["undecided"] >= 1
+    assert new_board.build_remake_board(db_session, ["가짜셋째", ""]) == old
+    dated = SimpleNamespace(schedule_dates=[SimpleNamespace(kind=old_board.KIND, date="2026-12-20"),
+                                            SimpleNamespace(kind="construction", date="2026-12-21")])
+    assert new_board.remake_visit_dates(dated) == old_board.remake_visit_dates(dated) == {"2026-12-20"}

@@ -25,10 +25,12 @@ import foms.api.production.orders as prod_api
 import foms.services.production.complete_order as complete_order_mod
 import foms.services.production.factory_complete as factory_complete_mod
 from db import db_session
+from foms.areas.production_steps.queries import factory_complete as new_factory_write
+from foms.areas.production_steps.service import factory_complete as new_factory_complete
 from foms.services.orders.drawing_factory import factory_done_entry
 from foms.services.orders.structured_form_projection import lock_server_owned_keys
 from foms.services.production.part_constants import WORK_PART_KEYS
-from models import Order, OrderEvent
+from models import Order, OrderEvent, User
 from tests.support.production_factory_seed import (
     TABLET,
     chip_traces,
@@ -42,6 +44,7 @@ from tests.support.production_factory_seed import (
 from tests.support.production_open_sheet import SHEET
 from tests.support.production_part_claim_seed import fresh, login, mark
 from tests.support.production_roles import BEFORE_LAST
+from tests.support.production_steps_read import answer_and_rows
 
 PARTS = WORK_PART_KEYS  # 엣지는 보기 전용(2026-12-10) — 완료 판정에 안 든다
 
@@ -330,3 +333,97 @@ def test_sheet_factory_api_reads_the_same_done_mark(client, people):
     assert moved.status_code == 200 and moved.get_json()["data"]["changed"][0]["to"] == 2
     worked = client.post(url, json={"items": [{"sheet_id": sheets[2], "factory": 1}]})  # 일한 장은 여전히 못 옮김(다른 까닭)
     assert worked.status_code == 409 and worked.get_json()["data"]["code"] == "SHEET_HAS_WORK"
+
+
+# ── 옛 코드와 새 코드(foms/areas/production_steps)가 같은 답을 하고 같은 것을 남기는지 ──
+_FIXING_LAST = {"drawing_fix": {"fixing": {"마지막 도면": {"by_name": "오가람"}}}}
+#: 이름: (주문에 얹을 내용, 다 만든 도면, 미리 완료한 공장, [(누른 사람, 공장, 완료인지, 멱등 키)], 마지막 답 번호, 코드, 저장했는지)
+_SAME_CASES = {
+    "먼저 끝낸 공장": ({}, range(3), (), [("insp1", 1, True, None)], 200, None, True),
+    "마지막 공장": ({}, range(3), (2,), [("insp1", 1, True, "k")], 200, None, True),
+    "두 공장 차례로": ({}, range(3), (), [("insp1", 1, True, "a"), ("insp2", 2, True, "b")], 200, None, True),
+    "같은 키 다시": ({}, range(3), (), [("admin", 1, True, "k"), ("admin", 1, False, None), ("admin", 1, True, "k")], 200, None, True),
+    "같은 키 다른 내용": ({}, range(3), (), [("admin", 1, True, "k"), ("admin", 1, False, "k")], 409, None, False),
+    "완료 취소": ({}, range(3), (2,), [("boss2", 2, False, "k")], 200, None, True),
+    "취소할 것 없음": ({}, range(3), (), [("boss2", 2, False, None)], 200, None, False),
+    "내가 이미 완료": ({}, range(3), (), [("insp2", 2, True, None), ("insp2", 2, True, None)], 200, None, True),
+    "남이 이미 완료": ({}, range(3), (), [("insp2", 2, True, None), ("admin", 2, True, None)], 409, "FACTORY_DONE_ALREADY", True),
+    "보류": ({"production": {"hold": {"active": True, "reason": "가짜 까닭"}}}, range(3), (), [("insp1", 1, True, None)],
+           409, "HOLD_ACTIVE", False),
+    "보류여도 이미 완료면 그대로": ({"production": {"hold": {"active": True, "reason": "가짜 까닭"}}}, range(3), (1,),
+                         [("insp1", 1, True, None)], 200, None, False),
+    "도면 통째로 고치는 중": ({"drawing_status": "RETURNED"}, range(3), (), [("insp1", 1, True, None)], 409, "DRAWING_REVISING", False),
+    "그 공장 도면을 고치는 중": (_FIXING_LAST, range(3), (), [("insp2", 2, True, None)], 409, "DRAWING_REVISING", False),
+    "다른 공장 도면을 고치는 중": (_FIXING_LAST, range(3), (), [("insp1", 1, True, None)], 200, None, True),
+    "마지막인데 다른 공장 도면을 고치는 중": (_FIXING_LAST, range(3), (2,), [("insp1", 1, True, None)], 409, "DRAWING_REVISING", False),
+    "덜 끝남": ({}, (0,), (), [("insp1", 1, True, None)], 409, "FACTORY_NOT_READY", False),
+    "다른 공장 계정": ({}, range(3), (), [("insp2", 1, True, None)], 403, "FACTORY_FORBIDDEN", False),
+    "반장 아닌 사람의 취소": ({}, range(3), (2,), [("insp2", 2, False, None)], 403, "LEAD_REQUIRED", False),
+    "검수 아닌 사람": ({}, range(3), (), [("cut", 1, True, None)], 403, "LEAD_REQUIRED", False),
+    "시공 단계": ({"workflow": {"stage": "CONSTRUCTION"}}, range(3), (), [("insp1", 1, True, None)], 409, "INVALID_STAGE", False),
+}
+
+
+def _same_order(people, extra, finished, done_before) -> int:
+    seed = mixed_order(3, f2=(2,), extra=extra)
+    _all_done(seed, finished, people["insp1"])
+    order = db_session.get(Order, seed.id)
+    sd = copy.deepcopy(order.structured_data)
+    fixing = (sd.get("drawing_fix") or {}).get("fixing")
+    if fixing:
+        sd["drawing_fix"]["fixing"] = {f"sheet:{sd['drawing_current_files'][2]['sheet_id']}": value for value in fixing.values()}
+    order.structured_data = sd
+    order.erp_stage_code = sd["workflow"]["stage"]
+    flag_modified(order, "structured_data")
+    db_session.commit()
+    for factory in done_before:
+        set_factory_done(seed.id, factory, seed.keys[2:] if factory == 2 else seed.keys[:2])
+    return seed.id
+
+
+def _press(module, oid: int, people, presses, audits: list) -> list:
+    """차례로 누르고 ``[내용, 상태 코드]`` 를 모은다. 옛 함수는 Flask 응답을, 새 함수는 dict 를 준다."""
+    out = []
+    for who, factory, done, key in presses:
+        user = db_session.get(User, people[who].id)
+        answer = module.finish_factory(db_session, oid, user, {"factory": factory, "done": done}, key, factory=factory, done=done,
+                                       audit=lambda *args, **kwargs: audits.append(repr((args[1:], kwargs))))
+        body, status = answer if isinstance(answer, tuple) else (answer, 200)
+        out.append([body if isinstance(body, dict) else body.get_json(), status])
+    return out
+
+
+@pytest.fixture
+def in_request(client):
+    """옛 함수가 답을 만들 때 쓰는 요청 자리."""
+    with client.application.test_request_context():
+        yield
+
+
+@pytest.mark.parametrize("case", _SAME_CASES)
+def test_new_code_finishes_a_factory_the_same(in_request, people, monkeypatch, case):
+    extra, finished, done_before, presses, status, code, wrote = _SAME_CASES[case]
+    people["cut"] = factory_user("김재단", part="cut")
+    oid = _same_order(people, extra, finished, done_before)
+    old_audits, new_audits = [], []
+    old = answer_and_rows(monkeypatch, lambda: _press(factory_complete_mod, oid, people, presses, old_audits))
+    new = answer_and_rows(monkeypatch, lambda: _press(new_factory_complete, oid, people, presses, new_audits))
+    assert new == old and new_audits == old_audits
+    body, answered = new[0][-1]
+    assert (answered, (body.get("data") or {}).get("code"), new[2]) == (status, code, wrote)
+
+
+def test_new_code_refuses_missing_order_and_save_error_the_same(in_request, people, monkeypatch):
+    oid = _same_order(people, {}, range(3), ())
+    missing = [answer_and_rows(monkeypatch, lambda m=module: _press(m, oid + 999, people, [("admin", 1, True, None)], []))
+               for module in (factory_complete_mod, new_factory_complete)]
+    assert missing[0] == missing[1] and missing[1][0][0][1] == 404
+
+    def broken(*_args, **_kwargs):
+        raise RuntimeError("가짜 저장 오류")
+
+    monkeypatch.setattr(factory_complete_mod, "execute_order_mutation", broken)
+    monkeypatch.setattr(new_factory_write, "execute_order_mutation", broken)
+    failed = [answer_and_rows(monkeypatch, lambda m=module: _press(m, oid, people, [("insp1", 1, True, None)], []))
+              for module in (factory_complete_mod, new_factory_complete)]
+    assert failed[0] == failed[1] and failed[1][0][0][1] == 500 and failed[1][2] is False

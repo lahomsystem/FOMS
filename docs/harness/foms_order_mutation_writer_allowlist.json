@@ -225,6 +225,12 @@
       "reason": "foms/api/production/orders.py 의 주문 고치기를 옮긴 새 코드. transition_order 뒤 같은 트랜잭션에서만 불리고 deepcopy → 재대입 → flag_modified 로 쓴다."
     },
     {
+      "path": "foms/areas/remake/service/remake_service.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-PROD-01",
+      "reason": "foms/services/orders/remake_service.py 를 옮긴 새 코드. 옛것처럼 _run 이 execute_order_mutation 콜백 안에서만(행 잠금 · 버전 +1 · 멱등 키 · 영수증) deepcopy → 재대입 → flag_modified 로 쓴다. 글자로 담긴 옛 문서를 풀지 않으려고 공용 editing 대신 직접 적었다."
+    },
+    {
       "path": "foms/services/production/start_run.py",
       "classification": "CANONICAL",
       "owner": "STATE-PROD-01",

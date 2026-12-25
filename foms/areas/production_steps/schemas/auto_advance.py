@@ -1,4 +1,4 @@
-"""auto_advance.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""시공일이 다가온 묶음을 밤에 제작 완료로 넘길 때 쓰는 값."""
 
 from __future__ import annotations
 

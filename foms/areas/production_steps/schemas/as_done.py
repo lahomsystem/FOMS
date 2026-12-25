@@ -1,4 +1,4 @@
-"""as_done.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""AS 제작 완료와 그 취소를 남기는 기록 이름."""
 
 from __future__ import annotations
 

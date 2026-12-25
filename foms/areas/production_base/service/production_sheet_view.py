@@ -59,8 +59,6 @@ from foms.areas.production_base.service.production_dashboard_display import (
     _production_product_label,
     _production_quest_sales_state,
     _production_stage_label_from_stage,
-    _spec_rows_whd,
-    _whd_text,
 )
 from foms.areas.production_base.service.production_home_read_model import (
     PRODUCTION_HOME_STAGE_CODES,
@@ -69,6 +67,11 @@ from foms.areas.production_base.service.production_home_read_model import (
     production_home_steps,
 )
 from foms.areas.production_base.service.sheet_day import apply_sheet_day, items_on_day
+from foms.areas.production_base.service.sheet_items import (
+    _prod_sheet_load_md,
+    _prod_sheet_spec_rows_view,
+    _prod_sheet_total_units,
+)
 from foms.areas.production_base.service.sheet_parts import sheet_part_extras
 from foms.areas.production_base.service.sheet_step_lines import sheet_step_lines
 from foms.areas.production_base.service.ship_dates import due_day, order_ship_dates
@@ -84,7 +87,6 @@ from foms.services.erp_display import (
     _erp_get_stage,
     _normalize_date_to_yyyymmdd,
 )
-from foms.services.erp_template_filters import eval_spec_width_mm, item_spec_w300_value
 from foms.services.files.list_thumb import list_thumb_url
 from foms.services.notifications.drawing_deadline_alert import sheet_alert_line
 from foms.areas.production_base.schemas.request_dates import production_split_note
@@ -102,69 +104,6 @@ from models import Order, ProductionRun
 
 _PROD_SHEET_IMG_EXT = ('.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp')
 _WEEKDAY_KO = '월화수목금토일'
-
-
-def _prod_item_total_w_mm(item: dict[str, Any]) -> float:
-    """품목의 가로 폭 합(mm). ``spec_rows`` 가 있으면 줄마다 더하고, 없으면 품목의 규격 글로 셈한다.
-
-    ``item_spec_w300_value`` 와 같은 규칙이고, 300 으로 나누기 전 값이다.
-    """
-    if not isinstance(item, dict):
-        return 0.0
-    spec_rows = item.get('spec_rows')
-    if spec_rows and isinstance(spec_rows, list):
-        total = 0.0
-        for row in spec_rows:
-            if isinstance(row, dict):
-                total += eval_spec_width_mm(row.get('spec_width') or row.get('w') or '')
-        return total
-    return eval_spec_width_mm(item.get('spec_width') or item.get('spec') or '')
-
-
-def _prod_item_whd(item: dict[str, Any]) -> str:
-    """'만들 것'에 적는 치수 글('W3100 × D500 × H2300'). 칸이 여럿이면 ' / ' 로 잇고, 값이 없는 치수는 뺀다.
-
-    ``spec_rows`` 가 있으면 그것만 읽는다. 글을 만드는 규칙은 ``production_dashboard_display._whd_text`` 에 있다.
-    """
-    if isinstance(item.get('spec_rows'), list) and item.get('spec_rows'):
-        return _spec_rows_whd(item)
-    return _whd_text(item)
-
-
-def _prod_sheet_spec_rows_view(items: list[Any]) -> list[dict[str, Any]]:
-    """'만들 것' 표의 줄. ``{label: 품목, w: 가로 mm, whd: 치수 글, qty: 수량}``."""
-    view: list[dict[str, Any]] = []
-    for item in items:
-        if not isinstance(item, dict):
-            continue
-        w_mm = _prod_item_total_w_mm(item)
-        view.append({
-            'label': item.get('product_name') or item.get('name') or '품목',
-            'w': ('%g' % w_mm) if w_mm else '-',
-            'whd': _prod_item_whd(item),
-            'qty': item.get('quantity') or item.get('qty') or 1,
-        })
-    return view
-
-
-def _prod_sheet_total_units(items: list[Any]) -> str:
-    """총 자수. 모든 품목의 가로 폭을 300 으로 나눠 더하고 소수 한 자리로 적는다."""
-    total = 0.0
-    for item in items:
-        total += item_spec_w300_value(item)
-    return f"{total:.1f}"
-
-
-def _prod_sheet_load_md(value: Any) -> str:
-    """날짜를 'M/D' 로 적는다. 비었거나 못 읽으면 '-'."""
-    norm = _normalize_date_to_yyyymmdd(value)
-    if not norm:
-        return '-'
-    try:
-        d = datetime.datetime.strptime(norm, '%Y-%m-%d').date()
-    except (TypeError, ValueError):
-        return '-'
-    return f"{d.month}/{d.day}"
 
 
 def _small_drawing_url(entry: dict[str, Any], view: str) -> str:
@@ -385,6 +324,97 @@ def _day_items_view(sd: dict[str, Any], items: list[Any], groups: list[Any], pic
     }
 
 
+def _construction_date(sd: dict[str, Any]) -> Any:
+    """주문 자료에 적힌 시공일."""
+    return ((sd.get('schedule') or {}).get('construction') or {}).get('date')
+
+
+def _has_current_run(db: Any, order_id: int) -> bool:
+    """제작을 시작한 주문인지."""
+    return (
+        db.query(ProductionRun.id)
+        .filter(ProductionRun.order_id == order_id, ProductionRun.is_current.is_(True))
+        .first()
+        is not None
+    )
+
+
+def _reason_text(block: dict[str, Any]) -> str:
+    """보류 · 수정 제작 까닭. 글이 아니면 빈 글."""
+    return (block.get('reason') or '').strip() if isinstance(block.get('reason'), str) else ''
+
+
+def _base_sheet(order: Order, sd: dict[str, Any], items: list[dict[str, Any]], stage_label: str) -> dict[str, Any]:
+    """작은 창과 전체 화면이 함께 쓰는 값."""
+    notes_raw = sd.get('notes')
+    _prod = sd.get('production') if isinstance(sd.get('production'), dict) else {}
+    _hold = _prod.get('hold') if isinstance(_prod.get('hold'), dict) else {}
+    _rework = _prod.get('rework') if isinstance(_prod.get('rework'), dict) else {}
+    return {
+        'id': order.id,
+        'customer_name': (((sd.get('parties') or {}).get('customer') or {}).get('name')) or '-',
+        'load_md': _prod_sheet_load_md(_construction_date(sd)),
+        'total_units_display': _prod_sheet_total_units(items),
+        'spec_rows_view': _prod_sheet_spec_rows_view(items),
+        'notes_text': notes_raw.strip() if isinstance(notes_raw, str) else '',
+        'drawing_thumb': _prod_sheet_drawing_thumb(sd),
+        'hold_active': bool(_hold.get('active')),
+        'hold_reason': _reason_text(_hold),
+        'rework_active': bool(_rework.get('active')),
+        'rework_reason': _reason_text(_rework),
+        'rework_count': int(_rework.get('count') or 0),
+        # 확정 뒤 취소한 품목. 머리에 '화장대 취소' 표를 달고 '만들 것'에는 줄을 그어 남긴다. 총 자수에는 넣지 않는다
+        'item_cancel_tag': cancel_tag(cancel_names(sd)),
+        'cancelled_rows_view': _prod_sheet_spec_rows_view(cancelled_after_confirm(sd)),
+        'hold_history': _prod.get('hold_history') if isinstance(_prod.get('hold_history'), list) else [],
+        'stage': stage_label,
+        'is_sales_approved': bool(_production_quest_sales_state(sd, stage_label, order.erp_stage_code)[0]),
+        # [제작 완료] 확인 창에 더하는 한 줄. 서로 다른 시공일이 둘 이상일 때만 글이 있다
+        'production_split_note': production_split_note(sd),
+    }
+
+
+def _attach_changes(db: Any, order: Order, user: Any, sheet: dict[str, Any]) -> None:
+    """바뀐 것을 단다. 아직 확인하지 않은 것과 전체를 따로 둔다."""
+    found = collect_production_change_alerts(db, [order], user.id if user else None).get(order.id) or {"alerts": [], "history": []}
+    sheet['change_alerts'] = found['alerts']
+    sheet['has_changes'] = bool(found['alerts'])
+    sheet['change_history'] = found['history']
+    sheet['has_change_history'] = bool(found['history'])
+
+
+def _attach_day(order: Order, sd: dict[str, Any], items: list[dict[str, Any]], sheet: dict[str, Any], marks: list[Any],
+                user: Any, day: Any) -> None:
+    """공장 줄을 달고, 날짜를 나눈 주문이면 고른 날의 도면과 품목만 남긴다."""
+    stage_label = sheet['stage']
+    # 두 공장이 섞인 주문만 공장 줄과 공장 단추를 둔다. 한 공장 주문은 None
+    sheet['factory_sheet'] = factory_sheet_view(sd, marks, user, stage_label=stage_label)
+    groups = order_date_groups(order, sd)
+    sheet['day_pick'] = apply_sheet_day(sheet, groups, day)  # 고른 날이 없으면 None
+    if sheet['day_pick']:
+        sheet['construction_label'] = _construction_label(day)
+        sheet.update(_day_items_view(sd, items, groups, sheet['day_pick']))
+    sheet['date_sheet'] = date_sheet_view(sd, marks, user, stage_label=stage_label, groups=groups)  # 날짜별 완료 단추. 날짜를 나누지 않은 주문은 None
+
+
+def _attach_buttons(sd: dict[str, Any], sheet: dict[str, Any], marks: list[Any], user: Any) -> None:
+    """보는 사람이 누를 수 있는 단추와 그 확인 창에 쓰는 값을 단다."""
+    # 공정 칸을 못 쓰는 계정이거나 도면이 모두 남의 공장이면 읽기 전용으로 두고 까닭을 적는다. 공정 API 의 거절과 같은 판정이다
+    lock = steps_lock(user)
+    note = lock.message if lock else steps_factory_note(user, sd)
+    # can_revert: 주문 전체를 바꾸는 단추는 반장 · 관리자에게만 그린다. [완료 취소] · [수정 제작] API 의 거절과 같은 함수다
+    sheet.update(steps_locked=bool(note), steps_locked_note=note or '', can_revert=can_revert_completed(user))
+    # 검수 계정에게는 재단 · 조립 · 검수가 모두 끝난 주문에서만 [제작 완료]와 자기 공장의 완료 단추를 더 그린다
+    sheet.update(can_finish=is_inspect_account(user), steps_all_done=steps_all_done(sd, marks))
+    # 도면을 골라 수정 제작 중이면 카드 표시가 모두 미정이어도 카드를 쓴 주문으로 본다
+    if not sheet['uses_cards'] and parts_in_use(sd, marks):
+        sheet.update(uses_cards=True, complete_why=(complete_block_body(sd, marks) or {}).get('message', ''))
+    # 고르기 창은 [수정 제작] 단추가 보이는 화면에만 필요하다
+    sheet['rework_pick'] = _rework_pick(sd, user) if sheet['can_revert'] and sheet['stage'] == '제작완료' else None
+    # 고치는 중이라 막힌 도면이 있을 때만 확인 창에 더할 값이 있다. 없으면 None
+    sheet['fix_confirm'] = confirm_extras(sd).get('fix')
+
+
 def build_production_sheet_view(db: Any, order: Order, user: Any, *, full: bool = False,
                                 today: datetime.date | None = None, notes: bool = False, lang: str = KO,
                                 day: Any = None) -> dict[str, Any]:
@@ -402,75 +432,18 @@ def build_production_sheet_view(db: Any, order: Order, user: Any, *, full: bool 
     """
     sd = _ensure_dict(order.structured_data)
     items = drop_no_drawing(active_items(sd))  # 취소한 품목과 "도면 없음" 품목은 만들지 않으니 뺀다
-    construction_date = (((sd.get('schedule') or {}).get('construction') or {}).get('date'))
-    notes_raw = sd.get('notes')
-    _prod = sd.get('production') if isinstance(sd.get('production'), dict) else {}
-    _hold = _prod.get('hold') if isinstance(_prod.get('hold'), dict) else {}
-    _rework = _prod.get('rework') if isinstance(_prod.get('rework'), dict) else {}
-    has_run = (
-        db.query(ProductionRun.id)
-        .filter(ProductionRun.order_id == order.id, ProductionRun.is_current.is_(True))
-        .first()
-        is not None
-    )
-    stage_label = _production_stage_label_from_stage(order.erp_stage_code, has_run) or '기타'
-    is_sales_approved = _production_quest_sales_state(sd, stage_label, order.erp_stage_code)[0]
-    sheet: dict[str, Any] = {
-        'id': order.id,
-        'customer_name': (((sd.get('parties') or {}).get('customer') or {}).get('name')) or '-',
-        'load_md': _prod_sheet_load_md(construction_date),
-        'total_units_display': _prod_sheet_total_units(items),
-        'spec_rows_view': _prod_sheet_spec_rows_view(items),
-        'notes_text': notes_raw.strip() if isinstance(notes_raw, str) else '',
-        'drawing_thumb': _prod_sheet_drawing_thumb(sd),
-        'hold_active': bool(_hold.get('active')),
-        'hold_reason': (_hold.get('reason') or '').strip() if isinstance(_hold.get('reason'), str) else '',
-        'rework_active': bool(_rework.get('active')),
-        'rework_reason': (_rework.get('reason') or '').strip() if isinstance(_rework.get('reason'), str) else '',
-        'rework_count': int(_rework.get('count') or 0),
-        # 확정 뒤 취소한 품목. 머리에 '화장대 취소' 표를 달고 '만들 것'에는 줄을 그어 남긴다. 총 자수에는 넣지 않는다
-        'item_cancel_tag': cancel_tag(cancel_names(sd)),
-        'cancelled_rows_view': _prod_sheet_spec_rows_view(cancelled_after_confirm(sd)),
-        'hold_history': _prod.get('hold_history') if isinstance(_prod.get('hold_history'), list) else [],
-        'stage': stage_label,
-        'is_sales_approved': bool(is_sales_approved),
-        # [제작 완료] 확인 창에 더하는 한 줄. 서로 다른 시공일이 둘 이상일 때만 글이 있다
-        'production_split_note': production_split_note(sd),
-    }
+    stage_label = _production_stage_label_from_stage(order.erp_stage_code, _has_current_run(db, order.id)) or '기타'
+    sheet = _base_sheet(order, sd, items, stage_label)
     attach_production_drawing_gate(db, [sheet], {order.id: order})
-    _sc = collect_production_change_alerts(db, [order], user.id if user else None).get(order.id) or {"alerts": [], "history": []}
-    sheet['change_alerts'] = _sc['alerts']
-    sheet['has_changes'] = bool(_sc['alerts'])
-    sheet['change_history'] = _sc['history']
-    sheet['has_change_history'] = bool(_sc['history'])
+    _attach_changes(db, order, user, sheet)
     if full:
         marks = order_marks(db, order.id)
-        sheet.update(_full_sheet_extras(sd, items, construction_date, stage_label, marks, today or get_today_kst(), user))
+        sheet.update(_full_sheet_extras(sd, items, _construction_date(sd), stage_label, marks, today or get_today_kst(), user))
         if notes:
             attach_sheet_notes(db, order, user, sheet['drawing_files'])
         _attach_as(db, order, sd, sheet, today or get_today_kst(), notes=notes)
-        # 두 공장이 섞인 주문만 공장 줄과 공장 단추를 둔다. 한 공장 주문은 None
-        sheet['factory_sheet'] = factory_sheet_view(sd, marks, user, stage_label=stage_label)
-        groups = order_date_groups(order, sd)
-        sheet['day_pick'] = apply_sheet_day(sheet, groups, day)  # 고른 날이 없으면 None
-        if sheet['day_pick']:
-            sheet['construction_label'] = _construction_label(day)
-            sheet.update(_day_items_view(sd, items, groups, sheet['day_pick']))
-        sheet['date_sheet'] = date_sheet_view(sd, marks, user, stage_label=stage_label, groups=groups)  # 날짜별 완료 단추. 날짜를 나누지 않은 주문은 None
-        # 공정 칸을 못 쓰는 계정이거나 도면이 모두 남의 공장이면 읽기 전용으로 두고 까닭을 적는다. 공정 API 의 거절과 같은 판정이다
-        lock = steps_lock(user)
-        note = lock.message if lock else steps_factory_note(user, sd)
-        # can_revert: 주문 전체를 바꾸는 단추는 반장 · 관리자에게만 그린다. [완료 취소] · [수정 제작] API 의 거절과 같은 함수다
-        sheet.update(steps_locked=bool(note), steps_locked_note=note or '', can_revert=can_revert_completed(user))
-        # 검수 계정에게는 재단 · 조립 · 검수가 모두 끝난 주문에서만 [제작 완료]와 자기 공장의 완료 단추를 더 그린다
-        sheet.update(can_finish=is_inspect_account(user), steps_all_done=steps_all_done(sd, marks))
-        # 도면을 골라 수정 제작 중이면 카드 표시가 모두 미정이어도 카드를 쓴 주문으로 본다
-        if not sheet['uses_cards'] and parts_in_use(sd, marks):
-            sheet.update(uses_cards=True, complete_why=(complete_block_body(sd, marks) or {}).get('message', ''))
-        # 고르기 창은 [수정 제작] 단추가 보이는 화면에만 필요하다
-        sheet['rework_pick'] = _rework_pick(sd, user) if sheet['can_revert'] and stage_label == '제작완료' else None
-        # 고치는 중이라 막힌 도면이 있을 때만 확인 창에 더할 값이 있다. 없으면 None
-        sheet['fix_confirm'] = confirm_extras(sd).get('fix')
+        _attach_day(order, sd, items, sheet, marks, user, day)
+        _attach_buttons(sd, sheet, marks, user)
         sheet['dw_wait'] = _drawing_wait(db, order, sd, today, lang)  # 도면이 안 내려온 주문의 도면 칸 글
     if lang == EN:
         localize_sheet(sheet, sd)

@@ -5,6 +5,7 @@ from __future__ import annotations
 import datetime
 from typing import Any, Callable, Iterable, Optional
 
+from foms.areas.production_base.queries.floor_alarm_text import merge_head
 from foms.areas.production_base.schemas.floor_alarm_reads import RECENT_HOURS, Alarm
 from foms.areas.production_base.service import floor_alarm_text as T
 from foms.areas.production_base.service import mark_crew as mc
@@ -143,3 +144,16 @@ def people(marks: Iterable[Any], key_numbers: dict[str, Any], *, done: bool, par
             if uid is not None and mc.is_done(item) == done:
                 out.setdefault(int(uid), set()).update(n for n in (key_numbers[key],) if n)
     return out
+
+
+def merge_target(reads: Reads, order_id: Any, actor_id: Any, alarm: Alarm) -> Any:
+    """합칠 앞 알람 — 60초 안에 같은 사람이 같은 주문으로 같은 사람에게 보낸, 아직 안 누른 같은 종류의 알람. 없으면 None."""
+    if alarm.render is None or order_id is None:
+        return None
+    head = merge_head(alarm.title)
+    for notif, state in reversed(reads.recent(int(order_id))):
+        if (notif.notification_type == alarm.ntype and state.user_id == alarm.user_id and state.ack_at is None
+                and state.archived_at is None and notif.created_by_user_id == actor_id and merge_head(notif.title) == head
+                and (reads.now - notif.created_at).total_seconds() <= MERGE_SECONDS):
+            return notif
+    return None

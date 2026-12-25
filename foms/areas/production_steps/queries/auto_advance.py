@@ -1,4 +1,4 @@
-"""auto_advance.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""시공일이 다가와 밤에 시공 대기로 넘길 생산 단계 주문을 찾는다."""
 
 from __future__ import annotations
 
@@ -16,10 +16,9 @@ from models import Order
 
 
 def candidate_ids(db: Any, *, today: datetime.date, days_ahead: int) -> list[int]:
-    """생산 단계 ERP 주문 중 시공일이 ``today + days_ahead`` 이하인 주문 id(지난 날짜 포함, id 순).
+    """생산 단계 주문 가운데 시공일이 ``today + days_ahead`` 까지인 주문 번호. 지난 날짜도 넣고 번호 순으로 준다.
 
-    날짜 나눔 주문(설계서 2026-12-17 §6-1)은 주문 칸 첫 날보다 이른 제품 날이 있을 수 있어, 생산 단계 ERP 주문을 한 번 더 읽어
-    :func:`split_groups`(지방 상차일 주문은 한 덩어리)로 거른다(밤에 한 번이라 화면 성능과 무관). 스위치가 꺼졌으면 늘 빈 목록이라 옛 결과와 같다.
+    제품마다 시공일이 다른 주문은 주문에 적힌 날보다 이른 제품이 있을 수 있어, 제품 날짜로 한 번 더 찾는다.
     """
     limit = (today + datetime.timedelta(days=days_ahead)).isoformat()
     base = (
@@ -40,10 +39,10 @@ def candidate_ids(db: Any, *, today: datetime.date, days_ahead: int) -> list[int
         for oid, sd, regional, loading in rows.filter(*base).order_by(Order.id).all():
             if int(oid) in ids:
                 continue
-            groups = split_groups(_ensure_dict(sd), regional=regional, loading_date=loading)  # 지방 상차일 = 한 덩어리
+            groups = split_groups(_ensure_dict(sd), regional=regional, loading_date=loading)
             if groups and groups[0].day <= limit:
                 ids.add(int(oid))
-    except Exception:  # 날짜 나눔 후보 읽기가 깨져도 주문 칸 날짜로 고른 주문은 그대로 넘긴다
+    except Exception:  # noqa: BLE001 — 제품 날짜를 읽다 오류가 나도 주문 날짜로 찾은 주문은 넘긴다.
         logger.exception("[PRODUCTION] auto-advance split candidates failed limit=%s", limit)
         db.rollback()
     return sorted(ids)

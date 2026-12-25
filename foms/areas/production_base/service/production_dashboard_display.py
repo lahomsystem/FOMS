@@ -186,6 +186,28 @@ def _production_quest_sales_state(
     return bool(approved), active_quest
 
 
+def _making_cells(sd: dict[str, Any]) -> dict[str, Any]:
+    """보류 · 수정 제작 · 품목 취소를 적는 칸."""
+    _prod = sd.get('production') if isinstance(sd.get('production'), dict) else {}
+    _hold = _prod.get('hold') if isinstance(_prod.get('hold'), dict) else {}
+    _rework = _prod.get('rework') if isinstance(_prod.get('rework'), dict) else {}
+    _hold_history = _prod.get('hold_history') if isinstance(_prod.get('hold_history'), list) else []
+    _cancelled = cancel_names(sd)  # 확정 뒤 취소한 품목
+    return {
+        # hold_days 는 보류가 꺼져 있어도 계산되므로 템플릿은 hold_active 일 때만 읽는다
+        'hold_active': bool(_hold.get('active')),
+        'hold_days': _production_hold_days(_hold.get('at')),
+        # 다시 제작한 횟수와 지난 보류 횟수. 완료된 뒤에도 카드 · 시트의 이력 표에 쓴다
+        'rework_count': int(_rework.get('count') or 0),
+        'rework_active': bool(_rework.get('active')),  # 날짜 줄의 '수정 제작' 표
+        # 품목이 취소된 주문의 빨간 표('화장대 취소'). 확인과 상관없이 늘 보인다
+        'item_cancel_tag': cancel_tag(_cancelled),
+        'item_cancel_short': cancel_short(_cancelled),  # 좁은 칸에는 "취소 1"만 보인다
+        'item_cancel_names': _cancelled,
+        'hold_history_count': len(_hold_history),
+    }
+
+
 def _enrich_one_production_order(
     o: Any,
     sd: dict[str, Any],
@@ -199,11 +221,6 @@ def _enrich_one_production_order(
     alerts = _erp_alerts(o, sd, att_n)
     _construction_date = (((sd.get('schedule') or {}).get('construction') or {}).get('date'))
     _first_item, _items = _production_first_item(sd, drawn_only=True)  # "도면 없음" 품목은 공장 카드에서 뺀다
-    _prod = sd.get('production') if isinstance(sd.get('production'), dict) else {}
-    _hold = _prod.get('hold') if isinstance(_prod.get('hold'), dict) else {}
-    _rework = _prod.get('rework') if isinstance(_prod.get('rework'), dict) else {}
-    _hold_history = _prod.get('hold_history') if isinstance(_prod.get('hold_history'), list) else []
-    _cancelled = cancel_names(sd)  # 확정 뒤 취소한 품목
     return {
         'id': o.id,
         'is_erp_order': o.is_erp_order,
@@ -212,17 +229,7 @@ def _enrich_one_production_order(
         'customer_name': (((sd.get('parties') or {}).get('customer') or {}).get('name')) or '-',
         'address': (((sd.get('site') or {}).get('address_full')) or ((sd.get('site') or {}).get('address_main'))) or '-',
         'stage': stage_label,
-        # hold_days 는 보류가 꺼져 있어도 계산되므로 템플릿은 hold_active 일 때만 읽는다
-        'hold_active': bool(_hold.get('active')),
-        'hold_days': _production_hold_days(_hold.get('at')),
-        # 다시 제작한 횟수와 지난 보류 횟수. 완료된 뒤에도 카드 · 시트의 이력 표에 쓴다
-        'rework_count': int(_rework.get('count') or 0),
-        'rework_active': bool(_rework.get('active')),  # 날짜 줄의 '수정 제작' 표
-        # 품목이 취소된 주문의 빨간 표('화장대 취소'). 확인과 상관없이 늘 보인다
-        'item_cancel_tag': cancel_tag(_cancelled),
-        'item_cancel_short': cancel_short(_cancelled),  # 좁은 칸에는 "취소 1"만 보인다
-        'item_cancel_names': _cancelled,
-        'hold_history_count': len(_hold_history),
+        **_making_cells(sd),
         'alerts': alerts,
         'has_media': _erp_has_media(o, att_n),
         'attachments_count': att_n,

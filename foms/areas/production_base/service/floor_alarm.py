@@ -10,7 +10,6 @@ from sqlalchemy.orm import Session
 
 from foms.areas.production_base.queries import floor_alarm_reads
 from foms.areas.production_base.queries import floor_alarm_text as T
-from foms.areas.production_base.queries.floor_alarm import _merge_target
 from foms.areas.production_base.service import floor_alarm_reads as rules
 from foms.areas.production_base.service import floor_alarm_rules
 from foms.core.notify import invalidate_badge_cache_for_user_ids
@@ -159,7 +158,7 @@ def save(db: Any, reads: rules.Reads, plan: floor_alarm_reads.Plan, out: Outbox,
     for alarm in plan.alarms:
         if item_key_for_type(alarm.ntype) in read_off(people.get(int(alarm.user_id))):
             continue
-        merged = _merge_target(reads, order_id, actor_id, alarm)
+        merged = rules.merge_target(reads, order_id, actor_id, alarm)
         if merged is not None:
             numbers = tuple(sorted(set(T.numbers_in(merged.message)) | set(alarm.numbers)))
             merged.title, merged.message = alarm.render(numbers)

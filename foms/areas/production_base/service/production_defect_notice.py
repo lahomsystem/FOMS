@@ -26,7 +26,7 @@ from models import Notification
 NOTIFICATION_TYPE = "PRODUCTION_DEFECT_ALERT"
 
 #: 담당 칸에 이 글자가 있으면 영업이 받지 않는다. 도면 알림이 CS 로 보내는 주문과 같은 글자다.
-_NO_SALES_WORDS = ("라홈", "하우드")
+_NO_SALES_WORDS = ("라홈", "하우드")  # noqa: FOMS1 — 담당 칸에 저장된 글자와 견주는 값이라 바꾸면 알림 받는 사람이 달라진다
 
 #: 담당 칸에 이름이 없어도 알림을 받는 관계(발주사 · 직접 등록). 도면 알림과 같다.
 LINKED_RELATIONS = (REL_ORDERER, REL_CREATOR)

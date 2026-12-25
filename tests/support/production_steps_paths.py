@@ -10,7 +10,7 @@ import pytest
 from foms.api.production import orders as old_orders
 from foms.areas.production_base.service import floor_alarm as new_floor_alarm
 from foms.areas.production_base.service import complete_order as new_complete_order
-from foms.areas.production_base.service import order_write_helpers, rework_sheets, uncomplete_pick
+from foms.areas.production_base.service import marks_undo, order_write_helpers, rework_sheets
 from foms.areas.production_base.service import start_run as new_start_run
 from foms.areas.production_steps.queries import orders as new_orders
 from foms.areas.production_steps.routes import order_request
@@ -33,5 +33,5 @@ def patch_lock_order_row(monkeypatch: pytest.MonkeyPatch, value: Any) -> None:
 def patch_clock(monkeypatch: pytest.MonkeyPatch, now: Callable[[], datetime.datetime]) -> None:
     """새 제작 단계 코드가 단계 시각과 기록에 쓰는 시계를 ``now`` 로 바꾼다."""
     for module in (new_orders, new_rework, new_start_run, new_complete_order, order_write_helpers,
-                   uncomplete_pick, rework_sheets):
+                   marks_undo, rework_sheets):
         monkeypatch.setattr(module, "now_utc_naive", now)

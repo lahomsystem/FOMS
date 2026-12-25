@@ -1,4 +1,4 @@
-"""date_done_clear.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""날짜 완료 표시 하나를 지울 때 쓰는 값."""
 
 from __future__ import annotations
 

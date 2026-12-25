@@ -12,11 +12,13 @@ import pytest
 from sqlalchemy.orm.attributes import flag_modified
 
 from db import db_session
+from foms.areas.production_steps.queries import date_done_clear as new_clearing
 from foms.services.production import date_done_clear as clearing
 from foms.services.production.date_groups import date_groups, write_date_done
 from models import Order, OrderEvent
 from tests.domains.test_production_date_done_api import D16, D17, people, split_order  # noqa: F401 - 픽스처
 from tests.support.production_part_claim_seed import fresh
+from tests.support.production_steps_read import answer_and_rows
 from tools.ops import clear_production_date_done as tool
 
 FLAG = "FOMS_PRODUCTION_DATE_SPLIT_ENABLED"
@@ -87,3 +89,29 @@ def test_apply_needs_actor():
     assert tool.main(["--order-id", "1", "--date", "2026-12-16", "--apply"]) == 2
     with pytest.raises(SystemExit):
         tool.build_parser().parse_args(["--order-id", "1", "--date", "12/16"])
+
+
+@pytest.mark.parametrize("day,stage,status,apply,answer", [
+    (D16, "PRODUCTION", "PRODUCTION", True, "cleared"), (D16, "PRODUCTION", "PRODUCTION", False, "would_clear"),
+    ("2026-12-18", "PRODUCTION", "PRODUCTION", True, "no_mark"), (D16, "CONSTRUCTION", "CONSTRUCTION", True, "not_production"),
+    (D16, "PRODUCTION", "DELETED", True, "not_found"),
+])
+def test_new_code_clears_a_mark_the_same(people, monkeypatch, day, stage, status, apply, answer):
+    oid = _marked(people["insp"])
+    order = db_session.get(Order, oid)
+    order.status, order.erp_stage_code = status, stage
+    order.structured_data = {**order.structured_data, "workflow": {"stage": stage}}
+    db_session.commit()
+    old, new = (answer_and_rows(monkeypatch, lambda m=module: m.clear_date_mark(db_session, oid, day, people["admin"], apply=apply))
+                for module in (clearing, new_clearing))
+    assert new == old and new[0]["status"] == answer and new[2] is (answer == "cleared")
+
+
+def test_new_code_passes_on_a_failed_clear_the_same(people, monkeypatch):
+    oid = _marked(people["insp"])
+    nobody = argparse.Namespace(id=0, name=None)  # 없는 사람 번호
+    for module in (clearing, new_clearing):
+        monkeypatch.setattr(module, "clear_date_done", lambda *_args: 1 / 0)
+    old, new = (answer_and_rows(monkeypatch, lambda m=module: m.clear_date_mark(db_session, oid, D16, nobody, apply=True))
+                for module in (clearing, new_clearing))
+    assert new == old and new[0][0] == "ZeroDivisionError" and new[2] is False

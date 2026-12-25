@@ -5,11 +5,6 @@
    "from": [
     "foms/services/production_sheet_view.py:_PROD_SHEET_IMG_EXT",
     "foms/services/production_sheet_view.py:_WEEKDAY_KO",
-    "foms/services/production_sheet_view.py:_prod_item_total_w_mm",
-    "foms/services/production_sheet_view.py:_prod_item_whd",
-    "foms/services/production_sheet_view.py:_prod_sheet_spec_rows_view",
-    "foms/services/production_sheet_view.py:_prod_sheet_total_units",
-    "foms/services/production_sheet_view.py:_prod_sheet_load_md",
     "foms/services/production_sheet_view.py:_small_drawing_url",
     "foms/services/production_sheet_view.py:_prod_sheet_drawing_thumb",
     "foms/services/production_sheet_view.py:_item_refs",
@@ -24,6 +19,16 @@
     "foms/services/production_sheet_view.py:_attach_as",
     "foms/services/production_sheet_view.py:_day_items_view",
     "foms/services/production_sheet_view.py:build_production_sheet_view"
+   ]
+  },
+  "foms/areas/production_base/service/sheet_items.py": {
+   "about": "작업 시트 품목 표의 글.",
+   "from": [
+    "foms/services/production_sheet_view.py:_prod_item_total_w_mm",
+    "foms/services/production_sheet_view.py:_prod_item_whd",
+    "foms/services/production_sheet_view.py:_prod_sheet_spec_rows_view",
+    "foms/services/production_sheet_view.py:_prod_sheet_total_units",
+    "foms/services/production_sheet_view.py:_prod_sheet_load_md"
    ]
   }
  },

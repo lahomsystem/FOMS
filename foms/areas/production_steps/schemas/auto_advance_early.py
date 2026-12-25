@@ -1,4 +1,4 @@
-"""auto_advance_early.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""도면 · 컨펌 단계에 남은 주문을 밤에 넘길 때 쓰는 값."""
 
 from __future__ import annotations
 

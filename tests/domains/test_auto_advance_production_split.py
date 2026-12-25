@@ -11,9 +11,17 @@ from types import SimpleNamespace
 
 import pytest
 
+from db import db_session
+from foms.areas.production_steps.service import auto_advance as new_aa
+from foms.areas.production_steps.service import auto_advance_early as new_early
 from foms.services.production import auto_advance as aa
+from foms.services.production import auto_advance_early as early
 from foms.services.production.date_groups import date_done_map, date_groups
 from foms.services.production.part_constants import MARK_STATE_DONE, MARK_STATE_NEED, PRODUCTION_PART_KEYS
+from models import Order
+from tests.support.production_factory_seed import factory_user, put_mark
+from tests.support.production_part_claim_seed import make_order
+from tests.support.production_steps_read import answer_and_rows
 
 FLAG = "FOMS_PRODUCTION_DATE_SPLIT_ENABLED"
 BATCH = "advance-2026-12-16"
@@ -268,3 +276,93 @@ def test_candidate_widening_finds_item_date_earlier_than_order_column(monkeypatc
     rows = iter([[], [(5, sd, False, None)]])
     db = SimpleNamespace(query=lambda *cols: _Q(next(rows)))
     assert aa.candidate_ids(db, today=datetime.date(2026, 12, 16), days_ahead=0) == []
+
+
+# ── 옛 코드와 새 코드(foms/areas/production_steps)가 진짜 DB 에서 같은 답을 하고 같은 것을 남기는지 ──
+_DAY_16, _DAY_17 = "2026-12-16", "2026-12-17"
+_FIXED = [{"key": key, "label": key, "done": key == "cut"} for key in ("cut", "edge", "assemble", "inspect")]
+#: 이름: (주문에 얹을 내용, 주문 칸, 도면 k1·k2·k3·k4 의 표시, [넘길 날], 기다리는 스위치 값, 답)
+_NIGHTS = {
+    "첫날": ({}, {}, "", [_DAY_16], "1", ["dates_marked"]),
+    "첫날 다음 둘째 날": ({}, {}, "", [_DAY_16, _DAY_17], "1", ["dates_marked", "advanced"]),
+    "두 날을 한 번에": ({}, {}, "", [_DAY_17], "1", ["advanced"]),
+    "아직 날이 안 됨": ({}, {}, "", ["2026-12-15"], "1", ["date_waiting"]),
+    "같은 밤 두 번": ({}, {}, "", [_DAY_16, _DAY_16], "1", ["dates_marked", "date_waiting"]),
+    "날짜를 안 봄": ({}, {}, "", [None], "1", ["advanced"]),
+    "만드는 중": ({}, {}, "N", [_DAY_16, _DAY_17], "1", ["production_in_progress", "dates_marked"]),
+    "만드는 중 · 앞뒤 빈칸": ({}, {}, "N", [_DAY_16], " 1 ", ["production_in_progress"]),
+    "만드는 중 · 안 기다림": ({}, {}, "N", [_DAY_17], "0", ["advanced"]),
+    "만드는 중 · 스위치 다른 값": ({}, {}, "N", [_DAY_17], "true", ["advanced"]),
+    "만드는 중 · 스위치 없음": ({}, {}, "N", [None], None, ["advanced"]),
+    "만드는 중 · 날짜를 안 봄": ({}, {}, "N", [None], "1", ["production_in_progress"]),
+    "첫날 도면만 끝남": ({}, {}, "DD", [_DAY_16], "1", ["dates_marked"]),
+    "공정 칸만 씀": ({"production": {"steps": _FIXED}}, {}, "", [_DAY_16], "1", ["production_in_progress"]),
+    "둘째 날 도면을 고치는 중": ({"drawing_fix": {"fixing": {"file:k3": {"by_name": "오가람"}}}}, {}, "", [_DAY_17, None], "1",
+                       ["dates_marked", "drawing_revising"]),
+    "도면을 통째로 고치는 중": ({"drawing_status": "RETURNED"}, {}, "", [_DAY_17, None], "1", ["drawing_revising"] * 2),
+    "보류": ({"production": {"hold": {"active": True, "reason": "가짜 까닭"}}}, {}, "", [_DAY_17, None], "1", ["on_hold"] * 2),
+    "보류 상태": ({}, {"status": "ON_HOLD"}, "", [_DAY_17], "1", ["on_hold"]),
+    "초안": ({"meta": {"draft": True}}, {}, "", [_DAY_17, None], "1", ["draft"] * 2),
+    "초안 상태": ({}, {"status": "DRAFT"}, "", [_DAY_17], "1", ["draft"]),
+    "AS": ({}, {"status": "AS_RECEIVED"}, "", [_DAY_17, None], "1", ["as"] * 2),
+    "AS 표시": ({}, {"as_axis_status": "RECEIVED"}, "", [_DAY_17], "1", ["as"]),
+    "지운 주문": ({}, {"status": "DELETED"}, "", [_DAY_17, None], "1", ["gone"] * 2),
+    "다른 단계": ({"workflow": {"stage": "CONFIRM"}}, {"erp_stage_code": "CONFIRM"}, "", [_DAY_17, None], "1", ["stage_changed"] * 2),
+}
+
+
+def _night_order(who, extra, columns, states) -> int:
+    seed = make_order(4)
+    order = db_session.get(Order, seed.id)
+    order.structured_data = {**_sd_6385(), **copy.deepcopy(extra)}
+    for name, value in columns.items():
+        setattr(order, name, value)
+    db_session.commit()
+    marks = SimpleNamespace(id=seed.id, keys=("k1", "k2", "k3", "k4"))
+    for number, state in enumerate(states):
+        for part in PRODUCTION_PART_KEYS:
+            put_mark(marks, number, part, {"D": MARK_STATE_DONE, "N": MARK_STATE_NEED}[state], who)
+    return seed.id
+
+
+@pytest.mark.parametrize("name", _NIGHTS)
+def test_new_code_advances_the_same(client, monkeypatch, name):
+    extra, columns, states, limits, wait, answers = _NIGHTS[name]
+    if wait is None:
+        monkeypatch.delenv(aa.WAIT_FACTORY_ENV)
+    else:
+        monkeypatch.setenv(aa.WAIT_FACTORY_ENV, wait)
+    who = factory_user("자동넘김", role="ADMIN", team="CS")
+    oid = _night_order(who, extra, columns, states)
+
+    def nights(module):
+        notes: list[str] = []
+        return [module.advance_one(db_session, oid, who, batch=BATCH, limit=limit, notes=notes) for limit in limits], notes
+
+    old, new = (answer_and_rows(monkeypatch, lambda m=module: nights(m)) for module in (aa, new_aa))
+    assert new == old
+    assert new[0][0] == answers and new[2] is any(answer in (aa.ADVANCED, aa.DATES_MARKED) for answer in answers)
+
+
+@pytest.mark.parametrize("stage,extra,columns,answer", [
+    ("DRAWING", {}, {}, "moved"), ("CONFIRM", {}, {}, "moved"), ("PRODUCTION", {}, {}, "stage_changed"),
+    ("DRAWING", {"drawing_fix": {"fixing": {"file:k3": {"by_name": "오가람"}}}}, {}, "moved"),
+    ("DRAWING", {"production": {"hold": {"active": True, "reason": "가짜 까닭"}}}, {}, "on_hold"),
+    ("DRAWING", {"workflow": {"stage": "DRAWING", "hold": {"active": True}}}, {}, "on_hold"), ("CONFIRM", {"meta": {"draft": True}}, {}, "draft"),
+    ("CONFIRM", {}, {"as_axis_status": "RECEIVED"}, "as"), ("DRAWING", {}, {"status": "DELETED"}, "gone"),
+    ("DRAWING", {"shipment": {"logistics_status": "SCHEDULED"}}, {}, "moved"),
+])
+def test_new_code_moves_early_orders_the_same(client, monkeypatch, stage, extra, columns, answer):
+    who = factory_user("자동넘김", role="ADMIN", team="CS")
+    oid = _night_order(who, {"workflow": {"stage": stage}, **extra}, {"status": stage, "erp_stage_code": stage, **columns}, "")
+    old, new = (answer_and_rows(monkeypatch, lambda m=module: m.move_early_one(db_session, oid, who, batch=BATCH))
+                for module in (early, new_early))
+    assert new == old and new[0] == answer and new[2] is (answer == "moved")
+
+
+def test_new_code_answers_missing_orders_the_same(client, monkeypatch):
+    who = factory_user("자동넘김", role="ADMIN", team="CS")
+    for call in ("advance_one", "move_early_one"):
+        old, new = (answer_and_rows(monkeypatch, lambda m=module: getattr(m, call)(db_session, 999999, who, batch=BATCH))
+                    for module in ((aa, new_aa) if call == "advance_one" else (early, new_early)))
+        assert new == old and new[0] == "gone"

@@ -13,7 +13,7 @@ PRODUCTION_STEP_DEFS: tuple[tuple[str, str], ...] = (
     ("inspect", "검수"),
 )
 PRODUCTION_STEP_KEYS = frozenset(k for k, _ in PRODUCTION_STEP_DEFS)
-PRODUCTION_STEP_LABELS: dict[str, str] = dict(PRODUCTION_STEP_DEFS)
+PRODUCTION_STEP_LABELS: dict[str, str] = {key: label for key, label in PRODUCTION_STEP_DEFS}
 
 #: 보기만 하는 공정. 화면에 보이지만 단추가 없고, 검수 · 제작 완료 · 공장 완료의 조건이나 남은 공정 · 늦음에서 세지 않는다.
 #: 저장된 칸과 표시 줄은 지우지 않는다.
