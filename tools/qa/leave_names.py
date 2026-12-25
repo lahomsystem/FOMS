@@ -33,6 +33,7 @@ from tools.qa.code_tree import Module, Tree, Unit  # noqa: E402
 from tools.qa.move_table import Place, TableError  # noqa: E402
 from tools.qa.moved_tables import BY_HAND, MovedTables, read_tables  # noqa: E402
 from tools.qa.old_callers import ALL, Asked, callers, dotted_of, load_way, loaded_with  # noqa: E402
+from tools.qa.old_loggers import is_logger  # noqa: E402
 from tools.qa.same_code import AS_TABLE, DECLARED, DIFFERENT, GONE, NOTES, SAME, Fact, Judge, Pair  # noqa: E402
 
 LONGEST_LINE = 120
@@ -51,7 +52,7 @@ class HandJudge(Judge):
         if pair[0] in self.by_hand:
             return Fact(GONE if fact.kind == GONE else DIFFERENT, level=AS_TABLE)
         both = [found[1] for tree, place in zip((self.old, self.new), pair) if (found := self._unit(tree, place))]
-        return Fact(NOTES, level=AS_TABLE) if len(both) == 2 and all(map(_is_logger, both)) else fact
+        return Fact(NOTES, level=AS_TABLE) if len(both) == 2 and all(map(is_logger, both)) else fact
 
 
 @dataclass
@@ -122,7 +123,8 @@ def reasons(old: OldFile) -> Iterator[str]:
 def _left_behind(old: OldFile) -> Iterator[str]:
     path = old.module.path
     for name, unit in old.module.units.items():
-        if name not in old.homes and name != "__all__" and (name in old.read or not _is_logger(unit)):
+        # 새 파일은 저마다 제 로거를 두므로 옛 파일의 것은 남지 않아도 된다.
+        if name not in old.homes and name != "__all__" and (name in old.read or not is_logger(unit)):
             yield f"옛 파일에만 남은 이름: {path}:{name}"
     for node in old.module.loose:
         if node not in old.starter:
@@ -131,12 +133,6 @@ def _left_behind(old: OldFile) -> Iterator[str]:
         yield f"옛 파일이 별표로 가져온 이름이 있음: {path} — {', '.join(old.module.stars)}"
     if ALL in old.read:
         yield f"옛 파일을 별표로 가져가는 곳: {old.read[ALL]}"
-
-
-def _is_logger(unit: Unit) -> bool:
-    """새 파일은 저마다 제 logger 를 두므로 옛 파일의 것은 남지 않아도 된다."""
-    value = getattr(unit.nodes[-1], "value", None)
-    return isinstance(value, ast.Call) and ast.unparse(value.func).endswith("getLogger")
 
 
 def _circles(old: OldFile) -> Iterator[str]:

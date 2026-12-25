@@ -16,6 +16,7 @@ from tests.contracts.wdcalculator._node_runner import run_wdcalculator_node_chec
 _PRIMARY_FORM_SCRIPTS: tuple[str, ...] = (
     "tests/support/wdcalculator_spec_width_eval_contract_node_checks.js",
     "tests/support/wdcalculator_base_components_contract_node_checks.js",
+    "tests/support/wdcalculator_products_arrive_late_node_checks.js",
     "tests/support/wdcalculator_notes_contract_node_checks.js",
     "tests/support/wdcalculator_notes_ui_bootstrap_contract_node_checks.js",
     "tests/support/wdcalculator_notes_ui_host_bootstrap_contract_node_checks.js",

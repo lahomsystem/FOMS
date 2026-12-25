@@ -21,18 +21,26 @@
 | 이름 | 언제 | 조심할 것 |
 |---|---|---|
 | `auth` 의 `login_required` · `role_required` · `current_user` · `get_request_user` · `check_password` · `user_team` · `ROLES` · `TEAMS` | 사람과 역할 | `log_access` 는 옛 `foms.web.auth` 의 것과 같다. **부르면 그때까지 쓴 것이 모두 커밋되고 설정 잠금도 풀린다.** 그래서 저장을 마친 뒤에 부른다. 함께 저장하거나 함께 되돌려야 하면 `auto_commit=False` 로 부른다 |
-| `settings` 의 `saved_setting` · `read_setting` · `locked_setting` · `write_setting` | 저장해 둔 설정 | `saved_setting` · `locked_setting` 은 `.value` 와 `.version` 을 함께 준다(줄이 없으면 None 과 0). 화면에 판 번호를 내줄 때는 `saved_setting`, 고쳐 쓸 때는 `locked_setting` 으로 읽는다. `read_setting` 은 dict 설정에만 쓰고, 다른 모양이면 `TypeError` 가 난다. 커밋과 되돌리기는 부르는 쪽이 한다 |
+| `settings` 의 `saved_setting` · `read_setting` · `locked_setting` · `write_setting` | 저장해 둔 설정 | `saved_setting` · `locked_setting` 은 `.value` 와 `.version` 을 함께 준다(줄이 없으면 None 과 0). 화면에 판 번호를 내줄 때는 `saved_setting`, 고쳐 쓸 때는 `locked_setting` 으로 읽는다. `read_setting` 은 dict 설정에만 쓰고, 다른 모양이면 `TypeError` 가 난다. 커밋과 되돌리기는 부르는 쪽이 한다 옛 코드가 읽을 때마다 DB 에서 새로 읽었으면 `saved_setting(db, 이름, fresh=True)` 로 적는다. |
 | `write_setting(db, 이름, 값, expected_version=…, description=…)` | 설정 저장 | 화면이 보낸 판 번호는 숫자로 바꿔 넘긴다. 번호가 다르거나 None 이면 `SettingConflictError`(409). 옛 코드가 428 을 주던 자리는 구역 코드가 먼저 막는다. 화면 없이 도는 뒷일만 `expected_version` 을 아예 적지 않는다. `description` 은 새 줄에만 적힌다 |
 | `settings` 의 `env_text` · `env_bool` · `data_file` · `is_production` | 환경 값 · 함께 배포되는 자료 파일 | 구역 코드는 `os.environ` 을 직접 읽지 않는다. `env_bool`(`flag` 도 같다)은 빈 글자를 꺼짐으로 본다. 옛 코드 네 곳은 뜻이 달라 그대로 바꾸면 안 된다: `files/cpu_offload.py`(끄는 말이 아니면 켜짐) · `handoff_learning_photos.py`(0 만 아니면 켜짐) · `channel_security.py`(false 만 아니면 켜짐) · `channel_integration.py`(true 글자일 때만 켜짐). 이 넷은 `env_text` 로 읽고 옛 셈을 그대로 옮긴다 |
+| `company.current_company()` | 회사마다 다른 값(브랜드 이름 · 채널 번호 · 상담 여는 시각 `brands`, AI 가 말하는 브랜드 `ai_brand`, 기본 발주사 `default_orderer`, 제2공장 이름 `factory2_label`, 고객팀 짧은 이름 `cs_team_short`) | 함수 안에서 부른다. 템플릿에서도 `current_company()` 로 읽는다. 발주사가 똑같은지 볼 때는 `default_orderer`, 이름이 들어 있는지 볼 때는 `brand_keyword` 다. 없는 값은 구역에 적지 말고 `-needs.tsv` 에 적는다 |
+| `clock` 의 `parse_datetime_utc` · `parse_iso_as_utc` · `coerce_date` · `md_hm` | 저장된 글자를 시각이나 날짜로 바꿀 때 | 닮았지만 서로 다르다. `parse_iso_as_utc` 는 UTC 로 바꾸지 않고, `coerce_date` 는 시간대를 보지 않고 날만 뗀다. 옛 함수가 하던 것과 같은 것을 고른다 |
+| `auth.event_actor_and_source` | 주문 이력에 누가 어느 길로 했는지 남길 때 | 옮길 표의 `keep_calling` 에 `"foms.services.order_date_sync:_resolve_event_actor_and_source": "foms.core.auth:event_actor_and_source"` 를 적는다 |
+| `ai` | 클로드와 Voyage 를 부를 때 | `from foms.core import ai` 로 가져와 `ai.new_client()` 처럼 부른다. 이름만 따로 가져오면 시험의 가짜가 먹지 않는다. 오류의 원인이 `ai.NEVER_SENT` 이면 한 글자도 안 나간 것이라 다시 불러도 돈이 두 번 들지 않는다. `EmbedUnavailable` 은 부르는 함수가 있는 자리의 것을 잡는다 |
+| `threads` 의 `Lock` · `Event` · `as_completed` 따위 | 옛 코드가 스레드를 쓰던 자리를 그대로 옮길 때 | 새로 짜는 코드는 대기열(`jobs`)에 맡긴다 |
 | `db` 의 `hold_lock(db, "이름")` | 서버 여러 대 가운데 한 곳만 할 일 | 못 쥐면 기다리지 않고 거짓을 준다. 이름은 옛 잠금 이름에서 `foms:` 를 뺀 것이다. `foms:` 로 시작하지 않는 옛 잠금 넷(`erp-draft:` · `as-upload-anchor:` · `regional_missing_alert_state` · `haud_consult_alert`)은 기다리는 잠금이라 바꾸지 않고 옛 코드를 그대로 옮긴다 |
 | `memo.TimedMemo` | 몇 초 낡아도 되는 값 | 커밋한 뒤에 `forget` 한다. `forget` 은 그 프로세스에서만 잊는다(웹은 서버마다 프로세스가 둘이다). DB 객체는 담지 않는다. 옛 코드의 기억과는 따로다 |
 | `memo.once_per_request("구역.이름", …)` | 요청 하나에서 여러 번 쓰는 값 | 이름은 모든 구역이 함께 쓰니 점 앞에 구역을 적는다. 저장한 뒤에는 옛 값이다 |
 | `cache.cache_name` | 옛 Redis 이름이 `foms:` 로 시작할 때 | 옛 이름이 `foms:` 로 시작하지 않으면 옛 상수를 그대로 가져온다 |
 | `cache.get_or_compute_dashboard_slice` | 현황판 캐시 | 옛 코드도 같은 칸을 읽으니 값의 모양을 바꾸지 않는다 |
+| `cache` 의 비우기 함수 · 보관 시간(`TTL_…`) · 칸 이름(`KEY_VERSION`) · `RedisError` | 옛 `dashboard_cache` 를 부르던 자리 | 이름이 모두 있으니 `keep_calling` 에 `"foms.services.common.dashboard_cache": "foms.core.cache"` 한 줄이면 된다 |
 | `jobs.enqueue_*` · `enqueue_named` | 뒤에서 할 일 | 커밋한 뒤에 부른다. 거짓이면 안 들어간 것이다. 두 번 넣는 것은 부르는 쪽이 막는다 |
 | `jobs.run_cpu` | 그림처럼 무거운 셈 | 그 안에서 DB · `g` · 회사 번호를 쓰지 않는다 |
 | `notify` · `notify_people` | 알림 | 줄 만들기 → `fan_out_new_notification` → 커밋 → 푸시 · 실시간 · 배지 차례다 |
-| `channeltalk` | 채널톡으로 글 보내기 | 시험에서는 이 한 자리만 가짜로 바꾸면 된다 |
+| `channeltalk` | 채널톡으로 글 보내기 | 시험에서는 이 한 자리만 가짜로 바꾸면 된다 상담과 파일을 읽을 때는 `open_api_get` 을 쓴다. |
+| `alimtalk` | 손님에게 알림톡을 보낼 때 | 알림 구역의 새 코드는 부르지 않는다. 옛 파일이 새 코드를 부르게 되면 끝없이 돈다 |
+| `address` 의 `FOMSAddressConverter` · `geocode_order_address` | 주소를 좌표로 바꾸거나 거리를 잴 때 | `geocode_order_address` 는 쓰던 DB 연결까지 닫는다. 고친 것은 먼저 저장하고, 읽어 둔 주문은 다시 읽는다. 기다릴 필요가 없으면 `jobs.enqueue_geocode_order_address` 에 맡긴다 |
 | `files` | 파일 저장소와 파일 주소 | 저장소는 `get_storage()` 로 얻는다. 올리기도 그 안의 `upload_file` 이다 |
 | `order_doc` 의 `editing` | 주문 문서 고치기 | `execute_order_mutation` 안에서만 부른다 |
 
@@ -53,7 +61,7 @@
 | `screen.stopWhenRemoved` | `onNotification` · `onBadge` · `whenOffered` 를 쓸 때 | 묶지 않으면 화면을 떠난 뒤에도 계속 듣는다 |
 | `hub.offer` · `ask` · `whenOffered` | 구역끼리 창을 빌려줄 때, 옛 스크립트가 부르는 이름을 이어 줄 때(`forOldScripts`) | 이름은 `Foms` 로 시작한다. 화면 요소를 붙들지 않는다. 옛 스크립트가 `let` · `const` 로 만든 것은 못 찾는다 |
 | `shared-scripts` 의 `toast` · `openBigPhotos` · `showModal` | 알림 줄 · 사진 크게 보기 · 창 | – |
-| `bridges/*` | 아직 옛 스크립트인 것(까닭 묻기 · 주문 상세 · 사진 올리기 · 셸 · 도면 보기)을 부를 때 | 주인 구역이 새로 만들면 이 파일만 바뀐다 |
+| `bridges/*` | 아직 옛 스크립트인 것(까닭 묻기 · 주문 상세 · 사진 올리기 · 셸 · 도면 보기 · 그림을 파일로 저장)을 부를 때 | 주인 구역이 새로 만들면 이 파일만 바뀐다 `save-image.saveImage` 는 저장 스크립트가 없는 화면이면 false 를 돌려주고, 저장하지 못하면 화면에 보일 까닭을 던진다 |
 
 ## 바탕에 바란 것과 답
 
