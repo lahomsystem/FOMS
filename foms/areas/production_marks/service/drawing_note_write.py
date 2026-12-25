@@ -10,20 +10,18 @@ import time
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
-from PIL import Image, ImageOps
-
 from foms.areas.production_base.service import pen_record
 from foms.areas.production_base.service.drawing_notes_read import note_at, note_view_url
 from foms.areas.production_base.service.part_board import is_part_thumb_image
 from foms.areas.production_base.service.part_mark_notes import actor_name
 from foms.areas.production_marks.queries.event_trail import add_event_and_audit
 from foms.core.files import get_storage
-from foms.services.datetime_kst import now_utc_naive
+from foms.core.clock import now_utc_naive
 from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
 from foms.services.files.cpu_offload import run_cpu
 from foms.services.files.purge_policy import ATTACHMENT_PURGE_GRACE
 from foms.services.orders.order_mutation_policy import user_can_read_order
-from foms.services.orders.revision import lock_order_row
+from foms.core.order_doc import lock_order_row
 from foms.services.sidefx_outbox import enqueue_side_effect
 from models import (
     Order,
@@ -236,6 +234,7 @@ def compose_note_png(raw: bytes, ink: bytes) -> bytes:
     Raises:
         NoteRefusal: 펜 기록이 PNG 가 아니거나 · 너무 큼 400 ``BAD_REQUEST``, 원본을 그림으로 못 읽음 500 ``SAVE_FAILED``.
     """
+    from PIL import Image, ImageOps  # noqa: PLC0415 — 그림을 합칠 때만 쓰는 무거운 꾸러미라 앱을 켤 때 불러오지 않는다
 
     try:
         with Image.open(io.BytesIO(ink)) as source:

@@ -31,12 +31,12 @@ from foms.areas.production_marks.schemas.inspect_photo_write import (
     logger,
 )
 from foms.core.files import get_storage
-from foms.services.datetime_kst import now_utc_naive
+from foms.core.clock import now_utc_naive
 from foms.services.files.heic_convert import full_size_jpeg_if_heic
 from foms.services.orders.drawing_factory import sheet_factory
 from foms.services.orders.drawing_fix import fix_ident
 from foms.services.orders.order_mutation_policy import user_can_read_order
-from foms.services.orders.revision import lock_order_row
+from foms.core.order_doc import lock_order_row
 from models import Order, ProductionInspectPhoto
 
 

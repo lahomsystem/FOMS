@@ -30,8 +30,8 @@ from foms.areas.production_steps.service.order_request import (
     wrong_stage,
 )
 from foms.areas.remake.service.remake_state import remake_block_body
-from foms.services.datetime_kst import now_utc_naive
-from foms.services.erp_display import _ensure_dict
+from foms.core.clock import now_utc_naive
+from foms.core.order_doc import read_doc
 from foms.services.erp_sync_columns import sync_erp_flat_columns
 from foms.services.orders.confirm_drawing_gate import revision_in_flight_block
 from foms.services.orders.hold_axis_release import reproject_legacy_status
@@ -48,7 +48,7 @@ def start_rework(req: OrderRequest, *, release_hold: bool, reason: str) -> Rewor
         Refused: 지금은 시작할 수 없거나 고른 것이 맞지 않다.
     """
     _check_before_rework(req)
-    sd = _ensure_dict(req.order.structured_data)
+    sd = read_doc(req.order.structured_data)
     req.check(_drawing_block_response(req.db, req.order, sd, revision_in_flight_block), "DRAWING_STATUS")
     hold_block, hold_axis_released = _apply_production_hold_gate(
         sd, release_hold=release_hold, via="release_on_rework", order=req.order, user_id=req.user_id,

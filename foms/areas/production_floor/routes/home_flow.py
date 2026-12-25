@@ -41,7 +41,7 @@ from foms.areas.production_floor.service.my_steps import build_my_steps, finishe
 from foms.areas.production_floor.service.production_home_days import (
     production_home_days,
 )
-from foms.services.datetime_kst import to_utc_naive
+from foms.core.clock import to_utc_naive
 from foms.services.feature_flags import (
     is_mobile_v2_shell,
     resolve_shell_variant_cached,

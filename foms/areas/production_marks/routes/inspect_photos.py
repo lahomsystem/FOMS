@@ -22,10 +22,7 @@ from foms.areas.production_marks.routes.answers import fail, login_needed, ok
 from foms.areas.production_marks.schemas.inspect_photo_write import PhotoJob
 from foms.areas.production_marks.service.inspect_photo_write import delete_photo
 from foms.core.db import get_db
-from foms.services.common.dashboard_cache import (
-    ATTACHMENT_DASHBOARD_FAMILIES,
-    invalidate_dashboard_families,
-)
+from foms.core.cache import ATTACHMENT_DASHBOARD_FAMILIES, invalidate_dashboard_families
 from foms.services.orders.drawing_factory import sheet_factory
 from foms.services.orders.order_mutation_policy import user_can_read_order
 from foms.services.orders.state_axes import read_main_stage

@@ -30,14 +30,14 @@ from foms.areas.production_steps.queries.factory_complete import (
     _write_mark,
     factory_done_payload,
 )
-from foms.services.erp_display import _ensure_dict
+from foms.core.order_doc import read_doc
 from foms.services.orders.drawing_factory import factory_done_entry, present_factories
 from foms.services.orders.drawing_fix import (
     blocked,
     factory_complete_blocked,
     per_drawing_numbers,
 )
-from foms.services.orders.revision import lock_order_row
+from foms.core.order_doc import lock_order_row
 from foms.services.orders.state_axes import read_main_stage
 from models import Order
 
@@ -86,7 +86,7 @@ def _factory_gate(db: Any, order: Optional[Order], user: Any, factory: int, done
         return _fail(403, LEAD_ONLY_STEPS_CODE, factory_uncomplete_lead_only_message(factory), factory=factory)
     if done and not can_complete_order(user):
         return _fail(403, LEAD_ONLY_STEPS_CODE, factory_complete_lead_only_message(factory), factory=factory)
-    sd = _ensure_dict(order.structured_data)
+    sd = read_doc(order.structured_data)
     if factory not in present_factories(sd):
         return _fail(409, "NO_FACTORY_SHEETS", f"이 주문에는 {factory_label(factory)} 도면이 없어요.", factory=factory)
     stage = read_main_stage(order)
@@ -153,7 +153,7 @@ def finish_factory(db: Any, order_id: int, user: Any, body: dict[str, Any], idem
         refused = _factory_gate(db, order, user, factory, done)
         if refused is not None:
             return refused
-        sd = _ensure_dict(order.structured_data)
+        sd = read_doc(order.structured_data)
         settled = _already_so(sd, user, factory, done)
         if settled is not None:
             return settled

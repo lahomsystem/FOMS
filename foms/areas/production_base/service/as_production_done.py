@@ -9,7 +9,7 @@ from foms.areas.production_base.service.order_write_helpers import (
     _scope_hash,
 )
 from foms.core.order_doc import editing, execute_order_mutation
-from foms.services.datetime_kst import format_datetime_kst, parse_iso_as_utc
+from foms.core.clock import format_datetime_kst, parse_iso_as_utc
 from foms.services.orders.as_drawing import STATUS_CANCELLED, rounds
 from foms.services.orders.as_drawing_sent import last_transfer
 from foms.services.orders.as_log import (

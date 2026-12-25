@@ -10,7 +10,7 @@ from foms.areas.production_base.service.item_cancel_tag import line_alerts
 from foms.areas.production_base.service.lang import EN, t
 from foms.areas.production_base.service.lang_reply import localize_block
 from foms.areas.production_base.service.lang_row import localize_row, stage_words
-from foms.services.datetime_kst import get_today_kst
+from foms.core.clock import get_today_kst
 
 #: 영어 사본에 다는 '누가 · 언제' 칸(``production_home_attach_change_by`` 가 만든다).
 CHANGE_BY_EN = 'change_by_en'

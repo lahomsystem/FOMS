@@ -11,7 +11,7 @@ from foms.areas.production_base.service.order_write_helpers import (
 from foms.areas.production_base.service.start_run import mint_current_production_run
 from foms.areas.production_steps.schemas.orders import _POLICY_PRODUCTION_ACK
 from foms.core.auth import log_access
-from foms.services.datetime_kst import now_utc_naive
+from foms.core.clock import now_utc_naive
 from foms.services.orders.assignment import active_assignee_ids
 from foms.services.orders.confirm_drawing_gate import production_block_reason
 from foms.services.orders.erp_policy_permissions import get_assignee_ids

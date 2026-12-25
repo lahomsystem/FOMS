@@ -24,7 +24,7 @@ from foms.areas.production_materials.queries.materials_write import (
     order_sheets,
 )
 from foms.services.audit_message_display import describe_order_action
-from foms.services.datetime_kst import now_utc_naive
+from foms.core.clock import now_utc_naive
 from foms.services.orders.audit_order_context import order_audit_context
 from foms.services.orders.drawing_factory import current_factories
 from foms.services.orders.drawing_fix import fix_ident

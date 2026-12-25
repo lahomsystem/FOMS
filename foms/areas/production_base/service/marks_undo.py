@@ -28,7 +28,7 @@ from foms.areas.production_base.service.part_steps_sync import (
     plan_part_step_changes,
 )
 from foms.areas.production_base.service.step_expand import expand_hand_step
-from foms.services.datetime_kst import now_utc_naive
+from foms.core.clock import now_utc_naive
 from models import OrderEvent, ProductionPartMark
 
 

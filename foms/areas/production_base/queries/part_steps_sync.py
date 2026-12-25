@@ -6,7 +6,7 @@ from typing import Any, Iterable, Optional
 
 from foms.areas.production_base.schemas.part_steps_sync import STEP_EVENT, StepChange
 from foms.areas.production_base.schemas.steps import STEP_VIA_PART_MARKS
-from foms.services.datetime_kst import now_utc_naive
+from foms.core.clock import now_utc_naive
 
 #: 이벤트와 공정 칸의 ``via`` 값 — 사람이 아니라 파트 카드가 공정 칸을 바꿨다는 표시.
 VIA_PART_MARKS = STEP_VIA_PART_MARKS

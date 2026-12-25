@@ -13,6 +13,7 @@
 """
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 from flask import jsonify
@@ -21,11 +22,13 @@ import foms.areas.production_base.service.order_write_helpers as new_helpers_mod
 import foms.services.production.order_write_helpers as helpers_mod
 from db import db_session
 from foms.services.production.part_constants import PRODUCTION_PART_KEYS
-from models import OrderEvent, SecurityLog
+from models import OrderEvent, ProductionPartMark, SecurityLog
+from tests.support.confirm_quest_sd import lee_daeun_sd, open_confirm_quest
 from tests.support.production_factory_seed import TABLET, factory_user, mixed_order, put_mark, set_cookies, set_factory_done
 from tests.support.production_open_sheet import SHEET
 from tests.support.production_part_claim_seed import fresh, login
 from tests.support.production_steps_read import steps_read
+from tests.support.production_steps_seed import with_inspected_steps
 
 ROOT = Path(__file__).resolve().parents[2]
 PARTS = PRODUCTION_PART_KEYS
@@ -190,3 +193,37 @@ def test_complete_and_last_factory_both_pass_the_same_inspect_gate(client, monke
     monkeypatch.undo()
     assert _factory(client, mixed.id, 2).status_code == 200  # 문지기를 풀면 지나간다(대조군)
     assert jsonify  # flask 응답 꼴(문지기가 돌려주는 튜플)과 같은 길
+
+
+def test_new_block_answers_are_the_same(app):
+    """제작 시작 · 완료를 막는 답은 새 코드도 상태 번호와 내용이 옛 코드와 같다. 막지 않을 때는 둘 다 None 이다."""
+    files = {"workflow": {"stage": "PRODUCTION"},
+             "drawing_current_files": [{"key": f"k{n}", "filename": f"{n}.png", "sheet_id": f"s{n}"} for n in (1, 2)]}
+    docs = [{}, files, {"production": {"hold": {"active": True, "reason": "자재 없음", "at": "2026-11-20"}}},
+            {"production": {"hold": {"active": True}}}, {"production": {"hold": {"active": False}}}, {"production": "글"}]
+    docs += [{**files, "drawing_status": status} for status in ("RETURNED", "TRANSFERRED", "CONFIRMED")]
+    docs += [{**files, "drawing_status": "CONFIRMED", "drawing_fix": {"fixing": {"sheet:s2": {"no": 2, "by_name": "김도면"}}}}]
+    docs += [{"quests": [open_confirm_quest()]}, lee_daeun_sd()]
+    docs += [{"quests": [{"stage": stage, "status": status, "team_approvals": approvals}]} for stage in ("CONFIRM", "고객컨펌", "DRAWING")
+             for status in ("OPEN", "COMPLETED") for approvals in ({}, {"CS": True}, {"CS": {"approved": True}, "SALES": {"approved": True}})]
+    docs += [with_inspected_steps(files, upto=key) for key in (*PRODUCTION_PART_KEYS, None)]
+    cards = [ProductionPartMark(drawing_key=key, sheet_id=key.replace("k", "s"), part="cut", state="DONE") for key in ("k1", "k2")]
+    errors = [helpers_mod.StageConflictError("stage", "PRODUCTION", "CONFIRM"), ValueError("틀린 값")]
+    coded = RuntimeError("막힘")
+    coded.error_code, coded.status_code = "BLOCKED", 422
+
+    def plain(answer):
+        return answer and (answer[0] if isinstance(answer[0], dict) else answer[0].get_json(), answer[1])
+
+    calls = [("_hold_block_response", (sd, free), {}) for sd in docs for free in (False, True)]
+    calls += [("_revising_block_response", (sd,), {}) for sd in docs]
+    calls += [("_stage_quest_block", (sd, "CONFIRM", "고객컨펌"), {"require_quest": need}) for sd in docs for need in (False, True)]
+    calls += [("_steps_incomplete_block", (sd, marks), {}) for sd in docs for marks in ([], cards[:1], cards)]
+    calls += [("_transition_error_response", (error,), {}) for error in (*errors, coded)]
+    seen = {}
+    with app.test_request_context("/"):
+        for name, args, more in calls:
+            old = plain(getattr(helpers_mod, name)(*args, **more))
+            assert plain(getattr(new_helpers_mod, name)(*args, **more)) == old, (name, args)
+            seen.setdefault(name, set()).add(json.dumps(old, ensure_ascii=False, sort_keys=True))
+    assert all(len(answers) >= 3 for answers in seen.values()), seen  # 막는 까닭마다 둘 이상(통째와 도면별 · 승인 없음과 덜 끝남 …)

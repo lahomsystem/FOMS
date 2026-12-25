@@ -14,10 +14,7 @@ from foms.areas.production_base.service.write_access import (
 from foms.areas.production_steps.queries.orders import _audit_production
 from foms.areas.production_steps.routes.answers import refused_with_code
 from foms.core.db import get_db
-from foms.services.common.dashboard_cache import (
-    DASHBOARD_FAMILY_PRODUCTION,
-    invalidate_order_dashboard_families,
-)
+from foms.core.cache import DASHBOARD_FAMILY_PRODUCTION, invalidate_order_dashboard_families
 from models import Order
 
 

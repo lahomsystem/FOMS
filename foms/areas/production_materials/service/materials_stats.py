@@ -22,7 +22,7 @@ from foms.areas.production_materials.service.product_family import (
     FAMILY_UNKNOWN,
     family_of,
 )
-from foms.services.datetime_kst import get_today_kst
+from foms.core.clock import get_today_kst
 from foms.services.orders.drawing_factory import current_factories
 from foms.services.orders.drawing_fix import fix_ident
 from foms.services.orders.item_no_drawing import drop_no_drawing

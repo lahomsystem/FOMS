@@ -26,13 +26,13 @@ from foms.areas.production_steps.schemas.date_done_clear import (
     WOULD_CLEAR,
 )
 from foms.core.order_doc import editing, execute_order_mutation, lock_order_row
-from foms.services.erp_display import _ensure_dict
+from foms.core.order_doc import read_doc
 from foms.services.orders.state_axes import read_main_stage
 from models import Order, OrderEvent
 
 
 def _entry(order: Any, day: str) -> Any:
-    production = _ensure_dict(order.structured_data).get("production")
+    production = read_doc(order.structured_data).get("production")
     table = production.get(DATE_DONE_KEY) if isinstance(production, dict) else None
     return copy.deepcopy(table.get(day)) if isinstance(table, dict) and day in table else None
 

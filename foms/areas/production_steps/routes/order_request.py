@@ -15,7 +15,7 @@ from foms.services.orders.admin_override import (
     log_admin_override_denied,
     resolve_admin_override,
 )
-from foms.services.orders.revision import lock_order_row
+from foms.core.order_doc import lock_order_row
 from foms.services.orders.state_axes import read_main_stage
 from models import Order
 

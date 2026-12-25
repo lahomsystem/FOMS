@@ -14,7 +14,7 @@ from sqlalchemy.orm.attributes import flag_modified
 from foms.areas.remake.queries.remake_service import close_visit, reopen_visit
 from foms.areas.remake.service import remake_state as rs
 from foms.core.order_doc import editing, execute_order_mutation
-from foms.services.datetime_kst import get_today_kst, now_utc_naive
+from foms.core.clock import get_today_kst, now_utc_naive
 from foms.services.notifications.drawing_order_change import format_spec_rows_display
 from foms.services.orders.item_construction_done import (
     item_lines,

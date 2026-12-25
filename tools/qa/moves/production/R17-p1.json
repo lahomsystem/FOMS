@@ -1,337 +1,355 @@
 {
-  "moves": {
-    "foms/areas/production_marks/schemas/inspect_photo_write.py": {
-      "about": "inspect_photo_write.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
-      "from": [
-        "foms/services/production/inspect_photo_write.py:logger",
-        "foms/services/production/inspect_photo_write.py:ADDED_EVENT",
-        "foms/services/production/inspect_photo_write.py:_FORMATS",
-        "foms/services/production/inspect_photo_write.py:NOT_IMAGE_MESSAGE",
-        "foms/services/production/inspect_photo_write.py:FORBIDDEN_MESSAGE",
-        "foms/services/production/inspect_photo_write.py:NOT_STARTED_MESSAGE",
-        "foms/services/production/inspect_photo_write.py:MADE_ADD_MESSAGE",
-        "foms/services/production/inspect_photo_write.py:PHOTO_GONE_MESSAGE",
-        "foms/services/production/inspect_photo_write.py:UPLOAD_FAILED_MESSAGE",
-        "foms/services/production/inspect_photo_write.py:PhotoJob"
-      ]
-    },
-    "foms/areas/production_marks/service/inspect_photo_write.py": {
-      "about": "inspect_photo_write.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
-      "from": [
-        "foms/services/production/inspect_photo_write.py:DELETED_EVENT",
-        "foms/services/production/inspect_photo_write.py:MADE_DELETE_MESSAGE",
-        "foms/services/production/inspect_photo_write.py:delete_photo"
-      ]
-    },
-    "foms/areas/production_marks/queries/inspect_photo_write.py": {
-      "about": "inspect_photo_write.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
-      "from": [
-        "foms/services/production/inspect_photo_write.py:_alive_order",
-        "foms/services/production/inspect_photo_write.py:_check_add",
-        "foms/services/production/inspect_photo_write.py:_image_ext",
-        "foms/services/production/inspect_photo_write.py:_store",
-        "foms/services/production/inspect_photo_write.py:_already_added",
-        "foms/services/production/inspect_photo_write.py:add_photo",
-        "foms/services/production/inspect_photo_write.py:discard_uploads"
-      ]
-    },
-    "foms/areas/production_marks/service/drawing_note_write.py": {
-      "about": "도면 위에 쓴 것을 적어 둔다.",
-      "from": [
-        "foms/services/production/inspect_photo_write.py:_number"
-      ]
-    },
-    "foms/areas/production_marks/service/order_card_carry.py": {
-      "about": "order_card_carry.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
-      "from": [
-        "foms/services/production/order_card_carry.py:_PRODUCTION",
-        "foms/services/production/order_card_carry.py:VIA_ORDER_CARD",
-        "foms/services/production/order_card_carry.py:ACTION_ORDER_CARD",
-        "foms/services/production/order_card_carry.py:_COPY_ACTIONS",
-        "foms/services/production/order_card_carry.py:first_arrival",
-        "foms/services/production/order_card_carry.py:leftover_order_card",
-        "foms/services/production/order_card_carry.py:_worker_name",
-        "foms/services/production/order_card_carry.py:_copy",
-        "foms/services/production/order_card_carry.py:_clear",
-        "foms/services/production/order_card_carry.py:_hand_parts",
-        "foms/services/production/order_card_carry.py:carry_order_card"
-      ]
-    },
-    "foms/areas/production_marks/queries/part_mark_bulk.py": {
-      "about": "part_mark_bulk.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
-      "from": [
-        "foms/services/production/part_mark_bulk.py:lock_orders",
-        "foms/services/production/part_mark_bulk.py:_bulk_one",
-        "foms/services/production/part_mark_bulk.py:bulk_basic"
-      ]
-    },
-    "foms/areas/production_marks/routes/inspect_photos.py": {
-      "about": "inspect_photos.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
-      "from": [
-        "foms/api/production/inspect_photos.py:_BAD_REQUEST",
-        "foms/api/production/inspect_photos.py:_SAVE_FAILED",
-        "foms/api/production/inspect_photos.py:_order_id",
-        "foms/api/production/inspect_photos.py:_drawing_key",
-        "foms/api/production/inspect_photos.py:_run",
-        "foms/api/production/inspect_photos.py:list_inspect_photos",
-        "foms/api/production/inspect_photos.py:add_inspect_photo",
-        "foms/api/production/inspect_photos.py:delete_inspect_photo"
-      ]
-    },
-    "foms/areas/production_marks/routes/answers.py": {
-      "about": "부품 표시 주소가 함께 쓰는 답 꼴과 읽기 문.",
-      "from": [
-        "foms/api/production/inspect_photos.py:_ok",
-        "foms/api/production/inspect_photos.py:_fail"
-      ]
-    },
-    "foms/areas/production_marks/schemas/part_history.py": {
-      "about": "part_history.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
-      "from": [
-        "foms/api/production/part_history.py:MARK_EVENT",
-        "foms/api/production/part_history.py:STEP_EVENT",
-        "foms/api/production/part_history.py:HISTORY_CAP"
-      ]
-    },
-    "foms/areas/production_marks/queries/part_history.py": {
-      "about": "part_history.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
-      "from": [
-        "foms/api/production/part_history.py:HISTORY_EVENT_TYPES",
-        "foms/api/production/part_history.py:fetch_history_events",
-        "foms/api/production/part_history.py:_missing_names"
-      ]
-    },
-    "foms/areas/production_marks/routes/part_history.py": {
-      "about": "part_history.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
-      "from": [
-        "foms/api/production/part_history.py:_BadRequest",
-        "foms/api/production/part_history.py:_parse_filters",
-        "foms/api/production/part_history.py:api_part_history"
-      ]
-    },
-    "foms/areas/production_marks/service/part_history.py": {
-      "about": "한 주문에서 도면 표시와 공정 칸이 바뀐 기록을 화면에 보일 줄로 만든다.",
-      "from": [
-        "foms/api/production/part_history.py:_matches",
-        "foms/api/production/part_history.py:_iso",
-        "foms/api/production/part_history.py:REWORK_WORD",
-        "foms/api/production/part_history.py:UNCOMPLETE_WORD",
-        "foms/api/production/part_history.py:history_word",
-        "foms/api/production/part_history.py:_stopped_names",
-        "foms/api/production/part_history.py:history_item"
-      ]
-    },
-    "foms/areas/production_marks/routes/part_marks.py": {
-      "about": "part_marks.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
-      "from": [
-        "foms/api/production/part_marks.py:BULK_MAX_ITEMS",
-        "foms/api/production/part_marks.py:CHECK_FORBIDDEN_MESSAGE",
-        "foms/api/production/part_marks.py:PREVIEW_ACTIONS",
-        "foms/api/production/part_marks.py:_PREVIEW_TEXT_ARGS",
-        "foms/api/production/part_marks.py:_PREVIEW_ID_ARGS",
-        "foms/api/production/part_marks.py:_with_crew",
-        "foms/api/production/part_marks.py:_int_id",
-        "foms/api/production/part_marks.py:_drawing_key",
-        "foms/api/production/part_marks.py:_choice",
-        "foms/api/production/part_marks.py:PART_VIEW_ONLY",
-        "foms/api/production/part_marks.py:PART_VIEW_ONLY_MESSAGE",
-        "foms/api/production/part_marks.py:_work_part",
-        "foms/api/production/part_marks.py:_seen_by",
-        "foms/api/production/part_marks.py:_seen_me",
-        "foms/api/production/part_marks.py:_target_uid",
-        "foms/api/production/part_marks.py:_to_uid",
-        "foms/api/production/part_marks.py:_seen_cancel",
-        "foms/api/production/part_marks.py:_actor",
-        "foms/api/production/part_marks.py:_gate_part",
-        "foms/api/production/part_marks.py:_parse_one",
-        "foms/api/production/part_marks.py:api_part_mark",
-        "foms/api/production/part_marks.py:_parse_bulk",
-        "foms/api/production/part_marks.py:api_part_marks_basic",
-        "foms/api/production/part_marks.py:_preview_body",
-        "foms/api/production/part_marks.py:api_part_mark_cancel_preview",
-        "foms/api/production/part_marks.py:api_part_mark_receivers"
-      ]
-    },
-    "foms/areas/production_marks/routes/part_marks_read.py": {
-      "about": "part_marks_read.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
-      "from": [
-        "foms/api/production/part_marks_read.py:SYNC_MAX_ORDERS",
-        "foms/api/production/part_marks_read.py:_SINCE_MAX_LEN",
-        "foms/api/production/part_marks_read.py:_BadRequest",
-        "foms/api/production/part_marks_read.py:parse_order_ids",
-        "foms/api/production/part_marks_read.py:parse_since",
-        "foms/api/production/part_marks_read.py:sync_mark_body",
-        "foms/api/production/part_marks_read.py:api_part_marks_since"
-      ]
-    },
-    "foms/areas/production_marks/queries/part_marks_read.py": {
-      "about": "part_marks_read.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
-      "from": [
-        "foms/api/production/part_marks_read.py:fetch_sync",
-        "foms/api/production/part_marks_read.py:fetch_finish",
-        "foms/api/production/part_marks_read.py:_split_groups_of"
-      ]
-    },
-    "foms/areas/production_marks/schemas/part_sheet.py": {
-      "about": "part_sheet.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
-      "from": [
-        "foms/api/production/part_sheet.py:PC_MACROS"
-      ]
-    },
-    "foms/areas/production_marks/routes/part_sheet.py": {
-      "about": "part_sheet.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
-      "from": [
-        "foms/api/production/part_sheet.py:_parse",
-        "foms/api/production/part_sheet.py:_customer",
-        "foms/api/production/part_sheet.py:_row_html",
-        "foms/api/production/part_sheet.py:api_part_sheet"
-      ]
-    },
-    "foms/areas/production_marks/routes/part_mark_answers.py": {
-      "about": "부품 표시 저장과 읽기를 답으로 바꾼다.",
-      "from": [
-        "foms/api/production/part_marks.py:_SAVE_FAILED",
-        "foms/api/production/part_marks.py:_READ_FAILED",
-        "foms/api/production/part_marks.py:_run"
-      ]
-    }
+ "moves": {
+  "foms/areas/production_marks/schemas/inspect_photo_write.py": {
+   "about": "inspect_photo_write.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/services/production/inspect_photo_write.py:logger",
+    "foms/services/production/inspect_photo_write.py:ADDED_EVENT",
+    "foms/services/production/inspect_photo_write.py:_FORMATS",
+    "foms/services/production/inspect_photo_write.py:NOT_IMAGE_MESSAGE",
+    "foms/services/production/inspect_photo_write.py:FORBIDDEN_MESSAGE",
+    "foms/services/production/inspect_photo_write.py:NOT_STARTED_MESSAGE",
+    "foms/services/production/inspect_photo_write.py:MADE_ADD_MESSAGE",
+    "foms/services/production/inspect_photo_write.py:PHOTO_GONE_MESSAGE",
+    "foms/services/production/inspect_photo_write.py:UPLOAD_FAILED_MESSAGE",
+    "foms/services/production/inspect_photo_write.py:PhotoJob"
+   ]
   },
-  "keep_calling": {
-    "db:get_db": "foms.core.db:get_db",
-    "foms.web.auth:login_required": "foms.core.auth:login_required",
-    "foms.services.production.part_mark_write:MarkRefusal": "foms.areas.production_base.service.part_mark_write:MarkRefusal",
-    "foms.services.production.part_mark_write:NOT_FOUND_MESSAGE": "foms.areas.production_base.service.part_mark_write:NOT_FOUND_MESSAGE",
-    "foms.services.production.part_mark_write:current_entry": "foms.areas.production_base.service.part_mark_write:current_entry",
-    "foms.services.production.inspect_photos:is_inspector": "foms.areas.production_base.service.inspect_photos:is_inspector",
-    "foms.services.production.part_marks_query:order_marks": "foms.areas.production_base.service.part_marks_query:order_marks",
-    "foms.services.production.inspect_photos:sheet_made": "foms.areas.production_base.service.inspect_photos:sheet_made",
-    "foms.services.production.part_mark_write:check_order": "foms.areas.production_base.service.part_mark_write:check_order",
-    "foms.services.production.inspect_photos:inspect_started": "foms.areas.production_base.service.inspect_photos:inspect_started",
-    "foms.services.production.inspect_photos:current_entries": "foms.areas.production_base.service.inspect_photos:current_entries",
-    "foms.services.production.inspect_photos:photo_view": "foms.areas.production_base.service.inspect_photos:photo_view",
-    "foms.services.production.part_mark_notes:actor_name": "foms.areas.production_base.service.part_mark_notes:actor_name",
-    "foms.services.production.inspect_photos:find_upload": "foms.areas.production_base.service.inspect_photos:find_upload",
-    "foms.services.production.inspect_photos:find_row": "foms.areas.production_base.service.inspect_photos:find_row",
-    "foms.services.production.inspect_photos:can_remove": "foms.areas.production_base.service.inspect_photos:can_remove",
-    "foms.services.production.inspect_photos:rows_by_key": "foms.areas.production_base.service.inspect_photos:rows_by_key",
-    "foms.services.production.part_mark_rules:ACTION_DONE": "foms.areas.production_base.service.part_mark_rules:ACTION_DONE",
-    "foms.services.production.part_mark_rules:ACTION_TAKE": "foms.areas.production_base.service.part_mark_rules:ACTION_TAKE",
-    "foms.services.production.part_constants:MARK_STATE_BASIC": "foms.areas.production_base.service.part_constants:MARK_STATE_BASIC",
-    "foms.services.production.part_mark_rules:ACTION_BASIC": "foms.areas.production_base.service.part_mark_rules:ACTION_BASIC",
-    "foms.services.production.part_constants:MARK_STATE_NEED": "foms.areas.production_base.service.part_constants:MARK_STATE_NEED",
-    "foms.services.production.part_constants:MARK_STATE_DONE": "foms.areas.production_base.service.part_constants:MARK_STATE_DONE",
-    "foms.services.production.part_progress:order_card_parts": "foms.areas.production_base.service.part_progress:order_card_parts",
-    "foms.services.production.part_mark_write:PART_MARK_EVENT": "foms.areas.production_base.service.part_mark_write:PART_MARK_EVENT",
-    "foms.services.production.part_mark_rules:MarkSnapshot": "foms.areas.production_base.service.part_mark_rules:MarkSnapshot",
-    "foms.services.production.mark_crew:crew_of": "foms.areas.production_base.service.mark_crew:crew_of",
-    "foms.services.production.part_mark_rules:MARK_COLUMNS": "foms.areas.production_base.service.part_mark_rules:MARK_COLUMNS",
-    "foms.services.production.part_mark_notes:event_payload": "foms.areas.production_base.service.part_mark_notes:event_payload",
-    "foms.services.production.order_card:order_entry": "foms.areas.production_base.service.order_card:order_entry",
-    "foms.services.production.part_constants:MARK_STATE_NONE": "foms.areas.production_base.service.part_constants:MARK_STATE_NONE",
-    "foms.services.production.part_mark_write:MarkWrite": "foms.areas.production_base.service.part_mark_write:MarkWrite",
-    "foms.services.production.part_mark_write:plan_write": "foms.areas.production_base.service.part_mark_write:plan_write",
-    "foms.services.production.part_progress:cards_used": "foms.areas.production_base.service.part_progress:cards_used",
-    "foms.services.production.part_constants:ORDER_CARD_KEY": "foms.areas.production_base.service.part_constants:ORDER_CARD_KEY",
-    "foms.services.production.steps:step_done_map": "foms.areas.production_base.service.steps:step_done_map",
-    "foms.services.production.step_expand:expand_hand_step": "foms.areas.production_base.service.step_expand:expand_hand_step",
-    "foms.services.production.mark_crew:from_iso": "foms.areas.production_base.service.mark_crew:from_iso",
-    "foms.services.production.part_constants:PRODUCTION_PART_KEYS": "foms.areas.production_base.service.part_constants:PRODUCTION_PART_KEYS",
-    "foms.services.production.part_progress:marks_by_part": "foms.areas.production_base.service.part_progress:marks_by_part",
-    "foms.services.production.factory_constants:DEFAULT_FACTORY": "foms.areas.production_base.service.factory_constants:DEFAULT_FACTORY",
-    "foms.services.production.part_mark_gates:order_gate": "foms.areas.production_base.service.part_mark_gates:order_gate",
-    "foms.services.production.factory_scope:factory_gate": "foms.areas.production_base.service.factory_scope:factory_gate",
-    "foms.services.production.part_mark_rules:DECISION_APPLY": "foms.areas.production_base.service.part_mark_rules:DECISION_APPLY",
-    "foms.services.production.part_mark_write:restart_writes": "foms.areas.production_base.service.part_mark_write:restart_writes",
-    "foms.services.production.part_mark_decide:decide_mark": "foms.areas.production_base.service.part_mark_decide:decide_mark",
-    "foms.services.production.part_constants:BASIC_ALLOWED_PART": "foms.areas.production_base.service.part_constants:BASIC_ALLOWED_PART",
-    "foms.services.production.part_mark_gates:hand_step_gate": "foms.areas.production_base.service.part_mark_gates:hand_step_gate",
-    "foms.services.production.part_access:can_revert_completed": "foms.areas.production_base.service.part_access:can_revert_completed",
-    "foms.services.production.part_mark_rules:DECISION_CONFLICT": "foms.areas.production_base.service.part_mark_rules:DECISION_CONFLICT",
-    "foms.services.production.part_constants:BASIC_WORDS": "foms.areas.production_base.service.part_constants:BASIC_WORDS",
-    "foms.services.production.part_mark_write:mark_body": "foms.areas.production_base.service.part_mark_write:mark_body",
-    "foms.services.production.part_mark_write:step_note": "foms.areas.production_base.service.part_mark_orders:step_note",
-    "foms.services.production.part_marks_query:orders_with_current_run": "foms.areas.production_base.service.part_marks_query:orders_with_current_run",
-    "foms.services.production.part_mark_write:after_views": "foms.areas.production_base.service.part_mark_write:after_views",
-    "foms.services.production.part_mark_write:write_audit": "foms.areas.production_base.service.part_mark_write:write_audit",
-    "foms.services.production.part_mark_write:flush_writes": "foms.areas.production_base.service.part_mark_write:flush_writes",
-    "foms.services.production.part_mark_write:apply_order_changes": "foms.areas.production_base.service.part_mark_orders:apply_order_changes",
-    "foms.services.production.inspect_photos:views_by_key": "foms.areas.production_base.service.inspect_photos:views_by_key",
-    "foms.services.production.inspect_photos:can_add": "foms.areas.production_base.service.inspect_photos:can_add",
-    "foms.services.production.inspect_photos:rows_by_order": "foms.areas.production_base.service.inspect_photos:rows_by_order",
-    "foms.services.production.lang:KO": "foms.areas.production_base.service.lang:KO",
-    "foms.services.production.lang:user_lang": "foms.areas.production_base.service.lang:user_lang",
-    "foms.services.production.lang:EN": "foms.areas.production_base.service.lang:EN",
-    "foms.services.production.lang_reply:reply_body": "foms.areas.production_base.service.lang_reply:reply_body",
-    "foms.services.production.step_expand:UNKNOWN_FINISHER": "foms.areas.production_base.service.step_expand:UNKNOWN_FINISHER",
-    "foms.services.production.part_constants:basic_word": "foms.areas.production_base.service.part_constants:basic_word",
-    "foms.services.production.part_constants:BASIC_ALLOWED_PARTS": "foms.areas.production_base.service.part_constants:BASIC_ALLOWED_PARTS",
-    "foms.services.production.restart_card:STOP_WORD": "foms.areas.production_base.service.restart_card:STOP_WORD",
-    "foms.services.production.restart_card:VIA_RESTART": "foms.areas.production_base.service.restart_card:VIA_RESTART",
-    "foms.services.production.home_access:can_view_production_home": "foms.areas.production_base.service.home_access:can_view_production_home",
-    "foms.services.production.part_mark_rules:ACTION_UNDO": "foms.areas.production_base.service.part_mark_rules:ACTION_UNDO",
-    "foms.services.production.part_mark_rules:ACTION_REMOVE": "foms.areas.production_base.service.part_mark_rules:ACTION_REMOVE",
-    "foms.services.production.part_mark_rules:ACTION_RELEASE": "foms.areas.production_base.service.part_mark_rules:ACTION_RELEASE",
-    "foms.services.production.part_card_crew:attach_crew": "foms.areas.production_base.service.part_card_crew:attach_crew",
-    "foms.services.production.part_constants:VIEW_ONLY_PARTS": "foms.areas.production_base.service.part_constants:VIEW_ONLY_PARTS",
-    "foms.services.production.part_mark_rules:ACTION_TAKEOVER": "foms.areas.production_base.service.part_mark_rules:ACTION_TAKEOVER",
-    "foms.services.production.part_mark_rules:SEEN_BY_UNSET": "foms.areas.production_base.service.part_mark_rules:SEEN_BY_UNSET",
-    "foms.services.production.mark_crew:SHARE_VALUES": "foms.areas.production_base.service.mark_crew:SHARE_VALUES",
-    "foms.services.production.part_access:VIEW_PART": "foms.areas.production_base.service.part_access:VIEW_PART",
-    "foms.services.production.part_access:part_view_mode": "foms.areas.production_base.service.part_access:part_view_mode",
-    "foms.services.production.part_access:VIEW_ADMIN": "foms.areas.production_base.service.part_access:VIEW_ADMIN",
-    "foms.services.production.part_access:VIEW_SUB": "foms.areas.production_base.service.part_access:VIEW_SUB",
-    "foms.services.production.part_access:part_account_parts": "foms.areas.production_base.service.part_access:part_account_parts",
-    "foms.services.production.part_mark_rules:SEEN_VALUES": "foms.areas.production_base.service.part_mark_rules:SEEN_VALUES",
-    "foms.services.production.part_mark_rules:MARK_ACTIONS": "foms.areas.production_base.service.part_mark_rules:MARK_ACTIONS",
-    "foms.services.production.part_mark_write:MarkRequest": "foms.areas.production_base.service.part_mark_write:MarkRequest",
-    "foms.services.production.floor_alarm:flush": "foms.areas.production_base.service.floor_alarm:flush",
-    "foms.services.production.part_mark_rules:STALE_MESSAGE": "foms.areas.production_base.service.part_mark_rules:STALE_MESSAGE",
-    "foms.services.production.part_mark_rules:ACTION_CHECK": "foms.areas.production_base.service.part_mark_rules:ACTION_CHECK",
-    "foms.services.production.floor_alarm:note_mark": "foms.areas.production_base.service.floor_alarm:note_mark",
-    "foms.services.production.part_mark_write:mark_one": "foms.areas.production_base.service.part_mark_write:mark_one",
-    "foms.services.production.part_mark_rules:GIVE_FORBIDDEN_MESSAGE": "foms.areas.production_base.service.part_mark_rules:GIVE_FORBIDDEN_MESSAGE",
-    "foms.services.production.part_receivers:order_and_mark": "foms.areas.production_base.service.part_receivers:order_and_mark",
-    "foms.services.production.part_receivers:list_people": "foms.areas.production_base.service.part_receivers:list_people",
-    "foms.services.production_home_read_model:PRODUCTION_HOME_STAGE_CODES": "foms.areas.production_base.service.production_home_read_model:PRODUCTION_HOME_STAGE_CODES",
-    "foms.services.production.sync_blocks:cached_blocks": "foms.areas.production_base.service.sync_blocks:cached_blocks",
-    "foms.services.production.part_board_ctx:fetch_part_marks": "foms.areas.production_base.service.part_board_ctx:fetch_part_marks",
-    "foms.services.production.finish_offer:is_inspect_account": "foms.areas.production_base.service.finish_offer:is_inspect_account",
-    "foms.services.production.part_board_ctx:order_marks_of": "foms.areas.production_base.service.part_board_ctx:order_marks_of",
-    "foms.services.production.finish_offer:card_finish": "foms.areas.production_base.service.finish_offer:card_finish",
-    "foms.services.production.date_groups:split_groups": "foms.areas.production_base.service.date_groups:split_groups",
-    "foms.services.production.date_groups:date_groups": "foms.areas.production_base.service.date_groups:date_groups",
-    "foms.services.production.part_board:mine_other": "foms.areas.production_base.service.part_board:mine_other",
-    "foms.services.production.part_mark_rules:mark_payload": "foms.areas.production_base.service.part_mark_rules:mark_payload",
-    "foms.services.production.part_board:other_part_word": "foms.areas.production_base.service.part_board:other_part_word",
-    "foms.services.production.part_board:part_sync_cursor": "foms.areas.production_base.service.part_board:part_sync_cursor",
-    "foms.services.production.part_access:own_parts": "foms.areas.production_base.service.part_access:own_parts",
-    "foms.services.production.ship_dates:ship_fields": "foms.areas.production_base.service.ship_dates:ship_fields",
-    "foms.services.production.pc_view:pc_row_view": "foms.areas.production_base.service.pc_view:pc_row_view",
-    "foms.services.production.pc_sheet:build_part_sheet": "foms.areas.production_base.service.pc_sheet:build_part_sheet",
-    "foms.services.production.part_access:can_override_marks": "foms.areas.production_base.service.part_access:can_override_marks",
-    "foms.services.production.pc_sheet:START_NOTE": "foms.areas.production_base.service.pc_sheet:START_NOTE",
-    "foms.services.production.part_progress:step_api_extras": "foms.areas.production_base.service.part_progress:step_api_extras",
-    "foms.services.production.factory_constants:FACTORIES": "foms.areas.production_base.service.factory_constants:FACTORIES",
-    "foms.services.production.part_access:writable_factories": "foms.areas.production_base.service.part_access:writable_factories",
-    "foms.services.production_read_model:fetch_production_current_run_starts": "foms.areas.production_base.service.production_read_model:fetch_production_current_run_starts",
-    "foms.services.production.lang:bind_lang": "foms.areas.production_base.service.lang:bind_lang",
-    "foms.services.production.lang:t": "foms.areas.production_base.service.lang:t",
-    "foms.services.production.materials_card:material_cell": "foms.areas.production_base.service.materials_card:material_cell"
+  "foms/areas/production_marks/service/inspect_photo_write.py": {
+   "about": "inspect_photo_write.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/services/production/inspect_photo_write.py:DELETED_EVENT",
+    "foms/services/production/inspect_photo_write.py:MADE_DELETE_MESSAGE",
+    "foms/services/production/inspect_photo_write.py:delete_photo"
+   ]
   },
-  "lift_imports": true,
-  "drop_decorators": [
-    "erp_orders_as_done_bp.route",
-    "erp_orders_date_done_bp.route",
-    "erp_orders_factory_done_bp.route",
-    "erp_orders_production_bp.route",
-    "erp_orders_production_defects_bp.route",
-    "erp_production_page_bp.route",
-    "erp_shipment_bp.route",
-    "production_alarms_bp.route",
-    "production_inspect_photos_bp.route",
-    "production_lang_bp.route",
-    "production_materials_bp.route",
-    "production_part_marks_bp.route",
-    "remake_api_bp.route"
-  ]
+  "foms/areas/production_marks/queries/inspect_photo_write.py": {
+   "about": "inspect_photo_write.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/services/production/inspect_photo_write.py:_alive_order",
+    "foms/services/production/inspect_photo_write.py:_check_add",
+    "foms/services/production/inspect_photo_write.py:_image_ext",
+    "foms/services/production/inspect_photo_write.py:_store",
+    "foms/services/production/inspect_photo_write.py:_already_added",
+    "foms/services/production/inspect_photo_write.py:add_photo",
+    "foms/services/production/inspect_photo_write.py:discard_uploads"
+   ]
+  },
+  "foms/areas/production_marks/service/drawing_note_write.py": {
+   "about": "도면 위에 쓴 것을 적어 둔다.",
+   "from": [
+    "foms/services/production/inspect_photo_write.py:_number"
+   ]
+  },
+  "foms/areas/production_marks/service/order_card_carry.py": {
+   "about": "order_card_carry.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/services/production/order_card_carry.py:_PRODUCTION",
+    "foms/services/production/order_card_carry.py:VIA_ORDER_CARD",
+    "foms/services/production/order_card_carry.py:ACTION_ORDER_CARD",
+    "foms/services/production/order_card_carry.py:_COPY_ACTIONS",
+    "foms/services/production/order_card_carry.py:first_arrival",
+    "foms/services/production/order_card_carry.py:leftover_order_card",
+    "foms/services/production/order_card_carry.py:_worker_name",
+    "foms/services/production/order_card_carry.py:_copy",
+    "foms/services/production/order_card_carry.py:_clear",
+    "foms/services/production/order_card_carry.py:_hand_parts",
+    "foms/services/production/order_card_carry.py:carry_order_card"
+   ]
+  },
+  "foms/areas/production_marks/queries/part_mark_bulk.py": {
+   "about": "part_mark_bulk.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/services/production/part_mark_bulk.py:lock_orders",
+    "foms/services/production/part_mark_bulk.py:_bulk_one",
+    "foms/services/production/part_mark_bulk.py:bulk_basic"
+   ]
+  },
+  "foms/areas/production_marks/routes/inspect_photos.py": {
+   "about": "inspect_photos.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/api/production/inspect_photos.py:_BAD_REQUEST",
+    "foms/api/production/inspect_photos.py:_SAVE_FAILED",
+    "foms/api/production/inspect_photos.py:_order_id",
+    "foms/api/production/inspect_photos.py:_drawing_key",
+    "foms/api/production/inspect_photos.py:_run",
+    "foms/api/production/inspect_photos.py:list_inspect_photos",
+    "foms/api/production/inspect_photos.py:add_inspect_photo",
+    "foms/api/production/inspect_photos.py:delete_inspect_photo"
+   ]
+  },
+  "foms/areas/production_marks/routes/answers.py": {
+   "about": "부품 표시 주소가 함께 쓰는 답 꼴과 읽기 문.",
+   "from": [
+    "foms/api/production/inspect_photos.py:_ok",
+    "foms/api/production/inspect_photos.py:_fail"
+   ]
+  },
+  "foms/areas/production_marks/schemas/part_history.py": {
+   "about": "part_history.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/api/production/part_history.py:MARK_EVENT",
+    "foms/api/production/part_history.py:STEP_EVENT",
+    "foms/api/production/part_history.py:HISTORY_CAP"
+   ]
+  },
+  "foms/areas/production_marks/queries/part_history.py": {
+   "about": "part_history.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/api/production/part_history.py:HISTORY_EVENT_TYPES",
+    "foms/api/production/part_history.py:fetch_history_events",
+    "foms/api/production/part_history.py:_missing_names"
+   ]
+  },
+  "foms/areas/production_marks/routes/part_history.py": {
+   "about": "part_history.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/api/production/part_history.py:_BadRequest",
+    "foms/api/production/part_history.py:_parse_filters",
+    "foms/api/production/part_history.py:api_part_history"
+   ]
+  },
+  "foms/areas/production_marks/service/part_history.py": {
+   "about": "한 주문에서 도면 표시와 공정 칸이 바뀐 기록을 화면에 보일 줄로 만든다.",
+   "from": [
+    "foms/api/production/part_history.py:_matches",
+    "foms/api/production/part_history.py:_iso",
+    "foms/api/production/part_history.py:REWORK_WORD",
+    "foms/api/production/part_history.py:UNCOMPLETE_WORD",
+    "foms/api/production/part_history.py:history_word",
+    "foms/api/production/part_history.py:_stopped_names",
+    "foms/api/production/part_history.py:history_item"
+   ]
+  },
+  "foms/areas/production_marks/routes/part_marks.py": {
+   "about": "part_marks.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/api/production/part_marks.py:BULK_MAX_ITEMS",
+    "foms/api/production/part_marks.py:CHECK_FORBIDDEN_MESSAGE",
+    "foms/api/production/part_marks.py:PREVIEW_ACTIONS",
+    "foms/api/production/part_marks.py:_PREVIEW_TEXT_ARGS",
+    "foms/api/production/part_marks.py:_PREVIEW_ID_ARGS",
+    "foms/api/production/part_marks.py:_with_crew",
+    "foms/api/production/part_marks.py:_int_id",
+    "foms/api/production/part_marks.py:_drawing_key",
+    "foms/api/production/part_marks.py:_choice",
+    "foms/api/production/part_marks.py:PART_VIEW_ONLY",
+    "foms/api/production/part_marks.py:PART_VIEW_ONLY_MESSAGE",
+    "foms/api/production/part_marks.py:_work_part",
+    "foms/api/production/part_marks.py:_seen_by",
+    "foms/api/production/part_marks.py:_seen_me",
+    "foms/api/production/part_marks.py:_target_uid",
+    "foms/api/production/part_marks.py:_to_uid",
+    "foms/api/production/part_marks.py:_seen_cancel",
+    "foms/api/production/part_marks.py:_actor",
+    "foms/api/production/part_marks.py:_gate_part",
+    "foms/api/production/part_marks.py:_parse_one",
+    "foms/api/production/part_marks.py:api_part_mark",
+    "foms/api/production/part_marks.py:_parse_bulk",
+    "foms/api/production/part_marks.py:api_part_marks_basic",
+    "foms/api/production/part_marks.py:_preview_body",
+    "foms/api/production/part_marks.py:api_part_mark_cancel_preview",
+    "foms/api/production/part_marks.py:api_part_mark_receivers"
+   ]
+  },
+  "foms/areas/production_marks/routes/part_marks_read.py": {
+   "about": "part_marks_read.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/api/production/part_marks_read.py:SYNC_MAX_ORDERS",
+    "foms/api/production/part_marks_read.py:_SINCE_MAX_LEN",
+    "foms/api/production/part_marks_read.py:_BadRequest",
+    "foms/api/production/part_marks_read.py:parse_order_ids",
+    "foms/api/production/part_marks_read.py:parse_since",
+    "foms/api/production/part_marks_read.py:sync_mark_body",
+    "foms/api/production/part_marks_read.py:api_part_marks_since"
+   ]
+  },
+  "foms/areas/production_marks/queries/part_marks_read.py": {
+   "about": "part_marks_read.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/api/production/part_marks_read.py:fetch_sync",
+    "foms/api/production/part_marks_read.py:fetch_finish",
+    "foms/api/production/part_marks_read.py:_split_groups_of"
+   ]
+  },
+  "foms/areas/production_marks/schemas/part_sheet.py": {
+   "about": "part_sheet.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/api/production/part_sheet.py:PC_MACROS"
+   ]
+  },
+  "foms/areas/production_marks/routes/part_sheet.py": {
+   "about": "part_sheet.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/api/production/part_sheet.py:_parse",
+    "foms/api/production/part_sheet.py:_customer",
+    "foms/api/production/part_sheet.py:_row_html",
+    "foms/api/production/part_sheet.py:api_part_sheet"
+   ]
+  },
+  "foms/areas/production_marks/routes/part_mark_answers.py": {
+   "about": "부품 표시 저장과 읽기를 답으로 바꾼다.",
+   "from": [
+    "foms/api/production/part_marks.py:_SAVE_FAILED",
+    "foms/api/production/part_marks.py:_READ_FAILED",
+    "foms/api/production/part_marks.py:_run"
+   ]
+  }
+ },
+ "keep_calling": {
+  "db:get_db": "foms.core.db:get_db",
+  "foms.web.auth:login_required": "foms.core.auth:login_required",
+  "foms.services.production.part_mark_write:MarkRefusal": "foms.areas.production_base.service.part_mark_write:MarkRefusal",
+  "foms.services.production.part_mark_write:NOT_FOUND_MESSAGE": "foms.areas.production_base.service.part_mark_write:NOT_FOUND_MESSAGE",
+  "foms.services.production.part_mark_write:current_entry": "foms.areas.production_base.service.part_mark_write:current_entry",
+  "foms.services.production.inspect_photos:is_inspector": "foms.areas.production_base.service.inspect_photos:is_inspector",
+  "foms.services.production.part_marks_query:order_marks": "foms.areas.production_base.service.part_marks_query:order_marks",
+  "foms.services.production.inspect_photos:sheet_made": "foms.areas.production_base.service.inspect_photos:sheet_made",
+  "foms.services.production.part_mark_write:check_order": "foms.areas.production_base.service.part_mark_write:check_order",
+  "foms.services.production.inspect_photos:inspect_started": "foms.areas.production_base.service.inspect_photos:inspect_started",
+  "foms.services.production.inspect_photos:current_entries": "foms.areas.production_base.service.inspect_photos:current_entries",
+  "foms.services.production.inspect_photos:photo_view": "foms.areas.production_base.service.inspect_photos:photo_view",
+  "foms.services.production.part_mark_notes:actor_name": "foms.areas.production_base.service.part_mark_notes:actor_name",
+  "foms.services.production.inspect_photos:find_upload": "foms.areas.production_base.service.inspect_photos:find_upload",
+  "foms.services.production.inspect_photos:find_row": "foms.areas.production_base.service.inspect_photos:find_row",
+  "foms.services.production.inspect_photos:can_remove": "foms.areas.production_base.service.inspect_photos:can_remove",
+  "foms.services.production.inspect_photos:rows_by_key": "foms.areas.production_base.service.inspect_photos:rows_by_key",
+  "foms.services.production.part_mark_rules:ACTION_DONE": "foms.areas.production_base.service.part_mark_rules:ACTION_DONE",
+  "foms.services.production.part_mark_rules:ACTION_TAKE": "foms.areas.production_base.service.part_mark_rules:ACTION_TAKE",
+  "foms.services.production.part_constants:MARK_STATE_BASIC": "foms.areas.production_base.service.part_constants:MARK_STATE_BASIC",
+  "foms.services.production.part_mark_rules:ACTION_BASIC": "foms.areas.production_base.service.part_mark_rules:ACTION_BASIC",
+  "foms.services.production.part_constants:MARK_STATE_NEED": "foms.areas.production_base.service.part_constants:MARK_STATE_NEED",
+  "foms.services.production.part_constants:MARK_STATE_DONE": "foms.areas.production_base.service.part_constants:MARK_STATE_DONE",
+  "foms.services.production.part_progress:order_card_parts": "foms.areas.production_base.service.part_progress:order_card_parts",
+  "foms.services.production.part_mark_write:PART_MARK_EVENT": "foms.areas.production_base.service.part_mark_write:PART_MARK_EVENT",
+  "foms.services.production.part_mark_rules:MarkSnapshot": "foms.areas.production_base.service.part_mark_rules:MarkSnapshot",
+  "foms.services.production.mark_crew:crew_of": "foms.areas.production_base.service.mark_crew:crew_of",
+  "foms.services.production.part_mark_rules:MARK_COLUMNS": "foms.areas.production_base.service.part_mark_rules:MARK_COLUMNS",
+  "foms.services.production.part_mark_notes:event_payload": "foms.areas.production_base.service.part_mark_notes:event_payload",
+  "foms.services.production.order_card:order_entry": "foms.areas.production_base.service.order_card:order_entry",
+  "foms.services.production.part_constants:MARK_STATE_NONE": "foms.areas.production_base.service.part_constants:MARK_STATE_NONE",
+  "foms.services.production.part_mark_write:MarkWrite": "foms.areas.production_base.service.part_mark_write:MarkWrite",
+  "foms.services.production.part_mark_write:plan_write": "foms.areas.production_base.service.part_mark_write:plan_write",
+  "foms.services.production.part_progress:cards_used": "foms.areas.production_base.service.part_progress:cards_used",
+  "foms.services.production.part_constants:ORDER_CARD_KEY": "foms.areas.production_base.service.part_constants:ORDER_CARD_KEY",
+  "foms.services.production.steps:step_done_map": "foms.areas.production_base.service.steps:step_done_map",
+  "foms.services.production.step_expand:expand_hand_step": "foms.areas.production_base.service.step_expand:expand_hand_step",
+  "foms.services.production.mark_crew:from_iso": "foms.areas.production_base.service.mark_crew:from_iso",
+  "foms.services.production.part_constants:PRODUCTION_PART_KEYS": "foms.areas.production_base.service.part_constants:PRODUCTION_PART_KEYS",
+  "foms.services.production.part_progress:marks_by_part": "foms.areas.production_base.service.part_progress:marks_by_part",
+  "foms.services.production.factory_constants:DEFAULT_FACTORY": "foms.areas.production_base.service.factory_constants:DEFAULT_FACTORY",
+  "foms.services.production.part_mark_gates:order_gate": "foms.areas.production_base.service.part_mark_gates:order_gate",
+  "foms.services.production.factory_scope:factory_gate": "foms.areas.production_base.service.factory_scope:factory_gate",
+  "foms.services.production.part_mark_rules:DECISION_APPLY": "foms.areas.production_base.service.part_mark_rules:DECISION_APPLY",
+  "foms.services.production.part_mark_write:restart_writes": "foms.areas.production_base.service.part_mark_write:restart_writes",
+  "foms.services.production.part_mark_decide:decide_mark": "foms.areas.production_base.service.part_mark_decide:decide_mark",
+  "foms.services.production.part_constants:BASIC_ALLOWED_PART": "foms.areas.production_base.service.part_constants:BASIC_ALLOWED_PART",
+  "foms.services.production.part_mark_gates:hand_step_gate": "foms.areas.production_base.service.part_mark_gates:hand_step_gate",
+  "foms.services.production.part_access:can_revert_completed": "foms.areas.production_base.service.part_access:can_revert_completed",
+  "foms.services.production.part_mark_rules:DECISION_CONFLICT": "foms.areas.production_base.service.part_mark_rules:DECISION_CONFLICT",
+  "foms.services.production.part_constants:BASIC_WORDS": "foms.areas.production_base.service.part_constants:BASIC_WORDS",
+  "foms.services.production.part_mark_write:mark_body": "foms.areas.production_base.service.part_mark_write:mark_body",
+  "foms.services.production.part_mark_write:step_note": "foms.areas.production_base.service.part_mark_orders:step_note",
+  "foms.services.production.part_marks_query:orders_with_current_run": "foms.areas.production_base.service.part_marks_query:orders_with_current_run",
+  "foms.services.production.part_mark_write:after_views": "foms.areas.production_base.service.part_mark_write:after_views",
+  "foms.services.production.part_mark_write:write_audit": "foms.areas.production_base.service.part_mark_write:write_audit",
+  "foms.services.production.part_mark_write:flush_writes": "foms.areas.production_base.service.part_mark_write:flush_writes",
+  "foms.services.production.part_mark_write:apply_order_changes": "foms.areas.production_base.service.part_mark_orders:apply_order_changes",
+  "foms.services.production.inspect_photos:views_by_key": "foms.areas.production_base.service.inspect_photos:views_by_key",
+  "foms.services.production.inspect_photos:can_add": "foms.areas.production_base.service.inspect_photos:can_add",
+  "foms.services.production.inspect_photos:rows_by_order": "foms.areas.production_base.service.inspect_photos:rows_by_order",
+  "foms.services.production.lang:KO": "foms.areas.production_base.service.lang:KO",
+  "foms.services.production.lang:user_lang": "foms.areas.production_base.service.lang:user_lang",
+  "foms.services.production.lang:EN": "foms.areas.production_base.service.lang:EN",
+  "foms.services.production.lang_reply:reply_body": "foms.areas.production_base.service.lang_reply:reply_body",
+  "foms.services.production.step_expand:UNKNOWN_FINISHER": "foms.areas.production_base.service.step_expand:UNKNOWN_FINISHER",
+  "foms.services.production.part_constants:basic_word": "foms.areas.production_base.service.part_constants:basic_word",
+  "foms.services.production.part_constants:BASIC_ALLOWED_PARTS": "foms.areas.production_base.service.part_constants:BASIC_ALLOWED_PARTS",
+  "foms.services.production.restart_card:STOP_WORD": "foms.areas.production_base.service.restart_card:STOP_WORD",
+  "foms.services.production.restart_card:VIA_RESTART": "foms.areas.production_base.service.restart_card:VIA_RESTART",
+  "foms.services.production.home_access:can_view_production_home": "foms.areas.production_base.service.home_access:can_view_production_home",
+  "foms.services.production.part_mark_rules:ACTION_UNDO": "foms.areas.production_base.service.part_mark_rules:ACTION_UNDO",
+  "foms.services.production.part_mark_rules:ACTION_REMOVE": "foms.areas.production_base.service.part_mark_rules:ACTION_REMOVE",
+  "foms.services.production.part_mark_rules:ACTION_RELEASE": "foms.areas.production_base.service.part_mark_rules:ACTION_RELEASE",
+  "foms.services.production.part_card_crew:attach_crew": "foms.areas.production_base.service.part_card_crew:attach_crew",
+  "foms.services.production.part_constants:VIEW_ONLY_PARTS": "foms.areas.production_base.service.part_constants:VIEW_ONLY_PARTS",
+  "foms.services.production.part_mark_rules:ACTION_TAKEOVER": "foms.areas.production_base.service.part_mark_rules:ACTION_TAKEOVER",
+  "foms.services.production.part_mark_rules:SEEN_BY_UNSET": "foms.areas.production_base.service.part_mark_rules:SEEN_BY_UNSET",
+  "foms.services.production.mark_crew:SHARE_VALUES": "foms.areas.production_base.service.mark_crew:SHARE_VALUES",
+  "foms.services.production.part_access:VIEW_PART": "foms.areas.production_base.service.part_access:VIEW_PART",
+  "foms.services.production.part_access:part_view_mode": "foms.areas.production_base.service.part_access:part_view_mode",
+  "foms.services.production.part_access:VIEW_ADMIN": "foms.areas.production_base.service.part_access:VIEW_ADMIN",
+  "foms.services.production.part_access:VIEW_SUB": "foms.areas.production_base.service.part_access:VIEW_SUB",
+  "foms.services.production.part_access:part_account_parts": "foms.areas.production_base.service.part_access:part_account_parts",
+  "foms.services.production.part_mark_rules:SEEN_VALUES": "foms.areas.production_base.service.part_mark_rules:SEEN_VALUES",
+  "foms.services.production.part_mark_rules:MARK_ACTIONS": "foms.areas.production_base.service.part_mark_rules:MARK_ACTIONS",
+  "foms.services.production.part_mark_write:MarkRequest": "foms.areas.production_base.service.part_mark_write:MarkRequest",
+  "foms.services.production.floor_alarm:flush": "foms.areas.production_base.service.floor_alarm:flush",
+  "foms.services.production.part_mark_rules:STALE_MESSAGE": "foms.areas.production_base.service.part_mark_rules:STALE_MESSAGE",
+  "foms.services.production.part_mark_rules:ACTION_CHECK": "foms.areas.production_base.service.part_mark_rules:ACTION_CHECK",
+  "foms.services.production.floor_alarm:note_mark": "foms.areas.production_base.service.floor_alarm:note_mark",
+  "foms.services.production.part_mark_write:mark_one": "foms.areas.production_base.service.part_mark_write:mark_one",
+  "foms.services.production.part_mark_rules:GIVE_FORBIDDEN_MESSAGE": "foms.areas.production_base.service.part_mark_rules:GIVE_FORBIDDEN_MESSAGE",
+  "foms.services.production.part_receivers:order_and_mark": "foms.areas.production_base.service.part_receivers:order_and_mark",
+  "foms.services.production.part_receivers:list_people": "foms.areas.production_base.service.part_receivers:list_people",
+  "foms.services.production_home_read_model:PRODUCTION_HOME_STAGE_CODES": "foms.areas.production_base.service.production_home_read_model:PRODUCTION_HOME_STAGE_CODES",
+  "foms.services.production.sync_blocks:cached_blocks": "foms.areas.production_base.service.sync_blocks:cached_blocks",
+  "foms.services.production.part_board_ctx:fetch_part_marks": "foms.areas.production_base.service.part_board_ctx:fetch_part_marks",
+  "foms.services.production.finish_offer:is_inspect_account": "foms.areas.production_base.service.finish_offer:is_inspect_account",
+  "foms.services.production.part_board_ctx:order_marks_of": "foms.areas.production_base.service.part_board_ctx:order_marks_of",
+  "foms.services.production.finish_offer:card_finish": "foms.areas.production_base.service.finish_offer:card_finish",
+  "foms.services.production.date_groups:split_groups": "foms.areas.production_base.service.date_groups:split_groups",
+  "foms.services.production.date_groups:date_groups": "foms.areas.production_base.service.date_groups:date_groups",
+  "foms.services.production.part_board:mine_other": "foms.areas.production_base.service.part_board:mine_other",
+  "foms.services.production.part_mark_rules:mark_payload": "foms.areas.production_base.service.part_mark_rules:mark_payload",
+  "foms.services.production.part_board:other_part_word": "foms.areas.production_base.service.part_board:other_part_word",
+  "foms.services.production.part_board:part_sync_cursor": "foms.areas.production_base.service.part_board:part_sync_cursor",
+  "foms.services.production.part_access:own_parts": "foms.areas.production_base.service.part_access:own_parts",
+  "foms.services.production.ship_dates:ship_fields": "foms.areas.production_base.service.ship_dates:ship_fields",
+  "foms.services.production.pc_view:pc_row_view": "foms.areas.production_base.service.pc_view:pc_row_view",
+  "foms.services.production.pc_sheet:build_part_sheet": "foms.areas.production_base.service.pc_sheet:build_part_sheet",
+  "foms.services.production.part_access:can_override_marks": "foms.areas.production_base.service.part_access:can_override_marks",
+  "foms.services.production.pc_sheet:START_NOTE": "foms.areas.production_base.service.pc_sheet:START_NOTE",
+  "foms.services.production.part_progress:step_api_extras": "foms.areas.production_base.service.part_progress:step_api_extras",
+  "foms.services.production.factory_constants:FACTORIES": "foms.areas.production_base.service.factory_constants:FACTORIES",
+  "foms.services.production.part_access:writable_factories": "foms.areas.production_base.service.part_access:writable_factories",
+  "foms.services.production_read_model:fetch_production_current_run_starts": "foms.areas.production_base.service.production_read_model:fetch_production_current_run_starts",
+  "foms.services.production.lang:bind_lang": "foms.areas.production_base.service.lang:bind_lang",
+  "foms.services.production.lang:t": "foms.areas.production_base.service.lang:t",
+  "foms.services.production.materials_card:material_cell": "foms.areas.production_base.service.materials_card:material_cell",
+  "foms.services.datetime_kst:format_datetime_kst": "foms.core.clock:format_datetime_kst",
+  "foms.services.datetime_kst:parse_datetime_utc": "foms.core.clock:parse_datetime_utc",
+  "foms.services.datetime_kst:get_today_kst": "foms.core.clock:get_today_kst",
+  "foms.services.datetime_kst:now_kst": "foms.core.clock:now_kst",
+  "foms.services.datetime_kst:to_utc_naive": "foms.core.clock:to_utc_naive",
+  "foms.services.datetime_kst:parse_iso_as_utc": "foms.core.clock:parse_iso_as_utc",
+  "foms.services.datetime_kst:now_utc_naive": "foms.core.clock:now_utc_naive",
+  "foms.services.erp_display:_ensure_dict": "foms.core.order_doc:read_doc",
+  "foms.services.datetime_kst:md_hm": "foms.core.clock:md_hm",
+  "foms.services.orders.revision:RevisionError": "foms.core.order_doc:RevisionError",
+  "foms.services.orders.revision:execute_order_mutation": "foms.core.order_doc:execute_order_mutation",
+  "foms.services.orders.revision:lock_order_row": "foms.core.order_doc:lock_order_row",
+  "foms.services.datetime_kst:coerce_date": "foms.core.clock:coerce_date",
+  "foms.services.notifications.badge_cache:invalidate_badge_cache_for_user_ids": "foms.core.notify:invalidate_badge_cache_for_user_ids",
+  "foms.services.common.dashboard_cache:invalidate_order_dashboard_families": "foms.core.cache:invalidate_order_dashboard_families",
+  "foms.services.common.dashboard_cache:ATTACHMENT_DASHBOARD_FAMILIES": "foms.core.cache:ATTACHMENT_DASHBOARD_FAMILIES",
+  "foms.services.common.dashboard_cache:invalidate_dashboard_families": "foms.core.cache:invalidate_dashboard_families",
+  "foms.services.common.dashboard_cache:DASHBOARD_FAMILY_PRODUCTION": "foms.core.cache:DASHBOARD_FAMILY_PRODUCTION"
+ },
+ "lift_imports": true,
+ "drop_decorators": [
+  "erp_orders_as_done_bp.route",
+  "erp_orders_date_done_bp.route",
+  "erp_orders_factory_done_bp.route",
+  "erp_orders_production_bp.route",
+  "erp_orders_production_defects_bp.route",
+  "erp_production_page_bp.route",
+  "erp_shipment_bp.route",
+  "production_alarms_bp.route",
+  "production_inspect_photos_bp.route",
+  "production_lang_bp.route",
+  "production_materials_bp.route",
+  "production_part_marks_bp.route",
+  "remake_api_bp.route"
+ ]
 }

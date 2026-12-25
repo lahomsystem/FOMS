@@ -11,7 +11,7 @@ from foms.areas.production_steps.schemas.auto_advance import (
     PRODUCTION_STAGE_CODES,
     logger,
 )
-from foms.services.erp_display import _ensure_dict
+from foms.core.order_doc import read_doc
 from models import Order
 
 
@@ -39,7 +39,7 @@ def candidate_ids(db: Any, *, today: datetime.date, days_ahead: int) -> list[int
         for oid, sd, regional, loading in rows.filter(*base).order_by(Order.id).all():
             if int(oid) in ids:
                 continue
-            groups = split_groups(_ensure_dict(sd), regional=regional, loading_date=loading)
+            groups = split_groups(read_doc(sd), regional=regional, loading_date=loading)
             if groups and groups[0].day <= limit:
                 ids.add(int(oid))
     except Exception:  # noqa: BLE001 — 제품 날짜를 읽다 오류가 나도 주문 날짜로 찾은 주문은 넘긴다.

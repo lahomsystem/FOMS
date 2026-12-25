@@ -42,7 +42,7 @@ from foms.areas.production_base.service.production_dashboard_display import (
     _production_product_label,
     _production_spec_display,
 )
-from foms.services.datetime_kst import md_hm, parse_datetime_utc
+from foms.core.clock import md_hm, parse_datetime_utc
 from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
 from foms.services.orders.drawing_factory import has_second_factory, sheet_factory
 from foms.services.orders.drawing_fix import blocked

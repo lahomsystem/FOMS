@@ -13,7 +13,7 @@ from foms.areas.production_base.queries import floor_alarm_text as T
 from foms.areas.production_base.service import floor_alarm_reads as rules
 from foms.areas.production_base.service import floor_alarm_rules
 from foms.core.notify import invalidate_badge_cache_for_user_ids
-from foms.services.datetime_kst import get_today_kst, now_utc_naive
+from foms.core.clock import get_today_kst, now_utc_naive
 from foms.services.feature_flags import env_bool
 from foms.services.notifications.choice_catalog import item_key_for_type, read_off
 from foms.services.notifications.push_sender import enqueue_push_for_notification

@@ -11,7 +11,7 @@ from foms.areas.production_base.service.part_constants import (
     MARK_STATE_NEED,
     MARK_STATE_NONE,
 )
-from foms.services.datetime_kst import parse_datetime_utc, to_utc_naive
+from foms.core.clock import parse_datetime_utc, to_utc_naive
 
 #: 이름 줄에 이름으로 적는 사람 수. 나머지는 '외 n'으로 줄인다.
 NAME_LINE_LIMIT = 2

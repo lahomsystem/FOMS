@@ -44,7 +44,7 @@ from foms.areas.production_base.service.ship_dates import (
 )
 from foms.areas.production_base.service.steps import PRODUCTION_FINISHED_STAGE
 from foms.areas.production_floor.service.cancel_rows import attach_cancel, cancel_on_day
-from foms.services.datetime_kst import get_today_kst
+from foms.core.clock import get_today_kst
 
 #: 날짜 탭 왼쪽 띠에 서는 날 수 — **내일부터**(사장님 2026-11-25 "당일은 이미 시공 중 … 내일 부터"). 앞에 '지난 7일'(오늘까지),
 #: 뒤에 '그 뒤' 한 줄씩 붙어 13줄(줄 수는 그대로 — 띠 칸 높이 · 줄 나누기 CSS 가 13줄을 잰다).

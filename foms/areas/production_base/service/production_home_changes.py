@@ -17,7 +17,7 @@ from foms.areas.production_base.service.lang_tabs import (
 from foms.areas.production_base.service.production_home_read_model import (
     production_home_inbox,
 )
-from foms.services.datetime_kst import now_utc_naive
+from foms.core.clock import now_utc_naive
 from foms.services.orders.team_labels import team_label
 
 #: 받은함과 확인한 것을 합쳐 이만큼은 보인다(1280×800 가로 화면에서 2열 4줄).

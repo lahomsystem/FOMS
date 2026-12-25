@@ -30,7 +30,7 @@ from foms.areas.production_steps.queries.orders import (
     _audit_production,
     _reopen_last_production_run,
 )
-from foms.services.erp_display import _ensure_dict
+from foms.core.order_doc import read_doc
 from foms.services.erp_sync_columns import sync_erp_flat_columns
 from foms.services.orders.drawing_factory import has_second_factory
 from foms.services.orders.hold_axis_release import reproject_legacy_status
@@ -40,7 +40,7 @@ from models import Order, OrderEvent
 def _apply_start_side_effects(db: Any, order: Order, user: Any, user_id: Any,
                               release_hold: bool, hold_was_active: bool) -> None:
     """제작 시작 전이 뒤에 같은 트랜잭션에서 보류를 풀고 단계 기록 · 제작 회차 · 감사를 남긴다."""
-    sd = copy.deepcopy(_ensure_dict(order.structured_data))
+    sd = copy.deepcopy(read_doc(order.structured_data))
     hold_axis_released = False
     if release_hold and hold_was_active:
         hold_axis_released = _release_hold_in_sd(sd, db, order, user_id, "release_on_start",
@@ -60,7 +60,7 @@ def _apply_cancel_side_effects(db: Any, order: Order, user: Any, user_id: Any,
     수정 제작 표시와 걸린 보류를 풀고, 풀었는지는 ``PRODUCTION_CANCELLED`` 사건에 적는다. 전이 엔진을 거치지 않아
     단계 알림은 나가지 않는다. ``run_id`` 는 이번에 닫은 제작 회차이고, 없었으면 None 이다.
     """
-    sd = copy.deepcopy(_ensure_dict(order.structured_data))
+    sd = copy.deepcopy(read_doc(order.structured_data))
     note = "제작 취소 (제작대기 복귀)"
     if reason:
         note += f" — {reason}"
@@ -100,7 +100,7 @@ def _apply_uncomplete_side_effects(db: Any, order: Order, user: Any, user_id: An
     ``pick`` 이 있으면 고른 도면과 그 도면이 걸린 공장 · 날짜만 되돌린다. 없으면 모두 되돌리며, 공장이 둘인 주문은
     ``requested_factories`` 와 누른 사람으로 되돌릴 공장을 정한다. 수정 제작을 마친 주문이었으면 수정 제작 중으로 돌린다.
     """
-    sd = copy.deepcopy(_ensure_dict(order.structured_data))
+    sd = copy.deepcopy(read_doc(order.structured_data))
     append_stage_history(sd, "PRODUCTION", f"완료 취소 (도면 {', '.join(map(str, pick.numbers))}번 · 제작 중 복귀)"
                           if pick is not None else "완료 취소 (제작중 복귀)", user)
     if pick is not None:

@@ -25,7 +25,7 @@ from foms.areas.remake.service import (
 from foms.core.auth import current_user, is_accounting_or_admin, log_access
 from foms.core.db import get_db
 from foms.core.order_doc import RevisionError, read_doc
-from foms.services.common.dashboard_cache import invalidate_order_dashboard_families
+from foms.core.cache import invalidate_order_dashboard_families
 from foms.services.erp_permissions import can_act_construction, can_edit_shipment
 from foms.services.installer_pay import live_cache
 from foms.services.notifications.installer_notices import (

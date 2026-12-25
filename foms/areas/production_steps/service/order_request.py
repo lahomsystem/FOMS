@@ -20,7 +20,7 @@ from foms.services.orders.order_transition_service import (
     TransitionResult,
     transition_order,
 )
-from foms.services.orders.revision import RevisionError, execute_order_mutation
+from foms.core.order_doc import RevisionError, execute_order_mutation
 from models import Order
 
 

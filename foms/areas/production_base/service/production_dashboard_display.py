@@ -10,14 +10,9 @@ from foms.areas.production_base.service.item_cancel_tag import (
     cancel_short,
     cancel_tag,
 )
-from foms.services.datetime_kst import get_today_kst, parse_datetime_utc
-from foms.services.erp_display import (
-    _ensure_dict,
-    _erp_alerts,
-    _erp_get_stage,
-    _erp_has_media,
-    _normalize_date_to_yyyymmdd,
-)
+from foms.core.clock import get_today_kst, parse_datetime_utc
+from foms.services.erp_display import _erp_alerts, _erp_get_stage, _erp_has_media, _normalize_date_to_yyyymmdd
+from foms.core.order_doc import read_doc
 from foms.services.erp_mobile_order_display import resolve_manager_phone_for_queue
 from foms.services.estimate_service import build_measurement_manager_phone_map
 from foms.areas.production_base.schemas.request_dates import production_split_note
@@ -266,7 +261,7 @@ def build_production_home_enriched_rows(
     run_ids = current_run_ids or set()
     manager_phone_map = build_measurement_manager_phone_map()
     for o in page_rows:
-        sd = _ensure_dict(o.structured_data)
+        sd = read_doc(o.structured_data)
         raw_stage = _erp_get_stage(o, sd)
         if not raw_stage:
             continue

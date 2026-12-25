@@ -42,8 +42,8 @@ from foms.areas.production_base.service.production_dashboard_display import (
 )
 from foms.areas.production_base.service.separate_rows import drop_unmade_outsource
 from foms.services.common.partner_order_filter import partner_order_clause
-from foms.services.datetime_kst import format_datetime_kst, get_today_kst
-from foms.services.erp_display import _ensure_dict
+from foms.core.clock import format_datetime_kst, get_today_kst
+from foms.core.order_doc import read_doc
 from foms.services.erp_permissions import is_order_related_to_user
 from foms.services.orders.drawing_fix_marks import written_by_current_stage_move
 from foms.services.orders.drawing_transfer_plan import changed_detail
@@ -313,7 +313,7 @@ def collect_production_change_alerts(
         # 앞은 확인과 상관없는 창, 뒤는 본인이 확인한 창이다. 뒤가 앞보다 이르지 않다
         entry_window = compute_window_start(o, events, None)
         ack_window = compute_window_start(o, events, user_id)
-        sd = _ensure_dict(getattr(o, "structured_data", None))
+        sd = read_doc(getattr(o, "structured_data", None))
         acked_at = _last_ack_time(events, user_id)
         alerts, history = _build_change_lists(events, sd, entry_window, ack_window, acked_at)
         result[o.id] = {"alerts": alerts, "history": history}
@@ -396,7 +396,7 @@ def collect_production_tombstones(
         # 이 취소를 본인이 확인했으면 뺀다. 시각을 견주지 않고 취소 시각 글이 같은지만 본다
         if str(o.deleted_at) in acked.get(o.id, ()):
             continue
-        sd = _ensure_dict(o.structured_data)
+        sd = read_doc(o.structured_data)
         _first, items = _production_first_item(sd)
         tombstones.append(
             {

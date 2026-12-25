@@ -24,10 +24,10 @@ from foms.areas.production_base.service.order_write_helpers import (
     _transition_error_response,
 )
 from foms.core.order_doc import editing, execute_order_mutation
-from foms.services.erp_display import _ensure_dict
+from foms.core.order_doc import read_doc
 from foms.services.orders.drawing_factory import factory_done_entry, present_factories
 from foms.services.orders.order_transition_service import TransitionError
-from foms.services.orders.revision import RevisionError
+from foms.core.order_doc import RevisionError
 from foms.services.orders.state_axes import read_main_stage
 from models import Order, OrderEvent
 
@@ -67,7 +67,7 @@ def _write_mark(db: Any, order: Order, user: Any, factory: int, done: bool, body
         audit(order, FACTORY_COMPLETED_EVENT if done else FACTORY_UNCOMPLETED_EVENT, user_id,
               note=f"{label} 제작 완료" if done else f"{label} 완료 취소", extra={"factory": factory})
     db.commit()
-    sd = _ensure_dict(order.structured_data)
+    sd = read_doc(order.structured_data)
     return {"success": True, "data": {"factory_done": factory_done_payload(sd), "stage": "PRODUCTION", "final": False,
                                               "changed": not result.replayed}, "error": None}
 
@@ -88,6 +88,6 @@ def _final_complete(db: Any, order: Order, user: Any, sd: dict[str, Any], marks:
         _apply_complete_side_effects(db, order, user, user_id, False, False, _is_rework_completion(sd), result.event_id,
                                      audit=audit)
     db.commit()
-    sd = _ensure_dict(order.structured_data)
+    sd = read_doc(order.structured_data)
     return {"success": True, "data": {"factory_done": factory_done_payload(sd), "stage": "CONSTRUCTION", "final": True,
                                               "changed": True}, "error": None}

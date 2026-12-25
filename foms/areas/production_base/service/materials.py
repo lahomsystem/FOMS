@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from foms.areas.production_base.queries.materials import _last_writers, _name_taken, used_and_none_rows
 from foms.areas.production_base.service.part_mark_notes import actor_name
-from foms.services.datetime_kst import now_utc_naive
+from foms.core.clock import now_utc_naive
 from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
 from foms.services.feature_flags import env_bool
 from foms.services.orders.drawing_fix import fix_ident

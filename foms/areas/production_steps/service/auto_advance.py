@@ -30,7 +30,7 @@ from foms.areas.production_base.service.part_marks_query import order_marks
 from foms.areas.production_base.service.part_progress import cards_used, complete_ready
 from foms.core.order_doc import editing, execute_order_mutation, lock_order_row
 from foms.core.settings import env_text
-from foms.services.erp_display import _ensure_dict
+from foms.core.order_doc import read_doc
 from foms.services.orders.drawing_fix import blocked, blocked_entries, complete_blocked
 from foms.services.orders.order_transition_service import transition_order
 from foms.services.orders.stage_override import AS_OVERLAY_STATUSES
@@ -66,7 +66,7 @@ def common_skip_reason(order: Any, stages: Container[str]) -> str | None:
     """주문이 없거나, 초안이거나, ``stages`` 단계가 아니거나, AS · 보류 중이면 그 까닭. 자동으로 넘겨도 되면 None."""
     if order is None or order.status == "DELETED" or order.deleted_at is not None:
         return "gone"
-    sd = _ensure_dict(order.structured_data)
+    sd = read_doc(order.structured_data)
     meta = sd.get("meta") if isinstance(sd.get("meta"), dict) else {}
     if order.status == "DRAFT" or meta.get("draft") is True:
         return "draft"
@@ -88,7 +88,7 @@ def skip_reason(order: Any, marks: Any = (), *, per_group: bool = False) -> str 
     reason = common_skip_reason(order, ("PRODUCTION",))
     if reason is not None:
         return reason
-    sd = _ensure_dict(order.structured_data)
+    sd = read_doc(order.structured_data)
     block = blocked(sd)
     if per_group:
         return "drawing_revising" if block.whole else None
@@ -120,7 +120,7 @@ def advance_one(db: Any, order_id: int, user: Any, *, batch: str, limit: Optiona
 def _transition(db: Any, order: Any, user: Any, *, batch: str) -> str:
     """주문을 시공 대기로 넘긴다. 사람이 [제작 완료]를 누를 때와 같은 일을 한다."""
     order_id = order.id
-    sd = _ensure_dict(order.structured_data)
+    sd = read_doc(order.structured_data)
     body = {"batch": batch}
     result = transition_order(
         db, command_id="PRODUCTION_COMPLETE", order_id=order_id,
@@ -158,7 +158,7 @@ def _advance_split(db: Any, order: Any, marks: Any, groups: list[DateGroup], use
     reason = skip_reason(order, marks, per_group=True)
     if reason is not None:
         return reason
-    sd = _ensure_dict(order.structured_data)
+    sd = read_doc(order.structured_data)
     block = blocked(sd)
     blocked_keys = {entry["key"] for entry in blocked_entries(sd, block=block)}
     to_mark: list[DateGroup] = []
@@ -179,7 +179,7 @@ def _advance_split(db: Any, order: Any, marks: Any, groups: list[DateGroup], use
     if to_mark:
         _write_date_marks(db, order, to_mark, user, batch=batch)
         lines.extend((group.day, f"advanced_date:{group.day}") for group in to_mark)
-        sd = _ensure_dict(order.structured_data)
+        sd = read_doc(order.structured_data)
     notes.extend(text for _day, text in sorted(lines))
     left = remaining_groups(sd)
     if not left and groups[-1].day <= limit and not complete_blocked(sd, block=block):

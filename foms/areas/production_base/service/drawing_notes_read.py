@@ -6,7 +6,7 @@ import datetime
 from typing import Any, Iterable, Optional
 
 from foms.areas.production_base.service import pen_record
-from foms.services.datetime_kst import md_hm
+from foms.core.clock import md_hm
 from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
 from models import OrderAttachment, ProductionDrawingNote
 

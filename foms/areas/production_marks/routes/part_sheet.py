@@ -26,7 +26,7 @@ from foms.areas.production_base.service.ship_dates import ship_fields
 from foms.areas.production_marks.routes.answers import fail, ok, refuse_reader
 from foms.areas.production_marks.schemas.part_sheet import PC_MACROS
 from foms.core.db import get_db
-from foms.services.datetime_kst import get_today_kst
+from foms.core.clock import get_today_kst
 from foms.services.orders.drawing_fix import confirm_extras
 from foms.services.orders.state_axes import read_main_stage
 from models import Order

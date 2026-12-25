@@ -23,7 +23,7 @@ from foms.areas.production_base.service.factory_constants import (
 from foms.areas.production_base.service.floor_alarm_reads import make_alarm
 from foms.areas.production_base.service.separate_rows import is_outsource_order
 from foms.areas.production_base.service.ship_dates import order_ship_dates
-from foms.services.datetime_kst import now_kst, to_utc_naive
+from foms.core.clock import now_kst, to_utc_naive
 from foms.services.orders.drawing_factory import factory_made, present_factories
 from models import Notification, Order, ProductionRun
 

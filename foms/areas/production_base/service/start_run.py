@@ -10,7 +10,7 @@ from sqlalchemy.orm.attributes import flag_modified
 
 from foms.areas.production_base.schemas.start_run import STARTED_EVENT, VIA_PART_MARKS
 from foms.services.audit_message_display import describe_order_action
-from foms.services.datetime_kst import now_utc_naive
+from foms.core.clock import now_utc_naive
 from foms.services.erp_sync_columns import sync_erp_flat_columns
 from foms.services.orders.audit_order_context import order_audit_context
 from models import OrderEvent, ProductionRun

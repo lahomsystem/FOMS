@@ -21,15 +21,24 @@ from alembic.migration import MigrationContext
 from alembic.operations import Operations
 from sqlalchemy import create_engine, inspect, text
 
+from foms.areas.production_base.service import mark_crew as new_mc
+from foms.areas.production_base.service import part_board as new_part_board
 from foms.areas.production_base.service import part_board_ctx as new_board
+from foms.areas.production_base.service import part_card_crew as new_card_crew
+from foms.areas.production_base.service import part_constants as new_constants
 from foms.areas.production_base.service import part_mark_decide as new_decide
 from foms.areas.production_base.service import part_mark_rules as new_rules
 from foms.services.production import mark_crew as mc
+from foms.services.production import part_board as old_part_board
 from foms.services.production import part_board_ctx as old_board
+from foms.services.production import part_card_crew as old_card_crew
+from foms.services.production import part_constants as old_constants
+from foms.services.production import part_mark_rules as old_rules
 from foms.services.production.part_holders import part_holder
 from foms.services.production.part_mark_gates import inspect_gate
 from foms.services.production.part_mark_decide import decide_mark
 from foms.services.production.part_mark_rules import (
+    MARK_ACTIONS,
     MARK_COLUMNS,
     MarkSnapshot,
     mark_payload,
@@ -393,3 +402,47 @@ def test_new_tab_counts_are_the_same(monkeypatch):
             assert new_board.held_counts(rows, marks, user, factory=factory, scene=scene) == old
             counted.add((old["mine"], old["crew"]))
     assert len(counted) > 10
+
+
+def test_new_press_decides_the_same():
+    """시작 · 같이 작업 · 완료 · 시작 취소 · 담당 바꾸기 같은 나머지 누름도 옛 코드와 같은 답을 낸다."""
+    answers = {}
+    for action, crew, state, owner, actor, admin, target, seen, seen_me, to_uid in itertools.product(
+            [a for a in MARK_ACTIONS if a != "undo"], _crews(), ("NONE", "NEED", "DONE", "BASIC"), (None, LEE), (LEE, PARK, BOSS),
+            (False, True), (None, LEE, KIM), ("none", "need", "done", "basic"), (None, "held"), (None, KIM)):
+        if to_uid is not None and action != "takeover":
+            continue
+        values = {"state": state, "done_by_user_id": owner, "done_by_name": "이재단" if owner else None, "crew": crew, "part": "cut",
+                  "updated_by_user_id": actor if target else owner}
+        press = {"action": action, "seen": seen, "actor_id": actor, "admin": admin, "target_uid": target, "seen_me": seen_me,
+                 "actor_name": "누른이", "now": T2, "label": "재단", "to_uid": to_uid, "to_name": "김재단" if to_uid else None}
+        old = dataclasses.asdict(decide_mark(MarkSnapshot(**values), **press))
+        assert dataclasses.asdict(new_decide.decide_mark(new_rules.MarkSnapshot(**values), **press)) == old, (values, press)
+        answers.setdefault(action, set()).add((old["kind"], old["code"], old["target"]))
+    assert {"done", "release", "remove", "takeover"} <= set(answers) and all(len(kinds) >= 3 for kinds in answers.values()), answers
+
+
+def test_new_card_words_are_the_same():
+    """카드에 쓰는 사람 글 · 내 몫 · 어느 칸에 세는지가 옛 코드와 같다."""
+    shares = set()
+    for crew, viewer, basic in itertools.product(_crews(), (None, LEE, KIM, BOSS), (None, "김재단")):
+        share = mc.share_of(crew, viewer)
+        assert new_mc.share_of(crew, viewer) == share
+        shares.add(share)
+        rows = old_rules.holder_rows(crew)
+        assert new_card_crew.crew_view(rows, viewer, "보는이", basic) == old_card_crew.crew_view(rows, viewer, "보는이", basic)
+        row = _row(list(crew))
+        for part, mine in itertools.product(("cut", "inspect"), ((), ("cut",))):
+            assert new_part_board.mine_other(row, part, viewer, mine) == old_part_board.mine_other(row, part, viewer, mine)
+        for state, column, mine, owner in itertools.product(
+                ("none", "need", "done", "basic", "hand"), ("NONE", "NEED", "DONE", "BASIC"), (False, True), (None, LEE)):
+            values = {"state": column, "done_by_user_id": owner, "done_by_name": "이재단" if owner else None, "crew": crew, "part": "cut"}
+            ctx = {"user_id": viewer, "mine": mine, "viewer_name": "보는이"}
+            assert (new_card_crew.card_crew(new_rules.MarkSnapshot(**values), state, ctx)
+                    == old_card_crew.card_crew(MarkSnapshot(**values), state, ctx)), (values, state, ctx)
+    assert shares == set(mc.SHARE_VALUES)
+
+
+def test_new_share_values_and_part_labels_are_the_same():
+    assert new_mc.SHARE_VALUES == mc.SHARE_VALUES
+    assert list(new_constants.PRODUCTION_PART_LABELS.items()) == list(old_constants.PRODUCTION_PART_LABELS.items())

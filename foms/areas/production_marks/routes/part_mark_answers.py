@@ -13,7 +13,7 @@ from foms.areas.production_base.service.part_mark_rules import STALE_MESSAGE
 from foms.areas.production_base.service.part_mark_write import MarkRefusal
 from foms.areas.production_marks.routes.answers import fail, ok
 from foms.core.db import get_db
-from foms.services.orders.revision import RevisionError
+from foms.core.order_doc import RevisionError
 
 
 _SAVE_FAILED = "저장하지 못했어요. 잠시 뒤 다시 해 주세요."

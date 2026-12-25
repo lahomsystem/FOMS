@@ -8,7 +8,7 @@ from typing import Any
 from foms.areas.production_base.schemas.defect_board import WINDOW_DAYS
 from foms.services.auth.freelancer_lists import freelancer_mine_sql_filter
 from foms.services.common.partner_order_filter import partner_order_clause
-from foms.services.datetime_kst import to_utc_naive
+from foms.core.clock import to_utc_naive
 
 
 def kst_day_start_utc(day: datetime.date) -> datetime.datetime:

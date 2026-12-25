@@ -51,17 +51,13 @@ from foms.areas.production_base.service.part_mark_gates import (
 from foms.areas.production_base.service.part_mark_rules import subject_particle
 from foms.areas.production_base.service.part_marks_query import order_marks
 from foms.core.order_doc import editing
-from foms.services.erp_display import _ensure_dict
+from foms.core.order_doc import read_doc
 from foms.services.orders.drawing_fix import blocked, blocked_entries, complete_blocked
 from foms.services.orders.gate_helpers import (
     idempotency_receipt_exists as _idempotency_receipt_exists,
 )
 from foms.services.orders.order_transition_service import TransitionError
-from foms.services.orders.revision import (
-    RevisionError,
-    execute_order_mutation,
-    lock_order_row,
-)
+from foms.core.order_doc import RevisionError, execute_order_mutation, lock_order_row
 from foms.services.orders.state_axes import read_main_stage
 from models import Order, OrderEvent
 
@@ -137,7 +133,7 @@ def _gate(order: Optional[Order], user: Any, day: str, done: bool) -> tuple[Opti
     if done and not can_complete_order(user):  # 완료는 [제작 완료]를 누를 수 있는 사람만
         return _fail(403, LEAD_ONLY_STEPS_CODE, f"[{label} 제작 완료]는 반장이나 관리자, 검수 담당만 할 수 있어요.",
                      date=day), None, []
-    sd = _ensure_dict(order.structured_data)
+    sd = read_doc(order.structured_data)
     groups = order_date_groups(order, sd)  # 날짜를 나눈 주문이 아니면 빈 목록이고 NOT_SPLIT 으로 막힌다
     if not groups:
         return _fail(409, "NOT_SPLIT", NOT_SPLIT_MESSAGE), None, []
@@ -182,7 +178,7 @@ def _write_mark(db: Any, order: Order, user: Any, group: DateGroup, done: bool, 
         audit(order, action, user_id, note=f"{label} 제품 제작 완료" if done else f"{label} 제품 완료 취소",
               extra={"date": group.day})
     db.commit()
-    return _ok(_ensure_dict(order.structured_data), stage="PRODUCTION", final=False, changed=not result.replayed)
+    return _ok(read_doc(order.structured_data), stage="PRODUCTION", final=False, changed=not result.replayed)
 
 
 def _final_complete(db: Any, order: Order, user: Any, group: DateGroup, sd: dict[str, Any], marks: list[Any],
@@ -209,7 +205,7 @@ def _final_complete(db: Any, order: Order, user: Any, group: DateGroup, sd: dict
         _apply_complete_side_effects(db, order, user, user_id, False, False, is_rework, result.event_id, audit=audit)
         _merge_event_payload(db, result.event_id, {"final_date": group.day})
     db.commit()
-    return _ok(_ensure_dict(order.structured_data), stage="CONSTRUCTION", final=True, changed=not result.replayed)
+    return _ok(read_doc(order.structured_data), stage="CONSTRUCTION", final=True, changed=not result.replayed)
 
 
 def _final_replay(db: Any, order: Order, user: Any, body: dict[str, Any], idem_key: Optional[str]) -> Any:
@@ -224,7 +220,7 @@ def _final_replay(db: Any, order: Order, user: Any, body: dict[str, Any], idem_k
         db.rollback()
         return _transition_error_response(exc)
     db.commit()
-    return _ok(_ensure_dict(order.structured_data), stage=read_main_stage(order), final=True, changed=not result.replayed)
+    return _ok(read_doc(order.structured_data), stage=read_main_stage(order), final=True, changed=not result.replayed)
 
 
 def _is_marked(sd: dict[str, Any], day: str) -> bool:
@@ -260,7 +256,7 @@ def finish_date(db: Any, order_id: int, user: Any, body: dict[str, Any], idem_ke
         block, group, groups = _gate(order, user, day, done)
         if block is not None:
             return block
-        sd = _ensure_dict(order.structured_data)
+        sd = read_doc(order.structured_data)
         if not done:
             if not _is_marked(sd, day):
                 return _ok(sd, stage="PRODUCTION", final=False, changed=False)

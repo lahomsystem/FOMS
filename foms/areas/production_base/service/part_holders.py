@@ -16,7 +16,7 @@ from foms.areas.production_base.service.part_progress import (
     part_progress,
     sheet_keys,
 )
-from foms.services.datetime_kst import format_datetime_kst
+from foms.core.clock import format_datetime_kst
 
 #: 맡은 사람이 없을 때 칸 아래에 적는 글.
 HOLDER_NONE = "미정"

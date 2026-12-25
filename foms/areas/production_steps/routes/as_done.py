@@ -17,7 +17,7 @@ from foms.areas.production_steps.schemas.as_done import (
     AS_PRODUCTION_UNDONE_ACTION,
 )
 from foms.core.db import get_db
-from foms.services.orders.revision import RevisionError
+from foms.core.order_doc import RevisionError
 from foms.services.orders.schedule_row_kind import is_as_status
 
 __all__ = ["NEW_VIEWS"]

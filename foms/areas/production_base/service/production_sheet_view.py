@@ -80,13 +80,10 @@ from foms.areas.production_marks.service.drawing_gate import (
     attach_production_drawing_gate,
 )
 from foms.services.construction.as_visit_drawings import office_as_drawings
-from foms.services.datetime_kst import get_today_kst
+from foms.core.clock import get_today_kst
 from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
-from foms.services.erp_display import (
-    _ensure_dict,
-    _erp_get_stage,
-    _normalize_date_to_yyyymmdd,
-)
+from foms.services.erp_display import _erp_get_stage, _normalize_date_to_yyyymmdd
+from foms.core.order_doc import read_doc
 from foms.services.files.list_thumb import list_thumb_url
 from foms.services.notifications.drawing_deadline_alert import sheet_alert_line
 from foms.areas.production_base.schemas.request_dates import production_split_note
@@ -430,7 +427,7 @@ def build_production_sheet_view(db: Any, order: Order, user: Any, *, full: bool 
         lang: ``'en'`` 이면 화면 글을 영어로 바꾼다.
         day: ``full`` 일 때 볼 시공일(주소 ``?day=``). 날짜를 나눈 주문이면 그날 도면만 남긴다.
     """
-    sd = _ensure_dict(order.structured_data)
+    sd = read_doc(order.structured_data)
     items = drop_no_drawing(active_items(sd))  # 취소한 품목과 "도면 없음" 품목은 만들지 않으니 뺀다
     stage_label = _production_stage_label_from_stage(order.erp_stage_code, _has_current_run(db, order.id)) or '기타'
     sheet = _base_sheet(order, sd, items, stage_label)

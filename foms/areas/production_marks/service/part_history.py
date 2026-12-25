@@ -16,7 +16,7 @@ from foms.areas.production_marks.service.order_card_carry import (
     ACTION_ORDER_CARD,
     VIA_ORDER_CARD,
 )
-from foms.services.datetime_kst import parse_datetime_utc
+from foms.core.clock import parse_datetime_utc
 from models import OrderEvent
 
 #: 수정 제작이 고른 도면을 미정으로 돌린 줄(``action: 'rework'``)의 글.

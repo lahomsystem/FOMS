@@ -13,6 +13,7 @@ from sqlalchemy.orm.attributes import flag_modified
 from db import db_session
 from models import Order, ProductionPartMark, User
 from tests.support.asset_urls import hashed_asset_ref
+from tests.support.packing_paths import PATHS as PACKING
 from tests.support.production_part_claim_seed import HOME, Person, Seed, make_order, make_user
 
 TABLET = {"foms_ptr": "coarse", "foms_vw": "wide", "foms_scr": "1280"}
@@ -21,18 +22,18 @@ HOME_NONE = f"{HOME}?day=none"
 #: 파트 계정 태블릿의 그 날 도면 카드 판(2026-11-29 — 날짜 탭은 반장과 같은 줄 목록, 판은 [도면으로 보기] = ?tab=parts).
 PART_NONE = f"{HOME}?tab=parts&day=none"
 
-#: 포장 묶음(css_bundles/foms-packing-factory.html)은 칩 CSS 와 이 파일을 한 벌로 부른다.
-_CHIP_CSS, _PACKING_CSS = "css/components/foms-factory-chip.css", "css/components/foms-packing-factory.css"
+#: 포장 묶음은 칩 CSS 와 포장 스타일(옛 코드 · 새 코드에서 주소가 다르다)을 한 벌로 부른다.
+_CHIP_CSS = "css/components/foms-factory-chip.css"
 
 
 def own_chip_css(html: str) -> int:
     """작업 시트가 스스로 부른 공장 칩 CSS 수 — 포장 묶음이 함께 부르는 몫은 뺀다."""
-    return html.count(hashed_asset_ref(_CHIP_CSS)) - html.count(hashed_asset_ref(_PACKING_CSS))
+    return html.count(hashed_asset_ref(_CHIP_CSS)) - html.count(hashed_asset_ref(PACKING.get("factory_style")))
 
 
 def chip_traces(html: str) -> int:
     """화면에 ``foms-fac`` 이라는 글자가 몇 번 나오나 — 포장 묶음이 부르는 칩 CSS 주소는 뺀다. 0 이면 칩이 없다."""
-    return html.count("foms-fac") - html.count(hashed_asset_ref(_PACKING_CSS))
+    return html.count("foms-fac") - html.count(hashed_asset_ref(PACKING.get("factory_style")))
 
 
 def factory_user(name: str, *, factory: int = 1, part: Optional[str] = None, lead: Optional[bool] = None,

@@ -115,7 +115,7 @@ from foms.services.common.partner_order_filter import (
     partner_filter_value,
     partner_query_value,
 )
-from foms.services.datetime_kst import get_today_kst
+from foms.core.clock import get_today_kst
 from foms.services.feature_flags import (
     wants_wide_only_surfaces,
     wants_wide_viewport_surfaces,

@@ -62,7 +62,7 @@ from foms.areas.production_base.service.part_mark_rules import (
     took_first_message,
     undo_not_mine_message,
 )
-from foms.services.datetime_kst import now_utc_naive
+from foms.core.clock import now_utc_naive
 
 
 @dataclass(frozen=True)

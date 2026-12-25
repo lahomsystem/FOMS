@@ -40,7 +40,7 @@ from foms.areas.production_base.service.part_progress import (
 )
 from foms.areas.production_base.service.step_expand import expand_hand_step
 from foms.areas.production_base.service.steps import step_done_map
-from foms.services.datetime_kst import now_utc_naive
+from foms.core.clock import now_utc_naive
 from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
 from foms.services.orders.drawing_factory import sheet_factory
 from foms.services.orders.drawing_transfer import is_drawing_hotfix_stage

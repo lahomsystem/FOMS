@@ -5,7 +5,7 @@ from __future__ import annotations
 import datetime
 from typing import Any, Iterable
 
-from foms.services.erp_display import _ensure_dict
+from foms.core.order_doc import read_doc
 
 #: 생산과 그 뒤 단계. 이 묶음 **밖에서 안으로** 들어온 때가 생산에 넘어온 때다. 생산과 시공 사이의 이동은 치지 않는다.
 DOWNSTREAM_STAGES: frozenset[str] = frozenset({"생산", "PRODUCTION", "시공", "CONSTRUCTION"})
@@ -58,7 +58,7 @@ def _row_time(row: dict[str, Any]) -> datetime.datetime | None:
 
 def _first_row_after_outside(structured_data: Any) -> datetime.datetime | None:
     """``workflow.history`` 에서 마지막 바깥 단계 줄 뒤에 처음 나오는 생산 · 시공 줄의 때. 없으면 None."""
-    workflow = _ensure_dict(structured_data).get("workflow")
+    workflow = read_doc(structured_data).get("workflow")
     rows = workflow.get("history") if isinstance(workflow, dict) else None
     rows = [r for r in rows if isinstance(r, dict) and r.get("stage")] if isinstance(rows, list) else []
     outside = [i for i, r in enumerate(rows) if r["stage"] not in DOWNSTREAM_STAGES]

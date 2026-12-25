@@ -26,7 +26,7 @@ from foms.areas.production_base.service.factory_constants import (
     FACTORY_2,
     factory_label,
 )
-from foms.services.datetime_kst import parse_iso_as_utc
+from foms.core.clock import parse_iso_as_utc
 from foms.services.orders.drawing_confirm_partial import file_item_uids, item_ref
 from foms.services.orders.drawing_factory import current_factories, has_second_factory
 from foms.services.orders.drawing_transfer import clean_sheet_id

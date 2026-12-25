@@ -10,7 +10,7 @@ from foms.areas.production_base.service.part_mark_rules import ACTION_DONE
 from foms.areas.production_base.service.part_mark_write import flush_writes, plan_write
 from foms.areas.production_base.service.part_marks_query import order_marks
 from foms.areas.production_base.service.restart_card import VIA_RESTART, stopping
-from foms.services.datetime_kst import now_utc_naive
+from foms.core.clock import now_utc_naive
 
 
 def stop_excluded_sheets(db: Any, order: Any, keys: Iterable[str], user: Any,

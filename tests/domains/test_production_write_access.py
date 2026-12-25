@@ -14,7 +14,9 @@ from __future__ import annotations
 import pytest
 
 from db import db_session
+from foms.areas.production_base.service import part_access as new_part_access
 from foms.services.orders.order_mutation_policy import POLICY_REGISTRY, evaluate_policy
+from foms.services.production import part_access
 from foms.services.production.part_access import writable_parts
 from foms.services.production.home_access import PRODUCTION_HOME_TEAMS
 from foms.services.production.write_access import (
@@ -23,6 +25,7 @@ from foms.services.production.write_access import (
     can_ack_production_change,
     can_write_production,
 )
+from foms.services.sales_commission.settings import load_settings, save_freelancer
 from models import OrderEvent, PartnerOrg
 from tests.support.production_access_support import (
     ACK_PATH,
@@ -205,3 +208,27 @@ def test_partner_account_ack_api_403(client):
     login(client, user)
     order_id = make_order().id
     assert client.post(f"/api/orders/{order_id}/production/{ACK_PATH}", json={}).status_code == 403
+
+
+def test_new_part_view_mode_is_the_same(app):
+    """새 코드는 켜진 프리랜서 · 반장 · 파트 계정 · 꺼진 계정까지 요청 안에서 옛 코드와 같은 보기 모드를 준다."""
+    freelancer = make_user("mode_freelancer", "STAFF", "SALES")
+    save_freelancer(db_session, freelancer.id, {"match_name": "가짜모드", "start_month": "2020-01", "tax_type": "NONE", "active": True},
+                    base_version=load_settings(db_session)[0], actor_user_id=None)
+    db_session.commit()
+    people = [None, freelancer]
+    for _name, role, team, _write, _view in PEOPLE:
+        for more in ({}, {"is_active": False}, {"partner_org_id": 7}):
+            for lead, parts in ((None, None), (True, None), (None, ["cut"]), (True, ["cut", "inspect"])):
+                person = ns(role, team, **more)
+                person.production_lead, person.production_parts, person.production_part = lead, parts, parts and parts[0]
+                people.append(person)
+    seen = set()
+    with app.test_request_context("/"):
+        for person in people:
+            old = part_access.part_view_mode(person)
+            assert new_part_access.part_view_mode(person) == old, person
+            assert new_part_access.writable_parts(person) == writable_parts(person), person
+            seen.add(old)
+        assert new_part_access.part_view_mode(freelancer) == "none"
+    assert seen == {"admin", "sub", "part", "readonly", "none"}

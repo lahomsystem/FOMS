@@ -16,10 +16,10 @@ from foms.areas.production_marks.schemas.inspect_photo_write import (
     FORBIDDEN_MESSAGE,
     PHOTO_GONE_MESSAGE,
 )
-from foms.services.datetime_kst import now_utc_naive
+from foms.core.clock import now_utc_naive
 from foms.services.files.purge_policy import ATTACHMENT_PURGE_GRACE
 from foms.services.orders.drawing_factory import sheet_factory
-from foms.services.orders.revision import lock_order_row
+from foms.core.order_doc import lock_order_row
 from foms.services.orders.state_axes import read_main_stage
 from foms.services.sidefx_outbox import enqueue_side_effect
 

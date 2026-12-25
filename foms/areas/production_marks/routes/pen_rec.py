@@ -16,7 +16,7 @@ from foms.areas.production_marks.routes.answers import fail, ok
 from foms.areas.production_marks.service.pen_rate import PenRate
 from foms.core.files import get_storage
 from foms.core.settings import env_text
-from foms.services.datetime_kst import get_today_kst
+from foms.core.clock import get_today_kst
 
 _logger = logging.getLogger("foms.pen_rec")
 _END_DATE = date(2027, 1, 31)  # 이 날까지만 녹화를 받는다

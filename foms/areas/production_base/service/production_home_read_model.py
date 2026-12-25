@@ -57,7 +57,7 @@ from foms.areas.production_base.service.steps import (
     PRODUCTION_WORK_STEP_DEFS,
 )
 from foms.services.construction.as_visit_drawings import office_as_drawings
-from foms.services.datetime_kst import get_today_kst
+from foms.core.clock import get_today_kst
 from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
 from foms.services.orders.schedule_row_kind import is_as_status
 from models import Order

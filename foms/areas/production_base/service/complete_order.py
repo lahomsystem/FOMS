@@ -48,8 +48,8 @@ from foms.areas.production_base.service.part_access import (
 from foms.areas.production_base.service.part_mark_gates import DRAWING_REVISING
 from foms.areas.production_base.service.part_marks_query import order_marks
 from foms.areas.production_base.service.start_run import append_stage_history
-from foms.services.datetime_kst import now_utc_naive
-from foms.services.erp_display import _ensure_dict
+from foms.core.clock import now_utc_naive
+from foms.core.order_doc import read_doc
 from foms.services.erp_sync_columns import sync_erp_flat_columns
 from foms.services.orders.admin_override import (
     GATE_STEPS_INCOMPLETE,
@@ -74,7 +74,7 @@ from foms.services.orders.order_transition_service import (
     TransitionError,
     transition_order,
 )
-from foms.services.orders.revision import RevisionError, lock_order_row
+from foms.core.order_doc import RevisionError, lock_order_row
 from foms.services.orders.state_axes import read_main_stage
 from models import Order
 
@@ -95,7 +95,7 @@ def _apply_complete_side_effects(db: Any, order: Order, user: Any, user_id: Any,
 
     두 공장이 나눠 만드는 주문과 날짜를 나눈 주문은 아직 안 남긴 완료 표지를 누른 사람 이름으로 같은 사본에 쓴다.
     """
-    sd = copy.deepcopy(_ensure_dict(order.structured_data))
+    sd = copy.deepcopy(read_doc(order.structured_data))
     note = "제작 완료 (재제작)" if is_rework else "제작 완료 (시공/출고 대기)"
     append_stage_history(sd, "CONSTRUCTION", note, user)
     mark_remaining_factories(sd, user)
@@ -217,7 +217,7 @@ def complete_production(db: Any, order_id: int, user: Any, user_id: Any, body: d
             return err
         override = resolve_admin_override(user, body)
         punched: list = []
-        sd = _ensure_dict(order.structured_data)
+        sd = read_doc(order.structured_data)
         hold_was_active = _hold_active(sd)[0]
         is_rework = _is_rework_completion(sd)
         from_stage = read_main_stage(order)

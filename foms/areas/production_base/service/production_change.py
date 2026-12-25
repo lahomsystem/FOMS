@@ -17,8 +17,8 @@ from foms.areas.production_base.schemas.production_change import NOTIFICATION_TY
 from foms.areas.production_base.service import floor_alarm
 from foms.areas.production_base.service.production_change_alerts import PROD_STAGES
 from foms.services.auth.partner_scope import is_partner_sd
-from foms.services.datetime_kst import get_today_kst, now_utc_naive
-from foms.services.notifications.badge_cache import invalidate_badge_cache_for_user_ids
+from foms.core.clock import get_today_kst, now_utc_naive
+from foms.core.notify import invalidate_badge_cache_for_user_ids
 from foms.services.notifications.drawing_notice_target import drawing_notice_target
 from foms.services.notifications.facts import make_facts
 from foms.services.notifications.push_sender import enqueue_push_for_notification

@@ -19,7 +19,7 @@ from foms.areas.production_steps.service.order_request import (
     Refused,
     wrong_stage,
 )
-from foms.services.erp_display import _ensure_dict
+from foms.core.order_doc import read_doc
 from foms.services.orders.confirm_drawing_gate import (
     confirm_exit_block,
     revision_in_flight_block,
@@ -35,7 +35,7 @@ def start_production(req: OrderRequest, *, release_hold: bool, idempotency_key: 
     Raises:
         Refused: 지금은 시작할 수 없다.
     """
-    sd = _ensure_dict(req.order.structured_data)
+    sd = read_doc(req.order.structured_data)
     hold_was_active = _hold_active(sd)[0]
     run_only = req.order.erp_stage_code in ("생산", "PRODUCTION")
     # 같은 키로 다시 온 요청은 이미 바뀐 주문에 걸리지 않도록 검사하지 않는다.

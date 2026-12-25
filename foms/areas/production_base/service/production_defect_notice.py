@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Callable, Iterable, Optional
 
+from foms.core.company import current_company
 from foms.areas.production_base.service.defect_board import notify_on, reporter_label
 from foms.areas.production_base.service.part_mark_rules import subject_particle
 from foms.services.auth.partner_scope import is_partner_order
@@ -24,9 +25,6 @@ from models import Notification
 #: 알림 종류. ``push_sender`` 와 종 목록이 이 이름을 본다. 이 파일이 ``push_sender`` 를 부르므로 그쪽은 가져오지 못하고 같은 글자를
 #: 적으며, 두 글자가 같은지는 시험이 본다.
 NOTIFICATION_TYPE = "PRODUCTION_DEFECT_ALERT"
-
-#: 담당 칸에 이 글자가 있으면 영업이 받지 않는다. 도면 알림이 CS 로 보내는 주문과 같은 글자다.
-_NO_SALES_WORDS = ("라홈", "하우드")  # noqa: FOMS1 — 담당 칸에 저장된 글자와 견주는 값이라 바꾸면 알림 받는 사람이 달라진다
 
 #: 담당 칸에 이름이 없어도 알림을 받는 관계(발주사 · 직접 등록). 도면 알림과 같다.
 LINKED_RELATIONS = (REL_ORDERER, REL_CREATOR)
@@ -68,10 +66,10 @@ def sales_names(db: Any, order: Any) -> Optional[str]:
 
     담당 명단에서 이름이 맞는 사람과, 발주사이거나 직접 등록한 켜진 프리랜서를 넣는다. 프리랜서는 계정 이름이 아니라 설정의 맞출 이름으로
     주문에 걸리므로 그 이름을 남긴다. 받을 사람이 없어도 영업팀 전체로 돌리지 않는다. 협력사 주문과
-    :data:`_NO_SALES_WORDS` 주문은 None 이다.
+    담당 칸에 우리 브랜드 이름이 든 주문은 None 이다. 도면 알림이 상담팀으로 보내는 주문과 같다.
     """
     names = order_manager_names(order.structured_data, getattr(order, "manager_name", None))
-    if is_partner_order(order) or any(word in name for name in names for word in _NO_SALES_WORDS):
+    if is_partner_order(order) or any(brand.label in name for name in names for brand in current_company().brands):
         return None
     kept = matching_manager_names(db, names)
     kept += [person.name for person in linked_freelancers(db, order.id, LINKED_RELATIONS, already=kept)]
@@ -104,7 +102,7 @@ def announce(db: Any, notice: Optional[Notice], forget_badges: Callable[[Iterabl
     """커밋 뒤에 배지를 비우고 폰 알림과 실시간 신호를 보낸다. None 이면 아무것도 하지 않는다.
 
     배지를 신호보다 먼저 비워야 신호를 받은 화면이 옛 숫자를 다시 읽지 않는다. ``forget_badges`` 는
-    ``foms.api.notifications.invalidate_badge_cache_for_user_ids`` 다.
+    ``foms.core.notify.invalidate_badge_cache_for_user_ids`` 다.
     """
     if notice is None:
         return

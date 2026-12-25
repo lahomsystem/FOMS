@@ -17,7 +17,7 @@ from foms.areas.production_base.queries.ship_dates import (
 )
 from foms.areas.production_base.schemas.ship_dates import SHIP_BUILD, SHIP_WISH
 from foms.areas.production_base.service.lang import EN, KO, t
-from foms.services.datetime_kst import coerce_date
+from foms.core.clock import coerce_date
 from foms.areas.production_base.schemas.request_dates import all_construction_dates
 from foms.services.partners.schedule_request import clean_date, wish_day_request
 from models import Order

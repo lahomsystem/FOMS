@@ -25,10 +25,7 @@ from foms.areas.production_marks.service.drawing_note_write import (
     save_note,
 )
 from foms.core.db import get_db
-from foms.services.common.dashboard_cache import (
-    ATTACHMENT_DASHBOARD_FAMILIES,
-    invalidate_dashboard_families,
-)
+from foms.core.cache import ATTACHMENT_DASHBOARD_FAMILIES, invalidate_dashboard_families
 
 #: ``payload`` 글자 수의 상한. 넘으면 413 으로 거절한다. 기록 원본의 크기(8MB)는 저장할 때 따로 잰다.
 #: 폼 칸으로 보낸 글이 1 MiB 를 넘으면 여기 오기 전에 ``foms/platform/request_limits.py`` 가 먼저 막는다.

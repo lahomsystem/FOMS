@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any, Iterable, Mapping
 
 from foms.areas.production_base.service.part_mark_gates import REVISING_MESSAGE
-from foms.services.erp_display import _ensure_dict
+from foms.core.order_doc import read_doc
 from foms.services.orders.confirm_drawing_gate import (
     effective_drawing_status,
     production_block_reason,
@@ -30,7 +30,7 @@ def attach_production_drawing_gate(db: Any, rows: Iterable[dict[str, Any]], orde
     pending: list[tuple[dict[str, Any], Any, list[int]]] = []
     for row in rows:
         order = orders_by_id.get(row.get("id"))
-        sd = _ensure_dict(getattr(order, "structured_data", None)) if order is not None else {}
+        sd = read_doc(getattr(order, "structured_data", None)) if order is not None else {}
         row["drawing_badge"] = production_drawing_badge(sd) or _per_drawing_badge(sd)
         row["production_start_blocked"] = False
         row["production_start_block_reason"] = ""

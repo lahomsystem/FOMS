@@ -18,7 +18,7 @@ from foms.areas.production_base.service.production_dashboard_display import (
     _production_product_label,
     _production_spec_display,
 )
-from foms.services.datetime_kst import now_utc_naive
+from foms.core.clock import now_utc_naive
 from foms.services.orders.drawing_factory import present_factories
 from models import Order, OrderAttachment, OrderEvent, ProductionDefect
 

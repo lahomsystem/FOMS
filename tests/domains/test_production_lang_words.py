@@ -13,8 +13,10 @@ import re
 from pathlib import Path
 
 import pytest
+from flask import Flask, g
 
-from foms.services.production import lang
+from foms.areas.production_base.service import lang as new_lang, lang_en as new_lang_en, lang_reply as new_lang_reply
+from foms.services.production import lang, lang_reply
 from foms.services.production.drawing_arrival import BLOCKER_LABELS, NO_DATE_WAIT_HEAD
 from foms.services.production.item_cancel_tag import ITEM_CANCEL_LABEL
 from foms.services.production.lang_date import STAGE_TAILS, rel_words, stage_words
@@ -246,3 +248,45 @@ def test_script_words_only_for_english():
     # 위 줄 한 줄(12-03 실측 — 'Just updated' 가 1280 위 줄을 두 줄로 꺾었다) · 스크립트가 그린 조각도 같은 표로 바꾸게 틀 표(WORDS)까지 싣는다
     assert words["방금 받음"] == "Updated" and set(words) == set(SCRIPT) | set(WORDS)
     assert words["{n}장"] == ["{n} drawing", "{n} drawings"]  # 수 갈림은 JSON 목록
+
+
+_SLOT_SAMPLES = {"part": "재단", "wd": "월", "word": "시공", "state": "제작 대기", "rel": "내일", "k": "제작 대기"}
+
+
+def _korean_lines() -> list[str]:
+    """영어 표의 열쇠마다 자리를 채운 글. 숫자 1과 3을 넣어 수 갈림도 지나고, 표에 없는 글 · 이름 · 두 문장도 섞는다."""
+    lines = [lang.SLOT_RE.sub(lambda m: _SLOT_SAMPLES.get(m[1], n), key) for key in {**WORDS, **SCRIPT} for n in ("1", "3", "가짜이름")]
+    return lines + ["", " ", "표에 없는 글", "[재단 완료]를 눌러 주세요. 표에 없는 글.", "재단 1장 · 조립 3장", "도면 1 · 2 바뀜", "도면 1/3",
+                    "abc", "  제작 대기  ", "가짜이름 외 2명"]
+
+
+def test_new_tables_hold_the_same_words_in_the_same_order():
+    assert list(new_lang_en.WORDS.items()) == list(WORDS.items()) and list(new_lang_en.SCRIPT.items()) == list(SCRIPT.items())
+    assert [(p.pattern, *rest) for p, *rest in new_lang._PATTERNS] == [(p.pattern, *rest) for p, *rest in lang._patterns()]
+
+
+def test_new_lang_changes_every_line_the_same():
+    """새 코드는 표의 모든 글을 옛 코드와 똑같이 바꾼다. 두 번째에는 기억해 둔 답을 쓰는데, 그것도 같다."""
+    scopes, changed = ("", lang.CARD_SCOPE, lang.STRIP_SCOPE, lang.TAB_SCOPE), 0
+    for line in _korean_lines() * 2:
+        page = f'<b title="{line}">{line}</b><i translate="no">{line}</i><br>{line}'
+        for scope in scopes:
+            old = lang.tr_text(line, "en", scope)
+            assert new_lang.tr_text(line, "en", scope) == old, (line, scope)
+            assert new_lang.tr_html(page, "en", scope) == lang.tr_html(page, "en", scope), (line, scope)
+            changed += old != line
+        block = {"text": line, "why": line, "code": "가짜"}
+        for code in ("en", "ko"):
+            assert new_lang_reply.reply_text(line, code) == lang_reply.reply_text(line, code), line
+            assert new_lang_reply.localize_block(dict(block), code) == lang_reply.localize_block(dict(block), code), line
+        assert new_lang_reply.detail_words(line) == lang_reply.detail_words(line), line
+    assert changed > 1000  # 바뀌지 않는 글만 견준 것이 아니다
+
+
+def test_new_bound_lang_is_the_same():
+    for code in (None, "ko", "en"):
+        answers = []
+        for bind, bound in ((lang.bind_lang, lang.bound_lang), (lambda c: new_lang.bind_lang(g, c), lambda: new_lang.bound_lang(g))):
+            with Flask(__name__).test_request_context("/"):
+                answers.append((bind(code) if code else None, bound()))
+        assert answers[0] == answers[1], code

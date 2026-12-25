@@ -26,7 +26,7 @@ from foms.core.notify import (
 )
 from foms.core.order_doc import editing, execute_order_mutation, lock_order_row, read_doc
 from foms.services.audit_message_display import describe_order_action
-from foms.services.datetime_kst import now_utc_naive
+from foms.core.clock import now_utc_naive
 from foms.services.notifications.drawing_factory_request_push import (
     REQUEST_TITLE,
     REQUEST_TYPE,

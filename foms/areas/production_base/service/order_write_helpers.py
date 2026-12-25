@@ -13,7 +13,7 @@ from foms.areas.production_base.service.part_mark_gates import (
     REVISING_MESSAGE,
 )
 from foms.areas.production_base.service.part_progress import complete_block_body
-from foms.services.datetime_kst import now_utc_naive
+from foms.core.clock import now_utc_naive
 from foms.services.orders.drawing_fix import (
     blocked,
     complete_blocked,

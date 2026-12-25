@@ -17,7 +17,7 @@ from foms.areas.production_base.service.order_write_helpers import (
     _scope_hash,
 )
 from foms.areas.production_steps.queries.orders import _audit_production
-from foms.services.erp_display import _ensure_dict
+from foms.core.order_doc import read_doc
 from foms.services.orders.order_transition_service import transition_order
 from models import Order
 
@@ -76,7 +76,7 @@ def record_hold(db: Any, order: Order, user: Any, user_id: Any, active: bool, re
     같은 키로 다시 온 요청(``replayed``)이면 배지와 알람은 건너뛰고 지금 저장된 값을 읽는다.
     """
     if replayed:
-        hold = _hold_active(_ensure_dict(order.structured_data))[1] or {
+        hold = _hold_active(read_doc(order.structured_data))[1] or {
             "active": active, "reason": reason if active else "", "at": None, "by_name": None,
         }
     else:
@@ -95,7 +95,7 @@ def _mirror_workflow_hold_to_production(order: Order, active: bool, reason: str,
 
     제작 시작 · 완료를 막는 문과 생산 배지가 ``production.hold`` 를 읽으므로 전이와 같은 트랜잭션에서 맞춘다.
     """
-    sd = copy.deepcopy(_ensure_dict(order.structured_data))
+    sd = copy.deepcopy(read_doc(order.structured_data))
     workflow = sd.get("workflow") if isinstance(sd.get("workflow"), dict) else {}
     wf_hold = workflow.get("hold") if isinstance(workflow.get("hold"), dict) else {}
     production = sd.get("production")

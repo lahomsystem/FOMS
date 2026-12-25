@@ -7,7 +7,7 @@ from typing import Any
 from flask import Response, jsonify
 
 from foms.areas.production_base.service.part_mark_gates import GateRefusal
-from foms.services.orders.revision import RevisionError
+from foms.core.order_doc import RevisionError
 
 Answer = tuple[Response, int]
 

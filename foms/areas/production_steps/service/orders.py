@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from foms.areas.production_base.service import defect_write
-from foms.services.erp_display import _ensure_dict
+from foms.core.order_doc import read_doc
 from models import Order
 
 #: 고를 수 있는 불량 사유. 작업 시트의 단추와 하나씩 맞는다.
@@ -19,7 +19,7 @@ def _defect_replay_data(db: Any, order_id: int, key: str | None) -> dict[str, An
     """
     row = defect_write.find_by_request(db, key)
     order = db.get(Order, order_id)
-    production = _ensure_dict(order.structured_data if order else None).get("production")
+    production = read_doc(order.structured_data if order else None).get("production")
     defects = production.get("defects") if isinstance(production, dict) else None
     defects = defects if isinstance(defects, list) else []
     defect_id = row.id if row is not None else None

@@ -1,0 +1,58 @@
+{
+  "bind_lang": {
+    "why": "flask 는 routes 에서만 쓰므로 요청마다 값을 담아 두는 곳(g)을 직접 찾지 않고 인자 box 로 받는다.",
+    "test": "tests/domains/test_production_lang_words.py::test_new_bound_lang_is_the_same"
+  },
+  "bound_lang": {
+    "why": "flask 는 routes 에서만 쓰므로 요청마다 값을 담아 두는 곳(g)을 직접 찾지 않고 인자 box 로 받는다.",
+    "test": "tests/domains/test_production_lang_words.py::test_new_bound_lang_is_the_same"
+  },
+  "_PATTERNS": {
+    "why": "처음 부를 때 만들던 문장 틀을 모듈을 읽을 때 한 번 만들어 튜플로 둔다. 틀과 차례는 같다.",
+    "test": "tests/domains/test_production_lang_words.py::test_new_tables_hold_the_same_words_in_the_same_order"
+  },
+  "_patterns": {
+    "why": "문장 틀을 모듈을 읽을 때 만들게 되어 없앴다. 같은 일은 _build_patterns 가 한다.",
+    "test": "tests/domains/test_production_lang_words.py::test_new_tables_hold_the_same_words_in_the_same_order"
+  },
+  "_CACHE": {
+    "why": "직접 관리하던 dict 대신 공용 TimedMemo 로 만든 _FOUND 에 찾은 답을 담는다. 답은 같다.",
+    "test": "tests/domains/test_production_lang_words.py::test_new_lang_changes_every_line_the_same"
+  },
+  "_find": {
+    "why": "문장 틀을 _patterns() 로 받지 않고 이미 만들어 둔 _PATTERNS 에서 읽는다.",
+    "test": "tests/domains/test_production_lang_words.py::test_new_lang_changes_every_line_the_same"
+  },
+  "_find_scoped": {
+    "why": "문장 틀을 _patterns() 로 받지 않고 이미 만들어 둔 _PATTERNS 에서 읽는다.",
+    "test": "tests/domains/test_production_lang_words.py::test_new_lang_changes_every_line_the_same"
+  },
+  "_lookup": {
+    "why": "찾은 답을 담아 두는 일을 공용 TimedMemo 의 get_or_compute 에 맡긴다. 찾는 차례와 답은 같다.",
+    "test": "tests/domains/test_production_lang_words.py::test_new_lang_changes_every_line_the_same"
+  },
+  "foms/services/production/lang_en/__init__.py:Entry": {
+    "why": "타입 이름의 Union 표기를 | 로 바꿨다. 실행 결과에는 영향이 없다.",
+    "test": "tests/domains/test_production_lang_words.py::test_new_tables_hold_the_same_words_in_the_same_order"
+  },
+  "foms/services/production/lang_en/__init__.py:WORDS": {
+    "why": "폴더를 훑어 낱말 파일을 찾던 것을 파일 이름을 차례로 적어 모으게 바꿨다. 같은 낱말이 겹칠 때 앞의 값이 남는 것도 같다.",
+    "test": "tests/domains/test_production_lang_words.py::test_new_tables_hold_the_same_words_in_the_same_order"
+  },
+  "foms/services/production/lang_en/__init__.py:SCRIPT": {
+    "why": "폴더를 훑어 낱말 파일을 찾던 것을 파일 이름을 차례로 적어 모으게 바꿨다. 같은 낱말이 겹칠 때 앞의 값이 남는 것도 같다.",
+    "test": "tests/domains/test_production_lang_words.py::test_new_tables_hold_the_same_words_in_the_same_order"
+  },
+  "PARTS": {
+    "why": "시험에서만 쓰던 파일 목록이라 옮기지 않았다.",
+    "test": "tests/domains/test_production_lang_words.py::test_new_tables_hold_the_same_words_in_the_same_order"
+  },
+  "foms/services/production/lang_en/board.py:SCRIPT": {
+    "why": "빈 표라서 옮기지 않았다. 합친 SCRIPT 는 같다.",
+    "test": "tests/domains/test_production_lang_words.py::test_new_tables_hold_the_same_words_in_the_same_order"
+  },
+  "reply_body": {
+    "why": "새 구역에는 부르는 곳이 없어 옮기지 않았다. 옛 API 는 옛 함수를 계속 쓰고, 글을 바꾸는 일은 같은 파일의 reply_text 가 한다.",
+    "test": "tests/domains/test_production_lang_words.py::test_new_lang_changes_every_line_the_same"
+  }
+}

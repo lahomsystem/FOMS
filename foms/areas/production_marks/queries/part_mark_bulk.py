@@ -36,7 +36,7 @@ from foms.areas.production_base.service.part_mark_write import (
     write_audit,
 )
 from foms.areas.production_base.service.part_marks_query import orders_with_current_run
-from foms.services.datetime_kst import now_utc_naive
+from foms.core.clock import now_utc_naive
 from models import Order, ProductionPartMark
 
 

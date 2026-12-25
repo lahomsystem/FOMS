@@ -12,7 +12,7 @@ from foms.areas.production_base.service.home_access import can_view_production_h
 from foms.areas.production_base.service.part_access import VIEW_ADMIN, part_view_mode
 from foms.areas.production_floor.queries.alarms import pending_for
 from foms.core.db import get_db
-from foms.services.datetime_kst import now_utc_naive
+from foms.core.clock import now_utc_naive
 
 
 def api_production_alarms_pending():

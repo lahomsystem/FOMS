@@ -9,7 +9,7 @@ from typing import Any
 from foms.areas.production_steps.service.auto_advance import common_skip_reason
 from foms.services.orders.drawing_fix_marks import release_on_stage_exit
 from foms.services.orders.logistics_overlay import close_logistics_before_main
-from foms.services.orders.revision import execute_order_mutation, lock_order_row
+from foms.core.order_doc import execute_order_mutation, lock_order_row
 from foms.services.orders.stage_override import apply_stage_override
 from foms.services.orders.state_axes import read_hold
 

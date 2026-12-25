@@ -9,7 +9,7 @@ from sqlalchemy import and_
 
 from foms.areas.production_base.service.as_production_done import as_production_state
 from foms.areas.production_base.service.ship_dates import PANE_PAST, pane_key
-from foms.services.datetime_kst import format_datetime_kst
+from foms.core.clock import format_datetime_kst
 from foms.services.orders.as_axis_read import (
     AS_OPEN_VALUES,
     LEGACY_AS_STATUS_TO_AXIS,

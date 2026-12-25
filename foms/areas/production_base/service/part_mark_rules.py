@@ -16,7 +16,7 @@ from foms.areas.production_base.service.part_constants import (
     PART_CUT,
     basic_word,
 )
-from foms.services.datetime_kst import format_datetime_kst, parse_datetime_utc
+from foms.core.clock import format_datetime_kst, parse_datetime_utc
 
 ACTION_TAKE = "take"
 ACTION_BASIC = "basic"

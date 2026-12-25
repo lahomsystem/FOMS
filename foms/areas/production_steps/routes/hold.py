@@ -23,7 +23,7 @@ from foms.areas.production_steps.service.hold import change_hold, record_hold
 from foms.core.auth import get_user_by_id, login_required
 from foms.core.db import get_db
 from foms.services.orders.order_transition_service import TransitionError
-from foms.services.orders.revision import RevisionError
+from foms.core.order_doc import RevisionError
 
 __all__ = ["NEW_VIEWS"]
 

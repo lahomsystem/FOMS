@@ -12,7 +12,7 @@ from foms.areas.production_base.service.part_constants import (
     PRODUCTION_PART_LABELS,
 )
 from foms.areas.production_base.service.part_marks_query import my_old_claims
-from foms.services.datetime_kst import to_utc_naive
+from foms.core.clock import to_utc_naive
 
 _WEEKDAY_KO = "월화수목금토일"
 

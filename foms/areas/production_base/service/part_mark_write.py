@@ -82,7 +82,7 @@ from foms.areas.production_base.service.start_rollback import (
 )
 from foms.areas.production_base.service.write_access import can_write_production
 from foms.services.audit_message_display import action_label, describe_order_action
-from foms.services.datetime_kst import now_utc_naive
+from foms.core.clock import now_utc_naive
 from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
 from foms.services.orders.audit_order_context import order_audit_context
 from foms.services.orders.drawing_factory import (
@@ -96,7 +96,7 @@ from foms.services.orders.drawing_fix import (
     factory_complete_blocked,
     file_successor,
 )
-from foms.services.orders.revision import lock_order_row
+from foms.core.order_doc import lock_order_row
 from foms.services.orders.state_axes import read_main_stage
 from models import (
     Order,

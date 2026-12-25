@@ -43,7 +43,7 @@ from foms.areas.production_base.service.steps import (
     set_production_step,
     step_done_map,
 )
-from foms.services.datetime_kst import now_utc_naive
+from foms.core.clock import now_utc_naive
 from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
 from foms.services.orders.drawing_factory import sheet_factory
 from models import OrderEvent, ProductionPartMark

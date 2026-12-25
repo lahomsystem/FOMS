@@ -76,7 +76,7 @@ from foms.areas.production_base.service.steps import (
     REWORK_STEPS,
     rework_pick,
 )
-from foms.services.datetime_kst import now_utc_naive
+from foms.core.clock import now_utc_naive
 from foms.services.orders.drawing_factory import sheet_factory
 from foms.services.orders.drawing_fix import file_successor
 from foms.services.orders.drawing_fix_requests import can_request_people

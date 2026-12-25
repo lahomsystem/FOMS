@@ -22,7 +22,7 @@ from foms.areas.production_base.service.ship_dates import (
     row_due,
     ship_fields,
 )
-from foms.services.datetime_kst import parse_datetime_utc
+from foms.core.clock import parse_datetime_utc
 
 #: 취소 줄 행의 ``home_view`` — 만들 것 · 기다림 · 제작 완료 · 알림 줄 어디에도 안 든다.
 CANCEL_VIEW = 'cancel'

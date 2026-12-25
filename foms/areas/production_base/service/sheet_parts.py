@@ -12,7 +12,7 @@ from foms.areas.production_base.service.part_progress import (
     part_progress,
     sheet_keys,
 )
-from foms.services.datetime_kst import md_hm
+from foms.core.clock import md_hm
 from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
 
 

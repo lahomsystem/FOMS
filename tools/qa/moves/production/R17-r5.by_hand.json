@@ -1,0 +1,54 @@
+{
+  "production_late_level": {
+    "why": "함수 본문은 그대로이고, 부르는 함수만 까닭을 따로 적은 새 것으로 바뀌었다: business_days_between 이 새 구역의 schemas/request_dates.py 것이다.",
+    "test": "tests/domains/test_production_late_rule.py::test_새_코드의_늦음_표는_옛_코드와_같다"
+  },
+  "production_late_view": {
+    "why": "함수 본문은 그대로이고, 부르는 함수만 까닭을 따로 적은 새 것으로 바뀌었다: business_days_between 이 새 구역의 schemas/request_dates.py 것이다.",
+    "test": "tests/domains/test_production_late_rule.py::test_새_코드의_늦음_표는_옛_코드와_같다"
+  },
+  "SHARE_VALUES": {
+    "why": "한 줄에서 상수 셋과 함께 정하던 것을 나눠 적었다. 값과 차례는 같다.",
+    "test": "tests/domains/test_production_mark_crew.py::test_new_share_values_and_part_labels_are_the_same"
+  },
+  "share_of": {
+    "why": "본문은 그대로이고, 돌려주는 상수 셋을 한 줄에서 세 줄로 나눠 적은 것만 다르다. 값은 같다.",
+    "test": "tests/domains/test_production_mark_crew.py::test_new_card_words_are_the_same"
+  },
+  "material_progress_by_order": {
+    "why": "함수가 길어 읽는 일과 세는 일을 나눴다. 주문마다 나오는 답은 같다.",
+    "test": "tests/domains/test_production_materials_list.py::test_new_code_fills_the_card_the_same"
+  },
+  "request_user": {
+    "why": "요청에서 사용자를 꺼내는 함수다. 새 구역에는 부르는 곳이 없어 옮기지 않았다. 옛 화면과 템플릿은 옛 파일의 것을 계속 쓴다. 새 함수가 없어 시험은 옛 함수를 본다.",
+    "test": "tests/domains/test_production_nav_home_only_1127.py::test_켜진_프리랜서도_메뉴_생산과_주문_링크는_첫_화면"
+  },
+  "production_nav_href": {
+    "why": "메뉴의 생산 주소를 정하는 함수다. 새 구역에는 부르는 곳이 없어 옮기지 않았다. 옛 화면과 템플릿은 옛 파일의 것을 계속 쓴다. 새 함수가 없어 시험은 옛 함수를 본다.",
+    "test": "tests/domains/test_production_nav_home_only_1127.py::test_켜진_프리랜서도_메뉴_생산과_주문_링크는_첫_화면"
+  },
+  "_hold_block_response": {
+    "why": "jsonify 는 routes 에서만 쓰므로 응답 대신 응답에 담을 값과 상태 번호를 돌려준다. 막는 조건과 문구는 같다.",
+    "test": "tests/domains/test_production_factory_done_fixes.py::test_new_block_answers_are_the_same"
+  },
+  "_revising_block_response": {
+    "why": "jsonify 는 routes 에서만 쓰므로 응답 대신 응답에 담을 값과 상태 번호를 돌려준다. 막는 조건과 문구는 같다.",
+    "test": "tests/domains/test_production_factory_done_fixes.py::test_new_block_answers_are_the_same"
+  },
+  "_stage_quest_block": {
+    "why": "jsonify 는 routes 에서만 쓰므로 응답 대신 응답에 담을 값과 상태 번호를 돌려준다. 막는 조건과 문구는 같다.",
+    "test": "tests/domains/test_production_factory_done_fixes.py::test_new_block_answers_are_the_same"
+  },
+  "_steps_incomplete_block": {
+    "why": "jsonify 는 routes 에서만 쓰므로 응답 대신 응답에 담을 값과 상태 번호를 돌려준다. 막는 조건과 문구는 같다.",
+    "test": "tests/domains/test_production_factory_done_fixes.py::test_new_block_answers_are_the_same"
+  },
+  "_transition_error_response": {
+    "why": "jsonify 는 routes 에서만 쓰므로 응답 대신 응답에 담을 값과 상태 번호를 돌려준다. 막는 조건과 문구는 같다.",
+    "test": "tests/domains/test_production_factory_done_fixes.py::test_new_block_answers_are_the_same"
+  },
+  "part_view_mode": {
+    "why": "flask 를 쓰지 않으려고 요청 안인지 묻는 조건을 뺐다. 화면과 API 요청에서는 답이 같다. 요청 밖에서는 켜진 프리랜서에게 옛 코드는 READONLY, 새 코드는 NONE 을 준다.",
+    "test": "tests/domains/test_production_write_access.py::test_new_part_view_mode_is_the_same"
+  }
+}
