@@ -1,4 +1,4 @@
-"""수정 이력 화면의 주소."""
+"""과거 이력 화면의 주소."""
 
 import time
 
@@ -37,26 +37,24 @@ from models import User
 
 __all__ = ["NEW_VIEWS"]
 
-# --- HB-S2a 그림자 재검증 (동작 변경 0) ------------------------------------------
-# 이 라우트가 실제로 읽는 요청 인자 전량. 미등재 인자가 오면 키 생성을 포기한다
-# (새 필터가 키에 반영 안 되면 필터를 바꿔도 같은 키가 나와 낡은 본문이 재사용된다).
 _HISTORY_ROUTE_ID = "erp_history_dashboard"
 
+# 이 화면이 읽는 주소의 값 모두. 여기 없는 값이 오면 열쇠를 만들지 않는다.
+# 빠뜨리면 조건을 바꿔도 같은 열쇠가 나와 앞서 그린 화면을 다시 쓰게 된다.
 _HISTORY_KEY_ARGS = (
     "q", "search", "stage", "date_from", "date_to",
     "from_dashboard", "from_search", "page", "mine", "partner_org",
 )
 
-# 본문이 좌우되는 테이블. orders(목록) · order_attachments(build_product_items_for_orders)
-# · order_schedule_dates(큐 카드 일정) · users(담당자 표시·mine 판정).
-# 과다 포함의 대가는 재렌더 한 번, 과소 포함의 대가는 조용히 낡은 화면이다.
+# 화면 내용이 달라지는 표: 주문 목록, 제품 사진, 카드의 일정, 담당자와 '내 담당'.
+# 더 적으면 화면을 한 번 더 그릴 뿐이지만, 빠뜨리면 지난 화면이 그대로 보인다.
 _HISTORY_KEY_TABLES = (
     "orders", "order_attachments", "order_schedule_dates", "users",
 )
 
 
 def _dashboard_has_search_results(db, user) -> bool:
-    """Return True when the ERP dashboard search (same predicate/scope) has any row."""
+    """같은 말로 현황판에서 찾았을 때 나오는 주문이 있는가."""
     is_admin = bool(user and getattr(user, "role", None) == "ADMIN")
     dash_q, _stats, _today, _iso = build_orders_dashboard_queries(
         db, user, is_admin, parse_orders_dashboard_filters(request)
@@ -65,23 +63,21 @@ def _dashboard_has_search_results(db, user) -> bool:
 
 
 def _observe_fragment_version(response, user, mine_only: bool) -> None:
-    """HB-S2a: 렌더 전 304 용 키가 정말 본문을 결정하는지 관측만 한다.
+    """열쇠가 같으면 화면도 정말 같은지 지켜본다. 화면은 그대로 두고 머리글 두 줄만 붙인다.
 
-    응답을 바꾸지 않는다 — 진단 헤더 하나만 붙는다. 플래그가 꺼져 있거나(기본),
-    셸 프래그먼트 요청이 아니거나, 키를 못 만들면(미등재 인자·Redis 없음) 아무 일도
-    하지 않는다. mismatch 가 나면 그것이 "키에 빠진 축이 있다"는 증거이고,
-    S2b(렌더 전 304)는 그 값이 0 이라는 관측 후에만 켠다.
+    화면을 그리지 않고 '바뀐 것 없음'이라고 답해도 되는지 알아보려는 것이다.
+    지켜보기를 켜지 않았거나, 셸이 부른 화면이 아니거나, 열쇠를 만들 수 없으면 아무 일도 하지 않는다.
 
     Args:
-        response: 렌더가 끝난 Flask 응답.
-        user: 현재 사용자.
-        mine_only: 이 요청에 적용된 mine 필터 판정값.
+        response: 다 그린 답.
+        user: 화면을 연 사람.
+        mine_only: 내 담당 주문만 보는가.
     """
     if not is_shadow_revalidation_enabled() or not wants_erp_shell_tab_body(request):
         return
-    # Namespace the key by the effective scope, including cookie-only selections.
+    # 고른 협력사는 쿠키에만 남아 있을 때도 있어 열쇠에 따로 넣는다.
     partner_scope = partner_filter_value(request)
-    # 팀 기본 메뉴가 바뀌면 키도 바뀐다(MENUCHOICE-01 설계서 13-1) — 사람별 고른 메뉴는 users 표 버전이 이미 잡는다.
+    # 팀의 기본 메뉴가 바뀌면 열쇠도 바뀐다. 사람마다 고른 메뉴는 users 표가 바뀐 것으로 알 수 있다.
     route_id = f"{_HISTORY_ROUTE_ID}:menu:{team_defaults_fingerprint()}"
     key = build_fragment_version_key(
         route_id=f"{route_id}:partner:{partner_scope}" if partner_scope else route_id,
@@ -131,7 +127,7 @@ def _is_on_dashboard(db: Session, user: User, ask: HistoryAsk) -> bool:
 
 @login_required
 def history_dashboard() -> Response:
-    """수정 이력 화면. 시공팀에게는 없는 화면이라 시공 화면으로 보낸다."""
+    """과거 이력 화면. 시공팀에게는 없는 화면이라 시공 화면으로 보낸다."""
     db, user = get_db(), current_user()
     if user.team == "CONSTRUCTION":
         return redirect(url_for("erp_construction_page.erp_construction_dashboard"))

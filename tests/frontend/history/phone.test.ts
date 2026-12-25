@@ -1,4 +1,4 @@
-/** 휴대폰의 수정 이력 화면. 커서를 두는 일과 주소에 적힌 주문을 눈에 띄게 보이는 일. */
+/** 휴대폰의 과거 이력 화면. 커서를 두는 일과 주소에 적힌 주문을 눈에 띄게 보이는 일. */
 
 import { beforeEach, expect, it, onTestFinished, vi } from 'vitest';
 import { need } from '../support/screen';

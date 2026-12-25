@@ -74,16 +74,20 @@
   }
 
   /* 손가락으로 누르기 좋은 줄 높이. 화면에서 고른 줄 간격이 있으면 그것을 따른다. */
-  body.erp-mobile-v2-layout .erp-history-mobile-shell tr.history-main-row {
+  body.erp-mobile-v2-layout .erp-history-mobile-shell tr.history-row {
     height: var(--foms-touch-target-min);
   }
 
-  body.erp-mobile-v2-layout .erp-history-mobile-shell[data-foms-density="40"] tr.history-main-row {
+  body.erp-mobile-v2-layout .erp-history-mobile-shell[data-foms-density="40"] tr.history-row {
     height: 40px;
   }
 
-  body.erp-mobile-v2-layout .erp-history-mobile-shell[data-foms-density="56"] tr.history-main-row {
+  body.erp-mobile-v2-layout .erp-history-mobile-shell[data-foms-density="56"] tr.history-row {
     height: 56px;
+  }
+
+  body.erp-mobile-v2-layout .erp-history-mobile-shell tr.history-row .btn {
+    min-height: var(--foms-touch-target-comfortable);
   }
 
   /* 찾는 칸을 이름표 없이 얇은 한 줄로 보인다. */

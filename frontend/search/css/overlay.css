@@ -1,6 +1,4 @@
 /* 검색 창과 결과 줄. */
-/* P1-02 C11: fullscreen search overlay */
-
 .foms-search-overlay {
   position: fixed;
   inset: 0;

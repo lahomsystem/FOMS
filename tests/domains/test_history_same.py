@@ -1,4 +1,4 @@
-"""수정 이력 화면의 옛 코드와 새 코드가 같은 자료에 똑같이 답하는지.
+"""과거 이력 화면의 옛 코드와 새 코드가 같은 자료에 똑같이 답하는지.
 
 글자뿐 아니라 응답 머리, 화면에 넘긴 값, DB 에 보낸 SQL 과 값, 담아 두는 값의 열쇠까지 견준다.
 
@@ -53,13 +53,14 @@ MOVED = (
                 r'\s*<script src="[^"]*js/foms/history-mobile\.js[^"]*" defer></script>', re.S),
      re.compile(r'<script src="[^"]*dist/history\.js[^"]*" defer></script>')),
 )
-#: 새 화면에는 태블릿 옆 창이 없어, 옛 줄에서 그 창을 여는 두 이름표를 뺀다.
-SHEET_TAGS = re.compile(r'(?<=<tr class="history-main-row") data-order-id="\d+"\s+data-foms-sheet-url="[^"]*tablet-sheet/\d+"')
-#: CSS 로 옮긴 `style=`. 옛 표의 이 세 자리에만 있다.
+#: 옆 창 스크립트는 `history-main-row` 라는 이름을 보고 창을 연다. 새 화면에는 그 창이 없어 줄의 이름을 바꾸고 창 주소를 뺐다.
+SHEET_ROW = re.compile(r'<tr class="history-main-row" (data-order-id="\d+")\s+data-foms-sheet-url="[^"]*tablet-sheet/\d+"')
+#: CSS 로 옮긴 `style=`. 옛 표의 이 두 자리에만 있다.
 MOVED_STYLES = re.compile(
     r'(?:(?<=<td data-col-key="address" class="text-truncate") style="max-width: 200px;"'
-    r'|(?<=<td data-col-key="product" class="text-truncate") style="max-width: 150px;"'
-    r'|(?<=") style="display:none;"(?= aria-hidden="true">))')
+    r'|(?<=<td data-col-key="product" class="text-truncate") style="max-width: 150px;")')
+#: 접힌 상세 줄. 옛 표는 style 로, 새 표는 hidden 으로 숨긴다.
+FOLDED = ' style="display:none;" aria-hidden="true">'
 ACCOUNTS = [
     ("ADMIN", None), ("MANAGER", "CS"), ("STAFF", "SALES"), ("STAFF", "DRAWING"),
     ("STAFF", "PRODUCTION"), ("STAFF", "CONSTRUCTION"), ("VIEWER", None), ("FREELANCER", "SALES"),
@@ -211,7 +212,7 @@ def _page(body: bytes, areas: str) -> bytes:
             text, count = (new if areas else old).subn("", text)
             assert count == 1, f"{areas or '옛 화면'}: 옮긴 것이 {count}번 나온다"
         if not areas:
-            text = SHEET_TAGS.sub("", MOVED_STYLES.sub("", text))
+            text = SHEET_ROW.sub(r'<tr class="history-row" \1', MOVED_STYLES.sub("", text)).replace(FOLDED, " hidden>")
     return re.sub(r"\s+", " ", text).strip().encode()
 
 

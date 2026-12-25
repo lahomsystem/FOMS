@@ -1,4 +1,4 @@
-"""수정 이력 목록에 올릴 주문을 DB 에서 찾는다."""
+"""과거 이력 목록에 올릴 주문을 DB 에서 찾는다."""
 
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ def paginate_history_order_ids(
     page: int,
     per_page: int = HISTORY_DASHBOARD_PAGE_SIZE,
 ) -> tuple[int, int, int, list[int]]:
-    """Return page metadata + order ids (no full-row hydrate beyond page)."""
+    """쪽 번호 · 모두 몇 쪽 · 모두 몇 건 · 이 쪽의 주문 번호. 주문은 읽지 않고 번호만 읽는다."""
     if page < 1:
         page = 1
     total_orders = int(list_query.order_by(None).count())
@@ -44,7 +44,7 @@ def paginate_history_order_ids(
 
 
 def compute_history_page_blob(list_query: Query, *, page: int, per_page: int) -> dict[str, Any]:
-    """JSON DTO for history micro-cache slice."""
+    """잠깐 담아 둘 목록 한 쪽. 주문 번호와 건수만 담는다."""
     page, total_pages, total_orders, order_ids = paginate_history_order_ids(
         list_query,
         page=page,
@@ -59,7 +59,7 @@ def compute_history_page_blob(list_query: Query, *, page: int, per_page: int) ->
 
 
 def fetch_history_orders_by_ids(list_query: Query, order_ids: list[int]) -> list[Order]:
-    """Batch fetch page orders through the same filtered query (cache-hit safe)."""
+    """번호로 주문을 한꺼번에 읽는다. 담아 둔 번호라도 이 사람이 볼 수 있는 주문만 나오게 같은 조건을 다시 건다."""
     if not order_ids:
         return []
     rows = (

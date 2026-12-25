@@ -8,6 +8,6 @@
 /erp/history/?date_from=2026-03-02&date_to=2026-03-02&from_search=1 >> .history-chevron[data-order-id="153"]
 
 # 줄을 누름: PC 에서는 아무 일도 없다
-/erp/history/?date_from=2026-03-02&date_to=2026-03-02&from_search=1 >> .history-main-row:has([data-order-id="146"]) td:nth-of-type(3)
-/erp/history/?date_from=2026-03-02&date_to=2026-03-02&from_search=1 >> .history-main-row:has([data-order-id="152"]) td:nth-of-type(3)
-/erp/history/?date_from=2026-03-02&date_to=2026-03-02&from_search=1 >> .history-main-row:has([data-order-id="153"]) td:nth-of-type(3)
+/erp/history/?date_from=2026-03-02&date_to=2026-03-02&from_search=1 >> tr:has(> td > .history-chevron[data-order-id="146"]) td:nth-of-type(3)
+/erp/history/?date_from=2026-03-02&date_to=2026-03-02&from_search=1 >> tr:has(> td > .history-chevron[data-order-id="152"]) td:nth-of-type(3)
+/erp/history/?date_from=2026-03-02&date_to=2026-03-02&from_search=1 >> tr:has(> td > .history-chevron[data-order-id="153"]) td:nth-of-type(3)

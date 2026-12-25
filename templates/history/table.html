@@ -24,7 +24,7 @@
           {% for item in orders %}
           {% set o = item._order %}
           {% set d = item.display_o %}
-          <tr class="history-main-row">
+          <tr class="history-row" data-order-id="{{ o.id }}">
             <td data-col-key="id">
               <i class="fas fa-chevron-down history-chevron me-2 text-primary" data-order-id="{{ o.id }}" role="button" aria-expanded="false" title="주문 상세 보기"></i>
               {{ o.id }}
@@ -48,7 +48,7 @@
               {% endif %}
             </td>
           </tr>
-          <tr class="history-detail-row" id="detail-{{ o.id }}" data-order-id="{{ o.id }}" aria-hidden="true">
+          <tr class="history-detail-row" id="detail-{{ o.id }}" data-order-id="{{ o.id }}" hidden>
             <td colspan="9">
               {% include 'history/row_detail.html' %}
             </td>

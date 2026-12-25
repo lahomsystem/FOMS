@@ -12,7 +12,7 @@ function toggle(arrow: HTMLElement): void {
   const detail = document.getElementById(`detail-${arrow.dataset.orderId}`);
   if (!detail) return;
   const willOpen = arrow.getAttribute('aria-expanded') !== 'true';
-  detail.setAttribute('aria-hidden', String(!willOpen));
+  detail.hidden = !willOpen;
   arrow.setAttribute('aria-expanded', String(willOpen));
   arrow.classList.toggle('is-open', willOpen);
   if (willOpen) loadPhotos(detail);

@@ -4,7 +4,7 @@ import { beforeEach, expect, it, onTestFinished, vi } from 'vitest';
 import { need, press } from '../support/screen';
 import { ARROW, OLD_SCRIPT, PHOTO, dropListenersAfter, runScript, showScreen } from './history-screen';
 
-const hiddenOf = (root: HTMLElement, id: number) => need(root, `#detail-${id}`).getAttribute('aria-hidden');
+const hiddenOf = (root: HTMLElement, id: number) => need(root, `#detail-${id}`).hidden;
 
 beforeEach(dropListenersAfter);
 
@@ -14,12 +14,12 @@ it('화살표를 누르면 그 주문의 제품 정보만 펼치고, 다시 누�
   const arrow = `${ARROW}[data-order-id="12"]`;
 
   await press(root, arrow);
-  expect([hiddenOf(root, 11), hiddenOf(root, 12)]).toEqual(['true', 'false']);
+  expect([hiddenOf(root, 11), hiddenOf(root, 12)]).toEqual([true, false]);
   expect(need(root, arrow).getAttribute('aria-expanded')).toBe('true');
   expect(need(root, arrow).classList.contains('is-open')).toBe(true);
 
   await press(root, arrow);
-  expect(hiddenOf(root, 12)).toBe('true');
+  expect(hiddenOf(root, 12)).toBe(true);
   expect(need(root, arrow).getAttribute('aria-expanded')).toBe('false');
   expect(need(root, arrow).classList.contains('is-open')).toBe(false);
 });
@@ -41,7 +41,7 @@ it('화살표를 누른 것은 줄을 누른 것으로 치지 않는다', async 
   const root = showScreen([11]);
   await runScript();
   const rowPressed = vi.fn();
-  need(root, '.history-main-row').addEventListener('click', rowPressed);
+  need(root, '.history-row').addEventListener('click', rowPressed);
 
   await press(root, ARROW);
 
@@ -65,7 +65,7 @@ it('같은 화면에서 스크립트가 두 번 돌아도 한 번 누르면 펼�
 
   await press(root, ARROW);
 
-  expect(hiddenOf(root, 11)).toBe('false');
+  expect(hiddenOf(root, 11)).toBe(false);
 });
 
 it('셸이 화면을 갈아 끼운 뒤에도 화살표가 듣는다', async () => {
@@ -76,7 +76,7 @@ it('셸이 화면을 갈아 끼운 뒤에도 화살표가 듣는다', async () =
 
   await press(next, ARROW);
 
-  expect(hiddenOf(next, 21)).toBe('false');
+  expect(hiddenOf(next, 21)).toBe(false);
 });
 
 it('옛 화면을 본 탭이면 화면을 새로 읽어 옛 스크립트를 걷어 낸다', async () => {
@@ -89,5 +89,5 @@ it('옛 화면을 본 탭이면 화면을 새로 읽어 옛 스크립트를 걷�
   await press(root, ARROW);
 
   expect(reload).toHaveBeenCalledTimes(1);
-  expect(hiddenOf(root, 11)).toBe('true');
+  expect(hiddenOf(root, 11)).toBe(true);
 });

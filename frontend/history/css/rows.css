@@ -1,9 +1,9 @@
 /* PC 표의 줄과, 화살표를 누르면 줄 아래로 펼쳐지는 제품 정보. */
-.history-main-row td[data-col-key="address"] {
+.history-row td[data-col-key="address"] {
   max-width: 200px;
 }
 
-.history-main-row td[data-col-key="product"] {
+.history-row td[data-col-key="product"] {
   max-width: 150px;
 }
 
@@ -20,14 +20,6 @@
 
 .history-chevron.is-open {
   transform: rotate(180deg);
-}
-
-.history-detail-row[aria-hidden="true"] {
-  display: none;
-}
-
-.history-detail-row[aria-hidden="false"] {
-  display: table-row;
 }
 
 .history-detail-row td {

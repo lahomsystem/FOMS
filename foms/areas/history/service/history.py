@@ -1,4 +1,4 @@
-"""수정 이력 목록에 보일 줄을 만든다."""
+"""과거 이력 목록에 보일 줄을 만든다."""
 
 from copy import deepcopy
 from typing import Any
@@ -31,17 +31,14 @@ _QUEUE_BLANK = ("", "-", None)
 
 
 def _fill_queue_row_column_fallbacks(row: dict[str, Any], order: Order) -> dict[str, Any]:
-    """Fill queue-card blanks from Order columns when structured_data has no parties/site.
-
-    History search includes legacy rows whose name/phone/address live on columns only.
-    Mobile queue rows otherwise read structured_data and would render '-'.
+    """문서에 손님이나 현장이 적혀 있지 않은 옛 주문은 칸에 적힌 값으로 카드의 빈 곳을 채운다.
 
     Args:
-        row: Dict from ``build_mobile_queue_order_row``.
-        order: ORM (or display) order used to fill blanks.
+        row: 카드 하나에 보일 값. 이 자리에서 고친다.
+        order: 그 주문.
 
     Returns:
-        The same ``row`` dict, mutated in place.
+        받은 `row`.
     """
     if row.get("customer_name") in _QUEUE_BLANK and getattr(order, "customer_name", None):
         row["customer_name"] = order.customer_name
@@ -55,15 +52,15 @@ def _fill_queue_row_column_fallbacks(row: dict[str, Any], order: Order) -> dict[
 
 
 def build_queue_rows(db, orders: list[Order], user) -> dict[int, dict[str, Any]]:
-    """Build mobile v2 queue-card rows for history search (batch, no N+1).
+    """휴대폰 카드에 보일 값을 한꺼번에 만든다.
 
     Args:
-        db: SQLAlchemy session.
-        orders: Page of Order rows already fetched for the history list.
-        user: Current user (quest assignee / can-approve).
+        db: DB 연결.
+        orders: 이 쪽의 주문.
+        user: 화면을 연 사람. 할 일의 담당인지, 승인할 수 있는지를 가린다.
 
     Returns:
-        Mapping of order id → queue-card view-model dict.
+        주문 번호마다 카드에 보일 값.
     """
     if not orders:
         return {}

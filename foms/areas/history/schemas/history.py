@@ -1,4 +1,4 @@
-"""수정 이력 화면이 주고받는 값의 모양."""
+"""과거 이력 화면이 주고받는 값의 모양."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ __all__ = ["HistoryAsk", "HistoryPage"]
 
 @dataclass(frozen=True)
 class HistoryAsk:
-    """누가 무엇을 보려고 수정 이력을 열었는지.
+    """누가 무엇을 보려고 과거 이력을 열었는지.
 
     Attributes:
         words: 찾는 말. 비어 있으면 찾지 않는다.
