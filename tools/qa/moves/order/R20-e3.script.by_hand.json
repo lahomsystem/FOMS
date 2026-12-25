@@ -282,5 +282,73 @@
   "erpNotifyAsReceiveResult": {
     "why": "알림 함수가 있는지 한 번 더 확인한다. 알리는 방법은 같다.",
     "test": "tests/frontend/order_edit/e3-2.test.ts::저장 상태를 적고 AS 접수 결과는 보이는 방법으로 알린다"
+  },
+  "erpRefreshItemRowIndices": {
+    "why": "목록 화면을 itemsDesk() 로 묻고 칸 값은 typed() 로 읽는다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-3.test.ts::적는 대로 번호 · 머리 글 · 합계 · 목록을 맞춘다"
+  },
+  "erpUpdateItemSummary": {
+    "why": "칸 값을 typed() 로 읽는다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-3.test.ts::적는 대로 번호 · 머리 글 · 합계 · 목록을 맞춘다"
+  },
+  "erpOpenFirstItemRow": {
+    "why": "목록 화면을 itemsDesk() 로 묻는다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-3.test.ts::모바일 품목은 하나만 펴고, 처음에는 첫 품목을 편다"
+  },
+  "erpResolveAutosizeMinHeight": {
+    "why": "늘 있는 함수가 있는지 묻던 갈래를 뺐다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-3.test.ts::적은 만큼 칸 높이를 맞춘다"
+  },
+  "erpAutosizeTextarea": {
+    "why": "늘 있는 함수가 있는지 묻던 갈래를 뺐다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-3.test.ts::적은 만큼 칸 높이를 맞춘다"
+  },
+  "erpBindAutosizeTextareas": {
+    "why": "requestAnimationFrame 이 없는 브라우저를 위한 갈래를 뺐다. 지금 쓰는 브라우저에는 모두 있다.",
+    "test": "tests/frontend/order_edit/e3-3.test.ts::적은 만큼 칸 높이를 맞춘다"
+  },
+  "erpMobileFlexibleControl": {
+    "why": "모바일 줄에서만 쓰여 PC 모양과 쓰이지 않던 인자를 뺐다. 나오는 글은 같다.",
+    "test": "tests/frontend/order_edit/e3-3.test.ts::새 품목 줄을 PC 와 모바일에서 글자까지 똑같이 그린다"
+  },
+  "erpNewItemRow": {
+    "why": "길어서 화면 글(new-item-html.ts), 규격 줄(new-item-specs.ts), 누르고 적는 일로 나눴다. 나오는 글과 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-3.test.ts::새 품목 줄을 PC 와 모바일에서 글자까지 똑같이 그린다"
+  },
+  "erpSetReceivedTimeControlValue": {
+    "why": "칸을 입력 칸 · 고르기 칸으로 받아 읽는다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-3-times.test.ts::접수 시각을 목록에서 고르거나 직접 적는다"
+  },
+  "erpBindReceivedTimeControl": {
+    "why": "'직접 입력'을 열고 닫는 같은 코드를 openInputOnDirect 하나로 모았다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-3-times.test.ts::접수 시각을 목록에서 고르거나 직접 적는다"
+  },
+  "erpSetScheduleTimeControlValue": {
+    "why": "칸을 입력 칸 · 고르기 칸으로 받아 읽는다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-3-times.test.ts::실측 · 시공 시각을 고르거나 직접 적고 읽는다"
+  },
+  "erpBindScheduleTimeControl": {
+    "why": "'직접 입력'을 열고 닫는 같은 코드를 openInputOnDirect 하나로 모았다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-3-times.test.ts::실측 · 시공 시각을 고르거나 직접 적고 읽는다"
+  },
+  "erpReadScheduleTimeValue": {
+    "why": "칸을 입력 칸 · 고르기 칸으로 받아 읽는다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-3-times.test.ts::실측 · 시공 시각을 고르거나 직접 적고 읽는다"
+  },
+  "erpSyncUrgentReasonVisibility": {
+    "why": "칸을 입력 칸 · 고르기 칸으로 받아 읽는다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-3-times.test.ts::긴급을 켜면 사유 칸을 열고 끄면 비운다"
+  },
+  "erpBindUrgentReasonControl": {
+    "why": "칸을 입력 칸 · 고르기 칸으로 받아 읽는다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-3-times.test.ts::긴급을 켜면 사유 칸을 열고 끄면 비운다"
+  },
+  "erpEnsureReceivedTimeOptions": {
+    "why": "칸을 selectOf · inputOf 로 찾아 고르기 칸과 입력 칸으로 받는다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-3-times.test.ts::접수 시각을 목록에서 고르거나 직접 적는다"
+  },
+  "fillErpDateTime": {
+    "why": "칸을 selectOf · inputOf 로 찾아 고르기 칸과 입력 칸으로 받는다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-3-times.test.ts::비어 있는 접수 날짜와 시각만 지금으로 채운다"
   }
 }
