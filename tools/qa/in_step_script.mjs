@@ -72,7 +72,7 @@ async function compare(table, ...others) {
 function spotOf({ typed }, name) {
   const unit = typed.units.find((one) => !one.parent && one.path === name);
   if (!unit) return null;
-  const source = new Source(typed, 'ts');
+  const source = new Source(typed);
   const holder = typed.program.body.find((node) => node.start <= unit.owner.start && node.end >= unit.owner.end);
   return typed.text.slice(source.commentAbove(holder.start)?.start ?? holder.start, holder.end);
 }
@@ -80,7 +80,7 @@ function spotOf({ typed }, name) {
 async function pieces(table, folder) {
   const entries = readMoved(table);
   const readOld = folder ? (path) => readFileSync(join(folder, path), 'utf8') : onDisk().old;
-  const plan = new Plan(entries, readOldFiles(entries, readOld));
+  const plan = new Plan(entries, await readOldFiles(entries, readOld));
   await plan.finish();
   const newFiles = await readNewFiles(entries, onDisk().now);
   return plan.pieces.map(({ entry, text }) => ({ old: oldName(entry), new: newName(entry), text, now: spotOf(newFiles.get(entry.target), entry.newName) }));

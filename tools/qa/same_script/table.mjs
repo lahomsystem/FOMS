@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { readScopes } from './scopes.mjs';
 import { BrokenSource, parseNew, parseOld } from './tree.mjs';
-import { collectUnits, findUnits, linesOf } from './units.mjs';
+import { collectUnits, findUnits, typedLinesOf } from './units.mjs';
 
 const ENTRY = /^([^:]+):([^:\s]+)(?:\s+as\s+(\S+))?$/;
 const SCRIPT = /\.(?:ts|js|mjs)$/;
@@ -73,53 +73,46 @@ export const onDisk = (commit) => ({ old: (path) => readOldText(path, commit), n
 function prepare(file) {
   file.scopes = readScopes(file.program);
   file.units = collectUnits(file);
-  return file;
-}
-
-async function readNewFile(path, text) {
-  const file = prepare(await parseNew(path, text));
-  file.typed.units = collectUnits(file.typed);
+  if (file.typed) prepare(file.typed);
   return file;
 }
 
 /** 읽다가 난 오류를 표가 틀렸다는 오류로 바꾼다. */
 function explain(error) {
   if (error instanceof WrongTable) return error;
-  return new WrongTable(error instanceof BrokenSource ? error.message : `새 파일의 타입을 지우지 못했다: ${error.message}`);
+  return new WrongTable(error instanceof BrokenSource ? error.message : `타입을 지우지 못했다: ${error.message}`);
 }
 
-/** 표에 적힌 옛 파일을 모두 읽는다(경로 → 파일). `readText` 는 경로를 받아 글을 준다. */
-export function readOldFiles(entries, readText) {
-  try {
-    return new Map([...new Set(entries.map((one) => one.path))].map((path) => [path, prepare(parseOld(path, readText(path)))]));
-  } catch (error) {
-    throw explain(error);
-  }
-}
-
-/** 표에 적힌 새 파일을 모두 읽는다(경로 → 파일). */
-export async function readNewFiles(entries, readText) {
+async function readFiles(paths, parse, readText) {
   const files = new Map();
   try {
-    for (const path of new Set(entries.map((one) => one.target))) files.set(path, await readNewFile(path, readText(path)));
+    for (const path of new Set(paths)) files.set(path, prepare(await parse(path, readText(path))));
   } catch (error) {
     throw explain(error);
   }
   return files;
 }
 
+/** 표에 적힌 옛 파일을 모두 읽는다(경로 → 파일). `readText` 는 경로를 받아 글을 준다. */
+export const readOldFiles = (entries, readText) => readFiles(entries.map((one) => one.path), parseOld, readText);
+
+/** 표에 적힌 새 파일을 모두 읽는다(경로 → 파일). */
+export const readNewFiles = (entries, readText) => readFiles(entries.map((one) => one.target), parseNew, readText);
+
 /** 이름이 가리키는 하나. 없으면 null 이고, 여럿이면 표가 틀린 것이다. */
 function pickOne(file, name, label) {
   const found = findUnits(file, name);
   if (found.length < 2) return found[0] ?? null;
-  const places = found.map((unit) => `${unit.path}(${linesOf(unit).from}줄)`).join(', ');
+  const places = found.map((unit) => `${unit.path}(${typedLinesOf(unit).from}줄)`).join(', ');
   const [plain] = label.split('@');
-  throw new WrongTable(`${label} 가 ${file.path} 에 ${found.length}개다: ${places}. 앞 이름까지 적거나 "${plain}@${linesOf(found[0]).from}" 처럼 줄번호를 붙인다`);
+  throw new WrongTable(`${label} 가 ${file.path} 에 ${found.length}개다: ${places}. 앞 이름까지 적거나 "${plain}@${typedLinesOf(found[0]).from}" 처럼 줄번호를 붙인다`);
 }
 
 /** 표의 한 줄이 가리키는 옛 함수나 값. */
 export function findOld(entry, oldFiles) {
-  const old = pickOne(oldFiles.get(entry.path), entry.name, entry.name);
+  const file = oldFiles.get(entry.path);
+  if (file.typed && entry.name.startsWith('@')) throw new WrongTable(`${entry.path} 는 타입이 있는 파일이라 ${entry.name} 처럼 줄 번호만으로는 찾을 수 없다`);
+  const old = pickOne(file, entry.name, entry.name);
   if (!old) throw new WrongTable(`${entry.path} 에 ${entry.name} 이 없다`);
   return old;
 }

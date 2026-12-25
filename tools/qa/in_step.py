@@ -67,7 +67,7 @@ def _look(root: Path) -> int:
     if any(found.values()):
         print(report(found))
         return 1
-    waiting = sorted({path.parent.name for path in (root / MOVES).glob("*/*.json") if path.name not in NOT_TABLES} - found.keys())
+    waiting = sorted({path.parent.name for path in (root / MOVES).glob("*/*.json") if not path.name.endswith(NOT_TABLES)} - found.keys())
     print(f"옛 코드와 새 코드가 맞습니다. 본 구역: {' · '.join(found) or '없음'}")
     if waiting:
         print(f"아직 옛 코드에서 옮긴 것이 없어 보지 않은 구역: {' · '.join(waiting)}")
