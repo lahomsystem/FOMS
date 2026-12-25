@@ -1,0 +1,570 @@
+{
+  "moves": {
+    "foms/areas/as_board/queries/expr.py": {
+      "about": "AS 목록을 거르고 줄 세울 때 쓰는 DB 식.",
+      "from": [
+        "foms/services/as_dashboard_helpers.py:*"
+      ]
+    },
+    "foms/areas/as_board/queries/tabs.py": {
+      "about": "탭과 미완료 묶음마다 건수를 세는 조건.",
+      "from": [
+        "foms/services/as_dashboard_read_model.py:*"
+      ]
+    },
+    "foms/areas/as_board/schemas/filters.py": {
+      "about": "AS 화면 주소에 붙은 거르는 값을 읽는다.",
+      "from": [
+        "foms/services/as_dashboard_filters.py:*"
+      ]
+    },
+    "foms/areas/as_board/queries/photos.py": {
+      "about": "목록에 보일 작은 사진과 견줄 사진의 주소를 찾는다.",
+      "from": [
+        "foms/services/as_dashboard_display.py:_IMAGE_SUFFIXES",
+        "foms/services/as_dashboard_display.py:as_thumb_enabled",
+        "foms/services/as_dashboard_display.py:_is_image_filename",
+        "foms/services/as_dashboard_display.py:_attachment_image_url",
+        "foms/services/as_dashboard_display.py:batch_resolve_as_thumbnail_urls",
+        "foms/services/as_dashboard_display.py:_compare_photo_entry",
+        "foms/services/as_dashboard_display.py:batch_resolve_as_compare_photos"
+      ]
+    },
+    "foms/areas/as_board/queries/linked_orders.py": {
+      "about": "이어 둔 주문의 일정과 실측 값을 한 번에 읽는다.",
+      "from": [
+        "foms/services/as_dashboard_display.py:_batch_load_ref_schedule_snapshot",
+        "foms/services/as_dashboard_display.py:_batch_load_ref_measurement_snapshot"
+      ]
+    },
+    "foms/areas/as_board/service/link_drift.py": {
+      "about": "이어 둔 일정이 어긋났는지 가리고 알림 띠에 보일 글을 만든다.",
+      "from": [
+        "foms/services/as_dashboard_display.py:_DRIFT_WARN_STATES",
+        "foms/services/as_dashboard_display.py:_DRIFT_BANNER_CHIP_LIMIT",
+        "foms/services/as_dashboard_display.py:_collect_schedule_link_ref_ids",
+        "foms/services/as_dashboard_display.py:_viewer_can_read_ref",
+        "foms/services/as_dashboard_display.py:_freelancer_ref_reader",
+        "foms/services/as_dashboard_display.py:_short_md",
+        "foms/services/as_dashboard_display.py:_ref_label",
+        "foms/services/as_dashboard_display.py:_evaluate_link_drift",
+        "foms/services/as_dashboard_display.py:build_schedule_link_drift",
+        "foms/services/as_dashboard_display.py:_drift_banner_chip",
+        "foms/services/as_dashboard_display.py:apply_schedule_link_drift_fields"
+      ]
+    },
+    "foms/areas/as_board/service/sales_delivery_view.py": {
+      "about": "영업 택배 줄에 보일 값을 만든다.",
+      "from": [
+        "foms/services/as_dashboard_display.py:_SD_DRIFT_WARN_STATES",
+        "foms/services/as_dashboard_display.py:_collect_sales_delivery_ref_ids",
+        "foms/services/as_dashboard_display.py:_sales_delivery_chip",
+        "foms/services/as_dashboard_display.py:apply_sales_delivery_display_fields"
+      ]
+    },
+    "foms/areas/as_board/service/dates.py": {
+      "about": "방문일을 요일과 함께, 며칠 남았는지와 함께 보이게 만든다.",
+      "from": [
+        "foms/services/as_dashboard_display.py:_as_visit_dday",
+        "foms/services/as_dashboard_display.py:_KO_WEEKDAYS",
+        "foms/services/as_dashboard_display.py:_md_dow",
+        "foms/services/as_dashboard_display.py:_ko_md_dow",
+        "foms/services/as_dashboard_display.py:build_as_mobile_date_view"
+      ]
+    },
+    "foms/areas/as_board/service/rows.py": {
+      "about": "AS 목록의 한 줄에 보일 값을 채운다.",
+      "from": [
+        "foms/services/as_dashboard_display.py:as_stage_badge_modifier",
+        "foms/services/as_dashboard_display.py:_normalize_construction_worker_names",
+        "foms/services/as_dashboard_display.py:apply_as_dashboard_row_display_fields"
+      ]
+    },
+    "foms/areas/as_board/service/round_parts.py": {
+      "about": "기록 창의 회차 한 칸을 만든다.",
+      "from": [
+        "foms/services/orders/as_round_chart.py:_VISIT_PREFIXES",
+        "foms/services/orders/as_round_chart.py:_AVAILABILITY_PREFIXES",
+        "foms/services/orders/as_round_chart.py:_BILLING_MARKERS",
+        "foms/services/orders/as_round_chart.py:_SLOT_DEFS",
+        "foms/services/orders/as_round_chart.py:_PREVIEW_MAX",
+        "foms/services/orders/as_round_chart.py:_SUMMARY_MAX",
+        "foms/services/orders/as_round_chart.py:_ROUND_ENTRY_LIMIT",
+        "foms/services/orders/as_round_chart.py:_preview_text",
+        "foms/services/orders/as_round_chart.py:_classify_system_entry",
+        "foms/services/orders/as_round_chart.py:_short_md",
+        "foms/services/orders/as_round_chart.py:_dday_fields",
+        "foms/services/orders/as_round_chart.py:_entry_round",
+        "foms/services/orders/as_round_chart.py:_entry_cycle",
+        "foms/services/orders/as_round_chart.py:_absorb_cycle_key",
+        "foms/services/orders/as_round_chart.py:_scoped",
+        "foms/services/orders/as_round_chart.py:_round_visit_date",
+        "foms/services/orders/as_round_chart.py:_effective_round_visit",
+        "foms/services/orders/as_round_chart.py:_round_summary",
+        "foms/services/orders/as_round_chart.py:_build_slots",
+        "foms/services/orders/as_round_chart.py:_decorated_verdict",
+        "foms/services/orders/as_round_chart.py:_sort_desc",
+        "foms/services/orders/as_round_chart.py:_build_rounds"
+      ]
+    },
+    "foms/areas/as_board/service/round_chart.py": {
+      "about": "기록 창 한 벌(건마다 · 회차마다)을 만든다.",
+      "from": [
+        "foms/services/orders/as_round_chart.py:_assign_display_numbers",
+        "foms/services/orders/as_round_chart.py:_pre_cycle_offset",
+        "foms/services/orders/as_round_chart.py:_build_cycle_groups",
+        "foms/services/orders/as_round_chart.py:_place_receptions",
+        "foms/services/orders/as_round_chart.py:_as_content_is_deleted_reception",
+        "foms/services/orders/as_round_chart.py:_current_cycle_completed",
+        "foms/services/orders/as_round_chart.py:_current_display_round",
+        "foms/services/orders/as_round_chart.py:build_as_round_chart_view"
+      ]
+    },
+    "foms/areas/as_board/queries/attachments.py": {
+      "about": "기록마다 붙은 사진을 찾는다.",
+      "from": [
+        "foms/web/cs/as_dashboard.py:_as_attachments_by_log_id"
+      ]
+    },
+    "foms/areas/as_board/routes/panels.py": {
+      "about": "기록 창과 카드 펼침 조각의 주소.",
+      "from": [
+        "foms/web/cs/as_dashboard.py:erp_as_card_detail",
+        "foms/web/cs/as_dashboard.py:erp_as_timeline"
+      ]
+    },
+    "foms/areas/as_board/routes/page.py": {
+      "about": "AS 화면의 주소.",
+      "from": [
+        "foms/web/cs/as_dashboard.py:_compact_search_text",
+        "foms/web/cs/as_dashboard.py:_is_sales_delivery_search",
+        "foms/web/cs/as_dashboard.py:_order_is_sales_delivery",
+        "foms/web/cs/as_dashboard.py:_erp_order_search_filter",
+        "foms/web/cs/as_dashboard.py:_erp_as_tab_for_order",
+        "foms/web/cs/as_dashboard.py:erp_as_dashboard"
+      ]
+    },
+    "foms/areas/as_visits/service/axis.py": {
+      "about": "주문 문서에서 AS 가 어디까지 갔는지 읽는다.",
+      "from": [
+        "foms/services/orders/as_axis_read.py:*"
+      ]
+    },
+    "foms/areas/as_visits/service/status.py": {
+      "about": "AS 한 건의 상태 이름을 정한다.",
+      "from": [
+        "foms/services/orders/as_cycle_status.py:*"
+      ]
+    },
+    "foms/areas/as_visits/service/content.py": {
+      "about": "AS 내용 글을 안전하게 다듬고 글자만 뽑는다.",
+      "from": [
+        "foms/services/as_content_safety.py:_SANITIZE_CACHE_MAX_INPUT",
+        "foms/services/as_content_safety.py:_ALLOWED_RICH_TAGS",
+        "foms/services/as_content_safety.py:_DANGLING_LT_RE",
+        "foms/services/as_content_safety.py:_COLOR_ALIASES",
+        "foms/services/as_content_safety.py:_normalize_color",
+        "foms/services/as_content_safety.py:_extract_style_color",
+        "foms/services/as_content_safety.py:sanitize_as_content_html",
+        "foms/services/as_content_safety.py:_sanitize_as_content_html_uncached",
+        "foms/services/as_content_safety.py:as_content_html_to_text",
+        "foms/services/as_content_safety.py:combined_as_content_text",
+        "foms/services/as_content_safety.py:load_structured_data_dict_or_raise",
+        "foms/services/as_content_safety.py:load_order_structured_data_for_update"
+      ]
+    },
+    "foms/areas/as_visits/service/log.py": {
+      "about": "AS 기록 한 줄을 만들고 덧붙인다.",
+      "from": [
+        "foms/services/orders/as_log.py:AS_LOG_TYPES",
+        "foms/services/orders/as_log.py:_RETIRED_CLIENT_TYPES",
+        "foms/services/orders/as_log.py:_SERVER_ONLY_TYPES",
+        "foms/services/orders/as_log.py:_CLIENT_TYPES",
+        "foms/services/orders/as_log.py:_DEFAULT_TYPE",
+        "foms/services/orders/as_log.py:AS_VERDICT_RESOLVED",
+        "foms/services/orders/as_log.py:AS_VERDICT_UNRESOLVED",
+        "foms/services/orders/as_log.py:_AS_VERDICTS",
+        "foms/services/orders/as_log.py:AS_VERDICT_LABELS",
+        "foms/services/orders/as_log.py:AS_LOG_TEXT_MAX",
+        "foms/services/orders/as_log.py:_TYPE_LABELS",
+        "foms/services/orders/as_log.py:new_as_log_id",
+        "foms/services/orders/as_log.py:coerce_client_log_type",
+        "foms/services/orders/as_log.py:current_as_cycle_id",
+        "foms/services/orders/as_log.py:build_as_log_entry",
+        "foms/services/orders/as_log.py:_legacy_entries_from_content",
+        "foms/services/orders/as_log.py:migrate_legacy_into_log",
+        "foms/services/orders/as_log.py:current_reception_entry",
+        "foms/services/orders/as_log.py:current_as_round",
+        "foms/services/orders/as_log.py:append_client_log",
+        "foms/services/orders/as_log.py:append_completion_log",
+        "foms/services/orders/as_log.py:append_production_log",
+        "foms/services/orders/as_log.py:append_system_log",
+        "foms/services/orders/as_log.py:append_verdict_log",
+        "foms/services/orders/as_log.py:sync_as_pending_with_verdict"
+      ]
+    },
+    "foms/areas/as_visits/service/log_view.py": {
+      "about": "AS 기록을 화면에 보일 차례와 글로 만든다.",
+      "from": [
+        "foms/services/orders/as_log.py:format_relative_kst",
+        "foms/services/orders/as_log.py:decorate_entry",
+        "foms/services/orders/as_log.py:latest_client_log_text",
+        "foms/services/orders/as_log.py:build_as_timeline_view"
+      ]
+    },
+    "foms/areas/as_visits/service/assignees.py": {
+      "about": "AS 를 나간 사람을 주문 문서에 적고 읽는다.",
+      "from": [
+        "foms/services/orders/as_assignees.py:*"
+      ]
+    },
+    "foms/areas/as_visits/service/schedule_link.py": {
+      "about": "AS 방문을 다른 주문의 시공 일정에 잇는 기록을 읽고 쓴다.",
+      "from": [
+        "foms/services/orders/as_schedule_link.py:*"
+      ]
+    },
+    "foms/areas/as_visits/service/availability.py": {
+      "about": "고객이 방문받을 수 있는 날과 시간을 읽는다.",
+      "from": [
+        "foms/services/orders/as_availability.py:*"
+      ]
+    },
+    "foms/areas/as_visits/service/fault.py": {
+      "about": "불량 표시를 읽고 쓴다.",
+      "from": [
+        "foms/services/orders/as_fault.py:*"
+      ]
+    },
+    "foms/areas/as_visits/service/late_day.py": {
+      "about": "AS 방문일이 밀렸는지 가린다.",
+      "from": [
+        "foms/services/orders/as_late_day.py:*"
+      ]
+    },
+    "foms/areas/as_visits/service/round_visit.py": {
+      "about": "방문 회차마다 잡힌 날을 읽는다.",
+      "from": [
+        "foms/services/orders/as_round_visit.py:*"
+      ]
+    },
+    "foms/areas/as_visits/service/cancel_policy.py": {
+      "about": "AS 접수를 취소할 수 있는지 가린다.",
+      "from": [
+        "foms/services/orders/as_cancel_policy.py:*"
+      ]
+    },
+    "foms/areas/as_visits/service/no_visit_policy.py": {
+      "about": "방문 없이 끝낼 수 있는지 가린다.",
+      "from": [
+        "foms/services/orders/as_no_visit_policy.py:*"
+      ]
+    },
+    "foms/areas/as_visits/service/billing_text.py": {
+      "about": "유상 · 무상 표시에 쓸 글과 기록 칸의 글을 만든다.",
+      "from": [
+        "foms/services/as_dashboard_display.py:_AS_BILLING_TYPE_LABELS",
+        "foms/services/as_dashboard_display.py:as_billing_badge_kind",
+        "foms/services/as_dashboard_display.py:as_billing_state_text",
+        "foms/services/as_dashboard_display.py:_timeline_cell_text",
+        "foms/services/as_dashboard_display.py:apply_timeline_cell_text"
+      ]
+    },
+    "foms/areas/as_visits/service/cycle_rules.py": {
+      "about": "AS 한 건의 기록 틀과 값 검사, 정책 이름.",
+      "from": [
+        "foms/services/orders/as_cycle_service.py:CLASSIFICATION_FIELDS",
+        "foms/services/orders/as_cycle_service.py:_MAX_CONTENT",
+        "foms/services/orders/as_cycle_service.py:_MAX_REASON",
+        "foms/services/orders/as_cycle_service.py:_MAX_DESCRIPTION",
+        "foms/services/orders/as_cycle_service.py:_MAX_NOTE",
+        "foms/services/orders/as_cycle_service.py:POLICY_AS_REGISTER",
+        "foms/services/orders/as_cycle_service.py:POLICY_AS_SCHEDULE",
+        "foms/services/orders/as_cycle_service.py:POLICY_AS_UNSCHEDULE",
+        "foms/services/orders/as_cycle_service.py:POLICY_AS_START",
+        "foms/services/orders/as_cycle_service.py:POLICY_AS_COMPLETE",
+        "foms/services/orders/as_cycle_service.py:POLICY_AS_REOPEN",
+        "foms/services/orders/as_cycle_service.py:POLICY_AS_CLEAR_COMPLETED_DATE",
+        "foms/services/orders/as_cycle_service.py:POLICY_AS_CANCEL",
+        "foms/services/orders/as_cycle_service.py:_AS_STAGE_OVERLAY",
+        "foms/services/orders/as_cycle_service.py:PRE_REGISTER_KEY",
+        "foms/services/orders/as_cycle_service.py:SALES_DELIVERY_KEYS",
+        "foms/services/orders/as_cycle_service.py:_lifecycle",
+        "foms/services/orders/as_cycle_service.py:_append_transition",
+        "foms/services/orders/as_cycle_service.py:_visit_projection",
+        "foms/services/orders/as_cycle_service.py:project_current_as_cycle",
+        "foms/services/orders/as_cycle_service.py:_require_text",
+        "foms/services/orders/as_cycle_service.py:_require_iso_date",
+        "foms/services/orders/as_cycle_service.py:_optional_visit_time",
+        "foms/services/orders/as_cycle_service.py:_require_open_cycle",
+        "foms/services/orders/as_cycle_service.py:_apply_visit_projection",
+        "foms/services/orders/as_cycle_service.py:_apply_classification_projection",
+        "foms/services/orders/as_cycle_service.py:_text_or_none",
+        "foms/services/orders/as_cycle_service.py:_user_name",
+        "foms/services/orders/as_cycle_service.py:_pre_register_sd_values",
+        "foms/services/orders/as_cycle_service.py:_today_str"
+      ]
+    },
+    "foms/areas/as_visits/service/cycle_run.py": {
+      "about": "AS 상태를 바꾸는 명령 하나를 주문 문서에 안전하게 적는다.",
+      "from": [
+        "foms/services/orders/as_cycle_service.py:LEGACY_BRIDGE_ORIGIN",
+        "foms/services/orders/as_cycle_service.py:_open_legacy_bridge_cycle",
+        "foms/services/orders/as_cycle_service.py:_reproject_and_sync",
+        "foms/services/orders/as_cycle_service.py:restore_status_after_as_cancel",
+        "foms/services/orders/as_cycle_service.py:_run_as_command",
+        "foms/services/orders/as_cycle_service.py:_seal_billing_snapshot",
+        "foms/services/orders/as_cycle_service.py:resync_completed_cycle_billing"
+      ]
+    },
+    "foms/areas/as_visits/service/cycle_register.py": {
+      "about": "AS 를 새로 접수한다(새 건 열기 · 앞 방문 지우기 · 시공자 정리).",
+      "from": [
+        "foms/services/orders/as_cycle_service.py:_issue_new_cycle",
+        "foms/services/orders/as_cycle_service.py:_clear_visit_for_new_cycle",
+        "foms/services/orders/as_cycle_service.py:_stamp_visit_cleared",
+        "foms/services/orders/as_cycle_service.py:WORKERS_KEPT_ON_REGISTER_STAGE_CODES",
+        "foms/services/orders/as_cycle_service.py:workers_kept_stage",
+        "foms/services/orders/as_cycle_service.py:clears_workers_on_register",
+        "foms/services/orders/as_cycle_service.py:register_workers_plan",
+        "foms/services/orders/as_cycle_service.py:register_first_assignees",
+        "foms/services/orders/as_cycle_service.py:_apply_register_workers",
+        "foms/services/orders/as_cycle_service.py:register_as_cycle"
+      ]
+    },
+    "foms/areas/as_visits/service/cycle_steps.py": {
+      "about": "방문일 잡기 · 출발 · 완료 · 다시 열기.",
+      "from": [
+        "foms/services/orders/as_cycle_service.py:schedule_as_cycle",
+        "foms/services/orders/as_cycle_service.py:unschedule_as_cycle",
+        "foms/services/orders/as_cycle_service.py:start_as_cycle",
+        "foms/services/orders/as_cycle_service.py:complete_as_cycle",
+        "foms/services/orders/as_cycle_service.py:AS_CLOSE_CS_NOTE",
+        "foms/services/orders/as_cycle_service.py:close_cs_left_after_as",
+        "foms/services/orders/as_cycle_service.py:reopen_as_cycle",
+        "foms/services/orders/as_cycle_service.py:clear_as_completed_date"
+      ]
+    },
+    "foms/areas/as_visits/service/cycle_view.py": {
+      "about": "AS 건마다 화면에 보일 요약을 만든다.",
+      "from": [
+        "foms/services/orders/as_cycle_view.py:*"
+      ]
+    },
+    "foms/areas/as_visits/service/cycle_cancel.py": {
+      "about": "AS 접수를 취소하고 덮어쓴 값을 되돌린다.",
+      "from": [
+        "foms/services/orders/as_cycle_cancel.py:*"
+      ]
+    },
+    "foms/areas/as_visits/service/close_no_visit.py": {
+      "about": "방문 없이 AS 를 끝낸다.",
+      "from": [
+        "foms/services/orders/as_close_no_visit.py:*"
+      ]
+    },
+    "foms/areas/as_visits/service/upload_anchor.py": {
+      "about": "접수 전에 올린 사진을 접수 기록에 묶는다.",
+      "from": [
+        "foms/services/orders/as_upload_anchor.py:*"
+      ]
+    },
+    "foms/areas/as_visits/service/content_text.py": {
+      "about": "공장 · 접수 화면에 보일 AS 내용 글을 만든다.",
+      "from": [
+        "foms/services/orders/as_content_text.py:*"
+      ]
+    },
+    "foms/areas/as_visits/schemas/policies.py": {
+      "about": "AS 저장 주소마다 붙는 정책 이름.",
+      "from": [
+        "foms/api/cs/as_orders.py:POLICY_AS_BILLING",
+        "foms/api/cs/as_orders.py:POLICY_AS_LOG_APPEND",
+        "foms/api/cs/as_orders.py:POLICY_AS_VERDICT",
+        "foms/api/cs/as_orders.py:POLICY_AS_LOG_PATCH",
+        "foms/api/cs/as_orders.py:POLICY_AS_LOG_DELETE",
+        "foms/api/cs/as_orders.py:POLICY_AS_REREGISTER",
+        "foms/api/cs/as_orders.py:POLICY_AS_SCHEDULE_LINK",
+        "foms/api/cs/as_orders.py:POLICY_AS_SALES_DELIVERY"
+      ]
+    },
+    "foms/areas/as_visits/service/receipts.py": {
+      "about": "같은 요청을 두 번 받지 않게 요청의 지문을 만든다.",
+      "from": [
+        "foms/api/cs/as_orders.py:_scope_hash",
+        "foms/api/cs/as_orders.py:_request_hash"
+      ]
+    },
+    "foms/areas/as_visits/service/save.py": {
+      "about": "AS 저장 뒤에 함께 하는 일(목록 캐시 비우기 · 감사 기록 · 도면 차수 열기 · 사진 묶기).",
+      "from": [
+        "foms/api/cs/as_orders.py:_invalidate_shipment_asrec_caches",
+        "foms/api/cs/as_orders.py:_open_drawing_round_on_register",
+        "foms/api/cs/as_orders.py:_invalidate_drawing_dashboards",
+        "foms/api/cs/as_orders.py:_audit_as"
+      ]
+    },
+    "foms/areas/as_visits/routes/answers.py": {
+      "about": "AS 저장 주소가 함께 쓰는 것(주문 찾기 · 오류 답 · 요청 열쇠 · 주문 문서 고치기).",
+      "from": [
+        "foms/api/cs/as_orders.py:_idempotency_key",
+        "foms/api/cs/as_orders.py:_load_active_order",
+        "foms/api/cs/as_orders.py:_as_error_response",
+        "foms/api/cs/as_orders.py:_run_sd_mutation",
+        "foms/api/cs/as_orders.py:ensure_as_upload_anchor_on_order"
+      ]
+    },
+    "foms/areas/as_visits/routes/register_run.py": {
+      "about": "AS 접수를 받아 주문 문서에 적는다.",
+      "from": [
+        "foms/api/cs/as_orders.py:_undo_before",
+        "foms/api/cs/as_orders.py:_names_to_notify",
+        "foms/api/cs/as_orders.py:drawing_request_round",
+        "foms/api/cs/as_orders.py:register_as_from_payload"
+      ]
+    },
+    "foms/areas/as_visits/routes/register.py": {
+      "about": "AS 접수 주소와 접수 전에 묻는 주소.",
+      "from": [
+        "foms/api/cs/as_orders.py:api_as_register",
+        "foms/api/cs/as_orders.py:_locked_version",
+        "foms/api/cs/as_orders.py:_asks_finish",
+        "foms/api/cs/as_orders.py:api_as_finish_ask",
+        "foms/api/cs/as_orders.py:_with_construction_push"
+      ]
+    },
+    "foms/areas/as_visits/service/billing.py": {
+      "about": "유상 · 무상을 정하고 주문 문서에 적는다.",
+      "from": [
+        "foms/api/cs/as_orders.py:_AS_BILLING_TYPES",
+        "foms/api/cs/as_orders.py:_AS_BILLING_LABELS",
+        "foms/api/cs/as_orders.py:_AS_BILLING_FIRST_EVENTS",
+        "foms/api/cs/as_orders.py:_prior_cycle_billing_sealed",
+        "foms/api/cs/as_orders.py:_default_as_billing",
+        "foms/api/cs/as_orders.py:_coerce_billing_type",
+        "foms/api/cs/as_orders.py:_coerce_billing_amount",
+        "foms/api/cs/as_orders.py:_write_as_billing",
+        "foms/api/cs/as_orders.py:_apply_billing_decision"
+      ]
+    },
+    "foms/areas/as_visits/service/log_edit.py": {
+      "about": "기록 글을 다듬고 고칠 줄을 찾는다.",
+      "from": [
+        "foms/api/cs/as_orders.py:AS_LOG_RAW_MAX",
+        "foms/api/cs/as_orders.py:_guard_as_log_raw_size",
+        "foms/api/cs/as_orders.py:_clean_as_log_text",
+        "foms/api/cs/as_orders.py:_resolve_as_log_entry",
+        "foms/api/cs/as_orders.py:_can_edit_others_as_log"
+      ]
+    },
+    "foms/areas/as_visits/routes/pieces.py": {
+      "about": "저장 뒤 화면에 끼울 조각(비용 표시 · 기록 한 줄 · 기록 칸)을 그린다.",
+      "from": [
+        "foms/api/cs/as_orders.py:_render_as_billing_badge",
+        "foms/api/cs/as_orders.py:_as_billing_state_text",
+        "foms/api/cs/as_orders.py:_render_as_log_entry",
+        "foms/api/cs/as_orders.py:_render_as_timeline_cell"
+      ]
+    },
+    "foms/areas/as_visits/routes/billing.py": {
+      "about": "유상 · 무상을 정하는 주소.",
+      "from": [
+        "foms/api/cs/as_orders.py:api_as_billing"
+      ]
+    },
+    "foms/areas/as_visits/routes/visit.py": {
+      "about": "방문일 잡기 · 출발 · 완료 · 다시 열기 · 접수 취소 주소.",
+      "from": [
+        "foms/api/cs/as_orders.py:api_as_schedule",
+        "foms/api/cs/as_orders.py:api_as_start",
+        "foms/api/cs/as_orders.py:api_as_complete",
+        "foms/api/cs/as_orders.py:api_as_reopen",
+        "foms/api/cs/as_orders.py:api_as_cancel"
+      ]
+    },
+    "foms/areas/as_visits/routes/log.py": {
+      "about": "기록을 쓰고 고치고 지우는 주소, 해결 · 미해결을 적는 주소.",
+      "from": [
+        "foms/api/cs/as_orders.py:api_as_upload_anchor",
+        "foms/api/cs/as_orders.py:api_as_log_append",
+        "foms/api/cs/as_orders.py:api_as_verdict",
+        "foms/api/cs/as_orders.py:api_as_log_patch",
+        "foms/api/cs/as_orders.py:api_as_log_delete"
+      ]
+    },
+    "foms/areas/as_visits/routes/fault.py": {
+      "about": "불량 표시 주소.",
+      "from": [
+        "foms/api/cs/as_fault_routes.py:*"
+      ]
+    },
+    "foms/areas/as_visits/routes/close_no_visit.py": {
+      "about": "방문 없이 끝내는 주소.",
+      "from": [
+        "foms/api/cs/as_close_no_visit_route.py:*"
+      ]
+    },
+    "foms/areas/as_visits/routes/schedule_link_plan.py": {
+      "about": "AS 방문을 이을 주문을 찾고 어떻게 이을지 정한다.",
+      "from": [
+        "foms/api/cs/as_orders.py:_SCHEDULE_LINK_ACTIONS",
+        "foms/api/cs/as_orders.py:_SCHEDULE_LINK_ACTION_LABELS",
+        "foms/api/cs/as_orders.py:_ref_construction_date",
+        "foms/api/cs/as_orders.py:_resolve_schedule_link_ref",
+        "foms/api/cs/as_orders.py:_plan_schedule_link",
+        "foms/api/cs/as_orders.py:_apply_schedule_link",
+        "foms/api/cs/as_orders.py:_schedule_link_payload",
+        "foms/api/cs/as_orders.py:_LINK_ERROR_TEXT",
+        "foms/api/cs/as_orders.py:_safe_int",
+        "foms/api/cs/as_orders.py:_link_response_for_order"
+      ]
+    },
+    "foms/areas/as_visits/routes/schedule_link.py": {
+      "about": "AS 방문을 다른 주문의 시공 일정에 잇고 떼는 주소.",
+      "from": [
+        "foms/api/cs/as_orders.py:_schedule_link_via_shipment_apply",
+        "foms/api/cs/as_orders.py:_detach_previous_shipment_link",
+        "foms/api/cs/as_orders.py:_schedule_unlink_link_only",
+        "foms/api/cs/as_orders.py:_schedule_unlink",
+        "foms/api/cs/as_orders.py:api_as_schedule_link"
+      ]
+    },
+    "foms/areas/as_visits/routes/sales_delivery_plan.py": {
+      "about": "영업 택배로 보낼 주문을 찾고 어떻게 적을지 정한다.",
+      "from": [
+        "foms/api/cs/as_orders.py:_SALES_DELIVERY_ACTIONS",
+        "foms/api/cs/as_orders.py:_SALES_DELIVERY_ACTION_LABELS",
+        "foms/api/cs/as_orders.py:_SALES_DELIVERY_LINK_REQUIRED",
+        "foms/api/cs/as_orders.py:_ISO_DATE_RE",
+        "foms/api/cs/as_orders.py:_iso_date_text",
+        "foms/api/cs/as_orders.py:_ref_measurement_date",
+        "foms/api/cs/as_orders.py:_ref_measurement_manager",
+        "foms/api/cs/as_orders.py:_current_measurement_date",
+        "foms/api/cs/as_orders.py:_resolve_sales_delivery_ref",
+        "foms/api/cs/as_orders.py:_plan_sales_delivery"
+      ]
+    },
+    "foms/areas/as_visits/routes/sales_delivery.py": {
+      "about": "영업 택배 주소.",
+      "from": [
+        "foms/api/cs/as_orders.py:_apply_sales_delivery",
+        "foms/api/cs/as_orders.py:_sales_delivery_payload",
+        "foms/api/cs/as_orders.py:_sales_delivery_text",
+        "foms/api/cs/as_orders.py:api_as_sales_delivery"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db",
+    "foms.web.auth:login_required": "foms.core.auth:login_required",
+    "foms.web.auth:log_access": "foms.core.auth:log_access",
+    "foms.api.cs.as_orders:login_required": "foms.core.auth:login_required",
+    "foms.api.files:build_file_view_url": "foms.core.files:file_view_url",
+    "foms.api.files.routes:build_file_view_url": "foms.core.files:file_view_url"
+  },
+  "lift_imports": true,
+  "drop_decorators": [
+    "erp_orders_as_bp.route",
+    "erp_as_page_bp.route"
+  ]
+}
