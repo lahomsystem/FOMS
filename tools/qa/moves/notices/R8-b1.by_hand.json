@@ -2,5 +2,25 @@
   "foms/services/notices/payload.py:parse_notice_payload": {
     "why": "제목 · 받는 사람 · 보이는 방식 · 기간 읽기를 따로 뽑았다.",
     "test": "tests/domains/test_notice_board_payload_same.py::test_every_value_and_pair_same"
+  },
+  "foms/web/admin/notices.py:notices_list": {
+    "why": "여는 템플릿만 새 자리(templates/notice_board/)로 바뀌었다. 넘기는 값은 그대로다.",
+    "test": "tests/domains/test_notices_admin_pages.py::test_list_and_status_pages_load_their_scripts"
+  },
+  "foms/web/admin/notices.py:notice_new": {
+    "why": "여는 템플릿만 새 자리(templates/notice_board/)로 바뀌었다. 넘기는 값은 그대로다.",
+    "test": "tests/domains/test_notices_admin_pages.py::test_form_page_has_chip_count_mode_period_and_preview_hooks"
+  },
+  "foms/web/admin/notices.py:notice_edit": {
+    "why": "여는 템플릿만 새 자리(templates/notice_board/)로 바뀌었다. 넘기는 값은 그대로다.",
+    "test": "tests/domains/test_notices_admin_pages.py::test_edit_page_carries_current_values_and_hides_deleted"
+  },
+  "foms/web/admin/notices.py:notice_status": {
+    "why": "여는 템플릿만 새 자리(templates/notice_board/)로 바뀌었다. 넘기는 값은 그대로다.",
+    "test": "tests/domains/test_notices_admin_pages.py::test_list_and_status_pages_load_their_scripts"
+  },
+  "foms/web/notices.py:notice_list": {
+    "why": "여는 템플릿만 새 자리(templates/notice_board/)로 바뀌었다. 넘기는 값은 그대로다.",
+    "test": "tests/security/test_notices_screens.py::test_staff_notice_list_shows_only_staff_notices"
   }
 }

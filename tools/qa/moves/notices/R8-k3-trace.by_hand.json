@@ -14,5 +14,9 @@
   "static/js/orders/erp-alimtalk-trace.js:_loadHistory": {
     "why": "세 번 되풀이하던 빈 줄 만들기를 appendNote 하나로 모았다.",
     "test": "tests/frontend/alimtalk/trace.test.ts::못 받으면 다시 해 보라고 알리고, 다시 열면 새로 채운다"
+  },
+  "templates/orders/partials/erp_alimtalk_trace_modal.html": {
+    "why": "맨 위 주석만 고쳤다. 화면에 나오는 것은 같다.",
+    "test": "tests/frontend/alimtalk/trace.test.ts::칩을 누르거나 옛 이름으로 불러도 열린다"
   }
 }

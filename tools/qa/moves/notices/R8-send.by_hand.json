@@ -1,0 +1,6 @@
+{
+  "foms/web/admin/routes.py:admin_notifications": {
+    "why": "여는 템플릿만 새 자리(templates/alerts/send.html)로 바뀌었다.",
+    "test": "tests/domains/test_alerts_bell_same.py::test_opening_and_admin_pages_same"
+  }
+}
