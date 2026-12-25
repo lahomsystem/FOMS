@@ -19,16 +19,6 @@
 - 견주는 시험 `tests/areas/drawing_handoff/transfer_sides.py`(돕는 파일)와 `test_same_transfer*.py`: 답 · 문서(키 차례까지) · 기록 줄 · 알림 줄 · 실시간 · 폰 알림 · 채널톡 · 부르는 차례. 장면: 첫 전달 · 다시 전달 · 한 장만 · 모두 바꿔 보내기 · 공장이 둘 · 고치기 전달 · AS · 수정 요청이 열려 있음 · 확정 뒤 · 단계 안 맞음 · 권한 없음 · 지운 주문 · 관리자 건너뛰기(까닭 있음 · 없음) · 같은 열쇠 다시 · 판 번호 다름 · 커밋 실패 · 신호 실패 · 알림 실패. 같은 폴더에 다른 일꾼(h2t)도 시험을 쓰니 파일 이름에 transfer 를 넣는다.
 - `wrong_copies.py` 로 놓친 자리를 메우고 `/tmp/r19-h1-by_hand.json`(옛 파일:옛 이름 → why · test)을 쓴다. 새 파일로 옮긴 함수가 있으면 표(R19-m0)의 `from` 을 어디로 바꿀지도 적는다.
 
-## 작업 h2t — 전달 취소 · 담당 지정 · 수정 확인 · 변경 확인을 옛것과 견주는 시험
-사본: `git clone -q --shared -b clean/drawing /home/user/FOMS /tmp/r19-h2t`. npm 은 필요 없다.
-코드는 이미 나눠 두었다(`foms/areas/drawing_handoff/{routes,service,queries}/{cancel_transfer,draftsman,revision_check}*.py`, `service/{assignee_write,cancel_transfer_save}.py`). 견주는 시험이 없다.
-1. `tests/areas/drawing_handoff/` 에 옛 함수와 새 함수를 같은 값으로 돌려 답(번호 · 본문) · 저장된 문서(키 차례까지) · 기록 줄 · 알림 줄 · 바깥으로 나간 일(실시간 · 폰 알림 · 채널톡) · 기록 글을 견주는 시험을 쓴다. 본보기 `tests/areas/drawing_confirm/{revision_sides,receipt_sides}.py` 와 그 시험들. 새 코드만 남기는 기록 셋(마지막 전달 실행자 번호를 못 읽음 · 일괄 지정에서 한 건이 막힘 · 담당 지정 실패)만 거른다.
-   갈래마다 장면을 둔다: 권한 없음 · 없는 주문 · 지운 주문 · 단계가 안 맞음 · 전달 이력 없음 · 이력이 None · 같은 열쇠 다시 보내기 · 판 번호 다름 · 프리랜서 · 여러 건 가운데 한 건 실패 · 마법사 저장한 사람 자동 지정.
-2. `python -X utf8 tools/qa/wrong_copies.py make <목록> <파일…>` → `try <목록> --area drawing_handoff --tests tests/areas/drawing_handoff --jobs 2` 로 놓친 자리를 보고 시험을 더한다. 결과가 같은 자리면 까닭을 적는다. 오래 걸리면 `--only`·`--part` 로 나눈다.
-3. `/tmp/r19-h2t-by_hand.json` 에 옛 함수 일곱(`foms/api/drawing/` 의 `api_order_cancel_transfer` · `api_orders_batch_assign_draftsman` · `api_order_assign_draftsman` · `assign_draftsman_from_payload` · `api_order_request_revision_check` · `api_ack_drawing_order_change` · `maybe_auto_assign_wizard_saver`. 실제 옛 파일 길은 표에서 확인)의 `{"옛 파일:옛 이름": {"why","test"}}` 를 쓴다.
-4. Postgres 줄 잠금 시험 둘(`tests/postgres/test_drawing_{route,send_edit}_row_lock_pg.py`)을 두 갈래(그냥 / `FOMS_NEW_AREAS=drawing_handoff FOMS_NEW_AREAS_PARTIAL=1`)로 돌린다. Postgres 는 `/tmp/foms-env.sh` 와 `tests/postgres/conftest.py` 를 본다. 못 돌리면 까닭을 적는다.
-`transfer*.py` 는 다른 일꾼(h1) 몫이니 건드리지 않는다. 코드에서 옛것과 다른 자리를 찾으면 새 코드를 고친다.
-
 ## 작업 r1 — 작업실 목록 화면 주소와 보드 나누기(서버)
 사본: `git clone -q --shared -b clean/drawing /home/user/FOMS /tmp/r19-r1`. npm 은 필요 없다.
 대상: `foms/areas/drawing_workbench/` 의 `routes/{list_page,board}.py`, `service/{board,list_filter,list_rows,list_status,handover_badge}.py`. `clean_area.py drawing_workbench` 의 줄 가운데 이 파일들 것을 모두 없앤다: `erp_drawing_workbench_dashboard` 207줄, `_filter_workbench_rows` 갈래 15, `list_rows.py` 504줄 · `_row_latest_fields` 60줄 · `_build_workbench_row` 99줄, `build_board_b4` 54줄, 설명글의 날짜 · 번호. 새 파일 대여섯 개 안쪽.
