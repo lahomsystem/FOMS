@@ -341,6 +341,26 @@ def test_estimate_trouble(app, monkeypatch, kind, stored, trouble):
     assert [row[2] for row in got.left["seen"]] == (["stored"] if stored and trouble != "history" else [])
 
 
+@pytest.mark.parametrize("kind", ["estimate", "bundle"])
+@pytest.mark.parametrize("stored", [{}, ["글"], "글"])
+def test_a_broken_kept_copy_is_not_shown(app, monkeypatch, kind, stored):
+    number, token = _share(_order(), kind)
+    db_session.get(OrderShareToken, number).snapshot = stored
+    db_session.commit()
+    for module in (old_token, new_target):
+        monkeypatch.setattr(module, "build_estimate_snapshot", lambda _order: {})
+    assert _both(app, monkeypatch, "GET", f"/s/{token}").status == 503
+
+
+def test_a_drawing_link_never_builds_a_contract(app, monkeypatch):
+    built = []
+    for module in (old_token, new_target):
+        monkeypatch.setattr(module, "build_estimate_snapshot", lambda _order: built.append(1) or {"가": 1})
+    _, token = _share(_order(), "drawing")
+    assert _both(app, monkeypatch, "GET", f"/s/{token}").status == 200
+    assert built == []
+
+
 def test_only_chosen_columns_go_into_the_copy():
     """다른 브랜드의 계좌와 회사 안에서만 쓰는 칸은 고객에게 가는 사본에 담지 않는다."""
     for factory2 in (False, True):

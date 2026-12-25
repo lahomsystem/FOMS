@@ -15,11 +15,19 @@ GALLERY = "#erp-attachments-gallery"
 LOOK = Look(page="/edit/1", screen=Screen(whole=(GALLERY, "#erp-attachments-status"), texts=("#erp-attachments-status",)), rest=2500)
 PHOTO = '<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"/>'
 PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAgAAAAGCAIAAABxZ0isAAAAFUlEQVR42mOsWHCCARtgYsAB6CEBABlZAezuBfWiAAAAAElFTkSuQmCC")
+#: 여러 장은 한꺼번에 올라가 끝나는 차례가 그때그때 다르다. 마무리만 고른 차례대로 보낸다.
+IN_TURN = """const send = window.fetch, names = ['둘.png', '셋.png', '넷.png'];
+window.fetch = async (url, options) => {
+  const turn = String(url).endsWith('/complete') ? names.findIndex((name) => options.body.includes(name)) : 0;
+  if (turn > 0) await new Promise((done) => setTimeout(done, turn * 900));
+  return send(url, options);
+};"""
 SERVER_ERROR = '{"success": false, "data": null, "error": "시험"}'
 
 
 def _open(tab: Tab) -> None:
     def ready(one: Tab) -> None:
+        one.page.add_init_script(IN_TURN)
         one.answer("**/api/files/**", 200, PHOTO, "image/svg+xml")
 
     tab.new_page("/edit/1?open=erp-order", ready, ms=4000)
@@ -32,7 +40,7 @@ def _choose(tab: Tab, name: str, *files: str, category: str = "measurement") -> 
     kinds = {"heic": "image/heic", "txt": "text/plain"}
     tab.page.set_input_files(PICKER, [
         {"name": file, "mimeType": kinds.get(file.rsplit(".", 1)[1].lower(), "image/png"), "buffer": PNG} for file in files])
-    tab.snap(name, 3500)
+    tab.snap(name, 4500)
 
 
 def upload(tab: Tab) -> None:
