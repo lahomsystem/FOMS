@@ -1,0 +1,74 @@
+{
+  "about": "포장 창 스크립트. 옛 파일 foms-packing.js 하나를 여러 파일로 나눴다. 공장마다 스크립트 둘은 아직 없다.",
+  "moves": {
+    "frontend/packing/lib/words.ts": {
+      "about": "생산 화면의 영어 보기에 맞춘 표시와, 한 때를 적는 글. 출고 화면에는 영어 표가 없어 늘 한글이다.",
+      "from": [
+        "static/js/shipment/foms-packing.js:raw",
+        "static/js/shipment/foms-packing.js:en as isEnglish",
+        "static/js/shipment/foms-packing.js:fmtDepartWhen as whenText"
+      ]
+    },
+    "frontend/packing/list/requests.ts": {
+      "about": "지금 열린 주문과 서버 부르기.",
+      "from": [
+        "static/js/shipment/foms-packing.js:state",
+        "static/js/shipment/foms-packing.js:apiUrl",
+        "static/js/shipment/foms-packing.js:request"
+      ]
+    },
+    "frontend/packing/list/parts.ts": {
+      "about": "창을 찾고, 오류 글 · 불러오는 중 · 합계 · 배지를 그린다. 뼈대 한 줄(skeletonRow)과 span 만들기를 꺼냈다.",
+      "from": [
+        "static/js/shipment/foms-packing.js:sheetEl",
+        "static/js/shipment/foms-packing.js:q",
+        "static/js/shipment/foms-packing.js:getSheetInstance",
+        "static/js/shipment/foms-packing.js:setError",
+        "static/js/shipment/foms-packing.js:renderPackingSkeleton",
+        "static/js/shipment/foms-packing.js:setLoading",
+        "static/js/shipment/foms-packing.js:updateBadge",
+        "static/js/shipment/foms-packing.js:renderSummary"
+      ]
+    },
+    "frontend/packing/list/depart.ts": {
+      "about": "출발 보고 단추와 보고한 때. renderDepart 를 글과 단추로 나눴고, armDepart 는 보고하는 함수를 받아 부른다.",
+      "from": [
+        "static/js/shipment/foms-packing.js:DEPART_ARM_MS",
+        "static/js/shipment/foms-packing.js:DEPART_LABEL",
+        "static/js/shipment/foms-packing.js:departTimer",
+        "static/js/shipment/foms-packing.js:setDepartLabel",
+        "static/js/shipment/foms-packing.js:resetDepartArm",
+        "static/js/shipment/foms-packing.js:renderDepart",
+        "static/js/shipment/foms-packing.js:armDepart"
+      ]
+    },
+    "frontend/packing/list/rows.ts": {
+      "about": "포장 항목 줄. renderRows 의 이름 없는 함수를 체크 칸 · 본문 · 누락 신고 단추로 나눴다.",
+      "from": [
+        "static/js/shipment/foms-packing.js:ISSUE_LABELS",
+        "static/js/shipment/foms-packing.js:rowMeta",
+        "static/js/shipment/foms-packing.js:issueTemplateContent",
+        "static/js/shipment/foms-packing.js:renderRows"
+      ]
+    },
+    "frontend/packing/list/sheet.ts": {
+      "about": "창을 열고, 받은 값으로 그리고, 저장한다. openSheet 에서 창 비우기(showEmpty)를 꺼냈다.",
+      "from": [
+        "static/js/shipment/foms-packing.js:setCanCheck",
+        "static/js/shipment/foms-packing.js:applyData",
+        "static/js/shipment/foms-packing.js:loadPacking",
+        "static/js/shipment/foms-packing.js:postPacking",
+        "static/js/shipment/foms-packing.js:submitDepart",
+        "static/js/shipment/foms-packing.js:openSheet"
+      ]
+    },
+    "frontend/packing/main.ts": {
+      "about": "문서에서 누름 · 바꿈 · 보내기를 듣는다. 누름은 표(CLICKS)를 차례로 찾는다.",
+      "from": [
+        "static/js/shipment/foms-packing.js:@357 as onClick",
+        "static/js/shipment/foms-packing.js:@395 as onChange",
+        "static/js/shipment/foms-packing.js:@408 as onSubmit"
+      ]
+    }
+  }
+}
