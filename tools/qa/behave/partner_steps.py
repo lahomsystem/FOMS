@@ -10,6 +10,18 @@ PICKERS = (".wd-madd-panel.is-open", ".wd-cat-panel.is-open", ".ppp")
 OPTION_BOX = ".wd-madd-panel.is-open"
 SETTLE_LIMIT_MS = 8000
 
+#: 화면이 뽑는 무작위 수를 차례가 정해진 수로 바꾼다. 차례는 화면을 새로 열어도 이어진다(같은 수가 두 번 나오면 두 번 보낸 것으로 친다).
+STEADY_RANDOM = """Math.random = () => {
+    const turn = Number(sessionStorage.getItem('qa-random') || 0) + 1;
+    sessionStorage.setItem('qa-random', String(turn));
+    return (turn * 0.6180339887498949) % 1;
+};"""
+
+
+def steady_random(tab: Tab) -> None:
+    """한 번만 보내려고 붙이는 이름표가 옛것과 새것에서 같게 나오게 한다. 묶음 맨 앞에서 부른다."""
+    tab.page.add_init_script(STEADY_RANDOM)
+
 
 def settle(tab: Tab) -> None:
     """요청이 잦아들 때까지 기다린다. 끝내 잦아들지 않으면 그대로 간다."""
@@ -28,11 +40,11 @@ def visit(tab: Tab, path: str, name: str) -> None:
     tab.snap(name, 900)
 
 
-def move(tab: Tab, target: str, name: str, nth: int = 0) -> None:
-    """누르면 다른 화면으로 가는 것을 누르고, 그 화면이 다 열린 뒤에 적는다."""
+def move(tab: Tab, target: str, name: str, nth: int = 0, merge: str | None = None) -> None:
+    """누르면 다른 화면으로 가는 것을 누르고, 그 화면이 다 열린 뒤에 적는다. `merge` 는 `Tab.snap` 과 같다."""
     if tab.press(target, nth, ms=500):
         settle(tab)
-        tab.snap(name, 900)
+        tab.snap(name, 900, merge)
 
 
 def back(tab: Tab) -> None:

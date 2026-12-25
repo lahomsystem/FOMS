@@ -7,16 +7,17 @@ from __future__ import annotations
 
 import copy
 import datetime
+from importlib import import_module
 from types import SimpleNamespace
 from typing import Any
 
 import pytest
 
 from db import db_session
-from models import Order
-from tests.security.partner_fixtures import _send_first_drawing
+from models import Order, OrderScheduleDate
+from tests.security.partner_fixtures import _send_first_drawing, _to_confirm
 from tests.security.partner_fixtures import world  # noqa: F401 — 시험 준비물
-from tests.security.test_partner_item_options import SHEET
+from tests.security.test_partner_item_options import SHEET, _item
 from tests.security.test_partner_portal_split import (  # noqa: F401 — _quiet 는 저절로 도는 준비물
     _compare, _edit, _order, _pair, _quiet, _user)
 
@@ -107,3 +108,86 @@ def test_calendar_stops_at_the_last_month(app, world):  # noqa: F811 — 시험 
         shown = _pair("construction_calendar")[1].partner_construction_calendar(db_session, world["org_a"], month, day)
         links[month] = (shown["prev"], shown["next"])
     assert links["2026-05"] == (None, "2026-06") and links["2027-05"] == ("2027-04", None)
+
+
+def test_approval_moves_the_stage_at_the_approved_time(app, world, monkeypatch):  # noqa: F811 — 시험 준비물
+    oid = _order(app, world)
+    _to_confirm(oid)
+    quest_approval = import_module("foms.areas.partner_portal.service.quest_approval")
+    really, moved = quest_approval.advance_stage_on_quest_completion, []
+
+    def note(*args, **kwargs):
+        moved.append(kwargs["now"])
+        return really(*args, **kwargs)
+
+    monkeypatch.setattr(quest_approval, "advance_stage_on_quest_completion", note)
+    _pair("drawing_confirm")[1].approve_partner_drawing(db_session, _user(world["partner_a"]), oid)
+    assert [at.isoformat() for at in moved] == [db_session.get(Order, oid).structured_data["blueprint"]["confirmed_at"]]
+
+
+def test_receipt_passes_over_empty_drawing_rows(app, world):  # noqa: F811 — 시험 준비물
+    oid = _order(app, world)
+    keys = [f"orders/{oid}/drawing/{n}.pdf" for n in "ab"]
+    _send_first_drawing(oid)
+    _edit(oid, drawing_current_files=[{}, None, *({"key": k, "filename": k[-5:]} for k in keys)])
+    kind = _compare("drawing_confirm", lambda m: m.confirm_partner_drawing_receipt(
+        db_session, _user(world["partner_a"]), oid, {"final_drawing_keys": keys[:1]}), "빈 줄이 섞임")
+    assert kind == "답"
+
+
+def test_every_item_attribute_is_kept(app, world):  # noqa: F811 — 시험 준비물
+    extra = {"internal": "내부", "color": "흰색", "option_detail": "옵션", "handle": "손잡이", "misc": "설치"}
+    oid = _order(app, world, items=[{**_item(), **extra}])
+    saved = db_session.get(Order, oid).structured_data["items"][0]
+    old, new = _pair("orders")
+    cleaned = new._clean_item({**_item(), **extra}, "슬라이딩")
+    assert cleaned == old._clean_item({**_item(), **extra}, "슬라이딩")
+    assert {key: cleaned[key] for key in extra} == extra == {key: saved[key] for key in extra}
+
+
+def test_option_without_a_unit_counts_in_pieces():
+    old, new = _pair("item_options")
+    sheet = copy.deepcopy(SHEET)
+    options = [item for _cat, _row, item in new.iter_items(sheet) if item.get("role") != "product" and item.get("pickable") is not False]
+    options[0].pop("unit", None)
+    found = new._index(sheet)[0]
+    assert found == old._index(sheet)[0]
+    assert found[options[0]["key"]]["unit"] == "개"
+
+
+def test_option_stages_are_the_saved_names():
+    old, new = _pair("item_options")
+    assert new.STAGES == old.STAGES == ("PARTNER", "CURRENT", "CONFIRMED")
+
+
+def test_no_days_means_no_lookup():
+    for module in _pair("schedule_request"):
+        assert module.pending_request_rows(None, []) == [] == module.pending_request_orders(None, [])
+
+
+def test_weather_cell_matches_old():
+    old, new = _pair("construction_calendar")
+    slots = ["맑음"] * 4
+    for day in (None, {}, {"kind": "비"}, {"kind": "비", "t_max": 3, "t_min": -2, "slots": slots, "slot_detail": slots},
+                {"t_max": 3, "t_min": -2, "slots": slots, "slot_detail": slots}, {"kind": "비", "t_max": 0, "t_min": 0}):
+        assert new._weather_cell(day) == old._weather_cell(day), day
+    assert new._weather_cell({"t_min": -2})["t_min_label"] == "" == new._weather_cell({"kind": "비"})["t_min_label"]
+
+
+def test_wish_day_lookups_match_old(app, world):  # noqa: F811 — 시험 준비물
+    wish, blank, odd, listed, early = (_order(app, world, requested_construction_date="2026-11-21") for _ in range(5))
+    db_session.get(Order, wish).product = "슬라이딩 , 여닫이"
+    db_session.get(Order, blank).erp_construction_date = ""
+    db_session.add(OrderScheduleDate(order_id=listed, kind="construction", date="2026-11-25", source="beta_item"))
+    db_session.add(OrderScheduleDate(order_id=early, kind="measurement", date="2026-11-05", source="beta_schedule"))
+    db_session.commit()
+    _edit(odd, partner_intake={"requested_construction": {"date": "언젠가", "time": "오전"}})
+    query = db_session.query(Order)
+    for module in _pair("schedule_request"):
+        later = {row.id for row in query.filter(module.partner_request_after("2026-11-01"))}
+        assert later == {wish, blank, early}, module.__name__
+        assert {row["id"]: row["product"] for row in module.shipment_pending_requests(db_session)}[wish] == "슬라이딩"
+        found = module.pending_request_orders(query, ["2026-11-21"])
+        assert {(order.id, day) for order, day in found} == {(oid, "2026-11-21") for oid in (wish, blank, early)}
+        assert module.pending_request_orders(query, []) == [] == module.pending_request_rows(query, [])
+        assert module.pending_request_ids_by_date(query, []) == {}

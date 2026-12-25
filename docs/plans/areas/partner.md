@@ -285,7 +285,7 @@
 | partner-price-list-panel.js <textarea> class=form-control form-control-sm | static/js/admin/partner-price-list-panel.js:53 |  | frontend/partner_admin/price-list/panel-fields.ts, templates/partner_admin/price_list.html 등 13곳 | 화면 partner_admin_screens, 누르기 partner_admin_list |
 | partner-price-list-panel.js <input> class= | static/js/admin/partner-price-list-panel.js:82, static/js/admin/partner-price-list-panel.js:89, static/js/admin/partner-price-list-panel.js:101, static/js/admin/partner-price-list-panel.js:114, static/js/admin/partner-price-list-panel.js:115, static/js/admin/partner-price-list-panel.js:179, static/js/admin/partner-price-list-panel.js:183, static/js/admin/partner-price-list-panel.js:190 |  | frontend/partner_admin/price-list/panel.ts (condFields) |  |
 | partner-price-list-panel.js <input> class=form-check-input | static/js/admin/partner-price-list-panel.js:194 |  | frontend/partner_admin/price-list/panel.ts, templates/partner_portal/home.html 등 5곳 |  |
-| partner-price-list-tree.js <summary> class= | static/js/admin/partner-price-list-tree.js:74 |  | frontend/partner_admin/price-list/tree.ts (render) |  |
+| partner-price-list-tree.js <summary> class= | static/js/admin/partner-price-list-tree.js:74 |  | frontend/partner_admin/price-list/tree.ts (renderTree) |  |
 | partner-price-list-tree.js <button> class=foms-pl-tree__move | static/js/admin/partner-price-list-tree.js:78 |  | frontend/partner_admin/price-list/tree.ts | 화면 partner_admin_screens, 누르기 partner_admin_list |
 | partner-price-list.js <input> class=form-control form-control-sm | static/js/admin/partner-price-list.js:110 |  | frontend/partner_admin/price-list/panel-fields.ts, templates/partner_admin/price_list.html 등 13곳 | 화면 partner_admin_screens, 누르기 partner_admin_list |
 | partner-price-list.js <button> class=foms-pl__tool | static/js/admin/partner-price-list.js:150 |  | frontend/partner_admin/price-list/sheet.ts | 화면 partner_admin_screens, 누르기 partner_admin_list |
@@ -826,7 +826,7 @@
 | partner-order.js [data-pp-att-link] | static/js/partner/partner-order.js:167 |  | frontend/partner_portal/order/save.ts |  |
 | partner-photo-stage.js [data-pp-photo-zone] | static/js/partner/partner-photo-stage.js:163, static/js/partner/partner-photo-stage.js:181, static/js/partner/partner-photo-stage.js:202, static/js/partner/partner-photo-stage.js:224 |  | frontend/partner_portal/upload/photo-tiles.ts, frontend/partner_portal/items/items.ts 등 4곳 |  |
 | partner-photo-stage.js .pp-item | static/js/partner/partner-photo-stage.js:165, static/js/partner/partner-photo-stage.js:194 |  | frontend/partner_portal/upload/photo-tiles.ts, frontend/partner_portal/items/items.ts 등 7곳 |  |
-| partner-photo-stage.js [ | static/js/partner/partner-photo-stage.js:183 |  | frontend/partner_portal/upload/photos.ts (bind) |  |
+| partner-photo-stage.js [ | static/js/partner/partner-photo-stage.js:183 |  | frontend/partner_portal/upload/photos.ts (bindPhotos) |  |
 | partner-photo-stage.js [data-pp-remove-item] | static/js/partner/partner-photo-stage.js:194 |  | frontend/partner_portal/items/items.ts, frontend/partner_portal/upload/photos.ts |  |
 | partner-photo-stage.js [data-pp-photo-input], [data-pp-photo-album], [data-pp-photo-camera] | static/js/partner/partner-photo-stage.js:204 |  | frontend/partner_portal/upload/photos.ts |  |
 | partner-photo-stage.js [data-pp-photo-link] | static/js/partner/partner-photo-stage.js:207, static/js/partner/partner-photo-stage.js:234 |  | frontend/partner_portal/upload/photos.ts |  |
