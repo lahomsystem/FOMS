@@ -1,0 +1,94 @@
+"""무엇을 어디로 옮기는지 적은 표를 읽는다. 옮기는 도구와 견주는 도구가 같은 표를 쓴다. 쓰는 법은 move_code.py 맨 위에 있다."""
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass
+from pathlib import Path
+
+from tools.qa.code_tree import Tree
+
+KNOWN = {"moves", "keep_calling", "lift_imports", "drop_decorators"}
+
+
+@dataclass(frozen=True)
+class Place:
+    """파일 하나의 이름 하나."""
+
+    path: str
+    name: str
+
+    def __str__(self) -> str:
+        return f"{self.path}:{self.name}"
+
+
+@dataclass(frozen=True)
+class Table:
+    """옮길 표.
+
+    Attributes:
+        about: 새 파일 → 맨 위 설명글.
+        moves: 옛 자리 → 새 자리. 표에 적은 차례대로다.
+        keep_calling: 불러오는 곳을 바꿀 이름(옛 → 새). ``모듈`` 이나 ``모듈:이름``.
+        lift_imports: 함수 안의 import 를 파일 위로 올릴지.
+        drop_decorators: 옮길 때 떼는 데코레이터. 구역 스위치가 옛 주소에 새 함수를 다니 새 코드에는 주소를 적지 않는다.
+    """
+
+    about: dict[str, str]
+    moves: dict[Place, Place]
+    keep_calling: dict[str, str]
+    lift_imports: bool = False
+    drop_decorators: tuple[str, ...] = ()
+
+    def redirect(self, dotted: str) -> str:
+        """불러오는 곳을 바꾸기로 한 이름이면 새 이름, 아니면 빈 글. 둘 다 점으로 이은 이름이다."""
+        for before, after in self.keep_calling.items():
+            start = before.replace(":", ".")
+            if dotted == start or dotted.startswith(f"{start}."):
+                return after.replace(":", ".") + dotted[len(start):]
+        return ""
+
+
+class TableError(ValueError):
+    """표가 틀렸다. 글에 틀린 것을 모두 적는다."""
+
+
+def read_table(path: Path, old: Tree) -> Table:
+    """표를 읽고, 적은 이름이 옛 코드에 모두 있는지 본다.
+
+    Raises:
+        TableError: 모르는 칸이 있거나, 없는 이름이거나, 한 이름을 두 번 적었다.
+    """
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        wanted = [(new, line) for new, part in data["moves"].items() for line in part["from"]]
+        about = {new: part.get("about", "") for new, part in data["moves"].items()}
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as err:
+        raise TableError(f"표를 읽지 못했습니다: {err!r}") from err
+    wrong = [f"모르는 칸: {name}" for name in data.keys() - KNOWN]
+    moves: dict[Place, Place] = {}
+    for new, line in wanted:
+        for before, after in _pairs(line, new, old, wrong):
+            if before in moves:
+                wrong.append(f"두 번 적은 이름: {before}")
+            moves[before] = after
+    taken = list(moves.values())
+    wrong += [f"새 자리가 겹침: {place}" for place in dict.fromkeys(taken) if taken.count(place) > 1]
+    if wrong:
+        raise TableError("\n".join(wrong))
+    return Table(about, moves, data.get("keep_calling", {}), bool(data.get("lift_imports")), tuple(data.get("drop_decorators", ())))
+
+
+def _pairs(line: str, new: str, old: Tree, wrong: list[str]) -> list[tuple[Place, Place]]:
+    """``파일:이름`` · ``파일:이름 as 새이름`` · ``파일:*`` 한 줄을 (옛 자리, 새 자리)로."""
+    path, _, rest = line.partition(":")
+    name, _, alias = (part.strip() for part in rest.partition(" as "))
+    module = old.file(path)
+    if module is None:
+        wrong.append(f"옛 파일이 없음: {path}")
+        return []
+    if name == "*":
+        return [(Place(path, each), Place(new, each)) for each in module.units]
+    if name not in module.units:
+        wrong.append(f"옛 파일에 없는 이름: {path}:{name}")
+        return []
+    return [(Place(path, name), Place(new, alias or name))]
