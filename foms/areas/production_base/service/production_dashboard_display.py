@@ -20,7 +20,7 @@ from foms.services.erp_display import (
 )
 from foms.services.erp_mobile_order_display import resolve_manager_phone_for_queue
 from foms.services.estimate_service import build_measurement_manager_phone_map
-from foms.services.orders.construction_dates import production_split_note
+from foms.areas.production_base.schemas.request_dates import production_split_note
 from foms.services.orders.drawing_confirm_partial import drop_cancelled
 from foms.services.orders.erp_policy_quests import check_quest_approvals_complete
 from foms.services.orders.item_no_drawing import drop_no_drawing

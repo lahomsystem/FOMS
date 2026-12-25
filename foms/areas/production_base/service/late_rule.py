@@ -16,7 +16,7 @@ from foms.areas.production_base.service.drawing_arrival import (
 from foms.areas.production_base.service.lang import KO, inner, t
 from foms.areas.production_base.service.ship_dates import kind_word, row_due, wish_text
 from foms.areas.production_base.service.steps import PRODUCTION_FINISHED_STAGE
-from foms.services.common.business_calendar import business_days_between
+from foms.areas.production_base.schemas.request_dates import business_days_between
 
 LATE = 'late'
 TIGHT = 'tight'

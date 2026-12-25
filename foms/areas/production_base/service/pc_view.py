@@ -30,7 +30,7 @@ from foms.areas.production_base.service.write_access import (
     can_write_production,
 )
 from foms.services.feature_flags import pointer_hint
-from foms.services.orders.construction_dates import all_construction_dates
+from foms.areas.production_base.schemas.request_dates import all_construction_dates
 
 #: [고치기]를 켠 시각(epoch 초)을 담는 쿠키. 화면이 서버 시각을 받아 적는다. 경로는 /erp/production 이고 브라우저를 닫으면 사라진다.
 EDIT_COOKIE = 'foms_prod_edit'

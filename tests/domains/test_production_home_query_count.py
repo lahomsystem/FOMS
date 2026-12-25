@@ -10,13 +10,19 @@ warmup: 첫 요청의 한 번뿐인 쿼리(설정 · 기능 스위치 등)를 �
 from __future__ import annotations
 
 import datetime
+from types import SimpleNamespace
 
 import pytest
 from sqlalchemy import event
 from werkzeug.security import generate_password_hash
 
 from db import db_session, engine
+from foms.areas.production_base.schemas import request_dates
+from foms.areas.production_base.service import production_home_read_model as new_home
+from foms.services.common import business_calendar
 from foms.services.datetime_kst import get_today_kst
+from foms.services.orders import construction_dates, item_construction_done
+from foms.services import production_home_read_model as old_home
 from models import Order, ProductionRun, User
 from tests.support.production_open_home import HOME
 from tests.support.query_count import count_queries as _count_queries
@@ -357,3 +363,65 @@ def test_production_home_pen_record_off_adds_nothing_on_adds_one(client, monkeyp
     resp_many, q_many, notes_many = _count_queries_and_notes(lambda: client.get(PART_URL))
     assert resp_many.status_code == 200 and (q_many, notes_many) == (q_on, 1), f"on={q_on}, many={q_many}"
     assert q_many <= ABS_QUERY_CAP + PART_SCREEN_EXTRA_QUERIES + PEN_EXTRA_QUERIES
+
+
+# 날짜 되풀이 고침 — 새 코드는 요청 하나에서 같은 날짜 글자를 한 번만 바꾸고, 답은 옛 코드와 같다.
+def _count_date_texts(app, monkeypatch, build, user) -> tuple[list, list[str]]:
+    """생산 홈의 행을 요청 하나 안에서 만들고, 그 행과 날짜로 바꾼 글자를 차례대로 준다."""
+    seen: list[str] = []
+    real = construction_dates.split_date_text
+    with monkeypatch.context() as patch, app.test_request_context(HOME_URL):
+        patch.setattr(construction_dates, "split_date_text", lambda raw: seen.append(raw) or real(raw))
+        rows = build(db_session, user)[0]
+    return rows, [raw for raw in seen if isinstance(raw, str)]
+
+
+def test_new_home_turns_each_date_text_into_a_date_once(client, monkeypatch):
+    user = _login(client)
+    for i in range(12):
+        _seed_order(i)
+    _seed_waits(500, 2)
+    old_rows, old_texts = _count_date_texts(client.application, monkeypatch, old_home.build_production_home, user)
+    new_rows, new_texts = _count_date_texts(client.application, monkeypatch, new_home.build_production_home, user)
+    assert len(new_rows) >= 12 and repr(new_rows) == repr(old_rows)
+    assert len(old_texts) > len(set(old_texts))  # 옛 코드는 같은 글자를 되풀이한다
+    assert len(new_texts) == len(set(new_texts)) and set(new_texts) == set(old_texts)
+
+
+def test_request_dates_answer_the_same_as_the_old_functions(client):
+    texts = ["2026-11-05, 2026-11-17", "2026/11/5,20261117", "2026-02-30", "", "없음", "2026-11-05,2026-11-05", None,
+             20261105, ["2026-11-05"], True]
+    docs = [None, [], {}, {"schedule": []}, {"schedule": {"construction": "2026-11-05"}}]
+    docs += [{"schedule": {"construction": {"date": a}}, "items": [{"construction_date": b}, "글"]} for a in texts for b in texts]
+    first = datetime.date(2025, 12, 20)
+    days = [first + datetime.timedelta(days=n) for n in range(0, 420, 5)]
+    with client.application.test_request_context("/"):
+        for text in texts * 2:
+            assert request_dates.split_date_text(text) == construction_dates.split_date_text(text)
+        for doc in docs:
+            assert request_dates.all_construction_dates(doc) == construction_dates.all_construction_dates(doc)
+            assert request_dates.production_split_note(doc) == construction_dates.production_split_note(doc)
+            assert request_dates.order_construction_dates(doc) == item_construction_done.order_construction_dates(doc)
+        for start in days:
+            for end in days:
+                assert request_dates.business_days_between(start, end) == business_calendar.business_days_between(start, end)
+        request_dates.split_date_text(texts[0]).clear()  # 받은 목록을 고쳐도 다음 답은 그대로다
+        assert request_dates.split_date_text(texts[0]) == ["2026-11-05", "2026-11-17"]
+
+
+def test_holidays_are_read_once_and_follow_a_changed_table(client, monkeypatch):
+    turned: list[str] = []
+
+    def read(text: str) -> datetime.date:
+        turned.append(text)
+        return datetime.date.fromisoformat(text)
+
+    table = {2026: {"2026-11-04", "2026-11-07"}}  # 수요일과 토요일
+    monkeypatch.setattr(business_calendar, "get_holidays_kr", lambda year: table[year])
+    monkeypatch.setattr(request_dates, "datetime", SimpleNamespace(date=SimpleNamespace(fromisoformat=read)))
+    monday, friday = datetime.date(2026, 11, 2), datetime.date(2026, 11, 6)
+    with client.application.test_request_context("/"):
+        assert [request_dates.business_days_between(monday, friday) for _ in range(50)] == [3] * 50
+        assert sorted(turned) == ["2026-11-04", "2026-11-07"]
+        table[2026] = {"2026-11-04", "2026-11-05"}
+        assert request_dates.business_days_between(monday, friday) == 2

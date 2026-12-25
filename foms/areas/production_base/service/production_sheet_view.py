@@ -87,7 +87,7 @@ from foms.services.erp_display import (
 from foms.services.erp_template_filters import eval_spec_width_mm, item_spec_w300_value
 from foms.services.files.list_thumb import list_thumb_url
 from foms.services.notifications.drawing_deadline_alert import sheet_alert_line
-from foms.services.orders.construction_dates import production_split_note
+from foms.areas.production_base.schemas.request_dates import production_split_note
 from foms.services.orders.drawing_confirm_partial import (
     active_items,
     file_item_uids,

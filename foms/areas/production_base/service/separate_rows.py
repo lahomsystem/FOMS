@@ -17,7 +17,7 @@ from foms.areas.production_base.queries.separate_rows import (
 from foms.areas.production_base.schemas.ship_dates import SHIP_WISH
 from foms.areas.production_base.service.ship_dates import SHIP_LOAD, order_ship_dates
 from foms.services.erp_shipment_settings import load_erp_shipment_settings
-from foms.services.orders.construction_dates import all_construction_dates
+from foms.areas.production_base.schemas.request_dates import all_construction_dates
 from foms.services.shipment.item_workers import has_empty_item
 from foms.services.shipment.separate_install import (
     SeparateView,

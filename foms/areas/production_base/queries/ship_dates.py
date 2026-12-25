@@ -8,7 +8,7 @@ from typing import Any
 from sqlalchemy import and_, func, or_, select
 
 from foms.areas.production_base.schemas.ship_dates import _DIGITS, _MDAYS, _MONTHS
-from foms.services.orders.construction_dates import all_construction_dates
+from foms.areas.production_base.schemas.request_dates import all_construction_dates
 from models import Order, OrderScheduleDate
 
 
