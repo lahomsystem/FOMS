@@ -1,4 +1,4 @@
-"""sheet_step_lines.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""확정 도면이 있는 주문의 작업 시트에서, 공정마다 진행 상황을 한 줄 글로 만든다."""
 
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ from foms.areas.production_base.service.part_progress import (
 )
 from foms.areas.production_base.service.pc_sheet import stamp
 
-#: 손으로 켜 둔 옛 칸의 꼬리 — 도면 카드 · PC 도면 목록 창이 같은 칸에 쓰는 작은 글.
+#: 공정 칸을 손으로 켠 공정의 줄 끝에 붙는 글. 도면 카드와 PC 도면 목록도 같은 글을 쓴다.
 HAND_NOTE = "작업 시트에서 완료"
 TONE_OK = "ok"
 TONE_RUN = "run"
@@ -34,8 +34,10 @@ _FLOOR = datetime.datetime.min
 
 
 def _people(rows: list[Any], *, done: bool) -> tuple[list[str], Any]:
-    """(이름 차례, 때) — 완료 = 늦게 완료한 사람부터 · 마지막 완료 때, 작업 중 = 먼저 시작한 사람부터 · 맨 먼저 시작한 때.
-    같이 작업한 줄은 사람마다(목록 ``crew``), 목록이 없으면 줄의 요약 칸(완료한 사람 · 맡은 사람)."""
+    """(이름들, 시각). 완료는 늦게 끝낸 사람부터와 마지막 완료 시각, 작업 중은 먼저 시작한 사람부터와 맨 처음 시작한 시각이다.
+
+    함께 작업한 줄은 ``crew`` 의 사람마다 세고, 목록이 없으면 줄에 적힌 한 사람을 쓴다. 같은 이름은 한 번만 넣는다.
+    """
     pairs: list[tuple[Any, str]] = []
     for row in rows:
         crew = mc.crew_of(row)
@@ -55,7 +57,7 @@ def _people(rows: list[Any], *, done: bool) -> tuple[list[str], Any]:
 
 
 def _who(names: list[str], at: Any, tail: str = "") -> str:
-    """이름 줄 + 때 — "김재단 11/27 10:32" · "김재단 · 오재단 외 1 11/27 09:30부터 작업 중"."""
+    """이름과 시각을 잇는다. 예: "김재단 11/27 10:32", "김재단 · 오재단 외 1 11/27 09:30부터 작업 중"."""
     when = stamp(at)
     return " ".join(p for p in (mc.name_line(names), f"{when}{tail}" if when else tail.strip()) if p)
 
@@ -66,21 +68,20 @@ def _line(part: str, text: str, tone: str, *, done: bool, hand: bool = False) ->
 
 
 def idle_line(part: str) -> dict[str, Any]:
-    """아무도 손 안 댄 파트 "엣지 미정" — 손 체크 칸을 끈 뒤 그 자리에 보일 줄도 이것(카드를 안 쓴 파트라 남는 것이 없다)."""
+    """아무도 손대지 않은 공정의 줄. 예: "재단 미정". 손으로 켠 칸을 끈 뒤에도 이 줄을 보인다."""
     return _line(part, f"{PRODUCTION_PART_LABELS[part]} {HOLDER_NONE}", TONE_MISS, done=False)
 
 
 def step_line(sd: Any, marks: list[Any], part: str, today: datetime.date) -> dict[str, Any]:
-    """파트 하나의 보기 줄.
+    """공정 하나의 진행 줄.
 
     Returns:
-        ``{key, label, text, rest, tone, done, hand[, off]}`` — ``text`` = 줄 글 전부("재단 2/3 완료 · 김재단 11/27 09:30부터 작업 중"), ``rest`` = 이름 칸
-        뒤 글(화면은 이름 칸 · 뒤 글 둘로 그린다), ``hand`` = 손으로 켜 둔 옛 칸(반장 · 관리자에게 끄는 길이 남는다), ``off`` = 그 칸을
-        끈 뒤의 줄(:func:`idle_line`).
+        ``{key, label, text, rest, tone, done, hand[, off]}``. ``text`` 는 줄 전체("재단 2/3 완료 · 김재단 11/27 09:30부터 작업 중"),
+        ``rest`` 는 공정 이름을 뺀 나머지다. ``hand`` 는 손으로 켠 칸인지이고, 그때만 끈 뒤의 줄 ``off`` 가 함께 있다.
     """
     label = PRODUCTION_PART_LABELS[part]
     hand = hand_cell(sd, marks, part)
-    if hand is not None:  # 끈 뒤 그 자리 줄(``off``)도 함께 — 화면이 끄기 응답 뒤 요청 없이 바꿔 보인다
+    if hand is not None:  # 화면이 칸을 끈 뒤 다시 묻지 않고 줄을 바꾸도록 ``off`` 도 준다
         when = stamp(_step_at(sd, part))
         text = f"{hand['text']}{f' {when}' if when else ''} · {HAND_NOTE}"
         return {**_line(part, text, TONE_OK, done=True, hand=True), "off": idle_line(part)}
@@ -89,9 +90,9 @@ def step_line(sd: Any, marks: list[Any], part: str, today: datetime.date) -> dic
     finished = [r for r in rows if str(getattr(r, "state", "")) == MARK_STATE_DONE]
     held = [r for r in rows if str(getattr(r, "state", "")) == MARK_STATE_NEED]
     basic = sum(1 for r in rows if part in BASIC_ALLOWED_PARTS and str(getattr(r, "state", "")) == MARK_STATE_BASIC)
-    extra = [f"{basic_word(part)} {basic}장"] if basic else []  # 재단 "기본 2장" · 조립 "조립 없음 2장"
+    extra = [f"{basic_word(part)} {basic}장"] if basic else []  # 예: 재단 "기본 2장", 조립 "조립 없음 2장"
     handed = sum(1 for r in rows if getattr(r, "handed_from_name", None))
-    tail = [f"바뀜 {handed}"] if handed else []  # 담당이 바뀐 장 — 옛 칸 옆 글("… · 바뀜 1")과 같은 꼬리
+    tail = [f"바뀜 {handed}"] if handed else []  # 담당이 바뀐 도면 수. ``sheet_parts.step_note`` 와 같은 꼴이다
     if progress["done"]:
         names, at = _people(finished, done=True)
         who = _who(names, at)
@@ -117,9 +118,11 @@ def _step_at(sd: Any, part: str) -> Any:
 
 
 def sheet_step_lines(sd: Any, marks: list[Any], today: datetime.date) -> Optional[dict[str, dict[str, Any]]]:
-    """작업 시트 공정 칸 넷의 보기 줄(파트 → 줄) — 도면이 있는 주문만(공정 API 켜기 거절 ``STEP_PER_SHEET`` 와 같은 한 판정
-    :func:`~foms.services.production.part_progress.per_sheet_only`). 도면 0장 주문은 None(지금 체크 칸)."""
+    """재단 · 조립 · 검수 세 공정의 진행 줄(공정 → 줄). 확정 도면이 없는 주문은 None 이고 화면은 체크 칸을 쓴다.
+
+    공정 칸을 손으로 켤 수 없는 주문과 같은 판정(:func:`~foms.areas.production_base.service.part_progress.per_sheet_only`)을 쓴다.
+    """
     if not per_sheet_only(sd):
         return None
     marks = list(marks)
-    return {part: step_line(sd, marks, part, today) for part in WORK_PART_KEYS}  # 엣지는 보기만 — 줄 없음
+    return {part: step_line(sd, marks, part, today) for part in WORK_PART_KEYS}  # 엣지는 보기만 하는 공정이라 줄이 없다

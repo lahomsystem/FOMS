@@ -1,4 +1,4 @@
-"""rework_sheets.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""수정 제작에서 다시 만들 도면이나 다시 할 공정을 검사하고, 카드 표시와 공정 칸에 적는다."""
 
 from __future__ import annotations
 
@@ -60,18 +60,18 @@ PICK_STEPS_MESSAGE = "다시 할 공정을 골라 주세요. 화면을 새로 �
 BAD_STEP_MESSAGE = "공정 값이 올바르지 않아요."
 DRAWING_NOT_CURRENT = "DRAWING_NOT_CURRENT"
 
-#: 작업 시트용 글(도면 판의 같은 코드는 "[다시 받기]를 눌러 주세요." — 작업 시트에는 그 단추가 없다).
+#: 작업 시트에서 보이는 글. 작업 시트에는 [다시 받기] 단추가 없어 도면 화면의 글과 다르다.
 NOT_CURRENT_MESSAGE = "도면이 바뀌었어요. 화면을 다시 열어 주세요."
 STARTED_MESSAGE = "수정 제작을 시작했어요."
 
-#: 표시 이벤트 ``action`` · 공정 칸 ``via`` · 이벤트 ``trigger``.
+#: 수정 제작이 남기는 값 — 표시 이벤트의 ``action``, 공정 칸의 ``via``, 공정 이벤트의 ``trigger``.
 ACTION_REWORK = "rework"
 VIA_REWORK = "rework"
 TRIGGER_REWORK = "rework"
 
 
 class ReworkRefusal(Exception):
-    """고른 것이 틀려 거절 — 수정 제작 API 의 지금 거절 꼴(``{success, code, message}`` — 화면이 ``message`` 를 그대로 보인다)."""
+    """고른 것이 맞지 않아 수정 제작을 거절한다. 화면은 답의 ``message`` 를 그대로 보여 준다."""
 
     def __init__(self, status: int, code: str, message: str) -> None:
         super().__init__(message)
@@ -83,7 +83,7 @@ class ReworkRefusal(Exception):
 
 @dataclass(frozen=True)
 class ReworkPick:
-    """검사를 마친 고른 것 — 도면(``entries`` = 지금 확정 도면 항목 · 도면 번호 순)이거나 공정(``steps`` · 정의 순서), 둘 중 하나만."""
+    """검사를 마친 선택. 도면(``entries``, 도면 번호 순)이나 공정(``steps``, 공정 순서) 가운데 하나만 들어 있다."""
 
     entries: tuple[dict[str, Any], ...] = ()
     numbers: tuple[int, ...] = ()
@@ -95,28 +95,28 @@ class ReworkPick:
         return tuple(entry["key"] for entry in self.entries)
 
     def record(self) -> dict[str, list[str]]:
-        """회차 기록(``production.rework``) · 감사에 더하는 칸 — ``{keys: […]}`` 또는 ``{steps: […]}``."""
+        """회차 기록(``production.rework``)과 감사에 더하는 값. ``{keys: […]}`` 또는 ``{steps: […]}``."""
         return {REWORK_KEYS: list(self.keys)} if self.entries else {REWORK_STEPS: list(self.steps)}
 
     def event_extra(self) -> dict[str, Any]:
-        """이벤트 ``PRODUCTION_REWORK_STARTED`` payload 에 더하는 칸 — 도면이면 번호(``numbers``)도."""
+        """이벤트 ``PRODUCTION_REWORK_STARTED`` 에 더하는 값. 도면을 골랐으면 도면 번호(``numbers``)도 넣는다."""
         return {**self.record(), "numbers": list(self.numbers)} if self.entries else self.record()
 
     def alarm(self) -> dict[str, Any]:
-        """알람 재료(``floor_alarm.note(…, 'rework', …)`` — 약속 4): ``drawing_keys`` 또는 ``steps`` + ``factories``."""
+        """현장 알람(``floor_alarm.note``)에 넘기는 값. ``drawing_keys`` 나 ``steps`` 에 ``factories`` 를 더한다."""
         if self.entries:
             return {"drawing_keys": list(self.keys), "factories": list(self.factories)}
         return {"steps": list(self.steps), "factories": list(self.factories)}
 
     def message(self) -> str:
-        """끝난 뒤 알림 글 — "수정 제작을 시작했어요. 도면 2장을 다시 만들어요." · "… 조립 · 검수를 다시 해요."."""
+        """시작한 뒤 보여 주는 글. "수정 제작을 시작했어요. 도면 2장을 다시 만들어요." 또는 "… 조립 · 검수를 다시 해요."."""
         if self.entries:
             return f"{STARTED_MESSAGE} 도면 {len(self.entries)}장을 다시 만들어요."
         return f"{STARTED_MESSAGE} {_object_words([PRODUCTION_STEP_LABELS[key] for key in self.steps])} 다시 해요."
 
 
 def _object_words(labels: list[str]) -> str:
-    """"조립 · 검수를" — 마지막 낱말 받침에 맞춘 을/를."""
+    """공정 이름을 잇고 마지막 글자의 받침에 맞춰 을/를을 붙인다. 예: "조립 · 검수를"."""
     text = " · ".join(labels)
     last = text[-1]
     final = (ord(last) - ord("가")) % 28 if "가" <= last <= "힣" else 1
@@ -124,15 +124,15 @@ def _object_words(labels: list[str]) -> str:
 
 
 def read_pick(user: Any, sd: Any, body: Any) -> ReworkPick:
-    """몸의 고른 것을 검사한다 — 도면이 1장 이상인 주문은 ``keys`` 만, 0장인 주문은 ``steps`` 만 본다(다른 쪽은 보내도 안 읽는다).
+    """요청에서 고른 것을 검사한다. 확정 도면이 있는 주문은 ``keys`` 만, 없는 주문은 ``steps`` 만 읽는다.
 
     Args:
-        user: 누른 사람(반장 · 관리자 — 부르는 쪽 문이 이미 봤다). 반장은 자기 공장 도면만 고른다.
-        sd: 잠근 주문의 ``structured_data``(읽기만).
-        body: 요청 몸.
+        user: 누른 사람. 반장이나 관리자인지는 부르는 쪽이 이미 확인했고, 여기서는 그 공장 도면을 고를 수 있는지 본다.
+        sd: 잠근 주문의 ``structured_data``. 읽기만 한다.
+        body: 요청 본문.
 
     Raises:
-        ReworkRefusal: 안 고름(400) · 모르는 공정(400) · 지금 도면이 아님(409) · 남의 공장 도면(403).
+        ReworkRefusal: 고르지 않았거나 모르는 공정(400), 지금 확정 도면이 아님(409), 다른 공장 도면(403).
     """
     body = body if isinstance(body, dict) else {}
     files = resolve_final_drawing_files(sd if isinstance(sd, dict) else {})
@@ -146,7 +146,7 @@ def read_pick(user: Any, sd: Any, body: Any) -> ReworkPick:
         raise ReworkRefusal(409, DRAWING_NOT_CURRENT, NOT_CURRENT_MESSAGE)
     picked, seen = [], set()
     for number, entry in enumerate(files, 1):
-        if entry["key"] not in raw or entry["key"] in seen:  # 같은 key 가 지금 도면에 두 번 있어도 줄은 key 마다 하나
+        if entry["key"] not in raw or entry["key"] in seen:  # 확정 도면에 같은 key 가 두 번 있어도 표시 줄은 하나다
             continue
         seen.add(entry["key"])
         factory = sheet_factory(sd, entry)
@@ -163,21 +163,23 @@ def _read_steps(raw: Any) -> ReworkPick:
     if any(not isinstance(key, str) or key not in PRODUCTION_STEP_KEYS for key in raw):
         raise ReworkRefusal(400, "BAD_REQUEST", BAD_STEP_MESSAGE)
     steps = tuple(key for key, _label in PRODUCTION_WORK_STEP_DEFS if key in raw)
-    if not steps:  # 엣지만 고른 요청(엣지는 보기만 2026-12-10) = 고른 공정 없음
+    if not steps:  # 엣지는 보기만 하는 공정이라, 엣지만 고르면 안 고른 것과 같다
         raise ReworkRefusal(400, REWORK_PICK_REQUIRED, PICK_STEPS_MESSAGE)
     return ReworkPick(steps=steps, factories=(DEFAULT_FACTORY,))
 
 
 def apply_pick(db: Any, order: Any, sd: dict[str, Any], pick: ReworkPick, user: Any, *, count: int) -> None:
-    """고른 것을 쓴다 — 표시 줄 · 이벤트는 여기서, 공정 칸 · 공장 완료 표지는 ``sd`` 에 제자리(부르는 쪽이 한 번 재대입).
+    """고른 것을 적는다. 표시 줄과 이벤트는 DB 에 쓰고, 공정 칸과 공장 완료 표시는 ``sd`` 를 바로 고친다.
+
+    ``sd`` 를 주문에 다시 넣는 일은 부르는 쪽이 한다.
 
     Args:
-        db: 세션(같은 tx — 주문 행은 이미 잠겨 있다).
+        db: 주문을 잠근 트랜잭션의 세션.
         order: 잠근 주문.
-        sd: 부르는 쪽 작업 사본(``production`` 이 사전으로 있다).
-        pick: :func:`read_pick` 결과.
+        sd: 부르는 쪽이 만든 사본. ``production`` 이 사전이어야 한다.
+        pick: :func:`read_pick` 의 결과.
         user: 누른 사람.
-        count: 이번 수정 제작 횟수(표시 이벤트 ``rework_count``).
+        count: 이번이 몇 번째 수정 제작인지. 표시 이벤트의 ``rework_count`` 에 적는다.
     """
     if pick.entries:
         _apply_drawings(db, order, sd, pick, user, count)
@@ -187,7 +189,7 @@ def apply_pick(db: Any, order: Any, sd: dict[str, Any], pick: ReworkPick, user: 
 
 def _apply_drawings(db: Any, order: Any, sd: dict[str, Any], pick: ReworkPick, user: Any, count: int) -> None:
     now = now_utc_naive()
-    rows = order_marks(db, order.id)  # 네 파트 한 번
+    rows = order_marks(db, order.id)  # 네 공정의 줄을 한 번에 읽는다
     writes = _settle_rest(db, order, sd, rows, set(pick.keys), user, now)
     by_part = marks_by_part(rows)
     undone: list[MarkWrite] = []
@@ -195,30 +197,29 @@ def _apply_drawings(db: Any, order: Any, sd: dict[str, Any], pick: ReworkPick, u
         for part in PRODUCTION_PART_KEYS:
             row = by_part.get(part, {}).get(entry["key"])
             if row is None or str(row.state or MARK_STATE_NONE) == MARK_STATE_NONE:
-                continue  # 줄이 없거나 이미 미정 — 쓸 것이 없다(수정 제작 규칙이 그 파트를 도면으로 본다)
+                continue  # 줄이 없거나 이미 미정이면 쓸 것이 없다
             write = plan_write(order, entry, row, part=part, target=MARK_STATE_NONE, user=user, action=ACTION_REWORK,
                                override=False, now=now)
             write.event["payload"].update(holders_before=_people_before(write.before), rework_count=count)
             undone.append(write)
     views = after_views(rows, writes + undone).get(int(order.id), [])
-    # 공정 칸 — 지금 동기화 규칙 그대로(네 파트 모두 미완료 도면이 생겼으니 켜져 있던 칸이 모두 꺼진다)
+    # 네 공정 모두 안 끝난 도면이 생겼으므로 켜져 있던 공정 칸이 모두 꺼진다
     changes = plan_part_step_changes(sd, views, None, PRODUCTION_PART_KEYS)
     apply_part_step_changes(sd, changes, at_iso=datetime.datetime.now(datetime.timezone.utc).isoformat())
     events = [w.event for w in undone] + step_event_rows(order.id, changes, actor_user_id=user.id, trigger=TRIGGER_REWORK,
                                                          actor_name=actor_name(user))
-    if undone:  # 표마다 한 번(고른 장 수와 무관)
+    if undone:  # 고른 도면이 몇 장이든 표마다 한 번만 쓴다
         db.execute(update(ProductionPartMark), [{"id": w.row_id, **w.values} for w in undone])
     if events:
         db.execute(insert(OrderEvent), events)
-    clear_factory_marks(sd, pick.factories)  # 고른 도면이 있는 공장만 — 안 고른 공장은 완료 그대로(한 공장 주문은 표지가 없다)
+    clear_factory_marks(sd, pick.factories)  # 고른 도면이 없는 공장은 완료로 남긴다
 
 
 def _settle_rest(db: Any, order: Any, sd: dict[str, Any], rows: list[Any], picked: set[str], user: Any,
                  now: datetime.datetime) -> list[MarkWrite]:
-    """표시를 한 줄도 안 쓴 파트의 **안 고른 도면**을 완료로 풀어 적는다(도면 수정 전달과 같은 길 — ``step_expand``, 파트마다 문 둘).
+    """카드를 한 번도 안 쓴 공정은 고르지 않은 도면을 모두 완료로 적는다. 카드를 쓴 공정은 건드리지 않는다.
 
-    손으로 켠 옛 칸 = 칸을 켠 사람 이름 · 칸 시각. 칸도 안 켠 파트(공정 칸 · 도면을 한 번도 안 쓰고 제작 완료된 주문) = 이름 없음 · 지금.
-    표시를 쓴 파트의 안 고른 도면은 건드리지 않는다(있는 그대로).
+    공정 칸을 손으로 켰으면 그 사람 이름과 시각을, 칸도 켜지 않았으면 이름 없이 지금 시각을 적는다.
     """
     used = cards_used(rows)
     production = sd.get("production") if isinstance(sd.get("production"), dict) else {}
@@ -236,7 +237,7 @@ def _settle_rest(db: Any, order: Any, sd: dict[str, Any], rows: list[Any], picke
 
 
 def _people_before(before: Any) -> list[dict[str, Any]]:
-    """미정으로 돌리기 전 작업한 사람들 ``[{uid, name, done}]``(표시 이벤트의 목록 꼴) — 사람 없는 완료 · 기본은 끝낸 사람 하나."""
+    """미정으로 돌리기 전에 작업한 사람들 ``[{uid, name, done}]``. 함께 작업한 목록이 없으면 끝낸 사람 하나만 준다."""
     crew = [{"uid": m.get("uid"), "name": m.get("name"), "done": mc.is_done(m)} for m in before.crew]
     if crew or not before.done_by_name:
         return crew
@@ -244,8 +245,10 @@ def _people_before(before: Any) -> list[dict[str, Any]]:
 
 
 def _undo_order_cards(db: Any, order: Any, pick: ReworkPick, user: Any, now: datetime.datetime, count: int) -> list[MarkWrite]:
-    """고른 공정의 '도면 없음' 카드(``@order``) 줄을 미정으로(2026-11-28 흐름 §3-5 — 칸만 끄고 완료 줄이 남으면 그 공정이 곧바로 완료로
-    읽힌다). 도면 수정 제작과 같은 이벤트 꼴(``action: 'rework'``). 주문 카드를 안 쓴 주문은 쓸 것이 없다(표시 줄 읽기 +1 — 수정 제작 한 번)."""
+    """고른 공정의 '도면 없음' 카드(``@order``) 줄을 미정으로 돌린다. 이벤트는 돌려주기만 하고 부르는 쪽이 적는다.
+
+    공정 칸만 끄고 완료 줄을 남기면 그 공정이 곧바로 다시 완료로 읽힌다.
+    """
     by_part = marks_by_part(order_marks(db, order.id))
     undone: list[MarkWrite] = []
     for part in pick.steps:
@@ -267,8 +270,8 @@ def _apply_steps(db: Any, order: Any, sd: dict[str, Any], pick: ReworkPick, user
     was = step_done_map(sd)
     name = actor_name(user)
     events: list[dict[str, Any]] = [w.event for w in _undo_order_cards(db, order, pick, user, now, count)]
-    for key, _label in PRODUCTION_WORK_STEP_DEFS:  # 엣지는 보기만(2026-12-10) — 칸을 건드리지 않는다
-        done = key not in pick.steps  # 고른 칸 = 끔 · 안 고른 칸 = 켜 둠(꺼져 있던 것은 이름 없이 채운다)
+    for key, _label in PRODUCTION_WORK_STEP_DEFS:  # 엣지는 보기만 하는 공정이라 칸을 건드리지 않는다
+        done = key not in pick.steps  # 고른 공정은 끄고 나머지는 켠다. 꺼져 있던 칸은 이름 없이 켠다
         if was.get(key, False) == done:
             continue
         set_production_step(sd, key, done, by_name=None, at_iso=at_iso, via=VIA_REWORK)
@@ -278,4 +281,4 @@ def _apply_steps(db: Any, order: Any, sd: dict[str, Any], pick: ReworkPick, user
                        "created_by_user_id": user.id, "created_at": now})
     if events:
         db.execute(insert(OrderEvent), events)
-    clear_factory_marks(sd)  # 도면이 없어 있는 공장도 없다 — 남은 옛 표지는 지금처럼 모두 지운다
+    clear_factory_marks(sd)  # 도면이 없으면 공장을 가릴 수 없으니 남은 공장 완료 표시를 모두 지운다

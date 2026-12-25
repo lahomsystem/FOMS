@@ -1,4 +1,4 @@
-"""separate_rows.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""생산 첫 화면의 행에 '별도 시공' 표를 달고, 제작을 시작하지 않은 외주 시공 주문을 골라낸다."""
 
 from __future__ import annotations
 
@@ -29,28 +29,24 @@ from foms.services.shipment.separate_install import (
 
 
 def current_sep_map() -> dict[str, str]:
-    """출고 설정 '별도 시공' 상자 지도(``separate_install.separate_map``) — 생산 첫 화면 요청용(설정은 요청 캐시 — 첫 화면이 행을 만들 때
-    이미 한 번 읽어 쿼리 0).
+    """출고 설정의 '별도 시공' 이름표 ``{정규화한 이름: 'partner' | 'outsource'}``.
 
-    Returns:
-        ``{정규화 이름: 'partner' | 'outsource'}``.
+    설정은 요청 안에서 캐시된다. 요청 밖에서는 :func:`stored_sep_map` 을 쓴다.
     """
     return separate_map(load_erp_shipment_settings())
 
 
 def is_outsource_sd(sd: Any, ship_kind: Any, sep_map: dict[str, str]) -> bool:
-    """외주 시공 주문인가(쿼리 0) — 상차일에 놓인 지방 주문(``ship_kind`` '상차')이 아니고, 날 없는 이름 판정(:func:`judge`)이 '이름이 모두
-    외주 시공'이다. 상차일에 놓이지 않은 주문은 판정이 그날과 무관하다(지방 상차 갈래를 안 탄다 — 이름만 본다).
+    """외주 시공 주문인지. 시공자가 모두 외주일 때만 참이고, 상차일에 놓인 지방 주문은 아니다. DB 는 읽지 않는다.
 
     Args:
-        sd: 주문 ``structured_data``(읽기만).
-        ship_kind: 그 주문의 출고일 종류(``ship_dates`` 첫 갈래 — '상차' · '시공' · '희망일' · '').
-        sep_map: 별도 시공 상자 지도. 비었으면 늘 False.
+        sd: 주문의 ``structured_data``. 읽기만 한다.
+        ship_kind: 주문의 출고일 종류('상차' · '시공' · '희망일' · '').
+        sep_map: :func:`current_sep_map` 의 결과. 비어 있으면 늘 False 다.
     """
     if ship_kind == SHIP_LOAD or not names_hit(sd, sep_map):
         return False
-    # 제품별 시공자(설계서 2026-12-04-per-item-installer §6.4) — 품목마다 나눈 주문에 시공자가 빈 품목이 있으면 외주 아님
-    # (합친 목록만 보면 빈 품목을 놓치고 외주로 뺄 수 있다).
+    # 품목마다 시공자를 나눈 주문에 시공자가 빈 품목이 있으면 외주로 보지 않는다. 이름을 합친 목록만 보면 빈 품목을 놓친다.
     if has_empty_item(sd):
         return False
     view = judge(sd, regional=False, loading_date=None, stage_code=None, day=None, items=[], sep_map=sep_map)
@@ -58,12 +54,12 @@ def is_outsource_sd(sd: Any, ship_kind: Any, sep_map: dict[str, str]) -> bool:
 
 
 def is_outsource_order(order: Any, sep_map: dict[str, str]) -> bool:
-    """:func:`is_outsource_sd` 의 주문판(쿼리 0) — 출고일 종류는 ``ship_dates.order_ship_dates`` 로 센다.
+    """외주 시공 주문인지 주문으로 바로 판정한다. 출고일 종류를 구해 :func:`is_outsource_sd` 에 넘긴다.
 
     Args:
-        order: ``structured_data`` · ``is_regional`` · ``shipping_scheduled_date`` · ``partner_org_id`` · ``erp_stage_code`` 를 가진
-            주문(ORM 또는 칸만 읽은 행).
-        sep_map: 별도 시공 상자 지도.
+        order: 주문이나, ``structured_data`` · ``is_regional`` · ``shipping_scheduled_date`` · ``partner_org_id`` ·
+            ``erp_stage_code`` 만 읽은 행.
+        sep_map: '별도 시공' 이름표.
     """
     if not names_hit(_sd(order), sep_map):
         return False
@@ -73,19 +69,16 @@ def is_outsource_order(order: Any, sep_map: dict[str, str]) -> bool:
 
 def day_views(order: Any, ship_kind: Any, ship_days: list[datetime.date],
               sep_map: dict[str, str]) -> dict[datetime.date, SeparateView]:
-    """출고 화면이 그 주문을 세는 날마다 그날 판정 — 시공일 전부(상차일에 놓인 지방 주문도 시공일마다) · 시공일 없는 협력사 주문의 희망일
-    (확정 대기 희망일, 출고 화면 ``dashboard._partner_pending_orders`` 와 같은 날 — ``ship_dates`` ③ 갈래).
+    """날마다의 별도 시공 판정 ``{날: SeparateView}``. 출고 화면이 그 주문을 세는 날과 같아야 한다.
 
-    별도 이름이 없고 상차일에 놓인 지방 주문도 아니면 판정은 '지금 그대로'라 빈 사전(행 수백 개를 다 판정하지 않는다).
+    날은 시공일 전부이고, 시공일이 없는 협력사 주문은 희망일이다. 별도 시공 이름이 없고 상차일에 놓인 지방 주문도 아니면 판정할
+    것이 없어 빈 사전을 준다.
 
     Args:
-        order: 주문(ORM — 이미 읽은 칸만).
+        order: 주문. 이미 읽은 칸만 쓴다.
         ship_kind: 행의 ``ship_kind``('시공' · '상차' · '희망일' · '').
         ship_days: 행의 ``ship_days``.
-        sep_map: :func:`current_sep_map` 결과.
-
-    Returns:
-        ``{그날: SeparateView}``.
+        sep_map: :func:`current_sep_map` 의 결과.
     """
     if ship_kind != SHIP_LOAD and not names_hit(_sd(order), sep_map):
         return {}
@@ -96,9 +89,9 @@ def day_views(order: Any, ship_kind: Any, ship_days: list[datetime.date],
 
 
 def sep_on(row: dict[str, Any], day: Optional[datetime.date]) -> Optional[dict[str, Any]]:
-    """그 장의 날에 그 행이 '별도'인가 — 별도면 ``{'badges': [{'k': 종류 열쇠, 'w': 배지 글}], 'who': 별도 이름}``, 아니면 None.
+    """그날 별도 시공이면 ``{'badges': [{'k': 종류, 'w': 배지 글}], 'who': 별도 시공 이름}``, 아니면 None.
 
-    배지 글은 ``separate_install.KIND_LABELS``('지방 상차' · '협력사 시공' · '외주 시공') 그대로 — 화면 틀이 ``T()`` 로 그린다.
+    배지 글은 한국어('지방 상차' · '협력사 시공' · '외주 시공')이고, 다른 말로 옮기는 일은 템플릿의 ``T()`` 가 한다.
     """
     view = (row.get('sep_days') or {}).get(day) if day is not None else None
     if view is None or not view.separate:
@@ -107,9 +100,9 @@ def sep_on(row: dict[str, Any], day: Optional[datetime.date]) -> Optional[dict[s
 
 
 def attach_separate(rows: Iterable[dict[str, Any]], by_id: dict[Any, Any], sep_map: dict[str, str]) -> None:
-    """행마다 별도 칸을 단다(제자리, 쿼리 0) — ``sep_days``(날마다 판정) · ``sep_out``(외주 시공 주문) · ``sep``(판정 기준 날의 별도 표).
+    """행마다 별도 시공 값을 바로 단다. ``sep_days`` 는 날마다의 판정, ``sep_out`` 은 외주 시공 주문인지, ``sep`` 은 출고일의 표다.
 
-    여러 날 장 · 둘째 시공일 장의 사본은 ``production_home_days._pane_row`` 가 그 장의 날로 ``sep`` 을 다시 단다.
+    같은 행을 다른 날짜 칸에도 보일 때는 ``production_home_days._pane_row`` 가 그날에 맞춰 ``sep`` 을 다시 단다.
     """
     for row in rows:
         order = by_id.get(row.get('id'))
@@ -123,18 +116,15 @@ def attach_separate(rows: Iterable[dict[str, Any]], by_id: dict[Any, Any], sep_m
 
 def split_separate(rows: list[dict[str, Any]], by_id: dict[Any, Any],
                    out: Optional[list[dict[str, Any]]] = None) -> list[dict[str, Any]]:
-    """첫 화면 행에 별도 칸을 달고, 공정을 시작하기 전인 외주 시공 주문은 행에서 뺀다(§12-10 "시작 전에만 빼기").
+    """첫 화면 행에 별도 시공 값을 달고, 제작을 시작하지 않은 외주 시공 주문은 뺀다. 남은 행은 들어온 순서 그대로다.
 
-    뺀 행은 ``out`` 에 담는다 — 라우트가 ``production_home_days`` 에 넘겨 그 시공일 장(그날 장만)에 알림 줄로 세운다. 시작한 외주
-    주문(``home_has_run``)은 남기고 배지만(``sep``). 행이 없으면 설정도 안 읽는다.
+    뺀 행은 ``out`` 에 담긴다. ``production_home_days`` 가 그 시공일 칸에 알림 줄로 보여 준다. 이미 시작한 외주 주문은 남기고
+    배지만 단다.
 
     Args:
-        rows: ``build_production_home`` 행(``ship_*`` · ``home_has_run`` 을 단 뒤).
-        by_id: 주문 id → 주문(ORM).
-        out: 뺀 행을 담을 목록(없으면 버린다).
-
-    Returns:
-        남길 행(들어온 순서 그대로).
+        rows: ``build_production_home`` 이 만든 행. ``ship_*`` 와 ``home_has_run`` 이 이미 달려 있어야 한다.
+        by_id: 주문 id → 주문.
+        out: 뺀 행을 담을 목록. 없으면 버린다.
     """
     if not rows:
         return rows
@@ -150,17 +140,10 @@ def split_separate(rows: list[dict[str, Any]], by_id: dict[Any, Any],
 
 
 def drop_unmade_outsource(db: Any, orders: list[Any]) -> list[Any]:
-    """취소된 주문(묘비 후보) 가운데 공정을 시작하기 전인 외주 시공 주문을 뺀다 — 날짜 장 '취소' 묶음 · '바뀐 것' 묘비가 같은 목록을 쓴다
-    (설계서 §9.3 "안 만든 주문에 '만들던 것은 멈춰 주세요'가 뜬다" · 답 "시작 전에만 빼기" — 시작했던 주문은 멈춰야 하니 남긴다).
+    """취소된 주문에서 제작을 시작하지 않은 외주 시공 주문을 뺀다. 남은 주문은 들어온 순서 그대로다.
 
-    쿼리: 외주 시공 주문이 하나라도 있을 때만 지금 회차 읽기 1(없으면 0 — 설정은 요청 캐시, 시공자 칸이 빈 주문뿐이면 설정도 안 본다).
-
-    Args:
-        db: 세션.
-        orders: 취소된 주문(ORM).
-
-    Returns:
-        남길 주문(들어온 순서 그대로).
+    만들지 않은 주문에 "만들던 것은 멈춰 주세요"가 뜨지 않게 한다. 이미 시작한 주문은 멈춰야 하므로 남긴다. 외주 시공 주문이
+    있을 때만 지금 회차를 한 번 읽는다.
     """
     named = [order for order in orders if has_workers(_sd(order))]
     if not named:
@@ -175,8 +158,10 @@ def drop_unmade_outsource(db: Any, orders: list[Any]) -> list[Any]:
 
 
 def unmade_outsource(db: Any, order: Any) -> bool:
-    """요청 밖(현장 알람 '시공일 바뀜' — 알림 마무리)용: 공정을 시작하기 전인 외주 시공 주문인가. 시공자 칸이 비면 쿼리 0, 아니면 저장된
-    출고 설정 읽기 1(:func:`stored_sep_map`), 외주 시공 주문일 때만 지금 회차 읽기 1 더."""
+    """제작을 시작하지 않은 외주 시공 주문인지. 요청 밖에서 도는 현장 알람 '시공일 바뀜'이 쓴다.
+
+    요청 캐시가 없으므로 저장된 설정을 :func:`stored_sep_map` 으로 읽는다. 시공자가 없으면 DB 를 읽지 않는다.
+    """
     if not has_workers(_sd(order)) or not is_outsource_order(order, stored_sep_map(db)):
         return False
     return int(order.id) not in fetch_production_current_run_ids(db, [order])

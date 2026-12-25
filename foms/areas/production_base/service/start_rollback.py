@@ -1,4 +1,4 @@
-"""start_rollback.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다."""
+"""도면 카드로 시작된 제작을, 카드 표시가 모두 미정이 되면 함께 취소해 제작 대기로 돌린다."""
 
 from __future__ import annotations
 
@@ -26,67 +26,67 @@ from foms.areas.production_base.service.start_run import (
 )
 from foms.areas.production_base.service.steps import step_done_map
 
-#: 표시 감사 글 꼬리 — 첫 카드가 제작을 시작했을 때 / 표시가 모두 미정이 돼 그 시작을 되돌렸을 때(짝).
+#: 표시 감사 글 끝에 붙는 글 — 카드가 제작을 시작했을 때와 그 시작을 취소했을 때.
 START_AUDIT_TAIL = " · 제작 시작"
 ROLLBACK_AUDIT_TAIL = " · 제작 시작 취소"
 
-#: 창에 보인 것과 실제가 다를 때의 거절 — 코드 · 글(사장님 2026-11-27 글자 그대로). 화면은 창을 닫지 않고 이 글을 보인 뒤 다시 묻는다.
+#: 취소 창에 보인 것과 실제가 다를 때 거절하는 코드와 글. 화면은 창을 닫지 않고 이 글을 보인 뒤 다시 묻는다.
 CANCEL_NOTICE_STALE = "CANCEL_NOTICE_STALE"
 CANCEL_NOTICE_STALE_MESSAGE = "그 사이 이 주문이 바뀌었어요. 다시 확인해 주세요."
 
 
 @dataclass(frozen=True)
 class StartRollback:
-    """되돌릴 회차 하나 — 잠금 아래에서 판정을 마친 것(:func:`plan_start_rollback`)."""
+    """취소하기로 정한 제작 회차. :func:`plan_start_rollback` 이 주문을 잠근 채 판정해 만든다."""
 
     run: Any
-    #: 주문 쓰기 영수증의 정책 id([제작 시작 취소] 단추와 같다).
+    #: 주문 쓰기 기록에 남는 정책 id. [제작 시작 취소] 단추와 같다.
     policy_id: str = PRODUCTION_CANCEL_POLICY_ID
 
     def apply(self, order: Any, sd: dict[str, Any], user: Any, events: list[dict[str, Any]],
               audits: list[dict[str, Any]]) -> None:
-        """회차를 닫고 주문 쪽을 쓴다(``execute_order_mutation`` 콜백 안 — 버전은 그 콜백이 한 번 올린다).
+        """회차를 닫고 주문에 단계 기록을 남긴다. ``execute_order_mutation`` 안에서 부르며 주문 버전은 그쪽이 올린다.
 
         Args:
             order: 잠근 주문.
-            sd: 호출자가 deepcopy · 공정 칸까지 고친 structured_data(여기서 주문에 다시 넣는다).
+            sd: 부르는 쪽이 deepcopy 해 공정 칸까지 고친 ``structured_data``. 여기서 주문에 다시 넣는다.
             user: 누른 사람.
-            events: 이번 쓰기의 이벤트 줄 모음(``PRODUCTION_CANCELLED`` 한 줄을 더한다 — INSERT 는 호출자가 표마다 한 번).
-            audits: 이번 쓰기의 감사 줄 모음(한 줄을 더한다).
+            events: 이벤트 줄 목록. ``PRODUCTION_CANCELLED`` 한 줄을 더하고, DB 에는 부르는 쪽이 넣는다.
+            audits: 감사 줄 목록. 한 줄을 더한다.
         """
         run_id = _supersede_production_run(self.run)
-        record_start_in_sd(order, sd, user, note=CARD_CANCEL_NOTE)  # 단계 기록 · 재대입 · flag_modified · 납작 칸(단계는 생산 그대로)
+        record_start_in_sd(order, sd, user, note=CARD_CANCEL_NOTE)  # 주문 단계는 생산 그대로 둔다
         events.append(cancelled_event_values(order.id, getattr(user, "id", None), run_id=run_id, via=VIA_PART_MARKS))
         audits.append(card_cancel_audit_values(order, user))
 
 
 def _steps_off_after(sd: Any, marks: list[Any], parts: Iterable[str], cleared: Iterable[str]) -> bool:
-    """이번 쓰기가 맞출 칸까지 반영해 공정 칸 넷이 모두 꺼지는지(쿼리 0 — 주문 쓰기와 같은 계획 함수)."""
+    """이번 쓰기로 바뀔 칸까지 반영하면 공정 칸 넷(엣지 포함)이 모두 꺼지는지."""
     after = step_done_map(sd)
     after.update({change.key: change.done for change in plan_part_step_changes(sd, marks, parts, cleared)})
     return not any(after.values())
 
 
 def _has_defect(sd: Any) -> bool:
-    """그 주문에 불량 기록이 하나라도 있는지(쿼리 0) — 언제 · 어느 회차의 기록인지 가리지 않는다(사장님 2026-11-27 글자 그대로)."""
+    """불량 기록이 하나라도 있는지. 지난 회차의 기록도 센다."""
     production = sd.get("production") if isinstance(sd, dict) else None
     return bool(production.get("defects")) if isinstance(production, dict) else False
 
 
 def plan_start_rollback(db: Any, order: Any, marks: list[Any], parts: Iterable[str],
                         cleared: Iterable[str] = (), *, target: str = MARK_STATE_NONE) -> Optional[StartRollback]:
-    """표시 줄이 미정이 된 쓰기 뒤 — 도면이 연 제작 시작을 되돌릴지(모듈 머리말 조건 1 ~ 5). 쓰지는 않는다.
+    """카드 표시가 미정이 된 뒤 제작 시작도 취소할지 정한다. 취소하지 않으면 None 이고, 여기서 쓰지는 않는다.
+
+    표시가 모두 미정이고 공정 칸이 모두 꺼졌으며, 지금 회차를 도면 카드가 열었을 때만 취소한다. 보류 중이거나 수정 제작 중이거나
+    공장 완료 표시 · 불량 기록이 있는 주문은 그대로 둔다.
 
     Args:
-        db: 세션(같은 tx — 주문 행은 이미 잠겨 있다).
-        order: 잠근 주문(생산 단계임은 ``mark_one`` 이 이미 봤다).
-        marks: 이번 쓰기를 반영한 그 주문 표시 줄 모습(네 파트 · 옛 판 key 포함).
-        parts: 이번 쓰기가 공정 칸을 맞출 파트(누른 파트).
-        cleared: 이번 쓰기로 완료 줄이 미정이 된 파트(``part_steps_after`` 와 같다).
-        target: 이번 쓰기가 만든 줄 상태 — 미정이 아니면(시작 · 완료 · 기본) 아무것도 읽지 않고 None(쿼리 0).
-
-    Returns:
-        되돌릴 것(:class:`StartRollback`) 또는 None(지금처럼 회차 그대로).
+        db: 주문을 잠근 트랜잭션의 세션.
+        order: 잠근 주문. 생산 단계인지는 ``mark_one`` 이 이미 확인했다.
+        marks: 이번 쓰기를 반영한 주문의 모든 표시 줄(교체된 옛 도면 포함).
+        parts: 이번에 누른 공정.
+        cleared: 이번 쓰기로 완료가 미정이 된 공정.
+        target: 이번 쓰기로 바뀐 표시 상태. 미정이 아니면 DB 를 읽지 않고 None 을 준다.
     """
     if target != MARK_STATE_NONE:
         return None
@@ -103,20 +103,20 @@ def plan_start_rollback(db: Any, order: Any, marks: list[Any], parts: Iterable[s
 
 def check_cancel_notice(seen_cancel: Optional[bool], closing: Optional[StartRollback],
                         refusal: Callable[[int, str, str], Exception]) -> None:
-    """창에 보인 대로만 된다 — 화면이 본 것과 되돌림 판정이 다르면 거절한다(쿼리 0 — 판정은 이미 :func:`plan_start_rollback` 이 했다).
+    """취소 창이 알린 것과 실제 판정이 다르면 거절한다.
 
     Args:
-        seen_cancel: 그 단추에 대해 창이 보여 준 것 — 같이 취소된다는 줄이 보였으면 True · 안 보였으면 False · 안 실었으면 None(견주지 않음).
-        closing: 이번 쓰기의 되돌림 판정(:func:`plan_start_rollback` 결과 — 되돌리면 :class:`StartRollback`, 아니면 None).
-        refusal: 거절 예외를 만드는 것(``MarkRefusal`` — 상태 · 코드 · 글). 표시 쓰기까지 부르는 쪽 tx 되감기가 지운다.
+        seen_cancel: 제작 시작도 취소된다는 줄이 창에 보였는지. 화면이 보내지 않았으면 None 이고 견주지 않는다.
+        closing: :func:`plan_start_rollback` 의 결과.
+        refusal: 상태 · 코드 · 글로 거절 예외를 만드는 것(``MarkRefusal``).
 
     Raises:
-        Exception: ``refusal(409, CANCEL_NOTICE_STALE, CANCEL_NOTICE_STALE_MESSAGE)`` — 본 것과 실제가 다를 때.
+        Exception: 본 것과 실제가 다를 때 409. 이미 쓴 표시는 부르는 쪽이 트랜잭션을 되돌려 지운다.
     """
     if seen_cancel is not None and bool(seen_cancel) is not bool(closing):
         raise refusal(409, CANCEL_NOTICE_STALE, CANCEL_NOTICE_STALE_MESSAGE)
 
 
 def run_tail(started: Any, closing: Any) -> str:
-    """표시 감사 글의 회차 꼬리 — 제작 시작 " · 제작 시작" / 되돌림 " · 제작 시작 취소" / 둘 다 아니면 빈 글."""
+    """표시 감사 글 끝에 붙일 글. 제작을 시작하지도 취소하지도 않았으면 빈 글이다."""
     return START_AUDIT_TAIL if started else ROLLBACK_AUDIT_TAIL if closing else ""
