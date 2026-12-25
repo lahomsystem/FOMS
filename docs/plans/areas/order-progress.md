@@ -14,7 +14,7 @@
 | R20-c0 빈 틀 | 됨 | 파이썬 폴더 14개, 화면이 있는 덩이 9개에 `entries.json` 과 빈 `main.ts`. 빌드 · 형 검사 · `npm test` · ruff 종료 0 |
 | R20-m0 파이썬 옮기기 | 하는 중 | 표 14장 모두 `--write`. `same_code.py` 14장 까닭 없는 다름 0. 앱 주소 수 앞뒤 701. 템플릿과 CSS 56개는 글자 그대로 복사했다. 남은 것: 등록을 세는 시험(p2 가 함께 만든다) |
 | R20-h1 여럿이 쓰는 조각 | 됨 | 여덟 조각을 `templates/order_rules/shared/` 에 두었다. `test_same_h1.py` 14 passed |
-| R20-p1 준비물 · 주소 목록 · 장면 | 하는 중 | 준비물(`tools/qa/fixtures/orders.py`)과 주소 목록 19개가 들어왔다. 프로필은 quest · changes · detail · trash · field 다섯이 됐고 옛 코드끼리 견줘 모두 같음이다. 나머지 프로필과 new · save · stage 목록을 만드는 중이다. `field` 는 PostgreSQL 로만 견준다(글자 번호에 SQLite 와 답이 다르다) |
+| R20-p1 준비물 · 주소 목록 · 장면 | 하는 중 | 프로필 아홉(quest · changes · detail · trash · field · list · inbox · lookup · edit)이 있고 옛 코드끼리 견줘 모두 같음이다. 남은 것: new · save · stage 와 단계 쌍 목록, 화면 찍기, 누르기 |
 | R20-p2 시험 목록 · 고정 시험 | 하는 중 | `test_who_can.py` 73 · `test_shapes_stay.py` 56 · `test_registered_once.py` 12 passed. 남은 것: 바꿔치기 표 |
 | R20-m1 스크립트 옮기기 | 됨 | 표 16장을 모두 옮겼다. 없어진 함수 0. 형은 작업마다 달아 나가므로 그때까지 `npm run check` 는 실패한다 |
 | R20-r1 주문 쓰기 문 | 됨 | `test_same_r1.py` 11 passed(PostgreSQL 에서 옛 함수와 나란히 돌려 답 · 영수증 · 주문 값 · 오류를 견준다). `same_code.py` 의 다름 둘은 나눈 `execute_order_mutation` 과 자리를 옮긴 `if_match_enforced` 다. 일부러 틀리게 해 보는 확인은 p1 의 자료가 온 뒤에 한다 |
@@ -24,8 +24,9 @@
 | R20-r5 품목 · 이름 | 됨 | `test_same_r5.py` 20 passed |
 | R20-r6 담당 · 직접 배송 · 바로 가는 주소 | 됨 | `test_same_r6.py` 7 passed. 아홉 군데를 틀리게 바꿔 모두 잡혔다. 영업 직접 배송을 읽는 일은 `queries/sales_delivery_map.py` 로 나눴다 |
 | R20-r8 표시 칸 | 됨 | `test_same_r8.py` 9 passed. 열여덟 군데를 틀리게 바꿔 모두 잡혔다(결과가 같은 바꿈 하나는 뺐다) |
-| R20-r7 카드 | 하는 중 | 첫 몫(첨부 · 배지 · 상세)은 됨. `test_same_r7a.py` 초록이고 스물세 군데를 틀리게 바꿔 모두 잡혔다. DB 읽기 넷은 `queries/card_files.py` 로 옮겼다. 남은 것: `card_rows` · `timeline` · `display_utils` |
-| R20-r9 시공일 · 완료 | 하는 중 | 둘째 몫(완료로 보내기 · 시공 끝 · 남은 제품 막기)은 됨. `test_same_r9b.py` 44 passed, 여덟 군데를 틀리게 바꿔 모두 잡혔다. 답은 응답 객체가 아니라 `(본문, 번호)` 다. 옮길 때 빠졌던 단계 명령 넷(`CS_COMPLETE` · `REGIONAL_COMPLETE` · `CONSTRUCTION_COMPLETE` · `SET_MAIN_STAGE`)을 새 명령 표에 넣었다. 계획서는 y1 에서 넣으라고 했지만 새 코드의 명령 표는 따로라, 지금 없으면 완료가 실패한다. 생산 · 시공 되돌리기 · 도면 확정 명령은 그 구역이 더해야 한다 |
+| R20-r7 카드 | 됨 | `test_same_r7a.py` · `test_same_r7b.py` 52 passed. 둘째 몫은 스물한 군데를 틀리게 바꿔 모두 잡혔다. 첨부와 지난 일을 묶어 읽는 일은 `queries/card_files.py` 에 있다 |
+| R20-r9 시공일 · 완료 | 됨 | `test_same_r9a.py` 15 passed · `test_same_r9b.py` 44 passed. 틀리게 바꾼 서른한 군데가 모두 잡혔다. 완료로 보내는 함수들의 답은 응답 객체가 아니라 `(본문, 번호)` 다. 부르는 쪽(t · q2 · f1)에서 맞춘다 |
+| R20-q1 할 일 규칙 | 하는 중 | 둘로 나눠 한다(할 일 표시 · 규칙 / 승인 권한 · 단계 넘기기) |
 | 나머지 | 아직 | 차례는 계획서 6절. 옮긴 그대로라 `clean_area.py` 에는 아직 810줄이 걸린다. 손보는 작업에서 없앤다 |
 
 ## 전체 총괄이 알린 것
@@ -61,6 +62,10 @@
 - `ORDER_ID` 는 옛 `erp-order-shared.js` 와 한 화면에 함께 실리면 오류가 난다. 둘 가운데 하나만 싣는다.
 - `erpTogglePayment` 는 옛 동작대로 `ERP_ORDER_ENABLED` 일 때만 밖에 내놓는다.
 - 아직 전역으로 부르는 이름은 `docs/plans/areas/order-scripts-left.tsv` 에 있다.
+
+## 손본 함수의 까닭
+
+옛것과 달라진 함수는 `tools/qa/moves/order/R20-<작업>.by_hand.json` 에 까닭과 시험을 적는다. `python -X utf8 tools/qa/moved_same.py <스위치> --kind py` 가 빠진 것을 알려 준다. 지금 `order_rules` 에서 빠진 것은 R20-q1 의 셋뿐이다.
 
 ## 갈림 줄을 넣은 곳
 
