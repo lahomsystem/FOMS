@@ -16,7 +16,8 @@
 
 화면이 여럿이면 `page` 에는 첫 화면을 적고, 장면과 누를 것(`shots` · `presses` · `stage_steps`)에서 `go("/admin/security-logs")` 로
 옮겨 다닌다. `root` 에는 모든 화면의 뿌리를 쉼표로 적는다(`".security-logs, .login-history"`).
-새 화면이 스크립트를 싣지 않으면 `new_mark` 에 새 화면의 HTML 에만 있는 글을 적는다(`"dist/operations.css"` 처럼).
+새 화면이 스크립트를 싣지 않으면 `new_mark` 에 새 화면의 HTML 에만 있는 글을 적는다(`"dist/operations.css"` 처럼). 첫 화면이 옛 화면과
+글자까지 같으면 None 을 적는다.
 
 파일을 구역마다 나눈 까닭: 창 여럿이 저마다 다른 구역을 더해도 같은 줄에서 부딪히지 않는다.
 """
@@ -128,7 +129,8 @@ class AreaProfile:
         root: 화면의 뿌리(선택자). 화면이 여럿이면 쉼표로 모두 적는다.
         fixture: 준비물 이름(`tools/qa/fixtures/`).
         tests: 구역 시험 목록(`tools/qa/test_lists/` 의 파일).
-        new_mark: 새 화면의 HTML 에만 있는 글. 스위치가 정말 바뀌었는지 `page` 에서 이 글로 안다. 비우면 `dist/<구역>.js`.
+        new_mark: 새 화면의 HTML 에만 있는 글. 스위치가 정말 바뀌었는지 `page` 에서 이 글로 안다. 비우면 `dist/<구역>.js`,
+            None 이면 스위치 화면에 적힌 값만 본다.
         windows: 뿌리 밖에 뜨는 창(선택자).
         unseen: 화면에 드러나지 않아 견주지 않을 속성과 style 의 이름.
         away: 화면을 떠났다 돌아올 때 잠깐 다녀올 주소. 이 준비물에서 열리는 화면이어야 한다.
@@ -143,7 +145,7 @@ class AreaProfile:
     root: str
     fixture: str
     tests: str
-    new_mark: str = ""
+    new_mark: str | None = ""
     windows: str = ".modal.show, dialog[open]"
     unseen: tuple[str, ...] = ()
     away: str = "/erp/dashboard"
@@ -164,8 +166,8 @@ class AreaProfile:
         return self.phone_presses if size == "phone" else self.presses
 
     def screen(self) -> Screen:
-        """뿌리와 열린 창을 모양까지 옮겨 적는 꼴."""
-        return Screen(whole=(self.root, self.windows), unseen=self.unseen, styled=True)
+        """뿌리와 열린 창을 모양까지 옮겨 적는 꼴. 모양은 계산된 값으로 견주므로, 모양을 내려고 붙인 속성은 적지 않는다."""
+        return Screen(whole=(self.root, self.windows), unseen=("class", "style", "hidden", *self.unseen), styled=True)
 
 
 def area_names() -> list[str]:

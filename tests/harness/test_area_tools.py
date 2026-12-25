@@ -22,7 +22,7 @@ from tools.qa.before_after import read_list
 from tools.qa.behave.tab import merged_reads, request_line, request_lines
 from tools.qa.compare_area import chosen, jobs, judge, run_here
 from tools.qa.compare_server import SQL_HEADER, SWITCH_KEY, SqlCounter
-from tools.qa.fixture_browser import shows_new_code
+from tools.qa.fixture_browser import AreaSwitch, chosen_mode, shows_new_code
 from tools.qa.page_steps import click, fill, go, key, narrow
 from tools.qa.page_text import rounded
 from tools.qa.remote_run.run import NEVER_RAN, Job, exit_code, is_working_folder
@@ -234,6 +234,28 @@ def test_the_new_screen_is_known_by_its_script_or_by_the_mark_in_the_table():
     assert shows_new_code(page, "my_tasks", "") and shows_new_code("dist/completion.js", "completion", "")
     assert not shows_new_code(page, "tasks", "") and not shows_new_code("dist/overlay-fab.js", "my_tasks", "")
     assert shows_new_code('<main class="ops-new">', "operations", "ops-new") and not shows_new_code(page, "my_tasks", "ops-new")
+
+
+SWITCH_FORMS = """<form><input type="hidden" name="area" value="records">
+<button name="mode" value="old" class="btn">옛</button><button name="mode" value="all" class="btn"
+            aria-current="true">모두</button></form>
+<form><input type="hidden" name="area" value="operations"><button name="mode" value="old" class="btn"
+            aria-current="true">옛</button><button name="mode" value="all" class="btn">모두</button></form>"""
+
+
+def test_the_switch_page_tells_which_code_each_area_uses():
+    assert [chosen_mode(SWITCH_FORMS, area) for area in ("records", "operations", "company_admin")] == ["all", "old", ""]
+
+
+@pytest.mark.parametrize(("area", "stuck"), [("records", False), ("operations", True)])
+def test_a_page_that_looks_the_same_is_checked_on_the_switch_page(area, stuck):
+    boss = SimpleNamespace(send=lambda visit: (302, {}, "") if visit.method == "POST" else (200, {}, SWITCH_FORMS))
+    switch = AreaSwitch(boss, area, "/same", None)
+    if stuck:
+        with pytest.raises(RuntimeError, match="바뀌지 않았습니다"):
+            switch.turn("all", rest=lambda _seconds: None)
+    else:
+        switch.turn("all", rest=lambda _seconds: None)
 
 
 def test_only_the_new_side_turns_the_switch_on(monkeypatch):

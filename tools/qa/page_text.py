@@ -26,7 +26,7 @@ class Screen:
         texts: 눈에 보이는 글을 통째로 적을 곳(선택자).
         unseen: 적지 않을 속성과 style 의 이름. 옛 코드와 새 코드가 저마다 붙이는 표시처럼 화면에 드러나지 않는 것만 적는다.
         restless: 값을 적지 않을 칸(선택자). 앞뒤로 갈 때 브라우저가 되살린 값과 스크립트가 넣은 값이 돌릴 때마다 엎치락뒤치락하는 칸이다.
-        styled: 요소마다 계산된 모양까지 적는다.
+        styled: 요소마다 계산된 모양까지 적는다. CSS 가 앞뒤에 그려 넣는 글과 그림글자도 적는다.
         history: 뒤로 가기 기록까지 적는다.
         storage: 브라우저에 담아 둔 값 가운데 이름이 이 꼴인 것을 적는다(비우면 적지 않는다).
     """
@@ -58,7 +58,8 @@ READ = r"""(screen) => {
   const hasValue = el => 'value' in el && !['BUTTON', 'LI'].includes(el.tagName) && !screen.restless.some(selector => el.matches(selector));
   const state = el => (el.disabled ? '|막힘' : '') + (el.checked ? '|골라짐' : '')
     + (hasValue(el) ? '|값=' + el.value : '') + (el.scrollTop > 0 ? '|굴림=' + Math.round(el.scrollTop) : '');
-  const look = el => { const cs = getComputedStyle(el); return '|모양=' + STYLES.map(name => cs.getPropertyValue(name)).join(';'); };
+  const drawn = (el, side) => { const said = getComputedStyle(el, side).content; return ['', 'none', 'normal'].includes(said) ? '' : ';' + side + said; };
+  const look = el => { const cs = getComputedStyle(el); return '|모양=' + STYLES.map(name => cs.getPropertyValue(name)).join(';') + drawn(el, '::before') + drawn(el, '::after'); };
   const walk = (el, depth) => {
     if (['SCRIPT', 'STYLE', 'LINK'].includes(el.tagName)) return;
     out.push(' '.repeat(depth) + el.tagName + '|' + attributes(el) + '|' + ownText(el) + state(el) + (screen.styled ? look(el) : ''));
