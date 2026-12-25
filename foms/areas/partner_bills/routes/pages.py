@@ -52,7 +52,7 @@ def erp_partner_statement_print(statement_id: int):
     order = db.get(Order, stmt.order_id) if stmt is not None else None
     if stmt is None or order is None:
         abort(404)
-    response = make_response(render_template("partner/statement_form.html", **form_context(db, stmt, order)))
+    response = make_response(render_template("partner_portal/statement_form.html", **form_context(db, stmt, order)))
     response.headers["Cache-Control"] = "private, no-store"
     return response
 

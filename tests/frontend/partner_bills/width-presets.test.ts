@@ -74,3 +74,12 @@ it('저장이 막히면 까닭을 보이고 적은 줄을 남긴다', async () =
   expect(textOf(root, STATUS)).toBe('폭을 확인해 주세요');
   expect(names()).toEqual(['기둥', '']);
 });
+
+it('지우는 단추는 무엇을 지우는지 이름으로 알린다', async () => {
+  const { root } = await openPresets();
+
+  await press(root, '[data-pwp-add]');
+
+  expect(Array.from(root.querySelectorAll('[data-pwp-rows] .foms-ps__btn--danger'), (drop) => drop.getAttribute('aria-label')))
+    .toEqual(['기둥 지우기', '이 단추 지우기']);
+});

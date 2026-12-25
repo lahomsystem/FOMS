@@ -15,6 +15,7 @@ const queued: Record<string, Next> = {};
 const composing: Record<string, boolean> = {};
 const waiters: Record<string, (() => void)[]> = {};
 
+export function isComposing(ref: string): boolean { return Boolean(composing[ref]); }
 export function isSaving(ref: string): boolean { return Boolean(saving[ref]); }
 
 export function startCompose(ref: string): void { composing[ref] = true; }

@@ -94,6 +94,10 @@ it('고른 도면에 묶인 제품만 보이고 전체를 고르면 모두 보�
   expect(textOf(root, '[data-pse-scope]')).toContain('1번 도면의 제품 1개만 보는 중 · 전체 제품 2개');
   need(root, '[data-pse-drawings] button').click();
   expect(hidden()).toEqual([false, false]);
+  expect(textOf(root, '[data-pse-dbig]')).toContain('가.png');
+  need(root, '[data-pse-drawings] button:last-child').click();
+  expect(hidden()).toEqual([true, false]);
+  expect(textOf(root, '[data-pse-dbig]')).toContain('나.pdf');
 });
 
 it('뺄 폭을 치는 동안에는 뺀 가로만 보이고 다 적으면 저장한다', async () => {
@@ -119,6 +123,22 @@ it('정해 둔 폭 단추는 그 품목의 것만 보이고 누르면 바로 저
   await pressNamed(root, '기둥 −300');
 
   expect(server.sentTo(SAVE).map((sent) => sent.body)).toEqual([{ version: 3, edits: [{ ref: '1-1', width_minus: 300, width_reason: '기둥' }] }]);
+});
+
+it('한꺼번에 잇달아 고쳐도 첫 값을 먼저 보낸다', async () => {
+  const { root, server, width } = await openStatement(statement(), (s) => s.on(SAVE, () => json({ success: true, data: cut(120, '', 4) })));
+  await pressNamed(root, '가로 고치기');
+  const minus = width('minus');
+
+  for (const value of ['110', '120']) {
+    minus.value = value;
+    minus.dispatchEvent(new Event('change'));
+  }
+  await settled();
+
+  expect(server.sentTo(SAVE).map((sent) => sent.body)).toEqual([
+    { version: 3, edits: [{ ref: '1-1', width_minus: 110, width_reason: '' }] },
+    { version: 4, edits: [{ ref: '1-1', width_minus: 120, width_reason: '' }] }]);
 });
 
 it('저장하는 사이에 또 고치면 마지막 값만 새 판으로 이어 보낸다', async () => {

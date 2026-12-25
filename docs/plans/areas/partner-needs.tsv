@@ -1,2 +1,3 @@
 이름	무엇을 하는 것	쓰는 곳	비슷한 옛 코드
 foms.core.settings: write_setting 에 설명 글	설정 줄을 처음 만들 때 description 칸에 적을 글을 받는다. 지금은 비워 둔다	statement_profile · width_presets · statement_reminder	옛 코드는 줄을 만들 때 '협력사 거래명세서 양식 정보' 같은 글을 적었다. 화면에는 안 나온다. 운영에는 이미 줄이 있어 달라질 것이 없다
+template_warm.py 에 새 템플릿 이름	화면을 미리 데운다	partner_portal/statements.html · statement_view.html · statement_form.html	partner/ 아래 같은 이름의 옛 템플릿

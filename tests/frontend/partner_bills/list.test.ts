@@ -1,6 +1,6 @@
 /** 명세서 목록. 발행 대기와 발행함을 보이고, 찾고, 한꺼번에 발행한다. */
 
-import { expect, it } from 'vitest';
+import { expect, it, onTestFinished } from 'vitest';
 import template from '../../../templates/partner_bills/partials/statements_body.html?raw';
 import { need, press, textOf, textsOf } from '../support/screen';
 import { cut, delayed, json } from '../support/server';
@@ -118,4 +118,25 @@ it('초안을 만드는 동안에는 단추를 또 누를 수 없다', async () 
   await press(root, '[data-ps-order="101"] button');
 
   expect(server.sentTo(`POST ${API}/orders/101/draft`)).toHaveLength(1);
+});
+
+it('짚은 줄까지 부드럽게 내려간다', async () => {
+  const scrolled: unknown[] = [];
+  const real = Element.prototype.scrollIntoView;
+  Element.prototype.scrollIntoView = (how) => { scrolled.push(how); };
+  onTestFinished(() => { Element.prototype.scrollIntoView = real; });
+
+  await openList(undefined, '102');
+
+  expect(scrolled).toEqual([{ behavior: 'smooth', block: 'center' }]);
+});
+
+it('옵션을 채울 주문은 출고일이 없으면 줄표로 보이고 채우는 화면으로 잇는다', async () => {
+  const order = { order_id: 104, org_name: '시험협력사', customer_name: '시험손님라', stage: '도면', confirmed: true, missing: 1, items: 2 };
+  const { root } = await openList((s) => s.on(`GET ${API}/fill`, rows([{ ...order, date: '' }, { ...order, order_id: 105, date: '2026-12-20' }])));
+
+  expect(need(root, '[data-ps-fill]').hidden).toBe(false);
+  expect(textsOf(root, '[data-ps-fill-list] tbody tr:first-child td').slice(0, 5)).toEqual(['-', '시험협력사', '시험손님라', '도면 · 도면 확정됨', '1 / 2개']);
+  expect(textsOf(root, '[data-ps-fill-list] tbody tr:last-child td')[0]).toBe('2026-12-20');
+  expect(root.querySelector('[data-ps-fill-list] a')?.getAttribute('href')).toBe('/erp/statements/orders/104/options');
 });

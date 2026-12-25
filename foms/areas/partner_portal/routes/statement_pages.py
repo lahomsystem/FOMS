@@ -39,7 +39,7 @@ def _context(db, stmt, order) -> dict:
 @partner_required
 def ledger():
     """월 장부."""
-    return render_template("partner/statements.html", org=_org(),
+    return render_template("partner_portal/statements.html", org=_org(),
                            ledger=partner_ledger(get_db(), g.current_user.partner_org_id, request.args.get("month")))
 
 
@@ -61,7 +61,7 @@ def view(statement_id: int):
     mark_viewed(stmt)
     db.commit()
     drawings = [drawing_card(f["no"], f) for f in final_drawings_for_partner(order) if f.get("key")]
-    return render_template("partner/statement_view.html", org=_org(), drawings=drawings,
+    return render_template("partner_portal/statement_view.html", org=_org(), drawings=drawings,
                            questions=questions(db, stmt), **_context(db, stmt, order))
 
 
@@ -70,4 +70,4 @@ def print_form(statement_id: int):
     """양식 인쇄(2장)."""
     db = get_db()
     stmt, order = _statement_or_404(db, statement_id)
-    return render_template("partner/statement_form.html", **_context(db, stmt, order))
+    return render_template("partner_portal/statement_form.html", **_context(db, stmt, order))

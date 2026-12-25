@@ -3,7 +3,7 @@ import { el } from '../lib/dom';
 import { icon } from './icon';
 import { won, type Page } from './page';
 import type { Line } from './types';
-import { drafts, endCompose, isSaving, saveWidth, startCompose, whenIdle, type Draft } from './width-save';
+import { drafts, endCompose, isComposing, isSaving, saveWidth, startCompose, whenIdle, type Draft } from './width-save';
 
 type Panel = { line: Line; wide: number | null; saved: Draft; minus: HTMLInputElement; reason: HTMLInputElement; calc: HTMLElement };
 
@@ -94,7 +94,7 @@ function preview(panel: Panel): void {
 
 async function sendPanel(page: Page, panel: Panel): Promise<void> {
   const { ref } = panel.line;
-  await whenIdle(ref); // 한글 조합이 끝난 값을 보낸다
+  if (isComposing(ref)) await whenIdle(ref); // 한글 조합이 끝난 값을 보낸다
   preview(panel);
   if (!isSaving(ref) && unchanged(panel)) return;
   await saveWidth(page, panel.line, minusOf(panel), panel.reason.value.trim());

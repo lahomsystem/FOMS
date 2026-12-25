@@ -161,3 +161,14 @@ it('분류가 있으면 세 단 고르기 창으로 제품을 고른다', async 
 
   expect(textOf(root, '.foms-pof__base')).toContain('여닫이');
 });
+
+it('분류가 없으면 단가표의 묶음대로 제품을 보인다', async () => {
+  const shown: unknown[] = [];
+  Reflect.set(window, 'ErpSpecPicker', { openSingle: (opts: { groups: unknown }) => shown.push(opts.groups), openMulti: () => undefined });
+  onTestFinished(() => { Reflect.deleteProperty(window, 'ErpSpecPicker'); });
+  const { root } = await openFill();
+
+  await press(root, '.foms-pof__base');
+
+  expect(shown).toEqual([[{ label: '붙박이장', items: [{ value: '슬라이딩', text: '슬라이딩' }, { value: '여닫이', text: '여닫이' }] }]]);
+});
