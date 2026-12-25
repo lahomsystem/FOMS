@@ -60,12 +60,22 @@ export function readJson<T extends object>(text: string): Partial<T> | null {
   }
 }
 
+/** 같은 저장이 두 번 닿아도 서버가 한 번만 처리하게 붙이는 열쇠. */
+export function newKey(prefix: string): string {
+  try {
+    if (typeof window.crypto?.randomUUID === 'function') return window.crypto.randomUUID();
+  } catch { /* 난수를 못 만들면 아래 값으로 대신한다. */ }
+  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
+}
+
 /** 저장을 부탁하고 답을 읽는다. 연결이 끊기면 브라우저가 준 까닭을 그대로 던진다. */
-export async function sendJson<T extends object>(url: string, body: object): Promise<Answer<T & Refusal>> {
+export async function sendJson<T extends object>(
+  url: string, body: object, headers: Record<string, string> = {},
+): Promise<Answer<T & Refusal>> {
   const response = await fetch(url, {
     method: 'POST',
     credentials: 'same-origin',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...headers },
     body: JSON.stringify(body),
   });
   const data = await response.json().catch(() => null) as (T & Refusal) | null;

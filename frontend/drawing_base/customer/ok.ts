@@ -5,7 +5,7 @@
  */
 import { offer } from '../../shell/hub';
 import { toast } from '../../shell/shared-scripts';
-import { type Answer, type Refusal, attr, openerOf, postJson, q, reasonOf, setDisabled, show, startOnce, targetOf, typed } from './dom';
+import { type Answer, type Refusal, attr, newKey, openerOf, postJson, q, reasonOf, setDisabled, show, startOnce, targetOf, typed } from './dom';
 import { finished, waiting } from './signal';
 
 interface Approval extends Refusal {
@@ -34,13 +34,6 @@ function stayUrl(orderId: string): string {
   return `/erp/drawing-workbench/${encodeURIComponent(orderId)}?tab=timeline`;
 }
 
-function randomKey(): string {
-  try {
-    if (typeof window.crypto?.randomUUID === 'function') return window.crypto.randomUUID();
-  } catch { /* 난수를 못 만들면 아래 값으로 대신한다. */ }
-  return `dwok-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
-}
-
 function approvedText(data: Approval): string {
   if (data.auto_transitioned || data.next_stage) return '생산으로 넘겼어요';
   if (data.all_approved !== false) return '고객 컨펌을 승인했어요';
@@ -57,7 +50,7 @@ function readApproval(answer: Answer<Approval>): Handed {
 
 /** 고객컨펌 단계를 승인한다. 곧 생산으로 넘기는 일이다. */
 async function approve(orderId: string): Promise<Handed> {
-  return readApproval(await postJson<Approval>(`/api/orders/${encodeURIComponent(orderId)}/quest/approve`, { idempotency_key: randomKey() }));
+  return readApproval(await postJson<Approval>(`/api/orders/${encodeURIComponent(orderId)}/quest/approve`, { idempotency_key: newKey('dwok') }));
 }
 
 function okMode(root: Element, opener: Element | null): string {

@@ -132,7 +132,7 @@
   "test": "tests/frontend/drawing_base/customer-ok.test.ts::고객컨펌까지만 하고 생산으로 넘기지 않은 채 진행 기록으로 간다"
  },
  "static/js/foms/drawing-customer-ok.js:randomKey": {
-  "why": "타입을 붙이고 화살표 꼴로 적었다. 하는 일은 같다",
+  "why": "여러 파일에 같은 꼴로 있던 것을 한 곳에 모았다",
   "test": "tests/frontend/drawing_base/customer-ok.test.ts::난수를 못 만드는 브라우저에서도 넘기기에 새 번호를 붙인다"
  },
  "static/js/foms/drawing-customer-ok.js:approve": {

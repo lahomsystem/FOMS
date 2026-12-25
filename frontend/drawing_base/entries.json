@@ -1,1 +1,11 @@
-{"shared": {"drawing-base-customer": "customer/main.ts"}}
+{
+  "shared": {
+    "drawing-base-customer": "customer/main.ts",
+    "drawing-base-items": "items/main.ts"
+  },
+  "styles": {
+    "drawing-base-workbench-as.css": "css/workbench-as.css",
+    "drawing-base-workbench-final-handover.css": "css/workbench-final-handover.css",
+    "drawing-base-workbench-remake.css": "css/workbench-remake.css"
+  }
+}

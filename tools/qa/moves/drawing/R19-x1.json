@@ -18,7 +18,8 @@
     "static/js/foms/drawing-customer-ok.js:q",
     "static/js/foms/drawing-customer-ok.js:attr",
     "static/js/foms/drawing-customer-ok.js:show",
-    "static/js/foms/drawing-customer-ok.js:postJson"
+    "static/js/foms/drawing-customer-ok.js:postJson",
+    "static/js/foms/drawing-customer-ok.js:randomKey as newKey"
    ]
   },
   "frontend/drawing_base/customer/signal.ts": {
@@ -106,7 +107,6 @@
     "static/js/foms/drawing-customer-ok.js:PENDING",
     "static/js/foms/drawing-customer-ok.js:busy",
     "static/js/foms/drawing-customer-ok.js:stayUrl",
-    "static/js/foms/drawing-customer-ok.js:randomKey",
     "static/js/foms/drawing-customer-ok.js:approve",
     "static/js/foms/drawing-customer-ok.js:okMode",
     "static/js/foms/drawing-customer-ok.js:resetOk",

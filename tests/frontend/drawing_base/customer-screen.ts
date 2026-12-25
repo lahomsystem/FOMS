@@ -6,9 +6,11 @@ import modals from '../../../templates/drawing_base/workbench_customer_send_moda
 import { need, plainHtml } from '../support/screen';
 
 const MARKS = ['SEND', 'SELF_SMS', 'OK'].map((name) => `__FOMS_DRAWING_CUSTOMER_${name}_BOUND`)
-  .concat('__FOMS_DRAWING_OK_SCOPE_BOUND', '__FOMS_DRAWING_REVISION_EDIT_BOUND', '__FOMS_DRAWING_URGENT_PC_BOUND');
+  .concat('__FOMS_DRAWING_OK_SCOPE_BOUND', '__FOMS_DRAWING_REVISION_EDIT_BOUND', '__FOMS_DRAWING_URGENT_PC_BOUND',
+    '__FOMS_DRAWING_ITEM_CANCEL_BOUND', '__FOMS_DRAWING_REMOVE_ONE_BOUND');
 const NAMES = ['FOMSCustomerDialog', 'FomsCustomerSend', 'fomsDrawingOkScope', 'fomsDrawingRevisionExtras', 'fomsDrawingCancelWarn',
-  'fomsDrawingUploadRevisionFiles', 'fomsUrgentCall', 'bootstrap', 'fomsShowToast'];
+  'fomsDrawingUploadRevisionFiles', 'fomsUrgentCall', 'bootstrap', 'fomsShowToast',
+  'fomsConfirmedItemRemoveIntercept', '__erpLastStructuredData', '__erpLastMutationVersion', 'erpResolveCurrentOrderId'];
 
 export interface Page {
   /** 화면을 새로 읽은 횟수를 센다. */
@@ -35,12 +37,14 @@ function forget(): void {
   [...MARKS, ...NAMES].forEach((name) => { delete names[name]; });
 }
 
-/** 창들을 문서에 붙이고 엔트리를 싣는다. 시험이 끝나면 문서에 건 것을 모두 거둔다. */
-export async function openPage(): Promise<Page> {
+export const openPage = (): Promise<Page> => openPageWith(plainHtml(sendModal) + plainHtml(modals), load);
+
+/** 창들을 문서에 붙이고 스크립트를 싣는다. 시험이 끝나면 문서에 건 것을 모두 거둔다. */
+export async function openPageWith(html: string, start: () => Promise<unknown>): Promise<Page> {
   const moves: string[] = [];
   const toasts: string[] = [];
   forget();
-  document.body.innerHTML = plainHtml(sendModal) + plainHtml(modals);
+  document.body.innerHTML = html;
   const listeners: Parameters<Document['removeEventListener']>[] = [];
   const add = document.addEventListener.bind(document);
   vi.spyOn(document, 'addEventListener').mockImplementation((...args: Parameters<Document['addEventListener']>) => {
@@ -57,7 +61,7 @@ export async function openPage(): Promise<Page> {
     document.body.innerHTML = '';
     forget();
   });
-  await load();
+  await start();
   return { reload, moves, toasts };
 }
 
