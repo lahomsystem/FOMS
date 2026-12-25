@@ -43,3 +43,28 @@ def test_day_of_each_line(monkeypatch: pytest.MonkeyPatch, code: ModuleType) -> 
     lines = [dated, hoped, bare]
     assert _days(monkeypatch, code, lines, None, SPAN, {hoped: date(2026, 12, 15)}) == ["2026-12-12", "2026-12-15", SPAN[0]]
     assert _days(monkeypatch, code, lines, "2026-12-16", None, {}) == ["2026-12-16"] * 3
+
+
+@pytest.mark.parametrize("code", [dashboard, page], ids=["old", "new"])
+def test_days_on_the_edges_of_the_span_count(monkeypatch: pytest.MonkeyPatch, code: ModuleType) -> None:
+    """기간의 첫날과 끝날에 잡힌 일정도 그 날짜로 적는다."""
+    hoped = date(2026, 12, 15)
+    first, last = _Line(SPAN[0], "2026-12-14"), _Line(SPAN[1], "2026-12-21")
+    assert _days(monkeypatch, code, [first, last], None, SPAN, {first: hoped, last: hoped}) == list(SPAN)
+
+
+@pytest.mark.parametrize("day, span", [("2026-12-16", None), (None, SPAN)], ids=["day", "span"])
+def test_file_name_and_headers_are_the_same(
+    monkeypatch: pytest.MonkeyPatch, day: str | None, span: tuple[str, str] | None,
+) -> None:
+    """내려받는 파일 이름과 머리글이 옛 코드와 같다."""
+    seen = []
+    for code in (dashboard, page):
+        monkeypatch.setattr(code, "build_shipment_xlsx", lambda rows, day_of: b"x")
+        with Flask(__name__).test_request_context():
+            seen.append(dict(code._shipment_xlsx_response([], day, span, {}).headers))
+    assert seen[0] == seen[1]
+    name = seen[1]["Content-Disposition"]
+    assert name.startswith('attachment; filename="') and "filename*=UTF-8''%" in name
+    assert (day or SPAN[1]) in name
+    assert seen[1]["Cache-Control"] == "private, no-store"
