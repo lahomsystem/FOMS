@@ -1,12 +1,4 @@
 {
-  "foms/api/shipment/packing.py:logger": {
-    "why": "로그를 남기는 자리다. 주소 파일 routes/api.py 에 같은 이름으로 두었고, 로그에 찍히는 파일 이름만 새 파일이 된다.",
-    "test": "tests/domains/test_packing_factory_api.py::test_new_code_keeps_versions_receipts_and_records_the_same"
-  },
-  "foms/api/shipment/packing.py:PACKING_WRITE_POLICY_ID": {
-    "why": "저장하는 파일 service/packing_save.py 로 옮겼고 값은 같다. 영수증 줄과 되풀이 요청을 가르는 값에 그대로 들어간다.",
-    "test": "tests/domains/test_packing_factory_api.py::test_new_code_keeps_versions_receipts_and_records_the_same"
-  },
   "foms/api/shipment/packing.py:_PackingGateError": {
     "why": "service/packing_save.py 의 NotReadyToDepart 다. 이름만 바꿨고 답은 같은 글과 400 이다.",
     "test": "tests/domains/test_packing_factory_api.py::test_new_code_answers_and_stores_the_same"
@@ -53,10 +45,6 @@
   },
   "foms/api/shipment/packing.py:_read_payload": {
     "why": "service/packing_view.py 의 order_payload 다. 사람을 세션에서 다시 읽지 않고 부르는 쪽에서 받는다.",
-    "test": "tests/domains/test_packing_factory_api.py::test_new_code_answers_and_stores_the_same"
-  },
-  "foms/api/shipment/packing.py:_DAY": {
-    "why": "날짜 꼴을 보는 식이다. service/packing_view.py 로 옮겼고 값은 같다.",
     "test": "tests/domains/test_packing_factory_api.py::test_new_code_answers_and_stores_the_same"
   },
   "foms/services/shipment/packing_factory.py:_record": {

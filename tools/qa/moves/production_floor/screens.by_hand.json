@@ -30,5 +30,13 @@
   "templates/production/partials/home_parts_overlays.html": {
     "why": "[내 기록 쓰기] 단추가 받을 옛 스크립트 주소 열 대신 새 묶음 둘(펜 · 태블릿 앱의 펜 다리)의 주소를 적는다. 보이는 줄은 같다.",
     "test": "tests/domains/test_production_home_fragment_304.py::test_new_home_answers_the_same"
+  },
+  "templates/production/partials/home_parts.html": {
+    "why": "탭 이름으로 조각의 경로를 이어 붙이는 줄이라 도구가 경로를 바꿔 견주지 못한다. 부르는 폴더만 새 폴더(production_floor)로 바꿨다.",
+    "test": "tests/domains/test_production_home_fragment_304.py::test_new_home_answers_the_same"
+  },
+  "templates/production/partials/home_day_pane.html": {
+    "why": "이 파일은 같고, 불러 쓰는 home_parts 가 탭 조각을 새 폴더에서 부르는 것만 다르다.",
+    "test": "tests/domains/test_production_home_fragment_304.py::test_new_home_answers_the_same"
   }
 }

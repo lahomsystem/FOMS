@@ -98,5 +98,9 @@
   "foms/api/production/part_marks.py:_run": {
     "why": "part_mark_answers.py 로 옮겨 run_write 가 되었고, 거절 답을 만드는 부분은 _refused 로 나눴다. 저장하고 되돌리는 차례는 같다.",
     "test": "tests/domains/test_production_part_marks_api.py::test_new_code_answers_and_stores_the_same"
+  },
+  "foms/api/production/part_sheet.py:PC_MACROS": {
+    "why": "PC 줄의 칸을 그리는 조각을 새 현장 템플릿 폴더에서 부른다. 조각의 내용은 옛것과 같다.",
+    "test": "tests/domains/test_production_materials_screen.py::test_part_sheet_redraw_keeps_the_cell"
   }
 }
