@@ -136,6 +136,7 @@ class AreaProfile:
         windows: 뿌리 밖에 뜨는 창(선택자).
         unseen: 화면에 드러나지 않아 견주지 않을 속성과 style 의 이름.
         away: 화면을 떠났다 돌아올 때 잠깐 다녀올 주소. 이 준비물에서 열리는 화면이어야 한다.
+        left_behind: 옛 화면이 떠난 뒤에도 문서에 남겨 두던 것(선택자). 새 화면은 치우므로, 떠난 뒤를 견줄 때만 양쪽에서 뺀다.
         api, screens, behave: `compare_area.py` 가 견줄 것.
         shots, phone_shots: 나란히 찍을 장면(PC · 태블릿, 휴대폰).
         presses, phone_presses: 스위치를 바꾼 뒤 눌러 볼 것(PC · 태블릿, 휴대폰).
@@ -152,6 +153,7 @@ class AreaProfile:
     windows: str = ".modal.show, dialog[open]"
     unseen: tuple[str, ...] = ()
     away: str = "/erp/dashboard"
+    left_behind: tuple[str, ...] = ()
     api: tuple[ApiRun, ...] = ()
     screens: tuple[ScreenRun, ...] = ()
     behave: tuple[BehaveRun, ...] = ()

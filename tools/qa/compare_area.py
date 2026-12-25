@@ -89,7 +89,8 @@ def jobs(area: str, profile: AreaProfile) -> dict[str, Job]:
         for size in run.sizes:
             add(f"screens-{run.name}-{size}", command("tools/qa/same_styles.py", area, profile, run.clock, "--sizes", size, "--show", "40",
                                                       "--urls", f"tools/qa/urls/{run.urls}", *left_out), run.env)
-    gone = [word for selector in sorted({one for run in profile.screens for one in run.without}) for word in ("--without", selector)]
+    dropped = {*profile.left_behind, *(one for run in profile.screens for one in run.without)}
+    gone = [word for selector in sorted(dropped) for word in ("--without", selector)]
     for size in SIZES if leaving_scenes(profile.page) else ():
         add(f"screens-leave-{size}", command("tools/qa/same_styles.py", area, profile, DAY, "--sizes", size, "--show", "40",
                                              "--leave", profile.page, *gone),

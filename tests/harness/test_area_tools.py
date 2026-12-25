@@ -114,6 +114,12 @@ def test_what_the_new_screen_dropped_is_also_left_out_after_leaving():
     assert words[-4:] == ["--without", "#chain", "--without", "#tabs"]
 
 
+def test_what_the_old_screen_left_behind_is_left_out_only_after_leaving():
+    work = jobs("made_up", replace(MADE_UP, page="/erp/history/", screens=(ScreenRun("one", "made_up_home.txt"),), left_behind=("#old-window",)))
+    assert shlex.split(work["screens-leave-pc"].command)[-2:] == ["--without", "#old-window"]
+    assert "#old-window" not in work["screens-one-pc"].command
+
+
 def test_leaving_goes_to_every_other_tab_and_through_the_screen():
     scenes = leaving_scenes("/erp/completion?week=1")
     direct, through = scenes[:-2], scenes[-2:]

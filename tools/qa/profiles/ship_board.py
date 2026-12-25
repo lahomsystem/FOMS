@@ -24,6 +24,7 @@ PROFILE = AreaProfile(
     fixture="shipment",
     tests="ship_board.txt",
     away="/erp/construction/dashboard",
+    left_behind=("#shipmentAsRecommendModal", "#scheduleMapModal"),
     api=(
         ApiRun("read", "ship_board_read.txt"),
         ApiRun("read-pg", "ship_board_read.txt", pg=True),
