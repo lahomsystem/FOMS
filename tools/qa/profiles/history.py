@@ -48,6 +48,7 @@ PROFILE = AreaProfile(
         ApiRun("read-phone", "history_read.txt", phone=True)),
     screens=(
         ScreenRun("desk", "history_screens_pc.txt", ("pc", "tablet")),
+        ScreenRun("rows", "history_screens_rows.txt", ("pc",)),
         ScreenRun("hand", "history_screens_phone.txt", ("phone",))),
     behave=(
         BehaveRun("pc", "history", ("pc_filters", "pc_rows", "pc_pages", "pc_shell")),

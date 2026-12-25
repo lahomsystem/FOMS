@@ -1,0 +1,13 @@
+# 과거 이력의 주문 줄을 폈다 접는 것. PC 크기로만 돌린다.
+# 태블릿을 가로로 들면 펴는 화살표가 보이지 않고, 줄을 누르면 열리던 옆 창은 새 화면에 두지 않는다(2026-12-25 빼기로 하심).
+#   python -X utf8 tools/qa/compare_area.py history <새 코드 폴더> screens --only 'screens-rows-*'
+
+# 줄 펴기 · 접기
+/erp/history/?date_from=2026-03-02&date_to=2026-03-02&from_search=1 >> .history-chevron[data-order-id="152"]
+/erp/history/?date_from=2026-03-02&date_to=2026-03-02&from_search=1 >> .history-chevron[data-order-id="152"] >> .history-chevron[data-order-id="152"]
+/erp/history/?date_from=2026-03-02&date_to=2026-03-02&from_search=1 >> .history-chevron[data-order-id="153"]
+
+# 줄을 누름: PC 에서는 아무 일도 없다
+/erp/history/?date_from=2026-03-02&date_to=2026-03-02&from_search=1 >> .history-main-row:has([data-order-id="146"]) td:nth-of-type(3)
+/erp/history/?date_from=2026-03-02&date_to=2026-03-02&from_search=1 >> .history-main-row:has([data-order-id="152"]) td:nth-of-type(3)
+/erp/history/?date_from=2026-03-02&date_to=2026-03-02&from_search=1 >> .history-main-row:has([data-order-id="153"]) td:nth-of-type(3)

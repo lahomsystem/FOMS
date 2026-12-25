@@ -14,8 +14,9 @@ PAGE = "/erp/history/"
 SHELL = ".erp-history-mobile-shell"
 #: 셸 머리는 다른 구역 것이고 알림 수가 때에 따라 다르다. 화면 몸통만 적는다.
 BODY = (".erp-history-mobile-v2", f"{SHELL} .foms-shell-desktop-only")
+#: 줄에 붙던 옆 창 주소와 주문 번호 표시는 새 화면에 없다(옆 창을 빼기로 하심, 2026-12-25).
 LOOK = Look(page=PAGE, screen=Screen(whole=BODY, texts=BODY, history=True, storage="foms[._](tablet|fs)",
-                                    unseen=("class", "style", "hidden"), styled=True),
+                                    unseen=("class", "style", "hidden", "data-foms-sheet-url", "data-order-id"), styled=True),
             quiet=("/api/notices", "notif", "favicon"))
 #: 2026-03-02 에 넣은 지난 주문들. 품목과 돈이 갈리는 주문(145-155)이 모두 이날 것이다.
 OLD_ORDERS = f"{PAGE}?date_from=2026-03-02&date_to=2026-03-02&from_search=1"
@@ -50,7 +51,7 @@ def pc_rows(tab: Tab) -> None:
         tap(tab, f'.history-chevron[data-order-id="{order}"]')
     tab.click('#detail-152 img')
     tab.key("Escape")
-    tab.click('.history-main-row[data-order-id="146"] td', 2)
+    tab.click('.history-main-row:has([data-order-id="146"]) td', 2)
 
 
 @patient

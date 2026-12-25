@@ -18,16 +18,6 @@
 /erp/history/?mine=1&from_search=1
 @sales /erp/history/?mine=1&stage=COMPLETED
 
-# 줄 펴기 · 접기
-/erp/history/?date_from=2026-03-02&date_to=2026-03-02&from_search=1 >> .history-chevron[data-order-id="152"]
-/erp/history/?date_from=2026-03-02&date_to=2026-03-02&from_search=1 >> .history-chevron[data-order-id="152"] >> .history-chevron[data-order-id="152"]
-/erp/history/?date_from=2026-03-02&date_to=2026-03-02&from_search=1 >> .history-chevron[data-order-id="153"]
-
-# 줄을 누름: 태블릿에서는 옆 창이 열린다
-/erp/history/?date_from=2026-03-02&date_to=2026-03-02&from_search=1 >> .history-main-row[data-order-id="146"] td:nth-of-type(3)
-/erp/history/?date_from=2026-03-02&date_to=2026-03-02&from_search=1 >> .history-main-row[data-order-id="152"] td:nth-of-type(3)
-/erp/history/?date_from=2026-03-02&date_to=2026-03-02&from_search=1 >> .history-main-row[data-order-id="153"] td:nth-of-type(3)
-
 # 글자 크기 · 쪽 넘기기
 /erp/history/?stage=COMPLETED >> [data-foms-fs-step="1"]
-/erp/history/?stage=COMPLETED >> .page-link
+/erp/history/?stage=COMPLETED >> .page-link[href*="page=2"]

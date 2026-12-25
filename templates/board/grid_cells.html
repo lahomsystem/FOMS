@@ -5,7 +5,9 @@
                         {{ o.customer_name }}
                         {{ channel_mark(o.channel_source) }} {{ partner_mark(o.partner_name|default(none, true)) }}
                         {% if (o.orderer_name or '')|string and company.brand_keyword in (o.orderer_name or '') %}
-                        <img src="{{ url_for('static', filename='images/lahom-logo.png') }}" alt="{{ company.brand_label }}" class="erp-lahom-logo ms-1" title="{{ company.brand_label }} 주문">{# noqa: FOMS1 — 회사 로고 파일과 그 모양의 이름은 아직 공용 파일에 있다 #}
+                        {%- for brand in company.brands if brand.label == company.brand_label %}
+                        <img src="{{ url_for('static', filename=brand.logo) }}" alt="{{ brand.label }}" class="erp-lahom-logo ms-1" title="{{ brand.label }} 주문">{# noqa: FOMS1 — 이 모양의 이름은 아직 공용 파일에 있다 #}
+                        {%- endfor %}
                         {% endif %}
                       </span>
                       {#- 협력사만: 이름 다음 줄, 결제 앞. 보낸 것만. 없으면 줄도 없다. -#}
