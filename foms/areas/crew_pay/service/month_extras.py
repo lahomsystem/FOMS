@@ -6,7 +6,7 @@ from typing import Any, Iterable, Mapping, Optional
 
 from foms.areas.crew_pay.service.classify import price_version
 from foms.areas.crew_pay.service.manual_lines import day_manuals, manual_money
-from foms.areas.crew_pay.service.names import norm_name
+from foms.areas.crew_pay.schemas.worker_key import norm_name
 from foms.areas.crew_pay.service.pending import pending_by_day, pending_dicts
 from foms.services.datetime_kst import format_datetime_kst
 from foms.services.geocode_helpers import extract_address_from_order
@@ -85,7 +85,7 @@ def _record(meta: EntryMeta, entry_id: Any) -> Optional[dict[str, Any]]:
 
 
 # --------------------------------------------------------------------------- #
-# 붙이기(순수)
+# 붙이기 — 값만 다루고 DB 는 읽지 않는다
 # --------------------------------------------------------------------------- #
 def _line_money(ln: Mapping[str, Any], *, is_as: bool) -> int:
     """합계에 드는 그 줄 돈(:func:`days.person_totals` 와 같은 규칙 — 확인 필요 줄 · 안 간 AS 줄은 0)."""

@@ -6,12 +6,12 @@ import csv
 import io
 from typing import Any
 
-from foms.services.sales_commission import calc
+from foms.areas.commission.service import calc
 
 __all__ = ["DEAL_LABELS", "HEADERS", "build_closing_csv", "export_filename"]
 
 DEAL_LABELS = {
-    calc.DEAL_LAHOM: "라홈",
+    calc.DEAL_LAHOM: "라홈",  # noqa: FOMS1 — 옛 화면과 엑셀에 나가는 글이다
     calc.DEAL_HAUD: "하우드",
     calc.DEAL_PERSONAL: "개인영업",
     calc.DEAL_MANUAL: "회계팀 지정",
@@ -49,7 +49,7 @@ def _text(value: Any) -> str:
 
 
 def _day(value: Any) -> str:
-    """``"2030-04-10 14:03"`` → ``"2030-04-10"``. 비었으면 빈 칸."""
+    """때 글자에서 날짜만 남긴다. 비었으면 빈 칸."""
     return str(value or "")[:10]
 
 

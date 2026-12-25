@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date
 from typing import Any, Optional
 
-from foms.areas.crew_pay.service.statements import CLOSED_STATUSES
+from foms.areas.crew_pay.schemas.month_kinds import CLOSED_STATUSES
 from models import InstallerPayStatement
 
 MSG_FUTURE = "앞날 가불은 적을 수 없습니다."

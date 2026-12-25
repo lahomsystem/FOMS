@@ -8,8 +8,8 @@ from foms.areas.crew_pay.queries.overrides import _live_overrides
 from foms.areas.crew_pay.service.entries import EntryError, _lock_then_check_month, create_entry, parse_entry
 from foms.areas.crew_pay.service.entry_inputs import entries_to_inputs
 from foms.areas.crew_pay.service.lines import build_lines
-from foms.areas.crew_pay.service.names import norm_name
-from foms.services.installer_pay import month_view as mv
+from foms.areas.crew_pay.schemas.worker_key import norm_name
+from foms.areas.crew_pay.service import month_view as mv
 from models import InstallerPayEntry, Order
 
 TOGETHER = ("FIRST", "ALL", "ONE")

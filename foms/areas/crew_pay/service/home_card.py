@@ -9,7 +9,7 @@ from foms.areas.crew_pay.service.settings_phone import linked_names_from_value, 
 from foms.areas.crew_pay.service.statements import is_month_closed
 from foms.services import datetime_kst
 from foms.services.construction.as_installer import account_as_installer
-from foms.services.installer_pay import phone_view
+from foms.areas.crew_pay.service import phone_view
 
 logger = logging.getLogger(__name__)
 PAY_PAGE_ENDPOINT = "installer_pay_web.my_installer_pay"
@@ -31,7 +31,7 @@ def _card(db: Any, user_id: int, name: str) -> Optional[dict[str, Any]]:
                             month_closed=closed, ask=None, today=today, link=lambda _m: "")
     hero = view.get("hero")
     if not hero:
-        # 이번 달 일이 아직 없어도 칸은 0원으로 둔다(사장님 12-19 "0원으로 보여 주기") — 어디서 보는지 늘 같게.
+        # 이번 달 일이 아직 없어도 칸은 0원으로 둔다 — 어디서 보는지 늘 같게.
         kind = "closed" if closed else "wait"
         hero = {"label": f"{int(month[5:7])}월 받으실 돈" if closed else "지금까지 받으실 돈", "net": "0",
                 "badge": phone_view.badge(kind, month, None)}
@@ -44,7 +44,7 @@ def _card(db: Any, user_id: int, name: str) -> Optional[dict[str, Any]]:
 def home_pay_card(db: Any, user: Any) -> Optional[dict[str, Any]]:
     """시공 홈 칸 자료 ``{label, net, badge:{kind,text}}``. 붙은 기사님이 아니거나 셈이 안 되면 ``None``."""
     if user is None or getattr(user, "partner_org_id", None) is not None or account_as_installer(user):
-        return None   # AS 담당 기사님은 시공비 정산에서 뺀다(사장님 12-22)
+        return None   # AS 담당 기사님은 시공비 정산에서 뺀다
     try:
         user_id = int(user.id)
         name = linked_worker_name(db, user_id)

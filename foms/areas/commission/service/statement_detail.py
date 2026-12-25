@@ -5,6 +5,7 @@ from __future__ import annotations
 from types import SimpleNamespace
 from typing import Any, Iterable, Optional
 
+from foms.areas.commission.schemas.numbers import as_int
 from foms.areas.commission.service.read_model import scope_filters
 from foms.services.auth.freelancer_orders import prime_freelancer_access
 from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
@@ -18,7 +19,7 @@ from foms.services.estimate_service import (
 from foms.services.files.list_thumb import list_thumb_url
 from foms.services.orders.drawing_confirm_partial import is_item_cancelled
 from foms.services.orders.order_mutation_policy import user_can_read_order
-from foms.services.sales_commission import calc
+from foms.areas.commission.service import calc
 from foms.services.settlement_source import ARRAY_ITEMS, fetch_settlement_rows
 from models import Order
 
@@ -42,7 +43,7 @@ def _spec_text(item: dict) -> str:
     """규격 · 색 · 수량을 한 줄로("2400 × 2300 · 화이트 · 1개"). 빈 칸은 뺀다."""
     spec = " / ".join(part.strip() for part in str(_format_spec_rows(item) or "").splitlines() if part.strip())
     color = str(item.get("color") or "").strip()
-    quantity = calc._as_int(item.get("quantity"))
+    quantity = as_int(item.get("quantity"))
     bits = [spec, color, f"{quantity}개" if quantity and quantity > 0 else ""]
     return " · ".join(bit for bit in bits if bit)
 
@@ -83,7 +84,7 @@ def build_order_detail(sd: Any) -> dict[str, Any]:
         filename = entry.get("filename") or "도면"
         drawings.append({
             "view_url": view,
-            # 96x72 칸 <img src> 전용 320px 작은 그림(SPEC 2026-11-19). 크게 보기(data-view-url) · 링크는 view_url(원본).
+            # 96x72 칸 <img src> 전용 320px 작은 그림. 크게 보기(data-view-url) · 링크는 view_url(원본).
             "thumb_url": list_thumb_url(entry.get("key")) or view,
             "download_url": (entry.get("download_url") or view).strip(),
             "filename": filename,
@@ -111,7 +112,7 @@ def order_details(db: Any, viewer: Any, order_ids: Iterable[Any]) -> dict[int, d
     Returns:
         ``{order_id: build_order_detail 결과}``. 지워졌거나 초안 · 협력사 주문, 볼 수 없는 주문은 없다.
     """
-    ids: list[int] = sorted({oid for oid in (calc._as_int(i) for i in order_ids) if oid and oid > 0})
+    ids: list[int] = sorted({oid for oid in (as_int(i) for i in order_ids) if oid and oid > 0})
     if not ids:
         return {}
     rows = fetch_settlement_rows(db, (Order.id,), scope_filters() + (Order.id.in_(ids),), DETAIL_SD_SPEC)
@@ -131,5 +132,5 @@ def shipping_changed(detail: Optional[dict[str, Any]], frozen_shipping: Any) -> 
     if not detail:
         return False
     now = detail.get("shipping_price")
-    frozen = calc._as_int(frozen_shipping)
+    frozen = as_int(frozen_shipping)
     return now is not None and frozen is not None and int(now) != frozen

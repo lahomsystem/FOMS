@@ -7,7 +7,8 @@ from datetime import date
 from typing import Any, Iterable, Mapping, Optional
 
 from foms.areas.crew_pay.service.days import DEFAULT_MIN_DAY_UNITS
-from foms.areas.crew_pay.service.statements import STATUS_PAID, add_filled_units
+from foms.areas.crew_pay.schemas.month_kinds import STATUS_PAID
+from foms.areas.crew_pay.service.statements import add_filled_units
 from foms.services.datetime_kst import format_datetime_kst
 
 _MONTH_RE = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
@@ -46,7 +47,7 @@ def _month_word(month: Any) -> str:
 
 
 def _day_label(day: Any) -> str:
-    """``"2031-03-05"`` → ``"03/05(수)"`` (시안 ⑤ 날짜 꼴). 못 읽으면 글 그대로."""
+    """날짜 글자를 ``"03/05(수)"`` 꼴로 바꾼다. 못 읽으면 글 그대로."""
     text = str(day or "")
     found = _DAY_RE.match(text)
     if not found:
@@ -142,7 +143,7 @@ def _day_view(day: Mapping[str, Any]) -> Optional[dict[str, Any]]:
             total += _int(extra.get("amount"))
     if not rows:
         return None
-    # 하루 자수는 "최소 자수 포함" 값(채움이 붙은 날만 그날 최소 자수, 2026-12-09 사장님) — AS 방문만 있는 날은 자수 칸 없음
+    # 하루 자수는 "최소 자수 포함" 값(채움이 붙은 날만 그날 최소 자수) — AS 방문만 있는 날은 자수 칸 없음
     filled = day.get("units_filled", day.get("units"))
     units = _units(filled) if _positive(filled) else ""
     return {"label": _day_label(day.get("day")), "jobs": f"{jobs}건" if jobs else "", "units": units,

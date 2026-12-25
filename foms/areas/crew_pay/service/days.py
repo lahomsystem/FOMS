@@ -13,7 +13,7 @@ from foms.areas.crew_pay.service.freight import freight_for_km, km_from_meters
 from foms.areas.crew_pay.service.freight_region import REASON_NO_REGION, region_freight, region_table
 from foms.areas.crew_pay.service.lines import round_won
 from foms.areas.crew_pay.service.manual_lines import fixed_money
-from foms.areas.crew_pay.service.names import norm_name
+from foms.areas.crew_pay.schemas.worker_key import norm_name
 from foms.areas.crew_pay.service.sized import house_fill
 
 __all__ = [
@@ -318,7 +318,7 @@ def compute_days(lines: LinesResult, *, config: Optional[Mapping[str, Any]] = No
     """기사님 · 하루마다 묶어 최소 자수 채움 · 운임 · 추가 금액을 낸다(§5.1.2 '나').
 
     Args:
-        lines: :func:`~foms.services.installer_pay.lines.build_lines` 결과.
+        lines: :func:`~foms.areas.crew_pay.service.lines.build_lines` 결과.
         distances_m: ``{주문 번호: 본사→현장 편도 미터}`` — 쓸 수 없는 거리(:func:`usable_distance_m` 이 None)는 None 이나 빼 둔다.
         manual_km: 담당자가 직접 넣은 km(``{주문 번호: km}``) — 있으면 잰 거리보다 먼저.
         addresses: ``{주문 번호: 현장 주소}`` — 지역 운임표가 있는 기사님의 운임에만 쓴다.

@@ -15,7 +15,7 @@ from foms.areas.crew_pay.service.settings import InstallerPaySettingsError, load
 from foms.areas.crew_pay.service.settings_phone import worker_account_choices
 from foms.core.db import get_db
 from foms.services.common.address_converter import FOMSAddressConverter
-from foms.services.installer_pay import live_cache
+from foms.areas.crew_pay.service import live_cache
 from models import InstallerPayDistance, Order, SecurityLog
 
 logger = logging.getLogger(__name__)

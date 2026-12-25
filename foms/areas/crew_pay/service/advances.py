@@ -6,10 +6,10 @@ from datetime import date
 from typing import Any, Callable, Iterable, Mapping, Optional
 
 from foms.areas.crew_pay.queries.entries import read_advances
-from foms.areas.crew_pay.service.adjust import shift_month
+from foms.areas.crew_pay.schemas.month_names import shift_month
 from foms.areas.crew_pay.service.days import TAX_NONE, tax_breakdown
-from foms.areas.crew_pay.service.names import norm_name
-from foms.areas.crew_pay.service.statements import CLOSED_STATUSES
+from foms.areas.crew_pay.schemas.worker_key import norm_name
+from foms.areas.crew_pay.schemas.month_kinds import CLOSED_STATUSES
 
 #: 열린 지난달을 다시 셈하며 거슬러 가는 최대 달 수.
 LOOKBACK_MONTHS = 2

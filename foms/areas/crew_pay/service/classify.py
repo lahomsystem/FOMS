@@ -5,8 +5,9 @@ from __future__ import annotations
 import re
 from typing import Any, Iterable, Mapping, Optional
 
+from foms.areas.crew_pay.schemas.line_types import CATEGORY_NOT_INSTALL
+
 __all__ = [
-    "CATEGORY_NOT_INSTALL",
     "DEFAULT_CATEGORY_RULES",
     "DEFAULT_HEIGHT_RULES",
     "HEIGHT_MAX_MM",
@@ -16,9 +17,6 @@ __all__ = [
     "price_version",
     "unit_price",
 ]
-
-#: '시공비 아님' 분류 — 0원 · 확인 필요(정본 §2 "0원, 확인 필요로").
-CATEGORY_NOT_INSTALL = "시공비 아님"
 
 #: 첫 분류표 초안(§5.10, 차례가 곧 먼저 맞는 차례). 하부장은 하프장이다(정본 §2 12-09 답).
 DEFAULT_CATEGORY_RULES: tuple[dict[str, str], ...] = tuple(

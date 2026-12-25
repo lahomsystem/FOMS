@@ -9,7 +9,7 @@ from flask import g
 
 from foms.areas.crew_pay.service.settings_phone import linked_names_from_value, phone_is_hidden
 from foms.core.db import get_db
-from foms.services.installer_pay import phone_view
+from foms.areas.crew_pay.service import phone_view
 
 _G_LINKED_ATTR = "_installer_pay_linked_worker"
 

@@ -60,7 +60,7 @@ def notify_inquiry_created(db: Any, inquiry: Any, actor_user_id: Any = None) -> 
                              title=title, message=text, facts=facts, created_by_user_id=actor, is_read=False)
                 for uid in user_ids]
         return _save_and_push(db, rows, actor, realtime=True)
-    except Exception:  # noqa: BLE001 - 알림 실패는 문의 저장과 무관
+    except Exception:  # noqa: BLE001 — 알림 실패는 문의 저장과 무관
         logger.warning("[INSTALLER_NOTICE] %s failed (%s)", "pay_inquiry", getattr(inquiry, "id", None), exc_info=True)
         _rollback(db, "pay_inquiry", getattr(inquiry, "id", None))
         return 0
@@ -86,7 +86,7 @@ def notify_inquiry_answered(db: Any, inquiry: Any, actor_user_id: Any = None) ->
                            title=TITLE_PAY_ANSWERED, message=pay_answer_message(inquiry.line_ref),
                            facts=_facts(inquiry), created_by_user_id=actor, is_read=False)
         return _save_and_push(db, [row], actor)
-    except Exception:  # noqa: BLE001 - 알림 실패는 답 저장과 무관
+    except Exception:  # noqa: BLE001 — 알림 실패는 답 저장과 무관
         logger.warning("[INSTALLER_NOTICE] %s failed (%s)", "pay_answer", getattr(inquiry, "id", None), exc_info=True)
         _rollback(db, "pay_answer", getattr(inquiry, "id", None))
         return 0

@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any, Callable, Iterable, Mapping
 
 from foms.areas.crew_pay.schemas.line_types import ItemIn, PendingItem
-from foms.areas.crew_pay.service.names import norm_name
+from foms.areas.crew_pay.schemas.worker_key import norm_name
 
 
 def pending_of(ours: Iterable[str], key_fn: Callable[[str], str], used_overrides: set, day: str, order_id: int,

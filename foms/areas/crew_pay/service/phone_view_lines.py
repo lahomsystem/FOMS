@@ -74,7 +74,7 @@ def order_no(order_id: Any) -> str:
 
 
 def day_parts(day: Any) -> tuple[str, str, str]:
-    """``"2031-03-05"`` → ``("05", "3월 수", "3/5")``. 못 읽으면 빈 글."""
+    """날짜 글자를 ``("05", "3월 수", "3/5")`` 꼴로 나눈다. 못 읽으면 빈 글."""
     text = str(day or "")
     try:
         when = date(int(text[:4]), int(text[5:7]), int(text[8:10]))
@@ -146,9 +146,9 @@ def _fill_line(day: str, d: Mapping[str, Any], show_all: bool = False) -> Option
     filled = _dec(d.get("units_filled")) - _dec(d.get("units")) - _dec(manual_units(d))
     if filled <= 0:
         meta = f"{floor}에 모자란 만큼"
-    elif d.get("units_floor") in (None, ""):   # 2026-12-14 전: 하루 단위로 채웠다
+    elif d.get("units_floor") in (None, ""):   # 옛 사본: 하루 단위로 채웠다
         meta = f"하루 {floor}가 안 돼서 {units_text(filled)}를 채웠습니다"
-    else:   # 2026-12-14 부터 고객 한 집마다 채운다 — 날마다 한 줄로 묶고 몇 집인지 적는다
+    else:   # 고객 한 집마다 채운다 — 날마다 한 줄로 묶고 몇 집인지 적는다
         short = _short_houses(d)
         head = order_no(short[0][0]) if len(short) == 1 else ""
         who = f"{len(short)}집이 " if len(short) > 1 else "한 집 "
@@ -229,7 +229,7 @@ def is_month_wide(ref: Mapping[str, Any]) -> bool:
 
 
 def _asked_text(stamp: Any, today: date) -> str:
-    """``"2031-05-03 14:02"`` → 오늘이면 ``"오늘 14:02"``, 아니면 ``"5/3 14:02"``."""
+    """적은 때를 오늘이면 ``"오늘 14:02"``, 아니면 ``"5/3 14:02"``."""
     text = str(stamp or "")
     if len(text) < 16:
         return text

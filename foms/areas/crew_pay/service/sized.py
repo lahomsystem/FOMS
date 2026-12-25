@@ -6,12 +6,10 @@ from dataclasses import dataclass
 from fractions import Fraction
 from typing import Any, Mapping, Optional
 
+from foms.areas.crew_pay.schemas.line_types import REASON_SIZE_CHECK
 from foms.areas.crew_pay.service.classify import match_key
 
-__all__ = ["REASON_SIZE_CHECK", "SizedPrice", "house_fill", "is_sized_item", "sized_price"]
-
-#: 확인 필요 까닭(화면 글) — 크기를 못 읽었거나 단가표 칸 밖이다.
-REASON_SIZE_CHECK = "크기 확인 필요"
+__all__ = ["SizedPrice", "house_fill", "is_sized_item", "sized_price"]
 
 #: 공틀도어 — 기본 값이 덮는 가로(mm)와 더하는 한 칸(mm, 1자).
 GONGTLE_BASE_MM = 1500

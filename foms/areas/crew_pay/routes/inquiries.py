@@ -2,9 +2,8 @@
 
 from __future__ import annotations
 
-import importlib
 import logging
-from typing import Any
+from typing import Any, Callable
 
 from flask import g, request
 from sqlalchemy.exc import SQLAlchemyError
@@ -22,17 +21,17 @@ from foms.areas.crew_pay.service.inquiries import (
     list_month,
     valid_month,
 )
+from foms.areas.crew_pay.service.inquiry_lines import assert_my_line
+from foms.areas.crew_pay.service.inquiry_notice import notify_inquiry_answered, notify_inquiry_created
 from foms.areas.crew_pay.service.phone_view import settings_value
 from foms.areas.crew_pay.service.settings_phone import MSG_PHONE_HIDDEN, phone_is_hidden
 from foms.core.db import get_db
 from foms.services.datetime_kst import get_today_kst
-from foms.services.installer_pay import inquiry_lines
 from models import InstallerPayInquiry, SecurityLog
 
 logger = logging.getLogger(__name__)
 _SAVE_FAILED = "저장하지 못했습니다. 잠시 뒤 다시 해 주세요."
 _READ_FAILED = "자료를 읽지 못했습니다. 잠시 뒤 다시 해 주세요."
-_NOTICE_MODULE = "foms.services.notifications.installer_pay_inquiry_notice"
 _NAME_MAX = 40
 
 
@@ -53,20 +52,13 @@ def _my_user() -> tuple[Any, Any]:
     return user, None
 
 
-def _notify(func_name: str, inquiry_id: int, actor_user_id: int) -> None:
-    """커밋 뒤 알림. 알림 모듈이 아직 없거나 실패해도 문의 결과는 그대로 둔다."""
-
+def _notify(send: Callable[[Any, Any, int], int], inquiry_id: int, actor_user_id: int) -> None:
+    """커밋 뒤 알림. 알림이 실패해도 문의 결과는 그대로 둔다."""
     db = get_db()
     try:
-        notice = importlib.import_module(_NOTICE_MODULE)
-    except ImportError:
-        logger.info("[INSTALLER_PAY] 문의 알림 모듈 없음 — 알림 건너뜀 id=%s", inquiry_id)
-        return
-    try:
-        row = db.get(InstallerPayInquiry, inquiry_id)
-        getattr(notice, func_name)(db, row, actor_user_id)
-    except Exception:  # noqa: BLE001 - 알림 실패는 저장된 문의와 무관
-        logger.exception("[INSTALLER_PAY] 문의 알림 실패 %s id=%s", func_name, inquiry_id)
+        send(db, db.get(InstallerPayInquiry, inquiry_id), actor_user_id)
+    except Exception:  # noqa: BLE001 — 알림이 실패해도 저장된 문의는 그대로 답해야 한다
+        logger.exception("[INSTALLER_PAY] 문의 알림 실패 %s id=%s", send.__name__, inquiry_id)
 
 
 def api_create_my_inquiry():
@@ -79,7 +71,7 @@ def api_create_my_inquiry():
     try:
         row = create_inquiry(db, user=user, month=body.get("month"), line_ref=body.get("line_ref"),
                              reason=body.get("reason"), message=body.get("message"),
-                             check_line=inquiry_lines.assert_my_line)
+                             check_line=assert_my_line)
         view = inquiry_view(row)
         db.add(SecurityLog(user_id=int(user.id), action="INSTALLER_PAY_INQUIRY_CREATED",
                            target_type="installer_pay_inquiry", target_id=view["id"],
@@ -93,7 +85,7 @@ def api_create_my_inquiry():
         db.rollback()
         logger.exception("[INSTALLER_PAY] 문의 저장 실패 user=%s", getattr(user, "id", None))
         return fail(500, _SAVE_FAILED)
-    _notify("notify_inquiry_created", view["id"], int(user.id))
+    _notify(notify_inquiry_created, view["id"], int(user.id))
     return ok({"inquiry": view}, 201)
 
 
@@ -158,7 +150,7 @@ def api_answer_inquiry(inquiry_id: int):
         db.rollback()
         logger.exception("[INSTALLER_PAY] 문의 답 저장 실패 id=%s", inquiry_id)
         return fail(500, _SAVE_FAILED)
-    _notify("notify_inquiry_answered", inquiry_id, int(actor.id))
+    _notify(notify_inquiry_answered, inquiry_id, int(actor.id))
     return ok({"inquiry": view})
 
 

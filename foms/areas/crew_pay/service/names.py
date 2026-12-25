@@ -5,15 +5,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Iterable, Mapping
 
-__all__ = ["ItemNames", "NamePart", "SplitResult", "aliases_from_settings", "names_for_item", "norm_name", "split_name"]
+from foms.areas.crew_pay.schemas.worker_key import norm_name
+
+__all__ = ["ItemNames", "NamePart", "SplitResult", "aliases_from_settings", "names_for_item", "split_name"]
 
 #: 이름 사이에서 건너뛰는 글자 — 쉼표 · 띄어쓰기 · 괄호만(설계서 글자 그대로). 다른 글자는 남는 글자로 본다.
 _SKIP = frozenset(" \t\r\n,()，（）")
-
-
-def norm_name(name: Any) -> str:
-    """이름 견줄 열쇠 — 앞뒤 공백 빼고 소문자(출고 화면 시공자 견주기 ``item_workers.norm_name`` 과 같은 규칙)."""
-    return str(name or "").strip().lower()
 
 
 def aliases_from_settings(pay: Any) -> dict[str, str]:

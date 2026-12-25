@@ -20,7 +20,7 @@ from foms.areas.crew_pay.service.entry_guards import (
     check_zero_units_amount,
 )
 from foms.areas.crew_pay.service.issues import reason_for_issue_kind
-from foms.areas.crew_pay.service.names import norm_name
+from foms.areas.crew_pay.schemas.worker_key import norm_name
 from foms.areas.crew_pay.service.settings import MONEY_MAX, load_settings_locked
 from foms.areas.crew_pay.service.statements import is_month_closed
 from foms.services import datetime_kst
@@ -261,7 +261,7 @@ def _category_pick_values(payload: dict) -> dict[str, Any]:
 
 
 def _advance_values(payload: dict) -> dict[str, Any]:
-    """가불(2026-12-19 §3.8) — 기사님 · 금액(0원보다 크게)만. 드린 날은 ``work_date``, 메모는 ``reason`` 칸에 담는다."""
+    """가불 — 기사님 · 금액(0원보다 크게)만. 드린 날은 ``work_date``, 메모는 ``reason`` 칸에 담는다."""
     amount = _money(payload.get("amount"), "가불 금액")
     if amount <= 0:
         raise EntryError("가불 금액은 0원보다 크게 적어 주세요.")

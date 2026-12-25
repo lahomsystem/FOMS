@@ -7,7 +7,7 @@ from typing import Any, Mapping, Optional
 
 from foms.areas.crew_pay.queries.users import names_by_user
 from foms.areas.crew_pay.schemas.settings_key import SETTINGS_KEY
-from foms.areas.crew_pay.service.names import norm_name
+from foms.areas.crew_pay.schemas.worker_key import norm_name
 from foms.areas.crew_pay.service.settings import load_settings
 from foms.areas.crew_pay.service.settings_phone import linked_names_from_value
 from foms.services.datetime_kst import format_datetime_kst, now_utc_naive

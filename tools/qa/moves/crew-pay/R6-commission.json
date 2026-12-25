@@ -3,7 +3,37 @@
     "foms/areas/commission/service/calc.py": {
       "about": "수수료 한 줄의 대상 여부 · 요율 · 금액 · 세금을 셈한다.",
       "from": [
-        "foms/services/sales_commission/calc.py:*"
+        "foms/services/sales_commission/calc.py:DEAL_LAHOM",
+        "foms/services/sales_commission/calc.py:DEAL_HAUD",
+        "foms/services/sales_commission/calc.py:DEAL_PERSONAL",
+        "foms/services/sales_commission/calc.py:DEAL_MANUAL",
+        "foms/services/sales_commission/calc.py:DEAL_TYPES",
+        "foms/services/sales_commission/calc.py:RATE_FIELD_BY_DEAL",
+        "foms/services/sales_commission/calc.py:COMPLETED_STAGES",
+        "foms/services/sales_commission/calc.py:TAX_WITHHOLD_3_3",
+        "foms/services/sales_commission/calc.py:TAX_VAT_10",
+        "foms/services/sales_commission/calc.py:TAX_NONE",
+        "foms/services/sales_commission/calc.py:TAX_TYPES",
+        "foms/services/sales_commission/calc.py:_LAHOM_KEYWORD",
+        "foms/services/sales_commission/calc.py:_HAUD_KEYWORD",
+        "foms/services/sales_commission/calc.py:_SALES_DEPARTMENT",
+        "foms/services/sales_commission/calc.py:_DATE_PREFIX_RE",
+        "foms/services/sales_commission/calc.py:_MONTH_RE",
+        "foms/services/sales_commission/calc.py:_to_ymd",
+        "foms/services/sales_commission/calc.py:eligibility_date",
+        "foms/services/sales_commission/calc.py:is_eligible",
+        "foms/services/sales_commission/calc.py:completion_month",
+        "foms/services/sales_commission/calc.py:measurement_month",
+        "foms/services/sales_commission/calc.py:_nested",
+        "foms/services/sales_commission/calc.py:extract_order_fields",
+        "foms/services/sales_commission/calc.py:_normalized_match_map",
+        "foms/services/sales_commission/calc.py:resolve_owner",
+        "foms/services/sales_commission/calc.py:commission_shipping_price",
+        "foms/services/sales_commission/calc.py:sales_deduction_total",
+        "foms/services/sales_commission/calc.py:rate_bp_for",
+        "foms/services/sales_commission/calc.py:commission_amount",
+        "foms/services/sales_commission/calc.py:line_commission",
+        "foms/services/sales_commission/calc.py:tax_breakdown"
       ]
     },
     "foms/areas/commission/service/read_model.py": {
@@ -160,6 +190,12 @@
         "foms/web/sales_commission.py:_month_word",
         "foms/web/sales_commission.py:_line_view",
         "foms/web/sales_commission.py:_recent_view"
+      ]
+    },
+    "foms/areas/commission/schemas/numbers.py": {
+      "about": "저장된 값을 정수로 읽는다.",
+      "from": [
+        "foms/services/sales_commission/calc.py:_as_int as as_int"
       ]
     }
   },

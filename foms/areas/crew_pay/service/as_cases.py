@@ -14,7 +14,8 @@ from foms.areas.crew_pay.schemas.line_types import (
     REASON_AS_PAY_DECIDE,
     Roster,
 )
-from foms.areas.crew_pay.service.names import norm_name, split_name
+from foms.areas.crew_pay.schemas.worker_key import norm_name
+from foms.areas.crew_pay.service.names import split_name
 from foms.services.as_content_safety import as_content_html_to_text
 from foms.services.orders.as_cycle_view import cycle_symptom_text
 from foms.services.orders.as_fault import is_fault
@@ -143,7 +144,7 @@ def as_case_dict(line: AsLine) -> dict[str, Any]:
 
 
 def fault_own_line(line: AsLine, mains: frozenset[str]) -> AsLine:
-    """확정 행으로 세운 줄도 시공 잘못 건에 본 시공자가 나갔으면 넣은 금액과 상관없이 0원으로 닫는다(사장님: 시공자 잘못이면 무상)."""
+    """확정 행으로 세운 줄도 시공 잘못 건에 본 시공자가 나갔으면 넣은 금액과 상관없이 0원으로 닫는다(시공자 잘못이면 무상)."""
     case = line.case
     if line.absent or case is None or not case.fault or norm_name(line.worker) not in mains:
         return line

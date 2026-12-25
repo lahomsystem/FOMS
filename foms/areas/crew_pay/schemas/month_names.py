@@ -1,0 +1,16 @@
+"""달 이름(`YYYY-MM`)을 앞뒤로 옮긴다."""
+
+from __future__ import annotations
+
+WINDOW_MONTHS = 3
+
+
+def shift_month(month: str, delta: int) -> str:
+    """``'YYYY-MM'`` 을 ``delta`` 달 옮긴다."""
+    index = int(month[:4]) * 12 + int(month[5:7]) - 1 + delta
+    return f"{index // 12:04d}-{index % 12 + 1:02d}"
+
+
+def months_around(month: str) -> list[str]:
+    """조정에 필요한 명세 달 — 앞 석 달(견줄 달)과, 그 달들의 조정이 들어갈 수 있는 뒤 석 달까지."""
+    return [shift_month(month, d) for d in range(-WINDOW_MONTHS, WINDOW_MONTHS + 1)]

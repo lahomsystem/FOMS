@@ -11,7 +11,7 @@ from foms.areas.commission.service.closing import STATUS_PAID
 from foms.areas.commission.service.export import DEAL_LABELS
 from foms.areas.commission.service.read_model import BASIS_COMPLETION, STATE_DONE, STATE_FORECAST, STATE_WAIT_COST
 from foms.areas.commission.service.statement_detail import shipping_changed
-from foms.services.sales_commission import calc
+from foms.areas.commission.service import calc
 from models import SalesCommissionClosing
 
 RECENT_CLOSINGS = 6
@@ -44,7 +44,7 @@ def _percent(bp: int) -> str:
 
 
 def _short_date(text: Optional[str]) -> str:
-    """"2030-02-10"(여러 날이면 첫 날) → "2월 10일". 못 읽으면 원본 글 그대로, 비었으면 빈 글."""
+    """날짜 글자(여러 날이면 첫 날)를 "2월 10일" 꼴로 바꾼다. 못 읽으면 원본 글 그대로, 비었으면 빈 글."""
     if not text:
         return ""
     found = _DATE_RE.search(text)

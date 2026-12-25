@@ -6,7 +6,7 @@ from typing import Any, Callable, Mapping
 
 from sqlalchemy import func
 
-from foms.areas.crew_pay.service.names import norm_name
+from foms.areas.crew_pay.schemas.worker_key import norm_name
 from foms.areas.crew_pay.service.settings_phone import linked_names_from_value
 from foms.services.construction.as_installer import AS_INSTALLER_TEAM, account_as_installer
 from models import User

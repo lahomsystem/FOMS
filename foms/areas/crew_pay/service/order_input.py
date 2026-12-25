@@ -6,7 +6,7 @@ from typing import Any, Callable, Iterable, Mapping, Optional
 
 from foms.areas.crew_pay.schemas.line_types import ItemIn, OrderIn
 from foms.areas.crew_pay.service.as_cases import as_cases_from_structured
-from foms.areas.crew_pay.service.names import norm_name
+from foms.areas.crew_pay.schemas.worker_key import norm_name
 from foms.areas.crew_pay.service.remake_lines import remake_item_keys, remake_visits_from
 from foms.services.orders.construction_dates import split_date_text
 from foms.services.orders.item_construction_done import item_lines, order_construction_dates
@@ -154,7 +154,7 @@ def order_from_structured(order_id: int, structured_data: Any, *, status: str = 
                             width_mm=item_width_mm(item)))
     schedule = sd.get("schedule") if isinstance(sd.get("schedule"), dict) else {}
     as_visit = schedule.get("as_visit") if isinstance(schedule.get("as_visit"), dict) else {}
-    # 영업 전달 AS 는 영업이 물건만 전하니 시공비 AS 줄을 만들지 않는다(출고 화면 AS 줄 빼기와 같은 판정, 12-16 사장님).
+    # 영업 전달 AS 는 영업이 물건만 전하니 시공비 AS 줄을 만들지 않는다(출고 화면 AS 줄 빼기와 같은 판정).
     as_date = None if is_sales_delivery_sd(sd) else (str(as_visit.get("date") or "").strip()[:10] or None)
     main = has_main(sd)   # 본 시공자 칸이 있으면 본 시공 줄은 그 이름이라 '시공자 바뀜'을 올리지 않는다(옛 주문만 지금 규칙)
     changed = False if main else as_workers_changed(sd)

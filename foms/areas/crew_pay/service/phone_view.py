@@ -33,9 +33,11 @@ from foms.areas.crew_pay.service.settings_phone import (
     clean_pay_day,
     clean_phone_level,
 )
-from foms.areas.crew_pay.service.statements import CLOSED_STATUSES, STATUS_PAID, add_filled_units
+from foms.areas.crew_pay.schemas.month_kinds import CLOSED_STATUSES, STATUS_PAID
+from foms.areas.crew_pay.schemas.month_names import shift_month
+from foms.areas.crew_pay.service.statements import add_filled_units
 from foms.services.datetime_kst import format_datetime_kst
-from foms.services.installer_pay import live_cache
+from foms.areas.crew_pay.service import live_cache
 from models import InstallerPayStatement, SystemSetting
 
 RECENT_MONTHS = 6
@@ -124,11 +126,6 @@ def _live_person(db: Any, month: str, keys: Optional[frozenset[str]]) -> Optiona
 # --------------------------------------------------------------------------
 # 글 도우미
 # --------------------------------------------------------------------------
-def shift_month(month: str, delta: int) -> str:
-    index = int(month[:4]) * 12 + int(month[5:7]) - 1 + delta
-    return f"{index // 12:04d}-{index % 12 + 1:02d}"
-
-
 def month_label(month: str) -> str:
     return f"{month[:4]}년 {int(month[5:7])}월"
 

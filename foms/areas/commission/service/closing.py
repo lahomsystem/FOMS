@@ -16,7 +16,7 @@ from foms.areas.commission.service.read_model import (
     commission_rows,
 )
 from foms.services.datetime_kst import format_datetime_kst, get_today_kst, now_utc_naive
-from foms.services.sales_commission import calc
+from foms.areas.commission.service import calc
 from foms.services.sales_commission.settings import (
     FreelancerConfig,
     active_freelancers,

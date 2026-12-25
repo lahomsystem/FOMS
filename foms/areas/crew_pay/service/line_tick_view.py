@@ -11,7 +11,8 @@ from foms.areas.crew_pay.schemas.line_types import Roster
 from foms.areas.crew_pay.service.line_ticks import KIND_TICK, snapshot_of
 from foms.areas.crew_pay.service.month_extras import _extra_target
 from foms.areas.crew_pay.service.month_view import month_bounds
-from foms.areas.crew_pay.service.names import aliases_from_settings, norm_name
+from foms.areas.crew_pay.schemas.worker_key import norm_name
+from foms.areas.crew_pay.service.names import aliases_from_settings
 from foms.services.datetime_kst import format_datetime_kst
 from foms.services.orders.order_mutation_policy import normalize_team
 from foms.services.settlement_channel_access import ACCOUNTING_TEAM, is_accounting_or_admin

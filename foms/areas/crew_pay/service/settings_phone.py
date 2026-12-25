@@ -9,7 +9,7 @@ from sqlalchemy import func
 
 from models import User
 
-#: 기사님 폰에 보일 범위 — hidden = 안 보임(처음 값, 사장님 12-22 "기사들 시공비 못보게 막아"), basic = 한 일 · 금액만, all = 전부.
+#: 기사님 폰에 보일 범위 — hidden = 안 보임(처음 값), basic = 한 일 · 금액만, all = 전부.
 #: 저장 칸은 ``phone_level`` 이다. 옛 칸 ``phone_visibility`` 는 처음부터 '전부'로 저장돼 있어 읽지 않는다
 #: — 새 칸이 비어 있으면 안 보임이라, 회계 담당이 다시 켜기 전까지 모두 막힌다.
 PHONE_HIDDEN = "hidden"

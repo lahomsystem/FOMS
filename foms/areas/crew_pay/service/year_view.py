@@ -7,11 +7,12 @@ from decimal import Decimal, ROUND_HALF_UP
 from typing import Any, Callable, Mapping, Optional
 
 from foms.areas.crew_pay.queries.year import _statements_by_month
-from foms.areas.crew_pay.service.names import norm_name
+from foms.areas.crew_pay.schemas.worker_key import norm_name
 from foms.areas.crew_pay.service.settings import load_settings
-from foms.areas.crew_pay.service.statements import CLOSED_STATUSES, snapshot_payload
+from foms.areas.crew_pay.schemas.month_kinds import CLOSED_STATUSES
+from foms.areas.crew_pay.service.statements import snapshot_payload
 from foms.services import datetime_kst
-from foms.services.installer_pay import month_view as mv
+from foms.areas.crew_pay.service import month_view as mv
 
 #: 달 칸 · 합계 칸에 더하는 돈 칸(받을 돈은 달 화면의 ``pay_after_advance`` — 가불을 뺀 값 — 를 ``net`` 으로 옮긴다).
 MONTH_SUM_KEYS = ("construction", "freight", "extras", "adjustment")

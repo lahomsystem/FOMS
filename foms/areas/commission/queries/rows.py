@@ -6,9 +6,9 @@ from typing import Any, Iterable, Optional
 
 from sqlalchemy import select
 
+from foms.areas.commission.schemas.numbers import as_int
 from foms.areas.commission.schemas.rows import SELF_EDIT_PATHS, _NAVER_CHANNEL
 from foms.services.datetime_kst import format_datetime_kst
-from foms.services.sales_commission import calc
 from models import ExternalOrderLink, Order, OrderFieldChange, SalesCommissionClosing, SalesCommissionInput
 
 
@@ -29,7 +29,7 @@ def closed_order_ids(db, user_id: Optional[int] = None) -> set[int]:
     out: set[int] = set()
     for (lines,) in query.all():
         for line in lines if isinstance(lines, list) else []:
-            order_id = calc._as_int(line.get("order_id")) if isinstance(line, dict) else None
+            order_id = as_int(line.get("order_id")) if isinstance(line, dict) else None
             if order_id is not None:
                 out.add(order_id)
     return out

@@ -11,7 +11,7 @@ from foms.areas.crew_pay.service.statements import is_month_closed
 from foms.core.auth import login_required
 from foms.core.db import get_db
 from foms.services import datetime_kst
-from foms.services.installer_pay import phone_view
+from foms.areas.crew_pay.service import phone_view
 
 
 # --------------------------------------------------------------------------

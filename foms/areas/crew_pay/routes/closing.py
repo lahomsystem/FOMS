@@ -19,7 +19,7 @@ from foms.areas.crew_pay.service.closing import (
     undo_paid,
 )
 from foms.core.db import get_db
-from foms.services.installer_pay import live_cache
+from foms.areas.crew_pay.service import live_cache
 from models import SecurityLog
 
 logger = logging.getLogger(__name__)

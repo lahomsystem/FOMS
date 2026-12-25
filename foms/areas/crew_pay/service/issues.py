@@ -17,6 +17,7 @@ from foms.areas.crew_pay.schemas.line_types import (
     REASON_NO_RATE,
     REASON_NO_WORKER,
     REASON_ORPHAN_OVERRIDE,
+    REASON_SIZE_CHECK,
     REASON_UNKNOWN_NAME,
     REASON_WORKERS_CHANGED,
     REASON_ZERO_UNITS,
@@ -28,7 +29,6 @@ from foms.areas.crew_pay.service.days import (
     REASON_NO_TAX_TYPE,
 )
 from foms.areas.crew_pay.service.freight_region import REASON_NO_REGION
-from foms.areas.crew_pay.service.sized import REASON_SIZE_CHECK
 
 __all__ = [
     "CORE_CODES",

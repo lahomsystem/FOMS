@@ -11,7 +11,7 @@ from foms.areas.crew_pay.routes.access import accounting_user, fail, ok
 from foms.areas.crew_pay.service.entries import EntryError
 from foms.areas.crew_pay.service.manual_entries import create_manual, manual_dict, manual_order, void_manual
 from foms.core.db import get_db
-from foms.services.installer_pay import live_cache
+from foms.areas.crew_pay.service import live_cache
 from models import SecurityLog
 
 logger = logging.getLogger(__name__)

@@ -7,10 +7,11 @@ from typing import Any, Iterable, Optional
 
 from sqlalchemy import or_
 
+from foms.areas.commission.schemas.numbers import as_int
 from foms.areas.commission.queries.rows import _inputs, _naver_ids, _self_edits, closed_order_ids
 from foms.services.erp_display import _ensure_dict
 from foms.services.orders.drawing_confirm_partial import drop_cancelled
-from foms.services.sales_commission import calc
+from foms.areas.commission.service import calc
 from foms.services.sales_commission.names import normalize_name
 from foms.services.sales_commission.settings import FreelancerConfig, active_freelancers
 from foms.services.settlement_deductions import valid_deductions
@@ -91,9 +92,9 @@ def _sales_deductions(sd: dict, user_id: int) -> list[dict[str, Any]]:
     for entry in valid_deductions(sd):
         if str(entry.get("department") or "").strip().upper() != "SALES":
             continue
-        if calc._as_int(entry.get("charge_to_user_id")) != user_id:
+        if as_int(entry.get("charge_to_user_id")) != user_id:
             continue
-        amount = calc._as_int(entry.get("amount"))
+        amount = as_int(entry.get("amount"))
         if amount is None:
             continue
         out.append({

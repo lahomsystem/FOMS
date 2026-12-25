@@ -4,8 +4,9 @@ from __future__ import annotations
 
 from typing import Any, Iterable, Optional
 
+from foms.areas.commission.schemas.numbers import as_int
 from foms.areas.commission.service.read_model import current_values
-from foms.services.sales_commission import calc
+from foms.areas.commission.service import calc
 from models import SalesCommissionClosing
 
 __all__ = [
@@ -47,11 +48,11 @@ def frozen_by_order(closing_lines: Iterable[Any]) -> dict[int, dict[str, Any]]:
     out: dict[int, dict[str, Any]] = {}
     for lines in closing_lines:
         for line in lines if isinstance(lines, list) else []:
-            order_id = calc._as_int(line.get("order_id")) if isinstance(line, dict) else None
+            order_id = as_int(line.get("order_id")) if isinstance(line, dict) else None
             if order_id is None:
                 continue
             entry = out.setdefault(order_id, {"base": line, "paid": 0})
-            entry["paid"] += calc._as_int(line.get("commission")) or 0
+            entry["paid"] += as_int(line.get("commission")) or 0
             if entry["base"].get("kind") != KIND_NORMAL and line.get("kind") == KIND_NORMAL:
                 entry["base"] = line
     return out
@@ -59,8 +60,8 @@ def frozen_by_order(closing_lines: Iterable[Any]) -> dict[int, dict[str, Any]]:
 
 def _rate_now(base: dict[str, Any], now: dict[str, Any]) -> int:
     """굳힌 요율. 회계팀 지정 요율이 지금 있고 다르면 그 값(J9)."""
-    override = calc._as_int(now.get("rate_override_bp"))
-    return override if override is not None else int(calc._as_int(base.get("rate_bp")) or 0)
+    override = as_int(now.get("rate_override_bp"))
+    return override if override is not None else int(as_int(base.get("rate_bp")) or 0)
 
 
 def adjust_line(order_id: int, base: dict[str, Any], paid: int,

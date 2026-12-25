@@ -4,11 +4,10 @@ from __future__ import annotations
 
 from typing import Any, Callable, Iterable, Mapping, Optional
 
+from foms.areas.crew_pay.schemas.month_names import WINDOW_MONTHS, shift_month
 from foms.areas.crew_pay.service.manual_lines import day_manuals
 
-__all__ = ["KIND_CARRY", "WINDOW_MONTHS", "amount_keys", "basis_of", "month_adjustments", "months_around",
-           "shift_month"]
-WINDOW_MONTHS = 3
+__all__ = ["KIND_CARRY", "amount_keys", "basis_of", "month_adjustments"]
 _PAID, _CLOSED = "PAID", "CLOSED"
 _CLOSED_STATUSES = (_CLOSED, _PAID)
 NOTICE_UNPAID = "UNPAID_DIFF"
@@ -19,17 +18,6 @@ NOTICE_OLD_UNPAID = "OLD_UNPAID"
 #: 모자란 돈 넘김 줄의 종류(조정 줄 ``kind``).
 KIND_CARRY = "carry"
 Key = tuple[str, str, Optional[int], Optional[str]]
-
-
-def shift_month(month: str, delta: int) -> str:
-    """``'YYYY-MM'`` 을 ``delta`` 달 옮긴다."""
-    index = int(month[:4]) * 12 + int(month[5:7]) - 1 + delta
-    return f"{index // 12:04d}-{index % 12 + 1:02d}"
-
-
-def months_around(month: str) -> list[str]:
-    """조정에 필요한 명세 달 — 앞 석 달(견줄 달)과, 그 달들의 조정이 들어갈 수 있는 뒤 석 달까지."""
-    return [shift_month(month, d) for d in range(-WINDOW_MONTHS, WINDOW_MONTHS + 1)]
 
 
 def _month_label(month: str) -> str:

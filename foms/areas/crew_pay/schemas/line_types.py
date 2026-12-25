@@ -6,9 +6,10 @@ from dataclasses import dataclass, field
 from fractions import Fraction
 from typing import Any, Mapping, Optional
 
-from foms.areas.crew_pay.service.classify import CATEGORY_NOT_INSTALL
-from foms.areas.crew_pay.service.names import norm_name
-from foms.areas.crew_pay.service.sized import REASON_SIZE_CHECK
+from foms.areas.crew_pay.schemas.worker_key import norm_name
+
+#: '시공비 아님' 분류 — 0원 · 확인 필요(정본 §2 "0원, 확인 필요로").
+CATEGORY_NOT_INSTALL = "시공비 아님"
 
 # ── 확인 필요 까닭(화면 글) ───────────────────────────────
 REASON_NO_WORKER = "시공자 없음"
@@ -16,6 +17,7 @@ REASON_ZERO_UNITS = "자수 0"
 REASON_NO_CATEGORY = "분류를 못 찾음"
 REASON_NO_RATE = "단가 없음"
 REASON_NOT_INSTALL = "시공비 아님"
+REASON_SIZE_CHECK = "크기 확인 필요"     # 크기를 못 읽었거나 단가표 칸 밖이다
 REASON_UNKNOWN_NAME = "설정에 없는 이름"
 REASON_NAME_SPLIT_FAILED = "이름을 나누지 못함"
 REASON_AS_NAME_ON_MAIN = "AS 기사님 이름이 본 시공에 적힘"
@@ -295,7 +297,7 @@ class ProductLine:
     category_picked: bool = False
     category_pick_entry_id: Optional[int] = None
     price_label: Optional[str] = None         # 크기별 값으로 셈했으면 그 근거 글('가로 1800 · 기본 + 1자')
-    remake_half: bool = False                 # 재시공 품목 — 처음 시공한 날 시공비는 절반(사장님 12-21, :mod:`remake_lines`)
+    remake_half: bool = False                 # 재시공 품목 — 처음 시공한 날 시공비는 절반(:mod:`remake_lines`)
 
     @property
     def countable(self) -> bool:
@@ -304,7 +306,7 @@ class ProductLine:
 
     @property
     def counts_for_day(self) -> bool:
-        """하루 5자 판정 · 채움 바탕에 드는가 — '시공비 아님'(철거비 같은 비용 줄)은 뺀다(2026-12-09 사장님 "빼고 계산").
+        """하루 5자 판정 · 채움 바탕에 드는가 — '시공비 아님'(철거비 같은 비용 줄)은 뺀다.
 
         그 줄을 직접 고쳐도(단가 · 자수 · 금액 모두) 하루 자수에는 넣지 않는다 — 고친 돈만 드린다.
         """

@@ -8,9 +8,10 @@ from typing import Any, Optional
 
 from foms.areas.crew_pay.queries.statement_rows import statement_rows
 from foms.areas.crew_pay.service.month_view import month_view
-from foms.areas.crew_pay.service.names import norm_name
+from foms.areas.crew_pay.schemas.worker_key import norm_name
 from foms.areas.crew_pay.service.settings import load_settings_locked
-from foms.areas.crew_pay.service.statements import STATUS_CLOSED, STATUS_OPEN, STATUS_PAID, is_month_closed
+from foms.areas.crew_pay.schemas.month_kinds import STATUS_CLOSED, STATUS_OPEN, STATUS_PAID
+from foms.areas.crew_pay.service.statements import is_month_closed
 from foms.services.datetime_kst import now_utc_naive
 from models import InstallerPayStatement
 

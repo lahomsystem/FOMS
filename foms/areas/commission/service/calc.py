@@ -6,6 +6,7 @@ import datetime
 import re
 from typing import Any, Mapping, Sequence
 
+from foms.areas.commission.schemas.numbers import as_int
 from foms.services.erp_display import (
     _erp_coerce_item_price_krw,
     erp_payment_amount_from_structured,
@@ -17,14 +18,14 @@ from foms.services.sales_commission.names import normalize_name
 from foms.services.settlement_deductions import valid_deductions
 
 # 거래구분(§3.1). 요율 이력의 칸 이름은 :data:`RATE_FIELD_BY_DEAL` 이 정한다.
-DEAL_LAHOM = "LAHOM"
+DEAL_LAHOM = "LAHOM"  # noqa: FOMS1 — 마감 사본에 저장된 값이라 바꾸면 옛 마감을 못 읽는다
 DEAL_HAUD = "HAUD"
 DEAL_PERSONAL = "PERSONAL"
 DEAL_MANUAL = "MANUAL"  # 숨고 · 직접 입력 발주사 — 회계팀이 건마다 요율을 고른다(D4)
 DEAL_TYPES = (DEAL_LAHOM, DEAL_HAUD, DEAL_PERSONAL, DEAL_MANUAL)
 
 RATE_FIELD_BY_DEAL = {
-    DEAL_LAHOM: "lahom_bp",
+    DEAL_LAHOM: "lahom_bp",  # noqa: FOMS1 — 요율 이력에 저장된 칸 이름이다
     DEAL_HAUD: "haud_bp",
     DEAL_PERSONAL: "personal_bp",
 }
@@ -38,8 +39,8 @@ TAX_VAT_10 = "VAT_10"
 TAX_NONE = "NONE"
 TAX_TYPES = (TAX_WITHHOLD_3_3, TAX_VAT_10, TAX_NONE)
 
-# 발주사 글자 판정어 — 라홈은 정산 대시보드 brand_channel_of 와 같은 규칙(네이버 주문 포함).
-_LAHOM_KEYWORD = "라홈"
+# 발주사 글자 판정어 — 정산 대시보드 brand_channel_of 와 같은 규칙(네이버 주문 포함).
+_LAHOM_KEYWORD = "라홈"  # noqa: FOMS1 — 발주사 글자로 거래구분을 정하는 옛 규칙이다
 _HAUD_KEYWORD = "하우드"
 
 # 수수료 귀속 부서(차감 기록 department).
@@ -55,7 +56,7 @@ def _to_ymd(value: Any) -> str | None:
 
     Args:
         value: ``date`` · ``datetime`` 또는 ``"YYYY-MM-DD..."`` 로 시작하는 글자. 콤마 등으로 여러
-            날을 이어 붙인 시공일(운영 예 ``"2026-05-27,2026-05-28"``)은 첫 날만 본다 — 정산
+            날을 이어 붙인 시공일은 첫 날만 본다 — 정산
             대시보드 ``completion_month_key`` 와 같은 귀속.
 
     Returns:
@@ -199,7 +200,7 @@ def resolve_owner(
 
     1. 발주사가 맞출 이름이면 → (그 프리랜서, 개인영업).
     2. 아니면 대표 담당자가 맞출 이름이면 → (그 프리랜서, 발주사로 정한 거래구분):
-       '라홈' 포함 또는 네이버 주문 → 라홈, '하우드' 포함 → 하우드, 그 밖 → 회계팀 지정.
+       자사 이름 포함 또는 네이버 주문 → 자사, '하우드' 포함 → 하우드, 그 밖 → 회계팀 지정.
     3. 둘 다 아니면 (None, None).
 
     Args:
@@ -257,16 +258,6 @@ def commission_shipping_price(sd: Any) -> int | None:
     return max(0, active_total + free_input - discount)
 
 
-def _as_int(value: Any) -> int | None:
-    """정수로 읽을 수 있으면 정수, 아니면 None(bool 은 거부)."""
-    if isinstance(value, bool) or value is None:
-        return None
-    try:
-        return int(value)
-    except (TypeError, ValueError):
-        return None
-
-
 def sales_deduction_total(sd: Any, user_id: Any) -> int:
     """프리랜서 귀속 영업 차감 합(§3.4 · D13).
 
@@ -280,16 +271,16 @@ def sales_deduction_total(sd: Any, user_id: Any) -> int:
     Returns:
         차감 합(0 이상 원). 칸이 없거나 모양이 틀리면 0.
     """
-    target = _as_int(user_id)
+    target = as_int(user_id)
     if target is None:
         return 0
     total = 0
     for entry in valid_deductions(sd):
         if str(entry.get("department") or "").strip().upper() != _SALES_DEPARTMENT:
             continue
-        if _as_int(entry.get("charge_to_user_id")) != target:
+        if as_int(entry.get("charge_to_user_id")) != target:
             continue
-        amount = _as_int(entry.get("amount"))
+        amount = as_int(entry.get("amount"))
         if amount is not None:
             total += abs(amount)
     return total
@@ -304,8 +295,8 @@ def rate_bp_for(
     """그 줄에 적용할 요율(basis point, 100bp = 1%)(§3.4 · D4 · D16).
 
     Args:
-        rates: 프리랜서 요율 이력. 줄마다 ``effective_month``(``YYYY-MM``) · ``lahom_bp`` ·
-            ``haud_bp`` · ``personal_bp``. 순서는 상관없다.
+        rates: 프리랜서 요율 이력. 줄마다 ``effective_month``(``YYYY-MM``)와 거래구분별 요율 칸(:data:`RATE_FIELD_BY_DEAL`).
+            순서는 상관없다.
         month: 시공 완료 달 ``YYYY-MM``.
         deal_type: 거래구분.
         override_bp: 회계팀 지정 요율(없으면 None).
@@ -314,7 +305,7 @@ def rate_bp_for(
         회계팀 지정 줄 → ``override_bp``(없으면 None). 그 밖 → ``override_bp`` 가 있으면 그 값,
         없으면 ``effective_month ≤ month`` 중 가장 늦은 줄의 거래구분 칸. 줄이 없으면 None.
     """
-    override = _as_int(override_bp)
+    override = as_int(override_bp)
     if deal_type == DEAL_MANUAL:
         return override
     if override is not None:
@@ -333,7 +324,7 @@ def rate_bp_for(
             continue
         if effective >= best_month:  # 같은 달이 둘이면 뒤의 줄(나중 저장)이 이긴다
             best, best_month = row, effective
-    return _as_int(best.get(field)) if best is not None else None
+    return as_int(best.get(field)) if best is not None else None
 
 
 def commission_amount(base: int, bp: int) -> int:

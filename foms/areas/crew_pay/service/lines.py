@@ -22,6 +22,7 @@ from foms.areas.crew_pay.schemas.line_types import (
     OrderIn,
     PRICE_REASONS,
     ProductLine,
+    CATEGORY_NOT_INSTALL,
     REASON_AS_CHECK,
     REASON_AS_NAME_ON_MAIN,
     REASON_NAME_SPLIT_FAILED,
@@ -46,14 +47,14 @@ from foms.areas.crew_pay.service.as_cases import (
     with_case,
 )
 from foms.areas.crew_pay.service.classify import (
-    CATEGORY_NOT_INSTALL,
     find_category,
     height_category,
     price_version,
     unit_price,
 )
 from foms.areas.crew_pay.service.item_picks import CategoryPick, PickIndex, WorkerPick
-from foms.areas.crew_pay.service.names import names_for_item, norm_name, split_name
+from foms.areas.crew_pay.schemas.worker_key import norm_name
+from foms.areas.crew_pay.service.names import names_for_item, split_name
 from foms.areas.crew_pay.service.pending import pending_of
 from foms.areas.crew_pay.service.remake_lines import add_remake, is_remake_item
 from foms.areas.crew_pay.service.sized import sized_price

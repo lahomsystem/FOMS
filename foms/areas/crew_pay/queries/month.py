@@ -9,7 +9,7 @@ from sqlalchemy import and_, func, or_
 
 from foms.areas.crew_pay.schemas.line_types import CANCELLED_STATUSES
 from foms.areas.crew_pay.schemas.month_kinds import CLOSED_STATUSES, _SCHEDULE_KINDS
-from foms.areas.crew_pay.service.adjust import WINDOW_MONTHS, months_around, shift_month
+from foms.areas.crew_pay.schemas.month_names import WINDOW_MONTHS, months_around, shift_month
 from foms.services.shipment_dashboard_helpers import shipment_dashboard_order_scope
 from models import InstallerPayEntry, InstallerPayStatement, Order, OrderScheduleDate
 
@@ -53,10 +53,10 @@ def _earlier_rows(db: Any, month: str) -> tuple[list, list]:
     """(이번 달 앞 마지막 마감 달의 합계 0 밑 행, 석 달보다 앞 달의 안 드린 행) — 쿼리 하나(7)."""
     Stmt = InstallerPayStatement
     latest = (db.query(func.max(Stmt.month))
-              .filter(Stmt.month < month, Stmt.status.in_(tuple(CLOSED_STATUSES))).scalar_subquery())
+              .filter(Stmt.month < month, Stmt.status.in_(CLOSED_STATUSES)).scalar_subquery())
     window_start = shift_month(month, -WINDOW_MONTHS)
     rows = db.query(Stmt).filter(or_(
-        and_(Stmt.month == latest, Stmt.status.in_(tuple(CLOSED_STATUSES)), Stmt.gross < 0),
+        and_(Stmt.month == latest, Stmt.status.in_(CLOSED_STATUSES), Stmt.gross < 0),
         and_(Stmt.month < window_start, Stmt.status == "CLOSED"),
     )).order_by(Stmt.month, Stmt.id).all()
     negative = [r for r in rows if int(r.gross or 0) < 0 and r.status in CLOSED_STATUSES]

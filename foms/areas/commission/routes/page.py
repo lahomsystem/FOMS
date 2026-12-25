@@ -6,6 +6,7 @@ from typing import Any, Optional
 
 from flask import abort, g, render_template, request, url_for
 
+from foms.areas.commission.schemas.numbers import as_int
 from foms.areas.commission.queries.closings import recent_closings
 from foms.areas.commission.service.closing import STATUS_PAID, closing_payload
 from foms.areas.commission.service.my_page import (
@@ -31,7 +32,7 @@ from foms.core.auth import login_required
 from foms.core.db import get_db
 from foms.services.datetime_kst import get_today_kst
 from foms.services.orders.order_mutation_policy import user_can_read_order
-from foms.services.sales_commission import calc
+from foms.areas.commission.service import calc
 from foms.services.sales_commission.settings import active_freelancers, is_freelancer
 from foms.services.settlement_channel_access import is_accounting_or_admin
 from models import Order
@@ -119,7 +120,7 @@ def my_commission():
         }
         lines = [line for line in snap["lines"] if isinstance(line, dict)]
         details = order_details(db, getattr(g, "current_user", None), [line.get("order_id") for line in lines])
-        view["rows"] = [_line_view(line, details.get(calc._as_int(line.get("order_id")) or 0)) for line in lines]
+        view["rows"] = [_line_view(line, details.get(as_int(line.get("order_id")) or 0)) for line in lines]
         name = active_freelancers(db)[target_id].match_name if on_behalf else ""
     else:
         data = commission_rows(db, target_id, month, basis)

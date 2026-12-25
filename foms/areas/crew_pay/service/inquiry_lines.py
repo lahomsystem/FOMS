@@ -7,7 +7,7 @@ from typing import Any, Mapping
 from foms.areas.crew_pay.service.inquiries import InquiryError, MSG_BAD_LINE, OPEN
 from foms.areas.crew_pay.service.phone_view_lines import _day_lines, _ref_key, is_month_wide
 from foms.areas.crew_pay.service.statements import is_month_closed
-from foms.services.installer_pay import phone_view
+from foms.areas.crew_pay.service import phone_view
 from models import InstallerPayInquiry
 
 MSG_DUP_OPEN = "이 줄은 이미 문의하셨습니다. 답을 기다려 주세요."

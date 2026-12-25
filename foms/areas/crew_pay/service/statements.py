@@ -8,16 +8,13 @@ from datetime import date
 from decimal import Decimal, ROUND_HALF_UP
 from typing import Any, Callable, Iterable, Mapping, Optional
 
+from foms.areas.crew_pay.schemas.month_kinds import CLOSED_STATUSES, STATUS_OPEN, STATUS_PAID
 from foms.areas.crew_pay.service.days import DEFAULT_MIN_DAY_UNITS
 from foms.areas.crew_pay.service.manual_lines import day_manuals, manual_units
-from foms.areas.crew_pay.service.names import norm_name
+from foms.areas.crew_pay.schemas.worker_key import norm_name
 from models import InstallerPayStatement
 
 __all__ = [
-    "CLOSED_STATUSES",
-    "STATUS_CLOSED",
-    "STATUS_OPEN",
-    "STATUS_PAID",
     "add_filled_units",
     "apply_state",
     "closing_block",
@@ -27,10 +24,6 @@ __all__ = [
     "snapshot_payload",
     "summary_of",
 ]
-STATUS_OPEN, STATUS_CLOSED, STATUS_PAID = "OPEN", "CLOSED", "PAID"
-
-#: 그 달이 닫혔다는 명세 상태.
-CLOSED_STATUSES = (STATUS_CLOSED, STATUS_PAID)
 _GROUP_UNSET = "UNSET"
 _TAX_TYPES = ("WITHHOLD_3_3", "VAT_10", "NONE")
 
@@ -178,7 +171,7 @@ def _one_decimal(value: Decimal) -> float:
 
 
 def add_filled_units(person: dict[str, Any], min_units: Any = DEFAULT_MIN_DAY_UNITS) -> None:
-    """'자수(최소 자수 포함)' — 하루마다 ``units_filled`` · 사람에 그 합 ``units_filled`` 를 붙인다(2026-12-09 사장님).
+    """'자수(최소 자수 포함)' — 하루마다 ``units_filled`` · 사람에 그 합 ``units_filled`` 를 붙인다.
 
     채움 금액이 실제로 붙은 날(``fill`` > 0)만 그날 자수를 채운 뒤 자수(``units_floor`` — 고객 한 집마다 최소 자수로 올린 합,
     없으면 옛 사본이라 그날 최소 자수)로 세고, 채움이 보류됐거나(``None``) 0원으로 고친
@@ -190,7 +183,7 @@ def add_filled_units(person: dict[str, Any], min_units: Any = DEFAULT_MIN_DAY_UN
     days = []
     for d in person.get("days") or []:
         units = _units(d.get("units"))
-        if d.get("units_floor") not in (None, ""):   # 고객 한 집 단위로 채운 뒤 자수(2026-12-14~)
+        if d.get("units_floor") not in (None, ""):   # 고객 한 집 단위로 채운 뒤 자수
             floor = _units(d.get("units_floor"))
         else:   # 옛 사본 — 기사님 하루 단위 최소 자수
             floor = _units(d.get("min_units")) if d.get("min_units") not in (None, "") else _units(min_units)
@@ -250,7 +243,7 @@ def _snapshot_person(st: InstallerPayStatement) -> dict[str, Any]:
                   fingerprint=st.checked_fingerprint, user_id=st.user_id, settings_version=st.settings_version)
     person.update(_statement_fields(st))
     for key, empty in (("advances", []), ("advance_carry_in", 0), ("advance_total", 0), ("advance_carry_out", 0),
-                       ("pay_after_advance", person["pay"])):   # 가불 칸이 없는 옛 사본(2026-12-19 전)
+                       ("pay_after_advance", person["pay"])):   # 가불 칸이 없는 옛 사본
         person.setdefault(key, empty)
     add_filled_units(person)   # 옛 사본에는 이 칸이 없다 — 열린 달과 같은 함수로 다시 채운다
     return person
