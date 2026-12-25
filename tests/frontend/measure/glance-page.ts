@@ -1,6 +1,6 @@
 /** 휴대폰 목록을 옛 스크립트와 새 코드로 똑같이 만져 보고, 일어난 일을 차례대로 적는다. */
 import { readFileSync } from 'node:fs';
-import { vi } from 'vitest';
+import { expect, vi } from 'vitest';
 
 export type Kind = '옛' | '새';
 type Step = () => void | Promise<unknown>;
@@ -144,11 +144,16 @@ export interface Visit {
   steps?: Step[];
 }
 
+const SERVER = 'http://localhost:3000/';
+
 /** 한 걸음마다 화면 · 주소 · 기록 · 초점을 적는다. */
 export async function visit(kind: Kind, { mine, url = '/erp/measurement', state = null, before, answer, steps = [] }: Visit): Promise<string[]> {
   vi.restoreAllMocks();
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  // 전화 링크를 누르면 주소가 tel: 로 바뀌어, 다음 시험의 상대 주소를 풀지 못한다. 서버의 주소로 되돌려 놓고 시작한다.
+  window.location.href = SERVER;
   History.prototype.replaceState.call(window.history, state, '', url);
+  expect(window.location.href).toBe(new URL(url, SERVER).href);
   document.documentElement.className = '';
   document.body.replaceWith(document.createElement('body'));
   document.body.innerHTML = pageHtml(mine);
