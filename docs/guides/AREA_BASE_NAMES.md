@@ -1,0 +1,72 @@
+# 바탕이 내주는 이름
+
+구역 코드를 쓰는 사람(총괄 · 서브에이전트)이 코드를 쓰기 전에 읽는다. **언제 쓰는지와 조심할 것**만 적었다. 부르는 법은 그 파일에 있다. 여기 없는 옛 `foms.services.*` 는 옛 자리에서 그대로 부른다.
+
+## 구역 달기와 스위치
+
+| 이름 | 언제 | 조심할 것 |
+|---|---|---|
+| `NEW_VIEWS` (`routes/__init__.py`) | 옛 주소에 새 함수를 달 때 | 옛 함수의 로그인 · 권한 확인은 따라오지 않는다. 새 함수에 모두 적는다. 빠뜨리면 로그인하지 않은 사람에게 열린다 |
+| `BLUEPRINTS` (같은 파일) | 옛 주소가 없는 새 주소 | 새 코드가 켜진 사람에게만 답하고, 아니면 404 다. 옛 주소가 이미 받는 길을 가로채거나 모든 화면에 걸리는 고리(`before_app_request` 따위)를 달면 그 구역이 통째로 안 달린다 |
+| `area_is_new("<스위치>")` | 옛 템플릿 · 셸에서 새것과 옛것을 가를 때 | 이름이 틀려도 오류가 나지 않고 늘 거짓이다 |
+| `uses_new_offline("<스위치>", db)` (`foms/platform/area_switch.py`) | 워커 · 밤 작업 | '모두'일 때만 참이다. '관리자만'은 옛 코드다 |
+| `foms/core/area.py` 의 `uses_new("<스위치>")` | 옛 함수 맨 위에 두 줄로 거는 문. 돈 셈 · 저장처럼 함수 단위로 갈아 끼울 때 | 만드는 중이다. 곧 올라온다 |
+
+- 스위치는 `foms/areas/<스위치>/__init__.py` 가 있는 폴더마다 하나 생긴다. 화면만 있고 서버 코드가 없는 덩이도 이 폴더는 있어야 한다.
+- 관리자가 다른 계정으로 대신 들어가 있어도 '관리자만' 단계에서 새 코드가 나온다. 협력사 · 시공 기사처럼 관리자가 직접 못 보는 화면은 이렇게 본다.
+- 구역 폴더 이름은 이미 있는 옛 `templates/<이름>/` 과 같으면 안 된다(`admin` · `orders` · `production` 따위). 검사 도구가 옛 템플릿까지 새 코드로 센다.
+
+## 서버 (`foms/core/`)
+
+| 이름 | 언제 | 조심할 것 |
+|---|---|---|
+| `auth` 의 `login_required` · `role_required` · `current_user` · `get_request_user` · `check_password` · `user_team` · `ROLES` · `TEAMS` | 사람과 역할 | `log_access` 는 옛 `foms.web.auth` 의 것과 같다 |
+| `settings` 의 `read_setting` · `locked_setting` · `write_setting` | 저장해 둔 설정 | 고쳐 쓸 때는 `locked_setting` 으로 읽고 `write_setting` 으로 쓴다. 커밋은 부르는 쪽이 한다. `expected_version` 이 다르면 `SettingConflictError`(409) |
+| `settings` 의 `env_text` · `env_bool` · `data_file` · `is_production` | 환경 값 · 함께 배포되는 자료 파일 | 구역 코드는 `os.environ` 을 직접 읽지 않는다 |
+| `db` 의 `hold_lock(db, "이름")` | 서버 여러 대 가운데 한 곳만 할 일 | 못 쥐면 기다리지 않고 거짓을 준다. 이름은 옛 잠금 이름에서 `foms:` 를 뺀 것이다 |
+| `memo.TimedMemo` | 몇 초 낡아도 되는 값 | 커밋한 뒤에 `forget` 한다. `forget` 은 그 프로세스에서만 잊는다(웹은 서버마다 프로세스가 둘이다). DB 객체는 담지 않는다. 옛 코드의 기억과는 따로다 |
+| `memo.once_per_request("구역.이름", …)` | 요청 하나에서 여러 번 쓰는 값 | 이름은 모든 구역이 함께 쓰니 점 앞에 구역을 적는다. 저장한 뒤에는 옛 값이다 |
+| `cache.cache_name` | 옛 Redis 이름이 `foms:` 로 시작할 때 | 옛 이름이 `foms:` 로 시작하지 않으면 옛 상수를 그대로 가져온다 |
+| `cache.get_or_compute_dashboard_slice` | 현황판 캐시 | 옛 코드도 같은 칸을 읽으니 값의 모양을 바꾸지 않는다 |
+| `jobs.enqueue_*` · `enqueue_named` | 뒤에서 할 일 | 커밋한 뒤에 부른다. 거짓이면 안 들어간 것이다. 두 번 넣는 것은 부르는 쪽이 막는다 |
+| `jobs.run_cpu` | 그림처럼 무거운 셈 | 그 안에서 DB · `g` · 회사 번호를 쓰지 않는다 |
+| `notify` · `notify_people` | 알림 | 줄 만들기 → `fan_out_new_notification` → 커밋 → 푸시 · 실시간 · 배지 차례다 |
+| `channeltalk` | 채널톡으로 글 보내기 | 시험에서는 이 한 자리만 가짜로 바꾸면 된다 |
+| `files` | 파일 저장소와 파일 주소 | 저장소는 `get_storage()` 로 얻는다. 올리기도 그 안의 `upload_file` 이다 |
+| `order_doc` 의 `editing` | 주문 문서 고치기 | `execute_order_mutation` 안에서만 부른다 |
+
+## 화면 (`frontend/shell/`)
+
+| 이름 | 언제 | 조심할 것 |
+|---|---|---|
+| `start.startScreen` | 화면 시작 | 두 번째 칸에는 옛 화면 전용 스크립트만 남기는 이름을 적는다 |
+| `api.getData` · `postData` | 답이 `{success, data}` 일 때 | `data` 칸이 없거나 0 이면 거절로 본다. 옛 주소 셋 가운데 하나쯤은 `data` 가 없으니 답을 먼저 보고, 없으면 `getReply` 를 쓴다 |
+| `api.reasonText` · `reasonOrStatus` | 서버가 준 까닭을 화면에 보일 때 | `String()` 으로 꺼내지 않는다. 서버 오류 답은 까닭이 묶음으로 온다 |
+| `send.send` | 저장 | JSON 이면 `Content-Type` 을 직접 적는다. 15초가 지나면 끊는다. 부를 때마다 새 열쇠를 붙이니, 같은 저장을 다시 보낼 때는 처음 열쇠를 `headers` 에 적는다 |
+| `screen.listenWhileShown` | 화면이 떠 있는 동안 듣기 | `onSwapped` 는 이 화면을 떠날 때도 불린다 |
+| `screen.announceChange` | 저장한 뒤 목록을 다시 받게 할 때 | 목록을 못 받아도 던지지 않는다 |
+| `screen.stopWhenRemoved` | `onNotification` · `onBadge` · `whenOffered` 를 쓸 때 | 묶지 않으면 화면을 떠난 뒤에도 계속 듣는다 |
+| `hub.offer` · `ask` · `whenOffered` | 구역끼리 창을 빌려줄 때, 옛 스크립트가 부르는 이름을 이어 줄 때(`forOldScripts`) | 이름은 `Foms` 로 시작한다. 화면 요소를 붙들지 않는다. 옛 스크립트가 `let` · `const` 로 만든 것은 못 찾는다 |
+| `shared-scripts` 의 `toast` · `openBigPhotos` · `showModal` | 알림 줄 · 사진 크게 보기 · 창 | – |
+| `bridges/*` | 아직 옛 스크립트인 것(까닭 묻기 · 주문 상세 · 사진 올리기 · 셸 · 도면 보기)을 부를 때 | 주인 구역이 새로 만들면 이 파일만 바뀐다 |
+
+## 바탕에 바란 것과 답
+
+총괄들이 `docs/plans/areas/<구역 묶음>-needs.tsv` 에 적은 것에 답한다. 바탕을 합칠 때마다 이 절을 본다.
+
+| 바란 것 | 답 |
+|---|---|
+| 셸 · 옛 템플릿에서 새것과 옛것을 고르는 줄 | 직접 넣는다. `AREA_MOVE_GUIDE.md` 1절의 '갈림 줄' |
+| 새 템플릿 미리 데우기(`template_warm.py`) | 구역을 합칠 때 전체 총괄이 넣는다. 이름은 `-needs.tsv` 에 적어 둔다 |
+| 환경 값(`CHANNEL_DESK_URL` · 서명 열쇠) 읽기 | `foms.core.settings.env_text("이름")` |
+| 역할로 막기 · 역할과 팀 이름표 · 비밀번호 확인 | `foms.core.auth` 에 있다. 새 비밀번호를 정하는 것은 옛 `foms.services.security` 를 그대로 부른다 |
+| 설정 한 줄 잠그고 쓰기 | `foms.core.settings` 의 `locked_setting` · `write_setting` |
+| 보안 기록을 같은 저장 묶음에 더하기 | 구역의 `queries/` 에 둔다. 따로 저장해도 되는 기록은 `log_access` |
+| 요청 밖에서 스위치 묻기 · 대신 들어간 세션을 관리자로 보기 | 들어 있다 |
+| 파일 올리기 | `foms.core.files.get_storage().upload_file`. 사진 줄이기 · 크기 한도 같은 `foms/api/files` 의 것은 `borrowed.json` 에 적고 빌린다 |
+| 첨부 신호 · AS 접수 · 견적 제품 목록 · 초안 첨부 지우기 | 주인 구역이 옮길 때까지 `borrowed.json` 에 적고 빌린다 |
+| 채널톡 방에 글 보내기 | 채널톡으로 바로 보내는 것은 `foms.core.channeltalk`. `run_manual_push` 는 `borrowed.json` 에 적고 빌린다 |
+| 협력사 문(`partner_required` 따위) · 주소를 좌표로 바꾸기 · 길 찾기 · 엑셀 쓰기 | 옛 `foms/services` 자리에서 그대로 부른다 |
+| 시험에서 바깥으로 나가는 것 막기 | 모든 시험에서 저절로 막힌다. 나가려 한 시험은 실패하고 어디로 가려 했는지 표로 나온다. 견주기 서버도 같다 |
+| 저장하는 주소가 감사 기록을 남기는지 세는 도구가 새 구역도 보게 하기 | 지금도 `foms/` 전체를 훑지만, `NEW_VIEWS` 의 함수에는 주소 꾸밈이 없어 세지 않는다. 옛 함수와 남긴 기록이 같은지는 같은 답 시험으로 본다 |
+| 옛 코드가 바뀌면 빨개지는 검사 | `tools/qa/in_step.py` |
