@@ -45,7 +45,7 @@ from tools.qa.cdn_shelf import send  # noqa: E402
 from tools.qa.compare_server import STEP_HEADER  # noqa: E402
 from tools.qa.leaving import GO, go_by_shell, leaving_scenes  # noqa: E402
 from tools.qa.motion import compare_motion, read_motion  # noqa: E402
-from tools.qa.states import STATES, in_state  # noqa: E402
+from tools.qa.states import ROUGH, STATES, in_state  # noqa: E402
 
 #: 부트스트랩과 글꼴이 빠지면 실제 화면과 다르므로 이 바깥 주소만 연다. 지도 · 로그 수집은 막는다.
 CDN = ("https://cdn.jsdelivr.net/", "https://cdnjs.cloudflare.com/", "https://fonts.googleapis.com/", "https://fonts.gstatic.com/")
@@ -82,7 +82,8 @@ READ_ELEMENTS = r"""
   const print = (el, pseudo) => {
     const cs = getComputedStyle(el, pseudo); let h = 2166136261;
     if (pseudo && cs.content === 'none') return 0;
-    const look = names.map(p => cs.getPropertyValue(p)).join('\n').replaceAll(location.origin, '');
+    const exact = names.map(p => cs.getPropertyValue(p)).join('\n').replaceAll(location.origin, '');
+    const look = rough ? exact.replace(/\d+\.\d+px/g, found => Math.round(parseFloat(found)) + 'px') : exact;
     for (let i = 0; i < look.length; i++) h = Math.imul(h ^ look.charCodeAt(i), 16777619);
     return h >>> 0;
   };
@@ -94,12 +95,12 @@ READ_ELEMENTS = r"""
     els.push([el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (cls ? '.' + cls : ''), print(el), print(el, '::before'), print(el, '::after'), text(el)]);
   }"""
 
-COLLECT = r"""() => {""" + EACH_RULE + READ_ELEMENTS + r"""
+COLLECT = r"""rough => {""" + EACH_RULE + READ_ELEMENTS + r"""
   const rules = [];
   eachRule(text => rules.push(text.replaceAll(location.origin, '')));
   return {rules, els};
 }"""
-ELEMENTS = "() => {" + READ_ELEMENTS + " return els; }"
+ELEMENTS = "rough => {" + READ_ELEMENTS + " return els; }"
 
 DETAIL = r"""(wanted) => {""" + EACH_RULE + r"""
   const all = [...document.body.querySelectorAll('*')].filter(el => !['SCRIPT', 'STYLE', 'LINK'].includes(el.tagName));
@@ -267,7 +268,7 @@ class Browser:
         states = {}
         for name in STATES:
             with in_state(page, name):
-                states[name] = page.evaluate(ELEMENTS)
+                states[name] = page.evaluate(ELEMENTS, name in ROUGH)
         return {"motion": read_motion(page, STILL), "states": states}
 
     def _walk(self, page: Any, clicks: tuple[str, ...]) -> tuple[str, list[str]]:

@@ -86,6 +86,19 @@ def test_a_menu_measured_again_a_moment_later_is_read_after_that() -> None:
     assert titles == ["100", "130", "100"]
 
 
+def test_only_a_resized_screen_forgives_less_than_a_pixel() -> None:
+    """크기를 바꾼 화면은 0.02픽셀 차이를 같다고 하고 2픽셀은 다르다고 한다. 평소 화면은 0.02픽셀도 다르다고 한다."""
+    seen = {}
+    with sync_playwright() as pw:
+        page = make_context(pw, "pc").new_page()
+        for width in ("194.61px", "194.59px", "196.61px"):
+            page.set_content(f"<button style='width: {width}; box-sizing: border-box'>가</button>")
+            seen[width] = [page.evaluate(same_styles.ELEMENTS, rough) for rough in (True, False)]
+    first, close, far = seen.values()
+    assert first[0] == close[0] and first[0] != far[0]
+    assert first[1] != close[1]
+
+
 def test_an_element_that_only_changed_its_class_name_looks_the_same() -> None:
     """`style` 을 클래스로 바꾼 요소는 모양과 글이 같으면 같은 것이다. 모양 · 글 · 태그 · id 가 다르면 다르다."""
     old = [["div#box.container", "너비 640", "", "", "승인"]]

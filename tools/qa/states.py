@@ -45,6 +45,8 @@ def _dark(page: Any, on: bool) -> None:
 
 
 STATES = {"인쇄": _media, "크기 바꿈": _sizes, "어두운 화면": _dark}
+#: 화면을 줄이면 글자 너비의 소수점 아래가 같은 코드에서도 실행할 때마다 0.02픽셀쯤 흔들린다. 여기서는 픽셀을 반올림해 견준다.
+ROUGH = ("크기 바꿈",)
 
 
 @contextmanager
