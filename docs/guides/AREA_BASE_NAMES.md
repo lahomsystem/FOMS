@@ -20,10 +20,10 @@
 
 | 이름 | 언제 | 조심할 것 |
 |---|---|---|
-| `auth` 의 `login_required` · `role_required` · `current_user` · `get_request_user` · `check_password` · `user_team` · `ROLES` · `TEAMS` | 사람과 역할 | `log_access` 는 옛 `foms.web.auth` 의 것과 같다 |
-| `settings` 의 `read_setting` · `locked_setting` · `write_setting` | 저장해 둔 설정 | 고쳐 쓸 때는 `locked_setting` 으로 읽고 `write_setting` 으로 쓴다. 커밋은 부르는 쪽이 한다. `expected_version` 이 다르면 `SettingConflictError`(409) |
-| `settings` 의 `env_text` · `env_bool` · `data_file` · `is_production` | 환경 값 · 함께 배포되는 자료 파일 | 구역 코드는 `os.environ` 을 직접 읽지 않는다 |
-| `db` 의 `hold_lock(db, "이름")` | 서버 여러 대 가운데 한 곳만 할 일 | 못 쥐면 기다리지 않고 거짓을 준다. 이름은 옛 잠금 이름에서 `foms:` 를 뺀 것이다 |
+| `auth` 의 `login_required` · `role_required` · `current_user` · `get_request_user` · `check_password` · `user_team` · `ROLES` · `TEAMS` | 사람과 역할 | `log_access` 는 옛 `foms.web.auth` 의 것과 같다. **부르면 그때까지 쓴 것이 모두 커밋되고 설정 잠금도 풀린다.** 함께 저장하거나 함께 되돌려야 하면 `auto_commit=False` 로 부른다 |
+| `settings` 의 `read_setting` · `locked_setting` · `write_setting` · `setting_version` | 저장해 둔 설정 | 고쳐 쓸 때는 `locked_setting` 으로 읽고 `write_setting` 으로 쓴다. 커밋은 부르는 쪽이 한다. `expected_version` 이 다르면 `SettingConflictError`(409) |
+| `settings` 의 `env_text` · `env_bool` · `data_file` · `is_production` | 환경 값 · 함께 배포되는 자료 파일 | 구역 코드는 `os.environ` 을 직접 읽지 않는다. `env_bool`(`flag` 도 같다)은 빈 글자를 꺼짐으로 본다. 옛 코드 네 곳은 뜻이 달라 그대로 바꾸면 안 된다: `files/cpu_offload.py`(끄는 말이 아니면 켜짐) · `handoff_learning_photos.py`(0 만 아니면 켜짐) · `channel_security.py`(false 만 아니면 켜짐) · `channel_integration.py`(true 글자일 때만 켜짐). 이 넷은 `env_text` 로 읽고 옛 셈을 그대로 옮긴다 |
+| `db` 의 `hold_lock(db, "이름")` | 서버 여러 대 가운데 한 곳만 할 일 | 못 쥐면 기다리지 않고 거짓을 준다. 이름은 옛 잠금 이름에서 `foms:` 를 뺀 것이다. `foms:` 로 시작하지 않는 옛 잠금 넷(`erp-draft:` · `as-upload-anchor:` · `regional_missing_alert_state` · `haud_consult_alert`)은 기다리는 잠금이라 바꾸지 않고 옛 코드를 그대로 옮긴다 |
 | `memo.TimedMemo` | 몇 초 낡아도 되는 값 | 커밋한 뒤에 `forget` 한다. `forget` 은 그 프로세스에서만 잊는다(웹은 서버마다 프로세스가 둘이다). DB 객체는 담지 않는다. 옛 코드의 기억과는 따로다 |
 | `memo.once_per_request("구역.이름", …)` | 요청 하나에서 여러 번 쓰는 값 | 이름은 모든 구역이 함께 쓰니 점 앞에 구역을 적는다. 저장한 뒤에는 옛 값이다 |
 | `cache.cache_name` | 옛 Redis 이름이 `foms:` 로 시작할 때 | 옛 이름이 `foms:` 로 시작하지 않으면 옛 상수를 그대로 가져온다 |
@@ -35,12 +35,16 @@
 | `files` | 파일 저장소와 파일 주소 | 저장소는 `get_storage()` 로 얻는다. 올리기도 그 안의 `upload_file` 이다 |
 | `order_doc` 의 `editing` | 주문 문서 고치기 | `execute_order_mutation` 안에서만 부른다 |
 
+**`cache` · `channeltalk` · `files` · `jobs` · `notify` 의 문은 부를 때마다 옛 함수를 다시 찾아 부른다.** 그래서 두 가지가 달라진다.
+- 옮길 표의 `keep_calling` 에 문을 적는다. 예: `"foms.services.jobs.queue": "foms.core.jobs"`. 적으면 `same_code` 가 '표대로만 다름'으로 보고, 안 적으면 '부르는 것이 다름'으로 본다.
+- 시험에서 옛 자리의 함수를 가짜로 바꾸면, 문으로 불러도 가짜가 불린다. 문의 함수가 옛 함수와 같은 것인지 `is` 로 견주는 시험은 틀린다.
+
 ## 화면 (`frontend/shell/`)
 
 | 이름 | 언제 | 조심할 것 |
 |---|---|---|
 | `start.startScreen` | 화면 시작 | 두 번째 칸에는 옛 화면 전용 스크립트만 남기는 이름을 적는다 |
-| `api.getData` · `postData` | 답이 `{success, data}` 일 때 | `data` 칸이 없거나 0 이면 거절로 본다. 옛 주소 셋 가운데 하나쯤은 `data` 가 없으니 답을 먼저 보고, 없으면 `getReply` 를 쓴다 |
+| `api.getData` · `postData` | 답이 `{success, data}` 일 때 | `data` 칸이 없거나 0 이면 거절로 본다. 실패를 던지지 않는 `getReply` 도 같다. 옛 주소 셋 가운데 하나쯤은 `data` 가 없으니 답을 먼저 보고, 없으면 `getWhole` 로 답을 통째로 받는다 |
 | `api.reasonText` · `reasonOrStatus` | 서버가 준 까닭을 화면에 보일 때 | `String()` 으로 꺼내지 않는다. 서버 오류 답은 까닭이 묶음으로 온다 |
 | `send.send` | 저장 | JSON 이면 `Content-Type` 을 직접 적는다. 15초가 지나면 끊는다. 부를 때마다 새 열쇠를 붙이니, 같은 저장을 다시 보낼 때는 처음 열쇠를 `headers` 에 적는다 |
 | `screen.listenWhileShown` | 화면이 떠 있는 동안 듣기 | `onSwapped` 는 이 화면을 떠날 때도 불린다 |
@@ -70,3 +74,6 @@
 | 시험에서 바깥으로 나가는 것 막기 | 모든 시험에서 저절로 막힌다. 나가려 한 시험은 실패하고 어디로 가려 했는지 표로 나온다. 견주기 서버도 같다 |
 | 저장하는 주소가 감사 기록을 남기는지 세는 도구가 새 구역도 보게 하기 | 지금도 `foms/` 전체를 훑지만, `NEW_VIEWS` 의 함수에는 주소 꾸밈이 없어 세지 않는다. 옛 함수와 남긴 기록이 같은지는 같은 답 시험으로 본다 |
 | 옛 코드가 바뀌면 빨개지는 검사 | `tools/qa/in_step.py` |
+| 30일 동안 안 쓰인 주소 목록 | 저장소에 두지 않는다(누구나 본다). 전체 총괄이 사장님께 여쭙고, 빼기로 한 것이 생기면 여기에 적는다. 적힌 것이 없으면 모두 옮긴다 |
+| 계획서에 나오는데 저장소에 없는 도구(`gen_…` · `unused_by_area.py`) | 계획을 세울 때 쓰고 버린 것이다. 만들어 둔 표를 그대로 쓴다 |
+| 스위치가 없는 폴더(`production_base` 처럼 여러 스위치가 함께 쓰는 것) | `routes` 폴더를 두지 않으면 스위치가 생기지 않는다. 견주기와 시험은 그것을 부르는 스위치로 본다 |

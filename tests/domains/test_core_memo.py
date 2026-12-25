@@ -191,31 +191,47 @@ def test_once_in_a_request_and_again_in_the_next():
     app, compute = Flask(__name__), counting(None, "다음 요청")
 
     with app.test_request_context():
-        assert [once_per_request("이름", compute) for _ in range(2)] == [None, None]
+        assert [once_per_request("구역.이름", compute) for _ in range(2)] == [None, None]
     with app.test_request_context():
-        assert once_per_request("이름", compute) == "다음 요청"
+        assert once_per_request("구역.이름", compute) == "다음 요청"
+
+
+def test_an_open_app_context_does_not_carry_the_value_into_the_next_request():
+    app, compute = Flask(__name__), counting("첫 요청", "다음 요청")
+    app.add_url_rule("/", view_func=lambda: once_per_request("구역.이름", compute) + once_per_request("구역.이름", compute))
+
+    with app.app_context():
+        assert [app.test_client().get("/").text for _ in range(2)] == ["첫 요청" * 2, "다음 요청" * 2]
+
+
+@pytest.mark.parametrize("name", ["", "이름", ".이름", "구역."])
+def test_a_name_without_its_area_is_refused_everywhere(name):
+    with pytest.raises(ValueError, match="구역.이름"):
+        once_per_request(name, lambda: 1)
+    with Flask(__name__).test_request_context(), pytest.raises(ValueError, match="구역.이름"):
+        once_per_request(name, lambda: 1)
 
 
 def test_names_and_companies_are_kept_apart_in_a_request():
     with Flask(__name__).test_request_context():
-        assert once_per_request("a", lambda: 1) == 1
-        assert once_per_request("b", lambda: 2) == 2
+        assert once_per_request("구역.a", lambda: 1) == 1
+        assert once_per_request("구역.b", lambda: 2) == 2
         with as_company(2):
-            assert once_per_request("a", lambda: 3) == 3
-        assert once_per_request("a", lambda: 4) == 1
+            assert once_per_request("구역.a", lambda: 3) == 3
+        assert once_per_request("구역.a", lambda: 4) == 1
 
 
 def test_failure_is_not_kept_in_a_request():
     compute = counting(ValueError("못 읽음"), 7)
     with Flask(__name__).test_request_context():
         with pytest.raises(ValueError, match="못 읽음"):
-            once_per_request("a", compute)
-        assert once_per_request("a", compute) == 7
+            once_per_request("구역.a", compute)
+        assert once_per_request("구역.a", compute) == 7
 
 
 def test_without_a_request_it_computes_every_time():
     compute = counting(1, 2, 3)
 
-    assert once_per_request("a", compute) == 1
+    assert once_per_request("구역.a", compute) == 1
     with Flask(__name__).app_context():
-        assert [once_per_request("a", compute) for _ in range(2)] == [2, 3]
+        assert [once_per_request("구역.a", compute) for _ in range(2)] == [2, 3]
