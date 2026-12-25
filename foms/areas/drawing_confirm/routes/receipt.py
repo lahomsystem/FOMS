@@ -17,6 +17,12 @@ from foms.areas.drawing_confirm.service.receipt_command import (
 )
 from foms.core.auth import get_user_by_id, login_required
 from foms.core.db import get_db
+from foms.services.common.dashboard_cache import (
+    DASHBOARD_FAMILY_CONSTRUCTION,
+    DASHBOARD_FAMILY_DRAWING,
+    DASHBOARD_FAMILY_PRODUCTION,
+    invalidate_order_dashboard_families,
+)
 from foms.services.erp_display import _ensure_dict
 from foms.services.erp_permissions import can_edit_erp
 from foms.services.error_logging import log_handled_exception
@@ -143,13 +149,6 @@ def api_order_confirm_drawing_receipt(order_id):
         # 현재 도면 목록은 orders·시공·생산 첨부 개수의 '교체된 옛 도면 빼기'
         # (discount_superseded_drawing_rows)가 읽는다 — 수정요청(invalidate_after_drawing_revision)
         # 과 같은 범위다. 실측·출고·이력 캐시는 이 값들을 담지 않는다. 단계를 모르면 broad.
-        from foms.services.common.dashboard_cache import (
-            DASHBOARD_FAMILY_CONSTRUCTION,
-            DASHBOARD_FAMILY_DRAWING,
-            DASHBOARD_FAMILY_PRODUCTION,
-            invalidate_order_dashboard_families,
-        )
-
         invalidate_order_dashboard_families(
             order,
             extra=(DASHBOARD_FAMILY_DRAWING, DASHBOARD_FAMILY_PRODUCTION, DASHBOARD_FAMILY_CONSTRUCTION),
@@ -163,7 +162,7 @@ def api_order_confirm_drawing_receipt(order_id):
             'stage_moved': stage_moved,
         })
 
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 — 무엇이 나도 되감고 500 으로 답한다
         log_handled_exception("confirm-drawing-receipt")
         if db is not None:
             db.rollback()

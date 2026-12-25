@@ -82,6 +82,6 @@ def finalize_drawing_customer_confirmed_alert(db: Any, notifications: List[Notif
                 "notification_id": notif.id, "order_id": notif.order_id,
                 "notification_type": NOTIFICATION_TYPE, "title": notif.title, "message": notif.message,
             })
-        except Exception:  # noqa: BLE001 - 알림 실패는 확정 결과와 무관
+        except Exception:  # noqa: BLE001 — 알림 실패는 확정 결과와 무관
             logger.warning("[DRAWING_CUSTOMER_CONFIRMED] finalize failed (notification %s)",
                            getattr(notif, "id", None), exc_info=True)

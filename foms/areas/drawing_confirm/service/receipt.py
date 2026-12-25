@@ -25,7 +25,7 @@ def _customer_confirmed_alert_rows(db, order, next_stage, actor) -> list:
         with db.begin_nested():  # 알림 줄이 DB 오류로 깨져도 확정 쪽 쓰기는 살린다
             return apply_drawing_customer_confirmed_alert(
                 db, order, actor_user_id=actor.id, actor_name=actor.name or '')
-    except Exception:  # noqa: BLE001 - 알림 실패가 확정을 막으면 안 된다
+    except Exception:  # noqa: BLE001 — 알림 실패가 확정을 막으면 안 된다
         log_handled_exception("confirm-drawing-receipt customer-confirmed alert rows")
         return []
 
@@ -37,5 +37,5 @@ def _finalize_customer_confirmed_alert(db, notifications) -> None:
     try:
         finalize_drawing_customer_confirmed_alert(
             db, notifications, invalidate_badges=invalidate_badge_cache_for_user_ids)
-    except Exception:  # noqa: BLE001
+    except Exception:  # noqa: BLE001 — 알림 보내기 실패는 확정 결과와 무관
         log_handled_exception("confirm-drawing-receipt customer-confirmed alert finalize")

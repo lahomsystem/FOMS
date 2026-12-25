@@ -91,7 +91,7 @@ _STRUCT_FIELD_LABELS: Dict[str, str] = {
     "construction_note": "시공 특이사항",
     "urgent": "긴급",
     "urgent_reason": "긴급사유",
-    "factory2": "라홈시스템 계약",
+    "factory2": "라홈시스템 계약",  # noqa: FOMS1 — 저장된 옛 알림과 같은 칸 이름이어야 한다
     "self_measure": "자가실측",
     "special_notes": "특이사항",
     "special_note": "특이사항",

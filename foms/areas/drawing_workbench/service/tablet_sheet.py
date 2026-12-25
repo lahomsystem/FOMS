@@ -18,7 +18,8 @@ from foms.areas.drawing_handoff.service.transfer_plan import (
     plan_transfer_files,
 )
 from foms.services.erp_policy import has_pending_unchecked_drawing_revision_requests
-from foms.services.shipment.orderer_logos import LOGO_KEY_PREFIX, load_entries as load_logo_entries
+from foms.services.shipment.orderer_logos import LOGO_KEY_PREFIX
+from foms.services.shipment.orderer_logos import load_entries as load_logo_entries
 from models import Order
 
 

@@ -243,7 +243,7 @@ def api_post_drawing_wizard_sheet_png(order_id):
             db.rollback()
             try:
                 storage.delete_file(key)
-            except Exception as del_err:
+            except Exception as del_err:  # noqa: BLE001 — 남은 파일을 못 지워도 답은 그대로다
                 logger.warning("sheet-png orphan upload delete failed (%s): %s", key, del_err)
             if order is None:
                 return jsonify({'success': False, 'message': _MSG_NOT_FOUND}), 404
@@ -287,7 +287,7 @@ def api_post_drawing_wizard_sheet_png(order_id):
         for stale_key in stale:
             try:
                 storage.delete_file(stale_key)
-            except Exception as del_err:
+            except Exception as del_err:  # noqa: BLE001 — 남은 파일을 못 지워도 답은 그대로다
                 logger.warning("sheet-png pending stale delete failed (%s): %s", stale_key, del_err)
 
         return jsonify({'success': True, 'data': {'key': key, 'auto_assigned': auto_assigned}})

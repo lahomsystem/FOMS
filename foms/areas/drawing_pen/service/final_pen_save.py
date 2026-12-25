@@ -11,6 +11,7 @@ from foms.areas.drawing_base.service.confirm_cleanup import resolve_final_drawin
 from foms.areas.drawing_base.service.confirm_drawing_gate import effective_drawing_status, is_confirm_stage
 from foms.areas.drawing_base.service.factory import DRAWING_FACTORY_KEY, sheet_factory
 from foms.areas.drawing_base.service.final_drawing_gate import final_upload_keys
+from foms.core.files import get_storage
 from foms.services.auth.partner_scope import is_partner_order, is_partner_sd
 from foms.services.error_logging import log_handled_exception
 from foms.services.feature_flags import env_bool
@@ -23,7 +24,6 @@ from foms.services.production.drawing_note_write import (
     compose_note_png,
 )
 from foms.services.production.part_board import is_part_thumb_image
-from foms.services.storage import get_storage
 
 SWITCH_ENV = "FOMS_DRAWING_FINAL_PEN"
 

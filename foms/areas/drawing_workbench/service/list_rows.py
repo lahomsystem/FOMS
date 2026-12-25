@@ -4,8 +4,10 @@ from typing import Any, Mapping
 
 from foms.areas.drawing_as.service.drawing import (
     AS_DRAWING_STAGES,
-    current_round as current_as_round,
     is_as_drawing_stage,
+)
+from foms.areas.drawing_as.service.drawing import (
+    current_round as current_as_round,
 )
 from foms.areas.drawing_base.service.confirm_drawing_gate import effective_drawing_status
 from foms.areas.drawing_base.service.confirm_partial import active_items
@@ -139,7 +141,7 @@ def _latest_request_info(history: list[Any]) -> tuple[int | None, str, bool]:
             try:
                 target_no_raw = h.get('target_drawing_number')
                 latest_request_no = int(target_no_raw) if target_no_raw is not None else None
-            except Exception:
+            except Exception:  # noqa: BLE001, S110 — 번호를 못 읽으면 비워 둔다
                 pass  # failopen: intentional: 도면번호 파싱 실패 시 None 유지
             latest_request_note = str(h.get('note') or '').strip()
             break

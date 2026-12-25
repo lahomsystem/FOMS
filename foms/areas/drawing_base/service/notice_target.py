@@ -44,7 +44,7 @@ def drawing_notice_target(db: Any, manager_name: Any, *, partner: bool = False,
 
     외부 협력사 주문(``partner``) → CS 팀. 담당이 협력사 직원이라 알림을 받지 않으므로 우리 쪽은
     CS 가 챙긴다(이름으로 찾으면 같은 이름의 우리 직원에게 가거나 영업팀 전체로 퍼진다).
-    라홈·하우드 → CS 팀(TEAMS 의 CS = 라홈팀/하우드팀). 그 밖은 **담당 영업 본인만** 받는다 — 팀과 이름을
+    자체 상표 → CS 팀. 그 밖은 **담당 영업 본인만** 받는다 — 팀과 이름을
     함께 넣으면 수신자 resolver 가 합집합을 만들어 영업팀 전원에게 퍼진다. 담당 이름은 그 주문 알림을 실제로 받는 사람이
     있을 때만 남긴다(``recipients.receiving_manager_names`` — 받는 사람 펼치기와 한 벌 규칙, J8). 이름만 같은 남의 주문
     프리랜서처럼 맞아도 받을 사람이 없으면 안 맞는 이름과 같다. 주문 번호 없이 부르면 예전처럼 계정 이름
@@ -53,7 +53,7 @@ def drawing_notice_target(db: Any, manager_name: Any, *, partner: bool = False,
     담당 칸에 이름이 없어도 그 주문에 연결 줄로 걸린 켜진 프리랜서는 받는다 — 발주사 칸(개인영업)
     직접 등록. ``order_id`` 주문의 :data:`LINKED_RELATIONS` 줄로 그 사람의 맞출 이름을 담당 이름 뒤에 더한다
     (``recipients.linked_freelancers``). 담당 칸이 아무에게도 안 맞을 때: 개인영업(:data:`PERSONAL_SALES_RELATION` 줄로 걸린 켜진
-    프리랜서가 있음)이면 그 사람만 받고("그 개인한테만"), 직접 등록만 있으면 영업팀 전체에 그 사람을 더한다. 라홈 · 하우드 · 협력사 주문은 지금처럼 CS 만 받는다.
+    프리랜서가 있음)이면 그 사람만 받고("그 개인한테만"), 직접 등록만 있으면 영업팀 전체에 그 사람을 더한다. 자체 상표 · 협력사 주문은 지금처럼 CS 만 받는다.
 
     담당자 이름에 :data:`ADMIN_HANDLED_MANAGER_KEYWORD`('양산')가 들어가면 관리자가 처리하는
     건이라 ``target_role='ADMIN'`` 을 함께 넣는다(담당 계정도 계속 받는 합집합). 이 경우엔
@@ -72,7 +72,7 @@ def drawing_notice_target(db: Any, manager_name: Any, *, partner: bool = False,
     if partner:
         return 'CS', None, None
     name = (manager_name or '').strip()
-    if '라홈' in name or '하우드' in name:
+    if '라홈' in name or '하우드' in name:  # noqa: FOMS1 — 담당 칸에 적힌 팀 이름으로 받는 곳을 가르는 옛 규칙 그대로다
         return 'CS', None, None
     admin_handled = ADMIN_HANDLED_MANAGER_KEYWORD in name
     role = ADMIN_HANDLED_TARGET_ROLE if admin_handled else None

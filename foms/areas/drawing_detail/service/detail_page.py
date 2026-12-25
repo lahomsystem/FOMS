@@ -435,7 +435,7 @@ def _detail_button_permissions(current_user, order, s_data, drawing_status, late
                     and current_user_id is not None
                     and int(by_user_raw) == int(current_user_id)
                 )
-            except Exception:
+            except Exception:  # noqa: BLE001, S110 — 번호를 못 읽으면 취소할 수 없는 것으로 둔다
                 pass  # failopen: intentional: 전달취소 권한 파싱 실패 시 False 유지
     # 전달취소는 표시상 도면팀+관리자로 한정 — self-cancel 레거시 분기(by_user_id 일치)가
     # 팀 무관하게 통과시키던 문제를 최종 게이트로 봉합(과거 데이터 호환은 위 분기가 유지).

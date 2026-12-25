@@ -118,7 +118,7 @@ def finalize_drawing_file_removed_alert(db: Any, notifications: List[Notificatio
                 "notification_id": notif.id, "order_id": notif.order_id,
                 "notification_type": NOTIFICATION_TYPE, "title": notif.title, "message": notif.message,
             })
-        except Exception:  # noqa: BLE001 - 알림 실패는 빼기 결과와 무관
+        except Exception:  # noqa: BLE001 — 알림 실패는 빼기 결과와 무관
             logger.warning("[DRAWING_FILE_REMOVED] finalize failed (notification %s)", getattr(notif, "id", None),
                            exc_info=True)
 
@@ -138,7 +138,7 @@ def send_drawing_room_message(db: Any, order: Any, text: str) -> int:
                 gid = str(gid or "").strip()
                 if gid and gid not in group_ids:
                     group_ids.append(gid)
-        except Exception:  # noqa: BLE001 - 개인방을 못 찾아도 도면방은 보낸다
+        except Exception:  # noqa: BLE001 — 개인방을 못 찾아도 도면방은 보낸다
             logger.warning("[DRAWING_FILE_REMOVED] manager room lookup failed", exc_info=True)
         sent = 0
         blocks = build_message_blocks("manual", {"order_id": order.id, "text": text})
@@ -147,6 +147,6 @@ def send_drawing_room_message(db: Any, order: Any, text: str) -> int:
             if isinstance(result, dict) and result.get("success"):
                 sent += 1
         return sent
-    except Exception:  # noqa: BLE001 - 채널톡 실패는 빼기 결과와 무관
+    except Exception:  # noqa: BLE001 — 채널톡 실패는 빼기 결과와 무관
         logger.warning("[DRAWING_FILE_REMOVED] channel send failed", exc_info=True)
         return 0

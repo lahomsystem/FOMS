@@ -62,7 +62,7 @@ def _audit(db, order_id: int, user: Any, command: str, body: dict, result: dict)
 def _invalidate(order_id: int) -> None:
     try:
         invalidate_dashboard_families(DASHBOARD_FAMILY_DRAWING, DASHBOARD_FAMILY_ORDERS)
-    except Exception as err:  # noqa: BLE001 - fail-open(TTL 이 결국 맞춘다)
+    except Exception as err:  # noqa: BLE001 — fail-open(TTL 이 결국 맞춘다)
         logger.warning("[AS_DRAWING] cache invalidate failed (order %s): %s", order_id, err)
 
 

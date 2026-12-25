@@ -1407,18 +1407,18 @@
    ]
   },
   "foms/areas/drawing_detail/queries/blueprint_backfill.py": {
-   "about": "옛 주문의 도면 한 장을 새 자리에 채운다 — DB 를 읽고 쓰는 곳.",
+   "about": "도면 한 장이 옛 칸에만 있는 주문을 DB 에서 읽는다.",
    "from": [
-    "foms/services/orders/blueprint_projection.py:BlueprintBackfillResult",
-    "foms/services/orders/blueprint_projection.py:classify_blueprint_scalar",
-    "foms/services/orders/blueprint_projection.py:_legacy_orders",
-    "foms/services/orders/blueprint_projection.py:apply_blueprint_backfill",
-    "foms/services/orders/blueprint_projection.py:remove_backfill_projection"
+    "foms/services/orders/blueprint_projection.py:_legacy_orders"
    ]
   },
   "foms/areas/drawing_detail/service/blueprint_backfill.py": {
    "about": "옛 주문의 도면 한 장을 새 자리에 채운다.",
    "from": [
+    "foms/services/orders/blueprint_projection.py:BlueprintBackfillResult",
+    "foms/services/orders/blueprint_projection.py:classify_blueprint_scalar",
+    "foms/services/orders/blueprint_projection.py:apply_blueprint_backfill",
+    "foms/services/orders/blueprint_projection.py:remove_backfill_projection",
     "foms/services/orders/blueprint_projection.py:BlueprintCoverageReport",
     "foms/services/orders/blueprint_projection.py:verify_blueprint_coverage"
    ]

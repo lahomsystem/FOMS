@@ -128,7 +128,7 @@ def delete_stale_version_files(keys, storage=None) -> None:
     for stale_key in keys:
         try:
             storage.delete_file(stale_key)
-        except Exception as del_err:
+        except Exception as del_err:  # noqa: BLE001 — 옛 판 파일을 못 지워도 저장 결과는 그대로다
             logger.warning("version-snapshot stale delete failed (%s): %s", stale_key, del_err)
 
 

@@ -129,7 +129,7 @@ def _resolve_logo(
 
     ① 출고 설정 '발주사 로고' 목록에 든 이름이 발주사 칸(``parties.orderer.name``)에 있으면
     ``orderer:<id>``(지점 표기 '베니시모 오산점' 도 포함). ② 없으면 영업 담당자 이름들에 있을 때 같은 값.
-    ③ 그 외는 담당자명에 '라홈'이 있으면 ``lahom``, 없으면 ``haud``.
+    ③ 그 외는 담당자명에 든 상표 이름으로 고르고, 없으면 ``haud``.
 
     Args:
         manager_name: 담당자명(``parties.manager.name``).
@@ -138,15 +138,15 @@ def _resolve_logo(
         manager_names: 영업 담당자 이름들(``parties.manager.name`` + ``names``). 비면 ``manager_name`` 만 본다.
 
     Returns:
-        ``orderer:<id>`` | ``lahom`` | ``haud``.
+        ``orderer:<id>`` 또는 자체 상표의 로고 열쇠.
     """
     pool = list(entries) if entries is not None else orderer_logos.load_entries(None)
     names = list(manager_names or ([manager_name] if manager_name else []))
     logo_id = orderer_logos.resolve_orderer_logo_id(pool, orderer_name, names)
     if logo_id:
         return orderer_logos.LOGO_KEY_PREFIX + logo_id
-    if "라홈" in (manager_name or ""):
-        return "lahom"
+    if "라홈" in (manager_name or ""):  # noqa: FOMS1 — 담당 칸에 적힌 이름으로 로고를 고르는 옛 규칙 그대로다
+        return "lahom"  # noqa: FOMS1 — 저장된 도면이 쓰는 로고 열쇠라 바꾸지 않는다
     return "haud"
 
 
@@ -326,7 +326,7 @@ def build_wizard_defaults(
         "misc": _misc(selected_item),
         "sales_manager": sales_manager_label,
         "manager_phone": _resolve_manager_phone(order, parties, manager, sales_manager),
-        # PARTNER-03: 협력사 주문은 라홈·하우드 대신 협력사 로고('partner') 또는 빈칸('none').
+        # 협력사 주문은 자체 상표 대신 협력사 로고('partner') 또는 빈칸('none').
         "logo": partner_logo_mode(order) or _resolve_logo(
             sales_manager, orderer_name, _order_logo_entries(order), orderer_logos.manager_names_of(manager),
         ),

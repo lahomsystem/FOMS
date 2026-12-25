@@ -10,6 +10,11 @@ from foms.areas.drawing_handoff.queries.draftsman import _audit_draftsman_assign
 from foms.areas.drawing_handoff.service.assignee_write import apply_drawing_assignees
 from foms.core.auth import get_user_by_id, login_required
 from foms.core.db import get_db
+from foms.services.common.dashboard_cache import (
+    DASHBOARD_FAMILY_DRAWING,
+    DASHBOARD_FAMILY_ORDERS,
+    invalidate_dashboard_families,
+)
 from foms.services.erp_display import _ensure_dict
 from foms.services.erp_policy import can_modify_domain
 from foms.services.error_logging import log_handled_exception
@@ -96,19 +101,13 @@ def api_orders_batch_assign_draftsman():
                 _audit_draftsman_assign(order, user_ids, user_id, bulk=True)
                 success_count += 1
 
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 — 한 건이 막혀도 나머지는 이어 간다
                 failed_orders.append(f"#{order.id}: {str(e)}")
                 continue
 
         db.commit()
         # 도메인-스코프: 도면 담당자 일괄 지정은 workflow.stage 무변경(assignments만)
         # → 도면 대시보드/워크벤치와 주문 목록만 무효화.
-        from foms.services.common.dashboard_cache import (
-            DASHBOARD_FAMILY_DRAWING,
-            DASHBOARD_FAMILY_ORDERS,
-            invalidate_dashboard_families,
-        )
-
         invalidate_dashboard_families(DASHBOARD_FAMILY_DRAWING, DASHBOARD_FAMILY_ORDERS)
 
         message = f'{success_count}건의 주문에 담당자가 지정되었습니다: {assignee_names}'
@@ -123,7 +122,7 @@ def api_orders_batch_assign_draftsman():
             'failed_orders': failed_orders
         })
 
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 — 무엇이 나도 되감고 500 으로 답한다
         if db:
             db.rollback()
         log_handled_exception()
@@ -240,15 +239,9 @@ def assign_draftsman_from_payload(order_id, data, user_id):
         _audit_draftsman_assign(order, user_ids, user_id)
         db.commit()
         # 도메인-스코프: 도면 담당자 단건 지정도 stage 무변경 → 도면·주문 목록만.
-        from foms.services.common.dashboard_cache import (
-            DASHBOARD_FAMILY_DRAWING,
-            DASHBOARD_FAMILY_ORDERS,
-            invalidate_dashboard_families,
-        )
-
         invalidate_dashboard_families(DASHBOARD_FAMILY_DRAWING, DASHBOARD_FAMILY_ORDERS)
 
         return jsonify({'success': True, 'message': f'도면 담당자가 지정되었습니다: {names}'})
 
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 — 무엇이 나도 500 으로 답한다
         return jsonify({'success': False, 'message': str(e)}), 500

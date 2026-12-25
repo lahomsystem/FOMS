@@ -245,7 +245,7 @@ def build_items(notes: Iterable[Mapping[str, Any]], orders: Mapping[int, Mapping
         reqs, cancels = _sales_requests(oid, order)
         sales_c += reqs
         cancel_c += cancels
-    by_type = lambda *ts: [n for n in notes if n["type"] in ts]  # noqa: E731
+    by_type = lambda *ts: [n for n in notes if n["type"] in ts]  # noqa: E731 — 이 함수 안에서만 쓰는 한 줄 거르개다
     edits = [n for n in by_type(T_REVISION) if _is_edit_note(n)]
     firsts = [n for n in by_type(T_REVISION) if not _is_edit_note(n)]
     paired = {**_pair(by_type(T_FACTORY), factory_c), **_pair(firsts, sales_c), **_pair(by_type(T_CANCELLED), cancel_c),

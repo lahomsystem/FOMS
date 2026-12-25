@@ -17,10 +17,16 @@ from foms.core.db import get_db
 from foms.core.notify import invalidate_badge_cache_for_user_ids, resolve_notification_recipient_user_ids
 from foms.services.audit_message_display import describe_order_action
 from foms.services.auth.partner_scope import is_partner_sd
+from foms.services.common.dashboard_cache import (
+    DASHBOARD_FAMILY_DRAWING,
+    DASHBOARD_FAMILY_ORDERS,
+    invalidate_dashboard_families,
+)
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.erp_policy import can_modify_domain
 from foms.services.error_logging import log_handled_exception
 from foms.services.files.purge_policy import ATTACHMENT_PURGE_GRACE
+from foms.services.notifications.push_sender import enqueue_push_for_notification
 from foms.services.notifications.realtime_notifications import (
     emit_erp_notification_to_users,
     emit_production_drawing_changed,
@@ -74,7 +80,7 @@ def api_order_cancel_transfer(order_id):
             if latest_transfer:
                 try:
                     can_cancel = int(latest_transfer.get('by_user_id')) == int(current_user.id)
-                except Exception:
+                except Exception:  # noqa: BLE001 — 번호를 못 읽으면 취소할 수 없는 것으로 본다
                     can_cancel = False
 
         if not can_cancel:
@@ -289,19 +295,12 @@ def api_order_cancel_transfer(order_id):
             emit_production_drawing_changed(order_id)
         # 도메인-스코프: 도면 전달 취소도 stage 무변경(drawing_status 복원만)
         # → 도면·주문 목록만 무효화.
-        from foms.services.common.dashboard_cache import (
-            DASHBOARD_FAMILY_DRAWING,
-            DASHBOARD_FAMILY_ORDERS,
-            invalidate_dashboard_families,
-        )
-
         invalidate_dashboard_families(DASHBOARD_FAMILY_DRAWING, DASHBOARD_FAMILY_ORDERS)
         invalidate_after_drawing_transfer()  # 2a-2: 첨부 개수·생산/시공 패널도 같은 답
 
         # 커밋 후: push/badge/realtime(전달 알림 finalize 미러). 실패해도 취소 결과 불침해.
         if cancel_notif is not None:
             try:
-                from foms.services.notifications.push_sender import enqueue_push_for_notification
                 enqueue_push_for_notification(cancel_notif.id, db=db)
                 _rids = resolve_notification_recipient_user_ids(
                     db, target_team=cancel_target_team,
@@ -323,7 +322,7 @@ def api_order_cancel_transfer(order_id):
             'message': (f'도면 전달이 취소되었습니다. ({status_label}로 복귀, '
                         f'신규 업로드 파일 {deleted_files_count}개 회수 — 7일 뒤 삭제)')
         })
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 — 무엇이 나도 되감고 500 으로 답한다
         log_handled_exception("cancel-transfer")
         if db is not None:
             db.rollback()

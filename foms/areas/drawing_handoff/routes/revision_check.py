@@ -10,6 +10,7 @@ from foms.areas.drawing_base.service.order_change_alert import ack_drawing_order
 from foms.core.auth import get_user_by_id, log_access, login_required
 from foms.core.db import get_db
 from foms.services.audit_message_display import describe_order_action
+from foms.services.common.dashboard_cache import DASHBOARD_FAMILY_DRAWING, invalidate_dashboard_families
 from foms.services.datetime_kst import format_datetime_kst, now_utc_naive
 from foms.services.erp_display import _ensure_dict
 from foms.services.erp_policy import is_drawing_workbench_participant
@@ -182,10 +183,6 @@ def api_ack_drawing_order_change(order_id):
                 target_id=int(order_id), detail=ack_context,
             )
             db.commit()
-            from foms.services.common.dashboard_cache import (
-                DASHBOARD_FAMILY_DRAWING,
-                invalidate_dashboard_families,
-            )
             invalidate_dashboard_families(DASHBOARD_FAMILY_DRAWING)
         else:
             db.rollback()

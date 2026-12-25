@@ -148,5 +148,5 @@ def enqueue_as_drawing_push(db: Any, notifications: Iterable[Any]) -> None:
             continue
         try:
             enqueue_push_for_notification(int(notif.id), db=db)
-        except Exception as exc:  # noqa: BLE001 - 폰 알림 실패가 저장 결과를 바꾸지 않는다
+        except Exception as exc:  # noqa: BLE001 — 폰 알림 실패가 저장 결과를 바꾸지 않는다
             logger.warning("[AS_DRAWING] push enqueue failed (notification %s): %s", notif.id, exc)

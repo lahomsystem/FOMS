@@ -93,7 +93,7 @@ def api_drawing_remove_one(order_id: int):
         try:
             captured["notifications"] = apply_drawing_file_removed_alert(
                 sess, order, filename=result["filename"], reason=reason, actor_user_id=user.id, actor_name=actor_name)
-        except Exception:  # noqa: BLE001 - 알림 실패가 빼기를 막으면 안 된다
+        except Exception:  # noqa: BLE001 — 알림 실패가 빼기를 막으면 안 된다
             logger.warning("[DRAWING_FILE_REMOVED] alert rows failed", exc_info=True)
             captured["notifications"] = []
         return {order.id: [f"ORDER_DETAIL:{order.id}", "ORDERS_INDEX"]}
@@ -112,7 +112,7 @@ def api_drawing_remove_one(order_id: int):
     except RevisionError as rev:
         db.rollback()
         return jsonify({"success": False, "data": None, "error": str(rev), "code": rev.error_code}), rev.status_code
-    except Exception as exc:  # noqa: BLE001 - 롤백 후 500
+    except Exception as exc:  # noqa: BLE001 — 롤백 후 500
         db.rollback()
         logger.exception("[DRAWING_REMOVE_ONE] order %s: %s", order_id, exc)
         return jsonify({"success": False, "data": None, "error": "도면을 빼지 못했어요."}), 500
@@ -121,13 +121,13 @@ def api_drawing_remove_one(order_id: int):
     try:
         finalize_drawing_file_removed_alert(
             db, captured.get("notifications"), invalidate_badges=invalidate_badge_cache_for_user_ids)
-    except Exception:  # noqa: BLE001
+    except Exception:  # noqa: BLE001 — 알림 보내기 실패는 빼기 결과와 무관
         logger.warning("[DRAWING_FILE_REMOVED] finalize failed", exc_info=True)
     order = db.get(Order, order_id)
     if order is not None:
         try:
             send_drawing_room_message(db, order, captured.get("customer_message") or "")
-        except Exception:  # noqa: BLE001
+        except Exception:  # noqa: BLE001 — 채널톡 실패는 빼기 결과와 무관
             logger.warning("[DRAWING_FILE_REMOVED] room message failed", exc_info=True)
         invalidate_order_dashboard_families(
             order, extra=(DASHBOARD_FAMILY_DRAWING, DASHBOARD_FAMILY_PRODUCTION, DASHBOARD_FAMILY_CONSTRUCTION))

@@ -8,10 +8,10 @@ from typing import Any, Optional
 from foms.areas.drawing_base.service.confirm_cleanup import resolve_final_drawing_files
 from foms.areas.drawing_base.service.factory import (
     FORBIDDEN_MESSAGE,
-    FactoryChange,
     ORDER_DONE_MESSAGE,
     SHEET_FACTORY_EVENT,
     SHEET_FACTORY_REFUSED,
+    FactoryChange,
     SheetFactoryRefusal,
     _check_factory_done,
     _check_started,
@@ -106,7 +106,7 @@ def _refusal_audit(db: Any, user: Any, order_id: int, refused: SheetFactoryRefus
             return
         _audit(db, user, order, SHEET_FACTORY_REFUSED, refused.message, {"code": refused.code, "reason": refused.message})
         db.commit()
-    except Exception:  # noqa: BLE001 - 거절 기록 실패가 거절 응답을 바꾸면 안 된다(로그는 남긴다)
+    except Exception:  # noqa: BLE001 — 거절 기록 실패가 거절 응답을 바꾸면 안 된다(로그는 남긴다)
         db.rollback()
         logger.warning("[HOTFIX_FACTORY] refusal audit failed order=%s", order_id, exc_info=True)
 

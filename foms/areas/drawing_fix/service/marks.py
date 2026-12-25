@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Callable, Iterable, Optional
+from typing import Any, Iterable, Optional
 
 from foms.areas.drawing_base.service.confirm_cleanup import resolve_final_drawing_files
 from foms.areas.drawing_base.service.confirm_drawing_gate import normalize_stage_code
@@ -11,6 +11,7 @@ from foms.areas.drawing_base.service.fix import FIX_LOG_CAP, fix_ident, number_t
 from foms.areas.drawing_base.service.transfer import clean_sheet_id
 from foms.areas.drawing_fix.service.requests import close_on_stage_exit, open_requests
 from foms.services.datetime_kst import now_utc_naive
+from foms.services.orders.drawing_fix_marks import STAGE_WRITE_HOOKS
 from foms.services.orders.erp_policy_permissions import can_set_sheet_factory
 from foms.services.orders.state_axes import read_main_stage
 from models import OrderEvent, User
@@ -38,12 +39,6 @@ STAGE_PRODUCTION = "PRODUCTION"
 
 #: 한 번에 고르는 도면 수 상한(몸이 커지지 않게).
 MAX_TARGETS = 100
-
-#: 단계 쓰기 자리마다(:func:`release_on_stage_exit`) 먼저 부를 함수 — ``f(session, order_id, sd, *, from_stage, to_stage, user_id, by_name)``.
-#: ``order_card_carry`` 가 import 될 때 스스로 건다(앱을 만들면 늘 걸린다 — 시험이 박는다). 여기서 그 모듈을 import 하면 그 모듈의 import
-#: 줄기(part_mark_write → … → 화면 모듈 → order_transition_service)가 이 모듈로 돌아와 앱 시작 때 돌고 돈다(모듈 끝 import 로도 앱 시작
-#: 순서에서 깨진다) · 함수 안 지연 import 는 레이어 래칫이 막는다.
-STAGE_WRITE_HOOKS: list[Callable[..., Any]] = []
 
 
 class FixRefusal(Exception):

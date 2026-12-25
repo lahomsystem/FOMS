@@ -98,6 +98,6 @@ def finalize_drawing_handed_to_production_alert(db: Any, notifications: List[Not
                 "notification_id": notif.id, "order_id": notif.order_id,
                 "notification_type": NOTIFICATION_TYPE, "title": notif.title, "message": notif.message,
             })
-        except Exception:  # noqa: BLE001 - 알림 실패는 넘김 결과와 무관
+        except Exception:  # noqa: BLE001 — 알림 실패는 넘김 결과와 무관
             logger.warning("[DRAWING_HANDED_TO_PRODUCTION] finalize failed (notification %s)",
                            getattr(notif, "id", None), exc_info=True)

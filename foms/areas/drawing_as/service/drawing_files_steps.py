@@ -38,7 +38,7 @@ def _delete_keys(keys: Iterable[str]) -> None:
     for key in keys:
         try:
             storage.delete_file(key)
-        except Exception as exc:  # noqa: BLE001 - 남은 파일은 화면에 나오지 않는다
+        except Exception as exc:  # noqa: BLE001 — 남은 파일은 화면에 나오지 않는다
             logger.warning("[AS_DRAWING] file cleanup failed key=%s: %s", key, exc)
 
 
@@ -49,7 +49,7 @@ def _delete_unused(db: Any, order_id: int, keys: list[str]) -> None:
         order = db.get(Order, order_id)
         sd = order.structured_data if order is not None else {}
         deletable, _kept = split_deletable_keys(db, order_id, sd, keys, scope="drawing")
-    except Exception as exc:  # noqa: BLE001 - 정리만 못 했다. 화면에 답할 결과는 그대로다
+    except Exception as exc:  # noqa: BLE001 — 정리만 못 했다. 화면에 답할 결과는 그대로다
         logger.warning("[AS_DRAWING] unused file check failed order=%s: %s", order_id, exc)
         return
     _delete_keys(deletable)
@@ -64,7 +64,7 @@ def _store(order_id: int, files: list[FileStorage], infos: list[dict]) -> list[s
             # 이름은 실제 종류로 짓는다 — 한글 이름은 key 에서 확장자가 사라져 PDF · 그림을 가릴 수 없다.
             result = storage.upload_file(file, f"as-drawing.{info['kind']}",
                                          f"orders/{order_id}/drawing_gateway/as_drafts")
-        except Exception as exc:  # noqa: BLE001 - 저장소 오류는 실패로 답한다
+        except Exception as exc:  # noqa: BLE001 — 저장소 오류는 실패로 답한다
             logger.exception("[AS_DRAWING] upload failed order=%s: %s", order_id, exc)
             result = {}
         key = str((result or {}).get("key") or "").strip()

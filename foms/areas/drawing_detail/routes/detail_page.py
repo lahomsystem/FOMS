@@ -33,8 +33,7 @@ from foms.areas.drawing_detail.service.detail_page import (
 from foms.areas.drawing_fix.service.factory_view import pending_split_text, workbench_factory_view
 from foms.areas.drawing_fix.service.requests_view import factory_requests_view, mark_focus
 from foms.areas.drawing_wizard.service.pending_versions import _alive_pending_list
-from foms.areas.drawing_workbench.queries.as_rows import build_as_media
-from foms.areas.drawing_workbench.service.as_rows import build_as_drawing_detail
+from foms.areas.drawing_workbench.service.as_rows import build_as_drawing_detail, build_as_media
 from foms.areas.drawing_workbench.service.board import remake_card_view
 from foms.areas.drawing_workbench.service.display import build_stray_drawing_files
 from foms.areas.drawing_workbench.service.handover_badge import handover_badge_fields

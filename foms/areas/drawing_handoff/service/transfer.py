@@ -69,6 +69,10 @@ from foms.services.error_logging import log_handled_exception
 from foms.services.files.list_thumb_schedule import schedule_list_thumbs
 from foms.services.files.part_thumb_schedule import part_thumb_worker_enabled, schedule_part_thumbs
 from foms.services.notifications.facts import make_facts
+from foms.services.notifications.production_change import (
+    apply_production_change_alert,
+    finalize_production_change_alert,
+)
 from foms.services.notifications.push_sender import enqueue_push_for_notification
 from foms.services.notifications.realtime_notifications import (
     emit_erp_notification_to_users,
@@ -145,7 +149,7 @@ def perform_drawing_transfer(
         elif isinstance(order.structured_data, str):
             try:
                 s_data = json.loads(order.structured_data)
-            except Exception:
+            except Exception:  # noqa: BLE001 — 옛 기록을 못 읽으면 빈 기록으로 본다
                 s_data = {}
 
     # 생산·시공 단계 = 도면팀이 보내면 영업 확인 없이 바로 최종(바로 반영).
@@ -406,7 +410,6 @@ def perform_drawing_transfer(
     prod_notif = None
     prod_notif_created = False
     try:
-        from foms.services.notifications.production_change import apply_production_change_alert
         if hotfix:
             # 생산 현장 알람(작업 중인 사람만) — 바뀐 옛 key 는 이 자리만 안다. 보내기는 아래 finalize 가 한다(커밋 뒤).
             floor_alarm.note(db, "drawing_replaced", order_id, current_user, **floor_alarm.replaced_material(old_files, updated_files, fix_result))
@@ -460,14 +463,14 @@ def perform_drawing_transfer(
     # 큐가 없으면 조용히 건너뛴다. 못 만들면 목록이 처음 본 순간 다시 예약한다).
     try:
         schedule_list_thumbs([((nf or {}).get('key') or '').strip() for nf in new_files])
-    except Exception:
+    except Exception:  # noqa: BLE001 — 작은 그림 예약 실패는 도면 전달과 무관
         log_handled_exception("list thumb schedule after drawing transfer")
     # 생산 카드 720 작은 그림도 미리 예약(스위치가 켜져 있을 때만 — 꺼져 있으면 옛 길 그대로). 같은 규칙: 실패해도 전달은 그대로.
     try:
         if part_thumb_worker_enabled():
             schedule_part_thumbs([((nf or {}).get('key') or '').strip() for nf in new_files
                                   if is_part_thumb_image(nf or {})])
-    except Exception:
+    except Exception:  # noqa: BLE001 — 작은 그림 예약 실패는 도면 전달과 무관
         log_handled_exception("part thumb schedule after drawing transfer")
 
     # 커밋 후 Web Push enqueue(P1 유형: DRAWING_TRANSFERRED).
@@ -494,7 +497,6 @@ def perform_drawing_transfer(
         )
 
     try:
-        from foms.services.notifications.production_change import finalize_production_change_alert
         finalize_production_change_alert(db, prod_notif, created_new=prod_notif_created)
     except Exception as e:
         logger.warning("production change finalize (transfer) failed: %s", e, exc_info=True)

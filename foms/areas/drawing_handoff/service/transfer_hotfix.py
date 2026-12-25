@@ -61,5 +61,5 @@ def _notify_remake_to_factory(db, order, actor_user_id):
         names = [str(i.get('name') or '') for i in (cycle.get('items') or []) if isinstance(i, dict)]
         remake_notice.notify(db, order, remake_notice.TYPE_TO_FACTORY, no=int(cycle.get('no') or 0),
                              items=names, actor_user_id=actor_user_id)
-    except Exception:  # noqa: BLE001 - 알림 실패는 도면 전달과 무관
+    except Exception:  # noqa: BLE001 — 알림 실패는 도면 전달과 무관
         log_handled_exception("remake to-factory notice after drawing transfer")

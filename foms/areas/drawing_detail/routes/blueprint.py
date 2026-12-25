@@ -92,7 +92,7 @@ def api_upload_blueprint(order_id):
     except UploadTicketError as e:
         db.rollback()
         return _err(str(e), 400)
-    except Exception:
+    except Exception:  # noqa: BLE001 — 무엇이 나도 되감고 500 으로 답한다
         db.rollback()
         log_handled_exception()
         return _err(_GENERIC_ERROR, 500)
@@ -146,7 +146,7 @@ def api_blueprint_complete(order_id):
     except UploadTicketError as e:
         db.rollback()
         return _err(str(e), 400)
-    except Exception:
+    except Exception:  # noqa: BLE001 — 무엇이 나도 되감고 500 으로 답한다
         db.rollback()
         log_handled_exception()
         return _err(_GENERIC_ERROR, 500)
@@ -163,7 +163,7 @@ def api_get_blueprint(order_id):
         current = get_current_blueprint(order)
         url = (current or {}).get("view_url") or (order.blueprint_image_url or None)
         return jsonify({"success": True, "url": url})
-    except Exception:
+    except Exception:  # noqa: BLE001 — 무엇이 나도 500 으로 답한다
         log_handled_exception()
         return _err(_GENERIC_ERROR, 500)
 
@@ -207,7 +207,7 @@ def api_delete_blueprint(order_id):
         for k, v in result.headers.items():
             resp.headers[k] = v
         return resp
-    except Exception:
+    except Exception:  # noqa: BLE001 — 무엇이 나도 되감고 500 으로 답한다
         db.rollback()
         log_handled_exception()
         return _err(_GENERIC_ERROR, 500)

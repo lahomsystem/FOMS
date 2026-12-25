@@ -28,7 +28,7 @@ def _saved_state(db: Any, order_id: int, new_key: str) -> tuple[str, Optional[di
         found = any(isinstance(row, dict) and row.get("key") == new_key for row in (rows if isinstance(rows, list) else []))
         handover = final_drawing_progress(sd) if found else None
         db.rollback()
-    except Exception:  # noqa: BLE001 - 확인도 못 하면 최종 도면일지 모르는 파일을 지우지 않는다
+    except Exception:  # noqa: BLE001 — 확인도 못 하면 최종 도면일지 모르는 파일을 지우지 않는다
         db.rollback()
         log_handled_exception(f"final pen save order={order_id}: commit check failed")
         return "unknown", None

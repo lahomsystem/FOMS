@@ -237,7 +237,7 @@ def apply(session: Any, user: Any, order_ids: Optional[Iterable[int]] = None,
                                        payload={"batch": batch_id, "keys": scan.targets}, write=_write)
             session.commit()
             doc["orders"].append(captured)
-        except Exception as exc:  # noqa: BLE001 - 한 건이 막혀도 나머지는 이어 간다(그 건은 되감김)
+        except Exception as exc:  # noqa: BLE001 — 한 건이 막혀도 나머지는 이어 간다(그 건은 되감김)
             session.rollback()
             logger.warning("빈 도면 치우기 실패 order=%s", oid, exc_info=True)
             doc["failed"].append({"order_id": oid, "error": type(exc).__name__})
@@ -281,7 +281,7 @@ def revert(session: Any, user: Any, doc: dict[str, Any]) -> dict[str, list[int]]
                                        payload={"revert": batch_id, "keys": sorted(keys)}, write=_write)
             session.commit()
             out["reverted"].append(oid)
-        except Exception:  # noqa: BLE001 - 한 건이 막혀도 나머지는 이어 간다
+        except Exception:  # noqa: BLE001 — 한 건이 막혀도 나머지는 이어 간다
             session.rollback()
             logger.warning("빈 도면 되돌리기 실패 order=%s", oid, exc_info=True)
             out["failed"].append(oid)

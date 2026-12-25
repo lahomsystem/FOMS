@@ -117,7 +117,7 @@ def _run(order_id: int, user: Any, command: str, body: dict,
     except RevisionError as rev:
         db.rollback()
         return None, _fail(str(rev), rev.status_code, rev.error_code)
-    except Exception as exc:  # noqa: BLE001 - 롤백 후 500
+    except Exception as exc:  # noqa: BLE001 — 롤백 후 500
         db.rollback()
         logger.exception("[AS_DRAWING] %s order %s: %s", command, order_id, exc)
         return None, _fail("AS 도면을 저장하지 못했어요.", 500)
@@ -294,7 +294,7 @@ def run_as_transfer(order_id: int, user: Any, note: str = ""):
         out = transfer_round(sd, actor_id=actor_id, actor_name=actor_name, now_iso=_now(), note=note)
         rnd = out["round"]
         locked_order.structured_data = sd  # 알림 본문이 최신 값을 읽게
-        # 영업 쪽 수신은 도면 전달 알림과 같은 규칙(담당 영업 본인 · 라홈/하우드는 CS · 협력사는 CS).
+        # 영업 쪽 수신은 도면 전달 알림과 같은 규칙(담당 영업 본인 · 자체 상표는 CS · 협력사는 CS).
         sales_target = drawing_notice_target(sess, order_manager_label(sd), partner=is_partner_sd(sd),
                                              order_id=order_id)
         notices = notify_as_drawing(sess, locked_order, "transfer", round_no=round_no(sd, rnd), actor=user,

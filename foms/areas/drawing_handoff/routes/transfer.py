@@ -105,7 +105,7 @@ def api_order_transfer_drawing(order_id):
         if payload.get('success') and stale_keys:
             delete_stale_version_files(stale_keys)  # 커밋 뒤에만
         return jsonify(payload), status
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 — 무엇이 나도 되감고 500 으로 답한다
         if db is not None:
             try:
                 db.rollback()
@@ -176,7 +176,7 @@ def api_drawing_gateway_upload(order_id):
                 'download_url': f"/api/files/download/{key}",
             }
         })
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 — 무엇이 나도 500 으로 답한다
         return jsonify({'success': False, 'message': str(e)}), 500
 
 
@@ -221,6 +221,6 @@ def api_drawing_gateway_complete(order_id):
                 'download_url': file_download_url(key),
             }
         })
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 — 무엇이 나도 500 으로 답한다
         log_handled_exception("drawing-gateway/complete")
         return jsonify({'success': False, 'message': str(e)}), 500

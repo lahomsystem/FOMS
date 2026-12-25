@@ -7,7 +7,8 @@ from typing import Any
 
 from sqlalchemy import and_, exists, func, or_
 
-from foms.areas.drawing_as.service.drawing import AS_DRAWING_STATUS_KEY, OPEN_STATUSES as AS_DRAWING_OPEN_STATUSES
+from foms.areas.drawing_as.service.drawing import AS_DRAWING_STATUS_KEY
+from foms.areas.drawing_as.service.drawing import OPEN_STATUSES as AS_DRAWING_OPEN_STATUSES
 from foms.areas.drawing_base.service.factory import DRAWING_FIX_KEY
 from foms.services.production.ship_dates import window_condition
 from models import Order, OrderConstructionAttempt

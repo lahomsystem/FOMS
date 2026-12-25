@@ -78,7 +78,7 @@ def api_get_drawing_wizard(order_id):
             'pending_count': len(_pending_list(sd)),
             # 장의 공장 — 서버가 읽어 준다(마법사 상태에 안 넣음). 2공장 시트만 열쇠, 없으면 1공장.
             'factory_by_sheet': factory_by_sheet(sd),
-            # 로고 팝업 버튼 — 출고 설정 '발주사 로고' 에 등록한 발주사들(하우드 · 라홈은 팝업에 늘 있다).
+            # 로고 팝업 버튼 — 출고 설정 '발주사 로고' 에 등록한 발주사들(자체 상표 둘은 팝업에 늘 있다).
             'logo_options': logo_options(load_logo_entries(db)),
         },
     })

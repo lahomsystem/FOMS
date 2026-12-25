@@ -103,7 +103,7 @@ def api_order_item_cancel_after_confirm(order_id: int, uid: str):
                 # 그 몫은 위에서 이미 닫혀 커밋 뒤 알람이 읽을 때는 작업 중이 아니다 — 닫힌 사람을 같이 넘긴다.
                 floor_material={"drawing_keys": dropped, "stopped": stopped},
             )
-        except Exception:  # noqa: BLE001 - 알림 실패가 취소를 막으면 안 된다
+        except Exception:  # noqa: BLE001 — 알림 실패가 취소를 막으면 안 된다
             logger.warning("[ITEM_CANCEL] production change alert failed", exc_info=True)
             captured["prod_notif"] = ([], False)
         return {order.id: [f"ORDER_DETAIL:{order.id}", "ORDERS_INDEX"]}
@@ -122,7 +122,7 @@ def api_order_item_cancel_after_confirm(order_id: int, uid: str):
     except RevisionError as rev:
         db.rollback()
         return jsonify({"success": False, "data": None, "error": str(rev), "code": rev.error_code}), rev.status_code
-    except Exception as exc:  # noqa: BLE001 - 롤백 후 500
+    except Exception as exc:  # noqa: BLE001 — 롤백 후 500
         db.rollback()
         logger.exception("[ITEM_CANCEL] order %s: %s", order_id, exc)
         return jsonify({"success": False, "data": None, "error": "제품을 취소하지 못했어요."}), 500
@@ -130,7 +130,7 @@ def api_order_item_cancel_after_confirm(order_id: int, uid: str):
     prod_notif, prod_notif_created = captured.get("prod_notif") or ([], False)
     try:
         finalize_production_change_alert(db, prod_notif, created_new=prod_notif_created)
-    except Exception:  # noqa: BLE001 - push·배지 실패는 취소 결과와 무관
+    except Exception:  # noqa: BLE001 — push·배지 실패는 취소 결과와 무관
         logger.warning("[ITEM_CANCEL] production change alert finalize failed", exc_info=True)
 
     order = db.get(Order, order_id)

@@ -94,7 +94,7 @@ def _refusal_audit(db: Any, user: Any, order_id: int, refusal: SheetFactoryRefus
     try:
         _audit(db, user, order, SHEET_FACTORY_REFUSED, refusal.message, {"code": refusal.code, "reason": refusal.message})
         db.commit()
-    except Exception:  # noqa: BLE001 - 거절 기록 실패가 거절 응답을 바꾸면 안 된다(로그는 남긴다)
+    except Exception:  # noqa: BLE001 — 거절 기록 실패가 거절 응답을 바꾸면 안 된다(로그는 남긴다)
         db.rollback()
         logger.warning("[SHEET_FACTORY] refusal audit failed order=%s", order_id, exc_info=True)
 

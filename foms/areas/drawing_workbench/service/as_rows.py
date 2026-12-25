@@ -20,6 +20,7 @@ from foms.areas.drawing_as.service.drawing import (
 )
 from foms.areas.drawing_as.service.drawing_drafts import round_drafts
 from foms.areas.drawing_as.service.drawing_views import room_push_round
+from foms.areas.drawing_workbench.queries.as_rows import build_as_media
 from foms.services.as_content_safety import as_content_html_to_text
 from foms.services.channel_as_push_cycle import judge_as_push
 from foms.services.datetime_kst import format_datetime_kst
@@ -27,6 +28,9 @@ from foms.services.files.list_thumb import list_thumb_url
 from foms.services.orders.as_cycle_service import current_cycle
 from foms.services.orders.as_schedule_link import read_as_visit_date
 from foms.services.orders.order_mutation_policy import POLICY_REGISTRY, evaluate_policy
+
+#: 상세 화면이 이 이름으로 부른다(읽기는 ``queries`` 에 있다).
+__all__ = ["as_round_row_fields", "as_search_hit_row_fields", "build_as_drawing_detail", "build_as_media"]
 
 #: 검색으로 찾은 완료 주문 칸 — 열린 큐 네 칸 밖이라 타일 숫자에 섞이지 않는다.
 AS_SEARCH_HIT_BUCKET = "AS_START"

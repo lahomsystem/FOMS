@@ -29,9 +29,19 @@ from foms.areas.drawing_fix.service.requests import numbers_label
 from foms.core.auth import get_user_by_id, login_required
 from foms.core.db import get_db
 from foms.core.notify import invalidate_badge_cache_for_user_ids, resolve_notification_recipient_user_ids
+from foms.services.common.dashboard_cache import (
+    DASHBOARD_FAMILY_DRAWING,
+    DASHBOARD_FAMILY_ORDERS,
+    invalidate_dashboard_families,
+)
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.erp_display import _can_modify_sales_domain
 from foms.services.erp_permissions import erp_edit_required
+from foms.services.notifications.production_change import (
+    apply_production_change_alert,
+    finalize_production_change_alert,
+)
+from foms.services.notifications.push_sender import enqueue_push_for_notification
 from foms.services.notifications.realtime_notifications import emit_erp_notification_to_users
 from foms.services.notifications.recipients import fan_out_new_notification
 from foms.services.orders.revision import RevisionError, execute_single_order_write, lock_order_row
@@ -189,7 +199,6 @@ def api_order_request_revision(order_id):
         prod_notif = None
         prod_notif_created = False
         try:
-            from foms.services.notifications.production_change import apply_production_change_alert
             prod_notif, prod_notif_created = apply_production_change_alert(
                 db, order, "drawing", "도면 수정요청",
                 actor_user_id=session.get('user_id'), actor_name=current_user.name,
@@ -200,7 +209,6 @@ def api_order_request_revision(order_id):
         db.commit()
 
         # 커밋 후 Web Push enqueue(P1 유형: DRAWING_REVISION).
-        from foms.services.notifications.push_sender import enqueue_push_for_notification
         enqueue_push_for_notification(new_notification.id, db=db)
 
         recipient_user_ids = resolve_notification_recipient_user_ids(
@@ -229,7 +237,6 @@ def api_order_request_revision(order_id):
         )
 
         try:
-            from foms.services.notifications.production_change import finalize_production_change_alert
             finalize_production_change_alert(db, prod_notif, created_new=prod_notif_created)
         except Exception as e:
             logger.warning("production change finalize (revision) failed: %s", e, exc_info=True)
@@ -303,8 +310,6 @@ def api_order_edit_revision_request(order_id):
         db.add(SecurityLog(user_id=current_user.id, message=f"주문 #{order_id} 도면 수정요청 고침"))
         db.commit()
 
-        from foms.services.common.dashboard_cache import DASHBOARD_FAMILY_DRAWING, invalidate_dashboard_families
-        from foms.services.notifications.push_sender import enqueue_push_for_notification
         invalidate_dashboard_families(DASHBOARD_FAMILY_DRAWING)
         enqueue_push_for_notification(notif.id, db=db)
         recipient_user_ids = resolve_notification_recipient_user_ids(
@@ -437,19 +442,12 @@ def api_order_cancel_revision_request(order_id):
         db.commit()
 
         # 도메인-스코프: stage 무변경(drawing_status 복원만) → 도면·주문 목록만 무효화.
-        from foms.services.common.dashboard_cache import (
-            DASHBOARD_FAMILY_DRAWING,
-            DASHBOARD_FAMILY_ORDERS,
-            invalidate_dashboard_families,
-        )
-
         invalidate_dashboard_families(DASHBOARD_FAMILY_DRAWING, DASHBOARD_FAMILY_ORDERS)
         invalidate_after_drawing_revision(order)  # 2a-2: CONFIRM·생산 패널이 게이트와 같은 답
 
         # 커밋 후: push/badge/realtime(수정요청 알림 finalize 미러). 실패해도 취소 결과 불침해.
         if cancel_notif is not None:
             try:
-                from foms.services.notifications.push_sender import enqueue_push_for_notification
                 enqueue_push_for_notification(cancel_notif.id, db=db)
                 _rids = resolve_notification_recipient_user_ids(
                     db, target_team='DRAWING', target_manager_name=None, include_admin=True,

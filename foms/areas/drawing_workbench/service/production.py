@@ -8,7 +8,6 @@ from foms.areas.drawing_base.service.confirm_cleanup import resolve_final_drawin
 from foms.areas.drawing_base.service.confirm_drawing_gate import effective_drawing_status, last_revision_request
 from foms.areas.drawing_base.service.factory import DRAWING_FIX_KEY, current_factories, factory_made, has_second_factory
 from foms.areas.drawing_base.service.fix import REQUEST_OPEN, blocked, fix_ident, numbers_text, request_left
-from foms.areas.drawing_fix.queries.transfer import load_marks
 from foms.areas.drawing_fix.service.marks import confirm_text, fixing_rows
 from foms.areas.drawing_fix.service.progress import (
     BASIC,
@@ -18,7 +17,7 @@ from foms.areas.drawing_fix.service.progress import (
     entry_parts,
     progress_context,
 )
-from foms.areas.drawing_fix.service.transfer import can_fix_production_drawing
+from foms.areas.drawing_fix.service.transfer import can_fix_production_drawing, load_marks
 from foms.services.datetime_kst import md_hm, parse_datetime_utc
 from foms.services.orders.state_axes import read_main_stage
 from foms.services.production.factory_constants import FACTORIES, factory_label

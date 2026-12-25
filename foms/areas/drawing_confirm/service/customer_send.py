@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-import os
 from typing import Any, Mapping, NamedTuple
 
 from foms.areas.drawing_confirm.service.handover_view import empty_handover_view
+from foms.core.settings import env_text
 from foms.services import kakao_alimtalk as ka
 
 # 버튼 목록 항목 키(PC 결정 바 · 모바일 하단 바가 같은 목록을 순회한다).
@@ -135,7 +135,7 @@ _FIXED_DOC_LABELS = {"drawing": _DEFAULT_DOC_LABEL_DRAWING, "estimate": "견적�
 
 def round_doc_label_enabled() -> bool:
     """회차 이름 스위치가 켜졌나(``FOMS_SHARE_ROUND_DOC_LABEL == "1"``)."""
-    return (os.getenv(SHARE_ROUND_DOC_LABEL_ENV) or "").strip() == "1"
+    return env_text(SHARE_ROUND_DOC_LABEL_ENV) == "1"
 
 
 def share_doc_label(sd: Mapping[str, Any] | None, kind: str) -> str:

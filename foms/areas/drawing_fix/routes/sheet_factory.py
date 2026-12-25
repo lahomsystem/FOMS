@@ -85,7 +85,7 @@ def api_order_sheet_factory(order_id: int):
         db.rollback()
         message = "주문을 찾을 수 없어요." if rev.status_code == 404 else _SAVE_FAILED
         return _fail(SheetFactoryRefusal(rev.status_code, rev.error_code or "SAVE_FAILED", message))
-    except Exception as exc:  # noqa: BLE001 - 되감고 500(해요체 한 문장)
+    except Exception as exc:  # noqa: BLE001 — 되감고 500(해요체 한 문장)
         db.rollback()
         logger.exception("[SHEET_FACTORY] order %s: %s", order_id, exc)
         return _fail(SheetFactoryRefusal(500, "SAVE_FAILED", _SAVE_FAILED))
