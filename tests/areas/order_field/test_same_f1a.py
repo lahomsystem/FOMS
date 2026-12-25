@@ -15,8 +15,9 @@ from sqlalchemy import event, text
 from db import db_session, engine
 from foms.api import notifications as badge_api
 from foms.api.orders import field_update as old
+from foms.areas.order_field.routes import api as new_api
 from foms.areas.order_field.service import field_effects as new_effects
-from foms.areas.order_field.service import field_update as new_update
+from foms.areas.order_field.service import field_record, field_status, field_update, field_writers
 from foms.core.area import one_job
 from foms.services import shipment_as_recommendation_cache as as_rec_cache
 from foms.services.common import dashboard_cache
@@ -31,6 +32,8 @@ FIRST_ORDER, FIRST_USER = 1_070_001, 970_001
 OVERRIDE = {"admin_override": True, "admin_override_reason": "급한 납기", "override_reason": "급한 납기"}
 #: AS 기록 줄에 붙는 임의 번호(만든 때 + 임의 글자).
 _LOG_ID = re.compile(r"al_\d+_[0-9a-f]+")
+#: 새 코드가 나뉘어 들어간 모듈. 맨 위에서 묶은 이름을 바꿔 끼울 때 모두 본다.
+NEW_HOMES = (new_effects, field_update, field_status, field_writers, field_record)
 Both = Callable[[Callable[["Desk"], Any]], tuple[Any, dict[str, list[str]], list[Any]]]
 
 
@@ -70,8 +73,9 @@ class Desk:
     def swap(self, home: Any, name: str, stand_in: Any) -> None:
         """원래 자리의 함수를 바꿔 끼운다. 새 코드는 맨 위에서 이름을 묶으므로 묶인 이름도 함께 바꾼다."""
         self.patch.setattr(home, name, stand_in)
-        if self.is_new and hasattr(new_effects, name):
-            self.patch.setattr(new_effects, name, stand_in)
+        for new_home in NEW_HOMES if self.is_new else ():
+            if hasattr(new_home, name):
+                self.patch.setattr(new_home, name, stand_in)
 
     def user(self, team: str | None = "CS", role: str = "STAFF", name: str = "홍길동") -> User:
         number, self.next_user = self.next_user, self.next_user + 1
@@ -94,7 +98,7 @@ class Desk:
         """칸 하나를 고치고 ``(본문, 상태 번호)`` 를 돌려준다. 그 사이에 나간 SQL 과 커밋 자리도 적어 둔다."""
         db_session.remove()
         body = {"order_id": order_id, "field": field, "value": value, **more}
-        code = (new_update if self.is_new else old).update_order_field_response
+        code = (new_api if self.is_new else old).update_order_field_response
         headers = {"Idempotency-Key": key} if key else {}
         with self.app.test_request_context("/api/update_order_field", method="POST", json=body, headers=headers), \
                 one_job(), _Watch(self.log):

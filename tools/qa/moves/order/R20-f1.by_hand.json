@@ -24,7 +24,11 @@
     "test": "tests/areas/order_field/test_same_f1a.py::test_caches_emptied_per_field"
   },
   "update_order_field_from_payload": {
-    "why": "나눈 함수 셋이 (dict, 번호)를 주므로 부르는 세 곳에서 JSON 답으로 만든다. AS 완료일 함수에는 사용자 번호를 넘긴다",
-    "test": "tests/areas/order_field/test_same_f1a.py::test_as_done_date_refused"
+    "why": "칸마다 쓰는 작은 함수를 두고 표에서 골라 부르게 나눴다. (dict, 번호)로 답하고, 요청 본문 · 사용자 · 열쇠 머리글은 주소 함수가 읽어 넘긴다. 회사 이름은 회사 설정에서 읽는다",
+    "test": "tests/areas/order_field/test_same_f1b.py::test_each_field_takes_good_empty_and_odd_values"
+  },
+  "update_order_field_response": {
+    "why": "주소 쪽 파일로 옮겼다. 요청 본문 · 세션 · 머리글을 여기서 읽고, 아래에서 받은 (dict, 번호)를 JSON 답으로 만든다",
+    "test": "tests/areas/order_field/test_same_f1b.py::test_key_header_is_read_only_when_a_stage_moves"
   }
 }

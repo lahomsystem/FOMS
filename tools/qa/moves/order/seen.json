@@ -1551,7 +1551,7 @@
   },
   "R20-f1": {
    "pairs": {
-    "foms/api/orders/__init__.py:update_order_field → foms/areas/order_field/routes/api.py:update_order_field": {"old": "ac9a3df1c99f44ec", "new": "d40a6502a245efb3", "verdict": "부르는 것이 다름", "calls": {"update_order_field_response → foms/areas/order_field/service/field_update.py:update_order_field_response": "foms/api/orders/field_update.py:update_order_field_response → foms/areas/order_field/service/field_update.py:update_order_field_response"}, "dropped": "@orders_bp.route('/update_order_field', methods=['POST'])"},
+    "foms/api/orders/__init__.py:update_order_field → foms/areas/order_field/routes/api.py:update_order_field": {"old": "ac9a3df1c99f44ec", "new": "c61eaf18c8c1cc64", "verdict": "부르는 것이 다름", "calls": {"update_order_field_response → foms/areas/order_field/routes/api.py:update_order_field_response": "foms/api/orders/field_update.py:update_order_field_response → foms/areas/order_field/routes/api.py:update_order_field_response"}, "dropped": "@orders_bp.route('/update_order_field', methods=['POST'])"},
     "foms/api/orders/field_update.py:ORDER_UPDATE_ALLOWED_FIELDS → foms/areas/order_field/service/field_values.py:ORDER_UPDATE_ALLOWED_FIELDS": {"old": "cd3e1f9c82256e06", "new": "cd3e1f9c82256e06", "verdict": "주석만 다름"},
     "foms/api/orders/field_update.py:STRUCTURED_SYNC_FIELDS → foms/areas/order_field/service/field_values.py:STRUCTURED_SYNC_FIELDS": {"old": "8e17fc773c6bc715", "new": "8e17fc773c6bc715", "verdict": "주석만 다름"},
     "foms/api/orders/field_update.py:_LEDGER_BOOL_FIELDS → foms/areas/order_field/service/field_values.py:_LEDGER_BOOL_FIELDS": {"old": "a85059b05c74ecbd", "new": "a85059b05c74ecbd", "verdict": "같음"},
@@ -1571,8 +1571,8 @@
     "foms/api/orders/field_update.py:_ledger_text_value → foms/areas/order_field/service/field_values.py:_ledger_text_value": {"old": "066d57254799f758", "new": "066d57254799f758", "verdict": "같음"},
     "foms/api/orders/field_update.py:_team_scope_error → foms/areas/order_field/service/field_effects.py:_team_scope_error": {"old": "e68c00151604679d", "new": "95069bebaaeef951", "verdict": "다름"},
     "foms/api/orders/field_update.py:ensure_path → foms/areas/order_field/service/field_values.py:ensure_path": {"old": "cdb32b2f1137e413", "new": "cdb32b2f1137e413", "verdict": "주석만 다름"},
-    "foms/api/orders/field_update.py:update_order_field_from_payload → foms/areas/order_field/service/field_update.py:update_order_field_from_payload": {"old": "04ee119ad0be2d50", "new": "50856035e1686af1", "verdict": "다름"},
-    "foms/api/orders/field_update.py:update_order_field_response → foms/areas/order_field/service/field_update.py:update_order_field_response": {"old": "18404a623ab38135", "new": "18404a623ab38135", "verdict": "부르는 것이 다름", "calls": {"update_order_field_from_payload → foms/areas/order_field/service/field_update.py:update_order_field_from_payload": "foms/api/orders/field_update.py:update_order_field_from_payload → foms/areas/order_field/service/field_update.py:update_order_field_from_payload"}},
+    "foms/api/orders/field_update.py:update_order_field_from_payload → foms/areas/order_field/service/field_update.py:update_order_field_from_payload": {"old": "04ee119ad0be2d50", "new": "a13c38cd69d9cf1d", "verdict": "다름"},
+    "foms/api/orders/field_update.py:update_order_field_response → foms/areas/order_field/routes/api.py:update_order_field_response": {"old": "18404a623ab38135", "new": "a6d0babd1b823256", "verdict": "다름"},
     "foms/web/auth/routes.py:login_required → foms/core/auth.py:login_required": {"old": "2547327a488d6da9", "new": "5e2036655d770a5a", "verdict": "다름", "beside": true}
    },
    "reads": {
@@ -1581,10 +1581,12 @@
     "foms/api/orders/__init__.py": "3486859ce12303ea",
     "foms/api/orders/field_update.py": "059ea7e207bbd7d9",
     "foms/api/orders/status_logistics.py": "72f734119fd2b592",
-    "foms/areas/order_field/routes/api.py": "2ea0a8eb3abc0739",
+    "foms/areas/order_field/queries/orders.py": "ed37ae7adfa25c55",
+    "foms/areas/order_field/routes/api.py": "7aae8c91cd8493a4",
     "foms/areas/order_field/service/field_effects.py": "664685214780d034",
-    "foms/areas/order_field/service/field_update.py": "49fcdd9236af6c99",
+    "foms/areas/order_field/service/field_update.py": "5312cb23a2f885d2",
     "foms/areas/order_field/service/field_values.py": "7e6bedbd06770e7d",
+    "foms/areas/order_field/service/field_writers.py": "f7ad04de337cf3a6",
     "foms/areas/order_rules/service/cs_complete.py": "d5081072785a8b56",
     "foms/areas/order_stage/service/admin_override.py": "582b02f8cb77b8e3",
     "foms/core/access.py": "d4e1b42c7401e183",
@@ -1628,7 +1630,6 @@
     "foms/services/orders/structured_diff.py": "8a2e1a751ed2d48d",
     "foms/services/partners/notify.py": "ffbfd10817c8cd16",
     "foms/services/production/complete_move.py": "d108cc5185e8ffdf",
-    "foms/services/security_log_writer.py": "71f9de9e71e89ef7",
     "foms/services/shipment/item_workers.py": "83132572c45e0c7d",
     "foms/services/shipment/main_installers.py": "246136e0d15ab23d",
     "foms/services/shipment/separate_install.py": "a48ef8155ecc09a6",
@@ -1639,7 +1640,7 @@
     "models.py": "b21a1d0f9a4faaf7"
    },
    "rest": {},
-   "text": "7038c06aa85a93b6"
+   "text": "1d6ed564cc5565fe"
   },
   "R20-g1": {
    "pairs": {

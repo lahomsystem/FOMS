@@ -3,11 +3,5 @@
   "foms.api.cs.as_orders._idempotency_key": "AS 구역 것이다. 그 구역이 새 자리로 옮기면 그 구역 service 의 같은 이름으로 바꾼다",
   "foms.api.cs.as_orders._invalidate_shipment_asrec_caches": "AS 구역 것이다. 그 구역이 새 자리로 옮기면 그 구역 service 의 같은 이름으로 바꾼다",
   "foms.api.cs.as_orders._request_hash": "AS 구역 것이다. 그 구역이 새 자리로 옮기면 그 구역 service 의 같은 이름으로 바꾼다",
-  "foms.api.cs.as_orders._scope_hash": "AS 구역 것이다. 그 구역이 새 자리로 옮기면 그 구역 service 의 같은 이름으로 바꾼다",
-  "foms.api.orders.status.apply_canonical_main_stage": "주문 구역의 다른 덩이 order_stage 것이다. 두 덩이가 모두 켜진 뒤 foms.areas.order_stage.service.status 의 같은 이름으로 바꾼다",
-  "foms.api.orders.status.should_canonicalize_main_status": "주문 구역의 다른 덩이 order_stage 것이다. 두 덩이가 모두 켜진 뒤 foms.areas.order_stage.service.status 의 같은 이름으로 바꾼다",
-  "foms.api.orders.status_logistics.apply_canonical_logistics": "주문 구역의 다른 덩이 order_stage 것이다. 두 덩이가 모두 켜진 뒤 foms.areas.order_stage.service.status_logistics 의 같은 이름으로 바꾼다",
-  "foms.api.orders.status_logistics.close_logistics_or_error": "주문 구역의 다른 덩이 order_stage 것이다. 두 덩이가 모두 켜진 뒤 foms.areas.order_stage.service.status_logistics 의 같은 이름으로 바꾼다",
-  "foms.api.orders.status_logistics.completed_logistics_response": "주문 구역의 다른 덩이 order_stage 것이다. 두 덩이가 모두 켜진 뒤 foms.areas.order_stage.service.status_logistics 의 같은 이름으로 바꾼다",
-  "foms.api.orders.status_logistics.should_canonicalize_logistics_status": "foms/api/orders/status_logistics.py 가 다른 모듈에서 받아 다시 내보내는 이름이다. 그 파일 맨 위의 import 가 가리키는 진짜 자리에서 바로 불러오게 바꾸고 이 줄을 지운다"
+  "foms.api.cs.as_orders._scope_hash": "AS 구역 것이다. 그 구역이 새 자리로 옮기면 그 구역 service 의 같은 이름으로 바꾼다"
 }

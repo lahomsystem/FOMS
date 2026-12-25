@@ -3,7 +3,8 @@
     "foms/areas/order_field/routes/api.py": {
       "about": "목록 줄에서 칸 하나를 바로 고치는 주소.",
       "from": [
-        "foms/api/orders/__init__.py:update_order_field"
+        "foms/api/orders/__init__.py:update_order_field",
+        "foms/api/orders/field_update.py:update_order_field_response"
       ]
     },
     "foms/areas/order_field/service/field_values.py": {
@@ -38,7 +39,6 @@
     "foms/areas/order_field/service/field_update.py": {
       "about": "목록 줄의 칸 하나를 고친다.",
       "from": [
-        "foms/api/orders/field_update.py:update_order_field_response",
         "foms/api/orders/field_update.py:update_order_field_from_payload"
       ]
     }
