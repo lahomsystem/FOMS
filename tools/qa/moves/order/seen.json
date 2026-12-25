@@ -132,7 +132,7 @@
   "foms/services/orders/structured_put_guards.py": ["b20f96cfc2d5befd", "34920bb9d074746e", "_ref_order_id", "can_confirm_payment", "can_read_ref_order", "guard_payment_confirmation", "guard_schedule_link_ref", "logger"],
   "foms/services/orders/team_labels.py": ["99bf5f6e91e9b62c", "d621a64acb800234", "TEAM_LABELS", "team_label"],
   "foms/services/orders/trash_mirror.py": ["288ef051fcf41aa3", "ae961c93b057e61f", "invalidate_trash_caches", "soft_delete_with_trash_mirror"],
-  "foms/web/admin/storage.py": ["2e505b504d8a89bf", "1479c2c97937db02", "STORAGE_CABINET_COMMAND", "STORAGE_SHIPPING_COMMAND", "_STORAGE_TYPED_FIELDS", "_VALID_CABINET_STATUSES", "_authorize_storage_field", "_coerce_shipping_fee", "_commit_storage_field", "_json_error", "_parse_if_match", "_storage_hashes", "_storage_ledger_op", "_storage_ledger_text", "_validate_storage_value", "storage_dashboard", "update_storage_field", "update_storage_field_response"],
+  "foms/web/admin/storage.py": ["2e505b504d8a89bf", "de20fafb5df96fe9"],
   "foms/web/orders/__init__.py": ["893fb87c0e3ef13a", "ae5ba6feba62fdfb"],
   "foms/web/orders/dashboard.py": ["c5617cfcc82bddb5", "b7f4cebe557fbb48", "erp_order_label", "erp_order_mobile_detail"],
   "foms/web/orders/edit.py": ["b8097418acd5bfe9", "9e53a861dbab56f4", "_LEDGER_BOOL_KEYS", "_LEDGER_FLAT_PATHS", "_LEDGER_NUMERIC_PATHS", "_REGIONAL_CHECKLIST_FIELDS", "_apply_edit_to_structured_data", "_build_erp_order_bootstrap", "_checklist_ledger_changes", "_collect_edit_changes", "_compare_value", "_describe_order_changes", "_erp_sd_customer", "_flat_change", "_flat_ledger_changes", "_is_ledger_unset", "_log_and_respond_order_edit", "_parse_order_options", "_read_edit_form_values", "_render_edit_order_get", "edit_order", "redirect_legacy_erp_order_detail"],
@@ -2412,55 +2412,7 @@
     "models.py": "b21a1d0f9a4faaf7"
    },
    "rest": {},
-   "text": "f0862fc75181383b"
-  },
-  "R20-k2": {
-   "pairs": {
-    "db.py:get_db → foms/core/db.py:get_db": {"old": "f9c03714249280ac", "new": "85ee3a83483a8321", "verdict": "다름", "beside": true},
-    "foms/web/admin/storage.py:STORAGE_CABINET_COMMAND → foms/areas/order_lookup/service/storage.py:STORAGE_CABINET_COMMAND": {"old": "fcd20c151157dbe5", "new": "fcd20c151157dbe5", "verdict": "같음"},
-    "foms/web/admin/storage.py:STORAGE_SHIPPING_COMMAND → foms/areas/order_lookup/service/storage.py:STORAGE_SHIPPING_COMMAND": {"old": "1278cc6257762926", "new": "1278cc6257762926", "verdict": "같음"},
-    "foms/web/admin/storage.py:_STORAGE_TYPED_FIELDS → foms/areas/order_lookup/service/storage.py:_STORAGE_TYPED_FIELDS": {"old": "2385a7001aef4c6c", "new": "2385a7001aef4c6c", "verdict": "같음"},
-    "foms/web/admin/storage.py:_VALID_CABINET_STATUSES → foms/areas/order_lookup/service/storage.py:_VALID_CABINET_STATUSES": {"old": "e4287c21c4d46de0", "new": "e4287c21c4d46de0", "verdict": "같음"},
-    "foms/web/admin/storage.py:_authorize_storage_field → foms/areas/order_lookup/service/storage.py:_authorize_storage_field": {"old": "789d4d8fd6bb674f", "new": "789d4d8fd6bb674f", "verdict": "같음"},
-    "foms/web/admin/storage.py:_coerce_shipping_fee → foms/areas/order_lookup/service/storage.py:_coerce_shipping_fee": {"old": "a4f8a626fa72e385", "new": "a4f8a626fa72e385", "verdict": "같음"},
-    "foms/web/admin/storage.py:_commit_storage_field → foms/areas/order_lookup/service/storage.py:_commit_storage_field": {"old": "5dc15ac4fac4b4ab", "new": "8e72d5a86fbff322", "verdict": "표대로만 다름"},
-    "foms/web/admin/storage.py:_json_error → foms/areas/order_lookup/service/storage.py:_json_error": {"old": "404906f5fc6370a6", "new": "404906f5fc6370a6", "verdict": "같음"},
-    "foms/web/admin/storage.py:_parse_if_match → foms/areas/order_lookup/service/storage.py:_parse_if_match": {"old": "611474175c921dd6", "new": "611474175c921dd6", "verdict": "같음"},
-    "foms/web/admin/storage.py:_storage_hashes → foms/areas/order_lookup/service/storage.py:_storage_hashes": {"old": "10e8f8d0a4292705", "new": "10e8f8d0a4292705", "verdict": "같음"},
-    "foms/web/admin/storage.py:_storage_ledger_op → foms/areas/order_lookup/service/storage.py:_storage_ledger_op": {"old": "488aa70b923dee35", "new": "488aa70b923dee35", "verdict": "같음"},
-    "foms/web/admin/storage.py:_storage_ledger_text → foms/areas/order_lookup/service/storage.py:_storage_ledger_text": {"old": "de68389a4dc44a37", "new": "de68389a4dc44a37", "verdict": "같음"},
-    "foms/web/admin/storage.py:_validate_storage_value → foms/areas/order_lookup/service/storage.py:_validate_storage_value": {"old": "bd08472a8a309a92", "new": "bd08472a8a309a92", "verdict": "같음"},
-    "foms/web/admin/storage.py:storage_dashboard → foms/areas/order_lookup/routes/storage.py:storage_dashboard": {"old": "38136e214da2bfec", "new": "f70391bee4a23183", "verdict": "표대로만 다름", "dropped": "@storage_dashboard_bp.route('/storage_dashboard')"},
-    "foms/web/admin/storage.py:update_storage_field → foms/areas/order_lookup/routes/storage.py:update_storage_field": {"old": "fff1fd112531484b", "new": "2bd1c69ed2f3a323", "verdict": "표대로만 다름", "dropped": "@storage_dashboard_bp.route('/api/storage_dashboard/order/<int:order_id>/field', methods=['POST'])"},
-    "foms/web/admin/storage.py:update_storage_field_response → foms/areas/order_lookup/service/storage.py:update_storage_field_response": {"old": "3f135593666e1bfb", "new": "7920da732a096ac1", "verdict": "표대로만 다름"},
-    "foms/web/auth/routes.py:get_user_by_id → foms/core/access.py:get_user_by_id": {"old": "bdde54f75bb8c9ba", "new": "cb66b0bbe82ea60e", "verdict": "표대로만 다름", "beside": true},
-    "foms/web/auth/routes.py:log_access → foms/services/security_log_writer.py:record_security_log": {"old": "b4c03fca55a4b8a1", "new": "f2213920720d7d3c", "verdict": "다름", "beside": true},
-    "foms/web/auth/routes.py:login_required → foms/core/auth.py:login_required": {"old": "2547327a488d6da9", "new": "5e2036655d770a5a", "verdict": "다름", "beside": true}
-   },
-   "reads": {
-    "db.py": "e5b0397c25164962",
-    "foms/areas/order_lookup/routes/storage.py": "900fc9d9adcd9c88",
-    "foms/areas/order_lookup/service/storage.py": "d7cb39bad5b6b4d9",
-    "foms/core/access.py": "d4e1b42c7401e183",
-    "foms/core/auth.py": "1db61722c169cd22",
-    "foms/core/company.py": "bb154608dd1243e1",
-    "foms/core/db.py": "50f5303e3b18c715",
-    "foms/services/audit_message_display.py": "d59608a69ca022a9",
-    "foms/services/audit_writer.py": "c80693d5e45d0c4b",
-    "foms/services/error_logging.py": "d8df80bfc2baa5ee",
-    "foms/services/orders/audit_order_context.py": "b2fd4e4c45f74d4f",
-    "foms/services/orders/order_field_change_writer.py": "1e5690e49223ad83",
-    "foms/services/orders/order_mutation_policy.py": "2b40b0763374b00a",
-    "foms/services/orders/revision.py": "cdbfd08603e0937e",
-    "foms/services/orders/status_constants.py": "cf6b6013adc17fcc",
-    "foms/services/security_log_writer.py": "71f9de9e71e89ef7",
-    "foms/web/admin/storage.py": "2e505b504d8a89bf",
-    "foms/web/auth/__init__.py": "8f50f0a3bb5ef4a9",
-    "foms/web/auth/routes.py": "a67b45ca571a8455",
-    "models.py": "b21a1d0f9a4faaf7"
-   },
-   "rest": {},
-   "text": "b21a81cc849bd65a"
+   "text": "c65d051b6b3ae9f5"
   },
   "R20-l1": {
    "pairs": {

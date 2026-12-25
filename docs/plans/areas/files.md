@@ -11,8 +11,8 @@
 | GET /api/files/download/<path:storage_key> | foms/api/files/routes.py:356 | 바깥 storage.py · 표 access_logs, order_attachments, orders, production_inspect_photos |  |  |
 | POST /api/files/image-handoff | foms/api/files/image_handoff.py:33 | |  |  |
 | GET /api/files/image-handoff/<token>/<name> | foms/api/files/image_handoff.py:53 | |  |  |
-| GET /storage_dashboard | foms/web/admin/storage.py:37 | 표 orders |  |  |
-| POST /api/storage_dashboard/order/<int:order_id>/field | foms/web/admin/storage.py:338 | 저장 · 표 order_assignments, order_events, order_field_changes, order_mutation_read_resources, order_mutation_receipts, orders, security_logs, users |  |  |
+| GET /storage_dashboard | foms/web/admin/storage.py:37 | 표 orders | 뺌: 수납장 주문 현황 화면 | 빼기로 하심(2026-12-25) |
+| POST /api/storage_dashboard/order/<int:order_id>/field | foms/web/admin/storage.py:338 | 저장 · 표 order_assignments, order_events, order_field_changes, order_mutation_read_resources, order_mutation_receipts, orders, security_logs, users | 뺌: 수납장 주문 현황 화면 | 빼기로 하심(2026-12-25) |
 | GET /api/orders/<int:order_id>/attachments | foms/api/files/order_routes.py:314 | 표 order_attachments, order_construction_attempts, order_freelancer_links, orders, production_drawing_notes, system_settings, users |  |  |
 | POST /api/orders/<int:order_id>/attachments | foms/api/files/order_routes.py:408 | 대기열 list_thumb_generation, push_for_notification, thumbnail_generation · 바깥 storage.py · 저장 · 표 notification_events, notification_user_states, notifications, order_assignments, order_attachments, order_events, order_freelancer_links, order_mutation_read_resources, order_mutation_receipts, orders, security_logs, system_settings, users |  |  |
 | PATCH /api/orders/<int:order_id>/attachments/<int:attachment_id> | foms/api/files/order_routes.py:587 | 저장 · 표 order_attachments, order_events, order_freelancer_links, orders, security_logs, system_settings, users |  |  |
@@ -213,7 +213,7 @@
 | foms/services/production/remake_rows.py → list_thumb.mid_thumb_url | foms/services/production/remake_rows.py | 생산 |  |  |
 | foms/services/production_sheet_view.py → list_thumb.list_thumb_url | foms/services/production_sheet_view.py | 생산 |  |  |
 | foms/services/sales_commission/statement_detail.py → list_thumb.list_thumb_url | foms/services/sales_commission/statement_detail.py | 수당 · 시공비 |  |  |
-| foms/web/admin/__init__.py → storage.storage_dashboard_bp | foms/web/admin/__init__.py | 관리자 · 기록 |  |  |
+| foms/web/admin/__init__.py → storage.storage_dashboard_bp | foms/web/admin/__init__.py | 관리자 · 기록 | 뺌: 수납장 주문 현황 화면 | 빼기로 하심(2026-12-25) |
 | foms/web/admin/partners.py → storage.get_storage | foms/web/admin/partners.py | 협력사 |  |  |
 | foms/web/cs/as_dashboard.py → routes.build_file_view_url | foms/web/cs/as_dashboard.py | AS |  |  |
 | foms/web/cs/as_dashboard.py → attachment_sort.attachment_sort_key | foms/web/cs/as_dashboard.py | AS |  |  |
@@ -651,16 +651,16 @@
 | share-view.js <button> class= 의 **형제**라 지금 배선에서는 lightbox 로 이벤트가 // 새지 | static/js/orders/share-view.js:144 |  |  |  |
 | share-view.js <a> data-share-sheet-label | static/js/orders/share-view.js:104 |  |  |  |
 | save-image.js <a> class= | static/js/runtime/save-image.js:30 |  |  |  |
-| storage_dashboard.html <a> href={{ url_for('order_pages.add_order') }} | templates/admin/storage_dashboard.html:33 |  |  |  |
-| storage_dashboard.html <form> action={{ url_for('storage_dashboard.storage_dashboard') }} | templates/admin/storage_dashboard.html:43 |  |  |  |
-| storage_dashboard.html <input> name=search_query | templates/admin/storage_dashboard.html:44 | type=text |  |  |
-| storage_dashboard.html <button> class=btn btn-primary | templates/admin/storage_dashboard.html:45 | type=submit |  |  |
-| storage_dashboard.html <a> href=/?is_cabinet=true | templates/admin/storage_dashboard.html:58, templates/admin/storage_dashboard.html:134, templates/admin/storage_dashboard.html:221 |  |  |  |
-| storage_dashboard.html <textarea> data-order-id={{ order.id }} {{ order.regional_memo or '' }} | templates/admin/storage_dashboard.html:80, templates/admin/storage_dashboard.html:159, templates/admin/storage_dashboard.html:243 |  |  |  |
-| storage_dashboard.html <button> class=btn btn-sm btn-outline-info 도면 보기 | templates/admin/storage_dashboard.html:88, templates/admin/storage_dashboard.html:167, templates/admin/storage_dashboard.html:251 | onclick=openBlueprintViewer({{ order.id }}) |  |  |
-| storage_dashboard.html <select> data-order-id={{ order.id }} | templates/admin/storage_dashboard.html:97, templates/admin/storage_dashboard.html:185, templates/admin/storage_dashboard.html:260 |  |  |  |
-| storage_dashboard.html <input> data-order-id={{ order.id }} | templates/admin/storage_dashboard.html:105, templates/admin/storage_dashboard.html:177, templates/admin/storage_dashboard.html:193, templates/admin/storage_dashboard.html:268 | type=date |  |  |
-| storage_dashboard.html <a> href={{ url_for('order_edit.edit_order', order_id=order.id, return_to='storage_dashboard') }} 수정 | templates/admin/storage_dashboard.html:110, templates/admin/storage_dashboard.html:198, templates/admin/storage_dashboard.html:273 |  |  |  |
+| storage_dashboard.html <a> href={{ url_for('order_pages.add_order') }} | templates/admin/storage_dashboard.html:33 |  | 뺌: 수납장 주문 현황 화면 | 빼기로 하심(2026-12-25) |
+| storage_dashboard.html <form> action={{ url_for('storage_dashboard.storage_dashboard') }} | templates/admin/storage_dashboard.html:43 |  | 뺌: 수납장 주문 현황 화면 | 빼기로 하심(2026-12-25) |
+| storage_dashboard.html <input> name=search_query | templates/admin/storage_dashboard.html:44 | type=text | 뺌: 수납장 주문 현황 화면 | 빼기로 하심(2026-12-25) |
+| storage_dashboard.html <button> class=btn btn-primary | templates/admin/storage_dashboard.html:45 | type=submit | 뺌: 수납장 주문 현황 화면 | 빼기로 하심(2026-12-25) |
+| storage_dashboard.html <a> href=/?is_cabinet=true | templates/admin/storage_dashboard.html:58, templates/admin/storage_dashboard.html:134, templates/admin/storage_dashboard.html:221 |  | 뺌: 수납장 주문 현황 화면 | 빼기로 하심(2026-12-25) |
+| storage_dashboard.html <textarea> data-order-id={{ order.id }} {{ order.regional_memo or '' }} | templates/admin/storage_dashboard.html:80, templates/admin/storage_dashboard.html:159, templates/admin/storage_dashboard.html:243 |  | 뺌: 수납장 주문 현황 화면 | 빼기로 하심(2026-12-25) |
+| storage_dashboard.html <button> class=btn btn-sm btn-outline-info 도면 보기 | templates/admin/storage_dashboard.html:88, templates/admin/storage_dashboard.html:167, templates/admin/storage_dashboard.html:251 | onclick=openBlueprintViewer({{ order.id }}) | 뺌: 수납장 주문 현황 화면 | 빼기로 하심(2026-12-25) |
+| storage_dashboard.html <select> data-order-id={{ order.id }} | templates/admin/storage_dashboard.html:97, templates/admin/storage_dashboard.html:185, templates/admin/storage_dashboard.html:260 |  | 뺌: 수납장 주문 현황 화면 | 빼기로 하심(2026-12-25) |
+| storage_dashboard.html <input> data-order-id={{ order.id }} | templates/admin/storage_dashboard.html:105, templates/admin/storage_dashboard.html:177, templates/admin/storage_dashboard.html:193, templates/admin/storage_dashboard.html:268 | type=date | 뺌: 수납장 주문 현황 화면 | 빼기로 하심(2026-12-25) |
+| storage_dashboard.html <a> href={{ url_for('order_edit.edit_order', order_id=order.id, return_to='storage_dashboard') }} 수정 | templates/admin/storage_dashboard.html:110, templates/admin/storage_dashboard.html:198, templates/admin/storage_dashboard.html:273 |  | 뺌: 수납장 주문 현황 화면 | 빼기로 하심(2026-12-25) |
 | erp_share_modal.html <button> data-bs-dismiss=modal 닫기 | templates/orders/partials/erp_share_modal.html:12, templates/orders/partials/erp_share_modal.html:67 | type=button |  |  |
 | erp_share_modal.html <input> id=erp-share-kind-drawing | templates/orders/partials/erp_share_modal.html:19 | type=radio |  |  |
 | erp_share_modal.html <input> id=erp-share-kind-estimate | templates/orders/partials/erp_share_modal.html:24 | type=radio |  |  |
@@ -1059,9 +1059,9 @@
 | upload_drafts.state | foms/services/upload_cleanup.py |  |  |  |
 | upload_drafts.row_version | foms/services/upload_cleanup.py |  |  |  |
 | upload_drafts.expires_at | foms/services/upload_cleanup.py |  |  |  |
-| orders.phone | foms/web/admin/storage.py |  |  |  |
-| orders.address | foms/web/admin/storage.py |  |  |  |
-| orders.product | foms/web/admin/storage.py |  |  |  |
-| orders.notes | foms/web/admin/storage.py |  |  |  |
-| orders.is_cabinet | foms/web/admin/storage.py |  |  |  |
-| orders.cabinet_status | foms/web/admin/storage.py |  |  |  |
+| orders.phone | foms/web/admin/storage.py |  | 뺌: 수납장 주문 현황 화면 | 빼기로 하심(2026-12-25) |
+| orders.address | foms/web/admin/storage.py |  | 뺌: 수납장 주문 현황 화면 | 빼기로 하심(2026-12-25) |
+| orders.product | foms/web/admin/storage.py |  | 뺌: 수납장 주문 현황 화면 | 빼기로 하심(2026-12-25) |
+| orders.notes | foms/web/admin/storage.py |  | 뺌: 수납장 주문 현황 화면 | 빼기로 하심(2026-12-25) |
+| orders.is_cabinet | foms/web/admin/storage.py |  | 뺌: 수납장 주문 현황 화면 | 빼기로 하심(2026-12-25) |
+| orders.cabinet_status | foms/web/admin/storage.py |  | 뺌: 수납장 주문 현황 화면 | 빼기로 하심(2026-12-25) |

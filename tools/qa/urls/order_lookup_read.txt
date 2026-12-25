@@ -50,40 +50,27 @@
 @sales /api/orders/open-for-customer?phone=010-0000-1234&address=%EC%84%9C%EC%9A%B8%20%EA%B0%95%EB%82%A8%EA%B5%AC%20%EC%8B%9C%ED%97%98%EB%8C%80%EB%A1%9C%2010%203%EB%8F%99%20101%ED%98%B8
 @production /api/orders/open-for-customer?phone=010-0000-1234
 @freelancer /api/orders/open-for-customer?phone=010-0000-1234 => 403
-# 수납장 대시보드
-/storage_dashboard
-/storage_dashboard?search_query=%EC%8B%9C%ED%97%98cabinet
-/storage_dashboard?search_query=%EC%97%86%EB%8A%94%EC%86%90%EB%8B%98
-/storage_dashboard?search_query=28
 @sales /api/orders/nearby?address=%EC%84%9C%EC%9A%B8%20%EC%96%B4%EB%94%98%EA%B0%80%201&lat=37.5&lng=127.0
 @sales /api/orders?start=2026-12-01&end=2026-12-31
 @sales /api/orders/open-for-customer?phone=010-0000-0000
-@sales /storage_dashboard
 @accounting /api/orders/nearby?address=%EC%84%9C%EC%9A%B8%20%EC%96%B4%EB%94%98%EA%B0%80%201&lat=37.5&lng=127.0
 @accounting /api/orders?start=2026-12-01&end=2026-12-31
 @accounting /api/orders/open-for-customer?phone=010-0000-0000
-@accounting /storage_dashboard
 @production /api/orders/nearby?address=%EC%84%9C%EC%9A%B8%20%EC%96%B4%EB%94%98%EA%B0%80%201&lat=37.5&lng=127.0
 @production /api/orders?start=2026-12-01&end=2026-12-31
 @production /api/orders/open-for-customer?phone=010-0000-0000
-@production /storage_dashboard
 @installer /api/orders/nearby?address=%EC%84%9C%EC%9A%B8%20%EC%96%B4%EB%94%98%EA%B0%80%201&lat=37.5&lng=127.0
 @installer /api/orders?start=2026-12-01&end=2026-12-31
 @installer /api/orders/open-for-customer?phone=010-0000-0000
-@installer /storage_dashboard => 302
 @drawing /api/orders/nearby?address=%EC%84%9C%EC%9A%B8%20%EC%96%B4%EB%94%98%EA%B0%80%201&lat=37.5&lng=127.0
 @drawing /api/orders?start=2026-12-01&end=2026-12-31
 @drawing /api/orders/open-for-customer?phone=010-0000-0000
-@drawing /storage_dashboard
 @viewer /api/orders/nearby?address=%EC%84%9C%EC%9A%B8%20%EC%96%B4%EB%94%98%EA%B0%80%201&lat=37.5&lng=127.0
 @viewer /api/orders?start=2026-12-01&end=2026-12-31
 @viewer /api/orders/open-for-customer?phone=010-0000-0000 => 302
-@viewer /storage_dashboard
 @partner /api/orders/nearby?address=%EC%84%9C%EC%9A%B8%20%EC%96%B4%EB%94%98%EA%B0%80%201&lat=37.5&lng=127.0 => 403
 @partner /api/orders?start=2026-12-01&end=2026-12-31 => 403
 @partner /api/orders/open-for-customer?phone=010-0000-0000 => 403
-@partner /storage_dashboard => 302
 @freelancer /api/orders/nearby?address=%EC%84%9C%EC%9A%B8%20%EC%96%B4%EB%94%98%EA%B0%80%201&lat=37.5&lng=127.0 => 403
 @freelancer /api/orders?start=2026-12-01&end=2026-12-31 => 403
 @freelancer /api/orders/open-for-customer?phone=010-0000-0000 => 403
-@freelancer /storage_dashboard => 302

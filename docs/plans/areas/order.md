@@ -988,14 +988,14 @@
 | foms/web/admin/naver_ingest.py → soft_delete.soft_delete_order | foms/web/admin/naver_ingest.py | 네이버 |  |  |
 | foms/web/admin/sent_unregistered_drafts.py → erp_order_draft._enqueue_draft_attachment_cleanup | foms/web/admin/sent_unregistered_drafts.py | 관리자 · 기록 |  |  |
 | foms/web/admin/sent_unregistered_drafts.py → order_draft_service.has_send_history_clause | foms/web/admin/sent_unregistered_drafts.py | 관리자 · 기록 |  |  |
-| foms/web/admin/storage.py → order_field_change_writer.record_field_changes | foms/web/admin/storage.py | 파일 · 공유 링크 |  |  |
-| foms/web/admin/storage.py → order_mutation_policy.Decision | foms/web/admin/storage.py | 파일 · 공유 링크 |  |  |
-| foms/web/admin/storage.py → order_mutation_policy.POLICY_REGISTRY | foms/web/admin/storage.py | 파일 · 공유 링크 |  |  |
-| foms/web/admin/storage.py → order_mutation_policy.evaluate_policy | foms/web/admin/storage.py | 파일 · 공유 링크 |  |  |
-| foms/web/admin/storage.py → revision.RevisionError | foms/web/admin/storage.py | 파일 · 공유 링크 |  |  |
-| foms/web/admin/storage.py → revision.execute_order_mutation | foms/web/admin/storage.py | 파일 · 공유 링크 |  |  |
-| foms/web/admin/storage.py → status_constants.CABINET_STATUS | foms/web/admin/storage.py | 파일 · 공유 링크 |  |  |
-| foms/web/admin/storage.py → status_constants.STATUS | foms/web/admin/storage.py | 파일 · 공유 링크 |  |  |
+| foms/web/admin/storage.py → order_field_change_writer.record_field_changes | foms/web/admin/storage.py | 파일 · 공유 링크 | 뺌: 수납장 주문 현황 화면 | 빼기로 하심(2026-12-25) |
+| foms/web/admin/storage.py → order_mutation_policy.Decision | foms/web/admin/storage.py | 파일 · 공유 링크 | 뺌: 수납장 주문 현황 화면 | 빼기로 하심(2026-12-25) |
+| foms/web/admin/storage.py → order_mutation_policy.POLICY_REGISTRY | foms/web/admin/storage.py | 파일 · 공유 링크 | 뺌: 수납장 주문 현황 화면 | 빼기로 하심(2026-12-25) |
+| foms/web/admin/storage.py → order_mutation_policy.evaluate_policy | foms/web/admin/storage.py | 파일 · 공유 링크 | 뺌: 수납장 주문 현황 화면 | 빼기로 하심(2026-12-25) |
+| foms/web/admin/storage.py → revision.RevisionError | foms/web/admin/storage.py | 파일 · 공유 링크 | 뺌: 수납장 주문 현황 화면 | 빼기로 하심(2026-12-25) |
+| foms/web/admin/storage.py → revision.execute_order_mutation | foms/web/admin/storage.py | 파일 · 공유 링크 | 뺌: 수납장 주문 현황 화면 | 빼기로 하심(2026-12-25) |
+| foms/web/admin/storage.py → status_constants.CABINET_STATUS | foms/web/admin/storage.py | 파일 · 공유 링크 | 뺌: 수납장 주문 현황 화면 | 빼기로 하심(2026-12-25) |
+| foms/web/admin/storage.py → status_constants.STATUS | foms/web/admin/storage.py | 파일 · 공유 링크 | 뺌: 수납장 주문 현황 화면 | 빼기로 하심(2026-12-25) |
 | foms/web/brain.py → access.actions_viewer | foms/web/brain.py | 회사 지식 |  |  |
 | foms/web/brain.py → views.decidable_count | foms/web/brain.py | 회사 지식 |  |  |
 | foms/web/construction/dashboard.py → schedule_row_kind.as_hides_main_flow | foms/web/construction/dashboard.py | 시공 |  |  |

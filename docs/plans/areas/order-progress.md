@@ -39,6 +39,7 @@
 
 ## 정한 것과 까닭
 
+- 수납장 주문 현황 화면은 빼기로 하셨다(2026-12-25). 옮겨 두었던 새 파일과 화면 폴더, 옮김 표(R20-k2), 주소 목록을 지웠다. 옛 화면은 그대로 열린다. 기능 목록(`order.md` · `files.md`)에 '뺌'으로 적었다. 남은 작업은 58개다. `order_lookup` 에는 이제 제 화면이 없다. 옛 파일 `foms/web/admin/storage.py` · `templates/admin/storage_dashboard.html` · `tests/domains/test_storage_writer.py` 는 옛 코드를 지울 때 함께 지운다.
 - 계획서와 `owners.md` 가 다르면 `owners.md` 를 따른다. 도면 파일 둘(`erp_orders_blueprint.py` · `blueprint_projection.py`)은 도면 구역으로 보내고, `erp_actions/notify.py` 와 `notice_retry.py` 는 `order_inbox` 가 맡는다.
 - `foms/services/orders/` 와 `static/js/orders/` 에는 다른 구역 파일이 섞여 있다. 폴더를 통째로 다루지 않고 `areas.py --list "주문"` 에 나온 파일만 다룬다. 그 목록에 든 `foms/areas/my_tasks/` 와 `templates/my_tasks/` 는 이미 만든 다른 구역이라 뺀다.
 - `order_rules` 와 `order_upkeep` 에는 내놓을 주소가 없다. `foms/platform/new_areas.py` 에 적힌 대로 `routes` 폴더를 두지 않는다. 계획서에는 빈 `NEW_VIEWS` 를 두라고 되어 있다.

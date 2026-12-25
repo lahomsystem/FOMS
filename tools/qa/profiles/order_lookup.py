@@ -7,12 +7,10 @@ from __future__ import annotations
 from tools.qa.area_profiles import NEW_YEAR, ApiRun, AreaProfile
 
 PROFILE = AreaProfile(
-    page="/storage_dashboard",
-    root=".storage-dashboard",
+    page="/erp/dashboard",
+    root=".erp-pro",
     fixture="orders",
     tests="order_lookup.txt",
     away="/erp/completion",
     api=(
-        ApiRun("read-pg", "order_lookup_read.txt", NEW_YEAR, pg=True),
-        ApiRun("write", "order_lookup_write.txt"),
-        ApiRun("write-pg", "order_lookup_write.txt", pg=True)))
+        ApiRun("read-pg", "order_lookup_read.txt", NEW_YEAR, pg=True),))

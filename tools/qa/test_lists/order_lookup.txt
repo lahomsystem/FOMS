@@ -9,6 +9,5 @@ tests/domains/test_open_order_lookup.py
 tests/domains/test_order_created_open_order_ids.py
 tests/domains/test_order_payment_sync.py
 tests/domains/test_orders_boundary_contract.py
-tests/domains/test_storage_writer.py
 tests/postgres/test_open_order_lookup_pg.py
 tests/areas/order_rules/test_who_can.py

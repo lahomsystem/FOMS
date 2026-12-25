@@ -61,32 +61,6 @@
         "foms/services/orders/open_order_lookup.py:_by_address",
         "foms/services/orders/open_order_lookup.py:_construction_dates"
       ]
-    },
-    "foms/areas/order_lookup/routes/storage.py": {
-      "about": "수납장 현황 화면과 칸을 고치는 주소.",
-      "from": [
-        "foms/web/admin/storage.py:storage_dashboard",
-        "foms/web/admin/storage.py:update_storage_field"
-      ]
-    },
-    "foms/areas/order_lookup/service/storage.py": {
-      "about": "수납장 칸 하나를 고치고 적는다.",
-      "from": [
-        "foms/web/admin/storage.py:STORAGE_CABINET_COMMAND",
-        "foms/web/admin/storage.py:STORAGE_SHIPPING_COMMAND",
-        "foms/web/admin/storage.py:_STORAGE_TYPED_FIELDS",
-        "foms/web/admin/storage.py:_VALID_CABINET_STATUSES",
-        "foms/web/admin/storage.py:_json_error",
-        "foms/web/admin/storage.py:_coerce_shipping_fee",
-        "foms/web/admin/storage.py:_authorize_storage_field",
-        "foms/web/admin/storage.py:_validate_storage_value",
-        "foms/web/admin/storage.py:_storage_hashes",
-        "foms/web/admin/storage.py:_storage_ledger_text",
-        "foms/web/admin/storage.py:_storage_ledger_op",
-        "foms/web/admin/storage.py:_parse_if_match",
-        "foms/web/admin/storage.py:_commit_storage_field",
-        "foms/web/admin/storage.py:update_storage_field_response"
-      ]
     }
   },
   "keep_calling": {
