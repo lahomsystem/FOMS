@@ -30,7 +30,10 @@
 - c2 첫 몫 끝: 989줄짜리 `NaverCommerceClient` 를 주문 읽기 · 발송 · 취소와 반품 · 정산으로 나눴다. `client_base` · `client_settle` · `app_expiry` 는 남았다. `client.py` 의 환경변수 두 줄은 일부러 남긴다. `env_text` 는 앞뒤 빈칸을 떼어 토큰 보관 이름과 서명이 달라질 수 있다.
 - f1 첫 몫 끝: 막는 규칙 · 네이버 답 가르기 · 한 집 묶기. `claim_reasons` · `claim_state` · `dispatch` 는 남았다.
 - s1 끝: 정산 동기화. 잠금은 바탕의 `hold_lock` 으로 쥔다(옛 서버와 서로 막는다). 상태 줄을 처음 만들 때 적던 설명 칸은 읽는 곳이 없어 새 코드에서는 비워 둔다.
-- 다음은 f1 나머지 · c2 나머지 · c3. 켤 때 할 일: 옛 `constants.DEFAULT_ORDERER_NAME` 은 `tools/ops/split_orderer_buyer_axis.py` 가 아직 읽는다(새 코드는 회사 표에서 읽는다).
+- f1 끝: 발송(`dispatch.py`)까지 나눴다. 견줌 시험이 새 코드와 옛 코드를 같은 네이버 답으로 견준다.
+- p6 첫 몫 끝: 네 스위치의 준비물 · 주소 목록 · 장면. 옛 대 새 주소 견주기는 네 갈래 모두 같다. 화면 누르기와 표의 빈칸은 남았다.
+- 새 바탕을 받아 맞췄다: 정산 상태 줄과 반품 거부 글 틀은 바뀐 설정 문을 쓰고, 발맞춤 장부(`seen.json`)를 만들었고, 끝난 표마다 옛것과 달라진 까닭과 시험을 적었다. 글 틀 줄을 처음 만들 때는 옛것보다 저장점이 하나 더 남지만 저장되는 줄은 같다.
+- 하는 중: c2 나머지 · c3 · f2. 그다음은 f3 · c4 · j4. 켤 때 할 일: 옛 `constants.DEFAULT_ORDERER_NAME` 은 `tools/ops/split_orderer_buyer_axis.py` 가 아직 읽는다(새 코드는 회사 표에서 읽는다).
 
 ## 안내서에서 막히거나 모호했던 것 (12-25)
 
