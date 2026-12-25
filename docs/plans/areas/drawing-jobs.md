@@ -39,6 +39,7 @@
 - 107개 통과. 틀린 사본 도는 중 /tmp/r19-d2a-w.txt (목록 -wrong.json). 다음: moved_same by_hand, build, 놓친 자리 메우기
 - moved_same rc=0 (표·by_hand 다 씀). 시험 4개 더함(ok 안 봄·들고 있던 것 버림·닫은 뒤 온 답). 다음: 틀린 사본 끝까지 보고 놓친 것만 다시, tsc/vitest/clean_area, 보고.
 - 틀린 사본: 잡음 94 놓침 19. 놓친 것 시험으로 메우는 중(못 닿는 것: 저장 중 또 누름·PDF 저장·꺼진 단추·글 칸 Esc)
+- 다 끝남. 시험 120개, 보고만 남음
 
 ## 작업 d2a — 작업실 상세의 카드 스크립트 넷 옮기기(화면)
 사본: `git clone -q --shared -b clean/drawing /home/user/FOMS /tmp/r19-d2a`, `node_modules` 는 `/home/user/FOMS/node_modules` 를 링크로 건다.
@@ -52,6 +53,11 @@
 - 시험 `tests/frontend/drawing_detail/*.test.ts`: 옛 스크립트와 새 스크립트를 같은 화면에서 눌러 남은 HTML · 보낸 요청 · 안내 글을 견준다. 성공 · 거절 · 인터넷 끊김 · 연속 누름 · 빈 값.
 - 확인: `npx tsc --noEmit`, `npx vitest run tests/frontend/drawing_detail`, `npm run build`, `clean_area.py drawing_detail`, `moved_same.py drawing_detail --tables tools/qa/moves/drawing --kind ts`(까닭은 `R19-d2a.by_hand.json`), 틀린 사본. `dist` 로 만든 파일은 옮겨 담지 않는다.
 - 언제든 멈출 수 있다. 사본이 늘 돌아가는 상태가 되게 작게 고치고 `/tmp/r19-d2a-memo.md` 에 한 것과 남은 것을 그때그때 적는다. 초안 파일을 저장소 안에 두지 않는다.
+
+## 일꾼 메모 r3b
+
+# r3b 메모
+- [시작] 사본 만들고 옛 스크립트를 읽었다.
 
 ## 작업 r3b — 작업실 목록 스크립트(`workbench-dashboard.js`) 옮기기(화면)
 사본: `git clone -q --shared -b clean/drawing /home/user/FOMS /tmp/r19-r3b`, `node_modules` 는 `/home/user/FOMS/node_modules` 를 링크로 건다(옮길 때 뺀다).
