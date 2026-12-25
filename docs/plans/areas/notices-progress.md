@@ -5,7 +5,7 @@
 **다음에 할 것:**
 
 1. a4b → a3c 차례로 합치고 시험한다.
-2. a3b(휴대폰 알림 켜기 · 여러 탭 맞추기)와 a4c(관리자 보내기 화면 · PC 종)를 옮긴다. 지시 글은 `notices-wip/briefs/` 에 있다.
+2. 만드는 중인 a3b(휴대폰 알림 켜기 · 여러 탭 맞추기)를 합치고, a4c(관리자 보내기 화면 · PC 종)를 옮긴다. 지시 글은 `notices-wip/briefs/` 에 있다.
 3. 기능 목록 `notices.md` 의 빈 '새 위치' 칸을 `notices-wip/tools/fill_places.py` 로 채운다.
 4. 구역 전체를 견주고 관문(`area_gate.py`)을 통과시킨다.
 
@@ -15,6 +15,7 @@
 |---|---|---|
 | `a4b.patch` 급한 호출 창 | `8a56e78d8` | 만드는 중 |
 | `a3c.patch` 알림 짚어 주기 · `panel.css` | `586797cad` | 만드는 중 |
+| `a3b.patch` 휴대폰 알림 켜기 · 여러 탭 맞추기 | `ecdaa0a0d` | 만드는 중 |
 
 가지 `clean/notices`. 계획서 `docs/plans/2026-12-25-r8-notices-plan.md`, 작업표 `notices-tasks.json`, 옮길 표 `tools/qa/moves/notices/`.
 

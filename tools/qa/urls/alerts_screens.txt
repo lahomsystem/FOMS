@@ -5,8 +5,8 @@
 /erp/dashboard >> [data-foms-notif-open]:visible
 @sales /erp/dashboard
 @sales /erp/dashboard >> [data-foms-notif-open]:visible
-@viewer /erp/dashboard >> [data-foms-notice-ok] >> [data-foms-notif-open]:visible
-@drawing /erp/dashboard >> [data-foms-notice-ok] >> [data-foms-notice-ok] >> [data-foms-notif-open]:visible
+@viewer /erp/dashboard >> [data-foms-notice-ok] >> [data-foms-notice-ok] >> [data-foms-notif-open]:visible
+@drawing /erp/dashboard >> [data-foms-notice-ok] >> [data-foms-notice-ok] >> [data-foms-notice-ok] >> [data-foms-notif-open]:visible
 @cs_manager /erp/dashboard >> [data-foms-notif-open]:visible
 @installer /
 
