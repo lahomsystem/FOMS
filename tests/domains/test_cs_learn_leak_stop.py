@@ -18,13 +18,11 @@ from foms.services.brain.ai_gates import judge_source
 from foms.services.brain.apply import AutoLearn, apply_change
 from foms.services.brain.proposals import Proposer, propose_update
 from foms.services.brain.store import current_object
-from foms.services.cs_agent import handoff_learning_judge as judge
-from foms.services.cs_agent import handoff_learning_place as place
-from foms.services.cs_agent import handoff_learning_propose as propose
-from foms.services.cs_agent import handoff_learning_route as route
-from foms.services.cs_agent.handoff_learn_settings import AUTO_FIELD
-from foms.services.cs_agent.handoff_learning_place import placer_source
-from foms.services.cs_agent.settings import read_settings
+from tests.support.assistant_paths import (
+    handoff_learn_settings_AUTO_FIELD as AUTO_FIELD, handoff_learning_judge as judge,
+    handoff_learning_place as place, handoff_learning_propose as propose, handoff_learning_route as route,
+    placer_source, read_settings,
+)
 from tests.domains.test_cs_drafting import channel  # noqa: F401 — fixture
 from tests.domains.test_cs_handoff_learning import NOW, admin, changes, handed, on  # noqa: F401 — admin 은 fixture
 from tests.domains.test_cs_learn_everything import TARGET

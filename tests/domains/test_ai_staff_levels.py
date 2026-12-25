@@ -11,8 +11,7 @@ import pytest
 from werkzeug.security import generate_password_hash
 
 from db import db_session
-from foms.services.ai_staff import registry
-from foms.services.ai_staff.levels import AUDIT_LEVELS_SAVED, LevelError, levels_view, save_levels
+from tests.support.ai_staff_paths import AUDIT_LEVELS_SAVED, LevelError, levels_view, registry, save_levels
 from models import SecurityLog, SystemSetting, User
 
 

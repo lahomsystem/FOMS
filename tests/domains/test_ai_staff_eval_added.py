@@ -15,9 +15,10 @@ from decimal import Decimal
 from sqlalchemy.orm.attributes import flag_modified
 
 from db import db_session
-from foms.services.ai_staff import evals, evals_view
+from tests.support.ai_staff_paths import evals, evals_view
+from tests.support.ai_staff_paths import evals_settings
 from foms.services.brain.scope import viewer_of
-from foms.services.cs_agent import brain_spend
+from tests.support.assistant_paths import brain_spend
 from models import SystemSetting
 from tests.domains.test_ai_staff_evals import (  # noqa: F401 — world 는 fixture
     NOW, STAFF, FakeClient, _line, _results, _run, _settings, _turn, _world_turns, world,
@@ -43,7 +44,7 @@ def test_added_cases_follow_the_fixed_set_and_are_counted_apart(world):
     _added_settings([added[0], ids["same"], added[1], added[0]], repeats=3, fixed_at="2026-12-14T01:00:00",
                     fixed_ids=[ids["same"], ids["diff"], ids["hand"]])  # 고정 묶음에 든 번호 · 겹친 번호는 건너뛴다
     built = evals.build_eval_set(db_session, NOW)
-    from foms.services.ai_staff import evals_added
+    from tests.support.ai_staff_paths import evals_added
     attached = evals_added.attach(db_session, evals.read_eval_settings(db_session), built, NOW)
     assert [case.turn_id for case in attached.added] == added and all(case.added for case in attached.added)
     assert not any(case.added for case in (*attached.past, *attached.risk))
@@ -84,7 +85,7 @@ def test_added_ids_stay_out_of_the_set_key_and_the_baseline(world):
     grown = _results()[0]
     assert grown["added"]["total"] == 2 and "added" not in plain
     assert grown["set_key"] == plain["set_key"]  # 덧붙인 번호는 지문에 들지 않는다
-    from foms.services.ai_staff import evals_band
+    from tests.support.ai_staff_paths import evals_band
     assert [run["id"] for run in evals_band.baseline_of(grown, _results())] == [plain["id"]]
     assert grown["case_marks"] == plain["case_marks"] and grown["past"] == plain["past"]
 
@@ -140,7 +141,7 @@ def test_trim_runs_keeps_pinned_and_the_latest_ten_and_nothing_else():
 
 
 def test_settings_read_keep_and_added_ids(world):
-    assert evals.read_eval_settings(db_session).keep_ids == evals.KEEP_DEFAULT  # 줄이 없으면 처음 값
+    assert evals.read_eval_settings(db_session).keep_ids == evals_settings.KEEP_DEFAULT  # 줄이 없으면 처음 값
     base = {"cap_usd": "5", "past_size": 1, "risk_size": 1, "past_target_pct": 50}
     db_session.add(SystemSetting(setting_key=evals.SETTINGS_KEY, setting_value=base))
     db_session.commit()
@@ -152,8 +153,8 @@ def test_settings_read_keep_and_added_ids(world):
     db_session.commit()
     read = evals.read_eval_settings(db_session)
     assert read.keep_ids == () and read.added_ids == (7, 8)  # 비워 둔 것은 비운 대로
-    row.setting_value = {**base, "added_ids": list(range(1, evals.ADDED_CAP + 2))}  # 40개를 넘으면 앞 40개만(시험은 그대로 돈다)
+    row.setting_value = {**base, "added_ids": list(range(1, evals_settings.ADDED_CAP + 2))}  # 40개를 넘으면 앞 40개만(시험은 그대로 돈다)
     flag_modified(row, "setting_value")
     db_session.commit()
     read = evals.read_eval_settings(db_session)
-    assert read.added_ids == tuple(range(1, evals.ADDED_CAP + 1)) and read.ready
+    assert read.added_ids == tuple(range(1, evals_settings.ADDED_CAP + 1)) and read.ready

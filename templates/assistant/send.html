@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <title>{{ '수정하기' if mode == 'edit' else '보내기' }} · AI 상담 초안</title>
+    {#- 채널톡 데스크 메모 버튼이 여는 짧은 화면(휴대폰 채널톡 앱 안 브라우저 포함). 빨리 떠야 하므로 공용 레이아웃(메뉴 · 알림 · 실시간 연결)은
+        싣지 않는다. GET 은 보여 주기만 하고, 쓰기는 frontend/assistant/send/ 가 JSON API 로 보낸다(인라인 스크립트 · 스타일 없음).
+        결과 알림 칸은 [보내기] 바로 위에 둔다. 맨 아래에서 누르면 맨 위 알림은 안 보인다. 고친 까닭은 안 골라도 보낸다.
+        '왜 고쳤나요(자세히) · 사진' 칸은 관리 화면 스위치가 켜졌을 때만 있다. 보내기를 막지 않고, 보낸 뒤 이유(JSON)와 사진(한 장씩
+        multipart)을 따로 올린다. 응답과 화면에 사진 주소는 없다. -#}
+    {% include "partials/shared/csrf_bootstrap.html" %}
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-GLhlTQ8iRABdZLl6O3oVMWSktQOp6b7In1Zl3/Jr59b6EGGoI1aFkw7cmDA6j6gD" crossorigin="anonymous">
+    <link rel="stylesheet" href="{{ asset_url('css/foundation/foms-tokens.css') }}">
+    {% include 'partials/shared/css_bundles/erp-pro.html' %}
+    <script src="{{ asset_url('dist/assistant-send.js') }}" defer></script>
+</head>
+<body class="cs-send-body">
+{% if denied %}
+<main class="cs-send">
+    <h1 class="h5">AI 상담 초안</h1>
+    <p class="alert alert-warning mb-0">이 화면은 상담 직원 · 관리자만 쓸 수 있어요.</p>
+</main>
+{% else %}
+{% set turn = view.turn_id %}
+<main class="cs-send" data-cs-send data-mode="{{ mode }}" data-token="{{ view.token or '' }}"
+      data-memo-id="{{ view.status.memo_id or '' }}" data-checking="{{ '1' if view.checking else '0' }}"
+      data-send-url="{{ url_for('cs_agent_send_api.cs_agent_send', turn_id=turn) }}"
+      data-discard-url="{{ url_for('cs_agent_send_api.cs_agent_discard', turn_id=turn) }}"
+      data-rewrite-url="{{ url_for('cs_agent_send_api.cs_agent_rewrite', turn_id=turn) }}"
+      data-reconcile-url="{{ url_for('cs_agent_send_api.cs_agent_reconcile', turn_id=turn) }}"
+      data-status-url="{{ url_for('cs_agent_send_api.cs_agent_status', turn_id=turn) }}">
+    <div class="cs-send__head">
+        <h1 class="h5 mb-0">AI 상담 초안 · {{ '수정하기' if mode == 'edit' else '보내기' }}</h1>
+        <a class="cs-send__desk" href="{{ view.desk_url }}" target="_blank" rel="noopener noreferrer">데스크에서 상담 보기</a>
+    </div>
+
+    {% if view.fresh_note %}
+    <div class="alert alert-warning" data-foms-no-autodismiss role="status">{{ view.fresh_note }}</div>
+    {% endif %}
+
+    {% if not view.blocked %}
+    {% if mode == 'edit' %}
+    <label class="form-label small fw-semibold" for="cs-send-text">손님께 보낼 글</label>
+    <textarea class="form-control cs-send__text cs-send__grow" id="cs-send-text" data-cs-send-text data-cs-autosize
+              maxlength="{{ view.max_text }}" rows="8">{{ view.draft or '' }}</textarea>
+    <label class="form-label small fw-semibold mt-3" for="cs-send-reason">고친 까닭(안 골라도 보내져요 · 고르면 AI 가 배워요)</label>
+    <select class="form-select" id="cs-send-reason" data-cs-send-reason>
+        <option value="">고르지 않음</option>
+        {% for code, label in view.edit_reasons %}
+        <option value="{{ code }}">{{ label }}</option>
+        {% endfor %}
+    </select>
+    {% if view.detail %}
+    <details class="cs-detail" data-cs-detail
+             data-detail-url="{{ url_for('cs_agent_edit_api.cs_agent_edit_detail', turn_id=turn) }}"
+             data-photo-url="{{ url_for('cs_agent_edit_api.cs_agent_edit_photo_add', turn_id=turn) }}"
+             data-photos="{{ '1' if view.detail.photos else '0' }}"
+             data-limits="{{ {'maxDetail': view.detail.max_detail, 'maxPhotos': view.detail.max_photos, 'maxBytes': view.detail.max_photo_bytes}|tojson|forceescape }}">
+        <summary class="cs-detail__summary">왜 고쳤나요(자세히){{ ' · 사진' if view.detail.photos }}</summary>
+        <p class="small text-muted mb-1">손님 이름 · 전화 · 주소는 적지 마세요(적으면 저장 안 돼요). 안 적어도 보내져요.</p>
+        <label class="visually-hidden" for="cs-detail-text">왜 고쳤나요(자세히)</label>
+        <textarea class="form-control cs-detail__text cs-send__grow" id="cs-detail-text" data-cs-detail-text data-cs-autosize
+                  maxlength="{{ view.detail.max_detail }}" rows="3" placeholder="예: 지식에 있는 깊이 값과 다르게 안내했어요"></textarea>
+        {% if view.detail.photos %}
+        <div class="cs-detail__drop" data-cs-detail-drop>
+            <p class="small mb-2">사진 붙여넣기(Ctrl+V) · 끌어놓기 · 고르기 — {{ view.detail.max_photos }}장까지(JPEG · PNG · WebP)</p>
+            <label class="btn btn-outline-secondary btn-sm mb-0" for="cs-detail-file">사진 고르기 · 찍기</label>
+            <input type="file" class="visually-hidden" id="cs-detail-file" data-cs-detail-file
+                   accept="image/jpeg,image/png,image/webp" multiple>
+        </div>
+        <ul class="cs-detail__photos" data-cs-detail-photos></ul>
+        {% endif %}
+        <button type="button" class="btn btn-outline-primary btn-sm d-none" data-cs-detail-save>이유 · 사진 다시 저장</button>
+    </details>
+    {% endif %}
+    <div class="cs-send__rewrite">
+        <label class="form-label small fw-semibold" for="cs-send-note">고칠 말 — AI 가 다시 써요(남은 {{ view.rewrite_left }}번)</label>
+        <div class="cs-send__row">
+            <textarea class="form-control cs-send__note cs-send__grow" id="cs-send-note" data-cs-rewrite-note data-cs-autosize
+                      maxlength="{{ view.max_note }}" rows="2" placeholder="예: 더 짧게 · 실측 안내를 먼저"
+                      {{ 'disabled' if view.rewrite_left == 0 }}></textarea>
+            <button type="button" class="btn btn-outline-primary" data-cs-rewrite-go
+                    {{ 'disabled' if view.rewrite_left == 0 }}>AI 다시 쓰기</button>
+        </div>
+    </div>
+    {% else %}
+    <p class="small text-muted mb-1">이 글이 손님께 그대로 가요(채널 이름으로).</p>
+    {% if view.draft %}
+    <div class="cs-send__draft" data-cs-send-draft>{{ view.draft }}</div>
+    {% else %}
+    <p class="alert alert-warning">채널톡에서 이 초안 메모를 못 찾았어요. 수정하기에서 글을 넣어 보내 주세요.</p>
+    {% endif %}
+    {% endif %}
+    {% endif %}
+
+    {#- 결과 알림 · 경고 줄 — [보내기] 바로 위(알림이 뜨면 screen.ts 가 이 칸이 보이게 스크롤한다). 막힌 화면에선 제목 바로 밑. -#}
+    <div class="cs-send__notice" data-cs-send-notice>
+        <div class="alert cs-send__msg {{ 'alert-warning' if view.blocked else 'd-none' }}"
+             data-cs-send-msg data-foms-no-autodismiss role="status" aria-live="polite">{{ view.blocked or '' }}</div>
+        <ul class="cs-send__warnings d-none" data-cs-send-warnings></ul>
+        {% if view.detail and mode == 'edit' %}
+        <p class="small cs-detail__status d-none" data-cs-detail-status role="status" aria-live="polite"></p>
+        {% endif %}
+    </div>
+
+    {% if not view.blocked %}
+    <div class="cs-send__actions">
+        <button type="button" class="btn btn-primary btn-lg" data-cs-send-go
+                {{ 'disabled' if mode != 'edit' and not view.draft }}>보내기</button>
+        {% if mode != 'edit' %}
+        <a class="btn btn-outline-secondary" href="{{ url_for('cs_agent_send_page.cs_agent_edit_screen', turn_id=turn, c=chat_hint) }}">수정하기</a>
+        {% else %}
+        <a class="btn btn-outline-secondary" href="{{ url_for('cs_agent_send_page.cs_agent_send_screen', turn_id=turn, c=chat_hint) }}">그대로 보내기 화면</a>
+        {% endif %}
+        <button type="button" class="btn btn-outline-danger" data-cs-discard>버리기</button>
+    </div>
+    {% endif %}
+</main>
+{% endif %}
+</body>
+</html>

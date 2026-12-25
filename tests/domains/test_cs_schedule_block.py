@@ -12,10 +12,9 @@ import datetime
 import pytest
 
 from foms.services.common.business_calendar import add_business_days
-from foms.services.cs_agent import schedule_block as sb
-from foms.services.cs_agent import settings as st
-from foms.services.cs_agent.checks import check_draft
-from foms.services.cs_agent.onto_settings import SCHEDULE_FIELD, schedule_on
+from tests.support.assistant_paths import (
+    check_draft, schedule_block as sb, SCHEDULE_FIELD, schedule_on, settings as st,
+)
 from tests.domains.test_cs_drafting import FakeBrain, channel, customer, result, run, turn  # noqa: F401
 from tests.support.cs_agent_fakes import keys  # noqa: F401 — fixture
 

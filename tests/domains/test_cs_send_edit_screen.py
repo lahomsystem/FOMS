@@ -16,8 +16,7 @@ from pathlib import Path
 import pytest
 
 from db import db_session
-from foms.services.cs_agent import send_flow
-from foms.services.cs_agent.brain_cases import QUOTE, rewrite_lines
+from tests.support.assistant_paths import QUOTE, rewrite_lines, send_flow
 from tests.support.asset_urls import asset_url_call, css_bundle
 from tests.domains.test_cs_drafting import DRAFT, channel  # noqa: F401 — channel 은 fixture
 from tests.domains.test_cs_send import FakeSender, fresh, posted, press, token, user

@@ -7,11 +7,7 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from foms.services.cs_agent import brain_photos
-from foms.services.cs_agent.brain_photos import photo_block
-from foms.services.cs_agent.image_read import RULES_VERSION
-from foms.services.cs_agent.image_store import DONE
-from foms.services.cs_agent.photo_step import _entry
+from tests.support.assistant_paths import _entry, brain_photos, DONE, photo_block, RULES_VERSION
 
 ABOUT = "견적 문의와 함께 보낸 평면도이며 노란 선이 설치를 원하는 자리로 보인다."
 

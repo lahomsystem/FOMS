@@ -11,7 +11,7 @@ import math
 
 import pytest
 
-from foms.services.cs_agent import quote_brain as qb, quote_calc as qc, quote_rules as qr
+from tests.support.assistant_paths import quote_brain as qb, quote_calc as qc, quote_rules as qr
 from foms.services.wdcalculator import catalog as cat
 from foms.services.wdcalculator import pricing
 from tests.contracts.wdcalculator.test_server_pricing_contract import _node

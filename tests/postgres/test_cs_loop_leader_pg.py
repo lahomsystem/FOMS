@@ -16,8 +16,7 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.orm import sessionmaker
 
-from foms.services.cs_agent import loop, report
-from foms.services.cs_agent.state import KST
+from tests.support.assistant_paths import KST, loop, report
 from models import ChannelInboundEventLog, CsAgentMessage, Notification, NotificationUserState, SystemSetting, User
 from tests.support.cs_agent_fakes import FakeReader, at, chat_snap, derived, entity, weekdays_only
 
@@ -47,7 +46,9 @@ def test_overlapping_container_waits_on_the_state_row_and_sends_no_second_report
     make_session = sessionmaker(bind=pg_engine)
     now = datetime.datetime(2026, 11, 2, 8, 0, tzinfo=KST)
     with make_session() as setup:
-        report._ensure_state_row(setup)
+        if setup.get(SystemSetting, report.STATE_KEY) is None:
+            setup.add(SystemSetting(setting_key=report.STATE_KEY, setting_value={}, version=1))
+            setup.commit()
         before = setup.query(Notification).filter_by(notification_type=report.NOTIFY_MORNING_REPORT).count()
     holder = make_session()
     holder.get(SystemSetting, report.STATE_KEY, with_for_update=True)  # 첫 컨테이너가 기록 줄을 쥐었다

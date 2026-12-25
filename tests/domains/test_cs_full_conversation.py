@@ -11,13 +11,10 @@ import datetime
 import pytest
 
 from db import db_session
-from foms.services.cs_agent import full_conversation as fc
-from foms.services.cs_agent import image_read
-from foms.services.cs_agent import settings as st
-from foms.services.cs_agent.drafting_read import CONVERSATION_LIMIT, FILE_NOTE, conversation, read_lines
-from foms.services.cs_agent.image_brain import FULL_HEAD
-from foms.services.cs_agent.image_fetch import pending_files
-from foms.services.cs_agent.masking import mask
+from tests.support.assistant_paths import (
+    conversation, CONVERSATION_LIMIT, FILE_NOTE, full_conversation as fc, FULL_HEAD, image_read, mask, pending_files,
+    read_lines, settings as st,
+)
 from tests.domains.test_cs_drafting import channel, customer  # noqa: F401 — channel 은 fixture
 from tests.domains.test_cs_image_flow import drafted
 from tests.domains.test_cs_photo_read import PHONE, photo, with_photos

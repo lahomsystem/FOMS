@@ -14,8 +14,8 @@ import logging
 import pytest
 
 from db import db_session
-from foms.services.cs_agent import brain, drafting, turns
-from foms.services.cs_agent import settings as st
+from tests.support.assistant_paths import brain, drafting, settings as st, turns
+from tests.support.assistant_paths import brain_spend
 from models import CsAgentTurn, SystemSetting, User
 from tests.domains.test_cs_drafting import (  # noqa: F401 — channel 은 fixture
     DRAFT, NOTE, FakeBrain, FakePoster, channel, customer, run, turn,
@@ -67,7 +67,7 @@ def test_raising_the_worker_env_cap_resumes_the_same_day(channel, monkeypatch):
     customer(channel, "uc-1")
     put_spend("5")  # env 5 를 다 썼다
     assert run(channel, brain_fn=FakeBrain(max_calls=0)).halted == {"spend_cap": 1}
-    monkeypatch.setenv(brain.DAILY_CAP_ENV, "10")
+    monkeypatch.setenv(brain_spend.DAILY_CAP_ENV, "10")
     assert run(channel, now=at(2, 9, 15)).stored == 1
 
 

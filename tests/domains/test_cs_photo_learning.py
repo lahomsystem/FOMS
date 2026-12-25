@@ -13,9 +13,9 @@ from sqlalchemy import select
 from db import db_session
 from foms.persistence.brain.models import BrainChange
 from foms.services.brain.store import current_object
-from foms.services.cs_agent import learning_pass, photo_learning
-from foms.services.cs_agent.edit_detail_settings import PHOTO_LEARN_FIELD
-from foms.services.cs_agent.photo_learning_prompt import INSTRUCTIONS
+from tests.support.assistant_paths import (
+    learning_pass, PHOTO_LEARN_FIELD, photo_learning, photo_learning_prompt_INSTRUCTIONS as INSTRUCTIONS,
+)
 from models import CsAgentTurn
 from tests.domains.test_cs_drafting import channel  # noqa: F401 — fixture(승인 지식 · 두뇌 env · 진짜 SDK 막기)
 from tests.domains.test_cs_photo_cases import read_row

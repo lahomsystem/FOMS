@@ -10,8 +10,7 @@ from __future__ import annotations
 import pytest
 
 from foms.services import channel_memo
-from foms.services.cs_agent import channel_read as cr
-from foms.services.cs_agent import memo
+from tests.support.assistant_paths import channel_read as cr, memo
 from tests.support.cs_agent_fakes import FakeReader, at, derived
 
 TEST_CHAT = "uc-test-1"

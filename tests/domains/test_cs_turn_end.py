@@ -13,10 +13,11 @@ import httpx2
 import pytest
 
 from db import db_session
-from foms.services.cs_agent import brain, realtime, turn_end
-from foms.services.cs_agent import settings as st
-from foms.services.cs_agent.brain_spend import SPEND_KEY
-from foms.services.cs_agent.turn_end_settings import FAST_FIELD, MODE_FIELD, SLOW_FIELD
+from tests.support.assistant_paths import (
+    FAST_FIELD, realtime, settings as st, SLOW_FIELD, SPEND_KEY, turn_end,
+    turn_end_settings_MODE_FIELD as MODE_FIELD,
+)
+from tests.support.assistant_paths import brain_spend
 from models import SystemSetting
 from tests.domains.test_cs_brain import PHONE  # 전화 꼴은 실행 중에 잇는다(공개 저장소 — R6-19)
 from tests.domains.test_cs_drafting import channel  # noqa: F401 — fixture
@@ -245,7 +246,7 @@ def test_a_bad_answer_or_error_gives_no_verdict_and_settles_the_reservation(chan
 
 def test_without_a_daily_cap_nothing_is_sent(channel, monkeypatch):
     _on()
-    monkeypatch.delenv(brain.DAILY_CAP_ENV)
+    monkeypatch.delenv(brain_spend.DAILY_CAP_ENV)
     _talk(channel, "선반 문의요", "깊이 알려 주세요")
     client = FakeClient()
     assert _ask(channel, client) is None and client.calls == []

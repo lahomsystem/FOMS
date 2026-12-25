@@ -25,12 +25,10 @@ from sqlalchemy import update
 from sqlalchemy.exc import OperationalError
 
 from db import db_session
-from foms.services.cs_agent import (
-    brain_cases, brain_prompt, case_material, case_memory, drafting, loop, realtime, turns,
+from tests.support.assistant_paths import (
+    brain_cases, brain_prompt, case_material, case_memory, ChatLine, drafting, drop_frame_locals, FILE_NOTE, loop,
+    MaskLeak, MEMO_DRAFT_HEAD, realtime, turns,
 )
-from foms.services.cs_agent.drafting_read import FILE_NOTE, MEMO_DRAFT_HEAD, ChatLine
-from foms.services.cs_agent.masking import MaskLeak
-from foms.services.cs_agent.runner_support import drop_frame_locals
 from models import CsAgentTurn
 from tests.domains.test_cs_case_memory import (
     COPY, DIRECT, EDITED, MANAGER, QUESTION, STAFF, case_row, staff,

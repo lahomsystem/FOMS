@@ -35,9 +35,8 @@ from sqlalchemy.exc import IntegrityError
 from db import db_session
 from foms.persistence.graft import models as graft_models
 from foms.persistence.graft.models import AiStaffEvalMark
-from foms.services.ai_staff import evals, evals_marks, evals_run
-from foms.services.cs_agent.brain_spend import BrainUnavailable
-from foms.services.cs_agent.masking import MaskLeak
+from tests.support.ai_staff_paths import evals, evals_marks, evals_run
+from tests.support.assistant_paths import BrainUnavailable, MaskLeak
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.graft_flags import FLAGS
 from foms.services.request_write_guard import _CSRF_SALT, _CSRF_SESSION_KEY
@@ -185,7 +184,7 @@ def test_the_queue_is_newest_run_first_mixed_and_blind(app, who, monkeypatch):
 
 
 def test_every_handoff_reason_has_plain_words():
-    from foms.services.cs_agent.brain_prompt import HANDOFF_REASONS
+    from tests.support.assistant_paths import HANDOFF_REASONS
 
     assert set(HANDOFF_REASONS) | {"refused"} == set(evals_marks.HANDOFF_SAID)
     assert evals_marks.ANSWERS == graft_models.MARK_ANSWERS and evals_marks.FAIL_KINDS == tuple(evals_marks.FAIL_LABELS)

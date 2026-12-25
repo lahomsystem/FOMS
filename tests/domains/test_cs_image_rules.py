@@ -12,11 +12,9 @@ import re
 
 import pytest
 
-from foms.services.cs_agent import image_rules as ir
-from foms.services.cs_agent import image_step as ist
-from foms.services.cs_agent.drafting_read import MEMO_IMAGE_HEAD
-from foms.services.cs_agent.image_read import BatchOutcome, _ranges
-from foms.services.cs_agent.image_settings import MODE_DRAFT, MODE_NOTE, MODE_OFF
+from tests.support.assistant_paths import (
+    _ranges, BatchOutcome, image_rules as ir, image_step as ist, MEMO_IMAGE_HEAD, MODE_DRAFT, MODE_NOTE, MODE_OFF,
+)
 from tests.support.cs_image_support import answer, room, wall
 from tests.support.cs_quote_support import ask, space
 

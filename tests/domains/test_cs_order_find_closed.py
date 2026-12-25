@@ -11,8 +11,7 @@ from __future__ import annotations
 import datetime
 
 from db import db_session
-from foms.services.cs_agent import order_find
-from foms.services.cs_agent.order_block import ORDER_RULES, order_block, order_facts
+from tests.support.assistant_paths import order_block_order_block as order_block, order_facts, order_find, ORDER_RULES
 from foms.services.datetime_kst import get_today_kst
 from tests.domains.test_cs_drafting import FakeBrain, channel, result, run, turn  # noqa: F401 — channel 은 fixture
 from tests.domains.test_cs_graft_step import chat, graft_env_off, proposals, seed_order, switches  # noqa: F401

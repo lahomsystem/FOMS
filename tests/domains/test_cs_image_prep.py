@@ -13,10 +13,7 @@ import zlib
 import pytest
 from PIL import Image
 
-from foms.services.cs_agent import image_faces as faces
-from foms.services.cs_agent import image_pdf
-from foms.services.cs_agent import image_prep as prep
-from foms.services.cs_agent.image_files import FileRef, parse_files
+from tests.support.assistant_paths import FileRef, image_faces as faces, image_pdf, image_prep as prep, parse_files
 from tests.support.cs_image_support import encoded, pdf_bytes, plan_image
 
 PAGE_CAP, PDF_MAX = 3, 10 * 1024 * 1024
