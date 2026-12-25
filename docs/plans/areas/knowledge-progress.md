@@ -1,5 +1,35 @@
 # 진행 글: 회사 지식 (`knowledge`)
 
+**덩이 knowledge 끝** (2026-12-25)
+
+```
+PYTEST_PLUGINS=tests.support.knowledge_paths python -X utf8 tools/qa/area_gate.py knowledge --skip smoke
+  통과 12 · 실패 0 · 도구 없음 0 · 건너뜀 2            (건너뜀: smoke 는 아래, compare 는 따로 돌림)
+  옛 코드  4701 passed, 4 skipped
+  새 코드  4641 passed, 64 skipped
+  npm_test Test Files 102 passed · Tests 1228 passed
+smoke_select.py --since-ref <바탕> --run
+  (도는 중)
+feature_match.py knowledge --seen <폴더>
+  모두 1407줄 · 채워진 것 1407
+switch_moment.py knowledge
+  비교 4 · 다름 0
+same_actions.py (누르기 묶음 다섯)
+  inbox 15 · finding 12 · asking 15 · shut 5 다름 0 · seeing 11 가운데 1 다름(아래)
+compare_area.py knowledge . api
+  JSON 답은 갈래 10개 모두 같음. 물어보기 설정 저장만 SQL 9번 -> 10번(바탕의 설정 문이 한 번 더 읽음).
+  HTML 15개는 스크립트 · CSS 주소와 표시가 달라져 '다름'으로 나온다
+compare_area.py knowledge . screens
+  갈래 6 · 안 쓰는 CSS 규칙이 빠진 것 말고는 AI 직원 화면(폰 · 태블릿)의 높이만 다름
+side_by_side.py knowledge (네 번)
+  태블릿 AI 직원은 네 번 모두 다름, PC 찾기 · 물어보기는 8~18점, 나머지 같음
+```
+
+- **AI 직원 화면의 높이.** 화면이 좁을 때 표 한 줄에 0.6px, 폰 전체로 17px 이 다르게 나올 때가 있다. 옛 화면은 열 때마다 두 높이를 오가고(18번 가운데 3번이 큰 쪽) 새 화면은 늘 큰 쪽이다. 표의 첫 줄을 칸마다 견주면 높이와 거기서 나온 값 말고는 계산된 스타일이 모두 같다. 이 컴퓨터의 글꼴로 본 것이라 스테이징에서 한 번 볼 것.
+- PostgreSQL 에서 두 사람이 정확히 함께 저장하는 것은 돌려 보지 않았다.
+- `open_tabs.py` 에 회사 지식 화면은 나오지 않는다. 나온 여덟 줄은 네이버 · 실측 · 출고 화면과 함께 쓰는 틀의 것이다.
+- 권한 판정(`access.py` · `chat_access.py` · `undo_card.py`)을 일부러 틀리게 바꿔 시험이 잡는지 봤다. 158곳 가운데 놓친 것은 뜻이 같은 고침과 기본값 두 곳이었고, 기본값은 그 뒤 시험에 더했다. 나머지 파일은 이렇게 보지 않았다.
+
 - 가지: `clean/knowledge` (바탕 `clean/base`)
 - 스위치: `knowledge` 하나 (주소 57개)
 - 계획서: `docs/plans/2026-12-25-r10-knowledge-plan.md` · 작업표: `knowledge-tasks.json`
@@ -14,7 +44,7 @@
 | b1 ~ b8 | 서버 코드 손보기 | 끝. `clean_area.py knowledge` 모두 지킴 |
 | f7 | 옛 화면 | 옮기지 않음(2026-12-25 정하심). 아래 '옛 화면에만 있는 것' |
 | f1 ~ f6 · f8 | 새 화면(틀, 승인 대기, 찾기 · 표 · 지도, 물어보기, 온톨로지 · AI 직원, 주문 칸) | 끝. `moved_same.py` ts · html · css 모두 모자란 것 0 |
-| z1 | 마지막 확인 | 아직 |
+| z1 | 마지막 확인 | 끝. 맨 위 결과 |
 
 ## 정한 것과 까닭
 
@@ -117,7 +147,14 @@
 
 ## 남은 것
 
-- 위 표의 '아직' 모두.
+구역 총괄의 몫은 없다. 전체 총괄이 할 일은 다음과 같다.
+
+1. '옛 화면에만 있는 것'을 사장님께 여쭙는다.
+2. 켤 때 `brain_ui` 를 모두에게 켜거나, `graft_flags.py` 의 `REQUIRES` 에서 두 줄을 뺀다.
+3. `knowledge-needs.tsv` 의 바탕 고치기를 정한다. 그때까지 새 코드로 구역 시험을 돌릴 때는 `PYTEST_PLUGINS=tests.support.knowledge_paths` 를 켠다. 켜지 않으면 옛 화면 파일을 보는 시험이 실패한다.
+4. 워커와 밤 작업은 아직 옛 코드로 돈다. 옛 코드를 지우기 전에 새 자리로 돌린다.
+5. 옛 코드를 지우면 옛것과 견주는 시험(`*-same.test.ts`, `test_knowledge_*same.py` 등)도 함께 없어진다.
+6. 화면 글과 저장하는 글에 남은 '정본 · 설계서 10.3 · D174' 같은 말은 옛것과 같아야 해서 바꾸지 않았다. 켠 뒤에 고친다.
 
 ## 안내서에서 막히거나 모호했던 것 (2026-12-25)
 
