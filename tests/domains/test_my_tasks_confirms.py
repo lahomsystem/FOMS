@@ -151,7 +151,14 @@ def test_보낸_이력이_없는_옛_주문은_단계가_된_날부터_센다(se
     assert (row["round"], row["since"], row["days"], row["files"]) == ("", "2026-12-23T09:00", 1, [])
 
 
-def test_오래된_것부터_서고_언제부터인지_모르는_것은_맨_위다(seller):
+def test_시공일이_빠른_것부터_서고_미정은_맨_뒤다(seller):
+    undated = _put(seller, "2026-12-01T10:00")
+    far = _put(seller, "2026-12-10T10:00", built="2027-02-04")
+    near = _put(seller, "2026-12-23T10:00", built="2026-12-31")
+    assert [row["id"] for row in _rows(seller)] == [near, far, undated]
+
+
+def test_시공일이_같으면_오래된_것부터_서고_언제부터인지_모르는_것은_맨_위다(seller):
     new, later, sooner = _put(seller, "2026-12-23T10:00"), _put(seller, "2026-12-20T15:00"), _put(seller, "2026-12-20T09:00")
     unknown = put_order(seller, "DRAWING", drawing_status="TRANSFERRED")
     db_session.get(Order, unknown).erp_stage_updated_at = None
@@ -162,11 +169,11 @@ def test_오래된_것부터_서고_언제부터인지_모르는_것은_맨_위�
 
 
 @pytest.mark.parametrize(("built", "due"), [
-    ("2026-12-20,2026-12-29", "2026-12-29"), ("2026-12-18,2026-12-20", "2026-12-20"), (None, ""),
+    ("2026-12-20,2026-12-29", ["2026-12-29"]), ("2026-12-18,2026-12-23", []), ("2026-12-24", ["2026-12-24"]), (None, [""]),
 ])
-def test_시공일은_다가올_날이고_없으면_마지막으로_지난_날이다(seller, built, due):
+def test_시공일이_지난_주문은_빼고_오늘이거나_또_갈_날이_있거나_미정이면_둔다(seller, built, due):
     _put(seller, built=built)
-    assert _rows(seller)[0]["due"] == due
+    assert [row["due"] for row in _rows(seller)] == due
 
 
 @pytest.mark.parametrize("stage", ["COMPLETED", "AS"])
