@@ -26,6 +26,11 @@
 
 ## 남은 것
 
+- 마무리 때 한 번에 할 것(전체 총괄이 보낸 것, 바탕 `51f9058ae`):
+  1. 새 코드 설명글의 옛 작업 번호를 지우고, 영어 설명글과 만든 사람만 아는 말을 쉬운 우리말로 고친다. `clean_area` 가 번호를 잡는다.
+  2. 새 코드 · 시험 · 준비물 · 설명글의 사람 이름을 지어낸 이름(홍길동 · 김철수 · 이영희)으로 바꾼다.
+  3. 프로그램 자체를 돌보는 화면이 있으면 `operator_required` 로 막는다. `role_required(["ADMIN"])` 이 붙은 파일 다섯(`naver` 의 admin · run · backfill, `naver_act` 의 refresh_all, `naver_desk` 의 page)을 보고 가린다.
+- f3 끝: 반품 접수 · 거부 · 취소 승인을 나눴다. 견줌 시험 64개와 옛 시험(naver · naver_act)이 새 코드로 초록이다.
 - j2 · j3 끝: 주문 만들기 · 붙이기 · 되돌리기 · 결제 기록을 나눴다. 견줌 시험과 옛 시험이 새 코드로도 초록이다.
 - c2 첫 몫 끝: 989줄짜리 `NaverCommerceClient` 를 주문 읽기 · 발송 · 취소와 반품 · 정산으로 나눴다. `client_base` · `client_settle` · `app_expiry` 는 남았다. `client.py` 의 환경변수 두 줄은 일부러 남긴다. `env_text` 는 앞뒤 빈칸을 떼어 토큰 보관 이름과 서명이 달라질 수 있다.
 - f1 첫 몫 끝: 막는 규칙 · 네이버 답 가르기 · 한 집 묶기. `claim_reasons` · `claim_state` · `dispatch` 는 남았다.
