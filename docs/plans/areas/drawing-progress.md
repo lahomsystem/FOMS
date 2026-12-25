@@ -86,6 +86,17 @@
 - 내 할 일도 서랍을 쓴다. `templates/my_tasks/shell.html` 이 옛 서랍 CSS 를 싣고, `frontend/my_tasks/desk/` 가 `dwrd-` 클래스와 전역 `FOMSRequestDrawer` 의 `isOpen` · `close` 를 쓴다. 옛 파일을 지우기 전에 새 이름으로 돌려야 한다.
 - 전역에서 뺀 이름(`esc` · `finished` · `dueLabel` · `byDue` · `visible` · `groups` · `counts` · `listHtml` · `boot`, `FOMSRequestDrawerAS`)은 옛 화면 시험만 쓴다.
 
+## 화면을 갈아 끼울 때 값과 창이 남는지 본 것
+
+찾는 법: `window.__…_BOUND` 와 `data-foms-run-once`. 도면 템플릿에는 `data-foms-run-once` 가 없고, 한 번만 묶는 옛 스크립트는 28개다.
+
+- 고객 보내기 · 고객 확인 · 확정 범위 · 수정 요청 고치기 · 긴급 호출 · 제품 취소 · 한 장 빼기: 봤고 같다. 새 묶음도 문서마다 한 번만 도는 `shared` 라 값이 첫 실행부터 이어진다.
+- 한 장 빼기 창과 고객 보내기 알림은 `body` 에 붙어 남는다. 듣기가 문서와 창 자신에 있어 화면을 옮긴 뒤에도 눌린다. 봤고 같다.
+- 요청 서랍: 봤고 같다. 화면마다 다시 도는 묶음이지만 듣기는 한 번만 묶고 첫 실행의 값을 쓰며, 전역은 빈 새것으로 바뀐다. 옛것도 그렇다. 시험은 `request-drawer-live.test.ts` 의 '스크립트가 다시 돌면'이다.
+- 공장 고르기 · 도면 장의 공장 옮기기 · 바꿀 도면 고르기 · 고쳐 보내기 · 도면방 보내기: 봤고 같다. 문서마다 한 번만 도는 `shared` 다.
+- AI 도면팀원 노트: 봤고 같다. 모듈에 두는 값이 없고 듣기는 화면 뿌리에만 있다.
+- 아직 옮기지 않은 것 16개(마법사 셋, 상세 카드 열, 작업실 목록 셋): 옮기는 작업에서 옛것과 견준다. `body` 에 창을 붙이는 것은 `workbench-drawing-fix.js` · `workbench-factory-request.js` · `tablet-drawing-gallery.js` · `review-card.js` · `wizard-as.js` 다.
+
 ## 구역을 마무리할 때 할 일
 
 - 새 코드 설명글의 옛 작업 번호를 지우고, 영어 설명글과 '정본 · 등재 · 물질화 · SSOT' 같은 말을 쉬운 말로 고친다.
