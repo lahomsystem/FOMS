@@ -11,6 +11,7 @@ from foms.services.common.ept_b7_profile import (
     format_phases,
     template_mark,
 )
+from tests.support.as_board_paths import files as as_files
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -27,7 +28,7 @@ def test_ept_b7_page_scoped_assets_exist() -> None:
     """HTML diet moved inline blocks to these paths (full + fragment parity)."""
     assert (_REPO_ROOT / "static/css/contexts/orders/dashboard-gateway-notifications.css").is_file()
     assert (_REPO_ROOT / "static/js/orders/dashboard-notifications.js").is_file()
-    assert (_REPO_ROOT / "static/css/contexts/cs/as-dashboard-body.css").is_file()
+    assert all(path.is_file() for path in as_files("static/css/contexts/cs/as-dashboard-body.css"))
     assert (_REPO_ROOT / "static/css/contexts/shipment/dashboard-table-extras.css").is_file()
 
 

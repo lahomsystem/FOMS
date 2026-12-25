@@ -12,6 +12,7 @@ from werkzeug.security import generate_password_hash
 import foms.services.erp_permissions as erp_permissions
 from db import db_session
 from models import Order, User
+from tests.support.as_board_paths import source as as_source
 
 
 def test_can_edit_erp_allows_admin_and_sales_teams() -> None:
@@ -604,13 +605,13 @@ def test_all_erp_dashboard_mine_paths_use_shared_role_scope_contract() -> None:
         "drawing": root / "foms/web/drawing/workbench.py",
         "production": root / "foms/services/production_home_read_model.py",
         "shipment": root / "foms/web/shipment/dashboard.py",
-        "as": root / "foms/web/cs/as_dashboard.py",
         "construction": root / "foms/web/construction/dashboard.py",
         "history": root / "foms/web/orders/history.py",
         "completion": root / "foms/api/cs/dashboard.py",
         "measurement_api": root / "foms/api/measurement/routes.py",
     }
     sources = {name: path.read_text(encoding="utf-8") for name, path in route_sources.items()}
+    sources["as"] = as_source("foms/web/cs/as_dashboard.py")
     # Batch 2a-2: orders mine SQL filter가 dashboard_read_model로 이전됨 → 두 파일 합쳐 검사
     sources["orders"] += (
         root / "foms/services/orders/dashboard_read_model.py"

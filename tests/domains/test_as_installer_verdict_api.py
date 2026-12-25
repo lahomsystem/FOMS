@@ -23,9 +23,9 @@ from werkzeug.security import generate_password_hash
 
 from db import db_session
 from foms.services.erp_display import get_today_kst
-from foms.services.orders.as_log import decorate_entry
 from models import User
 from tests.domains.test_as_cancel import _login, _order, _register, _reload
+from tests.support.as_visits_paths import decorate_entry
 
 URL = "/api/orders/{}/as/installer-verdict"
 _seq = itertools.count(1)

@@ -13,15 +13,14 @@
 from __future__ import annotations
 
 from datetime import date
-from pathlib import Path
 
 
 from db import db_session
 from models import Order
 from functools import partial
 from tests.support.session_login import login_admin_user
+from tests.support.as_board_paths import source as as_source
 
-_ROOT = Path(__file__).resolve().parents[2]
 
 
 _login_as_admin = partial(login_admin_user, username="as_card_lazy_admin", name="AS Card Lazy Admin")
@@ -110,7 +109,7 @@ def test_card_detail_endpoint_renders_timeline_markup(client, monkeypatch):
 
 def test_card_lazy_js_contract():
     """클라이언트 lazy 계약: toggle 위임(capture·window 가드)·loaded 멱등·에러/재시도·재배선."""
-    js = (_ROOT / "static/js/cs/as-dashboard.js").read_text(encoding="utf-8")
+    js = as_source("static/js/cs/as-dashboard.js")
     # fetch 대상 endpoint
     assert "/erp/as/card-detail/" in js
     # document 1회 위임(window 가드) + toggle(비버블) capture 수신
@@ -129,9 +128,9 @@ def test_card_lazy_js_contract():
 
 def test_card_detail_partial_reuses_shared_macros():
     """파셜 소스 계약: 회차 차트·시공자 매크로를 PC 확장 fragment 와 동일하게 재사용(SSOT)."""
-    partial = (_ROOT / "templates/cs/partials/as_card_detail_partial.html").read_text(encoding="utf-8")
+    partial = as_source("templates/cs/partials/as_card_detail_partial.html")
     assert "render_as_round_chart" in partial  # T15c: 타임라인 → ver7 회차 차트
     assert "render_as_construction_workers" in partial
     # 모바일 카드 파셜에는 <details> 안 eager 상세가 없어야 한다(placeholder만)
-    card = (_ROOT / "templates/cs/partials/as_mobile_order_card.html").read_text(encoding="utf-8")
+    card = as_source("templates/cs/partials/as_mobile_order_card.html")
     assert "data-as-card-lazy" in card

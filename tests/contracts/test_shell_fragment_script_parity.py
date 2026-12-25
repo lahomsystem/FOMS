@@ -27,6 +27,7 @@ import pytest
 
 from foms.services.common.erp_navigation_contract import ERP_FRAGMENT_READY_PATHS
 from tests.support.asset_urls import asset_calls, entry_chain
+from tests.support.as_board_paths import files as as_files
 
 ROOT = Path(__file__).resolve().parents[2]
 TEMPLATES = ROOT / "templates"
@@ -81,8 +82,8 @@ Loader = Callable[[str], "str | None"]
 
 
 def _disk_loader(name: str) -> str | None:
-    path = TEMPLATES / name
-    return path.read_text(encoding="utf-8") if path.exists() else None
+    paths = as_files(f"templates/{name}")
+    return "\n".join(p.read_text(encoding="utf-8") for p in paths) if all(p.exists() for p in paths) else None
 
 
 def _script_name(src: str) -> str:

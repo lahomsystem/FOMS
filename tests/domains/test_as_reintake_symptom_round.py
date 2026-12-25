@@ -6,9 +6,9 @@
 
 from db import db_session
 from models import Order
-from foms.services.orders.as_round_chart import build_as_round_chart_view
 
 from tests.domains.test_as_log_api import _as_log, _create_as_order, _login_as_admin
+from tests.support.as_board_paths import build_as_round_chart_view
 
 
 def _sd(order_id):

@@ -17,15 +17,11 @@ import threading
 import time
 
 
-from foms.services.orders.as_cycle_service import (
-    ASCycleError,
-    register_as_cycle,
-    start_as_cycle,
-)
 from foms.services.orders.revision import RevisionError
 from foms.services.orders.state_axes import read_as_status
 from models import Order, OrderEvent, User
 from tests.postgres._helpers import pg_session as _session
+from tests.support.as_visits_paths import ASCycleError, register_as_cycle, start_as_cycle
 
 _H = "a" * 64
 _SEQ = [0]

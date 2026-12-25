@@ -36,6 +36,7 @@ from tests.domains.test_admin_user_production_part import (  # noqa: F401 — _r
     _reset_rate_limits,
     _user,
 )
+from tests.support.as_board_paths import source as as_source
 
 ROOT = Path(__file__).resolve().parents[2]
 SWITCH = pen_record.SWITCH_ENV
@@ -360,7 +361,7 @@ def test_screen_label_maps_say_production():
     assert "if (!list.length && key === 'production') return '';" in shared  # PC 화면은 빈 '생산' 무리를 안 그린다
     for js in ("static/js/orders/dashboard/erp-dashboard-core.js", "static/js/cs/as-dashboard.js",
                "static/js/construction/dashboard.js"):
-        text_ = (ROOT / js).read_text(encoding="utf-8")
+        text_ = as_source(js)
         assert "production: { label: '생산', icon: 'fa-pen-nib' }" in text_, js
         assert "c === 'as' || c === 'production') return c;" in text_, js
         assert "key !== 'production' || (__attachmentsByCategory.production || []).length" in text_, js  # 그림이 있을 때만 탭

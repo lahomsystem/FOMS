@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import pytest
 
-from foms.services.orders.as_content_text import as_factory_text
+from tests.support.as_visits_paths import as_factory_text
 
 
 def _sd(*memos: str, reception: str = "") -> dict:

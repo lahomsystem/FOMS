@@ -9,6 +9,7 @@ import pytest
 
 from tests.support.asset_urls import entry_chain, strip_jinja_comments
 from tests.support.source_scan_helpers import script_tag_containing
+from tests.support.as_board_paths import source as as_source
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -169,20 +170,20 @@ def test_schedule_map_module_loads_kakao_sdk_lazily_without_cdn_tag() -> None:
         "templates/cs/partials/as_dashboard_body.html",
         "templates/shipment/partials/dashboard_main.html",
     ):
-        html = _read(page)
+        html = as_source(page)
         assert "leaflet" not in html.lower(), page
         assert "dapi.kakao.com" not in html, page
         assert 'data-kakao-js-key="{{ kakao_js_key or \'\' }}"' in html, page
         _assert_deferred(html, "js/common/foms-schedule-map.js")
 
-    dash = _read("templates/cs/partials/as_dashboard_body.html")
+    dash = as_source("templates/cs/partials/as_dashboard_body.html")
     _assert_deferred(dash, "js/cs/as-push-confirm.js")
     _assert_deferred(dash, "js/cs/as-dashboard.js")
     assert dash.index("js/cs/as-push-confirm.js") < dash.index("js/cs/as-dashboard.js")
 
     # 지도 렌더 코드는 모듈 단독 소유 — 호출부에 카카오/Leaflet 잔재가 남으면 두 구현으로 재분기한다.
     for caller in ("static/js/cs/as-dashboard.js", "static/js/shipment/shipment-dashboard.js"):
-        js = _read(caller)
+        js = as_source(caller)
         assert "leaflet" not in js.lower(), caller
         assert "dapi.kakao.com" not in js, caller
         assert "FOMS_SCHEDULE_MAP.open(" in js, caller

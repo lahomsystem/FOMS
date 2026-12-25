@@ -178,7 +178,7 @@ def test_unlink_after_manual_visit_change_clears_only_the_link(client):
 def test_unlink_old_nearby_link_only_clears_link(client):
     """출고 기록이 없는 옛 가까운 일정 연결은 예전처럼 연결만 푼다(방문일 유지)."""
     from foms.services.datetime_kst import now_utc_naive
-    from foms.services.orders.as_schedule_link import SOURCE_NEARBY, write_link
+    from tests.support.as_visits_paths import SOURCE_NEARBY, write_link
 
     user_id = _login_as_admin(client, "unlink-nearby-admin")
     as_id = _create_as_order(user_id, visit_date="2026-08-05")

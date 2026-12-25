@@ -30,6 +30,7 @@ import pytest
 
 from foms.services import feature_flags
 from tests.support.v3_shell_cohort import login_cohort_admin as _login_v2_cohort
+from tests.support.as_board_paths import source as as_source
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -174,7 +175,7 @@ def test_legacy_cohort_has_neither_surface_nor_marker(client, monkeypatch) -> No
 @pytest.mark.parametrize(("_path", "tpl", "_markers"), DASHBOARDS)
 def test_dashboard_template_gates_surface_and_leaves_marker(_path, tpl, _markers) -> None:
     """표면 게이트와 표식 include 가 짝으로 있어야 한다(표식 없이 빼면 되돌릴 수 없다)."""
-    text = (ROOT / tpl).read_text(encoding="utf-8")
+    text = as_source(tpl)
     assert "erp_mobile_v2_enabled and mobile_width_surfaces" in text
     gate = text.index("erp_mobile_v2_enabled and mobile_width_surfaces")
     tail = text[gate:]

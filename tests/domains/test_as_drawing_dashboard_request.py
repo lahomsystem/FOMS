@@ -25,6 +25,7 @@ from tests.domains.test_as_drawing_round import (  # noqa: F401 - 픽스처도 �
     _user,
 )
 from tests.support.asset_urls import hashed_asset_ref
+from tests.support.as_board_paths import source as as_source
 
 ROOT = Path(__file__).resolve().parents[2]
 _PC_UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0) Chrome/130"}
@@ -190,7 +191,7 @@ def test_dashboard_request_script_contract():
     assert "request_log_id" in js and "fomsAsAttachmentOrder.mount" in js
     assert "'paste'" in js and "'drop'" in js and "image/*,video/*" in js
     assert "AS 기록의 클립 단추로 다시 올려 주세요" in js       # 업로드만 실패해도 부탁은 그대로
-    css = (ROOT / "static/css/contexts/cs/as-dashboard-body.css").read_text(encoding="utf-8")
+    css = as_source("static/css/contexts/cs/as-dashboard-body.css")
     assert ".erp-as-drawing-req-btn" in css
     # 칸이 54px 라 안내 글은 칸 안이 아니라 같은 화면 저장 알림(#saveToast)으로 낸다(로컬 실화면 11-12).
     assert "saveToast" in js

@@ -171,7 +171,7 @@ def test_partner_as_register_opens_cycle_with_photo(app, world, fake_storage):
 
 def test_partner_as_register_stores_sanitized_reception_text(app, world):
     """협력사 접수 본문도 본사 접수 정본(register_as_from_payload)의 정리를 지난다(2026-11-13)."""
-    from foms.services.as_content_safety import sanitize_as_content_html
+    from tests.support.as_visits_paths import sanitize_as_content_html
 
     order_id = _create(app, world["partner_a"]).get_json()["data"]["order_id"]
     _to_stage(order_id, "COMPLETED")

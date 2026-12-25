@@ -10,6 +10,7 @@ from db import db_session
 from models import Order
 from functools import partial
 from tests.support.session_login import login_admin_user
+from tests.support.as_board_paths import source as as_source
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -299,7 +300,7 @@ def test_status_preserving_links_also_preserve_billing(rel_path):
     """status를 보존하는 모든 AS 링크는 billing도 보존한다(초기화 링크는 status 미보존 → 면제)."""
     lines = [
         line
-        for line in (ROOT / rel_path).read_text(encoding="utf-8").splitlines()
+        for line in as_source(rel_path).splitlines()
         if "erp_as_page.erp_as_dashboard" in line and "status=status_filter" in line
     ]
     assert lines, rel_path
@@ -313,7 +314,7 @@ def test_route_redirects_also_preserve_billing():
     템플릿 링크와 같은 규칙: status를 넘기면 billing도 넘긴다. 영업/택배 검색 리셋
     리다이렉트는 `status=''`로 필터를 비우는 동선이라 자동 면제된다.
     """
-    src = (ROOT / "foms/web/cs/as_dashboard.py").read_text(encoding="utf-8")
+    src = as_source("foms/web/cs/as_dashboard.py")
     calls = [chunk.split("))")[0] for chunk in src.split("url_for(")[1:]]
     status_calls = [
         c for c in calls
@@ -326,8 +327,8 @@ def test_route_redirects_also_preserve_billing():
 
 def test_billing_survives_mobile_pager_and_js_navigation():
     """모바일 페이저 쿼리 프리픽스와 JS 재이동(URL 화이트리스트)에도 billing이 남아야 한다."""
-    body = (ROOT / "templates/cs/partials/as_dashboard_body.html").read_text(encoding="utf-8")
-    js = (ROOT / "static/js/cs/as-dashboard.js").read_text(encoding="utf-8")
+    body = as_source("templates/cs/partials/as_dashboard_body.html")
+    js = as_source("static/js/cs/as-dashboard.js")
     assert "_as_ctx.append('billing=' ~ billing_filter|urlencode)" in body
     assert "'status', 'billing'" in js
 
@@ -344,8 +345,8 @@ def test_billing_filter_persists_in_rendered_links(client):
 
 def test_billing_filter_selects_are_present_on_both_cohorts(client):
     """데스크톱 필터 form과 모바일 offcanvas 양쪽에 같은 name/option의 billing select가 있어야 한다."""
-    desktop = (ROOT / "templates/cs/partials/as_dashboard_body.html").read_text(encoding="utf-8")
-    mobile = (ROOT / "templates/cs/partials/as_mobile_controls.html").read_text(encoding="utf-8")
+    desktop = as_source("templates/cs/partials/as_dashboard_body.html")
+    mobile = as_source("templates/cs/partials/as_mobile_controls.html")
     for src in (desktop, mobile):
         assert 'name="billing"' in src
         for value in ("free", "paid", "undecided"):

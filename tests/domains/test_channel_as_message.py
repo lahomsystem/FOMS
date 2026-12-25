@@ -255,7 +255,7 @@ def test_build_as_push_text_uses_latest_reception_in_same_cycle() -> None:
             ],
         },
     }
-    from foms.services.orders import as_log
+    from tests.support.as_visits_paths import as_log
     import unittest.mock as mock
     with mock.patch.object(as_log, "current_as_cycle_id", return_value=cycle):
         assert as_log.current_reception_entry(sd)["id"] == "b"

@@ -12,6 +12,7 @@ from foms.services import erp_display
 from models import Notification, OrderAttachment, OrderEstimate, User
 from tests.support.company_admin_paths import template_source
 from wdcalculator_models import Estimate
+from tests.support.as_board_paths import source as as_source
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -229,14 +230,14 @@ def test_erp_alerts_handles_aware_stage_timestamp_for_drawing_overdue(monkeypatc
 
 def test_frontend_business_date_paths_avoid_utc_iso_fallbacks() -> None:
     paths = [
-        ROOT / "static/js/cs/as-dashboard.js",
-        ROOT / "static/js/shipment/image-export.js",
-        ROOT / "static/js/measurement/image-export.js",
-        ROOT / "templates/measurement/map_view.html",
+        "static/js/cs/as-dashboard.js",
+        "static/js/shipment/image-export.js",
+        "static/js/measurement/image-export.js",
+        "templates/measurement/map_view.html",
     ]
 
     for path in paths:
-        source = path.read_text(encoding="utf-8")
+        source = as_source(path)
         assert ".toISOString().split('T')[0]" not in source
         assert ".toISOString().slice(0, 10)" not in source
         assert "localDateIso()" in source

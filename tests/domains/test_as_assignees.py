@@ -1,10 +1,14 @@
 """AS 차수 기록(접수한 사람 · 맡은 기사 이력)과 이력 한 줄 — 설계서 2026-12-22-as-main-installer-visible U2."""
 from __future__ import annotations
 
-from foms.services.orders.as_assignees import append_assignee, build_history_line, seal_assignees
-from foms.services.orders.as_cycle_view import as_cycle_detail_payload
 from foms.services.shipment.main_installers import MAIN_INSTALLERS_KEY
 from tests.domains.test_as_cancel import _cancel, _login, _order, _register, _reload
+from tests.support.as_visits_paths import (
+    append_assignee,
+    as_cycle_detail_payload,
+    build_history_line,
+    seal_assignees,
+)
 
 
 def _complete(client, oid: int) -> None:

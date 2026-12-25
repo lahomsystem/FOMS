@@ -61,7 +61,7 @@ def _dday_fields(visit_date: Any, today: datetime.date) -> dict[str, Any]:
         return {"dday": None, "dday_label": "", "overdue": False}
     dday = (visit - today).days
     if dday < 0:
-        label = f"{-dday}일 지남"  # 지난 방문일 = 빨강(사용자 확정 문구)
+        label = f"{-dday}일 지남"  # 지난 방문일 = 빨강
     elif dday == 0:
         label = "오늘"
     else:
@@ -70,7 +70,7 @@ def _dday_fields(visit_date: Any, today: datetime.date) -> dict[str, Any]:
 
 
 def _entry_round(entry: dict) -> int:
-    """항목 소속 회차. round 없는 구항목은 1회차(T15a 규약과 동일)."""
+    """항목 소속 회차. round 없는 구항목은 1회차다."""
     raw = entry.get("round")
     return raw if isinstance(raw, int) and raw >= 1 else 1
 
@@ -78,7 +78,7 @@ def _entry_round(entry: dict) -> int:
 def _entry_cycle(entry: dict) -> str:
     """항목 소속 AS 건(cycle) 표식. 스탬프 전 구항목은 ``''``(= 분류 안 됨).
 
-    **시각으로 추정하지 않는다**(사용자 확정): 표식 없는 옛 기록을 날짜로 어느 건에
+    **시각으로 추정하지 않는다**: 표식 없는 옛 기록을 날짜로 어느 건에
     끼워 넣으면 완료 뒤 늦게 달린 기록이 엉뚱한 건으로 들어가고, 화면은 그걸 단정해서
     보여준다. 모르는 것은 ``''`` 로 두고 '예전 기록' 블록에 모은다.
     """
@@ -147,7 +147,7 @@ def _effective_round_visit(
 
     회차에 확정 로그가 없는데 현재 방문일이 이미 지났다면 그 날짜는 **이전 회차의
     방문**이다(미결 후 새 회차가 자동으로 '방문 완료'로 보이는 오판 방지). 미래/오늘
-    날짜는 현재 회차 몫으로 인정한다(pre-T15 구기록은 전부 1회차라 회차 로그로 잡힌다).
+    날짜는 현재 회차 몫으로 인정한다(회차가 생기기 전 기록은 전부 1회차라 회차 로그로 잡힌다).
     """
     if round_visit:
         return round_visit
@@ -213,6 +213,40 @@ def _sort_desc(entries: list[tuple[str, int, dict]]) -> list[dict]:
     return [e for _, _, e in sorted(entries, key=lambda t: (t[0], t[1]), reverse=True)]
 
 
+def _build_round(
+    no: int,
+    *,
+    people: list[tuple[str, int, dict]],
+    systems: list[dict],
+    verdict: dict | None,
+    is_current: bool,
+    current_completed: bool,
+    visit_date: str,
+    today: datetime.date,
+    decorate: Callable[[dict], dict[str, Any]],
+) -> dict[str, Any]:
+    """회차 한 칸. 방문일도 그 건의 기록에서만 찾는다(지난 건 방문일이 새 건에 찍히지 않게)."""
+    entries = _sort_desc(people)
+    # 지금 건이 끝났으면(사무실이든 기사님이든) 판정이 없어도 진행 회차로 그리지 않는다(표시 전용).
+    is_open = is_current and verdict is None and not current_completed
+    round_visit = _round_visit_date(systems)
+    visit_md = _short_md(round_visit)
+    return {
+        "no": no,
+        "open": is_open,
+        "completed": is_current and current_completed and verdict is None,
+        "verdict": _decorated_verdict(verdict) if verdict else None,
+        "summary": _round_summary(list(reversed(entries)), visit_md),
+        "visit_md": visit_md,
+        "slots": _build_slots(
+            entries=entries, has_verdict=False, today=today,
+            visit_date=_effective_round_visit(round_visit, visit_date, today),
+        ) if is_open else [],
+        "entries": [decorate(e) for e in entries[:_ROUND_ENTRY_LIMIT]],
+        "hidden_count": max(len(entries) - _ROUND_ENTRY_LIMIT, 0),
+    }
+
+
 def _build_rounds(
     *,
     people: dict[int, list[tuple[str, int, dict]]],
@@ -235,35 +269,15 @@ def _build_rounds(
         visit_date: 현재 방문일(flat) — 현재 건 진행 회차 슬롯 판정에만 쓴다.
         today: 기준일(KST). decorate: 항목 표시 dict 변환기.
     """
-    # systems 도 회차 출처다. 평탄 목록이던 때는 ``{current}`` 를 무조건 합쳐 회차 1 이
-    # 늘 존재했고 시스템 이벤트가 거기 붙었다. 건별로 좁힌 뒤에는 그 보정이 현재 건에만
-    # 걸리므로, 사람 기록 없이 시스템 이벤트만 남은 **종결 건**이 회차 0개가 되어 지난 건
-    # 블록이 통째로 '이 건 기록 없음'이 된다(접수 원문은 전역 reception 슬롯이 가져간다).
+    # systems 도 회차 출처다. 이것을 빼면 사람 기록 없이 시스템 이벤트만 남은 **종결 건**이
+    # 회차 0개가 되어 지난 건 블록이 통째로 '이 건 기록 없음'이 된다.
     nos = set(people) | set(verdicts) | set(systems)
     if is_current:
         nos.add(current_round)
-    out: list[dict[str, Any]] = []
-    for no in sorted(nos, reverse=True):
-        verdict = verdicts.get(no)
-        entries = _sort_desc(people.get(no, []))
-        # 지금 건이 끝났으면(사무실이든 기사님이든) 판정이 없어도 진행 회차로 그리지 않는다(표시 전용).
-        is_open = is_current and verdict is None and not current_completed
-        # 방문일도 **같은 두 열쇠**로 찾는다 — 건 구분 없이 꺼내면 지난 건 방문일이
-        # 새 건 슬롯에 done 으로 찍힌다(목업 3-C '터지는 것 2').
-        round_visit = _round_visit_date(systems.get(no, []))
-        visit_md = _short_md(round_visit)
-        out.append({
-            "no": no,
-            "open": is_open,
-            "completed": is_current and current_completed and verdict is None,
-            "verdict": _decorated_verdict(verdict) if verdict else None,
-            "summary": _round_summary(list(reversed(entries)), visit_md),
-            "visit_md": visit_md,
-            "slots": _build_slots(
-                entries=entries, has_verdict=False, today=today,
-                visit_date=_effective_round_visit(round_visit, visit_date, today),
-            ) if is_open else [],
-            "entries": [decorate(e) for e in entries[:_ROUND_ENTRY_LIMIT]],
-            "hidden_count": max(len(entries) - _ROUND_ENTRY_LIMIT, 0),
-        })
-    return out
+    return [
+        _build_round(
+            no, people=people.get(no, []), systems=systems.get(no, []), verdict=verdicts.get(no),
+            is_current=is_current, current_completed=current_completed,
+            visit_date=visit_date, today=today, decorate=decorate)
+        for no in sorted(nos, reverse=True)
+    ]

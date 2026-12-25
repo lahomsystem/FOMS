@@ -2,8 +2,7 @@
 
 import pytest
 
-from foms.services.as_content_safety import sanitize_as_content_html
-from foms.services.orders.as_log import (
+from tests.support.as_visits_paths import (
     append_client_log,
     append_system_log,
     append_verdict_log,
@@ -14,6 +13,7 @@ from foms.services.orders.as_log import (
     decorate_entry,
     latest_client_log_text,
     migrate_legacy_into_log,
+    sanitize_as_content_html,
 )
 
 _DECORATED_KEYS = {"ts_abs", "ts_rel", "type_label", "is_system", "is_legacy", "is_edited"}

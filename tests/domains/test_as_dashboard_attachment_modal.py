@@ -1,4 +1,5 @@
 from pathlib import Path
+from tests.support.as_board_paths import source as as_source
 
 
 def _root() -> Path:
@@ -7,12 +8,11 @@ def _root() -> Path:
 
 def test_as_attachment_modal_exposes_delete_action() -> None:
     """AS 첨부 모달은 기존 DELETE API로 파일 삭제 액션을 제공한다."""
-    root = _root()
     # Batch 5: inline JS가 static/js/cs/as-dashboard.js로 이동 → 표면(템플릿+모듈) 합본 검사
     text = (
-        (root / "templates/cs/partials/as_dashboard_body.html").read_text(encoding="utf-8")
+        as_source("templates/cs/partials/as_dashboard_body.html")
         + "\n"
-        + (root / "static/js/cs/as-dashboard.js").read_text(encoding="utf-8")
+        + as_source("static/js/cs/as-dashboard.js")
     )
 
     assert "window.deleteAttachmentFromCategoryAs = deleteAttachmentFromCategory;" in text
@@ -26,10 +26,9 @@ def test_as_attachment_modal_exposes_delete_action() -> None:
 
 def test_as_attachment_modal_offers_as_channel_push() -> None:
     """AS 첨부 모달에서 AS PUSH 전송 — 본문은 서버 조립이라 text 를 보내지 않는다."""
-    root = _root()
-    template = (root / "templates/cs/partials/as_dashboard_body.html").read_text(encoding="utf-8")
-    js = (root / "static/js/cs/as-dashboard.js").read_text(encoding="utf-8")
-    confirm_js = (root / "static/js/cs/as-push-confirm.js").read_text(encoding="utf-8")
+    template = as_source("templates/cs/partials/as_dashboard_body.html")
+    js = as_source("static/js/cs/as-dashboard.js")
+    confirm_js = as_source("static/js/cs/as-push-confirm.js")
 
     assert 'id="as-modal-channel-push-btn"' in template
 
@@ -57,10 +56,10 @@ def test_as_push_confirm_modal_previews_body_and_files() -> None:
     클라가 따로 판정하면 미리보기와 실제 전송이 갈린다.
     """
     root = _root()
-    dashboard = (root / "templates/cs/partials/as_dashboard_body.html").read_text(encoding="utf-8")
+    dashboard = as_source("templates/cs/partials/as_dashboard_body.html")
     erp_js = (root / "templates/orders/partials/erp_order_js.html").read_text(encoding="utf-8")
-    modal = (root / "templates/cs/partials/as_push_confirm_modal.html").read_text(encoding="utf-8")
-    confirm_js = (root / "static/js/cs/as-push-confirm.js").read_text(encoding="utf-8")
+    modal = as_source("templates/cs/partials/as_push_confirm_modal.html")
+    confirm_js = as_source("static/js/cs/as-push-confirm.js")
 
     assert "{% include 'cs/partials/as_push_confirm_modal.html' %}" in dashboard
     assert '{% include "cs/partials/as_push_confirm_modal.html" %}' in erp_js
@@ -80,9 +79,7 @@ def test_as_push_confirm_modal_previews_body_and_files() -> None:
     assert "as-push-confirm__nudge" in confirm_js
     # 인라인 스타일 금지 — 확인창 스킨은 컴포넌트 CSS 소유(대시보드 컨텍스트에도 동일 규칙).
     assert "as-push-confirm__file" in confirm_js
-    assert ".as-push-confirm__file" in (
-        root / "static/css/components/foms-as-attachment-order.css"
-    ).read_text(encoding="utf-8")
+    assert ".as-push-confirm__file" in as_source("static/css/components/foms-as-attachment-order.css")
     assert "window.__AS_PUSH_CONFIRM_BOUND" in confirm_js
     assert "js/cs/as-push-confirm.js" in dashboard
     assert "js/cs/as-push-confirm.js" in erp_js
@@ -90,7 +87,7 @@ def test_as_push_confirm_modal_previews_body_and_files() -> None:
 
 def test_as_paperclip_upload_binds_anchor_before_batch() -> None:
     """대시보드 종이클립 'AS 사진 추가'도 차트에 보이도록 앵커에 결합한다."""
-    js = (_root() / "static/js/cs/as-dashboard.js").read_text(encoding="utf-8")
+    js = as_source("static/js/cs/as-dashboard.js")
     start = js.index("var asUploadInput = document.getElementById('as-modal-upload-input');")
     block = js[start:start + 5000]
     assert "fomsEnsureAsUploadAnchor" in block

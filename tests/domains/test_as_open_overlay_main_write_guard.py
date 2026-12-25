@@ -17,7 +17,7 @@ import pytest
 from werkzeug.security import generate_password_hash
 
 from db import db_session
-from foms.services.orders import as_axis_read
+from foms.services.orders import as_axis_read as shared_axis_read
 from foms.services.orders.state_axes import (
     LEGACY_STATUS_ALIAS,
     AXIS_AS,
@@ -26,6 +26,7 @@ from foms.services.orders.state_axes import (
 )
 from models import Order, User
 from tests.support.production_steps_seed import with_inspected_steps
+from tests.support.as_visits_paths import as_axis_read
 
 _seq = itertools.count(1)
 
@@ -78,7 +79,8 @@ def test_leaf_reader_matches_the_state_axes_alias_table() -> None:
     """잎 모듈이 다시 적은 옛 상태 글 표는 state_axes 의 AS 갈래와 같다."""
     from_alias = {k: v[1] for k, v in LEGACY_STATUS_ALIAS.items() if v[0] == AXIS_AS}
     assert as_axis_read.LEGACY_AS_STATUS_TO_AXIS == from_alias
-    assert read_as_status is as_axis_read.read_as_status
+    # state_axes 는 이 구역 밖의 공용 코드라 스위치와 상관없이 옛 잎 모듈의 이름을 다시 내보낸다.
+    assert read_as_status is shared_axis_read.read_as_status
 
 
 @pytest.mark.parametrize("status,lifecycle,erp,target,kept", [

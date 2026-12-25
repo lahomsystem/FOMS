@@ -1,4 +1,5 @@
 from pathlib import Path
+from tests.support.as_board_paths import source as as_source
 
 
 def _root() -> Path:
@@ -6,7 +7,7 @@ def _root() -> Path:
 
 
 def _js() -> str:
-    return (_root() / "static/js/cs/as-dashboard.js").read_text(encoding="utf-8")
+    return as_source("static/js/cs/as-dashboard.js")
 
 
 def test_as_round_chart_dock_accepts_clipboard_capture() -> None:
@@ -24,10 +25,9 @@ def test_as_round_chart_dock_accepts_clipboard_capture() -> None:
 
 def test_as_round_chart_dock_paste_has_visual_feedback() -> None:
     """붙여넣기 순간의 피드백 — 안내 문구와 깜빡임 클래스가 함께 있어야 뜻이 통한다."""
-    root = _root()
     js = _js()
-    template = (root / "templates/cs/partials/as_round_chart.html").read_text(encoding="utf-8")
-    css = (root / "static/css/components/foms-as-round-chart.css").read_text(encoding="utf-8")
+    template = as_source("templates/cs/partials/as_round_chart.html")
+    css = as_source("static/css/components/foms-as-round-chart.css")
 
     assert "as-rchart-dock__hint" in template
     assert "Ctrl+V" in template
@@ -40,7 +40,7 @@ def test_as_round_chart_dock_paste_has_visual_feedback() -> None:
 def test_as_round_chart_saved_row_takes_paste_and_drop() -> None:
     """이미 저장된 기록도 스테이징에서 붙여넣기·끌어다 놓기를 받는다."""
     js = _js()
-    css = (_root() / "static/css/components/foms-as-round-chart.css").read_text(encoding="utf-8")
+    css = as_source("static/css/components/foms-as-round-chart.css")
 
     # 스테이징은 포커스를 받아야 Ctrl+V 가 닿는다.
     assert "stage.setAttribute('tabindex', '-1');" in js

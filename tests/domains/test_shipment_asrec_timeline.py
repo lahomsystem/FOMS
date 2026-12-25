@@ -14,8 +14,8 @@ from werkzeug.security import generate_password_hash
 
 import foms.api.shipment.recommendations as shipment_rec_api
 from db import db_session
-from foms.services.orders.as_log import build_as_log_entry
 from models import Order, OrderScheduleDate, User
+from tests.support.as_visits_paths import build_as_log_entry
 
 _TIMELINE_TEMPLATE = "shipment/partials/asrec_timeline_partial.html"
 

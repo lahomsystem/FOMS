@@ -8,6 +8,7 @@ from db import db_session
 from models import Order, User
 from functools import partial
 from tests.support.session_login import login_admin_user
+from tests.support.as_visits_paths import patch_target
 
 
 _login_as_admin = partial(login_admin_user, username="as-date-admin", name="AS Date Admin")
@@ -61,8 +62,7 @@ def test_as_register_uses_kst_received_date(client, monkeypatch):
     )
     order_id = order.id
 
-    as_orders = importlib.import_module("foms.api.cs.as_orders")
-    monkeypatch.setattr(as_orders, "get_today_kst", lambda: date(2026, 4, 8))
+    monkeypatch.setattr(*patch_target("get_today_kst"), lambda: date(2026, 4, 8))
 
     response = client.post(
         f"/api/orders/{order_id}/as/register",
@@ -102,8 +102,7 @@ def test_as_register_clears_erp_draft_so_as_dashboard_lists_order(client, monkey
     db_session.commit()
     order_id = order.id
 
-    as_orders = importlib.import_module("foms.api.cs.as_orders")
-    monkeypatch.setattr(as_orders, "get_today_kst", lambda: date(2026, 4, 8))
+    monkeypatch.setattr(*patch_target("get_today_kst"), lambda: date(2026, 4, 8))
 
     response = client.post(
         f"/api/orders/{order_id}/as/register",
@@ -148,8 +147,7 @@ def test_as_register_blanks_the_installer_and_never_writes_the_filer(client, mon
     )
     order_id = order.id
 
-    as_orders = importlib.import_module("foms.api.cs.as_orders")
-    monkeypatch.setattr(as_orders, "get_today_kst", lambda: date(2026, 4, 8))
+    monkeypatch.setattr(*patch_target("get_today_kst"), lambda: date(2026, 4, 8))
 
     response = client.post(
         f"/api/orders/{order_id}/as/register",
@@ -240,8 +238,7 @@ def test_as_register_persists_optional_shipping_scheduled_date(client, monkeypat
     db_session.commit()
     order_id = order.id
 
-    as_orders = importlib.import_module("foms.api.cs.as_orders")
-    monkeypatch.setattr(as_orders, "get_today_kst", lambda: date(2026, 4, 8))
+    monkeypatch.setattr(*patch_target("get_today_kst"), lambda: date(2026, 4, 8))
 
     response = client.post(
         f"/api/orders/{order_id}/as/register",
@@ -271,8 +268,7 @@ def test_as_register_rejects_invalid_shipping_scheduled_date(client, monkeypatch
     db_session.commit()
     order_id = order.id
 
-    as_orders = importlib.import_module("foms.api.cs.as_orders")
-    monkeypatch.setattr(as_orders, "get_today_kst", lambda: date(2026, 4, 8))
+    monkeypatch.setattr(*patch_target("get_today_kst"), lambda: date(2026, 4, 8))
 
     response = client.post(
         f"/api/orders/{order_id}/as/register",
@@ -303,8 +299,7 @@ def test_as_register_preserves_existing_shipping_scheduled_date_when_omitted(cli
     db_session.commit()
     order_id = order.id
 
-    as_orders = importlib.import_module("foms.api.cs.as_orders")
-    monkeypatch.setattr(as_orders, "get_today_kst", lambda: date(2026, 4, 8))
+    monkeypatch.setattr(*patch_target("get_today_kst"), lambda: date(2026, 4, 8))
 
     response = client.post(
         f"/api/orders/{order_id}/as/register",

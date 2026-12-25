@@ -3,8 +3,8 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
+from tests.support.as_board_paths import apply_as_dashboard_row_display_fields, patch_target
 
-from foms.services import as_dashboard_display as display
 
 _VISIT = "2026-12-10"
 
@@ -20,11 +20,11 @@ def _row(as_log: list[dict], visit: str = _VISIT) -> SimpleNamespace:
 def _processed(row: SimpleNamespace) -> SimpleNamespace:
     """행 가공을 돌린다 — 쿼리가 필요한 도우미는 가짜로 막는다."""
     db = MagicMock()
-    with patch.object(display, "apply_erp_display_fields_to_orders"), \
-            patch.object(display, "batch_resolve_as_thumbnail_urls", return_value={}), \
-            patch.object(display, "apply_schedule_link_drift_fields", return_value={}), \
-            patch.object(display, "apply_sales_delivery_display_fields", return_value={}):
-        display.apply_as_dashboard_row_display_fields([row], db, mobile_v2_active=False)
+    with patch.object(*patch_target("apply_erp_display_fields_to_orders")), \
+            patch.object(*patch_target("batch_resolve_as_thumbnail_urls"), return_value={}), \
+            patch.object(*patch_target("apply_schedule_link_drift_fields"), return_value={}), \
+            patch.object(*patch_target("apply_sales_delivery_display_fields"), return_value={}):
+        apply_as_dashboard_row_display_fields([row], db, mobile_v2_active=False)
     return row
 
 

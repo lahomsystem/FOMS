@@ -14,13 +14,15 @@ import foms.api.shipment.recommendations as shipment_rec_api
 import foms.services.shipment_as_recommendation_cache as shipment_rec_cache
 from foms.services.crew.assignments import active_worker_ids, assign_worker
 from foms.services.datetime_kst import now_utc_naive
-from foms.services.orders.as_cycle_service import (
+from foms.services.schedule_recommendations import recommend_nearby_schedules_for_targets
+from tests.support.as_visits_paths import (
+    SOURCE_SHIPMENT,
     project_current_as_cycle,
+    read_link,
     register_as_cycle,
     schedule_as_cycle,
+    write_link,
 )
-from foms.services.orders.as_schedule_link import SOURCE_SHIPMENT, read_link, write_link
-from foms.services.schedule_recommendations import recommend_nearby_schedules_for_targets
 
 
 def _login_cs_staff(client, username: str) -> User:

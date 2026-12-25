@@ -16,12 +16,12 @@ from pathlib import Path
 import pytest
 from db import db_session
 from foms.services.datetime_kst import get_today_kst
-from foms.services.orders.as_log import append_verdict_log, coerce_client_log_type
 from foms.services.production.as_production_done import as_production_state, set_as_production_done, with_production_done
 from models import Order, OrderScheduleDate
 from tests.support.production_factory_seed import PC, TABLET, factory_user, set_cookies
 from tests.support.production_open_home import HOME
 from tests.support.production_part_claim_seed import fresh, login, make_order, make_user
+from tests.support.as_visits_paths import append_verdict_log, coerce_client_log_type
 
 BTN = 'class="fph-asdone"'
 OK = "✓ 생산 완료"

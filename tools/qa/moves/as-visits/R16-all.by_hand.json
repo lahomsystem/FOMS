@@ -14,5 +14,13 @@
   "foms/services/orders/as_round_visit.py:current_cycle": {
     "why": "똑같은 함수가 service/status.py 에 있어 그것을 가져다 쓴다.",
     "test": "tests/areas/as_visits/test_log_view_same.py::test_current_visit_is_the_same"
+  },
+  "build_as_round_chart_view": {
+    "why": "170줄이 넘어 기록 가르기는 round_entries, 상태 카드와 증상은 round_card 로 나눴다. 답은 전과 같다.",
+    "test": "tests/areas/as_board/test_round_chart_same.py::test_view_is_the_same"
+  },
+  "_build_rounds": {
+    "why": "회차 한 칸을 만드는 부분을 _build_round 로 뗐다.",
+    "test": "tests/areas/as_board/test_round_chart_same.py::test_view_is_the_same"
   }
 }

@@ -15,7 +15,6 @@ from __future__ import annotations
 
 import re
 from datetime import date
-from pathlib import Path
 
 
 from db import db_session
@@ -23,8 +22,8 @@ from models import Order
 from functools import partial
 from tests.support.asset_urls import asset_url_call
 from tests.support.session_login import login_admin_user
+from tests.support.as_board_paths import source as as_source
 
-_ROOT = Path(__file__).resolve().parents[2]
 _TODAY = date.today().strftime("%Y-%m-%d")
 
 _ACTION_HOOKS = ("js-as-drift-relink", "js-as-drift-ack", "js-as-drift-unlink")
@@ -178,7 +177,7 @@ def test_schedule_link_marking_is_a_single_shared_path():
     두 곳에서 라벨/비활성 상태를 따로 조립하면 재오픈 시 '매칭됨'이 소실되는 회귀가
     다시 난다(Defect 1). 호출 지점 2곳 + 상태를 실어 나르는 `linkedRefId` 를 잠근다.
     """
-    js = (_ROOT / "static/js/cs/as-dashboard.js").read_text(encoding="utf-8")
+    js = as_source("static/js/cs/as-dashboard.js")
 
     assert js.count("function markScheduleLinkApplied(") == 1
     # 정의 1 + 호출 3(초기 렌더 · 매칭 직후 · 매칭 해제 직후)
@@ -189,7 +188,7 @@ def test_schedule_link_marking_is_a_single_shared_path():
 
 def test_match_goes_through_server_apply_with_force_confirm_and_unlink():
     """매칭은 서버가 방문일 · 담당까지 쓰고(출고 [넣기] 와 같은 길), 화면은 확인만 받아 force 로 다시 보낸다."""
-    js = (_ROOT / "static/js/cs/as-dashboard.js").read_text(encoding="utf-8")
+    js = as_source("static/js/cs/as-dashboard.js")
 
     # 화면이 방문일을 따로 저장하던 길은 없어졌다 — 서버가 한 번에 쓴다.
     assert "writeAsVisitDateFromLink" not in js
@@ -205,7 +204,7 @@ def test_match_goes_through_server_apply_with_force_confirm_and_unlink():
 
 def test_nearby_modal_match_button_hook_exists():
     """'이 일정에 매칭' 버튼 훅과 무음 실패 방지 배선이 JS 모듈에 살아 있어야 한다."""
-    js = (_ROOT / "static/js/cs/as-dashboard.js").read_text(encoding="utf-8")
+    js = as_source("static/js/cs/as-dashboard.js")
 
     assert "js-as-schedule-link" in js
     assert "data-ref-order-id=" in js
@@ -222,7 +221,7 @@ def test_nearby_modal_match_button_hook_exists():
 
 def test_as_screen_loads_dashboard_assets_once():
     """AS 화면이 as-dashboard JS 와 본문 · 휴대폰 카드 CSS 를 `asset_url` 로 한 번씩 싣는다."""
-    body = (_ROOT / "templates/cs/partials/as_dashboard_body.html").read_text(encoding="utf-8")
+    body = as_source("templates/cs/partials/as_dashboard_body.html")
     for asset in (
         "js/cs/as-dashboard.js",
         "css/contexts/cs/as-dashboard-body.css",

@@ -13,8 +13,8 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 
 from foms.api.erp_orders_structured import _lock_draft_token_if_supported
-from foms.services.orders.as_upload_anchor import lock_as_upload_anchor
 from tests.postgres.test_db_connect_timeouts_pg import _connect
+from tests.support.as_visits_paths import lock_as_upload_anchor
 
 _TOKEN = "lock-timeout-token"
 _ORDER_ID = 987654321

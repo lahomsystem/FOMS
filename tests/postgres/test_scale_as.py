@@ -45,11 +45,11 @@ from sqlalchemy.sql import Select
 from sqlalchemy import text
 
 from models import Order
-from foms.services.as_dashboard_helpers import (
+from tests.support.as_board_paths import (
     _erp_as_completed_condition,
+    build_as_tab_query_conditions,
     erp_as_scope_condition,
 )
-from foms.services.as_dashboard_read_model import build_as_tab_query_conditions
 
 _AS_STATUSES = ["AS", "AS_RECEIVED", "AS_COMPLETED"]
 _SEED_TOTAL = 12000  # production-like volume; ~7.5% land on AS statuses (selective)

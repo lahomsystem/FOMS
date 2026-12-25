@@ -23,11 +23,6 @@ import time
 
 
 from foms.services.crew.assignments import active_worker_ids, assign_worker
-from foms.services.orders.as_cycle_service import (
-    project_current_as_cycle,
-    register_as_cycle,
-    schedule_as_cycle,
-)
 from foms.services.shipment.as_recommendation import (
     ASRecommendationError,
     apply_as_recommendation,
@@ -35,6 +30,7 @@ from foms.services.shipment.as_recommendation import (
 )
 from models import InstallationWorker, Order, OrderEvent, User
 from tests.postgres._helpers import pg_session as _session
+from tests.support.as_visits_paths import project_current_as_cycle, register_as_cycle, schedule_as_cycle
 
 _H = "a" * 64
 _SEQ = [0]

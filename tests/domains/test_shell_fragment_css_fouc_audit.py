@@ -19,6 +19,7 @@ import pytest
 from foms.services.common.erp_navigation_contract import ERP_FRAGMENT_READY_PATHS
 
 from tests.support.asset_urls import hashed_asset_ref
+from tests.support.as_board_paths import source as as_source
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -87,7 +88,7 @@ _BLOCK_STYLES_RE = re.compile(
 
 
 def _read(rel: str) -> str:
-    return (ROOT / rel).read_text(encoding="utf-8")
+    return as_source(rel)
 
 
 def _page_local_css_from_full(full_html: str) -> list[str]:

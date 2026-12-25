@@ -97,11 +97,11 @@ def test_draft_routes_other_failure_hides_raw_text(auth_client, monkeypatch, cap
 
 
 def test_as_upload_anchor_lock_timeout_is_503_korean(auth_client, monkeypatch) -> None:
-    from foms.api.cs import as_orders
+    from tests.support.as_visits_paths import patch_target
 
-    monkeypatch.setattr(as_orders, "_load_active_order", lambda db, oid: (object(), None))
-    monkeypatch.setattr(as_orders, "get_user_by_id", lambda uid: None)
-    monkeypatch.setattr(as_orders, "ensure_as_upload_anchor_on_order", _raise(_dbapi("55P03")))
+    monkeypatch.setattr(*patch_target("_load_active_order"), lambda db, oid: (object(), None))
+    monkeypatch.setattr(*patch_target("get_user_by_id"), lambda uid: None)
+    monkeypatch.setattr(*patch_target("ensure_as_upload_anchor_on_order"), _raise(_dbapi("55P03")))
     res = auth_client.post("/api/orders/1/as/upload-anchor")
     assert res.status_code == 503
     assert res.get_json()["message"] == LOCK_WAIT_MESSAGE

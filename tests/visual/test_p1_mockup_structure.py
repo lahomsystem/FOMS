@@ -10,6 +10,7 @@ from werkzeug.security import generate_password_hash
 from db import db_session
 from models import User
 from tests.support.asset_urls import css_bundle
+from tests.support.as_board_paths import source as as_source
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -586,18 +587,10 @@ def test_p1_shipment_dashboard_renders_home_ia(
 
 def test_p1_as_mobile_v2_home_ia_parity() -> None:
     """탭5 AS: 모바일 v2가 홈 IA 셸/칩/큐/FAB + AS 카메라 바 셀렉터를 사용한다."""
-    body = (ROOT / "templates/cs/partials/as_dashboard_body.html").read_text(
-        encoding="utf-8"
-    )
-    controls = (ROOT / "templates/cs/partials/as_mobile_controls.html").read_text(
-        encoding="utf-8"
-    )
-    summary = (ROOT / "templates/cs/partials/as_mobile_summary.html").read_text(
-        encoding="utf-8"
-    )
-    camera = (ROOT / "templates/cs/partials/as_mobile_v2_camera_bar.html").read_text(
-        encoding="utf-8"
-    )
+    body = as_source("templates/cs/partials/as_dashboard_body.html")
+    controls = as_source("templates/cs/partials/as_mobile_controls.html")
+    summary = as_source("templates/cs/partials/as_mobile_summary.html")
+    camera = as_source("templates/cs/partials/as_mobile_v2_camera_bar.html")
     for selector in ("foms-shell-body", "foms-mobile-queue-list", "foms-shell-fab"):
         assert selector in body, selector
     # 슬림 sticky 요약 바(section-header + 건수)는 as_mobile_summary.html로 분리

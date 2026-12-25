@@ -2,12 +2,11 @@
 from __future__ import annotations
 
 import re
-from pathlib import Path
 
 from tests.domains.test_as_assignees import _complete
 from tests.domains.test_as_cancel import _login, _order, _register
+from tests.support.as_board_paths import source as as_source
 
-_ROOT = Path(__file__).resolve().parents[2]
 _LINE = "최초 가짜기사 › AS 가짜이기복 › AS 가짜김대수"
 
 
@@ -54,7 +53,7 @@ def test_detail_shows_same_values_and_history_line(client, monkeypatch) -> None:
 
 
 def test_sheet_script_draws_the_same_lines() -> None:
-    js = (_ROOT / "static/js/cs/as-reintake-sheet.js").read_text(encoding="utf-8")
+    js = as_source("static/js/cs/as-reintake-sheet.js")
     assert "data.asMainNames" in js and "data.asAssigneeNames" in js and "data.asHistoryLine" in js
     assert "'본 시공자 '" in js and "' · AS 기사 '" in js and "'시공자 이력 '" in js
 
@@ -73,7 +72,7 @@ def test_pc_table_names_both_people_in_one_cell(client, monkeypatch) -> None:
 
 
 def test_reintake_sheet_lets_office_pick_the_as_installer() -> None:
-    html = (_ROOT / "templates/cs/partials/as_reintake_sheet.html").read_text(encoding="utf-8")
+    html = as_source("templates/cs/partials/as_reintake_sheet.html")
     field = html[html.index("data-as-reintake-worker") - 300:html.index("data-as-reintake-worker") + 300]
     assert "AS 기사" in field and 'list="datalist-construction-workers"' in field
     assert "안 고르면 미정으로 둡니다." in field

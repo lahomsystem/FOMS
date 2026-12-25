@@ -26,11 +26,8 @@ from pathlib import Path
 import pytest
 from sqlalchemy import text
 
-from foms.services.as_dashboard_helpers import (
-    _erp_as_completed_condition,
-    _erp_as_incomplete_condition,
-)
 from models import Order
+from tests.support.as_board_paths import _erp_as_completed_condition, _erp_as_incomplete_condition
 
 _MODULE_PATH = Path(__file__).resolve().parents[2] / "tools" / "ops" / "bulk_complete_past_construction.py"
 _spec = importlib.util.spec_from_file_location("bulk_complete_past_construction_pg", _MODULE_PATH)

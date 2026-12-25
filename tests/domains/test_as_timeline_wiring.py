@@ -22,16 +22,17 @@ from models import Order, User
 from functools import partial
 from tests.support.asset_urls import asset_url_call
 from tests.support.session_login import login_admin_user
+from tests.support.as_board_paths import source as as_source
 
 _ROOT = Path(__file__).resolve().parents[2]
 
 
 def _js() -> str:
-    return (_ROOT / "static/js/cs/as-dashboard.js").read_text(encoding="utf-8")
+    return as_source("static/js/cs/as-dashboard.js")
 
 
 def _macros() -> str:
-    return (_ROOT / "templates/cs/partials/as_card_macros.html").read_text(encoding="utf-8")
+    return as_source("templates/cs/partials/as_card_macros.html")
 
 
 def _css(rel_path: str) -> str:
@@ -42,7 +43,7 @@ def _css(rel_path: str) -> str:
     """
     import re
 
-    return re.sub(r"/\*.*?\*/", "", (_ROOT / rel_path).read_text(encoding="utf-8"), flags=re.S)
+    return re.sub(r"/\*.*?\*/", "", as_source(rel_path), flags=re.S)
 
 
 def _timeline_block(js: str) -> str:
@@ -128,7 +129,7 @@ def test_content_tabs_macros_are_deleted():
     호출/import 형태(`X(`)만 금지한다.
     """
     macros = _macros()
-    body = (_ROOT / "templates/cs/partials/as_dashboard_body.html").read_text(encoding="utf-8")
+    body = as_source("templates/cs/partials/as_dashboard_body.html")
     for name in ("render_as_content_tabs", "render_as_rich_toolbar_template"):
         assert "{%% macro %s" % name not in macros, name
         assert "%s(" % name not in macros, name
@@ -381,7 +382,7 @@ def test_billing_decision_is_wired_without_refetch():
 def test_billing_badge_markup_is_single_sourced(client):
     """상태 셀 배지는 목록과 API 응답이 같은 매크로를 쓴다 — 마크업이 갈리면 낙관적 교체가 튄다."""
     macros = _macros()
-    body = (_ROOT / "templates/cs/partials/as_dashboard_body.html").read_text(encoding="utf-8")
+    body = as_source("templates/cs/partials/as_dashboard_body.html")
     assert "{% macro render_as_billing_badge(kind)" in macros
     assert "render_as_billing_badge(r.as_billing_badge)" in body
     assert "erp-as-billing-badge--" not in body  # 인라인 중복 마크업 잔재 0
@@ -697,7 +698,7 @@ def test_cell_recent_mirrors_system_icon_branch(client):
 
 def test_plain_text_entries_skip_html_parsing():
     """평문 기록은 BeautifulSoup 없이 처리되고, 결과는 파싱 경로와 완전히 같아야 한다."""
-    import foms.services.as_content_safety as safety
+    from tests.support.as_visits_paths import as_content_safety as safety
 
     calls = []
     original = safety.BeautifulSoup
@@ -902,7 +903,7 @@ def test_round_chart_file_reorder_is_wired():
 
 def test_dashboard_js_link_uses_asset_url():
     """SW staticCacheFirst — as-dashboard.js 링크도 `asset_url` 을 거쳐야 실기기가 구버전을 안 쓴다."""
-    body = (_ROOT / "templates/cs/partials/as_dashboard_body.html").read_text(encoding="utf-8")
+    body = as_source("templates/cs/partials/as_dashboard_body.html")
     link = [line for line in body.splitlines() if "js/cs/as-dashboard.js" in line]
     assert len(link) == 1
     assert asset_url_call("js/cs/as-dashboard.js") in link[0]
@@ -911,7 +912,7 @@ def test_dashboard_js_link_uses_asset_url():
 
 def test_as_push_confirm_script_uses_asset_url_and_defer():
     """AS PUSH 확인창 공용 모듈도 SW 캐시 무효화 + 렌더 비차단(defer)이 필요하다."""
-    body = (_ROOT / "templates/cs/partials/as_dashboard_body.html").read_text(encoding="utf-8")
+    body = as_source("templates/cs/partials/as_dashboard_body.html")
     link = [line for line in body.splitlines() if "js/cs/as-push-confirm.js" in line]
     assert len(link) == 1
     assert asset_url_call("js/cs/as-push-confirm.js") in link[0]
@@ -923,7 +924,7 @@ def test_as_push_confirm_script_uses_asset_url_and_defer():
 
 def test_as_attachment_order_script_uses_asset_url_and_defer():
     """순서 지정 헬퍼도 SW 캐시 무효화 + 렌더 비차단(defer)이 필요하다."""
-    body = (_ROOT / "templates/cs/partials/as_dashboard_body.html").read_text(encoding="utf-8")
+    body = as_source("templates/cs/partials/as_dashboard_body.html")
     link = [line for line in body.splitlines() if "js/cs/as-attachment-order.js" in line]
     assert len(link) == 1
     assert asset_url_call("js/cs/as-attachment-order.js") in link[0]
@@ -979,7 +980,7 @@ def test_table_layout_is_fixed_with_colgroup_widths():
     fixed = css.split("#as-dashboard-table {", 1)
     assert len(fixed) == 2, "#as-dashboard-table 레이아웃 규칙이 없다"
     assert "table-layout: fixed" in fixed[1].split("}", 1)[0]
-    body = (_ROOT / "templates/cs/partials/as_dashboard_body.html").read_text(encoding="utf-8")
+    body = as_source("templates/cs/partials/as_dashboard_body.html")
     for key in _COL_KEYS:
         assert '<col data-col-key="%s">' % key in body, key
         # 기본 폭은 CSS 가 소유(인라인 style 금지 규약 + JS 미실행 시 12등분 붕괴 방지)
@@ -991,7 +992,7 @@ def test_table_layout_is_fixed_with_colgroup_widths():
 
 def _min_widths() -> dict[str, int]:
     """리사이저 열별 하한 맵을 파싱한다."""
-    js = (_ROOT / "static/js/cs/as-dashboard-columns.js").read_text(encoding="utf-8")
+    js = as_source("static/js/cs/as-dashboard-columns.js")
     schema = js.split("MIN_WIDTHS = {", 1)[1].split("}", 1)[0]
     out: dict[str, int] = {}
     for line in schema.splitlines():
@@ -1129,12 +1130,12 @@ def test_billing_badge_is_a_filter_entrypoint():
 
 def test_column_resizer_is_wired():
     """리사이저 — DOM 계약(핸들)·저장소·G4 싱글톤·모바일 조기 반환·초기화 버튼."""
-    body = (_ROOT / "templates/cs/partials/as_dashboard_body.html").read_text(encoding="utf-8")
+    body = as_source("templates/cs/partials/as_dashboard_body.html")
     assert body.count('class="col-resize-handle"') == 11  # 마지막 열(상태)은 핸들 없음
     assert 'id="as-btn-reset-column-widths"' in body
     link = [ln for ln in body.splitlines() if "js/cs/as-dashboard-columns.js" in ln]
     assert len(link) == 1 and asset_url_call("js/cs/as-dashboard-columns.js") in link[0]
-    js = (_ROOT / "static/js/cs/as-dashboard-columns.js").read_text(encoding="utf-8")
+    js = as_source("static/js/cs/as-dashboard-columns.js")
     assert "window.__FOMS_AS_COLUMNS_BOUND" in js          # perf 가드 G4
     assert "foms:erp-shell-fragment-swapped" in js          # 스왑 재초기화
     assert "foms.asDashboard.columnWidths.v1" in js
@@ -1172,7 +1173,7 @@ def test_sticky_thead_needs_a_scrollport_and_own_border():
     assert "top: 0" in th_block
     assert "background:" in th_block          # 투명하면 아래 행이 비쳐 보인다
     assert "box-shadow: inset 0 -2px 0" in th_block
-    body = (_ROOT / "templates/cs/partials/as_dashboard_body.html").read_text(encoding="utf-8")
+    body = as_source("templates/cs/partials/as_dashboard_body.html")
     assert "erp-pro-table-wrapper erp-as-table-wrapper" in body
 
 
@@ -1217,10 +1218,10 @@ def test_delete_button_renders_next_to_edit_with_same_gate():
 
 def test_delete_is_soft_and_hidden_in_one_place():
     """감추기는 build_as_timeline_view 한 곳 — 표면마다 거르면 배지 수와 노출이 갈린다."""
-    src = (_ROOT / "foms/services/orders/as_log.py").read_text(encoding="utf-8")
+    src = as_source("foms/services/orders/as_log.py")
     view = src.split("def build_as_timeline_view", 1)[1]
     assert 'if e.get("deleted") is True:' in view
-    api = (_ROOT / "foms/api/cs/as_orders.py").read_text(encoding="utf-8")
+    api = as_source("foms/api/cs/as_orders.py")
     route = api.split("def api_as_log_delete", 1)[1].split("__all__", 1)[0]
     # 소프트 삭제: 플래그만 쓰고 항목을 리스트에서 빼지 않는다.
     # 쓰기는 _run_sd_mutation 이 잠근 사본(locked) 위에서 일어난다(append·patch 와 동일 계층).
@@ -1230,16 +1231,17 @@ def test_delete_is_soft_and_hidden_in_one_place():
     # 상태축을 안 건드리므로 cycle 전이가 아니라 sd mutation 으로 감싼다
     assert "policy_id=POLICY_AS_LOG_DELETE" in route
     assert "_run_sd_mutation(" in route
-    # POST 라우트(DELETE 메서드 아님)
-    assert 'methods=["POST"]' in api.split('as/log/<log_id>/delete"', 1)[1][:80]
+    # POST 라우트(DELETE 메서드 아님). 주소는 새 코드를 켜도 옛 자리에서 등록한다.
+    addresses = (_ROOT / "foms/api/cs/as_orders.py").read_text(encoding="utf-8")
+    assert 'methods=["POST"]' in addresses.split('as/log/<log_id>/delete"', 1)[1][:80]
 
 
 def test_delete_and_patch_share_one_permission_guard():
     """수정·삭제 권한 매트릭스는 한 함수가 소유한다(각자 판정하면 갈린다)."""
-    api = (_ROOT / "foms/api/cs/as_orders.py").read_text(encoding="utf-8")
+    api = as_source("foms/api/cs/as_orders.py")
     assert "def _resolve_as_log_entry(" in api
     for route in ("api_as_log_patch", "api_as_log_delete"):
-        body = api.split("def %s(" % route, 1)[1].split("@erp_orders_as_bp.route", 1)[0]
+        body = api.split("def %s(" % route, 1)[1].split("\ndef ", 1)[0]
         assert "_resolve_as_log_entry(log, log_id, user" in body, route
     guard = api.split("def _resolve_as_log_entry(", 1)[1].split("\ndef ", 1)[0]
     assert '"항목을 찾을 수 없습니다.", 404' in guard
@@ -1265,8 +1267,7 @@ def test_delete_client_wiring_is_singleton_and_confirms():
 
 def test_delete_cell_partial_reuses_the_list_macro():
     """응답 셀 HTML 은 목록과 같은 매크로 — 서버·클라 마크업이 갈라지지 않게."""
-    partial = (_ROOT / "templates/cs/partials/as_timeline_cell_partial.html").read_text(
-        encoding="utf-8")
+    partial = as_source("templates/cs/partials/as_timeline_cell_partial.html")
     assert "render_as_timeline_cell" in partial
-    api = (_ROOT / "foms/api/cs/as_orders.py").read_text(encoding="utf-8")
+    api = as_source("foms/api/cs/as_orders.py")
     assert "cs/partials/as_timeline_cell_partial.html" in api

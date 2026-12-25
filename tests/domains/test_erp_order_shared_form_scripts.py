@@ -9,6 +9,7 @@ import pytest
 from db import db_session
 from models import Order, User
 from tests.support.asset_urls import css_bundle, hashed_asset_ref
+from tests.support.as_board_paths import source as as_source
 
 
 @pytest.fixture
@@ -842,7 +843,7 @@ def test_as_push_is_not_pre_asked_for_resend_note() -> None:
     assert block.count("erpPromptChannelPushResendNote(pushKind)") == 1
     # 같은 AS 건 다시 보내기는 전송 확인 창이 서버 400 을 받아 바뀐 내용을 묻고 한 번 다시 보낸다
     # (주문 화면도 같은 확인 창을 쓴다 — 미리 넣은 메모가 없을 때만).
-    confirm = (root / "static/js/cs/as-push-confirm.js").read_text(encoding="utf-8")
+    confirm = as_source("static/js/cs/as-push-confirm.js")
     assert "msg.indexOf('재전송 시 변경 내용') >= 0 && !presetChangeNote" in confirm
     assert "data = await postPush(activeOrderId, attachmentIds, note);" in confirm
 

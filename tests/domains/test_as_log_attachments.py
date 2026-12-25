@@ -15,12 +15,9 @@ from werkzeug.security import generate_password_hash
 from db import db_session
 from foms.api.files.common import resolve_as_log_ref
 from foms.services.attachment_sort import parse_attachment_sort_order
-from foms.services.orders.as_round_chart import build_as_round_chart_view
-from foms.services.orders.as_upload_anchor import (
-    AS_UPLOAD_PARK_FLAG,
-    peek_as_upload_anchor,
-)
 from models import Order, OrderAttachment, User
+from tests.support.as_board_paths import build_as_round_chart_view
+from tests.support.as_visits_paths import AS_UPLOAD_PARK_FLAG, peek_as_upload_anchor
 
 
 class _FakeOrder:
@@ -573,20 +570,22 @@ def test_as_timeline_fragment_loads_attachments_in_one_query(client) -> None:
     ])
     db_session.commit()
 
-    from foms.web.cs import as_dashboard as as_dashboard_module
+    from tests.support.as_board_paths import patch_target
+
+    module, name = patch_target("_as_attachments_by_log_id")
 
     calls = {"n": 0}
-    original = as_dashboard_module._as_attachments_by_log_id
+    original = getattr(module, name)
 
     def _counting(db, order_id):
         calls["n"] += 1
         return original(db, order_id)
 
-    as_dashboard_module._as_attachments_by_log_id = _counting
+    setattr(module, name, _counting)
     try:
         response = client.get(f"/erp/as/timeline/{order.id}")
     finally:
-        as_dashboard_module._as_attachments_by_log_id = original
+        setattr(module, name, original)
 
     assert response.status_code == 200
     assert calls["n"] == 1

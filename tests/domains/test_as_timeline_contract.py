@@ -218,10 +218,7 @@ def test_search_expressions_concatenate_on_postgres():
     from sqlalchemy.dialects import postgresql
     from sqlalchemy.sql.sqltypes import NullType
 
-    from foms.services.as_dashboard_helpers import (
-        _combined_as_content_expr,
-        _display_address_expr,
-    )
+    from tests.support.as_board_paths import _combined_as_content_expr, _display_address_expr
 
     exprs = {
         "combined_as_content": _combined_as_content_expr(
@@ -411,7 +408,7 @@ def test_as_log_write_paths_all_sanitize(client):
 
 def test_append_system_log_escapes_text():
     """system 문구는 사용자 입력 조립본이라 생성 지점에서 escape 한다(렌더는 |safe)."""
-    from foms.services.orders.as_log import append_system_log
+    from tests.support.as_visits_paths import append_system_log
 
     sd = {"shipment": {}}
     entry = append_system_log(sd, text=_XSS_PAYLOAD + " <b>굵게</b>")

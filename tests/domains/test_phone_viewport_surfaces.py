@@ -38,6 +38,7 @@ from tests.support.asset_urls import asset_url_call
 from foms.services import feature_flags
 from tests.support.v3_shell_cohort import login_cohort_admin as _login
 from tests.support.v3_shell_cohort import fragment_body
+from tests.support.as_board_paths import source as as_source
 
 ROOT = Path(__file__).resolve().parents[2]
 SHELL_HEADERS = {"X-FOMS-ERP-SHELL": "1"}
@@ -235,10 +236,10 @@ def test_as_phone_pc_table_comes_back_on_request(client, monkeypatch) -> None:
     html = forced.get_data(as_text=True)
     assert 'id="as-dashboard-table"' in html
     assert "data-as-pc-table-deferred" not in html
-    js = (ROOT / "static/js/cs/as-dashboard.js").read_text(encoding="utf-8")
+    js = as_source("static/js/cs/as-dashboard.js")
     assert "[data-as-pc-table-deferred]" in js and "(min-width: 768px)" in js
     assert "foms:as-pc-table-loaded" in js
-    assert "foms:as-pc-table-loaded" in (ROOT / "static/js/cs/as-dashboard-columns.js").read_text(encoding="utf-8")
+    assert "foms:as-pc-table-loaded" in as_source("static/js/cs/as-dashboard-columns.js")
 
 
 # --- 4. 렌더 전 304 키 재료 -------------------------------------------------------
@@ -288,7 +289,7 @@ def test_fragment_etag_differs_between_phone_and_wide_window(client, monkeypatch
 
 @pytest.mark.parametrize(("_path", "tpl", "_gone", "_kept"), SCREENS)
 def test_each_screen_includes_marker_once(_path, tpl, _gone, _kept) -> None:
-    code = re.sub(r"\{#.*?#\}", "", (ROOT / tpl).read_text(encoding="utf-8"), flags=re.S)
+    code = re.sub(r"\{#.*?#\}", "", as_source(tpl), flags=re.S)
     assert code.count(MARKER_TPL) == 1, tpl
     assert (
         "{% if erp_mobile_v2_enabled and not wide_viewport_surfaces %}"

@@ -4,10 +4,7 @@ Batch 5 구조-추출: 라우트 상단 파싱·tab 화이트리스트가 기존
 """
 from flask import request
 
-from foms.services.as_dashboard_filters import (
-    AsDashboardFilters,
-    parse_as_dashboard_filters,
-)
+from tests.support.as_board_paths import AsDashboardFilters, parse_as_dashboard_filters
 
 
 def _parse(app, query_string: str) -> AsDashboardFilters:

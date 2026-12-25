@@ -25,6 +25,7 @@ import re
 from pathlib import Path
 
 import pytest
+from tests.support.as_board_paths import source as as_source
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -55,7 +56,7 @@ SPLIT_SHOW_REMOVED_QUERIES = (
 
 def _read(rel: str) -> str:
     """Return the UTF-8 text of a repo-relative file."""
-    return (ROOT / rel).read_text(encoding="utf-8")
+    return as_source(rel)
 
 
 def _norm(text: str) -> str:
@@ -839,7 +840,7 @@ def test_as_desktop_table_is_not_screen_gated() -> None:
     ``wide_only_surfaces`` 를 붙이면 폰을 가로로 돌리는 순간 화면이 빈다.
     같은 패턴을 복사해 오는 사고를 막으려고 부재를 계약으로 고정한다.
     """
-    body = _read("templates/cs/partials/as_dashboard_body.html")
+    body = as_source("templates/cs/partials/as_dashboard_body.html")
     assert "erp-as-table-wrapper" in body, "AS 표 마커가 사라졌다 — 계약 갱신 필요"
     lines = body.splitlines()
     idx = next(i for i, ln in enumerate(lines) if "erp-as-table-wrapper" in ln)

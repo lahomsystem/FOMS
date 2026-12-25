@@ -3,32 +3,15 @@
 from __future__ import annotations
 
 import datetime
-from typing import Any, Callable
+from typing import Any
 
-from foms.areas.as_board.service.round_parts import (
-    _absorb_cycle_key,
-    _build_rounds,
-    _classify_system_entry,
-    _dday_fields,
-    _entry_cycle,
-    _entry_round,
-    _preview_text,
-    _scoped,
-    _short_md,
-)
-from foms.areas.as_visits.service.availability import as_availability_label
-from foms.areas.as_visits.service.billing_text import as_billing_badge_kind, as_billing_state_text
+from foms.areas.as_board.service.round_card import state_card, symptom_text, visit_values
+from foms.areas.as_board.service.round_entries import Decorate, decorate_with_files, sort_round_entries
+from foms.areas.as_board.service.round_parts import _build_rounds, _scoped
 from foms.areas.as_visits.service.cycle_view import closed_cycle_summaries, cycle_summary, is_history_unknown
-from foms.areas.as_visits.service.log import (
-    _legacy_entries_from_content,
-    current_as_cycle_id,
-    current_as_round,
-    current_reception_entry,
-)
-from foms.areas.as_visits.service.log_view import decorate_entry
+from foms.areas.as_visits.service.log import current_as_round
 from foms.areas.as_visits.service.status import AS_COMPLETED, current_cycle, cycle_status
 from foms.services.erp_display import get_today_kst
-from foms.services.orders.as_installer_done import installer_done_entry
 
 
 def _assign_display_numbers(
@@ -40,7 +23,7 @@ def _assign_display_numbers(
     사용자는 화면의 ``N차`` 를 "이 주문의 몇 번째 AS 처리인가"로 읽는다. 그런데 스탬프
     번호(``as_log[].round`` = ``current_as_round``)는 **한 건 안의 판정 회차**라, 재접수로
     새 건이 열려도 미결 판정이 없으면 그대로 1이다 — 지난 건도 1차, 새 건도 1차로 보인다
-    (production #4434 실사례: ``current_cycle_ordinal == 2`` 인데 배지는 ``1차``).
+    (``current_cycle_ordinal == 2`` 인데 배지는 ``1차``).
     건 순번과 판정 회차가 같은 단어(``차``)를 쓰는 게 원인이다.
 
     그래서 **스탬프는 그대로 두고**(``data-round`` 계약·서버 규약 불변) 표시용 번호만
@@ -65,7 +48,7 @@ def _assign_display_numbers(
             r["closed_cycle"] = closed
         if not rounds:
             # 기록이 한 줄도 없는 건도 번호 한 칸을 먹는다 — 안 그러면 "접수만 하고 아직
-            # 아무것도 안 쓴 건" 뒤에 열린 재접수가 다시 1차로 보인다(사용자 신고 그대로).
+            # 아무것도 안 쓴 건" 뒤에 열린 재접수가 다시 1차로 보인다.
             counter += 1
     for r in unassigned_rounds:
         r["closed_cycle"] = False
@@ -76,7 +59,7 @@ def _pre_cycle_offset(sd: dict) -> int:
     """건(cycle) 기록이 생기기 전에 이미 끝난 AS 가 있으면 1, 아니면 0.
 
     개편 전 주문은 지난 AS 가 ``as_content`` 글(→ legacy 항목)로만 남아 있다. 그 뒤 재접수로
-    첫 건이 열리면 건 순번이 1이라 화면이 "1차"로 보인다(production #3455 실사례 — 지난 AS
+    첫 건이 열리면 건 순번이 1이라 화면이 "1차"로 보인다(지난 AS
     처리 후 재접수인데 1차). 첫 건이 레거시 전환 건이면 legacy 글은 그 건 자신의 원문이고,
     무편집 재접수면 legacy 글이 첫 건 원문과 같으므로 둘 다 밀지 않는다.
     """
@@ -102,7 +85,7 @@ def _build_cycle_groups(
     current_round: int,
     visit_date: str,
     today: datetime.date,
-    decorate: Callable[[dict], dict[str, Any]],
+    decorate: Decorate,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
     """건(cycle) 단위 묶음 조립. 반환 ``(cycle_groups, rounds, unassigned_rounds)``.
 
@@ -150,7 +133,7 @@ def _place_receptions(
 
     예전에는 주문 전체의 첫 접수 하나만 맨 아래 '접수' 줄에 냈다. 재접수로 새 건이 열리면 그
     줄이 지난 건 접수인데 현재 건 아래 붙어 보이고, 지난 건 블록에는 접수 글 · 접수 사진이
-    빠졌다(운영 5332 · 5687, 2026-11-20 "재접수하면 기존 자료가 사라진다").
+    빠졌다(재접수하면 앞 자료가 사라진 것처럼 보였다).
 
     * 현재 건의 접수 → 맨 아래 접수 줄. 지난 건의 접수 → 그 건 블록.
     * 현재 건에 접수 글이 없고 건 표식 없는 옛 접수가 있으면 그 글을 접수 줄에 둔다(예전 동작).
@@ -182,22 +165,6 @@ def _place_receptions(
     return anchor, past
 
 
-def _as_content_is_deleted_reception(sd: dict, entries: list) -> bool:
-    """``shipment.as_content`` 가 **지운** 현재 건 접수 글과 같은가(= 낡은 값이라 증상으로 못 쓴다).
-
-    접수 글 삭제가 as_content 를 같이 비우기 전(2026-11-20 이전)에 지운 주문은 as_content 에
-    지운 글이 남아 있다(운영 5687 "증상: ,"). 그 값을 증상 줄에 다시 내면 지운 글이 살아난다.
-    """
-    cycle_id = current_as_cycle_id(sd)
-    content = str((sd.get("shipment") or {}).get("as_content") or "")
-    if not cycle_id or not content:
-        return False
-    return any(
-        isinstance(e, dict) and e.get("deleted") is True and e.get("type") == "reception"
-        and e.get("cycle_id") == cycle_id and str(e.get("text") or "") == content
-        for e in entries)
-
-
 def _current_cycle_completed(sd: dict) -> bool:
     """지금 건(cycle)이 COMPLETED 인가. 건이 없는 옛 주문은 False."""
 
@@ -218,171 +185,74 @@ def _current_display_round(rounds: list[dict[str, Any]], fallback: int) -> int:
     return max(numbers) if numbers else fallback
 
 
+def _fill_groups(
+    cycle_groups: list[dict[str, Any]],
+    past_receptions: dict[str, dict],
+    completions: dict[str, dict],
+    decorate: Decorate,
+) -> None:
+    """건마다 접수 원문(지난 건만)과 기사님 완료 줄을 붙인다(제자리 변경)."""
+    for group in cycle_groups:
+        cycle_id = str(group["summary"].get("cycle_id") or "")
+        past = past_receptions.get(cycle_id)
+        group["reception"] = decorate(past) if past and not group["is_current"] else None
+        group["completion"] = completions.get(cycle_id)
+
+
+def _asks_verdict(rounds: list[dict[str, Any]]) -> bool:
+    """방문이 끝난 진행 회차가 있어 판정을 물어야 하는가."""
+    open_round = next((r for r in rounds if r["open"]), None)
+    return bool(open_round) and any(
+        s["key"] == "visit" and s["state"] == "done" for s in open_round["slots"])
+
+
 def build_as_round_chart_view(
     sd: dict | None,
     *,
     today: datetime.date | None = None,
     attachments_by_log_id: dict[str, list[dict]] | None = None,
 ) -> dict[str, Any]:
-    """ver7 회차 차트 뷰 조립(표시 시점 비파괴 — sd 를 변경하지 않는다).
+    """기록 창 한 벌을 만든다(sd 를 바꾸지 않는다).
 
-    Args:
-        sd: 주문 structured_data (None 허용).
-        today: 기준일(KST date). 미지정이면 get_today_kst().
-        attachments_by_log_id: as_log 항목 id → 첨부 표시 dict 목록(AS-FRESH-01 T4).
-            호출 라우트가 **1쿼리로 묶어** 주입한다 — 여기서 조회하면 항목마다 쿼리가
-            도는 N+1 이 된다. 미주입이면 기록 줄에 썸네일이 붙지 않는다.
+    ``attachments_by_log_id`` 는 as_log 항목 id → 첨부 목록이다. 여기서 조회하면 항목마다 쿼리가
+    돌아 느려지므로 부르는 쪽이 한 번에 읽어 넘긴다. 없으면 기록 줄에 썸네일이 붙지 않는다.
 
-    Returns:
-        ``{state_card, symptom_preview, rounds(최신 회차 먼저), cycle_groups,
-        unassigned_rounds, reception, legacy, current_round, current_display_round,
-        verdict_prompt, count}``.
-        rounds 항목은 ``{no, open, verdict, summary, visit_md, slots, entries}``.
-        건(cycle)에 속한 회차에는 표시 전용 ``display_no``·``closed_cycle`` 이 더 붙는다
-        (``_assign_display_numbers``). ``current_round``/``no`` 는 스탬프 그대로다 —
-        ``data-round``·``data-current-round`` 계약이 이 값을 읽는다.
-
-        ``cycle_groups`` = ``[{summary, is_current, rounds, reception}]`` — 현재 건이 맨 앞
-        (지난 건의 ``reception`` = 그 건 접수 원문, 현재 건 것은 최상위 ``reception``),
-        그다음 종결 건 최신순. ``rounds`` 는 **현재 건 그룹의 rounds** 와 같은 객체다
-        (건 기록이 없는 개편 전 주문은 건 구분 없는 기존 전체 계산). ``unassigned_rounds``
-        는 ``cycle_id`` 표식이 없는 옛 기록 — 시각으로 추정해 건에 끼워 넣지 않는다.
+    ``rounds`` 는 현재 건의 회차(최신 먼저)이고 ``cycle_groups[0]["rounds"]`` 와 같은 객체다.
+    ``cycle_groups`` 는 현재 건, 그다음 끝난 건 최신순이다. 현재 건의 접수 원문은 맨 바깥
+    ``reception`` 에, 지난 건의 것은 그 건 안에 있다. ``unassigned_rounds`` 는 건 표식이 없는
+    옛 기록이고, 시각으로 짐작해 건에 끼워 넣지 않는다. ``no`` · ``current_round`` 는 저장된
+    번호 그대로다(``data-round`` 가 읽는다). 화면에 보이는 번호는 ``display_no`` 다.
     """
 
     today = today or get_today_kst()
     sd = sd if isinstance(sd, dict) else {}
-    files_map = attachments_by_log_id if isinstance(attachments_by_log_id, dict) else {}
-
-    def _decorate(entry: dict) -> dict[str, Any]:
-        """decorate_entry + 그 기록에 결합된 첨부(files)."""
-        out = decorate_entry(entry)
-        files = files_map.get(str(entry.get("id") or ""))
-        if files:
-            out["files"] = list(files)
-        return out
-
+    decorate = decorate_with_files(attachments_by_log_id if isinstance(attachments_by_log_id, dict) else {})
     shipment = sd.get("shipment") or {}
-    schedule = sd.get("schedule") if isinstance(sd.get("schedule"), dict) else {}
-    as_visit = schedule.get("as_visit") if isinstance(schedule.get("as_visit"), dict) else {}
-    visit_date = str(as_visit.get("date") or "").strip() or str(
-        shipment.get("as_visit_date") or "").strip()
-
-    first_receptions: dict[str, tuple[int, int, dict]] = {}
-    legacy: list[dict] = []
-    histories: dict[str, list[dict]] = {
-        "visit": [], "availability": [], "billing": [], "other": []}
-    # 버킷 키 = (cycle_id, round) — 건 표식이 없는 옛 항목은 cycle_id 자리가 ''.
-    round_people: dict[tuple[str, int], list[tuple[str, int, dict]]] = {}
-    round_systems: dict[tuple[str, int], list[dict]] = {}
-    round_verdicts: dict[tuple[str, int], dict] = {}
-    human_count = 0
-
-    # 건이 하나뿐인 주문에서는 표식 없는 옛 기록도 그 건 몫이다(_absorb_cycle_key).
-    absorb_cycle = _absorb_cycle_key(sd)
-
     entries = shipment.get("as_log") if isinstance(shipment.get("as_log"), list) else []
-    # 기사님이 직접 끝낸 건의 완료 줄: 회차 줄이 아니라 건마다 초록 "AS 완료" 블록으로 뽑는다.
-    done_cycle_by_entry: dict[str, str] = {}
-    lifecycle = sd.get("as_lifecycle") if isinstance(sd.get("as_lifecycle"), dict) else {}
-    for cyc in lifecycle.get("cycles") or []:
-        done = installer_done_entry(sd, cyc) if isinstance(cyc, dict) else None
-        if done and done.get("id"):
-            done_cycle_by_entry[str(done["id"])] = str(cyc.get("cycle_id") or "")
-    completions: dict[str, dict] = {}
-    if not entries:
-        # as_log 미생성(영구화 전) 주문: as_content 를 읽기 전용 legacy 로 lazy 변환 —
-        # 표시 시점 비파괴(build_as_timeline_view 와 같은 계약). 없으면 이전 기록이
-        # 차트에서 통째로 사라진다.
-        legacy = [_decorate(x) for x in _legacy_entries_from_content(shipment)]
-    for idx, e in enumerate(entries):
-        if not isinstance(e, dict) or e.get("deleted") is True:
-            continue
-        key = (_entry_cycle(e) or absorb_cycle, _entry_round(e))
-        etype = e.get("type")
-        if str(e.get("id") or "") in done_cycle_by_entry:
-            human_count += 1
-            completions[done_cycle_by_entry[str(e["id"])]] = _decorate(e)
-        elif e.get("legacy") is True:
-            legacy.append(_decorate(e))
-        elif etype == "system":
-            histories[_classify_system_entry(str(e.get("text") or ""))].append(_decorate(e))
-            round_systems.setdefault(key, []).append(e)
-        elif etype == "reception" and key[0] not in first_receptions:
-            human_count += 1
-            first_receptions[key[0]] = (idx, key[1], e)   # 건마다 첫 접수 = 그 건의 접수 원문
-        elif etype == "verdict":
-            human_count += 1
-            # 같은 회차 재판정(정정)은 마지막 판정이 이긴다 — 이전 판정은 기록 표에 남는다.
-            prev = round_verdicts.get(key)
-            if prev is not None:
-                round_people.setdefault(key, []).append(
-                    (prev.get("ts") or "", -1, prev))
-            round_verdicts[key] = e
-        else:
-            human_count += 1
-            round_people.setdefault(key, []).append((e.get("ts") or "", idx, e))
-
-    anchor, past_receptions = _place_receptions(sd, first_receptions, round_people)
-    reception = _decorate(anchor) if anchor else None
+    sorted_entries = sort_round_entries(sd, entries, decorate)
+    anchor, past_receptions = _place_receptions(sd, sorted_entries.first_receptions, sorted_entries.people)
+    reception = decorate(anchor) if anchor else None
 
     current = current_as_round(sd)
     # 회차 목록: 기록·판정이 있는 회차 ∪ 현재 회차(막 열린 빈 회차 포함)를 **건 안에서만**.
     cycle_groups, rounds, unassigned_rounds = _build_cycle_groups(
-        sd, buckets=(round_people, round_systems, round_verdicts),
-        current_round=current, visit_date=visit_date, today=today, decorate=_decorate)
-    for group in cycle_groups:
-        past = past_receptions.get(str(group["summary"].get("cycle_id") or ""))
-        group["reception"] = _decorate(past) if past and not group["is_current"] else None
-        group["completion"] = completions.get(str(group["summary"].get("cycle_id") or ""))
-
-    open_round = next((r for r in rounds if r["open"]), None)
-    verdict_prompt = bool(open_round) and any(
-        s["key"] == "visit" and s["state"] == "done" for s in open_round["slots"])
-
-    billing = shipment.get("as_billing")
-    availability = as_visit.get("availability")
-    availability = availability if isinstance(availability, dict) and availability else None
-    # 증상 = 현재 건의 접수 원문(기록 수정이 바로 보이게) → 없으면 as_content.
-    cur_reception = current_reception_entry(sd)
-    symptom = (_preview_text(cur_reception.get("text")) if cur_reception else "") or (
-        "" if _as_content_is_deleted_reception(sd, entries) else _preview_text(shipment.get("as_content"))) or (
-        _preview_text(reception.get("text")) if reception else "")
+        sd, buckets=(sorted_entries.people, sorted_entries.systems, sorted_entries.verdicts),
+        current_round=current, visit_date=visit_values(sd)[1], today=today, decorate=decorate)
+    _fill_groups(cycle_groups, past_receptions, sorted_entries.completions, decorate)
     return {
-        "state_card": {
-            "visit": {
-                "date": visit_date, "md": _short_md(visit_date),
-                "time": str(as_visit.get("time") or "").strip(),
-                "history": histories["visit"], **_dday_fields(visit_date, today),
-            },
-            "availability": {
-                "label": as_availability_label(availability),
-                "note": str((availability or {}).get("note") or "").strip(),
-                # 편집 칩(erp-as-avail-chip)의 data-avail-* 프리필용 raw 값 —
-                # 팝오버는 목록 칩과 같은 as-dashboard.js 위임을 그대로 탄다.
-                "days": str((availability or {}).get("days") or "").strip(),
-                "time": str((availability or {}).get("time") or "").strip(),
-                "history": histories["availability"],
-            },
-            "billing": {
-                "kind": as_billing_badge_kind(billing),
-                "state_text": as_billing_state_text(billing),
-                "history": histories["billing"],
-            },
-            "other_history": histories["other"],
-        },
-        "symptom_preview": symptom,
+        "state_card": state_card(sd, sorted_entries.histories, today),
+        "symptom_preview": symptom_text(sd, entries, reception),
         "rounds": rounds,
         "cycle_groups": cycle_groups,
         "unassigned_rounds": unassigned_rounds,
         "reception": reception,
         "completion": cycle_groups[0]["completion"] if cycle_groups else None,
-        # 지금 건이 끝난 건인가 — 머리 글을 '완결'로 보이게 하는 표시용 값(판정 기록은 건드리지 않는다).
-        # 사무실이 끝내도 기사님이 끝내도 같고, 판정이 없어도 완결이다.
+        # 머리 글을 '완결'로 보이게 하는 표시용 값. 누가 끝냈든, 판정이 없어도 완결이다.
         "cycle_completed": _current_cycle_completed(sd),
-        "legacy": legacy,
+        "legacy": sorted_entries.legacy,
         "current_round": current,
         # 화면 표기용 회차 — 스탬프(current_round)와 달리 건을 넘어 이어서 센다.
         "current_display_round": _current_display_round(rounds, current),
-        "verdict_prompt": verdict_prompt,
-        "count": human_count + len(legacy),
+        "verdict_prompt": _asks_verdict(rounds),
+        "count": sorted_entries.human_count + len(sorted_entries.legacy),
     }

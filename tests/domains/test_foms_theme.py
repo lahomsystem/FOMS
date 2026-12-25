@@ -3,6 +3,7 @@
 from pathlib import Path
 
 from tests.support.asset_urls import asset_url_call
+from tests.support.as_board_paths import source as as_source
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -186,10 +187,10 @@ def test_as_schedule_equal_columns_and_no_row_class_on_dates():
     행 클래스(.erp-pro-order-card__row)를 날짜 칸에 달지 않는 계약은 그대로다 — 달면 레거시
     카드 JS·배경 규칙이 v2 타일에 새어 든다.
     """
-    css = _read("static/css/components/foms-as-mobile-card.css")
+    css = as_source("static/css/components/foms-as-mobile-card.css")
     assert "grid-template-columns: repeat(2, minmax(0, 1fr))" in css
-    card = _read("templates/cs/partials/as_mobile_order_card.html")
-    macros = _read("templates/cs/partials/as_card_macros.html")
+    card = as_source("templates/cs/partials/as_mobile_order_card.html")
+    macros = as_source("templates/cs/partials/as_card_macros.html")
     assert "erp-as-mobile-card__date--received erp-pro-order-card__row" not in card
     assert "erp-as-mobile-card__date--visit erp-pro-order-card__row" not in card
     tile_macro = macros.split("macro render_as_date_tile")[1].split("endmacro")[0]

@@ -17,11 +17,17 @@ from werkzeug.security import generate_password_hash
 
 from db import db_session
 from foms.services.order_event_display import generate_change_description, translate_event_type_to_korean
-from foms.services.orders.as_cancel_policy import as_cancel_allowed, user_may_cancel_as
-from foms.services.orders.as_cycle_cancel import DRAWING_OPEN_MESSAGE, NOT_RECEIVED_MESSAGE
-from foms.services.orders.as_cycle_view import as_cycle_detail_payload, current_cycle_ordinal
 from foms.services.orders.state_axes import read_as_status
 from models import Order, OrderEvent, OrderScheduleDate, SecurityLog, User
+from tests.support.as_visits_paths import (
+    DRAWING_OPEN_MESSAGE,
+    NOT_RECEIVED_MESSAGE,
+    as_cancel_allowed,
+    as_cycle_detail_payload,
+    current_cycle_ordinal,
+    user_may_cancel_as,
+)
+from tests.support.as_board_paths import source as as_source
 
 _seq = itertools.count(1)
 REASON = "다른 고객 주문에 잘못 접수"
@@ -338,8 +344,7 @@ def test_as_round_chart_draws_cancel_button_only_when_allowed(client) -> None:
     assert marker in client.get(f"/erp/as/timeline/{oid}").get_data(as_text=True)
     assert marker in client.get(f"/erp/as/card-detail/{oid}").get_data(as_text=True)
     assert "data-erp-as-cancel" not in client.get(f"/erp/as/timeline/{oid}?readonly=1").get_data(as_text=True)
-    assert "erp-as-cancel.js') }}" in open(
-        "templates/cs/partials/as_dashboard_body.html", encoding="utf-8").read()
+    assert "erp-as-cancel.js') }}" in as_source("templates/cs/partials/as_dashboard_body.html")
 
     client.post(f"/api/orders/{oid}/as/start", json={"reason": "방문", "description": "점검"})
     assert "data-erp-as-cancel" not in client.get(f"/erp/as/timeline/{oid}").get_data(as_text=True)

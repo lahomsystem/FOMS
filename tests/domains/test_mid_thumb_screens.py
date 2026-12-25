@@ -26,13 +26,14 @@ from foms.services.files import list_thumb as lt
 from models import OrderAttachment, User
 from tests.support.client_helpers import client_for_user_or_anon as _client
 from tests.support.thumb_seed import attach_file as _attach, make_thumb_order as _order
+from tests.support.as_board_paths import files as as_files, source as as_source
 
 ROOT = Path(__file__).resolve().parents[2]
 _counter = itertools.count(1)
 
 
 def _read(rel: str) -> str:
-    return (ROOT / rel).read_text(encoding="utf-8")
+    return as_source(rel)
 
 
 def _thumb(key: str) -> str:
@@ -60,7 +61,7 @@ def _as_attach(order_id: int, name: str, *, file_type: str = "image", thumbnail_
 
 
 def test_as_compare_grid_thumb_is_640_and_viewer_original(app):
-    from foms.services.as_dashboard_display import batch_resolve_as_compare_photos
+    from tests.support.as_board_paths import batch_resolve_as_compare_photos
 
     order = _order()
     order.as_completed_date = "2026-11-10"
@@ -86,7 +87,7 @@ def test_as_compare_grid_thumb_is_640_and_viewer_original(app):
 
 
 def test_as_compare_template_lightbox_reads_full_not_src():
-    body = _read("templates/cs/partials/tablet_as_compare_body.html")
+    body = as_source("templates/cs/partials/tablet_as_compare_body.html")
     tags = re.findall(r'<img class="foms-as-compare-thumb"[^>]*>', body, flags=re.S)
     assert len(tags) == 2
     for tag in tags:
@@ -96,13 +97,13 @@ def test_as_compare_template_lightbox_reads_full_not_src():
 
 def test_as_phone_card_thumbnail_unchanged_control(app, monkeypatch):
     """대조군: AS 폰 카드(44px) 주소 · 스위치는 이번 범위 밖 — 원본 보기 길 그대로."""
-    import foms.services.as_dashboard_display as asd
+    from tests.support.as_board_paths import batch_resolve_as_thumbnail_urls, patch_target
 
     order = _order()
     att = _as_attach(order.id, "card.jpg")
-    monkeypatch.setattr(asd, "as_thumb_enabled", lambda **k: True)
-    assert asd.batch_resolve_as_thumbnail_urls([order.id], db_session) == {order.id: _view(att.storage_key)}
-    src = _read("foms/services/as_dashboard_display.py")
+    monkeypatch.setattr(*patch_target("as_thumb_enabled"), lambda **k: True)
+    assert batch_resolve_as_thumbnail_urls([order.id], db_session) == {order.id: _view(att.storage_key)}
+    src = as_source("foms/services/as_dashboard_display.py")
     assert "    if not as_thumb_enabled() or not order_ids:" in src  # 스위치 호출 모양도 그대로
 
 
@@ -338,9 +339,10 @@ def test_revision_target_cards_640_with_original_fallback():
 def test_changed_js_passes_node_check(rel):
     node = shutil.which("node")
     assert node, "node must be on PATH"
-    proc = subprocess.run([node, "--check", str(ROOT / rel)], capture_output=True, text=True,
-                          encoding="utf-8", errors="replace")
-    assert proc.returncode == 0, proc.stderr or proc.stdout
+    for path in as_files(rel):
+        proc = subprocess.run([node, "--check", str(path)], capture_output=True, text=True,
+                              encoding="utf-8", errors="replace")
+        assert proc.returncode == 0, proc.stderr or proc.stdout
 
 
 def test_no_new_db_query_for_mid_urls():

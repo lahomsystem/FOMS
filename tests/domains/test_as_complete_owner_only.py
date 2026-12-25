@@ -6,10 +6,10 @@ from __future__ import annotations
 
 import pytest
 
-from foms.services.orders.as_cycle_service import cycle_status
 from tests.domains import test_as_done_phone_screen as phone
 from tests.domains.test_as_cancel import _login
 from tests.domains.test_as_installer_done_api import _assign, _cycle, _done, _open_as, _snapshot, _today
+from tests.support.as_visits_paths import cycle_status
 
 
 def _done_by_date_field(client, oid: int):

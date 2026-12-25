@@ -9,13 +9,13 @@
 from __future__ import annotations
 
 import re
-from pathlib import Path
 
 
 from db import db_session
 from models import Order
 from functools import partial
 from tests.support.session_login import login_admin_user
+from tests.support.as_board_paths import source as as_source
 
 
 _login_as_admin = partial(login_admin_user, username="erp_as_date_tile_admin", name="ERP AS Date Tile Admin")
@@ -35,7 +35,7 @@ def _kst_today():
 def test_as_mobile_date_view_formats_weekday_year_today_and_overdue():
     import datetime
 
-    from foms.services.as_dashboard_display import build_as_mobile_date_view
+    from tests.support.as_board_paths import build_as_mobile_date_view
 
     today = datetime.date(2026, 9, 28)  # 월요일
     view = build_as_mobile_date_view(
@@ -206,8 +206,7 @@ def test_as_dashboard_js_v2_tile_sync_contract():
     - '오늘'은 #as-dashboard-config[data-as-today](서버 KST).
     - v2 카드의 미결 버튼은 타일 안이 아니라 footer 칩으로 넣고 뺀다.
     """
-    root = Path(__file__).resolve().parents[2]
-    js = (root / "static/js/cs/as-dashboard.js").read_text(encoding="utf-8").replace("\r\n", "\n")
+    js = as_source("static/js/cs/as-dashboard.js").replace("\r\n", "\n")
     visuals = js.split("function syncDateFieldVisuals(")[1].split("\n    }\n")[0]
     assert "closest('.erp-as-date-tile')" in visuals
     assert "refreshAsCardDateTiles(card, field, value)" in visuals
@@ -228,8 +227,7 @@ def test_as_dashboard_js_keeps_badge_color_and_pending_icon_after_save():
        때만 --cs 를 켜서 저장 직후 'AS접수' 배지가 색을 잃고 사라졌다.
     ② 미결 칩: v2 칩은 아이콘 + <span> 이라 textContent 로 덮으면 아이콘이 지워졌다.
     """
-    root = Path(__file__).resolve().parents[2]
-    js = (root / "static/js/cs/as-dashboard.js").read_text(encoding="utf-8").replace("\r\n", "\n")
+    js = as_source("static/js/cs/as-dashboard.js").replace("\r\n", "\n")
     apply_ui = js.split("function applyOrderUiFromResponse(")[1].split("\n    }\n")[0]
     assert "toggle('foms-stage-badge--cs', status !== 'AS_COMPLETED')" in apply_ui
     assert "toggle('foms-stage-badge--cs', asPending)" not in apply_ui

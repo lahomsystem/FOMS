@@ -22,7 +22,6 @@ from types import SimpleNamespace
 import pytest
 
 from db import db_session
-from foms.services import as_dashboard_display as display
 from foms.services.auth import freelancer_screens
 from foms.services.auth.freelancer_scope import FREELANCER_ALLOWED_ENDPOINTS
 from foms.services.datetime_kst import get_today_kst
@@ -31,6 +30,11 @@ from foms.services.sales_commission.settings import load_settings, save_freelanc
 from models import Order, OrderFreelancerLink, OrderScheduleDate, User
 from tests.domains.test_auth_finance import _make_user
 from tests.support.client_helpers import client_logged_in as _client
+from tests.support.as_board_paths import (
+    _freelancer_ref_reader,
+    apply_sales_delivery_display_fields,
+    apply_schedule_link_drift_fields,
+)
 
 _seq = itertools.count(1)
 PHONE = "02-0000-0000"
@@ -324,14 +328,14 @@ def _as_rows(ids) -> list[Order]:
 def test_display_filter_is_a_no_op_for_non_freelancers(world, app):
     with app.app_context():
         staff = db_session.get(User, world.staff.id)
-        assert display._freelancer_ref_reader(None) is None
-        assert display._freelancer_ref_reader(staff) is None
+        assert _freelancer_ref_reader(None) is None
+        assert _freelancer_ref_reader(staff) is None
         rows = _as_rows(world.ids)
-        base_banner = display.apply_schedule_link_drift_fields(rows, db_session)
-        base_summary = display.apply_sales_delivery_display_fields(rows, db_session)
+        base_banner = apply_schedule_link_drift_fields(rows, db_session)
+        base_summary = apply_sales_delivery_display_fields(rows, db_session)
         before = _display_snapshot(rows)
-        staff_banner = display.apply_schedule_link_drift_fields(rows, db_session, viewer=staff)
-        staff_summary = display.apply_sales_delivery_display_fields(rows, db_session, viewer=staff)
+        staff_banner = apply_schedule_link_drift_fields(rows, db_session, viewer=staff)
+        staff_summary = apply_sales_delivery_display_fields(rows, db_session, viewer=staff)
         assert (staff_banner, staff_summary, _display_snapshot(rows)) == (base_banner, base_summary, before)
         assert base_banner["count"] == 3 and base_summary["delivered"] == 3
 
@@ -340,8 +344,8 @@ def test_display_filter_hides_only_unreadable_refs_for_freelancer(world, app):
     with app.app_context():
         fl_user = db_session.get(User, world.fl.id)
         rows = {r.id: r for r in _as_rows(world.ids)}
-        banner = display.apply_schedule_link_drift_fields(list(rows.values()), db_session, viewer=fl_user)
-        summary = display.apply_sales_delivery_display_fields(list(rows.values()), db_session, viewer=fl_user)
+        banner = apply_schedule_link_drift_fields(list(rows.values()), db_session, viewer=fl_user)
+        summary = apply_sales_delivery_display_fields(list(rows.values()), db_session, viewer=fl_user)
         ids = world.ids
         assert rows[ids.own_as_a].schedule_link_drift["state"] == "none"      # 남의 기준 주문 → 링크 없음처럼
         assert rows[ids.own_as_b].schedule_link_drift["ref_label"] == OWN_REF  # 내 기준 주문 → 그대로

@@ -11,11 +11,11 @@ from pathlib import Path
 import pytest
 from flask import render_template
 
-from foms.services.orders.as_assignees import build_history_line, note_assign_on_change
 from foms.services.shipment.main_installers import MAIN_INSTALLERS_KEY
 from tests.domains import test_construction_finish_completed as crew
 from tests.domains.test_as_assignees_on_change import _as_tab
 from tests.domains.test_as_cancel import _cancel, _login, _order, _reload
+from tests.support.as_visits_paths import build_history_line, note_assign_on_change, patch_target
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -104,10 +104,8 @@ def test_crew_register_on_held_order_writes_nothing(client) -> None:
 # ── 3. 고른 AS 기사에게 배정 알림 ───────────────────────────────────────────────
 
 def test_register_notifies_newly_picked_technician(client, monkeypatch) -> None:
-    import foms.api.cs.as_orders as as_orders
-
     calls: list[list[str]] = []
-    monkeypatch.setattr(as_orders, "notify_installer_assigned",
+    monkeypatch.setattr(*patch_target("notify_installer_assigned"),
                         lambda db, order, names, *, actor_user_id=None: calls.append(list(names)) or 0)
     _login(client)
     oid = _order(stage="COMPLETED")
@@ -120,10 +118,8 @@ def test_register_notifies_newly_picked_technician(client, monkeypatch) -> None:
 
 def test_register_notifies_the_same_installer_picked_again(client, monkeypatch) -> None:
     """지금 시공자를 그대로 AS 기사로 골라도 알림이 간다(사장님 2026-12-23 "보내기"). 대조군 넷은 안 간다."""
-    import foms.api.cs.as_orders as as_orders
-
     calls: list[list[str]] = []
-    monkeypatch.setattr(as_orders, "notify_installer_assigned",
+    monkeypatch.setattr(*patch_target("notify_installer_assigned"),
                         lambda db, order, names, *, actor_user_id=None: calls.append(list(names)) or 0)
     _login(client)
     oid = _order(stage="COMPLETED")

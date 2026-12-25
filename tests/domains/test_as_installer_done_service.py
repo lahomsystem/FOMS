@@ -5,14 +5,13 @@ import datetime
 from types import SimpleNamespace
 
 from foms.services.datetime_kst import get_today_kst
-from foms.services.orders import as_cycle_service
-from foms.services.orders import as_log
 from foms.services.orders.as_installer_done import (
     INSTALLER_DONE_KEY,
     can_modify_installer_done,
     installer_done_entry,
     mark_installer_done,
 )
+from tests.support.as_visits_paths import as_log, current_cycle, patch_target, reopen_as_cycle
 
 _TODAY = get_today_kst().strftime("%Y-%m-%d")
 _YESTERDAY = (get_today_kst() - datetime.timedelta(days=1)).strftime("%Y-%m-%d")
@@ -61,7 +60,7 @@ def test_completion_is_not_a_client_type():
 
 def test_mark_and_entry_roundtrip():
     sd, entry = _done_sd()
-    assert as_cycle_service.current_cycle(sd)[INSTALLER_DONE_KEY] == entry["id"]
+    assert current_cycle(sd)[INSTALLER_DONE_KEY] == entry["id"]
     assert installer_done_entry(sd) is entry
 
 
@@ -103,15 +102,15 @@ def test_office_user_can_modify_same_day():
 
 def test_reopen_removes_key(monkeypatch):
     sd, _ = _done_sd()
-    cycle = as_cycle_service.current_cycle(sd)
+    cycle = current_cycle(sd)
     assert INSTALLER_DONE_KEY in cycle
     order = SimpleNamespace(as_completed_date=_TODAY)
 
     def _fake_run(session, **kwargs):
         return kwargs["apply"](sd, order)
 
-    monkeypatch.setattr(as_cycle_service, "_run_as_command", _fake_run)
-    as_cycle_service.reopen_as_cycle(
+    monkeypatch.setattr(*patch_target("_run_as_command"), _fake_run)
+    reopen_as_cycle(
         None, order_id=1, actor_user_id=7, reason="기사 완료 취소",
         scope_hash="s", request_hash="r")
     assert INSTALLER_DONE_KEY not in cycle

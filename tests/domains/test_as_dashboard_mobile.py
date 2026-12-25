@@ -2,19 +2,20 @@
 
 from __future__ import annotations
 
-from pathlib import Path
 from unittest.mock import patch
 
 
 from db import db_session
-from foms.services.as_dashboard_display import (
-    as_stage_badge_modifier,
-    as_thumb_enabled,
-    batch_resolve_as_thumbnail_urls,
-)
 from models import Order, OrderAttachment
 from functools import partial
 from tests.support.session_login import login_admin_user
+from tests.support.as_board_paths import (
+    as_stage_badge_modifier,
+    as_thumb_enabled,
+    batch_resolve_as_thumbnail_urls,
+    patch_target,
+    source as as_source,
+)
 
 
 _login_as_admin = partial(login_admin_user, username="erp_as_mobile_admin", name="ERP AS Mobile Admin")
@@ -125,7 +126,7 @@ def test_batch_resolve_as_thumbnail_urls_skips_when_disabled(monkeypatch):
     assert batch_resolve_as_thumbnail_urls([1, 2], db_session) == {}
 
 
-@patch("foms.services.as_dashboard_display.build_file_view_url", return_value="/files/as-thumb")
+@patch.object(*patch_target("build_file_view_url"), return_value="/files/as-thumb")
 def test_batch_resolve_as_thumbnail_urls_first_as_image(mock_url, monkeypatch, app):
     monkeypatch.setenv("FOMS_V3_AS_THUMB_ENABLED", "true")
     order = _create_as_order()
@@ -158,10 +159,9 @@ def test_batch_resolve_as_thumbnail_urls_first_as_image(mock_url, monkeypatch, a
 
 
 def test_as_dashboard_mobile_v2_wiring_contract():
-    root = Path(__file__).resolve().parents[2]
-    body_src = (root / "templates/cs/partials/as_dashboard_body.html").read_text(encoding="utf-8")
-    card_src = (root / "templates/cs/partials/as_mobile_order_card.html").read_text(encoding="utf-8")
-    css_src = (root / "static/css/components/foms-as-mobile-card.css").read_text(encoding="utf-8")
+    body_src = as_source("templates/cs/partials/as_dashboard_body.html")
+    card_src = as_source("templates/cs/partials/as_mobile_order_card.html")
+    css_src = as_source("static/css/components/foms-as-mobile-card.css")
 
     # 카드 CSS 링크는 body 파셜에 있어야 fast-tab 프래그먼트(head 없음)에도 실려 FOUC가 없다
     assert "foms-as-mobile-card.css" in body_src
@@ -200,8 +200,7 @@ def test_as_mobile_first_screen_cards_are_never_deferred():
     """
     import re
 
-    root = Path(__file__).resolve().parents[2]
-    css_src = (root / "static/css/components/foms-as-mobile-card.css").read_text(encoding="utf-8")
+    css_src = as_source("static/css/components/foms-as-mobile-card.css")
     scope = "body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true']"
 
     card = _css_rule_body(css_src, f"{scope} .erp-as-mobile-card--v2")
@@ -225,8 +224,7 @@ def test_as_mobile_sticky_bar_bleed_is_paired_with_list_padding_in_same_file():
     list padding 을 .foms-shell-body(v2 surfaces 묶음)에서만 받았는데, 그 묶음이 빠진
     화면에서는 padding 이 0 이었다. 이 파일이 두 값을 함께 쥐면 어느 묶음이 오든 맞는다.
     """
-    root = Path(__file__).resolve().parents[2]
-    css_src = (root / "static/css/components/foms-as-mobile-card.css").read_text(encoding="utf-8")
+    css_src = as_source("static/css/components/foms-as-mobile-card.css")
     scope = "body.erp-mobile-v2-layout .erp-as-dashboard[data-erp-mobile-v2='true']"
 
     sticky = _css_rule_body(css_src, f"{scope} .erp-as-mobile-list__sticky")
@@ -238,7 +236,7 @@ def test_as_mobile_sticky_bar_bleed_is_paired_with_list_padding_in_same_file():
     # 좌우만 쥔다 — 위아래·하단 네비 여백은 셸(.foms-shell-body)이 계속 소유한다.
     assert "padding:" not in listing
 
-    body_src = (root / "templates/cs/partials/as_dashboard_body.html").read_text(encoding="utf-8")
+    body_src = as_source("templates/cs/partials/as_dashboard_body.html")
     # 바와 list 가 같은 section 안(바가 list 의 직계 자식)이어야 padding 상쇄가 성립한다.
     import re
 
@@ -256,12 +254,11 @@ def test_as_record_input_is_explicit_save_only():
     quick-add 는 append-only 로그라 blur 로 조용히 append 되면 오타 한 번이 영구 기록이 된다 —
     submit(버튼) 또는 Ctrl/⌘+Enter 로만 전송되어야 한다.
     """
-    root = Path(__file__).resolve().parents[2]
     # Batch 5: inline JS가 static/js/cs/as-dashboard.js로 이동 → 표면(템플릿+모듈) 합본 검사
     body_src = (
-        (root / "templates/cs/partials/as_dashboard_body.html").read_text(encoding="utf-8")
+        as_source("templates/cs/partials/as_dashboard_body.html")
         + "\n"
-        + (root / "static/js/cs/as-dashboard.js").read_text(encoding="utf-8")
+        + as_source("static/js/cs/as-dashboard.js")
     )
     # 구 자동저장 경로(디바운스·blur flush·재배선) 전부 제거
     for retired in ("scheduleAsContentSave", "flushAsContentIfNeeded", "bindAsContentAutosaveInputs"):
@@ -308,8 +305,8 @@ def test_as_dashboard_renders_mobile_v2_markup(client, monkeypatch):
     )
     db_session.commit()
 
-    with patch(
-        "foms.services.as_dashboard_display.build_file_view_url",
+    with patch.object(
+        *patch_target("build_file_view_url"),
         return_value="/files/as-view",
     ):
         response = client.get("/erp/as?tab=incomplete")
@@ -427,9 +424,8 @@ def test_as_fast_tab_fragment_includes_card_css(client, monkeypatch):
 def test_as_x_ignore_is_on_list_containers_not_on_screen_root():
     """x-ignore 는 목록 칸에만 — 화면 뿌리에 걸면 그 안의 Alpine 토스트 호스트가 죽어, 다른 탭에서 AS 로
     넘어온 뒤 토스트가 안 떴다(2026-11-18). 뿌리 태그에는 없고, PC 표 · 카드 목록 칸에는 있어야 한다."""
-    from pathlib import Path
 
-    body = (Path(__file__).resolve().parents[2] / "templates/cs/partials/as_dashboard_body.html").read_text(encoding="utf-8")
+    body = as_source("templates/cs/partials/as_dashboard_body.html")
     root_tag = body[body.index('<div class="erp-pro erp-mobile-shell erp-as-dashboard"'):]
     root_tag = root_tag[: root_tag.index(">")]
     assert "x-ignore" not in root_tag

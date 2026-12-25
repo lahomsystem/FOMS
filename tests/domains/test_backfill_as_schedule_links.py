@@ -9,8 +9,8 @@ from datetime import date
 from db import db_session
 from models import Order, OrderEvent
 
-from foms.services.orders.as_schedule_link import SOURCE_SHIPMENT, read_link
 from tools.ops.backfill_as_schedule_links import EVENT_TYPE, run_backfill
+from tests.support.as_visits_paths import SOURCE_SHIPMENT, read_link
 
 
 def _make_ship_and_as_orders() -> tuple[Order, Order]:

@@ -1,12 +1,12 @@
 import re
 from datetime import date
-from pathlib import Path
 
 
 from db import db_session
 from models import Order
 from functools import partial
 from tests.support.session_login import login_admin_user
+from tests.support.as_board_paths import source as as_source
 
 
 def _as_surface_src():
@@ -15,11 +15,10 @@ def _as_surface_src():
     Batch 5에서 inline JS가 static/js/cs/as-dashboard.js로 이동했다. 동작 계약 토큰은
     템플릿과 모듈 어느 쪽에 있든 'AS 표면'에 존재하면 충족이므로 둘을 합쳐 검사한다.
     """
-    root = Path(__file__).resolve().parents[2]
     return (
-        (root / "templates/cs/partials/as_dashboard_body.html").read_text(encoding="utf-8")
+        as_source("templates/cs/partials/as_dashboard_body.html")
         + "\n"
-        + (root / "static/js/cs/as-dashboard.js").read_text(encoding="utf-8")
+        + as_source("static/js/cs/as-dashboard.js")
     )
 
 
@@ -73,9 +72,8 @@ def test_as_dashboard_scopes_by_as_axis_not_status():
     (2026-08-14 사고 55건). 이 계약이 그 술어로 되돌아가는 회귀를 잡는다.
     (구 계약: status IN ('AS','AS_RECEIVED','AS_COMPLETED') + status == 'AS' 리터럴 요구)
     """
-    root = Path(__file__).resolve().parents[2]
-    route_src = (root / "foms/web/cs/as_dashboard.py").read_text(encoding="utf-8")
-    helper_src = (root / "foms/services/as_dashboard_helpers.py").read_text(encoding="utf-8")
+    route_src = as_source("foms/web/cs/as_dashboard.py")
+    helper_src = as_source("foms/services/as_dashboard_helpers.py")
 
     assert "erp_as_scope_condition()" in route_src
     assert "Order.as_axis_status.isnot(None)" in helper_src
@@ -85,16 +83,9 @@ def test_as_dashboard_scopes_by_as_axis_not_status():
 
 
 def test_as_pc_and_mobile_workflow_affordances_are_present():
-    root = Path(__file__).resolve().parents[2]
-    body = (root / "templates/cs/partials/as_dashboard_body.html").read_text(
-        encoding="utf-8"
-    )
-    mobile_card = (root / "templates/cs/partials/as_mobile_order_card.html").read_text(
-        encoding="utf-8"
-    )
-    card_macros = (root / "templates/cs/partials/as_card_macros.html").read_text(
-        encoding="utf-8"
-    )
+    body = as_source("templates/cs/partials/as_dashboard_body.html")
+    mobile_card = as_source("templates/cs/partials/as_mobile_order_card.html")
+    card_macros = as_source("templates/cs/partials/as_card_macros.html")
 
     body = body + "\n" + _as_surface_src()
 
@@ -115,9 +106,7 @@ def test_as_pc_and_mobile_workflow_affordances_are_present():
 
 def test_as_dashboard_script_runs_after_erp_shell_fragment_swap():
     """AS fragment 재삽입 뒤에도 날짜/일정찾기 이벤트가 다시 붙어야 한다."""
-    template = (
-        Path(__file__).resolve().parents[2] / "templates/cs/partials/as_dashboard_body.html"
-    ).read_text(encoding="utf-8")
+    template = as_source("templates/cs/partials/as_dashboard_body.html")
     # 프래그먼트는 외부 모듈을 src로 참조 → erp-shell activateScripts가 swap마다 재실행한다.
     assert "js/cs/as-dashboard.js" in template
     src = _as_surface_src()
@@ -164,9 +153,7 @@ def test_as_dashboard_add_listener_keeps_capture_when_abort_controller_active():
 
 
 def test_as_dashboard_construction_worker_css_uses_compact_edit_mode():
-    src = (
-        Path(__file__).resolve().parents[2] / "static/css/contexts/cs/as-dashboard-body.css"
-    ).read_text(encoding="utf-8")
+    src = as_source("static/css/contexts/cs/as-dashboard-body.css")
 
     assert ".as-construction-worker-row.has-value .as-construction-worker-view" in src
     assert ".as-construction-worker-row.editing .as-construction-worker-edit" in src
@@ -417,7 +404,7 @@ def test_dashboard_rows_carry_as_cycle_projection(client):
     """
     from sqlalchemy.orm.attributes import flag_modified
 
-    from foms.services.as_dashboard_display import apply_as_dashboard_row_display_fields
+    from tests.support.as_board_paths import apply_as_dashboard_row_display_fields
 
     order = _create_as_order(customer_name="AS 건 투영 고객")
     sd = dict(order.structured_data or {})

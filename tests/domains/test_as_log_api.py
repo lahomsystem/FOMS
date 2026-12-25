@@ -462,7 +462,7 @@ def test_field_update_rejects_malformed_visit_date(client):
 
 def test_system_log_text_is_capped_at_generation(client):
     """생성 지점 상한 — 무검증 입력(사유 등)이 조립돼도 JSONB 가 무한히 커지지 않는다."""
-    from foms.services.orders.as_log import AS_LOG_TEXT_MAX, append_system_log
+    from tests.support.as_visits_paths import AS_LOG_TEXT_MAX, append_system_log
 
     sd = {"shipment": {}}
     entry = append_system_log(sd, text="가" * (AS_LOG_TEXT_MAX + 500))
@@ -472,11 +472,10 @@ def test_system_log_text_is_capped_at_generation(client):
 
 def test_log_text_cap_is_single_sourced():
     """라우트 검증 상한 = as_log 생성 상한(같은 객체). 이중 정의는 값이 갈리면 조용한 절단이다."""
-    from foms.api.cs import as_orders
-    from foms.services.orders import as_log
+    from tests.support.as_visits_paths import as_log, log_route
 
-    assert not hasattr(as_orders, "_AS_LOG_TEXT_MAX")  # 로컬 사본 재도입 금지
-    assert as_orders.AS_LOG_TEXT_MAX is as_log.AS_LOG_TEXT_MAX
+    assert not hasattr(log_route, "_AS_LOG_TEXT_MAX")  # 로컬 사본 재도입 금지
+    assert log_route.AS_LOG_TEXT_MAX is as_log.AS_LOG_TEXT_MAX
 
 
 def test_billing_first_decision_logs_confirmation_not_switch(client):
@@ -658,13 +657,11 @@ def test_log_append_rejects_oversized_raw_before_parsing(client, monkeypatch):
 
     상한(10,000자)은 sanitize 결과에 걸리므로, 그 전까지 수 MB 페이로드를 전부 파싱했다.
     """
-    import foms.api.cs.as_orders as as_orders_mod
+    from tests.support.as_visits_paths import patch_target
 
     parsed = []
-    monkeypatch.setattr(
-        as_orders_mod, "sanitize_as_content_html",
-        lambda value: (parsed.append(value), "")[1],
-    )
+    for name in ("log_route_sanitize", "register_sanitize"):
+        monkeypatch.setattr(*patch_target(name), lambda value: (parsed.append(value), "")[1])
     _login_as_admin(client, username="as-log-rawcap-admin")
     order_id = _create_as_order().id
 
@@ -779,7 +776,7 @@ def test_log_delete_is_idempotent(client):
 
 def test_log_delete_hides_entry_from_view_and_count(client):
     """렌더 제외 + count 정합 — 감추기는 build_as_timeline_view 한 곳이 담당한다."""
-    from foms.services.orders.as_log import build_as_timeline_view
+    from tests.support.as_visits_paths import build_as_timeline_view
 
     admin = _make_user("as-log-del-view-admin", role="ADMIN", name="관리자")
     order_id = _create_as_order().id
@@ -851,7 +848,7 @@ def test_log_append_rejects_retired_and_verdict_types(client):
 
 def test_log_append_stamps_current_round(client):
     """quick-add 항목은 현재 회차 스탬프를 받는다(미결 판정 뒤 append = 2회차)."""
-    from foms.services.orders.as_log import append_verdict_log, build_as_log_entry
+    from tests.support.as_visits_paths import append_verdict_log, build_as_log_entry
 
     _login_as_admin(client, username="as-log-round-admin")
     seed = build_as_log_entry(log_type="memo", text="1차 메모", by="김", by_id=1)
@@ -868,7 +865,7 @@ def test_log_append_stamps_current_round(client):
 
 def test_log_patch_and_delete_reject_verdict_entry(client):
     """판정 항목은 수정·삭제 불가(400) — 판정 수가 회차 파생의 근거라 불변이어야 한다."""
-    from foms.services.orders.as_log import append_verdict_log
+    from tests.support.as_visits_paths import append_verdict_log
 
     _login_as_admin(client, username="as-log-verdict-admin")
     sd = {"shipment": {}}
@@ -886,7 +883,7 @@ def test_log_patch_and_delete_reject_verdict_entry(client):
 
 def test_delete_current_reception_clears_symptom(client):
     """현재 건 접수 글을 지우면 증상(shipment.as_content)도 따라 비워진다(운영 5687 "증상: ,")."""
-    from foms.services.orders.as_round_chart import build_as_round_chart_view
+    from tests.support.as_board_paths import build_as_round_chart_view
 
     _login_as_admin(client, username="as-log-del-reception-admin")
     order_id = _create_as_order(status="COMPLETED").id
@@ -905,7 +902,7 @@ def test_delete_current_reception_clears_symptom(client):
 
 def test_symptom_ignores_stale_as_content_of_deleted_reception():
     """삭제가 증상을 안 비우던 때 지운 주문 — as_content 에 남은 지운 글을 증상으로 다시 내지 않는다."""
-    from foms.services.orders.as_round_chart import build_as_round_chart_view
+    from tests.support.as_board_paths import build_as_round_chart_view
 
     sd = {
         "as_lifecycle": {"current_cycle_id": "c1", "cycles": [

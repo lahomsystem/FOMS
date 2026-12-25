@@ -22,6 +22,7 @@ import re
 from pathlib import Path
 
 from tests.support.asset_urls import asset_url_call, css_bundle
+from tests.support.as_board_paths import source as as_source
 
 ROOT = Path(__file__).resolve().parents[2]
 TABLET = "@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse)"
@@ -59,7 +60,7 @@ FILES = {
 
 
 def _css(key: str) -> str:
-    return (ROOT / FILES[key]).read_text(encoding="utf-8").replace("\r\n", "\n")
+    return as_source(FILES[key]).replace("\r\n", "\n")
 
 
 def _strip_comments(css: str) -> str:
@@ -357,7 +358,7 @@ def test_3차_AS_바로_가기_칩은_투명_누름_칸만_44_알약은_그대�
     assert "column-gap: 8px" in chips and "row-gap: calc(52px / var(--foms-ui-zoom, 1) - 24px)" in chips
     assert f"column-gap: {GAP}" in _decl(a, f"{ZOOM_LT_100} {pre}.as-schedule-drift-banner__chips")
     # 칩 갈래(ref_moved · both_moved …)는 모두 공통 클래스 as-drift-chip 을 단다 — 갈래별 규칙이 없어도 다 덮인다
-    macro = (ROOT / "templates/cs/partials/as_card_macros.html").read_text(encoding="utf-8")
+    macro = as_source("templates/cs/partials/as_card_macros.html")
     assert '<a class="as-drift-chip as-drift-chip--{{ chip.state }}' in macro
 
 
