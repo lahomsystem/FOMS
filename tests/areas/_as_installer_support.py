@@ -4,9 +4,11 @@ from __future__ import annotations
 import copy
 import datetime as dt
 import importlib
+import itertools
 import json
 import re
 from collections.abc import Callable
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -17,6 +19,7 @@ from sqlalchemy.orm.attributes import flag_modified
 from db import db_session
 from foms.services.construction import as_tab_access
 from foms.services.erp_display import get_today_kst
+from foms.services.orders import as_log
 from models import (
     Notification,
     Order,
@@ -175,6 +178,9 @@ def twice(client: Any, monkeypatch: pytest.MonkeyPatch, story: Callable[[Scene],
     """빈 DB 에서 ``story`` 를 옛 코드 · 새 코드로 한 번씩 돌려 모두 같은지 보고, 그 결과를 돌려준다."""
     calls: list = []
     _watch_outside(monkeypatch, calls)
+    # AS 기록 번호의 무작위 네 글자가 아주 드물게 겹쳐, 같은 결과가 달라 보이는 일을 막는다.
+    numbers = itertools.count(1)
+    monkeypatch.setattr(as_log, "secrets", SimpleNamespace(token_hex=lambda size: f"{next(numbers):0{size * 2}x}"))
 
     def committed(_session: Any) -> None:
         calls.append(["확정"])
