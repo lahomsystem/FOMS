@@ -8,6 +8,7 @@ import { startHighlight } from './highlight';
 import { startInlineEdits } from './inline-edit';
 import { initJumpbar } from './jumpbar';
 import { startMemos } from './memo';
+import { startOrderButtons } from './order-buttons';
 import { init as startPhoneCards } from './phone-cards';
 import { applyShippingDateColors } from './row-colors';
 import { startShareStatus } from './share-status';
@@ -43,6 +44,7 @@ function start(root: HTMLElement): void {
   startInlineEdits(leaving.signal);
   startFilters(root);
   startBlueprintButtons(root);
+  startOrderButtons(leaving.signal);
   initRegionalShippingExport();
   initJumpbar(leaving.signal);
   startPhoneCards(leaving.signal);

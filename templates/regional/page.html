@@ -17,8 +17,6 @@
 <script src="{{ asset_url('js/runtime/common_utils.js') }}" defer></script>
 <script src="{{ asset_url('js/orders/erp-stage-override.js') }}" defer></script>
 <script src="{{ asset_url('js/runtime/save-image.js') }}" defer></script>
-<script src="{{ asset_url('js/measurement/complete-order-btn.js') }}" defer></script>
-<script src="{{ asset_url('js/measurement/drawing-transfer-btn.js') }}" defer></script>
 {% from 'regional/share.html' import regional_share_modal %}{{ regional_share_modal() }}
 {# 관리자가 막힌 일을 까닭을 적고 다시 진행하는 창. 아래 넷은 늘 함께 싣는다. 하나라도 빠지면 아무 안내 없이 다시 진행되지 않는다. #}
 {% include 'partials/shared/foms_reason_sheet.html' %}
