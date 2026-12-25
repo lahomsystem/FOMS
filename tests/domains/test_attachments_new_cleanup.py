@@ -2,9 +2,11 @@
 from __future__ import annotations
 
 import datetime
+import inspect
+from types import SimpleNamespace
 
 import pytest
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event
 from sqlalchemy.orm import Session
 
 import foms.areas.attachments.service.expiry as new_expiry
@@ -78,9 +80,24 @@ def _fill(pair, seed):
             db.commit()
 
 
+def _scan_and_listen(module, engine, more):
+    """한 번 치우고, 답과 DB 에 보낸 글을 돌려준다."""
+    asked = []
+
+    def hear(_conn, _cursor, statement, *_rest):
+        asked.append(statement)
+
+    event.listen(engine, "before_cursor_execute", hear)
+    try:
+        return module.run_upload_expiry_scan_once(engine, now_fn=lambda: NOW, **more), asked
+    finally:
+        event.remove(engine, "before_cursor_execute", hear)
+
+
 def _scan(pair, **more):
-    old, new = (module.run_upload_expiry_scan_once(engine, now_fn=lambda: NOW, **more) for module, engine in zip((old_expiry, new_expiry), pair))
+    (old, old_asked), (new, new_asked) = (_scan_and_listen(module, engine, more) for module, engine in zip((old_expiry, new_expiry), pair))
     assert old == new
+    assert old_asked == new_asked
     assert _rows(pair[0]) == _rows(pair[1])
     return new
 
@@ -120,6 +137,14 @@ def test_scan_steps_back_while_another_server_is_scanning(pair):
         assert new_expiry.run_upload_expiry_scan_once(pair[1], now_fn=lambda: NOW) == {
             "skipped": 1, "tickets_expired": 0, "drafts_expired": 0, "storage_deletes": 0}
     assert _rows(pair[1]) == before
+
+
+def test_scan_reads_the_same_number_at_once_and_knows_postgres():
+    old, new = (inspect.signature(module.run_upload_expiry_scan_once).parameters["limit"].default for module in (old_expiry, new_expiry))
+    assert old == new
+    for name in ("postgresql", "sqlite"):
+        engine = SimpleNamespace(dialect=SimpleNamespace(name=name))
+        assert old_expiry._is_pg(engine) is new_expiry._is_pg(engine) is (name == "postgresql")
 
 
 def _purged_orders(db):

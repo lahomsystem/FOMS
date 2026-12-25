@@ -20,7 +20,9 @@ Object.defineProperty(navigator, 'clipboard', {get: () => ({writeText: (text) =>
   window.copied.push(text);
   return '%s' === 'ok' ? Promise.resolve() : '%s' === 'fail' ? Promise.reject(new Error('막힘')) : new Promise(() => undefined);
 }})});"""
-LOOK = Look(page=BUNDLE, screen=Screen(whole=("body",), texts=("body",)), rest=900)
+#: 주문 탭의 제품 목록은 글꼴과 그림이 언제 왔느냐에 따라 잰 높이(min-height)가 달라진다.
+LOOK = Look(page=BUNDLE, screen=Screen(whole=("body",), texts=("body",), unseen=("min-height",)), rest=900)
+PHOTO = '<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"/>'
 
 
 def _saved(tab: Tab, target: str, name: str) -> None:
@@ -119,16 +121,19 @@ def broken_photo(tab: Tab) -> None:
 
 
 def _open_send(tab: Tab) -> None:
-    """고치기 화면의 주문 탭을 열고 링크 창을 띄운다. 주문 사진은 한꺼번에 읽혀 차례가 흔들리므로 정해 둔 답을 준다."""
-    tab.answer("**/api/files/**", 200, '<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"/>', "image/svg+xml")
-    tab.go("/edit/1?open=erp-order")
+    """고치기 화면의 주문 탭이 다 그려진 뒤 링크 창을 띄운다. 주문 사진은 한꺼번에 읽혀 차례가 흔들리므로 정해 둔 답을 준다."""
+    def ready(one: Tab) -> None:
+        one.page.add_init_script(CLIPBOARD % ("ok", "ok"))
+        one.answer("**/api/files/**", 200, PHOTO, "image/svg+xml")
+
+    tab.new_page("/edit/1?open=erp-order", ready, ms=4000)
+    tab.forget()
     tab.page.evaluate("document.querySelector('#erp-share-open-btn, #erp-share-open-btn-sheet').click()")
     tab.snap("링크 창", 1500)
 
 
 def send_link(tab: Tab) -> None:
     """종류를 고르고 만들고 복사하고 이력을 펴고 회수한다."""
-    tab.new_page("/", lambda one: one.page.add_init_script(CLIPBOARD % ("ok", "ok")))
     _open_send(tab)
     tab.click('label[for="erp-share-kind-estimate"]', name="견적서")
     tab.click("#erp-share-create-btn", name="링크 만들기", ms=1500)
