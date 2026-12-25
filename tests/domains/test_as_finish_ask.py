@@ -14,7 +14,7 @@ import pytest
 from foms.services.datetime_kst import get_today_kst
 from foms.services.orders.as_drawing_views import can_request
 from foms.services.orders.state_axes import read_as_status, read_main_stage
-from foms.services.shipment.main_installers import main_names
+from tests.support.ship_assign_paths import main_names
 from tests.domains.test_as_cancel import _cancel, _login, _order, _reload
 
 ROOT = Path(__file__).resolve().parents[2]

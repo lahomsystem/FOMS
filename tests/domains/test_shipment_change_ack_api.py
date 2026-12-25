@@ -16,7 +16,7 @@ import datetime
 
 
 from db import db_session
-from foms.services.shipment_change_alerts import collect_shipment_change_alerts
+from tests.support.ship_assign_paths import collect_shipment_change_alerts
 from models import Order, OrderEvent, User
 from functools import partial
 from tests.support.users import make_user

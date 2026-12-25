@@ -15,7 +15,7 @@ from foms.services.construction import day_absent
 from foms.services.construction.tablet_first import _DayRow
 from foms.services.orders.schedule_row_kind import row_is_as
 from foms.services.shipment import phone_rows
-from foms.services.shipment.main_installers import has_main
+from tests.support.ship_assign_paths import has_main
 from foms.services.shipment.tablet_day_sheet import _row_workers
 from foms.services.shipment_dashboard_display import attach_shipment_row_kinds
 from foms.web.shipment import phone_sheet

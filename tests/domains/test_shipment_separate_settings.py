@@ -15,7 +15,7 @@ from foms.services.erp_shipment_settings import (
     load_erp_shipment_settings,
     normalize_separate_installers,
 )
-from foms.services.shipment_reference import (
+from tests.support.ship_setup_paths import (
     SEPARATE_OVERLAP_MESSAGE,
     ShipmentReferenceDuplicateError,
     ShipmentReferenceSchemaError,

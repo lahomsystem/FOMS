@@ -40,7 +40,7 @@ def test_clears_workers_on_register(stage, workers, expected) -> None:
 
 def test_settings_schema_accepts_as_technicians_and_keeps_them_when_absent() -> None:
     from foms.services.erp_shipment_settings import _project_loaded_settings, normalize_as_technicians
-    from foms.services.shipment_reference import (
+    from tests.support.ship_setup_paths import (
         ShipmentReferenceDuplicateError,
         project_to_legacy_shape,
         validate_reference_payload,

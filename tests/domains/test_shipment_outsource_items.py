@@ -9,7 +9,7 @@
 from __future__ import annotations
 
 from db import db_session
-from foms.services.shipment.item_workers import outsource_refs, split_outsource
+from tests.support.ship_assign_paths import outsource_refs, split_outsource
 from models import Order
 from tests.domains.test_shipment_phone_schedule import SETTINGS, _d, _get, _login, _order, _seed, _sheet
 

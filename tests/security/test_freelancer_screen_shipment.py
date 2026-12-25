@@ -20,7 +20,7 @@ from types import SimpleNamespace
 import pytest
 
 from db import db_session
-from foms.api.shipment.recommendations import SHREC_SOURCE
+from tests.support.ship_recommend_paths import SHREC_SOURCE
 from foms.services.common import dashboard_cache
 from foms.services.datetime_kst import get_today_kst
 from foms.services.sales_commission.settings import load_settings, save_freelancer

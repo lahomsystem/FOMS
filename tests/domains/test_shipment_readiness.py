@@ -23,7 +23,7 @@ from foms.services.shipment.readiness import (
     ready_detail,
     ship_readiness,
 )
-from foms.services.shipment.separate_install import SeparateView
+from tests.support.ship_assign_paths import SeparateView
 
 TODAY = get_today_kst()
 OWNER = [{"name": "가짜도면"}]

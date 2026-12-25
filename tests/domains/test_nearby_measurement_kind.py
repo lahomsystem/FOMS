@@ -327,7 +327,7 @@ def test_construction_loader_filters_soft_deleted_orders() -> None:
     """
     from sqlalchemy import event
 
-    from foms.services.schedule_recommendations import load_construction_nearby_valid_items
+    from tests.support.ship_recommend_paths import load_construction_nearby_valid_items
 
     statements: list[str] = []
     engine = db_session.get_bind()

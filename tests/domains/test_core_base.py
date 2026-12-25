@@ -18,14 +18,8 @@ from foms.api.files import routes as old_files
 from foms.core import answers, clock, company, files, money, order_doc, settings
 from foms.core import db as core_db
 from foms.platform import db_lock_timeout
-from foms.services import (
-    datetime_kst,
-    erp_display,
-    estimate_service,
-    feature_flags,
-    settlement_aggregation,
-    shipment_reference,
-)
+from foms.services import datetime_kst, erp_display, estimate_service, feature_flags, settlement_aggregation
+from tests.support import ship_setup_paths as shipment_reference
 from foms.services.brain import display as brain_display
 from foms.services.common import business_calendar
 from foms.services.cs_agent import image_preread, loop, memo, realtime

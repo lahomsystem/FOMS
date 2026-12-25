@@ -25,7 +25,7 @@ from db import db_session, engine
 from foms.services.common import dashboard_cache as dc
 from foms.services.datetime_kst import get_today_kst
 from foms.services.erp_shipment_settings import ERP_SHIPMENT_SETTINGS_KEY
-from foms.services.shipment.separate_install import separate_map
+from tests.support.ship_assign_paths import separate_map
 from foms.services.shipment.tablet_day_sheet import build_tablet_day_sheet
 from foms.services.shipment_read_model import compute_shipment_panel_aggregates
 from models import Order, OrderScheduleDate, SystemSetting, User
@@ -428,9 +428,9 @@ def test_worker_save_clears_shipment_cache_so_numbers_update_at_once(app, client
     after = _numbers(client.get(f"{URL}?date={_d(1)}").get_data(as_text=True), _d(1))["pc"]
     assert after == (3, 1, 4)
     # 대조군: 출고 묶음 비우기를 막으면 다음 저장 뒤에도 캐시의 옛 숫자(3 · 1 · 4)가 그대로다
-    import foms.api.shipment.settings as shipment_settings_api
+    import tests.support.ship_assign_paths as shipment_settings_api
 
-    monkeypatch.setattr(shipment_settings_api, "_invalidate_shipment_after_workers", lambda _order: None)
+    monkeypatch.setattr(*shipment_settings_api.patch_target("_invalidate_shipment_after_workers"), lambda _order: None)
     res = client.post(f"/api/erp/shipment/update/{ids['our_a']}", json={"construction_workers": ["가짜부산지사"]},
                       headers={"X-Requested-With": "XMLHttpRequest"})
     assert res.status_code == 200

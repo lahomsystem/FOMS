@@ -26,7 +26,7 @@ from foms.services.shipment_dashboard_display import (
     attach_shipment_row_kinds,
     sort_shipment_rows,
 )
-from foms.services.shipment_dashboard_helpers import AS_SHIPMENT_STATUSES
+from tests.support.ship_assign_paths import AS_SHIPMENT_STATUSES
 from foms.services.shipment_read_model import compute_shipment_panel_aggregates
 from models import Order, OrderScheduleDate, PartnerOrg, User
 from tests.support.dashboard_cache_reset import reset_dashboard_cache as _reset_cache  # noqa: F401 — autouse fixture

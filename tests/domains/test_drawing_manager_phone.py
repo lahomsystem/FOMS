@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from foms.services import shipment_reference as ref
+from tests.support import ship_setup_paths as ref
 from foms.web.shipment import phone_sheet
 
 _SHEET = Path(__file__).resolve().parents[2] / "templates/shipment/partials/shipment_phone_sheet.html"

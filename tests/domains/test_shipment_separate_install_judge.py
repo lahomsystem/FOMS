@@ -12,7 +12,7 @@ import pytest
 from sqlalchemy import event
 
 from foms.services.production.ship_dates import build_only_days, loaded_build_days, loading_day
-from foms.services.shipment.separate_install import (
+from tests.support.ship_assign_paths import (
     KIND_LABELS,
     SEPARATE_KIND_LOAD,
     SeparateView,

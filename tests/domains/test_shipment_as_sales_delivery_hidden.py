@@ -11,7 +11,7 @@ import itertools
 import pytest
 
 from db import db_session
-from foms.services.shipment_dashboard_helpers import shipment_as_visit_condition
+from tests.support.ship_assign_paths import shipment_as_visit_condition
 from foms.services.datetime_kst import get_today_kst
 from models import Order, OrderScheduleDate
 from tests.support.session_login import login_admin_user

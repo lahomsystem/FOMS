@@ -20,7 +20,7 @@ from foms.api import erp_orders_structured
 from foms.services.common import dashboard_cache as dc
 from foms.services.datetime_kst import get_today_kst
 from foms.services.erp_shipment_settings import ERP_SHIPMENT_SETTINGS_KEY
-from foms.services.shipment.writer import ALLOWED_SETTINGS_KEYS, apply_shipment_settings
+from tests.support.ship_assign_paths import ALLOWED_SETTINGS_KEYS, apply_shipment_settings
 from models import Order, OrderScheduleDate, SystemSetting, User
 from tests.support.dashboard_cache_reset import reset_dashboard_cache as _reset_cache  # noqa: F401 — autouse fixture
 

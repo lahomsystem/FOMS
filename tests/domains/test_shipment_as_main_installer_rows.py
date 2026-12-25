@@ -17,10 +17,10 @@ from sqlalchemy.orm.attributes import flag_modified
 
 from db import db_session
 from foms.services.orders import schedule_row_kind as rk
-from foms.services.shipment import main_installers as mi
+from tests.support import ship_assign_paths as mi
 from foms.services.shipment.tablet_day_sheet import _prepare_entry
 from foms.services.shipment_dashboard_display import attach_shipment_row_kinds
-from foms.services.shipment_dashboard_helpers import extract_dashboard_target_dates
+from tests.support.ship_assign_paths import extract_dashboard_target_dates
 from foms.services.shipment_read_model import compute_shipment_panel_aggregates
 from models import Order, OrderScheduleDate
 

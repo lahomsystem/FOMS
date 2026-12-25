@@ -26,7 +26,7 @@ from tests.domains.test_as_schedule_link_api import (  # noqa: F401
 
 def _ship_with_crew(names: list[str], date_str: str = "2026-08-05") -> int:
     """시공일 + 활성 시공자를 가진 기준(출고) 주문."""
-    from foms.services.crew.assignments import assign_worker
+    from tests.support.ship_assign_paths import assign_worker
     from models import InstallationWorker
 
     ref_id = _create_order(status="CONSTRUCTION", construction_date=date_str)
@@ -40,7 +40,7 @@ def _ship_with_crew(names: list[str], date_str: str = "2026-08-05") -> int:
 
 
 def _active_crew(order_id: int) -> list:
-    from foms.services.crew.assignments import active_worker_ids
+    from tests.support.ship_assign_paths import active_worker_ids
 
     db_session.expire_all()
     return active_worker_ids(db_session, order_id)

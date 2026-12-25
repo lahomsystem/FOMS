@@ -10,9 +10,9 @@ from werkzeug.security import generate_password_hash
 from db import db_session
 from models import InstallationWorker, Order, OrderEvent, OrderScheduleDate, User
 
-import foms.api.shipment.recommendations as shipment_rec_api
+import tests.support.ship_recommend_paths as shipment_rec_api
 import foms.services.shipment_as_recommendation_cache as shipment_rec_cache
-from foms.services.crew.assignments import active_worker_ids, assign_worker
+from tests.support.ship_assign_paths import active_worker_ids, assign_worker
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.orders.as_cycle_service import (
     project_current_as_cycle,
@@ -20,7 +20,7 @@ from foms.services.orders.as_cycle_service import (
     schedule_as_cycle,
 )
 from foms.services.orders.as_schedule_link import SOURCE_SHIPMENT, read_link, write_link
-from foms.services.schedule_recommendations import recommend_nearby_schedules_for_targets
+from tests.support.ship_recommend_paths import recommend_nearby_schedules_for_targets
 
 
 def _login_cs_staff(client, username: str) -> User:
@@ -128,7 +128,7 @@ def test_as_recommendations_batch_success_shape(client, monkeypatch) -> None:
         return {"targets": outs, "partial": False, "warnings": []}
 
     monkeypatch.setattr(
-        shipment_rec_api, "recommend_nearby_schedules_for_targets", fake_recommend
+        *shipment_rec_api.patch_target("recommend_nearby_schedules_for_targets"), fake_recommend
     )
 
     response = client.post(
@@ -523,8 +523,8 @@ def test_as_recommendations_batch_forwards_selected_date(client, monkeypatch) ->
             "warnings": [],
         }
 
-    monkeypatch.setattr(shipment_rec_api, "recommend_nearby_schedules_for_targets", spy)
-    monkeypatch.setattr(shipment_rec_api, "get_cached_target", lambda _ck: None)
+    monkeypatch.setattr(*shipment_rec_api.patch_target("recommend_nearby_schedules_for_targets"), spy)
+    monkeypatch.setattr(*shipment_rec_api.patch_target("get_cached_target"), lambda _ck: None)
     client.post(
         "/api/erp/shipment/as-recommendations",
         json={"order_ids": [order.id], "selected_date": "2099-12-31"},
@@ -881,7 +881,7 @@ def test_prewarm_endpoint_returns_prewarmed_flag_and_stats(client, monkeypatch) 
             },
         }
 
-    monkeypatch.setattr(shipment_rec_api, "_compute_recommendation_payload", fake_compute)
+    monkeypatch.setattr(*shipment_rec_api.patch_target("_compute_recommendation_payload"), fake_compute)
     response = client.post(
         "/api/erp/shipment/as-recommendations/prewarm",
         json={"order_ids": [order.id]},

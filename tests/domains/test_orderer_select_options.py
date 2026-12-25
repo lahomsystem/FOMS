@@ -17,7 +17,7 @@ def _read(rel: str) -> str:
 
 
 def test_schema_accepts_orderer_options_and_keeps_them_when_absent() -> None:
-    from foms.services.shipment_reference import (
+    from tests.support.ship_setup_paths import (
         ShipmentReferenceDuplicateError,
         project_to_legacy_shape,
         validate_reference_payload,

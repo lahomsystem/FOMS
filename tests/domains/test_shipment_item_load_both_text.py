@@ -7,7 +7,7 @@ from __future__ import annotations
 from foms.services.notifications.shipment_load_change import message_text
 from foms.services.orders.structured_diff import _diff_item_load
 from foms.services.shipment import packing_factory as pf
-from foms.services.shipment.load_line import load_split_by_item
+from tests.support.ship_assign_paths import load_split_by_item
 from foms.services.shipment.load_text import load_label
 from foms.services.shipment.packing_load import moved_loads
 from foms.services.shipment.phone_rows import load_change_notices

@@ -26,7 +26,7 @@ from foms.services.erp_shipment_settings import (
     normalize_erp_shipment_workers,
 )
 from foms.services.orders.order_mutation_policy import POLICY_REGISTRY, evaluate_policy
-from foms.services.shipment_reference import (
+from tests.support.ship_setup_paths import (
     SHIPMENT_REFERENCE_POLICY_ID,
     SHIPMENT_REFERENCE_SETTING_KEY,
     ShipmentReferenceConflictError,

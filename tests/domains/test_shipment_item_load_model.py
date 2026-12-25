@@ -12,7 +12,7 @@ from types import SimpleNamespace
 import pytest
 
 from foms.services.orders.structured_diff import diff_structured
-from foms.services.shipment.item_load import (
+from tests.support.ship_assign_paths import (
     UnknownItemError,
     apply_item_load,
     day_load_summary,
@@ -23,7 +23,7 @@ from foms.services.shipment.item_load import (
     resolve_item_load,
     today_load_plan,
 )
-from foms.services.shipment.writer import ALLOWED_SETTINGS_KEYS
+from tests.support.ship_assign_paths import ALLOWED_SETTINGS_KEYS
 
 UA, UB, UC = (f"00000000-0000-4000-8000-00000000000{n}" for n in (1, 2, 3))
 
