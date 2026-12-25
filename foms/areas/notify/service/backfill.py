@@ -2,8 +2,14 @@
 
 from typing import Callable, Dict, Optional, Tuple
 
-from foms.services.notifications.recipients import ensure_user_states, resolve_recipients_for_notification
-from models import Notification, NotificationEvent, NotificationEventType, NotificationUserState
+from foms.areas.notify.queries.recipients import ensure_user_states
+from foms.areas.notify.service.recipients import resolve_recipients_for_notification
+from models import (
+    Notification,
+    NotificationEvent,
+    NotificationEventType,
+    NotificationUserState,
+)
 
 
 def compute_read_and_ambiguous(

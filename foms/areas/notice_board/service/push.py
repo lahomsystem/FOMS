@@ -11,10 +11,11 @@ from sqlalchemy import or_, update
 from foms.areas.notice_board.queries.notices import notice_ack_row
 from foms.areas.notice_board.schemas.audience import is_live
 from foms.areas.notice_board.service.audience import recipients
+from foms.areas.notify.service.push_queue import enqueue_push_for_notification
+from foms.areas.notify.service.push_send import send_push_for_notification
+from foms.areas.notify.service.recipients import fan_out_new_notification
+from foms.areas.notify.service.shared import FOMS_NOTICE_TYPE
 from foms.services.datetime_kst import now_utc_naive
-from foms.services.notifications.notice_push import FOMS_NOTICE_TYPE
-from foms.services.notifications.push_sender import enqueue_push_for_notification, send_push_for_notification
-from foms.services.notifications.recipients import fan_out_new_notification
 from models import Notice, Notification
 
 __all__ = [

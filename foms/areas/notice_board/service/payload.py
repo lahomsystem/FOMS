@@ -6,7 +6,12 @@ import datetime
 from typing import Any, Optional
 
 from foms.areas.notice_board.schemas.audience import NOTICE_TEAM_CODES
-from foms.areas.notice_board.service.images import KEY_RE, MAX_IMAGES, clean_name, thumb_key_for
+from foms.areas.notice_board.service.images import (
+    KEY_RE,
+    MAX_IMAGES,
+    clean_name,
+    thumb_key_for,
+)
 from foms.services.datetime_kst import format_datetime_kst, to_utc_naive
 from foms.services.orders.order_mutation_policy import normalize_team
 from models import PartnerOrg

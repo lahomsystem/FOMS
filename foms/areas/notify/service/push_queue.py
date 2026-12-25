@@ -10,7 +10,12 @@ from foms.areas.notify.schemas.push_rules import _PUSH_TASK, _TERMINAL_STATUSES,
 from foms.core.db import get_db
 from foms.core.jobs import get_rq_queue, get_rq_runtime_status
 from foms.core.settings import env_text
-from models import Notification, NotificationDeliveryStatus, NotificationEvent, NotificationEventType
+from models import (
+    Notification,
+    NotificationDeliveryStatus,
+    NotificationEvent,
+    NotificationEventType,
+)
 
 logger = logging.getLogger("foms.services.notifications.push_sender")
 

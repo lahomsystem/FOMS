@@ -7,10 +7,13 @@ from typing import Any, Callable, Iterable, List, Optional
 
 from sqlalchemy import or_
 
-from foms.services.datetime_kst import get_today_kst, now_kst
-from foms.services.geocode_helpers import get_order_display_address
-from foms.services.notifications import push_sender
-from foms.services.notifications.installer_notice_text import (
+from foms.areas.notify.queries.muted import muted_user_ids
+from foms.areas.notify.queries.recipients import (
+    _recipients_by_name,
+    broad_recipient_ids,
+    team_condition,
+)
+from foms.areas.notify.schemas.installer_text import (
     TITLE_ASSIGNED,
     TITLE_DAYOFF,
     TITLE_DONE,
@@ -25,17 +28,19 @@ from foms.services.notifications.installer_notice_text import (
     done_message,
     undone_message,
 )
-from foms.services.notifications.muted_teams import muted_user_ids
-from foms.services.notifications.production_defect_notice import sales_names
-from foms.services.notifications.realtime_notifications import emit_erp_notification_to_users
-from foms.services.notifications.recipients import (
-    _recipients_by_name,
-    broad_recipient_ids,
+from foms.areas.notify.service import push_queue
+from foms.areas.notify.service.realtime import emit_erp_notification_to_users
+from foms.areas.notify.service.recipients import (
     fan_out_new_notification,
     resolve_recipients_for_notification,
-    team_condition,
 )
-from foms.services.orders.manager_names import MANAGER_NAMES_SEPARATOR, normalize_name_list
+from foms.services.datetime_kst import get_today_kst, now_kst
+from foms.services.geocode_helpers import get_order_display_address
+from foms.services.notifications.production_defect_notice import sales_names
+from foms.services.orders.manager_names import (
+    MANAGER_NAMES_SEPARATOR,
+    normalize_name_list,
+)
 from foms.services.shipment.item_workers import clean_names, norm_name, order_names
 from models import Notification, User
 
@@ -91,7 +96,7 @@ def _save_and_push(db: Any, rows: List[Notification], actor_user_id: Any, *, rea
     db.commit()
     for row in rows:
         try:
-            push_sender.enqueue_push_for_notification(row.id, db=db)
+            push_queue.enqueue_push_for_notification(row.id, db=db)
             if realtime:
                 user_ids = {uid for uid, _src in resolve_recipients_for_notification(db, row)}
                 user_ids -= muted_user_ids(db, user_ids)

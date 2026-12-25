@@ -9,12 +9,17 @@ from sqlalchemy import false, or_, type_coerce
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import defer
 
-from foms.areas.notice_board.queries.notices import _acks_for, _org_names, live_notices_query, notice_ack_row
+from foms.areas.notice_board.queries.notices import (
+    _acks_for,
+    _org_names,
+    live_notices_query,
+    notice_ack_row,
+)
 from foms.areas.notice_board.schemas.audience import is_live, user_matches
 from foms.areas.notice_board.service.audience import viewer_audience_label
 from foms.areas.notice_board.service.images import viewer_items
+from foms.areas.notify.service.shared import item_key_for_type, read_off
 from foms.services.datetime_kst import format_datetime_kst, now_utc_naive
-from foms.services.notifications.choice_catalog import item_key_for_type, read_off
 from foms.services.orders.order_mutation_policy import normalize_team
 from models import Notice, NoticeAck, NotificationUserState, PartnerOrg
 

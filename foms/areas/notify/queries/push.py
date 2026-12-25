@@ -7,11 +7,16 @@ from typing import Any, Dict, Iterable, List
 
 from sqlalchemy import func
 
-from foms.areas.notify.schemas.push_rules import _TERMINAL_STATUSES, _WORKER_HEALTH_TYPES, _clean_customer_name
+from foms.areas.notify.schemas.installer_text import TYPE_ASSIGNED as INSTALLER_ASSIGNED
+from foms.areas.notify.schemas.installer_text import assigned_day
+from foms.areas.notify.schemas.notice_push import is_notice_notification_type
+from foms.areas.notify.schemas.proposal_push import is_erp_action_notification_type
+from foms.areas.notify.schemas.push_rules import (
+    _TERMINAL_STATUSES,
+    _WORKER_HEALTH_TYPES,
+    _clean_customer_name,
+)
 from foms.services.datetime_kst import get_today_kst
-from foms.services.notifications.erp_action_push import is_erp_action_notification_type
-from foms.services.notifications.installer_notice_text import TYPE_ASSIGNED as INSTALLER_ASSIGNED, assigned_day
-from foms.services.notifications.notice_push import is_notice_notification_type
 from foms.services.orders.order_mutation_policy import normalize_team
 from models import (
     NotificationEvent,

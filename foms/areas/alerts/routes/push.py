@@ -22,11 +22,11 @@ from foms.areas.alerts.service.push_subscriptions import (
     save_subscription,
     send_test,
 )
+from foms.areas.notify.service.push_status import subscription_status_rows
 from foms.core.auth import current_user, login_required
 from foms.core.db import get_db
 from foms.core.jobs import get_rq_runtime_status
 from foms.core.settings import env_text
-from foms.services.notifications.push_sender import subscription_status_rows
 from models import NotificationPushSubscription
 
 

@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
-from foms.services.order_draft_service import SEND_KIND_ALIMTALK, SEND_KIND_CHANNEL_MEASURE
+from foms.services.order_draft_service import (
+    SEND_KIND_ALIMTALK,
+    SEND_KIND_CHANNEL_MEASURE,
+)
 
 NOTIFICATION_TYPE = "DRAFT_SENT_NOT_REGISTERED"
 TITLE = "주문 등록이 안 됐어요"

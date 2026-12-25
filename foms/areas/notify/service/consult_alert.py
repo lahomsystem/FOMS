@@ -11,17 +11,21 @@ from flask import has_app_context
 from sqlalchemy.orm import Session
 
 from foms.areas.alimtalk.service.provider import resolve_brand
+from foms.areas.notify.queries.choices import users_who_turned_off
 from foms.areas.notify.queries.locks import wait_for_turn
+from foms.areas.notify.service import push_queue
+from foms.areas.notify.service.realtime import emit_erp_notification_to_users
 from foms.areas.notify.service.regional_missing import eligible_recipient_ids
 from foms.areas.notify.service.user_notices import save_user_notices
 from foms.services.auth.partner_scope import is_partner_order
 from foms.services.cs_agent.report import DESK_CHAT_URL
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.error_logging import log_handled_exception
-from foms.services.notifications import push_sender
-from foms.services.notifications.choice_catalog import users_who_turned_off
-from foms.services.notifications.realtime_notifications import emit_erp_notification_to_users
-from foms.services.share_consult import _customer_name, is_customer_message, parse_consult_message
+from foms.services.share_consult import (
+    _customer_name,
+    is_customer_message,
+    parse_consult_message,
+)
 from models import Notification, Order, OrderEvent
 
 logger = logging.getLogger("foms.services.notifications.haud_consult_alert")
@@ -151,7 +155,7 @@ def _deliver(db: Session, alerts: list[HaudConsultAlert]) -> None:
     """
     for alert in alerts:
         try:
-            queued = push_sender.enqueue_push_for_notification(alert.notification_id, db=db) or {}
+            queued = push_queue.enqueue_push_for_notification(alert.notification_id, db=db) or {}
             if not queued.get("enqueued", True):
                 logger.info("[하우드 상담 알림] 푸시를 못 넣었다(알림 줄은 있다) notification_id=%s reason=%s",
                             alert.notification_id, queued.get("reason"))

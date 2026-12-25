@@ -6,8 +6,18 @@ from typing import Any, List, Optional, Set
 
 from sqlalchemy import func
 
-from foms.areas.notify.schemas.escalation_rules import _FLOOR_ALARM_LIKE, _TARGETS_META_KEY, _exempt_types
-from models import Notification, NotificationEvent, NotificationEventType, NotificationUserState, User
+from foms.areas.notify.schemas.escalation_rules import (
+    _FLOOR_ALARM_LIKE,
+    _TARGETS_META_KEY,
+    _exempt_types,
+)
+from models import (
+    Notification,
+    NotificationEvent,
+    NotificationEventType,
+    NotificationUserState,
+    User,
+)
 
 
 def _urgent_pending_query(db: Any):

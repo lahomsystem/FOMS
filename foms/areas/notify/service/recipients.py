@@ -1,6 +1,16 @@
 """알림 한 줄을 누가 받을지 정하고 사람마다 받는 줄을 만든다."""
 
-from typing import Any, Dict, FrozenSet, List, NamedTuple, Optional, Sequence, Set, Tuple
+from typing import (
+    Any,
+    Dict,
+    FrozenSet,
+    List,
+    NamedTuple,
+    Optional,
+    Sequence,
+    Set,
+    Tuple,
+)
 
 from sqlalchemy import func
 
@@ -15,7 +25,13 @@ from foms.areas.notify.queries.recipients import (
 from foms.services.orders.manager_names import normalize_name_list
 from foms.services.sales_commission.links import cached_snapshot
 from foms.services.sales_commission.names import normalize_name
-from models import NotificationEvent, NotificationEventType, NotificationRecipientSource, NotificationUserState, User
+from models import (
+    NotificationEvent,
+    NotificationEventType,
+    NotificationRecipientSource,
+    NotificationUserState,
+    User,
+)
 
 # 우선순위: 더 구체적인 경로가 낮은 우선순위를 덮어쓴다.
 _SOURCE_ORDER = (

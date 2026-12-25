@@ -1,12 +1,4 @@
 {
-  "foms/services/notifications/drawing_factory_request_push.py:factory_request_deep_link": {
-    "why": "주문 번호 읽기가 두 함수에 똑같이 있어 _order_number 하나로 모았다.",
-    "test": "tests/domains/test_notify_drawing_deadline_same.py::test_factory_request_words"
-  },
-  "foms/services/notifications/drawing_factory_request_push.py:factory_request_push_text": {
-    "why": "주문 번호 읽기가 두 함수에 똑같이 있어 _order_number 하나로 모았다.",
-    "test": "tests/domains/test_notify_drawing_deadline_same.py::test_factory_request_words"
-  },
   "foms/services/notifications/measure_same_day.py:_reserve_rows": {
     "why": "알림 한 줄을 만드는 부분을 _add_notification 으로 떼어 냈다. 저장 차례는 전과 같다.",
     "test": "tests/domains/test_notify_measure_same.py::test_reserved_rows"

@@ -4,15 +4,19 @@ from __future__ import annotations
 
 from typing import Any, Mapping, Optional, Tuple
 
+from foms.areas.notify.schemas.brain_ask_push import BRAIN_ASK_TEAM_TYPE
 from foms.areas.notify.schemas.cs_draft_link import NOTIFY_DRAFT_READY
-from foms.areas.notify.schemas.drawing_deadline_push import NOTIFICATION_TYPE as DRAWING_DEADLINE_DUE
-from foms.areas.notify.schemas.facts import PRODUCTION_CHANGE_KINDS
-from foms.areas.notify.schemas.proposal_push import ERP_ACTION_PROPOSAL_TYPE
-from foms.services.notifications.brain_ask_push import BRAIN_ASK_TEAM_TYPE
-from foms.services.notifications.drawing_factory_request_push import (
+from foms.areas.notify.schemas.drawing_deadline_push import (
+    NOTIFICATION_TYPE as DRAWING_DEADLINE_DUE,
+)
+from foms.areas.notify.schemas.drawing_factory_request_push import (
     REJECTED_TYPE as DRAWING_FACTORY_REQUEST_REJECTED,
+)
+from foms.areas.notify.schemas.drawing_factory_request_push import (
     REQUEST_TYPE as DRAWING_FACTORY_REQUEST,
 )
+from foms.areas.notify.schemas.facts import PRODUCTION_CHANGE_KINDS
+from foms.areas.notify.schemas.proposal_push import ERP_ACTION_PROPOSAL_TYPE
 from foms.services.production import floor_alarm_text
 
 # 긴급이 아니어도 폰에 보내는 종류의 기본 목록. 여기에 없으면 보내려 해도 아무 말 없이 나가지 않는다.

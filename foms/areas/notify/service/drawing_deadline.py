@@ -11,10 +11,14 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 
 from sqlalchemy.orm.attributes import flag_modified
 
+from foms.areas.notify.schemas.drawing_deadline_push import (
+    GENERIC_TITLE,
+    NOTIFICATION_TYPE,
+)
 from foms.areas.notify.service.drawing_deadline_plan import (
-    DueAlert,
     KIND_MORNING,
     MORNING_HOURS,
+    DueAlert,
     PeopleCache,
     bundle_text,
     drop_outsource,
@@ -26,13 +30,12 @@ from foms.areas.notify.service.drawing_deadline_plan import (
     to_kst,
     user_names,
 )
+from foms.areas.notify.service.recipients import fan_out_new_notification
 from foms.core.memo import TimedMemo
 from foms.core.settings import env_text
 from foms.services.common.business_calendar import is_business_day
 from foms.services.datetime_kst import now_kst, to_utc_naive
 from foms.services.feature_flags import env_bool, env_id_list
-from foms.services.notifications.drawing_deadline_push import GENERIC_TITLE, NOTIFICATION_TYPE
-from foms.services.notifications.recipients import fan_out_new_notification
 from foms.services.production.drawing_arrival import day_md
 from models import Notification, SystemSetting
 

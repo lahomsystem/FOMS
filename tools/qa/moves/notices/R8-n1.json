@@ -201,5 +201,8 @@
     "notices_web_bp.route",
     "kakao_bp.route",
     "admin_bp.route"
+  ],
+  "after": [
+    "R8-added-first.json"
   ]
 }

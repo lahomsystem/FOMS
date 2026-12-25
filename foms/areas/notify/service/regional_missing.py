@@ -8,13 +8,16 @@ from dataclasses import dataclass
 from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
+from foms.areas.notify.queries.choices import users_who_turned_off
 from foms.areas.notify.queries.locks import wait_for_turn
+from foms.areas.notify.queries.recipients import broad_recipient_ids, team_condition
+from foms.areas.notify.schemas.regional_missing import NOTIFICATION_TYPE
 from foms.areas.notify.service.user_notices import save_user_notices
-from foms.services.notifications.choice_catalog import users_who_turned_off
-from foms.services.notifications.recipients import broad_recipient_ids, team_condition
-from foms.services.notifications.regional_missing_alert import NOTIFICATION_TYPE
 from foms.services.orders.order_flag_permissions import ORDER_FLAG_ALLOWED_ROLES
-from foms.services.orders.regional_missing_orders import MISSING_ORDERS_URL, find_missing_regional_orders
+from foms.services.orders.regional_missing_orders import (
+    MISSING_ORDERS_URL,
+    find_missing_regional_orders,
+)
 from models import Notification, SystemSetting, User
 
 STATE_KEY = "regional_missing_alert_state"

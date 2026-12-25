@@ -5,8 +5,8 @@ from __future__ import annotations
 import datetime as _dt
 from typing import Any, Optional
 
+from foms.areas.notify.schemas.open_path import mark_alert_entry
 from foms.services.datetime_kst import format_datetime_kst
-from foms.services.notifications.open_path import mark_alert_entry
 from foms.services.orders.manager_names import manager_label_from_parties
 
 #: 알림 유형(``Notification.notification_type``).

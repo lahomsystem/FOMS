@@ -8,9 +8,13 @@ from typing import Any
 from flask import current_app
 from sqlalchemy.exc import InvalidRequestError, SQLAlchemyError
 
+from foms.areas.notify.queries.choices import users_who_turned_off
+from foms.areas.notify.schemas.choices import item_key_for_type
 from foms.core.db import db_session
-from foms.services.notifications.choice_catalog import item_key_for_type, users_who_turned_off
-from foms.services.notifications.realtime_notifications import PRODUCTION_FLOOR_ROOM, USER_ROOM_PREFIX
+from foms.services.notifications.realtime_notifications import (
+    PRODUCTION_FLOOR_ROOM,
+    USER_ROOM_PREFIX,
+)
 
 logger = logging.getLogger("foms.services.notifications.realtime_notifications")
 PRODUCTION_DRAWING_EVENT = "production_drawing_changed"

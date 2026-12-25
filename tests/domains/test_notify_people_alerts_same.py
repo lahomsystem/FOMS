@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from db import db_session
 from foms.api import notifications as old_api
-from foms.areas.notify.service import consult_alert, regional_missing, shipment_change, shipment_change_text
+from foms.areas.notify.service import consult_alert, push_queue, regional_missing, shipment_change, shipment_change_text
 from foms.services.notifications import (
     haud_consult_alert,
     push_sender,
@@ -36,7 +36,8 @@ def _note(name, answer=None):
 
 @pytest.fixture(autouse=True)
 def _fixed(monkeypatch):
-    monkeypatch.setattr(push_sender, "enqueue_push_for_notification", _note("push", {"enqueued": True}))
+    for module in (push_sender, push_queue):
+        monkeypatch.setattr(module, "enqueue_push_for_notification", _note("push", {"enqueued": True}))
     monkeypatch.setattr(old_api, "invalidate_badge_cache_for_user_ids", _note("badge"))
     monkeypatch.setattr(shipment_change, "invalidate_badge_cache_for_user_ids", _note("badge"))
     for module in (old_shipment, shipment_change):

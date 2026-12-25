@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from db import db_session
 from foms.api import notifications as old_badge
-from foms.areas.notify.service import measure_same_day, measure_same_day_outbox
+from foms.areas.notify.service import measure_same_day, measure_same_day_outbox, push_queue, realtime
 from foms.services import channel_client
 from foms.services.notifications import measure_same_day as old_day
 from foms.services.notifications import measure_same_day_delivery as old_outbox
@@ -207,8 +207,10 @@ def test_steps_after_commit(monkeypatch, broken, in_app):
         return call
 
     session = types.SimpleNamespace(close=step("close"))
-    monkeypatch.setattr(push_sender, "enqueue_push_for_notification", step("push"))
-    monkeypatch.setattr(realtime_notifications, "emit_erp_notification_to_users", step("screen"))
+    for module in (push_sender, push_queue):
+        monkeypatch.setattr(module, "enqueue_push_for_notification", step("push"))
+    for module in (realtime_notifications, realtime):
+        monkeypatch.setattr(module, "emit_erp_notification_to_users", step("screen"))
     monkeypatch.setattr(old_badge, "invalidate_badge_cache_for_user_ids", step("badge"))
     monkeypatch.setattr(measure_same_day, "invalidate_badge_cache_for_user_ids", step("badge"))
     for module in (old_day, measure_same_day):

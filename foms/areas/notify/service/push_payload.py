@@ -5,35 +5,54 @@ from __future__ import annotations
 import json
 from typing import Any, Dict, List, Optional, Tuple
 
-from foms.areas.notify.schemas.push_rules import _WORKER_HEALTH_TAG, _WORKER_HEALTH_TYPES, _clean_customer_name
-from foms.services.notifications.brain_ask_push import (
+from foms.areas.notify.schemas.brain_ask_push import (
     brain_ask_push_text,
     brain_ask_tag,
     is_brain_ask_notification_type,
 )
-from foms.services.notifications.cs_draft_link import NOTIFY_DRAFT_READY, cs_draft_chat
-from foms.services.notifications.drawing_deadline_push import (
+from foms.areas.notify.schemas.cs_draft_link import NOTIFY_DRAFT_READY, cs_draft_chat
+from foms.areas.notify.schemas.drawing_deadline_push import (
     NOTIFICATION_TYPE as DRAWING_DEADLINE_DUE,
-    drawing_deadline_push_text,
 )
-from foms.services.notifications.drawing_factory_request_push import factory_request_push_text, is_factory_request_type
-from foms.services.notifications.erp_action_push import (
+from foms.areas.notify.schemas.drawing_deadline_push import drawing_deadline_push_text
+from foms.areas.notify.schemas.drawing_factory_request_push import (
+    factory_request_push_text,
+    is_factory_request_type,
+)
+from foms.areas.notify.schemas.facts import read_facts
+from foms.areas.notify.schemas.installer_text import PUSH_TYPES as INSTALLER_PUSH_TYPES
+from foms.areas.notify.schemas.installer_text import (
+    TYPE_PAY_ANSWERED as INSTALLER_PAY_ANSWERED,
+)
+from foms.areas.notify.schemas.installer_text import pay_inquiry_url
+from foms.areas.notify.schemas.installer_text import push_parts as installer_push_parts
+from foms.areas.notify.schemas.notice_push import (
+    is_notice_notification_type,
+    notice_deep_link,
+    notice_push_text,
+)
+from foms.areas.notify.schemas.open_path import open_path
+from foms.areas.notify.schemas.partner_push import (
+    is_partner_notification_type,
+    partner_deep_link,
+    partner_push_text,
+)
+from foms.areas.notify.schemas.proposal_push import (
     erp_action_push_text,
     erp_action_tag,
     is_erp_action_notification_type,
 )
-from foms.services.notifications.facts import read_facts
-from foms.services.notifications.installer_notice_text import (
-    PUSH_TYPES as INSTALLER_PUSH_TYPES,
-    TYPE_PAY_ANSWERED as INSTALLER_PAY_ANSWERED,
-    pay_inquiry_url,
-    push_parts as installer_push_parts,
+from foms.areas.notify.schemas.push_rules import (
+    _WORKER_HEALTH_TAG,
+    _WORKER_HEALTH_TYPES,
+    _clean_customer_name,
 )
-from foms.services.notifications.notice_push import is_notice_notification_type, notice_deep_link, notice_push_text
-from foms.services.notifications.open_path import open_path
-from foms.services.notifications.partner_push import is_partner_notification_type, partner_deep_link, partner_push_text
-from foms.services.notifications.push_text import ANNOUNCEMENT_TYPES, merged_production_body, order_bound_text
-from foms.services.notifications.type_catalog import renotify_again, tag_group
+from foms.areas.notify.schemas.push_text import (
+    ANNOUNCEMENT_TYPES,
+    merged_production_body,
+    order_bound_text,
+)
+from foms.areas.notify.schemas.types import renotify_again, tag_group
 from models import Notification
 
 

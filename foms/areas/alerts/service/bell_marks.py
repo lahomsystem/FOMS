@@ -7,11 +7,17 @@ from dataclasses import dataclass
 from typing import Any
 
 from foms.areas.alerts.queries.bell import owner_state
+from foms.areas.notify.service.badge import _invalidate_badge_cache
+from foms.areas.notify.service.badge import record_event as _record_event
 from foms.core.auth import log_access
 from foms.services.audit_message_display import describe_action
 from foms.services.datetime_kst import now_utc_naive
-from foms.services.notifications.badge_cache import _invalidate_badge_cache, record_event as _record_event
-from models import Notification, NotificationDeliveryStatus, NotificationEventType, NotificationUserState
+from models import (
+    Notification,
+    NotificationDeliveryStatus,
+    NotificationEventType,
+    NotificationUserState,
+)
 
 
 @dataclass(frozen=True)

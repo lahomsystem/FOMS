@@ -6,14 +6,25 @@ import datetime as _dt
 import logging
 from typing import Any, Callable, Iterable, Optional
 
+from foms.areas.notify.schemas.facts import safe_facts
+from foms.areas.notify.service import push_queue, realtime
+from foms.areas.notify.service.recipients import (
+    fan_out_new_notification,
+    receiving_manager_names,
+)
 from foms.services.datetime_kst import get_today_kst, now_utc_naive
 from foms.services.erp_display import _normalize_date_to_yyyymmdd
-from foms.services.notifications import push_sender, realtime_notifications
-from foms.services.notifications.facts import safe_facts
-from foms.services.notifications.recipients import fan_out_new_notification, receiving_manager_names
-from foms.services.orders.drawing_confirm_partial import active_items, is_item_cancelled, item_ref
+from foms.services.orders.drawing_confirm_partial import (
+    active_items,
+    is_item_cancelled,
+    item_ref,
+)
 from foms.services.orders.manager_names import MANAGER_NAMES_SEPARATOR
-from foms.services.shipment.item_load import item_load_lines, load_chain_age_seconds, load_chain_moves
+from foms.services.shipment.item_load import (
+    item_load_lines,
+    load_chain_age_seconds,
+    load_chain_moves,
+)
 from foms.services.shipment.item_workers import order_names
 from foms.services.shipment.load_text import is_both, load_label
 from foms.services.shipment_change_alerts import _chip_customer_name
@@ -166,7 +177,7 @@ def _payload(notification: Notification) -> dict[str, Any]:
 def _announce(payload: dict[str, Any], user_ids: tuple[int, ...], forget_badges: Callable[[Iterable[int]], None]) -> None:
     """커밋 뒤 — 받는 사람 종 배지 비우기 + 종 숫자 실시간(폰은 따로)."""
     forget_badges(user_ids)
-    realtime_notifications.emit_erp_notification_to_users(user_ids, payload)
+    realtime.emit_erp_notification_to_users(user_ids, payload)
 
 
 def _create(db: Any, order: Any, names: list[str], customer: str, moves: list[tuple[str, int, int]],
@@ -230,7 +241,7 @@ def notify_load_change(
     db.commit()
     _announce(payload, user_ids, forget_badges)
     if near:
-        push_sender.enqueue_push_for_notification(payload["notification_id"], db=db)
+        push_queue.enqueue_push_for_notification(payload["notification_id"], db=db)
     return names
 
 

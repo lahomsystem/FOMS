@@ -23,3 +23,5 @@ tools/qa/compare_server.py: 휴대폰 알림을 장부에 적기	pywebpush 가 �
 foms.core.db: 새 세션 공장	요청 세션과 따로 커밋하는 짧은 세션을 연다. 요청 밖의 워커에서도 쓴다	R8-k1(foms/areas/alimtalk/service/send.py) · R8-n6(foms/areas/notify/service/measure_same_day.py). clean_area 가 sessionmaker 를 막아 이것이 생겨야 종료 0 이 된다	foms/services/kakao_alimtalk.py 의 _session_factory
 foms.core.company.Company: 휴대폰 알림 연락처	휴대폰 알림을 보낼 때 함께 적는 연락 주소를 회사마다 둔다	R8-n3(foms/areas/notify 의 휴대폰 알림 보내기)	foms/services/notifications/push_sender.py
 foms.core.settings: 옛 방식 그대로 읽고 쓰는 길	설정 한 줄을 잠그고 읽어 함께 커밋한다. 지금 함수는 판 번호를 올리고 이름 잠금을 더 걸어 동작이 달라진다	R8-n6(foms/areas/notify/service/drawing_deadline.py · drawing_handoff_due.py). 두 파일이 SystemSetting 을 바로 불러 clean_area 에 두 줄이 남는다	foms/services/notifications 의 같은 이름 파일
+foms.core: 지금 앱 안에서 도는지 묻기	요청이나 앱 안에서 도는지 참 · 거짓으로 답한다. 뒤에서 도는 코드가 실시간 신호를 보낼지 정할 때 쓴다	R8-n4(consult_alert) · R8-added(measure_same_day · shipment_change)	flask.has_app_context
+foms.core.auth: 누가 바꿨는지(옛 방식 그대로)	요청 안이면 로그인한 사람을, 밖이면 없음을 준다. 로그인 값을 숫자로 못 읽을 때의 답도 옛것과 같아야 한다	R8-added(shipment_change)	foms/services/notifications/shipment_change.py 의 _resolve_actor

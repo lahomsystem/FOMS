@@ -1,0 +1,10 @@
+{
+  "foms/services/notifications/drawing_factory_request_push.py:factory_request_deep_link": {
+    "why": "주문 번호 읽기가 두 함수에 똑같이 있어 _order_number 하나로 모았다.",
+    "test": "tests/domains/test_notify_drawing_deadline_same.py::test_factory_request_words"
+  },
+  "foms/services/notifications/drawing_factory_request_push.py:factory_request_push_text": {
+    "why": "주문 번호 읽기가 두 함수에 똑같이 있어 _order_number 하나로 모았다.",
+    "test": "tests/domains/test_notify_drawing_deadline_same.py::test_factory_request_words"
+  }
+}

@@ -5,7 +5,8 @@ import datetime as dt
 import pytest
 
 from db import db_session
-from foms.areas.notify.service import drawing_deadline, drawing_factory_request_push as new_request
+from foms.areas.notify.schemas import drawing_factory_request_push as new_request
+from foms.areas.notify.service import drawing_deadline
 from foms.core.company import company_id
 from foms.services.notifications import drawing_deadline_alert, drawing_factory_request_push as old_request
 from models import Notification, SystemSetting

@@ -7,7 +7,7 @@ from typing import Any
 
 from sqlalchemy import func
 
-from foms.services.notifications.recipients import INTERNAL_USERS_ONLY
+from foms.areas.notify.service.shared import INTERNAL_USERS_ONLY
 from models import Notification, Order, User
 
 

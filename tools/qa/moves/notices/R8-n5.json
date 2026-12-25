@@ -29,5 +29,11 @@
     "notices_web_bp.route",
     "kakao_bp.route",
     "admin_bp.route"
+  ],
+  "after": [
+    "R8-k1.json",
+    "R8-n1.json",
+    "R8-n2.json",
+    "R8-n3.json"
   ]
 }

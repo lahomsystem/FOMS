@@ -1,0 +1,4 @@
+{
+  "shared": { "notice-board": "main.ts" },
+  "styles": { "notice-board.css": "main.css" }
+}

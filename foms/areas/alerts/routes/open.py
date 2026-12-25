@@ -4,14 +4,19 @@ from __future__ import annotations
 
 from flask import g, redirect, request, session
 
+from foms.areas.notify.service.badge import _invalidate_badge_cache
+from foms.areas.notify.service.badge import record_event as _record_event
+from foms.areas.notify.service.link_target import open_target, viewer_flags
+from foms.areas.notify.service.shared import (
+    DASHBOARD_URL,
+    is_same_site_path,
+    mark_alert_entry,
+)
 from foms.core.auth import login_required
 from foms.core.db import get_db
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.erp_display import _ensure_dict
 from foms.services.error_logging import log_handled_exception
-from foms.services.notifications.badge_cache import _invalidate_badge_cache, record_event as _record_event
-from foms.services.notifications.link_target import DASHBOARD_URL, is_same_site_path, open_target, viewer_flags
-from foms.services.notifications.open_path import mark_alert_entry
 from models import Notification, NotificationEventType, NotificationUserState, Order
 
 

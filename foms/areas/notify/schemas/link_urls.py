@@ -6,20 +6,32 @@ import re
 from dataclasses import dataclass
 from typing import Any, Optional
 
+from foms.areas.notify.schemas.brain_change_notice import BRAIN_CHANGE_REQUEST_TYPE
 from foms.areas.notify.schemas.cs_draft_link import NOTIFY_DRAFT_READY
 from foms.areas.notify.schemas.installer_text import (
     PAY_INQUIRY_TYPES,
+)
+from foms.areas.notify.schemas.installer_text import (
     TYPE_ASSIGNED as INSTALLER_ASSIGNED,
+)
+from foms.areas.notify.schemas.installer_text import (
     TYPE_DAYOFF_DECIDED as INSTALLER_DAYOFF_DECIDED,
+)
+from foms.areas.notify.schemas.installer_text import (
     TYPE_DONE as CONSTRUCTION_DONE,
+)
+from foms.areas.notify.schemas.installer_text import (
     TYPE_UNDONE as CONSTRUCTION_UNDONE,
 )
+from foms.areas.notify.schemas.partner_push import PARTNER_NOTIFICATION_TYPES
 from foms.areas.notify.schemas.proposal_push import ERP_ACTION_PROPOSAL_TYPE
-from foms.areas.notify.schemas.regional_missing import NOTIFICATION_TYPE as REGIONAL_MISSING_NOTIFICATION
+from foms.areas.notify.schemas.regional_missing import (
+    NOTIFICATION_TYPE as REGIONAL_MISSING_NOTIFICATION,
+)
 from foms.services.brain.chat_team_ask import BRAIN_ASK_TEAM_TYPE
-from foms.services.notifications.brain_change_notice import BRAIN_CHANGE_REQUEST_TYPE
-from foms.services.notifications.partner_push import PARTNER_NOTIFICATION_TYPES
-from foms.services.notifications.production_defect_notice import NOTIFICATION_TYPE as PRODUCTION_DEFECT_ALERT
+from foms.services.notifications.production_defect_notice import (
+    NOTIFICATION_TYPE as PRODUCTION_DEFECT_ALERT,
+)
 from foms.services.production.floor_alarm_text import PREFIX as FLOOR_ALARM_PREFIX
 
 DASHBOARD_URL = "/erp/dashboard"

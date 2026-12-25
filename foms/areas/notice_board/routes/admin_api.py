@@ -7,19 +7,31 @@ import logging
 from flask import request
 from sqlalchemy.exc import SQLAlchemyError
 
-from foms.areas.notice_board.routes.answers import _NOT_FOUND, _SAVE_FAILED, _admin, _body, _fail, _image_response, _ok
+from foms.areas.notice_board.routes.answers import (
+    _NOT_FOUND,
+    _SAVE_FAILED,
+    _admin,
+    _body,
+    _fail,
+    _image_response,
+    _ok,
+)
 from foms.areas.notice_board.service.admin import (
     ack_status,
     admin_notice_rows,
-    audience_options as svc_audience_options,
     audit_image_upload,
     create_notice,
     delete_notice,
     notice_detail,
     update_notice,
 )
+from foms.areas.notice_board.service.admin import (
+    audience_options as svc_audience_options,
+)
 from foms.areas.notice_board.service.images import (
     MAX_BYTES as IMAGE_MAX_BYTES,
+)
+from foms.areas.notice_board.service.images import (
     NoticeImageError,
     admin_file_url,
     store_image,

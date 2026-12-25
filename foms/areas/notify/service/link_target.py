@@ -8,20 +8,51 @@ from dataclasses import dataclass, replace
 from typing import Any, Optional
 from urllib.parse import quote
 
+from foms.areas.notify.schemas.brain_change_notice import (
+    BRAIN_CHANGE_REQUEST_TYPE,
+    request_link,
+)
 from foms.areas.notify.schemas.consult_link import desk_link_from_message
 from foms.areas.notify.schemas.cs_draft_link import NOTIFY_DRAFT_READY, cs_send_link
-from foms.areas.notify.schemas.drawing_deadline_push import NOTIFICATION_TYPE as DRAWING_DEADLINE_DUE, drawing_deadline_deep_link
+from foms.areas.notify.schemas.drawing_deadline_push import (
+    NOTIFICATION_TYPE as DRAWING_DEADLINE_DUE,
+)
+from foms.areas.notify.schemas.drawing_deadline_push import drawing_deadline_deep_link
+from foms.areas.notify.schemas.drawing_factory_request_push import (
+    TYPES as FACTORY_REQUEST_TYPES,
+)
+from foms.areas.notify.schemas.drawing_factory_request_push import (
+    factory_request_deep_link,
+)
 from foms.areas.notify.schemas.facts import read_facts
 from foms.areas.notify.schemas.installer_text import (
     CONSTRUCTION_HOME,
     PAY_INQUIRY_TYPES,
-    TYPE_ASSIGNED as INSTALLER_ASSIGNED,
-    TYPE_DAYOFF_DECIDED as INSTALLER_DAYOFF_DECIDED,
     assigned_day,
     construction_home_link,
     pay_inquiry_url,
 )
+from foms.areas.notify.schemas.installer_text import (
+    TYPE_ASSIGNED as INSTALLER_ASSIGNED,
+)
+from foms.areas.notify.schemas.installer_text import (
+    TYPE_DAYOFF_DECIDED as INSTALLER_DAYOFF_DECIDED,
+)
 from foms.areas.notify.schemas.link_urls import (
+    _ACCOUNT_TYPES,
+    _ANNOUNCEMENT_TYPES,
+    _AS_FOCUS_TEAMS,
+    _AS_SCREEN_TYPES,
+    _BELL_ONLY_TYPES,
+    _COMPLETION_TYPES,
+    _CS_AGENT_TYPES,
+    _DRAFT_TYPES,
+    _HAUD_ORDER_HEAD,
+    _HISTORY_TYPES,
+    _NAVER_TRIAGE_TYPES,
+    _REMAKE_TYPES,
+    _TRASH_TYPES,
+    _WORKBENCH_TYPES,
     AS_URL,
     COMPLETION_URL,
     CS_AGENT_URL,
@@ -39,52 +70,50 @@ from foms.areas.notify.schemas.link_urls import (
     SENT_UNREGISTERED_DRAFTS_URL,
     TRASH_ROLES,
     TRASH_URL,
-    Target,
     USERS_URL,
-    _ACCOUNT_TYPES,
-    _ANNOUNCEMENT_TYPES,
-    _AS_FOCUS_TEAMS,
-    _AS_SCREEN_TYPES,
-    _BELL_ONLY_TYPES,
-    _COMPLETION_TYPES,
-    _CS_AGENT_TYPES,
-    _DRAFT_TYPES,
-    _HAUD_ORDER_HEAD,
-    _HISTORY_TYPES,
-    _NAVER_TRIAGE_TYPES,
-    _REMAKE_TYPES,
-    _TRASH_TYPES,
-    _WORKBENCH_TYPES,
+    Target,
     is_same_site_path,
 )
-from foms.areas.notify.schemas.notice_push import FOMS_NOTICE_TYPE, is_notice_notification_type, notice_deep_link
-from foms.areas.notify.schemas.proposal_push import ERP_ACTION_PROPOSAL_TYPE, erp_action_deep_link
-from foms.areas.notify.schemas.regional_missing import NOTIFICATION_TYPE as REGIONAL_MISSING_NOTIFICATION
+from foms.areas.notify.schemas.notice_push import (
+    FOMS_NOTICE_TYPE,
+    is_notice_notification_type,
+    notice_deep_link,
+)
+from foms.areas.notify.schemas.proposal_push import (
+    ERP_ACTION_PROPOSAL_TYPE,
+    erp_action_deep_link,
+)
+from foms.areas.notify.schemas.regional_missing import (
+    NOTIFICATION_TYPE as REGIONAL_MISSING_NOTIFICATION,
+)
+from foms.areas.notify.service.link_target_shipment import SHIPMENT_URL
+from foms.areas.notify.service.link_target_shipment import fact_date as _fact_date
+from foms.areas.notify.service.link_target_shipment import (
+    load_change_url as _load_change_url,
+)
+from foms.areas.notify.service.link_target_shipment import recipient_team as _team
+from foms.areas.notify.service.link_target_shipment import (
+    remake_board_url as _remake_board_url,
+)
+from foms.areas.notify.service.link_target_shipment import shipment_url as _shipment_url
+from foms.areas.notify.service.link_target_shipment import wish_url as _wish_url
+from foms.areas.notify.service.measure_same_day_payload import measure_same_day_link
 from foms.services.auth.freelancer_lists import is_list_freelancer
 from foms.services.auth.freelancer_scope import could_be_freelancer
 from foms.services.brain.chat_team_ask import BRAIN_ASK_TEAM_TYPE, team_ask_link
 from foms.services.datetime_kst import get_today_kst
 from foms.services.feature_flags import wants_mobile_width_surfaces
-from foms.services.notifications.brain_change_notice import BRAIN_CHANGE_REQUEST_TYPE, request_link
-from foms.services.notifications.drawing_factory_request_push import (
-    TYPES as FACTORY_REQUEST_TYPES,
-    factory_request_deep_link,
+from foms.services.notifications.production_defect_notice import (
+    NOTIFICATION_TYPE as PRODUCTION_DEFECT_ALERT,
 )
-from foms.services.notifications.link_target_shipment import (
-    SHIPMENT_URL,
-    fact_date as _fact_date,
-    load_change_url as _load_change_url,
-    recipient_team as _team,
-    remake_board_url as _remake_board_url,
-    shipment_url as _shipment_url,
-    wish_url as _wish_url,
-)
-from foms.services.notifications.measure_same_day_payload import measure_same_day_link
-from foms.services.notifications.production_defect_notice import NOTIFICATION_TYPE as PRODUCTION_DEFECT_ALERT
 from foms.services.orders.regional_missing_orders import MISSING_ORDERS_URL
 from foms.services.production.floor_alarm_text import PREFIX as FLOOR_ALARM_PREFIX
 from foms.services.production.home_access import PRODUCTION_HOME_PATH
-from foms.services.production.nav_target import PRODUCTION_CHANGES_HREF, production_defect_href, production_order_href
+from foms.services.production.nav_target import (
+    PRODUCTION_CHANGES_HREF,
+    production_defect_href,
+    production_order_href,
+)
 
 
 def _is_partner(recipient: Any) -> bool:

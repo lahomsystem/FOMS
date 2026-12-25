@@ -1,6 +1,14 @@
 from __future__ import annotations
 
-from foms.areas.alerts.routes import admin_send, bell, bell_write, open, push, send, urgent
+from foms.areas.alerts.routes import (
+    admin_send,
+    bell,
+    bell_write,
+    open,
+    push,
+    send,
+    urgent,
+)
 
 __all__ = ["NEW_VIEWS"]
 

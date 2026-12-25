@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any, Optional
 
 from foms.areas.alerts.queries.bell import unread_count
-from foms.services.notifications.muted_teams import user_id_is_muted
+from foms.areas.notify.service.shared import user_id_is_muted
 from models import NotificationPushSubscription
 
 

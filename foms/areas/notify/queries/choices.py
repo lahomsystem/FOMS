@@ -6,7 +6,13 @@ from typing import Any, Iterable, Optional
 
 from sqlalchemy import func, select
 
-from foms.areas.notify.schemas.choices import ADMIN_GUARDED_KEYS, LAST_ADMIN_MESSAGE, _BY_KEY, _clean, item_key_for_type
+from foms.areas.notify.schemas.choices import (
+    _BY_KEY,
+    ADMIN_GUARDED_KEYS,
+    LAST_ADMIN_MESSAGE,
+    _clean,
+    item_key_for_type,
+)
 from models import User
 
 

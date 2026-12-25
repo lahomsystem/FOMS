@@ -5,11 +5,17 @@ from __future__ import annotations
 from typing import Any
 
 from foms.areas.alerts.queries.urgent import active_staff
+from foms.areas.notify.service.shared import is_notification_muted
 from foms.core.auth import TEAMS
 from foms.services.auth.freelancer_lists import is_list_freelancer
-from foms.services.auth.freelancer_scope import FREELANCER_URGENT_TARGET_MSG, FREELANCER_URGENT_TARGET_TEAMS
-from foms.services.integrations.naver_commerce.constants import ACTOR_USERNAME, OWNER_USERNAME
-from foms.services.notifications.muted_teams import is_notification_muted
+from foms.services.auth.freelancer_scope import (
+    FREELANCER_URGENT_TARGET_MSG,
+    FREELANCER_URGENT_TARGET_TEAMS,
+)
+from foms.services.integrations.naver_commerce.constants import (
+    ACTOR_USERNAME,
+    OWNER_USERNAME,
+)
 from models import User
 
 

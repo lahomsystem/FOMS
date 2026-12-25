@@ -11,6 +11,8 @@ from sqlalchemy import func
 from foms.services.erp_display import _ensure_dict
 from foms.services.production.floor_alarm_text import (
     LIKE_ESCAPE as FLOOR_LIKE_ESCAPE,
+)
+from foms.services.production.floor_alarm_text import (
     LIKE_PATTERN as FLOOR_LIKE_PATTERN,
 )
 from models import Notification, NotificationUserState, Order

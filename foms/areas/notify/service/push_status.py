@@ -4,7 +4,11 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Optional
 
-from foms.areas.notify.queries.push import _last_push_times, _subscription_aggregates, _team_users
+from foms.areas.notify.queries.push import (
+    _last_push_times,
+    _subscription_aggregates,
+    _team_users,
+)
 from foms.services.datetime_kst import format_datetime_kst
 from foms.services.orders.order_mutation_policy import normalize_team
 

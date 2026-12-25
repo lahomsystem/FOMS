@@ -7,6 +7,8 @@ import json
 import logging
 from typing import Any, Dict, List, Optional, Set, Tuple
 
+from foms.areas.notify.queries.choices import users_who_turned_off
+from foms.areas.notify.queries.muted import muted_user_ids, push_exempt
 from foms.areas.notify.queries.push import (
     _active_subscriptions,
     _installer_day,
@@ -15,25 +17,31 @@ from foms.areas.notify.queries.push import (
     _pending_states,
     _unread_counts,
 )
+from foms.areas.notify.schemas.facts import read_facts
 from foms.areas.notify.schemas.push_rules import (
+    _TERMINAL_STATUSES,
     PUSH_HTTP_TIMEOUT_SECONDS,
     PUSH_TTL_SECONDS,
-    _TERMINAL_STATUSES,
     _endpoint_hash,
     _now,
     _should_push,
     _should_push_type,
     _urgency,
 )
-from foms.areas.notify.service.push_overlap import PUSH_OVERLAP_SKIPPED, earlier_production_phrases, overlapped_users
-from foms.areas.notify.service.push_payload import _build_payload, _payload_for_recipient, _test_payload
+from foms.areas.notify.schemas.types import is_list_only
+from foms.areas.notify.service.push_overlap import (
+    PUSH_OVERLAP_SKIPPED,
+    earlier_production_phrases,
+    overlapped_users,
+)
+from foms.areas.notify.service.push_payload import (
+    _build_payload,
+    _payload_for_recipient,
+    _test_payload,
+)
 from foms.areas.notify.service.push_queue import _web_push_enabled
 from foms.core.db import db_session, get_db
 from foms.core.settings import env_text
-from foms.services.notifications.choice_catalog import users_who_turned_off
-from foms.services.notifications.facts import read_facts
-from foms.services.notifications.muted_teams import muted_user_ids, push_exempt
-from foms.services.notifications.type_catalog import is_list_only
 from models import (
     Notification,
     NotificationDeliveryStatus,

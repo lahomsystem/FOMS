@@ -7,9 +7,14 @@ from typing import Any
 
 from foms.areas.alerts.queries.bell import owner_state
 from foms.areas.alerts.queries.push import latest_active_subscription, subscription_at
-from foms.areas.alerts.schemas.push_input import apply_subscription_fields, endpoint_hash, read_event, validate_endpoint
+from foms.areas.alerts.schemas.push_input import (
+    apply_subscription_fields,
+    endpoint_hash,
+    read_event,
+    validate_endpoint,
+)
+from foms.areas.notify.service.push_send import send_test_push
 from foms.services.datetime_kst import now_utc_naive
-from foms.services.notifications.push_sender import send_test_push
 from models import (
     NotificationDeliveryStatus,
     NotificationEvent,

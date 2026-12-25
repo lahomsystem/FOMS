@@ -6,21 +6,25 @@ import datetime as _dt
 import hashlib
 from typing import Any
 
-from foms.core.settings import env_text
-from foms.services.datetime_kst import now_utc_naive
-from foms.services.notifications.cs_draft_link import NOTIFY_DRAFT_READY
-from foms.services.notifications.drawing_deadline_push import NOTIFICATION_TYPE as DRAWING_DEADLINE_DUE
-from foms.services.notifications.drawing_factory_request_push import REQUEST_TYPE as DRAWING_FACTORY_REQUEST
-from foms.services.notifications.notice_push import is_notice_notification_type
-from foms.services.notifications.partner_push import is_partner_notification_type
-from foms.services.notifications.push_text import (
+from foms.areas.notify.schemas.cs_draft_link import NOTIFY_DRAFT_READY
+from foms.areas.notify.schemas.drawing_deadline_push import (
+    NOTIFICATION_TYPE as DRAWING_DEADLINE_DUE,
+)
+from foms.areas.notify.schemas.drawing_factory_request_push import (
+    REQUEST_TYPE as DRAWING_FACTORY_REQUEST,
+)
+from foms.areas.notify.schemas.notice_push import is_notice_notification_type
+from foms.areas.notify.schemas.partner_push import is_partner_notification_type
+from foms.areas.notify.schemas.push_text import (
     CUSTOMER_NAME_MAX,
     WORKER_HEALTH_TYPES,
     clean_customer_name,
     generic_body,
     generic_title,
 )
-from foms.services.notifications.type_catalog import DEFAULT_P1_TYPES
+from foms.areas.notify.schemas.types import DEFAULT_P1_TYPES
+from foms.core.settings import env_text
+from foms.services.datetime_kst import now_utc_naive
 from models import Notification, NotificationDeliveryStatus
 
 # 대기열에 넣을 때 적는 작업 함수의 자리. queue.py 와 같은 꼴이다.

@@ -1,0 +1,14 @@
+{
+  "onKeyDown": {
+    "why": "갈래가 많아 Tab 으로 초점을 옮기는 일을 moveFocus 로 나눴다. 키마다 하는 일과 차례는 전과 같다.",
+    "test": "tests/frontend/notice_board/gallery.test.ts::Tab 은 쓸 수 있는 단추 사이에서만 돈다"
+  },
+  "attach": {
+    "why": "171줄이라 사진의 자리(PhotoView) · 손가락(Fingers) · 마우스(Mouse)로 나눴다. 배율과 자리를 셈하는 식은 전과 같다.",
+    "test": "tests/frontend/notice_board/gallery_zoom.test.ts::아무렇게나 섞은 손짓 60벌에서도 옛것과 같다"
+  },
+  "static/css/components/foms-notice.css:345-613": {
+    "why": "[hidden] 을 붙인 규칙 셋이 이미 앞 규칙보다 세서 !important 를 뗐다. 숨기는 결과는 전과 같다.",
+    "test": "tests/frontend/notice_board/styles.test.ts::숨긴 줄 · 창 · 단추는 보이지 않는다"
+  }
+}

@@ -5,9 +5,9 @@ from __future__ import annotations
 import re
 from typing import Any, Optional
 
+from foms.areas.notify.schemas.installer_text import construction_home_link
 from foms.areas.notify.service.shipment_change import shipment_change_deep_link
 from foms.areas.notify.service.shipment_load_change import near_install_date
-from foms.services.notifications.installer_notice_text import construction_home_link
 from foms.services.orders import remake_state as rs
 
 SHIPMENT_URL = "/erp/shipment"

@@ -5,9 +5,9 @@ from __future__ import annotations
 import datetime as _dt
 from typing import Any, Callable, Dict, Iterable, List, Optional
 
-from foms.services.notifications.facts import read_facts
-from foms.services.notifications.push_text import production_short
-from foms.services.notifications.type_catalog import is_list_only, normalize_type, overlap_slot
+from foms.areas.notify.schemas.facts import read_facts
+from foms.areas.notify.schemas.push_text import production_short
+from foms.areas.notify.schemas.types import is_list_only, normalize_type, overlap_slot
 from models import Notification, NotificationDeliveryStatus, NotificationUserState
 
 #: 겹쳐서 안 보낸 사람마다 ``notification_events`` 에 남기는 이벤트 이름(``event_type`` 은 제약 없는 글 칸이다).

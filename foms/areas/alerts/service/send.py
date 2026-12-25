@@ -5,15 +5,19 @@ from __future__ import annotations
 from collections.abc import Collection
 from typing import Any
 
-from foms.areas.alerts.schemas.announcement import Announcement, announcement_problem, read_announcement
+from foms.areas.alerts.schemas.announcement import (
+    Announcement,
+    announcement_problem,
+    read_announcement,
+)
+from foms.areas.notify.service.badge import invalidate_badge_cache_for_user_ids
+from foms.areas.notify.service.push_queue import enqueue_push_for_notification
+from foms.areas.notify.service.realtime import emit_erp_notification_to_users
+from foms.areas.notify.service.recipients import fan_out_new_notification
+from foms.areas.notify.service.shared import users_who_turned_off
 from foms.core.auth import log_access
 from foms.core.notify_people import resolve_notification_recipient_user_ids
 from foms.services.audit_message_display import describe_action
-from foms.services.notifications.badge_cache import invalidate_badge_cache_for_user_ids
-from foms.services.notifications.choice_catalog import users_who_turned_off
-from foms.services.notifications.push_sender import enqueue_push_for_notification
-from foms.services.notifications.realtime_notifications import emit_erp_notification_to_users
-from foms.services.notifications.recipients import fan_out_new_notification
 from models import Notification, User
 
 

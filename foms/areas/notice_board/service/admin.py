@@ -17,7 +17,10 @@ from foms.areas.notice_board.schemas.audience import (
 )
 from foms.areas.notice_board.service.audience import audience_label, recipients
 from foms.areas.notice_board.service.images import admin_items
-from foms.areas.notice_board.service.payload import format_input_kst, parse_notice_payload
+from foms.areas.notice_board.service.payload import (
+    format_input_kst,
+    parse_notice_payload,
+)
 from foms.services.datetime_kst import format_datetime_kst, now_utc_naive
 from foms.services.orders.order_mutation_policy import normalize_team
 from models import Notice, NoticeAck, NotificationUserState, PartnerOrg, SecurityLog

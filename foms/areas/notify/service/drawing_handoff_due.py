@@ -9,9 +9,9 @@ from typing import Any, Optional
 
 from sqlalchemy.orm.attributes import flag_modified
 
+from foms.areas.notify.schemas.facts import make_facts
+from foms.areas.notify.service.recipients import fan_out_new_notification
 from foms.services.datetime_kst import now_kst
-from foms.services.notifications.facts import make_facts
-from foms.services.notifications.recipients import fan_out_new_notification
 from foms.services.orders.erp_policy_permissions import get_assignee_ids
 from models import Notification, Order, SystemSetting
 

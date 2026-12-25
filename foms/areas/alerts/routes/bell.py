@@ -9,12 +9,17 @@ from flask import jsonify, request, session
 
 from foms.areas.alerts.queries.bell import listed_alerts, order_data_of, unread_count
 from foms.areas.alerts.routes.answers import with_error, with_message
-from foms.areas.alerts.service.bell import badge_count, bell_row, interrupts_to_show, urgent_to_show
+from foms.areas.alerts.service.bell import (
+    badge_count,
+    bell_row,
+    interrupts_to_show,
+    urgent_to_show,
+)
+from foms.areas.notify.service.link_target import viewer_flags
+from foms.areas.notify.service.shared import is_notification_muted, user_id_is_muted
 from foms.core.auth import current_user, login_required
 from foms.core.db import get_db
 from foms.services.error_logging import log_handled_exception
-from foms.services.notifications.link_target import viewer_flags
-from foms.services.notifications.muted_teams import is_notification_muted, user_id_is_muted
 
 
 @login_required

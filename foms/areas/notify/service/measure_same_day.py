@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.orm.attributes import flag_modified
 from sqlalchemy.orm.exc import ObjectDeletedError
 
+from foms.areas.notify.service import push_queue, realtime
 from foms.areas.notify.service.badge import invalidate_badge_cache_for_user_ids
 from foms.areas.notify.service.measure_same_day_payload import (
     ALERT_KIND,
@@ -20,12 +21,11 @@ from foms.areas.notify.service.measure_same_day_payload import (
     _title,
     build_measure_same_day_payload,
 )
+from foms.areas.notify.service.recipients import fan_out_new_notification
 from foms.core.db import engine
 from foms.services import order_date_sync
 from foms.services.datetime_kst import get_today_kst, now_utc_naive
 from foms.services.erp_order_flags import is_erp_order_draft
-from foms.services.notifications import push_sender, realtime_notifications
-from foms.services.notifications.recipients import fan_out_new_notification
 from foms.services.sidefx_outbox import enqueue_side_effect
 from models import DomainSideEffectOutbox, Notification, Order, OrderEvent, User
 
@@ -277,7 +277,7 @@ def dispatch_measure_same_day_alert(
     """
     s = _session_factory()
     try:
-        push_sender.enqueue_push_for_notification(notification_id, db=s)
+        push_queue.enqueue_push_for_notification(notification_id, db=s)
     except Exception:  # noqa: BLE001 — 알림 행은 이미 커밋됐다. 푸시만 실패.
         logger.exception("[MEAS_SAME_DAY] push enqueue 실패(id=%s)", notification_id)
     finally:
@@ -290,7 +290,7 @@ def dispatch_measure_same_day_alert(
 
     try:
         if has_app_context() and recipient_ids:
-            realtime_notifications.emit_erp_notification_to_users(recipient_ids, payload)
+            realtime.emit_erp_notification_to_users(recipient_ids, payload)
     except Exception:  # noqa: BLE001 — 화면 알림은 재조회 API 가 메운다.
         logger.exception("[MEAS_SAME_DAY] 화면 emit 실패(id=%s)", notification_id)
     return notification_id

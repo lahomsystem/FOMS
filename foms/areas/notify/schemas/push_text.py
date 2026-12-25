@@ -7,12 +7,16 @@ from collections.abc import Callable
 from typing import Any, Dict, Mapping, Optional, Sequence, Tuple
 
 from foms.areas.notify.schemas.cs_draft_link import NOTIFY_DRAFT_READY
-from foms.areas.notify.schemas.drawing_deadline_push import NOTIFICATION_TYPE as DRAWING_DEADLINE_DUE
-from foms.areas.notify.schemas.types import HOTFIX_TITLE_HEAD, production_change_kind
-from foms.services.notifications.drawing_factory_request_push import (
+from foms.areas.notify.schemas.drawing_deadline_push import (
+    NOTIFICATION_TYPE as DRAWING_DEADLINE_DUE,
+)
+from foms.areas.notify.schemas.drawing_factory_request_push import (
     REJECTED_TYPE as DRAWING_FACTORY_REQUEST_REJECTED,
+)
+from foms.areas.notify.schemas.drawing_factory_request_push import (
     REQUEST_TYPE as DRAWING_FACTORY_REQUEST,
 )
+from foms.areas.notify.schemas.types import HOTFIX_TITLE_HEAD, production_change_kind
 
 #: 잠금 화면에 싣는 고객 이름 최대 글자 수(넘으면 잘라 "…" 를 붙인다).
 CUSTOMER_NAME_MAX = 20

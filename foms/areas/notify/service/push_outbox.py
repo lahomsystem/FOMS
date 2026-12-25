@@ -8,9 +8,9 @@ from typing import Any, Optional
 
 from sqlalchemy.orm import Session
 
+from foms.areas.notify.service import push_send
 from foms.core.settings import env_text
 from foms.services.datetime_kst import now_utc_naive
-from foms.services.notifications import push_sender
 from models import DomainSideEffectOutbox, Notification
 
 _LOGGER = logging.getLogger("sidefx_notification_push")
@@ -89,7 +89,7 @@ def handle_notification_push(row: DomainSideEffectOutbox) -> None:
         _LOGGER.info("[notif-push] 알림 %s 이 30분 넘게 지남(created_at=%s) — skip", nid, created_at)
         return
 
-    summary = push_sender.send_push_for_notification(nid, db=session, skip_attempted=True)
+    summary = push_send.send_push_for_notification(nid, db=session, skip_attempted=True)
     reason = (summary or {}).get("reason")
     if reason in _PERMANENT_REASONS:
         _LOGGER.error("[notif-push] 웹 푸시 발송 불가(reason=%s, notification=%s)", reason, nid)

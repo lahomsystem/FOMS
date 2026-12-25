@@ -4,8 +4,8 @@ from typing import Any, Dict, Iterable, List, Optional, Sequence, Set, Tuple
 
 from sqlalchemy import func, or_
 
-from foms.services.notifications.choice_catalog import users_who_turned_off
-from foms.services.notifications.muted_teams import muted_user_ids, push_exempt
+from foms.areas.notify.queries.choices import users_who_turned_off
+from foms.areas.notify.queries.muted import muted_user_ids, push_exempt
 from foms.services.orders.order_mutation_policy import _TEAM_NORMALIZE, normalize_team
 from foms.services.sales_commission.links import cached_snapshot
 from foms.services.sales_commission.names import normalize_name

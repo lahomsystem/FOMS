@@ -7,9 +7,18 @@ import logging
 from flask import request
 from sqlalchemy.exc import SQLAlchemyError
 
-from foms.areas.notice_board.routes.answers import _NOT_FOUND, _SAVE_FAILED, _fail, _image_response, _ok, _signed_in
+from foms.areas.notice_board.routes.answers import (
+    _NOT_FOUND,
+    _SAVE_FAILED,
+    _fail,
+    _image_response,
+    _ok,
+    _signed_in,
+)
 from foms.areas.notice_board.service.notices import (
     ack_notice as svc_ack_notice,
+)
+from foms.areas.notice_board.service.notices import (
     mark_read,
     notice_alerts_off,
     notice_summary,
