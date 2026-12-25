@@ -70,7 +70,11 @@ _PATCHES: dict[str, tuple[str, str]] = {
     ),
 }
 
-_TABLE = AreaPaths("alimtalk", _CODE, _PATCHES, {})
+_FILES: dict[str, tuple[str, str]] = {
+    "send_script": ("js/orders/erp-alimtalk-send.js", "dist/alimtalk-send.js"),
+}
+
+_TABLE = AreaPaths("alimtalk", _CODE, _PATCHES, _FILES)
 
 
 def __getattr__(name: str) -> Any:

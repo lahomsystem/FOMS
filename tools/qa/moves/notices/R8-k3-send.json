@@ -1,0 +1,56 @@
+{
+  "moves": {
+    "templates/alimtalk/send_modal.html": {
+      "about": "알림톡을 보내기 앞에 본문을 보여 주고 묻는 창. 단추는 frontend/alimtalk/send.ts 가 받는다.",
+      "from": ["templates/orders/partials/erp_alimtalk_modal.html"]
+    },
+    "templates/alimtalk/picker_modal.html": {
+      "about": "손님에게 무엇을 보낼지 고르는 창(휴대폰 아래 줄).",
+      "from": ["templates/orders/partials/erp_alimtalk_picker_modal.html"]
+    },
+    "templates/alimtalk/failures.html": {
+      "about": "손님에게 못 간 안내 목록.",
+      "from": ["templates/admin/alimtalk_failures.html"]
+    },
+    "frontend/alimtalk/send_preview.ts": {
+      "about": "보내기 창에 본문과 지난 기록을 채우고, 되는 일과 안 되는 까닭을 알린다.",
+      "from": [
+        "static/js/orders/erp-alimtalk-send.js:REASON_LABELS",
+        "static/js/orders/erp-alimtalk-send.js:erpAlimtalkReasonLabel as reasonLabel",
+        "static/js/orders/erp-alimtalk-send.js:erpAlimtalkIsDirty as isDirty",
+        "static/js/orders/erp-alimtalk-send.js:_isShown as isShown",
+        "static/js/orders/erp-alimtalk-send.js:_notifyVisible as notifyVisible",
+        "static/js/orders/erp-alimtalk-send.js:erpAlimtalkSetStatus as setStatus",
+        "static/js/orders/erp-alimtalk-send.js:_setNotice as setNotice",
+        "static/js/orders/erp-alimtalk-send.js:_KST_FMT as KST_MINUTE",
+        "static/js/orders/erp-alimtalk-send.js:_toKstMinute as toKstMinute",
+        "static/js/orders/erp-alimtalk-send.js:_setLast as setLast",
+        "static/js/orders/erp-alimtalk-send.js:_modal as sendModal",
+        "static/js/orders/erp-alimtalk-send.js:_fillModal as fillModal"
+      ]
+    },
+    "frontend/alimtalk/send.ts": {
+      "about": "저장 안 된 내용을 먼저 저장한 뒤 본문을 보여 주고, 확인을 받아 알림톡을 보낸다.",
+      "from": [
+        "static/js/orders/erp-alimtalk-send.js:_busy as isBusy",
+        "static/js/orders/erp-alimtalk-send.js:erpAlimtalkOrderId as savedOrderId",
+        "static/js/orders/erp-alimtalk-send.js:erpAlimtalkEnsureSaved as ensureSaved",
+        "static/js/orders/erp-alimtalk-send.js:_publishTrace as publishTrace",
+        "static/js/orders/erp-alimtalk-send.js:_send as send",
+        "static/js/orders/erp-alimtalk-send.js:erpOpenAlimtalkModal as openSendModal",
+        "static/js/orders/erp-alimtalk-send.js:@323 as onSendClick",
+        "static/js/orders/erp-alimtalk-send.js:@332 as onConfirmClick"
+      ]
+    },
+    "frontend/alimtalk/picker.ts": {
+      "about": "무엇을 보낼지 고르는 창. 고르면 창이 닫힌 뒤 그 단추를 다시 눌러, 그 단추를 맡은 스크립트가 받게 한다.",
+      "from": [
+        "static/js/orders/erp-alimtalk-send.js:_pendingPickBtn as pendingChoice",
+        "static/js/orders/erp-alimtalk-send.js:erpMountAlimtalkPickerModal as mountPicker",
+        "static/js/orders/erp-alimtalk-send.js:_replayPick as replayChoice",
+        "static/js/orders/erp-alimtalk-send.js:erpOpenAlimtalkPicker as openPicker",
+        "static/js/orders/erp-alimtalk-send.js:@407 as onPickerClick"
+      ]
+    }
+  }
+}

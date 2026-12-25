@@ -49,7 +49,7 @@ def see(app, monkeypatch):
     shown: list = []
     for home in (old, new):
         monkeypatch.setattr(home, "now_utc_naive", lambda: NOW)
-        monkeypatch.setattr(home, "render_template", lambda name, **values: shown.append((name, values)) or "그림")
+        monkeypatch.setattr(home, "render_template", lambda _template, **values: shown.append(values) or "그림")
 
     def open_with(view, query):
         said: list[str] = []

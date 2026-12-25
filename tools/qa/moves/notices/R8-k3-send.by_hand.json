@@ -1,0 +1,22 @@
+{
+  "static/js/orders/erp-alimtalk-send.js:_fillModal": {
+    "why": "보낼 수 없는 까닭을 고르는 일을 blockedReason 으로 떼었다. 갈래가 열을 넘었기 때문이다.",
+    "test": "tests/frontend/alimtalk/send.test.ts::보낸 적이 있어도 못 보내면 안내 줄에 쓴다"
+  },
+  "static/js/orders/erp-alimtalk-send.js:erpAlimtalkEnsureSaved": {
+    "why": "먼저 저장해야 하는 주문인지 보는 일을 needsFirstSave 로 떼었다. 받는 값의 이름이 새 setStatus 와 겹쳐 showStatus 로 바꿨다.",
+    "test": "tests/frontend/alimtalk/send.test.ts::함수가 아닌 것을 넘기면 알림톡 상태 줄에 말한다"
+  },
+  "static/js/orders/erp-alimtalk-send.js:_send": {
+    "why": "답을 보고 알리는 일을 showResult 로, 두 곳에 있던 실패 알림을 showFailure 로 떼었다.",
+    "test": "tests/frontend/alimtalk/send.test.ts::둘 다 있으면 답의 것을 알리고 다시 누를 수 있다"
+  },
+  "static/js/orders/erp-alimtalk-send.js:erpOpenAlimtalkModal": {
+    "why": "본문을 받는 일을 readPreview 로, 창에 띄우는 일을 showPreview 로 떼었다.",
+    "test": "tests/frontend/alimtalk/send.test.ts::본문을 받는 사이에 또 눌러도 한 번만 받는다"
+  },
+  "static/js/orders/erp-alimtalk-send.js:@332": {
+    "why": "주문 번호를 읽는 같은 식이 두 번 있어 savedOrderId 하나로 모았다.",
+    "test": "tests/frontend/alimtalk/send.test.ts::주문 번호가 없으면 확인 단추를 눌러도 보내지 않는다"
+  }
+}

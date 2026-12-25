@@ -8,6 +8,7 @@ import pytest
 
 from db import db_session
 from models import Order, User
+from tests.support import alimtalk_paths
 from tests.support.asset_urls import css_bundle, hashed_asset_ref
 
 
@@ -77,7 +78,9 @@ def _assert_shared_form_script_contract(body: str) -> None:
     # ADMIN-OVERRIDE-01: 퀘스트 승인 거부에 공통 재시도를 배선한 공용 폼 스크립트.
     assert hashed_asset_ref("js/orders/erp-order-shared.js") in body
     assert hashed_asset_ref("js/cs/as-attachment-order.js") in body
-    assert hashed_asset_ref("js/orders/erp-alimtalk-send.js") in body
+    send_script = alimtalk_paths.send_script
+    # 빌드 결과(dist)는 저장소에 없으므로 이름만 본다.
+    assert (send_script if send_script.startswith("dist/") else hashed_asset_ref(send_script)) in body
     # T15 발송 흔적: 칩 자리·이력 패널이 실제 렌더에 붙어 있어야 한다(템플릿 계약만으로는
     # 코호트 게이트가 한쪽 표면을 통째로 지워도 초록이다).
     assert hashed_asset_ref("js/orders/erp-alimtalk-trace.js") in body

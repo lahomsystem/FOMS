@@ -27,7 +27,7 @@ def alimtalk_failures():
     """손님에게 못 간 안내 목록 (관리자 전용, 읽기 전용).
 
     Returns:
-        ``admin/alimtalk_failures.html`` 렌더 결과.
+        ``alimtalk/failures.html`` 렌더 결과.
     """
     db = get_db()
     page = max(request.args.get("page", 1, type=int) or 1, 1)
@@ -53,7 +53,7 @@ def alimtalk_failures():
     user_map = _senders_by_id(db, events)
 
     return render_template(
-        "admin/alimtalk_failures.html",
+        "alimtalk/failures.html",
         rows=[_row(e, orders, outbox_by_key, user_map) for e in events],
         page=page,
         total=total,

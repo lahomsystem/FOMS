@@ -27,6 +27,7 @@ def stage_steps(get: Get, size: str) -> list[Step]:
 PROFILE = AreaProfile(
     page=PAGE,
     root=".container",
+    new_mark="dist/alerts-panel.js",
     windows=".modal.show, dialog[open], #foms-urgent-alert, #erp-mobile-notification-sheet",
     fixture="alerts",
     tests="alerts.txt",

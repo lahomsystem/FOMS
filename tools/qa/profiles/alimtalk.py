@@ -26,6 +26,7 @@ def stage_steps(get: Get, size: str) -> list[Step]:
 PROFILE = AreaProfile(
     page=PAGE,
     root=".container, .container-fluid",
+    new_mark="dist/alimtalk-trace.js",
     windows=".modal.show, dialog[open]",
     fixture="alerts",
     tests="alimtalk.txt",

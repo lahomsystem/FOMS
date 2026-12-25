@@ -138,6 +138,7 @@ def send_notice(tab: Tab) -> None:
     """관리자가 알림을 보낸다. 받는 사람 칸을 바꿔 가며 세 번 보낸다."""
     still(tab)
     tab.go("/admin/notifications")
+    close_urgent(tab)
     tab.click("#send-btn", name="빈 채로 보내기")
     tab.page.locator("#noti-title").fill("시험 알림")
     tab.page.locator("#noti-message").fill("첫 줄\n둘째 줄")
