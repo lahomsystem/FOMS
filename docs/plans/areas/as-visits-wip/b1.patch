@@ -945,10 +945,10 @@ index e7e7b2745..8d57657eb 100644
      return summary
 diff --git a/tests/areas/as_board/list_samples.py b/tests/areas/as_board/list_samples.py
 new file mode 100644
-index 000000000..df3e2918d
+index 000000000..521da2265
 --- /dev/null
 +++ b/tests/areas/as_board/list_samples.py
-@@ -0,0 +1,184 @@
+@@ -0,0 +1,186 @@
 +"""AS 목록 시험이 함께 쓰는 주문 묶음과, 나간 SQL 을 모으는 도구."""
 +
 +from __future__ import annotations
@@ -1024,6 +1024,7 @@ index 000000000..df3e2918d
 +    "비용 종류 없음": _shipment(as_billing={"confirmed": True}),
 +    "비용이 글자": _shipment(as_billing="paid"),
 +    "비용 미정": _shipment(as_billing={"type": "undecided"}),
++    "비용 종류가 숫자": _shipment(as_billing={"type": 7}),
 +    "미결": _shipment(as_pending=True, as_blueprint=True),
 +    "참이 아닌 표시": _shipment(as_pending="true", as_blueprint=1, sales_delivery="true"),
 +    "시공자 목록": _shipment(construction_workers=["홍길동", {"name": "김철수"}, {"text": "이영희"}, " 홍길동 ", None]),
@@ -1031,6 +1032,7 @@ index 000000000..df3e2918d
 +    "AS 내용 둘과 기록": _shipment(
 +        as_content="<b>문</b> 처짐<script>x</script>", as_content_2="<i>비고</i> 글",
 +        as_log=[_entry("a", "reception"), _entry("b", "plan")]),
++    "AS 내용 둘만": _shipment(as_content="<b>문</b> 처짐", as_content_2="<i>비고</i> 글<script>x</script>"),
 +    "기사님이 끝낸 건": {
 +        "sd": {"shipment": {"as_log": [_entry("d", "completion", by=" 김철수 ")]},
 +               "as_lifecycle": _cycles(COMPLETED, done_by="d")},
@@ -1135,15 +1137,16 @@ index 000000000..df3e2918d
 +        event.remove(bind, "before_cursor_execute", note)
 diff --git a/tests/areas/as_board/test_list_queries_same.py b/tests/areas/as_board/test_list_queries_same.py
 new file mode 100644
-index 000000000..080c3fe85
+index 000000000..15d9bf9ca
 --- /dev/null
 +++ b/tests/areas/as_board/test_list_queries_same.py
-@@ -0,0 +1,210 @@
+@@ -0,0 +1,273 @@
 +"""AS 목록의 조회를 나눈 새 함수가 옛 함수와 같은 SQL 을 보내고 같은 답을 내는지 본다."""
 +
 +from __future__ import annotations
 +
 +import datetime
++import inspect
 +from types import SimpleNamespace
 +
 +import pytest
@@ -1204,6 +1207,19 @@ index 000000000..080c3fe85
 +    """인자를 안 넘기면 옛것과 같은 기본값을 쓴다."""
 +    for name in ("_as_content_expr", "_as_log_text_expr"):
 +        assert _sql_text(getattr(new_expr, name)(), "") == _sql_text(getattr(old_expr, name)(), "")
++
++
++@pytest.mark.parametrize("dialect_name", [None, *DIALECTS])
++def test_tab_conditions(dialect_name):
++    """탭과 비용 종류를 거르는 조건이 이름의 차례까지 같은 SQL 글이다."""
++    options = {} if dialect_name is None else {"dialect_name": dialect_name}
++    texts = []
++    for module in (old_tabs, new_tabs):
++        made = module.build_as_tab_query_conditions(**options)
++        billing = made.pop("billing_filters")
++        assert list(billing) == ["free", "paid", "undecided"]
++        texts.append([(name, _sql_text(one, dialect_name or "")) for name, one in [*made.items(), *billing.items()]])
++    assert texts[1] == texts[0]
 +
 +
 +def _counts(module, tab, bucket):
@@ -1349,18 +1365,68 @@ index 000000000..080c3fe85
 +    assert answer == {ids[name] for name in ("비용 유상 확정", "비용 유상 미확정", "비용 미정", "기사님이 끝낸 건")}
 +    assert len(sent) == 1
 +    assert sql_of(engine, lambda: new_photos.orders_with_as_photos([], db_session)) == (set(), [])
++
++
++@pytest.mark.parametrize("dialect_name", list(DIALECTS))
++@pytest.mark.parametrize("name", [
++    "_sales_delivery_expr", "_display_customer_name_expr", "_display_manager_name_expr", "_display_phone_expr",
++    "_display_address_expr", "_as_pending_expr", "_as_visit_date_expr", "_as_availability_days_expr",
++    "_as_availability_time_expr", "_as_billing_type_expr", "_as_billing_confirmed_expr",
++])
++def test_field_expressions(name, dialect_name):
++    """찾기와 거르기에 쓰는 칸마다 DB 별로 같은 SQL 을 만든다."""
++    old_text = _sql_text(getattr(old_expr, name)(dialect_name=dialect_name), dialect_name)
++    assert _sql_text(getattr(new_expr, name)(dialect_name=dialect_name), dialect_name) == old_text
++
++
++@pytest.mark.parametrize("options", [{}, {"use_postgres_regex": True}])
++def test_compact_expression(options):
++    """빈칸을 없애고 견주는 식이 정규식을 쓰든 안 쓰든 같다."""
++    old_text = _sql_text(old_expr._sql_compact(Order.address, **options), "postgresql")
++    assert _sql_text(new_expr._sql_compact(Order.address, **options), "postgresql") == old_text
++
++
++@pytest.mark.parametrize("status", ["AS", "AS_RECEIVED", " AS_COMPLETED ", "DRAWING", "", None])
++def test_status_filter(status):
++    """AS 상태로 거르는 조건이 같고, AS 가 아닌 상태면 조건이 없다."""
++    old_rule = old_expr.erp_as_status_filter_condition(status)
++    new_rule = new_expr.erp_as_status_filter_condition(status)
++    assert (new_rule is None) is (old_rule is None) is ("AS" not in (status or ""))
++    if new_rule is not None:
++        assert _sql_text(new_rule, "sqlite") == _sql_text(old_rule, "sqlite")
++
++
++def test_counts(ids):
++    """한 번에 세는 건수가 같고, 맞는 주문이 없으면 0 이다."""
++    rules = [("all_orders", Order.id > 0), ("no_orders", Order.id < 0)]
++    counts, _sql = _both(
++        lambda: old_expr._count_cases(db_session.query(Order), *rules),
++        lambda: new_expr._count_cases(db_session.query(Order), *rules),
++    )
++    assert counts == {"all_orders": db_session.query(Order).count(), "no_orders": 0}
++
++
++def test_expression_defaults():
++    """값을 안 넘겼을 때 쓰는 기본값이 식마다 옛것과 같다."""
++    names = [name for name, value in vars(new_expr).items()
++             if inspect.isfunction(value) and value.__module__ == new_expr.__name__ and hasattr(old_expr, name)]
++    assert len(names) > 20
++    for name in names:
++        old_values = [(p.name, p.default) for p in inspect.signature(getattr(old_expr, name)).parameters.values()]
++        assert [(p.name, p.default) for p in inspect.signature(getattr(new_expr, name)).parameters.values()] == old_values, name
 diff --git a/tests/areas/as_board/test_list_rows_same.py b/tests/areas/as_board/test_list_rows_same.py
 new file mode 100644
-index 000000000..ee83b9b60
+index 000000000..8cbaceac9
 --- /dev/null
 +++ b/tests/areas/as_board/test_list_rows_same.py
-@@ -0,0 +1,182 @@
+@@ -0,0 +1,222 @@
 +"""AS 목록 한 줄을 만드는 일을 나눈 새 함수가 옛 함수와 같은 값을 붙이는지 본다."""
 +
 +from __future__ import annotations
 +
 +import datetime
-+from itertools import product
++from itertools import count, product
++from types import SimpleNamespace
 +
 +import pytest
 +from flask import g
@@ -1375,7 +1441,7 @@ index 000000000..ee83b9b60
 +
 +THUMB_SWITCH = "FOMS_V3_AS_THUMB_ENABLED"
 +PHASES = ["rd_normalize", "rd_attach_q", "rd_thumbs", "rd_loop", "rd_sanitize", "rd_timeline", "rd_drift", "rd_sales_delivery"]
-+DAYS = [None, "", " ", "다음 주", "2026-12-14", "2026-12-15", "2026-12-16", "2025-12-15", "2027-01-03", "2026-02-30"]
++DAYS = [None, "", " ", "다음 주", "2026-12-14", "2026-12-15", "2026-12-16", "2025-12-15", "2027-01-03", "2026-02-30", 7]
 +
 +
 +@pytest.fixture
@@ -1454,13 +1520,13 @@ index 000000000..ee83b9b60
 +    assert len(row["기사님이 끝낸 건"]["as_after_photos"]) == 2
 +
 +
-+@pytest.mark.parametrize("schedule", [["2026-12-20"], "글자", {"as_visit": {"time": None}}, {"as_visit": {}}])
++@pytest.mark.parametrize("schedule", [["2026-12-20"], "글자", {"as_visit": {"time": None}}, {"as_visit": {"time": 10}}, {"as_visit": {}}])
 +def test_odd_schedule_nodes(app, ids, monkeypatch, schedule):
 +    """일정 칸이 사전이 아니어도 멈추지 않고 옛것과 같은 값을 붙인다."""
 +    def put_schedule(found):
 +        for order in found:
 +            order.structured_data = {**order.structured_data, "schedule": schedule}
-+            order.as_visit_date = None
++            order.as_visit_date = ""
 +
 +    for module in (old, new):
 +        monkeypatch.setattr(module, "apply_erp_display_fields_to_orders", put_schedule)
@@ -1472,6 +1538,45 @@ index 000000000..ee83b9b60
 +            answer = module.apply_as_dashboard_row_display_fields(found, db_session, mobile_v2_active=False)
 +        results.append((answer, _values(found)))
 +    assert results[1] == results[0]
++
++
++@pytest.mark.parametrize("workers", [
++    None, "", 7, [7, " 7 "], "홍길동\n김철수, 홍길동",
++    [{"value": "이영희"}, {"text": "김철수", "value": "x"}, {"name": "", "text": "홍길동"}, {"name": 7}, {}, None],
++])
++def test_worker_names(workers):
++    """시공자 칸이 옛 글자 꼴이든 목록 꼴이든 같은 이름을 같은 차례로 모은다."""
++    assert new._normalize_construction_worker_names(workers) == old._normalize_construction_worker_names(workers)
++
++
++def test_cleaned_text_is_handed_over(app, ids, monkeypatch):
++    """다듬은 AS 내용 둘을 기록 요약에 넘긴다. 안 넘기면 같은 글을 두 번 다듬는다."""
++    handed = []
++    for module in (old, new):
++        seen = []
++        real = module.build_as_timeline_view
++        monkeypatch.setattr(module, "build_as_timeline_view",
++                            lambda sd, seen=seen, real=real, **more: (seen.append(more), real(sd, **more))[1])
++        _run(app, module, [ids["AS 내용 둘만"]], mobile_v2_active=False)
++        handed.append(seen)
++    assert handed[1] == handed[0]
++    first, second = handed[1][0]["sanitized"]
++    assert "처짐" in first and "비고" in second and "script" not in second
++
++
++def test_measured_times(app, ids, monkeypatch):
++    """줄을 채우고 글을 다듬는 데 걸린 시간을 밀리초로 남긴다. 부를 때마다 1초씩 가는 시계로 잰다."""
++    measured = []
++    for module in (old, new):
++        ticks = count(100)
++        monkeypatch.setattr(module, "time", SimpleNamespace(perf_counter=lambda ticks=ticks: float(next(ticks))))
++        found = _load(ids.values())
++        with app.test_request_context():
++            module.apply_as_dashboard_row_display_fields(found, db_session, mobile_v2_active=False)
++            steps = dict(getattr(g, ept_b7_profile._PHASE_KEY))
++        measured.append({name: steps[name] for name in ("rd_loop", "rd_sanitize", "rd_timeline")})
++    assert measured[1] == measured[0]
++    assert measured[1]["rd_sanitize"] == measured[1]["rd_timeline"] == len(ids) * 1000
 +
 +
 +def test_empty_page(app, ids):
