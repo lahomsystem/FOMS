@@ -14,7 +14,7 @@ logger = logging.getLogger(__name__)
 
 
 def can_confirm_payment(user: Any) -> bool:
-    """결제 확인 API 를 부를 수 있는 사람인가 — 로그인한 직원이면 된다(프리랜서도 자기 주문은 회사 직원과 같다, D27)."""
+    """결제 확인 API 를 부를 수 있는 사람인가 — 로그인한 직원이면 된다(프리랜서도 자기 주문은 회사 직원과 같다)."""
     return user is not None
 
 

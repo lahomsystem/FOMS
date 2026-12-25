@@ -1,0 +1,10 @@
+{
+  "_is_lahom_like_orderer": {
+    "why": "발주사 이름을 글자로 적지 않고 회사 설정의 기본 발주사에서 읽는다",
+    "test": "tests/areas/order_save/test_same_s1a.py::test_lahom_like_orderer"
+  },
+  "_missing_required_structured_fields": {
+    "why": "빈칸 대신 넣는 손님 이름 · 제품명 목록을 새 구역의 schemas 에서 읽는다",
+    "test": "tests/areas/order_save/test_same_s1a.py::test_missing_required_fields"
+  }
+}

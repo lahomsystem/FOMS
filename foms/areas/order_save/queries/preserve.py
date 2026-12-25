@@ -6,7 +6,7 @@ import copy
 def _pin_form_stage_to_server(old_sd: dict, structured_data: dict) -> None:
     """폼 payload 의 workflow.stage 를 서버 현재 단계로 고정한다(단계 불변).
 
-    STATE-FORM-01: structured PUT 은 폼 데이터만 저장하고 단계 전이는 하지 않는다.
+    structured PUT 은 폼 데이터만 저장하고 단계 전이는 하지 않는다.
     old_sd 에 단계가 있으면 그 값으로 강제해, 폼 select(전진 포함)나 stale 탭이 상태를
     바꾸지 못하게 한다. 실제 단계 변경은 stage-override API(explicit override)만 담당한다.
 

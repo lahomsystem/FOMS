@@ -10,7 +10,7 @@ from models import OrderEvent, User
 def last_deposit_changes(session, order_ids: list[int]) -> dict[int, dict[str, str]]:
     """주문마다 예약금(``payment.deposit``)을 마지막으로 고친 사람과 때(KST)를 돌려준다.
 
-    ``PAYMENT_CHANGED`` 는 :mod:`foms.services.order_payment_sync` 가 유일하게 남긴다(2026-11-11).
+    ``PAYMENT_CHANGED`` 는 :mod:`foms.services.order_payment_sync` 가 유일하게 남긴다.
     네이버 관계 표·검색 표(화면 상한 수 건)와 주문 수정 화면(1건)이 같이 쓴다 —
     주문마다 따로 묻지 않고 한 번에 읽는다.
 

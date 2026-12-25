@@ -5,6 +5,7 @@ from typing import Any, Optional, Tuple
 
 from foms.areas.order_save.queries.preserve import _pin_form_stage_to_server
 from foms.areas.order_save.schemas.save import _CUSTOMER_PLACEHOLDERS, _PRODUCT_PLACEHOLDERS
+from foms.core.company import current_company
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.erp_order_flags import is_erp_order_record
 from foms.services.orders.as_assignees import note_assign_on_change
@@ -54,8 +55,7 @@ def _preserve_or_normalize_construction_workers(old_sd: dict, structured_data: d
     """Keep shipment construction workers unless the caller explicitly sends the field.
 
     품목마다 시공자를 나눈 주문(``shipment.item_workers`` 가 있음)이면 폼이 보낸 시공자 칸을 버리고 저장된 값(합친 목록 ·
-    품목 칸)을 지킨다 — 폼은 연 순간의 합친 목록을 늘 다시 보내서, 받으면 저장 한 번에 품목 칸이 무너진다(설계서
-    2026-12-04-per-item-installer §5.4 · §2.3-10 "그 칸을 잠그기", 화면 잠금은 다음 단계).
+    품목 칸)을 지킨다 — 폼은 연 순간의 합친 목록을 늘 다시 보내서, 받으면 저장 한 번에 품목 칸이 무너진다.
     """
     shipment = structured_data.get('shipment')
     old_shipment = old_sd.get('shipment') if isinstance(old_sd.get('shipment'), dict) else {}
@@ -104,18 +104,14 @@ _OPERATIONAL_TOP_LEVEL_KEYS = (
     'last_drawing_transfer',
     'drawing_assignees',
     # 도면 마법사 캔버스 상태(서버 소유 — 폼은 렌더하지도 보내지도 않는다).
-    # 2026-09-10 주문 5177: 폼 전체 저장 1회로 sheets·pending·versions 가 통째로
-    # 사라졌고 diff 는 change_count 0 이었다. 16시간 뒤 도면 담당자가 마법사를 열자
-    # GET 이 state=null 을 줘 백지가 떴고, 거기서 만든 새 시트가 저장됐다.
-    # structured_form_projection.preserve_non_form_keys 가 이제 이름 없는 서버 소유
-    # 키까지 일반 규칙으로 지키지만, 이 등재는 유지한다 — 이 목록이 "왜 이 키가 서버
-    # 소유인지"의 문서이고, 계약 테스트가 이 블록을 문자열로 읽는다.
+    # 폼이 보내지 않으므로 여기 없으면 폼 저장 한 번에 마법사의 장 · 판이 통째로 사라진다.
+    # form_projection 의 일반 보존 규칙도 지키지만, 서버 소유 키라는 것을 이 목록에 남긴다.
     'drawing_wizard',
     # 완료 주문 AS 도면 차수(서버 소유 — /api/orders/<id>/drawing/as/* 와 AS 접수만 쓴다).
-    # 설계서 2026-11-11-as-drawing-after-completion §6.5: 빠지면 폼 저장 한 번에 차수가 사라진다.
+    # 빠지면 폼 저장 한 번에 차수가 사라진다.
     'as_drawing',
     'as_drawing_status',
-    # 재시공(장 하나만 다시 만들기) 건(서버 소유 — /api/orders/<id>/remake* 만 쓴다, 설계서 2026-12-16-remake-one-item §3).
+    # 재시공(장 하나만 다시 만들기) 건(서버 소유 — /api/orders/<id>/remake* 만 쓴다).
     'remake',
     # Estimate preview manual rows are edited from the contract tab, not the main form.
     'estimate_preview',
@@ -128,7 +124,7 @@ _OPERATIONAL_TOP_LEVEL_KEYS = (
     'channeltalk_push_as',
     'channeltalk_push_measure_room',
     'channeltalk_push_drawing_room',
-    # 완료 주문 AS 도면 도면방 PUSH 이력(설계서 2026-11-11-as-drawing-after-completion D4) — 원래 도면 이력과 따로.
+    # 완료 주문 AS 도면 도면방 PUSH 이력 — 원래 도면 이력과 따로.
     'channeltalk_push_as_drawing_room',
     'channeltalk_push_urgent_measure',
     # 실측 예약 안내 알림톡 이력(서버 소유 — kakao_alimtalk._record_history 만 쓴다).
@@ -136,7 +132,7 @@ _OPERATIONAL_TOP_LEVEL_KEYS = (
     # 것만으로 사라진다**. 그러면 저장 직후 돌아가는 maybe_send_measure_alimtalk 의
     # _already_sent 가 이력을 못 찾아 False 가 되고, 같은 예약 안내가 고객에게 한 번 더
     # 나간다(멱등 판정이 오직 이 dict 의 dedupe_key 동일성 위에 서 있다).
-    # WIZ-SEND-01 D4: 마법사 초안에서 등록 전 발송한 이력을 주문으로 승계하는 경로도
+    # 마법사 초안에서 등록 전 발송한 이력을 주문으로 승계하는 경로도
     # 같은 보존에 기댄다.
     'alimtalk_measurement',
     # 공유 링크(도면·계약서·묶음) 알림톡/문자 발송 흔적(서버 소유 — kakao_alimtalk.record_share_history
@@ -146,26 +142,23 @@ _OPERATIONAL_TOP_LEVEL_KEYS = (
     # 보존 목록에 없으면 **주문을 한 번 열어 저장하는 것만으로 조용히 사라진다** —
     # allowlist(structured_form_projection.enforce_form_allowlist)는 들어온 dict 에서
     # 낯선 키를 걷어낼 뿐, 빠진 옛 키를 되살리지 않는다(strip 목록에도 안 남아 로그가 없다).
-    # 2026-08-24 스테이징 실측: 네이버 링크가 붙은 주문 9건 중 ERP 편집 흔적이 있는 5건은
-    # 전부 'source' 를 잃었고, 편집이 없던 4건은 전부 남아 있었다(9/9 일치).
     #  · source  — 없으면 주문 편집 화면이 네이버 원본 도크를 아예 렌더하지 않고
     #              (foms/web/orders/edit.py), 대시보드의 채널 취급도 함께 꺼진다
     #              (foms/services/orders/dashboard_read_model.py).
     #  · naver   — 수집 원본 참조(주문번호 등). 버리면 다시 만들 방법이 없다.
-    #  · pricing — 붙이기가 기록한 추가결제·재결제 금액이 여기 있다. 폼 저장 한 번에
-    #              돈 기록이 통째로 날아가는 자리였다(주문 4485: 1,610,780원 6건).
+    #  · pricing — 붙이기가 기록한 추가결제·재결제 금액이 여기 있다. 없으면 폼 저장 한 번에
+    #              돈 기록이 통째로 날아간다.
     #  · naver_linked — 네이버 원본 도크 렌더 게이트(constants.LINKED_MARKER_KEY).
-    #              2026-08-28 부터 붙이기는 출처('source')가 아니라 이 키를 켠다 — 출처와
-    #              게이트는 뜻이 다르고, ERP 에 직접 등록한 주문(예약금 건)에 재결제를
-    #              붙였다고 출처가 네이버가 되지는 않기 때문이다. 여기 없으면 **편집 한 번에
-    #              도크가 닫힌다** — 2026-08-24 사고와 정확히 같은 재발 경로다.
+    #              붙이기는 출처('source')가 아니라 이 키를 켠다 — 출처와 게이트는 뜻이
+    #              다르고, ERP 에 직접 등록한 주문(예약금 건)에 재결제를 붙였다고 출처가
+    #              네이버가 되지는 않기 때문이다. 여기 없으면 편집 한 번에 도크가 닫힌다.
     'source',
     'naver',
     'pricing',
     'naver_linked',
     # 실측 방문 체크(서버 소유 — /api/orders/<id>/measurement-visit 만 쓴다; 폼은 렌더·전송하지 않음).
     'measurement_visits',
-    # 제품마다 '시공 끝'(서버 소유 — [시공 완료] 창 · 되돌리기만 쓴다; 2026-11-21 2단계 설계서).
+    # 제품마다 '시공 끝'(서버 소유 — [시공 완료] 창 · 되돌리기만 쓴다).
     'item_construction_done',
 )
 
@@ -220,9 +213,9 @@ def _structured_orderer_name(structured_data: dict) -> str:
 
 
 def _is_lahom_like_orderer(structured_data: dict) -> bool:
-    """라홈(또는 미지정)만 실측일 삭제로 접수 복귀. 하우드·직접입력은 MEASURE 가 기본."""
+    """회사 기본 발주사(또는 미지정)만 실측일 삭제로 접수 복귀. 그 밖의 발주사는 MEASURE 가 기본."""
     name = _structured_orderer_name(structured_data)
-    return (not name) or name == '라홈'
+    return (not name) or name == current_company().default_orderer
 
 
 def _should_auto_advance_to_measure(order: Order, requested_stage: str = '') -> bool:
@@ -234,7 +227,7 @@ def _should_auto_advance_to_measure(order: Order, requested_stage: str = '') -> 
     2. 지방주문·자가실측: 실측 일정을 잡지 않는 유형이라 1번 조건이 영원히 성립하지 않는다.
        이 두 유형에 한해, 폼에서 사용자가 단계를 '실측'으로 고른 저장을 전이 의사로 받는다.
 
-    STATE-FORM-01(폼 저장 ≠ 단계 전이)을 지키기 위해 폼 저장 트랜잭션은 단계를
+    폼 저장 ≠ 단계 전이 원칙을 지키기 위해 폼 저장 트랜잭션은 단계를
     건드리지 않는다. 이 함수는 커밋된 서버 저장본만 보고 조건을 판정하고, 실제 전이는
     커밋 뒤 canonical 엔진(``SET_MAIN_STAGE``)이 수행한다 — 그래야 STAGE_CHANGED 이벤트·
     outbox·version bump·receipt 가 다른 전이와 동일한 경로로 남는다.
@@ -300,20 +293,20 @@ def _should_auto_regress_to_received(order: Order, had_measurement_date: bool) -
 # shipment 하위 서버 전용 키 — 폼은 렌더하지 않고 전용 API 만 쓴다(처음엔 AS 키뿐이라 이름이 AS 였다).
 _SHIPMENT_SERVER_OWNED_KEYS = (
     'as_billing', 'as_log',
-    # 영업 전달 배정 3키(스펙 2026-09-09 §2.3) — AS 전달 API 만 쓴다. 폼이 stale
+    # 영업 전달 배정 3키 — AS 전달 API 만 쓴다. 폼이 stale
     # shipment 스냅샷으로 되쓰면 방금 만든 배정·택배 전환이 통째로 사라진다.
     'sales_delivery_link', 'sales_delivery_method', 'sales_delivery_parcel',
-    # '별도 시공' 품목 표시(설계서 2026-12-03-separate-install-count §6 안 A) — 출고 세부 창 [저장]
+    # '별도 시공' 품목 표시 — 출고 세부 창 [저장]
     # (/api/erp/shipment/update)만 쓴다. 폼이 연 순간의 shipment 사본을 되실어 보내면 그사이 켠 표시가 되돌아간다.
     'separate_items',
-    # 제품별 시공자 품목 칸(설계서 2026-12-04-per-item-installer §5.4) — 출고 저장 API 만 쓴다. 같은 까닭(옛 사본 되싣기).
+    # 제품별 시공자 품목 칸 — 출고 저장 API 만 쓴다. 같은 까닭(옛 사본 되싣기).
     ITEM_WORKERS_KEY,
-    # 본 시공자 칸 3개(설계서 2026-12-15-as-main-installer-and-as-pay) — AS 접수 · 접수 취소만 쓴다. 같은 까닭(옛 사본 되싣기).
+    # 본 시공자 칸 3개 — AS 접수 · 접수 취소만 쓴다. 같은 까닭(옛 사본 되싣기).
     MAIN_INSTALLERS_KEY, MAIN_ITEM_WORKERS_KEY, MAIN_UNTIL_KEY,
-    # 제품별 상차지(2026-12-07 상차지 정하기) — 출고 저장 API(/api/erp/shipment/update)만 쓴다. 같은 까닭(옛 사본 되싣기).
+    # 제품별 상차지 — 출고 저장 API(/api/erp/shipment/update)만 쓴다. 같은 까닭(옛 사본 되싣기).
     # 도장(load_changed)도 같이 지킨다 — 폼이 옛 도장을 되실으면 이미 돌아온 바뀜이 살아난다.
     'item_load', 'load_changed', 'load_chain',
-    # 물류 표시(설계서 2026-12-21-board-logistics-transition) — 보드 체크 · 본 단계 변경의 정식 전환만 쓴다.
+    # 물류 표시 — 보드 체크 · 본 단계 변경의 정식 전환만 쓴다.
     # 폼이 옛 사본을 되실으면 방금 닫은 '설치예정'이 되살아난다.
     'logistics_status',
 )
@@ -374,16 +367,11 @@ def _preserve_operational_structured_state(old_sd: dict, structured_data: dict) 
             structured_data[key] = copy.deepcopy(old_sd.get(key))
 
     # 'parties' 는 폼이 렌더하는 키(customer.name/phone·orderer.name·manager.name)만 보내고
-    # 나머지는 payload 에 아예 없다. 통째 대입이면 수집이 채운 값이 첫 저장에서 사라진다 —
-    # 2026-08-20 스테이징 실측: 네이버가 보존한 parties.orderer.phone(대리주문 주문자)과
-    # parties.customer.phone2(보조 연락처, 수집 주석 왈 "버리면 다시 구할 방법이 없다")가
-    # 주문을 한 번 열어 저장하는 것만으로 지워졌다. 키가 오면 덮고, 안 오면 남긴다.
-    # AUDIT-GAP-01(2026-08-26): ``schedule`` 합류. PC 폼은 schedule 을
-    # ``{measurement, construction}`` 만 조립해 보내는데(erp-order-shared.js) 이 목록에
-    # 없어서, **AS 주문을 ERP 폼으로 한 번 저장할 때마다 ``schedule.as_visit`` 이 통째로
-    # 사라졌다** — 고객과 약속한 AS 방문일·시간·가능시간대가 흔적 없이 증발했다.
-    # 폼이 measurement/construction 의 date·time 키를 **항상** 보내므로(빈 문자열 포함)
-    # 값 비우기는 그대로 동작하고, 폼이 렌더하지 않는 as_visit 만 보존된다.
+    # 나머지는 payload 에 아예 없다. 통째 대입이면 수집이 채운 값(대리주문 주문자 전화,
+    # 보조 연락처)이 주문을 한 번 열어 저장하는 것만으로 지워진다. 키가 오면 덮고, 안 오면 남긴다.
+    # ``schedule`` 도 같다. PC 폼은 ``{measurement, construction}`` 만 조립해 보내므로
+    # (erp-order-shared.js) 병합하지 않으면 ``schedule.as_visit`` 이 사라진다. 폼은
+    # measurement/construction 의 date·time 키를 항상 보내므로(빈 문자열 포함) 값 비우기는 그대로 동작한다.
     for key in ('workflow', 'assignments', 'shipment', 'meta', 'parties', 'schedule'):
         old_value = old_sd.get(key)
         incoming_value = structured_data.get(key)
@@ -397,8 +385,8 @@ def _preserve_operational_structured_state(old_sd: dict, structured_data: dict) 
         structured_data['quests'] = copy.deepcopy(old_sd.get('quests'))
 
     # 도면 축(이력 포함)·도면 배정·퀘스트·고객확인은 project_structured_form 의
-    # lock_server_owned_keys 가 폼 값과 무관하게 서버값으로 고정한다(도면 결함 2차 M1).
-    # 폼 저장의 암묵 전이 0(STATE-FORM-01): 단계는 서버값으로 고정하고, AS 전용 API 소관
+    # lock_server_owned_keys 가 폼 값과 무관하게 서버값으로 고정한다.
+    # 폼 저장의 암묵 전이 0: 단계는 서버값으로 고정하고, AS 전용 API 소관
     # 키(as_billing·as_log·as_lifecycle)는 폼 스냅샷이 되돌리지 못하게 서버값으로 되돌린다.
     _pin_form_stage_to_server(old_sd, structured_data)
     _force_preserve_as_server_state(old_sd, structured_data)
