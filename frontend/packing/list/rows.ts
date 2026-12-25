@@ -4,7 +4,7 @@ import { q, span } from './parts';
 import { state } from './requests';
 import type { PackingItem } from './requests';
 
-const ISSUE_LABELS = { missing: '미입고', damaged: '파손', short: '수량 부족' };
+export const ISSUE_LABELS = { missing: '미입고', damaged: '파손', short: '수량 부족' };
 
 /** 체크한 직원과 때. */
 function rowMeta(item: PackingItem): string {

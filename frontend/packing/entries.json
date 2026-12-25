@@ -1,5 +1,6 @@
 {
   "screens": {
-    "packing": "main.ts"
+    "packing": "main.ts",
+    "packing-factory": "factory/main.ts"
   }
 }

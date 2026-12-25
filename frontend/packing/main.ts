@@ -2,6 +2,8 @@
  * 포장 단추를 누르면 체크 목록 창을 연다. 출고 · 시공 · 생산 화면에 끼는 조각이라 화면 뿌리 없이 문서에서 듣는다.
  * 공장마다 나눈 창의 스크립트도 문서에서 같은 창의 누름을 듣는다.
  */
+import { actOnFirst } from './lib/clicks';
+import type { ClickTable } from './lib/clicks';
 import { armDepart } from './list/depart';
 import { openSheet, postPacking, submitDepart } from './list/sheet';
 
@@ -31,8 +33,7 @@ function chooseIssue(chip: HTMLElement): void {
   void postPacking({ updates: [{ key: row.dataset.key, issue }] });
 }
 
-/** 위에서부터 찾아 처음 맞는 것 하나만 한다. */
-const CLICKS: [selector: string, act: (hit: HTMLElement) => void][] = [
+const CLICKS: ClickTable = [
   ['[data-foms-packing-trigger]', openSheet],
   ['[data-foms-packing-depart]', (hit) => armDepart(hit as HTMLButtonElement, submitDepart)],
   ['[data-foms-packing-issue-toggle]', toggleIssues],
@@ -40,14 +41,7 @@ const CLICKS: [selector: string, act: (hit: HTMLElement) => void][] = [
 ];
 
 function onClick(event: Event): void {
-  for (const [selector, act] of CLICKS) {
-    const hit = closest(event, selector);
-    if (hit) {
-      event.preventDefault();
-      act(hit);
-      return;
-    }
-  }
+  actOnFirst(event, CLICKS);
 }
 
 function onChange(event: Event): void {
