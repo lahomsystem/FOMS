@@ -31,7 +31,7 @@ KIND_BUILD_RULE = DOC_KIND_BUILD_RULE
 HUMAN_BRAND, HUMAN_RULE, HUMAN_RULE_UNREADABLE = "quote_brand", "quote_build_rule", "quote_rule_unreadable"
 HUMAN_PRICING_TYPE, HUMAN_ZERO, HUMAN_FAILED = "quote_pricing_type", "quote_zero", "quote_calc_failed"
 
-#: 붙박이장이 아닌 가구인데 계산기에 맞는 제품이 없다 — 붙박이장 기본 값을 내지 않고 사람에게(12-16 사장님 결정, 시험 3553).
+#: 붙박이장이 아닌 가구인데 계산기에 맞는 제품이 없다 — 붙박이장 기본 값을 내지 않고 사람에게.
 HUMAN_NO_PRODUCT = "quote_no_product"
 
 #: '확인 필요'일 때 두뇌 재료 한 줄(금액 없음 — R17-4).
@@ -45,7 +45,7 @@ DRAWING_LINE = ("손님이 보낸 도면 · 사진에서 크기를 확인해 안
                 "(보내 주신 도면을 보고 확인해 견적을 안내한다고만 쓴다).")
 DRAWING_NOTE = "[견적 계산] 손님 도면 · 사진에서 가로 확인 → 계산기"
 
-#: 모르면 묻는 차례와 손님께 물을 말(두뇌 재료 — 한 가지만 묻는다). 제품 · 몰딩 · 문 방식은 없다 — 되묻지 않는다(사장님 12-06).
+#: 모르면 묻는 차례와 손님께 물을 말(두뇌 재료 — 한 가지만 묻는다). 제품 · 몰딩 · 문 방식은 없다 — 되묻지 않는다.
 ASK_ORDER: dict[str, str] = {
     "width": "설치하실 벽의 가로 길이(mm)",
     "height": "천장 높이(mm)",
@@ -178,12 +178,12 @@ def _with_default_products(ask: QuoteAsk, catalog: Catalog) -> tuple[QuoteAsk, b
     """제품을 안 정한 공간에 기본 제품(:data:`DEFAULT_PRODUCTS` — 문 방식을 알면 그 방식 것만)을 채운다 → (고친 재료, 채웠나).
 
     기본 제품은 붙박이장이라 붙박이장이 아닌 가구(``furniture == "other"``)의 공간은 채우지 않는다(:func:`evaluate` 가 사람에게)."""
-    lahom, filled = catalog.products_of(), False
+    products, filled = catalog.products_of(), False
     spaces = []
     for space in ask.spaces:
         if not space.product_ids and space.furniture != "other":
             wanted = [str(pid) for pid in DEFAULT_PRODUCTS.get(space.door, DEFAULT_PRODUCTS["unknown"])]
-            found = {str(p.get("id")): p.get("id") for p in lahom}
+            found = {str(p.get("id")): p.get("id") for p in products}
             space = dataclasses.replace(space, product_ids=tuple(found[pid] for pid in wanted if pid in found))
             filled = filled or bool(space.product_ids)
         spaces.append(space)
@@ -204,7 +204,7 @@ def _door_label(pid: int, door: str) -> list[str]:
     """금액 줄의 문 방식 — 손님이 말한 문 방식, 모르면 기본 제품의 문 방식(:data:`DEFAULT_PRODUCTS`). 둘 다 없으면 빈 목록.
 
     문 방식을 모르는 손님에게 기본 제품 셋(몰딩 푸쉬 · 무몰딩 푸쉬 · 슬라이딩)의 값을 함께 줄 때, 줄에 문 방식이 없으면 초안이
-    '여닫이 몰딩(푸쉬)'라고 써도 근거에 여닫이라는 말이 없어 채점 · 직원이 맞는 값인지 알 수 없다(12-15 시험 3737)."""
+    '여닫이 몰딩(푸쉬)'라고 써도 근거에 여닫이라는 말이 없어 채점 · 직원이 맞는 값인지 알 수 없다."""
     if door != "unknown":
         return [DOORS[door]]
     for kind in ("hinged", "sliding"):
@@ -217,20 +217,20 @@ def _space_lines(number: int, space: QuoteSpace, catalog: Catalog,
                  limits: QuoteLimits = DEFAULT_LIMITS) -> tuple[list[str], list[int]]:
     """공간 하나의 계산기 줄 · 값들(후보 × 가로 끝). 모르는 가격 방식이면 ``KeyError`` ``pricing_type``."""
     rows = _option_rows(space, catalog)
-    lahom = catalog.products_of()
+    products = catalog.products_of()
     label = space.space if space.space != "기타" else f"공간 {number}"
     extra = [f"높이 {space.height_mm:,}mm"] if space.height_mm else []
     extra += [f"손잡이 {HANDLES[space.handle]}"] if space.handle not in ("unknown", "other") else []
     extra += [f"옵션 {row['name']} × {qty}" for row, (_, qty) in zip(rows, space.options)]
     lines, values = [], []
     for pid in space.product_ids:
-        product = find_product(lahom, pid)  # 라홈 제품에서만(같은 id 하우드 줄을 집지 않는다 — R17-7)
+        product = find_product(products, pid)  # 회사 브랜드 제품에서만(같은 id 의 다른 브랜드 줄을 집지 않는다 — R17-7)
         if product is None:
             raise ValueError("failed")
         if product.get("pricing_type") not in PRICING_TYPES:
             raise KeyError("pricing_type")
         for width in [w for w in (space.width_mm, space.width_max_mm) if w]:
-            priced = rule_price(product, width, rows, lahom, categories=catalog.option_categories, limits=limits)
+            priced = rule_price(product, width, rows, products, categories=catalog.option_categories, limits=limits)
             name = " ".join(str(product.get("name") or "").split())
             used = [f"계산 가로 {priced.width_used:,}mm — {priced.note}"] if priced.note else []
             door = _door_label(pid, space.door)
@@ -292,7 +292,7 @@ def evaluate(ask: QuoteAsk, catalog: Catalog, rules: Sequence[BuildRule], *, che
     if check.needs_check(now):
         return QuoteOutcome(STATUS_CHECK, lines=(CHECK_LINE, *((DEFAULT_CHECK_LINE,) if defaulted else ())),
                             note=f"[견적 계산 · 확인 필요 — 확인 날 {day}] " + " / ".join(lines))
-    head = (f"라홈 견적 계산기 값(직원 계산기 화면 계산 + 스토어 최소 길이 · mm 올림 규칙 · 쿠폰 · 운임 빼고 · 실측 전 값, "
+    head = (f"라홈 견적 계산기 값(직원 계산기 화면 계산 + 스토어 최소 길이 · mm 올림 규칙 · 쿠폰 · 운임 빼고 · 실측 전 값, "  # noqa: FOMS1 — AI 에 보내는 자료
             f"계산기 값 확인 날 {day}) — 금액은 이 줄의 값만 쓴다:")
     return QuoteOutcome(STATUS_OK, lines=(head, *lines, *((DEFAULT_LINE,) if defaulted else ())), allowed=tuple(lines),
                         note=f"[견적 계산 — 확인 날 {day}] " + " / ".join(lines))

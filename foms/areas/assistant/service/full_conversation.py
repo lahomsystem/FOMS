@@ -13,7 +13,7 @@ from foms.areas.assistant.service.drafting.read import ChatLine, parse_lines, pu
 from foms.areas.assistant.service.edit.detail_settings import TALK_CASES_FIELD, TALK_CHARS_FIELD, TALK_MESSAGES_FIELD
 from foms.areas.assistant.service.masking.mask import leak_counts, mask
 from foms.areas.assistant.service.read_budget import BUCKET_MESSAGE
-from foms.services.cs_agent import brain_prompt as prompt
+from foms.areas.assistant.service.ai import prompt
 
 logger = logging.getLogger(__name__)
 

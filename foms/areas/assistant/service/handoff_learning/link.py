@@ -17,18 +17,19 @@ from foms.areas.assistant.service.handoff.learn_settings import LINK_CALLS_FIELD
 from foms.areas.assistant.service.handoff_learning.cache import night_lists
 from foms.areas.assistant.service.handoff_learning.gates import AGENT, UNDONE_ACTION, _store_code, apply_now
 from foms.areas.assistant.service.handoff_learning.link_born import (
-    LEARN_AGENTS,
-    MAX_SCAN,
-    OPEN_ITEMS,
-    OpenSource,
-    SOURCE_TYPES,
-    WIDE_ITEMS,
     day_start as _day_start,
     file_born,
+    LEARN_AGENTS,
     mark as _mark,
+    MAX_SCAN,
+    OPEN_ITEMS,
     open_sources,
+    OpenSource,
     source_evidence,
+    SOURCE_TYPES,
+    WIDE_ITEMS,
     wide_sources,
+    WIDE_TYPES,
 )
 from foms.areas.assistant.service.handoff_learning.pick import EASY, model_for
 from foms.areas.assistant.service.learning_ai import call_learning
@@ -59,14 +60,8 @@ from foms.services.brain.link_rules import check_link_rules
 from foms.services.brain.proposals import Proposer, propose_link
 from foms.services.brain.reject_notes import note_lines, notes_about
 from foms.services.brain.store import current_link, current_object, in_force, is_current, kst_day, not_group
-from foms.services.cs_agent import (
-    handoff_learning_back as back,
-    handoff_learning_link_prompt as lp,
-    handoff_learning_orphans as orphans,
-    handoff_learning_prompt as hp,
-    photo_learning,
-    photo_learning_prompt as onto_prompt,
-)
+from foms.areas.assistant.service.handoff_learning import back, link_prompt as lp, orphans, prompt as hp
+from foms.areas.assistant.service.photo import learning as photo_learning, learning_prompt as onto_prompt
 from models import SystemSetting
 
 logger = logging.getLogger(__name__)

@@ -48,7 +48,7 @@ from foms.services.brain.errors import BrainError as BrainStoreError
 from foms.services.brain.photo_cards import ABOUT_PREFIX
 from foms.services.brain.proposals import Proposer, after_values, known_text
 from foms.services.brain.store import current_object
-from foms.services.cs_agent import handoff_learning_held as held
+from foms.areas.assistant.service.handoff_learning import held
 from models import CsAgentTurn, SystemSetting
 
 logger = logging.getLogger(__name__)

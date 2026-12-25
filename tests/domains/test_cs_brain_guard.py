@@ -14,9 +14,9 @@ import httpx2
 import pytest
 
 from db import db_session
-from foms.services.cs_agent import brain
-from foms.services.cs_agent import brain_prompt as bp
-from foms.services.cs_agent.knowledge_doc import ApprovedKnowledge
+from models import SystemSetting
+from tests.support.assistant_paths import ApprovedKnowledge, brain
+from tests.support.assistant_paths import brain_price, brain_spend
 from tests.domains.test_cs_brain import KNOWLEDGE, NOW, FakeClient, api_error, message, put_spend, request, spend
 from tests.support.log_level import debug_on
 
@@ -26,7 +26,7 @@ TODAY = "2026-10-28"
 
 @pytest.fixture(autouse=True)
 def _brain_env(monkeypatch):
-    monkeypatch.setenv(brain.DAILY_CAP_ENV, "5")
+    monkeypatch.setenv(brain_spend.DAILY_CAP_ENV, "5")
     monkeypatch.setattr(brain, "_sleep", lambda _seconds: None)
 
 
@@ -68,7 +68,7 @@ def test_a_timeout_keeps_its_worst_case_reservation_and_is_never_resent(app, rea
     (reserved,) = client.reserved_at_send  # 한 번만 보냈고, 보내기 전에 최악값이 커밋돼 있었다
     assert excinfo.value.code == "timeout" and reserved > Decimal("0.80")  # 출력 상한 16000 × $25/M 를 두 번(대체 켬)만 세도 0.80
     assert (Decimal(spend()["usd"]), Decimal(spend()["reserved"]), spend()["calls"]) == (reserved, 0, 1)
-    assert brain.spent_today(db_session, now=NOW) == reserved  # 서버가 생성했을 수 있으니 0 으로 세지 않는다
+    assert brain_spend.spent_today(db_session, now=NOW) == reserved  # 서버가 생성했을 수 있으니 0 으로 세지 않는다
 
 
 def test_an_answer_replaces_the_reservation_with_the_real_cost(app):
@@ -108,7 +108,7 @@ def test_only_a_connection_that_never_sent_a_byte_is_retried_on_the_night_path(a
 
 
 def test_a_reservation_that_would_pass_the_cap_is_never_sent(app, monkeypatch):
-    monkeypatch.setenv(brain.DAILY_CAP_ENV, "0.6")
+    monkeypatch.setenv(brain_spend.DAILY_CAP_ENV, "0.6")
     put_spend({"date": TODAY, "usd": "0.05", "reserved": "0.20", "calls": 1})  # 다른 바퀴가 부르는 중
     assert brain.check_budget(db_session, cap=Decimal("0.6"), now=NOW) == Decimal("0.25")  # 예약 없이 보면 남는다
     client = FakeClient()
@@ -122,8 +122,8 @@ def test_check_budget_counts_reservations_and_a_broken_reservation_refuses(app):
     put_spend({"date": TODAY, "usd": "0.2", "reserved": "4.8", "calls": 3})
     with pytest.raises(brain.SpendCapReached):
         brain.check_budget(db_session, cap=Decimal("5"), now=NOW)
-    assert brain.spent_today(db_session, now=NOW) == Decimal("5.0")
-    db_session.get(brain.SystemSetting, brain.SPEND_KEY).setting_value = {"date": TODAY, "usd": "0", "reserved": "-1"}
+    assert brain_spend.spent_today(db_session, now=NOW) == Decimal("5.0")
+    db_session.get(SystemSetting, brain.SPEND_KEY).setting_value = {"date": TODAY, "usd": "0", "reserved": "-1"}
     db_session.commit()
     with pytest.raises(brain.BrainNotReady) as excinfo:
         call(FakeClient())
@@ -139,10 +139,10 @@ def test_worst_case_is_max_tokens_at_the_top_output_price_plus_the_input_estimat
     params = {"model": brain.MODEL, "max_tokens": 16000, "messages": [{"role": "user", "content": "가" * 3000}]}
     if fallbacks:
         params["fallbacks"] = fallbacks
-    tokens = len(json.dumps(params, ensure_ascii=False)) + bp.RESERVE_OVERHEAD_TOKENS
+    tokens = len(json.dumps(params, ensure_ascii=False)) + brain_price.RESERVE_OVERHEAD_TOKENS
     expected = (Decimal(tokens) * Decimal(input_price) + Decimal(16000) * Decimal(output_price)) * attempts / 10**6
-    assert bp.worst_case_cost(params) == expected  # 입력은 입력 쪽 가장 비싼 값(1시간 캐시 쓰기), 출력은 출력 값
-    assert bp.FALLBACK_ATTEMPTS == 2  # 시도마다 따로 청구된다 — 거절한 시도의 입력 · 출력도(거절과 대체 문서 10-29)
+    assert brain_price.worst_case_cost(params) == expected  # 입력은 입력 쪽 가장 비싼 값(1시간 캐시 쓰기), 출력은 출력 값
+    assert brain_price.FALLBACK_ATTEMPTS == 2  # 시도마다 따로 청구된다 — 거절한 시도의 입력 · 출력도(거절과 대체 문서 10-29)
 
 
 # ── R7-4 준비 확인 · 401 · 403 ───────────────────────────────────────────
@@ -163,7 +163,7 @@ def test_check_ready_runs_before_any_row_and_returns_the_cap(app, monkeypatch):
         brain.check_ready("LAHOM", KNOWLEDGE, session=db_session, now=NOW)
     assert excinfo.value.code == "no_api_key"
     assert brain.check_ready("LAHOM", KNOWLEDGE, session=db_session, now=NOW, client=object()) == Decimal("5")
-    monkeypatch.delenv(brain.DAILY_CAP_ENV)
+    monkeypatch.delenv(brain_spend.DAILY_CAP_ENV)
     with pytest.raises(brain.BrainNotReady) as excinfo:
         brain.check_ready("LAHOM", KNOWLEDGE, session=db_session, now=NOW, client=object())
     assert excinfo.value.code == "daily_cap_missing" and spend() is None  # 확인만 — 돈 줄을 만들지 않는다

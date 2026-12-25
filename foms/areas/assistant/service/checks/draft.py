@@ -23,6 +23,7 @@ from foms.areas.assistant.schemas.checks.read import (
 from foms.areas.assistant.schemas.checks.rules import (
     check_brand,
     is_naver_talk,
+    MEDIUM_NAVER_TALK,
     other_brand_count,
     pattern_codes,
     talktalk_codes,

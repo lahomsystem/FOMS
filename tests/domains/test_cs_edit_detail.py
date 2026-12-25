@@ -28,12 +28,11 @@ from PIL import Image
 from sqlalchemy import CheckConstraint
 
 from db import db_session
-from foms.api import cs_agent_edit_detail as edit_api
-from foms.services.cs_agent import edit_detail, edit_photos
-from foms.services.cs_agent import settings as st
-from foms.services.cs_agent.edit_detail_settings import DETAIL_FIELD, PHOTOS_FIELD
+from tests.support.assistant_paths import (
+    cs_agent_edit_detail_api as edit_api, DETAIL_FIELD, edit_detail, edit_photos, PHOTOS_FIELD, settings as st,
+)
 from foms.services.request_write_guard import _CSRF_SALT, _CSRF_SESSION_KEY
-from foms.web import cs_agent_send as edit_web
+from tests.support.assistant_paths import cs_agent_send_page as edit_web
 from models import CsAgentTurn, CsAgentTurnPhoto, SecurityLog, SystemSetting
 from tests.domains.test_cs_drafting import channel  # noqa: F401 — fixture
 from tests.domains.test_cs_send import FakeSender, fresh, posted, press, switches, user

@@ -14,7 +14,8 @@ from foms.areas.assistant.service.knowledge_doc import ApprovedKnowledge, KIND_F
 from foms.areas.assistant.service.latest_model_settings import AUTO_FIELD
 from foms.areas.assistant.service.learning_ai import call_learning, off_reason
 from foms.areas.assistant.service.settings import PanelSettings
-from foms.services.cs_agent import brain, brain_prompt as prompt, latest_models
+from foms.areas.assistant.service import latest_models
+from foms.areas.assistant.service.ai import call as brain, prompt
 
 logger = logging.getLogger(__name__)
 __all__ = ["CHECKED_TODAY", "NO_NEW_MODEL", "candidates", "run_latest_models"]

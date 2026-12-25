@@ -20,9 +20,7 @@ import sqlalchemy as sa
 from sqlalchemy import func, select
 
 from db import db_session
-from foms.services.cs_agent import loop, memo, realtime, turns
-from foms.services.cs_agent import settings as st
-from foms.services.cs_agent.ask_human import ASK_HUMAN_MEMO, asks_if_human
+from tests.support.assistant_paths import ASK_HUMAN_MEMO, asks_if_human, loop, memo, realtime, settings as st, turns
 from models import CsAgentTurn, SystemSetting
 from tests.domains.test_cs_drafting import CUSTOMER, DRAFT, PRIVATE, FakeBrain, FakePoster, channel  # noqa: F401
 from tests.support.cs_agent_fakes import (  # noqa: F401 — keys 는 fixture

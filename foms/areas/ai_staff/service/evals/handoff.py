@@ -14,7 +14,7 @@ from foms.areas.assistant.service.knowledge_doc import ApprovedKnowledge
 from foms.areas.assistant.service.masking.mask import MaskLeak, mask, require_masked
 from foms.services.brain.ai_gates import JUDGE_CHARS
 from foms.services.brain.chat_model import build_params
-from foms.services.cs_agent import brain, brain_prompt as prompt
+from foms.areas.assistant.service.ai import call as brain, prompt
 
 __all__ = [
     "KINDS", "KIND_HELD_BACK", "KIND_MISSING", "KIND_RULE", "KIND_UNKNOWN", "MODEL", "RULE_REASONS", "SYSTEM",
@@ -49,7 +49,7 @@ SCHEMA = {"type": "object", "additionalProperties": False, "required": ["verdict
 #: 합성 판정자 — (가린 질문, 가린 직원 답, 가린 앞 대화, 지식 글) → ``enough`` · ``missing``. 돈 상한 · 부르기 실패를 흉내 내려면
 #: 그 예외를 올린다.
 HandoffJudge = Callable[[str, str, str, str], str]
-_JUDGES: list[HandoffJudge] = []
+_JUDGES: list[HandoffJudge] = []  # noqa: FOMS1 — 시험이 판정자를 잠시 바꿔 끼우는 자리라 회사 자료가 아니다
 
 
 @contextlib.contextmanager

@@ -18,16 +18,12 @@ import pytest
 from anthropic.types.beta import BetaMessage
 
 from db import db_session
-from foms.services.cs_agent import brain_prompt as bp
-from foms.services.cs_agent import brain_spend
-from foms.services.cs_agent import handoff_learning as hl
-from foms.services.cs_agent import handoff_learning_cache as cache
-from foms.services.cs_agent import handoff_learning_pick as pick
-from foms.services.cs_agent import handoff_learning_prompt as hp
-from foms.services.cs_agent.brain_media import media_tokens
-from foms.services.cs_agent.handoff_learn_settings import CACHE_FIELD, CASES_FIELD
-from foms.services.cs_agent.knowledge import load_approved
-from foms.services.cs_agent.settings import read_settings
+from tests.support.assistant_paths import (
+    brain_prompt as bp, brain_spend, CACHE_FIELD, CASES_FIELD, handoff_learning as hl,
+    handoff_learning_cache as cache, handoff_learning_pick as pick, handoff_learning_prompt as hp, load_approved,
+    media_tokens, read_settings,
+)
+from tests.support.assistant_paths import brain_price
 from models import SystemSetting
 from tests.domains.test_cs_drafting import channel  # noqa: F401 — fixture(승인 지식 · 두뇌 env · 진짜 SDK 막기)
 from tests.domains.test_cs_handoff_learning import NOW, admin, handed, on, run, two  # noqa: F401 — admin · two 는 fixture
@@ -205,12 +201,12 @@ def test_the_reserve_never_trusts_the_cache(admin):  # noqa: F811
     for model in ("claude-sonnet-5-5", "claude-opus-5-5"):
         off = hp.build_params(CASES, knowledge, [], model=model, cfg=cfg)
         on_ = hp.build_params(CASES, knowledge, [], model=model, cfg=cfg, frozen=frozen)
-        assert bp.worst_case_cost(on_) >= bp.worst_case_cost(off)  # 캐시를 켜도 예약은 줄지 않는다
+        assert brain_price.worst_case_cost(on_) >= brain_price.worst_case_cost(off)  # 캐시를 켜도 예약은 줄지 않는다
         assert on_["fallbacks"] == "default"  # 예비 모델이 켜져 있으면 시도 두 번 값 그대로
     tiny = {"model": "claude-sonnet-5-5", "max_tokens": 0}
     stripped, _media = media_tokens(tiny)
-    expected = (len(as_json(stripped)) + bp.RESERVE_OVERHEAD_TOKENS) * bp.PRICES["claude-sonnet-5-5"].cache_write_1h
-    assert bp.worst_case_cost(tiny) == expected / Decimal(1_000_000)  # 입력은 1시간 쓰기 값(입력의 2배)으로 잡는다
+    expected = (len(as_json(stripped)) + brain_price.RESERVE_OVERHEAD_TOKENS) * brain_price.PRICES["claude-sonnet-5-5"].cache_write_1h
+    assert brain_price.worst_case_cost(tiny) == expected / Decimal(1_000_000)  # 입력은 1시간 쓰기 값(입력의 2배)으로 잡는다
 
 
 def test_the_draft_side_cache_marker_is_unchanged(channel):  # noqa: F811

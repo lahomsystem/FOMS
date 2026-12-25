@@ -183,7 +183,7 @@ def test_not_ready_stops_without_writing(script, capsys):
 
 def test_a_spend_cap_reached_mid_run_is_a_stop_not_a_crash(script, capsys, monkeypatch):
     go(script, capsys, "--embed", "--apply")
-    from foms.services.cs_agent.brain_spend import SpendCapReached
+    from foms.services.cs_agent.brain_spend import SpendCapReached  # 이 일을 부르는 쪽(두뇌 구역)이 옛 모듈을 쓴다
 
     def refuse(*_a, **_k):
         raise SpendCapReached("learning_cap")

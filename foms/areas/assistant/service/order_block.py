@@ -132,8 +132,32 @@ def order_facts(order: Any, basis: str) -> OrderFacts:
 
 
 def _date_text(day: datetime.date) -> str:
-    """두뇌 칸 날짜 꼴 — '2026-11-20(금)'."""
+    """두뇌 칸 날짜 꼴 — '연-월-일(요일)'."""
     return f"{day:%Y-%m-%d}({_WEEKDAYS[day.weekday()]})"
+
+
+def _measurement_lines(facts: OrderFacts) -> list[str]:
+    """실측 칸 줄 — 날 · 시간대(예정) · 손님이 직접 재는지."""
+    lines = []
+    if facts.measurement:
+        lines.append(f"실측 날: {_date_text(facts.measurement)}")
+    if facts.measurement_time:
+        lines += ["실측 시간대(예정):", f"{QUOTE}{facts.measurement_time}"]
+    if facts.self_measure:
+        lines.append("실측: 손님이 직접 재는 주문")
+    return lines
+
+
+def _delivery_lines(facts: OrderFacts) -> list[str]:
+    """시공 · 배송 칸 줄 — 시공 날 · 배송 예정 날 · 지방 주문인지."""
+    lines = []
+    if facts.construction:
+        lines.append(f"시공 날: {_date_text(facts.construction)}")
+    if facts.shipping:
+        lines.append(f"배송 예정 날: {_date_text(facts.shipping)}")
+    if facts.regional:
+        lines.append("지역: 지방 주문(배송 · 시공 방식이 다르다)")
+    return lines
 
 
 def order_block(facts: Optional[OrderFacts]) -> list[str]:
@@ -144,18 +168,7 @@ def order_block(facts: Optional[OrderFacts]) -> list[str]:
     if facts.stage:
         since = f" ({_date_text(facts.stage_since)}부터)" if facts.stage_since else ""
         lines.append(f"단계: {facts.stage}{since}")
-    if facts.measurement:
-        lines.append(f"실측 날: {_date_text(facts.measurement)}")
-    if facts.measurement_time:
-        lines += ["실측 시간대(예정):", f"{QUOTE}{facts.measurement_time}"]
-    if facts.self_measure:
-        lines.append("실측: 손님이 직접 재는 주문")
-    if facts.construction:
-        lines.append(f"시공 날: {_date_text(facts.construction)}")
-    if facts.shipping:
-        lines.append(f"배송 예정 날: {_date_text(facts.shipping)}")
-    if facts.regional:
-        lines.append("지역: 지방 주문(배송 · 시공 방식이 다르다)")
+    lines += [*_measurement_lines(facts), *_delivery_lines(facts)]
     if facts.products:
         lines += ["품목 이름:", *(f"{QUOTE}{name}" for name in facts.products)]
     if facts.as_state:

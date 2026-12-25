@@ -25,11 +25,10 @@ from werkzeug.security import generate_password_hash
 
 from db import db_session
 from foms.services import channel_client, channel_token_cache
-from foms.services.cs_agent import case_memory, loop, send, send_auth, send_flow, send_record, turns
-from foms.services.cs_agent import settings as st
-from foms.services.cs_agent import state_store as ss
-from foms.services.cs_agent.drafting_read import memo_text
-from foms.services.cs_agent.masking import mask
+from tests.support.assistant_paths import (
+    case_memory, loop, mask, memo_text, send, send_auth, send_flow, send_record, settings as st, state_store as ss,
+    turns,
+)
 from foms.services.request_write_guard import _CSRF_SALT, _CSRF_SESSION_KEY
 from models import CsAgentChat, CsAgentMessage, CsAgentTurn, SecurityLog, SystemSetting, User
 from tests.domains.test_cs_drafting import CUSTOMER, DRAFT, NOTE, channel, customer  # noqa: F401 — channel 은 fixture
@@ -216,7 +215,7 @@ def test_opening_the_link_never_sends_and_the_page_token_still_works(app, client
     with client.session_transaction() as sess:
         sess["user_id"] = staff.id
     reader = make_reader(ready, FakeClock())
-    from foms.services.cs_agent import send_view
+    from tests.support.assistant_paths import send_view
     original = send_view.OpenApiReader
     send_view.OpenApiReader = lambda *a, **k: reader
     try:
@@ -293,7 +292,7 @@ def test_our_sent_reply_coming_back_is_an_answer_but_never_a_direct_reply(app, r
 
 
 def test_a_returned_bot_reply_is_read_as_staff_in_the_next_draft_material(ready):
-    from foms.services.cs_agent.channel_read import derive_message
+    from tests.support.assistant_paths import derive_message
     ours = entity("sent-9", at(2, 9, 1), "bot", "합성", requestId=send.request_id_for(7))
     other_bot = entity("auto-1", at(2, 9, 1), "bot", "합성 자동 안내", requestId="other-app-1")
     memo = entity("memo-9", at(2, 9, 1), "bot", "합성", requestId=send.request_id_for(7), options=["private"])

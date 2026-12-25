@@ -20,11 +20,7 @@ from foms.areas.assistant.service.state import KST
 from foms.persistence.brain.models import BrainChange, BrainObject
 from foms.services.brain.constants import CHANGE_APPLIED, OP_CREATE, STATUS_ACTIVE
 from foms.services.brain.store import is_current, kst_day
-from foms.services.cs_agent import (
-    handoff_learning as host,
-    handoff_learning_link as link,
-    handoff_learning_orphans as orphans,
-)
+from foms.areas.assistant.service.handoff_learning import link, orphans, run as host
 from models import SystemSetting
 
 logger = logging.getLogger(__name__)

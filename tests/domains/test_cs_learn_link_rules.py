@@ -19,11 +19,10 @@ from foms.services.brain.errors import BrainPermissionError
 from foms.services.brain.inbox_bins import LEARN_PROPOSERS
 from foms.services.brain.proposals import Proposer, propose_link
 from foms.services.brain.store import current_link
-from foms.services.cs_agent import handoff_learning_link as link
-from foms.services.cs_agent import handoff_learning_link_prompt as lp
-from foms.services.cs_agent.handoff_learn_settings import HANDOFF_LEARN_FIELDS, LINK_CALLS_FIELD, LINK_FIELD
-from foms.services.cs_agent.handoff_learning_gates import AGENT
-from foms.services.cs_agent.handoff_learning_onto import file_ontology
+from tests.support.assistant_paths import (
+    file_ontology, HANDOFF_LEARN_FIELDS, handoff_learning_gates_AGENT as AGENT, handoff_learning_link as link,
+    handoff_learning_link_prompt as lp, LINK_CALLS_FIELD, LINK_FIELD,
+)
 from tests.support.brain_support import NOW, agent_judge, create, person
 from tests.support.cs_agent_fakes import at
 

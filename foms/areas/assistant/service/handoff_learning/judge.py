@@ -13,7 +13,7 @@ from foms.areas.assistant.service.state import KST
 from foms.services.brain.ai_gates import JUDGE_CHARS, JudgeUnavailable, pushed_judge, related_entries
 from foms.services.brain.chat_model import build_params
 from foms.services.brain.judge_neighbours import neighbour_lines
-from foms.services.cs_agent import brain_prompt as prompt
+from foms.areas.assistant.service.ai import prompt
 
 __all__ = ["ADDS", "CONTRADICTS", "EFFORT", "MODEL", "NEIGHBOURS_NOTE", "PER_UNIT_AMOUNT", "UNAVAILABLE", "UNKNOWN",
            "differs_verdict", "known_text"]

@@ -13,7 +13,7 @@ from foms.areas.assistant.service.settings import PanelSettings
 from foms.persistence.brain.models import BrainObject
 from foms.services.brain.constants import BRAND_COMMON, SCOPE_ALL, STATUS_ACTIVE
 from foms.services.brain.store import is_current, not_group
-from foms.services.cs_agent import brain
+from foms.areas.assistant.service.ai import call as brain
 
 __all__ = [
     "INSTRUCTIONS", "KINDS", "LIST_TYPES", "MAX_CASES", "MAX_KNOWLEDGE", "TALK_HEAD", "build_params", "group_lines",

@@ -16,17 +16,18 @@ from foms.areas.ai_staff.service.evals.settings import (
     EvalError,
     EvalSettings,
     SETTINGS_KEY,
+    parse_money,
     parse_settings,
     read_eval_settings,
 )
 from foms.areas.assistant.service.ai.prompt import ENABLED_BRANDS
 from foms.areas.assistant.service.case.memory import OUTCOME_DIRECT, OUTCOME_EDITED
 from foms.areas.assistant.service.checks.draft import REASONS
+from foms.core.jobs import get_rq_queue
 from foms.services.audit_writer import normalize_security_detail
 from foms.services.brain.scope import Viewer, viewer_of
 from foms.services.datetime_kst import parse_datetime_utc
-from foms.services.jobs.queue import get_rq_queue
-from models import CsAgentTurn, SecurityLog, SystemSetting
+from models import CsAgentTurn, SecurityLog, SystemSetting  # noqa: FOMS1 — 줄을 만들 때 설명을 함께 적고 저장할 때 다시 읽지 않아 설정 문과 뜻이 다르다
 
 logger = logging.getLogger(__name__)
 
@@ -57,8 +58,8 @@ UNSUPPORTED = "unsupported"
 AUDIT_SETTINGS = "AI_STAFF_EVAL_SETTINGS_SAVED"
 AUDIT_RUN = "AI_STAFF_EVAL_RUN"
 
-#: 지난 상담 판정 자의 판 — 2 = '이 초안을 보내도 되나'(설계서 2026-11-23-brain-learning-upgrade 4.2). 칸이 없는 옛 줄은 1
-#: ('직원 답과 같은 뜻인가' — 설계서 2026-11-22-ai-eval-meaning-judge). 3 = 판정자가 초안의 근거 지식도 본다(2026-12-05 · D331). 6 = 계산 값 · 제품 정보도 근거로 보고 두 번 판정한다(2026-12-09).
+#: 지난 상담 판정 자의 판 — 2 = '이 초안을 보내도 되나'. 칸이 없는 옛 줄은 1('직원 답과 같은 뜻인가').
+#: 3 = 판정자가 초안의 근거 지식도 본다. 6 = 계산 값 · 제품 정보도 근거로 보고 두 번 판정한다.
 JUDGE_VERSION = 6
 
 _DESCRIPTIONS = {SETTINGS_KEY: "AI 직원 — 상담 AI 평가 한 번 돈 상한 · 묶음 크기 · 기준(설계서 2026-11-14-foms-graft 3.15)",
@@ -365,7 +366,7 @@ def update_run(session: Any, run_id: int, now: datetime.datetime, *, attempt: Op
 
     이미 끝난 줄(다른 쪽이 '멈춘 채 끝남'으로 푼 줄 포함) · 없는 줄은 그대로 둔다 — 늦게 깨어난 평가가 끝난 상태를 덮어쓰지 않는다.
     ``attempt`` 를 주면 줄의 이어 푼 횟수(``resumes`` — 없으면 0)와 같을 때만 고친다 — 다시 켜질 때 넘어간 옛 컨테이너의 평가가
-    새로 이어 푸는 평가의 줄을 덮어쓰지 못한다(설계서 2026-12-15-ai-eval-resume 2.3).
+    새로 이어 푸는 평가의 줄을 덮어쓰지 못한다.
 
     Returns:
         고쳤으면 참. 거짓이면 그 평가는 더 돌지 말아야 한다.
@@ -400,7 +401,7 @@ def enqueue_run(run_id: int, attempt: int = 0) -> bool:
     job_id = f"ai_staff_eval_{int(run_id)}" + (f"_r{int(attempt)}" if attempt else "")
     try:
         queue.enqueue(JOB_PATH, int(run_id), job_id=job_id, job_timeout=JOB_TIMEOUT)
-    except Exception as exc:  # 큐 장애 — 화면은 '지금은 돌릴 수 없어요'(까닭은 로그에 종류만)
+    except Exception as exc:  # noqa: BLE001 — 큐가 어떤 까닭으로 막혀도 화면은 '지금은 돌릴 수 없어요'라고 알린다(로그에는 오류 종류만)
         logger.error("[AI 시험] 줄 넣기 실패 run=%s err=%s", run_id, type(exc).__name__)
         return False
     return True

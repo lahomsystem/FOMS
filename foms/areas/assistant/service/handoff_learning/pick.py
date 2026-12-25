@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Iterable, Sequence
 
-from foms.services.cs_agent import brain_prompt as prompt
+from foms.areas.assistant.service.ai import prompt
 
 __all__ = ["BUSY_CHAT", "EASY", "HARD", "HARD_REASONS", "HARD_SHARE", "LONG_CHARS", "hard_case", "hard_chats",
            "model_for", "more_in_tier", "pick_batch"]

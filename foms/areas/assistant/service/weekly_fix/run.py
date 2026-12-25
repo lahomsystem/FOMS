@@ -30,7 +30,7 @@ from foms.areas.assistant.service.weekly_fix.gates import (
     read_verdicts,
 )
 from foms.areas.assistant.service.weekly_fix.store import add_proposals, claim_week, rejected_prints
-from foms.services.cs_agent import brain
+from foms.areas.assistant.service.ai import call as brain
 from models import CsAgentTurn, CsAgentTurnPhoto
 
 logger = logging.getLogger(__name__)

@@ -23,7 +23,7 @@ from foms.areas.assistant.service.image.prep import Prepared
 from foms.areas.assistant.service.image.rules import ImageRead, image_schema, read_result
 from foms.areas.assistant.service.masking.mask import call_with_masked, require_masked
 from foms.areas.assistant.service.settings import PanelSettings
-from foms.services.cs_agent import brain, brain_prompt as prompt
+from foms.areas.assistant.service.ai import call as brain, prompt
 
 logger = logging.getLogger(__name__)
 __all__ = ["FULL_HEAD", "INSTRUCTIONS", "BrainRead", "build_params", "merged", "read_images", "recent_question"]

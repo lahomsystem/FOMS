@@ -23,8 +23,7 @@ from foms.services.brain.apply import apply_change
 from foms.services.brain.conflicts import open_conflict_counts
 from foms.services.brain.photo_cards import file_cards
 from foms.services.brain.store import current_link, current_object
-from foms.services.cs_agent import knowledge as kn
-from foms.services.cs_agent import photo_learning
+from tests.support.assistant_paths import knowledge as kn, photo_learning
 from tests.domains.test_cs_photo_read import PHONE
 from tests.support.brain_support import NOW, agent_judge, create, person
 

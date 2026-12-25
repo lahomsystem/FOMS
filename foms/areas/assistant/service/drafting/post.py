@@ -28,7 +28,7 @@ from foms.areas.assistant.service.turns import (
     read_switch,
     set_draft_mode,
 )
-from foms.services.cs_agent import staff_alert
+from foms.areas.assistant.service import staff_alert
 
 logger = logging.getLogger(__name__)
 

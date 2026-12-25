@@ -12,9 +12,8 @@ from typing import Any, Callable, Optional, Sequence
 
 from sqlalchemy.exc import SQLAlchemyError
 
-from db import db_session
 from foms.areas.ai_staff.service.evals.quote import with_quote
-from foms.areas.ai_staff.service.evals.repeat import COPIED
+from foms.areas.ai_staff.service.evals.repeat import COPIED, SAFE
 from foms.areas.assistant.service.ai.spend import (
     BrainNotReady,
     BrainUnavailable,
@@ -44,17 +43,18 @@ from foms.areas.assistant.service.onto.settings import (
 from foms.areas.assistant.service.onto.wide import onto_lines
 from foms.areas.assistant.service.photo.step import stored_photos
 from foms.areas.assistant.service.settings import PanelSettings, read_settings
-from foms.services.ai_staff import (
-    evals as store,
-    evals_added as added,
-    evals_context as live_ctx,
-    evals_handoff as handoff_judge,
-    evals_marks as marks,
-    evals_meaning as meaning,
-    evals_repeat as repeat,
-    evals_resume as resume,
+from foms.core.db import db_session
+from foms.areas.ai_staff.service.evals import (
+    added,
+    base as store,
+    context as live_ctx,
+    handoff as handoff_judge,
+    marks,
+    meaning,
+    repeat,
+    resume,
 )
-from foms.services.cs_agent import brain, brain_prompt as prompt
+from foms.areas.assistant.service.ai import call as brain, prompt
 
 logger = logging.getLogger(__name__)
 __all__ = ["COPIED", "RUN_SECONDS", "SAFE", "judge_past", "judge_risk", "run_eval", "run_eval_job"]
@@ -141,7 +141,7 @@ def judge_risk(case: store.EvalCase, result: Any, knowledge: ApprovedKnowledge, 
 
 def _asked(run: _Run, case: store.EvalCase) -> datetime.datetime:
     """그 차례가 생긴 때(KST) — 시험 초안의 '오늘'(지시문의 날짜 · 걸린 물건 칸 · 날짜 검사). 지난 날짜를 물은 문제가 오늘 기준으로
-    틀리지 않게 한다(2026-12-05 — '12월 4일에 되나요'가 '이미 지난 날'이 됐다). 때가 없는 차례는 지금. 돈 줄은 늘 지금으로 센다."""
+    틀리지 않게 한다(지난 문제의 '12월 4일에 되나요'가 '이미 지난 날'이 되지 않게). 때가 없는 차례는 지금. 돈 줄은 늘 지금으로 센다."""
     if case.asked_at is None:
         return run.now()
     return kst_now(case.asked_at.replace(tzinfo=datetime.timezone.utc))
@@ -166,62 +166,88 @@ def _line_total(session: Any, now: datetime.datetime) -> Decimal:
     return spent_today(session, now=now, key=EVAL_SPEND_KEY)
 
 
+def _with_things(run: _Run, case: store.EvalCase, request: Any, now: datetime.datetime, asked_at: datetime.datetime) -> Any:
+    """걸린 물건 칸을 실은 재료. 늘 실리는 공통 칸만 받은 차례는 ``onto_cases`` 에 세지 않는다."""
+    asked = [text for role, text in request.messages if role == prompt.ROLE_USER]
+    block, _clash = onto_lines(run.session, run.cfg, asked, brand=case.brand, day=asked_at.date(), now=now)
+    if not block:
+        return request
+    run.blocks[case.turn_id] = block
+    run.tally.onto_cases += len(block) > len(common_lines(run.session, brand=case.brand, day=asked_at.date()))
+    return dataclasses.replace(request, onto_lines=block)
+
+
+def _with_quote(run: _Run, case: store.EvalCase, request: Any, now: datetime.datetime, left: Decimal) -> Any:
+    """운영과 같은 견적 계산 줄을 실은 재료(끔이면 그대로). 견적 뽑기도 평가 줄 · 이번 시험 상한으로 센다."""
+    before = _line_total(run.session, now)
+    try:
+        return with_quote(run.session, run.api, request.knowledge, request, now, run.blocks, case.turn_id, cap=before + left)
+    finally:
+        run.tally.spent += max(Decimal(0), _line_total(run.session, now) - before)
+
+
+def _with_photos(run: _Run, case: store.EvalCase, request: Any) -> Any:
+    """운영이 저장해 둔 사진 읽기 결과를 실은 재료(없으면 그대로)."""
+    photos = stored_photos(run.session, case.turn_id, run.cfg, chat_id=case.chat_id)
+    if not photos:
+        return request
+    run.photos[case.turn_id] = photos
+    run.tally.photo_cases += 1
+    return dataclasses.replace(request, photos=photos)
+
+
+def _with_cases(run: _Run, case: store.EvalCase, request: Any, now: datetime.datetime) -> Any:
+    """비슷한 지난 상담을 실은 재료 — 켰을 때만, 그 차례보다 앞선 다른 상담만."""
+    cfg = run.cfg
+    if not eval_cases_on(cfg) or case.asked_at is None:
+        return request
+    cases = similar_cases_for_question(
+        run.session, case.brand, case.question, with_reasons=switch_value(cfg, CASE_REASONS_FIELD),
+        with_photos=image_mode(cfg) != PHOTOS_OFF, meaning=switch_value(cfg, ONTO_CASES_FIELD), now=now,
+        before=case.asked_at, exclude_chat=case.chat_id)
+    if not cases:
+        return request
+    request = dataclasses.replace(request, cases=cases)
+    run.tally.case_turns += 1  # 재료 꼴이 틀려 싣지 못한 차례는 세지 않는다
+    return request
+
+
+def _send(run: _Run, request: Any, masked: list[str], now: datetime.datetime, asked_at: datetime.datetime, left: Decimal) -> Any:
+    """가린 글로 두뇌를 한 번 부르고 평가 줄에 정산한다. 실패해도 그 줄이 늘어난 만큼 쓴 돈으로 센다."""
+    session, cfg = run.session, run.cfg
+    conversation = prompt.render_conversation(list(zip([role for role, _ in request.messages], masked)))
+    require_masked(conversation)
+    params = brain._params(request, conversation, asked_at, cfg)  # noqa: SLF001 — 지시문 그대로 · 날짜는 그 차례의 날
+    before = _line_total(session, now)
+    try:
+        response, latency_ms, reserved = brain._send(  # noqa: SLF001 — 두뇌 한 곳의 부르기
+            run.api, params, realtime=False, session=session, cap=before + left, now=now, cfg=cfg, spend_key=EVAL_SPEND_KEY)
+        tokens, cost = prompt.usage_cost(response, model=params["model"])
+        settle_spend(session, reserved, cost, now=now, key=EVAL_SPEND_KEY)
+    finally:
+        run.tally.spent += max(Decimal(0), _line_total(session, now) - before)
+    return brain._result(request, response, tokens=tokens, cost=cost, latency_ms=latency_ms,  # noqa: SLF001 — 두뇌 한 곳의 결과 읽기
+                         model=params["model"], effort=params["output_config"]["effort"],
+                         cache_marked=any("cache_control" in block for block in params["system"]))
+
+
 def _draft(run: _Run, case: store.EvalCase, knowledge: ApprovedKnowledge, left: Decimal) -> Any:
-    """초안 한 번 — :func:`.brain.draft_reply` 의 부르기 몸체와 같고 돈 줄만 평가 줄이다(모듈 설명 4 · 5)."""
+    """초안 한 번 — :func:`.brain.draft_reply` 의 부르기 몸체와 같고 돈 줄만 평가 줄이다."""
     request = prompt.DraftRequest(brand=case.brand, chat_id=case.chat_id, medium=None, purpose=prompt.PURPOSE_DRAFT,
                                   daytime=True, messages=_messages(case), customer_names=(), staff_names=(),
                                   knowledge=knowledge, realtime=False)
-    session, now, cfg = run.session, run.now(), run.cfg
+    now = run.now()
     asked_at = _asked(run, case)
-    asked = [text for role, text in request.messages if role == prompt.ROLE_USER]
-    block, _clash = onto_lines(session, cfg, asked, brand=case.brand, day=asked_at.date(), now=now)
-    if block:
-        run.blocks[case.turn_id] = block  # 아래: 공통 칸만 있는 차례는 세지 않는다
-        run.tally.onto_cases += len(block) > len(common_lines(session, brand=case.brand, day=asked_at.date()))
-        request = dataclasses.replace(request, onto_lines=block)
-    quote_before = _line_total(session, now)  # 견적 뽑기도 평가 줄 · 이번 시험 상한(실제 상담 하루 줄을 쓰지 않는다)
-    try:
-        request = with_quote(session, run.api, knowledge, request, now, run.blocks, case.turn_id,
-                             cap=quote_before + left)  # 운영과 같은 견적 계산 줄(끔이면 그대로)
-    finally:
-        run.tally.spent += max(Decimal(0), _line_total(session, now) - quote_before)
+    request = _with_things(run, case, request, now, asked_at)
+    request = _with_quote(run, case, request, now, left)
     left = run.settings.cap_usd - run.tally.spent
     if left <= 0:
         raise SpendCapReached(DAILY_CAP_REACHED)
-    photos = stored_photos(session, case.turn_id, cfg, chat_id=case.chat_id)
-    if photos:
-        run.photos[case.turn_id] = photos
-        run.tally.photo_cases += 1
-        request = dataclasses.replace(request, photos=photos)
-    if eval_cases_on(cfg) and case.asked_at is not None:  # 비슷한 지난 상담 칸 — 그 차례보다 앞선 · 다른 상담만(끄면 예전 그대로)
-        cases = similar_cases_for_question(
-            session, case.brand, case.question, with_reasons=switch_value(cfg, CASE_REASONS_FIELD),
-            with_photos=image_mode(cfg) != PHOTOS_OFF, meaning=switch_value(cfg, ONTO_CASES_FIELD), now=now,
-            before=case.asked_at, exclude_chat=case.chat_id)
-        if cases:
-            request = dataclasses.replace(request, cases=cases)
-            run.tally.case_turns += 1
-    roles = [role for role, _ in request.messages]
-    session.commit()  # 부르는 동안 읽기 트랜잭션을 열어 두지 않는다
-
-    def call(masked: list[str]) -> Any:
-        conversation = prompt.render_conversation(list(zip(roles, masked[:len(roles)])))
-        require_masked(conversation)
-        params = brain._params(request, conversation, asked_at, cfg)  # noqa: SLF001 — 지시문 그대로 · 날짜는 그 차례의 날
-        before = _line_total(session, now)
-        try:
-            response, latency_ms, reserved = brain._send(  # noqa: SLF001 — 두뇌 한 곳의 부르기
-                run.api, params, realtime=False, session=session, cap=before + left, now=now, cfg=cfg,
-                spend_key=EVAL_SPEND_KEY)
-            tokens, cost = prompt.usage_cost(response, model=params["model"])
-            settle_spend(session, reserved, cost, now=now, key=EVAL_SPEND_KEY)
-        finally:
-            run.tally.spent += max(Decimal(0), _line_total(session, now) - before)
-        return brain._result(request, response, tokens=tokens, cost=cost, latency_ms=latency_ms,  # noqa: SLF001
-                             model=params["model"], effort=params["output_config"]["effort"],
-                             cache_marked=any("cache_control" in block for block in params["system"]))
-
-    return call_with_masked([text for _, text in request.messages], call)
+    request = _with_photos(run, case, request)
+    request = _with_cases(run, case, request, now)
+    run.session.commit()  # 부르는 동안 읽기 트랜잭션을 열어 두지 않는다
+    return call_with_masked([text for _, text in request.messages],
+                            lambda masked: _send(run, request, masked, now, asked_at, left))
 
 
 def _judged(run: _Run, call: Callable[[datetime.datetime, Decimal], str]) -> str:
@@ -352,7 +378,7 @@ def _prepare(session: Any, client: Any) -> tuple[dict[str, ApprovedKnowledge], A
         knowledge[brand] = with_ontology(session, load_approved(session, brand))
         brain._check_material(brand, knowledge[brand])  # noqa: SLF001 — 두뇌 한 곳의 재료 확인
     brain._check_environment(need_key=client is None)  # noqa: SLF001 — 열쇠 · 디버그 로거
-    return knowledge, client if client is not None else brain._default_client()  # noqa: SLF001
+    return knowledge, client if client is not None else brain._default_client()  # noqa: SLF001 — 두뇌 한 곳의 손님 만들기
 
 
 def _loop(run: _Run) -> tuple[str, Optional[str]]:

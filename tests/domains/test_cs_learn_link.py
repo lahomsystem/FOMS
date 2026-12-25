@@ -22,16 +22,13 @@ from foms.services.brain.inbox_bins import card_bin, change_ends
 from foms.services.brain.proposals import Proposer, propose_create, propose_update
 from foms.services.brain.scope import viewer_of
 from foms.services.brain.store import current_link, current_object
-from foms.services.cs_agent import brain_prompt as bp
-from foms.services.cs_agent import handoff_learning as hl
-from foms.services.cs_agent import handoff_learning_cache as cache
-from foms.services.cs_agent import handoff_learning_link as link
-from foms.services.cs_agent import handoff_learning_link_prompt as lp
-from foms.services.cs_agent import handoff_learning_prompt as hp
-from foms.services.cs_agent import photo_learning_prompt as onto_prompt
-from foms.services.cs_agent.handoff_learn_settings import AUTO_FIELD, CACHE_FIELD, LINK_CALLS_FIELD, LINK_FIELD
-from foms.services.cs_agent.handoff_learning_gates import AGENT, _doc_values
-from foms.services.cs_agent.settings import read_settings
+from tests.support.assistant_paths import (
+    _doc_values, CACHE_FIELD, handoff_learn_settings_AUTO_FIELD as AUTO_FIELD,
+    handoff_learning as hl, handoff_learning_cache as cache, handoff_learning_gates_AGENT as AGENT,
+    handoff_learning_link as link, handoff_learning_link_prompt as lp, handoff_learning_prompt as hp,
+    LINK_CALLS_FIELD, LINK_FIELD, photo_learning_prompt as onto_prompt, read_settings,
+)
+from tests.support.assistant_paths import brain_price
 from models import SystemSetting
 from tests.domains.test_cs_drafting import channel  # noqa: F401 — fixture(승인 지식 · 두뇌 env · 진짜 SDK 막기)
 from tests.domains.test_cs_handoff_learning import on
@@ -301,7 +298,7 @@ def test_request_shape_with_the_cache_off(world):
         "합성 여닫이문은 문짝을 경첩으로 단다" in lines
     targets = {t.split("]")[0][1:] for t in lines[lines.index(lp.TARGET_HEAD) + 1:lines.index(lp.SOURCE_HEAD)]}
     assert {TERM, STEP} <= targets and DOOR not in targets and FACT not in targets  # 밤 배우기 목록에 없는 끝 유형만
-    assert bp.worst_case_cost(params) > 0
+    assert brain_price.worst_case_cost(params) > 0
 
 
 def test_request_shape_with_the_cache_on_sends_the_nights_frozen_lists_unmarked(world):

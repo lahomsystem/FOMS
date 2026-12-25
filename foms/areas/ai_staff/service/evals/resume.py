@@ -16,8 +16,8 @@ from sqlalchemy import delete
 from foms.areas.assistant.service.latest_models import resolve
 from foms.areas.assistant.service.onto.settings import eval_cases_on, general_rule_mode
 from foms.persistence.graft.models import AiStaffEvalMark
-from foms.services.ai_staff import evals as store, evals_added as added, evals_repeat as repeat
-from foms.services.cs_agent import brain_prompt as prompt
+from foms.areas.ai_staff.service.evals import added, base as store, repeat
+from foms.areas.assistant.service.ai import prompt
 
 logger = logging.getLogger(__name__)
 
@@ -26,7 +26,7 @@ __all__ = ["MAX_RESUMES", "RELEASED", "RESUME_CHANGED", "attempt_of", "begin", "
 MAX_RESUMES = 3  # 한 시험을 이어 풀 수 있는 가장 많은 횟수 — 넘으면 다시 켜질 때 '멈춘 채 끝남'
 RESUME_CHANGED = "resume_changed"  # 그사이 조건이 바뀌어 이어 풀지 못한 까닭 코드
 RELEASED = "released"  # 제 결과 줄이 이미 풀림 · 다른 이어 푼 횟수가 줄을 잡음
-_SERVICES = pathlib.Path(__file__).resolve().parents[1]
+_SERVICES = pathlib.Path(__file__).resolve().parents[4] / "services"  # 저장된 열쇠와 맞도록 옛 자리의 코드를 센다
 
 #: 결과 줄에 차례마다 통째로 적는 칸(:meth:`.evals_repeat.Tally.fields`) — 같은 이름에서 되살린다.
 _TALLY_FIELDS = ("past", "risk", "codes", "failures", "handoffs", "handoff_kinds", "handoff_cases", "onto_cases", "photo_cases",
@@ -34,7 +34,7 @@ _TALLY_FIELDS = ("past", "risk", "codes", "failures", "handoffs", "handoff_kinds
 _SETUP_FIELDS = ("knowledge_versions", "eval_cases_enabled", "general_rule_answer_mode", "repeats", "set_key", "missing", "excluded")
 
 
-@functools.lru_cache(maxsize=1)
+@functools.lru_cache(maxsize=1)  # noqa: FOMS1 — 도는 동안 바뀌지 않는 코드 파일의 해시라 회사 자료가 아니다
 def source_hash() -> str:
     """상담 두뇌(``cs_agent/*.py``)와 평가(``ai_staff/evals*.py``) 소스의 해시(앞 12자) — 코드가 바뀐 배포 뒤의 점수와 섞지 않으려는 열쇠."""
     digest = hashlib.sha1()
@@ -148,7 +148,7 @@ def _again(run: Any) -> tuple[Optional[list[store.EvalCase]], Optional[tuple[str
     if not store.update_run(run.session, run.run_id, run.now(), attempt=run.attempt):  # 마지막 소식 · 내 몫인지 확인
         run.session.rollback()
         return None, (store.STALE, RELEASED)
-    if todo_past:  # 커밋 구멍으로 남은 채점 줄 — 사장님이 채점한 줄은 남긴다
+    if todo_past:  # 커밋 구멍으로 남은 채점 줄 — 사람이 채점한 줄은 남긴다
         run.session.execute(delete(AiStaffEvalMark).where(
             AiStaffEvalMark.run_id == run.run_id, AiStaffEvalMark.turn_id.in_(todo_past), AiStaffEvalMark.owner_answer.is_(None)))
     run.session.commit()

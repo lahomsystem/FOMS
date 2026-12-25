@@ -33,7 +33,7 @@ def ids(app, monkeypatch):
     fake = FakeClient(lambda _p: reply(answer="합성 규격 650mm 입니다.", evidence_ids=["common/sliding"], unknown=False))
     fake.close = lambda: None
     monkeypatch.setenv("ANTHROPIC_API_KEY", "synthetic-key")
-    import foms.services.cs_agent.brain as cs_brain
+    import foms.services.cs_agent.brain as cs_brain  # 이 일을 부르는 쪽(두뇌 구역)이 옛 모듈을 쓴다
 
     monkeypatch.setattr(cs_brain, "_default_client", lambda: fake)
     return {name: user.id for name, user in people.items()}

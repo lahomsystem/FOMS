@@ -15,7 +15,8 @@ from foms.persistence.brain.models import BrainObject
 from foms.services.brain.constants import BRAND_COMMON, SCOPE_ALL, STATUS_ACTIVE
 from foms.services.brain.labels import aliases_of, pref_of
 from foms.services.brain.store import in_force, is_current
-from foms.services.cs_agent import brain, brain_prompt as prompt, handoff_learning_prompt as hp
+from foms.areas.assistant.service.ai import call as brain, prompt
+from foms.areas.assistant.service.handoff_learning import prompt as hp
 
 __all__ = [
     "INSTRUCTIONS", "KINDS", "LIST_HEADS", "OVERRIDE", "SOURCE_HEAD", "TARGET_HEAD", "TARGET_TYPES", "build_params",

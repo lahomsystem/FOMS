@@ -19,12 +19,12 @@ from foms.services.brain.ai_gates import judge_source
 from foms.services.brain.inbox import open_rows
 from foms.services.brain.scope import viewer_of
 from foms.services.brain.store import current_object
-from foms.services.cs_agent import brain, brain_prompt, drafting, loop, panel as cs_panel, turns
-from foms.services.cs_agent import handoff_learning as hl
-from foms.services.cs_agent.handoff_learn_settings import AUTO_FIELD, CASES_FIELD
-from foms.services.cs_agent.handoff_learning_gates import MERGED_ACTION
-from foms.services.cs_agent.handoff_learning_pick import EASY, HARD, hard_case, model_for, pick_batch
-from foms.services.cs_agent.handoff_learning_place import placer_source
+from tests.support.assistant_paths import (
+    CASES_FIELD, drafting, EASY, handoff_learn_settings_AUTO_FIELD as AUTO_FIELD,
+    handoff_learning as hl, HARD, hard_case, loop, MERGED_ACTION, model_for, panel as cs_panel, pick_batch,
+    placer_source, turns,
+)
+from tests.support.assistant_paths import brain_models, brain_price, brain_spend
 from tests.domains.test_cs_drafting import (  # noqa: F401 — channel 은 fixture
     FakeBrain, FakePoster, channel, customer, loop_pass, set_switch, turn,
 )
@@ -55,7 +55,7 @@ def differs(ids, **fields):
 # ── 초안 스위치 '배우기만' ───────────────────────────────────────────────
 def test_learn_mode_keeps_the_turn_without_the_brain_even_when_the_daily_cap_is_gone(channel, monkeypatch):  # noqa: F811
     customer(channel)
-    monkeypatch.setenv(brain.DAILY_CAP_ENV, "0")  # 밤 배우기가 하루 돈을 다 써도 낮의 차례 모으기는 멈추지 않는다
+    monkeypatch.setenv(brain_spend.DAILY_CAP_ENV, "0")  # 밤 배우기가 하루 돈을 다 써도 낮의 차례 모으기는 멈추지 않는다
     brain_fn, poster = FakeBrain(), FakePoster()
     summary = draft_run(channel, "learn", brain_fn=brain_fn, poster=poster,
                         ready=lambda *a, **k: pytest.fail("배우기만인데 두뇌 준비를 확인했다"))
@@ -98,12 +98,12 @@ def test_hard_talks_go_to_the_strongest_model_in_a_small_batch_and_easy_ones_to_
     hard = [handed("uc-3", reason="complaint"), handed("uc-3"), handed("uc-4", reply="합성 긴 답 " * 150)]
     client = FakeAnthropic({"proposals": []})
     first = run(client)
-    assert (first["tier"], first["cases"], first["left"], client.params[0]["model"]) == (HARD, 3, 2, brain_prompt.MODEL)
+    assert (first["tier"], first["cases"], first["left"], client.params[0]["model"]) == (HARD, 3, 2, brain_models.MODEL)
     assert all(f"사례 {i} 손님 글:" in body(client) for i in hard)  # 어려운 상담의 쉬운 사례도 같은 묶음(대화를 한 번만 싣는다)
     second = run(client, now=at(11, 2, 15))
-    assert (second["tier"], second["cases"], client.params[1]["model"]) == (EASY, 2, brain_prompt.MODEL_SONNET)
+    assert (second["tier"], second["cases"], client.params[1]["model"]) == (EASY, 2, brain_models.MODEL_SONNET)
     assert all(f"사례 {i} 손님 글:" in body(client, 1) for i in easy)
-    assert {model_for(HARD)[0], model_for(EASY)[0]} <= set(brain_prompt.PRICES)  # 값표에 있는 모델만(돈이 새지 않게)
+    assert {model_for(HARD)[0], model_for(EASY)[0]} <= set(brain_price.PRICES)  # 값표에 있는 모델만(돈이 새지 않게)
 
 
 def test_what_makes_a_case_hard_and_how_big_a_hard_batch_is():

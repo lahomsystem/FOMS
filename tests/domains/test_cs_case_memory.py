@@ -29,11 +29,10 @@ from sqlalchemy.dialects import postgresql
 from sqlalchemy.schema import CreateIndex
 
 from db import db_session
-from foms.services.cs_agent import (
-    brain, brain_cases, brain_prompt, case_material, case_memory, drafting, heldout, loop, realtime, turns_fields,
+from tests.support.assistant_paths import (
+    brain, brain_cases, brain_prompt, case_material, case_memory, ChatLine, drafting, heldout, loop, mask, MaskLeak,
+    realtime, turns_fields,
 )
-from foms.services.cs_agent.drafting_read import ChatLine
-from foms.services.cs_agent.masking import MaskLeak, mask
 from models import CsAgentTurn
 from tests.domains.test_cs_drafting import (  # noqa: F401 — channel 은 fixture
     CUSTOMER, DRAFT, FakeBrain, FakePoster, channel, customer, result, run,

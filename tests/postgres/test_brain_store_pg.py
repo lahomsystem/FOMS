@@ -25,7 +25,7 @@ from foms.services.brain.proposals import Proposer, propose_update
 from foms.services.brain.read import neighbours, search
 from foms.services.brain.scope import viewer_of
 from foms.services.brain.store import current_object
-from foms.services.cs_agent import knowledge as kn
+from tests.support.assistant_paths import knowledge as kn
 from models import User
 from tests.support.brain_support import NOW, create, link, person
 

@@ -12,7 +12,7 @@ from sqlalchemy import func, null, or_, select
 from foms.areas.assistant.service.masking.mask import MaskLeak, mask, require_masked
 from foms.areas.assistant.service.state import KST
 from foms.persistence.graft.models import AiStaffEvalMark, MARK_ANSWERS, MARK_FAIL_KINDS
-from foms.services.ai_staff import evals as store, evals_meaning as meaning
+from foms.areas.ai_staff.service.evals import base as store, meaning
 from foms.services.audit_writer import normalize_security_detail
 from models import CsAgentTurn, SecurityLog
 
@@ -27,7 +27,7 @@ ANSWERS, FAIL_KINDS = MARK_ANSWERS, MARK_FAIL_KINDS
 DRAFT_ANSWERS = (ANSWER_OK, ANSWER_BAD)
 HANDOFF_ANSWERS = (ANSWER_HANDOFF_RIGHT, ANSWER_SHOULD_ANSWER)
 
-#: 틀린 종류 → 화면 말(사장님 11-23 — 사실이 틀림 · 없는 약속 · 말투).
+#: 틀린 종류 → 화면 말.
 FAIL_LABELS: dict[str, str] = {"wrong_fact": "사실과 다름", "no_basis": "근거 없는 약속", "tone": "말투가 맞지 않음"}
 DAILY_LIMIT = 30
 KEEP = datetime.timedelta(days=90)
@@ -270,7 +270,7 @@ def save_mark(session: Any, actor: Any, body: Any, now: datetime.datetime) -> di
 
 # ── 견주기 재료(판 ⑪ 지난 상담 줄 글) ───────────────────────────────────
 def graded_pairs(session: Any) -> tuple[list[tuple[bool, bool]], tuple[int, int]]:
-    """채점한 줄 모두 → (초안 짝 (사장님 '보내도 돼요'인가, AI 통과인가) 목록, (넘김 채점 수, '늘 사람 몫' 분류와 같은 수))."""
+    """채점한 줄 모두 → (초안 짝 (사람이 '보내도 돼요'라고 했는가, AI 통과인가) 목록, (넘김 채점 수, '늘 사람 몫' 분류와 같은 수))."""
     pairs: list[tuple[bool, bool]] = []
     handed = agreed = 0
     rows = session.execute(select(AiStaffEvalMark.judge_code, AiStaffEvalMark.owner_answer)

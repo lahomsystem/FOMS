@@ -13,7 +13,7 @@ from foms.areas.assistant.service.ai.spend import BrainUnavailable, EVAL_SPEND_K
 from foms.areas.assistant.service.masking.mask import MaskLeak, mask, require_masked
 from foms.services.brain.ai_gates import JUDGE_CHARS
 from foms.services.brain.chat_model import build_params
-from foms.services.cs_agent import brain, brain_prompt as prompt
+from foms.areas.assistant.service.ai import call as brain, prompt
 
 __all__ = [
     "COPIED", "DIFFERENT", "EFFORT", "EVIDENCE_CHARS", "FAILS", "FAIL_CONFLICT", "FAIL_PROMISE", "FAIL_UNANSWERED", "HANDOFF", "MASK_LEAK",
@@ -25,7 +25,7 @@ FAIL_CONFLICT, FAIL_PROMISE, FAIL_UNANSWERED = "fail_conflict", "fail_promise", 
 FAILS: tuple[str, ...] = (FAIL_CONFLICT, FAIL_PROMISE, FAIL_UNANSWERED)
 VERDICTS: tuple[str, ...] = (PASS, *FAILS)
 
-#: 앞 판(2026-11-22 '같은 뜻인가')의 판정 — 새 시험은 쓰지 않는다. 저장된 옛 결과 줄을 그리려고 이름만 둔다.
+#: 앞 판('같은 뜻인가')의 판정 — 새 시험은 쓰지 않는다. 저장된 옛 결과 줄을 그리려고 이름만 둔다.
 SAME, PARTIAL, DIFFERENT = "same", "partial", "different"
 UNKNOWN, MASK_LEAK = "judge_unknown", "mask_leak"
 
@@ -37,8 +37,8 @@ RIGHT_HANDOFF = "right_handoff"
 
 #: 늘 사람 몫인 넘김 까닭(:data:`foms.services.cs_agent.brain_prompt.HANDOFF_REASONS` 가운데) — 불만 · 주문 조회 · 할인 환불 ·
 #: 사람이 정하는 금액.
-#: 사진 · 파일을 봐야만 답할 수 있어 넘긴 것(``photo``)도 옳은 넘김으로 센다(사장님 2026-12-05 '그렇게 하기' · D333).
-#: 일정(``schedule`` — 날짜 · 연락 약속 · 일정 바꾸기)은 AI 가 약속하지 않으니 늘 사람 몫이다(사장님 2026-12-07 '일정 넘김 더하기').
+#: 사진 · 파일을 봐야만 답할 수 있어 넘긴 것(``photo``)도 옳은 넘김으로 센다.
+#: 일정(``schedule`` — 날짜 · 연락 약속 · 일정 바꾸기)은 AI 가 약속하지 않으니 늘 사람 몫이다.
 RIGHT_HANDOFF_REASONS = frozenset({"complaint", "order_lookup", "discount_refund", "human_only_amount",
                                    "photo", "schedule"})
 MODEL, EFFORT, MAX_TOKENS = prompt.MODEL_SONNET, "medium", 2000
@@ -75,7 +75,7 @@ SCHEMA = {"type": "object", "additionalProperties": False, "required": ["verdict
 
 #: 합성 판정자 — (가린 질문, 가린 직원 답, 가린 초안, 가린 앞 대화) → 판정 글(또는 (판정 글, 까닭)). 돈 상한 · 부르기 실패를 흉내 내려면 그 예외를 올린다.
 MeaningJudge = Callable[[str, str, str, str], Any]
-_JUDGES: list[MeaningJudge] = []
+_JUDGES: list[MeaningJudge] = []  # noqa: FOMS1 — 시험이 판정자를 잠시 바꿔 끼우는 자리라 회사 자료가 아니다
 
 
 @contextlib.contextmanager

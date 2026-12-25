@@ -27,7 +27,7 @@ from foms.areas.assistant.service.knowledge_doc import (
     validate_document,
 )
 from foms.services.datetime_kst import now_utc_naive
-from models import SecurityLog, SystemSetting, SystemSettingReceipt
+from models import SecurityLog, SystemSetting, SystemSettingReceipt  # noqa: FOMS1 — 늘 새로 읽고 줄이 없는 것과 값이 틀린 것을 갈라야 하는데 core 함수는 둘 다 빈 dict 로 준다
 
 logger = logging.getLogger(__name__)
 

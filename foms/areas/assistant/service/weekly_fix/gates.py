@@ -14,7 +14,7 @@ from foms.areas.assistant.service.knowledge_doc import KIND_TEMPLATE
 from foms.areas.assistant.service.masking.mask import leak_counts, require_masked
 from foms.areas.assistant.service.settings import PanelSettings
 from foms.areas.assistant.service.weekly_fix.store import fingerprint
-from foms.services.cs_agent import brain_prompt as prompt
+from foms.areas.assistant.service.ai import prompt
 
 __all__ = [
     "JUDGE_INSTRUCTIONS", "MAX_TEXT", "MAX_WHY", "MIN_CUSTOMERS", "MIN_STAFF", "Group", "check_proposals",

@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from typing import Any, Mapping, Optional
 
-from models import SystemSetting
+from models import SystemSetting  # noqa: FOMS1 — 이미 읽은 줄도 새로 읽어야 하는데 설정 문의 읽기는 그러지 않는다
 
 logger = logging.getLogger(__name__)
 
@@ -17,7 +17,7 @@ SETTINGS_KEY = "ai_staff_eval_settings"
 MAX_SET = 200
 MAX_REPEATS = 3
 
-#: 덧붙이는 문제 수 상한(설계서 3.2 — 사장님이 '40개까지'로 정함).
+#: 덧붙이는 문제 수 상한.
 ADDED_CAP = 40
 
 #: ``keep_ids`` 칸이 저장돼 있지 않을 때 자르기에서 빼 두는 결과 줄 번호(기준으로 삼는 줄들).

@@ -31,7 +31,7 @@ from foms.services.brain.gates import FAIL
 from foms.services.brain.inbox_bins import BIN_CONTENT, BIN_RULES, rule_link_change
 from foms.services.brain.proposals import IMPORT_PROPOSER, Proposer, propose_link
 from foms.services.brain.store import current_object, kst_day
-from foms.services.cs_agent import handoff_learning_link_prompt as lp
+from foms.areas.assistant.service.handoff_learning import link_prompt as lp
 
 __all__ = ["LANES", "MAX_ASK", "REASON_HEAD", "SURE", "plan_lines", "run_backfill"]
 

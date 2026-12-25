@@ -53,7 +53,7 @@ from foms.areas.assistant.service.turns import SKIP_LEARN_ONLY, STATE_SKIPPED
 from foms.services.brain.apply import AutoLearn
 from foms.services.brain.constants import CHANGE_OPEN
 from foms.services.brain.proposals import known_text
-from foms.services.cs_agent import photo_learning_prompt as onto_prompt
+from foms.areas.assistant.service.photo import learning_prompt as onto_prompt
 from models import CsAgentTurn, SecurityLog, SystemSetting, User
 
 logger = logging.getLogger(__name__)

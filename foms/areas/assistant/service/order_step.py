@@ -23,7 +23,7 @@ from foms.areas.assistant.service.order_find import (
     read_profile,
 )
 from foms.areas.assistant.service.settings import read_settings
-from models import SystemSetting
+from models import SystemSetting  # noqa: FOMS1 — 기록을 더해도 판 번호를 올리지 않는데 core 의 쓰기 함수는 늘 올린다
 
 logger = logging.getLogger(__name__)
 

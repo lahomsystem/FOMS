@@ -12,10 +12,7 @@ import datetime
 import pytest
 
 from db import db_session
-from foms.services.cs_agent import channel_read as cr
-from foms.services.cs_agent import read_budget as rb
-from foms.services.cs_agent import state
-from foms.services.cs_agent import state_store as ss
+from tests.support.assistant_paths import channel_read as cr, read_budget as rb, state, state_store as ss
 from models import CsAgentMessage
 from tests.support.cs_agent_fakes import (  # noqa: F401 — keys 는 fixture
     CODE_TEXT,

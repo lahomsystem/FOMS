@@ -20,7 +20,8 @@ from foms.areas.assistant.service.ai.spend import (
 from foms.areas.assistant.service.edit.detail_settings import switch_value
 from foms.areas.assistant.service.settings import PanelSettings, read_settings
 from foms.areas.assistant.service.turns import DRAFT_OFF, draft_mode, read_switch
-from foms.services.cs_agent import brain, brain_prompt as prompt, latest_models
+from foms.areas.assistant.service import latest_models
+from foms.areas.assistant.service.ai import call as brain, prompt
 
 logger = logging.getLogger(__name__)
 

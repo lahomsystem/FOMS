@@ -33,7 +33,7 @@ from foms.services.brain.judge_neighbours import neighbour_lines
 from foms.services.brain.photo_cards import DIFFERS_LINE
 from foms.services.brain.proposals import after_values
 from foms.services.brain.reject_notes import note_lines, notes_about
-from foms.services.cs_agent import brain_prompt as prompt
+from foms.areas.assistant.service.ai import prompt
 
 logger = logging.getLogger(__name__)
 

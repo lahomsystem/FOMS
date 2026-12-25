@@ -40,7 +40,7 @@ from foms.areas.assistant.service.settings_field import (
 )
 from foms.areas.assistant.service.turn_end_settings import TURN_END_FIELDS
 from foms.services.datetime_kst import now_utc_naive
-from models import SecurityLog, SystemSetting, SystemSettingReceipt
+from models import SecurityLog, SystemSetting, SystemSettingReceipt  # noqa: FOMS1 — 늘 새로 읽고 줄이 없는 것과 값이 틀린 것을 갈라야 하는데 core 함수는 둘 다 빈 dict 로 준다
 
 logger = logging.getLogger(__name__)
 
@@ -63,7 +63,7 @@ GROUP_BRAIN, GROUP_TIME, GROUP_CACHE = "모델 · 답 길이", "시간 상한 ·
 GROUP_MONEY, GROUP_PICK = "돈", "고르기"
 GROUP_REALTIME = "빠른 길(실시간 초안)"
 GROUP_SEND = "[보내기] · [수정하기] · 직원 알림"
-GROUP_QUOTE = "견적 계산(라홈 규격)"
+GROUP_QUOTE = "견적 계산(라홈 규격)"  # noqa: FOMS1 — 설정 화면에 보이는 묶음 이름
 
 #: WORKER env 하루 상한이 천장인 돈 칸(화면 값) — 학습 돈 상한은 실시간과 따로라 이 천장을 쓰지 않는다(설계서 17.6).
 DAILY_CAP_FIELD = "daily_cap_usd_panel"
@@ -121,7 +121,7 @@ FIELDS: tuple[Field, ...] = (
           help="손님이 계속 써도 답 못 받은 첫 글부터 이만큼 지나면 초안을 써요(그 사이 초안이 없었을 때만)"),
     Field("send_buttons_enabled", "[보내기] · [수정하기] 버튼", KIND_BOOL, False, GROUP_SEND,
           help="켜면 초안 메모에 버튼 둘이 붙고, 직원이 누르면 손님께 봇 이름으로 실제 글이 가요(시험 서버는 시험 상담 · "
-               "라홈만). 끄면 버튼이 없고 보내기 · AI 다시 쓰기도 막아요"),
+               "라홈만). 끄면 버튼이 없고 보내기 · AI 다시 쓰기도 막아요"),  # noqa: FOMS1 — 설정 화면에 보이는 도움말
     Field("send_button_path", "버튼이 여는 곳", KIND_CHOICE, "link", GROUP_SEND,
           (("link", "FOMS 새 창(링크)"), ("wam", "채널톡 안 작은 창")),
           help="채널톡 안 작은 창이면 [보내기]는 누르자마자 보내고 [수정하기]는 데스크 안 작은 창에서 고쳐요(채널톡 앱 "
@@ -134,11 +134,11 @@ FIELDS: tuple[Field, ...] = (
                "지식에서만 쓰고, 0원 · 모르는 가격 방식 · 제작 조건 밖은 사람에게 넘겨요"),
     *IMAGE_FIELDS,  # 그림 읽기(설계서 17.11) — 처음 끔
     *DETAIL_FIELDS,  # 고친 까닭 자세히 · 사진 · 학습(설계서 17.6.1) — 처음 끔
-    *TURN_END_FIELDS,  # 말 끝남 판단(빠른 길 기다림 — 사장님 11-11) — 처음 끔
-    *HANDOFF_LEARN_FIELDS,  # 넘긴 상담 배우기 → 회사 지식 제안(사장님 11-11) — 처음 끔
+    *TURN_END_FIELDS,  # 말 끝남 판단(빠른 길 기다림) — 처음 끔
+    *HANDOFF_LEARN_FIELDS,  # 넘긴 상담 배우기 → 회사 지식 제안 — 처음 끔
     *HANDOFF_MEMO_FIELDS,  # 넘김 메모(AI 가 초안을 안 쓴 까닭 — 직원에게) — 처음 끔
-    *ONTO_FIELDS,  # 바꿔 묻기 대응(온톨로지 — 사장님 11-11) — 처음 끔
-    *GRAFT_FIELDS,  # 접목판 근거 줄 · 할 일 제안(설계서 2026-11-14-foms-graft 3.9) — 처음 끔
+    *ONTO_FIELDS,  # 바꿔 묻기 대응(온톨로지) — 처음 끔
+    *GRAFT_FIELDS,  # 접목판 근거 줄 · 할 일 제안(접목 설계서 3.9) — 처음 끔
     *HELD_OUT_FIELDS,  # 시험용으로 떼어 둘 상담(D219) — 처음 10 %, 0 이면 예전 그대로
 )
 FIELD_BY_NAME: dict[str, Field] = {f.name: f for f in FIELDS}

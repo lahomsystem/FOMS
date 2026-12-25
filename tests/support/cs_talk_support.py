@@ -9,7 +9,7 @@ import datetime
 from typing import Any, Optional
 from urllib.parse import unquote
 
-from foms.services.cs_agent import settings as st
+from tests.support.assistant_paths import settings as st
 from tests.support.cs_agent_fakes import FakeResponse, api_message, at
 from tests.support.cs_image_support import FileStore, ImageChannel
 

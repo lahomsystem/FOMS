@@ -20,11 +20,10 @@ from foms.services.brain.inbox import open_rows
 from foms.services.brain.proposals import Proposer, known_text, propose_update
 from foms.services.brain.scope import viewer_of
 from foms.services.brain.store import current_object
-from foms.services.cs_agent import handoff_learning as hl
-from foms.services.cs_agent.handoff_learn_settings import AUTO_FIELD, CASES_FIELD
-from foms.services.cs_agent.handoff_learning_gates import AGENT, UNDONE_ACTION
-from foms.services.cs_agent.handoff_learning_place import placer_source
-from foms.services.cs_agent.knowledge import load_approved
+from tests.support.assistant_paths import (
+    CASES_FIELD, handoff_learn_settings_AUTO_FIELD as AUTO_FIELD, handoff_learning as hl,
+    handoff_learning_gates_AGENT as AGENT, load_approved, placer_source, UNDONE_ACTION,
+)
 from tests.domains.test_cs_drafting import channel  # noqa: F401 — fixture(승인 지식 · 두뇌 env · 진짜 SDK 막기)
 from tests.domains.test_cs_handoff_learning import (  # noqa: F401 — admin · two 는 fixture
     FACT, NOW, admin, ask, changes, handed, on, run, two,

@@ -18,7 +18,7 @@ import pathlib
 
 import pytest
 
-from foms.services.ai_staff import evals, evals_band, evals_view
+from tests.support.ai_staff_paths import evals, evals_band, evals_view
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 TABLE = {61: (3, 3, 0, 2, 1, 0), 63: (3, 3, 0, 3, 1, 1), 64: (3, 3, 0, 2, 2, 0), 65: (3, 3, 0, 2, 1, 0), 66: (3, 2, 0, 3, 1, 0)}

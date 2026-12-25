@@ -11,7 +11,7 @@ from foms.areas.assistant.service.state import KST
 from foms.services.brain.apply import AutoLearn
 from foms.services.brain.errors import BrainError as BrainStoreError
 from foms.services.brain.store import current_object
-from foms.services.cs_agent import photo_learning
+from foms.areas.assistant.service.photo import learning as photo_learning
 
 __all__ = ["MAX_ONTOLOGY", "file_ontology"]
 MAX_ONTOLOGY = 20

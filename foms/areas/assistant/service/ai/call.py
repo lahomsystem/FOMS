@@ -16,34 +16,38 @@ import httpx2
 from db import db_session
 from foms.areas.assistant.service.ai.prompt import DraftRequest, DraftResult
 from foms.areas.assistant.service.ai.spend import (
+    add_spend,
     API_AUTH,
     API_ERROR,
     API_SPEND_LIMIT,
     BAD_RESPONSE,
-    BRAND_MISMATCH,
-    BRAND_NOT_ENABLED,
     BrainError,
     BrainNotReady,
     BrainUnavailable,
+    BRAND_MISMATCH,
+    BRAND_NOT_ENABLED,
+    check_budget,
+    DAILY_CAP_ENV,
     DAILY_CAP_REACHED,
+    daily_cap_usd,
+    kst_now,
     NO_API_KEY,
     NO_KNOWLEDGE,
     RATE_LIMITED,
+    reserve_spend,
     SDK_DEBUG_LOGGING,
+    settle_spend,
     SPEND_KEY,
     SpendCapReached,
+    spent_today,
     TIMEOUT,
-    check_budget,
-    daily_cap_usd,
-    kst_now,
-    reserve_spend,
-    settle_spend,
 )
 from foms.areas.assistant.service.image.settings import MODE_DRAFT as PHOTOS_IN_DRAFT, image_mode
 from foms.areas.assistant.service.knowledge_doc import ApprovedKnowledge
 from foms.areas.assistant.service.masking.mask import call_with_masked, require_masked
 from foms.areas.assistant.service.settings import PanelSettings, read_settings
-from foms.services.cs_agent import brain_prompt as prompt, latest_models
+from foms.areas.assistant.service import latest_models
+from foms.areas.assistant.service.ai import prompt
 
 logger = logging.getLogger(__name__)
 

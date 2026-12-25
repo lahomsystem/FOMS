@@ -15,9 +15,9 @@ from werkzeug.security import generate_password_hash
 
 from db import db_session
 from foms.services.brain import schemas
-from foms.services.cs_agent import missing_products as mp
-from foms.services.cs_agent import quote_brain as qb, quote_calc as qc, quote_record as qrec, quote_rules as qr
-from foms.services.cs_agent.quote_step import QuoteStep
+from tests.support.assistant_paths import (
+    missing_products as mp, quote_brain as qb, quote_calc as qc, quote_record as qrec, quote_rules as qr, QuoteStep,
+)
 from foms.services.datetime_kst import now_utc_naive
 from models import CsAgentTurn, User
 from tests.support.cs_quote_support import MOLD, ask, catalog, evaluate, space, won

@@ -16,8 +16,7 @@ from alembic.script import ScriptDirectory
 from sqlalchemy import CheckConstraint
 
 from db import db_session
-from foms.services.cs_agent import loop, memo, realtime, rewrite, send, send_flow, send_record, send_view
-from foms.services.cs_agent.masking import mask
+from tests.support.assistant_paths import loop, mask, memo, realtime, rewrite, send, send_flow, send_record, send_view
 from models import CsAgentTurn
 from tests.support.asset_urls import asset_url_call
 from tests.domains.test_cs_drafting import DRAFT, FakeBrain, FakePoster, channel, customer, result, run  # noqa: F401

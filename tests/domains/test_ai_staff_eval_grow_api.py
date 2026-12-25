@@ -17,8 +17,7 @@ from pathlib import Path
 import pytest
 
 from db import db_session
-from foms.services.ai_staff import evals_grow, evals_meaning
-from foms.services.ai_staff.evals_settings import ADDED_CAP
+from tests.support.ai_staff_paths import ADDED_CAP, evals_grow, evals_meaning
 from foms.services.graft_flags import FLAGS
 from models import SecurityLog, SystemSetting
 from tests.domains.test_ai_staff_eval_grow import REPLY, SECRET, _added, _eval_settings, _pool, _q, _turn

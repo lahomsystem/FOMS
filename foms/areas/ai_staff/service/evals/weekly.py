@@ -7,7 +7,7 @@ import logging
 from typing import Any, Mapping
 
 from foms.areas.assistant.service.state import KST
-from foms.services.ai_staff import evals as store
+from foms.areas.ai_staff.service.evals import base as store
 
 logger = logging.getLogger(__name__)
 __all__ = ["GAP", "run_weekly_eval"]

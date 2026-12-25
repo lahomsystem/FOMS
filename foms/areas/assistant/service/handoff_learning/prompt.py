@@ -14,7 +14,7 @@ from foms.areas.assistant.service.settings import PanelSettings
 from foms.persistence.brain.models import BrainObject
 from foms.services.brain.constants import BRAND_COMMON, SCOPE_ALL, STATUS_ACTIVE
 from foms.services.brain.store import is_current
-from foms.services.cs_agent import brain, brain_prompt as prompt
+from foms.areas.assistant.service.ai import call as brain, prompt
 
 __all__ = [
     "AFTER_LINES", "AFTER_SHARE", "ANCHOR_MARK", "INSTRUCTIONS", "ITEM_TYPES", "LIST_TYPES", "MAX_KNOWLEDGE", "OPS",

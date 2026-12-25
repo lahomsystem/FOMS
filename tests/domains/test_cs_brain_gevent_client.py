@@ -13,7 +13,7 @@ import sys
 import anthropic
 import pytest
 
-from foms.services.cs_agent import brain
+from tests.support.assistant_paths import brain
 
 
 def test_worker_process_keeps_the_sdk_default_client(monkeypatch):

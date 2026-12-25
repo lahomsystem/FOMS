@@ -18,14 +18,8 @@ from pathlib import Path
 
 import pytest
 
-from foms.services.cs_agent import masking
-from foms.services.cs_agent.masking import (
-    MASK_TOKENS,
-    MaskLeak,
-    call_with_masked,
-    leak_counts,
-    mask,
-    require_masked,
+from tests.support.assistant_paths import (
+    call_with_masked, leak_counts, mask, MASK_TOKENS, masking, MaskLeak, require_masked,
 )
 
 _MOBILE_HEAD = "0" + "1" + "0"  # 휴대폰 앞자리 — 전화 꼴 숫자를 글자 그대로 두지 않으려고 이어 만든다

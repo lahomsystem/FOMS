@@ -21,7 +21,7 @@ from foms.areas.assistant.service.ai.models import model_name
 from foms.areas.assistant.service.ai.prompt import PURPOSE_DRAFT
 from foms.areas.assistant.service.latest_models import resolve
 from foms.areas.assistant.service.settings import read_settings
-from foms.services.ai_staff.metrics import RATE_DAYS
+from foms.areas.ai_staff.service.metrics import RATE_DAYS
 from foms.services.brain.access import screen_viewer
 from foms.services.brain.chat_settings import read_chat_settings
 from foms.services.brain.scope import ROLE_MANAGER, Viewer

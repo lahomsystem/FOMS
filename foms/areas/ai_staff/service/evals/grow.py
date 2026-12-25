@@ -7,11 +7,11 @@ import logging
 import re
 import time
 from collections import Counter
-from decimal import Decimal
 from typing import Any, Iterable, Optional
 
 from sqlalchemy import or_, select
 
+from foms.areas.ai_staff.service.evals.grow_walk import Walk
 from foms.areas.ai_staff.service.evals.settings import ADDED_CAP, EvalError, SETTINGS_KEY
 from foms.areas.assistant.service.ai.spend import (
     API_ERROR,
@@ -32,8 +32,8 @@ from foms.areas.assistant.service.masking.mask import MASK_TOKENS
 from foms.areas.assistant.service.onto.settings import with_general_rule
 from foms.areas.assistant.service.settings import read_settings
 from foms.areas.assistant.service.turns import DRAFT_OFF, draft_mode, read_switch
-from foms.services.ai_staff import evals as store, evals_meaning as meaning, evals_run
-from models import CsAgentTurn, SystemSetting
+from foms.areas.ai_staff.service.evals import base as store, meaning, run as evals_run
+from models import CsAgentTurn, SystemSetting  # noqa: FOMS1 — 줄을 만들 때 설명을 함께 적고 이미 읽은 줄도 새로 읽어 설정 문과 뜻이 다르다
 
 logger = logging.getLogger(__name__)
 
@@ -99,7 +99,7 @@ def read_pool(session: Any) -> dict[str, Any]:
 
 
 def pending(session: Any) -> list[int]:
-    """사장님 확인을 기다리는 후보 번호(찾은 차례 그대로)."""
+    """사람의 확인을 기다리는 후보 번호(찾은 차례 그대로)."""
     return [item["id"] for item in read_pool(session)["items"] if item["state"] == PENDING]
 
 
@@ -116,7 +116,7 @@ def _pool_row(session: Any) -> SystemSetting:
 
 
 def _trim(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """기다리는 후보 · 물린 후보(사장님이 넣지 않기 · 빼기 — 다시 찾아 들이지 않게)는 모두, 나머지는 새 것 :data:`HISTORY_CAP` 개만."""
+    """기다리는 후보 · 물린 후보(사람이 넣지 않기 · 빼기를 고른 것 — 다시 찾아 들이지 않게)는 모두, 나머지는 새 것 :data:`HISTORY_CAP` 개만."""
     held = (PENDING, REJECTED)
     rest = [item for item in items if item["state"] not in held]
     keep = {id(item) for item in rest[-HISTORY_CAP:]}
@@ -133,8 +133,8 @@ def _store(row: SystemSetting, doc: dict[str, Any], item: Optional[dict[str, Any
 
 def _set_added(session: Any, ids: list[int]) -> None:
     """시험 설정의 ``added_ids`` 만 바꾼다(줄을 잠근 뒤 읽어 다른 칸을 잃지 않는다)."""
-    row = store._locked(session, SETTINGS_KEY)  # noqa: SLF001
-    store._put(row, {**store.read_eval_settings(session).as_dict(), "added_ids": ids})  # noqa: SLF001
+    row = store._locked(session, SETTINGS_KEY)  # noqa: SLF001 — 평가 설정과 같은 잠금
+    store._put(row, {**store.read_eval_settings(session).as_dict(), "added_ids": ids})  # noqa: SLF001 — 평가 설정과 같은 쓰기 꼴
 
 
 def _audit(session: Any, actor_id: Optional[int], message: str, detail: dict[str, Any]) -> None:
@@ -155,7 +155,7 @@ def approve(session: Any, item_id: int, actor: Any, *, now: Optional[datetime.da
     Raises:
         EvalError: ``EVAL_FORBIDDEN`` · ``EVAL_GROW_GONE``(기다리는 후보가 아님) · ``EVAL_ADDED_FULL``(덧붙인 문제가 가득).
     """
-    viewer = store._admin(actor)  # noqa: SLF001
+    viewer = store._admin(actor)  # noqa: SLF001 — 평가 묶음과 같은 ADMIN 확인
     row = _pool_row(session)
     doc = _doc(row)
     item = _pending_item(doc, item_id)
@@ -172,7 +172,7 @@ def approve(session: Any, item_id: int, actor: Any, *, now: Optional[datetime.da
 
 def reject(session: Any, item_id: int, actor: Any, *, now: Optional[datetime.datetime] = None) -> dict[str, Any]:
     """기다리는 후보를 물린다(ADMIN 만 — 다시 찾지 않는다). 커밋은 부르는 쪽."""
-    viewer = store._admin(actor)  # noqa: SLF001
+    viewer = store._admin(actor)  # noqa: SLF001 — 평가 묶음과 같은 ADMIN 확인
     row = _pool_row(session)
     doc = _doc(row)
     item = _pending_item(doc, item_id)
@@ -184,7 +184,7 @@ def reject(session: Any, item_id: int, actor: Any, *, now: Optional[datetime.dat
 
 def remove_added(session: Any, item_id: int, actor: Any, *, now: Optional[datetime.datetime] = None) -> dict[str, Any]:
     """덧붙인 문제를 뺀다(ADMIN 만 — 후보 표에 ``rejected`` 로 남겨 다시 찾지 않는다). 커밋은 부르는 쪽."""
-    viewer = store._admin(actor)  # noqa: SLF001
+    viewer = store._admin(actor)  # noqa: SLF001 — 평가 묶음과 같은 ADMIN 확인
     row = _pool_row(session)
     doc = _doc(row)
     added = list(store.read_eval_settings(session).added_ids)
@@ -200,14 +200,14 @@ def remove_added(session: Any, item_id: int, actor: Any, *, now: Optional[dateti
 
 
 def grow_view(session: Any, actor: Any) -> dict[str, Any]:
-    """사장님 확인 화면 재료(ADMIN 만 — 읽기만). 물어볼 후보와 덧붙인 문제를 줄(번호 · 질문 · 초안 · 직원 답 · AI 판정 코드)로 돌려준다.
+    """사람이 확인하는 화면의 재료(ADMIN 만 — 읽기만). 물어볼 후보와 덧붙인 문제를 줄(번호 · 질문 · 초안 · 직원 답 · AI 판정 코드)로 돌려준다.
 
     글은 차례 줄의 가린 칸에서 이 요청 때만 읽는다(설계서 3.5 — 후보 표 · 설정 · 로그에는 글이 없다). 차례 줄이 지워진 번호는 뺀다.
 
     Raises:
         EvalError: ``EVAL_FORBIDDEN``(ADMIN 아님).
     """
-    store._admin(actor)  # noqa: SLF001
+    store._admin(actor)  # noqa: SLF001 — 평가 묶음과 같은 ADMIN 확인
     doc = read_pool(session)
     codes = {item["id"]: item["code"] for item in doc["items"]}
     waiting = [item["id"] for item in doc["items"] if item["state"] == PENDING]
@@ -252,7 +252,7 @@ def _scan(session: Any, at: datetime.datetime) -> list[Any]:
     turn = CsAgentTurn
     stmt = (select(turn.id, turn.brand, turn.chat_id, turn.knowledge_link, turn.masked_question, turn.masked_context,
                    turn.staff_reply_masked, turn.created_at)
-            .where(*store._where(at), turn.masked_draft.isnot(None), turn.masked_draft != "",  # noqa: SLF001
+            .where(*store._where(at), turn.masked_draft.isnot(None), turn.masked_draft != "",  # noqa: SLF001 — 고정 묶음과 같은 조건
                    turn.staff_reply_masked.isnot(None), turn.outcome.in_((OUTCOME_EDITED, OUTCOME_DIRECT)),
                    or_(turn.edit_reason.is_(None), turn.edit_reason != "tone"))
             .order_by(turn.id.desc()).limit(SCAN_LIMIT))
@@ -297,7 +297,7 @@ def _decide(first: str, second: str, reply: str) -> tuple[str, str]:
         return SKIPPED, meaning.MASK_LEAK
     if first == second and first in meaning.FAILS:
         return (PENDING, f"{first},{PHOTO_CODE}") if FILE_NOTE in reply else (AUTO, first)
-    if first == second:  # 두 번 다 같은 규칙(넘김 · 번호 등)에 걸림 — 그 규칙은 따로 잰다, 여쭙지 않는다(2026-12-15 사장님)
+    if first == second:  # 두 번 다 같은 규칙(넘김 · 번호 등)에 걸림 — 그 규칙은 따로 잰다, 사람에게 묻지 않는다
         return SKIPPED, first
     return PENDING, f"{first},{second}"
 
@@ -310,7 +310,7 @@ def _record(session: Any, *, now: datetime.datetime, day: str, item_id: int, sta
     base = doc if doc["day"] == day else {"items": doc["items"], "day": day, "checks": 0, "done": False}
     if add:
         added = list(store.read_eval_settings(session).added_ids)
-        if len(added) >= ADDED_CAP and item_id not in added:  # 걸음 도중 사장님이 채웠다 — 넘치게 덧붙이지 않고 여쭙는다
+        if len(added) >= ADDED_CAP and item_id not in added:  # 걸음 도중 사람이 채웠다 — 넘치게 덧붙이지 않고 물어본다
             state = PENDING
         elif item_id not in added:
             _set_added(session, [*added, item_id])
@@ -326,102 +326,146 @@ def _close_day(session: Any, day: str, *, done: bool) -> None:
     row = _pool_row(session)
     doc = _doc(row)
     base = doc if doc["day"] == day else {**doc, "day": day, "checks": 0, "done": False}
-    store._put(row, {**base, "done": done})  # noqa: SLF001
+    store._put(row, {**base, "done": done})  # noqa: SLF001 — 평가 설정과 같은 쓰기 꼴
     session.commit()
 
 
 def _make_run(session: Any, client: Any, settings: Any, cfg: Any, now: datetime.datetime) -> Any:
     """시험 한 번과 같은 준비(승인 지식 · 두뇌 · 일반 규칙)로 만든 재료 — 걸음 하나에 한 번. 준비가 안 되면 :class:`BrainNotReady`."""
-    knowledge, api = evals_run._prepare(session, client)  # noqa: SLF001
+    knowledge, api = evals_run._prepare(session, client)  # noqa: SLF001 — 시험과 같은 준비
     knowledge = {brand: with_general_rule(item, cfg, evaluating=True) for brand, item in knowledge.items()}
-    return evals_run._Run(session=session, run_id=0, settings=settings, cfg=cfg, api=api, knowledge=knowledge,  # noqa: SLF001
+    return evals_run._Run(session=session, run_id=0, settings=settings, cfg=cfg, api=api, knowledge=knowledge,  # noqa: SLF001 — 시험과 같은 재료
                           fixed_now=now, started=_monotonic())
 
 
 def _judge(run: Any, cand: Any) -> tuple[str, str]:
     """후보를 오늘의 AI 로 두 번 푼다(시험과 같은 길) — (표 하나, 표 둘). 통과면 ``pass``, 아니면 까닭 코드. 쓴 돈은 ``run.tally.spent`` 가 센다."""
-    case = store._case(cand, store.SET_PAST)  # noqa: SLF001
+    case = store._case(cand, store.SET_PAST)  # noqa: SLF001 — 시험과 같은 문제 꼴
     votes = []
     for _ in range(2):
-        _result, ok, code = evals_run._attempt(run, case)  # noqa: SLF001
+        _result, ok, code = evals_run._attempt(run, case)  # noqa: SLF001 — 시험과 같은 풀이
         votes.append(meaning.PASS if ok else code or "-")
     return votes[0], votes[1]
 
 
-def _step(session: Any, *, now: datetime.datetime, client: Any) -> dict[str, Any]:
-    off, cfg = _off(session)
-    if off is not None:
-        session.rollback()
-        return {"off": off}
+def _note(walk: Walk, cand: Any, state: str, code: str, *, checked: bool = True) -> None:
+    """걸음에서 본 후보 한 건의 결과를 적는다(``auto`` 면 시험에도 덧붙인다)."""
+    _record(walk.session, now=walk.now, day=walk.day, item_id=cand.id, state=state, code=code, checked=checked, add=state == AUTO)
+
+
+def _refusal(session: Any, settings: Any, doc: dict[str, Any], held: int, checks: int, day: str,
+             now: datetime.datetime) -> Optional[str]:
+    """스위치는 켜졌지만 이번 걸음을 쉬는 까닭(없으면 ``None``). 시험 줄은 앞의 까닭이 하나도 없을 때만 읽는다."""
+    if settings.cap_usd <= 0:
+        return "no_cap"
+    if len(settings.added_ids) >= ADDED_CAP:
+        return "added_full"
+    if held >= PENDING_CAP:
+        return "pending_full"
+    if checks >= MAX_CHECKS or (doc["day"] == day and doc["done"]):
+        return "day_done"
+    return "eval_busy" if _busy(session, now) else None
+
+
+def _start(session: Any, *, now: datetime.datetime, client: Any, cfg: Any) -> tuple[Optional[str], Optional[Walk]]:
+    """설정과 후보 표를 읽어 걸음을 차린다 — (쉬는 까닭, 걸음) 가운데 하나만 있다."""
     settings = store.read_eval_settings(session)
     day = kst_now(now).date().isoformat()
     doc = read_pool(session)
     held_ids = [i["id"] for i in doc["items"] if i["state"] == PENDING]
     checks = doc["checks"] if doc["day"] == day else 0
-    reason = ("no_cap" if settings.cap_usd <= 0 else "added_full" if len(settings.added_ids) >= ADDED_CAP
-              else "pending_full" if len(held_ids) >= PENDING_CAP
-              else "day_done" if checks >= MAX_CHECKS or (doc["day"] == day and doc["done"])
-              else "eval_busy" if _busy(session, now) else None)
+    reason = _refusal(session, settings, doc, len(held_ids), checks, day, now)
     if reason is not None:
-        session.rollback()
-        return {"off": reason}
-    counts: dict[str, Any] = {"day": day, "checked": 0, "auto": 0, "pending": 0, "skipped": 0, "halted": None}
-    known = {*(i["id"] for i in doc["items"]), *settings.fixed_ids, *settings.excluded_ids, *settings.added_ids}
+        return reason, None
     mine = _held(session, [*settings.added_ids, *held_ids])
-    chats = {row.chat_id for row in mine}
-    links = Counter(key for key in (_link_key(row.knowledge_link) for row in mine) if key)
-    questions = [row.masked_question or "" for row in mine]
-    added_n, pending_n, unknown = len(settings.added_ids), len(held_ids), 0
-    run, started, exhausted = None, _monotonic(), True
+    return None, Walk(
+        session=session, client=client, now=now, day=day, settings=settings, cfg=cfg, checks=checks,
+        counts={"day": day, "checked": 0, "auto": 0, "pending": 0, "skipped": 0, "halted": None},
+        known={*(i["id"] for i in doc["items"]), *settings.fixed_ids, *settings.excluded_ids, *settings.added_ids},
+        chats={row.chat_id for row in mine},
+        links=Counter(key for key in (_link_key(row.knowledge_link) for row in mine) if key),
+        questions=[row.masked_question or "" for row in mine],
+        added_n=len(settings.added_ids), pending_n=len(held_ids), started=_monotonic())
+
+
+def _stop_reason(walk: Walk) -> Optional[str]:
+    """다음 후보를 풀기 전에 걸음을 멈출 까닭(없으면 ``None``)."""
+    if walk.checks + walk.counts["checked"] >= MAX_CHECKS:
+        return "day_cap"
+    if walk.added_n >= ADDED_CAP:
+        return "added_full"
+    if walk.pending_n >= PENDING_CAP:
+        return "pending_full"
+    if _monotonic() - walk.started > BUDGET_S:
+        return "time"
+    return "money_cap" if walk.settings.cap_usd - walk.spent() <= 0 else None
+
+
+def _settle(walk: Walk, cand: Any, key: Optional[str], state: str, code: str) -> bool:
+    """푼 후보를 적고 센다. 답을 못 받은 후보가 잇달아 나오면 거짓(멈춤)."""
+    if code == meaning.UNKNOWN:  # 지나감으로 적는다(같은 차례를 걸음마다 다시 풀어 하루 몫을 다 쓰지 않게)
+        walk.unknown += 1
+        _note(walk, cand, SKIPPED, code)
+        walk.counts["checked"] += 1
+        return walk.halt(code) if walk.unknown >= UNKNOWN_STREAK else True
+    walk.unknown = 0
+    _note(walk, cand, state, code)
+    walk.counts["checked"] += 1
+    walk.counts[state] += 1
+    if state in (AUTO, PENDING):
+        walk.chats.add(cand.chat_id)
+        walk.questions.append(cand.masked_question or "")
+        if key:
+            walk.links[key] += 1
+        walk.added_n += state == AUTO
+        walk.pending_n += state == PENDING
+    return True
+
+
+def _visit(walk: Walk, cand: Any) -> bool:
+    """후보 하나 — 겹치면 지나가고, 아니면 풀어서 적는다. 걸음을 멈춰야 하면 거짓."""
+    key = _link_key(cand.knowledge_link)
+    if cand.id in walk.known or cand.chat_id in walk.chats or (key and walk.links[key] >= PER_LINK):
+        return True
+    stop = _stop_reason(walk)
+    if stop is not None:
+        return walk.halt(stop)
+    if any(text_similarity(cand.masked_question or "", q) >= SIMILAR for q in walk.questions):
+        _note(walk, cand, SKIPPED, SIMILAR_CODE, checked=False)
+        walk.counts["skipped"] += 1
+        return True
+    try:
+        if walk.run is None:
+            walk.run = _make_run(walk.session, walk.client, walk.settings, walk.cfg, walk.now)
+        walk.session.commit()  # 부르는 동안 읽기 트랜잭션을 열어 두지 않는다
+        first, second = _judge(walk.run, cand)
+    except (BrainNotReady, SpendCapReached) as exc:
+        walk.session.rollback()
+        return walk.halt(f"brain_{exc.code}", exhausted=isinstance(exc, SpendCapReached))  # 돈을 쓰다 멈췄으면 그날은 닫는다
+    return _settle(walk, cand, key, *_decide(first, second, cand.staff_reply_masked or ""))
+
+
+def _step(session: Any, *, now: datetime.datetime, client: Any) -> dict[str, Any]:
+    """걸음 한 번의 몸체 — 쉴 까닭을 먼저 보고, 후보를 새 것부터 하나씩 본 뒤 셈을 돌려준다."""
+    off, cfg = _off(session)
+    walk = None
+    if off is None:
+        off, walk = _start(session, now=now, client=client, cfg=cfg)
+    if walk is None:
+        session.rollback()
+        return {"off": off}
     try:
         for cand in _scan(session, store.naive_utc(now)):
-            key = _link_key(cand.knowledge_link)
-            if cand.id in known or cand.chat_id in chats or (key and links[key] >= PER_LINK):
-                continue
-            spent = run.tally.spent if run is not None else Decimal(0)
-            stop = ("day_cap" if checks + counts["checked"] >= MAX_CHECKS else "added_full" if added_n >= ADDED_CAP
-                    else "pending_full" if pending_n >= PENDING_CAP else "time" if _monotonic() - started > BUDGET_S
-                    else "money_cap" if settings.cap_usd - spent <= 0 else None)
-            if stop is not None:
-                counts["halted"], exhausted = stop, False
+            if not _visit(walk, cand):
                 break
-            if any(text_similarity(cand.masked_question or "", q) >= SIMILAR for q in questions):
-                _record(session, now=now, day=day, item_id=cand.id, state=SKIPPED, code=SIMILAR_CODE, checked=False, add=False)
-                counts["skipped"] += 1
-                continue
-            try:
-                run = run if run is not None else _make_run(session, client, settings, cfg, now)
-                session.commit()  # 부르는 동안 읽기 트랜잭션을 열어 두지 않는다
-                first, second = _judge(run, cand)
-            except (BrainNotReady, SpendCapReached) as exc:
-                session.rollback()
-                counts["halted"], exhausted = f"brain_{exc.code}", isinstance(exc, SpendCapReached)  # 돈을 쓰다 멈췄으면 그날은 닫는다
-                break
-            state, code = _decide(first, second, cand.staff_reply_masked or "")
-            unknown = unknown + 1 if code == meaning.UNKNOWN else 0
-            if unknown:  # 판정자가 답을 못 냈다 — 지나감으로 적는다(같은 차례를 걸음마다 다시 풀어 하루 몫을 다 쓰지 않게)
-                _record(session, now=now, day=day, item_id=cand.id, state=SKIPPED, code=code, checked=True, add=False)
-                counts["checked"] += 1
-                if unknown >= UNKNOWN_STREAK:
-                    counts["halted"], exhausted = meaning.UNKNOWN, False
-                    break
-                continue
-            _record(session, now=now, day=day, item_id=cand.id, state=state, code=code, checked=True, add=state == AUTO)
-            counts["checked"] += 1
-            counts[state] += 1
-            if state in (AUTO, PENDING):
-                chats.add(cand.chat_id)
-                questions.append(cand.masked_question or "")
-                if key:
-                    links[key] += 1
-                added_n, pending_n = added_n + (state == AUTO), pending_n + (state == PENDING)
     finally:
-        if run is not None and client is None:  # 우리가 연 두뇌 손님만 닫는다
-            run.api.close()
-    if exhausted or counts["halted"] == "day_cap":
-        _close_day(session, day, done=True)
-    counts["spent_usd"] = str(run.tally.spent if run is not None else Decimal(0))
-    logger.info("[AI 시험 늘리기] day=%s checked=%d auto=%d pending=%d skipped=%d halted=%s", day, counts["checked"],
+        if walk.run is not None and client is None:  # 우리가 연 두뇌 손님만 닫는다
+            walk.run.api.close()
+    counts = walk.counts
+    if walk.exhausted or counts["halted"] == "day_cap":
+        _close_day(session, walk.day, done=True)
+    counts["spent_usd"] = str(walk.spent())
+    logger.info("[AI 시험 늘리기] day=%s checked=%d auto=%d pending=%d skipped=%d halted=%s", walk.day, counts["checked"],
                 counts["auto"], counts["pending"], counts["skipped"], counts["halted"])
     return counts
 
@@ -435,7 +479,7 @@ def run_eval_grow(session: Any, *, now: datetime.datetime, client: Any = None) -
         session.rollback()
         try:  # 돈을 쓴 뒤 터졌을 수 있다 — 같은 날 다음 걸음이 같은 차례를 다시 풀지 않게 그날을 닫는다
             _close_day(session, kst_now(now).date().isoformat(), done=True)
-        except Exception as close_exc:  # noqa: BLE001
+        except Exception as close_exc:  # noqa: BLE001 — 그날 닫기에 실패해도 학습 바퀴는 이어 간다
             session.rollback()
             logger.warning("[AI 시험 늘리기] 그날 닫기 실패 code=%s", type(close_exc).__name__)
         logger.warning("[AI 시험 늘리기] 실패 — 바퀴는 이어 간다 code=%s", exc.code if isinstance(exc, BrainError) else type(exc).__name__)

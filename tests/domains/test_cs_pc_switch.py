@@ -13,9 +13,9 @@ import pytest
 from sqlalchemy.exc import OperationalError
 
 from db import db_session
-from foms.api import cs_agent_pc
+from tests.support.assistant_paths import cs_agent_pc_api as cs_agent_pc
 from foms.services import rate_limit
-from foms.services.cs_agent import loop, turns
+from tests.support.assistant_paths import loop, turns
 from foms.services.datetime_kst import now_kst
 from models import SystemSetting
 

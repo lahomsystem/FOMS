@@ -21,7 +21,7 @@ from foms.areas.assistant.service.learning_ai import call_learning, off_reason
 from foms.areas.assistant.service.masking.mask import MaskLeak, leak_counts, mask, require_masked
 from foms.areas.assistant.service.settings import PanelSettings
 from foms.areas.assistant.service.state import KST
-from foms.services.cs_agent import brain, brain_prompt as prompt
+from foms.areas.assistant.service.ai import call as brain, prompt
 from foms.services.storage import get_storage
 from models import CsAgentTurn, CsAgentTurnPhoto
 

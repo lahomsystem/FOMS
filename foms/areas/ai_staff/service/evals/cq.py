@@ -9,10 +9,10 @@ from sqlalchemy import select
 from foms.areas.ai_staff.service.evals.base import JUDGE_VERSION, SCORED, latest_results
 from foms.areas.ai_staff.service.evals.marks import ANSWER_BAD, ANSWER_HANDOFF_RIGHT, ANSWER_OK, ANSWER_SHOULD_ANSWER
 from foms.persistence.graft.models import AiStaffEvalMark
-from foms.services.ai_staff import evals_meaning as meaning
+from foms.areas.ai_staff.service.evals import meaning
 from foms.services.brain.ontology_cqs import CQS, HUMAN_BASIS
 from foms.services.datetime_kst import format_datetime_kst
-from models import SystemSetting
+from models import SystemSetting  # noqa: FOMS1 — 이미 읽은 줄도 새로 읽어야 하는데 설정 문의 읽기는 그러지 않는다
 
 __all__ = ["MAX_TAGS", "RIGHT_CODES", "TAGS_KEY", "WRONG_CODES", "cq_exam", "read_tags", "scored_run", "verdict"]
 TAGS_KEY = "ai_staff_eval_cq_tags"

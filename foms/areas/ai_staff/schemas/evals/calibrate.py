@@ -17,7 +17,7 @@ LOW, HIGH = 0.025, 0.975
 
 @dataclass(frozen=True)
 class Calibration:
-    """채점 견주기 결과 — 채점한 초안 수 · 사장님 '보내도 돼요' · '안 돼요' 수 · 두 비율 · 바로잡은 통과율 · 오차 폭(없으면 ``None``)."""
+    """채점 견주기 결과 — 채점한 초안 수 · 사람이 '보내도 돼요' · '안 돼요'로 채점한 수 · 두 비율 · 바로잡은 통과율 · 오차 폭(없으면 ``None``)."""
 
     graded: int
     ok: int
@@ -74,8 +74,8 @@ def quantile(sorted_values: Sequence[float], q: float) -> float:
 
 def bootstrap_range(observed: tuple[int, int], ok: tuple[int, int], bad: tuple[int, int], *, rounds: int = ROUNDS,
                     seed: int = SEED) -> Optional[tuple[float, float]]:
-    """바로잡은 통과율의 오차 폭(2.5 · 97.5 백분위수). 짝은 (모두, 그 가운데 수) — 본 통과 · 사장님 '보내도 돼요'에서 AI 통과 ·
-    사장님 '안 돼요'에서 AI 실패. 정해지는 판(분모 > 0)이 하나도 없으면 ``None``."""
+    """바로잡은 통과율의 오차 폭(2.5 · 97.5 백분위수). 짝은 (모두, 그 가운데 수) — 본 통과 · 사람이 '보내도 돼요'라고 한 것에서 AI 통과 ·
+    사람이 '안 돼요'라고 한 것에서 AI 실패. 정해지는 판(분모 > 0)이 하나도 없으면 ``None``."""
     tables = [(n, binomial_cdf(n, hit / n)) for n, hit in (observed, ok, bad)]
     rng = random.Random(seed)
     values = []
@@ -91,7 +91,7 @@ def bootstrap_range(observed: tuple[int, int], ok: tuple[int, int], bad: tuple[i
 
 
 def calibrate(pairs: Sequence[tuple[bool, bool]], observed: tuple[int, int] = (0, 0)) -> Calibration:
-    """채점 짝(사장님 '보내도 돼요'인가, AI 통과인가) · 보이는 시험의 (판정받은 초안 수, 통과 수) → :class:`Calibration`.
+    """채점 짝(사람이 '보내도 돼요'라고 했는가, AI 통과인가) · 보이는 시험의 (판정받은 초안 수, 통과 수) → :class:`Calibration`.
 
     모이기 전(:attr:`Calibration.ready` 거짓)에는 수만 채운다. 판정받은 초안이 없으면(옛 자로 돈 시험 등) 두 비율만 낸다.
     """
@@ -114,8 +114,7 @@ def calibrate(pairs: Sequence[tuple[bool, bool]], observed: tuple[int, int] = (0
 
 
 def wilson_range(passed: int, total: int, z: float = 1.96) -> Optional[tuple[int, int]]:
-    """통과율의 95% 범위(윌슨 구간, % 정수 · 0 ~ 100 으로 자름) — 표본이 작아도 0 아래 · 100 위로 나가지 않는다. 분모 0 이면 ``None``
-    (설계서 2026-12-14-ai-eval-fixed-set-repeats 2.3)."""
+    """통과율의 95% 범위(윌슨 구간, % 정수 · 0 ~ 100 으로 자름) — 표본이 작아도 0 아래 · 100 위로 나가지 않는다. 분모 0 이면 ``None``."""
     if total <= 0:
         return None
     share, z2 = passed / total, z * z

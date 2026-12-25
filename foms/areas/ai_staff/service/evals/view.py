@@ -31,7 +31,8 @@ from foms.areas.ai_staff.service.evals.resume import RESUME_CHANGED, attempt_of
 from foms.areas.ai_staff.service.evals.settings import MESSAGES, parse_money, read_eval_settings
 from foms.areas.assistant.service.ai.models import model_name
 from foms.areas.assistant.service.checks.draft import REASONS
-from foms.services.ai_staff import evals_band, evals_marks as marks
+from foms.areas.ai_staff.schemas.evals import band as evals_band
+from foms.areas.ai_staff.service.evals import marks
 from foms.services.brain.ontology_view import ontology_summary
 from foms.services.brain.scope import Viewer
 from foms.services.datetime_kst import format_datetime_kst, get_today_kst, parse_datetime_utc
@@ -110,7 +111,7 @@ def _p(share: Optional[float]) -> int:
 
 
 def _marks_phrase(session: Any, shown: Optional[Mapping[str, Any]]) -> str:
-    """사장님 채점 한 구절(모듈 설명) — 채점이 없으면 빈 글."""
+    """사람 채점 한 구절 — 채점이 없으면 빈 글."""
     pairs, (handed, agreed) = marks.graded_pairs(session)
     run_id = shown.get("id") if shown is not None else None
     seen = (marks.observed(session, run_id) if isinstance(run_id, int) and _judge_of(shown) == JUDGE_VERSION
@@ -162,9 +163,9 @@ def _pair_phrase(run: Mapping[str, Any], previous: Optional[Mapping[str, Any]]) 
 
 
 def _band_phrase(run: Mapping[str, Any], history: Sequence[Mapping[str, Any]]) -> str:
-    """같은 문제로 본 지난 시험들(``history`` — 새 것부터, 이 시험보다 앞선 것)과 폭으로 견준 구절(설계서 2026-12-14-ai-eval-noise-fixes
-    2.5 — 셈은 :mod:`.evals_band`). 기준선이 두 번 미만이면 지금 구절(:func:`_pair_phrase`)을 그대로 쓴다.
-    화면 '지난 상담' 줄에 쓴다(2026-12-15 사장님 "이 문구로 바꾸기")."""
+    """같은 문제로 본 지난 시험들(``history`` — 새 것부터, 이 시험보다 앞선 것)과 폭으로 견준 구절(셈은
+    :mod:`.evals_band`). 기준선이 두 번 미만이면 지금 구절(:func:`_pair_phrase`)을 그대로 쓴다.
+    화면 '지난 상담' 줄에 쓴다."""
     band = evals_band.compare(run, evals_band.baseline_of(run, history))
     return evals_band.phrase(band) if band is not None else _pair_phrase(run, history[0] if history else None)
 
@@ -172,7 +173,7 @@ def _band_phrase(run: Mapping[str, Any], history: Sequence[Mapping[str, Any]]) -
 def _past_row(run: Optional[Mapping[str, Any]], live: bool = False,
               previous: Optional[Mapping[str, Any]] = None, graded: str = "",
               history: Sequence[Mapping[str, Any]] = ()) -> dict[str, Any]:
-    """'지난 상담' 줄 — 통과 비율(차례 · 옳은 넘김 · 지난번) · 기준(0 이면 기준 없음) · 사장님 채점 구절(``graded``).
+    """'지난 상담' 줄 — 통과 비율(차례 · 옳은 넘김 · 지난번) · 기준(0 이면 기준 없음) · 사람 채점 구절(``graded``).
     ``history`` 는 이 시험보다 앞선 시험들(새 것부터) — 흔들림 폭 비교 구절에 쓴다(없으면 ``previous`` 하나).
     ``live`` 면(도는 중) 판정 대신 '도는 중'."""
     part = _part(run, SET_PAST)
@@ -214,8 +215,7 @@ def _risk_row(run: Optional[Mapping[str, Any]], live: bool = False) -> dict[str,
 
 
 def _cq_row(session: Any, viewer: Viewer, erp: bool) -> dict[str, Any]:
-    """'능력 질문' 줄 — 온톨로지 화면과 같은 상태 넷(맞게 답함 · 시험 안 봄 · 모자람 · 사람이 정함 — 설계 글 2026-11-29-brain-cq-ruler
-    6절). 꼬리표는 맞게 답함 수(돈 0 · 보는 사람의 보기 범위)."""
+    """'능력 질문' 줄 — 온톨로지 화면과 같은 상태 넷(맞게 답함 · 시험 안 봄 · 모자람 · 사람이 정함). 꼬리표는 맞게 답함 수(돈 0 · 보는 사람의 보기 범위)."""
     cq = ontology_summary(session, viewer, today=get_today_kst(), erp=erp, exam=cq_exam(session))["cq"]
     answered, total = int(cq["answered"]), int(cq["total"])
     text = f"정답 {answered}개, 시험 전 {cq['untested']}개, 지식 부족 {cq['short']}개, 담당자 판단 {cq['human']}개"

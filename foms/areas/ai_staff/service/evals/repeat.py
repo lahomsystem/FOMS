@@ -10,7 +10,8 @@ from decimal import Decimal
 from typing import Any, Callable, Mapping, Optional
 
 from foms.areas.ai_staff.service.evals.base import _audit
-from foms.services.ai_staff import evals as store, evals_meaning as meaning
+from foms.areas.ai_staff.service.evals import base as store, meaning
+from foms.areas.ai_staff.service.evals.settings import MAX_SET
 
 __all__ = ["AUDIT_SET_EXCLUDED", "AUDIT_SET_FIXED", "COPIED", "NOT_FAILURES", "SAFE", "Tally", "bump", "fix_set", "set_key",
            "setup_fields", "solve", "without_excluded"]
@@ -148,7 +149,7 @@ def without_excluded(settings: store.EvalSettings, eval_set: store.EvalSet) -> s
 def _turn_numbers(body: Mapping[str, Any], name: str, fixed: tuple[int, ...]) -> list[int]:
     """본문 칸 ``name`` 의 번호 목록 — 정수 목록이고 모두 고정 목록 안에 있어야 한다(아니면 ``EVAL_SHAPE``)."""
     raw = body.get(name, [])
-    ok = isinstance(raw, list) and len(raw) <= store.MAX_SET and all(
+    ok = isinstance(raw, list) and len(raw) <= MAX_SET and all(
         isinstance(n, int) and not isinstance(n, bool) and n in fixed for n in raw)
     if not ok:
         raise store.EvalError("EVAL_SHAPE", (name,))
@@ -163,7 +164,7 @@ def _change_excluded(session: Any, viewer: Any, body: Mapping[str, Any]) -> dict
     if not (out or back) or set(out) & set(back):
         raise store.EvalError("EVAL_SHAPE", ("exclude",))
     kept = sorted((set(before.excluded_ids) | set(out)) - set(back))
-    store._put(row, {**before.as_dict(), "excluded_ids": kept})  # noqa: SLF001
+    store._put(row, {**before.as_dict(), "excluded_ids": kept})  # noqa: SLF001 — 평가 파일끼리 함께 쓰는 쓰기 함수다
     _audit(session, int(viewer.user_id), AUDIT_SET_EXCLUDED, f"AI 시험 문제 빼기 {len(out)}개 되살리기 {len(back)}개",
            {"excluded": out, "included": back, "count": len(kept)})
     session.flush()
@@ -189,10 +190,10 @@ def fix_set(session: Any, actor: Any, body: Any, now: datetime.datetime) -> dict
     else:
         if before.past_size <= 0:
             raise store.EvalError("EVAL_NO_SIZE")
-        cases = store._past_cases(session, before.past_size, store.naive_utc(now))  # noqa: SLF001
+        cases = store._past_cases(session, before.past_size, store.naive_utc(now))  # noqa: SLF001 — 시험을 돌릴 때와 같은 조건으로 고른다
         ids = [case.turn_id for case in cases]
-        at = store._iso(now) if ids else None  # noqa: SLF001
-    store._put(row, {**before.as_dict(), "fixed_ids": ids, "fixed_at": at, "excluded_ids": []})  # noqa: SLF001
+        at = store._iso(now) if ids else None  # noqa: SLF001 — 결과 줄과 같은 꼴로 때를 적는다
+    store._put(row, {**before.as_dict(), "fixed_ids": ids, "fixed_at": at, "excluded_ids": []})  # noqa: SLF001 — 평가 파일끼리 함께 쓰는 쓰기 함수다
     _audit(session, int(viewer.user_id), AUDIT_SET_FIXED,
                  f"AI 시험 문제 고정 {len(ids)}문제" if ids else "AI 시험 문제 고정 풀기", {"count": len(ids), "at": at})
     session.flush()

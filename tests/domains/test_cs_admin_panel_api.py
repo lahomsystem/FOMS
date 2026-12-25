@@ -13,9 +13,7 @@ from itsdangerous import URLSafeSerializer
 from werkzeug.security import generate_password_hash
 
 from db import db_session
-from foms.services.cs_agent import brain, loop, panel, turns
-from foms.services.cs_agent import brain_spend as bs
-from foms.services.cs_agent import settings as st
+from tests.support.assistant_paths import brain_spend as bs, loop, panel, settings as st, turns
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.request_write_guard import _CSRF_SALT, _CSRF_SESSION_KEY
 from models import SecurityLog, SideEffectWorkerHeartbeat, SystemSetting, SystemSettingReceipt, User
@@ -28,7 +26,7 @@ TEMPLATES = ("templates/admin/cs_agent.html", "templates/admin/partials/cs_agent
 
 @pytest.fixture
 def env(monkeypatch):
-    monkeypatch.setenv(brain.DAILY_CAP_ENV, "5")
+    monkeypatch.setenv(bs.DAILY_CAP_ENV, "5")
 
 
 def login(client, role="ADMIN", name="합성 관리자"):
@@ -180,7 +178,7 @@ def test_a_locked_field_change_is_a_400_and_nothing_is_saved(client, env):
 
 def test_the_save_ceiling_and_the_shown_cap_come_from_the_worker(client, env, monkeypatch):
     login(client)
-    monkeypatch.setenv(brain.DAILY_CAP_ENV, "1")  # web env 는 보지 않는다(음성 대조)
+    monkeypatch.setenv(bs.DAILY_CAP_ENV, "1")  # web env 는 보지 않는다(음성 대조)
     worker_beat("5")
     over = client.post(f"{API}/settings", json={"values": {"daily_cap_usd_panel": "5.01"}, "expected_version": 0})
     assert over.status_code == 400 and over.get_json()["data"] == {"fields": ["daily_cap_usd_panel"]}

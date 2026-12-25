@@ -20,6 +20,7 @@ from foms.persistence.brain.models import BrainLink, BrainObject
 from foms.services.brain.constants import BRAND_COMMON, SCOPE_ALL, STATUS_ACTIVE, TYPE_KINDS
 from foms.services.brain.labels import aliases_of, pref_of
 from foms.services.brain.store import in_force, is_current, started
+from foms.areas.assistant.schemas.onto.text import EXTRA_HEAD, OLD_RULE, ONTO_HEAD, ONTO_RULE
 
 logger = logging.getLogger(__name__)
 

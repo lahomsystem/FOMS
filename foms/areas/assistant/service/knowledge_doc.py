@@ -23,7 +23,7 @@ KINDS: tuple[str, ...] = (KIND_TEMPLATE, KIND_FACT, KIND_POLICY, KIND_PRICE_RULE
 STATUS_DRAFT, STATUS_APPROVED, STATUS_RETIRED = "draft", "approved", "retired"
 STATUSES: tuple[str, ...] = (STATUS_DRAFT, STATUS_APPROVED, STATUS_RETIRED)
 
-#: 지식 글 속 표시 — 사람만 말하는 항목(지방 운임 · 맞춤 제작 등)과 손님에게 말하지 않는 회사 안 규칙(사장님 D164 — 예:
+#: 지식 글 속 표시 — 사람만 말하는 항목(지방 운임 · 맞춤 제작 등)과 손님에게 말하지 않는 회사 안 규칙(예:
 #: 네이버 벌점). 두 표시 항목의 글은 초안 숫자 허용 목록에 넣지 않는다(:meth:`ApprovedKnowledge.spoken_texts`).
 HUMAN_ONLY_MARK = "[사람]"
 INTERNAL_MARK = "[내부]"
@@ -259,7 +259,7 @@ class ApprovedKnowledge:
     version: int  # 읽은 SystemSetting 버전(0 = 넣은 적 없음)
     items: tuple[KnowledgeItem, ...] = ()
     problem: Optional[str] = None
-    onto: Any = None  # 바꿔 묻기 대응 재료(:class:`.ontology.Ontology` — 관리 칸이 모두 꺼졌으면 None, 사장님 11-11)
+    onto: Any = None  # 바꿔 묻기 대응 재료(:class:`.ontology.Ontology` — 관리 칸이 모두 꺼졌으면 None)
     photo_rule: Optional[str] = None  # 승인 · 반영된 사진 신호 규칙 노드 글(:mod:`.photo_rule_node` — 없으면 None, 지시문 13번은 코드 글 그대로)
     general_rule: bool = False  # 지시문 8 · 14번에 '지식 규칙으로 먼저 답하기' 문장을 끼우나(:mod:`.handoff_rule_text` — 켜는 판단은 부르는 자리가 스위치 값으로)
 

@@ -36,7 +36,7 @@ from foms.services.brain.proposals import Proposer, propose_retire, propose_upda
 from foms.services.brain.review_rules import phone_ok
 from foms.services.brain.scope import viewer_of
 from foms.services.brain.store import current_link, current_object, kst_day
-from foms.services.cs_agent.knowledge import read_stored
+from tests.support.assistant_paths import read_stored
 from models import SecurityLog
 from tests.support.brain_merge_support import (
     DOOR, DROPPED, KEEP, KEEP_TEXT, LATER, MERGED_TEXT, MOVED, OLD, RETIRE, SLIDE, STAYED, WHY, WORD, lahom, make_card,

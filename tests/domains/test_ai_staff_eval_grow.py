@@ -27,11 +27,10 @@ import pytest
 from werkzeug.security import generate_password_hash
 
 from db import db_session
-from foms.services.ai_staff import evals, evals_grow, evals_meaning, evals_run
-from foms.services.ai_staff.evals_settings import ADDED_CAP, EvalError
-from foms.services.cs_agent import brain_prompt, brain_spend, settings as st, turns
-from foms.services.cs_agent.drafting_read import FILE_NOTE
-from foms.services.cs_agent.handoff_learn_settings import EVAL_GROW_FIELD
+from tests.support.ai_staff_paths import ADDED_CAP, EvalError, evals, evals_grow, evals_meaning, evals_run
+from tests.support.assistant_paths import patch_target
+from tests.support.assistant_paths import brain_spend, EVAL_GROW_FIELD, FILE_NOTE, settings as st, turns
+from tests.support.assistant_paths import brain_price
 from foms.services.datetime_kst import now_kst, now_utc_naive
 from models import CsAgentTurn, SecurityLog, SystemSetting, User
 from tests.domains import test_ai_staff_evals as ev
@@ -113,9 +112,9 @@ def grow(app, monkeypatch):
     now = now_kst().replace(microsecond=0)
     monkeypatch.setitem(_CLOCK, "now", now - datetime.timedelta(minutes=20 if (now.hour, now.minute) >= (23, 45) else 0))
     monkeypatch.setattr(evals_run, "load_approved", lambda _session, _brand: ev.KNOWLEDGE)
-    monkeypatch.setattr(brain_prompt, "worst_case_cost", lambda _params: Decimal("3"))
-    real_usage = brain_prompt.usage_cost
-    monkeypatch.setattr(brain_prompt, "usage_cost", lambda response, model: (real_usage(response, model=model)[0], Decimal("1")))
+    monkeypatch.setattr(*patch_target("worst_case_cost"), lambda _params: Decimal("3"))
+    real_usage = brain_price.usage_cost
+    monkeypatch.setattr(*patch_target("usage_cost"), lambda response, model: (real_usage(response, model=model)[0], Decimal("1")))
     admin = User(username="gr_admin", password=generate_password_hash("pw"), role="ADMIN", name="합성 관리자", is_active=True)
     other = User(username="gr_staff", password=generate_password_hash("pw"), role="SALES", name="합성 직원", is_active=True)
     db_session.add_all([admin, other])

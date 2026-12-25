@@ -8,7 +8,7 @@ from typing import Any, Callable, Mapping, Optional, Sequence
 
 from sqlalchemy import select
 
-from foms.services.ai_staff import evals as store, evals_repeat as repeat
+from foms.areas.ai_staff.service.evals import base as store, repeat
 from models import CsAgentTurn
 
 __all__ = ["ADDED_CAP_STOP", "ADDED_TIME_STOP", "attach", "cases_of", "remaining", "settle", "solve", "start"]
@@ -25,8 +25,8 @@ def _cases(session: Any, ids: Sequence[int], at: Optional[datetime.datetime]) ->
     where = [CsAgentTurn.id.in_(list(ids)), CsAgentTurn.staff_reply_masked.isnot(None)]
     if at is not None:
         where += list(store._where(at))  # noqa: SLF001 — 고정 묶음과 같은 조건
-    rows = session.execute(select(*store._TEXT_COLUMNS).where(*where))  # noqa: SLF001
-    return {int(row.id): dataclasses.replace(store._case(row, store.SET_PAST), added=True) for row in rows}  # noqa: SLF001
+    rows = session.execute(select(*store._TEXT_COLUMNS).where(*where))  # noqa: SLF001 — 고정 묶음과 같은 칸만 읽는다
+    return {int(row.id): dataclasses.replace(store._case(row, store.SET_PAST), added=True) for row in rows}  # noqa: SLF001 — 고정 묶음과 같은 꼴로 만든다
 
 
 def attach(session: Any, settings: store.EvalSettings, eval_set: store.EvalSet, now: datetime.datetime) -> store.EvalSet:

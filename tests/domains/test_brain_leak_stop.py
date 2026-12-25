@@ -21,8 +21,7 @@ from foms.services.brain.apply import AUTO_LINK_KINDS, AutoLearn, apply_change
 from foms.services.brain.errors import BrainPermissionError
 from foms.services.brain.proposals import Proposer, propose_link, propose_update
 from foms.services.brain.store import current_link, current_object
-from foms.services.cs_agent import photo_learning
-from foms.services.cs_agent.handoff_learning_gates import AGENT
+from tests.support.assistant_paths import handoff_learning_gates_AGENT as AGENT, photo_learning
 from tests.domains.test_brain_word_search import DOCS
 from tests.support.brain_support import NOW, agent_judge, create, person
 

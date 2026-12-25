@@ -18,15 +18,11 @@ from foms.persistence.brain.models import BrainObject
 from foms.services.brain.apply import apply_change
 from foms.services.brain.proposals import Proposer, propose_retire
 from foms.services.brain.store import current_object
-from foms.services.cs_agent import settings as st
-from foms.services.cs_agent.brain_cases import QUOTE
-from foms.services.cs_agent.brain_prompt import HANDOFF_REASONS
-from foms.services.cs_agent.handoff_learning_prompt import REASON_WORDS
-from foms.services.cs_agent.handoff_memo import HANDOFF_TEXTS, reason_text
-from foms.services.cs_agent.onto_block import FOLLOW_HEAD, MAX_CHARS, ONTO_BLOCK_HEAD, TIE_RULE, onto_block
-from foms.services.cs_agent.onto_find import MAX_RULES, OntoRule, find_items
-from foms.services.cs_agent.onto_follow import HANDOFF_CONSTRAINT, clashes, constraint_handoff, follow_items
-from foms.services.cs_agent.onto_settings import ONTO_FOLLOW_FIELD, ONTO_GRAPH_FIELD, onto_follow_on
+from tests.support.assistant_paths import (
+    clashes, constraint_handoff, find_items, FOLLOW_HEAD, follow_items, HANDOFF_CONSTRAINT, HANDOFF_REASONS,
+    HANDOFF_TEXTS, MAX_CHARS, MAX_RULES, ONTO_BLOCK_HEAD, onto_block_onto_block as onto_block, ONTO_FOLLOW_FIELD,
+    onto_follow_on, ONTO_GRAPH_FIELD, OntoRule, QUOTE, reason_text, REASON_WORDS, settings as st, TIE_RULE,
+)
 from models import SystemSetting
 from tests.domains.test_cs_drafting import FakeBrain, channel, customer, result, run, turn  # noqa: F401
 from tests.domains.test_cs_onto_graph import DAY, DOC, _products

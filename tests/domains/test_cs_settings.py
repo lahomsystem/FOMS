@@ -12,10 +12,8 @@ from decimal import Decimal
 import pytest
 
 from db import db_session
-from foms.services.cs_agent import brain, drafting
-from foms.services.cs_agent import brain_prompt as bp
-from foms.services.cs_agent import brain_spend as bs
-from foms.services.cs_agent import settings as st
+from tests.support.assistant_paths import brain, brain_prompt as bp, brain_spend as bs, drafting, settings as st
+from tests.support.assistant_paths import brain_models, brain_price
 from foms.services.datetime_kst import now_utc_naive
 from models import SecurityLog, SideEffectWorkerHeartbeat, SystemSetting, SystemSettingReceipt, User
 from tests.domains.test_cs_brain import KNOWLEDGE, NOW
@@ -24,13 +22,13 @@ from tests.domains.test_cs_brain import KNOWLEDGE, NOW
 #: 학습 돈 상한은 학습 길(설계서 17.6.1 — 사진 설명 · 주간 고침 안)이 생겨 잠금을 풀었다(검수 R13-12 의 '그때까지').
 LOCKED = {"image_truth_enabled", "image_truth_model"}  # 그림 정답 읽기(17.11 (g))는 그 길이 생길 때까지 잠근다
 #: 11-13 잠금을 푼 칸(쓰는 길이 있다 — 의도 고르기 · 빠른 길 다시 시도 · 고르기)과 고른 값.
-UNLOCKED = {"intent_model": bp.MODEL_HAIKU, "intent_effort": "high", "intent_max_tokens": 4000, "realtime_retries": 1,
+UNLOCKED = {"intent_model": brain_models.MODEL_HAIKU, "intent_effort": "high", "intent_max_tokens": 4000, "realtime_retries": 1,
             "max_brain_calls_per_pass": 1, "max_wait_business_days": 2}
 
 
 @pytest.fixture
 def admin_id(app, monkeypatch):
-    monkeypatch.setenv(brain.DAILY_CAP_ENV, "5")
+    monkeypatch.setenv(bs.DAILY_CAP_ENV, "5")
     user = User(username="cs-settings-admin", password="x", role="ADMIN", name="설정 관리자", is_active=True)
     db_session.add(user)
     db_session.commit()
@@ -86,14 +84,14 @@ def test_defaults_equal_todays_constants_and_no_row_reads_them(app):
         "staff_push_enabled": False,  # 상담 직원 알림(C10-5) — 처음 끔
         "quote_calc_enabled": False,  # 견적 계산 넣기(C10-6) — 처음 끔
         # 그림 읽기(설계서 17.11 (i)) — 처음 끔(D89) · Sonnet 5.5(D92) · PDF 3쪽(D96)
-        "image_read_mode": "off", "image_model": bp.MODEL_SONNET, "image_effort": "high", "image_max_tokens": 8000,
+        "image_read_mode": "off", "image_model": brain_models.MODEL_SONNET, "image_effort": "high", "image_max_tokens": 8000,
         "image_preread_timeout_s": 60, "image_inline_timeout_s": 35, "image_use_confidence": "medium",
         "image_per_turn": 4, "image_per_chat_day": 8, "image_per_day": 150, "image_pdf_pages": 3,
-        "image_pdf_max_mb": 10, "image_truth_enabled": False, "image_truth_model": bp.MODEL_HAIKU,
+        "image_pdf_max_mb": 10, "image_truth_enabled": False, "image_truth_model": brain_models.MODEL_HAIKU,
         # 고친 까닭 자세히 · 사진 · 학습(설계서 17.6.1 (f)) — 모두 처음 끔 · 사진 설명 Haiku 5.5
         "edit_detail_enabled": False, "edit_photos_enabled": False, "photo_desc_enabled": False,
-        "photo_desc_model": bp.MODEL_HAIKU, "case_reasons_enabled": False, "weekly_fix_enabled": False,
-        "weekly_fix_model": bp.MODEL_SONNET,
+        "photo_desc_model": brain_models.MODEL_HAIKU, "case_reasons_enabled": False, "weekly_fix_enabled": False,
+        "weekly_fix_model": brain_models.MODEL_SONNET,
         "photo_learn_enabled": False,  # 사진 학습 → 회사 지식 제안(설계서 17.11.1 의 7) — 처음 끔
         # 상담 전체 대화(설계서 17.11.2 · D173 — 사장님 승인 '전체 대화로 바꾸기'라 처음부터 켬, 0 이면 예전 재료)
         "full_talk_messages": 300, "full_talk_chars": 12000, "photo_learn_cases": 4,
@@ -142,12 +140,12 @@ def test_defaults_equal_todays_constants_and_no_row_reads_them(app):
 
 def test_only_the_three_verified_models_are_selectable(app):
     field = st.FIELD_BY_NAME["draft_model"]
-    assert tuple(value for value, _label in field.choices) == bp.BRAIN_MODELS == (
+    assert tuple(value for value, _label in field.choices) == brain_models.BRAIN_MODELS == (
         "claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5")
-    assert all(model in bp.PRICES for model in bp.BRAIN_MODELS)
+    assert all(model in brain_price.PRICES for model in brain_models.BRAIN_MODELS)
     for locked in ("claude-fable-5-1", "claude-opus-5", "claude-opus-4-8", "CLAUDE-OPUS-5-5", ""):
         assert st.check_value(field, locked) == (False, None)
-    assert bp.SERVER_FALLBACK_MODELS == {"claude-opus-5-5", "claude-sonnet-5-5"}  # Haiku 5.5 는 대체가 없다
+    assert brain_models.SERVER_FALLBACK_MODELS == {"claude-opus-5-5", "claude-sonnet-5-5"}  # Haiku 5.5 는 대체가 없다
 
 
 # ── 통째 거절 ────────────────────────────────────────────────────────────
@@ -185,7 +183,7 @@ def test_non_mapping_values_and_odd_names_are_refused(admin_id):
 
 
 # ── 잠긴 칸(다음 단계) ───────────────────────────────────────────────────
-@pytest.mark.parametrize("name,value", [("image_truth_enabled", True), ("image_truth_model", bp.MODEL_SONNET)])
+@pytest.mark.parametrize("name,value", [("image_truth_enabled", True), ("image_truth_model", brain_models.MODEL_SONNET)])
 def test_changing_a_locked_field_refuses_the_whole_save(admin_id, name, value):
     with pytest.raises(st.SettingsLockedError) as excinfo:
         save({"draft_effort": "max", name: value}, actor=admin_id)
@@ -195,20 +193,20 @@ def test_changing_a_locked_field_refuses_the_whole_save(admin_id, name, value):
 
 
 def test_a_locked_field_sent_with_its_current_value_is_not_a_change(admin_id):
-    result = save({"draft_effort": "max", "image_truth_enabled": False, "image_truth_model": bp.MODEL_HAIKU},
+    result = save({"draft_effort": "max", "image_truth_enabled": False, "image_truth_model": brain_models.MODEL_HAIKU},
                   actor=admin_id)
     assert result.changed == ("draft_effort",)  # 음성 대조: 값이 그대로면 잠긴 칸을 보내도 받는다
     assert set(stored()) == set(st.DEFAULTS) - LOCKED  # 잠긴 칸은 문서에 새로 쓰지 않는다
 
 
 def test_locked_values_in_the_row_are_ignored_on_read_and_kept_on_save(admin_id):
-    put_row({**st.DEFAULTS, "image_truth_model": bp.MODEL_SONNET, "future_knob": {"합성": [1, 2]}})
+    put_row({**st.DEFAULTS, "image_truth_model": brain_models.MODEL_SONNET, "future_knob": {"합성": [1, 2]}})
     cfg = st.read_settings(db_session)
-    assert cfg.get("image_truth_model") == bp.MODEL_HAIKU  # 늘 처음 값
+    assert cfg.get("image_truth_model") == brain_models.MODEL_HAIKU  # 늘 처음 값
     assert cfg.fallback_fields == ()
     save({"draft_effort": "max"}, version=4, actor=admin_id)
     row = stored()
-    assert (row["image_truth_model"], row["future_knob"]) == (bp.MODEL_SONNET, {"합성": [1, 2]})
+    assert (row["image_truth_model"], row["future_knob"]) == (brain_models.MODEL_SONNET, {"합성": [1, 2]})
     assert row["draft_effort"] == "max"  # 저장한 칸은 바뀌고, 뒤 단계 칸은 그대로 이어 붙었다
 
 
@@ -217,14 +215,14 @@ def test_unlocked_fields_save_and_are_read_back(admin_id):
     result = save(dict(UNLOCKED), actor=admin_id)
     assert set(result.changed) == set(UNLOCKED)
     cfg = st.read_settings(db_session)
-    assert cfg.model_for(bp.PURPOSE_INTENT) == bp.MODEL_HAIKU and cfg.effort_for(bp.PURPOSE_INTENT) == "high"
+    assert cfg.model_for(bp.PURPOSE_INTENT) == brain_models.MODEL_HAIKU and cfg.effort_for(bp.PURPOSE_INTENT) == "high"
     assert cfg.max_tokens_for(bp.PURPOSE_INTENT) == 4000
     assert (cfg.get("realtime_retries"), cfg.get("max_brain_calls_per_pass"), cfg.get("max_wait_business_days")) == (1, 1, 2)
 
 
 # ── 쓰기 · 버전 · 기록 ───────────────────────────────────────────────────
 def test_save_merges_bumps_the_version_and_leaves_a_receipt_and_audit(admin_id):
-    first = save({"draft_model": bp.MODEL_HAIKU, "cache_policy": "off"}, actor=admin_id)
+    first = save({"draft_model": brain_models.MODEL_HAIKU, "cache_policy": "off"}, actor=admin_id)
     assert (first.version, first.changed) == (1, ("draft_model", "cache_policy"))
     cfg = st.read_settings(db_session)
     assert cfg.version == 1 and cfg.model_for(bp.PURPOSE_DRAFT) == "claude-haiku-5-5"
@@ -232,7 +230,7 @@ def test_save_merges_bumps_the_version_and_leaves_a_receipt_and_audit(admin_id):
     [receipt] = receipts()
     assert (receipt.resulting_version, receipt.actor_user_id, receipt.setting_key) == (1, admin_id, st.SETTINGS_KEY)
     data = receipt.response_body["data"]
-    assert data["changed"] == {"draft_model": {"from": brain.MODEL, "to": bp.MODEL_HAIKU},
+    assert data["changed"] == {"draft_model": {"from": brain.MODEL, "to": brain_models.MODEL_HAIKU},
                                "cache_policy": {"from": "daytime", "to": "off"}}
     assert data["values"] == stored()
     log = db_session.query(SecurityLog).filter_by(action="CS_AGENT_SETTINGS_UPDATE").one()
@@ -292,7 +290,7 @@ def test_read_falls_back_field_by_field_and_logs_names_only(app, caplog):
 
 # ── 돈 천장: WORKER 가 하트비트에 남긴 값 ────────────────────────────────
 def test_the_worker_cap_from_the_heartbeat_is_the_ceiling_not_the_web_env(admin_id, monkeypatch):
-    monkeypatch.setenv(brain.DAILY_CAP_ENV, "1")  # 이 프로세스(web) env 는 보지 않는다(음성 대조)
+    monkeypatch.setenv(bs.DAILY_CAP_ENV, "1")  # 이 프로세스(web) env 는 보지 않는다(음성 대조)
     worker_beat("5")
     assert bs.worker_daily_cap(db_session).cap == Decimal("5")
     with pytest.raises(st.SettingsInvalidError) as excinfo:
@@ -322,19 +320,19 @@ def test_the_brain_still_cuts_with_its_own_env(admin_id, monkeypatch):
     save({"daily_cap_usd_panel": "3"}, actor=admin_id)
     monkeypatch.setenv("ANTHROPIC_API_KEY", "synthetic-placeholder")
     assert brain.check_ready("LAHOM", KNOWLEDGE, session=db_session, now=NOW) == Decimal("3")
-    monkeypatch.setenv(brain.DAILY_CAP_ENV, "2")
+    monkeypatch.setenv(bs.DAILY_CAP_ENV, "2")
     assert brain.check_ready("LAHOM", KNOWLEDGE, session=db_session, now=NOW) == Decimal("2")  # env 가 천장
     save({"daily_cap_usd_panel": None}, version=1, actor=admin_id)
     assert brain.check_ready("LAHOM", KNOWLEDGE, session=db_session, now=NOW) == Decimal("2")  # 비우면 env 그대로
 
 
 def test_the_runner_value_for_the_heartbeat():
-    assert bs.heartbeat_cap_value({brain.DAILY_CAP_ENV: " 4.5 "}) == "4.5"
-    assert bs.heartbeat_cap_value({}) is None and bs.heartbeat_cap_value({brain.DAILY_CAP_ENV: "-1"}) is None
+    assert bs.heartbeat_cap_value({bs.DAILY_CAP_ENV: " 4.5 "}) == "4.5"
+    assert bs.heartbeat_cap_value({}) is None and bs.heartbeat_cap_value({bs.DAILY_CAP_ENV: "-1"}) is None
 
 
 def test_value_labels_for_the_history_table():
-    assert st.value_label("draft_model", bp.MODEL_HAIKU) == "Haiku 5.5"
+    assert st.value_label("draft_model", brain_models.MODEL_HAIKU) == "Haiku 5.5"
     assert st.value_label("fallback_enabled", False) == "끔" and st.value_label("daily_cap_usd_panel", None) == "서버 상한 그대로"
     assert st.value_label("draft_max_tokens", 16000) == "16,000 토큰" and st.value_label("max_wait_business_days", 0.5) \
         == "운영일 반나절"

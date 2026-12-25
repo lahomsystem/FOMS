@@ -22,7 +22,7 @@ from foms.areas.assistant.service.ai.spend import (
 )
 from foms.areas.assistant.service.masking.mask import call_with_masked, require_masked
 from foms.areas.assistant.service.settings import PanelSettings, read_settings
-from foms.services.cs_agent import brain, brain_prompt as prompt
+from foms.areas.assistant.service.ai import call as brain, prompt
 from foms.services.wdcalculator.catalog import Catalog
 
 logger = logging.getLogger(__name__)
@@ -40,23 +40,26 @@ DOORS: dict[str, str] = {"hinged": "여닫이", "sliding": "슬라이딩", "unkn
 HANDLES: dict[str, str] = {"push": "푸쉬", "bar": "바 손잡이", "other": "그 밖", "unknown": "모름"}
 UNKNOWN_FIELDS: tuple[str, ...] = ("product", "width", "height", "door", "handle")
 
-#: 공간의 가구 종류(12-16 — 계산기에 없는 가구에 붙박이장 기본 값이 나가지 않게, :mod:`.quote_calc`). 칸이 없던 옛 출력은 unknown.
+#: 공간의 가구 종류(계산기에 없는 가구에 붙박이장 기본 값이 나가지 않게, :mod:`.quote_calc`). 칸이 없던 옛 출력은 unknown.
 FURNITURE: dict[str, str] = {"wardrobe": "붙박이장", "other": "그 밖의 가구", "unknown": "모름"}
-BRANDS: tuple[str, ...] = ("LAHOM", "HAUD", "unknown")
+BRANDS: tuple[str, ...] = ("LAHOM", "HAUD", "unknown")  # noqa: FOMS1 — AI 답 양식의 고르기 값
 _MAX_CANDIDATES, _MAX_MM, _MAX_QTY = 3, 100_000, 99
 ITEM_NAME_MAX = 20
 _LONG_DIGITS = re.compile(r"\d{4,}")
 _SPACE_FIELDS = ("space", "product_ids", "width_mm", "width_max_mm", "height_mm", "door", "handle")
 
-INSTRUCTIONS = """\
-너는 가구 브랜드 라홈의 채팅 상담에서 견적 재료만 뽑는 도우미다. 상담 글(개인정보는 코드가 가렸다)을 읽고 정한 칸만 채운다. \
+INSTRUCTIONS = (
+    "너는 가구 브랜드 라홈의 채팅 상담에서 견적 재료만 뽑는 도우미다. 상담 글(개인정보는 코드가 가렸다)을 읽고 정한 칸만 채운다. "  # noqa: FOMS1 — AI 에 보내는 자료
+    """\
 금액은 뽑지 않는다 — 금액은 코드가 직원 견적 계산기로 낸다.
 
 꼭 지킬 것
 1. 글에 없는 값은 지어내지 않는다. 모르면 숫자 칸은 0, 고르기 칸은 unknown 으로 두고 unknown 목록에 그 칸 이름을 넣는다.
 2. quote_request: 손님이 가구 값 · 견적을 묻거나 견적에 쓸 크기를 알려 주면 true. 일정 · 배송 · 하자 · 주문 확인 같은 다른 \
 용건이면 false.
-3. brand: 손님이 다른 브랜드(하우드) 제품을 말하면 HAUD, 아니면 LAHOM, 알 수 없으면 unknown.
+"""
+    "3. brand: 손님이 다른 브랜드(하우드) 제품을 말하면 HAUD, 아니면 LAHOM, 알 수 없으면 unknown.\n"  # noqa: FOMS1 — AI 에 보내는 자료
+    """\
 4. spaces: 견적을 원하는 공간마다 하나. product_ids 는 아래 제품 목록 id 가운데 손님 말에 맞는 후보(맞는 순서, 셋까지). \
 손님이 제품을 정하지 않았으면 빈 목록.
 5. width_mm: 가로 길이(mm). cm · m 는 mm 로 바꾼다. '자' · '평' 처럼 mm 로 확실히 못 바꾸는 단위면 0. 가로를 범위로 \
@@ -77,6 +80,7 @@ INSTRUCTIONS = """\
 손님 글이 다른 제품을 말하지 않으면 product_ids 에 그 상품에 맞는 id 를 넣고, 상품 이름의 문 방식(여닫이 · 슬라이딩 · \
 미닫이 = sliding) · 손잡이(푸쉬)도 door · handle 에 쓴다. 그 줄만으로는 견적 문의가 아니다(quote_request 는 손님 글로 정한다).
 """
+)
 
 
 @dataclass(frozen=True)
@@ -121,7 +125,7 @@ def option_ids(catalog: Catalog) -> tuple[str, ...]:
 
 
 def _product_ids(catalog: Catalog) -> tuple[str, ...]:
-    """고를 수 있는 제품 id(라홈 제품 · 겹침 없이)."""
+    """고를 수 있는 제품 id(회사 브랜드 제품 · 겹침 없이)."""
     return tuple(dict.fromkeys(str(p.get("id")) for p in catalog.products_of() if p.get("id") is not None))
 
 

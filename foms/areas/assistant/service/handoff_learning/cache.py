@@ -13,7 +13,7 @@ from foms.areas.assistant.service.channel_read import naive_utc
 from foms.areas.assistant.service.handoff.learn_settings import CACHE_FIELD
 from foms.areas.assistant.service.handoff_learning.prompt import ITEM_TYPES, knowledge_lines
 from foms.areas.assistant.service.send.reply import SEND_BRAND
-from foms.services.cs_agent import photo_learning_prompt as onto_prompt
+from foms.areas.assistant.service.photo import learning_prompt as onto_prompt
 from models import SystemSetting
 
 __all__ = ["STORE_KEY", "WARM_FOR", "NightLists", "cache_wanted", "night_lists", "note_warm", "ordered"]

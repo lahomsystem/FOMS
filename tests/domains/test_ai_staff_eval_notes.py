@@ -32,8 +32,8 @@ from sqlalchemy.dialects.postgresql import JSONB
 
 from db import db_session
 from foms.persistence.graft.models import AiStaffEvalMark
-from foms.services.ai_staff import evals_marks, evals_meaning as meaning
-from foms.services.cs_agent.masking import MaskLeak
+from tests.support.ai_staff_paths import evals_marks, evals_meaning as meaning
+from tests.support.assistant_paths import MaskLeak
 from foms.services.datetime_kst import now_utc_naive
 from models import SystemSetting
 from tests.domains.test_ai_staff_eval_repeat import _settings

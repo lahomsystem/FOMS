@@ -40,7 +40,7 @@ from foms.areas.assistant.service.state_store import (
 from foms.areas.assistant.service.turns import DRAFT_OFF, SWITCH_OFF, SWITCH_ON, draft_mode, read_switch
 from foms.services.common.business_calendar import is_business_day as calendar_is_business_day
 from foms.services.common.table_version_counter import mark_tables_dirty
-from foms.services.cs_agent import report
+from foms.areas.assistant.service import report
 from foms.services.datetime_kst import now_kst
 from models import CsAgentChat, SystemSetting
 

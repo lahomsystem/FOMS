@@ -21,8 +21,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import sessionmaker
 
-from foms.services.cs_agent import loop, turns
-from foms.services.cs_agent.state import KST
+from tests.support.assistant_paths import KST, loop, turns
 from models import CsAgentTurn, SystemSetting
 
 NOW = datetime.datetime(2026, 11, 2, 9, 0, tzinfo=KST)

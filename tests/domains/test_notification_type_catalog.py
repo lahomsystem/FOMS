@@ -37,6 +37,8 @@ DYNAMIC_SITES = {
     "foms/api/notifications/__init__.py": {"ANNOUNCEMENT", "URGENT_ANNOUNCEMENT"},
     "foms/services/cs_agent/report.py": {"CS_MORNING_REPORT", "CS_PROMISE_OVERDUE", "CS_WEBHOOK_PENDING",
                                          "CS_INBOUND_MISSING"},
+    "foms/areas/assistant/service/report.py": {"CS_MORNING_REPORT", "CS_PROMISE_OVERDUE", "CS_WEBHOOK_PENDING",
+                                               "CS_INBOUND_MISSING"},
     "foms/services/notifications/draft_send_reminder.py": {"DRAFT_SENT_NOT_REGISTERED", "DRAFT_NOT_REGISTERED"},
     "foms/services/partners/notify.py": set(PARTNER_NOTIFICATION_TYPES),
     "foms/services/production/floor_alarm.py": set(_FLOOR_TYPES),

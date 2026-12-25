@@ -28,7 +28,8 @@ from foms.services.brain.constants import (
 )
 from foms.services.brain.proposals import IMPORT_PROPOSER, Proposer
 from foms.services.brain.store import current_object, is_current
-from foms.services.cs_agent import handoff_learning_orphans as orphans, photo_learning
+from foms.areas.assistant.service.handoff_learning import orphans
+from foms.areas.assistant.service.photo import learning as photo_learning
 
 __all__ = [
     "LEARN_AGENTS", "MAX_SCAN", "OPEN_DAYS", "OPEN_ITEMS", "OpenSource", "SOURCE_TYPES", "WIDE_ITEMS", "WIDE_TYPES", "born_line",

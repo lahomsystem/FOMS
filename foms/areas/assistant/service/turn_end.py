@@ -27,7 +27,7 @@ from foms.areas.assistant.service.drafting.read import public_turn, read_lines
 from foms.areas.assistant.service.loop import PassStopped
 from foms.areas.assistant.service.masking.mask import MaskLeak, call_with_masked, require_masked
 from foms.areas.assistant.service.turn_end_settings import FAST_FIELD, MODE_OFF, MODE_ON, SLOW_FIELD, turn_end_mode
-from foms.services.cs_agent import brain as _brain
+from foms.areas.assistant.service.ai import call as _brain
 from models import SystemSetting
 
 logger = logging.getLogger(__name__)

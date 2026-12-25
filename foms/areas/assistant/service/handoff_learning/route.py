@@ -60,7 +60,7 @@ from foms.services.brain.errors import BrainError as BrainStoreError
 from foms.services.brain.gates import FAIL, text_gates
 from foms.services.brain.proposals import Proposer
 from foms.services.brain.store import current_object
-from foms.services.cs_agent import handoff_learning_held as held
+from foms.areas.assistant.service.handoff_learning import held
 
 logger = logging.getLogger(__name__)
 __all__ = ["DROPPED", "Said", "after_filed", "clash_line", "file_proposals"]

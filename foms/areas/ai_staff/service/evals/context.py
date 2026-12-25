@@ -13,7 +13,7 @@ from foms.areas.assistant.service.edit.detail_settings import switch_value
 from foms.areas.assistant.service.full_conversation import read_talk
 from foms.areas.assistant.service.handoff.learn_settings import EVAL_LIVE_CONTEXT_FIELD
 from foms.areas.assistant.service.masking.mask import leak_counts
-from foms.services.cs_agent import brain_prompt as prompt
+from foms.areas.assistant.service.ai import prompt
 
 logger = logging.getLogger(__name__)
 __all__ = ["LIVE", "STORED", "expand", "live_turns"]

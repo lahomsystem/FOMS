@@ -25,6 +25,7 @@ from foms.areas.assistant.service.image.ai import merged as merge_image_usage
 from foms.areas.assistant.service.knowledge_doc import ApprovedKnowledge
 from foms.areas.assistant.service.quote.ai import QUOTE_INTENT, QuoteAsk, extract_quote
 from foms.areas.assistant.service.quote.calc import (
+    BuildRule,
     HUMAN_RULE_UNREADABLE,
     QuoteOutcome,
     RuleUnreadable,
@@ -117,14 +118,14 @@ def merge_usage(result: DraftResult, step: Optional[QuoteStep]) -> DraftResult:
 
 
 def _catalog(reader: Callable[[], Catalog], chat_id: str) -> Optional[Catalog]:
-    """계산기 설정(못 읽거나 라홈 제품이 없으면 ``None`` — 예전 그대로 초안)."""
+    """계산기 설정(못 읽거나 회사 브랜드 제품이 없으면 ``None`` — 예전 그대로 초안)."""
     try:
         catalog = reader()
     except (SQLAlchemyError, OSError) as exc:
         logger.warning("[CS 견적] 계산기 설정을 못 읽어 계산 없이 초안 chat=%s why=%s", chat_id, type(exc).__name__)
         return None
     if not catalog.products_of():
-        logger.warning("[CS 견적] 계산기에 라홈 제품이 없어 계산 없이 초안 chat=%s", chat_id)
+        logger.warning("[CS 견적] 계산기에 라홈 제품이 없어 계산 없이 초안 chat=%s", chat_id)  # noqa: FOMS1 — 로그 글
         return None
     return catalog
 
@@ -147,6 +148,30 @@ def _with_drawing(drawing: Optional[Callable[[QuoteAsk], Any]], ask: QuoteAsk, o
     return dataclasses.replace(outcome, note="\n".join(p for p in (outcome.note, note) if p)), use.usage
 
 
+def _readable_rules(knowledge: ApprovedKnowledge) -> tuple[tuple[BuildRule, ...], bool]:
+    """제작 조건 규칙과, 못 읽은 줄이 있었는지. 못 읽었으면 규칙은 비어 있다."""
+    try:
+        return build_rules(knowledge.items), False
+    except RuleUnreadable as exc:
+        logger.warning("[CS 견적] 제작 조건 줄을 못 읽었다 — 견적 문의면 사람에게 item=%s", exc)
+        return (), True
+
+
+def _calculated(ask: QuoteAsk, catalog: Catalog, rules: tuple[BuildRule, ...], *, session: Any,
+                now: datetime.datetime, summary: Any, price_check: Callable[..., PriceCheck],
+                drawing: Optional[Callable[[QuoteAsk], Any]]) -> QuoteStep:
+    """계산기로 낸 결과. 그림을 읽었으면 두뇌를 부른 횟수에 더한다."""
+    check = price_check(session, catalog, now=now)
+    limits = quote_limits(session)  # 최소 길이 · 반통 기준(설정 → 없으면 코드 상수 — 7.8 다음 4)
+    outcome = evaluate(ask, catalog, rules, check=check, now=now, limits=limits)
+    outcome, image_usage = _with_drawing(drawing, ask, outcome, catalog=catalog, rules=rules, check=check, now=now,
+                                         limits=limits)
+    summary.brain_calls += int(image_usage is not None)
+    return QuoteStep(outcome.status, lines=outcome.lines, allowed=outcome.allowed, note=outcome.note,
+                     human=outcome.code if outcome.status == STATUS_HUMAN else None,
+                     usage=merge_image_usage(ask, image_usage), code=outcome.code, item_names=outcome.item_names)
+
+
 def prepare(*, session: Any, knowledge: ApprovedKnowledge, request: DraftRequest, texts: Iterable[str],
             now: datetime.datetime, stop: Any, summary: Any, quoter: Optional[Callable[..., QuoteAsk]] = None,
             catalog_reader: Optional[Callable[[], Catalog]] = None,
@@ -162,11 +187,7 @@ def prepare(*, session: Any, knowledge: ApprovedKnowledge, request: DraftRequest
     catalog = _catalog(catalog_reader or read_catalog, request.chat_id)
     if catalog is None:
         return None
-    try:
-        rules, unreadable = build_rules(knowledge.items), False
-    except RuleUnreadable as exc:
-        logger.warning("[CS 견적] 제작 조건 줄을 못 읽었다 — 견적 문의면 사람에게 item=%s", exc)
-        rules, unreadable = (), True
+    rules, unreadable = _readable_rules(knowledge)
     stop.check()  # 두뇌 전
     summary.brain_calls += 1
     choice = store_choice(request.messages, catalog)  # 톡톡 상품 문의 줄의 정해 둔 짝(없으면 예전 그대로)
@@ -182,19 +203,12 @@ def prepare(*, session: Any, knowledge: ApprovedKnowledge, request: DraftRequest
         step = QuoteStep(STATUS_NOT_QUOTE, usage=ask)
     elif unreadable:
         step = QuoteStep(STATUS_HUMAN, human=HUMAN_RULE_UNREADABLE, usage=ask)
-    elif store_human:  # 계산기에 없는 스토어 상품(사장님 11-13 '계산 없이 직원에게')
+    elif store_human:  # 계산기에 없는 스토어 상품 — 계산하지 않고 직원에게
         step = QuoteStep(STATUS_HUMAN, human=HUMAN_STORE_PRODUCT, usage=ask)
     else:
-        check = (price_check or observe)(session, catalog, now=now)
-        limits = quote_limits(session)  # 최소 길이 · 반통 기준(설정 → 없으면 코드 상수 — 7.8 다음 4)
-        outcome = evaluate(ask, catalog, rules, check=check, now=now, limits=limits)
-        outcome, image_usage = _with_drawing(drawing, ask, outcome, catalog=catalog, rules=rules, check=check, now=now,
-                                             limits=limits)
-        summary.brain_calls += int(image_usage is not None)
-        step = QuoteStep(outcome.status, lines=outcome.lines, allowed=outcome.allowed, note=outcome.note,
-                         human=outcome.code if outcome.status == STATUS_HUMAN else None,
-                         usage=merge_image_usage(ask, image_usage), code=outcome.code, item_names=outcome.item_names)
-        step = with_guide(step, choice)  # 화장대 상품이면 '01타입 기본' 안내 줄 · 허용 글(사장님 11-13)
+        step = _calculated(ask, catalog, rules, session=session, now=now, summary=summary,
+                           price_check=price_check or observe, drawing=drawing)
+        step = with_guide(step, choice)  # 화장대 상품이면 '01타입 기본' 안내 줄 · 허용 글
     summary.quotes[step.status] = summary.quotes.get(step.status, 0) + 1
     logger.info("[CS 견적] chat=%s intent=%s status=%s code=%s", request.chat_id,
                 QUOTE_INTENT if ask.quote_request else "other", step.status, step.human or step.code)

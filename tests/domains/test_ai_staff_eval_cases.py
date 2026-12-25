@@ -10,9 +10,7 @@ import datetime
 import json
 
 from db import db_session
-from foms.services.cs_agent import case_material
-from foms.services.cs_agent import settings as st
-from foms.services.cs_agent.brain_cases import CASES_HEAD
+from tests.support.assistant_paths import case_material, CASES_HEAD, settings as st
 from foms.services.datetime_kst import now_utc_naive
 from models import CsAgentTurn, SystemSetting
 from tests.domains.test_ai_staff_evals import (  # noqa: F401 — world 는 시험 틀(fixture)

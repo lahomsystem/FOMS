@@ -9,9 +9,7 @@ from __future__ import annotations
 import pytest
 
 from db import db_session
-from foms.services.cs_agent import brain_instructions as bi
-from foms.services.cs_agent import brain_prompt as bp
-from foms.services.cs_agent import settings as st
+from tests.support.assistant_paths import brain_instructions as bi, brain_prompt as bp, settings as st
 from tests.domains.test_cs_admin_panel_api import API, env, login  # noqa: F401 — env 는 픽스처
 from tests.domains.test_cs_brain import request
 from tests.domains.test_cs_brain_settings import actor, call, configure  # noqa: F401 — actor 는 픽스처

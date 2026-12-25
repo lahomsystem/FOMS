@@ -16,13 +16,10 @@ from pathlib import Path
 from werkzeug.security import generate_password_hash
 
 from db import db_session
-from foms.services.cs_agent import quote_brain as qb
-from foms.services.cs_agent import quote_calc as qc
-from foms.services.cs_agent import quote_check as qk
-from foms.services.cs_agent import quote_rules as qr
-from foms.services.cs_agent import settings as st
-from foms.services.cs_agent.drafting_pass import DraftPass
-from foms.services.cs_agent.knowledge_doc import KnowledgeItem
+from tests.support.assistant_paths import (
+    DraftPass, KnowledgeItem, quote_brain as qb, quote_calc as qc, quote_check as qk, quote_rules as qr,
+    settings as st,
+)
 from foms.services.wdcalculator import catalog as cat
 from foms.services.wdcalculator import pricing
 from models import SystemSetting, User

@@ -16,8 +16,7 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.orm import sessionmaker
 
-from foms.services.cs_agent import loop, report
-from foms.services.cs_agent.state import KST
+from tests.support.assistant_paths import KST, loop, report
 from models import ChannelInboundEventLog, CsAgentMessage, Notification, NotificationUserState, SystemSetting, User
 from tests.support.cs_agent_fakes import FakeReader, at, chat_snap, derived, entity, weekdays_only
 

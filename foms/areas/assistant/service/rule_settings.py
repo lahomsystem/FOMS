@@ -9,7 +9,7 @@ from foms.areas.assistant.service.image.rules import WALL_SIDE_MM
 from foms.areas.assistant.service.quote.rules import HINGE_HALF_MM, HINGE_MIN_MM, QuoteLimits, SLIDE_MIN_MM
 from foms.areas.assistant.service.settings import check_value
 from foms.areas.assistant.service.settings_field import Field, KIND_INT
-from models import SystemSetting
+from models import SystemSetting  # noqa: FOMS1 — 늘 새로 읽고 값이 dict 가 아니면 경고해야 하는데 core 함수는 그것을 빈 dict 로 바꾼다
 
 logger = logging.getLogger(__name__)
 
@@ -18,7 +18,7 @@ __all__ = [
     "quote_limits", "rule_values", "wall_side_from", "wall_side_mm",
 ]
 QUOTE_RULES_KEY, DIMENSION_RULES_KEY = "cs_quote_rules", "drawing_dimension_rules"
-_GROUP_QUOTE, _GROUP_DRAWING = "견적 규칙(라홈 규격)", "그림 읽기 치수"
+_GROUP_QUOTE, _GROUP_DRAWING = "견적 규칙(라홈 규격)", "그림 읽기 치수"  # noqa: FOMS1 — 설정 화면에 보이는 묶음 이름
 
 QUOTE_FIELDS: tuple[Field, ...] = (
     Field("hinge_min_mm", "여닫이 최소 가로", KIND_INT, HINGE_MIN_MM, _GROUP_QUOTE, low=300, high=10_000, unit="mm"),
