@@ -28,7 +28,7 @@ from tools.qa.page_text import rounded
 from tools.qa.remote_run.run import NEVER_RAN, Job, exit_code, is_working_folder
 from tools.qa.same_actions import STOPPED, Record, differences, verdict
 from tools.qa.side_by_side import differ
-from tools.qa.stage_same import Reply, Stage, TooMany, back_to_old, masked, outline, outside_repository, redrawn
+from tools.qa.stage_same import Reply, Stage, TooMany, back_to_old, masked, outline, outside_repository, redrawn, walk
 from tools.qa.wrong_copies import read_report
 from tools.qa.wrong_copies import verdict as wrong_verdict
 from tools.qa.wrong_list import Wrong, wrongs_in
@@ -384,3 +384,16 @@ def test_a_wrong_copy_is_caught_only_by_a_test_that_ran(tmp_path, cases, said):
     report.write_text(f"<testsuites><testsuite>{cases}</testsuite></testsuites>", encoding="utf-8")
     assert wrong_verdict(read_report(report))[0] == said
     assert wrong_verdict(read_report(tmp_path / "none.xml"))[0] == "안 열림"
+
+
+@pytest.mark.parametrize(("body", "blank"), [(["DIV|class=erp-completion|"], []), ([], ["처음"])])
+def test_스테이징_견주기는_본문을_못_찾은_장면을_적는다(body: list[str], blank: list[str]) -> None:
+    class Page:
+        def goto(self, *_: object, **__: object) -> None: ...
+
+        def wait_for_timeout(self, _: int) -> None: ...
+
+        def evaluate(self, _: str, screen: object = None) -> list[str] | None:
+            return [*body, "초점=BODY", "주소=/x"] if screen else None
+
+    assert walk(Page(), profile_of("completion"), [], []).blank == blank
