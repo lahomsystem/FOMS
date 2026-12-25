@@ -2,8 +2,13 @@
 
 from sqlalchemy import func, or_
 
-from foms.services.notifications.recipients import broad_recipient_ids, manager_name_recipient_ids, team_condition
+from foms.core.old_place import look_up_each_time
+from foms.services.notifications import recipients
 from models import User
+
+broad_recipient_ids = look_up_each_time(recipients, recipients.broad_recipient_ids)
+manager_name_recipient_ids = look_up_each_time(recipients, recipients.manager_name_recipient_ids)
+team_condition = look_up_each_time(recipients, recipients.team_condition)
 
 
 def resolve_notification_recipient_user_ids(
