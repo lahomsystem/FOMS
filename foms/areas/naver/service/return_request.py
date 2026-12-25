@@ -34,7 +34,7 @@ from foms.areas.naver.service.link_state import FulfillmentError, _naver_dispatc
 from foms.services.datetime_kst import now_utc_naive
 from models import ExternalOrderLink
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.integrations.naver_commerce.fulfillment")
 
 #: 반품 **승인**을 걸 수 있는 클레임 상태. 이 밖이면 부르지 않는다.
 #:

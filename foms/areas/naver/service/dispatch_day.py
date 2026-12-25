@@ -8,6 +8,7 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
+from foms.areas.naver.service.claim_phase import CLAIM_PHASE_DONE, extract_claim, is_money_back_claim
 from foms.areas.naver.service.claim_state import claim_blocked_rows, is_partial_canceled
 from foms.areas.naver.service.dispatch_targets import (
     BulkDispatchTarget,
@@ -21,10 +22,9 @@ from foms.areas.naver.service.dispatch_targets import (
     _sent_stamp,
 )
 from foms.areas.naver.service.link_state import household_key
-from foms.services.integrations.naver_commerce import mapping
 from models import ExternalOrderLink
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.integrations.naver_commerce.bulk_dispatch")
 
 
 def build_day_summary(session: Session, *, on_date: str) -> list[BulkDispatchTarget]:
@@ -137,8 +137,8 @@ def _mark_repay_superseded(targets: list[BulkDispatchTarget]) -> None:
 def all_money_back_settled(snapshots: list[Any]) -> bool:
     """이 집이 **전부 취소·반품 확정**인가 — 집 단위 클레임 판정의 SSOT.
 
-    판정 축은 :func:`mapping.extract_claim` 이 뽑은 ``phase`` 가
-    :data:`mapping.CLAIM_PHASE_DONE` 이고 :func:`mapping.is_money_back_claim` 인 것 —
+    판정 축은 :func:`extract_claim` 이 뽑은 ``phase`` 가
+    :data:`CLAIM_PHASE_DONE` 이고 :func:`is_money_back_claim` 인 것 —
     돈이 되돌아간 클레임이 **확정**된 상태다. 이웃 모듈
     :data:`ghost_orders.GHOST_CLAIM_PHASES` 는 요청·진행 단계까지 담는데, 그쪽은 "유령
     후보로 볼 것인가"라 안전측으로 넓힌 축이다. 여기서 그 축을 쓰면 거부되면 되살아날
@@ -153,10 +153,10 @@ def all_money_back_settled(snapshots: list[Any]) -> bool:
         bool: 비어 있지 않고 전부 확정 취소·반품이면 True(``all([])`` 은 참이라 빈 집은
         False 로 답한다 — 근거 없이 "취소된 집"이라 말하지 않는다).
     """
-    claims = [mapping.extract_claim(snapshot or {}) for snapshot in snapshots]
+    claims = [extract_claim(snapshot or {}) for snapshot in snapshots]
     return bool(claims) and all(
-        (claim.get("phase") or "") == mapping.CLAIM_PHASE_DONE
-        and mapping.is_money_back_claim(claim)
+        (claim.get("phase") or "") == CLAIM_PHASE_DONE
+        and is_money_back_claim(claim)
         for claim in claims
     )
 

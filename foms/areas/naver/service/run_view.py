@@ -11,28 +11,28 @@ from flask import g
 
 from foms.areas.naver.service.run_now_access import can_run_ingest_now
 from foms.services.datetime_kst import format_datetime_kst, get_today_kst
-from foms.services.integrations.naver_commerce import app_expiry, backfill as bf, watermark as wm
+from foms.areas.naver.service import app_expiry, backfill, watermark
 
 
 def _backfill_defaults() -> dict[str, str]:
     """소급 수집 날짜 칸의 기본값(시작·종료, ``YYYY-MM-DD``).
 
     끝은 어제다 — 오늘 구간은 5분 주기 정상 스윕이 이미 맡는다. 시작은 상한
-    (:data:`~foms.services.integrations.naver_commerce.backfill.MAX_RANGE`)만큼 앞이다.
+    (:data:`~foms.areas.naver.service.backfill.MAX_RANGE`)만큼 앞이다.
 
     Returns:
         ``{"start", "end"}``.
     """
 
     end = get_today_kst() - datetime.timedelta(days=1)
-    start = end - bf.MAX_RANGE + datetime.timedelta(days=1)
+    start = end - backfill.MAX_RANGE + datetime.timedelta(days=1)
     return {"start": start.isoformat(), "end": end.isoformat()}
 
 
 def _watermark_view(db) -> dict[str, Any]:
     """워터마크 상태를 화면 표시용으로 편다."""
 
-    state = wm.read_state(db)
+    state = watermark.read_state(db)
     return {
         # 원문 두 값은 **지문**(:func:`_watermark_rev`)이 쓰는 축이라 모양을 바꾸지 않는다.
         "last_success_to": state.get("last_success_to"),

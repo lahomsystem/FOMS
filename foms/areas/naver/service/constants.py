@@ -38,4 +38,4 @@ def default_orderer_name() -> str:
     스마트스토어는 우리 회사 것이라 발주사는 늘 우리 브랜드다. 주문한 사람은 ``parties.buyer`` 에
     따로 둔다. 이 값에 따라 알림톡 발신 이름 · 도면 로고 · 맡는 팀 · 견적서 양식이 갈린다.
     """
-    return current_company().brand_label
+    return current_company().default_orderer

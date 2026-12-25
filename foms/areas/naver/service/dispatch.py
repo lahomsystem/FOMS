@@ -23,7 +23,7 @@ from foms.areas.naver.service.link_state import (
 from foms.services.datetime_kst import now_utc_naive
 from models import ExternalOrderLink
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.integrations.naver_commerce.fulfillment")
 
 
 def dispatch_order(session: Session, client: Any, *, link_id: int,

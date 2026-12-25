@@ -18,7 +18,7 @@ from foms.core.auth import log_access, login_required, role_required
 from foms.core.db import get_db
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.feature_flags import is_naver_workbench_enabled
-from foms.services.jobs.queue import enqueue_naver_refresh
+from foms.core.jobs import enqueue_naver_refresh
 from models import ExternalOrderLink
 
 __all__ = ["NEW_VIEWS"]

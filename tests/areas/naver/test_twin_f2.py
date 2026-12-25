@@ -441,9 +441,10 @@ def test_남기는_로그가_같다(twin, caplog) -> None:
         rows = _plant("실패", [_row(_failed("confirm")), _row(_failed("return"))])
         twin.same(_many("clear_failure"), DB, None, [{"link_id": rows[0].id}] * 2)
         twin.same(OLD + "_clear_settled_failures", rows, approve_action="return-approve", stamp=dt.datetime(2026, 9, 1))
-    old = [(row.levelname, row.getMessage()) for row in caplog.records if row.name.endswith(".fulfillment")]
-    new = [(row.levelname, row.getMessage()) for row in caplog.records
-           if row.name.endswith(("naver.service.cancel", "naver.service.place_order"))]
+    # 새 코드도 옛 로거 이름을 쓰므로 어느 파일이 남겼는지로 가른다.
+    said = [(row.name, row.levelname, row.getMessage(), row.filename) for row in caplog.records if row.name.endswith(".fulfillment")]
+    old = [one[:3] for one in said if one[3] == "fulfillment.py"]
+    new = [one[:3] for one in said if one[3] in ("cancel.py", "place_order.py")]
     assert old == new and len(new) == 10
 
 

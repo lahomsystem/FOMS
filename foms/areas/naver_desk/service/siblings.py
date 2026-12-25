@@ -7,13 +7,14 @@ from typing import Any, Optional
 from foms.areas.naver.service.claim_state import cancel_locks_household_state, is_partial_canceled
 from foms.areas.naver.service.household import is_place_pending
 from foms.areas.naver.service.link_state import household_key
+from foms.areas.naver.service.claim_plan import plan_claim_scope
+from foms.areas.naver.service.household import links_of_group
 from foms.areas.naver.service.link_summary import summarize_snapshot
 from foms.areas.naver_desk.queries.links import _fetch_links
 from foms.areas.naver_desk.schemas.labels import CONFIRMED_PLACE_VALUES
 from foms.areas.naver_desk.service.group_queue import _group_queue
 from foms.areas.naver_desk.service.members import _link_payment_amount
 from foms.areas.naver_desk.service.order_facts import order_has_spec_rows
-from foms.services.integrations.naver_commerce import fulfillment
 from models import ExternalOrderLink, Order
 
 
@@ -311,8 +312,8 @@ def _claim_plan_view(db, link: ExternalOrderLink, action: str,
         ``quantity``·``amount``.
     """
 
-    members = links if links is not None else fulfillment.links_of_group(db, link.id)
-    plan = fulfillment.plan_claim_scope(members, action=action,
+    members = links if links is not None else links_of_group(db, link.id)
+    plan = plan_claim_scope(members, action=action,
                                         product_order_ids=product_order_ids)
     by_id = {int(row.id): row for row in members}
     rows: list[dict[str, Any]] = []

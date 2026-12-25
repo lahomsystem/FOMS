@@ -13,7 +13,7 @@ DB 가 필요 없는 함수는 fixture 도 필요 없다::
 
     same_answer("mapping:extract_claim", detail)
 
-이름은 ``옛 파일 이름:함수 이름`` 이다. 새 함수는 ``tools/qa/moves/naver/R18-all.json`` 에서 찾는다. 표에 없는 것은
+이름은 ``옛 파일 이름:함수 이름`` 이다. 새 함수는 ``tools/qa/moves/naver/R18-whole.json`` 에서 찾는다. 표에 없는 것은
 ``(옛 함수, 새 함수)`` 로 넘긴다.
 
 견주는 것(``BRANCHES``):

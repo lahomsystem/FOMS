@@ -15,12 +15,12 @@ from foms.areas.naver.service.dispatch_preview import select_sendable
 from foms.areas.naver.service.dispatch_targets import BULK_DISPATCH_LIMIT
 from foms.services.common.business_calendar import is_business_day
 from foms.services.datetime_kst import now_kst, now_utc_naive
-from foms.services.jobs.queue import enqueue_naver_fulfillment
+from foms.core.jobs import enqueue_naver_fulfillment
 from foms.services.notifications.facts import safe_facts
 from foms.services.notifications.recipients import fan_out_new_notification
 from models import Notification, SecurityLog
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.integrations.naver_commerce.auto_dispatch")
 
 #: 감사 원장 태그. 수동 실행(``NAVER_INGEST_BULK_DISPATCH_ENQUEUE``)과 **가른다** —
 #: 나중에 "이건 사람이 눌렀나 자동인가"를 물을 때 답할 수 있어야 한다.

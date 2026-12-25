@@ -21,7 +21,7 @@ from foms.services.datetime_kst import now_kst
 from foms.services.orders.erp_policy_constants import STAGE_LABELS
 from models import ExternalOrderLink
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.integrations.naver_commerce.ghost_orders")
 
 #: 취소된 주문으로 세는 단계. 거부 · 철회된 주문은 살아 있으므로 뺀다.
 GHOST_CLAIM_PHASES = (CLAIM_PHASE_DONE, CLAIM_PHASE_REQUESTED, CLAIM_PHASE_PROGRESS)

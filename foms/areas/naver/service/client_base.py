@@ -4,17 +4,16 @@ from __future__ import annotations
 
 import base64
 import logging
-import os
 import time
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Iterator, Optional, Protocol
 
 import bcrypt
-import redis
 
+from foms.core.cache import get_dashboard_redis
 from foms.core.threads import Lock
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.integrations.naver_commerce.client")
 
 
 BASE_URL = "https://api.commerce.naver.com/external"
@@ -223,15 +222,9 @@ class RedisTokenCache:
 
 
 def default_token_cache() -> TokenCache:
-    """REDIS_URL이 있으면 Redis 캐시, 없거나 연결 실패면 메모리 캐시를 준다."""
-    redis_url = os.environ.get("REDIS_URL")
-    if not redis_url:
-        return MemoryTokenCache()
-    try:
-        return RedisTokenCache(redis.Redis.from_url(redis_url, socket_timeout=2))
-    except Exception as exc:  # noqa: BLE001 — 주소가 틀려도 주문은 계속 받는다
-        logger.warning("[NAVER] Redis 토큰 캐시 초기화 실패(메모리 폴백): %s", exc)
-        return MemoryTokenCache()
+    """바탕의 Redis 연결이 있으면 거기에, 없거나 연결하지 못하면 메모리에 토큰을 둔다."""
+    client = get_dashboard_redis()
+    return MemoryTokenCache() if client is None else RedisTokenCache(client)
 
 
 def build_signature(client_id: str, client_secret: str, timestamp_ms: int) -> str:

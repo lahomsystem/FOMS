@@ -20,7 +20,7 @@ from foms.areas.naver.schemas.settle_fields import (
 )
 from foms.areas.naver.service.backfill import CALL_INTERVAL_SECONDS
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.integrations.naver_commerce.settle_sync")
 
 
 @dataclass

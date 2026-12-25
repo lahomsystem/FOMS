@@ -19,7 +19,7 @@ from foms.areas.naver.service.link_state import household_key
 from foms.services.phone_search import normalize_phone_digits
 from models import ExternalOrderLink
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.integrations.naver_commerce.order_candidates")
 
 #: 후보를 찾는 기간(일). 가구는 실측·제작·시공까지 몇 달이 걸려 차액 결제가 늦게 온다.
 CANDIDATE_WINDOW_DAYS = 180

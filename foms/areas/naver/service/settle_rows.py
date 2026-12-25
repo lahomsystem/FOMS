@@ -10,7 +10,7 @@ from typing import Any, Optional, Sequence
 
 from foms.areas.naver.schemas.settle_fields import _AMOUNT, _DATE
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.integrations.naver_commerce.settle_sync")
 
 
 def parse_settle_date(value: Any) -> Optional[date]:

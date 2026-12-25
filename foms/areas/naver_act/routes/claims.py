@@ -13,7 +13,7 @@ from foms.areas.naver_desk.service.state import _fulfillment_state
 from foms.core.auth import log_access, login_required, role_required
 from foms.core.db import get_db
 from foms.services.feature_flags import is_naver_return_reject_enabled, is_naver_workbench_enabled
-from foms.services.jobs.queue import enqueue_naver_cancel, enqueue_naver_return, enqueue_naver_return_reject
+from foms.core.jobs import enqueue_naver_cancel, enqueue_naver_return, enqueue_naver_return_reject
 from models import OrderEvent
 
 __all__ = ["NEW_VIEWS"]

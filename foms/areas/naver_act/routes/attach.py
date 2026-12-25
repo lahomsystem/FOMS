@@ -27,7 +27,7 @@ from models import Order, OrderEvent
 
 __all__ = ["NEW_VIEWS"]
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.web.admin.naver_ingest")
 
 
 def _record_link_history(db: Session, *, order_id: int, link_id: int, event_type: str,

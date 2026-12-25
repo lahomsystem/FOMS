@@ -19,7 +19,7 @@ from foms.services.datetime_kst import now_utc_naive
 from foms.services.phone_search import normalize_phone_digits
 from models import ExternalOrderLink, Order
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.integrations.naver_commerce.bulk_dispatch")
 
 #: 안 붙은 수집분을 얼마나 뒤로 훑을지(일). 이보다 오래된 미연결분은 오늘 실측 건의
 #: 짝일 가능성이 낮고, 훑는 값이 커지면 대시보드 렌더가 그만큼 느려진다.

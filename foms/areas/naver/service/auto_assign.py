@@ -13,7 +13,7 @@ from foms.areas.naver.queries.holdbox import is_owned_by, only_active_user_named
 from foms.areas.naver.service.constants import OWNER_USERNAME
 from foms.services.orders.assignment import replace_sales_owner_in_tx
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.integrations.naver_commerce.auto_assign")
 
 #: 저절로 배정했을 때 남기는 교체 사유. 사람이 지정한 것과 구분하려고 글을 고정한다.
 AUTO_ASSIGN_REASON = "ERP 주문담당자 입력에 따른 자동 배정"

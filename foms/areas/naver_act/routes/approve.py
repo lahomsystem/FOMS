@@ -15,7 +15,7 @@ from foms.services.feature_flags import (
     is_naver_return_approve_enabled,
     is_naver_workbench_enabled,
 )
-from foms.services.jobs.queue import enqueue_naver_cancel_approve, enqueue_naver_return_approve
+from foms.core.jobs import enqueue_naver_cancel_approve, enqueue_naver_return_approve
 from models import OrderEvent
 
 __all__ = ["NEW_VIEWS"]

@@ -15,7 +15,7 @@ from foms.areas.naver_desk.service.rows import _actionable_count
 from foms.areas.naver_desk.service.work_groups import _work_groups
 from foms.services.common.dashboard_cache import get_dashboard_redis
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.integrations.naver_commerce.triage_count")
 
 #: nav 뱃지 캐시 수명(초). 30초.
 TRIAGE_COUNT_CACHE_TTL_SEC = 30

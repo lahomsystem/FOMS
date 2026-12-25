@@ -29,7 +29,7 @@ from foms.areas.naver.service.household_facts import (
 from foms.areas.naver.service.repay_marks import stage_label
 from models import Order
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.integrations.naver_commerce.order_candidates")
 
 #: 세는 클레임 단계. 거부 · 철회된 클레임은 살아 있는 결제다.
 COUNTED_PHASES = (CLAIM_PHASE_DONE, CLAIM_PHASE_REQUESTED, CLAIM_PHASE_PROGRESS)

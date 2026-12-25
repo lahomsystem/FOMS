@@ -24,7 +24,7 @@ from foms.services.orders.soft_delete import soft_delete_order
 from foms.services.orders.state_axes import read_deleted
 from models import ExternalOrderLink, Order
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.integrations.naver_commerce.promotion")
 
 
 def _find_link(session: Session, link_id: int) -> ExternalOrderLink:

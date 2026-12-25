@@ -16,7 +16,7 @@ from foms.areas.naver.service.household import links_of_house
 from foms.areas.naver.service.order_fields import build_payment_info
 from models import ExternalOrderLink
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.integrations.naver_commerce.promotion")
 
 
 def summarize_link_household(session: Session, *, link_id: int,

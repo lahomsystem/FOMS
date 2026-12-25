@@ -1,0 +1,6 @@
+{
+  "_is_lahom_orderer": {
+    "why": "회사 이름을 글자로 적지 않고 회사 표의 brand_keyword 로 본다",
+    "test": "tests/areas/naver/test_twin_j4.py::test_우리_회사_주문만_고른다"
+  }
+}

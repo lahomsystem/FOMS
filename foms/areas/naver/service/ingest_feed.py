@@ -25,7 +25,7 @@ from foms.areas.naver.service.link_mirror import claim_mirror_values
 from foms.areas.naver.service.order_fields import group_key_text
 from models import ExternalOrderLink
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.integrations.naver_commerce.ingest")
 
 # 값은 constants.py 에 있다. 화면 코드는 거기서 읽는다. 이 모듈을 부르면 워커만 써야 할 수집 코드가
 # 웹까지 딸려 온다.

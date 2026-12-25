@@ -23,7 +23,7 @@ from foms.areas.naver.service.household import links_of_group
 from foms.services.datetime_kst import now_utc_naive, to_utc_naive
 from models import ExternalOrderLink
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.integrations.naver_commerce.claim_watch")
 
 
 def refresh_claims(

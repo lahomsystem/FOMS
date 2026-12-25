@@ -7,7 +7,7 @@ from flask import jsonify, session
 from foms.areas.naver.service.run_view import _can_run_now, _run_summary_text, _watermark_rev, _watermark_view
 from foms.core.auth import log_access, login_required, role_required
 from foms.core.db import get_db
-from foms.services.jobs.queue import enqueue_naver_order_sync, get_rq_runtime_status
+from foms.core.jobs import enqueue_naver_order_sync, get_rq_runtime_status
 from models import ExternalOrderLink
 
 __all__ = ["NEW_VIEWS"]

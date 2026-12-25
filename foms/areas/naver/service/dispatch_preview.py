@@ -16,10 +16,11 @@ from foms.areas.naver.service.constants import CHANNEL
 from foms.areas.naver.service.dispatch_day import build_day_summary, select_targets
 from foms.areas.naver.service.dispatch_targets import BULK_DISPATCH_LIMIT, BulkDispatchTarget, _measurement_order_ids
 from foms.areas.naver.service.unlinked_matches import find_unlinked_matches
-from foms.services.integrations.naver_commerce import backfill as bf
+from foms.areas.naver.service import backfill
+from foms.core.company import current_company
 from models import ExternalOrderLink, Order
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.integrations.naver_commerce.bulk_dispatch")
 
 #: 수집 커버리지 시작에 두는 안전 여유(일). ERP 접수일은 네이버 주문일보다 **뒤**일 수
 #: 있어(며칠 뒤 입력), 접수일이 커버리지 안이어도 원본은 커버리지 밖일 수 있다. 경계
@@ -41,12 +42,12 @@ def coverage_start(session: Session) -> Optional[str]:
         ``YYYY-MM-DD`` 또는 None.
     """
 
-    raw = bf.read_window_start(session)
+    raw = backfill.read_window_start(session)
     return raw[:10] or None
 
 
 def _is_lahom_orderer(sd: Any) -> bool:
-    """발주사가 라홈인가 — ``parties.orderer.name`` 에 '라홈' 포함 여부.
+    """발주사가 우리 브랜드인가 — ``parties.orderer.name`` 에 회사 표의 ``brand_keyword`` 가 들어 있는지.
 
     판정 규칙은 브랜드 판정(:func:`foms.services.kakao_alimtalk.resolve_brand`)·도면 로고
     (``drawing_wizard_defaults._resolve_logo``)와 같다. 발주사가 비어 있으면 라홈이 아니다 —
@@ -66,7 +67,7 @@ def _is_lahom_orderer(sd: Any) -> bool:
     orderer = parties.get("orderer")
     if not isinstance(orderer, dict):
         return False
-    return "라홈" in str(orderer.get("name") or "")
+    return current_company().brand_keyword in str(orderer.get("name") or "")
 
 
 def classify_unsendable(session: Session, *, on_date: str,

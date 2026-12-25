@@ -13,7 +13,7 @@ from foms.areas.naver.service.claim_state import cancel_locks_household_state, i
 from foms.areas.naver.service.link_state import FulfillmentError, _state, _write_state
 from models import ExternalOrderLink
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.integrations.naver_commerce.fulfillment")
 
 
 def _claim_guard(session: Session, links: list[ExternalOrderLink], *,

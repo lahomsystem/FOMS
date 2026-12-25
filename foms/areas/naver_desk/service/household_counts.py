@@ -15,7 +15,7 @@ from foms.areas.naver_desk.queries.links import _fetch_links
 from foms.areas.naver_desk.service.siblings import _SiblingIndex, _claim_blocked_group_keys
 from models import ExternalOrderLink
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.web.admin.naver_ingest")
 
 
 def _mark_sibling_claims(db, queue_links: list[Any],

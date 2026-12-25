@@ -43,7 +43,7 @@ from foms.areas.naver.service.client_orders import OrderCalls
 from foms.areas.naver.service.client_settle import SettleCalls
 from foms.core.cache import cache_name
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.integrations.naver_commerce.client")
 
 
 @dataclasses.dataclass

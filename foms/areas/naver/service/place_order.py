@@ -21,7 +21,7 @@ from foms.areas.naver.service.link_state import FulfillmentError, _state, _write
 from foms.services.datetime_kst import now_utc_naive
 from models import ExternalOrderLink
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.integrations.naver_commerce.fulfillment")
 
 #: 어느 일에서 실패했는지 적히지 않은 기록을 읽는 이름. 실패 목록과 ``확인함`` 이 같은 값을 써야
 #: 화면에 보이는 줄과 지워지는 줄이 같다.

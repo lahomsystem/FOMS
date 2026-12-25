@@ -8,7 +8,7 @@ from typing import Any, Optional
 
 from foms.areas.naver.service.claim_phase import extract_claim
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.integrations.naver_commerce.link_mirror")
 
 #: 사본 컬럼 이름과 상한. 상한은 원본 규격이 아니라 우리가 자르는 길이다 — 채널이 더 긴
 #: 코드를 보내도 사본이 수집을 깨지 않게 한다(마이그레이션 ``nvmirror_00`` 와 같은 값).

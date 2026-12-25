@@ -24,7 +24,7 @@ from foms.areas.naver.service.return_reject import _buyer_claim_superseded
 from foms.services.datetime_kst import now_utc_naive
 from models import ExternalOrderLink
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.integrations.naver_commerce.fulfillment")
 
 #: 집 전체를 취소할 때 클레임이 걸려 뺀 상품주문에 적는 까닭.
 CANCEL_BLOCKED_TEXT = ("이미 취소·반품·교환이 걸린 상품주문입니다 — 취소를 보내지 않았습니다. "

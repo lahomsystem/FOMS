@@ -20,7 +20,7 @@ from foms.areas.naver.service.return_request import RETURN_APPROVABLE_STATUSES, 
 from foms.services.datetime_kst import now_utc_naive
 from models import ExternalOrderLink
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.integrations.naver_commerce.fulfillment")
 
 #: 취소 **승인**을 걸 수 있는 클레임 상태 (2026-09-01 공식 흐름도 규정 문장).
 #:

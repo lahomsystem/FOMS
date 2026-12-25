@@ -15,7 +15,7 @@ from foms.areas.naver.service.client_base import (
     iter_time_windows,
 )
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.integrations.naver_commerce.client")
 
 
 class OrderCalls:

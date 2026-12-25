@@ -9,6 +9,7 @@ import json as _json
 
 from flask import jsonify, request, session, url_for
 
+from foms.areas.naver.service.accounts import resolve_ingest_account_ids
 from foms.areas.naver.service.failure_reason import _failure_reason
 from foms.areas.naver.service.promotion import PromotionError, promote_link_to_order
 from foms.core.auth import log_access, login_required, role_required
@@ -20,7 +21,7 @@ from models import ExternalOrderLink
 
 __all__ = ["NEW_VIEWS"]
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.web.admin.naver_ingest")
 
 
 @login_required
@@ -38,8 +39,6 @@ def naver_ingest_create_order(link_id: int):
 
     db = get_db()
     try:
-        from foms.services.integrations.naver_commerce.accounts import resolve_ingest_account_ids
-
         actor_user_id, owner_user_id = resolve_ingest_account_ids(db)
     except Exception as exc:  # noqa: BLE001 - 계정 문제는 사용자에게 사유를 그대로 보여준다
         logger.warning("[NAVER] 수집 계정 확인 실패 link=%s: %s", link_id, exc)

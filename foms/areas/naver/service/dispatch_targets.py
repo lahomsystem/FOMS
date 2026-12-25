@@ -8,13 +8,13 @@ from typing import Any, Optional
 from sqlalchemy import and_, func
 from sqlalchemy.orm import Session
 
+from foms.areas.naver.service.axes import extract_delivery
 from foms.areas.naver.service.claim_guard import HEALTHY_SYNC_STATUSES
 from foms.areas.naver.service.claim_reasons import CLOSE_NOW_RELATIONS
 from foms.areas.naver.service.claim_state import cancel_locks_household_state, claim_blocked_rows, is_partial_canceled
 from foms.areas.naver.service.constants import CHANNEL
 from foms.areas.naver.service.household import is_dispatch_pending
 from foms.services.datetime_kst import format_datetime_kst
-from foms.services.integrations.naver_commerce import mapping
 from foms.services.measurement_read_model import apply_measurement_dashboard_order_scope
 from models import ExternalOrderLink, Order, OrderScheduleDate
 
@@ -50,7 +50,7 @@ def dispatch_pending_clause():
         AND coalesce(CAST(((external_order_links.raw_snapshot -> 'delivery')
                        ->> 'sendDate') AS VARCHAR), '') = ''
 
-    **알려진 어긋남 1개(수용)**: :func:`mapping.extract_delivery` 는 최상위 ``delivery`` 가
+    **알려진 어긋남 1개(수용)**: :func:`extract_delivery` 는 최상위 ``delivery`` 가
     없으면 ``productOrder.delivery`` → ``order.delivery`` 로 내려가지만 이 SQL 은 최상위만
     본다. 수집 파이프라인이 저장하는 모양은 최상위라 실데이터는 같다.
 
@@ -205,7 +205,7 @@ def _naver_send_date(link: ExternalOrderLink) -> str:
     Returns:
         ``delivery.sendDate`` 원문(공백 제거).
     """
-    return str(mapping.extract_delivery(link.raw_snapshot or {}).get("send_date") or "").strip()
+    return str(extract_delivery(link.raw_snapshot or {}).get("send_date") or "").strip()
 
 
 def _is_dispatched(link: ExternalOrderLink) -> bool:

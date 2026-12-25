@@ -12,7 +12,7 @@ from foms.areas.naver.service.detail import NaverMappingError, extract_shipping_
 from foms.areas.naver.service.order_fields import build_payment_info
 from foms.areas.naver_dock.schemas.option_copy import _LENGTH_ADDON_HINTS, _text, parse_length_mm, size_option_mm
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.integrations.naver_commerce.dock")
 
 
 def _row_axes(row: dict[str, Any]) -> dict[str, str]:

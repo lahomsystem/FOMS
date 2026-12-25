@@ -15,7 +15,7 @@ from foms.areas.naver.service.order_fields import group_key, is_addon_detail
 from foms.services.datetime_kst import format_datetime_kst
 from models import ExternalOrderLink
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.integrations.naver_commerce.fulfillment")
 
 
 class FulfillmentError(RuntimeError):

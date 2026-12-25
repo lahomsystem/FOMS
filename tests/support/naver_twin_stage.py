@@ -32,7 +32,7 @@ if TYPE_CHECKING:
     from tests.support.naver_twin import Side
 
 ROOT = Path(__file__).resolve().parents[2]
-MOVES = ROOT / "tools/qa/moves/naver/R18-all.json"
+MOVES = ROOT / "tools/qa/moves/naver/R18-whole.json"
 _QUEUE_HOME = "foms.services.jobs.queue"
 _PUSH = "foms.services.notifications.push_sender:enqueue_push_for_notification"
 _OUR_MODULES = {"foms", "services", "app", "db", "models"}

@@ -8,8 +8,8 @@
     "test": "tests/areas/naver/test_twin_c2.py::test_new_client_reads_its_settings"
   },
   "default_token_cache": {
-    "why": "몸은 그대로고, 로그를 남기는 곳이 새 파일이 됐다",
-    "test": "tests/areas/naver/test_twin_c2.py::test_new_client_reads_its_settings"
+    "why": "Redis 연결을 따로 만들지 않고 바탕의 것을 쓴다. 연결하지 못하면 전에는 부를 때마다 토큰을 새로 받았고 이제는 메모리에 둔다",
+    "test": "tests/areas/naver/test_twin_c2b.py::test_where_tokens_are_kept"
   },
   "_header_text": {
     "why": "대소문자를 가리지 않고 찾는 일을 작은 함수로 뺐다",

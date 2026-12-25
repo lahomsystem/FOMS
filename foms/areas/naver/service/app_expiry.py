@@ -16,7 +16,7 @@ from foms.services.notifications.facts import safe_facts
 from foms.services.notifications.recipients import fan_out_new_notification
 from models import Notification
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.integrations.naver_commerce.app_expiry")
 
 SETTING_KEY = "naver_app_expiry"
 ENV_KEY = "NAVER_COMMERCE_APP_EXPIRES_ON"

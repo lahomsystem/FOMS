@@ -24,7 +24,7 @@ from foms.areas.naver_desk.service.siblings import (
 from foms.services.common.ept_b7_profile import phase
 from models import ExternalOrderLink, Order
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.web.admin.naver_ingest")
 
 
 def _place_groups(db, *, display: bool = True, links: Optional[list[Any]] = None,

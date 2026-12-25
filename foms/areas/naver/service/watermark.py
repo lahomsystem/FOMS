@@ -12,7 +12,7 @@ from foms.areas.naver.queries.job_state import saved_state
 from foms.areas.naver.service.client_base import KST
 from foms.core.settings import write_setting
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.integrations.naver_commerce.watermark")
 
 SETTING_KEY = "naver_sync_watermark"
 

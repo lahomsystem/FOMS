@@ -47,7 +47,7 @@ from foms.services.orders.soft_delete import read_order_trash
 from foms.services.phone_search import normalize_phone_digits
 from models import ExternalOrderLink, Order
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.integrations.naver_commerce.order_candidates")
 
 
 def _order_block(order: Order) -> dict[str, Any]:

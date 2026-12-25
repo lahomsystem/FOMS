@@ -14,7 +14,7 @@ from foms.services.feature_flags import is_naver_workbench_enabled
 
 __all__ = ["NEW_VIEWS"]
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.web.admin.naver_ingest")
 
 
 @login_required

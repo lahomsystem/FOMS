@@ -17,7 +17,7 @@ from foms.services.erp_display import _erp_coerce_item_price_krw
 from foms.services.orders.order_create import create_order
 from models import ExternalOrderLink
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.integrations.naver_commerce.promotion")
 
 
 class PromotionError(RuntimeError):

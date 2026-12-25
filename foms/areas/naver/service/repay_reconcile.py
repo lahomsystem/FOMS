@@ -14,7 +14,7 @@ from foms.services.erp_display import erp_deposit_amount_from_structured
 from foms.services.orders.soft_delete import soft_delete_order
 from models import Order
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.integrations.naver_commerce.repay_reconcile")
 
 #: 정리하는 두 길. 주문을 그대로 두고 새 결제를 붙이거나(``SUCCEED``), 주문을 휴지통에 보낸다.
 RECONCILE_FORKS = ("SUCCEED", "DISCARD")

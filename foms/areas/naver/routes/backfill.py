@@ -10,8 +10,8 @@ from foms.areas.naver.service.run_view import _expiry_view
 from foms.core.auth import log_access, login_required, role_required
 from foms.core.db import get_db
 from foms.services.datetime_kst import get_today_kst, now_kst
-from foms.services.integrations.naver_commerce import app_expiry, backfill as bf
-from foms.services.jobs.queue import enqueue_naver_backfill, get_rq_runtime_status
+from foms.areas.naver.service import app_expiry, backfill
+from foms.core.jobs import enqueue_naver_backfill, get_rq_runtime_status
 
 __all__ = ["NEW_VIEWS"]
 
@@ -27,7 +27,7 @@ def naver_ingest_backfill():
 
     구간 검사는 **넣기 전에** 여기서 한다. 큐에 들어간 뒤에 거절하면 사람은 "요청했다"는
     말만 듣고 아무 일도 안 일어난 것을 나중에야 안다. 판정 규칙 자체는 서비스와 같은
-    함수(:func:`~foms.services.integrations.naver_commerce.backfill.validate_range`)를 쓴다
+    함수(:func:`~foms.areas.naver.service.backfill.validate_range`)를 쓴다
     — 두 벌이 되면 화면이 통과시킨 구간을 워커가 거절한다.
 
     "지금 수집" 과 같은 워커 판정 규율을 쓴다(확실히 0대일 때만 막는다).
@@ -57,8 +57,8 @@ def naver_ingest_backfill():
     finish = finish + datetime.timedelta(days=1) - datetime.timedelta(milliseconds=1)
     now = now_kst()
     try:
-        begin, finish = bf.validate_range(begin, finish, now=now)
-    except bf.BackfillRangeError as exc:
+        begin, finish = backfill.validate_range(begin, finish, now=now)
+    except backfill.BackfillRangeError as exc:
         return jsonify({"success": False, "data": None, "error": str(exc)}), 400
 
     db = get_db()
@@ -80,7 +80,7 @@ def naver_ingest_backfill():
                      "WORKER 서비스를 확인한 뒤 다시 시도하세요.",
         }), 503
 
-    base_rev = str(bf.read_state(db).get("rev") or "")
+    base_rev = str(backfill.read_state(db).get("rev") or "")
     queued = enqueue_naver_backfill(begin.isoformat(), finish.isoformat())
     log_access(
         "네이버 과거 주문 소급 수집 요청" + ("" if queued else " 실패(큐 없음)"),
@@ -119,7 +119,7 @@ def naver_ingest_backfill_state():
         "done_through", "last_summary", "last_error", "finished_at"}}``.
     """
 
-    state = bf.read_state(get_db())
+    state = backfill.read_state(get_db())
     summary = state.get("last_summary") if isinstance(state.get("last_summary"), dict) else {}
     return jsonify({"success": True, "error": None, "data": {
         "rev": str(state.get("rev") or ""),
@@ -139,7 +139,7 @@ def naver_ingest_set_app_expiry():
     """커머스API 앱 인증 만료일을 사람이 적어 둔다 — 만료 경고(T7)의 **입력면**.
 
     이 값은 API 로 못 읽는다. 커머스API센터 화면의 `인증 기한` 을 사람이 보고 옮겨 적는
-    수밖에 없다. 저장 함수(:func:`~foms.services.integrations.naver_commerce.app_expiry.
+    수밖에 없다. 저장 함수(:func:`~foms.areas.naver.service.app_expiry.
     set_expiry_date`)는 처음부터 있었는데 **값을 넣을 자리가 화면에 없었다** — 그래서
     운영 카드는 늘 `미등록` 이었고, 만료되면 앱이 자동 휴면되어 수집이 전면 중단되는데도
     D-7 경고가 한 번도 뜰 수 없는 상태였다.

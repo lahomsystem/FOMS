@@ -161,24 +161,14 @@ def test_tokens_kept_in_memory():
     same_answer((run, run), fresh(lambda side: side.of("client:MemoryTokenCache")))
 
 
-@pytest.mark.parametrize("url, kind", [
-    (None, "MemoryTokenCache"), ("", "MemoryTokenCache"), ("  ", "MemoryTokenCache"), ("틀린 주소", "MemoryTokenCache"),
-    (" redis://example.test:6379/0", "MemoryTokenCache"), ("redis://example.test:6379/3", "RedisTokenCache"),
-])
-def test_where_tokens_are_kept(caplog, url, kind):
-    """주소가 이상하면 메모리에 두고 계속 돈다. 만들 때는 Redis 에 연결하지 않는다."""
-    def run(make: Any) -> Any:
-        caplog.clear()
-        with mock.patch.dict("os.environ", {} if url is None else {"REDIS_URL": url}):  # 견줌 틀이 지운 뒤에 넣는다
-            cache = make()
-        settings = cache._client.connection_pool.connection_kwargs if hasattr(cache, "_client") else {}
-        plain = {key: value for key, value in settings.items() if isinstance(value, (str, int, float, type(None)))}
-        return type(cache).__name__, plain, _logs(caplog)
-
-    seen = same_answer((run, run), fresh(lambda side: side.of("client:default_token_cache")))
-    assert seen.result[0] == kind
-    assert (kind == "RedisTokenCache") == (seen.result[1].get("socket_timeout") == 2)
-    assert bool(seen.result[2]) == (bool(url) and kind == "MemoryTokenCache")
+@pytest.mark.parametrize("connected", [True, False])
+def test_where_tokens_are_kept(monkeypatch, connected):
+    """바탕의 Redis 연결이 있으면 그것을 쓰고, 없으면 메모리에 두고 계속 돈다. 토큰을 두는 칸 이름은 옛것과 같다."""
+    server = object() if connected else None
+    monkeypatch.setattr("foms.services.common.dashboard_cache.get_dashboard_redis", lambda: server)
+    cache = pair("client:default_token_cache")[1]()
+    assert type(cache).__name__ == ("RedisTokenCache" if connected else "MemoryTokenCache")
+    assert getattr(cache, "_client", None) is server
 
 
 @pytest.mark.parametrize("name", [

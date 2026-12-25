@@ -27,7 +27,7 @@ from foms.areas.naver.service.ingest_feed import (
 from foms.areas.naver.service.order_fields import map_detail
 from foms.services.datetime_kst import get_today_kst, now_utc_naive
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.integrations.naver_commerce.ingest")
 
 
 def ingest_detail(

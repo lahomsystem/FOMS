@@ -18,7 +18,7 @@ from foms.areas.naver.service.ingest import sync_naver_orders
 from foms.areas.naver.service.ingest_feed import SyncResult
 from foms.core.settings import write_setting
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.integrations.naver_commerce.backfill")
 
 #: 백필 진행 상태를 담는 ``SystemSetting`` 키. 워터마크(``naver_sync_watermark``)와 **다른**
 #: 행이다 — 백필이 정상 수집의 전진 기록을 건드리면 안 된다.

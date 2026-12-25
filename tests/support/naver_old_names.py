@@ -10,7 +10,7 @@
 
 하는 일은 넷이다.
 
-1. ``tools/qa/moves/naver/R18-all.json`` 에 적힌 옛 이름마다 새 코드를 달고, 옛 함수를 이미 가져다 둔 다른 모듈도 새것으로 바꾼다.
+1. ``tools/qa/moves/naver/R18-whole.json`` 에 적힌 옛 이름마다 새 코드를 달고, 옛 함수를 이미 가져다 둔 다른 모듈도 새것으로 바꾼다.
 2. 시험이 옛 모듈의 이름을 가짜로 바꾸면 그 이름을 읽는 새 모듈에도 같은 가짜를 넣고, 시험이 되돌리면 함께 되돌린다.
    옛 함수가 부를 때마다 불러오던 이름(예: 대기열에 넣는 함수)은 원래 모듈에서 바꿔도 새 모듈에 넣는다.
 3. ``inspect.getsource(옛 모듈)`` 은 그 모듈에서 나온 새 파일들의 글을 준다.
@@ -48,7 +48,7 @@ from tests.support import naver_act_paths, naver_desk_paths, naver_dock_paths, n
 from tests.support.area_paths import AREAS_ENV, ROOT, NewPlaceMissingError
 
 AREAS = ("naver", "naver_desk", "naver_act", "naver_dock")
-MOVES = ROOT / "tools/qa/moves/naver/R18-all.json"
+MOVES = ROOT / "tools/qa/moves/naver/R18-whole.json"
 HAND_TABLES = (naver_paths.TABLE, naver_desk_paths.TABLE, naver_act_paths.TABLE, naver_dock_paths.TABLE)
 #: 시험마다 무엇이 돌았는지 JSON 으로 받아 보고 싶을 때 파일 경로를 적는 환경변수.
 REPORT_ENV = "FOMS_NAVER_RAN"

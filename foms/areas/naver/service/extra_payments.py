@@ -19,7 +19,7 @@ from foms.services.erp_display import erp_deposit_amount_from_structured
 from foms.services.orders.revision import execute_order_mutation
 from models import ExternalOrderLink, Order
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.integrations.naver_commerce.promotion")
 
 #: 기존 주문에 붙일 수 있는 관계. ``NEW`` 는 붙이기가 아니라 주문 생성 경로다.
 ATTACHABLE_RELATIONS = ("ADDON", "REPAY")

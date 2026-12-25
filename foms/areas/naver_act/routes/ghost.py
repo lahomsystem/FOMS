@@ -24,7 +24,7 @@ from models import Order, User
 
 __all__ = ["NEW_VIEWS"]
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.web.admin.naver_ingest")
 
 
 @login_required

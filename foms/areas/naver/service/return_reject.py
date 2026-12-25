@@ -18,7 +18,7 @@ from foms.areas.naver.service.link_state import FulfillmentError
 from foms.services.datetime_kst import now_utc_naive
 from models import ExternalOrderLink
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.integrations.naver_commerce.fulfillment")
 
 #: 우리 취소 호출을 **밀어낸** 고객 클레임 상태 (2026-09-04). 취소 축만 본다 —
 #: 반품·교환까지 넣으면 "취소가 안 됐는데 됐다고 읽는" 다른 결함이 된다.

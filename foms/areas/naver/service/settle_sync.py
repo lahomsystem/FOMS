@@ -33,7 +33,7 @@ from foms.areas.naver.service.settle_parts import (
 from foms.services.datetime_kst import now_utc_naive
 from models import NAVER_SETTLE_CHANNEL_DEFAULT, NAVER_SETTLE_RUN_TRIGGERS, NaverSettleSyncRun
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.integrations.naver_commerce.settle_sync")
 
 
 def default_sync_window(today: date, backfill_from: Optional[date]) -> tuple[date, date]:

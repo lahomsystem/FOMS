@@ -12,11 +12,11 @@ from foms.core.auth import log_access, login_required, role_required
 from foms.core.db import get_db
 from foms.services.datetime_kst import get_today_kst
 from foms.services.feature_flags import is_naver_bulk_dispatch_enabled
-from foms.services.jobs.queue import enqueue_naver_fulfillment
+from foms.core.jobs import enqueue_naver_fulfillment
 
 __all__ = ["NEW_VIEWS"]
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.web.admin.naver_ingest")
 
 
 @login_required

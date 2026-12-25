@@ -24,7 +24,7 @@ from foms.services.notifications.recipients import fan_out_new_notification
 from foms.services.orders.measure_progress import judge_measure_progress
 from models import ExternalOrderLink, Notification, Order, OrderAssignment, User
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.services.integrations.naver_commerce.claim_watch")
 
 #: 알림 타입. push 를 받으려면 ``push_sender._DEFAULT_P1_TYPES`` 에도 등재돼 있어야 한다
 #: (미등재면 enqueue 해도 조용히 no-op — 무음 알림의 유일한 기전).

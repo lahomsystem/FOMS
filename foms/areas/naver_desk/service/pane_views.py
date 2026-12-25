@@ -26,7 +26,7 @@ from foms.services.datetime_kst import format_datetime_kst, get_today_kst
 from foms.services.orders.soft_delete import read_order_trash
 from models import ExternalOrderLink, Order
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("foms.web.admin.naver_ingest")
 
 
 def _ghost_view(db) -> dict[str, Any]:
