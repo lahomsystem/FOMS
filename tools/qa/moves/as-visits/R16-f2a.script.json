@@ -1,0 +1,85 @@
+{
+  "moves": {
+    "frontend/as_board/finish-ask.ts": {
+      "about": "AS 접수 앞 확인 창. 시공 완료 처리가 안 된 주문이면 접수 전에 시공이 끝났는지 묻는다.",
+      "from": [
+        "static/js/cs/as-finish-ask.js:LINES",
+        "static/js/cs/as-finish-ask.js:node",
+        "static/js/cs/as-finish-ask.js:needed",
+        "static/js/cs/as-finish-ask.js:show",
+        "static/js/cs/as-finish-ask.js:FomsAsFinishAsk.ask as askFinish",
+        "static/js/cs/as-finish-ask.js:FomsAsFinishAsk.resultNote as resultNote"
+      ]
+    },
+    "frontend/as_board/push-files.ts": {
+      "about": "AS방 전송 확인 창의 파일 목록. 고른 것과 후보를 그리고, 빼기 · 되살리기 · 차례 바꾸기를 한다.",
+      "from": [
+        "static/js/cs/as-push-confirm.js:dragFrom",
+        "static/js/cs/as-push-confirm.js:escapeText",
+        "static/js/cs/as-push-confirm.js:selectedEl",
+        "static/js/cs/as-push-confirm.js:filesEl",
+        "static/js/cs/as-push-confirm.js:selectedPushIds",
+        "static/js/cs/as-push-confirm.js:pushFileCard",
+        "static/js/cs/as-push-confirm.js:syncPushCount",
+        "static/js/cs/as-push-confirm.js:renderPushFiles",
+        "static/js/cs/as-push-confirm.js:movePushSelected",
+        "static/js/cs/as-push-confirm.js:@139 as onCheck",
+        "static/js/cs/as-push-confirm.js:@164 as onDragStart",
+        "static/js/cs/as-push-confirm.js:@170 as onDragOver",
+        "static/js/cs/as-push-confirm.js:@173 as onDrop",
+        "static/js/cs/as-push-confirm.js:@182 as onNudge"
+      ]
+    },
+    "frontend/as_board/push-confirm.ts": {
+      "about": "AS방에 보내기 전 확인 창. 나갈 글과 파일을 보여 주고, 확인하면 보낸다. 주문 화면도 같은 창과 같은 보내기 약속을 쓴다.",
+      "from": [
+        "static/js/cs/as-push-confirm.js:pendingResolve",
+        "static/js/cs/as-push-confirm.js:resolvedBySend",
+        "static/js/cs/as-push-confirm.js:activeOrderId",
+        "static/js/cs/as-push-confirm.js:presetChangeNote",
+        "static/js/cs/as-push-confirm.js:finishPending",
+        "static/js/cs/as-push-confirm.js:postPush",
+        "static/js/cs/as-push-confirm.js:@195 as onSend",
+        "static/js/cs/as-push-confirm.js:@236 as onHidden",
+        "static/js/cs/as-push-confirm.js:fomsConfirmAndSendAsPush as confirmAndSend"
+      ]
+    },
+    "frontend/as_board/as-end.ts": {
+      "about": "AS 를 닫는 두 단추(접수 취소 · 방문 없이 종료)가 함께 쓰는 것. 누름 듣기, 창 닫기, 까닭 묻기, 요청 보내기.",
+      "from": [
+        "static/js/orders/erp-as-cancel.js:REASON_MAX",
+        "static/js/orders/erp-as-cancel.js:DRAFT_CLEAR_WAIT_MS",
+        "static/js/orders/erp-as-cancel.js:closeHostModal",
+        "static/js/orders/erp-as-cancel.js:clearReceiveDraft",
+        "static/js/orders/erp-as-cancel.js:sendCancel as sendEnd",
+        "static/js/orders/erp-as-cancel.js:askReason as askEndReason",
+        "static/js/orders/erp-as-cancel.js:@147 as listenEndButton"
+      ]
+    },
+    "frontend/as_board/cancel.ts": {
+      "about": "AS 접수 취소 단추. 까닭을 받아 잘못 접수한 AS 를 취소한다.",
+      "from": [
+        "static/js/orders/erp-as-cancel.js:BTN_SEL",
+        "static/js/orders/erp-as-cancel.js:ASK_TEXT",
+        "static/js/orders/erp-as-cancel.js:orderIdOf"
+      ]
+    },
+    "frontend/as_board/close-no-visit.ts": {
+      "about": "방문 없이 종료 단추. 까닭을 받아 방문하지 않고 AS 를 완료로 닫는다.",
+      "from": [
+        "static/js/orders/erp-as-close-no-visit.js:BTN_SEL",
+        "static/js/orders/erp-as-close-no-visit.js:FAIL_TEXT",
+        "static/js/orders/erp-as-close-no-visit.js:orderIdOf",
+        "static/js/orders/erp-as-close-no-visit.js:visitLabel",
+        "static/js/orders/erp-as-close-no-visit.js:noticeText",
+        "static/js/orders/erp-as-close-no-visit.js:askReason as askThenClose",
+        "static/js/orders/erp-as-close-no-visit.js:@166 as listenCloseNoVisit",
+        "static/js/orders/erp-as-close-no-visit.js:REASON_MAX",
+        "static/js/orders/erp-as-close-no-visit.js:DRAFT_CLEAR_WAIT_MS",
+        "static/js/orders/erp-as-close-no-visit.js:closeHostModal",
+        "static/js/orders/erp-as-close-no-visit.js:clearReceiveDraft",
+        "static/js/orders/erp-as-close-no-visit.js:sendClose"
+      ]
+    }
+  }
+}

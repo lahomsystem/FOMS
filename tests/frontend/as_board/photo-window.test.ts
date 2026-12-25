@@ -128,7 +128,8 @@ describe('AS방에 보내기', () => {
   });
 
   it('보내는 창이 없으면 알리고, 주문을 모르면 아무 일도 하지 않는다', async () => {
-    const { log } = await expectSame(with_(), async ({ press }) => {
+    // 화면 스크립트가 보내는 창을 스스로 내놓으므로, 이름 자리를 함수가 아닌 값으로 채워 창이 없는 화면을 만든다.
+    const { log } = await expectSame(with_({}, { tools: () => ({ fomsConfirmAndSendAsPush: false }) }), async ({ press }) => {
       await press('#as-modal-channel-push-btn');
       await press(OPEN);
       await press('#as-modal-channel-push-btn');

@@ -27,7 +27,7 @@ from tests.support.as_visits_paths import (
     current_cycle_ordinal,
     user_may_cancel_as,
 )
-from tests.support.as_board_paths import source as as_source
+from tests.support.as_board_paths import name_in_page, source as as_source
 
 _seq = itertools.count(1)
 REASON = "다른 고객 주문에 잘못 접수"
@@ -344,7 +344,7 @@ def test_as_round_chart_draws_cancel_button_only_when_allowed(client) -> None:
     assert marker in client.get(f"/erp/as/timeline/{oid}").get_data(as_text=True)
     assert marker in client.get(f"/erp/as/card-detail/{oid}").get_data(as_text=True)
     assert "data-erp-as-cancel" not in client.get(f"/erp/as/timeline/{oid}?readonly=1").get_data(as_text=True)
-    assert "erp-as-cancel.js') }}" in as_source("templates/cs/partials/as_dashboard_body.html")
+    assert name_in_page("js/orders/erp-as-cancel.js") + "') }}" in as_source("templates/cs/partials/as_dashboard_body.html")
 
     client.post(f"/api/orders/{oid}/as/start", json={"reason": "방문", "description": "점검"})
     assert "data-erp-as-cancel" not in client.get(f"/erp/as/timeline/{oid}").get_data(as_text=True)

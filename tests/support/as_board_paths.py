@@ -145,7 +145,16 @@ _SERVER = {
 
 #: 템플릿 안에 적히는 이름. 싣는 줄과 include 줄을 찾는 시험이 쓴다.
 _NAMES_IN_PAGE = {
-    "js/cs/as-dashboard.js": ("js/cs/as-dashboard.js", "dist/as-board.js"),
+    **{
+        old: (old, "dist/as-board.js")
+        for old in (
+            "js/cs/as-dashboard.js",
+            "js/cs/as-push-confirm.js",
+            "js/cs/as-finish-ask.js",
+            "js/orders/erp-as-cancel.js",
+            "js/orders/erp-as-close-no-visit.js",
+        )
+    },
     **{
         old: (old, "dist/as-board.css")
         for old in ("css/contexts/cs/as-dashboard-body.css", "css/components/foms-as-mobile-card.css")

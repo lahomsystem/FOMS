@@ -82,7 +82,7 @@ def test_as_push_confirm_modal_previews_body_and_files() -> None:
     assert "as-push-confirm__file" in confirm_js
     assert ".as-push-confirm__file" in as_source("static/css/components/foms-as-attachment-order.css")
     assert "window.__AS_PUSH_CONFIRM_BOUND" in confirm_js
-    assert "js/cs/as-push-confirm.js" in dashboard
+    assert name_in_page("js/cs/as-push-confirm.js") in dashboard
     assert "js/cs/as-push-confirm.js" in erp_js
 
 

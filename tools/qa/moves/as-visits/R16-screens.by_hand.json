@@ -8,7 +8,7 @@
     "test": "tests/areas/as_board/test_screens_same.py::test_board_screen_same"
   },
   "templates/cs/partials/as_dashboard_body.html": {
-    "why": "옛 CSS 여섯 파일을 싣던 줄은 묶음 한 줄로 모였고, 안에 적은 스타일은 클래스로 옮겼다. 그려지는 요소와 글은 같다",
+    "why": "옛 CSS 여섯 파일을 싣던 줄은 묶음 한 줄로 모였고, 새 묶음으로 옮긴 스크립트(보내기 확인 창 · 시공 확인 창 · 접수 취소 · 방문 없이 종료)를 싣던 줄은 뺐다. 안에 적은 스타일은 클래스로 옮겼다. 그려지는 요소와 글은 같다",
     "test": "tests/areas/as_board/test_screens_same.py::test_board_screen_same"
   },
   "templates/cs/partials/as_dashboard_body.html:242-467": {

@@ -178,10 +178,12 @@ def test_schedule_map_module_loads_kakao_sdk_lazily_without_cdn_tag() -> None:
         _assert_deferred(html, "js/common/foms-schedule-map.js")
 
     dash = as_source("templates/cs/partials/as_dashboard_body.html")
-    _assert_deferred(dash, "js/cs/as-push-confirm.js")
+    confirm = name_in_page("js/cs/as-push-confirm.js")
+    _assert_deferred(dash, confirm)
     as_script = name_in_page("js/cs/as-dashboard.js")
     _assert_deferred(dash, as_script)
-    assert dash.index("js/cs/as-push-confirm.js") < dash.index(as_script)
+    # 새 화면은 두 일을 한 묶음에 담으므로 싣는 줄도 하나다.
+    assert confirm == as_script or dash.index(confirm) < dash.index(as_script)
 
     # 지도 렌더 코드는 모듈 단독 소유 — 호출부에 카카오/Leaflet 잔재가 남으면 두 구현으로 재분기한다.
     for caller in ("static/js/cs/as-dashboard.js", "static/js/shipment/shipment-dashboard.js"):

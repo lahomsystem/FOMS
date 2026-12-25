@@ -1,0 +1,1150 @@
+diff --git a/foms/areas/as_visits/queries/upload_lock.py b/foms/areas/as_visits/queries/upload_lock.py
+new file mode 100644
+index 000000000..830ccbe5a
+--- /dev/null
++++ b/foms/areas/as_visits/queries/upload_lock.py
+@@ -0,0 +1,11 @@
++"""AS 사진을 올릴 때 주문마다 한 사람씩 들어오게 하는 PostgreSQL 잠금."""
++
++from __future__ import annotations
++
++from sqlalchemy import text
++from sqlalchemy.orm import Session
++
++
++def hold_until_saved(db: Session, key: str) -> None:
++    """``key`` 의 잠금을 잡을 때까지 기다린다. 저장하거나 되돌리면 저절로 풀린다."""
++    db.execute(text("SELECT pg_advisory_xact_lock(hashtext(:k))"), {"k": key})
+diff --git a/foms/areas/as_visits/routes/answers.py b/foms/areas/as_visits/routes/answers.py
+index 28a0f3ceb..200869b64 100644
+--- a/foms/areas/as_visits/routes/answers.py
++++ b/foms/areas/as_visits/routes/answers.py
+@@ -56,7 +56,7 @@ def _run_sd_mutation(
+     db: Session, *, order_id: int, actor_user_id: int, policy_id: str, command_id: str,
+     apply: Callable[[Dict[str, Any], Order], None], body: Dict[str, Any],
+ ) -> None:
+-    """AS cycle 전이가 아닌 sd 기록(as_log·as_billing)을 REV-00 원자 mutation 으로 감싼다.
++    """AS cycle 전이가 아닌 sd 기록(as_log·as_billing)을 원자 mutation 으로 감싼다.
+ 
+     상태축을 바꾸지 않으므로 transition·``OrderEvent``·legacy status 재계산은 하지 않고,
+     row lock(lost update 차단)·version bump·idempotency receipt 만 얻는다. ``apply(sd, order)``
+@@ -88,10 +88,10 @@ def _run_sd_mutation(
+ 
+ 
+ def ensure_as_upload_anchor_on_order(db: Session, order: Order, user) -> str:
+-    """현재 회차 접수/주차 id 를 돌려준다. 없으면 주차 메모를 만든다 (AS-BIND-01).
++    """현재 회차 접수/주차 id 를 돌려준다. 없으면 주차 메모를 만든다.
+ 
+     업로드 경로가 빈 as_log_id 를 보낼 때와 ``POST .../as/upload-anchor`` 가 공유한다.
+-    주차 append 는 REV-00 mutation 으로만 한다(직접 flag_modified 금지).
++    주차 append 는 :func:`_run_sd_mutation` 으로만 한다(직접 flag_modified 금지).
+ 
+     Args:
+         db: 요청 세션.
+diff --git a/foms/areas/as_visits/schemas/policies.py b/foms/areas/as_visits/schemas/policies.py
+index e5d2273e8..ffe1748e4 100644
+--- a/foms/areas/as_visits/schemas/policies.py
++++ b/foms/areas/as_visits/schemas/policies.py
+@@ -1,6 +1,6 @@
+ """AS 저장 주소마다 붙는 정책 이름."""
+ 
+-# 상태축을 건드리지 않는 sd 기록의 REV-00 receipt scope 문자열(AS cycle POLICY_* 와 대칭).
++# 상태축을 건드리지 않는 기록에 쓰는 정책 이름(같은 요청을 두 번 처리하지 않게 가르는 값).
+ POLICY_AS_BILLING = "STATE_AS_BILLING"
+ POLICY_AS_LOG_APPEND = "STATE_AS_LOG_APPEND"
+ POLICY_AS_VERDICT = "STATE_AS_VERDICT"
+diff --git a/foms/areas/as_visits/schemas/steps.py b/foms/areas/as_visits/schemas/steps.py
+new file mode 100644
+index 000000000..1779a5237
+--- /dev/null
++++ b/foms/areas/as_visits/schemas/steps.py
+@@ -0,0 +1,41 @@
++"""AS 단추 하나를 처리할 때 부르는 쪽이 함께 넘기는 값."""
++
++from __future__ import annotations
++
++from collections.abc import Callable
++from typing import Any, NamedTuple, NotRequired, TypedDict
++
++
++class Step(NamedTuple):
++    """AS 단추 하나. 기록에 적는 이름과 정책, 사건 이름, 이 단추를 누를 수 있는 상태다."""
++
++    command: str
++    policy_id: str
++    event_type: str
++    allow: Any
++
++
++class StepRequest(TypedDict):
++    """어느 단추든 받는 값. ``cycle_id`` 를 주면 지금 건의 번호와 같아야 한다."""
++
++    scope_hash: str
++    request_hash: str
++    idempotency_key: NotRequired[str | None]
++    cycle_id: NotRequired[str | None]
++
++
++class HookedRequest(StepRequest):
++    """같은 저장에 다른 기록을 얹거나(``sd_hook``), 건 기록이 없는 옛 주문도 받는(``legacy_bridge``) 단추."""
++
++    sd_hook: NotRequired[Callable[[dict[str, Any]], None] | None]
++    legacy_bridge: NotRequired[bool]
++
++
++class VersionedRequest(StepRequest):
++    """그사이 다른 사람이 고쳤으면 거절하는 단추. ``expected_version`` 이 주문의 판 번호와 다르면 409 다."""
++
++    expected_version: NotRequired[int | None]
++
++
++class FullRequest(HookedRequest, VersionedRequest):
++    """위의 것을 모두 받는 단추."""
+diff --git a/foms/areas/as_visits/service/close_no_visit.py b/foms/areas/as_visits/service/close_no_visit.py
+index 30a888e55..2957d63ff 100644
+--- a/foms/areas/as_visits/service/close_no_visit.py
++++ b/foms/areas/as_visits/service/close_no_visit.py
+@@ -3,10 +3,11 @@
+ from __future__ import annotations
+ 
+ import datetime
+-from typing import Any, Dict, Optional
++from typing import Any, Dict, Optional, Unpack
+ 
+ from sqlalchemy.orm import Session
+ 
++from foms.areas.as_visits.schemas.steps import VersionedRequest
+ from foms.areas.as_visits.service.cycle_steps import complete_as_cycle
+ from foms.areas.as_visits.service.log import append_system_log
+ from foms.areas.as_visits.service.no_visit_policy import NOT_OPEN_MESSAGE, NO_VISIT_KEY
+@@ -29,9 +30,7 @@ def no_visit_text(reason: str) -> str:
+ 
+ def close_as_without_visit(
+     session: Session, *, order_id: int, actor_user_id: int, reason: str,
+-    cycle_id: Optional[str] = None, scope_hash: str, request_hash: str,
+-    now: Optional[datetime.datetime] = None, idempotency_key: Optional[str] = None,
+-    expected_version: Optional[int] = None,
++    now: Optional[datetime.datetime] = None, **request: Unpack[VersionedRequest],
+ ) -> MutationResult:
+     """현재 AS 건(접수 · 진행 중)을 방문 없이 완료로 닫고 ``no_visit`` 표식을 남긴다.
+ 
+@@ -59,9 +58,7 @@ def close_as_without_visit(
+ 
+     return complete_as_cycle(
+         session, order_id=order_id, actor_user_id=actor_user_id, note=no_visit_text(text),
+-        cycle_id=cycle_id, scope_hash=scope_hash, request_hash=request_hash, now=now,
+-        idempotency_key=idempotency_key, allow_from=(AS_RECEIVED, AS_IN_PROGRESS),
+-        expected_version=expected_version, sd_hook=_hook, legacy_bridge=True,
++        now=now, allow_from=(AS_RECEIVED, AS_IN_PROGRESS), sd_hook=_hook, legacy_bridge=True, **request,
+     )
+ 
+ 
+diff --git a/foms/areas/as_visits/service/content_text.py b/foms/areas/as_visits/service/content_text.py
+index 3de7286dd..cd6bc79d0 100644
+--- a/foms/areas/as_visits/service/content_text.py
++++ b/foms/areas/as_visits/service/content_text.py
+@@ -11,10 +11,10 @@ from foms.areas.as_visits.service.log import current_reception_entry
+ from foms.areas.as_visits.service.log_view import latest_client_log_text
+ from foms.areas.as_visits.service.status import current_cycle
+ 
+-#: 사무실 돈 글 — 공장 화면 사유에는 안 보인다(사장님 2026-12-22 시안 ① "입금 · 금액 글이 공장에 보이지 않게").
++#: 사무실 돈 글 — 공장 화면 사유에는 안 보인다.
+ _MONEY_RE = re.compile(r"\d\s*(?:만\s*)?원(?!판|목|형|단|래|상|위치)|\d\s*만(?![가-힣])|\d\s*천\s*원|₩|입금|결제|결재|계좌|환불|비용|금액|송금|이체|잔금|계약금|선금|현금|추가금|출장비|유상\s*청구")
+ 
+-#: '원'도 돈 말도 없는 숫자('950,820')는 치수일 때가 있어(운영 #5507 · #3884) 돈으로 보지 않는다.
++#: '원'도 돈 말도 없는 숫자('950,820')는 치수일 때가 있어 돈으로 보지 않는다.
+ #: 돈 글 옆에 붙는 말 — 돈 글과 나란할 때만 함께 뺀다(혼자면 남긴다).
+ _MONEY_SIDE_RE = re.compile(r"(?:유상|무상|유료|총|추가|별도|AS|A/S|카드로?|청구|안내|확인|완료|예정|결제|받음|받기로?|받고|받을|함|하기로|했음|긁음|후|[\d,]+)[.,!]*", re.I)
+ 
+@@ -25,7 +25,7 @@ _WORK_RE = re.compile(r"문짝|도어|서랍|레일|경첩|힌지|손잡이|선
+ _PIECE_RE = re.compile(r",\s+|\s*(?:(?<!\d)/|/(?!\d)|·)\s*|(?<!\d)\.\s+")  # 숫자 사이 '/'(12/18)는 날짜라, 숫자 뒤 '.'(2. )은 차례 번호라 나누지 않는다
+ _PAREN_RE = re.compile(r"\(([^()]*)\)")
+ 
+-#: 날짜 글 — 이것만 남은 글은 사유가 아니다(사장님 2026-12-22 "날짜만 남으면 안 보이기"). '800*2000' 같은 치수는 날짜가 아니라 남긴다.
++#: 날짜 글 — 이것만 남은 글은 사유가 아니다. '800*2000' 같은 치수는 날짜가 아니라 남긴다.
+ _DATE_RE = re.compile(r"(?<!\d)(?:(?:\d{4}|\d{2})[./-]\s*)?\d{1,2}[./-]\s*\d{1,2}(?!\d)|(?:\d{1,2}\s*월\s*)?\d{1,2}\s*일(?![가-힣])|[월화수목금토일]요일|\(\s*[월화수목금토일]\s*\)")
+ 
+ 
+@@ -114,7 +114,7 @@ def as_factory_text(sd: dict[str, Any]) -> str:
+ def as_reception_text(sd: dict[str, Any]) -> str:
+     """지금 AS 건의 접수 내용(= AS 사유)만 — 메모는 빼고 접수 → 옛 ``shipment.as_content`` 순.
+ 
+-    메모에는 입금 · 금액 같은 사무실 글이 섞여서, 생산 날짜 장의 'AS' 묶음 사유 칸은 이것을 쓴다(2026-12-21).
++    메모에는 입금 · 금액 같은 사무실 글이 섞여서, 생산 날짜 장의 'AS' 묶음 사유 칸은 이것을 쓴다.
+     """
+     reception = current_reception_entry(sd) or {}
+     reception_text = as_content_html_to_text(reception.get("text"), already_sanitized=True)
+diff --git a/foms/areas/as_visits/service/cycle_cancel.py b/foms/areas/as_visits/service/cycle_cancel.py
+index 8fb431587..ed3c5f9f8 100644
+--- a/foms/areas/as_visits/service/cycle_cancel.py
++++ b/foms/areas/as_visits/service/cycle_cancel.py
+@@ -4,7 +4,7 @@ from __future__ import annotations
+ 
+ import copy
+ import datetime
+-from typing import Any, Dict, Optional
++from typing import Any, Dict, List, NamedTuple, Optional
+ 
+ from sqlalchemy.orm import Session
+ 
+@@ -192,6 +192,66 @@ def _restore_shipment_projection(sd: Dict[str, Any], order: Order, cycle: Dict[s
+     _restore_overwritten(sd, order, prior)
+ 
+ 
++def _case_to_cancel(sd: Dict[str, Any], cycle_id: Optional[str]) -> Dict[str, Any]:
++    """취소할 수 있는 지금 건. 취소하면 안 되는 건이면 까닭을 적은 :class:`ASCycleError` 를 낸다."""
++    cycle = current_cycle(sd)
++    if cycle is None:
++        raise ASCycleError("취소할 AS 접수가 없습니다.")
++    cid = str(cycle.get("cycle_id") or "")
++    if cycle_id is not None and cid != str(cycle_id):
++        raise ASCycleError("현재 AS cycle 과 일치하지 않습니다.")
++    if cycle_status(cycle) != AS_RECEIVED:
++        raise ASCycleError(NOT_RECEIVED_MESSAGE)
++    if open_drawing_round_blocks(sd, cid):
++        raise ASCycleError(DRAWING_OPEN_MESSAGE)
++    return cycle
++
++
++class _Back(NamedTuple):
++    """취소한 뒤 돌아갈 곳. 남은 건들과 그 가운데 마지막 건, 접수 전에 적어 둔 값이다."""
++
++    remaining: List[Any]
++    prev: Optional[Dict[str, Any]]
++    prior: Optional[Dict[str, Any]]
++
++
++def _way_back(sd: Dict[str, Any], cycle: Dict[str, Any]) -> _Back:
++    """그 건을 취소하면 무엇으로 되돌릴지 정한다. 알 길이 없으면 :class:`ASCycleError` 를 낸다."""
++    remaining = [c for c in _lifecycle(sd)["cycles"] if c is not cycle]
++    prev = next((c for c in reversed(remaining) if isinstance(c, dict)), None)
++    prior = cycle.get(PRE_REGISTER_KEY) if isinstance(cycle.get(PRE_REGISTER_KEY), dict) else None
++    # 접수 전 값도 남은 건도 없는데 앞선 AS 기록이 있다 = 건 기록 없이 끝난 옛 AS — 무엇으로 되돌릴지 모른다.
++    # 옛 주문 끌어올리기 건은 그 옛 기록이 제 접수 글이라 해당하지 않는다.
++    if (prior is None and prev is None and cycle.get("origin") != LEGACY_BRIDGE_ORIGIN
++            and _older_visible_log_exists(sd, cycle)):
++        raise ASCycleError(PRIOR_UNKNOWN_MESSAGE)
++    return _Back(remaining, prev, prior)
++
++
++def _put_away(sd: Dict[str, Any], cycle: Dict[str, Any], back: _Back, *, reason: str, actor_user_id: int,
++              actor_name: str, now: datetime.datetime) -> None:
++    """그 건에 취소를 적어 취소한 건 묶음으로 옮기고, 남은 마지막 건을 지금 건으로 세운다."""
++    _append_transition(cycle, command="AS_CANCEL", from_status=AS_RECEIVED, to_status=AS_NONE,
++                       payload={"reason": reason}, actor_user_id=actor_user_id, now=now)
++    cycle.update(cancelled_at=now.isoformat(), cancelled_by=actor_user_id,
++                 cancelled_by_name=actor_name or "", cancel_reason=reason)
++    lifecycle = _lifecycle(sd)
++    lifecycle["cycles"] = back.remaining
++    cancelled = lifecycle.get(CANCELLED_CYCLES_KEY)
++    lifecycle[CANCELLED_CYCLES_KEY] = (cancelled if isinstance(cancelled, list) else []) + [cycle]
++    lifecycle["current_cycle_id"] = back.prev.get("cycle_id") if back.prev else None
++
++
++def _restore_dates(order: Order, back: _Back) -> None:
++    """접수일 · 완료일 칸을 접수 전 값으로, 그 값이 없으면 남은 건의 날짜로 되돌린다."""
++    before = back.prior if back.prior is not None else {
++        "as_received_date": (back.prev or {}).get("received_date"),
++        "as_completed_date": (back.prev or {}).get("completed_date"),
++    }
++    order.as_received_date = before.get("as_received_date") or None
++    order.as_completed_date = before.get("as_completed_date") or None
++
++
+ def cancel_as_cycle(
+     session: Session, *, order_id: int, actor_user_id: int, reason: str, actor_name: str = "",
+     cycle_id: Optional[str] = None, scope_hash: str, request_hash: str,
+@@ -207,7 +267,8 @@ def cancel_as_cycle(
+     Args:
+         session: 요청 세션(commit 은 호출자). order_id: 대상 주문. actor_user_id · actor_name: 취소한 사람.
+         reason: 취소 사유(필수). cycle_id: 지정하면 현재 건과 같아야 한다.
+-        scope_hash · request_hash · idempotency_key · expected_version: REV-00 계약.
++        scope_hash · request_hash · idempotency_key: 같은 요청을 두 번 처리하지 않게 하는 값.
++        expected_version: 주문의 판 번호가 이것과 다르면 거절한다.
+ 
+     Raises:
+         ASCycleError: 사유 없음 · 취소할 건 없음 · 접수 상태가 아님 · 열린 AS 도면 요청 · 접수 전 상태를 알 수 없음.
+@@ -216,52 +277,24 @@ def cancel_as_cycle(
+     reason_str = _require_text(reason, field="취소 사유", min_len=1, max_len=CANCEL_REASON_MAX)
+ 
+     def _apply(sd: Dict[str, Any], order: Order) -> Dict[str, Any]:
+-        cycle = current_cycle(sd)
+-        if cycle is None:
+-            raise ASCycleError("취소할 AS 접수가 없습니다.")
++        cycle = _case_to_cancel(sd, cycle_id)
+         cid = str(cycle.get("cycle_id") or "")
+-        if cycle_id is not None and cid != str(cycle_id):
+-            raise ASCycleError("현재 AS cycle 과 일치하지 않습니다.")
+-        if cycle_status(cycle) != AS_RECEIVED:
+-            raise ASCycleError(NOT_RECEIVED_MESSAGE)
+-        if open_drawing_round_blocks(sd, cid):
+-            raise ASCycleError(DRAWING_OPEN_MESSAGE)
+-        lifecycle = _lifecycle(sd)
+-        remaining = [c for c in lifecycle["cycles"] if c is not cycle]
+-        prev = next((c for c in reversed(remaining) if isinstance(c, dict)), None)
+-        prior = cycle.get(PRE_REGISTER_KEY) if isinstance(cycle.get(PRE_REGISTER_KEY), dict) else None
+-        # 접수 전 값도 남은 건도 없는데 앞선 AS 기록이 있다 = 건 기록 없이 끝난 옛 AS — 무엇으로 되돌릴지 모른다.
+-        # 옛 주문 끌어올리기 건은 그 옛 기록이 제 접수 글이라 해당하지 않는다.
+-        if (prior is None and prev is None and cycle.get("origin") != LEGACY_BRIDGE_ORIGIN
+-                and _older_visible_log_exists(sd, cycle)):
+-            raise ASCycleError(PRIOR_UNKNOWN_MESSAGE)
+-
+-        _append_transition(cycle, command="AS_CANCEL", from_status=AS_RECEIVED, to_status=AS_NONE,
+-                           payload={"reason": reason_str}, actor_user_id=actor_user_id, now=now)
+-        cycle.update(cancelled_at=now.isoformat(), cancelled_by=actor_user_id,
+-                     cancelled_by_name=actor_name or "", cancel_reason=reason_str)
+-        lifecycle["cycles"] = remaining
+-        cancelled = lifecycle.get(CANCELLED_CYCLES_KEY)
+-        lifecycle[CANCELLED_CYCLES_KEY] = (cancelled if isinstance(cancelled, list) else []) + [cycle]
+-        lifecycle["current_cycle_id"] = prev.get("cycle_id") if prev else None
+-        if prev is None:
++        back = _way_back(sd, cycle)
++        _put_away(sd, cycle, back, reason=reason_str, actor_user_id=actor_user_id, actor_name=actor_name, now=now)
++        if back.prev is None:
+             # 남은 건이 없으면 상태 글 · AS 축 칸을 접수 전으로(남은 건이 있으면 뒤의 재계산이 그 건 상태로 맞춘다).
+-            restore_status_after_as_cancel(order, sd, prior)
++            restore_status_after_as_cancel(order, sd, back.prior)
+ 
+         hidden = _hide_cycle_log_lines(sd, cid, actor_name=actor_name, now_iso=now.isoformat())
+-        _restore_shipment_projection(sd, order, cycle, prev, prior)
+-        before_dates = prior if prior is not None else {
+-            "as_received_date": (prev or {}).get("received_date"),
+-            "as_completed_date": (prev or {}).get("completed_date"),
+-        }
+-        order.as_received_date = before_dates.get("as_received_date") or None
+-        order.as_completed_date = before_dates.get("as_completed_date") or None
++        _restore_shipment_projection(sd, order, cycle, back.prev, back.prior)
++        _restore_dates(order, back)
+         # 취소 사실 한 줄 — 어느 건에도 묶지 않는다(남은 건의 기록으로 읽히지 않게).
+         append_system_log(sd, text=f"AS 접수 취소됨 · {reason_str}").pop("cycle_id", None)
++        restored_from = "previous_cycle" if back.prev else "stage"
+         return {"command": "AS_CANCEL", "cycle_id": cid, "reason": reason_str,
+-                "to": cycle_status(prev) if prev else AS_NONE,
+-                "restored_from": "pre_register" if prior is not None else ("previous_cycle" if prev else "stage"),
+-                "hidden_log_count": hidden, "remaining_cycles": len(remaining)}
++                "to": cycle_status(back.prev) if back.prev else AS_NONE,
++                "restored_from": "pre_register" if back.prior is not None else restored_from,
++                "hidden_log_count": hidden, "remaining_cycles": len(back.remaining)}
+ 
+     return _run_as_command(
+         session, order_id=order_id, actor_user_id=actor_user_id, policy_id=POLICY_AS_CANCEL,
+diff --git a/foms/areas/as_visits/service/cycle_register.py b/foms/areas/as_visits/service/cycle_register.py
+index e6c347bdc..a6a6caff9 100644
+--- a/foms/areas/as_visits/service/cycle_register.py
++++ b/foms/areas/as_visits/service/cycle_register.py
+@@ -5,7 +5,7 @@ from __future__ import annotations
+ import copy
+ import datetime
+ import uuid
+-from typing import Any, Callable, Dict, List, Optional
++from typing import Any, Callable, Dict, List, NamedTuple, Optional
+ 
+ from sqlalchemy.orm import Session
+ 
+@@ -70,7 +70,7 @@ def _issue_new_cycle(
+     if existing is not None and cycle_status(existing) in (AS_RECEIVED, AS_IN_PROGRESS):
+         raise ASCycleError("이미 진행 중인 AS 접수가 있습니다.")
+     _seal_billing_snapshot(sd, existing)
+-    # 직전 차수가 맡았던 기사를 접수가 시공자 칸을 덮기 전에 굳힌다(이력 한 줄 §3.5).
++    # 직전 차수가 맡았던 기사를 접수가 시공자 칸을 덮기 전에 굳힌다.
+     seal_assignees(sd, existing, at=now.isoformat(), by_id=actor_user_id, by=actor_name)
+     cycle_id = str(uuid.uuid4())
+     cycle = {
+@@ -94,8 +94,8 @@ def _clear_visit_for_new_cycle(sd: Dict[str, Any], order: Order) -> bool:
+     """새 AS 건이 직전 건의 방문일/시각·일정 링크를 물려받지 않게 슬롯을 비운다.
+ 
+     ``schedule.as_visit`` 는 cycle 별이 아니라 **주문당 1슬롯**이라, 새 cycle 을 열어도
+-    직전 건의 방문일이 그대로 남아 AS 대시보드가 새 건을 "이미 방문 잡힌 건"으로 보여줬다
+-    (운영 #4434). 지운 방문일을 가리키던 ``schedule_link`` 도 함께 해제한다 — 남기면
++    직전 건의 방문일이 그대로 남아 AS 대시보드가 새 건을 "이미 방문 잡힌 건"으로 보여줬다.
++    지운 방문일을 가리키던 ``schedule_link`` 도 함께 해제한다 — 남기면
+     기준일 드리프트 판정이 존재하지 않는 방문일로 계산된다.
+ 
+     지난 건의 방문 이력은 그 cycle 의 AS_SCHEDULE transition payload 에 남으므로
+@@ -137,8 +137,8 @@ def _stamp_visit_cleared(cycle: Dict[str, Any]) -> None:
+             break
+ 
+ 
+-#: 새 AS 건 접수가 시공자 칸을 그대로 두는 단계 = 시공이 아직 남은 주문. 만들기 전(도면 · 고객컨펌 — 사장님 2026-12-01
+-#: 답 121 "만들기 전 주문은 시공자 유지") + 본 흐름 열림(생산 · 시공). 접수 · 실측 단계는 결정 밖이라 지금처럼 비운다.
++#: 새 AS 건 접수가 시공자 칸을 그대로 두는 단계 = 시공이 아직 남은 주문. 만들기 전(도면 · 고객컨펌) +
++#: 본 흐름 열림(생산 · 시공). 접수 · 실측 단계는 여기에 들지 않아 비운다.
+ #: 시공 탭 · 시공 목록의 줄 종류(:data:`MAIN_FLOW_OPEN_STAGE_CODES`)는 이 묶음과 따로다.
+ WORKERS_KEPT_ON_REGISTER_STAGE_CODES: tuple[str, ...] = BEFORE_PRODUCTION_STAGE_CODES + MAIN_FLOW_OPEN_STAGE_CODES
+ 
+@@ -160,7 +160,7 @@ def clears_workers_on_register(order: Any, shipment: Any, *, keep: bool = False)
+         order: ``erp_stage_code`` 를 가진 주문.
+         shipment: ``structured_data['shipment']`` (dict 가 아니면 False).
+         keep: 부르는 쪽이 이미 "시공이 남은 단계에서 받은 접수"로 판정했으면 True — 비우지 않는다. 시공팀 접수는
+-            접수 바로 앞에서 시공을 끝내 완료로 닫으므로(2026-12-14, ``construction_finish_service``) 여기서는 단계가
++            접수 바로 앞에서 시공을 끝내 완료로 닫으므로(``construction_finish_service``) 여기서는 단계가
+             이미 완료라, 닫기 전 단계로 판정한 값을 넘겨받는다. 시공 기사가 완료 탭 · 내 주문에서 자기 주문을
+             계속 보려면 시공자 칸이 남아야 한다(이름 대조 — ``completion_feed`` · ``erp_mine_filter``).
+ 
+@@ -175,7 +175,7 @@ def clears_workers_on_register(order: Any, shipment: Any, *, keep: bool = False)
+ def register_workers_plan(order: Any, shipment: Any, *, keep: bool = False, names: Any = None) -> Optional[List[str]]:
+     """새 AS 건 접수 뒤의 시공자 칸 — 바꿀 게 없으면 None. 접수 API · 원장 투영 · 서비스가 같은 함수를 쓴다.
+ 
+-    사무실 접수 창에서 AS 기사를 골랐으면(``names``) 칸을 비우는 대신 그 이름을 넣는다(2026-12-22). 안 골랐으면 지금처럼
++    사무실 접수 창에서 AS 기사를 골랐으면(``names``) 칸을 비우는 대신 그 이름을 넣는다. 안 골랐으면
+     :func:`clears_workers_on_register` 규칙대로 비운다. 시공이 남은 단계의 접수 · 시공팀 현장 접수(``keep``)는
+     이름을 골라도 칸을 건드리지 않는다(남은 시공일의 시공자 · 접수한 기사 본인을 지킨다). 고른 이름이 지금 칸과
+     같아도 칸은 그대로(None)다 — 본 시공자 칸 · 차수 첫 기록은 :func:`register_first_assignees` 가 따로 정한다.
+@@ -189,10 +189,10 @@ def register_workers_plan(order: Any, shipment: Any, *, keep: bool = False, name
+ 
+ 
+ def register_first_assignees(order: Any, shipment: Any, *, keep: bool = False, names: Any = None) -> List[str]:
+-    """새 AS 건 접수가 차수 첫 맡은 기사로 적을 이름(없으면 빈 목록) — 설계서 §3.2 표.
++    """새 AS 건 접수가 차수 첫 맡은 기사로 적을 이름(없으면 빈 목록).
+ 
+-    사무실 접수 창에서 고른 이름 — 지금 시공자 칸과 같은 이름이어도 적는다(고동일 시공 뒤 첫 AS 를 고동일에게 맡긴 건
+-    "최초 고동일 › AS 고동일"). 시공팀 현장 접수(``keep`` — 닫고 접수)는 그 시공자 칸 이름. 시공이 아직 남은 단계면
++    사무실 접수 창에서 고른 이름 — 지금 시공자 칸과 같은 이름이어도 적는다(홍길동 시공 뒤 첫 AS 를 홍길동에게 맡긴 건
++    "최초 홍길동 › AS 홍길동"). 시공팀 현장 접수(``keep`` — 닫고 접수)는 그 시공자 칸 이름. 시공이 아직 남은 단계면
+     아무것도 안 적는다(본 시공 사람들 칸이다). 이 목록이 있으면 본 시공자 칸도 접수 전 이름으로 적는다.
+     """
+     if not isinstance(shipment, dict) or workers_kept_stage(order):
+@@ -210,9 +210,8 @@ def _apply_register_workers(
+     keep: bool, names: Any, now: datetime.datetime, actor_user_id: int,
+ ) -> None:
+     """AS 접수 때 시공자 칸 · 품목 칸 · 본 시공자 칸 · 차수 맡은 기사를 한 번에 적는다(register_as_cycle 의 한 조각)."""
+-    # AS 줄의 시공자 칸은 비워서 시작한다(사장님 2026-11-23 — AS 는 원래 시공자가 갈 수도, 다른 시공자 · AS 기사가
+-    # 갈 수도 있다. 설계서 2026-11-23-as-worker-blank-and-as-technicians §2.1). 비우기 전 값은 prior 에 남겨
+-    # 접수 취소(as_cycle_cancel)가 되돌린다.
++    # AS 줄의 시공자 칸은 비워서 시작한다 — AS 는 원래 시공자가 갈 수도, 다른 시공자나 AS 기사가 갈 수도 있다.
++    # 비우기 전 값은 prior 에 남겨 접수 취소가 되돌린다.
+     planned = register_workers_plan(order, shipment, keep=keep, names=names)
+     first = register_first_assignees(order, shipment, keep=keep, names=names)
+     before = copy.deepcopy(shipment.get("construction_workers"))
+@@ -221,12 +220,12 @@ def _apply_register_workers(
+     if planned is not None:
+         prior["construction_workers"] = {"before": before, "after": copy.deepcopy(planned)}
+         shipment["construction_workers"] = copy.deepcopy(planned)
+-        # 품목마다 나눈 주문이면 품목 칸도 같이 비우고 이전 값을 남긴다(제품별 시공자 §5.4 — 접수 취소가 둘 다 되돌린다).
++        # 품목마다 나눈 주문이면 품목 칸도 같이 비우고 이전 값을 남긴다(접수 취소가 둘 다 되돌린다).
+         items_before = pop_item_workers(shipment)
+         if items_before is not None:
+             prior[ITEM_WORKERS_KEY] = {"before": items_before, "after": None}
+-    # 본 시공자 칸 — 처음 적을 때만, 접수 날(KST — 이 날 뒤 시공일은 다시 시공이라 지금 칸을 읽는다)과 함께 적는다(§2.1).
+-    # 칸을 바꿀 때뿐 아니라 칸은 그대로인데 AS 기사가 정해진 접수(같은 이름을 고름 · 시공팀 현장 접수)도 적는다(§3.2).
++    # 본 시공자 칸 — 처음 적을 때만, 접수 날(KST — 이 날 뒤 시공일은 다시 시공이라 지금 칸을 읽는다)과 함께 적는다.
++    # 칸을 바꿀 때뿐 아니라 칸은 그대로인데 AS 기사가 정해진 접수(같은 이름을 고름 · 시공팀 현장 접수)도 적는다.
+     if (planned is not None or first) and remember_main(shipment, before, items_before, cycle.get("received_date")):
+         prior[WROTE_MAIN_KEY] = True
+     if first:  # 이 차수의 첫 맡은 기사
+@@ -234,6 +233,59 @@ def _apply_register_workers(
+                         by=str(cycle.get(OPENED_BY_NAME_KEY) or ""), via=VIA_REGISTER)
+ 
+ 
++class _Asked(NamedTuple):
++    """검사를 마친 접수 한 건."""
++
++    content: str
++    shipping: Optional[str]
++    received_date: Optional[str]
++    recurrence: bool
++    worker_names: Any
++    keep_workers: bool
++    source_screen: Optional[str]
++    actor_user_id: int
++    now: datetime.datetime
++
++
++def _remember_order_values(cycle: Dict[str, Any], order: Order) -> Dict[str, Any]:
++    """접수가 덮을 주문 칸의 값을 건에 적어 두고 그 묶음을 돌려준다. 잘못 접수했을 때 접수 취소가 이 값으로 되돌린다."""
++    prior = cycle.setdefault(PRE_REGISTER_KEY, {})
++    prior.update(
++        status=_text_or_none(order.status), as_axis_status=_text_or_none(order.as_axis_status),
++        as_received_date=_text_or_none(order.as_received_date),
++        as_completed_date=_text_or_none(order.as_completed_date),
++    )
++    return prior
++
++
++def _put_new_case(sd: Dict[str, Any], order: Order, asked: _Asked) -> Dict[str, Any]:
++    """방금 연 건을 주문 칸에 옮겨 적고 답을 만든다. 부수 기록까지 끝난 뒤에 부른다."""
++    cycle = current_cycle(sd)
++    if cycle is None:  # 접수가 늘 먼저 건을 연다 — 그러지 못했을 때를 막는다
++        raise ASCycleError("AS cycle 발급에 실패했습니다.")
++    shipment = sd.setdefault("shipment", {})
++    prior = _remember_order_values(cycle, order)
++    shipment["as_content"] = asked.content
++    _apply_register_workers(order, shipment, cycle, prior, keep=asked.keep_workers, names=asked.worker_names,
++                            now=asked.now, actor_user_id=asked.actor_user_id)
++    _apply_classification_projection(sd, cycle)
++    order.as_received_date = cycle.get("received_date")
++    # 새 RECEIVED cycle 은 이전 완료일의 잔존을 허용하지 않는다. 남기면 AS 대시보드
++    # 완료일 삭제가 reopen(COMPLETED 전용)으로 가 409 RECEIVED 가 된다.
++    # (지난 건의 완료일은 그 cycle 의 completed_date 스냅샷에 봉인돼 있다.)
++    order.as_completed_date = None
++    # 새 건은 직전 건의 방문일·일정 링크를 물려받지 않는다. 부수 기록은 sd 만 받아 order 가 없으므로
++    # 여기서 비운다 — 부수 기록까지 끝난 뒤라 되덮일 여지도 없다.
++    if _clear_visit_for_new_cycle(sd, order):
++        _stamp_visit_cleared(cycle)
++    if asked.shipping:
++        prior["shipping_scheduled_date"] = {
++            "before": _text_or_none(order.shipping_scheduled_date), "after": asked.shipping}
++        order.shipping_scheduled_date = asked.shipping
++    return {"command": "AS_REGISTER", "cycle_id": cycle.get("cycle_id"), "to": AS_RECEIVED,
++            "source_screen": asked.source_screen, "recurrence": bool(asked.recurrence)}
++
++
+ def register_as_cycle(
+     session: Session, *, order_id: int, actor_user_id: int, as_content: str,
+     shipping_scheduled_date: Optional[str] = None, source_screen: Optional[str] = None,
+@@ -246,32 +298,25 @@ def register_as_cycle(
+ ) -> MutationResult:
+     """AS_REGISTER: 새 RECEIVED cycle 을 발급하고 current 로 교체한다(과거 cycle 보존).
+ 
+-    current cycle 이 열려 있으면(RECEIVED/IN_PROGRESS) 중복 접수로 거부(409). 완료된 이전
+-    cycle 은 이력으로 남고 새 cycle 이 append 된다. main stage 는 건드리지 않는다.
+-    ``received_date`` 는 endpoint 가 KST 로 계산해 넘긴다(get_today_kst monkeypatch 존중);
+-    ``as_worker_names`` 는 사무실 접수 창에서 고른 AS 기사 이름들(선택) — 고르면 시공자 칸을 비우는 대신 그 이름을
+-    넣고 차수 이력(``assignees``)에 적는다. 안 고르면 시공이 끝난 주문의 칸을 비운다(2026-11-23:
+-    :func:`clears_workers_on_register`). 규칙 전문은 :func:`register_workers_plan`.
+-    ``recurrence`` 는 "같은 하자의 재발"이라는 접수 표식으로 cycle core 에 봉인된다.
+-    ``keep_workers`` 는 :func:`clears_workers_on_register` 의 ``keep`` 으로 그대로 간다(시공팀 접수 — 닫기 전 단계 판정).
+-
+-    새 cycle 발급은 ``sd_hook`` **보다 먼저** 돈다 — endpoint 부수 기록(접수 reception·
+-    system 로그)이 새 건의 ``cycle_id`` 로 스탬프돼야 건별 묶음이 어긋나지 않는다.
+-
+-    새 건이므로 직전 건의 방문일/시각·일정 링크는 비운다
+-    (:func:`_clear_visit_for_new_cycle`, 지웠을 때만 AS_REGISTER payload 에
+-    ``visit_cleared`` 표식). 열린 건 재접수(지방 AS 재상차)는 이 함수를 타지 않으므로
+-    방문일이 유지된다.
+-
+-    ``expected_version`` 은 If-Match(mutation_version) 낙관 잠금이다 — 관리자 강제 단계
+-    변경이 AS 목표에서도 stale tab 을 막을 수 있도록 노출한다(불일치면 REV-00 이 409).
++    열린 건이 있으면 중복 접수로 거부(409)한다. 본공정 단계는 건드리지 않고, 직전 건의 방문일과 일정 링크는
++    비운다(:func:`_clear_visit_for_new_cycle`). 열린 건 재접수는 이 함수를 타지 않으므로 방문일이 남는다.
++
++    Args:
++        received_date: 접수일. 부르는 쪽이 한국 날짜로 정해 넘긴다.
++        as_worker_names: 접수 창에서 고른 AS 기사 이름들. 규칙은 :func:`register_workers_plan`.
++        recurrence: 같은 하자가 다시 났다는 표식.
++        expected_version: 주문의 판 번호가 이것과 다르면 409 로 거절한다.
++        sd_hook: 같은 저장에 남길 부수 기록. 새 건을 연 **뒤에** 불러야 기록에 새 건 번호가 찍힌다.
++        keep_workers: :func:`clears_workers_on_register` 의 ``keep``.
+     """
+     now = now or now_utc_naive()
+     content = _require_text(as_content, field="AS 내용", min_len=0, max_len=_MAX_CONTENT)
+     shipping = _require_iso_date(shipping_scheduled_date, field="상차일") if shipping_scheduled_date else None
++    asked = _Asked(content, shipping, received_date, recurrence, as_worker_names, keep_workers, source_screen,
++                   actor_user_id, now)
+ 
+     def _pre(sd: Dict[str, Any]) -> None:
+-        """새 cycle 발급 → endpoint 부수 기록 순서(부수 기록이 새 건 id 로 스탬프된다)."""
++        """건을 먼저 열고 부수 기록을 남긴다(부수 기록에 새 건 번호가 찍힌다)."""
+         cycle = _issue_new_cycle(
+             sd, content=content, shipping=shipping, received_date=received_date,
+             recurrence=recurrence, actor_user_id=actor_user_id, now=now, actor_name=_user_name(session, actor_user_id),
+@@ -281,44 +326,9 @@ def register_as_cycle(
+         if sd_hook is not None:
+             sd_hook(sd)
+ 
+-    def _apply(sd: Dict[str, Any], order: Order) -> Dict[str, Any]:
+-        cycle = current_cycle(sd)
+-        if cycle is None:  # _pre 가 항상 발급한다 — 방어적 계약 확인
+-            raise ASCycleError("AS cycle 발급에 실패했습니다.")
+-        shipment = sd.setdefault("shipment", {})
+-        # 덮기 전 값 — 잘못 접수했을 때 접수 취소가 이 값으로 되돌린다(as_cycle_cancel).
+-        prior = cycle.setdefault(PRE_REGISTER_KEY, {})
+-        prior.update(
+-            status=_text_or_none(order.status), as_axis_status=_text_or_none(order.as_axis_status),
+-            as_received_date=_text_or_none(order.as_received_date),
+-            as_completed_date=_text_or_none(order.as_completed_date),
+-        )
+-        shipment["as_content"] = content
+-        # AS 줄의 시공자 칸 — 규칙 전문은 :func:`_apply_register_workers`(접수 취소가 prior 로 되돌린다).
+-        _apply_register_workers(order, shipment, cycle, prior, keep=keep_workers, names=as_worker_names,
+-                                now=now, actor_user_id=actor_user_id)
+-        _apply_classification_projection(sd, cycle)
+-        order.as_received_date = cycle.get("received_date")
+-        # 새 RECEIVED cycle 은 이전 완료일의 잔존을 허용하지 않는다. 남기면 AS 대시보드
+-        # 완료일 삭제가 reopen(COMPLETED 전용)으로 가 409 RECEIVED 가 된다.
+-        # (지난 건의 완료일은 그 cycle 의 completed_date 스냅샷에 봉인돼 있다.)
+-        order.as_completed_date = None
+-        # 새 건은 직전 건의 방문일·일정 링크를 물려받지 않는다. sd_hook(_pre)은 sd 만 받아
+-        # order 가 없으므로, projection writer 계약(_apply_visit_projection)을 만족하는
+-        # 여기(_apply)에서 비운다 — 부수 기록(sd_hook)까지 끝난 뒤라 되덮일 여지도 없다.
+-        if _clear_visit_for_new_cycle(sd, order):
+-            _stamp_visit_cleared(cycle)
+-        if shipping:
+-            prior["shipping_scheduled_date"] = {
+-                "before": _text_or_none(order.shipping_scheduled_date), "after": shipping}
+-            order.shipping_scheduled_date = shipping
+-        return {"command": "AS_REGISTER", "cycle_id": cycle.get("cycle_id"), "to": AS_RECEIVED,
+-                "source_screen": source_screen, "recurrence": bool(recurrence)}
+-
+     return _run_as_command(
+         session, order_id=order_id, actor_user_id=actor_user_id, policy_id=POLICY_AS_REGISTER,
+-        expected_version=expected_version,
+-        event_type="AS_REGISTERED", apply=_apply, scope_hash=scope_hash,
+-        request_hash=request_hash, idempotency_key=idempotency_key, now=now,
+-        sd_hook=_pre,
++        expected_version=expected_version, event_type="AS_REGISTERED",
++        apply=lambda sd, order: _put_new_case(sd, order, asked), scope_hash=scope_hash,
++        request_hash=request_hash, idempotency_key=idempotency_key, now=now, sd_hook=_pre,
+     )
+diff --git a/foms/areas/as_visits/service/cycle_rules.py b/foms/areas/as_visits/service/cycle_rules.py
+index 85c16c77b..3ccbccf07 100644
+--- a/foms/areas/as_visits/service/cycle_rules.py
++++ b/foms/areas/as_visits/service/cycle_rules.py
+@@ -27,7 +27,7 @@ _MAX_REASON = 500
+ _MAX_DESCRIPTION = 5000
+ _MAX_NOTE = 5000
+ 
+-# REV-00 receipt idempotency scope 문자열(POLICY_REGISTRY 와 무관, STATE-PROD/LEGACY 관례).
++# 같은 요청을 두 번 처리하지 않게 가르는 정책 이름. 저장된 기록과 이어지므로 글자를 바꾸지 않는다.
+ POLICY_AS_REGISTER = "STATE_AS_REGISTER"
+ POLICY_AS_SCHEDULE = "STATE_AS_SCHEDULE"
+ POLICY_AS_UNSCHEDULE = "STATE_AS_UNSCHEDULE"
+@@ -38,7 +38,7 @@ POLICY_AS_CLEAR_COMPLETED_DATE = "STATE_AS_CLEAR_COMPLETED_DATE"
+ POLICY_AS_CANCEL = "STATE_AS_CANCEL"
+ 
+ # 레거시로 workflow.stage 에 박힌 AS overlay. 본공정이 이미 오염된 주문만 overlay 와
+-# 동기화하고, CS/COMPLETED 같은 깨끗한 main 은 건드리지 않는다(STATE-AS-01).
++# 동기화하고, CS/COMPLETED 같은 깨끗한 main 은 건드리지 않는다.
+ _AS_STAGE_OVERLAY = frozenset({"AS_RECEIVED", "AS", "AS_COMPLETED"})
+ 
+ #: 새 건 접수가 덮기 전 값을 남기는 자리(cycle 아래). 접수 취소가 이 값으로 되돌린다.
+diff --git a/foms/areas/as_visits/service/cycle_run.py b/foms/areas/as_visits/service/cycle_run.py
+index 53d252dd1..e77784dfa 100644
+--- a/foms/areas/as_visits/service/cycle_run.py
++++ b/foms/areas/as_visits/service/cycle_run.py
+@@ -47,10 +47,10 @@ def _open_legacy_bridge_cycle(
+ ) -> bool:
+     """``as_lifecycle`` 이 없는 레거시 AS 주문에 **지금부터**의 cycle 을 개시한다.
+ 
+-    STATE-AS-01 이전에 접수된 주문은 cycle 이 없어 canonical 전이가 전부 409 로 막힌다
++    건마다 기록을 남기기 전에 접수된 주문은 cycle 이 없어 canonical 전이가 전부 409 로 막힌다
+     (진행 중인 AS 의 방문일·완료 버튼 파손). 이 브리지는 그 주문을 canonical 축으로
+-    끌어올리되 **과거 이력은 재구성하지 않는다**(감사보고서 §296: as_info/history/방문일
+-    추정 금지). 옮기는 것은 canonical read-model 이 이미 노출하고 있는 **현재 축 값**
++    끌어올리되 **과거 이력은 재구성하지 않는다**(as_info/history/방문일을
++    추정하지 않는다). 옮기는 것은 canonical read-model 이 이미 노출하고 있는 **현재 축 값**
+     하나뿐이다 — :func:`read_as_status` 가 legacy ``order.status`` 에서 파생하는 값 그대로
+     cycle 을 열어, 읽기와 쓰기가 같은 상태를 보게 만든다.
+ 
+@@ -110,7 +110,7 @@ def _reproject_and_sync(order: Order, sd: Dict[str, Any]) -> None:
+     if isinstance(workflow, dict):
+         stage = str(workflow.get("stage") or "").strip()
+         # 접수/진행으로 되돌릴 때만 오염된 AS_* stage 를 overlay 에 맞춘다.
+-        # 완료 전이는 stage 를 쓰지 않는다(STATE-AS-01, test_field_update_as_completed_date).
++        # 완료 전이는 stage 를 쓰지 않는다(test_field_update_as_completed_date).
+         if (
+             projection in ("AS_RECEIVED", "AS")
+             and stage in _AS_STAGE_OVERLAY
+@@ -166,7 +166,7 @@ def _run_as_command(
+     sd_hook: Optional[Callable[[Dict[str, Any]], None]] = None,
+     legacy_bridge: bool = False,
+ ) -> MutationResult:
+-    """AS cycle 전이를 REV-00 원자 mutation 으로 감싼다(commit 은 호출자 소유).
++    """AS cycle 전이를 원자 mutation 으로 감싼다(commit 은 호출자 소유).
+ 
+     ``apply(sd, order)`` 는 row lock 아래 ``structured_data`` 사본을 mutate 하고 event
+     payload 를 돌려준다(계약 위반 시 :class:`ASCycleError`). 이후 legacy status projection
+diff --git a/foms/areas/as_visits/service/cycle_steps.py b/foms/areas/as_visits/service/cycle_steps.py
+index ecb706c0f..c868d9766 100644
+--- a/foms/areas/as_visits/service/cycle_steps.py
++++ b/foms/areas/as_visits/service/cycle_steps.py
+@@ -3,10 +3,11 @@
+ from __future__ import annotations
+ 
+ import datetime
+-from typing import Any, Callable, Dict, Optional
++from typing import Any, Callable, Dict, Optional, Unpack
+ 
+ from sqlalchemy.orm import Session
+ 
++from foms.areas.as_visits.schemas.steps import FullRequest, HookedRequest, Step, VersionedRequest
+ from foms.areas.as_visits.service.assignees import seal_assignees
+ from foms.areas.as_visits.service.cycle_rules import (
+     POLICY_AS_CLEAR_COMPLETED_DATE,
+@@ -36,103 +37,98 @@ from foms.services.orders.state_axes import read_main_stage
+ from models import Order, User
+ 
+ 
++#: 접수했거나 진행 중인 건.
++_OPEN = (AS_RECEIVED, AS_IN_PROGRESS)
++
++#: 지금 건의 기록에 옮겨 간 상태를 적는 함수. ``to`` 를 주지 않으면 상태는 그대로다.
++_Note = Callable[..., None]
++
++
++def _run_step(
++    session: Session, step: Step, change: Callable[[Dict[str, Any], Order, Dict[str, Any], _Note], Dict[str, Any]], *,
++    order_id: int, actor_user_id: int, now: Optional[datetime.datetime], cycle_id: Optional[str] = None, **request: Any,
++) -> MutationResult:
++    """지금 건이 이 단추를 누를 수 있는 상태인지 보고 ``change`` 를 적용해 저장한다.
++
++    Args:
++        session: 부르는 쪽의 세션(커밋은 부르는 쪽이 한다).
++        step: 누른 단추.
++        change: ``(주문 문서, 주문, 지금 건, 기록하는 함수)`` 를 받아 고치고, 답에 더할 값을 돌려준다.
++        request: :func:`_run_as_command` 에 그대로 넘기는 값.
++    """
++    now = now or now_utc_naive()
++
++    def _apply(sd: Dict[str, Any], order: Order) -> Dict[str, Any]:
++        cycle = _require_open_cycle(sd, cycle_id, allow=step.allow)
++
++        def note(payload: Dict[str, Any], to: Optional[str] = None) -> None:
++            status = cycle_status(cycle)
++            _append_transition(cycle, command=step.command, from_status=status, to_status=to or status,
++                               payload=payload, actor_user_id=actor_user_id, now=now)
++
++        extra = change(sd, order, cycle, note)
++        return {"command": step.command, "cycle_id": cycle.get("cycle_id"), **extra}
++
++    return _run_as_command(session, order_id=order_id, actor_user_id=actor_user_id, policy_id=step.policy_id,
++                           event_type=step.event_type, apply=_apply, now=now, **request)
++
++
+ def schedule_as_cycle(
+-    session: Session, *, order_id: int, actor_user_id: int, visit_date: str,
+-    visit_time: Optional[str] = None, cycle_id: Optional[str] = None,
+-    scope_hash: str, request_hash: str, now: Optional[datetime.datetime] = None,
+-    idempotency_key: Optional[str] = None,
+-    sd_hook: Optional[Callable[[Dict[str, Any]], None]] = None,
+-    legacy_bridge: bool = False,
++    session: Session, *, order_id: int, actor_user_id: int, visit_date: str, visit_time: Optional[str] = None,
++    now: Optional[datetime.datetime] = None, **request: Unpack[HookedRequest],
+ ) -> MutationResult:
+     """AS_SCHEDULE: current RECEIVED/IN_PROGRESS cycle 에 방문일/시각을 기록한다(상태 불변)."""
+-    now = now or now_utc_naive()
+     date_str = _require_iso_date(visit_date, field="방문일")
+     time_str = _optional_visit_time(visit_time)
+ 
+-    def _apply(sd: Dict[str, Any], order: Order) -> Dict[str, Any]:
+-        cycle = _require_open_cycle(sd, cycle_id, allow=(AS_RECEIVED, AS_IN_PROGRESS))
+-        status = cycle_status(cycle)
+-        _append_transition(cycle, command="AS_SCHEDULE", from_status=status, to_status=status,
+-                            payload={"visit_date": date_str, "visit_time": time_str},
+-                            actor_user_id=actor_user_id, now=now)
++    def _change(sd: Dict[str, Any], order: Order, _cycle: Dict[str, Any], note: _Note) -> Dict[str, Any]:
++        note({"visit_date": date_str, "visit_time": time_str})
+         _apply_visit_projection(sd, order, date_str, time_str)
+-        return {"command": "AS_SCHEDULE", "cycle_id": cycle.get("cycle_id"),
+-                "visit_date": date_str, "visit_time": time_str}
++        return {"visit_date": date_str, "visit_time": time_str}
+ 
+-    return _run_as_command(
+-        session, order_id=order_id, actor_user_id=actor_user_id, policy_id=POLICY_AS_SCHEDULE,
+-        event_type="AS_SCHEDULED", apply=_apply, scope_hash=scope_hash,
+-        request_hash=request_hash, idempotency_key=idempotency_key, now=now,
+-        sd_hook=sd_hook, legacy_bridge=legacy_bridge,
+-    )
++    step = Step("AS_SCHEDULE", POLICY_AS_SCHEDULE, "AS_SCHEDULED", _OPEN)
++    return _run_step(session, step, _change, order_id=order_id, actor_user_id=actor_user_id, now=now, **request)
+ 
+ 
+ def unschedule_as_cycle(
+     session: Session, *, order_id: int, actor_user_id: int, reason: str,
+-    cycle_id: Optional[str] = None, scope_hash: str, request_hash: str,
+-    now: Optional[datetime.datetime] = None, idempotency_key: Optional[str] = None,
+-    sd_hook: Optional[Callable[[Dict[str, Any]], None]] = None,
+-    legacy_bridge: bool = False,
++    now: Optional[datetime.datetime] = None, **request: Unpack[HookedRequest],
+ ) -> MutationResult:
+     """AS_UNSCHEDULE: current cycle 방문 날짜/시각을 명시적 transition 으로 clear 한다(상태 불변)."""
+-    now = now or now_utc_naive()
+     reason_str = _require_text(reason, field="사유", min_len=1, max_len=_MAX_REASON)
+ 
+-    def _apply(sd: Dict[str, Any], order: Order) -> Dict[str, Any]:
+-        cycle = _require_open_cycle(sd, cycle_id, allow=(AS_RECEIVED, AS_IN_PROGRESS))
+-        status = cycle_status(cycle)
+-        _append_transition(cycle, command="AS_UNSCHEDULE", from_status=status, to_status=status,
+-                            payload={"visit_date": None, "visit_time": None, "reason": reason_str},
+-                            actor_user_id=actor_user_id, now=now)
++    def _change(sd: Dict[str, Any], order: Order, _cycle: Dict[str, Any], note: _Note) -> Dict[str, Any]:
++        note({"visit_date": None, "visit_time": None, "reason": reason_str})
+         _apply_visit_projection(sd, order, None, None)
+-        return {"command": "AS_UNSCHEDULE", "cycle_id": cycle.get("cycle_id"), "reason": reason_str}
++        return {"reason": reason_str}
+ 
+-    return _run_as_command(
+-        session, order_id=order_id, actor_user_id=actor_user_id, policy_id=POLICY_AS_UNSCHEDULE,
+-        event_type="AS_UNSCHEDULED", apply=_apply, scope_hash=scope_hash,
+-        request_hash=request_hash, idempotency_key=idempotency_key, now=now,
+-        sd_hook=sd_hook, legacy_bridge=legacy_bridge,
+-    )
++    step = Step("AS_UNSCHEDULE", POLICY_AS_UNSCHEDULE, "AS_UNSCHEDULED", _OPEN)
++    return _run_step(session, step, _change, order_id=order_id, actor_user_id=actor_user_id, now=now, **request)
+ 
+ 
+ def start_as_cycle(
+     session: Session, *, order_id: int, actor_user_id: int, reason: str, description: str,
+-    cycle_id: Optional[str] = None, scope_hash: str, request_hash: str,
+-    now: Optional[datetime.datetime] = None, idempotency_key: Optional[str] = None,
+-    expected_version: Optional[int] = None,
++    now: Optional[datetime.datetime] = None, **request: Unpack[VersionedRequest],
+ ) -> MutationResult:
+     """AS_START: current RECEIVED cycle 을 IN_PROGRESS 로 전이한다(사유/설명 기록).
+ 
+     ``expected_version`` 은 If-Match(mutation_version) 낙관 잠금이다(불일치면 409).
+     """
+-    now = now or now_utc_naive()
+     reason_str = _require_text(reason, field="사유", min_len=1, max_len=_MAX_REASON)
+     desc_str = _require_text(description, field="설명", min_len=1, max_len=_MAX_DESCRIPTION)
+ 
+-    def _apply(sd: Dict[str, Any], order: Order) -> Dict[str, Any]:
+-        cycle = _require_open_cycle(sd, cycle_id, allow=(AS_RECEIVED,))
+-        _append_transition(cycle, command="AS_START", from_status=AS_RECEIVED,
+-                            to_status=AS_IN_PROGRESS,
+-                            payload={"reason": reason_str, "description": desc_str},
+-                            actor_user_id=actor_user_id, now=now)
+-        return {"command": "AS_START", "cycle_id": cycle.get("cycle_id"), "to": AS_IN_PROGRESS}
++    def _change(_sd: Dict[str, Any], _order: Order, _cycle: Dict[str, Any], note: _Note) -> Dict[str, Any]:
++        note({"reason": reason_str, "description": desc_str}, to=AS_IN_PROGRESS)
++        return {"to": AS_IN_PROGRESS}
+ 
+-    return _run_as_command(
+-        session, order_id=order_id, actor_user_id=actor_user_id, policy_id=POLICY_AS_START,
+-        expected_version=expected_version,
+-        event_type="AS_STARTED", apply=_apply, scope_hash=scope_hash,
+-        request_hash=request_hash, idempotency_key=idempotency_key, now=now,
+-    )
++    step = Step("AS_START", POLICY_AS_START, "AS_STARTED", (AS_RECEIVED,))
++    return _run_step(session, step, _change, order_id=order_id, actor_user_id=actor_user_id, now=now, **request)
+ 
+ 
+ def complete_as_cycle(
+     session: Session, *, order_id: int, actor_user_id: int, note: str = "",
+-    cycle_id: Optional[str] = None, scope_hash: str, request_hash: str,
+-    now: Optional[datetime.datetime] = None, idempotency_key: Optional[str] = None,
+     completed_date: Optional[str] = None, allow_from: Any = (AS_IN_PROGRESS,),
+-    expected_version: Optional[int] = None,
+-    sd_hook: Optional[Callable[[Dict[str, Any]], None]] = None,
+-    legacy_bridge: bool = False,
++    now: Optional[datetime.datetime] = None, **request: Unpack[FullRequest],
+ ) -> MutationResult:
+     """AS_COMPLETE: current cycle 을 COMPLETED 로 종결한다(완료 메모·완료일).
+ 
+@@ -147,28 +143,19 @@ def complete_as_cycle(
+     note_str = _require_text(note, field="완료 메모", min_len=0, max_len=_MAX_NOTE)
+     done_date = _require_iso_date(completed_date, field="완료일") if completed_date else None
+ 
+-    def _apply(sd: Dict[str, Any], order: Order) -> Dict[str, Any]:
+-        cycle = _require_open_cycle(sd, cycle_id, allow=allow_from)
++    def _change(sd: Dict[str, Any], order: Order, cycle: Dict[str, Any], write: _Note) -> Dict[str, Any]:
+         done = done_date or _today_str()
+-        _append_transition(cycle, command="AS_COMPLETE", from_status=cycle_status(cycle),
+-                            to_status=AS_COMPLETED,
+-                            payload={"note": note_str, "completed_date": done},
+-                            actor_user_id=actor_user_id, now=now)
++        write({"note": note_str, "completed_date": done}, to=AS_COMPLETED)
+         # 완료일·비용 판정을 cycle 에 봉인한다 — 컬럼 1칸(as_completed_date)과 1슬롯
+         # (shipment.as_billing)은 다음 건이 열리면 덮여 지난 건 복원이 불가능하다.
+         cycle["completed_date"] = done
+         _seal_billing_snapshot(sd, cycle)
+         seal_assignees(sd, cycle, at=now.isoformat(), by_id=actor_user_id, by=_user_name(session, actor_user_id))
+         order.as_completed_date = done
+-        return {"command": "AS_COMPLETE", "cycle_id": cycle.get("cycle_id"), "to": AS_COMPLETED}
+-
+-    result = _run_as_command(
+-        session, order_id=order_id, actor_user_id=actor_user_id, policy_id=POLICY_AS_COMPLETE,
+-        expected_version=expected_version,
+-        event_type="AS_COMPLETED", apply=_apply, scope_hash=scope_hash,
+-        request_hash=request_hash, idempotency_key=idempotency_key, now=now,
+-        sd_hook=sd_hook, legacy_bridge=legacy_bridge,
+-    )
++        return {"to": AS_COMPLETED}
++
++    step = Step("AS_COMPLETE", POLICY_AS_COMPLETE, "AS_COMPLETED", allow_from)
++    result = _run_step(session, step, _change, order_id=order_id, actor_user_id=actor_user_id, now=now, **request)
+     if not result.replayed:
+         close_cs_left_after_as(session, order_id=order_id, actor_user_id=actor_user_id)
+     return result
+@@ -179,7 +166,7 @@ AS_CLOSE_CS_NOTE = "AS 완료 -> 최종 완료(CS 단계 정리)"
+ 
+ 
+ def close_cs_left_after_as(session: Session, *, order_id: int, actor_user_id: int) -> bool:
+-    """AS 가 끝났는데 본 흐름이 CS 에 남은 주문을 완료로 넘긴다(2026-12-14 질문 창 답 "AS가 끝나면 넘김").
++    """AS 가 끝났는데 본 흐름이 CS 에 남은 주문을 완료로 넘긴다.
+ 
+     CS 단계가 없어진 뒤에도 옛 규칙으로 CS 에 남은 주문 정리용이다. 시공 단계 주문은 건드리지 않는다(시공이 안
+     끝났다). 보류 중이면 넘기지 않는다. 같은 거래(커밋은 호출자 몫)에서 CS 완료와 같은 차수 닫기 · 기록을 남긴다.
+@@ -201,24 +188,16 @@ def close_cs_left_after_as(session: Session, *, order_id: int, actor_user_id: in
+ 
+ def reopen_as_cycle(
+     session: Session, *, order_id: int, actor_user_id: int, reason: str,
+-    cycle_id: Optional[str] = None, scope_hash: str, request_hash: str,
+-    now: Optional[datetime.datetime] = None, idempotency_key: Optional[str] = None,
+-    expected_version: Optional[int] = None,
+-    sd_hook: Optional[Callable[[Dict[str, Any]], None]] = None,
+-    legacy_bridge: bool = False,
++    now: Optional[datetime.datetime] = None, **request: Unpack[FullRequest],
+ ) -> MutationResult:
+     """AS_REOPEN: 오완료된 current COMPLETED cycle 을 **같은 cycle** 로 RECEIVED 로 되돌린다.
+ 
+     ``expected_version`` 은 If-Match(mutation_version) 낙관 잠금이다(불일치면 409).
+     """
+-    now = now or now_utc_naive()
+     reason_str = _require_text(reason, field="사유", min_len=1, max_len=_MAX_REASON)
+ 
+-    def _apply(sd: Dict[str, Any], order: Order) -> Dict[str, Any]:
+-        cycle = _require_open_cycle(sd, cycle_id, allow=(AS_COMPLETED,))
+-        _append_transition(cycle, command="AS_REOPEN", from_status=AS_COMPLETED,
+-                            to_status=AS_RECEIVED, payload={"reason": reason_str},
+-                            actor_user_id=actor_user_id, now=now)
++    def _change(_sd: Dict[str, Any], order: Order, cycle: Dict[str, Any], note: _Note) -> Dict[str, Any]:
++        note({"reason": reason_str}, to=AS_RECEIVED)
+         # 다시 진행 중인 건이므로 완료일 스냅샷도 걷는다(남기면 "완료된 지난 건"으로 읽힌다).
+         # 비용 스냅샷도 같은 근거로 걷는다 — 그 건의 **최종** 판정이 다시 미정으로 돌아간
+         # 것이므로, 남기면 _seal_billing_snapshot 이 조기반환해 재완료 뒤에도 첫 완료
+@@ -228,41 +207,24 @@ def reopen_as_cycle(
+         cycle.pop("billing_snapshot", None)
+         cycle.pop("no_visit", None)  # 방문 없이 종료 표식도 푼다 — 남기면 다시 연 건이 시공비에서 계속 빠진다
+         order.as_completed_date = None
+-        return {"command": "AS_REOPEN", "cycle_id": cycle.get("cycle_id"), "to": AS_RECEIVED}
++        return {"to": AS_RECEIVED}
+ 
+-    return _run_as_command(
+-        session, order_id=order_id, actor_user_id=actor_user_id, policy_id=POLICY_AS_REOPEN,
+-        expected_version=expected_version,
+-        event_type="AS_REOPENED", apply=_apply, scope_hash=scope_hash,
+-        request_hash=request_hash, idempotency_key=idempotency_key, now=now,
+-        sd_hook=sd_hook, legacy_bridge=legacy_bridge,
+-    )
++    step = Step("AS_REOPEN", POLICY_AS_REOPEN, "AS_REOPENED", (AS_COMPLETED,))
++    return _run_step(session, step, _change, order_id=order_id, actor_user_id=actor_user_id, now=now, **request)
+ 
+ 
+ def clear_as_completed_date(
+     session: Session, *, order_id: int, actor_user_id: int,
+-    cycle_id: Optional[str] = None, scope_hash: str, request_hash: str,
+-    now: Optional[datetime.datetime] = None, idempotency_key: Optional[str] = None,
+-    sd_hook: Optional[Callable[[Dict[str, Any]], None]] = None,
+-    legacy_bridge: bool = False,
++    now: Optional[datetime.datetime] = None, **request: Unpack[HookedRequest],
+ ) -> MutationResult:
+     """열린 RECEIVED/IN_PROGRESS cycle 에 남은 ``as_completed_date`` 만 제거한다(상태 불변).
+ 
+     reopen 은 COMPLETED→RECEIVED 전이라, 이미 접수 상태인데 완료일만 남은 드리프트를
+     고치지 못한다. AS 대시보드 완료일 삭제가 그 드리프트에서 409 가 되지 않게 한다.
+     """
+-    now = now or now_utc_naive()
+-
+-    def _apply(sd: Dict[str, Any], order: Order) -> Dict[str, Any]:
+-        cycle = _require_open_cycle(sd, cycle_id, allow=(AS_RECEIVED, AS_IN_PROGRESS))
++    def _change(_sd: Dict[str, Any], order: Order, cycle: Dict[str, Any], _note: _Note) -> Dict[str, Any]:
+         order.as_completed_date = None
+-        return {"command": "AS_CLEAR_COMPLETED_DATE", "cycle_id": cycle.get("cycle_id"),
+-                "to": cycle_status(cycle)}
+-
+-    return _run_as_command(
+-        session, order_id=order_id, actor_user_id=actor_user_id,
+-        policy_id=POLICY_AS_CLEAR_COMPLETED_DATE, event_type="AS_COMPLETED_DATE_CLEARED",
+-        apply=_apply, scope_hash=scope_hash, request_hash=request_hash,
+-        idempotency_key=idempotency_key, now=now, sd_hook=sd_hook,
+-        legacy_bridge=legacy_bridge,
+-    )
++        return {"to": cycle_status(cycle)}
++
++    step = Step("AS_CLEAR_COMPLETED_DATE", POLICY_AS_CLEAR_COMPLETED_DATE, "AS_COMPLETED_DATE_CLEARED", _OPEN)
++    return _run_step(session, step, _change, order_id=order_id, actor_user_id=actor_user_id, now=now, **request)
+diff --git a/foms/areas/as_visits/service/receipts.py b/foms/areas/as_visits/service/receipts.py
+index c8bf03ced..f9e615d8f 100644
+--- a/foms/areas/as_visits/service/receipts.py
++++ b/foms/areas/as_visits/service/receipts.py
+@@ -6,7 +6,7 @@ from typing import Any
+ 
+ 
+ def _scope_hash(command_id: str, order_id: int) -> str:
+-    """전이 scope 의 sha256 hex(REV-00 receipt 저장용)."""
++    """전이 scope 의 sha256 hex(처리한 요청 기록에 적는다)."""
+     return hashlib.sha256(f"{command_id}:{order_id}".encode("utf-8")).hexdigest()
+ 
+ 
+diff --git a/foms/areas/as_visits/service/save.py b/foms/areas/as_visits/service/save.py
+index db4ebdcc2..05b68c9ce 100644
+--- a/foms/areas/as_visits/service/save.py
++++ b/foms/areas/as_visits/service/save.py
+@@ -4,6 +4,13 @@ import logging
+ from typing import Any, Dict
+ 
+ from foms.core.auth import log_access
++from foms.core.cache import (
++    DASHBOARD_FAMILY_DRAWING,
++    DASHBOARD_FAMILY_SHIPMENT,
++    invalidate_all_dashboard_slice_caches,
++    invalidate_dashboard_families,
++)
++from foms.services import shipment_as_recommendation_cache
+ from foms.services.datetime_kst import now_utc_naive
+ from foms.services.orders.as_drawing import (
+     current_round as current_drawing_round,
+@@ -24,21 +31,15 @@ def _invalidate_shipment_asrec_caches(
+     * 전이(접수·일정·일정 취소·시작·완료·재개봉, ``record_only=False``) — Tier A(broad):
+       order.status 투영(AS↔CS↔AS_RECEIVED)과 AS 방문일이 바뀌어 출고 패널(AS 상태+방문일
+       소속)·이력 단계 필터·시공 탭 사이 이동이 일어나므로 전체 무효화를 유지한다.
+-    * 기록(분류·비용·타임라인·판정·기준일정 링크·전달 링크, ``record_only=True``) — P1-2:
++    * 기록(분류·비용·타임라인·판정·기준일정 링크·전달 링크, ``record_only=True``) —
+       대시보드 캐시를 손으로 비우지 않는다. 모두 ``_run_sd_mutation``/as_cycle_service →
+-      ``execute_order_mutation`` 이라 MUT-CACHE-01 리스너가 커밋 직후 orders + 현재 단계
++      ``execute_order_mutation`` 이라 저장을 지켜보는 리스너가 커밋 직후 orders + 현재 단계
+       family 를 비운다. 바뀌는 값(as_log·as_billing·cycle 분류·링크)은 7 family 캐시 DTO
+       어디에도 없다. ``shipment=True``(분류·전달)는 ``shipment.*`` 투영을 바꾸므로 출고
+       family 를 더 비운다(field_update 의 sales_delivery 선례).
+     * AS 추천 캐시(별도 캐시)는 두 경우 모두 비운다.
+     """
+     try:
+-        from foms.services.common.dashboard_cache import (
+-            DASHBOARD_FAMILY_SHIPMENT,
+-            invalidate_all_dashboard_slice_caches,
+-            invalidate_dashboard_families,
+-        )
+-
+         if not record_only:
+             invalidate_all_dashboard_slice_caches()
+         elif shipment:
+@@ -46,11 +47,7 @@ def _invalidate_shipment_asrec_caches(
+     except Exception:
+         logger.warning("[AS-REC] dashboard cache invalidate failed (%s)", reason, exc_info=True)
+     try:
+-        from foms.services.shipment_as_recommendation_cache import (
+-            invalidate_shipment_as_recommendation_cache,
+-        )
+-
+-        invalidate_shipment_as_recommendation_cache(reason=reason)
++        shipment_as_recommendation_cache.invalidate_shipment_as_recommendation_cache(reason=reason)
+     except Exception:
+         logger.warning("[AS-REC] shipment asrec cache invalidate failed (%s)", reason, exc_info=True)
+ 
+@@ -58,7 +55,7 @@ def _invalidate_shipment_asrec_caches(
+ def _open_drawing_round_on_register(
+     sd: Dict[str, Any], spec: Dict[str, Any], user: Any, *, as_stage: bool,
+ ) -> str:
+-    """접수 mutation 안에서 AS 도면 차수를 연다(설계서 2026-11-11-as-drawing-after-completion §6.2).
++    """접수 mutation 안에서 AS 도면 차수를 연다.
+ 
+     Returns:
+         ``opened`` · ``already_open``(이미 그리는 중) · ``not_as_stage``(시공이 안 끝난 주문).
+@@ -79,13 +76,8 @@ def _open_drawing_round_on_register(
+ def _invalidate_drawing_dashboards() -> None:
+     """도면 작업실 목록 캐시를 비운다(실패는 TTL 이 결국 맞춘다)."""
+     try:
+-        from foms.services.common.dashboard_cache import (
+-            DASHBOARD_FAMILY_DRAWING,
+-            invalidate_dashboard_families,
+-        )
+-
+         invalidate_dashboard_families(DASHBOARD_FAMILY_DRAWING)
+-    except Exception as err:  # noqa: BLE001 - fail-open
++    except Exception as err:  # noqa: BLE001 — 목록 캐시를 못 비워도 이미 끝난 저장은 그대로 둔다
+         logger.warning("AS drawing dashboard invalidate failed: %s", err, exc_info=True)
+ 
+ 
+diff --git a/foms/areas/as_visits/service/upload_anchor.py b/foms/areas/as_visits/service/upload_anchor.py
+index 25613de1d..5a809bd2e 100644
+--- a/foms/areas/as_visits/service/upload_anchor.py
++++ b/foms/areas/as_visits/service/upload_anchor.py
+@@ -5,9 +5,9 @@ from __future__ import annotations
+ import logging
+ from typing import Any
+ 
+-from sqlalchemy import text
+ from sqlalchemy.exc import DBAPIError
+ 
++from foms.areas.as_visits.queries.upload_lock import hold_until_saved
+ from foms.areas.as_visits.service.log import append_client_log, current_as_cycle_id, current_as_round
+ from foms.areas.as_visits.service.status import AS_COMPLETED, current_cycle, cycle_status
+ from foms.services.attachment_sort import attachment_sort_key, next_attachment_sort_order
+@@ -84,7 +84,7 @@ def peek_as_upload_anchor(sd: Any) -> str | None:
+ def mark_reception_photos(sd: Any, items: list[dict]) -> None:
+     """AS 첨부 목록 줄마다 이번 AS 접수 때 올린 사진인지(``is_as_reception``) 적는다.
+ 
+-    [AS 사진 다시 올리기]가 이 사진만 바꾸게 한다(사장님 2026-12-23). 완결 사진 · 지난 AS 사진 ·
++    [AS 사진 다시 올리기]가 이 사진만 바꾸게 한다. 완결 사진 · 지난 AS 사진 ·
+     AS 도면은 False. 내용 없이 접수해 접수 줄이 없으면 이번 건의 주차 메모에 붙은 사진을 본다.
+     끝난 AS 는 바꿀 사진이 없다(다시 접수하면 새 AS 다). 어느 건인지 모르는 사진은 False — 지우는 쪽보다 남기는 쪽이 안전하다.
+ 
+@@ -140,10 +140,7 @@ def lock_as_upload_anchor(db: Any, order_id: int) -> None:
+         dialect_name = getattr(getattr(bind, "dialect", None), "name", "")
+         if dialect_name != "postgresql":
+             return
+-        db.execute(
+-            text("SELECT pg_advisory_xact_lock(hashtext(:k))"),
+-            {"k": f"as-upload-anchor:{int(order_id)}"},
+-        )
++        hold_until_saved(db, f"as-upload-anchor:{int(order_id)}")
+     except DBAPIError:
+         # 잠금 대기가 상한(57014)에 끊기면 트랜잭션이 이미 망가졌다 — 삼키지 않고 호출부로 올린다.
+         logger.warning("as-upload-anchor lock failed (order_id=%s)", order_id, exc_info=True)
+@@ -181,6 +178,15 @@ def _soft_delete_park_memos(sd: Any, park_ids: list[str], deleted_by: str) -> No
+         entry["deleted_by"] = deleted_by
+ 
+ 
++def _move_to(db: Any, order: Any, rows: list[OrderAttachment], target: str) -> int:
++    """첨부를 그 접수 줄의 맨 뒤에 차례대로 붙이고 옮긴 수를 돌려준다."""
++    next_sort = next_attachment_sort_order(db, order.id, target)
++    for index, attachment in enumerate(rows):
++        attachment.as_log_id = target
++        attachment.sort_order = next_sort + index
++    return len(rows)
++
++
+ def promote_parked_as_attachments(
+     db: Any,
+     order: Any,
+@@ -206,11 +212,7 @@ def promote_parked_as_attachments(
+     target = str(reception_log_id or "").strip()
+     if not target:
+         return 0
+-    round_no = None
+-    for entry in _live_entries(sd):
+-        if _entry_id(entry) == target:
+-            round_no = _entry_round(entry)
+-            break
++    round_no = next((_entry_round(entry) for entry in _live_entries(sd) if _entry_id(entry) == target), None)
+     if round_no is None:
+         return 0
+     park_ids = _park_ids_for_round(sd, round_no)
+@@ -227,12 +229,9 @@ def promote_parked_as_attachments(
+         .all()
+     )
+     rows.sort(key=attachment_sort_key)
+-    next_sort = next_attachment_sort_order(db, order.id, target)
+-    for index, attachment in enumerate(rows):
+-        attachment.as_log_id = target
+-        attachment.sort_order = next_sort + index
++    moved = _move_to(db, order, rows, target)
+     _soft_delete_park_memos(sd, park_ids, deleted_by)
+-    return len(rows)
++    return moved
+ 
+ 
+ def bind_reception_attachments(db: Any, order: Any, reception_log_id: str, attachment_ids: Any, *, user_id: Any) -> int:
+@@ -265,11 +264,7 @@ def bind_reception_attachments(db: Any, order: Any, reception_log_id: str, attac
+         .all()
+     )
+     rows = sorted((r for r in rows if r.as_log_id != target), key=lambda r: ids.index(r.id))
+-    next_sort = next_attachment_sort_order(db, order.id, target)
+-    for index, attachment in enumerate(rows):
+-        attachment.as_log_id = target
+-        attachment.sort_order = next_sort + index
+-    return len(rows)
++    return _move_to(db, order, rows, target)
+ 
+ 
+ def carry_over_reception_attachments(
+@@ -281,7 +276,7 @@ def carry_over_reception_attachments(
+     """같은 건 재접수: 직전 접수 항목의 첨부를 새 접수 항목 뒤에 순서대로 옮긴다.
+ 
+     재접수는 새 reception 을 쌓으므로(타임라인 계약) 옮기지 않으면 사진이 옛 줄에만
+-    남아 "수정하면 사진이 사라진다"(운영 #5736). 같은 id 거나 빈 값이면 no-op.
++    남아 "수정하면 사진이 사라진다". 같은 id 거나 빈 값이면 no-op.
+ 
+     Returns:
+         옮긴 첨부 수.
+@@ -301,8 +296,4 @@ def carry_over_reception_attachments(
+         .all()
+     )
+     rows.sort(key=attachment_sort_key)
+-    next_sort = next_attachment_sort_order(db, order.id, target)
+-    for index, attachment in enumerate(rows):
+-        attachment.as_log_id = target
+-        attachment.sort_order = next_sort + index
+-    return len(rows)
++    return _move_to(db, order, rows, target)

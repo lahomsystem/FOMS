@@ -1,0 +1,1409 @@
+diff --git a/foms/areas/as_board/queries/attachments.py b/foms/areas/as_board/queries/attachments.py
+index 20d85513d..ffd7f8e04 100644
+--- a/foms/areas/as_board/queries/attachments.py
++++ b/foms/areas/as_board/queries/attachments.py
+@@ -6,11 +6,11 @@ from models import OrderAttachment
+ 
+ 
+ def _as_attachments_by_log_id(db, order_id: int) -> dict:
+-    """AS 첨부를 as_log 항목 id 로 묶어 돌려준다 (AS-FRESH-01 T4).
++    """AS 첨부를 as_log 항목 id 로 묶어 돌려준다.
+ 
+     회차 차트가 기록 줄마다 썸네일을 그리려면 항목별 첨부가 필요한데, 항목마다 조회하면
+     N+1 이다. 주문 단위 **1쿼리**로 읽어 메모리에서 묶는다(hot path 규칙).
+-    결합되지 않은 첨부(as_log_id NULL, T1 이전 업로드)는 기존 첨부 모달 소관이라 제외한다.
++    결합되지 않은 첨부(as_log_id NULL)는 기존 첨부 모달 소관이라 제외한다.
+ 
+     Args: db 세션, order_id 대상 주문 PK.
+     Returns:
+diff --git a/foms/areas/as_board/queries/page_orders.py b/foms/areas/as_board/queries/page_orders.py
+new file mode 100644
+index 000000000..4d8e9d3ee
+--- /dev/null
++++ b/foms/areas/as_board/queries/page_orders.py
+@@ -0,0 +1,80 @@
++"""AS 화면이 보여 줄 주문을 고르고 줄 세우는 조회."""
++
++from __future__ import annotations
++
++from typing import Any
++
++from sqlalchemy import case
++
++from foms.areas.as_board.queries.expr import (
++    _erp_as_completed_condition,
++    erp_as_scope_condition,
++    erp_as_status_filter_condition,
++)
++from foms.areas.as_board.schemas.page_values import PER_PAGE
++from foms.services.common.partner_order_filter import partner_order_clause
++from foms.services.erp_permissions import build_mine_sql_filter, mine_membership_clause
++from models import Order
++
++
++def dialect_name_of(db: Any) -> str:
++    """지금 쓰는 DB 의 종류('postgresql' · 'sqlite'). 알 수 없으면 빈 글자."""
++    bind = db.get_bind() if hasattr(db, 'get_bind') else None
++    return ((bind.dialect.name or '') if bind and bind.dialect else '').lower()
++
++
++def board_orders(db: Any, *, partner: str, status_filter: str) -> Any:
++    """협력사와 상태로 거른 AS 주문 조회."""
++    base_query = db.query(Order).filter(Order.active_filter(), partner_order_clause(partner))
++    base_query = base_query.filter(erp_as_scope_condition())
++    status_condition = erp_as_status_filter_condition(status_filter) if status_filter else None
++    return base_query if status_condition is None else base_query.filter(status_condition)
++
++
++def only_mine(base_query: Any, user: Any) -> Any:
++    """내가 맡은 주문만 남긴다. 내 것을 가릴 조건이 없는 사람에게는 한 건도 보이지 않는다."""
++    conds = build_mine_sql_filter(user)
++    if not conds:
++        return base_query.filter(Order.id == -1)
++    return base_query.filter(mine_membership_clause(conds, scope_conds=[base_query.whereclause]))
++
++
++def find_board_order(db: Any, order_id: int) -> Order | None:
++    """AS 가 있는 주문 하나. 지웠거나 AS 가 없으면 None."""
++    return (
++        db.query(Order)
++        .filter(Order.active_filter())
++        .filter(erp_as_scope_condition())
++        .filter(Order.id == order_id)
++        .first()
++    )
++
++
++def orders_in_tab(query: Any, tab: str, *, conditions: dict[str, Any], bucket_condition: Any = None) -> Any:
++    """고른 탭의 주문만 남긴다. 미완료 탭에는 영업/택배가 빠지고, 요약 칩을 눌렀으면 그 묶음으로 더 좁힌다."""
++    if tab == 'completed':
++        return query.filter(_erp_as_completed_condition())
++    if tab == 'sales_delivery':
++        return query.filter(conditions["sales_delivery_condition"])
++    query = query.filter(conditions["incomplete_non_sales_condition"])
++    return query if bucket_condition is None else query.filter(bucket_condition)
++
++
++def sort_orders(query: Any, *, sort_key: str, sort_dir: str, focus_order_id: int | None) -> Any:
++    """날짜 칸 하나로 줄을 세운다. 짚어서 온 주문이 맨 앞이고, 날짜가 같으면 나중 주문이 앞이다."""
++    # 방문일은 칸이 따로 없다. 표에 보이는 값과 같은 자리(schedule.as_visit.date)를 읽어 보이는 차례와 맞춘다.
++    order_col = {
++        'received': Order.as_received_date,
++        'completed': Order.as_completed_date,
++        'visit': Order.structured_data[('schedule', 'as_visit', 'date')].as_string(),
++    }[sort_key]
++    focus_first = [case((Order.id == focus_order_id, 0), else_=1)] if focus_order_id else []
++    # 날짜가 빈 줄은 방향과 상관없이 뒤로 보낸다. 방문일과 완료일은 빈 값이 많아, 그러지 않으면 첫 쪽이 빈 줄로 찬다.
++    blank_last = case((order_col.is_(None), 1), ((order_col == ''), 1), else_=0)
++    by_date = order_col.desc() if sort_dir == 'desc' else order_col.asc()
++    return query.order_by(*focus_first, blank_last.asc(), by_date.nullslast(), Order.id.desc())
++
++
++def read_page_rows(query: Any, page: int) -> list[Order]:
++    """한 쪽에 보일 주문."""
++    return query.offset((page - 1) * PER_PAGE).limit(PER_PAGE).all()
+diff --git a/foms/areas/as_board/queries/page_search.py b/foms/areas/as_board/queries/page_search.py
+new file mode 100644
+index 000000000..a549521e1
+--- /dev/null
++++ b/foms/areas/as_board/queries/page_search.py
+@@ -0,0 +1,74 @@
++"""AS 화면의 검색과, 짚어서 온 주문 하나를 찾는 조회."""
++
++from __future__ import annotations
++
++from typing import Any
++
++from sqlalchemy import String, cast, or_
++
++from foms.areas.as_board.queries.expr import (
++    _combined_as_content_expr,
++    _display_address_expr,
++    _display_customer_name_expr,
++    _display_manager_name_expr,
++    _display_phone_expr,
++    _sql_compact,
++)
++from foms.areas.as_board.schemas.page_values import _compact_search_text
++from models import Order
++
++
++def _erp_order_search_filter(query, q, *, dialect_name='', use_postgres_regex=False):
++    """고객명·전화·주소·내용 전체 검색 (공백 무시 + AS 내용 포함)."""
++    compact_q = _compact_search_text(q)
++    if not compact_q:
++        return query
++    term = f'%{compact_q}%'
++    as_content = _combined_as_content_expr(
++        dialect_name=dialect_name,
++        use_postgres_regex=use_postgres_regex,
++    )
++    customer_name = _display_customer_name_expr(dialect_name=dialect_name)
++    manager_name = _display_manager_name_expr(dialect_name=dialect_name)
++    phone = _display_phone_expr(dialect_name=dialect_name)
++    address = _display_address_expr(dialect_name=dialect_name)
++    # 아래 여덟 줄에 perf-ok 를 단 까닭:
++    #   이 OR 는 어떤 trgm 인덱스도 타지 않는다. `_sql_compact` 가 씌우는 `lower(regexp_replace(..))` 는
++    #   표현식 인덱스(`ix_orders_*_trgm`)와 모양이 다르고, 한 줄만 인덱스를 못 타도 BitmapOr 가 되지 않는다.
++    #   그래도 두는 것은 검색어를 넣었을 때만 돌고, 훑는 주문도 AS 가 있는 것뿐이기 때문이다.
++    #   인덱스를 타게 하려면 여덟 칸을 합쳐 다듬은 생성 컬럼(+trgm/tsvector)이 있어야 한다.
++    return query.filter(
++        or_(
++            _sql_compact(cast(Order.id, String), use_postgres_regex=use_postgres_regex).ilike(term),  # perf-ok
++            _sql_compact(customer_name, use_postgres_regex=use_postgres_regex).ilike(term),  # perf-ok
++            _sql_compact(manager_name, use_postgres_regex=use_postgres_regex).ilike(term),  # perf-ok
++            _sql_compact(phone, use_postgres_regex=use_postgres_regex).ilike(term),  # perf-ok
++            _sql_compact(address, use_postgres_regex=use_postgres_regex).ilike(term),  # perf-ok
++            _sql_compact(Order.product, use_postgres_regex=use_postgres_regex).ilike(term),  # perf-ok
++            _sql_compact(Order.notes, use_postgres_regex=use_postgres_regex).ilike(term),  # perf-ok
++            _sql_compact(as_content, use_postgres_regex=use_postgres_regex).ilike(term),  # perf-ok
++        )
++    )
++
++
++def search_orders(base_query: Any, search_q: str, *, dialect_name: str) -> Any:
++    """검색어로 좁힌 조회. DB 종류에 맞는 식을 쓴다."""
++    return _erp_order_search_filter(
++        base_query, search_q, dialect_name=dialect_name, use_postgres_regex=dialect_name == 'postgresql'
++    )
++
++
++def preview_search(base_query: Any, search_q: str, *, dialect_name: str) -> tuple[list[Order], list[Order]]:
++    """(전체 검색에 걸린 주문, 고객명이 검색어와 똑같은 주문)을 두 건까지만 읽는다. 하나뿐인지만 알면 된다."""
++    newest = Order.id.desc()
++    found = search_orders(base_query, search_q, dialect_name=dialect_name).order_by(newest).limit(2).all()
++    name = _sql_compact(
++        _display_customer_name_expr(dialect_name=dialect_name), use_postgres_regex=dialect_name == 'postgresql'
++    )
++    named = base_query.filter(name == _compact_search_text(search_q)).order_by(newest).limit(2).all()
++    return found, named
++
++
++def pick_order(base_query: Any, order_id: int) -> Any:
++    """``base_query`` 에서 주문 하나만 남긴 조회."""
++    return base_query.filter(Order.id == order_id)
+diff --git a/foms/areas/as_board/routes/page.py b/foms/areas/as_board/routes/page.py
+index 07ffc8ea7..80c361375 100644
+--- a/foms/areas/as_board/routes/page.py
++++ b/foms/areas/as_board/routes/page.py
+@@ -1,27 +1,16 @@
+ """AS 화면의 주소."""
+ 
++from __future__ import annotations
++
+ import time
++from typing import Any
+ 
+-from flask import g, make_response, redirect, render_template, request, url_for
+-from sqlalchemy import String, case, cast, or_
++from flask import Response, g, make_response, redirect, render_template, request, url_for
+ 
+-from foms.areas.as_board.queries.expr import (
+-    _combined_as_content_expr,
+-    _display_address_expr,
+-    _display_customer_name_expr,
+-    _display_manager_name_expr,
+-    _display_phone_expr,
+-    _erp_as_completed_condition,
+-    _sql_compact,
+-    erp_as_scope_condition,
+-    erp_as_status_filter_condition,
+-)
+-from foms.areas.as_board.queries.tabs import (
+-    AS_INCOMPLETE_BUCKET_KEYS,
+-    build_as_tab_count_context,
+-    build_as_tab_query_conditions,
+-)
+-from foms.areas.as_board.schemas.filters import parse_as_dashboard_filters
++from foms.areas.as_board.queries.page_orders import board_orders, dialect_name_of, only_mine
++from foms.areas.as_board.schemas.page_values import PER_PAGE, PageAsk, read_page_ask
++from foms.areas.as_board.service.page_list import PageList, load_page_list
++from foms.areas.as_board.service.page_move import find_move, map_address
+ from foms.areas.as_board.service.rows import apply_as_dashboard_row_display_fields
+ from foms.core.auth import login_required
+ from foms.core.company import current_company
+@@ -30,339 +19,117 @@ from foms.services.common.ept_b7_profile import apply_ept_b7_render_headers, pha
+ from foms.services.common.erp_mine_filter import erp_mine_only_from_request
+ from foms.services.common.erp_shell_http import apply_erp_shell_fragment_headers, wants_erp_shell_tab_body
+ from foms.services.common.geocode_config import KAKAO_JS_API_KEY
+-from foms.services.common.partner_order_filter import partner_filter_value, partner_order_clause
+-from foms.services.erp_display import _ensure_dict, _normalize_for_search, get_today_kst
+-from foms.services.erp_permissions import build_mine_sql_filter, can_edit_erp, mine_membership_clause
++from foms.services.common.partner_order_filter import partner_filter_value
++from foms.services.erp_display import get_today_kst
++from foms.services.erp_permissions import can_edit_erp
+ from foms.services.feature_flags import is_mobile_v2_shell, resolve_shell_variant_cached
+-from foms.services.notifications.open_path import ALERT_ENTRY_PARAM, is_alert_entry
+ from foms.web.cs import as_installer_page as _as_installer_page
+-from models import Order
+-
+-
+-def _compact_search_text(value):
+-    """검색 비교용 문자열 정규화 (NFC + 공백 제거 + 소문자)."""
+-    normalized = _normalize_for_search(value)
+-    if not normalized:
+-        return ''
+-    return ''.join(normalized.split()).lower()
+-
+-
+-def _is_sales_delivery_search(compact_q):
+-    """영업/택배 전용 검색어인지 판별."""
+-    return (compact_q or '').replace('/', '') == '영업택배'
+-
+-
+-def _order_is_sales_delivery(order):
+-    """주문이 영업/택배 탭 소속인지 판별."""
+-    sd = _ensure_dict(getattr(order, 'structured_data', None))
+-    shipment = sd.get('shipment') or {}
+-    return shipment.get('sales_delivery') is True
+-
+-
+-def _erp_order_search_filter(query, q, *, dialect_name='', use_postgres_regex=False):
+-    """고객명·전화·주소·내용 전체 검색 (공백 무시 + AS 내용 포함)."""
+-    compact_q = _compact_search_text(q)
+-    if not compact_q:
+-        return query
+-    term = f'%{compact_q}%'
+-    as_content = _combined_as_content_expr(
+-        dialect_name=dialect_name,
+-        use_postgres_regex=use_postgres_regex,
+-    )
+-    customer_name = _display_customer_name_expr(dialect_name=dialect_name)
+-    manager_name = _display_manager_name_expr(dialect_name=dialect_name)
+-    phone = _display_phone_expr(dialect_name=dialect_name)
+-    address = _display_address_expr(dialect_name=dialect_name)
+-    # perf-ok 근거(아래 8개 분기 공통, T12 실측):
+-    #   이 OR 는 **어떤 trgm 인덱스도 타지 않는다**. `_sql_compact` 가 씌우는
+-    #   `lower(regexp_replace(..))` 는 표현식 인덱스(`ix_orders_*_trgm`)와 형태가 달라
+-    #   매칭되지 않고(EXPLAIN: `enable_seqscan=off` 강제에서도 Seq Scan), 분기 하나만
+-    #   비인덱서블이어도 BitmapOr 자체가 성립하지 않는다. 과거 각 줄에 붙어 있던
+-    #   `ix_orders_*_trgm` 인용은 사실이 아니어서 제거했다(플랜을 오독하게 만든다).
+-    #   유지 근거는 인덱스가 아니라 **경로 성격**이다 — 검색어를 입력했을 때만 도는
+-    #   콜드 경로이고 모집단도 AS 상태 부분집합이다. 인덱스로 접으려면 8개 분기를
+-    #   합친 정규화 생성 컬럼(+trgm/tsvector)이 필요하며, 그건 별도 perf task 소관이다.
+-    return query.filter(
+-        or_(
+-            _sql_compact(cast(Order.id, String), use_postgres_regex=use_postgres_regex).ilike(term),  # perf-ok
+-            _sql_compact(customer_name, use_postgres_regex=use_postgres_regex).ilike(term),  # perf-ok
+-            _sql_compact(manager_name, use_postgres_regex=use_postgres_regex).ilike(term),  # perf-ok
+-            _sql_compact(phone, use_postgres_regex=use_postgres_regex).ilike(term),  # perf-ok
+-            _sql_compact(address, use_postgres_regex=use_postgres_regex).ilike(term),  # perf-ok
+-            _sql_compact(Order.product, use_postgres_regex=use_postgres_regex).ilike(term),  # perf-ok
+-            _sql_compact(Order.notes, use_postgres_regex=use_postgres_regex).ilike(term),  # perf-ok
+-            _sql_compact(as_content, use_postgres_regex=use_postgres_regex).ilike(term),  # perf-ok
+-        )
+-    )
+ 
+-
+-def _erp_as_tab_for_order(order):
+-    """주문이 기본적으로 속해야 하는 AS 상태 탭 계산."""
+-    if order.status == 'AS_COMPLETED' and order.as_completed_date not in (None, ''):
+-        return 'completed'
+-    if _order_is_sales_delivery(order):
+-        return 'sales_delivery'
+-    return 'incomplete'
++PAGE_ENDPOINT = 'erp_as_page.erp_as_dashboard'
+ 
+ 
+ @login_required
+ def erp_as_dashboard():
+-    """ERP Order - AS 대시보드 (MVP: AS 상태 주문 리스트)"""
++    """AS 화면. 거르고 검색한 AS 주문을 탭마다 한 쪽씩 보여 준다."""
+     if (_inst := _as_installer_page.installer_phone_response()) is not None:  # AS 담당 기사님 폰은 새 AS 탭만
+         return _inst
+     db = get_db()
+-    # Batch 5: 상단 request.args 파싱·tab 화이트리스트는 parse_as_dashboard_filters로 분리(동작 보존).
+-    _af = parse_as_dashboard_filters(request)
+-    status_filter = _af.status_filter
+-    search_q = _af.search_q
+-    selected_date = _af.selected_date
+-    open_map = _af.open_map
+-    tab = _af.tab
+-    billing_filter = _af.billing
+-
+-    if open_map:
+-        # AS 전용 지도(dashboard=as): 미완료 전체(날짜 무관) — 현재 버킷만 전달
+-        map_kwargs = {'dashboard': 'as'}
+-        bucket_val = (request.args.get('bucket') or '').strip()
+-        if bucket_val in AS_INCOMPLETE_BUCKET_KEYS:
+-            map_kwargs['bucket'] = bucket_val
+-        return redirect(url_for('erp_map.map_view', **map_kwargs))
+-
+-    bind = db.get_bind() if hasattr(db, 'get_bind') else None
+-    dialect_name = ((bind.dialect.name or '') if bind and bind.dialect else '').lower()
+-    use_postgres = dialect_name == 'postgresql'
+-    customer_name_expr = _display_customer_name_expr(dialect_name=dialect_name)
+-
+-    base_query = db.query(Order).filter(Order.active_filter(), partner_order_clause(partner_filter_value(request)))
+-    base_query = base_query.filter(erp_as_scope_condition())
+-
+-    if status_filter:
+-        status_condition = erp_as_status_filter_condition(status_filter)
+-        if status_condition is not None:
+-            base_query = base_query.filter(status_condition)
++    ask = read_page_ask(request)
++    if ask.filters.open_map:
++        return redirect(url_for('erp_map.map_view', **map_address(ask.bucket)))
+ 
+     current_user = getattr(g, 'current_user', None)
+-    erp_mine_only = erp_mine_only_from_request(request)
+-    if erp_mine_only and current_user:
+-        conds = build_mine_sql_filter(current_user)
+-        if conds:
+-            base_query = base_query.filter(mine_membership_clause(conds, scope_conds=[base_query.whereclause]))
+-        else:
+-            base_query = base_query.filter(Order.id == -1)
+-
+-    compact_q = _compact_search_text(search_q)
+-    focus_order_id = request.args.get('focus_order', type=int)
+-    if compact_q and focus_order_id is None and _is_sales_delivery_search(compact_q):
+-        return redirect(url_for(
+-            'erp_as_page.erp_as_dashboard',
+-            tab='sales_delivery',
+-            status='',
+-            q='',
+-            sort_dir=(request.args.get('sort_dir') or 'desc').strip().lower(),
+-            mine='1' if erp_mine_only else '',
+-        ))
+-    if compact_q and focus_order_id is None:
+-        # 이름 검색 단건은 "정확한 고객명 일치 1건"이면서 "전체 검색 결과도 1건"일 때만 자동 이동
+-        filtered_preview_rows = _erp_order_search_filter(
+-            base_query,
+-            search_q,
+-            dialect_name=dialect_name,
+-            use_postgres_regex=use_postgres,
+-        ).order_by(Order.id.desc()).limit(2).all()
+-        name_match_rows = base_query.filter(
+-            _sql_compact(customer_name_expr, use_postgres_regex=use_postgres) == compact_q
+-        ).order_by(Order.id.desc()).limit(2).all()
+-        if (
+-            len(name_match_rows) == 1
+-            and len(filtered_preview_rows) == 1
+-            and int(name_match_rows[0].id) == int(filtered_preview_rows[0].id)  # type: ignore[arg-type]
+-        ):
+-            only_order = name_match_rows[0]
+-            target_tab = _erp_as_tab_for_order(only_order)
+-            return redirect(url_for(
+-                'erp_as_page.erp_as_dashboard',
+-                tab=target_tab,
+-                status=only_order.status or '',
+-                billing=billing_filter,
+-                q=search_q,
+-                sort_dir=(request.args.get('sort_dir') or 'desc').strip().lower(),
+-                mine='1' if erp_mine_only else '',
+-                focus_order=only_order.id,
+-            ))
+-
+-    if focus_order_id:
+-        focus_row = base_query.filter(Order.id == focus_order_id).first()
+-        if focus_row:
+-            target_tab = _erp_as_tab_for_order(focus_row)
+-            if tab != target_tab:
+-                alert_mark = {ALERT_ENTRY_PARAM: '1'} if is_alert_entry(request.args) else {}
+-                return redirect(url_for(
+-                    'erp_as_page.erp_as_dashboard',
+-                    tab=target_tab,
+-                    status=status_filter, billing=billing_filter, q=search_q,
+-                    sort_dir=(request.args.get('sort_dir') or 'desc').strip().lower(),
+-                    mine='1' if erp_mine_only else '',
+-                    focus_order=focus_order_id, **alert_mark,  # 알림으로 왔으면 표시를 지닌다(12-19 #56)
+-                ))
+-        filtered_base_query = base_query.filter(Order.id == focus_order_id)
+-    elif compact_q:
+-        filtered_base_query = _erp_order_search_filter(
+-            base_query,
+-            search_q,
+-            dialect_name=dialect_name,
+-            use_postgres_regex=use_postgres,
++    dialect_name = dialect_name_of(db)
++    base_query = board_orders(db, partner=partner_filter_value(request), status_filter=ask.filters.status_filter)
++    mine_only = erp_mine_only_from_request(request)
++    if mine_only and current_user:
++        base_query = only_mine(base_query, current_user)
++
++    move = find_move(base_query, ask, mine_only=mine_only, dialect_name=dialect_name)
++    if move is not None:
++        return redirect(url_for(PAGE_ENDPOINT, **move))
++
++    board = load_page_list(base_query, ask, dialect_name=dialect_name)
++    mobile_v2_active = is_mobile_v2_shell(resolve_shell_variant_cached(current_user.id if current_user else None))
++    with phase("row_display"):
++        # 프리랜서에게는 줄이 가리키는 다른 주문(기준 일정 · 전달 배정의 기준 실측 주문)도 읽을 수 있는 것만 보인다.
++        drift_banner = apply_as_dashboard_row_display_fields(
++            board.rows, db, mobile_v2_active=mobile_v2_active, viewer=current_user
+         )
+-    else:
+-        filtered_base_query = base_query
++    return _draw_page(
++        **_asked_values(ask),
++        **_list_values(board),
++        **_viewer_values(current_user),
++        erp_mine_only=mine_only,
++        drift_banner=drift_banner,
++    )
+ 
+-    as_tab_conditions = build_as_tab_query_conditions(dialect_name=dialect_name)
+-    as_pending_true = as_tab_conditions["as_pending_true"]
+-    as_visit_date_present = as_tab_conditions["as_visit_date_present"]
+-    incomplete_non_sales_condition = as_tab_conditions["incomplete_non_sales_condition"]
+-    sales_delivery_condition = as_tab_conditions["sales_delivery_condition"]
+-    paid_unconfirmed_condition = as_tab_conditions["paid_unconfirmed_condition"]
+-    billing_filters = as_tab_conditions["billing_filters"]
+ 
+-    # 비용 필터(탭 무관)는 카운트 계산 전에 적용한다. status 필터와 같은 위치 계약이라
+-    # 탭 카운트·버킷 요약·헤더 건수·페이지 수가 목록과 항상 같은 모집단을 본다.
+-    if billing_filter in billing_filters:
+-        filtered_base_query = filtered_base_query.filter(billing_filters[billing_filter])
++def _asked_values(ask: PageAsk) -> dict[str, Any]:
++    """화면이 고른 값을 다시 보여 줄 때 쓰는 값."""
++    return {
++        'status_filter': ask.filters.status_filter,
++        'search_q': ask.filters.search_q,
++        'selected_date': ask.filters.selected_date,
++        'sort_dir': ask.sort_dir,
++        'sort_key': ask.sort_key,
++        'as_tab': ask.filters.tab,
++        'billing_filter': ask.filters.billing,
++        'compact_search_q': ask.compact_q,
++    }
+ 
+-    with phase("tab_counts"):
+-        as_count_context = build_as_tab_count_context(
+-            filtered_base_query,
+-            tab=tab,
+-            bucket=request.args.get('bucket'),
+-            incomplete_non_sales_condition=incomplete_non_sales_condition,
+-            sales_delivery_condition=sales_delivery_condition,
+-            as_pending_true=as_pending_true,
+-            as_visit_date_present=as_visit_date_present,
+-            paid_unconfirmed_condition=paid_unconfirmed_condition,
+-        )
+-    incomplete_buckets = as_count_context["incomplete_buckets"]
+-    as_bucket = as_count_context["as_bucket"]
+-    as_tab_counts = as_count_context["as_tab_counts"]
+-    as_incomplete_summary = as_count_context["as_incomplete_summary"]
+ 
+-    # 하단 탭: 완료 안된 건 vs 완료 된 건 vs 전체
+-    query = filtered_base_query
+-    if tab == 'completed':
+-        query = query.filter(_erp_as_completed_condition())
+-    elif tab == 'sales_delivery':
+-        query = query.filter(sales_delivery_condition)
+-    else:
+-        # 완료 안된 건(X): AS 미완료 중 영업/택배로 분류되지 않은 주문만 표시
+-        query = query.filter(incomplete_non_sales_condition)
+-        if as_bucket:
+-            # stats 칩에서 고른 버킷(방문확정/미결/미정)으로 추가 좁힘
+-            query = query.filter(incomplete_buckets[as_bucket])
++def _list_values(board: PageList) -> dict[str, Any]:
++    """줄과 건수, 쪽 번호."""
++    return {
++        'rows': board.rows,
++        'as_tab_counts': board.as_tab_counts,
++        'as_incomplete_summary': board.as_incomplete_summary,
++        'as_bucket': board.as_bucket,
++        'page': board.page,
++        'per_page': PER_PAGE,
++        'total_pages': board.total_pages,
++        'total_orders': board.total_orders,
++    }
+ 
+-    sort_dir = (request.args.get('sort_dir') or 'desc').strip().lower()
+-    if sort_dir != 'asc':
+-        sort_dir = 'desc'
+-    # 날짜 컬럼 헤더 정렬. 기본은 기존과 같은 AS 접수일이고, 방문일/완료일 헤더를 누르면
+-    # 그 컬럼으로 갈아탄다. 방문일은 컬럼이 없고 schedule.as_visit.date(JSONB)가 SSOT다
+-    # (표시 셀 r.as_visit_date와 같은 경로 — 표시값과 정렬 기준이 갈리지 않게).
+-    sort_key = (request.args.get('sort_key') or 'received').strip().lower()
+-    if sort_key not in ('received', 'visit', 'completed'):
+-        sort_key = 'received'
+-    order_col = {
+-        'received': Order.as_received_date,
+-        'completed': Order.as_completed_date,
+-        'visit': Order.structured_data[('schedule', 'as_visit', 'date')].as_string(),
+-    }[sort_key]
+-    total_orders = int(as_tab_counts.get(tab, 0))
+-    if as_bucket:
+-        # 버킷 필터 시 헤더 건수·페이지 수도 좁혀진 결과 기준으로
+-        total_orders = int(as_incomplete_summary.get(as_bucket, 0))
+-    sort_clauses = []
+-    if focus_order_id:
+-        sort_clauses.append(case((Order.id == focus_order_id, 0), else_=1))
+-    # 날짜 미정은 방향과 무관하게 항상 뒤로 — 방문일/완료일은 빈 값이 흔해서 오름차순에
+-    # 빈 행부터 깔리면 1페이지가 통째로 무의미해진다(다른 대시보드 정렬과 같은 규약).
+-    blank_last = case((order_col.is_(None), 1), ((order_col == ''), 1), else_=0)
+-    sort_clauses.append(blank_last.asc())
+-    if sort_dir == 'desc':
+-        sort_clauses.extend([order_col.desc().nullslast(), Order.id.desc()])
+-    else:
+-        sort_clauses.extend([order_col.asc().nullslast(), Order.id.desc()])
+-    query = query.order_by(*sort_clauses)
+ 
+-    # Pagination
+-    page = request.args.get('page', 1, type=int)
+-    if page < 1:
+-        page = 1
+-    per_page = 100
+-    total_pages = (total_orders + per_page - 1) // per_page
+-    if total_pages and page > total_pages:
+-        page = total_pages
++def _viewer_values(user: Any) -> dict[str, Any]:
++    """보는 사람에 따라 달라지는 값. AS 사진은 시공팀에게 보이지 않는다."""
++    return {
++        'brands': current_company().brands,
++        'can_edit_erp': can_edit_erp(user),
++        'can_view_as_photos': not (user and (user.team or '').strip() == 'CONSTRUCTION'),
++    }
+ 
+-    with phase("list_query"):
+-        rows = query.offset((page - 1) * per_page).limit(per_page).all()
+ 
+-    mobile_v2_active = is_mobile_v2_shell(
+-        resolve_shell_variant_cached(current_user.id if current_user else None)
+-    )
+-    # Batch 5: rows 표시 필드 보강은 apply_as_dashboard_row_display_fields(display 모듈)로 분리(동작 보존, 캐시 아님).
+-    # T4: 반환값 = 렌더된 행 중 기준 일정 드리프트(ref_moved/both_moved) 배너 요약
+-    # (count + 점프 칩 + 초과 건수). 같은 행 루프에서 모으므로 추가 쿼리·재평가 없음.
+-    with phase("row_display"):
+-        # 켜진 프리랜서는 행이 가리키는 다른 주문(기준 일정 · 전달 배정의 기준 실측 주문)을 읽기 판정으로 거른다
+-        # (FCOMM-01 §6.3 겹 3 — 목록 자체는 위 mine 강제로 연결 표 범위다).
+-        drift_banner = apply_as_dashboard_row_display_fields(
+-            rows, db, mobile_v2_active=mobile_v2_active, viewer=current_user
+-        )
+-    # 시공자가 아닌 사용자만 AS 카테고리 사진 조회 가능 (관리자 등)
+-    can_view_as_photos = not (current_user and (current_user.team or '').strip() == 'CONSTRUCTION')
++def _pc_table_values() -> dict[str, Any]:
++    """폰에서 PC 표를 늦게 받을 때 쓰는 값.
+ 
+-    template_name = (
+-        'as_board/fragment.html'
+-        if wants_erp_shell_tab_body(request)
+-        else 'as_board/page.html'
+-    )
+-    # 폰 PC 표 늦게 받기(as_dashboard_body.html 자리표 · as-dashboard.js): 폰엔 PC 표를 빼고, 창이 768 이상이 되면
+-    # 화면이 같은 주소에 as_pc_table=1 을 붙여 다시 받는다. 그 값이면 창 구간과 무관하게 표를 그린다.
+-    as_force_pc_table = request.args.get('as_pc_table') == '1'
+-    _pc_table_args = {
+-        k: v for k, v in request.args.items(multi=False) if k not in ('as_pc_table', 'foms_shell', 'view')
++    폰에는 PC 표를 빼고 보낸다. 창이 768 이상으로 넓어지면 화면이 같은 주소에 as_pc_table=1 을 붙여 다시 받고,
++    그때는 창 너비와 상관없이 표를 그린다.
++    """
++    kept = {k: v for k, v in request.args.items(multi=False) if k not in ('as_pc_table', 'foms_shell', 'view')}
++    return {
++        'as_force_pc_table': request.args.get('as_pc_table') == '1',
++        'as_pc_table_src': url_for(PAGE_ENDPOINT, **kept, as_pc_table='1', foms_shell='fragment'),
+     }
+-    as_pc_table_src = url_for(
+-        'erp_as_page.erp_as_dashboard', **_pc_table_args, as_pc_table='1', foms_shell='fragment'
+-    )
+-    _t0 = time.perf_counter()
+-    _body = render_template(
++
++
++def _draw_page(**values: Any) -> Response:
++    """화면이나 조각을 그리고, 그리는 데 걸린 시간을 머리글에 적는다."""
++    template_name = 'as_board/fragment.html' if wants_erp_shell_tab_body(request) else 'as_board/page.html'
++    values |= _pc_table_values()
++    started = time.perf_counter()
++    body = render_template(
+         template_name,
+-        status_filter=status_filter,
+-        search_q=search_q,
+-        selected_date=selected_date,
+-        rows=rows,
+-        brands=current_company().brands,
+-        can_edit_erp=can_edit_erp(current_user),
+-        erp_mine_only=erp_mine_only,
+-        can_view_as_photos=can_view_as_photos,
+-        sort_dir=sort_dir,
+-        sort_key=sort_key,
+-        as_tab=tab,
+-        as_tab_counts=as_tab_counts,
+-        as_incomplete_summary=as_incomplete_summary,
+-        as_bucket=as_bucket,
+-        billing_filter=billing_filter,
+-        compact_search_q=compact_q,
+-        page=page,
+-        per_page=per_page,
+-        total_pages=total_pages,
+-        total_orders=total_orders,
+-        # 일정찾기 지도 모달(카카오) 전용 — layout_head 의 지도 origin preconnect 게이트도 겸한다.
++        **values,
++        # 일정찾기 지도 창에서 쓴다. layout_head 는 이 값이 있을 때만 지도 서버에 미리 연결한다.
+         kakao_js_key=KAKAO_JS_API_KEY,
+-        drift_banner=drift_banner,
+-        # 모바일 v2 날짜 타일의 '오늘'·'N일 지남' 기준일(KST). JS 는 브라우저 시계를 믿지 않고
+-        # 이 값(data-as-today)으로 저장 직후 표기를 다시 그린다.
++        # 폰 날짜 칸의 '오늘' 과 'N일 지남' 기준일. 스크립트도 기기 시계를 믿지 않고 이 값으로 다시 그린다.
+         as_today_iso=get_today_kst().isoformat(),
+-        as_force_pc_table=as_force_pc_table,
+-        as_pc_table_src=as_pc_table_src,
+     )
+-    _render_ms = (time.perf_counter() - _t0) * 1000.0
+-    response = make_response(_body)
++    render_ms = (time.perf_counter() - started) * 1000.0
++    response = make_response(body)
+     apply_erp_shell_fragment_headers(response, request)
+-    apply_ept_b7_render_headers(response, route_id="erp_as_dashboard", render_ms=_render_ms)
++    apply_ept_b7_render_headers(response, route_id="erp_as_dashboard", render_ms=render_ms)
+     return response
+diff --git a/foms/areas/as_board/routes/panels.py b/foms/areas/as_board/routes/panels.py
+index 675829c1a..c8171b2ea 100644
+--- a/foms/areas/as_board/routes/panels.py
++++ b/foms/areas/as_board/routes/panels.py
+@@ -1,50 +1,52 @@
+ """기록 창과 카드 펼침 조각의 주소."""
+ 
++from __future__ import annotations
++
++from typing import Any
++
+ from flask import abort, g, render_template, request
+ 
+ from foms.areas.as_board.queries.attachments import _as_attachments_by_log_id
+-from foms.areas.as_board.queries.expr import erp_as_scope_condition
++from foms.areas.as_board.queries.page_orders import find_board_order
+ from foms.areas.as_board.service.round_chart import build_as_round_chart_view
+ from foms.areas.as_board.service.rows import apply_as_dashboard_row_display_fields
+ from foms.core.auth import login_required
+ from foms.core.db import get_db
+ from foms.services.erp_permissions import can_edit_erp
+-from models import Order
+-
+-
+-@login_required
+-def erp_as_card_detail(order_id: int):
+-    """AS 모바일 카드 상세(시공자 + AS 타임라인) lazy 렌더 파셜 (D1c).
+ 
+-    닫힌 <details>가 열릴 때 as-dashboard.js가 fetch하는 경량 endpoint.
+-    PC 확장 fragment와 동일한 매크로(render_as_timeline·시공자)를 단건 렌더하므로
+-    quick-add·영업/전달 토글 배선 계약이 두 표면에서 동일하다.
+ 
+-    Args:
+-        order_id: 대상 주문 PK.
++def _open_order(order_id: int) -> tuple[Any, Any]:
++    """(표시 값과 회차 차트를 채운 주문, 보는 사람). AS 가 없거나 지운 주문이면 404.
+ 
+-    Returns:
+-        카드 상세 파셜 HTML(text/html). AS 상태가 아니거나 없으면 404.
++    회차 차트는 주문 하나를 펼칠 때만 만든다. 목록에서 만들면 줄마다 첨부를 읽게 된다.
+     """
+     db = get_db()
+-    order = (
+-        db.query(Order)
+-        .filter(Order.active_filter())
+-        .filter(erp_as_scope_condition())
+-        .filter(Order.id == order_id)
+-        .first()
+-    )
++    order = find_board_order(db, order_id)
+     if order is None:
+         abort(404)
+     current_user = getattr(g, 'current_user', None)
+-    # 대시보드와 동일한 표시필드 보강(시공자·AS 내용 HTML·영업택배). 썸네일은 상세에 없어 게이트 off.
++    # 작은 그림은 펼친 화면에 없으므로 찾지 않는다(mobile_v2_active=False).
+     apply_as_dashboard_row_display_fields([order], db, mobile_v2_active=False, viewer=current_user)
+-    # T15c: 상세 타임라인 표면은 ver7 회차 차트로 교체 — 단건 lazy 라우트에서만 조립한다
+-    # (목록 hot path 는 기존 as_timeline_view 셀 요약 그대로).
+     order.as_round_chart_view = build_as_round_chart_view(
+         order.structured_data,
+         attachments_by_log_id=_as_attachments_by_log_id(db, order.id),
+     )
++    return order, current_user
++
++
++@login_required
++def erp_as_card_detail(order_id: int):
++    """폰 카드를 펼칠 때 받는 조각(시공자와 회차 차트).
++
++    PC 기록 창과 같은 매크로로 그려서, 기록 더하기와 영업/전달 단추가 두 화면에서 똑같이 움직인다.
++
++    Args:
++        order_id: 주문 번호.
++
++    Returns:
++        조각 HTML. AS 가 없거나 지운 주문이면 404.
++    """
++    order, current_user = _open_order(order_id)
+     return render_template(
+         'as_board/card_detail.html',
+         r=order,
+@@ -54,36 +56,18 @@ def erp_as_card_detail(order_id: int):
+ 
+ @login_required
+ def erp_as_timeline(order_id: int):
+-    """AS 확장용 회차 차트 fragment lazy 렌더(모바일 card-detail 패턴 복제).
++    """PC 기록 창에 끼우는 회차 차트 조각.
+ 
+-    ``?readonly=1`` 이면 편집 권한과 무관하게 읽기 전용으로 렌더한다 — 지도 카드
+-    인라인 확장(T15d)은 열람 표면이라 quick-add·판정·수정 버튼을 내지 않는다
+-    (쓰기 자체는 API 권한이 소유하므로 이 파라미터는 보안 경계가 아니라 UI 계약).
++    ``?readonly=1`` 이면 고칠 수 있는 사람에게도 읽기만 되게 그린다. 지도 카드에서 펼친 기록은 보기만 하는 자리라
++    기록 더하기 · 판정 · 수정 단추를 내지 않는다. 저장을 막는 일은 저장 API 의 권한이 한다.
+ 
+     Args:
+-        order_id: 대상 주문 PK.
++        order_id: 주문 번호.
+ 
+     Returns:
+-        회차 차트 파셜 HTML(text/html). AS 상태가 아니거나 없으면 404.
++        조각 HTML. AS 가 없거나 지운 주문이면 404.
+     """
+-    db = get_db()
+-    order = (
+-        db.query(Order)
+-        .filter(Order.active_filter())
+-        .filter(erp_as_scope_condition())
+-        .filter(Order.id == order_id)
+-        .first()
+-    )
+-    if order is None:
+-        abort(404)
+-    current_user = getattr(g, 'current_user', None)
+-    apply_as_dashboard_row_display_fields([order], db, mobile_v2_active=False, viewer=current_user)
+-    # T15c: PC 확장 표면 = ver7 회차 차트. 구 '더보기'(?full=1)는 표면과 함께 퇴역 —
+-    # 차트는 회차별 전량을 내되 회차당 상한(_ROUND_ENTRY_LIMIT)이 fragment 폭증을 막는다.
+-    order.as_round_chart_view = build_as_round_chart_view(
+-        order.structured_data,
+-        attachments_by_log_id=_as_attachments_by_log_id(db, order.id),
+-    )
++    order, current_user = _open_order(order_id)
+     readonly = request.args.get('readonly') == '1'
+     return render_template(
+         'as_board/timeline.html',
+diff --git a/foms/areas/as_board/schemas/page_values.py b/foms/areas/as_board/schemas/page_values.py
+new file mode 100644
+index 000000000..6948e46c7
+--- /dev/null
++++ b/foms/areas/as_board/schemas/page_values.py
+@@ -0,0 +1,67 @@
++"""AS 화면 주소에서 읽은 값과, 쪽 번호 셈."""
++
++from __future__ import annotations
++
++from dataclasses import dataclass
++from typing import Any
++
++from foms.areas.as_board.schemas.filters import AsDashboardFilters, parse_as_dashboard_filters
++from foms.services.erp_display import _normalize_for_search
++from foms.services.notifications.open_path import is_alert_entry
++
++PER_PAGE = 100
++SORT_KEYS = ('received', 'visit', 'completed')
++
++
++@dataclass(frozen=True)
++class PageAsk:
++    """AS 화면을 열 때 주소로 물어본 것.
++
++    ``sort_dir_asked`` 는 주소에 적힌 그대로다. 다른 주소로 넘길 때는 이 값을 싣고, 줄을 세울 때는 ``sort_dir`` 를 쓴다.
++    """
++
++    filters: AsDashboardFilters
++    compact_q: str
++    focus_order_id: int | None
++    from_alert: bool
++    bucket: str | None
++    sort_dir_asked: str
++    sort_key: str
++    page: int
++
++    @property
++    def sort_dir(self) -> str:
++        """줄 세우는 방향. 'asc' 가 아니면 모두 'desc' 다."""
++        return 'asc' if self.sort_dir_asked == 'asc' else 'desc'
++
++
++def _compact_search_text(value):
++    """검색 비교용 문자열 정규화 (NFC + 공백 제거 + 소문자)."""
++    normalized = _normalize_for_search(value)
++    if not normalized:
++        return ''
++    return ''.join(normalized.split()).lower()
++
++
++def read_page_ask(request: Any) -> PageAsk:
++    """주소에 붙은 값을 읽는다. 모르는 정렬 기준은 접수일로 본다."""
++    args = request.args
++    filters = parse_as_dashboard_filters(request)
++    sort_key = (args.get('sort_key') or 'received').strip().lower()
++    return PageAsk(
++        filters=filters,
++        compact_q=_compact_search_text(filters.search_q),
++        focus_order_id=args.get('focus_order', type=int),
++        from_alert=is_alert_entry(args),
++        bucket=args.get('bucket'),
++        sort_dir_asked=(args.get('sort_dir') or 'desc').strip().lower(),
++        sort_key=sort_key if sort_key in SORT_KEYS else 'received',
++        page=args.get('page', 1, type=int),
++    )
++
++
++def fit_page(asked: int, total_orders: int) -> tuple[int, int]:
++    """(보여 줄 쪽, 모두 몇 쪽). 1보다 작으면 첫 쪽, 넘치면 마지막 쪽이다. 한 건도 없으면 넘친 번호를 그대로 둔다."""
++    total_pages = (total_orders + PER_PAGE - 1) // PER_PAGE
++    page = max(asked, 1)
++    return (min(page, total_pages) if total_pages else page), total_pages
+diff --git a/foms/areas/as_board/service/page_list.py b/foms/areas/as_board/service/page_list.py
+new file mode 100644
+index 000000000..02313f9c7
+--- /dev/null
++++ b/foms/areas/as_board/service/page_list.py
+@@ -0,0 +1,66 @@
++"""AS 화면 한 쪽에 보일 주문과 탭 건수를 모은다."""
++
++from __future__ import annotations
++
++from dataclasses import dataclass
++from typing import Any
++
++from foms.areas.as_board.queries.page_orders import orders_in_tab, read_page_rows, sort_orders
++from foms.areas.as_board.queries.page_search import pick_order, search_orders
++from foms.areas.as_board.queries.tabs import build_as_tab_count_context, build_as_tab_query_conditions
++from foms.areas.as_board.schemas.page_values import PageAsk, fit_page
++from foms.services.common.ept_b7_profile import phase
++from models import Order
++
++
++@dataclass(frozen=True)
++class PageList:
++    """한 쪽의 주문과, 화면 위에 적는 건수."""
++
++    rows: list[Order]
++    as_tab_counts: dict[str, int]
++    as_incomplete_summary: dict[str, int]
++    as_bucket: str
++    page: int
++    total_pages: int
++    total_orders: int
++
++
++def _narrow(base_query: Any, ask: PageAsk, *, dialect_name: str) -> Any:
++    """짚어서 온 주문이 있으면 그 주문만, 없으면 검색어로 좁힌다."""
++    if ask.focus_order_id:
++        return pick_order(base_query, ask.focus_order_id)
++    if ask.compact_q:
++        return search_orders(base_query, ask.filters.search_q, dialect_name=dialect_name)
++    return base_query
++
++
++def load_page_list(base_query: Any, ask: PageAsk, *, dialect_name: str) -> PageList:
++    """탭 건수를 세고, 고른 탭의 한 쪽을 읽는다."""
++    tab = ask.filters.tab
++    conditions = build_as_tab_query_conditions(dialect_name=dialect_name)
++    billing_filters = conditions.pop("billing_filters")
++    query = _narrow(base_query, ask, dialect_name=dialect_name)
++    # 비용으로 거르는 일은 건수를 세기 전에 한다. 그래야 탭 건수 · 요약 · 쪽 수가 목록과 같은 주문을 센다.
++    if ask.filters.billing in billing_filters:
++        query = query.filter(billing_filters[ask.filters.billing])
++    with phase("tab_counts"):
++        counted = build_as_tab_count_context(query, tab=tab, bucket=ask.bucket, **conditions)
++    bucket = counted["as_bucket"]
++    total_orders = int(counted["as_incomplete_summary"][bucket] if bucket else counted["as_tab_counts"][tab])
++    page, total_pages = fit_page(ask.page, total_orders)
++    query = orders_in_tab(
++        query, tab, conditions=conditions, bucket_condition=counted["incomplete_buckets"].get(bucket)
++    )
++    query = sort_orders(query, sort_key=ask.sort_key, sort_dir=ask.sort_dir, focus_order_id=ask.focus_order_id)
++    with phase("list_query"):
++        rows = read_page_rows(query, page)
++    return PageList(
++        rows=rows,
++        as_tab_counts=counted["as_tab_counts"],
++        as_incomplete_summary=counted["as_incomplete_summary"],
++        as_bucket=bucket,
++        page=page,
++        total_pages=total_pages,
++        total_orders=total_orders,
++    )
+diff --git a/foms/areas/as_board/service/page_move.py b/foms/areas/as_board/service/page_move.py
+new file mode 100644
+index 000000000..7e6218cd5
+--- /dev/null
++++ b/foms/areas/as_board/service/page_move.py
+@@ -0,0 +1,95 @@
++"""AS 화면을 열었을 때 다른 탭이나 지도로 넘겨야 하는지 정한다.
++
++넘길 주소는 이름과 값의 묶음으로 돌려준다. 묶음의 차례가 곧 주소에 적히는 차례다.
++"""
++
++from __future__ import annotations
++
++from typing import Any
++
++from foms.areas.as_board.queries.page_search import pick_order, preview_search
++from foms.areas.as_board.queries.tabs import AS_INCOMPLETE_BUCKET_KEYS
++from foms.areas.as_board.schemas.page_values import PageAsk
++from foms.services.erp_display import _ensure_dict
++from foms.services.notifications.open_path import ALERT_ENTRY_PARAM
++from models import Order
++
++
++def _is_sales_delivery_search(compact_q):
++    """영업/택배 전용 검색어인지 판별."""
++    return (compact_q or '').replace('/', '') == '영업택배'
++
++
++def _order_is_sales_delivery(order):
++    """주문이 영업/택배 탭 소속인지 판별."""
++    sd = _ensure_dict(getattr(order, 'structured_data', None))
++    shipment = sd.get('shipment') or {}
++    return shipment.get('sales_delivery') is True
++
++
++def _erp_as_tab_for_order(order):
++    """주문이 기본적으로 속해야 하는 AS 상태 탭 계산."""
++    if order.status == 'AS_COMPLETED' and order.as_completed_date not in (None, ''):
++        return 'completed'
++    if _order_is_sales_delivery(order):
++        return 'sales_delivery'
++    return 'incomplete'
++
++
++def map_address(bucket: str | None) -> dict[str, str]:
++    """AS 지도로 넘길 값. 지도는 날짜와 상관없이 미완료를 모두 보여 주므로, 고른 묶음만 싣는다."""
++    name = (bucket or '').strip()
++    return {'dashboard': 'as', **({'bucket': name} if name in AS_INCOMPLETE_BUCKET_KEYS else {})}
++
++
++def _only_order_named(base_query: Any, search_q: str, *, dialect_name: str) -> Order | None:
++    """고객명이 검색어와 똑같은 주문이 하나이고, 전체 검색에도 그 주문만 걸릴 때 그 주문."""
++    found, named = preview_search(base_query, search_q, dialect_name=dialect_name)
++    if len(named) == 1 and len(found) == 1 and named[0].id == found[0].id:
++        return named[0]
++    return None
++
++
++def _move_for_search(base_query: Any, ask: PageAsk, *, mine: str, dialect_name: str) -> dict[str, Any] | None:
++    """검색어만 보고 넘길 곳. '영업/택배' 는 그 탭으로, 한 사람만 걸리는 이름은 그 주문으로 넘긴다."""
++    if _is_sales_delivery_search(ask.compact_q):
++        return {'tab': 'sales_delivery', 'status': '', 'q': '', 'sort_dir': ask.sort_dir_asked, 'mine': mine}
++    order = _only_order_named(base_query, ask.filters.search_q, dialect_name=dialect_name)
++    if order is None:
++        return None
++    return {
++        'tab': _erp_as_tab_for_order(order),
++        'status': order.status or '',
++        'billing': ask.filters.billing,
++        'q': ask.filters.search_q,
++        'sort_dir': ask.sort_dir_asked,
++        'mine': mine,
++        'focus_order': order.id,
++    }
++
++
++def _move_to_focus(base_query: Any, ask: PageAsk, focus_order_id: int, *, mine: str) -> dict[str, Any] | None:
++    """짚어서 온 주문이 다른 탭에 있으면 그 탭으로 넘긴다. 알림으로 왔으면 그 표시를 지닌다."""
++    order = pick_order(base_query, focus_order_id).first()
++    if order is None or ask.filters.tab == (tab := _erp_as_tab_for_order(order)):
++        return None
++    return {
++        'tab': tab,
++        'status': ask.filters.status_filter,
++        'billing': ask.filters.billing,
++        'q': ask.filters.search_q,
++        'sort_dir': ask.sort_dir_asked,
++        'mine': mine,
++        'focus_order': focus_order_id,
++        **({ALERT_ENTRY_PARAM: '1'} if ask.from_alert else {}),
++    }
++
++
++def find_move(base_query: Any, ask: PageAsk, *, mine_only: bool, dialect_name: str) -> dict[str, Any] | None:
++    """AS 화면의 다른 주소로 넘겨야 하면 그 주소에 붙일 값, 아니면 None."""
++    mine = '1' if mine_only else ''
++    if ask.compact_q and ask.focus_order_id is None:
++        return _move_for_search(base_query, ask, mine=mine, dialect_name=dialect_name)
++    if ask.focus_order_id:
++        return _move_to_focus(base_query, ask, ask.focus_order_id, mine=mine)
++    return None
+diff --git a/tests/areas/as_board/page_samples.py b/tests/areas/as_board/page_samples.py
+new file mode 100644
+index 000000000..c9f9d5c12
+--- /dev/null
++++ b/tests/areas/as_board/page_samples.py
+@@ -0,0 +1,89 @@
++"""AS 화면 시험이 함께 쓰는 도구. 같은 주소를 옛 코드와 새 코드에 보내고, 나온 것을 견줄 수 있는 꼴로 담는다."""
++
++from __future__ import annotations
++
++import copy
++from dataclasses import dataclass, field
++from typing import Any
++
++import pytest
++from flask import template_rendered
++
++from db import engine
++from foms.areas.as_board.routes import page as new_page, panels as new_panels
++from models import Order
++from tests.areas.as_board.list_samples import sql_of
++from tests.areas.as_board.test_screens_same import NEW_NAMES
++
++#: 요청마다 새로 만들어지는 물건이라 견줄 뜻이 없는 값. ``brands`` 는 새 템플릿만 받는다.
++NOT_COMPARED = {"g", "request", "session", "brands"}
++#: 걸린 시간을 적는 머리글. 값은 돌릴 때마다 다르니 이름만 견준다.
++TIMED = ("X-FOMS-ERP-Render-Ms", "X-FOMS-ERP-Phases", "Server-Timing", "Date", "Content-Length", "Set-Cookie", "ETag")
++
++
++@dataclass
++class Seen:
++    """요청 하나에서 나온 것."""
++
++    status: int = 0
++    move_to: str | None = None
++    headers: list = field(default_factory=list)
++    drawn: list = field(default_factory=list)
++    sql: list = field(default_factory=list)
++    new_code_ran: int = 0
++
++
++def _plain(value: Any) -> Any:
++    """주문은 칸 값과 덧붙인 표시 값으로 풀고, 나머지는 그 순간의 값으로 베낀다."""
++    if isinstance(value, Order):
++        return {name: _plain(inner) for name, inner in vars(value).items() if name != "_sa_instance_state"}
++    if isinstance(value, dict):
++        return {key: _plain(inner) for key, inner in value.items()}
++    if isinstance(value, (list, tuple)):
++        return [_plain(inner) for inner in value]
++    if callable(value):
++        return getattr(value, "__name__", type(value).__name__)
++    return copy.copy(value)
++
++
++@pytest.fixture
++def ask_both(app, client, monkeypatch):
++    """``ask_both(주소)`` 는 (옛 코드에서 나온 것, 새 코드에서 나온 것)을 준다."""
++    ran: list[str] = []
++    for module, name in ((new_page, "read_page_ask"), (new_panels, "find_board_order")):
++        real = getattr(module, name)
++        monkeypatch.setattr(module, name, lambda *args, real=real, name=name: ran.append(name) or real(*args))
++
++    def ask(address: str, areas: str) -> Seen:
++        monkeypatch.setenv("FOMS_NEW_AREAS", areas)
++        ran.clear()
++        seen = Seen()
++
++        def note(_sender: Any, template: Any, context: dict, **_more: Any) -> None:
++            values = {key: _plain(value) for key, value in context.items() if key not in NOT_COMPARED}
++            seen.drawn.append((NEW_NAMES.get(template.name, template.name) if not areas else template.name, values))
++
++        with template_rendered.connected_to(note, app):
++            answer, sent = sql_of(engine, lambda: client.get(address))
++        seen.status, seen.move_to, seen.new_code_ran = answer.status_code, answer.headers.get("Location"), len(ran)
++        seen.headers = [(name, "" if name in TIMED else value) for name, value in answer.headers]
++        seen.sql = [(text, repr(values)) for text, values in sent]
++        return seen
++
++    def both(address: str) -> tuple[Seen, Seen]:
++        ask(address, "")  # 메뉴처럼 잠깐 기억해 두는 값을 먼저 채운다. 그래야 두 쪽이 같은 자리에서 시작한다
++        return ask(address, ""), ask(address, "as_board")
++
++    return both
++
++
++def check_same(old: Seen, new: Seen) -> None:
++    """새 코드가 정말 돌았고, 상태 · 머리글 · SQL · 템플릿에 넘긴 값이 모두 같은지 본다."""
++    assert (old.new_code_ran, new.new_code_ran) == (0, 1)
++    assert (new.status, new.move_to) == (old.status, old.move_to)
++    assert new.headers == old.headers, sorted(set(new.headers) ^ set(old.headers))
++    assert new.sql == old.sql, [pair for pair in zip(old.sql, new.sql) if pair[0] != pair[1]][:1]
++    assert [name for name, _values in new.drawn] == [name for name, _values in old.drawn]
++    for (_name, after), (_same, before) in zip(new.drawn, old.drawn):
++        assert set(after) == set(before)
++        assert after == before, [name for name in before if after[name] != before[name]]
+diff --git a/tests/areas/as_board/test_page_address_same.py b/tests/areas/as_board/test_page_address_same.py
+new file mode 100644
+index 000000000..31d935d79
+--- /dev/null
++++ b/tests/areas/as_board/test_page_address_same.py
+@@ -0,0 +1,231 @@
++"""AS 화면의 주소 셋이 갈래마다 옛 코드와 똑같이 답하는지 본다."""
++
++from __future__ import annotations
++
++import datetime
++import json
++
++import pytest
++import time_machine
++
++from db import db_session
++from foms.areas.as_board.queries import page_orders
++from foms.web.cs import as_dashboard as old_page
++from models import Order, OrderAttachment
++from tests.areas.as_board.list_samples import seed_orders
++from tests.areas.as_board.page_samples import ask_both, check_same  # noqa: F401 — 시험이 이름으로 받는 준비물
++from tests.support.session_login import login_new_user
++
++NOW = datetime.datetime(2026, 12, 15, 3, 0, tzinfo=datetime.timezone.utc)
++MISSING = 987654
++
++
++@pytest.fixture(autouse=True)
++def _still_clock():
++    with time_machine.travel(NOW, tick=False):
++        yield
++
++
++@pytest.fixture
++def ids(app) -> dict[str, int]:
++    """목록 줄과, 담당이 적힌 주문 하나."""
++    made = seed_orders(db_session)
++    mine = Order(received_date="2026-12-01", customer_name="담당 있는 집", phone="010-0000-0000", address="서울",
++                 product="붙박이장", status="AS_RECEIVED", is_erp_order=True, as_axis_status="RECEIVED",
++                 as_received_date="2026-12-02", manager_name="홍길동", structured_data={})
++    db_session.add(mine)
++    db_session.commit()
++    return {**made, "담당 있는 집": mine.id}
++
++
++def _login(client, role: str = "ADMIN", team: str | None = "CS", **more) -> int:
++    return login_new_user(client, "page_same", role, team, name="홍길동", **more)
++
++
++LISTS = {
++    "그냥": "",
++    "완료 탭": "tab=completed",
++    "영업/택배 탭": "tab=sales_delivery",
++    "모르는 탭": "tab=x",
++    "묶음": "bucket=pending",
++    "모르는 묶음": "bucket=x",
++    "다른 탭의 묶음": "tab=completed&bucket=pending",
++    "상태": "status=AS_RECEIVED",
++    "모르는 상태": "status=RECEIVED",
++    "비용 유상": "billing=paid",
++    "비용 무상": "billing=free",
++    "비용 미정과 묶음": "billing=undecided&bucket=pending",
++    "협력사": "partner_org=1",
++    "협력사 모두": "partner_org=all",
++    "협력사 글자": "partner_org=x",
++    "내 것": "mine=1",
++    "내 것과 상태": "mine=1&status=AS_RECEIVED&partner_org=all",
++    "날짜": "date=2026-12-10",
++    "조각": "foms_shell=fragment&view=x",
++    "늦게 받는 표": "as_pc_table=1&tab=completed&foms_shell=fragment",
++    "접수일 오름차순": "sort_dir=ASC%20",
++    "방문일 내림차순": "sort_key=%20Visit",
++    "방문일 오름차순": "sort_key=visit&sort_dir=asc",
++    "완료일 오름차순": "sort_key=completed&sort_dir=asc",
++    "모르는 정렬": "sort_key=x&sort_dir=x",
++    "쪽 0": "page=0",
++    "쪽 음수": "page=-3",
++    "쪽 넘침": "page=9",
++    "쪽 글자": "page=x",
++    "빈 목록에서 넘친 쪽": "q=없는손님&page=9",
++    "여럿 걸리는 검색": "q=배정&sort_dir=asc",
++    "빈칸 낀 검색": "q=비용%20유상",
++    "빈칸뿐인 검색": "q=%20%20",
++    "검색과 탭": "q=배정&tab=sales_delivery&billing=paid",
++    "번호 0 과 검색": "focus_order=0&q=배정",
++    "번호 0 과 영업/택배": "focus_order=0&q=영업택배",
++    "번호가 글자": "focus_order=x&q=배정",
++}
++
++
++@pytest.mark.parametrize("name", list(LISTS))
++def test_list_same(client, ids, ask_both, name):  # noqa: F811 — 위에서 받은 준비물을 쓴다
++    _login(client)
++    old, new = ask_both(f"/erp/as?{LISTS[name]}")
++    check_same(old, new)
++    assert old.status == 200 and old.drawn
++
++
++MOVES = {
++    "지도": ("open_map=1&q=영업택배", "dashboard=as"),
++    "지도와 묶음": ("open_map=1&bucket=%20pending%20", "bucket=pending"),
++    "지도와 모르는 묶음": ("open_map=1&bucket=x", "dashboard=as"),
++    "영업/택배": ("q=영업%20/%20택배&billing=paid&sort_dir=ASC", "sort_dir=asc"),
++    "영업/택배 내 것": ("q=영업택배&mine=1&sort_dir=x", "mine=1"),
++    "하나뿐인 이름, 완료": ("q=기사님이%20끝낸%20건", "tab=completed"),
++    "하나뿐인 이름, 영업/택배": ("q=전달끝어긋남&sort_dir=asc", "tab=sales_delivery"),
++    "하나뿐인 이름, 미완료": ("q=미결%20뒤%20옛%20방문일&tab=completed&billing=paid", "billing=paid"),
++    "하나뿐인 이름, 내 것": ("q=담당있는집&mine=1", "mine=1"),
++}
++
++
++@pytest.mark.parametrize("name", list(MOVES))
++def test_move_same(client, ids, ask_both, name):  # noqa: F811 — 위에서 받은 준비물을 쓴다
++    _login(client)
++    query, expected = MOVES[name]
++    old, new = ask_both(f"/erp/as?{query}")
++    check_same(old, new)
++    assert old.status == 302 and expected in old.move_to
++
++
++@pytest.mark.parametrize(("name", "more", "status"), [
++    ("기사님이 끝낸 건", "", 302),
++    ("기사님이 끝낸 건", "&from_alert=1&q=배정&billing=paid&status=AS_COMPLETED", 302),
++    ("기사님이 끝낸 건", "&from_alert=2&sort_dir=asc", 302),
++    ("기사님이 끝낸 건", "&tab=completed&sort_dir=asc", 200),
++    ("배정", "&tab=completed&mine=1", 302),
++    ("배정", "&tab=sales_delivery&q=영업택배", 200),
++    ("미결", "&from_alert=1", 200),
++    ("미결", "&billing=paid&bucket=pending", 200),
++    ("없는 주문", "", 200),
++])
++def test_focus_same(client, ids, ask_both, name, more, status):  # noqa: F811 — 위에서 받은 준비물을 쓴다
++    _login(client)
++    old, new = ask_both(f"/erp/as?focus_order={ids.get(name, MISSING)}{more}")
++    check_same(old, new)
++    assert old.status == status
++
++
++@pytest.mark.parametrize("query", ["page=2", "page=9", "page=9&q=붙박이장", "page=2&sort_key=visit&sort_dir=asc"])
++def test_many_pages_same(client, app, ask_both, query):  # noqa: F811 — 위에서 받은 준비물을 쓴다
++    """백 건이 넘어 두 쪽이 될 때."""
++    seed_orders(db_session, copies=5)
++    db_session.commit()
++    _login(client)
++    old, new = ask_both(f"/erp/as?{query}")
++    check_same(old, new)
++    assert (old.drawn[-1][1]["page"], old.drawn[-1][1]["total_pages"]) == (2, 2)
++    assert 0 < len(old.drawn[-1][1]["rows"]) < 100
++
++
++def test_nobody_knows_mine_same(client, ids, ask_both, monkeypatch):  # noqa: F811 — 위에서 받은 준비물을 쓴다
++    """내 것을 가릴 조건이 하나도 없으면 빈 목록이다."""
++    _login(client)
++    for module in (old_page, page_orders):
++        monkeypatch.setattr(module, "build_mine_sql_filter", lambda user: [])
++    old, new = ask_both("/erp/as?mine=1")
++    check_same(old, new)
++    assert old.drawn[-1][1]["total_orders"] == 0
++
++
++@pytest.mark.parametrize(("role", "team"), [
++    ("STAFF", "CONSTRUCTION"), ("MANAGER", "SALES"), ("VIEWER", "CS"), ("STAFF", None), ("STAFF", "ACCOUNTING"),
++])
++@pytest.mark.parametrize("phone", [True, False])
++def test_viewer_same(client, ids, ask_both, monkeypatch, role, team, phone):  # noqa: F811 — 위에서 받은 준비물을 쓴다
++    """보는 사람과 기기에 따라. 시공팀에게는 사진이 없고, 폰에는 작은 그림이 붙는다."""
++    monkeypatch.setenv("ERP_MOBILE_V2_ENABLED", "true")
++    monkeypatch.setenv("FOMS_V3_AS_THUMB_ENABLED", "true")
++    monkeypatch.setenv("FOMS_V3_SHELL_COHORT", str(_login(client, role, team)) if phone else "")
++    client.set_cookie("foms_ptr", "coarse" if phone else "fine")
++    client.set_cookie("foms_vw", "narrow" if phone else "wide")
++    for query in ("", "bucket=pending&foms_shell=fragment"):
++        old, new = ask_both(f"/erp/as?{query}")
++        check_same(old, new)
++        if old.drawn:
++            assert old.drawn[-1][1]["can_view_as_photos"] is (team != "CONSTRUCTION")
++
++
++def test_partner_cookie_same(client, ids, ask_both):  # noqa: F811 — 위에서 받은 준비물을 쓴다
++    """협력사와 내 것은 쿠키로도 고른다."""
++    _login(client)
++    client.set_cookie("foms_partner_org", "1")
++    client.set_cookie("erp_mine_only", "1")
++    check_same(*ask_both("/erp/as"))
++
++
++def test_installer_phone_same(client, ids, ask_both):  # noqa: F811 — 위에서 받은 준비물을 쓴다
++    """AS 담당 기사님 폰은 주소 값을 읽기 전에 기사님 화면으로 답한다."""
++    _login(client, "STAFF", "CONSTRUCTION", as_installer=True)
++    client.set_cookie("foms_ptr", "coarse")
++    client.set_cookie("foms_vw", "narrow")
++    old, new = ask_both("/erp/as?open_map=1")
++    assert old.status == 200 and old.drawn[-1][0] == "cs/as_installer.html"
++    assert new == old
++
++
++@pytest.mark.parametrize("address", ["card-detail", "timeline"])
++@pytest.mark.parametrize("role", ["ADMIN", "VIEWER"])
++@pytest.mark.parametrize("query", ["", "?readonly=1", "?readonly=0"])
++def test_pieces_same(client, ids, ask_both, address, role, query):  # noqa: F811 — 위에서 받은 준비물을 쓴다
++    """기록 창과 카드 펼침 조각. 기록에 붙은 사진도 줄마다 묶인다."""
++    order_id = ids["AS 내용 둘과 기록"]
++    for no, (log_id, key, small, kind) in enumerate([
++        ("a", "as/1.jpg", "as/1_t.jpg", None), ("a", "as/2.jpg", None, "drawing"), ("b", "", None, None),
++        (None, "as/3.jpg", None, None), ("b", "as/4.pdf", None, None),
++    ]):
++        db_session.add(OrderAttachment(
++            order_id=order_id, filename="" if no == 1 else f"{no}.jpg", storage_key=key, thumbnail_key=small,
++            file_type="document" if key.endswith("pdf") else "image", category="as", as_log_id=log_id, as_kind=kind,
++            created_at=datetime.datetime(2026, 12, 9 - no)))
++    db_session.commit()
++    _login(client, role)
++    old, new = ask_both(f"/erp/as/{address}/{order_id}{query}")
++    check_same(old, new)
++    assert old.status == 200
++    shown = json.dumps(old.drawn[0][1]["r"]["as_round_chart_view"], default=str, ensure_ascii=False)
++    assert "as/1_t.jpg" in shown and "as/3.jpg" not in shown
++
++
++@pytest.mark.parametrize("address", ["card-detail", "timeline"])
++@pytest.mark.parametrize("why", ["없는 번호", "AS 가 없음", "지운 주문"])
++def test_missing_piece_same(client, ids, ask_both, address, why):  # noqa: F811 — 위에서 받은 준비물을 쓴다
++    order_id = MISSING
++    if why != "없는 번호":
++        order_id = ids["미결"]
++        order = db_session.get(Order, order_id)
++        if why == "지운 주문":
++            order.deleted_at = NOW
++        else:
++            order.status, order.as_axis_status, order.as_received_date = "RECEIVED", None, None
++            order.structured_data = {}
++        db_session.commit()
++    _login(client)
++    old, new = ask_both(f"/erp/as/{address}/{order_id}")
++    check_same(old, new)
++    assert old.status == 404
+diff --git a/tests/contracts/runtime/foms_namespace_surface_tests.py b/tests/contracts/runtime/foms_namespace_surface_tests.py
+index d5bd735ad..bcacf856f 100644
+--- a/tests/contracts/runtime/foms_namespace_surface_tests.py
++++ b/tests/contracts/runtime/foms_namespace_surface_tests.py
+@@ -1379,7 +1379,7 @@ def test_erp_pages_use_canonical_erp_display_imports() -> None:
+     import foms.web.shipment.dashboard as erp_shipment_page
+     import foms.web.orders.edit as order_edit
+ 
+-    assert erp_as_page._ensure_dict is namespaced_erp_display._ensure_dict
++    assert getattr(*board_target("_ensure_dict")) is namespaced_erp_display._ensure_dict
+     assert (
+         getattr(*board_target("apply_erp_display_fields_to_orders"))
+         is namespaced_erp_display.apply_erp_display_fields_to_orders
+diff --git a/tests/domains/test_mine_filter_scoped_screens.py b/tests/domains/test_mine_filter_scoped_screens.py
+index 7e0b188fc..ab15c10e6 100644
+--- a/tests/domains/test_mine_filter_scoped_screens.py
++++ b/tests/domains/test_mine_filter_scoped_screens.py
+@@ -33,7 +33,7 @@ from foms.services.erp_permissions import (
+     mine_membership_clause,
+ )
+ from models import Order, User
+-from tests.support.as_board_paths import page_module as as_board_page
++from tests.support.as_board_paths import mine_filter_module as as_board_page
+ 
+ 
+ class _U:
+diff --git a/tests/support/as_board_paths.py b/tests/support/as_board_paths.py
+index c4551c6c7..cffd1ed0b 100644
+--- a/tests/support/as_board_paths.py
++++ b/tests/support/as_board_paths.py
+@@ -60,6 +60,8 @@ _CODE = {
+     ),
+     # AS 화면을 여는 모듈
+     "page_module": (_WEB, f"{_BOARD}.routes.page"),
++    # AS 화면의 주문을 '내 것'으로 거르는 모듈
++    "mine_filter_module": (_WEB, f"{_BOARD}.queries.page_orders"),
+ }
+ 
+ #: 만든 모듈이 아니라 그 이름을 읽어 쓰는 모듈을 적는다.
+@@ -72,6 +74,7 @@ _PATCHES = {
+         " apply_schedule_link_drift_fields apply_sales_delivery_display_fields",
+     ),
+     **same_names(_WEB, f"{_BOARD}.routes.panels", "_as_attachments_by_log_id"),
++    **same_names(_WEB, f"{_BOARD}.service.page_move", "_ensure_dict"),
+ }
+ 
+ _NEW = "foms/areas/as_board"
+@@ -137,7 +140,9 @@ _SERVER = {
+     ],
+     "foms/services/as_dashboard_helpers.py": [f"{_NEW}/queries/expr.py"],
+     "foms/web/cs/as_dashboard.py": [
+-        f"{_NEW}/queries/attachments.py",
++        f"{_NEW}/schemas/page_values.py",
++        *(f"{_NEW}/queries/{name}.py" for name in ("attachments", "page_orders", "page_search")),
++        *(f"{_NEW}/service/{name}.py" for name in ("page_move", "page_list")),
+         f"{_NEW}/routes/panels.py",
+         f"{_NEW}/routes/page.py",
+     ],

@@ -915,13 +915,14 @@ def test_dashboard_js_link_uses_asset_url():
 def test_as_push_confirm_script_uses_asset_url_and_defer():
     """AS PUSH 확인창 공용 모듈도 SW 캐시 무효화 + 렌더 비차단(defer)이 필요하다."""
     body = as_source("templates/cs/partials/as_dashboard_body.html")
-    link = [line for line in body.splitlines() if "js/cs/as-push-confirm.js" in line]
+    confirm = name_in_page("js/cs/as-push-confirm.js")
+    link = [line for line in body.splitlines() if confirm in line]
     assert len(link) == 1
-    assert asset_url_call("js/cs/as-push-confirm.js") in link[0]
+    assert asset_url_call(confirm) in link[0]
     assert "defer" in link[0]
-    dash = body.index("js/cs/as-push-confirm.js")
-    after = body.index(name_in_page("js/cs/as-dashboard.js"))
-    assert dash < after
+    script = name_in_page("js/cs/as-dashboard.js")
+    # 새 화면은 두 일을 한 묶음에 담으므로 싣는 줄도 하나다.
+    assert confirm == script or body.index(confirm) < body.index(script)
 
 
 def test_as_attachment_order_script_uses_asset_url_and_defer():
