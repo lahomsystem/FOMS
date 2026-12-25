@@ -134,6 +134,7 @@ CASES = {
     "두 공장 글자 문서": ((3, 4), [_step({"loaded": 1}, put=json.dumps), _step({"add": {"label": "유리"}})]),
     "사전이 아닌 줄": ((), [_step({"updates": _BODY}, put=lambda sd: {**sd, "shipment": {"packing": {"items": ["글자"]}}}),
                       _step({"departed": True}), _step({"add": {"label": "유리"}})]),
+    "출고 칸이 이미 있음": ((), [_step({"updates": _BODY}, put=lambda sd: {**sd, "shipment": {"memo": "뒷문으로"}})]),
     "깨진 글자": ((), [_step({"add": {"label": "\ud800"}}, key="a")]),
 }
 

@@ -16,11 +16,14 @@ import pytest
 from db import db_session
 from foms.api.shipment import packing as old
 from foms.areas.packing.routes import api as new
+from foms.areas.packing.service.packing_request import PackingRequest
+from foms.areas.packing.service.packing_save import send_once
 from foms.services.construction.tablet_first import _packing_fields
 from foms.services.datetime_kst import format_datetime_kst
 from foms.services.shipment import packing_factory as pf
 from models import Order, OrderEvent
 from tests.support.packing_seed import (
+    _BODY,
     CASES, URL, _FACTORY, _LIST, _WRONG, _check, _fresh, _keys, _order, _play, _play_steps, _sd, _user,
 )
 
@@ -431,7 +434,8 @@ def test_new_code_answers_and_stores_the_same(client, monkeypatch, who, f2, bodi
 
 #: 이름마다 차례로 나와야 하는 답 번호.
 _STATUS = {"버전 어긋남": [200, 409, 400, 200], "같은 열쇠": [200, 200, 409, 400, 200], "두 공장 같은 열쇠": [200, 200, 409, 200, 409],
-           "글자 문서": [200, 200, 400, 200], "두 공장 글자 문서": [400, 200], "사전이 아닌 줄": [500, 500, 500], "깨진 글자": [500]}
+           "글자 문서": [200, 200, 400, 200], "두 공장 글자 문서": [400, 200], "사전이 아닌 줄": [500, 500, 500], "출고 칸이 이미 있음": [200],
+           "깨진 글자": [500]}
 
 
 @pytest.mark.parametrize("case", CASES)
@@ -443,6 +447,17 @@ def test_new_code_keeps_versions_receipts_and_records_the_same(client, monkeypat
     assert [answer[0] for answer, _left in was] == _STATUS[case]
     for number, (before, after) in enumerate(zip(was, now, strict=True)):
         assert after == before, number
+
+
+def test_new_code_tells_requests_apart_the_same():
+    """같은 열쇠로 다른 요청을 보냈는지 가리는 값이 옛 코드와 같고, 어느 공장의 상차인지까지 가린다."""
+    seen = []
+    for updates, add, departed, loaded in ((_BODY, None, False, None), (None, {"label": "유리"}, False, None), (None, None, True, None),
+                                           (None, None, False, 1), (None, None, False, 2)):
+        once = send_once(7, PackingRequest(updates, add, departed, loaded, "", 1), "a")
+        assert (once["scope_hash"], once["request_hash"]) == old._mutation_hashes(7, updates, add, departed, loaded)
+        seen.append(once["request_hash"])
+    assert len(set(seen)) == 5
 
 
 def test_new_code_refuses_the_same_without_login_or_order(client, monkeypatch):
