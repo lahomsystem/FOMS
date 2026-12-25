@@ -7,13 +7,13 @@
 | 이름 | 옛 위치 | 자세히 | 새 위치 | 확인 |
 |---|---|---|---|---|
 | GET /admin | foms/web/admin/routes.py:20 | 권한 login_required, role_required(['ADMIN']) / 저장 · 표 security_logs, users | foms/areas/company_admin/routes/home.py |  |
-| POST /admin/update_menu | foms/web/admin/routes.py:28 | 권한 login_required, role_required(['ADMIN']), 정책 ADMIN_OPS, 안에서 log_access / 저장 · 표 security_logs, users | foms/areas/company_admin/routes/home.py (계획서 10절 답에 따라 뺄 수 있다) |  |
+| POST /admin/update_menu | foms/web/admin/routes.py:28 | 권한 login_required, role_required(['ADMIN']), 정책 ADMIN_OPS, 안에서 log_access / 저장 · 표 security_logs, users | 뺌: 관리자 홈의 '메뉴 관리' 탭 | 빼기로 하심(2026-12-25) |
 | GET /admin/notifications | foms/web/admin/routes.py:58 | 권한 login_required, role_required(['ADMIN', 'MANAGER']) / 저장 · 표 security_logs, users | 알림 구역으로 넘긴다(옛 자리 그대로) |  |
 | GET /admin/api/users | foms/web/admin/routes.py:66 | 권한 login_required, role_required(['ADMIN', 'MANAGER']) / 저장 · 표 security_logs, users | 알림 구역으로 넘긴다(옛 자리 그대로) |  |
 | GET /admin/area-switches | foms/web/admin/area_switches.py:16 | 권한 login_required, role_required(['ADMIN']) / 저장 · 표 security_logs, system_settings, users | 어느 구역에도 넣지 않는다(옛 자리 그대로) |  |
 | POST /admin/area-switches | foms/web/admin/area_switches.py:24 | 권한 login_required, role_required(['ADMIN']), 정책 ADMIN_OPS, 안에서 log_access / 저장 · 표 security_logs, system_settings, users | 어느 구역에도 넣지 않는다(옛 자리 그대로) |  |
 | GET /change-logs | foms/web/admin/audit.py:436 | 권한 login_required / | foms/areas/records/routes/changes.py |  |
-| GET /admin/change-reasons | foms/web/admin/audit.py:443 | 권한 login_required, role_required(['ADMIN']) / 저장 · 표 security_logs, users | foms/areas/records/routes/changes.py |  |
+| GET /admin/change-reasons | foms/web/admin/audit.py:443 | 권한 login_required, role_required(['ADMIN']) / 저장 · 표 security_logs, users | 뺌: 변경 사유 집계 화면 | 빼기로 하심(2026-12-25) |
 | GET /security_logs | foms/web/admin/audit.py:454 | 권한 login_required, role_required(['ADMIN']) / 저장 · 표 order_field_changes, orders, security_logs, users | foms/areas/records/routes/security.py |  |
 | GET /admin/file-access-logs | foms/web/admin/audit.py:522 | 권한 login_required, role_required(['ADMIN']) / 저장 · 표 access_logs, security_logs, users | foms/areas/records/routes/file_access.py |  |
 | GET /admin/backup-status | foms/web/admin/backup_status.py:29 | 권한 login_required, role_required(['ADMIN']) / 저장 · 표 security_logs, system_settings, users | foms/areas/operations/routes/backup.py |  |
@@ -414,7 +414,7 @@
 | change_logs.html <textarea> id=revert-reason | templates/admin/change_logs.html:61 |  |  |  |
 | change_logs.html <button> data-bs-dismiss=modal 취소 | templates/admin/change_logs.html:66 | type=button |  |  |
 | change_logs.html <button> id=btn-confirm-revert | templates/admin/change_logs.html:67 | type=button |  |  |
-| change_reasons.html <select> data-role=days | templates/admin/change_reasons.html:13 |  |  |  |
+| change_reasons.html <select> data-role=days | templates/admin/change_reasons.html:13 |  | 뺌: 변경 사유 집계 화면 | 빼기로 하심(2026-12-25) |
 | file_access_logs.html <form> action={{ url_for('admin.file_access_logs') }} | templates/admin/file_access_logs.html:20 |  |  |  |
 | file_access_logs.html <select> id=user_id | templates/admin/file_access_logs.html:23 |  |  |  |
 | file_access_logs.html <select> id=action | templates/admin/file_access_logs.html:34 |  |  |  |
@@ -511,7 +511,7 @@
 
 | 이름 | 옛 위치 | 자세히 | 새 위치 | 확인 |
 |---|---|---|---|---|
-| change_reasons.html data-endpoint | templates/admin/change_reasons.html | {{ url_for('events.api_change_reason_stats') }} |  |  |
+| change_reasons.html data-endpoint | templates/admin/change_reasons.html | {{ url_for('events.api_change_reason_stats') }} | 뺌: 변경 사유 집계 화면 | 빼기로 하심(2026-12-25) |
 | sales_freelancers.html data-api-url | templates/admin/sales_freelancers.html | {{ api_url }} |  |  |
 
 ## 설정 (5)

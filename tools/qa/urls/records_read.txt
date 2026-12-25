@@ -14,11 +14,6 @@
 @sales /change-logs
 @partner /change-logs => 302
 @viewer /change-logs
-/admin/change-reasons
-@cs_manager /admin/change-reasons => 302
-@sales /admin/change-reasons => 302
-@partner /admin/change-reasons => 302
-@viewer /admin/change-reasons => 302
 # 보안 로그: 거르는 칸마다
 /security_logs?include_denied=1
 /security_logs?action=ORDER_STRUCTURED_SAVED
@@ -104,11 +99,7 @@
 /admin/file-access-logs?page=2&storage_key=attachments&date_from=2026-12-01&date_to=2026-12-31
 /admin/file-access-logs?page=%EA%B8%80
 /admin/file-access-logs?action=FILE_VIEW&order_id=1&user_id=5
-# 변경 로그와 변경 사유 집계가 읽는 답
+# 변경 로그가 읽는 답
 /api/me/change-events?limit=200
 @sales /api/me/change-events?limit=200
 @cs_manager /api/me/change-events?limit=200
-/api/orders/change-reason-stats?days=7
-/api/orders/change-reason-stats?days=30
-/api/orders/change-reason-stats?days=90
-@sales /api/orders/change-reason-stats?days=30 => 302

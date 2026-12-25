@@ -11,14 +11,6 @@
         "static/js/admin/audit-table-columns.js:onViewportChange as whenResized",
         "static/js/admin/audit-table-columns.js:init as startColumns"
       ]
-    },
-    "frontend/records/reasons.ts": {
-      "about": "변경 사유 화면의 숫자와 표를 그린다.",
-      "from": [
-        "static/js/orders/change-reason-stats.js:tile",
-        "static/js/orders/change-reason-stats.js:render as draw",
-        "static/js/orders/change-reason-stats.js:load as showStats"
-      ]
     }
   }
 }

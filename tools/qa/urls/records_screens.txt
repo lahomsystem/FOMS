@@ -15,5 +15,3 @@
 @cs_manager /change-logs
 @sales /change-logs >> .btn-outline-warning
 @sales /change-logs >> #btn-refresh-events
-# 변경 사유 집계
-/admin/change-reasons

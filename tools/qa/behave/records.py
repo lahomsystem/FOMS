@@ -10,11 +10,11 @@ from tools.qa.behave.tab import Look, Run, Tab
 from tools.qa.page_text import Screen
 
 PAGE = "/security_logs"
-FILES, CHANGES, REASONS = "/admin/file-access-logs", "/change-logs", "/admin/change-reasons"
+FILES, CHANGES = "/admin/file-access-logs", "/change-logs"
 BOX = ".container.mt-4, .container-fluid.mt-4"
 LOOK = Look(page=PAGE, screen=Screen(whole=(BOX, "#revertModal"), texts=(BOX, "#revertModal"), history=True))
 SUBMIT, REVERT, CONFIRM = 'form.row button[type="submit"]', ".btn-outline-warning", "#btn-confirm-revert"
-MY_CHANGES, COMPENSATE, STATS = "**/api/me/change-events*", "**/compensate", "**/api/orders/change-reason-stats*"
+MY_CHANGES, COMPENSATE = "**/api/me/change-events*", "**/compensate"
 NASTY = '<img src=x onerror="alert(1)">'
 WIDTHS = "() => [...document.querySelectorAll('thead th')].map(th => Math.round(th.getBoundingClientRect().width))"
 KEPT = "() => Object.keys(localStorage).filter(key => key.includes('auditTable')).sort().map(key => `${key} ${localStorage[key]}`)"
@@ -87,8 +87,8 @@ def widths(tab: Tab) -> None:
 
 
 def locked(tab: Tab) -> None:
-    """관리자가 아니면 세 화면이 열리지 않는다."""
-    for path in (PAGE, FILES, REASONS, CHANGES):
+    """관리자가 아니면 보안 로그와 파일 열람 기록이 열리지 않는다."""
+    for path in (PAGE, FILES, CHANGES):
         tab.go(path, path)
 
 
@@ -141,36 +141,21 @@ def list_troubles(tab: Tab) -> None:
         tab.real_answer(MY_CHANGES)
 
 
-def reasons(tab: Tab) -> None:
-    tab.go(REASONS)
-    for days in ("7", "90", "30"):
-        tab.pick('[data-role="days"]', days)
-
-
-def reason_troubles(tab: Tab) -> None:
-    tab.go(REASONS)
-    good = {"required": 0, "attached": 0, "skipped": 0, "by_code": [{"label": NASTY, "count": 1}]}
-    for nth, (status, body) in enumerate((
-            (500, json.dumps({"success": False, "error": NASTY})), (500, "{}"), (200, "글"), (200, "null"), (0, ""),
-            (200, json.dumps({"success": True})), (200, json.dumps({"success": True, "data": good})))):
-        tab.answer(STATS, status, body)
-        tab.pick('[data-role="days"]', ("7", "90")[nth % 2], name=f"답 {status} {body}")
-        tab.real_answer(STATS)
+# 뒤로 간 화면은 처음부터 다시 받는다. 짧게 기다리면 목록이 오기 전에 찍힌다.
+BACK_MS = 4000
 
 
 def leave(tab: Tab) -> None:
-    """네 화면을 차례로 다녀오고, 앞뒤로 오간다."""
-    for path in (CHANGES, REASONS, PAGE, FILES):
+    """세 화면을 차례로 다녀오고, 앞뒤로 오간다."""
+    for path in (CHANGES, PAGE, FILES):
         tab.go(path, path)
-    tab.back()
-    tab.back()
-    tab.back()
-    tab.forward()
+    tab.back(ms=BACK_MS)
+    tab.back(ms=BACK_MS)
+    tab.forward(ms=BACK_MS)
 
 
 RUNS = [
-    *(Run("admin", size, act) for size in ("pc", "phone") for act in (filters, folds, pages, my_changes, revert_troubles, list_troubles,
-                                                                       reasons, reason_troubles)),
+    *(Run("admin", size, act) for size in ("pc", "phone") for act in (filters, folds, pages, my_changes, revert_troubles, list_troubles)),
     Run("admin", "tablet", filters), Run("admin", "pc", widths), Run("admin", "tablet", widths), Run("admin", "pc", leave),
     Run("sales", "pc", my_changes), Run("sales", "phone", my_changes),
     *(Run(who, "pc", locked) for who in ("cs_manager", "sales")),

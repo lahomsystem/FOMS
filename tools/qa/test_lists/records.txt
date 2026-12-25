@@ -4,6 +4,5 @@ tests/domains/test_admin_audit_*.py
 tests/domains/test_file_access_log*.py
 tests/domains/test_security_log_*.py
 tests/domains/test_audit_message_display.py
-tests/domains/test_order_change_reason_api.py
 tests/domains/test_order_save_audit_diff.py
 tests/domains/test_stored_xss_sinks.py

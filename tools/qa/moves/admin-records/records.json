@@ -44,10 +44,9 @@
       ]
     },
     "foms/areas/records/routes/changes.py": {
-      "about": "변경 로그와 변경 사유 집계 화면을 여는 주소.",
+      "about": "변경 로그 화면을 여는 주소.",
       "from": [
-        "foms/web/admin/audit.py:change_logs",
-        "foms/web/admin/audit.py:change_reasons"
+        "foms/web/admin/audit.py:change_logs"
       ]
     },
     "foms/areas/records/routes/security.py": {

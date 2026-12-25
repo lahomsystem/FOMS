@@ -2,20 +2,16 @@
 
 import { onTestFinished, vi } from 'vitest';
 import oldColumns from '../../../static/js/admin/audit-table-columns.js?raw';
-import oldReasons from '../../../static/js/orders/change-reason-stats.js?raw';
 import oldChanges from '../../../templates/admin/change_logs.html?raw';
-import oldReasonsPage from '../../../templates/admin/change_reasons.html?raw';
 import newChanges from '../../../templates/records/changes.html?raw';
-import newReasonsPage from '../../../templates/records/reasons.html?raw';
 import { plainHtml, settled } from '../support/screen';
 import { startServer } from '../support/server';
 import type { Reply, Server } from '../support/server';
 
 export type Side = 'old' | 'new';
-export type ScreenName = 'changes' | 'reasons' | 'table';
+export type ScreenName = 'changes' | 'table';
 
 export const MY_CHANGES = 'GET /api/me/change-events';
-export const STATS = 'GET /api/orders/change-reason-stats';
 
 const TABLE = `<table data-foms-resizable-table="security-logs">
   <thead><tr><th>시간</th><th>행위</th><th>대상</th></tr></thead><tbody><tr><td>가</td><td>나</td><td>다</td></tr></tbody></table>`;
@@ -25,10 +21,9 @@ const STATIC_PARTS = /<style>[\s\S]*?<\/style>|<script[\s\S]*?<\/script>|<link[^
 
 const PAGES: Record<ScreenName, Record<Side, string>> = {
   changes: { old: oldChanges, new: newChanges },
-  reasons: { old: oldReasonsPage, new: newReasonsPage },
   table: { old: TABLE, new: TABLE },
 };
-const OLD_SCRIPTS: Record<ScreenName, string> = { changes: INLINE.exec(oldChanges)?.[1] ?? '', reasons: oldReasons, table: oldColumns };
+const OLD_SCRIPTS: Record<ScreenName, string> = { changes: INLINE.exec(oldChanges)?.[1] ?? '', table: oldColumns };
 
 export interface Opened {
   main: HTMLElement;
@@ -96,8 +91,7 @@ export async function open(side: Side, name: ScreenName, { replies = {}, agree =
   vi.stubGlobal('bootstrap', { Modal: FakeModal });
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
   const main = document.createElement('main');
-  main.innerHTML = plainHtml(PAGES[name][side].replace(/\{\{ url_for\('events\.api_change_reason_stats'\) \}\}/, '/api/orders/change-reason-stats'))
-    .replace(STATIC_PARTS, '');
+  main.innerHTML = plainHtml(PAGES[name][side]).replace(STATIC_PARTS, '');
   document.body.append(main);
   onTestFinished(() => leave(main));
   before?.(main);

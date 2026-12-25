@@ -5,14 +5,13 @@ from tools.qa.area_profiles import DAY, FIRST, NEW_YEAR, ApiRun, AreaProfile, Be
 from tools.qa.page_steps import click, fill, go, pick
 
 PAGE = "/security_logs"
-FILES, CHANGES, REASONS = "/admin/file-access-logs", "/change-logs", "/admin/change-reasons"
+FILES, CHANGES = "/admin/file-access-logs", "/change-logs"
 SUMMARY = click(".audit-detail-toggle summary")
 REVERT = click(".btn-outline-warning")
 CANCEL = click("#revertModal .btn-secondary")
 PRESSES = (
     SUMMARY, click('.pagination a[href*="page=2"]'), fill("#search", "자정"), go(FILES), pick("#action", 1),
-    click('form.row button[type="submit"]'), go(CHANGES), click("#btn-refresh-events"), REVERT, CANCEL, go(REASONS),
-    pick('[data-role="days"]', 0), pick('[data-role="days"]', 2))
+    click('form.row button[type="submit"]'), go(CHANGES), click("#btn-refresh-events"), REVERT, CANCEL)
 
 PROFILE = AreaProfile(
     page=PAGE,
@@ -29,19 +28,17 @@ PROFILE = AreaProfile(
     screens=(ScreenRun("all", "records_screens.txt"),),
     behave=(
         BehaveRun("logs", "records", ("filters", "folds", "pages", "widths", "locked")),
-        BehaveRun("changes", "records", ("my_changes", "revert", "revert_troubles", "list_troubles", "reasons", "reason_troubles", "leave")),
-        BehaveRun("new-year", "records", ("filters", "my_changes", "reasons"), NEW_YEAR)),
+        BehaveRun("changes", "records", ("my_changes", "revert", "revert_troubles", "list_troubles", "leave")),
+        BehaveRun("new-year", "records", ("filters", "my_changes"), NEW_YEAR)),
     shots=(
         FIRST,
         Shot("fold", "펼친 부가정보", (SUMMARY,)),
         Shot("files", "파일 열람 기록", (go(FILES),)),
         Shot("changes", "변경 로그", (go(CHANGES),)),
-        Shot("revert", "되돌리기 창", (REVERT,), optional=True),
-        Shot("reasons", "변경 사유 집계", (go(REASONS),))),
+        Shot("revert", "되돌리기 창", (REVERT,), optional=True)),
     phone_shots=(
         FIRST,
         Shot("files", "파일 열람 기록", (go(FILES),)),
-        Shot("changes", "변경 로그", (go(CHANGES),)),
-        Shot("reasons", "변경 사유 집계", (go(REASONS),))),
+        Shot("changes", "변경 로그", (go(CHANGES),))),
     presses=PRESSES,
     phone_presses=PRESSES)

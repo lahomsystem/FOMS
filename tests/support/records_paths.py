@@ -26,7 +26,6 @@ _FILES = {
     # 화면에 싣는 파일. static 아래 경로.
     "TABLE_STYLE": ("css/contexts/admin/audit-tables.css", "dist/records.css"),
     "TABLE_SCRIPT": ("js/admin/audit-table-columns.js", "dist/records.js"),
-    "REASONS_SCRIPT": ("js/orders/change-reason-stats.js", "dist/records.js"),
     # 사람이 고치는 원본. 저장소 맨 위에서 본 경로.
     "TABLE_STYLE_SOURCE": ("static/css/contexts/admin/audit-tables.css", "frontend/records/css/tables.css"),
     "TABLE_SCRIPT_SOURCE": ("static/js/admin/audit-table-columns.js", "frontend/records/table-columns.ts"),

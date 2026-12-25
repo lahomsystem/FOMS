@@ -14,9 +14,7 @@ from tests.support.users import create_user
 SECURITY = "/security_logs"
 FILES = "/admin/file-access-logs"
 CHANGES = "/change-logs"
-REASONS = "/admin/change-reasons"
-ENDPOINT = "/api/orders/change-reason-stats"
-ADMIN_ONLY = [SECURITY, FILES, REASONS]
+ADMIN_ONLY = [SECURITY, FILES]
 
 
 def _security(message, moment="2026-12-15T03:00:00", **values):
@@ -243,7 +241,8 @@ def test_tags_in_records_are_shown_as_text(admin, url):
     assert bad not in html
 
 
-def test_reason_screen_knows_where_to_ask(admin):
-    html = admin(REASONS)
-    assert f'data-endpoint="{ENDPOINT}"' in html
-    assert '<option value="30" selected>' in html
+def test_change_reason_screen_stays_with_the_old_code(admin):
+    """변경 사유 집계는 새 코드로 옮기지 않는다. 이 구역을 새 코드로 켜도 옛 화면이 그대로 열린다."""
+    html = admin("/admin/change-reasons")
+    assert "js/orders/change-reason-stats.js" in html
+    assert "dist/records.js" not in html

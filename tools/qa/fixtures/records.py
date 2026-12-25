@@ -1,4 +1,4 @@
-"""기록 보기 구역(보안 로그 · 파일 열람 기록 · 변경 로그 · 변경 사유 집계) 준비물.
+"""기록 보기 구역(보안 로그 · 파일 열람 기록 · 변경 로그) 준비물.
 
 이름 · 주소 · 파일 이름은 모두 지어낸 것이다. 시각은 우리 시각으로 적고 DB 에 넣을 때만 바꾼다.
 """
@@ -113,7 +113,7 @@ def add_security_logs(ctx: Any, orders: list[int]) -> None:
 
 
 def add_changes(ctx: Any, orders: list[int]) -> None:
-    """바뀐 칸 원장과 변경 사유."""
+    """바뀐 칸 원장."""
     import models
 
     first, second = orders[:2]
@@ -129,12 +129,6 @@ def add_changes(ctx: Any, orders: list[int]) -> None:
             item_index=0 if item else None, item_name=item, before_value=before, after_value=after,
             actor_user_id=ctx.users["cs_manager"].id, created_at=utc("2026-12-16T10:00")))
         ctx.db_session.flush()
-    reasons = (("하나", "customer_request", "2026-12-16T10:10"), ("여럿", "input_correction", "2026-12-14T10:10"),
-               ("지난달", "customer_request", "2026-11-25T10:10"), ("오래", "other", "2026-10-05T10:10"))
-    for name, code, moment in reasons:
-        ctx.db_session.add(models.OrderChangeReason(
-            change_set_id=f"set-{name}", order_id=first, reason_code=code, reason_note="메모" if code == "other" else None,
-            actor_user_id=ctx.users["sales"].id, created_at=utc(moment)))
 
 
 def file_rows(ctx: Any, orders: list[int]) -> list[tuple]:
