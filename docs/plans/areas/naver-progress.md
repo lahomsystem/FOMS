@@ -56,6 +56,17 @@
 - 틀린 사본을 견줌 시험으로 돌릴 때 `--tests` 에는 견줌 시험만 넣는다. 옛 시험과 섞으면 새것끼리 견주게 된다.
 - 반품 접수와 취소의 호출 간격(`CLAIM_CALL_SPACER`)은 옛 코드와 새 코드에 하나씩 있다. 한 프로세스에서 둘이 함께 돌 때는 간격을 서로 나누지 않으니, 켤 때 옛 쪽 부름이 남아 있지 않은지 본다.
 - 켤 때 할 일: 옛 `constants.DEFAULT_ORDERER_NAME` 은 `tools/ops/split_orderer_buyer_axis.py` 가 아직 읽는다(새 코드는 회사 표에서 읽는다). `foms/services/orders/order_mutation_policy.py` 는 `run_now_access:can_run_ingest_now` 의 옛 자리를 글자로 적어 뒀다.
+- 누르는 장면(behave)은 덜 끝났다. **여기까지 했다**: 네 스위치의 장면(`tools/qa/behave/naver*.py`)과 표(`tools/qa/profiles/naver*.py`)를 다 썼고, 하나씩 눌러 못 누르는 단추가 없다. 아직 갈림 줄이 없어 새 쪽도 옛 화면으로 돈다. 그러니 아래의 '같음'은 장면이 흔들리지 않는다는 뜻일 뿐, 새 코드가 맞다는 증거가 아니다.
+  - `naver_desk`: 화면 셋 · 누르기 셋 모두 같음. `naver_act`: 누르기 셋 같음, 화면 셋은 '새 코드가 안 돎'만 걸림.
+  - `naver_dock`: 누르기 `dock` 은 12개 가운데 4개가 다르다(관리자 PC `fill_all` · `marks`, CS PC `marks`, 관리자 휴대폰 `phone_marks`). 까닭은 아직 모른다. `strip` 은 '새 코드가 안 돎'만 걸림. 화면 견주기는 도는 도중에 멈췄다.
+  - `naver`: 견주기를 돌리지 않았다.
+  - **다음은 이것**: `naver_dock` 의 다른 네 자리 까닭 찾기 → `naver_dock` 화면과 `naver` 견주기 → 갈림 줄을 넣은 뒤 네 스위치 모두 다시.
+- **사용량 때문에 12-25 에 여기서 쉰다.** 다시 시작하면 이 차례로 한다. 지시 글은 `docs/plans/areas/naver-briefs/` 에 있다.
+  1. d4b 의 시험 네 자리(위에 적은 것, 역할 시험 먼저)
+  2. d5a · a12 · a3 · a4, 함께 검토 r1a · r1b · r2a · r2b
+  3. r3a · r3b, 화면 글 시험 가르기 q1
+  4. 화면 u1~u7 · v1 · v2, 갈림 줄, 누르는 장면 나머지
+  5. 마무리 셋(이 절 맨 위), 스위치마다 끝 확인
 
 ## 안내서에서 막히거나 모호했던 것 (12-25)
 

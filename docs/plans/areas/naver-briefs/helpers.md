@@ -73,3 +73,45 @@ for t,d in T.items():
     open(D+t,'w').write(json.dumps(d,ensure_ascii=False,indent=1)+"\n")
     print(t,sorted(E[t]))
 ```
+
+## try_one.py (누르는 장면 하나만 돌려 보기)
+
+```python
+"""서버 하나로 묶음을 한 번 돌려 짧게 보여 준다: try_one.py <behave> <only> [--full]"""
+import importlib, os, sys
+sys.path.insert(0, "/tmp/naver-behave")
+from tools.qa.fixtures import FixtureServer
+from tools.qa.same_actions import play, scenes_of
+from tools.qa import compare_server
+name, only = sys.argv[1], sys.argv[2].split(",")
+clock = "2026-12-16T14:00:00+09:00"
+m = importlib.import_module(f"tools.qa.behave.{name}")
+runs = [r for r in m.RUNS if r.chosen(only)]
+out = os.path.join(os.path.dirname(__file__), "dump"); os.makedirs(out, exist_ok=True)
+with FixtureServer("naver_ingest", tree="/tmp/naver-behave", env={compare_server.CLOCK_ENV: clock}) as s:
+    for r, rec in zip(runs, play(s, clock, m.LOOK, runs)):
+        open(f"{out}/{r.name.replace(' ', '_')}.txt", "w").write("\n".join(rec.lines))
+        print("=====", r.name, "장면", rec.count("### "), "못 누름", len(rec.misses), "뿌리", rec.saw_area, "줄", len(rec.lines))
+        prev = None
+        for n, lines in scenes_of(rec.lines):
+            body = [x for x in lines if not x.startswith(("보냄 ", "그림 ", "기록 ", "떠 있는", "!! ", "초점", "주소", "담아"))]
+            print("#", n, "" if body != prev else "(화면 그대로)")
+            prev = body
+            for x in lines:
+                if x.startswith(("보냄 ", "기록 실", "기록 오", "기록 콘", "떠 있는", "!! ", "물음")): print("    ", x[:230])
+    print("밖으로", s.egress_requests()[:5])
+
+```
+
+## run_cmp.sh (견주기를 차례로)
+
+```bash
+. /tmp/foms-env.sh; cd /tmp/naver-behave
+for one in naver_desk:behave naver_act:behave naver_act:screens naver_dock:behave naver_dock:screens naver:behave naver:screens; do
+ a=${one%%:*}; k=${one##*:}
+ echo "##### $one $(date +%T)"
+ python -X utf8 -W ignore tools/qa/compare_area.py $a . $k --here 1 --out <스크래치패드>/behave/out/$a-$k 2>&1 | tail -40
+done
+echo ALLDONE $(date +%T)
+
+```
