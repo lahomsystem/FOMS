@@ -5,10 +5,24 @@
 """
 from __future__ import annotations
 
-from tools.qa.area_profiles import NEW_YEAR, ApiRun, AreaProfile, BehaveRun
+from tools.qa.area_profiles import NEW_YEAR, ApiRun, AreaProfile, BehaveRun, Get
+from tools.qa.profiles.ship_board import busy_day, orders_of
+
+ASK = "/api/erp/shipment/as-recommendations"
+
+
+def stage_addresses(get: Get) -> list[str]:
+    """출고가 있는 날의 주문마다 추천을 물어본다. 물어보기만 하고 붙이거나 떼지 않는다."""
+    day = busy_day(get)
+    numbers = orders_of(get, day)[:25]
+    alone = [f'POST {ASK} {{"order_ids": [{number}], "selected_date": "{day}"}}' for number in numbers]
+    return [*alone, f'POST {ASK} {{"order_ids": [{", ".join(numbers)}]}}']
+
 
 PROFILE = AreaProfile(
     page="/erp/shipment",
+    new_mark=None,  # 이 구역만 켜면 화면은 옛것 그대로다
+    stage_addresses=stage_addresses,
     root=".erp-dashboard-shipment",
     fixture="shipment",
     tests="ship_recommend.txt",

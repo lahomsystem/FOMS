@@ -90,8 +90,9 @@ class Stage(Client):
             time.sleep(seconds)
         raise TooMany
 
-    def ask(self, path: str) -> Reply:
-        code, heads, body = self.send(Visit("", path))
+    def ask(self, line: str) -> Reply:
+        """주소 하나를 부른다. 읽기만 하는 POST 는 `POST 주소 {본문}` 으로 적는다."""
+        code, heads, body = self.send(Visit.parse(line))
         return Reply(code, clean(body, BASE), is_html(heads, body))
 
     def get(self, path: str) -> tuple[int, str]:

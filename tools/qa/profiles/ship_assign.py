@@ -9,6 +9,7 @@ from tools.qa.area_profiles import NEW_YEAR, ApiRun, AreaProfile, BehaveRun
 
 PROFILE = AreaProfile(
     page="/erp/shipment",
+    new_mark=None,  # 이 구역만 켜면 화면은 옛것 그대로다
     root=".erp-dashboard-shipment",
     windows=".modal.show, dialog[open], .foms-ship-names, .ship-as-modal, .prb-pop",
     fixture="shipment",

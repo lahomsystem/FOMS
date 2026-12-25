@@ -4,18 +4,69 @@
 """
 from __future__ import annotations
 
-from tools.qa.area_profiles import FIRST, NEW_YEAR, ApiRun, AreaProfile, BehaveRun, ScreenRun, Shot
-from tools.qa.page_steps import click, key, narrow
+import re
+from datetime import date, timedelta
+from functools import cache
+
+from tools.qa.area_profiles import FIRST, NEW_YEAR, ApiRun, AreaProfile, BehaveRun, Get, ScreenRun, Shot
+from tools.qa.page_steps import Step, click, go, key, narrow
 
 PAGE = "/erp/shipment"
 ESCAPE = key("Escape")
 NAMES, LOAD = "[data-ship-worker-cell]", "[data-load-pick]"
 RECOMMEND = "#shipment-as-recommend-btn, [data-shipment-as-recommend-open]"
 CLOSE_RECOMMEND = click("#shipmentAsRecommendModal .btn-close")
-OTHER_DAY = click("#date-2026-12-17, [data-ship-day='2026-12-17']")
+
+
+def _press_day(day: date) -> Step:
+    return click(f"#date-{day}, [data-ship-day='{day}']")
+
+
+OTHER_DAY = _press_day(date(2026, 12, 17))
 PHONE_TAB, PHONE_ROW = ".ship-ph-tab", "[data-ship-ph-row]"
 # 옛 일정판이 스크립트 주소를 적어 두던 빈 칸. 남겨 두면 요소 수가 달라 나머지를 견주지 못한다
 OLD_SCRIPT_LIST = ("#foms-chain-shipment-entry",)
+#: 두 주에 이만큼은 있어야 바쁜 때로 본다.
+ENOUGH = 50
+
+
+def orders_of(get: Get, *days: date) -> list[str]:
+    """그날(첫날과 끝날을 주면 그 사이) 일정판에 있는 주문 번호."""
+    page = f"{PAGE}?date_from={days[0]}&date_to={days[-1]}" if len(days) > 1 else f"{PAGE}?date={days[0]}"
+    return list(dict.fromkeys(re.findall(r'data-order-id="(\d+)"', get(page)[1])))
+
+
+@cache
+def busy_day(get: Get) -> date:
+    """출고가 많은 날. 스테이징의 자료는 몇 달 전에 담은 것이라 두 주씩 거슬러 올라가며 찾는다.
+
+    못 찾으면 멈춘다. 빈 화면끼리 견주면 늘 '같다'고 나온다.
+    """
+    for weeks in range(0, 60, 2):
+        days = [date.today() - timedelta(weeks=weeks, days=back) for back in range(14)]
+        if len(orders_of(get, days[-1], days[0])) >= ENOUGH:
+            return max(days, key=lambda day: len(orders_of(get, day)))
+    raise RuntimeError("출고가 많은 날을 찾지 못해 견줄 것이 없습니다")
+
+
+def stage_addresses(get: Get) -> list[str]:
+    """출고가 있는 날의 일정판과 앞뒤 날, 그날 주문의 옆 창. 목록의 주문 번호는 준비물의 것이라 스테이징에는 없다."""
+    day = busy_day(get)
+    near = [f"{PAGE}?date={day + timedelta(days=step)}" for step in range(-5, 8)]
+    # 고른 협력사는 쿠키에 남아 뒤 화면까지 거른다. 그래서 맨 끝에 묻고 빈 값으로 지운다.
+    kept = ("partner_org=1", "partner_org=all", "partner_org=")
+    ways = [f"{PAGE}?date={day}&{way}" for way in ("mine=1", "ship_view=all", "ship_pc_table=1", "q=%EC%84%9C%EC%9A%B8", *kept)]
+    week = f"{PAGE}?date_from={day - timedelta(days=6)}&date_to={day}"
+    sheets = [f"{PAGE}/tablet-sheet/{number}" for number in orders_of(get, day)[:30]]
+    return [PAGE, *near, week, *sheets, *ways]
+
+
+def stage_steps(get: Get, size: str) -> list[Step]:
+    """오늘은 출고가 없는 날일 수 있어, 출고가 있는 날을 먼저 연다."""
+    day = busy_day(get)
+    steps = [_press_day(day + timedelta(days=1)) if step == OTHER_DAY else step for step in PROFILE.presses_for(size)]
+    return [go(f"{PAGE}?date={day}"), *steps]
+
 
 PROFILE = AreaProfile(
     page=PAGE,
@@ -25,6 +76,8 @@ PROFILE = AreaProfile(
     tests="ship_board.txt",
     away="/erp/construction/dashboard",
     left_behind=("#shipmentAsRecommendModal", "#scheduleMapModal"),
+    stage_addresses=stage_addresses,
+    stage_steps=stage_steps,
     api=(
         ApiRun("read", "ship_board_read.txt"),
         ApiRun("read-pg", "ship_board_read.txt", pg=True),
