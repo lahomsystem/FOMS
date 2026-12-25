@@ -254,10 +254,14 @@ export function saveNow(opts: SaveOptions = {}): Promise<boolean> {
     });
 }
 
+/** 아직 저장하지 않은 것이 있으면 저장하고, 저장했는지를 돌려준다. */
+export function savePending(): Promise<boolean> {
+  if (!state || !state.dirty || state.saving || !isEditable()) return Promise.resolve(false);
+  return saveNow({ explicit: false });
+}
+
 export function flushPending(): void {
-  if (state && state.dirty && !state.saving && isEditable()) {
-    saveNow({ explicit: false });
-  }
+  savePending();
 }
 
 // 입력이 저장되지 못한 채 부딪힌 상태인지(옮기거나 새로 불러오면 입력이 사라진다).
@@ -274,13 +278,4 @@ export function requestSave(): void {
 export function requestDraft(): void {
   if (!state) return;
   saveNow({ explicit: false, draft: true });
-}
-
-/** 다른 앱으로 가거나, 창을 닫거나, 다른 화면으로 옮기면 아직 저장하지 않은 것을 바로 보낸다. */
-export function startSaving(leaving: AbortSignal): void {
-  document.addEventListener("visibilitychange", function () {
-    if (document.visibilityState === "hidden") flushPending();
-  }, { signal: leaving });
-  window.addEventListener("pagehide", flushPending, { signal: leaving });
-  leaving.addEventListener("abort", flushPending, { once: true });
 }

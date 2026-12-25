@@ -17,6 +17,28 @@ export function setState(next: OpenOrder): void {
   state = next;
 }
 
+/** 이 양식이 붙어 있는 화면. 다른 화면으로 옮기면 문서에서 떨어져 나간다. */
+let screen: HTMLElement | null = null;
+
+export function enterScreen(root: HTMLElement): void {
+  screen = root;
+}
+
+/** 자리를 찾을 곳. 떠난 화면의 늦은 답이 새로 연 화면을 고치지 않게 제 화면 안에서만 찾는다. */
+export function place(): ParentNode {
+  return screen ?? document;
+}
+
+/** 다른 화면으로 옮겼는가. */
+export function hasLeft(): boolean {
+  return !!screen && !screen.isConnected;
+}
+
+/** 그 주문이 아직 이 화면에 열려 있는가. 서버의 늦은 답은 이것이 참일 때만 화면에 보인다. */
+export function isOpen(orderId: string): boolean {
+  return !hasLeft() && !!state && state.orderId === orderId;
+}
+
 export function structuredUrl(id: string): string {
   return "/api/orders/" + encodeURIComponent(id) + "/structured";
 }
@@ -48,11 +70,11 @@ export function calcIframeSrc(id: string, name: string | null | undefined): stri
 
 // ── 화면에서 자주 찾는 자리 ───────────────────────────────────────────────────────
 function detailEl(): HTMLElement | null {
-  return document.querySelector<HTMLElement>(DETAIL_SELECTOR);
+  return place().querySelector<HTMLElement>(DETAIL_SELECTOR);
 }
 
 export function injectEl(): HTMLElement | null {
-  return document.querySelector<HTMLElement>(INJECT_SELECTOR);
+  return place().querySelector<HTMLElement>(INJECT_SELECTOR);
 }
 
 function statusEl(): HTMLElement | null {

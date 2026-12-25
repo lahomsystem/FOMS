@@ -2,7 +2,7 @@
 import { load } from './load';
 import { isMeasureStage } from './order-values';
 import { saveNow } from './save';
-import { chromeQuery, isEditable, setStatus, state } from './state';
+import { chromeQuery, isEditable, isOpen, place, setStatus, state } from './state';
 
 /** 단계를 넘겨 달라는 부탁에 서버가 주는 답. */
 interface ApproveReply {
@@ -26,7 +26,7 @@ export function setCompleteVisible(on: boolean): void {
 }
 
 function markCardCompleted(): void {
-  const card = document.querySelector(".foms-tablet-measure-card.is-active");
+  const card = place().querySelector(".foms-tablet-measure-card.is-active");
   if (card) card.classList.add("is-completed");
 }
 
@@ -52,7 +52,7 @@ function approveMeasureQuest(orderId: string): Promise<void> {
         return;
       }
       markCardCompleted();
-      if (!state || state.orderId !== orderId) return;
+      if (!isOpen(orderId)) return;
       // 주문을 다시 불러와 새 단계를 양식에 보인다.
       return load(orderId, state.ctx).then(function () {
         setStatus("도면 단계로 넘겼습니다", "saved");

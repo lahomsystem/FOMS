@@ -2,6 +2,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { OpenOrder, TopFields } from '../../../frontend/measure_form/model';
+import { startSaving } from '../../../frontend/measure_form/leave';
 import * as saving from '../../../frontend/measure_form/save';
 import { cut, delayed, json, page } from '../support/server';
 import { both, wait } from './support/old-form-d';
@@ -32,7 +33,7 @@ async function sameAsOld(work: Partial<Work> & Pick<Work, 'act'>): Promise<unkno
 
 let leave: AbortController;
 /** 새 양식에서만 켠다. 옛 양식은 읽힐 때 스스로 건다. */
-const startOn = (side: Side): void => { if (side.isNew) saving.startSaving(leave.signal); };
+const startOn = (side: Side): void => { if (side.isNew) startSaving(leave.signal); };
 function hide(state: DocumentVisibilityState): void {
   vi.spyOn(document, 'visibilityState', 'get').mockReturnValue(state);
   document.dispatchEvent(new Event('visibilitychange'));

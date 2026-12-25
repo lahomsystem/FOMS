@@ -272,6 +272,7 @@ describe('드문 경우', () => {
     startEdits(leaving.signal);
     leaving.abort();
     type(byField('manager'), '이영희')();
+    pick(byField('workflow_stage'), 'DRAWING')();
     setState(null as unknown as OpenOrder);
     expect(order).toEqual(untouched);
   });

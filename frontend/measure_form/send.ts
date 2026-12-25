@@ -3,7 +3,7 @@ import { ask, offer } from '../shell/hub';
 import { buildConversionText, sliceConversionTextForChannelPush } from './conversion-text';
 import type { Fields } from './model';
 import { saveNow, showConflictBanner, syncVersion } from './save';
-import { isEditable, setStatus, state } from './state';
+import { isEditable, isOpen, setStatus, state } from './state';
 
 /** 서버의 답. 빈 답이 올 수도 있다. */
 export type Answer<T extends object = Fields> = { success?: boolean; error?: unknown; message?: unknown; data?: T | null } | null;
@@ -28,8 +28,6 @@ export interface SendOutcome {
   error?: string | null;
   last?: AlimtalkRecord | null;
 }
-
-const isOpen = (orderId: string): boolean => !!state && state.orderId === orderId;
 
 /** 서버에 묻고 답을 `onAnswer` 에 넘긴다. 그사이 다른 주문을 열었으면 아무것도 하지 않는다. */
 export function askServer<T extends object>(
@@ -167,8 +165,10 @@ export function ensureSavedForSend(): Promise<boolean> {
 
 export function requestAlimtalk(): void {
   if (!state) return;
+  const orderId = state.orderId;
   ensureSavedForSend().then(function (ok) {
-    if (ok) _requestAlimtalkSaved();
+    // 저장하는 동안 다른 손님이나 다른 화면으로 갔으면 보내기를 이어 가지 않는다.
+    if (ok && isOpen(orderId)) _requestAlimtalkSaved();
   });
 }
 

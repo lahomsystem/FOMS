@@ -2,7 +2,7 @@
 import { ask } from '../shell/hub';
 import { escapeHtml } from './amounts';
 import type { Photo } from './model';
-import { attachmentsUploadUrl, attachmentsUrl, formEl, isEditable, setStatus, state } from './state';
+import { attachmentsUploadUrl, attachmentsUrl, formEl, isEditable, isOpen, setStatus, state } from './state';
 
 /** 서버가 주는 사진 한 장. */
 interface PhotoFile extends Photo {
@@ -33,8 +33,6 @@ interface UploadPlan {
 type UploadAnswer = { success?: boolean; error?: unknown; message?: string } | null;
 
 const VIDEO = /\.(mp4|webm|ogg|mov)$/i;
-
-const isOpen = (orderId: string): boolean => !!state && state.orderId === orderId;
 
 function photosHost(): HTMLElement | null {
   const form = formEl();

@@ -14,7 +14,7 @@ import { setCompleteVisible } from './complete';
 import type { Amounts, CardContext, OpenOrder, OrderDoc, TopFields } from './model';
 import { flushPending, hasUnsavedConflict } from './save';
 import { publishAlimtalkTrace } from './send';
-import { hideAutosaveBadge, injectEl, renderTopbarId, setState, setStatus, state, structuredUrl } from './state';
+import { hasLeft, hideAutosaveBadge, injectEl, renderTopbarId, setState, setStatus, state, structuredUrl } from './state';
 import { renderActiveTab } from './tabs';
 
 /** 서버가 주는 주문. `structured_data` 밖의 칸은 주문표에 따로 있는 값이다. */
@@ -120,6 +120,7 @@ export function load(orderId: string, ctx?: CardContext | null): Promise<void> {
       return res.json();
     })
     .then(function (data: OrderReply | null) {
+      if (hasLeft()) return;
       if (!data || !data.success) {
         showLoadFailure(inj);
         return;

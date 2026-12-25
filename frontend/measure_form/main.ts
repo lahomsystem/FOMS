@@ -5,14 +5,16 @@ import { startClicks } from './form-clicks';
 import { startEdits } from './form-edits';
 import { autoSelect, startList } from './list';
 import { startListSearch } from './list-search';
-import { startSaving } from './save';
+import { startSaving } from './leave';
 import { offerAlimtalkReason } from './send';
+import { enterScreen } from './state';
 
 function start(root: HTMLElement): void {
   // 화면을 떠나면 문서와 창에 단 것을 모두 거둔다. 남아 있으면 다시 왔을 때 저장과 알림톡이 두 번 나간다.
   const leaving = new AbortController();
   stopWhenRemoved(root, [() => leaving.abort()]);
 
+  enterScreen(root);
   offerAlimtalkReason();
   startEdits(leaving.signal);
   startClicks(leaving.signal);

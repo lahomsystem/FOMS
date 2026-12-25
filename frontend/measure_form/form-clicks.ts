@@ -8,7 +8,7 @@ import { itemsList } from './order-values';
 import { openPhoto } from './photos';
 import { hasUnsavedConflict, refreshBaseline, saveNow, scheduleAutosave } from './save';
 import { requestShare } from './share-link';
-import { formEl, setStatus, state } from './state';
+import { formEl, isOpen, setStatus, state } from './state';
 import { refreshItemBody, refreshSpecPanel, updateDerivedAmounts } from './tabs';
 
 const numberOf = (button: Element, name: string, missing: string): number =>
@@ -84,7 +84,7 @@ function makeText(): void {
 async function saveMine(): Promise<void> {
   const orderId = state.orderId;
   await refreshBaseline(orderId, true, true);
-  if (!state || state.orderId !== orderId) return;
+  if (!isOpen(orderId)) return;
   const banner = formEl()?.querySelector<HTMLElement>("[data-tmf-banner]");
   if (banner) banner.hidden = true;
   state.conflict = false;

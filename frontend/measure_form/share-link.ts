@@ -1,7 +1,7 @@
 /** 손님이 로그인 없이 도면을 볼 공유 주소를 만들어 복사하고 문자로 보낸다. */
 import { askServer, ensureSavedForSend, failureCode, postJson } from './send';
 import type { SendOutcome } from './send';
-import { setStatus, state } from './state';
+import { isOpen, setStatus, state } from './state';
 
 /** `token` 은 이 답에만 온다. 어디에도 적어 두지 않으므로 문자는 만든 직후에만 보낼 수 있다. */
 interface ShareLink {
@@ -55,8 +55,10 @@ export function requestShare(): void {
   if (!window.confirm("고객이 로그인 없이 볼 수 있는 도면 열람 링크를 발급할까요?\n(링크는 30일간 유효합니다)")) {
     return;
   }
+  const orderId = state.orderId;
   ensureSavedForSend().then(function (ok) {
-    if (ok) _requestShareSaved();
+    // 저장하는 동안 다른 손님이나 다른 화면으로 갔으면 보내기를 이어 가지 않는다.
+    if (ok && isOpen(orderId)) _requestShareSaved();
   });
 }
 

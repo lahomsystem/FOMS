@@ -13,8 +13,9 @@ vi.mock('../../../frontend/measure_form/complete', () => ({ requestComplete: not
 vi.mock('../../../frontend/measure_form/tabs', () => ({ switchTab: note('switchTab') }));
 vi.mock('../../../frontend/measure_form/send', () => ({ requestChannelPush: note('requestChannelPush'), offerAlimtalkReason: () => { reasons.push(true); } }));
 vi.mock('../../../frontend/measure_form/save', () => ({
-  requestSave: note('requestSave'), requestDraft: note('requestDraft'), startSaving: (signal: AbortSignal) => { started.push(signal); },
+  requestSave: note('requestSave'), requestDraft: note('requestDraft'),
 }));
+vi.mock('../../../frontend/measure_form/leave', () => ({ startSaving: (signal: AbortSignal) => { started.push(signal); } }));
 vi.mock('../../../frontend/measure_form/form-edits', () => ({ startEdits: (signal: AbortSignal) => { started.push(signal); } }));
 vi.mock('../../../frontend/measure_form/form-clicks', () => ({ startClicks: (signal: AbortSignal) => { started.push(signal); } }));
 
