@@ -28,3 +28,4 @@ orders/attachments.recordOpener	첨부 창이 연 자리를 기억해 닫을 때
 notify.countBadge	종 숫자를 구독하고 주기적으로 읽기 시작하는 다리	frontend/construction_home/pc/shared-parts.ts	FOMSNotificationBadge
 api.readJson	JSON 이 아닌 답이 오면 정해 둔 값으로 넘어가는 읽기	frontend/construction_home/pc/detail-data.ts	static/js/construction/dashboard.js:safeJsonFetch
 orders/detail.openAttachmentsPreview	주문 상세 묶음이 첨부 창 이름을 window 에도 걸기. 주소로 바로 연 시공 화면은 이 이름으로 주문 모양의 첨부 창을 연다	frontend/construction_home/pc/shared-names.ts	static/js/orders 의 openAttachmentsPreview
+tools/qa/before_after.py 의 무작위 번호 지우기	`v` 처럼 글자가 바로 앞에 붙은 번호도 지운다. 지금은 낱말이 갈리는 자리에서만 찾아서, 나눠 끝낸 방문의 번호(wd-<주문>-v<번호>)가 늘 다름으로 나온다	construction_work 의 저장 목록(지금은 그 주문을 빼고 읽는다)	tools/qa/before_after.py:59

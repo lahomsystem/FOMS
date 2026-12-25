@@ -139,4 +139,8 @@ POST /api/orders/89/construction/complete {}
 
 # 시공완료 뒤 목록
 /erp/construction/dashboard?view=fragment
-/api/orders/completion?period=recent
+# 86번은 서버가 지은 번호가 `v` 뒤에 붙어 나와 돌 때마다 다르다. 그 주문은 위의 structured 로 보고, 여기서는 이름으로 나눠 읽는다
+/api/orders/completion?period=recent&q=%EC%8B%9C%EA%B3%B5%EC%86%90%EB%8B%98
+/api/orders/completion?period=recent&q=%EB%82%98%EB%88%94%EC%86%90%EB%8B%98%EB%91%98%EC%A7%B8%EB%82%A0
+/api/orders/completion?period=recent&q=%EB%82%98%EB%88%94%EC%86%90%EB%8B%98%EC%98%A4%EB%8A%98%EB%B0%98
+/api/orders/completion?period=recent&q=%EB%8B%A4%EC%8B%9C%EC%86%90%EB%8B%98

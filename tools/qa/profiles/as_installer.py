@@ -13,6 +13,7 @@ PROFILE = AreaProfile(
     root=".erp-as-installer",
     fixture="construction",
     tests="as_installer.txt",
+    new_mark=None,  # 관리자로 열면 다른 화면으로 넘어간다. 볼 때는 `--as as_installer` 를 적는다
     away="/erp/construction/dashboard",
     api=(
         ApiRun("read", READ, NEW_YEAR),
