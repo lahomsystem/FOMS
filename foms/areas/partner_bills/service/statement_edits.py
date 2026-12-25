@@ -33,6 +33,32 @@ def _pick(cands: list[dict[str, Any]], row: Any, crowded: bool) -> Optional[dict
     return cands[0] if cands else None
 
 
+def _loose_id(group: dict[str, Any], line: dict[str, Any]) -> tuple:
+    return (group.get("item_uid"), line.get("key"), line.get("name"), line.get("row"))
+
+
+def _put_width(line: dict[str, Any], prev: dict[str, Any], rules: Optional[dict[str, Any]], lost: dict[int, list[str]],
+               moved: bool) -> None:
+    """옛 줄의 뺀 폭을 새 줄에 붙인다. 못 붙였거나 다른 규격 줄로 옮겼으면 ``lost`` 에 적는다."""
+    try:
+        apply_width_minus(line, int(prev["width_minus"]), prev.get("width_reason"), rules)
+    except ValueError:
+        lost.setdefault(id(prev), []).append(_width_text(prev))
+    else:
+        if moved:
+            lost.setdefault(id(prev), []).append(f"{_width_text(prev)} 그대로 {line.get('spec') or '새'} 줄에 옮겨 붙였습니다")
+
+
+def _loose_target(prev: dict[str, Any], loose: tuple, targets: list[tuple], taken: set[int],
+                  old_ids: set[tuple]) -> Optional[dict[str, Any]]:
+    """느슨한 짝이 꼭 하나일 때만 그 새 줄을 돌려준다."""
+    if prev.get("row") is None:
+        return None
+    cands = [line for g, line in targets
+             if id(line) not in taken and _line_id(g, line) not in old_ids and _loose_id(g, line) == loose]
+    return cands[0] if len(cands) == 1 else None
+
+
 def _carry_width(fresh: list[dict[str, Any]], old: list[dict[str, Any]], rules: Optional[dict[str, Any]],
                  lost: dict[int, list[str]]) -> None:
     """뺀 폭이 있던 줄을 다시 센 줄에 붙인다(새 가로로 다시 셈). 못 붙인 것 · 옮겨 붙인 것은 ``lost`` 에 적는다.
@@ -47,37 +73,23 @@ def _carry_width(fresh: list[dict[str, Any]], old: list[dict[str, Any]], rules: 
     targets = [(g, line) for g in fresh for line in g.get("lines") or [] if line_width(line) is not None]
     crowd = Counter(_line_id(g, line) for g, line in targets)
     taken: set[int] = set()
-
-    def put(line: dict[str, Any], prev: dict[str, Any], moved: bool) -> None:
-        taken.add(id(line))
-        try:
-            apply_width_minus(line, int(prev["width_minus"]), prev.get("width_reason"), rules)
-        except ValueError:
-            lost.setdefault(id(prev), []).append(_width_text(prev))
-        else:
-            if moved:
-                lost.setdefault(id(prev), []).append(f"{_width_text(prev)} 그대로 {line.get('spec') or '새'} 줄에 옮겨 붙였습니다")
-
     for group, line in targets:
         line_id = _line_id(group, line)
         prev = _pick([o for og, o in left if _line_id(og, o) == line_id], line.get("row"), crowd[line_id] > 1)
         if prev is not None:
             left = [pair for pair in left if pair[1] is not prev]
-            put(line, prev, False)
+            taken.add(id(line))
+            _put_width(line, prev, rules, lost, False)
     old_ids = {_line_id(g, line) for g in old for line in g.get("lines") or []}
-    loose_of = lambda g, line: (g.get("item_uid"), line.get("key"), line.get("name"), line.get("row"))  # noqa: E731
-    owners = Counter(loose_of(g, line) for g, line in left)
-    for old_group, prev in list(left):
-        loose = loose_of(old_group, prev)
-        if prev.get("row") is None or owners[loose] != 1:
+    owners = Counter(_loose_id(g, line) for g, line in left)
+    for old_group, prev in left:
+        loose = _loose_id(old_group, prev)
+        line = _loose_target(prev, loose, targets, taken, old_ids) if owners[loose] == 1 else None
+        if line is None:  # 끝내 짝을 못 찾은 줄(제품이 바뀜 · 품목 취소 · 규격 줄이 줄어듦)
+            lost.setdefault(id(prev), []).append(_width_text(prev))
             continue
-        cands = [line for g, line in targets
-                 if id(line) not in taken and _line_id(g, line) not in old_ids and loose_of(g, line) == loose]
-        if len(cands) == 1:
-            left = [pair for pair in left if pair[1] is not prev]
-            put(cands[0], prev, True)
-    for _group, prev in left:  # 끝내 짝을 못 찾은 줄(제품이 바뀜 · 품목 취소 · 규격 줄이 줄어듦)
-        lost.setdefault(id(prev), []).append(_width_text(prev))
+        taken.add(id(line))
+        _put_width(line, prev, rules, lost, True)
 
 
 def _carry_edits(fresh: list[dict[str, Any]], old: list[dict[str, Any]],

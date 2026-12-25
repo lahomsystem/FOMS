@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
+import logging
 from typing import Any, Optional
 
 from flask import Response, jsonify, request
 from sqlalchemy.exc import SQLAlchemyError
 
-from foms.api.partner_payments_staff import logger
 from foms.areas.partner_bills.queries.payments import payment_rows
 from foms.areas.partner_bills.queries.statements import balance
 from foms.areas.partner_bills.routes.gate import fail as _fail, staff as _staff
@@ -18,6 +18,7 @@ from foms.core.db import get_db
 from foms.services.partners.statements import ISSUED
 from models import PartnerOrg, PartnerStatement, SecurityLog
 
+logger = logging.getLogger(__name__)
 _FAILED = "저장하지 못했습니다. 잠시 뒤 다시 해 주세요."
 
 

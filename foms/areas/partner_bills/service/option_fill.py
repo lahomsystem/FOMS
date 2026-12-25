@@ -4,11 +4,10 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
-from foms.areas.partner_admin.queries.price_list import active_price_list
+from foms.areas.partner_admin.service.price_list import active_price_list
 from foms.areas.partner_bills.queries.option_fill import _filled
 from foms.areas.partner_bills.service.statements import ship_date
-from foms.areas.partner_portal.schemas.item_options import ItemOptionsError
-from foms.areas.partner_portal.service.item_options import clean_item_options, pick_lists
+from foms.areas.partner_portal.service.item_options import ItemOptionsError, clean_item_options, pick_lists
 from foms.areas.partner_portal.service.view import build_partner_order_view
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.orders.drawing_confirm_partial import is_item_cancelled
@@ -87,6 +86,45 @@ def fill_view(db, order: Order) -> dict[str, Any]:
             "products": lists["products"], "tree": lists["tree"], "catalog": lists["options"], "items": items}
 
 
+def _targets(db, order: Order, raw: dict[Any, Any]) -> list[tuple[int, dict[str, Any]]]:
+    """옵션이 빈 품목. 하나도 없거나, 이미 채운 품목이 섞여 왔으면 오류."""
+    filled = _filled(db, [order.id])
+    targets = [(no, item) for no, item in _items(order) if (order.id, str(item.get("uid") or "")) not in filled]
+    if not targets:
+        raise ItemOptionsError("옵션을 채울 품목이 없습니다. 그사이 다른 사람이 채웠을 수 있으니 목록을 새로 열어 주세요.")
+    stray = set(map(str, raw)) - {str(item.get("uid") or "") for _no, item in targets}
+    if stray:
+        raise ItemOptionsError("이미 옵션이 있는 품목이 섞여 있습니다. 화면을 새로 열어 주세요.")
+    return targets
+
+
+def _plan_one(no: int, uid: str, entry: Any, sheet: dict[str, Any], confirmed: bool) -> dict[str, Any]:
+    """품목 하나에 넣을 옵션을 검사한다."""
+    if not uid or not isinstance(entry, dict):
+        raise ItemOptionsError(f"항목 {no} 옵션을 골라 주세요. 없으면 \"옵션 없음\"을 고르면 됩니다.")
+    options = clean_item_options(entry, str(entry.get("base") or "").strip(), sheet, no=no)
+    if options["base_key"] is None:
+        raise ItemOptionsError(f"항목 {no}: 단가표 제품을 골라 주세요.")
+    if confirmed and options["state"] == "later":
+        raise ItemOptionsError(f"항목 {no}: 도면이 이미 확정된 주문이라 \"상담 후 정함\"은 고를 수 없습니다.")
+    return options
+
+
+def _write(db, order_id: int, planned: list[tuple[str, dict[str, Any]]], stages: tuple[str, ...], price_list_id: int,
+           user_id: Optional[int]) -> None:
+    now = now_utc_naive()
+    for uid, options in planned:
+        for stage in stages:
+            row = (db.query(OrderItemOption).filter(OrderItemOption.order_id == order_id, OrderItemOption.item_uid == uid,
+                                                     OrderItemOption.stage == stage).first()
+                   or OrderItemOption(order_id=order_id, item_uid=uid, stage=stage))
+            row.state, row.base_key = options["state"], options["base_key"]
+            row.lines, row.customs, row.changes = list(options["lines"]), list(options["customs"]), []
+            row.price_list_id, row.updated_by, row.updated_at = price_list_id, user_id, now
+            db.add(row)
+    db.flush()
+
+
 def fill_options(db, order_id: int, raw: Any, user_id: Optional[int]) -> dict[str, Any]:
     """옵션 채우기 저장(커밋은 부르는 쪽). ``raw`` = ``{품목 uid: {base, state, lines, customs}}`` — 비어 있는 품목 모두.
 
@@ -99,37 +137,12 @@ def fill_options(db, order_id: int, raw: Any, user_id: Optional[int]) -> dict[st
     if price_list is None:
         raise ItemOptionsError("이 협력사 단가표가 없습니다. 관리 화면에서 단가표를 먼저 저장해 주세요.")
     raw = raw if isinstance(raw, dict) else {}
-    filled = _filled(db, [order.id])
-    targets = [(no, item) for no, item in _items(order) if (order.id, str(item.get("uid") or "")) not in filled]
-    if not targets:
-        raise ItemOptionsError("옵션을 채울 품목이 없습니다. 그사이 다른 사람이 채웠을 수 있으니 목록을 새로 열어 주세요.")
-    stray = set(map(str, raw)) - {str(item.get("uid") or "") for _no, item in targets}
-    if stray:
-        raise ItemOptionsError("이미 옵션이 있는 품목이 섞여 있습니다. 화면을 새로 열어 주세요.")
+    targets = _targets(db, order, raw)
     confirmed = _stage(order) in CONFIRMED_STAGES
     planned = []
     for no, item in targets:
         uid = str(item.get("uid") or "")
-        entry = raw.get(uid)
-        if not uid or not isinstance(entry, dict):
-            raise ItemOptionsError(f"항목 {no} 옵션을 골라 주세요. 없으면 \"옵션 없음\"을 고르면 됩니다.")
-        base = str(entry.get("base") or "").strip()
-        options = clean_item_options(entry, base, price_list.sheet, no=no)
-        if options["base_key"] is None:
-            raise ItemOptionsError(f"항목 {no}: 단가표 제품을 골라 주세요.")
-        if confirmed and options["state"] == "later":
-            raise ItemOptionsError(f"항목 {no}: 도면이 이미 확정된 주문이라 \"상담 후 정함\"은 고를 수 없습니다.")
-        planned.append((uid, options))
+        planned.append((uid, _plan_one(no, uid, raw.get(uid), price_list.sheet, confirmed)))
     stages = ("PARTNER", "CURRENT", "CONFIRMED") if confirmed else ("PARTNER", "CURRENT")
-    now = now_utc_naive()
-    for uid, options in planned:
-        for stage in stages:
-            row = (db.query(OrderItemOption).filter(OrderItemOption.order_id == order.id, OrderItemOption.item_uid == uid,
-                                                     OrderItemOption.stage == stage).first()
-                   or OrderItemOption(order_id=order.id, item_uid=uid, stage=stage))
-            row.state, row.base_key = options["state"], options["base_key"]
-            row.lines, row.customs, row.changes = list(options["lines"]), list(options["customs"]), []
-            row.price_list_id, row.updated_by, row.updated_at = price_list.id, user_id, now
-            db.add(row)
-    db.flush()
+    _write(db, order.id, planned, stages, price_list.id, user_id)
     return {"order": order, "items": len(planned), "stages": list(stages), "confirmed": confirmed}

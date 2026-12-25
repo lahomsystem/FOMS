@@ -8,8 +8,7 @@ from typing import Any, Optional
 
 from sqlalchemy.orm.attributes import flag_modified
 
-from foms.areas.partner_admin.queries.price_list import active_price_list
-from foms.areas.partner_admin.service.price_list import iter_items
+from foms.areas.partner_admin.service.price_list import active_price_list, iter_items
 from foms.areas.partner_portal.service.item_options import _names
 from models import SystemSetting
 

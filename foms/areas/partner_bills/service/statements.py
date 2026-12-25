@@ -113,7 +113,7 @@ def recalc_draft(db, order: Any, statement_id: int, base_version: Any) -> Partne
 def refresh_draft(db, order: Any, stmt: PartnerStatement) -> PartnerStatement:
     """잠근 초안 줄을 지금 확정 옵션으로 새로 만든다(CS 가 넣은 값은 같은 줄에 다시 붙음).
 
-    수정본은 옵션을 고쳤을 때만 여기로 온다(설계서 2026-11-11-partner-confirmed-option-fix §2.3) — 발행본과 같은 단가표 판 ·
+    수정본은 옵션을 고쳤을 때만 여기로 온다 — 발행본과 같은 단가표 판 ·
     같은 일자를 그대로 둔다(그사이 새 판이 나와도 금액 기준이 바뀌지 않게).
     """
     price_list = db.get(PartnerPriceList, stmt.price_list_id) if stmt.revision_of and stmt.price_list_id else None

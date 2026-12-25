@@ -2,23 +2,18 @@
 
 from __future__ import annotations
 
-from typing import Any
+import logging
 
-from flask import jsonify, request
+from flask import request
 from sqlalchemy.exc import SQLAlchemyError
 
-from foms.api.partner_option_fill_staff import logger
-from foms.areas.partner_bills.routes.gate import fail as _fail, staff as _staff
+from foms.areas.partner_bills.routes.gate import fail as _fail, ok as _ok, staff as _staff
 from foms.areas.partner_bills.service.option_fill import fill_options, fill_rows, fill_view
-from foms.areas.partner_portal.schemas.item_options import ItemOptionsError
+from foms.areas.partner_portal.service.item_options import ItemOptionsError
 from foms.core.db import get_db
 from models import Order, SecurityLog
 
-
-def _ok(data: Any, status: int = 200):
-    response = jsonify({"success": True, "data": data, "error": None})
-    response.headers["Cache-Control"] = "private, no-store"
-    return response, status
+logger = logging.getLogger(__name__)
 
 
 def api_fill_list():

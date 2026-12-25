@@ -171,7 +171,7 @@ def _option_lines(index, item, notes, needs):
     width = parse_mm(rows[0].get("width"))
     depth = parse_mm(rows[0].get("depth"))
     lines = []
-    # 우리(도면팀 · CS)가 바꾼 줄은 근거 칸에 이유를 보인다(설계서 2026-11-11-partner-confirmed-option-fix §2.4).
+    # 우리(도면팀 · CS)가 바꾼 줄은 근거 칸에 이유를 보인다.
     reasons = {str(c.get("name") or ""): str(c.get("reason") or "").strip()
                for c in item.get("changes") or [] if isinstance(c, dict) and c.get("to")}
     for picked in item.get("lines") or []:
@@ -206,7 +206,7 @@ def calc_item(sheet: dict[str, Any], item: dict[str, Any], rules: Optional[dict[
     base = index.get(str(item.get("base_key") or ""))
     title = re.sub(r"\s+", " ", str(item.get("title") or "")).strip()[:100]
     if base is None and title:
-        # 목록에 없는 제품(커스텀 제품 — 설계서 2026-11-04-partner-product-tree §2.3): 금액 빈 줄, CS 가 초안에서 넣는다.
+        # 목록에 없는 제품(커스텀 제품): 금액 빈 줄, CS 가 초안에서 넣는다.
         notes.append("목록에 없는 제품")
         lines.append({"key": None, "name": title, "spec": _spec_text((item.get("spec_rows") or [{}])[0]), "unit": "식",
                       "qty": "1", "unit_price": None, "amount": None, "source": "custom",

@@ -7,19 +7,21 @@
 - 12-25 클라우드 총괄이 시작했다. 컴퓨터 준비를 마쳤다(`cloud_ready.sh` 43초, `APP_OK`).
 - R5-m0 끝: 서버 코드를 표 여섯대로 세 폴더에 옮겼다(`same_code.py` 여섯 모두 종료 0). 스위치는 아직 켜지 않았다.
 - R5-a1 코드 끝: 협력사 관리의 서버 코드를 다듬었다. `clean_area.py partner_admin` 에 남은 것은 `SystemSetting` 한 줄뿐이고, 바탕을 기다린다. 틀린 사본 시험과 옛 · 새 견주기는 준비물이 나오면 돌린다.
-- 일꾼이 하는 중: 준비물(R5-q1) · 시험 표(R5-q2) · 협력사 관리 화면(R5-a2). 총괄이 하는 중: 거래명세서 서버(R5-b1 · b2).
+- R5-b1 · b2 코드 끝: 거래명세서의 서버 코드를 다듬었다. 나눈 함수 셋(옵션 고치기 · 옵션 채우기 · 뺀 폭 이어 붙이기)은 `tests/security/test_partner_bills_split.py` 가 옛 함수와 답 · 저장한 값 · 오류 글까지 견준다. `clean_area.py partner_bills` 에 남은 것은 `SystemSetting` 두 줄이다.
+- 일꾼이 하는 중: 준비물(R5-q1) · 시험 표(R5-q2) · 협력사 관리 화면(R5-a2). 총괄이 하는 중: 협력사 화면 서버(R5-p1 · p2 · p3).
 
 | 덩이(스위치) | 주소 | 상태 |
 |---|---|---|
 | `partner_admin` | 17 | 서버 다듬음, 화면 하는 중 |
-| `partner_bills` | 29 | 서버 옮김, 다듬는 중 |
-| `partner_portal` | 33 | 서버 옮김 |
+| `partner_bills` | 29 | 서버 다듬음 |
+| `partner_portal` | 33 | 서버 옮김, 다듬는 중 |
 
 ## 정한 것과 까닭
 
 - 계획서의 R5-a0 · R5-c0 은 바탕 파일(`areas.py` · `new_areas.py` · `area_switch.py` · `foms/core/` · `vite.config.mjs`)을 고치라고 하지만, 안내서를 따라 고치지 않는다. 빈 틀은 폴더만 만들고, 모자란 것은 `partner-needs.tsv` 에 둔다.
 - 남의 구역 함수 가운데 `foms.api` · `foms.web` 에 있는 것은 `borrowed.json` 에 적고 빌려 쓴다. 계획서 4-3 의 ⑦(알림 · 채널톡 · AS 접수 · 제품 목록 창구)을 기다리지 않아도 된다.
-- `foms.core.jobs` 에 `enqueue_geocode_order_address` 가 이미 있다. needs 의 '주소 좌표 일감 넣기'는 풀렸다.
+- `foms.core.jobs` 에 `enqueue_geocode_order_address` 가 이미 있다. 알림 도우미도 `foms.core.notify` 에 있다. needs 에서 그 두 줄을 지웠다.
+- 주문 문서를 쓰는 자리가 사본만큼 늘어 `foms_order_mutation_writer_allowlist.json` 에 두 줄을 더하고 `test_rev_99.py` 의 기준 수를 34 에서 40 으로 올렸다. 옛 파일을 지울 때 도로 내린다.
 
 ## 남은 것
 

@@ -2,14 +2,14 @@
 
 from __future__ import annotations
 
+import logging
 from typing import Any, Optional
 
-from flask import jsonify, request
+from flask import request
 from sqlalchemy.exc import SQLAlchemyError
 
-from foms.api.partner_statements_staff import logger
 from foms.areas.partner_bills.queries.statements import discard_draft
-from foms.areas.partner_bills.routes.gate import fail as _fail, staff as _staff
+from foms.areas.partner_bills.routes.gate import fail as _fail, ok as _ok, staff as _staff
 from foms.areas.partner_bills.schemas.statements import StatementError
 from foms.areas.partner_bills.service.drawing_card import drawing_card
 from foms.areas.partner_bills.service.option_correct import correct_options, correction_view
@@ -30,13 +30,8 @@ from foms.core.db import get_db
 from foms.services.orders.drawing_confirm_partial import file_item_uids
 from models import Order, PartnerOrg, PartnerStatement, SecurityLog
 
+logger = logging.getLogger(__name__)
 _FAILED = "처리하지 못했습니다. 잠시 뒤 다시 해 주세요."
-
-
-def _ok(data: Any, status: int = 200):
-    response = jsonify({"success": True, "data": data, "error": None})
-    response.headers["Cache-Control"] = "private, no-store"
-    return response, status
 
 
 def _body() -> dict[str, Any]:

@@ -4,11 +4,9 @@ area_switch: 요청 밖에서 스위치 묻기	밤 작업 · 전역 훅처럼 �
 템플릿에서 새 코드인가 묻는 도우미	옛 틀이 새 화면 조각을, 새 틀이 옛 조각을 고를 때 쓴다	templates/partner/layout.html 메뉴 · 공지 창	넷째 구역 R4-c0 이 만든다(그것을 쓴다)
 foms.core.files: 파일 올리기	올린 파일을 저장소에 넣고 열쇠를 돌려준다(사진 줄이기 · HEIC · 크기 한도 · 확장자 확인)	주문 사진 · 도면 올리기(upload_file) · AS 사진(upload_as_file) · 협력사 로고(partners_upload_logo)	foms.services.storage.get_storage().upload_file · foms/api/files/common.py
 foms.core.files: 첨부 신호	첨부가 붙었다 · 바뀌었다는 신호를 낸다	partner_portal 의 올리기 주소 둘 · 첨부 잇기	foms/api/files/order_routes.py 의 emit_attachment_event
-foms.core.jobs: 주소 좌표 일감 넣기	주문 주소의 좌표를 찾는 일을 대기열에 넣는다	새 주문 넣기 · 주소 고치기	foms.services.jobs.queue.enqueue_geocode_order_address
-foms.core.settings: 설정 한 줄 잠그고 쓰기	설정 한 줄을 잠근 채 읽고 고쳐 쓴다(read_setting 은 읽기만 있다)	statement_profile(양식 정보) · statement_reminder(재촉한 날) · width_presets(빼는 폭)	셋 다 SystemSetting 을 with_for_update 로 직접 쓴다. 셋째 구역 R3-c0 과 겹친다
+foms.core.settings: 설정 한 줄 잠그고 쓰기	설정 한 줄을 잠근 채 읽고 고쳐 쓴다(read_setting 은 값 읽기만 있다). 그 줄의 버전도 읽을 수 있어야 한다	statement_profile(양식 정보) · statement_reminder(재촉한 날) · width_presets(빼는 폭)	셋 다 SystemSetting 을 with_for_update 로 직접 쓴다. 셋째 구역 R3-c0 과 겹친다
 foms.core.auth: roles_required · 드나든 기록	역할로 막기와 드나든 기록 남기기	partner_admin 주소 11개	foms.web.auth 의 role_required · log_access(R3-c0 이 만든다)
 foms.core.auth: 협력사 문	partner_required · partner_can_read_order · 지금 협력사 찾기를 바탕에서 내준다	partner_portal 주소 32개 · 명세서 보기	foms/services/auth/partner_scope.py(지금은 옛 자리에서 불러도 규칙에 안 걸린다. 공용 틀 구역이 옮길 때 함께)
-알림 창구	알림 배지 캐시 비우기 · 받는 사람 찾기를 구역 코드가 부를 수 있는 자리	partner_portal 의 주문 넣기 · 지우기 · 발주방 글 · AS	foms.api.notifications 의 invalidate_badge_cache_for_user_ids · resolve_notification_recipient_user_ids(구역 코드는 foms.api 를 못 부른다)
 채널톡 방에 글 보내기 창구	발주방 · AS방에 글을 보낸다. 시험 때는 이 한 자리만 막으면 안 나가게	partner_portal 의 발주방 글 · 도면 요청 · AS 알리기	foms.api.channel.channel_integration.run_manual_push
 AS 접수 창구	AS 한 건을 직원 접수와 같은 길로 저장한다	partner_portal 의 register_as · edit_as	foms.api.cs.as_orders.register_as_from_payload(AS 구역이 service 로 내주면 그것으로)
 제품 목록 읽기	견적 계산기의 제품 목록을 읽는다	partner_portal 의 새 주문 화면	foms.api.wdcalculator.blueprint.load_products

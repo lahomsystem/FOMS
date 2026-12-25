@@ -1,4 +1,4 @@
-"""거래명세서 주소가 함께 쓰는 문과 실패 답."""
+"""거래명세서 주소가 함께 쓰는 문과 답."""
 
 from __future__ import annotations
 
@@ -7,6 +7,13 @@ from typing import Any, Optional
 from flask import g, jsonify
 
 from foms.areas.partner_bills.service.statements import can_manage_statements
+
+
+def ok(data: Any, status: int = 200):
+    """성공 응답 ``(json, status)`` — 브라우저가 남겨 두지 않게 한다."""
+    response = jsonify({"success": True, "data": data, "error": None})
+    response.headers["Cache-Control"] = "private, no-store"
+    return response, status
 
 
 def fail(status: int, error: str):
