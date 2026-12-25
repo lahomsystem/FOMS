@@ -10,13 +10,13 @@ from sqlalchemy import func, update
 from sqlalchemy.orm import Session
 
 from foms.areas.naver.schemas.settle_fields import PARTITION_TOTAL_ATTR, SETTING_KEY, _MATCH_CHUNK, _q
-from foms.core.settings import read_setting, write_setting
+from foms.core.settings import saved_setting, write_setting
 from foms.services.datetime_kst import now_utc_naive
 from models import ExternalOrderLink, NaverSettleSyncRun
 
 
 def read_settle_state(session: Session) -> dict[str, Any]:
-    """저장된 정산 동기화 상태를 준다(없으면 빈 dict).
+    """저장된 정산 동기화 상태를 준다. 없거나 dict 가 아니면 빈 dict.
 
     Args:
         session: DB 세션.
@@ -24,7 +24,8 @@ def read_settle_state(session: Session) -> dict[str, Any]:
     Returns:
         상태 dict(``coverage_from``·``coverage_to``·``vat_final_month`` 등).
     """
-    return read_setting(session, SETTING_KEY)
+    value = saved_setting(session, SETTING_KEY).value
+    return value if isinstance(value, dict) else {}
 
 
 def write_settle_state(session: Session, state: dict[str, Any]) -> None:
