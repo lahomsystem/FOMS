@@ -8,7 +8,7 @@
 |---|---|---|---|---|
 | GET /erp/dashboard | foms/web/orders/dashboard.py:268 | 저장 · 표 order_assignments, order_attachments, order_drafts, order_freelancer_links, order_schedule_dates, orders, production_defects, production_runs, system_settings, users |  |  |
 | GET /erp/dashboard/tablet-sheet/<int:order_id> | foms/web/orders/dashboard.py:703 | 저장 · 표 order_assignments, order_attachments, order_freelancer_links, orders, production_runs, users |  |  |
-| GET /erp/dashboard/ | foms/web/orders/dashboard.py:760 | |  |  |
+| GET /erp/dashboard/ | foms/web/orders/dashboard.py:760 |  |  |  |
 | GET /erp/dashboard/field-ops | foms/web/orders/dashboard.py:767 | 표 order_freelancer_links, order_schedule_dates, orders, production_defects, system_settings |  |  |
 | GET /erp/dashboard/field-calendar | foms/web/orders/dashboard.py:815 | 저장 · 표 order_freelancer_links, order_schedule_dates, orders, system_settings |  |  |
 | GET /erp/dashboard/construction-day-counts | foms/web/orders/dashboard.py:855 | 표 order_freelancer_links, order_schedule_dates, orders, system_settings |  |  |
