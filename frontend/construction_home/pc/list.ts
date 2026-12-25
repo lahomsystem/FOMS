@@ -2,6 +2,7 @@
 import { AttachmentWindow } from './attachments';
 import { openDetail } from './detail';
 import { newStore } from './detail-data';
+import { shareName } from './shared-names';
 import { countBadge } from './shared-parts';
 
 const FOCUS_DELAY_MS = 500;
@@ -120,10 +121,11 @@ export function bindPcList(root: HTMLElement): void {
   focusOrder(root);
   if (form) bindSearch(form);
   bindFilterButtons(root, form);
-  bindPanels(root, (orderId) => openDetail(root, store, orderId));
+  bindPanels(root, shareName(root, 'loadOrderDetail', (orderId) => openDetail(root, store, orderId)));
+  const openFiles = shareName(root, 'openAttachmentsPreview', (orderId) => attachments.open(orderId));
   root.addEventListener('click', (event) => {
     const button = (event.target as Element).closest<HTMLElement>('.erp-btn-attachments-preview');
-    if (button) void attachments.open(Number(button.dataset.orderId));
+    if (button) void openFiles(Number(button.dataset.orderId));
   });
   const badge = countBadge();
   if (badge?.subscribe) {

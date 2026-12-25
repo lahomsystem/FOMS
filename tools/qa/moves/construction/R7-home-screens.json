@@ -107,30 +107,6 @@
       "from": [
         "templates/construction/partials/complete_gate_sheet.html"
       ]
-    },
-    "templates/construction_home/gate/scripts.html": {
-      "about": "완료 전 확인 창의 스크립트.",
-      "from": [
-        "templates/construction/partials/dashboard_body.html:214-218"
-      ]
-    },
-    "templates/construction_home/phone/scripts.html": {
-      "about": "휴대폰 첫 화면과 카드의 스크립트.",
-      "from": [
-        "templates/construction/partials/dashboard_body.html:219-220"
-      ]
-    },
-    "templates/construction_home/site/scripts.html": {
-      "about": "현장 상세의 AS 끝내기와 처리 취소 스크립트.",
-      "from": [
-        "templates/construction/partials/dashboard_body.html:221-226"
-      ]
-    },
-    "templates/construction_home/tablet/scripts.html": {
-      "about": "태블릿 작업 화면의 스크립트.",
-      "from": [
-        "templates/construction/partials/dashboard_body.html:230-230"
-      ]
     }
   },
   "keep_calling": {

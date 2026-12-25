@@ -28,8 +28,8 @@
     "test": "tests/frontend/construction_home/pc-list-detail.test.ts::첨부만 끊기면 다시 펼쳤을 때 첨부만 다시 묻는다"
   },
   "static/js/construction/dashboard.js:loadOrderDetail": {
-    "why": "한 함수에 있던 읽기 · 글 만들기 · 그리기를 세 파일로 나눴다. 보낸 요청과 화면 모양은 같다.",
-    "test": "tests/frontend/construction_home/pc-list-detail.test.ts::상세를 먼저 그리고 첨부는 뒤따라 채운다. 다 읽은 뒤에는 다시 묻지 않는다"
+    "why": "한 함수에 있던 읽기 · 글 만들기 · 그리기를 세 파일로 나눴다. 주문 상세 묶음과 함께 쓰는 이름은 shared-names.ts 가 window 에 걸고, 화면을 떠나면 앞 주인에게 돌려준다.",
+    "test": "tests/frontend/construction_home/pc-list-shared-names.test.ts::주소로 바로 열면 나중에 실린 주문 묶음이 그린다"
   },
   "static/js/construction/dashboard.js:normalizeAttachmentCategory": {
     "why": "분류를 하나씩 견주지 않고 분류 표에서 찾는다.",

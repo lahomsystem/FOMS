@@ -96,6 +96,11 @@ _BUNDLED = dict.fromkeys(
     ("css/components/foms-construction-mobile-card.css", "css/components/foms-complete-gate.css",
      "css/components/foms-field-construction.css", "css/contexts/construction/tablet-first.css"),
     "dist/construction-home.css",
+) | dict.fromkeys(
+    ("js/construction/foms-visit-items.js", "js/construction/foms-cgate-thumbs.js", "js/construction/foms-complete-gate.js",
+     "js/construction/foms-field-home.js", "js/construction/foms-as-done.js", "js/construction/foms-as-left.js",
+     "js/construction/foms-cons-undo.js", "js/construction/dashboard.js", "js/foms/tablet-construction-workmode.js"),
+    "dist/construction-home.js",
 )
 
 _NEW_TEMPLATES = {

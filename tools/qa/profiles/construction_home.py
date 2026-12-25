@@ -15,7 +15,6 @@ PROFILE = AreaProfile(
     windows=".foms-cgate-sheet, .modal.show, dialog[open]",
     fixture="construction",
     tests="construction_home.txt",
-    new_mark=None,
     away="/erp/completion",
     api=(
         ApiRun("read", READ),
