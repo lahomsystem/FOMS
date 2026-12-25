@@ -32,25 +32,38 @@ export function reloadSoon(leaving: AbortSignal): void {
     setTimeout(() => { if (!leaving.aborted) location.reload(); }, 500);
 }
 
-function bindInlineEdit(input: HTMLInputElement, leaving: AbortSignal): void {
+/**
+ * 칸을 떠나거나 고르면 `save` 를 부른다. 고른 때에는 고르기 전 값도 넘긴다.
+ * `agrees` 가 아니라고 하면 고르기 전 값으로 되돌리고 저장하지 않는다.
+ */
+export function bindInlineEdit(
+    input: HTMLInputElement | HTMLSelectElement,
+    save: (previous?: string) => void,
+    agrees: () => boolean = () => true,
+): void {
     let originalValue = input.value;
 
     input.addEventListener('focus', () => { originalValue = input.value; });
 
     input.addEventListener('blur', () => {
-        if (input.value !== originalValue) updateOrderFieldInline(input, leaving);
+        if (input.value !== originalValue) save();
     });
 
     input.addEventListener('keypress', (e) => {
-        if (e.key === 'Enter') input.blur();
+        if ((e as KeyboardEvent).key === 'Enter') input.blur();
     });
 
     // 고르는 칸은 고르자마자 저장한다.
     if (input.tagName.toLowerCase() === 'select') {
         input.addEventListener('change', () => {
             if (input.value === originalValue) return;
+            const previous = originalValue;
+            if (!agrees()) {
+                input.value = previous;
+                return;
+            }
             originalValue = input.value; // 칸을 떠날 때 또 저장하지 않게 한다.
-            updateOrderFieldInline(input, leaving);
+            save(previous);
         });
     }
 }
@@ -117,5 +130,5 @@ function showToast(message: string, type: 'success' | 'error'): void {
 /** 고칠 수 있는 칸마다 저장을 단다. `leaving` 이 울린 뒤에는 옮겨 간 화면을 새로 고치지 않는다. */
 export function startInlineEdits(leaving: AbortSignal): void {
     const inlineEditInputs = document.querySelectorAll<HTMLInputElement>('.inline-edit');
-    inlineEditInputs.forEach((input) => bindInlineEdit(input, leaving));
+    inlineEditInputs.forEach((input) => bindInlineEdit(input, () => updateOrderFieldInline(input, leaving)));
 }

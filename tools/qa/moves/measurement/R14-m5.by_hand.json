@@ -62,5 +62,9 @@
   "resolve": {
     "why": "다른 파일에서 부르므로 findExportTable 로 이름을 바꿨다.",
     "test": "tests/frontend/measure/image-export.test.ts::서버 답 $status"
+  },
+  "static/js/measurement/image-export-table.js:attachStyles": {
+    "why": "표 스타일이 화면 조각에 박혀 있지 않고 dist/measure.css 로 늘 실려 있어 베껴 붙일 것이 없다.",
+    "test": "tests/frontend/measure/image-export.test.ts::번호 · 제목 · 담당자 틈을 넣은 표를 찍는다"
   }
 }

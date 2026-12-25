@@ -1,7 +1,7 @@
 /** 지방 주문판의 시작 파일. 화면을 열 때마다 처음부터 다시 돈다. */
-import { openBlueprint } from '../shell/bridges/blueprint';
 import { stopWhenRemoved } from '../shell/screen';
 import { startScreen } from '../shell/start';
+import { startBlueprintButtons } from './blueprint-buttons';
 import { startDateEdits } from './date-edit';
 import { startFilters } from './filter-others';
 import { startHighlight } from './highlight';
@@ -18,14 +18,6 @@ import { startStatusChecks } from './status-check';
 interface Board {
   searchQuery?: string;
   today?: string;
-}
-
-function startBlueprintButtons(root: HTMLElement): void {
-  root.addEventListener('click', ({ target }) => {
-    if (!(target instanceof Element)) return;
-    const orderId = target.closest<HTMLElement>('[data-regional-blueprint]')?.dataset.regionalBlueprint;
-    if (orderId) openBlueprint(Number(orderId));
-  });
 }
 
 const utils = (window as Window & { ERPUtils?: { safeJsonParse(raw: string | undefined, fallback: Board): Board } }).ERPUtils;
@@ -52,4 +44,4 @@ function start(root: HTMLElement): void {
   startOrderButtons(leaving.signal);
 }
 
-startScreen('.regional-dashboard', 'FomsRegional', start);
+startScreen('.regional-dashboard', 'toggleShippingConstructionType', start);

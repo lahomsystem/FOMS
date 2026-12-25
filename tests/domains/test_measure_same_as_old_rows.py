@@ -11,6 +11,7 @@ from flask import g
 from sqlalchemy import event
 
 from db import db_session, engine
+from foms.areas.measure.queries import board as new_board
 from foms.areas.measure.queries import undated as new_undated_query
 from foms.areas.measure.routes.api import with_edit_url
 from foms.areas.measure.service import delivery as new_delivery
@@ -161,6 +162,20 @@ def test_undated_scan_stops_the_same(monkeypatch, caplog, batch, limit):
     assert len(warned) == 2 * capped and len(set(warned)) == int(capped)
 
 
+@pytest.mark.parametrize("word", [None, "", "  ", " 시험손님1 "])
+def test_search_word_is_read_the_same(word):
+    was, now = (str(module._erp_order_search_filter(_base(), word)) for module in (old_web, new_board))
+    assert now == was and (now == str(_base())) is (not word or not word.strip())
+
+
+@pytest.mark.parametrize("manager", ["시험가", "시험나", " 시험가, 시험나 ", "없는사람"])
+@pytest.mark.parametrize("more", [{}, {"is_erp_order": True}, {"structured_data": {"parties": {"manager": {"name": "시험나", "names": ["시험나", "시험다"]}}}}])
+def test_undated_order_with_many_managers_is_the_same(manager, more):
+    order = Order(id=9004, status="RECEIVED", manager_name="시험가, 시험나", **more)
+    was, now = (module._passes_measurement_undated_python_filters(order, manager) for module in (old_undated, new_undated))
+    assert now == was
+
+
 def test_undated_scan_of_nothing_is_the_same():
     assert _same(old_undated.collect_measurement_undated_orders, new_undated.collect_measurement_undated_orders,
                  db_session) == [[], False]
@@ -170,7 +185,9 @@ def test_undated_scan_of_nothing_is_the_same():
 def test_undated_rows_are_the_same():
     """새 함수는 주문을 여는 주소를 붙이지 않는다. routes 가 붙인 것까지 견준다."""
     rows = [(old_undated.build_measurement_undated_row(order), with_edit_url(new_undated.build_measurement_undated_row(order)))
-            for order in (*db_session.query(Order).order_by(Order.id), Order(id=9001), Order(id=9002, is_erp_order=True))]
+            for order in (*db_session.query(Order).order_by(Order.id), Order(id=9001), Order(id=9002, is_erp_order=True),
+                          # 단계 칸이 비면 문서에 적힌 단계를 본다. 저장하면 칸이 채워져 저장하지 않은 주문으로 본다.
+                          Order(id=9003, is_erp_order=True, structured_data={"workflow": {"stage": "MEASURE"}}))]
     assert [now for _was, now in rows] == [was for was, _now in rows]
     assert len({was["status_label"] for was, _now in rows}) > 6
 

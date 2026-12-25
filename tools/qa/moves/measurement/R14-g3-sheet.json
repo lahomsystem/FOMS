@@ -18,18 +18,15 @@
     "static/js/measurement/map-mobile-sheet.js:detailPanel",
     "static/js/measurement/map-mobile-sheet.js:mapLeft",
     "static/js/measurement/map-mobile-sheet.js:mq",
-    "static/js/measurement/map-mobile-sheet.js:mobileOn",
-    "static/js/measurement/map-mobile-sheet.js:snap",
-    "static/js/measurement/map-mobile-sheet.js:drag",
-    "static/js/measurement/map-mobile-sheet.js:suppressClick",
-    "static/js/measurement/map-mobile-sheet.js:detailHome",
-    "static/js/measurement/map-mobile-sheet.js:backdrop",
-    "static/js/measurement/map-mobile-sheet.js:historyPushed"
+    "static/js/measurement/map-mobile-sheet.js:mobileOn"
    ]
   },
   "frontend/site_map/phone-sheet/drag.ts": {
    "about": "휴대폰 아래 창을 끌어 높이 바꾸기.",
    "from": [
+    "static/js/measurement/map-mobile-sheet.js:snap",
+    "static/js/measurement/map-mobile-sheet.js:drag",
+    "static/js/measurement/map-mobile-sheet.js:suppressClick",
     "static/js/measurement/map-mobile-sheet.js:sheetHeight",
     "static/js/measurement/map-mobile-sheet.js:snapY",
     "static/js/measurement/map-mobile-sheet.js:nearestSnap",
@@ -44,16 +41,19 @@
   "frontend/site_map/phone-sheet/detail.ts": {
    "about": "휴대폰에서 주문 상세를 아래 창으로 띄우기.",
    "from": [
+    "static/js/measurement/map-mobile-sheet.js:detailHome",
+    "static/js/measurement/map-mobile-sheet.js:backdrop",
+    "static/js/measurement/map-mobile-sheet.js:historyPushed",
     "static/js/measurement/map-mobile-sheet.js:isDetailVisible",
     "static/js/measurement/map-mobile-sheet.js:isDetailPromoted",
     "static/js/measurement/map-mobile-sheet.js:focusDetailClose",
     "static/js/measurement/map-mobile-sheet.js:ensureBackdrop",
     "static/js/measurement/map-mobile-sheet.js:promoteDetail",
     "static/js/measurement/map-mobile-sheet.js:demoteDetail",
-    "static/js/measurement/map-mobile-sheet.js:origLoadDetail",
-    "static/js/measurement/map-mobile-sheet.js:@224 as window_loadOrderDetail_224",
-    "static/js/measurement/map-mobile-sheet.js:origCloseDetail",
-    "static/js/measurement/map-mobile-sheet.js:@233 as window_closeOrderDetail_233"
+    "static/js/measurement/map-mobile-sheet.js:origLoadDetail as loadPageDetail",
+    "static/js/measurement/map-mobile-sheet.js:@224 as loadOrderDetail",
+    "static/js/measurement/map-mobile-sheet.js:origCloseDetail as closePageDetail",
+    "static/js/measurement/map-mobile-sheet.js:@233 as closeOrderDetail"
    ]
   },
   "frontend/site_map/phone-sheet/sheet.ts": {
@@ -61,9 +61,7 @@
    "from": [
     "static/js/measurement/map-mobile-sheet.js:syncGate",
     "static/js/measurement/map-mobile-sheet.js:mapTap",
-    "static/js/measurement/map-mobile-sheet.js:@332 as window_FomsMapMobileSheet_isMobile_332",
-    "static/js/measurement/map-mobile-sheet.js:@334 as window_FomsMapMobileSheet_openDetail_334",
-    "static/js/measurement/map-mobile-sheet.js:@339 as window_FomsMapMobileSheet__debug_339"
+    "static/js/measurement/map-mobile-sheet.js:@334 as openDetail"
    ]
   },
   "frontend/site_map/urgent-bridge.ts": {

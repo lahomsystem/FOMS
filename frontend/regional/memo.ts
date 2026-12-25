@@ -8,7 +8,7 @@ function adjustHeight(textarea: HTMLTextAreaElement): void {
     textarea.style.height = Math.max(32, textarea.scrollHeight) + 'px';
 }
 
-function bindAutoHeight(textarea: HTMLTextAreaElement): void {
+export function bindAutoHeight(textarea: HTMLTextAreaElement): void {
     // 초기 높이 설정
     adjustHeight(textarea);
     
@@ -49,7 +49,7 @@ function saveMemo(orderId: string | undefined, memo: string): void {
     });
 }
 
-function bindMemo(textarea: HTMLTextAreaElement): void {
+export function bindMemo(textarea: HTMLTextAreaElement): void {
     textarea.addEventListener('input', function() {
         const orderId = this.dataset.orderId;
         const memo = this.value;

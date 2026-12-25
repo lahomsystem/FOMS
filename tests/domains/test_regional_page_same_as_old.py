@@ -9,7 +9,7 @@ from datetime import datetime
 
 import pytest
 import time_machine
-from bs4 import BeautifulSoup, Comment, Doctype, NavigableString, Tag
+from bs4 import BeautifulSoup
 from flask import render_template
 
 from db import db_session
@@ -17,6 +17,7 @@ from foms.services.orders import regional_auto_share as ras
 from foms.web.measurement import dashboard as old
 from models import Order, OrderEvent
 from tests.domains.test_regional_same_as_old import TODAY, _add, _seed_boards
+from tests.support.page_bones import bones
 from tests.support.session_login import login_new_user
 
 OLD, NEW = "measurement/regional_dashboard.html", "regional/page.html"
@@ -50,31 +51,6 @@ def _seed_page() -> None:
     db_session.commit()
 
 
-def _kept(name: str) -> bool:
-    return name not in ("style", "class") and not name.startswith(("on", "data-"))
-
-
-def _bones(html: str) -> list:
-    """태그의 여닫음과 글자를 나온 차례대로 늘어놓는다. 이어진 빈칸은 하나로 본다."""
-    page = BeautifulSoup(html, "html.parser")
-    for gone in page.select("style, script, link[rel~=stylesheet]"):
-        gone.decompose()
-    bones: list = []
-
-    def _walk(node: Tag) -> None:
-        for child in node.children:
-            if isinstance(child, Tag):
-                bones.append((child.name, {key: value for key, value in child.attrs.items() if _kept(key)}))
-                _walk(child)
-                bones.append(f"</{child.name}>")
-            elif isinstance(child, NavigableString) and not isinstance(child, (Comment, Doctype)):
-                if text := " ".join(child.split()):
-                    bones.append(text)
-
-    _walk(page)
-    return bones
-
-
 def _draw_both(client, monkeypatch, url: str) -> tuple[str, str]:
     """옛 view 로 주소를 열고, 그 view 가 넘긴 값 그대로 옛 템플릿과 새 템플릿을 그려 준다."""
     drawn: list[str] = []
@@ -101,7 +77,7 @@ def test_full_page_has_the_same_bones(client, monkeypatch):
         assert page.select(f'#{section} tr[data-construction-type="협력사 시공"]'), section
     assert page.select(".badge .fa-industry") and page.select(".js-regional-share-open")
     assert "시험손님900" in page.get_text()
-    assert _bones(now) == _bones(was)
+    assert bones(now) == bones(was)
 
 
 @pytest.mark.parametrize("word", ["시험손님1", "없는말"])
@@ -112,11 +88,11 @@ def test_found_page_has_the_same_bones(client, monkeypatch, word):
     page = BeautifulSoup(was, "html.parser")
     assert page.select_one('input[name="search_query"]')["value"] == word
     assert bool(page.select("tr.construction-row")) == (word != "없는말")
-    assert _bones(now) == _bones(was)
+    assert bones(now) == bones(was)
 
 
 def test_empty_page_has_the_same_bones(client, monkeypatch):
     login_new_user(client, "qa_board", "ADMIN")
     was, now = _draw_both(client, monkeypatch, URL)
     assert "진행 중인 지방 주문이 없습니다!" in was
-    assert _bones(now) == _bones(was)
+    assert bones(now) == bones(was)

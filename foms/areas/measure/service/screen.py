@@ -53,8 +53,7 @@ def build_screen(db, look: Look) -> dict[str, Any]:
         **_phone(db, look, rows),
         **_tablet(look, rows),
         **_allowed(look),
-        # 띠에는 그날 네이버 주문의 손님 이름이 모두 실린다. 프리랜서와 협력사에는 주지 않는다.
-        "bulk_dispatch": None if look.partner_org or freelancer else _naver(db, look),
+        "bulk_dispatch": _naver(db, look, hidden=bool(look.partner_org or freelancer)),
         "naver_bulk_dispatch_enabled": is_naver_bulk_dispatch_enabled(),
     }
 
@@ -117,6 +116,7 @@ def _allowed(look: Look) -> dict[str, Any]:
     }
 
 
-def _naver(db, look: Look) -> dict:
-    with phase("naver_preview"):
-        return naver_dispatch_preview(db, look.filters.selected_date, look.today_date)
+def _naver(db, look: Look, *, hidden: bool) -> dict | None:
+    """그날 네이버로 받은 주문의 발송 띠. 손님 이름이 모두 실려 프리랜서와 협력사에는 주지 않는다."""
+    with phase("naver_preview"):  # 주지 않을 때도 잰 시간은 남긴다. 답의 머리글에 늘 같은 이름이 실린다.
+        return None if hidden else naver_dispatch_preview(db, look.filters.selected_date, look.today_date)

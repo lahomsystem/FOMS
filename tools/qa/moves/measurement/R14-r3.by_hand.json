@@ -1,0 +1,66 @@
+{
+  "templates/measurement/self_measurement_dashboard.html#1:@854": {
+    "why": "칸의 값을 한 번에 꺼내 쓰고, 알림 글과 색을 정하는 일은 지방의 writeToast 를 부른다. 보내는 값과 알림 글은 같다.",
+    "test": "tests/frontend/regional/self-board.test.ts::저장하지 못하면 알리고 체크를 되돌린다: %s"
+  },
+  "templates/measurement/self_measurement_dashboard.html#1:saveTimeouts": {
+    "why": "셈하는 때만 다르다. 옛 코드는 문서를 다 읽은 뒤에, 새 코드는 모듈을 읽을 때 셈한다. 모듈도 문서를 다 읽은 뒤에 돈다.",
+    "test": "tests/frontend/regional/self-board.test.ts::멈춘 뒤 1초가 지나면 마지막 글만 저장한다"
+  },
+  "templates/measurement/self_measurement_dashboard.html#1:saveField": {
+    "why": "요청을 보내는 줄은 지방 표의 saveField 와 같아 그것을 부른다. 실패를 기록만 하는 것은 그대로다.",
+    "test": "tests/frontend/regional/self-board.test.ts::저장하지 못해도 화면에는 아무 말이 없다: %s"
+  },
+  "templates/measurement/self_measurement_dashboard.html#1:@1057": {
+    "why": "두 번 적혀 있던 타이머 지우기를 forgetTimer 로 모았다. 기다리는 시간과 보내는 값은 같다.",
+    "test": "tests/frontend/regional/self-board.test.ts::칸을 떠나면 바로 한 번만 저장한다"
+  },
+  "templates/measurement/self_measurement_dashboard.html#1:@1140": {
+    "why": "지방 화면과 한 함수를 함께 쓴다. 저장하는 일과 바꿀지 묻는 일은 자가실측 쪽에서 넘긴다. 묻는 글과 되돌리는 값은 같다.",
+    "test": "tests/frontend/regional/self-board.test.ts::그만두거나 같은 값이면 보내지 않는다"
+  },
+  "templates/measurement/self_measurement_dashboard.html#1:updateOrderFieldInline": {
+    "why": "실패 두 갈래에서 되풀이하던 칠하기 · 알리기 · 되돌리기를 한 함수로 모으고, 옮겨 간 묶음을 보여 주는 일을 showMovedRow 로 뺐다. 색 · 글 · 차례는 같다.",
+    "test": "tests/frontend/regional/self-board.test.ts::저장하지 못하면 알리고 고르기 전으로 되돌린다: %s"
+  },
+  "templates/measurement/self_measurement_dashboard.html#1:@833": {
+    "why": "지방 화면의 표시와 하는 일이 같아 그것을 부른다. 찾는 말은 템플릿 글 대신 뿌리의 data-search-query 에서 받는다.",
+    "test": "tests/frontend/regional/self-board.test.ts::찾은 말이 든 줄을 표시하고 첫 줄로 옮겨 간다"
+  },
+  "templates/measurement/self_measurement_dashboard.html#1:toastElement": {
+    "why": "셈하는 때만 다르다. 옛 코드는 문서를 다 읽은 뒤에, 새 코드는 모듈을 읽을 때 셈한다. 모듈도 문서를 다 읽은 뒤에 돈다.",
+    "test": "tests/frontend/regional/self-board.test.ts::하나라도 비면 실측으로 옮기고 새로 읽는다"
+  },
+  "templates/measurement/self_measurement_dashboard.html#1:toastBody": {
+    "why": "셈하는 때만 다르다. 옛 코드는 문서를 다 읽은 뒤에, 새 코드는 모듈을 읽을 때 셈한다. 모듈도 문서를 다 읽은 뒤에 돈다.",
+    "test": "tests/frontend/regional/self-board.test.ts::하나라도 비면 실측으로 옮기고 새로 읽는다"
+  },
+  "templates/measurement/self_measurement_dashboard.html#1:toast": {
+    "why": "셈하는 때만 다르다. 옛 코드는 문서를 다 읽은 뒤에, 새 코드는 모듈을 읽을 때 셈한다. 모듈도 문서를 다 읽은 뒤에 돈다.",
+    "test": "tests/frontend/regional/self-board.test.ts::하나라도 비면 실측으로 옮기고 새로 읽는다"
+  },
+  "templates/measurement/self_measurement_dashboard.html#1:updateOrderStatus": {
+    "why": "지방 화면의 것과 요청 · 알림 · 새로 읽는 때가 같아 그것을 부른다. 콘솔에 남기는 기록만 더 있다.",
+    "test": "tests/frontend/regional/self-board.test.ts::상태를 옮기지 못하면 알리고 새로 읽지 않는다: %s"
+  },
+  "templates/measurement/self_measurement_dashboard.html#1:memoSaveTimeouts": {
+    "why": "셈하는 때만 다르다. 옛 코드는 문서를 다 읽은 뒤에, 새 코드는 모듈을 읽을 때 셈한다. 모듈도 문서를 다 읽은 뒤에 돈다.",
+    "test": "tests/frontend/regional/self-board.test.ts::메모는 메모 저장 다음에 칸 이름 없는 저장도 보낸다"
+  },
+  "templates/measurement/self_measurement_dashboard.html#1:@1096": {
+    "why": "지방 화면의 날짜 저장을 부른다. 거기 더 있는 상차일 갈래는 이 화면에 상차일 칸이 없어 돌지 않는다.",
+    "test": "tests/frontend/regional/self-board.test.ts::저장하면 초록으로 칠했다가 되돌린다: %s %s"
+  },
+  "templates/measurement/self_measurement_dashboard.html#1:toggleCompletedOrders": {
+    "why": "지방 화면의 접고 펴기를 부른다. 갈래 둘을 변수 하나로 적은 것만 다르고 바뀌는 화면은 같다.",
+    "test": "tests/frontend/regional/self-board.test.ts::완료 묶음을 접었다가 편다"
+  },
+  "templates/measurement/self_measurement_dashboard.html#1:toggleMemoVisibility": {
+    "why": "펼치기와 접기를 showMemos 로 모아 다시 열 때와 함께 쓴다. 단추가 없으면 옛 코드는 멈추지만, 템플릿의 묶음마다 단추가 있어 일어나지 않는다.",
+    "test": "tests/frontend/regional/self-board.test.ts::단추로 펴고 다시 접는다: %s"
+  },
+  "templates/measurement/self_measurement_dashboard.html#1:restoreMemoStates": {
+    "why": "되풀이하던 펼치기와 접기를 showMemos 로 모았다. 바뀌는 모양은 같다.",
+    "test": "tests/frontend/regional/self-board.test.ts::지난번에 펼쳐 둔 묶음을 다시 펼친다"
+  }
+}

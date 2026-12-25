@@ -1,0 +1,34 @@
+{
+  "templates/measurement/dashboard.html": {
+    "why": "설명글만 더했다.",
+    "test": "tests/domains/test_measure_same_as_old_views.py::test_drawn_page_and_fragment_are_the_same"
+  },
+  "templates/measurement/partials/dashboard_fragment.html": {
+    "why": "영어로 된 설명글을 우리말로 바꿨다.",
+    "test": "tests/domains/test_measure_same_as_old_views.py::test_drawn_page_and_fragment_are_the_same"
+  },
+  "templates/measurement/partials/dashboard_scripts.html": {
+    "why": "스크립트를 하나로 묶어 싣던 measurement-entry.js 와 화면에 박혀 있던 스크립트를 떼고 dist/measure.js 를 싣는다. 셸이 화면을 갈아 끼울 때 다시 돌 필요가 없는 옛 스크립트에는 data-foms-run-once 를 달았다.",
+    "test": "tests/domains/test_measure_same_as_old_views.py::test_drawn_page_and_fragment_are_the_same"
+  },
+  "templates/measurement/partials/dashboard_main.html": {
+    "why": "화면에 박혀 있던 스타일을 dist/measure.css 로 옮기고, 칸 너비를 클래스로 바꿨다.",
+    "test": "tests/domains/test_measure_same_as_old_views.py::test_drawn_page_and_fragment_are_the_same"
+  },
+  "templates/measurement/partials/dashboard_main.html:805-826": {
+    "why": "칸 사이 줄을 meas-cell-line 클래스로 바꿨다.",
+    "test": "tests/domains/test_measure_same_as_old_views.py::test_drawn_page_and_fragment_are_the_same"
+  },
+  "templates/measurement/partials/dashboard_main.html:854-930": {
+    "why": "칸 사이 줄을 meas-cell-line 클래스로 바꿨다.",
+    "test": "tests/domains/test_measure_same_as_old_views.py::test_drawn_page_and_fragment_are_the_same"
+  },
+  "templates/measurement/partials/dashboard_main.html:934-1130": {
+    "why": "접힌 줄을 style 대신 hidden 으로 감춘다. 칸 사이 줄은 클래스로 바꿨다.",
+    "test": "tests/domains/test_measure_same_as_old_views.py::test_drawn_page_and_fragment_are_the_same"
+  },
+  "templates/measurement/partials/dashboard_main.html:991-1127": {
+    "why": "금액 줄의 너비를 meas-amount-row 클래스로 바꿨다. 할인과 잔금 줄의 display: none 은 d-flex 의 !important 에 져서 옛 화면에서도 늘 보였으므로 뗐다. 첨부 사진의 onclick 은 data-meas-photo 로 바꿨다.",
+    "test": "tests/domains/test_measure_same_as_old_views.py::test_drawn_page_and_fragment_are_the_same"
+  }
+}

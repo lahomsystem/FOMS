@@ -82,9 +82,12 @@ def _case(order) -> dict[str, Any]:
 
 def _sheet_address(site: dict) -> str:
     """주문서의 온 주소. 없으면 주소와 상세 주소를 잇는다. '-' 는 빈 칸으로 본다."""
-    full, main, detail = ((site.get(name) or '').strip() for name in ('address_full', 'address_main', 'address_detail'))
-    if full and site['address_full'] != '-':
-        return full
-    if main and detail and site['address_detail'] != '-':
-        return f"{main} {detail}"
+    full = site.get('address_full')
+    if full and full.strip() and full != '-':
+        return full.strip()
+    # 온 주소를 쓸 수 있으면 아래 두 칸은 보지 않는다. 거기에 글자가 아닌 값이 있어도 화면이 멈추지 않는다.
+    main = (site.get('address_main') or '').strip()
+    detail = site.get('address_detail') if main else ''
+    if detail and detail.strip() and detail != '-':
+        return f"{main} {detail.strip()}"
     return main

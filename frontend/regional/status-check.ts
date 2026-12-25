@@ -11,10 +11,10 @@ interface Answer {
 const checkboxes = document.querySelectorAll<HTMLInputElement>('.regional-checkbox');
 const toastElement = document.getElementById('status-toast') as HTMLElement;
 const toastBody = toastElement.querySelector('.toast-body') as Element;
-const toast = new bootstrap.Toast(toastElement);
+export const toast = new bootstrap.Toast(toastElement);
 
 /** 알림 글과 색을 정한다. 띄우는 것은 부른 쪽이 한다. */
-function writeToast(text: string, saved: boolean): void {
+export function writeToast(text: string, saved: boolean): void {
     toastBody.textContent = text;
     toastElement.classList.remove(saved ? 'bg-danger' : 'bg-success');
     toastElement.classList.add(saved ? 'bg-success' : 'bg-danger', 'text-white');
