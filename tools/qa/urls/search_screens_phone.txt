@@ -13,3 +13,6 @@
 /erp/dashboard >> [data-foms-search-open] >> #foms-search-overlay .foms-search-overlay__tab:nth-of-type(2)
 /erp/dashboard >> [data-foms-search-open] >> #foms-search-overlay .foms-search-overlay__tab:nth-of-type(4)
 /erp/dashboard >> [data-foms-search-open] >> [data-foms-search-close]
+
+# 찾은 결과 조각만 열기. 위 장면은 창을 여닫기만 해서 서버의 찾는 코드가 돌지 않는다
+/api/foms/search/fragment?q=146

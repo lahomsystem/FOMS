@@ -320,7 +320,7 @@ def test_shell_piece_key_is_the_same(client, ask, world, monkeypatch) -> None:
     _log_in(client, world, "STAFF", "SALES")
     addresses = (
         "search=김가나&from_dashboard=1", "q=김가나&from_search=1", "date_from=2026-03-01", "date_to=2026-03-02",
-        "stage=MEASURE&mine=1", "stage=MEASURE&mine=0", f"stage=MEASURE&partner_org={world['partner']}",
+        "stage=MEASURE&mine=1", "stage=MEASURE&mine=0", "stage=MEASURE&page=2", f"stage=MEASURE&partner_org={world['partner']}",
     )
     for address in addresses:
         assert SHADOW_HEADER in dict(ask(f"{URL}?{address}&view=fragment", **{"X-FOMS-ERP-SHELL": "1"}).headers), address
