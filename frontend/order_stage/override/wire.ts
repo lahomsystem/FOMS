@@ -1,6 +1,7 @@
-/** 단계 고르는 칸을 바꾸면 옮기기 창을 띄운다. */
+/** 단추와 창을 잇고, 현황 화면이 단계를 바꾸기 전에 까닭을 묻게 한다. */
 import { offer } from '../../shell/hub';
-import { _pending, openModal, settlePendingCancel, submitOverride } from './move';
+import { forgetStages, noteCurrentStage, noteServerStage, watchStageField } from './guard';
+import { openModal, settlePendingCancel } from './move';
 import {
   canOverride,
   classifyMove,
@@ -10,237 +11,190 @@ import {
   needsOverride,
   syncModeHint,
 } from './rules';
+import { submitOverride } from './send';
+import type { BulkHandlers, OrderPage, PickedOrder } from './types';
 import { BLOCK_MSG, LABELS, RANK, asOverlayKeptText, closeItemsText, drawingWarningText } from './words';
 
-let _guardLastOk = '';
-// 서버에 저장된 본 단계. 서버는 저장된 값과 견준다. 발주사 · 실측일을 고치면 단계 칸이 저장 전에
-// 먼저 바뀌어 보이는데, 그 값을 기준으로 삼으면 서버가 '지금과 같은 단계'라며 400 으로 거절한다.
-// 그래서 저장하거나 다시 읽을 때만 고친다.
-let _serverStage = '';
+let wiredModal: HTMLElement | null = null;
 
-function noteCurrentStage(code) {
-  const next = String(code || '').trim();
-  if (next) _guardLastOk = next;
+/** 요소마다 한 번만 묶는다. 처음 묶었으면 true 다. */
+function markBound(element: Element): boolean {
+  if (element.getAttribute('data-bound') === '1') return false;
+  element.setAttribute('data-bound', '1');
+  return true;
 }
 
-/**
- * 서버에 저장된 단계를 적어 둔다. 주문을 읽거나 저장하거나 단계를 옮긴 뒤에 부른다.
- * @param {string} code 저장된 단계 코드. 새로 쓰는 주문처럼 비어 있으면 그냥 넘어간다.
- */
-export function noteServerStage(code) {
-  const next = String(code || '').trim();
-  if (!next) return;
-  _serverStage = next;
-  _guardLastOk = next;
+function listenOnce(id: string, type: string, run: () => void): void {
+  const element = document.getElementById(id);
+  if (element && markBound(element)) element.addEventListener(type, run);
 }
 
-let _modalHideWired = false;
-
-function wireUi() {
-  const openBtns = document.querySelectorAll('[data-erp-stage-override-open]');
-  openBtns.forEach(function (btn) {
-    if (btn.getAttribute('data-bound') === '1') return;
-    btn.setAttribute('data-bound', '1');
-    if (!canOverride()) {
-      btn.classList.add('d-none');
-      return;
-    }
-    btn.classList.remove('d-none');
-    btn.addEventListener('click', function () {
-      openModal({
-        orderId: btn.getAttribute('data-order-id') || null,
-        drawingStatus: btn.getAttribute('data-drawing-status')
-      });
+function wireOpenButton(button: Element): void {
+  if (!markBound(button)) return;
+  if (!canOverride()) {
+    button.classList.add('d-none');
+    return;
+  }
+  button.classList.remove('d-none');
+  button.addEventListener('click', () => {
+    openModal({
+      orderId: button.getAttribute('data-order-id') || null,
+      drawingStatus: button.getAttribute('data-drawing-status')
+    }).catch(() => {
+      // 취소했거나 창을 열지 못했다. 까닭은 창을 열 때 이미 알렸다
     });
   });
+}
 
-  const toEl = document.getElementById('erp-stage-override-to');
-  if (toEl && toEl.getAttribute('data-bound') !== '1') {
-    toEl.setAttribute('data-bound', '1');
-    toEl.addEventListener('change', syncModeHint);
-  }
-  const includeAsBox = document.getElementById('erp-stage-override-include-as');
-  if (includeAsBox && includeAsBox.getAttribute('data-bound') !== '1') {
-    includeAsBox.setAttribute('data-bound', '1');
-    includeAsBox.addEventListener('change', syncModeHint);
-  }
-  const submit = document.getElementById('erp-stage-override-submit');
-  if (submit && submit.getAttribute('data-bound') !== '1') {
-    submit.setAttribute('data-bound', '1');
-    submit.addEventListener('click', submitOverride);
-  }
+/** 화면이 바뀌어 창이 새것이 되면 새 창에도 묶는다. */
+function wireModalHide(): void {
+  const modal = document.getElementById('erpStageOverrideModal');
+  if (!modal || modal === wiredModal) return;
+  wiredModal = modal;
+  // 취소 · ESC · 바깥 누르기로 닫으면 기다리던 일을 지우고 고르는 칸을 되돌린다
+  modal.addEventListener('hide.bs.modal', settlePendingCancel);
+}
 
-  const modalEl = document.getElementById('erpStageOverrideModal');
-  if (modalEl && !_modalHideWired) {
-    _modalHideWired = true;
-    // 취소 · ESC · 바깥 누르기로 닫으면 기다리던 일을 지우고 고르는 칸을 되돌린다
-    modalEl.addEventListener('hide.bs.modal', function () {
-      if (_pending) settlePendingCancel();
-    });
-  }
+function wireUi(): void {
+  document.querySelectorAll('[data-erp-stage-override-open]').forEach(wireOpenButton);
+  listenOnce('erp-stage-override-to', 'change', syncModeHint);
+  listenOnce('erp-stage-override-include-as', 'change', syncModeHint);
+  listenOnce('erp-stage-override-submit', 'click', submitOverride);
+  wireModalHide();
+  watchStageField();
+}
 
-  const stageEl = document.getElementById('erp-workflow-stage');
-  if (stageEl && stageEl.getAttribute('data-override-guard') !== '1') {
-    stageEl.setAttribute('data-override-guard', '1');
-    _guardLastOk = stageEl.value;
-    stageEl.addEventListener('focus', function () {
-      _guardLastOk = stageEl.value;
-    });
-    stageEl.addEventListener('change', function () {
-      const saved = String(_serverStage || '').trim();
-      const from = saved || _guardLastOk || stageEl.value;
-      const next = stageEl.value;
-      // AS 접수는 asReceiveModal 창이 맡는다
-      if (next === 'AS_RECEIVED' || next === 'AS_COMPLETED' || next === 'AS') {
-        _guardLastOk = next;
-        return;
-      }
-      // 저장된 단계를 다시 고른 것은 바꾼 것이 아니다. 저장 전에 바뀌어 보이던 칸만 되돌린다.
-      // 서버에 보내면 같은 단계라며 400 으로 거절한다.
-      if (saved && next === saved) {
-        _guardLastOk = next;
-        return;
-      }
-      if (needsOverride(from, next)) {
-        stageEl.value = from;
-        if (!canOverride()) {
-          window.alert(forceMoveNotice(from, next) + '\n관리자만 강제 변경할 수 있습니다.');
-          return;
-        }
-        if (!confirmForceMove(from, next)) {
-          return;
-        }
-        openModal({ fromStage: from, toStage: next, skipReload: false });
-        return;
-      }
-      _guardLastOk = next;
-    });
-  }
+/** 창을 닫은 취소는 `onCancel` 이 이미 치웠다. 창을 열기도 전에 거절된 것만 알린다. */
+function unlessCancelled(run: () => void): (reason: unknown) => void {
+  return (reason) => {
+    if (reason instanceof Error && reason.message === 'cancelled') return;
+    run();
+  };
 }
 
 /**
  * 현황 화면의 상태 고르는 칸에서 쓴다. 단계를 되돌리거나 건너뛰면 사유를 묻는 창을 띄운다.
- * @returns {boolean} 창을 띄웠으면 true. 그때 부르는 쪽은 상태를 따로 저장하지 않는다.
+ * @returns 창을 띄웠으면 true. 그때 부르는 쪽은 상태를 따로 저장하지 않는다.
  */
-function interceptStatusChange(orderId, fromStatus, toStatus, onDone) {
+function interceptStatusChange(
+  orderId: number | string | null | undefined,
+  fromStatus: string | null | undefined,
+  toStatus: string | null | undefined,
+  onDone?: ((ok: boolean) => void) | null,
+): boolean {
   if (!needsOverride(fromStatus, toStatus)) return false;
+  const giveUp = (): void => { onDone?.(false); };
   if (!canOverride()) {
     window.alert(forceMoveNotice(fromStatus, toStatus) + '\n관리자만 강제 변경할 수 있습니다.');
-    if (typeof onDone === 'function') onDone(false);
+    giveUp();
     return true;
   }
   if (!confirmForceMove(fromStatus, toStatus)) {
-    if (typeof onDone === 'function') onDone(false);
+    giveUp();
     return true;
   }
   openModal({
-    orderId: orderId,
+    orderId,
     fromStage: fromStatus,
     toStage: toStatus,
     skipReload: true,
-    onSuccess: function () {
-      if (typeof onDone === 'function') onDone(true);
+    onSuccess: () => {
+      if (onDone) onDone(true);
       else window.location.reload();
     },
-    onCancel: function () {
-      if (typeof onDone === 'function') onDone(false);
-    }
-  }).catch(function (err) {
-    // 창을 닫은 취소는 onCancel 이 이미 치웠다. 여기서는 창을 열기도 전에 거절된 것만 다룬다.
-    if (err && String(err.message || '') === 'cancelled') return;
-    if (typeof onDone === 'function') onDone(false);
-  });
+    onCancel: giveUp
+  }).catch(unlessCancelled(giveUp));
   return true;
+}
+
+/** 창을 띄워 물어볼 주문과 그냥 저장해도 되는 주문을 가른다. */
+function splitOrders(orders: PickedOrder[], to: string): { asking: PickedOrder[]; normalIds: string[] } {
+  const asking: PickedOrder[] = [];
+  const normalIds: string[] = [];
+  for (const order of orders) {
+    const id = String(order?.orderId ?? '');
+    if (!id) continue;
+    const from = String(order.fromStage || '').trim();
+    if (!from || needsOverride(from, to)) asking.push(order);
+    else normalIds.push(id);
+  }
+  return { asking, normalIds };
 }
 
 /**
  * 여러 건을 한꺼번에 바꿀 때 쓴다. 되돌리거나 건너뛰는 주문이 있으면 사유를 묻는 창을 띄운다.
- * @returns {boolean} 창을 띄웠으면 true. 그때 부르는 쪽은 상태를 따로 저장하지 않는다.
+ * @returns 창을 띄웠으면 true. 그때 부르는 쪽은 상태를 따로 저장하지 않는다.
  */
-function interceptBulkStatusChange(items, toStatus, handlers) {
-  handlers = handlers || {};
+function interceptBulkStatusChange(
+  items: PickedOrder[] | null | undefined,
+  toStatus: string | null | undefined,
+  handlers?: BulkHandlers | null,
+): boolean {
   const to = String(toStatus || '').trim();
-  if (!to || !Object.prototype.hasOwnProperty.call(RANK, to)) return false;
-  const list = Array.isArray(items) ? items : [];
-  const overrideItems = [];
-  const normalIds = [];
-  list.forEach(function (it) {
-    const id = it && it.orderId != null ? String(it.orderId) : '';
-    if (!id) return;
-    const from = String((it && it.fromStage) || '').trim();
-    if (!from || needsOverride(from, to)) overrideItems.push(it);
-    else normalIds.push(id);
-  });
-  if (!overrideItems.length) return false;
-
-  function done(ok) {
-    if (typeof handlers.onDone === 'function') handlers.onDone(ok);
-  }
+  if (!Object.prototype.hasOwnProperty.call(RANK, to)) return false;
+  const { asking, normalIds } = splitOrders(Array.isArray(items) ? items : [], to);
+  if (!asking.length) return false;
+  const giveUp = (): void => { handlers?.onDone?.(false); };
 
   if (!canOverride()) {
-    window.alert(forceMoveNotice(overrideItems[0].fromStage, to) + '\n관리자만 강제 변경할 수 있습니다.');
-    done(false);
+    window.alert(forceMoveNotice(asking[0]?.fromStage, to) + '\n관리자만 강제 변경할 수 있습니다.');
+    giveUp();
     return true;
   }
-  if (!confirmForceMoveBulk(overrideItems.length, to)) {
-    done(false);
+  if (!confirmForceMoveBulk(asking.length, to)) {
+    giveUp();
     return true;
   }
-  const overrideIds = overrideItems.map(function (it) { return it.orderId; });
-  const fromStages = overrideItems.map(function (it) { return it.fromStage; });
   openModal({
-    orderIds: overrideIds,
-    fromStages: fromStages,
+    orderIds: asking.map((order) => order.orderId ?? ''),
+    fromStages: asking.map((order) => order.fromStage),
     toStage: to,
     bulk: true,
     skipReload: true,
-    onSuccess: function () {
-      if (normalIds.length && typeof handlers.applyNormal === 'function') {
+    onSuccess: () => {
+      if (normalIds.length && handlers?.applyNormal) {
         handlers.applyNormal(normalIds);
-      } else {
-        done(true);
-        window.location.reload();
+        return;
       }
+      handlers?.onDone?.(true);
+      window.location.reload();
     },
-    onCancel: function () {
-      done(false);
-    }
-  }).catch(function (err) {
-    if (err && String(err.message || '') === 'cancelled') return;
-    done(false);
-  });
+    onCancel: giveUp
+  }).catch(unlessCancelled(giveUp));
   return true;
 }
 
-function boot() {
-  wireUi();
+function listenToDocument(): void {
+  const page = window as OrderPage;
+  // 옛 스크립트도 같은 이름을 본다. 둘이 한 탭에 있어도 문서 듣기는 한 번만 묶인다
+  if (page.__FOMS_STAGE_OVERRIDE_BOUND) return;
+  page.__FOMS_STAGE_OVERRIDE_BOUND = true;
+  document.addEventListener('DOMContentLoaded', wireUi);
+  document.addEventListener('foms:main-content-swapped', wireUi);
+  document.addEventListener('foms:erp-shell-fragment-swapped', wireUi);
 }
 
+/** 화면을 열 때마다 부른다. */
 export function startStageOverride(): void {
   offer('FOMS_STAGE_OVERRIDE', {
-    RANK: RANK,
-    LABELS: LABELS,
-    BLOCK_MSG: BLOCK_MSG,
-    classifyMove: classifyMove,
-    needsOverride: needsOverride,
-    canOverride: canOverride,
-    openModal: openModal,
-    interceptStatusChange: interceptStatusChange,
-    interceptBulkStatusChange: interceptBulkStatusChange,
-    noteCurrentStage: noteCurrentStage,
-    noteServerStage: noteServerStage,
-    confirmForceMove: confirmForceMove,
-    drawingWarningText: drawingWarningText,
-    asOverlayKeptText: asOverlayKeptText,
-    closeItemsText: closeItemsText,
-    wireUi: wireUi
+    RANK,
+    LABELS,
+    BLOCK_MSG,
+    classifyMove,
+    needsOverride,
+    canOverride,
+    openModal,
+    interceptStatusChange,
+    interceptBulkStatusChange,
+    noteCurrentStage,
+    noteServerStage,
+    confirmForceMove,
+    drawingWarningText,
+    asOverlayKeptText,
+    closeItemsText,
+    wireUi
   }, { forOldScripts: true });
-
-  if (!window.__FOMS_STAGE_OVERRIDE_BOUND) {
-    window.__FOMS_STAGE_OVERRIDE_BOUND = true;
-    document.addEventListener('DOMContentLoaded', boot);
-    document.addEventListener('foms:main-content-swapped', boot);
-    document.addEventListener('foms:erp-shell-fragment-swapped', boot);
-  }
-  boot();
+  forgetStages();
+  listenToDocument();
+  wireUi();
 }

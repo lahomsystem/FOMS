@@ -8,6 +8,10 @@ export type OrderPage = Window & {
   MY_ROLE?: string | null;
   /** 이 화면이 마지막으로 받은 주문의 판 번호. */
   __erpLastMutationVersion?: number | null;
+  /** 이 화면이 마지막으로 받은 주문 내용. 여기서는 본 단계만 고친다. */
+  __erpLastStructuredData?: { workflow?: { stage?: string | null } | null } | null;
+  /** 옛 스크립트와 함께 보는 표시. 문서 듣기를 이미 묶었으면 참이다. */
+  __FOMS_STAGE_OVERRIDE_BOUND?: boolean;
 };
 
 /** 서버가 막은 주문 한 건. */
@@ -47,6 +51,28 @@ export interface OpenOptions {
   skipReload?: boolean;
   onSuccess?: (answer: StageAnswer) => void;
   onCancel?: () => void;
+}
+
+/** 창을 열어 두고 답을 기다리는 일. */
+export interface PendingMove {
+  orderIds: number[];
+  bulk: boolean;
+  options: OpenOptions;
+  resolve: (answer: StageAnswer) => void;
+  reject: (reason: Error) => void;
+}
+
+/** 여러 건을 고를 때 넘기는 주문 한 건. */
+export interface PickedOrder {
+  orderId?: number | string | null;
+  fromStage?: string | null;
+}
+
+/** 여러 건을 바꾼 뒤 부를 일. */
+export interface BulkHandlers {
+  /** 창이 필요 없는 주문은 부른 쪽이 늘 하던 대로 저장한다. */
+  applyNormal?: (orderIds: string[]) => void;
+  onDone?: (ok: boolean) => void;
 }
 
 /** 막힌 요청을 까닭과 함께 다시 보낼 때 넘기는 값. */
