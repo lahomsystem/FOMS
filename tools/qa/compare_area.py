@@ -1,10 +1,12 @@
 """한 구역의 옛 코드와 새 코드를 GitHub 에서 견주고, 갈래마다 한 줄로 답한다.
 
     python -X utf8 tools/qa/compare_area.py completion <새 코드 폴더> [api|screens|behave|all] [--only 'api-*,behave-pc'] [--out <결과 폴더>]
+    python -X utf8 tools/qa/compare_area.py completion . all --here 3      GitHub 로 보내지 않고 이 컴퓨터에서 셋씩 돌린다
 
 무엇을 견줄지는 `tools/qa/profiles/<구역>.py` 에 있다. 옛 코드와 새 코드는 같은 폴더에 있고 구역 스위치(FOMS_NEW_AREAS)로 가른다.
 **폴더의 지금 모습이 공개 저장소의 임시 가지에 올라간다. `remote_run/run.py` 맨 위를 먼저 읽는다.**
 작업 폴더는 받지 않는다. 커밋한 뒤 `git clone --shared <작업 폴더> <임시 폴더>` 로 뜬 사본을 준다.
+`--here` 는 아무것도 올리지 않아서 작업 폴더도 받는다. 대신 도는 동안 그 폴더의 파일을 고치지 않는다. 클라우드 세션이 쓴다.
     api       같은 요청을 보내 답 · 저장한 것 · 밖으로 나간 일을 견준다
     screens   화면을 열고 눌러 규칙 · 모양 · 글을 견준다. 갈래 이름 끝에 크기가 붙는다
     behave    차례로 눌러 가며 화면에 남은 것과 보낸 요청을 견준다. 본 것이 거의 없는 '빈 장면'도 다름으로 친다
@@ -20,11 +22,15 @@
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import shlex
+import shutil
+import subprocess
 import sys
 import time
 from collections import Counter
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from fnmatch import fnmatch
 from pathlib import Path
@@ -132,13 +138,27 @@ def report(name: str, result: Result) -> str:
     return verdict
 
 
-def compare(work: list[Job], code: Path, tree: str, out: Path) -> list[str]:
-    """갈래를 모두 보내고, 끝나는 대로 한 줄씩 찍어 판정을 모은다. `tree` 는 떠 둔 폴더의 모습이다."""
+def run_here(job: Job, code: Path, out: Path) -> Result:
+    """일 하나를 이 컴퓨터에서 돌리고 출력을 `out/<이름>/run.log` 에 모은다."""
+    place = out / job.name
+    shutil.rmtree(place, ignore_errors=True)
+    place.mkdir(parents=True)
+    log, began = place / "run.log", time.monotonic()
+    _, *words = shlex.split(job.command)
+    with log.open("wb") as file:
+        done = subprocess.run([sys.executable, *words], cwd=code, env={**os.environ, **dict(pair.split("=", 1) for pair in job.env)},
+                              stdout=file, stderr=subprocess.STDOUT, check=False)
+    lines = log.read_text(encoding="utf-8", errors="replace").splitlines()
+    return Result(done.returncode, lines, (time.monotonic() - began) / 60, str(log), place)
+
+
+def compare(work: list[Job], run: Callable[[Job], Result], at_once: int) -> list[str]:
+    """갈래를 `at_once` 개씩 돌리고, 끝나는 대로 한 줄씩 찍어 판정을 모은다."""
     verdicts = []
-    with ThreadPoolExecutor(len(work)) as pool:
+    with ThreadPoolExecutor(at_once) as pool:
         sent = {}
         for job in work:
-            sent[pool.submit(run_remote, job, code, out, tree)] = job.name
+            sent[pool.submit(run, job)] = job.name
             time.sleep(APART)
         for future in as_completed(sent):
             try:
@@ -156,15 +176,20 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("kind", nargs="?", default="all", choices=(*KINDS, "all"))
     ap.add_argument("--only", default="", metavar="갈래", help="돌릴 갈래(쉼표로 여럿, * 는 아무 글)")
     ap.add_argument("--out", type=Path, metavar="폴더", help="결과를 모을 곳. 기본은 이 PC 의 임시 폴더 아래")
+    ap.add_argument("--here", type=int, default=0, metavar="N", help="GitHub 로 보내지 않고 이 컴퓨터에서 N개씩 돌린다")
     args = ap.parse_args(argv)
     code = args.code.resolve()
     out = args.out or default_out(code)
     try:
-        work, tree = chosen(jobs(args.area, profile_of(args.area)), args.kind, args.only), snapshot(code)
+        work = chosen(jobs(args.area, profile_of(args.area)), args.kind, args.only)
+        tree = "" if args.here else snapshot(code)
     except (LookupError, RuntimeError) as err:
         print(err)
         return 2
-    verdicts = compare(work, code, tree, out)
+    if args.here:
+        verdicts = compare(work, lambda job: run_here(job, code, out), args.here)
+    else:
+        verdicts = compare(work, lambda job: run_remote(job, code, out, tree), len(work))
     same = verdicts.count(SAME)
     broken = verdicts.count(BROKEN)
     print(f"\n갈래 {len(verdicts)} · 같음 {same} · 다름 {len(verdicts) - same - broken} · 못 돎 {broken} · 자세한 것은 {out}")

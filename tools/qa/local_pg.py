@@ -21,12 +21,20 @@ def find_bin(version: str | None = None) -> Path:
     return max(found, key=lambda p: int(p.parent.name) if p.parent.name.isdigit() else 0)
 
 
+def as_postgres() -> list[str]:
+    """PostgreSQL 은 root 로는 켜지지 않는다. 리눅스에서 root 로 돌고 있으면(클라우드 세션) postgres 계정으로 돌리는 머리말."""
+    return ["runuser", "-u", "postgres", "--"] if getattr(os, "geteuid", lambda: 1)() == 0 else []
+
+
 class TempPostgres:
     """with 문으로 쓰는 임시 PostgreSQL. `url(이름)` 이 새 DB 를 만들어 접속 주소를 준다."""
 
     def __init__(self) -> None:
         self._bin = find_bin()
+        self._who = as_postgres()
         self._tmp = tempfile.TemporaryDirectory(prefix="foms-pg-", ignore_cleanup_errors=True)
+        if self._who:
+            shutil.chown(self._tmp.name, "postgres")
         self._data = Path(self._tmp.name) / "data"
         self._server_log = Path(self._tmp.name) / "server.log"
         self.port = 0
@@ -35,7 +43,7 @@ class TempPostgres:
         # 출력은 파일로 보낸다. 관으로 잡으면 뒤에 남는 서버가 관을 물고 있어 끝나지 않는다.
         log = Path(self._tmp.name) / f"{name}.log"
         with log.open("wb") as out:
-            done = subprocess.run([str(self._bin / name), *args], stdout=out, stderr=subprocess.STDOUT, timeout=120)
+            done = subprocess.run([*self._who, str(self._bin / name), *args], stdout=out, stderr=subprocess.STDOUT, timeout=120)
         if done.returncode:
             logs = [p.read_text(encoding="utf-8", errors="replace")[-600:] for p in (log, self._server_log) if p.exists()]
             raise RuntimeError(f"{name} 실패: " + "\n".join(logs))

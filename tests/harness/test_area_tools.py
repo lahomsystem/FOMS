@@ -20,7 +20,7 @@ from tools.qa.area_profiles import ApiRun, AreaProfile, BehaveRun, ScreenRun, ar
 from tools.qa.area_tests import LISTS, environments, listed
 from tools.qa.before_after import read_list
 from tools.qa.behave.tab import merged_reads, request_line, request_lines
-from tools.qa.compare_area import chosen, jobs, judge
+from tools.qa.compare_area import chosen, jobs, judge, run_here
 from tools.qa.compare_server import SQL_HEADER, SWITCH_KEY, SqlCounter
 from tools.qa.fixture_browser import shows_new_code
 from tools.qa.page_steps import click, fill, go, key, narrow
@@ -102,6 +102,13 @@ def test_the_remote_script_keeps_the_exit_code():
     script = Job("one", "python x.py", env=("A=b c",)).script()
     assert "export 'A=b c'" in script and script.endswith("exit $code\n")
     assert (exit_code(["비교 3", "exit 1"]), exit_code([]), exit_code(["준비하다 멈춤"])) == (1, NEVER_RAN, NEVER_RAN)
+
+
+def test_a_comparison_can_run_on_this_computer(tmp_path):
+    words = shlex.join(["python", "-c", "import os, sys; print(os.environ['A'], os.getcwd()); sys.exit(3)"])
+    result = run_here(Job("one", words, env=("A=b=c",)), tmp_path, tmp_path / "out")
+    assert (result.code, result.lines) == (3, [f"b=c {tmp_path}"])
+    assert (tmp_path / "out/one/run.log").exists()
 
 
 def test_folders_where_people_work_are_not_sent(tmp_path):
