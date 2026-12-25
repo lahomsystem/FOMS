@@ -1,24 +1,12 @@
 /* 전체 내역의 상태 칸과 발송 띠. */
-/* ── 이력 탭 상태 칸 (2026-08-30) ──────────────────────────────────────
-   한 칸 안에서 축 3개(FOMS · 네이버 · 취소·반품)를 각각 한 줄로 말한다.
-   클래스 이름의 정본은 `docs/plans/2026-08-30-naver-history-status-contract.md` §5 다 —
-   템플릿(레인 C)이 같은 이름을 찍는다. 여기서 이름을 바꾸면 조용히 무스타일이 된다.
+/* 이력의 상태 칸. FOMS · 네이버 · 취소와 반품을 한 줄씩 적는다. 색은 훑어볼 때 돕는 것이고 늘 글자와 함께 쓴다. */
 
-   이 절의 모든 색은 **글자 라벨과 함께**만 쓰인다. 색을 못 보는 사람도 낱말만으로
-   같은 답이 나와야 한다 — 색은 훑어보기용 보조일 뿐이다. */
-
-/* 상태 열 폭. `.wb-st-wrap` 이 inline-size containment 를 걸면 그 안의 글자는
-   칸의 고유 폭 계산에 **아예 안 들어간다**(containment 의 정의). 그래서 auto
-   테이블 레이아웃이 이 열을 최소치까지 굶길 수 있다 — 하한과 몫을 손으로 준다.
-   글자 배율을 키우면 필요한 폭도 같이 는다. */
+/* 상태 칸의 너비. 아래에서 칸 너비를 기준으로 접게 해 두면 글자가 칸 너비를 셈할 때 빠진다. 그래서 가장 좁은 너비를 직접 준다. */
 .wb-hist th.wb-hist__status,
 .wb-hist td.wb-hist__status { min-width: calc(250px * var(--wb-fs, 1)); }
 .wb-hist th.wb-hist__status { width: 34%; }
 
-/* **컨테이너는 `td` 가 아니라 이 래퍼다.** `display: table-cell` 은 inline-size
-   containment 를 무시한다(목업 실측: 칸이 306px 인데 `@container` 가 안 걸렸다).
-   접는 기준이 뷰포트가 아니라 **칸 폭**이어야 하는 이유는, 같은 부품이 나중에
-   처리 탭(220px)·도크(358px)에도 실리기 때문이다 — 뷰포트 미디어쿼리는 오답이다. */
+/* 접는 기준은 화면이 아니라 이 상자의 너비다. 표의 칸(td)에는 이 기준을 걸 수 없어 상자를 하나 둔다. */
 .wb-st-wrap { container-type: inline-size; }
 
 .wb-st {
@@ -36,9 +24,7 @@
     white-space: nowrap;
 }
 
-/* 값 줄. 배지가 여러 개 흐르므로 줄바꿈을 허용한다.
-   `min-width: 0` 이 빠지면 격자 칸이 최소 콘텐츠 폭 밑으로 못 줄어 라벨 열을 굶기고,
-   그러면 배지 글자가 한 자씩 세로로 선다(공용 부품 좁은 폭 함정). */
+/* 값 줄. 배지가 많으면 줄을 바꾼다. min-width 가 없으면 칸이 줄지 못해 글자가 한 자씩 세로로 선다. */
 .wb-st__v {
     display: flex;
     flex-wrap: wrap;
@@ -48,17 +34,15 @@
 }
 
 @container (max-width: 330px) {
-    /* 좁아지면 라벨을 값 **위로** 올려 한 열로 쌓는다. 라벨 열을 그대로 두고 값 열만
-       짜내면 1fr 이 굶는다. `@container` 조건식에는 `var()` 를 못 쓰므로 330px 은
-       배율을 안 태운다 — 글자를 키운 사용자는 그만큼 일찍 쌓인다(그 편이 안전하다). */
+    /* 좁아지면 이름을 값 위로 올려 한 줄로 쌓는다. 이 조건에는 글자 배율을 곱할 수 없어, 글자를 키우면 그만큼 일찍 쌓인다. */
     .wb-st { grid-template-columns: 1fr; gap: 1px; }
     .wb-st__k { padding-top: 5px; font-weight: 600; }
 }
 
-/* 값 옆 부속 문구(시각·발송기한·클레임 사유). 배지가 아니라 문장 톤이다. */
+/* 값 옆에 붙는 시각 · 발송기한 · 취소 까닭 */
 .wb-st__when { color: var(--wb-muted); font-size: calc(11px * var(--wb-fs, 1)); }
 
-/* 격자 **아래** 보조 줄 — 축 하나가 아니라 집 전체에 붙는 말이다. */
+/* 집 전체에 붙는 말 */
 .wb-st__warn {
     color: var(--wb-danger);
     font-size: calc(11.5px * var(--wb-fs, 1));
@@ -66,8 +50,7 @@
     margin-top: 3px;
 }
 
-/* 배지. 전역 `.badge` 를 안 쓴다 — 전역은 이 칸에 한 치수 크고, 색 조합도
-   여기서 필요한 7종(파랑·초록·노랑·빨강·보라·slate·흰)과 안 맞는다. */
+/* 이 칸의 배지. 공용 .badge 는 한 치수 크고 색도 모자라 따로 그린다. */
 .wb-st__b {
     display: inline-flex;
     align-items: center;
@@ -88,16 +71,11 @@
 .wb-st__b--slate { background: var(--wb-slate-soft); color: var(--wb-slate); }
 .wb-st__b--ghost { background: #fff; color: var(--wb-muted); border-color: var(--wb-line); }
 
-/* 배지 안 링크(관계 배지의 상대 주문번호)는 배지 색을 따라가고 **밑줄**로 링크임을
-   말한다. 기본 파랑으로 두면 보라 배지 안에서 색이 둘로 갈려 배지가 두 조각으로 읽힌다.
-   `.wb-hist--muted a:not(.btn)`(회색)보다 세게 잡아야 취소 집에서도 배지가 안 무너진다. */
+/* 배지 안의 링크는 배지 색을 따르고 밑줄로 링크임을 알린다. 취소한 집의 회색 링크 규칙보다 세게 잡는다. */
 .wb-st__b a,
 .wb-hist--muted .wb-st__b a { color: inherit; text-decoration: underline; }
 
-/* ── 단계 파이프: 붙은 세그먼트 2칸(발주확인 → 발송처리) ────────────────
-   **두 칸이 갈라지면 안 된다.** 다른 줄로 떨어지는 순간 "순서대로 가는 한 줄기"가
-   아니라 따로 노는 배지 두 개로 읽힌다. 그래서 감싸개는 `nowrap`, 칸은 글자를 안 자른다.
-   넘치는 폭은 표 전체의 가로 스크롤이 받는다(아래 `.wb-hist` 최소 폭). */
+/* 발주확인과 발송처리 두 칸. 다른 줄로 갈라지면 따로 노는 배지로 보이므로 줄을 바꾸지 않는다. 넘치면 표가 옆으로 밀린다. */
 .wb-pipe { display: inline-flex; align-items: center; flex-wrap: nowrap; }
 
 .wb-pipe__s {
@@ -113,10 +91,7 @@
     white-space: nowrap;
 }
 
-/* 이웃한 두 칸이 테두리 하나를 나눠 쓴다 = 한 줄기로 읽힌다(`.wb-seg` 와 같은 수법).
-   지우는 것은 **두께뿐**이다 — `border-left: 0` 로 지우면 색·선종류까지 초기화돼
-   아래 상태 규칙의 `border-color` 가 안 먹는다. 바깥 모서리만 둥글게 두면
-   칸이 하나뿐인 파이프도 저절로 사방이 둥글다(따로 예외를 안 만든다). */
+/* 이웃한 두 칸이 테두리 하나를 나눠 쓴다. 두께만 지워야 아래 상태 규칙의 테두리 색이 남는다. */
 .wb-pipe__s:first-child { border-top-left-radius: 5px; border-bottom-left-radius: 5px; }
 .wb-pipe__s:last-child { border-top-right-radius: 5px; border-bottom-right-radius: 5px; }
 .wb-pipe__s + .wb-pipe__s { border-left-width: 0; }
@@ -126,43 +101,28 @@
 .wb-pipe__s--skip { background: var(--wb-slate-soft); border-color: var(--wb-slate-line); color: var(--wb-slate); }
 .wb-pipe__s--bad { background: var(--wb-danger-soft); border-color: var(--wb-danger-line); color: var(--wb-danger); }
 
-/* 두 칸이 다 끝나면 초록이 나란히 둘이라 어느 칸이 어느 칸인지 안 보인다
-   (2026-08-31 사용자 지적). **중간 단계(발주확인)는 파랑, 마지막 단계(발송)는 초록**으로
-   가른다 — 색이 곧 파이프의 진행 방향이다. 축 표식은 템플릿이 칸마다 붙인다
-   (`--place`/`--ship`): 순서 선택자(`:first-child`)로 칠하면 나중에 칸이 하나 늘거나
-   순서가 바뀔 때 조용히 엉뚱한 칸이 파랗게 된다. */
+/* 가운데 단계인 발주확인은 파랑, 마지막 단계인 발송은 초록이다. 둘 다 초록이면 어느 칸인지 알 수 없다. 칸의 순서가 아니라 이름으로 칠한다. */
 .wb-pipe__s--place.wb-pipe__s--done {
     background: var(--wb-accent-soft);
     border-color: var(--wb-accent-line);
     color: var(--wb-accent);
 }
 
-/* ── 이력 표 폭 ────────────────────────────────────────────────────────
-   좁은 화면에서 **열을 짜내지 않는다.** 열을 줄이면 고객명이 한 자씩 세로로 선다
-   (고정폭이 1fr 을 굶기는 그 함정). 표는 최소 폭을 지키고, 넘치는 만큼은
-   부트스트랩 `.table-responsive` 의 가로 스크롤이 받는다. */
+/* 좁은 화면에서도 칸을 짜내지 않는다. 줄이면 이름이 한 자씩 세로로 선다. 넘치는 만큼은 옆으로 민다. */
 .wb-hist { min-width: calc(720px * var(--wb-fs, 1)); }
 .naver-workbench .table-responsive { overflow-x: auto; }
-/* 2열 = 고객, 3열 = 제품. 계약이 클래스를 주는 열은 상태 열뿐이라 자리로 집는다.
-   고객명은 안 자르고, 제품명에는 하한을 준다(목업 `.prod`). 이 하한이 없으면 앞뒤 열의
-   고정폭(수집시각 104 · 금액 128 · 상태 250)이 제품 열을 통째로 굶겨 제품명이 한 글자씩
-   세로로 선다 — 실측으로 확인했다(폭 500에서 "3연동 슬라이딩 도어"가 세로 한 줄). */
+/* 둘째 칸은 고객, 셋째 칸은 제품이다. 제품 칸에 가장 좁은 너비를 주지 않으면 앞뒤 칸에 밀려 제품명이 세로로 선다. */
 .wb-hist th:nth-child(2),
 .wb-hist td:nth-child(2) { white-space: nowrap; }
 .wb-hist th:nth-child(3),
 .wb-hist td:nth-child(3) { min-width: calc(150px * var(--wb-fs, 1)); }
-/* 머리글·시각·숫자는 자를 것이 없는 짧은 글자라 접히면 그냥 세로로 선다(목업과 같은 규칙).
-   이 셋을 묶어 두면 표의 실제 하한이 위 720px 보다 커지고, 넘치는 폭은 가로 스크롤이 받는다.
-   `.wb-hist` 로 좁혀 잡는다 — 같은 `.wb-cmp` 골격을 쓰는 상세 대조표는 건드리지 않는다. */
+/* 머리글 · 시각 · 숫자는 줄을 바꾸지 않는다. 상세의 대조표에는 걸리지 않게 이력 표로 좁힌다. */
 .wb-hist thead th,
 .wb-hist td.wb-cmp__k,
 .wb-hist td.wb-cmp__num { white-space: nowrap; }
 
-/* ── 오늘 실측 네이버 건 띠 (NAVER-BULKDISPATCH-02) ──────────────────
-   유령·옛 주문 띠와 같은 몸이되 **색이 상태를 말한다**. 대상이 0이 돼도 사라지지 않고
-   초록으로 바뀌는 것이 이 띠의 요점이다 — 사라짐이 "다 나갔다"와 "대상이 없었다"를
-   동시에 뜻하던 것이 2026-08-31 운영 1회차의 결함이었다.
-   색만으로 구분하지 않는다 — 초록 자리에는 항상 "완료"·"발송됨" 글자가 함께 있다. */
+/* 오늘 실측 가는 네이버 주문의 발송 띠. 보낼 것이 없어도 사라지지 않고 초록으로 바뀐다. 사라지면 다 보낸 것인지 처음부터 없었는지 알 수 없다. 색은 늘 글자와 함께
+   쓴다. */
 .wb-bulkdispatch { border-left-color: var(--wb-accent); }
 .wb-bulkdispatch .wb-ghost__badge {
     background: var(--wb-accent-soft);
@@ -179,7 +139,7 @@
 
 .wb-bulkdispatch__sent { color: var(--wb-green); font-weight: 600; }
 
-/* 실패는 접기 안이 아니라 **머리말 바로 밑**에 산다. 접힌 채로도 보여야 하는 사실이다. */
+/* 실패는 띠를 접어도 보이게 머리말 바로 밑에 둔다. */
 .wb-bulkdispatch__failline {
     padding: 7px 12px;
     background: var(--wb-danger-soft);
@@ -188,7 +148,7 @@
     font-weight: 600;
 }
 
-/* 버튼을 누른 뒤 결과가 여기 쌓인다(알림창 대신). 실패 줄과 같은 자리·다른 색. */
+/* 단추를 누른 결과를 적는 줄 */
 .wb-bulkdispatch__status {
     padding: 7px 12px;
     border-top: 1px solid var(--wb-line-soft);
@@ -196,7 +156,7 @@
     font-weight: 600;
 }
 
-/* 안 붙은 수집분 줄 — 실패 줄과 같은 자리·다른 색(할 일이 다르다: 재시도가 아니라 붙이기). */
+/* 아직 주문에 붙이지 않은 것을 적는 줄. 할 일이 달라 실패와 색을 달리한다. */
 .wb-bulkdispatch__linkline {
     padding: 7px 12px;
     background: var(--wb-warn-soft);
@@ -211,16 +171,11 @@
     font-weight: 400;
 }
 
-/* 승인 경고 — **켰을 때만** 보인다.
-   부트스트랩 `.d-block` 은 `display:block !important` 라 `hidden` 속성을 이긴다. 그래서
-   "환불이 확정됩니다" 가 체크를 안 켜도 늘 떠 있었고(2026-09-02 실화면 확인), 늘 뜨는
-   경고는 정작 켰을 때 아무 신호도 주지 못한다. 규칙으로 편다 — 토글은 JS 의 `hidden`. */
+/* 승인을 켰을 때만 보이는 경고. 부트스트랩의 .d-block 은 hidden 을 이겨 늘 보이게 되므로, 여기서 펴고 스크립트가 숨긴다. */
 .wb-approve-warn { display: none; }
 .wb-approve-warn:not([hidden]) { display: block; }
 
-/* 부분 선택 목록(NVCLAIM-PARTIAL-01) — 취소·반품 모달의 상품주문 체크 목록.
-   8행 이상 집에서 모달이 화면을 넘지 않게 **목록만** 40vh 안에서 스크롤한다 —
-   되돌릴 수 없음 띠·사유·확인 버튼은 스크롤 없이 늘 보인다. 글자는 `--wb-fs` 배율을 따른다. */
+/* 취소 · 반품 창에서 고르는 상품주문 목록. 많아도 창이 화면을 넘지 않게 목록만 안에서 밀린다. 경고와 확인 단추는 늘 보인다. */
 .wb-scope { max-height: 40vh; overflow-y: auto; }
 .wb-scope__row {
     display: flex;
@@ -233,9 +188,7 @@
 .wb-scope__row--off { color: var(--wb-muted); }
 .wb-scope__note { display: block; font-size: calc(11.5px * var(--wb-fs, 1)); color: var(--wb-muted); }
 
-/* 전체 다시 읽기 진행 막대(2026-09-08) — 지금까지는 글자로만 "45주문 중 12주문 완료" 라
-   말했다. 같은 문장을 눈으로 재는 데 시간이 걸려 관리자가 끝났는지 아닌지 계속 되읽었다.
-   버튼 자체를 막대로 쓴다(마크업 추가 없음). 폭은 JS 가 --wb-prog(0~100)로 넘긴다. */
+/* 모두 다시 읽기를 하는 동안 단추를 진행 막대로 쓴다. 얼마나 갔는지는 스크립트가 --wb-prog 에 0부터 100까지 넣는다. */
 #wb-refresh-all-running {
   position: relative;
   background-image: linear-gradient(

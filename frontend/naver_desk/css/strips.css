@@ -1,7 +1,5 @@
 /* 목록 위의 띠와 전체 내역, 수집 상태. */
-/* ── 유령 주문 띠 (R-2 · 2026-08-25) ──────────────────────────────────
-   실패 띠(빨강 alert)와 **다른 무게**여야 한다. 실패는 방금 누른 것의 결과라 급하고,
-   이건 쌓여 있던 사실이라 접힌 채로 기다린다. 그래서 회색 테두리 + 접기(details)다. */
+/* 결제는 취소됐는데 주문이 남은 집의 띠. 방금 누른 결과가 아니라 쌓여 있던 사실이라 회색으로 접어 둔다. */
 .wb-ghost {
     border: 1px solid var(--wb-line);
     border-left: 3px solid var(--wb-danger-line);
@@ -48,19 +46,16 @@
     font-weight: 600;
 }
 
-/* 확정 전 = 폐기 버튼이 잠긴 행. 색이 잠금 이유를 미리 말한다. */
+/* 확정 전이라 아직 휴지통으로 보낼 수 없는 줄 */
 .wb-ghost__claim--pending { color: var(--wb-warn); }
 
-/* 재결제 기다림 — 사람이 손으로 켠 표시. 휴지통이 잠겼다는 사실을 색으로 먼저 말한다.
-   `claim--pending` 과 같은 경고색을 쓴다: 둘 다 "지금은 못 접는다"는 같은 뜻이다. */
+/* 다시 결제하기를 기다린다는 표시. 아직 접을 수 없다는 뜻이라 확정 전과 같은 색을 쓴다. */
 .wb-ghost__repay {
     color: var(--wb-warn);
     font-weight: 700;
 }
 
-/* 실측 축(2026-09-07) — 실측 전 취소와 실측 후 취소는 회수·정산·응대가 다르다.
-   after 를 가장 세게 말한다 — 사람·차가 이미 나간 비용이라 눈에 들어와야 한다.
-   none 도 흐리게 두지 않는다 — `모른다`는 것도 사실이다. */
+/* 실측 전인지 뒤인지. 실측 뒤의 취소는 이미 비용이 나갔으므로 가장 세게 적는다. 모르는 것도 흐리게 하지 않는다. */
 .wb-ghost__meas { font-size: calc(11px * var(--wb-fs, 1)); }
 .wb-ghost__meas--after { color: var(--wb-danger, #b42318); font-weight: 700; }
 .wb-ghost__meas--before { color: var(--wb-muted); }
@@ -75,8 +70,7 @@
 }
 .wb-ghost__list th { color: var(--wb-muted); font-weight: 600; font-size: calc(11px * var(--wb-fs, 1)); }
 
-/* 띠 줄의 실행 칸 — 불가역 버튼과 열기 링크가 한 줄에 선다(2026-09-01).
-   좁은 화면에서는 줄바꿈해 겹치지 않게 두고, 인라인 스타일은 쓰지 않는다. */
+/* 단추와 링크를 한 줄에 두고, 좁으면 줄을 바꾼다. */
 .wb-ghost__acts {
     display: flex;
     flex-wrap: wrap;
@@ -85,12 +79,10 @@
     align-items: center;
 }
 .wb-ghost__acts .wb-origin-act[disabled] { opacity: .7; }
-/* 실패는 색으로도 말한다 — 문장만 바뀌면 사람이 '보냄'과 구별 못 한다. */
+/* 실패는 색으로도 알린다. */
 .wb-ghost__acts .wb-origin-act--err { color: var(--wb-danger, #b42318); font-weight: 600; }
 
-/* ── 옛 주문 정리 대기 띠 (NVREPAY-02) ────────────────────────────────
-   유령 띠와 **같은 무게**다(쌓여 있던 사실 · 접힌 채 기다린다). 다른 것은 색뿐이다 —
-   유령은 이미 취소된 결제라 빨강, 이건 아직 살아 있어 사람이 접어야 할 일이라 주황. */
+/* 정리를 기다리는 옛 주문의 띠. 결제가 아직 살아 있어 사람이 접어야 하므로 주황을 쓴다. */
 .wb-origins { border-left-color: var(--wb-warn); }
 .wb-origins .wb-ghost__badge {
     background: var(--wb-warn-soft);
@@ -98,13 +90,10 @@
     color: var(--wb-warn);
 }
 .wb-origins .wb-ghost__claim { color: var(--wb-warn); }
-/* 접기 삼각형 옆 버튼이 summary 클릭(펼치기)을 삼키지 않게 자기 영역만 먹는다. */
+/* 띠의 단추는 제 자리만 차지해 접고 펴는 누름을 가로막지 않는다. */
 .wb-origins .wb-ghost__head > .btn { flex: none; }
 
-/* ── 부분 취소 띠 (2026-09-21) ───────────────────────────────────────
-   유령 띠와 같은 생김새를 쓰되 색은 노랑이다 — 이 띠의 모집단은 **네이버가 아직 확정하지
-   않은** 클레임뿐이라(ghost_orders.PARTIAL_PENDING_PHASES) 이 화면의 색 규약(노랑 = 확정
-   전)이 그대로 맞다. 빨강으로 칠하면 담당자가 확정된 것으로 읽는다. */
+/* 일부만 취소한 주문의 띠. 네이버가 아직 확정하지 않은 것뿐이라 노랑을 쓴다. */
 .wb-partial { border-left-color: var(--wb-warn); }
 .wb-partial .wb-ghost__badge {
     background: var(--wb-warn-soft);
@@ -114,32 +103,27 @@
 
 .wb-empty { padding: 40px 16px; text-align: center; color: var(--wb-muted); }
 
-/* ── 전체 이력 (W4) ──────────────────────────────────────────────────── */
-/* 이력 탭 필터도 같은 .wb-chip 을 쓴다 — 생김새 정본은 위 "필터 칩" 절 한 곳뿐이다.
-   (v3 전에는 여기서 검정 알약으로 따로 칠했는데, 한 화면에 켜짐 표시가 두 종류였다) */
+/* 전체 이력 */
+/* 거르는 칩의 모양은 머리 줄 파일에서 정한다. */
 .wb-filters {
     display: flex;
-    /* 칩과 찾기 칸은 높이가 다르다 — 가운데로 맞추지 않으면 한 줄에서 밑선이 어긋난다. */
+    /* 칩과 찾기 칸의 높이가 달라 가운데로 맞춘다. */
     align-items: center;
     gap: 6px;
     padding: 8px 12px;
     flex-wrap: wrap;
     border-bottom: 1px solid var(--wb-line-soft);
-    /* 찾기 라벨·note 가 처리 탭 도구줄(.wb-bar 12px)과 같은 치수로 읽혀야 같은 도구로 보인다.
-       칩은 자기 font-size 를 들고 있어 이 값에 흔들리지 않는다. */
+    /* 찾기의 글자 크기를 처리 탭과 같게 한다. */
     font-size: calc(12px * var(--wb-fs, 1));
 }
 
-/* 찾기는 칩 줄 오른쪽 끝에 세운다 — 왼쪽은 "무엇을 보는가", 오른쪽은 "그 안에서 찾기".
-   .wb-find 정본(위)은 처리 탭과 공유하므로 자리 조정은 여기 스코프에서만 한다. */
+/* 찾기는 오른쪽 끝에 둔다. 칸의 모양은 처리 탭과 함께 쓰므로 자리만 여기서 정한다. */
 .wb-filters .wb-find { margin-left: auto; }
 
-/* 처리 탭 폭(220px)에서는 placeholder 끝 글자('제품')가 잘린다 — 무엇으로 찾을 수 있는지
-   말하는 칸이 그 목록을 못 읽히면 안내가 아니다. 실측 폭(글자 202 + 좌우 여백 18)에 맞춘다. */
+/* 안내 글이 잘리지 않는 너비로 맞춘다. */
 .wb-filters .wb-find__input { width: 240px; }
 
-/* 결정 2: 취소·반품은 이력에서 빼지 않고 회색으로 같은 자리에 남긴다.
-   빼면 "그 주문 어디 갔지" 가 되고, 남기면 같은 자리에서 사실을 확인할 수 있다. */
+/* 취소 · 반품도 빼지 않고 회색으로 같은 자리에 남긴다. */
 .wb-hist--muted td { background: #fafbfc; color: #9aa3af; }
 .wb-hist--muted a:not(.btn) { color: #9aa3af; }
 
@@ -147,9 +131,7 @@
 .wb-pager a { border: 1px solid var(--wb-line); border-radius: 6px; padding: 2px 9px; text-decoration: none; }
 .wb-pager__cur { font-weight: 700; font-variant-numeric: tabular-nums; }
 
-/* ── 실행 결과 띠 (W5, 결정 7) ────────────────────────────────────────
-   .alert 는 전역 스크립트가 5초 뒤 제거한다 — 이 블록에는 반드시
-   data-foms-no-autodismiss 가 붙어야 실패 사유가 증발하지 않는다. */
+/* 처리 결과와 수집 상태. 공용 스크립트가 .alert 를 5초 뒤에 지우므로 템플릿에 data-foms-no-autodismiss 를 꼭 붙인다. */
 .wb-ingest { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;
              margin: 8px 0 12px; padding: 10px 12px; border: 1px solid var(--border, #dee2e6);
              border-radius: 8px; background: rgba(15, 23, 42, .02); }
@@ -158,8 +140,7 @@
 .wb-ingest__sub { font-size: calc(11.5px * var(--wb-fs, 1)); opacity: .75; margin-top: 2px; }
 .wb-ingest__cell--action { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 
-/* 인증 만료일 등록면 — 라벨 옆 작은 글자 하나 + 접힌 날짜 칸.
-   상태 카드는 읽는 자리라 평소에 폼이 보이면 안 된다. */
+/* 인증 만료일을 고치는 단추와 접어 둔 날짜 칸 */
 .wb-ingest__edit {
     margin-left: 6px;
     padding: 0;
@@ -182,7 +163,7 @@
     background: var(--wb-surface);
     color: inherit;
 }
-/* 소급 수집(백필) 날짜 두 칸. 상태 카드 한 칸 안이라 좁다 — 좁아지면 줄바꿈한다. */
+/* 지난 기간을 가져오는 날짜 두 칸. 좁으면 줄을 바꾼다. */
 .wb-backfill__range { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin-top: 4px; }
 .wb-backfill__tilde { color: var(--wb-muted, #6b7280); font-size: calc(12px * var(--wb-fs, 1)); }
 .wb-backfill__input {
@@ -207,11 +188,9 @@
 .wb-result__act { width: 76px; font-weight: 600; white-space: nowrap; }
 .wb-result__at { width: 120px; text-align: right; opacity: .8; font-variant-numeric: tabular-nums; }
 .wb-result__ack { width: 96px; text-align: right; }
-/* 전역 `.btn { padding: 10px 20px !important }`(style-pro-max.css) 때문에 좁은 칸에서
-   "확인함" 이 글자마다 줄바꿈돼 세로로 쪼개졌다(1440 실화면). 패딩은 못 이기므로
-   칸을 넓히고 줄바꿈을 막는다 — 지역 CSS 에 !important 를 더 얹지 않는다. */
+/* 공용 .btn 의 여백이 커서 좁은 칸에서 글자가 쪼개진다. 칸을 넓히고 줄바꿈을 막는다. */
 .naver-workbench .wb-result__ack .btn { white-space: nowrap; font-size: calc(12px * var(--wb-fs, 1)); }
 .wb-result__foot { margin-top: 10px; }
-/* 재시도 진행 문구 — 벌크와 같은 규칙(누른 직후는 아직 워커 전이다). */
+/* 다시 보낸 뒤 진행을 적는 글 */
 .wb-result__note { margin-left: 8px; font-size: calc(11px * var(--wb-fs, 1)); }
 .wb-result__note:empty { display: none; }

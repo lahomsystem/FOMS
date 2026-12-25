@@ -1,20 +1,13 @@
 /* 머리 줄 · 탭 · 거르는 칩 · 고른 것을 모아 처리하는 막대. */
-/* 네이버 수집 워크벤치 — UI 개편 본체 (스펙 2026-08-20-naver-ingest-workbench_SPEC.md).
- *
- * 인라인 스타일 금지 규칙 때문에 전용 파일로 둔다. 색·간격 값은 erp-pro.css 토큰을
- * 쓸 수 있으면 쓰고, 이 화면에만 있는 개념(색띠 3층·2단 대조표)만 여기서 정의한다.
- */
+/* 이 화면에만 있는 색과 크기는 여기서 정하고, 나머지는 공용 값을 쓴다. */
 
 .naver-workbench {
     --wb-line: #dbe1ea;
     --wb-line-soft: #edf1f6;
     --wb-muted: #6b7280;
     --wb-surface-soft: #f6f8fb;
-    /* 이 화면의 강조색 3종. 파랑 = 되돌릴 수 있는 것(선택·필터·열린 집),
-       빨강 = 되돌릴 수 없는 것(취소·반품 **확정**), 노랑 = 아직 확정되지 않은 것
-       (네이버 승인 대기). 아래 규칙은 전부 이 9개만 쓴다.
-       2026-08-28 이전에는 파랑·빨강 2종이었다. 승인 전 취소를 확정과 같은 빨강으로 칠하면
-       담당자가 확정된 것으로 읽고 주문을 접는다 — 그래서 세 번째 색을 늘렸다. */
+    /* 이 화면의 강조색 셋. 파랑은 되돌릴 수 있는 것(고름 · 거르기 · 열린 집), 빨강은 되돌릴 수 없는 것(확정된 취소와 반품), 노랑은 아직 확정되지 않은 것(네이버
+       승인 대기)이다. 승인 전의 취소를 빨강으로 칠하면 담당자가 확정된 줄 알고 주문을 접는다. */
     --wb-accent: #2563eb;
     --wb-accent-soft: #eaf1ff;
     --wb-accent-line: #b9d0ff;
@@ -25,11 +18,7 @@
     --wb-warn-soft: #fef6e0;
     --wb-warn-line: #f0d79a;
 
-    /* 이력 탭 상태 칸이 더 쓰는 색 3종(2026-08-30 · 계약 §5).
-       위 3색(파랑·빨강·노랑)은 "지금 손대는 일"의 색이라 뜻이 이미 박혀 있다 —
-       재활용하면 그 뜻이 흐려진다. 그래서 세 개를 더 연다.
-       초록 = 이미 끝난 일, 보라 = 다른 결제와의 관계, slate = 앞으로도 할 일이 없는 것.
-       **색만으로 구분하지 않는다** — 이 세 색이 쓰이는 자리에는 항상 글자 라벨이 함께 있다. */
+    /* 이력의 상태 칸이 더 쓰는 색 셋. 초록은 끝난 일, 보라는 다른 결제와의 관계, 짙은 회색은 앞으로도 할 일이 없는 것이다. 색만으로 가르지 않도록 늘 글자와 함께 쓴다. */
     --wb-green: #15803d;
     --wb-green-soft: #e7f6ec;
     --wb-green-line: #bfe3ca;
@@ -39,21 +28,14 @@
     --wb-slate: #475569;
     --wb-slate-soft: #eef2f6;
     --wb-slate-line: #dfe6ee;
-    /* 위쪽에 이미 붙어 있는 것 = 전역 nav(`.layout-global-nav`, sticky·z-index 1000).
-       이 화면의 두 줄이 `top: 0` 이면 **그 밑에 깔려** 스크롤할 때 사라진 것처럼 보인다
-       (2026-08-25 신고. 실제로는 sticky 가 맞았고 z-index 싸움에서 진 것이다).
-       nav 높이는 폭에 따라 67 -> 97 -> 121 -> 169px 로 변해서(1920/992/900/768 실측)
-       고정값을 쓸 수 없다 — JS 가 실측해 이 변수에 넣는다. 기본값은 데스크톱 실측치다. */
+    /* 화면 위에 이미 붙어 있는 공용 메뉴의 높이. 비켜 주지 않으면 이 화면의 두 줄이 그 밑에 깔려 사라진 것처럼 보인다. 높이가 너비마다 달라 스크립트가 재서 넣고, 여기
+       값은 재기 전에 쓴다. */
     --wb-nav-h: 67px;
-    /* 글자 크기 배율. 이 파일의 모든 font-size 는 `calc(Npx * var(--wb-fs))` 다 —
-       브라우저를 80% 로 축소해 쓰는 사용자에게 11~12px 는 9~10px 로 보인다(2026-08-24 지적).
-       값은 스트립의 글자 크기 버튼이 JS 로 바꾸고 localStorage 에 남긴다. */
+    /* 글자 크기 배율. 이 화면의 글자 크기는 모두 이 값을 곱한다. 글자 크기 단추가 바꾸고 브라우저에 적어 둔다. */
     --wb-fs: 1;
 }
 
-/* ── 글자 크기 조절 (스트립 오른쪽) ───────────────────────────────────
-   전역 `.btn { padding: 10px 20px !important }` 을 피하려고 .btn 을 쓰지 않는다 —
-   좁은 칸에서 글자가 세로로 쪼개지던 그 함정이다. */
+/* 글자 크기 단추. 공용 .btn 은 좌우 여백이 커서 좁은 칸에서 글자가 세로로 쪼개지므로 쓰지 않는다. */
 .wb-fs { display: inline-flex; align-items: center; gap: 2px; }
 
 .wb-fs__btn {
@@ -65,7 +47,7 @@
     border-radius: 5px;
     background: #fff;
     color: var(--wb-muted);
-    font-size: 13px;          /* 이 버튼만 배율에서 뺀다 — 조절기가 같이 커지면 손이 따라간다 */
+    font-size: 13px;          /* 이 단추는 글자 크기를 따라 커지지 않는다. 커지면 누르던 자리가 움직인다. */
     cursor: pointer;
 }
 
@@ -80,11 +62,7 @@
     font-variant-numeric: tabular-nums;
 }
 
-/* ── 머리줄(이름 + 탭 + 사실) · 도구줄(필터 + 정렬 + 찾기) ────────────
-   담당자는 76줄을 훑는다. 예전에는 이름·탭·칩·도구가 **네 줄**을 먹었고 그중 둘만
-   스크롤을 따라와서, 아래로 내려가면 "몇 집 남았는지"와 "어떤 필터인지"가 사라졌다.
-   둘로 접고 **둘 다** 따라오게 한다 — 고정 높이는 예전(탭+도구)과 같은데 보이는 사실은
-   두 배다. 크롬을 더 얹지 않는다: 배경 흰색, 아래 실선 1px, 그게 전부. */
+/* 머리줄(이름 · 탭 · 사실)과 도구줄(거르기 · 정렬 · 찾기). 아래로 내려가도 몇 집 남았는지와 무엇으로 걸렀는지 보이게 둘 다 위에 붙인다. */
 .wb-bar {
     display: flex;
     align-items: center;
@@ -103,10 +81,7 @@
     padding: 6px 0 0;
 }
 
-/* 도구줄은 머리줄 **바로 아래**에 선다. 머리줄 높이 = 패딩 6 + 탭(패딩 18 + 테두리 1 +
-   글자줄 20×배율) + 테두리 1. 이 화면은 글자를 단계로 키울 수 있어(--wb-fs) 고정값을
-   쓰면 크게 키웠을 때 두 줄이 겹친다. z-index 는 머리줄보다 낮다 — 겹치는 순간
-   위쪽이 이겨야 자연스럽다. 여기에 전역 nav 높이가 한 번 더 더해진다(--wb-nav-h). */
+/* 도구줄은 머리줄 바로 아래에 붙는다. 글자를 키우면 머리줄도 높아지므로 배율을 곱해 셈한다. 겹치는 순간에는 머리줄이 위로 온다. */
 .wb-bar--tools {
     top: calc(var(--wb-nav-h, 67px) + 26px + 20px * var(--wb-fs, 1));
     z-index: 2;
@@ -117,7 +92,7 @@
 .wb-bar__title { font-size: calc(15px * var(--wb-fs, 1)); font-weight: 700; white-space: nowrap; }
 .wb-bar__spacer { flex: 1; }
 
-/* 탭 배지가 못 말하는 사실만 여기 남는다. 무게를 낮춘다 — 주 숫자는 탭 배지다. */
+/* 탭의 숫자가 못 말하는 사실만 흐리게 적는다. */
 .wb-bar__fact { color: var(--wb-muted); white-space: nowrap; }
 .wb-bar__fact b { color: #111827; font-weight: 600; font-variant-numeric: tabular-nums; }
 .wb-bar__fact--quiet { font-size: calc(11px * var(--wb-fs, 1)); }
@@ -135,7 +110,7 @@
 
 .wb-bar__locked b { color: #111827; font-weight: 600; }
 
-/* 두 조작 묶음 사이의 경계. 글자 대신 1px 선 하나로 가른다(크롬 최소). */
+/* 두 묶음을 가르는 선 */
 .wb-bar__sep {
     width: 1px;
     align-self: stretch;
@@ -143,7 +118,7 @@
     background: var(--wb-line);
 }
 
-/* ── 탭: 머리줄 안에 산다(sticky·배경·테두리는 .wb-bar 가 든다) ────────── */
+/* 탭. 위에 붙는 것과 바탕은 머리줄이 맡는다. */
 .wb-tabs { display: flex; gap: 2px; }
 
 .wb-tab {
@@ -171,8 +146,7 @@
 
 .wb-tab[aria-selected="true"] .wb-tab__n { background: var(--wb-accent-soft, #eaf1ff); color: var(--wb-accent, #2563eb); }
 
-/* ── 필터 칩 (v3): 없어진 탭 2개(발주확인 전·취소·반품)가 여기로 내려왔다.
-      칩은 같은 목록을 거를 뿐이라 탭처럼 보이면 안 된다 — 알약형·연한 배경. ── */
+/* 거르는 칩. 같은 목록을 거를 뿐이라 탭처럼 보이지 않게 알약 모양으로 그린다. */
 .wb-chips {
     display: inline-flex;
     align-items: center;
@@ -202,23 +176,21 @@
     font-weight: 600;
 }
 
-/* 취소·반품 칩 — 켰을 때만 붉어진다. 꺼져 있을 때까지 붉으면 "지금 사고" 로 읽힌다. */
+/* 취소 · 반품 칩은 켰을 때만 붉다. 꺼져 있을 때도 붉으면 사고가 난 것처럼 보인다. */
 .wb-chip--danger[aria-pressed="true"] {
     background: var(--wb-danger-soft, #fdeaea);
     border-color: var(--wb-danger-line, #f3c2c2);
     color: var(--wb-danger, #b91c1c);
 }
 
-/* 칩 안의 집 수. b/`.wb-chip__n` 어느 쪽으로 마크업해도 같게 보이도록 둘 다 문다. */
+/* 칩 안의 집 수 */
 .wb-chip b,
 .wb-chip__n { font-variant-numeric: tabular-nums; font-weight: 700; }
 
-/* 처리 탭 칩 줄은 필터 자체가 주 조작이라 이력 탭 필터보다 한 치수 크다. */
+/* 처리 탭의 칩은 이력 탭의 것보다 한 치수 크다. */
 .wb-chips .wb-chip { padding: 5px 12px; font-size: calc(12px * var(--wb-fs, 1)); }
 
-/* ── 벌크 바 (v3): 고른 게 있을 때만 나타난다.
-      기본 display:none, JS 가 `.on` 을 붙이면 display:flex.
-      상시 노출하면 "여러 집 한꺼번에 보내기" 가 기본 동작처럼 보인다(불가역 위험). ── */
+/* 고른 것이 있을 때만 나타나는 막대. 늘 보이면 여러 집에 한꺼번에 보내는 것이 보통 하는 일처럼 보인다. */
 #wb-bulk {
     display: none;
     align-items: center;
@@ -235,16 +207,11 @@
 #wb-bulk.on { display: flex; }
 #wb-bulk-n { font-weight: 700; color: var(--wb-accent, #2563eb); font-variant-numeric: tabular-nums; }
 .wb-bulk__spacer { flex: 1; }
-/* 벌크 진행 문구 — 비어 있으면 자리를 차지하지 않는다(폴링 대신 여기로 말한다). */
+/* 보내는 중에 적는 글. 비어 있으면 자리를 차지하지 않는다. */
 .wb-bulk__note { font-size: calc(11px * var(--wb-fs, 1)); color: var(--wb-accent, #2563eb); }
 .wb-bulk__note:empty { display: none; }
 
-/* 잠긴 체크박스는 탭을 **행에게 넘긴다**.
-   disabled 폼 컨트롤은 click 이벤트를 아예 내지 않아서, 마우스가 없는 기기에서는
-   "왜 못 고르는지"(title)를 읽을 방법이 없었다. 포인터를 통과시키면 같은 탭이
-   a.wb-row 에 닿아 상세가 열리고, 사유는 거기 상시 문구·배지로 이미 적혀 있다.
-   활성 체크박스는 그대로다 — :disabled 에만 건다. */
+/* 잠긴 칸을 누르면 줄이 대신 받아 상세가 열린다. 잠긴 칸은 누름을 받지 않아, 마우스가 없는 기기에서는 왜 못 고르는지 읽을 길이 없었다. */
 .wb-pick:disabled { pointer-events: none; }
-/* 전역 `.btn { padding: 10px 20px !important }`(style-pro-max.css) 대응 — 다른 좁은 칸과
-   같은 함정이라 같은 처방(줄바꿈만 막는다, !important 를 더 얹지 않는다). */
+/* 공용 .btn 의 여백이 커서 좁은 칸에서 글자가 쪼개진다. 줄바꿈만 막는다. */
 .naver-workbench #wb-bulk .btn { white-space: nowrap; font-size: calc(12px * var(--wb-fs, 1)); }

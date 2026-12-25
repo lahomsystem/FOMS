@@ -1,14 +1,8 @@
 /* 휴대폰에서 화면을 가득 덮는 상세와 아래 막대, 띠의 카드. */
 @media (max-width: 767.98px) {
 
-    /* ══ 폰 3·4단계 (2026-09-29 목업 · ≤767.98px) ═══════════════════════════════
-       3단계 — 전체 화면 상세 층: 행을 누르면 상세가 목록 **아래**가 아니라 화면을 덮는 층으로 열린다.
-       목록은 제자리(스크롤 그대로)라 `‹ 목록` 이 같은 자리로 돌려놓는다. 층 = #wb-layer(fixed, 자기 스크롤),
-       열림 상태는 body.wb-detail-open 하나다 — 전체 다시 그리기(softRefresh)가 루트를 갈아도 body 는 남는다.
-       z-index 는 모달 백드롭(1050)보다 위다: fixed 층은 쌓임 맥락을 만들어 pane 안 불가역 모달이 그 안에
-       갇히는데, 층이 백드롭보다 아래면 백드롭이 모달을 덮어 단건 조작이 전부 막힌다(2026-08-23 치명-2 와
-       같은 함정). 대신 백드롭이 층 뒤로 숨으므로 어둡게 하기는 층 안 모달이 맡는다.
-       4단계 — 이력 탭 ADMIN 수집 상태: 한 줄 카드 + [관리] 시트(같은 카드를 시트 안으로 옮긴다). */
+    /* 줄을 누르면 상세가 화면을 덮는다. 목록은 뒤에 그대로 있어 돌아가면 같은 자리다. 열렸는지는 body 에 적어 화면을 새로 그려도 남는다. 묻는 창이 상세 안에 있으므로,
+       창 뒤의 어두운 막보다 위에 놓아야 창을 누를 수 있다. */
     .wb-layer { display: none; }
     body.wb-detail-open { overflow: hidden; }
     body.wb-detail-open .wb-layer {
@@ -23,7 +17,7 @@
     }
     .wb-layer .modal.show { background: rgba(20, 23, 28, .55); }
 
-    /* ── 위 막대: ‹ 목록 · 이름 / 상태 · N / M · 이전 · 다음 ── */
+    /* 위 막대: 목록 · 이름과 상태 · 몇 번째 · 앞뒤 */
     .wb-layer__bar {
         position: sticky;
         top: 0;
@@ -74,19 +68,17 @@
         font-size: calc(15px * var(--wb-fs, 1));
         line-height: 1.1;
     }
-    .wb-layer__step-t { order: 1; font-size: calc(11px * var(--wb-fs, 1)); font-weight: 700; }   /* 두 버튼 모두 화살표 아래 글자 */
+    .wb-layer__step-t { order: 1; font-size: calc(11px * var(--wb-fs, 1)); font-weight: 700; }   /* 화살표 아래에 글자를 둔다. */
     .wb-layer__step[aria-disabled="true"] { color: #6b7380; cursor: default; }
     .wb-pane-back:focus-visible,
     .wb-layer__step:focus-visible { outline: 2px solid #4a55b8; outline-offset: -2px; }
 
-    /* ── 본문: pane 그대로(요약 → 경고 → 대조 → 상품주문 순서는 파셜이 이미 그렇다) ──
-       액션 줄의 **버튼만** 숨긴다. 원래 버튼은 문서에 그대로 있고 아래 막대·시트의 대리 버튼이
-       누른다(id·모달·핸들러 한 벌). 액션 줄 안의 경고 띠와 ERP 규격 입력 링크, 이유 줄은 남는다. */
+    /* 본래 단추는 숨기고 아래 막대와 시트의 단추가 대신 누른다. 경고와 까닭, 규격을 넣는 링크는 남긴다. */
     body.wb-detail-open .wb-layer > #wb-pane { flex: 1 0 auto; padding: 8px; }
     #wb-pane .wb-acts > button,
-    #wb-pane .wb-acts > button.btn { display: none; }   /* 위 `#wb-pane .wb-acts .btn`(inline-flex)보다 세다 */
+    #wb-pane .wb-acts > button.btn { display: none; }   /* 위의 단추 규칙보다 세게 잡는다. */
 
-    /* ── 아래 고정 막대: 주 버튼 하나 + 더보기 ── */
+    /* 아래 막대: 주 단추 하나와 더 보기 */
     .wb-layer__acts {
         position: sticky;
         bottom: 0;
@@ -110,7 +102,7 @@
         min-width: 96px;
         min-height: 52px;
         padding: 0 16px;
-        border: 1px solid #6b7380;           /* 흰 바탕 4.8:1 — 누르는 곳 테두리 */
+        border: 1px solid #6b7380;           /* 흰 바탕 4.8:1 (누르는 자리의 테두리) */
         border-radius: 12px;
         background: #ffffff;
         color: #14171c;
@@ -119,17 +111,16 @@
     }
     .wb-layer__primary[hidden] + .wb-layer__more { flex: 1 1 auto; }
     .wb-layer__more:focus-visible { outline: 2px solid #4a55b8; outline-offset: 2px; }
-    /* pane 을 불러오는 동안(N-02) — 누름은 JS 가 버리고, 모양은 잠김(보조 글자 #4b525d on #eef0f3 6.9:1).
-       주 버튼은 화면 전체 `.naver-workbench .btn-primary`(!important)를 같은 무기로 이긴다(끈 상태 규칙과 같은 꼴). */
+    /* 옆 창을 받는 동안에는 잠긴 모양으로 보인다. 누름은 스크립트가 버린다. */
     .naver-workbench .wb-layer__primary[aria-disabled="true"],
     .wb-layer__more[aria-disabled="true"] {
         border-color: #dde1e6;
-        background: #eef0f3 !important;
-        color: #4b525d !important;
+        background: #eef0f3 !important; /* noqa: FOMS1 — 공용 단추 규칙이 !important 다 */
+        color: #4b525d !important; /* noqa: FOMS1 — 공용 단추 규칙이 !important 다 */
         cursor: progress;
     }
 
-    /* ── 더 할 일 시트(모양은 상태 시트 .wb-hsheet 를 그대로 쓴다) ── */
+    /* 더 할 일을 모은 시트. 모양은 상태 시트와 같다. */
     .wb-more__list { margin: 0; padding: 4px 0 0; list-style: none; }
     .wb-more__opt {
         display: flex;
@@ -148,16 +139,16 @@
     }
     .wb-more__label { font-size: calc(16px * var(--wb-fs, 1)); font-weight: 700; }
     .wb-more__why { color: #4b525d; font-size: calc(13px * var(--wb-fs, 1)); line-height: 1.4; }
-    /* 결과 한 줄(N-01) — 네이버로 나가면 주의 색(흰 바탕 5.0:1), 아니면 보조 글자. */
+    /* 네이버로 나가는 일이면 주의하는 색으로 적는다. */
     .wb-more__fx { color: #4b525d; font-size: calc(13px * var(--wb-fs, 1)); font-weight: 700; }
     .wb-more__fx--send { color: #b45309; }
     .wb-more__opt--danger .wb-more__label { color: #b91c1c; }      /* 흰 바탕 6.5:1 */
-    /* 못 누르는 것은 숨기지 않고 흐리게 — 이유 줄은 그대로 읽힌다(#6b7380 = 흰 바탕 4.8:1). */
+    /* 못 누르는 것은 숨기지 않고 흐리게 둔다. 까닭은 읽힌다. */
     .wb-more__opt[aria-disabled="true"] { cursor: not-allowed; }
     .wb-more__opt[aria-disabled="true"] .wb-more__label { color: #6b7380; font-weight: 600; }
     .wb-more__opt:focus-visible { outline: 2px solid #4a55b8; outline-offset: -2px; }
 
-    /* ── 4단계: 이력 탭 수집 상태 = 한 줄 카드 + [관리] ── */
+    /* 이력 탭의 수집 상태를 한 줄로 보인다. */
     .wb-icard {
         display: flex;
         align-items: center;
@@ -201,7 +192,7 @@
     }
     .wb-icard__manage:focus-visible { outline: 2px solid #4a55b8; outline-offset: 2px; }
 
-    /* 카드(칸 5개)는 제자리에서 숨고, 시트가 열리면 JS 가 시트 안으로 옮긴 같은 카드가 보인다. */
+    /* 수집 카드는 제자리에서 숨고, 시트를 열면 그 안으로 옮겨져 보인다. */
     #wb-ingest-status { display: none; }
     .wb-asheet #wb-ingest-status {
         display: block;
@@ -219,7 +210,7 @@
     .wb-asheet .wb-ingest__desk { display: none; }
     .wb-asheet .wb-ingest__phone { display: block; }
     .wb-asheet .wb-ingest__edit { min-height: 44px; padding: 0 8px; font-size: calc(14px * var(--wb-fs, 1)); }
-    /* 지금 수집 — 폰에서는 큰 초록 대신 연한 보라 테두리(목업). 되돌릴 일이 없는 조작이라 주 버튼이 아니다. */
+    /* 지금 수집. 네이버에 보내지 않는 일이라 주 단추로 그리지 않는다. */
     .wb-asheet #wb-run-now {
         min-height: 44px;
         padding: 0 20px;
@@ -231,12 +222,11 @@
         font-weight: 800;
     }
     .wb-asheet #wb-backfill-run { min-height: 44px; padding: 0 16px; border-radius: 12px; font-size: calc(15px * var(--wb-fs, 1)); }
-    /* 날짜 칸 16px — 아이폰이 포커스 때 화면을 키우지 않는다. */
+    /* 날짜 칸의 글자가 16px 보다 작으면 아이폰이 화면을 키운다. */
     .wb-asheet .wb-backfill__input,
     .wb-asheet .wb-expiry__input { min-height: 44px; font-size: calc(16px * var(--wb-fs, 1)); }
 
-    /* ── P0 안전(2026-09-30): 시트 맨 아래 닫기 줄 · 확인 시트 ──
-       맨 아래 줄은 시트가 길어 안쪽이 스크롤돼도 엄지 자리에 붙어 있다(sticky). */
+    /* 시트의 맨 아래 닫기 줄은 안이 길어도 늘 보인다. */
     .wb-hsheet__foot {
         position: sticky;
         bottom: 0;
@@ -276,13 +266,8 @@
         font-weight: 800;
     }
 
-    /* ══ P1 과업 (2026-09-30 · 감사 원장 N-04·N-05·N-06·N-07·N-09·N-10·N-14·N-36) ══════════════
-       데스크톱은 이 절의 영향을 받지 않는다(폰 미디어 쿼리 안). N-08(채움 배지)만 모든 폭 규칙이다(위). */
 
-    /* ── N-06 머리 고정: 탭 줄 + 도구줄(보기 칩 · 정렬 · 찾기)이 스크롤을 따라온다 ──
-       머리줄은 음수 top(--wb-head-stick)으로 붙어 제목·사실 줄은 올라가고 탭 줄만 남는다. 도구줄은
-       그 밑(--wb-tools-top)에 붙는다. 두 값은 JS(syncStickyHead)가 줄 높이를 재서 넣는다 — 사실 줄·진행
-       문구가 있으면 높이가 달라진다. 목록 채우기(줄 수·순서)는 건드리지 않는다. */
+    /* 아래로 내려도 탭과 도구줄은 남는다. 얼마나 올려 붙일지는 스크립트가 줄 높이를 재어 넣는다. */
     .naver-workbench .wb-bar--head {
         position: sticky;
         top: var(--wb-head-stick, 0px);
@@ -294,13 +279,10 @@
         z-index: 3;
         box-shadow: 0 4px 8px -6px rgba(20, 23, 28, .25);
     }
-    /* 360 폭에서 정렬 + 찾기가 한 줄에 서게 찾기 칸 하한을 낮춘다(고정 머리 높이를 줄인다). */
+    /* 좁은 휴대폰에서도 정렬과 찾기가 한 줄에 놓이게 한다. */
     .wb-bar--tools .wb-find { flex: 1 1 120px; }
 
-    /* ── N-07 · N-36 체크 칸: 고를 수 있는 줄에만, 링크 밖 52px 칸 ──
-       고를 수 없는 줄은 체크박스를 그리지 않고(흐린 체크박스 0개) 내용이 줄 폭 전체를 쓴다.
-       고를 수 있는 줄은 색띠 오른쪽 52px 칸 전체(줄 높이 전체)가 체크 칸이다 — 누르면 체크될 뿐
-       상세가 열리지 않는다(체크 칸은 링크 밖 형제라 링크에 닿지 않는다). */
+    /* 고를 수 있는 줄에만 52px 짜리 고르는 칸을 둔다. 줄 높이 전체가 눌리고, 눌러도 상세는 열리지 않는다. 고를 수 없는 줄은 내용이 너비를 다 쓴다. */
     .wb-row,
     .wb-row--pick { grid-template-columns: 5px minmax(0, 1fr); }
     .wb-row__pickslot { display: none; }
@@ -315,13 +297,11 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        width: 60px;                         /* 틈 4 + 칸 52 + 틈 4 — 줄 높이 전체가 누르는 자리 */
+        width: 60px;                         /* 양쪽 틈 4px 을 더한 너비다. */
         cursor: pointer;
     }
 
-    /* ── N-09 잠긴 줄 대비: 흐림(opacity .62, 2.40:1) 대신 옅은 면 + 보조 글자 ──
-       #4b525d on #f7f8fa = 7.3:1. 상태 배지는 채움 대신 옅은 바탕 라벨(위험 #b91c1c on #fef2f2 5.91:1,
-       회색 #4b525d on #eef0f3 6.9:1). 끊긴 띠 · 이름 취소선 · '손대지 않음' 글자는 그대로다. */
+    /* 누를 수 없는 줄은 흐리게 하지 않고 옅은 바탕으로 가른다. 끊긴 띠와 취소선은 그대로 둔다. */
     .wb-row--stop .wb-row__body,
     .wb-row--locked .wb-row__body { opacity: 1; }
     .wb-row--stop,
@@ -335,17 +315,15 @@
     .wb-row--locked .wb-row__when { color: #4b525d; }
     .wb-can--stop { color: #4b525d; }
     .naver-workbench .wb-row__line3 .badge.bg-danger {
-        background-color: #fef2f2 !important;
-        color: #b91c1c !important;
+        background-color: #fef2f2 !important; /* noqa: FOMS1 — 부트스트랩의 배지 색이 !important 다 */
+        color: #b91c1c !important; /* noqa: FOMS1 — 부트스트랩의 배지 색이 !important 다 */
     }
     .naver-workbench .wb-row__line3 .badge.bg-secondary {
-        background-color: #eef0f3 !important;
-        color: #4b525d !important;
+        background-color: #eef0f3 !important; /* noqa: FOMS1 — 부트스트랩의 배지 색이 !important 다 */
+        color: #4b525d !important; /* noqa: FOMS1 — 부트스트랩의 배지 색이 !important 다 */
     }
 
-    /* ── N-04 · N-35 경고 띠 표 → 주문마다 카드 ──
-       요약 띠를 펼치면 안의 띠도 함께 펴진다(접기 한 번 · JS openAlertStrips). 표 칸은 위에서 아래로
-       쌓이고, 마지막 칸(할 일·열기)의 버튼은 한 줄에 반씩(44px) — 가로 스크롤 없이 늘 보인다. */
+    /* 띠 안의 표를 주문마다 카드로 편다. 단추는 한 줄에 둘씩 놓아 옆으로 밀지 않아도 보인다. */
     .wb-scroll > .wb-ghost__list,
     .wb-scroll > .wb-result__list { display: block; min-width: 0; }
     .wb-ghost__list thead { display: none; }
@@ -386,7 +364,7 @@
         align-items: center;
         gap: 8px;
         margin-top: 6px;
-        text-align: left !important;         /* `.text-end`(!important) 를 이긴다 — 카드는 왼쪽부터 */
+        text-align: left !important; /* noqa: FOMS1 — 부트스트랩의 .text-end 가 !important 다 */
     }
     .wb-ghost__list td:last-child > .btn,
     .wb-result__list td:last-child > .btn {
@@ -400,7 +378,7 @@
         line-height: 1.25;
     }
     .wb-ghost__list td:last-child > :not(.btn) { order: 1; flex: 1 1 100%; }
-    /* 표 머리가 없는 카드에서 뜻이 빈 칸(예: `없음`)에만 이름표를 붙인다(`data-label`). */
+    /* 표 머리가 없어 뜻을 알기 어려운 칸에만 이름을 붙인다. */
     .wb-ghost__list td[data-label]::before {
         content: attr(data-label) " · ";
         color: #4b525d;

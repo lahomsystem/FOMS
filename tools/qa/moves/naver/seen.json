@@ -2562,6 +2562,12 @@
    "rest": {},
    "text": "1877b43b9ffcdbd9"
   },
+  "R18-u3": {
+   "pairs": {},
+   "reads": {},
+   "rest": {},
+   "text": "1f126a5d33150b73"
+  },
   "R18-u4": {
    "pairs": {
     "static/js/admin/naver-workbench.js:ACTIONS → frontend/naver_desk/phone/primary.ts:ACTIONS": {"old": "b27557c771bdd3ea", "new": "db260153e5e9d260", "verdict": "다름"},
