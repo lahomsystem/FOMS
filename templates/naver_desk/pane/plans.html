@@ -12,7 +12,7 @@
                             aria-label="닫기"></button>
                 </div>
 
-                {# ── 1. 붙이기 ───────────────────────────────────────────── #}
+                {# 1. 붙이기 #}
                 <div class="wb-plan__row">
                     <div class="wb-plan__n">1</div>
                     <div class="wb-plan__body">
@@ -26,21 +26,18 @@
                             {{ '{:,}'.format(selected.household.amount_total) }}원 —
                             새 주문을 만들지 않는다.
                         </div>
-                        {# 취소 처리 갈래는 붙이지 않는다 — 휴지통에 든 주문에 새 집을 묶으면
-                           '주문 만들기' 가 막혀 사람이 되돌리기를 한 번 더 눌러야 한다. #}
+                        {# 휴지통에 보내는 길에서는 붙이지 않는다. 휴지통 주문에 붙이면 '주문 만들기'가 막힌다. #}
                         <div class="wb-plan__d wb-plan__d--warn" data-plan-when="DISCARD">
                             취소 처리를 고르면 <b>붙이지 않는다</b> — 새 주문은 큐에 그대로 남는다.
                         </div>
                     </div>
                 </div>
 
-                {# ── 2. ERP 기존 주문 (갈래) ───────────────────────────────── #}
+                {# 2. 있던 주문을 어떻게 할지 #}
                 <div class="wb-plan__row">
                     <div class="wb-plan__n">2</div>
                     <div class="wb-plan__body">
-                        {# 2026-09-04: 태그와 제목이 **실제 갈래 수**를 따라간다. 예전에는
-                           고를 수 있는 것이 승계 하나뿐인 화면에도 `선택 필요` 가 붙어,
-                           담당자가 없는 선택을 찾느라 시간을 태웠다. #}
+                        {# 고를 것이 하나뿐이면 '선택 필요'라고 적지 않는다. #}
                         <div class="wb-plan__h">
                             {% if cand.reconcile.REPAY.can_discard %}
                             기존 주문 #{{ cand.order_id }} 를 어떻게 할까요
@@ -56,10 +53,7 @@
                             <span class="wb-fork__body">
                                 <b>승계 — 주문을 살려 둔다</b>
                                 <span class="wb-fork__d">실측·도면·첨부·이력이 그대로 남는다.</span>
-                                {# 2026-09-10 사용자 지시(ERP 도크와 같은 규칙): 결제 금액 **한 줄**만 — 예약금 목표액·
-                                   "지금 값에 더해 고치세요" 문장·"시스템이 넣지 않는다" 안내는 뺐다. 금액은 지금 집(새 결제)의
-                                   합계(`deposit.new_amount`). 전부 환불된 옛 결제(verb `그대로`)만 짧은 표식을 단다 —
-                                   그 돈을 예약금에 옮기면 잔금이 그만큼 틀린다. #}
+                                {# 새 결제의 금액 한 줄만 적는다(`deposit.new_amount`). 모두 환불된 옛 결제에만 짧은 표시를 단다. 그 돈을 예약금에 옮기면 잔금이 틀린다. #}
                                 {% for rel in ('REPAY', 'ADDON') %}
                                 <span class="wb-fork__money" data-plan-rel="{{ rel }}">
                                     <b>{{ '추가 결제' if rel == 'ADDON' else '재결제' }}</b>
@@ -69,11 +63,7 @@
                                 {% endfor %}
                             </span>
                         </label>
-                        {# 2026-09-04: 잠금 축이 **단계**에서 **옛 결제 확정 여부**로 바뀌었다
-                           (유령 주문 띠와 같은 규칙 — repay_reconcile.discard_policy).
-                           접수 이후 단계는 잠그지 않고 **관리자 + 사유**를 요구한다.
-                           비활성 갈래를 통째로 숨기지 않는 이유: 왜 못 접는지 모르면
-                           담당자가 다른 화면에서 임의 삭제를 시도한다. #}
+                        {# 옛 결제의 취소가 확정됐는지로 잠근다. 접수를 지난 주문은 관리자가 사유를 적어야 한다. 고를 수 없는 길도 숨기지 않고 까닭을 적는다. #}
                         <label class="wb-fork {% if not cand.reconcile.REPAY.can_discard %}wb-fork--off{% endif %}">
                             <input type="radio" class="wb-fork__pick"
                                    name="wb-fork-{{ cand.order_id }}" value="DISCARD"
@@ -94,8 +84,7 @@
                             </span>
                         </label>
                         {% if cand.reconcile.REPAY.can_discard and cand.reconcile.REPAY.discard_needs_reason %}
-                        {# 사유 칸은 갈래 라벨 **밖**에 둔다 — 라벨 안에 넣으면 label 이
-                           중첩되고, 칸을 누르는 것이 라디오를 누르는 것이 된다. #}
+                        {# 사유 칸은 고르는 이름표 밖에 둔다. 안에 두면 칸을 누를 때 고르기까지 눌린다. #}
                         <div class="wb-fork__reason" data-plan-when="DISCARD">
                             <span>왜 접나요? (한 줄)</span>
                             <input type="text" class="form-control form-control-sm wb-plan-reason"
@@ -105,7 +94,7 @@
                     </div>
                 </div>
 
-                {# ── i. 네이버 옛 결제 — 상태만 본다(호출 0) ────────────────── #}
+                {# 옛 네이버 결제의 상태. 보기만 한다. #}
                 <div class="wb-plan__row wb-plan__row--info">
                     <div class="wb-plan__n wb-plan__n--info">i</div>
                     <div class="wb-plan__body">
@@ -114,10 +103,7 @@
                             <span class="wb-plan__tag">호출 0</span>
                         </div>
                         {% if cand.naver_alive_rows %}
-                        {# 예전에는 여기서 "고객이 취소하거나 판매자센터에서 처리합니다"라고
-                           말했다. NVREPAY-01 로 **정리 뒤 관계 블록에서 옛 주문을 열어
-                           처리**할 수 있게 됐으므로 그 문장은 거짓이 됐다. 화면이 자기
-                           자신과 모순되는 상태를 남기지 않는다. #}
+                        {# 옛 주문은 정리한 뒤 '관계' 칸에서 열어 처리한다. #}
                         <div class="wb-plan__d wb-plan__d--warn">
                             <b>살아 있는 옛 결제</b>:
                             {% for row in cand.naver_alive_rows %}
@@ -131,10 +117,8 @@
                         <a class="btn btn-sm btn-outline-secondary" target="_blank" rel="noopener"
                            href="{{ selected.seller_center_url }}">네이버 판매자센터 열기 ↗</a>
                         {% elif cand.naver_claim_code in ('all_pending', 'all_mixed') %}
-                        {# 확정 전에 "할 일 없음"이라고 적으면 화면이 거짓말을 한다 — 취소가
-                           거부되면 그 결제는 살아 있다(2026-08-28). #}
+                        {# 취소가 확정되기 전에는 '할 일 없음'이라고 적지 않는다. 거절되면 그 결제는 살아 있다. #}
                         <div class="wb-plan__d wb-plan__d--warn">
-                            {# 맺음말 훈수는 뗐다 — 사유 정본은 아래 run_block. #}
                             옛 주문 <b>{{ cand.naver_claim_label }}</b> — 네이버가 아직 확정하지
                             않았습니다.
                         </div>
@@ -146,25 +130,7 @@
                         {% else %}
                         <div class="wb-plan__d">이 주문에 붙은 네이버 수집분이 없습니다.</div>
                         {% endif %}
-                        {# ── 옛 결제 승인 2종(2026-09-07) ────────────────────────
-                           바로 위 문장("네이버가 아직 확정하지 않았습니다")은 **확정시킬
-                           방법**을 이 화면에 두지 않았다. 담당자는
-                           판매자센터로 나가야 했다. 그 문장을 지우지 않고 그 아래에 버튼을
-                           붙인다 — 그 문장이 곧 이 버튼이 필요한 이유다.
-
-                           조건은 라우트와 **같은 셋**이다: 승인 게이트 ON + 권한(ADMIN·MANAGER)
-                           + 대상 1건 이상. 한쪽만 열면 눌린 버튼이 403 을 받는다(워크벤치
-                           게이트는 이 pane 자체가 그 안에서만 렌더되므로 이미 만족한다).
-
-                           대상은 **서버 술어**(`fulfillment.is_cancel_approvable` /
-                           `is_return_approvable`)가 이미 골라 뒀다. 화면은 다시 고르지도
-                           세지도 않고 `targets|length` 만 되읽는다 — 불가역 경로에서 화면이
-                           자기 방식으로 세면 "9건 승인합니다"라고 적어 놓고 서버는 1건만
-                           보내는 과대 진술이 되고, 그게 곧 사고다.
-
-                           읽는 길은 **정리 계획 하나뿐**이다(`cand.reconcile.REPAY.…`).
-                           `cand` 에서 직접 읽으면 같은 값에 길이 둘이 되어 한쪽만 고치는
-                           경로가 열린다. 관계(REPAY/ADDON)와 무관한 값이라 REPAY 를 읽는다. #}
+                        {# 옛 결제를 승인하는 단추. 기능이 켜져 있고, 관리자나 매니저이고, 승인할 것이 있을 때만 그린다. 서버와 조건이 같다. 대상은 서버가 골랐고 화면은 그 수만 적는다. 값은 정리 계획(`cand.reconcile.REPAY`)에서만 읽는다. #}
                         {% if cancel_approve_enabled and claim_approve_can_act %}
                         {% for g in cand.reconcile.REPAY.naver_cancel_approve_groups %}
                         {% if g.targets %}
@@ -175,8 +141,7 @@
                                     data-bs-target="#wb-modal-plan-cancel-approve-{{ g.link_id }}">
                                 네이버 취소 승인 — 환불 확정 {{ g.targets|length }}건
                             </button>
-                            {# 이 한 줄은 **늘 보인다**. 지금 열려 있는 집과 승인 대상이 다른
-                               자리라, 무엇에 돈이 나가는지를 누르기 전에 말한다. #}
+                            {# 지금 열린 집이 아니라 옛 결제를 승인한다는 것을 누르기 전에 알린다. #}
                             <div class="wb-plan__d">이 버튼은 옛 결제({{ g.external_order_no }})만
                                 승인합니다 — 지금 보고 있는 새 결제는 건드리지 않습니다.</div>
                         </div>
@@ -202,9 +167,7 @@
                     </div>
                 </div>
 
-                {# 2026-09-04: 확정 전에는 버튼을 **비활성**으로 둔다. 예전에는 i 칸이
-                   "확정된 뒤에 정리하세요"라고 적어 놓고도 버튼이 눌렸다 — 화면이 자기
-                   말을 지키지 않는 상태였다. 서버도 같은 판정으로 거절한다(run_gate). #}
+                {# 취소가 확정되기 전에는 단추를 잠근다. 서버도 거절한다(run_gate). #}
                 <div class="wb-plan__acts">
                     <button type="button" class="btn btn-primary btn-sm wb-plan-run"
                             data-link-id="{{ selected.link_id }}"
@@ -219,8 +182,7 @@
                     {% endif %}
                 </div>
 
-                {# 실행 결과. 한 트랜잭션이라 '진행 중' 이 없다 — 되거나, 안 되고 아무것도
-                   안 바뀌거나 둘 중 하나다. 예약금 안내는 여기서 사람이 읽고 옮겨 적는다. #}
+                {# 정리한 결과. 모두 되거나 모두 안 된다. 예약금은 사람이 읽고 옮겨 적는다. #}
                 <div class="wb-plan__done" hidden></div>
             </div>
             {% endif %}

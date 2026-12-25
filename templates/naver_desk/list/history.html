@@ -4,34 +4,22 @@
             <span class="fw-semibold">전체 이력</span>
         </div>
 
-        {# 이력 표 필터. 처리 탭 칩과 생김새는 같지만 거르는 대상이 다르다(이력 행 vs 집 목록)
-           — JS·테스트는 data-filter 로 둘을 가른다. 여기 칩에는 data-filter 를 달지 않는다.
-           필터 파라미터가 넷이다(status·place·dispatch·rel). 칩 8개·폰 상태 시트·페이저 두 링크가
-           **네 개를 전부** 들고 가야 한다 — 하나라도 빠지면 그 링크를 누른 순간
-           필터가 조용히 풀린다(선행 결함 #8 과 같은 모양).
-           칩 8개와 폰 상태 시트(2026-09-29 폰 2단계)는 **아래 목록 한 벌**(`hist_filters`)에서
-           그린다 — 주소·켜짐·숫자를 두 곳에서 따로 계산하면 폰과 데스크톱이 다른 필터를 건다. #}
+        {# 이력 표를 거르는 칩. 거르는 조건은 넷(status · place · dispatch · rel)이고, 칩 · 폰 시트 · 쪽 링크가 모두 넷을 다 들고 다녀야 한다. 하나라도 빠지면 누르는 순간 그 조건이 풀린다. 칩과 폰 시트는 아래 목록 `hist_filters` 하나로 그린다. 처리 탭의 칩과 갈라 보려고 data-filter 를 달지 않는다. #}
         {% set h_status = history.status or None %}
         {% set h_place = 'PENDING' if history.place_pending else None %}
         {% set h_dispatch = 'PENDING' if history.dispatch_pending else None %}
         {% set h_rel = 'ADDON_REPAY' if history.relation_filter else None %}
         {% set h_q = history.find or None %}
-        {# '내 담당만'(2026-10-28) — 기본값과 다를 때만 `mine` 을 들고 간다. 기본값이 사람마다
-           달라(영업팀 켜짐 · ADMIN 꺼짐) 영업이 끈 상태를 빼먹으면 다른 칩을 누르는 순간 다시 켜진다.
-           범위지 필터가 아니라 h_any 에 넣지 않는다 — `전체` 는 '내 담당 전체' 를 말한다. #}
+        {# '내 담당만'은 처음 값과 다를 때만 `mine` 을 주소에 싣는다. 처음 값이 사람마다 달라서, 빠뜨리면 다른 칩을 누를 때 되돌아간다. 거르는 조건이 아니라 보는 범위라서 h_any 에 넣지 않는다. #}
         {% set h_mine = none if history.mine == history.mine_default else ('1' if history.mine else '0') %}
         {% set h_any = h_status or h_place or h_dispatch or h_rel or h_q %}
         {% set hist_filters = [] %}
-        {# `전체` — 필터가 걸리면 history.total 은 '걸러진 총계'다 — 그걸 "전체" 라고 말하면
-           거짓말이 된다(옛 이력 화면도 같은 가드를 쓴다). 그래서 숫자를 비운다(none). #}
+        {# 걸러 보는 중이면 history.total 은 걸러진 수라서 '전체'에 적지 않는다. #}
         {% set _ = hist_filters.append({
             'group': 'stage', 'label': '전체', 'on': not h_any,
             'n': none if h_any else history.total,
             'href': url_for('admin.naver_ingest_triage', tab='all', q=h_q, mine=h_mine)}) %}
-        {# 칩 라벨은 행 배지 낱말로 **시작**하고 뒤에 모집단 꼬리만 붙는다 — 칩이 '생성됨',
-           배지가 '주문 만듦' 이면 한 화면에서 같은 것을 두 이름으로 부르게 된다.
-           라벨에 `주문` 을 쓰지 않는다: 뒤에 붙는 `N주문`(세는 단위)과 두 뜻이 인접해
-           읽기 부담이 된다. #}
+        {# 칩 이름은 줄의 배지와 같은 낱말로 시작한다. '주문'은 뒤에 붙는 'N주문'과 헷갈려서 쓰지 않는다. #}
         {% for key, label in history.status_chips %}
         {% set _ = hist_filters.append({
             'group': 'stage', 'label': label, 'on': history.status == key,
@@ -39,32 +27,28 @@
             'href': url_for('admin.naver_ingest_triage', tab='all', status=key,
                             place=h_place, dispatch=h_dispatch, rel=h_rel, q=h_q, mine=h_mine)}) %}
         {% endfor %}
-        {# 처리 탭의 '발주확인 할 차례' 칩은 **작업 대상**(취소·반품 제외)이고 이 칩은 이력
-           표를 거르는 술어라 취소 집도 포함한다. 같은 라벨을 쓰면 같은 화면에서 두
-           숫자가 어긋나 보인다 — 모집단을 라벨에 적는다. #}
+        {# 처리 탭의 '발주확인 할 차례'와 달리 취소된 집도 센다. 수가 달라 보이므로 무엇을 셌는지 이름에 적는다. #}
         {% set _ = hist_filters.append({
             'group': 'naver', 'label': '발주확인 남음 · 취소 포함', 'on': history.place_pending,
             'n': history.place_pending_count,
             'href': url_for('admin.naver_ingest_triage', tab='all', status=h_status,
                             place=None if history.place_pending else 'PENDING',
                             dispatch=h_dispatch, rel=h_rel, q=h_q, mine=h_mine)}) %}
-        {# 술어가 컬럼·JSONB 경로만 보므로 취소 집을 뺄 수 없다 — 옆 칩과 같은 이유로
-           같은 꼬리를 단다(꼬리를 떼면 성질이 같은 두 칩이 다른 말을 하게 된다). #}
+        {# 옆 칩처럼 취소된 집도 센다. 같은 꼬리말을 붙인다. #}
         {% set _ = hist_filters.append({
             'group': 'naver', 'label': '발송처리 남음 · 취소 포함', 'on': history.dispatch_pending,
             'n': history.dispatch_pending_count,
             'href': url_for('admin.naver_ingest_triage', tab='all', status=h_status, place=h_place,
                             dispatch=None if history.dispatch_pending else 'PENDING', rel=h_rel, q=h_q,
                             mine=h_mine)}) %}
-        {# 가운뎃점 표기는 처리 탭 칩('추가결제·재결제')과 맞춘다 — 같은 화면에서
-           같은 것을 두 표기로 쓰지 않는다. #}
+        {# 처리 탭의 '추가결제·재결제' 칩과 같은 꼴로 적는다. #}
         {% set _ = hist_filters.append({
             'group': 'naver', 'label': '추가결제·재결제', 'on': history.relation_filter,
             'n': history.relation_count,
             'href': url_for('admin.naver_ingest_triage', tab='all', status=h_status, place=h_place,
                             dispatch=h_dispatch, rel=None if history.relation_filter else 'ADDON_REPAY',
                             q=h_q, mine=h_mine)}) %}
-        {# '내 담당만' — 담당이 있을 수 있는 사람(ADMIN·영업팀)에게만. 숫자는 비운다(켜면 `전체` 가 말한다). #}
+        {# '내 담당만'은 담당이 있을 수 있는 사람(관리자 · 영업팀)에게만 보인다. 수는 적지 않는다. #}
         {% if history.mine_available %}
         {% set _ = hist_filters.append({
             'group': 'mine', 'label': '내 담당만', 'on': history.mine, 'n': none,
@@ -74,12 +58,7 @@
                                  else ('0' if history.mine else '1'))}) %}
         {% endif %}
 
-        {# ── 폰 상태 시트(2026-09-29 폰 2단계) ─────────────────────────────
-           폰에서는 칩 8개가 가로로 밀려 화면 밖으로 나갔다 — 켜진 것 + 숫자를 말하는 버튼 하나로
-           접고, 누르면 아래에서 시트가 올라와 8개를 두 묶음으로 보여 준다. 시트의 줄은 **칩과 같은
-           주소**의 평범한 링크다(누르면 바로 그 주소로 간다 — 네이버 쪽 셋은 켜고 끄는 칩이라
-           라디오 + [확인] 으로 바꾸면 조합 규칙이 달라진다). 데스크톱은 CSS 가 버튼을 숨기고 칩을 둔다.
-           버튼 숫자는 지금 보이는 목록의 총계다 — 찾기 낱말이 걸려 있으면 `전체` 칩처럼 비운다. #}
+        {# 폰에서는 칩 여덟 개 대신 지금 고른 것을 적은 단추 하나를 보인다. 누르면 아래에서 시트가 올라온다. 시트의 줄은 칩과 주소가 같은 링크다. 단추의 수는 지금 목록의 수이고, 찾는 말이 있으면 비운다. #}
         {% set h_on = hist_filters | selectattr('on') | rejectattr('label', 'equalto', '전체') | map(attribute='label') | list %}
         <button type="button" class="wb-hsheet-open" id="wb-hsheet-open"
                 aria-haspopup="dialog" aria-expanded="false" aria-controls="wb-hsheet">
@@ -114,24 +93,16 @@
             </div>
         </dialog>
 
-        {# `.wb-filters` 안에는 `<div>` 를 두지 않는다: 자리 계약 테스트가 첫 `</div>`
-           까지를 칩 줄로 보고 자른다. #}
+        {# `.wb-filters` 안에는 `<div>` 를 두지 않는다. 시험이 첫 `</div>` 까지를 칩 줄로 본다. #}
         <div class="wb-filters">
             {% for f in hist_filters %}
             <a class="wb-chip" aria-pressed="{{ 'true' if f.on else 'false' }}"
                href="{{ f.href }}">{{ f.label }} {{ (f.n ~ '주문') if f.n is not none else '' }}</a>
             {% endfor %}
-            {# 찾기는 **서버**가 한다(2026-09-02). 화면 필터로 두면 칸이 닿는 범위가 지금
-               페이지뿐이라, 16쪽짜리 이력에서 이름을 쳐도 "0주문"이 나왔다(사용자 보고).
-               좁힌 결과가 total·쪽수와 같은 술어에서 나오도록 쿼리스트링 `q` 로 보낸다.
-               제품명은 못 찾는다 — raw_snapshot 파생값이라 SQL 이 닿지 못한다. 그래서
-               placeholder 가 제품을 약속하지 않는다(칸이 못 하는 일을 적으면 또 오해가 난다).
-               `<div>` 로 감싸지 않는다: 자리 계약 테스트가 첫 `</div>` 까지를 칩 줄로 본다.
-               칩과 같은 줄에 둔다: 새 밴드를 만들면 글자를 덜어낸 자리에 줄이 하나 는다. #}
+            {# 찾기는 서버가 한다. 화면에서 거르면 지금 쪽에 있는 것만 찾는다. 제품명은 찾을 수 없어서 안내 글에 적지 않는다. 칩과 같은 줄에 두고 `<div>` 로 감싸지 않는다. #}
             <form class="wb-find" method="get" role="search"
                   action="{{ url_for('admin.naver_ingest_triage') }}">
-                {# 필터 넷은 찾을 때도 유지된다 — 빠지면 낱말을 치는 순간 필터가 조용히 풀린다.
-                   `page` 는 일부러 안 싣는다: 새로 좁힌 목록의 3쪽은 아무 데도 아니다. #}
+                {# 찾을 때도 거르는 조건 넷을 그대로 싣는다. 쪽 번호는 싣지 않아 첫 쪽부터 보인다. #}
                 <input type="hidden" name="tab" value="all">
                 {% if h_status %}<input type="hidden" name="status" value="{{ h_status }}">{% endif %}
                 {% if h_place %}<input type="hidden" name="place" value="{{ h_place }}">{% endif %}
@@ -144,14 +115,13 @@
                        placeholder="이력 전체에서 · 고객명 · 주문번호 · 전화"
                        data-phone-placeholder="이름·주문번호·전화"
                        aria-label="이력 전체에서 찾기">
-                {# 폰 P2(감사 원장 N-38) — 찾는 낱말이 있으면 지우기(×). 같은 필터에서 낱말만 뺀 평범한 링크다. #}
+                {# 찾는 말이 있으면 지우는 링크를 둔다. 거르는 조건은 그대로 남는다. #}
                 {% if history.find %}
                 <a class="wb-find__clear" aria-label="찾기 지우기"
                    href="{{ url_for('admin.naver_ingest_triage', tab='all', status=h_status, place=h_place, dispatch=h_dispatch, rel=h_rel, mine=h_mine) }}"><span aria-hidden="true">×</span></a>
                 {% endif %}
             </form>
-            {# 서버가 좁힌 결과를 말한다 — 빈 결과일 때 "다른 쪽에 있을 수 있다"는 이제
-               거짓이다(찾기가 전체를 본다). 0이면 그냥 없다. #}
+            {# 찾기는 전체를 본다. 그래서 0이면 정말 없는 것이다. #}
             <span class="wb-find__note" id="wb-find-note" role="status" aria-live="polite">
                 {%- if history.find -%}
                 {{ '찾은 주문 없음' if not history.total else (history.total ~ '주문 — 이력 전체에서 찾음') }}
@@ -161,15 +131,14 @@
 
         {% include 'naver_desk/list/history_rows.html' %}
 
-        {# 선행 결함 #8 의 워크벤치 쪽: 페이지 링크가 탭·필터를 그대로 들고 간다. #}
+        {# 쪽 링크도 탭과 거르는 조건을 그대로 싣는다. #}
         {% if history.pages > 1 %}
-        {# 필터가 넷이 됐다 — status·place·dispatch·rel 을 **전부** 들고 가야 한다.
-           하나라도 빠지면 페이지를 넘긴 순간 그 필터가 조용히 풀린다(선행 결함 #8). #}
+        {# 조건 넷을 모두 싣는다. 하나라도 빠지면 쪽을 넘길 때 풀린다. #}
         {% set p_status = history.status or None %}
         {% set p_place = 'PENDING' if history.place_pending else None %}
         {% set p_dispatch = 'PENDING' if history.dispatch_pending else None %}
         {% set p_rel = 'ADDON_REPAY' if history.relation_filter else None %}
-        {# 찾기 낱말도 같은 규약이다 — 빠지면 2쪽으로 넘긴 순간 800주문 전체로 돌아간다. #}
+        {# 찾는 말도 싣는다. 빠지면 다음 쪽에서 전체 목록으로 돌아간다. #}
         {% set p_q = history.find or None %}
         {% set p_mine = none if history.mine == history.mine_default else ('1' if history.mine else '0') %}
         <div class="wb-pager">
@@ -182,7 +151,6 @@
             <a href="{{ url_for('admin.naver_ingest_triage', tab='all', status=p_status, place=p_place,
                                 dispatch=p_dispatch, rel=p_rel, q=p_q, mine=p_mine, page=history.page + 1) }}">다음</a>
             {% endif %}
-            {# 필터 유지는 페이저 쿼리스트링이 코드로 보장한다. #}
         </div>
         {% endif %}
     </section>

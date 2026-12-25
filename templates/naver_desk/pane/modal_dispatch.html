@@ -10,33 +10,25 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="닫기"></button>
             </div>
             <div class="modal-body">
-                {# ① 건수 재진술 #}
+                {# 정말 보낼 건수 #}
                 <p class="fw-semibold mb-2">
                     {{ selected.naver.recipient_name }}님의 상품주문
                     {{ dispatch_pending_count }}건을 네이버에 발송처리로 보냅니다.
                 </p>
-                {# 서버 dispatch_order 의 todo 는 **이미 나간 형제를 두 신호로** 뺀다
-                   (우리 표식 + 네이버 sendDate). 집 전체 수나 우리 표식만으로 재진술하면
-                   "3건 보냅니다" 라고 읽히는데 1건만 나간다(계약 §0-2). #}
+                {# 이미 발송한 상품주문은 뺀다. 우리가 보낸 것과 네이버에 발송 기록이 있는 것을 함께 본다. #}
                 {% if dispatch_claim_excluded %}
                 <p class="small mb-2">
-                    {# 구매자 클레임이 걸린 상품주문은 네이버 payload 에 한 건도 안 실린다
-                       (서버 `dispatch_order` 가 호출 직전에 한 번 더 센다). #}
+                    {# 손님이 취소 · 반품을 낸 상품주문은 보내지 않는다. 서버가 보내기 바로 앞에서 다시 확인한다. #}
                     클레임이 걸린 <b>{{ dispatch_claim_excluded }}건</b>은 빼고 보냅니다.
                 </p>
                 {% endif %}
                 {% if dispatch_already_sent %}
                 <p class="small mb-2">
-                    {# '이미 발송처리된' 이라는 낱말은 여기 말고도 화면이 "취소가 왜 없는지"를
-                       말하는 근거로 읽는다 — 문구를 바꾸려면 M-4 계약 테스트를 함께 본다.
-                       세는 건수는 **두 신호**다: 우리가 보낸 것과 판매자센터에서 나간 것. #}
+                    {# 우리가 보낸 것과 판매자센터에서 보낸 것을 함께 센다. #}
                     이미 발송처리된 <b>{{ dispatch_already_sent }}건</b>은 다시 보내지 않습니다.
                 </p>
                 {% endif %}
-                {# ② 되돌릴 수 없음 — 관계에 따라 사람이 물어야 할 질문이 다르다.
-                   추가결제는 "이 집이 정말 추가결제인가", 신규·재결제는 "물건이 정말 나갔나".
-                   재결제를 '신규 주문' 이라 부르면 거짓말이다 — 원 주문의 후속이다
-                   (D1 개정 2026-08-24). #}
+                {# 되돌릴 수 없다는 것. 추가 결제면 정말 추가 결제인지, 새 주문이나 다시 결제한 주문이면 물건이 정말 나갔는지 묻는다. #}
                 <div class="alert alert-danger py-2 mb-2" data-foms-no-autodismiss>
                     네이버로 나가는 호출이라 되돌릴 수 없습니다. 구매자에게 <b>배송 시작</b>으로
                     보이고 구매확정·정산 시계가 돌기 시작합니다.
@@ -65,7 +57,7 @@
                     {% endif %}
                 </div>
                 {% endif %}
-                {# ③ 사후 경로 #}
+                {# 보낸 뒤에 할 수 있는 것 #}
                 <p class="small text-muted mb-0">
                     보낸 뒤에는 이 주문이 <b>발송처리 완료</b>로 바뀝니다. 배송방법은 자사
                     <b>직접 전달</b>(택배사·송장 없음)로 나갑니다. 실패하면 화면 위 실패 목록에

@@ -26,8 +26,7 @@
             {% else %}
             <span class="wb-ghost__badge">{{ bulk_dispatch.count }}집</span>
             <b>오늘 실측한 네이버 건 ({{ bulk_dispatch.date }})</b>
-            {# 숫자·경고·미리보기를 세 블록으로 쪼갠다 — 줄표로 붙이면 취소 불가 경고가 숫자 꼬리로 읽힌다.
-               `w-100` 은 `.wb-ghost__head` 가 flex 라 붙인다. 남은 집 수는 위 배지가 이미 말한다. #}
+            {# 숫자 · 경고 · 미리보기를 따로 놓는다. 한 줄로 이으면 취소할 수 없다는 경고를 숫자의 꼬리로 읽는다. 남은 집 수는 위 배지에 있다. #}
             <span class="wb-ghost__sub">{% if bulk_dispatch.sent %}오늘 {{ bulk_dispatch.day_total }}집 중
                 {{ bulk_dispatch.sent }}집 발송됨 ·
                 {% endif %}보낼 수 있는 집 {{ bulk_dispatch.eligible }}집{% if bulk_dispatch.blocked %} ·
@@ -46,14 +45,9 @@
             {% endif %}
         </summary>
         {% if bulk_dispatch.failed %}
-        {# 행마다 사유 칸과 `이 집 다시 보내기` 가 있다 — 훈수는 뺀다. #}
         <div class="wb-bulkdispatch__failline">발송처리 실패 {{ bulk_dispatch.failed }}집</div>
         {% endif %}
-        {#
-          안 붙은 수집분 — 발송 대상 판정의 유일한 축이 "링크가 그 주문에 붙어 있는가" 라서,
-          안 붙은 집은 화면 어디에도 안 나타난다. 사람은 그 집이 빠진 줄도 모른다
-          (2026-09-01 운영에서 실제로 밟았다). 붙이기는 사람이 워크벤치에서 고른다.
-        #}
+        {# 아직 주문에 붙이지 않은 집. 붙어 있어야 발송할 집으로 세므로, 여기서 알리지 않으면 빠진 줄도 모른다. 붙이기는 사람이 작업대에서 고른다. #}
         {% if bulk_dispatch.unlinked %}
         <div class="wb-bulkdispatch__linkline">
             붙이면 대상이 되는 집 {{ bulk_dispatch.unlinked }}집 — 수집은 됐는데 주문에 안 붙었습니다.
@@ -70,23 +64,14 @@
             </ul>
         </div>
         {% endif %}
-        {#
-          뺀 집은 **말한다** — 조용히 줄이면 "짚을 게 없다"와 구분되지 않는다. 취소·반품이
-          확정된 집을 살아 있는 주문에 붙이면 그 주문이 유령으로 분류되고 폐기 버튼이 열린다
-          (2026-09-02 운영에서 실제로 권유가 떴다).
-        #}
+        {# 뺀 집을 알린다. 취소 · 반품이 확정된 집을 살아 있는 주문에 붙이면 그 주문이 '결제가 전부 취소된 주문'이 되어 휴지통 단추가 열린다. #}
         {% if bulk_dispatch.unlinked_excluded %}
         <div class="wb-bulkdispatch__linkline">
             취소·반품 확정 {{ bulk_dispatch.unlinked_excluded }}집은 제외했습니다 —
             붙이면 살아 있는 주문이 취소된 집으로 읽힙니다.
         </div>
         {% endif %}
-        {#
-          종결(구매확정) 축은 **다른 줄**이다(2026-09-04). 취소·반품 카운터에 합치면 화면이
-          구매확정 집을 두고 "취소·반품 확정"이라고 거짓 라벨을 말한다. 배출구 한 줄을 같이
-          두는 이유: 소급 정산·추가결제처럼 끝난 집을 뒤늦게 붙여야 할 일이 실제로 있고,
-          그 길은 워크벤치 붙이기 후보 화면에 그대로 열려 있다.
-        #}
+        {# 구매확정으로 끝난 집은 취소 · 반품과 따로 센다. 함께 세면 구매확정한 집을 취소됐다고 말하게 된다. 끝난 집도 작업대에서는 붙일 수 있다. #}
         {% if bulk_dispatch.unlinked_excluded_closed %}
         <div class="wb-bulkdispatch__linkline">
             이미 끝난 집 {{ bulk_dispatch.unlinked_excluded_closed }}집은 제외했습니다 —
@@ -94,14 +79,10 @@
             그래도 붙일 일이 있으면 워크벤치 붙이기 후보에서 고르세요.
         </div>
         {% endif %}
-        {#
-          여기서는 못 보내는 건 — 실측 대시보드 띠와 **같은 값**(build_preview)을 쓴다.
-          두 화면이 각자 세면 한쪽만 고쳐지는 날 다른 말을 한다.
-        #}
+        {# 여기서 보낼 수 없는 건. 실측 화면의 띠와 같은 값(build_preview)을 쓴다. 따로 세면 두 화면의 수가 달라진다. #}
         {% if bulk_dispatch.foreign %}
         <div class="wb-bulkdispatch__linkline">
             여기서는 못 보내는 건 {{ bulk_dispatch.foreign|length }}건 — 네이버 수집분이 없습니다.
-            {# 추론 과정 해설을 접고 판정만 남긴다(근거 날짜는 유지). #}
             <span class="wb-ghost__dim">{{ bulk_dispatch.coverage_from }} 이후 접수인데 원본이 없어 네이버 주문이 아닙니다.</span>
             <ul class="wb-bulkdispatch__linklist">
                 {% for row in bulk_dispatch.foreign %}
@@ -134,16 +115,12 @@
             이미 보낸 집은 자동에서 빠집니다.
         </div>
         {% endif %}
-        {#
-          진행 문구 자리와 배선은 **실행 버튼이 없어도** 실린다 — 실패한 집의 줄마다 붙는
-          재시도 버튼이 같은 배선을 쓴다. 보낼 집이 0이라고 배선을 빼면 그 버튼이 보이는데
-          안 눌린다.
-        #}
+        {# 진행 글 자리는 보낼 집이 없어도 싣는다. 실패한 줄의 '다시 보내기' 단추가 함께 쓴다. #}
         {% if naver_bulk_dispatch_enabled and (bulk_dispatch.eligible or bulk_dispatch.failed) %}
         <div class="wb-bulkdispatch__status" data-naver-bulk-dispatch-status hidden></div>
         {% include 'partials/shared/naver_bulk_dispatch_button.html' %}
         {% endif %}
-        <div class="wb-scroll">{# 폰에서만 가로 스크롤(표가 화면을 넘지 않게) #}
+        <div class="wb-scroll">{# 폰에서만 가로로 민다. 표가 화면을 넘지 않게 한다. #}
         <table class="wb-ghost__list">
             <thead>
                 <tr><th>주문</th><th>네이버 주문</th><th>실측</th><th>발송</th><th class="text-end">열기</th></tr>
@@ -175,13 +152,11 @@
                         <span class="wb-bulkdispatch__sent">발송됨</span>
                         <div class="wb-ghost__dim">{{ row.sent_at }}{% if row.sent_by_naver %} · 판매자센터에서 보낸 건입니다{% endif %}</div>
                         {% if row.claim_excluded %}
-                        {# 남은 건이 클레임뿐이라 끝난 집. 이 줄이 없으면
-                           "발송됨" 옆의 건수와 집 전체 상품주문 수가 갈려 보인다. #}
+                        {# 남은 건이 취소 · 반품뿐이라 끝난 집. 이 줄이 없으면 '발송됨' 옆의 건수와 집 전체 건수가 달라 보인다. #}
                         <div class="wb-ghost__dim">취소·반품 {{ row.claim_excluded }}건은 빼고 보냈습니다</div>
                         {% endif %}
                         {% elif row.state == 'superseded' %}
-                        {# 취소 확정 뒤 재결제 집으로 나간 집(2026-09-02). 목록에서 빼지 않고
-                           **어느 집으로 나갔는지**를 말한다 — 빼면 사람이 확인할 자리가 없다. #}
+                        {# 취소한 뒤 다시 결제한 집으로 보낸 집. 빼지 않고 어느 집으로 보냈는지 알린다. #}
                         <span class="wb-bulkdispatch__sent">발송됨</span>
                         <div class="wb-ghost__dim">재결제 건으로 나갔습니다 — {{ row.superseded_by }}{% if row.superseded_at %} · {{ row.superseded_at }}{% endif %}</div>
                         {% elif row.state == 'failed' %}
@@ -194,8 +169,7 @@
                         {% elif row.eligible %}
                         <span class="wb-ghost__dim">보낼 수 있음</span>
                         {% if row.claim_excluded %}
-                        {# 구매자가 낸 클레임이 걸린 상품주문은 빼고 나머지만 나간다(2026-09-14).
-                           몇 건을 뺐는지 말하지 않으면 화면이 조용히 다른 수를 보낸다. #}
+                        {# 손님이 취소 · 반품을 낸 상품주문은 빼고 나머지만 보낸다. 몇 건을 뺐는지 알린다. #}
                         <div class="wb-ghost__dim">클레임 {{ row.claim_excluded }}건은 빼고 보냅니다</div>
                         {% endif %}
                         {% else %}

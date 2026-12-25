@@ -1,24 +1,9 @@
 {# 주문번호나 이름으로 붙일 주문을 찾는 칸.
-#}{#
-  네이버 워크벤치 — **주문 찾아서 붙이기** 결과 조각 (T2).
-
-  GET /admin/naver-ingest/<link_id>/order-search?q=… 이 이 파일만 렌더한다.
-  JS 가 pane 안 `#wb-seek-result` 에 그대로 꽂는다.
-
-  지켜야 할 것 —
-    ① **id 를 달지 않는다.** 조각이 pane 안으로 들어가므로 id 를 달면 문서에 중복이
-       생긴다(절대 규칙 1 — 중복되면 5번째 줄의 붙이기가 1번째 집으로 나간다).
-       버튼은 클래스(`wb-seek-attach`)로 문다.
-    ② 열은 후보 표(`wb-cmp--cand`)와 **같은 축**이다. 같은 판단을 하는 자리인데 다른
-       열을 늘어놓으면 담당자가 두 표를 따로 읽는 법을 배워야 한다.
-    ③ 여기서 붙이는 것은 **기존 `/attach`** 다 — 되돌릴 수 있다(되돌리기 버튼).
-       후보 표의 정리 계획 카드(한 트랜잭션·취소 처리 갈래)는 이 경로에 없다.
-#}
+#}{# 찾은 결과만 그려 `#wb-seek-result` 에 넣는다. 줄마다 되풀이되므로 id 를 달지 않고 `wb-seek-attach` 로 찾는다. 칸은 후보 표와 같은 차례다. 여기서는 붙이기만 하고 정리 계획 카드는 없다. #}
 {% if seek.too_short %}
 <p class="wb-seek__msg">이름·전화·주문번호를 <b>두 글자 이상</b> 넣으세요.</p>
 {% elif not seek.rows %}
-{# **"없습니다"로 끝내지 않는다.** 못 찾은 이유가 둘인데(정말 없음 / 다른 낱말로 저장됨)
-   화면이 하나만 말하면 담당자는 곧바로 새 주문을 만든다. #}
+{# 못 찾았으면 다른 말로 찾아보라고 함께 알린다. 없다고만 하면 바로 새 주문을 만든다. #}
 <p class="wb-seek__msg">
     <b>“{{ seek.query }}”</b> 로 찾은 주문이 없습니다.
     전화 뒷자리나 <b>주문번호</b>로 다시 찾아보세요 — 이름은 결제자와 다를 수 있습니다.
@@ -43,8 +28,7 @@
             <td class="wb-cmp__k">
                 <a href="{{ url_for('order_edit.edit_order', order_id=row.order_id, open='erp-order') }}"
                    target="_blank" rel="noopener">#{{ row.order_id }}</a>
-                {# 후보 표와 같은 규율(2026-09-07): 휴지통 주문도 검색에 나오되 무엇인지
-                   말한다. 번호를 손으로 쳤는데 아무것도 안 나오면 그 주문이 없다고 읽는다. #}
+                {# 휴지통 주문도 보이고 휴지통이라고 적는다. 번호로 찾았는데 안 나오면 없는 주문인 줄 안다. #}
                 {% if row.trashed %}
                 <span class="wb-cand__claim wb-cand__claim--dead">휴지통</span>
                 {% if row.trashed_at %}
@@ -63,19 +47,12 @@
                 <div class="wb-relation__reason">네이버 수집 {{ row.naver_link_count }}건</div>
                 {% endif %}
             </td>
-            {# 후보 표(`wb-cmp--cand`)와 **같은 두 층**이다 — 위층 = 칩·건수(후보 주문이
-               붙들고 있는 집의 사실), 아래층 = 신호(지금 집 × 후보 집 **쌍**의 판정).
-               2026-09-07 운영 사고: 전부 취소된 집을 놓고 고르는데 화면이 후보 집만
-               보고 `살아 있음 · 추가결제 신호` 라고 적었다 — 지금 집이 옛 결제이므로
-               실제 관계는 재결제였다. 칩과 신호를 한 낱말로 뭉개면 검색 경로가 같은
-               오판을 그대로 재현한다.
-               분기는 **코드**로 가른다 — 한국어 라벨을 `==` 로 비교하면 라벨 한 낱말만
-               바꿔도 분기가 조용히 죽는다(2026-08-28). #}
+            {# 위에는 후보 집의 상태를, 아래에는 지금 집과 견준 신호를 적는다. 보이는 글이 아니라 코드로 가른다. #}
             <td>
                 {% if not row.naver_link_count %}
                 <span class="wb-relation__reason">네이버 수집분 없음</span>
                 {% else %}
-                {# 위층(칩·건수) — 후보 집의 사실. #}
+                {# 후보 집의 상태. #}
                 {% if row.naver_claim_code == 'all_done' %}
                 <span class="wb-cand__claim wb-cand__claim--dead">{{ row.naver_claim_label }}</span>
                 <div class="wb-relation__reason">{{ row.naver_canceled_count }}건 전부</div>
@@ -89,19 +66,11 @@
                 <span class="wb-cand__claim wb-cand__claim--alive">살아 있음</span>
                 <div class="wb-relation__reason">{{ row.naver_alive_count }}건</div>
                 {% endif %}
-                {# 사유 원문은 **후보 주문에 붙은 수집분이 있을 때만** 존재한다 —
-                   그래서 칩 층과 같은 `link_count > 0` 블록 안에 둔다(2026-09-07에 위
-                   `네이버 수집분 없음` 분기를 가르면서 이 안으로 들어왔다. 동작은 예전과
-                   같고, diff 만 보면 부수효과처럼 읽혀 한 줄로 밝혀 둔다). #}
+                {# 사유는 그 주문에 모아 둔 네이버 주문이 있을 때만 있다. #}
                 {% for reason in row.naver_cancel_reasons %}
                 <div class="wb-cand__reason">“{{ reason }}”</div>
                 {% endfor %}
-                {# 아래층(신호) — 축은 `row.recommended_relation` **하나뿐**이다(쌍 판정,
-                   정본 = order_candidates.recommended_relation). 문구 층과 오른쪽 버튼
-                   층이 **같은 키**를 읽는다 — 이름을 둘 두면 한쪽만 고치는 경로가
-                   열린다(2026-09-07 정리). 후보 쪽 코드로 신호를 가르면 위 사고가 그대로
-                   재발한다. 권고가 없으면 줄을 아예 내지 않는다 — 사람이 본다는 뜻이고,
-                   오른쪽 버튼도 강조가 빠진다. #}
+                {# 신호는 `recommended_relation` 하나로 정한다. 지금 집과 후보 집을 함께 본 값이다. 글과 오른쪽 단추가 같은 값을 읽어야 어긋나지 않는다. 권할 것이 없으면 줄을 그리지 않는다. #}
                 {% if row.recommended_relation == 'REPAY' %}
                 <div class="wb-relation__reason">{% if row.current_claim_code == 'all_done' %}지금 집이 옛 결제 —{% else %}후보의 옛 결제가 취소됨 —{% endif %} <b>재결제 신호</b></div>
                 {% elif row.recommended_relation == 'ADDON' %}
@@ -119,9 +88,7 @@
                 {% elif row.erp_total is not none or row.erp_deposit is not none %}
                 <div>새 {{ '{:,}'.format(row.new_amount_total) }}</div>
                 {% endif %}
-                {# 이 FOMS 주문의 돈(2026-11-08 사용자 요청) — 예약금 + 새 ≈ 총 견적이면 추가결제,
-                   새 ≈ 총 견적이면 재결제. 네이버 옛 결제가 없는 수기 주문도 낸다(재결제를 놓치기
-                   쉬운 바로 그 경우다). 둘 다 없고 옛 결제도 없으면 예전처럼 '–' 하나. #}
+                {# 이 주문의 돈. 예약금에 새 결제를 더해 총 견적과 비슷하면 추가 결제, 새 결제만으로 비슷하면 다시 결제한 것이다. 네이버 결제가 없는 주문에도 보인다. 아무것도 없으면 '–' 를 적는다. #}
                 {% if row.erp_total is not none or row.erp_deposit is not none %}
                 <div class="wb-cand__erp">
                     <div>총 견적 {{ '{:,}'.format(row.erp_total) if row.erp_total is not none else '–' }}</div>
@@ -135,19 +102,8 @@
                 {% endif %}
             </td>
             <td class="text-end">
-                {# 붙이기는 기존 라우트 그대로다. 예약금 안내 문장을 버튼이 들고 다닌다 —
-                   붙인 뒤 그 숫자를 사람이 주문 화면에 옮겨 적어야 하는데(D-1), 검색
-                   경로에는 그 말을 해 주는 정리 계획 카드가 없다.
-
-                   2026-09-07: 순서·강조를 **왼쪽 신호 문구와 같은 판정**으로 묶는다.
-                   pane 은 2026-09-04 에 이미 고쳤는데 검색 경로만 추가결제가 먼저·
-                   강조색으로 남아 있었다 — 표는 `재결제 신호` 라고 적는데 눈이 가는
-                   버튼은 추가결제였다. 관계를 잘못 고르면 예약금 안내가 `바꾸기`/
-                   `더하기` 로 갈려 **고객 청구액**까지 흘러간다. 판정 정본 =
-                   order_candidates.recommended_relation(지금 집 × 후보 집 쌍 판정).
-                   권장이 없으면 둘 다 같은 무게로 둔다 — 아무 쪽도 권하지 않는다는 뜻.
-                   클래스 `wb-seek-attach` 는 JS 가 무는 자리라 그대로 둔다(id 금지). #}
-                {# 휴지통 주문에는 붙이지 않는다 — 서버(`attach_link_to_order`)가 거절한다. #}
+                {# 예약금 안내 글을 단추에 실어 둔다. 붙인 뒤 사람이 그 금액을 주문 화면에 옮겨 적는다. 단추의 차례와 강조는 왼쪽 신호와 맞추고, 권할 것이 없으면 둘을 똑같이 보인다. #}
+                {# 휴지통 주문에는 붙일 수 없다. 서버도 막는다. #}
                 {% if row.trashed %}
                 <div class="wb-relation__reason">휴지통에 있는 주문입니다 — 되살린 뒤에 붙이세요.</div>
                 {% else %}

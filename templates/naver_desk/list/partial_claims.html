@@ -8,7 +8,7 @@
             <span class="wb-ghost__sub">취소·반품 요청이 들어왔는데 같은 주문에 살아 있는 결제가 남아
                 있습니다 — 위 띠(전부 취소)에는 안 나옵니다. 네이버가 아직 확정하지 않은 건만 셉니다.</span>
         </summary>
-        <div class="wb-scroll">{# 폰에서만 가로 스크롤(표가 화면을 넘지 않게) #}
+        <div class="wb-scroll">{# 폰에서만 가로로 민다. 표가 화면을 넘지 않게 한다. #}
         <table class="wb-ghost__list">
             <thead>
                 <tr><th>주문</th><th>네이버 주문</th><th>진행</th><th>살아 있는 결제</th><th class="text-end">할 일</th></tr>
@@ -23,7 +23,7 @@
                         <div class="wb-ghost__dim">{{ '{:,}'.format(row.naver_amount_total) }}원</div>
                     </td>
                     <td>
-                        {# 문구는 서버가 만든다(유령 띠와 같은 `_discard_verdict`). #}
+                        {# 글은 서버의 `_discard_verdict` 가 만든다. #}
                         <span class="wb-ghost__claim{% if row.claim_phase != 'done' %} wb-ghost__claim--pending{% endif %}">{{ row.claim_text }}</span>
                         <div class="wb-ghost__dim">{% if row.dead_whole_household %}{{ row.dead_link_count }}건 전부{% else %}{{ row.lead_household_link_count }}건 중 {{ row.dead_link_count }}건{% endif %} ·
                             {{ row.dead_order_nos|join(', ') }}</div>

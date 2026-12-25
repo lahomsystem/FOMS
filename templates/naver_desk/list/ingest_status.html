@@ -1,19 +1,13 @@
 {# 수집이 잘 돌고 있는지와 관리 단추.
 #}    {% if ingest_status %}
-    {# 폰 4단계(2026-09-29 목업) — 폰은 아래 카드(칸 5개)를 한 줄 카드 + [관리] 시트로 접는다.
-       시트는 **같은 카드(#wb-ingest-status)를 JS 가 시트 안으로 옮겨** 보여 준다(id·핸들러 한 벌 —
-       복제하면 id 가 두 벌이 된다). 닫으면 제자리(시트 바로 뒤)로 돌려놓는다. 데스크톱은 한 줄
-       카드를 숨기고 시트를 열 일이 없어 예전 카드 그대로다.
-       워터마크 원문(`2026-09-29T08:25:57.924513+09:00`)은 사람 말 시각으로 편다 — 같은 값을
-       KST 로 바꿔 쪼갤 뿐 조회를 더하지 않는다(`format_datetime_kst` 는 앱 전역 필터).
-       월·일 앞 0 은 `int` 로 뗀다(`%-m` 은 Windows strftime 에 없다). #}
+    {# 폰에서는 아래 카드를 한 줄로 줄이고 [관리] 를 누르면 시트로 보인다. 시트는 같은 카드(#wb-ingest-status)를 옮겨 보였다가 닫을 때 제자리로 돌려놓는다. 복사하면 id 가 겹친다. 시각은 한국 시각으로 바꾸고, 월 · 일 앞의 0 은 `int` 로 뗀다. #}
     {% set wm = ingest_status.watermark %}
     {% set ex = ingest_status.expiry %}
     {% set wm_bits = ((wm.last_success_to | format_datetime_kst('%m %d %H:%M:%S')) or '').split(' ') if wm.last_success_to else [] %}
     {% set wm_human = (wm_bits[0] | int) ~ '월 ' ~ (wm_bits[1] | int) ~ '일 ' ~ wm_bits[2] if wm_bits | length == 3 else '' %}
     <div class="wb-icard{{ ' wb-icard--err' if wm.last_error else '' }}{{ ' wb-icard--due' if (ex.days_left is not none and ex.days_left <= 7) else '' }}">
         <span class="wb-icard__state">{{ '실패' if wm.last_error else '정상' }}</span>
-        {# 두 사실은 각자 한 줄이다 — 390px 에서 한 문장으로 이으면 `인증 만 / 료` 처럼 말 중간에서 꺾인다. #}
+        {# 두 사실을 한 줄씩 적는다. 좁은 폰에서 한 문장으로 이으면 낱말 가운데가 꺾인다. #}
         <span class="wb-icard__text">
             <span class="wb-icard__seg">마지막 수집 {{ wm.last_run_at_text[5:] if wm.last_run_at_text else '아직 없음' }}</span>
             <span class="wb-icard__seg">인증 만료{% if not ex.expires_on %}일{% endif %} {% if ex.expires_on %}{{ ex.expires_on }}{% if ex.days_left is not none %} ({{ ex.days_left if ex.days_left > 0 else 0 }}일){% endif %}{% else %}<span class="wb-dk">미등록</span><span class="wb-ph">미입력</span>{% endif %}</span>
@@ -40,7 +34,7 @@
         <div class="wb-ingest__cell">
             <div class="wb-ingest__k wb-ingest__desk">마지막 성공 구간 끝(워터마크)</div>
             <div class="wb-ingest__v wb-ingest__desk">{{ ingest_status.watermark.last_success_to or '아직 없음' }}</div>
-            {# 폰 시트 전용 두 줄(데스크톱은 CSS 가 숨긴다) — 같은 값의 사람 말 꼴. #}
+            {# 폰 시트에서만 보이는 두 줄. 같은 값을 읽기 쉽게 적는다. #}
             <div class="wb-ingest__k wb-ingest__phone">받아온 시각</div>
             <div class="wb-ingest__v wb-ingest__phone wb-ingest__human">{{ wm_human ~ '까지 받았어요' if wm_human else '아직 없음' }}</div>
             <div class="wb-ingest__sub">마지막 실행 {{ ingest_status.watermark.last_run_at_text or '아직 없음' }}</div>
@@ -61,9 +55,7 @@
             {% endif %}
         </div>
         <div class="wb-ingest__cell">
-            {# 라벨 오른쪽의 작은 글자 하나가 등록면 전부다 — 누르면 그 자리에서 달력이
-               열리고, 날짜를 고르는 순간 저장된다(저장 버튼 없음). 카드 한 칸에 라벨·값·
-               입력줄·버튼을 다 늘어놓으면 상태 카드가 폼이 된다. #}
+            {# 작은 글자를 누르면 달력이 열리고 날짜를 고르면 바로 저장된다. #}
             <div class="wb-ingest__k">
                 <span class="wb-dk">커머스API 인증 만료일</span><span class="wb-ph">네이버 연결 만료일</span>
                 {% if ingest_admin %}
@@ -81,15 +73,12 @@
             <div class="wb-ingest__sub">{{ ingest_status.expiry.days_left }}일 남음</div>
             {% endif %}
             {% else %}
-            {# `wb-expiry-unset` — 폰 관리 시트에서 연노랑 상자 + 진한 주황 글자(감사 원장 N-10, 1.63:1 → 4.8:1).
-               데스크톱 카드는 그대로다. #}
-            {# 폰은 `미입력`(감사 원장 N-16·N-39 — 등록할 곳이 없는 값이 아니라 아직 적지 않은 값). #}
+            {# `wb-expiry-unset` 은 폰 시트에서 날짜를 적지 않았다는 것을 눈에 띄게 한다. #}
+            {# 폰은 '미입력'으로 적는다. 아직 적지 않은 값이다. #}
             <div class="wb-ingest__v text-warning wb-expiry-unset"><span class="wb-dk">미등록</span><span class="wb-ph">미입력</span></div>
             <div class="wb-ingest__sub">만료일을 모르면 만료 경고를 보낼 수 없습니다.</div>
             {% endif %}
-            {# 값은 API 로 못 읽는다 — 커머스API센터의 `인증 기한` 끝 날짜를 사람이 보고
-               옮겨 적는 수밖에 없다. 평소엔 접혀 있고 `수정` 을 눌러야 나온다.
-               되돌릴 수 있는 쓰기라 확인 모달도 저장 버튼도 두지 않는다(다시 고르면 덮인다). #}
+            {# 만료일은 네이버에서 받을 수 없어 커머스API센터의 '인증 기한'을 사람이 보고 적는다. 다시 고르면 바뀌므로 묻지 않는다. #}
             {% if ingest_admin %}
             <input type="date" class="wb-expiry__input d-none" id="wb-expiry-input"
                    value="{{ ingest_status.expiry.expires_on or '' }}"
@@ -100,17 +89,13 @@
         </div>
         <div class="wb-ingest__cell wb-ingest__cell--action">
             <button type="button" class="btn btn-success btn-sm" id="wb-run-now"><span class="wb-dk">지금 수집</span><span class="wb-ph">지금 받아오기</span></button>
-            {# 폰 시트 전용 한 줄 — 수집 한 바퀴는 워터마크에서 시작한다(watermark.resolve_window). #}
+            {# 폰 시트에서만 보이는 줄. 수집은 마지막으로 성공한 때부터 시작한다. #}
             {% if wm_human %}
             <div class="wb-ingest__sub wb-ingest__phone">{{ wm_human }} 뒤에 들어온 주문을 바로 받아와요.</div>
             {% endif %}
             <div class="wb-ingest__sub" id="wb-run-result" data-foms-no-autodismiss></div>
         </div>
-        {# 과거 주문 소급 수집(백필) — 워터마크는 앞으로만 간다. 첫 수집(2026-08-25) 이전
-           주문은 원본이 아예 없어 붙이기 후보에도 발송 대상에도 안 나타난다. 그 구멍은
-           붙이기로 못 메우고 과거를 한 번 긁어와야만 닫힌다.
-           **운영자가 1회 실행하는 자리**다 — 상시 동작이 아니다. 실행은 큐에 넣기만 한다.
-           ADMIN 전용 — CS 팀(`ingest_admin` False)에게는 칸째 그리지 않는다. #}
+        {# 지난 주문 모아 오기. 저절로 도는 수집은 앞으로만 가서 처음 수집하기 전의 주문은 없다. 그 주문을 한 번 모아 올 때 쓴다. 대기열에 넣기만 하고, 관리자가 아니면(`ingest_admin` 이 거짓) 그리지 않는다. #}
         {% if ingest_admin %}
         <div class="wb-ingest__cell wb-ingest__cell--action">
             <div class="wb-ingest__k"><span class="wb-dk">과거 주문 소급 수집</span><span class="wb-ph">지난 주문 가져오기</span></div>
@@ -123,9 +108,7 @@
                        value="{{ backfill_defaults.end }}" max="{{ backfill_defaults.end }}"
                        aria-label="소급 수집 종료일">
             </div>
-            {# 폰 시트 전용 확인 줄. 셋 다 코드가 지키는 사실이다 — 상한 90일 = backfill.MAX_RANGE
-               (테스트가 값을 맞춘다), 이미 받은 주문은 멱등 skip(사전 조회 + UNIQUE(channel,
-               external_id) — backfill 설계 규칙 2), 워터마크는 건드리지 않는다(설계 규칙 1). #}
+            {# 폰 시트에서만 보이는 확인 줄. 한 번에 90일까지(backfill.MAX_RANGE) 모으고, 이미 받은 주문은 건너뛰고, 마지막으로 성공한 시각은 바꾸지 않는다. #}
             <div class="wb-ingest__sub wb-ingest__phone wb-backfill__confirm">최대 90일 · 이미 받은 주문은 건너뜀 · ‘받아온 시각’은 바뀌지 않아요</div>
             <button type="button" class="btn btn-outline-secondary btn-sm" id="wb-backfill-run"><span class="wb-dk">과거 긁어오기</span><span class="wb-ph">지난 주문 가져오기</span></button>
             <div class="wb-ingest__sub" id="wb-backfill-note" role="status" aria-live="polite"

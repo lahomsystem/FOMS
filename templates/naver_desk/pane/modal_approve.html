@@ -8,7 +8,7 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="닫기"></button>
             </div>
             <div class="modal-body">
-                {# ① 목록 재진술 — 서버가 **실제로 보낼** 건들이다(같은 술어). #}
+                {# 서버가 정말 보낼 상품주문의 목록. #}
                 <p class="fw-semibold mb-2">
                     {{ selected.naver.recipient_name }}님이 낸 취소 요청
                     {{ cancel_approvable_count }}건을 <b>승인</b>합니다.
@@ -24,13 +24,13 @@
                     이미 승인됐거나 네이버가 보류를 걸어 둔 건이라 <b>이번에 보내지 않습니다</b>.
                 </p>
                 {% endif %}
-                {# ② 되돌릴 수 없음 — 취소는 **거절하는 API 자체가 없다**. #}
+                {# 되돌릴 수 없다는 것. 취소 요청은 거절하는 길도 없다. #}
                 <div class="alert alert-danger py-2 mb-2" data-foms-no-autodismiss>
                     승인하면 <b>환불이 확정되고 되돌릴 수 없습니다.</b>
                     네이버에는 판매자가 취소를 <b>거절하는 방법이 없습니다</b> —
                     철회는 구매자만 할 수 있습니다.
                 </div>
-                {# ④ 사후 경로 — 승인은 네이버 축만 움직인다. #}
+                {# 승인한 뒤의 일. 네이버의 상태만 바뀐다. #}
                 <p class="small text-muted mb-0">
                     승인해도 FOMS 주문은 그대로 남습니다.
                 </p>

@@ -4,13 +4,12 @@
         <summary class="wb-ghost__head">
             <span class="wb-ghost__badge">{{ origin_cleanup.count }}건</span>
             <b>재결제 뒤 정리 안 된 옛 네이버 주문</b>
-            {# 발송 전/후 분기는 행 `할 일` 칸이 칩으로 든다 — 여기는 판정만. #}
             <span class="wb-ghost__sub">새 결제는 받았는데 옛 주문이 네이버에서 아직 살아 있습니다.
                 {% if origin_cleanup.truncated %}많아서 일부만 보입니다.{% endif %}</span>
             <button type="button" class="btn btn-sm btn-outline-primary ms-auto"
                     id="wb-origin-refresh-all">전부 다시 읽기</button>
         </summary>
-        <div class="wb-scroll">{# 폰에서만 가로 스크롤(표가 화면을 넘지 않게) #}
+        <div class="wb-scroll">{# 폰에서만 가로로 민다. 표가 화면을 넘지 않게 한다. #}
         <table class="wb-ghost__list">
             <thead>
                 <tr><th>주문</th><th>옛 네이버 주문</th><th>할 일</th><th>마지막으로 읽은 때</th><th class="text-end">열기</th></tr>
@@ -42,11 +41,7 @@
                         {% endif %}
                     </td>
                     <td class="text-end wb-ghost__acts">
-                        {# 불가역을 **이 자리에서** 누른다(2026-09-01 사용자 결정 — 그전까지는
-                           옛 집 pane 으로만 보냈다). 방어선은 셋이다: ① 낡은 줄은 못 쏜다
-                           (아래 data-stale — 그 사이 고객이 스스로 취소했을 수 있다)
-                           ② 모달이 대상을 재진술한다 ③ 대상 집은 **서버가 link_id 로 다시
-                           계산한다** — 이 줄의 숫자를 믿지 않는다. #}
+                        {# 되돌릴 수 없는 취소 · 반품을 여기서 바로 누른다. 낡은 줄은 누를 수 없고(data-stale), 창에서 대상을 다시 보여 주고, 처리할 집은 서버가 연결 줄 번호로 다시 고른다. #}
                         <button type="button"
                                 class="btn btn-sm btn-outline-danger wb-origin-act"
                                 data-link-id="{{ row.link_id }}"
@@ -54,11 +49,7 @@
                                 data-stale="{{ '1' if row.stale else '0' }}"
                                 data-order-no="{{ row.external_order_no }}"
                                 data-count="{{ row.product_order_count }}"
-                                {# 반품이 **실제로 나갈** 건수(2026-09-02). 분할 발송 집에서
-                                   집 전체 수로 말하면 "2건 반품 접수합니다"라고 읽히는데
-                                   서버 request_return 은 나간 1건만 보낸다 — pane 모달이
-                                   이미 같은 이유로 발송분만 센다. 술어는 서버와 한 벌
-                                   (`fulfillment.is_return_pending`). #}
+                                {# 정말 반품될 건수. 일부만 발송한 집은 보낸 것만 반품되므로 집 전체 수를 적지 않는다. 서버의 `fulfillment.is_return_pending` 과 조건이 같다. #}
                                 data-return-count="{{ row.return_pending_count }}"
                                 data-amount="{{ '{:,}'.format(row.amount_total) }}"
                                 data-customer="{{ row.customer_name }}"

@@ -40,9 +40,7 @@
                 <div class="modal-body">
                     <p class="mb-2">네이버 주문 <b id="wb-origin-return-who"></b> 를
                         <b>반품 접수</b> 합니다. 이미 발송 처리된 주문이라 취소가 아니라 반품입니다.</p>
-                    {# 분할 발송 집에서 **나간 건만** 나간다는 사실. pane 반품 모달과 같은 문장이다
-                       — 안 적으면 위 줄의 '상품주문 N건' 이 그대로 약속으로 읽힌다.
-                       JS 가 채우고, 전부 나간 집에서는 숨긴 채로 둔다(늘 띄우면 아무도 안 읽는다). #}
+                    {# 일부만 발송한 집은 보낸 건만 반품된다고 알린다. 모두 보낸 집에서는 숨긴다. #}
                     <p class="small mb-2" id="wb-origin-return-scope" hidden></p>
                     <p class="text-danger mb-2"><b>되돌릴 수 없습니다.</b></p>
                     <label class="form-label small fw-semibold mb-1" for="wb-origin-return-reason">반품 사유</label>
@@ -52,17 +50,13 @@
                         <option value="{{ code }}">{{ label }}</option>
                         {% endfor %}
                     </select>
-                    {# 승인까지 한 번에 (2026-09-01 사용자 결정으로 띠에도 넣었다).
-                       **기본은 꺼짐** — 켜면 환불이 확정되고 되돌리는 엔드포인트가 없다.
-                       라우트가 문자열 "false" 를 불리언으로 정규화하므로 화면 값만으로
-                       켜지지 않는다. 경고는 켰을 때만 낸다 — 늘 띄우면 아무도 안 읽는다. #}
+                    {# 승인까지 한 번에 할지 고른다. 처음에는 꺼져 있다. 켜면 환불이 확정되고 되돌릴 수 없다. 경고는 켰을 때만 보인다. #}
                     <div class="form-check mb-2">
                         <input class="form-check-input" type="checkbox" id="wb-origin-return-approve">
                         <label class="form-check-label small" for="wb-origin-return-approve">
                             접수하면서 <b>승인까지</b> 한 번에
                         </label>
-                        {# `d-block` 금지 — `!important` 가 `hidden` 을 이겨 경고가 늘 떠 있었다
-                           (2026-09-02 실화면 확인). 표시는 `wb-approve-warn` 규칙이 편다. #}
+                        {# `d-block` 을 쓰면 `hidden` 이 듣지 않아 경고가 늘 보인다. 보이는 모양은 `wb-approve-warn` 이 정한다. #}
                         <span class="wb-approve-warn mt-1 text-danger small" id="wb-origin-return-approve-warn" hidden>
                             <b>환불이 확정됩니다.</b> 승인을 무르는 API 는 없습니다.
                         </span>

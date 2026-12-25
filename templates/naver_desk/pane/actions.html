@@ -1,53 +1,37 @@
 {# 지금 할 수 있는 일의 단추.
 #}        <div class="d-flex flex-wrap align-items-center gap-2 mt-2 wb-acts">
-            {# (2026-08-23) 여기 있던 "속성 순서를 지켜라" 제약은 사라졌다 — 계약 테스트가
-               `id="…" disabled` 문자열이 아니라 `_markup.is_disabled` 로 여는 태그를 파싱한다
-               (리뷰 L-3). 마크업 포맷은 이제 테스트에 인질로 잡혀 있지 않다. #}
             <button type="button"
                     class="btn btn-sm {{ 'btn-primary' if can_create else 'btn-outline-secondary' }}"
                     id="wb-create" {% if can_create %}data-bs-toggle="modal" data-bs-target="#wb-modal-create"{% else %}disabled title="{% if locked %}{{ lock_why }}{% elif selected.order_id %}이미 주문 #{{ selected.order_id }} 가 있습니다{% else %}이 건의 상품주문은 모두 이미 주문에 들어가 있습니다{% endif %}"{% endif %}>
                 + 주문 만들기
             </button>
-            {# 주문이 생긴 뒤의 다음 걸음은 규격 입력이다 — 편집기가 규격의 SSOT 다. #}
+            {# 주문을 만든 다음 할 일은 규격 입력이라 주문 고치기 화면으로 보낸다. #}
             {% if selected.order_id %}
             <a class="btn btn-outline-primary btn-sm" target="_blank" rel="noopener"
                href="{{ selected.edit_url }}">ERP 규격 입력</a>
             {% endif %}
 
-            {# 발주확인 단건(v3 신설). 예전에는 이걸 하려고 '발주확인 전' 탭으로 건너가
-               같은 집을 다시 찾아야 했다 — 사용자가 지목한 통증 ①. #}
+            {# 이 집만 발주 확인을 보낸다. #}
             <button type="button"
                     class="btn btn-sm {{ 'btn-outline-primary' if can_confirm else 'btn-outline-secondary' }}"
                     id="wb-confirm" {% if can_confirm %}data-bs-toggle="modal" data-bs-target="#wb-modal-confirm"{% else %}disabled{% if locked %} title="{{ lock_why }}"{% endif %}{% endif %}>
                 발주확인
             </button>
 
-            {# 발송처리 — 구매자에게 '배송 시작' 으로 보이고 구매확정·정산 시계가 돈다.
-               되돌릴 수 없다. 발주확인이 끝난 집에만 연다(그 전이면 네이버가 거절한다).
-               이미 나간 집은 **버튼이 아니라 완료 표시**다(한 번 더 부르지 않는다).
-               단 잠긴 집에서는 버튼을 남겨 잠근다 — 왜 닫혔는지가 title 로 보여야 한다. #}
+            {# 발송 처리를 하면 손님에게 '배송 시작'으로 보이고 되돌릴 수 없다. 발주 확인이 끝난 집에만 연다. 이미 보낸 집에는 단추 대신 끝났다는 표시를 둔다. 잠긴 집에는 단추를 남겨 까닭을 title 로 알린다. #}
             {% if dispatched and not locked %}
             <span class="badge bg-success">발송처리 완료</span>
             {% else %}
             <button type="button"
                     class="btn btn-sm {{ 'btn-primary' if can_dispatch else 'btn-outline-secondary' }}"
-                    {# title 은 **어느 사유가 이겼는지**가 갈리게 쓴다 — 잠긴 이유가 뭉뚱그려지면
-                       사람이 엉뚱한 곳(발주확인 탭)으로 간다. 순서가 곧 우선순위다:
-                       클레임·취소(집이 통째로 닫혔다) → 네이버에 이미 기록
-                       (판매자센터로 보낸다) → 발주확인 미완(우리 화면에서 이어서 한다).
-                       네이버 기록이 발주확인보다 앞이어야 한다 — 이미 발송된 집에
-                       "발주확인이 먼저입니다"는 사람을 틀린 곳으로 보내는 말이다. #}
+                    {# 까닭의 차례가 중요하다. 취소 · 반품, 네이버에 이미 있는 발송 기록, 발주 확인 전의 차례다. 이미 발송된 집에 발주 확인부터 하라고 적으면 엉뚱한 일을 하게 된다. #}
                     id="wb-dispatch" {% if can_dispatch %}data-bs-toggle="modal" data-bs-target="#wb-modal-dispatch"{% else %}disabled title="{% if dispatch_locked %}{{ lock_why }}{% elif naver_sent_at %}{{ naver_sent_why }}{% elif not dispatch_pending_count %}보낼 상품주문이 없습니다{% else %}발주확인 전 상품주문이 있습니다{% endif %}"{% endif %}>
-                {# 라벨은 close_now 여부와 무관하게 **발송처리** 하나다 — 같은 호출인데 이름이
-                   둘이면 사람이 다른 기능으로 읽는다(모달 본문은 이미 '발송처리' 어휘였다). #}
+                {# 이름은 늘 '발송처리' 하나로 쓴다. #}
                 발송처리
             </button>
             {% endif %}
 
-            {# 발송처리가 나간 집은 취소가 아니라 반품 흐름이라 **버튼 자체를 내지 않는다**
-               (서버도 막는다). 잠긴 집은 버튼을 남기되 이유를 달아 잠근다.
-               부분 발송(형제 일부만 나간 집)도 서버가 집 전체를 거절하므로 같이 닫는다 —
-               아래 안내 문구가 "왜 없는지"를 말한다(리뷰 M-4). #}
+            {# 하나라도 발송한 집은 취소할 수 없어 단추를 그리지 않는다. 서버도 막는다. 왜 없는지는 아래 글이 알린다. 잠긴 집에는 단추를 남기고 까닭을 붙인다. #}
             {% if not dispatched_any %}
             <button type="button"
                     class="btn btn-sm {{ 'btn-outline-danger' if can_cancel else 'btn-outline-secondary' }}"
@@ -56,30 +40,18 @@
             </button>
             {% endif %}
 
-            {# 반품 접수(T8-S1) — 취소 버튼의 **거울**이다. 취소는 하나도 안 나간 집에만,
-               반품은 나간 건이 있는 집에만 낸다. 서버가 행 단위로 다시 거르므로 부분 발송
-               집에서도 안 나간 형제에는 호출이 가지 않는다.
-               잠긴 집(클레임 진행 중·취소 완료)은 버튼 자체를 내지 않는다 — 그 상태에서
-               할 일은 판매자센터를 따르는 것이고, 위 잠금 안내가 그렇게 말한다. #}
-            {# 2026-09-02 개정: `not locked` 를 뺐다. 형제 3건이 반품에 성공해 집이 잠기면
-               버튼이 **렌더 자체가 안 됐고**, 네이버에서 실패한 본품 1건을 FOMS 에서 끝낼
-               길이 사라졌다(본품 미환불로 운영에 남았다).
-               위 취소 버튼과 같은 규율로 **보이되 잠근다**: 눌러도 안 나가는 버튼이 위험한
-               만큼(:341 주석) **없는 버튼도 위험하다** — 담당자는 할 일이 없다고 읽는다. #}
+            {# 반품 접수는 발송한 건이 있는 집에만 보인다. 일부만 발송한 집은 서버가 보낸 건만 고른다. #}
+            {# 집이 잠겨도 단추를 숨기지 않고 못 누르게만 한다. 형제 몇 건만 반품되고 나머지가 실패했을 때 할 일이 없다고 보지 않게 한다. #}
             {% if dispatched_any %}
             <button type="button"
                     class="btn btn-sm {{ 'btn-outline-danger' if can_return else 'btn-outline-secondary' }}"
-                    {# title 순서가 곧 우선순위다: 교환 진행(우리가 못 푼다) → 남은 건이
-                       클레임에 걸림(판매자센터) → 보낼 게 없음(정상 종료). #}
+                    {# 까닭의 차례는 교환 중, 남은 건이 취소 · 반품에 걸림, 보낼 것이 없음이다. #}
                     id="wb-return" {% if can_return %}data-bs-toggle="modal" data-bs-target="#wb-modal-return"{% else %}disabled title="{% if exchange_in_flight %}교환이 진행 중입니다{% elif return_scope_gap %}추가구성상품 {{ return_scope_gap|length }}건이 아직 처리되지 않았습니다{% elif return_pending_count %}남은 상품주문에 이미 클레임이 걸려 있습니다{% elif purchase_decided_count %}구매확정된 주문이라 네이버가 반품 접수를 받지 않습니다{% else %}반품 접수를 보낼 상품주문이 없습니다{% endif %}"{% endif %}>
                 반품 접수
             </button>
             {% endif %}
 
-            {# 반품 거부(T8-S3) — **고객이 낸 요청**을 되돌려보낸다. 접수 버튼과 같은 줄에
-               두되 조건이 정반대다(접수는 요청이 없을 때, 거부는 요청이 있을 때).
-               게이트가 꺼져 있으면 버튼이 아예 없다 — 눌러도 안 나가는 버튼을 보여 주면
-               담당자는 처리됐다고 믿는다. #}
+            {# 반품 거부는 손님이 낸 반품 요청이 있을 때만 보인다. 기능이 꺼져 있으면 단추를 그리지 않는다. 눌러도 나가지 않는 단추를 보고 처리됐다고 믿게 된다. #}
             {% if can_return_reject %}
             <button type="button" class="btn btn-sm btn-outline-danger"
                     id="wb-return-reject"
@@ -88,10 +60,7 @@
             </button>
             {% endif %}
 
-            {# 취소 승인(T9-G1) — 구매자가 낸 취소 요청을 **확정**한다. 지금까지 화면은
-               이것을 알아차리기만 하고 "네이버가 아직 확정하지 않았습니다"라고 적었다.
-               버튼 이름에 **돈**을 넣는다 — 옆의 `취소처리`(우리가 취소를 내는 것)와
-               한 글자 차이로 읽히면 안 된다. #}
+            {# 손님이 낸 취소 요청을 확정한다. 옆의 '취소처리'와 헷갈리지 않게 단추 이름에 환불을 적는다. #}
             {% if can_cancel_approve %}
             <button type="button" class="btn btn-sm btn-danger"
                     id="wb-cancel-approve"
@@ -100,9 +69,7 @@
             </button>
             {% endif %}
 
-            {# 반품 승인(T9-G2) — 접수 모달의 `승인까지 한 번에` 체크박스가 못 닿는 자리다.
-               고객이 먼저 낸 반품에는 우리 접수 표식이 없어 그 경로로 못 간다. 이 버튼이
-               없던 동안 화면이 고객 반품 앞에서 내주는 불가역 버튼은 `반품 거부` 하나뿐이었다. #}
+            {# 손님이 먼저 낸 반품을 승인한다. 우리가 접수한 것이 아니라서 접수 창에서는 승인할 수 없다. #}
             {% if can_return_approve %}
             <button type="button" class="btn btn-sm btn-danger"
                     id="wb-return-approve-btn"
@@ -111,13 +78,8 @@
             </button>
             {% endif %}
 
-            {# 접수는 나갔는데 **승인이 남은** 건 (T8-S2). 승인은 환불이라 남아 있으면
-               고객 돈이 안 돌아간 상태다 — 조용히 두면 아무도 모른다. 사유까지 낸다:
-               보류 걸린 건은 우리가 못 풀고(판매자센터), 상태 미도달은 다시 누르면 된다. #}
-            {# 우리 취소가 **고객 취소 요청에 밀린** 건(2026-09-04). 빨간 실패가 아니다 —
-               주문은 우리가 원한 방향으로 가 있고 남은 일은 승인 한 번이다. 다만 조용히
-               넘기지도 않는다: 승인 전까지 환불이 안 나가고, 접수된 사유는 우리가 고른
-               값이 아니라 고객이 고른 값이다(네이버는 귀책·제재를 사유에 건다). #}
+            {# 접수했지만 승인이 남은 건. 승인해야 환불되므로 까닭과 함께 알린다. 보류된 건은 판매자센터에서 풀고, 아직 때가 안 된 건은 나중에 다시 누른다. #}
+            {# 손님이 먼저 취소를 요청해 우리 취소가 거절된 건. 승인만 하면 끝나지만 그 전에는 환불되지 않는다. 사유도 우리가 고른 것이 아니라 손님이 고른 것이다. #}
             {% if cancel_superseded %}
             <div class="alert alert-warning py-2 mb-0 w-100 small" data-foms-no-autodismiss>
                 <b>취소처리는 나가지 않았습니다 — 고객이 먼저 취소를 요청했습니다
@@ -139,26 +101,18 @@
             </div>
             {% endif %}
 
-            {# 다시 읽기(T4) — **항상** 낸다. 잠긴 주문에서 오히려 더 필요하다(취소·반품이
-               어디까지 갔는지를 이 버튼으로 본다). 네이버에 쓰는 것은 없다 — 상세 조회
-               하나뿐이라 되돌릴 게 없어 확인 모달도 두지 않는다.
-               자동 스윕은 네이버가 변경 이벤트를 줄 때만 다시 읽는다 — 이벤트가 안 오는
-               건은 자동으로는 영영 안 잡힌다. 그 구멍을 사람이 메우는 자리다.
-               **다만 "아무 일도 안 일어나는" 버튼은 아니다** — 이때 처음 발견된 취소·반품은
-               담당자·관리자 알림으로 나간다. 그게 목적이라 모달은 안 두되 title 이 말한다. #}
+            {# 다시 읽기는 늘 보인다. 잠긴 주문이 어디까지 됐는지도 이 단추로 본다. 네이버에 쓰는 것은 없지만 새로 찾은 취소 · 반품은 담당과 관리자에게 알림이 간다. #}
             <button type="button" class="btn btn-outline-secondary btn-sm ms-auto" id="wb-refresh"
                     data-link-id="{{ selected.link_id }}"
                     title="네이버에 아무것도 보내지 않습니다(조회만) — 최신 상태를 다시 받아옵니다. 이때 처음 발견된 취소·반품은 담당자·관리자에게 알림이 갑니다.">
                 다시 읽기
             </button>
 
-            {# 계약 §3.3: **항상** 낸다. 네이버로 나가는 호출이 아니라 우리 큐에서만 뺀다. #}
+            {# '확인 완료'는 늘 보인다. 네이버로 보내지 않고 우리 목록에서만 뺀다. #}
             <button type="button" class="btn btn-outline-secondary btn-sm" id="wb-review-done"
                     data-link-ids="{{ group_link_ids | join(',') }}"
-                    {# v3 에서 목록은 확인 큐 ∪ 발주확인 전 집이다. 확인만 끝내도 그 집이
-                       아직 발주확인 전이면 목록에 그대로 남는다 — 옛 문구("목록에서 뺍니다")는
-                       거짓이 됐고, 사람이 안 없어지니 같은 버튼을 반복해 눌렀다(리뷰 M-1). #}
-                        {# 폰 더 할 일 시트의 이름(감사 원장 N-16 — `큐` 는 현장 말이 아니다). 데스크톱 버튼 글자는 그대로. #}
+                    {# 확인을 끝내도 발주 확인 전이면 목록에 남는다. 그 사실을 적는다. #}
+                        {# 폰의 더 할 일 시트에 쓰는 이름. #}
                     data-phone-label="확인 완료 — 할 일에서 빼기"
                     title="네이버에는 아무것도 보내지 않습니다 — 이 주문을 &#39;확인함&#39;으로 표시합니다. 발주확인이 남아 있으면 목록에는 계속 보입니다.">
                 확인 완료 — 큐에서 빼기
