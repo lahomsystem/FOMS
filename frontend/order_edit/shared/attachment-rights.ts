@@ -18,7 +18,7 @@ interface Permissions {
 }
 
 /** 주문 내용과 함께 오는 답 가운데 첨부 권한 칸. */
-interface PermissionsAnswer {
+export interface PermissionsAnswer {
     attachment_permissions?: {
         current_user_id?: number | string | null;
         is_admin?: boolean;

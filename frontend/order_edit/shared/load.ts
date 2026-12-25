@@ -1,7 +1,7 @@
 /** 서버에서 주문 값을 받아 온다. */
 import { ask } from '../../shell/hub';
 import { erpMaybeOpenAsReintakeFromUrl } from './as-receive';
-import { erpApplyAttachmentPermissionsFromBootstrap } from './attachment-rights';
+import { erpApplyAttachmentPermissionsFromBootstrap, type PermissionsAnswer } from './attachment-rights';
 import { erpLoadAttachments } from './attachments';
 import { erpFillOrderForm, type OrderFormData } from './fill';
 import { erpRenderItemAttachmentPanels } from './item-attachments';
@@ -10,20 +10,15 @@ import { erpLoadDeferredSurfaceDecorations } from './mount';
 import { erpSetStatus } from './notice';
 import { ERP_ORDER_ENABLED, ORDER_ID } from './order-id';
 import { erpNormalizePaymentData, erpUpdatePaymentConfirmUI } from './payment-marks';
-import type { FlagValue, OrderDocument } from './types';
+import type { OrderDocument } from './types';
 
 /** 주문 한 건을 달라고 했을 때의 답. 화면 틀에 미리 적어 두는 값도 모양이 같다. */
-export interface OrderAnswer extends OrderFormData {
+export interface OrderAnswer extends OrderFormData, PermissionsAnswer {
     success?: boolean;
     message?: string | null;
     mutation_version?: number | null;
     /** AS 접수 건. 다시 접수하는 창이 제목과 지난 접수를 여기서 읽는다. */
     as_cycle?: object | null;
-    attachment_permissions?: {
-        current_user_id?: number | string | null;
-        is_admin?: FlagValue;
-        is_order_manager?: FlagValue;
-    } | null;
 }
 
 /** 주문을 받아 올 때 window 에 적어 두는 값. 옛 스크립트도 읽는다. */
