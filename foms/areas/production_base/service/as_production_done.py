@@ -2,15 +2,13 @@
 
 from __future__ import annotations
 
-import copy
 from typing import Any, Optional
-
-from sqlalchemy.orm.attributes import flag_modified
 
 from foms.areas.production_base.service.order_write_helpers import (
     _request_hash,
     _scope_hash,
 )
+from foms.core.order_doc import editing, execute_order_mutation
 from foms.services.datetime_kst import format_datetime_kst, parse_iso_as_utc
 from foms.services.orders.as_drawing import STATUS_CANCELLED, rounds
 from foms.services.orders.as_drawing_sent import last_transfer
@@ -19,7 +17,6 @@ from foms.services.orders.as_log import (
     current_as_cycle_id,
     current_as_round,
 )
-from foms.services.orders.revision import execute_order_mutation
 
 PRODUCTION_LOG_TYPE = "production"
 POLICY_AS_PRODUCTION_DONE = "PRODUCTION_AS_DONE"
@@ -68,14 +65,9 @@ def as_production_state(sd: Any) -> Optional[dict[str, Any]]:
     return {"by": str(last.get("by") or ""), "ts": ts, "at_text": format_datetime_kst(ts, "%m/%d %H:%M") if ts else ""}
 
 
-def with_production_done(sd_now: Any, user: Any, done: bool) -> Optional[dict[str, Any]]:
-    """완료 · 취소 한 줄을 쌓은 새 사본. 지금 상태와 같아 쓸 것이 없으면 None. 받은 값은 고치지 않는다."""
-    sd_now = sd_now if isinstance(sd_now, dict) else {}
-    if (as_production_state(sd_now) is not None) == bool(done):
-        return None
-    sd = copy.deepcopy(sd_now)
-    append_production_log(sd, done=bool(done), by=getattr(user, "name", "") or "", by_id=getattr(user, "id", None))
-    return sd
+def _already(sd: Any, done: bool) -> bool:
+    """지금 상태가 이미 바라는 상태라 쓸 것이 없나."""
+    return (as_production_state(sd) is not None) == bool(done)
 
 
 def set_as_production_done(db: Any, order: Any, user: Any, done: bool) -> dict[str, Any]:
@@ -89,18 +81,18 @@ def set_as_production_done(db: Any, order: Any, user: Any, done: bool) -> dict[s
     Raises:
         RevisionError: 그사이 주문이 사라졌을 때.
     """
-    if with_production_done(order.structured_data, user, done) is None:
+    if _already(order.structured_data, done):
         return {"as_done": as_production_state(order.structured_data), "changed": False}
     order_id = int(order.id)
-    wrote: list[dict[str, Any]] = []
+    wrote: list[bool] = []
 
     def _mutate(_sess: Any, locked: list[Any]) -> dict[int, list[str]]:
         target = locked[0]
-        sd = with_production_done(target.structured_data, user, done)  # 잠근 뒤 최신 값으로 다시 본다
-        if sd is not None:
-            target.structured_data = sd
-            flag_modified(target, "structured_data")
-            wrote.append(sd)
+        if not _already(target.structured_data, done):  # 잠근 뒤 최신 값으로 다시 본다
+            with editing(target) as sd:
+                append_production_log(sd, done=bool(done), by=getattr(user, "name", "") or "",
+                                      by_id=getattr(user, "id", None))
+            wrote.append(True)
         return {order_id: [f"ORDER_DETAIL:{order_id}", "ORDERS_INDEX"]}
 
     execute_order_mutation(db, actor_user_id=getattr(user, "id", None), policy_id=POLICY_AS_PRODUCTION_DONE, order_ids=[order_id],

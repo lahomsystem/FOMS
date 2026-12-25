@@ -201,6 +201,30 @@
       "reason": "생산 파트 표시가 주문 공정 칸을 바꾸거나 첫 카드로 제작을 시작할 때(설계서 tablet-production-ui §15.5 동기화 · 2026-11-23 self-claim §4-8) REV-00 execute_order_mutation 콜백 안에서 deepcopy → 재대입 → flag_modified 로만 쓴다. 2026-11-23 에 foms/api/production/part_marks.py 몸통을 옮겨 왔다(API 는 얇게)."
     },
     {
+      "path": "foms/areas/production_base/service/start_run.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-PROD-01",
+      "reason": "foms/services/production/start_run.py 를 옮긴 새 코드. 제작 시작 곁일(단계 기록 · 회차 열기)을 부르는 쪽의 execute_order_mutation 콜백이나 transition_order 뒤 같은 트랜잭션 안에서만 쓴다. 부르는 쪽이 deepcopy 한 사본을 재대입 → flag_modified 한다."
+    },
+    {
+      "path": "foms/areas/production_base/service/complete_order.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-PROD-01",
+      "reason": "foms/services/production/complete_order.py 를 옮긴 새 코드. transition_order(PRODUCTION_COMPLETE) 뒤 같은 트랜잭션에서 deepcopy → 재대입 → flag_modified 로 쓴다."
+    },
+    {
+      "path": "foms/areas/production_steps/service/hold.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-PROD-01",
+      "reason": "foms/api/production/orders.py 의 보류를 옮긴 새 코드. transition_order(HOLD_ORDER · RELEASE_HOLD) 뒤 같은 트랜잭션에서만 불리고 deepcopy → 재대입 → flag_modified 로 쓴다."
+    },
+    {
+      "path": "foms/areas/production_steps/service/order_changes.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-PROD-01",
+      "reason": "foms/api/production/orders.py 의 주문 고치기를 옮긴 새 코드. transition_order 뒤 같은 트랜잭션에서만 불리고 deepcopy → 재대입 → flag_modified 로 쓴다."
+    },
+    {
       "path": "foms/services/production/start_run.py",
       "classification": "CANONICAL",
       "owner": "STATE-PROD-01",

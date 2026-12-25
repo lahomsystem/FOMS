@@ -120,7 +120,6 @@
    "about": "part_mark_write.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
    "from": [
     "foms/services/production/part_mark_write.py:PART_MARK_EVENT",
-    "foms/services/production/part_mark_write.py:STEP_SYNC_POLICY_ID",
     "foms/services/production/part_mark_write.py:STARTING_ACTIONS",
     "foms/services/production/part_mark_write.py:NOT_CURRENT_MESSAGE",
     "foms/services/production/part_mark_write.py:NOT_IN_PRODUCTION_MESSAGE",
@@ -135,8 +134,6 @@
     "foms/services/production/part_mark_write.py:restart_writes",
     "foms/services/production/part_mark_write.py:write_audit",
     "foms/services/production/part_mark_write.py:after_views",
-    "foms/services/production/part_mark_write.py:step_note",
-    "foms/services/production/part_mark_write.py:apply_order_changes",
     "foms/services/production/part_mark_write.py:mark_body",
     "foms/services/production/part_mark_write.py:_complete_blocked",
     "foms/services/production/part_mark_write.py:_factory_complete_blocked",
@@ -236,6 +233,14 @@
     "foms/services/production/part_steps_sync.py:plan_part_step_changes",
     "foms/services/production/part_steps_sync.py:apply_part_step_changes",
     "foms/services/production/part_steps_sync.py:sync_steps_in_drawing_write"
+   ]
+  },
+  "foms/areas/production_base/service/part_mark_orders.py": {
+   "about": "카드 표시에 맞춰 주문의 공정 칸과 제작 시작을 고치는 자리.",
+   "from": [
+    "foms/services/production/part_mark_write.py:STEP_SYNC_POLICY_ID",
+    "foms/services/production/part_mark_write.py:step_note",
+    "foms/services/production/part_mark_write.py:apply_order_changes"
    ]
   }
  },

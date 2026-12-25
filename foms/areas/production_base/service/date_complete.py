@@ -2,11 +2,8 @@
 
 from __future__ import annotations
 
-import copy
 import logging
 from typing import Any, Iterable, Optional
-
-from sqlalchemy.orm.attributes import flag_modified
 
 from foms.areas.production_base.service.complete_order import (
     POLICY_PRODUCTION_COMPLETE,
@@ -53,6 +50,7 @@ from foms.areas.production_base.service.part_mark_gates import (
 )
 from foms.areas.production_base.service.part_mark_rules import subject_particle
 from foms.areas.production_base.service.part_marks_query import order_marks
+from foms.core.order_doc import editing
 from foms.services.erp_display import _ensure_dict
 from foms.services.orders.drawing_fix import blocked, blocked_entries, complete_blocked
 from foms.services.orders.gate_helpers import (
@@ -160,15 +158,12 @@ def _write_mark(db: Any, order: Order, user: Any, group: DateGroup, done: bool, 
     action = DATE_COMPLETED_EVENT if done else DATE_UNCOMPLETED_EVENT
 
     def _mutate(sess: Any, locked: list[Order]) -> dict[int, list[str]]:
-        target = locked[0]
-        sd = copy.deepcopy(_ensure_dict(target.structured_data))
-        if done:
-            entry = write_date_done(sd, group, user, source=SOURCE_BUTTON)
-        else:
-            entry = None
-            clear_date_done(sd, (group.day,))
-        target.structured_data = sd
-        flag_modified(target, "structured_data")
+        with editing(locked[0]) as sd:
+            if done:
+                entry = write_date_done(sd, group, user, source=SOURCE_BUTTON)
+            else:
+                entry = None
+                clear_date_done(sd, (group.day,))
         payload = {"date": group.day, "uids": list(group.uids), "keys": list(entry["keys"] if entry else group.need_keys),
                    "by_name": getattr(user, "name", None), "source": SOURCE_BUTTON, "domain": "PRODUCTION_DOMAIN",
                    "action": action}
@@ -209,10 +204,8 @@ def _final_complete(db: Any, order: Order, user: Any, group: DateGroup, sd: dict
         return _transition_error_response(exc)
     if not result.replayed:
         is_rework = _is_rework_completion(sd)
-        pressed = copy.deepcopy(_ensure_dict(order.structured_data))
-        write_date_done(pressed, group, user, source=SOURCE_BUTTON)  # 단계 이동과 같은 트랜잭션 · 같은 버전에 쓴다
-        order.structured_data = pressed
-        flag_modified(order, "structured_data")
+        with editing(order) as pressed:  # 단계 이동과 같은 트랜잭션 · 같은 버전에 쓴다
+            write_date_done(pressed, group, user, source=SOURCE_BUTTON)
         _apply_complete_side_effects(db, order, user, user_id, False, False, is_rework, result.event_id, audit=audit)
         _merge_event_payload(db, result.event_id, {"final_date": group.day})
     db.commit()

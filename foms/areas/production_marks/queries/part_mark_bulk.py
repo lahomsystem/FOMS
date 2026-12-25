@@ -22,18 +22,17 @@ from foms.areas.production_base.service.part_mark_rules import (
     DECISION_CONFLICT,
     MarkSnapshot,
 )
+from foms.areas.production_base.service.part_mark_orders import StepSync, apply_order_changes, step_note
 from foms.areas.production_base.service.part_mark_write import (
     MarkRefusal,
     MarkWrite,
     after_views,
-    apply_order_changes,
     check_order,
     current_entry,
     flush_writes,
     mark_body,
     plan_write,
     restart_writes,
-    step_note,
     write_audit,
 )
 from foms.areas.production_base.service.part_marks_query import orders_with_current_run
@@ -107,8 +106,8 @@ def bulk_basic(db: Any, user: Any, admin: bool, pairs: list[tuple[int, str]], pa
         return {"applied": applied, "skipped": skipped, "order_steps": [], "run_started": []}
     flush_writes(db, [*writes, *closes])
     starting = set(changed) - orders_with_current_run(db, list(changed))
-    steps, started = apply_order_changes(db, [orders[oid] for oid in changed], after_views(rows, [*writes, *closes]), user,
-                                         parts=(part,), starting=starting)
+    sync = StepSync(after_views(rows, [*writes, *closes]), user, parts=(part,), starting=starting)
+    steps, started = apply_order_changes(db, [orders[oid] for oid in changed], sync)
     only = orders[next(iter(changed))] if len(changed) == 1 else None
     start_tail = f" · 제작 시작 {len(started)}건" if started else ""
     write_audit(db, user, f"{BASIC_WORDS[part]['audit']} {len(writes)}장" + step_note(steps) + start_tail,

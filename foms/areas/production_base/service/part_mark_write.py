@@ -2,23 +2,14 @@
 
 from __future__ import annotations
 
-import copy
 import datetime
-import hashlib
-import json
 from dataclasses import dataclass
 from types import SimpleNamespace
 from typing import Any, Optional
 
 from sqlalchemy import insert, update
-from sqlalchemy.orm.attributes import flag_modified
 
 from foms.areas.production_base.queries.part_receivers import receiver
-from foms.areas.production_base.queries.part_steps_sync import (
-    step_change_body,
-    step_event_rows,
-)
-from foms.areas.production_base.schemas.start_run import VIA_PART_MARKS
 from foms.areas.production_base.service.date_groups import order_date_groups, ready_day
 from foms.areas.production_base.service.factory_home import factory_ready
 from foms.areas.production_base.service.factory_scope import factory_gate
@@ -49,6 +40,11 @@ from foms.areas.production_base.service.part_mark_notes import (
     holders_before,
     mark_note,
 )
+from foms.areas.production_base.service.part_mark_orders import (
+    StepSync,
+    apply_order_changes,
+    step_note,
+)
 from foms.areas.production_base.service.part_mark_rules import (
     ACTION_BASIC,
     ACTION_CHECK,
@@ -77,24 +73,12 @@ from foms.areas.production_base.service.part_marks_query import (
 )
 from foms.areas.production_base.service.part_progress import complete_state
 from foms.areas.production_base.service.part_receivers import can_receive
-from foms.areas.production_base.service.part_steps_sync import (
-    apply_part_step_changes,
-    plan_part_step_changes,
-)
 from foms.areas.production_base.service.restart_card import RESTART_ACTIONS, VIA_RESTART
 from foms.areas.production_base.service.restart_card import closing as restart_closing
 from foms.areas.production_base.service.start_rollback import (
     check_cancel_notice,
     plan_start_rollback,
     run_tail,
-)
-from foms.areas.production_base.service.start_run import (
-    CARD_START_NOTE,
-    PRODUCTION_START_POLICY_ID,
-    card_start_audit_values,
-    new_run_values,
-    record_start_in_sd,
-    started_event_values,
 )
 from foms.areas.production_base.service.write_access import can_write_production
 from foms.services.audit_message_display import action_label, describe_order_action
@@ -112,21 +96,17 @@ from foms.services.orders.drawing_fix import (
     factory_complete_blocked,
     file_successor,
 )
-from foms.services.orders.revision import execute_order_mutation, lock_order_row
+from foms.services.orders.revision import lock_order_row
 from foms.services.orders.state_axes import read_main_stage
 from models import (
     Order,
     OrderEvent,
     ProductionPartMark,
-    ProductionRun,
     SecurityLog,
     User,
 )
 
 PART_MARK_EVENT = "PRODUCTION_PART_MARKED"
-
-#: 공정 칸을 카드에 맞춰 바꿀 때의 정책 id. 손으로 체크하는 공정 API 와 같다.
-STEP_SYNC_POLICY_ID = "PRODUCTION_STEP_CHECK"
 
 #: 아직 시작 안 한 주문에서 누르면 제작이 시작되는 누름.
 STARTING_ACTIONS: tuple[str, ...] = (ACTION_TAKE, ACTION_BASIC, ACTION_TAKEOVER, ACTION_JOIN, ACTION_CHECK)
@@ -283,74 +263,6 @@ def after_views(rows: list[Any], writes: list[MarkWrite]) -> dict[int, list[Any]
     return out
 
 
-def step_note(changes: list[dict[str, Any]]) -> str:
-    """감사 글 뒤에 붙는 " · 공정 재단 켬". 바뀐 칸이 없으면 빈 글."""
-    words = [f"{PRODUCTION_PART_LABELS.get(c['key'], c['key'])} {'켬' if c['done'] else '끔'}" for c in changes]
-    return f" · 공정 {', '.join(words)}" if words else ""
-
-
-def apply_order_changes(db: Any, orders: list[Order], marks: dict[int, list[Any]], user: Any, *,
-                        parts: tuple[str, ...], starting: set[int],
-                        cleared: tuple[str, ...] = (), closing: Any = None) -> tuple[list[dict[str, Any]], list[int]]:
-    """표시가 바뀐 주문의 공정 칸을 맞추고, 필요하면 제작을 시작한다.
-
-    ``execute_order_mutation`` 을 한 번만 불러 주문마다 버전이 한 번만 오른다. 바꿀 것이 없으면 DB 도 버전도 건드리지 않는다.
-    제작이 시작되면 정책이 ``STATE_PRODUCTION_START``, 아니면 공정 API 와 같은 ``PRODUCTION_STEP_CHECK`` 다.
-
-    Args:
-        orders: 표시가 바뀐 주문(이미 잠겨 있다).
-        marks: 이번 쓰기를 반영한 주문별 표시 줄.
-        parts: 맞출 공정(누른 공정).
-        starting: 제작을 시작할 주문 id. 잠근 뒤 회차가 없는 것을 확인한 것이다.
-        cleared: 완료 줄이 미정이 된 공정.
-        closing: 제작 시작을 되돌릴 계획(``start_rollback``).
-
-    Returns:
-        (바뀐 공정 칸 ``[{order_id, key, done}]``, 제작이 시작된 주문 id).
-    """
-    changed = sorted({int(o.id) for o in orders if int(o.id) in starting or closing
-                      or plan_part_step_changes(o.structured_data, marks.get(int(o.id), []), parts, cleared)})
-    if not changed:
-        return [], []
-    out: list[dict[str, Any]] = []
-    started: list[int] = []
-
-    def _mutate(sess: Any, locked: list[Order]) -> dict[int, list[str]]:
-        at_iso = datetime.datetime.now(datetime.timezone.utc).isoformat()
-        events: list[dict[str, Any]] = []
-        runs: list[dict[str, Any]] = []
-        audits: list[dict[str, Any]] = []
-        for order in locked:
-            oid = int(order.id)
-            sd = copy.deepcopy(order.structured_data if isinstance(order.structured_data, dict) else {})
-            changes = plan_part_step_changes(sd, marks.get(oid, []), parts, cleared)
-            apply_part_step_changes(sd, changes, at_iso=at_iso)
-            events += step_event_rows(oid, changes, actor_user_id=user.id, actor_name=actor_name(user))
-            out.extend(step_change_body(oid, c) for c in changes)
-            if oid in starting:  # 회차가 없는 것은 잠근 채 확인했다. 겹쳐도 부분 유일 색인이 막는다
-                record_start_in_sd(order, sd, user, note=CARD_START_NOTE)
-                runs.append(new_run_values(oid, sd))
-                events.append(started_event_values(oid, user.id, via=VIA_PART_MARKS))
-                audits.append(card_start_audit_values(order, user))
-                started.append(oid)
-            elif closing:  # 표시가 모두 미정이면 도면이 시작한 회차를 닫는다(재대입도 거기서 한다)
-                closing.apply(order, sd, user, events, audits)
-            else:
-                order.structured_data = sd
-                flag_modified(order, "structured_data")
-        for table, rows in ((ProductionRun, runs), (OrderEvent, events), (SecurityLog, audits)):
-            if rows:  # 표마다 INSERT 한 번(주문 수와 무관)
-                sess.execute(insert(table), rows)
-        return {int(o.id): ["ORDERS_INDEX", f"ORDER_DETAIL:{o.id}"] for o in locked}
-
-    policy = PRODUCTION_START_POLICY_ID if starting else closing.policy_id if closing else STEP_SYNC_POLICY_ID
-    scope = hashlib.sha256(f"{policy}:part_marks:{changed}".encode("utf-8")).hexdigest()
-    body = json.dumps({"orders": changed, "user": user.id, "start": sorted(starting)}, sort_keys=True)
-    execute_order_mutation(db, actor_user_id=user.id, policy_id=policy, order_ids=changed, scope_hash=scope,
-                           request_hash=hashlib.sha256(body.encode("utf-8")).hexdigest(), mutation=_mutate)
-    return out, started
-
-
 def mark_body(row: Any, order_id: int, key: str, part: str) -> dict[str, Any]:
     """응답에 싣는 표시 하나(``mark_payload`` 에 주문 · 도면 · 공정을 붙인다)."""
     return {**mark_payload(row), "order_id": order_id, "drawing_key": key, "part": part}
@@ -462,7 +374,76 @@ def _decide(db: Any, req: MarkRequest, order: Order, entry: dict[str, Any], rows
     return decision
 
 
-def mark_one(db: Any, user: Any, admin: bool, req: MarkRequest, *, dry: bool = False, seen_cancel: Optional[bool] = None) -> dict[str, Any]:
+@dataclass(frozen=True)
+class _Press:
+    """잠근 주문에서 읽고 판정까지 마친 누름 하나. ``rows`` 는 그 주문의 표시 줄 전부, ``row`` 는 누른 칸의 줄이다."""
+
+    req: MarkRequest
+    user: Any
+    order: Order
+    entry: dict[str, Any]
+    rows: list[Any]
+    row: Any
+    decision: MarkDecision
+    now: datetime.datetime
+
+    @property
+    def action(self) -> str:
+        """받아들인 누름. 늦은 시작은 같이 작업으로 바뀌어 있다."""
+        return self.decision.action or self.req.action
+
+    def answer(self, views: list[Any], row: Any, extra: dict[str, Any], **changes: Any) -> dict[str, Any]:
+        """응답에 담을 결과. ``views`` 는 완료 물음이 볼 표시 줄, ``row`` 는 화면에 돌려줄 줄이다."""
+        req, target = self.req, self.decision.target
+        ready = order_ready(self.order, views, self.user, req, target)
+        same = {"order_step": None, "changed": False, "run_started": False, "run_cancelled": False}
+        told = {"joined_late": self.decision.joined_late, "notice": self.decision.notice or None,
+                "proxied": self.decision.proxied}
+        return {"mark": mark_body(row, req.order_id, req.key, req.part), **same, **changes, "order_ready": ready,
+                "factory_ready": _factory_ready(self.order, self.entry, views, self.user, req, target), **told, **extra,
+                **date_ready(self.order, views, self.user, req, target, ready)}
+
+
+def _read_press(db: Any, user: Any, admin: bool, req: MarkRequest, dry: bool) -> _Press:
+    """주문을 잠그고(미리 보기면 읽기만) 지금 표시를 읽어 누름을 판정한다."""
+    order = check_order(db.get(Order, req.order_id, populate_existing=True) if dry else lock_order_row(db, req.order_id))
+    entry = current_entry(order, req.key)
+    rows = order_marks(db, req.order_id)  # 네 공정을 한 번에 읽는다. 검수 순서 · 손 체크 · 완료 물음이 모두 쓴다
+    row = next((r for r in rows if r.drawing_key == req.key and r.part == req.part), None)
+    now = now_utc_naive()
+    return _Press(req, user, order, entry, rows, row, _decide(db, req, order, entry, rows, row, user, admin, now), now)
+
+
+def _plan_steps(db: Any, press: _Press, write: MarkWrite, views: dict[int, list[Any]]) -> StepSync:
+    """이 누름으로 맞출 공정 칸과, 제작을 시작할지 · 그 시작을 되돌릴지를 정한다."""
+    req, target = press.req, press.decision.target
+    starting: set[int] = set()
+    if press.action in STARTING_ACTIONS and target != MARK_STATE_NONE:
+        starting = {req.order_id} - orders_with_current_run(db, [req.order_id])  # 잠근 채 회차를 찾는다
+    finished_before = write.before.state in (MARK_STATE_DONE, MARK_STATE_BASIC)  # 완료 · 기본에서 미정이 되면 공정 칸도 맞춘다
+    cleared = (req.part,) if finished_before and target == MARK_STATE_NONE else ()
+    closing = plan_start_rollback(db, press.order, views[req.order_id], (req.part,), cleared, target=target)
+    return StepSync(views, press.user, (req.part,), starting, cleared, closing)
+
+
+def _store(db: Any, press: _Press, write: MarkWrite, sync: StepSync) -> dict[str, Any]:
+    """공정 칸과 감사 줄을 쓰고 결과를 돌려준다. 표시는 이미 썼다."""
+    req, user, decision, closing = press.req, press.user, press.decision, sync.closing
+    steps, started = apply_order_changes(db, [press.order], sync)
+    write_audit(db, user, _note(req, write, decision, user) + step_note(steps) + run_tail(started, closing),
+                {"key": req.key, "part": req.part, "action": press.action, "from": write.before.state,
+                 "to": decision.target, "override": decision.override, "order_steps": steps, "run_started": bool(started),
+                 "run_cancelled": bool(closing), "joined_late": decision.joined_late}, order=press.order)
+    extra: dict[str, Any] = {}
+    if press.action == ACTION_TAKEOVER:  # 화면 알림과 알람이 누가 누구 자리를 누구에게 줬는지 읽는다
+        extra["gave"] = gave_body(req.order_id, req.key, req.part, user, decision)
+    extra["holders_before"] = holders_before(write.before)
+    return press.answer(sync.marks.get(req.order_id, []), write.view, extra, order_step=steps[0] if steps else None,
+                        changed=True, run_started=bool(started), run_cancelled=bool(closing))
+
+
+def mark_one(db: Any, user: Any, admin: bool, req: MarkRequest, *, dry: bool = False,
+             seen_cancel: Optional[bool] = None) -> dict[str, Any]:
     """도면 한 장의 누름을 처리한다. 잠금 → 검사와 판정 → 표시 쓰기 → 주문 쓰기 → 감사 차례이고, 커밋은 부르는 쪽이 한다.
 
     ``dry`` 는 [시작 취소] 창의 미리 보기다. 잠금과 쓰기 없이 제작 시작까지 되돌아가는지만 본다. ``seen_cancel`` 은 그 창이 보여 준
@@ -475,48 +456,18 @@ def mark_one(db: Any, user: Any, admin: bool, req: MarkRequest, *, dry: bool = F
         섞인 주문은 ``order_ready`` 대신 ``factory_ready``, 날짜를 나눈 주문은 앞 날짜가 끝났을 때 ``date_ready`` 가 있다.
         ``joined_late`` · ``notice`` 는 늦은 시작이 같이 작업으로 바뀐 것, ``proxied`` 는 PC [완료 처리]가 대신 완료가 된 것이다.
     """
-    order = check_order(db.get(Order, req.order_id, populate_existing=True) if dry else lock_order_row(db, req.order_id))
-    entry = current_entry(order, req.key)
-    rows = order_marks(db, req.order_id)  # 네 공정을 한 번에 읽는다. 검수 순서 · 손 체크 · 완료 물음이 모두 쓴다
-    row = next((r for r in rows if r.drawing_key == req.key and r.part == req.part), None)
-    now = now_utc_naive()
-    decision = _decide(db, req, order, entry, rows, row, user, admin, now)
-    extra = {"joined_late": decision.joined_late, "notice": decision.notice or None, "proxied": decision.proxied}
+    press = _read_press(db, user, admin, req, dry)
+    decision = press.decision
     if decision.kind != DECISION_APPLY:
-        ready = order_ready(order, rows, user, req, decision.target)
-        return {"mark": mark_body(row, req.order_id, req.key, req.part), "order_step": None, "changed": False,
-                "run_started": False, "run_cancelled": False, "order_ready": ready,
-                "factory_ready": _factory_ready(order, entry, rows, user, req, decision.target), **extra,
-                **date_ready(order, rows, user, req, decision.target, ready)}
-    action = decision.action or req.action
-    write = plan_write(order, entry, row, part=req.part, target=decision.target, user=user, action=action,
-                       override=decision.override, decision=decision, now=now)
-    # 옛 도면 닫기
-    closes = restart_writes(order, entry, rows, user, req.part, action, decision.target, now) if not dry else []
+        return press.answer(press.rows, press.row, {})
+    write = plan_write(press.order, press.entry, press.row, part=req.part, target=decision.target, user=user,
+                       action=press.action, override=decision.override, decision=decision, now=press.now)
+    closes: list[MarkWrite] = []
     if not dry:
+        closes = restart_writes(press.order, press.entry, press.rows, user, req.part, press.action, decision.target, press.now)
         flush_writes(db, [write, *closes])
-    starting = set()
-    if action in STARTING_ACTIONS and decision.target != MARK_STATE_NONE:
-        starting = {req.order_id} - orders_with_current_run(db, [req.order_id])  # 잠근 채 회차를 찾는다
-    views = after_views(rows, [write, *closes])
-    finished_before = write.before.state in (MARK_STATE_DONE, MARK_STATE_BASIC)  # 완료 · 기본에서 미정이 되면 공정 칸도 맞춘다
-    cleared = (req.part,) if finished_before and decision.target == MARK_STATE_NONE else ()
-    closing = plan_start_rollback(db, order, views[req.order_id], (req.part,), cleared, target=decision.target)
+    sync = _plan_steps(db, press, write, after_views(press.rows, [write, *closes]))
     if dry:  # 미리 보기는 여기까지 읽기만 한다
-        return {"changed": False, "run_cancelled": bool(closing)}
-    check_cancel_notice(seen_cancel, closing, MarkRefusal)  # 창에 보인 것과 다르면 409. 위 표시 쓰기는 API 가 되돌린다
-    steps, started = apply_order_changes(db, [order], views, user, parts=(req.part,), starting=starting, cleared=cleared,
-                                         closing=closing)
-    write_audit(db, user, _note(req, write, decision, user) + step_note(steps) + run_tail(started, closing),
-                {"key": req.key, "part": req.part, "action": action, "from": write.before.state,
-                 "to": decision.target, "override": decision.override, "order_steps": steps, "run_started": bool(started),
-                 "run_cancelled": bool(closing), "joined_late": decision.joined_late}, order=order)
-    if action == ACTION_TAKEOVER:  # 화면 알림과 알람이 누가 누구 자리를 누구에게 줬는지 읽는다
-        extra["gave"] = gave_body(req.order_id, req.key, req.part, user, decision)
-    extra["holders_before"] = holders_before(write.before)
-    after = views.get(req.order_id, [])
-    ready = order_ready(order, after, user, req, decision.target)
-    return {"mark": mark_body(write.view, req.order_id, req.key, req.part), "order_step": steps[0] if steps else None,
-            "changed": True, "run_started": bool(started), "run_cancelled": bool(closing), "order_ready": ready,
-            "factory_ready": _factory_ready(order, entry, after, user, req, decision.target), **extra,
-            **date_ready(order, after, user, req, decision.target, ready)}
+        return {"changed": False, "run_cancelled": bool(sync.closing)}
+    check_cancel_notice(seen_cancel, sync.closing, MarkRefusal)  # 창에 보인 것과 다르면 409. 위 표시 쓰기는 API 가 되돌린다
+    return _store(db, press, write, sync)
