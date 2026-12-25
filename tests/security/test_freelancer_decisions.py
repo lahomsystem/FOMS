@@ -16,7 +16,7 @@ import pytest
 from sqlalchemy.orm.attributes import flag_modified
 
 import foms.api.channel.channel_integration as channel_api
-import foms.api.kakao as kakao_api
+from tests.support.alimtalk_paths import patch_target
 import foms.services.order_draft_attachments as draft_attachments
 from db import db_session
 from foms.services.auth.freelancer_scope import (
@@ -128,10 +128,10 @@ def test_measurement_inline_manager_change_for_staff_unchanged(app):
 @pytest.fixture
 def senders(monkeypatch):
     calls: dict[str, list] = {"alimtalk": [], "confirm": [], "push": []}
-    monkeypatch.setattr(kakao_api, "is_configured", lambda *a, **k: True)
-    monkeypatch.setattr(kakao_api, "send_alimtalk",
+    monkeypatch.setattr(*patch_target("route_is_configured"), lambda *a, **k: True)
+    monkeypatch.setattr(*patch_target("route_send_alimtalk"),
                         lambda order_id, **k: calls["alimtalk"].append(order_id) or {"sent": True, "error": None})
-    monkeypatch.setattr(kakao_api, "confirm_channel",
+    monkeypatch.setattr(*patch_target("route_confirm_channel"),
                         lambda order_id: calls["confirm"].append(order_id) or {"error": "too_early", "checked": False})
     monkeypatch.setattr(channel_api, "run_manual_push",
                         lambda db, payload, actor, **k: calls["push"].append(dict(payload)) or ({"success": True}, 200))

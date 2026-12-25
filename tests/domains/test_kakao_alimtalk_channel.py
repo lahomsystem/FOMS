@@ -13,7 +13,7 @@ import pytest
 from sqlalchemy.orm.attributes import flag_modified
 
 from db import db_session
-from foms.services import kakao_alimtalk as ka
+from tests.support import alimtalk_paths as ka
 from foms.services.datetime_kst import now_utc_naive
 from tests.support.session_login import login_new_user
 from models import Order, SecurityLog
@@ -90,7 +90,7 @@ def stub_lookup(monkeypatch):
             raise outcome
         return outcome
 
-    monkeypatch.setattr(ka, "_solapi_lookup_channel", _fake)
+    monkeypatch.setattr(*ka.patch_target("_solapi_lookup_channel"), _fake)
     return state
 
 
@@ -99,7 +99,7 @@ def stub_lookup_never(monkeypatch):
     def _fake(message_id):
         raise AssertionError("벤더를 호출하면 안 된다")
 
-    monkeypatch.setattr(ka, "_solapi_lookup_channel", _fake)
+    monkeypatch.setattr(*ka.patch_target("_solapi_lookup_channel"), _fake)
 
 
 # --- 서비스 계층 -----------------------------------------------------------------
@@ -167,7 +167,7 @@ def test_confirm_does_not_clobber_a_save_made_during_the_vendor_call(
         db_session.commit()
         return "SMS"
 
-    monkeypatch.setattr(ka, "_solapi_lookup_channel", _slow_lookup)
+    monkeypatch.setattr(*ka.patch_target("_solapi_lookup_channel"), _slow_lookup)
 
     assert ka.confirm_channel(order_id)["channel"] == "SMS"
 

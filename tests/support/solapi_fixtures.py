@@ -8,6 +8,7 @@
 import pytest
 
 from foms.services import kakao_alimtalk as ka
+from tests.support import alimtalk_paths
 
 
 @pytest.fixture
@@ -18,7 +19,9 @@ def stub_solapi_ok(monkeypatch):
         calls.append(kwargs)
         return "MSG-1"
 
+    # 스위치를 켜도 옛 코드를 부르는 길이 남아 있어, 옛 자리와 새 자리를 함께 막는다.
     monkeypatch.setattr(ka, "_solapi_send", _fake)
+    monkeypatch.setattr(*alimtalk_paths.patch_target("_solapi_send"), _fake)
     return calls
 
 

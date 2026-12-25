@@ -23,6 +23,7 @@ from models import (
     SecurityLog,
     User,
 )
+from tests.support.alerts_paths import patch_target
 from tests.support.db_fixture import db  # noqa: F401
 from tests.support.session_login import login_user as _login
 
@@ -244,7 +245,7 @@ def test_atomic_rollback_on_sidefx_failure_no_order(client, db, monkeypatch):
     def boom(*a, **k):
         raise RuntimeError("sidefx enqueue failed")
 
-    monkeypatch.setattr("foms.api.notifications.enqueue_side_effect", boom)
+    monkeypatch.setattr(*patch_target("enqueue_side_effect"), boom)
     assert _call(client, tid).status_code == 500
     assert db.query(Notification).filter(Notification.created_by_user_id == sid).count() == 0
     assert db.query(DomainSideEffectOutbox).count() == 0

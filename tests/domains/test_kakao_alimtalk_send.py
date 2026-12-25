@@ -10,7 +10,7 @@ import datetime
 import pytest
 
 from db import db_session
-from foms.services import kakao_alimtalk as ka
+from tests.support import alimtalk_paths as ka
 from models import DomainSideEffectOutbox, Order, OrderEvent, User
 from tests.support.db_fixture import db  # noqa: F401
 from tests.support.solapi_fixtures import solapi_env_lahom_only as solapi_env, stub_solapi_ok  # noqa: F401
@@ -89,7 +89,7 @@ def stub_solapi_never(monkeypatch):
     def _fake(**kwargs):
         raise AssertionError("Solapi 를 호출하면 안 된다")
 
-    monkeypatch.setattr(ka, "_solapi_send", _fake)
+    monkeypatch.setattr(*ka.patch_target("_solapi_send"), _fake)
 
 
 # --- 설정·브랜드 판정 (D3) ------------------------------------------------------
@@ -273,7 +273,7 @@ def test_send_classifies_vendor_error(db, solapi_env, monkeypatch):
     def _boom(**kwargs):
         raise Exception("InsufficientBalance", "잔액이 부족합니다")
 
-    monkeypatch.setattr(ka, "_solapi_send", _boom)
+    monkeypatch.setattr(*ka.patch_target("_solapi_send"), _boom)
     order = _mk_order()
     assert ka.send_alimtalk(order.id) == {"sent": False, "error": "balance"}
     assert [e.event_type for e in _events(order.id)] == ["ALIMTALK_FAILED"]
@@ -283,7 +283,7 @@ def test_send_classifies_network_error(db, solapi_env, monkeypatch):
     def _boom(**kwargs):
         raise ConnectionError("connection reset")
 
-    monkeypatch.setattr(ka, "_solapi_send", _boom)
+    monkeypatch.setattr(*ka.patch_target("_solapi_send"), _boom)
     order = _mk_order()
     assert ka.send_alimtalk(order.id)["error"] == "network"
 
@@ -429,7 +429,7 @@ def test_maybe_send_never_raises(db, solapi_env, auto_on, monkeypatch, stub_sola
     def _boom(*args, **kwargs):
         raise RuntimeError("outbox down")
 
-    monkeypatch.setattr(ka, "enqueue_side_effect", _boom)
+    monkeypatch.setattr(*ka.patch_target("enqueue_side_effect"), _boom)
     order = _mk_order()
     ka.maybe_send_measure_alimtalk(order.id)  # 예외 전파 없음
 
@@ -439,7 +439,7 @@ def test_maybe_send_failure_keeps_outbox_pending(db, solapi_env, auto_on, monkey
     def _boom(**kwargs):
         raise ConnectionError("timeout")
 
-    monkeypatch.setattr(ka, "_solapi_send", _boom)
+    monkeypatch.setattr(*ka.patch_target("_solapi_send"), _boom)
     order = _mk_order()
     ka.maybe_send_measure_alimtalk(order.id)
 

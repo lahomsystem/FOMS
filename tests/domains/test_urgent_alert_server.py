@@ -18,7 +18,6 @@ import pytest
 
 from db import db_session
 from foms.services.datetime_kst import now_utc_naive
-from foms.services.notifications import push_sender, realtime_notifications
 from foms.services.notifications.push_sender import _build_payload
 from models import (
     Notification,
@@ -27,6 +26,7 @@ from models import (
     Order,
     User,
 )
+from tests.support.alerts_paths import patch_target
 from tests.support.db_fixture import db  # noqa: F401
 from tests.support.web_page_helpers import pending_items
 
@@ -81,8 +81,9 @@ def emitted(monkeypatch):
         calls.append((ids, dict(payload or {})))
         return len(ids)
 
-    monkeypatch.setattr(realtime_notifications, "emit_erp_notification_to_users", _fake_emit)
-    monkeypatch.setattr(push_sender, "enqueue_push_for_notification", lambda *_a, **_k: None)
+    monkeypatch.setattr(*patch_target("urgent_emit"), _fake_emit)
+    monkeypatch.setattr(*patch_target("send_emit"), _fake_emit)
+    monkeypatch.setattr(*patch_target("send_push"), lambda *_a, **_k: None)
     return calls
 
 
