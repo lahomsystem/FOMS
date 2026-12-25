@@ -80,7 +80,7 @@ def bell_focus(tab: Tab) -> None:
 def push_steps(tab: Tab) -> None:
     """이 기기에서 알림을 켜는 단추. 견주기 브라우저는 알림을 허락하지 않으니 거절된 때의 안내를 본다."""
     _open(tab)
-    tab.click_each("[data-foms-push-cta] button:visible", 3, ms=3500)
+    tab.click_each("[data-foms-push-cta] button:visible", 3, ms=1500)
 
 
 def urgent_shown(tab: Tab) -> None:
