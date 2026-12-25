@@ -11,7 +11,12 @@ from typing import Any, Callable, Optional
 
 from sqlalchemy import and_, or_, select
 
-from foms.areas.assistant.service.channel_read import ChannelRateLimited, ChannelReadError, OpenApiReader, naive_utc
+from foms.areas.assistant.service.channel_read import (
+    ChannelRateLimited,
+    ChannelReadError,
+    OpenApiReader,
+    naive_utc,
+)
 from foms.areas.assistant.service.drafting.read import conversation, read_lines
 from foms.areas.assistant.service.full_conversation import picture_talk
 from foms.areas.assistant.service.image.fetch import pending_files
@@ -20,7 +25,13 @@ from foms.areas.assistant.service.image.settings import MODE_OFF, image_mode
 from foms.areas.assistant.service.loop import PassStopped, StopFlag, leader_lock
 from foms.areas.assistant.service.settings import PanelSettings, read_settings
 from foms.areas.assistant.service.state import KST
-from foms.areas.assistant.service.turns import DRAFT_OFF, claim_owner, draft_mode, read_switch
+from foms.areas.assistant.service.turns import (
+    DRAFT_OFF,
+    claim_owner,
+    draft_mode,
+    read_switch,
+)
+from foms.core.cache import cache_name
 from foms.services.datetime_kst import now_kst
 from models import CsAgentChat, CsAgentImageRead, CsAgentMessage
 
@@ -28,8 +39,8 @@ logger = logging.getLogger(__name__)
 
 __all__ = ["BRAND", "MAX_CHATS", "PREREAD_LOCK_KEY", "SETTLE", "TICK_SECONDS", "PrereadMemory", "PrereadResult",
            "run_preread_tick"]
-BRAND = "LAHOM"
-PREREAD_LOCK_KEY = "foms:cs_agent_image_read"
+BRAND = "LAHOM"  # noqa: FOMS1 — 상담 표에 저장된 브랜드 코드다
+PREREAD_LOCK_KEY = cache_name("cs_agent_image_read")
 TICK_SECONDS = 2.0
 SETTLE = datetime.timedelta(seconds=5)
 WINDOW = datetime.timedelta(hours=24)

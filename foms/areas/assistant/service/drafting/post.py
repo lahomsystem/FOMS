@@ -174,7 +174,7 @@ def _notify_staff(ctx: Any, row: Any, chat_id: str) -> None:
     """상담 직원 알림(관리 화면 스위치 · 구독한 사람만 — :mod:`.staff_alert`). 실패해도 초안 차례는 그대로다(기록만)."""
     try:
         staff_alert.notify_draft_ready(ctx.session, turn_id=row.id, brand=MEMO_BRAND, chat_id=chat_id, now=ctx.now)
-    except Exception as exc:  # 알림(DB · 푸시 큐)은 덤이다 — 어떤 실패도 초안 바퀴를 멈추지 않는다(로그는 남긴다)
+    except Exception as exc:  # noqa: BLE001 — 알림(DB · 푸시 큐)은 덤이다 — 어떤 실패도 초안 바퀴를 멈추지 않는다(로그는 남긴다)
         ctx.session.rollback()
         logger.warning("[CS 초안] 상담 직원 알림을 못 남겼다 — 초안 메모는 그대로 chat=%s err=%s", chat_id,
                        type(exc).__name__)

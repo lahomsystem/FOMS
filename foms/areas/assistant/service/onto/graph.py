@@ -134,7 +134,7 @@ def _with_onto(session: Any, knowledge: ApprovedKnowledge) -> ApprovedKnowledge:
         if not flags.any:
             return knowledge
         return dataclasses.replace(knowledge, onto=load_ontology(session, knowledge.brand, flags))
-    except Exception as exc:  # failopen: intentional: 바꿔 묻기 재료는 덤이다 — 못 읽으면 예전 재료로 초안을 쓴다
+    except Exception as exc:  # noqa: BLE001 — failopen: intentional: 바꿔 묻기 재료는 덤이다 — 못 읽으면 예전 재료로 초안을 쓴다
         session.rollback()
         logger.warning("[CS 지식] 바꿔 묻기 재료를 못 읽어 예전 재료로 쓴다 err=%s", type(exc).__name__)
         return knowledge

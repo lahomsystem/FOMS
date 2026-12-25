@@ -13,16 +13,29 @@ from typing import Any, Callable, Optional
 from PIL import Image, ImageOps, UnidentifiedImageError
 from sqlalchemy import func, select
 
-from foms.areas.assistant.service.ai.spend import BrainError, BrainNotReady, SpendCapReached
+from foms.areas.assistant.service.ai import call as brain
+from foms.areas.assistant.service.ai import prompt
+from foms.areas.assistant.service.ai.spend import (
+    BrainError,
+    BrainNotReady,
+    SpendCapReached,
+)
 from foms.areas.assistant.service.channel_read import naive_utc
-from foms.areas.assistant.service.edit.detail_settings import PHOTO_DESC_FIELD, PHOTO_DESC_MODEL_FIELD
+from foms.areas.assistant.service.edit.detail_settings import (
+    PHOTO_DESC_FIELD,
+    PHOTO_DESC_MODEL_FIELD,
+)
 from foms.areas.assistant.service.image.prep import _faces
 from foms.areas.assistant.service.learning_ai import call_learning, off_reason
-from foms.areas.assistant.service.masking.mask import MaskLeak, leak_counts, mask, require_masked
+from foms.areas.assistant.service.masking.mask import (
+    MaskLeak,
+    leak_counts,
+    mask,
+    require_masked,
+)
 from foms.areas.assistant.service.settings import PanelSettings
 from foms.areas.assistant.service.state import KST
-from foms.areas.assistant.service.ai import call as brain, prompt
-from foms.services.storage import get_storage
+from foms.core.files import get_storage
 from models import CsAgentTurn, CsAgentTurnPhoto
 
 logger = logging.getLogger(__name__)

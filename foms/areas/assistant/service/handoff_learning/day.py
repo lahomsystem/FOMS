@@ -129,8 +129,8 @@ def night_asked(session: Any, rows: Sequence[Any], day: str) -> set[str]:
     if not rows:
         return set()
     today = datetime.date.fromisoformat(day)
-    night = frozenset(link._doc(session.get(SystemSetting, link.STORE_KEY, populate_existing=True), day)["sent"])  # noqa: SLF001
-    asked = orphans._asked(session.get(SystemSetting, orphans.STORE_KEY, populate_existing=True))  # noqa: SLF001
+    night = frozenset(link._doc(session.get(SystemSetting, link.STORE_KEY, populate_existing=True), day)["sent"])  # noqa: SLF001 — 같은 구역이 함께 쓰는 안쪽 함수다
+    asked = orphans._asked(session.get(SystemSetting, orphans.STORE_KEY, populate_existing=True))  # noqa: SLF001 — 같은 구역이 함께 쓰는 안쪽 함수다
     ids = sorted({int(row.change_id) for row in rows if row.change_id is not None})
     changes = {c.id: c for c in session.scalars(select(BrainChange).where(BrainChange.id.in_(ids)))} if ids else {}
     out: set[str] = set()
@@ -197,7 +197,7 @@ def run_link_day(session: Any, *, now: datetime.datetime, client: Any = None) ->
         return {"off": "busy"}
     counts = _counts(day, calls)
     try:
-        link._attach(session, picked, cfg=_plain(cfg), day=day, now=now, client=client, counts=counts, hl=host)  # noqa: SLF001
+        link._attach(session, picked, cfg=_plain(cfg), day=day, now=now, client=client, counts=counts, hl=host)  # noqa: SLF001 — 같은 구역이 함께 쓰는 안쪽 함수다
     except BrainError as exc:  # 돈 상한 · 부르기 실패 — 넣지 않는다(까닭은 로그에)
         session.rollback()
         counts["halted"] = exc.code

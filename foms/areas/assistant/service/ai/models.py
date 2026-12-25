@@ -10,12 +10,12 @@ __all__ = ["BASE_MODELS", "BRAIN_MODELS", "MODEL", "MODEL_HAIKU", "MODEL_SONNET"
 MODEL = "claude-opus-5-5"  # 처음 값(D44) — 관리 화면이 바꾸지 않으면 초안 · 의도 고르기 모두 이 모델
 MODEL_SONNET, MODEL_HAIKU = "claude-sonnet-5-5", "claude-haiku-5-5"
 
-#: 관리 화면에서 고를 수 있는 두뇌 모델 — 공식 문서(모델 개요 · 가격 · effort · 구조화 출력 · 거절과 대체, 2026-10-29 열람)로
+#: 관리 화면에서 고를 수 있는 두뇌 모델 — 공식 문서(모델 개요 · 가격 · effort · 구조화 출력 · 거절과 대체)로
 #: id · 값 · 기능(적응형 생각 · effort low~max · ``output_config.format``)을 확인한 것만.
 BRAIN_MODELS: tuple[str, ...] = (MODEL, MODEL_SONNET, MODEL_HAIKU)
 
 #: 서버 쪽 대체(``fallbacks="default"``)를 받는 모델. Haiku 5.5 는 서버 쪽 대체가 없다 — 보내면 거절이 그대로 남고 목록
-#: 꼴은 400 이라 보내지 않는다(거절과 대체 문서 10-29).
+#: 꼴은 400 이라 보내지 않는다(거절과 대체 문서).
 SERVER_FALLBACK_MODELS: frozenset[str] = frozenset({MODEL, MODEL_SONNET})
 
 #: 저절로 새 모델로 바뀌는 종류 → 관리 화면에 저장되는 값(이력이 없거나 자동을 끄면 이 모델 그대로).

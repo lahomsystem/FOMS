@@ -125,7 +125,7 @@ def _apply(session: Any, proposal: dict[str, Any], *, user: Any, now: datetime.d
 
 def decide(session: Any, proposal_id: Any, *, decision: Any, user: Any, note: Any,
            now: datetime.datetime) -> Decision:
-    """사장님(ADMIN) 결정 한 번 — 승인이면 회사 지식 반영(+ 지식 문서 새 판), 거절이면 한 줄 까닭 · 지문. 커밋한다.
+    """관리자(ADMIN) 결정 한 번 — 승인이면 회사 지식 반영(+ 지식 문서 새 판), 거절이면 한 줄 까닭 · 지문. 커밋한다.
 
     결정한 사람은 ``user``(로그인한 사용자 — 부르는 라우트가 넘긴다)에서만 받는다. ADMIN 이 아니면 403.
     """

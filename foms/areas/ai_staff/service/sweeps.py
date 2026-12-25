@@ -264,7 +264,7 @@ def _propose_one(session: Any, rule: Rule, order: Any, level: int, ctx: SweepCon
             if row is not None and row.expires_at is not None:
                 row.expires_at = min(row.expires_at, ctx.week_end)  # 7일째 0시(한국) — 그 밤 단계가 닫고 다시 만든다(w6-12)
             return row is not None
-    except Exception as exc:  # 후보 하나의 실패가 그 밤의 다른 제안을 되돌리지 않게 — 코드만 남긴다
+    except Exception as exc:  # noqa: BLE001 — 후보 하나의 실패가 그 밤의 다른 제안을 되돌리지 않게 — 코드만 남긴다
         logger.warning("[AI-STAFF] 훑기 후보 실패 rule=%s order=%s code=%s", rule.key, getattr(order, "id", None),
                        type(exc).__name__)
         return False

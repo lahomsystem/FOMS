@@ -182,9 +182,9 @@ def read_images(prepared: Sequence[Prepared], turns: Sequence[tuple[str, str]], 
         require_masked(conversation)
         params = build_params(prepared, conversation=conversation, chat_id=chat_id, now=now, cfg=cfg,
                               question=require_masked(recent_question(pairs)), full=bool(full))
-        api = client if client is not None else brain._default_client()  # noqa: SLF001
+        api = client if client is not None else brain._default_client()  # noqa: SLF001 — 같은 구역이 함께 쓰는 안쪽 함수다
         try:
-            response, latency_ms, reserved = brain._send(api, params, realtime=True, session=session, cap=cap,  # noqa: SLF001
+            response, latency_ms, reserved = brain._send(api, params, realtime=True, session=session, cap=cap,  # noqa: SLF001 — 같은 구역이 함께 쓰는 안쪽 함수다
                                                          now=now, cfg=_limited(cfg, timeout_s))
         finally:
             if client is None:

@@ -223,7 +223,7 @@ def _placed(session: Any, raw: dict[str, Any], card: dict[str, Any], *, said: Sa
                     held=waiting)
     session.commit()  # 판정자 부르기가 연 트랜잭션을 닫는다
     wraps = raw.get("op") == UPDATE and bool(_flat(target.text)) and _flat(target.text) in _flat(text)
-    if verdict.verdict in (ADDS, NEW) and not wraps and said.heard < held.MIN_CHATS:  # 판정자가 놓친 되풀이(12-01)
+    if verdict.verdict in (ADDS, NEW) and not wraps and said.heard < held.MIN_CHATS:  # 판정자가 놓친 되풀이
         again = held.twin(session, waiting, text, said.chats)
         verdict = verdict if again is None else Placement(REPEAT, again, why=verdict.why)
     ctx = dict(raw=raw, card={**card, "seen": seen}, replies=replies, known=known, approved=approved, pointing=pointing,
@@ -299,9 +299,9 @@ def file_proposals(session: Any, raw: Sequence[dict[str, Any]], cases: Sequence[
                 wanted = item.get("key").strip() if isinstance(item.get("key"), str) else ""
                 fixed, merged, customers = _fix_text(session, item, wanted, set(chats))
                 said = dataclasses.replace(said, heard=customers)  # 앞 엇갈림 카드의 손님도 같은 말을 들었다
-                if _duplicate(text, seen) == "rejected_before":  # 사장님이 거절 · 지운 말 — 손님이 둘이어도 다시 안 고친다
+                if _duplicate(text, seen) == "rejected_before":  # 관리자가 거절 · 지운 말 — 손님이 둘이어도 다시 안 고친다
                     code, fixed, merged = "rejected_before", None, []
-                elif fixed is not None and owner_decided(session, wanted):  # 사장님이 ③ 답으로 정한 지식
+                elif fixed is not None and owner_decided(session, wanted):  # 관리자가 ③ 답으로 정한 지식
                     fixed = None  # 바로 고치지 않고 놓을 자리 판정 · 카드 길로(:mod:`.handoff_learning_owner`)
                     stopped.add(number)
                 elif fixed is not None:  # 서로 다른 손님 둘 이상 — 그 항목을 바로 고친다(D267)
@@ -319,7 +319,7 @@ def file_proposals(session: Any, raw: Sequence[dict[str, Any]], cases: Sequence[
                 change = make()
                 session.commit()
                 seen = [(CHANGE_OPEN, None, title, text), *seen]  # 한 번에 비슷한 안 둘이 들어가지 않게
-                here, held_back = auto_unless_owner(session, change, auto)  # 사장님이 정한 지식을 고치는 안은 승인 대기로
+                here, held_back = auto_unless_owner(session, change, auto)  # 관리자가 정한 지식을 고치는 안은 승인 대기로
                 if held_back:
                     stopped.add(number)
                 extra = after_filed(session, change, waited=waited, merged=merged, auto=here, now=now)
@@ -338,7 +338,7 @@ def file_proposals(session: Any, raw: Sequence[dict[str, Any]], cases: Sequence[
         if code == "conflict_card":
             seen = [(CHANGE_OPEN, None, title, text), *seen]
         counts[code or "filed"] = counts.get(code or "filed", 0) + 1
-    if stopped:  # 사장님이 정한 지식이라 사람 없는 길을 멈춘 안 수(:data:`.handoff_learning_owner.OWNER_REDO`)
+    if stopped:  # 관리자가 정한 지식이라 사람 없는 길을 멈춘 안 수(:data:`.handoff_learning_owner.OWNER_REDO`)
         counts[OWNER_REDO] = len(stopped)
     _embed_applied(session, applied, now)
     return counts

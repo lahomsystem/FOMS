@@ -11,8 +11,8 @@ from foms.services.common.business_calendar import is_business_day as _calendar_
 
 KST = datetime.timezone(datetime.timedelta(hours=9), "KST")
 
-#: 채널톡 운영 시간(평일, 공휴일 쉼) — 2026-10-28 데스크 설정 읽기(원장 F7). 키는 channel_client 와 같다.
-BRAND_HOURS: dict[str, tuple[int, int]] = {"LAHOM": (8, 17), "HAUD": (8, 18)}
+#: 채널톡 운영 시간(평일, 공휴일 쉼) — 데스크 설정에서 읽은 값(원장 F7). 키는 channel_client 와 같다.
+BRAND_HOURS: dict[str, tuple[int, int]] = {"LAHOM": (8, 17), "HAUD": (8, 18)}  # noqa: FOMS1 — 상담 표에 저장된 브랜드 코드다
 
 #: 이만큼 운영일을 기다리면 '3일+'(밀린 상담). 금요일 저녁 글이 월요일 아침까지 기다린 것은 넣지 않는다.
 STALE_BUSINESS_DAYS = 3
@@ -75,7 +75,7 @@ class ChatState:
 
 # ── 맺음 글 ──────────────────────────────────────────────────────────────
 # 글 전체가 맺음 낱말뿐일 때만 맺음이다. 앞머리만 보면 "네 그럼 내일 오시나요" 같은 물음이 빠진다
-# (2026-10-28 PC 시범 대기열에서 실제로 1건).
+# (PC 시범 대기열에서 실제로 1건).
 _CLOSE_WORD = (
     r"(?:네+|넵+|넹+|예+|옙|감사(?:합니다|해요|드립니다|드려요|요)?|고맙(?:습니다|습니당|네요)|고마워요|"
     r"알겠(?:습니다|어요|습니당)|알았어요|확인(?:했습니다|했어요|했습니당|완료)|좋아요|좋습니다|"

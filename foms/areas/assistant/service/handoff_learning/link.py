@@ -156,7 +156,7 @@ def reading_done(session: Any, day: str, now: datetime.datetime, hl: Any) -> boo
     """그 밤 사례 읽기가 끝났나 — 그 밤을 닫았거나 · 부르기 횟수 상한에 닿았거나 · 창 마지막 바퀴이고, 밤 배우기 부르기가 도는 중이
     아님(:mod:`.handoff_learning` 의 날 표)."""
     doc = hl._doc(session.get(SystemSetting, hl.STORE_KEY, populate_existing=True))  # noqa: SLF001 — 같은 날 표
-    if hl._leased(doc, now):  # noqa: SLF001
+    if hl._leased(doc, now):  # noqa: SLF001 — 같은 구역이 함께 쓰는 안쪽 함수다
         return False
     local = now.astimezone(KST)
     end = local.replace(hour=hl.WINDOW_HOURS[1], minute=0, second=0, microsecond=0)
@@ -219,7 +219,7 @@ def auto_block(kind: str, source: Any, target: Any, *, matched: bool, unique: bo
 
 # ── 거르기 · 넣기 ────────────────────────────────────────────────────────
 def asked_before(session: Any, kind: str, from_key: str, to_key: str) -> Optional[str]:
-    """같은 잇기 안이 열려 있으면 ``open``, 사장님이 거절했거나 'AI 가 배운 것'에서 지웠거나 다시 보기 카드로 뺐거나(카드 다듬기
+    """같은 잇기 안이 열려 있으면 ``open``, 관리자가 거절했거나 'AI 가 배운 것'에서 지웠거나 다시 보기 카드로 뺐거나(카드 다듬기
     3단계 4) 연결 다시 보기에서 닫았으면(연결 수명 3.5) ``refused_before``(밤 붙이기 · 되채우기가 같이 쓴다)."""
     same = and_(BrainChange.link_kind == kind, BrainChange.link_from == from_key, BrainChange.link_to == to_key)
     rows = session.execute(select(BrainChange.status).where(same, or_(
@@ -257,7 +257,7 @@ def check_target(session: Any, source: Any, kind: str, key: str, today: datetime
 
 
 def _only_kind(source: Any, target: Any) -> Optional[str]:
-    """글자 맞춤만 있는 짝의 잇기 종류 — 고르기 목록에서 허용 짝이 하나뿐일 때만(아니면 ``None`` — 사장님께도 올리지 않는다)."""
+    """글자 맞춤만 있는 짝의 잇기 종류 — 고르기 목록에서 허용 짝이 하나뿐일 때만(아니면 ``None`` — 관리자께도 올리지 않는다)."""
     kinds = [kind for kind in lp.KINDS if kind not in SAME_TYPE_KINDS and link_allowed(source.item_type, kind, target.item_type)]
     return kinds[0] if len(kinds) == 1 else None
 
@@ -386,7 +386,7 @@ def _glyph_only(session: Any, by_key: dict[str, Any], matches: dict[str, dict[st
                 code, _row = check_target(session, source, kind, key, today)
             if code is None and _filed(counts) >= MAX_FILED:
                 code = "cap"
-            if code is None:  # 글자 맞춤만 있는 것 — AI 가 같은 대상을 말하지 않았으니 늘 사장님께
+            if code is None:  # 글자 맞춤만 있는 것 — AI 가 같은 대상을 말하지 않았으니 늘 관리자께
                 code = _file(session, source, kind, key, reason=GLYPH_REASON, evidence=evidence[source_key],
                              auto=auto, now=now, wanted_auto=False)
             _bump(counts, code)
@@ -411,7 +411,7 @@ def _attach(session: Any, picked: Sequence[Any], *, cfg: Any, day: str, now: dat
     counts["matched"] = sum(len(found) for found in matches.values())
     evidence = source_evidence(session, list(by_key.values()))
     model, effort = model_for(EASY)  # 밤 배우기 쉬운 묶음과 같은 모델 · 세기
-    refused = note_lines(notes_about(session, list(by_key), links=True))  # 사장님이 거절한 잇기 까닭(캐시 앞부분 밖 꼬리)
+    refused = note_lines(notes_about(session, list(by_key), links=True))  # 관리자가 거절한 잇기 까닭(캐시 앞부분 밖 꼬리)
     counts["refused_lines"] = len(refused)
     params = lp.build_params(sources, lp.target_lines(lp.target_rows(session, today)), model=model, effort=effort,
                              cfg=cfg, frozen=frozen, knowledge=knowledge, ontology=ontology, refused=refused)

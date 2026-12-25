@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import datetime
 import logging
-import os
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from typing import Any, Mapping, Optional
@@ -13,6 +12,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm.attributes import flag_modified
 
 from foms.areas.assistant.service.state import KST
+from foms.core.settings import env_text
 from foms.services.datetime_kst import now_kst
 from foms.services.sidefx_worker import WORKER_KIND_CS_LOOP
 from models import SideEffectWorkerHeartbeat, SystemSetting
@@ -91,7 +91,7 @@ def kst_now(now: Optional[datetime.datetime]) -> datetime.datetime:
 
 def daily_cap_usd(environ: Optional[Mapping[str, str]] = None) -> Decimal:
     """하루 상한(달러) — env :data:`DAILY_CAP_ENV`. 없거나 틀리면(숫자 아님 · 음수 · 무한) :class:`BrainNotReady`."""
-    raw = (os.environ if environ is None else environ).get(DAILY_CAP_ENV)
+    raw = env_text(DAILY_CAP_ENV) if environ is None else environ.get(DAILY_CAP_ENV)
     if raw is None or not raw.strip():
         raise BrainNotReady(CAP_MISSING)
     try:

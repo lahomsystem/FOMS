@@ -18,3 +18,11 @@ clean_area.py: '옮겨 놓고 손보는 중'인 구역 받아 주기	도구가 �
 move_code.py: 로거 이름 지키기	logging.getLogger(__name__) 이 새 자리에서는 다른 이름이 된다. 옛 이름을 글자로 박아 주는 선택지	로거를 둔 파일 80개쯤(미리 보기의 '파일 자리에 따라 값이 달라짐' 81줄)	foms/services/cs_agent/drafting_pass.py:54(이미 글자로 적은 곳)
 same_code.py: 손본 함수의 옛 본문 지문	손본 함수는 '다름'으로 빼 두니 옛 함수가 바뀌어도 모른다. 옛 본문의 지문을 표에 적어 두고 달라지면 빨개지게 한다(다른 창이 옛 코드를 고치면 새 코드도 함께 고쳐야 통과)	손본 함수 48개와 화면 스크립트 6개	tools/qa/same_code.py
 구역 스위치를 요청 없이 묻기(둘째 안일 때만)	가리키기를 쓰지 않기로 하면 필요하다. 워커 바퀴 · 밤 작업 · 대기열 일이 돌 때마다 area_switches 를 읽어 all 일 때만 새 코드를 고른다	scripts/maintenance/run_cs_*.py 셋 · tools/cron 셋 · tools/ops/release_interrupted_evals.py · evals_run.run_eval_job	foms/platform/area_switch.py 의 uses_new(flask g 를 써서 워커에서 못 쓴다)
+SystemSetting 한 줄 다루기(core/settings 넓히기)	줄을 새로 읽어 잠그기(populate_existing) · 설명 칸 쓰기 · 줄이 없을 때의 판 번호를 옛 코드와 똑같이 다룬다. 지금 함수와 뜻이 조금씩 달라 바꾸지 못했다. 이런 함수를 주거나, 층 검사가 까닭 적힌 noqa 를 받아 준다	assistant 21개 파일 · ai_staff 8개 파일(clean_area 가 'models.SystemSetting' 으로 짚는 줄)	옛 파일마다 있는 _load_row · _save_row
+Redis 오류 이름(core/cache)	redis.exceptions.RedisError 를 core 이름으로 준다	assistant 의 service/read_budget	foms/services/cs_agent/read_budget.py
+clean_area.py: 까닭 적힌 예외를 받아 주기	'모듈 전역에 자료를 담는다'가 noqa 를 보지 않는다. 고치지 않는 상수 표와 채점기 · 자리 찾기 등록 표가 걸린다	ai_staff evals/handoff · evals/meaning, assistant handoff_learning/place · loop · send/view	
+clean_area.py: 여러 줄 글 안의 회사 이름	AI 에 보내는 여러 줄 글 안에는 noqa 를 달 수 없다. 글이 끝나는 줄의 noqa 를 보거나 자료 파일 표를 받는다	link_prompt · handoff_learning/prompt · image/ai · photo/learning_prompt · weekly_fix/run	
+outbound_guard.py: 프록시로 나가는 길 막기	프록시가 이 컴퓨터 안(127.0.0.1)에 있으면 프록시를 거친 바깥 요청이 막히지 않는다. 막는 동안 프록시 환경 값을 비우거나 없는 이름으로 바꾼다	견주기 서버와 모든 시험	
+tools/qa/leave_names.py · in_step.py, tests/support/moved_in_place.py	안내서에 이름이 나오지만 clean/base 에 아직 없다. 워커 쪽 가리키기와 덩이 끝 확인에 필요하다	assistant 의 w1(가리키기 물결 1~5) · 덩이 끝 확인	
+source_hash 가 새 자리도 보게 하기	옛 파일이 이름만 남으면 AI 직원 시험의 '코드가 바뀌었나' 지문이 새 자리의 변경을 모른다. 가리키기 물결 때 지문이 읽는 폴더를 새 자리로 바꿀지 정한다	ai_staff 의 evals/resume	foms/services/ai_staff/evals_resume.py
+foms.core.threads 에 Event	도는 바퀴를 멈추는 신호로 쓴다	assistant · ai_staff 의 시험과 워커 스크립트	

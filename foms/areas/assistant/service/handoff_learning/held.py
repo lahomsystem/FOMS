@@ -34,7 +34,7 @@ WAITING, PROMOTED, DROPPED = "waiting", "promoted", "dropped"
 #: 상태 셋 — 마이그레이션 ``csagent_08`` · models.py 검사 제약과 같은 글자(시험이 견준다).
 STATES: tuple[str, ...] = (WAITING, PROMOTED, DROPPED)
 
-#: 지식에 바로 넣는 서로 다른 상담 수 하한(사장님 11-23).
+#: 지식에 바로 넣는 서로 다른 상담 수 하한.
 MIN_CHATS = 2
 EXPIRE_DAYS = 60
 MAX_NEAR, NEAR_SIMILARITY, NEAR_MEANING, SCAN = 3, 0.35, 0.5, 500

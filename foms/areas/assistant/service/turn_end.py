@@ -36,7 +36,7 @@ __all__ = [
     "DONE", "END_CODES", "FAILED", "LOG_KEY", "LOG_LIMIT", "MAX_PER_TICK", "MODEL", "MORE", "SYSTEM_PROMPT",
     "TIMEOUT_SECONDS", "end_code", "judge_one", "judge_pending", "quiet_seconds", "shape",
 ]
-BRAND = "LAHOM"
+BRAND = "LAHOM"  # noqa: FOMS1 — 상담 표에 저장된 브랜드 코드다
 MODEL = MODEL_HAIKU
 DONE, MORE, FAILED = "done", "more", "failed"
 TIMEOUT_SECONDS = 8.0
@@ -104,7 +104,7 @@ def judge_pending(session: Any, picked: Sequence[tuple[str, str]], chats: Mappin
                 verdict = ask(session, pair[0], pair[1], reader=reader, cfg=cfg, now=now) or FAILED
             except PassStopped:
                 raise
-            except Exception as exc:  # 판단은 덤이다 — 어떤 실패도 모아 받기를 멈추지 않는다(예전 기다림)
+            except Exception as exc:  # noqa: BLE001 — 판단은 덤이다 — 어떤 실패도 모아 받기를 멈추지 않는다(예전 기다림)
                 session.rollback()
                 logger.warning("[CS 말 끝남] 판단 중 오류 chat=%s err=%s", pair[0], type(exc).__name__)
                 verdict = FAILED

@@ -43,16 +43,16 @@ __all__ = [
     "pushed_placer", "read_answer", "user_text",
 ]
 SAME, ADDS, NEW, CONTRADICTS, DECIDED, NOT_RULE = "same", "adds", "new", "contradicts", "decided", "not_rule"
-REPEAT = "repeat"  # 기다리는 말과 같은 말(되풀이 문턱 — 2026-11-23 3절)
+REPEAT = "repeat"  # 기다리는 말과 같은 말(되풀이 문턱)
 VERDICTS: tuple[str, ...] = (SAME, ADDS, NEW, CONTRADICTS, DECIDED, NOT_RULE, REPEAT)
 UNKNOWN, UNAVAILABLE = "unknown", "unavailable"
 MODEL, EFFORT, MAX_TOKENS, TIMEOUT_S = prompt.MODEL_SONNET, "medium", 4000, 60
 MAX_CANDIDATES, CANDIDATE_CHARS = 6, 700
 MAX_DECIDED, DECIDED_CHARS, DECIDED_SCAN = 5, 200, 300
-OWNER_CHARS = 300  # 판정 줄에 싣는 사장님 글 상한(바깥 글이 맞아요는 지식 글 전체라 직원 말보다 길다)
+OWNER_CHARS = 300  # 판정 줄에 싣는 관리자 글 상한(바깥 글이 맞아요는 지식 글 전체라 직원 말보다 길다)
 MAX_ADDED, MAX_CLASH, MAX_WHY = 300, 60, 300
 
-#: 엇갈림 카드 답 코드(:data:`foms.services.brain.constants.ANSWER_CODES`) → 판정자에게 보이는 말(사장님 글이 없는 줄).
+#: 엇갈림 카드 답 코드(:data:`foms.services.brain.constants.ANSWER_CODES`) → 판정자에게 보이는 말(관리자 글이 없는 줄).
 ANSWER_WORDS: dict[str, str] = {"knowledge_right": "회사 지식이 맞아요", "outside_right": "직원 말이 맞아요(지식을 고침)",
                                 "both_right": "둘 다 맞아요(경우를 적음)"}
 
@@ -127,8 +127,8 @@ def _flat(value: Any) -> str:
 
 
 def _decided_line(fields: Any, code: str, keys: Sequence[str]) -> Optional[str]:
-    """답으로 닫힌 카드 하나 → 판정 줄. 사장님이 답과 함께 적은 글(:func:`foms.services.brain.answers.card_answer`)이 있으면
-    ``- [대상 키] 사장님이 적은 글: …``(그때 직원 말은 싣지 않는다 — 사장님이 다른 글로 정한 뒤 직원이 옛 말을 또 하면 '이미 정함'이
+    """답으로 닫힌 카드 하나 → 판정 줄. 관리자가 답과 함께 적은 글(:func:`foms.services.brain.answers.card_answer`)이 있으면
+    ``- [대상 키] 관리자가 적은 글: …``(그때 직원 말은 싣지 않는다 — 관리자가 다른 글로 정한 뒤 직원이 옛 말을 또 하면 '이미 정함'이
     아니라 다른 말로 보이게), 없으면 ``- [대상 키] 그때 직원 말 → 답``. 개인정보 · 계좌 꼴이 있는 줄은 ``None``."""
     values = after_values(fields)
     payload = values.get("payload") if isinstance(values.get("payload"), dict) else {}
@@ -158,7 +158,7 @@ def decided_lines(session: Any, keys: Sequence[str], now: datetime.datetime) -> 
             out.append(line)
         if len(out) >= MAX_DECIDED:
             break
-    # 사장님이 그 후보 지식 고침을 거절하며 적은 까닭(설계 글 2026-11-29 카드 다듬기 4단계 2) — 남은 자리 안에서
+    # 관리자가 그 후보 지식 고침을 거절하며 적은 까닭(설계 글 카드 다듬기 4단계 2) — 남은 자리 안에서
     refused = [line for line in note_lines(notes_about(session, list(keys), links=False)) if not account_like(line)]
     return out + refused[:MAX_DECIDED - len(out)]
 

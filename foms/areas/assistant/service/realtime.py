@@ -27,7 +27,8 @@ from foms.areas.assistant.service.drafting.run import (
     run_drafting,
 )
 from foms.areas.assistant.service.drafting.summary import DraftSummary
-from foms.areas.assistant.service.image.settings import MODE_OFF as IMAGE_OFF, image_mode
+from foms.areas.assistant.service.image.settings import MODE_OFF as IMAGE_OFF
+from foms.areas.assistant.service.image.settings import image_mode
 from foms.areas.assistant.service.loop import PassStopped, StopFlag, leader_lock
 from foms.areas.assistant.service.masking.mask import MaskLeak
 from foms.areas.assistant.service.memo import post_private_memo
@@ -38,8 +39,12 @@ from foms.areas.assistant.service.realtime_memory import TickMemory
 from foms.areas.assistant.service.rewrite import run_rewrites
 from foms.areas.assistant.service.send.record import reconcile_sends
 from foms.areas.assistant.service.settings import PanelSettings, read_settings
-from foms.areas.assistant.service.state import BusinessDayFn, KST
-from foms.areas.assistant.service.state_store import INBOUND_LOOKBACK_ROWS, compute_open_states, ingest_inbound
+from foms.areas.assistant.service.state import KST, BusinessDayFn
+from foms.areas.assistant.service.state_store import (
+    INBOUND_LOOKBACK_ROWS,
+    compute_open_states,
+    ingest_inbound,
+)
 from foms.areas.assistant.service.turn_end import judge_pending, quiet_seconds
 from foms.areas.assistant.service.turns import (
     CLAIM_EXPIRED,
@@ -61,8 +66,11 @@ from foms.areas.assistant.service.turns import (
     read_switch,
     retry_due,
 )
+from foms.core.cache import cache_name
 from foms.persistence.main.models import CsAgentChat, CsAgentMessage, CsAgentTurn
-from foms.services.common.business_calendar import is_business_day as calendar_is_business_day
+from foms.services.common.business_calendar import (
+    is_business_day as calendar_is_business_day,
+)
 from foms.services.datetime_kst import now_kst
 
 logger = logging.getLogger(__name__)
@@ -73,7 +81,7 @@ __all__ = [
 UTC = datetime.timezone.utc
 
 #: 빠른 길 대표 잠금 — 15분 바퀴(``loop.LEADER_LOCK_KEY``)와 다른 키다(R10-1).
-REALTIME_LOCK_KEY = "foms:cs_agent_realtime"
+REALTIME_LOCK_KEY = cache_name("cs_agent_realtime")
 TICK_SECONDS = 5.0
 
 #: 선점 만료 = 시간 상한(관리 화면 ``realtime_timeout_s``, 처음 45초 · 20~60) + 이 여유(읽기 · 검사 · 메모, R10-2 · R13-8).
@@ -325,7 +333,7 @@ def window_start(now: datetime.datetime, max_wait_days: float, cal: BusinessDayF
 
 
 def _unanswered_chats(session: Any, since: datetime.datetime) -> list[Any]:
-    """라홈 · 마지막 손님 글이 ``since`` 뒤 · 그 뒤 공개 직원 글 없음인 상담 줄 — **새 것부터**(상한에 잘려도 새 상담이 먼저).
+    """기본 브랜드 · 마지막 손님 글이 ``since`` 뒤 · 그 뒤 공개 직원 글 없음인 상담 줄 — **새 것부터**(상한에 잘려도 새 상담이 먼저).
 
     색인 ``ix_cs_agent_chats_brand_last_user_at`` 을 탄다(5초마다 도는 질의 — 검수 R13-10).
     """

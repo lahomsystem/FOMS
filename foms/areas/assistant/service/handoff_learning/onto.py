@@ -50,7 +50,7 @@ def file_ontology(session: Any, raw: Sequence[dict[str, Any]], cases: Sequence[d
         if code is None:
             chats = len({by_id[i]["chat_id"] for i in ids})
             reason = f"넘긴 상담 배우기 · 근거 상담 {chats}곳 — {why}"[:500]
-            code, make = photo_learning._filer(session, item, key=f"lahom/handoff-onto-{day}-{number}", reason=reason,
+            code, make = photo_learning._filer(session, item, key=f"lahom/handoff-onto-{day}-{number}", reason=reason,  # noqa: FOMS1 — 저장되는 지식 열쇠다
                                                evidence=_sources(ids, by_id), now=now, known=known, agent_name=AGENT)
             if make is not None:
                 try:

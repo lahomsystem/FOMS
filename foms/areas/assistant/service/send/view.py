@@ -4,27 +4,40 @@ from __future__ import annotations
 
 import datetime
 import logging
-import os
 from typing import Any, Optional
 from urllib.parse import quote
 
 from sqlalchemy import or_, select
 
 from foms.areas.ai_staff.service.registry import proposer
-from foms.areas.assistant.schemas.edit.photos import MAX_BYTES as PHOTO_MAX_BYTES, MAX_PHOTOS
+from foms.areas.assistant.schemas.edit.photos import MAX_BYTES as PHOTO_MAX_BYTES
+from foms.areas.assistant.schemas.edit.photos import MAX_PHOTOS
 from foms.areas.assistant.service.case.memory import EDIT_REASONS
 from foms.areas.assistant.service.channel_read import ChannelReadError, OpenApiReader
 from foms.areas.assistant.service.drafting.read import freshness, memo_draft, read_lines
 from foms.areas.assistant.service.edit.detail import MAX_DETAIL, switches
 from foms.areas.assistant.service.graft_settings import actions_on, evidence_on
-from foms.areas.assistant.service.graft_step import AGENT, SOURCE_KIND, brain_labels, order_label
+from foms.areas.assistant.service.graft_step import (
+    AGENT,
+    SOURCE_KIND,
+    brain_labels,
+    order_label,
+)
 from foms.areas.assistant.service.memo import memo_allowed
 from foms.areas.assistant.service.report import desk_link
 from foms.areas.assistant.service.send.auth import issue_send_token
-from foms.areas.assistant.service.send.flow import MAX_NOTE, MAX_REWRITES, MAX_TEXT, MESSAGES, switch_on, turn_status
+from foms.areas.assistant.service.send.flow import (
+    MAX_NOTE,
+    MAX_REWRITES,
+    MAX_TEXT,
+    MESSAGES,
+    switch_on,
+    turn_status,
+)
 from foms.areas.assistant.service.send.record import SEND_SENDING, SEND_UNKNOWN_STATE
 from foms.areas.assistant.service.send.reply import BASE_URL_ENV, SEND_BRAND
 from foms.areas.assistant.service.settings import read_settings
+from foms.core.settings import env_text
 from foms.persistence.graft.models import ErpActionProposal
 from foms.persistence.main.models import CsAgentTurn
 from foms.services.brain.usage_events import refs_of
@@ -145,7 +158,7 @@ def wam_view(session: Any, turn_id: int, *, chat_hint: Any, reader: Any = None) 
 # ── 작은 창 접목 두 줄(읽기만) ───────────────────────────────────────────
 def _foms_url(path: str) -> Optional[str]:
     """FOMS 절대 주소(env :data:`.send.BASE_URL_ENV`, https 만 — 아니면 ``None``: 칩은 글만 보인다)."""
-    base = (os.environ.get(BASE_URL_ENV) or "").strip().rstrip("/")
+    base = env_text(BASE_URL_ENV).rstrip("/")
     return base + path if base.startswith("https://") else None
 
 

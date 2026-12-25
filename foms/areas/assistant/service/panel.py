@@ -310,7 +310,7 @@ def _metrics(session: Any, now: datetime.datetime) -> dict[str, Any]:
     try:
         with session.begin_nested():
             return metrics_view(session, now=now, labels=BRAND_LABELS)
-    except Exception as exc:  # 지표는 덤이다 — 관리 화면(비상 정지 단추)이 500 이 되면 안 된다(기록은 남긴다)
+    except Exception as exc:  # noqa: BLE001 — 지표는 덤이다 — 관리 화면(비상 정지 단추)이 500 이 되면 안 된다(기록은 남긴다)
         logger.warning("[CS 관리] 시간 지표를 못 셌다 — 화면은 지표 없이 그린다 err=%s", type(exc).__name__)
         return {"error": True, "definitions": list(DEFINITIONS), "brands": []}
 
@@ -320,7 +320,7 @@ def _images(session: Any, since: datetime.datetime) -> dict[str, Any]:
     try:
         with session.begin_nested():
             return image_view(session, since)
-    except Exception as exc:  # 숫자는 덤이다 — 관리 화면(비상 정지 단추)이 500 이 되면 안 된다(기록은 남긴다)
+    except Exception as exc:  # noqa: BLE001 — 숫자는 덤이다 — 관리 화면(비상 정지 단추)이 500 이 되면 안 된다(기록은 남긴다)
         logger.warning("[CS 관리] 그림 읽기 숫자를 못 셌다 — 화면은 숫자 없이 그린다 err=%s", type(exc).__name__)
         return {"error": True}
 

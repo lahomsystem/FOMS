@@ -144,7 +144,7 @@ def _in_hours(brand: str, at_utc: datetime.datetime, cal: Callable[[datetime.dat
     return in_business_hours(brand, at_utc.replace(tzinfo=UTC), cal)
 
 
-def compute_metrics(session: Any, *, start: datetime.date, end: datetime.date, brands: Sequence[str] = ("LAHOM", "HAUD"),
+def compute_metrics(session: Any, *, start: datetime.date, end: datetime.date, brands: Sequence[str] = ("LAHOM", "HAUD"),  # noqa: FOMS1 — 상담 표에 저장된 브랜드 코드다
                     is_business_day: Optional[Callable[[datetime.date], bool]] = None) -> dict[str, BrandMetrics]:
     """기간 [시작, 끝) · 브랜드별 지표(읽기만 — 커밋은 부르는 쪽)."""
     cal = is_business_day or calendar_is_business_day

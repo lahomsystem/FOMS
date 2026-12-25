@@ -95,7 +95,7 @@ class DraftPass:
         return self.photo_reads[row.id]
 
     def learn_only(self, row: CsAgentTurn, lines: Sequence[ChatLine]) -> Optional[str]:
-        """배우기만 차례(초안 스위치 ``learn`` — 사장님 11-20) — 손님 사진만 읽어 두고(끔이면 안 읽는다, 그 돈 · 토큰은 차례 줄에)
+        """배우기만 차례(초안 스위치 ``learn`` — 관리자 11-20) — 손님 사진만 읽어 두고(끔이면 안 읽는다, 그 돈 · 토큰은 차례 줄에)
         초안 두뇌 없이 건너뜀(:data:`.turns.SKIP_LEARN_ONLY`)으로 적는다. 사진 읽기가 돈 상한 · 준비 안 됨 · 실패여도 차례는
         남긴다(직원 답이 붙어 밤 배우기 재료가 된다)."""
         try:
@@ -152,7 +152,7 @@ class DraftPass:
         return dates, (*allowed, *self.onto_blocks.get(row.id, ()), *(urgent.lines if urgent is not None else ()))
 
     def with_schedule(self, row: CsAgentTurn, request: Any, lines: Sequence[ChatLine]) -> Any:
-        """출고 스케줄 칸(설계서 2026-12-06 — 관리 칸 끔이면 설정 한 번 읽기뿐, 그대로). 손님이 빠른 시공을 물은 차례만 읽어 걸린
+        """출고 스케줄 칸(설계서 — 관리 칸 끔이면 설정 한 번 읽기뿐, 그대로). 손님이 빠른 시공을 물은 차례만 읽어 걸린
         물건 칸 뒤에 붙이고, 두뇌가 짚어도 되는 날을 적어 둔다(:meth:`schedule_days` — 보내기 전 검사)."""
         if not schedule_on(read_settings(self.session, log=False)):
             return request

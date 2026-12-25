@@ -30,13 +30,13 @@ class Price:
 _D = Decimal
 
 #: 공개 정가(달러 / 백만 토큰 — 입력 · 출력 · 캐시 읽기 · 5분 쓰기 · 1시간 쓰기) — 공식 가격 페이지
-#: (platform.claude.com/docs/en/about-claude/pricing) 2026-10-29 열람값 그대로. Opus 5.5 · Sonnet 5.5 의 캐시 읽기는 입력의
+#: (platform.claude.com/docs/en/about-claude/pricing) 가격표 그대로. Opus 5.5 · Sonnet 5.5 의 캐시 읽기는 입력의
 #: 0.05배다(다른 모델은 0.1배). 아래 셋(Opus 5 · Opus 4.8 · Sonnet 5)은 서버 쪽 대체가 답할 수 있는 모델이다.
 PRICES: dict[str, Price] = {
     MODEL: Price(_D("4"), _D("20"), _D("0.20"), _D("5"), _D("8")),
     MODEL_SONNET: Price(_D("2"), _D("10"), _D("0.10"), _D("2.50"), _D("4")),
     MODEL_HAIKU: Price(_D("0.10"), _D("0.50"), _D("0.01"), _D("0.125"), _D("0.20")),
-    # 5.6 둘은 새 모델 자동으로 쓰기(:mod:`.latest_models`)가 고른다 — 값은 5.5 와 같다(2026-12-22 열람).
+    # 5.6 둘은 새 모델 자동으로 쓰기(:mod:`.latest_models`)가 고른다 — 값은 5.5 와 같다.
     "claude-opus-5-6": Price(_D("4"), _D("20"), _D("0.20"), _D("5"), _D("8")),
     "claude-sonnet-5-6": Price(_D("2"), _D("10"), _D("0.10"), _D("2.50"), _D("4")),
     "claude-opus-5": Price(_D("5"), _D("25"), _D("0.50"), _D("6.25"), _D("10")),
@@ -45,7 +45,7 @@ PRICES: dict[str, Price] = {
 }
 
 #: 긴 프롬프트 값 — Haiku 5.5 는 한 요청의 프롬프트(입력 + 캐시 읽기 + 캐시 쓰기)가 10만 토큰을 넘으면 그 요청의 모든 칸이
-#: 비싼 값이다(캐시 적중이 섞여도 — 가격 페이지 'Long context pricing' 10-29).
+#: 비싼 값이다(캐시 적중이 섞여도 — 가격 페이지 'Long context pricing').
 LONG_PROMPT_TOKENS = 100_000
 LONG_PROMPT_PRICES: dict[str, Price] = {MODEL_HAIKU: Price(_D("0.50"), _D("2.50"), _D("0.05"), _D("0.625"), _D("1"))}
 
@@ -147,7 +147,7 @@ RESERVE_OVERHEAD_TOKENS = 2000
 
 #: 서버 쪽 대체를 보내면 최악값을 세는 시도 수 — 시도마다 따로 청구된다. 고른 모델이 쓰다가 거절하면 그 시도의 입력과
 #: 그때까지 쓴 출력이 청구되고, 대체 모델이 같은 요청을 다시 읽어 ``max_tokens`` 까지 쓸 수 있다(거절과 대체 문서
-#: 'Billing and rate limits' 10-29 — 기본 대체는 한 번 더 부른다). 입력 · 출력 모두 이만큼 센다(검수 R9 결정 10-29).
+#: 'Billing and rate limits' — 기본 대체는 한 번 더 부른다). 입력 · 출력 모두 이만큼 센다(검수 R9 결정).
 FALLBACK_ATTEMPTS = 2
 
 

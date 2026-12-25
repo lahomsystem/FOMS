@@ -76,7 +76,7 @@ DIRECT = "direct"  # 사례 갈래 — AI 초안을 안 쓰고 직원이 직접 
 #: 한 밤에 부르는 횟수 상한(창 7시간 · 15분 바퀴) · 부르는 동안의 잠깐 잠금(겹친 컨테이너가 같은 사례를 읽지 않게).
 MAX_RUNS, LEASE = 28, datetime.timedelta(minutes=10)
 
-#: 읽는 규칙 판 — 바뀌면 읽은 차례 표를 한 번 비운다(:func:`fresh_policy`). 2 = 11-20 '뭐든지 다'(모든 까닭 · 30일 · 난이도별 모델).
+#: 읽는 규칙 판 — 바뀌면 읽은 차례 표를 한 번 비운다(:func:`fresh_policy`). 2 = '뭐든지 다'(모든 까닭 · 30일 · 난이도별 모델).
 POLICY = 2
 POOL = 200  # 한 번에 갈래를 가를 사례 수(새 것부터)
 
@@ -86,7 +86,7 @@ CUT_CODES: frozenset[str] = frozenset({"incomplete", "timeout"})
 
 
 def day_id(now: datetime.datetime) -> str:
-    """KST 날 이름(예 ``2026-11-11``)."""
+    """KST 날 이름(``연-월-일`` 꼴)."""
     return now.astimezone(KST).date().isoformat()
 
 
@@ -216,7 +216,7 @@ def _turn_rows(session: Any, since: datetime.datetime, *, edits: bool = False) -
     turn = CsAgentTurn
     picked = and_(turn.state == STATE_SKIPPED,
                   or_(turn.handoff_reason.is_(None), turn.handoff_reason.notin_(NOT_TAUGHT_REASONS)))
-    if edits:  # 사장님 11-11 고친 답 + 까닭 · 11-19 '모든 대화' — 초안을 안 쓰고 직접 답한 것도
+    if edits:  # 고친 답 + 까닭 · '모든 대화' — 초안을 안 쓰고 직접 답한 것도
         picked = or_(picked, turn.state != STATE_SKIPPED)
     stmt = (select(turn.id, turn.chat_id, turn.intent, turn.error_code, turn.handoff_reason, turn.check_codes,
                    turn.masked_question, turn.staff_reply_masked, turn.masked_context, turn.last_user_message_id,
@@ -362,7 +362,7 @@ def _cap(cfg: Any) -> int:
 
 
 def _known(session: Any) -> str:
-    """숫자 허용 글 — 회사 지식(반영 · 확정) + 라홈 상담 승인 지식."""
+    """숫자 허용 글 — 회사 지식(반영 · 확정) + 기본 브랜드 상담 승인 지식."""
     cs = load_approved(session, SEND_BRAND)
     return "\n".join([known_text(session), *(item.text for item in cs.items)])
 
@@ -379,7 +379,7 @@ def _propose(session: Any, sent: list[dict[str, Any]], blocks: list[list[str]], 
     model, effort = model_for(tier)
     differs = differs_lines(open_cards(session))
     frozen = night_lists(session, cfg, day_id(now), rows, onto_rows)  # 아껴 보내기 — 끄면 None(요청 꼴 예전 그대로)
-    mark = frozen is not None and cache_wanted(session, day_id(now), model, now, more=more)  # 또 부를 모델만(11-29)
+    mark = frozen is not None and cache_wanted(session, day_id(now), model, now, more=more)  # 또 부를 모델만
     params = build_params(blocks, knowledge, pending, model=model, cfg=cfg, ontology=ontology,
                           differs=differs, effort=effort, images=images, frozen=frozen, mark=mark)
     session.commit()
@@ -401,7 +401,7 @@ def _propose(session: Any, sent: list[dict[str, Any]], blocks: list[list[str]], 
     session.commit()
     for name, key in (("filed", "filed"), ("applied", "applied"), ("cards", "conflict_card"), ("fixed", "differs_fixed"),
                       ("new", "placed_new"), ("added", "placed_added"), ("same", "same"), ("decided", "decided_before"),
-                      ("not_rule", "not_rule"), ("held", "held"), ("promoted", "promoted")):  # 놓을 자리(11-22) · 되풀이 문턱(11-23)
+                      ("not_rule", "not_rule"), ("held", "held"), ("promoted", "promoted")):  # 놓을 자리 · 되풀이 문턱
         counts[name] = got.pop(key, 0) + more.pop(key, 0)
     counts["blocked"] = {code: got.get(code, 0) + more.get(code, 0) for code in sorted({*got, *more})}
 

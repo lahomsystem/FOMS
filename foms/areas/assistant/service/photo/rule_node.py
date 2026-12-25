@@ -58,7 +58,7 @@ def with_photo_rule(session: Any, knowledge: ApprovedKnowledge) -> ApprovedKnowl
     """승인 지식에 규칙 노드 글을 붙인다. 노드가 없으면 같은 객체를 그대로 돌려준다. 읽기가 실패하면 그대로(코드 글로 간다)."""
     try:
         rule = load_photo_rule(session, knowledge.brand)
-    except Exception as exc:  # failopen: intentional: 규칙 노드는 덤이다 — 못 읽으면 코드에 박힌 글로 초안을 쓴다
+    except Exception as exc:  # noqa: BLE001 — failopen: intentional: 규칙 노드는 덤이다 — 못 읽으면 코드에 박힌 글로 초안을 쓴다
         session.rollback()
         logger.warning("[CS 지식] 사진 신호 규칙 노드를 못 읽어 코드 글로 쓴다 err=%s", type(exc).__name__)
         return knowledge

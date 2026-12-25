@@ -86,14 +86,14 @@ __all__ = [
     "BRAND", "DRAFT_BUDGET_SECONDS", "MAX_BRAIN_CALLS", "STALE_CLAIM_AFTER", "STALE_POSTING_AFTER", "DraftSummary",
     "run_drafting",
 ]
-BRAND = "LAHOM"  # 초안을 쓰는 브랜드 — 하우드는 쓰기 허락 전이라 고르지 않는다(설계서 6절 단계 1)
+BRAND = "LAHOM"  # noqa: FOMS1 — 상담 표에 저장된 브랜드 코드다 · 초안을 쓰는 브랜드 — 하우드는 쓰기 허락 전이라 고르지 않는다(설계서 6절 단계 1)
 
 #: 한 바퀴 두뇌 호출 상한(처음 값 — 관리 화면이 바꾼다). 시간 상한(초)은 선점 전에 본다 — 두뇌 한 번이 90초까지 걸릴 수
 #: 있다(11.1 의 5).
 MAX_BRAIN_CALLS = 10
 DRAFT_BUDGET_SECONDS = 240.0
 
-#: 마지막 손님 글이 이만큼(운영일 — 라홈 운영 시간 기준) 넘게 묵은 상담은 고르지 않는다(원장 D50, 처음 값 — 관리 화면이 바꾼다).
+#: 마지막 손님 글이 이만큼(운영일 — 기본 브랜드 운영 시간 기준) 넘게 묵은 상담은 고르지 않는다(원장 D50, 처음 값 — 관리 화면이 바꾼다).
 MAX_WAIT_BUSINESS_DAYS = 1
 
 #: 15분 바퀴 선점 만료 — 이보다 오래 ``claimed`` 인 줄은 두뇌를 부르다 죽은 차례다(만료 칸이 정본, 옛 줄은 ``updated_at``).
@@ -189,7 +189,7 @@ def _console_limit_today(session: Any, now: datetime.datetime) -> bool:
 
 
 def _daytime(now: datetime.datetime, cal: BusinessDayFn) -> bool:
-    """라홈 운영 시간(평일 · 공휴일 쉼)인가 — 두뇌의 캐시 방침('운영 시간만')에 쓴다."""
+    """기본 브랜드 운영 시간(평일 · 공휴일 쉼)인가 — 두뇌의 캐시 방침('운영 시간만')에 쓴다."""
     open_hour, close_hour = BRAND_HOURS[BRAND]
     return bool(cal(now.date())) and open_hour <= now.hour < close_hour
 
@@ -398,7 +398,7 @@ def _draft_turn(ctx: _Pass, row: CsAgentTurn, chat_id: str, claimed_id: str, *, 
             request = ctx.with_photos(row, quote.apply(request) if quote else request, lines)  # 손님 사진(17.11.1)
             request = ctx.order_first(row, request, lines)  # 성함 · 휴대폰을 물은 뒤면 주문 칸(온톨로지 5.6 — 끔이면 그대로)
             request = ctx.with_onto(row, request, lines)  # 걸린 물건 칸(온톨로지 5절 — 끔이면 그대로)
-            request = ctx.with_schedule(row, request, lines)  # 출고 스케줄 칸(2026-12-06 — 끔 · 빠른 시공 말 없음이면 그대로)
+            request = ctx.with_schedule(row, request, lines)  # 출고 스케줄 칸(끔 · 빠른 시공 말 없음이면 그대로)
             ctx.summary.brain_calls += 1
             result = ctx.order_again(row, request, ctx.brain(request, session=ctx.session, now=ctx.now), lines, medium)
     except SpendCapReached as exc:

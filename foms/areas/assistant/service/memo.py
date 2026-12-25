@@ -3,13 +3,18 @@
 from __future__ import annotations
 
 import logging
-import os
 import re
 import time
 from dataclasses import dataclass
 from typing import Any, Iterable, Optional, Sequence
 
-from foms.areas.assistant.service.channel_read import CHANNEL_BRANDS, ChannelReadError, OpenApiReader, channel_for_brand
+from foms.areas.assistant.service.channel_read import (
+    CHANNEL_BRANDS,
+    ChannelReadError,
+    OpenApiReader,
+    channel_for_brand,
+)
+from foms.core.settings import env_text
 from foms.platform.sentry_setup import resolve_environment
 from foms.services import channel_memo
 
@@ -30,7 +35,7 @@ __all__ = [
 ]
 
 #: 메모를 쓰는 브랜드 — 하우드는 쓰기 허락이 날 때까지 감시 · 보고만(설계서 6절 단계 1).
-MEMO_BRAND = "LAHOM"
+MEMO_BRAND = "LAHOM"  # noqa: FOMS1 — 상담 표에 저장된 브랜드 코드다
 
 #: 메모를 쓰는 채널 — 브랜드 짝 상수에서 불러올 때 한 번 정한다(뒤에 짝 표를 바꿔도 이 값은 그대로).
 MEMO_CHANNEL_ID = channel_for_brand(MEMO_BRAND)
@@ -93,7 +98,7 @@ class MemoResult:
 
 def env_test_chat_ids() -> frozenset[str]:
     """env :data:`TEST_CHAT_IDS_ENV` 의 시험 상담 id(쉼표로 나누고 앞뒤 빈칸 · 빈 칸은 버린다)."""
-    raw = os.environ.get(TEST_CHAT_IDS_ENV, "")
+    raw = env_text(TEST_CHAT_IDS_ENV)
     return frozenset(part.strip() for part in raw.split(",") if part.strip())
 
 
@@ -106,7 +111,7 @@ def is_production(environment: Optional[str] = None) -> bool:
     진짜 손님 상담 전부에 쓴다. 인자 ``environment`` 는 더 막는 쪽으로만 쓴다(``"production"`` 을 줘도 실제 환경이 운영이
     아니면 운영이 아니다).
     """
-    project = (os.environ.get("RAILWAY_PROJECT_NAME") or "").strip()
+    project = env_text("RAILWAY_PROJECT_NAME")
     if resolve_environment() != PRODUCTION or not project.endswith(PRODUCTION_PROJECT_SUFFIX):
         return False
     return environment is None or environment == PRODUCTION
@@ -138,13 +143,13 @@ def post_private_memo(chat_id: str, text: str, *, brand: str, environment: Optio
                       reader: Optional[Any] = None, buttons: Sequence[tuple[str, Any]] = ()) -> MemoResult:
     """AI 초안을 그 상담의 내부 메모(비공개)로 올리고, 다시 읽어 비공개인지 확인한다.
 
-    거르는 순서: 브랜드(라홈만) → 상담 id 꼴 → 빈 글 → 환경(운영 밖은 허용 목록만). 하나라도 걸리면 채널톡을
+    거르는 순서: 브랜드(기본 브랜드만) → 상담 id 꼴 → 빈 글 → 환경(운영 밖은 허용 목록만). 하나라도 걸리면 채널톡을
     부르지 않는다. 채널 id · 보낸 이 이름 · 비공개는 모두 상수다.
 
     Args:
         chat_id: 채널톡 상담 id.
         text: 올릴 글(로그 · 예외 · 결과에 싣지 않는다).
-        brand: 상담 브랜드 — ``"LAHOM"`` 만 쓴다.
+        brand: 상담 브랜드 — :data:`MEMO_BRAND` 만 쓴다.
         environment: :func:`is_production` 과 같다(더 막는 쪽으로만).
         allowed_chat_ids: :func:`memo_allowed` 와 같다.
         reader: 다시 읽기에 쓸 Open API 읽기 도우미(``read_messages`` 꼴). 없으면 올린 뒤에 기본 도우미를 만든다.
@@ -156,7 +161,7 @@ def post_private_memo(chat_id: str, text: str, *, brand: str, environment: Optio
     """
     if brand != MEMO_BRAND:
         known = brand if brand in set(CHANNEL_BRANDS.values()) else "unknown"
-        logger.warning("[CS 초안] 라홈이 아닌 브랜드엔 메모를 쓰지 않는다 brand=%s", known)
+        logger.warning("[CS 초안] 라홈이 아닌 브랜드엔 메모를 쓰지 않는다 brand=%s", known)  # noqa: FOMS1 — 자료(로그 글)
         return MemoResult(False, reason=REASON_BRAND)
     if not isinstance(chat_id, str) or not _CHAT_ID.fullmatch(chat_id):
         logger.warning("[CS 초안] 상담 id 꼴이 아니라 메모를 쓰지 않는다")

@@ -46,7 +46,7 @@ UTC = datetime.timezone.utc
 #: 채널톡 채널 id → 브랜드. 채널은 브랜드마다 하나이고 스테이징도 같은 채널을 쓴다(설계서 2.4 · 4절 10).
 #: 이전엔 코드에 없던 짝이다(원장 F5-4 — '상담 먼저'는 브랜드를 주문에서 읽고 답장만 받은 채널로 쓴다).
 #: 값은 ``state.BRAND_HOURS`` · ``channel_client`` Open API 키 이름(``CHANNEL_OPENAPI_KEY_<브랜드>``)과 같다.
-CHANNEL_BRANDS: dict[str, str] = {"201824": "LAHOM", "109717": "HAUD"}
+CHANNEL_BRANDS: dict[str, str] = {"201824": "LAHOM", "109717": "HAUD"}  # noqa: FOMS1 — 상담 표에 저장된 브랜드 코드다
 
 
 def brand_for_channel(channel_id: Any) -> Optional[str]:
@@ -122,8 +122,8 @@ class DerivedMessage:
 def _created_at(value: Any) -> Optional[datetime.datetime]:
     """채널톡 시각 → 시간대 있는 UTC. 꼴이 틀리거나 0 이하면 ``None``.
 
-    웹훅 ``entity`` 는 밀리초 숫자, Open API 2026-06-01 판은 ISO 글자(``2026-10-28T06:50:45.123Z``)다 — 둘 다 읽는다
-    (10-28 스테이징 첫 호출에서 확인, 원장 Q1). 시간대 없는 ISO 는 UTC 로 본다(채널톡 API 시각은 UTC).
+    웹훅 ``entity`` 는 밀리초 숫자, Open API 새 판은 ISO 글자(``연-월-일T시:분:초.123Z``)다 — 둘 다 읽는다
+    (스테이징 첫 호출에서 확인, 원장 Q1). 시간대 없는 ISO 는 UTC 로 본다(채널톡 API 시각은 UTC).
     """
     if isinstance(value, str) and not value.strip().isdigit():
         try:
@@ -232,7 +232,7 @@ def aware_utc(value: datetime.datetime) -> datetime.datetime:
 
 
 # ── Open API 읽기(GET 만) ────────────────────────────────────────────────
-#: 2026-06-01 판 주소 · 칸 이름(원장 F6-4). 10-28 스테이징 첫 호출에서 실제 응답으로 확인했다(원장 Q1):
+#: Open API 새 판 주소 · 칸 이름(원장 F6-4). 스테이징 첫 호출에서 실제 응답으로 확인했다(원장 Q1):
 #: 목록은 ``from``/``to``(밀리초, 바뀐 시각 기준, 30일까지 — 31일은 422) + 요청 ``cursor`` → 응답 ``nextCursor``
 #: · ``hasNext``. 상태를 안 주면 열린 상담만 준다. 시각 칸은 모두 ISO 글자다.
 _LIST_PATH = "/open/user-chats"
@@ -240,7 +240,7 @@ _LIST_ITEMS_KEY = "userChats"
 _MESSAGES_KEY = "messages"
 _CURSOR_KEY = "nextCursor"
 
-#: 상태를 안 주고 목록을 읽을 때 차례로 읽는 상태 — 비우면 채널톡은 열린 상담만 준다(10-28 실측).
+#: 상태를 안 주고 목록을 읽을 때 차례로 읽는 상태 — 비우면 채널톡은 열린 상담만 준다(실측).
 LIST_STATES: tuple[str, ...] = ("opened", "snoozed", "closed")
 MAX_LIST_WINDOW = datetime.timedelta(days=30)
 LIST_PAGE_LIMIT = 100
@@ -386,7 +386,7 @@ class OpenApiReader:
         """바뀐 상담을 cursor 로 끝까지 읽는다. 30일보다 긴 구간은 30일씩 나눈다.
 
         ``state`` 를 안 주면 :data:`LIST_STATES` 를 차례로 다 읽는다 — 상태 칸을 비우면 채널톡은 열린 상담만 줘서
-        닫힌 상담을 영영 못 본다(10-28 실측).
+        닫힌 상담을 영영 못 본다(실측).
         """
         for one_state in (state,) if state else LIST_STATES:
             start, end = aware_utc(changed_from), aware_utc(changed_to)

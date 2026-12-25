@@ -44,7 +44,7 @@ LEARN_AGENTS: tuple[str, ...] = tuple(Proposer.agent_named(name).name for name i
 SOURCE_TYPES: tuple[str, ...] = ("fact", "policy", "situation", "build_rule")
 
 #: 시작을 넓힌 길(다른 에이전트 · 자료 들이기가 만든 지식 · 승인 대기 만들기 카드)의 유형 — 위 넷 + 규격 · 그림 쪽 규칙. 가격 규칙 ·
-#: 문구 · 사장님 결정 · 말투 · 옵션 · 제품은 뺀다(그쪽 끝은 바로 넣지 않거나 이름 맞춤이 따로 돈다). 외톨이 · 밤 뒷길은 위 넷 그대로.
+#: 문구 · 관리자 결정 · 말투 · 옵션 · 제품은 뺀다(그쪽 끝은 바로 넣지 않거나 이름 맞춤이 따로 돈다). 외톨이 · 밤 뒷길은 위 넷 그대로.
 WIDE_TYPES: tuple[str, ...] = (*SOURCE_TYPES, "spec", "bom_rule", "drawing_rule", "image_read_rule", "part_kind")
 
 #: 한 번 부르기에 넓힌 길로 받는 지식 수 · 승인 대기 카드를 받는 기간(일) — 학습 에이전트 몫 · 외톨이 자리를 먼저 지킨다.
@@ -79,7 +79,7 @@ def source_evidence(session: Any, rows: Sequence[Any]) -> dict[str, list[str]]:
 
 def wide_sources(session: Any, day: str, sent: frozenset[str], *, limit: int) -> tuple[list[Any], int]:
     """시작을 넓힌 것 하나(모듈 설명 가) — 학습 에이전트가 아닌 에이전트 · 자료 들이기가 그 밤 만든 지식(:data:`WIDE_TYPES` · 모두가
-    보는 · 라홈 · 공통) 가운데 나가는 잇기가 없는 것, 새 것부터 ``limit`` 개. 잇기 제안이 근거 관문(서로 다른 사람 둘)을 지나야 하니
+    보는 · 기본 브랜드 · 공통) 가운데 나가는 잇기가 없는 것, 새 것부터 ``limit`` 개. 잇기 제안이 근거 관문(서로 다른 사람 둘)을 지나야 하니
     근거가 모자란 것은 보내지 않는다. (보낼 것, 근거가 모자라 뺀 수)."""
     if limit <= 0:
         return [], 0
@@ -123,7 +123,7 @@ class OpenSource:
 
 
 def open_sources(session: Any, day: str, sent: frozenset[str], *, limit: int) -> list[OpenSource]:
-    """승인을 기다리는 만들기 카드(모듈 설명 나) — 그 밤부터 거슬러 :data:`OPEN_DAYS` 일 안에 낸 · 아직 열린 · 라홈 · 공통 ·
+    """승인을 기다리는 만들기 카드(모듈 설명 나) — 그 밤부터 거슬러 :data:`OPEN_DAYS` 일 안에 낸 · 아직 열린 · 기본 브랜드 · 공통 ·
     :data:`WIDE_TYPES` 카드, 새 것부터 ``limit`` 개. 반영 때 딸린 줄을 넣지 않는 카드(자료 들이기 · 합치기 · 묶음 · 되돌리기)와 이미
     나가는 딸린 줄이 있는 카드 · 14일 안에 물은 키 · 그 키의 지금 판이 이미 있는 카드는 뺀다."""
     if limit <= 0:
@@ -159,7 +159,7 @@ def file_born(session: Any, source: OpenSource, kind: str, key: str, *, wanted_a
     """승인 대기 만들기 카드에 잇기 하나를 딸린 줄(``link_to:``)로 붙인다(커밋) — ``born`` (붙임) · 막은 까닭 코드.
 
     바로 넣을 수 있던 잇기(``wanted_auto``)만 붙인다 — 카드를 승인하면 딸린 줄이 사람이 승인한 길로 그대로 들어가므로, AI 만 말한
-    것 · 글자 맞춤만 있는 것 · 공정 단계는 사장님이 보지 못한 채 들어가지 않게 붙이지 않는다(``born_held``). 카드를 잠가 다시 읽어
+    것 · 글자 맞춤만 있는 것 · 공정 단계는 관리자가 보지 못한 채 들어가지 않게 붙이지 않는다(``born_held``). 카드를 잠가 다시 읽어
     닫혔거나(``born_gone``) 그 사이 근거 · 값이 바뀌었으면(``born_changed`` — 누가 보고 고치는 중일 수 있다) 붙이지 않는다."""
     if not wanted_auto:
         return "born_held"

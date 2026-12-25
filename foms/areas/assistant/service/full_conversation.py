@@ -75,7 +75,7 @@ def case_limit(cfg: Any, cases: int) -> int:
 def next_page(data: Mapping[str, Any], params: Mapping[str, Any]) -> Optional[dict[str, Any]]:
     """글 목록 다음 쪽(더 오래된 글) 요청 칸 — 없으면 ``None``(한 쪽으로 끝).
 
-    **스테이징에서 잰다.** 2026-06-01 판 상담 목록은 요청 ``cursor`` → 응답 ``nextCursor`` · ``hasNext`` 였다(10-28 실측 — 원장
+    **스테이징에서 잰다.** 새 판 상담 목록은 요청 ``cursor`` → 응답 ``nextCursor`` · ``hasNext`` 였다(실측 — 원장
     Q1). 글 목록도 같은 꼴로 보고, 옛 판 꼴(응답 ``next`` → 요청 ``since``)도 받는다. ``hasNext`` 가 거짓이거나 다음 표지가 없거나
     지난 표지와 같으면 끝이다 — 꼴이 다르면 첫 쪽(지금 재료와 같은 최근 50개)만 쓴다.
     """

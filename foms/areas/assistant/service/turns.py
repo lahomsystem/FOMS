@@ -63,7 +63,7 @@ SWITCH_ON, SWITCH_OFF = "on", "off"
 DRAFT_FIELD = "draft"
 DRAFT_OFF, DRAFT_STORE, DRAFT_MEMO = "off", "store", "memo"
 
-#: 배우기만(사장님 11-20 "AI 초안 끄고 배움에") — 초안 두뇌를 부르지 않고 손님 글 · 사진 · 직원 답만 차례 줄에 모은다
+#: 배우기만("AI 초안 끄고 배움에") — 초안 두뇌를 부르지 않고 손님 글 · 사진 · 직원 답만 차례 줄에 모은다
 #: (밤 배우기 :mod:`.handoff_learning` 의 재료). 채널톡에는 아무것도 올리지 않는다.
 DRAFT_LEARN = "learn"
 DRAFT_MODES: tuple[str, ...] = (DRAFT_OFF, DRAFT_STORE, DRAFT_MEMO, DRAFT_LEARN)

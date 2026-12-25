@@ -79,7 +79,7 @@ _WAIT_CHOICES = ((0.5, "운영일 반나절"), (1, "운영일 1일"), (2, "운�
 
 #: 단계 1 칸 — 처음 값은 오늘 상수 그대로(:mod:`.brain` 의 MODEL · EFFORTS · MAX_TOKENS · 시간 · 다시 하기, :mod:`.drafting` 의
 #: MAX_BRAIN_CALLS · MAX_WAIT_BUSINESS_DAYS). 하루 상한 화면 값의 처음 값은 비움(WORKER env 그대로)이다. 잠긴 칸은 이 표에
-#: 없다(11-13 모두 풂 — 쓰는 길이 있다). 빠른 길 칸은 :mod:`.realtime` 이 쓴다.
+#: 없다(모두 풂 — 쓰는 길이 있다). 빠른 길 칸은 :mod:`.realtime` 이 쓴다.
 FIELDS: tuple[Field, ...] = (
     Field("draft_model", "초안 모델", KIND_CHOICE, MODEL, GROUP_BRAIN, _MODEL_CHOICES, help=_MODEL_HELP),
     Field("intent_model", "의도 고르기 모델", KIND_CHOICE, MODEL, GROUP_BRAIN, _MODEL_CHOICES,

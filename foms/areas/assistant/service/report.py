@@ -37,7 +37,7 @@ NOTIFY_PROMISE_OVERDUE = "CS_PROMISE_OVERDUE"
 NOTIFY_WEBHOOK_PENDING = "CS_WEBHOOK_PENDING"
 NOTIFY_INBOUND_MISSING = "CS_INBOUND_MISSING"
 
-#: 받는 역할 — 사장님 규칙이 없어 관리자 전원(원장 D2).
+#: 받는 역할 — 따로 정한 규칙이 없어 관리자 전원(원장 D2).
 NOTIFY_ROLE = "ADMIN"
 
 #: 루프 기록 SystemSetting 키(루프만 쓴다): 알린 열쇠 · 마지막 아침 보고 날. 바로 끄기 줄(``loop.SWITCH_KEY``)과
@@ -47,7 +47,7 @@ STATE_KEY = "cs_agent_loop_state"
 #: 하트비트 metadata 에서 마지막 정상 바퀴 시각(UTC ISO)을 담는 칸 — 러너가 쓰고 아침 보고가 읽는다.
 HEARTBEAT_LAST_SUCCESS_KEY = "last_success_at"
 REPORT_HOUR = 8  # KST, 운영일만
-BRAND_LABELS: dict[str, str] = {"LAHOM": "라홈", "HAUD": "하우드"}
+BRAND_LABELS: dict[str, str] = {"LAHOM": "라홈", "HAUD": "하우드"}  # noqa: FOMS1 — 자료(브랜드 이름)
 
 TIER_LABELS: dict[int, str] = {
     PRIORITY_STALE: "3일+",
@@ -60,7 +60,7 @@ TIER_LABELS: dict[int, str] = {
 REPORT_TOP_N = 5
 ALERT_LIST_MAX = 10
 
-#: 채널톡 데스크 상담 주소 꼴 — 저장소 채널톡 구현 안내(2026-03-27)의 데스크 주소 ``#/channels/<채널 id>/team_chats/…``
+#: 채널톡 데스크 상담 주소 꼴 — 저장소 채널톡 구현 안내의 데스크 주소 ``#/channels/<채널 id>/team_chats/…``
 #: 와 같은 길의 상담 쪽이다. 실제로 열리는지는 스테이징 보고 1건에서 눌러 확인한다(플랜 C1-3 완료 기준).
 DESK_CHAT_URL = "https://desk.channel.io/#/channels/{channel_id}/user_chats/{chat_id}"
 _NUMBERS = "①②③④⑤⑥⑦⑧⑨⑩"
@@ -427,7 +427,7 @@ def _metric_lines(session: Any, now: datetime.datetime, cal: Optional[BusinessDa
     try:
         with session.begin_nested():
             return metrics_lines(session, now=now, labels=BRAND_LABELS, is_business_day=cal)
-    except Exception as exc:  # 지표는 덤이다 — 어떤 실패도 그 바퀴 보고 · 경보를 잃게 하지 않는다(기록은 남긴다)
+    except Exception as exc:  # noqa: BLE001 — 지표는 덤이다 — 어떤 실패도 그 바퀴 보고 · 경보를 잃게 하지 않는다(기록은 남긴다)
         logger.warning("[CS 보고] 시간 지표를 못 셌다 — 아침 보고는 지표 없이 낸다 err=%s", type(exc).__name__)
         return []
 

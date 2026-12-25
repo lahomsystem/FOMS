@@ -20,7 +20,7 @@ __all__ = ["ADDS", "CONTRADICTS", "EFFORT", "MODEL", "NEIGHBOURS_NOTE", "PER_UNI
 ADDS, CONTRADICTS, UNKNOWN, UNAVAILABLE = "adds", "contradicts", "unknown", "unavailable"
 MODEL, EFFORT, MAX_TOKENS, TIMEOUT_S = prompt.MODEL_SONNET, "medium", 4000, 60
 
-#: '○ 당' 값의 배수(설계서 2026-11-26 4.1 — 통 당 값 × 그 고객 통 수로 맞는 합계가 부딪침 카드가 됐다). 아래 부딪침 규칙과 놓을
+#: '○ 당' 값의 배수(설계서 4.1 — 통 당 값 × 그 고객 통 수로 맞는 합계가 부딪침 카드가 됐다). 아래 부딪침 규칙과 놓을
 #: 자리 판정자의 '규칙 아님'(``not_rule``) 줄이 같은 글을 쓴다.
 PER_UNIT_AMOUNT = "지식의 '○ 당' 값(통 당 · 개 당 · 30cm 당 등)에 수량을 곱해 맞아떨어지는 금액"
 

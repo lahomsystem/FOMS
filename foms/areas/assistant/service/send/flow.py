@@ -197,7 +197,7 @@ def turn_status(row: Any) -> dict[str, Any]:
 def _gate(session: Any, turn_id: int, user_id: Optional[int], token: Any, secret_key: Any, *,
           need_switch: bool = True, manager_id: Optional[str] = None,
           chat_id: Optional[str] = None) -> tuple[Optional[Any], Optional[FlowResult]]:
-    """앞 확인(쓰기 없음) — 차례 · 표(또는 서명된 상담원 + 같은 상담) · 라홈 · 허용 목록 · 스위치. ``(줄, None)`` 또는
+    """앞 확인(쓰기 없음) — 차례 · 표(또는 서명된 상담원 + 같은 상담) · 기본 브랜드 · 허용 목록 · 스위치. ``(줄, None)`` 또는
     ``(None, 결과)``."""
     row = session.get(CsAgentTurn, int(turn_id), populate_existing=True)
     if row is None:

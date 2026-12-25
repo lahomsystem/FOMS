@@ -23,7 +23,7 @@ __all__ = [
     "FROZEN_HEADS", "TAIL_HEADS", "frozen_system", "frozen_text", "talk_window",
     "updatable", "whole_shown",
 ]
-DIFFERS = "differs"  # 직원 답이 회사 지식 항목과 서로 다른 말 — 손님 둘 이상이면 바로 고치고 한 번뿐이면 엇갈림 카드(11-20)
+DIFFERS = "differs"  # 직원 답이 회사 지식 항목과 서로 다른 말 — 손님 둘 이상이면 바로 고치고 한 번뿐이면 엇갈림 카드
 OPS: tuple[str, ...] = ("create", "update", DIFFERS)
 ONTOLOGY_KINDS: tuple[str, ...] = ("new_situation", "new_build_rule", "update", "alias", "link")
 ITEM_TYPES: tuple[str, ...] = ("fact", "policy")
@@ -46,7 +46,7 @@ CHIP_WORDS: dict[str, str] = {"wrong_fact": "틀린 사실", "promise": "약속"
 #: 직원이 넘김 메모 [배우기]로 직접 보낸 사례의 머리표 표지(:mod:`.handoff_send`).
 TAUGHT_MARK = "직원이 배우라고 고름"
 
-#: 지식 목록 줄 수 — 날마다 바로 반영하면 지식이 빨리 는다(운영 11-19 라홈 사실 · 정책이 이미 154). 목록에 없는 항목은 두뇌가
+#: 지식 목록 줄 수 — 날마다 바로 반영하면 지식이 빨리 는다(기본 브랜드의 사실 · 정책이 이미 154개). 목록에 없는 항목은 두뇌가
 #: 고칠 수 없어 비슷한 새 항목을 또 만든다.
 MAX_KNOWLEDGE, KNOWLEDGE_CHARS, CASE_CHARS, PENDING_CHARS = 400, 200, 600, 200
 
@@ -124,7 +124,7 @@ differs 는 같은 것에 다른 값 · 반대 규칙일 때만 쓴다 — 그 �
 
 
 def updatable(row: Any) -> bool:
-    """넘김 학습이 고칠 수 있는 항목인가 — 라홈 사실 · 정책(공통 항목은 하우드 문서에도 들어가 고치지 않는다)."""
+    """넘김 학습이 고칠 수 있는 항목인가 — 기본 브랜드 사실 · 정책(공통 항목은 하우드 문서에도 들어가 고치지 않는다)."""
     return (row.brand == SEND_BRAND and row.item_type in ITEM_TYPES and row.status == STATUS_ACTIVE
             and row.visibility == SCOPE_ALL)
 
@@ -135,7 +135,7 @@ def whole_shown(row: Any) -> bool:
 
 
 def knowledge_rows(session: Any) -> list[Any]:
-    """회사 지식 목록에 실을 지금 항목(모듈 설명 — 유형 · 브랜드 · 보기 범위 · 반영). 고칠 수 있는 라홈 사실 · 정책을 먼저 읽고
+    """회사 지식 목록에 실을 지금 항목(모듈 설명 — 유형 · 브랜드 · 보기 범위 · 반영). 고칠 수 있는 기본 브랜드 사실 · 정책을 먼저 읽고
     남은 자리에 나머지(키 순)."""
     base = (select(BrainObject).where(is_current(BrainObject), BrainObject.status == STATUS_ACTIVE,
                                       BrainObject.visibility == SCOPE_ALL).order_by(BrainObject.item_key))
@@ -272,7 +272,7 @@ def _schema() -> dict[str, Any]:
             "properties": {"proposals": {"type": "array", "items": item}, "ontology": {"type": "array", "items": onto}}}
 
 
-#: 밤 배우기 지식 목록 아껴 보내기(설계 글 2026-11-26 6절 — :mod:`.handoff_learning_cache`) — 굳힌 목록 블록 머리 · 사용자 글의
+#: 밤 배우기 지식 목록 아껴 보내기(설계 글 6절 — :mod:`.handoff_learning_cache`) — 굳힌 목록 블록 머리 · 사용자 글의
 #: 그 밤 꼬리 줄 머리. 굳힌 블록 글은 한 밤 동안 글자 하나 안 바뀐다(캐시 앞부분).
 FROZEN_HEADS = ("회사 지식(오늘 밤 배우기를 시작할 때 반영돼 있던 것 — 키는 대괄호 안 · 그 뒤 새로 들어가거나 바뀐 항목은 사용자 "
                 "글의 '오늘 밤 새로 들어가거나 바뀐' 줄이 맞다):",

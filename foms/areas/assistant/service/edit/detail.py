@@ -10,15 +10,24 @@ from typing import Any, Optional, Union
 from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
-from foms.areas.assistant.schemas.edit.photos import MAX_PHOTOS, PhotoError, photo_key, redraw
+from foms.areas.assistant.schemas.edit.photos import (
+    MAX_PHOTOS,
+    PhotoError,
+    photo_key,
+    redraw,
+)
 from foms.areas.assistant.service.channel_read import naive_utc
-from foms.areas.assistant.service.edit.detail_settings import DETAIL_FIELD, PHOTOS_FIELD, switch_value
+from foms.areas.assistant.service.edit.detail_settings import (
+    DETAIL_FIELD,
+    PHOTOS_FIELD,
+    switch_value,
+)
 from foms.areas.assistant.service.masking.mask import MaskLeak, leak_counts
 from foms.areas.assistant.service.settings import read_settings
 from foms.areas.assistant.service.turns import read_switch
 from foms.areas.assistant.service.turns_fields import masked_or_none
+from foms.core.files import get_storage
 from foms.persistence.main.models import CsAgentTurn, CsAgentTurnPhoto
-from foms.services.storage import get_storage
 from models import SecurityLog
 
 logger = logging.getLogger(__name__)

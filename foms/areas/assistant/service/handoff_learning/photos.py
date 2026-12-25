@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import base64
 import logging
-import os
 import re
 import time
 from collections import Counter
@@ -17,10 +16,18 @@ from foms.areas.assistant.schemas.ai.media import image_tokens, pdf_tokens
 from foms.areas.assistant.schemas.image.files import FileRef
 from foms.areas.assistant.service.full_conversation import _pages, message_cap, talk_on
 from foms.areas.assistant.service.image.fetch import FetchError, fetch_bytes
-from foms.areas.assistant.service.image.prep import Prepared, SKIP_FACE, SKIP_FACE_CHECK, SKIP_SIZE, precheck, prepare
+from foms.areas.assistant.service.image.prep import (
+    SKIP_FACE,
+    SKIP_FACE_CHECK,
+    SKIP_SIZE,
+    Prepared,
+    precheck,
+    prepare,
+)
 from foms.areas.assistant.service.image.settings import MODE_OFF, image_mode
 from foms.areas.assistant.service.image.store import DISCARDED, SKIPPED
 from foms.areas.assistant.service.image.summaries import row_summary
+from foms.core.settings import env_text
 from models import CsAgentImageRead
 
 logger = logging.getLogger(__name__)
@@ -33,8 +40,8 @@ __all__ = [
 #: 급히 끌 때(WORKER env) — ``0`` 이면 사진을 받지 않는다(설명 줄만 — 예전 그대로).
 ENV = "FOMS_CS_LEARN_PHOTOS"
 
-#: 상담마다 손님 사진 · 직원 그림, 묶음마다(사장님 11-26 '지금 바로 늘리기' — 20장 상한으로 못 실은 사진이 실은 사진보다 많았다).
-#: 한 요청에 그림이 20장을 넘으면 장마다 한 변 3,000px 아래여야 한다(공식 vision 문서 2026-11-26 열람 — 요청당 600장 ·
+#: 상담마다 손님 사진 · 직원 그림, 묶음마다('지금 바로 늘리기' — 20장 상한으로 못 실은 사진이 실은 사진보다 많았다).
+#: 한 요청에 그림이 20장을 넘으면 장마다 한 변 3,000px 아래여야 한다(공식 vision 문서 — 요청당 600장 ·
 #: 128MB). 긴 변 :data:`LONG_EDGE` 라 걸리지 않는다.
 CUSTOMER_CAP, STAFF_CAP, BATCH_CAP = 12, 8, 40
 
@@ -48,7 +55,7 @@ SUMMARY_CHARS = 240
 FETCH_BUDGET_S, FETCH_TIMEOUT_S = 120.0, 20.0
 
 #: 묶음 하나에 싣는 사진 · PDF 의 토큰 어림 합 상한(돈 예약과 같은 셈 — :mod:`.brain_media`). 넘는 것은 싣지 않는다 — 사진이
-#: 한 번 부르기의 최악 어림을 하루 상한 가까이 키워 그 묶음에서 밤이 멈추지 않게(운영 11-26).
+#: 한 번 부르기의 최악 어림을 하루 상한 가까이 키워 그 묶음에서 밤이 멈추지 않게.
 MEDIA_TOKEN_BUDGET = 150_000
 SEEN = "사진 그 자체를 같이 봄"
 
@@ -60,7 +67,7 @@ _SHOWN = re.compile(rf"▶ 사진 (\d+) \((?:{_CUSTOMER}|{_STAFF}) · {SEEN}\)")
 
 def photos_on(cfg: Any) -> bool:
     """사진을 같이 보내나 — 패널 '그림 읽기'가 끔이 아니고 env :data:`ENV` 가 ``0`` 이 아님."""
-    return image_mode(cfg) != MODE_OFF and os.environ.get(ENV, "").strip() != "0"
+    return image_mode(cfg) != MODE_OFF and env_text(ENV) != "0"
 
 
 class _Memo:
@@ -82,7 +89,7 @@ class _Memo:
             return self._reader._get(brand, path, params, bucket)  # noqa: SLF001 — 같은 패키지 읽기 도우미
         key = (brand, path, tuple(sorted((str(k), str(v)) for k, v in params.items())))
         if key not in self._seen:
-            self._seen[key] = self._reader._get(brand, path, params, bucket)  # noqa: SLF001
+            self._seen[key] = self._reader._get(brand, path, params, bucket)  # noqa: SLF001 — 같은 구역이 함께 쓰는 안쪽 함수다
         return self._seen[key]
 
 

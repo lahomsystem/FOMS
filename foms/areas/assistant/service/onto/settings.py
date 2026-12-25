@@ -127,7 +127,7 @@ def onto_follow_on(cfg: Any) -> bool:
 
 
 def onto_wide_on(cfg: Any) -> bool:
-    """'배운 지식 · 사장님 결정 · 더 자세한 규칙도 따라가기' 칸이 켜졌나(참일 때만 — '물건 찾아 따라가기'가 꺼져 있으면 부르는
+    """'배운 지식 · 관리자 결정 · 더 자세한 규칙도 따라가기' 칸이 켜졌나(참일 때만 — '물건 찾아 따라가기'가 꺼져 있으면 부르는
     쪽이 보지 않는다)."""
     return cfg.get(ONTO_WIDE_FIELD) is True
 

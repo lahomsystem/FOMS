@@ -32,7 +32,7 @@ class NightLists:
 
 
 def ordered(rows: Sequence[Any]) -> list[Any]:
-    """항목 → 굳힐 차례(고칠 수 있는 라홈 사실 · 정책이 먼저 — :func:`.handoff_learning_prompt.knowledge_rows` 와 같은 갈래, 그
+    """항목 → 굳힐 차례(고칠 수 있는 기본 브랜드 사실 · 정책이 먼저 — :func:`.handoff_learning_prompt.knowledge_rows` 와 같은 갈래, 그
     안은 키의 파이썬 글자 차례)."""
     return sorted(rows, key=lambda row: (not (row.brand == SEND_BRAND and row.item_type in ITEM_TYPES),
                                          str(row.item_key or "")))

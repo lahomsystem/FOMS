@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
-import threading
 from pathlib import Path
 from typing import Any
+
+from foms.core.threads import Lock
 
 __all__ = ["MODEL_PATH", "SCORE", "SIDES", "FaceCheckError", "count_faces"]
 MODEL_PATH = Path(__file__).resolve().parent / "assets" / "face_detection_yunet_2023mar.onnx"
@@ -12,7 +13,7 @@ SCORE = 0.6
 SIDES: tuple[int, ...] = (640, 1280)
 _NMS, _TOP_K = 0.3, 5000
 _MAX_UPSCALE = 1.5
-_lock = threading.Lock()
+_lock = Lock()
 
 
 class FaceCheckError(RuntimeError):
@@ -43,7 +44,7 @@ def count_faces(image: Any) -> int:
     if not shape or len(shape) != 3 or shape[2] != 3 or min(shape[:2]) < 1:
         raise FaceCheckError("bad_image")
     try:
-        import cv2  # noqa: PLC0415
+        import cv2  # noqa: PLC0415 — 무거운 묶음이라 얼굴을 찾을 때만 부른다
     except ImportError:
         raise FaceCheckError("no_opencv") from None
     height, width = int(shape[0]), int(shape[1])

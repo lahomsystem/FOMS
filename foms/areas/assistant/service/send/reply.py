@@ -4,13 +4,16 @@ from __future__ import annotations
 
 import datetime
 import logging
-import os
 import re
 from dataclasses import dataclass
 from typing import Any, Iterable, Optional, Union
 
-from foms.areas.assistant.service.channel_read import SENT_REPLY_REQUEST_PREFIX, _created_at
+from foms.areas.assistant.service.channel_read import (
+    SENT_REPLY_REQUEST_PREFIX,
+    _created_at,
+)
 from foms.areas.assistant.service.memo import MEMO_BRAND, MEMO_CHANNEL_ID, memo_allowed
+from foms.core.settings import env_text
 from foms.services import channel_send
 from foms.services.notifications.cs_draft_link import edit_path, send_path
 
@@ -25,11 +28,11 @@ __all__ = [
 #: 손님께 보내는 브랜드 — 하우드는 쓰기 허락 전이라 막는다.
 SEND_BRAND = MEMO_BRAND
 
-#: 손님께 보내는 채널 — 브랜드 짝 상수(메모와 같은 라홈 채널). 부르는 쪽이 넘길 칸이 없고 env 기본 채널로 빠지지 않는다.
+#: 손님께 보내는 채널 — 브랜드 짝 상수(메모와 같은 기본 브랜드 채널). 부르는 쪽이 넘길 칸이 없고 env 기본 채널로 빠지지 않는다.
 SEND_CHANNEL_ID = MEMO_CHANNEL_ID
 
 #: 보낸 이로 보일 봇 이름(D68 — 상담원 이름 아님). AI 표시 · 내부 말(FOMS)을 넣지 않는다(설계서 17.1 'AI 소개 삭제').
-SEND_BOT_NAME = "라홈"
+SEND_BOT_NAME = "라홈"  # noqa: FOMS1 — 자료(브랜드 이름)
 REASON_BRAND, REASON_NO_CHAT, REASON_EMPTY = "brand_not_allowed", "no_chat", "empty_text"
 REASON_STAGING = "staging_not_allowed"
 
@@ -86,7 +89,7 @@ def _wam_buttons(turn_id: int, pairs: tuple[tuple[str, str], ...] = ((BUTTON_SEN
                  ) -> Optional[tuple[Button, ...]]:
     """작은 창 단추(이름 · 할 일 짝마다 하나) — 앱 id(env)가 없거나 꼴이 틀리면 ``None``(부르는 쪽이 링크로 단다).
     ``wamArgs`` 는 데스크 브라우저에 그대로 보여 차례 번호 · 할 일만 싣는다(누른 사람은 서명된 caller 로만 안다)."""
-    app_id = (os.environ.get(WAM_APP_ENV) or "").strip()
+    app_id = env_text(WAM_APP_ENV)
     if not _APP_ID.fullmatch(app_id):
         return None
     return tuple((title, {"wam": WAM_NAME, "app_id": app_id, "args": {"turn": int(turn_id), "mode": mode}})
@@ -117,7 +120,7 @@ def memo_buttons(turn_id: int, chat_id: str, *, path: Any = PATH_LINK) -> tuple[
         if wam is not None:
             return wam
         logger.warning("[CS 보내기] 작은 창 앱 id(env)가 없어 링크 단추로 단다 turn=%s", turn_id)
-    base = (os.environ.get(BASE_URL_ENV) or "").strip().rstrip("/")
+    base = env_text(BASE_URL_ENV).rstrip("/")
     if not base.startswith("https://"):
         logger.warning("[CS 보내기] FOMS 기본 주소(https)가 없어 메모에 버튼을 달지 않는다 turn=%s", turn_id)
         return ()
@@ -136,7 +139,7 @@ def send_reply(chat_id: str, text: str, *, brand: str, turn_id: int, environment
     Args:
         chat_id: 채널톡 상담 id.
         text: 보낼 글(로그 · 예외 · 결과에 싣지 않는다).
-        brand: 상담 브랜드 — ``"LAHOM"`` 만 보낸다.
+        brand: 상담 브랜드 — :data:`BRAND` 만 보낸다.
         turn_id: 초안 차례 id(requestId 를 정한다).
         environment · allowed_chat_ids: :func:`.memo.memo_allowed` 와 같다(더 막는 쪽으로만).
 
@@ -144,7 +147,7 @@ def send_reply(chat_id: str, text: str, *, brand: str, turn_id: int, environment
         :class:`SendResult`.
     """
     if brand != SEND_BRAND:
-        logger.warning("[CS 보내기] 라홈이 아닌 브랜드엔 보내지 않는다 turn=%s", turn_id)
+        logger.warning("[CS 보내기] 라홈이 아닌 브랜드엔 보내지 않는다 turn=%s", turn_id)  # noqa: FOMS1 — 자료(로그 글)
         return SendResult(False, reason=REASON_BRAND)
     if not isinstance(chat_id, str) or not _CHAT_ID.fullmatch(chat_id):
         logger.warning("[CS 보내기] 상담 id 꼴이 아니라 보내지 않는다 turn=%s", turn_id)

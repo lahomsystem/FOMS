@@ -56,12 +56,12 @@ ROLE_USER, ROLE_MANAGER, ROLE_STORE = "user", "manager", "store"
 #: 손님이 네이버 스토어 상품 화면에서 [문의하기]를 누르면 톡톡이 먼저 보내는 상품 이름 줄이다(:mod:`.drafting_read`).
 SPEAKERS: dict[str, str] = {ROLE_USER: "[손님]", ROLE_MANAGER: "[직원]", ROLE_STORE: "[스토어 상품 문의]"}
 
-#: 두뇌를 부르는 브랜드 → 지시문의 이름. 라홈만 — 하우드는 아직 거절한다(플랜은 라홈 먼저).
-ENABLED_BRANDS: dict[str, str] = {"LAHOM": "라홈"}
+#: 두뇌를 부르는 브랜드 → 지시문의 이름. 기본 브랜드만 — 하우드는 아직 거절한다(플랜은 기본 브랜드 먼저).
+ENABLED_BRANDS: dict[str, str] = {"LAHOM": "라홈"}  # noqa: FOMS1 — 자료(브랜드 이름)
 
-#: 앞부분 캐시 표시(처음 값 1시간 — 사장님 결정 10-29). 처음 방침은 운영 시간만이다 — 밤에는 드문 단발이라 표시 없이
+#: 앞부분 캐시 표시(처음 값 1시간). 처음 방침은 운영 시간만이다 — 밤에는 드문 단발이라 표시 없이
 #: 보낸다(설계서 11.1 의 3 · 16.1). 길이는 관리 화면 ``cache_ttl`` 칸(1h · 5m)이 정한다. 1시간 캐시는 베타 머리값 없이
-#: ``cache_control.ttl`` 만으로 되고 5.5 모델 모두 지원한다(공식 prompt caching 문서 10-29 열람).
+#: ``cache_control.ttl`` 만으로 되고 5.5 모델 모두 지원한다(공식 prompt caching 문서).
 CACHE_TTL_1H, CACHE_TTL_5M = "1h", "5m"
 CACHE_TTLS: tuple[str, ...] = (CACHE_TTL_1H, CACHE_TTL_5M)
 CACHE_CONTROL_DAY: dict[str, str] = {"type": "ephemeral", "ttl": CACHE_TTL_1H}
@@ -204,7 +204,7 @@ def instructions(brand: str, length: int = LENGTH_DEFAULT, photos: bool = False,
     """지시문 블록 글(코드에 있는 일반 지시 — 브랜드 이름 · 답 길이 문장만 바뀐다). 켠 브랜드 · 있는 단계가 아니면 ``KeyError``.
     ``photos`` 면 사진 칸 지시 한 줄(:data:`.brain_photos.PHOTO_RULE` — 패널 '사진 · 그림 읽기'가 '초안에 씀'일 때)을 붙인다."""
     text = INSTRUCTIONS.format(label=ENABLED_BRANDS[brand], length=length_rule(length))
-    text = rule_text(text, knowledge)  # 바꿔 묻기 대응 '같은 뜻이면 답하기'(사장님 11-11 — 끄면 그대로)
+    text = rule_text(text, knowledge)  # 바꿔 묻기 대응 '같은 뜻이면 답하기'(끄면 그대로)
     text = apply_general_rule(text, bool(getattr(knowledge, "general_rule", False)))  # 지식 규칙으로 먼저 답하기(끄면 그대로)
     return with_rule(text, getattr(knowledge, "photo_rule", None)) if photos else text
 

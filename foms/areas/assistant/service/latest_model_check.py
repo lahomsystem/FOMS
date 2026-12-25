@@ -23,7 +23,7 @@ CHECKED_TODAY, NO_NEW_MODEL = "checked_today", "no_new_model"
 _LIST_TIMEOUT_SECONDS, _TRIAL_TIMEOUT_SECONDS = 20.0, 60.0
 _TRIAL_MAX_TOKENS = 4000
 _EFFORTS = ("low", "medium", "high", "max")  # 관리 화면에서 고를 수 있는 생각 깊이
-_BRAND = "LAHOM"
+_BRAND = "LAHOM"  # noqa: FOMS1 — 상담 표에 저장된 브랜드 코드다
 
 _KNOWLEDGE = ApprovedKnowledge(brand=_BRAND, version=0, items=(
     KnowledgeItem("trial-hours", KIND_FACT, STATUS_APPROVED, "전시장은 평일 오전 10시부터 오후 6시까지 엽니다."),))
@@ -73,13 +73,13 @@ def _trial_params(model: str, cfg: PanelSettings, now: datetime.datetime) -> dic
     values: Mapping[str, Any] = {**cfg.values, "draft_model": prompt.MODEL, "draft_effort": "low",
                                  "draft_max_tokens": _TRIAL_MAX_TOKENS}
     trial_cfg = PanelSettings(dict(values), cfg.version, cfg.fallback_fields)
-    params = brain._params(request, prompt.render_conversation(request.messages), now, trial_cfg)  # noqa: SLF001
+    params = brain._params(request, prompt.render_conversation(request.messages), now, trial_cfg)  # noqa: SLF001 — 같은 구역이 함께 쓰는 안쪽 함수다
     return {**params, "model": model}
 
 
 def _passed(response: Any) -> bool:
     """새 모델이 스스로(대체 없이) 읽을 수 있는 답을 냈나."""
-    if getattr(response, "stop_reason", None) not in brain._STOP_ANSWERED or prompt.fallback_served(response):  # noqa: SLF001
+    if getattr(response, "stop_reason", None) not in brain._STOP_ANSWERED or prompt.fallback_served(response):  # noqa: SLF001 — 같은 구역이 함께 쓰는 안쪽 함수다
         return False
     try:
         out = prompt.read_output(prompt.answer_text(response), intents=prompt.intent_choices(_KNOWLEDGE),
@@ -122,7 +122,7 @@ def run_latest_models(session: Any, *, now: datetime.datetime, client: Any = Non
     brain._check_environment(need_key=client is None)  # noqa: SLF001 — 준비가 안 됐으면 오늘 몫을 쓰지 않는다
     if not latest_models.claim_day(session, now.date()):
         return {"off": CHECKED_TODAY}
-    api = client if client is not None else brain._default_client()  # noqa: SLF001
+    api = client if client is not None else brain._default_client()  # noqa: SLF001 — 같은 구역이 함께 쓰는 안쪽 함수다
     try:
         models = _list_models(api)
         out = {}

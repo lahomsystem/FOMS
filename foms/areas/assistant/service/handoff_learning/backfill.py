@@ -35,7 +35,7 @@ from foms.areas.assistant.service.handoff_learning import link_prompt as lp
 
 __all__ = ["LANES", "MAX_ASK", "REASON_HEAD", "SURE", "plan_lines", "run_backfill"]
 
-#: 한 번에 올리는 수 상한(사장님 하루 몫) · 제안 까닭 글 머리(밤 붙이기 :data:`.handoff_learning_link.REASON_HEAD` 와 구별).
+#: 한 번에 올리는 수 상한(관리자 하루 몫) · 제안 까닭 글 머리(밤 붙이기 :data:`.handoff_learning_link.REASON_HEAD` 와 구별).
 MAX_ASK = 60
 REASON_HEAD = "쌓인 지식 잇기(되채우기)"
 SURE: tuple[str, ...] = ("high", "mid")
@@ -246,7 +246,7 @@ def _run(session: Any, picked: Sequence[Any], *, now: datetime.datetime, only: O
 
 
 def asked_today(session: Any, now: datetime.datetime) -> int:
-    """그날(한국 날) 되채우기가 사장님께 올린 카드 수(바로 넣은 것은 뺀다 — 까닭 글 머리로 가른다)."""
+    """그날(한국 날) 되채우기가 관리자께 올린 카드 수(바로 넣은 것은 뺀다 — 까닭 글 머리로 가른다)."""
     start = datetime.datetime.combine(kst_day(naive_utc(now)), datetime.time()) - datetime.timedelta(hours=9)
     return int(session.execute(select(func.count(BrainChange.id)).where(
         BrainChange.reason.like(REASON_HEAD + "%"), BrainChange.created_at >= start,
@@ -267,7 +267,7 @@ def run_backfill(session: Any, plans: Sequence[Any], *, now: datetime.datetime, 
         kinds: 이 종류만(나머지는 ``kinds_skipped`` 로 센다).
         max_ask: 한 번에 올리는 수 상한 — 넘는 것은 ``ask_left``.
         show_dropped: 버린 줄의 차례 · 키 · 까닭을 싣는다(글 없음).
-        max_per_day: 그날(한국 날) 사장님께 올리는 카드 상한(설계 글 2026-11-29 카드 다듬기 2단계 6 — 하루 20장 가운데 되채우기
+        max_per_day: 그날(한국 날) 관리자께 올리는 카드 상한(설계 글 카드 다듬기 2단계 6 — 하루 20장 가운데 되채우기
             몫). 주면 그날 이미 올린 수(:func:`asked_today`)를 빼고 ``max_ask`` 와 작은 쪽을 쓰고, 줄은 차례 값(쓰임 × 위험 —
             :func:`foms.services.brain.card_rank.order_plan`) 큰 것부터 본다.
 

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import datetime
 import logging
-import threading
 import time
 from contextlib import contextmanager
 from dataclasses import dataclass, field
@@ -14,6 +13,7 @@ from sqlalchemy import func, select, text, update
 from sqlalchemy.engine import Engine
 from sqlalchemy.exc import SQLAlchemyError
 
+from foms.areas.assistant.service import report
 from foms.areas.assistant.service.case.memory import PASS_LIMITS, attach_staff_replies
 from foms.areas.assistant.service.channel_read import (
     ChannelRateLimited,
@@ -30,17 +30,26 @@ from foms.areas.assistant.service.drafting.summary import DraftSummary
 from foms.areas.assistant.service.learning_pass import run_learning
 from foms.areas.assistant.service.send.record import reconcile_sends
 from foms.areas.assistant.service.settings import read_settings
-from foms.areas.assistant.service.state import BusinessDayFn, KST
+from foms.areas.assistant.service.state import KST, BusinessDayFn
 from foms.areas.assistant.service.state_store import (
     apply_api_messages,
     apply_chat_snapshots,
     compute_open_states,
     ingest_inbound,
 )
-from foms.areas.assistant.service.turns import DRAFT_OFF, SWITCH_OFF, SWITCH_ON, draft_mode, read_switch
-from foms.services.common.business_calendar import is_business_day as calendar_is_business_day
+from foms.areas.assistant.service.turns import (
+    DRAFT_OFF,
+    SWITCH_OFF,
+    SWITCH_ON,
+    draft_mode,
+    read_switch,
+)
+from foms.core.cache import cache_name
+from foms.core.threads import Lock
+from foms.services.common.business_calendar import (
+    is_business_day as calendar_is_business_day,
+)
 from foms.services.common.table_version_counter import mark_tables_dirty
-from foms.areas.assistant.service import report
 from foms.services.datetime_kst import now_kst
 from models import CsAgentChat, SystemSetting
 
@@ -50,8 +59,8 @@ UTC = datetime.timezone.utc
 #: 바로 끄기 SystemSetting 키(관리자가 쓴다 — ``run_cs_loop.py --switch off``). 값 ``{"loop": "on" | "off"}``.
 #: 뒤 단계의 스위치(메모 · 브랜드 · 의도)도 이 한 줄에 칸으로 더한다(설계서 6절 '키 하나').
 SWITCH_KEY = "cs_agent_switch"
-LEADER_LOCK_KEY = "foms:cs_agent_loop"
-BRANDS: tuple[str, ...] = ("LAHOM", "HAUD")
+LEADER_LOCK_KEY = cache_name("cs_agent_loop")
+BRANDS: tuple[str, ...] = ("LAHOM", "HAUD")  # noqa: FOMS1 — 상담 표에 저장된 브랜드 코드다
 DEFAULT_INTERVAL_SECONDS = 900
 
 #: 바퀴마다 채널톡 보정에 쓰는 시간 합(초, 브랜드끼리 나눈다). 15분 간격 · 정지 유예와 견주어 짧게 둔다.
@@ -162,8 +171,8 @@ class StopFlag:
             raise PassStopped()
 
 
-_LOCAL_LOCKS: dict[str, threading.Lock] = {}
-_LOCAL_LOCKS_GUARD = threading.Lock()
+_LOCAL_LOCKS: dict[str, Lock] = {}
+_LOCAL_LOCKS_GUARD = Lock()
 
 
 @contextmanager
@@ -175,7 +184,7 @@ def leader_lock(bind: Engine, key: str = LEADER_LOCK_KEY) -> Iterator[bool]:
     """
     if bind.dialect.name != "postgresql":
         with _LOCAL_LOCKS_GUARD:
-            lock = _LOCAL_LOCKS.setdefault(key, threading.Lock())
+            lock = _LOCAL_LOCKS.setdefault(key, Lock())
         got = lock.acquire(blocking=False)
         try:
             yield got

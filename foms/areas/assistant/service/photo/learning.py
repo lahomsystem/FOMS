@@ -54,7 +54,7 @@ _NUMBER = re.compile(r"\d+(?:[.,]\d+)*")
 
 
 def _group(row: Any) -> bool:
-    """묶음 옵션(위 항목)인가 — 사진 배우기는 묶음에 이름을 더하거나 잇지 않는다(설계 글 2026-11-29-brain-cq-ruler 3단계)."""
+    """묶음 옵션(위 항목)인가 — 사진 배우기는 묶음에 이름을 더하거나 잇지 않는다(설계 글 brain-cq-ruler 3단계)."""
     return is_group_option(row.item_type, row.item_key, row.payload)
 
 
@@ -233,7 +233,7 @@ def file_proposals(session: Any, raw: Sequence[dict[str, Any]], groups: Sequence
         if code is None:
             group = groups[index]
             reason = f"사진 학습({group.kind} · 의도 {group.intent}) — {why}"[:500]
-            code, make = _filer(session, item, key=f"lahom/photo-{week.lower()}-{index}-{number}", reason=reason,
+            code, make = _filer(session, item, key=f"lahom/photo-{week.lower()}-{index}-{number}", reason=reason,  # noqa: FOMS1 — 저장되는 지식 열쇠다
                                 evidence=[f"case:{i}" for i in ids], now=now, known=known)
             if make is not None:
                 try:
@@ -245,7 +245,7 @@ def file_proposals(session: Any, raw: Sequence[dict[str, Any]], groups: Sequence
 
 
 def _known(session: Any) -> str:
-    """숫자 허용 글 — 회사 지식(반영 · 확정) + 라홈 상담 승인 지식."""
+    """숫자 허용 글 — 회사 지식(반영 · 확정) + 기본 브랜드 상담 승인 지식."""
     cs = load_approved(session, SEND_BRAND)
     return "\n".join([known_text(session), *(item.text for item in cs.items)])
 

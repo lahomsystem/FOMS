@@ -18,11 +18,11 @@ __all__ = ["BACK_ITEMS", "BRANDS", "extend", "targets"]
 BACK_ITEMS = 10
 
 #: 대상 · 옛 지식 브랜드(하우드 멈춤 — D317, 있는 밤 배우기 범위 그대로).
-BRANDS: tuple[str, ...] = ("LAHOM", BRAND_COMMON)
+BRANDS: tuple[str, ...] = ("LAHOM", BRAND_COMMON)  # noqa: FOMS1 — 상담 표에 저장된 브랜드 코드다
 
 
 def _alive(today: datetime.date) -> list[Any]:
-    """지금 판 · 반영 · 기간 안 · 모두가 보는 · 라홈 · 공통."""
+    """지금 판 · 반영 · 기간 안 · 모두가 보는 · 기본 브랜드 · 공통."""
     return [is_current(BrainObject), BrainObject.status == STATUS_ACTIVE, in_force(BrainObject, today),
             BrainObject.visibility == SCOPE_ALL, BrainObject.brand.in_(BRANDS)]
 
@@ -76,7 +76,7 @@ def extend(session: Any, day: str, picked: Sequence[Any], *, cfg: Any, sent: fro
     owners = host.label_owners(session, today) if found else {}
     names = {label: row.item_key for row in found for label in mention_labels(row) if owners.get(label) == {row.item_key}}
     olds = [row for row in _olds(session, names, start, today, host.SOURCE_TYPES, {r.item_key for r in picked})
-            if host._mark(row) not in sent] if names else []  # noqa: SLF001
+            if host._mark(row) not in sent] if names else []  # noqa: SLF001 — 같은 구역이 함께 쓰는 안쪽 함수다
     evidence = host.source_evidence(session, olds) if olds else {}
     ready = [row for row in olds if evidence_gate(evidence.get(row.item_key, [])) == PASS]
     counts.update(back=len(ready[:room]), back_held=len(olds) - len(ready))

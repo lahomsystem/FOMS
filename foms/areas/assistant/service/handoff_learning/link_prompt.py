@@ -23,8 +23,8 @@ __all__ = [
     "raw_items", "schema", "source_lines", "target_lines", "target_rows",
 ]
 
-#: 고르는 잇기 종류(구조 출력 고르기 목록) — 바로 넣을 수 있는 넷 + 늘 사장님께 여쭙는 넷(금액 · 수량 정본 · 꼭 같이 · 같이 안 됨)
-#: + 같은 유형끼리 좁은 → 넓은 ``broader``(늘 사장님께 — 같은 유형 · 고리 금지는 제안 · 반영 길이 막는다).
+#: 고르는 잇기 종류(구조 출력 고르기 목록) — 바로 넣을 수 있는 넷 + 늘 관리자께 여쭙는 넷(금액 · 수량 정본 · 꼭 같이 · 같이 안 됨)
+#: + 같은 유형끼리 좁은 → 넓은 ``broader``(늘 관리자께 — 같은 유형 · 고리 금지는 제안 · 반영 길이 막는다).
 KINDS: tuple[str, ...] = ("applies_to", "at_step", "uses", "refines", "quantity_from", "value_from", "requires", "excludes",
                          "broader")
 
@@ -70,7 +70,7 @@ LIST_HEADS = ("회사 지식(지금 반영된 것 — 키는 대괄호 안):",
 TARGET_HEAD = "잇기 대상 목록(위 목록에 없는 용어 · 규격 · 가격 규칙 · 공정 단계 — 키는 대괄호 안):"
 SOURCE_HEAD = "이을 지식(오늘 밤 새로 들어가거나 바뀐 것 — 키는 대괄호 안 · 글 전체):"
 
-#: 사장님이 거절한 잇기와 적은 까닭(설계 글 2026-11-29 카드 다듬기 4단계 2) — 사용자 글 맨 끝(캐시 앞부분 밖)에, 있을 때만.
+#: 관리자가 거절한 잇기와 적은 까닭(설계 글 카드 다듬기 4단계 2) — 사용자 글 맨 끝(캐시 앞부분 밖)에, 있을 때만.
 REFUSED_HEAD = "[사장님이 거절한 잇기와 까닭](같은 짝은 내지 않는다 · 비슷한 짝은 까닭을 보고 고른다):"
 
 
@@ -132,7 +132,7 @@ def build_params(sources: Sequence[str], targets: Sequence[str], *, model: str, 
     """``beta.messages.create`` 인자 — 학습 모델 · 생각 adaptive · 구조화 출력 · 도구 없음 · 대체는 그 모델이 받을 때만
     (:func:`.handoff_learning_prompt.build_params` 와 같은 꼴). ``frozen`` (그 밤 굳힌 목록)이 있으면 밤 배우기와 같은 캐시 앞부분,
     ``knowledge`` · ``ontology`` 는 지금 목록 줄(켜면 굳힌 목록에 없는 줄만 꼬리로, 끄면 전체). ``refused`` 는 그 밤 이을 지식에
-    닿는 사장님 거절 까닭 줄(:data:`REFUSED_HEAD` — 사용자 글 맨 끝, ``system`` 앞부분은 그대로)."""
+    닿는 관리자 거절 까닭 줄(:data:`REFUSED_HEAD` — 사용자 글 맨 끝, ``system`` 앞부분은 그대로)."""
     rest = [TARGET_HEAD, *(targets or ["(없음)"]), SOURCE_HEAD, *(sources or ["(없음)"]),
             *([REFUSED_HEAD, *refused] if refused else [])]
     if frozen is not None:
@@ -140,7 +140,7 @@ def build_params(sources: Sequence[str], targets: Sequence[str], *, model: str, 
         body = [OVERRIDE, INSTRUCTIONS.rstrip(),
                 hp.TAIL_HEADS[0], *([line for line in knowledge if line not in seen_knowledge] or ["(없음)"]),
                 hp.TAIL_HEADS[1], *([line for line in ontology if line not in seen_ontology] or ["(없음)"]), *rest]
-        system = hp.frozen_system(frozen, mark=False)  # 캐시 표시 없이(모듈 설명 — 11-29)
+        system = hp.frozen_system(frozen, mark=False)  # 캐시 표시 없이(모듈 설명)
     else:
         body = [LIST_HEADS[0], *(knowledge or ["(없음)"]), LIST_HEADS[1], *(ontology or ["(없음)"]), *rest]
         system = [{"type": "text", "text": INSTRUCTIONS}]

@@ -93,9 +93,9 @@ def call_learning(session: Any, params: dict[str, Any], *, cfg: PanelSettings, n
     worst = prompt.worst_case_cost({**params, "model": latest_models.resolve(session, params["model"]).model})
     reserve_spend(session, worst, cap=cap, now=now, key=LEARNING_SPEND_KEY)
     wasted: list[Decimal] = []  # 새 모델이 못 답해 버린 답의 돈
-    api = client if client is not None else brain._default_client()  # noqa: SLF001
+    api = client if client is not None else brain._default_client()  # noqa: SLF001 — 같은 구역이 함께 쓰는 안쪽 함수다
     try:
-        response, latency_ms, reserved = brain._send(api, params, realtime=True, session=session, cap=day_cap,  # noqa: SLF001
+        response, latency_ms, reserved = brain._send(api, params, realtime=True, session=session, cap=day_cap,  # noqa: SLF001 — 같은 구역이 함께 쓰는 안쪽 함수다
                                                      now=now, cfg=_limited(cfg, timeout_s), wasted=wasted)
     except (BrainNotReady, SpendCapReached):
         settle_spend(session, worst, sum(wasted, Decimal(0)), now=now, key=LEARNING_SPEND_KEY)  # 보내지 않았거나 돈 0 인 거절

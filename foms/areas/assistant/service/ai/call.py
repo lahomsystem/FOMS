@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import datetime
 import logging
-import os
 import ssl
 import time
 from decimal import Decimal
@@ -13,41 +12,43 @@ from typing import Any, Optional, Sequence
 import anthropic
 import httpx2
 
-from db import db_session
+from foms.areas.assistant.service import latest_models
+from foms.areas.assistant.service.ai import prompt
 from foms.areas.assistant.service.ai.prompt import DraftRequest, DraftResult
 from foms.areas.assistant.service.ai.spend import (
-    add_spend,
     API_AUTH,
     API_ERROR,
     API_SPEND_LIMIT,
     BAD_RESPONSE,
-    BrainError,
-    BrainNotReady,
-    BrainUnavailable,
     BRAND_MISMATCH,
     BRAND_NOT_ENABLED,
-    check_budget,
     DAILY_CAP_ENV,
     DAILY_CAP_REACHED,
-    daily_cap_usd,
-    kst_now,
     NO_API_KEY,
     NO_KNOWLEDGE,
     RATE_LIMITED,
-    reserve_spend,
     SDK_DEBUG_LOGGING,
-    settle_spend,
     SPEND_KEY,
-    SpendCapReached,
-    spent_today,
     TIMEOUT,
+    BrainError,
+    BrainNotReady,
+    BrainUnavailable,
+    SpendCapReached,
+    add_spend,
+    check_budget,
+    daily_cap_usd,
+    kst_now,
+    reserve_spend,
+    settle_spend,
+    spent_today,
 )
-from foms.areas.assistant.service.image.settings import MODE_DRAFT as PHOTOS_IN_DRAFT, image_mode
+from foms.areas.assistant.service.image.settings import MODE_DRAFT as PHOTOS_IN_DRAFT
+from foms.areas.assistant.service.image.settings import image_mode
 from foms.areas.assistant.service.knowledge_doc import ApprovedKnowledge
 from foms.areas.assistant.service.masking.mask import call_with_masked, require_masked
 from foms.areas.assistant.service.settings import PanelSettings, read_settings
-from foms.areas.assistant.service import latest_models
-from foms.areas.assistant.service.ai import prompt
+from foms.core.db import db_session
+from foms.core.settings import env_text
 
 logger = logging.getLogger(__name__)
 
@@ -73,7 +74,7 @@ FALLBACKS = "default"
 REALTIME_TIMEOUT_SECONDS, REALTIME_RETRIES = 45.0, 0
 BATCH_TIMEOUT_SECONDS, BATCH_RETRIES = 90.0, 1
 RETRY_BACKOFF_SECONDS = 2.0
-KEY_ENV = "ANTHROPIC_API_KEY"  # 이름만 — 값은 WORKER env 에만(C3-0, 사장님이 넣는다)
+KEY_ENV = "ANTHROPIC_API_KEY"  # 이름만 — 값은 WORKER env 에만(C3-0, 관리자가 넣는다)
 
 #: 요청 본문(가린 손님 글 · 승인 지식)을 디버그 로그에 쓸 수 있는 로거 — 이 이름과 이미 있는 그 아래 로거 가운데 하나라도
 #: DEBUG 면 부르지 않는다(원장 R7-10 — 본문은 ``anthropic._base_client`` 가, 연결 내용은 ``httpcore2.connection`` 이 쓴다).
@@ -123,7 +124,7 @@ def _check_environment(*, need_key: bool) -> None:
     """본문을 쓰는 디버그 로거가 모두 꺼짐 · (기본 클라이언트면) 키가 있음. 아니면 :class:`BrainNotReady`."""
     if _body_logging_on():
         raise BrainNotReady(SDK_DEBUG_LOGGING)
-    if need_key and not (os.environ.get(KEY_ENV) or "").strip():
+    if need_key and not env_text(KEY_ENV):
         raise BrainNotReady(NO_API_KEY)
 
 
@@ -358,7 +359,7 @@ def _default_session() -> Any:
 def _gevent_ssl() -> bool:
     """이 프로세스의 ``ssl`` 이 gevent 로 바뀌어 있나(web 의 gunicorn gevent 워커). gevent 가 없거나 안 바꿨으면 거짓(WORKER)."""
     try:
-        from gevent import monkey
+        from gevent import monkey  # noqa: PLC0415 — gevent 가 없는 곳에서도 이 파일을 불러올 수 있어야 한다
     except ImportError:
         return False
     return bool(monkey.is_module_patched("ssl"))
@@ -369,7 +370,7 @@ def _default_client() -> Any:
 
     web(gevent 워커)에서는 SDK 기본 SSL 문맥(truststore)을 표준 ``ssl`` 문맥으로 바꿔 준다 — truststore 의 소켓은
     ``do_handshake(block)`` 을 부르는데 gevent 가 바꾼 ``SSLSocket.do_handshake()`` 는 인자를 받지 않아 모든 호출이 1초 안에
-    ``APIConnectionError``(뿌리 ``TypeError``)로 죽었다(운영 web 2026-11-18 실측 — 물어보기가 답을 못 한 까닭, D253). 표준 문맥은
+    ``APIConnectionError``(뿌리 ``TypeError``)로 죽었다(물어보기가 답을 못 한 까닭, D253). 표준 문맥은
     시스템 인증서로 같은 검증을 한다. WORKER 는 gevent 가 아니라 지금 길 그대로다.
     """
     try:

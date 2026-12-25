@@ -219,7 +219,7 @@ def resort_cards(session: Any, *, now: datetime.datetime) -> dict[str, Any]:
     if doc["done"] and doc["policy"] >= RESORT_POLICY:
         return {"off": "done"}
     auto = auto_learn(session, cfg)
-    if auto is None:  # 바로 반영이 꺼져 있으면 사장님이 카드로 고른다
+    if auto is None:  # 바로 반영이 꺼져 있으면 관리자가 카드로 고른다
         session.rollback()
         return {"off": "no_auto"}
     cards = _card_rows(session)

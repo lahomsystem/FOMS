@@ -47,9 +47,9 @@ MAX_TITLE, MAX_TEXT, MAX_WHY = 40, 600, 300
 SAME_SIMILARITY, DUP_SIMILARITY = 0.85, 0.8
 NUMBER_MIN_CHATS = 1
 
-#: 다른 말을 바로 고치는 손님(상담) 수 하한 — 사장님 11-20 '2번 이상 나온 것은 바로 수정'. 그 아래는 엇갈림 카드.
+#: 다른 말을 바로 고치는 손님(상담) 수 하한 — '2번 이상 나온 것은 바로 수정'. 그 아래는 엇갈림 카드.
 DIFFERS_MIN_CHATS = 2
-CARD_PREFIX, MAX_REPEATS = "conflict/lahom-handoff-", 10
+CARD_PREFIX, MAX_REPEATS = "conflict/lahom-handoff-", 10  # noqa: FOMS1 — 저장되는 지식 열쇠다
 MERGED_ACTION = "merged"  # 같은 말이 다시 나와 바로 고침에 합쳐진 앞 엇갈림 카드의 닫힌 까닭(기간 끝남과 같은 상태)
 
 #: 근거 손님(상담) 수 하한 — 사실 · 정책은 한 손님 사례로도 낸다(승인이 관문). 숫자는 :data:`NUMBER_MIN_CHATS`.
@@ -57,7 +57,7 @@ EVIDENCE_MIN_CHATS = 1
 TAG, SOURCE, REF_PREFIX = "handoff-learn", "handoff_learn", "handoff_learn:"
 APPROVED_BY = "넘긴 상담 배우기 카드"  # 지식 문서 승인 칸(실제 승인은 카드 승인 — 사진 카드와 같은 꼴)
 
-#: 엇갈림 카드 글 첫 줄 — 놓을 자리 판정자가 낸 어긋나는 두 구절(사장님 11-22). 그 다음 줄이 :data:`DIFFERS_LINE`.
+#: 엇갈림 카드 글 첫 줄 — 놓을 자리 판정자가 낸 어긋나는 두 구절. 그 다음 줄이 :data:`DIFFERS_LINE`.
 CLASH_HEAD = "어긋남 — "
 _NUMBER = re.compile(r"\d+(?:[.,]\d+)*")
 
@@ -80,18 +80,18 @@ def _body(value: Any) -> Optional[str]:
 
 
 def seen_proposals(session: Any) -> list[tuple[str, Optional[str], str, str]]:
-    """넘김 학습이 낸 열린 · 거절된 안과 바로 반영했다가 사장님이 지운 안(거절로 친다) — (상태, 키, 이름, 글) 새 것부터
+    """넘김 학습이 낸 열린 · 거절된 안과 바로 반영했다가 관리자가 지운 안(거절로 친다) — (상태, 키, 이름, 글) 새 것부터
     :data:`MAX_SEEN` 개(겹침 관문 · 지시문 '이미 낸 제안')."""
     undone = and_(BrainChange.status == CHANGE_APPLIED, BrainChange.decided_action == UNDONE_ACTION)
     base = select(BrainChange.status, BrainChange.item_key, BrainChange.fields).where(
         BrainChange.proposed_by == Proposer.agent_named(AGENT).name, BrainChange.op.in_((OP_CREATE, OP_UPDATE)))
-    # 열린 것과 거절 · 지운 것을 따로 읽는다 — 엇갈림 카드는 저절로 닫히지 않아, 한 질의로 읽으면 사장님의 거절이 창 밖으로 밀린다
+    # 열린 것과 거절 · 지운 것을 따로 읽는다 — 엇갈림 카드는 저절로 닫히지 않아, 한 질의로 읽으면 관리자의 거절이 창 밖으로 밀린다
     rows = [*session.execute(base.where(BrainChange.status == CHANGE_OPEN).order_by(BrainChange.id.desc()).limit(MAX_SEEN)),
             *session.execute(base.where(or_(BrainChange.status == CHANGE_REJECTED, undone))
                              .order_by(BrainChange.id.desc()).limit(MAX_REFUSED))]
     out = []
     for status, key, fields in rows:
-        status = CHANGE_REJECTED if status == CHANGE_APPLIED else status  # 사장님이 지운 것 — 거절과 같이 다시 안 넣는다
+        status = CHANGE_REJECTED if status == CHANGE_APPLIED else status  # 관리자가 지운 것 — 거절과 같이 다시 안 넣는다
         values = after_values(fields)
         payload = values.get("payload") if isinstance(values.get("payload"), dict) else {}
         if isinstance(values.get("text"), str) and values["text"].strip():
@@ -174,7 +174,7 @@ def _evidence(raw: dict[str, Any], by_id: dict[int, dict[str, Any]]) -> list[int
 
 def _sources(ids: Sequence[int], by_id: dict[int, dict[str, Any]]) -> list[str]:
     """제안 근거 — 사례(손님 갈래)마다 ``case:id`` + 답한 직원(채널톡 상담원 id)마다 ``staff:id``. 회사 지식 제안 길의 근거 관문
-    (서로 다른 사람 둘)이 손님 한 명 + 답한 직원 한 명으로도 지나게(사장님 11-11 — 한 손님 사례로도 안을 낸다)."""
+    (서로 다른 사람 둘)이 손님 한 명 + 답한 직원 한 명으로도 지나게(한 손님 사례로도 안을 낸다)."""
     staff = sorted({str(by_id[i]["staff"]) for i in ids if by_id[i].get("staff")})
     return [*(f"case:{i}" for i in ids), *(f"staff:{person}" for person in staff)]
 
@@ -226,7 +226,7 @@ def _filer(session: Any, raw: dict[str, Any], *, title: str, text: str, number: 
             return dup, None
         # 한 밤에 여러 번 부른다 — 부른 시각까지 넣어 겹치지 않게(숫자만 이으면 가림 관문이 계좌 · 전화 꼴로 본다)
         doc_id = f"handoff-{local:%Y%m%d}-h{local:%H}m{local:%M}-{number}"
-        key, item_type = f"lahom/{doc_id}", raw["item_type"]
+        key, item_type = f"lahom/{doc_id}", raw["item_type"]  # noqa: FOMS1 — 저장되는 지식 열쇠다
         if current_object(session, key) is not None or _open_on(session, key):
             return "open_proposal", None
         values = _doc_values(item_type, title, text, doc_id, local.date().isoformat())
@@ -255,7 +255,7 @@ def _differs_card(session: Any, target_key: Optional[str], *, title: str, text: 
     dup = _duplicate(text, seen)
     if dup is not None:
         return dup
-    key = f"conflict/lahom-handoff-{now.astimezone(KST):%Y%m%d-h%Hm%M}-{number}"
+    key = f"conflict/lahom-handoff-{now.astimezone(KST):%Y%m%d-h%Hm%M}-{number}"  # noqa: FOMS1 — 저장되는 지식 열쇠다
     if current_object(session, key) is not None or _open_on(session, key):
         return "open_proposal"
     values = {"name": key.split("/", 1)[1], "text": "\n".join(filter(None, (clash, DIFFERS_LINE, text))), "status": STATUS_ACTIVE,
@@ -302,7 +302,7 @@ def _check(raw: dict[str, Any], by_id: dict[int, dict[str, Any]], known: str
     if not ids:
         return "evidence", None, None, None, []
     replies = _replies(ids, by_id)
-    # 다른 말은 숫자 관문을 보지 않는다 — 직원이 말한 다른 치수 · 값이 바로 사장님이 골라야 할 것이다(카드는 ADMIN 만 본다)
+    # 다른 말은 숫자 관문을 보지 않는다 — 직원이 말한 다른 치수 · 값이 바로 관리자가 골라야 할 것이다(카드는 ADMIN 만 본다)
     if raw.get("op") != DIFFERS and not _numbers_ok([title, text, why], known, replies):
         return "numbers", None, None, None, []
     return None, title, text, why, ids
