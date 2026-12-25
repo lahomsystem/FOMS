@@ -8,6 +8,7 @@ tests/domains/test_upload_compression_surface_contracts.py
 tests/domains/test_upload_screens_coverage.py
 tests/postgres/test_partner_price_list_pg.py
 tests/security/test_freelancer_gate.py
+tests/security/test_partner_admin_pages.py
 tests/security/test_partner_gate.py
 tests/security/test_partner_item_options.py
 tests/security/test_partner_manager.py
