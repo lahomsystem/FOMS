@@ -22,52 +22,37 @@ def _request_role() -> str:
 
 
 def _is_ingest_admin() -> bool:
-    """수집 **운영** 손잡이(수집 상태·지금 수집·소급 수집·전체 다시 읽기) 자격.
+    """수집을 관리하는 단추(수집 상태 · 예전 주문 수집 · 전체 다시 읽기)를 볼 수 있는지 답한다.
 
-    이력 **열람**(:func:`_can_view_history`)과 갈라 둔다. 열람은 회계팀·영업팀까지
-    열렸지만 이 손잡이들의 라우트는 여전히 ``role_required(["ADMIN"])`` 다 —
-    한쪽만 넓히면 열린 버튼이 403 을 받는다.
-
-    Returns:
-        현재 사용자가 ADMIN 이면 True.
+    전체 내역을 보는 자격(:func:`_can_view_history`)보다 좁다. 이 단추들의 주소는 관리자만 받으므로
+    여기만 넓히면 단추를 눌러도 403 이 난다.
     """
     user = getattr(g, "current_user", None)
     return bool(user) and str(getattr(user, "role", "") or "").upper() == "ADMIN"
 
 
 def _viewer_is_freelancer() -> bool:
-    """지금 사용자가 켜진 프리랜서 영업인가(2026-11-11 사용자 결정 — 네이버 **이력만** 연다).
+    """지금 보는 사람이 사용 중인 프리랜서 영업인지 답한다.
 
-    회사 영업과 같게 이력 탭을 보고('내 담당만' 기본 켜짐 · 꺼서 다른 이름으로도 찾기 —
-    고객이 주문자 아닌 다른 네이버 아이디로 추가 결제하는 일이 있다), 원본 보기(읽기 전용)도
-    연다. 처리 탭 · 처리 단추 · 실패 띠 · 수집 손잡이는 주지 않는다 — 문지기
-    (:mod:`foms.services.auth.freelancer_screens.naver_history`)가 처리 라우트를 막고, 화면은
-    그 길을 그리지 않는다.
+    프리랜서에게는 전체 내역과 읽기 전용 원본 보기만 연다. '내 담당만'은 켜진 채로 시작하지만 끌 수
+    있다. 손님이 다른 네이버 아이디로 추가 결제하면 다른 이름으로 찾아야 하기 때문이다. 처리 탭 ·
+    처리 단추 · 실패 띠 · 수집 단추는 그리지 않고, 처리 주소는
+    :mod:`foms.services.auth.freelancer_screens.naver_history` 가 막는다.
 
-    Returns:
-        켜진 프리랜서면 True(요청 안에서는 설정을 한 번만 읽는다).
+    설정은 요청 하나에 한 번만 읽는다.
     """
     user = getattr(g, "current_user", None)
     return bool(user) and is_freelancer_user(user)
 
 
 def _can_view_history() -> bool:
-    """전체 이력 탭을 볼 수 있는가 — ADMIN + 회계팀·영업팀(2026-09-07 사용자 결정).
+    """전체 내역 탭을 볼 수 있는지 답한다. 관리자와 회계팀 · 영업팀 · CS 팀의 직원이 본다.
 
-    처음에는 수집 관리 화면과 같은 기준(ADMIN 전용)이었다. 수집 이력·상태 집계·실패
-    사유가 ``naver_ingest_dashboard`` 의 ADMIN 자료였기 때문이다. 그런데 그 탭이 "네이버
-    주문이 지금 어떤 상태인가"를 되짚는 **유일한 자리**라, 정산을 대조하는 회계팀과 자기
-    주문을 좇는 영업팀이 관리자를 거쳐야만 볼 수 있었다.
+    네이버 주문이 지금 어떤 상태인지 되짚을 곳이 이 탭뿐이라, 정산을 맞추는 사람과 제 주문을
+    살피는 사람에게도 연다. 보는 것만 넓혔고 수집 관리 단추는 :func:`_is_ingest_admin` 이 가린다.
 
-    넓힌 것은 **열람뿐**이다. 수집 상태 카드·지금 수집·소급 수집·전체 다시 읽기는
-    :func:`_is_ingest_admin` 이 그대로 ADMIN 으로 묶는다(그 라우트들이 ADMIN 전용이다).
-
-    판정 모양은 정산 게이트(:func:`foms.services.settlement_channel_access.
-    is_accounting_or_admin`)와 같다 — ADMIN 통과, MANAGER/STAFF 는 team 으로, VIEWER·
-    비활성은 거부. team 은 ``MEASURE``→``SALES`` 정규화를 거친다(레거시 실측 팀 값).
-
-    Returns:
-        이력 탭을 열 수 있으면 True.
+    팀을 볼 수 있는 역할이 아니거나 사용이 멈춘 계정은 볼 수 없다. 옛 팀 이름 ``MEASURE`` 는
+    ``SALES`` 로 본다.
     """
 
     user = getattr(g, "current_user", None)
@@ -84,18 +69,11 @@ def _can_view_history() -> bool:
 
 
 def _active_tab() -> str:
-    """``?tab=`` 을 읽어 유효한 탭 이름으로 정규화한다.
+    """``?tab=`` 에서 열 탭 이름(``work`` · ``all``)을 읽는다.
 
-    없어진 탭(``place``·``claim``)은 처리 탭으로 흡수한다 — 열린 탭·북마크가 빈 화면으로
-    떨어지지 않게. 그 주소가 뜻하던 갈래는 :func:`_active_filter` 가 같은 인자에서 다시
-    읽어 필터로 되살린다.
-
-    모르는 값은 조용히 기본 탭으로 떨어뜨린다 — 주소를 손으로 고쳐도 화면이 죽지 않는다.
-    볼 권한이 없는 탭도 같은 자리로 떨어진다(403 대신 기본 탭 — 나머지 작업은 계속 된다).
-    삭제된 대조 탭(``?tab=gap``, 2026-09-29)의 옛 북마크도 이 규칙으로 처리 탭이 된다.
-
-    Returns:
-        ``work``·``all`` 중 하나.
+    모르는 이름, 없어진 탭 이름, 볼 자격이 없는 탭은 처리 탭으로 연다. 즐겨찾기 해 둔 옛 주소로
+    들어와도 빈 화면이나 403 이 나오지 않게 하려는 것이다. 옛 탭 이름(``place`` · ``claim``)이
+    뜻하던 거르기는 :func:`_active_filter` 가 살린다.
     """
     if _viewer_is_freelancer():
         # 프리랜서는 이력 탭만 있다(처리 탭은 남의 수집분 전체 · 처리 단추라 열지 않는다).
@@ -108,13 +86,9 @@ def _active_tab() -> str:
 
 
 def _active_filter() -> str:
-    """``?f=`` 를 읽어 유효한 필터 이름으로 정규화한다.
+    """``?f=`` 에서 거르기 이름(:data:`WORKBENCH_FILTERS`)을 읽는다. 모르는 값은 ``all`` 이다.
 
-    옛 주소(``?tab=place``·``?tab=claim``)는 탭이 사라졌어도 **그 뜻대로** 필터를 정한다.
-    모르는 값은 조용히 ``all`` 로 떨어뜨린다(주소를 손으로 고쳐도 목록이 비지 않는다).
-
-    Returns:
-        :data:`WORKBENCH_FILTERS` 중 하나.
+    옛 탭 주소(``?tab=place`` · ``?tab=claim``)로 들어오면 그 탭이 보여 주던 거르기를 고른다.
     """
     legacy = (request.args.get("tab") or "").strip().lower()
     if legacy in LEGACY_TAB_FILTERS:

@@ -1,6 +1,6 @@
 {
   "_history_view": {
-    "why": "보는 사람이 프리랜서인지를 routes 에서 구해 인자로 넘긴다",
+    "why": "주소에서 거르기와 쪽을 읽는 일은 _history_filters · _history_page_number 로, 단추 숫자를 모으는 일은 service 의 history_chip_counts 로 나누고, 프리랜서인지는 routes 에서 구해 인자로 넘긴다",
     "test": "tests/areas/naver/test_twin_d1.py::test_전체_내역_탭의_줄과_숫자가_같다"
   },
   "_render_workbench": {

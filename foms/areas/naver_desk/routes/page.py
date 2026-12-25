@@ -23,10 +23,7 @@ __all__ = ["NEW_VIEWS"]
 @login_required
 @role_required(["ADMIN"])
 def naver_ingest_dashboard():
-    """본진(``naver_ingest_triage``)의 '전체 이력' 탭으로 보낸다.
-
-    걸어 둔 필터는 그대로 넘긴다(조건을 잃으면 사용자가 방금 좁힌 목록을 다시 만들어야 한다).
-    """
+    """옛 목록 주소를 작업대의 전체 내역 탭으로 보낸다. 걸어 둔 상태 · 발주확인 · 쪽은 그대로 넘긴다."""
     status_arg = (request.args.get("status") or "").strip().upper()
     return redirect(url_for(
         "admin.naver_ingest_triage",
@@ -40,19 +37,14 @@ def naver_ingest_dashboard():
 @login_required
 @role_required(["ADMIN", "MANAGER", "STAFF"])
 def naver_ingest_triage():
-    """수집 주문 트리아지 작업대 (스펙 §8.2).
+    """수집한 주문을 처리하는 작업대 화면.
 
-    좌=확인 대기 큐, 우=네이버 원본 ↔ FOMS 현재 값 대조. **규격 입력은 여기서 하지 않는다** —
-    ``spec_rows`` 는 폭(W)이 출고가·시공비와 결합돼 있어 두 번째 입력 UI 를 만들면 계산
-    규칙이 갈라진다. 편집기가 규격 입력의 SSOT 로 남고 여기서는 링크만 건넨다.
+    왼쪽에 확인할 집 목록, 오른쪽에 네이버 원본과 우리 주문의 지금 값을 나란히 놓는다. 규격은
+    여기서 넣지 않고 주문 고치기 화면으로 보낸다. 폭이 출고가 · 시공비 계산과 묶여 있어 넣는 곳이
+    둘이면 금액이 달라질 수 있다.
 
-    T14-A: 규격을 실제로 입력하는 사람이 CS 접수 담당이라 전 직원(STAFF 이상)에게
-    개방한다. 수집 운영 화면(``naver_ingest_dashboard``)·"지금 수집"·raw 스냅샷은
-    관리자 전용으로 남는다.
-
-    2026-09-07: 전체 이력 탭은 ADMIN 외에 **회계팀·영업팀**도 연다
-    (:func:`_can_view_history`). 운영 손잡이는 :func:`_is_ingest_admin` 이 계속 묶는다.
-    2026-11-11: CS 팀도 이력 탭을 열고 "지금 수집" 하나만 누른다(:func:`can_run_ingest_now`).
+    직원이면 누구나 연다. 전체 내역 탭은 :func:`_can_view_history`, 지금 수집 단추는
+    :func:`can_run_ingest_now`, 나머지 수집 관리는 :func:`_is_ingest_admin` 이 따로 가린다.
     """
     db = get_db()
 
@@ -60,9 +52,7 @@ def naver_ingest_triage():
                                         and _can_view_history()):
         # 프리랜서에게 여는 것은 워크벤치의 이력 탭뿐이다.
         abort(404)
-    # 서버 렌더 시간을 응답 헤더로 드러낸다(2026-09-11). 이 화면은 코드가 3주 만에
-    # 12배로 커지는 동안 계측이 한 곳도 없어, "탭 왕복이 느리다"는 신고를 숫자로
-    # 판정할 수 없었다. /erp/dashboard 와 **같은 배선**이라 두 화면을 나란히 잰다.
+    # 화면을 그리는 데 걸린 시간을 응답 헤더에 싣는다. 대시보드와 같은 방법이라 두 화면을 견줄 수 있다.
     _t0 = time.perf_counter()
     _body = _render_workbench(db)
     _render_ms = (time.perf_counter() - _t0) * 1000.0
@@ -75,29 +65,23 @@ def naver_ingest_triage():
 @login_required
 @role_required(["ADMIN", "MANAGER", "STAFF"])
 def naver_ingest_triage_detail() -> str:
-    """이력 행의 **읽기 전용 상세** 조각 — 큐에서 빠진 집도 그 자리에서 볼 수 있게.
+    """전체 내역의 한 집을 읽기 전용으로 자세히 보여 주는 조각.
 
-    큐에서 빠진(주문이 생긴) 집은 처리 목록에 없어서, 지금까지 네이버 원본을 보려면
-    ERP 주문 편집 화면을 새 탭으로 열어야 했다. 그런데 거기에는 **원본이 없다** —
-    옵션 원문·수취인·배송메모·클레임 사유·발송 결과는 수집 스냅샷에만 있다.
+    주문이 만들어진 집은 처리 목록에서 빠진다. 옵션 원문 · 받는 사람 · 배송 메모 · 취소 사유 ·
+    발송 결과는 네이버 원본에만 있고 주문 고치기 화면에는 없어서, 여기서 보여 준다.
 
-    **버튼을 하나도 두지 않는다**(이력 표의 절대 규칙 3). 이력에서 되돌릴 수 없는 호출
-    (발주확인·발송처리·취소)이 나갈 수 있으면, 이미 끝난 집을 다시 건드리는 사고가
-    난다. 그래서 pane 을 재사용하지 않고 **읽기 전용 템플릿**을 따로 둔다 —
-    pane 을 그대로 띄우면 버튼이 따라오고, 문서에 pane 의 id 가 두 벌 생겨
-    "5번째 행의 취소가 1번째 집으로 나가는" 절대 규칙 1 위반이 된다.
+    처리 단추는 하나도 두지 않는다. 이미 끝난 집에 발주확인 · 발송처리 · 취소가 다시 나가면
+    되돌릴 수 없다. 처리 칸의 템플릿을 그대로 쓰면 단추가 따라오고 같은 id 가 한 화면에 둘이 되어
+    다른 집이 처리될 수 있으므로, 단추 없는 템플릿을 따로 쓴다.
 
-    데이터는 pane 과 **같은 함수**(:func:`_triage_pane`·:func:`_member_rows`)로 만든다.
-    같은 집을 두 화면이 다르게 말하면 안 된다. 다만 후보 탐색은 끄고 부른다(붙이기가
-    없으므로 그릴 값이 아니다).
-
-    읽기 전용 GET 이다 — mutation 이 아니라 write manifest 등재도 감사 라벨도 없다.
+    값은 처리 칸과 같은 함수로 만들어 두 화면이 같은 집을 다르게 말하지 않게 한다. 붙이기가
+    없으니 붙일 주문 후보는 찾지 않는다.
 
     Query:
-        ``link_id``: 열 링크 id(필수).
+        ``link_id``: 볼 연결 줄 id(필수).
 
     Returns:
-        상세 조각 HTML(레이아웃 없음). ``link_id`` 누락은 400, 없는 링크는 404.
+        자세히 보기 조각 HTML. ``link_id`` 가 없으면 400, 그런 연결 줄이 없으면 404.
     """
     link_id = request.args.get("link_id", type=int)
     if not link_id:
