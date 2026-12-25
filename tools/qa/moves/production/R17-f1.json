@@ -14,7 +14,7 @@
    ]
   },
   "foms/areas/production_floor/service/cancel_rows.py": {
-   "about": "cancel_rows.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "날짜 탭의 '취소' 묶음. 생산으로 넘어온 뒤 취소된 주문을 원래 출고일 장 맨 아래에 흐린 줄로 둔다.",
    "from": [
     "foms/services/production/cancel_rows.py:CANCEL_VIEW",
     "foms/services/production/cancel_rows.py:CANCEL_WORD",
@@ -30,7 +30,7 @@
    ]
   },
   "foms/areas/production_floor/service/crew_board.py": {
-   "about": "crew_board.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "'작업 중' 탭. 누가 어느 도면을 작업 중인지 파트 · 사람으로 묶고, 아무도 안 고른 도면은 '미정'으로 센다.",
    "from": [
     "foms/services/production/crew_board.py:CREW_ALL",
     "foms/services/production/crew_board.py:CREW_ALL_LABEL",
@@ -51,7 +51,7 @@
    ]
   },
   "foms/areas/production_floor/service/my_steps.py": {
-   "about": "my_steps.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "'내 공정' 탭. 파트 계정이 작업 중인 도면 카드와 오늘 끝낸 카드를 시공일 · 주문으로 묶는다.",
    "from": [
     "foms/services/production/my_steps.py:STRIP_ALL",
     "foms/services/production/my_steps.py:STRIP_ALL_LABEL",
@@ -84,7 +84,7 @@
    ]
   },
   "foms/areas/production_floor/service/pre_measure.py": {
-   "about": "pre_measure.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "실측 단계 주문의 \"실측 전\" 줄. 날짜 장의 '도면 · 컨펌 기다림' 칸에 선다.",
    "from": [
     "foms/services/production/pre_measure.py:PRE_MEASURE_LABEL",
     "foms/services/production/pre_measure.py:_on_day_pane",
@@ -93,7 +93,7 @@
    ]
   },
   "foms/areas/production_floor/service/revisit_rows.py": {
-   "about": "revisit_rows.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "날짜 탭의 '재시공' · 'AS' 묶음. 출고 탭이 그날 시공으로 세지만 생산 줄에는 없는 주문을 까닭과 도면을 달아 세운다.",
    "from": [
     "foms/services/production/revisit_rows.py:REMAKE_VIEW",
     "foms/services/production/revisit_rows.py:AS_VIEW",

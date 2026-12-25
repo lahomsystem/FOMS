@@ -1,7 +1,7 @@
 {
  "moves": {
   "foms/areas/production_base/service/production_sheet_view.py": {
-   "about": "production_sheet_view.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "주문 한 건의 작업 시트에 그릴 값을 만든다. 도면 · 규격 · 공정 · 불량 · AS · 공장과 날짜 단추를 한 사전에 모은다.",
    "from": [
     "foms/services/production_sheet_view.py:_PROD_SHEET_IMG_EXT",
     "foms/services/production_sheet_view.py:_WEEKDAY_KO",

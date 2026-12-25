@@ -1,7 +1,7 @@
 {
  "moves": {
   "foms/areas/production_base/service/pc_sheet.py": {
-   "about": "pc_sheet.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "PC 도면 목록 창(한 주문 · 한 공정)에 보일 줄과 단추 자료를 만든다.",
    "from": [
     "foms/services/production/pc_sheet.py:ACT_CHECK",
     "foms/services/production/pc_sheet.py:ACT_UNCHECK",
@@ -22,7 +22,7 @@
    ]
   },
   "foms/areas/production_base/service/pc_view.py": {
-   "about": "pc_view.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "생산 화면을 PC 꼴로 보일지, 단추를 그릴지 정하고 PC 줄의 칸 값을 만든다.",
    "from": [
     "foms/services/production/pc_view.py:EDIT_COOKIE",
     "foms/services/production/pc_view.py:EDIT_COOKIE_PATH",
@@ -47,7 +47,7 @@
    ]
   },
   "foms/areas/production_base/service/restart_card.py": {
-   "about": "restart_card.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "바뀐 도면의 '다시 시작' 카드를 세울지 정하고, 옛 도면에 열려 있는 작업 기록을 멈춤으로 닫는다.",
    "from": [
     "foms/services/production/restart_card.py:RESTART_TEXT",
     "foms/services/production/restart_card.py:VIA_RESTART",
@@ -62,7 +62,7 @@
    ]
   },
   "foms/areas/production_base/service/rework_sheets.py": {
-   "about": "rework_sheets.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "수정 제작에서 다시 만들 도면이나 다시 할 공정을 검사하고, 카드 표시와 공정 칸에 적는다.",
    "from": [
     "foms/services/production/rework_sheets.py:REWORK_PICK_REQUIRED",
     "foms/services/production/rework_sheets.py:PICK_DRAWINGS_MESSAGE",
@@ -88,13 +88,13 @@
    ]
   },
   "foms/areas/production_base/service/screen_flags.py": {
-   "about": "screen_flags.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "생산 화면 틀이 읽는 기능 스위치를 한 사전에 모은다.",
    "from": [
     "foms/services/production/screen_flags.py:production_template_flags"
    ]
   },
   "foms/areas/production_base/service/separate_rows.py": {
-   "about": "separate_rows.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "생산 첫 화면의 행에 '별도 시공' 표를 달고, 제작을 시작하지 않은 외주 시공 주문을 골라낸다.",
    "from": [
     "foms/services/production/separate_rows.py:current_sep_map",
     "foms/services/production/separate_rows.py:is_outsource_sd",
@@ -108,7 +108,7 @@
    ]
   },
   "foms/areas/production_base/queries/separate_rows.py": {
-   "about": "separate_rows.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "'별도 시공'을 판정할 때 쓰는 저장된 출고 설정과 시공자 이름을 읽는다.",
    "from": [
     "foms/services/production/separate_rows.py:stored_sep_map",
     "foms/services/production/separate_rows.py:has_workers",
@@ -117,14 +117,14 @@
    ]
   },
   "foms/areas/production_base/service/sheet_day.py": {
-   "about": "sheet_day.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "날짜를 나눠 시공하는 주문의 작업 시트에서 고른 날의 도면과 품목만 남긴다.",
    "from": [
     "foms/services/production/sheet_day.py:apply_sheet_day",
     "foms/services/production/sheet_day.py:items_on_day"
    ]
   },
   "foms/areas/production_base/service/sheet_parts.py": {
-   "about": "sheet_parts.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "작업 시트의 공정 칸 옆 진행 글과 [제작 완료]가 막힌 까닭을 카드 표시로 만든다.",
    "from": [
     "foms/services/production/sheet_parts.py:_last_finisher",
     "foms/services/production/sheet_parts.py:step_note",
@@ -132,7 +132,7 @@
    ]
   },
   "foms/areas/production_base/service/sheet_step_lines.py": {
-   "about": "sheet_step_lines.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "확정 도면이 있는 주문의 작업 시트에서, 공정마다 진행 상황을 한 줄 글로 만든다.",
    "from": [
     "foms/services/production/sheet_step_lines.py:HAND_NOTE",
     "foms/services/production/sheet_step_lines.py:_FLOOR",
@@ -146,7 +146,7 @@
    ]
   },
   "foms/areas/production_base/schemas/ship_dates.py": {
-   "about": "ship_dates.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "출고일 종류의 이름과, 날짜 꼴을 SQL 로 확인할 때 쓰는 글자.",
    "from": [
     "foms/services/production/ship_dates.py:SHIP_BUILD",
     "foms/services/production/ship_dates.py:SHIP_WISH",
@@ -156,7 +156,7 @@
    ]
   },
   "foms/areas/production_base/service/ship_dates.py": {
-   "about": "ship_dates.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "주문의 출고일(상차 · 시공 · 희망일)을 정하고, 그 날이 생산 첫 화면의 어느 날짜 칸에 들어가는지 고른다.",
    "from": [
     "foms/services/production/ship_dates.py:SHIP_LOAD",
     "foms/services/production/ship_dates.py:PRE_MEASURE_STAGES",
@@ -193,7 +193,7 @@
    ]
   },
   "foms/areas/production_base/queries/ship_dates.py": {
-   "about": "ship_dates.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "출고일로 주문을 고르는 SQL 조건.",
    "from": [
     "foms/services/production/ship_dates.py:_build_days",
     "foms/services/production/ship_dates.py:_build_on",
@@ -203,7 +203,7 @@
    ]
   },
   "foms/areas/production_base/service/start_rollback.py": {
-   "about": "start_rollback.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "도면 카드로 시작된 제작을, 카드 표시가 모두 미정이 되면 함께 취소해 제작 대기로 돌린다.",
    "from": [
     "foms/services/production/start_rollback.py:START_AUDIT_TAIL",
     "foms/services/production/start_rollback.py:ROLLBACK_AUDIT_TAIL",
@@ -218,13 +218,13 @@
    ]
   },
   "foms/areas/production_base/queries/start_rollback.py": {
-   "about": "start_rollback.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "도면 카드가 연 제작 회차인지 확인한다.",
    "from": [
     "foms/services/production/start_rollback.py:_opened_by_cards"
    ]
   },
   "foms/areas/production_base/service/start_run.py": {
-   "about": "start_run.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "제작을 시작하거나 그 시작을 취소할 때 남기는 것(단계 기록 · 제작 회차 · 이벤트 · 감사)을 만든다.",
    "from": [
     "foms/services/production/start_run.py:PRODUCTION_START_POLICY_ID",
     "foms/services/production/start_run.py:START_NOTE",
@@ -246,7 +246,7 @@
    ]
   },
   "foms/areas/production_base/schemas/start_run.py": {
-   "about": "start_run.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "제작을 시작한 이벤트의 이름과, 카드가 시작했다는 표시.",
    "from": [
     "foms/services/production/start_run.py:STARTED_EVENT",
     "foms/services/production/start_run.py:VIA_PART_MARKS"

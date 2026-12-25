@@ -153,6 +153,19 @@ def _seed_every_kind() -> list[int]:
     return ids
 
 
+@pytest.fixture
+def fresh_request_limits(app):
+    """한 시간에 받는 요청 수를 앞뒤로 비운다. 화면을 많이 여는 시험이라 다른 시험까지 429 로 막을 수 있다."""
+    def _empty():
+        for limiter in app.extensions.get("limiter", set()):
+            limiter.reset()
+
+    _empty()
+    yield
+    _empty()
+
+
+@pytest.mark.usefixtures("fresh_request_limits")
 @pytest.mark.parametrize("device", [PC, TABLET, PHONE], ids=["pc", "tablet", "phone"])
 @pytest.mark.parametrize("who", list(_PEOPLE))
 def test_new_home_answers_the_same(client, cohort, monkeypatch, who, device):

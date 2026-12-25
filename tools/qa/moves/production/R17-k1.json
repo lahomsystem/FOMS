@@ -1,7 +1,7 @@
 {
  "moves": {
   "foms/areas/packing/schemas/packing_access.py": {
-   "about": "packing_access.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "패킹 권한에 쓰는 팀 이름과 거절 글.",
    "from": [
     "foms/services/shipment/packing_access.py:PACKING_WRITE_TEAMS",
     "foms/services/shipment/packing_access.py:PACKING_VIEW_TEAMS",
@@ -10,14 +10,14 @@
    ]
   },
   "foms/areas/packing/service/packing_access.py": {
-   "about": "packing_access.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "남의 공장 줄을 체크하려 할 때의 거절.",
    "from": [
     "foms/services/shipment/packing_access.py:FACTORY_FORBIDDEN_CODE",
     "foms/services/shipment/packing_access.py:factory_forbidden_message"
    ]
   },
   "foms/areas/packing/queries/packing_access.py": {
-   "about": "packing_access.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "누가 패킹을 보고, 체크하고, 어느 공장 줄을 맡는지 정한다. 이미 읽은 사용자 칸만 본다.",
    "from": [
     "foms/services/shipment/packing_access.py:_role",
     "foms/services/shipment/packing_access.py:_live",
@@ -29,13 +29,13 @@
    ]
   },
   "foms/areas/packing/service/packing_entry.py": {
-   "about": "packing_entry.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "생산 작업 시트의 [패킹] 단추.",
    "from": [
     "foms/services/shipment/packing_entry.py:packing_prod_entry"
    ]
   },
   "foms/areas/packing/schemas/packing_factory.py": {
-   "about": "packing_factory.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "공장마다 나눈 패킹이 주문 문서에 쓰는 이름.",
    "from": [
     "foms/services/shipment/packing_factory.py:LAYOUT_KEY",
     "foms/services/shipment/packing_factory.py:LAYOUT_FACTORY",
@@ -48,7 +48,7 @@
    ]
   },
   "foms/areas/packing/service/packing_factory.py": {
-   "about": "packing_factory.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "공장마다 나눈 패킹의 쓰기 규칙. 2공장 도면이 섞인 주문은 줄, 상차 완료, 출발 보고를 공장별로 본다.",
    "from": [
     "foms/services/shipment/packing_factory.py:NOT_ALL_CHECKED_MESSAGE",
     "foms/services/shipment/packing_factory.py:NOT_DONE_MESSAGE",
@@ -67,7 +67,7 @@
    ]
   },
   "foms/areas/packing/queries/packing_factory.py": {
-   "about": "packing_factory.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "공장마다 나눈 패킹의 줄과 숫자를 읽는다. 쿼리는 하지 않는다.",
    "from": [
     "foms/services/shipment/packing_factory.py:stored_packing",
     "foms/services/shipment/packing_factory.py:is_factory_layout",
@@ -84,27 +84,27 @@
    ]
   },
   "foms/areas/packing/schemas/packing_items.py": {
-   "about": "packing_items.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "품목에서 만드는 패킹 줄의 이름.",
    "from": [
     "foms/services/shipment/packing_items.py:PACKING_PART_SUFFIXES",
     "foms/services/shipment/packing_items.py:_ITEM_KEY"
    ]
   },
   "foms/areas/packing/queries/packing_items.py": {
-   "about": "packing_items.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "1공장뿐인 주문의 패킹 줄. 품목마다 본체 · 도어 · 철물 세 줄이다.",
    "from": [
     "foms/services/shipment/packing_items.py:derive_packing_items",
     "foms/services/shipment/packing_items.py:day_rows"
    ]
   },
   "foms/areas/packing/service/packing_items.py": {
-   "about": "packing_items.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "주문 하나의 패킹이 얼마나 됐는지.",
    "from": [
     "foms/services/shipment/packing_items.py:packing_state"
    ]
   },
   "foms/areas/packing/queries/packing_load.py": {
-   "about": "packing_load.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "어느 공장에서 싣는지. 제품마다 고른 상차지를 도면 장에 맞춘다.",
    "from": [
     "foms/services/shipment/packing_load.py:moved_loads",
     "foms/services/shipment/packing_load.py:second_load_chosen",
@@ -113,34 +113,39 @@
     "foms/services/shipment/packing_load.py:group_made"
    ]
   },
-  "foms/areas/packing/routes/packing.py": {
-   "about": "packing.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+  "foms/areas/packing/routes/api.py": {
+   "about": "패킹 목록을 읽고 저장하는 주소.",
    "from": [
     "foms/api/shipment/packing.py:logger",
+    "foms/api/shipment/packing.py:api_shipment_packing_save",
+    "foms/api/shipment/packing.py:_packing_edit_required",
+    "foms/api/shipment/packing.py:api_shipment_packing_get"
+   ]
+  },
+  "foms/areas/packing/service/packing_save.py": {
+   "about": "패킹 저장. 주문을 잠근 채 체크, 누락 신고, 줄 더하기, 출발 보고를 한 번에 쓴다.",
+   "from": [
     "foms/api/shipment/packing.py:PACKING_WRITE_POLICY_ID",
     "foms/api/shipment/packing.py:_PackingGateError",
     "foms/api/shipment/packing.py:_PackingNoChange",
-    "foms/api/shipment/packing.py:_ALLOWED_ISSUES",
-    "foms/api/shipment/packing.py:_mutation_hashes",
-    "foms/api/shipment/packing.py:api_shipment_packing_save"
+    "foms/api/shipment/packing.py:_mutation_hashes"
    ]
   },
-  "foms/areas/packing/routes/packing_read.py": {
-   "about": "packing.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+  "foms/areas/packing/service/packing_request.py": {
+   "about": "패킹 저장 요청의 본문을 읽는다. 모양이 틀리면 화면에 보일 글과 함께 거절한다.",
    "from": [
-    "foms/api/shipment/packing.py:_can_edit_packing",
-    "foms/api/shipment/packing.py:_packing_edit_required",
+    "foms/api/shipment/packing.py:_ALLOWED_ISSUES"
+   ]
+  },
+  "foms/areas/packing/service/packing_view.py": {
+   "about": "패킹 목록 창에 보낼 자료를 만든다.",
+   "from": [
     "foms/api/shipment/packing.py:_load_packing_items",
     "foms/api/shipment/packing.py:_packing_payload",
     "foms/api/shipment/packing.py:_for_day",
-    "foms/api/shipment/packing.py:api_shipment_packing_get",
-    "foms/api/shipment/packing.py:_read_payload"
-   ]
-  },
-  "foms/areas/packing/schemas/packing.py": {
-   "about": "packing.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
-   "from": [
-    "foms/api/shipment/packing.py:_DAY"
+    "foms/api/shipment/packing.py:_read_payload",
+    "foms/api/shipment/packing.py:_DAY",
+    "foms/api/shipment/packing.py:_can_edit_packing"
    ]
   }
  },

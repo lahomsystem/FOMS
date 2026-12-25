@@ -1,7 +1,7 @@
 {
  "moves": {
   "foms/areas/production_steps/schemas/auto_advance.py": {
-   "about": "auto_advance.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "시공일이 다가온 묶음을 밤에 제작 완료로 넘길 때 쓰는 값.",
    "from": [
     "foms/services/production/auto_advance.py:logger",
     "foms/services/production/auto_advance.py:PRODUCTION_STAGE_CODES",
@@ -9,7 +9,7 @@
    ]
   },
   "foms/areas/production_steps/service/auto_advance.py": {
-   "about": "auto_advance.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "시공일이 다가온 생산 단계 주문을 밤에 시공 대기로 넘긴다.",
    "from": [
     "foms/services/production/auto_advance.py:ADVANCED",
     "foms/services/production/auto_advance.py:DATES_MARKED",
@@ -31,20 +31,20 @@
    ]
   },
   "foms/areas/production_steps/queries/auto_advance.py": {
-   "about": "auto_advance.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "시공일이 다가와 밤에 시공 대기로 넘길 생산 단계 주문을 찾는다.",
    "from": [
     "foms/services/production/auto_advance.py:candidate_ids"
    ]
   },
   "foms/areas/production_steps/schemas/auto_advance_early.py": {
-   "about": "auto_advance_early.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "도면 · 컨펌 단계에 남은 주문을 밤에 넘길 때 쓰는 값.",
    "from": [
     "foms/services/production/auto_advance_early.py:EARLY_STAGE_CODES",
     "foms/services/production/auto_advance_early.py:DATE_PATTERN"
    ]
   },
   "foms/areas/production_steps/service/auto_advance_early.py": {
-   "about": "auto_advance_early.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "시공일이 됐는데 도면이나 컨펌 단계에 남은 주문을 밤에 시공으로 옮긴다.",
    "from": [
     "foms/services/production/auto_advance_early.py:EARLY_MAIN_STAGES",
     "foms/services/production/auto_advance_early.py:TARGET_STAGE",
@@ -56,13 +56,13 @@
    ]
   },
   "foms/areas/production_steps/queries/auto_advance_early.py": {
-   "about": "auto_advance_early.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "시공일이 됐는데 아직 도면이나 컨펌 단계인 주문을 찾는다.",
    "from": [
     "foms/services/production/auto_advance_early.py:early_candidate_ids"
    ]
   },
   "foms/areas/production_steps/schemas/date_done_clear.py": {
-   "about": "date_done_clear.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "날짜 완료 표시 하나를 지울 때 쓰는 값.",
    "from": [
     "foms/services/production/date_done_clear.py:SOURCE_OPS_CLI",
     "foms/services/production/date_done_clear.py:NOT_FOUND",
@@ -73,14 +73,14 @@
    ]
   },
   "foms/areas/production_steps/queries/date_done_clear.py": {
-   "about": "date_done_clear.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "주문에 잘못 남은 날짜 완료 표시 하나를 지운다. 운영 도구가 부른다.",
    "from": [
     "foms/services/production/date_done_clear.py:_entry",
     "foms/services/production/date_done_clear.py:clear_date_mark"
    ]
   },
   "foms/areas/production_steps/service/factory_complete.py": {
-   "about": "factory_complete.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "공장 하나의 제작 완료와 완료 취소. 할 수 있는지 판정하고, 마지막 공장이면 주문까지 완료한다.",
    "from": [
     "foms/services/production/factory_complete.py:logger",
     "foms/services/production/factory_complete.py:_fail",
@@ -91,7 +91,7 @@
    ]
   },
   "foms/areas/production_steps/queries/factory_complete.py": {
-   "about": "factory_complete.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "공장 완료와 완료 취소를 주문에 저장한다.",
    "from": [
     "foms/services/production/factory_complete.py:factory_done_payload",
     "foms/services/production/factory_complete.py:_write_mark",
@@ -99,7 +99,7 @@
    ]
   },
   "foms/areas/production_steps/schemas/as_done.py": {
-   "about": "as_done.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "AS 제작 완료와 그 취소를 남기는 기록 이름.",
    "from": [
     "foms/api/production/as_done.py:AS_PRODUCTION_DONE_ACTION",
     "foms/api/production/as_done.py:AS_PRODUCTION_UNDONE_ACTION"
@@ -121,7 +121,7 @@
    ]
   },
   "foms/areas/production_steps/schemas/defects.py": {
-   "about": "defects.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "불량 처리를 거절하거나 실패했을 때 화면에 보이는 글.",
    "from": [
     "foms/api/production/defects.py:DISABLED_MESSAGE",
     "foms/api/production/defects.py:RESOLVE_FORBIDDEN_MESSAGE",

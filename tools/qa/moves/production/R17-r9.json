@@ -1,7 +1,7 @@
 {
  "moves": {
   "foms/areas/production_base/service/step_expand.py": {
-   "about": "step_expand.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "공정 칸 하나로만 남아 있던 완료를 도면마다의 완료 표시로 나눠 적는다.",
    "from": [
     "foms/services/production/step_expand.py:VIA_STEP_EXPAND",
     "foms/services/production/step_expand.py:UNKNOWN_FINISHER",
@@ -12,7 +12,7 @@
    ]
   },
   "foms/areas/production_base/service/steps.py": {
-   "about": "steps.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "생산 공정의 종류를 정하고, 주문에 저장된 공정 칸을 읽고 고치며, 제작 완료를 막을지 판정한다.",
    "from": [
     "foms/services/production/steps.py:PRODUCTION_STEP_DEFS",
     "foms/services/production/steps.py:PRODUCTION_STEP_KEYS",
@@ -38,13 +38,13 @@
    ]
   },
   "foms/areas/production_base/schemas/steps.py": {
-   "about": "steps.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "공정 칸을 파트 카드가 바꿨다는 표시.",
    "from": [
     "foms/services/production/steps.py:STEP_VIA_PART_MARKS"
    ]
   },
   "foms/areas/production_base/service/sync_blocks.py": {
-   "about": "sync_blocks.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "열려 있는 도면 카드 화면에 알려 줄, 주문마다의 막힘을 계산하고 캐시에 둔다.",
    "from": [
     "foms/services/production/sync_blocks.py:NOT_IN_PRODUCTION",
     "foms/services/production/sync_blocks.py:_DONE_KIND",
@@ -67,7 +67,7 @@
    ]
   },
   "foms/areas/production_base/service/uncomplete_pick.py": {
-   "about": "uncomplete_pick.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "제작 완료를 취소할 때 고른 도면의 검수만 미정으로 돌리고, 나머지 완료는 그대로 남긴다.",
    "from": [
     "foms/services/production/uncomplete_pick.py:ACTION_UNCOMPLETE",
     "foms/services/production/uncomplete_pick.py:TRIGGER_UNCOMPLETE",
@@ -78,7 +78,7 @@
    ]
   },
   "foms/areas/production_base/service/write_access.py": {
-   "about": "write_access.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "생산 일을 할 수 있는 사람과 생산 변경을 확인할 수 있는 사람을 가린다.",
    "from": [
     "foms/services/production/write_access.py:PRODUCTION_WRITE_TEAMS",
     "foms/services/production/write_access.py:PRODUCTION_WRITE_DENIED_MESSAGE",
@@ -88,7 +88,7 @@
    ]
   },
   "foms/areas/production_base/service/production_change_alerts.py": {
-   "about": "production_change_alerts.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "주문이 생산에 들어온 뒤 바뀐 것(시공일 · 도면 · 품목 취소 …)과 취소된 주문을 사람마다 '확인 전 / 확인함'으로 가른다.",
    "from": [
     "foms/services/production_change_alerts.py:PROD_STAGES",
     "foms/services/production_change_alerts.py:_TOMBSTONE_DAYS",
@@ -109,7 +109,7 @@
    ]
   },
   "foms/areas/production_base/service/production_dashboard_display.py": {
-   "about": "production_dashboard_display.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "주문을 생산 목록의 한 줄로 바꾼다(품목 · 규격 · 시공일 · 보류 · 단계 글).",
    "from": [
     "foms/services/production_dashboard_display.py:_production_first_item",
     "foms/services/production_dashboard_display.py:_production_product_label",
@@ -129,7 +129,7 @@
    ]
   },
   "foms/areas/production_base/service/production_home_changes.py": {
-   "about": "production_home_changes.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "생산 첫 화면 '바뀐 것' 탭의 받은함 · 확인한 것과 찾기 줄의 '누가 · 언제' 글을 만든다.",
    "from": [
     "foms/services/production_home_changes.py:DONE_FILL",
     "foms/services/production_home_changes.py:DONE_MIN",
@@ -148,13 +148,13 @@
    ]
   },
   "foms/areas/production_base/queries/production_home_changes.py": {
-   "about": "production_home_changes.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "변경 내역에 적을 사람의 이름과 팀을 읽는다.",
    "from": [
     "foms/services/production_home_changes.py:_load_people"
    ]
   },
   "foms/areas/production_base/service/production_home_read_model.py": {
-   "about": "production_home_read_model.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "생산 첫 화면의 주문 줄을 만들고, 찾기 묶음 · 바뀐 것 · 내 공정 탭과 탭 숫자로 나눈다.",
    "from": [
     "foms/services/production_home_read_model.py:PRODUCTION_HOME_STAGE_CODES",
     "foms/services/production_home_read_model.py:PRODUCTION_HOME_STEP_DEFS",
@@ -185,7 +185,7 @@
    ]
   },
   "foms/areas/production_base/service/production_read_model.py": {
-   "about": "production_read_model.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "생산 첫 화면이 읽을 주문을 고르고 세우는 쿼리와, 제작 시작 시각 읽기.",
    "from": [
     "foms/services/production_read_model.py:PRODUCTION_KANBAN_MAX_ROWS",
     "foms/services/production_read_model.py:_BUCKET_WAIT_STAGES",
@@ -200,7 +200,7 @@
    ]
   },
   "foms/areas/production_base/queries/production_read_model.py": {
-   "about": "production_read_model.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "지금 열려 있는 제작 회차가 있는 주문을 찾는다.",
    "from": [
     "foms/services/production_read_model.py:fetch_production_current_run_ids"
    ]

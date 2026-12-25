@@ -1,7 +1,7 @@
 {
  "moves": {
   "foms/areas/production_base/service/production_change.py": {
-   "about": "production_change.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "생산 중인 주문의 시공일 · 도면 · 품목이 바뀌거나 취소되면 생산팀과 담당 영업에게 알림을 만든다.",
    "from": [
     "foms/services/notifications/production_change.py:logger",
     "foms/services/notifications/production_change.py:TARGET_TEAMS",
@@ -25,14 +25,14 @@
    ]
   },
   "foms/areas/production_base/schemas/production_change.py": {
-   "about": "production_change.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "생산 변경 알림의 종류 이름과 합치는 시간.",
    "from": [
     "foms/services/notifications/production_change.py:NOTIFICATION_TYPE",
     "foms/services/notifications/production_change.py:DEBOUNCE_SECONDS"
    ]
   },
   "foms/areas/production_base/queries/production_change.py": {
-   "about": "production_change.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "합칠 수 있는 최근 생산 변경 알림을 찾는다.",
    "from": [
     "foms/services/notifications/production_change.py:_title_prefix",
     "foms/services/notifications/production_change.py:_same",
@@ -40,7 +40,7 @@
    ]
   },
   "foms/areas/production_base/service/production_defect_notice.py": {
-   "about": "production_defect_notice.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "현장에서 불량을 알리면 담당 영업에게 갈 알림을 만들고 커밋 뒤에 보낸다.",
    "from": [
     "foms/services/notifications/production_defect_notice.py:NOTIFICATION_TYPE",
     "foms/services/notifications/production_defect_notice.py:_NO_SALES_WORDS",
@@ -55,7 +55,7 @@
    ]
   },
   "foms/areas/production_base/service/as_production_done.py": {
-   "about": "as_production_done.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "AS 주문의 생산 완료와 완료 취소를 AS 기록에 쌓고, 지금 상태를 읽는다.",
    "from": [
     "foms/services/production/as_production_done.py:PRODUCTION_LOG_TYPE",
     "foms/services/production/as_production_done.py:POLICY_AS_PRODUCTION_DONE",
@@ -68,14 +68,14 @@
    ]
   },
   "foms/areas/production_base/service/as_row.py": {
-   "about": "as_row.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "생산 첫 화면의 AS 주문 줄에 붙일 값.",
    "from": [
     "foms/services/production/as_row.py:as_drawing_label",
     "foms/services/production/as_row.py:as_row_fields"
    ]
   },
   "foms/areas/production_base/service/as_sheet.py": {
-   "about": "as_sheet.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "생산 시트에 얹을 AS 주문의 내용 · 날짜 · 도면.",
    "from": [
     "foms/services/production/as_sheet.py:_IMG_EXT",
     "foms/services/production/as_sheet.py:as_sheet_fields",
@@ -86,7 +86,7 @@
    ]
   },
   "foms/areas/production_base/service/change_entered_at.py": {
-   "about": "change_entered_at.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "생산으로 넘어온 사건이 남지 않은 주문이 언제 넘어왔는지 남은 흔적으로 짐작한다.",
    "from": [
     "foms/services/production/change_entered_at.py:DOWNSTREAM_STAGES",
     "foms/services/production/change_entered_at.py:STAGE_MOVE_EVENT_TYPES",
@@ -101,7 +101,7 @@
    ]
   },
   "foms/areas/production_base/service/change_entry_time.py": {
-   "about": "change_entry_time.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "도면 이력의 기록 시각을 읽고, 기준 시각보다 앞인지 견준다.",
    "from": [
     "foms/services/production/change_entry_time.py:_DRAWING_TS_FMT",
     "foms/services/production/change_entry_time.py:parse_entry_time",
@@ -109,7 +109,7 @@
    ]
   },
   "foms/areas/production_base/service/change_items.py": {
-   "about": "change_items.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "공장 바뀜과 도면 수정 이벤트를 '바뀐 것' 항목으로 만든다.",
    "from": [
     "foms/services/production/change_items.py:DRAWING_FIX_LINE_LABELS",
     "foms/services/production/change_items.py:_factory_change_item",
@@ -117,7 +117,7 @@
    ]
   },
   "foms/areas/production_base/service/change_more.py": {
-   "about": "change_more.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "바뀐 것 목록을 한 줄 글과 펼쳐 보는 나머지 줄로 만든다.",
    "from": [
     "foms/services/production/change_more.py:alert_text",
     "foms/services/production/change_more.py:change_head",
@@ -127,7 +127,7 @@
    ]
   },
   "foms/areas/production_base/service/change_tag.py": {
-   "about": "change_tag.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "도면 카드에 붙이는 '바뀜' 표의 글과, 그 표를 붙일 도면을 정한다.",
    "from": [
     "foms/services/production/change_tag.py:CHANGE_TAG_NOUNS",
     "foms/services/production/change_tag.py:REVISION_REQUEST_LABEL",
@@ -151,13 +151,13 @@
    ]
   },
   "foms/areas/production_base/service/complete_move.py": {
-   "about": "complete_move.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "생산을 다 끝내지 않은 주문이 시공 단계로 넘어가는 것을 막는다.",
    "from": [
     "foms/services/production/complete_move.py:production_complete_move_block"
    ]
   },
   "foms/areas/production_base/service/complete_order.py": {
-   "about": "complete_order.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "[제작 완료]를 처리한다. 막을 까닭을 살피고, 시공 단계로 옮기고, 함께 바꿀 기록을 쓴다. 공장 완료 표지도 여기서 쓰고 지운다.",
    "from": [
     "foms/services/production/complete_order.py:AuditFn",
     "foms/services/production/complete_order.py:POLICY_PRODUCTION_COMPLETE",
@@ -179,7 +179,7 @@
    ]
   },
   "foms/areas/production_base/service/date_complete.py": {
-   "about": "date_complete.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "제품을 날짜별로 나눠 시공하는 주문의 그날 제작 완료와 완료 취소를 처리한다.",
    "from": [
     "foms/services/production/date_complete.py:logger",
     "foms/services/production/date_complete.py:POLICY_DATE_DONE",

@@ -1,7 +1,7 @@
 {
  "moves": {
   "foms/areas/production_base/service/part_board.py": {
-   "about": "part_board.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "날짜마다의 도면 작업판을 만든다. 도면 하나가 카드 하나다.",
    "from": [
     "foms/services/production/part_board.py:PART_BOARD_CARD_CAP",
     "foms/services/production/part_board.py:PART_THUMB_IMAGE_EXTS",
@@ -32,7 +32,7 @@
    ]
   },
   "foms/areas/production_base/service/part_board_ctx.py": {
-   "about": "part_board_ctx.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "작업판 카드를 만들 때 함께 쓰는 자료(도면 · 표시 줄 · 막힘 · 펜 기록)를 한 번에 모은다.",
    "from": [
     "foms/services/production/part_board_ctx.py:MarkIndex",
     "foms/services/production/part_board_ctx.py:SheetIndex",
@@ -48,7 +48,7 @@
    ]
   },
   "foms/areas/production_base/service/part_card_crew.py": {
-   "about": "part_card_crew.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "도면을 함께 작업하는 사람을 카드와 창에 쓸 글로 만든다.",
    "from": [
     "foms/services/production/part_card_crew.py:NBSP",
     "foms/services/production/part_card_crew.py:_FINAL_DIGITS",
@@ -67,7 +67,7 @@
    ]
   },
   "foms/areas/production_base/service/part_card_state.py": {
-   "about": "part_card_state.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "도면 카드의 막힘 · 손 체크 · 이어진 작업 글과 작업판에서의 차례를 정한다.",
    "from": [
     "foms/services/production/part_card_state.py:BLOCK_HOLD",
     "foms/services/production/part_card_state.py:BLOCK_REVISE",
@@ -84,7 +84,7 @@
    ]
   },
   "foms/areas/production_base/service/part_color.py": {
-   "about": "part_color.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "엣지와 재단 카드의 색 이름표를 만들고 같은 색 도면끼리 모은다.",
    "from": [
     "foms/services/production/part_color.py:GROUP_TWO",
     "foms/services/production/part_color.py:GROUP_NONE",
@@ -108,7 +108,7 @@
    ]
   },
   "foms/areas/production_base/service/part_constants.py": {
-   "about": "part_constants.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "생산 공정(파트)의 이름과 규칙을 두고, 계정에 저장하는 공정 · 반장 · 펜 기록 칸을 읽고 다듬는다.",
    "from": [
     "foms/services/production/part_constants.py:PART_CUT",
     "foms/services/production/part_constants.py:PART_EDGE",
@@ -153,19 +153,19 @@
    ]
   },
   "foms/areas/production_base/schemas/part_constants.py": {
-   "about": "part_constants.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "생산 파트를 가질 수 있는 팀.",
    "from": [
     "foms/services/production/part_constants.py:PRODUCTION_PART_TEAMS"
    ]
   },
   "foms/areas/production_base/queries/part_constants.py": {
-   "about": "part_constants.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "생산 파트를 가질 수 있는 팀인지 판정한다.",
    "from": [
     "foms/services/production/part_constants.py:team_can_hold_production_part"
    ]
   },
   "foms/areas/production_base/service/part_holders.py": {
-   "about": "part_holders.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "첫 화면 공정 칸 아래에 적는 이름(하는 사람 · 끝낸 사람)과 남은 도면 글을 만든다.",
    "from": [
     "foms/services/production/part_holders.py:HOLDER_NONE",
     "foms/services/production/part_holders.py:kst_day",
@@ -184,7 +184,7 @@
    ]
   },
   "foms/areas/production_base/service/part_mark_decide.py": {
-   "about": "part_mark_decide.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "도면 카드의 누름(시작 · 완료 · 되돌리기 · 담당 바꾸기 …) 하나를 받아들일지 정한다. DB 는 읽지 않는다.",
    "from": [
     "foms/services/production/part_mark_decide.py:_Press",
     "foms/services/production/part_mark_decide.py:_undone_already",

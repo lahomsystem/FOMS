@@ -1,7 +1,7 @@
 {
  "moves": {
   "foms/areas/production_base/service/late_rule.py": {
-   "about": "late_rule.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "주문이 늦었는지 빠듯한지 판정하고 그 까닭 글을 만든다.",
    "from": [
     "foms/services/production/late_rule.py:LATE",
     "foms/services/production/late_rule.py:TIGHT",
@@ -23,7 +23,7 @@
    ]
   },
   "foms/areas/production_base/service/mark_crew.py": {
-   "about": "mark_crew.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "도면 하나를 함께 작업하는 사람 목록을 읽고 고친다.",
    "from": [
     "foms/services/production/mark_crew.py:NAME_LINE_LIMIT",
     "foms/services/production/mark_crew.py:SHARE_VALUES",
@@ -59,7 +59,7 @@
    ]
   },
   "foms/areas/production_base/service/materials.py": {
-   "about": "materials.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "생산 자재 목록을 관리하고, 도면에 넣은 자재 수량을 검사하고 합친다.",
    "from": [
     "foms/services/production/materials.py:SWITCH_ENV",
     "foms/services/production/materials.py:CATEGORIES",
@@ -95,7 +95,7 @@
    ]
   },
   "foms/areas/production_base/queries/materials.py": {
-   "about": "materials.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "자재 이름이 겹치는지 보고, 마지막으로 고친 사람과 주문마다 쓴 자재를 읽는다.",
    "from": [
     "foms/services/production/materials.py:norm_name",
     "foms/services/production/materials.py:_name_taken",
@@ -103,7 +103,7 @@
    ]
   },
   "foms/areas/production_base/service/materials_card.py": {
-   "about": "materials_card.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "생산 첫 화면 줄에 자재 칸을 단다.",
    "from": [
     "foms/services/production/materials_card.py:_TABS",
     "foms/services/production/materials_card.py:user_may_use",
@@ -114,7 +114,7 @@
    ]
   },
   "foms/areas/production_base/service/nav_target.py": {
-   "about": "nav_target.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "생산 알림과 주문 링크가 여는 화면 주소를 만든다.",
    "from": [
     "foms/services/production/nav_target.py:PRODUCTION_HOME_ENDPOINT",
     "foms/services/production/nav_target.py:HOME_ORDER_PARAM",
@@ -130,7 +130,7 @@
    ]
   },
   "foms/areas/production_base/service/order_card.py": {
-   "about": "order_card.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "확정 도면이 없는 생산 주문을 '주문 카드' 한 장으로 다룬다.",
    "from": [
     "foms/services/production/order_card.py:_PROD_VIEW",
     "foms/services/production/order_card.py:order_entry",
@@ -144,7 +144,7 @@
    ]
   },
   "foms/areas/production_base/service/order_write_helpers.py": {
-   "about": "order_write_helpers.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "제작 시작 · 완료 · 보류 · 취소 API 가 함께 쓰는 막힘 판정과 저장 도우미.",
    "from": [
     "foms/services/production/order_write_helpers.py:PRODUCTION_HOLD_HISTORY_CAP",
     "foms/services/production/order_write_helpers.py:_append_hold_history",
@@ -167,7 +167,7 @@
    ]
   },
   "foms/areas/production_base/service/part_access.py": {
-   "about": "part_access.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "생산 계정이 어느 공정과 공장을 보고 쓸 수 있는지 정한다.",
    "from": [
     "foms/services/production/part_access.py:VIEW_PART",
     "foms/services/production/part_access.py:VIEW_SUB",

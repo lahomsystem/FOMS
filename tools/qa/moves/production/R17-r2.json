@@ -1,7 +1,7 @@
 {
  "moves": {
   "foms/areas/production_base/service/date_groups.py": {
-   "about": "date_groups.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "제품마다 시공일이 다른 주문을 날짜별 묶음으로 나누고, 묶음의 완료 표시를 읽고 쓴다.",
    "from": [
     "foms/services/production/date_groups.py:SOURCE_BUTTON",
     "foms/services/production/date_groups.py:SOURCE_AUTO",
@@ -30,7 +30,7 @@
    ]
   },
   "foms/areas/production_base/service/date_panes.py": {
-   "about": "date_panes.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "생산 첫 화면의 주문 줄을 날짜 묶음마다 나눠 보여 줄 값을 만든다.",
    "from": [
     "foms/services/production/date_panes.py:DATE_DONE_STAGE",
     "foms/services/production/date_panes.py:date_fields",
@@ -41,13 +41,13 @@
    ]
   },
   "foms/areas/production_base/service/date_sheet.py": {
-   "about": "date_sheet.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "생산 시트에 놓을 날짜별 제작 완료 단추를 만든다.",
    "from": [
     "foms/services/production/date_sheet.py:date_sheet_view"
    ]
   },
   "foms/areas/production_base/service/defect_board.py": {
-   "about": "defect_board.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "불량 알리기와 '불량' 목록의 스위치 · 정해진 값 · 권한 판정.",
    "from": [
     "foms/services/production/defect_board.py:SWITCH_ENV",
     "foms/services/production/defect_board.py:EXTRA_ENV",
@@ -69,13 +69,13 @@
    ]
   },
   "foms/areas/production_base/schemas/defect_board.py": {
-   "about": "defect_board.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "'불량' 목록을 보여 주는 기간.",
    "from": [
     "foms/services/production/defect_board.py:WINDOW_DAYS"
    ]
   },
   "foms/areas/production_base/service/defect_board_read.py": {
-   "about": "defect_board_read.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "'불량' 탭 목록과 오늘 알린 수, 영업 폰 주문 목록의 '불량' 표를 읽는다.",
    "from": [
     "foms/services/production/defect_board_read.py:_KST",
     "foms/services/production/defect_board_read.py:_WEEKDAYS",
@@ -96,7 +96,7 @@
    ]
   },
   "foms/areas/production_base/queries/defect_board_read.py": {
-   "about": "defect_board_read.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "'불량' 목록을 읽는 기간과, 보는 사람에 따라 주문을 거르는 조건.",
    "from": [
     "foms/services/production/defect_board_read.py:kst_day_start_utc",
     "foms/services/production/defect_board_read.py:window_start_utc",
@@ -104,7 +104,7 @@
    ]
   },
   "foms/areas/production_base/service/defect_write.py": {
-   "about": "defect_write.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "불량 알리기의 메모 · 사진을 살피고, 불량 한 줄을 쓰고, 처리 표시를 바꾼다. 커밋은 부르는 쪽이 한다.",
    "from": [
     "foms/services/production/defect_write.py:_cut",
     "foms/services/production/defect_write.py:_product_label",
@@ -131,7 +131,7 @@
    ]
   },
   "foms/areas/production_base/service/factory_chip.py": {
-   "about": "factory_chip.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "글 안의 공장 이름을 색 있는 칩으로 바꾸는 Jinja 거르개.",
    "from": [
     "foms/services/production/factory_chip.py:_NUMBER_OF",
     "foms/services/production/factory_chip.py:_LABEL_RE",
@@ -144,13 +144,13 @@
    ]
   },
   "foms/areas/production_base/schemas/factory_constants.py": {
-   "about": "factory_constants.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "공장 번호.",
    "from": [
     "foms/services/production/factory_constants.py:FACTORY_1"
    ]
   },
   "foms/areas/production_base/service/factory_constants.py": {
-   "about": "factory_constants.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "공장 번호와 이름, 생산팀 계정의 공장을 정하는 규칙.",
    "from": [
     "foms/services/production/factory_constants.py:FACTORY_2",
     "foms/services/production/factory_constants.py:FACTORIES",
@@ -164,7 +164,7 @@
    ]
   },
   "foms/areas/production_base/service/factory_home.py": {
-   "about": "factory_home.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "두 공장이 나눠 만드는 주문의 화면 값 — 첫 화면 줄의 공장 칸, 공장 완료를 묻는 창, 작업 시트의 공장 단추.",
    "from": [
     "foms/services/production/factory_home.py:factory_finished",
     "foms/services/production/factory_home.py:factory_counts",
@@ -183,7 +183,7 @@
    ]
   },
   "foms/areas/production_base/service/factory_item_chips.py": {
-   "about": "factory_item_chips.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "첫 화면 줄의 제품마다 어느 공장에서 만드는지 알리는 칩 값을 만든다.",
    "from": [
     "foms/services/production/factory_item_chips.py:_CHIP_VIEWS",
     "foms/services/production/factory_item_chips.py:item_factory_chips",
@@ -191,7 +191,7 @@
    ]
   },
   "foms/areas/production_base/service/factory_marks.py": {
-   "about": "factory_marks.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "주문에 저장한 공장 완료 · 날짜 완료 표시를 읽고 지운다.",
    "from": [
     "foms/services/production/factory_marks.py:FACTORY_DONE_KEY",
     "foms/services/production/factory_marks.py:DATE_DONE_KEY",
@@ -201,7 +201,7 @@
    ]
   },
   "foms/areas/production_base/service/factory_scope.py": {
-   "about": "factory_scope.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "보는 사람의 공장과 도면의 공장을 견줘, 남의 공장 도면을 막고 어떻게 보일지 정한다.",
    "from": [
     "foms/services/production/factory_scope.py:OTHER_FACTORY",
     "foms/services/production/factory_scope.py:other_factory_note",
@@ -222,7 +222,7 @@
    ]
   },
   "foms/areas/production_base/service/finish_offer.py": {
-   "about": "finish_offer.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "검수 카드에 [제작 완료] 단추를 보일지, 누르면 뜰 창에 무엇을 쓸지 정한다.",
    "from": [
     "foms/services/production/finish_offer.py:is_inspect_account",
     "foms/services/production/finish_offer.py:steps_all_done",

@@ -13,7 +13,6 @@ from foms.api.production.orders import _PRODUCTION_STEP_DEFS
 from foms.services.datetime_kst import get_today_kst
 from foms.services.production_home_read_model import (
     PRODUCTION_HOME_STEP_DEFS,
-    build_production_home,
     production_home_day,
     production_home_groups,
     production_home_stage,
@@ -24,7 +23,7 @@ from tests.support import production_words_complete as complete_words
 from tests.support import production_words_factory as factory_words
 from tests.support import production_words_home as home_words
 from tests.support import production_words_work as work_words
-from tests.support.production_floor_paths import swap
+from tests.support.production_floor_paths import place, swap
 from tests.support.production_open_home import HOME as HOME_URL, get_home, login, open_home
 from tests.support.production_open_sheet import SHEET
 from tests.support.production_orders import PlainOrder, plain_order, user_of, worker
@@ -190,8 +189,9 @@ def test_캡은_지난_주문만_오래된_것부터_자른다(client, monkeypat
     plain_order(0, name="앞날", day=3)
     plain_order(0, stage="CONFIRM", name="미정", day="none")
     swap(monkeypatch, "PRODUCTION_KANBAN_MAX_ROWS", 3)
+    build = place("home_read_model").build_production_home
 
-    rows, stats = build_production_home(db_session, user_of(who))
+    rows, stats = build(db_session, user_of(who))
     # 앞날·미정은 전부(오름차순), 지난 것은 최근 1건만 → 60일·30일 지난 둘은 밀림
     assert [r["customer_name"] for r in rows] == ["앞날", "미정", "조금옛"]
     assert stats == {"past_hidden": 2, "total": 5}
@@ -208,7 +208,7 @@ def test_캡은_지난_주문만_오래된_것부터_자른다(client, monkeypat
     assert home_words.older_hidden(2) in past
     # 캡이 넉넉하면 전부 보이고 머리줄 글도 없다
     swap(monkeypatch, "PRODUCTION_KANBAN_MAX_ROWS", 300)
-    rows, stats = build_production_home(db_session, user_of(who))
+    rows, stats = build(db_session, user_of(who))
     assert len(rows) == 5 and stats == {"past_hidden": 0, "total": 5}
     assert [r["customer_name"] for r in rows[2:]] == ["조금옛", "덜옛주문", "옛주문"]
 

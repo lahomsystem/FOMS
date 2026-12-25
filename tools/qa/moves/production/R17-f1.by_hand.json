@@ -1,38 +1,74 @@
 {
-  "foms/services/production/cancel_rows.py:cancel_row": {
-    "why": "출고일 칸과 이름 읽기가 '실측 전' 줄과 같은 코드라 ship_row.py 의 put_ship_day · customer_label · dict_in 으로 뺐다. 줄에 담기는 값은 같다.",
-    "test": "tests/domains/test_production_cancel_pane_1201.py::test_new_code_makes_the_same_cancel_row"
-  },
-  "foms/services/production/crew_board.py:_due_order": {
-    "why": "my_steps.py 의 _sorted_rows 와 같은 코드라 my_steps.py 의 rows_by_ship_day 하나로 합쳤다. 차례는 같다.",
-    "test": "tests/domains/test_production_flow_done_today.py::test_new_code_makes_the_same_my_steps_and_crew"
-  },
-  "foms/services/production/crew_board.py:_card": {
-    "why": "줄 · 도면 · 차례를 따로 받던 것을 Sheet 하나로 받는다. 카드 값은 같다.",
-    "test": "tests/domains/test_production_flow_done_today.py::test_new_code_makes_the_same_my_steps_and_crew"
-  },
-  "foms/services/production/crew_board.py:build_crew": {
-    "why": "한 함수가 길고 깊어서 도면 돌기는 sheets_in_order, 작업 중인 사람 고르기는 _picked_by, 사람 묶기는 _People, 파트 칩은 _part_chips 로 나눴다. 묶음 · 차례 · 숫자는 같다.",
-    "test": "tests/domains/test_production_flow_done_today.py::test_new_code_makes_the_same_my_steps_and_crew"
-  },
-  "foms/services/production/my_steps.py:_sorted_rows": {
-    "why": "crew_board.py 의 _due_order 와 같은 코드라 rows_by_ship_day 하나로 합쳤다. 차례는 같다.",
-    "test": "tests/domains/test_production_flow_done_today.py::test_new_code_makes_the_same_my_steps_and_crew"
-  },
-  "foms/services/production/my_steps.py:build_my_steps": {
-    "why": "한 함수가 길고 깊어서 도면 돌기는 sheets_in_order, 내 카드인지 가리기는 _my_share, 카드 모으기는 _my_cards, 띠 숫자는 _strip_lines 로 나눴다. 묶음 · 차례 · 숫자는 같다.",
-    "test": "tests/domains/test_production_restart_card_1201.py::test_new_code_makes_the_same_restart_card"
-  },
-  "foms/services/production/pre_measure.py:pre_measure_row": {
-    "why": "출고일 칸과 이름 읽기가 '취소' 줄과 같은 코드라 ship_row.py 의 put_ship_day · customer_label · dict_in 으로 뺐다. 줄에 담기는 값은 같다.",
-    "test": "tests/domains/test_production_pre_measure_build_only_1201.py::test_new_code_makes_the_same_row"
-  },
-  "foms/services/production/revisit_rows.py:_remake_row": {
-    "why": "재시공 상태 낱말을 새 구역에서는 밑줄 없는 이름으로 읽는다. 줄에 담기는 값은 같다.",
-    "test": "tests/domains/test_production_revisit_rows_1221.py::test_new_code_makes_the_same_remake_row"
-  },
-  "foms/services/production/revisit_rows.py:build_revisit_rows": {
-    "why": "한 함수에 갈림길이 많아 AS 방문 줄은 _as_visit_rows, AS 시공일 줄은 _as_build_rows, 재시공 줄은 _remake_rows, 날 순 세우기는 _rows_by_day 로 나눴다. 줄과 차례는 같다.",
-    "test": "tests/domains/test_production_revisit_rows_1221.py::test_new_code_makes_the_same_rows"
-  }
+ "foms/services/production/cancel_rows.py:cancel_row": {
+  "why": "출고일 칸과 이름 읽기가 '실측 전' 줄과 같은 코드라 ship_row.py 의 put_ship_day · customer_label · dict_in 으로 뺐다. 줄에 담기는 값은 같다.",
+  "test": "tests/domains/test_production_cancel_pane_1201.py::test_new_code_makes_the_same_cancel_row"
+ },
+ "foms/services/production/crew_board.py:_due_order": {
+  "why": "my_steps.py 의 _sorted_rows 와 같은 코드라 my_steps.py 의 rows_by_ship_day 하나로 합쳤다. 차례는 같다.",
+  "test": "tests/domains/test_production_flow_done_today.py::test_new_code_makes_the_same_my_steps_and_crew"
+ },
+ "foms/services/production/crew_board.py:_card": {
+  "why": "줄 · 도면 · 차례를 따로 받던 것을 Sheet 하나로 받는다. 카드 값은 같다.",
+  "test": "tests/domains/test_production_flow_done_today.py::test_new_code_makes_the_same_my_steps_and_crew"
+ },
+ "foms/services/production/crew_board.py:build_crew": {
+  "why": "한 함수가 길고 깊어서 도면 돌기는 sheets_in_order, 작업 중인 사람 고르기는 _picked_by, 사람 묶기는 _People, 파트 칩은 _part_chips 로 나눴다. 묶음 · 차례 · 숫자는 같다.",
+  "test": "tests/domains/test_production_flow_done_today.py::test_new_code_makes_the_same_my_steps_and_crew"
+ },
+ "foms/services/production/my_steps.py:_sorted_rows": {
+  "why": "crew_board.py 의 _due_order 와 같은 코드라 rows_by_ship_day 하나로 합쳤다. 차례는 같다.",
+  "test": "tests/domains/test_production_flow_done_today.py::test_new_code_makes_the_same_my_steps_and_crew"
+ },
+ "foms/services/production/my_steps.py:build_my_steps": {
+  "why": "한 함수가 길고 깊어서 도면 돌기는 sheets_in_order, 내 카드인지 가리기는 _my_share, 카드 모으기는 _my_cards, 띠 숫자는 _strip_lines 로 나눴다. 묶음 · 차례 · 숫자는 같다.",
+  "test": "tests/domains/test_production_restart_card_1201.py::test_new_code_makes_the_same_restart_card"
+ },
+ "foms/services/production/pre_measure.py:pre_measure_row": {
+  "why": "출고일 칸과 이름 읽기가 '취소' 줄과 같은 코드라 ship_row.py 의 put_ship_day · customer_label · dict_in 으로 뺐다. 줄에 담기는 값은 같다.",
+  "test": "tests/domains/test_production_pre_measure_build_only_1201.py::test_new_code_makes_the_same_row"
+ },
+ "foms/services/production/revisit_rows.py:_remake_row": {
+  "why": "재시공 상태 낱말을 새 구역에서는 밑줄 없는 이름으로 읽는다. 줄에 담기는 값은 같다.",
+  "test": "tests/domains/test_production_revisit_rows_1221.py::test_new_code_makes_the_same_remake_row"
+ },
+ "foms/services/production/revisit_rows.py:build_revisit_rows": {
+  "why": "한 함수에 갈림길이 많아 AS 방문 줄은 _as_visit_rows, AS 시공일 줄은 _as_build_rows, 재시공 줄은 _remake_rows, 날 순 세우기는 _rows_by_day 로 나눴다. 줄과 차례는 같다.",
+  "test": "tests/domains/test_production_revisit_rows_1221.py::test_new_code_makes_the_same_rows"
+ },
+ "foms/services/production/lang_date.py:localize_bucket": {
+  "why": "파일을 나눠서 부르는 함수 이름이 바뀌었다. 하는 일은 같다.",
+  "test": "tests/domains/test_production_home_date_source.py::test_new_code_places_every_kind_of_row_the_same"
+ },
+ "foms/services/production_home_days.py:_home_bucket": {
+  "why": "긴 함수를 작은 함수로 나눴다. 답은 같다.",
+  "test": "tests/domains/test_production_home_date_source.py::test_new_code_places_every_kind_of_row_the_same"
+ },
+ "foms/services/production_home_days.py:_place_revisits": {
+  "why": "긴 함수를 작은 함수로 나눴다. 답은 같다.",
+  "test": "tests/domains/test_production_home_date_source.py::test_new_code_places_every_kind_of_row_the_same"
+ },
+ "foms/services/production_home_days.py:production_home_days": {
+  "why": "긴 함수를 작은 함수로 나눴다. 답은 같다.",
+  "test": "tests/domains/test_production_home_date_source.py::test_new_code_places_every_kind_of_row_the_same"
+ },
+ "foms/services/production/part_screen.py:morning_chip": {
+  "why": "파트마다 줄을 세는 부분을 따로 나눴다. 답은 같다.",
+  "test": "tests/domains/test_production_multi_parts.py::test_morning_chip_counts_all_my_parts_and_each_line_goes_to_its_part"
+ },
+ "foms/web/production/home.py:erp_production_home": {
+  "why": "긴 함수를 작은 함수로 나눴다. 답은 같다.",
+  "test": "tests/domains/test_production_home_fragment_304.py::test_new_home_answers_the_same"
+ },
+ "foms/web/production/home.py:_step_panel_response": {
+  "why": "긴 함수를 작은 함수로 나눴다. 답은 같다.",
+  "test": "tests/domains/test_production_home_fragment_304.py::test_new_home_answers_the_same"
+ },
+ "foms/web/production/home.py:_part_screen": {
+  "why": "긴 함수를 작은 함수로 나눴다. 답은 같다.",
+  "test": "tests/domains/test_production_home_fragment_304.py::test_new_home_answers_the_same"
+ },
+ "foms/web/production/home.py:erp_production_sheet_page": {
+  "why": "긴 함수를 작은 함수로 나눴다. 답은 같다.",
+  "test": "tests/domains/test_production_home_fragment_304.py::test_new_home_answers_the_same"
+ }
 }

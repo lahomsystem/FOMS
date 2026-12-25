@@ -1,7 +1,7 @@
 {
  "moves": {
   "foms/areas/production_base/service/item_cancel_tag.py": {
-   "about": "item_cancel_tag.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "도면을 확정한 뒤 취소한 품목을 찾아 표와 '바뀐 것' 줄로 만든다.",
    "from": [
     "foms/services/production/item_cancel_tag.py:_CANCEL_EXCLUDE_REASONS",
     "foms/services/production/item_cancel_tag.py:ITEM_CANCEL_EVENT",
@@ -21,7 +21,7 @@
    ]
   },
   "foms/areas/production_base/service/lang.py": {
-   "about": "lang.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "생산 화면을 영어로 볼지 정하고, 화면 글을 영어 표로 바꾼다.",
    "from": [
     "foms/services/production/lang.py:SWITCH_ENV",
     "foms/services/production/lang.py:KO",
@@ -81,7 +81,7 @@
    ]
   },
   "foms/areas/production_base/service/lang_en/__init__.py": {
-   "about": "__init__.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "영어 낱말 표 열다섯을 화면 글(``WORDS``)과 스크립트 글(``SCRIPT``) 두 표로 합친다.",
    "from": [
     "foms/services/production/lang_en/__init__.py:Entry",
     "foms/services/production/lang_en/__init__.py:WORDS",
@@ -90,13 +90,13 @@
    ]
   },
   "foms/areas/production_base/service/lang_en/alarm.py": {
-   "about": "alarm.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "현장 알람과 긴급 창 글의 영어 표.",
    "from": [
     "foms/services/production/lang_en/alarm.py:WORDS"
    ]
   },
   "foms/areas/production_base/service/lang_en/board.py": {
-   "about": "board.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "도면 작업판 화면 글의 영어 표.",
    "from": [
     "foms/services/production/lang_en/board.py:_PAIR",
     "foms/services/production/lang_en/board.py:_both",
@@ -106,14 +106,14 @@
    ]
   },
   "foms/areas/production_base/service/lang_en/changes.py": {
-   "about": "changes.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "'바뀐 것' 탭 글의 영어 표.",
    "from": [
     "foms/services/production/lang_en/changes.py:WORDS",
     "foms/services/production/lang_en/changes.py:SCRIPT"
    ]
   },
   "foms/areas/production_base/service/lang_en/common.py": {
-   "about": "common.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "여러 생산 화면이 함께 쓰는 낱말의 영어 표.",
    "from": [
     "foms/services/production/lang_en/common.py:CORE",
     "foms/services/production/lang_en/common.py:CORE_ACTIONS",
@@ -125,28 +125,28 @@
    ]
   },
   "foms/areas/production_base/service/lang_en/date.py": {
-   "about": "date.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "날짜 탭 글의 영어 표.",
    "from": [
     "foms/services/production/lang_en/date.py:WORDS",
     "foms/services/production/lang_en/date.py:SCRIPT"
    ]
   },
   "foms/areas/production_base/service/lang_en/defects.py": {
-   "about": "defects.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "'불량' 탭과 불량 알리기 창 글의 영어 표.",
    "from": [
     "foms/services/production/lang_en/defects.py:WORDS",
     "foms/services/production/lang_en/defects.py:SCRIPT"
    ]
   },
   "foms/areas/production_base/service/lang_en/find.py": {
-   "about": "find.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "'찾기' 탭 글의 영어 표.",
    "from": [
     "foms/services/production/lang_en/find.py:WORDS",
     "foms/services/production/lang_en/find.py:SCRIPT"
    ]
   },
   "foms/areas/production_base/service/lang_en/materials.py": {
-   "about": "materials.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "자재 입력 화면 글의 영어 표.",
    "from": [
     "foms/services/production/lang_en/materials.py:_CELL",
     "foms/services/production/lang_en/materials.py:WORDS",
@@ -154,7 +154,7 @@
    ]
   },
   "foms/areas/production_base/service/lang_en/materials_stats.py": {
-   "about": "materials_stats.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "자재 통계 화면 글의 영어 표.",
    "from": [
     "foms/services/production/lang_en/materials_stats.py:_FAMILIES",
     "foms/services/production/lang_en/materials_stats.py:_BOTH",
@@ -163,46 +163,46 @@
    ]
   },
   "foms/areas/production_base/service/lang_en/packing.py": {
-   "about": "packing.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "패킹 창과 상차 완료 글의 영어 표.",
    "from": [
     "foms/services/production/lang_en/packing.py:WORDS"
    ]
   },
   "foms/areas/production_base/service/lang_en/pc.py": {
-   "about": "pc.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "PC 생산 화면 글의 영어 표.",
    "from": [
     "foms/services/production/lang_en/pc.py:WORDS"
    ]
   },
   "foms/areas/production_base/service/lang_en/remake.py": {
-   "about": "remake.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "재시공 카드 글의 영어 표.",
    "from": [
     "foms/services/production/lang_en/remake.py:WORDS",
     "foms/services/production/lang_en/remake.py:SCRIPT"
    ]
   },
   "foms/areas/production_base/service/lang_en/reply.py": {
-   "about": "reply.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "서버의 거절 · 안내 글과 막힌 까닭의 영어 표.",
    "from": [
     "foms/services/production/lang_en/reply.py:WORDS"
    ]
   },
   "foms/areas/production_base/service/lang_en/sheet.py": {
-   "about": "sheet.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "작업 시트 글의 영어 표.",
    "from": [
     "foms/services/production/lang_en/sheet.py:WORDS",
     "foms/services/production/lang_en/sheet.py:SCRIPT"
    ]
   },
   "foms/areas/production_base/service/lang_en/steps.py": {
-   "about": "steps.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "'남은 공정' 탭 글의 영어 표.",
    "from": [
     "foms/services/production/lang_en/steps.py:WORDS",
     "foms/services/production/lang_en/steps.py:SCRIPT"
    ]
   },
   "foms/areas/production_base/service/lang_reply.py": {
-   "about": "lang_reply.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "서버의 거절 · 안내 글과 '바뀐 것' 뒤 글을 영어로 바꾼다.",
    "from": [
     "foms/services/production/lang_reply.py:ITEM_CANCEL_KIND",
     "foms/services/production/lang_reply.py:HUMAN_HEADS",
@@ -218,7 +218,7 @@
    ]
   },
   "foms/areas/production_base/service/lang_row.py": {
-   "about": "lang_row.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "날짜 탭 줄의 화면 글을 영어로 바꾼다.",
    "from": [
     "foms/services/production/lang_row.py:STAGE_TAILS",
     "foms/services/production/lang_row.py:_PAST_RE",
@@ -231,7 +231,7 @@
    ]
   },
   "foms/areas/production_base/service/lang_sheet.py": {
-   "about": "lang_sheet.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "작업 시트의 화면 글을 영어로 바꾼다.",
    "from": [
     "foms/services/production/lang_sheet.py:_WEEKDAY",
     "foms/services/production/lang_sheet.py:_STAMP",
@@ -248,7 +248,7 @@
    ]
   },
   "foms/areas/production_base/service/lang_tabs.py": {
-   "about": "lang_tabs.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "about": "생산 첫 화면 탭들의 줄과 받은함 카드를 영어 사본으로 만든다.",
    "from": [
     "foms/services/production/lang_tabs.py:CHANGE_BY_EN",
     "foms/services/production/lang_tabs.py:localize_tab_row",
