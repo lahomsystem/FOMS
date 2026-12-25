@@ -22,6 +22,30 @@
         "foms/api/drawing/wizard.py:_PART_HEAD_RE",
         "foms/api/drawing/wizard.py:_PART_ARR_XY",
         "foms/api/drawing/wizard.py:_PART_ARR_WH",
+        "foms/api/drawing/wizard.py:_MAX_PRODUCT_INDEX",
+        "foms/api/drawing/wizard.py:_MAX_LAYOUT_COLS",
+        "foms/api/drawing/wizard.py:_MAX_LAYOUT_ROWS",
+        "foms/api/drawing/wizard.py:_validate_text_runs",
+        "foms/api/drawing/wizard.py:_validate_text_object",
+        "foms/api/drawing/wizard.py:_validate_image_object",
+        "foms/api/drawing/wizard.py:_validate_part",
+        "foms/api/drawing/wizard.py:_is_part_arr",
+        "foms/api/drawing/wizard.py:_validate_rotation",
+        "foms/api/drawing/wizard.py:_validate_stroke",
+        "foms/api/drawing/wizard.py:_validate_shape_object",
+        "foms/api/drawing/wizard.py:_validate_line_object",
+        "foms/api/drawing/wizard.py:_validate_pen_object",
+        "foms/api/drawing/wizard.py:_validate_object",
+        "foms/api/drawing/wizard.py:_validate_layout",
+        "foms/api/drawing/wizard.py:_validate_form",
+        "foms/api/drawing/wizard.py:_validate_sheet",
+        "foms/api/drawing/wizard.py:_count_dup_object_ids",
+        "foms/api/drawing/wizard.py:_validate_wizard_state"
+      ]
+    },
+    "foms/areas/drawing_wizard/service/validate_calc.py": {
+      "about": "요약 칸과 자재 계산 칸을 살피는 규칙.",
+      "from": [
         "foms/api/drawing/wizard.py:_REVIEW_FIELDS",
         "foms/api/drawing/wizard.py:_REVIEW_KEY_RE",
         "foms/api/drawing/wizard.py:_MAX_REVIEW_KEYS",
@@ -34,30 +58,16 @@
         "foms/api/drawing/wizard.py:_MAX_CALC_MODS",
         "foms/api/drawing/wizard.py:_MAX_CALC_OUT_LEN",
         "foms/api/drawing/wizard.py:_MAX_CALC_BYTES",
-        "foms/api/drawing/wizard.py:_MAX_PRODUCT_INDEX",
-        "foms/api/drawing/wizard.py:_MAX_LAYOUT_COLS",
-        "foms/api/drawing/wizard.py:_MAX_LAYOUT_ROWS",
-        "foms/api/drawing/wizard.py:_is_number",
-        "foms/api/drawing/wizard.py:_is_number_in_range",
-        "foms/api/drawing/wizard.py:_validate_text_runs",
-        "foms/api/drawing/wizard.py:_validate_text_object",
-        "foms/api/drawing/wizard.py:_validate_image_object",
-        "foms/api/drawing/wizard.py:_validate_part",
-        "foms/api/drawing/wizard.py:_is_part_arr",
         "foms/api/drawing/wizard.py:_validate_calc_inputs",
         "foms/api/drawing/wizard.py:_validate_review",
-        "foms/api/drawing/wizard.py:_validate_calc",
-        "foms/api/drawing/wizard.py:_validate_rotation",
-        "foms/api/drawing/wizard.py:_validate_stroke",
-        "foms/api/drawing/wizard.py:_validate_shape_object",
-        "foms/api/drawing/wizard.py:_validate_line_object",
-        "foms/api/drawing/wizard.py:_validate_pen_object",
-        "foms/api/drawing/wizard.py:_validate_object",
-        "foms/api/drawing/wizard.py:_validate_layout",
-        "foms/api/drawing/wizard.py:_validate_form",
-        "foms/api/drawing/wizard.py:_validate_sheet",
-        "foms/api/drawing/wizard.py:_count_dup_object_ids",
-        "foms/api/drawing/wizard.py:_validate_wizard_state"
+        "foms/api/drawing/wizard.py:_validate_calc"
+      ]
+    },
+    "foms/areas/drawing_wizard/service/validate_numbers.py": {
+      "about": "숫자를 살피는 규칙.",
+      "from": [
+        "foms/api/drawing/wizard.py:_is_number",
+        "foms/api/drawing/wizard.py:_is_number_in_range"
       ]
     },
     "foms/areas/drawing_wizard/queries/state.py": {

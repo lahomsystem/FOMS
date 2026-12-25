@@ -1,17 +1,14 @@
-"""도면 마법사의 주소."""
+"""도면 마법사의 도면을 읽고 저장하는 주소."""
 
 import hashlib
 import json
 import logging
-from typing import Callable
+from typing import Any, Callable, Optional
 
-from flask import jsonify, request, session
+from flask import Response, jsonify, request, session
 from sqlalchemy.orm import Session
-from sqlalchemy.orm.attributes import flag_modified
 
-from foms.areas.drawing_as.service.drawing import apply_sheet_lock
 from foms.areas.drawing_base.service.factory import factory_by_sheet
-from foms.areas.drawing_handoff.service.assignee_write import maybe_auto_assign_wizard_saver
 from foms.areas.drawing_wizard.queries.common import _load_order
 from foms.areas.drawing_wizard.queries.state import _build_measure_photos
 from foms.areas.drawing_wizard.routes.common import _audit_auto_assign, _audit_wizard
@@ -25,34 +22,33 @@ from foms.areas.drawing_wizard.service.pending_versions import _pending_list
 from foms.areas.drawing_wizard.service.state import (
     _build_products,
     _parse_item_index,
-    _project_wizard_state,
     _WizardStaleError,
+    count_objects,
+    save_locked_state,
 )
 from foms.areas.drawing_wizard.service.validate import _validate_wizard_state
 from foms.core.auth import get_user_by_id, login_required
 from foms.core.db import get_db
-from foms.services.datetime_kst import now_utc_naive
 from foms.services.orders.revision import MutationResult, RevisionError, execute_order_mutation
 from foms.services.shipment.orderer_logos import load_entries as load_logo_entries
 from foms.services.shipment.orderer_logos import logo_options
-from models import User
+from models import Order, User
 
 logger = logging.getLogger(__name__)
 
 _MSG_NOT_FOUND = '주문을 찾을 수 없습니다.'
 _MSG_FORBIDDEN = '도면 담당자·도면팀 또는 관리자만 저장할 수 있습니다.'
 
-#: 클라가 기대한 서버 wizard 상태가 사라졌을 때의 409 문구(``conflict_reason='vanished'``).
+#: 화면이 고치던 도면이 서버에서 사라졌을 때 보이는 글(``conflict_reason='vanished'``).
 _MSG_STATE_VANISHED = '서버에 저장된 도면 상태를 찾을 수 없습니다. 새로고침해 다시 확인해 주세요.'
 
-#: REV-00 receipt·idempotency scope 용 정책 id. authz POLICY_REGISTRY 의 DRAWING_ASSIGNED
-#: (route 권한 판정)와는 별개이며 receipt 저장 scope 만 식별한다.
+#: 처리 기록에 어느 저장인지 적는 이름. 누가 저장할 수 있는지를 정하는 정책 이름과는 다르다.
 DRAWING_WIZARD_PUT_POLICY_ID = 'DRAWING_WIZARD_PUT'
 
 
 @login_required
 def api_get_drawing_wizard(order_id):
-    """도면 마법사 상태·자동채움 기본값·저장권한을 반환한다."""
+    """저장된 도면과 자동으로 채울 값, 저장할 수 있는지를 준다."""
     db = get_db()
     order = _load_order(db, order_id)
     if not order:
@@ -76,7 +72,7 @@ def api_get_drawing_wizard(order_id):
             'can_save': _can_save_wizard(current_user, order),
             'drew_default': current_user.name if current_user else '',
             'pending_count': len(_pending_list(sd)),
-            # 장의 공장 — 서버가 읽어 준다(마법사 상태에 안 넣음). 2공장 시트만 열쇠, 없으면 1공장.
+            # 시트마다의 공장. 도면 저장 값에는 넣지 않는다. 2공장 시트만 적고, 없으면 1공장이다.
             'factory_by_sheet': factory_by_sheet(sd),
             # 로고 팝업 버튼 — 출고 설정 '발주사 로고' 에 등록한 발주사들(자체 상표 둘은 팝업에 늘 있다).
             'logo_options': logo_options(load_logo_entries(db)),
@@ -87,18 +83,14 @@ def api_get_drawing_wizard(order_id):
 def _run_wizard_mutation(
     db: Session, order_id: int, current_user: User, data: dict, mutation: Callable
 ) -> MutationResult:
-    """REV-00 :func:`execute_order_mutation` 을 wizard PUT 파라미터로 호출한다.
+    """주문을 잠그고 ``mutation`` 으로 고친 뒤 주문 버전을 올리고 처리 기록을 남긴다. 커밋은 부르는 쪽이 한다.
 
-    optional ``If-Match`` 헤더(mutation_version)를 낙관적 잠금 precondition 으로 넘기고,
-    receipt scope/request 해시를 구성한다. idempotency key 는 쓰지 않는다(도면 저장은
-    멱등 재요청 대상이 아님).
+    화면이 ``If-Match`` 로 주문 버전을 보내면 그 버전일 때만 저장한다. 도면 저장은 같은 요청을 다시 보내도
+    새로 저장하는 일이라 요청 번호는 쓰지 않는다.
 
-    :param db: 활성 세션(호출자가 commit 을 소유).
-    :param order_id: 대상 주문 id.
-    :param current_user: 저장 actor(receipt 소유자).
-    :param data: 요청 JSON(request_hash 계산용).
-    :param mutation: ``FOR UPDATE`` 락 아래에서 실행할 콜러블.
-    :returns: :class:`MutationResult`.
+    :param current_user: 저장하는 사람. 처리 기록에 남는다.
+    :param data: 화면이 보낸 값. 어떤 요청이었는지 처리 기록에 남긴다.
+    :param mutation: 주문을 잠근 채로 부를 함수.
     """
     if_match_raw = (request.headers.get('If-Match') or '').strip().strip('"')
     expected_versions = {order_id: int(if_match_raw)} if if_match_raw.isdigit() else None
@@ -118,143 +110,103 @@ def _run_wizard_mutation(
     )
 
 
+def _order_to_save(db: Session, order_id: int) -> tuple[Optional[Order], Optional[User], Any]:
+    """저장할 주문과 저장하는 사람을 찾는다. 셋째 값은 거절하는 답이고, 저장해도 되면 ``None`` 이다."""
+    order = _load_order(db, order_id)
+    if not order:
+        return None, None, (jsonify({'success': False, 'message': _MSG_NOT_FOUND}), 404)
+    current_user = get_user_by_id(session.get('user_id'))
+    if not _can_save_wizard(current_user, order):
+        return None, None, (jsonify({'success': False, 'message': _MSG_FORBIDDEN}), 403)
+    return order, current_user, None
+
+
+def _audit_saved(order: Order, data: dict, captured: dict) -> None:
+    """도면 저장을 감사 기록으로 남긴다. 한 줄만 봐도 몇 장 몇 개가 몇 장 몇 개로 바뀌었는지 알 수 있게 적는다."""
+    sheets = data['state'].get('sheets') or []
+    _audit_wizard(order, "DRAWING_WIZARD_SAVED", extra={
+        # 자동 저장인지 사람이 눌렀는지는 화면이 보낸 이 값으로만 알 수 있다.
+        "auto": bool(data.get('auto')),
+        "sheets_before": captured['sheets_before'],
+        "objects_before": captured['objects_before'],
+        "sheets": len(sheets),
+        "objects": count_objects(sheets),
+    })
+    _audit_auto_assign(order, captured['auto_assigned'])
+
+
+def _stale_answer(stale: _WizardStaleError) -> tuple[Response, int]:
+    """도면이 그사이 바뀌었거나 사라져 저장하지 않았다는 답."""
+    return jsonify({
+        'success': False,
+        'error': 'conflict',
+        'message': (_MSG_STATE_VANISHED if stale.reason == 'vanished'
+                    else '다른 사용자가 먼저 저장했습니다.'),
+        'server_updated_at': stale.server_updated_at,
+        'server_updated_by_name': stale.server_updated_by_name,
+        'conflict_reason': stale.reason,
+    }), 409
+
+
+def _saved_answer(outcome: MutationResult, captured: dict) -> Response:
+    """저장했다는 답. 화면이 다음에 저장할 때 되보낼 때와 주문 버전을 함께 준다."""
+    resources = outcome.body.get('resources') or [{}]
+    resp = jsonify({
+        'success': True,
+        'data': {'updated_at': captured['updated_at'],
+                 'auto_assigned': captured['auto_assigned'],
+                 'sheet_lock': captured['sheet_lock']},
+        'mutation_receipt': outcome.read_receipt_id,
+        'mutation_version': resources[0].get('resulting_version'),
+    })
+    for header, value in outcome.headers.items():
+        resp.headers[header] = value
+    return resp
+
+
+def _save_and_answer(db: Session, order: Order, current_user: User, data: dict) -> Any:
+    """검사를 통과한 도면을 저장하고 커밋한 뒤 답을 만든다. 그사이 도면이 바뀌었으면 되돌리고 409 를 준다."""
+    captured: dict = {}
+
+    def _mutate(sess: Session, orders: list) -> dict:
+        """잠근 주문에 저장하고, 다시 읽어야 할 화면의 이름을 준다."""
+        locked = orders[0]
+        captured.update(save_locked_state(sess, locked, data['state'], data.get('base_updated_at'), current_user))
+        detail = f'ORDER_DETAIL:{locked.id}'
+        return {locked.id: ['ORDERS_INDEX', detail] if captured['auto_assigned'] else [detail]}
+
+    try:
+        outcome = _run_wizard_mutation(db, order.id, current_user, data, _mutate)
+        _audit_saved(order, data, captured)
+        db.commit()
+    except _WizardStaleError as stale:
+        db.rollback()
+        return _stale_answer(stale)
+    except RevisionError as rev:
+        db.rollback()
+        return jsonify({'success': False, 'error': rev.error_code, 'message': str(rev)}), rev.status_code
+    _invalidate_after_auto_assign(captured['auto_assigned'])
+    return _saved_answer(outcome, captured)
+
+
 @login_required
 def api_put_drawing_wizard(order_id):
-    """도면 마법사 시트 상태를 REV-00 row lock·projection 으로 원자 저장한다.
+    """마법사의 도면을 저장한다.
 
-    저장은 REV-00 :func:`execute_order_mutation` 을 경유해 ``FOR UPDATE`` 직렬화 ·
-    mutation_version bump · receipt 를 한 transaction 에 원자화한다(동시 PUT lost update
-    차단). 락 아래에서 서버 상태를 새로 읽어 base_updated_at 낙관적 잠금으로 stale 탭을
-    409 로 막고, :func:`_project_wizard_state` 로 허용 필드(v·sheets)만 반영해 서버 소유
-    pending·versions 의 소실·주입(P0-4)을 근본 차단한다. optional ``If-Match`` 헤더는
-    mutation_version 기반 추가 방어다.
+    주문을 잠근 채로 최신 도면을 다시 읽어, 화면이 불러온 뒤로 다른 사람이 저장했으면 409 로 알린다.
+    저장 · 주문 버전 · 처리 기록 · 감사 기록은 한 번에 커밋한다.
     """
     db = None
     try:
         db = get_db()
-        order = _load_order(db, order_id)
-        if not order:
-            return jsonify({'success': False, 'message': _MSG_NOT_FOUND}), 404
-
-        current_user = get_user_by_id(session.get('user_id'))
-        if not _can_save_wizard(current_user, order):
-            return jsonify({'success': False, 'message': _MSG_FORBIDDEN}), 403
-
+        order, current_user, refused = _order_to_save(db, order_id)
+        if refused:
+            return refused
         data = request.get_json(silent=True) or {}
-        state = data.get('state')
-        base_updated_at = data.get('base_updated_at')
-
-        error = _validate_wizard_state(state, order_id)
+        error = _validate_wizard_state(data.get('state'), order_id)
         if error:
             return jsonify({'success': False, 'message': error}), 400
-
-        captured: dict = {'updated_at': None, 'sheets_before': None, 'objects_before': None,
-                          'auto_assigned': None, 'sheet_lock': None}
-
-        def _mutate(sess: Session, orders: list) -> dict:
-            """FOR UPDATE 락 아래: 최신 상태 재조회 → stale 확인 → projection → updated_* 기록."""
-            o = orders[0]
-            sess.refresh(o)  # 락 획득 후 최신 커밋 상태를 읽어 stale 판정·projection 을 race-free 화
-            sd = _load_structured_data(o)
-            saved = sd.get('drawing_wizard')
-            if isinstance(saved, dict):
-                if saved.get('updated_at') != (base_updated_at or None):
-                    raise _WizardStaleError(saved.get('updated_at'), saved.get('updated_by_name'))
-            elif base_updated_at:
-                # 클라이언트는 서버 상태 위에서 편집 중인데 그 상태가 사라졌다 — 덮어쓰지 않는다.
-                # 폼 전체 저장(PUT /structured, mode=full)이
-                # structured_data['drawing_wizard'] 키를 통째로 지웠고, 종전 검사는
-                # ``isinstance(saved, dict) and ...`` 라서 saved 가 None 이면 통째로
-                # 건너뛰었다. 그래서 상태가 사라진 직후의 첫 저장이 무조건 200 이 됐고
-                # _project_wizard_state 가 빈 dict 에서 새 상태(빈 캔버스)를 만들어
-                # 사라진 자리를 덮었다. base_updated_at 이 없으면(진짜 최초 저장) 그대로
-                # 통과시킨다 — 정상 최초 저장을 막으면 기능이 죽는다.
-                raise _WizardStaleError(None, None, reason='vanished')
-            # 락 아래의 직전 값 — 감사 한 행만으로 "몇 개에서 몇 개가 됐는지"를 읽게 한다.
-            prev_sheets = (saved.get('sheets') or []) if isinstance(saved, dict) else []
-            captured['sheets_before'] = len(prev_sheets)
-            captured['objects_before'] = sum(
-                len(sh.get('objects') or [])
-                for sh in prev_sheets if isinstance(sh, dict)
-            )
-            projected = _project_wizard_state(saved, state)
-            # 완료 주문 AS 도면: 시공이 끝난 주문은
-            # 원래 시트·지난 차수 시트를 저장된 그대로 지키고, 열린 차수의 새 시트에 차수 표시를 붙인다.
-            # 거절(409) 대신 서버값을 지킨다 — 자동 저장이 실패를 반복하면 도면팀 화면이 멈춘다.
-            locked_sheets, lock_report = apply_sheet_lock(
-                o, sd, prev_sheets, projected.get('sheets'),
-                actor_id=current_user.id, actor_name=current_user.name,
-                now_iso=now_utc_naive().isoformat(),
-            )
-            if any(lock_report.values()):
-                projected['sheets'] = locked_sheets
-                captured['sheet_lock'] = lock_report
-            elif locked_sheets != (projected.get('sheets') or []):
-                projected['sheets'] = locked_sheets
-            projected['updated_at'] = now_utc_naive().strftime('%Y-%m-%d %H:%M:%S')
-            projected['updated_by'] = current_user.id
-            projected['updated_by_name'] = current_user.name
-            sd['drawing_wizard'] = projected
-            # 담당 미지정 주문을 도면팀이 저장하면 그 사람을 담당으로
-            # 잠근 최신 sd 위에서, 같은 트랜잭션·같은 버전 +1 로.
-            captured['auto_assigned'] = maybe_auto_assign_wizard_saver(sess, o.id, sd, current_user)
-            o.structured_data = sd
-            flag_modified(o, 'structured_data')
-            captured['updated_at'] = projected['updated_at']
-            if captured['auto_assigned']:
-                return {o.id: ['ORDERS_INDEX', f'ORDER_DETAIL:{o.id}']}
-            return {o.id: [f'ORDER_DETAIL:{o.id}']}
-
-        try:
-            outcome = _run_wizard_mutation(db, order_id, current_user, data, _mutate)
-            _audit_wizard(order, "DRAWING_WIZARD_SAVED", extra={
-                # 자동저장/수동저장 구분은 서버가 가진 유일한 근거다(payload 최상위 `auto`).
-                # 조사는 이 값이 없어 "SHEET_SAVED 감사행 부재 + 45초 정각 일치"
-                # 라는 정황 추론에 기댔다. 규모는 before/after 를 함께 남긴다 — 한 행만으로
-                # "몇 장 몇 개에서 몇 개가 됐는지"가 읽혀야 다음 사고를 정황 없이 판정한다.
-                "auto": bool(data.get('auto')),
-                "sheets_before": captured['sheets_before'],
-                "objects_before": captured['objects_before'],
-                "sheets": len(state.get('sheets') or []),
-                "objects": sum(
-                    len(s.get('objects') or [])
-                    for s in (state.get('sheets') or []) if isinstance(s, dict)
-                ),
-            })
-            _audit_auto_assign(order, captured['auto_assigned'])
-            db.commit()
-        except _WizardStaleError as stale:
-            db.rollback()
-            return jsonify({
-                'success': False,
-                'error': 'conflict',
-                'message': (_MSG_STATE_VANISHED if stale.reason == 'vanished'
-                            else '다른 사용자가 먼저 저장했습니다.'),
-                'server_updated_at': stale.server_updated_at,
-                'server_updated_by_name': stale.server_updated_by_name,
-                'conflict_reason': stale.reason,
-            }), 409
-        except RevisionError as rev:
-            db.rollback()
-            return jsonify({
-                'success': False,
-                'error': rev.error_code,
-                'message': str(rev),
-            }), rev.status_code
-
-        _invalidate_after_auto_assign(captured['auto_assigned'])
-        resources = outcome.body.get('resources') or [{}]
-        resp = jsonify({
-            'success': True,
-            'data': {'updated_at': captured['updated_at'],
-                     'auto_assigned': captured['auto_assigned'],
-                     'sheet_lock': captured['sheet_lock']},
-            'mutation_receipt': outcome.read_receipt_id,
-            'mutation_version': resources[0].get('resulting_version'),
-        })
-        for header, value in outcome.headers.items():
-            resp.headers[header] = value
-        return resp
+        return _save_and_answer(db, order, current_user, data)
     except Exception as e:
         if db is not None:
             try:

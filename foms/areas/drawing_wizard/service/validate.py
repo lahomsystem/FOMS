@@ -1,8 +1,11 @@
-"""도면 마법사의 규칙."""
+"""도면 마법사가 보낸 저장 값을 검사한다. 틀린 곳이 여럿이면 가장 먼저 걸린 것 하나를 알린다."""
 
 import json
 import logging
 import re
+
+from foms.areas.drawing_wizard.service.validate_calc import _validate_calc, _validate_review
+from foms.areas.drawing_wizard.service.validate_numbers import _is_number, _is_number_in_range
 
 logger = logging.getLogger(__name__)
 
@@ -18,14 +21,14 @@ _ALLOWED_ALIGNS = ('left', 'center')
 _ALLOWED_OBJECT_TYPES = ('text', 'image', 'rect', 'ellipse', 'arrow', 'line', 'pen')
 _ALLOWED_STROKE_WIDTHS = (1, 2, 3)
 
-# 프리핸드 펜 획: points(x,y 쌍) 상한 = 200점(=400 coords). 64KB·200객체 캡 보호를 위해
-# 프론트가 점 단순화(거리 threshold) + 상한 도달 시 자동 분할 커밋으로 협조한다.
+# 펜으로 그은 획 하나는 200점(x · y 를 따로 세어 숫자 400개)까지. 저장 크기 64KB 와 객체 200개를 넘지 않도록
+# 화면이 점을 솎아 내고, 200점이 차면 획을 나눠서 보낸다.
 _PEN_MAX_POINTS = 400
-# 펜 선 굵기(px) 허용 범위 — 팔레트 2/4/7 + select 모드 도형 편집(1~3)까지 포용하는 양수 범위.
+# 펜 선 굵기(px) — 펜 굵기 2 · 4 · 7 과 도형을 고칠 때 쓰는 1~3 이 모두 들어가는 범위.
 _PEN_MIN_WIDTH, _PEN_MAX_WIDTH = 1, 20
 _COLOR_RE = re.compile(r'^#[0-9a-fA-F]{6}$')
 
-# 그림 종류 이름표(optional ``part``) — 브라우저 AI 자동 분류 결과와 사람 수정 기록.
+# 그림 종류 이름표(``part``, 없어도 된다) — 브라우저 AI 자동 분류 결과와 사람 수정 기록.
 _PART_LABELS = (
     '정면·내부', '정면·도어', '입체·내부', '입체·도어', '평면·상판',
     '서랍 단면', '부품 상세', '사진', '그림 아님', '탑뷰', '사이드뷰', '미분류',   # 탑뷰 · 사이드뷰 (숫자키 없음)
@@ -38,57 +41,21 @@ _PART_HEAD_RE = re.compile(r'^[A-Za-z0-9._-]{1,16}$')
 _PART_ARR_XY = (-2000, 5000)
 _PART_ARR_WH = (1, 5000)
 
-# AI 도면팀원 검수 메모 기록(optional 시트 ``review``) — 끈 메모 · 보인 메모 key 목록(학습 요약이 메모마다 센다).
-# A1 · 브라우저 계약 static/js/drawing/review-memo.js
-_REVIEW_FIELDS = ('off', 'seen')
-_REVIEW_KEY_RE = re.compile(r'^[0-9A-Za-z가-힣:_.-]{1,40}$')
-_MAX_REVIEW_KEYS = 40
-
-# 자재표 계산 칸(optional 시트 ``calc``) — 입력값·마지막 계산 글자·규칙 판·모드(그림자/넣기).
-_CALC_FIELDS = frozenset({'in', 'out', 'rules', 'mode'})
-_CALC_MODES = ('shadow', 'insert')
-_CALC_RULES_RE = re.compile(r'^[A-Za-z0-9._-]{1,16}$')
-
-_CALC_CHOICES = {
-    'line': ('mold', 'nomold', 'slide', 'other'),
-    'handle': ('phoenix', 'other'),
-    'nomold': ('ceiling', 'std'),
-}
-
-_CALC_NUMBERS = {
-    'W': (0, 20000), 'D': (0, 2000), 'H': (0, 5000), 'zone': (0, 3000),
-    'door_h': (0, 5000), 'ep': (0, 4), 'sr_l': (0, 1000), 'sr_r': (0, 1000),
-}
-_CALC_MOD_NUMBERS = {'w': (0, 5000), 'doors': (0, 4), 'drawers': (0, 6), 'rods': (0, 3)}
-_MAX_CALC_MODS = 24
-_MAX_CALC_OUT_LEN = 2000
-_MAX_CALC_BYTES = 4096
-
-# 제품별 도면 시트 — 시트 승격 값(제품 리스트 인덱스)
+# 제품별 도면 시트가 가리키는 제품 번호(제품 목록에서 몇째인지)
 _MAX_PRODUCT_INDEX = 199
 _LAYOUT_X_MIN, _LAYOUT_X_MAX = 41, 1439       # 외곽 40/1440 안쪽
 _LAYOUT_Y_MIN, _LAYOUT_Y_MAX = 900, 999       # 외곽 899/1000 안쪽
-_LAYOUT_TOP_MIN, _LAYOUT_TOP_MAX = 100, 980   # 표 상단선(top) 이동 허용 범위(optional)
+_LAYOUT_TOP_MIN, _LAYOUT_TOP_MAX = 100, 980   # 표 윗줄(top)을 옮길 수 있는 범위(윗줄 값은 없어도 된다)
 _MAX_LAYOUT_COLS = 12
 _MAX_LAYOUT_ROWS = 6
 _CELL_FONT_MIN, _CELL_FONT_MAX = 10, 28
 
 
-def _is_number(value) -> bool:
-    """bool이 아닌 int/float이면 True."""
-    return not isinstance(value, bool) and isinstance(value, (int, float))
-
-
-def _is_number_in_range(value, low: float, high: float) -> bool:
-    """value가 숫자이고 [low, high] 범위에 있으면 True."""
-    return _is_number(value) and low <= value <= high
-
-
 def _validate_text_runs(obj: dict) -> str | None:
-    """optional ``runs``(글자 단위 스타일 런) 검증. 없으면 통과(하위호환 단색 텍스트).
+    """글자마다 다른 모양을 적은 ``runs`` 검사. 없으면 모양이 하나뿐인 예전 텍스트라 통과한다.
 
-    각 런은 ``{t: str, c: '#rrggbb', b: bool}``. 런 개수 ≤ 60, t 길이 합계 ≤ _MAX_TEXT_LEN,
-    런 t 를 순서대로 이은 문자열이 플레인 합본 ``text`` 와 정확히 일치해야 한다(SSOT).
+    조각마다 ``{t: 글자, c: '#rrggbb', b: 굵게}`` 이고 60개까지, 글자 수를 모두 더해 _MAX_TEXT_LEN 까지다.
+    조각의 글자를 차례대로 이으면 본문 ``text`` 와 똑같아야 한다.
     """
     if 'runs' not in obj:
         return None
@@ -118,12 +85,11 @@ def _validate_text_runs(obj: dict) -> str | None:
 
 
 def _validate_text_object(obj: dict) -> str | None:
-    """텍스트 객체 필드 검증. 정상이면 None, 오류면 메시지.
+    """텍스트 객체 검사. 맞으면 None, 틀리면 알릴 글.
 
-    ``text``(플레인 합본)·``size``·``color``·``bold``·``align`` 는 필수이며,
-    optional ``runs`` 가 있으면 글자 단위 스타일을 추가 검증한다(하위호환).
-    optional ``autoWidth``(bool)는 자동 폭(hug)/고정 폭(word-wrap) 모드 플래그로,
-    있으면 불리언이어야 한다(``w`` 는 auto·fixed 모두 항상 숫자로 저장·검증됨).
+    ``text``(본문)·``size``·``color``·``bold``·``align`` 은 꼭 있어야 한다. ``runs`` 가 있으면 글자마다의
+    모양도 본다. ``autoWidth`` 는 글자에 맞춰 폭을 늘릴지(아니면 정한 폭에서 줄을 바꿀지)를 적은 값이라,
+    있으면 참/거짓이어야 한다. 폭 ``w`` 는 어느 쪽이든 늘 숫자다.
     """
     text = obj.get('text')
     if not isinstance(text, str) or len(text) > _MAX_TEXT_LEN:
@@ -143,7 +109,7 @@ def _validate_text_object(obj: dict) -> str | None:
 
 
 def _validate_image_object(obj: dict, order_id: int) -> str | None:
-    """이미지 객체 필드 검증(경로 격리·base64 인라인 차단 포함)."""
+    """이미지 객체 검사. 이 주문의 마법사 폴더에 올린 그림만 되고, 그림을 글자로 바꿔 넣은 것은 막는다."""
     if not _is_number_in_range(obj.get('h'), 1, 3000):
         return '이미지 높이가 범위를 벗어났습니다.'
     key = obj.get('key')
@@ -162,7 +128,7 @@ def _validate_image_object(obj: dict, order_id: int) -> str | None:
 
 
 def _validate_part(part) -> str | None:
-    """optional ``part``(그림 종류 이름표) 검증 — 닫힌 목록 label·출처(ai/user)·확신 0~1·판 번호·자동 배치 자리."""
+    """그림 종류 이름표 ``part`` 검사 — 정해진 이름·붙인 쪽(ai/user)·확신 0~1·판 번호·자동 배치 자리."""
     if not isinstance(part, dict) or not set(part) <= _PART_FIELDS:
         return '그림 종류 형식이 올바르지 않습니다.'
     if part.get('label') not in _PART_LABELS:
@@ -193,74 +159,15 @@ def _is_part_arr(arr) -> bool:
     )
 
 
-def _validate_calc_inputs(inputs) -> str | None:
-    """``calc.in`` — 닫힌 선택값·숫자 범위·모듈 목록(최대 24개)."""
-    allowed = set(_CALC_CHOICES) | set(_CALC_NUMBERS) | {'mods'}
-    if not isinstance(inputs, dict) or not set(inputs) <= allowed:
-        return '자재표 계산 입력 형식이 올바르지 않습니다.'
-    for key, choices in _CALC_CHOICES.items():
-        if key in inputs and inputs[key] not in choices:
-            return '자재표 계산 선택 값이 올바르지 않습니다.'
-    for key, (low, high) in _CALC_NUMBERS.items():
-        if key in inputs and not _is_number_in_range(inputs[key], low, high):
-            return '자재표 계산 숫자가 범위를 벗어났습니다.'
-    mods = inputs.get('mods', [])
-    if not isinstance(mods, list) or len(mods) > _MAX_CALC_MODS:
-        return f'자재표 계산 모듈은 최대 {_MAX_CALC_MODS}개까지 허용됩니다.'
-    for mod in mods:
-        if not isinstance(mod, dict) or not set(mod) <= set(_CALC_MOD_NUMBERS):
-            return '자재표 계산 모듈 형식이 올바르지 않습니다.'
-        for key, (low, high) in _CALC_MOD_NUMBERS.items():
-            if key in mod and not _is_number_in_range(mod[key], low, high):
-                return '자재표 계산 모듈 숫자가 범위를 벗어났습니다.'
-    return None
-
-
-def _validate_review(review) -> str | None:
-    """검수 메모 기록 ``{off?: [key], seen?: [key]}`` — 목록마다 key 40개 이하 · 겹침 없음(review-memo.js sanitize 와 같다)."""
-    if not isinstance(review, dict) or not set(review) <= set(_REVIEW_FIELDS):
-        return '검수 메모 기록 형식이 올바르지 않습니다.'
-    for name in _REVIEW_FIELDS:
-        keys = review.get(name)
-        if keys is None:
-            continue
-        if (
-            not isinstance(keys, list)
-            or len(keys) > _MAX_REVIEW_KEYS
-            or not all(isinstance(k, str) and _REVIEW_KEY_RE.fullmatch(k) for k in keys)
-            or len(set(keys)) != len(keys)
-        ):
-            return '검수 메모 기록 형식이 올바르지 않습니다.'
-    return None
-
-
-def _validate_calc(calc) -> str | None:
-    """optional 시트 ``calc``(자재표 계산 칸) 검증 — 닫힌 칸·모드·규칙 판·글자 길이·크기 상한."""
-    if not isinstance(calc, dict) or not set(calc) <= _CALC_FIELDS:
-        return '자재표 계산 형식이 올바르지 않습니다.'
-    if calc.get('mode', 'shadow') not in _CALC_MODES:
-        return '자재표 계산 모드 값이 올바르지 않습니다.'
-    if 'rules' in calc and not (isinstance(calc['rules'], str) and _CALC_RULES_RE.match(calc['rules'])):
-        return '자재표 계산 규칙 판 값이 올바르지 않습니다.'
-    if 'out' in calc and not (isinstance(calc['out'], str) and len(calc['out']) <= _MAX_CALC_OUT_LEN):
-        return '자재표 계산 결과 글자가 올바르지 않습니다.'
-    inputs_error = _validate_calc_inputs(calc.get('in', {}))
-    if inputs_error:
-        return inputs_error
-    if len(json.dumps(calc, ensure_ascii=False).encode('utf-8')) > _MAX_CALC_BYTES:
-        return '자재표 계산 데이터가 너무 큽니다.'
-    return None
-
-
 def _validate_rotation(obj: dict) -> str | None:
-    """공통 optional ``rotation``(있으면 -360~360 숫자). 없으면 통과."""
+    """모든 객체의 ``rotation`` 검사. 있으면 -360~360 숫자여야 하고, 없으면 통과한다."""
     if 'rotation' in obj and not _is_number_in_range(obj.get('rotation'), -360, 360):
         return '객체 회전 값이 올바르지 않습니다.'
     return None
 
 
 def _validate_stroke(obj: dict) -> str | None:
-    """도형 공통 선 속성: ``stroke`` ``#rrggbb`` + ``strokeWidth`` in (1,2,3)."""
+    """도형의 선 색(``#rrggbb``)과 선 굵기(1 · 2 · 3) 검사."""
     stroke = obj.get('stroke')
     if not isinstance(stroke, str) or not _COLOR_RE.match(stroke):
         return '도형 선 색상 값이 올바르지 않습니다.'
@@ -271,16 +178,16 @@ def _validate_stroke(obj: dict) -> str | None:
 
 
 def _validate_shape_object(obj: dict) -> str | None:
-    """rect/ellipse 필드 검증(높이 범위 + 선 속성). x/y/w 는 공통에서 검증됨."""
+    """네모 · 타원의 높이와 선 검사. x · y · w 는 부르기 전에 이미 봤다."""
     if not _is_number_in_range(obj.get('h'), 1, 3000):
         return '도형 높이가 범위를 벗어났습니다.'
     return _validate_stroke(obj)
 
 
 def _validate_line_object(obj: dict) -> str | None:
-    """arrow/line 필드 검증. ``points`` 숫자 4개(각 -2000~4000) + 선 속성.
+    """화살표 · 직선 검사. ``points`` 는 숫자 4개(저마다 -2000~4000)이고 선 색과 굵기도 본다.
 
-    x/y/w 는 요구하지 않으며, 존재하면 숫자인지만 확인한다.
+    x · y · w 는 없어도 되고, 있으면 숫자인지만 본다.
     """
     points = obj.get('points')
     if not isinstance(points, list) or len(points) != 4:
@@ -294,15 +201,8 @@ def _validate_line_object(obj: dict) -> str | None:
     return _validate_stroke(obj)
 
 
-def _validate_pen_object(obj: dict) -> str | None:
-    """프리핸드 펜 획 검증. ``points`` 짝수 개(4~``_PEN_MAX_POINTS``, 각 -2000~4000) +
-    선 색(``#rrggbb``) + 양수 ``strokeWidth``(1~20).
-
-    arrow/line 과 달리 점 개수가 가변(스트로크)이라 별도 상한을 둔다. x/y/w 는 요구하지
-    않으며(points 기반), 존재하면 숫자인지만 확인한다. optional ``opacity``(형광펜 반투명)는
-    있으면 0<x≤1 숫자여야 하며, 없으면 통과(하위호환 불투명 펜=1).
-    """
-    points = obj.get('points')
+def _validate_pen_points(points) -> str | None:
+    """펜 획의 점 검사. 짝수 개(4~``_PEN_MAX_POINTS``)이고 저마다 -2000~4000 이어야 한다."""
     if not isinstance(points, list):
         return '펜 획 좌표(points) 형식이 올바르지 않습니다.'
     count = len(points)
@@ -313,64 +213,88 @@ def _validate_pen_object(obj: dict) -> str | None:
     for coord in points:
         if not _is_number_in_range(coord, -2000, 4000):
             return '펜 획 좌표가 범위를 벗어났습니다.'
+    return None
+
+
+def _validate_pen_stroke(obj: dict) -> str | None:
+    """펜 선의 색 · 굵기 · 불투명도 검사. ``opacity`` 는 형광펜만 쓰고, 없으면 비치지 않는 펜이다."""
     stroke = obj.get('stroke')
     if not isinstance(stroke, str) or not _COLOR_RE.match(stroke):
         return '펜 선 색상 값이 올바르지 않습니다.'
-    stroke_width = obj.get('strokeWidth')
-    if isinstance(stroke_width, bool) or not _is_number_in_range(stroke_width, _PEN_MIN_WIDTH, _PEN_MAX_WIDTH):
+    if not _is_number_in_range(obj.get('strokeWidth'), _PEN_MIN_WIDTH, _PEN_MAX_WIDTH):
         return '펜 선 굵기 값이 올바르지 않습니다.'
     if 'opacity' in obj:
         opacity = obj.get('opacity')
         if not _is_number(opacity) or not (0 < opacity <= 1):
             return '펜 불투명도 값이 올바르지 않습니다.'
+    return None
+
+
+def _validate_pen_object(obj: dict) -> str | None:
+    """펜으로 그은 획 검사. 점 · 선 차례로 보고, x · y · w 는 없어도 되지만 있으면 숫자여야 한다."""
+    error = _validate_pen_points(obj.get('points')) or _validate_pen_stroke(obj)
+    if error:
+        return error
     for opt_key in ('x', 'y', 'w'):
         if opt_key in obj and not _is_number(obj.get(opt_key)):
             return '펜 좌표 값이 올바르지 않습니다.'
     return None
 
 
-def _validate_object(obj, order_id: int) -> str | None:
-    """객체 공통 필드(type/rotation)를 검증한 뒤 유형별 검증에 위임한다.
-
-    허용 유형은 7종(text/image/rect/ellipse/arrow/line/pen). text/image/rect/ellipse 는
-    공통 x/y/w 범위를 요구하고, arrow/line/pen 은 ``points`` 기반이라 x/y/w 를 요구하지 않는다.
-    ``rotation`` 은 모든 유형 공통 optional(-360~360).
-    """
-    if not isinstance(obj, dict):
-        return '객체 형식이 올바르지 않습니다.'
-    obj_type = obj.get('type')
-    if obj_type not in _ALLOWED_OBJECT_TYPES:
-        return '지원하지 않는 객체 유형입니다.'
-    rotation_error = _validate_rotation(obj)
-    if rotation_error:
-        return rotation_error
-    # optional 잠금(locked, 모든 유형)·이미지 뒤집기(flipX/flipY) — 있으면 불리언이어야 한다.
+def _validate_flags(obj: dict) -> str | None:
+    """잠금(``locked``)과 뒤집기(``flipX`` · ``flipY``) 검사. 있으면 참/거짓이어야 한다."""
     for flag_key in ('locked', 'flipX', 'flipY'):
         if flag_key in obj and not isinstance(obj[flag_key], bool):
             return '객체 잠금/뒤집기 값이 올바르지 않습니다.'
-    if obj_type in ('arrow', 'line'):
-        return _validate_line_object(obj)
-    if obj_type == 'pen':
-        return _validate_pen_object(obj)
+    return None
+
+
+def _validate_box(obj: dict) -> str | None:
+    """텍스트 · 이미지 · 네모 · 타원이 놓인 자리와 너비 검사."""
     if not _is_number_in_range(obj.get('x'), -2000, 4000):
         return '객체 x 좌표가 범위를 벗어났습니다.'
     if not _is_number_in_range(obj.get('y'), -2000, 4000):
         return '객체 y 좌표가 범위를 벗어났습니다.'
     if not _is_number_in_range(obj.get('w'), 1, 3000):
         return '객체 너비가 범위를 벗어났습니다.'
-    if obj_type == 'text':
+    return None
+
+
+def _validate_object(obj, order_id: int) -> str | None:
+    """객체 하나를 검사한다. 종류 · 회전 · 잠금을 먼저 보고 나머지는 종류마다의 검사에 맡긴다.
+
+    화살표 · 직선 · 펜은 점(``points``)으로 자리를 정하므로 x · y · w 가 없어도 된다.
+    """
+    if not isinstance(obj, dict):
+        return '객체 형식이 올바르지 않습니다.'
+    obj_type = obj.get('type')
+    if obj_type not in _ALLOWED_OBJECT_TYPES:
+        return '지원하지 않는 객체 유형입니다.'
+    error = _validate_rotation(obj) or _validate_flags(obj)
+    if error:
+        return error
+    if obj_type in ('arrow', 'line'):
+        return _validate_line_object(obj)
+    if obj_type == 'pen':
+        return _validate_pen_object(obj)
+    return _validate_box(obj) or _validate_boxed_object(obj, order_id)
+
+
+def _validate_boxed_object(obj: dict, order_id: int) -> str | None:
+    """자리와 너비를 이미 본 객체를 종류에 맞게 마저 검사한다."""
+    if obj['type'] == 'text':
         return _validate_text_object(obj)
-    if obj_type == 'image':
+    if obj['type'] == 'image':
         return _validate_image_object(obj, order_id)
     return _validate_shape_object(obj)
 
 
 def _validate_layout(layout) -> str | None:
-    """폼 ``layout``(표 열/행 경계) 구조 검증.
+    """폼 ``layout``(표의 세로줄 · 가로줄 자리) 검사.
 
-    ``cols``/``rows`` 는 숫자 리스트(각 길이 캡·좌표 범위), ``addr``/``top`` 은 optional 숫자.
-    증가순·최소간격은 클라이언트 책임이며 서버는 타입·범위만 확인한다(설계서 I-5).
-    ``top`` 은 하단 표 상단선(y) 위치로, 없으면(구 저장분) 통과한다.
+    ``cols`` · ``rows`` 는 숫자 목록이고 ``addr`` · ``top`` 은 없어도 되는 숫자다. 여기서는 숫자인지와
+    범위만 보고, 줄이 차례대로인지와 너무 붙지 않았는지는 화면이 맞춘다. ``top`` 은 아래 표의 윗줄 자리이고,
+    예전에 저장한 도면에는 없다.
     """
     if not isinstance(layout, dict):
         return '폼 layout 형식이 올바르지 않습니다.'
@@ -393,83 +317,98 @@ def _validate_layout(layout) -> str | None:
     return None
 
 
-def _validate_form(form: dict) -> str | None:
-    """폼 값은 문자열(≤500자). 예외: ``checks``=dict[str,bool], ``layout``=경계 dict,
-    ``cell_font``=10~28 숫자."""
-    for key, value in form.items():
-        if key == 'checks':
-            if not isinstance(value, dict):
-                return '폼 checks 형식이 올바르지 않습니다.'
-            for check_value in value.values():
-                if not isinstance(check_value, bool):
-                    return '폼 checks 값은 참/거짓이어야 합니다.'
-            continue
-        if key == 'layout':
-            layout_error = _validate_layout(value)
-            if layout_error:
-                return layout_error
-            continue
-        if key == 'cell_font':
-            if not _is_number_in_range(value, _CELL_FONT_MIN, _CELL_FONT_MAX):
-                return '폼 글자 크기 값이 올바르지 않습니다.'
-            continue
-        if not isinstance(value, str):
-            return '폼 값 형식이 올바르지 않습니다.'
-        if len(value) > _MAX_FORM_VALUE_LEN:
-            return f'폼 값은 {_MAX_FORM_VALUE_LEN}자를 넘을 수 없습니다.'
+def _validate_checks(checks) -> str | None:
+    """폼의 체크 칸 검사. 칸마다 참/거짓이어야 한다."""
+    if not isinstance(checks, dict):
+        return '폼 checks 형식이 올바르지 않습니다.'
+    for check_value in checks.values():
+        if not isinstance(check_value, bool):
+            return '폼 checks 값은 참/거짓이어야 합니다.'
     return None
 
 
-def _validate_sheet(sheet, order_id: int) -> str | None:
-    """개별 시트의 id/name/form/objects 구조를 검증한다.
+def _validate_form_value(key: str, value) -> str | None:
+    """폼 칸 하나 검사. 체크 칸 · 표 줄 자리 · 글자 크기만 따로 보고, 나머지는 500자까지의 글이다."""
+    if key == 'checks':
+        return _validate_checks(value)
+    if key == 'layout':
+        return _validate_layout(value)
+    if key == 'cell_font':
+        if not _is_number_in_range(value, _CELL_FONT_MIN, _CELL_FONT_MAX):
+            return '폼 글자 크기 값이 올바르지 않습니다.'
+        return None
+    if not isinstance(value, str):
+        return '폼 값 형식이 올바르지 않습니다.'
+    if len(value) > _MAX_FORM_VALUE_LEN:
+        return f'폼 값은 {_MAX_FORM_VALUE_LEN}자를 넘을 수 없습니다.'
+    return None
 
-    제품별 도면 시트 승격 값(optional): ``product_index``(제품 리스트 인덱스,
-    0~199)와 ``attachment_id``(도면 탭 첨부 식별자, 양의 정수)를 허용한다. 둘 다
-    없거나 ``None`` 이면 통과(구 저장분·비-제품 시트). 자재표 계산 칸(optional ``calc``)은
-    :func:`_validate_calc` 가 본다.
+
+def _validate_form(form) -> str | None:
+    """시트 폼을 보낸 칸 차례대로 검사한다."""
+    if not isinstance(form, dict):
+        return '시트 폼 형식이 올바르지 않습니다.'
+    for key, value in form.items():
+        error = _validate_form_value(key, value)
+        if error:
+            return error
+    return None
+
+
+def _is_whole_number(value) -> bool:
+    """참/거짓이 아닌 정수이면 True."""
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def _validate_sheet_head(sheet: dict) -> str | None:
+    """시트의 id · 이름과, 이어진 제품 번호 · 도면 탭 첨부 번호 검사.
+
+    두 번호는 없거나 ``None`` 이어도 된다. 예전에 저장한 도면과 제품에 이어지지 않은 시트에는 없다.
     """
-    if not isinstance(sheet, dict):
-        return '시트 형식이 올바르지 않습니다.'
     if not isinstance(sheet.get('id'), str) or not isinstance(sheet.get('name'), str):
         return '시트 id/이름 형식이 올바르지 않습니다.'
     if len(sheet['name']) > _MAX_SHEET_NAME_LEN:
         return f'시트 이름은 {_MAX_SHEET_NAME_LEN}자를 넘을 수 없습니다.'
     product_index = sheet.get('product_index')
-    if product_index is not None and (
-        isinstance(product_index, bool)
-        or not isinstance(product_index, int)
-        or not (0 <= product_index <= _MAX_PRODUCT_INDEX)
+    if product_index is not None and not (
+        _is_whole_number(product_index) and 0 <= product_index <= _MAX_PRODUCT_INDEX
     ):
         return '시트 제품 인덱스 값이 올바르지 않습니다.'
     attachment_id = sheet.get('attachment_id')
-    if attachment_id is not None and (
-        isinstance(attachment_id, bool)
-        or not isinstance(attachment_id, int)
-        or attachment_id < 0
-    ):
+    if attachment_id is not None and not (_is_whole_number(attachment_id) and attachment_id >= 0):
         return '시트 첨부 식별자 값이 올바르지 않습니다.'
-    if 'calc' in sheet:
-        calc_error = _validate_calc(sheet['calc'])
-        if calc_error:
-            return calc_error
-    if 'review' in sheet:
-        review_error = _validate_review(sheet['review'])
-        if review_error:
-            return review_error
-    form = sheet.get('form')
-    if not isinstance(form, dict):
-        return '시트 폼 형식이 올바르지 않습니다.'
-    form_error = _validate_form(form)
-    if form_error:
-        return form_error
-    objects = sheet.get('objects')
+    return None
+
+
+def _validate_sheet_extras(sheet: dict) -> str | None:
+    """시트에 있을 수도 있는 자재표 계산 칸과 검수 메모 기록 검사. 없으면 통과한다."""
+    error = _validate_calc(sheet['calc']) if 'calc' in sheet else None
+    if error or 'review' not in sheet:
+        return error
+    return _validate_review(sheet['review'])
+
+
+def _validate_objects(objects, order_id: int) -> str | None:
+    """시트에 놓인 객체의 수와 객체 하나하나를 차례대로 검사한다."""
     if not isinstance(objects, list) or len(objects) > _MAX_OBJECTS_PER_SHEET:
         return f'시트 객체는 최대 {_MAX_OBJECTS_PER_SHEET}개까지 허용됩니다.'
     for obj in objects:
-        obj_error = _validate_object(obj, order_id)
-        if obj_error:
-            return obj_error
+        error = _validate_object(obj, order_id)
+        if error:
+            return error
     return None
+
+
+def _validate_sheet(sheet, order_id: int) -> str | None:
+    """시트 한 장을 머리 · 덧붙은 기록 · 폼 · 객체 차례로 검사한다."""
+    if not isinstance(sheet, dict):
+        return '시트 형식이 올바르지 않습니다.'
+    return (
+        _validate_sheet_head(sheet)
+        or _validate_sheet_extras(sheet)
+        or _validate_form(sheet.get('form'))
+        or _validate_objects(sheet.get('objects'), order_id)
+    )
 
 
 def _count_dup_object_ids(sheets: list) -> int:
@@ -488,7 +427,7 @@ def _count_dup_object_ids(sheets: list) -> int:
 
 
 def _validate_wizard_state(state, order_id: int) -> str | None:
-    """도면 마법사 상태 스키마·크기 캡을 검증한다. 정상이면 None."""
+    """마법사가 보낸 저장 값 전체를 검사한다. 맞으면 None, 틀리면 알릴 글."""
     if not isinstance(state, dict):
         return '저장 데이터 형식이 올바르지 않습니다.'
     if state.get('v') != 1:
@@ -504,8 +443,8 @@ def _validate_wizard_state(state, order_id: int) -> str | None:
             return sheet_error
     dup = _count_dup_object_ids(sheets)
     if dup:
-        # 1판은 기록만 한다 — 운영에서 2주 동안 0건이면 거절(400)로 바꾸는 PR 을 따로 낸다.
-        # 브라우저가 불러올 때·저장 직전에 겹친 id 를 떼므로(sheet-ids.js) 여기 오는 것은 옛 화면이거나 새 버그 길이다.
+        # 막지 않고 기록만 한다. 화면이 불러올 때와 저장하기 직전에 겹친 id 를 떼므로(sheet-ids.js)
+        # 여기까지 왔다면 오래 열어 둔 옛 화면이거나 새로 생긴 버그다.
         logger.warning("DRAWING_WIZARD_DUP_OBJECT_ID order=%s dup=%s", order_id, dup)
     try:
         serialized = json.dumps(state, ensure_ascii=False).encode('utf-8')

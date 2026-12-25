@@ -4,7 +4,7 @@ from models import Order
 
 
 def _load_order(db, order_id):
-    """활성 ERP 주문을 로드한다(soft-delete·draft 제외). 없으면 None."""
+    """살아 있는 ERP 주문을 읽는다. 지운 주문과 임시 저장한 주문은 빼고, 없으면 None 을 준다."""
     return db.query(Order).filter(
         Order.id == order_id,
         Order.active_filter(),

@@ -11,6 +11,7 @@ _NEW = "foms.areas.drawing_wizard"
 _OLD_API = "foms.api.drawing.wizard"
 _OLD_PAGE = "foms.web.drawing.wizard"
 _NEW_PAGE = f"{_NEW}.service.page"
+_OLD_API = "foms.api.drawing.wizard"
 
 
 def _same_names(old: str, new: str, *names: str) -> dict[str, tuple[str, str]]:
@@ -31,6 +32,11 @@ _CODE = {
                   "WizardPresetIdempotencyConflictError", "WizardPresetPreconditionError", "WizardPresetSchemaError",
                   "sanitize_wizard_presets", "update_wizard_presets", "validate_wizard_presets"),
     **_same_names(_OLD_PAGE, _NEW_PAGE, "_save_send_config"),
+    **_same_names(_OLD_API, f"{_NEW}.service.state", "_build_products", "_load_structured_data", "_project_wizard_state"),
+    **_same_names(_OLD_API, f"{_NEW}.service.validate", "_PART_LABELS", "_validate_part"),
+    **_same_names(_OLD_API, f"{_NEW}.service.validate_calc", "_CALC_CHOICES", "_CALC_MOD_NUMBERS", "_CALC_NUMBERS",
+                  "_MAX_REVIEW_KEYS", "_REVIEW_KEY_RE", "_validate_calc", "_validate_review"),
+    **_same_names(_OLD_API, f"{_NEW}.queries.state", "_build_measure_photos"),
 }
 
 _PATCHES = {

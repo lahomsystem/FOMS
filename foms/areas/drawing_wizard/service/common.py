@@ -1,4 +1,4 @@
-"""도면 마법사의 규칙."""
+"""도면 마법사의 읽기 · 저장이 함께 쓰는 규칙."""
 
 import copy
 import json
@@ -19,7 +19,7 @@ logger = logging.getLogger(__name__)
 
 
 def _load_structured_data(order) -> dict:
-    """order.structured_data를 dict로 정규화(deepcopy)한다. 문자열이면 json.loads, 실패 시 {}."""
+    """주문 문서를 고쳐도 되는 사본으로 준다. 글자로 저장돼 있으면 풀어서 주고, 못 풀면 빈 문서다."""
     raw = order.structured_data
     if isinstance(raw, dict):
         return copy.deepcopy(raw)
@@ -32,7 +32,7 @@ def _load_structured_data(order) -> dict:
 
 
 def _lock_active_order(db, order_id):
-    """첫 조회를 행 잠금으로(2a-1② 패턴) — 활성 ERP 주문 판정은 잠근 최신 행 위에서. 없으면 None."""
+    """주문을 먼저 잠근 뒤, 잠근 최신 줄을 보고 살아 있는 ERP 주문인지 가린다. 아니면 None."""
     order = lock_order_row(db, order_id)
     if order is None:
         return None
@@ -41,7 +41,7 @@ def _lock_active_order(db, order_id):
 
 def _write_structured(db, order_id: int, actor_user_id: int, policy_id: str, payload: dict,
                       sd: dict) -> None:
-    """잠근 주문에 ``sd`` 를 재대입·``flag_modified`` 하고 엔진이 버전을 1 올린다(커밋은 호출자)."""
+    """잠근 주문의 문서를 ``sd`` 로 바꾸고 주문 버전을 1 올린다. 커밋은 부르는 쪽이 한다."""
     def _write(locked):
         locked.structured_data = sd
         flag_modified(locked, 'structured_data')
@@ -53,7 +53,7 @@ def _write_structured(db, order_id: int, actor_user_id: int, policy_id: str, pay
 
 
 def _can_save_wizard(current_user, order) -> bool:
-    """ADMIN 또는 도면 작업실 참여자만 저장할 수 있다."""
+    """관리자와 도면 작업실 참여자만 저장할 수 있다."""
     return bool(
         current_user
         and (current_user.role == 'ADMIN' or is_drawing_workbench_participant(current_user, order))
@@ -61,10 +61,10 @@ def _can_save_wizard(current_user, order) -> bool:
 
 
 def _invalidate_after_auto_assign(assigned: dict | None) -> None:
-    """자동 지정이 커밋됐으면 수동 지정 API 와 같이 도면·주문 목록 캐시를 비운다(best-effort)."""
+    """담당을 자동으로 정해 저장했으면, 손으로 정할 때처럼 도면·주문 목록의 캐시를 비운다."""
     if not assigned:
         return
     try:
         invalidate_dashboard_families(DASHBOARD_FAMILY_DRAWING, DASHBOARD_FAMILY_ORDERS)
-    except Exception as err:  # fail-open: 캐시는 TTL 로 결국 맞춰진다
+    except Exception as err:  # 저장은 이미 끝났고, 캐시는 시간이 지나면 저절로 맞는다
         logger.warning("wizard auto-assign cache invalidate failed: %s", err, exc_info=True)
