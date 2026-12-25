@@ -5,7 +5,8 @@
       "from": [
         "foms/web/orders/trash.py:delete_order",
         "foms/web/orders/trash.py:trash",
-        "foms/web/orders/trash.py:restore_orders"
+        "foms/web/orders/trash.py:restore_orders",
+        "foms/web/orders/trash.py:_flash_restore_result"
       ]
     },
     "foms/areas/order_trash/service/trash_rows.py": {
@@ -19,8 +20,7 @@
         "foms/web/orders/trash.py:_trash_display_row",
         "foms/web/orders/trash.py:_build_trash_display_orders as build_trash_display_orders",
         "foms/web/orders/trash.py:_invalidate_dashboard_caches_after_delete as invalidate_dashboard_caches_after_delete",
-        "foms/web/orders/trash.py:_restore_trashed_order as restore_trashed_order",
-        "foms/web/orders/trash.py:_flash_restore_result as flash_restore_result"
+        "foms/web/orders/trash.py:_restore_trashed_order as restore_trashed_order"
       ]
     },
     "foms/areas/order_trash/routes/mobile.py": {
@@ -92,7 +92,8 @@
     "foms.api.files.routes:build_file_download_url": "foms.core.files:file_download_url",
     "foms.api.notifications:invalidate_badge_cache_for_user_ids": "foms.core.notify:invalidate_badge_cache_for_user_ids",
     "foms.services.order_date_sync:_resolve_event_actor_and_source": "foms.core.auth:event_actor_and_source",
-    "foms.services.common.dashboard_cache": "foms.core.cache"
+    "foms.services.common.dashboard_cache": "foms.core.cache",
+    "foms.services.erp_display:_ensure_dict": "foms.areas.order_rules.service.display_utils:ensure_dict"
   },
   "lift_imports": true,
   "drop_decorators": [

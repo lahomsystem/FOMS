@@ -30,5 +30,33 @@
   "invalidate_trash_caches": {
     "why": "서비스가 flask 를 모르게, 앱과 같은 이름의 로거를 쓴다.",
     "test": "tests/areas/order_trash/test_same_x1a.py::test_emptying_kept_data"
+  },
+  "delete_order": {
+    "why": "지우고 기록하는 일을 서비스로 옮기고, 이유 읽는 길을 넘긴다.",
+    "test": "tests/areas/order_trash/test_same_x1b.py::test_delete_from_the_list"
+  },
+  "trash": {
+    "why": "목록 읽기를 queries 로 옮겼다.",
+    "test": "tests/areas/order_trash/test_same_x1b.py::test_trash_page"
+  },
+  "restore_orders": {
+    "why": "주문 찾기를 queries 로 옮겼다.",
+    "test": "tests/areas/order_trash/test_same_x1b.py::test_restore_chosen"
+  },
+  "_invalidate_dashboard_caches_after_delete": {
+    "why": "함수 안 import 를 파일 맨 위로 올렸다.",
+    "test": "tests/areas/order_trash/test_same_x1b.py::test_side_work_fails_but_the_order_is_deleted"
+  },
+  "_transition": {
+    "why": "잠그고 읽기는 queries 로, 주문에 적고 이벤트 싣기는 함수로 나눴다.",
+    "test": "tests/areas/order_trash/test_same_x1b.py::test_core_there_and_back"
+  },
+  "soft_delete_order": {
+    "why": "더 줄 수 있는 값 넷을 한 이름으로 묶어 그대로 넘긴다.",
+    "test": "tests/areas/order_trash/test_same_x1b.py::test_core_there_and_back"
+  },
+  "restore_order": {
+    "why": "더 줄 수 있는 값 넷을 한 이름으로 묶어 그대로 넘긴다.",
+    "test": "tests/areas/order_trash/test_same_x1b.py::test_core_there_and_back"
   }
 }
