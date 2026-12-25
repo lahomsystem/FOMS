@@ -33,21 +33,26 @@
       "about": "손님과 통화한 내용을 적는다.",
       "from": [
         "static/js/orders/foms-call-log.js:SHEET_SEL",
-        "static/js/orders/foms-call-log.js:recognition",
         "static/js/orders/foms-call-log.js:writeFetch",
         "static/js/orders/foms-call-log.js:getSheet",
         "static/js/orders/foms-call-log.js:setError",
-        "static/js/orders/foms-call-log.js:setMicStatus",
         "static/js/orders/foms-call-log.js:pad2",
         "static/js/orders/foms-call-log.js:toIsoDate",
         "static/js/orders/foms-call-log.js:populateDateChips",
         "static/js/orders/foms-call-log.js:applyDateChip",
-        "static/js/orders/foms-call-log.js:stopRecognition",
-        "static/js/orders/foms-call-log.js:toggleMic",
         "static/js/orders/foms-call-log.js:openSheet",
         "static/js/orders/foms-call-log.js:closeSheet",
         "static/js/orders/foms-call-log.js:readValue",
         "static/js/orders/foms-call-log.js:submitSheet"
+      ]
+    },
+    "frontend/order_detail/mobile/call-log-mic.ts": {
+      "about": "통화 메모를 말로 받아 적는다.",
+      "from": [
+        "static/js/orders/foms-call-log.js:recognition",
+        "static/js/orders/foms-call-log.js:setMicStatus",
+        "static/js/orders/foms-call-log.js:stopRecognition",
+        "static/js/orders/foms-call-log.js:toggleMic"
       ]
     },
     "frontend/order_detail/mobile/call-filter.ts": {

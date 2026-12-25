@@ -1,0 +1,66 @@
+{
+  "ensureModalLifecycle": {
+    "why": "다른 파일의 함수를 window 에서 바로 읽지 않고 함께 쓰는 창구에 물어서 부른다. 없으면 아무 일도 하지 않는 것은 같다.",
+    "test": "tests/frontend/order_detail/d1w.test.ts"
+  },
+  "openAttachmentPreview": {
+    "why": "50줄을 넘어 휴대폰 사진 보기 창 열기와 창 안 그리기를 함수로 꺼냈다. 다른 파일의 함수는 창구에 물어서 부른다.",
+    "test": "tests/frontend/order_detail/d1w.test.ts"
+  },
+  "bindGallery": {
+    "why": "50줄을 넘어 넘겨 보는 창 열기를 함수로 꺼냈고, 단추 목록은 Array.from 으로 만든다.",
+    "test": "tests/frontend/order_detail/d1w.test.ts"
+  },
+  "bindProductRow": {
+    "why": "형을 맞추려고 눌린 자판 이름을 먼저 변수에 담는다.",
+    "test": "tests/frontend/order_detail/d1w.test.ts"
+  },
+  "writeFetch": {
+    "why": "함께 쓰는 쓰기 함수를 window 에서 바로 읽지 않고 창구에 물어서 부른다. 없으면 fetch 를 쓰는 것은 같다.",
+    "test": "tests/frontend/order_detail/d1w.test.ts"
+  },
+  "setError": {
+    "why": "파일 줄 수를 맞추려고 글과 숨김을 갈래 없이 한 번에 정한다. 보이는 결과는 같다.",
+    "test": "tests/frontend/order_detail/d1w.test.ts"
+  },
+  "populateDateChips": {
+    "why": "되풀이되는 선택자와 class 이름을 상수로 모았다. 값은 같다.",
+    "test": "tests/frontend/order_detail/d1w.test.ts"
+  },
+  "applyDateChip": {
+    "why": "되풀이되는 선택자와 class 이름을 상수로 모았다. 값은 같다.",
+    "test": "tests/frontend/order_detail/d1w.test.ts"
+  },
+  "static/js/orders/foms-call-log.js:openSheet": {
+    "why": "50줄과 갈래 수를 넘어 저장 단추와 마이크 단추를 처음 모습으로 돌리는 일을 함수로 꺼냈다.",
+    "test": "tests/frontend/order_detail/d1w.test.ts"
+  },
+  "submitSheet": {
+    "why": "50줄을 넘어 보낼 값 만들기, 답 읽기, 끝난 뒤 처리를 함수로 꺼냈다. 서버가 준 까닭은 함께 쓰는 reasonText 로 읽는다(글자면 그대로다).",
+    "test": "tests/frontend/order_detail/d1w.test.ts"
+  },
+  "toggleMic": {
+    "why": "50줄을 넘어 마이크 일을 다른 파일로 옮기고, 받아 적기 준비를 함수로 꺼냈다.",
+    "test": "tests/frontend/order_detail/d1w.test.ts"
+  },
+  "hasOffcanvas": {
+    "why": "서랍 도구를 형을 달아 읽는 함수를 거쳐 확인한다. 판정은 같다.",
+    "test": "tests/frontend/order_detail/d1w.test.ts"
+  },
+  "static/js/foms/foms-order-timeline-sheet.js:openSheet": {
+    "why": "서랍 도구를 형을 달아 읽는 함수를 거쳐 연다.",
+    "test": "tests/frontend/order_detail/d1w.test.ts"
+  },
+  "q": {
+    "why": "찾는 요소의 형을 받을 수 있게 했다. 찾는 방법은 같다.",
+    "test": "tests/frontend/order_detail/d1w.test.ts"
+  },
+  "collectHits": {
+    "why": "빈 배열에 형을 달려고 이름을 붙였다. 모으는 순서는 같다.",
+    "test": "tests/frontend/order_detail/d1w.test.ts"
+  },
+  "resolveLabel": {
+    "why": "번호로 도는 반복을 배열을 차례로 도는 반복으로 바꿨다. 먼저 맞는 것을 쓰는 것은 같다.",
+    "test": "tests/frontend/order_detail/d1w.test.ts"
+  }
+}

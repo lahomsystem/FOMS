@@ -1,57 +1,72 @@
 /** 손님과 통화한 내용을 적는다. */
+import { reasonText } from '../../shell/api';
+import { ask } from '../../shell/hub';
+import { setMicStatus, stopRecognition, toggleMic } from './call-log-mic';
+
+interface CallPayload {
+  result: string;
+  memo: string;
+  measurement_date?: string;
+}
+
+interface SaveReply {
+  success?: boolean;
+  error?: unknown;
+  message?: unknown;
+}
+
+interface Saved {
+  ok: boolean;
+  data: SaveReply | null;
+}
+
+declare global {
+  interface Window {
+    __FOMS_CALL_LOG_BOUND?: boolean;
+  }
+}
 
 const SHEET_SEL = '[data-foms-call-log-sheet]';
-let recognition = null;
+const CHIP_SEL = '[data-foms-call-log-date-chip]';
+const ACTIVE_CHIP = 'foms-call-log-date-chip--active';
 
-// B7: 공용 쓰기 래퍼(있으면) 경유 → 오프라인 시 큐 적재 + sync 배지 갱신. 없으면 기존 fetch.
-function writeFetch(url, opts) {
-  return (window.fomsWriteFetch || fetch)(url, opts);
+// 함께 쓰는 쓰기 함수가 있으면 그것으로 보낸다(연결이 끊기면 모아 두고 상태 표시를 고친다).
+function writeFetch(url: string, opts: RequestInit): Promise<Response> {
+  return (ask<typeof fetch>('fomsWriteFetch') || fetch)(url, opts);
 }
 
-function getSheet() {
-  return document.querySelector(SHEET_SEL);
+function getSheet(): HTMLElement | null {
+  return document.querySelector<HTMLElement>(SHEET_SEL);
 }
 
-function setError(sheet, msg) {
-  const err = sheet && sheet.querySelector('[data-foms-call-log-error]');
+function setError(sheet: Element, msg: string): void {
+  const err = sheet && sheet.querySelector<HTMLElement>('[data-foms-call-log-error]');
   if (!err) {
     return;
   }
-  if (msg) {
-    err.textContent = msg;
-    err.hidden = false;
-  } else {
-    err.textContent = '';
-    err.hidden = true;
-  }
+  err.textContent = msg || '';
+  err.hidden = !msg;
 }
 
-function setMicStatus(sheet, msg) {
-  const el = sheet && sheet.querySelector('[data-foms-call-log-mic-status]');
-  if (el) {
-    el.textContent = msg || '';
-  }
-}
-
-function pad2(n) {
+function pad2(n: number): string {
   return (n < 10 ? '0' : '') + n;
 }
 
-function toIsoDate(d) {
+function toIsoDate(d: Date): string {
   return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
 }
 
-// 실측일 제안 칩(내일/모레/3일 후) 라벨을 서버 렌더가 아닌 열람 시점 로컬 날짜로 채운다.
-function populateDateChips(sheet) {
-  const chips = sheet.querySelectorAll('[data-foms-call-log-date-chip]');
+// 실측일 제안 칩(내일 · 모레 · 3일 뒤)의 날짜는 창을 여는 날을 기준으로 채운다.
+function populateDateChips(sheet: Element): void {
+  const chips = sheet.querySelectorAll(CHIP_SEL);
   const base = new Date();
   base.setHours(0, 0, 0, 0);
-  Array.prototype.forEach.call(chips, function (chip) {
-    const offset = parseInt(chip.getAttribute('data-offset'), 10) || 0;
+  Array.prototype.forEach.call(chips, function (chip: Element) {
+    const offset = parseInt(chip.getAttribute('data-offset') || '', 10) || 0;
     const d = new Date(base.getTime());
     d.setDate(d.getDate() + offset);
     chip.setAttribute('data-value', toIsoDate(d));
-    chip.classList.remove('foms-call-log-date-chip--active');
+    chip.classList.remove(ACTIVE_CHIP);
     chip.setAttribute('aria-pressed', 'false');
     const lbl = chip.querySelector('[data-foms-call-log-date-label]');
     if (lbl) {
@@ -60,80 +75,33 @@ function populateDateChips(sheet) {
   });
 }
 
-function applyDateChip(sheet, chip) {
-  const input = sheet.querySelector('[name="measurement_date"]');
+function applyDateChip(sheet: Element, chip: Element): void {
+  const input = sheet.querySelector<HTMLInputElement>('[name="measurement_date"]');
   if (input) {
     input.value = chip.getAttribute('data-value') || '';
   }
-  const chips = sheet.querySelectorAll('[data-foms-call-log-date-chip]');
-  Array.prototype.forEach.call(chips, function (c) {
+  const chips = sheet.querySelectorAll(CHIP_SEL);
+  Array.prototype.forEach.call(chips, function (c: Element) {
     const active = c === chip;
-    c.classList.toggle('foms-call-log-date-chip--active', active);
+    c.classList.toggle(ACTIVE_CHIP, active);
     c.setAttribute('aria-pressed', active ? 'true' : 'false');
   });
 }
 
-function stopRecognition() {
-  if (recognition) {
-    try {
-      recognition.stop();
-    } catch (_err) {
-      /* stop 중복 호출은 무해 */
-    }
-    recognition = null;
+/** 지난번에 쓰던 저장 · 마이크 단추를 처음 모습으로 돌린다. */
+function resetButtons(sheet: Element): void {
+  const saveBtn = sheet.querySelector<HTMLButtonElement>('[data-foms-call-log-save]');
+  if (saveBtn) {
+    saveBtn.disabled = false;
   }
-}
-
-// 메모 음성 받아쓰기(Web Speech API ko-KR).
-function toggleMic(sheet, mic) {
-  const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!Rec) {
-    return;
-  }
-  if (recognition) {
-    stopRecognition();
-    mic.setAttribute('aria-pressed', 'false');
-    setMicStatus(sheet, '');
-    return;
-  }
-  const memo = sheet.querySelector('[name="call_memo"]');
-  recognition = new Rec();
-  recognition.lang = 'ko-KR';
-  recognition.interimResults = false;
-  recognition.continuous = false;
-  mic.setAttribute('aria-pressed', 'true');
-  setMicStatus(sheet, '듣는 중...');
-  recognition.onresult = function (ev) {
-    let transcript = '';
-    for (let i = ev.resultIndex; i < ev.results.length; i += 1) {
-      transcript += ev.results[i][0].transcript;
-    }
-    transcript = transcript.trim();
-    if (memo && transcript) {
-      memo.value = memo.value ? (memo.value + ' ' + transcript) : transcript;
-    }
-  };
-  recognition.onerror = function (ev) {
-    // 에러를 삼키지 않고 상태 라벨로 노출.
-    setMicStatus(sheet, '음성 인식 오류: ' + (ev && ev.error ? ev.error : '알 수 없음'));
-    recognition = null;
-    mic.setAttribute('aria-pressed', 'false');
-  };
-  recognition.onend = function () {
-    recognition = null;
-    mic.setAttribute('aria-pressed', 'false');
-    setMicStatus(sheet, '');
-  };
-  try {
-    recognition.start();
-  } catch (err) {
-    setMicStatus(sheet, '음성 인식을 시작할 수 없습니다.');
-    recognition = null;
+  const mic = sheet.querySelector<HTMLElement>('[data-foms-call-log-mic]');
+  if (mic) {
+    mic.hidden = !(window.SpeechRecognition || window.webkitSpeechRecognition);
     mic.setAttribute('aria-pressed', 'false');
   }
 }
 
-function openSheet(orderId, customerName) {
+function openSheet(orderId: string | null, customerName: string | null): void {
   const sheet = getSheet();
   if (!sheet || !orderId) {
     return;
@@ -143,20 +111,12 @@ function openSheet(orderId, customerName) {
   if (cust) {
     cust.textContent = customerName || ('#' + orderId);
   }
-  const form = sheet.querySelector('[data-foms-call-log-form]');
+  const form = sheet.querySelector<HTMLFormElement>('[data-foms-call-log-form]');
   if (form && typeof form.reset === 'function') {
     form.reset();
   }
   setError(sheet, '');
-  const saveBtn = sheet.querySelector('[data-foms-call-log-save]');
-  if (saveBtn) {
-    saveBtn.disabled = false;
-  }
-  const mic = sheet.querySelector('[data-foms-call-log-mic]');
-  if (mic) {
-    mic.hidden = !(window.SpeechRecognition || window.webkitSpeechRecognition);
-    mic.setAttribute('aria-pressed', 'false');
-  }
+  resetButtons(sheet);
   setMicStatus(sheet, '');
   populateDateChips(sheet);
   sheet.hidden = false;
@@ -164,7 +124,7 @@ function openSheet(orderId, customerName) {
   document.body.classList.add('foms-call-log-open');
 }
 
-function closeSheet() {
+function closeSheet(): void {
   const sheet = getSheet();
   if (!sheet) {
     return;
@@ -175,31 +135,59 @@ function closeSheet() {
   document.body.classList.remove('foms-call-log-open');
 }
 
-function readValue(form, selector) {
-  const el = form.querySelector(selector);
+function readValue(form: Element, selector: string): string {
+  const el = form.querySelector<HTMLInputElement>(selector);
   return el ? (el.value || '') : '';
 }
 
-function submitSheet(sheet) {
+function payloadOf(form: Element, result: string): CallPayload {
+  const payload: CallPayload = { result: result, memo: readValue(form, '[name="call_memo"]') };
+  const measDate = readValue(form, '[name="measurement_date"]');
+  if (measDate) {
+    payload.measurement_date = measDate;
+  }
+  return payload;
+}
+
+function showSaveFailed(sheet: Element, saveBtn: HTMLButtonElement | null, msg: string): void {
+  setError(sheet, msg);
+  if (saveBtn) {
+    saveBtn.disabled = false;
+  }
+}
+
+/** JSON 이 아닌 답은 내용이 없는 것으로 본다. */
+function readReply(resp: Response): Promise<Saved> {
+  return resp.json().catch(function () { return {}; }).then(function (data: SaveReply | null) {
+    return { ok: resp.ok, data: data };
+  });
+}
+
+function finishSave(sheet: Element, saveBtn: HTMLButtonElement | null, res: Saved): void {
+  if (!res.ok || !res.data || res.data.success !== true) {
+    const reason = res.data && (res.data.error || res.data.message);
+    showSaveFailed(sheet, saveBtn, reasonText(reason) || '저장에 실패했습니다.');
+    return;
+  }
+  closeSheet();
+  window.location.reload();
+}
+
+function submitSheet(sheet: Element): void {
   const orderId = sheet.getAttribute('data-order-id');
   const form = sheet.querySelector('[data-foms-call-log-form]');
   if (!orderId || !form) {
     return;
   }
-  const checked = form.querySelector('input[name="call_result"]:checked');
+  const checked = form.querySelector<HTMLInputElement>('input[name="call_result"]:checked');
   const result = checked ? checked.value : '';
   if (!result) {
     setError(sheet, '통화 결과를 선택하세요.');
     return;
   }
 
-  const payload = { result: result, memo: readValue(form, '[name="call_memo"]') };
-  const measDate = readValue(form, '[name="measurement_date"]');
-  if (measDate) {
-    payload.measurement_date = measDate;
-  }
-
-  const saveBtn = sheet.querySelector('[data-foms-call-log-save]');
+  const payload = payloadOf(form, result);
+  const saveBtn = sheet.querySelector<HTMLButtonElement>('[data-foms-call-log-save]');
   if (saveBtn) {
     saveBtn.disabled = true;
   }
@@ -211,107 +199,99 @@ function submitSheet(sheet) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload)
   })
-    .then(function (resp) {
-      return resp.json().catch(function () { return {}; }).then(function (data) {
-        return { ok: resp.ok, data: data };
-      });
-    })
-    .then(function (res) {
-      if (!res.ok || !res.data || res.data.success !== true) {
-        const msg = (res.data && (res.data.error || res.data.message)) || '저장에 실패했습니다.';
-        setError(sheet, msg);
-        if (saveBtn) {
-          saveBtn.disabled = false;
-        }
-        return;
-      }
-      closeSheet();
-      window.location.reload();
-    })
+    .then(readReply)
+    .then(function (res) { finishSave(sheet, saveBtn, res); })
     .catch(function () {
-      setError(sheet, '네트워크 오류로 저장하지 못했습니다.');
-      if (saveBtn) {
-        saveBtn.disabled = false;
-      }
+      showSaveFailed(sheet, saveBtn, '네트워크 오류로 저장하지 못했습니다.');
     });
+}
+
+/** 창 안의 날짜 칩 · 마이크 단추를 눌렀으면 처리하고 true. */
+function onSheetControl(ev: Event, target: Element): boolean {
+  const dateChip = target.closest(CHIP_SEL);
+  if (dateChip) {
+    ev.preventDefault();
+    const dcSheet = dateChip.closest(SHEET_SEL);
+    if (dcSheet) {
+      applyDateChip(dcSheet, dateChip);
+    }
+    return true;
+  }
+  const mic = target.closest('[data-foms-call-log-mic]');
+  if (mic) {
+    ev.preventDefault();
+    const micSheet = mic.closest(SHEET_SEL);
+    if (micSheet) {
+      toggleMic(micSheet, mic);
+    }
+    return true;
+  }
+  return false;
+}
+
+function onClick(ev: Event): void {
+  const target = ev.target;
+  if (!(target instanceof Element)) {
+    return;
+  }
+  const opener = target.closest('[data-foms-call-log-open]');
+  if (opener) {
+    ev.preventDefault();
+    openSheet(opener.getAttribute('data-order-id'), opener.getAttribute('data-customer-name'));
+    return;
+  }
+  if (!onSheetControl(ev, target) && target.closest('[data-foms-call-log-close]')) {
+    ev.preventDefault();
+    closeSheet();
+  }
+}
+
+function onSubmit(ev: Event): void {
+  const form = ev.target instanceof Element ? ev.target.closest('[data-foms-call-log-form]') : null;
+  if (!form) {
+    return;
+  }
+  ev.preventDefault();
+  const sheet = form.closest(SHEET_SEL);
+  if (sheet) {
+    submitSheet(sheet);
+  }
+}
+
+function onKeydown(ev: KeyboardEvent): void {
+  if (ev.key !== 'Escape') {
+    return;
+  }
+  const sheet = getSheet();
+  if (sheet && !sheet.hidden) {
+    closeSheet();
+  }
+}
+
+// 날짜를 손으로 바꾸면 제안 칩의 선택 표시를 푼다(값을 코드로 넣을 때는 change 가 나지 않는다).
+function onChange(ev: Event): void {
+  const input = ev.target instanceof Element ? ev.target.closest('[name="measurement_date"]') : null;
+  if (!input) {
+    return;
+  }
+  const sheet = input.closest(SHEET_SEL);
+  if (!sheet) {
+    return;
+  }
+  const chips = sheet.querySelectorAll(CHIP_SEL);
+  Array.prototype.forEach.call(chips, function (c: Element) {
+    c.classList.remove(ACTIVE_CHIP);
+    c.setAttribute('aria-pressed', 'false');
+  });
 }
 
 export function startCallLog(): void {
   if (window.__FOMS_CALL_LOG_BOUND) {
     return;
   }
-  window.__FOMS_CALL_LOG_BOUND = true;
-
-  document.addEventListener('click', function (ev) {
-    if (!ev.target || !ev.target.closest) {
-      return;
-    }
-    var opener = ev.target.closest('[data-foms-call-log-open]');
-    if (opener) {
-      ev.preventDefault();
-      openSheet(opener.getAttribute('data-order-id'), opener.getAttribute('data-customer-name'));
-      return;
-    }
-    var dateChip = ev.target.closest('[data-foms-call-log-date-chip]');
-    if (dateChip) {
-      ev.preventDefault();
-      var dcSheet = dateChip.closest(SHEET_SEL);
-      if (dcSheet) {
-        applyDateChip(dcSheet, dateChip);
-      }
-      return;
-    }
-    var mic = ev.target.closest('[data-foms-call-log-mic]');
-    if (mic) {
-      ev.preventDefault();
-      var micSheet = mic.closest(SHEET_SEL);
-      if (micSheet) {
-        toggleMic(micSheet, mic);
-      }
-      return;
-    }
-    if (ev.target.closest('[data-foms-call-log-close]')) {
-      ev.preventDefault();
-      closeSheet();
-    }
-  });
-
-  document.addEventListener('submit', function (ev) {
-    var form = ev.target && ev.target.closest ? ev.target.closest('[data-foms-call-log-form]') : null;
-    if (!form) {
-      return;
-    }
-    ev.preventDefault();
-    var sheet = form.closest(SHEET_SEL);
-    if (sheet) {
-      submitSheet(sheet);
-    }
-  });
-
-  document.addEventListener('keydown', function (ev) {
-    if (ev.key !== 'Escape') {
-      return;
-    }
-    var sheet = getSheet();
-    if (sheet && !sheet.hidden) {
-      closeSheet();
-    }
-  });
-
-  // 사용자가 날짜 입력을 직접 바꾸면 제안 칩 하이라이트를 해제(프로그램 setvalue 는 change 미발생).
-  document.addEventListener('change', function (ev) {
-    var input = ev.target && ev.target.closest ? ev.target.closest('[name="measurement_date"]') : null;
-    if (!input) {
-      return;
-    }
-    var sheet = input.closest(SHEET_SEL);
-    if (!sheet) {
-      return;
-    }
-    var chips = sheet.querySelectorAll('[data-foms-call-log-date-chip]');
-    Array.prototype.forEach.call(chips, function (c) {
-      c.classList.remove('foms-call-log-date-chip--active');
-      c.setAttribute('aria-pressed', 'false');
-    });
-  });
+  window.__FOMS_CALL_LOG_BOUND = true; // noqa: FOMS1 — 옛 스크립트도 이 이름을 보고 한 번만 묶는다
+  document.addEventListener('click', onClick);
+  document.addEventListener('submit', onSubmit);
+  document.addEventListener('keydown', onKeydown);
+  document.addEventListener('change', onChange);
 }

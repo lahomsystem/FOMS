@@ -1,24 +1,52 @@
 /** 급한 전화에 붙일 주문을 찾는다. */
-import { offer } from '../../shell/hub';
+import { ask, offer } from '../../shell/hub';
+
+interface Picked {
+  /** 골라 넣은 줄의 속성에서 읽으면 없을 수도 있다. */
+  id: string | null;
+  label: string;
+}
+
+/** 통합 검색이 주는 한 줄. */
+interface Hit {
+  order_id?: number | string | null;
+  title?: string;
+  phone?: string;
+  address?: string;
+  stage_label?: string;
+}
+
+interface Found {
+  success?: boolean;
+  data?: { customer?: Hit[]; order?: Hit[]; drawing?: Hit[] };
+}
+
+interface Order {
+  id?: string | number | null;
+  label?: string | number;
+}
 
 const MODAL_ID = 'fomsUrgentCallModal';
 const SEARCH_MIN = 2;
 const SEARCH_DEBOUNCE_MS = 200;
 const SEARCH_LIMIT = 8;
-let current = null; // { id, label } | null
+let current: Picked | null = null;
 let searchSeq = 0;
-let searchTimer = null;
+let searchTimer: ReturnType<typeof setTimeout> | null = null;
 
-function q(sel) { const r = document.getElementById(MODAL_ID); return r ? r.querySelector(sel) : null; }
+function q<T extends Element = HTMLElement>(sel: string): T | null {
+  const root = document.getElementById(MODAL_ID);
+  return root ? root.querySelector<T>(sel) : null;
+}
 
-function toggle(el, on) { if (el) el.classList.toggle('d-none', !on); }
+function toggle(el: Element | null, on: boolean): void { if (el) el.classList.toggle('d-none', !on); }
 
-function orderLabel(id, name) {
+function orderLabel(id: number | string | null | undefined, name?: string): string {
   const n = String(name || '').replace(/^#\d+\s*·\s*/, '').trim();
   return '#' + id + (n ? ' ' + n : '');
 }
 
-function render() {
+function render(): void {
   const picked = q('[data-foms-urgent-order-picked]');
   const add = q('[data-foms-urgent-order-add]');
   const search = q('[data-foms-urgent-order-search]');
@@ -31,11 +59,12 @@ function render() {
   }
 }
 
-function collectHits(data) {
+function collectHits(data: Found | null): Hit[] {
   const groups = (data && data.data) || {};
-  const all = [].concat(groups.customer || [], groups.order || [], groups.drawing || []);
-  const seen = {};
-  const out = [];
+  const none: Hit[] = [];
+  const all = none.concat(groups.customer || [], groups.order || [], groups.drawing || []);
+  const seen: Record<string, boolean> = {};
+  const out: Hit[] = [];
   all.forEach(function (h) {
     if (!h || h.order_id == null || seen[h.order_id]) return;
     seen[h.order_id] = true;
@@ -44,19 +73,19 @@ function collectHits(data) {
   return out.slice(0, SEARCH_LIMIT);
 }
 
-function searchUrl(query) {
+function searchUrl(query: string | null): string {
   return '/api/foms/search?group=all&q=' + encodeURIComponent(String(query));
 }
 
 /** 미리 고른 주문의 고객명을 모르면 통합 검색으로 번호를 찾아 채운다(못 찾으면 #번호 그대로). */
-function resolveLabel(id) {
+function resolveLabel(id: string | null): void {
   fetch(searchUrl(id), { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
     .then(function (res) { return res.json(); })
     .then(function (data) {
       const hits = collectHits(data);
-      for (let i = 0; i < hits.length; i += 1) {
-        if (String(hits[i].order_id) === String(id) && current && String(current.id) === String(id)) {
-          current.label = orderLabel(id, hits[i].title);
+      for (const hit of hits) {
+        if (String(hit.order_id) === String(id) && current && String(current.id) === String(id)) {
+          current.label = orderLabel(id, hit.title);
           render();
           return;
         }
@@ -65,7 +94,7 @@ function resolveLabel(id) {
     .catch(function () { /* #번호 그대로 둔다 */ });
 }
 
-function renderResults(hits, query) {
+function renderResults(hits: Hit[], query: string): void {
   const box = q('[data-foms-urgent-order-results]');
   if (!box) return;
   box.textContent = '';
@@ -103,7 +132,7 @@ function renderResults(hits, query) {
   });
 }
 
-function showSearchError() {
+function showSearchError(): void {
   const box = q('[data-foms-urgent-order-results]');
   if (!box) return;
   box.textContent = '';
@@ -113,7 +142,7 @@ function showSearchError() {
   box.appendChild(err);
 }
 
-function runSearch(query) {
+function runSearch(query: string): void {
   const seq = ++searchSeq;
   fetch(searchUrl(query), { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
     .then(function (res) {
@@ -130,10 +159,10 @@ function runSearch(query) {
     });
 }
 
-/** @param {{id: (string|number), label: (string|undefined)}|null} order */
-function set(order) {
+function set(order: Order | null): void {
   const id = order && order.id != null ? String(order.id) : '';
-  current = /^\d+$/.test(id) ? { id: id, label: order.label ? String(order.label) : '' } : null;
+  // 번호가 숫자면 order 가 있다.
+  current = /^\d+$/.test(id) ? { id: id, label: order!.label ? String(order!.label) : '' } : null;
   if (current && !current.label) {
     current.label = '#' + current.id;
     render();
@@ -143,20 +172,20 @@ function set(order) {
   render();
 }
 
-function get() { return current ? { id: current.id, label: current.label } : null; }
+function get(): Picked | null { return current ? { id: current.id, label: current.label } : null; }
 
-function clear() { current = null; render(); }
+function clear(): void { current = null; render(); }
 
-function openSearch() {
+function openSearch(): void {
   toggle(q('[data-foms-urgent-order-add]'), false);
   toggle(q('[data-foms-urgent-order-search]'), true);
-  const input = q('[data-foms-urgent-order-q]');
+  const input = q<HTMLInputElement>('[data-foms-urgent-order-q]');
   if (input) { input.value = ''; if (typeof input.focus === 'function') input.focus(); }
   const box = q('[data-foms-urgent-order-results]');
   if (box) box.textContent = '';
 }
 
-function onInput(input) {
+function onInput(input: HTMLInputElement): void {
   const query = String(input.value || '').trim();
   if (searchTimer) clearTimeout(searchTimer);
   if (query.length < SEARCH_MIN) {
@@ -168,16 +197,15 @@ function onInput(input) {
   searchTimer = setTimeout(function () { runSearch(query); }, SEARCH_DEBOUNCE_MS);
 }
 
-function pick(hit) {
+function pick(hit: Element): void {
   current = { id: hit.getAttribute('data-foms-urgent-order-hit'), label: hit.getAttribute('data-order-label') || '' };
   render();
 }
 
 export function startUrgentCall(): void {
-  if (window.fomsUrgentOrder) return;
+  if (ask('fomsUrgentOrder')) return;
 
   offer('fomsUrgentOrder', {
-    /** @param {{id: (string|number), label: (string|undefined)}|null} order */
     set: set,
     get: get,
     clear: clear,

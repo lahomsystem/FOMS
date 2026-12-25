@@ -1,42 +1,30 @@
 /** 휴대폰 주문 상세의 사진과 파일. */
-import { offer } from '../../shell/hub';
+import { ask, offer } from '../../shell/hub';
 
-function escapeHtml(text) {
+interface Preview {
+  viewUrl: string;
+  label: string;
+  downloadUrl: string;
+}
+
+type Gallery = HTMLElement & { _fomsAttachmentPreviewBound?: boolean };
+
+let listening = false;
+
+function escapeHtml(text: string): string {
   if (!text) return "";
   const div = document.createElement("div");
   div.textContent = String(text);
   return div.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
-function ensureModalLifecycle(modalEl) {
-  if (!modalEl || typeof window.fomsBindAttachmentPreviewModalZoomReset !== "function") return;
-  window.fomsBindAttachmentPreviewModalZoomReset(modalEl, "erp-attachment-preview-body", {});
+function ensureModalLifecycle(modalEl: Element | null): void {
+  const bind = ask<(modal: Element, bodyId: string, options: object) => void>("fomsBindAttachmentPreviewModalZoomReset");
+  if (!modalEl || typeof bind !== "function") return;
+  bind(modalEl, "erp-attachment-preview-body", {});
 }
 
-function openAttachmentPreview(opts) {
-  const modalEl = document.getElementById("erpAttachmentPreviewModal");
-  const body = document.getElementById("erp-attachment-preview-body");
-  const dl = document.getElementById("erp-attachment-preview-download");
-  if (!modalEl || !body || !dl) return;
-
-  const viewUrl = opts.viewUrl || "";
-  if (!viewUrl) return;
-
-  const label = opts.label || "";
-  const downloadUrl = opts.downloadUrl || viewUrl;
-
-  // Mobile: route read-only image preview through GlobalImageViewer (blur + smooth zoom).
-  if (window.fomsIsMobileImageViewer && window.fomsIsMobileImageViewer()) {
-    window.GlobalImageViewer.open(
-      [{ view_url: viewUrl, download_url: downloadUrl, filename: label }],
-      0
-    );
-    return;
-  }
-
-  dl.href = downloadUrl;
-  dl.classList.toggle("d-none", !downloadUrl || downloadUrl === "#");
-
+function fillPreview(body: HTMLElement, viewUrl: string, label: string): void {
   body.innerHTML =
     '<img src="' +
     escapeHtml(viewUrl) +
@@ -46,17 +34,47 @@ function openAttachmentPreview(opts) {
     '<div class="small text-muted mt-2 erp-attachment-preview-caption">' +
     escapeHtml(label) +
     "</div>";
+}
+
+/** 휴대폰에서는 사진 보기 전용 창(흐린 바탕 · 부드러운 확대)으로 연다. 열었으면 true. */
+function openInPhoneViewer(viewUrl: string, downloadUrl: string, label: string): boolean {
+  const isPhoneViewer = ask<() => boolean>("fomsIsMobileImageViewer");
+  if (!isPhoneViewer || !isPhoneViewer()) return false;
+  const files = [{ view_url: viewUrl, download_url: downloadUrl, filename: label }];
+  // 휴대폰 뷰어라고 답하는 화면에는 뷰어도 실려 있다.
+  window.GlobalImageViewer!.open!(files, 0);
+  return true;
+}
+
+function openAttachmentPreview(opts: Preview): void {
+  const modalEl = document.getElementById("erpAttachmentPreviewModal");
+  const body = document.getElementById("erp-attachment-preview-body");
+  const dl = document.getElementById("erp-attachment-preview-download") as HTMLAnchorElement | null;
+  if (!modalEl || !body || !dl) return;
+
+  const viewUrl = opts.viewUrl || "";
+  if (!viewUrl) return;
+
+  const label = opts.label || "";
+  const downloadUrl = opts.downloadUrl || viewUrl;
+  if (openInPhoneViewer(viewUrl, downloadUrl, label)) return;
+
+  dl.href = downloadUrl;
+  dl.classList.toggle("d-none", !downloadUrl || downloadUrl === "#");
+  fillPreview(body, viewUrl, label);
 
   ensureModalLifecycle(modalEl);
-  if (window.fomsBindAttachmentPreviewImageZoom) {
-    window.fomsBindAttachmentPreviewImageZoom(body, { ensureModalReset: ensureModalLifecycle });
+  const bindZoom = ask<(body: Element, options: object) => void>("fomsBindAttachmentPreviewImageZoom");
+  if (bindZoom) {
+    bindZoom(body, { ensureModalReset: ensureModalLifecycle });
   }
 
-  const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+  // 틀 화면이 부트스트랩을 늘 먼저 싣는다.
+  const modal = window.bootstrap!.Modal!.getOrCreateInstance!(modalEl);
   modal.show();
 }
 
-function attachViewUrl(btn) {
+function attachViewUrl(btn: Element): string {
   return (
     btn.getAttribute("data-foms-attachment-view-url") ||
     btn.getAttribute("data-foms-lightbox-src") ||
@@ -64,39 +82,40 @@ function attachViewUrl(btn) {
   );
 }
 
-function bindGallery(galleryEl) {
-  // Capture the whole gallery so clicking one image opens a swipeable viewer.
-  const btns = Array.prototype.slice.call(
-    galleryEl.querySelectorAll("[data-foms-attachment-preview]")
-  );
+/** 여러 장이면 넘겨 볼 수 있는 창으로 연다(휴대폰은 밀기, 컴퓨터는 화살표). 열었으면 true. */
+function openSwipeViewer(btns: Element[], btn: Element): boolean {
+  const viewer = window.GlobalImageViewer;
+  if (!viewer || !viewer.open) return false;
+  const files = btns
+    .map(function (n) {
+      return {
+        view_url: attachViewUrl(n),
+        download_url: n.getAttribute("data-foms-attachment-download-url") || "",
+        filename:
+          n.getAttribute("data-foms-attachment-label") || n.getAttribute("title") || "이미지",
+      };
+    })
+    .filter(function (f) {
+      return !!f.view_url;
+    });
+  if (files.length <= 1) return false;
+  const clickedUrl = attachViewUrl(btn);
+  const startIndex = files.findIndex(function (f) {
+    return f.view_url === clickedUrl;
+  });
+  viewer.open(files, startIndex >= 0 ? startIndex : 0);
+  return true;
+}
+
+function bindGallery(galleryEl: Element): void {
+  // 사진 하나를 눌러도 넘겨 볼 수 있게 묶음의 사진을 모두 잡아 둔다.
+  const btns = Array.from(galleryEl.querySelectorAll<HTMLElement>("[data-foms-attachment-preview]"));
   btns.forEach(function (btn) {
     if (btn.dataset.fomsAttachmentPreviewBound === "1") return;
     btn.dataset.fomsAttachmentPreviewBound = "1";
     btn.addEventListener("click", function (ev) {
       ev.preventDefault();
-      // Multi-image gallery → GlobalImageViewer (mobile swipe / PC arrows) for sibling nav.
-      if (window.GlobalImageViewer && window.GlobalImageViewer.open) {
-        const files = btns
-          .map(function (n) {
-            return {
-              view_url: attachViewUrl(n),
-              download_url: n.getAttribute("data-foms-attachment-download-url") || "",
-              filename:
-                n.getAttribute("data-foms-attachment-label") || n.getAttribute("title") || "이미지",
-            };
-          })
-          .filter(function (f) {
-            return !!f.view_url;
-          });
-        if (files.length > 1) {
-          const clickedUrl = attachViewUrl(btn);
-          const startIndex = files.findIndex(function (f) {
-            return f.view_url === clickedUrl;
-          });
-          window.GlobalImageViewer.open(files, startIndex >= 0 ? startIndex : 0);
-          return;
-        }
-      }
+      if (openSwipeViewer(btns, btn)) return;
       openAttachmentPreview({
         viewUrl: attachViewUrl(btn),
         label:
@@ -107,7 +126,7 @@ function bindGallery(galleryEl) {
   });
 }
 
-function activateAttachTab(panel, tabKey) {
+function activateAttachTab(panel: Element, tabKey: string): void {
   panel.querySelectorAll("[data-foms-mobile-attach-tab]").forEach(function (tabBtn) {
     const active = tabBtn.getAttribute("data-foms-mobile-attach-tab") === tabKey;
     tabBtn.classList.toggle("is-active", active);
@@ -119,7 +138,7 @@ function activateAttachTab(panel, tabKey) {
   });
 }
 
-function bindAttachPanel(panel) {
+function bindAttachPanel(panel: HTMLElement): void {
   if (panel.dataset.fomsMobileAttachPanelBound === "1") return;
   panel.dataset.fomsMobileAttachPanelBound = "1";
 
@@ -142,9 +161,9 @@ function bindAttachPanel(panel) {
   });
 }
 
-function mountAll(root) {
-  (root || document).querySelectorAll("[data-foms-mobile-attach-panel]").forEach(bindAttachPanel);
-  (root || document).querySelectorAll("[data-foms-attachment-preview-gallery]").forEach(function (gallery) {
+function mountAll(root?: ParentNode | null): void {
+  (root || document).querySelectorAll<HTMLElement>("[data-foms-mobile-attach-panel]").forEach(bindAttachPanel);
+  (root || document).querySelectorAll<Gallery>("[data-foms-attachment-preview-gallery]").forEach(function (gallery) {
     if (gallery._fomsAttachmentPreviewBound) return;
     gallery._fomsAttachmentPreviewBound = true;
     bindGallery(gallery);
@@ -159,11 +178,14 @@ export function startMobileAttachments(): void {
   } else {
     mountAll(document);
   }
-  document.body.addEventListener("htmx:afterSwap", function () {
-    mountAll(document);
-  });
-  document.addEventListener("foms:main-content-swapped", function () {
-    mountAll(document);
-  });
+  if (!listening) {
+    listening = true;
+    document.body.addEventListener("htmx:afterSwap", function () {
+      mountAll(document);
+    });
+    document.addEventListener("foms:main-content-swapped", function () {
+      mountAll(document);
+    });
+  }
   offer('fomsMountMobileDetailAttachmentPreview', mountAll, { forOldScripts: true });
 }

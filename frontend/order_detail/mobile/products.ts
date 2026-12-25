@@ -3,7 +3,9 @@
 const PRODUCT_ROW = "[data-foms-product-item]";
 const PRODUCT_TOGGLE = "[data-foms-product-toggle]";
 
-function toggleProduct(row) {
+let listening = false;
+
+function toggleProduct(row: Element): void {
   const collapsed = row.classList.toggle("foms-product-item--collapsed");
   const head = row.querySelector(PRODUCT_TOGGLE);
   const expand = row.querySelector(".foms-product-item__expand");
@@ -16,7 +18,7 @@ function toggleProduct(row) {
   }
 }
 
-function bindProductRow(row) {
+function bindProductRow(row: HTMLElement): void {
   if (row.dataset.fomsMobileProductBound === "1") {
     return;
   }
@@ -31,15 +33,16 @@ function bindProductRow(row) {
     toggleProduct(row);
   });
   head.addEventListener("keydown", function (ev) {
-    if (ev.key === "Enter" || ev.key === " ") {
+    const key = (ev as KeyboardEvent).key;
+    if (key === "Enter" || key === " ") {
       ev.preventDefault();
       toggleProduct(row);
     }
   });
 }
 
-function initMobileDetailProducts(root) {
-  (root || document).querySelectorAll(PRODUCT_ROW).forEach(bindProductRow);
+function initMobileDetailProducts(root?: ParentNode | null): void {
+  (root || document).querySelectorAll<HTMLElement>(PRODUCT_ROW).forEach(bindProductRow);
 }
 
 export function startMobileProducts(): void {
@@ -50,7 +53,10 @@ export function startMobileProducts(): void {
   } else {
     initMobileDetailProducts(document);
   }
-  document.addEventListener("foms:main-content-swapped", function () {
-    initMobileDetailProducts(document);
-  });
+  if (!listening) {
+    listening = true;
+    document.addEventListener("foms:main-content-swapped", function () {
+      initMobileDetailProducts(document);
+    });
+  }
 }

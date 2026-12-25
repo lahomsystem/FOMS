@@ -38,3 +38,5 @@
 - 맡은 파일의 시험은 화면 요소를 새것으로 바꾼 뒤 `start…()` 를 다시 불러 옛 스크립트를 다시 실은 것과 견준다. `vi.resetModules()` 뒤에 main.ts 를 다시 부르는 시험은 총괄이 main.ts 를 이을 때 쓴다. '저장이 끝나기 전에 다른 화면으로 갔다가 돌아와 같은 칸 고치기', '창이나 되돌리기 띠가 떠 있을 때 화면 옮기기'를 옛것과 견준다.
 - 보고에 한 줄로 적는다: 무엇을 봤고, 무엇을 고쳤는지. 다른 곳이 없으면 "봤고 같다".
 - 한 번만 묶거나 body 에 붙이는 옛 스크립트(작업 이름): d1 foms-order-timeline-sheet · foms-call-filter · foms-call-log / d3 erp-dashboard-attachments · core · detail-dom / e3 erp-order-shared(다섯 표시) / e4 inline-edit · erp-order-autosave · erp-order-cohort · order-detail-fragment / e5 order-items-md · erp-items-master-detail · erp-spec-calc · erp-spec-picker · erp-wdc-split / e6 erp-send-trace / e7 estimate-preview / e8 as-drift-banner · erp-as-drawing-panel · erp-channel-push-confirm · erp-item-construction-done · erp-measure-done / g3 order-change-reason / n5 wizard-attachments · wizard-send / t4 erp-stage-override / x1 mobile-detail-delete
+
+시작 파일을 이을 때(d1w): 휴대폰 주문 상세 틀에서 startMobileAttachments · startMobileProducts · startMobileQuest, 대시보드에서 startCallLog · startCallFilter, 앱 틀에서 startTimelineSheet, 모든 화면에서 startUrgentCall 을 부른다. 뒤의 넷은 주문 상세가 아닌 화면에서도 돌아야 하니 따로 묶음을 두고 order-needs.tsv 에 갈림 줄을 적는다.
