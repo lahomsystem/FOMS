@@ -56,6 +56,7 @@ class TableFile:
 
     Attributes:
         moves: 이미 있는 새 파일 → 거기로 옮기는 줄.
+        pages: 템플릿 안의 스크립트를 옮긴 표이면, 새 스크립트가 ``data-*`` 를 읽는 새 템플릿.
         waiting: 아직 만들지 않은 새 파일 → 거기로 옮길 줄.
         is_broken: 읽을 수 없는 표인가.
     """
@@ -63,6 +64,7 @@ class TableFile:
     path: Path
     moves: dict[str, list[str]] = field(default_factory=dict)
     waiting: dict[str, list[str]] = field(default_factory=dict)
+    pages: list[str] = field(default_factory=list)
     is_broken: bool = False
 
     @property
@@ -71,8 +73,8 @@ class TableFile:
 
     @property
     def scripts(self) -> list[str]:
-        """이 표에 나오는 옛 · 새 화면 스크립트."""
-        return [*dict.fromkeys([*self.sources(*SCRIPTS).values(), *(new for new in self.moves if new.endswith(SCRIPTS))])]
+        """이 표에서 화면 스크립트를 견줄 때 읽는 파일."""
+        return [*dict.fromkeys([*self.sources(*SCRIPTS).values(), *(new for new in self.moves if new.endswith(SCRIPTS)), *self.pages])]
 
     @property
     def compared(self) -> set[str]:
@@ -94,7 +96,8 @@ class TableFile:
 
 
 def _sources(moves: dict[str, list[str]], endings: tuple[str, ...]) -> dict[str, str]:
-    return {line: line.partition(":")[0] for new, lines in moves.items() if new.endswith(endings) for line in lines}
+    # 템플릿 안의 스크립트는 "templates/x.html#2:이름" 으로 적는다.
+    return {line: line.partition(":")[0].partition("#")[0] for new, lines in moves.items() if new.endswith(endings) for line in lines}
 
 
 class Repo:
@@ -143,13 +146,22 @@ def working(tables: list[TableFile]) -> list[TableFile]:
 
 def _table_file(root: Path, path: Path) -> TableFile:
     try:
-        written = {new: list(part["from"]) for new, part in json.loads(path.read_text(encoding="utf-8"))["moves"].items()}
+        found = json.loads(path.read_text(encoding="utf-8"))
+        written = {new: list(part["from"]) for new, part in found["moves"].items()}
         moves = {new: lines for new, every in written.items() if (lines := [line for line in every if not line.startswith(NEW_SCRIPTS)])}
         there = {new for new in moves if (root / new).is_file()}
-        return TableFile(path, {new: moves[new] for new in moves if new in there}, {new: moves[new] for new in moves if new not in there})
+        table = TableFile(path, {new: moves[new] for new in moves if new in there}, {new: moves[new] for new in moves if new not in there})
+        if any(old.endswith(".html") for old in table.sources(*SCRIPTS).values()):
+            table.pages = _pages(root, [*written, *found.get("screens", [])])
+        return table
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         # 왜 틀렸는지는 표를 견줄 때 read_table 이 알린다.
         return TableFile(path, is_broken=True)
+
+
+def _pages(root: Path, names: list[str]) -> list[str]:
+    """이미 있는 새 템플릿. ``screens`` 에는 ``*`` 도 쓸 수 있다."""
+    return sorted({page.relative_to(root).as_posix() for name in names if name.endswith(".html") for page in root.glob(name)})
 
 
 def look_at_table(repo: Repo, table: TableFile, others: list[TableFile], missing: list[Place], before: SeenTable | None = None) -> SeenTable:
@@ -163,13 +175,14 @@ def look_at_table(repo: Repo, table: TableFile, others: list[TableFile], missing
     """
     tree = repo.tree
     seen = SeenTable(repo.text_id(table.path.relative_to(repo.root).as_posix()))
-    _look_at_python(read_table(table.path, tree, missing, table.moves), tree, seen)
+    moves = read_table(table.path, tree, missing, table.moves)
+    _look_at_python(moves, tree, seen)
     if before and before.text == seen.text and not changed_scripts(repo, table, before):
         seen.pairs |= {key: pair for key, pair in before.pairs.items() if key.partition(" → ")[2].partition(":")[0].endswith(SCRIPTS)}
         seen.rest = before.rest
     elif table.scripts:
         _look_at_scripts(repo, table, others, seen)
-    seen.reads = {path: repo.text_id(path) for path in [*tree.opened, *table.scripts]}
+    seen.reads = {path: repo.text_id(path) for path in [*tree.opened, *table.scripts, *(path.relative_to(repo.root).as_posix() for path in moves.after)]}
     return seen
 
 
@@ -205,8 +218,8 @@ def moved_names(tables: list[TableFile]) -> dict[str, frozenset[str]]:
 
 
 def planned_scripts(tables: list[TableFile]) -> set[str]:
-    """표에 나오는 옛 스크립트. 표에 없는 부분까지 표가 본다."""
-    return {path for table in tables for path in table.planned(*SCRIPTS).values()}
+    """표에 나오는 옛 스크립트. 표에 없는 부분까지 표가 본다. 템플릿은 스크립트 말고도 볼 것이 있어 넣지 않는다."""
+    return {path for table in tables for path in table.planned(*SCRIPTS).values() if not path.endswith(SHEETS)}
 
 
 def look_at_file(repo: Repo, path: str, moved: frozenset[str]) -> list[str]:

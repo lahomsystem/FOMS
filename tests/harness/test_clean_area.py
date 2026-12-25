@@ -87,6 +87,12 @@ BAD = {
     "global": (SERVICE, "TOTAL = 0\n\n\ndef total(prices):\n    global TOTAL\n    TOTAL = sum(prices)\n    return TOTAL\n", "PLW0603"),
     "글자로 적은 전화": ("templates/sample/page.html", GOOD["templates/sample/page.html"] + "<p>02-000-0000</p>\n", "글자로 적었다"),
     "글자로 적은 회사 이름": ("frontend/sample/page.ts", 'export const go = (): string => "라홈";\n', "글자로 적었다"),
+    "설명글 아닌 여러 줄 글자": (SERVICE, GOOD[SERVICE] + '''\nHELLO = str(\n    """라홈 안내""")\n''', "글자로 적었다"),
+    "주석 같은 글자": (SERVICE, GOOD[SERVICE] + '\nHELLO = "# 라홈"\n', "글자로 적었다"),
+    "설명글 옆 글자": (SERVICE, 'def total(prices):\n    """합계."""; return "라홈"\n', "글자로 적었다"),
+    "주석 뒤 줄의 글자": ("frontend/sample/page.ts", '// 인사\nexport const go = (): string => "라홈";\n', "글자로 적었다"),
+    "주석 같은 화면 글자": ("frontend/sample/page.ts", 'export const go = (): string => "// 라홈 /* 라홈 */";\n', "글자로 적었다"),
+    "화면 틀의 주석 뒤 글자": ("templates/sample/page.html", GOOD["templates/sample/page.html"] + "{# 인사 #}<p>라홈</p><!-- 끝 -->\n", "글자로 적었다"),
     "타입 끄기": ("frontend/sample/page.ts", "const x: any = 1;\n", "타입 검사를 끈"),
 }
 
@@ -126,6 +132,17 @@ def test_an_exception_with_a_reason_passes(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize("path, text", [
+    (SERVICE, '"""라홈 화면."""\n' + GOOD[SERVICE] + "\n# 라홈에서 쓰는 값\nLIMIT = 1  # lahom · 02-000-0000\n"),
+    (SERVICE, GOOD[SERVICE] + '\n\nclass Box:\n    """라홈 상자."""\n\n    def 값(self) -> int:\n        """라홈."""\n        return 1\n\n\nX = Box\n'),
+    ("frontend/sample/page.ts", "// 라홈 화면\n/* 라홈\n   lahom */\nexport const go = (): void => {}; // 라홈\n"),
+    ("templates/sample/page.html", GOOD["templates/sample/page.html"] + "{# 라홈 #}\n<!-- 라홈\n  lahom -->\n"),
+])
+def test_a_company_name_in_a_note_is_not_counted(tmp_path: Path, path: str, text: str) -> None:
+    assert not found(build(tmp_path, {**GOOD, path: text}))
+
+
+@pytest.mark.parametrize("path, text", [
+    (SERVICE, GOOD[SERVICE] + "\nSEEN: dict[int, str] = {}  # noqa: FOMS1 — 시작할 때 한 번 채우는 표다\n"),
     (SERVICE, GOOD[SERVICE] + '\nKEY = "lahom"  # noqa: FOMS1 — 화면이 읽는 답의 이름이다\n'),
     ("frontend/sample/page.css", ".sample-total { color: red !important; } /* noqa: FOMS1 — Bootstrap 이 강제한다 */\n"),
     ("frontend/sample/page.ts", 'export const go = (): string => "lahom"; // noqa: FOMS1 — 서버가 주는 이름이다\n'),
