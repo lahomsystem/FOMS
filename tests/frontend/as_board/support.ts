@@ -1,0 +1,275 @@
+/** 옛 AS 화면 스크립트와 새 스크립트를 같은 화면에서 같은 동작으로 돌려 견준다. */
+import { readFileSync } from 'node:fs';
+
+import { afterEach, expect, vi } from 'vitest';
+
+import { json } from '../support/server';
+import { nextTurn } from '../support/turn';
+
+export { cut, json, page } from '../support/server';
+
+const OLD_SCRIPT = readFileSync('static/js/cs/as-dashboard.js', 'utf8').replace(/\r\n/g, '\n');
+/** 시험의 오늘. */
+const NOW = new Date('2026-12-15T01:00:00Z');
+const TICKING = ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'] as const;
+/** 옛 스크립트가 "한 번만 켰다"고 적어 두거나 밖에 내놓는 이름. 다음 화면을 켜기 전에 지운다. */
+const OLD_NAMES = [
+  '__fomsAsDashboardAbortController', '__asAvailPopoverWired', '__FOMS_AS_CARD_LAZY_BOUND', '__FOMS_AS_PC_TABLE_MQ_BOUND',
+  '__FOMS_AS_TIMELINE_BOUND', '__fomsAsLoadDeferredPcTable', '__fomsAsRebindLazyCard', '__fomsRefreshRoundChart',
+  'deleteAttachmentFromCategoryAs', 'openAttachmentFromCategoryAs', 'selectAttachmentCategoryAs', 'fomsHub',
+];
+const SETTINGS = { success: true, settings: { construction_workers: ['김철수', '이영희'], as_technicians: ['홍길동'] } };
+
+type Answer = () => Response;
+/** 답 하나, 또는 차례대로 줄 답 여럿. 마지막 답은 계속 쓴다. */
+export type Answers = Record<string, Answer | Answer[]>;
+
+export interface Options {
+  html: string;
+  answers?: Answers;
+  /** 화면 주소의 물음표 뒤. */
+  query?: string;
+  /** 확인 창에서 고를 답. 정하지 않으면 '확인'이다. */
+  confirms?: boolean[];
+  /** 까닭을 묻는 창에 적을 글. 취소는 null 이다. */
+  reason?: string | null;
+  /** 창 너비가 PC 이면 참(기본). */
+  wide?: boolean;
+  /** PC 표가 가려진 화면이면 참. */
+  hidden?: boolean;
+  /** 다른 스크립트가 내놓는 것. 적는 목록을 받아 만든다. */
+  tools?: (note: (what: string, detail?: unknown) => void) => Record<string, unknown>;
+  /** 스크립트를 켜기 전에 할 일. */
+  before?: () => void;
+}
+
+export interface Stage {
+  /** 지금 화면을 적어 둔다. */
+  keep(): void;
+  settle(): Promise<void>;
+  /** 시계를 돌린다. */
+  pass(ms: number): Promise<void>;
+  press(selector: string): Promise<void>;
+  /** 값을 넣고 알린다. */
+  put(selector: string, value: string, ...events: string[]): Promise<void>;
+  key(selector: string, name: string, more?: KeyboardEventInit): Promise<void>;
+  /** 이벤트 하나를 보낸다. 막혔으면 거짓이다. */
+  send(selector: string, event: Event): Promise<boolean>;
+}
+
+export interface Seen {
+  log: unknown[];
+  screens: string[];
+}
+
+function bodyOf(body: BodyInit | null | undefined): unknown {
+  if (typeof body === 'string') return JSON.parse(body);
+  if (!(body instanceof FormData)) return body ?? null;
+  return [...body.entries()].map(([name, value]) => [name, typeof value === 'string' ? value : `파일 ${value.name}`]);
+}
+
+function headersOf(headers: HeadersInit | undefined): string[] {
+  return [...new Headers(headers).entries()].map(([name, value]) => `${name.toLowerCase()}: ${value}`).sort();
+}
+
+/** 화면 전체를 글로 옮긴다. 보이지 않는 줄바꿈과 스크립트를 켰다는 표시는 빼고, 속성은 이름 차례로 적는다. */
+function snapshot(): string {
+  const copy = document.body.cloneNode(true) as HTMLElement;
+  const fields = [...document.body.querySelectorAll<HTMLInputElement>('input, select, textarea, button')];
+  copy.querySelectorAll('input, select, textarea, button').forEach((field, index) => {
+    const live = fields[index];
+    if (!live) return;
+    field.setAttribute('now', `${live.type === 'file' ? live.files?.length : live.value}|${live.checked === true}|${live.disabled}`);
+    if (live === document.activeElement) field.setAttribute('focused', '');
+  });
+  copy.querySelectorAll('[data-started]').forEach((root) => root.removeAttribute('data-started'));
+  copy.querySelectorAll('*').forEach((element) => {
+    if (element.getAttribute('class')?.trim() === '') element.removeAttribute('class');
+    if (element.getAttribute('style')?.trim() === '') element.removeAttribute('style');
+    const attributes = [...element.attributes].sort((a, b) => a.name.localeCompare(b.name));
+    for (const { name } of attributes) element.removeAttribute(name);
+    for (const { name, value } of attributes) element.setAttribute(name, value);
+  });
+  return copy.innerHTML.replace(/\s*\n\s*/g, '').replace(/ +/g, ' ').replace(/></g, '>\n<');
+}
+
+/** `document` 와 `window` 에 단 것을 적어 두었다가 한꺼번에 뗀다. 옛 스크립트는 스스로 떼지 않는 것이 있다. */
+function watchListeners(): { left(): string[]; dropAll(): void } {
+  const live: { target: EventTarget; name: string; handler: unknown; options: unknown }[] = [];
+  const spies = [document, document.body, window].flatMap((target) => {
+    const add = target.addEventListener.bind(target);
+    const drop = target.removeEventListener.bind(target);
+    const added = vi.spyOn(target as Document, 'addEventListener').mockImplementation((name: string, handler: unknown, options?: unknown) => {
+      live.push({ target, name, handler, options });
+      add(name, handler as EventListener, options as AddEventListenerOptions);
+    });
+    const dropped = vi.spyOn(target as Document, 'removeEventListener').mockImplementation((name: string, handler: unknown, options?: unknown) => {
+      const at = live.findIndex((one) => one.target === target && one.name === name && one.handler === handler);
+      if (at >= 0) live.splice(at, 1);
+      drop(name, handler as EventListener, options as EventListenerOptions);
+    });
+    return [added, dropped];
+  });
+  return {
+    left: () => live.map((one) => one.name),
+    dropAll: () => {
+      for (const one of [...live]) one.target.removeEventListener(one.name, one.handler as EventListener, one.options as EventListenerOptions);
+      for (const spy of spies) spy.mockRestore();
+    },
+  };
+}
+
+function fakeServer(answers: Answers, log: unknown[], missing: string[]): void {
+  const waiting = new Map(Object.entries({ 'GET /api/erp/shipment-settings': json(SETTINGS), ...answers })
+    .map(([route, answer]) => [route, Array.isArray(answer) ? [...answer] : [answer]]));
+  vi.stubGlobal('fetch', async (input: RequestInfo | URL, init: RequestInit = {}) => {
+    const url = new URL(String(input), 'https://foms.test');
+    const route = `${init.method ?? 'GET'} ${url.pathname}`;
+    log.push([route, url.search, bodyOf(init.body), headersOf(init.headers)]);
+    const queue = waiting.get(route);
+    if (!queue) missing.push(route);
+    const answer = queue && queue.length > 1 ? queue.shift() : queue?.[0];
+    if (!answer) throw new Error(`답을 정하지 않은 요청입니다: ${route}`);
+    return answer();
+  });
+}
+
+/** 알림이 뜰 때의 글과 색, 열린 창을 적는다. */
+function fakeBootstrap(log: unknown[]): object {
+  const shown = (kind: string) => class {
+    static getInstance(): null { return null; }
+    static getOrCreateInstance(element: Element): object { return new this(element); }
+    constructor(private readonly element: Element, private readonly options?: object) {}
+    show(): void {
+      const text = kind === '알림' ? this.element.textContent?.replace(/\s+/g, ' ').trim() : '';
+      log.push([kind, this.element.id, text, this.element.className, this.options ?? null]);
+    }
+    hide(): void { log.push([`${kind} 닫기`, this.element.id]); }
+  };
+  return { Toast: shown('알림'), Modal: shown('창') };
+}
+
+function fakeBrowser({ confirms = [], wide = true, hidden = false, reason = '', tools }: Options, log: unknown[]): void {
+  const left = [...confirms];
+  vi.stubGlobal('confirm', (text: string) => {
+    const answer = left.shift() ?? true;
+    log.push(['확인', text, answer]);
+    return answer;
+  });
+  vi.stubGlobal('alert', (text: string) => { log.push(['경고', text]); });
+  vi.stubGlobal('prompt', (text: string) => { log.push(['묻기', text]); return reason; });
+  vi.stubGlobal('open', (...address: unknown[]) => { log.push(['새 창', ...address]); });
+  vi.stubGlobal('bootstrap', fakeBootstrap(log));
+  vi.stubGlobal('matchMedia', (media: string) => ({
+    media, matches: media.includes('pointer') || wide, addEventListener: () => undefined, addListener: () => undefined, removeEventListener: () => undefined,
+  }));
+  Element.prototype.scrollIntoView = function scroll(this: Element, options) { log.push(['보이게 옮김', this.id || this.className, options]); };
+  Object.defineProperty(HTMLElement.prototype, 'offsetParent', { configurable: true, get: () => (hidden ? null : document.body) });
+  vi.spyOn(window.location, 'href', 'set').mockImplementation((address) => { log.push(['주소 옮김', address]); });
+  const note = (what: string, detail?: unknown): void => { log.push([what, detail]); };
+  for (const [name, tool] of Object.entries(tools?.(note) ?? {})) vi.stubGlobal(name, tool);
+}
+
+async function settle(): Promise<void> {
+  for (let turn = 0; turn < 6; turn += 1) await nextTurn();
+}
+
+function found(selector: string): HTMLElement {
+  const element = document.querySelector<HTMLElement>(selector);
+  if (!element) throw new Error(`화면에 없는 자리입니다: ${selector}`);
+  return element;
+}
+
+function stageOf(screens: string[]): Stage {
+  const send = async (selector: string, event: Event): Promise<boolean> => {
+    const passed = found(selector).dispatchEvent(event);
+    await settle();
+    return passed;
+  };
+  return {
+    settle,
+    send,
+    keep: () => { screens.push(snapshot()); },
+    pass: async (ms) => { await vi.advanceTimersByTimeAsync(ms); await settle(); },
+    press: async (selector) => { found(selector).click(); await settle(); },
+    put: async (selector, value, ...events) => {
+      (found(selector) as HTMLInputElement).value = value;
+      for (const name of events) await send(selector, new Event(name, { bubbles: name !== 'blur' }));
+    },
+    key: async (selector, name, more = {}) => {
+      await send(selector, new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true, ...more }));
+    },
+  };
+}
+
+async function startOld(): Promise<void> {
+  new Function(OLD_SCRIPT)();
+}
+
+async function startNew(): Promise<void> {
+  vi.resetModules();
+  await import('../../../frontend/as_board/main');
+}
+
+function clear(): void {
+  for (const name of OLD_NAMES) Reflect.deleteProperty(window, name);
+  localStorage.clear();
+  sessionStorage.clear();
+  document.cookie = 'foms_as_timeline_hint_dismissed=; max-age=0; path=/';
+  document.body.innerHTML = '';
+}
+
+/** 화면을 떠난다. 새 스크립트가 남긴 이벤트의 이름을 돌려준다. */
+async function leave(listeners: ReturnType<typeof watchListeners>): Promise<string[]> {
+  document.body.innerHTML = '';
+  document.dispatchEvent(new Event('foms:main-content-swapped'));
+  await settle();
+  const left = listeners.left();
+  listeners.dropAll();
+  return left;
+}
+
+type Act = (stage: Stage) => Promise<void> | void;
+
+async function play(start: () => Promise<void>, act: Act, options: Options): Promise<Seen & { left: string[] }> {
+  clear();
+  vi.useFakeTimers({ toFake: [...TICKING], now: NOW });
+  const log: unknown[] = [];
+  const screens: string[] = [];
+  const missing: string[] = [];
+  window.history.replaceState(null, '', `/erp/as${options.query ?? ''}`);
+  document.body.innerHTML = options.html;
+  const listeners = watchListeners();
+  fakeServer(options.answers ?? {}, log, missing);
+  fakeBrowser(options, log);
+  options.before?.();
+  await start();
+  await settle();
+  const stage = stageOf(screens);
+  await act(stage);
+  await settle();
+  stage.keep();
+  const left = await leave(listeners);
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  expect(missing, '답을 정하지 않은 요청이 있습니다').toEqual([]);
+  return { log, screens, left };
+}
+
+/** 옛것과 새것에 같은 일을 시켜 화면과 일어난 일이 같은지 본다. 새것이 남긴 이벤트가 있어도 안 된다. */
+export async function expectSame(options: Options, act: Act = () => undefined): Promise<Seen> {
+  const old = await play(startOld, act, options);
+  const fresh = await play(startNew, act, options);
+  expect(fresh.log).toEqual(old.log);
+  expect(fresh.screens).toEqual(old.screens);
+  expect(fresh.left, '화면을 떠난 뒤 남은 이벤트').toEqual([]);
+  return { log: old.log, screens: old.screens };
+}
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  document.body.innerHTML = '';
+});
