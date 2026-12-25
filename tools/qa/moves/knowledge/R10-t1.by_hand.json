@@ -1,0 +1,54 @@
+{
+  "templates/brain/ds/agents.html": {
+    "why": "스크립트와 스타일을 화면마다 한 묶음으로 싣는다. 나머지 글자는 옛 화면과 같다.",
+    "test": "tests/domains/test_knowledge_screens_same.py::test_every_screen_draws_the_same_page"
+  },
+  "templates/brain/ds/ask.html": {
+    "why": "스크립트와 스타일을 화면마다 한 묶음으로 싣는다. 나머지 글자는 옛 화면과 같다.",
+    "test": "tests/domains/test_knowledge_screens_same.py::test_every_screen_draws_the_same_page"
+  },
+  "templates/brain/ds/inbox.html": {
+    "why": "스크립트와 스타일을 화면마다 한 묶음으로 싣는다. 나머지 글자는 옛 화면과 같다.",
+    "test": "tests/domains/test_knowledge_screens_same.py::test_every_screen_draws_the_same_page"
+  },
+  "templates/brain/ds/item.html": {
+    "why": "스크립트와 스타일을 화면마다 한 묶음으로 싣는다. 나머지 글자는 옛 화면과 같다.",
+    "test": "tests/domains/test_knowledge_screens_same.py::test_every_screen_draws_the_same_page"
+  },
+  "templates/brain/ds/layout.html": {
+    "why": "스크립트와 스타일을 화면마다 한 묶음으로 싣는다. 나머지 글자는 옛 화면과 같다.",
+    "test": "tests/domains/test_knowledge_screens_same.py::test_every_screen_draws_the_same_page"
+  },
+  "templates/brain/ds/onto.html": {
+    "why": "스크립트와 스타일을 화면마다 한 묶음으로 싣는다. 나머지 글자는 옛 화면과 같다.",
+    "test": "tests/domains/test_knowledge_screens_same.py::test_every_screen_draws_the_same_page"
+  },
+  "templates/brain/ds/request.html": {
+    "why": "스크립트와 스타일을 화면마다 한 묶음으로 싣는다. 나머지 글자는 옛 화면과 같다.",
+    "test": "tests/domains/test_knowledge_screens_same.py::test_every_screen_draws_the_same_page"
+  },
+  "templates/brain/ds/search.html": {
+    "why": "스크립트와 스타일을 화면마다 한 묶음으로 싣는다. 나머지 글자는 옛 화면과 같다.",
+    "test": "tests/domains/test_knowledge_screens_same.py::test_every_screen_draws_the_same_page"
+  },
+  "templates/brain/ds/partials/agents_evals.html": {
+    "why": "옛 조각이 저마다 싣던 스크립트와 스타일을 화면의 묶음 하나로 모았다. 나머지 글자는 옛 화면과 같다.",
+    "test": "tests/domains/test_knowledge_screens_same.py::test_every_screen_draws_the_same_page"
+  },
+  "templates/brain/ds/partials/inbox_erp_nav.html": {
+    "why": "옛 조각이 저마다 싣던 스크립트와 스타일을 화면의 묶음 하나로 모았다. 나머지 글자는 옛 화면과 같다.",
+    "test": "tests/domains/test_knowledge_screens_same.py::test_every_screen_draws_the_same_page"
+  },
+  "templates/brain/ds/partials/inbox_erp_section.html": {
+    "why": "옛 조각이 저마다 싣던 스크립트와 스타일을 화면의 묶음 하나로 모았다. 나머지 글자는 옛 화면과 같다.",
+    "test": "tests/domains/test_knowledge_screens_same.py::test_every_screen_draws_the_same_page"
+  },
+  "templates/brain/ds/partials/inbox_main.html": {
+    "why": "옛 조각이 저마다 싣던 스크립트와 스타일을 화면의 묶음 하나로 모았다. 나머지 글자는 옛 화면과 같다.",
+    "test": "tests/domains/test_knowledge_screens_same.py::test_every_screen_draws_the_same_page"
+  },
+  "templates/brain/ds/partials/inbox_side.html": {
+    "why": "옛 조각이 저마다 싣던 스크립트와 스타일을 화면의 묶음 하나로 모았다. 나머지 글자는 옛 화면과 같다.",
+    "test": "tests/domains/test_knowledge_screens_same.py::test_every_screen_draws_the_same_page"
+  }
+}
