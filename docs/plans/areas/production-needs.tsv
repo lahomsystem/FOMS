@@ -1,0 +1,21 @@
+이름	무엇을 하는 것	쓰는 곳	비슷한 옛 코드
+템플릿에서 '이 구역이 새 코드인가' 묻기	옛 조각 템플릿 맨 위 한 줄로 새 조각에 넘길지 정한다. 남의 화면에 끼는 조각을 스위치로 가르는 하나뿐인 길	packing · remake 조각(시공 화면 5 · 출고 화면 2가 끼움), 현장 알람 조각	foms/platform/area_switch.py 의 uses_new (넷째 구역 R4-c0 과 같은 것)
+현황판 캐시 비우기	주문이 바뀌면 그 주문이 걸린 현황판 묶음의 캐시를 비운다	production_steps(공장 완료 · 날짜별 완료 · AS 완료) · remake · production_marks(검수 사진)	foms/services/dashboard_cache.py 의 invalidate_order_dashboard_families · invalidate_dashboard_families · DASHBOARD_FAMILY_PRODUCTION
+알림 한 묶음 보내기	종 알림(실시간) · 폰 푸시 대기열 · 종 배지 캐시 비우기를 한 문으로. 시험 때 이 한 자리만 막으면 바깥으로 아무것도 안 나간다	production_base(현장 알람 · 바뀐 것 알림) · production_steps(불량 알림) · remake(재제작 알림)	realtime_notifications.emit_erp_notification_to_users · push_sender.enqueue_push_for_notification · invalidate_badge_cache_for_user_ids
+저장소 문	파일이 있는지 · 읽기 · 비공개로 쓰기 · 지우기 · 내려받기 주소	production_floor(작은 그림) · production_marks(검수 사진)	foms/services/storage.py 의 get_storage · object_exists · read_file_bytes · put_private_bytes · delete_file · get_download_url
+곁일 대기열에 넣기	저장이 끝난 뒤에 할 일(파일 지우기)을 대기열에 넣는다. 대기열 함수 길은 글자로 저장되니 옛 길을 그대로 쓴다	production_marks(검수 사진 지우기)	foms/services/sidefx_outbox.py 의 enqueue_side_effect(effect_type='STORAGE_DELETE') · ATTACHMENT_PURGE_GRACE
+기능 스위치 · 환경값 읽기	환경변수를 구역이 직접 읽지 않고 이름으로 묻는다(참 · 거짓, 글자)	production_base(날짜 나눠 만들기 · 펜 도움말 · 넓은 화면) · production_steps(밤 넘김이 공장을 기다릴지)	feature_flags.env_bool · is_production_date_split_enabled · pointer_hint · auto_advance.WAIT_FACTORY_ENV
+한국 시간 글	DB 시간을 한국 시간 글로, ISO 글을 시간으로	모든 덩이(48줄)	foms/services/datetime_kst.py 의 format_datetime_kst · parse_iso_as_utc (foms/core/clock 에 더한다)
+크기를 정해 둔 잠깐 기억	서버 한 대 안에서 잠깐 기억해 두는 그릇(개수 한도 · 넘치면 비움). 구역이 모듈 전역 dict 를 두지 않게	production_base(영어 보기 번역 기억 2만 개)	foms/services/production/lang.py 의 _CACHE
+작은 그림 주소	첨부 그림의 목록용 · 중간 크기 주소와 작은 그림 만들기 맡기기	production_base(도면 판 · 작업 시트) · production_floor(작은 그림 주소)	foms/services/files/list_thumb.py 의 list_thumb_url · mid_thumb_url · schedule_part_thumb · part_thumb_worker_enabled · full_size_jpeg_if_heic · run_cpu
+주문 문서에서 dict 꺼내기	structured_data 의 칸이 dict 가 아닐 때 빈 dict 로 읽는다(읽기 전용)	production_base 12곳	foms/services/erp_display.py 의 _ensure_dict (foms/core/order_doc 에 읽기 도우미로)
+화면 권한 묻기	출고 고치기 · 생산 쓰기 같은 권한을 이름으로 묻는다	packing · production_steps · production_floor	foms/services/erp_permissions.py 의 can_edit_shipment 등 (foms/core/auth 에 더한다)
+배지 고리	남의 모듈이 '배지를 비워라'를 걸어 두는 고리를 모듈 전역 없이	production_base(현장 알람)	foms/services/production/floor_alarm.py 의 set_badge_hook(global _badge_hook) — 위 '알림 한 묶음'이 생기면 필요 없다
+옛 코드가 바뀌면 빨개지는 검사	옮김 표마다 same_code.py · same_script.mjs 를 돌리고, 손본 함수는 옛 글의 지문을 견준다. 옛 코드만 고친 커밋은 CI 에서 멈춘다	모든 구역(R17-a3 은 표만 올린다)	tools/qa/same_code.py · same_script.mjs (사장님이 정하신 자동 검사)
+스크립트 옮김 미리 보기	move_script.mjs 에 쓰지 않고 보기만 하는 --dry 와 파일 전체를 뜻하는 * 를 더한다	화면 작업 아홉(R17-j1 ~ j9)	tools/qa/move_code.py 의 미리 보기
+frontend/shell: 쓰기 요청	CSRF 를 붙여 쓰기 요청을 보내고 실패를 한 꼴로 돌려준다	화면 작업 모두	window.fomsMutationFetch · fomsWriteFetch · fomsCsrfToken
+frontend/shell: 알림 띠	화면 아래 잠깐 뜨는 글	화면 작업 모두	window.fomsShowToast · ERPUtils
+frontend/shell: 실시간 소켓	앱 소켓을 얻어 방에 들고 신호를 듣는다	production_screen(도면 판 실시간)	window.getAppSocket · join_production_floor · production_drawing_changed
+frontend/shell: 그림 크게 보기	그림을 온 화면으로 본다	production_screen · remake	window.GlobalImageViewer · FomsInspectViewer
+frontend/shell: 사진 올리기	사진 칸 준비(카메라만 열리지 않게)와 여러 장 올리기	remake · production_screen(검수 사진 · 불량)	window.fomsUploadOrderAttachmentsBatch · fomsPrepAsPhotoInput · data-foms-no-capture
+frontend/shell: 화면 크기	사람마다 정한 화면 크기와 글자 크기 값	production_screen	window.fomsUiZoom · --foms-fs · FOMS_ERP_SHELL

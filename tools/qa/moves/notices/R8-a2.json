@@ -1,0 +1,68 @@
+{
+  "moves": {
+    "foms/areas/alerts/schemas/push_input.py": {
+      "about": "휴대폰이 보낸 알림 받기 값을 다듬는다.",
+      "from": [
+        "foms/api/notifications/push.py:MAX_ENDPOINT_LENGTH",
+        "foms/api/notifications/push.py:_endpoint_hash",
+        "foms/api/notifications/push.py:_clip",
+        "foms/api/notifications/push.py:_validate_endpoint",
+        "foms/api/notifications/push.py:_apply_subscription_fields"
+      ]
+    },
+    "foms/areas/alerts/queries/push.py": {
+      "about": "이 사람의 켜진 기기와 안 읽은 알림 수.",
+      "from": [
+        "foms/api/notifications/push.py:_latest_active_subscription",
+        "foms/api/notifications/push.py:_unread_count"
+      ]
+    },
+    "foms/areas/alerts/routes/push_guard.py": {
+      "about": "휴대폰 알림이 켜져 있는지, 요청이 우리 화면에서 왔는지 본다.",
+      "from": [
+        "foms/api/notifications/push.py:WEB_PUSH_FLAG_ENV",
+        "foms/api/notifications/push.py:VAPID_PUBLIC_KEY_ENV",
+        "foms/api/notifications/push.py:PUSH_WRITE_HEADER",
+        "foms/api/notifications/push.py:_TRUTHY",
+        "foms/api/notifications/push.py:push_write_guard",
+        "foms/api/notifications/push.py:_web_push_enabled",
+        "foms/api/notifications/push.py:_vapid_public_key",
+        "foms/api/notifications/push.py:_current_user_id",
+        "foms/api/notifications/push.py:_is_admin",
+        "foms/api/notifications/push.py:require_web_push_enabled"
+      ]
+    },
+    "foms/areas/alerts/routes/push.py": {
+      "about": "휴대폰 알림을 받겠다고 알리고, 시험해 보고, 상태를 묻는 주소.",
+      "from": [
+        "foms/api/notifications/push.py:vapid_public_key",
+        "foms/api/notifications/push.py:subscribe",
+        "foms/api/notifications/push.py:_handle_subscribe",
+        "foms/api/notifications/push.py:_handle_unsubscribe",
+        "foms/api/notifications/push.py:_resolve_test_target",
+        "foms/api/notifications/push.py:push_test",
+        "foms/api/notifications/push.py:push_event",
+        "foms/api/notifications/push.py:push_health",
+        "foms/api/notifications/push.py:push_subscriptions_status",
+        "foms/api/notifications/push.py:mobile_state"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db",
+    "foms.web.auth:login_required": "foms.core.auth:login_required"
+  },
+  "lift_imports": true,
+  "drop_decorators": [
+    "notifications_bp.route",
+    "push_bp.route",
+    "push_state_bp.route",
+    "notification_open_bp.route",
+    "notices_api_bp.route",
+    "notices_admin_api_bp.route",
+    "notices_admin_bp.route",
+    "notices_web_bp.route",
+    "kakao_bp.route",
+    "admin_bp.route"
+  ]
+}

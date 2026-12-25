@@ -1,0 +1,31 @@
+{
+ "moves": {
+  "foms/areas/naver_act/routes/ghost.py": {
+   "about": "남은 주문 버리기 · 다시 결제 표시 주소.",
+   "from": [
+    "foms/web/admin/naver_ingest.py:naver_ingest_ghost_discard",
+    "foms/web/admin/naver_ingest.py:naver_ingest_ghost_repay_expected",
+    "foms/web/admin/naver_ingest.py:naver_ingest_ghost_repay_settled"
+   ]
+  },
+  "foms/areas/naver_act/routes/attach.py": {
+   "about": "네이버 주문을 우리 주문에 붙이고 떼는 주소.",
+   "from": [
+    "foms/web/admin/naver_ingest.py:_record_link_history",
+    "foms/web/admin/naver_ingest.py:naver_ingest_attach_order",
+    "foms/web/admin/naver_ingest.py:naver_ingest_repay_reconcile",
+    "foms/web/admin/naver_ingest.py:naver_ingest_detach_order",
+    "foms/web/admin/naver_ingest.py:_undo_created_order_response"
+   ]
+  }
+ },
+ "keep_calling": {
+  "db:get_db": "foms.core.db:get_db",
+  "foms.web.auth:login_required": "foms.core.auth:login_required",
+  "foms.web.auth:log_access": "foms.core.auth:log_access"
+ },
+ "lift_imports": true,
+ "drop_decorators": [
+  "admin_bp.route"
+ ]
+}

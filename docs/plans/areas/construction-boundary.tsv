@@ -1,0 +1,39 @@
+파일(또는 파일:이름)	가야 할 구역	까닭
+foms/services/orders/construction_dates.py	주문(20)	뺀다. 시공일 글을 읽는 규칙. 주문 · 생산 여섯 곳 · 도면 · 수당 · 협력사 · 공용 표시(erp_display)와 밤 작업(auto_advance_production) · 푸시 워커가 부른다. 화면 스위치로 가를 수 없다
+foms/services/orders/construction_schedule.py	주문(20)	뺀다. 시공일을 저장하는 규칙. 출고의 협력사 날짜 요청 주소(api/shipment/partner_request.py) · 주문 고치기 · 할 일 실행기가 부른다. 손볼 함수(write_construction_schedule 86줄)는 주문 창 몫
+foms/services/orders/construction_note.py	주문(20)	뺀다. 주문 메모에 시공 메모 한 줄을 더하는 규칙. 할 일 실행기가 부른다
+foms/services/orders/construction_type.py	주문(20)	뺀다. 시공 종류(하우드 시공 · 협력사 시공) 이름. 채널톡 · 주문 · 협력사가 부른다
+foms/services/orders/construction_time_mirror.py	주문(20)	뺀다. 주문 날짜 맞추기(order_date_sync)가 부른다
+foms/services/orders/construction_visit.py	주문(20)	뺀다. 제품별로 나눠 시공하는 집인지 가리는 규칙. 완료 구역과 시공 처리가 함께 쓴다
+foms/services/orders/item_construction_done.py	주문(20)	뺀다. 제품마다 '시공 끝' 표시를 읽고 쓰는 규칙. 수당(entry_guards · order_input) · 완료 · 내 할 일 · 생산 · 협력사가 부른다. 저장 값 모양(item_construction_done)의 주인
+foms/services/orders/item_construction_view.py	주문(20)	뺀다. 공용 템플릿 필터와 주문 현황판 표시가 부른다
+foms/services/orders/items_construction_gate.py	주문(20)	뺀다. 단계를 넘길 때 남은 제품을 막는 문지기. 주문 단계 바꾸기 · 단계를 넘기는 문(order_transition_service) · 완료 뒤처리가 부른다
+foms/services/orders/construction_finish_service.py	주문(20)	뺀다. 시공 완료 명령(CONSTRUCTION_COMPLETE)을 읽을 때 등록하고 AS 접수 · AS 차수 · tools/ops/close_cs_stage_orders.py 가 부른다. 시공 처리는 옛 자리에서 그대로 부른다
+foms/api/orders/item_construction_done.py	주문(20)	뺀다. 주문 주소 묶음(foms/api/orders/__init__.py)이 부르는 '제품 시공 끝 되돌리기' 답
+static/js/orders/erp-construction-only.js · static/css/orders/erp-construction-only.css · static/js/orders/erp-item-construction-done.js	주문(20)	뺀다. 주문 고치기 화면이 싣는 파일이다
+foms/services/erp_actions/construction_notice.py	주문(20)	뺀다. 할 일 실행기(erp_actions) 묶음의 한 조각. 할 일 실행기를 맡는 구역이 따로 있으면 총괄이 그리로 보낸다
+foms/services/notifications/installer_notices.py	알림(8)	뺀다. 시공자에게 가는 알림을 만들어 웹 푸시 대기열에 넣는다. AS · 주문 · 생산(재시공) · 출고 설정이 부른다
+foms/services/notifications/installer_notice_text.py	알림(8)	뺀다. 푸시 워커(push_sender)와 알림 눌렀을 때 갈 곳(link_target) · 수당 문의 알림 · 출고가 부른다. 워커에서 돌아 스위치로 가를 수 없다
+foms/services/kakao_alimtalk_construction.py	알림(8)	뺀다. 손님에게 가는 시공일 알림톡(바깥: Solapi). 보낸 이력 칸(alimtalk_construction)의 주인
+foms/services/construction/as_installer.py	공용 틀(21)	뺀다. 로그인(web/auth/routes) · 요청 문지기(platform/http) · 수당(as_duty · home_card)이 부르는 'AS 기사인가' 판정
+foms/services/construction/as_tab_access.py	공용 틀(21)	뺀다. 메뉴를 그릴 때마다(context_processors · menu_choice · http) 부른다. 모듈에 담아 둔 캐시(_CACHE)가 있어 두 벌이 되면 안 된다
+static/css/foundation/foms-tablet-construction.css	공용 틀(21)	뺀다. 전역 태블릿 묶음(css_bundles/foms-tablet-bundle.html)이 모든 태블릿 화면에 싣는다. 새 시공 화면은 이 파일이 실려 있다고 믿고 그린다
+foms/api/cs/as_construction_push.py	AS(16)	뺀다. AS 접수 · 취소 뒤 채널톡 방에 알리는 것(바깥). AS 접수 주소(as_orders)가 부른다. 시공 취소는 옛 자리에서 부른다. 채널톡(9)과 겹치면 총괄이 정한다
+foms/services/orders/as_installer_done.py	AS(16)	뺀다. AS 표시가 부르는 작은 규칙(installer_done_entry). AS 기사 주소는 옛 자리에서 부른다
+foms/api/construction/dayoff.py · static/js/construction/dayoff-mine.js · dayoff-sheet.js	출고(15)	이미 출고로 잡혀 있다(확인만). 전역 셸이 시공팀 계정에만 싣는다. 새 시공 화면은 손대지 않는다
+static/js/construction/foms-remake-report.js · foms-remake-cancel.js · templates/construction/partials/remake_report_sheet.html	생산(17)	이미 생산(재시공)으로 잡혀 있다(확인만). 새 시공 화면은 옛 자리의 조각과 스크립트를 그대로 싣는다
+foms/services/construction/as_visit_drawings.py	시공(construction_home)	가져온다. 지금 도면(19)으로 잡혀 있다. 시공 화면 셋과 생산 셋(revisit_rows · production_home_read_model · production_sheet_view)이 부른다. 생산은 옛 자리에서 그대로 부른다. 여러 구역 것으로 보아 공용 틀로 보낼지는 총괄이 정한다
+foms/services/construction/drawing_glance.py	시공(construction_home)	가져온다. 지금 도면(19)으로 잡혀 있지만 시공 화면과 AS 기사 상세만 부른다
+foms/services/construction/my_drawings.py	시공(construction_home)	가져온다. 지금 도면(19)으로 잡혀 있다. 시공 둘과 생산(inspect_photo_field) · 출고(web/shipment/phone_sheet)가 부른다. 남은 옛 자리에서 그대로 부른다. 공용 틀로 보낼지는 총괄이 정한다
+foms/api/cs/as_installer_done.py · as_installer_verdict.py · foms/web/cs/as_installer_page.py · foms/services/construction/as_board.py · as_installer_detail.py · templates/cs/as_installer.html · templates/cs/partials/as_installer_body.html · as_installer_detail.html · static/js/cs/as-installer-*.js · static/css/components/foms-as-installer.css	시공(as_installer) — AS(16)와 겹침	시공이 맡는다(areas.py 가 시공으로 본다. 주소 여섯은 AS 주소 묶음에 달려 있어도 주소 하나씩 스위치를 달 수 있다). AS 창이 이 파일들을 자기 표에 넣었으면 총괄이 한쪽으로 정한다
+foms/web/cs/as_installer_page.py:installer_phone_response	시공(as_installer) — 부르는 곳은 AS(16)	AS 탭 주소(/erp/as, as_dashboard.erp_as_dashboard 맨 앞)가 부른다. AS 의 새 주소 함수는 옛 자리 것을 그대로 부르고, 둘 다 켜진 뒤 나중에 켜는 쪽이 부르는 줄 하나를 바꾼다
+foms/services/construction/as_board.py:as_complete_denial · require_as_completer · installer_verdict_denial · is_my_as	시공(as_installer) — 완료(2) · 생산(17) · 주문(20) · AS(16)가 부름	누가 AS 를 끝낼 수 있는지의 규칙. 시공이 옮기고 남은 옛 자리에서 그대로 부른다. 옛 파일은 지우는 창까지 둔다
+templates/construction/partials/mobile_site_card.html	시공(construction_home) — 완료(2)가 그림	완료 구역 목록(옛것 · 새것 모두)이 이 조각을 그린다. 옛 파일을 그 자리에 그대로 두고 새 화면은 새 폴더의 사본을 쓴다
+templates/construction/partials/complete_gate_sheet.html · static/js/construction/foms-complete-gate.js	시공(construction_home) — 공용 틀(21) · 완료(2)가 씀	shared/foms_reason_sheet.html 이 이 조각을 include 하고 foms/api/cs/dashboard.py 가 스크립트 이름을 안다. 옛 파일을 그 자리에 그대로 둔다
+foms/services/construction/done_photos.py:mark_signatures	시공(construction_home) — 파일(12)이 부름	foms/api/files/order_routes.py 가 부른다. 옛 자리에서 그대로 부르게 둔다
+foms/services/construction_read_model.py:CONSTRUCTION_ALL_STAGE_CODES	시공(construction_home) — 생산(17)이 부름	단계 묶음 상수. 옛 자리에서 그대로 부르게 둔다
+foms/services/construction/undo.py:capture · record · as_register_hook	시공(construction_work) — AS(16)가 부름	AS 접수 주소가 '취소할 값 적어 두기'를 부른다. 옛 자리에서 그대로 부르게 둔다. 적는 값 모양은 옛것과 새것이 같아야 한다
+foms/services/shipment/main_installers.py · item_workers.py · phone_rows.py · load_line.py · tablet_day_sheet.py · packing_factory.py · foms/services/erp_shipment_settings.py:current_separate_map · foms/services/shipment_dashboard_helpers.py	출고(15)	시공자 배정과 싣는 차례의 주인은 출고다. 시공 화면은 읽기만 하고 옛 자리에서 부른다. 배정 값 모양을 출고가 바꾸면 시공 화면 견주기가 빨개져야 한다
+foms/services/partners/notify.py:notify_partner_construction_done · notify_partner_construction_undone · foms/services/partners/schedule_request.py	협력사(5)	시공 완료 · 취소 뒤 협력사에 가는 웹 푸시와 협력사가 바란 날. 시공 처리는 옛 자리에서 부른다
+foms/services/installer_pay/home_card.py:home_pay_card · foms/services/installer_pay/statements.py:is_month_closed	수당(6)	휴대폰 홈의 수당 카드와 '달 마감이면 취소 못 함' 판정. 시공은 옛 자리에서 부르기만 한다. 수당 셈은 item_construction_done 의 값을 읽으므로 시공 처리가 그 값을 옛것과 글자 그대로 같게 적어야 한다
+foms/areas/completion · foms/services/orders/cs_complete_service.py:apply_cs_complete_side_effects	완료(2) · 주문(20)	시공 완료 뒤처리(완료 단계로 넘기며 하는 일)는 주문 규칙이고 완료 구역은 그 결과를 읽는다. 시공 처리는 옛 자리에서 부른다

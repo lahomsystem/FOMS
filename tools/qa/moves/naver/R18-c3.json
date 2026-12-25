@@ -1,0 +1,75 @@
+{
+ "moves": {
+  "foms/areas/naver/service/watermark.py": {
+   "about": "어디까지 모았는지 적어 두고 다음에 모을 구간을 정한다.",
+   "from": [
+    "foms/services/integrations/naver_commerce/watermark.py:SETTING_KEY",
+    "foms/services/integrations/naver_commerce/watermark.py:DEFAULT_LOOKBACK",
+    "foms/services/integrations/naver_commerce/watermark.py:END_SAFETY_MARGIN",
+    "foms/services/integrations/naver_commerce/watermark.py:_row",
+    "foms/services/integrations/naver_commerce/watermark.py:read_state",
+    "foms/services/integrations/naver_commerce/watermark.py:read_watermark",
+    "foms/services/integrations/naver_commerce/watermark.py:resolve_window",
+    "foms/services/integrations/naver_commerce/watermark.py:advance",
+    "foms/services/integrations/naver_commerce/watermark.py:record_failure",
+    "foms/services/integrations/naver_commerce/watermark.py:_write"
+   ]
+  },
+  "foms/areas/naver/service/ingest_feed.py": {
+   "about": "바뀐 상품주문 목록을 새것과 이미 가진 것으로 가른다.",
+   "from": [
+    "foms/services/integrations/naver_commerce/ingest.py:CHANNEL",
+    "foms/services/integrations/naver_commerce/ingest.py:ACTOR_USERNAME",
+    "foms/services/integrations/naver_commerce/ingest.py:OWNER_USERNAME",
+    "foms/services/integrations/naver_commerce/ingest.py:SyncResult",
+    "foms/services/integrations/naver_commerce/ingest.py:IngestAccountError",
+    "foms/services/integrations/naver_commerce/ingest.py:resolve_ingest_accounts",
+    "foms/services/integrations/naver_commerce/ingest.py:existing_external_ids",
+    "foms/services/integrations/naver_commerce/ingest.py:_record_pending",
+    "foms/services/integrations/naver_commerce/ingest.py:_place_status_value",
+    "foms/services/integrations/naver_commerce/ingest.py:_match_key_values",
+    "foms/services/integrations/naver_commerce/ingest.py:_group_key_value",
+    "foms/services/integrations/naver_commerce/ingest.py:_safe_unwrap",
+    "foms/services/integrations/naver_commerce/ingest.py:UNKNOWN_STATUS",
+    "foms/services/integrations/naver_commerce/ingest.py:_feed_status_map",
+    "foms/services/integrations/naver_commerce/ingest.py:_partition_feed"
+   ]
+  },
+  "foms/areas/naver/service/ingest.py": {
+   "about": "네이버 주문을 한 바퀴 모아 연결 줄로 남긴다.",
+   "from": [
+    "foms/services/integrations/naver_commerce/ingest.py:ingest_detail",
+    "foms/services/integrations/naver_commerce/ingest.py:sync_naver_orders",
+    "foms/services/integrations/naver_commerce/ingest.py:run_sweep",
+    "foms/services/integrations/naver_commerce/ingest.py:_check_app_expiry"
+   ]
+  },
+  "foms/areas/naver/service/backfill.py": {
+   "about": "지난 기간의 네이버 주문을 다시 훑어 빠진 것을 채운다.",
+   "from": [
+    "foms/services/integrations/naver_commerce/backfill.py:SETTING_KEY",
+    "foms/services/integrations/naver_commerce/backfill.py:MAX_RANGE",
+    "foms/services/integrations/naver_commerce/backfill.py:CALL_INTERVAL_SECONDS",
+    "foms/services/integrations/naver_commerce/backfill.py:BackfillResult",
+    "foms/services/integrations/naver_commerce/backfill.py:BackfillRangeError",
+    "foms/services/integrations/naver_commerce/backfill.py:read_window_start",
+    "foms/services/integrations/naver_commerce/backfill.py:read_state",
+    "foms/services/integrations/naver_commerce/backfill.py:_write_state",
+    "foms/services/integrations/naver_commerce/backfill.py:_aware",
+    "foms/services/integrations/naver_commerce/backfill.py:validate_range",
+    "foms/services/integrations/naver_commerce/backfill.py:run_backfill",
+    "foms/services/integrations/naver_commerce/backfill.py:_mark_running",
+    "foms/services/integrations/naver_commerce/backfill.py:_record"
+   ]
+  }
+ },
+ "keep_calling": {
+  "db:get_db": "foms.core.db:get_db",
+  "foms.web.auth:login_required": "foms.core.auth:login_required",
+  "foms.web.auth:log_access": "foms.core.auth:log_access"
+ },
+ "lift_imports": true,
+ "drop_decorators": [
+  "admin_bp.route"
+ ]
+}

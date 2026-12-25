@@ -1,0 +1,90 @@
+{
+ "moves": {
+  "foms/areas/naver_desk/schemas/labels.py": {
+   "about": "워크벤치의 탭 · 거르는 값 · 상태 이름.",
+   "from": [
+    "foms/web/admin/naver_ingest.py:PAGE_SIZE",
+    "foms/web/admin/naver_ingest.py:QUEUE_LINK_FETCH_LIMIT",
+    "foms/web/admin/naver_ingest.py:WORK_GROUP_LIMIT",
+    "foms/web/admin/naver_ingest.py:VALID_STATUSES",
+    "foms/web/admin/naver_ingest.py:HISTORY_FIND_MAX",
+    "foms/web/admin/naver_ingest.py:CONFIRMED_PLACE_VALUES",
+    "foms/web/admin/naver_ingest.py:HISTORY_FOMS_LABELS",
+    "foms/web/admin/naver_ingest.py:_HISTORY_STATUS_CHIP_SPECS",
+    "foms/web/admin/naver_ingest.py:HISTORY_STATUS_CHIPS",
+    "foms/web/admin/naver_ingest.py:HISTORY_RELATION_LABELS",
+    "foms/web/admin/naver_ingest.py:FULFILLMENT_ACTION_LABELS",
+    "foms/web/admin/naver_ingest.py:WORKBENCH_TABS",
+    "foms/web/admin/naver_ingest.py:WORKBENCH_FILTERS",
+    "foms/web/admin/naver_ingest.py:LEGACY_TAB_FILTERS",
+    "foms/web/admin/naver_ingest.py:HISTORY_VIEW_TEAMS",
+    "foms/web/admin/naver_ingest.py:_HISTORY_TEAM_CAPABLE_ROLES"
+   ]
+  },
+  "foms/areas/naver_desk/queries/counts.py": {
+   "about": "워크벤치 탭마다 몇 집인지 센다.",
+   "from": [
+    "foms/web/admin/naver_ingest.py:_history_group_key",
+    "foms/web/admin/naver_ingest.py:_group_key_col",
+    "foms/web/admin/naver_ingest.py:_linked_order_trashed_clause",
+    "foms/web/admin/naver_ingest.py:_status_group_counts",
+    "foms/web/admin/naver_ingest.py:_place_pending_clause",
+    "foms/web/admin/naver_ingest.py:_place_pending_group_count",
+    "foms/web/admin/naver_ingest.py:_dispatch_pending_clause",
+    "foms/web/admin/naver_ingest.py:_dispatch_pending_group_count",
+    "foms/web/admin/naver_ingest.py:_relation_clause",
+    "foms/web/admin/naver_ingest.py:_relation_group_count"
+   ]
+  },
+  "foms/areas/naver_desk/queries/history_scope.py": {
+   "about": "전체 내역을 찾는 말과 내 것만 보기로 거른다.",
+   "from": [
+    "foms/web/admin/naver_ingest.py:_history_find_term",
+    "foms/web/admin/naver_ingest.py:_history_find_clause",
+    "foms/web/admin/naver_ingest.py:_history_mine_clause",
+    "foms/web/admin/naver_ingest.py:_apply_history_scope"
+   ]
+  },
+  "foms/areas/naver_desk/queries/links.py": {
+   "about": "워크벤치가 쓰는 연결 줄을 얇게 읽는다.",
+   "from": [
+    "foms/web/admin/naver_ingest.py:_ThinLink",
+    "foms/web/admin/naver_ingest.py:_THIN_COLUMNS",
+    "foms/web/admin/naver_ingest.py:SNAPSHOT_PROJECTION_BLOCK_KEYS",
+    "foms/web/admin/naver_ingest.py:SNAPSHOT_PROJECTION_KEYS",
+    "foms/web/admin/naver_ingest.py:_snapshot_projection",
+    "foms/web/admin/naver_ingest.py:_fetch_links",
+    "foms/web/admin/naver_ingest.py:_orders_by_id"
+   ]
+  },
+  "foms/areas/naver_desk/queries/list_snapshot.py": {
+   "about": "목록에 필요한 칸만 골라 읽는 SQL 을 만든다.",
+   "from": [
+    "foms/web/admin/naver_list_snapshot.py:LIST_PRODUCT_ORDER_KEYS",
+    "foms/web/admin/naver_list_snapshot.py:LIST_ORDER_KEYS",
+    "foms/web/admin/naver_list_snapshot.py:LIST_ROOT_WHOLE_KEYS",
+    "foms/web/admin/naver_list_snapshot.py:LIST_SNAPSHOT_SPEC",
+    "foms/web/admin/naver_list_snapshot.py:LIST_COLUMNS",
+    "foms/web/admin/naver_list_snapshot.py:_LIST_FIELDS",
+    "foms/web/admin/naver_list_snapshot.py:_KEY_PATTERN",
+    "foms/web/admin/naver_list_snapshot.py:ListLink",
+    "foms/web/admin/naver_list_snapshot.py:project_list_snapshot",
+    "foms/web/admin/naver_list_snapshot.py:_project",
+    "foms/web/admin/naver_list_snapshot.py:_pick",
+    "foms/web/admin/naver_list_snapshot.py:list_snapshot_statement",
+    "foms/web/admin/naver_list_snapshot.py:fenced_snapshot_source",
+    "foms/web/admin/naver_list_snapshot.py:thin_snapshot_statement",
+    "foms/web/admin/naver_list_snapshot.py:fetch_list_links"
+   ]
+  }
+ },
+ "keep_calling": {
+  "db:get_db": "foms.core.db:get_db",
+  "foms.web.auth:login_required": "foms.core.auth:login_required",
+  "foms.web.auth:log_access": "foms.core.auth:log_access"
+ },
+ "lift_imports": true,
+ "drop_decorators": [
+  "admin_bp.route"
+ ]
+}

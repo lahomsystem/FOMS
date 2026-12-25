@@ -1,0 +1,71 @@
+{
+ "moves": {
+  "foms/areas/naver/service/promotion.py": {
+   "about": "모아 둔 네이버 주문으로 우리 주문을 만든다.",
+   "from": [
+    "foms/services/integrations/naver_commerce/promotion.py:PromotionError",
+    "foms/services/integrations/naver_commerce/promotion.py:PROMOTABLE_SYNC_STATUSES",
+    "foms/services/integrations/naver_commerce/promotion.py:is_promotable",
+    "foms/services/integrations/naver_commerce/promotion.py:ITEM_PAID_AMOUNT_KEY",
+    "foms/services/integrations/naver_commerce/promotion.py:apply_paid_amount_as_deposit",
+    "foms/services/integrations/naver_commerce/promotion.py:promote_link_to_order",
+    "foms/services/integrations/naver_commerce/promotion.py:_group_siblings"
+   ]
+  },
+  "foms/areas/naver/service/extra_payments.py": {
+   "about": "붙인 네이버 주문의 결제를 추가 결제로 적고 지운다.",
+   "from": [
+    "foms/services/integrations/naver_commerce/promotion.py:ATTACHABLE_RELATIONS",
+    "foms/services/integrations/naver_commerce/promotion.py:EXTRA_PAYMENTS_KEY",
+    "foms/services/integrations/naver_commerce/promotion.py:NAVER_DEPOSIT_BASE_KEY",
+    "foms/services/integrations/naver_commerce/promotion.py:_extra_payment_entry",
+    "foms/services/integrations/naver_commerce/promotion.py:_apply_extra_payments",
+    "foms/services/integrations/naver_commerce/promotion.py:_stamp_link_marker",
+    "foms/services/integrations/naver_commerce/promotion.py:_drop_extra_payments",
+    "foms/services/integrations/naver_commerce/promotion.py:_mutation_hashes",
+    "foms/services/integrations/naver_commerce/promotion.py:_record_extra_payments",
+    "foms/services/integrations/naver_commerce/promotion.py:_erase_extra_payments"
+   ]
+  },
+  "foms/areas/naver/service/attach.py": {
+   "about": "네이버 주문을 우리 주문에 붙이고 뗀다.",
+   "from": [
+    "foms/services/integrations/naver_commerce/promotion.py:attach_link_to_order",
+    "foms/services/integrations/naver_commerce/promotion.py:detach_link_from_order",
+    "foms/services/integrations/naver_commerce/promotion.py:undo_created_order"
+   ]
+  },
+  "foms/areas/naver/service/link_summary.py": {
+   "about": "네이버 주문 한 집을 한눈에 보이게 간추린다.",
+   "from": [
+    "foms/services/integrations/naver_commerce/promotion.py:summarize_link_household",
+    "foms/services/integrations/naver_commerce/promotion.py:_group_siblings_for_attach",
+    "foms/services/integrations/naver_commerce/promotion.py:summarize_snapshot",
+    "foms/services/integrations/naver_commerce/promotion.py:_coupon_facts"
+   ]
+  },
+  "foms/areas/naver/service/reject_templates.py": {
+   "about": "반품 거부 때 쓰는 글 틀을 읽고 저장한다.",
+   "from": [
+    "foms/services/integrations/naver_commerce/reject_templates.py:REJECT_TEMPLATES_KEY",
+    "foms/services/integrations/naver_commerce/reject_templates.py:MAX_TEMPLATES",
+    "foms/services/integrations/naver_commerce/reject_templates.py:MAX_LABEL_LEN",
+    "foms/services/integrations/naver_commerce/reject_templates.py:RejectTemplateError",
+    "foms/services/integrations/naver_commerce/reject_templates.py:RejectTemplateConflict",
+    "foms/services/integrations/naver_commerce/reject_templates.py:sanitize_templates",
+    "foms/services/integrations/naver_commerce/reject_templates.py:load_templates",
+    "foms/services/integrations/naver_commerce/reject_templates.py:templates_version",
+    "foms/services/integrations/naver_commerce/reject_templates.py:save_templates"
+   ]
+  }
+ },
+ "keep_calling": {
+  "db:get_db": "foms.core.db:get_db",
+  "foms.web.auth:login_required": "foms.core.auth:login_required",
+  "foms.web.auth:log_access": "foms.core.auth:log_access"
+ },
+ "lift_imports": true,
+ "drop_decorators": [
+  "admin_bp.route"
+ ]
+}

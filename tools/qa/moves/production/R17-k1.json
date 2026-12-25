@@ -1,0 +1,176 @@
+{
+ "moves": {
+  "foms/areas/packing/schemas/packing_access.py": {
+   "about": "packing_access.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/services/shipment/packing_access.py:PACKING_WRITE_TEAMS",
+    "foms/services/shipment/packing_access.py:PACKING_VIEW_TEAMS",
+    "foms/services/shipment/packing_access.py:PRODUCTION_TEAMS",
+    "foms/services/shipment/packing_access.py:PACKING_DENIED_MESSAGE"
+   ]
+  },
+  "foms/areas/packing/service/packing_access.py": {
+   "about": "packing_access.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/services/shipment/packing_access.py:FACTORY_FORBIDDEN_CODE",
+    "foms/services/shipment/packing_access.py:factory_forbidden_message"
+   ]
+  },
+  "foms/areas/packing/queries/packing_access.py": {
+   "about": "packing_access.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/services/shipment/packing_access.py:_role",
+    "foms/services/shipment/packing_access.py:_live",
+    "foms/services/shipment/packing_access.py:is_production_account",
+    "foms/services/shipment/packing_access.py:can_write_packing",
+    "foms/services/shipment/packing_access.py:can_view_packing",
+    "foms/services/shipment/packing_access.py:packing_factories",
+    "foms/services/shipment/packing_access.py:single_factory_can_check"
+   ]
+  },
+  "foms/areas/packing/service/packing_entry.py": {
+   "about": "packing_entry.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/services/shipment/packing_entry.py:packing_prod_entry"
+   ]
+  },
+  "foms/areas/packing/schemas/packing_factory.py": {
+   "about": "packing_factory.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/services/shipment/packing_factory.py:LAYOUT_KEY",
+    "foms/services/shipment/packing_factory.py:LAYOUT_FACTORY",
+    "foms/services/shipment/packing_factory.py:LOADED_KEY",
+    "foms/services/shipment/packing_factory.py:HARDWARE_LABEL",
+    "foms/services/shipment/packing_factory.py:_HW",
+    "foms/services/shipment/packing_factory.py:_CUSTOM",
+    "foms/services/shipment/packing_factory.py:_STATE_KEYS",
+    "foms/services/shipment/packing_factory.py:_LEGACY_KEY"
+   ]
+  },
+  "foms/areas/packing/service/packing_factory.py": {
+   "about": "packing_factory.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/services/shipment/packing_factory.py:NOT_ALL_CHECKED_MESSAGE",
+    "foms/services/shipment/packing_factory.py:NOT_DONE_MESSAGE",
+    "foms/services/shipment/packing_factory.py:PackingRefusal",
+    "foms/services/shipment/packing_factory.py:packing_glance",
+    "foms/services/shipment/packing_factory.py:_require",
+    "foms/services/shipment/packing_factory.py:_require_made",
+    "foms/services/shipment/packing_factory.py:require_first_factory",
+    "foms/services/shipment/packing_factory.py:_add_factory",
+    "foms/services/shipment/packing_factory.py:_record",
+    "foms/services/shipment/packing_factory.py:apply_factory_write",
+    "foms/services/shipment/packing_factory.py:line_revising",
+    "foms/services/shipment/packing_factory.py:_revising_lines",
+    "foms/services/shipment/packing_factory.py:release_packing_checks",
+    "foms/services/shipment/packing_factory.py:strip_client_packing_state"
+   ]
+  },
+  "foms/areas/packing/queries/packing_factory.py": {
+   "about": "packing_factory.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/services/shipment/packing_factory.py:stored_packing",
+    "foms/services/shipment/packing_factory.py:is_factory_layout",
+    "foms/services/shipment/packing_factory.py:_factory_of",
+    "foms/services/shipment/packing_factory.py:_line",
+    "foms/services/shipment/packing_factory.py:_doc_label",
+    "foms/services/shipment/packing_factory.py:_doc_rows",
+    "foms/services/shipment/packing_factory.py:doc_line_keys",
+    "foms/services/shipment/packing_factory.py:factory_lines",
+    "foms/services/shipment/packing_factory.py:_loaded_alive",
+    "foms/services/shipment/packing_factory.py:factory_groups",
+    "foms/services/shipment/packing_factory.py:legacy_count",
+    "foms/services/shipment/packing_factory.py:factory_payload"
+   ]
+  },
+  "foms/areas/packing/schemas/packing_items.py": {
+   "about": "packing_items.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/services/shipment/packing_items.py:PACKING_PART_SUFFIXES",
+    "foms/services/shipment/packing_items.py:_ITEM_KEY"
+   ]
+  },
+  "foms/areas/packing/queries/packing_items.py": {
+   "about": "packing_items.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/services/shipment/packing_items.py:derive_packing_items",
+    "foms/services/shipment/packing_items.py:day_rows"
+   ]
+  },
+  "foms/areas/packing/service/packing_items.py": {
+   "about": "packing_items.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/services/shipment/packing_items.py:packing_state"
+   ]
+  },
+  "foms/areas/packing/queries/packing_load.py": {
+   "about": "packing_load.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/services/shipment/packing_load.py:moved_loads",
+    "foms/services/shipment/packing_load.py:second_load_chosen",
+    "foms/services/shipment/packing_load.py:sheet_load_factory",
+    "foms/services/shipment/packing_load.py:_at",
+    "foms/services/shipment/packing_load.py:group_made"
+   ]
+  },
+  "foms/areas/packing/routes/packing.py": {
+   "about": "packing.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/api/shipment/packing.py:logger",
+    "foms/api/shipment/packing.py:PACKING_WRITE_POLICY_ID",
+    "foms/api/shipment/packing.py:_PackingGateError",
+    "foms/api/shipment/packing.py:_PackingNoChange",
+    "foms/api/shipment/packing.py:_ALLOWED_ISSUES",
+    "foms/api/shipment/packing.py:_mutation_hashes",
+    "foms/api/shipment/packing.py:api_shipment_packing_save"
+   ]
+  },
+  "foms/areas/packing/queries/packing.py": {
+   "about": "packing.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/api/shipment/packing.py:_can_edit_packing",
+    "foms/api/shipment/packing.py:_packing_edit_required",
+    "foms/api/shipment/packing.py:_load_packing_items",
+    "foms/api/shipment/packing.py:_packing_payload",
+    "foms/api/shipment/packing.py:_for_day",
+    "foms/api/shipment/packing.py:api_shipment_packing_get",
+    "foms/api/shipment/packing.py:_read_payload"
+   ]
+  },
+  "foms/areas/packing/schemas/packing.py": {
+   "about": "packing.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/api/shipment/packing.py:_DAY"
+   ]
+  }
+ },
+ "keep_calling": {
+  "db:get_db": "foms.core.db:get_db",
+  "foms.web.auth:login_required": "foms.core.auth:login_required",
+  "foms.services.production.part_access:writable_factories": "foms.areas.production_base.service.part_access:writable_factories",
+  "foms.services.production.part_access:user_factory": "foms.areas.production_base.service.part_access:user_factory",
+  "foms.services.production.factory_constants:FACTORIES": "foms.areas.production_base.service.factory_constants:FACTORIES",
+  "foms.services.production.factory_constants:DEFAULT_FACTORY": "foms.areas.production_base.service.factory_constants:DEFAULT_FACTORY",
+  "foms.services.production.factory_constants:factory_label": "foms.areas.production_base.service.factory_constants:factory_label",
+  "foms.services.production.factory_constants:FACTORY_2": "foms.areas.production_base.service.factory_constants:FACTORY_2",
+  "foms.services.production.factory_constants:normalize_factory": "foms.areas.production_base.service.factory_constants:normalize_factory",
+  "foms.services.production.part_mark_gates:REVISING_MESSAGE": "foms.areas.production_base.service.part_mark_gates:REVISING_MESSAGE",
+  "foms.services.production.part_mark_gates:DRAWING_REVISING": "foms.areas.production_base.service.part_mark_gates:DRAWING_REVISING"
+ },
+ "lift_imports": true,
+ "drop_decorators": [
+  "erp_orders_as_done_bp.route",
+  "erp_orders_date_done_bp.route",
+  "erp_orders_factory_done_bp.route",
+  "erp_orders_production_bp.route",
+  "erp_orders_production_defects_bp.route",
+  "erp_production_page_bp.route",
+  "erp_shipment_bp.route",
+  "production_alarms_bp.route",
+  "production_inspect_photos_bp.route",
+  "production_lang_bp.route",
+  "production_materials_bp.route",
+  "production_part_marks_bp.route",
+  "remake_api_bp.route"
+ ]
+}

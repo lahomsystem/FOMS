@@ -1,0 +1,72 @@
+{
+  "moves": {
+    "foms/areas/as_installer/service/board.py": {
+      "about": "AS 기사가 볼 AS 목록과, 누가 AS 를 판정 · 완료할 수 있는지.",
+      "from": [
+        "foms/services/construction/as_board.py:*"
+      ]
+    },
+    "foms/areas/as_installer/service/detail.py": {
+      "about": "AS 한 건 상세(사진 · 도면 · 차수 표 · 지난 일)에 보일 값을 만든다.",
+      "from": [
+        "foms/services/construction/as_installer_detail.py:*"
+      ]
+    },
+    "foms/areas/as_installer/routes/done.py": {
+      "about": "AS 기사가 AS 를 끝내고, 고치고, 취소하는 주소.",
+      "from": [
+        "foms/api/cs/as_installer_done.py:*"
+      ]
+    },
+    "foms/areas/as_installer/routes/verdict.py": {
+      "about": "AS 기사가 방문 결과(끝남 · 추가 AS 필요)를 적는 주소.",
+      "from": [
+        "foms/api/cs/as_installer_verdict.py:logger",
+        "foms/api/cs/as_installer_verdict.py:_MSG_NO_RIGHT",
+        "foms/api/cs/as_installer_verdict.py:_MSG_ALREADY",
+        "foms/api/cs/as_installer_verdict.py:_MSG_KEY_REUSED",
+        "foms/api/cs/as_installer_verdict.py:_RESPONSE_KEY",
+        "foms/api/cs/as_installer_verdict.py:_MSG_ROUND_MOVED",
+        "foms/api/cs/as_installer_verdict.py:_MSG_BAD_VERDICT",
+        "foms/api/cs/as_installer_verdict.py:_MSG_TOO_LONG",
+        "foms/api/cs/as_installer_verdict.py:_DEFAULT_TEXT",
+        "foms/api/cs/as_installer_verdict.py:_Denied",
+        "foms/api/cs/as_installer_verdict.py:_Conflict",
+        "foms/api/cs/as_installer_verdict.py:_fail",
+        "foms/api/cs/as_installer_verdict.py:_already_message",
+        "foms/api/cs/as_installer_verdict.py:_check",
+        "foms/api/cs/as_installer_verdict.py:_receipt",
+        "foms/api/cs/as_installer_verdict.py:_stored_payload",
+        "foms/api/cs/as_installer_verdict.py:_replayed",
+        "foms/api/cs/as_installer_verdict.py:_replay_if_seen",
+        "foms/api/cs/as_installer_verdict.py:_payload",
+        "foms/api/cs/as_installer_verdict.py:_parse_body",
+        "foms/api/cs/as_installer_verdict.py:api_as_installer_verdict"
+      ]
+    },
+    "foms/areas/as_installer/routes/board.py": {
+      "about": "AS 기사 AS 목록을 자료로 주는 주소.",
+      "from": [
+        "foms/api/cs/as_installer_verdict.py:api_as_installer_board"
+      ]
+    },
+    "foms/areas/as_installer/routes/page.py": {
+      "about": "AS 기사 휴대폰 AS 탭과 AS 한 건 상세 조각의 주소.",
+      "from": [
+        "foms/web/cs/as_installer_page.py:*"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db",
+    "foms.web.auth:login_required": "foms.core.auth:login_required"
+  },
+  "lift_imports": true,
+  "drop_decorators": [
+    "erp_construction_page_bp.route",
+    "erp_orders_construction_bp.route",
+    "erp_orders_as_bp.route",
+    "as_installer_board_bp.route",
+    "erp_as_page_bp.route"
+  ]
+}

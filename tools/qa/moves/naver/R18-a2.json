@@ -1,0 +1,42 @@
+{
+ "moves": {
+  "foms/areas/naver_act/routes/refresh.py": {
+   "about": "네이버 상태 다시 읽기 주소.",
+   "from": [
+    "foms/web/admin/naver_ingest.py:naver_ingest_refresh",
+    "foms/web/admin/naver_ingest.py:naver_ingest_origin_cleanup_refresh"
+   ]
+  },
+  "foms/areas/naver_act/routes/refresh_all.py": {
+   "about": "모두 다시 읽기와 그 진행 주소.",
+   "from": [
+    "foms/web/admin/naver_ingest.py:naver_ingest_refresh_all",
+    "foms/web/admin/naver_ingest.py:naver_ingest_refresh_progress",
+    "foms/web/admin/naver_ingest.py:naver_ingest_refresh_running"
+   ]
+  },
+  "foms/areas/naver_act/routes/fulfill.py": {
+   "about": "발주 확인 · 발송 처리 주소.",
+   "from": [
+    "foms/web/admin/naver_ingest.py:naver_ingest_fulfillment",
+    "foms/web/admin/naver_ingest.py:naver_ingest_fulfillment_clear"
+   ]
+  },
+  "foms/areas/naver_act/routes/bulk_dispatch.py": {
+   "about": "한꺼번에 발송 주소.",
+   "from": [
+    "foms/web/admin/naver_ingest.py:naver_ingest_bulk_dispatch_state",
+    "foms/web/admin/naver_ingest.py:naver_ingest_bulk_dispatch"
+   ]
+  }
+ },
+ "keep_calling": {
+  "db:get_db": "foms.core.db:get_db",
+  "foms.web.auth:login_required": "foms.core.auth:login_required",
+  "foms.web.auth:log_access": "foms.core.auth:log_access"
+ },
+ "lift_imports": true,
+ "drop_decorators": [
+  "admin_bp.route"
+ ]
+}

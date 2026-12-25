@@ -1,0 +1,598 @@
+{
+ "area": "files",
+ "switches": [
+  "files",
+  "attachments",
+  "share"
+ ],
+ "tasks": [
+  {
+   "id": "R12-e1",
+   "title": "경계를 도구에 옮긴다: 새 폴더 셋을 구역 표 맨 앞에 더하고, 기능 목록을 다시 뽑아 주소 25줄의 새 위치 칸을 채우고, 옮길 표 셋을 저장소에 둔다",
+   "depends": [],
+   "old_lines": 0,
+   "by_hand": 0,
+   "old_files": [
+    "tools/qa/areas.py"
+   ],
+   "new_files": [
+    "tools/qa/moves/files/R12-f1.json",
+    "tools/qa/moves/files/R12-a1.json",
+    "tools/qa/moves/files/R12-s1.json",
+    "docs/plans/areas/files-share.md"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "python -X utf8 tools/qa/areas.py --list 가 계획서 1절과 같다",
+    "표 셋의 미리 보기(python -X utf8 tools/qa/move_code.py tools/qa/moves/files/R12-<표>.json)가 종료 0",
+    "docs/plans/areas/files-boundary.tsv 에서 남의 구역으로 보낸 파일이 이 구역 목록에 없다"
+   ],
+   "watch": [
+    "tools/qa/areas.py 는 여러 구역 창이 함께 고친다. 자기 줄만 더한다",
+    "templates/partials/shared 와 erp-order-shared.js 가 다시 이 구역으로 잡히지 않게 한다"
+   ]
+  },
+  {
+   "id": "R12-p1",
+   "title": "준비물 · 주소 목록 · 견주기 표 셋. 바깥으로 나가는 것(알림톡 · 문자 · 채널톡 · 저장소 지우기)을 막은 견주기 서버 설정",
+   "depends": [
+    "R12-e1"
+   ],
+   "old_lines": 0,
+   "by_hand": 0,
+   "old_files": [],
+   "new_files": [
+    "tools/qa/fixtures/files_share.py",
+    "tools/qa/urls/files_read.txt",
+    "tools/qa/urls/attachments_read.txt",
+    "tools/qa/urls/share_read.txt",
+    "tools/qa/profiles/files.py",
+    "tools/qa/profiles/attachments.py",
+    "tools/qa/profiles/share.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "옛 대 옛으로 python -X utf8 tools/qa/before_after.py 와 side_by_side.py 가 다른 것 0",
+    "계획서 5절의 갈래마다 장면이 하나 이상 있다",
+    "견주기 서버에서 보내기 주소를 불러도 바깥 요청이 0 이다(가짜가 받은 횟수로 센다)"
+   ],
+   "watch": [
+    "실제 고객 · 직원 이름과 전화를 쓰지 않는다",
+    "스테이징의 채널톡 방은 진짜 방이다. 스테이징에서 보내기 단추를 누르지 않는다",
+    "만료 · 회수 장면은 시각을 고정해 만든다(자정 앞뒤 포함)",
+    "한글로 내보내는 글은 전부 한글을 가장 잘 쓰는 한국 원어민의 말로 쓴다(일감 글의 한글 줄을 그대로 넘긴다)"
+   ]
+  },
+  {
+   "id": "R12-p2",
+   "title": "시험 표 셋과 시험 목록 셋. 옛 자리를 글자로 적은 시험(get_storage 바꿔치기 · 가짜 share_bundle_send 모듈)을 표로 돌린다. 저장 값 모양 · 대기열 일 이름 · 감사 이름을 옛 코드에 대고 시험으로 고정한다",
+   "depends": [
+    "R12-e1"
+   ],
+   "old_lines": 0,
+   "by_hand": 0,
+   "old_files": [
+    "tests/domains/test_erp_orders_structured_put.py",
+    "tests/domains/test_order_attachment_permissions.py",
+    "tests/domains/test_upload_auth.py",
+    "tests/domains/test_order_share_alimtalk.py",
+    "tests/domains/test_regional_auto_share.py",
+    "tests/domains/test_regional_share_routes.py"
+   ],
+   "new_files": [
+    "tests/support/files_paths.py",
+    "tests/support/attachments_paths.py",
+    "tests/support/share_paths.py",
+    "tools/qa/test_lists/files.txt",
+    "tools/qa/test_lists/attachments.txt",
+    "tools/qa/test_lists/share.txt"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "옛 코드로 시험 목록 셋이 모두 초록",
+    "python -X utf8 tools/qa/area_tests.py 로 목록에서 빠진 시험 0",
+    "계획서 7절 표(되돌려도 옛 코드가 읽어야 하는 것)의 줄마다 고정 시험이 있다"
+   ],
+   "watch": [
+    "시험 파일의 위 폴더(tests/domains)는 다른 창도 고친다. 옛 자리 글자를 표의 이름으로 바꾸는 줄만 고친다",
+    "시험이 템플릿 글자를 읽으면 동작 시험으로 바꿀 것과 지울 것으로 갈라 적기만 한다"
+   ]
+  },
+  {
+   "id": "R12-c0",
+   "title": "바탕과 빈 틀 셋: foms/core 에 docs/plans/areas/files-needs.tsv 의 것 가운데 총괄이 아직 만들지 않은 것, 폴더 셋, 스위치 등록, 빌드 엔트리",
+   "depends": [
+    "R12-e1"
+   ],
+   "old_lines": 0,
+   "by_hand": 0,
+   "old_files": [
+    "foms/core/files.py",
+    "foms/core/jobs.py",
+    "foms/core/settings.py",
+    "foms/platform/new_areas.py",
+    "vite.config.mjs"
+   ],
+   "new_files": [
+    "foms/areas/files/routes/__init__.py",
+    "foms/areas/attachments/routes/__init__.py",
+    "foms/areas/share/routes/__init__.py",
+    "frontend/share/start.ts"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -c \"import app; print(\\\"APP_OK\\\")\" 가 APP_OK",
+    "빈 엔트리로 npm run build 와 npm test 초록",
+    "빈 구역 파일에서 foms.core.files 로 저장소를 부르는 한 줄을 적고 python -X utf8 tools/qa/clean_area.py files 종료 0",
+    "스위치 시험(tests/domains/test_new_areas.py) 초록"
+   ],
+   "watch": [
+    "foms/core 는 옛 함수를 다시 내보내기만 한다(몸통을 옮기지 않는다). 본보기는 foms/core/jobs.py",
+    "합본 자물쇠와 작은 그림 일꾼 줄은 옛 코드가 쓰는 바로 그 물건을 core 가 내준다. 새로 만들면 두 벌이 된다",
+    "new_areas.py · vite.config.mjs · foms/core 는 모든 구역 창이 고친다. 자기 줄만 더하고 따로 커밋한다"
+   ]
+  },
+  {
+   "id": "R12-m1",
+   "title": "도구로 옮긴다: 표 셋을 --write 로 한 번에 옮기고(파이썬 5,894줄 → 새 파일 50개), 도구가 못 하는 셋(logger · Pillow import · 두 벌이 되는 모듈 값)을 손으로 맞춘다. 옛 파일이 바뀌면 새 파일도 고쳐야 통과하는 검사에 표 셋을 건다",
+   "depends": [
+    "R12-c0"
+   ],
+   "old_lines": 5894,
+   "by_hand": 40,
+   "old_files": [
+    "foms/api/files/routes.py",
+    "foms/api/files/order_routes.py",
+    "foms/api/files/direct_upload.py",
+    "foms/api/share.py",
+    "foms/services/order_share.py"
+   ],
+   "new_files": [
+    "foms/areas/files/",
+    "foms/areas/attachments/",
+    "foms/areas/share/"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "medium",
+   "done": [
+    "python -c \"import app; print(\\\"APP_OK\\\")\" 가 APP_OK",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/files/R12-<표>.json 셋 모두 다름 0 · 없어짐 0(손으로 맞춘 logger 와 import 만 표대로 다름)",
+    "옛 파일 한 줄을 일부러 고친 사본에서 검사가 빨개지고 새 파일을 같이 고치면 초록이 된다",
+    "옛 파일은 한 줄도 바뀌지 않았다(git diff --stat 에 옛 자리 0)"
+   ],
+   "watch": [
+    "아무것도 나누지 않는다. 깨끗 검사는 이 작업의 기준이 아니다",
+    "다른 창이 그사이 옛 파일을 고쳤으면 표를 다시 미리 보고 옮긴다",
+    "이 작업이 끝나야 뒤의 여섯 작업이 서로 다른 파일을 쥐고 함께 돈다"
+   ]
+  },
+  {
+   "id": "R12-f1",
+   "title": "파일 보기 files: 보기 · 작은 그림 · 내려받기 세 주소와 권한 문, 그림 맡기기 두 주소, 작은 그림 그리기",
+   "depends": [
+    "R12-m1",
+    "R12-p1",
+    "R12-p2"
+   ],
+   "old_lines": 663,
+   "by_hand": 311,
+   "old_files": [
+    "foms/api/files/routes.py",
+    "foms/api/files/image_handoff.py",
+    "foms/services/image_handoff.py",
+    "foms/services/files/list_thumb.py",
+    "foms/services/files/part_thumb.py"
+   ],
+   "new_files": [
+    "foms/areas/files/routes/open.py",
+    "foms/areas/files/routes/handoff.py",
+    "foms/areas/files/service/access.py",
+    "foms/areas/files/queries/access.py",
+    "foms/areas/files/service/list_thumb.py",
+    "foms/areas/files/service/part_thumb.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -c \"import app; print(\\\"APP_OK\\\")\" 가 APP_OK",
+    "python -X utf8 tools/qa/clean_area.py files 종료 0",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/files/R12-f1.json 에서 다름이 계획서 3절의 손볼 것뿐",
+    "FOMS_NEW_AREAS=files python -m pytest $(cat tools/qa/test_lists/files.txt) -q 초록",
+    "python -X utf8 tools/qa/wrong_copies.py 로 일부러 틀린 사본마다 시험이 빨개진다(권한 문의 갈래 다섯 · 작은 그림 크기 320/640 · 서명 주소가 사는 초 · no-store 머리글)",
+    "python -X utf8 tools/qa/before_after.py files 다른 것 0(사람 일곱 갈래 곱하기 파일 여섯 갈래)",
+    "옛 코드와 번갈아 서른 번씩 불러 thumb · view 의 가운데 값이 10% 넘게 느리지 않다",
+    "옛 파일이 바뀌면 빨개지는 검사(R12-m1 이 건 것)가 초록"
+   ],
+   "watch": [
+    "권한 문 _deny_file_access 는 갈래를 하나도 줄이거나 합치지 않는다. 나누기 전에 갈래마다 시험을 먼저 둔다",
+    "아주 많이 불리는 길이다. DB 를 읽는 횟수가 늘면 다름이다",
+    "작은 그림이 아직 없을 때 원본으로 돌리고 대기열에 넣는 차례를 그대로 둔다",
+    "워커가 부르는 create_list_thumb · create_part_thumb 는 사본만 만든다. 워커는 옛 것을 계속 부른다"
+   ]
+  },
+  {
+   "id": "R12-a1",
+   "title": "주문 첨부 attachments ①: 목록 · 고치기 · 차례 바꾸기 · 찾기 주소와 권한 · 종류 · 기록",
+   "depends": [
+    "R12-m1",
+    "R12-p1",
+    "R12-p2"
+   ],
+   "old_lines": 1052,
+   "by_hand": 469,
+   "old_files": [
+    "foms/api/files/order_routes.py",
+    "foms/api/files/common.py",
+    "foms/api/files/search.py",
+    "foms/services/order_attachment_permissions.py",
+    "foms/services/attachment_sort.py"
+   ],
+   "new_files": [
+    "foms/areas/attachments/routes/listing.py",
+    "foms/areas/attachments/routes/edit.py",
+    "foms/areas/attachments/routes/search.py",
+    "foms/areas/attachments/service/shape.py",
+    "foms/areas/attachments/service/permissions.py",
+    "foms/areas/attachments/service/events.py",
+    "foms/areas/attachments/queries/attachments.py",
+    "foms/areas/attachments/schemas/"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -c \"import app; print(\\\"APP_OK\\\")\" 가 APP_OK",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/files/R12-a1.json 에서 다름이 계획서 3절의 손볼 것뿐(이 작업의 파일만)",
+    "FOMS_NEW_AREAS=attachments python -m pytest $(cat tools/qa/test_lists/attachments.txt) -q 초록(읽기 · 고치기 시험)",
+    "python -X utf8 tools/qa/wrong_copies.py 로 일부러 틀린 사본마다 시험이 빨개진다(권한 · 지운 첨부 감추기 · 차례 · AS 묶음)",
+    "python -X utf8 tools/qa/before_after.py attachments 에서 GET · PATCH · reorder 다른 것 0",
+    "옛 파일이 바뀌면 빨개지는 검사(R12-m1 이 건 것)가 초록"
+   ],
+   "watch": [
+    "같은 표(R12-a1.json)를 a2 · a3 과 함께 쓴다. 자기 새 파일만 고친다",
+    "routes/upload.py · direct_upload.py · remove.py 와 service/purge.py 는 건드리지 않는다",
+    "첨부를 고치면 현황판 캐시를 옛 이름 그대로 비운다",
+    "찾기 주소가 보여 주는 주문 범위는 옛 답과 글자 그대로 같아야 한다"
+   ]
+  },
+  {
+   "id": "R12-a2",
+   "title": "주문 첨부 attachments ②: 올리기(옛 POST · 저장소로 바로 올리기 세 주소) · 올리기 표 · 아이폰 사진 바꾸기 · 작은 그림 맡기기",
+   "depends": [
+    "R12-m1",
+    "R12-p1",
+    "R12-p2"
+   ],
+   "old_lines": 916,
+   "by_hand": 816,
+   "old_files": [
+    "foms/api/files/order_routes.py",
+    "foms/api/files/direct_upload.py",
+    "foms/services/orders/upload_ticket.py",
+    "foms/services/order_attachment_heic.py",
+    "foms/services/order_attachment_thumbnail.py"
+   ],
+   "new_files": [
+    "foms/areas/attachments/routes/upload.py",
+    "foms/areas/attachments/routes/direct_upload.py",
+    "foms/areas/attachments/service/upload_ticket.py",
+    "foms/areas/attachments/service/heic.py",
+    "foms/areas/attachments/service/thumbnail.py",
+    "foms/areas/attachments/queries/upload.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -c \"import app; print(\\\"APP_OK\\\")\" 가 APP_OK",
+    "python -X utf8 tools/qa/clean_area.py attachments 종료 0(a1 · a3 이 끝난 뒤 함께 본다)",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/files/R12-a1.json 에서 다름이 계획서 3절의 손볼 것뿐(이 작업의 파일만)",
+    "FOMS_NEW_AREAS=attachments python -m pytest $(cat tools/qa/test_lists/attachments.txt) -q 초록(올리기 시험)",
+    "python -X utf8 tools/qa/wrong_copies.py 로 일부러 틀린 사본마다 시험이 빨개진다(파일 꼴 · 크기 한도 · 올릴 수 있는 폴더 · 올리기 표의 주인 · 같은 표 두 번 끝내기)",
+    "모든 화면에 실리는 옛 upload-progress.js 가 새 주소에서 그대로 돈다(PC · 휴대폰에서 사진 한 장 · 여러 장 · 아이폰 사진 · 도중에 끊기)",
+    "옛 파일이 바뀌면 빨개지는 검사(R12-m1 이 건 것)가 초록"
+   ],
+   "watch": [
+    "159줄 · 131줄 · 121줄 · 111줄 함수 넷을 나눈다. 가장 손이 많이 가는 작업이다",
+    "받는 칸 이름과 답의 모양을 바꾸지 않는다. 휴대폰 카메라 · 앨범 규칙은 스크립트 쪽이고 이번에 건드리지 않는다",
+    "올리다 실패하면 이미 올린 파일을 치우는 차례를 그대로 둔다",
+    "도면을 올리면 실측 구역의 자동 보내기를 부른다(after_drawing_upload). 옛 자리에서 그대로 부른다",
+    "order_routes.py 는 12-10 뒤 여덟 번, direct_upload.py 는 네 번 고쳐졌다"
+   ]
+  },
+  {
+   "id": "R12-a3",
+   "title": "주문 첨부 attachments ③: 지우기 · 되살리기 · 파일 지우기 줄 세우기 · 버려둔 올리기 치우기 · 주문 지울 때 파일 모으기",
+   "depends": [
+    "R12-m1",
+    "R12-p1",
+    "R12-p2"
+   ],
+   "old_lines": 536,
+   "by_hand": 381,
+   "old_files": [
+    "foms/api/files/order_routes.py",
+    "foms/services/storage_delete_handler.py",
+    "foms/services/upload_cleanup.py",
+    "foms/services/order_storage_cleanup.py",
+    "foms/services/files/purge_policy.py"
+   ],
+   "new_files": [
+    "foms/areas/attachments/routes/remove.py",
+    "foms/areas/attachments/service/purge.py",
+    "foms/areas/attachments/service/storage_delete.py",
+    "foms/areas/attachments/service/expiry.py",
+    "foms/areas/attachments/service/order_cleanup.py",
+    "foms/areas/attachments/queries/purge.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -c \"import app; print(\\\"APP_OK\\\")\" 가 APP_OK",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/files/R12-a1.json 에서 다름이 계획서 3절의 손볼 것뿐(이 작업의 파일만)",
+    "FOMS_NEW_AREAS=attachments python -m pytest $(cat tools/qa/test_lists/attachments.txt) -q 초록(지우기 · 되살리기 시험)",
+    "python -X utf8 tools/qa/wrong_copies.py 로 일부러 틀린 사본마다 시험이 빨개진다(며칠 뒤에 지울지 · 아직 쓰이는 파일은 건너뛰기 · 겹침 막는 열쇠 · 되살릴 수 있는 기한)",
+    "같은 준비물로 옛 함수와 새 함수가 고른 지울 파일 목록이 글자 그대로 같다",
+    "옛 파일이 바뀌면 빨개지는 검사(R12-m1 이 건 것)가 초록"
+   ],
+   "watch": [
+    "저장소에서 지운 파일은 되살릴 수 없다. 견주기는 저장소 지우기를 막은 서버에서만 한다",
+    "바깥 일 줄의 종류 이름 STORAGE_DELETE 와 겹침 막는 열쇠를 바꾸지 않는다(줄 서 있는 옛 줄을 옛 코드도 새 코드도 읽는다)",
+    "워커가 부르는 셋(handle_storage_delete · run_upload_expiry_scan_once · storage_targets_for_orders)은 사본만 만든다"
+   ]
+  },
+  {
+   "id": "R12-s1",
+   "title": "공유 링크 share ①: 열쇠 만들기 · 확인 · 회수 · 견적 사본 · 본 기록, 고객 화면 세 주소(화면 · 묶음 내려받기 · 한 장으로 받기). 새 주소는 먼저 옛 템플릿을 그대로 그린다",
+   "depends": [
+    "R12-m1",
+    "R12-p1",
+    "R12-p2"
+   ],
+   "old_lines": 1063,
+   "by_hand": 628,
+   "old_files": [
+    "foms/api/share.py",
+    "foms/services/order_share.py",
+    "foms/services/order_share_history.py"
+   ],
+   "new_files": [
+    "foms/areas/share/routes/customer.py",
+    "foms/areas/share/service/customer_target.py",
+    "foms/areas/share/service/drawing_files.py",
+    "foms/areas/share/service/zip.py",
+    "foms/areas/share/service/sheet.py",
+    "foms/areas/share/service/token.py",
+    "foms/areas/share/queries/token.py",
+    "foms/areas/share/queries/history.py",
+    "foms/areas/share/schemas/"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -c \"import app; print(\\\"APP_OK\\\")\" 가 APP_OK",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/files/R12-s1.json 에서 다름이 계획서 3절의 손볼 것뿐(이 작업의 파일만)",
+    "FOMS_NEW_AREAS=share python -m pytest $(cat tools/qa/test_lists/share.txt) -q 초록(열쇠 · 고객 화면 시험)",
+    "python -X utf8 tools/qa/wrong_copies.py 로 일부러 틀린 사본마다 시험이 빨개진다(만료 시각 경계 · 회수 · 지운 주문 · 종류가 다른 링크로 내려받기 · 사본에 싣는 칸 목록 · 서명 주소 300초 · 머리글 넷)",
+    "살아 있는 링크 · 만료 · 회수 · 없는 열쇠 · 지운 주문 곱하기 견적 · 도면 · 묶음에서 새 대 옛 HTML 과 답 번호 · 머리글이 글자 그대로 같다",
+    "관리자가 로그인한 브라우저로 /s/<열쇠> 를 열면 관리자만 단계에서 새 코드가 돈다",
+    "옛 파일이 바뀌면 빨개지는 검사(R12-m1 이 건 것)가 초록"
+   ],
+   "watch": [
+    "확인 차례(해시 → 회수 → 만료 → 주문이 살아 있는지)를 바꾸지 않는다. 하나라도 모르면 닫는다",
+    "endpoint 이름 셋을 그대로 둔다(요청 한도 · 프리랜서와 협력사 허용 목록이 이름으로 건다)",
+    "열쇠 원문 · 주소를 기록이나 로그에 남기지 않는다",
+    "합본 자물쇠는 core 의 한 벌을 쓴다",
+    "모자라면 Fable 로 올린다"
+   ]
+  },
+  {
+   "id": "R12-s2",
+   "title": "공유 링크 share ②: 직원 주소 일곱(만들기 · 목록 · 본 기록 · 고객이 본 화면 · 문자 · 알림톡 · 회수)과 보내기(한 번에 보내기 · 상담 먼저 · 못 간 알림톡 대신 문자)",
+   "depends": [
+    "R12-m1",
+    "R12-p1",
+    "R12-p2"
+   ],
+   "old_lines": 1664,
+   "by_hand": 988,
+   "old_files": [
+    "foms/api/share.py",
+    "foms/services/orders/share_bundle_send.py",
+    "foms/services/orders/share_send_variables.py",
+    "foms/services/share_consult.py",
+    "foms/api/share_sms_fallback.py"
+   ],
+   "new_files": [
+    "foms/areas/share/routes/staff.py",
+    "foms/areas/share/routes/send.py",
+    "foms/areas/share/routes/common.py",
+    "foms/areas/share/service/send_text.py",
+    "foms/areas/share/service/bundle_send.py",
+    "foms/areas/share/service/consult.py",
+    "foms/areas/share/service/consult_sms.py",
+    "foms/areas/share/queries/send.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -c \"import app; print(\\\"APP_OK\\\")\" 가 APP_OK",
+    "python -X utf8 tools/qa/clean_area.py share 종료 0(s1 이 끝난 뒤 함께 본다)",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/files/R12-s1.json 에서 다름이 계획서 3절의 손볼 것뿐(이 작업의 파일만)",
+    "FOMS_NEW_AREAS=share python -m pytest $(cat tools/qa/test_lists/share.txt) -q 초록(직원 주소 · 보내기 시험)",
+    "python -X utf8 tools/qa/wrong_copies.py 로 일부러 틀린 사본마다 시험이 빨개진다(역할 셋 · 프리랜서에게 가리기 · 협력사 주문 409 · 같은 문자 5초 안 두 번 · 예비 번호는 한 번만 · 보내기 전에 기록부터)",
+    "가짜 보내기가 받은 값(받는 번호 · 템플릿 · 넣는 값)이 옛 코드와 글자 그대로 같다",
+    "옛 파일이 바뀌면 빨개지는 검사(R12-m1 이 건 것)가 초록"
+   ],
+   "watch": [
+    "알림톡 · 문자 · 채널톡은 가짜로 막은 채 견준다. 스테이징에서도 보내기 단추를 누르지 않는다",
+    "보내기 전에 기록과 선점 줄을 먼저 넣는 차례를 그대로 둔다(겹쳐 보내기를 막는 자리다)",
+    "184줄 · 160줄 · 125줄 둘을 나눈다",
+    "실측 구역 워커 · 채널톡 들어오는 길 · 1분 워커가 부르는 셋은 사본만 만든다",
+    "모자라면 Fable 로 올린다"
+   ]
+  },
+  {
+   "id": "R12-s3",
+   "title": "고객 화면 셋(도면 · 계약서 · 묶음): 템플릿 다섯 · 스크립트 둘 · CSS 둘을 새 자리로. 한 일꾼이 셋을 함께 만든다",
+   "depends": [
+    "R12-s1"
+   ],
+   "old_lines": 2265,
+   "by_hand": 300,
+   "old_files": [
+    "templates/orders/share_view.html",
+    "templates/orders/share_estimate_view.html",
+    "templates/orders/share_bundle_view.html",
+    "static/js/orders/share-view.js",
+    "static/js/orders/share-contract.js",
+    "static/css/orders/foms-share-view.css",
+    "static/css/orders/foms-share-contract.css"
+   ],
+   "new_files": [
+    "templates/share/",
+    "frontend/share/drawing-page.ts",
+    "frontend/share/contract-capture.ts",
+    "frontend/share/contract-save.ts",
+    "frontend/share/contract-page.ts",
+    "frontend/share/share.css"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "high",
+   "done": [
+    "node tools/qa/same_script.mjs tools/qa/moves/files/R12-s3.script.json 에서 다름이 계획서 3절의 손볼 것뿐",
+    "npm run build 와 npm test 초록",
+    "python -X utf8 tools/qa/clean_area.py share 종료 0",
+    "python -X utf8 tools/qa/side_by_side.py share 다른 것 0(휴대폰 두 크기 · PC, 견적 · 도면 · 묶음 · 만료 안내 · 오류 화면)",
+    "python -X utf8 tools/qa/same_styles.py 와 same_actions.py 다른 것 0(그림으로 저장 · 복사 · 묶음 받기 · 한 장으로 받기 · 큰 사진 보기)",
+    "카카오톡 안 브라우저 흉내에서도 저장 길이 옛것과 같다"
+   ],
+   "watch": [
+    "고객이 보는 화면이다. 글 · 색 · 배치를 한 글자도 바꾸지 않는다",
+    "직원의 고객이 본 화면(기록)도 이 템플릿을 그린다. 함께 견준다",
+    "도면 구역의 그림 목록 조각과 큰 사진 보기는 옛 자리 것을 그대로 싣는다",
+    "스크립트는 거의 그대로다(함수 76개 가운데 손볼 것 하나). move_script.mjs 로 옮긴다",
+    "CSS 809줄은 500줄 아래 둘로 나눈다. !important 가 있으면 차례로 푼다",
+    "한글로 내보내는 글은 전부 한글을 가장 잘 쓰는 한국 원어민의 말로 쓴다(일감 글의 한글 줄을 그대로 넘긴다)"
+   ]
+  },
+  {
+   "id": "R12-s4",
+   "title": "직원 보내기 창: 창 템플릿 · 스크립트 · CSS 를 새 자리로 옮기고, 주문 화면이 옛 스크립트와 새 것 가운데 하나만 싣게 한다",
+   "depends": [
+    "R12-c0",
+    "R12-p1"
+   ],
+   "old_lines": 828,
+   "by_hand": 150,
+   "old_files": [
+    "templates/orders/partials/erp_share_modal.html",
+    "static/js/orders/erp-share.js",
+    "static/css/orders/erp-share.css",
+    "templates/orders/partials/erp_order_js.html"
+   ],
+   "new_files": [
+    "templates/share/send_modal.html",
+    "frontend/share/send-modal.ts",
+    "frontend/share/send-list.ts",
+    "frontend/share/send-create.ts",
+    "frontend/share/send-kakao.ts",
+    "frontend/share/send-message.ts",
+    "frontend/share/send.css"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "high",
+   "done": [
+    "node tools/qa/same_script.mjs tools/qa/moves/files/R12-s4.script.json 에서 다름이 계획서 3절의 손볼 것뿐",
+    "npm run build 와 npm test 초록",
+    "python -X utf8 tools/qa/side_by_side.py share 의 보내기 창 장면 다른 것 0(PC · 휴대폰)",
+    "옛 스크립트와 새 주소, 새 스크립트와 옛 주소를 섞어도 된다",
+    "python -X utf8 tools/qa/switch_moment.py share 종료 0(창을 열어 둔 채 스위치를 바꿔도 두 벌이 붙지 않는다)"
+   ],
+   "watch": [
+    "erp_order_js.html 은 주문 구역 파일이다. 한 줄만 고치고 주문 구역 창에 먼저 알린다",
+    "창은 주문 화면 안에서 뜬다. 주문 화면의 전역 이름(저장하고 보내기 · 주문 번호)을 읽는 자리는 그대로 둔다",
+    "카카오 공유 SDK 를 늦게 싣는 길을 그대로 둔다",
+    "보내기 단추는 가짜로 막은 서버에서만 누른다",
+    "한글로 내보내는 글은 전부 한글을 가장 잘 쓰는 한국 원어민의 말로 쓴다(일감 글의 한글 줄을 그대로 넘긴다)"
+   ]
+  },
+  {
+   "id": "R12-z1",
+   "title": "덩이마다 전체 견주기: 지침서 3절 6번의 여섯 가지 · feature_match.py 종료 0 · 속도 표 · 스위치를 넘기는 순간과 열린 탭 · 바깥으로 나간 것 0",
+   "depends": [
+    "R12-f1",
+    "R12-a1",
+    "R12-a2",
+    "R12-a3",
+    "R12-s1",
+    "R12-s2",
+    "R12-s3",
+    "R12-s4"
+   ],
+   "old_lines": 0,
+   "by_hand": 0,
+   "old_files": [],
+   "new_files": [],
+   "worker": "reviewer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/feature_match.py <구역> 종료 0(files · attachments · share 따로)",
+    "python -X utf8 tools/qa/before_after.py · side_by_side.py · switch_moment.py 다른 것 0",
+    "권한 표(사람 일곱 갈래 곱하기 주소 25)에서 옛 답 번호와 새 답 번호가 모두 같다",
+    "보고에 본 장면 수 · 속도 표 · 가짜 보내기가 받은 횟수를 적는다"
+   ],
+   "watch": [
+    "고치지 않고 보고만 한다",
+    "덩이가 끝나는 대로 따로 돌린다(files 가 먼저 끝나면 files 만)"
+   ]
+  },
+  {
+   "id": "R12-w1",
+   "title": "워커와 밤 작업이 새 코드를 부르게 바꾼다(맨 마지막, 덩이마다 따로 배포). 옛 함수는 지우지 않는다",
+   "depends": [
+    "R12-z1"
+   ],
+   "old_lines": 0,
+   "by_hand": 60,
+   "old_files": [
+    "foms/services/jobs/tasks.py",
+    "tools/ops/run_domain_side_effect_outbox.py",
+    "scripts/maintenance/run_share_consult_fallback.py",
+    "foms/services/sidefx_worker.py"
+   ],
+   "new_files": [],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -c \"import app; print(\\\"APP_OK\\\")\" 가 APP_OK",
+    "대기열 일 이름(foms.services.jobs.tasks.*)과 바깥 일 종류 이름이 그대로다(R12-p2 의 고정 시험 초록)",
+    "스테이징 워커에서 작은 그림 · 아이폰 사진 바꾸기 · 파일 지우기 · 올리기 표 치우기가 한 번씩 돈 것을 로그로 본다",
+    "배포를 되돌리면 옛 함수로 돌아가는 것을 스테이징에서 한 번 해 본다"
+   ],
+   "watch": [
+    "스위치가 없다. 되돌리는 길은 배포뿐이다(요청 밖에서 스위치를 묻는 함수가 바탕에 생기면 그것을 쓴다)",
+    "tasks.py 와 바깥 일 실행 파일은 알림 · 실측 · 채널톡 구역도 고친다. 자기 줄만 고친다",
+    "줄 서 있던 옛 일이 새 코드에서도 그대로 풀려야 한다",
+    "운영 올리기는 01:30~02:30 · 05:31 · 07:30 을 피한다"
+   ]
+  }
+ ]
+}

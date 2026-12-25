@@ -1,0 +1,177 @@
+{
+  "moves": {
+    "foms/areas/attachments/schemas/categories.py": {
+      "about": "첨부의 종류 · 올릴 수 있는 파일 꼴 · 품목 번호 읽기.",
+      "from": [
+        "foms/api/files/common.py:DRAWING_ATTACHMENT_EXTRA_EXTENSIONS",
+        "foms/api/files/common.py:ATTACHMENT_CATEGORIES",
+        "foms/api/files/common.py:normalize_attachment_category",
+        "foms/api/files/common.py:parse_attachment_item_index",
+        "foms/api/files/common.py:parse_as_kind",
+        "foms/api/files/common.py:allowed_erp_attachment_file"
+      ]
+    },
+    "foms/areas/attachments/schemas/upload_policy.py": {
+      "about": "올릴 수 있는 파일 꼴의 목록.",
+      "from": [
+        "foms/services/files/upload_policy.py:*"
+      ]
+    },
+    "foms/areas/attachments/schemas/sort.py": {
+      "about": "첨부를 보여 주는 차례.",
+      "from": [
+        "foms/services/attachment_sort.py:*"
+      ]
+    },
+    "foms/areas/attachments/schemas/upload_keys.py": {
+      "about": "올릴 수 있는 폴더와 저장 열쇠가 바른지 가린다.",
+      "from": [
+        "foms/services/files/upload_authz.py:*"
+      ]
+    },
+    "foms/areas/attachments/service/shape.py": {
+      "about": "첨부 한 줄을 화면에 줄 모양으로 만들고, AS 묶음과 차례를 정한다.",
+      "from": [
+        "foms/api/files/common.py:_att_key",
+        "foms/api/files/common.py:resolve_as_log_ref",
+        "foms/api/files/common.py:bind_as_log_id_for_upload",
+        "foms/api/files/common.py:resolve_as_sort_order",
+        "foms/api/files/common.py:get_erp_media_max_size",
+        "foms/api/files/common.py:resolve_attachment_category",
+        "foms/api/files/common.py:serialize_attachment",
+        "foms/api/files/common.py:_current_drawing_keys"
+      ]
+    },
+    "foms/areas/attachments/service/permissions.py": {
+      "about": "이 사람이 이 주문의 첨부를 보고 · 고치고 · 지우고 · 차례를 바꿔도 되는지 가린다.",
+      "from": [
+        "foms/services/order_attachment_permissions.py:*"
+      ]
+    },
+    "foms/areas/attachments/service/events.py": {
+      "about": "첨부가 바뀐 것을 주문 기록과 감사 기록에 남기고 현황판 캐시를 비운다.",
+      "from": [
+        "foms/api/files/order_routes.py:ATTACHMENT_ADDED",
+        "foms/api/files/order_routes.py:ATTACHMENT_DELETED",
+        "foms/api/files/order_routes.py:ATTACHMENT_META_UPDATED",
+        "foms/api/files/order_routes.py:ATTACHMENT_RESTORED",
+        "foms/api/files/order_routes.py:STORAGE_DELETE",
+        "foms/api/files/order_routes.py:_current_user",
+        "foms/api/files/order_routes.py:_actor_user_id",
+        "foms/api/files/order_routes.py:emit_attachment_event",
+        "foms/api/files/order_routes.py:_ATTACHMENT_AUDIT_ACTIONS",
+        "foms/api/files/order_routes.py:_audit_attachment_event",
+        "foms/api/files/order_routes.py:_invalidate_attachment_caches"
+      ]
+    },
+    "foms/areas/attachments/routes/listing.py": {
+      "about": "주문의 첨부 목록을 주는 주소.",
+      "from": [
+        "foms/api/files/order_routes.py:_TRUTHY",
+        "foms/api/files/order_routes.py:_annotate_drawing_final_rank",
+        "foms/api/files/order_routes.py:api_order_attachments_list"
+      ]
+    },
+    "foms/areas/attachments/routes/edit.py": {
+      "about": "첨부의 이름 · 종류 · 차례를 고치는 주소.",
+      "from": [
+        "foms/api/files/order_routes.py:_parse_patch_as_kind",
+        "foms/api/files/order_routes.py:api_order_attachments_patch",
+        "foms/api/files/order_routes.py:_parse_reorder_as_log_id",
+        "foms/api/files/order_routes.py:_parse_reorder_ids",
+        "foms/api/files/order_routes.py:api_order_attachments_reorder"
+      ]
+    },
+    "foms/areas/attachments/routes/search.py": {
+      "about": "첨부 이름으로 찾는 주소.",
+      "from": [
+        "foms/api/files/search.py:*"
+      ]
+    },
+    "foms/areas/attachments/routes/upload.py": {
+      "about": "서버를 거쳐 첨부를 올리는 주소.",
+      "from": [
+        "foms/api/files/order_routes.py:_discard_uploaded_files",
+        "foms/api/files/order_routes.py:api_order_attachments_upload"
+      ]
+    },
+    "foms/areas/attachments/routes/direct_upload.py": {
+      "about": "저장소로 바로 올리는 길(올릴 자리 받기 · 다 올렸다고 알리기)의 주소.",
+      "from": [
+        "foms/api/files/direct_upload.py:*"
+      ]
+    },
+    "foms/areas/attachments/service/upload_ticket.py": {
+      "about": "올리기 표를 끊고, 다 올린 것을 첨부로 굳힌다.",
+      "from": [
+        "foms/services/orders/upload_ticket.py:*"
+      ]
+    },
+    "foms/areas/attachments/service/heic.py": {
+      "about": "올린 아이폰 사진을 JPG 로 바꿔 첨부를 갈아 끼운다.",
+      "from": [
+        "foms/services/order_attachment_heic.py:*"
+      ]
+    },
+    "foms/areas/attachments/service/thumbnail.py": {
+      "about": "올린 첨부의 작은 그림 만들기를 뒤에서 돌게 맡긴다.",
+      "from": [
+        "foms/services/order_attachment_thumbnail.py:*"
+      ]
+    },
+    "foms/areas/attachments/service/purge.py": {
+      "about": "지운 첨부의 저장소 파일을 나중에 지우도록 줄 세운다.",
+      "from": [
+        "foms/api/files/order_routes.py:_attachment_object_keys",
+        "foms/api/files/order_routes.py:_delete_dedupe_key",
+        "foms/api/files/order_routes.py:_enqueue_attachment_purge",
+        "foms/api/files/order_routes.py:_attachment_purge_rows",
+        "foms/api/files/order_routes.py:_last_delete_retained_file"
+      ]
+    },
+    "foms/areas/attachments/schemas/purge_policy.py": {
+      "about": "지운 첨부의 파일을 며칠 뒤에 지울지.",
+      "from": [
+        "foms/services/files/purge_policy.py:*"
+      ]
+    },
+    "foms/areas/attachments/routes/remove.py": {
+      "about": "첨부를 지우고 되살리는 주소.",
+      "from": [
+        "foms/api/files/order_routes.py:api_order_attachments_delete",
+        "foms/api/files/order_routes.py:api_order_attachments_restore"
+      ]
+    },
+    "foms/areas/attachments/service/storage_delete.py": {
+      "about": "줄 서 있던 저장소 파일 지우기를 실제로 한다.",
+      "from": [
+        "foms/services/storage_delete_handler.py:*"
+      ]
+    },
+    "foms/areas/attachments/service/expiry.py": {
+      "about": "다 올리지 않고 버려둔 올리기 표와 임시 첨부를 치운다.",
+      "from": [
+        "foms/services/upload_cleanup.py:*"
+      ]
+    },
+    "foms/areas/attachments/service/order_cleanup.py": {
+      "about": "주문을 지울 때 함께 지울 저장소 파일을 모은다.",
+      "from": [
+        "foms/services/order_storage_cleanup.py:*"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db",
+    "foms.web.auth:login_required": "foms.core.auth:login_required"
+  },
+  "lift_imports": true,
+  "drop_decorators": [
+    "files_bp.route",
+    "attachments_bp.route",
+    "share_view_bp.get",
+    "share_view_bp.route",
+    "share_view_bp.after_request",
+    "share_api_bp.route"
+  ]
+}

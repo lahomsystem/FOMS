@@ -1,0 +1,206 @@
+{
+  "moves": {
+    "foms/areas/share/schemas/token.py": {
+      "about": "공유 링크의 종류 · 확인 결과 · 견적 사본에 담는 칸.",
+      "from": [
+        "foms/services/order_share.py:SHARE_KINDS",
+        "foms/services/order_share.py:SNAPSHOT_KINDS",
+        "foms/services/order_share.py:_DEFAULT_TOKEN_DAYS",
+        "foms/services/order_share.py:SNAPSHOT_MAX_BYTES",
+        "foms/services/order_share.py:SNAPSHOT_TOO_LARGE_MSG",
+        "foms/services/order_share.py:_SNAPSHOT_ITEM_KEYS",
+        "foms/services/order_share.py:SnapshotTooLargeError",
+        "foms/services/order_share.py:VERIFY_OK",
+        "foms/services/order_share.py:VERIFY_NOT_FOUND",
+        "foms/services/order_share.py:VERIFY_EXPIRED",
+        "foms/services/order_share.py:VERIFY_REVOKED",
+        "foms/services/order_share.py:hash_token"
+      ]
+    },
+    "foms/areas/share/queries/token.py": {
+      "about": "공유 링크를 찾아 살아 있는지 가리고, 회수와 열람 횟수를 적는다.",
+      "from": [
+        "foms/services/order_share.py:verify_token",
+        "foms/services/order_share.py:revoke_token",
+        "foms/services/order_share.py:record_view"
+      ]
+    },
+    "foms/areas/share/service/token.py": {
+      "about": "공유 링크를 새로 만들고 며칠 뒤에 끝나는지 정한다.",
+      "from": [
+        "foms/services/order_share.py:token_days",
+        "foms/services/order_share.py:create_share_token"
+      ]
+    },
+    "foms/areas/share/service/snapshot.py": {
+      "about": "고객에게 보여 줄 견적 사본을 만든다.",
+      "from": [
+        "foms/services/order_share.py:build_estimate_snapshot"
+      ]
+    },
+    "foms/areas/share/schemas/history.py": {
+      "about": "고객이 본 계약서 기록의 종류와 내용 지문.",
+      "from": [
+        "foms/services/order_share_history.py:SOURCE_LIVE",
+        "foms/services/order_share_history.py:SOURCE_STORED",
+        "foms/services/order_share_history.py:HISTORY_KINDS",
+        "foms/services/order_share_history.py:LIST_LIMIT",
+        "foms/services/order_share_history.py:canonical_json",
+        "foms/services/order_share_history.py:content_hash",
+        "foms/services/order_share_history.py:summarize"
+      ]
+    },
+    "foms/areas/share/queries/history.py": {
+      "about": "고객이 본 계약서 기록을 읽는다.",
+      "from": [
+        "foms/services/order_share_history.py:latest_row",
+        "foms/services/order_share_history.py:list_rows"
+      ]
+    },
+    "foms/areas/share/service/history.py": {
+      "about": "고객이 계약서를 볼 때마다 그때 내용을 기록한다.",
+      "from": [
+        "foms/services/order_share_history.py:record_snapshot_view"
+      ]
+    },
+    "foms/areas/share/service/customer_target.py": {
+      "about": "고객이 연 링크가 살아 있는지 가리고, 안 되면 안내 화면을 준다.",
+      "from": [
+        "foms/api/share.py:_MSG_NOT_FOUND",
+        "foms/api/share.py:_MSG_GONE",
+        "foms/api/share.py:_MSG_UNAVAILABLE",
+        "foms/api/share.py:_error_page",
+        "foms/api/share.py:_resolve_share_target",
+        "foms/api/share.py:_release_db_before_storage",
+        "foms/api/share.py:_is_kakao_inapp",
+        "foms/api/share.py:_live_estimate_snapshot",
+        "foms/api/share.py:_record_view_history"
+      ]
+    },
+    "foms/areas/share/service/drawing_files.py": {
+      "about": "고객에게 보여 줄 도면 파일을 고르고 내려받는 이름을 짓는다.",
+      "from": [
+        "foms/api/share.py:_PRESIGN_SECONDS",
+        "foms/api/share.py:_IMAGE_EXTS",
+        "foms/api/share.py:_UNSAFE_NAME_CHARS",
+        "foms/api/share.py:_attachment_disposition",
+        "foms/api/share.py:_is_image",
+        "foms/api/share.py:_collect_drawing_files",
+        "foms/api/share.py:_safe_name_part"
+      ]
+    },
+    "foms/areas/share/service/zip.py": {
+      "about": "도면을 한 묶음(zip)으로 줄 때의 한도와 파일 이름.",
+      "from": [
+        "foms/api/share.py:_ZIP_KINDS",
+        "foms/api/share.py:_ZIP_MAX_TOTAL_BYTES",
+        "foms/api/share.py:_ZIP_SPOOL_MAX_BYTES",
+        "foms/api/share.py:_ZIP_CHUNK_BYTES",
+        "foms/api/share.py:_MSG_ZIP_TOO_LARGE",
+        "foms/api/share.py:_MSG_ZIP_PARTIAL",
+        "foms/api/share.py:_zip_entry_name"
+      ]
+    },
+    "foms/areas/share/service/sheet.py": {
+      "about": "도면 여러 장을 세로로 이어 붙여 사진 한 장으로 만든다.",
+      "from": [
+        "foms/api/share.py:_SHEET_MAX_WIDTH",
+        "foms/api/share.py:_SHEET_GAP",
+        "foms/api/share.py:_SHEET_MAX_PIXELS",
+        "foms/api/share.py:_SHEET_IMAGE_ERRORS",
+        "foms/api/share.py:_SHEET_GATE",
+        "foms/api/share.py:_SHEET_POOL_NAME",
+        "foms/api/share.py:_SHEET_WAIT_SECONDS",
+        "foms/api/share.py:_MSG_SHEET_PARTIAL",
+        "foms/api/share.py:_MSG_SHEET_TOO_LARGE",
+        "foms/api/share.py:_flatten_image",
+        "foms/api/share.py:_sheet_layout",
+        "foms/api/share.py:_sheet_plan",
+        "foms/api/share.py:_paste_resized",
+        "foms/api/share.py:_compose_drawing_sheet",
+        "foms/api/share.py:_compose_sheet_job",
+        "foms/api/share.py:_read_sheet_blobs",
+        "foms/api/share.py:_build_sheet_png"
+      ]
+    },
+    "foms/areas/share/routes/customer.py": {
+      "about": "고객이 로그인 없이 여는 공유 화면과 내려받기 주소.",
+      "from": [
+        "foms/api/share.py:_share_headers",
+        "foms/api/share.py:view_shared_order",
+        "foms/api/share.py:download_shared_drawings_zip",
+        "foms/api/share.py:download_shared_drawings_sheet"
+      ]
+    },
+    "foms/areas/share/routes/common.py": {
+      "about": "직원 쪽 공유 주소가 함께 쓰는 답 모양과 가리는 규칙.",
+      "from": [
+        "foms/api/share.py:_SHARE_ROLES",
+        "foms/api/share.py:_envelope",
+        "foms/api/share.py:_share_hidden_from_user"
+      ]
+    },
+    "foms/areas/share/routes/staff.py": {
+      "about": "직원이 공유 링크를 만들고 · 목록과 열람 기록을 보고 · 회수하는 주소.",
+      "from": [
+        "foms/api/share.py:api_share_create",
+        "foms/api/share.py:api_share_list",
+        "foms/api/share.py:api_share_history",
+        "foms/api/share.py:api_share_history_page",
+        "foms/api/share.py:api_share_revoke"
+      ]
+    },
+    "foms/areas/share/routes/send.py": {
+      "about": "공유 링크를 문자와 알림톡으로 보내는 주소.",
+      "from": [
+        "foms/api/share.py:api_share_send_sms",
+        "foms/api/share.py:api_share_send_alimtalk"
+      ]
+    },
+    "foms/areas/share/service/send_text.py": {
+      "about": "공유 링크 문자의 글을 짓고, 보내다 안 되면 다른 번호로 한 번 더 보낸다.",
+      "from": [
+        "foms/api/share.py:_BRAND_LABEL",
+        "foms/api/share.py:_send_sms_with_fallback",
+        "foms/api/share.py:share_link_message"
+      ]
+    },
+    "foms/areas/share/service/send_variables.py": {
+      "about": "공유 알림톡에 넣을 값과 보내는 번호를 정한다.",
+      "from": [
+        "foms/services/orders/share_send_variables.py:*"
+      ]
+    },
+    "foms/areas/share/service/bundle_send.py": {
+      "about": "도면과 계약서를 한 번에 알림톡으로 보낸다.",
+      "from": [
+        "foms/services/orders/share_bundle_send.py:*"
+      ]
+    },
+    "foms/areas/share/service/consult.py": {
+      "about": "상담 먼저 알림톡: 고객이 누르면 확인코드를 맞춰 보고 상담 창에 링크를 써 준다.",
+      "from": [
+        "foms/services/share_consult.py:*"
+      ]
+    },
+    "foms/areas/share/service/consult_sms.py": {
+      "about": "상담 먼저 알림톡이 카톡으로 가지 못했으면 링크를 문자로 보낸다.",
+      "from": [
+        "foms/api/share_sms_fallback.py:*"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db",
+    "foms.web.auth:login_required": "foms.core.auth:login_required"
+  },
+  "lift_imports": true,
+  "drop_decorators": [
+    "files_bp.route",
+    "attachments_bp.route",
+    "share_view_bp.get",
+    "share_view_bp.route",
+    "share_view_bp.after_request",
+    "share_api_bp.route"
+  ]
+}

@@ -1,0 +1,90 @@
+{
+  "moves": {
+    "foms/areas/alerts/routes/guard.py": {
+      "about": "알림을 바꾸는 요청이 우리 화면에서 왔는지 본다.",
+      "from": [
+        "foms/api/notifications/__init__.py:NOTIFICATION_WRITE_HEADER",
+        "foms/api/notifications/__init__.py:notification_write_guard"
+      ]
+    },
+    "foms/areas/alerts/queries/bell.py": {
+      "about": "종 알림 한 줄의 받는 사람 상태를 읽는다.",
+      "from": [
+        "foms/api/notifications/__init__.py:_owner_state"
+      ]
+    },
+    "foms/areas/alerts/routes/bell.py": {
+      "about": "종 알림 목록 · 안 읽은 수 · 바로 띄울 알림을 주는 주소.",
+      "from": [
+        "foms/api/notifications/__init__.py:_resolve_notification_deep_link",
+        "foms/api/notifications/__init__.py:api_notifications_list",
+        "foms/api/notifications/__init__.py:api_notifications_badge",
+        "foms/api/notifications/__init__.py:_PENDING_INTERRUPT_TYPES",
+        "foms/api/notifications/__init__.py:_PENDING_INTERRUPT_LIMIT",
+        "foms/api/notifications/__init__.py:api_notifications_pending_interrupts",
+        "foms/api/notifications/__init__.py:_PENDING_URGENT_LIMIT",
+        "foms/api/notifications/__init__.py:_PENDING_URGENT_WINDOW",
+        "foms/api/notifications/__init__.py:api_notifications_pending_urgent"
+      ]
+    },
+    "foms/areas/alerts/routes/bell_write.py": {
+      "about": "종 알림을 읽음 · 보관 · 확인으로 바꾸는 주소.",
+      "from": [
+        "foms/api/notifications/__init__.py:api_notification_mark_read",
+        "foms/api/notifications/__init__.py:api_notifications_mark_all_read",
+        "foms/api/notifications/__init__.py:api_notification_archive",
+        "foms/api/notifications/__init__.py:api_notifications_archive_all",
+        "foms/api/notifications/__init__.py:api_notification_ack"
+      ]
+    },
+    "foms/areas/alerts/routes/urgent.py": {
+      "about": "급한 호출을 보낼 사람을 고르고 보내는 주소.",
+      "from": [
+        "foms/api/notifications/__init__.py:_user_can_access_order_urgent",
+        "foms/api/notifications/__init__.py:_urgent_target_payload",
+        "foms/api/notifications/__init__.py:_freelancer_urgent_target_ok",
+        "foms/api/notifications/__init__.py:_urgent_targets_payload",
+        "foms/api/notifications/__init__.py:api_urgent_targets",
+        "foms/api/notifications/__init__.py:URGENT_MENTION_RATE_PER_HOUR",
+        "foms/api/notifications/__init__.py:_urgent_input",
+        "foms/api/notifications/__init__.py:_urgent_rate_exceeded",
+        "foms/api/notifications/__init__.py:_create_urgent_receipts",
+        "foms/api/notifications/__init__.py:_queue_urgent_delivery",
+        "foms/api/notifications/__init__.py:_send_urgent_call",
+        "foms/api/notifications/__init__.py:_turned_off_sentence",
+        "foms/api/notifications/__init__.py:_urgent_call_response",
+        "foms/api/notifications/__init__.py:api_urgent_call"
+      ]
+    },
+    "foms/areas/alerts/routes/send.py": {
+      "about": "관리자가 알림을 직접 보내는 주소.",
+      "from": [
+        "foms/api/notifications/__init__.py:api_notifications_send"
+      ]
+    },
+    "foms/areas/alerts/routes/open.py": {
+      "about": "알림을 눌러 그 화면으로 가는 주소.",
+      "from": [
+        "foms/web/notification_open.py:_mark_read",
+        "foms/web/notification_open.py:open_notification"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db",
+    "foms.web.auth:login_required": "foms.core.auth:login_required"
+  },
+  "lift_imports": true,
+  "drop_decorators": [
+    "notifications_bp.route",
+    "push_bp.route",
+    "push_state_bp.route",
+    "notification_open_bp.route",
+    "notices_api_bp.route",
+    "notices_admin_api_bp.route",
+    "notices_admin_bp.route",
+    "notices_web_bp.route",
+    "kakao_bp.route",
+    "admin_bp.route"
+  ]
+}

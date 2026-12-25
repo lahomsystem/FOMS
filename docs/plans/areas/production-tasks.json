@@ -1,0 +1,2030 @@
+{
+ "area": "production",
+ "switches": [
+  "production_materials",
+  "packing",
+  "remake",
+  "production_marks",
+  "production_steps",
+  "production_floor",
+  "production_screen"
+ ],
+ "tasks": [
+  {
+   "id": "R17-a1",
+   "title": "폴더 여덟 개와 스위치 일곱 개를 달 자리를 만든다(빈 NEW_VIEWS · 구역 이름 줄 · 깨끗함 기준 파일)",
+   "depends": [],
+   "old_lines": 0,
+   "by_hand": 0,
+   "old_files": [],
+   "new_files": [
+    "foms/areas/production_base/__init__.py",
+    "foms/areas/production_materials/__init__.py",
+    "foms/areas/packing/__init__.py",
+    "foms/areas/remake/__init__.py",
+    "foms/areas/production_marks/__init__.py",
+    "foms/areas/production_steps/__init__.py",
+    "foms/areas/production_floor/__init__.py",
+    "foms/areas/production_screen/__init__.py",
+    "tools/qa/profiles/production_base.py",
+    "tools/qa/profiles/production_materials.py",
+    "tools/qa/profiles/packing.py",
+    "tools/qa/profiles/remake.py",
+    "tools/qa/profiles/production_marks.py",
+    "tools/qa/profiles/production_steps.py",
+    "tools/qa/profiles/production_floor.py",
+    "tools/qa/profiles/production_screen.py",
+    "tools/qa/areas.py(맨 앞에 줄 여덟)",
+    "foms/platform/new_areas.py(줄 일곱)"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "python -X utf8 tools/qa/clean_area.py production_base 가 종료 0(없는 구역이라는 종료 2 가 아니다)",
+    "python -c \"import app; print('APP_OK')\"",
+    "python -X utf8 tools/qa/feature_list.py 생산 --out <임시> 의 주소 수가 50 그대로"
+   ],
+   "watch": [
+    "tools/qa/areas.py 와 foms/platform/new_areas.py 는 모든 구역이 함께 고친다. 총괄이 한 번에 모아 넣는다.",
+    "production_floor 를 먼저, production_screen 을 그 뒤에 단다(뒤에 단 것이 먼저 묻는다).",
+    "foms/areas/production/ 이라는 폴더는 만들지 않는다."
+   ]
+  },
+  {
+   "id": "R17-a2",
+   "title": "견줄 준비물: 공장 장면 자료 · 주소 목록 · 시험 목록 · 옛 길과 새 길을 고르는 시험 도우미",
+   "depends": [
+    "R17-a1"
+   ],
+   "old_lines": 0,
+   "by_hand": 0,
+   "old_files": [],
+   "new_files": [
+    "tools/qa/fixtures/production_floor.py",
+    "tools/qa/urls/production_*.txt",
+    "tools/qa/test_lists/<스위치>.txt 일곱",
+    "tests/support/production_paths.py"
+   ],
+   "worker": "general-purpose",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "주소 목록을 옛 코드에 두 번 돌려 답이 같다(준비물이 스스로 흔들리지 않는다)",
+    "주소 목록에 docs/plans/areas/production.md 의 주소 50개가 모두 한 번 넘게 나온다(쓰기 주소는 실패하는 요청도 한 줄씩)",
+    "python -m pytest tests/harness/test_production_tests_no_growth.py -q 통과"
+   ],
+   "watch": [
+    "tests/domains/test_production_*.py 는 늘릴 수 없다. 새 시험은 있는 파일에 더하고 tests/support/production_*.py 도구 상자를 쓴다.",
+    "장면에는 날짜를 나눠 시공하는 주문 · 공장이 둘인 주문 · AS 줄 · 재제작 줄 · 불량 · 취소된 품목 · 포장 끝난 주문이 있어야 한다.",
+    "알림 · 폰 푸시 · 실시간 · 저장소 지우기는 바탕의 한 자리에서 막는다(docs/plans/areas/production-needs.tsv). 실제 고객 · 직원 이름을 자료에 쓰지 않는다."
+   ]
+  },
+  {
+   "id": "R17-a3",
+   "title": "옛 코드가 바뀌면 빨개지는 검사에 생산 표 열여덟 개와 손본 함수 쉰 개를 올린다",
+   "depends": [
+    "R17-a1"
+   ],
+   "old_lines": 0,
+   "by_hand": 0,
+   "old_files": [],
+   "new_files": [
+    "tools/qa/moves/production/R17-*.json",
+    "tools/qa/moves/production/R17-hand.json(손본 함수의 옛 글 지문)"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "옛 함수 하나를 일부러 한 글자 고치면 검사가 그 함수 이름을 대며 빨개진다(그대로 옮긴 것 하나 · 손본 것 하나로 해 본다)",
+    "고친 것을 되돌리면 초록"
+   ],
+   "watch": [
+    "검사 틀은 바탕(21번)이 만든다(docs/plans/areas/production-needs.tsv 의 '옛 코드가 바뀌면'). 이 작업은 표와 지문만 올린다.",
+    "그대로 옮긴 것은 표를 --force 로 다시 돌리면 끝난다. 손본 함수는 사람이 새 함수도 고친 뒤 지문을 새로 적는다."
+   ]
+  },
+  {
+   "id": "R17-r1",
+   "title": "바닥(규칙 · 읽기 모델) 파이썬을 도구로 옮긴다(13파일)",
+   "depends": [
+    "R17-a1"
+   ],
+   "old_lines": 1973,
+   "by_hand": 0,
+   "old_files": [
+    "foms/services/notifications/production_change.py",
+    "foms/services/notifications/production_defect_notice.py",
+    "foms/services/production/as_production_done.py",
+    "foms/services/production/as_row.py",
+    "foms/services/production/as_sheet.py",
+    "foms/services/production/change_entered_at.py",
+    "foms/services/production/change_entry_time.py",
+    "foms/services/production/change_items.py",
+    "foms/services/production/change_more.py",
+    "foms/services/production/change_tag.py",
+    "foms/services/production/complete_move.py",
+    "foms/services/production/complete_order.py",
+    "foms/services/production/date_complete.py"
+   ],
+   "new_files": [
+    "foms/areas/production_base/service/production_change.py",
+    "foms/areas/production_base/schemas/production_change.py",
+    "foms/areas/production_base/queries/production_change.py",
+    "foms/areas/production_base/service/production_defect_notice.py",
+    "foms/areas/production_base/service/as_production_done.py",
+    "foms/areas/production_base/service/as_row.py",
+    "foms/areas/production_base/service/as_sheet.py",
+    "foms/areas/production_base/service/change_entered_at.py",
+    "foms/areas/production_base/service/change_entry_time.py",
+    "foms/areas/production_base/service/change_items.py",
+    "foms/areas/production_base/service/change_more.py",
+    "foms/areas/production_base/service/change_tag.py",
+    "foms/areas/production_base/service/complete_move.py",
+    "foms/areas/production_base/service/complete_order.py",
+    "foms/areas/production_base/service/date_complete.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "python -X utf8 tools/qa/move_code.py tools/qa/moves/production/R17-r1.json --write 종료 0",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/production/R17-r1.json 종료 0",
+    "ruff check 로 새 파일이 초록(import 차례만 고친다)"
+   ],
+   "watch": [
+    "사본(git clone --shared)에서 한다. 옛 파일은 고치지 않는다.",
+    "함수 몸은 한 글자도 고치지 않는다. 고치는 것은 파일 맨 위 설명 한 줄과 미리 보기가 '눈으로 볼 것'이라고 한 줄뿐이다.",
+    "다른 작업이 옮기는 이름은 새 자리에서 부르게 표에 적혀 있다(keep_calling). 그 파일이 아직 없어 import 는 R17-r11 에서 확인한다.",
+    "12-10 뒤로 5번 바뀐 as_sheet.py"
+   ]
+  },
+  {
+   "id": "R17-r2",
+   "title": "바닥(규칙 · 읽기 모델) 파이썬을 도구로 옮긴다(13파일)",
+   "depends": [
+    "R17-a1"
+   ],
+   "old_lines": 2005,
+   "by_hand": 0,
+   "old_files": [
+    "foms/services/production/date_groups.py",
+    "foms/services/production/date_panes.py",
+    "foms/services/production/date_sheet.py",
+    "foms/services/production/defect_board.py",
+    "foms/services/production/defect_board_read.py",
+    "foms/services/production/defect_write.py",
+    "foms/services/production/factory_chip.py",
+    "foms/services/production/factory_constants.py",
+    "foms/services/production/factory_home.py",
+    "foms/services/production/factory_item_chips.py",
+    "foms/services/production/factory_marks.py",
+    "foms/services/production/factory_scope.py",
+    "foms/services/production/finish_offer.py"
+   ],
+   "new_files": [
+    "foms/areas/production_base/service/date_groups.py",
+    "foms/areas/production_base/service/date_panes.py",
+    "foms/areas/production_base/service/date_sheet.py",
+    "foms/areas/production_base/service/defect_board.py",
+    "foms/areas/production_base/schemas/defect_board.py",
+    "foms/areas/production_base/service/defect_board_read.py",
+    "foms/areas/production_base/queries/defect_board_read.py",
+    "foms/areas/production_base/service/defect_write.py",
+    "foms/areas/production_base/service/factory_chip.py",
+    "foms/areas/production_base/schemas/factory_constants.py",
+    "foms/areas/production_base/service/factory_constants.py",
+    "foms/areas/production_base/service/factory_home.py",
+    "foms/areas/production_base/service/factory_item_chips.py",
+    "foms/areas/production_base/service/factory_marks.py",
+    "foms/areas/production_base/service/factory_scope.py",
+    "foms/areas/production_base/service/finish_offer.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "python -X utf8 tools/qa/move_code.py tools/qa/moves/production/R17-r2.json --write 종료 0",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/production/R17-r2.json 종료 0",
+    "ruff check 로 새 파일이 초록(import 차례만 고친다)"
+   ],
+   "watch": [
+    "사본(git clone --shared)에서 한다. 옛 파일은 고치지 않는다.",
+    "함수 몸은 한 글자도 고치지 않는다. 고치는 것은 파일 맨 위 설명 한 줄과 미리 보기가 '눈으로 볼 것'이라고 한 줄뿐이다.",
+    "다른 작업이 옮기는 이름은 새 자리에서 부르게 표에 적혀 있다(keep_calling). 그 파일이 아직 없어 import 는 R17-r11 에서 확인한다.",
+    "12-10 뒤로 5번 바뀐 date_groups.py",
+    "12-10 뒤로 4번 바뀐 date_panes.py"
+   ]
+  },
+  {
+   "id": "R17-r3",
+   "title": "바닥(규칙 · 읽기 모델) 파이썬을 도구로 옮긴다(13파일)",
+   "depends": [
+    "R17-a1"
+   ],
+   "old_lines": 2170,
+   "by_hand": 0,
+   "old_files": [
+    "foms/services/production/floor_alarm.py",
+    "foms/services/production/floor_alarm_reads.py",
+    "foms/services/production/floor_alarm_rules.py",
+    "foms/services/production/floor_alarm_text.py",
+    "foms/services/production/floor_alarm_timed.py",
+    "foms/services/production/home_access.py",
+    "foms/services/production/home_day.py",
+    "foms/services/production/home_scope.py",
+    "foms/services/production/home_step_panel.py",
+    "foms/services/production/inspect_photo_board.py",
+    "foms/services/production/inspect_photo_field.py",
+    "foms/services/production/inspect_photos.py",
+    "foms/services/production/item_cancel_stop.py"
+   ],
+   "new_files": [
+    "foms/areas/production_base/service/floor_alarm.py",
+    "foms/areas/production_base/queries/floor_alarm.py",
+    "foms/areas/production_base/schemas/floor_alarm_reads.py",
+    "foms/areas/production_base/service/floor_alarm_reads.py",
+    "foms/areas/production_base/queries/floor_alarm_reads.py",
+    "foms/areas/production_base/service/floor_alarm_rules.py",
+    "foms/areas/production_base/schemas/floor_alarm_rules.py",
+    "foms/areas/production_base/queries/floor_alarm_rules.py",
+    "foms/areas/production_base/schemas/floor_alarm_text.py",
+    "foms/areas/production_base/service/floor_alarm_text.py",
+    "foms/areas/production_base/queries/floor_alarm_text.py",
+    "foms/areas/production_base/service/floor_alarm_timed.py",
+    "foms/areas/production_base/schemas/floor_alarm_timed.py",
+    "foms/areas/production_base/queries/floor_alarm_timed.py",
+    "foms/areas/production_base/service/home_access.py",
+    "foms/areas/production_base/service/home_day.py",
+    "foms/areas/production_base/service/home_scope.py",
+    "foms/areas/production_base/service/home_step_panel.py",
+    "foms/areas/production_base/service/inspect_photo_board.py",
+    "foms/areas/production_base/service/inspect_photo_field.py",
+    "foms/areas/production_base/service/inspect_photos.py",
+    "foms/areas/production_base/queries/inspect_photos.py",
+    "foms/areas/production_base/service/item_cancel_stop.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "python -X utf8 tools/qa/move_code.py tools/qa/moves/production/R17-r3.json --write 종료 0",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/production/R17-r3.json 종료 0",
+    "ruff check 로 새 파일이 초록(import 차례만 고친다)"
+   ],
+   "watch": [
+    "사본(git clone --shared)에서 한다. 옛 파일은 고치지 않는다.",
+    "함수 몸은 한 글자도 고치지 않는다. 고치는 것은 파일 맨 위 설명 한 줄과 미리 보기가 '눈으로 볼 것'이라고 한 줄뿐이다.",
+    "다른 작업이 옮기는 이름은 새 자리에서 부르게 표에 적혀 있다(keep_calling). 그 파일이 아직 없어 import 는 R17-r11 에서 확인한다.",
+    "12-10 뒤로 4번 바뀐 floor_alarm_rules.py"
+   ]
+  },
+  {
+   "id": "R17-r4",
+   "title": "바닥(규칙 · 읽기 모델) 파이썬을 도구로 옮긴다(22파일)",
+   "depends": [
+    "R17-a1"
+   ],
+   "old_lines": 2148,
+   "by_hand": 0,
+   "old_files": [
+    "foms/services/production/item_cancel_tag.py",
+    "foms/services/production/lang.py",
+    "foms/services/production/lang_en/__init__.py",
+    "foms/services/production/lang_en/alarm.py",
+    "foms/services/production/lang_en/board.py",
+    "foms/services/production/lang_en/changes.py",
+    "foms/services/production/lang_en/common.py",
+    "foms/services/production/lang_en/date.py",
+    "foms/services/production/lang_en/defects.py",
+    "foms/services/production/lang_en/find.py",
+    "foms/services/production/lang_en/materials.py",
+    "foms/services/production/lang_en/materials_stats.py",
+    "foms/services/production/lang_en/packing.py",
+    "foms/services/production/lang_en/pc.py",
+    "foms/services/production/lang_en/remake.py",
+    "foms/services/production/lang_en/reply.py",
+    "foms/services/production/lang_en/sheet.py",
+    "foms/services/production/lang_en/steps.py",
+    "foms/services/production/lang_reply.py",
+    "foms/services/production/lang_row.py",
+    "foms/services/production/lang_sheet.py",
+    "foms/services/production/lang_tabs.py"
+   ],
+   "new_files": [
+    "foms/areas/production_base/service/item_cancel_tag.py",
+    "foms/areas/production_base/service/lang.py",
+    "foms/areas/production_base/service/lang_en/__init__.py",
+    "foms/areas/production_base/service/lang_en/alarm.py",
+    "foms/areas/production_base/service/lang_en/board.py",
+    "foms/areas/production_base/service/lang_en/changes.py",
+    "foms/areas/production_base/service/lang_en/common.py",
+    "foms/areas/production_base/service/lang_en/date.py",
+    "foms/areas/production_base/service/lang_en/defects.py",
+    "foms/areas/production_base/service/lang_en/find.py",
+    "foms/areas/production_base/service/lang_en/materials.py",
+    "foms/areas/production_base/service/lang_en/materials_stats.py",
+    "foms/areas/production_base/service/lang_en/packing.py",
+    "foms/areas/production_base/service/lang_en/pc.py",
+    "foms/areas/production_base/service/lang_en/remake.py",
+    "foms/areas/production_base/service/lang_en/reply.py",
+    "foms/areas/production_base/service/lang_en/sheet.py",
+    "foms/areas/production_base/service/lang_en/steps.py",
+    "foms/areas/production_base/service/lang_reply.py",
+    "foms/areas/production_base/service/lang_row.py",
+    "foms/areas/production_base/service/lang_sheet.py",
+    "foms/areas/production_base/service/lang_tabs.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "python -X utf8 tools/qa/move_code.py tools/qa/moves/production/R17-r4.json --write 종료 0",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/production/R17-r4.json 종료 0",
+    "ruff check 로 새 파일이 초록(import 차례만 고친다)"
+   ],
+   "watch": [
+    "사본(git clone --shared)에서 한다. 옛 파일은 고치지 않는다.",
+    "함수 몸은 한 글자도 고치지 않는다. 고치는 것은 파일 맨 위 설명 한 줄과 미리 보기가 '눈으로 볼 것'이라고 한 줄뿐이다.",
+    "다른 작업이 옮기는 이름은 새 자리에서 부르게 표에 적혀 있다(keep_calling). 그 파일이 아직 없어 import 는 R17-r11 에서 확인한다.",
+    "12-10 뒤로 6번 바뀐 date.py"
+   ]
+  },
+  {
+   "id": "R17-r5",
+   "title": "바닥(규칙 · 읽기 모델) 파이썬을 도구로 옮긴다(8파일)",
+   "depends": [
+    "R17-a1"
+   ],
+   "old_lines": 1845,
+   "by_hand": 0,
+   "old_files": [
+    "foms/services/production/late_rule.py",
+    "foms/services/production/mark_crew.py",
+    "foms/services/production/materials.py",
+    "foms/services/production/materials_card.py",
+    "foms/services/production/nav_target.py",
+    "foms/services/production/order_card.py",
+    "foms/services/production/order_write_helpers.py",
+    "foms/services/production/part_access.py"
+   ],
+   "new_files": [
+    "foms/areas/production_base/service/late_rule.py",
+    "foms/areas/production_base/service/mark_crew.py",
+    "foms/areas/production_base/service/materials.py",
+    "foms/areas/production_base/queries/materials.py",
+    "foms/areas/production_base/service/materials_card.py",
+    "foms/areas/production_base/service/nav_target.py",
+    "foms/areas/production_base/service/order_card.py",
+    "foms/areas/production_base/service/order_write_helpers.py",
+    "foms/areas/production_base/service/part_access.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "python -X utf8 tools/qa/move_code.py tools/qa/moves/production/R17-r5.json --write 종료 0",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/production/R17-r5.json 종료 0",
+    "ruff check 로 새 파일이 초록(import 차례만 고친다)"
+   ],
+   "watch": [
+    "사본(git clone --shared)에서 한다. 옛 파일은 고치지 않는다.",
+    "함수 몸은 한 글자도 고치지 않는다. 고치는 것은 파일 맨 위 설명 한 줄과 미리 보기가 '눈으로 볼 것'이라고 한 줄뿐이다.",
+    "다른 작업이 옮기는 이름은 새 자리에서 부르게 표에 적혀 있다(keep_calling). 그 파일이 아직 없어 import 는 R17-r11 에서 확인한다.",
+    "12-10 뒤로 4번 바뀐 materials.py"
+   ]
+  },
+  {
+   "id": "R17-r6",
+   "title": "바닥(규칙 · 읽기 모델) 파이썬을 도구로 옮긴다(8파일)",
+   "depends": [
+    "R17-a1"
+   ],
+   "old_lines": 2245,
+   "by_hand": 0,
+   "old_files": [
+    "foms/services/production/part_board.py",
+    "foms/services/production/part_board_ctx.py",
+    "foms/services/production/part_card_crew.py",
+    "foms/services/production/part_card_state.py",
+    "foms/services/production/part_color.py",
+    "foms/services/production/part_constants.py",
+    "foms/services/production/part_holders.py",
+    "foms/services/production/part_mark_decide.py"
+   ],
+   "new_files": [
+    "foms/areas/production_base/service/part_board.py",
+    "foms/areas/production_base/service/part_board_ctx.py",
+    "foms/areas/production_base/service/part_card_crew.py",
+    "foms/areas/production_base/service/part_card_state.py",
+    "foms/areas/production_base/service/part_color.py",
+    "foms/areas/production_base/service/part_constants.py",
+    "foms/areas/production_base/schemas/part_constants.py",
+    "foms/areas/production_base/queries/part_constants.py",
+    "foms/areas/production_base/service/part_holders.py",
+    "foms/areas/production_base/service/part_mark_decide.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "python -X utf8 tools/qa/move_code.py tools/qa/moves/production/R17-r6.json --write 종료 0",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/production/R17-r6.json 종료 0",
+    "ruff check 로 새 파일이 초록(import 차례만 고친다)"
+   ],
+   "watch": [
+    "사본(git clone --shared)에서 한다. 옛 파일은 고치지 않는다.",
+    "함수 몸은 한 글자도 고치지 않는다. 고치는 것은 파일 맨 위 설명 한 줄과 미리 보기가 '눈으로 볼 것'이라고 한 줄뿐이다.",
+    "다른 작업이 옮기는 이름은 새 자리에서 부르게 표에 적혀 있다(keep_calling). 그 파일이 아직 없어 import 는 R17-r11 에서 확인한다.",
+    "12-10 뒤로 10번 바뀐 part_board.py"
+   ]
+  },
+  {
+   "id": "R17-r7",
+   "title": "바닥(규칙 · 읽기 모델) 파이썬을 도구로 옮긴다(8파일)",
+   "depends": [
+    "R17-a1"
+   ],
+   "old_lines": 2274,
+   "by_hand": 0,
+   "old_files": [
+    "foms/services/production/part_mark_gates.py",
+    "foms/services/production/part_mark_notes.py",
+    "foms/services/production/part_mark_rules.py",
+    "foms/services/production/part_mark_write.py",
+    "foms/services/production/part_marks_query.py",
+    "foms/services/production/part_progress.py",
+    "foms/services/production/part_receivers.py",
+    "foms/services/production/part_steps_sync.py"
+   ],
+   "new_files": [
+    "foms/areas/production_base/service/part_mark_gates.py",
+    "foms/areas/production_base/service/part_mark_notes.py",
+    "foms/areas/production_base/service/part_mark_rules.py",
+    "foms/areas/production_base/service/part_mark_write.py",
+    "foms/areas/production_base/service/part_marks_query.py",
+    "foms/areas/production_base/service/part_progress.py",
+    "foms/areas/production_base/service/part_receivers.py",
+    "foms/areas/production_base/queries/part_receivers.py",
+    "foms/areas/production_base/schemas/part_steps_sync.py",
+    "foms/areas/production_base/queries/part_steps_sync.py",
+    "foms/areas/production_base/service/part_steps_sync.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "python -X utf8 tools/qa/move_code.py tools/qa/moves/production/R17-r7.json --write 종료 0",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/production/R17-r7.json 종료 0",
+    "ruff check 로 새 파일이 초록(import 차례만 고친다)"
+   ],
+   "watch": [
+    "사본(git clone --shared)에서 한다. 옛 파일은 고치지 않는다.",
+    "함수 몸은 한 글자도 고치지 않는다. 고치는 것은 파일 맨 위 설명 한 줄과 미리 보기가 '눈으로 볼 것'이라고 한 줄뿐이다.",
+    "다른 작업이 옮기는 이름은 새 자리에서 부르게 표에 적혀 있다(keep_calling). 그 파일이 아직 없어 import 는 R17-r11 에서 확인한다."
+   ]
+  },
+  {
+   "id": "R17-r8",
+   "title": "바닥(규칙 · 읽기 모델) 파이썬을 도구로 옮긴다(12파일)",
+   "depends": [
+    "R17-a1"
+   ],
+   "old_lines": 2215,
+   "by_hand": 0,
+   "old_files": [
+    "foms/services/production/pc_sheet.py",
+    "foms/services/production/pc_view.py",
+    "foms/services/production/restart_card.py",
+    "foms/services/production/rework_sheets.py",
+    "foms/services/production/screen_flags.py",
+    "foms/services/production/separate_rows.py",
+    "foms/services/production/sheet_day.py",
+    "foms/services/production/sheet_parts.py",
+    "foms/services/production/sheet_step_lines.py",
+    "foms/services/production/ship_dates.py",
+    "foms/services/production/start_rollback.py",
+    "foms/services/production/start_run.py"
+   ],
+   "new_files": [
+    "foms/areas/production_base/service/pc_sheet.py",
+    "foms/areas/production_base/service/pc_view.py",
+    "foms/areas/production_base/service/restart_card.py",
+    "foms/areas/production_base/service/rework_sheets.py",
+    "foms/areas/production_base/service/screen_flags.py",
+    "foms/areas/production_base/service/separate_rows.py",
+    "foms/areas/production_base/queries/separate_rows.py",
+    "foms/areas/production_base/service/sheet_day.py",
+    "foms/areas/production_base/service/sheet_parts.py",
+    "foms/areas/production_base/service/sheet_step_lines.py",
+    "foms/areas/production_base/schemas/ship_dates.py",
+    "foms/areas/production_base/service/ship_dates.py",
+    "foms/areas/production_base/queries/ship_dates.py",
+    "foms/areas/production_base/service/start_rollback.py",
+    "foms/areas/production_base/queries/start_rollback.py",
+    "foms/areas/production_base/service/start_run.py",
+    "foms/areas/production_base/schemas/start_run.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "python -X utf8 tools/qa/move_code.py tools/qa/moves/production/R17-r8.json --write 종료 0",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/production/R17-r8.json 종료 0",
+    "ruff check 로 새 파일이 초록(import 차례만 고친다)"
+   ],
+   "watch": [
+    "사본(git clone --shared)에서 한다. 옛 파일은 고치지 않는다.",
+    "함수 몸은 한 글자도 고치지 않는다. 고치는 것은 파일 맨 위 설명 한 줄과 미리 보기가 '눈으로 볼 것'이라고 한 줄뿐이다.",
+    "다른 작업이 옮기는 이름은 새 자리에서 부르게 표에 적혀 있다(keep_calling). 그 파일이 아직 없어 import 는 R17-r11 에서 확인한다."
+   ]
+  },
+  {
+   "id": "R17-r9",
+   "title": "바닥(규칙 · 읽기 모델) 파이썬을 도구로 옮긴다(10파일)",
+   "depends": [
+    "R17-a1"
+   ],
+   "old_lines": 2254,
+   "by_hand": 0,
+   "old_files": [
+    "foms/services/production/step_expand.py",
+    "foms/services/production/steps.py",
+    "foms/services/production/sync_blocks.py",
+    "foms/services/production/uncomplete_pick.py",
+    "foms/services/production/write_access.py",
+    "foms/services/production_change_alerts.py",
+    "foms/services/production_dashboard_display.py",
+    "foms/services/production_home_changes.py",
+    "foms/services/production_home_read_model.py",
+    "foms/services/production_read_model.py"
+   ],
+   "new_files": [
+    "foms/areas/production_base/service/step_expand.py",
+    "foms/areas/production_base/service/steps.py",
+    "foms/areas/production_base/schemas/steps.py",
+    "foms/areas/production_base/service/sync_blocks.py",
+    "foms/areas/production_base/service/uncomplete_pick.py",
+    "foms/areas/production_base/service/write_access.py",
+    "foms/areas/production_base/service/production_change_alerts.py",
+    "foms/areas/production_base/service/production_dashboard_display.py",
+    "foms/areas/production_base/service/production_home_changes.py",
+    "foms/areas/production_base/queries/production_home_changes.py",
+    "foms/areas/production_base/service/production_home_read_model.py",
+    "foms/areas/production_base/service/production_read_model.py",
+    "foms/areas/production_base/queries/production_read_model.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "python -X utf8 tools/qa/move_code.py tools/qa/moves/production/R17-r9.json --write 종료 0",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/production/R17-r9.json 종료 0",
+    "ruff check 로 새 파일이 초록(import 차례만 고친다)"
+   ],
+   "watch": [
+    "사본(git clone --shared)에서 한다. 옛 파일은 고치지 않는다.",
+    "함수 몸은 한 글자도 고치지 않는다. 고치는 것은 파일 맨 위 설명 한 줄과 미리 보기가 '눈으로 볼 것'이라고 한 줄뿐이다.",
+    "다른 작업이 옮기는 이름은 새 자리에서 부르게 표에 적혀 있다(keep_calling). 그 파일이 아직 없어 import 는 R17-r11 에서 확인한다."
+   ]
+  },
+  {
+   "id": "R17-r10",
+   "title": "바닥(규칙 · 읽기 모델) 파이썬을 도구로 옮긴다(1파일)",
+   "depends": [
+    "R17-a1"
+   ],
+   "old_lines": 451,
+   "by_hand": 0,
+   "old_files": [
+    "foms/services/production_sheet_view.py"
+   ],
+   "new_files": [
+    "foms/areas/production_base/service/production_sheet_view.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "python -X utf8 tools/qa/move_code.py tools/qa/moves/production/R17-r10.json --write 종료 0",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/production/R17-r10.json 종료 0",
+    "ruff check 로 새 파일이 초록(import 차례만 고친다)"
+   ],
+   "watch": [
+    "사본(git clone --shared)에서 한다. 옛 파일은 고치지 않는다.",
+    "함수 몸은 한 글자도 고치지 않는다. 고치는 것은 파일 맨 위 설명 한 줄과 미리 보기가 '눈으로 볼 것'이라고 한 줄뿐이다.",
+    "다른 작업이 옮기는 이름은 새 자리에서 부르게 표에 적혀 있다(keep_calling). 그 파일이 아직 없어 import 는 R17-r11 에서 확인한다.",
+    "12-10 뒤로 11번 바뀐 production_sheet_view.py"
+   ]
+  },
+  {
+   "id": "R17-m1",
+   "title": "자재 파이썬을 도구로 옮긴다(6파일)",
+   "depends": [
+    "R17-a1"
+   ],
+   "old_lines": 1040,
+   "by_hand": 0,
+   "old_files": [
+    "foms/services/production/materials_label.py",
+    "foms/services/production/materials_stats.py",
+    "foms/services/production/materials_write.py",
+    "foms/services/production/product_family.py",
+    "foms/api/production/materials.py",
+    "foms/web/production/materials_page.py"
+   ],
+   "new_files": [
+    "foms/areas/production_materials/queries/materials_label.py",
+    "foms/areas/production_materials/schemas/materials_stats.py",
+    "foms/areas/production_materials/service/materials_stats.py",
+    "foms/areas/production_materials/queries/materials_stats.py",
+    "foms/areas/production_materials/service/materials_write.py",
+    "foms/areas/production_materials/queries/materials_write.py",
+    "foms/areas/production_materials/service/product_family.py",
+    "foms/areas/production_materials/schemas/materials.py",
+    "foms/areas/production_materials/routes/materials.py",
+    "foms/areas/production_materials/queries/materials.py",
+    "foms/areas/production_materials/routes/materials_page.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "python -X utf8 tools/qa/move_code.py tools/qa/moves/production/R17-m1.json --write 종료 0",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/production/R17-m1.json 종료 0",
+    "ruff check 로 새 파일이 초록(import 차례만 고친다)"
+   ],
+   "watch": [
+    "사본(git clone --shared)에서 한다. 옛 파일은 고치지 않는다.",
+    "함수 몸은 한 글자도 고치지 않는다. 고치는 것은 파일 맨 위 설명 한 줄과 미리 보기가 '눈으로 볼 것'이라고 한 줄뿐이다.",
+    "다른 작업이 옮기는 이름은 새 자리에서 부르게 표에 적혀 있다(keep_calling). 그 파일이 아직 없어 import 는 R17-r11 에서 확인한다.",
+    "12-10 뒤로 4번 바뀐 materials_write.py"
+   ]
+  },
+  {
+   "id": "R17-k1",
+   "title": "포장 파이썬을 도구로 옮긴다(6파일)",
+   "depends": [
+    "R17-a1"
+   ],
+   "old_lines": 1293,
+   "by_hand": 0,
+   "old_files": [
+    "foms/services/shipment/packing_access.py",
+    "foms/services/shipment/packing_entry.py",
+    "foms/services/shipment/packing_factory.py",
+    "foms/services/shipment/packing_items.py",
+    "foms/services/shipment/packing_load.py",
+    "foms/api/shipment/packing.py"
+   ],
+   "new_files": [
+    "foms/areas/packing/schemas/packing_access.py",
+    "foms/areas/packing/service/packing_access.py",
+    "foms/areas/packing/queries/packing_access.py",
+    "foms/areas/packing/service/packing_entry.py",
+    "foms/areas/packing/schemas/packing_factory.py",
+    "foms/areas/packing/service/packing_factory.py",
+    "foms/areas/packing/queries/packing_factory.py",
+    "foms/areas/packing/schemas/packing_items.py",
+    "foms/areas/packing/queries/packing_items.py",
+    "foms/areas/packing/service/packing_items.py",
+    "foms/areas/packing/queries/packing_load.py",
+    "foms/areas/packing/routes/packing.py",
+    "foms/areas/packing/queries/packing.py",
+    "foms/areas/packing/schemas/packing.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "python -X utf8 tools/qa/move_code.py tools/qa/moves/production/R17-k1.json --write 종료 0",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/production/R17-k1.json 종료 0",
+    "ruff check 로 새 파일이 초록(import 차례만 고친다)"
+   ],
+   "watch": [
+    "사본(git clone --shared)에서 한다. 옛 파일은 고치지 않는다.",
+    "함수 몸은 한 글자도 고치지 않는다. 고치는 것은 파일 맨 위 설명 한 줄과 미리 보기가 '눈으로 볼 것'이라고 한 줄뿐이다.",
+    "다른 작업이 옮기는 이름은 새 자리에서 부르게 표에 적혀 있다(keep_calling). 그 파일이 아직 없어 import 는 R17-r11 에서 확인한다.",
+    "12-10 뒤로 4번 바뀐 packing_items.py"
+   ]
+  },
+  {
+   "id": "R17-x1",
+   "title": "재제작 파이썬을 도구로 옮긴다(6파일)",
+   "depends": [
+    "R17-a1"
+   ],
+   "old_lines": 1416,
+   "by_hand": 0,
+   "old_files": [
+    "foms/services/notifications/remake_notice.py",
+    "foms/services/orders/remake_service.py",
+    "foms/services/orders/remake_state.py",
+    "foms/services/production/remake_rows.py",
+    "foms/services/shipment/remake_board.py",
+    "foms/api/remake.py"
+   ],
+   "new_files": [
+    "foms/areas/remake/schemas/remake_notice.py",
+    "foms/areas/remake/queries/remake_notice.py",
+    "foms/areas/remake/service/remake_notice.py",
+    "foms/areas/remake/service/remake_service.py",
+    "foms/areas/remake/queries/remake_service.py",
+    "foms/areas/remake/service/remake_state.py",
+    "foms/areas/remake/schemas/remake_state.py",
+    "foms/areas/remake/queries/remake_rows.py",
+    "foms/areas/remake/service/remake_rows.py",
+    "foms/areas/remake/schemas/remake_rows.py",
+    "foms/areas/remake/service/remake_board.py",
+    "foms/areas/remake/routes/remake.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "python -X utf8 tools/qa/move_code.py tools/qa/moves/production/R17-x1.json --write 종료 0",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/production/R17-x1.json 종료 0",
+    "ruff check 로 새 파일이 초록(import 차례만 고친다)"
+   ],
+   "watch": [
+    "사본(git clone --shared)에서 한다. 옛 파일은 고치지 않는다.",
+    "함수 몸은 한 글자도 고치지 않는다. 고치는 것은 파일 맨 위 설명 한 줄과 미리 보기가 '눈으로 볼 것'이라고 한 줄뿐이다.",
+    "다른 작업이 옮기는 이름은 새 자리에서 부르게 표에 적혀 있다(keep_calling). 그 파일이 아직 없어 import 는 R17-r11 에서 확인한다.",
+    "12-10 뒤로 7번 바뀐 remake.py",
+    "12-10 뒤로 6번 바뀐 remake_notice.py",
+    "12-10 뒤로 4번 바뀐 remake_state.py"
+   ]
+  },
+  {
+   "id": "R17-p1",
+   "title": "부품 표시 · 검수 사진 파이썬을 도구로 옮긴다(9파일)",
+   "depends": [
+    "R17-a1"
+   ],
+   "old_lines": 1707,
+   "by_hand": 0,
+   "old_files": [
+    "foms/services/production/inspect_photo_write.py",
+    "foms/services/production/order_card_carry.py",
+    "foms/services/production/part_mark_bulk.py",
+    "foms/api/production/inspect_photos.py",
+    "foms/api/production/lang_reply.py",
+    "foms/api/production/part_history.py",
+    "foms/api/production/part_marks.py",
+    "foms/api/production/part_marks_read.py",
+    "foms/api/production/part_sheet.py"
+   ],
+   "new_files": [
+    "foms/areas/production_marks/schemas/inspect_photo_write.py",
+    "foms/areas/production_marks/service/inspect_photo_write.py",
+    "foms/areas/production_marks/queries/inspect_photo_write.py",
+    "foms/areas/production_marks/service/order_card_carry.py",
+    "foms/areas/production_marks/queries/part_mark_bulk.py",
+    "foms/areas/production_marks/schemas/inspect_photos.py",
+    "foms/areas/production_marks/queries/inspect_photos.py",
+    "foms/areas/production_marks/routes/inspect_photos.py",
+    "foms/areas/production_marks/queries/lang_reply.py",
+    "foms/areas/production_marks/routes/lang_reply.py",
+    "foms/areas/production_marks/schemas/part_history.py",
+    "foms/areas/production_marks/queries/part_history.py",
+    "foms/areas/production_marks/routes/part_history.py",
+    "foms/areas/production_marks/routes/part_marks.py",
+    "foms/areas/production_marks/schemas/part_marks.py",
+    "foms/areas/production_marks/queries/part_marks.py",
+    "foms/areas/production_marks/routes/part_marks_read.py",
+    "foms/areas/production_marks/queries/part_marks_read.py",
+    "foms/areas/production_marks/schemas/part_sheet.py",
+    "foms/areas/production_marks/queries/part_sheet.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "python -X utf8 tools/qa/move_code.py tools/qa/moves/production/R17-p1.json --write 종료 0",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/production/R17-p1.json 종료 0",
+    "ruff check 로 새 파일이 초록(import 차례만 고친다)"
+   ],
+   "watch": [
+    "사본(git clone --shared)에서 한다. 옛 파일은 고치지 않는다.",
+    "함수 몸은 한 글자도 고치지 않는다. 고치는 것은 파일 맨 위 설명 한 줄과 미리 보기가 '눈으로 볼 것'이라고 한 줄뿐이다.",
+    "다른 작업이 옮기는 이름은 새 자리에서 부르게 표에 적혀 있다(keep_calling). 그 파일이 아직 없어 import 는 R17-r11 에서 확인한다."
+   ]
+  },
+  {
+   "id": "R17-s1",
+   "title": "제작 단계 파이썬을 도구로 옮긴다(8파일)",
+   "depends": [
+    "R17-a1"
+   ],
+   "old_lines": 1039,
+   "by_hand": 0,
+   "old_files": [
+    "foms/services/production/auto_advance.py",
+    "foms/services/production/auto_advance_early.py",
+    "foms/services/production/date_done_clear.py",
+    "foms/services/production/factory_complete.py",
+    "foms/api/production/as_done.py",
+    "foms/api/production/date_done.py",
+    "foms/api/production/defects.py",
+    "foms/api/production/factory_done.py"
+   ],
+   "new_files": [
+    "foms/areas/production_steps/schemas/auto_advance.py",
+    "foms/areas/production_steps/service/auto_advance.py",
+    "foms/areas/production_steps/queries/auto_advance.py",
+    "foms/areas/production_steps/schemas/auto_advance_early.py",
+    "foms/areas/production_steps/service/auto_advance_early.py",
+    "foms/areas/production_steps/queries/auto_advance_early.py",
+    "foms/areas/production_steps/schemas/date_done_clear.py",
+    "foms/areas/production_steps/queries/date_done_clear.py",
+    "foms/areas/production_steps/service/factory_complete.py",
+    "foms/areas/production_steps/queries/factory_complete.py",
+    "foms/areas/production_steps/schemas/as_done.py",
+    "foms/areas/production_steps/queries/as_done.py",
+    "foms/areas/production_steps/routes/date_done.py",
+    "foms/areas/production_steps/schemas/defects.py",
+    "foms/areas/production_steps/queries/defects.py",
+    "foms/areas/production_steps/routes/factory_done.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "python -X utf8 tools/qa/move_code.py tools/qa/moves/production/R17-s1.json --write 종료 0",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/production/R17-s1.json 종료 0",
+    "ruff check 로 새 파일이 초록(import 차례만 고친다)"
+   ],
+   "watch": [
+    "사본(git clone --shared)에서 한다. 옛 파일은 고치지 않는다.",
+    "함수 몸은 한 글자도 고치지 않는다. 고치는 것은 파일 맨 위 설명 한 줄과 미리 보기가 '눈으로 볼 것'이라고 한 줄뿐이다.",
+    "다른 작업이 옮기는 이름은 새 자리에서 부르게 표에 적혀 있다(keep_calling). 그 파일이 아직 없어 import 는 R17-r11 에서 확인한다.",
+    "12-10 뒤로 5번 바뀐 auto_advance.py"
+   ]
+  },
+  {
+   "id": "R17-s2",
+   "title": "제작 단계 파이썬을 도구로 옮긴다(2파일)",
+   "depends": [
+    "R17-a1"
+   ],
+   "old_lines": 1598,
+   "by_hand": 0,
+   "old_files": [
+    "foms/api/production/orders.py",
+    "foms/api/production/revert_gate.py"
+   ],
+   "new_files": [
+    "foms/areas/production_steps/routes/orders_gates.py",
+    "foms/areas/production_steps/service/orders.py",
+    "foms/areas/production_steps/schemas/orders.py",
+    "foms/areas/production_steps/queries/orders.py",
+    "foms/areas/production_steps/routes/start.py",
+    "foms/areas/production_steps/routes/complete.py",
+    "foms/areas/production_steps/routes/rework.py",
+    "foms/areas/production_steps/routes/cancel.py",
+    "foms/areas/production_steps/routes/uncomplete.py",
+    "foms/areas/production_steps/routes/change_ack.py",
+    "foms/areas/production_steps/routes/steps.py",
+    "foms/areas/production_steps/routes/defect.py",
+    "foms/areas/production_steps/routes/hold.py",
+    "foms/areas/production_steps/routes/set_logistics_status.py",
+    "foms/areas/production_steps/routes/revert_gate.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "python -X utf8 tools/qa/move_code.py tools/qa/moves/production/R17-s2.json --write 종료 0",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/production/R17-s2.json 종료 0",
+    "ruff check 로 새 파일이 초록(import 차례만 고친다)"
+   ],
+   "watch": [
+    "사본(git clone --shared)에서 한다. 옛 파일은 고치지 않는다.",
+    "함수 몸은 한 글자도 고치지 않는다. 고치는 것은 파일 맨 위 설명 한 줄과 미리 보기가 '눈으로 볼 것'이라고 한 줄뿐이다.",
+    "다른 작업이 옮기는 이름은 새 자리에서 부르게 표에 적혀 있다(keep_calling). 그 파일이 아직 없어 import 는 R17-r11 에서 확인한다.",
+    "12-10 뒤로 6번 바뀐 orders.py"
+   ]
+  },
+  {
+   "id": "R17-f1",
+   "title": "현장 화면(서버) 파이썬을 도구로 옮긴다(12파일)",
+   "depends": [
+    "R17-a1"
+   ],
+   "old_lines": 2124,
+   "by_hand": 0,
+   "old_files": [
+    "foms/services/production/as_nodate_rows.py",
+    "foms/services/production/cancel_rows.py",
+    "foms/services/production/crew_board.py",
+    "foms/services/production/lang_date.py",
+    "foms/services/production/my_steps.py",
+    "foms/services/production/part_screen.py",
+    "foms/services/production/pre_measure.py",
+    "foms/services/production/revisit_rows.py",
+    "foms/services/production_home_days.py",
+    "foms/api/production/alarms.py",
+    "foms/api/production/lang.py",
+    "foms/web/production/home.py"
+   ],
+   "new_files": [
+    "foms/areas/production_floor/service/as_nodate_rows.py",
+    "foms/areas/production_floor/service/cancel_rows.py",
+    "foms/areas/production_floor/service/crew_board.py",
+    "foms/areas/production_floor/service/lang_date.py",
+    "foms/areas/production_floor/service/my_steps.py",
+    "foms/areas/production_floor/service/part_screen.py",
+    "foms/areas/production_floor/queries/part_screen.py",
+    "foms/areas/production_floor/service/pre_measure.py",
+    "foms/areas/production_floor/service/revisit_rows.py",
+    "foms/areas/production_floor/service/production_home_days.py",
+    "foms/areas/production_floor/schemas/alarms.py",
+    "foms/areas/production_floor/queries/alarms.py",
+    "foms/areas/production_floor/routes/alarms.py",
+    "foms/areas/production_floor/queries/lang.py",
+    "foms/areas/production_floor/routes/home.py",
+    "foms/areas/production_floor/queries/home.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "python -X utf8 tools/qa/move_code.py tools/qa/moves/production/R17-f1.json --write 종료 0",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/production/R17-f1.json 종료 0",
+    "ruff check 로 새 파일이 초록(import 차례만 고친다)"
+   ],
+   "watch": [
+    "사본(git clone --shared)에서 한다. 옛 파일은 고치지 않는다.",
+    "함수 몸은 한 글자도 고치지 않는다. 고치는 것은 파일 맨 위 설명 한 줄과 미리 보기가 '눈으로 볼 것'이라고 한 줄뿐이다.",
+    "다른 작업이 옮기는 이름은 새 자리에서 부르게 표에 적혀 있다(keep_calling). 그 파일이 아직 없어 import 는 R17-r11 에서 확인한다.",
+    "12-10 뒤로 10번 바뀐 revisit_rows.py",
+    "12-10 뒤로 9번 바뀐 production_home_days.py",
+    "12-10 뒤로 9번 바뀐 home.py"
+   ]
+  },
+  {
+   "id": "R17-f2",
+   "title": "현장 화면(서버) 파이썬을 도구로 옮긴다(2파일)",
+   "depends": [
+    "R17-a1"
+   ],
+   "old_lines": 345,
+   "by_hand": 0,
+   "old_files": [
+    "foms/web/production/home_flow.py",
+    "foms/web/production/part_thumb.py"
+   ],
+   "new_files": [
+    "foms/areas/production_floor/routes/home_flow.py",
+    "foms/areas/production_floor/queries/part_thumb.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "python -X utf8 tools/qa/move_code.py tools/qa/moves/production/R17-f2.json --write 종료 0",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/production/R17-f2.json 종료 0",
+    "ruff check 로 새 파일이 초록(import 차례만 고친다)"
+   ],
+   "watch": [
+    "사본(git clone --shared)에서 한다. 옛 파일은 고치지 않는다.",
+    "함수 몸은 한 글자도 고치지 않는다. 고치는 것은 파일 맨 위 설명 한 줄과 미리 보기가 '눈으로 볼 것'이라고 한 줄뿐이다.",
+    "다른 작업이 옮기는 이름은 새 자리에서 부르게 표에 적혀 있다(keep_calling). 그 파일이 아직 없어 import 는 R17-r11 에서 확인한다."
+   ]
+  },
+  {
+   "id": "R17-r11",
+   "title": "옮긴 것을 모아 import 를 확인하고 읽을 때 도는 줄 열두 곳을 손으로 옮긴다",
+   "depends": [
+    "R17-r1",
+    "R17-r2",
+    "R17-r3",
+    "R17-r4",
+    "R17-r5",
+    "R17-r6",
+    "R17-r7",
+    "R17-r8",
+    "R17-r9",
+    "R17-r10",
+    "R17-m1",
+    "R17-k1",
+    "R17-x1",
+    "R17-p1",
+    "R17-s1",
+    "R17-s2",
+    "R17-f1",
+    "R17-f2"
+   ],
+   "old_lines": 0,
+   "by_hand": 0,
+   "old_files": [],
+   "new_files": [
+    "foms/areas/*/service/__init__.py",
+    "튜플로 한 번에 정한 상수 · 고리 다는 줄이 있는 새 파일 열두 개"
+   ],
+   "worker": "general-purpose",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -c \"import app; print('APP_OK')\"",
+    "새 폴더 일곱의 모든 모듈을 한 번씩 import 해도 순환 오류가 없다(짧은 스크립트 하나)",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/moves_all.json 종료 0"
+   ],
+   "watch": [
+    "함수 안에 있던 import 를 위로 올렸다(lift_imports). 돌려 막던 순환 import 가 드러나면 그 한 줄만 함수 안으로 되돌리고 까닭을 적는다.",
+    "손으로 옮길 줄: floor_alarm_text 63 · mark_crew 33 · sheet_step_lines 45 · part_mark_rules 88~93 · production_change_alerts 73 · order_card_carry 236 · lang_en/__init__ 40 · api alarms 38 · as_done 29 · date_done 32 · orders 274 · 292 · part_marks 76",
+    "logger 이름이 새 자리로 바뀐다. 로그를 이름으로 거르는 곳이 있는지 본다."
+   ]
+  },
+  {
+   "id": "R17-h1",
+   "title": "바닥의 읽는 쪽 긴 함수를 나눈다(바뀐 것 모으기 · 홈 읽기 · 주문 읽기 · 주문 한 건 꾸미기)",
+   "depends": [
+    "R17-r1",
+    "R17-r2",
+    "R17-r3",
+    "R17-r4",
+    "R17-r5",
+    "R17-r6",
+    "R17-r7",
+    "R17-r8",
+    "R17-r9",
+    "R17-r10",
+    "R17-r11",
+    "R17-a2"
+   ],
+   "old_lines": 534,
+   "by_hand": 534,
+   "old_files": [
+    "foms/services/production_change_alerts.py",
+    "foms/services/production_home_read_model.py",
+    "foms/services/production_sheet_view.py",
+    "foms/services/production_read_model.py",
+    "foms/services/production_dashboard_display.py"
+   ],
+   "new_files": [
+    "foms/areas/production_base/ 의 해당 새 파일(옮긴 것을 고친다)"
+   ],
+   "worker": "general-purpose",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/clean_area.py <그 폴더> 에서 이 함수들이 더 걸리지 않는다",
+    "python -X utf8 tools/qa/compare_area.py <그 스위치> 종료 0(옛것과 같은 자료를 넣어 답 · 저장된 값 · 보낸 알림이 같다)",
+    "python -X utf8 tools/qa/wrong_copies.py <그 스위치> 가 일부러 틀리게 한 것을 모두 잡는다"
+   ],
+   "watch": [
+    "사본(git clone --shared)에서 한다. 옛 파일은 고치지 않는다.",
+    "나누는 법은 docs/plans/2026-12-25-r17-production-plan.md 3절 표의 한 줄을 따른다. 뜻을 바꾸지 않는다. 옛 동작이 이상해 보여도 그대로 옮기고 docs/plans/2026-12-25-r17-production-plan.md 8절에 적는다.",
+    "build_production_home 은 P-2 가 옛 파일에 넣은 갈래(_read_orders)와 맞물린다. P-2 가 합쳐진 뒤의 옛 파일을 기준으로 한다.",
+    "30초마다 불리는 길(part-marks GET)이 지나는 함수다. 쿼리 수가 옛것과 같아야 한다."
+   ]
+  },
+  {
+   "id": "R17-h2",
+   "title": "바닥의 쓰는 쪽 긴 함수를 나눈다(부품 표시 쓰기 · 날짜별 완료 · 바뀐 것 알림) + 모듈 값 둘",
+   "depends": [
+    "R17-r1",
+    "R17-r2",
+    "R17-r3",
+    "R17-r4",
+    "R17-r5",
+    "R17-r6",
+    "R17-r7",
+    "R17-r8",
+    "R17-r9",
+    "R17-r10",
+    "R17-r11",
+    "R17-a2"
+   ],
+   "old_lines": 417,
+   "by_hand": 417,
+   "old_files": [
+    "foms/services/production/part_mark_decide.py",
+    "foms/services/production/part_mark_write.py",
+    "foms/services/production/date_complete.py",
+    "foms/services/notifications/production_change.py",
+    "foms/services/production/floor_alarm.py",
+    "foms/services/production/lang.py"
+   ],
+   "new_files": [
+    "foms/areas/production_base/ 의 해당 새 파일(옮긴 것을 고친다)"
+   ],
+   "worker": "general-purpose",
+   "model": "fable",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/clean_area.py <그 폴더> 에서 이 함수들이 더 걸리지 않는다",
+    "python -X utf8 tools/qa/compare_area.py <그 스위치> 종료 0(옛것과 같은 자료를 넣어 답 · 저장된 값 · 보낸 알림이 같다)",
+    "python -X utf8 tools/qa/wrong_copies.py <그 스위치> 가 일부러 틀리게 한 것을 모두 잡는다"
+   ],
+   "watch": [
+    "사본(git clone --shared)에서 한다. 옛 파일은 고치지 않는다.",
+    "나누는 법은 docs/plans/2026-12-25-r17-production-plan.md 3절 표의 한 줄을 따른다. 뜻을 바꾸지 않는다. 옛 동작이 이상해 보여도 그대로 옮기고 docs/plans/2026-12-25-r17-production-plan.md 8절에 적는다.",
+    "주문 문서를 고치는 자리다. 새 길을 docs/harness/foms_order_mutation_writer_allowlist.json 과 tests/domains/test_rev_99.py 에 적는다(총괄이 모아 넣는다).",
+    "lang._CACHE(2만 개에서 비움)와 floor_alarm._badge_hook(global)은 바탕의 문으로 바꾼다. 옛 것과 두 벌이 되어도 답이 같아야 한다.",
+    "apply_production_change_alert 는 도면 · 주문 · 시공의 저장 길이 부른다. 받는 사람과 알림 글이 한 글자도 달라지면 안 된다."
+   ]
+  },
+  {
+   "id": "R17-h3",
+   "title": "제작 시작 · 다시 제작 · 취소 · 완료 취소 주소를 나눈다(가장 긴 저장 길 넷)",
+   "depends": [
+    "R17-s2",
+    "R17-r11",
+    "R17-a2"
+   ],
+   "old_lines": 511,
+   "by_hand": 511,
+   "old_files": [
+    "foms/api/production/orders.py"
+   ],
+   "new_files": [
+    "foms/areas/production_steps/ 의 해당 새 파일(옮긴 것을 고친다)"
+   ],
+   "worker": "general-purpose",
+   "model": "fable",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/clean_area.py <그 폴더> 에서 이 함수들이 더 걸리지 않는다",
+    "python -X utf8 tools/qa/compare_area.py <그 스위치> 종료 0(옛것과 같은 자료를 넣어 답 · 저장된 값 · 보낸 알림이 같다)",
+    "python -X utf8 tools/qa/wrong_copies.py <그 스위치> 가 일부러 틀리게 한 것을 모두 잡는다"
+   ],
+   "watch": [
+    "사본(git clone --shared)에서 한다. 옛 파일은 고치지 않는다.",
+    "나누는 법은 docs/plans/2026-12-25-r17-production-plan.md 3절 표의 한 줄을 따른다. 뜻을 바꾸지 않는다. 옛 동작이 이상해 보여도 그대로 옮기고 docs/plans/2026-12-25-r17-production-plan.md 8절에 적는다.",
+    "회차 열기 · 되돌리기 · 감사 기록 · 알림이 한 함수에 얽혀 있다. 저장 차례와 commit 자리를 옛것 그대로 둔다.",
+    "넓은 except 를 좁힐 때 옛 코드가 삼키던 오류 종류를 먼저 적고 같은 답(같은 상태 코드와 글)을 낸다.",
+    "cancel 은 30일 동안 한 번도 안 쓰였다. 그래도 옮긴다(쓰기 시험으로만 견준다)."
+   ]
+  },
+  {
+   "id": "R17-h4",
+   "title": "바뀐 것 확인 · 공정 단계 · 불량 · 보류 · 물류 주소와 보류 문을 나눈다",
+   "depends": [
+    "R17-s2",
+    "R17-r11",
+    "R17-a2"
+   ],
+   "old_lines": 440,
+   "by_hand": 440,
+   "old_files": [
+    "foms/api/production/orders.py"
+   ],
+   "new_files": [
+    "foms/areas/production_steps/ 의 해당 새 파일(옮긴 것을 고친다)"
+   ],
+   "worker": "general-purpose",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/clean_area.py <그 폴더> 에서 이 함수들이 더 걸리지 않는다",
+    "python -X utf8 tools/qa/compare_area.py <그 스위치> 종료 0(옛것과 같은 자료를 넣어 답 · 저장된 값 · 보낸 알림이 같다)",
+    "python -X utf8 tools/qa/wrong_copies.py <그 스위치> 가 일부러 틀리게 한 것을 모두 잡는다"
+   ],
+   "watch": [
+    "사본(git clone --shared)에서 한다. 옛 파일은 고치지 않는다.",
+    "나누는 법은 docs/plans/2026-12-25-r17-production-plan.md 3절 표의 한 줄을 따른다. 뜻을 바꾸지 않는다. 옛 동작이 이상해 보여도 그대로 옮기고 docs/plans/2026-12-25-r17-production-plan.md 8절에 적는다.",
+    "R17-h3 과 같은 옛 파일에서 왔지만 새 파일은 겹치지 않는다(주소마다 파일이 따로다).",
+    "불량 등록은 알림 · 폰 푸시 · 종 배지를 보낸다. 시험에서는 바탕의 한 자리에서 막고, 받는 사람 목록을 옛것과 견준다.",
+    "같은 요청이 두 번 와도 한 번만 적는 장치(idempotency_key · 받음 기록)를 그대로 둔다."
+   ]
+  },
+  {
+   "id": "R17-h5",
+   "title": "포장 저장(266줄)과 공장 쪽 포장 쓰기(95줄)를 나눈다",
+   "depends": [
+    "R17-k1",
+    "R17-r11",
+    "R17-a2"
+   ],
+   "old_lines": 361,
+   "by_hand": 361,
+   "old_files": [
+    "foms/api/shipment/packing.py",
+    "foms/services/shipment/packing_factory.py"
+   ],
+   "new_files": [
+    "foms/areas/packing/ 의 해당 새 파일(옮긴 것을 고친다)"
+   ],
+   "worker": "general-purpose",
+   "model": "fable",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/clean_area.py <그 폴더> 에서 이 함수들이 더 걸리지 않는다",
+    "python -X utf8 tools/qa/compare_area.py <그 스위치> 종료 0(옛것과 같은 자료를 넣어 답 · 저장된 값 · 보낸 알림이 같다)",
+    "python -X utf8 tools/qa/wrong_copies.py <그 스위치> 가 일부러 틀리게 한 것을 모두 잡는다"
+   ],
+   "watch": [
+    "사본(git clone --shared)에서 한다. 옛 파일은 고치지 않는다.",
+    "나누는 법은 docs/plans/2026-12-25-r17-production-plan.md 3절 표의 한 줄을 따른다. 뜻을 바꾸지 않는다. 옛 동작이 이상해 보여도 그대로 옮기고 docs/plans/2026-12-25-r17-production-plan.md 8절에 적는다.",
+    "이 구역에서 가장 긴 함수다. 권한 문(PACKING_WRITE) → 받은 값 다듬기 → 문서 고치기 → 기록 → 답의 차례로 나눈다.",
+    "order_mutation_policy.py 가 글자로 적은 문 'foms.services.shipment.packing_access:can_write_packing' 은 옛 자리를 가리킨 채로 둔다.",
+    "화면이 보낸 포장 상태를 믿지 않고 서버가 다시 정하는 규칙(strip_client_packing_state)을 건드리지 않는다."
+   ]
+  },
+  {
+   "id": "R17-h6",
+   "title": "생산 홈 주소(117줄)와 홈 날짜 묶기 · 다시 방문 줄 · 조 편성 · 내 공정을 나눈다",
+   "depends": [
+    "R17-f1",
+    "R17-f2",
+    "R17-r11",
+    "R17-a2"
+   ],
+   "old_lines": 507,
+   "by_hand": 507,
+   "old_files": [
+    "foms/web/production/home.py",
+    "foms/services/production_home_days.py",
+    "foms/services/production/revisit_rows.py",
+    "foms/services/production/crew_board.py",
+    "foms/services/production/my_steps.py"
+   ],
+   "new_files": [
+    "foms/areas/production_floor/ 의 해당 새 파일(옮긴 것을 고친다)"
+   ],
+   "worker": "general-purpose",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/clean_area.py <그 폴더> 에서 이 함수들이 더 걸리지 않는다",
+    "python -X utf8 tools/qa/compare_area.py <그 스위치> 종료 0(옛것과 같은 자료를 넣어 답 · 저장된 값 · 보낸 알림이 같다)",
+    "python -X utf8 tools/qa/wrong_copies.py <그 스위치> 가 일부러 틀리게 한 것을 모두 잡는다"
+   ],
+   "watch": [
+    "사본(git clone --shared)에서 한다. 옛 파일은 고치지 않는다.",
+    "나누는 법은 docs/plans/2026-12-25-r17-production-plan.md 3절 표의 한 줄을 따른다. 뜻을 바꾸지 않는다. 옛 동작이 이상해 보여도 그대로 옮기고 docs/plans/2026-12-25-r17-production-plan.md 8절에 적는다.",
+    "홈 주소 하나가 답을 여러 꼴로 낸다(탭 · 숫자만 · 판 하나 · 날짜 판 조각 · 온 화면). 꼴마다 장면을 하나씩 두고 HTML 을 글자 그대로 견준다.",
+    "home.py · production_home_days.py · revisit_rows.py 는 12-10 뒤로 아홉~열 번 바뀌었다. 맨 뒤에 하고, 하기 바로 전에 표를 --force 로 다시 돌린다.",
+    "옛 템플릿을 그대로 그린다. 템플릿에 넘기는 값의 이름과 차례를 바꾸지 않는다."
+   ]
+  },
+  {
+   "id": "R17-h7",
+   "title": "작은 덩이의 긴 함수 여덟을 나눈다(자재 통계 · 자재 저장 · 재제작 _run · 주문 카드 옮기기 · 공장 완료 · 밤 넘김 환경변수)",
+   "depends": [
+    "R17-m1",
+    "R17-x1",
+    "R17-p1",
+    "R17-s1",
+    "R17-r11",
+    "R17-a2"
+   ],
+   "old_lines": 337,
+   "by_hand": 337,
+   "old_files": [
+    "foms/services/production/materials_stats.py",
+    "foms/services/production/materials_write.py",
+    "foms/api/remake.py",
+    "foms/services/shipment/remake_board.py",
+    "foms/services/production/order_card_carry.py",
+    "foms/services/production/factory_complete.py",
+    "foms/services/production/auto_advance.py"
+   ],
+   "new_files": [
+    "production_materials · remake · production_marks · production_steps 의 해당 새 파일"
+   ],
+   "worker": "general-purpose",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/clean_area.py <그 폴더> 에서 이 함수들이 더 걸리지 않는다",
+    "python -X utf8 tools/qa/compare_area.py <그 스위치> 종료 0(옛것과 같은 자료를 넣어 답 · 저장된 값 · 보낸 알림이 같다)",
+    "python -X utf8 tools/qa/wrong_copies.py <그 스위치> 가 일부러 틀리게 한 것을 모두 잡는다"
+   ],
+   "watch": [
+    "사본(git clone --shared)에서 한다. 옛 파일은 고치지 않는다.",
+    "나누는 법은 docs/plans/2026-12-25-r17-production-plan.md 3절 표의 한 줄을 따른다. 뜻을 바꾸지 않는다. 옛 동작이 이상해 보여도 그대로 옮기고 docs/plans/2026-12-25-r17-production-plan.md 8절에 적는다.",
+    "재제작 등록은 시공비 캐시를 비운다(live_cache.drop). 비우는 때를 옛것과 같게 둔다.",
+    "auto_advance 의 환경변수 읽기는 바탕의 설정 문으로 바꾼다. 밤 작업은 아직 옛 파일을 돈다(R17-z1 전까지)."
+   ]
+  },
+  {
+   "id": "R17-h8",
+   "title": "작업 시트 그리기(93줄) · 도면 판 만들기 · 보류 세기 · 자재 진행 · 뒤따르는 품목 찾기를 나눈다",
+   "depends": [
+    "R17-r1",
+    "R17-r2",
+    "R17-r3",
+    "R17-r4",
+    "R17-r5",
+    "R17-r6",
+    "R17-r7",
+    "R17-r8",
+    "R17-r9",
+    "R17-r10",
+    "R17-r11",
+    "R17-a2"
+   ],
+   "old_lines": 266,
+   "by_hand": 266,
+   "old_files": [
+    "foms/services/production_sheet_view.py",
+    "foms/services/production/part_board.py",
+    "foms/services/production/part_board_ctx.py",
+    "foms/services/production/materials.py",
+    "foms/services/production/change_tag.py"
+   ],
+   "new_files": [
+    "foms/areas/production_base/ 의 해당 새 파일(옮긴 것을 고친다)"
+   ],
+   "worker": "general-purpose",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/clean_area.py <그 폴더> 에서 이 함수들이 더 걸리지 않는다",
+    "python -X utf8 tools/qa/compare_area.py <그 스위치> 종료 0(옛것과 같은 자료를 넣어 답 · 저장된 값 · 보낸 알림이 같다)",
+    "python -X utf8 tools/qa/wrong_copies.py <그 스위치> 가 일부러 틀리게 한 것을 모두 잡는다"
+   ],
+   "watch": [
+    "사본(git clone --shared)에서 한다. 옛 파일은 고치지 않는다.",
+    "나누는 법은 docs/plans/2026-12-25-r17-production-plan.md 3절 표의 한 줄을 따른다. 뜻을 바꾸지 않는다. 옛 동작이 이상해 보여도 그대로 옮기고 docs/plans/2026-12-25-r17-production-plan.md 8절에 적는다.",
+    "production_sheet_view.py 는 12-10 뒤로 11번, part_board.py 는 10번 바뀌었다. 바닥 손봄 가운데 맨 뒤에 한다.",
+    "작업 시트 화면과 30초 받아 오기가 함께 쓰는 함수다. 받아 오기는 서버 시각(since · server_time)만 쓴다. 답의 칸 이름과 server_time 을 바꾸지 않는다."
+   ]
+  },
+  {
+   "id": "R17-j1",
+   "title": "자재 화면 둘과 자재 입력 창을 옮긴다(템플릿 · TS · CSS)",
+   "depends": [
+    "R17-m1",
+    "R17-a2"
+   ],
+   "old_lines": 1656,
+   "by_hand": 60,
+   "old_files": [
+    "static/js/production/foms-production-materials-admin-api.js",
+    "static/js/production/foms-production-materials-admin-view.js",
+    "static/js/production/foms-production-materials-admin.js",
+    "static/js/production/foms-production-materials-stats.js",
+    "static/js/production/foms-production-materials-view.js",
+    "static/js/production/foms-production-materials-picker.js",
+    "static/js/production/foms-production-materials.js",
+    "static/css/contexts/production/materials-admin.css",
+    "static/css/contexts/production/materials-stats.css",
+    "static/css/contexts/production/materials.css",
+    "templates/production/materials.html",
+    "templates/production/materials_stats.html",
+    "templates/production/partials/materials_macros.html",
+    "templates/production/partials/materials_modal.html"
+   ],
+   "new_files": [
+    "frontend/production_materials/",
+    "templates/production_materials/"
+   ],
+   "worker": "general-purpose",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "node tools/qa/move_script.mjs <이 작업의 표> 종료 0 · node tools/qa/same_script.mjs <같은 표> 에서 '다름' 0(손본 함수는 이름을 적어 둔다)",
+    "npm run build 초록 · npm run check 초록",
+    "python -X utf8 tools/qa/clean_area.py production_materials 종료 0",
+    "python -X utf8 tools/qa/same_styles.py 와 side_by_side.py 로 태블릿 · PC · 휴대폰에서 옛 화면과 나란히 찍어 다른 곳 0"
+   ],
+   "watch": [
+    "사본(git clone --shared)에서 한다. 옛 파일은 고치지 않는다.",
+    "한글 글은 한국 사람이 평소 쓰는 말로 쓴다(지침서 맨 위 줄을 그대로 따른다).",
+    "스크립트 표는 일꾼이 함수 목록을 뽑아 만든다(move_script.mjs 에 미리 보기가 없어 계획 단계에서는 못 만들었다). 이름 없는 함수는 '@줄 as 이름'으로 적는다.",
+    "화면 글은 한 글자도 바꾸지 않는다.",
+    "materials-view · picker · materials 는 생산 홈도 싣는다. 새 홈 화면(R17-j8)은 이 묶음을 그대로 싣는다."
+   ]
+  },
+  {
+   "id": "R17-j2",
+   "title": "포장 창 조각을 옮긴다(시공 · 출고 · 생산 화면에 끼는 것)",
+   "depends": [
+    "R17-k1",
+    "R17-a2"
+   ],
+   "old_lines": 1422,
+   "by_hand": 195,
+   "old_files": [
+    "static/js/shipment/foms-packing.js",
+    "static/js/shipment/foms-packing-factory.js",
+    "static/js/shipment/foms-packing-factory-view.js",
+    "static/css/components/foms-packing.css",
+    "static/css/components/foms-packing-factory.css",
+    "templates/shipment/partials/packing_sheet.html",
+    "templates/shipment/partials/packing_factory_assets.html",
+    "templates/shipment/partials/packing_prod_entry.html",
+    "templates/partials/shared/css_bundles/foms-packing-factory.html"
+   ],
+   "new_files": [
+    "frontend/packing/",
+    "templates/packing/"
+   ],
+   "worker": "general-purpose",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "node tools/qa/move_script.mjs <이 작업의 표> 종료 0 · node tools/qa/same_script.mjs <같은 표> 에서 '다름' 0(손본 함수는 이름을 적어 둔다)",
+    "npm run build 초록 · npm run check 초록",
+    "python -X utf8 tools/qa/clean_area.py packing 종료 0",
+    "python -X utf8 tools/qa/same_styles.py 와 side_by_side.py 로 태블릿 · PC · 휴대폰에서 옛 화면과 나란히 찍어 다른 곳 0"
+   ],
+   "watch": [
+    "사본(git clone --shared)에서 한다. 옛 파일은 고치지 않는다.",
+    "한글 글은 한국 사람이 평소 쓰는 말로 쓴다(지침서 맨 위 줄을 그대로 따른다).",
+    "스크립트 표는 일꾼이 함수 목록을 뽑아 만든다(move_script.mjs 에 미리 보기가 없어 계획 단계에서는 못 만들었다). 이름 없는 함수는 '@줄 as 이름'으로 적는다.",
+    "화면 글은 한 글자도 바꾸지 않는다.",
+    "끼워 주는 화면은 남의 구역이다(시공 휴대폰 홈 · 대기열 · 현장 상세 · 태블릿, 출고 휴대폰). 옛 조각 파일 맨 위에 '새 코드인가'를 묻는 한 줄만 넣어 새 조각으로 넘긴다(바탕의 템플릿 도우미).",
+    "한 화면에 옛 스크립트와 새 스크립트가 함께 실리면 단추가 두 번 눌린다. 옛 표시(__FOMS_PACKING_BOUND)를 새 코드도 세운다."
+   ]
+  },
+  {
+   "id": "R17-j3",
+   "title": "재제작 창 조각을 옮긴다(시공 보고 창 · 출고 재제작 판 · 생산 홈 재제작 줄)",
+   "depends": [
+    "R17-x1",
+    "R17-a2"
+   ],
+   "old_lines": 1319,
+   "by_hand": 117,
+   "old_files": [
+    "static/js/construction/foms-remake-cancel.js",
+    "static/js/construction/foms-remake-report.js",
+    "static/js/shipment/shipment-remake.js",
+    "static/js/production/foms-production-remake.js",
+    "static/css/components/foms-remake-phone.css",
+    "static/css/contexts/production/remake.css",
+    "static/css/contexts/shipment/remake-board.css",
+    "templates/construction/partials/remake_report_sheet.html",
+    "templates/shipment/partials/remake_board.html",
+    "templates/production/partials/home_remake.html"
+   ],
+   "new_files": [
+    "frontend/remake/",
+    "templates/remake/"
+   ],
+   "worker": "general-purpose",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "node tools/qa/move_script.mjs <이 작업의 표> 종료 0 · node tools/qa/same_script.mjs <같은 표> 에서 '다름' 0(손본 함수는 이름을 적어 둔다)",
+    "npm run build 초록 · npm run check 초록",
+    "python -X utf8 tools/qa/clean_area.py remake 종료 0",
+    "python -X utf8 tools/qa/same_styles.py 와 side_by_side.py 로 태블릿 · PC · 휴대폰에서 옛 화면과 나란히 찍어 다른 곳 0"
+   ],
+   "watch": [
+    "사본(git clone --shared)에서 한다. 옛 파일은 고치지 않는다.",
+    "한글 글은 한국 사람이 평소 쓰는 말로 쓴다(지침서 맨 위 줄을 그대로 따른다).",
+    "스크립트 표는 일꾼이 함수 목록을 뽑아 만든다(move_script.mjs 에 미리 보기가 없어 계획 단계에서는 못 만들었다). 이름 없는 함수는 '@줄 as 이름'으로 적는다.",
+    "화면 글은 한 글자도 바꾸지 않는다.",
+    "R17-j2 와 같은 길(옛 조각에 한 줄). 시공 현황판과 출고 현황판이 끼워 준다.",
+    "사진 올리기는 남의 전역 함수(fomsUploadOrderAttachmentsBatch)를 쓴다. 바탕의 문이 생기기 전에는 옛 이름을 그대로 부른다."
+   ]
+  },
+  {
+   "id": "R17-j4",
+   "title": "도면 판 스크립트 ①(보기 · 크게 보기 · 넘기기 · 30초 받아 오기 · 실시간)",
+   "depends": [
+    "R17-a2"
+   ],
+   "old_lines": 1896,
+   "by_hand": 375,
+   "old_files": [
+    "static/js/production/foms-production-parts-viewer.js",
+    "static/js/production/foms-production-parts-zoom.js",
+    "static/js/production/foms-production-parts-swipe.js",
+    "static/js/production/foms-production-parts-modal.js",
+    "static/js/production/foms-production-parts-near.js",
+    "static/js/production/foms-production-parts.js",
+    "static/js/production/foms-production-parts-sync.js",
+    "static/js/production/foms-production-parts-live.js",
+    "static/js/production/foms-production-parts-fresh.js"
+   ],
+   "new_files": [
+    "frontend/production_screen/",
+    "templates/production_screen/"
+   ],
+   "worker": "general-purpose",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "node tools/qa/move_script.mjs <이 작업의 표> 종료 0 · node tools/qa/same_script.mjs <같은 표> 에서 '다름' 0(손본 함수는 이름을 적어 둔다)",
+    "npm run build 초록 · npm run check 초록",
+    "python -X utf8 tools/qa/clean_area.py production_screen 종료 0",
+    "python -X utf8 tools/qa/same_styles.py 와 side_by_side.py 로 태블릿 · PC · 휴대폰에서 옛 화면과 나란히 찍어 다른 곳 0"
+   ],
+   "watch": [
+    "사본(git clone --shared)에서 한다. 옛 파일은 고치지 않는다.",
+    "한글 글은 한국 사람이 평소 쓰는 말로 쓴다(지침서 맨 위 줄을 그대로 따른다).",
+    "스크립트 표는 일꾼이 함수 목록을 뽑아 만든다(move_script.mjs 에 미리 보기가 없어 계획 단계에서는 못 만들었다). 이름 없는 함수는 '@줄 as 이름'으로 적는다.",
+    "화면 글은 한 글자도 바꾸지 않는다.",
+    "FomsPartsBoard · FomsPartsCards · FomsPartsZoom 은 도면 구역의 펜 스크립트가 전역 이름으로 부른다. 새 코드가 켜진 화면에서도 그 이름이 있어야 한다(펜 스크립트는 19번 구역 것).",
+    "30초 받아 오기와 실시간 방(join_production_floor · production_drawing_changed)의 이름 · 주기를 바꾸지 않는다."
+   ]
+  },
+  {
+   "id": "R17-j5",
+   "title": "도면 판 스크립트 ②(내가 맡기 · 넘겨주기 · 조 편성 · 끝내기 · 취소 · 검수 사진)",
+   "depends": [
+    "R17-a2"
+   ],
+   "old_lines": 1231,
+   "by_hand": 238,
+   "old_files": [
+    "static/js/production/foms-production-parts-claim.js",
+    "static/js/production/foms-production-parts-cancel.js",
+    "static/js/production/foms-production-parts-crew.js",
+    "static/js/production/foms-production-parts-give.js",
+    "static/js/production/foms-production-parts-finish.js",
+    "static/js/production/foms-production-inspect-photos.js",
+    "static/js/production/foms-production-inspect-upload.js"
+   ],
+   "new_files": [
+    "frontend/production_screen/",
+    "templates/production_screen/"
+   ],
+   "worker": "general-purpose",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "node tools/qa/move_script.mjs <이 작업의 표> 종료 0 · node tools/qa/same_script.mjs <같은 표> 에서 '다름' 0(손본 함수는 이름을 적어 둔다)",
+    "npm run build 초록 · npm run check 초록",
+    "python -X utf8 tools/qa/clean_area.py production_screen 종료 0",
+    "python -X utf8 tools/qa/same_styles.py 와 side_by_side.py 로 태블릿 · PC · 휴대폰에서 옛 화면과 나란히 찍어 다른 곳 0"
+   ],
+   "watch": [
+    "사본(git clone --shared)에서 한다. 옛 파일은 고치지 않는다.",
+    "한글 글은 한국 사람이 평소 쓰는 말로 쓴다(지침서 맨 위 줄을 그대로 따른다).",
+    "스크립트 표는 일꾼이 함수 목록을 뽑아 만든다(move_script.mjs 에 미리 보기가 없어 계획 단계에서는 못 만들었다). 이름 없는 함수는 '@줄 as 이름'으로 적는다.",
+    "화면 글은 한 글자도 바꾸지 않는다.",
+    "사진 칸과 단추에 붙은 표시(data-…)를 하나도 빼지 않는다.",
+    "쓰기 요청은 남의 전역 함수(fomsWriteFetch 등)를 쓴다."
+   ]
+  },
+  {
+   "id": "R17-j6",
+   "title": "홈 스크립트(탭 · 날짜 · 내 공정 · 흐름 · 줄로 돌아오기 · 언어 · 펜 누름 · 불량 · AS 완료)",
+   "depends": [
+    "R17-a2"
+   ],
+   "old_lines": 2231,
+   "by_hand": 579,
+   "old_files": [
+    "static/js/production/foms-production-home.js",
+    "static/js/production/foms-production-home-days.js",
+    "static/js/production/foms-production-home-steppane.js",
+    "static/js/production/foms-production-home-steps.js",
+    "static/js/production/foms-production-flow.js",
+    "static/js/production/foms-production-row-return.js",
+    "static/js/production/foms-production-lang.js",
+    "static/js/production/foms-production-stylus-tap.js",
+    "static/js/production/foms-production-edit.js",
+    "static/js/production/foms-production-as-done.js",
+    "static/js/production/foms-production-defects.js",
+    "static/js/production/foms-production-defect-report.js",
+    "static/js/production/foms-production-rq-image.js"
+   ],
+   "new_files": [
+    "frontend/production_screen/",
+    "templates/production_screen/"
+   ],
+   "worker": "general-purpose",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "node tools/qa/move_script.mjs <이 작업의 표> 종료 0 · node tools/qa/same_script.mjs <같은 표> 에서 '다름' 0(손본 함수는 이름을 적어 둔다)",
+    "npm run build 초록 · npm run check 초록",
+    "python -X utf8 tools/qa/clean_area.py production_screen 종료 0",
+    "python -X utf8 tools/qa/same_styles.py 와 side_by_side.py 로 태블릿 · PC · 휴대폰에서 옛 화면과 나란히 찍어 다른 곳 0"
+   ],
+   "watch": [
+    "사본(git clone --shared)에서 한다. 옛 파일은 고치지 않는다.",
+    "한글 글은 한국 사람이 평소 쓰는 말로 쓴다(지침서 맨 위 줄을 그대로 따른다).",
+    "스크립트 표는 일꾼이 함수 목록을 뽑아 만든다(move_script.mjs 에 미리 보기가 없어 계획 단계에서는 못 만들었다). 이름 없는 함수는 '@줄 as 이름'으로 적는다.",
+    "화면 글은 한 글자도 바꾸지 않는다.",
+    "home.js 는 파일 전체를 한 함수가 감싼다(285줄). 안의 함수를 밖으로 꺼내 나눈다.",
+    "FomsProdLang 은 남의 스크립트가 전역 이름으로 읽는다(js_names.tsv). 그 이름을 남긴다.",
+    "펜 스크립트는 19번 도면 구역 것이다. 싣는 차례만 그대로 둔다."
+   ]
+  },
+  {
+   "id": "R17-j7",
+   "title": "작업 시트 화면(sheet.html 과 그 스크립트 · CSS)",
+   "depends": [
+    "R17-f1",
+    "R17-a2"
+   ],
+   "old_lines": 2301,
+   "by_hand": 320,
+   "old_files": [
+    "templates/production/sheet.html",
+    "templates/production/partials/sheet_rework_pick.html",
+    "templates/production/partials/sheet_step_confirm.html",
+    "templates/production/partials/defect_report_sheet.html",
+    "static/css/contexts/production/sheet.css",
+    "static/css/contexts/production/defect-report.css",
+    "static/js/production/foms-production-sheet-page.js",
+    "static/js/production/foms-production-sheet-parts.js",
+    "static/js/production/foms-production-sheet-rework.js",
+    "static/js/production/foms-production-sheet-swipe.js",
+    "static/js/production/foms-production-sheet-factory.js",
+    "static/js/production/foms-production-sheet-date.js",
+    "static/js/production/foms-production-pc-sheet.js",
+    "static/js/production/foms-production-pc-sheet-write.js"
+   ],
+   "new_files": [
+    "frontend/production_screen/",
+    "templates/production_screen/",
+    "foms/areas/production_screen/routes/(옛 답에 새 템플릿만 입히는 얇은 주소 함수)"
+   ],
+   "worker": "general-purpose",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "node tools/qa/move_script.mjs <이 작업의 표> 종료 0 · node tools/qa/same_script.mjs <같은 표> 에서 '다름' 0(손본 함수는 이름을 적어 둔다)",
+    "npm run build 초록 · npm run check 초록",
+    "python -X utf8 tools/qa/clean_area.py production_screen 종료 0",
+    "python -X utf8 tools/qa/same_styles.py 와 side_by_side.py 로 태블릿 · PC · 휴대폰에서 옛 화면과 나란히 찍어 다른 곳 0"
+   ],
+   "watch": [
+    "사본(git clone --shared)에서 한다. 옛 파일은 고치지 않는다.",
+    "한글 글은 한국 사람이 평소 쓰는 말로 쓴다(지침서 맨 위 줄을 그대로 따른다).",
+    "스크립트 표는 일꾼이 함수 목록을 뽑아 만든다(move_script.mjs 에 미리 보기가 없어 계획 단계에서는 못 만들었다). 이름 없는 함수는 '@줄 as 이름'으로 적는다.",
+    "화면 글은 한 글자도 바꾸지 않는다.",
+    "sheet.html 은 12-10 뒤로 24번 바뀌었다. 화면 가운데 맨 뒤에 한다.",
+    "FomsSheetParts · FomsSheetRework 는 남의 스크립트가 전역 이름으로 읽는다(js_names.tsv). sheet.html 은 R17-j6 의 스크립트 다섯(row-return · edit · lang · defect-report · stylus-tap)도 싣는다. 불량 알리기 창의 사진 칸 표시(data-foms-no-capture)를 그대로 둔다.",
+    "pc-sheet · pc-sheet-write 는 홈도 싣는다. 이 작업이 옮기고 R17-j8 은 싣기만 한다."
+   ]
+  },
+  {
+   "id": "R17-j8",
+   "title": "생산 홈 템플릿 뼈대와 조각 스물아홉 개(한 사람이 쥔다)",
+   "depends": [
+    "R17-f1",
+    "R17-j4",
+    "R17-j5",
+    "R17-j6",
+    "R17-a2"
+   ],
+   "old_lines": 1652,
+   "by_hand": 0,
+   "old_files": [
+    "templates/production/home.html",
+    "templates/production/layout.html",
+    "templates/production/partials/floor_alarm.html",
+    "templates/production/partials/home_all.html",
+    "templates/production/partials/home_body.html",
+    "templates/production/partials/home_changes.html",
+    "templates/production/partials/home_crew.html",
+    "templates/production/partials/home_date.html",
+    "templates/production/partials/home_date_macros.html",
+    "templates/production/partials/home_day_pane.html",
+    "templates/production/partials/home_defects.html",
+    "templates/production/partials/home_early.html",
+    "templates/production/partials/home_fragment.html",
+    "templates/production/partials/home_mine.html",
+    "templates/production/partials/home_parts.html",
+    "templates/production/partials/home_parts_overlays.html",
+    "templates/production/partials/home_pc_all.html",
+    "templates/production/partials/home_pc_band.html",
+    "templates/production/partials/home_pc_day_pane.html",
+    "templates/production/partials/home_pc_macros.html",
+    "templates/production/partials/home_pc_sheet.html",
+    "templates/production/partials/home_pc_steps.html",
+    "templates/production/partials/home_pc_subnav.html",
+    "templates/production/partials/home_pc_tools.html",
+    "templates/production/partials/home_scripts.html",
+    "templates/production/partials/home_step_panel.html",
+    "templates/production/partials/home_steps.html",
+    "templates/production/partials/home_styles.html",
+    "templates/production/partials/lang_toggle.html",
+    "templates/production/partials/notif_bell.html",
+    "templates/production/partials/write_omitted_marker.html"
+   ],
+   "new_files": [
+    "frontend/production_screen/",
+    "templates/production_screen/",
+    "foms/areas/production_screen/routes/(옛 답에 새 템플릿만 입히는 얇은 주소 함수)"
+   ],
+   "worker": "general-purpose",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "node tools/qa/move_script.mjs <이 작업의 표> 종료 0 · node tools/qa/same_script.mjs <같은 표> 에서 '다름' 0(손본 함수는 이름을 적어 둔다)",
+    "npm run build 초록 · npm run check 초록",
+    "python -X utf8 tools/qa/clean_area.py production_screen 종료 0",
+    "python -X utf8 tools/qa/same_styles.py 와 side_by_side.py 로 태블릿 · PC · 휴대폰에서 옛 화면과 나란히 찍어 다른 곳 0"
+   ],
+   "watch": [
+    "사본(git clone --shared)에서 한다. 옛 파일은 고치지 않는다.",
+    "한글 글은 한국 사람이 평소 쓰는 말로 쓴다(지침서 맨 위 줄을 그대로 따른다).",
+    "스크립트 표는 일꾼이 함수 목록을 뽑아 만든다(move_script.mjs 에 미리 보기가 없어 계획 단계에서는 못 만들었다). 이름 없는 함수는 '@줄 as 이름'으로 적는다.",
+    "화면 글은 한 글자도 바꾸지 않는다.",
+    "home_scripts.html 35번 · home_styles.html 27번 · home_parts_overlays.html 24번. 이 구역에서 가장 자주 바뀌는 파일이다. 맨 마지막에 하고, 합치기 직전에 옛 파일과 다시 맞춘다.",
+    "템플릿 안의 script · style · style= · on…= · ?v= 는 새 자리에서 못 쓴다. 싣는 차례가 곧 동작이다(스크립트 서른다섯 개의 차례를 묶음 들머리에 그대로 적는다).",
+    "T · tr · prod_lang 같은 템플릿 이름은 옛 blueprint 파일이 앱 전체에 달아 둔 것을 그대로 쓴다."
+   ]
+  },
+  {
+   "id": "R17-j9",
+   "title": "생산 화면 CSS(홈 1,261줄 · 도면 판 639줄 · PC 384줄 …)를 500줄 아래 파일로 나눠 옮긴다",
+   "depends": [
+    "R17-a2"
+   ],
+   "old_lines": 2733,
+   "by_hand": 0,
+   "old_files": [
+    "static/css/contexts/production/home.css",
+    "static/css/contexts/production/parts.css",
+    "static/css/contexts/production/pc.css",
+    "static/css/contexts/production/defects.css",
+    "static/css/contexts/production/my-steps.css",
+    "static/css/contexts/production/floor-alarm.css",
+    "static/css/components/foms-factory-chip.css",
+    "static/css/foundation/foms-tablet-production-kanban.css",
+    "templates/partials/shared/css_bundles/sheet-factory.html"
+   ],
+   "new_files": [
+    "frontend/production_screen/",
+    "templates/production_screen/"
+   ],
+   "worker": "general-purpose",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "node tools/qa/move_script.mjs <이 작업의 표> 종료 0 · node tools/qa/same_script.mjs <같은 표> 에서 '다름' 0(손본 함수는 이름을 적어 둔다)",
+    "npm run build 초록 · npm run check 초록",
+    "python -X utf8 tools/qa/clean_area.py production_screen 종료 0",
+    "python -X utf8 tools/qa/same_styles.py 와 side_by_side.py 로 태블릿 · PC · 휴대폰에서 옛 화면과 나란히 찍어 다른 곳 0"
+   ],
+   "watch": [
+    "사본(git clone --shared)에서 한다. 옛 파일은 고치지 않는다.",
+    "한글 글은 한국 사람이 평소 쓰는 말로 쓴다(지침서 맨 위 줄을 그대로 따른다).",
+    "스크립트 표는 일꾼이 함수 목록을 뽑아 만든다(move_script.mjs 에 미리 보기가 없어 계획 단계에서는 못 만들었다). 이름 없는 함수는 '@줄 as 이름'으로 적는다.",
+    "화면 글은 한 글자도 바꾸지 않는다.",
+    "글자 크기는 calc(Npx * var(--foms-fs, 1)) 꼴을 그대로 둔다. PC 는 80% 배율로 쓴다. 줄이지 않는다.",
+    "!important 를 떼면 전역 .btn 규칙에 진다. same_styles.py 로 화면마다 셈한 값이 같은지 본다.",
+    "foms-factory-chip.css 는 도면 화면 둘도 싣는다(css_bundles/sheet-factory.html). 옛 파일은 그대로 둔다."
+   ]
+  },
+  {
+   "id": "R17-v1",
+   "title": "자재 스위치를 켜도 되는지 여섯 가지로 견준다",
+   "depends": [
+    "R17-m1",
+    "R17-h7",
+    "R17-j1"
+   ],
+   "old_lines": 0,
+   "by_hand": 0,
+   "old_files": [],
+   "new_files": [
+    "docs/plans/areas/production_materials.md(견준 결과)"
+   ],
+   "worker": "reviewer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/compare_area.py production_materials 종료 0",
+    "python -X utf8 tools/qa/area_tests.py production_materials 종료 0",
+    "python -X utf8 tools/qa/switch_moment.py production_materials 종료 0 · open_tabs.py production_materials 종료 0",
+    "python -X utf8 tools/qa/feature_seen.py production_materials · feature_match.py production_materials 종료 0(docs/plans/areas/production.md 의 빈칸 0)",
+    "python -X utf8 tools/qa/wrong_copies.py production_materials 가 틀리게 한 것을 모두 잡는다",
+    "python -X utf8 tools/qa/clean_area.py production_materials 종료 0 · production_base 종료 0"
+   ],
+   "watch": [
+    "고치지 않고 찾기만 한다. 다른 것은 작업 번호를 붙여 돌려보낸다.",
+    "태블릿은 온종일 켜 둔다. 스위치를 바꾸는 순간 열려 있던 화면이 다음 30초 받아 오기에서 깨지지 않는지 switch_moment 로 본다.",
+    "켜는 때는 공장이 쉬는 때로 잡고 01:30~02:30 · 05:31 · 07:30 은 피한다."
+   ]
+  },
+  {
+   "id": "R17-v2",
+   "title": "포장 스위치를 켜도 되는지 여섯 가지로 견준다",
+   "depends": [
+    "R17-k1",
+    "R17-h5",
+    "R17-j2"
+   ],
+   "old_lines": 0,
+   "by_hand": 0,
+   "old_files": [],
+   "new_files": [
+    "docs/plans/areas/packing.md(견준 결과)"
+   ],
+   "worker": "reviewer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/compare_area.py packing 종료 0",
+    "python -X utf8 tools/qa/area_tests.py packing 종료 0",
+    "python -X utf8 tools/qa/switch_moment.py packing 종료 0 · open_tabs.py packing 종료 0",
+    "python -X utf8 tools/qa/feature_seen.py packing · feature_match.py packing 종료 0(docs/plans/areas/production.md 의 빈칸 0)",
+    "python -X utf8 tools/qa/wrong_copies.py packing 가 틀리게 한 것을 모두 잡는다",
+    "python -X utf8 tools/qa/clean_area.py packing 종료 0 · production_base 종료 0"
+   ],
+   "watch": [
+    "고치지 않고 찾기만 한다. 다른 것은 작업 번호를 붙여 돌려보낸다.",
+    "태블릿은 온종일 켜 둔다. 스위치를 바꾸는 순간 열려 있던 화면이 다음 30초 받아 오기에서 깨지지 않는지 switch_moment 로 본다.",
+    "켜는 때는 공장이 쉬는 때로 잡고 01:30~02:30 · 05:31 · 07:30 은 피한다."
+   ]
+  },
+  {
+   "id": "R17-v3",
+   "title": "재제작 스위치를 켜도 되는지 여섯 가지로 견준다",
+   "depends": [
+    "R17-x1",
+    "R17-h7",
+    "R17-j3"
+   ],
+   "old_lines": 0,
+   "by_hand": 0,
+   "old_files": [],
+   "new_files": [
+    "docs/plans/areas/remake.md(견준 결과)"
+   ],
+   "worker": "reviewer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/compare_area.py remake 종료 0",
+    "python -X utf8 tools/qa/area_tests.py remake 종료 0",
+    "python -X utf8 tools/qa/switch_moment.py remake 종료 0 · open_tabs.py remake 종료 0",
+    "python -X utf8 tools/qa/feature_seen.py remake · feature_match.py remake 종료 0(docs/plans/areas/production.md 의 빈칸 0)",
+    "python -X utf8 tools/qa/wrong_copies.py remake 가 틀리게 한 것을 모두 잡는다",
+    "python -X utf8 tools/qa/clean_area.py remake 종료 0 · production_base 종료 0"
+   ],
+   "watch": [
+    "고치지 않고 찾기만 한다. 다른 것은 작업 번호를 붙여 돌려보낸다.",
+    "태블릿은 온종일 켜 둔다. 스위치를 바꾸는 순간 열려 있던 화면이 다음 30초 받아 오기에서 깨지지 않는지 switch_moment 로 본다.",
+    "켜는 때는 공장이 쉬는 때로 잡고 01:30~02:30 · 05:31 · 07:30 은 피한다."
+   ]
+  },
+  {
+   "id": "R17-v4",
+   "title": "부품 표시 · 검수 사진 스위치를 켜도 되는지 여섯 가지로 견준다",
+   "depends": [
+    "R17-p1",
+    "R17-h1",
+    "R17-h2",
+    "R17-h7",
+    "R17-h8"
+   ],
+   "old_lines": 0,
+   "by_hand": 0,
+   "old_files": [],
+   "new_files": [
+    "docs/plans/areas/production_marks.md(견준 결과)"
+   ],
+   "worker": "reviewer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/compare_area.py production_marks 종료 0",
+    "python -X utf8 tools/qa/area_tests.py production_marks 종료 0",
+    "python -X utf8 tools/qa/switch_moment.py production_marks 종료 0 · open_tabs.py production_marks 종료 0",
+    "python -X utf8 tools/qa/feature_seen.py production_marks · feature_match.py production_marks 종료 0(docs/plans/areas/production.md 의 빈칸 0)",
+    "python -X utf8 tools/qa/wrong_copies.py production_marks 가 틀리게 한 것을 모두 잡는다",
+    "python -X utf8 tools/qa/clean_area.py production_marks 종료 0 · production_base 종료 0"
+   ],
+   "watch": [
+    "고치지 않고 찾기만 한다. 다른 것은 작업 번호를 붙여 돌려보낸다.",
+    "태블릿은 온종일 켜 둔다. 스위치를 바꾸는 순간 열려 있던 화면이 다음 30초 받아 오기에서 깨지지 않는지 switch_moment 로 본다.",
+    "켜는 때는 공장이 쉬는 때로 잡고 01:30~02:30 · 05:31 · 07:30 은 피한다."
+   ]
+  },
+  {
+   "id": "R17-v5",
+   "title": "제작 단계 스위치를 켜도 되는지 여섯 가지로 견준다",
+   "depends": [
+    "R17-s1",
+    "R17-s2",
+    "R17-h3",
+    "R17-h4",
+    "R17-h2"
+   ],
+   "old_lines": 0,
+   "by_hand": 0,
+   "old_files": [],
+   "new_files": [
+    "docs/plans/areas/production_steps.md(견준 결과)"
+   ],
+   "worker": "reviewer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/compare_area.py production_steps 종료 0",
+    "python -X utf8 tools/qa/area_tests.py production_steps 종료 0",
+    "python -X utf8 tools/qa/switch_moment.py production_steps 종료 0 · open_tabs.py production_steps 종료 0",
+    "python -X utf8 tools/qa/feature_seen.py production_steps · feature_match.py production_steps 종료 0(docs/plans/areas/production.md 의 빈칸 0)",
+    "python -X utf8 tools/qa/wrong_copies.py production_steps 가 틀리게 한 것을 모두 잡는다",
+    "python -X utf8 tools/qa/clean_area.py production_steps 종료 0 · production_base 종료 0"
+   ],
+   "watch": [
+    "고치지 않고 찾기만 한다. 다른 것은 작업 번호를 붙여 돌려보낸다.",
+    "태블릿은 온종일 켜 둔다. 스위치를 바꾸는 순간 열려 있던 화면이 다음 30초 받아 오기에서 깨지지 않는지 switch_moment 로 본다.",
+    "켜는 때는 공장이 쉬는 때로 잡고 01:30~02:30 · 05:31 · 07:30 은 피한다."
+   ]
+  },
+  {
+   "id": "R17-v6",
+   "title": "현장 화면(서버) 스위치를 켜도 되는지 여섯 가지로 견준다",
+   "depends": [
+    "R17-f1",
+    "R17-f2",
+    "R17-h6",
+    "R17-h1",
+    "R17-h8"
+   ],
+   "old_lines": 0,
+   "by_hand": 0,
+   "old_files": [],
+   "new_files": [
+    "docs/plans/areas/production_floor.md(견준 결과)"
+   ],
+   "worker": "reviewer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/compare_area.py production_floor 종료 0",
+    "python -X utf8 tools/qa/area_tests.py production_floor 종료 0",
+    "python -X utf8 tools/qa/switch_moment.py production_floor 종료 0 · open_tabs.py production_floor 종료 0",
+    "python -X utf8 tools/qa/feature_seen.py production_floor · feature_match.py production_floor 종료 0(docs/plans/areas/production.md 의 빈칸 0)",
+    "python -X utf8 tools/qa/wrong_copies.py production_floor 가 틀리게 한 것을 모두 잡는다",
+    "python -X utf8 tools/qa/clean_area.py production_floor 종료 0 · production_base 종료 0"
+   ],
+   "watch": [
+    "고치지 않고 찾기만 한다. 다른 것은 작업 번호를 붙여 돌려보낸다.",
+    "태블릿은 온종일 켜 둔다. 스위치를 바꾸는 순간 열려 있던 화면이 다음 30초 받아 오기에서 깨지지 않는지 switch_moment 로 본다.",
+    "켜는 때는 공장이 쉬는 때로 잡고 01:30~02:30 · 05:31 · 07:30 은 피한다."
+   ]
+  },
+  {
+   "id": "R17-v7",
+   "title": "현장 화면(화면) 스위치를 켜도 되는지 여섯 가지로 견준다",
+   "depends": [
+    "R17-j4",
+    "R17-j5",
+    "R17-j6",
+    "R17-j7",
+    "R17-j8",
+    "R17-j9",
+    "R17-v6"
+   ],
+   "old_lines": 0,
+   "by_hand": 0,
+   "old_files": [],
+   "new_files": [
+    "docs/plans/areas/production_screen.md(견준 결과)"
+   ],
+   "worker": "reviewer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/compare_area.py production_screen 종료 0",
+    "python -X utf8 tools/qa/area_tests.py production_screen 종료 0",
+    "python -X utf8 tools/qa/switch_moment.py production_screen 종료 0 · open_tabs.py production_screen 종료 0",
+    "python -X utf8 tools/qa/feature_seen.py production_screen · feature_match.py production_screen 종료 0(docs/plans/areas/production.md 의 빈칸 0)",
+    "python -X utf8 tools/qa/wrong_copies.py production_screen 가 틀리게 한 것을 모두 잡는다",
+    "python -X utf8 tools/qa/clean_area.py production_screen 종료 0 · production_base 종료 0"
+   ],
+   "watch": [
+    "고치지 않고 찾기만 한다. 다른 것은 작업 번호를 붙여 돌려보낸다.",
+    "태블릿은 온종일 켜 둔다. 스위치를 바꾸는 순간 열려 있던 화면이 다음 30초 받아 오기에서 깨지지 않는지 switch_moment 로 본다.",
+    "켜는 때는 공장이 쉬는 때로 잡고 01:30~02:30 · 05:31 · 07:30 은 피한다."
+   ]
+  },
+  {
+   "id": "R17-z1",
+   "title": "뒤에서 도는 일과 남이 부르는 이름을 새 자리로 돌린다(밤 자동 넘김 · 늦은 알람 · 바뀐 것 알림 · 글자로 적힌 권한 문)",
+   "depends": [
+    "R17-v1",
+    "R17-v2",
+    "R17-v3",
+    "R17-v4",
+    "R17-v5",
+    "R17-v6",
+    "R17-v7"
+   ],
+   "old_lines": 0,
+   "by_hand": 0,
+   "old_files": [
+    "tools/cron/auto_advance_production.py",
+    "scripts/maintenance/run_notification_escalation.py",
+    "tools/ops/clear_production_date_done.py",
+    "foms/services/orders/order_mutation_policy.py"
+   ],
+   "new_files": [
+    "위 네 파일의 import 줄과 권한 문 글자 셋"
+   ],
+   "worker": "general-purpose",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "스위치 일곱이 운영에서 모두 '모두 새 코드'로 14일을 지난 뒤에만 시작한다",
+    "tests/postgres/test_auto_advance_production_pg.py 와 tests/domains/test_production_floor_alarm_timed.py 통과",
+    "python -c \"import app; print('APP_OK')\""
+   ],
+   "watch": [
+    "여기는 스위치가 없다. 되돌리려면 배포를 되돌린다. 받는 쪽(새 코드)이 먼저 운영에 있어야 한다.",
+    "밤 자동 넘김은 임시 기능이다(공장이 ERP 를 쓰면 끈다). 꺼져 있으면 옮기지 않고 옛 파일과 함께 지운다.",
+    "남의 구역(도면 · 주문 · 시공 · 출고 등 아홉 구역)이 부르는 옛 이름은 그 구역이 새 코드로 넘어올 때 그 구역이 바꾼다. 옛 파일은 마지막 창에서 지운다."
+   ]
+  }
+ ]
+}

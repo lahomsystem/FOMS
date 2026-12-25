@@ -1,0 +1,279 @@
+{
+ "moves": {
+  "foms/areas/production_base/service/production_change.py": {
+   "about": "production_change.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/services/notifications/production_change.py:logger",
+    "foms/services/notifications/production_change.py:TARGET_TEAMS",
+    "foms/services/notifications/production_change.py:_KIND_LABEL",
+    "foms/services/notifications/production_change.py:_LEGACY_KIND",
+    "foms/services/notifications/production_change.py:_FACT_KIND",
+    "foms/services/notifications/production_change.py:DRAWING_FACT_KINDS",
+    "foms/services/notifications/production_change.py:_MOVE_RE",
+    "foms/services/notifications/production_change.py:_FLOOR_KIND",
+    "foms/services/notifications/production_change.py:_customer_name",
+    "foms/services/notifications/production_change.py:_fact_kind",
+    "foms/services/notifications/production_change.py:_year_near_today",
+    "foms/services/notifications/production_change.py:_parse_move",
+    "foms/services/notifications/production_change.py:_sheet_numbers",
+    "foms/services/notifications/production_change.py:_build_facts",
+    "foms/services/notifications/production_change.py:_targets",
+    "foms/services/notifications/production_change.py:_alert_text",
+    "foms/services/notifications/production_change.py:_new_row",
+    "foms/services/notifications/production_change.py:apply_production_change_alert",
+    "foms/services/notifications/production_change.py:finalize_production_change_alert"
+   ]
+  },
+  "foms/areas/production_base/schemas/production_change.py": {
+   "about": "production_change.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/services/notifications/production_change.py:NOTIFICATION_TYPE",
+    "foms/services/notifications/production_change.py:DEBOUNCE_SECONDS"
+   ]
+  },
+  "foms/areas/production_base/queries/production_change.py": {
+   "about": "production_change.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/services/notifications/production_change.py:_title_prefix",
+    "foms/services/notifications/production_change.py:_same",
+    "foms/services/notifications/production_change.py:_find_recent_notification"
+   ]
+  },
+  "foms/areas/production_base/service/production_defect_notice.py": {
+   "about": "production_defect_notice.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/services/notifications/production_defect_notice.py:NOTIFICATION_TYPE",
+    "foms/services/notifications/production_defect_notice.py:_NO_SALES_WORDS",
+    "foms/services/notifications/production_defect_notice.py:LINKED_RELATIONS",
+    "foms/services/notifications/production_defect_notice.py:Notice",
+    "foms/services/notifications/production_defect_notice.py:title_text",
+    "foms/services/notifications/production_defect_notice.py:message_text",
+    "foms/services/notifications/production_defect_notice.py:_customer_name",
+    "foms/services/notifications/production_defect_notice.py:sales_names",
+    "foms/services/notifications/production_defect_notice.py:prepare",
+    "foms/services/notifications/production_defect_notice.py:announce"
+   ]
+  },
+  "foms/areas/production_base/service/as_production_done.py": {
+   "about": "as_production_done.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/services/production/as_production_done.py:PRODUCTION_LOG_TYPE",
+    "foms/services/production/as_production_done.py:POLICY_AS_PRODUCTION_DONE",
+    "foms/services/production/as_production_done.py:_log",
+    "foms/services/production/as_production_done.py:_round_of",
+    "foms/services/production/as_production_done.py:_drawing_sent_after",
+    "foms/services/production/as_production_done.py:as_production_state",
+    "foms/services/production/as_production_done.py:with_production_done",
+    "foms/services/production/as_production_done.py:set_as_production_done"
+   ]
+  },
+  "foms/areas/production_base/service/as_row.py": {
+   "about": "as_row.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/services/production/as_row.py:as_drawing_label",
+    "foms/services/production/as_row.py:as_row_fields"
+   ]
+  },
+  "foms/areas/production_base/service/as_sheet.py": {
+   "about": "as_sheet.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/services/production/as_sheet.py:_IMG_EXT",
+    "foms/services/production/as_sheet.py:as_sheet_fields",
+    "foms/services/production/as_sheet.py:_day",
+    "foms/services/production/as_sheet.py:as_sheet_day",
+    "foms/services/production/as_sheet.py:as_day_fields",
+    "foms/services/production/as_sheet.py:as_sheet_items"
+   ]
+  },
+  "foms/areas/production_base/service/change_entered_at.py": {
+   "about": "change_entered_at.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/services/production/change_entered_at.py:DOWNSTREAM_STAGES",
+    "foms/services/production/change_entered_at.py:STAGE_MOVE_EVENT_TYPES",
+    "foms/services/production/change_entered_at.py:INNER_MOVE_EVENT_TYPES",
+    "foms/services/production/change_entered_at.py:_PLAIN_MOVES",
+    "foms/services/production/change_entered_at.py:_payload",
+    "foms/services/production/change_entered_at.py:_is_inner_move",
+    "foms/services/production/change_entered_at.py:_last_exit",
+    "foms/services/production/change_entered_at.py:_row_time",
+    "foms/services/production/change_entered_at.py:_first_row_after_outside",
+    "foms/services/production/change_entered_at.py:entered_by_traces"
+   ]
+  },
+  "foms/areas/production_base/service/change_entry_time.py": {
+   "about": "change_entry_time.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/services/production/change_entry_time.py:_DRAWING_TS_FMT",
+    "foms/services/production/change_entry_time.py:parse_entry_time",
+    "foms/services/production/change_entry_time.py:before_second"
+   ]
+  },
+  "foms/areas/production_base/service/change_items.py": {
+   "about": "change_items.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/services/production/change_items.py:DRAWING_FIX_LINE_LABELS",
+    "foms/services/production/change_items.py:_factory_change_item",
+    "foms/services/production/change_items.py:_drawing_fix_item"
+   ]
+  },
+  "foms/areas/production_base/service/change_more.py": {
+   "about": "change_more.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/services/production/change_more.py:alert_text",
+    "foms/services/production/change_more.py:change_head",
+    "foms/services/production/change_more.py:change_line",
+    "foms/services/production/change_more.py:change_more",
+    "foms/services/production/change_more.py:attach_change_lines"
+   ]
+  },
+  "foms/areas/production_base/service/change_tag.py": {
+   "about": "change_tag.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/services/production/change_tag.py:CHANGE_TAG_NOUNS",
+    "foms/services/production/change_tag.py:REVISION_REQUEST_LABEL",
+    "foms/services/production/change_tag.py:REVISION_TAG",
+    "foms/services/production/change_tag.py:FIX_STARTED_LABEL",
+    "foms/services/production/change_tag.py:WAITING_LABELS",
+    "foms/services/production/change_tag.py:FIX_STOPPED_LABEL",
+    "foms/services/production/change_tag.py:FIX_REJECTED_LABEL",
+    "foms/services/production/change_tag.py:BACK_LABELS",
+    "foms/services/production/change_tag.py:tag_items",
+    "foms/services/production/change_tag.py:change_tag",
+    "foms/services/production/change_tag.py:restart_tag",
+    "foms/services/production/change_tag.py:revision_targets",
+    "foms/services/production/change_tag.py:factory_targets",
+    "foms/services/production/change_tag.py:_key",
+    "foms/services/production/change_tag.py:successor_idents",
+    "foms/services/production/change_tag.py:follow_idents",
+    "foms/services/production/change_tag.py:fix_line_targets",
+    "foms/services/production/change_tag.py:transfer_targets",
+    "foms/services/production/change_tag.py:card_alerts"
+   ]
+  },
+  "foms/areas/production_base/service/complete_move.py": {
+   "about": "complete_move.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/services/production/complete_move.py:production_complete_move_block"
+   ]
+  },
+  "foms/areas/production_base/service/complete_order.py": {
+   "about": "complete_order.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/services/production/complete_order.py:AuditFn",
+    "foms/services/production/complete_order.py:POLICY_PRODUCTION_COMPLETE",
+    "foms/services/production/complete_order.py:POLICY_FACTORY_DONE",
+    "foms/services/production/complete_order.py:FACTORY_COMPLETED_EVENT",
+    "foms/services/production/complete_order.py:FACTORY_UNCOMPLETED_EVENT",
+    "foms/services/production/complete_order.py:COMPLETE_ROUTE",
+    "foms/services/production/complete_order.py:_apply_complete_side_effects",
+    "foms/services/production/complete_order.py:factory_keys",
+    "foms/services/production/complete_order.py:write_factory_done",
+    "foms/services/production/complete_order.py:mark_remaining_factories",
+    "foms/services/production/complete_order.py:mark_remaining_dates",
+    "foms/services/production/complete_order.py:_done_table",
+    "foms/services/production/complete_order.py:uncomplete_factories",
+    "foms/services/production/complete_order.py:reopen_after_uncomplete",
+    "foms/services/production/complete_order.py:complete_production",
+    "foms/services/production/complete_order.py:_complete_gates",
+    "foms/services/production/complete_order.py:_transition_complete"
+   ]
+  },
+  "foms/areas/production_base/service/date_complete.py": {
+   "about": "date_complete.py 에서 옮겨 온 것. 설명을 한 줄로 고쳐 적는다.",
+   "from": [
+    "foms/services/production/date_complete.py:logger",
+    "foms/services/production/date_complete.py:POLICY_DATE_DONE",
+    "foms/services/production/date_complete.py:DATE_COMPLETED_EVENT",
+    "foms/services/production/date_complete.py:DATE_UNCOMPLETED_EVENT",
+    "foms/services/production/date_complete.py:NOT_SPLIT_MESSAGE",
+    "foms/services/production/date_complete.py:_fail",
+    "foms/services/production/date_complete.py:day_label",
+    "foms/services/production/date_complete.py:date_done_payload",
+    "foms/services/production/date_complete.py:_ok",
+    "foms/services/production/date_complete.py:_done_by_other_message",
+    "foms/services/production/date_complete.py:_left_message",
+    "foms/services/production/date_complete.py:_revising_fail",
+    "foms/services/production/date_complete.py:_gate",
+    "foms/services/production/date_complete.py:_write_mark",
+    "foms/services/production/date_complete.py:_final_complete",
+    "foms/services/production/date_complete.py:_final_replay",
+    "foms/services/production/date_complete.py:finish_date",
+    "foms/services/production/date_complete.py:clear_dates_for_keys"
+   ]
+  }
+ },
+ "keep_calling": {
+  "db:get_db": "foms.core.db:get_db",
+  "foms.web.auth:login_required": "foms.core.auth:login_required",
+  "foms.services.production_change_alerts:PROD_STAGES": "foms.areas.production_base.service.production_change_alerts:PROD_STAGES",
+  "foms.services.production.floor_alarm:note": "foms.areas.production_base.service.floor_alarm:note",
+  "foms.services.production.floor_alarm:flush": "foms.areas.production_base.service.floor_alarm:flush",
+  "foms.services.production.part_mark_rules:subject_particle": "foms.areas.production_base.service.part_mark_rules:subject_particle",
+  "foms.services.production.defect_board:notify_on": "foms.areas.production_base.service.defect_board:notify_on",
+  "foms.services.production.defect_board:reporter_label": "foms.areas.production_base.service.defect_board:reporter_label",
+  "foms.services.production.order_write_helpers:_scope_hash": "foms.areas.production_base.service.order_write_helpers:_scope_hash",
+  "foms.services.production.order_write_helpers:_request_hash": "foms.areas.production_base.service.order_write_helpers:_request_hash",
+  "foms.services.production.lang:KO": "foms.areas.production_base.service.lang:KO",
+  "foms.services.production.lang:t": "foms.areas.production_base.service.lang:t",
+  "foms.services.production.ship_dates:due_day": "foms.areas.production_base.service.ship_dates:due_day",
+  "foms.services.production.factory_constants:factory_label": "foms.areas.production_base.service.factory_constants:factory_label",
+  "foms.services.production.lang_reply:detail_words": "foms.areas.production_base.service.lang_reply:detail_words",
+  "foms.services.production.lang:EN": "foms.areas.production_base.service.lang:EN",
+  "foms.services.production.item_cancel_tag:ITEM_CANCEL_KIND": "foms.areas.production_base.service.item_cancel_tag:ITEM_CANCEL_KIND",
+  "foms.services.production.item_cancel_tag:line_alerts": "foms.areas.production_base.service.item_cancel_tag:line_alerts",
+  "foms.services.production.part_marks_query:attached_order_marks": "foms.areas.production_base.service.part_marks_query:attached_order_marks",
+  "foms.services.production.part_progress:complete_block_body": "foms.areas.production_base.service.part_progress:complete_block_body",
+  "foms.services.production.date_groups:order_date_groups": "foms.areas.production_base.service.date_groups:order_date_groups",
+  "foms.services.production.order_write_helpers:_release_hold_in_sd": "foms.areas.production_base.service.order_write_helpers:_release_hold_in_sd",
+  "foms.services.production.start_run:append_stage_history": "foms.areas.production_base.service.start_run:append_stage_history",
+  "foms.services.production.order_write_helpers:_enrich_production_completed_event": "foms.areas.production_base.service.order_write_helpers:_enrich_production_completed_event",
+  "foms.services.production.order_write_helpers:_close_current_production_run": "foms.areas.production_base.service.order_write_helpers:_close_current_production_run",
+  "foms.services.production.factory_marks:done_table": "foms.areas.production_base.service.factory_marks:done_table",
+  "foms.services.production.date_groups:write_date_done": "foms.areas.production_base.service.date_groups:write_date_done",
+  "foms.services.production.date_groups:SOURCE_FINAL": "foms.areas.production_base.service.date_groups:SOURCE_FINAL",
+  "foms.services.production.date_groups:DateGroup": "foms.areas.production_base.service.date_groups:DateGroup",
+  "foms.services.production.date_groups:remaining_groups": "foms.areas.production_base.service.date_groups:remaining_groups",
+  "foms.services.production.part_access:is_part_admin": "foms.areas.production_base.service.part_access:is_part_admin",
+  "foms.services.production.factory_constants:FACTORIES": "foms.areas.production_base.service.factory_constants:FACTORIES",
+  "foms.services.production.factory_marks:clear_factory_marks": "foms.areas.production_base.service.factory_marks:clear_factory_marks",
+  "foms.services.production.part_access:can_revert_completed": "foms.areas.production_base.service.part_access:can_revert_completed",
+  "foms.services.production.order_write_helpers:_hold_active": "foms.areas.production_base.service.order_write_helpers:_hold_active",
+  "foms.services.production.order_write_helpers:_is_rework_completion": "foms.areas.production_base.service.order_write_helpers:_is_rework_completion",
+  "foms.services.production.order_write_helpers:_replay_from": "foms.areas.production_base.service.order_write_helpers:_replay_from",
+  "foms.services.production.order_write_helpers:_transition_error_response": "foms.areas.production_base.service.order_write_helpers:_transition_error_response",
+  "foms.services.production.order_write_helpers:_hold_block_response": "foms.areas.production_base.service.order_write_helpers:_hold_block_response",
+  "foms.services.production.order_write_helpers:_steps_incomplete_block": "foms.areas.production_base.service.order_write_helpers:_steps_incomplete_block",
+  "foms.services.production.part_access:LEAD_ONLY_STEPS_CODE": "foms.areas.production_base.service.part_access:LEAD_ONLY_STEPS_CODE",
+  "foms.services.production.part_mark_gates:DRAWING_REVISING": "foms.areas.production_base.service.part_mark_gates:DRAWING_REVISING",
+  "foms.services.production.order_write_helpers:_stage_quest_block": "foms.areas.production_base.service.order_write_helpers:_stage_quest_block",
+  "foms.services.production.part_access:RELEASE_LEAD_ONLY_MESSAGE": "foms.areas.production_base.service.part_access:RELEASE_LEAD_ONLY_MESSAGE",
+  "foms.services.production.order_write_helpers:_revising_block_response": "foms.areas.production_base.service.order_write_helpers:_revising_block_response",
+  "foms.services.production.part_marks_query:order_marks": "foms.areas.production_base.service.part_marks_query:order_marks",
+  "foms.services.production.date_groups:date_done_map": "foms.areas.production_base.service.date_groups:date_done_map",
+  "foms.services.production.part_mark_gates:REVISING_MESSAGE": "foms.areas.production_base.service.part_mark_gates:REVISING_MESSAGE",
+  "foms.services.production.part_access:can_complete_order": "foms.areas.production_base.service.part_access:can_complete_order",
+  "foms.services.production.date_groups:group_for_day": "foms.areas.production_base.service.date_groups:group_for_day",
+  "foms.services.production.date_groups:SOURCE_BUTTON": "foms.areas.production_base.service.date_groups:SOURCE_BUTTON",
+  "foms.services.production.order_write_helpers:_merge_event_payload": "foms.areas.production_base.service.order_write_helpers:_merge_event_payload",
+  "foms.services.production.date_groups:date_done_entry": "foms.areas.production_base.service.date_groups:date_done_entry",
+  "foms.services.production.part_mark_gates:hold_message": "foms.areas.production_base.service.part_mark_gates:hold_message",
+  "foms.services.production.date_groups:group_complete_state": "foms.areas.production_base.service.date_groups:group_complete_state",
+  "foms.services.production.date_groups:date_groups": "foms.areas.production_base.service.date_groups:date_groups"
+ },
+ "lift_imports": true,
+ "drop_decorators": [
+  "erp_orders_as_done_bp.route",
+  "erp_orders_date_done_bp.route",
+  "erp_orders_factory_done_bp.route",
+  "erp_orders_production_bp.route",
+  "erp_orders_production_defects_bp.route",
+  "erp_production_page_bp.route",
+  "erp_shipment_bp.route",
+  "production_alarms_bp.route",
+  "production_inspect_photos_bp.route",
+  "production_lang_bp.route",
+  "production_materials_bp.route",
+  "production_part_marks_bp.route",
+  "remake_api_bp.route"
+ ]
+}

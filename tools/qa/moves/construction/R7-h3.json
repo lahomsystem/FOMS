@@ -1,0 +1,26 @@
+{
+  "moves": {
+    "foms/areas/construction_home/routes/page.py": {
+      "about": "시공 화면의 주소(PC · 태블릿 · 휴대폰).",
+      "from": [
+        "foms/web/construction/dashboard.py:_SPLIT_STAGE_CHIPS",
+        "foms/web/construction/dashboard.py:_phone_mode",
+        "foms/web/construction/dashboard.py:_phone_site",
+        "foms/web/construction/dashboard.py:_split_ids",
+        "foms/web/construction/dashboard.py:erp_construction_dashboard"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db",
+    "foms.web.auth:login_required": "foms.core.auth:login_required"
+  },
+  "lift_imports": true,
+  "drop_decorators": [
+    "erp_construction_page_bp.route",
+    "erp_orders_construction_bp.route",
+    "erp_orders_as_bp.route",
+    "as_installer_board_bp.route",
+    "erp_as_page_bp.route"
+  ]
+}

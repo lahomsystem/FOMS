@@ -1,0 +1,71 @@
+{
+  "moves": {
+    "foms/areas/estimate/routes/answers.py": {
+      "about": "찾지 못했다는 답.",
+      "from": [
+        "foms/api/wdcalculator/blueprint.py:_not_found"
+      ]
+    },
+    "foms/areas/estimate/service/order_payload.py": {
+      "about": "견적에 이을 주문 한 건을 화면에 보낼 값으로 만든다.",
+      "from": [
+        "foms/api/wdcalculator/blueprint.py:_first_erp_product_label",
+        "foms/api/wdcalculator/blueprint.py:_parse_order_payment_amount",
+        "foms/api/wdcalculator/blueprint.py:_extract_order_payment_amount",
+        "foms/api/wdcalculator/blueprint.py:_build_order_payment_payload",
+        "foms/api/wdcalculator/blueprint.py:_build_order_match_payload"
+      ]
+    },
+    "foms/areas/estimate/queries/estimates.py": {
+      "about": "저장한 견적을 찾는 조건을 짠다.",
+      "from": [
+        "foms/api/wdcalculator/blueprint.py:_estimate_search_digits",
+        "foms/api/wdcalculator/blueprint.py:_build_estimate_multi_field_filter"
+      ]
+    },
+    "foms/areas/estimate/queries/order_link.py": {
+      "about": "주문 문서에 적힌 견적 번호를 지운다.",
+      "from": [
+        "foms/api/wdcalculator/blueprint.py:_clear_wdc_estimate_meta_link"
+      ]
+    },
+    "foms/areas/estimate/service/freelancer.py": {
+      "about": "프리랜서가 볼 수 있는 견적과 주문을 가린다.",
+      "from": [
+        "foms/services/wdcalculator/freelancer_estimates.py:*"
+      ]
+    },
+    "foms/areas/estimate/routes/page.py": {
+      "about": "견적 계산기 화면의 주소.",
+      "from": [
+        "foms/api/wdcalculator/blueprint.py:wdcalculator"
+      ]
+    },
+    "foms/areas/estimate/routes/saved.py": {
+      "about": "견적을 저장하고 찾고 열고 지우는 주소.",
+      "from": [
+        "foms/api/wdcalculator/blueprint.py:api_wdcalculator_save_estimate",
+        "foms/api/wdcalculator/blueprint.py:api_wdcalculator_search_estimates",
+        "foms/api/wdcalculator/blueprint.py:api_wdcalculator_estimate"
+      ]
+    },
+    "foms/areas/estimate/routes/order_link.py": {
+      "about": "견적을 주문에 잇고 끊는 주소.",
+      "from": [
+        "foms/api/wdcalculator/blueprint.py:api_wdcalculator_match_order",
+        "foms/api/wdcalculator/blueprint.py:api_wdcalculator_unmatch_order",
+        "foms/api/wdcalculator/blueprint.py:api_wdcalculator_get_order_estimates",
+        "foms/api/wdcalculator/blueprint.py:api_wdcalculator_search_orders"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db",
+    "foms.web.auth:login_required": "foms.core.auth:login_required"
+  },
+  "lift_imports": true,
+  "drop_decorators": [
+    "wdcalculator_bp.route",
+    "erp_estimates_bp.route"
+  ]
+}

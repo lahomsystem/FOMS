@@ -1,0 +1,1175 @@
+{
+ "moves": {
+  "foms/areas/assistant/schemas/ask_human.py": {
+   "about": "'AI 냐 사람이냐' 물음 알아보기.",
+   "from": [
+    "foms/services/cs_agent/ask_human.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/ai/call.py": {
+   "about": "두뇌.",
+   "from": [
+    "foms/services/cs_agent/brain.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/ai/cases.py": {
+   "about": "두뇌 재료의 '비슷한 지난 상담' 칸.",
+   "from": [
+    "foms/services/cs_agent/brain_cases.py:*"
+   ]
+  },
+  "foms/areas/assistant/schemas/ai/instructions.py": {
+   "about": "두뇌 지시문 글.",
+   "from": [
+    "foms/services/cs_agent/brain_instructions.py:*"
+   ]
+  },
+  "foms/areas/assistant/schemas/ai/media.py": {
+   "about": "최악값 예약의 그림 · PDF 셈.",
+   "from": [
+    "foms/services/cs_agent/brain_media.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/ai/models.py": {
+   "about": "두뇌 모델 이름.",
+   "from": [
+    "foms/services/cs_agent/brain_models.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/ai/photos.py": {
+   "about": "두뇌 재료의 '손님이 보낸 사진.",
+   "from": [
+    "foms/services/cs_agent/brain_photos.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/ai/price.py": {
+   "about": "두뇌 돈.",
+   "from": [
+    "foms/services/cs_agent/brain_price.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/ai/prompt.py": {
+   "about": "두뇌 프롬프트.",
+   "from": [
+    "foms/services/cs_agent/brain_prompt.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/ai/spend.py": {
+   "about": "두뇌 돈 줄 · 오류 꼴.",
+   "from": [
+    "foms/services/cs_agent/brain_spend.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/case/material.py": {
+   "about": "사례 기억.",
+   "from": [
+    "foms/services/cs_agent/case_material.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/case/meaning.py": {
+   "about": "③ 비슷한 지난 상담을 뜻으로도 찾기.",
+   "from": [
+    "foms/services/cs_agent/case_meaning.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/case/memory.py": {
+   "about": "사례 기억.",
+   "from": [
+    "foms/services/cs_agent/case_memory.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/channel_read.py": {
+   "about": "채널톡 읽기.",
+   "from": [
+    "foms/services/cs_agent/channel_read.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/checks/draft.py": {
+   "about": "보내기 전 검사.",
+   "from": [
+    "foms/services/cs_agent/checks.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/checks/dates.py": {
+   "about": "보내기 전 검사의 '규칙에 맞는 시공 날짜'.",
+   "from": [
+    "foms/services/cs_agent/checks_dates.py:*"
+   ]
+  },
+  "foms/areas/assistant/schemas/checks/read.py": {
+   "about": "보내기 전 검사의 '읽기' 쪽.",
+   "from": [
+    "foms/services/cs_agent/checks_read.py:*"
+   ]
+  },
+  "foms/areas/assistant/schemas/checks/rules.py": {
+   "about": "보내기 전 검사의 '금지 꼴' 규칙.",
+   "from": [
+    "foms/services/cs_agent/checks_rules.py:*"
+   ]
+  },
+  "foms/areas/assistant/schemas/checks/same.py": {
+   "about": "숫자 검사의 '같은 값'.",
+   "from": [
+    "foms/services/cs_agent/checks_same.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/drafting/run.py": {
+   "about": "초안 차례.",
+   "from": [
+    "foms/services/cs_agent/drafting.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/drafting/pass.py": {
+   "about": "초안 차례 한 바퀴의 재료와 쓰기 도우미.",
+   "from": [
+    "foms/services/cs_agent/drafting_pass.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/drafting/post.py": {
+   "about": "초안 놓기.",
+   "from": [
+    "foms/services/cs_agent/drafting_post.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/drafting/read.py": {
+   "about": "초안 재료 읽기.",
+   "from": [
+    "foms/services/cs_agent/drafting_read.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/drafting/summary.py": {
+   "about": "초안 차례 결과 숫자.",
+   "from": [
+    "foms/services/cs_agent/drafting_summary.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/edit/detail.py": {
+   "about": "[수정하기] '왜 고쳤나요.",
+   "from": [
+    "foms/services/cs_agent/edit_detail.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/edit/detail_settings.py": {
+   "about": "관리 패널 '고친 까닭 자세히 · 사진 · 학습' 칸 묶음.",
+   "from": [
+    "foms/services/cs_agent/edit_detail_settings.py:*"
+   ]
+  },
+  "foms/areas/assistant/schemas/edit/photos.py": {
+   "about": "[수정하기] 자세한 이유에 붙인 사진.",
+   "from": [
+    "foms/services/cs_agent/edit_photos.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/full_conversation.py": {
+   "about": "상담 전체 대화.",
+   "from": [
+    "foms/services/cs_agent/full_conversation.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/graft_settings.py": {
+   "about": "관리 패널 '접목.",
+   "from": [
+    "foms/services/cs_agent/graft_settings.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/graft_step.py": {
+   "about": "상담 AI 접목 한 걸음.",
+   "from": [
+    "foms/services/cs_agent/graft_step.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/handoff/learn_settings.py": {
+   "about": "관리 패널 '넘긴 상담 배우기 → 회사 지식' 칸 묶음.",
+   "from": [
+    "foms/services/cs_agent/handoff_learn_settings.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/handoff_learning/run.py": {
+   "about": "넘긴 상담 배우기.",
+   "from": [
+    "foms/services/cs_agent/handoff_learning.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/handoff_learning/back.py": {
+   "about": "밤 뒷길.",
+   "from": [
+    "foms/services/cs_agent/handoff_learning_back.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/handoff_learning/backfill.py": {
+   "about": "쌓인 지식 한 번 잇기.",
+   "from": [
+    "foms/services/cs_agent/handoff_learning_backfill.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/handoff_learning/cache.py": {
+   "about": "밤 배우기 지식 목록 아껴 보내기.",
+   "from": [
+    "foms/services/cs_agent/handoff_learning_cache.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/handoff_learning/day.py": {
+   "about": "낮에 사람이 승인한 상담 배우기 지식을 그날 이어 붙이기.",
+   "from": [
+    "foms/services/cs_agent/handoff_learning_day.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/handoff_learning/gates.py": {
+   "about": "넘김 학습 관문.",
+   "from": [
+    "foms/services/cs_agent/handoff_learning_gates.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/handoff_learning/held.py": {
+   "about": "넘긴 상담 배우기.",
+   "from": [
+    "foms/services/cs_agent/handoff_learning_held.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/handoff_learning/judge.py": {
+   "about": "다른 말이 회사 지식에 '더함'인가 '부딪침'인가.",
+   "from": [
+    "foms/services/cs_agent/handoff_learning_judge.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/handoff_learning/link.py": {
+   "about": "밤 배우기 끝 이어 붙이기.",
+   "from": [
+    "foms/services/cs_agent/handoff_learning_link.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/handoff_learning/link_born.py": {
+   "about": "밤 배우기 끝 이어 붙이기의 '시작을 넓힌 것'.",
+   "from": [
+    "foms/services/cs_agent/handoff_learning_link_born.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/handoff_learning/link_prompt.py": {
+   "about": "밤 배우기 끝 이어 붙이기 두뇌 재료.",
+   "from": [
+    "foms/services/cs_agent/handoff_learning_link_prompt.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/handoff_learning/onto.py": {
+   "about": "넘긴 상담 배우기의 온톨로지 안 넣기.",
+   "from": [
+    "foms/services/cs_agent/handoff_learning_onto.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/handoff_learning/orphans.py": {
+   "about": "밤 이어 붙이기의 외톨이 채우기.",
+   "from": [
+    "foms/services/cs_agent/handoff_learning_orphans.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/handoff_learning/owner.py": {
+   "about": "넘긴 상담 배우기.",
+   "from": [
+    "foms/services/cs_agent/handoff_learning_owner.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/handoff_learning/photos.py": {
+   "about": "밤 배우기가 사진 그 자체를 같이 보기.",
+   "from": [
+    "foms/services/cs_agent/handoff_learning_photos.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/handoff_learning/pick.py": {
+   "about": "넘긴 상담 배우기.",
+   "from": [
+    "foms/services/cs_agent/handoff_learning_pick.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/handoff_learning/place.py": {
+   "about": "넘긴 상담 배우기.",
+   "from": [
+    "foms/services/cs_agent/handoff_learning_place.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/handoff_learning/prompt.py": {
+   "about": "넘김 학습 두뇌 재료.",
+   "from": [
+    "foms/services/cs_agent/handoff_learning_prompt.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/handoff_learning/propose.py": {
+   "about": "넘김 학습.",
+   "from": [
+    "foms/services/cs_agent/handoff_learning_propose.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/handoff_learning/resort.py": {
+   "about": "쌓인 엇갈림 카드 다시 가르기.",
+   "from": [
+    "foms/services/cs_agent/handoff_learning_resort.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/handoff_learning/route.py": {
+   "about": "넘김 학습 넣기.",
+   "from": [
+    "foms/services/cs_agent/handoff_learning_route.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/handoff/memo.py": {
+   "about": "넘김 메모.",
+   "from": [
+    "foms/services/cs_agent/handoff_memo.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/handoff/memo_settings.py": {
+   "about": "관리 패널 '넘김 메모' 칸.",
+   "from": [
+    "foms/services/cs_agent/handoff_memo_settings.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/handoff/rule_text.py": {
+   "about": "지식 규칙으로 먼저 답하기 지시문 글.",
+   "from": [
+    "foms/services/cs_agent/handoff_rule_text.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/handoff/send.py": {
+   "about": "넘김 메모 [배우기] · [흘리기].",
+   "from": [
+    "foms/services/cs_agent/handoff_send.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/heldout.py": {
+   "about": "시험용으로 떼어 둔 상담.",
+   "from": [
+    "foms/services/cs_agent/heldout.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/image/ai.py": {
+   "about": "그림 읽기 두뇌.",
+   "from": [
+    "foms/services/cs_agent/image_brain.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/image/faces.py": {
+   "about": "얼굴 거르기.",
+   "from": [
+    "foms/services/cs_agent/image_faces.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/image/fetch.py": {
+   "about": "손님 그림 받기.",
+   "from": [
+    "foms/services/cs_agent/image_fetch.py:*"
+   ]
+  },
+  "foms/areas/assistant/schemas/image/files.py": {
+   "about": "손님 그림 파일 정보.",
+   "from": [
+    "foms/services/cs_agent/image_files.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/image/notes.py": {
+   "about": "사진마다 가린 짧은 글 두 칸.",
+   "from": [
+    "foms/services/cs_agent/image_notes.py:*"
+   ]
+  },
+  "foms/areas/assistant/schemas/image/pdf.py": {
+   "about": "PDF 훑기.",
+   "from": [
+    "foms/services/cs_agent/image_pdf.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/image/prep.py": {
+   "about": "그림 준비.",
+   "from": [
+    "foms/services/cs_agent/image_prep.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/image/preread.py": {
+   "about": "그림 미리 읽기 길.",
+   "from": [
+    "foms/services/cs_agent/image_preread.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/image/read.py": {
+   "about": "그림 묶음 읽기 한 번.",
+   "from": [
+    "foms/services/cs_agent/image_read.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/image/rules.py": {
+   "about": "그림 읽기 규칙.",
+   "from": [
+    "foms/services/cs_agent/image_rules.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/image/settings.py": {
+   "about": "관리 패널 '사진 · 그림 읽기' 칸 묶음.",
+   "from": [
+    "foms/services/cs_agent/image_settings.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/image/step.py": {
+   "about": "그림 읽기를 견적 '되묻지 않기' 갈림에 끼우기.",
+   "from": [
+    "foms/services/cs_agent/image_step.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/image/store.py": {
+   "about": "그림 읽기 표.",
+   "from": [
+    "foms/services/cs_agent/image_store.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/image/summaries.py": {
+   "about": "차례가 읽은 손님 사진 설명.",
+   "from": [
+    "foms/services/cs_agent/image_summaries.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/knowledge.py": {
+   "about": "기준 답 · 지식 저장.",
+   "from": [
+    "foms/services/cs_agent/knowledge.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/knowledge_doc.py": {
+   "about": "기준 답 문서.",
+   "from": [
+    "foms/services/cs_agent/knowledge_doc.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/latest_model_check.py": {
+   "about": "새 Opus · Sonnet 찾기.",
+   "from": [
+    "foms/services/cs_agent/latest_model_check.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/latest_model_settings.py": {
+   "about": "관리 패널 '새 모델 자동으로 쓰기' 칸.",
+   "from": [
+    "foms/services/cs_agent/latest_model_settings.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/latest_models.py": {
+   "about": "지금 쓰는 Opus · Sonnet.",
+   "from": [
+    "foms/services/cs_agent/latest_models.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/learning_ai.py": {
+   "about": "학습 길 두뇌 부르기 한 곳.",
+   "from": [
+    "foms/services/cs_agent/learning_brain.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/learning_pass.py": {
+   "about": "15분 바퀴의 학습 몫.",
+   "from": [
+    "foms/services/cs_agent/learning_pass.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/loop.py": {
+   "about": "감시 루프 한 바퀴.",
+   "from": [
+    "foms/services/cs_agent/loop.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/masking/mask.py": {
+   "about": "가림.",
+   "from": [
+    "foms/services/cs_agent/masking.py:*"
+   ]
+  },
+  "foms/areas/assistant/schemas/masking/contacts.py": {
+   "about": "가림.",
+   "from": [
+    "foms/services/cs_agent/masking_contacts.py:*"
+   ]
+  },
+  "foms/areas/assistant/schemas/masking/words.py": {
+   "about": "가림 낱말 목록.",
+   "from": [
+    "foms/services/cs_agent/masking_words.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/memo.py": {
+   "about": "AI 초안 메모.",
+   "from": [
+    "foms/services/cs_agent/memo.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/metrics.py": {
+   "about": "시간 지표.",
+   "from": [
+    "foms/services/cs_agent/metrics.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/missing_products.py": {
+   "about": "계산기에 없는 가구 목록.",
+   "from": [
+    "foms/services/cs_agent/missing_products.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/onto/block.py": {
+   "about": "두뇌 재료의 '이 상담에 걸린 물건' 칸.",
+   "from": [
+    "foms/services/cs_agent/onto_block.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/onto/common.py": {
+   "about": "'상담 전체 공통' 묶음의 상황과 기준 답을 답 쓸 때마다 늘 싣는다.",
+   "from": [
+    "foms/services/cs_agent/onto_common.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/onto/find.py": {
+   "about": "단계 2 '물건 찾아 따라가기'.",
+   "from": [
+    "foms/services/cs_agent/onto_find.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/onto/follow.py": {
+   "about": "빈 재료 채우기 3판 E '공정 단계 · 제약 · 상황도 따라가기'.",
+   "from": [
+    "foms/services/cs_agent/onto_follow.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/onto/meaning.py": {
+   "about": "단계 2 보조 '뜻으로도 물건 찾기'.",
+   "from": [
+    "foms/services/cs_agent/onto_meaning.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/onto/settings.py": {
+   "about": "관리 패널 '바꿔 묻기 대응.",
+   "from": [
+    "foms/services/cs_agent/onto_settings.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/onto/wide.py": {
+   "about": "onto/wide.",
+   "from": [
+    "foms/services/cs_agent/onto_wide.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/onto/graph.py": {
+   "about": "바꿔 묻기 대응.",
+   "from": [
+    "foms/services/cs_agent/ontology.py:*"
+   ]
+  },
+  "foms/areas/assistant/schemas/onto/text.py": {
+   "about": "바꿔 묻기 대응 프롬프트 글.",
+   "from": [
+    "foms/services/cs_agent/ontology_text.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/order_block.py": {
+   "about": "두뇌 재료의 '이 손님 주문.",
+   "from": [
+    "foms/services/cs_agent/order_block.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/order_find.py": {
+   "about": "상담 ↔ ERP 주문 본인 잇기.",
+   "from": [
+    "foms/services/cs_agent/order_find.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/order_step.py": {
+   "about": "초안 차례의 '주문 확인해 답하기'.",
+   "from": [
+    "foms/services/cs_agent/order_step.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/panel.py": {
+   "about": "관리 패널 재료 · 스위치 쓰기.",
+   "from": [
+    "foms/services/cs_agent/panel.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/photo/desc.py": {
+   "about": "직원이 [수정하기] 자세한 이유에 붙인 사진의 설명 뽑기.",
+   "from": [
+    "foms/services/cs_agent/photo_desc.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/photo/learning.py": {
+   "about": "주마다 읽은 손님 사진으로 회사 지식 제안 만들기.",
+   "from": [
+    "foms/services/cs_agent/photo_learning.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/photo/learning_prompt.py": {
+   "about": "사진 학습 두뇌 재료.",
+   "from": [
+    "foms/services/cs_agent/photo_learning_prompt.py:*"
+   ]
+  },
+  "foms/areas/assistant/queries/photo/purge.py": {
+   "about": "[수정하기] 자세한 이유 사진 원본 지우기.",
+   "from": [
+    "foms/services/cs_agent/photo_purge.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/photo/rule_node.py": {
+   "about": "사진 신호 규칙을 회사 지식 노드 하나로.",
+   "from": [
+    "foms/services/cs_agent/photo_rule_node.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/photo/step.py": {
+   "about": "초안 차례의 손님 사진 읽기.",
+   "from": [
+    "foms/services/cs_agent/photo_step.py:*"
+   ]
+  },
+  "foms/areas/assistant/schemas/photo/walls.py": {
+   "about": "두뇌 사진 칸에 더할 '표시한 벽' 한 줄.",
+   "from": [
+    "foms/services/cs_agent/photo_walls.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/quote/ai.py": {
+   "about": "견적 요청 뽑기.",
+   "from": [
+    "foms/services/cs_agent/quote_brain.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/quote/calc.py": {
+   "about": "견적 계산.",
+   "from": [
+    "foms/services/cs_agent/quote_calc.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/quote/check.py": {
+   "about": "계산기 값 확인 날.",
+   "from": [
+    "foms/services/cs_agent/quote_check.py:*"
+   ]
+  },
+  "foms/areas/assistant/schemas/quote/record.py": {
+   "about": "견적 계산 기록.",
+   "from": [
+    "foms/services/cs_agent/quote_record.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/quote/rules.py": {
+   "about": "AI 견적 규칙 층.",
+   "from": [
+    "foms/services/cs_agent/quote_rules.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/quote/step.py": {
+   "about": "견적 계산 넣기.",
+   "from": [
+    "foms/services/cs_agent/quote_step.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/read_budget.py": {
+   "about": "채널톡 읽기 한도.",
+   "from": [
+    "foms/services/cs_agent/read_budget.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/realtime.py": {
+   "about": "빠른 길.",
+   "from": [
+    "foms/services/cs_agent/realtime.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/realtime_memory.py": {
+   "about": "빠른 길 프로세스 메모리.",
+   "from": [
+    "foms/services/cs_agent/realtime_memory.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/report.py": {
+   "about": "아침 보고 · 경보.",
+   "from": [
+    "foms/services/cs_agent/report.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/rewrite.py": {
+   "about": "'고칠 말' 다시 쓰기.",
+   "from": [
+    "foms/services/cs_agent/rewrite.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/rule_settings.py": {
+   "about": "코드에 박혀 있던 규칙 값 넷을 설정으로.",
+   "from": [
+    "foms/services/cs_agent/rule_settings.py:*"
+   ]
+  },
+  "foms/areas/assistant/schemas/runner_support.py": {
+   "about": "AI 상담팀원 러너 공통.",
+   "from": [
+    "foms/services/cs_agent/runner_support.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/schedule_block.py": {
+   "about": "출고 스케줄을 보고 긴급 시공을 안내하는 칸.",
+   "from": [
+    "foms/services/cs_agent/schedule_block.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/send/reply.py": {
+   "about": "손님께 보내는 [보내기] 감싸개.",
+   "from": [
+    "foms/services/cs_agent/send.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/send/auth.py": {
+   "about": "[보내기] · [수정하기] 화면의 권한과 한 번용 서명 표.",
+   "from": [
+    "foms/services/cs_agent/send_auth.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/send/flow.py": {
+   "about": "[보내기] · [수정하기].",
+   "from": [
+    "foms/services/cs_agent/send_flow.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/send/record.py": {
+   "about": "[보내기] 기록.",
+   "from": [
+    "foms/services/cs_agent/send_record.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/send/view.py": {
+   "about": "[보내기] · [수정하기] 짧은 화면의 재료.",
+   "from": [
+    "foms/services/cs_agent/send_view.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/settings.py": {
+   "about": "관리 패널 설정.",
+   "from": [
+    "foms/services/cs_agent/settings.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/settings_field.py": {
+   "about": "관리 패널 칸 꼴.",
+   "from": [
+    "foms/services/cs_agent/settings_field.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/staff_alert.py": {
+   "about": "초안 메모가 뜨면 상담 직원 FOMS 앱 웹 푸시.",
+   "from": [
+    "foms/services/cs_agent/staff_alert.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/state.py": {
+   "about": "상담 상태 계산.",
+   "from": [
+    "foms/services/cs_agent/state.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/state_store.py": {
+   "about": "상태 표.",
+   "from": [
+    "foms/services/cs_agent/state_store.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/store_products.py": {
+   "about": "스토어 상품 → 계산기 제품 정해 둔 짝.",
+   "from": [
+    "foms/services/cs_agent/store_products.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/turn_end.py": {
+   "about": "말 끝남 판단.",
+   "from": [
+    "foms/services/cs_agent/turn_end.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/turn_end_settings.py": {
+   "about": "관리 패널 '말 끝남 판단' 칸 묶음.",
+   "from": [
+    "foms/services/cs_agent/turn_end_settings.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/turns.py": {
+   "about": "초안 차례 기록.",
+   "from": [
+    "foms/services/cs_agent/turns.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/turns_fields.py": {
+   "about": "초안 차례 기록의 칸 꼴 검사.",
+   "from": [
+    "foms/services/cs_agent/turns_fields.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/wam_functions.py": {
+   "about": "채널톡 안 작은 창.",
+   "from": [
+    "foms/services/cs_agent/wam_functions.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/weekly_fix/run.py": {
+   "about": "주마다 '고친 까닭 · 자세한 이유'를 모아 기준 답 고침 안 만들기.",
+   "from": [
+    "foms/services/cs_agent/weekly_fix.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/weekly_fix/gates.py": {
+   "about": "주간 고침 안 관문.",
+   "from": [
+    "foms/services/cs_agent/weekly_fix_gates.py:*"
+   ]
+  },
+  "foms/areas/assistant/service/weekly_fix/store.py": {
+   "about": "주간 고침 안 제안함.",
+   "from": [
+    "foms/services/cs_agent/weekly_fix_store.py:*"
+   ]
+  },
+  "foms/areas/ai_staff/service/ask_eval.py": {
+   "about": "지식 물어보기 평가.",
+   "from": [
+    "foms/services/ai_staff/ask_eval.py:*"
+   ]
+  },
+  "foms/areas/ai_staff/service/evals/base.py": {
+   "about": "상담 AI 평가 묶음.",
+   "from": [
+    "foms/services/ai_staff/evals.py:*"
+   ]
+  },
+  "foms/areas/ai_staff/service/evals/added.py": {
+   "about": "상담 AI 평가.",
+   "from": [
+    "foms/services/ai_staff/evals_added.py:*"
+   ]
+  },
+  "foms/areas/ai_staff/schemas/evals/band.py": {
+   "about": "상담 AI 평가.",
+   "from": [
+    "foms/services/ai_staff/evals_band.py:*"
+   ]
+  },
+  "foms/areas/ai_staff/schemas/evals/calibrate.py": {
+   "about": "'AI 시험' 채점하는 AI 맞추기.",
+   "from": [
+    "foms/services/ai_staff/evals_calibrate.py:*"
+   ]
+  },
+  "foms/areas/ai_staff/service/evals/context.py": {
+   "about": "상담 AI 평가.",
+   "from": [
+    "foms/services/ai_staff/evals_context.py:*"
+   ]
+  },
+  "foms/areas/ai_staff/service/evals/cq.py": {
+   "about": "'AI 시험' ↔ 능력 질문.",
+   "from": [
+    "foms/services/ai_staff/evals_cq.py:*"
+   ]
+  },
+  "foms/areas/ai_staff/service/evals/grow.py": {
+   "about": "AI 시험 문제 후보 찾기.",
+   "from": [
+    "foms/services/ai_staff/evals_grow.py:*"
+   ]
+  },
+  "foms/areas/ai_staff/service/evals/handoff.py": {
+   "about": "'AI 시험' 넘김 까닭 가르기.",
+   "from": [
+    "foms/services/ai_staff/evals_handoff.py:*"
+   ]
+  },
+  "foms/areas/ai_staff/service/evals/marks.py": {
+   "about": "evals/marks.",
+   "from": [
+    "foms/services/ai_staff/evals_marks.py:*"
+   ]
+  },
+  "foms/areas/ai_staff/service/evals/meaning.py": {
+   "about": "'AI 시험' 지난 상담 판정.",
+   "from": [
+    "foms/services/ai_staff/evals_meaning.py:*"
+   ]
+  },
+  "foms/areas/ai_staff/service/evals/quote.py": {
+   "about": "'AI 시험' 초안 재료의 견적 계산 줄.",
+   "from": [
+    "foms/services/ai_staff/evals_quote.py:*"
+   ]
+  },
+  "foms/areas/ai_staff/service/evals/repeat.py": {
+   "about": "상담 AI 평가.",
+   "from": [
+    "foms/services/ai_staff/evals_repeat.py:*"
+   ]
+  },
+  "foms/areas/ai_staff/service/evals/restart.py": {
+   "about": "상담 AI 평가.",
+   "from": [
+    "foms/services/ai_staff/evals_restart.py:*"
+   ]
+  },
+  "foms/areas/ai_staff/service/evals/resume.py": {
+   "about": "상담 AI 평가.",
+   "from": [
+    "foms/services/ai_staff/evals_resume.py:*"
+   ]
+  },
+  "foms/areas/ai_staff/service/evals/run.py": {
+   "about": "상담 AI 평가 한 번 돌리기.",
+   "from": [
+    "foms/services/ai_staff/evals_run.py:*"
+   ]
+  },
+  "foms/areas/ai_staff/service/evals/settings.py": {
+   "about": "상담 AI 평가 설정.",
+   "from": [
+    "foms/services/ai_staff/evals_settings.py:*"
+   ]
+  },
+  "foms/areas/ai_staff/service/evals/view.py": {
+   "about": "상담 AI 평가.",
+   "from": [
+    "foms/services/ai_staff/evals_view.py:*"
+   ]
+  },
+  "foms/areas/ai_staff/service/evals/weekly.py": {
+   "about": "'AI 시험' 매주 저절로 한 번.",
+   "from": [
+    "foms/services/ai_staff/evals_weekly.py:*"
+   ]
+  },
+  "foms/areas/ai_staff/service/instructions.py": {
+   "about": "AI 직원 지시문 보기.",
+   "from": [
+    "foms/services/ai_staff/instructions.py:*"
+   ]
+  },
+  "foms/areas/ai_staff/service/levels.py": {
+   "about": "AI 직원 수준 표 고치기.",
+   "from": [
+    "foms/services/ai_staff/levels.py:*"
+   ]
+  },
+  "foms/areas/ai_staff/service/metrics.py": {
+   "about": "AI 직원 숫자.",
+   "from": [
+    "foms/services/ai_staff/metrics.py:*"
+   ]
+  },
+  "foms/areas/ai_staff/service/registry.py": {
+   "about": "AI 직원 목록.",
+   "from": [
+    "foms/services/ai_staff/registry.py:*"
+   ]
+  },
+  "foms/areas/ai_staff/service/runs.py": {
+   "about": "AI 직원 실행 기록.",
+   "from": [
+    "foms/services/ai_staff/runs.py:*"
+   ]
+  },
+  "foms/areas/ai_staff/service/sweeps.py": {
+   "about": "운영 AI · 일정 AI 훑기.",
+   "from": [
+    "foms/services/ai_staff/sweeps.py:*"
+   ]
+  },
+  "foms/areas/ai_staff/service/views.py": {
+   "about": "AI 직원 화면 값.",
+   "from": [
+    "foms/services/ai_staff/views.py:*"
+   ]
+  },
+  "foms/areas/assistant/routes/panel_api.py": {
+   "about": "AI 상담팀원 관리 패널 JSON API.",
+   "from": [
+    "foms/api/admin/cs_agent.py:logger",
+    "foms/api/admin/cs_agent.py:_PREFIX",
+    "foms/api/admin/cs_agent.py:_fail",
+    "foms/api/admin/cs_agent.py:_ok",
+    "foms/api/admin/cs_agent.py:_admin",
+    "foms/api/admin/cs_agent.py:_body",
+    "foms/api/admin/cs_agent.py:_state",
+    "foms/api/admin/cs_agent.py:cs_agent_state",
+    "foms/api/admin/cs_agent.py:cs_agent_switch_loop",
+    "foms/api/admin/cs_agent.py:cs_agent_switch_draft",
+    "foms/api/admin/cs_agent.py:cs_agent_save_settings",
+    "foms/api/admin/cs_agent.py:cs_agent_calculator_check",
+    "foms/api/admin/cs_agent.py:cs_agent_missing_products"
+   ]
+  },
+  "foms/areas/ai_staff/routes/api.py": {
+   "about": "AI 직원 JSON API.",
+   "from": [
+    "foms/api/ai_staff.py:logger",
+    "foms/api/ai_staff.py:_NOT_FOUND",
+    "foms/api/ai_staff.py:_SAVE_FAILED",
+    "foms/api/ai_staff.py:_QUEUE_DOWN",
+    "foms/api/ai_staff.py:_EVAL_STATUS",
+    "foms/api/ai_staff.py:_reply",
+    "foms/api/ai_staff.py:_viewer",
+    "foms/api/ai_staff.py:ai_staff_list",
+    "foms/api/ai_staff.py:ai_staff_detail",
+    "foms/api/ai_staff.py:ai_staff_instructions",
+    "foms/api/ai_staff.py:ai_staff_levels",
+    "foms/api/ai_staff.py:_admin_only",
+    "foms/api/ai_staff.py:_eval_refused",
+    "foms/api/ai_staff.py:ai_staff_evals_run",
+    "foms/api/ai_staff.py:_release_queued",
+    "foms/api/ai_staff.py:ai_staff_evals_settings",
+    "foms/api/ai_staff.py:ai_staff_evals_fix_set",
+    "foms/api/ai_staff.py:ai_staff_evals_marks",
+    "foms/api/ai_staff.py:ai_staff_evals_mark_save",
+    "foms/api/ai_staff.py:ai_staff_evals_grow",
+    "foms/api/ai_staff.py:ai_staff_evals_grow_save"
+   ]
+  },
+  "foms/areas/assistant/routes/edit_api.py": {
+   "about": "[수정하기] '왜 고쳤나요.",
+   "from": [
+    "foms/api/cs_agent_edit_detail.py:logger",
+    "foms/api/cs_agent_edit_detail.py:_PREFIX",
+    "foms/api/cs_agent_edit_detail.py:_TRUE",
+    "foms/api/cs_agent_edit_detail.py:_fail",
+    "foms/api/cs_agent_edit_detail.py:_no_store",
+    "foms/api/cs_agent_edit_detail.py:_reply",
+    "foms/api/cs_agent_edit_detail.py:_user",
+    "foms/api/cs_agent_edit_detail.py:_run",
+    "foms/api/cs_agent_edit_detail.py:cs_agent_edit_detail",
+    "foms/api/cs_agent_edit_detail.py:cs_agent_edit_photo_add",
+    "foms/api/cs_agent_edit_detail.py:cs_agent_edit_photo_delete"
+   ]
+  },
+  "foms/areas/assistant/routes/fix_api.py": {
+   "about": "AI 상담팀원 주간 고침 안 승인 JSON API.",
+   "from": [
+    "foms/api/cs_agent_fix_proposals.py:logger",
+    "foms/api/cs_agent_fix_proposals.py:_PREFIX",
+    "foms/api/cs_agent_fix_proposals.py:_MESSAGES",
+    "foms/api/cs_agent_fix_proposals.py:_reply",
+    "foms/api/cs_agent_fix_proposals.py:_admin",
+    "foms/api/cs_agent_fix_proposals.py:cs_agent_fix_proposals",
+    "foms/api/cs_agent_fix_proposals.py:cs_agent_fix_decide"
+   ]
+  },
+  "foms/areas/assistant/routes/pc_api.py": {
+   "about": "AI 상담팀원.",
+   "from": [
+    "foms/api/cs_agent_pc.py:logger",
+    "foms/api/cs_agent_pc.py:TOKEN_ENV",
+    "foms/api/cs_agent_pc.py:SWITCH_HEADER",
+    "foms/api/cs_agent_pc.py:MIN_TOKEN_LENGTH",
+    "foms/api/cs_agent_pc.py:WARN_WINDOW_SECONDS",
+    "foms/api/cs_agent_pc.py:_CLOSED",
+    "foms/api/cs_agent_pc.py:LogBundle",
+    "foms/api/cs_agent_pc.py:_WARNINGS",
+    "foms/api/cs_agent_pc.py:_warn",
+    "foms/api/cs_agent_pc.py:_reply",
+    "foms/api/cs_agent_pc.py:_token_ok",
+    "foms/api/cs_agent_pc.py:_stopped",
+    "foms/api/cs_agent_pc.py:_discard",
+    "foms/api/cs_agent_pc.py:cs_agent_pc_switch"
+   ]
+  },
+  "foms/areas/assistant/routes/send_api.py": {
+   "about": "AI 상담 초안 [보내기] · [수정하기] JSON API.",
+   "from": [
+    "foms/api/cs_agent_send.py:logger",
+    "foms/api/cs_agent_send.py:_PREFIX",
+    "foms/api/cs_agent_send.py:_fail",
+    "foms/api/cs_agent_send.py:_no_store",
+    "foms/api/cs_agent_send.py:_reply",
+    "foms/api/cs_agent_send.py:_user",
+    "foms/api/cs_agent_send.py:_body",
+    "foms/api/cs_agent_send.py:_run",
+    "foms/api/cs_agent_send.py:cs_agent_send",
+    "foms/api/cs_agent_send.py:cs_agent_discard",
+    "foms/api/cs_agent_send.py:cs_agent_rewrite",
+    "foms/api/cs_agent_send.py:cs_agent_reconcile",
+    "foms/api/cs_agent_send.py:cs_agent_status"
+   ]
+  },
+  "foms/areas/drawing_agent/routes/api.py": {
+   "about": "AI 도면팀원.",
+   "from": [
+    "foms/api/drawing_agent.py:logger",
+    "foms/api/drawing_agent.py:_NOTE_ID",
+    "foms/api/drawing_agent.py:_QID",
+    "foms/api/drawing_agent.py:_reply",
+    "foms/api/drawing_agent.py:_fail",
+    "foms/api/drawing_agent.py:_int_arg",
+    "foms/api/drawing_agent.py:api_drawing_agent_digest",
+    "foms/api/drawing_agent.py:api_drawing_agent_note_answer"
+   ]
+  },
+  "foms/areas/drawing_agent/queries/account.py": {
+   "about": "AI 도면팀원 시스템 계정.",
+   "from": [
+    "foms/services/drawing_agent_account.py:*"
+   ]
+  },
+  "foms/areas/drawing_agent/service/digest.py": {
+   "about": "AI 도면팀원 학습 요약.",
+   "from": [
+    "foms/services/drawing_agent_digest.py:*"
+   ]
+  },
+  "foms/areas/drawing_agent/service/notes.py": {
+   "about": "AI 도면팀원 주간 노트.",
+   "from": [
+    "foms/services/drawing_agent_notes.py:*"
+   ]
+  },
+  "foms/areas/assistant/routes/panel_page.py": {
+   "about": "AI 상담팀원 관리 패널 화면.",
+   "from": [
+    "foms/web/admin/cs_agent.py:STATE_LABELS",
+    "foms/web/admin/cs_agent.py:OUTCOME_LABELS",
+    "foms/web/admin/cs_agent.py:cs_agent_panel"
+   ]
+  },
+  "foms/areas/assistant/routes/send_page.py": {
+   "about": "AI 상담 초안 [보내기] · [수정하기] 짧은 화면.",
+   "from": [
+    "foms/web/cs_agent_send.py:MODE_SEND",
+    "foms/web/cs_agent_send.py:MODE_EDIT",
+    "foms/web/cs_agent_send.py:_screen",
+    "foms/web/cs_agent_send.py:cs_agent_send_screen",
+    "foms/web/cs_agent_send.py:cs_agent_edit_screen",
+    "foms/web/cs_agent_send.py:cs_agent_edit_photo"
+   ]
+  },
+  "foms/areas/assistant/routes/wam_page.py": {
+   "about": "채널톡 안 작은 창.",
+   "from": [
+    "foms/web/cs_draft_wam.py:logger",
+    "foms/web/cs_draft_wam.py:APP_ID_ENV",
+    "foms/web/cs_draft_wam.py:_graft_switches",
+    "foms/web/cs_draft_wam.py:cs_draft_wam",
+    "foms/web/cs_draft_wam.py:_ASSETS",
+    "foms/web/cs_draft_wam.py:cs_draft_wam_asset"
+   ]
+  }
+ },
+ "keep_calling": {
+  "db:get_db": "foms.core.db:get_db",
+  "foms.web.auth:login_required": "foms.core.auth:login_required"
+ },
+ "lift_imports": true,
+ "drop_decorators": [
+  "cs_agent_admin_api_bp.route",
+  "ai_staff_api_bp.route",
+  "cs_agent_edit_api_bp.route",
+  "cs_agent_fix_api_bp.route",
+  "cs_agent_pc_bp.route",
+  "cs_agent_send_api_bp.route",
+  "drawing_agent_bp.route",
+  "cs_agent_admin_bp.route",
+  "cs_agent_send_page_bp.route",
+  "cs_draft_wam_bp.route"
+ ]
+}

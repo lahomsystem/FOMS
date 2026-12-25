@@ -1,0 +1,78 @@
+{
+  "moves": {
+    "frontend/estimate_catalog/products.ts": {
+      "about": "제품 설정 화면.",
+      "from": [
+        "static/js/wdcalculator/product-settings.js:safeParseJson",
+        "static/js/wdcalculator/product-settings.js:stripComma",
+        "static/js/wdcalculator/product-settings.js:fmtComma",
+        "static/js/wdcalculator/product-settings.js:showToast",
+        "static/js/wdcalculator/product-settings.js:syncQuoteMin",
+        "static/js/wdcalculator/product-settings.js:refreshNotesCategoriesList",
+        "static/js/wdcalculator/product-settings.js:renderNotesCategoriesList",
+        "static/js/wdcalculator/product-settings.js:attachNotesCategoryEventListeners",
+        "static/js/wdcalculator/product-settings.js:handleEditNotesOption",
+        "static/js/wdcalculator/product-settings.js:handleDeleteNotesOption",
+        "static/js/wdcalculator/product-settings.js:deleteOptionWithId",
+        "static/js/wdcalculator/product-settings.js:escapeHtml",
+        "static/js/wdcalculator/product-settings.js:updateAdditionalOption",
+        "static/js/wdcalculator/product-settings.js:updateNotesOption"
+      ]
+    },
+    "frontend/estimate_catalog/phone.ts": {
+      "about": "휴대폰에서 보는 제품 설정 화면.",
+      "from": [
+        "static/js/wdcalculator/product-settings-mobile.js:onReady",
+        "static/js/wdcalculator/product-settings-mobile.js:parseData",
+        "static/js/wdcalculator/product-settings-mobile.js:fmt",
+        "static/js/wdcalculator/product-settings-mobile.js:esc",
+        "static/js/wdcalculator/product-settings-mobile.js:clickHost",
+        "static/js/wdcalculator/product-settings-mobile.js:buildHeader",
+        "static/js/wdcalculator/product-settings-mobile.js:buildShell",
+        "static/js/wdcalculator/product-settings-mobile.js:setTab",
+        "static/js/wdcalculator/product-settings-mobile.js:setCount",
+        "static/js/wdcalculator/product-settings-mobile.js:panelEl",
+        "static/js/wdcalculator/product-settings-mobile.js:emptyEl",
+        "static/js/wdcalculator/product-settings-mobile.js:renderAll",
+        "static/js/wdcalculator/product-settings-mobile.js:renderProductPanel",
+        "static/js/wdcalculator/product-settings-mobile.js:productCard",
+        "static/js/wdcalculator/product-settings-mobile.js:renderOptionPanel",
+        "static/js/wdcalculator/product-settings-mobile.js:optionGroup",
+        "static/js/wdcalculator/product-settings-mobile.js:renderNotePanel",
+        "static/js/wdcalculator/product-settings-mobile.js:noteGroup",
+        "static/js/wdcalculator/product-settings-mobile.js:relocateForm",
+        "static/js/wdcalculator/product-settings-mobile.js:buildSheets",
+        "static/js/wdcalculator/product-settings-mobile.js:openSheet",
+        "static/js/wdcalculator/product-settings-mobile.js:closeSheet",
+        "static/js/wdcalculator/product-settings-mobile.js:openAdd",
+        "static/js/wdcalculator/product-settings-mobile.js:enable",
+        "static/js/wdcalculator/product-settings-mobile.js:onChange"
+      ]
+    },
+    "frontend/estimate_catalog/spec-presets.ts": {
+      "about": "규격 칸에 미리 넣어 둘 값을 고친다.",
+      "from": [
+        "static/js/wdcalculator/spec-presets-settings.js:ENDPOINT",
+        "static/js/wdcalculator/spec-presets-settings.js:ready",
+        "static/js/wdcalculator/spec-presets-settings.js:escapeHtml",
+        "static/js/wdcalculator/spec-presets-settings.js:showToast",
+        "static/js/wdcalculator/spec-presets-settings.js:parseInitial",
+        "static/js/wdcalculator/spec-presets-settings.js:chipHtml",
+        "static/js/wdcalculator/spec-presets-settings.js:renderChips",
+        "static/js/wdcalculator/spec-presets-settings.js:renderAll",
+        "static/js/wdcalculator/spec-presets-settings.js:addPreset",
+        "static/js/wdcalculator/spec-presets-settings.js:deletePreset",
+        "static/js/wdcalculator/spec-presets-settings.js:bind"
+      ]
+    },
+    "frontend/estimate_catalog/missing.ts": {
+      "about": "계산기에 없는 가구를 알린 목록.",
+      "from": [
+        "static/js/wdcalculator/product-missing.js:cell",
+        "static/js/wdcalculator/product-missing.js:fillName",
+        "static/js/wdcalculator/product-missing.js:row",
+        "static/js/wdcalculator/product-missing.js:load"
+      ]
+    }
+  }
+}

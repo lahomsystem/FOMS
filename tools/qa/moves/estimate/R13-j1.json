@@ -1,0 +1,144 @@
+{
+  "moves": {
+    "frontend/estimate/base/shared.ts": {
+      "about": "금액 글자와 번호를 다루는 작은 도구.",
+      "from": [
+        "static/js/wdcalculator/shared.js:syncWdCalculatorViewportLayout",
+        "static/js/wdcalculator/shared.js:requestWdCalculatorLayoutSync",
+        "static/js/wdcalculator/shared.js:ceilToTens",
+        "static/js/wdcalculator/shared.js:computeAutoPrice1cmFrom30cm",
+        "static/js/wdcalculator/shared.js:generateEstimateId",
+        "static/js/wdcalculator/shared.js:isSameId",
+        "static/js/wdcalculator/shared.js:normalizeId",
+        "static/js/wdcalculator/shared.js:formatPrice",
+        "static/js/wdcalculator/shared.js:parsePrice",
+        "static/js/wdcalculator/shared.js:escapeHtml",
+        "static/js/wdcalculator/shared.js:formatNumber",
+        "static/js/wdcalculator/shared.js:wdcParseAmount",
+        "static/js/wdcalculator/shared.js:wdcFormatAmountInput",
+        "static/js/wdcalculator/shared.js:WDC_AMOUNT_INPUT_SELECTOR"
+      ]
+    },
+    "frontend/estimate/base/spec-width-eval.ts": {
+      "about": "가로 칸에 적은 셈(더하기 · 곱하기)을 mm 값으로 푼다.",
+      "from": [
+        "static/js/wdcalculator/spec-width-eval.js:evalSpecWidthMm",
+        "static/js/wdcalculator/spec-width-eval.js:resolveBaseWidthFromInput",
+        "static/js/wdcalculator/spec-width-eval.js:formatBaseWidthDisplay",
+        "static/js/wdcalculator/spec-width-eval.js:updateBaseWidthPreview"
+      ]
+    },
+    "frontend/estimate/money/current-estimate-math.ts": {
+      "about": "옛 조각 current-estimate-math.js.",
+      "from": [
+        "static/js/wdcalculator/pricing-core.js:@27 as defaultFormatNumber",
+        "static/js/wdcalculator/pricing-core.js:@31 as resolveFormatNumber",
+        "static/js/wdcalculator/pricing-core.js:@42 as findProduct",
+        "static/js/wdcalculator/pricing-core.js:attachWidthFields",
+        "static/js/wdcalculator/pricing-core.js:widthLabel",
+        "static/js/wdcalculator/pricing-core.js:minPriceWidthMm",
+        "static/js/wdcalculator/pricing-core.js:computeBaseLayer",
+        "static/js/wdcalculator/pricing-core.js:computeOptionsLayer",
+        "static/js/wdcalculator/pricing-core.js:validateBaseWidthComponents",
+        "static/js/wdcalculator/pricing-core.js:wdcComputeCurrentEstimateMath"
+      ]
+    },
+    "frontend/estimate/money/estimate-totals.ts": {
+      "about": "옛 조각 estimate-totals.js.",
+      "from": [
+        "static/js/wdcalculator/pricing-core.js:finiteOrZero",
+        "static/js/wdcalculator/pricing-core.js:wdcComputeAggregateTotals"
+      ]
+    },
+    "frontend/estimate/money/calculation-resolvers.ts": {
+      "about": "옛 조각 calculation-resolvers.js.",
+      "from": [
+        "static/js/wdcalculator/pricing-core.js:WdCalculatorCalculationResolvers",
+        "static/js/wdcalculator/pricing-core.js:@416 as resolveCurrentEstimateMath",
+        "static/js/wdcalculator/pricing-core.js:@426 as resolveAggregateTotals"
+      ]
+    },
+    "frontend/estimate/money/current-estimate-orchestration.ts": {
+      "about": "옛 조각 current-estimate-orchestration.js.",
+      "from": [
+        "static/js/wdcalculator/pricing-core.js:WdCalculatorCurrentEstimateOrchestration",
+        "static/js/wdcalculator/pricing-core.js:getProducts",
+        "static/js/wdcalculator/pricing-core.js:@452 as getEditingEstimateId",
+        "static/js/wdcalculator/pricing-core.js:@455 as getEstimates",
+        "static/js/wdcalculator/pricing-core.js:readBaseComponentsFromUI",
+        "static/js/wdcalculator/pricing-core.js:readAdditionalOptionRowsFromUI",
+        "static/js/wdcalculator/pricing-core.js:@464 as resolveCurrentEstimateMath",
+        "static/js/wdcalculator/pricing-core.js:@478 as getCouponValue",
+        "static/js/wdcalculator/pricing-core.js:formatNumber",
+        "static/js/wdcalculator/pricing-core.js:@484 as applyFinalPriceStyle",
+        "static/js/wdcalculator/pricing-core.js:@485 as applyCouponDiscountStyle",
+        "static/js/wdcalculator/pricing-core.js:@486 as collectNotes",
+        "static/js/wdcalculator/pricing-core.js:@493 as configure",
+        "static/js/wdcalculator/pricing-core.js:logError",
+        "static/js/wdcalculator/pricing-core.js:resolveMathState",
+        "static/js/wdcalculator/pricing-core.js:resetCalculatedDisplay",
+        "static/js/wdcalculator/pricing-core.js:syncActionButtons",
+        "static/js/wdcalculator/pricing-core.js:@609 as calculateEstimate",
+        "static/js/wdcalculator/pricing-core.js:collectCurrentEstimate"
+      ]
+    },
+    "frontend/estimate/money/total-estimates-display.ts": {
+      "about": "옛 조각 total-estimates-display.js.",
+      "from": [
+        "static/js/wdcalculator/pricing-core.js:fallbackFormatNumber",
+        "static/js/wdcalculator/pricing-core.js:WdCalculatorTotalEstimatesDisplay",
+        "static/js/wdcalculator/pricing-core.js:@726 as getEstimates",
+        "static/js/wdcalculator/pricing-core.js:@729 as getEditingEstimateId",
+        "static/js/wdcalculator/pricing-core.js:@732 as getCouponValue",
+        "static/js/wdcalculator/pricing-core.js:@735 as resolveAggregateTotals",
+        "static/js/wdcalculator/pricing-core.js:@738 as collectNotes",
+        "static/js/wdcalculator/pricing-core.js:@742 as applyFinalPriceStyle",
+        "static/js/wdcalculator/pricing-core.js:@743 as applyCouponDiscountStyle",
+        "static/js/wdcalculator/pricing-core.js:@748 as configure",
+        "static/js/wdcalculator/pricing-core.js:resetCurrentSummaryForEmptyState",
+        "static/js/wdcalculator/pricing-core.js:buildBaseDetails",
+        "static/js/wdcalculator/pricing-core.js:buildAdditionalDetails",
+        "static/js/wdcalculator/pricing-core.js:updateNotesDisplay",
+        "static/js/wdcalculator/pricing-core.js:updateCurrentSummary",
+        "static/js/wdcalculator/pricing-core.js:updateOverallSummary",
+        "static/js/wdcalculator/pricing-core.js:@900 as calculateTotalEstimates"
+      ]
+    },
+    "frontend/estimate/money/coupon-shipping-wiring.ts": {
+      "about": "옛 조각 coupon-shipping-wiring.js.",
+      "from": [
+        "static/js/wdcalculator/pricing-core.js:WdCalculatorCouponShippingWiring",
+        "static/js/wdcalculator/pricing-core.js:defaultCouponValue",
+        "static/js/wdcalculator/pricing-core.js:@952 as getEstimates",
+        "static/js/wdcalculator/pricing-core.js:@955 as calculateEstimate",
+        "static/js/wdcalculator/pricing-core.js:@956 as calculateTotalEstimates",
+        "static/js/wdcalculator/pricing-core.js:@957 as getCouponValue",
+        "static/js/wdcalculator/pricing-core.js:@961 as configure",
+        "static/js/wdcalculator/pricing-core.js:shouldRecalculateTotals",
+        "static/js/wdcalculator/pricing-core.js:bindShippingCostInput",
+        "static/js/wdcalculator/pricing-core.js:bindShippingIncludedCheckbox",
+        "static/js/wdcalculator/pricing-core.js:bindCouponInput",
+        "static/js/wdcalculator/pricing-core.js:initCouponShippingWiring"
+      ]
+    },
+    "frontend/estimate/money/unit-price-meta.ts": {
+      "about": "옛 조각 unit-price-meta.js.",
+      "from": [
+        "static/js/wdcalculator/pricing-core.js:WdCalculatorUnitPriceMeta",
+        "static/js/wdcalculator/pricing-core.js:isUnitPriceMetaVisible",
+        "static/js/wdcalculator/pricing-core.js:setUnitPriceMetaVisible",
+        "static/js/wdcalculator/pricing-core.js:@1105 as defaultFormatNumber",
+        "static/js/wdcalculator/pricing-core.js:@1109 as resolveFormatNumber",
+        "static/js/wdcalculator/pricing-core.js:@1113 as findProduct",
+        "static/js/wdcalculator/pricing-core.js:formatCatalogUnitPrices",
+        "static/js/wdcalculator/pricing-core.js:formatManualUnitPrices",
+        "static/js/wdcalculator/pricing-core.js:deriveLinesFromBaseComponents",
+        "static/js/wdcalculator/pricing-core.js:estimateToBaseComponents",
+        "static/js/wdcalculator/pricing-core.js:deriveUnitPriceSummaryFromBaseComponents",
+        "static/js/wdcalculator/pricing-core.js:deriveEstimateUnitPriceSummary",
+        "static/js/wdcalculator/pricing-core.js:deriveSavedEstimateUnitSummary",
+        "static/js/wdcalculator/pricing-core.js:fillElementWithLines"
+      ]
+    }
+  }
+}

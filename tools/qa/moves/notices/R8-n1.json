@@ -1,0 +1,205 @@
+{
+  "moves": {
+    "foms/areas/notify/schemas/types.py": {
+      "about": "알림 종류의 이름과 묶음 규칙.",
+      "from": [
+        "foms/services/notifications/type_catalog.py:*"
+      ]
+    },
+    "foms/areas/notify/schemas/facts.py": {
+      "about": "알림 한 줄에 함께 싣는 사실 값을 만들고 읽는다.",
+      "from": [
+        "foms/services/notifications/facts.py:*"
+      ]
+    },
+    "foms/areas/notify/schemas/choices.py": {
+      "about": "사람마다 끌 수 있는 알림 줄의 목록.",
+      "from": [
+        "foms/services/notifications/choice_catalog.py:URGENT_NOTE",
+        "foms/services/notifications/choice_catalog.py:LAST_ADMIN_MESSAGE",
+        "foms/services/notifications/choice_catalog.py:ChoiceItem",
+        "foms/services/notifications/choice_catalog.py:ChoiceGroup",
+        "foms/services/notifications/choice_catalog.py:_item",
+        "foms/services/notifications/choice_catalog.py:GROUPS",
+        "foms/services/notifications/choice_catalog.py:PARTNER_ONLY_TYPES",
+        "foms/services/notifications/choice_catalog.py:ADMIN_GUARDED_KEYS",
+        "foms/services/notifications/choice_catalog.py:ITEMS",
+        "foms/services/notifications/choice_catalog.py:ALL_ITEM_KEYS",
+        "foms/services/notifications/choice_catalog.py:_BY_KEY",
+        "foms/services/notifications/choice_catalog.py:_BY_TYPE",
+        "foms/services/notifications/choice_catalog.py:_BY_PREFIX",
+        "foms/services/notifications/choice_catalog.py:item_key_for_type",
+        "foms/services/notifications/choice_catalog.py:_clean",
+        "foms/services/notifications/choice_catalog.py:read_off",
+        "foms/services/notifications/choice_catalog.py:normalize_off"
+      ]
+    },
+    "foms/areas/notify/queries/choices.py": {
+      "about": "누가 어떤 알림 줄을 껐는지 DB 에서 읽고, 끄려는 값이 되는지 가린다.",
+      "from": [
+        "foms/services/notifications/choice_catalog.py:off_keys_by_user",
+        "foms/services/notifications/choice_catalog.py:users_who_turned_off",
+        "foms/services/notifications/choice_catalog.py:_is_active_admin",
+        "foms/services/notifications/choice_catalog.py:validate_off"
+      ]
+    },
+    "foms/areas/notify/queries/muted.py": {
+      "about": "알림을 받지 않는 팀과 그 팀 사람.",
+      "from": [
+        "foms/services/notifications/muted_teams.py:*"
+      ]
+    },
+    "foms/areas/notify/schemas/date_change.py": {
+      "about": "날짜가 바뀐 알림에 실을 앞뒤 날짜.",
+      "from": [
+        "foms/services/notifications/date_change.py:*"
+      ]
+    },
+    "foms/areas/notify/schemas/push_text.py": {
+      "about": "휴대폰 알림의 제목과 본문 글.",
+      "from": [
+        "foms/services/notifications/push_text.py:*"
+      ]
+    },
+    "foms/areas/notify/service/viewer_text.py": {
+      "about": "보는 사람에 따라 달라지는 알림 글.",
+      "from": [
+        "foms/services/notifications/viewer_text.py:*"
+      ]
+    },
+    "foms/areas/notify/schemas/notice_push.py": {
+      "about": "공지 알림의 글과 갈 곳.",
+      "from": [
+        "foms/services/notifications/notice_push.py:*"
+      ]
+    },
+    "foms/areas/notify/schemas/proposal_push.py": {
+      "about": "할 일 제안 알림의 글과 갈 곳.",
+      "from": [
+        "foms/services/notifications/erp_action_push.py:*"
+      ]
+    },
+    "foms/areas/notify/schemas/open_path.py": {
+      "about": "알림을 눌렀을 때 여는 길의 주소.",
+      "from": [
+        "foms/services/notifications/open_path.py:*"
+      ]
+    },
+    "foms/areas/notify/schemas/regional_missing.py": {
+      "about": "지방 주문 빠짐 알림의 종류 이름.",
+      "from": [
+        "foms/services/notifications/regional_missing_alert.py:NOTIFICATION_TYPE"
+      ]
+    },
+    "foms/areas/notify/schemas/drawing_deadline_push.py": {
+      "about": "도면 마감 알림의 제목과 종류 이름.",
+      "from": [
+        "foms/services/notifications/drawing_deadline_push.py:*"
+      ]
+    },
+    "foms/areas/notify/schemas/cs_draft_link.py": {
+      "about": "상담 초안 알림의 종류 이름과 보내기 화면 주소 글.",
+      "from": [
+        "foms/services/notifications/cs_draft_link.py:*"
+      ]
+    },
+    "foms/areas/notify/schemas/installer_text.py": {
+      "about": "시공자에게 가는 알림의 글과 갈 곳.",
+      "from": [
+        "foms/services/notifications/installer_notice_text.py:*"
+      ]
+    },
+    "foms/areas/notify/schemas/consult_link.py": {
+      "about": "알림 글 속 상담 주소를 읽는다.",
+      "from": [
+        "foms/services/notifications/haud_consult_alert.py:_DESK_LINE",
+        "foms/services/notifications/haud_consult_alert.py:desk_link_from_message"
+      ]
+    },
+    "foms/areas/notify/schemas/link_urls.py": {
+      "about": "알림을 눌렀을 때 갈 화면 주소와 종류 묶음.",
+      "from": [
+        "foms/services/notifications/link_target.py:DASHBOARD_URL",
+        "foms/services/notifications/link_target.py:COMPLETION_URL",
+        "foms/services/notifications/link_target.py:TRASH_URL",
+        "foms/services/notifications/link_target.py:TRASH_ROLES",
+        "foms/services/notifications/link_target.py:PARTNER_HOME_URL",
+        "foms/services/notifications/link_target.py:PARTNER_NOTICES_URL",
+        "foms/services/notifications/link_target.py:NAVER_TRIAGE_URL",
+        "foms/services/notifications/link_target.py:NAVER_INGEST_URL",
+        "foms/services/notifications/link_target.py:CS_AGENT_URL",
+        "foms/services/notifications/link_target.py:USERS_URL",
+        "foms/services/notifications/link_target.py:SENT_UNREGISTERED_DRAFTS_URL",
+        "foms/services/notifications/link_target.py:DRAFT_RESUME_URL",
+        "foms/services/notifications/link_target.py:DRAFT_MAX_STEP",
+        "foms/services/notifications/link_target.py:PARTNER_STATEMENTS_URL",
+        "foms/services/notifications/link_target.py:AS_URL",
+        "foms/services/notifications/link_target.py:HAUD_CONSULT_TYPE",
+        "foms/services/notifications/link_target.py:ESCALATION_TYPE",
+        "foms/services/notifications/link_target.py:_HAUD_ORDER_HEAD",
+        "foms/services/notifications/link_target.py:_HISTORY_TYPES",
+        "foms/services/notifications/link_target.py:_WORKBENCH_TYPES",
+        "foms/services/notifications/link_target.py:_ORDER_SCREEN_TYPES",
+        "foms/services/notifications/link_target.py:_COMPLETION_TYPES",
+        "foms/services/notifications/link_target.py:_TRASH_TYPES",
+        "foms/services/notifications/link_target.py:_ANNOUNCEMENT_TYPES",
+        "foms/services/notifications/link_target.py:OPEN_NOTIF_PARAM",
+        "foms/services/notifications/link_target.py:_AS_SCREEN_TYPES",
+        "foms/services/notifications/link_target.py:_NAVER_TRIAGE_TYPES",
+        "foms/services/notifications/link_target.py:_DRAFT_TYPES",
+        "foms/services/notifications/link_target.py:_REMAKE_TYPES",
+        "foms/services/notifications/link_target.py:_ACCOUNT_TYPES",
+        "foms/services/notifications/link_target.py:_BELL_ONLY_TYPES",
+        "foms/services/notifications/link_target.py:_CS_AGENT_TYPES",
+        "foms/services/notifications/link_target.py:_INSTALLER_TYPES",
+        "foms/services/notifications/link_target.py:_AS_FOCUS_TEAMS",
+        "foms/services/notifications/link_target.py:KNOWN_TYPES",
+        "foms/services/notifications/link_target.py:is_known_type",
+        "foms/services/notifications/link_target.py:Target",
+        "foms/services/notifications/link_target.py:is_same_site_path"
+      ]
+    },
+    "foms/areas/notify/service/link_target.py": {
+      "about": "알림 한 줄을 눌렀을 때 그 사람이 갈 화면을 고른다.",
+      "from": [
+        "foms/services/notifications/link_target.py:_is_partner",
+        "foms/services/notifications/link_target.py:_is_admin",
+        "foms/services/notifications/link_target.py:can_open_trash",
+        "foms/services/notifications/link_target.py:_order_id",
+        "foms/services/notifications/link_target.py:_notification_id",
+        "foms/services/notifications/link_target.py:_bell_url",
+        "foms/services/notifications/link_target.py:order_screen_url",
+        "foms/services/notifications/link_target.py:_parse_history_time",
+        "foms/services/notifications/link_target.py:_build_drawing_event_key",
+        "foms/services/notifications/link_target.py:_history_target",
+        "foms/services/notifications/link_target.py:_partner_target",
+        "foms/services/notifications/link_target.py:_haud_order_url",
+        "foms/services/notifications/link_target.py:_as_drawing_focus_url",
+        "foms/services/notifications/link_target.py:_draft_resume_url",
+        "foms/services/notifications/link_target.py:_naver_triage_url",
+        "foms/services/notifications/link_target.py:_rule_url",
+        "foms/services/notifications/link_target.py:_rule_url_tail",
+        "foms/services/notifications/link_target.py:viewer_flags",
+        "foms/services/notifications/link_target.py:notification_target",
+        "foms/services/notifications/link_target.py:open_target"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db",
+    "foms.web.auth:login_required": "foms.core.auth:login_required"
+  },
+  "lift_imports": true,
+  "drop_decorators": [
+    "notifications_bp.route",
+    "push_bp.route",
+    "push_state_bp.route",
+    "notification_open_bp.route",
+    "notices_api_bp.route",
+    "notices_admin_api_bp.route",
+    "notices_admin_bp.route",
+    "notices_web_bp.route",
+    "kakao_bp.route",
+    "admin_bp.route"
+  ]
+}

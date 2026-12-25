@@ -1,0 +1,125 @@
+{
+ "moves": {
+  "frontend/knowledge/shell/dom.ts": {
+   "about": "회사 지식 화면의 틀 — dom.",
+   "from": [
+    "static/js/brain/brain-dom.js:view",
+    "static/js/brain/brain-dom.js:el",
+    "static/js/brain/brain-dom.js:icon",
+    "static/js/brain/brain-dom.js:typeChip",
+    "static/js/brain/brain-dom.js:badgeNodes",
+    "static/js/brain/brain-dom.js:itemRow",
+    "static/js/brain/brain-dom.js:setStatus",
+    "static/js/brain/brain-dom.js:clear",
+    "static/js/brain/brain-dom.js:requestJson",
+    "static/js/brain/brain-dom.js:getJson",
+    "static/js/brain/brain-dom.js:postJson",
+    "static/js/brain/brain-dom.js:safeJsonParse"
+   ]
+  },
+  "frontend/knowledge/shell/page.ts": {
+   "about": "회사 지식 화면의 틀 — page.",
+   "from": [
+    "static/js/brain/brain-page.js:root",
+    "static/js/brain/brain-page.js:dom",
+    "static/js/brain/brain-page.js:view",
+    "static/js/brain/brain-page.js:ctx",
+    "static/js/brain/brain-page.js:syncUrl",
+    "static/js/brain/brain-page.js:fire",
+    "static/js/brain/brain-page.js:showTab",
+    "static/js/brain/brain-page.js:form",
+    "static/js/brain/brain-page.js:input",
+    "static/js/brain/brain-page.js:status",
+    "static/js/brain/brain-page.js:results",
+    "static/js/brain/brain-page.js:searchSeq",
+    "static/js/brain/brain-page.js:renderGroup",
+    "static/js/brain/brain-page.js:runSearch"
+   ]
+  },
+  "frontend/knowledge/shell/review-view.ts": {
+   "about": "회사 지식 화면의 틀 — review-view.",
+   "from": [
+    "static/js/brain/brain-review-view.js:EDITABLE",
+    "static/js/brain/brain-review-view.js:DATE_FIELDS",
+    "static/js/brain/brain-review-view.js:labels",
+    "static/js/brain/brain-review-view.js:valueText",
+    "static/js/brain/brain-review-view.js:diffRows",
+    "static/js/brain/brain-review-view.js:summary",
+    "static/js/brain/brain-review-view.js:gateRows",
+    "static/js/brain/brain-review-view.js:actionsFor",
+    "static/js/brain/brain-review-view.js:isEditable",
+    "static/js/brain/brain-review-view.js:editRows",
+    "static/js/brain/brain-review-view.js:editableFields",
+    "static/js/brain/brain-review-view.js:editsFrom",
+    "static/js/brain/brain-review-view.js:applyBody",
+    "static/js/brain/brain-review-view.js:bulkIds",
+    "static/js/brain/brain-review-view.js:conflictText",
+    "static/js/brain/brain-review-view.js:evidenceHref",
+    "static/js/brain/brain-review-view.js:similarText",
+    "static/js/brain/brain-review-view.js:backingText",
+    "static/js/brain/brain-review-view.js:waitingText",
+    "static/js/brain/brain-review-view.js:touchText",
+    "static/js/brain/brain-review-view.js:inboxStatus",
+    "static/js/brain/brain-review-view.js:aiLine",
+    "static/js/brain/brain-review-view.js:recheckWhen",
+    "static/js/brain/brain-review-view.js:rollbackText",
+    "static/js/brain/brain-review-view.js:fieldValue",
+    "static/js/brain/brain-review-view.js:changedAfter",
+    "static/js/brain/brain-review-view.js:actionLabel",
+    "static/js/brain/brain-review-view.js:actionChoices",
+    "static/js/brain/brain-review-view.js:elapsed",
+    "static/js/brain/brain-review-view.js:noKnowledgeText",
+    "static/js/brain/brain-review-view.js:api"
+   ]
+  },
+  "frontend/knowledge/shell/view.ts": {
+   "about": "회사 지식 화면의 틀 — view.",
+   "from": [
+    "static/js/brain/brain-view.js:FALLBACK_COLOR",
+    "static/js/brain/brain-view.js:typeInfo",
+    "static/js/brain/brain-view.js:linkInfo",
+    "static/js/brain/brain-view.js:stateClasses",
+    "static/js/brain/brain-view.js:badges",
+    "static/js/brain/brain-view.js:TABLE_KEYS",
+    "static/js/brain/brain-view.js:tableParams",
+    "static/js/brain/brain-view.js:pager",
+    "static/js/brain/brain-view.js:itemHref",
+    "static/js/brain/brain-view.js:countsText",
+    "static/js/brain/brain-view.js:PROBLEM_ENDS",
+    "static/js/brain/brain-view.js:PARAM_LABELS",
+    "static/js/brain/brain-view.js:own",
+    "static/js/brain/brain-view.js:problemText",
+    "static/js/brain/brain-view.js:problemLine",
+    "static/js/brain/brain-view.js:compressEnds",
+    "static/js/brain/brain-view.js:uniq",
+    "static/js/brain/brain-view.js:mapElements",
+    "static/js/brain/brain-view.js:mapStyle",
+    "static/js/brain/brain-view.js:api"
+   ]
+  },
+  "frontend/knowledge/shell/main.ts": {
+   "about": "회사 지식 화면의 틀 — shell.",
+   "from": [
+    "static/js/brain/ds/ds-shell.js:ZOOM_MIN",
+    "static/js/brain/ds/ds-shell.js:ZOOM_MAX",
+    "static/js/brain/ds/ds-shell.js:PHONE_QUERY",
+    "static/js/brain/ds/ds-shell.js:shell",
+    "static/js/brain/ds/ds-shell.js:applyZoom",
+    "static/js/brain/ds/ds-shell.js:markCurrent",
+    "static/js/brain/ds/ds-shell.js:setCount",
+    "static/js/brain/ds/ds-shell.js:refreshBadge",
+    "static/js/brain/ds/ds-shell.js:bindSearch",
+    "static/js/brain/ds/ds-shell.js:bindMe",
+    "static/js/brain/ds/ds-shell.js:init"
+   ]
+  },
+  "frontend/knowledge/shell/words.ts": {
+   "about": "회사 지식 화면의 틀 — words.",
+   "from": [
+    "static/js/brain/ds/ds-words.js:PLAIN",
+    "static/js/brain/ds/ds-words.js:plain",
+    "static/js/brain/ds/ds-words.js:details"
+   ]
+  }
+ }
+}

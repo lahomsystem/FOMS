@@ -1,0 +1,34 @@
+{
+  "moves": {
+    "foms/areas/channel_push/service/manual_push.py": {
+      "about": "직원이 누른 보내기 한 번을 처음부터 끝까지 한다.",
+      "from": [
+        "foms/api/channel/channel_integration.py:_FILENAME_FORBIDDEN",
+        "foms/api/channel/channel_integration.py:_rename_drawing_room_files",
+        "foms/api/channel/channel_integration.py:_attachment_disposition",
+        "foms/api/channel/channel_integration.py:_parse_attachment_ids",
+        "foms/api/channel/channel_integration.py:_ensure_dispatch_sent",
+        "foms/api/channel/channel_integration.py:_manager_room_stop_message",
+        "foms/api/channel/channel_integration.py:run_manual_push"
+      ]
+    },
+    "foms/areas/channel_push/routes/push.py": {
+      "about": "직원이 누르는 보내기 주소.",
+      "from": [
+        "foms/api/channel/channel_integration.py:api_channel_push_manual"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db",
+    "foms.web.auth:login_required": "foms.core.auth:login_required",
+    "foms.web.auth:log_access": "foms.core.auth:log_access"
+  },
+  "lift_imports": true,
+  "drop_decorators": [
+    "channel_integration_bp.route",
+    "channel_functions_bp.route",
+    "channel_shortlink_bp.route",
+    "channel_webhooks_bp.route"
+  ]
+}

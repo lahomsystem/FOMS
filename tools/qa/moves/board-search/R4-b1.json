@@ -1,0 +1,168 @@
+{
+  "moves": {
+    "foms/areas/board/queries/tower.py": {
+      "about": "휴대폰 홈 달력과 그날 현장에 쓸 주문 · 일정 · 남은 자리를 DB 에서 읽는다.",
+      "from": [
+        "foms/services/orders/dashboard_control_tower.py:_SELF_MEASURE_DONE_SQL",
+        "foms/services/orders/dashboard_control_tower.py:_tower_base_query",
+        "foms/services/orders/dashboard_control_tower.py:_construction_dates_of",
+        "foms/services/orders/calendar_company_load.py:remaining_units_by_day"
+      ]
+    },
+    "foms/areas/board/schemas/months.py": {
+      "about": "달을 앞뒤로 옮기고 달 사이 거리를 센다.",
+      "from": [
+        "foms/services/orders/dashboard_control_tower.py:_CAL_MONTH_SPAN",
+        "foms/services/orders/dashboard_control_tower.py:_month_gap",
+        "foms/services/orders/dashboard_control_tower.py:_shift_month",
+        "foms/services/orders/dashboard_control_tower.py:_month_first"
+      ]
+    },
+    "foms/areas/board/schemas/calendar_colors.py": {
+      "about": "달력 금액 색 설정의 이름 · 기본값 · 오류.",
+      "from": [
+        "foms/services/orders/calendar_amount_colors.py:CALENDAR_COLORS_KEY",
+        "foms/services/orders/calendar_amount_colors.py:DEFAULT_COLORS",
+        "foms/services/orders/calendar_amount_colors.py:MAX_MAN",
+        "foms/services/orders/calendar_amount_colors.py:CalendarColorsError",
+        "foms/services/orders/calendar_amount_colors.py:CalendarColorsConflict"
+      ]
+    },
+    "foms/areas/board/service/tower_rules.py": {
+      "about": "주문 한 건의 일정과 준비 상태를 읽는 작은 규칙.",
+      "from": [
+        "foms/services/orders/dashboard_control_tower.py:DOW_KR",
+        "foms/services/orders/dashboard_control_tower.py:_DONE_CODES",
+        "foms/services/orders/dashboard_control_tower.py:_sched_any",
+        "foms/services/orders/dashboard_control_tower.py:_construction_on",
+        "foms/services/orders/dashboard_control_tower.py:_measure_on",
+        "foms/services/orders/dashboard_control_tower.py:_measure_assigned",
+        "foms/services/orders/dashboard_control_tower.py:_stage_code_of",
+        "foms/services/orders/dashboard_control_tower.py:_cust_name",
+        "foms/services/orders/dashboard_control_tower.py:_measure_readiness",
+        "foms/services/orders/dashboard_control_tower.py:_construction_readiness",
+        "foms/services/orders/dashboard_control_tower.py:_day_counts",
+        "foms/services/orders/dashboard_control_tower.py:_unshipped_construction_by",
+        "foms/services/orders/dashboard_control_tower.py:_pill_label",
+        "foms/services/orders/dashboard_control_tower.py:_mine_open_count",
+        "foms/services/orders/dashboard_control_tower.py:_apply_mine_only",
+        "foms/services/orders/dashboard_control_tower.py:_as_visit_order_ids_for_date",
+        "foms/services/orders/dashboard_control_tower.py:_today_total",
+        "foms/services/orders/dashboard_control_tower.py:_inbound_count"
+      ]
+    },
+    "foms/areas/board/service/tower_amounts.py": {
+      "about": "달력 한 칸에 보일 시공 금액을 셈한다.",
+      "from": [
+        "foms/services/orders/dashboard_control_tower.py:split_price_by_day",
+        "foms/services/orders/dashboard_control_tower.py:_construction_amounts",
+        "foms/services/orders/dashboard_control_tower.py:_push_done",
+        "foms/services/orders/dashboard_control_tower.py:construction_amount_basis",
+        "foms/services/orders/dashboard_control_tower.py:_record_construction_price",
+        "foms/services/orders/dashboard_control_tower.py:TOWER_PRICE_SD_SPEC",
+        "foms/services/orders/dashboard_control_tower.py:_thin_price_documents",
+        "foms/services/orders/dashboard_control_tower.py:_construction_amount_parts"
+      ]
+    },
+    "foms/areas/board/service/tower_calendar.py": {
+      "about": "휴대폰 홈의 한 달 달력을 만든다.",
+      "from": [
+        "foms/services/orders/dashboard_control_tower.py:_CAL_DOW",
+        "foms/services/orders/dashboard_control_tower.py:_company_load",
+        "foms/services/orders/dashboard_control_tower.py:_month_calendar",
+        "foms/services/orders/dashboard_control_tower.py:WEATHER_LABELS",
+        "foms/services/orders/dashboard_control_tower.py:_weather_legend",
+        "foms/services/orders/dashboard_control_tower.py:_weather_window",
+        "foms/services/orders/dashboard_control_tower.py:build_month_calendar",
+        "foms/services/orders/dashboard_control_tower.py:construction_day_counts"
+      ]
+    },
+    "foms/areas/board/service/field_ops.py": {
+      "about": "고른 날의 현장 일을 종류와 시간대로 묶는다.",
+      "from": [
+        "foms/services/orders/dashboard_control_tower.py:_field_ops_for_date",
+        "foms/services/orders/dashboard_control_tower.py:_FIELD_TYPE_ORDER",
+        "foms/services/orders/dashboard_control_tower.py:_FIELD_TYPE_TITLE",
+        "foms/services/orders/dashboard_control_tower.py:_field_ops_sort_key",
+        "foms/services/orders/dashboard_control_tower.py:_time_group",
+        "foms/services/orders/dashboard_control_tower.py:_field_sections",
+        "foms/services/orders/dashboard_control_tower.py:_type_counts_for_date",
+        "foms/services/orders/dashboard_control_tower.py:_day_label",
+        "foms/services/orders/dashboard_control_tower.py:build_field_ops_for_day"
+      ]
+    },
+    "foms/areas/board/service/risk.py": {
+      "about": "휴대폰 홈의 챙길 일 묶음을 만든다.",
+      "from": [
+        "foms/services/orders/dashboard_control_tower.py:_risk_group",
+        "foms/services/orders/dashboard_control_tower.py:_samples_names",
+        "foms/services/orders/dashboard_control_tower.py:_samples_construction",
+        "foms/services/orders/dashboard_control_tower.py:_samples_balance",
+        "foms/services/orders/dashboard_control_tower.py:_RISK_CAND_LIMIT",
+        "foms/services/orders/dashboard_control_tower.py:_ids_construction_unready",
+        "foms/services/orders/dashboard_control_tower.py:_ids_drawing_stalled",
+        "foms/services/orders/dashboard_control_tower.py:_ids_measure_unassigned",
+        "foms/services/orders/dashboard_control_tower.py:_ids_balance_due",
+        "foms/services/orders/dashboard_control_tower.py:_risk_construction_unready",
+        "foms/services/orders/dashboard_control_tower.py:_risk_drawing_stalled",
+        "foms/services/orders/dashboard_control_tower.py:_risk_measure_unassigned",
+        "foms/services/orders/dashboard_control_tower.py:_risk_balance_due",
+        "foms/services/orders/dashboard_control_tower.py:_risk_radar",
+        "foms/services/orders/dashboard_control_tower.py:RISK_KEYS",
+        "foms/services/orders/dashboard_control_tower.py:RISK_META",
+        "foms/services/orders/dashboard_control_tower.py:build_risk_order_ids",
+        "foms/services/orders/dashboard_control_tower.py:RISK_ROW_CTA",
+        "foms/services/orders/dashboard_control_tower.py:risk_row_cta_meta",
+        "foms/services/orders/dashboard_control_tower.py:build_risk_frame"
+      ]
+    },
+    "foms/areas/board/service/tower.py": {
+      "about": "휴대폰 홈 한 벌(오늘 할 일 · 챙길 일 · 달력)을 모은다.",
+      "from": [
+        "foms/services/orders/dashboard_control_tower.py:build_mobile_control_tower"
+      ]
+    },
+    "foms/areas/board/queries/calendar_colors.py": {
+      "about": "달력 금액 색 설정을 읽고 쓴다.",
+      "from": [
+        "foms/services/orders/calendar_amount_colors.py:_row"
+      ]
+    },
+    "foms/areas/board/service/calendar_colors.py": {
+      "about": "달력 금액 색 설정을 다듬고 금액에 맞는 색을 고른다.",
+      "from": [
+        "foms/services/orders/calendar_amount_colors.py:_threshold",
+        "foms/services/orders/calendar_amount_colors.py:_clean",
+        "foms/services/orders/calendar_amount_colors.py:sanitize_colors",
+        "foms/services/orders/calendar_amount_colors.py:load_colors",
+        "foms/services/orders/calendar_amount_colors.py:colors_version",
+        "foms/services/orders/calendar_amount_colors.py:save_colors",
+        "foms/services/orders/calendar_amount_colors.py:tone_for"
+      ]
+    },
+    "foms/areas/board/service/company_load.py": {
+      "about": "날마다 남은 시공 자리를 셈한다.",
+      "from": [
+        "foms/services/orders/calendar_company_load.py:shared_remaining_units_by_day",
+        "foms/services/orders/calendar_company_load.py:company_load",
+        "foms/services/orders/calendar_company_load.py:company_separate_fingerprint"
+      ]
+    },
+    "foms/areas/board/service/weather_band.py": {
+      "about": "달력 한 주의 날씨 띠 그림을 그린다.",
+      "from": [
+        "foms/services/orders/calendar_weather_timeline.py:*"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db",
+    "foms.web.auth:login_required": "foms.core.auth:login_required"
+  },
+  "lift_imports": true,
+  "drop_decorators": [
+    "erp_history_bp.route",
+    "erp_dashboard_bp.route",
+    "foms_search_bp.route"
+  ]
+}

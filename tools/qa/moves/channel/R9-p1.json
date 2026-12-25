@@ -1,0 +1,82 @@
+{
+  "moves": {
+    "foms/areas/channel_push/service/measure_message.py": {
+      "about": "실측방 · 발주방에 보낼 주문 글을 짓는다.",
+      "from": [
+        "foms/services/channel_measure_message.py:*"
+      ]
+    },
+    "foms/areas/channel_push/service/as_message.py": {
+      "about": "AS 방에 보낼 글을 짓는다.",
+      "from": [
+        "foms/services/channel_as_message.py:*"
+      ]
+    },
+    "foms/areas/channel_push/service/as_push_cycle.py": {
+      "about": "이번 AS 건에서 이미 보냈는지 가리고 보낼 글을 고른다.",
+      "from": [
+        "foms/services/channel_as_push_cycle.py:*"
+      ]
+    },
+    "foms/areas/channel_push/service/as_attachments.py": {
+      "about": "AS 방에 함께 보낼 사진을 고른다.",
+      "from": [
+        "foms/services/channel_as_attachments.py:*"
+      ]
+    },
+    "foms/areas/channel_push/service/drawing_attachments.py": {
+      "about": "도면방에 함께 보낼 도면을 고른다.",
+      "from": [
+        "foms/services/channel_drawing_attachments.py:*"
+      ]
+    },
+    "foms/areas/channel_push/service/drawing_room_message.py": {
+      "about": "도면방에 보낼 글을 짓는다.",
+      "from": [
+        "foms/services/channel_drawing_room_message.py:*"
+      ]
+    },
+    "foms/areas/channel_push/service/manager_room.py": {
+      "about": "주문 담당자의 개인방을 찾는다.",
+      "from": [
+        "foms/services/channel_manager_room.py:*"
+      ]
+    },
+    "foms/areas/channel_push/service/policy.py": {
+      "about": "어느 방으로 보낼지와 글 · 첨부의 꼴을 정한다.",
+      "from": [
+        "foms/services/channel_policy.py:*"
+      ]
+    },
+    "foms/areas/channel_push/service/dispatch.py": {
+      "about": "지은 글을 정해진 방으로 넘긴다.",
+      "from": [
+        "foms/services/channel_dispatch.py:*"
+      ]
+    },
+    "foms/areas/channel_push/service/draft_push.py": {
+      "about": "쓰다 만 주문을 실측방으로 보낸다.",
+      "from": [
+        "foms/services/channel_draft_push.py:*"
+      ]
+    },
+    "foms/areas/channel_push/queries/delivery.py": {
+      "about": "보낸 기록과 밀린 접수를 DB 에서 센다.",
+      "from": [
+        "foms/services/channel_delivery.py:*"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db",
+    "foms.web.auth:login_required": "foms.core.auth:login_required",
+    "foms.web.auth:log_access": "foms.core.auth:log_access"
+  },
+  "lift_imports": true,
+  "drop_decorators": [
+    "channel_integration_bp.route",
+    "channel_functions_bp.route",
+    "channel_shortlink_bp.route",
+    "channel_webhooks_bp.route"
+  ]
+}

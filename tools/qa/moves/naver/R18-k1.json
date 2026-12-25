@@ -1,0 +1,98 @@
+{
+ "moves": {
+  "foms/areas/naver_dock/schemas/option_copy.py": {
+   "about": "네이버 옵션 글에서 상품 이름과 치수를 읽어 낸다.",
+   "from": [
+    "foms/services/integrations/naver_commerce/dock.py:ASSIGN_COMMON",
+    "foms/services/integrations/naver_commerce/dock.py:_text",
+    "foms/services/integrations/naver_commerce/dock.py:SIZE_OPTION_KEYS",
+    "foms/services/integrations/naver_commerce/dock.py:PRODUCT_NAME_KEYS",
+    "foms/services/integrations/naver_commerce/dock.py:COPY_TARGET_BY_KEY",
+    "foms/services/integrations/naver_commerce/dock.py:_PRODUCT_SPEC_TAIL_RE",
+    "foms/services/integrations/naver_commerce/dock.py:_TRAILING_PAREN_RE",
+    "foms/services/integrations/naver_commerce/dock.py:main_product_name",
+    "foms/services/integrations/naver_commerce/dock.py:resolve_copy_target",
+    "foms/services/integrations/naver_commerce/dock.py:_pair_chips",
+    "foms/services/integrations/naver_commerce/dock.py:option_copy_chips",
+    "foms/services/integrations/naver_commerce/dock.py:split_option_copies",
+    "foms/services/integrations/naver_commerce/dock.py:_LENGTH_RE",
+    "foms/services/integrations/naver_commerce/dock.py:_LENGTH_UNIT_MM",
+    "foms/services/integrations/naver_commerce/dock.py:_LENGTH_ADDON_HINTS",
+    "foms/services/integrations/naver_commerce/dock.py:_UNITLESS_CM_MAX",
+    "foms/services/integrations/naver_commerce/dock.py:_PAIR_SEPARATOR",
+    "foms/services/integrations/naver_commerce/dock.py:_SIZE_NUMBER_RE",
+    "foms/services/integrations/naver_commerce/dock.py:parse_length_mm",
+    "foms/services/integrations/naver_commerce/dock.py:_size_value_mm",
+    "foms/services/integrations/naver_commerce/dock.py:size_option_mm"
+   ]
+  },
+  "foms/areas/naver_dock/service/dock_rows.py": {
+   "about": "네이버 창의 상품 한 줄과 추가 결제를 만든다.",
+   "from": [
+    "foms/services/integrations/naver_commerce/dock.py:_row_axes",
+    "foms/services/integrations/naver_commerce/dock.py:_width_unit_mm",
+    "foms/services/integrations/naver_commerce/dock.py:_row_width_facts",
+    "foms/services/integrations/naver_commerce/dock.py:build_width_hint",
+    "foms/services/integrations/naver_commerce/dock.py:_row_source",
+    "foms/services/integrations/naver_commerce/dock.py:_apply_attribution",
+    "foms/services/integrations/naver_commerce/dock.py:_extra_payment_bucket",
+    "foms/services/integrations/naver_commerce/dock.py:_extra_payment_summary"
+   ]
+  },
+  "foms/areas/naver_dock/service/dock_household.py": {
+   "about": "네이버 창에 보일 한 집의 상태 · 금액 · 예약금 도움말을 만든다.",
+   "from": [
+    "foms/services/integrations/naver_commerce/dock.py:_SUPERSEDED_NOTE",
+    "foms/services/integrations/naver_commerce/dock.py:_SETTLED_NOTE",
+    "foms/services/integrations/naver_commerce/dock.py:_household_settled",
+    "foms/services/integrations/naver_commerce/dock.py:_household_relations",
+    "foms/services/integrations/naver_commerce/dock.py:_household_facts",
+    "foms/services/integrations/naver_commerce/dock.py:_household_label",
+    "foms/services/integrations/naver_commerce/dock.py:_household_amounts",
+    "foms/services/integrations/naver_commerce/dock.py:DEPOSIT_HINT_STATES",
+    "foms/services/integrations/naver_commerce/dock.py:_deposit_target",
+    "foms/services/integrations/naver_commerce/dock.py:_deposit_relation_label",
+    "foms/services/integrations/naver_commerce/dock.py:_deposit_hint",
+    "foms/services/integrations/naver_commerce/dock.py:_main_qualifier",
+    "foms/services/integrations/naver_commerce/dock.py:_main_entries"
+   ]
+  },
+  "foms/areas/naver_dock/service/dock.py": {
+   "about": "주문 고치기 화면의 네이버 창에 보일 값을 모은다.",
+   "from": [
+    "foms/services/integrations/naver_commerce/dock.py:WORKBENCH_LINK_ROLES",
+    "foms/services/integrations/naver_commerce/dock.py:_workbench_link_url",
+    "foms/services/integrations/naver_commerce/dock.py:_workbench_order_no",
+    "foms/services/integrations/naver_commerce/dock.py:_household_claim",
+    "foms/services/integrations/naver_commerce/dock.py:build_dock_payload"
+   ]
+  },
+  "foms/areas/naver_dock/service/coupon_view.py": {
+   "about": "네이버 쿠폰 내역을 보이는 값으로 만든다.",
+   "from": [
+    "foms/services/integrations/naver_commerce/coupon_view.py:COUPON_LABELS",
+    "foms/services/integrations/naver_commerce/coupon_view.py:TONE_OURS",
+    "foms/services/integrations/naver_commerce/coupon_view.py:TONE_NAVER",
+    "foms/services/integrations/naver_commerce/coupon_view.py:TONE_UNKNOWN",
+    "foms/services/integrations/naver_commerce/coupon_view.py:_won",
+    "foms/services/integrations/naver_commerce/coupon_view.py:_who",
+    "foms/services/integrations/naver_commerce/coupon_view.py:build_coupon_view"
+   ]
+  },
+  "foms/areas/naver_dock/routes/dock.py": {
+   "about": "네이버 창이 상태를 묻는 주소.",
+   "from": [
+    "foms/web/admin/naver_ingest.py:naver_ingest_dock_state"
+   ]
+  }
+ },
+ "keep_calling": {
+  "db:get_db": "foms.core.db:get_db",
+  "foms.web.auth:login_required": "foms.core.auth:login_required",
+  "foms.web.auth:log_access": "foms.core.auth:log_access"
+ },
+ "lift_imports": true,
+ "drop_decorators": [
+  "admin_bp.route"
+ ]
+}

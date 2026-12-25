@@ -1,0 +1,126 @@
+{
+  "moves": {
+    "foms/areas/site_map/schemas/map_filters.py": {
+      "about": "지도 주소에 붙은 값(상태 · 날짜 · 몇 건까지)을 읽어 고른다.",
+      "from": [
+        "foms/api/erp_map.py:_MAP_MAX_LIMIT_DEFAULT",
+        "foms/api/erp_map.py:_MAP_SCAN_MAX_LIMIT",
+        "foms/api/erp_map.py:_resolve_map_limit",
+        "foms/api/erp_map.py:_normalize_map_date",
+        "foms/api/erp_map.py:_normalize_map_status_filter",
+        "foms/api/erp_map.py:_format_map_date"
+      ]
+    },
+    "foms/areas/site_map/queries/map_orders.py": {
+      "about": "날짜와 상태로 지도에 올릴 주문을 DB 에서 찾는다.",
+      "from": [
+        "foms/api/erp_map.py:_query_map_orders"
+      ]
+    },
+    "foms/areas/site_map/queries/measure_orders.py": {
+      "about": "실측 지도에 올릴 주문을 DB 에서 찾는다.",
+      "from": [
+        "foms/services/map_snapshot.py:_measurement_date_variants",
+        "foms/services/map_snapshot.py:_measurement_search_filter",
+        "foms/services/map_snapshot.py:_measurement_date_prefix_expr",
+        "foms/services/map_snapshot.py:_apply_map_manager_filter",
+        "foms/services/map_snapshot.py:build_measurement_map_query"
+      ]
+    },
+    "foms/areas/site_map/service/payload.py": {
+      "about": "주문 한 건을 지도 핀 하나에 들어갈 값으로 만든다.",
+      "from": [
+        "foms/api/erp_map.py:_extract_map_order_display",
+        "foms/api/erp_map.py:_order_matches_map_filters",
+        "foms/api/erp_map.py:_build_map_payload"
+      ]
+    },
+    "foms/areas/site_map/service/snapshot.py": {
+      "about": "실측 지도 한 벌(핀 · 겹친 자리 · 담당 색)을 만든다.",
+      "from": [
+        "foms/services/map_snapshot.py:_extract_order_display_fields",
+        "foms/services/map_snapshot.py:_canonicalize_geocode_status",
+        "foms/services/map_snapshot.py:_format_date",
+        "foms/services/map_snapshot.py:_normalize_location_key",
+        "foms/services/map_snapshot.py:_duplicate_location_key",
+        "foms/services/map_snapshot.py:_annotate_duplicate_groups",
+        "foms/services/map_snapshot.py:_annotate_marker_metadata",
+        "foms/services/map_snapshot.py:build_measurement_snapshot"
+      ]
+    },
+    "foms/areas/site_map/service/geocode_queue.py": {
+      "about": "좌표가 없는 주문을 좌표 찾기 대기열에 넣을지 정한다.",
+      "from": [
+        "foms/api/measurement/map.py:_apply_mine_filter",
+        "foms/api/measurement/map.py:FAILED_GEOCODE_REQUEUE_INTERVAL",
+        "foms/api/measurement/map.py:_should_requeue_geocode",
+        "foms/api/measurement/map.py:_enqueue_missing_measurement_geocodes",
+        "foms/api/erp_map.py:_converter_instance",
+        "foms/api/erp_map.py:_converter_lock",
+        "foms/api/erp_map.py:_get_address_converter",
+        "foms/api/erp_map.py:_resolve_pending_geocodes"
+      ]
+    },
+    "foms/areas/site_map/routes/page.py": {
+      "about": "지도 화면의 주소.",
+      "from": [
+        "foms/api/erp_map.py:map_view"
+      ]
+    },
+    "foms/areas/site_map/routes/data.py": {
+      "about": "지도가 부르는 주소(핀 자료 · 길 찾기).",
+      "from": [
+        "foms/api/erp_map.py:api_map_data",
+        "foms/api/erp_map.py:api_calculate_route",
+        "foms/api/measurement/map.py:measurement_map_data_response"
+      ]
+    },
+    "foms/areas/site_map/routes/address.py": {
+      "about": "지도에서 주문 주소를 고치는 주소.",
+      "from": [
+        "foms/api/erp_map.py:UPDATE_ADDRESS_POLICY_ID",
+        "foms/api/erp_map.py:api_update_order_address"
+      ]
+    },
+    "foms/areas/site_map/schemas/map_page_style.py": {
+      "about": "서버가 만들어 주는 지도 쪽의 핀 모양과 스타일 글.",
+      "from": [
+        "foms/services/common/map_generator.py:MAP_MARKER_NAME_MAX_LEN",
+        "foms/services/common/map_generator.py:OVERLAP_MARKER_COLOR",
+        "foms/services/common/map_generator.py:_MAP_MARKER_STYLE"
+      ]
+    },
+    "foms/areas/site_map/schemas/map_page_script.py": {
+      "about": "서버가 만들어 주는 지도 쪽에 넣는 길 찾기 스크립트 글.",
+      "from": [
+        "foms/services/common/map_generator.py:_MAP_ROUTE_JS"
+      ]
+    },
+    "foms/areas/site_map/service/map_page.py": {
+      "about": "카카오 지도가 안 뜰 때 서버가 지도 쪽을 만들어 준다.",
+      "from": [
+        "foms/services/common/map_generator.py:FOMSMapGenerator"
+      ]
+    },
+    "foms/areas/site_map/routes/fallback.py": {
+      "about": "서버가 만든 지도 쪽을 내주는 주소.",
+      "from": [
+        "foms/api/erp_map.py:api_generate_map",
+        "foms/api/measurement/map.py:measurement_generate_map_response"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db",
+    "foms.web.auth:login_required": "foms.core.auth:login_required",
+    "foms.web.auth:log_access": "foms.core.auth:log_access"
+  },
+  "lift_imports": true,
+  "drop_decorators": [
+    "erp_measurement_dashboard_bp.route",
+    "dashboards_bp.route",
+    "erp_measurement_bp.route",
+    "erp_map_bp.route",
+    "regional_share_bp.route"
+  ]
+}

@@ -1,0 +1,190 @@
+{
+ "moves": {
+  "frontend/knowledge/ask/admin.ts": {
+   "about": "물어보기 — ask-admin.",
+   "from": [
+    "static/js/brain/ds/ds-ask-admin.js:dom",
+    "static/js/brain/ds/ds-ask-admin.js:view",
+    "static/js/brain/ds/ds-ask-admin.js:dv",
+    "static/js/brain/ds/ds-ask-admin.js:root",
+    "static/js/brain/ds/ds-ask-admin.js:admin",
+    "static/js/brain/ds/ds-ask-admin.js:el",
+    "static/js/brain/ds/ds-ask-admin.js:display",
+    "static/js/brain/ds/ds-ask-admin.js:url",
+    "static/js/brain/ds/ds-ask-admin.js:form",
+    "static/js/brain/ds/ds-ask-admin.js:grid",
+    "static/js/brain/ds/ds-ask-admin.js:status",
+    "static/js/brain/ds/ds-ask-admin.js:gapsBox",
+    "static/js/brain/ds/ds-ask-admin.js:gaps",
+    "static/js/brain/ds/ds-ask-admin.js:gapsStatus",
+    "static/js/brain/ds/ds-ask-admin.js:side",
+    "static/js/brain/ds/ds-ask-admin.js:current",
+    "static/js/brain/ds/ds-ask-admin.js:inputFor",
+    "static/js/brain/ds/ds-ask-admin.js:fieldNode",
+    "static/js/brain/ds/ds-ask-admin.js:renderFields",
+    "static/js/brain/ds/ds-ask-admin.js:setCount",
+    "static/js/brain/ds/ds-ask-admin.js:renderGaps",
+    "static/js/brain/ds/ds-ask-admin.js:labelOf",
+    "static/js/brain/ds/ds-ask-admin.js:formValues"
+   ]
+  },
+  "frontend/knowledge/ask/past.ts": {
+   "about": "물어보기 — ask-past.",
+   "from": [
+    "static/js/brain/ds/ds-ask-past.js:dom",
+    "static/js/brain/ds/ds-ask-past.js:dv",
+    "static/js/brain/ds/ds-ask-past.js:turn",
+    "static/js/brain/ds/ds-ask-past.js:urlFor",
+    "static/js/brain/ds/ds-ask-past.js:questionFromQuery",
+    "static/js/brain/ds/ds-ask-past.js:load",
+    "static/js/brain/ds/ds-ask-past.js:nodes",
+    "static/js/brain/ds/ds-ask-past.js:sendTeam"
+   ]
+  },
+  "frontend/knowledge/ask/turn.ts": {
+   "about": "물어보기 — ask-turn.",
+   "from": [
+    "static/js/brain/ds/ds-ask-turn.js:dom",
+    "static/js/brain/ds/ds-ask-turn.js:view",
+    "static/js/brain/ds/ds-ask-turn.js:dv",
+    "static/js/brain/ds/ds-ask-turn.js:el",
+    "static/js/brain/ds/ds-ask-turn.js:icon",
+    "static/js/brain/ds/ds-ask-turn.js:tag",
+    "static/js/brain/ds/ds-ask-turn.js:small",
+    "static/js/brain/ds/ds-ask-turn.js:questionNode",
+    "static/js/brain/ds/ds-ask-turn.js:knowledgeChip",
+    "static/js/brain/ds/ds-ask-turn.js:evidenceRow",
+    "static/js/brain/ds/ds-ask-turn.js:fixPanel",
+    "static/js/brain/ds/ds-ask-turn.js:feedbackButtons",
+    "static/js/brain/ds/ds-ask-turn.js:certaintyRow",
+    "static/js/brain/ds/ds-ask-turn.js:teamBox",
+    "static/js/brain/ds/ds-ask-turn.js:answerNode",
+    "static/js/brain/ds/ds-ask-turn.js:visitNode",
+    "static/js/brain/ds/ds-ask-turn.js:toolNode",
+    "static/js/brain/ds/ds-ask-turn.js:fillRead"
+   ]
+  },
+  "frontend/knowledge/ask/view.ts": {
+   "about": "물어보기 — ask-view.",
+   "from": [
+    "static/js/brain/ds/ds-ask-view.js:WEEKDAYS",
+    "static/js/brain/ds/ds-ask-view.js:VISIT_ST",
+    "static/js/brain/ds/ds-ask-view.js:CERTAINTY",
+    "static/js/brain/ds/ds-ask-view.js:TONES",
+    "static/js/brain/ds/ds-ask-view.js:text",
+    "static/js/brain/ds/ds-ask-view.js:pad",
+    "static/js/brain/ds/ds-ask-view.js:dayLabel",
+    "static/js/brain/ds/ds-ask-view.js:secsLabel",
+    "static/js/brain/ds/ds-ask-view.js:whenLabel",
+    "static/js/brain/ds/ds-ask-view.js:historyItem",
+    "static/js/brain/ds/ds-ask-view.js:historyLists",
+    "static/js/brain/ds/ds-ask-view.js:kindTag",
+    "static/js/brain/ds/ds-ask-view.js:certaintyTag",
+    "static/js/brain/ds/ds-ask-view.js:erpChips",
+    "static/js/brain/ds/ds-ask-view.js:askedLine",
+    "static/js/brain/ds/ds-ask-view.js:readView",
+    "static/js/brain/ds/ds-ask-view.js:gapCounts",
+    "static/js/brain/ds/ds-ask-view.js:clockOf",
+    "static/js/brain/ds/ds-ask-view.js:api"
+   ]
+  },
+  "frontend/knowledge/ask/main.ts": {
+   "about": "물어보기 — ask.",
+   "from": [
+    "static/js/brain/ds/ds-ask.js:dom",
+    "static/js/brain/ds/ds-ask.js:view",
+    "static/js/brain/ds/ds-ask.js:dv",
+    "static/js/brain/ds/ds-ask.js:turn",
+    "static/js/brain/ds/ds-ask.js:past",
+    "static/js/brain/ds/ds-ask.js:root",
+    "static/js/brain/ds/ds-ask.js:display",
+    "static/js/brain/ds/ds-ask.js:urls",
+    "static/js/brain/ds/ds-ask.js:me",
+    "static/js/brain/ds/ds-ask.js:q",
+    "static/js/brain/ds/ds-ask.js:form",
+    "static/js/brain/ds/ds-ask.js:input",
+    "static/js/brain/ds/ds-ask.js:submit",
+    "static/js/brain/ds/ds-ask.js:status",
+    "static/js/brain/ds/ds-ask.js:stateLine",
+    "static/js/brain/ds/ds-ask.js:left",
+    "static/js/brain/ds/ds-ask.js:log",
+    "static/js/brain/ds/ds-ask.js:side",
+    "static/js/brain/ds/ds-ask.js:aside",
+    "static/js/brain/ds/ds-ask.js:readBody",
+    "static/js/brain/ds/ds-ask.js:readEmpty",
+    "static/js/brain/ds/ds-ask.js:reads",
+    "static/js/brain/ds/ds-ask.js:busy",
+    "static/js/brain/ds/ds-ask.js:loadState",
+    "static/js/brain/ds/ds-ask.js:historyButton",
+    "static/js/brain/ds/ds-ask.js:renderHistory",
+    "static/js/brain/ds/ds-ask.js:loadHistory",
+    "static/js/brain/ds/ds-ask.js:select",
+    "static/js/brain/ds/ds-ask.js:showRead",
+    "static/js/brain/ds/ds-ask.js:openPast",
+    "static/js/brain/ds/ds-ask.js:ask",
+    "static/js/brain/ds/ds-ask.js:sendFeedback",
+    "static/js/brain/ds/ds-ask.js:onLogClick",
+    "static/js/brain/ds/ds-ask.js:onSideClick",
+    "static/js/brain/ds/ds-ask.js:start"
+   ]
+  },
+  "frontend/knowledge/request/list.ts": {
+   "about": "문장으로 고치기 — request-list.",
+   "from": [
+    "static/js/brain/ds/ds-request-list.js:whenText",
+    "static/js/brain/ds/ds-request-list.js:countText",
+    "static/js/brain/ds/ds-request-list.js:tagClass",
+    "static/js/brain/ds/ds-request-list.js:api",
+    "static/js/brain/ds/ds-request-list.js:dom",
+    "static/js/brain/ds/ds-request-list.js:doc",
+    "static/js/brain/ds/ds-request-list.js:list",
+    "static/js/brain/ds/ds-request-list.js:box",
+    "static/js/brain/ds/ds-request-list.js:status",
+    "static/js/brain/ds/ds-request-list.js:prev",
+    "static/js/brain/ds/ds-request-list.js:next",
+    "static/js/brain/ds/ds-request-list.js:pageText",
+    "static/js/brain/ds/ds-request-list.js:url",
+    "static/js/brain/ds/ds-request-list.js:base",
+    "static/js/brain/ds/ds-request-list.js:tones",
+    "static/js/brain/ds/ds-request-list.js:page",
+    "static/js/brain/ds/ds-request-list.js:row",
+    "static/js/brain/ds/ds-request-list.js:load"
+   ]
+  },
+  "frontend/knowledge/request/start.ts": {
+   "about": "문장으로 고치기 — request-start.",
+   "from": [
+    "static/js/brain/ds/ds-request-start.js:dom",
+    "static/js/brain/ds/ds-request-start.js:WAIT",
+    "static/js/brain/ds/ds-request-start.js:EMPTY",
+    "static/js/brain/ds/ds-request-start.js:send",
+    "static/js/brain/ds/ds-request-start.js:bindForm",
+    "static/js/brain/ds/ds-request-start.js:bindAsk",
+    "static/js/brain/ds/ds-request-start.js:start"
+   ]
+  },
+  "frontend/knowledge/request/main.ts": {
+   "about": "문장으로 고치기 — request.",
+   "from": [
+    "static/js/brain/ds/ds-request.js:skipList",
+    "static/js/brain/ds/ds-request.js:api",
+    "static/js/brain/ds/ds-request.js:dom",
+    "static/js/brain/ds/ds-request.js:doc",
+    "static/js/brain/ds/ds-request.js:box",
+    "static/js/brain/ds/ds-request.js:status",
+    "static/js/brain/ds/ds-request.js:applyButton",
+    "static/js/brain/ds/ds-request.js:skips",
+    "static/js/brain/ds/ds-request.js:answerForm",
+    "static/js/brain/ds/ds-request.js:answerInput",
+    "static/js/brain/ds/ds-request.js:busy",
+    "static/js/brain/ds/ds-request.js:WAITS",
+    "static/js/brain/ds/ds-request.js:allControls",
+    "static/js/brain/ds/ds-request.js:lock",
+    "static/js/brain/ds/ds-request.js:send",
+    "static/js/brain/ds/ds-request.js:syncApply",
+    "static/js/brain/ds/ds-request.js:toggleSkip",
+    "static/js/brain/ds/ds-request.js:openConfirm"
+   ]
+  }
+ }
+}

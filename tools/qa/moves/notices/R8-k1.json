@@ -1,0 +1,155 @@
+{
+  "moves": {
+    "foms/areas/alimtalk/schemas/template.py": {
+      "about": "실측 안내 알림톡의 글과 같은 발송을 가리는 열쇠.",
+      "from": [
+        "foms/services/kakao_alimtalk.py:ALIMTALK_TEMPLATE_MEASURE",
+        "foms/services/kakao_alimtalk.py:ALIMTALK_MAX_BODY_LEN",
+        "foms/services/kakao_alimtalk.py:_CONSULT",
+        "foms/services/kakao_alimtalk.py:_UNDECIDED",
+        "foms/services/kakao_alimtalk.py:_DEFAULT_ORDERER",
+        "foms/services/kakao_alimtalk.py:_ISO_DATE_RE",
+        "foms/services/kakao_alimtalk.py:_PHONE_SPLIT_RE",
+        "foms/services/kakao_alimtalk.py:_ITEM_FIELD_LABELS",
+        "foms/services/kakao_alimtalk.py:_node",
+        "foms/services/kakao_alimtalk.py:_valid_dates",
+        "foms/services/kakao_alimtalk.py:_korean_dates",
+        "foms/services/kakao_alimtalk.py:normalize_measure_schedule",
+        "foms/services/kakao_alimtalk.py:build_dedupe_key",
+        "foms/services/kakao_alimtalk.py:build_draft_schedule_signature",
+        "foms/services/kakao_alimtalk.py:extract_valid_phone",
+        "foms/services/kakao_alimtalk.py:_item_block",
+        "foms/services/kakao_alimtalk.py:_items_text",
+        "foms/services/kakao_alimtalk.py:_substitute",
+        "foms/services/kakao_alimtalk.py:_shrink_items",
+        "foms/services/kakao_alimtalk.py:_enforce_length",
+        "foms/services/kakao_alimtalk.py:build_variables",
+        "foms/services/kakao_alimtalk.py:render_preview",
+        "foms/services/kakao_alimtalk.py:build_draft_dedupe_key"
+      ]
+    },
+    "foms/areas/alimtalk/service/provider.py": {
+      "about": "알림톡과 문자를 보내는 바깥 서비스에 묻고 보낸다.",
+      "from": [
+        "foms/services/kakao_alimtalk.py:_ERROR_SIGNATURES",
+        "foms/services/kakao_alimtalk.py:_RETRYABLE_SEND_ERRORS",
+        "foms/services/kakao_alimtalk.py:_BRANDS",
+        "foms/services/kakao_alimtalk.py:_env",
+        "foms/services/kakao_alimtalk.py:_env_flag",
+        "foms/services/kakao_alimtalk.py:_mask_phone",
+        "foms/services/kakao_alimtalk.py:sender_phone",
+        "foms/services/kakao_alimtalk.py:is_configured",
+        "foms/services/kakao_alimtalk.py:resolve_brand",
+        "foms/services/kakao_alimtalk.py:brand_config",
+        "foms/services/kakao_alimtalk.py:_solapi_send",
+        "foms/services/kakao_alimtalk.py:_solapi_send_text",
+        "foms/services/kakao_alimtalk.py:_classify_error",
+        "foms/services/kakao_alimtalk.py:is_alimtalk_retryable_error",
+        "foms/services/kakao_alimtalk.py:_SOLAPI_GROUP_ID_PREFIX",
+        "foms/services/kakao_alimtalk.py:_solapi_lookup_channel",
+        "foms/services/kakao_alimtalk.py:_solapi_lookup_status"
+      ]
+    },
+    "foms/areas/alimtalk/service/history.py": {
+      "about": "보낸 알림톡과 건너뛴 까닭을 주문에 적는다.",
+      "from": [
+        "foms/services/kakao_alimtalk.py:_EVENT_SENT",
+        "foms/services/kakao_alimtalk.py:_EVENT_FAILED",
+        "foms/services/kakao_alimtalk.py:_RECORDED_SKIP_REASONS",
+        "foms/services/kakao_alimtalk.py:_resolve_sender_name",
+        "foms/services/kakao_alimtalk.py:_write_structured",
+        "foms/services/kakao_alimtalk.py:SHARE_HISTORY_KEY",
+        "foms/services/kakao_alimtalk.py:SHARE_TRACKED_KINDS",
+        "foms/services/kakao_alimtalk.py:record_share_history",
+        "foms/services/kakao_alimtalk.py:_record_history",
+        "foms/services/kakao_alimtalk.py:_record_skip",
+        "foms/services/kakao_alimtalk.py:_already_sent",
+        "foms/services/kakao_alimtalk.py:_parse_history_time",
+        "foms/services/kakao_alimtalk.py:build_draft_history_entry"
+      ]
+    },
+    "foms/areas/alimtalk/service/send.py": {
+      "about": "주문 한 건의 알림톡을 한 번만 보낸다.",
+      "from": [
+        "foms/services/kakao_alimtalk.py:ALIMTALK_EFFECT_TYPE",
+        "foms/services/kakao_alimtalk.py:_SIDEFX_SOURCE_DOMAIN",
+        "foms/services/kakao_alimtalk.py:PARTNER_ORDER_REASON",
+        "foms/services/kakao_alimtalk.py:_session_factory",
+        "foms/services/kakao_alimtalk.py:_is_draft_order",
+        "foms/services/kakao_alimtalk.py:_is_deleted_order",
+        "foms/services/kakao_alimtalk.py:_sd_ineligible_reason",
+        "foms/services/kakao_alimtalk.py:_ineligible_reason",
+        "foms/services/kakao_alimtalk.py:draft_ineligible_reason",
+        "foms/services/kakao_alimtalk.py:_dispatch",
+        "foms/services/kakao_alimtalk.py:send_alimtalk_in_session",
+        "foms/services/kakao_alimtalk.py:send_alimtalk",
+        "foms/services/kakao_alimtalk.py:_reserve_dedupe",
+        "foms/services/kakao_alimtalk.py:maybe_send_measure_alimtalk",
+        "foms/services/kakao_alimtalk.py:send_alimtalk_for_sd",
+        "foms/services/kakao_alimtalk.py:env",
+        "foms/services/kakao_alimtalk.py:korean_dates",
+        "foms/services/kakao_alimtalk.py:valid_dates",
+        "foms/services/kakao_alimtalk.py:classify_error",
+        "foms/services/kakao_alimtalk.py:mask_phone",
+        "foms/services/kakao_alimtalk.py:is_draft_order",
+        "foms/services/kakao_alimtalk.py:is_deleted_order",
+        "foms/services/kakao_alimtalk.py:resolve_sender_name",
+        "foms/services/kakao_alimtalk.py:write_structured",
+        "foms/services/kakao_alimtalk.py:open_session",
+        "foms/services/kakao_alimtalk.py:send_template"
+      ]
+    },
+    "foms/areas/alimtalk/service/channel.py": {
+      "about": "알림톡이 카카오로 갔는지 문자로 갔는지 확인한다.",
+      "from": [
+        "foms/services/kakao_alimtalk.py:ALIMTALK_CHANNEL_PROBE_DELAY_SEC",
+        "foms/services/kakao_alimtalk.py:_TEXT_CHANNELS",
+        "foms/services/kakao_alimtalk.py:is_text_channel",
+        "foms/services/kakao_alimtalk.py:confirm_channel"
+      ]
+    },
+    "foms/areas/alimtalk/service/outbox.py": {
+      "about": "뒤에서 도는 일이 꺼낸 알림톡 한 건을 보낸다.",
+      "from": [
+        "foms/services/alimtalk_delivery_handler.py:*"
+      ]
+    },
+    "foms/areas/alimtalk/queries/link_sms.py": {
+      "about": "공유 링크 문자를 다시 볼 주문을 DB 에서 찾는다.",
+      "from": [
+        "foms/api/share_sms_fallback.py:FIRST_CHECK_AFTER",
+        "foms/api/share_sms_fallback.py:GIVE_UP_AFTER",
+        "foms/api/share_sms_fallback.py:_candidates"
+      ]
+    },
+    "foms/areas/alimtalk/service/link_sms.py": {
+      "about": "공유 링크 알림톡이 안 갔으면 문자로 한 번 더 보낸다.",
+      "from": [
+        "foms/api/share_sms_fallback.py:_DELIVERED",
+        "foms/api/share_sms_fallback.py:_PENDING",
+        "foms/api/share_sms_fallback.py:_ROUND_TAGS",
+        "foms/api/share_sms_fallback.py:_mark",
+        "foms/api/share_sms_fallback.py:_send_link_sms",
+        "foms/api/share_sms_fallback.py:_judge_one",
+        "foms/api/share_sms_fallback.py:run_consult_sms_sweep"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db",
+    "foms.web.auth:login_required": "foms.core.auth:login_required"
+  },
+  "lift_imports": true,
+  "drop_decorators": [
+    "notifications_bp.route",
+    "push_bp.route",
+    "push_state_bp.route",
+    "notification_open_bp.route",
+    "notices_api_bp.route",
+    "notices_admin_api_bp.route",
+    "notices_admin_bp.route",
+    "notices_web_bp.route",
+    "kakao_bp.route",
+    "admin_bp.route"
+  ]
+}

@@ -1,0 +1,188 @@
+{
+  "moves": {
+    "frontend/estimate/form/category-picker.ts": {
+      "about": "제품 묶음을 고르는 창.",
+      "from": [
+        "static/js/wdcalculator/category-picker.js:ENHANCED_ATTR",
+        "static/js/wdcalculator/category-picker.js:TARGET_SELECTOR",
+        "static/js/wdcalculator/category-picker.js:overlay",
+        "static/js/wdcalculator/category-picker.js:PANEL_MARGIN",
+        "static/js/wdcalculator/category-picker.js:PANEL_GAP",
+        "static/js/wdcalculator/category-picker.js:PANEL_MIN_HEIGHT",
+        "static/js/wdcalculator/category-picker.js:PANEL_PREFERRED_MAX",
+        "static/js/wdcalculator/category-picker.js:isMobile",
+        "static/js/wdcalculator/category-picker.js:selectIsHidden",
+        "static/js/wdcalculator/category-picker.js:currentOption",
+        "static/js/wdcalculator/category-picker.js:triggerLabelText",
+        "static/js/wdcalculator/category-picker.js:updateTrigger",
+        "static/js/wdcalculator/category-picker.js:mirrorVisibility",
+        "static/js/wdcalculator/category-picker.js:buildModel",
+        "static/js/wdcalculator/category-picker.js:titleFor",
+        "static/js/wdcalculator/category-picker.js:selectValue",
+        "static/js/wdcalculator/category-picker.js:makeOptionRow",
+        "static/js/wdcalculator/category-picker.js:ensureOverlay",
+        "static/js/wdcalculator/category-picker.js:getScrollParents",
+        "static/js/wdcalculator/category-picker.js:bindScrollListeners",
+        "static/js/wdcalculator/category-picker.js:unbindScrollListeners",
+        "static/js/wdcalculator/category-picker.js:expandGroup",
+        "static/js/wdcalculator/category-picker.js:openPanel",
+        "static/js/wdcalculator/category-picker.js:positionPanel",
+        "static/js/wdcalculator/category-picker.js:closePanel",
+        "static/js/wdcalculator/category-picker.js:enhance",
+        "static/js/wdcalculator/category-picker.js:enhanceAll",
+        "static/js/wdcalculator/category-picker.js:watch"
+      ]
+    },
+    "frontend/estimate/form/multi-add-picker.ts": {
+      "about": "옵션을 여러 개 한꺼번에 고르는 창.",
+      "from": [
+        "static/js/wdcalculator/multi-add-picker.js:overlay",
+        "static/js/wdcalculator/multi-add-picker.js:state",
+        "static/js/wdcalculator/multi-add-picker.js:isMobile",
+        "static/js/wdcalculator/multi-add-picker.js:formatNumberSafe",
+        "static/js/wdcalculator/multi-add-picker.js:buildOptionsModel",
+        "static/js/wdcalculator/multi-add-picker.js:buildNotesModel",
+        "static/js/wdcalculator/multi-add-picker.js:commitOptions",
+        "static/js/wdcalculator/multi-add-picker.js:triggerRecalc",
+        "static/js/wdcalculator/multi-add-picker.js:syncEditingEstimateCard",
+        "static/js/wdcalculator/multi-add-picker.js:editingCardSyncTimer",
+        "static/js/wdcalculator/multi-add-picker.js:scheduleEditingCardSync",
+        "static/js/wdcalculator/multi-add-picker.js:liveCardSyncInitialized",
+        "static/js/wdcalculator/multi-add-picker.js:initLiveCardSync",
+        "static/js/wdcalculator/multi-add-picker.js:refreshNotesDisplay",
+        "static/js/wdcalculator/multi-add-picker.js:commitNotes",
+        "static/js/wdcalculator/multi-add-picker.js:ensureOverlay",
+        "static/js/wdcalculator/multi-add-picker.js:makeCheckRow",
+        "static/js/wdcalculator/multi-add-picker.js:expandGroup",
+        "static/js/wdcalculator/multi-add-picker.js:renderGroups",
+        "static/js/wdcalculator/multi-add-picker.js:applyFilter",
+        "static/js/wdcalculator/multi-add-picker.js:updateFooter",
+        "static/js/wdcalculator/multi-add-picker.js:addManualRow",
+        "static/js/wdcalculator/multi-add-picker.js:open",
+        "static/js/wdcalculator/multi-add-picker.js:confirm",
+        "static/js/wdcalculator/multi-add-picker.js:close",
+        "static/js/wdcalculator/multi-add-picker.js:window.WdCalculatorMultiAddPicker.openOptions",
+        "static/js/wdcalculator/multi-add-picker.js:window.WdCalculatorMultiAddPicker.openNotes"
+      ]
+    },
+    "frontend/estimate/form/notes-ui.ts": {
+      "about": "옛 조각 notes-ui.js.",
+      "from": [
+        "static/js/wdcalculator/primary-form.js:notesList",
+        "static/js/wdcalculator/primary-form.js:notesCategories",
+        "static/js/wdcalculator/primary-form.js:loadNotesCategories",
+        "static/js/wdcalculator/primary-form.js:setNoteMode",
+        "static/js/wdcalculator/primary-form.js:createNotesSelectOptions",
+        "static/js/wdcalculator/primary-form.js:addNoteItem",
+        "static/js/wdcalculator/primary-form.js:removeNoteItem",
+        "static/js/wdcalculator/primary-form.js:toggleNoteType",
+        "static/js/wdcalculator/primary-form.js:renderNoteItem",
+        "static/js/wdcalculator/primary-form.js:attachNoteItemEvents",
+        "static/js/wdcalculator/primary-form.js:renderAllNotes",
+        "static/js/wdcalculator/primary-form.js:collectNotes",
+        "static/js/wdcalculator/primary-form.js:loadNotes",
+        "static/js/wdcalculator/primary-form.js:checkIfOptionExists",
+        "static/js/wdcalculator/primary-form.js:formatNumbersInText",
+        "static/js/wdcalculator/primary-form.js:formatNotesText",
+        "static/js/wdcalculator/primary-form.js:resetNotesToEmpty",
+        "static/js/wdcalculator/primary-form.js:addNotesBulk",
+        "static/js/wdcalculator/primary-form.js:initNotesUi"
+      ]
+    },
+    "frontend/estimate/form/base-components-ui.ts": {
+      "about": "옛 조각 base-components-ui.js.",
+      "from": [
+        "static/js/wdcalculator/primary-form.js:WdCalculatorBaseComponentsUI",
+        "static/js/wdcalculator/primary-form.js:@386 as getProducts",
+        "static/js/wdcalculator/primary-form.js:@389 as getCalculateEstimate",
+        "static/js/wdcalculator/primary-form.js:documentRef",
+        "static/js/wdcalculator/primary-form.js:liveInteractionsBound",
+        "static/js/wdcalculator/primary-form.js:@398 as configure",
+        "static/js/wdcalculator/primary-form.js:@410 as triggerCalculateEstimate",
+        "static/js/wdcalculator/primary-form.js:getProductsOptionsHtml",
+        "static/js/wdcalculator/primary-form.js:renderBaseComponentRow",
+        "static/js/wdcalculator/primary-form.js:@549 as ensureBaseComponentsUI",
+        "static/js/wdcalculator/primary-form.js:readBaseComponentsFromUI",
+        "static/js/wdcalculator/primary-form.js:bindAdditionalFeeEvents",
+        "static/js/wdcalculator/primary-form.js:@665 as updateBaseProductSelectOptions",
+        "static/js/wdcalculator/primary-form.js:handleAddBaseComponentClick",
+        "static/js/wdcalculator/primary-form.js:createAdditionalFeeItemEl",
+        "static/js/wdcalculator/primary-form.js:ensureDirectFeeInputRow",
+        "static/js/wdcalculator/primary-form.js:clearEmptyAdditionalFeeRows",
+        "static/js/wdcalculator/primary-form.js:applyBaseMode",
+        "static/js/wdcalculator/primary-form.js:handleBaseComponentsContainerClick",
+        "static/js/wdcalculator/primary-form.js:handleBaseComponentsContainerInput",
+        "static/js/wdcalculator/primary-form.js:handleBaseComponentsContainerChange",
+        "static/js/wdcalculator/primary-form.js:initBaseComponentsLiveInteractions"
+      ]
+    },
+    "frontend/estimate/form/coupon-display-helpers.ts": {
+      "about": "옛 조각 coupon-display-helpers.js.",
+      "from": [
+        "static/js/wdcalculator/primary-form.js:WdCalculatorCouponDisplayHelpers",
+        "static/js/wdcalculator/primary-form.js:defaultCouponValue",
+        "static/js/wdcalculator/primary-form.js:@905 as configure",
+        "static/js/wdcalculator/primary-form.js:getCouponValue",
+        "static/js/wdcalculator/primary-form.js:applyFinalPriceStyle",
+        "static/js/wdcalculator/primary-form.js:applyCouponDiscountStyle"
+      ]
+    },
+    "frontend/estimate/form/additional-options-ui.ts": {
+      "about": "옛 조각 additional-options-ui.js.",
+      "from": [
+        "static/js/wdcalculator/primary-form.js:WdCalculatorAdditionalOptionsUI",
+        "static/js/wdcalculator/primary-form.js:getCategories",
+        "static/js/wdcalculator/primary-form.js:@973 as getCalculateEstimate",
+        "static/js/wdcalculator/primary-form.js:@980 as configure",
+        "static/js/wdcalculator/primary-form.js:@989 as triggerCalculateEstimate",
+        "static/js/wdcalculator/primary-form.js:getAllOptionsHtml",
+        "static/js/wdcalculator/primary-form.js:setOptionMode",
+        "static/js/wdcalculator/primary-form.js:setToggleIcon",
+        "static/js/wdcalculator/primary-form.js:findMatchedValue",
+        "static/js/wdcalculator/primary-form.js:renderAdditionalOptionRowHtml",
+        "static/js/wdcalculator/primary-form.js:wireAdditionalOptionRow",
+        "static/js/wdcalculator/primary-form.js:@1185 as appendAdditionalOptionRow",
+        "static/js/wdcalculator/primary-form.js:loadAdditionalOptionRows",
+        "static/js/wdcalculator/primary-form.js:readAdditionalOptionRowsFromUI"
+      ]
+    },
+    "frontend/estimate/form/add-option-button.ts": {
+      "about": "옛 조각 add-option-button.js.",
+      "from": [
+        "static/js/wdcalculator/primary-form.js:WdCalculatorAddOptionButton",
+        "static/js/wdcalculator/primary-form.js:@1277 as appendAdditionalOptionRow",
+        "static/js/wdcalculator/primary-form.js:@1279 as configure",
+        "static/js/wdcalculator/primary-form.js:handleAddOptionButtonClick",
+        "static/js/wdcalculator/primary-form.js:initAddOptionButton"
+      ]
+    },
+    "frontend/estimate/form/calculate-button.ts": {
+      "about": "옛 조각 calculate-button.js.",
+      "from": [
+        "static/js/wdcalculator/primary-form.js:WdCalculatorCalculateButton",
+        "static/js/wdcalculator/primary-form.js:calculateEstimate",
+        "static/js/wdcalculator/primary-form.js:@1326 as configure",
+        "static/js/wdcalculator/primary-form.js:handleCalculateButtonClick",
+        "static/js/wdcalculator/primary-form.js:initCalculateButton"
+      ]
+    },
+    "frontend/estimate/form/product-catalog-ui.ts": {
+      "about": "옛 조각 product-catalog-ui.js.",
+      "from": [
+        "static/js/wdcalculator/primary-form.js:WdCalculatorProductCatalogUI",
+        "static/js/wdcalculator/primary-form.js:@1365 as getProducts",
+        "static/js/wdcalculator/primary-form.js:setProducts",
+        "static/js/wdcalculator/primary-form.js:@1369 as getCalculateEstimate",
+        "static/js/wdcalculator/primary-form.js:@1372 as updateBaseProductSelectOptions",
+        "static/js/wdcalculator/primary-form.js:@1373 as ensureBaseComponentsUI",
+        "static/js/wdcalculator/primary-form.js:@1384 as configure",
+        "static/js/wdcalculator/primary-form.js:syncBaseComponentsAfterProductsLoad",
+        "static/js/wdcalculator/primary-form.js:loadProducts",
+        "static/js/wdcalculator/primary-form.js:updateProductSelect",
+        "static/js/wdcalculator/primary-form.js:showProductInfo",
+        "static/js/wdcalculator/primary-form.js:handleProductSelectChange",
+        "static/js/wdcalculator/primary-form.js:bindProductSelect"
+      ]
+    }
+  }
+}

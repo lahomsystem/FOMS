@@ -1,0 +1,98 @@
+{
+  "moves": {
+    "foms/areas/files/routes/open.py": {
+      "about": "저장된 파일을 보고 · 작은 그림으로 보고 · 내려받는 주소.",
+      "from": [
+        "foms/api/files/routes.py:_with_no_store",
+        "foms/api/files/routes.py:view",
+        "foms/api/files/routes.py:_thumb_size_arg",
+        "foms/api/files/routes.py:thumb",
+        "foms/api/files/routes.py:download"
+      ]
+    },
+    "foms/areas/files/routes/handoff.py": {
+      "about": "화면이 만든 그림을 잠깐 맡았다가 내려받게 해 주는 주소.",
+      "from": [
+        "foms/api/files/image_handoff.py:_BAD_NAME_RE",
+        "foms/api/files/image_handoff.py:_fail",
+        "foms/api/files/image_handoff.py:_safe_name",
+        "foms/api/files/image_handoff.py:api_image_handoff_put",
+        "foms/api/files/image_handoff.py:api_image_handoff_get"
+      ]
+    },
+    "foms/areas/files/service/access.py": {
+      "about": "이 사람이 이 파일을 열어도 되는지 가리고, 열어 본 기록을 남긴다.",
+      "from": [
+        "foms/api/files/routes.py:_ACCESS_DENIED_MSG",
+        "foms/api/files/routes.py:_FILE_NOT_FOUND_MSG",
+        "foms/api/files/routes.py:ACTION_FILE_VIEW",
+        "foms/api/files/routes.py:ACTION_FILE_DOWNLOAD",
+        "foms/api/files/routes.py:_user_id",
+        "foms/api/files/routes.py:_deny_order_scope",
+        "foms/api/files/routes.py:_deny_draft_scope",
+        "foms/api/files/routes.py:_deny_deleted_attachment",
+        "foms/api/files/routes.py:_is_deleted_inspect_photo",
+        "foms/api/files/routes.py:_deny_file_access",
+        "foms/api/files/routes.py:_order_id_from_key",
+        "foms/api/files/routes.py:_record_file_access"
+      ]
+    },
+    "foms/areas/files/service/handoff.py": {
+      "about": "화면이 만든 그림을 10분 동안 맡아 둔다.",
+      "from": [
+        "foms/services/image_handoff.py:*"
+      ]
+    },
+    "foms/areas/files/service/list_thumb.py": {
+      "about": "목록에 쓰는 작은 그림을 그려 원본 옆에 둔다.",
+      "from": [
+        "foms/services/files/list_thumb.py:RESULT_STORED",
+        "foms/services/files/list_thumb.py:RESULT_EXISTS",
+        "foms/services/files/list_thumb.py:RESULT_NOT_IMAGE",
+        "foms/services/files/list_thumb.py:RESULT_MISSING",
+        "foms/services/files/list_thumb.py:RESULT_TOO_LARGE",
+        "foms/services/files/list_thumb.py:RESULT_UNREADABLE",
+        "foms/services/files/list_thumb.py:RESULT_STORE_FAILED",
+        "foms/services/files/list_thumb.py:render_white_jpeg_thumb",
+        "foms/services/files/list_thumb.py:create_list_thumb"
+      ]
+    },
+    "foms/areas/files/service/list_thumb_schedule.py": {
+      "about": "목록 작은 그림 만들기를 뒤에서 돌게 맡긴다.",
+      "from": [
+        "foms/services/files/list_thumb_schedule.py:*"
+      ]
+    },
+    "foms/areas/files/service/part_thumb.py": {
+      "about": "생산 카드에 쓰는 작은 그림을 그려 원본 옆에 둔다.",
+      "from": [
+        "foms/services/files/part_thumb.py:*"
+      ]
+    },
+    "foms/areas/files/service/part_thumb_schedule.py": {
+      "about": "생산 카드 작은 그림 만들기를 뒤에서 돌게 맡긴다.",
+      "from": [
+        "foms/services/files/part_thumb_schedule.py:*"
+      ]
+    },
+    "foms/areas/files/service/heic.py": {
+      "about": "아이폰 사진(HEIC)을 JPG 로 바꾼다.",
+      "from": [
+        "foms/services/files/heic_convert.py:*"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db",
+    "foms.web.auth:login_required": "foms.core.auth:login_required"
+  },
+  "lift_imports": true,
+  "drop_decorators": [
+    "files_bp.route",
+    "attachments_bp.route",
+    "share_view_bp.get",
+    "share_view_bp.route",
+    "share_view_bp.after_request",
+    "share_api_bp.route"
+  ]
+}

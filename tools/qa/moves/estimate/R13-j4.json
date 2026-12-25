@@ -1,0 +1,203 @@
+{
+  "moves": {
+    "frontend/estimate/save/save-estimate.ts": {
+      "about": "옛 조각 save-estimate.js.",
+      "from": [
+        "static/js/wdcalculator/estimate-lifecycle.js:WdCalculatorSaveEstimate",
+        "static/js/wdcalculator/estimate-lifecycle.js:@1792 as getCurrentDatabaseEstimateId",
+        "static/js/wdcalculator/estimate-lifecycle.js:@1795 as setCurrentDatabaseEstimateId",
+        "static/js/wdcalculator/estimate-lifecycle.js:@1796 as getEstimates",
+        "static/js/wdcalculator/estimate-lifecycle.js:@1799 as collectCurrentEstimate",
+        "static/js/wdcalculator/estimate-lifecycle.js:@1802 as generateEstimateId",
+        "static/js/wdcalculator/estimate-lifecycle.js:@1805 as collectNotes",
+        "static/js/wdcalculator/estimate-lifecycle.js:@1808 as getCouponValue",
+        "static/js/wdcalculator/estimate-lifecycle.js:@1811 as resolveAggregateTotals",
+        "static/js/wdcalculator/estimate-lifecycle.js:@1818 as refreshAfterSave",
+        "static/js/wdcalculator/estimate-lifecycle.js:@1826 as configure",
+        "static/js/wdcalculator/estimate-lifecycle.js:readShippingState",
+        "static/js/wdcalculator/estimate-lifecycle.js:buildEstimatesToSave",
+        "static/js/wdcalculator/estimate-lifecycle.js:buildEstimateData",
+        "static/js/wdcalculator/estimate-lifecycle.js:restoreSaveButton",
+        "static/js/wdcalculator/estimate-lifecycle.js:readOrderIdFromUrl",
+        "static/js/wdcalculator/estimate-lifecycle.js:handleSaveEstimate",
+        "static/js/wdcalculator/estimate-lifecycle.js:initSaveEstimateButton"
+      ]
+    },
+    "frontend/estimate/save/add-estimate.ts": {
+      "about": "옛 조각 add-estimate.js.",
+      "from": [
+        "static/js/wdcalculator/estimate-lifecycle.js:WdCalculatorAddEstimate",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2036 as getEditingEstimateId",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2039 as setEditingEstimateId",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2040 as getEstimates",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2043 as collectCurrentEstimate",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2046 as normalizeId",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2049 as isSameId",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2052 as generateEstimateId",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2055 as renderEstimatesList",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2056 as resetInputFormKeepCustomerName",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2057 as resetInputFormToNewEstimate",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2062 as configure",
+        "static/js/wdcalculator/estimate-lifecycle.js:getBaseComponents",
+        "static/js/wdcalculator/estimate-lifecycle.js:compareEstimateIdentity",
+        "static/js/wdcalculator/estimate-lifecycle.js:updateExistingEstimate",
+        "static/js/wdcalculator/estimate-lifecycle.js:handleAddEstimate",
+        "static/js/wdcalculator/estimate-lifecycle.js:bindFollowUpSaveButtonVisibility",
+        "static/js/wdcalculator/estimate-lifecycle.js:initAddEstimateButton"
+      ]
+    },
+    "frontend/estimate/save/estimate-list-events.ts": {
+      "about": "옛 조각 estimate-list-events.js.",
+      "from": [
+        "static/js/wdcalculator/estimate-lifecycle.js:@2268 as fallbackFormatNumber",
+        "static/js/wdcalculator/estimate-lifecycle.js:WdCalculatorEstimateListEvents",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2275 as getLoadingState",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2278 as getEstimates",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2281 as setEstimates",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2282 as getEditingEstimateId",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2285 as setEditingEstimateId",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2286 as loadEstimateToInputForm",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2287 as renderEstimatesList",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2309 as configure",
+        "static/js/wdcalculator/estimate-lifecycle.js:cleanupInlineNameEdit",
+        "static/js/wdcalculator/estimate-lifecycle.js:commitInlineNameEdit",
+        "static/js/wdcalculator/estimate-lifecycle.js:makeNameModalEl",
+        "static/js/wdcalculator/estimate-lifecycle.js:openDisplayNameEditor",
+        "static/js/wdcalculator/estimate-lifecycle.js:deleteEstimate",
+        "static/js/wdcalculator/estimate-lifecycle.js:copyEstimate",
+        "static/js/wdcalculator/estimate-lifecycle.js:handleEstimateListClick",
+        "static/js/wdcalculator/estimate-lifecycle.js:initEstimateListEvents"
+      ]
+    },
+    "frontend/estimate/save/refresh-after-save.ts": {
+      "about": "옛 조각 refresh-after-save.js.",
+      "from": [
+        "static/js/wdcalculator/estimate-lifecycle.js:WdCalculatorRefreshAfterSave",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2653 as setEstimates",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2654 as resetInputFormKeepCustomerName",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2655 as resetInputFormToNewEstimate",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2656 as renderEstimatesList",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2657 as loadSidebarEstimates",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2667 as configure",
+        "static/js/wdcalculator/estimate-lifecycle.js:clearLocalEstimates",
+        "static/js/wdcalculator/estimate-lifecycle.js:clearSavedRowHighlight",
+        "static/js/wdcalculator/estimate-lifecycle.js:stripEstimateIdFromUrl",
+        "static/js/wdcalculator/estimate-lifecycle.js:highlightSavedSidebarRow",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2763 as refreshAfterSave"
+      ]
+    },
+    "frontend/estimate/save/estimate-mutation-bridge.ts": {
+      "about": "옛 조각 estimate-mutation-bridge.js.",
+      "from": [
+        "static/js/wdcalculator/estimate-lifecycle.js:WdCalculatorEstimateMutationBridge",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2832 as setEditingEstimateId",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2833 as getEstimatesLength",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2836 as ensureBaseComponentsUI",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2837 as resetNotesToEmpty",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2838 as recalculate",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2840 as setLoadingState",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2841 as getEditingEstimateId",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2844 as getEstimates",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2847 as normalizeId",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2850 as isSameId",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2853 as loadAdditionalOptionRows",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2854 as loadNotes",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2855 as calculateEstimate",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2857 as setCurrentDatabaseEstimateId",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2858 as setEstimates",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2859 as generateEstimateId",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2862 as formatNumber",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2865 as renderEstimatesList",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2866 as reloadImpl",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2868 as collectCurrentEstimate",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2871 as resetInputFormKeepCustomerName",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2872 as resetInputFormToNewEstimate",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2873 as getLoadingState",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2876 as loadEstimateToInputForm",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2882 as getCurrentDatabaseEstimateId",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2885 as collectNotes",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2888 as getCouponValue",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2891 as resolveAggregateTotals",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2898 as refreshAfterSave",
+        "static/js/wdcalculator/estimate-lifecycle.js:@2910 as configure",
+        "static/js/wdcalculator/estimate-lifecycle.js:requireMethod",
+        "static/js/wdcalculator/estimate-lifecycle.js:initEstimateMutationBridge"
+      ]
+    },
+    "frontend/estimate/save/url-bootstrap.ts": {
+      "about": "옛 조각 url-bootstrap.js.",
+      "from": [
+        "static/js/wdcalculator/estimate-lifecycle.js:WdCalculatorUrlBootstrap",
+        "static/js/wdcalculator/estimate-lifecycle.js:@3197 as getProducts",
+        "static/js/wdcalculator/estimate-lifecycle.js:@3200 as loadEstimateToForm",
+        "static/js/wdcalculator/estimate-lifecycle.js:@3201 as loadSidebarEstimates",
+        "static/js/wdcalculator/estimate-lifecycle.js:@3218 as configure",
+        "static/js/wdcalculator/estimate-lifecycle.js:ensureBackToOrderButton",
+        "static/js/wdcalculator/estimate-lifecycle.js:loadEstimateFromUrl",
+        "static/js/wdcalculator/estimate-lifecycle.js:setCustomerNameFromExternal",
+        "static/js/wdcalculator/estimate-lifecycle.js:initEmbeddedBridge",
+        "static/js/wdcalculator/estimate-lifecycle.js:initUrlBootstrap"
+      ]
+    },
+    "frontend/estimate/save/order-match-ui.ts": {
+      "about": "옛 조각 order-match-ui.js.",
+      "from": [
+        "static/js/wdcalculator/estimate-lifecycle.js:WdCalculatorOrderMatchUI",
+        "static/js/wdcalculator/estimate-lifecycle.js:escapeHtml",
+        "static/js/wdcalculator/estimate-lifecycle.js:showOrderSelectionModal",
+        "static/js/wdcalculator/estimate-lifecycle.js:matchEstimateToOrder",
+        "static/js/wdcalculator/estimate-lifecycle.js:handleMatchOrderButtonClick",
+        "static/js/wdcalculator/estimate-lifecycle.js:bindOrderMatchButtons"
+      ]
+    },
+    "frontend/estimate/save/loading-state.ts": {
+      "about": "옛 조각 loading-state.js.",
+      "from": [
+        "static/js/wdcalculator/estimate-lifecycle.js:WdCalculatorLoadingState",
+        "static/js/wdcalculator/estimate-lifecycle.js:@3564 as configure",
+        "static/js/wdcalculator/estimate-lifecycle.js:@3571 as getLoadingState",
+        "static/js/wdcalculator/estimate-lifecycle.js:@3575 as setLoadingState"
+      ]
+    },
+    "frontend/estimate/save/current-database-estimate-id.ts": {
+      "about": "옛 조각 current-database-estimate-id.js.",
+      "from": [
+        "static/js/wdcalculator/estimate-lifecycle.js:WdCalculatorCurrentDatabaseEstimateId",
+        "static/js/wdcalculator/estimate-lifecycle.js:@3595 as configure",
+        "static/js/wdcalculator/estimate-lifecycle.js:@3602 as getCurrentDatabaseEstimateId",
+        "static/js/wdcalculator/estimate-lifecycle.js:@3606 as setCurrentDatabaseEstimateId"
+      ]
+    },
+    "frontend/estimate/save/products-state.ts": {
+      "about": "옛 조각 products-state.js.",
+      "from": [
+        "static/js/wdcalculator/estimate-lifecycle.js:WdCalculatorProductsState",
+        "static/js/wdcalculator/estimate-lifecycle.js:@3627 as configure",
+        "static/js/wdcalculator/estimate-lifecycle.js:@3634 as getProducts",
+        "static/js/wdcalculator/estimate-lifecycle.js:setProducts",
+        "static/js/wdcalculator/estimate-lifecycle.js:onProductsChange"
+      ]
+    },
+    "frontend/estimate/save/editing-estimate-id.ts": {
+      "about": "옛 조각 editing-estimate-id.js.",
+      "from": [
+        "static/js/wdcalculator/estimate-lifecycle.js:WdCalculatorEditingEstimateId",
+        "static/js/wdcalculator/estimate-lifecycle.js:@3674 as configure",
+        "static/js/wdcalculator/estimate-lifecycle.js:@3681 as getEditingEstimateId",
+        "static/js/wdcalculator/estimate-lifecycle.js:@3685 as setEditingEstimateId"
+      ]
+    },
+    "frontend/estimate/save/estimates-state.ts": {
+      "about": "옛 조각 estimates-state.js.",
+      "from": [
+        "static/js/wdcalculator/estimate-lifecycle.js:WdCalculatorEstimatesState",
+        "static/js/wdcalculator/estimate-lifecycle.js:normalizeEstimates",
+        "static/js/wdcalculator/estimate-lifecycle.js:replaceEstimates",
+        "static/js/wdcalculator/estimate-lifecycle.js:@3716 as configure",
+        "static/js/wdcalculator/estimate-lifecycle.js:@3723 as getEstimates",
+        "static/js/wdcalculator/estimate-lifecycle.js:@3727 as getEstimatesLength",
+        "static/js/wdcalculator/estimate-lifecycle.js:@3731 as setEstimates"
+      ]
+    }
+  }
+}

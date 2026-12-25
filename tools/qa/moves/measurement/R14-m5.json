@@ -1,0 +1,75 @@
+{
+  "moves": {
+    "frontend/measure/image-export-1.ts": {
+      "about": "초안 — 옛 파일을 차례대로 끊어 옮긴 것. 맡은 사람이 설명과 이름을 고친다.",
+      "from": [
+        "static/js/measurement/image-export.js:HTML2CANVAS_SRC",
+        "static/js/measurement/image-export.js:_html2canvasPromise",
+        "static/js/measurement/image-export.js:ensureHtml2canvas",
+        "static/js/measurement/image-export.js:EXPORT_TABLE_WIDTH",
+        "static/js/measurement/image-export.js:EXPORT_TITLE_FONT_SIZE",
+        "static/js/measurement/image-export.js:EXPORT_HEADER_FONT_SIZE",
+        "static/js/measurement/image-export.js:EXPORT_BODY_FONT_SIZE",
+        "static/js/measurement/image-export.js:EXPORT_MIN_COLUMN_WIDTHS",
+        "static/js/measurement/image-export.js:EXPORT_EXPANDED_COLUMNS",
+        "static/js/measurement/image-export.js:EXPORT_ASSIGNEE_GROUP_GAP_HEIGHT",
+        "static/js/measurement/image-export.js:localDateIso",
+        "static/js/measurement/image-export.js:normalizeExportManagerKey",
+        "static/js/measurement/image-export.js:insertExportAssigneeGroupGaps",
+        "static/js/measurement/image-export.js:toYyMmDd",
+        "static/js/measurement/image-export.js:toKoreanDateLabel",
+        "static/js/measurement/image-export.js:setExportColumnWidth",
+        "static/js/measurement/image-export.js:buildExportColumnWidths"
+      ]
+    },
+    "frontend/measure/image-export-2.ts": {
+      "about": "초안 — 옛 파일을 차례대로 끊어 옮긴 것. 맡은 사람이 설명과 이름을 고친다.",
+      "from": [
+        "static/js/measurement/image-export.js:prepareExportTable",
+        "static/js/measurement/image-export.js:resolveExportDate",
+        "static/js/measurement/image-export.js:downloadFile",
+        "static/js/measurement/image-export.js:IOS_CANVAS_MAX_AREA",
+        "static/js/measurement/image-export.js:measureOffscreenScale"
+      ]
+    },
+    "frontend/measure/image-export-3.ts": {
+      "about": "초안 — 옛 파일을 차례대로 끊어 옮긴 것. 맡은 사람이 설명과 이름을 고친다.",
+      "from": [
+        "static/js/measurement/image-export.js:captureMeasurementTable",
+        "static/js/measurement/image-export.js:openSaveSheet",
+        "static/js/measurement/image-export.js:runExport",
+        "static/js/measurement/image-export.js:initMeasurementImageExport"
+      ]
+    },
+    "frontend/measure/image-export-table.ts": {
+      "about": "초안 — 옛 파일을 차례대로 끊어 옮긴 것. 맡은 사람이 설명과 이름을 고친다.",
+      "from": [
+        "static/js/measurement/image-export-table.js:LOAD_FAILED",
+        "static/js/measurement/image-export-table.js:attachStyles",
+        "static/js/measurement/image-export-table.js:resolve"
+      ]
+    },
+    "frontend/measure/image-save-sheet.ts": {
+      "about": "초안 — 옛 파일을 차례대로 끊어 옮긴 것. 맡은 사람이 설명과 이름을 고친다.",
+      "from": [
+        "static/js/measurement/image-save-sheet.js:ROOT_ID",
+        "static/js/measurement/image-save-sheet.js:ua",
+        "static/js/measurement/image-save-sheet.js:IS_IOS",
+        "static/js/measurement/image-save-sheet.js:IS_ANDROID",
+        "static/js/measurement/image-save-sheet.js:IN_TABLET_APP",
+        "static/js/measurement/image-save-sheet.js:IS_INAPP",
+        "static/js/measurement/image-save-sheet.js:current",
+        "static/js/measurement/image-save-sheet.js:canShareFile",
+        "static/js/measurement/image-save-sheet.js:el",
+        "static/js/measurement/image-save-sheet.js:setMsg",
+        "static/js/measurement/image-save-sheet.js:downloadBlob",
+        "static/js/measurement/image-save-sheet.js:shareFile",
+        "static/js/measurement/image-save-sheet.js:onPrimary",
+        "static/js/measurement/image-save-sheet.js:onShare",
+        "static/js/measurement/image-save-sheet.js:close",
+        "static/js/measurement/image-save-sheet.js:onKey",
+        "static/js/measurement/image-save-sheet.js:open"
+      ]
+    }
+  }
+}

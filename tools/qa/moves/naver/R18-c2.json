@@ -1,0 +1,76 @@
+{
+ "moves": {
+  "foms/areas/naver/service/client_base.py": {
+   "about": "네이버 커머스 API 를 부를 때 쓰는 값 · 오류 · 토큰 보관 · 서명.",
+   "from": [
+    "foms/services/integrations/naver_commerce/client.py:BASE_URL",
+    "foms/services/integrations/naver_commerce/client.py:KST",
+    "foms/services/integrations/naver_commerce/client.py:MAX_WINDOW",
+    "foms/services/integrations/naver_commerce/client.py:DETAIL_BATCH_SIZE",
+    "foms/services/integrations/naver_commerce/client.py:LAST_CHANGED_LIMIT",
+    "foms/services/integrations/naver_commerce/client.py:LAST_CHANGED_MAX_PAGES",
+    "foms/services/integrations/naver_commerce/client.py:TOKEN_REFRESH_MARGIN_SECONDS",
+    "foms/services/integrations/naver_commerce/client.py:RETRYABLE_STATUS",
+    "foms/services/integrations/naver_commerce/client.py:RATE_LIMIT_REPLENISH_HEADER",
+    "foms/services/integrations/naver_commerce/client.py:RATE_LIMIT_REMAINING_HEADER",
+    "foms/services/integrations/naver_commerce/client.py:RATE_LIMIT_BURST_HEADER",
+    "foms/services/integrations/naver_commerce/client.py:RATE_LIMIT_WARN_REMAINING",
+    "foms/services/integrations/naver_commerce/client.py:QUOTA_LIMIT_HEADER",
+    "foms/services/integrations/naver_commerce/client.py:SETTLE_MAX_PAGE_SIZE",
+    "foms/services/integrations/naver_commerce/client.py:DEFAULT_SETTLE_PERIOD_TYPE",
+    "foms/services/integrations/naver_commerce/client.py:DEFAULT_TIMEOUT_SECONDS",
+    "foms/services/integrations/naver_commerce/client.py:DEFAULT_MAX_RETRIES",
+    "foms/services/integrations/naver_commerce/client.py:BACKOFF_BASE_SECONDS",
+    "foms/services/integrations/naver_commerce/client.py:BACKOFF_CAP_SECONDS",
+    "foms/services/integrations/naver_commerce/client.py:RATE_LIMIT_RPS",
+    "foms/services/integrations/naver_commerce/client.py:RATE_LIMIT_RETRY_DELAY_SECONDS",
+    "foms/services/integrations/naver_commerce/client.py:CLAIM_CALLS_PER_SECOND",
+    "foms/services/integrations/naver_commerce/client.py:CallSpacer",
+    "foms/services/integrations/naver_commerce/client.py:CLAIM_CALL_SPACER",
+    "foms/services/integrations/naver_commerce/client.py:NaverCommerceError",
+    "foms/services/integrations/naver_commerce/client.py:NaverCommerceConfigError",
+    "foms/services/integrations/naver_commerce/client.py:NaverCommerceAuthError",
+    "foms/services/integrations/naver_commerce/client.py:NaverCommerceHTTPError",
+    "foms/services/integrations/naver_commerce/client.py:TokenCache",
+    "foms/services/integrations/naver_commerce/client.py:MemoryTokenCache",
+    "foms/services/integrations/naver_commerce/client.py:RedisTokenCache",
+    "foms/services/integrations/naver_commerce/client.py:default_token_cache",
+    "foms/services/integrations/naver_commerce/client.py:build_signature",
+    "foms/services/integrations/naver_commerce/client.py:iter_time_windows",
+    "foms/services/integrations/naver_commerce/client.py:_format_ts",
+    "foms/services/integrations/naver_commerce/client.py:_header_text",
+    "foms/services/integrations/naver_commerce/client.py:_header_int"
+   ]
+  },
+  "foms/areas/naver/service/client.py": {
+   "about": "네이버 커머스 API 를 부르는 한 문.",
+   "from": [
+    "foms/services/integrations/naver_commerce/client.py:NaverCommerceClient"
+   ]
+  },
+  "foms/areas/naver/service/app_expiry.py": {
+   "about": "네이버 API 앱의 만료일을 챙기고 다가오면 알린다.",
+   "from": [
+    "foms/services/integrations/naver_commerce/app_expiry.py:SETTING_KEY",
+    "foms/services/integrations/naver_commerce/app_expiry.py:ENV_KEY",
+    "foms/services/integrations/naver_commerce/app_expiry.py:NOTIFICATION_TYPE",
+    "foms/services/integrations/naver_commerce/app_expiry.py:THRESHOLDS",
+    "foms/services/integrations/naver_commerce/app_expiry.py:_state",
+    "foms/services/integrations/naver_commerce/app_expiry.py:read_expiry_date",
+    "foms/services/integrations/naver_commerce/app_expiry.py:set_expiry_date",
+    "foms/services/integrations/naver_commerce/app_expiry.py:_mark_notified",
+    "foms/services/integrations/naver_commerce/app_expiry.py:_due_threshold",
+    "foms/services/integrations/naver_commerce/app_expiry.py:check_and_notify"
+   ]
+  }
+ },
+ "keep_calling": {
+  "db:get_db": "foms.core.db:get_db",
+  "foms.web.auth:login_required": "foms.core.auth:login_required",
+  "foms.web.auth:log_access": "foms.core.auth:log_access"
+ },
+ "lift_imports": true,
+ "drop_decorators": [
+  "admin_bp.route"
+ ]
+}

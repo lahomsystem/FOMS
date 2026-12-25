@@ -1,0 +1,745 @@
+{
+ "area": "measure",
+ "switches": [
+  "measure",
+  "regional",
+  "site_map",
+  "measure_form"
+ ],
+ "tasks": [
+  {
+   "id": "R14-a1",
+   "title": "경계를 도구에 옮긴다: AREAS 에 새 폴더 줄 넷, 기능 목록의 주소를 17줄로 바로잡기, 옮길 표 아홉을 저장소에 두기",
+   "depends": [],
+   "old_lines": 0,
+   "by_hand": 0,
+   "old_files": [
+    "tools/qa/areas.py",
+    "docs/plans/areas/"
+   ],
+   "new_files": [
+    "tools/qa/areas.py",
+    "docs/plans/areas/measure.md",
+    "tools/qa/moves/measurement/R14-m1.json",
+    "tools/qa/moves/measurement/R14-r1.json",
+    "tools/qa/moves/measurement/R14-g1.json",
+    "tools/qa/moves/measurement/R14-m3.json · R14-m4.json · R14-m5.json · R14-r2.json · R14-g3.json · R14-f1.json"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "python -X utf8 tools/qa/areas.py --list 가 계획서 1절과 같다",
+    "python -X utf8 tools/qa/move_code.py tools/qa/moves/measurement/R14-m1.json (r1 · g1 도) 미리 보기 종료 0",
+    "기능 목록의 주소가 17줄이고 남의 것 둘(/api/address/search · /erp/api/users)이 빠졌다"
+   ],
+   "watch": [
+    "주문 blueprint 의 세 주소(orders.update_regional_status · orders.update_regional_memo · orders.api_order_measurement_visit)를 실측에 넣는다",
+    "tools/qa/areas.py 는 여러 창이 함께 고친다. 자기 줄만 더하고 이 파일만 담은 커밋으로 올린다",
+    "스크립트 표의 새 파일 이름 뒤 숫자는 초안이다. 화면 작업이 뜻에 맞게 바꾼다",
+    "한글로 내보내는 글은 전부 한국 사람이 평소에 쓰는 말로 쓴다. 화면 글은 옛 화면의 글자 그대로 둔다"
+   ]
+  },
+  {
+   "id": "R14-p1",
+   "title": "준비물 · 주소 목록 · 견주기 표 넷 · 눌러 보는 묶음 · 바깥 막기(계획서 5절 · 7절)",
+   "depends": [
+    "R14-a1"
+   ],
+   "old_lines": 0,
+   "by_hand": 0,
+   "old_files": [
+    "tools/qa/fixtures/",
+    "tools/qa/profiles/completion.py",
+    "tests/support/geocode_stubs.py",
+    "tools/qa/fixture_browser.py"
+   ],
+   "new_files": [
+    "tools/qa/fixtures/measure.py",
+    "tools/qa/urls/measure.txt · regional.txt · site_map.txt",
+    "tools/qa/profiles/measure.py",
+    "tools/qa/profiles/regional.py",
+    "tools/qa/profiles/site_map.py",
+    "tools/qa/profiles/measure_form.py",
+    "tools/qa/behave/measure_*.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "옛 대 옛 python -X utf8 tools/qa/before_after.py measure 에서 다른 것 0(SQL 횟수가 늘어도 다름) (regional · site_map 도)",
+    "옛 대 옛 python -X utf8 tools/qa/side_by_side.py measure 에서 다른 것 0(PC · 태블릿 · 휴대폰)",
+    "5절 갈래마다 장면이 하나는 있다",
+    "견주는 동안 effects.jsonl 에 바깥으로 나간 요청이 0 이다(카카오 주소 · 길 찾기 · 채널톡 · 알림톡 · 문자)"
+   ],
+   "watch": [
+    "실제 고객 · 직원 이름과 주소를 쓰지 않는다",
+    "/api/address/search 는 변환기를 안 거친다. 가짜 변환기로는 안 막히니 주소를 통째로 가짜 답으로 덮는다",
+    "SIDEFX 워커를 돌리지 않는다. 대기열 · outbox 에 들어간 줄만 견준다",
+    "방문 시간 글은 여러 꼴로 심되, 정답은 옛 코드가 내는 답이다",
+    "한글로 내보내는 글은 전부 한국 사람이 평소에 쓰는 말로 쓴다. 화면 글은 옛 화면의 글자 그대로 둔다"
+   ]
+  },
+  {
+   "id": "R14-p2",
+   "title": "시험 표와 시험 목록. 캐시 조각 셋의 이름 · 지문 · 값 모양과 방문 시간 읽기의 답을 옛 코드에 대고 고정한다",
+   "depends": [
+    "R14-a1"
+   ],
+   "old_lines": 0,
+   "by_hand": 0,
+   "old_files": [
+    "tests/contracts/runtime/foms_namespace_surface_tests.py",
+    "tests/domains/test_measurement_main_rows_cache.py",
+    "tests/domains/test_alert_entry_partner_screens.py",
+    "tests/domains/test_phone_viewport_surfaces.py",
+    "tests/domains/test_foms_map_generator.py"
+   ],
+   "new_files": [
+    "tests/support/measure_paths.py",
+    "tests/support/regional_paths.py",
+    "tests/support/site_map_paths.py",
+    "tools/qa/test_lists/measure.txt · regional.txt · site_map.txt",
+    "tests/domains/test_measure_cache_shape.py",
+    "tests/domains/test_measure_visit_time_frozen.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "옛 코드로 시험 목록 전부 초록",
+    "목록에서 빠진 시험 0(실측 주소 · 옛 모듈 이름을 부르는 시험을 모두 셌다)",
+    "옛 자리를 글자로 적은 일곱 곳이 표 한 곳만 바꾸면 새 코드로 돈다",
+    "코드를 일부러 틀리게 고쳐 시험이 빨개지는 것을 본 뒤 되돌린다"
+   ],
+   "watch": [
+    "방문 시간은 전날 17시의 예정값일 뿐이다. 시험 이름과 설명에 새 뜻(다음 방문 · 확정 시간)을 붙이지 않는다",
+    "템플릿 글자를 읽는 시험은 동작 시험으로 바꿀 것과 지울 것으로 갈라 적는다",
+    "CI 는 UTC 다. 날짜는 get_today_kst() 로",
+    "한글로 내보내는 글은 전부 한국 사람이 평소에 쓰는 말로 쓴다. 화면 글은 옛 화면의 글자 그대로 둔다"
+   ]
+  },
+  {
+   "id": "R14-c0",
+   "title": "바탕(계획서 4-3)과 빈 틀 넷",
+   "depends": [
+    "R14-a1",
+    "R3-c0",
+    "R4-c0"
+   ],
+   "old_lines": 0,
+   "by_hand": 0,
+   "old_files": [
+    "foms/core/auth.py",
+    "foms/core/jobs.py",
+    "foms/core/settings.py",
+    "foms/platform/new_areas.py",
+    "foms/api/erp_map.py"
+   ],
+   "new_files": [
+    "foms/core/auth.py · jobs.py · settings.py(함수 더하기)",
+    "foms/core/map_sources.py",
+    "foms/core/geocode.py",
+    "frontend/shell/kakao-sdk.ts",
+    "foms/areas/measure/ · regional/ · site_map/ 의 빈 routes/__init__.py",
+    "foms/platform/new_areas.py · vite.config.mjs(줄 더하기)"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -c \"import app; print(\\\"APP_OK\\\")\" 가 APP_OK",
+    "빈 엔트리로 npm run build 와 npm test 초록",
+    "python -m pytest tests/domains/test_new_areas.py -q 초록",
+    "지도 자료 등록부가 as · shipment 를 옛 함수로 넘기고, 변환기를 가짜로 갈아 끼울 수 있다는 시험이 초록",
+    "python -X utf8 tools/qa/clean_area.py core 종료 0 (구역 넷도)"
+   ],
+   "watch": [
+    "foms/core/ 는 셋째 · 넷째 창이 먼저 만든다. deploy 에 오른 뒤 파일 끝에 함수만 더한다",
+    "구역 코드에 카카오 열쇠 글자 · 환경 변수 · company_id 를 두지 않는다. 회사 설정에서 읽는다",
+    "주소가 없는 스위치(measure_form)를 area_switch.install 이 받아 주는지 먼저 본다. 안 되면 uses_new 만 쓰는 길을 총괄에 알린다",
+    "대기열 작업 이름과 outbox 글자(GEOCODE)는 그대로 둔다",
+    "한글로 내보내는 글은 전부 한국 사람이 평소에 쓰는 말로 쓴다. 화면 글은 옛 화면의 글자 그대로 둔다"
+   ]
+  },
+  {
+   "id": "R14-m1",
+   "title": "measure 를 표대로 옮기고 schemas · queries · service 를 손본다(routes 세 파일은 도구가 만든 그대로 둔다)",
+   "depends": [
+    "R14-p1",
+    "R14-p2",
+    "R14-c0"
+   ],
+   "old_lines": 1599,
+   "by_hand": 534,
+   "old_files": [
+    "foms/services/measurement_read_model.py",
+    "foms/services/measurement_undated.py",
+    "foms/services/measurement_time.py",
+    "foms/services/measurement/visit_check.py",
+    "foms/api/measurement/routes.py(지역 묶기 11개)",
+    "foms/services/measurement_dashboard_filters.py · measurement_dates.py · measurement_manager_colors.py · measurement/manager_color.py · same_day_mark.py · site_memo.py"
+   ],
+   "new_files": [
+    "foms/areas/measure/schemas/(filters · visit_time · dates · region · visit_marks · color_slots).py",
+    "foms/areas/measure/queries/(people · scope · undated).py",
+    "foms/areas/measure/service/(manager_colors · glance · panel · main_rows · undated).py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/move_code.py tools/qa/moves/measurement/R14-m1.json --write 종료 0",
+    "python -c \"import app; print(\\\"APP_OK\\\")\" 가 APP_OK",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/measurement/R14-m1.json 에서 다름이 계획서 3절의 손볼 것뿐",
+    "FOMS_NEW_AREAS=measure python -m pytest $(cat tools/qa/test_lists/measure.txt) -q 초록",
+    "같은 준비물로 옛 함수와 새 함수의 답이 글자 그대로 같다(날짜 칸 · 목록 줄 · 날짜 없는 주문 · 방문 시간 · 한눈 묶음)",
+    "코드를 일부러 틀리게 고쳐 시험이 빨개지는 것을 본 뒤 되돌린다",
+    "clean_area 에 걸리는 것이 routes/ 것뿐이다"
+   ],
+   "watch": [
+    "parse_measurement_time_minutes 와 measurement_glance_time_key 는 뜻을 한 글자도 안 바꾼다. 도우미만 뺀다",
+    "region.py 에 MEASUREMENT_SIGUNGU_TO_SIDO.update 두 줄을 직접 적는다(도구가 옮기지 않는다)",
+    "조회를 짜는 함수는 손대지 않는다. 캐시 조각 이름 · 지문 · 값 모양은 그대로",
+    "undated 의 url_for 는 routes 가 주소를 만들어 넘기게 바꾼다",
+    "logger 는 새 파일에서 새로 만든다",
+    "옛 결함은 고치지 않고 계획서 8절에 더한다. 옛 파일은 한 줄도 고치지 않는다",
+    "한글로 내보내는 글은 전부 한국 사람이 평소에 쓰는 말로 쓴다. 화면 글은 옛 화면의 글자 그대로 둔다"
+   ]
+  },
+  {
+   "id": "R14-m2",
+   "title": "measure 의 routes 를 손본다(387줄 함수). 새 주소는 옛 템플릿을 그대로 그린다",
+   "depends": [
+    "R14-m1"
+   ],
+   "old_lines": 1029,
+   "by_hand": 837,
+   "old_files": [
+    "foms/web/measurement/dashboard.py(실측 현황 몫)",
+    "foms/api/measurement/routes.py(주소 셋)",
+    "foms/api/orders/measurement_visit.py",
+    "foms/api/orders/__init__.py(읽기만)"
+   ],
+   "new_files": [
+    "foms/areas/measure/routes/page.py",
+    "foms/areas/measure/routes/api.py",
+    "foms/areas/measure/routes/visit.py",
+    "foms/areas/measure/routes/__init__.py",
+    "foms/areas/measure/service/dashboard_steps.py · delivery.py · tablet_cards.py(나누면서 더한다)"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -c \"import app; print(\\\"APP_OK\\\")\" 가 APP_OK",
+    "python -X utf8 tools/qa/clean_area.py measure 종료 0",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/measurement/R14-m1.json 에서 다름이 계획서 3절의 손볼 것뿐",
+    "FOMS_NEW_AREAS=measure python -m pytest $(cat tools/qa/test_lists/measure.txt) -q 초록",
+    "새 대 옛 HTML 이 글자 그대로 같다(PC · 태블릿 · 휴대폰 · ?view=fragment, 캐시가 빈 때와 찬 때)",
+    "python -X utf8 tools/qa/before_after.py measure 에서 다른 것 0(SQL 횟수가 늘어도 다름)",
+    "속도: 옛 · 새를 번갈아 서른 번씩, 가운데 값 10% · p95 15% 안",
+    "--must-run 으로 돌지 않은 갈래 0",
+    "코드를 일부러 틀리게 고쳐 시험이 빨개지는 것을 본 뒤 되돌린다"
+   ],
+   "watch": [
+    "권한 문을 옛 차례대로 단다. 주문 blueprint 의 얇은 view 를 새로 적되 endpoint 이름은 그대로",
+    "60일 창 · 고른 날짜를 캐시 밖에서 입히기 · 휴대폰이면 제품 줄을 안 만들기 · phase 구간 재기를 없애지 않는다",
+    "다녀옴 표시를 저장하면 가족 measurement 캐시를 같은 도구로 비운다",
+    "OrderEvent 이름과 정책 id 글자는 그대로",
+    "모자라면 Fable 로 올리고 까닭을 한 줄 알린다",
+    "옛 결함은 고치지 않고 계획서 8절에 더한다. 옛 파일은 한 줄도 고치지 않는다",
+    "한글로 내보내는 글은 전부 한국 사람이 평소에 쓰는 말로 쓴다. 화면 글은 옛 화면의 글자 그대로 둔다"
+   ]
+  },
+  {
+   "id": "R14-r1",
+   "title": "regional 을 표대로 옮기고 손본다(지방 · 자가실측 · 체크 칸 · 메모 · 공유). routes/metro.py 는 건드리지 않는다",
+   "depends": [
+    "R14-p1",
+    "R14-p2",
+    "R14-c0"
+   ],
+   "old_lines": 810,
+   "by_hand": 439,
+   "old_files": [
+    "foms/web/measurement/dashboard.py(주문판 몫)",
+    "foms/api/orders/regional.py",
+    "foms/api/regional_share.py",
+    "foms/services/orders/regional_missing_orders.py",
+    "foms/services/orders/regional_checklist.py"
+   ],
+   "new_files": [
+    "foms/areas/regional/queries/(missing · orders).py",
+    "foms/areas/regional/service/(missing · checklist · boards).py",
+    "foms/areas/regional/routes/(page · status · share).py",
+    "foms/areas/regional/routes/__init__.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/move_code.py tools/qa/moves/measurement/R14-r1.json --write 종료 0",
+    "python -c \"import app; print(\\\"APP_OK\\\")\" 가 APP_OK",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/measurement/R14-r1.json 에서 다름이 계획서 3절의 손볼 것뿐",
+    "FOMS_NEW_AREAS=regional python -m pytest $(cat tools/qa/test_lists/regional.txt) -q 초록",
+    "옛 템플릿으로 그린 HTML 이 글자 그대로 같다(지방 · 자가실측)",
+    "체크 칸 · 메모 · 공유를 저장한 뒤 주문 자료 · 기록 · outbox 줄이 옛것과 같다",
+    "python -X utf8 tools/qa/before_after.py regional 에서 다른 것 0(SQL 횟수가 늘어도 다름)",
+    "코드를 일부러 틀리게 고쳐 시험이 빨개지는 것을 본 뒤 되돌린다",
+    "clean_area 에 걸리는 것이 routes/metro.py 것뿐이다"
+   ],
+   "watch": [
+    "저장은 deepcopy → 고치기 → 다시 넣기 → flag_modified 차례를 지킨다",
+    "If-Match 가 어긋났을 때의 답을 그대로",
+    "보내기는 준비물 서버에서만 누른다",
+    "regional_auto_share 는 옛 자리에서 부른다. outbox 글자를 바꾸지 않는다",
+    "지방 주문 빠짐 알림(밤 작업)이 옛 regional_missing_orders 를 계속 부른다. 옛 파일을 그대로 둔다",
+    "옛 결함은 고치지 않고 계획서 8절에 더한다. 옛 파일은 한 줄도 고치지 않는다",
+    "한글로 내보내는 글은 전부 한국 사람이 평소에 쓰는 말로 쓴다. 화면 글은 옛 화면의 글자 그대로 둔다"
+   ]
+  },
+  {
+   "id": "R14-g1",
+   "title": "site_map 을 표대로 옮기고 지도 자료 · 주소 고치기를 손본다(서버가 만드는 지도 네 파일은 그대로 둔다)",
+   "depends": [
+    "R14-p1",
+    "R14-p2",
+    "R14-c0"
+   ],
+   "old_lines": 1082,
+   "by_hand": 795,
+   "old_files": [
+    "foms/api/erp_map.py",
+    "foms/api/measurement/map.py",
+    "foms/services/map_snapshot.py(실측 몫)"
+   ],
+   "new_files": [
+    "foms/areas/site_map/schemas/map_filters.py",
+    "foms/areas/site_map/queries/(map_orders · measure_orders).py",
+    "foms/areas/site_map/service/(payload · snapshot · geocode_queue).py",
+    "foms/areas/site_map/routes/(page · data · address).py",
+    "foms/areas/site_map/routes/__init__.py"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/move_code.py tools/qa/moves/measurement/R14-g1.json --write 종료 0",
+    "python -c \"import app; print(\\\"APP_OK\\\")\" 가 APP_OK",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/measurement/R14-g1.json 에서 다름이 계획서 3절의 손볼 것뿐",
+    "FOMS_NEW_AREAS=site_map python -m pytest $(cat tools/qa/test_lists/site_map.txt) -q 초록",
+    "/api/map_data 답이 dashboard 값 넷(없음 · measurement · as · shipment)에서 글자 그대로 같다",
+    "대기열 · outbox 에 들어간 좌표 찾기 줄이 옛것과 같다",
+    "python -X utf8 tools/qa/before_after.py site_map 에서 다른 것 0(SQL 횟수가 늘어도 다름)",
+    "코드를 일부러 틀리게 고쳐 시험이 빨개지는 것을 본 뒤 되돌린다",
+    "clean_area 에 걸리는 것이 서버가 만드는 지도 네 파일 것뿐이다"
+   ],
+   "watch": [
+    "as · shipment 갈래는 foms.api 를 부르지 않고 바탕의 등록부로 넘긴다",
+    "변환기를 global 과 잠금으로 돌려쓰던 것은 바탕의 함수로. 바깥 요청은 준비물이 막는다",
+    "_MAP_SCAN_MAX_LIMIT 는 환경 변수가 아니라 설정에서 읽는다",
+    "map_snapshot.py 의 AS 이름 여덟과 /erp/api/users 는 옮기지 않는다",
+    "AS 지도가 옛 _enqueue_missing_measurement_geocodes 를 계속 부른다. 옛 파일을 그대로 둔다",
+    "옛 결함은 고치지 않고 계획서 8절에 더한다. 옛 파일은 한 줄도 고치지 않는다",
+    "한글로 내보내는 글은 전부 한국 사람이 평소에 쓰는 말로 쓴다. 화면 글은 옛 화면의 글자 그대로 둔다"
+   ]
+  },
+  {
+   "id": "R14-g2",
+   "title": "서버가 만드는 지도(카카오가 안 뜰 때 도는 길)를 손본다",
+   "depends": [
+    "R14-g1"
+   ],
+   "old_lines": 1134,
+   "by_hand": 397,
+   "old_files": [
+    "foms/services/common/map_generator.py",
+    "foms/api/erp_map.py:api_generate_map",
+    "foms/api/measurement/map.py:measurement_generate_map_response"
+   ],
+   "new_files": [
+    "foms/areas/site_map/service/map_page.py",
+    "foms/areas/site_map/schemas/map_page_style.py",
+    "foms/areas/site_map/schemas/map_page_script.py",
+    "foms/areas/site_map/routes/fallback.py"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "high",
+   "done": [
+    "python -c \"import app; print(\\\"APP_OK\\\")\" 가 APP_OK",
+    "python -X utf8 tools/qa/clean_area.py site_map 종료 0",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/measurement/R14-g1.json 에서 다름이 계획서 3절의 손볼 것뿐",
+    "python -m pytest tests/domains/test_foms_map_generator.py -q 가 새 자리로도 초록",
+    "/api/generate_map 이 낸 HTML 이 글자 그대로 같다(주문이 있을 때 · 없을 때 · dashboard=as)",
+    "코드를 일부러 틀리게 고쳐 시험이 빨개지는 것을 본 뒤 되돌린다"
+   ],
+   "watch": [
+    "_MAP_ROUTE_JS(글 안의 476줄 스크립트)는 한 글자도 고치지 않는다",
+    "create_map 234줄을 나눌 때 핀이 찍히는 차례와 겹친 자리 색을 바꾸지 않는다",
+    "이 길은 로컬에서 지도를 견줄 수 있는 하나뿐인 길이다. HTML 견주기를 건너뛰지 않는다",
+    "옛 결함은 고치지 않고 계획서 8절에 더한다. 옛 파일은 한 줄도 고치지 않는다",
+    "한글로 내보내는 글은 전부 한국 사람이 평소에 쓰는 말로 쓴다. 화면 글은 옛 화면의 글자 그대로 둔다"
+   ]
+  },
+  {
+   "id": "R14-m3",
+   "title": "실측 현황 PC · 태블릿 화면(템플릿 · 표 스크립트 · CSS)",
+   "depends": [
+    "R14-m2"
+   ],
+   "old_lines": 3700,
+   "by_hand": 1296,
+   "old_files": [
+    "templates/measurement/partials/dashboard_main.html",
+    "templates/measurement/partials/dashboard_scripts.html · tablet_split_body.html · sales_delivery_cards.html · dashboard_fragment.html",
+    "static/js/measurement/dashboard.js",
+    "static/js/measurement/manager-rows.js · dashboard-columns.js · manual-rows.js · mobile.js · measurement-sales-delivery.js · measurement-entry.js",
+    "static/css/contexts/measurement/measurement-sales-delivery.css"
+   ],
+   "new_files": [
+    "templates/measure/(page · fragment · filters · table · tablet · sales_delivery …).html",
+    "frontend/measure/(table · manager-rows · columns · manual-rows · phone-layout · sales-delivery · page-start).ts",
+    "frontend/measure/css/(table · filters · sales-delivery).css"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "node tools/qa/move_script.mjs tools/qa/moves/measurement/R14-m3.json 종료 0",
+    "node tools/qa/same_script.mjs tools/qa/moves/measurement/R14-m3.json 에서 다름이 한도 때문에 나눈 함수뿐",
+    "npm run build 와 npm test 초록",
+    "python -X utf8 tools/qa/clean_area.py measure 종료 0",
+    "python -X utf8 tools/qa/side_by_side.py measure 에서 다른 것 0(PC · 태블릿)",
+    "python -X utf8 tools/qa/same_styles.py measure 에서 다른 것 0",
+    "줄 고치기 · 열 너비 · 손으로 더한 줄 · 동행 전달 · 날짜 없는 주문 단추가 된다(behave 묶음 초록)",
+    "속도: 화면이 뜨는 시간이 옛것보다 느리지 않다"
+   ],
+   "watch": [
+    "시안이 따로 없다. 옛 화면이 시안이다. 배치 · 글자 크기 · 색 · 문구 · 단추를 똑같이 두고 옛 화면과 나란히 찍어 맞춘다",
+    "id · class · data-* 는 글자 그대로(태블릿 양식과 다른 구역 스크립트가 읽는다)",
+    "dashboard_scripts.html 의 Jinja 한 곳은 data-* 로 옮긴 뒤 뽑아 도구에 준다",
+    "PC 는 80% 배율로 쓴다. 글자와 단추를 줄이지 않는다. font-size 는 calc(Npx * var(--foms-fs, 1))",
+    "네이버 발송 띠는 옛 조각을 그대로 끼운다",
+    "12-10 뒤 dashboard_scripts.html 7번 · measurement-entry.js 6번 고쳐졌다. 시작할 때와 올리기 직전에 옛 파일의 git log 를 본다",
+    "옛 결함은 고치지 않고 계획서 8절에 더한다. 옛 파일은 한 줄도 고치지 않는다",
+    "한글로 내보내는 글은 전부 한국 사람이 평소에 쓰는 말로 쓴다. 화면 글은 옛 화면의 글자 그대로 둔다"
+   ]
+  },
+  {
+   "id": "R14-m4",
+   "title": "실측 현황 휴대폰 한눈 목록",
+   "depends": [
+    "R14-m2"
+   ],
+   "old_lines": 2730,
+   "by_hand": 125,
+   "old_files": [
+    "templates/measurement/partials/mobile_list.html · mobile_filters.html · mobile_dates.html",
+    "static/js/measurement/mobile-glance.js · mobile-glance-tabs.js · mobile-glance-sheet-parts.js · mobile-glance-sheet.js",
+    "static/css/contexts/measurement/measurement-mobile-glance.css"
+   ],
+   "new_files": [
+    "templates/measure/phone_(list · filters · dates).html",
+    "frontend/measure/(glance · glance-tabs · glance-sheet-parts · glance-sheet-1 · glance-sheet-2).ts",
+    "frontend/measure/css/glance-(1 · 2 · 3).css"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "high",
+   "done": [
+    "node tools/qa/move_script.mjs tools/qa/moves/measurement/R14-m4.json 종료 0",
+    "node tools/qa/same_script.mjs tools/qa/moves/measurement/R14-m4.json 에서 다름이 한도 때문에 나눈 함수뿐",
+    "npm run build 와 npm test 초록",
+    "python -X utf8 tools/qa/side_by_side.py measure 에서 다른 것 0(휴대폰)",
+    "python -X utf8 tools/qa/same_styles.py measure 에서 다른 것 0",
+    "탭 · 아래 창 · 다녀옴 표시 켜고 끄기가 된다(behave 묶음 초록). 신호 foms:meas-glance:visit 가 그대로 나간다"
+   ],
+   "watch": [
+    "옛 화면이 시안이다. 휴대폰 화면을 옛것과 나란히 찍어 맞춘다",
+    "CSS 1,475줄은 글자 그대로 옮기고 500줄 한도에 맞춰 셋으로만 나눈다",
+    "모바일 셸에 실리려면 문이 둘이다(layout 몸 class · layout_head CSS). 둘 다 본다",
+    "시간순 강조 · 다음 방문 같은 새 표시를 만들지 않는다(방문 시간은 예정값)",
+    "옛 결함은 고치지 않고 계획서 8절에 더한다. 옛 파일은 한 줄도 고치지 않는다",
+    "한글로 내보내는 글은 전부 한국 사람이 평소에 쓰는 말로 쓴다. 화면 글은 옛 화면의 글자 그대로 둔다"
+   ]
+  },
+  {
+   "id": "R14-m5",
+   "title": "그림으로 저장(저장 창 포함). 옛 파일은 빌려 쓰는 곳이 있어 그대로 둔다",
+   "depends": [
+    "R14-c0"
+   ],
+   "old_lines": 823,
+   "by_hand": 297,
+   "old_files": [
+    "static/js/measurement/image-export.js",
+    "static/js/measurement/image-export-table.js",
+    "static/js/measurement/image-save-sheet.js"
+   ],
+   "new_files": [
+    "frontend/measure/image-export-(1 · 2 · 3).ts",
+    "frontend/measure/image-export-table.ts",
+    "frontend/measure/image-save-sheet.ts"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "medium",
+   "done": [
+    "node tools/qa/move_script.mjs tools/qa/moves/measurement/R14-m5.json 종료 0",
+    "node tools/qa/same_script.mjs tools/qa/moves/measurement/R14-m5.json 에서 다름이 한도 때문에 나눈 함수뿐",
+    "npm run build 와 npm test 초록",
+    "같은 표에서 뽑은 그림의 크기와 줄 수가 옛것과 같다(PC · 휴대폰)"
+   ],
+   "watch": [
+    "prepareExportTable 169줄을 나눌 때 열을 빼고 넣는 차례를 바꾸지 않는다",
+    "파일 · 공유의 share-contract.js 가 옛 image-export.js 를 부른다. 옛 파일과 옛 전역 이름을 지우지 않는다",
+    "휴대폰 사진 칸이 카메라만 여는 함정을 건드리지 않는다",
+    "옛 결함은 고치지 않고 계획서 8절에 더한다. 옛 파일은 한 줄도 고치지 않는다",
+    "한글로 내보내는 글은 전부 한국 사람이 평소에 쓰는 말로 쓴다. 화면 글은 옛 화면의 글자 그대로 둔다"
+   ]
+  },
+  {
+   "id": "R14-r2",
+   "title": "지방 주문판 화면",
+   "depends": [
+    "R14-r1"
+   ],
+   "old_lines": 3050,
+   "by_hand": 908,
+   "old_files": [
+    "templates/measurement/regional_dashboard.html",
+    "templates/measurement/partials/regional_missing_orders.html · regional_share_status.html",
+    "static/js/measurement/regional-jumpbar.js · regional-mobile-cards.js · regional-share-status.js",
+    "static/css/measurement/regional-dashboard-mobile.css · regional-missing-orders.css"
+   ],
+   "new_files": [
+    "templates/regional/(regional · filters · table · missing · share_status …).html",
+    "frontend/regional/(regional-board-N · jumpbar · phone-cards · share-status).ts",
+    "frontend/regional/css/(regional · regional-phone · missing).css"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "안쪽 스크립트 908줄을 계획서 2-1 의 차례로 옮겼다(Jinja 줄만 손으로 → 뽑아서 도구로)",
+    "node tools/qa/move_script.mjs tools/qa/moves/measurement/R14-r2.json 종료 0",
+    "node tools/qa/same_script.mjs tools/qa/moves/measurement/R14-r2.json 에서 다름이 한도 때문에 나눈 함수뿐",
+    "npm run build 와 npm test 초록",
+    "python -X utf8 tools/qa/clean_area.py regional 종료 0",
+    "python -X utf8 tools/qa/side_by_side.py regional 에서 다른 것 0(PC · 휴대폰)",
+    "체크 칸 · 메모 · 공유 보내기 · 빠진 주문 띠 · 건너뛰기 줄이 된다(behave 묶음 초록). 저장 뒤 주문 자료가 옛것과 같다"
+   ],
+   "watch": [
+    "옛 화면이 시안이다. 나란히 찍어 맞춘다",
+    "style= 83곳 · on= 17곳을 CSS 와 TS 로 옮기되 모양과 동작은 그대로",
+    "받아쓰지 않는다. 안쪽 스크립트도 도구로 옮긴다",
+    "complete-order-btn.js/css 는 옮기지 않고 옛 파일을 그대로 싣는다",
+    "12-10 뒤 이 템플릿이 10번 고쳐졌다. 시작할 때와 올리기 직전에 옛 템플릿의 git log 를 본다",
+    "공유 보내기는 스테이징에서 누르지 않는다",
+    "옛 결함은 고치지 않고 계획서 8절에 더한다. 옛 파일은 한 줄도 고치지 않는다",
+    "한글로 내보내는 글은 전부 한국 사람이 평소에 쓰는 말로 쓴다. 화면 글은 옛 화면의 글자 그대로 둔다"
+   ]
+  },
+  {
+   "id": "R14-r3",
+   "title": "자가실측 주문판 화면",
+   "depends": [
+    "R14-r1"
+   ],
+   "old_lines": 1450,
+   "by_hand": 577,
+   "old_files": [
+    "templates/measurement/self_measurement_dashboard.html",
+    "static/css/measurement/self-measurement-dashboard-mobile.css"
+   ],
+   "new_files": [
+    "templates/regional/(self · self_table …).html",
+    "frontend/regional/self-board-N.ts",
+    "frontend/regional/css/self.css"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "high",
+   "done": [
+    "안쪽 스크립트 577줄을 계획서 2-1 의 차례로 옮겼다",
+    "node tools/qa/same_script.mjs tools/qa/moves/measurement/R14-r3.json 에서 다름이 한도 때문에 나눈 함수뿐 (표는 Jinja 를 걷어 낸 뒤 이 작업이 만든다)",
+    "npm run build 와 npm test 초록",
+    "python -X utf8 tools/qa/side_by_side.py regional 에서 다른 것 0(PC · 휴대폰)",
+    "네 칸 체크와 완료 단추가 된다(behave 묶음 초록)"
+   ],
+   "watch": [
+    "옛 화면이 시안이다",
+    "style= 69곳 · on= 5곳",
+    "지방 주문판(R14-r2)과 같은 CSS 를 두 벌 만들지 않는다. 겹치는 것은 r2 가 만든 파일을 쓴다(r2 의 파일은 고치지 않고 알린다)",
+    "옛 결함은 고치지 않고 계획서 8절에 더한다. 옛 파일은 한 줄도 고치지 않는다",
+    "안쪽 스크립트에 지방 주문판과 이름이 같은 함수가 있다(updateOrderStatus · toggleCompletedOrders 등). 몸이 글자까지 같으면 R14-r2 가 만든 파일을 가져다 쓰고, 다르면 이름을 달리 붙여 그대로 옮긴다. 하나로 합쳐 고쳐 쓰지 않는다",
+    "한글로 내보내는 글은 전부 한국 사람이 평소에 쓰는 말로 쓴다. 화면 글은 옛 화면의 글자 그대로 둔다"
+   ]
+  },
+  {
+   "id": "R14-r4",
+   "title": "수도권 주문판(서버 손보기 + 화면). 사장님 답에 따라 뺀다",
+   "depends": [
+    "R14-r1"
+   ],
+   "old_lines": 1650,
+   "by_hand": 448,
+   "old_files": [
+    "templates/measurement/metropolitan_dashboard.html",
+    "foms/web/measurement/dashboard.py:metropolitan_dashboard"
+   ],
+   "new_files": [
+    "foms/areas/regional/routes/metro.py",
+    "foms/areas/regional/service/metro.py",
+    "templates/regional/(metro · metro_table …).html",
+    "frontend/regional/metro-board.ts",
+    "frontend/regional/css/metro.css"
+   ],
+   "worker": "fixer",
+   "model": "sonnet",
+   "effort": "high",
+   "done": [
+    "python -c \"import app; print(\\\"APP_OK\\\")\" 가 APP_OK",
+    "python -X utf8 tools/qa/clean_area.py regional 종료 0",
+    "python -X utf8 tools/qa/same_code.py tools/qa/moves/measurement/R14-r1.json 에서 다름이 계획서 3절의 손볼 것뿐",
+    "옛 템플릿으로 그린 HTML 이 글자 그대로 같다",
+    "npm run build 와 npm test 초록",
+    "python -X utf8 tools/qa/side_by_side.py regional 에서 다른 것 0(PC)"
+   ],
+   "watch": [
+    "30일 동안 한 번도 안 열렸고 메뉴에서 가는 길이 없다. 사장님 답이 오기 전에는 시작하지 않는다",
+    "빼기로 하면 표 R14-r1 에서 metro.py 줄을 지우고 NEW_VIEWS 에 넣지 않는다(옛 주소는 옛 코드로 계속 열린다)",
+    "옛 결함은 고치지 않고 계획서 8절에 더한다. 옛 파일은 한 줄도 고치지 않는다",
+    "안쪽 스크립트에 지방 주문판과 이름이 같은 함수가 있다(updateOrderStatus · toggleCompletedOrders 등). 몸이 글자까지 같으면 R14-r2 가 만든 파일을 가져다 쓰고, 다르면 이름을 달리 붙여 그대로 옮긴다. 하나로 합쳐 고쳐 쓰지 않는다",
+    "한글로 내보내는 글은 전부 한국 사람이 평소에 쓰는 말로 쓴다. 화면 글은 옛 화면의 글자 그대로 둔다"
+   ]
+  },
+  {
+   "id": "R14-g3",
+   "title": "지도 화면(템플릿 3,110줄 · 스크립트 셋 · CSS). 한 화면이라 나누지 않는다",
+   "depends": [
+    "R14-g1",
+    "R14-g2"
+   ],
+   "old_lines": 5150,
+   "by_hand": 1255,
+   "old_files": [
+    "templates/measurement/map_view.html",
+    "static/js/measurement/map-view-kakao.js",
+    "static/js/measurement/map-mobile-sheet.js",
+    "static/js/measurement/map-urgent-bridge.js",
+    "static/css/measurement/map-mobile.css · foms-route-strip.css"
+   ],
+   "new_files": [
+    "templates/site_map/(page · side_list · detail · edit_windows · phone_sheet …).html",
+    "frontend/site_map/(kakao-map-1…5 · map-page-1…7 · phone-sheet-1 · 2 · urgent-bridge).ts",
+    "frontend/site_map/css/(map-1 · 2 · 3 · phone-1 · 2).css"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "node tools/qa/move_script.mjs tools/qa/moves/measurement/R14-g3.json 종료 0",
+    "node tools/qa/same_script.mjs tools/qa/moves/measurement/R14-g3.json 에서 다름이 한도 때문에 나눈 함수뿐",
+    "npm run build 와 npm test 초록",
+    "python -X utf8 tools/qa/clean_area.py site_map 종료 0",
+    "python -X utf8 tools/qa/side_by_side.py site_map 에서 다른 것 0(카카오를 막은 채 PC · 휴대폰)",
+    "python -X utf8 tools/qa/same_styles.py site_map 에서 다른 것 0",
+    "준비물 서버에서 바깥 요청 0, 서버가 만든 지도가 뜬다",
+    "스테이징에서 진짜 카카오 지도로 핀 · 겹친 자리 · 길 찾기 · 주소 고치기 · 담당 바꾸기 · 휴대폰 아래 창을 눌러 본 기록(옛 · 새 나란히 찍은 그림)"
+   ],
+   "watch": [
+    "옛 화면이 시안이다",
+    "카카오 SDK 싣기는 바탕의 kakao-sdk 로. window.__FOMS_KAKAO_SDK 와 FOMS_DEBUG 는 옛 이름 그대로 남긴다(도면 구역 스크립트가 읽는다)",
+    "카카오 열쇠를 템플릿 · TS 에 글자로 적지 않는다. 서버가 설정에서 읽어 data-* 로 준다",
+    "서비스 워커가 Playwright 의 바꿔치기를 막는다. service_workers=block 으로 띄운다",
+    "map-urgent-bridge.js 는 회사 지식 화면이 빌려 싣는다. 옛 파일을 지우지 않는다",
+    "모자라면 Fable 로 올리고 까닭을 한 줄 알린다",
+    "옛 결함은 고치지 않고 계획서 8절에 더한다. 옛 파일은 한 줄도 고치지 않는다",
+    "한글로 내보내는 글은 전부 한국 사람이 평소에 쓰는 말로 쓴다. 화면 글은 옛 화면의 글자 그대로 둔다"
+   ]
+  },
+  {
+   "id": "R14-f1",
+   "title": "태블릿 실측 양식(왼쪽 목록 + 오른쪽 양식)과 셸에서 하나만 싣기",
+   "depends": [
+    "R14-m2"
+   ],
+   "old_lines": 4510,
+   "by_hand": 1029,
+   "old_files": [
+    "static/js/foms/tablet-measure-form.js",
+    "static/js/foms/tablet-measurement.js",
+    "static/css/foundation/foms-tablet-measurement.css",
+    "templates/partials/shared/layout_scripts.html",
+    "templates/partials/shared/css_bundles/foms-tablet-bundle.html"
+   ],
+   "new_files": [
+    "frontend/measure_form/(form-1…12 · sheet-1 · 2).ts",
+    "frontend/measure_form/css/(form-1 · 2 · 3).css",
+    "templates/partials/shared/layout_scripts.html · foms-tablet-bundle.html(한 줄씩)"
+   ],
+   "worker": "fixer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "node tools/qa/move_script.mjs tools/qa/moves/measurement/R14-f1.json 종료 0",
+    "node tools/qa/same_script.mjs tools/qa/moves/measurement/R14-f1.json 에서 다름이 한도 때문에 나눈 함수뿐",
+    "npm run build 와 npm test 초록",
+    "python -X utf8 tools/qa/clean_area.py measure_form 종료 0",
+    "python -X utf8 tools/qa/side_by_side.py measure_form 에서 다른 것 0(태블릿 가로)",
+    "칸 고치기 · 사진 올리기 · 저장 · 실측 완료 뒤 주문 자료(structured_data)가 옛것과 글자 그대로 같다",
+    "옛 양식 + 새 실측 현황, 새 양식 + 옛 실측 현황 두 조합이 된다",
+    "스위치가 꺼진 사람에게는 옛 스크립트만, 켜진 사람에게는 새 것만 실린다"
+   ],
+   "watch": [
+    "돈 셈이 들어 있다(buildConversionText 등). 판정 그대로만 받는다. 나눠야 하면 같은 값을 넣어 답을 견주는 시험부터 쓴다",
+    "바깥으로 나가는 단추(채널톡 · 알림톡 · 공유 문자)는 준비물 서버에서만 누른다",
+    "공장 · 현장 태블릿은 펜으로 쓴다. 닿는 자리 크기를 줄이지 않는다",
+    "layout_scripts.html 과 태블릿 CSS 묶음은 모든 화면에 실린다. 고치기 전에 총괄에 알리고 한 줄만 고친다",
+    "아이폰 · 안드로이드 자판 규칙을 건드리지 않는다",
+    "옛 결함은 고치지 않고 계획서 8절에 더한다. 옛 파일은 한 줄도 고치지 않는다",
+    "한글로 내보내는 글은 전부 한국 사람이 평소에 쓰는 말로 쓴다. 화면 글은 옛 화면의 글자 그대로 둔다"
+   ]
+  },
+  {
+   "id": "R14-z1",
+   "title": "덩이마다 전체 견주기와 켜기 준비(고치지 않고 보고만)",
+   "depends": [
+    "R14-m3",
+    "R14-m4",
+    "R14-m5",
+    "R14-r2",
+    "R14-r3",
+    "R14-g3",
+    "R14-f1"
+   ],
+   "old_lines": 0,
+   "by_hand": 0,
+   "old_files": [
+    "foms/areas/measure/ · regional/ · site_map/",
+    "frontend/measure/ · regional/ · site_map/ · measure_form/"
+   ],
+   "new_files": [],
+   "worker": "reviewer",
+   "model": "opus",
+   "effort": "high",
+   "done": [
+    "python -X utf8 tools/qa/feature_match.py measure (regional · site_map · measure_form 도) 종료 0",
+    "python -X utf8 tools/qa/before_after.py measure 에서 다른 것 0(SQL 횟수가 늘어도 다름) · python -X utf8 tools/qa/side_by_side.py measure 에서 다른 것 0(PC · 태블릿 · 휴대폰) (덩이마다)",
+    "주소 17개마다 권한 없는 사람이 못 들어온다는 것이 옛것과 같다",
+    "스위치를 넘기는 순간과 열린 탭(switch_moment.py · open_tabs.py)에서 다른 것 0",
+    "속도 표(캐시가 빈 때 · 찬 때)",
+    "same_code.py · same_script.mjs 가 CI 에 걸려 있고, 옛 함수를 한 줄 고치면 빨개지는 것을 본다"
+   ],
+   "watch": [
+    "덩이가 끝나는 대로 따로 돌린다(지도가 먼저 끝나면 지도만)",
+    "결과를 받은 대로 믿지 않고 장면 수와 돌린 명령을 보고에 적는다",
+    "보안에 닿는 것은 공개 문서가 아니라 총괄에 따로 알린다",
+    "한글로 내보내는 글은 전부 한국 사람이 평소에 쓰는 말로 쓴다. 화면 글은 옛 화면의 글자 그대로 둔다"
+   ]
+  }
+ ]
+}

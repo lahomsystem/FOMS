@@ -1,0 +1,13 @@
+이름	무엇을 하는 것	쓰는 곳	비슷한 옛 코드
+foms.core.auth:get_user_by_id	번호로 사용자 한 사람을 읽는다	as_visits/routes 의 접수 · 기록 · 일정 연결 · 영업 택배 · 불량 · 방문 없이 종료(일곱 파일)	foms.web.auth:get_user_by_id
+옛 위 층(foms.api · foms.web)에 사는 남의 구역 함수를 빌려 부르는 길	새 구역은 foms.api · foms.web 을 부르면 clean_area 에 걸린다. 주인 구역이 service 로 내려 주기 전까지 빌려 부를 자리(또는 규칙의 예외 표)	as_visits/routes/register.py(시공방 알림 push_as_room_after_register · is_construction_member) · routes/register_run.py(주문의 _finalize_draft_state) · as_board/routes/page.py(기사 폰 갈래 installer_phone_response)	foms.api.cs.as_construction_push · foms.api.erp_orders_structured · foms.web.cs.as_installer_page
+foms.core 의 기억 도구(크기 한도가 있는 작은 캐시)	같은 글을 다시 다듬지 않게 결과를 기억한다. 새 규칙은 lru_cache 를 막는다	as_visits/service/content.py(sanitize_as_content_html)	foms.services.as_content_safety:_sanitize_as_content_html_cached(functools.lru_cache)
+foms.core.db 의 잠금 기다림 한도	주문 줄을 잠글 때 오래 기다리지 않고 '다른 사람이 저장 중'이라고 답한다	as_visits/routes 의 저장 주소 전부	foms.platform.db_lock_timeout
+foms.core.order_doc 의 요청 열쇠 받기	같은 요청을 두 번 받아도 한 번만 적는다(요청 지문 · 열쇠 · 정책 이름을 넘긴다)	as_visits/routes/answers.py:_run_sd_mutation · service/cycle_run.py:_run_as_command	foms.services.orders.revision:execute_order_mutation(지금도 core 가 다시 내보낸다 — 인자가 다 넘어가는지 확인만)
+조각 답의 머리글 붙이기	화면 조각을 줄 때 버전 · 캐시 머리글을 붙인다(넷째 구역 4-3 과 같은 것)	as_board/routes/page.py	foms.services.erp_shell_http · foms.services.ept_b7_profile
+현황판 · 출고 목록 캐시 비우기	AS 를 저장하면 도면 작업실 · 출고 추천 목록의 캐시를 비운다(넷째 구역 4-1 과 같은 약속: 옛 도구를 그대로 부른다)	as_visits/service/save.py	foms.services.common.dashboard_cache:invalidate_dashboard_families · foms.services.shipment.shipment_as_recommendation_cache
+frontend/shell 의 알림 띠 · 사유 묻는 창 · 사진 크게 보기 · 올리기 진행 · 화면 배율	옛 전역 이름(fomsShowToast · FomsReasonSheet · GlobalImageViewer · fomsUploadOrderAttachmentsBatch · fomsUiZoom · escapeHtml)을 import 로 쓰게 해 준다	frontend/as_board 전부	static/js/runtime/upload-progress.js · static/js/foms/foms-reason-sheet.js 등(shell/shared-scripts.ts 가 이미 해 주는지는 확인하지 못했다)
+frontend/shell 의 지도에서 일정 고르기	주변 일정 찾기 창이 쓰는 지도 도구	frontend/as_board/nearby.ts	static/js/common/foms-schedule-map.js(FOMS_SCHEDULE_MAP)
+구역 사이에 함께 쓰는 화면 조각을 내놓는 길	새 규칙은 남의 구역 TS 를 import 못 하고 window 전역도 못 쓴다. 한 구역이 만든 창을 다른 구역 화면이 띄울 길이 필요하다	AS 가 내놓는 것: 접수 전 확인 창(시공 · 주문이 띄움) · AS방 보내기 확인 창(주문) · 접수 취소 · 방문 없이 종료 창(주문) · 사진 차례 바꾸기(주문 · 협력사). AS 가 받는 것: 도면 부탁 창(도면)	window.FomsAsFinishAsk · window.fomsConfirmAndSendAsPush · static/js/orders/erp-as-cancel.js
+화면이 이미 묶였는지 알리는 표시를 구역 사이에 나누는 길	출고의 태블릿 창이 AS 기록 창 스크립트가 이미 묶였는지 읽는다	frontend/as_board/timeline.ts ↔ 출고 static/js/shipment/tablet-ship-sheet.js	window.__FOMS_AS_TIMELINE_BOUND
+미리 데우는 템플릿 목록에 새 이름 더하기	서버가 켜질 때 큰 템플릿을 미리 읽어 첫 요청을 빠르게 한다	templates/as_board/*.html 다섯	foms/services/common/template_warm.py

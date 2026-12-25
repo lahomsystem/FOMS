@@ -1,0 +1,206 @@
+{
+  "moves": {
+    "foms/areas/measure/schemas/filters.py": {
+      "about": "실측 현황 주소에 붙은 거르는 값(날짜 · 기간 · 담당 · 찾는 말)을 읽는다.",
+      "from": [
+        "foms/services/measurement_dashboard_filters.py:*"
+      ]
+    },
+    "foms/areas/measure/schemas/visit_time.py": {
+      "about": "적어 둔 실측 방문 시간 글에서 오전 · 오후 · 몇 시인지 읽는다. 예정값일 뿐이다.",
+      "from": [
+        "foms/services/measurement_time.py:*"
+      ]
+    },
+    "foms/areas/measure/schemas/dates.py": {
+      "about": "주문 한 건에 적힌 실측 날짜를 모두 모은다.",
+      "from": [
+        "foms/services/measurement_dates.py:*"
+      ]
+    },
+    "foms/areas/measure/schemas/region.py": {
+      "about": "주소에서 시 · 도와 시 · 군 · 구를 읽어 가까운 곳끼리 묶을 차례를 정한다.",
+      "from": [
+        "foms/api/measurement/routes.py:normalize_address_for_sort",
+        "foms/api/measurement/routes.py:MEASUREMENT_SIGUNGU_SUFFIXES",
+        "foms/api/measurement/routes.py:MEASUREMENT_SIDO_NAMES",
+        "foms/api/measurement/routes.py:MEASUREMENT_SIDO_ORDER",
+        "foms/api/measurement/routes.py:MEASUREMENT_SIGUNGU_TO_SIDO",
+        "foms/api/measurement/routes.py:MEASUREMENT_SIGUNGU_ALIASES",
+        "foms/api/measurement/routes.py:measurement_region_key",
+        "foms/api/measurement/routes.py:_measurement_sigungu_token",
+        "foms/api/measurement/routes.py:annotate_measurement_case_groups",
+        "foms/api/measurement/routes.py:measurement_sido_rank",
+        "foms/api/measurement/routes.py:measurement_case_sort_key"
+      ]
+    },
+    "foms/areas/measure/schemas/visit_marks.py": {
+      "about": "주문 문서에 적는 '다녀옴' 표시를 읽고 고친다.",
+      "from": [
+        "foms/services/measurement/visit_check.py:MEASUREMENT_VISITS_KEY",
+        "foms/services/measurement/visit_check.py:MEASUREMENT_VISITS_CAP",
+        "foms/services/measurement/visit_check.py:UNASSIGNED_MANAGER_LABEL",
+        "foms/services/measurement/visit_check.py:_ISO_DATE_RE",
+        "foms/services/measurement/visit_check.py:normalize_visit_date",
+        "foms/services/measurement/visit_check.py:_visits_of",
+        "foms/services/measurement/visit_check.py:visit_entry",
+        "foms/services/measurement/visit_check.py:is_visit_marked",
+        "foms/services/measurement/visit_check.py:apply_visit_mark"
+      ]
+    },
+    "foms/areas/measure/schemas/color_slots.py": {
+      "about": "실측 담당마다 줄 색 칸을 정한다.",
+      "from": [
+        "foms/services/measurement/manager_color.py:MANAGER_COLOR_SLOT_COUNT",
+        "foms/services/measurement/manager_color.py:MANAGER_COLOR_TEAM",
+        "foms/services/measurement/manager_color.py:manager_color_key",
+        "foms/services/measurement/manager_color.py:build_manager_color_slots",
+        "foms/services/measurement/manager_color.py:manager_color_slot"
+      ]
+    },
+    "foms/areas/measure/queries/people.py": {
+      "about": "색 칸을 줄 영업팀 사람과, 당일 실측 알림을 보낸 주문을 DB 에서 읽는다.",
+      "from": [
+        "foms/services/measurement/manager_color.py:load_manager_color_slots",
+        "foms/services/measurement/same_day_mark.py:*"
+      ]
+    },
+    "foms/areas/measure/queries/scope.py": {
+      "about": "실측 현황에 올릴 주문의 범위와 날짜 조건을 만든다.",
+      "from": [
+        "foms/services/measurement_read_model.py:measurement_dashboard_order_clause",
+        "foms/services/measurement_read_model.py:apply_measurement_dashboard_order_scope",
+        "foms/services/measurement_read_model.py:measurement_schedule_on_dates",
+        "foms/services/measurement_read_model.py:MEASUREMENT_MAIN_DISPLAY_CAP",
+        "foms/services/measurement_read_model.py:MEASUREMENT_MAIN_SEED_LIMIT",
+        "foms/services/measurement_read_model.py:fetch_measurement_main_seed_rows",
+        "foms/services/measurement_read_model.py:_build_measurement_raw_match_filter"
+      ]
+    },
+    "foms/areas/measure/queries/undated.py": {
+      "about": "실측 날짜가 아직 없는 주문을 DB 에서 찾는다.",
+      "from": [
+        "foms/services/measurement_undated.py:MEASUREMENT_UNDATED_SCAN_BATCH",
+        "foms/services/measurement_undated.py:MEASUREMENT_UNDATED_SCAN_LIMIT",
+        "foms/services/measurement_undated.py:MEASUREMENT_UNDATED_DISPLAY_CAP",
+        "foms/services/measurement_undated.py:_EXCLUDED_STATUS_VALUES",
+        "foms/services/measurement_undated.py:_EXCLUDED_STAGE_CODES",
+        "foms/services/measurement_undated.py:_EXCLUDED_STAGE_BASE",
+        "foms/services/measurement_undated.py:_with_json_quoted_variants",
+        "foms/services/measurement_undated.py:EXCLUDED_STAGE_SQL_VALUES",
+        "foms/services/measurement_undated.py:measurement_undated_clause",
+        "foms/services/measurement_undated.py:apply_measurement_undated_sql_scope",
+        "foms/services/measurement_undated.py:_build_measurement_undated_query"
+      ]
+    },
+    "foms/areas/measure/service/manager_colors.py": {
+      "about": "실측 담당의 바탕색 · 글자색 · 줄 서는 차례를 정한다.",
+      "from": [
+        "foms/services/measurement_manager_colors.py:*"
+      ]
+    },
+    "foms/areas/measure/service/glance.py": {
+      "about": "휴대폰 한눈 목록을 담당마다 묶고, 현장 메모 한 줄을 만든다.",
+      "from": [
+        "foms/services/measurement/visit_check.py:_manager_key",
+        "foms/services/measurement/visit_check.py:_manager_label",
+        "foms/services/measurement/visit_check.py:_phone_present",
+        "foms/services/measurement/visit_check.py:_row_visit_time",
+        "foms/services/measurement/visit_check.py:build_measurement_glance_groups",
+        "foms/services/measurement/site_memo.py:*"
+      ]
+    },
+    "foms/areas/measure/service/panel.py": {
+      "about": "날짜 칸마다 실측 건수와 품목 묶음을 셈한다.",
+      "from": [
+        "foms/services/measurement_read_model.py:_order_is_regional_for_panel",
+        "foms/services/measurement_read_model.py:_accumulate_measurement_panel_date_counts",
+        "foms/services/measurement_read_model.py:panel_date_count_fields",
+        "foms/services/measurement_read_model.py:compute_measurement_panel_assembly",
+        "foms/services/measurement_read_model.py:compute_measurement_product_items_build"
+      ]
+    },
+    "foms/areas/measure/service/main_rows.py": {
+      "about": "실측 현황 표의 줄을 만든다.",
+      "from": [
+        "foms/services/measurement_read_model.py:compute_measurement_main_rows_blob",
+        "foms/services/measurement_read_model.py:hydrate_measurement_main_rows",
+        "foms/services/measurement_read_model.py:_order_matches_measurement_window",
+        "foms/services/measurement_read_model.py:_build_measurement_dates_for_display",
+        "foms/services/measurement_read_model.py:build_measurement_main_rows"
+      ]
+    },
+    "foms/areas/measure/service/undated.py": {
+      "about": "실측 날짜가 없는 주문을 목록 줄로 만든다.",
+      "from": [
+        "foms/services/measurement_undated.py:is_measurement_undated",
+        "foms/services/measurement_undated.py:resolve_manager_name",
+        "foms/services/measurement_undated.py:resolve_measurement_undated_status_label",
+        "foms/services/measurement_undated.py:build_measurement_undated_row",
+        "foms/services/measurement_undated.py:_passes_measurement_undated_python_filters",
+        "foms/services/measurement_undated.py:collect_measurement_undated_orders",
+        "foms/services/measurement_undated.py:build_measurement_undated_payload"
+      ]
+    },
+    "foms/areas/measure/routes/page.py": {
+      "about": "실측 현황 화면의 주소.",
+      "from": [
+        "foms/web/measurement/dashboard.py:MEASUREMENT_SALES_DELIVERY_CAP",
+        "foms/web/measurement/dashboard.py:_erp_order_search_filter",
+        "foms/web/measurement/dashboard.py:_naver_dispatch_preview",
+        "foms/web/measurement/dashboard.py:_build_panel_delivery_counts",
+        "foms/web/measurement/dashboard.py:_manager_name_for_sort",
+        "foms/web/measurement/dashboard.py:_build_measurement_manager_options",
+        "foms/web/measurement/dashboard.py:_sort_rows_by_manager",
+        "foms/web/measurement/dashboard.py:_build_tablet_card_view",
+        "foms/web/measurement/dashboard.py:erp_measurement_dashboard"
+      ]
+    },
+    "foms/areas/measure/routes/api.py": {
+      "about": "실측 현황이 부르는 주소(날짜 요약 · 칸 고치기 · 날짜 없는 주문).",
+      "from": [
+        "foms/api/measurement/routes.py:MEASUREMENT_PANEL_SAFETY_CAP",
+        "foms/api/measurement/routes.py:api_erp_measurement_summary",
+        "foms/api/measurement/routes.py:MEASUREMENT_UPDATE_FIELDS",
+        "foms/api/measurement/routes.py:MEASUREMENT_FIELD_EVENT",
+        "foms/api/measurement/routes.py:MEASUREMENT_POLICY_ID",
+        "foms/api/measurement/routes.py:api_erp_measurement_update",
+        "foms/api/measurement/routes.py:api_erp_measurement_undated"
+      ]
+    },
+    "foms/areas/measure/routes/visit.py": {
+      "about": "실측 '다녀옴' 표시를 켜고 끄는 주소.",
+      "from": [
+        "foms/api/orders/measurement_visit.py:MEASUREMENT_VISIT_POLICY_ID",
+        "foms/api/orders/measurement_visit.py:MEASUREMENT_VISIT_MARKED",
+        "foms/api/orders/measurement_visit.py:MEASUREMENT_VISIT_UNMARKED",
+        "foms/api/orders/measurement_visit.py:_ERR_DATE",
+        "foms/api/orders/measurement_visit.py:_ERR_DONE",
+        "foms/api/orders/measurement_visit.py:_ERR_NOT_FOUND",
+        "foms/api/orders/measurement_visit.py:_ERR_IF_MATCH",
+        "foms/api/orders/measurement_visit.py:_ERR_SERVER",
+        "foms/api/orders/measurement_visit.py:_fail",
+        "foms/api/orders/measurement_visit.py:_by_name",
+        "foms/api/orders/measurement_visit.py:_mutation_hashes",
+        "foms/api/orders/measurement_visit.py:_visit_data",
+        "foms/api/orders/measurement_visit.py:_add_audit",
+        "foms/api/orders/measurement_visit.py:_NoVisitChange",
+        "foms/api/orders/measurement_visit.py:_invalidate_measurement_caches",
+        "foms/api/orders/measurement_visit.py:measurement_visit_response"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db",
+    "foms.web.auth:login_required": "foms.core.auth:login_required",
+    "foms.web.auth:log_access": "foms.core.auth:log_access"
+  },
+  "lift_imports": true,
+  "drop_decorators": [
+    "erp_measurement_dashboard_bp.route",
+    "dashboards_bp.route",
+    "erp_measurement_bp.route",
+    "erp_map_bp.route",
+    "regional_share_bp.route"
+  ]
+}

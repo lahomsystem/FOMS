@@ -1,0 +1,173 @@
+{
+  "moves": {
+    "foms/areas/crew_pay/service/settings_phone.py": {
+      "about": "기사님 폰 화면 설정과 계정 연결을 다듬는다.",
+      "from": [
+        "foms/services/installer_pay/settings_phone.py:*"
+      ]
+    },
+    "foms/areas/crew_pay/service/distance.py": {
+      "about": "현장까지 거리를 읽고 잰다.",
+      "from": [
+        "foms/services/installer_pay/distance.py:*"
+      ]
+    },
+    "foms/areas/crew_pay/service/export.py": {
+      "about": "한 달 시공비를 엑셀 표로 만든다.",
+      "from": [
+        "foms/services/installer_pay/export.py:*"
+      ]
+    },
+    "foms/areas/crew_pay/service/inquiry_lines.py": {
+      "about": "문의한 줄이 본인 줄인지 가린다.",
+      "from": [
+        "foms/services/installer_pay/inquiry_lines.py:*"
+      ]
+    },
+    "foms/areas/crew_pay/service/phone_view_lines.py": {
+      "about": "기사님 폰 화면의 날짜별 줄을 만든다.",
+      "from": [
+        "foms/services/installer_pay/phone_view_lines.py:*"
+      ]
+    },
+    "foms/areas/crew_pay/service/home_card.py": {
+      "about": "시공 홈에 보일 시공비 카드를 만든다.",
+      "from": [
+        "foms/services/installer_pay/home_card.py:*"
+      ]
+    },
+    "foms/areas/crew_pay/service/settings.py": {
+      "about": "시공비 설정을 다듬고 읽고 저장한다.",
+      "from": [
+        "foms/services/installer_pay/settings.py:TAX_TYPES",
+        "foms/services/installer_pay/settings.py:NAME_MAX",
+        "foms/services/installer_pay/settings.py:KEY_MAX",
+        "foms/services/installer_pay/settings.py:MONEY_MAX",
+        "foms/services/installer_pay/settings.py:REGION_MAX",
+        "foms/services/installer_pay/settings.py:UNIT_MAX",
+        "foms/services/installer_pay/settings.py:DEFAULT_EXTRA_UNIT",
+        "foms/services/installer_pay/settings.py:MIN_DAY_UNITS_MAX",
+        "foms/services/installer_pay/settings.py:_DATE_RE",
+        "foms/services/installer_pay/settings.py:InstallerPaySettingsError",
+        "foms/services/installer_pay/settings.py:default_settings",
+        "foms/services/installer_pay/settings.py:_text",
+        "foms/services/installer_pay/settings.py:_money",
+        "foms/services/installer_pay/settings.py:_int_or_none",
+        "foms/services/installer_pay/settings.py:_date",
+        "foms/services/installer_pay/settings.py:_min_day_units",
+        "foms/services/installer_pay/settings.py:_clean_rates",
+        "foms/services/installer_pay/settings.py:_clean_extras",
+        "foms/services/installer_pay/settings.py:_clean_as_items",
+        "foms/services/installer_pay/settings.py:_clean_version",
+        "foms/services/installer_pay/settings.py:_clean_rules",
+        "foms/services/installer_pay/settings.py:_clean_height_rules",
+        "foms/services/installer_pay/settings.py:_clean_freight_regions",
+        "foms/services/installer_pay/settings.py:_clean_workers",
+        "foms/services/installer_pay/settings.py:_clean_origin",
+        "foms/services/installer_pay/settings.py:_phone_fields",
+        "foms/services/installer_pay/settings.py:_with_defaults",
+        "foms/services/installer_pay/settings.py:normalize_settings",
+        "foms/services/installer_pay/settings.py:_version",
+        "foms/services/installer_pay/settings.py:_value_from_row",
+        "foms/services/installer_pay/settings.py:load_settings",
+        "foms/services/installer_pay/settings.py:load_settings_locked",
+        "foms/services/installer_pay/settings.py:save_settings"
+      ]
+    },
+    "foms/areas/crew_pay/schemas/settings_key.py": {
+      "about": "시공비 설정이 저장된 줄의 이름.",
+      "from": [
+        "foms/services/installer_pay/settings.py:SETTINGS_KEY"
+      ]
+    },
+    "foms/areas/crew_pay/queries/settings.py": {
+      "about": "시공비 설정 줄을 DB 에서 읽는다.",
+      "from": [
+        "foms/services/installer_pay/settings.py:_row as settings_row"
+      ]
+    },
+    "foms/areas/crew_pay/service/inquiries.py": {
+      "about": "기사님 문의를 받고 답한다.",
+      "from": [
+        "foms/services/installer_pay/inquiries.py:OPEN",
+        "foms/services/installer_pay/inquiries.py:DONE",
+        "foms/services/installer_pay/inquiries.py:REASONS",
+        "foms/services/installer_pay/inquiries.py:LINE_KINDS",
+        "foms/services/installer_pay/inquiries.py:MAX_MESSAGE",
+        "foms/services/installer_pay/inquiries.py:MAX_ANSWER",
+        "foms/services/installer_pay/inquiries.py:_MONTH_RE",
+        "foms/services/installer_pay/inquiries.py:_DAY_RE",
+        "foms/services/installer_pay/inquiries.py:MSG_UNLINKED",
+        "foms/services/installer_pay/inquiries.py:MSG_BAD_MONTH",
+        "foms/services/installer_pay/inquiries.py:MSG_BAD_REASON",
+        "foms/services/installer_pay/inquiries.py:MSG_BAD_LINE",
+        "foms/services/installer_pay/inquiries.py:MSG_LONG",
+        "foms/services/installer_pay/inquiries.py:MSG_ANSWER_EMPTY",
+        "foms/services/installer_pay/inquiries.py:MSG_ANSWER_LONG",
+        "foms/services/installer_pay/inquiries.py:MSG_NOT_FOUND",
+        "foms/services/installer_pay/inquiries.py:MSG_ALREADY_DONE",
+        "foms/services/installer_pay/inquiries.py:InquiryError",
+        "foms/services/installer_pay/inquiries.py:valid_month",
+        "foms/services/installer_pay/inquiries.py:linked_worker_name",
+        "foms/services/installer_pay/inquiries.py:_text",
+        "foms/services/installer_pay/inquiries.py:clean_line_ref",
+        "foms/services/installer_pay/inquiries.py:_stamp",
+        "foms/services/installer_pay/inquiries.py:inquiry_view",
+        "foms/services/installer_pay/inquiries.py:_worker_names",
+        "foms/services/installer_pay/inquiries.py:create_inquiry",
+        "foms/services/installer_pay/inquiries.py:list_mine",
+        "foms/services/installer_pay/inquiries.py:list_month",
+        "foms/services/installer_pay/inquiries.py:answer_inquiry"
+      ]
+    },
+    "foms/areas/crew_pay/service/phone_view.py": {
+      "about": "기사님 폰 화면에 보일 한 달을 만든다(본인 명세만 읽는다).",
+      "from": [
+        "foms/services/installer_pay/phone_view.py:*"
+      ]
+    },
+    "foms/areas/crew_pay/service/inquiry_notice.py": {
+      "about": "문의가 오거나 답이 달리면 알림을 보낸다.",
+      "from": [
+        "foms/services/notifications/installer_pay_inquiry_notice.py:logger",
+        "foms/services/notifications/installer_pay_inquiry_notice.py:_FACT_KIND",
+        "foms/services/notifications/installer_pay_inquiry_notice.py:_facts",
+        "foms/services/notifications/installer_pay_inquiry_notice.py:_reason_label",
+        "foms/services/notifications/installer_pay_inquiry_notice.py:notify_inquiry_created",
+        "foms/services/notifications/installer_pay_inquiry_notice.py:notify_inquiry_answered"
+      ]
+    },
+    "foms/areas/crew_pay/queries/users.py": {
+      "about": "문의에 쓸 사람 이름과 알림 받을 사람을 DB 에서 읽는다.",
+      "from": [
+        "foms/services/installer_pay/inquiries.py:_names_by_user as names_by_user",
+        "foms/services/notifications/installer_pay_inquiry_notice.py:_desk_user_ids as desk_user_ids"
+      ]
+    },
+    "foms/areas/crew_pay/service/linked.py": {
+      "about": "로그인한 계정이 어느 기사님 줄에 붙었는지 찾는다.",
+      "from": [
+        "foms/web/installer_pay.py:_G_LINKED_ATTR",
+        "foms/web/installer_pay.py:_settings_value",
+        "foms/web/installer_pay.py:_linked_keys",
+        "foms/web/installer_pay.py:_linked_names",
+        "foms/web/installer_pay.py:_LINKED_CACHE_TTL_SEC",
+        "foms/web/installer_pay.py:_LINKED_CACHE",
+        "foms/web/installer_pay.py:reset_linked_cache_for_tests",
+        "foms/web/installer_pay.py:_cached_linked_names",
+        "foms/web/installer_pay.py:_current_linked_name"
+      ]
+    }
+  },
+  "keep_calling": {
+    "db:get_db": "foms.core.db:get_db",
+    "foms.web.auth:login_required": "foms.core.auth:login_required"
+  },
+  "lift_imports": true,
+  "drop_decorators": [
+    "installer_pay_api_bp.route",
+    "sales_commission_api_bp.route",
+    "installer_pay_web_bp.route",
+    "sales_commission_web_bp.route"
+  ]
+}
