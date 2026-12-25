@@ -1,4 +1,13 @@
 /** 승인한 뒤 화면을 다시 받아도 보던 카드로 돌아가게 한다. */
+import { offer } from '../../shell/hub';
+
+/** 다시 읽기 전에 적어 두는 자리. */
+interface Place {
+  path: string;
+  y: number;
+  orderId: string;
+  at: number;
+}
 
 const RESTORE_KEY = 'foms:quest-approve:restore';
 const RESTORE_TTL_MS = 30 * 1000;
@@ -8,7 +17,7 @@ const HIGHLIGHT_MS = 2400;
  * 다시 읽은 뒤 돌아올 자리를 적어 둔다(sessionStorage 실패는 무시 — 복원만 못 할 뿐).
  * 같은 경로에서만, 그리고 방금 것만 복원한다(TTL).
  */
-export function rememberPlace(orderId) {
+export function rememberPlace(orderId: string): void {
   try {
     window.sessionStorage.setItem(
       RESTORE_KEY,
@@ -24,7 +33,7 @@ export function rememberPlace(orderId) {
   }
 }
 
-function takeRememberedPlace() {
+function takeRememberedPlace(): Place | null {
   let raw = null;
   try {
     raw = window.sessionStorage.getItem(RESTORE_KEY);
@@ -46,7 +55,7 @@ function takeRememberedPlace() {
 }
 
 /** 방금 처리한 카드를 잠깐 강조한다(클래스만 — 스타일은 foms-queue-card-v2.css). */
-function highlightCard(card) {
+function highlightCard(card: Element) {
   card.classList.add('is-foms-just-approved');
   window.setTimeout(function () {
     card.classList.remove('is-foms-just-approved');
@@ -59,9 +68,9 @@ function highlightCard(card) {
  * 담당 탭·묶음을 펼치고 줄로 스크롤한다. 실측 번들은 이 파일보다 늦게 실리므로 같은 값을
  * window.__fomsQuestApproveRestore 에도 남긴다. 듣는 쪽이 처리했으면 preventDefault 로 알린다.
  */
-function announceRestore(saved) {
+function announceRestore(saved: Place) {
   const detail = { orderId: saved.orderId, path: saved.path, at: Date.now() };
-  window.__fomsQuestApproveRestore = detail;
+  offer('__fomsQuestApproveRestore', detail, { forOldScripts: true });
   let evt;
   try {
     evt = new CustomEvent('foms:quest-approve:before-restore', { detail: detail, cancelable: true });
@@ -71,7 +80,7 @@ function announceRestore(saved) {
   return !document.dispatchEvent(evt);
 }
 
-export function restorePlace() {
+export function restorePlace(): void {
   const saved = takeRememberedPlace();
   if (!saved) return;
   if (saved.orderId && announceRestore(saved)) return;

@@ -21,13 +21,9 @@
     "frontend/order_changes/history/history.ts": {
       "about": "주문의 변경 이력을 보여 주고 되돌린다.",
       "from": [
-        "static/js/orders/order-change-history.js:restoreUrl",
         "static/js/orders/order-change-history.js:showMessage",
         "static/js/orders/order-change-history.js:buildChangeList",
         "static/js/orders/order-change-history.js:renderChangeSet",
-        "static/js/orders/order-change-history.js:appendRestoreControl",
-        "static/js/orders/order-change-history.js:openRestoreForm",
-        "static/js/orders/order-change-history.js:submitRestore",
         "static/js/orders/order-change-history.js:render",
         "static/js/orders/order-change-history.js:load"
       ]
@@ -38,6 +34,15 @@
         "static/js/orders/change-reason-stats.js:tile",
         "static/js/orders/change-reason-stats.js:render",
         "static/js/orders/change-reason-stats.js:load"
+      ]
+    },
+    "frontend/order_changes/history/restore.ts": {
+      "about": "바뀐 칸 하나를 예전 값으로 되돌린다.",
+      "from": [
+        "static/js/orders/order-change-history.js:restoreUrl",
+        "static/js/orders/order-change-history.js:appendRestoreControl",
+        "static/js/orders/order-change-history.js:openRestoreForm",
+        "static/js/orders/order-change-history.js:submitRestore"
       ]
     }
   }

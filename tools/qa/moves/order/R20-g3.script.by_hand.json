@@ -1,0 +1,54 @@
+{
+  "resolveCollected": {
+    "why": "안 쓰는 첫 인자의 이름만 _detail 로 바꿨다.",
+    "test": "tests/frontend/order_changes/g3.test.ts::까닭 창"
+  },
+  "openModal": {
+    "why": "길이 때문에 글 상자·기타 입력칸·고르기 처리를 따로 함수로 나눴다. 그려지는 창은 같다.",
+    "test": "tests/frontend/order_changes/g3.test.ts::까닭 창"
+  },
+  "showMessage": {
+    "why": "화면마다의 값을 바깥 변수 대신 인자(view)로 받는다.",
+    "test": "tests/frontend/order_changes/g3.test.ts::바뀐 내역"
+  },
+  "buildChangeList": {
+    "why": "화면마다의 값을 인자(view)로 받아 되돌리기 붙이기에 넘긴다.",
+    "test": "tests/frontend/order_changes/g3.test.ts::바뀐 내역"
+  },
+  "renderChangeSet": {
+    "why": "길이 때문에 머리 줄과 최초 입력 접기를 따로 함수로 나눴고 view 를 인자로 받는다.",
+    "test": "tests/frontend/order_changes/g3.test.ts::바뀐 내역"
+  },
+  "static/js/orders/order-change-history.js:render": {
+    "why": "화면마다의 값을 바깥 변수 대신 인자(view)로 받는다.",
+    "test": "tests/frontend/order_changes/g3.test.ts::바뀐 내역"
+  },
+  "static/js/orders/order-change-history.js:load": {
+    "why": "화면마다의 값을 view 에 담고, 되풀이되던 응답 확인을 readAnswer 로 모았다.",
+    "test": "tests/frontend/order_changes/g3.test.ts::바뀐 내역"
+  },
+  "static/js/orders/change-reason-stats.js:render": {
+    "why": "화면 요소를 바깥 변수 대신 인자(page)로 받는다.",
+    "test": "tests/frontend/order_changes/g3.test.ts::까닭 집계"
+  },
+  "static/js/orders/change-reason-stats.js:load": {
+    "why": "화면 요소를 바깥 변수 대신 인자(page)로 받는다.",
+    "test": "tests/frontend/order_changes/g3.test.ts::까닭 집계"
+  },
+  "restoreUrl": {
+    "why": "주문 번호를 바깥 변수 대신 view 에서 읽는다. restore.ts 로 옮겼다.",
+    "test": "tests/frontend/order_changes/g3.test.ts::바뀐 내역"
+  },
+  "appendRestoreControl": {
+    "why": "view 를 인자로 받는다. restore.ts 로 옮겼다.",
+    "test": "tests/frontend/order_changes/g3.test.ts::바뀐 내역"
+  },
+  "openRestoreForm": {
+    "why": "길이 때문에 단추와 입력칸 만들기를 따로 함수로 나눴고 view 를 인자로 받는다.",
+    "test": "tests/frontend/order_changes/g3.test.ts::바뀐 내역"
+  },
+  "submitRestore": {
+    "why": "응답 확인을 readAnswer 로 모으고, 토큰 함수는 ask 로 찾고, 다시 읽기는 view.reload 로 부른다.",
+    "test": "tests/frontend/order_changes/g3.test.ts::바뀐 내역"
+  }
+}

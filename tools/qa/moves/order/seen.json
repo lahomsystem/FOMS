@@ -1808,18 +1808,18 @@
   },
   "R20-g3.script": {
    "pairs": {
-    "static/js/orders/change-reason-stats.js:load → frontend/order_changes/history/stats.ts:load": {"old": "d3caf84efe480644", "new": "f82a82ed94ce389a", "verdict": "다름", "calls": {"rows.appendChild → rows.appendChild": ""}},
-    "static/js/orders/change-reason-stats.js:render → frontend/order_changes/history/stats.ts:render": {"old": "01c15a840bcf5e31", "new": "a6018d0b80e467ca", "verdict": "다름", "calls": {"summary.appendChild → summary.appendChild": "", "rows.appendChild → rows.appendChild": ""}},
-    "static/js/orders/change-reason-stats.js:tile → frontend/order_changes/history/stats.ts:tile": {"old": "06fd251cc1e3ff66", "new": "da9c90a75cd8d9d8", "verdict": "같음"},
-    "static/js/orders/order-change-history.js:appendRestoreControl → frontend/order_changes/history/history.ts:appendRestoreControl": {"old": "90e46ae25f736387", "new": "9eff64456b6433c7", "verdict": "다름"},
-    "static/js/orders/order-change-history.js:buildChangeList → frontend/order_changes/history/history.ts:buildChangeList": {"old": "30d47cb4485f6179", "new": "77ae54adc28324fc", "verdict": "같음"},
-    "static/js/orders/order-change-history.js:load → frontend/order_changes/history/history.ts:load": {"old": "adca50b8d1671610", "new": "5ae314cdc84e002e", "verdict": "다름"},
-    "static/js/orders/order-change-history.js:openRestoreForm → frontend/order_changes/history/history.ts:openRestoreForm": {"old": "888c22b2b7bf191d", "new": "afb1b271d7a24ef4", "verdict": "같음"},
-    "static/js/orders/order-change-history.js:render → frontend/order_changes/history/history.ts:render": {"old": "012477a26e713f40", "new": "48c673a91be0d75a", "verdict": "다름", "calls": {"container.appendChild → container.appendChild": ""}},
-    "static/js/orders/order-change-history.js:renderChangeSet → frontend/order_changes/history/history.ts:renderChangeSet": {"old": "32792c4ac245f76f", "new": "ddcbe9b583659a95", "verdict": "같음"},
-    "static/js/orders/order-change-history.js:restoreUrl → frontend/order_changes/history/history.ts:restoreUrl": {"old": "dd7c87a2379d84b9", "new": "6e10233671b7186f", "verdict": "다름"},
-    "static/js/orders/order-change-history.js:showMessage → frontend/order_changes/history/history.ts:showMessage": {"old": "ea3d8f06ee14c928", "new": "4ce925ea05eb57ff", "verdict": "다름", "calls": {"container.appendChild → container.appendChild": ""}},
-    "static/js/orders/order-change-history.js:submitRestore → frontend/order_changes/history/history.ts:submitRestore": {"old": "e84d864d93a47048", "new": "e346e37b2b2aa0c7", "verdict": "다름"},
+    "static/js/orders/change-reason-stats.js:load → frontend/order_changes/history/stats.ts:load": {"old": "d3caf84efe480644", "new": "6429102f41c80ec3", "verdict": "다름"},
+    "static/js/orders/change-reason-stats.js:render → frontend/order_changes/history/stats.ts:render": {"old": "01c15a840bcf5e31", "new": "b8061313946b5ed6", "verdict": "다름"},
+    "static/js/orders/change-reason-stats.js:tile → frontend/order_changes/history/stats.ts:tile": {"old": "06fd251cc1e3ff66", "new": "dd2ca2d6aee3e3da", "verdict": "선언만 다름"},
+    "static/js/orders/order-change-history.js:appendRestoreControl → frontend/order_changes/history/restore.ts:appendRestoreControl": {"old": "90e46ae25f736387", "new": "5d0a1c1082c5d45a", "verdict": "다름"},
+    "static/js/orders/order-change-history.js:buildChangeList → frontend/order_changes/history/history.ts:buildChangeList": {"old": "30d47cb4485f6179", "new": "aa2a1a2413feecb4", "verdict": "다름"},
+    "static/js/orders/order-change-history.js:load → frontend/order_changes/history/history.ts:load": {"old": "adca50b8d1671610", "new": "11b9de77c4b66cf0", "verdict": "다름"},
+    "static/js/orders/order-change-history.js:openRestoreForm → frontend/order_changes/history/restore.ts:openRestoreForm": {"old": "888c22b2b7bf191d", "new": "33d1ef7b22e1f905", "verdict": "다름", "calls": {"document.createElement → reasonInput": ""}},
+    "static/js/orders/order-change-history.js:render → frontend/order_changes/history/history.ts:render": {"old": "012477a26e713f40", "new": "0a90797b83b5069a", "verdict": "다름"},
+    "static/js/orders/order-change-history.js:renderChangeSet → frontend/order_changes/history/history.ts:renderChangeSet": {"old": "32792c4ac245f76f", "new": "8f0520a20a105baf", "verdict": "다름"},
+    "static/js/orders/order-change-history.js:restoreUrl → frontend/order_changes/history/restore.ts:restoreUrl": {"old": "dd7c87a2379d84b9", "new": "b65f98f525bcd0c5", "verdict": "다름"},
+    "static/js/orders/order-change-history.js:showMessage → frontend/order_changes/history/history.ts:showMessage": {"old": "ea3d8f06ee14c928", "new": "402847dd03382455", "verdict": "다름"},
+    "static/js/orders/order-change-history.js:submitRestore → frontend/order_changes/history/restore.ts:submitRestore": {"old": "e84d864d93a47048", "new": "bc102b13cf9f02b8", "verdict": "다름"},
     "static/js/orders/order-change-reason.js:CODES_ENDPOINT → frontend/order_changes/history/reason.ts:CODES_ENDPOINT": {"old": "a56348d883786b06", "new": "f6a4c41181d954fc", "verdict": "선언만 다름"},
     "static/js/orders/order-change-reason.js:activeHost → frontend/order_changes/history/reason.ts:activeHost": {"old": "9fa61ee906ed6957", "new": "9fa61ee906ed6957", "verdict": "선언만 다름"},
     "static/js/orders/order-change-reason.js:buildChoices → frontend/order_changes/history/reason.ts:buildChoices": {"old": "cb06af31592c1d39", "new": "d43f5acdcf38e608", "verdict": "선언만 다름"},
@@ -1827,17 +1827,18 @@
     "static/js/orders/order-change-reason.js:dismiss → frontend/order_changes/history/reason.ts:dismiss": {"old": "9d990370da6ed58e", "new": "ccd80a00ef286bcf", "verdict": "같음"},
     "static/js/orders/order-change-reason.js:loadCodes → frontend/order_changes/history/reason.ts:loadCodes": {"old": "d6efbd93389ddb70", "new": "3c3fa5159d4abc42", "verdict": "같음"},
     "static/js/orders/order-change-reason.js:openBanner → frontend/order_changes/history/reason.ts:openBanner": {"old": "e537c1efabc50a8c", "new": "230bce3b5bf04300", "verdict": "선언만 다름"},
-    "static/js/orders/order-change-reason.js:openModal → frontend/order_changes/history/reason.ts:openModal": {"old": "048684ef7922b8e7", "new": "1ee4f90c4020ac87", "verdict": "선언만 다름"},
+    "static/js/orders/order-change-reason.js:openModal → frontend/order_changes/history/reason.ts:openModal": {"old": "048684ef7922b8e7", "new": "2804d48fa50c04ee", "verdict": "다름", "calls": {"document.createElement → buildNoteBox": ""}},
     "static/js/orders/order-change-reason.js:pendingResolve → frontend/order_changes/history/reason.ts:pendingResolve": {"old": "86a9002fa3521eb6", "new": "86a9002fa3521eb6", "verdict": "선언만 다름"},
     "static/js/orders/order-change-reason.js:prompt → frontend/order_changes/history/reason.ts:prompt": {"old": "fdf0b665f6fbcf11", "new": "df2d813e53137433", "verdict": "같음"},
-    "static/js/orders/order-change-reason.js:resolveCollected → frontend/order_changes/history/reason.ts:resolveCollected": {"old": "1308972a122a79d5", "new": "d0ad5ad611b57a76", "verdict": "선언만 다름"},
+    "static/js/orders/order-change-reason.js:resolveCollected → frontend/order_changes/history/reason.ts:resolveCollected": {"old": "1308972a122a79d5", "new": "50c8f348506ad736", "verdict": "다름"},
     "static/js/orders/order-change-reason.js:settle → frontend/order_changes/history/reason.ts:settle": {"old": "d455f78baf69bc94", "new": "a78bfa167d09ee97", "verdict": "선언만 다름"},
     "static/js/orders/order-change-reason.js:submit → frontend/order_changes/history/reason.ts:submit": {"old": "b471407221097dd6", "new": "b7b51ed4b2c60a32", "verdict": "선언만 다름"}
    },
    "reads": {
-    "frontend/order_changes/history/history.ts": "84e9c9fd6987916e",
-    "frontend/order_changes/history/reason.ts": "4c0fd81652bfbe7b",
-    "frontend/order_changes/history/stats.ts": "4a6857a28477aa2f",
+    "frontend/order_changes/history/history.ts": "4c1306c6ac73dc6d",
+    "frontend/order_changes/history/reason.ts": "320d26f73e0802a3",
+    "frontend/order_changes/history/restore.ts": "a2b41a6ff68a8ee2",
+    "frontend/order_changes/history/stats.ts": "3662e53b0c134463",
     "static/js/orders/change-reason-stats.js": "28a65e3048046498",
     "static/js/orders/order-change-history.js": "2f342837c3902c4f",
     "static/js/orders/order-change-reason.js": "5eac6c522a700872"
@@ -1847,7 +1848,7 @@
     "static/js/orders/order-change-history.js": "94204793ab58d0db",
     "static/js/orders/order-change-reason.js": "b938e0b6399ac5da"
    },
-   "text": "959bd2daf753a63d"
+   "text": "812495160f8d4b33"
   },
   "R20-i1": {
    "pairs": {
@@ -3252,20 +3253,20 @@
     "static/js/foms/erp-quest-approve.js:RESTORE_KEY → frontend/order_quest/approve/place.ts:RESTORE_KEY": {"old": "030ddfede4d09ca6", "new": "b7618d863daac49c", "verdict": "선언만 다름"},
     "static/js/foms/erp-quest-approve.js:RESTORE_TTL_MS → frontend/order_quest/approve/place.ts:RESTORE_TTL_MS": {"old": "ed341e8819b3a114", "new": "b6b07a78809caaae", "verdict": "선언만 다름"},
     "static/js/foms/erp-quest-approve.js:SELECTOR → frontend/order_quest/approve/approve.ts:SELECTOR": {"old": "7c071b530e166012", "new": "636edb43216776ce", "verdict": "선언만 다름"},
-    "static/js/foms/erp-quest-approve.js:announceRestore → frontend/order_quest/approve/place.ts:announceRestore": {"old": "b3198bd817f1087f", "new": "f5b2b3ed64dc7413", "verdict": "선언만 다름"},
-    "static/js/foms/erp-quest-approve.js:approve → frontend/order_quest/approve/approve.ts:approve": {"old": "db3666ee1e9601b0", "new": "854504f0fb8810df", "verdict": "선언만 다름"},
+    "static/js/foms/erp-quest-approve.js:announceRestore → frontend/order_quest/approve/place.ts:announceRestore": {"old": "b3198bd817f1087f", "new": "d69e441ca299f7e4", "verdict": "다름"},
+    "static/js/foms/erp-quest-approve.js:approve → frontend/order_quest/approve/approve.ts:approve": {"old": "db3666ee1e9601b0", "new": "9f8e726ede7d8d55", "verdict": "다름"},
     "static/js/foms/erp-quest-approve.js:highlightCard → frontend/order_quest/approve/place.ts:highlightCard": {"old": "852ac471e027578f", "new": "76da224726248348", "verdict": "같음"},
-    "static/js/foms/erp-quest-approve.js:invalidateShellCache → frontend/order_quest/approve/approve.ts:invalidateShellCache": {"old": "3f7e7e73ac082c9e", "new": "532fde5ee0d05948", "verdict": "선언만 다름"},
+    "static/js/foms/erp-quest-approve.js:invalidateShellCache → frontend/order_quest/approve/approve.ts:invalidateShellCache": {"old": "3f7e7e73ac082c9e", "new": "c59c7f61fb491b52", "verdict": "다름"},
     "static/js/foms/erp-quest-approve.js:refreshAfterApprove → frontend/order_quest/approve/approve.ts:refreshAfterApprove": {"old": "e2a47dbc18342d2b", "new": "0ff24c10afc208c8", "verdict": "같음"},
     "static/js/foms/erp-quest-approve.js:rememberPlace → frontend/order_quest/approve/place.ts:rememberPlace": {"old": "e2612483706cebb9", "new": "9c74d12661a2a67f", "verdict": "같음"},
     "static/js/foms/erp-quest-approve.js:restorePlace → frontend/order_quest/approve/place.ts:restorePlace": {"old": "8bf5c4f38d827a4d", "new": "8f834211e361a658", "verdict": "선언만 다름"},
     "static/js/foms/erp-quest-approve.js:resultMessage → frontend/order_quest/approve/approve.ts:resultMessage": {"old": "37a9f1442f37c544", "new": "b27164b831bf3082", "verdict": "선언만 다름"},
     "static/js/foms/erp-quest-approve.js:takeRememberedPlace → frontend/order_quest/approve/place.ts:takeRememberedPlace": {"old": "fb72445c126edc77", "new": "f27bb86efdb3a102", "verdict": "선언만 다름"},
-    "static/js/foms/erp-quest-approve.js:toast → frontend/order_quest/approve/approve.ts:toast": {"old": "0c78e33a7fb30b11", "new": "7194e8090dcb35db", "verdict": "같음"}
+    "static/js/foms/erp-quest-approve.js:toast → frontend/order_quest/approve/approve.ts:toast": {"old": "0c78e33a7fb30b11", "new": "d8f2c659dabd7631", "verdict": "다름"}
    },
    "reads": {
-    "frontend/order_quest/approve/approve.ts": "3ffb2fb4a70cbcbe",
-    "frontend/order_quest/approve/place.ts": "3673e88cd3b0d732",
+    "frontend/order_quest/approve/approve.ts": "4610d0bd8d14709d",
+    "frontend/order_quest/approve/place.ts": "4d3dca1e48c8bbc0",
     "static/js/foms/erp-quest-approve.js": "53c2be9a3d34a54c"
    },
    "rest": {
