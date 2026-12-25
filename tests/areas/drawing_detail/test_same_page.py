@@ -13,7 +13,7 @@ import foms.web.drawing.workbench as old
 from db import db_session
 from models import Order, User
 from tests.areas.drawing_detail.detail_world import full, made, make
-from tests.areas.drawing_workbench.board_sides import Screen, with_sql
+from tests.areas.drawing_workbench.board_sides import Screen, text, with_sql
 from tests.areas.drawing_workbench.list_world import made as listed_order
 from tests.areas.drawing_workbench.list_world import scenes as listed_scenes
 
@@ -21,12 +21,13 @@ import foms.areas.drawing_detail.routes.detail_page as new  # isort: skip
 
 SCENES = ("가득", "가득 · 수정 요청", "가득 · 확정", "도면 한 장", "요청이 더 나중", "바뀐 것을 모두 봄", "공장 요청", "공장과 영업 요청",
           "전달 기록이 없음", "다른 시트를 기다림", "시공 대기", "날이 갈림", "취소한 제품", "AS", "재시공", "아무것도 없음", "담당이 여럿",
-          "번호가 글자", "파일 없는 전달")
+          "번호가 글자", "파일 없는 전달", "다른 시트를 기다림 · RETURNED · PRODUCTION", "다른 시트를 기다림 · TRANSFERRED · PRODUCTION",
+          "다른 시트를 기다림 · CONFIRMED · CONFIRM")
 PEOPLE = ("me", "other", "sales", "maker", "admin", "stray")
 #: 주소 뒤에 붙는 것. ``{number}`` 에는 주문 번호가 들어간다.
 ASKS = ("", "tab=requests", "tab= REQUESTS ", "tab=compare", "tab=모르는탭", "target_no=1", "target_no=2", "target_no=9", "target_no=0", "target_no=-1",
         "target_no=글자", "drawing_key=orders/{number}/drawing/2신발장.pdf", "drawing_key=orders/{number}/drawing/1장롱.png&target_no=2",
-        "drawing_key=없는도면", "drawing_key=없는도면&target_no=2", "drawing_key=drawing-4", "event_id=없는기록", "fix=r1", "tab=requests&fix=r1",
+        "drawing_key=없는도면", "drawing_key=없는도면&target_no=2", "drawing_key=drawing-4", "drawing_key= drawing-4 ", "event_id=없는기록", "fix=r1", "tab=requests&fix=r1",
         "tab=requests&fix=없음", "tab=requests&target_no=2")
 
 
@@ -76,6 +77,7 @@ def test_event_in_the_address_is_highlighted_the_same(screen: Screen, staff: Any
         for key in keys:
             shown = _open(screen, number, staff.me, f"event_id={key}{tab}")
             lit = [row["event_key"] for row in shown["history"] if row["is_highlight"]]
+            assert _open(screen, number, staff.me, f"event_id= {key} {tab}")["history"] == shown["history"]
             assert key in lit and len(lit) == (2 if tab and "REQUEST_REVISION" not in key else 1)
 
 
@@ -104,6 +106,29 @@ def test_missing_orders_go_back_to_the_list_the_same(screen: Screen, staff: Any)
     for number in (gone, erased, 999999):
         seen = _open(screen, number, staff.me)
         assert (seen["status"], seen["where"]) == (302, "/erp/drawing-workbench")
+    told = []
+    for code in (old, new):
+        with screen.client.session_transaction() as kept:
+            kept.pop("_flashes", None)
+        screen._once(code, "/erp/drawing-workbench/999999", None)
+        with screen.client.session_transaction() as kept:
+            told.append(kept.pop("_flashes"))
+    assert told == [[("warning", "주문을 찾을 수 없습니다.")]] * 2
+
+
+def test_page_without_a_viewer_is_the_same(screen: Screen, staff: Any) -> None:
+    """로그인 문 안쪽에서 보는 사람이 비어 있어도 같은 값을 만든다."""
+    number, seen = made(staff, "가득"), []
+    for code in (old, new):
+        passed: dict[str, Any] = {}
+        screen.patch.setattr(code, "render_template", lambda name, **given: passed.update(given) or name)
+        db_session.remove()
+        with screen.client.application.test_request_context("/"):
+            g.current_user = None
+            seen.append(with_sql(lambda: code.erp_drawing_workbench_detail.__wrapped__(order_id=number).status_code))
+            seen[-1] += ({name: text(value) for name, value in passed.items()},)
+    db_session.remove()
+    assert seen[0] == seen[1] and seen[0][2]["my_id"] == "0"
 
 
 def _stopped(screen: Screen, code: Any, number: int, who: Any, ask: str) -> tuple[Any, Any]:
@@ -139,7 +164,7 @@ def _same_even_if_broken(screen: Screen, number: int, who: Any, ask: str = "") -
     ({"drawing_transfer_history": [{"action": "REQUEST_REVISION", "target_drawing_number": "글자"}]}, True),
     ({"drawing_transfer_history": [{"action": "REQUEST_REVISION", "by_user_id": "²"}]}, True),
     ({"drawing_transfer_history": [{"action": "TRANSFER", "files": "글자", "by_user_id": "글자"}]}, False),
-    ({"assignments": "글자"}, True), ({"drawing": "글자"}, False)])
+    ({"drawing_current_files": None, "drawing_transfer_history": None}, False), ({"assignments": "글자"}, True), ({"drawing": "글자"}, False)])
 def test_broken_documents_answer_the_same(screen: Screen, staff: Any, broken: dict[str, Any], stops: bool) -> None:
     number = make(lambda _number: broken, staff.me)
     seen = [_same_even_if_broken(screen, number, staff.me, ask) for ask in ("", "target_no=1")]

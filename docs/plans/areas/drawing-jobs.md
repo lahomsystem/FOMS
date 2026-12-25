@@ -19,6 +19,7 @@
 - moved_same 통과, by_hand 10줄. 남은 것: 틀린 사본 결과 보기, 두 갈래 고친 시험, 보고
 - 장면 둘 더함(번호가 글자 · 파일 없는 전달), 109 passed, postgres 두 갈래 6 passed. 남은 것: 틀린 사본 나머지 · 놓친 자리 다시 보기 · 보고
 - 틀린 사본 840곳 모두 돌림. 놓친 자리 메우는 중. 다시 돌리기: python /tmp/r19-d1-again.py <놓침 목록> '<시험>' <결과> 1/1
+- 놓친 자리 메움(장면 셋 · 보는 사람 없음 · 안내 글 · items.0 꼴). 놓친 것만 다시 돌리는 중(/tmp/r19-d1-a-*.txt)
 
 ## 작업 d1 — 작업실 상세 화면 주소와 도면 한 장 주소 나누기(서버)
 사본: `git clone -q --shared -b clean/drawing /home/user/FOMS /tmp/r19-d1`. npm 은 필요 없다.
@@ -27,6 +28,11 @@
 - 옛 시험이 바꿔 끼우는 자리는 새 자리표 `tests/support/drawing_detail_paths.py`(본보기 `drawing_confirm_paths.py`)로 돌려 두 갈래(그냥 / `FOMS_NEW_AREAS=drawing_detail FOMS_NEW_AREAS_PARTIAL=1`)가 모두 통과하게 한다. 주문을 쓰는 자리를 옮기면 `docs/harness/foms_order_mutation_writer_allowlist.json` 의 path 를 맞춘다(`test_rev_99.py` 의 기준값은 늘리지 않는다).
 - 견주는 시험 `tests/areas/drawing_detail/`: 템플릿에 넘긴 문맥 전체 · 답 · 저장한 것 · 기록 · SQL 수. 장면: 단계마다 · 사람마다 · `drawing_key · tab · event_id · target_no · fix` · 도면 없음 · 한 장 빠짐 · AS · 고치기 요청 · 공장 둘 · 고객 확인 · 확정 · 취소 제품 · 지운 주문 · 깨진 문서, 도면 한 장 주소 넷(올리기 · 완료 · 읽기 · 지우기)의 성공과 실패.
 - `wrong_copies.py` 로 놓친 자리를 메우고 `/tmp/r19-d1-by_hand.json` 을 쓴다. 표의 `from` 이 바뀌면 적는다.
+
+## 일꾼 메모 d2b
+
+# d2b 메모
+- 사본 만듦, node_modules 링크
 
 ## 작업 d2b — 작업실 상세의 AS 카드 · 주문 변경 띠 · 미전달 파일 스크립트 옮기기(화면)
 사본: `git clone -q --shared -b clean/drawing /home/user/FOMS /tmp/r19-d2b`, `node_modules` 는 `/home/user/FOMS/node_modules` 를 링크로 건다(옮길 때 뺀다).
@@ -48,6 +54,7 @@
 - 정한 것: 옛 태그는 run-once 표시가 없어 셸이 목록을 열 때마다 새로 돈다(그때마다 담당 저장 단추에 듣기가 하나씩 더 붙는다. 옛 결함, 그대로 둔다). 그래서 새것은 screens 묶음.
 - 옛 스크립트가 남은 탭: 새 스크립트가 시작할 때 oldScriptRan 이면 새로 고침. 반대로 새 스크립트가 남은 탭에 옛 화면이 오면 새것은 쉰다.
 - 파일: list/{pick-rows,assign,go,row-open,dashboard-main}.ts
+- 새 파일 여섯(listen.ts 더함)과 entries.json 줄을 썼다. 시험·표가 남음.
 
 ## 작업 r3b — 작업실 목록 스크립트(`workbench-dashboard.js`) 옮기기(화면)
 사본: `git clone -q --shared -b clean/drawing /home/user/FOMS /tmp/r19-r3b`, `node_modules` 는 `/home/user/FOMS/node_modules` 를 링크로 건다(옮길 때 뺀다).

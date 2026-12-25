@@ -59,6 +59,7 @@ def test_thread_is_the_same_without_an_order_number(staff: Any) -> None:
     history = full(staff)(3)["drawing_transfer_history"]
     more = [changed(5, ADDED), {"action": "erp_order_changed", "changes": [FIRST_FILL]}, {"action": "erp_order_changed", "changes": [COLOR]},
             {"action": "ERP_ORDER_CHANGED", "changes": []}, {"action": "ERP_ORDER_CHANGED"}, {"action": "TRANSFER", "changes": []},
+            {"action": "TRANSFER", "changes": [COLOR, FIRST_FILL]}, {"action": "TRANSFER", "files": "글자"}, {"action": "TRANSFER", "files": None},
             {"action": "request_revision"}, {"action": None, "action_label": "따로 적은 이름"}]
     for rows in (history, history + more, more, []):
         for number in (None, 3, 4):

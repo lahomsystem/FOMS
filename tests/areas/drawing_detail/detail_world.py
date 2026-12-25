@@ -28,11 +28,11 @@ def changed(sec: float, *changes: Document, **more: Any) -> Document:
     return {"action": "ERP_ORDER_CHANGED", "at": text_at(sec), "note": "주문이 바뀜", "changes": list(changes), **more}
 
 
-COLOR = {"path": "items[0].color", "label": "항목1 색상", "from": "흰색", "to": "검정"}
-SIZE = {"path": "items[0].spec", "label": "항목1 규격", "from": "1170", "to": "1165"}
+COLOR = {"path": "items.0.color", "label": "항목1 색상", "from": "흰색", "to": "검정"}
+SIZE = {"path": "items.0.spec", "label": "항목1 규격", "from": "1170", "to": "1165"}
 PLACE = {"path": "site.address", "label": "주소", "from": "옛 주소", "to": "새 주소"}
-ADDED = {"path": "items[1]", "label": "항목2 추가", "from": "", "to": "신발장"}
-FIRST_FILL = {"path": "items[0].color", "label": "항목1 색상", "from": "", "to": "흰색"}
+ADDED = {"path": "items.1", "label": "항목2 추가", "from": "", "to": "신발장"}
+FIRST_FILL = {"path": "items.0.color", "label": "항목1 색상", "from": "", "to": "흰색"}
 
 
 def make(build: Callable[[int], Document], holder: Any = None, *, stage: str = "DRAWING", due_in: int | None = 5,
@@ -100,9 +100,9 @@ def scenes(staff: Any) -> dict[str, tuple[Callable[[int], Document], dict[str, A
         "번호가 글자": (lambda n: {"drawing_status": "TRANSFERRED", "drawing_current_files": [file(n, "1장롱.png"), {"filename": "이름만.jpg"}],
                               "drawing_transfer_history": [
                                   revision(staff.maker, 1, source="CUSTOMER", source_via="KAKAO"), revision(sales, 2, by_user_id=str(sales.id)),
-                                  revision(staff.other, 3, target_drawing_numbers=[]), sent(me, 9, [file(n, "1장롱.png"), {"filename": "이름만.jpg"}])]}, {"holder": me}),
+                                  revision(staff.other, 3, target_drawing_numbers=[]), sent(me, 9, [file(n, "1장롱.png"), {"filename": "이름만.jpg"}])]}, {"holder": me, "columns": {"manager_name": ""}}),
         "파일 없는 전달": (lambda n: {"drawing_status": "TRANSFERRED", "drawing_current_files": [file(n, "1장롱.png")],
-                               "drawing_transfer_history": [revision(sales, 1), sent(me, 9, None)]}, {"holder": me}),
+                               "drawing_transfer_history": [revision(sales, 1), sent(me, 9, None)]}, {"holder": me, "columns": {"manager_name": "이영희"}}),
         "바뀐 것을 모두 봄": (lambda n: {"drawing_transfer_history": [sent(me, 1, []), changed(2, COLOR, acked=True, acked_by_name="김철수"),
                                                              changed(3, SIZE, acked=True)], "drawing": {"order_change_pending": True}}, {"holder": me}),
         "전달 기록이 없음": (lambda n: {"drawing_status": "TRANSFERRED", "drawing_current_files": [file(n, "1장롱.png")]}, {"holder": me}),
@@ -111,6 +111,10 @@ def scenes(staff: Any) -> dict[str, tuple[Callable[[int], Document], dict[str, A
                                  "drawing_transfer_history": [revision(sales, 1), revision(sales, 2, review_check={"checked": True})]}, {"holder": me}),
         "다른 시트를 기다림": (lambda n: {**final, "drawing_current_files": [file(n, "1장롱.png")], "drawing_wizard": {
             "sheets": [{"id": "s-1"}, {"id": "s-2"}], "pending": {"s-2": {"key": "p.png"}}}}, {"holder": me, "stage": "PRODUCTION"}),
+        **{f"다른 시트를 기다림 · {status} · {stage}": (lambda n, status=status: {
+            "drawing_status": status, "drawing_current_files": [file(n, "1장롱.png")], "drawing_wizard": {
+                "sheets": [{"id": "s-1"}, {"id": "s-2"}], "pending": {"s-2": {"key": "p.png"}}}}, {"holder": me, "stage": stage})
+           for status, stage in (("RETURNED", "PRODUCTION"), ("TRANSFERRED", "PRODUCTION"), ("CONFIRMED", "CONFIRM"))},
         "시공 대기": (lambda n: {**final, "drawing_current_files": [file(n, "1장롱.png"), file(n, "2신발장.png")]}, {"holder": me, "stage": "CONSTRUCTION"}),
         "날이 갈림": (lambda n: {**final, "items": two_days, "drawing_current_files": [file(n, "1장롱.png", item_uids=["u1"])]}, {"holder": me, "stage": "PRODUCTION"}),
         "취소한 제품": (lambda n: {"items": [{"product_name": " 붙박이장 ", "cancelled": True, "status": "CANCELLED"}, {"product_name": ""}, {"product_name": "신발장"}]}, {}),
