@@ -134,4 +134,6 @@ def test_script_covers_every_action_and_is_loaded(client, monkeypatch) -> None:
         assert re.search(rf"^    {action}: '", js, re.M), action
     _phone_login(client, monkeypatch)
     _house()
-    assert "js/construction/foms-cons-undo.js" in client.get(URL, headers=SHELL).get_data(as_text=True)
+    body = client.get(URL, headers=SHELL).get_data(as_text=True)
+    # 옛 스크립트이거나, 새 화면이면 그 일을 옮겨 담은 묶음이다.
+    assert "js/construction/foms-cons-undo.js" in body or "dist/construction-home.js" in body

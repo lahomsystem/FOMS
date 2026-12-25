@@ -569,29 +569,26 @@ def test_construction_shell_fragment_includes_page_local_css(client, monkeypatch
         assert token in frag_src
 
     full = client.get("/erp/construction/dashboard").get_data(as_text=True)
-    assert "foms-v2-domain-heroes.css" in full
-    assert "foms-complete-gate.css" in full
-    assert "foms-packing.css" in full
-    assert "foms-construction-mobile-card.css" in full
-
     frag_resp = client.get(
         "/erp/construction/dashboard?view=fragment",
         headers={"X-FOMS-ERP-SHELL": "1"},
     )
     assert frag_resp.status_code == 200
     frag = frag_resp.get_data(as_text=True)
-    assert "foms-v2-domain-heroes.css" in frag
-    assert "foms-complete-gate.css" in frag
-    assert "foms-packing.css" in frag
-    assert "foms-construction-mobile-card.css" in frag
-    for css in ("css/components/foms-complete-gate.css", "css/components/foms-packing.css"):
-        assert hashed_asset_ref(css) in frag
-    # 카드 CSS 는 내용에서 나온 주소로 실린다 — 기기 캐시의 옛 CSS 가 남지 않는다.
-    assert hashed_asset_ref("css/components/foms-construction-mobile-card.css") in full
-    assert hashed_asset_ref("css/components/foms-construction-mobile-card.css") in frag
-    # 폰 첫 화면 · 현장 상세 CSS — 내용에서 나온 주소로 실린다.
-    assert hashed_asset_ref("css/components/foms-field-construction.css") in full
-    assert hashed_asset_ref("css/components/foms-field-construction.css") in frag
+    # 완료 확인 창 · 카드 · 폰 첫 화면 CSS 는 새 화면이면 묶음 하나에 들어 있다.
+    own = (
+        "css/components/foms-complete-gate.css",
+        "css/components/foms-construction-mobile-card.css",
+        "css/components/foms-field-construction.css",
+    )
+    if "dist/construction-home.css" in full:
+        own = ()
+        assert "dist/construction-home.css" in frag  # 빌드 전에는 파일이 없어 주소의 해시는 보지 않는다
+    for body in (full, frag):
+        assert "foms-v2-domain-heroes.css" in body
+        # 내용에서 나온 주소로 실린다 — 기기 캐시의 옛 CSS 가 남지 않는다.
+        for css in (*own, "css/components/foms-packing.css"):
+            assert hashed_asset_ref(css) in body
     assert "<html" not in frag.lower()
 
 
