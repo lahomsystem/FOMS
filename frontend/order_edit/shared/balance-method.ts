@@ -2,13 +2,17 @@
 import { erpSetStatus } from './notice';
 import { erpIsDraftBackedOrder, erpResolveCurrentOrderId } from './order-id';
 import { erpNormalizePaymentData, erpUpdatePaymentConfirmUI } from './payment-marks';
+import { putAnsweredPayment, sendPaymentConfirm } from './payment-toggle';
+import type { SavedPayment } from './types';
 import { erpBoolConfirmed } from './words';
 
-// 잔금 결제수단(서버 foms/services/orders/balance_payment_method.py 미러).
-const ERP_BALANCE_METHOD_PRESETS = ['네이버', '카드', '계좌입금'];
+/** 고를 수 있는 결제수단. 서버가 받는 목록과 같아야 한다. */
+const ERP_BALANCE_METHOD_PRESETS: readonly string[] = ['네이버', '카드', '계좌입금'];
 const ERP_BALANCE_METHOD_TEXT_MAX = 20;
 
-function erpNormalizeBalanceMethod(method, text) {
+type BalanceMarks = Pick<SavedPayment, 'balance_confirmed' | 'balance_method' | 'balance_method_text'>;
+
+function erpNormalizeBalanceMethod(method: string | null | undefined, text: string | null | undefined): { method: string | null; text: string | null } {
     const m = String(method || '').trim();
     if (ERP_BALANCE_METHOD_PRESETS.indexOf(m) >= 0) return { method: m, text: null };
     if (m === 'custom') {
@@ -18,17 +22,17 @@ function erpNormalizeBalanceMethod(method, text) {
     return { method: null, text: null };
 }
 
-export function erpBalanceConfirmedSuffix(payment) {
+export function erpBalanceConfirmedSuffix(payment?: BalanceMarks | null): string {
     if (!payment || !erpBoolConfirmed(payment.balance_confirmed)) return '';
     const n = erpNormalizeBalanceMethod(payment.balance_method, payment.balance_method_text);
     const label = n.method === 'custom' ? n.text : n.method;
     return label ? `(결제 완-${label})` : '(결제 완)';
 }
 
-// "직접입력"을 골랐지만 아직 글을 안 쓴 상태(저장값은 없음).
+/** '직접입력'을 골랐지만 아직 글을 쓰지 않았는지. 이때 저장된 값은 없다. */
 let _erpBalanceMethodCustomPending = false;
 
-export function erpRenderBalanceMethodUI(paymentData) {
+export function erpRenderBalanceMethodUI(paymentData?: BalanceMarks | null): void {
     const root = document.getElementById('erp-balance-method-section');
     if (!root) return;
     const pay = paymentData || {};
@@ -39,37 +43,36 @@ export function erpRenderBalanceMethodUI(paymentData) {
     const editable = root.dataset.editable === '1';
     root.hidden = !confirmed;
 
-    const select = document.getElementById('erp-balance-method');
+    const select = document.querySelector<HTMLSelectElement>('#erp-balance-method');
     if (select) {
         select.value = current;
         select.disabled = !editable;
     }
-    root.querySelectorAll('[data-balance-method]').forEach(function (b) {
+    root.querySelectorAll<HTMLButtonElement>('[data-balance-method]').forEach(function (b) {
         b.setAttribute('aria-pressed', b.dataset.balanceMethod === current ? 'true' : 'false');
         b.disabled = !editable;
     });
     const textRow = document.getElementById('erp-balance-method-text-row');
     if (textRow) textRow.hidden = current !== 'custom';
-    const textEl = document.getElementById('erp-balance-method-text');
+    const textEl = document.querySelector<HTMLInputElement>('#erp-balance-method-text');
     if (textEl) {
         textEl.disabled = !editable;
         if (document.activeElement !== textEl) textEl.value = n.text || '';
     }
 }
 
+/** 결제수단을 보내고 답을 기다리는 중인지. 그동안 또 고른 것은 받지 않는다. */
 let _erpBalanceMethodSaving = false;
 
-export async function erpSaveBalanceMethod(method, text) {
-    const prev = window.__erpLastStructuredData && window.__erpLastStructuredData.payment
-        ? window.__erpLastStructuredData.payment
-        : {};
+export async function erpSaveBalanceMethod(method?: string | null, text?: string | null): Promise<void> {
+    const prev: SavedPayment = window.__erpLastStructuredData?.payment || {};
     if (!erpBoolConfirmed(prev.balance_confirmed)) return;
     if (_erpBalanceMethodSaving) return;
     _erpBalanceMethodCustomPending = method === 'custom';
     const n = erpNormalizeBalanceMethod(method, text);
     const prevN = erpNormalizeBalanceMethod(prev.balance_method, prev.balance_method_text);
     const next = Object.assign({}, prev, { balance_method: n.method, balance_method_text: n.text });
-    if (!window.__erpLastStructuredData) window.__erpLastStructuredData = {};
+    if (!window.__erpLastStructuredData) window.__erpLastStructuredData = {}; // noqa: FOMS1 — 옛 스크립트도 이 값을 읽고 고친다
     window.__erpLastStructuredData.payment = next;
     erpRenderBalanceMethodUI(next);
     if (n.method === prevN.method && n.text === prevN.text) return;
@@ -81,50 +84,45 @@ export async function erpSaveBalanceMethod(method, text) {
     }
     _erpBalanceMethodSaving = true;
     try {
-        const res = await fetch(`/api/orders/${targetId}/payment-confirm`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                type: 'balance',
-                confirmed: true,
-                balance_method: n.method,
-                balance_method_text: n.text
-            })
+        const data = await sendPaymentConfirm(targetId, {
+            type: 'balance',
+            confirmed: true,
+            balance_method: n.method,
+            balance_method_text: n.text
         });
-        const data = await res.json();
         if (!data.success || !data.payment) {
             throw new Error(data.message || '결제수단 저장에 실패했습니다.');
         }
         const p = erpNormalizePaymentData({ payment: Object.assign({}, next, data.payment) });
-        window.__erpLastStructuredData.payment = p;
+        putAnsweredPayment(p);
         erpUpdatePaymentConfirmUI('balance', p);
         erpSetStatus('잔금 결제수단을 저장했습니다.');
     } catch (err) {
         console.error(err);
-        window.__erpLastStructuredData.payment = prev;
+        putAnsweredPayment(prev);
         erpUpdatePaymentConfirmUI('balance', prev);
-        erpSetStatus(err.message || '결제수단 저장에 실패했습니다.', true);
+        erpSetStatus((err as Error).message || '결제수단 저장에 실패했습니다.', true);
     } finally {
         _erpBalanceMethodSaving = false;
     }
 }
 
-export function erpBindBalanceMethodControls() {
+export function erpBindBalanceMethodControls(): void {
     const root = document.getElementById('erp-balance-method-section');
     if (!root || root.dataset.erpBound === '1') return;
     root.dataset.erpBound = '1';
-    const textEl = document.getElementById('erp-balance-method-text');
+    const textEl = document.querySelector<HTMLInputElement>('#erp-balance-method-text');
     const currentText = function () { return textEl ? textEl.value : ''; };
-    const select = document.getElementById('erp-balance-method');
+    const select = document.querySelector<HTMLSelectElement>('#erp-balance-method');
     if (select) {
         select.addEventListener('change', function () {
             erpSaveBalanceMethod(select.value, currentText());
             if (select.value === 'custom' && textEl) textEl.focus();
         });
     }
-    root.querySelectorAll('[data-balance-method]').forEach(function (b) {
+    root.querySelectorAll<HTMLButtonElement>('[data-balance-method]').forEach(function (b) {
         b.addEventListener('click', function () {
-            const prev = (window.__erpLastStructuredData && window.__erpLastStructuredData.payment) || {};
+            const prev: SavedPayment = window.__erpLastStructuredData?.payment || {};
             const cur = erpNormalizeBalanceMethod(prev.balance_method, prev.balance_method_text).method
                 || (_erpBalanceMethodCustomPending ? 'custom' : '');
             const picked = b.dataset.balanceMethod === cur ? '' : b.dataset.balanceMethod;

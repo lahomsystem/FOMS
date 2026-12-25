@@ -158,5 +158,129 @@
   "syncErpOrderGlobalsFromDom": {
     "why": "바로 올리기 표시를 window 에 한 번 더 적던 줄을 뺐다. 바로 앞줄에서 이미 같은 값을 적는다.",
     "test": "tests/frontend/order_edit/e3-1-order-id.test.ts::화면에 적힌 주문 번호와 초안 여부를 읽는다"
+  },
+  "erpFormatMoneyKRW": {
+    "why": "window 에 먼저 걸린 것을 쓰던 갈래를 뺐다. 이 이름을 거는 다른 스크립트가 없다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-2.test.ts::금액을 쉼표와 원이 붙은 글로 바꾼다"
+  },
+  "erpParseDepositValue": {
+    "why": "window 에 먼저 걸린 것을 쓰던 갈래를 뺐다. 이 이름을 거는 다른 스크립트가 없다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-2.test.ts::금액 칸을 읽어 저장할 글을 만든다"
+  },
+  "erpParseDiscountValue": {
+    "why": "window 에 먼저 걸린 것을 쓰던 갈래를 뺐다. 이 이름을 거는 다른 스크립트가 없다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-2.test.ts::금액 칸을 읽어 저장할 글을 만든다"
+  },
+  "erpParseFreeInputLabelText": {
+    "why": "window 에 먼저 걸린 것을 쓰던 갈래를 뺐다. 이 이름을 거는 다른 스크립트가 없다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-2.test.ts::금액 칸을 읽어 저장할 글을 만든다"
+  },
+  "erpParseFreeInputAmountFromField": {
+    "why": "window 에 먼저 걸린 것을 쓰던 갈래를 뺐다. 이 이름을 거는 다른 스크립트가 없다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-2.test.ts::금액 칸을 읽어 저장할 글을 만든다"
+  },
+  "erpSplitFreeInputForForm": {
+    "why": "window 에 먼저 걸린 것을 쓰던 갈래를 뺐다. 이 이름을 거는 다른 스크립트가 없다. 하는 일은 같다. 항목과 금액을 나누는 규칙은 이름을 붙여 위로 뺐다.",
+    "test": "tests/frontend/order_edit/e3-2.test.ts::저장된 기타 금액 글을 항목과 금액으로 나누고 보낼 글로 바꾼다"
+  },
+  "erpBuildFreeInputStoredValue": {
+    "why": "window 에 먼저 걸린 것을 쓰던 갈래를 뺐다. 이 이름을 거는 다른 스크립트가 없다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-2.test.ts::금액 칸을 읽어 저장할 글을 만든다"
+  },
+  "erpFormatFreeInputForConversion": {
+    "why": "window 에 먼저 걸린 것을 쓰던 갈래를 뺐다. 이 이름을 거는 다른 스크립트가 없다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-2.test.ts::저장된 기타 금액 글을 항목과 금액으로 나누고 보낼 글로 바꾼다"
+  },
+  "erpFormatFreeInputForConversionLine": {
+    "why": "window 에 먼저 걸린 것을 쓰던 갈래를 뺐다. 이 이름을 거는 다른 스크립트가 없다. 하는 일은 같다. 항목과 금액을 나누는 규칙은 이름을 붙여 위로 뺐다.",
+    "test": "tests/frontend/order_edit/e3-2.test.ts::저장된 기타 금액 글을 항목과 금액으로 나누고 보낼 글로 바꾼다"
+  },
+  "erpParseFreeInputText": {
+    "why": "window 에 먼저 걸린 것을 쓰던 갈래를 뺐다. 이 이름을 거는 다른 스크립트가 없다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-2.test.ts::금액 칸을 읽어 저장할 글을 만든다"
+  },
+  "erpFormatDepositDisplay": {
+    "why": "window 에 먼저 걸린 것을 쓰던 갈래를 뺐다. 이 이름을 거는 다른 스크립트가 없다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-2.test.ts::금액을 쉼표와 원이 붙은 글로 바꾼다"
+  },
+  "erpBindAmountInput": {
+    "why": "커서 옮기기 · 지우기 · 다시 적기를 위로 뺐다. 늘 있는 브라우저 기능이 있는지 묻던 줄도 뺐다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-2.test.ts::금액을 치면 쉼표와 원을 붙이고 커서를 지킨다"
+  },
+  "erpSumItemsSubtotal": {
+    "why": "window 에 먼저 걸린 것을 쓰던 갈래를 뺐다. 이 이름을 거는 다른 스크립트가 없다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-2.test.ts::품목 금액을 더해 합계와 잔금을 적고 금액 줄을 보이거나 숨긴다"
+  },
+  "erpRecalcItemsTotal": {
+    "why": "합계를 적는 줄을 showItemsTotal 로 빼고, 네 줄을 숨기거나 보이는 일을 되풀이로 줄였다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-2.test.ts::품목 금액을 더해 합계와 잔금을 적고 금액 줄을 보이거나 숨긴다"
+  },
+  "erpCalculateRemaining": {
+    "why": "합계를 적는 줄을 showItemsTotal 로 뺐다. 적는 값은 같다.",
+    "test": "tests/frontend/order_edit/e3-2.test.ts::품목 금액을 더해 합계와 잔금을 적고 금액 줄을 보이거나 숨긴다"
+  },
+  "erpSetBalanceNoteSectionOpen": {
+    "why": "메모 칸을 찾는 줄을 balanceNoteField 로 뺐다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-2.test.ts::잔금 메모 칸을 열고 닫는다"
+  },
+  "erpToggleBalanceNoteSection": {
+    "why": "메모 칸을 찾는 줄을 balanceNoteField 로 뺐다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-2.test.ts::잔금 메모 칸을 열고 닫는다"
+  },
+  "erpBindPriceInput": {
+    "why": "window 에 먼저 걸린 것을 쓰던 갈래를 뺐다. 이 이름을 거는 다른 스크립트가 없다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-2.test.ts::품목 금액 칸을 고치면 합계가 따라 바뀐다"
+  },
+  "erpBindAllPriceInputs": {
+    "why": "window 에 먼저 걸린 것을 쓰던 갈래를 뺐다. 이 이름을 거는 다른 스크립트가 없다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-2.test.ts::품목 금액 칸을 고치면 합계가 따라 바뀐다"
+  },
+  "bindErpBalanceNoteControls": {
+    "why": "단추가 있는지 묻는 줄을 ?. 로 줄였다. 문서에 한 번만 묶는 것은 같다.",
+    "test": "tests/frontend/order_edit/e3-2.test.ts::화면을 갈아 끼우면 금액 칸은 새로 묶이고 잔금 메모 단추는 옛것처럼 처음 한 번만 묶인다"
+  },
+  "window.erpTogglePayment": {
+    "why": "서버에 보내는 줄과 기다리는 동안 보여 줄 값을 만드는 줄을 함수로 뺐다. 보내는 값과 순서는 같다.",
+    "test": "tests/frontend/order_edit/e3-2.test.ts::결제 확인을 보내고 답대로 바꾼다"
+  },
+  "erpRenderBalanceMethodUI": {
+    "why": "고르는 칸과 글 칸을 찾는 줄에 어떤 칸인지 적었다. 그리는 것은 같다.",
+    "test": "tests/frontend/order_edit/e3-2.test.ts::잔금 결제수단을 그리고 뒤에 붙일 글을 만든다"
+  },
+  "erpSaveBalanceMethod": {
+    "why": "서버에 보내는 줄과 답을 넣는 줄을 결제 확인과 함께 쓰는 함수로 뺐다. 보내는 값과 순서는 같다.",
+    "test": "tests/frontend/order_edit/e3-2.test.ts::잔금 결제수단을 골라 저장한다"
+  },
+  "erpBindBalanceMethodControls": {
+    "why": "고르는 칸과 글 칸을 찾는 줄에 어떤 칸인지 적었다. 묶는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-2.test.ts::잔금 결제수단을 골라 저장한다"
+  },
+  "erpApplyAsRegisterWorkers": {
+    "why": "시공자 칸을 찾는 줄을 workersField 로 빼고 출고 값을 한 번만 읽는다. 넣는 값은 같다.",
+    "test": "tests/frontend/order_edit/e3-2.test.ts::AS 접수 뒤 시공자 칸을 채우고 품목마다 정한 시공자를 지운다"
+  },
+  "erpApplyAsOwnersAfterRegister": {
+    "why": "본 시공자 줄과 이력 줄을 바꾸는 일을 함수 둘로 나눴다. 순서와 글은 같다.",
+    "test": "tests/frontend/order_edit/e3-2.test.ts::AS 접수 뒤 본 시공자와 시공자 이력을 바꾼다"
+  },
+  "erpLockSplitWorkers": {
+    "why": "시공자 칸을 찾는 줄을 workersField 로 뺐다. 잠그는 조건은 같다.",
+    "test": "tests/frontend/order_edit/e3-2.test.ts::품목마다 시공자가 다르면 시공자 칸을 잠근다"
+  },
+  "erpConfirmConstructionWorkerOverwrite": {
+    "why": "시공자 칸을 찾는 줄을 workersField 로 빼고, 늘 있는 함수가 있는지 묻던 줄을 뺐다. 묻는 글은 같다.",
+    "test": "tests/frontend/order_edit/e3-2.test.ts::출고표의 시공자와 다르면 바꿀지 묻는다"
+  },
+  "erpSetStatus": {
+    "why": "window 에 먼저 걸린 것을 쓰던 갈래를 뺐다. 이 이름을 거는 다른 스크립트가 없다. 하는 일은 같다.",
+    "test": "tests/frontend/order_edit/e3-2.test.ts::저장 상태를 적고 AS 접수 결과는 보이는 방법으로 알린다"
+  },
+  "erpToastVisibleHere": {
+    "why": "다른 스크립트가 만든 Alpine 을 ask 로 찾는다. 보이는지 가리는 조건은 같다.",
+    "test": "tests/frontend/order_edit/e3-2.test.ts::저장 상태를 적고 AS 접수 결과는 보이는 방법으로 알린다"
+  },
+  "erpNotifyAsReceiveResult": {
+    "why": "알림 함수가 있는지 한 번 더 확인한다. 알리는 방법은 같다.",
+    "test": "tests/frontend/order_edit/e3-2.test.ts::저장 상태를 적고 AS 접수 결과는 보이는 방법으로 알린다"
   }
 }

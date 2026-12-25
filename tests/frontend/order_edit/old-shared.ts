@@ -9,15 +9,23 @@ const loaders = [
   () => import('../../../frontend/order_edit/shared/payment-marks'),
   () => import('../../../frontend/order_edit/shared/orderer'),
   () => import('../../../frontend/order_edit/shared/order-id'),
+  () => import('../../../frontend/order_edit/shared/notice'),
+  () => import('../../../frontend/order_edit/shared/amount-text'),
+  () => import('../../../frontend/order_edit/shared/amount-fields'),
+  () => import('../../../frontend/order_edit/shared/balance-method'),
+  () => import('../../../frontend/order_edit/shared/payment-toggle'),
+  () => import('../../../frontend/order_edit/shared/workers'),
 ] as const;
 
 type Loaded<T> = T extends () => Promise<infer M> ? M : never;
-type Api = Loaded<(typeof loaders)[0]> & Loaded<(typeof loaders)[1]> & Loaded<(typeof loaders)[2]>
-  & Loaded<(typeof loaders)[3]> & Loaded<(typeof loaders)[4]> & Loaded<(typeof loaders)[5]>;
+type Together<T> = (T extends unknown ? (one: T) => void : never) extends (all: infer A) => void ? A : never;
+type Api = Together<Loaded<(typeof loaders)[number]>>;
 export type Step = (api: Api, page: Record<string, unknown>) => unknown;
 
 /** 옛 스크립트가 화면을 붙이기 시작하는 줄. 여기서는 함수만 견주므로 그 앞까지만 돌린다. */
 const START = 'window.fomsMountErpOrderSurface = ';
+/** 새 코드에만 있는 이름. 옛 스크립트에서 찾지 않는다. */
+const NEW_ONLY = ['offerOrderId', 'sendPaymentConfirm', 'putAnsweredPayment'];
 export const asked: unknown[] = [];
 export const alerts: unknown[] = [];
 const startKeys = new Set(Object.getOwnPropertyNames(window));
@@ -40,9 +48,15 @@ export function loadOld(names: string[]) {
   });
   const source = oldScript.replace(/\r\n/g, '\n');
   const head = source.slice(0, source.indexOf(START));
+  const cut = (from: string, to: string) => source.slice(source.indexOf(from), source.indexOf(to, source.indexOf(from)) + to.length);
+  // 옛 스크립트가 화면을 붙이면서 만들거나 그 자리에서 바로 부르는 함수는 뒤쪽에서 잘라 온다.
+  const late = [
+    cut('window.erpTogglePayment = async function', '\n};').replace('window.', 'const '),
+    ...['bindErpFreeInputTextField', 'bindErpBalanceNoteControls'].map((name) => cut(`(function ${name}()`, '\n    })();').slice(1, -')();'.length)),
+  ].join('\n');
   // 새 코드에서 밑줄을 뗀 이름은 옛 스크립트에서 밑줄 붙은 이름으로 찾는다.
-  const picks = names.map((name) => `${name}: typeof ${name} === 'undefined' ? _${name} : ${name}`);
-  const api: Api = new Function('window', `${head}\nreturn { ${picks.join(', ')} };`)(page);
+  const picks = names.filter((name) => !NEW_ONLY.includes(name)).map((name) => `${name}: typeof ${name} === 'undefined' ? _${name} : ${name}`);
+  const api: Api = new Function('window', `${head}\n${late}\nreturn { ${picks.join(', ')} };`)(page);
   return { api, page: own };
 }
 
@@ -89,7 +103,7 @@ async function record(step: Step, api: Api, page: Record<string, unknown>) {
 export async function same(html: string, step: Step) {
   clean();
   const fresh = await loadNew();
-  const names = Object.keys(fresh).filter((name) => name !== 'offerOrderId');
+  const names = Object.keys(fresh);
   draw(html);
   const old = loadOld(names);
   const before = await record(step, old.api, old.page);

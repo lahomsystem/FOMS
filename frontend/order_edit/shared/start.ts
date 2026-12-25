@@ -196,7 +196,7 @@ export function startErpOrderShared(): void {
       // AS 접수 모달: 파일 미리보기, 10MB 경고, 제출, 취소 시 롤백
       (initAsReceiveModal)();
       erpBindAmountInput(
-          document.getElementById('erp-deposit-amount'),
+          document.querySelector<HTMLInputElement>('#erp-deposit-amount'),
           erpParseDepositValue,
           function () {
               erpCalculateRemaining();
@@ -205,8 +205,8 @@ export function startErpOrderShared(): void {
               }
           }
       );
-      erpBindAmountInput(document.getElementById('erp-discount-amount'), erpParseDiscountValue);
-      erpBindAmountInput(document.getElementById('erp-free-input-amount'), erpParseFreeInputAmountFromField);
+      erpBindAmountInput(document.querySelector<HTMLInputElement>('#erp-discount-amount'), erpParseDiscountValue);
+      erpBindAmountInput(document.querySelector<HTMLInputElement>('#erp-free-input-amount'), erpParseFreeInputAmountFromField);
       erpBindAllPriceInputs(document.getElementById('erp-items'));
 
       (bindErpFreeInputTextField)();
