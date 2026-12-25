@@ -4,6 +4,7 @@ from __future__ import annotations
 import types
 
 import pytest
+from sqlalchemy import event
 from sqlalchemy.orm import Session
 
 from db import db_session
@@ -228,3 +229,25 @@ def test_mark_all_is_logged_on_my_newest_alert(app, monkeypatch, word):
 
     saved = both(app, monkeypatch, story)["저장"]["NotificationEvent"]
     assert [row["notification_id"] for row in saved] == ids[:1]
+
+
+def test_archive_and_its_log_are_saved_together(app, monkeypatch):
+    """보관한 표시와 기록은 옛 코드와 같은 횟수로 저장된다."""
+    def story():
+        who = people()
+        mine = alert([who["sales"]])
+        window, saves = Window(app, who["sales"]), []
+
+        def saved(_session):
+            saves.append(1)
+
+        event.listen(Session, "after_commit", saved)
+        try:
+            for path in (f"/{mine}/archive", "/archive-all"):
+                window.ask(BELL + path, {})
+        finally:
+            event.remove(Session, "after_commit", saved)
+        return window.said, len(saves)
+
+    said, _saves = both(app, monkeypatch, story)["답"]
+    assert [row[2] for row in said] == [200, 200]

@@ -65,6 +65,15 @@ describe('창 열기', () => {
     expect(now.text(AT.count)).toBe('여러 명을 선택할 수 있어요');
     expect(now.hidden(AT.error)).toBe(true);
   });
+
+  it('사람 목록이 늦게 와도 앞서 고른 사람은 열자마자 비운다', async () => {
+    const targets: Reply = { body: { success: true, targets: PEOPLE } };
+    const now = await same({ replies: { [TARGETS]: [targets, { ...targets, after: 100 }] } }, async (page) => {
+      await fill(page);
+      await page.click(AT.open);
+    });
+    expect(now.texts('[data-foms-urgent-remove]')).toEqual([]);
+  });
 });
 
 describe('받을 사람', () => {
