@@ -22,9 +22,12 @@ from __future__ import annotations
 import logging
 import os
 import time
+from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
 
 logger = logging.getLogger(__name__)
+
+TEMPLATES = Path(__file__).resolve().parents[3] / "templates"
 
 #: 데워 둘 템플릿. **컴파일 실측으로 고른 것**이고 추측이 아니다(로컬 ms).
 #: 포함 파셜은 따로 적는다 — 부모를 컴파일해도 `{% include %}` 대상은 첫 렌더에서 컴파일된다.
@@ -88,6 +91,16 @@ SKIP_ENV = "FOMS_SKIP_TEMPLATE_WARM"
 def warm_skipped(environ: Mapping[str, str] = os.environ) -> bool:
     """이 프로세스가 부팅 워밍을 건너뛰어야 하면 True(``SKIP_ENV`` 가 "1")."""
     return (environ.get(SKIP_ENV) or "").strip() == "1"
+
+
+def names_to_warm(areas_in_use: Iterable[str]) -> list[str]:
+    """데울 템플릿 이름. 스위치가 켜진 구역의 것이 먼저다.
+
+    구역의 템플릿은 ``templates/<스위치>/`` 에 모여 있으니 이름을 따로 적지 않는다. 적어 두면 파일이 바뀔 때마다 어긋난다.
+    """
+    of_areas = [path.relative_to(TEMPLATES).as_posix()
+                for area in areas_in_use for path in sorted((TEMPLATES / area).rglob("*.html"))]
+    return [*of_areas, *WARM_TEMPLATES]
 
 
 def warm_templates(app: Any, names: Iterable[str] = WARM_TEMPLATES,
