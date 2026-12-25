@@ -26,3 +26,4 @@ outbound_guard.py: 프록시로 나가는 길 막기	프록시가 이 컴퓨터 
 tools/qa/leave_names.py · in_step.py, tests/support/moved_in_place.py	안내서에 이름이 나오지만 clean/base 에 아직 없다. 워커 쪽 가리키기와 덩이 끝 확인에 필요하다	assistant 의 w1(가리키기 물결 1~5) · 덩이 끝 확인	
 source_hash 가 새 자리도 보게 하기	옛 파일이 이름만 남으면 AI 직원 시험의 '코드가 바뀌었나' 지문이 새 자리의 변경을 모른다. 가리키기 물결 때 지문이 읽는 폴더를 새 자리로 바꿀지 정한다	ai_staff 의 evals/resume	foms/services/ai_staff/evals_resume.py
 foms.core.threads 에 Event	도는 바퀴를 멈추는 신호로 쓴다	assistant · ai_staff 의 시험과 워커 스크립트	
+알림 받을 사람 함수의 설명글(foms/core/notify_people.py)	바탕 9698c6f19 가 설명글을 고친 뒤 tests/domains/test_core_doors.py::test_moved_recipient_function_is_the_same_code_as_the_old_one 이 빨갛다. 시험이 설명글까지 글자 그대로 견주기 때문이다. 시험이 설명글을 빼고 견주게 하거나 설명글을 되돌린다	이 구역 코드와 상관없다(area_tests 도 이것 때문에 1 로 끝난다)	tests/domains/test_core_doors.py
