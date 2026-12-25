@@ -1,0 +1,224 @@
+{# 현황판 몸통. 화면을 갈아 끼울 때는 이것만 보낸다.
+#}{% set filters = filters or {} %}
+{# 다른 탭에서 넘어올 때도 스타일이 먼저 실려야 화면이 깨져 보이지 않는다. page.html 과 같은 주소로 싣는다. #}
+<link rel="stylesheet" href="{{ asset_url('dist/board.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-mobile-delete.css') }}">
+<div class="container-fluid erp-dashboard erp-pro erp-mobile-shell erp-dashboard-orders"
+  data-user-id="{{ current_user.id }}"
+  data-user-team="{{ current_user.team | default('', true) | e }}"
+  data-user-name="{{ current_user.name | default('', true) | e }}"
+  data-user-role="{{ current_user.role | default('', true) | e }}"
+  data-can-edit-erp="{{ 'true' if can_edit_erp|default(false) else 'false' }}"
+  data-erp-mobile-v2="{{ 'true' if erp_mobile_v2_enabled else 'false' }}"
+  {# R4 표시(data-attachments-show-superseded="1")는 2026-09-30 사용자 결정으로 뺐다 — ERP 화면은
+     최종 도면만 보이고 옛 도면 이력은 도면 작업실에서 본다. 첨부 창은 표시가 없으면 옛 도면을 숨긴다. #}
+  >
+  {% if erp_mobile_v2_enabled %}
+    {% include 'partials/shared/erp_mobile_shell.html' %}
+  {% endif %}
+  {# 폰(터치 + 992 미만 창)엔 split(992~1365 마우스 창 전용) · 아래 PC 머리 · 프로세스 맵 · 작업 큐 · 태블릿 화면을 안 그린다 —
+     모바일 셸에선 .foms-shell-desktop-only 가 max-width: 991.98px 에서 통째로 꺼지고 split 은 base display:none 이다
+     (판정 feature_flags.wants_wide_viewport_surfaces, 표식 wide_surface_omitted_marker.html: 창이 992 이상이 되면
+     foms-wide-surface-recover.js 가 다시 받는다). 그 안 CSS 묶음(dashboard_styles.html — 판매채널 마크 등 모바일도 씀)은 그대로 싣는다.
+     JS 가 읽는 #erp-filters-form · 단계 타일 · 알림 타일 · .erp-main-row 는 모두 없으면 건너뛴다(erp-dashboard-detail-dom.js). #}{% if foms_split_enabled and wide_viewport_surfaces %}
+    {% include 'partials/shared/foms_split_shell.html' %}
+  {% endif %}{% if erp_mobile_v2_enabled and not wide_viewport_surfaces %}{% include 'partials/shared/wide_surface_omitted_marker.html' %}{% endif %}
+
+  <div class="foms-shell-desktop-only">
+  {% if wide_viewport_surfaces or not erp_mobile_v2_enabled %}<!-- Modern Header -->
+  <header class="erp-pro-header">
+    <h1 class="erp-pro-header__title">
+      <i class="fas fa-layer-group"></i>
+      <span>ERP 프로세스 대시보드</span>
+    </h1>
+    <div class="erp-pro-header__actions">
+      {# 탭별 글자 크기(2026-11-09 사용자) #}
+      {% include 'partials/shared/foms_font_scale_control.html' %}
+      <!-- 알림 버튼 -->
+
+      <a class="erp-pro-btn erp-pro-btn--primary" href="{{ url_for('order_pages.add_order', open='erp-order') }}">
+        <i class="fas fa-plus"></i>
+        <span>주문 생성</span>
+      </a>
+      {% if not is_sales_freelancer() %}{# 프리랜서는 '/' 가 대시보드로 돌아온다 — 홈 단추 숨김(11-08) #}
+      <a class="erp-pro-btn erp-pro-btn--secondary" href="{{ url_for('order_pages.index') }}">
+        <i class="fas fa-home"></i>
+        <span class="d-none d-md-inline">홈</span>
+      </a>
+      {% endif %}
+    </div>
+  </header>
+  {% set erp_sub_nav_active = 'dashboard' %}
+  {% include 'partials/shared/erp_sub_nav.html' %}
+
+  {# 태블릿 가로 코호트: 목업 01 상단 바(pcbar+KPI 5타일)로 PC 프로세스맵/작업큐 헤더 교체.
+     표시 자체는 CSS 코호트 게이트(foms-tablet-landscape.css)가 소유 — PC/폰 무영향.
+     `.foms-tdash-top` 은 base `display:none` 이고 표시 규칙은 `(min-width:992px) and
+     (orientation:landscape) and (pointer:coarse)` 한 곳뿐(강제 해치 0건) → 마우스 기기엔
+     어떤 뷰포트·방향에서도 표시 불가능한 죽은 마크업이라 렌더하지 않는다.
+     coarse_pointer_surfaces 는 쿠키 미설정 시 True(현행대로 전부 렌더)라 blank 위험 없음. #}
+  {% if erp_mobile_v2_enabled and coarse_pointer_surfaces %}
+    {% include 'board/tablet_topbar.html' %}
+  {% endif %}
+
+  <!-- Process Map - Modern Pipeline Design -->
+  <div class="erp-pro-card erp-pro-card--process-map">
+    <div class="erp-pro-card__header erp-pro-card__header--with-alerts">
+      <h3 class="erp-pro-card__title">
+        <i class="fas fa-project-diagram"></i>
+        프로세스 맵
+      </h3>
+      <div class="erp-pro-alerts">
+        <div
+          class="erp-pro-alert erp-pro-alert--danger {% if filters.get('alert_type') == 'urgent' %}erp-pro-alert--active{% endif %}"
+          data-alert-type="urgent" role="button" tabindex="0">
+          <div class="erp-pro-alert__icon">
+            <i class="fas fa-bolt"></i>
+          </div>
+          <div class="erp-pro-alert__content">
+            <span class="erp-pro-alert__label">긴급 발주</span>
+            <span class="erp-pro-alert__value">{{ kpis.urgent_count }}</span>
+          </div>
+        </div>
+        <div
+          class="erp-pro-alert erp-pro-alert--warning {% if filters.get('alert_type') == 'measurement_d4' %}erp-pro-alert--active{% endif %}"
+          data-alert-type="measurement_d4" role="button" tabindex="0">
+          <div class="erp-pro-alert__icon">
+            <i class="fas fa-ruler-combined"></i>
+          </div>
+          <div class="erp-pro-alert__content">
+            <span class="erp-pro-alert__label">실측 D-4</span>
+            <span class="erp-pro-alert__value">{{ kpis.measurement_d4_count }}</span>
+          </div>
+        </div>
+        <div
+          class="erp-pro-alert erp-pro-alert--warning {% if filters.get('alert_type') == 'construction_d3' %}erp-pro-alert--active{% endif %}"
+          data-alert-type="construction_d3" role="button" tabindex="0">
+          <div class="erp-pro-alert__icon">
+            <i class="fas fa-tools"></i>
+          </div>
+          <div class="erp-pro-alert__content">
+            <span class="erp-pro-alert__label">시공 D-3</span>
+            <span class="erp-pro-alert__value">{{ kpis.construction_d3_count }}</span>
+          </div>
+        </div>
+        <div
+          class="erp-pro-alert erp-pro-alert--info {% if filters.get('alert_type') == 'production_d2' %}erp-pro-alert--active{% endif %}"
+          data-alert-type="production_d2" role="button" tabindex="0">
+          <div class="erp-pro-alert__icon">
+            <i class="fas fa-industry"></i>
+          </div>
+          <div class="erp-pro-alert__content">
+            <span class="erp-pro-alert__label">생산 D-2</span>
+            <span class="erp-pro-alert__value">{{ kpis.production_d2_count }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="erp-pro-card__body">
+      <div class="erp-pro-pipeline">
+        {% for step in process_steps %}
+        {% set is_step_active = (filters.get('stage') or '') == step.label %}
+        <div class="erp-pro-pipeline__stage {% if is_step_active %}erp-pro-pipeline__stage--active{% endif %}"
+          data-stage="{{ step.label }}" role="button" tabindex="0" title="클릭하면 '{{ step.label }}' 단계만 표시">
+          <div class="erp-pro-pipeline__count">
+            {{ step.count }}
+            {% if step.overdue > 0 %}
+            <span class="erp-pro-badge erp-pro-badge--danger erp-pro-badge--sm" title="지연">{{ step.overdue }}</span>
+            {% endif %}
+            {% if step.imminent > 0 %}
+            <span class="erp-pro-badge erp-pro-badge--warning erp-pro-badge--sm" title="임박">{{ step.imminent }}</span>
+            {% endif %}
+          </div>
+          <div class="erp-pro-pipeline__label">{{ step.label }}</div>
+        </div>
+        {% if not loop.last %}
+        <div class="erp-pro-pipeline__connector">
+          <i class="fas fa-chevron-right"></i>
+        </div>
+        {% endif %}
+        {% endfor %}
+      </div>
+  </div>
+    <!-- New single row filter attached directly to the process map card -->
+    {% include 'board/filters.html' %}
+    {% include 'board/history_more.html' %}
+  </div>{% endif %}
+
+  <!-- 3-Panel Layout -->
+  {% include 'board/styles.html' %}
+
+  {% if wide_viewport_surfaces or not erp_mobile_v2_enabled %}<div class="erp-dashboard-layout">
+    {# PC 작업 큐 그리드는 광폭(≥992)에서만 픽셀을 차지한다 — 폰(긴 변 <992)에서는 세로·가로
+       어느 방향에서도 부모 `.foms-shell-desktop-only` 가 display:none 이다(스테이징 computed
+       style 실측: 390·844 둘 다 h=0, 1600 에서 h=1146). screen 긴 변은 기기 고정 특성이라
+       창 조절·회전으로 안 바뀌므로 쿠키 판정이 안전하다(실측 280.0KB).
+       쿠키 없음/파싱 실패 = True(현행대로 전부 렌더).
+     태블릿 가로(foms_ptr=coarse + foms_vw=wide, 코호트)에서도 렌더하지 않는다 — 그 화면에선 foms-tablet-landscape.css(.erp-dashboard-orders .erp-dashboard-workqueue) 가
+     이 큐를 display:none 으로 끄고 태블릿 화면이 대신한다(판정 feature_flags.wants_desktop_queue_surfaces).
+     같은 조건에서 모바일 표면 생략 표식이 늘 함께 남으므로, 세로로 돌리면 erp-shell.js 가 표식을 보고
+     화면을 다시 받아 이 큐도 되살아난다. 쿠키 없음/이상값 = 렌더(현행). #}
+    {% if wide_only_surfaces and (desktop_queue_surfaces or not erp_mobile_v2_enabled) %}
+    {% include 'board/grid.html' %}
+    {% endif %}
+    {# 태블릿 가로 코호트 클린 작업 큐 그리드(목업 프레임 01). 표시/PC 그리드 은닉은 CSS
+       코호트 게이트(foms-tablet-landscape.css)가 소유한다(PC/폰 무영향).
+       `.foms-tablet-workqueue-wrap` 은 base `display:none` 이고 표시 규칙은 `(min-width:992px)
+       and (orientation:landscape) and (pointer:coarse)` 한 곳뿐(강제 해치 0건) → 마우스 기기엔
+       죽은 마크업이라 렌더하지 않는다(스테이징 실측 45.1KB = 주문 fragment 의 11.2%).
+       PC 그리드 은닉도 같은 coarse MQ 소속이라 마우스 기기에선 애초에 발화하지 않는다(blank 불가).
+       coarse_pointer_surfaces 는 쿠키 미설정 시 True(현행대로 전부 렌더)라 blank 위험 없음. #}
+    {% if erp_mobile_v2_enabled and coarse_pointer_surfaces %}
+    {% include 'board/tablet_grid.html' %}
+    {% endif %}
+  </div>{% endif %}
+  </div>{# /.foms-shell-desktop-only #}
+
+  {# 이 include 가 데스크톱 응답에도 들어가는 이유 — 셸 전환 기준은 뷰포트 폭(max-width:
+     991.98px)이고, 무엇을 보여줄지는 CSS 가 고른다. 서버는 데스크톱 본문과 모바일 v2 바디를
+     둘 다 내보낸다.
+
+     단 하나의 예외 = 광폭 마우스 PC(mobile_width_surfaces 가 False). 그때만 이 바디를 빼고
+     표식을 남긴다. foms_ptr / foms_scr 같은 기기 고정 쿠키 **하나만으로** 끄는 것은 여전히
+     금지다 — PC 창을 좁히는 것만으로 모바일 바디가 필요해지는데 그 값들은 그대로라 화면이
+     빈다. 그래서 지금 창 폭 구간(foms_vw)을 함께 보고, 창이 좁아지면 erp-shell.js 가 표식을
+     보고 화면을 다시 받는 되돌림 길을 짝으로 둔다(feature_flags.wants_mobile_width_surfaces).
+
+     그래서 반드시 성립해야 하는 봉쇄 불변식: 모바일 v2 마커는 전부
+     .foms-mobile-v2-dashboard 의 자손이어야 한다. 그래야 은닉 CSS
+     (static/css/foundation/foms-mobile-v2-surfaces-hide.css:27-31 의 display:none !important)
+     가 발화한다. 마커 하나라도 이 섹션 밖으로 빠져나가면 — 예를 들어 짝 없는 </div> 가
+     섹션과 조상 .erp-dashboard 를 함께 닫아버리면 — 은닉 규칙이 겨냥하는 클래스가 아니게
+     되어 데스크톱 화면에 그대로 노출된다.
+
+     예외는 .foms-shell-fab 하나뿐이다. 이것은 타워 섹션의 형제 노드로 두는 것이 의도이며
+     (foms-mobile-v2-surfaces-hide.css:4 주석), 자체 은닉 훅이 위 규칙에 따로 들어 있다.
+
+     이 불변식은 tests/visual/test_mobile_v2_surface_containment.py 가 강제한다. #}
+  {% if erp_mobile_v2_enabled and mobile_width_surfaces %}
+    {% include 'board/phone/body.html' %}
+  {% elif erp_mobile_v2_enabled %}
+    {% include 'partials/shared/mobile_surface_omitted_marker.html' %}
+  {% endif %}
+
+  {% include 'board/modals.html' %}
+
+  <div id="erp-dashboard-config" data-team-labels="{{ team_labels|tojson|e }}" data-stage-labels="{{ stage_labels|tojson|e }}" data-use-direct-upload="{{ use_direct_upload|tojson|e }}" style="display:none" aria-hidden="true"></div>
+  {# 대시보드 JS는 static/js/orders/erp-dashboard-entry.js 가 한꺼번에 받고 순서대로 실행 (인라인 스크립트 이중 실행 방지) #}
+  {# 알림 센터는 layout_scripts 단일 시트(erp-mobile-notification-sheet) — 로컬 panel 폐기 #}
+
+  {# 다른 탭에서 넘어와도 쓸 수 있게 화면 스크립트와 창을 여기에 둔다. 문서마다 한 번만 돈다. #}
+  {% include "orders/partials/erp_stage_override_modal.html" %}
+  <script data-foms-run-once defer src="{{ asset_url('js/orders/foms-call-log.js') }}"></script>
+  <script data-foms-run-once defer src="{{ asset_url('js/orders/foms-call-filter.js') }}"></script>
+  <script data-foms-run-once defer src="{{ asset_url('js/orders/erp-stage-override.js') }}"></script>
+  {# 관리자 강제 진행 재시도(ADMIN-OVERRIDE-01 C8): 시트 include 와 두 스크립트는 반드시 세트다.
+     하나라도 빠지면 재시도가 무음으로 실패한다. #}
+  {% include 'partials/shared/foms_reason_sheet.html' %}
+  <link rel="stylesheet" href="{{ asset_url('css/components/foms-reason-sheet.css') }}">
+  <script data-foms-run-once src="{{ asset_url('js/foms/foms-reason-sheet.js') }}" defer></script>
+  <script data-foms-run-once src="{{ asset_url('js/foms/foms-admin-override.js') }}" defer></script>
+  {# MOBILE-DELETE-01: 상세에서 삭제 후 목록으로 돌아오면 5초 되돌리기 토스트를 그린다. #}
+  <script data-foms-run-once defer src="{{ asset_url('js/foms/mobile-detail-delete.js') }}"></script>
+
+          </div>

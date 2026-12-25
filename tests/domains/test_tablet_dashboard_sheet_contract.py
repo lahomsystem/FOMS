@@ -26,7 +26,6 @@ DENSITY_PARTIAL = "templates/partials/shared/foms_density_toggle.html"
 LANDSCAPE_CSS = "static/css/foundation/foms-tablet-landscape.css"
 LAYOUT_SCRIPTS = "templates/partials/shared/layout_scripts.html"
 DASHBOARD_GRID = f"templates/{board_paths.GRID_TEMPLATE}"
-DASHBOARD_ROUTE = board_paths.SHEET_ROUTE_SOURCE
 SHEET_TEMPLATE = f"templates/{board_paths.TABLET_SHEET_TEMPLATE}"
 
 CORE_MEDIA_QUERY = (
@@ -144,15 +143,19 @@ def test_density_toggle_placed_in_history_table_top() -> None:
 # =====================================================================
 
 
-def test_dashboard_sheet_route_exists_reuses_display_dto() -> None:
-    """fragment 라우트 존재 + 대시보드 표시 DTO/첨부 리졸버 재사용 + no-store fragment 헤더."""
-    route = _read(DASHBOARD_ROUTE)
-    assert "def erp_dashboard_tablet_sheet" in route
-    assert "/dashboard/tablet-sheet/<int:order_id>" in route
-    assert "build_orders_row_dtos" in route, "표시 DTO 재사용 아님"
-    assert "batch_resolve_queue_attachment_preview_items" in route, "첨부 리졸버 재사용 아님"
-    assert "tablet_dashboard_sheet.html" in route
-    assert 'X-FOMS-Fragment' in route
+def test_dashboard_sheet_route_exists_reuses_display_dto(client, monkeypatch) -> None:
+    """옆 창은 목록과 같은 줄 값 · 첨부 사진 함수로 그리고, 셸에 끼울 조각이라고 머리글로 알린다."""
+    called: list[str] = []
+    for name in ("sheet_row_values", "sheet_photos"):
+        module, attribute = board_paths.patch_target(name)
+        original = getattr(module, attribute)
+        monkeypatch.setattr(module, attribute, lambda *a, _f=original, _n=name, **k: called.append(_n) or _f(*a, **k))
+    order_id = _db_production_order(with_run=False)
+    _sheet_html(client, order_id)
+    assert called == ["sheet_row_values", "sheet_photos"]
+    response = client.get(f"/erp/dashboard/tablet-sheet/{order_id}")
+    assert response.headers["X-FOMS-Fragment"] == "1"
+    assert "no-store" in response.headers["Cache-Control"]
 
 
 def test_grid_row_carries_sheet_url_to_dashboard_sheet_route() -> None:

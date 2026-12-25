@@ -1,0 +1,4 @@
+{# 끝까지 내렸을 때 이어 붙이는 카드 묶음.
+#}<div data-foms-mobile-queue-chunk data-next-page="{{ page + 1 if page < total_pages else 0 }}" data-total-pages="{{ total_pages }}" data-page-label="{{ page }} / {{ total_pages }}">
+  {% include 'board/phone/queue.html' %}
+</div>

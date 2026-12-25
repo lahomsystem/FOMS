@@ -1,0 +1,60 @@
+{# 검색 창에 끼워 넣는 결과. 묶음마다 여덟 줄까지 온다. #}
+{% macro _items(items) -%}
+  {% for item in items %}
+    <li>
+      <a class="foms-search-overlay__link" href="{{ item.href }}" data-search-result data-foms-erp-no-shell="1">
+        <span class="foms-search-overlay__link-title">{{ item.title }}</span>
+        {% if item.order_id and item.stage_label %}
+          <span class="foms-search-overlay__link-sub">#{{ item.order_id }} · {{ item.stage_label }}{% if item.schedule_summary %} · {{ item.schedule_summary }}{% endif %}{% if item.phone %} · {{ item.phone }}{% endif %}</span>
+        {% elif item.phone %}
+          <span class="foms-search-overlay__link-sub">{{ item.phone }}</span>
+        {% elif item.subtitle and not item.address %}
+          <span class="foms-search-overlay__link-sub">{{ item.subtitle }}{% if item.schedule_summary %} · {{ item.schedule_summary }}{% endif %}</span>
+        {% endif %}
+        {% if item.address %}
+          <span class="foms-search-overlay__link-meta">{{ item.address }}</span>
+        {% endif %}
+      </a>
+    </li>
+  {% else %}
+    <li class="foms-search-overlay__empty">결과 없음</li>
+  {% endfor %}
+{%- endmacro %}
+
+{% if active_group == 'all' %}
+  {# 한 주문이 여러 묶음에 걸려도 한 번만 보인다. 고객, 주문, 도면 순으로 먼저 나오는 묶음에 둔다. #}
+  {% set _seen = namespace(ids=[], any=false) %}
+  {% for group_id, label in [('customer', '고객'), ('order', '주문'), ('drawing', '도면')] %}
+    {% set items = [] %}
+    {% for item in results.get(group_id, []) %}
+      {% if item.order_id not in _seen.ids %}
+        {% set _ = items.append(item) %}
+        {% set _seen.ids = _seen.ids + [item.order_id] %}
+      {% endif %}
+    {% endfor %}
+    {% if items %}
+      {% set _seen.any = true %}
+      <section class="foms-search-overlay__group" data-group="{{ group_id }}">
+        <h4 class="foms-search-overlay__group-title">{{ label }}</h4>
+        <ul class="foms-search-overlay__items">{{ _items(items) }}</ul>
+      </section>
+    {% endif %}
+  {% endfor %}
+  {% if not _seen.any %}
+    <p class="foms-search-overlay__empty">검색 결과가 없습니다.</p>
+  {% endif %}
+{% else %}
+  <ul class="foms-search-overlay__items">{{ _items(results.get(active_group, [])) }}</ul>
+{% endif %}
+{# 여기 다 못 담은 결과는 과거 이력 화면에서 본다. #}
+{# 시공팀은 이력 화면을 열 수 없어 이 줄을 내지 않는다. #}
+{% if query and not (current_user and (current_user.team or '') == 'CONSTRUCTION') %}
+  <a
+    class="foms-search-overlay__link foms-search-overlay__history-fallback"
+    href="{{ url_for('erp_history.history_dashboard', q=query, from_search=1) }}"
+    data-foms-erp-no-shell="1"
+    data-search-history-fallback>
+    <span class="foms-search-overlay__link-title">전체 결과 보기</span>
+    <span class="foms-search-overlay__link-sub">{{ query }} · 끝난 주문 포함</span>
+  </a>
+{% endif %}

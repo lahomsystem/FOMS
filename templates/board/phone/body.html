@@ -1,0 +1,121 @@
+{# 휴대폰 현황판의 몸통.
+#}{% if tower_mode|default(false) and control_tower %}
+{% include 'board/phone/tower.html' %}
+{% else %}
+
+{% set _filters = filters or {} %}
+{% set _base_url = url_for('erp_dashboard.erp_dashboard') %}
+{% set _sort = _filters.get('sort') or 'latest' %}
+{% set _chip_params = ['view=queue'] %}
+{% if _filters.get('q') %}{% set _ = _chip_params.append('q=' ~ (_filters.q|urlencode)) %}{% endif %}
+{% if _filters.get('team') %}{% set _ = _chip_params.append('team=' ~ (_filters.team|urlencode)) %}{% endif %}
+{% if _filters.get('mine') == '1' %}{% set _ = _chip_params.append('mine=1') %}{% endif %}
+{% if _filters.get('stage') %}{% set _ = _chip_params.append('stage=' ~ (_filters.stage|urlencode)) %}{% endif %}
+{% if _filters.get('urgent') %}{% set _ = _chip_params.append('urgent=' ~ (_filters.urgent|urlencode)) %}{% endif %}
+{% if _filters.get('has_alert') %}{% set _ = _chip_params.append('has_alert=' ~ (_filters.has_alert|urlencode)) %}{% endif %}
+{% if _filters.get('alert_type') %}{% set _ = _chip_params.append('alert_type=' ~ (_filters.alert_type|urlencode)) %}{% endif %}
+{% if _filters.get('today') == '1' %}{% set _ = _chip_params.append('today=1') %}{% endif %}
+{% if _filters.get('date') %}{% set _ = _chip_params.append('date=' ~ (_filters.date|urlencode)) %}{% endif %}
+{% if _filters.get('field') %}{% set _ = _chip_params.append('field=' ~ (_filters.field|urlencode)) %}{% endif %}
+{% if _filters.get('risk') %}{% set _ = _chip_params.append('risk=' ~ (_filters.risk|urlencode)) %}{% endif %}
+{% if _sort and _sort != 'latest' %}{% set _ = _chip_params.append('sort=' ~ (_sort|urlencode)) %}{% endif %}
+
+{#- v3→v2 이식(A1·A4): CS '지금 확인할 접수' 히어로 + 접수 상태 필터 칩.
+    뷰가 이미 내려준 orders(page DTO)에서 파생만(신규 쿼리 없음). CS inbox =
+    주문접수 계열 status(RECEIVED/ON_HOLD/RECHECK), 오래된 순(id 오름차순). -#}
+{% set _cs_statuses = ['RECEIVED', 'ON_HOLD', 'RECHECK'] %}
+{% set _cs_rows = (orders or []) | selectattr('status', 'in', _cs_statuses) | list | sort(attribute='id') %}
+{% set _cs_total = _cs_rows | length %}
+{% set _cs_hold_ct = _cs_rows | selectattr('status', 'equalto', 'ON_HOLD') | list | length %}
+{% set _cs_recheck_ct = _cs_rows | selectattr('status', 'equalto', 'RECHECK') | list | length %}
+{% set _cs_status_active = request.args.get('status') or '' %}
+
+{#- B2: '부재중' 페이지 필터 칩 카운트 — 로드된 큐 카드(orders) 중 마지막 통화=no_answer 수.
+    페이지네이션 한계는 힌트 라벨로 정직 고지(현재 페이지 내 필터). 서버 쿼리 없음. -#}
+{% set _cs_noanswer = namespace(n=0) %}
+{% for _o in (orders or []) %}
+  {% set _oc = (_o.structured_data or {}).get('calls') %}
+  {% if _oc and _oc[-1].get('result') == 'no_answer' %}{% set _cs_noanswer.n = _cs_noanswer.n + 1 %}{% endif %}
+{% endfor %}
+
+<section
+  class="foms-shell-body foms-mobile-v2-dashboard"
+  aria-label="모바일 홈 대시보드"
+  data-foms-lastcall-scope
+  data-foms-mobile-queue-scroll
+  data-next-page="{{ page + 1 if page < total_pages else 0 }}"
+  data-total-pages="{{ total_pages }}"
+  data-page-label="{{ page }} / {{ total_pages }}">
+  {% include 'board/phone/filter_sheet.html' %}
+
+  {% include 'board/phone/draft_bar.html' %}
+
+  {% if risk_frame %}{% include 'board/phone/risk_frame.html' %}{% endif %}
+  {% include 'board/history_more.html' %}
+
+  {#- A1 히어로('지금 확인할 접수' 카드)는 2026-09-20 사용자 요청으로 제거했다. 카드 자체가
+      필요 없다는 판단. 아래 A4 칩만 남긴다(위험 드릴다운이면 비노출). -#}
+  {% if not risk_frame %}
+    {#- A4: 접수 상태 필터 칩(전체/보류/재확인). 서버 렌더 a 태그(status 필터 파라미터).
+        칩 · 거르기로 0건이어도 줄은 남긴다 — 예전엔 줄이 통째로 사라져 '전체'로 돌아갈 단추가 없었다(2026-11-16).
+        상태로 걸렸거나 0건이면 '전체' 숫자를 뺀다(걸린 이 페이지의 건 수라 전체 수가 아니다 — '전체 0'은 거짓말). -#}
+    {% if _cs_total or _cs_status_active or (not orders and _chip_params|length > 1) %}
+      <nav class="foms-v2h-chips" aria-label="접수 상태 필터">
+        <a class="foms-v2h-chip{% if not _cs_status_active %} is-active{% endif %}"
+           href="{{ _base_url }}?view=queue">전체{% if not _cs_status_active and orders %}<span class="foms-v2h-chip__n">{{ _cs_total }}</span>{% endif %}</a>
+        <a class="foms-v2h-chip{% if _cs_status_active == 'ON_HOLD' %} is-active{% endif %}"
+           href="{{ _base_url }}?view=queue&status=ON_HOLD">보류<span class="foms-v2h-chip__n">{{ _cs_hold_ct }}</span></a>
+        <a class="foms-v2h-chip{% if _cs_status_active == 'RECHECK' %} is-active{% endif %}"
+           href="{{ _base_url }}?view=queue&status=RECHECK">재확인<span class="foms-v2h-chip__n">{{ _cs_recheck_ct }}</span></a>
+        {#- 클라 토글(서버 nav 아님): 활성 시 마지막 통화≠no_answer 카드 숨김. foms-call-filter.js 소관. -#}
+        <button type="button" class="foms-v2h-chip foms-v2h-chip--filter"
+                data-foms-lastcall-filter aria-pressed="false">부재중<span class="foms-v2h-chip__n">{{ _cs_noanswer.n }}</span></button>
+      </nav>
+      <p class="foms-v2h-filter-hint" data-foms-lastcall-hint hidden>
+        <i class="fas fa-circle-info" aria-hidden="true"></i> 현재 페이지 내 필터
+      </p>
+    {% endif %}
+  {% endif %}
+
+  {% if orders %}
+    <div class="foms-mobile-queue-list" data-foms-mobile-queue-list>
+      <div data-foms-mobile-queue-chunk>
+        {% include 'board/phone/queue.html' %}
+      </div>
+    </div>
+
+    {% if page < total_pages %}
+      <div class="foms-mobile-queue-more" data-foms-mobile-queue-sentinel>
+        <a
+          class="foms-btn foms-btn--secondary foms-btn--full"
+          href="{{ _base_url }}?{% if _chip_params %}{{ _chip_params|join('&') }}&{% endif %}page={{ page + 1 }}">
+          더 보기 ({{ page }}/{{ total_pages }})
+        </a>
+      </div>
+    {% endif %}
+  {% elif risk_frame %}
+    <div class="foms-mobile-empty foms-mobile-empty--ok">
+      <i class="fas fa-circle-check" aria-hidden="true"></i>
+      <p class="mb-1">이 위험은 지금 없습니다.</p>
+      <small>{{ risk_frame.title }} 해당 건이 없습니다.</small>
+      <a class="foms-btn foms-btn--secondary foms-btn--sm mt-3" href="{{ risk_frame.back_href }}">← 위험 주문</a>
+    </div>
+  {% else %}
+    <div class="foms-mobile-empty">
+      <i class="fas fa-inbox" aria-hidden="true"></i>
+      <p class="mb-1">조건에 맞는 주문이 없습니다.</p>
+      <small>검색어 또는 현재 조건을 지워 보세요.</small>
+      <a class="foms-btn foms-btn--primary foms-btn--sm mt-3" href="{{ _base_url }}?view=queue">필터 초기화</a>
+    </div>
+  {% endif %}
+
+  <a
+    class="foms-shell-fab"
+    href="{{ url_for('order_pages.add_order', open='erp-order', wizard=1) }}"
+    aria-label="주문 생성">
+    <i class="fas fa-plus" aria-hidden="true"></i>
+  </a>
+
+  {% include 'board/phone/call_log_sheet.html' %}
+</section>
+{% endif %}

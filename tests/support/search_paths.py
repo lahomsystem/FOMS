@@ -37,12 +37,12 @@ _PATCHES = {
     "_history_style_orders_query": (f"{_OLD}:_history_style_orders_query", f"{_HITS}:_history_style_orders_query"),
 }
 
-# 템플릿은 templates 아래, 스크립트와 CSS 는 static 아래 경로로 적는다. 새 이름이 정해지면 뒤 칸을 채운다.
+# 템플릿은 templates 아래, 스크립트와 CSS 는 static 아래 경로로 적는다.
 _FILES = {
-    "OVERLAY_TEMPLATE": ("partials/shared/foms_search_overlay.html", ""),
-    "RESULTS_TEMPLATE": ("partials/shared/foms_search_results_partial.html", ""),
-    "OVERLAY_SCRIPT": ("js/foms/search.js", ""),
-    "OVERLAY_CSS": ("css/components/foms-search-overlay.css", ""),
+    "OVERLAY_TEMPLATE": ("partials/shared/foms_search_overlay.html", "search/overlay.html"),
+    "RESULTS_TEMPLATE": ("partials/shared/foms_search_results_partial.html", "search/results.html"),
+    "OVERLAY_SCRIPT": ("js/foms/search.js", "../frontend/search/overlay.ts"),
+    "OVERLAY_CSS": ("css/components/foms-search-overlay.css", "../frontend/search/css/overlay.css"),
 }
 
 _TABLE = AreaPaths("search", _CODE, _PATCHES, _FILES)

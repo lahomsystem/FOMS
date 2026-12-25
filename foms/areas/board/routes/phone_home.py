@@ -52,7 +52,7 @@ def erp_dashboard_field_ops():
     )
     mark_open_defects(db, payload['rows'], get_today_kst())  # 생산 불량 ⑤ — sections 안 줄과 같은 dict(꺼짐이면 쿼리 0)
     list_html = render_template(
-        'orders/partials/dashboard_mobile_tower_field_list.html',
+        'board/phone/day_list.html',
         sections=payload['sections'],
     )
     queue_args = {'date': date_iso, 'view': 'queue'}
@@ -107,7 +107,7 @@ def erp_dashboard_field_calendar():
         slice_name="mobile_month_calendar",
     )
     html = render_template(
-        'orders/partials/dashboard_mobile_tower_calendar.html',
+        'board/phone/calendar.html',
         cal=calendar,
         calendar_colors_editable=_can_edit_calendar_colors(current_user),
     )

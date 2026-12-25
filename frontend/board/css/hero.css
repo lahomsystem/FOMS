@@ -1,0 +1,101 @@
+/* 휴대폰 첫 화면의 큰 숫자 칸. */
+/* =========================================================================
+   FOMS v3→v2 이식: CS '지금 확인할 접수' 히어로 · 접수 상태 필터 칩 · 퀘스트 강조 칩
+   (A4 — A1 히어로 2026-09-20·A2 퀘스트 칩 2026-09-21 제거). v2 모바일 대시보드(templates/orders/partials/dashboard_mobile_v2_body.html)
+   와 큐 카드 매크로에서만 사용. 옛 v3 CS 페르소나 홈(2026-09-28 삭제)의 히어로·칩·퀘스트
+   라벨을 v2 라이트 컨벤션(foms-* 토큰)으로 재현한다.
+   접두: foms-v2h-* (v2 hero). 인라인 스타일 금지, 터치 타깃 44px+.
+   ========================================================================= */
+
+/* A1 CS 히어로 카드는 2026-09-20 제거됐다(사용자 요청). 아래 A4·A2 만 남는다. */
+
+/* ── A4: 접수 상태 필터 칩 행 ──────────────────────────── */
+.foms-v2h-chips {
+  display: flex;
+  gap: var(--foms-space-2);
+  margin: 0 0 var(--foms-space-3);
+  padding: 0 var(--foms-space-1) var(--foms-space-1);
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.foms-v2h-chips::-webkit-scrollbar {
+  display: none;
+}
+
+.foms-v2h-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--foms-space-2);
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 0 var(--foms-space-4);
+  border: 1px solid var(--foms-color-neutral-200);
+  border-radius: var(--foms-radius-full);
+  background: var(--foms-surface-base);
+  color: var(--foms-text-secondary);
+  font-size: var(--foms-font-size-sm);
+  font-weight: var(--foms-font-weight-medium);
+  text-decoration: none;
+  white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.foms-v2h-chip.is-active {
+  background: var(--foms-color-brand-500);
+  border-color: var(--foms-color-brand-500);
+  color: #fff;
+}
+
+.foms-v2h-chip__n {
+  font-weight: var(--foms-font-weight-bold);
+  font-variant-numeric: tabular-nums;
+  color: var(--foms-text-tertiary);
+}
+
+.foms-v2h-chip.is-active .foms-v2h-chip__n {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+/* A2 큐 카드 current_quest 칩은 2026-09-21 제거됐다(단계 뱃지와 중복). */
+/* ── B2: 마지막 통화 배지(큐 카드 헤더) + '부재중' 페이지 필터 칩/힌트 ────── */
+.foms-lastcall-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: var(--foms-radius-full);
+  background: var(--foms-color-neutral-100);
+  color: var(--foms-text-secondary);
+  font-size: var(--foms-font-size-xs);
+  font-weight: var(--foms-font-weight-semibold);
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.foms-lastcall-badge--no-answer {
+  background: var(--foms-color-danger-50);
+  color: var(--foms-color-danger-600);
+}
+
+/* A4 칩 행의 '부재중'은 <button> — <a> 칩과 동일한 외형이 되도록 UA 기본값 정규화. */
+.foms-v2h-chip--filter {
+  appearance: none;
+  -webkit-appearance: none;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.foms-v2h-filter-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--foms-space-1);
+  margin: calc(var(--foms-space-1) * -1) var(--foms-space-1) var(--foms-space-3);
+  color: var(--foms-text-tertiary);
+  font-size: var(--foms-font-size-xs);
+  font-weight: var(--foms-font-weight-medium);
+}
+
+.foms-v2h-filter-hint > i {
+  font-size: 0.9em;
+}

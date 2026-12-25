@@ -1,0 +1,147 @@
+/* 쓰다 만 주문을 이어 쓰는 줄. */
+/* 작성 중인 주문(초안) 되찾기 줄 — 모바일 홈 대시보드 상단.
+   초안은 TTL 이 지나면 조용히 사라지는데 목록이 없어 되찾을 길이 없었다
+   (2026-09-02·09-03·09-10 유실 3건). 자세한 경위는
+   docs/plans/2026-09-11-erporder-channel-push-missing-order-ledger.md */
+
+.foms-draft-resume {
+  margin: var(--foms-space-2, 8px) var(--foms-space-3, 12px) 0;
+  /* 모바일 홈 본문은 `display: grid` 다(foundation/foms-shell.css). 그리드 아이템은
+     기본값이 `min-width: auto` 라 **내용의 최소 폭 아래로 줄어들지 못한다.** 이 띠 안의
+     주소는 `white-space: nowrap` 이라 주소가 길면 그 최소 폭이 화면을 넘고, 줄어들 수
+     없으니 그리드 칼럼째 넓어져 **홈 화면 전체가 오른쪽으로 밀린다**
+     (2026-09-15 제보: 주소가 긴 초안이 있을 때만 나타난다).
+     타워 CSS 가 자기 자식들에게 하나씩 걸어 둔 것과 같은 계약을 여기서도 건다 —
+     이 파일에 두면 타워·큐 두 분기에 함께 적용된다. */
+  min-width: 0;
+  max-width: 100%;
+}
+
+.foms-draft-resume[hidden] {
+  display: none;
+}
+
+.foms-draft-resume__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--foms-space-2, 8px);
+  width: 100%;
+  min-height: 44px; /* 터치 영역 기준 */
+  padding: var(--foms-space-2, 8px) var(--foms-space-3, 12px);
+  border: 1px solid var(--foms-color-warning-500, #f59e0b);
+  border-radius: var(--foms-radius-md, 8px);
+  background: var(--foms-color-warning-50, #fffbeb);
+  color: var(--foms-text-primary, #111827);
+  font-size: var(--foms-font-size-sm, 13px);
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.foms-draft-resume__hint {
+  font-weight: 400;
+  color: var(--foms-color-warning-700, #b45309);
+}
+
+.foms-draft-resume__sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--foms-space-2, 8px);
+  margin-top: var(--foms-space-2, 8px);
+}
+
+.foms-draft-resume__sheet[hidden] {
+  display: none;
+}
+
+.foms-draft-resume__row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 44px;
+  padding: var(--foms-space-2, 8px) var(--foms-space-3, 12px);
+  border: 1px solid var(--foms-border-subtle, #e5e7eb);
+  border-radius: var(--foms-radius-md, 8px);
+  background: var(--foms-surface-raised, #ffffff);
+  color: inherit;
+  text-decoration: none;
+}
+
+.foms-draft-resume__row-head {
+  display: flex;
+  align-items: center;
+  gap: var(--foms-space-2, 8px);
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+/* 고객명이 아주 길어도 줄 폭을 밀지 않게 한다(주소와 같은 이유). */
+.foms-draft-resume__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.foms-draft-resume__name {
+  font-size: var(--foms-font-size-sm, 13px);
+  font-weight: 600;
+}
+
+.foms-draft-resume__badge {
+  padding: 1px 6px;
+  border-radius: var(--foms-radius-sm, 4px);
+  background: var(--foms-color-warning-500, #f59e0b);
+  color: #ffffff;
+  font-size: var(--foms-font-size-xs, 12px);
+  font-weight: 600;
+}
+
+.foms-draft-resume__meta,
+.foms-draft-resume__address {
+  font-size: var(--foms-font-size-xs, 12px);
+  color: var(--foms-text-tertiary, #6b7280);
+}
+
+.foms-draft-resume__address {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* 행(이어쓰기 링크) + 지우기 버튼을 한 줄에 세운다. 버튼을 링크 안에 넣으면 모바일에서
+   탭이 링크로 새므로 형제로 둔다. */
+.foms-draft-resume__item {
+  display: flex;
+  align-items: stretch;
+  gap: var(--foms-space-2, 8px);
+}
+
+.foms-draft-resume__item .foms-draft-resume__row {
+  flex: 1 1 auto;
+  min-width: 0; /* 없으면 __address 의 말줄임이 죽고 시트가 가로로 삐져나온다 */
+}
+
+/* 삭제는 되돌리는 UI 가 없는 동작이라 위험색으로 분리한다. */
+.foms-draft-resume__delete {
+  flex: 0 0 auto;
+  width: 44px;
+  min-height: 44px; /* 터치 영역 기준 */
+  border: 1px solid var(--foms-border-subtle, #e5e7eb);
+  border-radius: var(--foms-radius-md, 8px);
+  background: var(--foms-surface-raised, #ffffff);
+  color: var(--foms-color-danger-600, #dc2626);
+  font-size: var(--foms-font-size-sm, 13px);
+  line-height: 1;
+  cursor: pointer;
+}
+
+.foms-draft-resume__delete:active {
+  background: var(--foms-color-danger-50, #fef2f2);
+}
+
+.foms-draft-resume__delete[disabled],
+.foms-draft-resume__delete[aria-busy="true"] {
+  opacity: 0.5;
+  cursor: default;
+}

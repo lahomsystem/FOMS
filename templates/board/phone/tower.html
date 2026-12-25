@@ -1,0 +1,196 @@
+{# 휴대폰 첫 화면의 숫자와 달력.
+#}{# 모바일 홈 — 오퍼레이션 컨트롤 타워 (tower_mode 전용).
+   데이터: control_tower (foms.services.orders.dashboard_control_tower), process_steps.
+   레이아웃: 월간 현장 달력 → 오늘 요약 → 위험 레이더 → 내것/신규 → (접힘)파이프라인.
+   날짜 칸·[오늘 목록] → 그날 현장 시트(/dashboard/field-ops swap). 근거 docs/specs/2026-10-14-mobile-home-month-calendar_SPEC.md
+   CSS: dashboard-control-tower.css — foms-mobile-surfaces 묶음(조각을 갈아 끼울 때 맨 화면이 번쩍이지 않게). #}
+
+{% set ct = control_tower %}
+{% set _stage_mod = {'주문접수':'received','실측':'measure','도면':'drawing','고객컨펌':'confirm','생산':'production','시공':'construction','완료':'completed','CS':'cs','AS처리':'cs'} %}
+
+<section class="foms-shell-body foms-mobile-v2-dashboard erp-dashboard-mobile-v2 foms-tower" aria-label="모바일 홈 컨트롤 타워" data-foms-tower>
+
+  {% include 'board/phone/draft_bar.html' %}
+  {% include 'shipment/partials/dayoff_admin_home_bar.html' %}
+
+  {# (A) 월간 현장 달력 — 달 이동은 /dashboard/field-calendar swap #}
+  <section class="foms-tower__calbox" aria-label="월간 현장 달력"
+           data-foms-cal-root
+           data-foms-cal-endpoint="{{ url_for('erp_dashboard.erp_dashboard_field_calendar') }}">
+    {% set cal = ct.calendar %}
+    {% include 'board/phone/calendar.html' %}
+  </section>
+
+  {# (B) 오늘 요약 #}
+  <section class="foms-tower__today" aria-label="오늘 요약">
+    <div class="foms-tower__today-body">
+      <span class="foms-tower__today-date">오늘 {{ ct.today_label }}</span>
+      <strong class="foms-tower__today-counts">실측 {{ ct.today_measure_count }} · 시공 {{ ct.today_construction_count }} · AS {{ ct.today_as_count }}</strong>
+      <span class="foms-tower__today-amt">
+        출고가 <b>{{ ct.today_amount_label }}</b>
+        {% if ct.today_unshipped %}<span class="foms-tower__chip foms-tower__chip--risk">출고 전 {{ ct.today_unshipped }}</span>{% endif %}
+      </span>
+    </div>
+    <button type="button" class="foms-tower__today-btn" data-foms-day-tile data-iso="{{ ct.today_iso }}">오늘 목록</button>
+  </section>
+
+  {# (C) 그날 현장 시트 — 날짜 칸·오늘 목록 버튼이 연다. 탭·‹ ›·목록은 /dashboard/field-ops swap #}
+  <div class="foms-tower__sheet" hidden
+       data-foms-day-ops
+       data-day-iso="{{ ct.today_iso }}"
+       data-tower-mine="{{ '1' if tower_mine_active else '0' }}"
+       data-foms-day-endpoint="{{ url_for('erp_dashboard.erp_dashboard_field_ops') }}">
+    <button type="button" class="foms-tower__sheet-backdrop" data-foms-sheet-close aria-label="목록 닫기"></button>
+    <section class="foms-tower__sheet-panel" role="dialog" aria-modal="true" aria-labelledby="foms-day-sheet-title">
+      <div class="foms-tower__sheet-head">
+        <span class="foms-tower__sheet-handle" aria-hidden="true"></span>
+        <div class="foms-tower__sheet-bar">
+          <button type="button" class="foms-tower__sheet-icon" data-foms-day-step="-1" aria-label="전날">
+            <i class="fas fa-chevron-left" aria-hidden="true"></i>
+          </button>
+          <div class="foms-tower__sheet-titlebox">
+            <h2 class="foms-tower__sheet-title" id="foms-day-sheet-title">
+              <span data-foms-day-title>{{ ct.today_label }}</span>
+              <span class="foms-tower__sheet-today" data-foms-day-today>오늘</span>
+            </h2>
+            <p class="foms-tower__sheet-sub">출고가 합계 <b data-foms-day-amount>{{ ct.today_amount_label }}</b> · 시공 <span data-foms-tabcount="construction">{{ ct.today_construction_count }}</span>건</p>
+          </div>
+          <button type="button" class="foms-tower__sheet-icon" data-foms-day-step="1" aria-label="다음날">
+            <i class="fas fa-chevron-right" aria-hidden="true"></i>
+          </button>
+          <button type="button" class="foms-tower__sheet-icon" data-foms-sheet-close aria-label="닫기">
+            <i class="fas fa-times" aria-hidden="true"></i>
+          </button>
+        </div>
+        <div class="foms-tower__daytabs" role="tablist" aria-label="현장 종류">
+          <button type="button" class="foms-tower__daytab is-active" role="tab" aria-selected="true" data-foms-day-tab="all">
+            전체 <span class="foms-tower__daytab-n" data-foms-tabcount="all">{{ ct.today_count }}</span>
+          </button>
+          <button type="button" class="foms-tower__daytab" role="tab" aria-selected="false" data-foms-day-tab="construction">
+            시공 <span class="foms-tower__daytab-n" data-foms-tabcount="construction">{{ ct.today_construction_count }}</span>
+          </button>
+          <button type="button" class="foms-tower__daytab" role="tab" aria-selected="false" data-foms-day-tab="measure">
+            실측 <span class="foms-tower__daytab-n" data-foms-tabcount="measure">{{ ct.today_measure_count }}</span>
+          </button>
+          <button type="button" class="foms-tower__daytab" role="tab" aria-selected="false" data-foms-day-tab="as">
+            AS <span class="foms-tower__daytab-n" data-foms-tabcount="as">{{ ct.today_as_count }}</span>
+          </button>
+        </div>
+      </div>
+      <div class="foms-tower__sheet-body" data-foms-day-ops-list>
+        <div class="foms-tower__empty">불러오는 중…</div>
+      </div>
+      <a class="foms-tower__sheet-queue" data-foms-day-queue
+         href="{{ url_for('erp_dashboard.erp_dashboard', today='1', view='queue') }}">작업 목록에서 {{ ct.today_count }}건 보기 →</a>
+    </section>
+  </div>
+
+  {# (C-2) 달력 칸 색 기준 — 관리자·팀장만. 회사 공통 한 벌(/dashboard/calendar-colors).
+     근거 docs/specs/2026-10-14-mobile-calendar-amount-colors_SPEC.md #}
+  {% if calendar_colors_editable %}
+  <div class="foms-tower__sheet foms-tower__sheet--mini" hidden
+       data-foms-colors-sheet
+       data-foms-colors-endpoint="{{ url_for('erp_dashboard.erp_dashboard_calendar_colors_save') }}">
+    <button type="button" class="foms-tower__sheet-backdrop" data-foms-colors-close aria-label="닫기"></button>
+    <form class="foms-tower__sheet-panel foms-tower__colors" role="dialog" aria-modal="true" aria-labelledby="foms-colors-title" data-foms-colors-form novalidate>
+      <span class="foms-tower__sheet-handle" aria-hidden="true"></span>
+      <h2 class="foms-tower__colors-title" id="foms-colors-title">칸 색 기준</h2>
+      <p class="foms-tower__colors-sub">영발·발주 PUSH 된 시공 출고가 합 · 모든 직원 공통</p>
+      <label class="foms-tower__colors-row">
+        <i class="foms-tower__tone-dot is-yellow" aria-hidden="true"></i>
+        <span class="foms-tower__colors-name">노랑</span>
+        <input class="foms-tower__colors-input" type="text" inputmode="numeric" maxlength="6" name="yellow_from" aria-label="노랑 기준 만원">
+        <span class="foms-tower__colors-unit">만원 이상</span>
+      </label>
+      <label class="foms-tower__colors-row">
+        <i class="foms-tower__tone-dot is-pink" aria-hidden="true"></i>
+        <span class="foms-tower__colors-name">분홍</span>
+        <input class="foms-tower__colors-input" type="text" inputmode="numeric" maxlength="6" name="pink_from" aria-label="분홍 기준 만원">
+        <span class="foms-tower__colors-unit">만원 이상</span>
+      </label>
+      <p class="foms-tower__colors-error" data-foms-colors-error role="alert" hidden></p>
+      <div class="foms-tower__colors-foot">
+        <label class="foms-tower__colors-switch">
+          <input type="checkbox" name="enabled">
+          <span>색 칠하기</span>
+        </label>
+        <button type="submit" class="foms-tower__colors-save">저장</button>
+      </div>
+    </form>
+  </div>
+  {% endif %}
+
+  {# (D) 위험 레이더 #}
+  <section>
+    <div class="foms-tower__head">
+      <h2 class="foms-tower__head-title">{% if ct.risk_total %}<span class="foms-tower__dot-risk"></span> {% endif %}위험 주문</h2>
+      {% if ct.risk_total %}<span class="foms-tower__head-action foms-tower__head-action--muted">{{ ct.risk_total }}건</span>{% endif %}
+    </div>
+    {% if ct.risk_groups %}
+      <div class="foms-tower__risk-list">
+        {% for g in ct.risk_groups %}
+        <a class="foms-tower__risk" href="{{ url_for('erp_dashboard.erp_dashboard', view='queue', **g.filter) }}">
+          <span class="foms-tower__risk-icon foms-tower__risk-icon--{{ g.tone }}">{{ g.icon }}</span>
+          <span class="foms-tower__risk-body">
+            <span class="foms-tower__risk-title">{{ g.title }}</span>
+            <span class="foms-tower__risk-why">{{ g.why }}</span>
+          </span>
+          <span class="foms-tower__risk-count">{{ g.count }}<span>건</span></span>
+        </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="foms-tower__empty foms-tower__empty--ok">✓ 임박·지연 위험 없음. 일정이 모두 정상입니다.</div>
+    {% endif %}
+  </section>
+
+  {# (E) 내 담당 · 신규 유입 #}
+  <section>
+    <div class="foms-tower__head"><h2 class="foms-tower__head-title">✅ 처리 대기</h2></div>
+    <div class="foms-tower__quick">
+      <a class="foms-tower__quick-card" href="{{ url_for('erp_dashboard.erp_dashboard', mine='1', view='queue') }}">
+        <span class="foms-tower__quick-num">{{ ct.mine_open_count }}</span>
+        <span class="foms-tower__quick-label">내 담당 진행중</span>
+      </a>
+      <a class="foms-tower__quick-card" href="{{ url_for('erp_dashboard.erp_dashboard', stage='주문접수', view='queue') }}">
+        <span class="foms-tower__quick-num">{{ ct.inbound_count }}</span>
+        <span class="foms-tower__quick-label">신규 접수 대기</span>
+      </a>
+      {#- AI 제안 승인 대기(접목판 판 ④ — 설계서 2026-11-14-foms-graft 6절): 전역 스위치가 켜졌을 때만 빈 자리(숨김). 수 · 할 일
+          이름은 graft-cells.js 가 /api/erp-actions/badge 로 채운다(0 이면 숨김). 꺼지면 한 글자도 안 나간다. #}
+      {%- if graft_cell_slot('mobile') %}
+      <a class="foms-tower__quick-card foms-graft-tile" href="{{ url_for('brain_web.index', tab='inbox') }}" data-graft-tile data-foms-erp-no-shell hidden>
+        <span class="foms-tower__quick-num foms-graft-tile__num" data-graft-count>0</span>
+        <span class="foms-graft-tile__text">
+          <span class="foms-tower__quick-label foms-graft-tile__title">AI 제안 승인 대기</span>
+          <span class="foms-graft-tile__labels" data-graft-labels></span>
+        </span>
+      </a>
+      {%- endif %}
+    </div>
+  </section>
+
+  {# (F) 전체 파이프라인 — 기본 펼침 (관리자 drill-down) #}
+  <details class="foms-tower__pipeline" open>
+    <summary>📊 단계별 주문 ({{ total_orders }}건) <span class="foms-tower__pipeline-toggle" aria-hidden="true"></span></summary>
+    <div class="foms-tower__stage-grid">
+      {% for step in process_steps %}
+      <a class="foms-tower__stage" href="{{ url_for('erp_dashboard.erp_dashboard', stage=step.label, view='queue') }}">
+        <span class="foms-tower__stage-badges">
+          {% if step.overdue %}<span class="foms-tower__mini foms-tower__mini--overdue">{{ step.overdue }}</span>{% endif %}
+          {% if step.imminent %}<span class="foms-tower__mini foms-tower__mini--imminent">{{ step.imminent }}</span>{% endif %}
+        </span>
+        <span class="foms-tower__stage-dot foms-tower__stage-dot--{{ _stage_mod.get(step.label, 'received') }}"></span>
+        <span class="foms-tower__stage-count">{{ step.count }}</span>
+        <span class="foms-tower__stage-label">{{ step.label }}</span>
+      </a>
+      {% endfor %}
+    </div>
+    <a class="foms-tower__all-queue" href="{{ url_for('erp_dashboard.erp_dashboard', view='queue') }}">전체 작업 목록 열기 →</a>
+  </details>
+
+</section>
+
+<a class="foms-shell-fab" href="{{ url_for('order_pages.add_order', open='erp-order', wizard=1) }}" aria-label="주문 생성">
+  <i class="fas fa-plus" aria-hidden="true"></i>
+</a>

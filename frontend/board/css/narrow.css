@@ -1,0 +1,417 @@
+/* 992px 아래로 좁은 화면의 주문 표. */
+    @media (max-width: 992px) {
+      .table-responsive {
+        overflow-x: visible;
+        width: 100%;
+      }
+
+      .erp-dashboard .row.g-3.mb-4 {
+        --bs-gutter-x: 0.35rem;
+        --bs-gutter-y: 0.35rem;
+      }
+
+      .erp-dashboard-workqueue .card-body {
+        font-size: 0.8rem !important;
+      }
+
+      #erp-grid tbody tr.erp-main-row td {
+        font-size: 0.78rem !important;
+        grid-template-columns: 58px 1fr;
+      }
+
+      #erp-grid tbody tr.erp-main-row td .badge,
+      #erp-grid tbody tr.erp-main-row td .btn,
+      #erp-grid tbody tr.erp-main-row td a {
+        font-size: 0.72rem !important;
+      }
+
+      .erp-product-items-label,
+      .erp-product-items-value {
+        font-size: 0.8rem !important;
+      }
+
+      /* 모바일: 카카오/채널톡 느낌으로 폰트/아이콘 축소 */
+      .erp-dashboard .badge.fs-6 {
+        font-size: 0.6rem !important;
+        padding: 0.2rem 0.35rem !important;
+      }
+
+      .erp-dashboard .btn,
+      .erp-dashboard .form-select,
+      .erp-dashboard .form-control {
+        font-size: 0.78rem !important;
+      }
+
+      .erp-dashboard .btn i,
+      .erp-dashboard .nav-link i {
+        font-size: 0.78rem !important;
+      }
+
+      #erp-grid tbody tr.erp-main-row {
+        padding: 0.5rem;
+      }
+
+      #erp-grid tbody tr.erp-main-row td {
+        font-size: 0.78rem;
+        grid-template-columns: 58px 1fr;
+      }
+
+      #erp-grid tbody tr.erp-main-row td .badge,
+      #erp-grid tbody tr.erp-main-row td .btn,
+      #erp-grid tbody tr.erp-main-row td a {
+        font-size: 0.72rem !important;
+      }
+
+      .erp-product-items-label,
+      .erp-product-items-value {
+        font-size: 0.8rem !important;
+      }
+
+      .erp-dashboard-workqueue {
+        width: 100%;
+        max-width: 100%;
+        padding: 0;
+      }
+
+      .erp-dashboard-workqueue .card {
+        width: 100%;
+        margin: 0;
+      }
+
+      .erp-dashboard-workqueue .card-body {
+        padding: 1rem;
+        width: 100%;
+      }
+
+      #erp-grid {
+        min-width: 0;
+        width: 100%;
+        table-layout: auto;
+        display: block;
+      }
+
+      #erp-grid thead {
+        display: none;
+      }
+
+      #erp-grid,
+      #erp-grid tbody,
+      #erp-grid tr,
+      #erp-grid td {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+      }
+
+      #erp-grid tr.erp-main-row {
+        border: 1px solid #e9ecef;
+        border-radius: 12px;
+        padding: 1rem;
+        margin-bottom: 1rem;
+        background: #fff;
+        width: 100%;
+        box-sizing: border-box;
+      }
+
+      /* 모바일 작업 큐: 라벨 80px 고정 + 값은 가상 세로선(2열)에 맞춤 (상위 CSS 무관) */
+      .erp-dashboard #erp-grid tbody tr.erp-main-row td {
+        padding: 0.5rem 0;
+        border: none;
+        border-bottom: 1px solid #f0f0f0;
+        font-size: 1rem;
+        display: grid !important;
+        grid-template-columns: 80px minmax(0, 1fr) !important;
+        gap: 8px;
+        white-space: normal;
+        width: 100%;
+        max-width: 100%;
+        box-sizing: border-box;
+        align-items: start;
+      }
+
+      .erp-dashboard #erp-grid tbody tr.erp-main-row td:last-child {
+        border-bottom: none;
+      }
+
+      .erp-dashboard #erp-grid tbody tr.erp-main-row td>* {
+        grid-column: 2 !important;
+        margin-left: 0 !important;
+        padding-left: 0 !important;
+        justify-self: start !important;
+        max-width: 100%;
+      }
+
+      .erp-dashboard #erp-grid tbody tr.erp-main-row td .badge,
+      .erp-dashboard #erp-grid tbody tr.erp-main-row td .btn,
+      .erp-dashboard #erp-grid tbody tr.erp-main-row td a {
+        margin-left: 0 !important;
+        padding-left: 0 !important;
+      }
+
+      /* 모바일: 첨부, 상세, 열기 - grid 유지, 값 2열 */
+      .erp-dashboard #erp-grid tbody tr.erp-main-row td[data-label="첨부"],
+      .erp-dashboard #erp-grid tbody tr.erp-main-row td[data-label="상세"],
+      .erp-dashboard #erp-grid tbody tr.erp-main-row td[data-label="열기"] {
+        display: grid !important;
+        grid-template-columns: 80px minmax(0, 1fr) !important;
+        gap: 8px !important;
+        align-items: center;
+      }
+
+      /* 모바일: 열기 헤더 삭제 및 버튼 중앙 정렬 */
+      #erp-grid tbody tr.erp-main-row td[data-label="열기"]::before {
+        display: none !important;
+      }
+
+      #erp-grid tbody tr.erp-main-row td[data-label="열기"] {
+        display: flex !important;
+        justify-content: center !important;
+        align-items: center !important;
+        grid-template-columns: none !important;
+        border-bottom: none !important;
+      }
+
+      #erp-grid tbody tr.erp-main-row td[data-label="열기"] .erp-open-btn-icon {
+        margin: 0 auto;
+        justify-self: center;
+      }
+
+      /* 모바일: 경보 컬럼 - grid 유지, 배지들을 값 영역(2열)에 정렬 */
+      .erp-dashboard #erp-grid tbody tr.erp-main-row td:nth-child(1) {
+        display: grid !important;
+        grid-template-columns: 80px minmax(0, 1fr) !important;
+        gap: 8px !important;
+      }
+
+      #erp-grid tbody tr.erp-main-row td:nth-child(1) .erp-grid-alert-badges .badge {
+        width: fit-content !important;
+        flex-shrink: 0 !important;
+        white-space: nowrap !important;
+      }
+
+      /* 모바일: 단계 컬럼 - 배지 정렬 */
+      .erp-dashboard #erp-grid tbody tr.erp-main-row td:nth-child(2) {
+        display: grid !important;
+        grid-template-columns: 80px minmax(0, 1fr) !important;
+        gap: 8px !important;
+      }
+
+      #erp-grid tbody tr.erp-main-row td:nth-child(2) .badge {
+        display: inline-block;
+        margin-right: 4px;
+        margin-bottom: 0;
+        width: fit-content;
+      }
+
+      /* 모바일: 퀘스트 컬럼 - grid 유지, 값 2열 정렬 */
+      .erp-dashboard #erp-grid tbody tr.erp-main-row td.erp-quest-cell {
+        display: grid !important;
+        grid-template-columns: 80px minmax(0, 1fr) !important;
+        gap: 8px !important;
+      }
+
+      .erp-dashboard #erp-grid tbody tr.erp-main-row td.erp-quest-cell .erp-grid-quest-stack {
+        grid-column: 2 !important;
+        justify-self: start;
+        margin-left: 0 !important;
+        padding-left: 0 !important;
+      }
+
+      /* 모바일: 헤더(라벨) 1열 고정, 값은 2열 가상 세로선에 맞춤 */
+      .erp-dashboard #erp-grid tbody tr.erp-main-row td::before {
+        content: attr(data-label);
+        grid-column: 1 !important;
+        width: 80px !important;
+        max-width: 80px !important;
+        min-width: 80px !important;
+        box-sizing: border-box;
+        color: #0d6efd;
+        font-weight: 700;
+        white-space: nowrap;
+        font-size: 1rem;
+        text-align: left;
+        align-self: start;
+        padding-right: 8px;
+        min-height: 1.5em;
+        overflow: hidden;
+      }
+
+      /* 모바일: 모든 값 텍스트 볼드체 적용 */
+      #erp-grid tbody tr.erp-main-row td {
+        font-weight: 700 !important;
+        color: #212529 !important;
+      }
+
+      #erp-grid tbody tr.erp-main-row td span:not(.badge):not(.btn),
+      #erp-grid tbody tr.erp-main-row td div,
+      #erp-grid tbody tr.erp-main-row td text {
+        font-weight: 700 !important;
+        color: #212529 !important;
+      }
+
+      /* 모바일: 배지와 버튼도 볼드체 유지 */
+      #erp-grid tbody tr.erp-main-row td .badge,
+      #erp-grid tbody tr.erp-main-row td .btn {
+        font-weight: 700 !important;
+      }
+
+      #erp-grid tbody tr:not(.erp-main-row) td {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      #erp-grid tbody tr:not(.erp-main-row) td::before {
+        content: none;
+      }
+
+      #erp-grid .erp-open-btn-icon {
+        display: inline-flex;
+      }
+
+      #erp-grid .erp-cell-actions {
+        justify-content: flex-end;
+        align-items: center;
+        grid-template-columns: 75px 1fr;
+      }
+
+      /* 모바일: 퀘스트 셀 - grid 유지, 값 정렬 */
+      #erp-grid tbody tr.erp-main-row td.erp-quest-cell::before {
+        grid-column: 1;
+        align-self: start;
+      }
+
+      #erp-grid .erp-quest-cell .btn {
+        white-space: normal;
+        text-align: left;
+        line-height: 1.25;
+        width: auto !important;
+        flex-shrink: 0 !important;
+      }
+
+      .dw-revision-note-text {
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+
+      #erp-grid .erp-quest-cell .badge {
+        margin-top: 0 !important;
+        flex-shrink: 0 !important;
+      }
+
+      /* 모바일: 첨부, 상세, 열기 버튼 사이즈 고정 (진행중 배지 사이즈) - 992px 이하 */
+      #erp-grid tbody tr.erp-main-row td[data-label="첨부"] .badge,
+      #erp-grid tbody tr.erp-main-row td[data-label="상세"] .badge,
+      #erp-grid tbody tr.erp-main-row td[data-label="상세"] .badge i {
+        font-size: 1rem !important;
+        padding: 0.4em 0.7em !important;
+        width: fit-content !important;
+        min-width: auto !important;
+        max-width: none !important;
+        flex-shrink: 0 !important;
+        display: inline-block !important;
+      }
+
+      /* 모바일: 상세 버튼 아이콘 크기 조정 (첨부 버튼과 동일한 크기) */
+      #erp-grid tbody tr.erp-main-row td[data-label="상세"] .badge i {
+        font-size: 0.85rem !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+
+      /* 모바일: 상세 버튼 전체 크기 조정 (첨부와 동일) */
+      #erp-grid tbody tr.erp-main-row td[data-label="상세"] .badge {
+        padding: 0.4em 0.7em !important;
+        min-width: 2.5em !important;
+        max-width: 2.5em !important;
+        width: 2.5em !important;
+        height: 2.5em !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+      }
+
+      #erp-grid tbody tr.erp-main-row td[data-label="열기"] .erp-open-btn-icon,
+      #erp-grid tbody tr.erp-main-row td[data-label="열기"] .erp-open-btn-icon i {
+        font-size: 1rem !important;
+        padding: 0 !important;
+        width: fit-content !important;
+        min-width: auto !important;
+        max-width: none !important;
+        flex-shrink: 0 !important;
+        display: inline-flex !important;
+      }
+
+      /* 모바일: 필터 적용/초기화 버튼 사이즈 고정 - 992px 이하 */
+      #erp-filters-form .btn-primary,
+      #erp-filters-form .btn-outline-secondary {
+        width: fit-content !important;
+        min-width: auto !important;
+        max-width: none !important;
+        font-size: 1rem !important;
+        padding: 0.4em 0.7em !important;
+      }
+
+      /* 모바일: 다른 테이블 (제품 항목 제외) */
+      .order-detail-content .table-responsive:not(.erp-product-items-wrapper) {
+        overflow-x: auto;
+      }
+
+      .order-detail-content .table-responsive:not(.erp-product-items-wrapper) table {
+        width: 100%;
+        min-width: 100%;
+      }
+
+      .order-detail-content .table-responsive:not(.erp-product-items-wrapper) table,
+      .order-detail-content .table-responsive:not(.erp-product-items-wrapper) thead,
+      .order-detail-content .table-responsive:not(.erp-product-items-wrapper) tbody,
+      .order-detail-content .table-responsive:not(.erp-product-items-wrapper) tr,
+      .order-detail-content .table-responsive:not(.erp-product-items-wrapper) td {
+        display: block !important;
+        width: 100% !important;
+      }
+
+      .order-detail-content .table-responsive:not(.erp-product-items-wrapper) thead {
+        display: none !important;
+      }
+
+      .order-detail-content .table-responsive:not(.erp-product-items-wrapper) tr {
+        border: 1px solid #dee2e6 !important;
+        border-radius: 8px !important;
+        margin-bottom: 1rem !important;
+        padding: 0.75rem !important;
+        background: #fff !important;
+      }
+
+      .order-detail-content .table-responsive:not(.erp-product-items-wrapper) td {
+        padding: 0.5rem 0 !important;
+        border: none !important;
+        display: grid !important;
+        grid-template-columns: 80px 1fr !important;
+        gap: 8px !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        font-size: 1.2rem !important;
+        text-align: left !important;
+      }
+
+      .order-detail-content .table-responsive:not(.erp-product-items-wrapper) td[data-label^="규격"] {
+        text-align: left !important;
+        width: 100% !important;
+        max-width: 100% !important;
+      }
+
+      .order-detail-content .table-responsive:not(.erp-product-items-wrapper) td[data-label]::before {
+        content: attr(data-label) ":" !important;
+        font-weight: 700 !important;
+        color: #0d6efd !important;
+        font-size: 1.2rem !important;
+        display: block !important;
+      }
+
+      .order-detail-content .table-responsive:not(.erp-product-items-wrapper) td.text-end {
+        text-align: left !important;
+      }
+    }

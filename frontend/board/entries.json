@@ -1,0 +1,4 @@
+{
+  "shared": { "board-phone": "shell-phone.ts" },
+  "styles": { "board.css": "main.css" }
+}

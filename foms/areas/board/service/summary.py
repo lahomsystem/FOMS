@@ -3,10 +3,18 @@
 from __future__ import annotations
 
 import datetime
+import logging
+from typing import Any, Iterable, Iterator
 
-from sqlalchemy import and_, func, or_
-from sqlalchemy import case as sql_case
+from sqlalchemy import and_, or_
 
+from foms.areas.board.queries.summary import (
+    AlertConditions,
+    count_attachments,
+    count_orders_by_stage,
+    count_orders_on_day,
+    read_user_names,
+)
 from foms.areas.board.queries.days import _sched_any
 from foms.services.common.business_calendar import business_days_until
 from foms.services.datetime_kst import now_utc_naive
@@ -18,6 +26,8 @@ from foms.services.integrations.naver_commerce.constants import (
     SOURCE_MARKER,
 )
 from models import Order, OrderAssignment, User
+
+logger = logging.getLogger(__name__)
 
 
 def _business_alert_date_values(
@@ -37,196 +47,113 @@ def _business_alert_date_values(
 
 
 def compute_orders_summary_slice(stats_query):
-    """주문 대시보드 summary(KPIs/process_steps) 집계 (구 _compute_orders_summary_slice).
-
-    Batch 2a-3: 라우트 캐시 슬라이스 compute closure를 read-model로 분리(동작 보존).
-    cache 키·fingerprint·get_or_compute는 라우트가 유지하고, 이 함수는 캐시 미스 시
-    `stats_query`(=_q_stats, f_stage/f_urgent 적용 전 집계용)로 동일 결과를 산출한다.
+    """현황판 위쪽의 알림 수와 단계마다의 주문 수를 센다. 답은 캐시에 그대로 담긴다.
 
     Args:
-        stats_query: order_by 제거된 집계용 base query(_q_stats).
-
-    Returns:
-        {"kpis": {...}, "process_steps": [...]} — 원본 closure와 동일 형태.
+        stats_query: 단계와 긴급 조건을 걸기 전의 주문 쿼리. 줄 세우는 조건이 없어야 한다.
     """
-    kpis = {'urgent_count': 0, 'measurement_d4_count': 0, 'construction_d3_count': 0, 'production_d2_count': 0, 'drawing_overdue_count': 0, 'today_count': 0}
-    step_stats = {k: {'count': 0, 'overdue': 0, 'imminent': 0} for k in [
-        '주문접수', '실측', '도면', '고객컨펌', '생산', '시공', 'CS', '완료', 'AS처리'
-    ]}
+    today = get_today_kst()
+    rows = count_orders_by_stage(stats_query, _alert_conditions(today))
+    today_count = count_orders_on_day(stats_query, today.isoformat())
+    by_stage = {row.bucket: row for row in rows}
+    return {
+        'kpis': {
+            'urgent_count': sum(row.urgent_cnt for row in rows),
+            'measurement_d4_count': sum(row.measurement_d4_cnt for row in rows),
+            'construction_d3_count': sum(row.construction_d3_cnt for row in rows),
+            'production_d2_count': sum(row.production_d2_cnt for row in rows),
+            'drawing_overdue_count': sum(row.overdue_cnt for row in rows),
+            'today_count': today_count,
+        },
+        'process_steps': [_process_step(label, by_stage.get(label)) for label in STAGE_SQL_FILTER_MAP],
+    }
 
-    # Phase D: 플랫 컬럼을 활용한 집계 (NULL은 주문접수로 기본 분류)
-    stage_bucket_expr = sql_case(
-        (Order.erp_stage_code.is_(None), '주문접수'),
-        (Order.erp_stage_code.in_([s.strip('"\'') for s in STAGE_SQL_FILTER_MAP.get('주문접수', [])]), '주문접수'),
-        (Order.erp_stage_code.in_([s.strip('"\'') for s in STAGE_SQL_FILTER_MAP.get('실측', [])]), '실측'),
-        (Order.erp_stage_code.in_([s.strip('"\'') for s in STAGE_SQL_FILTER_MAP.get('도면', [])]), '도면'),
-        (Order.erp_stage_code.in_([s.strip('"\'') for s in STAGE_SQL_FILTER_MAP.get('고객컨펌', [])]), '고객컨펌'),
-        (Order.erp_stage_code.in_([s.strip('"\'') for s in STAGE_SQL_FILTER_MAP.get('생산', [])]), '생산'),
-        (Order.erp_stage_code.in_([s.strip('"\'') for s in STAGE_SQL_FILTER_MAP.get('시공', [])]), '시공'),
-        (Order.erp_stage_code.in_([s.strip('"\'') for s in STAGE_SQL_FILTER_MAP.get('CS', [])]), 'CS'),
-        (Order.erp_stage_code.in_([s.strip('"\'') for s in STAGE_SQL_FILTER_MAP.get('완료', [])]), '완료'),
-        (Order.erp_stage_code.in_([s.strip('"\'') for s in STAGE_SQL_FILTER_MAP.get('AS처리', [])]), 'AS처리'),
-        else_='기타'
-    )
 
-    today_date = get_today_kst()
-    today_iso = today_date.isoformat()
-    measurement_d4_dates = _business_alert_date_values(
-        today_date,
-        max_business_days=4,
-        calendar_window_days=12,
-    )
-    construction_d3_dates = _business_alert_date_values(
-        today_date,
-        max_business_days=3,
-        calendar_window_days=10,
-    )
-    production_d2_dates = _business_alert_date_values(
-        today_date,
-        max_business_days=2,
-        calendar_window_days=10,
-    )
-    # 시공 임박은 일정 표(시공일 전부)로 센다 — 줄 배지 · 필터 목록과 같은 주문이 수에 든다.
-    construction_d3_filter = _sched_any('construction', construction_d3_dates)
-    production_d2_filter = and_(
-        _sched_any('construction', production_d2_dates),
+def _process_step(label: str, row: Any) -> dict[str, Any]:
+    if row is None:
+        return {'label': label, 'count': 0, 'overdue': 0, 'imminent': 0}
+    return {'label': label, 'count': row.cnt, 'overdue': row.overdue_cnt, 'imminent': row.imminent_cnt}
+
+
+def _alert_conditions(today: datetime.date) -> AlertConditions:
+    """알림마다 어떤 주문을 셀지 정한다. 목록의 줄에 붙는 알림과 같은 주문이 세어져야 한다."""
+    measurement_dates = _business_alert_date_values(today, max_business_days=4, calendar_window_days=12)
+    construction_dates = _business_alert_date_values(today, max_business_days=3, calendar_window_days=10)
+    production_dates = _business_alert_date_values(today, max_business_days=2, calendar_window_days=10)
+    # 시공일이 여러 날인 주문도 빠지지 않게 일정 표에서 찾는다.
+    construction_d3 = _sched_any('construction', construction_dates)
+    production_d2 = and_(
+        _sched_any('construction', production_dates),
         or_(Order.erp_stage_code.is_(None), Order.erp_stage_code != 'CONSTRUCTION'),
     )
-    imminent_filter = or_(
-        Order.erp_measurement_date.in_(measurement_d4_dates),
-        construction_d3_filter,
-        production_d2_filter,
+    return AlertConditions(
+        measurement_d4=Order.erp_measurement_date.in_(measurement_dates),
+        construction_d3=construction_d3,
+        production_d2=production_d2,
+        imminent=or_(Order.erp_measurement_date.in_(measurement_dates), construction_d3, production_d2),
+        drawing_overdue=and_(
+            Order.erp_stage_code.in_(['DRAWING', 'CONFIRM']),
+            Order.erp_stage_updated_at.isnot(None),
+            Order.erp_stage_updated_at <= now_utc_naive() - datetime.timedelta(hours=48),
+        ),
     )
-
-    drawing_overdue_cutoff = now_utc_naive() - datetime.timedelta(hours=48)
-    drawing_overdue_filter = and_(
-        Order.erp_stage_code.in_(['DRAWING', 'CONFIRM']),
-        Order.erp_stage_updated_at.isnot(None),
-        Order.erp_stage_updated_at <= drawing_overdue_cutoff,
-    )
-
-    summary_rows = (
-        stats_query
-        .with_entities(
-            stage_bucket_expr.label('bucket'),
-            func.count(Order.id).label('cnt'),
-            func.coalesce(func.sum(sql_case((Order.erp_urgent == True, 1), else_=0)), 0).label('urgent_cnt'),
-            func.coalesce(func.sum(sql_case((Order.erp_measurement_date.in_(measurement_d4_dates), 1), else_=0)), 0).label('measurement_d4_cnt'),
-            func.coalesce(func.sum(sql_case((construction_d3_filter, 1), else_=0)), 0).label('construction_d3_cnt'),
-            func.coalesce(func.sum(sql_case((production_d2_filter, 1), else_=0)), 0).label('production_d2_cnt'),
-            func.coalesce(func.sum(sql_case((imminent_filter, 1), else_=0)), 0).label('imminent_cnt'),
-            func.coalesce(func.sum(sql_case((drawing_overdue_filter, 1), else_=0)), 0).label('overdue_cnt'),
-        )
-        .group_by(stage_bucket_expr)
-        .all()
-    )
-    kpis['today_count'] = (
-        stats_query.filter(
-            or_(
-                Order.erp_measurement_date == today_iso,
-                Order.erp_construction_date == today_iso,
-            )
-        ).count()
-    )
-    for row in summary_rows:
-        kpis['urgent_count'] += int(row.urgent_cnt or 0)
-        kpis['measurement_d4_count'] += int(row.measurement_d4_cnt or 0)
-        kpis['construction_d3_count'] += int(row.construction_d3_cnt or 0)
-        kpis['production_d2_count'] += int(row.production_d2_cnt or 0)
-        # 도면 지연(drawing_overdue) 전체 합계 — overdue_cnt 는 이미 summary_rows 집계에
-        # 존재(step_stats['overdue'] 와 동일 소스). DRAWING/CONFIRM 버킷만 비영(0)이라 전 버킷
-        # 합산이 곧 전체 도면 지연 건수(신규 쿼리 없음, urgent_count 등과 동일 패턴).
-        kpis['drawing_overdue_count'] += int(row.overdue_cnt or 0)
-        if row.bucket in step_stats:
-            step_stats[row.bucket]['count'] = int(row.cnt or 0)
-            step_stats[row.bucket]['imminent'] = int(row.imminent_cnt or 0)
-            step_stats[row.bucket]['overdue'] = int(row.overdue_cnt or 0)
-
-    process_steps = [
-        {'label': '주문접수', **step_stats['주문접수']},
-        {'label': '실측', **step_stats['실측']},
-        {'label': '도면', **step_stats['도면']},
-        {'label': '고객컨펌', **step_stats['고객컨펌']},
-        {'label': '생산', **step_stats['생산']},
-        {'label': '시공', **step_stats['시공']},
-        {'label': 'CS', **step_stats['CS']},
-        {'label': '완료', **step_stats['완료']},
-        {'label': 'AS처리', **step_stats['AS처리']},
-    ]
-    return {"kpis": kpis, "process_steps": process_steps}
 
 
 def compute_orders_attachment_assignee_maps(db, page_orders, page_sds):
-    """주문 대시보드 첨부 수/담당자 맵 (구 _compute_orders_attachment_assignee_maps).
+    """한 쪽에 보이는 주문의 첨부 수와 담당 직원 이름을 모은다.
 
-    Batch 2a-4: 라우트 캐시 슬라이스 compute closure를 read-model로 분리(동작 보존).
-    cache 키·fingerprint·get_or_compute는 라우트가 유지하고, 이 함수는 캐시 미스 시
-    현재 페이지(page_orders, 50건)에 대해 att_counts/user_map을 동일하게 산출한다.
+    답은 JSON 으로 캐시에 담긴다. JSON 의 열쇠는 글자뿐이라 번호를 글자로 바꿔 돌려준다.
 
     Args:
-        db: 요청 스코프 DB 세션.
-        page_orders: 현재 페이지 Order 객체 리스트(표시용 50건).
-        page_sds: order_id -> structured_data dict 맵.
-
-    Returns:
-        {"att_counts": {str(order_id): cnt}, "user_map": {str(user_id): name}}
-        — JSON 직렬화 호환을 위해 키는 str(원본과 동일).
+        db: 이 요청이 쓰는 DB 세션.
+        page_orders: 지금 쪽에 보일 주문.
+        page_sds: 주문 번호 -> 주문 문서.
     """
-    # att_counts: 50건만 배치 조회 (원래 1000건 → 50건)
-    att_counts: dict[int, int] = {}
-    if page_orders:
-        try:
-            from sqlalchemy import func
-
-            from models import OrderAttachment
-            order_ids = [o.id for o in page_orders]
-            rows = db.query(OrderAttachment.order_id, func.count(OrderAttachment.id).label('cnt')) \
-                     .filter(OrderAttachment.order_id.in_(order_ids)) \
-                     .group_by(OrderAttachment.order_id).all()
-            for r in rows:
-                att_counts[int(r.order_id)] = int(r.cnt)
-            # R3: 교체된 옛 도면 행은 목록 API 처럼 세지 않는다(📎N == 눌러 연 목록).
-            discount_superseded_drawing_rows(db, att_counts, {o.id: page_sds.get(o.id) for o in page_orders})
-        except Exception as e:
-            import logging
-            logging.getLogger(__name__).warning("att_counts query failed: %s", e)
-            att_counts = {}
-
-    # user_map: 50건 assignee만 조회 (원래 1000건 전체 → 50건으로 절감)
-    all_assignee_ids: set[int] = set()
+    att_counts = _attachment_counts(db, page_orders, page_sds) if page_orders else {}
+    assignee_ids: set[int] = set()
     for o in page_orders:
-        sd = page_sds[o.id]
-        stage = _erp_get_stage(o, sd)
-        stage_key = stage if isinstance(stage, str) else ''
-        stage_code = STAGE_NAME_TO_CODE.get(stage_key, stage_key)
-        if stage_code in ('MEASURE', 'DRAWING', 'CONFIRM'):
-            assignments = sd.get('assignments') or {}
-            if stage_code in ('MEASURE', 'CONFIRM'):
-                uids = assignments.get('sales_assignee_user_ids') or []
-            else:
-                uids = assignments.get('drawing_assignee_user_ids') or []
-                if not uids:
-                    for a in ((assignments.get('drawing_assignees') or []) + (sd.get('drawing_assignees') or [])):
-                        if isinstance(a, dict) and a.get('id'):
-                            uids.append(a['id'])
-            for uid in uids:
-                try:
-                    all_assignee_ids.add(int(uid))
-                except (TypeError, ValueError):
-                    pass
-    user_map: dict[int, str] = {}
-    if all_assignee_ids:
-        users = db.query(User).filter(User.id.in_(all_assignee_ids)).all()  # perf-ok: assignee id.in_ from dashboard page
-        for u in users:
-            user_id = getattr(u, 'id', None)
-            user_name = getattr(u, 'name', None)
-            if isinstance(user_id, int) and isinstance(user_name, str) and user_name:
-                user_map[user_id] = user_name
-    # JSON 키는 str — 역직렬화 후 int 복원
+        assignee_ids.update(_whole_numbers(_stage_assignees(o, page_sds[o.id])))
+    names = read_user_names(db, assignee_ids) if assignee_ids else {}
     return {
-        "att_counts": {str(k): v for k, v in att_counts.items()},
-        "user_map": {str(k): v for k, v in user_map.items()},
+        'att_counts': {str(order_id): count for order_id, count in att_counts.items()},
+        'user_map': {str(user_id): name for user_id, name in names.items()},
     }
+
+
+def _attachment_counts(db, page_orders, page_sds) -> dict[int, int]:
+    """주문마다 첨부 수를 센다. 새것으로 바뀐 옛 도면은 첨부 목록에 나오지 않으므로 뺀다."""
+    try:
+        counts = count_attachments(db, [o.id for o in page_orders])
+        return discount_superseded_drawing_rows(db, counts, {o.id: page_sds.get(o.id) for o in page_orders})
+    except Exception as error:  # noqa: BLE001 — 첨부 수를 세지 못해도 주문 목록은 보여야 한다.
+        logger.warning("att_counts query failed: %s", error)
+        return {}
+
+
+def _stage_assignees(o, sd) -> Iterable[Any]:
+    """지금 단계를 맡은 직원 번호. 문서에 적힌 그대로라 숫자가 아닌 값도 섞여 있다."""
+    stage = _erp_get_stage(o, sd)
+    stage_code = STAGE_NAME_TO_CODE.get(stage, stage)
+    assignments = sd.get('assignments') or {}
+    if stage_code in ('MEASURE', 'CONFIRM'):
+        return assignments.get('sales_assignee_user_ids') or []
+    if stage_code == 'DRAWING':
+        return assignments.get('drawing_assignee_user_ids') or _listed_drawing_assignees(assignments, sd)
+    return []
+
+
+def _listed_drawing_assignees(assignments: dict, sd: dict) -> list[Any]:
+    """번호만 모아 둔 칸이 빈 주문은 도면 담당자 명단에서 번호를 찾는다. 명단은 두 자리에 적혀 있을 수 있다."""
+    listed = (assignments.get('drawing_assignees') or []) + (sd.get('drawing_assignees') or [])
+    return [person['id'] for person in listed if isinstance(person, dict) and person.get('id')]
+
+
+def _whole_numbers(values: Iterable[Any]) -> Iterator[int]:
+    for value in values:
+        try:
+            yield int(value)
+        except (TypeError, ValueError):
+            continue
 
 
 def compute_unassigned_intake_order_ids(db, page_orders, page_sds) -> set[int]:

@@ -1,0 +1,14 @@
+{
+  "templates/orders/dashboard.html": {
+    "why": "이름이 바뀐 CSS 묶음을 한 줄로 싣는다. 나머지는 옛것과 같다.",
+    "test": "tests/domains/test_board_page_same.py::test_list_is_the_same"
+  },
+  "templates/orders/partials/dashboard_main.html": {
+    "why": "이름이 바뀐 CSS 묶음을 한 줄로 싣는다. 나머지는 옛것과 같다.",
+    "test": "tests/domains/test_board_page_same.py::test_list_is_the_same"
+  },
+  "templates/orders/partials/dashboard_styles.html": {
+    "why": "목록 CSS 를 새 묶음에 넣어서 따로 싣던 줄을 뺐다.",
+    "test": "tests/domains/test_board_page_same.py::test_list_is_the_same"
+  }
+}

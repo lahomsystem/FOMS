@@ -1,0 +1,12 @@
+{# 현황판 화면(온전한 쪽).
+#}{% extends "orders/layout.html" %}
+
+{% block styles %}
+<link rel="stylesheet" href="{{ asset_url('dist/board.css') }}">
+{# 지운 뒤 목록으로 돌아왔을 때 뜨는 되돌리기 알림. #}
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-mobile-delete.css') }}">
+{% endblock %}
+
+{% block content %}
+{% include 'board/body.html' %}
+{% endblock %}
