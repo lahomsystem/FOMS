@@ -29,7 +29,10 @@
   - `partner_admin` screens 갈래마다 다름 12, behave 다름 3: 편집 칸의 클래스 이름(`form-control form-control-sm` → `foms-pl__input`)과 그 규칙. 뒤로 가기의 1 은 도는 그림의 각도다.
   - `partner_bills` screens 갈래마다 다름 28, behave 다름 7: 일자 라벨의 클래스 이름(`ms-auto` → `foms-pse__date-label`, `!important` 를 없애려고 바꿈)과 규칙 차례, 늦게 뜨는 알림 배지.
   - `partner_bills` behave 의 '명세서 만들기' 한 장면은 새 화면이 다 그려지기 전에 찍혔다. 같은 화면을 여는 '초안' 장면은 같지만, 끝 확인 때 다시 재서 같아지는지 본다.
-- 하는 중: CSS 나누기(p4b) · 홈과 출고(p4c) · 새 주문(p5c) · `partner_portal` 까닭 적기 · 앞 두 덩이의 끝 확인.
+- 앞 두 덩이는 `area_gate.py` 가 보는 12가지를 모두 통과했다. 세 구역의 까닭도 모두 채웠다(`moved_same.py` 종료 0).
+- `statement_reminder` 는 새 자리에서도 옛 시험 11개를 통과한다(`moved_in_place`, 이 파일만 바꿔 끼움).
+- 틀린 사본을 놓친 자리에 드문 값 시험 11개를 더했다(`tests/security/test_partner_portal_edges.py`). 옛 결함은 계획서 8절에 모았다.
+- 하는 중: CSS 나누기(p4b) · 홈과 출고(p4c) · 새 주문(p5c) · 앞 두 덩이의 끝 확인(틀린 사본 · 기능 목록 · 검토).
 
 | 덩이(스위치) | 주소 | 상태 |
 |---|---|---|
