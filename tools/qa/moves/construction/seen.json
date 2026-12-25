@@ -39,7 +39,6 @@
   "static/css/components/foms-field-construction.css": ["4ba721135733d12d", "f32e338ed3406164"],
   "static/css/contexts/construction/dashboard.css": ["9885143ab0e9e616", "447a461afbc99501"],
   "static/css/contexts/construction/tablet-first.css": ["d21ab4c64c397014", "11b7da55576dbb8a"],
-  "static/js/construction/dashboard.js": ["b227ce50283995af", "ed891800738886d5"],
   "static/js/foms/as-photo-input.js": ["b8e67fe46d5bf41b", "501506ef49158d08"],
   "templates/construction/dashboard.html": ["687c55b063bd8e56", "c4bfa042f6f3c33a"],
   "templates/construction/layout.html": ["f264e27790c8ffbc", "8de2f8d3c64b7afe"],
@@ -143,6 +142,12 @@
     "static/js/construction/dashboard.js": "a4df63eec4faf404"
    },
    "text": "7dd10916dfa2766e"
+  },
+  "R7-f1c-css": {
+   "pairs": {},
+   "reads": {},
+   "rest": {},
+   "text": "9c4afa70022964e8"
   },
   "R7-f2.script": {
    "pairs": {
@@ -704,7 +709,7 @@
    "pairs": {},
    "reads": {},
    "rest": {},
-   "text": "5ee0f5aa7f4af5b4"
+   "text": "3886c7bef26cc122"
   },
   "R7-i1-css": {
    "pairs": {},

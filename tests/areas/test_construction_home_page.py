@@ -94,7 +94,8 @@ _FILE_TAG = re.compile(r"""<link rel="stylesheet" href="(?P<style>[^"]+)">|<scri
 #: 묶음 안으로 옮긴 옛 파일 → 묶음.
 _BUNDLED = dict.fromkeys(
     ("css/components/foms-construction-mobile-card.css", "css/components/foms-complete-gate.css",
-     "css/components/foms-field-construction.css", "css/contexts/construction/tablet-first.css"),
+     "css/components/foms-field-construction.css", "css/contexts/construction/tablet-first.css",
+     "css/contexts/construction/dashboard.css"),
     "dist/construction-home.css",
 ) | dict.fromkeys(
     ("js/construction/foms-visit-items.js", "js/construction/foms-cgate-thumbs.js", "js/construction/foms-complete-gate.js",

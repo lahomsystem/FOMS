@@ -8,4 +8,9 @@
 @import './css/phone-as-done.css';
 @import './css/tablet-first.css';
 @import './css/pc-filters.css';
+@import './css/pc-grid.css';
+@import './css/pc-table.css';
+@import './css/pc-cells.css';
+@import './css/pc-list.css';
+@import './css/pc-small.css';
 @import './css/pc-detail.css';

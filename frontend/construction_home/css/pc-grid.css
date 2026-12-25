@@ -77,9 +77,13 @@
 /* 공정 단계. 한 줄에 다 들어가게 좁힌다. */
 .erp-construction-dashboard .erp-pro-pipeline__stage {
   min-width: 100px;
-  padding: 0.4rem;
   box-shadow: none;
   transition: all 0.2s ease;
+}
+
+/* 가로로 든 태블릿의 공통 모양이 안쪽 여백을 넓히므로, 그보다 센 선택자로 좁힌 값을 지킨다. */
+.erp-construction-dashboard .erp-pro-card.erp-pro-card--process-map .erp-pro-pipeline__stage {
+  padding: 0.4rem;
 }
 
 .erp-construction-dashboard .erp-pro-pipeline__stage:hover {
