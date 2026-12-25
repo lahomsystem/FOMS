@@ -91,7 +91,7 @@ DEFAULT_P1_TYPES = frozenset(
         ERP_ACTION_PROPOSAL_TYPE,
         # 물어보기 [○○팀에 묻기](D233) — 그 팀 직원 폰에도 알린다(사용자 결정 D240). 질문 글은 싣지 않는다.
         BRAIN_ASK_TEAM_TYPE,
-        # 도면 마감 알림(설계서 2026-11-22-production-drawing-arrival-upgrade §9-5) — 마감 날 아침 · 저녁, 마감이 지나면 일하는 날 아침마다.
+        # 도면 마감 알림(설계서 2026-11-22-production-drawing-arrival-upgrade §9-5) — 일하는 날 아침 하루 한 번, 걸린 주문을 사람마다 한 줄로 모은다.
         DRAWING_DEADLINE_DUE,
         # 공장 도면 수정 요청(설계서 2026-11-25 §6) — 영업 수정 요청(DRAWING_REVISION)과 똑같이 도면팀 전원 + 관리자 폰에.
         DRAWING_FACTORY_REQUEST,
