@@ -5,7 +5,7 @@
 @viewer POST /api/orders/91/as/installer-verdict {"verdict": "resolved"} => 403
 POST /api/orders/91/as/installer-verdict {} => 400
 POST /api/orders/91/as/installer-verdict {"verdict": "bad"} => 400
-POST /api/orders/91/as/installer-verdict {"verdict": "resolved", "text": "경첩을 갈았습니다"} => 409
+POST /api/orders/91/as/installer-verdict {"verdict": "resolved", "text": "경첩을 갈았습니다"}
 POST /api/orders/91/as/installer-verdict {"verdict": "resolved", "text": "경첩을 갈았습니다"} => 409
 POST /api/orders/92/as/installer-verdict {"verdict": "unresolved", "text": "부품이 없습니다"}
 POST /api/orders/97/as/installer-verdict {"verdict": "unresolved"}
@@ -28,7 +28,7 @@ POST /api/orders/999999/as/installer-done {"note": "없는 주문"} => 404
 PATCH /api/orders/99/as/installer-done {"note": "글을 고쳤습니다"}
 PATCH /api/orders/101/as/installer-done {"note": "어제 끝낸 집"} => 403
 PATCH /api/orders/90/as/installer-done {} => 400
-POST /api/orders/99/as/installer-done/cancel {} => 403
+POST /api/orders/99/as/installer-done/cancel {}
 POST /api/orders/99/as/installer-done/cancel {} => 403
 POST /api/orders/101/as/installer-done/cancel {} => 403
 /api/orders/90/structured
