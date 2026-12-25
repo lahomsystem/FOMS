@@ -32,18 +32,18 @@ logger = logging.getLogger("foms.api.shipment.settings")
 
 
 def _current_settings_version() -> int:
-    """현재 reference collection 의 optimistic-lock version(없으면 0)."""
+    """설정의 지금 판 번호. 저장된 적이 없으면 0 이다."""
     return saved_setting(get_db(), ERP_SHIPMENT_SETTINGS_KEY).version
 
 
 def _reference_policy_decision():
-    """SHIPMENT_REFERENCE(§2.1) 권한을 payload 파싱 전에 강제(가드 off 컨텍스트 우회 차단)."""
+    """명단을 고칠 수 있는 사람인지 요청 내용을 읽기 전에 본다. 주소의 권한 꾸밈이 꺼져 있어도 막힌다."""
     user = get_user_by_id(session.get("user_id"))
     return user, reference_decision(user)
 
 
 def _if_match_from_request(payload: dict) -> Optional[int]:
-    """If-Match 헤더 또는 body ``settings_version`` 에서 정수 version 을 읽는다(형식 오류=None)."""
+    """화면이 읽어 간 판 번호를 ``If-Match`` 머리글이나 본문의 ``settings_version`` 에서 읽는다. 숫자가 아니면 None 이다."""
     raw = (request.headers.get("If-Match") or "").strip().strip('"')
     if not raw and isinstance(payload, dict) and payload.get("settings_version") is not None:
         raw = str(payload.get("settings_version")).strip()
@@ -58,7 +58,7 @@ def _if_match_from_request(payload: dict) -> Optional[int]:
 @login_required
 @role_required(["ADMIN", "MANAGER", "STAFF"])
 def erp_shipment_settings():
-    """ERP 출고 설정 페이지."""
+    """출고 설정 화면."""
     settings = load_erp_shipment_settings()
     current_user = getattr(g, "current_user", None)
     template_name = (
@@ -80,7 +80,7 @@ def erp_shipment_settings():
 
 @login_required
 def api_erp_shipment_settings_get():
-    """출고 설정 목록 조회(optimistic-lock version 동봉 — 저장 시 If-Match 로 되보냄)."""
+    """출고 설정을 읽는다. 저장할 때 되돌려 보낼 판 번호를 함께 준다."""
     settings = load_erp_shipment_settings()
     return jsonify({"success": True, "settings": settings, "version": _current_settings_version()})
 
@@ -94,15 +94,11 @@ def _refused(message: str, code: str, status: int):
 
 @login_required
 def api_erp_shipment_settings_save():
-    """출고 reference 리스트 저장(UPDATE_SHIPMENT_REFERENCE_LISTS command).
+    """출고 설정 명단을 저장한다.
 
-    exact list schema(construction_time/drawing_managers/measurement_managers/site_extra/
-    construction_workers)를 SHIPMENT_REFERENCE 정책(STAFF+SHIPMENT 또는 ADMIN/MANAGER) 하에서
-    If-Match(version)+receipt/idempotency+audit 로 한 transaction 에 저장한다. 시공자 마스터
-    (``construction_workers``: 이름·자수·휴무일)도 이 command 소관이며, key 를 보내지 않으면
-    기존 값이 보존된다(부분 저장 클라이언트가 마스터를 지우지 못하게).
-
-    Body: reference 리스트(+ ``settings_version``). optional 헤더 ``If-Match``·``Idempotency-Key``.
+    보낸 목록만 바꾸고, 보내지 않은 시공자 · 별도 시공 목록은 저장된 값을 그대로 둔다. 판 번호는
+    ``If-Match`` 머리글이나 본문의 ``settings_version`` 으로 보낸다. ``Idempotency-Key`` 머리글이 있으면
+    같은 요청을 두 번 받아도 한 번만 저장한다.
     """
     user, decision = _reference_policy_decision()
     if not decision.allowed:
@@ -142,7 +138,7 @@ def api_erp_shipment_settings_save():
 
 
 def _invalidate_reference_caches() -> None:
-    """reference 저장 후 파생 캐시 무효화(실패는 로그만; 저장 자체는 이미 커밋)."""
+    """저장한 뒤 이 명단으로 만든 캐시를 비운다. 실패해도 저장은 이미 끝났으니 기록만 남긴다."""
     try:
         invalidate_dashboard_families(DASHBOARD_FAMILY_SHIPMENT, DASHBOARD_FAMILY_ORDERS)
     except Exception:

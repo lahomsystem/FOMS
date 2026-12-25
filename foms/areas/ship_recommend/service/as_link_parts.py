@@ -20,7 +20,7 @@ from models import Order
 
 
 def _shipment_names(order: Order) -> Optional[List[Any]]:
-    """주문의 시공자 이름 배열(``sd.shipment.construction_workers``) 원본. 키가 없으면 None."""
+    """주문에 적힌 시공자 이름 목록 그대로. 칸이 없으면 None 이다."""
     sd = getattr(order, "structured_data", None) or {}
     shipment = sd.get("shipment") if isinstance(sd, dict) else None
     if not isinstance(shipment, dict) or "construction_workers" not in shipment:
@@ -30,16 +30,16 @@ def _shipment_names(order: Order) -> Optional[List[Any]]:
 
 
 def _normalized_ship_names(ship: Order) -> List[str]:
-    """출고 줄 시공자 이름을 출고 설정 writer 의 정규화 그대로 돌려준다(없으면 빈 목록)."""
+    """출고 줄의 시공자 이름. 이름판에 저장할 때와 똑같이 다듬는다."""
     patch = build_shipment_settings_patch({"construction_workers": _shipment_names(ship) or []})
     return list(patch.get("construction_workers") or [])
 
 
 def _write_as_names(sd: dict, names: Optional[List[Any]]) -> None:
-    """AS structured_data(이미 deepcopy 된 것)의 시공자 이름 배열을 바꾼다(제자리 변형).
+    """AS 문서의 시공자 이름을 바꾼다. 받은 문서를 그 자리에서 고친다.
 
-    ``names`` 가 None 이면 키를 지우고, 목록이면 출고 설정 정본 :func:`apply_shipment_settings`
-    로 기록한다(다른 shipment 키 보존).
+    ``names`` 가 None 이면 칸을 지운다. 목록이면 이름판을 저장하는 함수로 적어, 출고의 다른 칸은
+    그대로 둔다.
     """
     if names is None:
         shipment = sd.get("shipment")
@@ -55,7 +55,7 @@ def _build_apply_snapshot(
     applied_names: Optional[List[str]], rec_transition_id: Optional[int], *,
     forced: bool, actor_user_id: int, now: datetime.datetime,
 ) -> Dict[str, Any]:
-    """넣기 때 출고 Order 에 보존할 추천 snapshot(cancel 복원용 이전 값 포함)을 만든다."""
+    """붙일 때 출고 주문에 적어 둘 기록. 뗄 때 되돌릴 앞의 값도 담는다."""
     return {
         "as_order_id": as_id, "as_cycle_id": cycle_id,
         "applied_visit_date": ship_date, "applied_visit_time": prev_time,
@@ -71,7 +71,7 @@ def _make_apply_mutator(
     ship_id: int, ship_date: str, applied_names: Optional[List[str]],
     system_log_text: Optional[str], actor_user_id: int, now: datetime.datetime,
 ) -> Callable[[dict], None]:
-    """넣기가 같은 tx 안에서 AS structured_data 에 쓸 변형(기준 일정 링크 · 이름 · 타임라인 한 줄)."""
+    """붙일 때 AS 문서에서 바꿀 것. 기준 일정 연결 · 시공자 이름 · 이력 한 줄이다."""
 
     def _apply_as_mutator(sd: dict) -> None:
         write_link(

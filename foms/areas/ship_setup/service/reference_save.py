@@ -31,9 +31,6 @@ from foms.services.orders.order_mutation_policy import POLICY_REGISTRY, Decision
 from models import SecurityLog, SystemSettingReceipt, User
 
 
-# --------------------------------------------------------------------------- #
-# command: version(If-Match) + receipt/idempotency + audit 를 한 transaction 에
-# --------------------------------------------------------------------------- #
 def reference_decision(user: Optional[User]) -> Decision:
     """출고 설정 명단을 고칠 수 있는 사람인지 판정한다. 쉬는 날 승인도 이 명단을 고치므로 같은 판정을 쓴다."""
     return evaluate_policy(POLICY_REGISTRY[SHIPMENT_REFERENCE_POLICY_ID], user)
@@ -45,7 +42,7 @@ def reference_teams() -> frozenset[str]:
 
 
 def request_hash_for(payload: Any) -> str:
-    """canonical payload 의 sha256 hex(same-key/different-hash 감지·receipt 저장용)."""
+    """명단의 지문. 같은 열쇠로 다른 내용이 왔는지 가릴 때 쓴다."""
     blob = json.dumps(payload, sort_keys=True, ensure_ascii=False, default=str)
     return hashlib.sha256(blob.encode("utf-8")).hexdigest()
 
@@ -83,7 +80,7 @@ def update_shipment_reference_lists(
     Raises:
         ShipmentReferenceError: 저장하지 못한 까닭마다 다른 하위 오류이고, 상태 번호와 코드가 들어 있다.
     """
-    canonical = validate_reference_payload(payload)  # 400/422 먼저(잠금 전).
+    canonical = validate_reference_payload(payload)  # 잠그기 전에 요청부터 검사한다.
     req_hash = request_hash_for(canonical)
     now = now or now_utc_naive()
 

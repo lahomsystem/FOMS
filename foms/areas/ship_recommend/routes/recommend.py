@@ -132,10 +132,10 @@ def _finish_asrec_response(
     order_count: int,
     cache: dict[str, Any],
 ) -> None:
-    """구간 헤더(EPT-B7)와 캐시 통계 한 줄 로그를 남긴다(진단 전용, 실패 무시).
+    """단계마다 걸린 시간을 답의 머리글에 싣고, 저장해 둔 추천을 얼마나 다시 썼는지 로그에 남긴다.
 
-    추천·예열은 HTML 이 아니라 ``render_ms`` 자리에 JSON 직렬화 시간을 넣는다. 캐시 통계
-    (``route_misses`` 등)는 응답 본문에만 있어 운영에서 볼 수 없었다 — 로그로도 남긴다.
+    느려진 까닭을 찾을 때만 쓰므로 실패해도 추천은 그대로 답한다. HTML 이 아니라 JSON 을 주는
+    주소라서 ``render_ms`` 자리에는 JSON 으로 바꾸는 시간을 넣는다.
     """
     try:
         now = time.perf_counter()
@@ -161,13 +161,13 @@ def _finish_asrec_response(
 
 
 def _shipment_edit_decision() -> tuple[Any, Any]:
-    """SHIPMENT_ASSIGN(출고 배정 · AS 추천 쓰기) 권한을 in-handler 로 강제한다(가드 off 우회 차단)."""
+    """출고 배정을 고칠 수 있는 사람인지 본다. 주소의 권한 꾸밈이 꺼져 있어도 막힌다."""
     user = get_user_by_id(session.get("user_id"))
     return user, evaluate_policy(POLICY_REGISTRY["SHIPMENT_ASSIGN"], user)
 
 
 def _policy_denied(decision: Any):
-    """정책 거부 응답(JSON 401/403)."""
+    """권한이 없다는 답(401 이나 403)."""
     return jsonify({
         "success": False, "data": None,
         "error": decision.reason, "message": decision.reason, "code": decision.code,
@@ -175,7 +175,7 @@ def _policy_denied(decision: Any):
 
 
 def _opt_int(value: Any) -> int | None:
-    """optional 정수 파싱(None/빈 값/형식오류 → None)."""
+    """정수로 바꾼다. 비었거나 숫자가 아니면 None 이다."""
     if value is None or str(value).strip() == "":
         return None
     try:
@@ -252,7 +252,7 @@ def api_shipment_as_recommendations_cancel():
     )
 
 
-#: endpoint 이름 → 새 view.
+#: 옛 주소 이름마다 부를 새 함수.
 NEW_VIEWS = {
     "erp_shipment.api_shipment_as_recommendations": api_shipment_as_recommendations,
     "erp_shipment.api_shipment_as_recommendations_prewarm": api_shipment_as_recommendations_prewarm,

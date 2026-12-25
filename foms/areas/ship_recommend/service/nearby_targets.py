@@ -18,7 +18,7 @@ from foms.services.common.ept_b7_profile import phase
 def _geocode_address_for_batch(
     address: str, converter: FOMSAddressConverter
 ) -> tuple[float | None, float | None]:
-    """Resolve lat/lng for one address (경기 prefix retry matches nearby)."""
+    """주소의 좌표. 못 찾으면 앞에 '경기' 를 붙여 한 번 더 찾는다."""
     if not (address or "").strip():
         return None, None
     lat, lng, _, _ = converter.analyze_address(address)
@@ -32,7 +32,7 @@ def _batch_geocode_unique_addresses(
     converter: FOMSAddressConverter,
     warn: Callable[..., None],
 ) -> dict[str, tuple[float | None, float | None]]:
-    """Parallel geocode for unique non-empty addresses."""
+    """주소 여럿의 좌표를 한꺼번에 찾는다. 빈 주소와 겹친 주소는 뺀다."""
     unique = sorted({a.strip() for a in addresses if (a or "").strip()})
     out: dict[str, tuple[float | None, float | None]] = {}
 
@@ -54,7 +54,7 @@ def _batch_geocode_unique_addresses(
 
 
 def _cached_lat_lng(entity: dict[str, Any]) -> tuple[float, float] | None:
-    """행에 실린 DB 좌표(``cached_lat``/``cached_lng``). 없거나 숫자가 아니면 None."""
+    """주문에 저장된 좌표. 없거나 숫자가 아니면 None 이다."""
     clat = entity.get("cached_lat")
     clng = entity.get("cached_lng")
     if clat is not None and clng is not None:
@@ -68,7 +68,7 @@ def _cached_lat_lng(entity: dict[str, Any]) -> tuple[float, float] | None:
 def _entity_lat_lng(
     entity: dict[str, Any], geo_map: dict[str, tuple[float | None, float | None]]
 ) -> tuple[float | None, float | None]:
-    """Prefer DB cache on entity, else geo_map by address."""
+    """주문에 저장된 좌표를 쓰고, 없으면 주소로 찾아 둔 좌표를 쓴다."""
     cached = _cached_lat_lng(entity)
     if cached is not None:
         return cached
@@ -79,12 +79,10 @@ def _entity_lat_lng(
 def _addresses_needing_geocode(
     targets: list[dict[str, Any]], candidates: list[dict[str, Any]]
 ) -> set[str]:
-    """지오코딩이 실제로 필요한 주소만 모은다.
+    """좌표를 새로 찾아야 하는 주소만 모은다.
 
-    :func:`_entity_lat_lng` 는 DB 좌표가 있으면 ``geo_map`` 을 보지 않고, 방문일이 이미 잡힌
-    후보는 순위·대체 추천 어디에도 들어가지 않는다. 그 둘을 빼도 결과는 같다. 예전에는 후보
-    전원(최대 800건)의 주소를 매 요청 변환했다 — 프로세스 캐시가 비는 재배포 직후엔 그만큼
-    카카오 호출이 났다(로컬 재현: 후보 120건, 빈 캐시에서 이 단계 4.2초 → 0.7초).
+    저장된 좌표가 있는 주문과 방문일이 이미 잡힌 후보는 뺀다. 빼도 추천은 같고, 후보가 많을 때
+    카카오를 그만큼 덜 부른다.
     """
     out: set[str] = set()
     for row in targets:

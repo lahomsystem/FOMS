@@ -4,13 +4,13 @@ from __future__ import annotations
 
 import datetime
 
-#: AUTH-01 정책 식별자(STAFF+SHIPMENT 또는 ADMIN/MANAGER). route manifest·UI 은닉·핸들러 공유.
+#: 이 명단을 고치는 권한의 이름(관리자 · 매니저 · 출고팀 직원). 주소와 화면이 같은 이름으로 묻는다.
 SHIPMENT_REFERENCE_POLICY_ID = "SHIPMENT_REFERENCE"
 
-#: reference collection 을 담는 SystemSetting.setting_key(기존 키 재사용 — 무손실 이관).
+#: 명단이 든 설정 줄의 이름.
 SHIPMENT_REFERENCE_SETTING_KEY = "erp_shipment_settings"
 
-#: exact list schema 의 최상위 허용 필드(그 외 key 는 400).
+#: 요청에 넣을 수 있는 칸. 다른 칸이 있으면 400 이다.
 _ALLOWED_FIELDS = frozenset(
     {
         "construction_time",
@@ -42,43 +42,40 @@ _MAX_SEPARATE_INSTALLERS = 50
 #: 시공자 목록과 별도 시공 상자에 같은 이름이 있을 때 화면에 그대로 보이는 글(저장할 때 막는다).
 SEPARATE_OVERLAP_MESSAGE = "이미 시공자에 있는 이름이에요"
 
-# idempotency replay window(커밋+24시간). purge 는 향후 retention CLI 소관.
+# 같은 요청을 다시 받았을 때 앞의 답을 돌려주는 동안.
 IDEMPOTENCY_REPLAY_WINDOW = datetime.timedelta(hours=24)
 
 
-# --------------------------------------------------------------------------- #
-# 오류(각자 HTTP status·code 로 매핑)
-# --------------------------------------------------------------------------- #
 class ShipmentReferenceError(RuntimeError):
-    """SHIPMENT-REFERENCE command 계약 위반의 베이스(호출부가 status_code 로 매핑)."""
+    """명단을 저장하지 못한 까닭의 바탕. ``status_code`` 가 답의 상태 번호가 된다."""
 
     status_code = 400
     error_code = "SHIPMENT_REFERENCE_ERROR"
 
 
 class ShipmentReferenceSchemaError(ShipmentReferenceError):
-    """exact four-list schema 위반(임의 필드·타입·길이·개수·construction_workers). 400."""
+    """명단의 모양이 틀렸다(모르는 칸 · 종류 · 길이 · 개수). 400 이다."""
 
     status_code = 400
     error_code = "SHIPMENT_REFERENCE_SCHEMA"
 
 
 class ShipmentReferenceDuplicateError(ShipmentReferenceError):
-    """중복 normalized entry. 422."""
+    """같은 이름이 겹친다. 422 다."""
 
     status_code = 422
     error_code = "SHIPMENT_REFERENCE_DUPLICATE"
 
 
 class ShipmentReferencePreconditionError(ShipmentReferenceError):
-    """If-Match(settings_version) 누락. 428."""
+    """화면이 읽어 간 판 번호를 보내지 않았다. 428 이다."""
 
     status_code = 428
     error_code = "PRECONDITION_REQUIRED"
 
 
 class ShipmentReferenceConflictError(ShipmentReferenceError):
-    """If-Match 불일치(stale). 409 + 현재 version 동봉."""
+    """그사이 다른 사람이 저장했다. 409 이고 지금 판 번호를 함께 준다."""
 
     status_code = 409
     error_code = "REVISION_CONFLICT"
@@ -89,21 +86,21 @@ class ShipmentReferenceConflictError(ShipmentReferenceError):
 
 
 class ShipmentReferenceIdempotencyExpiredError(ShipmentReferenceError):
-    """같은 idempotency key 가 24시간 replay window 를 넘김. 409."""
+    """같은 요청이 24시간이 지나 다시 왔다. 409 다."""
 
     status_code = 409
     error_code = "IDEMPOTENCY_KEY_EXPIRED"
 
 
 class ShipmentReferenceIdempotencyConflictError(ShipmentReferenceError):
-    """같은 key 를 다른 request_hash 로 재사용(replay 아님). 409."""
+    """같은 열쇠로 다른 내용이 왔다. 409 다."""
 
     status_code = 409
     error_code = "IDEMPOTENCY_KEY_CONFLICT"
 
 
 class ReferenceUpdateResult:
-    """command 결과(호출부가 HTTP 응답으로 변환). ``replayed`` 면 business write 미수행."""
+    """저장한 결과. ``replayed`` 면 앞에 저장한 답을 돌려준 것이고 이번에는 저장하지 않았다."""
 
     def __init__(self, *, version: int, receipt_id: str, body: dict, replayed: bool) -> None:
         self.version = version

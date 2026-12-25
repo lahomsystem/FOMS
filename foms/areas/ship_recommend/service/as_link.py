@@ -43,13 +43,13 @@ from models import InstallationWorker, Order, OrderEvent
 
 _AS_ROW_STATUSES = ("AS", "AS_RECEIVED", "AS_COMPLETED")
 
-#: 넣기 · 취소가 변경 원장에 남기는 유일한 경로(D35-b). 같은 AS 쓰기 안의 schedule_link 등
-#: 다른 sd 변화는 원장 대상이 아니다 — 이름판 저장(``/api/erp/shipment/update``)과 같은 경로다.
+#: 붙이기와 떼기가 변경 원장에 남기는 것은 시공자 이름뿐이다. 이름판 저장(``/api/erp/shipment/update``)과
+#: 같은 자리로 남긴다. 함께 바뀌는 일정 연결 같은 것은 남기지 않는다.
 _AS_NAMES_LEDGER_PATH = "shipment.construction_workers"
 
 
 class ASRecommendationError(RuntimeError):
-    """AS 추천 orchestration 계약 위반. ``status_code`` 로 HTTP 매핑(404/409)."""
+    """AS 를 붙이거나 떼지 못한 까닭. ``status_code`` 가 답의 상태 번호가 된다(404 나 409)."""
 
     def __init__(self, message: str, status_code: int = 409, code: str = "AS_RECOMMENDATION_ERROR"):
         super().__init__(message)
@@ -58,12 +58,12 @@ class ASRecommendationError(RuntimeError):
 
 
 def _hash(text: str) -> str:
-    """REV-00 scope/request hash 용 sha256 hex."""
+    """같은 요청인지 가릴 때 쓰는 지문."""
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
 def _lock_pair(session: Session, ship_id: int, as_id: int) -> Tuple[Order, Order]:
-    """출고·AS Order 를 **ID 순** ``FOR UPDATE`` 로 잠가 돌려준다(교착 방지·둘 다 필수)."""
+    """출고와 AS 주문을 번호 차례로 잠근다. 차례가 같아야 두 요청이 서로를 기다리다 멈추지 않는다."""
     if int(ship_id) == int(as_id):
         raise ASRecommendationError("출고건과 AS건이 동일합니다.", 400, "SAME_ORDER")
     ids = sorted({int(ship_id), int(as_id)})
@@ -79,7 +79,7 @@ def _lock_pair(session: Session, ship_id: int, as_id: int) -> Tuple[Order, Order
 
 
 def _check_version(order: Order, expected: Optional[int]) -> None:
-    """If-Match(mutation_version) 검사. 지정됐고 불일치면 409(blind overwrite 방지)."""
+    """화면이 읽어 간 판 번호가 지금과 다르면 409 로 막는다. 남이 고친 것을 모르고 덮지 않게 한다."""
     if expected is None:
         return
     if int(getattr(order, "mutation_version", 0) or 0) != int(expected):
@@ -90,7 +90,7 @@ def _check_version(order: Order, expected: Optional[int]) -> None:
 
 
 def _validate_shipment_target(ship: Order) -> None:
-    """기준 출고건이 유효한지 검사(삭제/AS 상태가 아님)."""
+    """AS 를 붙일 수 있는 출고 주문인지 본다. 지운 주문이나 AS 주문이면 거절한다."""
     if ship.status == "DELETED" or ship.deleted_at is not None:
         raise ASRecommendationError("기준 출고건이 유효하지 않습니다.", 409, "INVALID_SHIPMENT")
     if ship.status in _AS_ROW_STATUSES:
@@ -98,7 +98,7 @@ def _validate_shipment_target(ship: Order) -> None:
 
 
 def _ship_construction_date(order: Order) -> str:
-    """출고건의 시공일(``schedule.construction.date`` 우선, 없으면 ``scheduled_date``)."""
+    """출고 주문의 시공일. 일정에 없으면 ``scheduled_date`` 칸을 쓴다."""
     sd = getattr(order, "structured_data", None) or {}
     if isinstance(sd, dict):
         d = str(((sd.get("schedule") or {}).get("construction") or {}).get("date") or "").strip()
@@ -109,7 +109,7 @@ def _ship_construction_date(order: Order) -> str:
 
 
 def _require_ship_date(ship: Order) -> str:
-    """출고 시공일을 ``YYYY-MM-DD`` 로 정규화해 돌려준다(없으면 409)."""
+    """출고 시공일을 ``YYYY-MM-DD`` 로 준다. 없으면 409 다."""
     raw = _ship_construction_date(ship)
     norm = str(_normalize_date_str(raw) or "").strip() if raw else ""
     if not norm:
@@ -118,16 +118,16 @@ def _require_ship_date(ship: Order) -> str:
 
 
 def _norm_day(value: Any) -> str:
-    """방문일 견줌용 ``YYYY-MM-DD`` 정규화(빈 값은 빈 문자열)."""
+    """견주기 좋게 방문일을 ``YYYY-MM-DD`` 로 바꾼다. 비었으면 빈 글자다."""
     raw = str(value or "").strip()
     return str(_normalize_date_str(raw) or raw).strip() if raw else ""
 
 
 def _screen_visit_date(as_order: Order, proj: Dict[str, Any]) -> str:
-    """매칭 전 방문일 = 화면이 보는 값(schedule.as_visit.date).
+    """붙이기 전의 방문일. 화면이 보는 값(``schedule.as_visit.date``)을 쓴다.
 
-    AS 표 날짜 칸 저장은 회차 값을 안 건드려 회차 값이 옛 날짜로 남을 수 있다. 그래서 되돌릴
-    날짜와 충돌 판정은 화면 값을 따른다. as_visit 칸 자체가 없을 때만 회차 값을 쓴다.
+    AS 표의 날짜 칸은 회차 값을 바꾸지 않아, 회차에는 옛 날짜가 남아 있을 수 있다. 방문일 칸이
+    아예 없을 때만 회차 값을 쓴다.
     """
     sd = as_order.structured_data if isinstance(as_order.structured_data, dict) else {}
     av = (sd.get("schedule") or {}).get("as_visit") if isinstance(sd.get("schedule"), dict) else None
@@ -137,7 +137,7 @@ def _screen_visit_date(as_order: Order, proj: Dict[str, Any]) -> str:
 
 
 def _require_open_cycle(as_order: Order, cycle_id: Optional[str]) -> Dict[str, Any]:
-    """AS 현재 cycle projection 을 돌려주되 완료/부재/cycle 불일치면 409."""
+    """AS 의 지금 회차. 없거나 끝났거나 화면이 보던 회차가 아니면 409 다."""
     proj = project_current_as_cycle(as_order)
     if proj is None:
         raise ASRecommendationError("AS 접수 cycle이 없습니다.", 409, "NO_AS_CYCLE")
@@ -149,7 +149,7 @@ def _require_open_cycle(as_order: Order, cycle_id: Optional[str]) -> Dict[str, A
 
 
 def _resolve_worker_names(session: Session, worker_ids: List[int]) -> List[str]:
-    """worker_id 목록을 활성·비활성 무관 display_name 으로 해석(표시용)."""
+    """작업자 번호를 화면에 보일 이름으로 바꾼다. 쉬고 있는 사람도 찾는다."""
     if not worker_ids:
         return []
     rows = session.query(InstallationWorker).filter(InstallationWorker.id.in_(worker_ids)).all()
@@ -158,7 +158,7 @@ def _resolve_worker_names(session: Session, worker_ids: List[int]) -> List[str]:
 
 
 def _read_snapshots(ship: Order) -> List[Dict[str, Any]]:
-    """출고 Order 의 추천 snapshot 목록(``sd.shipment.recommendations``)."""
+    """출고 주문에 적힌 AS 연결 기록."""
     sd = getattr(ship, "structured_data", None) or {}
     if not isinstance(sd, dict):
         return []
@@ -167,7 +167,7 @@ def _read_snapshots(ship: Order) -> List[Dict[str, Any]]:
 
 
 def _last_transition_seq(as_order: Order) -> Optional[int]:
-    """AS 현재 cycle 의 마지막 transition seq(방금 append 한 SCHEDULE 식별자)."""
+    """AS 의 지금 회차에 마지막으로 남긴 기록의 번호."""
 
     sd = getattr(as_order, "structured_data", None) or {}
     cyc = current_cycle(sd) if isinstance(sd, dict) else None

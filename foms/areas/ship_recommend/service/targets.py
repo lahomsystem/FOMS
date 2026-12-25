@@ -41,9 +41,9 @@ RULE_VERSION = "shipment_asrec_target_v3:duration30:limit2:route10:unscheduled-o
 
 
 def _build_targets_for_order_ids(db, order_ids: list[int]) -> list[dict[str, Any]]:
-    """Build shipment target rows for recommendation (same shape as legacy API).
+    """추천을 받을 출고 줄을 만든다.
 
-    별도 시공 줄(우리 시공팀이 그 집에 안 간다)은 기준에서 뺀다. 같이 든 주문(우리 + 별도 이름)은 우리 줄이라 그대로 기준이다.
+    별도 시공 줄은 우리 시공팀이 가지 않으므로 뺀다. 우리 시공자와 별도 시공자가 함께 든 주문은 남긴다.
     """
     shipment_orders = _load_orders_map(db, order_ids)
     sep_map = separate_map(load_erp_shipment_settings()) if shipment_orders else {}
@@ -71,12 +71,10 @@ def _build_targets_for_order_ids(db, order_ids: list[int]) -> list[dict[str, Any
 
 
 def _release_db_connection(db) -> None:
-    """외부 호출(카카오) 직전에 이 요청의 DB 트랜잭션을 끝내 연결을 풀에 돌려준다.
+    """카카오를 부르기 전에 DB 연결을 돌려준다.
 
-    추천·예열은 읽기만 하므로 끝낼 방법은 rollback 이다(요청 끝 ``close_db`` 도 commit 없이
-    닫는다). 예전에는 카카오 응답을 기다리는 수 초 동안 연결을 쥐고 있었다 — 운영 예열 p50 7.9초,
-    한 인스턴스에서 최대 7개 동시(프로세스당 풀 5+5). 이후 DB 를 다시 쓰면(모달 응답의 연결 목록·
-    타임라인) 세션이 새 연결을 자동으로 빌린다. 미리 읽어 둔 값은 전부 dict 라 만료 영향이 없다.
+    답을 기다리는 몇 초 동안 연결을 쥐고 있으면 다른 요청이 쓸 연결이 모자란다. 여기까지는 읽기만
+    했으므로 rollback 으로 끝낸다. 뒤에 DB 를 다시 쓰면 세션이 새 연결을 빌린다.
     """
     try:
         db.rollback()
@@ -288,17 +286,13 @@ def _is_valid_shipment_target(order: Order) -> bool:
 
 
 def _is_separate_line(order: Order, cdate: str, sep_map: dict[str, str]) -> bool:
-    """기준 출고 주문의 그 시공일 줄이 별도 시공인가(출고 화면 '별도 시공' 묶음과 같은 판정 — 쿼리 0).
+    """기준 출고 주문의 그날 줄이 별도 시공인지 본다. 출고 화면의 '별도 시공' 묶음과 같은 판정이다.
 
-    날은 추천이 기준으로 쓰는 시공일(``target_date`` — [넣기]가 AS 방문일로 쓰는 날)이다. 지방 상차(지방 주문 + 상차 예정일)는
-    별도 상자가 비어도 저절로 별도다.
+    지방 주문에 상차 예정일이 있으면 이름과 상관없이 별도 시공이다.
 
     Args:
-        order: 기준 출고 주문(``_load_orders_map`` 이 판정 칸까지 읽어 둔 것).
-        cdate: ``_shipment_construction_date`` 결과(없으면 빈 글 — 이름으로만 가른다).
-        sep_map: 별도 시공 상자 지도(``separate_install.separate_map``).
-
-    Returns:
-        별도 시공 줄이면 True.
+        order: 출고 주문.
+        cdate: 추천의 기준이 되는 시공일. 없으면 이름으로만 가른다.
+        sep_map: 별도 시공 이름을 찾는 표.
     """
     return judge_order(order, cdate or None, sep_map).separate

@@ -29,7 +29,7 @@ def resolve_nearby_start_coordinates(
     request_lng: float | None,
     exclude_id: int | None,
 ) -> tuple[float, float]:
-    """Resolve start lat/lng for nearby search; raises ValueError if impossible."""
+    """기준이 되는 곳의 좌표. 찾지 못하면 ValueError 다."""
     if not (request_lat and request_lng) and exclude_id:
         source_order = (
             db.query(Order)
@@ -239,14 +239,14 @@ def compute_nearby_success_payload(
     }
 
 
-#: 기존 호출자·테스트가 쓰는 이름. 동작·시그니처는 위 함수와 동일하다.
+#: 옛 이름으로 부르는 곳이 있어 남긴 다른 이름.
 compute_construction_nearby_success_payload = compute_nearby_success_payload
 
 
 def compute_construction_nearby_fallback_payload(
     valid_items: list[dict], target_address: str
 ) -> dict[str, Any]:
-    """Token-similarity fallback when Kakao path fails (legacy nearby contract)."""
+    """카카오에서 길을 못 찾았을 때, 주소에 겹치는 낱말이 많은 후보로 대신한다."""
     target_tokens = set(target_address.split())
     for item in valid_items:
         order_tokens = set(item["address"].split())

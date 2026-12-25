@@ -29,20 +29,11 @@ from foms.services.erp_shipment_settings import (
 from foms.services.orders.structured_data_readers import strip_worker_name_digits
 
 
-# --------------------------------------------------------------------------- #
-# 정규화(safe backfill) — 마이그레이션·loader·command 가 공유
-# --------------------------------------------------------------------------- #
 def normalize_drawing_managers(raw: Any) -> list[dict[str, str]]:
-    """old drawing 필드/신 스키마를 canonical ``[{name, english_name}]`` 로 정규화한다.
+    """도면 담당 목록을 ``[{name, english_name}]`` 꼴로 맞춘다.
 
-    허용 입력: 신 스키마 list ``[{name, english_name}]``, 또는 old 문자열 리스트
-    ``["이름"]``(english_name 없음). 빈 name 항목·중복 name 은 첫 항목만 남긴다.
-
-    Args:
-        raw: 정규화 대상(list). 그 외 타입은 빈 list.
-
-    Returns:
-        ``{"name": str, "english_name": str}`` 리스트(name 기준 dedupe).
+    이름 글자만 든 옛 목록도 받는다. 이름이 빈 줄은 버리고, 같은 이름은 첫 줄만 남긴다.
+    목록이 아니면 빈 목록이다.
     """
     out: list[dict[str, str]] = []
     if not isinstance(raw, list):
@@ -77,18 +68,13 @@ def _dm_entry(name: str, english: str, phone: str) -> dict[str, str]:
 def backfill_drawing_managers_from_legacy(
     drawing_manager: Any, drawing_manager_en: Any
 ) -> list[dict[str, str]]:
-    """old ``drawing_manager``(list) + ``drawing_manager_en``(dict)를 한 object array 로 합친다.
+    """옛 두 칸(이름 목록과 영문명 사전)을 한 목록으로 합친다.
 
-    마이그레이션의 무손실 backfill 정본. 이름 순서는 ``drawing_manager`` 를 따르고 영문명은
-    ``drawing_manager_en`` 매핑에서 채운다. ``drawing_manager`` 에 없지만 매핑에만 있는
-    이름도 유실 없이 뒤에 덧붙인다.
+    차례는 이름 목록을 따른다. 영문명 사전에만 있는 이름도 잃지 않게 뒤에 붙인다.
 
     Args:
-        drawing_manager: 한글 이름 문자열 리스트(old).
-        drawing_manager_en: ``{한글명: 영문명}`` dict(old).
-
-    Returns:
-        canonical ``[{name, english_name}]``.
+        drawing_manager: 한글 이름 목록.
+        drawing_manager_en: ``{한글 이름: 영문명}``.
     """
     en_map = drawing_manager_en if isinstance(drawing_manager_en, dict) else {}
     names: list[str] = []
@@ -105,11 +91,8 @@ def backfill_drawing_managers_from_legacy(
     )
 
 
-# --------------------------------------------------------------------------- #
-# exact four-list schema 검증
-# --------------------------------------------------------------------------- #
 def _trimmed_string_list(raw: Any, *, field: str, max_items: int, max_len: int) -> list[str]:
-    """trim string 리스트를 검증한다(개수/길이/타입=400, 중복=422)."""
+    """글자 목록을 검사하고 앞뒤 공백을 뺀다. 개수 · 길이 · 종류가 틀리면 400, 겹치면 422 다."""
     if not isinstance(raw, list):
         raise ShipmentReferenceSchemaError(f"{field}는 리스트여야 합니다.")
     if len(raw) > max_items:
@@ -117,7 +100,7 @@ def _trimmed_string_list(raw: Any, *, field: str, max_items: int, max_len: int) 
     out: list[str] = []
     seen: set[str] = set()
     for value in raw:
-        if isinstance(value, dict):  # site_extra 폼 왕복 호환({text}) 허용.
+        if isinstance(value, dict):  # 화면이 받은 ``{text}`` 꼴을 그대로 돌려보내도 받는다.
             value = value.get("text", "")
         text = str(value).strip()
         if not text:
@@ -132,7 +115,7 @@ def _trimmed_string_list(raw: Any, *, field: str, max_items: int, max_len: int) 
 
 
 def _validate_drawing_managers(raw: Any) -> list[dict[str, str]]:
-    """drawing_managers 검증: 최대 100, ``{name:1..100, english_name:0..100}``, name 중복 422."""
+    """도면 담당 목록을 검사한다. 100명까지이고, 이름이 겹치면 422 다."""
     if not isinstance(raw, list):
         raise ShipmentReferenceSchemaError("drawing_managers는 리스트여야 합니다.")
     if len(raw) > _MAX_DRAWING_MANAGERS:
@@ -153,7 +136,7 @@ def _validate_drawing_managers(raw: Any) -> list[dict[str, str]]:
 
 
 def _validate_measurement_managers(raw: Any) -> list[dict[str, Any]]:
-    """measurement_managers 검증: 최대 100, ``{name:1..100, phone:0..50, sort_order:0..9999}``."""
+    """실측 담당 목록을 검사한다. 100명까지다."""
     if not isinstance(raw, list):
         raise ShipmentReferenceSchemaError("measurement_managers는 리스트여야 합니다.")
     if len(raw) > _MAX_MEASUREMENT_MANAGERS:
@@ -178,22 +161,15 @@ def _validate_measurement_managers(raw: Any) -> list[dict[str, Any]]:
 
 
 def _validate_construction_workers(raw: Any) -> list[dict[str, Any]]:
-    """시공자 마스터 검증: 최대 100, ``{name:1..200, capacity:int>=0, off_dates:[str]}``.
+    """시공자 목록을 검사한다. 100명까지다.
 
-    저장 형태는 읽기 SSOT
-    :func:`~foms.services.erp_shipment_settings.normalize_erp_shipment_workers` 가 그대로
-    소비하는 dict 여야 한다(읽기-쓰기 왕복 무손실). 이름이 같은 항목은 읽기 경로가 이름으로만
-    기사를 식별하므로 첫 항목만 남긴다(422 대신 순서 유지 dedupe).
+    읽는 쪽이 시공자를 이름으로만 알아보므로, 이름이 겹치면 거절하지 않고 첫 줄만 남긴다.
 
     Args:
-        raw: request 의 ``construction_workers`` 값. 항목은 dict
-            ``{name, capacity, off_dates}`` 또는 이름 문자열(구 저장 형태 왕복 호환).
-
-    Returns:
-        canonical ``[{"name": str, "capacity": int, "off_dates": list[str]}]``.
+        raw: 요청의 시공자 목록. 한 줄은 ``{name, capacity, off_dates}`` 이거나 이름 글자(옛 꼴)다.
 
     Raises:
-        ShipmentReferenceSchemaError: list 아님·개수 초과·이름 길이 초과(400).
+        ShipmentReferenceSchemaError: 목록이 아니거나, 너무 많거나, 이름이 너무 길다(400).
     """
     if not isinstance(raw, list):
         raise ShipmentReferenceSchemaError("construction_workers는 리스트여야 합니다.")
@@ -230,20 +206,16 @@ def _validate_construction_workers(raw: Any) -> list[dict[str, Any]]:
 
 
 def _validate_separate_installers(raw: Any) -> list[dict[str, str]]:
-    """별도 시공 상자 검증: 최대 50, ``{name:1..200, kind:"partner"|"outsource"}``, 정규화 이름 중복 422.
+    """별도 시공 목록을 검사한다. 50곳까지다.
 
-    저장 형태는 읽기 :func:`~foms.services.erp_shipment_settings.normalize_separate_installers` 가 그대로 받는 꼴이다.
-    이름이 빈 줄은 버린다(다른 목록과 같은 관용). 이름 견주기는 출고 화면 시공자 견주기와 같다(앞뒤 공백 빼고 소문자).
+    이름이 빈 줄은 버린다. 이름은 출고 화면과 똑같이 앞뒤 공백을 빼고 소문자로 바꿔 견준다.
 
     Args:
-        raw: request 의 ``separate_installers`` 값(``[{name, kind}]``).
-
-    Returns:
-        canonical ``[{"name": str, "kind": str}]``(순서 유지, 이름은 앞뒤 공백만 뺀 글자 그대로).
+        raw: 요청의 별도 시공 목록(``[{name, kind}]``). 종류는 ``partner`` 나 ``outsource`` 다.
 
     Raises:
-        ShipmentReferenceSchemaError: 목록 아님 · 개수 초과 · 줄이 객체 아님 · 이름 길이 초과 · 종류가 둘 밖(400).
-        ShipmentReferenceDuplicateError: 정규화 이름 중복(422).
+        ShipmentReferenceSchemaError: 모양 · 개수 · 이름 길이 · 종류가 틀렸다(400).
+        ShipmentReferenceDuplicateError: 이름이 겹친다(422).
     """
     if not isinstance(raw, list):
         raise ShipmentReferenceSchemaError("별도 시공 목록을 읽지 못했어요. 화면을 새로 고친 뒤 다시 저장해 주세요.")
@@ -274,17 +246,17 @@ def _validate_separate_installers(raw: Any) -> list[dict[str, str]]:
 
 
 def _check_separate_overlap(stored: Any, canonical: dict[str, Any]) -> None:
-    """시공자 목록과 별도 시공 상자에 같은 정규화 이름이 있으면 422 로 막는다.
+    """시공자 목록과 별도 시공 목록에 같은 이름이 있으면 422 로 막는다.
 
-    요청에 실린 쪽은 요청 값, 안 실린 쪽은 저장값과 견준다 — 별도 상자만 저장해도 · 시공자 목록만 저장해도 같은 글로
-    막는다. 두 칸 다 요청에 없으면 견주지 않는다(이 저장이 두 목록을 안 바꾼다).
+    요청에 없는 쪽은 저장된 값과 견준다. 그래서 한쪽만 저장해도 막힌다. 두 쪽 다 요청에 없으면
+    이 저장이 두 목록을 바꾸지 않으니 견주지 않는다.
 
     Args:
-        stored: 잠근 ``SystemSetting.setting_value``(없으면 None).
-        canonical: :func:`validate_reference_payload` 결과.
+        stored: 잠근 설정의 값. 없으면 None 이다.
+        canonical: :func:`validate_reference_payload` 의 결과.
 
     Raises:
-        ShipmentReferenceDuplicateError: 겹치는 이름이 있음(422, 글 :data:`SEPARATE_OVERLAP_MESSAGE`).
+        ShipmentReferenceDuplicateError: 겹치는 이름이 있다(422).
     """
     if "construction_workers" not in canonical and "separate_installers" not in canonical:
         return
@@ -301,14 +273,7 @@ def _check_separate_overlap(stored: Any, canonical: dict[str, Any]) -> None:
 
 
 def _coerce_worker_capacity(value: Any) -> int:
-    """시공자 자수를 0 이상 정수로 강제한다(빈 값·비수·음수는 기본 자수).
-
-    Args:
-        value: 폼에서 온 자수(빈 입력은 ``None``, 문자열 숫자도 허용).
-
-    Returns:
-        0 이상 int. 변환 불가·음수면 ``DEFAULT_ERP_WORKER_CAPACITY``.
-    """
+    """시공자 자수를 0 이상 정수로 바꾼다. 비었거나 숫자가 아니거나 음수면 기본 자수다."""
     try:
         capacity = int(value)
     except (TypeError, ValueError):
@@ -317,15 +282,7 @@ def _coerce_worker_capacity(value: Any) -> int:
 
 
 def _normalize_off_dates(raw: Any) -> list[str]:
-    """휴무일 목록을 trim·빈값 제거·순서 유지 dedupe 한 문자열 리스트로 정규화한다.
-
-    Args:
-        raw: 휴무일 리스트(그 외 타입은 빈 리스트 — 읽기 SSOT 와 동일 관용).
-
-    Returns:
-        중복 없는 trim 문자열 리스트(입력 순서 유지). ``None`` 항목은 문자열 ``"None"`` 으로
-        새지 않고 버려진다.
-    """
+    """쉬는 날 목록에서 공백과 빈 값, 겹친 날을 빼고 차례는 그대로 둔다. 목록이 아니면 빈 목록이다."""
     if not isinstance(raw, list):
         return []
     out: list[str] = []
@@ -339,7 +296,7 @@ def _normalize_off_dates(raw: Any) -> list[str]:
 
 
 def _coerce_sort_order(value: Any) -> int:
-    """sort_order 를 0..9999 정수로 강제한다(비수/범위밖은 400)."""
+    """차례 번호를 0 부터 9999 까지의 정수로 바꾼다. 벗어나면 400 이다."""
     if value in (None, ""):
         return 999
     try:
@@ -373,22 +330,17 @@ _OPTIONAL_LISTS: dict[str, Callable[[Any], list[Any]]] = {
 
 
 def validate_reference_payload(payload: Any) -> dict[str, Any]:
-    """exact list schema 로 request payload 를 검증·정규화한다.
+    """요청에 담긴 명단을 검사하고 저장할 꼴로 바꾼다.
 
-    ``construction_workers`` 는 key 가 있을 때만 canonical 에 실린다. 없으면 결과에서 빠져
-    저장할 때 합치면서 기존 저장값을 보존한다(부분 저장 클라이언트가 시공자
-    마스터를 통째로 지우는 사고 방지 — 삭제는 빈 리스트를 명시해야 한다).
+    시공자 목록은 요청에 있을 때만 결과에 넣는다. 그 칸을 모르는 화면이 저장해도 시공자가 통째로
+    지워지지 않는다. 다 지우려면 빈 목록을 보낸다.
 
     Args:
-        payload: request JSON body(``settings_version`` 등 제어 필드는 호출부가 이미 분리).
-
-    Returns:
-        canonical dict ``{construction_time, drawing_managers, measurement_managers,
-        site_extra}`` (+ payload 에 있었으면 ``construction_workers``).
+        payload: 요청 본문. 판 번호 같은 칸은 부르는 쪽이 미리 뺀다.
 
     Raises:
-        ShipmentReferenceSchemaError: 임의 필드·타입/길이/개수 위반(400).
-        ShipmentReferenceDuplicateError: 중복 normalized entry(422).
+        ShipmentReferenceSchemaError: 모르는 칸이 있거나 종류 · 길이 · 개수가 틀렸다(400).
+        ShipmentReferenceDuplicateError: 이름이 겹친다(422).
     """
     if not isinstance(payload, dict):
         raise ShipmentReferenceSchemaError("payload는 객체여야 합니다.")
@@ -415,23 +367,14 @@ def validate_reference_payload(payload: Any) -> dict[str, Any]:
     return canonical
 
 
-# --------------------------------------------------------------------------- #
-# legacy projection(read 소비처 무회귀) — loader 가 사용
-# --------------------------------------------------------------------------- #
 def project_to_legacy_shape(raw: Any) -> dict[str, Any]:
-    """저장된 collection(신/구 어느 형태든)을 legacy loader 출력 스키마로 투영한다.
+    """저장된 명단을 화면들이 읽는 옛 꼴로 바꾼다.
 
-    read 소비처(도면 마법사·견적·지도·대시보드 등)는 ``drawing_manager``(list)+
-    ``drawing_manager_en``(dict)+``measurement_manager``+``construction_workers`` 를 읽는다.
-    canonical 저장은 ``drawing_managers``/``measurement_managers`` 이므로 여기서 legacy 로
-    되돌린다(저장 형태에 무관하게 동일 출력 → 소비처 무회귀).
+    도면 · 견적 · 지도 같은 화면은 아직 ``drawing_manager`` 와 ``drawing_manager_en`` 을 읽는다.
+    어느 꼴로 저장돼 있어도 답은 같다. 실측 담당과 시공자는 읽는 쪽이 다듬으므로 저장된 그대로 준다.
 
     Args:
-        raw: ``SystemSetting.setting_value``(dict) 또는 falsy.
-
-    Returns:
-        ``{construction_time, drawing_manager, drawing_manager_en, measurement_managers 원본,
-        construction_workers 원본, site_extra}`` — measurement/worker 정규화는 loader 가 수행.
+        raw: 설정의 값. 비어 있어도 된다.
     """
     data = raw if isinstance(raw, dict) else {}
     if isinstance(data.get("drawing_managers"), list):

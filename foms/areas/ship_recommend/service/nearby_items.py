@@ -27,7 +27,7 @@ _LOGGER = logging.getLogger("foms.services.schedule_recommendations")
 
 
 def get_order_schedule_date(order, ref_date: str | None = None):
-    """Return the earliest valid construction date for nearby-order ranking."""
+    """주문의 가장 이른 시공일."""
     if not order:
         return None
 
@@ -59,7 +59,7 @@ def get_order_schedule_date(order, ref_date: str | None = None):
 
 
 def get_order_display_customer_name(order) -> str:
-    """Return the canonical nearby-order customer name."""
+    """후보에 보일 손님 이름."""
     if not order:
         return ""
     structured_data = getattr(order, "structured_data", None)
@@ -71,7 +71,7 @@ def get_order_display_customer_name(order) -> str:
 
 
 def haversine_km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
-    """Return the straight-line distance between two coordinates in kilometers."""
+    """두 좌표의 직선거리(km)."""
     radius_km = 6371.0
     delta_lat = math.radians(lat2 - lat1)
     delta_lng = math.radians(lng2 - lng1)
@@ -85,7 +85,7 @@ def haversine_km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
 
 
 def build_construction_candidate_item(order, ref_date: str | None = None) -> dict:
-    """Convert an order ORM object into the nearby-order payload candidate."""
+    """시공 주문 하나를 후보 한 줄로 바꾼다."""
     item = {
         "id": order.id,
         "customer_name": get_order_display_customer_name(order),
@@ -106,7 +106,7 @@ def build_construction_candidate_item(order, ref_date: str | None = None) -> dic
 def load_construction_nearby_valid_items(
     db: Session, ref_date: str, exclude_id: int | None
 ) -> list[dict]:
-    """Load construction-schedule orders and return display items with dates/addresses."""
+    """시공이 잡힌 주문을 날짜와 주소가 든 후보로 읽는다."""
     candidates = construction_candidates(db, ref_date, exclude_id, _AS_NEARBY_EXCLUDED_STATUSES)
     valid_items: list[dict] = []
     for order in candidates:
@@ -120,18 +120,10 @@ def load_construction_nearby_valid_items(
 
 
 def get_order_measurement_schedule_date(order, ref_date: str | None = None) -> str | None:
-    """Return the earliest measurement date (>= ``ref_date``) for nearby ranking.
+    """주문의 가장 이른 실측일. ``ref_date`` 를 주면 그날부터만 본다.
 
-    실측 일정 SSOT 는 ``order_schedule_dates`` 의 ``kind='measurement'`` 행이다
-    (싱크 컬럼은 복수 일정 중 첫 날짜만 담으므로 신뢰하지 않는다). ``date`` 는 varchar 라
-    '미정' 같은 비-ISO 오염값이 문자열 비교에서 미래일처럼 걸린다 — ISO 모양만 통과시킨다.
-
-    Args:
-        order: ``Order`` ORM 객체(``schedule_dates`` 가 이미 로드돼 있어야 한다).
-        ref_date: 'YYYY-MM-DD' 기준일. 주면 그 날짜 이상만 유효로 본다.
-
-    Returns:
-        'YYYY-MM-DD' 문자열 또는 None.
+    주문의 실측일 칸에는 첫 날짜만 들어 있어 일정 줄(``order_schedule_dates``)을 읽는다. 날짜 칸이
+    글자라 '미정' 같은 값도 견주면 미래로 보이므로, 날짜 꼴인 것만 쓴다.
     """
     if not order:
         return None
@@ -149,17 +141,10 @@ def get_order_measurement_schedule_date(order, ref_date: str | None = None) -> s
 
 
 def build_measurement_candidate_item(order, ref_date: str | None = None) -> dict:
-    """Convert an order ORM object into a measurement nearby candidate item.
+    """실측 주문 하나를 후보 한 줄로 바꾼다.
 
-    시공 item 과 같은 키에 ``type``/``manager``/``time`` 을 더한다. 담당자 색·
-    배정 건수는 이 계층의 책임이 아니다(읽기 모델에서 붙인다).
-
-    Args:
-        order: ``Order`` ORM 객체.
-        ref_date: 'YYYY-MM-DD' 기준일.
-
-    Returns:
-        nearby payload candidate dict.
+    시공 후보와 같은 칸에 ``type`` · ``manager`` · ``time`` 을 더한다. 담당자 색과 배정 건수는 읽는
+    쪽에서 붙인다.
     """
     structured_data = getattr(order, "structured_data", None)
     raw_manager = None
@@ -190,20 +175,14 @@ def build_measurement_candidate_item(order, ref_date: str | None = None) -> dict
 def load_measurement_nearby_valid_items(
     db: Session, ref_date: str, exclude_id: int | None
 ) -> list[dict]:
-    """Load measurement-schedule orders and return nearby candidate items.
+    """``ref_date`` 부터 실측이 잡힌 주문을 후보로 읽는다.
 
-    후보 = ``OrderScheduleDate.kind='measurement'`` 이고 date >= ``ref_date``.
-    제외 = soft-delete·ERP 초안(``active_filter``) / 자가실측(``is_self_measurement`` 또는 status
-    SELF_MEASUREMENT·SELF_MEASURED) / 지방(``is_regional``) / 담당이 켜진 프리랜서인 일정.
-    예산은 시공 로더와 같다: ``load_only`` + ``selectinload`` + DB 캡 2500.
+    지운 주문 · 임시 저장한 주문 · 자가실측 · 지방 주문은 뺀다. 프리랜서가 담당하는 일정도 뺀다.
 
     Args:
-        db: SQLAlchemy 세션.
-        ref_date: 'YYYY-MM-DD' 기준일.
-        exclude_id: 기준 주문 id(후보에서 제외). None 이면 제외 없음.
-
-    Returns:
-        nearby candidate item 리스트.
+        db: 세션.
+        ref_date: 기준일 'YYYY-MM-DD'.
+        exclude_id: 후보에서 뺄 기준 주문 번호. None 이면 빼지 않는다.
     """
     candidates = measurement_candidates(db, ref_date, exclude_id, _SELF_MEASUREMENT_STATUSES)
     valid_items: list[dict] = []
@@ -213,5 +192,5 @@ def load_measurement_nearby_valid_items(
         if not get_order_measurement_schedule_date(order, ref_date):
             continue
         valid_items.append(build_measurement_candidate_item(order, ref_date))
-    # 담당이 켜진 프리랜서인 실측 일정은 AS 전달 건을 태울 후보가 아니다(AS 탭 [실측에 태우기]).
+    # 프리랜서가 가는 실측에는 AS 물건을 함께 실어 보낼 수 없다.
     return drop_freelancer_items(db, valid_items)
