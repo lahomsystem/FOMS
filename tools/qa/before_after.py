@@ -43,6 +43,7 @@ from typing import Any, Iterator
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from tools.qa import compare_server  # noqa: E402
+from tools.qa.bones import bones  # noqa: E402
 from tools.qa.fixtures import FixtureServer  # noqa: E402
 
 PHONE_UA = ("Mozilla/5.0 (Linux; Android 14; SM-S921N) AppleWebKit/537.36 (KHTML, like Gecko) "
@@ -245,7 +246,7 @@ def is_html(heads: dict[str, str], body: str) -> bool:
 def verdicts(visit: Visit, old: Answer, new: Answer) -> list[tuple[str, list[str]]]:
     """[(판정, 다른 줄)]. 첫째는 답이고, 새 코드가 SQL 을 더 부르면 하나가 더 붙는다.
 
-    새 틀로 그린 화면은 HTML 이 늘 다르다. 답이 다르다고 거기서 멈추면 늘어난 SQL 이 가려진다.
+    화면은 뼈대와 글이 같으면 같다고 한다. 새 틀은 클래스와 싣는 파일이 다르고, 모양은 화면을 띄워 견준다.
     """
     (code, heads, body), (new_code, new_heads, new_body) = old, new
     if code != new_code:
@@ -257,11 +258,15 @@ def verdicts(visit: Visit, old: Answer, new: Answer) -> list[tuple[str, list[str
     moved = [f"{name}: {heads.get(name)} -> {new_heads.get(name)}" for name in HEADERS if heads.get(name) != new_heads.get(name)]
     if moved:
         return [("다름 머리글", moved), *more]
-    shown = f"{code} HTML" if is_html(heads, body) and is_html(new_heads, new_body) else str(code)
+    page = is_html(heads, body) and is_html(new_heads, new_body)
+    shown = f"{code} HTML" if page else str(code)
     if body == new_body:
         return [(f"같음 {shown} {len(body):,}자 SQL {before}->{after}", []), *more]
-    return [(f"다름 {shown} {len(body):,}자 -> {len(new_body):,}자 SQL {before}->{after}",
-             changed_lines(body.splitlines(), new_body.splitlines())), *more]
+    sizes = f"{len(body):,}자 -> {len(new_body):,}자 SQL {before}->{after}"
+    rows = changed_lines(*(bones(one) if page else one.splitlines() for one in (body, new_body)))
+    if page and not rows:
+        return [(f"같음 {shown} 뼈대와 글 {sizes}", []), *more]
+    return [(f"다름 {shown} {sizes}", rows), *more]
 
 
 def compare(visit: Visit, old: Client, new: Client, step: int = 0) -> list[tuple[str, list[str]]]:

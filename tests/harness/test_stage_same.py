@@ -10,7 +10,7 @@ import pytest
 
 from tools.qa import stage_same
 from tools.qa.area_profiles import profile_of
-from tools.qa.stage_same import Reply, Stage, TooMany, back_to_old, masked, outline, outside_repository, redrawn, walk
+from tools.qa.stage_same import Reply, Stage, TooMany, back_to_old, compare_api, masked, outline, outside_repository, redrawn, walk
 
 QA = Path(__file__).resolve().parents[2] / "tools/qa"
 
@@ -19,6 +19,15 @@ def test_on_staging_a_screen_that_broke_is_not_a_redrawn_one():
     old = Reply(200, "<p>옛", html=True)
     assert redrawn(old, Reply(200, "<p>새", html=True))
     assert not redrawn(old, Reply(500, "<p>오류", html=True)) and not redrawn(old, Reply(200, "{}", html=False))
+
+
+def test_a_screen_that_only_looks_different_is_not_counted(tmp_path, capsys):
+    pages = {"/look": ('<p class="old">가', '<p class="new">가'), "/word": ("<p>가", "<p>나"), "/data": ('<p class="old">', '<p class="new">')}
+    now = []
+    stage = SimpleNamespace(get=None, ask=lambda path: Reply(200, pages[path][now[-1] == "all"], html=path != "/data"))
+    profile = replace(profile_of("completion"), stage_addresses=lambda _get: list(pages))
+    assert compare_api(stage, now.append, profile, tmp_path) == 2
+    assert "비교 3 · 다름 2 (화면 1) · 모양만 다른 화면 1 · 그사이 자료가 바뀐 주소 0" in capsys.readouterr().out
 
 
 def test_staging_output_hides_names_and_numbers():
