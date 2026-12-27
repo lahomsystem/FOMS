@@ -10,12 +10,8 @@
   min-width: 62.5rem;
 }
 
-/* 아래 두 규칙은 셸로 옮겨 간 상세 화면의 카드 여백도 정하던 것이라 범위를 좁히지 않는다. */
-.erp-pro-card .card-body {
+.erp-drawing-dashboard-desktop-card .card-body {
   overflow: visible;
-}
-.erp-pro-card.mb-3 {
-  padding-right: 20px;
 }
 
 /* 표 감싸개에 여백이 따로 있어, 이보다 넓히면 다음 액션 칸이 좁아진다. */

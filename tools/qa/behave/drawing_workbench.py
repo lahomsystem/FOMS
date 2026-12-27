@@ -134,6 +134,14 @@ def list_leave_and_return(tab: Tab) -> None:
     tab.click("#btn-save-single-assign", name="저장", ms=4000)
 
 
+def shell_to_order(tab: Tab) -> None:
+    """현황판을 열고 셸로 작업실에 들어와 주문 하나로 간다. 작업실을 바로 열었을 때와 문서에 남는 CSS 가 다르다."""
+    _open(tab, OTHER)
+    _through_shell(tab, BENCH, "작업실로")
+    tab.click('a[href*="view=list"]', 0, name="목록으로", ms=4000)
+    tab.click(ROW, 0, name="줄 누르기", ms=7000)
+
+
 def board_leave_and_return(tab: Tab) -> None:
     """판의 보기를 바꾼 채 다른 화면에 다녀와 이어서 누른다."""
     _open(tab, BENCH)
@@ -251,7 +259,7 @@ LOOK = Look(page=BENCH, screen=Screen(
     unseen=("class", "style", "hidden", *PRESSED_BY), styled=True, history=True), quiet=("/api/notices", "notif", "favicon"))
 RUNS = [
     *(Run(who, "pc", act) for who in ("drawing", "sales") for act in (board_views, board_days_and_cards)),
-    *(Run("drawing", "pc", act) for act in (board_search, list_picks, list_filters, list_mine, drawer, board_leave_and_return)),
+    *(Run("drawing", "pc", act) for act in (board_search, list_picks, list_filters, list_mine, drawer, board_leave_and_return, shell_to_order)),
     *(Run("admin", "pc", act) for act in (list_picks, board_assign, list_assign_one, list_assign_many, list_leave_and_return)),
     Run("drawing", "tablet", board_days_and_cards),  # 도면팀은 태블릿에서도 판을 본다
     *(Run("sales", "tablet", act) for act in (gallery_views, gallery_pick, gallery_sheet, gallery_review)),

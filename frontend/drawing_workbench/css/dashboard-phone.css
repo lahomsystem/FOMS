@@ -1,17 +1,16 @@
-/* 휴대폰의 주문 카드와 좁은 화면의 거르기.
-   카드와 거르기 규칙은 셸로 옮겨 간 다음 화면에도 먹던 것이라 범위를 좁히지 않는다. */
+/* 휴대폰의 주문 카드와 좁은 화면의 거르기. */
 
 .erp-drawing-mobile-list__summary {
   display: none;
 }
-.mobile-order-card {
+.erp-drawing-mobile-list .mobile-order-card {
   cursor: pointer;
   transition: box-shadow 0.2s ease;
 }
-.mobile-order-card:active {
+.erp-drawing-mobile-list .mobile-order-card:active {
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
 }
-.mobile-order-card:focus-visible {
+.erp-drawing-mobile-list .mobile-order-card:focus-visible {
   outline: 2px solid #0a6ed1;
   outline-offset: 2px;
 }
@@ -79,15 +78,15 @@
 }
 
 @media (max-width: 768px) {
-  .erp-pro-filter-form--inline-mobile {
+  .erp-drawing-dashboard-desktop-card .erp-pro-filter-form--inline-mobile {
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
   }
-  .erp-pro-filter-group {
+  .erp-drawing-dashboard-desktop-card .erp-pro-filter-group {
     width: 100%;
   }
-  .erp-pro-input {
+  .erp-drawing-dashboard-desktop-card .erp-pro-input {
     width: 100%;
   }
 }
