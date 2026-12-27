@@ -93,7 +93,7 @@ export async function onVerdictClick(e: MouseEvent): Promise<void> {
 async function saveFault(orderId: string, cycleId: string, value: boolean): Promise<void> {
   const data = await readTimelineJson(await sendTimelineJson(
     '/api/orders/' + encodeURIComponent(orderId) + '/as/fault', 'POST', { cycle_id: cycleId, value }));
-  if (!data.success) throw new Error(data.error || data.message || '시공 잘못 표시를 저장하지 못했습니다');
+  if (!data.success) throw new Error(data.error || data.message || '시공자 직접 처리 표시를 저장하지 못했습니다');
   replaceAsCellSummary(orderId, data.data?.cell_html);
   await refreshRoundChart(orderId);
 }
@@ -104,6 +104,6 @@ export async function onFaultToggle(e: MouseEvent): Promise<void> {
   const { orderId, cycleId, faultOn } = button.dataset;
   if (!orderId || !cycleId) return;
   await whileBusy(button, button, () => saveFault(orderId, cycleId, faultOn !== '1'), (error) => {
-    window.alert(errorText(error) || '시공 잘못 표시를 저장하지 못했습니다');
+    window.alert(errorText(error) || '시공자 직접 처리 표시를 저장하지 못했습니다');
   });
 }

@@ -161,9 +161,9 @@ describe('되돌리기', () => {
     expect(posts(same)).toMatchObject([{ path: `${ENTRIES_API}/${entryId}/void`, body: { reason: '잘못 눌렀음' } }]);
   });
   it('직접 고친 금액 셋을 차례로 자동으로 되돌리려다 거절당한다', async () => {
-    for (const [at, entryId] of [72, 78, 79].entries()) {
+    for (const [what, entryId] of [['이 줄 시공비', 72], ['5자 채움', 78], ['하루 운임', 79]] as const) {
       const same = await run(async (opened) => {
-        await pressText(need(opened.root, PANEL), '자동으로 되돌리기', at);
+        await pressText(need(opened.root, PANEL), `${what} 자동으로 되돌리기`);
         const looks = [dialogNow(opened)];
         await writeReason(opened, '다시 셈');
         await press(opened.root, OK);

@@ -15,10 +15,10 @@
 .foms-settle .s-ipp-ph1 h3 { margin: 0; font-size: calc(22px * var(--s-fs, 1)); font-weight: 800; }
 .foms-settle .s-ipp-meta { font-size: calc(14px * var(--s-fs, 1)); color: var(--foms-color-neutral-600, #4b525d); }
 .foms-settle .s-ipp-x {
-  margin-left: auto; min-width: 40px; min-height: 40px; border: 1px solid var(--foms-color-neutral-300, #c1c7d0); border-radius: 8px;
-  background: var(--foms-color-neutral-0, #fff); font-size: calc(24px * var(--s-fs, 1)); line-height: 1; cursor: pointer; color: inherit;
+  margin-left: auto; min-width: 40px; min-height: 40px; border: 0; border-radius: 8px;
+  background: transparent; font-size: calc(24px * var(--s-fs, 1)); line-height: 1; cursor: pointer; color: inherit;
 }
-.foms-settle .s-ipp-x:hover { background: var(--foms-color-neutral-50, #f7f8fa); }
+.foms-settle .s-ipp-x:hover { background: rgba(15, 17, 21, .1); }
 .foms-settle .s-ipp-ph2 { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-top: 4px; align-items: baseline; }
 .foms-settle .s-ipp-fig { font-variant-numeric: tabular-nums; }
 .foms-settle .s-ipp-fig[tabindex] { cursor: help; }
@@ -38,8 +38,11 @@
 .foms-settle .s-ipp-okchk input { width: 20px; height: 20px; margin: 0; accent-color: #1f9d55; }
 .foms-settle .s-ipp-okchk input:disabled { cursor: not-allowed; }
 .foms-settle .s-ipp-btn {
-  min-height: 36px; padding: 0 12px; border-radius: 8px; font-size: calc(15px * var(--s-fs, 1)); font-weight: 700;
+  min-height: 36px; padding: 0 12px; border: 1px solid transparent; border-radius: 8px; background: transparent; cursor: pointer;
+  font-family: inherit; font-size: calc(15px * var(--s-fs, 1)); font-weight: 600; color: var(--foms-color-brand-700, #3a4490);
 }
+.foms-settle .s-ipp-btn:hover:not(:disabled) { background: var(--foms-color-brand-50, #f3f4ff); }
+.foms-settle .s-ipp-btn:disabled { opacity: .45; cursor: not-allowed; }
 .foms-settle .s-ipp-btn--pay { background: #d9f2e3; color: #14532d; border-color: #8fd1a9; }
 
 /* ── 몸통 ──────────────────────────────────────────────────────── */
@@ -99,13 +102,35 @@
 .foms-settle .s-ipp-addbtn:focus-visible,
 .foms-settle .s-ipp-chipbtn:focus-visible { outline: 2px solid var(--foms-color-brand-500, #5a67d8); outline-offset: 2px; }
 .foms-settle .s-ipp-addbtn {
-  min-height: 32px; margin-top: 4px; padding: 0 10px; border: 1px dashed var(--foms-color-brand-400, #7882f0); border-radius: 8px;
-  background: var(--foms-color-brand-50, #f3f4ff); color: var(--foms-color-brand-700, #3a4490);
-  font-size: calc(14px * var(--s-fs, 1)); font-weight: 700; cursor: pointer;
+  min-height: 32px; margin: 0 0 0 -8px; padding: 0 8px; border: 0; border-radius: 8px;
+  background: transparent; color: var(--foms-color-brand-700, #3a4490);
+  font-family: inherit; font-size: calc(14px * var(--s-fs, 1)); font-weight: 600; cursor: pointer;
 }
+.foms-settle .s-ipp-addbtn:hover { background: var(--foms-color-brand-50, #f3f4ff); }
 .foms-settle .s-ipp-addbtn.s-ipp-undo { font-size: calc(13px * var(--s-fs, 1)); }
 .foms-settle .s-ipp-pickrow { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 4px; }
-.foms-settle .s-ipp-pickrow .s-ipp-addbtn { margin-top: 0; min-height: 28px; }
+.foms-settle .s-ipp-pickrow .s-ipp-addbtn { margin-left: 0; min-height: 28px; }
+/* 줄마다 흩어진 단추를 모은 [⋯] — 제품 칸 오른쪽 위 */
+.foms-settle .s-ipp-det td.s-ipp-hasmenu { position: relative; padding-right: 40px; }
+.foms-settle .s-ipp-menu { position: absolute; top: 4px; right: 2px; }
+.foms-settle .s-ipp-more {
+  width: 34px; height: 32px; padding: 0; border: 0; border-radius: 8px; background: transparent; cursor: pointer;
+  font-family: inherit; font-size: calc(20px * var(--s-fs, 1)); font-weight: 800; line-height: 1; color: var(--foms-color-neutral-600, #4b525d);
+}
+.foms-settle .s-ipp-more:hover, .foms-settle .s-ipp-menu.is-open .s-ipp-more { background: rgba(15, 17, 21, .1); }
+.foms-settle .s-ipp-menulist {
+  position: absolute; top: 100%; right: 0; z-index: 5; display: flex; flex-direction: column; width: max-content; min-width: 180px; max-width: 320px;
+  padding: 6px; border: 1px solid var(--foms-color-neutral-200, #dfe3e8); border-radius: 10px; background: var(--foms-color-neutral-0, #fff);
+  box-shadow: 0 8px 24px rgba(15, 17, 21, .18);
+}
+.foms-settle .s-ipp-menulist[hidden] { display: none; }
+.foms-settle .s-ipp-menu.is-up .s-ipp-menulist { top: auto; bottom: 100%; }
+.foms-settle .s-ipp-menuitem {
+  min-height: 40px; padding: 6px 12px; border: 0; border-radius: 6px; background: none; cursor: pointer; text-align: left;
+  font-family: inherit; font-size: calc(15px * var(--s-fs, 1)); font-weight: 600; line-height: 1.35; color: var(--foms-color-neutral-900, #1f2329);
+}
+.foms-settle .s-ipp-menuitem:hover { background: var(--foms-color-brand-50, #f3f4ff); color: var(--foms-color-brand-700, #3a4490); }
+.foms-settle .s-ipp-pickrow:empty, .foms-settle .s-ipm-btns:empty { display: none; }
 .foms-settle .s-ipp-chipbtn { cursor: pointer; font-family: inherit; }
 /* 품목 줄 [시공자 바꾸기] · [이 품목 빼기] 와 시공자를 지운 품목(흐린 줄) */
 .foms-settle .s-ipp-lineact { margin-top: 6px; }
@@ -116,7 +141,8 @@
 .foms-settle .s-ipp-row.is-pending td { background: #fff1e6; }
 .foms-settle .s-ipp-pend-units { display: block; font-weight: 700; color: #8f3a0a; }
 .foms-settle .s-ipp-pend-note { display: block; margin-top: 2px; font-size: calc(13px * var(--s-fs, 1)); color: #8f3a0a; }
-.foms-settle .s-ipp-pend-go { margin-top: 6px; border-color: #f2a77a; background: #ffe0cc; color: #8f3a0a; }
+.foms-settle .s-ipp-pend-go { margin: 6px 0 0; padding: 0 12px; background: #ffe0cc; color: #8f3a0a; }
+.foms-settle .s-ipp-pend-go:hover { background: #ffd0b3; }
 .foms-settle .s-ipp-whopick { margin-top: 8px; }
 .foms-settle .s-ipp-fillbox { display: block; margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--foms-color-neutral-300, #c1c7d0); }
 .foms-settle .s-ipp-ovr { display: block; margin-top: 4px; }
@@ -139,7 +165,6 @@
 .foms-settle .s-ipp-adj .s-ipp-det { background: var(--foms-color-neutral-0, #fff); }
 /* AS 줄 — AS 내용 앞부분 · [시공 잘못] 켠 상태 */
 .foms-settle .s-ipp-ascontent { display: block; margin-top: 4px; color: var(--foms-color-neutral-700, #374151); }
-.foms-settle .s-ipp-addbtn.s-ipp-faulton { border-style: solid; border-color: #f0a3a3; background: #fde8e8; color: #9b1c1c; }
 
 /* ── 기사님 문의 ── */
 .foms-settle .s-ip-chip--rose { background: #fde4ea; color: #b0284a; border-color: #f4b3c3; }
@@ -169,8 +194,8 @@
 }
 .foms-settle .s-ipq-btns { display: flex; flex-wrap: wrap; gap: 6px; }
 .foms-settle .s-ipq-btn {
-  display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border: 1px solid #c9ccd6; border-radius: 8px;
-  background: #fff; color: #22252f; font-size: calc(15px * var(--s-fs, 1)); font-weight: 600; text-decoration: none; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border: 1px solid transparent; border-radius: 8px;
+  background: transparent; color: var(--foms-color-brand-700, #3a4490); font-size: calc(15px * var(--s-fs, 1)); font-weight: 600; text-decoration: none; cursor: pointer;
 }
 .foms-settle .s-ipq-btn:disabled { opacity: .5; cursor: not-allowed; }
 .foms-settle .s-ipq-btn--p { background: #4f46e5; border-color: #4f46e5; color: #fff; font-weight: 700; }
@@ -191,8 +216,8 @@
 .foms-settle .s-ipa-hint { font-size: calc(14px * var(--s-fs, 1)); color: var(--foms-color-neutral-600, #4b525d); }
 .foms-settle .s-ipa-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .foms-settle .s-ipa-btn {
-  display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 14px; border: 1px solid #c9ccd6; border-radius: 8px;
-  background: #fff; color: #22252f; font-size: calc(15px * var(--s-fs, 1)); font-weight: 600; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 14px; border: 1px solid transparent; border-radius: 8px;
+  background: transparent; color: var(--foms-color-brand-700, #3a4490); font-size: calc(15px * var(--s-fs, 1)); font-weight: 600; cursor: pointer;
 }
 .foms-settle .s-ipa-btn:disabled { opacity: .5; cursor: not-allowed; }
 .foms-settle .s-ipa-btn--p { background: #4f46e5; border-color: #4f46e5; color: #fff; font-weight: 700; }

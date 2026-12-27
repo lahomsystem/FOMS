@@ -32,9 +32,10 @@ function smallButton(text: string, label: string, onClick: () => void): HTMLButt
   return button;
 }
 
+/** 줄 안의 되돌리기는 [⋯] 에 모여 무엇을 되돌리는지 적는다. 뺀 품목 줄은 단추가 하나뿐이라 짧게 쓴다. */
 export function undoButton(tab: Tab, person: Person, day: string, entryId: number, kind: keyof typeof UNDO): HTMLButtonElement {
   const context = [`${person.worker} · ${shortDay(day)}`];
-  return smallButton('되돌리기', UNDO[kind].title, () => askToUndo(tab, entryId, { ...UNDO[kind], context, okText: '되돌리기' }));
+  return smallButton(kind === 'cleared' ? '되돌리기' : UNDO[kind].title, UNDO[kind].title, () => askToUndo(tab, entryId, { ...UNDO[kind], context, okText: '되돌리기' }));
 }
 
 function pickedRow(text: string, undo: HTMLButtonElement | false): HTMLDivElement {

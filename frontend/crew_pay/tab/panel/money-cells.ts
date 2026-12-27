@@ -56,7 +56,7 @@ export function overriddenBox(tab: Tab, person: Person, day: string, { auto, ent
     add(smallText(''), make('s', '', won(auto)), ' 원래 금액'),
     add(make('span', 's-ipp-ovrrow'), chip('직접 고침', 'edit', tip)),
     editedNote([{ record, what: verb }]),
-    canWrite(tab, day) && !!entryId && textButton('s-ipp-addbtn s-ipp-undo', '자동으로 되돌리기', () => askToUndo(tab, entryId, {
+    canWrite(tab, day) && !!entryId && textButton('s-ipp-addbtn s-ipp-undo', `${what} 자동으로 되돌리기`, () => askToUndo(tab, entryId, {
       title: `${what} 자동으로 되돌리기`,
       context: [`${person.worker} · ${shortDay(day)}`],
       okText: '되돌리기',

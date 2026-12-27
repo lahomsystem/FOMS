@@ -70,22 +70,27 @@ export function unitsCell(line: DayLine): HTMLTableCellElement {
     smallText(`${label || priceText}${isHalf ? ' · 재시공이라 절반' : ''}`));
 }
 
+const nameOfExtra = ({ label }: ExtraLine): string => label || '추가 금액';
+
 /** 줄의 주문이 아닌 다른 주문에 넣은 금액이면 주문 번호도 적는다. */
-function extraText({ label, qty, order_id: orderId, amount }: ExtraLine, target: ExtraTarget): string {
+function extraText(extra: ExtraLine, target: ExtraTarget): string {
+  const { qty, order_id: orderId } = extra;
   const count = qty === null || qty === undefined || qty === '' ? '' : ` ×${Number(qty)}`;
   const order = orderId && orderId !== target.order_id ? ` · 주문 #${orderId}` : '';
-  return `${label || '추가 금액'}${count}${order} · ${won(amount)}`;
+  return `${nameOfExtra(extra)}${count}${order} · `;
 }
 
 function extraRow(tab: Tab, person: Person, day: string, extra: ExtraLine, target: ExtraTarget): HTMLSpanElement {
-  const { split, reason } = extra;
-  const row = make('span', 's-ipp-xline', extraText(extra, target));
+  const { amount, split, reason } = extra;
+  const name = nameOfExtra(extra);
+  const isOpen = canWrite(tab, day) && !!extra.entry_id;
+  const money = isOpen ? textButton('s-ipp-amtlink', won(amount), () => openExtraFix(tab, person, day, extra, target)) : make('span', '', won(amount));
+  if (isOpen) money.setAttribute('aria-label', `${name} ${won(amount)}원 고치기`);
+  const row = add(make('span', 's-ipp-xline', extraText(extra, target)), money);
   if (Number(split?.people) > 1) add(row, ' ', make('span', 's-ipp-small s-ipp-split', `${won(split?.total)}원을 ${split?.people}명이 나눔`));
   if (reason) add(row, ' ', smallText(reason));
-  if (!canWrite(tab, day) || !extra.entry_id) return row;
-  return add(row,
-    ' ', textButton('s-ipp-addbtn s-ipp-undo', '고치기', () => openExtraFix(tab, person, day, extra, target)),
-    ' ', textButton('s-ipp-addbtn s-ipp-undo', '빼기', () => openExtraRemove(tab, person, day, extra)));
+  if (isOpen) add(row, ' ', textButton('s-ipp-addbtn s-ipp-undo', `${name} 빼기`, () => openExtraRemove(tab, person, day, extra)));
+  return row;
 }
 
 export function extraCell(tab: Tab, person: Person, day: string, extras: readonly ExtraLine[], target: ExtraTarget): HTMLTableCellElement {

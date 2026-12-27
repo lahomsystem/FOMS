@@ -8,7 +8,7 @@ import type { Person, TaxType, Totals } from '../types';
 import { dayMinText, netPay, won } from '../words';
 import type { Amount } from '../words';
 import { boldCell, emptyRow, extrasCell, groupHead, numberCell, subtotalLabel, taxPill, unitsText } from './cells';
-import { groupByTax, moneyOf, numberOr0, showsEveryone, showsSomeDays, sumMoney, taxTypeOf, unitsOf, visiblePeople } from './people';
+import { groupByTax, moneyOf, numberOr0, showsEveryone, showsSomeDays, sumMoney, taxTypeOf, unitsOf, visiblePeople, worksOnDay } from './people';
 
 const COLUMNS = 10;
 const ROW = 'data-settlement-ip-row';
@@ -125,7 +125,7 @@ export function drawMonth(tab: Tab): void {
   foot.textContent = '';
   state.order = [];
   if (!shown.length) {
-    add(rows, emptyRow(everyone.length ? '조건에 맞는 시공자가 없습니다.' : '이 기간에는 시공 내역이 없습니다.', COLUMNS));
+    add(rows, emptyRow(everyone.some((person) => worksOnDay(tab, person)) ? '조건에 맞는 시공자가 없습니다.' : '이 기간에는 시공 내역이 없습니다.', COLUMNS));
     return;
   }
   for (const [type, group] of groupByTax(shown, (person) => person.tax_type)) {

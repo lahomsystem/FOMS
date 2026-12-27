@@ -20,7 +20,7 @@ def _fault(client, order_id: int, cycle_id, value):
 
 def _fault_lines(order_id: int) -> list[dict]:
     log = (_reload(order_id).structured_data.get("shipment") or {}).get("as_log") or []
-    return [e for e in log if "시공 잘못" in str(e.get("text") or "")]
+    return [e for e in log if "시공자 직접 처리" in str(e.get("text") or "")]
 
 
 def _finish(client, oid: int) -> None:
@@ -160,6 +160,6 @@ def test_response_carries_fresh_summary_cell(client) -> None:
     """표시를 바꾸면 응답에 'AS 내용' 요약 칸이 새로 그려져 온다 — 방금 남은 기록 한 줄이 바로 보인다."""
     oid, cid = _registered(client)
     html = _fault(client, oid, cid, True).get_json()["data"]["cell_html"]
-    assert "as-tl-cell" in html and "시공 잘못으로 표시함" in html
+    assert "as-tl-cell" in html and "시공자 직접 처리로 표시함" in html
     html = _fault(client, oid, cid, False).get_json()["data"]["cell_html"]
-    assert "시공 잘못 표시를 풀었음" in html
+    assert "시공자 직접 처리 표시를 풀었음" in html
