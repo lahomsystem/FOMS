@@ -1186,5 +1186,25 @@
  "static/js/drawing/wizard.js:@6595": {
   "why": "누른 자리를 요소로 보는 타입만 다르다.",
   "test": "tests/frontend/drawing_wizard/wire-buttons.test.ts"
+ },
+ "static/js/drawing/wizard.js:partSelectionSig": {
+  "why": "바깥 함수의 변수 selectedIds 를 함께 쓰는 상태 wiz.selectedIds 로 읽을 뿐, 복사해 정렬하고 이어 붙이는 식은 같다",
+  "test": "tests/frontend/drawing_wizard/wire-keys.test.ts::잇달아 누르기 · 꾹 누르기 · 한글을 짜 맞추는 Enter · 단추에 초점이 있는 Enter 가 옛것과 같다"
+ },
+ "static/js/drawing/wizard.js:partPlace": {
+  "why": "창 전역으로 부르던 reorder 를 가져다 부르고 타입만 붙였으며, 그림 자리를 적고 차례를 바꾸는 줄은 같다",
+  "test": "tests/frontend/drawing_wizard/side-arrange.test.ts::자동 배치가 놓은 자리와 알림이 시트가 무엇이든 옛것과 같다"
+ },
+ "static/js/drawing/wizard.js:wireStatic.onCopyCut": {
+  "why": "글 칸 확인과 고른 글자 확인을 isWriting 과 hasPickedText 로 뺐고 확인 차례만 모았을 뿐, 복사와 잘라 내기를 하는 조건은 같다",
+  "test": "tests/frontend/drawing_wizard/wire-paste.test.ts::복사하고 잘라 낸 것과 그것을 다시 붙인 결과가 옛것과 같다(고칠 수 있음: %s)"
+ },
+ "static/js/drawing/wizard.js:wireStatic.wirePan": {
+  "why": "함수 안에 있던 처리기를 모듈 함수로 꺼내고 끌기 시작 자리를 pan 하나에 담았으며, 입력 칸 확인은 같은 네 가지를 보는 isTypingIn 으로 한다",
+  "test": "tests/frontend/drawing_wizard/wire-view.test.ts::Space 를 누른 채 끌면 옛것과 같은 자리로 옮겨 가고, 놓거나 창을 떠나면 멈춘다"
+ },
+ "static/js/drawing/wizard.js:wireStatic.wireTouchNav": {
+  "why": "처리기를 모듈 함수로 꺼내고 mode 와 낱 변수들을 gesture 하나에 담았으며, 손가락 수가 바뀌면 다시 재고 옮기고 벌리는 셈은 같다",
+  "test": "tests/frontend/drawing_wizard/wire-view.test.ts::손가락 하나로 옮기고 둘로 벌린 결과가, 손가락 수가 도중에 바뀌어도 옛것과 같다"
  }
 }

@@ -13,7 +13,11 @@ NOTE, FILES, GO = "#dw-revision-note", "#dw-revision-files", "#btn-submit-revisi
 
 
 def ask_first(tab: Tab) -> None:
-    """고칠 도면을 고르고 참고 그림을 붙여 수정을 요청한다."""
+    """고칠 도면을 고르고 참고 그림을 붙여 수정을 요청한다.
+
+    올린 파일의 이름은 서버가 그때그때 새로 짓고, 그 이름이 든 요청의 지문이 DB 에 남는다. 그대로 저장하면 늘 다르게 나오므로 마지막 요청에는
+    정해 둔 답을 준다. 서버에 그대로 저장하는 것은 파일 없이 요청하는 `ask_after_final` 이 본다.
+    """
     desk = Desk(tab)
     desk.open(18)
     desk.click(OPEN, name="수정 요청 창", ms=1200)
@@ -21,7 +25,7 @@ def ask_first(tab: Tab) -> None:
     desk.click(ALL, name="모두 고르기")
     desk.click(f"{WINDOW} button:has-text('전체')", name="모두 고르기 한 번 더")
     desk.click(TARGET, 1, name="둘째 도면 누르기", ms=1200)
-    desk.click(f"{TARGET} input", 0, name="첫 도면 네모 누르기", ms=1200)
+    desk.click(TARGET, 0, name="첫 도면 누르기", ms=1200)
     if tab.visible("#dw-revision-drawing-preview-stage img").count():
         desk.click("#dw-revision-drawing-preview-stage img", name="미리보기 크게", ms=1500)
         desk.key("Escape", name="크게 보기 닫기", ms=900)
@@ -33,6 +37,7 @@ def ask_first(tab: Tab) -> None:
     desk.refuse()
     desk.click(GO, name="보내기 거절", ms=900)
     desk.note_asked()
+    tab.answer("**/request-revision", 200, '{"success": true, "message": "도면 수정 요청이 전송됐어요."}')
     desk.click(GO, name="보내기", ms=5000)
 
 

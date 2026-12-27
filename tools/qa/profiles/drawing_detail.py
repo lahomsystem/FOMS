@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import re
 
-from tools.qa.area_profiles import FIRST, ApiRun, AreaProfile, Get, ScreenRun, Shot
+from tools.qa.area_profiles import FIRST, ApiRun, AreaProfile, BehaveRun, Get, ScreenRun, Shot
 from tools.qa.page_steps import go
 
 BENCH = "/erp/drawing-workbench"
@@ -39,6 +39,14 @@ PROFILE = AreaProfile(
     screens=(
         ScreenRun("panel", "drawing_detail_screens.txt", ("pc", "tablet")),
         ScreenRun("hand", "drawing_detail_screens_phone.txt", ("phone",))),
+    # 묶음마다 서버를 새로 띄운다. 앞 장면이 바꾼 주문을 뒤 장면이 이어 쓰는 것은 같은 묶음에 둔다.
+    behave=(
+        BehaveRun("look", "drawing_detail", ("look_*", "person_*", "shell_*")),
+        BehaveRun("send", "drawing_detail", ("send_*", "waiting_*")),
+        BehaveRun("ask", "drawing_detail", ("ask_*", "factory_*", "order_changed", "urgent_call")),
+        BehaveRun("customer", "drawing_detail", ("customer_*", "item_cancel", "pen_*")),
+        BehaveRun("as", "drawing_detail", ("as_*", "remake_*")),
+        BehaveRun("phone", "drawing_detail", ("phone_*", "tablet_*"))),
     shots=SHOTS,
     phone_shots=SHOTS,
     presses=(WAITING, SENT, ASKED, FINAL, FACTORY),

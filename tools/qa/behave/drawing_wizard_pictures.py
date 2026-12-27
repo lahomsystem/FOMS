@@ -12,7 +12,7 @@ from tools.qa.fixtures.drawing_desk import sheet_png
 #: 그림 너비(서버가 흰 여백을 자른 뒤)마다 정해 둔 종류와 믿는 정도. 같은 그림이면 언제나 같은 답을 낸다.
 #: 바깥에서 받는 것(실행기 · 모델 · 분류기)만 가짜로 준다. 그림을 줄여 넣고 특징을 뽑아 점수를 매기는 일은 화면의 진짜 코드가 한다.
 #: 판정은 그림을 다 올린 뒤에 돈다. 올리는 사이에 돌면 기억을 몇 번에 나눠 보낼지가 그때그때 다르다.
-#: 올리기는 한 장씩, 앞 그림이 화면에 놓일 틈을 두고 보낸다. 함께 보내면 먼저 놓인 그림부터 판정해, 기억이 쌓이는 차례가 돌릴 때마다 다르다.
+#: 올리기는 한 장씩, 앞 그림이 화면에 놓인 뒤에 보낸다. 함께 보내면 먼저 놓인 그림부터 판정해, 기억이 쌓이는 차례가 돌릴 때마다 다르다.
 #: 실행기는 마지막으로 줄여 그린 그림의 너비를 보고, 분류기를 거치면 정해 둔 확률이 나오는 값을 내놓는다.
 KNOWS = """(() => {
   const LABELS = ['정면·내부', '정면·도어', '입체·내부', '입체·도어', '평면·상판', '서랍 단면', '부품 상세', '사진', '그림 아님'];
@@ -35,6 +35,15 @@ KNOWS = """(() => {
     return {last_hidden_state: {dims: [1, 2, size], data}}; };
   window.ort = {env: {wasm: {}}, InferenceSession: {create: async () => ({inputNames: ['pixels'], run})},
     Tensor: function (type, data, dims) { Object.assign(this, {type, data, dims}); }};
+  const loaded = [], Picture = window.Image;
+  window.Image = function (...size) {
+    const picture = new Picture(...size);
+    picture.addEventListener('load', () => setTimeout(() => loaded.push(decodeURIComponent(picture.src)), 30));
+    return picture; };
+  window.Image.prototype = Picture.prototype;
+  const placed = async answer => {
+    const {data} = await answer.clone().json();
+    for (let waits = 0; waits < 200 && !loaded.some(src => src.includes(data.key)); waits += 1) await new Promise(next => setTimeout(next, 50)); };
   const send = window.fetch;
   window.fetch = function (road, ...rest) {
     const to = String(road && road.url || road);
@@ -43,7 +52,7 @@ KNOWS = """(() => {
     if (!/drawing-wizard\\/asset$/.test(to)) return send.call(this, road, ...rest);
     going += 1; still = 0;
     const answer = line.then(() => send.call(this, road, ...rest));
-    line = answer.catch(() => 0).then(() => new Promise(next => setTimeout(next, 500))).then(() => { going -= 1; });
+    line = answer.then(placed).catch(() => 0).then(() => { going -= 1; });
     return answer; };
 })();"""
 FRONT, DOOR, SOLID, PLAN, PHOTO = ((f"{name}.png", sheet_png(number, size)) for number, (name, size) in enumerate((

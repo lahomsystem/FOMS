@@ -91,6 +91,8 @@ css 시험 · by_hand · paths 끝. 남음: 두 갈래 pytest(two.sh 도는 중)
 - 시작: 자료 없는 갈래 길 찾기, 재시공은 장면 모듈에서 스위치를 켜는 길로
 - desk 와 첫 묶음(담당·크게 보기) 옛것끼리 같음
 - 보내기·요청·고객·펜·AS·휴대폰·셸 장면 초안 씀. 돌리며 고치는 중(/tmp/dt-b/run.sh)
+- 보내기/요청/고객 묶음 대부분 같음. 고객 링크 토큰은 정해 둔 답으로, item_cancel·ok_part 고치는 중
+- profiles 에 묶음 여섯 더함
 
 ## dbehave: 상세 화면을 눌러 보는 장면 `tools/qa/behave/drawing_detail.py`
 주문 하나의 도면 화면(`/erp/drawing-workbench/<번호>`)을 옛것과 새것에서 같은 차례로 누르고 화면 · 요청 · 저장된 값을 견주는 장면을 쓴다. 새 템플릿은 다른 일꾼(d3b)이 마무리 중이니 **지금은 옛것끼리** 돌려 `못 누름 0 · 다름 0` 까지 한다. 새것과 견주는 것은 총괄이 뒤에 한다.
@@ -490,3 +492,28 @@ w9a(그림 종류)가 끝나 가지에 있다. `partHint` · `multiLabelPlan` �
 `core/stage.ts` 는 고쳐져 있다(`Konva.Stage | null` 꼴). 
 
 - `frontend/drawing_wizard/el.ts` 의 `el(tag, cls?, text?)` 이 있다. 제 파일에 같은 것이 있으면 이것을 쓴다(모양이 다르면 그대로 둔다).
+
+## 일꾼 메모 wwhy
+
+w8 slots 14 + shell 12 담음
+w8 check 11 + text 7 담음
+w8 fill 3 + pack 5 담음
+w8 layout 6 담음
+w8 plan 7 담음
+w8 chrome 6 담음
+w8 hero 6 담음
+w8 left 9 담음
+w8 notes 8 담음
+w8 paper 4 right 11 담음
+w10 14 w5 5 담음
+
+## 작업 wwhy: 마법사 스크립트에서 까닭이 빠진 다름 128줄을 채운다
+
+- 사본 `/tmp/r19-wwhy`. 고치는 것은 `tools/qa/moves/drawing/R19-{w5,w8,w10}.by_hand.json` 뿐이다. 새 코드(`frontend/drawing_wizard/**`)는 고치지 않는다.
+- 목록: `python tools/qa/moved_same.py drawing_wizard --tables tools/qa/moves/drawing --kind ts > /tmp/r19-wwhy.txt` 뒤 `grep '^\[모자람\]' /tmp/r19-wwhy.txt`. w8 109 · w10 14 · w5 5줄이다. 같은 파일 위쪽에 함수마다 옛 줄과 새 줄이 나란히 적혀 있다.
+- 줄마다 옛 함수와 새 함수를 실제로 읽어 대어 보고, 하는 일이 정말 같은지 확인한 뒤 적는다. 꼴은 있는 줄과 같다:
+  `"static/js/drawing/v2-shell.js:read": {"why": "무엇을 어떻게 바꿨고 왜 결과가 같은지 한 문장", "test": "그것을 지키는 시험 파일::시험 이름"}`
+- `test` 는 그 함수가 정말 도는 시험이어야 한다(`tests/frontend/drawing_wizard/v2-*.test.ts` 들, 이름은 파일에 있는 그대로). 까닭 하나를 여러 함수에 복사하지 않는다. 다만 같은 까닭이면(예: 파일마다 있던 `el` 을 `el.ts` 하나로 합침) 같은 글을 써도 된다.
+- **대어 보다가 하는 일이 다른 것을 찾으면 까닭을 지어내지 말고** 메모와 보고에 '다름'으로 적는다(옛 줄 · 새 줄 · 어떤 때 달라지는지).
+- 까닭은 쉬운 우리말로. 작업 번호 · 날짜 · 사람 이름을 넣지 않는다.
+- 끝 기준: 위 명령의 마지막 줄이 `모자란 것 0개`. 30줄마다 파일에 담는다(도중에 끊겨도 남게).

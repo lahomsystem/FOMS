@@ -1,16 +1,19 @@
 """도면 상세에서 고객과 주고받는 일. 고객에게 보내기 · 고객컨펌 · 제품 취소를 눌러 본다.
 
-이 컴퓨터에는 알림톡이 없어 보낸 뒤의 답은 정해 둔 것을 준다. 링크를 만드는 일은 서버가 그대로 한다.
+이 컴퓨터에는 알림톡이 없어 보낸 뒤의 답은 정해 둔 것을 준다. 링크를 만드는 일도 그렇다. 서버가 만들 때마다 다른 열쇠를 넣어 주어, 그대로
+두면 보낸 글과 저장된 값이 늘 다르게 나온다.
 장면의 목록은 `drawing_detail.py` 에 모인다. 도면 상세의 옛 코드를 지울 때 함께 지운다.
 """
 from __future__ import annotations
 
-from tools.qa.behave.drawing_detail_desk import Desk
+from tools.qa.behave.drawing_detail_desk import Desk, picture
 from tools.qa.behave.tab import Run, Tab
 
 SEND, SEND_WINDOW, GO = '[data-bar-key="send"]', "#dwCustomerSendModal", "[data-send-submit]"
 OK_WINDOW, OK_GO = "#dwCustomerOkModal", "[data-ok-submit]"
-TALK = "**/api/share/send-alimtalk/*"
+TALK, LINK = "**/api/share/send-alimtalk/*", "**/api/share/create/*"
+LINK_MADE = """{"success": true, "data": {"share_id": 901, "token": "CLAUDE-TEST-LINK", "url": "https://example.com/s/CLAUDE-TEST-LINK",
+ "to_phone": "01000000000", "sms_text": "[CLAUDE-TEST] 도면을 확인해 주세요 https://example.com/s/CLAUDE-TEST-LINK"}}"""
 
 
 def _send_window(tab: Tab, order: int) -> Desk:
@@ -38,7 +41,11 @@ def customer_choices(tab: Tab) -> None:
 def customer_talk(tab: Tab) -> None:
     """알림톡으로 보낸다. 거절당한 답 · 끊긴 답 · 잘 갔다는 답을 차례로 본다."""
     desk = _send_window(tab, 20)
-    desk.click(GO, name="서버의 답 그대로", ms=3000)
+    tab.answer(LINK, 500, '{"success": false, "error": "network"}')
+    desk.click(GO, name="링크를 못 만듦", ms=2500)
+    tab.real_answer(LINK)
+    tab.answer(LINK, 200, LINK_MADE)
+    desk.click(GO, name="보내기는 서버의 답 그대로", ms=3000)
     for name, status, body in (("거절당함", 400, '{"success": false, "error": "no_valid_phone"}'),
                                ("접수 안 됨", 200, '{"success": true, "data": {"sent": false, "error": "vendor_rejected"}}'),
                                ("끊김", 0, ""), ("잘 감", 200, '{"success": true, "data": {"sent": true}}')):
@@ -54,6 +61,7 @@ def customer_own_phone(tab: Tab) -> None:
     tab.context.grant_permissions(["clipboard-read", "clipboard-write"])
     desk = _send_window(tab, 44)
     desk.click(f'{SEND_WINDOW} label[for="dw-send-channel-mine"]', name="내 폰 문자 고르기")
+    tab.answer(LINK, 200, LINK_MADE)
     desk.click(GO, name="보내기", ms=3000)
     desk.click("[data-self-sms-copy]", name="문자 내용 복사", ms=900)
     tab.note("베낀 글", tab.page.evaluate("() => navigator.clipboard.readText()").replace(tab.base, "BASE"))
@@ -80,9 +88,12 @@ def customer_ok(tab: Tab) -> None:
 
 
 def customer_ok_part(tab: Tab) -> None:
-    """제품 하나를 취소로 두고 고객컨펌을 적는다."""
+    """도면을 보낸 뒤, 제품 하나를 취소로 두고 고객컨펌을 적는다."""
     desk = Desk(tab)
     desk.open(33)
+    desk.press('[data-bs-target="#dwTransferModal"]', ms=1200)
+    desk.put("#dw-transfer-files", picture("left.png", 51), picture("right.png", 52))
+    desk.click("#btn-submit-transfer", name="전달하기", ms=5000)
     desk.click('[data-bs-target="#dwCustomerOkModal"]', name="고객컨펌 창", ms=1500)
     desk.click('[data-ok-set]', 1, name="첫 제품 취소로")
     desk.click("[data-ok-reason]", 0, name="까닭 첫째")
@@ -98,7 +109,6 @@ def item_cancel(tab: Tab) -> None:
     desk.open(44)
     desk.unfold("확정 뒤 제품 취소")
     desk.click("[data-item-cancel-uid]", 1, name="둘째 제품 취소 창", ms=1200)
-    desk.click("[data-item-cancel-submit]", name="까닭 없이 취소", ms=1200)
     desk.click('label[for="dw-item-cancel-other"]', name="다른 까닭")
     desk.write("#dw-item-cancel-note", "현장 사정")
     desk.click("#dw-item-cancel-dw-2", name="둘째 도면도 빼기")

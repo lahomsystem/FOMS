@@ -750,5 +750,61 @@
  "static/js/drawing/review-memo.js:allKeys": {
   "why": "타입을 달고 목록을 flatMap 으로 이었다. 칸 차례는 off · seen 그대로다",
   "test": "tests/frontend/drawing_wizard/review-memo.test.ts::남기는 기록은 칸 차례까지 같고 오래된 것부터 버린다"
+ },
+ "static/js/drawing/part-arrange.js:el": {
+  "why": "파일마다 따로 두던 el 을 el.ts 하나로 합쳤고, 글을 String 으로 바꿔 textContent 에 넣는 것은 화면에 보이는 글이 같다",
+  "test": "tests/frontend/drawing_wizard/part-arrange.test.ts::모양 · 초점 · 고른 것"
+ },
+ "static/js/drawing/bom-form.js:el": {
+  "why": "파일마다 따로 두던 el 을 el.ts 하나로 합쳤고, 글을 String 으로 바꿔 textContent 에 넣는 것은 화면에 보이는 글이 같다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::모듈은 스물넷까지 더한다"
+ },
+ "static/js/drawing/bom-panel.js:el": {
+  "why": "파일마다 따로 두던 el 을 el.ts 하나로 합쳤고, 글을 String 으로 바꿔 textContent 에 넣는 것은 화면에 보이는 글이 같다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::칸을 열어 값을 고치면 다시 셈하고 시트에 남긴다"
+ },
+ "static/js/drawing/bom-results.js:el": {
+  "why": "파일마다 따로 두던 el 을 el.ts 하나로 합쳤고, 글을 String 으로 바꿔 textContent 에 넣는 것은 화면에 보이는 글이 같다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::남는 폭을 옆벽 SR 에 나눠 넣는다"
+ },
+ "static/js/drawing/bom-rules-dialog.js:el": {
+  "why": "파일마다 따로 두던 el 을 el.ts 하나로 합쳤고, 글을 String 으로 바꿔 textContent 에 넣는 것은 화면에 보이는 글이 같다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::규칙을 저장하면 보낸 본문이 같고, 새 규칙으로 다시 셈한다"
+ },
+ "static/js/drawing/bom-rules.js:el": {
+  "why": "파일마다 따로 두던 el 을 el.ts 하나로 합쳤고, 글을 String 으로 바꿔 textContent 에 넣는 것은 화면에 보이는 글이 같다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::규칙을 저장하지 못하면 까닭을 알리고, 남이 먼저 고쳤으면 새 값을 불러온다"
+ },
+ "static/js/drawing/review-card.js:el": {
+  "why": "파일마다 따로 두던 el 을 el.ts 하나로 합쳤고, 글을 String 으로 바꿔 textContent 에 넣는 것은 화면에 보이는 글이 같다",
+  "test": "tests/frontend/drawing_wizard/review-memo.test.ts::메모 카드를 띄우고, 보고, 하나씩 끈다"
+ },
+ "static/js/drawing/bom-panel.js:C": {
+  "why": "셈 모듈을 창 전역에서 받아 담던 C 를 없애고 calc.ts 의 함수를 바로 가져다 쓴다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::칸을 열어 값을 고치면 다시 셈하고 시트에 남긴다"
+ },
+ "static/js/drawing/bom-panel.js:R": {
+  "why": "규칙 모듈을 창 전역에서 받아 담던 R 을 없애고 rules.ts 의 load 와 labelName 을 바로 가져다 쓴다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::규칙을 못 받으면 알리고, 다시 열면 다시 받는다"
+ },
+ "static/js/drawing/bom-panel.js:F": {
+  "why": "입력 칸 모듈을 창 전역에서 받아 담던 F 를 없애고 form.ts 를 바로 가져다 쓴다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::모듈은 스물넷까지 더한다"
+ },
+ "static/js/drawing/bom-panel.js:B": {
+  "why": "결과 모듈을 창 전역에서 받아 담던 B 를 없애고 results.ts 의 renderTop 과 renderWhy 를 바로 가져다 쓴다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::남는 폭을 옆벽 SR 에 나눠 넣는다"
+ },
+ "static/js/drawing/bom-panel.js:D": {
+  "why": "규칙 창 모듈을 창 전역에서 받아 담던 D 를 없애고 rules-dialog.ts 의 open 을 바로 가져다 쓴다",
+  "test": "tests/frontend/drawing_wizard/bom-panel.test.ts::규칙 창이 열린 동안 누른 글쇠는 도면에 닿지 않는다"
+ },
+ "static/js/drawing/review-memo.js:idOf": {
+  "why": "번호만 꺼내던 작은 함수 idOf 를 없애고 같은 일을 하는 map 함수를 그 자리에 바로 적었다",
+  "test": "tests/frontend/drawing_wizard/review-memo.test.ts::시트를 읽어 낸 메모와 그 글이 같다"
+ },
+ "static/js/drawing/wizard-toast.js:isModal": {
+  "why": "잡은 오류를 이름 없이 받고 타입만 붙였을 뿐, 모달 여부를 묻고 모르는 브라우저에서는 참으로 치는 것은 같다",
+  "test": "tests/frontend/drawing_wizard/frame-toast.test.ts::창이 열려 있으면 그 창 안으로 옮기고, 닫히면 돌아온다"
  }
 }
