@@ -1,0 +1,67 @@
+{
+  "moves": {
+    "templates/ship_board/phone.html": {
+      "about": "휴대폰 출고 화면의 틀. 줄을 누르면 세부 창이 아래에서 올라온다.",
+      "from": [
+        "templates/shipment/partials/shipment_phone.html"
+      ]
+    },
+    "templates/ship_board/phone_head.html": {
+      "about": "휴대폰 출고 화면의 머리. 찾기 칸과 단추, 보는 범위 탭.",
+      "from": [
+        "templates/shipment/partials/shipment_phone_head.html"
+      ]
+    },
+    "templates/ship_board/phone_day.html": {
+      "about": "하루 출고표. 날짜 칩, 준비 요약, 시공자별 묶음.",
+      "from": [
+        "templates/shipment/partials/shipment_phone_day.html"
+      ]
+    },
+    "templates/ship_board/phone_mine.html": {
+      "about": "내 주문의 2주 일정과 오늘 상차 순서.",
+      "from": [
+        "templates/shipment/partials/shipment_phone_mine.html"
+      ]
+    },
+    "templates/ship_board/phone_search.html": {
+      "about": "찾은 주문을 날짜별로 보인다.",
+      "from": [
+        "templates/shipment/partials/shipment_phone_search.html"
+      ]
+    },
+    "templates/ship_board/phone_rows.html": {
+      "about": "휴대폰 출고 화면의 주문 줄과 날짜 묶음.",
+      "from": [
+        "templates/shipment/partials/shipment_phone_rows.html"
+      ]
+    },
+    "templates/ship_board/phone_drawings.html": {
+      "about": "세부 창에서 [도면 n장]을 누르면 받는 도면 미리보기.",
+      "from": [
+        "templates/shipment/partials/shipment_phone_drawings.html"
+      ]
+    },
+    "templates/ship_board/phone_edit.html": {
+      "about": "휴대폰에서 출고 정보를 고치는 창.",
+      "from": [
+        "templates/shipment/partials/shipment_mobile_edit_sheet.html:1-37"
+      ]
+    },
+    "templates/ship_board/phone_sheet.html": {
+      "about": "휴대폰에서 줄을 누르면 아래에서 올라오는 세부 창.",
+      "from": [
+        "templates/shipment/partials/shipment_phone_sheet.html"
+      ]
+    }
+  },
+  "keep_calling": {
+    "templates/shipment/partials/shipment_change_macros.html": "templates/ship_board/row_change.html",
+    "templates/shipment/partials/ready_marks.html": "templates/ship_board/row_ready.html",
+    "templates/shipment/partials/item_load_cells.html": "templates/ship_board/row_load.html",
+    "templates/shipment/partials/balance_marks.html": "templates/ship_board/row_paid.html"
+  },
+  "assets": {
+    "css/components/foms-load-pick.css": ""
+  }
+}

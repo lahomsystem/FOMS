@@ -1,0 +1,269 @@
+/* 공지 사진 줄과 사진을 크게 보는 창. */
+/*
+ * 사진 창(105460)은 공지 창(105450)보다 위, 도면 수정 확인창(105500)과 긴급 알림(106000)보다 아래에 뜬다.
+ * 모양은 공용 사진 보기(#global-image-viewer)와 같다. 카드 없이 흐린 화면 위에 사진만 띄운다.
+ */
+.foms-notice-thumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.foms-notice-thumbs[hidden] {
+  display: none;
+}
+
+.foms-notice-item__thumbs {
+  margin: 0;
+  padding: 0 16px 16px 34px;
+}
+
+/* 협력사 공지 창에서는 본문 바로 아래에 붙인다. 본문의 아래 여백이 1rem 이다. */
+.pp-notice__thumbs {
+  margin: -0.25rem 0 0.75rem;
+}
+
+.foms-notice-thumb {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #d9def0;
+  border-radius: 10px;
+  background: #f3f4fb;
+  cursor: zoom-in;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.foms-notice-thumb:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(90, 103, 216, 0.25);
+}
+
+.foms-notice-thumb:focus-visible {
+  outline: 3px solid var(--foms-color-brand-300, #9ea4ff);
+  outline-offset: 2px;
+}
+
+.foms-notice-thumb__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+html.foms-notice-gallery-open {
+  overflow: hidden;
+}
+
+.foms-notice-gallery {
+  position: fixed;
+  inset: 0;
+  z-index: 105460;
+}
+
+.foms-notice-gallery[hidden] {
+  display: none;
+}
+
+.foms-notice-gallery__backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.22);
+  -webkit-backdrop-filter: blur(14px) saturate(120%);
+  backdrop-filter: blur(14px) saturate(120%);
+}
+
+/* 무대는 화면 전체다. 사진 바깥을 누르면 창이 닫힌다. */
+.foms-notice-gallery__stage {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  touch-action: none; /* 확대하고 옮기는 일은 스크립트가 하므로 브라우저가 화면을 키우지 않게 막는다 */
+}
+
+.foms-notice-gallery__img {
+  display: block;
+  max-width: calc(95vw / var(--foms-ui-zoom, 1));
+  max-height: calc(90vh / var(--foms-ui-zoom, 1));
+  max-height: calc(90dvh / var(--foms-ui-zoom, 1));
+  object-fit: contain;
+  transform-origin: center center;
+  box-shadow: 0 0 50px rgba(0, 0, 0, 0.5);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: zoom-in;
+  transition: transform 0.2s ease, opacity 0.15s ease;
+}
+
+.foms-notice-gallery__img.is-zoomed {
+  cursor: grab;
+}
+
+.foms-notice-gallery__img.is-dragging {
+  cursor: grabbing;
+}
+
+/* 손가락이나 마우스로 움직이는 동안은 사진이 바로 따라오게 한다. */
+.foms-notice-gallery__img.is-gesture {
+  transition: opacity 0.15s ease;
+}
+
+.foms-notice-gallery__img.is-loading {
+  opacity: 0.85;
+}
+
+/* 위쪽 가운데에 몇 번째 사진인지와 사진 이름을 보여 준다. */
+.foms-notice-gallery__top {
+  position: absolute;
+  top: 28px;
+  left: 50%;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  max-width: calc(calc(100vw / var(--foms-ui-zoom, 1)) - 160px);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.foms-notice-gallery__count {
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.45);
+  color: #fff;
+  font-size: calc(13px * var(--foms-fs, 1));
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+.foms-notice-gallery__count:empty,
+.foms-notice-gallery__name:empty {
+  display: none;
+}
+
+.foms-notice-gallery__name {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: #fff;
+  font-size: calc(12px * var(--foms-fs, 1));
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+
+.foms-notice-gallery__close {
+  position: absolute;
+  top: 24px;
+  right: 24px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.3);
+  color: #fff;
+  font-size: calc(24px * var(--foms-fs, 1));
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.foms-notice-gallery__close:focus-visible,
+.foms-notice-gallery__nav:focus-visible {
+  outline: 3px solid var(--foms-color-brand-300, #9ea4ff);
+  outline-offset: 2px;
+}
+
+.foms-notice-gallery__nav {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  font-size: calc(24px * var(--foms-fs, 1));
+  cursor: pointer;
+  opacity: 0;
+  transform: translateY(-50%);
+  transition: all 0.2s ease;
+}
+
+.foms-notice-gallery__nav[hidden] {
+  display: none;
+}
+
+/* 컴퓨터에서는 창 위에 마우스가 있거나 키보드로 고르면 보인다. */
+.foms-notice-gallery:hover .foms-notice-gallery__nav,
+.foms-notice-gallery__nav:focus-visible {
+  opacity: 1;
+}
+
+.foms-notice-gallery .foms-notice-gallery__nav:disabled {
+  opacity: 0.25;
+  cursor: default;
+  pointer-events: none;
+}
+
+.foms-notice-gallery__nav--prev {
+  left: 24px;
+}
+
+.foms-notice-gallery__nav--next {
+  right: 24px;
+}
+
+/* 마우스가 있는 기기에서만 준다. 아이폰에서는 누른 단추에 hover 모양이 남는다. */
+@media (hover: hover) {
+  .foms-notice-gallery__close:hover {
+    background: rgba(255, 59, 48, 0.8);
+    transform: rotate(90deg);
+  }
+
+  .foms-notice-gallery__nav:hover {
+    background: rgba(255, 255, 255, 0.25);
+    transform: translateY(-50%) scale(1.1);
+  }
+}
+
+/* 휴대폰과 터치 기기에서는 좌우 단추를 작게 하고 늘 보여 준다. */
+@media (max-width: 768px), (pointer: coarse) {
+  .foms-notice-gallery__nav {
+    width: 40px;
+    height: 40px;
+    font-size: calc(18px * var(--foms-fs, 1));
+    background: rgba(15, 23, 42, 0.35);
+    opacity: 1;
+  }
+
+  .foms-notice-gallery__nav--prev {
+    left: 8px;
+  }
+
+  .foms-notice-gallery__nav--next {
+    right: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .foms-notice-thumb,
+  .foms-notice-gallery__img {
+    transition: none;
+  }
+}

@@ -1,0 +1,15 @@
+# 출고 설정 화면의 장면. tools/qa/fixtures/shipment.py 자료와 함께 세 크기로 돌린다.
+#   python -X utf8 tools/qa/compare_area.py ship_setup <새 코드 폴더> screens
+# 저장과 로고 올리기는 누르지 않는다. 그 장면은 behave/ship_setup.py 에 있다.
+
+/erp/shipment-settings
+@shipper /erp/shipment-settings
+@installer /erp/shipment-settings
+@freelancer /erp/shipment-settings
+/erp/shipment-settings >> #tab-workers
+/erp/shipment-settings >> #tab-orderer-logos
+/erp/shipment-settings >> #tab-workers >> #tab-basic
+@shipper /erp/shipment-settings >> #tab-workers
+@shipper /erp/shipment-settings >> #tab-orderer-logos
+/erp/shipment-settings?tab=workers
+/erp/shipment-settings?tab=none

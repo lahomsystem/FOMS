@@ -279,7 +279,7 @@ def test_목록_전체가_SQLite_와_같다(pg_engine, seller, tag):
     numbers = {
         key: {row["id"] for row in on_pg[key]}
         for key in (
-            "as_drawings", "confirms", "payments", "waiting", "overdue", "unpaid_after", "schedule", "undated",
+            "as_drawings", "confirms", "payments", "waiting", "builds", "unbuilt", "overdue", "unpaid_after", "schedule",
             "unplanned",
         )
     }
@@ -289,8 +289,9 @@ def test_목록_전체가_SQLite_와_같다(pg_engine, seller, tag):
     assert drawing in numbers["waiting"]
     assert numbers["overdue"] == {not_built}
     assert numbers["unpaid_after"] == {owes}
-    assert unmeasured in numbers["undated"]
-    assert {with_drawing, delivered, drawn, later} <= numbers["schedule"]
+    assert numbers["unbuilt"] == {drawing, unmeasured}
+    assert numbers["builds"] == {drawn, later}
+    assert {with_drawing, delivered} <= numbers["schedule"]
     assert ref not in set().union(*numbers.values())
     assert any(row["id"] == delivered and row["date"] == "2026-12-28" for row in on_pg["schedule"])
     assert on_pg == on_sqlite

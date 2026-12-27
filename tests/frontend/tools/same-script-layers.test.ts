@@ -154,6 +154,30 @@ describe('문서를 다 읽은 뒤에 부르는 도우미', () => {
   });
 });
 
+describe('이름을 붙여 둔 시작 함수', () => {
+  const started = (start: string): string => layered('function init() {', `} ${start}`);
+  const LISTEN = "document.addEventListener('DOMContentLoaded', init";
+  const START = `if (document.readyState === 'loading') ${LISTEN}); else init();`;
+
+  it.each([
+    ['읽는 중이면 기다린다', started(START)],
+    ['읽는 중이 아니면 바로 부른다', started(`if (document.readyState !== 'loading') { init(); } else { ${LISTEN}); }`)],
+    ['다 읽었으면 바로 부른다', started(`if (document.readyState === 'complete') { init(); } else { ${LISTEN}, { once: true }); }`)],
+  ])('문서를 다 읽은 뒤에 한 번만 부르면 그 안의 변수는 하나뿐이다: %s', async (_name, old) => {
+    expect(found(await compare(old, FLAT, ['count', 'next']), 'next')).toMatch(/^\[같음\]/);
+  });
+
+  it.each([
+    ['다른 데서도 부른다', started(`${START} window.again = init;`)],
+    ['두 갈래에서 모두 바로 부른다', started("if (document.readyState === 'loading') init(); else init();")],
+    ['읽는 중에 부르고 다 읽으면 기다린다', started(`if (document.readyState === 'complete') ${LISTEN}); else init();`)],
+    ['다른 일에 부른다', started(START.replace("'DOMContentLoaded'", "'click'"))],
+    ['가운데서 쉰다', started(START).replace('function init() {', 'async function init() { await window.ready;')],
+  ])('그렇지 않으면 다르다: %s', async (_name, old) => {
+    expect(found(await compare(old, FLAT, ['next']), 'next')).toMatch(/^\[다름\]/);
+  });
+});
+
 test('다른 파일에서 가져온 이름에 값을 넣으면 다르다', async () => {
   const text = await compare('let count = 0; function next() { count += 1; }', "import { count } from './state';\nexport function next() { count += 1; }", ['next']);
   expect(found(text, 'next')).toContain('다른 파일에서 가져온 이름이라 값을 넣을 수 없다');

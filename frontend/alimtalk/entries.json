@@ -1,0 +1,5 @@
+{
+  "shared": { "alimtalk-trace": "trace_main.ts" },
+  "screens": { "alimtalk-send": "send_main.ts" },
+  "styles": { "alimtalk-trace.css": "trace.css" }
+}

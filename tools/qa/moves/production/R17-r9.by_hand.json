@@ -1,0 +1,70 @@
+{
+  "foms/services/production/steps.py:PRODUCTION_STEP_LABELS": {
+    "why": "dict() 로 만들던 사전을 사전 내포로 적었을 뿐 열쇠, 이름, 차례가 같다.",
+    "test": "tests/domains/test_production_uncomplete_pick_1210.py::test_new_step_lines_are_the_same"
+  },
+  "foms/services/production/sync_blocks.py:_cache": {
+    "why": "직접 만든 캐시 사전 대신 core 의 TimedMemo 가 값을 담는다.",
+    "test": "tests/domains/test_production_sync_block_cache.py::test_new_cache_reads_and_forgets_the_same"
+  },
+  "foms/services/production/sync_blocks.py:_lock": {
+    "why": "직접 걸던 잠금 대신 core 의 TimedMemo 안에 있는 잠금을 쓴다.",
+    "test": "tests/domains/test_production_sync_block_cache.py::test_new_cache_reads_and_forgets_the_same"
+  },
+  "foms/services/production/sync_blocks.py:_clock": {
+    "why": "직접 두던 시계 대신 core 의 TimedMemo 가 같은 time.monotonic 으로 시간을 잰다.",
+    "test": "tests/domains/test_production_sync_block_cache.py::test_new_cache_reads_and_forgets_the_same"
+  },
+  "foms/services/production/sync_blocks.py:cached_blocks": {
+    "why": "캐시를 core 의 TimedMemo 로 바꿨고, 다시 읽는 주문과 버리는 때와 답은 같다.",
+    "test": "tests/domains/test_production_sync_block_cache.py::test_new_cache_reads_and_forgets_the_same"
+  },
+  "foms/services/production/sync_blocks.py:clear_sync_cache": {
+    "why": "시험만 부르던 함수라 뺐고, 비울 때는 core 의 TimedMemo 가 가진 비우기를 쓴다.",
+    "test": "tests/domains/test_production_sync_block_cache.py::test_new_cache_reads_and_forgets_the_same"
+  },
+  "foms/services/production/uncomplete_pick.py:apply_uncomplete_pick": {
+    "why": "수정 제작과 같은 코드를 marks_undo 로 옮겨 함께 쓰며, 저장하는 값과 답은 같다.",
+    "test": "tests/domains/test_production_uncomplete_pick_1210.py::test_new_code_settles_the_unpicked_sheets_the_same"
+  },
+  "foms/services/production/uncomplete_pick.py:_settle_unmarked": {
+    "why": "수정 제작과 같은 코드가 두 벌이어서 marks_undo 로 옮겨 함께 쓴다.",
+    "test": "tests/domains/test_production_uncomplete_pick_1210.py::test_new_code_settles_the_unpicked_sheets_the_same"
+  },
+  "foms/services/production_change_alerts.py:_RELEVANT_EVENT_TYPES": {
+    "why": "담긴 이벤트 종류와 차례는 같고, 옮겨 온 상수 이름에서 밑줄만 뗐다.",
+    "test": "tests/domains/test_production_change_more_1201.py::test_new_alerts_and_cancelled_orders_are_the_same"
+  },
+  "foms/services/production_change_alerts.py:compute_window_start": {
+    "why": "셈은 그대로이고, 옮겨 온 상수 이름에서 밑줄만 뗐다.",
+    "test": "tests/domains/test_production_change_more_1201.py::test_new_alerts_and_cancelled_orders_are_the_same"
+  },
+  "foms/services/production_change_alerts.py:_production_entry_floor": {
+    "why": "셈은 그대로이고, 옮겨 온 상수 이름에서 밑줄만 뗐다.",
+    "test": "tests/domains/test_production_change_more_1201.py::test_new_alerts_and_cancelled_orders_are_the_same"
+  },
+  "foms/services/production_change_alerts.py:_build_change_lists": {
+    "why": "긴 함수를 창 견주기(_ChangeLists)와 이벤트 줄, 도면 줄 만들기로 나눴고 줄의 차례와 값은 같다.",
+    "test": "tests/domains/test_production_change_more_1201.py::test_new_alerts_and_cancelled_orders_are_the_same"
+  },
+  "foms/services/production_change_alerts.py:collect_production_tombstones": {
+    "why": "확인한 삭제 기록 읽기를 _acked_deletions 로 나눴고 답은 같다.",
+    "test": "tests/domains/test_production_change_more_1201.py::test_new_alerts_and_cancelled_orders_are_the_same"
+  },
+  "foms/services/production_dashboard_display.py:_enrich_one_production_order": {
+    "why": "보류, 수정 제작, 품목 취소 칸 만들기를 _making_cells 로 나눴고 행의 칸과 차례는 같다.",
+    "test": "tests/domains/test_production_change_more_1201.py::test_new_home_rows_groups_and_inbox_are_the_same"
+  },
+  "foms/services/production_home_read_model.py:production_home_groups": {
+    "why": "날짜 묶음과 지난 묶음 만들기를 작은 함수로 나눴고 묶음의 차례와 값은 같다.",
+    "test": "tests/domains/test_production_change_more_1201.py::test_new_home_rows_groups_and_inbox_are_the_same"
+  },
+  "foms/services/production_home_read_model.py:production_home_inbox": {
+    "why": "날짜 칸 만들기를 다른 화면과 함께 쓰는 row_day_cells 로 바꿨고 답은 같다.",
+    "test": "tests/domains/test_production_change_more_1201.py::test_new_home_rows_groups_and_inbox_are_the_same"
+  },
+  "foms/services/production_home_read_model.py:build_production_home": {
+    "why": "긴 함수를 주문 읽기, 출고 칸, 단계 칸, 바뀐 것 칸, 찾기 글로 나눴고 행과 통계는 같다.",
+    "test": "tests/domains/test_production_change_more_1201.py::test_new_home_rows_groups_and_inbox_are_the_same"
+  }
+}

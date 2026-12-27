@@ -24,11 +24,12 @@ from werkzeug.security import generate_password_hash
 
 from db import db_session
 from foms.services.datetime_kst import get_today_kst
-from foms.services.production import drawing_note_write as writer
+from tests.support.production_marks_paths import module
 from foms.services.production import pen_record
 from models import DomainSideEffectOutbox, Order, OrderAttachment, OrderEvent, ProductionDrawingNote, SecurityLog, User
 from tests.support.policy_fixtures import policy_on  # noqa: F401 — fixture
 
+writer = module("drawing_note_write")
 URL = "/api/production/drawing-notes"
 SWITCH = pen_record.SWITCH_ENV
 _seq = count(1)

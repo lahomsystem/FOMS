@@ -7,14 +7,16 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from foms.services.orders import regional_auto_share as ras
 from tests.domains.drawing_transfer_helpers import _create_order, _login, _make_user
+from tests.support.regional_paths import SHARE_STATUS_SCRIPT, SHARE_STATUS_SOURCE
+from tests.support.share_paths import patch_target
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
 def _fake(monkeypatch, status: dict) -> None:
-    monkeypatch.setattr(ras, "build_share_status", lambda db, orders, user: {o.id: dict(status) for o in orders})
+    monkeypatch.setattr(*patch_target("dashboard_build_share_status"),
+                        lambda db, orders, user: {o.id: dict(status) for o in orders})
 
 
 def _st(**kw) -> dict:
@@ -64,7 +66,7 @@ def test_ask_badge_and_button(client, monkeypatch) -> None:
     assert "고친 도면 나옴 · 아직 안 보냄" in body
     assert 'data-mode="ask"' in body and 'data-round="2"' in body
     assert 'data-first-sent="12/01 10:00"' in body and 'data-haud="1"' in body
-    assert "regional-share-status.js?v=" in body and 'id="erpRshareModal"' in body
+    assert f"{SHARE_STATUS_SCRIPT}?v=" in body and 'id="erpRshareModal"' in body
 
 
 def test_waiting_fix_hides_send_buttons(client, monkeypatch) -> None:
@@ -92,18 +94,18 @@ def test_dashboard_renders_when_builder_raises(client, monkeypatch) -> None:
     def boom(db, orders, user):
         raise RuntimeError("x")
 
-    monkeypatch.setattr(ras, "build_share_status", boom)
+    monkeypatch.setattr(*patch_target("dashboard_build_share_status"), boom)
     _login(client, _make_user(role="ADMIN", team="SALES", username="rshare-boom"))
     _create_order(stage="DRAWING", status="DRAWING", is_regional=True)
     assert client.get("/regional_dashboard").status_code == 200
 
 
 def test_js_has_no_jquery_or_confirm() -> None:
-    js = (ROOT / "static/js/measurement/regional-share-status.js").read_text(encoding="utf-8")
+    js = (ROOT / SHARE_STATUS_SOURCE).read_text(encoding="utf-8")
     assert "$(" not in js and "jQuery" not in js and "confirm(" not in js
     assert len(js.splitlines()) <= 300
 
 
 def test_js_first_ask_title_is_not_resend() -> None:
-    js = (ROOT / "static/js/measurement/regional-share-status.js").read_text(encoding="utf-8")
+    js = (ROOT / SHARE_STATUS_SOURCE).read_text(encoding="utf-8")
     assert "고객에게 도면을 보낼까요?" in js and "직접 올린 도면을 보낼까요?" in js

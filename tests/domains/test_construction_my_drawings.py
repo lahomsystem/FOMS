@@ -139,12 +139,12 @@ def test_shipment_phone_sheet_drawings_only_mine_for_installer(monkeypatch):
 
     대조군: 시공팀이 아닌 사람 · 날짜 없는 요청은 그대로 다 보인다.
     """
-    from foms.web.shipment import phone_sheet
+    from tests.support import ship_board_paths as phone_sheet
 
     order = _order()
     order.id = 1
     every = [{"view": f"/files/s{i}", "thumb": "", "label": ""} for i in (0, 1, 3, 4, 5, 6)]
-    monkeypatch.setattr(phone_sheet, "batch_resolve_queue_attachment_preview_items",
+    monkeypatch.setattr(*phone_sheet.patch_target("batch_resolve_queue_attachment_preview_items"),
                         lambda *a, **k: {1: list(every)})
     installer = SimpleNamespace(name="병기사", username="병기사", team="CONSTRUCTION", role="STAFF")
     office = SimpleNamespace(name="병기사", username="병기사", team="SHIPMENT", role="STAFF")

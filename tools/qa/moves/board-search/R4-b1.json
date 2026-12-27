@@ -33,9 +33,6 @@
       "from": [
         "foms/services/orders/dashboard_control_tower.py:DOW_KR",
         "foms/services/orders/dashboard_control_tower.py:_DONE_CODES",
-        "foms/services/orders/dashboard_control_tower.py:_sched_any",
-        "foms/services/orders/dashboard_control_tower.py:_construction_on",
-        "foms/services/orders/dashboard_control_tower.py:_measure_on",
         "foms/services/orders/dashboard_control_tower.py:_measure_assigned",
         "foms/services/orders/dashboard_control_tower.py:_stage_code_of",
         "foms/services/orders/dashboard_control_tower.py:_cust_name",
@@ -108,7 +105,6 @@
         "foms/services/orders/dashboard_control_tower.py:_risk_measure_unassigned",
         "foms/services/orders/dashboard_control_tower.py:_risk_balance_due",
         "foms/services/orders/dashboard_control_tower.py:_risk_radar",
-        "foms/services/orders/dashboard_control_tower.py:RISK_KEYS",
         "foms/services/orders/dashboard_control_tower.py:RISK_META",
         "foms/services/orders/dashboard_control_tower.py:build_risk_order_ids",
         "foms/services/orders/dashboard_control_tower.py:RISK_ROW_CTA",
@@ -120,12 +116,6 @@
       "about": "휴대폰 홈 한 벌(오늘 할 일 · 챙길 일 · 달력)을 모은다.",
       "from": [
         "foms/services/orders/dashboard_control_tower.py:build_mobile_control_tower"
-      ]
-    },
-    "foms/areas/board/queries/calendar_colors.py": {
-      "about": "달력 금액 색 설정을 읽고 쓴다.",
-      "from": [
-        "foms/services/orders/calendar_amount_colors.py:_row"
       ]
     },
     "foms/areas/board/service/calendar_colors.py": {
@@ -153,9 +143,28 @@
       "from": [
         "foms/services/orders/calendar_weather_timeline.py:*"
       ]
+    },
+    "foms/areas/board/queries/days.py": {
+      "about": "주문이 그날 실측 · 시공인지 가리는 SQL 조건.",
+      "from": [
+        "foms/services/orders/dashboard_control_tower.py:_sched_any",
+        "foms/services/orders/dashboard_control_tower.py:_construction_on",
+        "foms/services/orders/dashboard_control_tower.py:_measure_on"
+      ]
+    },
+    "foms/areas/board/schemas/risk.py": {
+      "about": "챙길 일의 종류.",
+      "from": [
+        "foms/services/orders/dashboard_control_tower.py:RISK_KEYS"
+      ]
     }
   },
+  "after": [
+    "R4-b5.json"
+  ],
   "keep_calling": {
+    "foms.services.common.dashboard_cache:get_or_compute_dashboard_slice": "foms.core.cache:get_or_compute_dashboard_slice",
+    "foms.services.common.dashboard_cache:build_dashboard_cache_key": "foms.core.cache:build_dashboard_cache_key",
     "db:get_db": "foms.core.db:get_db",
     "foms.web.auth:login_required": "foms.core.auth:login_required"
   },

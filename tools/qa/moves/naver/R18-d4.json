@@ -3,23 +3,23 @@
   "foms/areas/naver_desk/service/pane_views.py": {
    "about": "워크벤치 위쪽 띠와 옆 창에 보일 값을 만든다.",
    "from": [
-    "foms/web/admin/naver_ingest.py:_ghost_view",
-    "foms/web/admin/naver_ingest.py:_partial_claim_view",
-    "foms/web/admin/naver_ingest.py:_origin_cleanup_view",
-    "foms/web/admin/naver_ingest.py:_bulk_dispatch_view",
-    "foms/web/admin/naver_ingest.py:_refresh_all_view",
-    "foms/web/admin/naver_ingest.py:_refresh_running_view",
-    "foms/web/admin/naver_ingest.py:_selected_offlist",
-    "foms/web/admin/naver_ingest.py:_origin_view",
+    "foms/web/admin/naver_ingest.py:_ghost_view as ghost_view",
+    "foms/web/admin/naver_ingest.py:_partial_claim_view as partial_claim_view",
+    "foms/web/admin/naver_ingest.py:_origin_cleanup_view as origin_cleanup_view",
+    "foms/web/admin/naver_ingest.py:_bulk_dispatch_view as bulk_dispatch_view",
+    "foms/web/admin/naver_ingest.py:_refresh_all_view as refresh_all_view",
+    "foms/web/admin/naver_ingest.py:_refresh_running_view as refresh_running_view",
+    "foms/web/admin/naver_ingest.py:_selected_offlist as selected_offlist",
+    "foms/web/admin/naver_ingest.py:_origin_view as origin_view",
     "foms/web/admin/naver_ingest.py:_claim_stamp_text",
-    "foms/web/admin/naver_ingest.py:_ghost_discard_view",
-    "foms/web/admin/naver_ingest.py:_order_trash_view"
+    "foms/web/admin/naver_ingest.py:_ghost_discard_view as ghost_discard_view",
+    "foms/web/admin/naver_ingest.py:_order_trash_view as order_trash_view"
    ]
   },
   "foms/areas/naver_desk/service/failure_rows.py": {
    "about": "실패한 줄과 반품을 보낼 수 있는 줄을 가린다.",
    "from": [
-    "foms/web/admin/naver_ingest.py:_failure_rows",
+    "foms/web/admin/naver_ingest.py:_failure_rows as failure_rows",
     "foms/web/admin/naver_ingest.py:_mark_return_sendable"
    ]
   },
@@ -29,40 +29,57 @@
     "foms/web/admin/naver_ingest.py:_place_groups",
     "foms/web/admin/naver_ingest.py:_row_place_pending",
     "foms/web/admin/naver_ingest.py:_work_source_links",
-    "foms/web/admin/naver_ingest.py:_work_groups"
+    "foms/web/admin/naver_ingest.py:_work_groups as work_groups"
    ]
   },
   "foms/areas/naver_desk/service/household_counts.py": {
    "about": "한 집에 딸린 상품주문 수와 클레임을 묶음에 붙인다.",
    "from": [
-    "foms/web/admin/naver_ingest.py:_mark_sibling_claims",
-    "foms/web/admin/naver_ingest.py:_attach_household_counts",
+    "foms/web/admin/naver_ingest.py:_mark_sibling_claims as mark_sibling_claims",
+    "foms/web/admin/naver_ingest.py:_attach_household_counts as attach_household_counts",
     "foms/web/admin/naver_ingest.py:_apply_household_counts",
-    "foms/web/admin/naver_ingest.py:_household_has_claim"
+    "foms/web/admin/naver_ingest.py:_household_has_claim as household_has_claim"
    ]
   },
   "foms/areas/naver_desk/service/siblings.py": {
    "about": "같은 집의 다른 상품주문을 찾아 묶음에 붙인다.",
    "from": [
-    "foms/web/admin/naver_ingest.py:_SiblingIndex",
-    "foms/web/admin/naver_ingest.py:_source_order_nos",
+    "foms/web/admin/naver_ingest.py:_SiblingIndex as SiblingIndex",
+    "foms/web/admin/naver_ingest.py:_source_order_nos as source_order_nos",
     "foms/web/admin/naver_ingest.py:_sibling_rows",
-    "foms/web/admin/naver_ingest.py:_build_sibling_index",
-    "foms/web/admin/naver_ingest.py:_attach_household_orders",
-    "foms/web/admin/naver_ingest.py:_claim_blocked_group_keys",
-    "foms/web/admin/naver_ingest.py:_group_of_link",
-    "foms/web/admin/naver_ingest.py:_claim_plan_view",
-    "foms/web/admin/naver_ingest.py:_household_of_link"
+    "foms/web/admin/naver_ingest.py:_build_sibling_index as build_sibling_index",
+    "foms/web/admin/naver_ingest.py:_attach_household_orders as attach_household_orders",
+    "foms/web/admin/naver_ingest.py:_claim_blocked_group_keys as claim_blocked_group_keys",
+    "foms/web/admin/naver_ingest.py:_group_of_link as group_of_link",
+    "foms/web/admin/naver_ingest.py:_claim_plan_view as claim_plan_view",
+    "foms/web/admin/naver_ingest.py:_household_of_link as household_of_link"
    ]
   }
  },
  "keep_calling": {
   "db:get_db": "foms.core.db:get_db",
   "foms.web.auth:login_required": "foms.core.auth:login_required",
-  "foms.web.auth:log_access": "foms.core.auth:log_access"
+  "foms.web.auth:log_access": "foms.core.auth:log_access",
+  "foms.services.jobs.queue": "foms.core.jobs",
+  "foms.web.auth:role_required": "foms.core.auth:role_required"
  },
  "lift_imports": true,
  "drop_decorators": [
   "admin_bp.route"
+ ],
+ "after": [
+  "R18-c1.json",
+  "R18-c3.json",
+  "R18-c4.json",
+  "R18-d1.json",
+  "R18-d2.json",
+  "R18-d6.json",
+  "R18-f1.json",
+  "R18-f2.json",
+  "R18-j1.json",
+  "R18-j2.json",
+  "R18-j3.json",
+  "R18-j4.json",
+  "R18-w1.json"
  ]
 }

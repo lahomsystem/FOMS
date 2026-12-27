@@ -24,7 +24,7 @@ from foms.services.production.part_constants import PRODUCTION_PART_KEYS
 from models import ProductionPartMark
 from tests.domains.test_production_flow_read import _capture  # noqa: F401
 from tests.support.drawing_fix_transfer_seed import key, make_order, quiet, send, sd_of, team  # noqa: F401  quiet · team = 준비물
-from tests.support.production_factory_seed import TABLET, set_cookies
+from tests.support.production_factory_seed import FLOW_NEW, FLOW_OLD, TABLET, flow_material, set_cookies
 from tests.support.production_open_home import HOME
 from tests.support.production_part_claim_seed import ONE, events, login, make_user, row
 from tests.support.web_page_helpers import tablet_page_html as _html
@@ -226,3 +226,13 @@ def test_rework_does_not_bring_back_the_old_working_label(client, cohort, quiet,
     _finish_all_but(oid, (new, "cut"), make_user("박반장", lead=True))
     label = _label_after_rework(client, oid, new)
     assert "재단 중" not in label and label == "옛 도면 작업 멈춤(오재단)"  # 전에는 "옛 도면으로 재단 중(오재단)"이 되살아났다 · 12-02 답 196 "작업 멈춤"
+
+
+def test_new_code_makes_the_same_restart_card(client, cohort, quiet, team):
+    """새 구역 코드도 도면이 바뀐 내 카드를 다시 시작할 카드로 남긴다."""
+    oh, kim, _oid = _seed(client, team)
+    for who in (oh, kim):
+        old = flow_material(FLOW_OLD, who)
+        assert flow_material(FLOW_NEW, who) == old
+        cards = [c for d in old["mine"][None]["days"] for o in d["orders"] for c in o["cards"]]
+        assert [c.get("restart") for c in cards] == [RESTART if who is oh else None]

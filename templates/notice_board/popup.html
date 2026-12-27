@@ -1,0 +1,21 @@
+{# 공지 창. 직원 화면마다 실려, 아직 확인하지 않은 공지를 가운데에 띄운다. 확인을 눌러야 닫힌다.
+   로그인 전 화면과 협력사 계정에는 싣지 않는다. 협력사 화면에는 공지 창이 따로 있다. #}
+{% if current_user and not current_user.partner_org_id %}
+<link rel="stylesheet" href="{{ asset_url('dist/notice-board.css') }}">
+<div class="foms-notice-popup" data-foms-notice-popup hidden
+     data-list-url="{{ url_for('notices_api.list_notices', view='popup') }}"
+     data-ack-url="{{ url_for('notices_api.ack_notice', notice_id=0) }}"
+     role="dialog" aria-modal="true" aria-labelledby="fomsNoticePopupTitle">
+    <div class="foms-notice-popup__backdrop"></div>
+    <div class="foms-notice-popup__card">
+        <p class="foms-notice-popup__kicker"><i class="fas fa-bullhorn" aria-hidden="true"></i> 공지사항 <span class="foms-notice-popup__count" data-foms-notice-count></span></p>
+        <h2 class="foms-notice-popup__title" id="fomsNoticePopupTitle" data-foms-notice-title></h2>
+        <div class="foms-notice-popup__body" data-foms-notice-body></div>
+        <div class="foms-notice-thumbs" data-foms-notice-images hidden></div>
+        <p class="foms-notice-popup__meta" data-foms-notice-meta></p>
+        <p class="foms-notice-popup__status" data-foms-notice-status role="status" aria-live="polite"></p>
+        <button type="button" class="foms-notice-popup__ok" data-foms-notice-ok>확인</button>
+    </div>
+</div>
+<script type="module" src="{{ asset_url('dist/notice-board.js') }}"></script>
+{% endif %}

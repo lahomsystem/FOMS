@@ -206,6 +206,7 @@ def _holder(name: str) -> dict[str, str]:
     """목록 조각을 그려서 화면에 놓일 요소의 id 와 data-urls 를 꺼낸다."""
     env = Environment()
     env.globals["asset_url"] = lambda rel: "/static/" + hashed_asset_ref(rel)
+    env.globals["area_is_new"] = lambda _area: False  # 싣는 차례만 보므로 옛 목록 그대로 둔다.
     html = env.from_string((JS_CHAIN_DIR / f"{_chain_name(name)}.html").read_text(encoding="utf-8")).render()
     tag = re.fullmatch(r'\s*<span hidden id="([^"]+)" data-urls="([^"]*)"></span>\s*', html)
     assert tag, f"{name}: 목록 조각의 모양이 바뀌었다 — 이 시험을 맞춰라\n{html[:200]}"

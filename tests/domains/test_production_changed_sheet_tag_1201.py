@@ -19,6 +19,7 @@ from __future__ import annotations
 import datetime
 
 from db import db_session
+from foms.areas.production_base.service import change_tag as new_ct
 from foms.services.datetime_kst import get_today_kst, now_utc_naive
 from foms.services.production import change_tag as ct
 from foms.services.production.change_tag import change_tag
@@ -128,3 +129,22 @@ def test_targets_from_sent_files_and_successor_chain():
     item = _drawing_fix_item(event, moved)
     entries = sd["drawing_current_files"]
     assert [change_tag(ct.card_alerts([item], e, entries)) for e in entries] == ["", REVISING, ""]  # 이어받은 장에만(글 = 답 194)
+
+
+def test_new_code_follows_replaced_files_the_same():
+    """직접 올려 바꾼 도면을 새 코드가 옛 코드와 똑같이 잇는다. 이력이 비었거나 꼴이 어긋난 주문도 같다."""
+    a, b, c = {"key": "a", "sheet_id": "s1"}, {"key": "b", "sheet_id": "s1"}, {"key": "c"}
+    histories = [None, "글", [], [{"previous_current_files": [a], "files": [c]}], ["글", {"files": [b, {"key": ""}, "글"]}],
+                 [{"files": [a]}, {"files": [{"key": "a", "sheet_id": "s9"}]}]]
+    currents = [None, [], [c], [{"key": "a", "sheet_id": "s7"}, c]]
+    tables = [None, {"file_successor": {}}, {"file_successor": {"c": "a"}}, {"file_successor": {"c": "b", "b": "a"}},
+              {"file_successor": {"c": "c"}}]
+    moved = []
+    for history in histories:
+        for current in currents:
+            for table in tables:
+                sd = {"drawing_transfer_history": history, "drawing_current_files": current, "drawing_fix": table}
+                moved.append(ct.successor_idents(sd))
+                assert new_ct.successor_idents(sd) == moved[-1], sd
+    assert new_ct.successor_idents(None) == ct.successor_idents(None) == {}
+    assert {"sheet:s1": "file:c", "file:a": "file:c"} in moved

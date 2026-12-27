@@ -1,0 +1,30 @@
+{
+  "api_foms_search": {
+    "why": "두 주소가 똑같이 하던 찾기를 한 함수로 모았다.",
+    "test": "tests/domains/test_search_same.py::test_search_is_the_same"
+  },
+  "api_foms_search_fragment": {
+    "why": "두 주소가 똑같이 하던 찾기를 한 함수로 모았다.",
+    "test": "tests/domains/test_search_same.py::test_search_is_the_same"
+  },
+  "_classify_order_hit": {
+    "why": "길고 갈래가 많아 작은 함수로 나눴다.",
+    "test": "tests/domains/test_search_same.py::test_each_kind_of_word_finds_its_order"
+  },
+  "_history_classify_order_hit": {
+    "why": "받은 값을 그대로 넘기기만 하던 함수라 없앴다.",
+    "test": "tests/domains/test_search_same.py::test_each_kind_of_word_finds_its_order"
+  },
+  "_append_order_hits": {
+    "why": "길고 갈래가 많아 작은 함수로 나눴다.",
+    "test": "tests/domains/test_search_same.py::test_reading_stops_at_the_same_place"
+  },
+  "_collect_search_hits": {
+    "why": "길고 갈래가 많아 작은 함수로 나눴다.",
+    "test": "tests/domains/test_search_same.py::test_search_is_the_same"
+  },
+  "search_unified": {
+    "why": "길고 갈래가 많아 작은 함수로 나눴다.",
+    "test": "tests/domains/test_search_same.py::test_search_is_the_same"
+  }
+}

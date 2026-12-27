@@ -11,7 +11,7 @@ from werkzeug.security import generate_password_hash
 
 from db import db_session
 from foms.services.erp_dashboard_search import search_query_tokens
-from foms.services.foms_unified_search import search_unified
+from tests.support.search_paths import search_unified
 from foms.services.phone_search import normalize_phone_digits
 from models import Order, User
 from tests.support.dashboard_cache_reset import reset_dashboard_cache as _reset_cache_runtime  # noqa: F401 — autouse fixture

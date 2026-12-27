@@ -1,0 +1,56 @@
+{# AS 를 받은 자가실측 주문. #}
+    <div class="row mb-4" id="as-section">
+        <div class="col-12">
+            <div class="card shadow border-left-info">
+                <div class="card-header py-3 d-flex justify-content-between align-items-center header-info">
+                    <h6 class="m-0 font-weight-bold">
+                        <i class="fas fa-tools me-2"></i>AS 접수된 자가실측 ({{ as_orders|length }}건)
+                    </h6>
+                    <div class="d-flex gap-2">
+                        <a href="/?is_self_measurement=true&status=AS_RECEIVED" class="btn btn-sm btn-light">
+                            <i class="fas fa-list"></i> 목록으로
+                        </a>
+                    </div>
+                </div>
+                <div class="card-body">
+                    {% if as_orders %}
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-hover">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="self-w-60">번호</th>
+                                    <th class="self-w-120">{{ memo_head('as') }}</th>
+                                    <th class="self-w-120">고객명</th>
+                                    <th class="self-w-200">주소</th>
+                                    <th class="self-w-200">제품</th>
+                                    <th class="self-w-100">상태</th>
+                                    <th class="self-w-120">담당자</th>
+                                    <th class="self-w-110">AS 접수일</th>
+                                    <th class="self-w-110">AS 완료일</th>
+                                    <th class="self-w-80">작업</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for order in as_orders %}
+                                <tr data-order-id="{{ order.id }}" class="self-measurement-row">
+                                    {{ first_cells(order) }}
+                                    <td>{{ status_select(order) }}</td>
+                                    {{ manager_cell(order) }}
+                                    {{ date_cell(order, 'as_received_date') }}
+                                    {{ date_cell(order, 'as_completed_date') }}
+                                    {{ edit_cell(order, 'primary') }}
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="text-center py-4">
+                        <i class="fas fa-tools text-info fa-3x mb-3"></i>
+                        <h5 class="text-muted">AS 접수된 자가실측 주문이 없습니다.</h5>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>

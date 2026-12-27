@@ -23,6 +23,7 @@ from foms.services.notifications.installer_notice_text import TYPE_DONE, TYPE_UN
 from foms.services.notifications.partner_push import PARTNER_NOTIFICATION_TYPES
 from foms.services.production import floor_alarm_text
 from models import Notification, NotificationRecipientSource, NotificationUserState, Order, User
+from tests.support.notify_moved_sites import with_new_places
 from tests.support.session_login import login_user
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -30,34 +31,30 @@ FOMS = ROOT / "foms"
 
 # 알림을 만들 때 종류가 실행 중에 정해지는 자리 — 파일 → 그 자리가 만드는 종류.
 _FLOOR_TYPES = frozenset(
-    v for k, v in vars(floor_alarm_text).items()
-    if k.isupper() and isinstance(v, str) and v.startswith(floor_alarm_text.PREFIX) and v != floor_alarm_text.PREFIX
+    v for k, v in vars(floor_alarm_text).items() if k.isupper() and isinstance(v, str) and v.startswith(floor_alarm_text.PREFIX) and v != floor_alarm_text.PREFIX
 )
-DYNAMIC_SITES = {
+_REMAKES = {"REMAKE_REGISTERED", "REMAKE_TO_FACTORY", "REMAKE_MADE"}
+_CS_TYPES = {"CS_MORNING_REPORT", "CS_PROMISE_OVERDUE", "CS_WEBHOOK_PENDING", "CS_INBOUND_MISSING"}
+DYNAMIC_SITES = with_new_places({
     "foms/api/notifications/__init__.py": {"ANNOUNCEMENT", "URGENT_ANNOUNCEMENT"},
-    "foms/services/cs_agent/report.py": {"CS_MORNING_REPORT", "CS_PROMISE_OVERDUE", "CS_WEBHOOK_PENDING",
-                                         "CS_INBOUND_MISSING"},
-    "foms/areas/assistant/service/report.py": {"CS_MORNING_REPORT", "CS_PROMISE_OVERDUE", "CS_WEBHOOK_PENDING",
-                                               "CS_INBOUND_MISSING"},
+    "foms/services/cs_agent/report.py": _CS_TYPES,
+    "foms/areas/assistant/service/report.py": _CS_TYPES,
     "foms/services/notifications/draft_send_reminder.py": {"DRAFT_SENT_NOT_REGISTERED", "DRAFT_NOT_REGISTERED"},
     "foms/services/partners/notify.py": set(PARTNER_NOTIFICATION_TYPES),
     "foms/areas/partner_portal/service/notify.py": set(PARTNER_NOTIFICATION_TYPES),
     "foms/services/production/floor_alarm.py": set(_FLOOR_TYPES),
+    "foms/areas/production_base/service/floor_alarm.py": set(_FLOOR_TYPES),
     "foms/services/notifications/installer_notices.py": {TYPE_DONE, TYPE_UNDONE},
-    "foms/services/notifications/remake_notice.py": {"REMAKE_REGISTERED", "REMAKE_TO_FACTORY", "REMAKE_MADE"},
-    "foms/services/orders/as_drawing_notify.py": {"AS_DRAWING", "AS_DRAWING_REQUEST", "AS_DRAWING_TRANSFERRED",
-                                                  "AS_DRAWING_REVISION"},
+    "foms/services/notifications/remake_notice.py": _REMAKES,
+    "foms/areas/remake/service/remake_notice.py": _REMAKES,
+    "foms/services/orders/as_drawing_notify.py": {f"AS_DRAWING{what}" for what in ("", "_REQUEST", "_TRANSFERRED", "_REVISION")},
     "foms/services/security/account_requests.py": {"ACCOUNT_SIGNUP", "ACCOUNT_RESET_REQUEST"},
     "foms/services/worker_watchdog.py": {"WORKER_STALLED", "WORKER_RECOVERED"},
-}
+})
 
 _SITE = re.compile(r"""(?:\bnotification_type\s*=(?!=)|['"]notification_type['"]\s*:)\s*([^,)\n]+)""")
 _LITERAL = re.compile(r"""^['"]([A-Z][A-Z0-9_]*)['"]$""")
 _NAME = re.compile(r"^[A-Za-z_]\w*$")
-
-
-def _rel(path: pathlib.Path) -> str:
-    return path.relative_to(ROOT).as_posix()
 
 
 def _const_in(text: str, name: str) -> str | None:
@@ -102,7 +99,7 @@ def collect_sites() -> tuple[dict[str, set[str]], dict[str, set[str]]]:
     dynamic: dict[str, set[str]] = {}
     for path in sorted(FOMS.rglob("*.py")):
         text = path.read_text(encoding="utf-8")
-        rel = _rel(path)
+        rel = path.relative_to(ROOT).as_posix()
         for raw in _SITE.findall(text):
             expr = raw.strip()
             if expr.endswith(".notification_type") or expr in {"Any", "str"}:
@@ -118,10 +115,7 @@ def collect_sites() -> tuple[dict[str, set[str]], dict[str, set[str]]]:
 
 def all_types() -> set[str]:
     types, _dynamic = collect_sites()
-    out = set(types)
-    for values in DYNAMIC_SITES.values():
-        out |= values
-    return out
+    return set(types).union(*DYNAMIC_SITES.values())
 
 
 # ── 종류 모으기 ────────────────────────────────────────────────────────────

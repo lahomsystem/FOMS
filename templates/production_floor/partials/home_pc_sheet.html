@@ -1,0 +1,28 @@
+{# PC 도면 목록 창.
+#}{# 날짜 탭과 전체 주문 탭에 하나씩 둔다. 공정 칸을 누르면 스크립트가 도면 목록을 받아 채운다. #}
+{% filter tr_html %}<div class="foms-reason-sheet fpc-sheet" data-foms-pc-sheet-box data-edit="{{ '1' if edit_on else '0' }}"{% if pc_sheet_open %} data-foms-pc-sheet-open="{{ pc_sheet_open }}"{% endif %} hidden aria-hidden="true">
+  <div class="foms-reason-sheet__backdrop" data-foms-pc-sheet-close></div>
+  <div class="foms-reason-sheet__panel fpc-sheet__panel" role="dialog" aria-modal="true" aria-labelledby="foms-pc-sheet-title" aria-describedby="foms-pc-sheet-sub">
+    <div class="foms-reason-sheet__head fpc-sheet__head">
+      <h2 class="foms-reason-sheet__title fpc-sheet__title" id="foms-pc-sheet-title" data-foms-pc-sheet-title>도면</h2>
+      <span class="fpc-sheet__sub" id="foms-pc-sheet-sub" data-foms-pc-sheet-sub></span>
+      <span class="fpc-sheet__tools" data-foms-pc-sheet-tools></span>
+      <button type="button" class="foms-prod-home__btn fpc-sheet__x" data-foms-pc-sheet-close data-label="닫기">닫기</button>
+    </div>
+    <div class="fpc-sheet__body" data-foms-pc-sheet-body>
+      <p class="fpc-sheet__note" data-foms-pc-sheet-note hidden></p>
+      <p class="fpc-sheet__note is-start" data-foms-pc-sheet-start hidden></p>
+      {% if edit_on %}<div class="fpc-sheet__ask" data-foms-pc-sheet-ask role="group" aria-labelledby="foms-pc-sheet-ask-title" hidden>
+        <b class="fpc-sheet__asktitle" id="foms-pc-sheet-ask-title">제작 완료할까요?</b>
+        <p class="fpc-sheet__askbody" data-foms-pc-sheet-ask-body></p>
+        <span class="fpc-sheet__askbtns"><button type="button" class="foms-prod-home__btn fpc-sheet__btn" data-foms-pc-sheet-act="ask-no" data-label="나중에">나중에</button><button type="button" class="foms-prod-home__btn fpc-sheet__btn fpc-sheet__go" data-foms-pc-sheet-act="ask-yes" data-label="제작 완료">제작 완료</button></span>
+      </div>{% endif %}
+      <p class="fpc-sheet__msg" data-foms-pc-sheet-msg role="status" aria-live="polite"></p>
+      <ol class="fpc-sheet__rows" data-foms-pc-sheet-rows></ol>
+      <h3 class="fpc-sheet__lh" data-foms-pc-sheet-loghead hidden>바뀐 기록</h3>
+      <ul class="fpc-sheet__log" data-foms-pc-sheet-log aria-live="polite" hidden></ul>
+    </div>
+    <div data-foms-sheet-parts="" hidden></div>
+  </div>
+</div>
+{% if edit_on and pc_sheet_confirm is not defined %}{% include 'production_floor/partials/sheet_step_confirm.html' %}{% endif %}{% endfilter %}

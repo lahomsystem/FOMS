@@ -1,0 +1,203 @@
+{# 현황판 몸통. 화면을 갈아 끼울 때는 이것만 보낸다.
+#}{% set filters = filters or {} %}
+{# board.css 는 여기 본문에만 싣는다. 머리에 두면 다른 탭으로 갈아 끼운 뒤에도 남아 그 화면의 글자 크기가 바뀐다.
+   아래 되돌리기 알림의 스타일은 page.html 머리에도 같은 주소로 싣는다. #}
+<link rel="stylesheet" href="{{ asset_url('dist/board.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/components/foms-mobile-delete.css') }}">
+<div class="container-fluid erp-dashboard erp-pro erp-mobile-shell erp-dashboard-orders"
+  data-user-id="{{ current_user.id }}"
+  data-user-team="{{ current_user.team | default('', true) | e }}"
+  data-user-name="{{ current_user.name | default('', true) | e }}"
+  data-user-role="{{ current_user.role | default('', true) | e }}"
+  data-can-edit-erp="{{ 'true' if can_edit_erp|default(false) else 'false' }}"
+  data-erp-mobile-v2="{{ 'true' if erp_mobile_v2_enabled else 'false' }}"
+  {# 옛 도면까지 보여 주는 표시(data-attachments-show-superseded="1")는 붙이지 않는다. ERP 화면은
+     최종 도면만 보이고 옛 도면 이력은 도면 작업실에서 본다. 첨부 창은 표시가 없으면 옛 도면을 숨긴다. #}
+  >
+  {% if erp_mobile_v2_enabled %}
+    {% include 'partials/shared/erp_mobile_shell.html' %}
+  {% endif %}
+  {# 휴대폰에는 나란히 보기 · PC 머리글 · 단계 지도 · PC 목록 · 태블릿 화면을 그리지 않는다. 그려도 CSS 가 숨긴다
+     (판단: feature_flags.wants_wide_viewport_surfaces). 그리지 않았다는 표식을 남겨 두면, 창이 992px 이상으로 넓어질 때
+     foms-wide-surface-recover.js 가 화면을 다시 받는다. CSS 묶음은 휴대폰도 쓰므로 그대로 싣는다. #}{% if foms_split_enabled and wide_viewport_surfaces %}
+    {% include 'partials/shared/foms_split_shell.html' %}
+  {% endif %}{% if erp_mobile_v2_enabled and not wide_viewport_surfaces %}{% include 'partials/shared/wide_surface_omitted_marker.html' %}{% endif %}
+
+  <div class="foms-shell-desktop-only">
+  {% if wide_viewport_surfaces or not erp_mobile_v2_enabled %}{# 화면 머리글 #}
+  <header class="erp-pro-header">
+    <h1 class="erp-pro-header__title">
+      <i class="fas fa-layer-group"></i>
+      <span>ERP 프로세스 대시보드</span>
+    </h1>
+    <div class="erp-pro-header__actions">
+      {# 탭별 글자 크기 #}
+      {% include 'partials/shared/foms_font_scale_control.html' %}
+      {# 알림 단추 #}
+
+      <a class="erp-pro-btn erp-pro-btn--primary" href="{{ url_for('order_pages.add_order', open='erp-order') }}">
+        <i class="fas fa-plus"></i>
+        <span>주문 생성</span>
+      </a>
+      {% if not is_sales_freelancer() %}{# 프리랜서는 '/' 가 대시보드로 돌아온다 — 홈 단추 숨김(11-08) #}
+      <a class="erp-pro-btn erp-pro-btn--secondary" href="{{ url_for('order_pages.index') }}">
+        <i class="fas fa-home"></i>
+        <span class="d-none d-md-inline">홈</span>
+      </a>
+      {% endif %}
+    </div>
+  </header>
+  {% set erp_sub_nav_active = 'dashboard' %}
+  {% include 'partials/shared/erp_sub_nav.html' %}
+
+  {# 태블릿을 가로로 들었을 때만 보이는 위쪽 줄. PC 의 단계 지도와 목록 머리글을 대신한다.
+     보이고 숨기는 것은 CSS 가 맡는다. 가로 태블릿(너비 992px 이상 · 가로 · 손가락)에서만 켜지므로
+     마우스를 쓰는 기기에는 아예 그리지 않는다.
+     기기를 아직 모르면(쿠키 없음) coarse_pointer_surfaces 가 참이라 그린다. 빈 화면이 될 일은 없다. #}
+  {% if erp_mobile_v2_enabled and coarse_pointer_surfaces %}
+    {% include 'board/tablet_topbar.html' %}
+  {% endif %}
+
+  {# 단계 지도 #}
+  <div class="erp-pro-card erp-pro-card--process-map">
+    <div class="erp-pro-card__header erp-pro-card__header--with-alerts">
+      <h3 class="erp-pro-card__title">
+        <i class="fas fa-project-diagram"></i>
+        프로세스 맵
+      </h3>
+      <div class="erp-pro-alerts">
+        <div
+          class="erp-pro-alert erp-pro-alert--danger {% if filters.get('alert_type') == 'urgent' %}erp-pro-alert--active{% endif %}"
+          data-alert-type="urgent" role="button" tabindex="0">
+          <div class="erp-pro-alert__icon">
+            <i class="fas fa-bolt"></i>
+          </div>
+          <div class="erp-pro-alert__content">
+            <span class="erp-pro-alert__label">긴급 발주</span>
+            <span class="erp-pro-alert__value">{{ kpis.urgent_count }}</span>
+          </div>
+        </div>
+        <div
+          class="erp-pro-alert erp-pro-alert--warning {% if filters.get('alert_type') == 'measurement_d4' %}erp-pro-alert--active{% endif %}"
+          data-alert-type="measurement_d4" role="button" tabindex="0">
+          <div class="erp-pro-alert__icon">
+            <i class="fas fa-ruler-combined"></i>
+          </div>
+          <div class="erp-pro-alert__content">
+            <span class="erp-pro-alert__label">실측 D-4</span>
+            <span class="erp-pro-alert__value">{{ kpis.measurement_d4_count }}</span>
+          </div>
+        </div>
+        <div
+          class="erp-pro-alert erp-pro-alert--warning {% if filters.get('alert_type') == 'construction_d3' %}erp-pro-alert--active{% endif %}"
+          data-alert-type="construction_d3" role="button" tabindex="0">
+          <div class="erp-pro-alert__icon">
+            <i class="fas fa-tools"></i>
+          </div>
+          <div class="erp-pro-alert__content">
+            <span class="erp-pro-alert__label">시공 D-3</span>
+            <span class="erp-pro-alert__value">{{ kpis.construction_d3_count }}</span>
+          </div>
+        </div>
+        <div
+          class="erp-pro-alert erp-pro-alert--info {% if filters.get('alert_type') == 'production_d2' %}erp-pro-alert--active{% endif %}"
+          data-alert-type="production_d2" role="button" tabindex="0">
+          <div class="erp-pro-alert__icon">
+            <i class="fas fa-industry"></i>
+          </div>
+          <div class="erp-pro-alert__content">
+            <span class="erp-pro-alert__label">생산 D-2</span>
+            <span class="erp-pro-alert__value">{{ kpis.production_d2_count }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="erp-pro-card__body">
+      <div class="erp-pro-pipeline">
+        {% for step in process_steps %}
+        {% set is_step_active = (filters.get('stage') or '') == step.label %}
+        <div class="erp-pro-pipeline__stage {% if is_step_active %}erp-pro-pipeline__stage--active{% endif %}"
+          data-stage="{{ step.label }}" role="button" tabindex="0" title="클릭하면 '{{ step.label }}' 단계만 표시">
+          <div class="erp-pro-pipeline__count">
+            {{ step.count }}
+            {% if step.overdue > 0 %}
+            <span class="erp-pro-badge erp-pro-badge--danger erp-pro-badge--sm" title="지연">{{ step.overdue }}</span>
+            {% endif %}
+            {% if step.imminent > 0 %}
+            <span class="erp-pro-badge erp-pro-badge--warning erp-pro-badge--sm" title="임박">{{ step.imminent }}</span>
+            {% endif %}
+          </div>
+          <div class="erp-pro-pipeline__label">{{ step.label }}</div>
+        </div>
+        {% if not loop.last %}
+        <div class="erp-pro-pipeline__connector">
+          <i class="fas fa-chevron-right"></i>
+        </div>
+        {% endif %}
+        {% endfor %}
+      </div>
+  </div>
+    {# 단계 지도 바로 아래의 거르기 줄 #}
+    {% include 'board/filters.html' %}
+    {% include 'board/history_more.html' %}
+  </div>{% endif %}
+
+  {# 목록과 상세 #}
+  {% include 'board/styles.html' %}
+
+  {% if wide_viewport_surfaces or not erp_mobile_v2_enabled %}<div class="erp-dashboard-layout">
+    {# PC 목록은 넓은 화면(992px 이상)에서만 보인다. 휴대폰은 세로든 가로든 이 자리가 숨겨져 있어
+       그려도 보이지 않는다. 화면의 긴 변은 창을 줄이거나 돌려도 바뀌지 않으니 쿠키로 판단해도 된다.
+     가로 태블릿에서도 그리지 않는다. 그 화면에서는 태블릿 목록이 대신한다
+     (판단: feature_flags.wants_desktop_queue_surfaces).
+     세로로 돌리면 erp-shell.js 가 화면을 다시 받아 이 목록이 돌아온다.
+     쿠키가 없거나 이상하면 그린다. #}
+    {% if wide_only_surfaces and (desktop_queue_surfaces or not erp_mobile_v2_enabled) %}
+    {% include 'board/grid.html' %}
+    {% endif %}
+    {# 가로 태블릿에서 PC 목록 대신 보이는 목록. 보이고 숨기는 것은 CSS 가 맡는다.
+       마우스를 쓰는 기기에서는 보일 일이 없으니 그리지 않는다. 보내는 양이 11%쯤 준다.
+       기기를 아직 모르면(쿠키 없음) 그린다. #}
+    {% if erp_mobile_v2_enabled and coarse_pointer_surfaces %}
+    {% include 'board/tablet_grid.html' %}
+    {% endif %}
+  </div>{% endif %}
+  </div>{# /.foms-shell-desktop-only #}
+
+  {# 휴대폰 화면은 PC 답에도 들어간다. 서버가 둘 다 보내고 창 너비(991.98px)에 따라 CSS 가 하나만 보인다.
+
+     넓은 창을 쓰는 마우스 PC 에만 휴대폰 화면을 빼고 표식을 남긴다(mobile_width_surfaces 가 거짓).
+     창을 좁히면 휴대폰 화면이 필요해지므로 기기 종류만 보고 빼면 안 된다. 지금 창 너비(foms_vw)까지 보고 빼며,
+     창이 좁아지면 erp-shell.js 가 표식을 보고 화면을 다시 받는다(feature_flags.wants_mobile_width_surfaces).
+
+     꼭 지킬 것: 휴대폰 화면은 모두 .foms-mobile-v2-dashboard 안에 있어야 한다. PC 에서 숨기는
+     CSS(foms-mobile-v2-surfaces-hide.css)가 그 이름으로 숨긴다. 닫는 태그가 하나 더 있어 밖으로 나오면
+     PC 화면에 그대로 보인다. .foms-shell-fab(떠 있는 단추) 하나만 일부러 밖에 두고, 숨기는 규칙도 따로 있다. #}
+  {% if erp_mobile_v2_enabled and mobile_width_surfaces %}
+    {% include 'board/phone/body.html' %}
+  {% elif erp_mobile_v2_enabled %}
+    {% include 'partials/shared/mobile_surface_omitted_marker.html' %}
+  {% endif %}
+
+  {% include 'board/modals.html' %}
+
+  <div id="erp-dashboard-config" data-team-labels="{{ team_labels|tojson|e }}" data-stage-labels="{{ stage_labels|tojson|e }}" data-use-direct-upload="{{ use_direct_upload|tojson|e }}" hidden aria-hidden="true"></div>
+  {# 옛 스크립트는 static/js/orders/erp-dashboard-entry.js 가 한꺼번에 받아 차례로 돌린다. 여기에 또 적으면 두 번 돈다. #}
+  {# 알림 창은 모든 화면이 함께 쓰는 것(erp-mobile-notification-sheet)을 쓴다. #}
+
+  {# 다른 탭에서 넘어와도 쓸 수 있게 화면 스크립트와 창을 여기에 둔다. 문서마다 한 번만 돈다. #}
+  {% include "orders/partials/erp_stage_override_modal.html" %}
+  <script data-foms-run-once defer src="{{ asset_url('js/orders/foms-call-log.js') }}"></script>
+  <script data-foms-run-once defer src="{{ asset_url('js/orders/foms-call-filter.js') }}"></script>
+  <script data-foms-run-once defer src="{{ asset_url('js/orders/erp-stage-override.js') }}"></script>
+  {# 관리자가 까닭을 적고 단계를 억지로 넘기는 창. 창과 두 스크립트는 반드시 함께 있어야 한다.
+     하나라도 빠지면 눌러도 아무 일이 없고 알림도 뜨지 않는다. #}
+  {% include 'partials/shared/foms_reason_sheet.html' %}
+  <link rel="stylesheet" href="{{ asset_url('css/components/foms-reason-sheet.css') }}">
+  <script data-foms-run-once src="{{ asset_url('js/foms/foms-reason-sheet.js') }}" defer></script>
+  <script data-foms-run-once src="{{ asset_url('js/foms/foms-admin-override.js') }}" defer></script>
+  {# 주문 상세에서 지우고 목록으로 돌아오면 5초 동안 되돌리기 알림을 띄운다. #}
+  <script data-foms-run-once defer src="{{ asset_url('js/foms/mobile-detail-delete.js') }}"></script>
+  <script src="{{ asset_url('dist/board.js') }}" defer></script>
+
+          </div>

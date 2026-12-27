@@ -78,7 +78,7 @@ def test_one_visit_makes_one_line(app, log, days) -> None:
 
 
 def test_closed_without_visit_is_not_a_line(app) -> None:
-    from foms.services.orders.as_no_visit_policy import NO_VISIT_KEY
+    from tests.support.as_visits_paths import NO_VISIT_KEY
 
     with app.app_context():
         first = _cycle("a1", "2026-12-08", "2026-12-10", **{NO_VISIT_KEY: {"reason": "전화로 해결"}})

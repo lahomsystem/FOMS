@@ -30,12 +30,11 @@ from botocore.exceptions import ClientError
 from werkzeug.security import generate_password_hash
 
 import foms.api.drawing.erp_orders_drawing as drawing_routes
-import foms.api.files.order_routes as order_routes
 import foms.services.storage as storage_module
 from db import db_session
 from foms.services.construction_dashboard_display import _collect_preview_items
-from foms.services.order_attachment_thumbnail import _generate_order_attachment_thumbnail_background
 from models import Order, OrderAttachment, User
+from tests.support.attachments_paths import attachment_thumbnail, upload_routes as order_routes
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -149,7 +148,7 @@ def test_multipart_drawing_upload_is_stored_under_drawing_and_transfers(client, 
     storage.bucket_name, storage.client = "test", MagicMock()
     storage.client.head_object.side_effect = ClientError({"Error": {"Code": "404"}}, "HeadObject")
     storage.client.get_object.return_value = {"Body": io.BytesIO(b"\x89PNG fake")}
-    _generate_order_attachment_thumbnail_background(*storage.scheduled[0])
+    attachment_thumbnail._generate_order_attachment_thumbnail_background(*storage.scheduled[0])
     assert storage.thumb_folders == [f"orders/{oid}/drawing"]
     row = db_session.query(OrderAttachment).filter_by(order_id=oid, storage_key=key).one()
     assert row.category == "drawing"

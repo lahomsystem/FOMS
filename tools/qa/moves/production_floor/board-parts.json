@@ -1,0 +1,71 @@
+{
+  "moves": {
+    "frontend/production_floor/board/near.ts": {
+      "from": [
+        "static/js/production/foms-production-parts-near.js:HIDE_MS",
+        "static/js/production/foms-production-parts-near.js:last",
+        "static/js/production/foms-production-parts-near.js:said",
+        "static/js/production/foms-production-parts-near.js:timer",
+        "static/js/production/foms-production-parts-near.js:watch",
+        "static/js/production/foms-production-parts-near.js:px",
+        "static/js/production/foms-production-parts-near.js:viewing",
+        "static/js/production/foms-production-parts-near.js:reset",
+        "static/js/production/foms-production-parts-near.js:gone as oldSpot",
+        "static/js/production/foms-production-parts-near.js:unwatch",
+        "static/js/production/foms-production-parts-near.js:later as hideLater",
+        "static/js/production/foms-production-parts-near.js:follow",
+        "static/js/production/foms-production-parts-near.js:place"
+      ]
+    },
+    "frontend/production_floor/board/parts-others.ts": {
+      "from": [
+        "static/js/production/foms-production-parts.js:asPart",
+        "static/js/production/foms-production-parts.js:findCard"
+      ]
+    },
+    "frontend/production_floor/board/parts-counts.ts": {
+      "from": [
+        "static/js/production/foms-production-parts.js:bulkable",
+        "static/js/production/foms-production-parts.js:membership as shareOf",
+        "static/js/production/foms-production-parts.js:bumpCounts"
+      ]
+    },
+    "frontend/production_floor/board/parts-cards.ts": {
+      "from": [
+        "static/js/production/foms-production-parts.js:renderAct",
+        "static/js/production/foms-production-parts.js:applyMark",
+        "static/js/production/foms-production-parts.js:BLOCK_ATTR",
+        "static/js/production/foms-production-parts.js:setBlock"
+      ]
+    },
+    "frontend/production_floor/board/parts-request.ts": {
+      "from": [
+        "static/js/production/foms-production-parts.js:OFFLINE",
+        "static/js/production/foms-production-parts.js:post",
+        "static/js/production/foms-production-parts.js:requestFor"
+      ]
+    },
+    "frontend/production_floor/board/parts-window.ts": {
+      "from": [
+        "static/js/production/foms-production-parts.js:pending",
+        "static/js/production/foms-production-parts.js:openModal",
+        "static/js/production/foms-production-parts.js:closeModal",
+        "static/js/production/foms-production-parts.js:setBusy"
+      ]
+    },
+    "frontend/production_floor/board/parts-answer.ts": {
+      "from": [
+        "static/js/production/foms-production-parts.js:STOP_CODES",
+        "static/js/production/foms-production-parts.js:setStatus",
+        "static/js/production/foms-production-parts.js:bulkDone as applyBulk",
+        "static/js/production/foms-production-parts.js:started as markStart",
+        "static/js/production/foms-production-parts.js:handle as takeAnswer"
+      ]
+    },
+    "frontend/production_floor/board/parts.ts": {
+      "from": [
+        "static/js/production/foms-production-parts.js:send"
+      ]
+    }
+  }
+}

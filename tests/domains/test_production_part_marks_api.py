@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import copy
+import json
 from dataclasses import dataclass
 from itertools import count
 
@@ -15,9 +16,16 @@ from tests.support.production_roles import BEFORE_LAST
 from werkzeug.security import generate_password_hash
 
 from db import db_session
+from foms.areas.production_base.service import part_mark_orders as new_orders
+from foms.areas.production_marks.queries import part_mark_bulk as new_bulk
 from foms.services.datetime_kst import get_today_kst
+from foms.services.production import part_mark_bulk as old_bulk
+from foms.services.production import part_mark_write as old_orders
 from foms.services.sales_commission.settings import load_settings, save_freelancer
 from models import Order, OrderEvent, PartnerOrg, ProductionPartMark, ProductionRun, SecurityLog, User
+from tests.support.production_part_claim_seed import make_order, make_user
+from tests.support.production_part_marks_play import old_and_new, play, steps, wrong_steps
+from tests.support.production_steps_read import answer_and_rows
 from tests.support.query_count import count_queries as _count
 from tests.support.policy_fixtures import policy_on  # noqa: F401 — fixture
 
@@ -411,3 +419,61 @@ def test_write_query_counts(client):
     assert q_big - q_small <= BULK_DELTA_CAP and q_big <= BULK_ABS_CAP, (q_small, q_big)
     many = db_session.query(SecurityLog).filter(SecurityLog.message.like("주문 10건 — %")).one()  # 감사는 요청마다 한 줄
     assert many.message == "주문 10건 — 생산 파트 작업: 재단 기본 50장" and len(many.detail["orders"]) == 10
+
+
+@pytest.mark.parametrize("kind", ["flow", "wrong"])
+def test_new_code_answers_and_stores_the_same(client, monkeypatch, kind) -> None:
+    db_session.add(Order(id=73000000, received_date="2026-01-01", customer_name="가짜", phone="0", address="가짜", product="가짜"))
+    db_session.commit()  # 뒤에 생기는 주문 번호가 계정 번호와 섞이지 않게 큰 수에서 시작한다
+    who = {"kim": _user("김재단", part="cut"), "park": _user("박재단", part="cut"), "lead": make_user("박반장", lead=True),
+           "out": _user("남영업", team="SALES")}
+    asked = steps(who) if kind == "flow" else wrong_steps()
+    old, new = old_and_new(client, monkeypatch, lambda: play(client, who, asked))
+    assert len(old) == len(new)
+    assert [(a, b) for a, b in zip(old, new, strict=True) if a != b][:3] == []
+    codes = {row[3] for row in old[:-5]}
+    assert {200, 400} <= codes and (500 not in codes or kind == "wrong")  # 이상한 값에 옛 코드가 내는 500 도 그대로 옮겼다
+
+
+@pytest.mark.parametrize("as_text", [False, True])
+@pytest.mark.parametrize("start", [False, True])
+def test_new_order_write_stores_the_same(client, monkeypatch, start, as_text) -> None:
+    """문서가 사전이 아니라 글자로 담긴 주문도 옛 코드와 똑같이 저장한다."""
+    lead, order = make_user("박반장", lead=True), make_order(1, run=not start)
+    row = db_session.get(Order, order.id)
+    row.structured_data = json.dumps(row.structured_data) if as_text else row.structured_data
+    db_session.add(ProductionPartMark(order_id=order.id, drawing_key=order.keys[0], part="cut", state="DONE", done_by_name="김재단"))
+    db_session.commit()
+
+    def run(new: bool):
+        orders = [db_session.get(Order, order.id)]
+        marks = {order.id: db_session.query(ProductionPartMark).filter_by(order_id=order.id).all()}
+        asked = {"parts": ("cut",), "starting": {order.id} if start else set()}
+        user = db_session.get(User, lead.id)
+        if new:
+            return new_orders.apply_order_changes(db_session, orders, new_orders.StepSync(marks=marks, user=user, **asked))
+        return old_orders.apply_order_changes(db_session, orders, marks, user, **asked)
+
+    before, after = (answer_and_rows(monkeypatch, lambda new=new: run(new)) for new in (False, True))
+    assert before[2] is (start or not as_text)
+    assert after == before
+
+
+@pytest.mark.parametrize("part", ["cut", "assemble"])
+def test_new_bulk_basic_stores_the_same(client, monkeypatch, part) -> None:
+    """제작 중인 주문 · 제작을 아직 시작하지 않은 주문 · 없는 주문 · 없는 도면 · 이미 끝낸 도면을 한꺼번에 보낸다."""
+    lead, going, waiting = make_user("박반장", lead=True), make_order(3), make_order(2, run=False)
+    for state, key in (("DONE", going.keys[0]), ("BASIC", going.keys[1])):
+        db_session.add(ProductionPartMark(order_id=going.id, drawing_key=key, part=part, state=state, done_by_name="김재단",
+                                          done_by_user_id=lead.id))
+    db_session.commit()
+    all_pairs = [(order.id, key) for order in (going, waiting) for key in order.keys] + [(999999, "없음"), (going.id, "없는 도면")]
+    for pairs in (all_pairs, all_pairs[2:3], all_pairs[1:2], all_pairs[-2:], []):
+        before, after = (answer_and_rows(monkeypatch, lambda code=code: code.bulk_basic(
+            db_session, db_session.get(User, lead.id), True, pairs, part)) for code in (old_bulk, new_bulk))
+        for seen in (before, after):
+            seen[1].sort(key=lambda line: json.dumps(line, sort_keys=True))  # 회차는 번호가 무작위라 나오는 차례가 매번 다르다
+        assert after == before
+        assert before[2] is (pairs in (all_pairs, all_pairs[2:3]))
+        if pairs == all_pairs:
+            assert len(before[0]["applied"]) == 4 and len(before[0]["skipped"]) == 3 and before[0]["run_started"]

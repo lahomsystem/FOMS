@@ -3,7 +3,9 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -20,6 +22,16 @@ folder, side = pathlib.Path(sys.argv[1]), sys.argv[2]
 (folder / "plan.json").write_text(json.dumps({"visits": [["관리자", "/a"], ["관리자", "/b"]]}), encoding="utf-8")
 (folder / f"{side}_0.json").write_text(json.dumps({"code": 200, "body": "", "to": "", "wrote": False}), encoding="utf-8")
 time.sleep(600)
+"""
+DOORS = """
+import socket
+from tools.cron import compare_areas_child as child
+child.lock_the_doors()
+for name in ("db.invalid", "elsewhere.invalid"):
+    try:
+        socket.getaddrinfo(name, 5432)
+    except socket.gaierror:
+        print(name, sum(child._stopped.values()))
 """
 
 
@@ -126,6 +138,26 @@ def test_a_broken_child_fails_the_step(capsys, child) -> None:
     assert "미리 견주기 completion: 견주지 못함 (KeyError x.py:3)\n" in capsys.readouterr().out
 
 
+def test_only_the_database_name_can_be_looked_up() -> None:
+    """서버의 DB 는 다른 컴퓨터에 있다. 그 이름까지 막으면 앱이 뜨지 못한다."""
+    env = {name: value for name, value in os.environ.items() if not name.startswith("PG")}
+    env["DATABASE_URL"] = "postgresql://reader@db.invalid:5432/orders"
+    said = subprocess.run([sys.executable, "-c", DOORS], cwd=ROOT, env=env, capture_output=True, text=True, timeout=60, check=True)
+    assert said.stdout == "db.invalid 0\nelsewhere.invalid 1\n"
+
+
+def test_a_failure_is_traced_back_to_its_first_cause() -> None:
+    try:
+        try:
+            int("홍길동")
+        except ValueError as cause:
+            raise LookupError("손님 이름") from cause
+    except LookupError as error:
+        told = compare_areas_child.reasons(error)
+    assert re.fullmatch(r"LookupError test_night_compare\.py:\d+ <- ValueError test_night_compare\.py:\d+", told)
+    assert compare_areas_child.reasons(KeyError("손님 이름")) == "KeyError"
+
+
 def test_stops_opening_when_time_is_up(tmp_path, monkeypatch) -> None:
     plan = {"switches": {}, "people": {}, "visits": [["관리자", f"/{n}"] for n in range(5)]}
     monkeypatch.setattr(compare_areas_child, "ready_app", lambda _area: None)
@@ -178,6 +210,7 @@ def test_every_address_comes_first_within_four_nights() -> None:
 def test_other_orders_come_first_each_night() -> None:
     body = json.dumps({"success": True, "orders": [1, 2, 3, 4, 5], "empty": []})
     assert json.loads(compare_areas_child.turned(body, 7)) == {"success": True, "orders": [3, 4, 5, 1, 2], "empty": []}
+    assert compare_areas_child.turned("<p>주문 1", 7) == "<p>주문 1"
 
 
 def test_only_what_people_see_is_compared() -> None:
@@ -191,3 +224,11 @@ def test_logged_shapes_hide_the_data() -> None:
     known = {"customer_name"}
     assert compare_areas_text.shape('+  "customer_name": "김비밀 7,654,321",', known) == '+ "customer_name": "가 0",'
     assert compare_areas_text.shape('-  "kim": 3', known) == '- "a": 0'
+
+
+def test_text_changed_on_purpose_is_left_out_on_both_sides():
+    left_after = compare_areas_text.left_after
+    old, new = "홈\n메뉴 관리\n주문 3건", "홈\n주문 3건"
+    assert left_after(old, ("메뉴 .*",)) == left_after(new, ("메뉴 .*",)) == new
+    assert left_after(new, ("주문",)) == new, "통째로 맞는 줄만 지운다"
+    assert left_after(old, ()) == old

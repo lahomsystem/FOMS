@@ -10,12 +10,12 @@ import pytest
 
 from db import db_session
 from foms.services.orders.as_open_label import as_view_flags
-from foms.services.orders.as_upload_anchor import mark_reception_photos
 from models import Order
 from tests.domains._upload_screen_harness import TPL, _UP, _cfg, _check, _run_screen, browser, photos  # noqa: F401
 from tests.domains.test_audit_gap_as_content import _login as _office_login
 from tests.domains.test_construction_done_photos_1222 import _att, _done_order
 from tests.domains.test_packing_factory_screens import _login
+from tests.support.as_visits_paths import mark_reception_photos
 
 _ROWS = [{"id": 11, "can_delete": True, "is_as_reception": True}, {"id": 12, "can_delete": True, "is_as_reception": False},
          {"id": 13, "can_delete": False, "is_as_reception": True}, {"id": 14, "can_delete": True, "is_signature": True}]
@@ -156,7 +156,7 @@ def test_other_screens_can_still_clear_text(client) -> None:
 
 def test_finished_as_has_nothing_to_replace_and_shows_receive() -> None:
     """끝난 AS 는 [AS 재업로드]가 아니라 [AS 접수] — 폰 카드와 같다. 지난 접수 사진도 지우지 않는다."""
-    from foms.services.orders.as_cycle_service import AS_COMPLETED
+    from tests.support.as_visits_paths import AS_COMPLETED
 
     sd = {"shipment": {"as_log": [{"id": "r", "type": "reception", "cycle_id": "c"}]},
           "as_lifecycle": {"current_cycle_id": "c", "cycles": [{"cycle_id": "c", "transitions": [{"to": AS_COMPLETED}]}]}}

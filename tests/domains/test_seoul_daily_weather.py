@@ -9,7 +9,7 @@ import datetime
 import pytest
 
 from db import db_session
-from foms.services.orders import dashboard_control_tower as ct
+from tests.support import board_paths as ct
 from foms.services.integrations.kma import seoul_daily_weather as w
 from models import SystemSetting
 

@@ -228,5 +228,5 @@
   <script data-foms-run-once src="{{ asset_url('js/common/inspect-photo-viewer.js') }}" defer></script>
   <script data-foms-run-once src="{{ asset_url('js/common/inspect-photo-open.js') }}" defer></script>
   <script data-foms-run-once src="{{ asset_url('js/foms/tablet-construction-workmode.js') }}" defer></script>
-  <script data-foms-run-once src="{{ asset_url('js/shipment/foms-packing.js') }}" defer></script>
+  {% if area_is_new('packing') %}<script data-foms-run-once src="{{ asset_url('dist/packing.js') }}" defer></script>{% else %}<script data-foms-run-once src="{{ asset_url('js/shipment/foms-packing.js') }}" defer></script>{% endif %}
 </div>

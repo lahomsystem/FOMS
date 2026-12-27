@@ -1,0 +1,125 @@
+{
+ "moves": {
+  "frontend/production_floor/css/home/bar.css": {
+   "from": [
+    "static/css/contexts/production/home.css:1-183"
+   ]
+  },
+  "frontend/production_floor/css/home/rows.css": {
+   "from": [
+    "static/css/contexts/production/home.css:184-425"
+   ]
+  },
+  "frontend/production_floor/css/home/date.css": {
+   "from": [
+    "static/css/contexts/production/home.css:426-736"
+   ]
+  },
+  "frontend/production_floor/css/home/steps.css": {
+   "from": [
+    "static/css/contexts/production/home.css:737-803"
+   ]
+  },
+  "frontend/production_floor/css/home/sizes.css": {
+   "from": [
+    "static/css/contexts/production/home.css:804-977"
+   ]
+  },
+  "frontend/production_floor/css/home/panel.css": {
+   "from": [
+    "static/css/contexts/production/home.css:978-1157"
+   ]
+  },
+  "frontend/production_floor/css/home/notices.css": {
+   "from": [
+    "static/css/contexts/production/home.css:1158-1261"
+   ]
+  },
+  "frontend/production_floor/css/board/cards.css": {
+   "from": [
+    "static/css/contexts/production/parts.css:1-281"
+   ]
+  },
+  "frontend/production_floor/css/board/viewer.css": {
+   "from": [
+    "static/css/contexts/production/parts.css:282-407"
+   ]
+  },
+  "frontend/production_floor/css/board/people.css": {
+   "from": [
+    "static/css/contexts/production/parts.css:408-535"
+   ]
+  },
+  "frontend/production_floor/css/board/sizes.css": {
+   "from": [
+    "static/css/contexts/production/parts.css:536-639"
+   ]
+  },
+  "frontend/production_floor/css/pc.css": {
+   "from": [
+    "static/css/contexts/production/pc.css"
+   ]
+  },
+  "frontend/production_floor/css/sheet.css": {
+   "from": [
+    "static/css/contexts/production/sheet.css"
+   ]
+  },
+  "frontend/production_floor/css/defects.css": {
+   "from": [
+    "static/css/contexts/production/defects.css"
+   ]
+  },
+  "frontend/production_floor/css/defect-report.css": {
+   "from": [
+    "static/css/contexts/production/defect-report.css"
+   ]
+  },
+  "frontend/production_floor/css/my-steps.css": {
+   "from": [
+    "static/css/contexts/production/my-steps.css"
+   ]
+  },
+  "frontend/production_floor/css/floor-alarm.css": {
+   "from": [
+    "static/css/contexts/production/floor-alarm.css"
+   ]
+  }
+ },
+ "loads": {
+  "old": [
+   "static/css/contexts/production/home.css",
+   "static/css/contexts/production/defects.css",
+   "static/css/contexts/production/parts.css",
+   "static/css/contexts/production/my-steps.css",
+   "static/css/contexts/production/pc.css",
+   "static/css/contexts/production/sheet.css",
+   "static/css/contexts/production/defect-report.css",
+   "static/css/contexts/production/floor-alarm.css"
+  ],
+  "new": [
+   "frontend/production_floor/css/home/bar.css",
+   "frontend/production_floor/css/home/rows.css",
+   "frontend/production_floor/css/home/date.css",
+   "frontend/production_floor/css/home/steps.css",
+   "frontend/production_floor/css/home/sizes.css",
+   "frontend/production_floor/css/home/panel.css",
+   "frontend/production_floor/css/home/notices.css",
+   "frontend/production_floor/css/defects.css",
+   "frontend/production_floor/css/board/cards.css",
+   "frontend/production_floor/css/board/viewer.css",
+   "frontend/production_floor/css/board/people.css",
+   "frontend/production_floor/css/board/sizes.css",
+   "frontend/production_floor/css/my-steps.css",
+   "frontend/production_floor/css/pc.css",
+   "frontend/production_floor/css/sheet.css",
+   "frontend/production_floor/css/defect-report.css",
+   "frontend/production_floor/css/floor-alarm.css"
+  ]
+ },
+ "screens": [
+  "templates/production_floor/**/*.html",
+  "frontend/production_floor/**/*.ts",
+  "templates/production_base/**/*.html"
+ ]
+}

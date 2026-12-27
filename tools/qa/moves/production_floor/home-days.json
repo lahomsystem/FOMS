@@ -1,0 +1,20 @@
+{
+  "moves": {
+    "frontend/production_floor/home/days-pane.ts": {
+      "from": [
+        "static/js/production/foms-production-home-days.js:dayPane as hasPane",
+        "static/js/production/foms-production-home-days.js:showPane",
+        "static/js/production/foms-production-home-days.js:setDayBusy as setBusy"
+      ]
+    },
+    "frontend/production_floor/home/days.ts": {
+      "from": [
+        "static/js/production/foms-production-home-days.js:markDay",
+        "static/js/production/foms-production-home-days.js:keepDayUrl as keepDay",
+        "static/js/production/foms-production-home-days.js:dropDayRequest as dropRequest",
+        "static/js/production/foms-production-home-days.js:fetchDay as receiveDay",
+        "static/js/production/foms-production-home-days.js:selectDay"
+      ]
+    }
+  }
+}

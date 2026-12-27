@@ -16,10 +16,10 @@ from sqlalchemy.orm.attributes import flag_modified
 
 from db import db_session
 from foms.services.erp_display import get_today_kst
-from foms.services.orders.as_cycle_service import cycle_status
 from foms.services.orders.as_installer_done import INSTALLER_DONE_KEY
 from models import User
 from tests.domains.test_as_cancel import _login, _order, _register, _reload
+from tests.support.as_visits_paths import cycle_status, patch_target
 
 NOTE = "가짜 경첩을 갈아 끼움"
 URL = "/api/orders/{}/as/installer-done"
@@ -313,8 +313,8 @@ def test_construction_reregister_on_open_as_is_409_and_changes_nothing(client) -
     oid = _open_as(client)
     _login(client, role="STAFF", team="CONSTRUCTION")
     before = _snapshot(oid)
-    with mock.patch("foms.api.cs.as_orders.push_as_room_after_register") as pushed, \
-            mock.patch("foms.api.cs.as_orders.close_before_as_register") as closer:
+    with mock.patch.object(*patch_target("push_as_room_after_register")) as pushed, \
+            mock.patch.object(*patch_target("close_before_as_register")) as closer:
         resp = client.post(f"/api/orders/{oid}/as/register", json={"as_content": "또 접수 시도"})
     body = resp.get_json()
     assert resp.status_code == 409 and body["success"] is False and body["error"] == body["message"]
@@ -334,7 +334,7 @@ def test_office_reregister_on_open_as_still_overwrites(client) -> None:
 
 def test_construction_new_registration_after_completion_still_opens_new_case(client) -> None:
     oid, _user = _installer_done(client)  # 지금 시공팀 로그인, 첫 건은 완료
-    with mock.patch("foms.api.cs.as_orders.push_as_room_after_register", return_value={}):
+    with mock.patch.object(*patch_target("push_as_room_after_register"), return_value={}):
         resp = client.post(f"/api/orders/{oid}/as/register", json={"as_content": "둘째 가짜 증상"})
     assert resp.status_code == 200, resp.get_data(as_text=True)
     cycles = _sd(oid)["as_lifecycle"]["cycles"]

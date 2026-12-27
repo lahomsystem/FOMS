@@ -1,0 +1,18 @@
+{
+  "naver_ingest_refresh": {
+    "why": "대기열이 막혔을 때의 답을 refused 와 함께 쓰는 글 QUEUE_DOWN 으로 만든다",
+    "test": "tests/areas/naver/test_twin_a12.py::test_한_집_다시_읽기는_대기열이_막히면_거절한다"
+  },
+  "naver_ingest_origin_cleanup_refresh": {
+    "why": "집마다 대기열에 넣고 세는 일을 service/refresh_queue 의 queue_refreshes 로 뺐다",
+    "test": "tests/areas/naver/test_twin_a12.py::test_여러_집_다시_읽기가_넣은_수와_못_넣은_수가_같다"
+  },
+  "naver_ingest_refresh_all": {
+    "why": "집마다 대기열에 넣고 세는 일을 service/refresh_queue 의 queue_refreshes 로 뺐다",
+    "test": "tests/areas/naver/test_twin_a12.py::test_여러_집_다시_읽기가_넣은_수와_못_넣은_수가_같다"
+  },
+  "naver_ingest_refresh_progress": {
+    "why": "다시 읽힌 집을 세는 일을 service/refresh_progress 로, 주문번호 읽기를 queries/order_numbers 로 뺐다",
+    "test": "tests/areas/naver/test_twin_a12.py::test_집마다_다시_읽힌_것을_센다"
+  }
+}

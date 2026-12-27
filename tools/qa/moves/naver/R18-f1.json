@@ -23,15 +23,15 @@
    "from": [
     "foms/services/integrations/naver_commerce/fulfillment.py:FulfillmentError",
     "foms/services/integrations/naver_commerce/fulfillment.py:household_key",
-    "foms/services/integrations/naver_commerce/fulfillment.py:_is_addon_link",
-    "foms/services/integrations/naver_commerce/fulfillment.py:_state",
-    "foms/services/integrations/naver_commerce/fulfillment.py:_write_state",
-    "foms/services/integrations/naver_commerce/fulfillment.py:_dispatch_timestamp",
-    "foms/services/integrations/naver_commerce/fulfillment.py:_naver_dispatched_at",
-    "foms/services/integrations/naver_commerce/fulfillment.py:_naver_dispatched_text",
+    "foms/services/integrations/naver_commerce/fulfillment.py:_is_addon_link as is_addon_link",
+    "foms/services/integrations/naver_commerce/fulfillment.py:_state as triage_of",
+    "foms/services/integrations/naver_commerce/fulfillment.py:_write_state as write_link_state",
+    "foms/services/integrations/naver_commerce/fulfillment.py:_dispatch_timestamp as dispatch_timestamp",
+    "foms/services/integrations/naver_commerce/fulfillment.py:_naver_dispatched_at as naver_dispatched_at",
+    "foms/services/integrations/naver_commerce/fulfillment.py:_naver_dispatched_text as naver_dispatched_text",
     "foms/services/integrations/naver_commerce/fulfillment.py:CANCEL_STATE_KEY",
-    "foms/services/integrations/naver_commerce/fulfillment.py:_cancel_axis_state",
-    "foms/services/integrations/naver_commerce/fulfillment.py:_write_cancel_axis_state"
+    "foms/services/integrations/naver_commerce/fulfillment.py:_cancel_axis_state as cancel_axis_state",
+    "foms/services/integrations/naver_commerce/fulfillment.py:_write_cancel_axis_state as write_cancel_axis_state"
    ]
   },
   "foms/areas/naver/service/household.py": {
@@ -39,7 +39,7 @@
    "from": [
     "foms/services/integrations/naver_commerce/fulfillment.py:is_place_pending",
     "foms/services/integrations/naver_commerce/fulfillment.py:is_dispatch_pending",
-    "foms/services/integrations/naver_commerce/fulfillment.py:_links_of_group",
+    "foms/services/integrations/naver_commerce/fulfillment.py:_links_of_group as group_links",
     "foms/services/integrations/naver_commerce/fulfillment.py:links_of_group",
     "foms/services/integrations/naver_commerce/fulfillment.py:product_class_known",
     "foms/services/integrations/naver_commerce/fulfillment.py:claim_call_order",
@@ -50,12 +50,12 @@
   "foms/areas/naver/service/claim_guard.py": {
    "about": "보내기 전에 막아야 할 경우를 가리고 처리 상태를 연결 줄에 적는다.",
    "from": [
-    "foms/services/integrations/naver_commerce/fulfillment.py:_claim_guard",
+    "foms/services/integrations/naver_commerce/fulfillment.py:_claim_guard as claim_guard",
     "foms/services/integrations/naver_commerce/fulfillment.py:HEALTHY_SYNC_STATUSES",
-    "foms/services/integrations/naver_commerce/fulfillment.py:_broken_collection_guard",
-    "foms/services/integrations/naver_commerce/fulfillment.py:_cancel_guard",
-    "foms/services/integrations/naver_commerce/fulfillment.py:_split_result",
-    "foms/services/integrations/naver_commerce/fulfillment.py:_mark_failures"
+    "foms/services/integrations/naver_commerce/fulfillment.py:_broken_collection_guard as broken_collection_guard",
+    "foms/services/integrations/naver_commerce/fulfillment.py:_cancel_guard as cancel_guard",
+    "foms/services/integrations/naver_commerce/fulfillment.py:_split_result as split_result",
+    "foms/services/integrations/naver_commerce/fulfillment.py:_mark_failures as mark_failures"
    ]
   },
   "foms/areas/naver/service/dispatch.py": {
@@ -68,9 +68,9 @@
   "foms/areas/naver/service/claim_state.py": {
    "about": "반품 · 취소를 보낼 수 있는 상태인지 가린다.",
    "from": [
-    "foms/services/integrations/naver_commerce/fulfillment.py:_return_state",
-    "foms/services/integrations/naver_commerce/fulfillment.py:_write_return_state",
-    "foms/services/integrations/naver_commerce/fulfillment.py:_mark_return_failures",
+    "foms/services/integrations/naver_commerce/fulfillment.py:_return_state as return_state",
+    "foms/services/integrations/naver_commerce/fulfillment.py:_write_return_state as write_return_state",
+    "foms/services/integrations/naver_commerce/fulfillment.py:_mark_return_failures as mark_return_failures",
     "foms/services/integrations/naver_commerce/fulfillment.py:return_failure",
     "foms/services/integrations/naver_commerce/fulfillment.py:PURCHASE_DECIDED_STATUS",
     "foms/services/integrations/naver_commerce/fulfillment.py:PURCHASE_DECIDED_BLOCK_TEXT",
@@ -90,10 +90,15 @@
  "keep_calling": {
   "db:get_db": "foms.core.db:get_db",
   "foms.web.auth:login_required": "foms.core.auth:login_required",
-  "foms.web.auth:log_access": "foms.core.auth:log_access"
+  "foms.web.auth:log_access": "foms.core.auth:log_access",
+  "foms.services.jobs.queue": "foms.core.jobs",
+  "foms.web.auth:role_required": "foms.core.auth:role_required"
  },
  "lift_imports": true,
  "drop_decorators": [
   "admin_bp.route"
+ ],
+ "after": [
+  "R18-c1.json"
  ]
 }

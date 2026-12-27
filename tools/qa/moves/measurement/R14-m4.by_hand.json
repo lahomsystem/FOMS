@@ -1,0 +1,222 @@
+{
+ "msgTimers": {
+  "why": "WeakMap 이 없는 옛 브라우저를 위한 갈래를 뺐다.",
+  "test": "tests/frontend/measure/glance-list.test.ts::체크를 저장하지 못하면 되돌리고 4초 동안 알린다: %s"
+ },
+ "groupsNamed": {
+  "why": "Array.prototype.filter 대신 펼친 배열을 쓴다.",
+  "test": "tests/frontend/measure/glance-list.test.ts::체크를 누르면 저장하고 숫자를 모두 고친다"
+ },
+ "countIn": {
+  "why": "화살표 함수로 바꿨다.",
+  "test": "tests/frontend/measure/glance-list.test.ts::체크를 누르면 저장하고 숫자를 모두 고친다"
+ },
+ "refreshCounts": {
+  "why": "묶음 숫자와 탭 숫자를 고치는 일을 refreshGroup · refreshTab 으로 나눴다.",
+  "test": "tests/frontend/measure/glance-list.test.ts::체크를 누르면 저장하고 숫자를 모두 고친다"
+ },
+ "applyState": {
+  "why": "줄이 없을 때를 ?. 로 쓴다.",
+  "test": "tests/frontend/measure/glance-list.test.ts::체크를 누르면 저장하고 숫자를 모두 고친다"
+ },
+ "showMsg": {
+  "why": "전역 이름 대신 타입이 있는 window 이름으로 읽고, WeakMap 이 없을 때의 갈래를 뺐다.",
+  "test": "tests/frontend/measure/glance-list.test.ts::아래 창이 열려 있으면 저장하지 못한 것을 알림으로 보인다"
+ },
+ "toggleVisit": {
+  "why": "서버에 보내는 일을 saveVisit 으로 뺐다. 실패했을 때 콘솔에 남기는 글만 바뀌었다.",
+  "test": "tests/frontend/measure/glance-list.test.ts::체크를 저장하지 못하면 되돌리고 4초 동안 알린다: %s"
+ },
+ "invalidateShellCache": {
+  "why": "한 줄이라 부르던 자리에 바로 썼다.",
+  "test": "tests/frontend/measure/glance-list.test.ts::체크를 누르면 저장하고 숫자를 모두 고친다"
+ },
+ "toArr": {
+  "why": "펼친 배열로 바꿔 필요 없어졌다.",
+  "test": "tests/frontend/measure/glance-list.test.ts::묶음을 하나씩 · 모두 접고 편다"
+ },
+ "groupsOf": {
+  "why": "toArr 대신 펼친 배열을 쓴다.",
+  "test": "tests/frontend/measure/glance-list.test.ts::묶음을 하나씩 · 모두 접고 편다"
+ },
+ "openNames": {
+  "why": "이름 목록 대신 Set 을 돌려준다. 겹친 이름은 옛것처럼 하나로 센다.",
+  "test": "tests/frontend/measure/glance-list.test.ts::묶음을 하나씩 · 모두 접고 편다"
+ },
+ "syncCtl": {
+  "why": "openNames 가 Set 이라 size 로 세고, 없는 단추는 ?. 로 넘긴다.",
+  "test": "tests/frontend/measure/glance-list.test.ts::묶음을 하나씩 · 모두 접고 편다"
+ },
+ "tabsOf": {
+  "why": "toArr 대신 펼친 배열을 쓴다.",
+  "test": "tests/frontend/measure/glance-list.test.ts::탭을 누르거나 화살표로 옮기면 그 담당자만 보이고 주소에 남는다"
+ },
+ "writeUrl": {
+  "why": "주소를 고치는 줄을 changeQuery 로 뺐다. 고치지 못하면 콘솔에 남긴다.",
+  "test": "tests/frontend/measure/glance-list.test.ts::탭을 누르거나 화살표로 옮기면 그 담당자만 보이고 주소에 남는다"
+ },
+ "revealTabInStrip": {
+  "why": "한 번 쓰는 변수를 없앴다.",
+  "test": "tests/frontend/measure/glance-list.test.ts::탭이 붙어 있을 때 바꾸면 목록 맨 위로 올린다"
+ },
+ "scrollListTop": {
+  "why": "옛 브라우저용 pageYOffset 을 뺐다.",
+  "test": "tests/frontend/measure/glance-list.test.ts::탭이 붙어 있을 때 바꾸면 목록 맨 위로 올린다"
+ },
+ "selectTab": {
+  "why": "탭 표시 · 묶음 보이기 · 미끄러지는 효과를 markTab · showGroups · slide 로 나눴다.",
+  "test": "tests/frontend/measure/glance-list.test.ts::탭을 누르거나 화살표로 옮기면 그 담당자만 보이고 주소에 남는다"
+ },
+ "currentTab": {
+  "why": "goTab 만 쓰던 것이라 그 안에서 찾는다.",
+  "test": "tests/frontend/measure/glance-list.test.ts::탭을 누르거나 화살표로 옮기면 그 담당자만 보이고 주소에 남는다"
+ },
+ "goTab": {
+  "why": "고른 탭을 여기서 바로 찾는다.",
+  "test": "tests/frontend/measure/glance-list.test.ts::목록을 옆으로 밀면 옆 탭으로 가고 따라온 누름은 버린다"
+ },
+ "flash": {
+  "why": "화살표 함수로 바꿨다.",
+  "test": "tests/frontend/measure/glance-list.test.ts::실측 완료를 누르고 돌아오면 그 줄을 보여 준다: %s"
+ },
+ "reveal": {
+  "why": "줄 대신 찾았는지만 돌려준다. 고르는 값은 이름 붙은 인자로 받는다.",
+  "test": "tests/frontend/measure/glance-list.test.ts::실측 완료를 누르고 돌아오면 그 줄을 보여 준다: %s"
+ },
+ "takeQuestRestore": {
+  "why": "비우는 줄을 clearQuestRestore 로 뺐다.",
+  "test": "tests/frontend/measure/glance-list.test.ts::실측 완료를 누르고 돌아오면 그 줄을 보여 준다: %s"
+ },
+ "static/js/measurement/mobile-glance-tabs.js:init": {
+  "why": "처음 할 일을 openFirstTab 과 startReveal 로 나눴다. 화면마다 한 번 시작하므로 '이미 했다' 표시를 뺐다.",
+  "test": "tests/frontend/measure/glance-list.test.ts::주소에 적힌 담당자로 처음 탭을 연다: %s"
+ },
+ "photoHeader": {
+  "why": "없는 칸을 ?. 로 넘긴다.",
+  "test": "tests/frontend/measure/glance-sheet.test.ts::줄을 누르면 카드를 옮겨 와 보이고 닫으면 돌려놓는다"
+ },
+ "placePhotos": {
+  "why": "사진 칸 하나를 놓는 일을 placePhotoBox 로, 남은 제목을 지우는 일을 dropLooseHeaders 로 뺐다.",
+  "test": "tests/frontend/measure/glance-sheet.test.ts::줄을 누르면 카드를 옮겨 와 보이고 닫으면 돌려놓는다"
+ },
+ "mark": {
+  "why": "값이 같은지 보지 않고 쓴다. 남는 값은 같다.",
+  "test": "tests/frontend/measure/glance-sheet.test.ts::줄을 누르면 카드를 옮겨 와 보이고 닫으면 돌려놓는다"
+ },
+ "tagRows": {
+  "why": "줄 종류를 고르는 갈래를 ROW_KINDS 표로 바꿨다.",
+  "test": "tests/frontend/measure/glance-sheet.test.ts::줄을 누르면 카드를 옮겨 와 보이고 닫으면 돌려놓는다"
+ },
+ "decorate": {
+  "why": "없는 칸을 넘기는 조건을 짧게 썼다. 놓는 차례는 같다.",
+  "test": "tests/frontend/measure/glance-sheet.test.ts::줄을 누르면 카드를 옮겨 와 보이고 닫으면 돌려놓는다"
+ },
+ "inertOutside": {
+  "why": "펼친 배열과 for 로 바꿨다.",
+  "test": "tests/frontend/measure/glance-sheet.test.ts::줄을 누르면 카드를 옮겨 와 보이고 닫으면 돌려놓는다"
+ },
+ "setInert": {
+  "why": "켜기와 끄기를 blockBehind · freeBehind 로 나눴다.",
+  "test": "tests/frontend/measure/glance-sheet.test.ts::줄을 누르면 카드를 옮겨 와 보이고 닫으면 돌려놓는다"
+ },
+ "static/js/measurement/mobile-glance-sheet-parts.js:stateWith": {
+  "why": "펼친 객체로 베낀 뒤 표시 둘을 뺀다.",
+  "test": "tests/frontend/measure/glance-sheet.test.ts::줄을 누르면 카드를 옮겨 와 보이고 닫으면 돌려놓는다"
+ },
+ "static/js/measurement/mobile-glance-sheet-parts.js:keepBase": {
+  "why": "같은 객체를 한 줄로 만든다.",
+  "test": "tests/frontend/measure/glance-sheet.test.ts::줄을 누르면 카드를 옮겨 와 보이고 닫으면 돌려놓는다"
+ },
+ "static/js/measurement/mobile-glance-sheet-parts.js:unkeep": {
+  "why": "replaceSheet(null) 을 부른다. 고치지 못하면 콘솔에 남긴다.",
+  "test": "tests/frontend/measure/glance-sheet.test.ts::뒤로 가면 창이 닫히고 앞으로 가면 다시 열린다"
+ },
+ "dropFocusParam": {
+  "why": "주소를 고치는 줄을 changeQuery 로 뺐다.",
+  "test": "tests/frontend/measure/glance-sheet.test.ts::주소의 focus_order 로 한 번만 연다: %s"
+ },
+ "inRow": {
+  "why": "rowCheck · goOf 가 바로 찾는다.",
+  "test": "tests/frontend/measure/glance-sheet.test.ts::줄을 누르면 카드를 옮겨 와 보이고 닫으면 돌려놓는다"
+ },
+ "rowOf": {
+  "why": "번호가 늘 글자라 String() 을 뺐다.",
+  "test": "tests/frontend/measure/glance-sheet.test.ts::줄을 누르면 카드를 옮겨 와 보이고 닫으면 돌려놓는다"
+ },
+ "rowCheck": {
+  "why": "inRow 를 거치지 않는다.",
+  "test": "tests/frontend/measure/glance-sheet.test.ts::창 안의 체크는 목록의 체크를 누른 것과 같다"
+ },
+ "goOf": {
+  "why": "inRow 를 거치지 않는다.",
+  "test": "tests/frontend/measure/glance-sheet.test.ts::줄을 누르면 카드를 옮겨 와 보이고 닫으면 돌려놓는다"
+ },
+ "managerOf": {
+  "why": "없는 묶음을 ?. 로 넘긴다.",
+  "test": "tests/frontend/measure/glance-sheet.test.ts::줄을 누르면 카드를 옮겨 와 보이고 닫으면 돌려놓는다"
+ },
+ "siblingsOf": {
+  "why": "없는 목록을 ?. 로 넘긴다.",
+  "test": "tests/frontend/measure/glance-sheet.test.ts::이전 · 다음은 같은 담당의 주문만 넘기고 끝에서 멈춘다"
+ },
+ "OPEN_CLASS": {
+  "why": "sheet-state.ts 로 옮겼다. 값은 같다.",
+  "test": "tests/frontend/measure/glance-sheet.test.ts::줄을 누르면 카드를 옮겨 와 보이고 닫으면 돌려놓는다"
+ },
+ "parts": {
+  "why": "전역 묶음 대신 import 로 부른다.",
+  "test": "tests/frontend/measure/glance-sheet.test.ts::줄을 누르면 카드를 옮겨 와 보이고 닫으면 돌려놓는다"
+ },
+ "viewerOpen": {
+  "why": "없을 때를 null 로 견준다.",
+  "test": "tests/frontend/measure/glance-sheet.test.ts::Esc 는 맨 위에 뜬 것이 없을 때만 창을 닫는다"
+ },
+ "focusClose": {
+  "why": "없는 단추를 ?. 로 넘긴다.",
+  "test": "tests/frontend/measure/glance-sheet.test.ts::넘기는 단추에 있던 초점은 단추가 꺼지면 닫기로 간다"
+ },
+ "syncCheck": {
+  "why": "없는 칸을 ?. 로 넘긴다.",
+  "test": "tests/frontend/measure/glance-sheet.test.ts::창 안의 체크는 목록의 체크를 누른 것과 같다"
+ },
+ "putBack": {
+  "why": "체크를 놓는 자리를 before 로, 카드를 돌려놓는 줄을 replaceWith 로 썼다.",
+  "test": "tests/frontend/measure/glance-sheet.test.ts::줄을 누르면 카드를 옮겨 와 보이고 닫으면 돌려놓는다"
+ },
+ "fillBar": {
+  "why": "줄은 늘 제 목록 안에 있어 '못 찾음' 갈래를 뺐다.",
+  "test": "tests/frontend/measure/glance-sheet.test.ts::이전 · 다음은 같은 담당의 주문만 넘기고 끝에서 멈춘다"
+ },
+ "show": {
+  "why": "카드를 옮겨 오는 일을 bringCard 로 뺐다.",
+  "test": "tests/frontend/measure/glance-sheet.test.ts::이전 · 다음은 같은 담당의 주문만 넘기고 끝에서 멈춘다"
+ },
+ "open": {
+  "why": "열려 있는지를 null 로 견준다. 기록을 못 남기면 콘솔에 남긴다.",
+  "test": "tests/frontend/measure/glance-sheet.test.ts::방문 기록을 남기지 못해도 창은 열리고 닫힌다"
+ },
+ "close": {
+  "why": "열린 창이 없으면 먼저 돌아간다. 하는 일의 차례는 같다.",
+  "test": "tests/frontend/measure/glance-sheet.test.ts::줄을 누르면 카드를 옮겨 와 보이고 닫으면 돌려놓는다"
+ },
+ "step": {
+  "why": "옆 줄의 번호를 바로 읽고, 초점 옮기기를 keepFocus 로 뺐다.",
+  "test": "tests/frontend/measure/glance-sheet.test.ts::넘기는 단추에 있던 초점은 단추가 꺼지면 닫기로 간다"
+ },
+ "static/js/measurement/mobile-glance-sheet.js:init": {
+  "why": "처음 여는 일을 openFirst 로 옮겼다. 화면마다 한 번 시작하므로 '이미 했다' 표시를 뺐다.",
+  "test": "tests/frontend/measure/glance-sheet.test.ts::주소의 focus_order 로 한 번만 연다: %s"
+ },
+ "static/js/measurement/mobile-glance-sheet.js:stateWith": {
+  "why": "sheet-history.ts 의 것을 바로 부르고, 같은 일을 하던 껍데기를 없앴다.",
+  "test": "tests/frontend/measure/glance-sheet.test.ts::줄을 누르면 카드를 옮겨 와 보이고 닫으면 돌려놓는다"
+ },
+ "static/js/measurement/mobile-glance-sheet.js:keepBase": {
+  "why": "sheet-history.ts 의 것을 바로 부르고, 같은 일을 하던 껍데기를 없앴다.",
+  "test": "tests/frontend/measure/glance-sheet.test.ts::줄을 누르면 카드를 옮겨 와 보이고 닫으면 돌려놓는다"
+ },
+ "static/js/measurement/mobile-glance-sheet.js:unkeep": {
+  "why": "sheet-history.ts 의 것을 바로 부르고, 같은 일을 하던 껍데기를 없앴다.",
+  "test": "tests/frontend/measure/glance-sheet.test.ts::뒤로 가면 창이 닫히고 앞으로 가면 다시 열린다"
+ }
+}

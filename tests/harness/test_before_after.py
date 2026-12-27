@@ -82,6 +82,12 @@ def test_time_inside_a_number_is_a_difference() -> None:
     assert clean("al_1766400000000_0a1b", BASE) != clean("al_1766400000001_0a1b", BASE)
 
 
+def test_version_number_of_a_picture_is_not_a_difference() -> None:
+    """그림은 판 번호가 붙든 안 붙든 같은 그림이다. 스크립트는 번호가 빠지면 옛 파일이 남아 돌 수 있어 다르다고 한다."""
+    assert clean("/static/images/logo.png?v=ab12", BASE) == clean("/static/images/logo.png", BASE)
+    assert clean("/static/js/board.js?v=ab12", BASE) != clean("/static/js/board.js", BASE)
+
+
 def test_long_row_shows_the_place_that_differs() -> None:
     """DB 한 줄은 수천 자라서, 앞만 보여 주면 어디가 다른지 알 수 없다."""
     same = "가" * 3000
@@ -100,12 +106,23 @@ def test_long_row_shows_the_place_that_differs() -> None:
     ],
 )
 def test_only_a_screen_counts_as_html(kind: str, body: str, shown: bool) -> None:
-    """화면의 HTML 은 늘 다르다고 넘긴다. 내려받는 파일이나 API 의 답까지 화면으로 보면 진짜로 다른 것이 묻힌다."""
+    """화면은 모양이 달라도 넘긴다. 내려받는 파일이나 API 의 답까지 화면으로 보면 진짜로 다른 것이 묻힌다."""
     assert is_html({"content-type": kind}, body) is is_html({"Content-Type": kind}, body) is shown
 
 
+@pytest.mark.parametrize(("new", "same"), [
+    ('<p class="new">옛</p><script src="/dist/x.js"></script>', True),
+    ('<p class="old" hidden>옛</p>', False),
+    ('<p class="old">새</p>', False),
+])
+def test_only_the_looks_of_a_screen_may_differ(new: str, same: bool) -> None:
+    before, after = ((200, {"Content-Type": "text/html", SQL_HEADER: "3"}, body) for body in ('<p class="old">옛</p>', new))
+    [(said, rows)] = verdicts(Visit.parse("/x"), before, after)
+    assert said.startswith("같음 200 HTML 뼈대와 글 " if same else "다름 200 HTML ") and bool(rows) is not same
+
+
 def test_a_screen_is_told_from_a_file_and_more_queries_show_either_way() -> None:
-    """이 도구가 적는 꼴과 compare_area 가 읽는 꼴이 어긋나면, 진짜로 다른 답이 늘 다른 화면 사이에 묻힌다."""
+    """이 도구가 적는 꼴과 compare_area 가 읽는 꼴이 어긋나면, 파일과 API 의 다른 답이 화면으로 묻힌다."""
     lines = []
     for kind, end in (("text/html; charset=utf-8", "?tab=a"), ("text/csv", ".csv"), ("application/json", "/data")):
         old, new = ((200, {"Content-Type": kind, SQL_HEADER: count}, f"<p>{word}") for word, count in (("옛", "17"), ("새", "18")))

@@ -1,0 +1,114 @@
+{
+  "static/js/admin/notices-form.js:chip": {
+    "why": "글 잇는 꼴만 바꿨다.",
+    "test": "tests/frontend/notice_board/admin_form.test.ts::받는 쪽 단추를 누를 때마다 눌린 표시와 사람 수가 옛것과 같다"
+  },
+  "static/js/admin/notices-form.js:renderOptions": {
+    "why": "받는 쪽 묶음(Audience)의 일로 옮기고 글 잇는 꼴을 바꿨다.",
+    "test": "tests/frontend/notice_board/admin_form.test.ts::받는 쪽 목록이 모자라도 옛것과 같다 (%s)"
+  },
+  "static/js/admin/notices-form.js:isPressed": {
+    "why": "단추가 가리키는 쪽을 찾는 일을 누르기와 함께 쓰게 read 로 모으고, 눌린 표시는 draw 가 그린다.",
+    "test": "tests/frontend/notice_board/admin_form.test.ts::받는 쪽 단추를 누를 때마다 눌린 표시와 사람 수가 옛것과 같다"
+  },
+  "static/js/admin/notices-form.js:onChip": {
+    "why": "본사와 협력사에 똑같이 있던 갈래를 하나로 모았다. 다시 그리는 일은 부르는 쪽이 한다.",
+    "test": "tests/frontend/notice_board/admin_form.test.ts::받는 쪽 단추를 누를 때마다 눌린 표시와 사람 수가 옛것과 같다"
+  },
+  "static/js/admin/notices-form.js:sumOf": {
+    "why": "전체를 골랐을 때의 수까지 여기서 세어, 본사와 협력사가 함께 쓴다.",
+    "test": "tests/frontend/notice_board/admin_form.test.ts::받는 쪽 단추를 누를 때마다 눌린 표시와 사람 수가 옛것과 같다"
+  },
+  "static/js/admin/notices-form.js:sides": {
+    "why": "고른 것이 없는지를 isEmpty 로 뺐다.",
+    "test": "tests/frontend/notice_board/admin_form.test.ts::받는 쪽 단추를 누를 때마다 눌린 표시와 사람 수가 옛것과 같다"
+  },
+  "static/js/admin/notices-form.js:renderCount": {
+    "why": "보일 글만 만들고, 칸에 넣는 일은 draw 가 한다.",
+    "test": "tests/frontend/notice_board/admin_form.test.ts::받는 쪽 단추를 누를 때마다 눌린 표시와 사람 수가 옛것과 같다"
+  },
+  "static/js/admin/notices-form.js:renderPreview": {
+    "why": "화면의 칸을 바로 읽지 않고 보일 값을 받아 그린다.",
+    "test": "tests/frontend/notice_board/admin_form.test.ts::쓰는 대로 휴대폰 미리보기가 옛것과 같게 바뀐다"
+  },
+  "static/js/admin/notices-form.js:safeJsonParse": {
+    "why": "쓰기 화면의 세 파일에 따로 있던 것을 하나로 모았다.",
+    "test": "tests/frontend/notice_board/admin_form.test.ts::고칠 공지를 옛것과 같게 채운다 (%s)"
+  },
+  "static/js/admin/notices-form.js:message": {
+    "why": "글 띄우는 일은 관리자 화면이 함께 쓰는 showMessage 에 맡기고, 보이는 데까지 올리는 일만 남겼다.",
+    "test": "tests/frontend/notice_board/admin_form.test.ts::저장하지 못하면 까닭을 보이고 단추를 다시 살린다 (%s)"
+  },
+  "static/js/admin/notices-form.js:displayMode": {
+    "why": "글 잇는 꼴만 바꿨다.",
+    "test": "tests/frontend/notice_board/admin_form.test.ts::쓰는 대로 휴대폰 미리보기가 옛것과 같게 바뀐다"
+  },
+  "static/js/admin/notices-form.js:refresh": {
+    "why": "눌린 표시와 사람 수는 받는 쪽 묶음이 그린다.",
+    "test": "tests/frontend/notice_board/admin_form.test.ts::받는 쪽 단추를 누를 때마다 눌린 표시와 사람 수가 옛것과 같다"
+  },
+  "static/js/admin/notices-form.js:prefill": {
+    "why": "받는 쪽을 채우는 일을 받는 쪽 묶음으로 옮겼다.",
+    "test": "tests/frontend/notice_board/admin_form.test.ts::고칠 공지를 옛것과 같게 채운다 (%s)"
+  },
+  "static/js/admin/notices-form.js:payload": {
+    "why": "받는 쪽과 사진을 전역 이름을 거치지 않고 바로 받는다. 담는 값과 차례는 전과 같다.",
+    "test": "tests/frontend/notice_board/admin_form.test.ts::새 공지를 저장하면 같은 요청을 보내고 목록으로 간다"
+  },
+  "static/js/admin/notices-form.js:problem": {
+    "why": "받는 쪽을 묶음에 물어본다. 견주는 차례와 글은 전과 같다.",
+    "test": "tests/frontend/notice_board/admin_form.test.ts::모자란 칸이 있으면 보내지 않고 같은 글로 알린다"
+  },
+  "static/js/admin/notices-form.js:onSubmit": {
+    "why": "단추를 막고 푸는 일은 setSaving, 저장한 뒤 떠나는 일은 leave 로 나누고, 요청은 관리자 화면이 함께 쓰는 ask 로 보낸다.",
+    "test": "tests/frontend/notice_board/admin_form.test.ts::저장하지 못하면 까닭을 보이고 단추를 다시 살린다 (%s)"
+  },
+  "static/js/admin/notices-form.js:loadOptions": {
+    "why": "요청을 관리자 화면이 함께 쓰는 ask 로 보낸다.",
+    "test": "tests/frontend/notice_board/admin_form.test.ts::받는 쪽 목록을 못 받으면 까닭을 옛것과 같게 보인다 (%s)"
+  },
+  "static/js/admin/notices-images.js:say": {
+    "why": "늘 있는 칸이라 있는지 묻지 않고, 오류인지를 참 · 거짓으로 받는다.",
+    "test": "tests/frontend/notice_board/admin_form_photos.test.ts::받지 않을 사진은 까닭을 한 번씩만 알린다"
+  },
+  "static/js/admin/notices-images.js:saved": {
+    "why": "글 꼴만 바꿨다.",
+    "test": "tests/frontend/notice_board/admin_form_photos.test.ts::여러 장을 고르면 한 장씩 차례로 올린다"
+  },
+  "static/js/admin/notices-images.js:galleryItems": {
+    "why": "글 꼴만 바꿨다.",
+    "test": "tests/frontend/notice_board/admin_form_photos.test.ts::여러 장을 고르면 한 장씩 차례로 올린다"
+  },
+  "static/js/admin/notices-images.js:iconButton": {
+    "why": "글 잇는 꼴만 바꿨다.",
+    "test": "tests/frontend/notice_board/admin_form_photos.test.ts::차례를 바꾸고 뺀 대로 저장한다"
+  },
+  "static/js/admin/notices-images.js:renderList": {
+    "why": "한 줄 그리기를 올리는 중 · 작은 사진 · 단추로 나눴다. 만드는 요소와 차례는 전과 같다.",
+    "test": "tests/frontend/notice_board/admin_form_photos.test.ts::여러 장을 고르면 한 장씩 차례로 올린다"
+  },
+  "static/js/admin/notices-images.js:renderPreview": {
+    "why": "글 꼴만 바꿨다.",
+    "test": "tests/frontend/notice_board/admin_form_photos.test.ts::사진 줄 스크립트가 없으면 미리보기의 사진 자리를 감춘다"
+  },
+  "static/js/admin/notices-images.js:uploadOne": {
+    "why": "서버에 보내는 일을 send 로 나눴다.",
+    "test": "tests/frontend/notice_board/admin_form_photos.test.ts::못 올린 사진은 빼고 까닭을 보인다 (%s)"
+  },
+  "static/js/admin/notices-images.js:addFiles": {
+    "why": "받지 않을 까닭을 refusal 로 빼고, 같은 까닭은 Set 으로 한 번만 담는다.",
+    "test": "tests/frontend/notice_board/admin_form_photos.test.ts::받지 않을 사진은 까닭을 한 번씩만 알린다"
+  },
+  "static/js/admin/notices-images.js:onAction": {
+    "why": "없는 자리를 가리키면 먼저 끝낸다. 자리를 바꾸는 법은 전과 같다.",
+    "test": "tests/frontend/notice_board/admin_form_photos.test.ts::맨 끝 사진을 더 옮기라고 하거나 없는 자리를 가리키면 그대로 둔다"
+  },
+  "static/js/admin/notices-draft.js:read": {
+    "why": "글 꼴만 바꿨다.",
+    "test": "tests/frontend/notice_board/admin_form.test.ts::맡긴 글을 되살릴지 옛것과 같게 가른다 (%s)"
+  },
+  "static/js/admin/notices-draft.js:save": {
+    "why": "비었는지 보는 일을 isBlank 로 뺐다. 담을 값은 전역 이름을 거치지 않고 바로 받는다.",
+    "test": "tests/frontend/notice_board/admin_form.test.ts::맡기는 때가 옛것과 같다"
+  }
+}

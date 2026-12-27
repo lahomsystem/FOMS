@@ -1,0 +1,42 @@
+{
+  "DEFAULT_ORDERER_NAME": {
+    "why": "앱에서 쓰는 곳이 없어 뺐다. 켤 때 tools/ops/split_orderer_buyer_axis.py 만 옛 이름을 읽는다",
+    "test": "tests/areas/naver/test_order_values_same.py::test_group_becomes_the_same_order"
+  },
+  "claim_mirror_values": {
+    "why": "몸은 그대로고, 로그를 남기는 곳이 새 파일이 됐다",
+    "test": "tests/areas/naver/test_twin_c1.py::test_연결_줄에_옮겨_적는_값이_같다"
+  },
+  "_holdbox_owns": {
+    "why": "DB 를 읽는 글이라 queries/holdbox.py 의 is_owned_by 로 옮겼다",
+    "test": "tests/areas/naver/test_twin_c1.py::test_담당_미정이_아니면_건드리지_않는다"
+  },
+  "_resolve_single_user": {
+    "why": "DB 를 읽는 글이라 queries/holdbox.py 의 only_active_user_named 로 옮겼다",
+    "test": "tests/areas/naver/test_twin_c1.py::test_이름의_주인이_한_명일_때만_담당을_옮긴다"
+  },
+  "auto_assign_sales_owner_from_manager": {
+    "why": "배정하는 일을 _assign 으로 나눴다. 오류를 삼키는 자리는 그대로다",
+    "test": "tests/areas/naver/test_twin_c1.py::test_배정이_실패해도_오류를_내지_않는다"
+  },
+  "extract_claim_holdback": {
+    "why": "갈래를 작은 함수로 나눴다",
+    "test": "tests/areas/naver/test_order_values_same.py::test_same_answer_for_one_detail"
+  },
+  "extract_return_axis": {
+    "why": "갈래를 작은 함수로 나눴다",
+    "test": "tests/areas/naver/test_order_values_same.py::test_same_answer_for_one_detail"
+  },
+  "build_payment_info": {
+    "why": "금액 모으기를 작은 함수로 나눴다",
+    "test": "tests/areas/naver/test_order_values_same.py::test_group_becomes_the_same_order"
+  },
+  "build_structured_data": {
+    "why": "주문 문서의 칸 묶음마다 함수로 나눴다",
+    "test": "tests/areas/naver/test_order_values_same.py::test_group_becomes_the_same_order"
+  },
+  "map_group": {
+    "why": "주문 칸 채우기를 작은 함수로 나눴다",
+    "test": "tests/areas/naver/test_order_values_same.py::test_group_becomes_the_same_order"
+  }
+}

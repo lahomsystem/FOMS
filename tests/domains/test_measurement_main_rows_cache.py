@@ -1,10 +1,11 @@
 """Tests for measurement main_rows micro-cache read-model."""
 from unittest.mock import MagicMock
 
-from foms.services.measurement_read_model import (
+from tests.support.measure_paths import (
     MEASUREMENT_MAIN_SEED_LIMIT,
     compute_measurement_main_rows_blob,
     fetch_measurement_main_seed_rows,
+    patch_target,
 )
 
 
@@ -27,11 +28,11 @@ def test_compute_measurement_main_rows_blob_returns_order_ids(monkeypatch):
     fake_order = MagicMock()
     fake_order.id = 42
     monkeypatch.setattr(
-        "foms.services.measurement_read_model.fetch_measurement_main_seed_rows",
+        *patch_target("fetch_measurement_main_seed_rows"),
         lambda _q: [fake_order],
     )
     monkeypatch.setattr(
-        "foms.services.measurement_read_model.build_measurement_main_rows",
+        *patch_target("build_measurement_main_rows"),
         lambda *a, **k: ([fake_order], [99]),
     )
 

@@ -26,10 +26,10 @@ import pytest
 from sqlalchemy.orm.attributes import flag_modified
 from werkzeug.security import generate_password_hash
 
-import foms.api.production.orders as production_api
 import foms.api.quest as quest_api
 from models import Order, ProductionRun, User
 from tests.support.confirm_seed import confirmed_drawing_sd
+from tests.support.production_steps_paths import patch_lock_order_row
 from tests.support.quest_seed import confirm_quest_open
 from tests.support.pg_app_fixture import pg_app  # noqa: F401
 from tests.postgres._helpers import pg_session as _session, wait_until_someone_waits
@@ -160,7 +160,7 @@ def test_production_run_start_waits_for_concurrent_revision_request(pg_engine, p
     """② B=수정요청(RETURNED) · A=제작 시작(a, 생산 대기) → A 409, run 없음."""
     oid, prod_actor = _seed(pg_engine, stage="PRODUCTION", user_team="PRODUCTION", extra_sd={})
     if mode == "plain":
-        monkeypatch.setattr(production_api, "lock_order_row", _plain_fetch)
+        patch_lock_order_row(monkeypatch, _plain_fetch)
 
     out = _race(pg_engine, pg_app, oid, prod_actor, f"/api/orders/{oid}/production/start")
 

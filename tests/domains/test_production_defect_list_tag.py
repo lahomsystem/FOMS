@@ -35,6 +35,7 @@ from tests.support.production_factory_seed import factory_user
 from tests.support.production_open_home import HOME
 from tests.support.production_part_claim_seed import login, make_user
 from tests.support.query_count import count_queries_only as _count
+from tests.support import board_paths
 
 ROOT = Path(__file__).resolve().parents[2]
 CARD_TAG = f'<a class="foms-defect-tag" href="{PRODUCTION_DEFECTS_HREF}">불량</a>'
@@ -321,7 +322,7 @@ def test_color_is_existing_danger_red_far_from_neighbours_and_no_inline_style():
     r, g, b = bg
     assert max(r, g, b) - min(r, g, b) > 60  # 무채색 아님
     for rel in ("templates/partials/shared/erp_mobile_queue_card_v2.html",
-                "templates/orders/partials/dashboard_mobile_tower_field_list.html"):
+                f"templates/{board_paths.PHONE_DAY_LIST_TEMPLATE}"):
         line = next(ln for ln in (ROOT / rel).read_text(encoding="utf-8").splitlines() if "foms-defect-tag" in ln)
         assert "style=" not in line, rel
 

@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from tests.support.asset_urls import css_bundle
+from tests.support import board_paths
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -12,7 +13,7 @@ REQUIRED_ASSETS = (
     "templates/partials/shared/css_bundles/foms-mobile-surfaces.html",
     "static/css/foundation/foms-shell.css",
     "static/css/components/foms-form-field.css",
-    "static/js/foms/mobile-queue-scroll.js",
+    f"static/{board_paths.QUEUE_SCROLL_SCRIPT}",
     "static/js/foms/wizard-attachments.js",
 )
 

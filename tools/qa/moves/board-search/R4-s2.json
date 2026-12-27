@@ -1,0 +1,6 @@
+{
+  "moves": {
+    "templates/search/overlay.html": {"about": "검색 창. 휴대폰 틀에 늘 들어 있다가 검색 단추를 누르면 열린다.", "from": ["templates/partials/shared/foms_search_overlay.html"]},
+    "frontend/search/css/overlay.css": {"about": "검색 창과 결과 줄.", "from": ["static/css/components/foms-search-overlay.css"]}
+  }
+}

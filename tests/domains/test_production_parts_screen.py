@@ -27,6 +27,7 @@ from models import Order, PartnerOrg
 from tests.support import production_words_home as home_words
 from tests.support import production_words_work as work_words
 from tests.support.asset_urls import asset_url_call, hashed_asset_ref
+from tests.support.production_floor_paths import swap
 from tests.support.production_open_home import HOME, PC, TABLET, cohort, open_home  # noqa: F401 — 픽스처
 from tests.support.production_orders import PlainOrder, plain_order, put_mark, worker
 from tests.support.production_part_claim_seed import Person, login, make_user
@@ -227,7 +228,7 @@ def test_date_tab_html_equals_before_except_parts_link(client, cohort, monkeypat
     tab_line = re.search(r'<a class="fph-pane__cards" data-foms-home-partslink [^>]*>도면으로 보기<svg [^>]*>(<path [^>]*/>)+</svg></a>', now)
     assert tab_line, "태블릿 코호트 직원에게는 [도면 카드로 보기] 가 있어야 한다"
     # 파트 규칙을 끈 화면 = P15-5 전 화면(판 · 탭 · '내 공정' 숨김 모두 없음)
-    monkeypatch.setattr("foms.web.production.home.part_view_mode", lambda user: "none")
+    swap(monkeypatch, "part_view_mode", lambda user: "none")
     before = _normalize(open_home(client, None, tab=None))
     flow = re.findall(rf'<a class="foms-prod-home__navtab" href="{HOME}\?tab=crew" data-flow-tab="crew">{work_words.WORKING} <small data-flow-count="crew" data-unit="장">\d+</small></a>\n|'
                       r'<script src="/static/js/production/foms-production-flow\.js\?v=[^"]+" defer></script>\n', now)  # 2026-11-28 흐름 탭 · 스크립트도 뺀다
@@ -359,7 +360,7 @@ def _transparent_png(w: int = 1500, h: int = 600) -> bytes:
 def storage(monkeypatch):
     fake = _FakeStorage({"oa/d0.png": _transparent_png(), "oa/d1.png": _transparent_png(), "ob/d0.png": _transparent_png(),
                          "oc/d0.pdf": b"%PDF-1.4"})
-    monkeypatch.setattr("foms.web.production.part_thumb.get_storage", lambda: fake)
+    swap(monkeypatch, "get_storage", lambda: fake)
     return fake
 
 
@@ -440,7 +441,7 @@ def test_replaced_drawing_line_and_cap_notice(client, cohort, monkeypatch):
     block = _parts_block(_first_pane(open_home(client, me)))
     assert block.count('class="pp-replaced"') == 1 and work_words.old_done(PART_CUT, "김재단") in block
     assert 'data-pp-count="unseen">3<' in block  # 새 판은 안 봄부터
-    monkeypatch.setattr("foms.services.production.part_board.PART_BOARD_CARD_CAP", 2)
+    swap(monkeypatch, "PART_BOARD_CARD_CAP", 2)
     block = _parts_block(_first_pane(open_home(client, None)))
     assert block.count("data-pp-card ") == 2 and "1장이 더 있어요. [찾기]에서 손님 이름으로 찾아 주세요." in block
     assert 'data-pp-count="left">3<' in block  # 숫자는 캡과 무관하게 모두 센다

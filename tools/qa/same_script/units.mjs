@@ -54,7 +54,9 @@ export function collectUnits(file) {
     if (unit) units.push(unit);
     if (unit && node) known.add(node);
     const stays = isOuter && (!isFunction(owner) || file.wrappers.has(owner));
-    childrenOf(owner).forEach((child) => visit(child, { path: here, head: from, parent: unit ?? parent, isOuter: stays }));
+    const isWrapper = file.wrappers.get(owner)?.at.type === 'IfStatement' && Boolean(owner.id); // 화면을 여는 함수의 이름은 이름 없는 껍데기처럼 안의 이름 앞에 붙이지 않는다.
+    const under = isWrapper ? { path: around.path, head: around.head } : { path: here, head: from };
+    childrenOf(owner).forEach((child) => visit(child, { ...under, parent: isWrapper ? parent : unit ?? parent, isOuter: stays }));
   };
   visit(file.program, { path: [], head: null, parent: null, isOuter: true });
   return units;

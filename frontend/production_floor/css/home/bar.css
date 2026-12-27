@@ -1,0 +1,165 @@
+/* 첫 화면의 색과 위 막대, 접기 줄. 글자는 화면마다 고른 글자 크기를 따라 calc(Npx * var(--foms-fs, 1)) 로 적는다. */
+.foms-prod-home {
+  --fph-bg: #eef0f3;
+  --fph-surface: #ffffff;
+  --fph-raised: #f7f8fa;
+  --fph-line: #dde1e6;
+  /* 흐린 글과 빨강 글은 회색 바탕에서도 대비 4.5 이상, 보조 단추 테두리는 3 이상이다. */
+  --fph-line2: #7f8794;
+  --fph-text: #14171c;
+  --fph-text2: #4b525d;
+  --fph-text3: #626a76;
+  --fph-brand: #5a67d8;
+  --fph-brand-dark: #4a55b8;
+  --fph-brand-50: #f3f4ff;
+  --fph-danger: #b91c1c;
+  --fph-danger-50: #fef2f2;
+  --fph-warn: #d97706;
+  --fph-warn-50: #fffbeb;
+  --fph-ok: #059669;
+  /* 도면 마감 글 색. 늦음과 빠듯은 같은 빨강이고 글로 가른다. 여유는 --fph-brand-dark 를 쓴다. */
+  /* 상태 색은 미정(호박) · 작업 중(남색) · 완료(초록) · 막힘(주황) · 경고(빨강)만 쓴다. 남은 장은 노랑, 기본 담당은 하늘색이다. */
+  --fph-dw-late: #b91c1c;
+  --fph-dw-soon: var(--fph-dw-late); /* 빠듯도 경고 색을 쓴다 */
+  --fph-dw-ok: #047857;
+  --fph-why: var(--fph-hold-700); /* 막힌 까닭 글 */
+  /* 어제부터 맡은 도면의 색. 도면 카드 판도 이 값을 쓴다. */
+  --fph-old-50: var(--fph-danger-50);
+  --fph-old-300: #fca5a5;
+  --fph-old-700: var(--fph-danger);
+  /* 막힘 색. 보류와 도면 기다림이 어느 화면에서나 같은 색이다. */
+  --fph-hold-50: #fed7aa;
+  --fph-hold-300: #fb923c;
+  --fph-hold-700: #7c2d12; /* 경고 빨강과 헷갈리지 않는 갈색 */
+  --fph-note-50: #fff7ed; /* 막힘의 옅은 바탕 */
+  --fph-note-700: var(--fph-hold-700);
+  --fph-wait-50: var(--fph-hold-50);
+  --fph-wait-300: var(--fph-hold-300);
+  --fph-wait-700: var(--fph-hold-700);
+  /* 남은 장이 있어 지금은 못 누르는 칸. */
+  --fph-pre-50: #fef08a;
+  --fph-pre-300: #eab308;
+  --fph-pre-700: #805a36; /* 막힘 글과 갈리게 더 밝은 갈색 */
+  --fph-holder: var(--fph-brand-dark); /* 작업 중 남색 */
+  --fph-holder-done: var(--fph-dw-ok); /* 완료 초록 */
+  --fph-holder-none: #68550d; /* 미정 호박색 */
+  --fph-step-w: calc(48px * var(--foms-fs, 1)); /* 더 넓히면 1280 태블릿에서 줄이 길어진다 */
+  /* 공장 색은 공장 칩 파일(foms-factory-chip.css)에만 둔다. */
+  background: var(--fph-bg);
+  color: var(--fph-text);
+  min-height: calc(60dvh / var(--foms-ui-zoom, 1)); /* 화면 크기 배율로 나눠야 바닥까지 꽉 찬다 */
+  font-variant-numeric: tabular-nums;
+}
+.foms-prod-home * { box-sizing: border-box; }
+.foms-prod-home svg { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+
+/* 위 막대 */
+.foms-prod-home__bar {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  min-height: 64px;
+  padding: 8px 20px;
+  background: var(--fph-surface);
+  border-bottom: 1px solid var(--fph-line);
+}
+.foms-prod-home__title { margin: 0; font-size: calc(22px * var(--foms-fs, 1)); font-weight: 800; line-height: 1.2; white-space: nowrap; color: var(--fph-text); } /* 기기가 어두운 화면이어도 밝은 색을 쓴다 */
+.foms-prod-home__me { margin-left: 4px; font-size: calc(16px * var(--foms-fs, 1)); font-weight: 600; color: var(--fph-text2); } /* 제목 옆 이름 */
+.foms-prod-home__date { font-size: calc(16px * var(--foms-fs, 1)); color: var(--fph-text2); white-space: nowrap; }
+.foms-prod-home__tabs { display: flex; border: 1px solid var(--fph-line2); border-radius: 10px; overflow: hidden; background: var(--fph-surface); }
+.foms-prod-home__tab {
+  min-width: 120px;
+  min-height: 56px;
+  padding: 0 18px;
+  border: 0;
+  border-right: 1px solid var(--fph-line2);
+  background: transparent;
+  color: var(--fph-text2);
+  font: inherit;
+  font-size: calc(16px * var(--foms-fs, 1));
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.foms-prod-home__tab:last-child { border-right: 0; }
+.foms-prod-home__tab small { font-size: calc(14px * var(--foms-fs, 1)); font-weight: 700; } /* 고른 칸의 흰 글이 읽히게 흐리지 않는다 */
+.foms-prod-home__tab.is-on { background: var(--fph-brand); color: #fff; }
+.foms-prod-home__tab:focus-visible { outline: 3px solid var(--fph-brand-dark); outline-offset: -3px; }
+.foms-prod-home__search { flex: 1 1 220px; min-width: 0; margin: 0; }
+.foms-prod-home__search input {
+  width: 100%;
+  min-height: 56px;
+  padding: 0 16px;
+  border: 1px solid var(--fph-line2);
+  border-radius: 10px;
+  background: var(--fph-raised);
+  font: inherit;
+  font-size: calc(16px * var(--foms-fs, 1));
+  color: var(--fph-text);
+}
+.foms-prod-home__search input:focus { outline: 3px solid var(--fph-brand); outline-offset: -1px; background: var(--fph-surface); }
+.foms-prod-home__sync { display: inline-flex; align-items: center; gap: 8px; font-size: calc(15px * var(--foms-fs, 1)); color: var(--fph-text3); white-space: nowrap; }
+.foms-prod-home__sync::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--fph-ok); }
+.foms-prod-home__sync.is-stale::before { background: var(--fph-warn); }
+.foms-prod-home.is-offline .foms-prod-home__sync::before { background: var(--fph-danger); }
+.foms-prod-home__btn {
+  min-height: 56px;
+  padding: 0 18px;
+  border: 1px solid var(--fph-line2);
+  border-radius: 10px;
+  background: var(--fph-surface);
+  color: var(--fph-text);
+  font-size: calc(16px * var(--foms-fs, 1));
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.foms-prod-home__btn:hover, .foms-prod-home__btn:focus-visible { background: var(--fph-brand-50); color: var(--fph-brand-dark); text-decoration: none; }
+.foms-prod-home__btn-ic { display: none; } /* 돌아가는 그림은 가로 태블릿에서만 보인다 */
+.foms-prod-home__mat { margin-right: 2px; } /* 자재 목록 단추 */
+.foms-prod-page .foms-prod-home__mat { min-height: 48px; }
+.foms-prod-home__offline {
+  margin: 0;
+  padding: 10px 20px;
+  background: var(--fph-danger-50);
+  color: var(--fph-danger);
+  font-size: calc(16px * var(--foms-fs, 1));
+  font-weight: 700;
+  border-bottom: 1px solid var(--fph-line);
+}
+.foms-prod-home.is-offline .foms-prod-home__offline[hidden] { display: block !important; } /* noqa: FOMS1 — Bootstrap 이 [hidden] 을 !important 로 숨겨서 이겨야 한다 */
+
+/* 접기 · 펴기 줄 */
+.foms-prod-home__ctl {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 20px 0;
+  font-size: calc(15px * var(--foms-fs, 1));
+  color: var(--fph-text3);
+}
+.foms-prod-home__ctl b { color: var(--fph-text); }
+.foms-prod-home__ctl-all {
+  min-height: 48px;
+  padding: 0 16px;
+  border: 1px solid var(--fph-line2);
+  border-radius: 10px;
+  background: var(--fph-surface);
+  color: var(--fph-brand-dark);
+  font: inherit;
+  font-size: calc(15px * var(--foms-fs, 1));
+  font-weight: 700;
+  cursor: pointer;
+}
+.foms-prod-home__ctl-all:focus-visible { outline: 3px solid var(--fph-brand); outline-offset: -1px; }

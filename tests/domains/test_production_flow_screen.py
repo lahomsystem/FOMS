@@ -15,6 +15,7 @@ from pathlib import Path
 from tests.domains.test_production_flow_read import _done, _join, _order, _take, cohort  # noqa: F401
 from tests.support.node_check_runners import run_page_check
 from tests.support.production_factory_seed import PC, TABLET
+from tests.support.production_floor_paths import swap
 from tests.support.production_part_claim_seed import HOME, HOME_MINE, ONE, Person, login, make_user
 from tests.support.production_page_get import get_page
 
@@ -189,7 +190,7 @@ def test_my_steps_cap_line_uses_the_board_cap_words(client, cohort, monkeypatch)
     order = _order("정하늘", 3)
     for j in range(3):
         _take(client, kim, order, j)
-    monkeypatch.setattr("foms.services.production.part_board.PART_BOARD_CARD_CAP", 2)
+    swap(monkeypatch, "PART_BOARD_CARD_CAP", 2)
     scr = _screen(_page(client, kim, HOME_MINE))
     assert scr.count("data-pp-card ") == 2 and '<p class="pp-cap">1장이 더 있어요. [찾기]에서 손님 이름으로 찾아 주세요.</p>' in scr
 

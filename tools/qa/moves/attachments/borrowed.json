@@ -1,0 +1,3 @@
+{
+  "foms.api.cs.as_orders.ensure_as_upload_anchor_on_order": "AS 첨부를 올릴 때 묶을 지금 회차를 정하는 함수가 AS 주문 API 안에 있다. AS 방문 구역이 옮기면 그 구역 service 의 같은 이름으로 바꾼다."
+}

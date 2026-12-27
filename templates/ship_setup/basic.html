@@ -1,0 +1,89 @@
+{# 기본 설정 탭: 시공시간 · 도면담당자 · 실측담당자 · 현장주소 · 발주사.
+#}  <div class="row">
+    <div class="col-12 col-lg-6 mb-4">
+      <div class="card shadow-sm">
+        <div class="card-header bg-white fw-bold"><i class="fas fa-clock me-2"></i>시공시간</div>
+        <div class="card-body">
+          <ul id="list-construction_time" class="list-group list-group-flush mb-2">
+            {% for v in (settings.construction_time or []) %}
+            <li class="list-group-item d-flex gap-2 align-items-center px-0">
+              <input type="text" class="form-control form-control-sm setting-input" data-key="construction_time" value="{{ v }}" placeholder="예: 10:00">
+              <button type="button" class="btn btn-sm btn-outline-danger btn-remove-setting" title="삭제">&times;</button>
+            </li>
+            {% endfor %}
+          </ul>
+          <button type="button" class="btn btn-sm btn-outline-success btn-add-setting" data-key="construction_time"><i class="fas fa-plus me-1"></i>추가</button>
+        </div>
+      </div>
+    </div>
+    <div class="col-12 col-lg-6 mb-4">
+      <div class="card shadow-sm">
+        <div class="card-header bg-white fw-bold"><i class="fas fa-user-tie me-2"></i>도면담당자</div>
+        <div class="card-body">
+          <ul id="list-drawing_manager" class="list-group list-group-flush mb-2">
+            {% for v in (settings.drawing_manager or []) %}
+            <li class="list-group-item d-flex gap-2 align-items-center px-0 drawing-manager-row">
+              <input type="text" class="form-control form-control-sm setting-input setting-dm-name" data-key="drawing_manager" value="{{ v }}" placeholder="도면담당자">
+              <input type="text" class="form-control form-control-sm setting-dm-en" value="{{ (settings.drawing_manager_en or {}).get(v, '') }}" placeholder="영문 이름 (DREW 표기)">
+              <input type="text" class="form-control form-control-sm setting-dm-phone" value="{{ (settings.drawing_manager_phone or {}).get(v, '') }}" placeholder="전화번호" inputmode="tel" autocomplete="tel">
+              <button type="button" class="btn btn-sm btn-outline-danger btn-remove-setting" title="삭제">&times;</button>
+            </li>
+            {% endfor %}
+          </ul>
+          <button type="button" class="btn btn-sm btn-outline-success btn-add-setting" data-key="drawing_manager"><i class="fas fa-plus me-1"></i>추가</button>
+        </div>
+      </div>
+    </div>
+    <div class="col-12 col-lg-6 mb-4">
+      <div class="card shadow-sm">
+        <div class="card-header bg-white fw-bold"><i class="fas fa-ruler-combined me-2"></i>실측담당자</div>
+        <div class="card-body">
+          <ul id="list-measurement_manager" class="list-group list-group-flush mb-2">
+            {% for v in (settings.measurement_manager or []) %}
+            <li class="list-group-item d-flex gap-2 align-items-center px-0 measurement-mm-row">
+              <input type="text" class="form-control form-control-sm setting-input setting-mm-name" data-key="measurement_manager" value="{{ v.name if v is mapping else v }}" placeholder="담당자">
+              <input type="text" class="form-control form-control-sm setting-mm-phone" value="{{ v.get('phone', '') if v is mapping else '' }}" placeholder="전화번호" inputmode="tel" autocomplete="tel">
+              <input type="number" class="form-control form-control-sm setting-mm-sort" value="{{ v.sort_order if v is mapping else '' }}" placeholder="순서" min="0" step="1" title="정렬순서 (숫자가 작을수록 위)">
+              <button type="button" class="btn btn-sm btn-outline-danger btn-remove-setting" title="삭제">&times;</button>
+            </li>
+            {% endfor %}
+          </ul>
+          <button type="button" class="btn btn-sm btn-outline-success btn-add-setting" data-key="measurement_manager"><i class="fas fa-plus me-1"></i>추가</button>
+        </div>
+      </div>
+    </div>
+    <div class="col-12 col-lg-6 mb-4">
+      <div class="card shadow-sm">
+        <div class="card-header bg-white fw-bold"><i class="fas fa-map-marker-alt me-2"></i>현장주소 추가 (저장 목록)</div>
+        <div class="card-body">
+          <ul id="list-site_extra" class="list-group list-group-flush mb-2">
+            {% for v in (settings.site_extra or []) %}
+            <li class="list-group-item d-flex gap-2 align-items-center px-0">
+              <input type="text" class="form-control form-control-sm setting-input" data-key="site_extra" value="{{ v.get('text', '') if v is mapping else (v|string) }}" placeholder="추가 주소">
+              <button type="button" class="btn btn-sm btn-outline-danger btn-remove-setting" title="삭제">&times;</button>
+            </li>
+            {% endfor %}
+          </ul>
+          <button type="button" class="btn btn-sm btn-outline-success btn-add-setting" data-key="site_extra"><i class="fas fa-plus me-1"></i>추가</button>
+        </div>
+      </div>
+    </div>
+    {# 주문 화면과 태블릿 실측 화면의 발주사 칸에서 고를 수 있는 이름. #}
+    <div class="col-12 col-lg-6 mb-4">
+      <div class="card shadow-sm">
+        <div class="card-header bg-white fw-bold"><i class="fas fa-building me-2"></i>발주사</div>
+        <div class="card-body">
+          <p class="text-muted small mb-2">주문의 발주사 칸에서 고를 수 있는 이름입니다. 목록을 다 지우면 기본 이름({{ default_orderers|join(' · ') }})으로 돌아갑니다. 발주사 칸에는 이 목록에 있는 이름만 나옵니다.</p>
+          <ul id="list-orderer_options" class="list-group list-group-flush mb-2">
+            {% for v in (settings.orderer_options or []) %}
+            <li class="list-group-item d-flex gap-2 align-items-center px-0">
+              <input type="text" class="form-control form-control-sm setting-input" data-key="orderer_options" value="{{ v }}" placeholder="발주사 이름" maxlength="40">
+              <button type="button" class="btn btn-sm btn-outline-danger btn-remove-setting" title="삭제">&times;</button>
+            </li>
+            {% endfor %}
+          </ul>
+          <button type="button" class="btn btn-sm btn-outline-success btn-add-setting" data-key="orderer_options"><i class="fas fa-plus me-1"></i>추가</button>
+        </div>
+      </div>
+    </div>
+  </div>

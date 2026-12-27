@@ -36,8 +36,11 @@ import pytest
 
 from tests.support.asset_urls import asset_url_call
 from foms.services import feature_flags
+from tests.support.measure_paths import patch_target
 from tests.support.v3_shell_cohort import login_cohort_admin as _login
 from tests.support.v3_shell_cohort import fragment_body
+from tests.support import board_paths
+from tests.support.as_board_paths import source as as_source
 
 ROOT = Path(__file__).resolve().parents[2]
 SHELL_HEADERS = {"X-FOMS-ERP-SHELL": "1"}
@@ -52,7 +55,7 @@ SMALL_TABLET_PORTRAIT = {"foms_ptr": "coarse", "foms_vw": "narrow", "foms_scr": 
 SCREENS = [
     (
         "/erp/dashboard",
-        "templates/orders/partials/dashboard_main.html",
+        f"templates/{board_paths.FRAGMENT_TEMPLATE}",
         ('class="foms-split-enabled"', '<header class="erp-pro-header">', "erp-pro-card--process-map",
          '<div class="erp-dashboard-layout">', "foms-tablet-workqueue-wrap", 'class="foms-tdash-top'),
         ("foms-channel-mark.css", "foms-mobile-v2-dashboard", '<div class="foms-shell-desktop-only">'),
@@ -235,10 +238,10 @@ def test_as_phone_pc_table_comes_back_on_request(client, monkeypatch) -> None:
     html = forced.get_data(as_text=True)
     assert 'id="as-dashboard-table"' in html
     assert "data-as-pc-table-deferred" not in html
-    js = (ROOT / "static/js/cs/as-dashboard.js").read_text(encoding="utf-8")
+    js = as_source("static/js/cs/as-dashboard.js")
     assert "[data-as-pc-table-deferred]" in js and "(min-width: 768px)" in js
     assert "foms:as-pc-table-loaded" in js
-    assert "foms:as-pc-table-loaded" in (ROOT / "static/js/cs/as-dashboard-columns.js").read_text(encoding="utf-8")
+    assert "foms:as-pc-table-loaded" in as_source("static/js/cs/as-dashboard-columns.js")
 
 
 # --- 4. 렌더 전 304 키 재료 -------------------------------------------------------
@@ -288,7 +291,7 @@ def test_fragment_etag_differs_between_phone_and_wide_window(client, monkeypatch
 
 @pytest.mark.parametrize(("_path", "tpl", "_gone", "_kept"), SCREENS)
 def test_each_screen_includes_marker_once(_path, tpl, _gone, _kept) -> None:
-    code = re.sub(r"\{#.*?#\}", "", (ROOT / tpl).read_text(encoding="utf-8"), flags=re.S)
+    code = re.sub(r"\{#.*?#\}", "", as_source(tpl), flags=re.S)
     assert code.count(MARKER_TPL) == 1, tpl
     assert (
         "{% if erp_mobile_v2_enabled and not wide_viewport_surfaces %}"
@@ -339,32 +342,33 @@ def test_measurement_detail_rows_keep_shell_for_export() -> None:
 
 #: (경로, 뷰 모듈, 그 표면만 읽는 자료를 만드는 함수들) — 표면 게이트와 같은 판정을 뷰가 먼저 본다.
 DATA_BUILDERS = [
-    ("/erp/dashboard", "foms.web.orders.dashboard", ("build_split_master_cards", "build_split_side_items")),
+    ("/erp/dashboard", board_paths.patch_target("build_split_master_cards")[0].__name__,
+     ("build_split_master_cards", "build_split_side_items")),
     ("/erp/shipment", "foms.web.shipment.dashboard", ("build_tablet_day_sheet", "collect_shipment_change_alerts",
                                                        "_compute_shipment_team_group_meta", "shipment_pending_requests",
                                                        "build_request_board")),
-    ("/erp/measurement", "foms.web.measurement.dashboard", ("compute_measurement_product_items_build",)),
+    ("/erp/measurement", patch_target("compute_measurement_product_items_build")[0].__name__,
+     ("compute_measurement_product_items_build",)),
 ]
 #: 생산 칸반은 원래 터치 기기만 그린다 — 대조군은 터치 넓은 창(태블릿 가로 · 큰 태블릿 세로).
 TOUCH_WIDE = [c for c in CONTROLS if c[0] in ("tablet-landscape", "big-tablet-portrait")]
 
 
 def _spy(monkeypatch, module_name: str, names: tuple[str, ...]) -> dict[str, int]:
-    import importlib
-
     from foms.services.common import dashboard_cache
+    from tests.support.ship_board_paths import page_reads
 
     dashboard_cache.reset_dashboard_cache_runtime_for_tests()  # 실측 제품 칸은 캐시 슬라이스 뒤에 있다
-    mod = importlib.import_module(module_name)
     calls = {n: 0 for n in names}
     for name in names:
-        real = getattr(mod, name)
+        mod, attr = page_reads(module_name, name)
+        real = getattr(mod, attr)
 
         def wrapped(*args, _real=real, _name=name, **kwargs):
             calls[_name] += 1
             return _real(*args, **kwargs)
 
-        monkeypatch.setattr(mod, name, wrapped)
+        monkeypatch.setattr(mod, attr, wrapped)
     return calls
 
 

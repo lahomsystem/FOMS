@@ -61,6 +61,7 @@ def test_스위치_참이면_소리_단추_하나_CSS_스크립트_문서당_한
 def test_조각을_싣는_곳은_종_조각_한_줄뿐() -> None:
     users = [p.relative_to(ROOT).as_posix() for p in (ROOT / "templates").rglob("*.html")
              if "floor_alarm.html" in p.read_text(encoding="utf-8")]
-    assert users == ["templates/production/partials/notif_bell.html"]
+    assert sorted(users) == ["templates/production/partials/notif_bell.html",
+                             "templates/production_floor/partials/notif_bell.html"]
     part = (ROOT / "templates" / PART).read_text(encoding="utf-8")
     assert "{%- if flag_floor_alarm -%}" in part and "style=" not in part

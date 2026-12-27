@@ -6,27 +6,31 @@ from pathlib import Path
 
 import pytest
 from tests.support.asset_urls import css_bundle
+from tests.support import search_paths
 from werkzeug.security import generate_password_hash
 
 ROOT = Path(__file__).resolve().parents[2]
+# 옛 스크립트의 글을 보는 시험은 스위치와 상관없이 옛 파일을 본다. 새 스크립트는 tests/frontend/{search,board} 가 눌러 본다.
+OLD_SCRIPT = "js/foms/search.js"
+OLD_FOCUS_SCRIPT = "js/foms/mobile-queue-focus.js"
 
 
 def test_chosung_query_detection() -> None:
-    from foms.services.foms_unified_search import is_chosung_query
+    from tests.support.search_paths import is_chosung_query
 
     assert is_chosung_query("ㄱㅁㅇ") is True
     assert is_chosung_query("고명") is False
 
 
 def test_matches_query_chosung_prefix() -> None:
-    from foms.services.foms_unified_search import matches_query
+    from tests.support.search_paths import matches_query
 
     assert matches_query("고명옥", "ㄱㅁㅇ") is True
     assert matches_query("고명옥", "ㄱㅅ") is False
 
 
 def test_search_overlay_template_contract() -> None:
-    overlay = (ROOT / "templates/partials/shared/foms_search_overlay.html").read_text(
+    overlay = (ROOT / f"templates/{search_paths.OVERLAY_TEMPLATE}").read_text(
         encoding="utf-8"
     )
     assert 'id="foms-search-overlay"' in overlay
@@ -46,13 +50,13 @@ def test_search_overlay_template_contract() -> None:
     )
     assert "foms_app_shell.html" in shell
     assert "foms_search_overlay.html" in app_shell
-    assert "js/foms/search.js" in app_shell
+    assert OLD_SCRIPT in app_shell
 
 
 def test_search_assets_imported() -> None:
-    js = (ROOT / "static/js/foms/search.js").read_text(encoding="utf-8")
+    js = (ROOT / f"static/{OLD_SCRIPT}").read_text(encoding="utf-8")
     app_shell = (ROOT / "templates/partials/shared/foms_app_shell.html").read_text(encoding="utf-8")
-    assert "css/components/foms-search-overlay.css" in css_bundle("foms-mobile-surfaces")
+    assert search_paths.OVERLAY_CSS_LINK in css_bundle("foms-mobile-surfaces")
     assert "foms.search.recent.v1" in js
     assert "ArrowDown" in js
     assert "navigateToResult" in js
@@ -68,7 +72,7 @@ def test_search_assets_imported() -> None:
 
 def test_mobile_search_enter_uses_full_history_fallback() -> None:
     """모바일 일반 Enter와 IME search 이벤트가 전기간 이력 검색을 실행한다."""
-    overlay = (ROOT / "templates/partials/shared/foms_search_overlay.html").read_text(
+    overlay = (ROOT / f"templates/{search_paths.OVERLAY_TEMPLATE}").read_text(
         encoding="utf-8"
     )
     node = shutil.which("node")
@@ -77,7 +81,7 @@ def test_mobile_search_enter_uses_full_history_fallback() -> None:
 
     assert "data-search-history-url" in overlay
     runner = ROOT / "tests/support/foms_search_enter_contract_node_checks.js"
-    search_js = ROOT / "static/js/foms/search.js"
+    search_js = ROOT / f"static/{OLD_SCRIPT}"
     proc = subprocess.run(
         [node, str(runner), str(search_js)],
         capture_output=True,
@@ -99,7 +103,7 @@ def test_mobile_queue_focus_prefers_visible_candidate() -> None:
     한계: 저장소에 JS 러너가 없어(package.json 없음) 이건 소스 문자열
     계약이다 — 약한 게이트이고 실동작 검증은 스테이징 실화면 몫이다.
     """
-    js = (ROOT / "static/js/foms/mobile-queue-focus.js").read_text(encoding="utf-8")
+    js = (ROOT / f"static/{OLD_FOCUS_SCRIPT}").read_text(encoding="utf-8")
     # 가시성 필터 존재.
     assert "offsetParent" in js
     assert "candidate.offsetParent !== null" in js
@@ -116,7 +120,7 @@ def test_mobile_queue_focus_prefers_visible_candidate() -> None:
 
 def test_unified_search_finds_customer(app) -> None:
     from db import db_session
-    from foms.services.foms_unified_search import search_unified
+    from tests.support.search_paths import search_unified
     from models import Order, User
 
     with app.app_context():
@@ -157,7 +161,7 @@ def test_unified_search_finds_customer(app) -> None:
 
 def test_unified_search_drawing_href_uses_workbench(app) -> None:
     from db import db_session
-    from foms.services.foms_unified_search import search_unified
+    from tests.support.search_paths import search_unified
     from models import Order
 
     with app.app_context():
@@ -240,7 +244,7 @@ def test_search_fragment_route(client, app) -> None:
     assert response.status_code == 200
     body = response.get_data(as_text=True)
     assert "foms-search-overlay" in body or "foms-search-overlay__empty" in body
-    partial = (ROOT / "templates/partials/shared/foms_search_results_partial.html").read_text(
+    partial = (ROOT / f"templates/{search_paths.RESULTS_TEMPLATE}").read_text(
         encoding="utf-8"
     )
     assert "data-foms-erp-no-shell" in partial
@@ -252,7 +256,7 @@ def test_search_fragment_route(client, app) -> None:
 
 def test_unified_search_customer_hit_includes_phone_and_address(app) -> None:
     from db import db_session
-    from foms.services.foms_unified_search import search_unified
+    from tests.support.search_paths import search_unified
     from models import Order
 
     with app.app_context():
@@ -289,7 +293,7 @@ def test_unified_search_customer_hit_includes_phone_and_address(app) -> None:
 def test_unified_search_includes_construction_schedule_summary(app) -> None:
     """CONSTRUCTION stage hit exposes 시공일 in schedule_summary for overlay."""
     from db import db_session
-    from foms.services.foms_unified_search import search_unified
+    from tests.support.search_paths import search_unified
     from models import Order
 
     with app.app_context():
@@ -323,7 +327,7 @@ def test_unified_search_includes_construction_schedule_summary(app) -> None:
 def test_unified_search_duplicate_customer_hits_show_stage_and_order_id(app) -> None:
     """동명·동주소 다건 — stage_label + order_id로 구분."""
     from db import db_session
-    from foms.services.foms_unified_search import search_unified
+    from tests.support.search_paths import search_unified
     from models import Order
 
     with app.app_context():
@@ -375,7 +379,7 @@ def test_unified_search_duplicate_customer_hits_show_stage_and_order_id(app) -> 
 def test_unified_search_history_fallback_finds_non_erp_order(app) -> None:
     """ERP pass skips non-ERP rows; history pass finds them (PC history parity)."""
     from db import db_session
-    from foms.services.foms_unified_search import search_unified
+    from tests.support.search_paths import search_unified
     from models import Order
 
     with app.app_context():
@@ -404,7 +408,7 @@ def test_unified_search_ignores_hidden_structured_data_text(app) -> None:
     주문들을 끌고 왔다. 레거시 주문의 전화번호 매치는 그대로 남아야 한다.
     """
     from db import db_session
-    from foms.services.foms_unified_search import search_unified
+    from tests.support.search_paths import search_unified
     from models import Order
 
     with app.app_context():
@@ -447,7 +451,7 @@ def test_unified_search_ignores_hidden_structured_data_text(app) -> None:
 
 def test_relevance_rank_orders_exact_before_partial() -> None:
     """관련도 정렬(A4): 고객명 정확 > 접두 > 부분 > 기타."""
-    from foms.services.foms_unified_search import _relevance_rank
+    from tests.support.search_paths import _relevance_rank
     from models import Order
 
     def mk(name: str) -> Order:
@@ -467,7 +471,7 @@ def test_relevance_rank_orders_exact_before_partial() -> None:
 def test_unified_search_exact_match_survives_partial_flood(app) -> None:
     """부분일치 신규 주문이 많아도 정확일치 과거 주문이 8칸에서 밀려나지 않는다(A4)."""
     from db import db_session
-    from foms.services.foms_unified_search import search_unified
+    from tests.support.search_paths import search_unified
     from models import Order
 
     with app.app_context():
@@ -509,7 +513,7 @@ def test_unified_search_exact_match_survives_partial_flood(app) -> None:
 def test_unified_search_multitoken_word_order_independent(app) -> None:
     """다중 토큰은 어순·공백과 무관하게 매칭된다(A5)."""
     from db import db_session
-    from foms.services.foms_unified_search import search_unified
+    from tests.support.search_paths import search_unified
     from models import Order
 
     with app.app_context():
@@ -538,7 +542,7 @@ def test_unified_search_multitoken_word_order_independent(app) -> None:
 def test_unified_search_multitoken_cross_field(app) -> None:
     """토큰이 고객명+주소처럼 서로 다른 필드에 걸쳐도 매칭된다(A5 cross-field)."""
     from db import db_session
-    from foms.services.foms_unified_search import search_unified
+    from tests.support.search_paths import search_unified
     from models import Order
 
     with app.app_context():
@@ -566,7 +570,7 @@ def test_unified_search_multitoken_cross_field(app) -> None:
 def test_order_id_prefilter_finds_id_even_when_phone_like(app) -> None:
     """순수 숫자 쿼리는 폰 경로에 가로채이기 전에 Order.id 단건을 직접 조회한다(A1)."""
     from db import db_session
-    from foms.services.foms_unified_search import _order_id_prefilter
+    from tests.support.search_paths import _order_id_prefilter
     from models import Order
 
     with app.app_context():
@@ -594,7 +598,7 @@ def test_order_id_prefilter_finds_id_even_when_phone_like(app) -> None:
 def test_unified_search_finds_order_by_id(app) -> None:
     """주문번호 검색이 통합 검색 결과에 단건으로 잡힌다(A1 end-to-end)."""
     from db import db_session
-    from foms.services.foms_unified_search import search_unified
+    from tests.support.search_paths import search_unified
     from models import Order
 
     with app.app_context():
@@ -619,7 +623,7 @@ def test_unified_search_finds_order_by_id(app) -> None:
 def test_unified_search_matches_structured_data_only_fields(app) -> None:
     """레거시 컬럼이 비고 structured_data에만 값이 있는 매치도 분류기가 살린다(A2)."""
     from db import db_session
-    from foms.services.foms_unified_search import search_unified
+    from tests.support.search_paths import search_unified
     from models import Order
 
     with app.app_context():
@@ -654,7 +658,7 @@ def test_unified_search_matches_structured_data_only_fields(app) -> None:
 def test_unified_search_merges_legacy_when_erp_hit_exists(app) -> None:
     """ERP 히트가 있어도 동일 검색어의 레거시(비-ERP) 주문이 병합된다(A3)."""
     from db import db_session
-    from foms.services.foms_unified_search import search_unified
+    from tests.support.search_paths import search_unified
     from models import Order
 
     with app.app_context():
@@ -784,7 +788,7 @@ def test_search_fragment_all_tab_shows_each_order_once(client, app) -> None:
         follow_redirects=True,
     )
     with app.app_context():
-        from foms.services.foms_unified_search import search_unified
+        from tests.support.search_paths import search_unified
 
         buckets = search_unified(db_session, "겹침고객")
         # 대조군: 서비스는 세 묶음 모두에 이 주문을 넣는다(범주 탭용).
@@ -806,7 +810,7 @@ def test_search_fragment_all_tab_shows_each_order_once(client, app) -> None:
 def test_unified_search_exact_order_number_ranks_first(app) -> None:
     """주문번호를 그대로 치면 그 주문이 맨 위 — 번호가 섞인 최근 주문 8건에 밀려 잘리면 안 된다."""
     from db import db_session
-    from foms.services.foms_unified_search import search_unified
+    from tests.support.search_paths import search_unified
     from models import Order
 
     with app.app_context():
@@ -847,7 +851,7 @@ def test_unified_search_exact_order_number_ranks_first(app) -> None:
 def test_unified_search_construction_team_sees_only_own_orders(app, client) -> None:
     """시공팀은 이력 화면처럼 자기 담당 주문만 — 미리보기가 모든 고객 연락처를 보여 주던 구멍."""
     from db import db_session
-    from foms.services.foms_unified_search import construction_scope_user, search_unified
+    from tests.support.search_paths import construction_scope_user, search_unified
     from models import Order, User
 
     with app.app_context():

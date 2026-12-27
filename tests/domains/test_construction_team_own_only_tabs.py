@@ -10,6 +10,8 @@ from werkzeug.security import generate_password_hash
 from db import db_session
 from models import Order, User
 
+from tests.support import search_paths
+
 ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -121,8 +123,8 @@ def test_search_fragment_has_no_history_link_for_installer(client, app) -> None:
 
 
 def test_search_overlay_and_js_stop_at_preview_for_installer() -> None:
-    overlay = (ROOT / "templates/partials/shared/foms_search_overlay.html").read_text(encoding="utf-8")
+    overlay = (ROOT / f"templates/{search_paths.OVERLAY_TEMPLATE}").read_text(encoding="utf-8")
     assert 'data-search-no-history="1"' in overlay
-    js = (ROOT / "static/js/foms/search.js").read_text(encoding="utf-8")
+    js = (ROOT / f"static/{search_paths.OVERLAY_SCRIPT}").read_text(encoding="utf-8")
     head = js.split("function navigateToHistorySearch", 1)[1].split("historyNavigationStarted = true", 1)[0]
     assert "data-search-no-history" in head and "return;" in head

@@ -13,7 +13,7 @@ from foms.services.orders.board_state_display import (
     build_board_state,
     production_run_ids_for,
 )
-from foms.services.orders.dashboard_dto import build_orders_row_dtos
+from tests.support.board_paths import build_orders_row_dtos
 from foms.services.production_dashboard_display import _production_stage_label_from_stage
 from foms.services.production_read_model import _kpi_stage_label_from_erp_stage
 from models import Order, ProductionRun, User

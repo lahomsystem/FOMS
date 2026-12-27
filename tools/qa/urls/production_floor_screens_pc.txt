@@ -1,0 +1,23 @@
+# PC 에서 눌러 보는 장면. [고치기]를 켜기 전에는 보기만 한다.
+#   python -X utf8 tools/qa/compare_area.py production_floor <새 코드 폴더> screens --only 'screens-press-pc-*'
+
+# 새 창의 첫 요청에는 마우스 기기라는 표시가 없다. 첫 화면을 한 번 연 뒤에야 PC 꼴이 나온다.
+@lead /erp/production/home
+@viewer /erp/production/home
+
+@lead /erp/production/home >> [data-foms-home-daybtn="2026-12-18"]
+@lead /erp/production/home?day=2026-12-17 >> [data-foms-home-reload] >> [data-foms-pc-sheet="cut"]
+@lead /erp/production/home?day=2026-12-17 >> [data-foms-home-reload] >> [data-foms-pc-sheet="cut"] >> .fpc-sheet__x
+@viewer /erp/production/home?day=2026-12-17 >> [data-foms-home-reload] >> [data-foms-pc-sheet="assemble"]
+@lead /erp/production/home?tab=steps >> [data-foms-home-steptab="assemble"]
+@lead /erp/production/home?tab=all >> [data-foms-home-view="changed"]
+@lead /erp/production/home?tab=all >> [data-foms-home-tog]
+@lead /erp/production/sheet/1 >> [data-foms-pc-sheet="cut"]
+@lead /erp/production/sheet/1 >> [data-foms-sheet-dwg-next]
+
+# [고치기]를 켜고 도면 목록 창에서 누르기. 줄마다 다시 받아 PC 꼴로 만든 뒤 스스로 켠다. 이미 켜졌으면 한 번 더 받기만 한다.
+@lead /erp/production/home?day=2026-12-17 >> [data-foms-home-reload] >> [data-foms-prod-edit="on"], .is-editing [data-foms-home-reload] >> [data-foms-pc-editband]
+@lead /erp/production/home?day=2026-12-17 >> [data-foms-home-reload] >> [data-foms-prod-edit="on"], .is-editing [data-foms-home-reload] >> [data-foms-pc-sheet="cut"]
+@lead /erp/production/home?day=2026-12-17 >> [data-foms-home-reload] >> [data-foms-prod-edit="on"], .is-editing [data-foms-home-reload] >> [data-foms-pc-sheet="cut"] >> [data-foms-pc-sheet-rows] button
+@lead /erp/production/home?day=2026-12-17 >> [data-foms-home-reload] >> [data-foms-prod-edit="on"], .is-editing [data-foms-home-reload] >> [data-foms-prod-edit="off"] >> [data-foms-pc-viewonly]
+@lead /erp/production/sheet/7 >> [data-foms-pc-sheet="cut"]

@@ -84,7 +84,13 @@ export class Drawer {
   }
 
   toggleFold(name: string): void {
-    if (!this.view.opened.delete(name)) this.view.opened.add(name);
+    if (this.view.opened.delete(name)) {
+      this.draw();
+      return;
+    }
+    this.view.opened.add(name);
     this.draw();
+    // 아래쪽 줄을 펼치면 처리 단추가 화면 밖에 있을 수 있다.
+    this.element.querySelector(`[data-mytask-key="${CSS.escape(name)}"]`)?.scrollIntoView({ block: 'nearest' });
   }
 }

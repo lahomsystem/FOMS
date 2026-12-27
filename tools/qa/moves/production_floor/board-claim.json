@@ -1,0 +1,75 @@
+{
+  "moves": {
+    "frontend/production_floor/board/claim-dates.ts": {
+      "from": [
+        "static/js/production/foms-production-parts-claim.js:dayNum as dayNumber",
+        "static/js/production/foms-production-parts-claim.js:kst",
+        "static/js/production/foms-production-parts-claim.js:md as monthDay",
+        "static/js/production/foms-production-parts-claim.js:hm as hourMinute",
+        "static/js/production/foms-production-parts-claim.js:sinceText",
+        "static/js/production/foms-production-parts-claim.js:handedText",
+        "static/js/production/foms-production-parts-claim.js:sinceAt",
+        "static/js/production/foms-production-parts-claim.js:heldNote"
+      ]
+    },
+    "frontend/production_floor/board/claim-block.ts": {
+      "from": [
+        "static/js/production/foms-production-parts-claim.js:PRE_PARTS as BEFORE_INSPECT",
+        "static/js/production/foms-production-parts-claim.js:josa",
+        "static/js/production/foms-production-parts-claim.js:preLeft as unfinished",
+        "static/js/production/foms-production-parts-claim.js:block as blockOf",
+        "static/js/production/foms-production-parts-claim.js:chip as lockedButton",
+        "static/js/production/foms-production-parts-claim.js:blockChip as blockButton"
+      ]
+    },
+    "frontend/production_floor/board/claim-cells.ts": {
+      "from": [
+        "static/js/production/foms-production-parts-claim.js:held as heldButton",
+        "static/js/production/foms-production-parts-claim.js:special as drawSpecial",
+        "static/js/production/foms-production-parts-claim.js:renderTag as drawTag",
+        "static/js/production/foms-production-parts-claim.js:setMarkAttrs",
+        "static/js/production/foms-production-parts-claim.js:recheck"
+      ]
+    },
+    "frontend/production_floor/board/claim-why.ts": {
+      "from": [
+        "static/js/production/foms-production-parts-claim.js:WHY_MS as OPEN_MS",
+        "static/js/production/foms-production-parts-claim.js:openWhy as opened",
+        "static/js/production/foms-production-parts-claim.js:whyTimer as closing",
+        "static/js/production/foms-production-parts-claim.js:hideWhy",
+        "static/js/production/foms-production-parts-claim.js:show",
+        "static/js/production/foms-production-parts-claim.js:notice as showNotice",
+        "static/js/production/foms-production-parts-claim.js:showWhy as toggleWhy",
+        "static/js/production/foms-production-parts-claim.js:busy as hasOpenWhy"
+      ]
+    },
+    "frontend/production_floor/board/claim-mine.ts": {
+      "from": [
+        "static/js/production/foms-production-parts-claim.js:setChip as setOpen",
+        "static/js/production/foms-production-parts-claim.js:focusCards",
+        "static/js/production/foms-production-parts-claim.js:shownPane",
+        "static/js/production/foms-production-parts-claim.js:oldMine",
+        "static/js/production/foms-production-parts-claim.js:gotoMine as goToMine",
+        "static/js/production/foms-production-parts-claim.js:arrive as focusOnArrival"
+      ]
+    },
+    "frontend/production_floor/board/give.ts": {
+      "from": [
+        "static/js/production/foms-production-parts-give.js:ASK_URL as PEOPLE_URL",
+        "static/js/production/foms-production-parts-give.js:ASK_MS as WAIT_MS",
+        "static/js/production/foms-production-parts-give.js:WAIT as WAITING",
+        "static/js/production/foms-production-parts-give.js:FAILED",
+        "static/js/production/foms-production-parts-give.js:ALONE as NOBODY_ELSE",
+        "static/js/production/foms-production-parts-give.js:plan as planOf",
+        "static/js/production/foms-production-parts-give.js:render as drawPeople",
+        "static/js/production/foms-production-parts-give.js:load as loadPeople"
+      ]
+    },
+    "frontend/production_floor/board/claim.ts": {
+      "from": [
+        "static/js/production/foms-production-parts-claim.js:@255 as onClick",
+        "static/js/production/foms-production-parts-claim.js:@266 as onKeydown"
+      ]
+    }
+  }
+}

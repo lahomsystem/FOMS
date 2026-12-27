@@ -1,0 +1,66 @@
+{
+  "moves": {
+    "frontend/as_board/reintake-sheet.ts": {
+      "about": "모바일 AS 카드의 [재접수 접수] 시트. 시트를 열어 직전 AS 를 보이고 칸을 비운다.",
+      "from": [
+        "static/js/cs/as-reintake-sheet.js:buildPrevLines as prevLines",
+        "static/js/cs/as-reintake-sheet.js:fillPrev",
+        "static/js/cs/as-reintake-sheet.js:resetForm",
+        "static/js/cs/as-reintake-sheet.js:fillWorkerOptions",
+        "static/js/cs/as-reintake-sheet.js:openSheet",
+        "static/js/cs/as-reintake-sheet.js:@296 as onClick",
+        "static/js/cs/as-reintake-sheet.js:@335 as onChange",
+        "static/js/cs/as-reintake-sheet.js:state as listenReintakeSheet"
+      ]
+    },
+    "frontend/as_board/reintake-submit.ts": {
+      "about": "재접수 시트의 접수 보내기. 접수 전 확인, 사진 올리기, 끝난 뒤 옮겨 가기를 맡는다.",
+      "from": [
+        "static/js/cs/as-reintake-sheet.js:SHEET_ID",
+        "static/js/cs/as-reintake-sheet.js:q as inSheet",
+        "static/js/cs/as-reintake-sheet.js:toast",
+        "static/js/cs/as-reintake-sheet.js:setStatus",
+        "static/js/cs/as-reintake-sheet.js:closeSheet",
+        "static/js/cs/as-reintake-sheet.js:incompleteTabUrl",
+        "static/js/cs/as-reintake-sheet.js:selectedBillingType as addBilling",
+        "static/js/cs/as-reintake-sheet.js:uploadPhotos",
+        "static/js/cs/as-reintake-sheet.js:submit as submitReintake"
+      ]
+    },
+    "frontend/as_board/drawing-request.ts": {
+      "about": "'AS도면' 칸의 [도면팀 부탁] 창. 열고 닫고, 사진을 담고, 적던 글을 기억한다.",
+      "from": [
+        "static/js/cs/as-dashboard-drawing-request.js:drafts as state",
+        "static/js/cs/as-dashboard-drawing-request.js:orderIdOf",
+        "static/js/cs/as-dashboard-drawing-request.js:files as pickedFiles",
+        "static/js/cs/as-dashboard-drawing-request.js:closePop",
+        "static/js/cs/as-dashboard-drawing-request.js:clipboardImages",
+        "static/js/cs/as-dashboard-drawing-request.js:addFiles",
+        "static/js/cs/as-dashboard-drawing-request.js:isFileDrag",
+        "static/js/cs/as-dashboard-drawing-request.js:position",
+        "static/js/cs/as-dashboard-drawing-request.js:openPop",
+        "static/js/cs/as-dashboard-drawing-request.js:@284 as onButtonClick",
+        "static/js/cs/as-dashboard-drawing-request.js:@295 as closeOnEscape"
+      ]
+    },
+    "frontend/as_board/drawing-request-window.ts": {
+      "about": "도면팀 부탁 창의 모양.",
+      "from": [
+        "static/js/cs/as-dashboard-drawing-request.js:MEMO_ID",
+        "static/js/cs/as-dashboard-drawing-request.js:el",
+        "static/js/cs/as-dashboard-drawing-request.js:actButton"
+      ]
+    },
+    "frontend/as_board/drawing-request-send.ts": {
+      "about": "도면팀 부탁 보내기. 부탁을 저장하고 사진을 올린 뒤 칸을 바꾼다.",
+      "from": [
+        "static/js/cs/as-dashboard-drawing-request.js:stateLink",
+        "static/js/cs/as-dashboard-drawing-request.js:settle",
+        "static/js/cs/as-dashboard-drawing-request.js:feedback",
+        "static/js/cs/as-dashboard-drawing-request.js:post",
+        "static/js/cs/as-dashboard-drawing-request.js:upload",
+        "static/js/cs/as-dashboard-drawing-request.js:send as sendRequest"
+      ]
+    }
+  }
+}

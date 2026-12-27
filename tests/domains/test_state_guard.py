@@ -38,7 +38,10 @@ _ALLOWLIST_PATH = _REPO_ROOT / "docs" / "harness" / "foms_state_writer_allowlist
 #: 그래도 EXTERNAL 로 둬야 하면 이 숫자를 **일부러** 올리고 까닭을 이 주석에 한 줄 남긴다.
 #: 2026-11-30: 커밋해 둔 인벤토리(JSON)와 `(경로, 줄 번호, 종류)` 로 견주던 것을 이 상수로 바꿨다 —
 #: 줄 번호가 밀릴 때마다 JSON 을 다시 커밋해야 했고, 자동 재생성이 새 EXTERNAL 을 기준으로 삼았다.
-_EXTERNAL_BASELINE = 19
+#: 19 에서 22 로 올린 까닭: 수정 제작이 단계를 쓰는 세 자리가 새 코드
+#: ``production_steps/service/rework.py`` 에도 있다. 옛 ``foms/api/production/orders.py`` 를
+#: 지우면 다시 19 로 내린다.
+_EXTERNAL_BASELINE = 22
 
 
 def _load_scanner():

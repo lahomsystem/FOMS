@@ -1,0 +1,157 @@
+# 과거 이력에서 부르는 읽기 주소. tools/qa/fixtures/board.py 자료와 함께 쓴다(주문 번호는 그 자료의 차례).
+#   python -X utf8 tools/qa/compare_area.py history <새 코드 폴더> api
+# 화면 이동(302)은 줄 끝에 번호를 적는다.
+
+# 화면 열기: 계정마다. 시공팀은 시공 화면으로, 협력사 계정은 협력사 화면으로 넘어간다
+/erp/history/
+@partner /erp/history/ => 302
+/erp/history => 308
+@cs_manager /erp/history/
+@sales /erp/history/
+@drawing /erp/history/
+@production /erp/history/
+@shipment /erp/history/
+@measure /erp/history/
+@freelancer /erp/history/
+@viewer /erp/history/
+@accounting /erp/history/
+@installer /erp/history/ => 302
+@as_installer /erp/history/ => 302
+@installer /erp/history/?view=fragment => 302
+
+# 내 것만 · 지난 주문 다 보기: 계정마다
+@cs_manager /erp/history/?mine=1&from_dashboard=1
+@sales /erp/history/?mine=1&from_dashboard=1
+@drawing /erp/history/?mine=1&from_dashboard=1
+@production /erp/history/?mine=1&from_dashboard=1
+@shipment /erp/history/?mine=1&from_dashboard=1
+@measure /erp/history/?mine=1&from_dashboard=1
+@freelancer /erp/history/?mine=1&from_dashboard=1
+@viewer /erp/history/?mine=1&from_dashboard=1
+@accounting /erp/history/?mine=1&from_dashboard=1
+/erp/history/?mine=1
+/erp/history/?mine=0
+@cs_manager /erp/history/?stage=COMPLETED
+@sales /erp/history/?stage=COMPLETED
+@drawing /erp/history/?stage=COMPLETED
+@production /erp/history/?stage=COMPLETED
+@shipment /erp/history/?stage=COMPLETED
+@measure /erp/history/?stage=COMPLETED
+@freelancer /erp/history/?stage=COMPLETED
+@viewer /erp/history/?stage=COMPLETED
+@accounting /erp/history/?stage=COMPLETED
+
+# 찾는 말: 현황판에서 넘어온 것(from_dashboard) · 검색 창에서 넘어온 것(from_search)
+/erp/history/?q=%EC%8B%9C%ED%97%98%EC%86%90%EB%8B%98%EA%B3%BC%EC%9E%85%EA%B8%88&from_dashboard=1
+/erp/history/?q=%EC%8B%9C%ED%97%98%EC%86%90%EB%8B%98%EA%B3%BC%EC%9E%85%EA%B8%88&from_search=1
+/erp/history/?q=%EC%8B%9C%ED%97%98%EC%A7%80%EB%82%9C%EB%8B%A8%EA%B3%84MEASURE&from_dashboard=1
+/erp/history/?q=%EC%8B%9C%ED%97%98%EC%A7%80%EB%82%9C%EB%8B%A8%EA%B3%84MEASURE&from_search=1
+/erp/history/?q=%E3%85%85%E3%85%8E%E3%85%85%E3%84%B4&from_dashboard=1
+/erp/history/?q=%E3%85%85%E3%85%8E%E3%85%85%E3%84%B4&from_search=1
+/erp/history/?q=%E3%85%8E%E3%84%B4%E3%85%83%E3%85%85%E3%85%8E&from_dashboard=1
+/erp/history/?q=%E3%85%8E%E3%84%B4%E3%85%83%E3%85%85%E3%85%8E&from_search=1
+/erp/history/?q=%E3%84%B1%E3%84%B4&from_dashboard=1
+/erp/history/?q=%E3%84%B1%E3%84%B4&from_search=1
+/erp/history/?q=%E3%85%8B%E3%85%8B%E3%85%8B&from_dashboard=1
+/erp/history/?q=%E3%85%8B%E3%85%8B%E3%85%8B&from_search=1
+/erp/history/?q=%EC%8B%9C%ED%97%98%EC%86%90%EB%8B%98%20%EA%B3%BC%EC%9E%85%EA%B8%88&from_dashboard=1
+/erp/history/?q=%EC%8B%9C%ED%97%98%EC%86%90%EB%8B%98%20%EA%B3%BC%EC%9E%85%EA%B8%88&from_search=1
+/erp/history/?q=%EC%A0%9C%EC%A3%BC%20%EC%98%9B%EC%A7%91&from_dashboard=1
+/erp/history/?q=%EC%A0%9C%EC%A3%BC%20%EC%98%9B%EC%A7%91&from_search=1
+/erp/history/?q=%23146&from_dashboard=1
+/erp/history/?q=%23146&from_search=1
+/erp/history/?q=146&from_dashboard=1
+/erp/history/?q=146&from_search=1
+/erp/history/?q=010-0000-6655&from_dashboard=1
+/erp/history/?q=010-0000-6655&from_search=1
+/erp/history/?q=010%200000%206655&from_dashboard=1
+/erp/history/?q=010%200000%206655&from_search=1
+/erp/history/?q=6655&from_dashboard=1
+/erp/history/?q=6655&from_search=1
+/erp/history/?q=02-000-1234&from_dashboard=1
+/erp/history/?q=02-000-1234&from_search=1
+/erp/history/?q=%EC%97%86%EB%8A%94%EB%A7%90&from_dashboard=1
+/erp/history/?q=%EC%97%86%EB%8A%94%EB%A7%90&from_search=1
+/erp/history/?q=%EA%B0%80&from_dashboard=1
+/erp/history/?q=%EA%B0%80&from_search=1
+/erp/history/?q=%20%20%ED%95%98%EB%82%98%EB%BF%90%EC%8B%9C%ED%97%98%20%20&from_dashboard=1
+/erp/history/?q=%20%20%ED%95%98%EB%82%98%EB%BF%90%EC%8B%9C%ED%97%98%20%20&from_search=1
+/erp/history/?q=%3Cb%3E&from_dashboard=1
+/erp/history/?q=%3Cb%3E&from_search=1
+/erp/history/?q=%25&from_dashboard=1
+/erp/history/?q=%25&from_search=1
+/erp/history/?q=_&from_dashboard=1
+/erp/history/?q=_&from_search=1
+/erp/history/?q=%27&from_dashboard=1
+/erp/history/?q=%27&from_search=1
+/erp/history/?q=%EC%8B%9C%ED%97%98%EC%A7%80%EC%9A%B4%EC%86%90%EB%8B%98CONSTRUCTION&from_dashboard=1
+/erp/history/?q=%EC%8B%9C%ED%97%98%EC%A7%80%EC%9A%B4%EC%86%90%EB%8B%98CONSTRUCTION&from_search=1
+/erp/history/?q=%EC%8B%9C%ED%97%98%EC%86%90%EB%8B%98%EB%AC%B4%EB%A6%AC&from_dashboard=1
+/erp/history/?q=%EC%8B%9C%ED%97%98%EC%86%90%EB%8B%98%EB%AC%B4%EB%A6%AC&from_search=1
+
+# 찾는 말만 있으면 요즘 주문은 현황판으로 넘어가고, 지난 주문만 걸리면 이력에 남는다
+/erp/history/?q=%EA%B0%80%EB%82%98%EB%8B%A4%EC%8B%9C%ED%97%98 => 302
+/erp/history/?q=%EC%8B%9C%ED%97%98%EC%86%90%EB%8B%98%EB%8B%A8%EA%B3%84DRAWING => 302
+/erp/history/?q=%EB%B6%80%EC%82%B0 => 302
+/erp/history/?q=%ED%95%98%EB%82%98%EB%BF%90%EC%8B%9C%ED%97%98
+/erp/history/?q=%EC%A0%9C%EC%A3%BC%20%EC%98%9B%EC%A7%91
+/erp/history/?q=%EC%97%86%EB%8A%94%EB%A7%90
+/erp/history/?q=%E3%84%B1%E3%84%B4%E3%84%B7
+/erp/history/?q=6655
+/erp/history/?q=%EB%B6%80%EC%82%B0&view=fragment => 302
+/erp/history/?q=%EB%B6%80%EC%82%B0&page=1 => 302
+/erp/history/?q=%EB%B6%80%EC%82%B0&page=2
+/erp/history/?q=%EB%B6%80%EC%82%B0&mine=1
+/erp/history/?q=%EB%B6%80%EC%82%B0&stage=DRAWING
+/erp/history/?search=%ED%95%98%EB%82%98%EB%BF%90%EC%8B%9C%ED%97%98
+@freelancer /erp/history/?q=%EB%B6%80%EC%82%B0
+
+# 단계
+/erp/history/?stage=RECEIVED
+/erp/history/?stage=MEASURE
+/erp/history/?stage=DRAWING
+/erp/history/?stage=CONFIRM
+/erp/history/?stage=PRODUCTION
+/erp/history/?stage=CONSTRUCTION
+/erp/history/?stage=CS
+/erp/history/?stage=COMPLETED
+/erp/history/?stage=AS
+/erp/history/?stage=AS_RECEIVED
+/erp/history/?stage=AS_COMPLETED
+/erp/history/?stage=%EC%97%86%EB%8A%94%EB%8B%A8%EA%B3%84
+/erp/history/?stage=%20MEASURE%20&date_from=%202026-03-01%20
+
+# 날짜
+/erp/history/?date_from=2026-03-01
+/erp/history/?date_to=2026-03-10
+/erp/history/?date_from=2026-03-05&date_to=2026-03-10
+/erp/history/?date_from=2026-03-10&date_to=2026-03-05
+/erp/history/?date_from=2026-12-01
+
+# 쪽 넘기기
+/erp/history/?stage=COMPLETED&page=1
+/erp/history/?stage=COMPLETED&page=2
+/erp/history/?stage=COMPLETED&page=3
+/erp/history/?stage=COMPLETED&page=4
+/erp/history/?stage=COMPLETED&page=0
+/erp/history/?stage=COMPLETED&page=-1
+/erp/history/?stage=COMPLETED&page=99
+/erp/history/?stage=COMPLETED&page=x
+/erp/history/?stage=COMPLETED&page=
+/erp/history/?page=2
+
+# 조각만 받기
+/erp/history/?view=fragment
+/erp/history/?view=fragment&stage=COMPLETED&page=2
+/erp/history/?view=fragment&q=%EC%97%86%EB%8A%94%EB%A7%90
+
+# 여럿을 함께
+/erp/history/?stage=COMPLETED&date_from=2026-03-05&q=%EB%AC%B4%EB%A6%AC&page=2
+@sales /erp/history/?mine=1&stage=COMPLETED&date_to=2026-03-10
+/erp/history/?stage=DRAWING&date_from=2026-03-01&from_dashboard=1&q=%EC%8B%9C%ED%97%98
+
+# 협력사 고르기. 고른 값이 쿠키에 남으므로 맨 끝에 둔다
+/erp/history/?partner_org=1&stage=COMPLETED
+/erp/history/?stage=CONSTRUCTION
+/erp/history/?q=%EC%8B%9C%ED%97%98%ED%98%91%EB%A0%A5 => 302
+/erp/history/?partner_org=&stage=COMPLETED

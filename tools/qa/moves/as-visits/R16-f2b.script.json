@@ -1,0 +1,53 @@
+{
+  "moves": {
+    "frontend/as_board/attachment-order.ts": {
+      "about": "올리기 전의 사진 차례를 정하는 칸. 끌어 놓기 · 앞뒤 단추 · 빼기로 차례를 바꾼다. 주문 화면과 협력사 화면도 같은 이름으로 부른다.",
+      "from": [
+        "static/js/cs/as-attachment-order.js:escapeHtml",
+        "static/js/cs/as-attachment-order.js:revokeUrls",
+        "static/js/cs/as-attachment-order.js:toItem",
+        "static/js/cs/as-attachment-order.js:moveItem",
+        "static/js/cs/as-attachment-order.js:mount"
+      ]
+    },
+    "frontend/as_board/columns.ts": {
+      "about": "PC 표의 열 너비를 끌어서 조절하고 기억한다. 기본 너비는 CSS 가 갖고, 손으로 바꾼 너비만 덮는다.",
+      "from": [
+        "static/js/cs/as-dashboard-columns.js:TABLE_ID",
+        "static/js/cs/as-dashboard-columns.js:STORAGE_KEY",
+        "static/js/cs/as-dashboard-columns.js:RESET_BTN_ID",
+        "static/js/cs/as-dashboard-columns.js:DESKTOP_MIN_WIDTH",
+        "static/js/cs/as-dashboard-columns.js:MIN_WIDTHS",
+        "static/js/cs/as-dashboard-columns.js:loadSavedWidths",
+        "static/js/cs/as-dashboard-columns.js:saveWidths",
+        "static/js/cs/as-dashboard-columns.js:DESKTOP_MQ",
+        "static/js/cs/as-dashboard-columns.js:isDesktop",
+        "static/js/cs/as-dashboard-columns.js:getCols",
+        "static/js/cs/as-dashboard-columns.js:applySavedWidths",
+        "static/js/cs/as-dashboard-columns.js:collectWidths",
+        "static/js/cs/as-dashboard-columns.js:onHandlePointerDown",
+        "static/js/cs/as-dashboard-columns.js:bindHandles",
+        "static/js/cs/as-dashboard-columns.js:init as fitColumns"
+      ]
+    },
+    "frontend/as_board/camera-bar.ts": {
+      "about": "휴대폰의 바로 찍기 줄. 촬영 단추로 창을 열고 닫으며, 사진 고르기는 공용 도구에 맡긴다.",
+      "from": [
+        "static/js/foms/as-camera-bar.js:initAsCameraBar as wireCameraBar"
+      ]
+    },
+    "frontend/as_board/tablet-compare.ts": {
+      "about": "태블릿 가로 AS 전후 대조 카드의 일정 변경 · AS 완료 단추와 방문일 글.",
+      "from": [
+        "static/js/foms/tablet-as-compare.js:todayKstIso",
+        "static/js/foms/tablet-as-compare.js:showToast",
+        "static/js/foms/tablet-as-compare.js:findCard",
+        "static/js/foms/tablet-as-compare.js:openReschedule",
+        "static/js/foms/tablet-as-compare.js:markCardComplete",
+        "static/js/foms/tablet-as-compare.js:completeAs",
+        "static/js/foms/tablet-as-compare.js:syncVisitDateText",
+        "static/js/foms/tablet-as-compare.js:@138 as onClick"
+      ]
+    }
+  }
+}

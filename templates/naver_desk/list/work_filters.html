@@ -1,0 +1,59 @@
+{# 처리할 집을 거르고 찾는 칸.
+#}    {# 처리 목록은 하나다. 칩은 같은 목록을 거르기만 한다. #}
+
+    {# 늘어놓기는 서버가 한다. 한도(WORK_GROUP_LIMIT)로 자르기 전에 늘어놓아야 급한 집이 잘리지 않는다. 찾기는 화면이 지금 목록 안에서만 한다. #}
+    <div class="wb-bar wb-bar--tools">
+        {# 칩은 낱개 단추로, 늘어놓는 차례는 붙은 단추로 그려 모양으로 가른다. #}
+        <span class="wb-chips" role="group" aria-label="목록 필터">
+        {% for key, label in [('all', '전체'), ('place', '발주확인 할 차례'),
+                              ('rel', '추가결제·재결제'), ('claim', '취소·반품')] %}
+        <a class="wb-chip{{ ' wb-chip--danger' if key == 'claim' else '' }}"
+           data-filter="{{ key }}"
+           aria-pressed="{{ 'true' if active_filter == key else 'false' }}"
+           {# '전체'는 목록 줄 수라 탭의 수보다 클 수 있다. 까닭을 붙인다. #}
+           {% if key == 'all' %}title="목록의 모든 주문입니다 — 처리 수에서 뺀 취소·반품 주문도 들어 있습니다."{% endif %}
+           href="{{ url_for('admin.naver_ingest_triage', tab='work', f=key) }}">
+            {{ label }} <b class="wb-chip__n">{{ filter_counts.get(key, 0) }}주문</b>
+        </a>
+        {% endfor %}
+        </span>
+        <span class="wb-bar__sep" aria-hidden="true"></span>
+        <span class="wb-tools__label">정렬</span>
+        <span class="wb-seg" role="group" aria-label="정렬">
+        {# 폰은 짧은 이름을 써서 차례와 찾기를 한 줄에 둔다. #}
+        {% for key, label, short, hint in [
+            ('new', '접수순', '접수순', '최근에 들어온 주문부터'),
+            ('due', '발송기한 임박순', '기한순', '기한이 가까운 주문부터 — 기한을 넘기면 네이버가 자동 취소할 수 있다')] %}
+        <a class="wb-sort" data-sort="{{ key }}"
+           aria-pressed="{{ 'true' if active_sort == key else 'false' }}"
+           title="{{ hint }}"
+           href="{{ url_for('admin.naver_ingest_triage', tab='work', f=active_filter, s=key) }}">{% if short != label %}<span class="wb-dk">{{ label }}</span><span class="wb-ph">{{ short }}</span>{% else %}{{ label }}{% endif %}</a>
+        {% endfor %}
+        </span>
+        <span class="wb-bar__spacer"></span>
+        {# 이름표를 남긴다. 안내 글만 두면 글자를 치는 순간 무엇을 찾는 칸인지 사라진다. #}
+        <label class="wb-find">
+            <span class="wb-find__label">찾기</span>
+            <input type="search" id="wb-find" class="wb-find__input" autocomplete="off"
+                   placeholder="이 목록에서 · 고객명 · 주문번호 · 제품"
+                   data-phone-placeholder="이름·주문번호·제품"
+                   aria-label="이 목록에서 찾기">
+        </label>
+        <span class="wb-find__note" id="wb-find-note" role="status" aria-live="polite"></span>
+    </div>
+
+    {# 고른 것이 있을 때만 보이는 막대. 아무것도 고르지 않고 눌러 전체에 보내는 일이 없게 한다. '전부 선택'은 막대가 숨으면 누를 수 없어 여기에 두지 않는다. #}
+    <div class="wb-bulk" id="wb-bulk">
+        {# 폰은 한 줄로 줄인다. #}
+        <span class="wb-bulk__n"><b id="wb-bulk-n">0</b>주문<span class="wb-dk"> 선택됨</span></span>
+        <button type="button" class="btn btn-primary btn-sm" id="wb-bulk-submit"
+                data-bs-toggle="modal" data-bs-target="#wb-modal-bulk">
+            <span class="wb-dk">선택한 주문 </span>발주확인 보내기
+        </button>
+        <button type="button" class="btn btn-outline-secondary btn-sm" id="wb-bulk-clear"
+                aria-label="고른 것 모두 풀기"><span class="wb-dk">선택 해제</span><span class="wb-ph" aria-hidden="true">×</span></button>
+        {# 여러 집을 보낼 때는 되풀이해 묻지 않는다. 진행을 글로 남기고 잠시 뒤 화면을 한 번 다시 읽는다. #}
+        <span class="wb-bulk__note" id="wb-bulk-note" role="status" aria-live="polite"></span>
+        <span class="wb-bulk__spacer"></span>
+    </div>
+

@@ -1,0 +1,13 @@
+# 현황판의 빠르기를 잴 주소. PC 와 휴대폰(--phone)을 따로 잰다.
+#   python -X utf8 tools/qa/speed_pair.py --old <옛 폴더> --new <새 폴더> --data board --urls tools/qa/urls/board_speed.txt
+/erp/dashboard
+/erp/dashboard?view=fragment
+/erp/dashboard?view=queue
+/erp/dashboard?stage=DRAWING
+/erp/dashboard?sort=amount
+/erp/dashboard?page=2
+@sales /erp/dashboard
+/erp/dashboard/field-calendar?month=2026-12
+/erp/dashboard/field-ops?date=2026-12-16
+/erp/dashboard/construction-day-counts?month=2026-12
+/erp/dashboard/tablet-sheet/169

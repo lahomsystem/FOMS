@@ -1,0 +1,20 @@
+{
+  "moves": {
+    "frontend/production_floor/defects/defects-end.ts": {
+      "from": [
+        "static/js/production/foms-production-defects.js:clear as empty",
+        "static/js/production/foms-production-defects.js:actButton",
+        "static/js/production/foms-production-defects.js:paint",
+        "static/js/production/foms-production-defects.js:swap as paintAhead"
+      ]
+    },
+    "frontend/production_floor/defects/defects.ts": {
+      "from": [
+        "static/js/production/foms-production-defects.js:setStatus",
+        "static/js/production/foms-production-defects.js:nowLabel",
+        "static/js/production/foms-production-defects.js:send as save",
+        "static/js/production/foms-production-defects.js:openPhoto"
+      ]
+    }
+  }
+}

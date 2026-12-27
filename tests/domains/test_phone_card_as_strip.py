@@ -8,8 +8,8 @@ from __future__ import annotations
 
 from flask import render_template
 
-from foms.services.orders.as_cycle_service import AS_IN_PROGRESS, AS_RECEIVED
 from foms.services.orders.as_open_label import AS_OPEN_LABEL, open_as_label
+from tests.support.as_visits_paths import AS_IN_PROGRESS, AS_RECEIVED
 
 TEMPLATE = "construction/partials/mobile_site_card.html"
 DONE = {"id": 6458, "customer": "가나다", "day": "2026-12-18", "drawing_missing": False, "phase": "done",

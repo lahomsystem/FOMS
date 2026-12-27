@@ -1,0 +1,164 @@
+{
+  "moves": {
+    "frontend/production_materials/lib/dom.ts": {
+      "from": [
+        "static/js/production/foms-production-materials-admin-api.js:el",
+        "static/js/production/foms-production-materials-admin-api.js:safeJsonParse"
+      ]
+    },
+    "frontend/production_materials/lib/words.ts": {
+      "from": [
+        "static/js/production/foms-production-materials-stats.js:T",
+        "static/js/production/foms-production-materials-stats.js:raw"
+      ]
+    },
+    "frontend/production_materials/admin/api.ts": {
+      "from": [
+        "static/js/production/foms-production-materials-admin-api.js:OFFLINE",
+        "static/js/production/foms-production-materials-admin-api.js:CATEGORY_LABEL",
+        "static/js/production/foms-production-materials-admin-api.js:CATEGORY_COLOR",
+        "static/js/production/foms-production-materials-admin-api.js:mdText",
+        "static/js/production/foms-production-materials-admin-api.js:call",
+        "static/js/production/foms-production-materials-admin-api.js:toastTimer",
+        "static/js/production/foms-production-materials-admin-api.js:toast"
+      ]
+    },
+    "frontend/production_materials/admin/cells.ts": {
+      "from": [
+        "static/js/production/foms-production-materials-admin-view.js:optionList",
+        "static/js/production/foms-production-materials-admin-view.js:field",
+        "static/js/production/foms-production-materials-admin-view.js:switchBox",
+        "static/js/production/foms-production-materials-admin-view.js:chipsCell",
+        "static/js/production/foms-production-materials-admin-view.js:byText",
+        "static/js/production/foms-production-materials-admin-view.js:cell",
+        "static/js/production/foms-production-materials-admin-view.js:stateText"
+      ]
+    },
+    "frontend/production_materials/admin/tables.ts": {
+      "from": [
+        "static/js/production/foms-production-materials-admin-view.js:row",
+        "static/js/production/foms-production-materials-admin-view.js:filterBar",
+        "static/js/production/foms-production-materials-admin-view.js:countText",
+        "static/js/production/foms-production-materials-admin-view.js:table",
+        "static/js/production/foms-production-materials-admin-view.js:freeTable",
+        "static/js/production/foms-production-materials-admin.js:message as messageRow"
+      ]
+    },
+    "frontend/production_materials/admin/desk.ts": {
+      "from": [
+        "static/js/production/foms-production-materials-admin.js:SAVED",
+        "static/js/production/foms-production-materials-admin.js:tidy"
+      ]
+    },
+    "frontend/production_materials/admin/main.ts": {
+      "from": [
+        "static/js/production/foms-production-materials-admin.js:bindNewForm"
+      ]
+    },
+    "frontend/production_materials/stats/words.ts": {
+      "from": [
+        "static/js/production/foms-production-materials-stats.js:num",
+        "static/js/production/foms-production-materials-stats.js:one",
+        "static/js/production/foms-production-materials-stats.js:pct",
+        "static/js/production/foms-production-materials-stats.js:periodName",
+        "static/js/production/foms-production-materials-stats.js:compareWord"
+      ]
+    },
+    "frontend/production_materials/stats/cards.ts": {
+      "from": [
+        "static/js/production/foms-production-materials-stats.js:drawCover",
+        "static/js/production/foms-production-materials-stats.js:kpi",
+        "static/js/production/foms-production-materials-stats.js:drawKpis"
+      ]
+    },
+    "frontend/production_materials/stats/tables.ts": {
+      "from": [
+        "static/js/production/foms-production-materials-stats.js:emptyRow",
+        "static/js/production/foms-production-materials-stats.js:cell",
+        "static/js/production/foms-production-materials-stats.js:overPill",
+        "static/js/production/foms-production-materials-stats.js:drawFamilies",
+        "static/js/production/foms-production-materials-stats.js:drawOver",
+        "static/js/production/foms-production-materials-stats.js:drawModels"
+      ]
+    },
+    "frontend/production_materials/stats/main.ts": {
+      "from": [
+        "static/js/production/foms-production-materials-stats.js:draw"
+      ]
+    },
+    "frontend/production_materials/sheet/categories.ts": {
+      "from": [
+        "static/js/production/foms-production-materials-view.js:CATS as CATEGORIES",
+        "static/js/production/foms-production-materials-view.js:CAT_WORD as WORD",
+        "static/js/production/foms-production-materials-view.js:CAT_CLS as COLOR",
+        "static/js/production/foms-production-materials-view.js:catWord as categoryWord",
+        "static/js/production/foms-production-materials-view.js:catCls as categoryColor"
+      ]
+    },
+    "frontend/production_materials/sheet/state.ts": {
+      "from": [
+        "static/js/production/foms-production-materials-view.js:stepOf",
+        "static/js/production/foms-production-materials-view.js:round1",
+        "static/js/production/foms-production-materials-view.js:isEtc",
+        "static/js/production/foms-production-materials-view.js:pinnedNow",
+        "static/js/production/foms-production-materials-view.js:P as materialOf",
+        "static/js/production/foms-production-materials-view.js:val as amountOf",
+        "static/js/production/foms-production-materials-view.js:shown",
+        "static/js/production/foms-production-materials-view.js:tally as usedLines",
+        "static/js/production/foms-production-materials.js:emptyState",
+        "static/js/production/foms-production-materials.js:fromSheet",
+        "static/js/production/foms-production-materials.js:payload",
+        "static/js/production/foms-production-materials.js:sig as signature",
+        "static/js/production/foms-production-materials.js:dirty as isDirty"
+      ]
+    },
+    "frontend/production_materials/sheet/rows.ts": {
+      "from": [
+        "static/js/production/foms-production-materials-view.js:stepper",
+        "static/js/production/foms-production-materials-view.js:chips",
+        "static/js/production/foms-production-materials-view.js:bindChips",
+        "static/js/production/foms-production-materials-view.js:presetRow as materialRows",
+        "static/js/production/foms-production-materials-view.js:bindStep as drawRow",
+        "static/js/production/foms-production-materials-view.js:freeRow"
+      ]
+    },
+    "frontend/production_materials/sheet/draw.ts": {
+      "from": [
+        "static/js/production/foms-production-materials-view.js:drawList as drawSheets",
+        "static/js/production/foms-production-materials-view.js:showCur as scrollToCurrent"
+      ]
+    },
+    "frontend/production_materials/sheet/picker.ts": {
+      "from": [
+        "static/js/production/foms-production-materials-picker.js:UNITS",
+        "static/js/production/foms-production-materials-picker.js:R as find",
+        "static/js/production/foms-production-materials-picker.js:close as closePicker"
+      ]
+    },
+    "frontend/production_materials/sheet/requests.ts": {
+      "from": [
+        "static/js/production/foms-production-materials-picker.js:addToList",
+        "static/js/production/foms-production-materials.js:call",
+        "static/js/production/foms-production-materials.js:fetchAll as fetchSheets"
+      ]
+    },
+    "frontend/production_materials/sheet/cells.ts": {
+      "from": [
+        "static/js/production/foms-production-materials.js:dayOf",
+        "static/js/production/foms-production-materials.js:firstOf",
+        "static/js/production/foms-production-materials.js:paintCells"
+      ]
+    },
+    "frontend/production_materials/sheet/window.ts": {
+      "from": [
+        "static/js/production/foms-production-materials.js:modal as lastModal",
+        "static/js/production/foms-production-materials.js:load"
+      ]
+    },
+    "frontend/production_materials/sheet/main.ts": {
+      "from": [
+        "static/js/production/foms-production-materials.js:heads"
+      ]
+    }
+  }
+}

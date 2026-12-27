@@ -1,0 +1,26 @@
+# 생산 화면의 기능 스위치를 모두 껐을 때(재시공 · 자재 · 현장 알람 · 펜 기록 · 영어 화면 · 불량 모아 보기).
+#   python -X utf8 tools/qa/compare_area.py production_floor <새 코드 폴더> api --only api-off
+@lead /erp/production/home
+@lead /erp/production/home?day=2026-12-17
+@lead /erp/production/home?day=2026-12-19
+@lead /erp/production/home?tab=parts
+@lead /erp/production/home?tab=mine
+@lead /erp/production/home?tab=crew
+@lead /erp/production/home?tab=steps
+@lead /erp/production/home?tab=changes
+@lead /erp/production/home?tab=all
+@lead /erp/production/home?tab=defects
+@lead /erp/production/home?view=counts
+@cutter /erp/production/home?tab=mine
+@english /erp/production/home
+@english /erp/production/home?tab=mine
+@viewer /erp/production/home
+@admin /erp/production/home
+@lead /erp/production/sheet/1
+@lead /erp/production/sheet/4
+@lead /erp/production/sheet/7
+@lead /erp/production/sheet/9
+@lead /erp/production/sheet/12
+@lead /erp/production/sheet/24
+@english /erp/production/sheet/29
+@viewer /erp/production/sheet/1

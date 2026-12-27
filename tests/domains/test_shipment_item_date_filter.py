@@ -6,11 +6,7 @@
 
 from types import SimpleNamespace
 
-from foms.services.shipment_dashboard_helpers import (
-    order_spec_units,
-    visible_items_for_dates,
-    visible_spec_units,
-)
+from tests.support.ship_assign_paths import order_spec_units, visible_items_for_dates, visible_spec_units
 
 
 def _order(items, order_date="2026-07-30"):
