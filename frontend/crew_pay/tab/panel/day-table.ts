@@ -61,6 +61,7 @@ function tableRow(tab: Tab, person: Person, day: Day, row: TableRow, isFirst: bo
   const line: DayLine = row.line;
   const target = {
     order_id: line.order_id || null, item_ref: itemRefOf(row), item_name: line.item_name || null, customer_name: line.customer_name || '',
+    co_workers: row.kind === 'line' ? row.line.co_workers ?? [] : [],
   };
   const hidesExtra = row.kind === 'pending' && !isFirst && !extras.length;
   const node = add(make('tr', rowClass(row, isFirst)),

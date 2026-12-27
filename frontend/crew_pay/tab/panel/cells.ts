@@ -2,18 +2,18 @@
 
 import { add, chip, make, orderLink } from '../dom';
 import { openExtra } from '../entries/extra';
+import { openExtraFix, openExtraRemove } from '../entries/extra-fix';
 import type { ExtraTarget } from '../entries/extra-form';
 import type { ExtraLine } from '../entries/types';
 import type { DayLine } from '../line-types';
 import { canWrite } from '../state';
 import type { Tab } from '../state';
 import type { Day, Person } from '../types';
-import { shortDay, units, unitsExact, won } from '../words';
+import { units, unitsExact, won } from '../words';
 import { chipRow } from './as-cell';
 import { pickMarks } from './picks';
 import { remakeMarks } from './remake';
 import { dateCell, smallText, textButton } from './small-table';
-import { askToUndo } from './undo';
 
 const SVG = 'http://www.w3.org/2000/svg';
 
@@ -78,15 +78,14 @@ function extraText({ label, qty, order_id: orderId, amount }: ExtraLine, target:
 }
 
 function extraRow(tab: Tab, person: Person, day: string, extra: ExtraLine, target: ExtraTarget): HTMLSpanElement {
-  const { amount, entry_id: entryId, reason } = extra;
+  const { split, reason } = extra;
   const row = make('span', 's-ipp-xline', extraText(extra, target));
+  if (Number(split?.people) > 1) add(row, ' ', make('span', 's-ipp-small s-ipp-split', `${won(split?.total)}원을 ${split?.people}명이 나눔`));
   if (reason) add(row, ' ', smallText(reason));
-  if (!canWrite(tab) || !entryId) return row;
-  return add(row, ' ', textButton('s-ipp-addbtn s-ipp-undo', '빼기', () => askToUndo(tab, entryId, {
-    title: '추가 금액 빼기',
-    context: [`${person.worker} · ${shortDay(day)} · ${won(amount)}원`],
-    okText: '빼기',
-  })));
+  if (!canWrite(tab) || !extra.entry_id) return row;
+  return add(row,
+    ' ', textButton('s-ipp-addbtn s-ipp-undo', '고치기', () => openExtraFix(tab, person, day, extra, target)),
+    ' ', textButton('s-ipp-addbtn s-ipp-undo', '빼기', () => openExtraRemove(tab, person, day, extra)));
 }
 
 export function extraCell(tab: Tab, person: Person, day: string, extras: readonly ExtraLine[], target: ExtraTarget): HTMLTableCellElement {

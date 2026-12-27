@@ -345,13 +345,16 @@ def _replaced_row(db, replaces: Any, values: dict[str, Any]) -> InstallerPayEntr
     return old
 
 
-def create_entry(db, payload: Any, *, actor_user_id: int) -> tuple[InstallerPayEntry, Optional[InstallerPayEntry]]:
+def create_entry(db, payload: Any, *, actor_user_id: int,
+                 snapshot: Optional[dict[str, Any]] = None) -> tuple[InstallerPayEntry, Optional[InstallerPayEntry]]:
     """줄 입력 한 건을 넣는다 → ``(새 행, 무효로 돌린 앞 행 또는 None)``. 커밋은 부르는 쪽.
 
     ``payload["replaces"]`` 가 있으면 그 행을 무효로 돌린 뒤 새 행을 넣는다. 둘은 같은 트랜잭션이라 새 행이 거절되면(겹침 ·
     마감 등) 부르는 쪽이 롤백해 앞 행이 그대로 산다. 잠금 · 마감 확인은 맨 앞에서 한다.
     """
     values = parse_entry(payload)
+    if snapshot is not None:   # 서버가 붙이는 표시(추가 금액 나누기 묶음) — 화면이 보낸 값이 아니다
+        values["snapshot"] = snapshot
     settings = _lock_then_check_month(db, values["work_date"])
     if values["kind"] == "ADVANCE" and (block := advance_block(db, values["work_date"], today=datetime_kst.get_today_kst())):
         raise EntryError(*block)

@@ -67,3 +67,15 @@ export function field(text: string, box: HTMLElement, unit = ''): HTMLDivElement
 export function fieldHelp(text = '', blocked = false): HTMLParagraphElement {
   return make('p', `s-ip-fld-help${blocked ? ' is-need' : ''}`, text);
 }
+
+/** 하나만 고르는 칸. */
+export function radio(name: string, value: string, text: string, checked = false): HTMLLabelElement {
+  const box = make('input');
+  box.type = 'radio';
+  box.name = name;
+  box.value = value;
+  box.checked = checked;
+  return add(make('label', 's-ip-mode'), box, make('span', '', text));
+}
+
+export const checkedIn = (box: ParentNode): string => box.querySelector<HTMLInputElement>('input:checked')?.value ?? '';

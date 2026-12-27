@@ -20,4 +20,7 @@ export interface ExtraLine {
   created_by?: string | null;
   reason?: string | null;
   entry_id?: number | null;
+  extra_key?: string | null;
+  /** 함께 시공한 분과 나눠 넣었으면 그 근거. `alone` 은 나눈 뒤 이 사람 것만 따로 고친 것이다. */
+  split?: { total: number | null; people: number | null; alone: boolean } | null;
 }

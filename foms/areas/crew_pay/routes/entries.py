@@ -5,8 +5,8 @@ from __future__ import annotations
 import logging
 
 from foms.areas.crew_pay.routes.access import accounting_user, ok, request_body, save_or_refuse
-from foms.areas.crew_pay.service.co_install import create_entries
 from foms.areas.crew_pay.service.entries import entry_dict, set_manual_distance, void_entry
+from foms.areas.crew_pay.service.extra_split import create_lines, void_extra_group
 from foms.areas.crew_pay.service import live_cache
 from models import SecurityLog
 
@@ -37,7 +37,7 @@ def api_create_entry():
     body = request_body()
 
     def work(db):
-        pairs = create_entries(db, body, actor_user_id=int(actor.id))
+        pairs = create_lines(db, body, actor_user_id=int(actor.id))
         for entry, old in pairs:
             _log(db, actor, "INSTALLER_PAY_ENTRY_CREATED", entry.id,
                  f"설치 시공비 줄 입력: {entry.kind} {entry.work_date.isoformat()}",
@@ -56,27 +56,34 @@ def api_create_entry():
     return ok({**first, "together": rest}, 201)
 
 
+def _void_one(db, entry_id: int, *, reason, actor_user_id: int) -> list:
+    return [void_entry(db, entry_id, reason=reason, actor_user_id=actor_user_id)]
+
+
 def api_void_entry(entry_id: int):
-    """줄 입력을 무효로 돌린다([자동으로 되돌리기]). 까닭 필수."""
+    """줄 입력을 무효로 돌린다([자동으로 되돌리기]). 까닭 필수. ``together`` 가 참이면 같이 나눈 추가 금액을 모두 뺀다."""
     actor, denied = accounting_user()
     if denied:
         return denied
-    reason = request_body().get("reason")
+    body = request_body()
+    reason = body.get("reason")
 
     def work(db):
-        entry = void_entry(db, entry_id, reason=reason, actor_user_id=int(actor.id))
-        _log(db, actor, "INSTALLER_PAY_ENTRY_VOIDED", entry.id,
-             f"설치 시공비 줄 입력 무효: {entry.kind} {entry.work_date.isoformat()}",
-             {"kind": entry.kind, "work_date": entry.work_date.isoformat(), "worker": entry.worker_name,
-              "order_id": entry.order_id, "item_ref": entry.item_ref, "reason": str(reason).strip(),
-              **_picked(entry)})
-        return entry
+        void = void_extra_group if body.get("together") is True else _void_one
+        entries = void(db, entry_id, reason=reason, actor_user_id=int(actor.id))
+        for entry in entries:
+            _log(db, actor, "INSTALLER_PAY_ENTRY_VOIDED", entry.id,
+                 f"설치 시공비 줄 입력 무효: {entry.kind} {entry.work_date.isoformat()}",
+                 {"kind": entry.kind, "work_date": entry.work_date.isoformat(), "worker": entry.worker_name,
+                  "order_id": entry.order_id, "item_ref": entry.item_ref, "reason": str(reason).strip(),
+                  **_picked(entry)})
+        return entries
 
-    entry, refused = save_or_refuse(logger, "[INSTALLER_PAY] 줄 입력 무효 실패", work)
+    entries, refused = save_or_refuse(logger, "[INSTALLER_PAY] 줄 입력 무효 실패", work)
     if refused:
         return refused
     live_cache.drop()   # 저장할 때와 같다 — 다음 달로 넘기는 가불도 바뀐다
-    return ok({"entry": entry_dict(entry)})
+    return ok({"entry": entry_dict(entries[0]), "together": [entry_dict(e) for e in entries[1:]]})
 
 
 def api_manual_distance():
