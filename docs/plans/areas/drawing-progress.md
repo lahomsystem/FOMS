@@ -4,12 +4,12 @@
 
 ## 여기까지 했고 다음은 이것
 
-**지금 하는 것**: 덩이 아홉은 옮기기 · 나누기 · 옛것과 견주기 · 관문이 모두 끝났다. 켠 스위치는 없다. 지금은 고치기 · 확인 덩이의 시험이 틀린 코드를 잡는지 뽑아 보고, 구역 마무리(가드 여섯 파일과 전체 smoke 한 번)를 한다.
+**지금 하는 것**: 덩이 아홉은 옮기기 · 나누기 · 옛것과 견주기 · 관문이 모두 끝났다. 켠 스위치는 없다. 지금은 고치기 · 확인 덩이의 시험이 틀린 코드를 잡는지 뽑아 본다.
 
 다음에 할 것:
 
 1. 고치기 · 확인의 틀린 사본을 뽑아 보고 뜻 있는 자리만 시험을 더한다.
-2. 가드 여섯 파일과 전체 smoke 를 한 번 돌리고, 이 글 맨 위에 "끝"이라고 적는다.
+2. 가드 여섯 파일(236개 통과)과 전체 smoke(도면 실패 없음)는 끝났다. 1번이 끝나면 이 글 맨 위에 "끝"이라고 적는다.
 
 ## 덩이마다 어디까지 왔나
 
@@ -19,7 +19,6 @@
 - `compare_area.py drawing_agent . all`: 갈래 6 · 같음 3 · 다름 3 · 못 돎 0. 다름 셋(14 · 14 · 4)은 모두 새 화면의 HTML 이 옛것과 다르게 적힌 것이고, PC · 태블릿 · 휴대폰 화면 견주기 셋은 같다.
 - `wrong_copies.py`: 틀리게 바꾼 277곳 가운데 275곳을 시험이 잡았다. 남은 둘은 바꿔도 결과가 같은 자리다(`routes/agent.py:74` 팀이 없는 사람의 기본 글자, `:78` 주소에서 온 번호는 비지 않음).
 - 검토(Opus): 켜는 것을 막을 다름 없음. 시험의 빈틈 둘은 메웠다.
-- 전체 smoke 는 도면 덩이를 모두 끝낸 뒤 한 번 더 돌린다.
 
 ### 덩이 drawing_workbench 끝
 
@@ -291,7 +290,9 @@
 - `drawing_agent` 견주기: API 세 갈래에서 다른 것은 화면 HTML 뿐이고, 화면 세 갈래(PC · 태블릿 · 휴대폰)는 모두 같다
 - `drawing_pen` · `drawing_as` · `drawing_fix` 견주기: 셋 다 여섯 갈래(API · Postgres API · 막힌 주소 · PC · 태블릿 · 휴대폰)에서 다른 것 0, 못 돈 것 0. 알림 줄 코드를 `queries` 로 내린 뒤에는 as · fix 를 한 번 더 견준다
 - `ruff check .`: All checks passed / `import app`: APP_OK
-- `smoke_select.py --run`: 14 failed, 14058 passed, 146 skipped. 실패를 하나씩 살폈다.
+- 구역을 다 끝낸 뒤 `smoke_select.py --run`(12-27): 12 failed, 29308 passed, 216 skipped. 도면 시험은 하나도 없다. 실패한 파일만 다시 돌리니 158 passed · 1 failed 이고, 남은 하나(`test_settlement_channel_export_scope.py::test_stopping_partway_closes_the_database_cursor`)는 바탕에서도 난다. 나머지는 날짜 · 쿼리 수를 보는 시험인데, 돌던 사이 한국 시각으로 자정이 지났다.
+- 가드 여섯 파일을 한꺼번에(12-27): 236 passed.
+- 그 앞의 `smoke_select.py --run`: 14 failed, 14058 passed, 146 skipped. 실패를 하나씩 살폈다.
   - 바탕에서도 똑같이 나는 것 5: `test_settlement_channel_export_scope.py::test_stopping_partway_closes_the_database_cursor`, `test_mockup_compare_fill.py::test_outside_lets_only_look_files_through` 넷
   - 고쳐서 이제 지나가는 것 4: 알림 종류 명단, AS 기록 명단, 기록 없는 예외, 도면 알림 규칙의 자리. 앞의 둘과 마지막은 명단에 새 자리 한 줄씩을 더했다
   - 다시 돌리니 지나가는 것 2: `test_new_areas.py` · `test_drawing_workbench_production_tab.py`
