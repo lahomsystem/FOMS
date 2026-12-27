@@ -243,9 +243,12 @@ def phone_more(tab: Tab) -> None:
         tab.snap(f"바닥까지 {turn + 1}", 1500)
 
 
+# 옛 화면은 태그에 누를 때 할 일을 적었고, 새 화면은 이름만 적어 두고 스크립트가 듣는다. 눌러서 나온 결과로 견준다.
+PRESSED_BY = ("onclick", "onchange", "data-dw-assign-order", "data-dw-assign-picked", "data-dw-pick", "data-dw-pick-all",
+              "data-dw-pick-none", "data-dw-stay")
 LOOK = Look(page=BENCH, screen=Screen(
     whole=(".erp-pro", ".dwrd-root, [data-dwrd-root]", ".modal.show", VIEWER, "#erp-drawing-mobile-filter-drawer"), texts=(".erp-pro",),
-    unseen=("class", "style", "hidden"), styled=True, history=True), quiet=("/api/notices", "notif", "favicon"))
+    unseen=("class", "style", "hidden", *PRESSED_BY), styled=True, history=True), quiet=("/api/notices", "notif", "favicon"))
 RUNS = [
     *(Run(who, "pc", act) for who in ("drawing", "sales") for act in (board_views, board_days_and_cards)),
     *(Run("drawing", "pc", act) for act in (board_search, list_picks, list_filters, list_mine, drawer, board_leave_and_return)),
