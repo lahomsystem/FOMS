@@ -29,4 +29,4 @@ def profile() -> str | Response:
             return redirect(url_for("auth.profile"))
         except service.Refusal as refusal:
             flash(str(refusal), "error")
-    return render_template("auth/profile.html", user=user)
+    return render_template("account/profile.html", user=user)

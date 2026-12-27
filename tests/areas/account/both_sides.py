@@ -1,6 +1,6 @@
 """로그인 구역에 같은 요청을 옛 코드와 새 코드로 한 번씩 보내 견준다.
 
-견주는 것: 답(상태 · 머리글 · 글자) · 답을 받은 뒤의 세션 값 · SQL 문장과 값의 차례 · 커밋과 되감기 · 경고 글 · 끝난 뒤 모든 표의 내용.
+견주는 것: 답(상태 · 머리글 · 화면마다 싣는 줄을 뺀 글자) · 답을 받은 뒤의 세션 값 · SQL 문장과 값의 차례 · 커밋과 되감기 · 경고 글 · 끝난 뒤 모든 표의 내용.
 """
 
 from __future__ import annotations
@@ -17,6 +17,7 @@ from foms.platform import area_switch
 from foms.services import asset_urls
 from foms.services.security import session_guard
 from models import User
+from tests.areas.account.screen_text import NEW_FILES, screen_lines
 from tests.areas.ship_assign.both_ways import answer, first_differences, run_once
 
 PASSWORD = "Abcdef12"
@@ -89,6 +90,8 @@ class Visitor:
 
     def _note(self, response: Any) -> Seen:
         status, headers, text = answer(response)
+        headers = [pair for pair in headers if pair[0] != "Content-Length"]
+        text = "\n".join(screen_lines(text))
         with self._client.session_transaction() as login:
             session = list(login.items())
         self.seen.append(Seen(status, dict(headers), text, session))
@@ -130,7 +133,7 @@ class BothSides:
             limiter.reset()
         with self._monkeypatch.context() as patch:
             patch.setenv("FOMS_NEW_AREAS", areas)
-            patch.setattr(asset_urls, "_WARNED_MISSING", set())
+            patch.setattr(asset_urls, "_WARNED_MISSING", set(NEW_FILES))
             patch.setattr(area_switch, "_choose", watched)
             patch.setattr(os, "urandom", lambda length: b"s" * length)
             patch.setattr(security, "gen_salt", lambda length: "s" * length)

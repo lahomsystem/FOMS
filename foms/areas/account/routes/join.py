@@ -25,7 +25,7 @@ def register() -> str | Response:
             return redirect(url_for("auth.login"))
         except service.Refusal as refusal:
             flash(str(refusal), "error")
-    return render_template("auth/register.html", teams=TEAMS, is_bootstrap=is_first)
+    return render_template("account/register.html", teams=TEAMS, is_bootstrap=is_first)
 
 
 def password_reset_request() -> str | Response:
@@ -39,4 +39,4 @@ def password_reset_request() -> str | Response:
             flash("재설정 요청이 접수되었습니다. 관리자가 확인 후 처리합니다.", "success")
             return redirect(url_for("auth.login"))
         flash("아이디를 입력해주세요.", "error")
-    return render_template("auth/password_reset_request.html")
+    return render_template("account/password_reset_request.html")

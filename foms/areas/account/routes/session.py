@@ -47,7 +47,7 @@ def login() -> Page:
         flash(*check.notice)
         if check.is_locked:
             return _login_locked_response(next_url)
-    return render_template("auth/login.html", next_url=next_url)
+    return render_template("account/login.html", next_url=next_url)
 
 
 def _is_active_user(user_id: int) -> bool:
@@ -66,7 +66,7 @@ def _normalize_next_url(raw_next: str | None) -> str:
 def _login_locked_response(next_url: str) -> Page:
     """잠겼다고 답한다. 무엇 때문에 잠겼는지, 그 계정이 있는지는 알리지 않는다."""
     headers = {"Retry-After": str(login_lockout_seconds())}
-    return render_template("auth/login.html", next_url=next_url), 429, headers
+    return render_template("account/login.html", next_url=next_url), 429, headers
 
 
 def _sign_in(user: User) -> Response:

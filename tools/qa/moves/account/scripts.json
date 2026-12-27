@@ -1,0 +1,6 @@
+{
+  "moves": {
+    "frontend/account/main.ts": {"about": "내 정보 화면의 비밀번호 칸 검사.", "from": ["templates/auth/profile.html#1:@72 as onConfirmInput", "templates/auth/profile.html#1:@84 as onNewPasswordInput"]}
+  },
+  "screens": ["templates/account/profile.html"]
+}

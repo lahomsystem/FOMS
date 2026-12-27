@@ -23,12 +23,12 @@ function card(id: string, href = PANE(id), extra = ''): string {
 
 const CARDS = card('7') + card('8') + card('9', '') + '<p class="between">사이</p>';
 
-/** 새 화면 틀을 그대로 그린다. 옛 틀과 다른 곳은 스크립트 줄뿐이어야 한다. */
+/** 새 화면 틀을 그대로 그린다. 옛 틀과 다른 곳은 맨 위 시험이 본다. */
 function markup(cards: string): string {
   return readFileSync('templates/frame/split/shell.html', 'utf8')
     .replace(/\{#[\s\S]*?#\}/g, '')
     .replace("{% include 'frame/nav/side_tab.html' %}", '')
-    .replace("{% include 'partials/shared/foms_master_list.html' %}", `<div data-foms-master-list>${cards}</div>`)
+    .replace("{% include 'frame/pieces/master_list.html' %}", `<div data-foms-master-list>${cards}</div>`)
     .replace(/<script[\s\S]*?<\/script>/g, '');
 }
 
@@ -109,11 +109,14 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
-test('새 틀은 옛 틀과 주석 · 스크립트 줄 · 옆 메뉴 조각의 자리만 다르다', () => {
+test('새 틀은 옛 틀과 주석 · 스크립트 줄 · 부르는 조각 둘의 자리만 다르다', () => {
   const bare = (path: string) => readFileSync(path, 'utf8')
     .replace(/\r\n/g, '\n')
     .replace(/\{#[\s\S]*?#\}|<script[\s\S]*?<\/script>/g, '')
-    .replace("'partials/shared/foms_side_tab.html'", "'frame/nav/side_tab.html'");
+    .replace(/^\{% if area_is_new\('frame'\) %\}.*?\{% else %\}|\{% endif %\}\s*$/g, '')
+    .replace("'partials/shared/foms_side_tab.html'", "'frame/nav/side_tab.html'")
+    .replace("'partials/shared/foms_master_list.html'", "'frame/pieces/master_list.html'")
+    .trim();
   expect(bare('templates/frame/split/shell.html')).toBe(bare('templates/partials/shared/foms_split_shell.html'));
 });
 

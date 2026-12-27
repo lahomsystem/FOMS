@@ -360,24 +360,24 @@
   "routes": {
    "pairs": {
     "foms/web/auth/routes.py:_build_next_param → foms/areas/account/routes/session.py:_build_next_param": {"old": "00b4358ea206653d", "new": "", "verdict": "없어짐"},
-    "foms/web/auth/routes.py:_login_locked_response → foms/areas/account/routes/session.py:_login_locked_response": {"old": "b257ea99a5e9eae8", "new": "7842cc2279ef00d7", "verdict": "다름"},
+    "foms/web/auth/routes.py:_login_locked_response → foms/areas/account/routes/session.py:_login_locked_response": {"old": "b257ea99a5e9eae8", "new": "6e5ed4f30cb4e410", "verdict": "다름"},
     "foms/web/auth/routes.py:_normalize_next_url → foms/areas/account/routes/session.py:_normalize_next_url": {"old": "b8391b23a7247f2e", "new": "b22aeb5b1af39860", "verdict": "다름"},
     "foms/web/auth/routes.py:_note_login_failure → foms/areas/account/routes/session.py:_note_login_failure": {"old": "964a13181a1c6fbc", "new": "", "verdict": "없어짐"},
-    "foms/web/auth/routes.py:login → foms/areas/account/routes/session.py:login": {"old": "3d6799756180a915", "new": "7921ca733bc6f26c", "verdict": "다름", "dropped": "@auth_bp.route('/login', methods=['GET', 'POST'])"},
+    "foms/web/auth/routes.py:login → foms/areas/account/routes/session.py:login": {"old": "3d6799756180a915", "new": "ae20651d92a68cbf", "verdict": "다름", "dropped": "@auth_bp.route('/login', methods=['GET', 'POST'])"},
     "foms/web/auth/routes.py:logout → foms/areas/account/routes/session.py:logout": {"old": "a01a4aa896d2e7aa", "new": "2aadb1b39635bad3", "verdict": "다름", "dropped": "@auth_bp.route('/logout', methods=['POST'])"},
-    "foms/web/auth/routes.py:password_reset_request → foms/areas/account/routes/join.py:password_reset_request": {"old": "68ae0255eb590d72", "new": "8fcf76db8ee849e3", "verdict": "다름", "dropped": "@auth_bp.route('/password-reset/request', methods=['GET', 'POST'])"},
-    "foms/web/auth/routes.py:profile → foms/areas/account/routes/profile.py:profile": {"old": "aa0f264c6845b36f", "new": "ec723b57fa93604d", "verdict": "다름", "dropped": "@auth_bp.route('/profile', methods=['GET', 'POST'])"},
-    "foms/web/auth/routes.py:register → foms/areas/account/routes/join.py:register": {"old": "38bc16cfbdfd5666", "new": "4809bbf250883129", "verdict": "다름", "dropped": "@auth_bp.route('/register', methods=['GET', 'POST'])"},
+    "foms/web/auth/routes.py:password_reset_request → foms/areas/account/routes/join.py:password_reset_request": {"old": "68ae0255eb590d72", "new": "f7868ab61b100a61", "verdict": "다름", "dropped": "@auth_bp.route('/password-reset/request', methods=['GET', 'POST'])"},
+    "foms/web/auth/routes.py:profile → foms/areas/account/routes/profile.py:profile": {"old": "aa0f264c6845b36f", "new": "788fb1ed283119ff", "verdict": "다름", "dropped": "@auth_bp.route('/profile', methods=['GET', 'POST'])"},
+    "foms/web/auth/routes.py:register → foms/areas/account/routes/join.py:register": {"old": "38bc16cfbdfd5666", "new": "938d35adda7fb96a", "verdict": "다름", "dropped": "@auth_bp.route('/register', methods=['GET', 'POST'])"},
     "foms/web/auth/routes.py:switch_back → foms/areas/account/routes/session.py:switch_back": {"old": "1bc727b2fe3b5f1d", "new": "b67e056ad96c022c", "verdict": "다름", "dropped": "@auth_bp.route('/switch-back', methods=['POST'])"},
     "foms/web/auth/routes.py:switch_user → foms/areas/account/routes/session.py:switch_user": {"old": "4837f7ab100ee7a7", "new": "8c0abfb68cfa7ef0", "verdict": "다름", "dropped": "@auth_bp.route('/switch-user/<int:target_user_id>', methods=['POST'])"},
     "foms/web/auth/routes.py:update_last_login → foms/areas/account/routes/session.py:update_last_login": {"old": "75210991bf97503b", "new": "", "verdict": "없어짐"}
    },
    "reads": {
     "db.py": "e5b0397c25164962",
-    "foms/areas/account/__init__.py": "8bf01e50d69ca081",
-    "foms/areas/account/routes/join.py": "218b8a79846afb8f",
-    "foms/areas/account/routes/profile.py": "7d40ef0d444f29ff",
-    "foms/areas/account/routes/session.py": "bf1cf51e945187a1",
+    "foms/areas/account/__init__.py": "6e3d758973728e20",
+    "foms/areas/account/routes/join.py": "1d5b967d34d13227",
+    "foms/areas/account/routes/profile.py": "ef4cd94b7639be4a",
+    "foms/areas/account/routes/session.py": "7389677538e48cbb",
     "foms/areas/account/service.py": "3998ea5ae9b51a09",
     "foms/core/access.py": "d4e1b42c7401e183",
     "foms/core/auth.py": "aea96e5020a6cde4",
@@ -396,6 +396,25 @@
    },
    "rest": {},
    "text": "f1720f640c97936b"
+  },
+  "scripts": {
+   "pairs": {
+    "templates/auth/profile.html#1:@72 → frontend/account/main.ts:onConfirmInput": {"old": "b1ba38f7d70d2802", "new": "3872b3d8232c81fa", "verdict": "선언만 다름"},
+    "templates/auth/profile.html#1:@84 → frontend/account/main.ts:onNewPasswordInput": {"old": "4ab15b71755ba057", "new": "d0a5b4bfc82712c5", "verdict": "선언만 다름"}
+   },
+   "reads": {
+    "frontend/account/main.ts": "5c55d08cb8d4f077",
+    "templates/account/profile.html": "c696e96282f3470b",
+    "templates/auth/profile.html": "a8c5a7d0985ca1c0"
+   },
+   "rest": {},
+   "text": "0ac75deff42666bd"
+  },
+  "templates": {
+   "pairs": {},
+   "reads": {},
+   "rest": {},
+   "text": "af6aef039e2ff2ce"
   }
  }
 }
