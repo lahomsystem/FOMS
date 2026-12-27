@@ -268,7 +268,7 @@ def test_class_gives_what_the_inline_style_gave() -> None:
     css = re.sub(r"/\*.*?\*/", "", (ROOT / "frontend/order_edit/page/edit-order-body.css").read_text(encoding="utf-8"), flags=re.S)
     rules = {pick.split(".")[-1].strip(): set(re.findall(r"[\w-]+: [^;]+", body)) for pick, body in re.findall(r"([^{}]+)\{([^}]*)\}", css)}
     for name, style in STYLES.items():
-        assert {line.strip() for line in rules[name]} == {line.strip() for line in style.replace("0%", "0").split(";") if line.strip()}, name
+        assert {line.strip() for line in rules[name]} == {line.strip() for line in style.split(";") if line.strip()}, name
 
 
 CHECKS = ("measurement_completed", "regional_sales_order_upload", "regional_blueprint_sent", "regional_order_upload",
