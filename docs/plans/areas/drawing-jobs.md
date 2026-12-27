@@ -104,6 +104,7 @@ save/ 씀. 다음 frame/ · crop
 - `foms/areas/drawing_wizard/routes/page.py` 가 새 템플릿을 부르게 한다.
 - 화면 글 · data-* · id · class · 태그 차례는 한 글자도 바꾸지 않는다.
 - 끝 기준에 더해: v1 · v2 · AS 도면 · 재시공 · 읽기만 되는 사람 · 공장 켬과 끔의 HTML 을 옛 view 와 글자까지 견주는 시험 `tests/areas/drawing_wizard/test_same_w11_html.py`. 크로미움으로 새 마법사를 열어 콘솔 오류 0, 그리기 하나 · 글 하나 · 저장까지 옛것과 같은 요청을 보내는지 본다.
+- 스타일은 옛 화면이 싣던 자리에 싣는다: 옛것이 머리에서 싣던 것은 바로 열 때 머리 블록, 셸 조각이면 조각 맨 위. 옛것이 본문에서 싣던 것은 본문.
 
 ## w11b: 마법사 CSS
 몫(옛 → 새): `static/css/contexts/drawing/{wizard(3,020줄),wizard-v2(870),wizard-as(143),sheet-factory(165)}.css` → `frontend/drawing_wizard/css/`. 옮기는 도구 `tools/qa/move_css.py` · 견주는 도구 `same_css.py`(쓰는 법 `docs/plans/areas/tool-templates.md` 와 도구 맨 위 글). 표 `tools/qa/moves/drawing/R19-w11.json`(w11a 도 함께 쓰는 표라 `css` 몫만 적는다), 까닭 `R19-w11.by_hand.json`. 끝난 본보기: 표 `R19-x2.json`, `frontend/drawing_base/css/workbench-fix.css`(@import 로 나눈 것).
@@ -114,6 +115,7 @@ save/ 씀. 다음 frame/ · crop
 - `frontend/drawing_wizard/entries.json` 의 `styles` 에 적는다(파일이 없으면 만든다. `shared` · `screens` 는 w5h 가 넣는다).
 - 끝 기준: `same_css.py` 에 까닭 없는 다름 · 없어짐 · 차례만 다름 0, `clean_area.py drawing_wizard` 에 CSS 걸림 0, `npm run build`, 크로미움이 읽은 펼친 규칙(cssText)이 옛 파일과 차례까지 같은지 보는 확인 한 번(결과 원문을 보고에).
 - 옛 CSS 파일을 글자로 읽는 시험은 `tests/support/drawing_wizard_paths.py` 를 거쳐 새 갈래에서 새 파일을 읽게 한다(확인을 느슨하게 하지 않는다). 새 갈래로는 템플릿이 바뀐 뒤에야 다 돌 수 있으니, 글자만 읽는 시험부터 한다.
+- 스타일은 옛 화면이 싣던 자리에 싣는다: 옛것이 머리에서 싣던 것은 바로 열 때 머리 블록, 셸 조각이면 조각 맨 위. 옛것이 본문에서 싣던 것은 본문.
 
 ## 일꾼 메모 w5a
 
