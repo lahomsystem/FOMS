@@ -1206,5 +1206,9 @@
  "static/js/drawing/wizard.js:wireStatic.wireTouchNav": {
   "why": "처리기를 모듈 함수로 꺼내고 mode 와 낱 변수들을 gesture 하나에 담았으며, 손가락 수가 바뀌면 다시 재고 옮기고 벌리는 셈은 같다",
   "test": "tests/frontend/drawing_wizard/wire-view.test.ts::손가락 하나로 옮기고 둘로 벌린 결과가, 손가락 수가 도중에 바뀌어도 옛것과 같다"
+ },
+ "static/js/drawing/wizard.js:ensureHtml2canvas": {
+  "why": "다른 구역이 전역에 둔 이름을 타입 붙인 page 로 읽는다. 하는 일은 같다",
+  "test": "tests/frontend/drawing_wizard/save-export.test.ts::그림 찍는 라이브러리는 처음 한 번만 싣고, 싣지 못하면 다음에 다시 해 본다"
  }
 }
