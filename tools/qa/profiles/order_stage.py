@@ -7,7 +7,7 @@ from tools.qa.page_steps import click
 TURNED_OFF = ("FOMS_ITEM_CONSTRUCTION_DONE_ENABLED=0",)
 #: 단계에는 제 화면이 없어 단계를 바꾸는 주문 고치기 화면을 적는다.
 PROFILE = AreaProfile(
-    page="/edit/8", root="#erpEditShell", fixture="orders", tests="order_stage.txt", away="/erp/completion",
+    page="/edit/8", root="#erpEditShell", fixture="orders", tests="order_stage.txt", away="/erp/completion", new_mark=None,
     api=(
         ApiRun("write", "order_stage_write.txt"),
         ApiRun("write-pg", "order_stage_write.txt", pg=True),
