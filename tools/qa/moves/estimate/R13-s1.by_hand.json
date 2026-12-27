@@ -1,0 +1,202 @@
+{
+  "clean_categories_data": {
+    "why": "여러 겹이던 갈래를 작은 함수로 나눴다. 다듬은 값은 같다.",
+    "test": "tests/areas/estimate_catalog/test_same_as_before.py::test_same_answers_rows_and_records"
+  },
+  "_deepcopy_json": {
+    "why": "여러 겹이던 갈래를 작은 함수로 나눴다. 다듬은 값은 같다.",
+    "test": "tests/areas/estimate_catalog/test_same_as_before.py::test_same_answers_rows_and_records"
+  },
+  "_normalize_spec_field_presets": {
+    "why": "여러 겹이던 갈래를 작은 함수로 나눴다. 다듬은 값은 같다.",
+    "test": "tests/areas/estimate_catalog/test_same_as_before.py::test_same_answers_rows_and_records"
+  },
+  "_CATALOG_KINDS": {
+    "why": "routes/answers.py 의 record_change 와 _KINDS 로 옮겼다. 기록의 글과 칸은 같다.",
+    "test": "tests/areas/estimate_catalog/test_same_as_before.py::test_same_answers_rows_and_records"
+  },
+  "_PROJECT_ROOT": {
+    "why": "파일 길을 공통 data_file 로 찾으니 상수가 필요 없다. 찾는 파일은 같다.",
+    "test": "tests/areas/estimate_catalog/test_reading.py::test_first_values_come_from_the_files"
+  },
+  "WD_CALCULATOR_DATA_PATH": {
+    "why": "파일 길을 공통 data_file 로 찾으니 상수가 필요 없다. 찾는 파일은 같다.",
+    "test": "tests/areas/estimate_catalog/test_reading.py::test_first_values_come_from_the_files"
+  },
+  "WD_ADDITIONAL_OPTIONS_PATH": {
+    "why": "파일 길을 공통 data_file 로 찾으니 상수가 필요 없다. 찾는 파일은 같다.",
+    "test": "tests/areas/estimate_catalog/test_reading.py::test_first_values_come_from_the_files"
+  },
+  "WD_NOTES_CATEGORIES_PATH": {
+    "why": "파일 길을 공통 data_file 로 찾으니 상수가 필요 없다. 찾는 파일은 같다.",
+    "test": "tests/areas/estimate_catalog/test_reading.py::test_first_values_come_from_the_files"
+  },
+  "WD_SPEC_FIELD_PRESETS_PATH": {
+    "why": "파일 길을 공통 data_file 로 찾으니 상수가 필요 없다. 찾는 파일은 같다.",
+    "test": "tests/areas/estimate_catalog/test_reading.py::test_first_values_come_from_the_files"
+  },
+  "_load_json_file": {
+    "why": "파일을 읽는 길을 하나로 모으고 이름을 줄였다. utf-8 이 아니면 cp949 로 읽는 것도 같다.",
+    "test": "tests/areas/estimate_catalog/test_reading.py::test_first_values_come_from_the_files"
+  },
+  "_seed_products_from_file": {
+    "why": "파일을 읽는 길을 하나로 모으고 이름을 줄였다. utf-8 이 아니면 cp949 로 읽는 것도 같다.",
+    "test": "tests/areas/estimate_catalog/test_reading.py::test_first_values_come_from_the_files"
+  },
+  "_seed_additional_option_categories_from_file": {
+    "why": "파일을 읽는 길을 하나로 모으고 이름을 줄였다. utf-8 이 아니면 cp949 로 읽는 것도 같다.",
+    "test": "tests/areas/estimate_catalog/test_reading.py::test_first_values_come_from_the_files"
+  },
+  "_seed_notes_categories_from_file": {
+    "why": "파일을 읽는 길을 하나로 모으고 이름을 줄였다. utf-8 이 아니면 cp949 로 읽는 것도 같다.",
+    "test": "tests/areas/estimate_catalog/test_reading.py::test_first_values_come_from_the_files"
+  },
+  "_seed_spec_field_presets_from_file": {
+    "why": "파일을 읽는 길을 하나로 모으고 이름을 줄였다. utf-8 이 아니면 cp949 로 읽는 것도 같다.",
+    "test": "tests/areas/estimate_catalog/test_reading.py::test_first_values_come_from_the_files"
+  },
+  "_build_settings_seed": {
+    "why": "파일을 읽는 길을 하나로 모으고 이름을 줄였다. utf-8 이 아니면 cp949 로 읽는 것도 같다.",
+    "test": "tests/areas/estimate_catalog/test_reading.py::test_first_values_come_from_the_files"
+  },
+  "_get_product_settings": {
+    "why": "네 벌이던 읽기 · 저장을 칸 표 하나로 합쳤다. 저장되는 줄과 둘이 함께 만들 때의 처리는 같다.",
+    "test": "tests/areas/estimate_catalog/test_reading.py::test_two_people_making_the_first_row_leave_one_row"
+  },
+  "_build_settings_record": {
+    "why": "네 벌이던 읽기 · 저장을 칸 표 하나로 합쳤다. 저장되는 줄과 둘이 함께 만들 때의 처리는 같다.",
+    "test": "tests/areas/estimate_catalog/test_reading.py::test_two_people_making_the_first_row_leave_one_row"
+  },
+  "_populate_missing_settings_fields": {
+    "why": "네 벌이던 읽기 · 저장을 칸 표 하나로 합쳤다. 저장되는 줄과 둘이 함께 만들 때의 처리는 같다.",
+    "test": "tests/areas/estimate_catalog/test_reading.py::test_two_people_making_the_first_row_leave_one_row"
+  },
+  "load_additional_option_categories": {
+    "why": "네 벌이던 읽기를 칸 표 하나로 합쳤다. 읽는 값은 같다.",
+    "test": "tests/areas/estimate_catalog/test_reading.py::test_first_values_come_from_the_files"
+  },
+  "save_additional_option_categories": {
+    "why": "네 벌이던 읽기 · 저장을 칸 표 하나로 합쳤다. 저장되는 줄과 둘이 함께 만들 때의 처리는 같다.",
+    "test": "tests/areas/estimate_catalog/test_reading.py::test_two_people_making_the_first_row_leave_one_row"
+  },
+  "load_notes_categories": {
+    "why": "네 벌이던 읽기를 칸 표 하나로 합쳤다. 읽는 값은 같다.",
+    "test": "tests/areas/estimate_catalog/test_reading.py::test_first_values_come_from_the_files"
+  },
+  "save_notes_categories": {
+    "why": "네 벌이던 읽기 · 저장을 칸 표 하나로 합쳤다. 저장되는 줄과 둘이 함께 만들 때의 처리는 같다.",
+    "test": "tests/areas/estimate_catalog/test_reading.py::test_two_people_making_the_first_row_leave_one_row"
+  },
+  "load_products": {
+    "why": "네 벌이던 읽기를 칸 표 하나로 합쳤다. 읽는 값은 같다.",
+    "test": "tests/areas/estimate_catalog/test_reading.py::test_first_values_come_from_the_files"
+  },
+  "save_products": {
+    "why": "네 벌이던 읽기 · 저장을 칸 표 하나로 합쳤다. 저장되는 줄과 둘이 함께 만들 때의 처리는 같다.",
+    "test": "tests/areas/estimate_catalog/test_reading.py::test_two_people_making_the_first_row_leave_one_row"
+  },
+  "load_spec_field_presets": {
+    "why": "네 벌이던 읽기를 칸 표 하나로 합쳤다. 읽는 값은 같다.",
+    "test": "tests/areas/estimate_catalog/test_reading.py::test_first_values_come_from_the_files"
+  },
+  "save_spec_field_presets": {
+    "why": "네 벌이던 읽기 · 저장을 칸 표 하나로 합쳤다. 저장되는 줄과 둘이 함께 만들 때의 처리는 같다.",
+    "test": "tests/areas/estimate_catalog/test_reading.py::test_two_people_making_the_first_row_leave_one_row"
+  },
+  "_ROOT": {
+    "why": "파일 길을 공통 data_file 로 찾고, 함수 안의 import 를 위로 올렸다. 읽는 값은 전과 같다.",
+    "test": "tests/areas/estimate_catalog/test_reading.py::test_worker_reads_the_same_catalog"
+  },
+  "SEED_PRODUCTS_PATH": {
+    "why": "파일 길을 공통 data_file 로 찾고, 함수 안의 import 를 위로 올렸다. 읽는 값은 전과 같다.",
+    "test": "tests/areas/estimate_catalog/test_reading.py::test_worker_reads_the_same_catalog"
+  },
+  "SEED_OPTIONS_PATH": {
+    "why": "파일 길을 공통 data_file 로 찾고, 함수 안의 import 를 위로 올렸다. 읽는 값은 전과 같다.",
+    "test": "tests/areas/estimate_catalog/test_reading.py::test_worker_reads_the_same_catalog"
+  },
+  "_seed": {
+    "why": "파일 길을 공통 data_file 로 찾고, 함수 안의 import 를 위로 올렸다. 읽는 값은 전과 같다.",
+    "test": "tests/areas/estimate_catalog/test_reading.py::test_worker_reads_the_same_catalog"
+  },
+  "_session": {
+    "why": "파일 길을 공통 data_file 로 찾고, 함수 안의 import 를 위로 올렸다. 읽는 값은 전과 같다.",
+    "test": "tests/areas/estimate_catalog/test_reading.py::test_worker_reads_the_same_catalog"
+  },
+  "read_catalog": {
+    "why": "파일 길을 공통 data_file 로 찾고, 함수 안의 import 를 위로 올렸다. 읽는 값은 전과 같다.",
+    "test": "tests/areas/estimate_catalog/test_reading.py::test_worker_reads_the_same_catalog"
+  },
+  "_audit_catalog": {
+    "why": "routes/answers.py 의 record_change 와 _KINDS 로 옮겼다. 기록의 글과 칸은 같다.",
+    "test": "tests/areas/estimate_catalog/test_same_as_before.py::test_same_answers_rows_and_records"
+  },
+  "wdcalculator_product_settings": {
+    "why": "읽기 함수가 스스로 오류를 기록하고 빈 값을 주므로 겹쳐 있던 넓은 except 를 뗐다. 화면은 같다.",
+    "test": "tests/areas/estimate_catalog/test_same_as_before.py::test_same_answers_rows_and_records"
+  },
+  "api_wdcalculator_get_products": {
+    "why": "셈은 service 로, 되풀이되던 실패 답과 기록은 routes/answers.py 로 옮겼다. 답 · 저장되는 줄 · 기록이 같다.",
+    "test": "tests/areas/estimate_catalog/test_same_as_before.py::test_same_answers_rows_and_records"
+  },
+  "api_wdcalculator_save_product": {
+    "why": "셈은 service 로, 되풀이되던 실패 답과 기록은 routes/answers.py 로 옮겼다. 답 · 저장되는 줄 · 기록이 같다.",
+    "test": "tests/areas/estimate_catalog/test_same_as_before.py::test_same_answers_rows_and_records"
+  },
+  "api_wdcalculator_delete_product": {
+    "why": "셈은 service 로, 되풀이되던 실패 답과 기록은 routes/answers.py 로 옮겼다. 답 · 저장되는 줄 · 기록이 같다.",
+    "test": "tests/areas/estimate_catalog/test_same_as_before.py::test_same_answers_rows_and_records"
+  },
+  "api_wdcalculator_get_categories": {
+    "why": "셈은 service 로, 되풀이되던 실패 답과 기록은 routes/answers.py 로 옮겼다. 답 · 저장되는 줄 · 기록이 같다.",
+    "test": "tests/areas/estimate_catalog/test_same_as_before.py::test_same_answers_rows_and_records"
+  },
+  "api_wdcalculator_save_category": {
+    "why": "셈은 service 로, 되풀이되던 실패 답과 기록은 routes/answers.py 로 옮겼다. 답 · 저장되는 줄 · 기록이 같다.",
+    "test": "tests/areas/estimate_catalog/test_same_as_before.py::test_same_answers_rows_and_records"
+  },
+  "api_wdcalculator_delete_category": {
+    "why": "셈은 service 로, 되풀이되던 실패 답과 기록은 routes/answers.py 로 옮겼다. 답 · 저장되는 줄 · 기록이 같다.",
+    "test": "tests/areas/estimate_catalog/test_same_as_before.py::test_same_answers_rows_and_records"
+  },
+  "api_wdcalculator_save_option": {
+    "why": "셈은 service 로, 되풀이되던 실패 답과 기록은 routes/answers.py 로 옮겼다. 답 · 저장되는 줄 · 기록이 같다.",
+    "test": "tests/areas/estimate_catalog/test_same_as_before.py::test_same_answers_rows_and_records"
+  },
+  "api_wdcalculator_delete_option": {
+    "why": "셈은 service 로, 되풀이되던 실패 답과 기록은 routes/answers.py 로 옮겼다. 답 · 저장되는 줄 · 기록이 같다.",
+    "test": "tests/areas/estimate_catalog/test_same_as_before.py::test_same_answers_rows_and_records"
+  },
+  "api_wdcalculator_get_notes_categories": {
+    "why": "셈은 service 로, 되풀이되던 실패 답과 기록은 routes/answers.py 로 옮겼다. 답 · 저장되는 줄 · 기록이 같다.",
+    "test": "tests/areas/estimate_catalog/test_same_as_before.py::test_same_answers_rows_and_records"
+  },
+  "api_wdcalculator_save_notes_category": {
+    "why": "셈은 service 로, 되풀이되던 실패 답과 기록은 routes/answers.py 로 옮겼다. 답 · 저장되는 줄 · 기록이 같다.",
+    "test": "tests/areas/estimate_catalog/test_same_as_before.py::test_same_answers_rows_and_records"
+  },
+  "api_wdcalculator_delete_notes_category": {
+    "why": "셈은 service 로, 되풀이되던 실패 답과 기록은 routes/answers.py 로 옮겼다. 답 · 저장되는 줄 · 기록이 같다.",
+    "test": "tests/areas/estimate_catalog/test_same_as_before.py::test_same_answers_rows_and_records"
+  },
+  "api_wdcalculator_save_notes_option": {
+    "why": "셈은 service 로, 되풀이되던 실패 답과 기록은 routes/answers.py 로 옮겼다. 답 · 저장되는 줄 · 기록이 같다.",
+    "test": "tests/areas/estimate_catalog/test_same_as_before.py::test_same_answers_rows_and_records"
+  },
+  "api_wdcalculator_delete_notes_option": {
+    "why": "셈은 service 로, 되풀이되던 실패 답과 기록은 routes/answers.py 로 옮겼다. 답 · 저장되는 줄 · 기록이 같다.",
+    "test": "tests/areas/estimate_catalog/test_same_as_before.py::test_same_answers_rows_and_records"
+  },
+  "api_wdcalculator_get_spec_field_presets": {
+    "why": "셈은 service 로, 되풀이되던 실패 답과 기록은 routes/answers.py 로 옮겼다. 답 · 저장되는 줄 · 기록이 같다.",
+    "test": "tests/areas/estimate_catalog/test_same_as_before.py::test_same_answers_rows_and_records"
+  },
+  "api_wdcalculator_save_spec_field_preset": {
+    "why": "셈은 service 로, 되풀이되던 실패 답과 기록은 routes/answers.py 로 옮겼다. 답 · 저장되는 줄 · 기록이 같다.",
+    "test": "tests/areas/estimate_catalog/test_same_as_before.py::test_same_answers_rows_and_records"
+  },
+  "api_wdcalculator_delete_spec_field_preset": {
+    "why": "셈은 service 로, 되풀이되던 실패 답과 기록은 routes/answers.py 로 옮겼다. 답 · 저장되는 줄 · 기록이 같다.",
+    "test": "tests/areas/estimate_catalog/test_same_as_before.py::test_same_answers_rows_and_records"
+  }
+}

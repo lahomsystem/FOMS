@@ -5,19 +5,21 @@ from __future__ import annotations
 import copy
 import json
 import logging
-import os
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
+from sqlalchemy.orm import Session
+
+from foms.core.settings import data_file
 from foms.services.wdcalculator.pricing import BRAND_LAHOM, product_brand
 from wdcalculator_db import wd_calculator_engine
 from wdcalculator_models import WDCalculatorProductSettings
 
 logger = logging.getLogger("foms.services.wdcalculator.catalog")
 __all__ = ["Catalog", "read_catalog"]
-_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
-SEED_PRODUCTS_PATH = os.path.join(_ROOT, "data", "products.json")
-SEED_OPTIONS_PATH = os.path.join(_ROOT, "data", "additional_options.json")
+SEED_PRODUCTS_PATH = data_file("products.json")
+SEED_OPTIONS_PATH = data_file("additional_options.json")
 
 
 @dataclass(frozen=True)
@@ -33,22 +35,15 @@ class Catalog:
         return tuple(p for p in self.products if isinstance(p, dict) and product_brand(p) == brand)
 
 
-def _seed(path: str, key: str) -> list[Any]:
+def _seed(path: Path, key: str) -> list[Any]:
     """처음 채우기 파일의 목록(못 읽으면 빈 목록)."""
     try:
-        with open(path, "r", encoding="utf-8") as handle:
+        with path.open(encoding="utf-8") as handle:
             value = json.load(handle).get(key, [])
     except (OSError, ValueError, AttributeError):
-        logger.warning("[계산기 설정] 처음 채우기 파일을 못 읽었다 path=%s", os.path.basename(path))
+        logger.warning("[계산기 설정] 처음 채우기 파일을 못 읽었다 path=%s", path.name)
         return []
     return value if isinstance(value, list) else []
-
-
-def _session() -> Any:
-    """계산기 DB 짧은 세션(가져올 때 엔진을 묶지 않으려고 부를 때 만든다)."""
-    from sqlalchemy.orm import Session
-
-    return Session(bind=wd_calculator_engine)
 
 
 def read_catalog(session: Any = None) -> Catalog:
@@ -57,9 +52,8 @@ def read_catalog(session: Any = None) -> Catalog:
     Raises:
         SQLAlchemyError: 계산기 DB 를 못 읽음 — 부르는 쪽은 견적 계산을 넣지 않는다(예전 그대로).
     """
-
     own = session is None
-    session = _session() if own else session
+    session = Session(bind=wd_calculator_engine) if own else session
     try:
         row = session.get(WDCalculatorProductSettings, 1)
         products = copy.deepcopy(row.products) if row is not None and row.products is not None else None

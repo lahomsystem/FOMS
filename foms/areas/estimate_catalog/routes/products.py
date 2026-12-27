@@ -1,57 +1,46 @@
 """제품을 읽고 저장하고 지우는 주소."""
+from __future__ import annotations
 
-import logging
-
-from flask import jsonify, request
+from flask import Response, jsonify, request
 
 from foms.areas.estimate_catalog.queries.settings import load_products, save_products
-from foms.areas.estimate_catalog.routes.audit import _audit_catalog
+from foms.areas.estimate_catalog.routes.answers import catalog_change, record_change, refused, saved
 from foms.core.auth import login_required
 
-logger = logging.getLogger("foms.api.wdcalculator.blueprint")
+
+@login_required
+def api_wdcalculator_get_products() -> Response:
+    """모든 제품. 주문 화면도 부른다."""
+    return jsonify({"success": True, "products": load_products()})
 
 
 @login_required
-def api_wdcalculator_get_products():
-    products = load_products()
-    return jsonify({'success': True, 'products': products})
+@catalog_change
+def api_wdcalculator_save_product() -> Response:
+    """번호가 있으면 그 제품을 보낸 값으로 바꾸고, 없으면 새로 더한다."""
+    sent, products = request.get_json(), load_products()
+    product_id = sent.get("id")
+    if product_id:
+        position = next((i for i, product in enumerate(products) if product["id"] == product_id), None)
+        if position is not None:
+            products[position] = sent
+    else:
+        sent["id"] = max([product["id"] for product in products], default=0) + 1
+        products.append(sent)
+    if not save_products(products):
+        return refused("제품 저장에 실패했습니다.")
+    record_change("product", item_id=sent["id"], name=sent.get("name"))
+    return saved("제품이 저장되었습니다.")
 
 
 @login_required
-def api_wdcalculator_save_product():
-    try:
-        data = request.get_json()
-        products = load_products()
-        product_id = data.get('id')
-        if product_id:
-            for i, product in enumerate(products):
-                if product['id'] == product_id:
-                    products[i] = data
-                    break
-        else:
-            new_id = max([p['id'] for p in products], default=0) + 1
-            data['id'] = new_id
-            products.append(data)
-        if save_products(products):
-            _audit_catalog("product", False, item_id=data.get('id'), name=data.get('name'))
-            return jsonify({'success': True, 'message': '제품이 저장되었습니다.'})
-        return jsonify({'success': False, 'message': '제품 저장에 실패했습니다.'})
-    except Exception:
-        logger.exception("WDC 설정/견적 요청 처리 실패")
-        return jsonify({'success': False, 'message': '요청 처리 중 오류가 발생했습니다.'})
-
-
-@login_required
-def api_wdcalculator_delete_product(product_id):
-    try:
-        products = [p for p in load_products() if p['id'] != product_id]
-        if save_products(products):
-            _audit_catalog("product", True, item_id=product_id)
-            return jsonify({'success': True, 'message': '제품이 삭제되었습니다.'})
-        return jsonify({'success': False, 'message': '제품 삭제에 실패했습니다.'})
-    except Exception:
-        logger.exception("WDC 설정/견적 요청 처리 실패")
-        return jsonify({'success': False, 'message': '요청 처리 중 오류가 발생했습니다.'})
+@catalog_change
+def api_wdcalculator_delete_product(product_id: int) -> Response:
+    """제품을 지운다. 없는 번호여도 지웠다고 답한다."""
+    if not save_products([product for product in load_products() if product["id"] != product_id]):
+        return refused("제품 삭제에 실패했습니다.")
+    record_change("product", deleted=True, item_id=product_id)
+    return saved("제품이 삭제되었습니다.")
 
 
 NEW_VIEWS = {

@@ -1,213 +1,127 @@
-"""단가표 한 줄을 계산기 DB 에서 읽고 쓴다."""
+"""단가표를 계산기 DB 에서 읽고 쓴다. 단가표는 한 줄이고, 제품 · 옵션 · 비고 · 규격 값이 그 줄의 칸 하나씩이다."""
+from __future__ import annotations
 
+import copy
 import logging
+from dataclasses import dataclass
+from typing import Any, Callable
 
 from sqlalchemy.exc import IntegrityError
 
-from foms.areas.estimate_catalog.queries.seed import (
-    _build_settings_seed,
-    _seed_additional_option_categories_from_file,
-    _seed_notes_categories_from_file,
-    _seed_products_from_file,
-    _seed_spec_field_presets_from_file,
-)
-from foms.areas.estimate_catalog.schemas.catalog import (
-    _deepcopy_json,
-    _normalize_spec_field_presets,
-    clean_categories_data,
-)
-from wdcalculator_db import get_wdcalculator_db
+from foms.areas.estimate_catalog.queries.seed import seed_notes, seed_options, seed_products, seed_spec_field_presets
+from foms.areas.estimate_catalog.schemas.catalog import clean_categories_data, normalize_spec_field_presets
+from foms.core.db import get_estimate_db
 from wdcalculator_models import WDCalculatorProductSettings
 
 logger = logging.getLogger("foms.api.wdcalculator.blueprint")
+_ROW_ID = 1
 
 
-def _get_product_settings(db=None):
-    """저장된 WDCalculator 설정 싱글턴 조회"""
-    session = db or get_wdcalculator_db()
-    return session.query(WDCalculatorProductSettings).filter(WDCalculatorProductSettings.id == 1).first()
+@dataclass(frozen=True)
+class _Column:
+    """단가표의 칸 하나. `clean` 은 읽을 때와 저장할 때 모두 거친다."""
+
+    name: str
+    clean: Callable[[Any], Any]
+    seed: Callable[[], Any]
+    load_failed: str
+    save_failed: str
 
 
-def _build_settings_record():
-    """초기 시드 기반 설정 레코드 생성"""
-    seed = _build_settings_seed()
-    return WDCalculatorProductSettings(
-        id=1,
-        products=seed['products'],
-        additional_options=seed['additional_options'],
-        notes_categories=seed['notes_categories'],
-        spec_field_presets=seed['spec_field_presets'],
-    )
+def _copied(products: Any) -> Any:
+    return [] if products is None else copy.deepcopy(products)
 
 
-def _populate_missing_settings_fields(settings):
-    """부분 레코드의 누락 필드를 시드로 보강"""
-    seed = _build_settings_seed()
-    if settings.products is None:
-        settings.products = seed['products']
-    if settings.additional_options is None:
-        settings.additional_options = seed['additional_options']
-    if settings.notes_categories is None:
-        settings.notes_categories = seed['notes_categories']
-    if getattr(settings, 'spec_field_presets', None) is None:
-        settings.spec_field_presets = seed['spec_field_presets']
+_PRODUCTS = _Column("products", _copied, seed_products, "제품 데이터 로드 실패", "제품 데이터 저장 실패")
+_OPTIONS = _Column("additional_options", clean_categories_data, seed_options,
+                   "추가 옵션 카테고리 로드 실패", "추가 옵션 카테고리 저장 실패")
+_NOTES = _Column("notes_categories", clean_categories_data, seed_notes, "비고 카테고리 로드 실패", "비고 카테고리 저장 실패")
+_PRESETS = _Column("spec_field_presets", normalize_spec_field_presets, seed_spec_field_presets,
+                   "규격 필드 프리셋 로드 실패", "스펙 필드 프리셋 저장 실패")
 
 
-def load_additional_option_categories():
-    """추가 옵션 카테고리 데이터를 DB에서 로드"""
+def load_products() -> list[dict[str, Any]]:
+    """제품 목록."""
+    return _load(_PRODUCTS)
+
+
+def save_products(products: list[dict[str, Any]] | None) -> bool:
+    """제품 목록을 통째로 저장한다. 저장하지 못하면 거짓이다."""
+    return _save(_PRODUCTS, products)
+
+
+def load_additional_option_categories() -> list[dict[str, Any]]:
+    """추가 옵션 묶음."""
+    return _load(_OPTIONS)
+
+
+def save_additional_option_categories(categories: list[dict[str, Any]] | None) -> bool:
+    """추가 옵션 묶음을 통째로 저장한다. 저장하지 못하면 거짓이다."""
+    return _save(_OPTIONS, categories)
+
+
+def load_notes_categories() -> list[dict[str, Any]]:
+    """비고 묶음."""
+    return _load(_NOTES)
+
+
+def save_notes_categories(categories: list[dict[str, Any]] | None) -> bool:
+    """비고 묶음을 통째로 저장한다. 저장하지 못하면 거짓이다."""
+    return _save(_NOTES, categories)
+
+
+def load_spec_field_presets() -> dict[str, list[dict[str, Any]]]:
+    """규격 칸마다 미리 넣어 둔 값."""
+    return _load(_PRESETS)
+
+
+def save_spec_field_presets(presets: dict[str, Any] | None) -> bool:
+    """규격 값을 통째로 저장한다. 저장하지 못하면 거짓이다."""
+    return _save(_PRESETS, presets)
+
+
+def _load(column: _Column) -> Any:
+    """DB 를 못 읽어도 화면은 떠야 하므로 빈 값을 준다."""
     try:
-        settings = _get_product_settings()
-        if not settings or settings.additional_options is None:
-            return _seed_additional_option_categories_from_file()
-        return clean_categories_data(_deepcopy_json(settings.additional_options, []))
+        row = _row()
+        value = getattr(row, column.name) if row else None
+        return column.seed() if value is None else column.clean(value)
     except Exception:
-        logger.exception("추가 옵션 카테고리 로드 실패")
-        return []
+        logger.exception(column.load_failed)
+        return column.clean(None)
 
 
-def save_additional_option_categories(categories):
-    """추가 옵션 카테고리 데이터를 DB에 저장"""
+def _save(column: _Column, value: Any) -> bool:
+    session = get_estimate_db()
     try:
-        session = get_wdcalculator_db()
-        settings = _get_product_settings(session)
-        if not settings:
-            settings = _build_settings_record()
-            session.add(settings)
-        _populate_missing_settings_fields(settings)
-        settings.additional_options = clean_categories_data(categories or [])
+        _write(column, value)
         try:
             session.commit()
         except IntegrityError:
+            # 둘이 함께 첫 줄을 만들었다. 먼저 만든 줄에 다시 적는다.
             session.rollback()
-            settings = _get_product_settings(session)
-            if not settings:
+            if not _row():
                 raise
-            _populate_missing_settings_fields(settings)
-            settings.additional_options = clean_categories_data(categories or [])
+            _write(column, value)
             session.commit()
         return True
     except Exception:
-        session = get_wdcalculator_db()
         session.rollback()
-        logger.exception("추가 옵션 카테고리 저장 실패")
+        logger.exception(column.save_failed)
         return False
 
 
-def load_notes_categories():
-    """비고 카테고리 데이터를 DB에서 로드"""
-    try:
-        settings = _get_product_settings()
-        if not settings or settings.notes_categories is None:
-            return _seed_notes_categories_from_file()
-        return clean_categories_data(_deepcopy_json(settings.notes_categories, []))
-    except Exception:
-        logger.exception("비고 카테고리 로드 실패")
-        return []
+def _write(column: _Column, value: Any) -> None:
+    """한 칸을 적는다. 아직 비어 있는 다른 칸은 처음 값으로 채운다."""
+    row = _row()
+    if not row:
+        row = WDCalculatorProductSettings(id=_ROW_ID)
+        get_estimate_db().add(row)
+    for other in (_PRODUCTS, _OPTIONS, _NOTES, _PRESETS):
+        if getattr(row, other.name) is None:
+            setattr(row, other.name, other.seed())
+    setattr(row, column.name, column.clean(value))
 
 
-def save_notes_categories(categories):
-    """비고 카테고리 데이터를 DB에 저장"""
-    try:
-        session = get_wdcalculator_db()
-        settings = _get_product_settings(session)
-        if not settings:
-            settings = _build_settings_record()
-            session.add(settings)
-        _populate_missing_settings_fields(settings)
-        settings.notes_categories = clean_categories_data(categories or [])
-        try:
-            session.commit()
-        except IntegrityError:
-            session.rollback()
-            settings = _get_product_settings(session)
-            if not settings:
-                raise
-            _populate_missing_settings_fields(settings)
-            settings.notes_categories = clean_categories_data(categories or [])
-            session.commit()
-        return True
-    except Exception:
-        session = get_wdcalculator_db()
-        session.rollback()
-        logger.exception("비고 카테고리 저장 실패")
-        return False
-
-
-def load_products():
-    """제품 데이터를 DB에서 로드"""
-    try:
-        settings = _get_product_settings()
-        if not settings or settings.products is None:
-            return _seed_products_from_file()
-        return _deepcopy_json(settings.products, [])
-    except Exception:
-        logger.exception("제품 데이터 로드 실패")
-        return []
-
-
-def save_products(products):
-    """제품 데이터를 DB에 저장"""
-    try:
-        session = get_wdcalculator_db()
-        settings = _get_product_settings(session)
-        if not settings:
-            settings = _build_settings_record()
-            session.add(settings)
-        _populate_missing_settings_fields(settings)
-        settings.products = _deepcopy_json(products, [])
-        try:
-            session.commit()
-        except IntegrityError:
-            session.rollback()
-            settings = _get_product_settings(session)
-            if not settings:
-                raise
-            _populate_missing_settings_fields(settings)
-            settings.products = _deepcopy_json(products, [])
-            session.commit()
-        return True
-    except Exception:
-        session = get_wdcalculator_db()
-        session.rollback()
-        logger.exception("제품 데이터 저장 실패")
-        return False
-
-
-def load_spec_field_presets():
-    """ERP 스펙 필드 프리셋을 DB에서 로드 (없으면 시드 반환)"""
-    try:
-        settings = _get_product_settings()
-        if not settings or getattr(settings, 'spec_field_presets', None) is None:
-            return _seed_spec_field_presets_from_file()
-        return _normalize_spec_field_presets(_deepcopy_json(settings.spec_field_presets, {}))
-    except Exception:
-        logger.exception("규격 필드 프리셋 로드 실패")
-        return _normalize_spec_field_presets({})
-
-
-def save_spec_field_presets(presets):
-    """ERP 스펙 필드 프리셋을 DB에 저장"""
-    try:
-        session = get_wdcalculator_db()
-        settings = _get_product_settings(session)
-        if not settings:
-            settings = _build_settings_record()
-            session.add(settings)
-        _populate_missing_settings_fields(settings)
-        settings.spec_field_presets = _normalize_spec_field_presets(presets or {})
-        try:
-            session.commit()
-        except IntegrityError:
-            session.rollback()
-            settings = _get_product_settings(session)
-            if not settings:
-                raise
-            _populate_missing_settings_fields(settings)
-            settings.spec_field_presets = _normalize_spec_field_presets(presets or {})
-            session.commit()
-        return True
-    except Exception:
-        session = get_wdcalculator_db()
-        session.rollback()
-        logger.exception("스펙 필드 프리셋 저장 실패")
-        return False
+def _row() -> WDCalculatorProductSettings | None:
+    return get_estimate_db().query(WDCalculatorProductSettings).filter(WDCalculatorProductSettings.id == _ROW_ID).first()

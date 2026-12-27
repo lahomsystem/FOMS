@@ -127,6 +127,8 @@ def wdcalculator_settings_env(app, tmp_path, monkeypatch):
     monkeypatch.setattr(wd_module, "WD_ADDITIONAL_OPTIONS_PATH", str(additional_path))
     monkeypatch.setattr(wd_module, "WD_NOTES_CATEGORIES_PATH", str(notes_path))
     monkeypatch.setattr(wd_module, "WD_SPEC_FIELD_PRESETS_PATH", str(spec_presets_path))
+    # 새 코드는 같은 이름의 파일을 데이터 폴더에서 찾는다.
+    monkeypatch.setattr("foms.areas.estimate_catalog.queries.seed.data_file", lambda name: tmp_path / name)
 
     init_wdcalculator_db()
     wd_calculator_session.query(EstimateOrderMatch).delete()
