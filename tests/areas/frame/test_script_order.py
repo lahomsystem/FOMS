@@ -24,6 +24,8 @@ MOVED = {
     "js/foms/offline-queue.js": "dist/frame-offline-queue.js",
     "js/foms/tablet-side-sheet.js": "dist/frame-side-sheet.js",
     "js/foms/erp-mine-only.js": "dist/frame-mine-only.js",
+    "js/components/foms-mobile-select.js": "dist/frame-mobile-select.js",
+    "js/global-nav-runtime.js": "dist/frame-nav.js",
     "js/runtime/script.js": "dist/frame-common-form.js",
     "js/runtime/foms-release-watch.js": "dist/frame-release-watch.js",
 }

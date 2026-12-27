@@ -11,7 +11,14 @@
     "frame-sync": "write/sync.ts",
     "frame-offline-queue": "write/offline-queue.ts",
     "frame-side-sheet": "pieces/side-sheet.ts",
-    "frame-mine-only": "pieces/mine-only.ts"
+    "frame-mine-only": "pieces/mine-only.ts",
+    "frame-nav": "nav/main.ts",
+    "frame-reason-sheet": "pieces/reason-sheet.ts",
+    "frame-qr-scan": "pieces/qr-scan.ts",
+    "frame-voice-input": "pieces/voice-input.ts",
+    "frame-haptic": "pieces/haptic.ts",
+    "frame-kv-copy": "pieces/kv-copy.ts",
+    "frame-mobile-select": "pieces/mobile-select.ts"
   },
   "screens": {
     "frame-wide-surface": "runtime/wide-surface.ts",
@@ -41,6 +48,7 @@
     "frame-heroes.css": "styles/components/heroes.css",
     "frame-header.css": "styles/header.css",
     "frame-phone-first.css": "styles/phone-first.css",
-    "frame-image-viewer.css": "styles/image-viewer.css"
+    "frame-image-viewer.css": "styles/image-viewer.css",
+    "frame-nav-extra.css": "styles/nav-extra.css"
   }
 }
