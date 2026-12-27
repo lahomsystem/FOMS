@@ -12,12 +12,12 @@ import itertools
 from werkzeug.security import generate_password_hash
 
 from db import db_session
-from foms.api import erp_orders_structured
 from foms.services.datetime_kst import get_today_kst
 from foms.services.erp_shipment_settings import ERP_SHIPMENT_SETTINGS_KEY
 from foms.services.shipment.separate_install import judge_order
 from models import Order, SystemSetting, User
 from tests.domains.test_as_cancel import _cancel, _register
+from tests.support import order_save_paths
 
 _seq = itertools.count(1)
 U1, U2, U3 = (f"00000000-0000-4000-8000-0000000002{n}0" for n in (1, 2, 3))
@@ -75,9 +75,9 @@ def _sd(oid: int) -> dict:
 
 
 def _quiet_form_side_effects(monkeypatch) -> None:
-    monkeypatch.setattr(erp_orders_structured, "_record_structured_events", lambda *a, **k: None)
-    monkeypatch.setattr(erp_orders_structured, "_apply_structured_side_effects", lambda *a, **k: None)
-    monkeypatch.setattr(erp_orders_structured, "_finalize_draft_state", lambda *a, **k: False)
+    monkeypatch.setattr(*order_save_paths.patch_target("record_structured_events"), lambda *a, **k: None)
+    monkeypatch.setattr(*order_save_paths.patch_target("apply_structured_side_effects"), lambda *a, **k: None)
+    monkeypatch.setattr(*order_save_paths.patch_target("finalize_draft_state"), lambda *a, **k: False)
 
 
 def _form_put(client, oid: int, *, shipment: dict, items: list | None = None):
@@ -121,9 +121,9 @@ def test_form_save_cannot_overwrite_items_or_change_the_locked_worker_field(clie
 def test_form_save_would_revert_items_without_protection(client, monkeypatch) -> None:
     """대조군: 서버 소유 칸 · 나눈 주문 보호를 빼면 같은 폼 저장이 옛 사본으로 품목 칸을 되돌린다 — 보호가 실제로 막고 있다."""
     oid, stale = _open_form_then_change_items_elsewhere(client, monkeypatch)
-    owned = tuple(k for k in erp_orders_structured._SHIPMENT_SERVER_OWNED_KEYS if k != "item_workers")
-    monkeypatch.setattr(erp_orders_structured, "_SHIPMENT_SERVER_OWNED_KEYS", owned)
-    monkeypatch.setattr(erp_orders_structured, "is_split", lambda sd: False)
+    owned = tuple(k for k in order_save_paths.shipment_server_owned_keys if k != "item_workers")
+    monkeypatch.setattr(*order_save_paths.patch_target("shipment_server_owned_keys"), owned)
+    monkeypatch.setattr(*order_save_paths.patch_target("is_split"), lambda sd: False)
     assert _form_put(client, oid, shipment=stale).status_code == 200
     assert _sd(oid)["shipment"]["item_workers"] == SPLIT
 

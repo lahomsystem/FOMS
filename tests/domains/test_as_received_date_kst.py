@@ -8,6 +8,7 @@ from db import db_session
 from models import Order, User
 from functools import partial
 from tests.support.session_login import login_admin_user
+from tests.support import order_stage_paths
 
 
 _login_as_admin = partial(login_admin_user, username="as-date-admin", name="AS Date Admin")
@@ -187,8 +188,7 @@ def test_update_order_status_uses_kst_received_date(client, monkeypatch):
     order = _create_order(status="RECEIVED", is_erp_order=False, structured_data={})
     order_id = order.id
 
-    orders_mod = importlib.import_module("foms.api.orders")
-    monkeypatch.setattr(orders_mod, "get_today_kst", lambda: date(2026, 4, 8))
+    monkeypatch.setattr(*order_stage_paths.patch_target("get_today_kst"), lambda: date(2026, 4, 8))
 
     response = client.post(
         "/api/update_order_status",
@@ -210,8 +210,7 @@ def test_bulk_update_order_status_uses_kst_received_date(client, monkeypatch):
     order = _create_order(status="RECEIVED", is_erp_order=False, structured_data={})
     order_id = order.id
 
-    orders_mod = importlib.import_module("foms.api.orders")
-    monkeypatch.setattr(orders_mod, "get_today_kst", lambda: date(2026, 4, 8))
+    monkeypatch.setattr(*order_stage_paths.patch_target("get_today_kst"), lambda: date(2026, 4, 8))
 
     response = client.post(
         "/api/bulk_update_order_status",

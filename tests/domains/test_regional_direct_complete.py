@@ -8,6 +8,7 @@ from models import Order, OrderConstructionAttempt, OrderEvent, OrderMutationRec
 from tests.domains.test_cs_complete_from_measure_board import (
     _cs_quest, _cta, _login, _make_order, _make_user,
 )
+from tests.support import order_rules_paths
 
 
 def _regional(stage: str = "PRODUCTION", *, sd: dict | None = None) -> Order:
@@ -132,12 +133,11 @@ def test_regional_idempotency_key_is_bound_to_order(client):
 
 def test_regional_rejects_other_order_receipt_from_concurrent_winner(client, monkeypatch):
     from types import SimpleNamespace
-    from foms.services.orders import cs_complete_service as service
 
     _login(client, _make_user("regional_receipt_race"))
     oid = _regional().id
     winner = SimpleNamespace(replayed=True, mutation=SimpleNamespace(body={"resources": [{"order_id": oid + 1}]}))
-    monkeypatch.setattr(service, "transition_order", lambda *args, **kwargs: winner)
+    monkeypatch.setattr(*order_rules_paths.patch_target("cs_transition_order"), lambda *args, **kwargs: winner)
     response = client.post(f"/api/orders/{oid}/cs/complete", json={})
     assert response.status_code == 409 and response.get_json()["code"] == "IDEMPOTENCY_KEY_CONFLICT"
     db_session.expire_all()
@@ -201,19 +201,19 @@ def test_regional_completion_closes_canonical_logistics_and_keeps_other_data(cli
 
 
 def test_regional_completion_rolls_back_all_axes_on_followup_failure(client, monkeypatch):
-    from foms.services.orders import cs_complete_service as service
     from foms.services.orders.revision import RevisionError
 
     user = _make_user("regional_atomic")
     _login(client, user)
     oid = _regional().id
-    finish = service._close_logistics_on_complete
+    target = order_rules_paths.patch_target("close_logistics_on_complete")
+    finish = getattr(*target)
 
     def fail_after_logistics(db, order, actor_id):
         finish(db, order, actor_id)
         raise RevisionError("rollback check")
 
-    monkeypatch.setattr(service, "_close_logistics_on_complete", fail_after_logistics)
+    monkeypatch.setattr(*target, fail_after_logistics)
     response = client.post(f"/api/orders/{oid}/cs/complete", json={})
     assert response.status_code == 409
     db_session.expire_all()

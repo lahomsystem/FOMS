@@ -20,9 +20,9 @@ from __future__ import annotations
 import pytest
 
 from db import db_session
-from foms.api.orders import field_update
 from models import Notification
 from tests.support import graft_char as gc
+from tests.support import order_field_paths
 
 SD = ("schedule", "drawing_transfer_history", "drawing")
 FLAT = ("measurement_date", "erp_measurement_date", "manager_name", "status", "erp_stage_code",
@@ -34,7 +34,10 @@ NO_RIGHT = "실측일/시공일 수정 권한이 없습니다. (영업, 라홈, 
 @pytest.fixture
 def out(monkeypatch):
     """알림톡 · 푸시 · 화면 알림을 가짜로 바꾸고 '오늘'을 고정한다(``gc.FAKE_TODAY``)."""
-    return gc.install_fakes(monkeypatch)
+    rec = gc.install_fakes(monkeypatch)
+    monkeypatch.setattr(*order_field_paths.patch_target("asrec_invalidate"),
+                        lambda reason=None: rec.cache.append(("asrec", reason)))
+    return rec
 
 
 def _order(stage: str = "RECEIVED", date: str | None = None, extra: dict | None = None, **cols) -> int:
@@ -272,19 +275,19 @@ def test_정책_가드를_켜면_조회_전용은_처리기_앞에서_403(client
 # 대조군 — 옆 효과 하나를 시험 안에서 없애면 같은 견주기가 빨개져야 자국이 못박힌 것이다.
 # --------------------------------------------------------------------------- #
 def test_대조군_감사_줄을_빼면_견주기가_빨개진다(client, out, monkeypatch):
-    monkeypatch.setattr(field_update, "log_access", lambda *a, **k: None)
+    monkeypatch.setattr(*order_field_paths.patch_target("log_access"), lambda *a, **k: None)
     _, resp, d, _ = _run_set(client)
     assert resp.status_code == 200 and d != _changed(None, DATE, "add") and "audit" not in d
 
 
 def test_대조군_변경_원장을_빼면_견주기가_빨개진다(client, out, monkeypatch):
-    monkeypatch.setattr(field_update, "record_field_changes", lambda *a, **k: 0)
+    monkeypatch.setattr(*order_field_paths.patch_target("record_field_changes"), lambda *a, **k: 0)
     _, resp, d, _ = _run_set(client)
     assert resp.status_code == 200 and d != _changed(None, DATE, "add") and "field_changes" not in d
 
 
 def test_대조군_납작_칸_맞추기를_빼면_견주기가_빨개진다(client, out, monkeypatch):
-    monkeypatch.setattr(field_update, "sync_erp_flat_columns", lambda *a, **k: None)
+    monkeypatch.setattr(*order_field_paths.patch_target("sync_erp_flat_columns"), lambda *a, **k: None)
     _, resp, d, _ = _run_set(client)
     assert resp.status_code == 200 and d != _changed(None, DATE, "add")
     assert d["flat"] == {"measurement_date": ("", DATE)}

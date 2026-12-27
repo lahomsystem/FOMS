@@ -9,13 +9,13 @@
 
 
 from db import db_session
-from foms.services.orders import order_field_change_writer
 from foms.services.orders.order_field_change_writer import path_template_of
 from foms.services.orders.structured_diff import MAX_CHANGES
 from models import Order, OrderFieldChange, SecurityLog
 from functools import partial
 from tests.support.session_login import login_admin_user
 from tests.support.order_test_helpers import save_structured as _save
+from tests.support import order_rules_paths
 
 
 # 원장을 남길 ADMIN 세션.
@@ -173,7 +173,7 @@ def test_ledger_failure_does_not_break_save(client, monkeypatch):
     def _boom(*args, **kwargs):
         raise RuntimeError("ledger down")
 
-    monkeypatch.setattr(order_field_change_writer, "build_change_rows", _boom)
+    monkeypatch.setattr(*order_rules_paths.patch_target("build_change_rows"), _boom)
 
     _save(client, order_id, lambda sd: sd["schedule"]["measurement"].__setitem__("date", "2026-08-17"))
 
