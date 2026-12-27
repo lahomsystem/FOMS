@@ -19,16 +19,15 @@ from types import SimpleNamespace
 import pytest
 from PIL import Image
 
-import foms.api.files.routes as file_routes
-import foms.services.files.list_thumb_schedule as schedule_mod
 import foms.services.jobs.queue as queue_mod
-import foms.services.storage_delete_handler as handler_mod
 from db import db_session
 from foms.api.files import build_file_thumb_url
-from foms.services.files import list_thumb as lt
 from foms.services.jobs import tasks
 from models import User
+from tests.support import files_paths as lt
 from tests.support.client_helpers import client_for_user_or_anon as _client
+from tests.support.files_paths import file_routes, list_thumb_schedule as schedule_mod, patch_target
+from tests.support.files_paths import storage_delete_handler as handler_mod
 from tests.support.thumb_seed import make_thumb_order as _order
 
 _counter = itertools.count(1)
@@ -102,7 +101,7 @@ class _FakeQueue:
 
 @pytest.fixture(autouse=True)
 def _reset_backoff(monkeypatch):
-    monkeypatch.setattr(schedule_mod, "_enqueue_backoff_until", 0.0)
+    monkeypatch.setattr(*lt.pause_target(schedule_mod), 0.0)
 
 
 @pytest.fixture
@@ -122,7 +121,7 @@ def queue(monkeypatch):
 @pytest.fixture
 def audit_calls(monkeypatch):
     calls: list[tuple] = []
-    monkeypatch.setattr(file_routes, "_record_file_access", lambda *a, **k: calls.append((a, k)))
+    monkeypatch.setattr(*patch_target("record_file_access"), lambda *a, **k: calls.append((a, k)))
     monkeypatch.setattr(file_routes.audit_writer, "record_file_access", lambda *a, **k: calls.append((a, k)))
     return calls
 
@@ -317,7 +316,7 @@ def test_worker_task_old_one_arg_job_and_new_640(monkeypatch):
     """배포 전에 큐에 든 옛 작업(인자 1개)은 320 을 만든다. 새 작업 ``(key, 640)`` 은 640."""
     key = "orders/4/as/q.png"
     store = _FakeR2({key: _png(size=(2000, 1000))})
-    monkeypatch.setattr(lt, "get_storage", lambda: store)
+    monkeypatch.setattr(*patch_target("list_thumb_get_storage"), lambda: store)
     assert tasks.create_list_thumb_for_key(key) == lt.RESULT_STORED
     assert tasks.create_list_thumb_for_key(key, 640) == lt.RESULT_STORED
     assert store.puts == [lt.list_thumb_key(key), lt.list_thumb_key(key, 640)]

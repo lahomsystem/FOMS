@@ -22,22 +22,15 @@ import pathlib
 import uuid
 
 import pytest
-from sqlalchemy import text
+from sqlalchemy import create_engine, text
 
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.orders.item_identity import get_or_create_identity
-from foms.services.orders.upload_ticket import (
-    UploadTicketError,
-    UploadTicketForbidden,
-    complete_ticket,
-    issue_ticket,
-)
 from foms.services.sidefx_worker import (
     clear_expiry_scan_providers,
     register_expiry_scan_provider,
     run_expiry_scan_once,
 )
-from foms.services.upload_cleanup import run_upload_expiry_scan_once
 from models import (
     DomainSideEffectOutbox,
     OrderAttachment,
@@ -48,6 +41,13 @@ from models import (
 from tests.postgres._helpers import pg_session as _session
 from tests.postgres._helpers import make_plain_order as _make_order
 from tests.postgres._helpers import utc_now as _now
+from tests.support.attachments_paths import (
+    UploadTicketError,
+    UploadTicketForbidden,
+    complete_ticket,
+    issue_ticket,
+    run_upload_expiry_scan_once,
+)
 
 
 def _retire(session, ident):
@@ -375,6 +375,29 @@ def test_provider_advisory_lock_skips_when_held(pg_engine):
         holder.execute(text("SELECT pg_advisory_unlock(hashtext('foms:upload_expiry_scan'))"))
         holder.commit()
         holder.close()
+
+
+def test_provider_passes_over_rows_someone_else_holds(pg_engine):
+    """다른 연결이 쥔 티켓 · 초안은 기다리지 않고 건너뛰고, 놓은 뒤의 scan 이 치운다."""
+    impatient = create_engine(pg_engine.url, connect_args={"options": "-c lock_timeout=2000"})
+    s = _session(pg_engine)
+    try:
+        o = _make_order(s)
+        rows = [_expired_ticket(s, o.id), _draft(o.id, created_at=_now() - datetime.timedelta(hours=25), object_keys=["k1"])]
+        s.add(rows[1])
+        s.commit()
+        for row in rows:
+            s.query(type(row)).filter_by(id=row.id).with_for_update().one()
+        run_upload_expiry_scan_once(impatient, limit=50)
+        s.rollback()
+        assert [row.state for row in rows] == ["ISSUED", "DRAFT"]
+        s.rollback()
+        run_upload_expiry_scan_once(impatient, limit=50)
+        s.expire_all()
+        assert [row.state for row in rows] == ["EXPIRED", "CANCELLED"]
+    finally:
+        s.close()
+        impatient.dispose()
 
 
 # --------------------------------------------------------------------------- #

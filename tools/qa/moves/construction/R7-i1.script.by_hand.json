@@ -1,0 +1,122 @@
+{
+  "static/js/cs/as-installer-board.js:pickDay": {
+    "why": "목록에 빠진 칸을 빈 글로 채우는 자리와 날짜를 세는 함수만 바꿨다. 고르는 차례는 같다.",
+    "test": "tests/frontend/as_installer/board.test.ts::보던 날이 새 주에 없으면 오늘, AS 가 있는 첫날, 주의 첫날 차례로 고른다"
+  },
+  "static/js/cs/as-installer-board.js:md": {
+    "why": "글자를 잇는 방식만 바꿨다.",
+    "test": "tests/frontend/as_installer/board.test.ts::어떤 목록이든 옛 화면과 똑같이 그린다"
+  },
+  "static/js/cs/as-installer-board.js:dayHead": {
+    "why": "요일과 날을 공용 날짜 함수로 구한다. 날이 아닌 글이면 멈추지 않고 빈 글을 준다.",
+    "test": "tests/frontend/as_installer/board.test.ts::어떤 목록이든 옛 화면과 똑같이 그린다"
+  },
+  "static/js/cs/as-installer-board.js:rowHtml": {
+    "why": "조각 만드는 함수가 값을 저절로 글자로 바꾸고, 앞 칸과 기사 칸을 함수로 나눴다.",
+    "test": "tests/frontend/as_installer/board.test.ts::어떤 목록이든 옛 화면과 똑같이 그린다"
+  },
+  "static/js/cs/as-installer-board.js:groupHtml": {
+    "why": "머리 글에 표시를 두고 건수로 바꿔 넣던 것을, 건수를 바로 적는 것으로 바꿨다. 지역 이름에 그 표시가 들어도 건수가 제자리에 나온다.",
+    "test": "tests/frontend/as_installer/board.test.ts::지역 이름에 특별한 글자가 들어도 건수가 제자리에 나온다"
+  },
+  "static/js/cs/as-installer-board.js:dayHeadHtml": {
+    "why": "머리와 줄을 한 함수에서 함께 그린다.",
+    "test": "tests/frontend/as_installer/board.test.ts::어떤 목록이든 옛 화면과 똑같이 그린다"
+  },
+  "static/js/cs/as-installer-board.js:renderWeek": {
+    "why": "일곱 날을 도는 일은 부르는 쪽이 하고, 하루를 그리는 일만 남겼다. 주는 늘 일요일에 시작하므로 요일 글자는 그 날의 요일과 같다.",
+    "test": "tests/frontend/as_installer/board.test.ts::어떤 목록이든 옛 화면과 똑같이 그린다"
+  },
+  "static/js/cs/as-installer-board.js:renderDate": {
+    "why": "날짜 미정과 지난 주 것을 고르고 그리는 일을 함수로 나눴다.",
+    "test": "tests/frontend/as_installer/board.test.ts::어떤 목록이든 옛 화면과 똑같이 그린다"
+  },
+  "static/js/cs/as-installer-board.js:renderRegion": {
+    "why": "지역 단추와 지역 묶음을 그리는 일을 함수로 나눴다.",
+    "test": "tests/frontend/as_installer/board.test.ts::어떤 목록이든 옛 화면과 똑같이 그린다"
+  },
+  "static/js/cs/as-installer-board.js:render": {
+    "why": "상태를 화면 요소에 매달지 않고 함수로 받는다.",
+    "test": "tests/frontend/as_installer/board.test.ts::어떤 목록이든 옛 화면과 똑같이 그린다"
+  },
+  "static/js/cs/as-installer-board.js:safeJsonParse": {
+    "why": "읽을 자리를 화면의 뿌리로 정했다. 읽지 못하면 빈 목록으로 보는 것은 같다.",
+    "test": "tests/frontend/as_installer/board.test.ts::목록을 읽지 못하면 서버가 그린 그대로 두고 단추도 듣지 않는다"
+  },
+  "static/js/cs/as-installer-board.js:load": {
+    "why": "서버를 부르고 답을 가리는 일을 공용 함수에 맡겼다. 받지 못하면 보던 목록을 두고 같은 글로 알린다.",
+    "test": "tests/frontend/as_installer/board.test.ts::받지 못하면 보던 목록을 두고 알린다"
+  },
+  "static/js/cs/as-installer-board.js:init": {
+    "why": "서버가 넣어 준 목록을 읽지 못하면 옛 코드는 그리다 멈췄고, 새 코드는 그리지 않고 끝낸다. 화면은 같다. 달력을 미는 일은 함수로 나눴다.",
+    "test": "tests/frontend/as_installer/board.test.ts::목록을 읽지 못하면 서버가 그린 그대로 두고 단추도 듣지 않는다"
+  },
+  "static/js/cs/as-installer-board.js:ns.reload": {
+    "why": "지금 문서의 목록에 다시 읽으라고 알린다. 새 화면의 스크립트가 아직 돌기 전이면 표시를 남긴다.",
+    "test": "tests/frontend/as_installer/verdict.test.ts::새 화면의 스크립트가 아직 돌기 전에 저장이 끝나면, 시작하자마자 목록을 읽는다"
+  },
+  "static/js/cs/as-installer-board.js:@180": {
+    "why": "문서 대신 화면의 뿌리에서 듣는다. 누른 단추를 가리는 차례만 다르고 하는 일은 같다.",
+    "test": "tests/frontend/as_installer/board.test.ts::어떤 목록이든 옛 화면과 똑같이 그린다"
+  },
+  "static/js/cs/as-installer-detail.js:close": {
+    "why": "잠금을 푸는 한 줄을 함수로 나눴다.",
+    "test": "tests/frontend/as_installer/detail.test.ts::줄을 누르면 받아 와 덮고, 뒤로를 누르면 닫는다"
+  },
+  "static/js/cs/as-installer-detail.js:ns.openDetail": {
+    "why": "서버를 부르는 일을 함수로 나누고 기다리는 화면을 위로 옮겼다.",
+    "test": "tests/frontend/as_installer/detail.test.ts::받는 사이 기다린다고 알리고, 그때 닫으면 늦은 답은 버린다"
+  },
+  "static/js/cs/as-installer-detail.js:@45": {
+    "why": "문서 대신 상세 칸에서 듣는다. 판정 단추는 판정 파일이 듣는다. 문서에 거는 것은 화면을 떠날 때 뗀다.",
+    "test": "tests/frontend/as_installer/detail.test.ts::사진과 도면 탭을 누르면 그 칸만 보인다"
+  },
+  "static/js/cs/as-installer-verdict.js:toast": {
+    "why": "알림 띄우는 함수를 공용 자리에서 찾는다. 없으면 아무것도 하지 않는 것은 같다.",
+    "test": "tests/frontend/as_installer/verdict.test.ts::거절당하면 까닭을 알리고 창을 둔다"
+  },
+  "static/js/cs/as-installer-verdict.js:api": {
+    "why": "서버를 부르고 답을 가리는 일을 공용 함수에 맡기고, 요청 열쇠를 정하는 일을 함께 두었다. 까닭이 묶음으로 와도 글을 꺼낸다.",
+    "test": "tests/frontend/as_installer/verdict.test.ts::까닭이 묶음으로 와도 글을 꺼내 알린다"
+  },
+  "static/js/cs/as-installer-verdict.js:upload": {
+    "why": "올리는 스크립트를 찾는 일을 공용 함수에 맡겼다. 올리다 멈추면 개발자 도구에 까닭을 남긴다.",
+    "test": "tests/frontend/as_installer/verdict.test.ts::올리다 멈추면 올린 것은 빼고 남긴다"
+  },
+  "static/js/cs/as-installer-verdict.js:V": {
+    "why": "판정 값을 정하는 일은 저장 파일로 옮기고, 알림에 쓰는 이름(완결 · 미결)을 더했다. 글은 같다.",
+    "test": "tests/frontend/as_installer/verdict.test.ts::완결과 미결의 글이 다르다"
+  },
+  "static/js/cs/as-installer-verdict.js:drawThumbs": {
+    "why": "그릴 일을 함수로 받고, 미리보기 주소 버리는 일을 나눴다.",
+    "test": "tests/frontend/as_installer/verdict.test.ts::사진을 더하고 빼면 미리보기를 다시 그린다. 영상은 차례로 적는다"
+  },
+  "static/js/cs/as-installer-verdict.js:ns.openVerdict": {
+    "why": "하던 일을 화면을 나갔다 와도 남는 자리에 둔다. 보이는 글은 같다.",
+    "test": "tests/frontend/as_installer/verdict.test.ts::완결과 미결의 글이 다르다"
+  },
+  "static/js/cs/as-installer-verdict.js:closeSheet": {
+    "why": "하던 일을 화면을 나갔다 와도 남는 자리에서 찾는다.",
+    "test": "tests/frontend/as_installer/verdict.test.ts::사진이 남은 채 취소하면 저장된 것이므로 상세를 닫고 목록을 다시 읽는다"
+  },
+  "static/js/cs/as-installer-verdict.js:refreshBoard": {
+    "why": "셸을 공용 함수로 부르고, 받아 둔 목록을 버리지 못하면 개발자 도구에 까닭을 남긴다.",
+    "test": "tests/frontend/as_installer/verdict.test.ts::받아 둔 목록을 버리다 멈춰도 목록은 다시 읽는다"
+  },
+  "static/js/cs/as-installer-verdict.js:finishSave": {
+    "why": "남은 사진 올리기까지 한 함수로 묶었다. 저장하는 사이 화면을 나갔다 와서 창을 열었다 닫았으면 옛 코드는 멈춰 알리지 못했고, 새 코드는 알린다.",
+    "test": "tests/frontend/as_installer/verdict.test.ts::보내는 사이 나갔다 와서 창을 열었다 닫아도, 사진을 못 올렸다고 알린다"
+  },
+  "static/js/cs/as-installer-verdict.js:save": {
+    "why": "보내는 일과 올리는 일을 함수로 나눴다. 보내는 값과 차례는 같다.",
+    "test": "tests/frontend/as_installer/verdict.test.ts::저장하면 상세까지 닫고 목록을 다시 읽는다"
+  },
+  "static/js/cs/as-installer-verdict.js:@140": {
+    "why": "문서 대신 판정 창에서 듣는다. 카메라 표시는 준비 스크립트가 있어도 먼저 뗀다. 그 스크립트도 같은 표시를 뗀다.",
+    "test": "tests/frontend/as_installer/verdict.test.ts::사진 단추는 앨범에서도 고를 수 있게 카메라 표시를 떼고 고르는 창을 연다"
+  },
+  "static/js/cs/as-installer-verdict.js:@153": {
+    "why": "문서 대신 파일 칸에서 듣고, 상세의 판정 단추 듣기도 여기로 옮겼다.",
+    "test": "tests/frontend/as_installer/verdict.test.ts::사진을 더하고 빼면 미리보기를 다시 그린다. 영상은 차례로 적는다"
+  }
+}

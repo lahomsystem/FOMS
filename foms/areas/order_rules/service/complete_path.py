@@ -1,0 +1,272 @@
+"""주문을 완료로 보낼 수 있는지와 막혔을 때 갈 곳을 정한다."""
+
+from __future__ import annotations
+
+from typing import Any, Optional
+
+from foms.areas.order_rules.service.construction_dates import remaining_construction_note
+from foms.areas.order_rules.service.draft_guard import (
+    DRAFT_NOT_PROMOTED_CODE,
+    DRAFT_NOT_PROMOTED_MESSAGE,
+    is_unpromoted_draft,
+)
+from foms.areas.order_rules.service.order_flags import is_erp_order_record
+from foms.areas.order_rules.service.policy_constants import STAGE_LABELS
+from foms.areas.order_rules.service.quest_policy import check_quest_approvals_complete
+from foms.areas.order_rules.service.stage_moves import MAIN_PIPELINE_CODES
+from foms.areas.order_rules.service.state_axes import read_hold, read_main_stage, read_state_axes
+from foms.services.erp_permissions import can_edit_erp
+from foms.services.orders.remake_state import REMAKE_ACTIVE_CODE, remake_open
+from foms.services.orders.as_axis_read import read_as_status
+
+COMPLETE_LABEL = "완료"
+COMPLETE_CONFIRM = "이 주문을 완료 처리할까요? 완료된 주문 섹션으로 이동합니다."
+
+#: CS 단계인데도 옛 우회로(field_update)로 들어온 요청에 주는 안내.
+CS_PATH_MESSAGE = (
+    "이 주문은 CS 단계입니다. 완료는 [완료] 버튼(CS 완료)으로만 처리합니다. "
+    "화면을 새로고침한 뒤 다시 눌러 주세요."
+)
+
+#: 이미 끝났거나 AS · 삭제인 상태. 완료 단추를 그리지 않는다.
+TERMINAL_STATUSES = ("COMPLETED", "AS", "AS_RECEIVED", "AS_COMPLETED", "DELETED")
+
+#: AS 가 아직 끝나지 않은 상태. CS 완료를 막는 AS_ACTIVE 와 같게 본다.
+OPEN_AS_STATUSES = ("RECEIVED", "IN_PROGRESS")
+
+#: 열린 재시공이 있으면 완료 단추를 처음부터 끈다(CS 완료를 막는 REMAKE_ACTIVE 와 같다).
+REMAKE_ACTIVE_MESSAGE = "재시공이 아직 끝나지 않아 완료할 수 없습니다. 재방문에서 [시공 완료]로 마무리해 주세요."
+
+_NO_PERMISSION_MESSAGE = (
+    "완료 처리 권한이 없습니다. CS·영업팀 또는 관리자만 완료할 수 있습니다."
+)
+
+#: 막힌 사유별 "갈 곳" 링크 문구. 사유마다 가는 화면이 다르므로 문구도 달라야 한다.
+BLOCKED_LINK_LABELS = {
+    "QUEST_INCOMPLETE": "승인하러 가기",
+    "HOLD_ACTIVE": "보류 풀러 가기",
+    "AS_ACTIVE": "AS 보러 가기",
+}
+
+
+def _quest_deeplink(order_id: Any) -> str:
+    """주문 상세 퀘스트 칸 주소(승인 버튼이 있는 곳)."""
+    return f"/erp/dashboard?focus_order={order_id}&open_quest=true"
+
+
+def _order_deeplink(order_id: Any) -> str:
+    """주문 상세 주소(보류 해제를 여기서 한다)."""
+    return f"/erp/dashboard?focus_order={order_id}"
+
+
+def _as_deeplink(order_id: Any) -> str:
+    """AS 대시보드 주소(진행 중인 AS 를 여기서 끝낸다)."""
+    return f"/erp/as?focus_order={order_id}"
+
+
+def cs_quest_missing_teams(sd: dict) -> Optional[list]:
+    """CS 할 일이 있고 승인이 덜 끝났으면 남은 팀 목록, 아니면 None.
+
+    CS 할 일이 없는 주문은 막지 않는다. CS 완료 주소도 주문이 갇히지 않게 그대로 받아 준다.
+    """
+    quests = sd.get("quests")
+    if not isinstance(quests, list) or not quests:
+        return None
+    if not any(isinstance(q, dict) and q.get("stage") in ("CS",) for q in quests):
+        return None
+    complete, missing = check_quest_approvals_complete(sd, "CS")
+    if complete:
+        return None
+    return list(missing or [])
+
+
+def uses_regional_completion(order: Any) -> bool:
+    """서버 주문 속성으로 지방 ERP 직접 완료 대상인지 반환한다. 추가 조회는 없다."""
+    return is_erp_order_record(order) and getattr(order, "is_regional", False) is True
+
+
+def _stage_block(order: Any, regional: bool) -> Optional[tuple]:
+    """단계 때문에 완료를 막으면 그 까닭. 지방 주문은 진행 중인 단계 어디서든 완료할 수 있다."""
+    stage = read_main_stage(order)
+    if regional and is_unpromoted_draft(order):
+        return (DRAFT_NOT_PROMOTED_CODE, DRAFT_NOT_PROMOTED_MESSAGE, "")
+    if regional and stage not in MAIN_PIPELINE_CODES[:-1]:
+        return ("INVALID_STAGE", "진행 중인 지방 주문만 완료할 수 있습니다.", "")
+    if not regional and stage != "CS":
+        label = STAGE_LABELS.get(stage or "", stage or "이전")
+        return (
+            "STAGE_NOT_CS",
+            f"아직 {label} 단계라 완료할 수 없습니다. 시공팀이 시공 완료를 누르면 "
+            "주문이 바로 완료됩니다. 주문 상세의 퀘스트 칸에서 다음 단계를 진행하세요.",
+            "",
+        )
+    return None
+
+
+def _quest_block(order: Any) -> Optional[tuple]:
+    """CS 승인이 남아 완료를 막으면 그 까닭과 승인하러 갈 주소."""
+    sd = getattr(order, "structured_data", None)
+    missing = cs_quest_missing_teams(sd if isinstance(sd, dict) else {})
+    if missing is None:
+        return None
+    teams = ", ".join(str(team) for team in missing) or "확인 필요"
+    return (
+        "QUEST_INCOMPLETE",
+        f"CS 필수 승인이 남아 완료할 수 없습니다. 남은 팀: {teams}. "
+        "대시보드 퀘스트 칸에서 승인하세요.",
+        _quest_deeplink(getattr(order, "id", "")),
+    )
+
+
+def _open_work_block(order: Any) -> Optional[tuple]:
+    """보류 · AS · 재시공이 열려 있어 완료를 막으면 그 까닭."""
+    order_id = getattr(order, "id", "")
+    if read_hold(order) == "HELD":
+        return ("HOLD_ACTIVE", "보류 중인 주문은 완료할 수 없습니다. 보류를 먼저 풀어 주세요.",
+                _order_deeplink(order_id))
+    if read_as_status(order) in OPEN_AS_STATUSES:
+        return ("AS_ACTIVE", "진행 중인 AS 가 있어 완료할 수 없습니다. AS 를 먼저 끝내 주세요.",
+                _as_deeplink(order_id))
+    if remake_open(order):
+        return (REMAKE_ACTIVE_CODE, REMAKE_ACTIVE_MESSAGE, "")
+    return None
+
+
+def complete_block_reason(order: Any, user: Any) -> Optional[tuple]:
+    """완료를 막는 첫 까닭 ``(코드, 글, 갈 주소)``. 막을 것이 없으면 None.
+
+    보는 차례는 CS 완료 주소의 문과 같다: 권한 → 단계 → CS 승인 → 보류 → AS → 재시공. 지방 주문은 CS 승인을
+    보지 않는다. 차례가 어긋나면 화면이 서버와 다른 까닭을 말한다. 갈 주소는 직접 풀 수 있는 까닭에만 넣는다.
+    """
+    if not can_edit_erp(user):
+        return ("NO_PERMISSION", _NO_PERMISSION_MESSAGE, "")
+    regional = uses_regional_completion(order)
+    block = _stage_block(order, regional)
+    if block is None and not regional:
+        block = _quest_block(order)
+    return block or _open_work_block(order)
+
+
+def rejects_completed_field_write(order: Any, value: Any) -> bool:
+    """칸 하나 고치기로 ``status`` 를 COMPLETED 로 바꾸는 것을 막아야 하는 주문인지.
+
+    ``COMPLETED`` 가 아닌 값은 첫 줄에서 지나가므로 SCHEDULED · MEASURED · SHIPPED_PENDING · AS_RECEIVED 저장은
+    막지 않는다.
+
+    :param order: 주문.
+    :param value: 바꾸려는 status 값.
+    :return: 막아야 하면 True.
+    """
+    if str(value or "").strip() != "COMPLETED":
+        return False
+    if not is_erp_order_record(order):
+        # 비ERP 레거시 주문은 메인 파이프라인 밖이라 기존 동작을 유지한다.
+        return False
+    if read_state_axes(order).deleted != "NONE":
+        # 삭제 축은 DELETE 소관 — 오탐 금지.
+        return False
+    stage = read_main_stage(order)
+    if stage is None:
+        # stage 가 AS_*/미지 = 메인 축 판독 불가 → 기존 동작.
+        return False
+    if stage == "COMPLETED":
+        # 이미 완료 = no-op.
+        return False
+    return True
+
+
+def _hidden() -> dict:
+    """단추를 숨길 때의 답(열쇠는 늘 일곱 개다)."""
+    return {
+        "visible": False,
+        "enabled": False,
+        "endpoint": "field_update",
+        "label": "",
+        "confirm": "",
+        "blocked_reason": "",
+        "blocked_href": "",
+        "blocked_link_label": "",
+    }
+
+
+def _legacy_cta() -> dict:
+    """옛 방식대로 완료하는 주문의 답(ERP 가 아님 · 삭제됨 · 단계를 모름 · 이미 완료)."""
+    return {
+        "visible": True,
+        "enabled": True,
+        "endpoint": "field_update",
+        "label": COMPLETE_LABEL,
+        "confirm": COMPLETE_CONFIRM,
+        "blocked_reason": "",
+        "blocked_href": "",
+        "blocked_link_label": "",
+    }
+
+
+def _build_one(order: Any, current_user: Any) -> dict:
+    """주문 1건의 완료 CTA. 서버가 실제로 밟는 길과 1:1 순서로 판정한다."""
+    if str(getattr(order, "status", "") or "") in TERMINAL_STATUSES:
+        return _hidden()
+
+    # field_update 가 막지 않는 행은 화면도 옛 경로 그대로 둔다(잣대 일치).
+    if not uses_regional_completion(order) and not rejects_completed_field_write(order, "COMPLETED"):
+        return _legacy_cta()
+
+    blocked = complete_block_reason(order, current_user)
+    endpoint = "cs_complete" if uses_regional_completion(order) or read_main_stage(order) == "CS" else "field_update"
+    # 누를 수 있는 단추에만 "남은 시공" 한 줄을 붙인다(막지 않는다). 지방 주문은 어느 단계에서든 완료된다.
+    remaining = remaining_construction_note(getattr(order, "structured_data", None)) if blocked is None else ""
+    return {
+        "visible": True,
+        "enabled": blocked is None,
+        "endpoint": endpoint,
+        "label": COMPLETE_LABEL,
+        "confirm": COMPLETE_CONFIRM + ("\n\n" + remaining if remaining else ""),
+        "blocked_reason": "" if blocked is None else blocked[1],
+        "blocked_href": "" if blocked is None else blocked[2],
+        # 링크 문구는 사유마다 다르다(승인/보류/AS) — 화면이 고르지 않고 서버가 준다.
+        "blocked_link_label": "" if blocked is None else BLOCKED_LINK_LABELS.get(blocked[0], ""),
+    }
+
+
+def use_cs_complete_response_body(order: Any, user: Any) -> dict:
+    """옛 경로(update_order_field·update_order_status)가 돌려줄 409 본문.
+
+    완료 술어와 문구를 이 모듈 한 곳에서만 만들기 위해 라우트 2종이 이 함수를 공유한다.
+    막는 사유가 따로 없으면(= cs/complete 로 가면 바로 완료되는 주문) 경로 안내를 준다.
+
+    Args:
+        order: 대상 Order. user: 현재 사용자.
+
+    Returns:
+        ``{'success', 'code', 'message', 'stage', 'reason_code',
+        'admin_override_available'}`` dict.
+    """
+    blocked = complete_block_reason(order, user)
+    path_message = ("지방 주문 완료는 [완료] 버튼으로 처리해 주세요."
+                    if uses_regional_completion(order) else CS_PATH_MESSAGE)
+    code, message, _href = blocked if blocked else ("USE_CS_COMPLETE", path_message, "")
+    return {
+        "success": False,
+        "code": "USE_CS_COMPLETE",
+        "message": message,
+        "stage": read_main_stage(order),
+        "reason_code": code,
+        # 관리자가 까닭을 적으면 다시 해 볼 수 있다는 표시다. 되는지는 다시 보낸 요청에서 서버가 정한다.
+        "admin_override_available": True,
+    }
+
+
+def build_complete_ctas(orders, current_user) -> dict:
+    """주문 id → 완료 CTA dict(7키 고정).
+
+    모든 주문에 항목이 하나씩 있다(숨김도 항목은 있다). 추가 DB 쿼리는 0회다.
+
+    Args:
+        orders: 라우트가 이미 로드한 Order 목록(재조회하지 않는다).
+        current_user: 현재 로그인 사용자(없으면 권한 사유로 막힌다).
+
+    Returns:
+        ``{order.id: cta dict}``.
+    """
+    return {order.id: _build_one(order, current_user) for order in (orders or [])}

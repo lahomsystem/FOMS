@@ -36,6 +36,7 @@ from tests.domains.test_admin_user_production_part import (  # noqa: F401 — _r
     _reset_rate_limits,
     _user,
 )
+from tests.support.as_board_paths import source as as_source
 
 ROOT = Path(__file__).resolve().parents[2]
 SWITCH = pen_record.SWITCH_ENV
@@ -116,7 +117,8 @@ def test_sees_note_first_is_its_own_box(monkeypatch):
 def test_switch_is_read_in_one_place_only():
     literals = (f'"{SWITCH}"', f"'{SWITCH}'")  # 설명 글의 이름은 세지 않는다 — 읽는 글자(문자열)만
     hits = [p for p in (ROOT / "foms").rglob("*.py") if any(lit in p.read_text(encoding="utf-8") for lit in literals)]
-    assert [p.relative_to(ROOT).as_posix() for p in hits] == ["foms/services/production/pen_record.py"]
+    assert sorted(p.relative_to(ROOT).as_posix() for p in hits) == [  # 새 코드와 옛 코드에 한 자리씩
+        "foms/areas/production_base/service/pen_record.py", "foms/services/production/pen_record.py"]
 
 
 def test_template_flag_follows_the_switch(app, monkeypatch):
@@ -360,7 +362,7 @@ def test_screen_label_maps_say_production():
     assert "if (!list.length && key === 'production') return '';" in shared  # PC 화면은 빈 '생산' 무리를 안 그린다
     for js in ("static/js/orders/dashboard/erp-dashboard-core.js", "static/js/cs/as-dashboard.js",
                "static/js/construction/dashboard.js"):
-        text_ = (ROOT / js).read_text(encoding="utf-8")
+        text_ = as_source(js)
         assert "production: { label: '생산', icon: 'fa-pen-nib' }" in text_, js
         assert "c === 'as' || c === 'production') return c;" in text_, js
         assert "key !== 'production' || (__attachmentsByCategory.production || []).length" in text_, js  # 그림이 있을 때만 탭

@@ -1,0 +1,98 @@
+{
+  "templates/admin/notifications_send.html": {
+    "why": "안에 적혀 있던 스크립트와 표 스크립트를 dist/alerts-send.js 하나로 싣고, 주석을 지금 코드에 맞춰 고쳤다. 화면 태그와 글자는 그대로다.",
+    "test": "tests/frontend/alerts/send.test.ts::직원마다 한 줄씩 그리고, 못 받는 사람은 색으로 알린다"
+  },
+  "templates/admin/notifications_send.html#1:form": {
+    "why": "document.getElementById 를 짧은 이름 find 로 부른다.",
+    "test": "tests/frontend/alerts/send.test.ts::모두에게 보내면 적은 것을 비우고 서버가 준 글을 보인다"
+  },
+  "templates/admin/notifications_send.html#1:teamWrap": {
+    "why": "document.getElementById 를 짧은 이름 find 로 부른다.",
+    "test": "tests/frontend/alerts/send.test.ts::모두에게 보내면 적은 것을 비우고 서버가 준 글을 보인다"
+  },
+  "templates/admin/notifications_send.html#1:userWrap": {
+    "why": "document.getElementById 를 짧은 이름 find 로 부른다.",
+    "test": "tests/frontend/alerts/send.test.ts::모두에게 보내면 적은 것을 비우고 서버가 준 글을 보인다"
+  },
+  "templates/admin/notifications_send.html#1:userSelect": {
+    "why": "document.getElementById 를 짧은 이름 find 로 부른다.",
+    "test": "tests/frontend/alerts/send.test.ts::모두에게 보내면 적은 것을 비우고 서버가 준 글을 보인다"
+  },
+  "templates/admin/notifications_send.html#1:resultDiv": {
+    "why": "document.getElementById 를 짧은 이름 find 로 부른다.",
+    "test": "tests/frontend/alerts/send.test.ts::모두에게 보내면 적은 것을 비우고 서버가 준 글을 보인다"
+  },
+  "templates/admin/notifications_send.html#1:sendBtn": {
+    "why": "document.getElementById 를 짧은 이름 find 로 부른다.",
+    "test": "tests/frontend/alerts/send.test.ts::모두에게 보내면 적은 것을 비우고 서버가 준 글을 보인다"
+  },
+  "templates/admin/notifications_send.html#1:loadUsers": {
+    "why": "고르는 칸 한 줄 만들기를 userOption 으로 뗐다.",
+    "test": "tests/frontend/alerts/send.test.ts::못 받으면 다시 고를 때 또 묻는다"
+  },
+  "templates/admin/notifications_send.html#1:@123": {
+    "why": "한 줄이던 함수에 onTargetChange 라는 이름을 붙였다.",
+    "test": "tests/frontend/alerts/send.test.ts::한 번 받으면 다시 묻지 않는다"
+  },
+  "templates/admin/notifications_send.html#1:@154": {
+    "why": "50줄이 넘어 칸 읽기는 readForm, 빠진 것 찾기는 missing, 답 보이기는 showAnswer · showResult 로 나눴다. 글자를 막는 일은 셸의 html 이 한다.",
+    "test": "tests/frontend/alerts/send.test.ts::모두에게 보내면 적은 것을 비우고 서버가 준 글을 보인다"
+  },
+  "static/js/admin/push-subscription-status.js:showMessage": {
+    "why": "replaceChildren 대신 비우고 붙인다.",
+    "test": "tests/frontend/alerts/send.test.ts::새로고침을 누르면 다시 받고, 없거나 못 받으면 글로 알린다"
+  },
+  "static/js/admin/push-subscription-status.js:buildTable": {
+    "why": "표의 줄과 칸을 insertRow · insertCell 로 만든다.",
+    "test": "tests/frontend/alerts/send.test.ts::직원마다 한 줄씩 그리고, 못 받는 사람은 색으로 알린다"
+  },
+  "static/js/admin/push-subscription-status.js:load": {
+    "why": "이름을 loadStatus 로 바꾸고, 답을 받아 읽는 일을 fetchRows 로 뗐다. replaceChildren 대신 비우고 붙인다.",
+    "test": "tests/frontend/alerts/send.test.ts::새로고침을 누르면 다시 받고, 없거나 못 받으면 글로 알린다"
+  },
+  "static/js/admin/push-subscription-status.js:@101": {
+    "why": "onReloadClick 이라는 이름을 붙이고 loadStatus 를 부른다.",
+    "test": "tests/frontend/alerts/send.test.ts::새로고침을 누르면 다시 받고, 없거나 못 받으면 글로 알린다"
+  },
+  "static/js/orders/dashboard-notifications.js:renderNotificationBadge": {
+    "why": "99 를 넘는지 보는 식을 짧게 썼다.",
+    "test": "tests/frontend/alerts/pc_bell.test.ts::문서를 다 읽으면 안 읽은 수를 듣고, 99 가 넘으면 99+ 로 보인다"
+  },
+  "static/js/orders/dashboard-notifications.js:loadNotificationBadge": {
+    "why": "도우미가 있는지 보는 줄을 하나로 줄였다.",
+    "test": "tests/frontend/alerts/pc_bell.test.ts::배지 도우미가 없으면 아무 일도 하지 않는다"
+  },
+  "static/js/orders/dashboard-notifications.js:loadNotifications": {
+    "why": "받아 읽기는 fetchList, 한 줄 그리기는 itemHtml, 받는 곳은 targetText 로 나눴다. 글자를 막는 일은 셸의 html 이 한다.",
+    "test": "tests/frontend/alerts/pc_bell.test.ts::알림마다 제목 · 글 · 때 · 받는 곳을 그린다"
+  },
+  "static/js/orders/dashboard-notifications.js:toggleNotificationPanel": {
+    "why": "열렸는지를 전역 변수 대신 window 에 바로 적는다.",
+    "test": "tests/frontend/alerts/pc_bell.test.ts::열 때만 목록을 받고, 바깥을 누르면 닫힌다"
+  },
+  "static/js/orders/dashboard-notifications.js:handleNotificationClick": {
+    "why": "기다리지 않는 부름에 void 를 붙였다.",
+    "test": "tests/frontend/alerts/pc_bell.test.ts::알림을 누르면 읽음을 남기고 서버가 정한 곳이나 여는 주소로 간다"
+  },
+  "static/js/orders/dashboard-notifications.js:markAllNotificationsRead": {
+    "why": "안 됐을 때 먼저 끝내도록 순서를 바꿨다.",
+    "test": "tests/frontend/alerts/pc_bell.test.ts::모두 읽음은 잘됐을 때만 배지와 목록을 다시 받는다"
+  },
+  "static/js/orders/dashboard-notifications.js:formatNotificationTime": {
+    "why": "날짜를 두 번 만들던 것을 한 식으로 줄였다.",
+    "test": "tests/frontend/alerts/pc_bell.test.ts::알림마다 제목 · 글 · 때 · 받는 곳을 그린다"
+  },
+  "static/js/orders/dashboard-notifications.js:@55": {
+    "why": "onItemClick 이라는 이름을 붙이고, 누를 때 window 에서 이름을 찾아 부른다.",
+    "test": "tests/frontend/alerts/pc_bell.test.ts::다른 화면이 같은 이름을 나중에 걸면 그쪽을 부른다"
+  },
+  "static/js/orders/dashboard-notifications.js:@121": {
+    "why": "subscribeBadge 라는 이름을 붙이고 묻는 줄을 줄였다.",
+    "test": "tests/frontend/alerts/pc_bell.test.ts::문서를 다 읽으면 안 읽은 수를 듣고, 99 가 넘으면 99+ 로 보인다"
+  },
+  "static/js/orders/dashboard-notifications.js:@129": {
+    "why": "onOutsideClick 이라는 이름을 붙이고, 닫을 때 window 에서 이름을 찾아 부른다.",
+    "test": "tests/frontend/alerts/pc_bell.test.ts::종 단추나 목록이 없는 화면에서도 멈추지 않는다"
+  }
+}

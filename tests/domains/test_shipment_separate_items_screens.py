@@ -24,7 +24,7 @@ from werkzeug.security import generate_password_hash
 from db import db_session
 from foms.services.datetime_kst import get_today_kst
 from foms.services.erp_shipment_settings import ERP_SHIPMENT_SETTINGS_KEY
-from foms.services.shipment.tablet_day_sheet import build_tablet_day_sheet
+from tests.support.ship_board_paths import build_tablet_day_sheet
 from models import Order, OrderScheduleDate, SystemSetting, User
 from tests.support.asset_urls import entry_chain
 from tests.support.dashboard_cache_reset import reset_dashboard_cache as _reset_cache  # noqa: F401 — autouse fixture

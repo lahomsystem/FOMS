@@ -1,0 +1,50 @@
+{
+  "templates/orders/index.html": {
+    "why": "화면에 적혀 있던 <style> 은 frontend/order_list/page 의 CSS 네 개로 꺼냈고, 도구바 · 표 머리 · 주문 줄 · 옵션 칸은 조각 파일로 나눠 부른다. 태그에 적힌 모양은 CSS 이름으로, 휴지통 단추가 묻는 말은 data-ask-first 로 옮겨 frontend/shell/ask-first.ts 가 묻는다. 화면에 적혀 있던 스크립트는 frontend/order_list/page 의 ts 파일로 꺼냈다. 화면이 제 CSS 와 스크립트(dist/order-list)를 싣는다. 나머지 태그와 글은 같다",
+    "test": "tests/areas/order_list/test_same_l1h_b.py"
+  },
+  "static/css/foundation/erp-pro/08-order-list-page.css:14-147": {
+    "why": "화면에 적혀 있던 <style> 과 이 파일이 같은 자리를 두 번 꾸며, 이기던 값만 남겨 한 규칙으로 합쳤다. 다른 화면에 새지 않게 앞에 :where(.order-list-container) 를 붙였다. 보이는 모양은 크로미움에서 옛것과 같다",
+    "test": "tests/areas/order_list/test_same_l1h_a.py"
+  },
+  "static/css/foundation/erp-pro/08-order-list-page.css:474-538": {
+    "why": "화면에 적혀 있던 <style> 과 이 파일이 같은 자리를 두 번 꾸며, 이기던 값만 남겨 한 규칙으로 합쳤다. 다른 화면에 새지 않게 앞에 :where(.order-list-container) 를 붙였다. 표에 듣던 좁은 화면 규칙은 table.css 로 갔다. 보이는 모양은 크로미움에서 옛것과 같다",
+    "test": "tests/areas/order_list/test_same_l1h_a.py"
+  },
+  "static/css/foundation/erp-pro/08-order-list-page.css:148-339": {
+    "why": "화면에 적혀 있던 <style> 과 이 파일이 같은 자리를 두 번 꾸며, 이기던 값만 남겨 한 규칙으로 합쳤다. 다른 화면에 새지 않게 앞에 :where(.order-list-container) 를 붙였다. 없어도 되는 !important 를 뗐다. 보이는 모양은 크로미움에서 옛것과 같다",
+    "test": "tests/areas/order_list/test_same_l1h_a.py"
+  },
+  "static/css/foundation/erp-pro/08-order-list-page.css:539-545": {
+    "why": "화면에 적혀 있던 <style> 과 이 파일이 같은 자리를 두 번 꾸며, 이기던 값만 남겨 한 규칙으로 합쳤다. 다른 화면에 새지 않게 앞에 :where(.order-list-container) 를 붙였다. 화면 전체(.erp-pro *)에 걸리던 동작 줄이기를 주문 목록 안으로 좁혔다. 옛 전역 파일이 실리는 동안 다른 화면은 그대로다. 보이는 모양은 크로미움에서 옛것과 같다",
+    "test": "tests/areas/order_list/test_same_l1h_a.py"
+  },
+  "static/css/foundation/erp-pro/08-order-list-page.css:340-462": {
+    "why": "화면에 적혀 있던 <style> 과 이 파일이 같은 자리를 두 번 꾸며, 이기던 값만 남겨 한 규칙으로 합쳤다. 다른 화면에 새지 않게 앞에 :where(.order-list-container) 를 붙였다. 열 너비는 <style> 의 값이 이겨서 그 값을 남겼다. 보이는 모양은 크로미움에서 옛것과 같다",
+    "test": "tests/areas/order_list/test_same_l1h_a.py"
+  },
+  "static/css/foundation/erp-pro/08-order-list-page.css:463-473": {
+    "why": "화면에 적혀 있던 <style> 과 이 파일이 같은 자리를 두 번 꾸며, 이기던 값만 남겨 한 규칙으로 합쳤다. 다른 화면에 새지 않게 앞에 :where(.order-list-container) 를 붙였다. 모든 줄 펼치기 단추와 줄마다 있는 펼치기 단추를 나눠 적었다. 보이는 모양은 크로미움에서 옛것과 같다",
+    "test": "tests/areas/order_list/test_same_l1h_a.py"
+  },
+  "templates/orders/index.html:706-825": {
+    "why": "모두 펼치기 단추 둘에 적혀 있던 글자 크기와 너비를 long-text.css 로 옮겼다. 나머지 태그와 글은 같다",
+    "test": "tests/areas/order_list/test_same_l1h_b.py"
+  },
+  "templates/orders/index.html:829-1108": {
+    "why": "옵션 칸을 조각으로 떼어 부른다. 휴지통 단추의 onclick 은 data-ask-first 로, 비고 펼친 글의 감추기와 지방 표시의 글자 크기는 CSS 로 옮겼다. 우리 브랜드의 이름과 로고는 회사 값에서 읽는다. 나머지 태그와 글은 같다",
+    "test": "tests/areas/order_list/test_same_l1h_b.py"
+  },
+  "templates/orders/index.html:899-1062": {
+    "why": "펼친 글의 감추기와 줄바꿈 모양을 long-text.css 로 옮겼다. 설명글을 다시 적었다. 나머지 태그와 글은 같다",
+    "test": "tests/areas/order_list/test_same_l1h_b.py"
+  },
+  "static/css/foundation/erp-pro/08-order-list-page.css:6-13": {
+    "why": "로고의 이름에서 회사 이름을 떼어 order-list-brand-logo 로 바꿨다. 값은 같다",
+    "test": "tests/areas/order_list/test_same_l1h_a.py"
+  },
+  "templates/orders/index.html:650-699": {
+    "why": "여러 건 '적용' 단추를 type=\"button\" 으로 그리고 스크립트가 실린 뒤에 보내는 단추로 바꾼다. 옛 화면은 묻는 스크립트가 화면 안에 적혀 있어 늘 먼저 물었는데, 새 화면은 파일로 읽으므로 파일이 오기 전에는 묻지 않고 지우는 일이 없게 했다. 나머지 태그와 글은 같다",
+    "test": "tests/frontend/order_list/main.test.ts::화면을 갈아 끼우면 새 화면의 단추를 다시 맡고, 그때부터 보내는 단추가 된다"
+  }
+}

@@ -365,7 +365,7 @@ def test_주문_화면_전체_저장도_새로_넣은_기사님에게만(app, cl
 
 
 def test_AS_추천_넣기도_AS_에_새로_들어간_기사님에게만(app, phone) -> None:
-    from foms.services.shipment import as_recommendation_commit as commit_mod
+    from tests.support import ship_recommend_paths as commit_mod
 
     _user(OLD, "CONSTRUCTION")
     new_id = _user(NEW, "CONSTRUCTION").id
@@ -386,9 +386,15 @@ def test_완료_알림은_기사님_시공_완료_두_길에서만_부른다() -
     callers = sorted(
         p.as_posix() for p in pathlib.Path("foms").rglob("*.py")
         if re.search(r"\bnotify_construction_done\(", p.read_text(encoding="utf-8"))
-        and p.as_posix() != "foms/services/notifications/installer_notices.py"
+        and p.as_posix() not in ("foms/services/notifications/installer_notices.py",
+                                 "foms/areas/notify/service/installer_notices.py")
     )
-    assert callers == ["foms/api/construction/item_done.py", "foms/api/construction/orders.py"]
+    assert callers == [
+        "foms/api/construction/item_done.py", "foms/api/construction/orders.py",
+        # 위 두 길을 옮긴 새 자리
+        "foms/areas/construction_work/service/complete.py",
+        "foms/areas/construction_work/service/visit_finish.py",
+    ]
 
 
 def test_AS_재방문_배정_푸시는_지난_처음_시공일이_아니라_이번_방문날() -> None:

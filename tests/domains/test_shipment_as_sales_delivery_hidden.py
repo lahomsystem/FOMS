@@ -11,7 +11,7 @@ import itertools
 import pytest
 
 from db import db_session
-from foms.services.shipment_dashboard_helpers import shipment_as_visit_condition
+from tests.support.ship_assign_paths import shipment_as_visit_condition
 from foms.services.datetime_kst import get_today_kst
 from models import Order, OrderScheduleDate
 from tests.support.session_login import login_admin_user
@@ -112,8 +112,8 @@ def test_shipment_page_hides_old_flow_sales_delivery_as_row(client) -> None:
 
 def test_home_calendar_and_order_list_skip_sales_delivery(client) -> None:
     """홈 달력 AS 수 · 그날 AS 목록 · 주문 목록 AS 거르기도 영업/택배 전달 건을 뺀다(사장님 2026-12-16 "홈 달력 AS 건수도 빼기")."""
-    from foms.services.orders import dashboard_control_tower as tower
-    from foms.services.orders.dashboard_read_model import _as_visit_order_id_query
+    from tests.support import board_paths as tower
+    from tests.support.board_paths import _as_visit_order_id_query
 
     day = get_today_kst().isoformat()
     n = next(_seq)
@@ -133,7 +133,7 @@ def test_shipment_date_button_as_count_skips_old_flow_sales_delivery(client) -> 
     """날짜 단추 "AS n" 도 옛 흐름 영업전달 건을 세지 않는다(보통 옛 AS 는 센다)."""
     import datetime
 
-    from foms.services.shipment_read_model import compute_shipment_panel_aggregates
+    from tests.support.ship_board_paths import compute_shipment_panel_aggregates
 
     day = get_today_kst()
     n = next(_seq)

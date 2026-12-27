@@ -5,6 +5,6 @@
    visit hero styles. Same URL as dashboard.html styles block. #}
 <link rel="stylesheet" href="{{ asset_url('css/components/foms-v2-domain-heroes.css') }}">
 <link rel="stylesheet" href="{{ asset_url('css/measurement/foms-route-strip.css') }}">
-<link rel="stylesheet" href="{{ asset_url('css/orders/erp-alimtalk-trace.css') }}">
+{% if area_is_new('alimtalk') %}<link rel="stylesheet" href="{{ asset_url('dist/alimtalk-trace.css') }}">{% else %}<link rel="stylesheet" href="{{ asset_url('css/orders/erp-alimtalk-trace.css') }}">{% endif %}
 {% include 'measurement/partials/dashboard_main.html' %}
 {% include 'measurement/partials/dashboard_scripts.html' %}

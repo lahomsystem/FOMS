@@ -1,0 +1,35 @@
+{# 주소를 찾아 넣는 창. #}
+<div class="modal fade" id="erpAddressSearchModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-map-marker-alt"></i> 주소 검색</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="input-group mb-2">
+                    <input type="text" class="form-control" id="erp-address-modal-query" placeholder="예: 송파대로 345"
+                        autocomplete="off">
+                    <button class="btn btn-primary" type="button" id="erp-address-modal-search-btn">
+                        <i class="fas fa-search"></i> 검색
+                    </button>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small mb-1">상세주소</label>
+                    <input type="text" class="form-control form-control-sm" id="erp-address-modal-detail"
+                        placeholder="동/호/현관/경비실 등" autocomplete="off">
+                </div>
+                <div id="erp-address-modal-status" class="small text-muted mb-2"></div>
+                <div class="list-group" id="erp-address-modal-results"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" id="erp-address-modal-apply-btn">
+                    <i class="fas fa-check"></i> 입력
+                </button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times"></i> 닫기
+                </button>
+            </div>
+        </div>
+    </div>
+</div>

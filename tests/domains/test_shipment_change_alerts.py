@@ -22,7 +22,7 @@ import datetime
 from werkzeug.security import generate_password_hash
 
 from db import db_session
-from foms.services.shipment_change_alerts import (
+from tests.support.ship_assign_paths import (
     build_shipment_change_banner,
     collect_shipment_change_alerts,
     compute_shipment_ack_window,

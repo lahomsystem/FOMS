@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 
 from tests.support.asset_urls import asset_url_call
+from tests.support import board_paths
 
 ROOT = Path(__file__).resolve().parents[2]
 _DARK_X = "filter: invert(1) grayscale(100%) brightness(200%);"
@@ -43,10 +44,10 @@ def test_calculator_dark_theme_amounts_and_fixed_light_backgrounds():
 
 @pytest.mark.parametrize("rel", [
     "templates/construction/partials/filters_grid.html",
-    "templates/orders/partials/dashboard_grid.html",
+    f"templates/{board_paths.GRID_TEMPLATE}",
     "templates/partials/shared/foms_master_list.html",
     "templates/measurement/partials/tablet_split_body.html",
-    "templates/orders/partials/dashboard_mobile_tower.html",
+    f"templates/{board_paths.PHONE_HOME_TEMPLATE}",
     "templates/partner/home.html",
     "templates/shipment/partials/dashboard_main.html",
 ])

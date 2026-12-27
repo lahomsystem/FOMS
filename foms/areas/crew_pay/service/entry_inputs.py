@@ -9,11 +9,21 @@ from foms.areas.crew_pay.service.days import DayOverride, Extra
 from foms.areas.crew_pay.service.issues import reason_for_issue_kind
 from foms.areas.crew_pay.service.item_picks import category_pick, worker_pick
 
-__all__ = ["entries_to_inputs"]
+__all__ = ["entries_to_inputs", "split_info"]
 
 
 def _snap(e: Any) -> dict:
     return e.snapshot if isinstance(getattr(e, "snapshot", None), dict) else {}
+
+
+def split_info(entry: Any) -> Optional[dict[str, Any]]:
+    """나눠 넣은 추가 금액이면 화면에 보일 ``{total, people, alone}``, 아니면 None. 따로 고친 행은 ``alone`` 만 True."""
+    snap = _snap(entry)
+    if getattr(entry, "kind", None) != "EXTRA" or not snap.get("split_id"):
+        return None
+    if snap.get("alone"):
+        return {"total": None, "people": None, "alone": True}
+    return {"total": int(snap.get("split_total") or 0), "people": int(snap.get("split_count") or 0), "alone": False}
 
 
 def _first(snap: dict, *keys: str) -> Any:

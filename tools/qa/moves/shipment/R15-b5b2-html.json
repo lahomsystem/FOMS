@@ -1,0 +1,71 @@
+{
+  "after": [
+    "R15-b5b1-html.json",
+    "R15-b7b-html.json",
+    "R15-b8-html.json"
+  ],
+  "moves": {
+    "templates/ship_board/page.html": {
+      "about": "출고 일정판 화면.",
+      "from": [
+        "templates/shipment/dashboard.html"
+      ]
+    },
+    "templates/ship_board/fragment.html": {
+      "about": "다른 탭에서 넘어올 때 갈아 끼우는 출고 일정판.",
+      "from": [
+        "templates/shipment/partials/dashboard_fragment.html"
+      ]
+    },
+    "templates/ship_board/body.html": {
+      "about": "온 화면과 갈아 끼우는 조각이 함께 쓰는 출고 일정판의 몸.",
+      "from": [
+        "templates/shipment/partials/dashboard_main.html"
+      ]
+    },
+    "templates/ship_board/head_pc.html": {
+      "about": "PC 화면의 제목과 단추 줄.",
+      "from": [
+        "templates/shipment/partials/dashboard_main.html:28-67"
+      ]
+    },
+    "templates/ship_board/head_tablet.html": {
+      "about": "태블릿 가로 화면의 날짜 단추와 검색 · 더보기 줄.",
+      "from": [
+        "templates/shipment/partials/dashboard_main.html:81-172"
+      ]
+    },
+    "templates/ship_board/as_modal.html": {
+      "about": "AS 일정 추천 창과 거리 재는 지도 창.",
+      "from": [
+        "templates/shipment/partials/dashboard_main.html:207-254"
+      ]
+    },
+    "templates/ship_board/days_left.html": {
+      "about": "날짜별 시공 건수와 날짜별 잔여 시공 표.",
+      "from": [
+        "templates/shipment/partials/dashboard_main.html:299-374"
+      ]
+    },
+    "templates/ship_board/spare_strip.html": {
+      "about": "태블릿 가로 화면 왼쪽의 날짜별 남은 자수 띠.",
+      "from": [
+        "templates/shipment/partials/dashboard_main.html:375-410"
+      ]
+    }
+  },
+  "assets": {
+    "css/contexts/shipment/shipment-dashboard-columns.css": "",
+    "css/contexts/shipment/tablet-day-sheet.css": "dist/ship-board.css",
+    "css/contexts/shipment/pc-card-table.css": "",
+    "css/contexts/shipment/pc-ship-sheet.css": "",
+    "css/contexts/shipment/separate-install.css": "",
+    "css/components/foms-shipment-mobile.css": "",
+    "css/contexts/shipment/ready-badge.css": "dist/ship-board-ready.css",
+    "css/contexts/shipment/phone-schedule.css": "dist/ship-board-phone.css",
+    "js/shipment/shipment-dashboard.js": "",
+    "js/shipment/shipment-as-note.js": "",
+    "js/shipment/shipment-focus-mark.js": "",
+    "js/shipment/shipment-change-alert.js": ""
+  }
+}

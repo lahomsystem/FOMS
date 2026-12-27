@@ -25,6 +25,10 @@ import re
 from pathlib import Path
 
 import pytest
+from tests.support.as_board_paths import name_in_page
+from tests.support.as_board_paths import source as as_source
+
+from tests.support import board_paths, history_paths
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -55,7 +59,7 @@ SPLIT_SHOW_REMOVED_QUERIES = (
 
 def _read(rel: str) -> str:
     """Return the UTF-8 text of a repo-relative file."""
-    return (ROOT / rel).read_text(encoding="utf-8")
+    return as_source(rel)
 
 
 def _norm(text: str) -> str:
@@ -532,7 +536,7 @@ def test_split_shell_rail_internal_scroll_capped() -> None:
 # --- W8: split-UNWIRED page legacy fallback (992+ landscape blank seal) --------
 
 CONSTRUCTION_BODY = "templates/construction/partials/dashboard_body.html"
-ORDERS_DASHBOARD = "templates/orders/partials/dashboard_main.html"
+ORDERS_DASHBOARD = f"templates/{board_paths.FRAGMENT_TEMPLATE}"
 
 # Every cohort page that ships .foms-shell-desktop-only must also render a mobile
 # surface, otherwise the tablet-portrait hide would blank it (W8 scan). Only orders
@@ -541,7 +545,7 @@ _SPLIT_UNWIRED_COHORT_BODIES = (
     CONSTRUCTION_BODY,
     "templates/shipment/partials/dashboard_main.html",
     "templates/measurement/partials/dashboard_main.html",
-    "templates/orders/partials/history_dashboard_body.html",
+    f"templates/{history_paths.BODY_TEMPLATE}",
 )
 
 
@@ -743,7 +747,7 @@ COARSE_ONLY_SURFACES = (
     # (대시보드 body 템플릿, 태블릿 파티셜, 그 표면의 CSS) — 생산 칸반은 2026-11-27 옛 생산 보드와 함께 지움
     (
         "templates/cs/partials/as_dashboard_body.html",
-        "cs/partials/tablet_as_compare_body.html",
+        name_in_page("cs/partials/tablet_as_compare_body.html"),
         "static/css/foundation/foms-tablet-as-compare.css",
     ),
     # 완료 금액 그리드는 2026-12-18 그리지 않게 됐다(태블릿도 PC 세 칸 화면) — test_tablet_t2_contract 가 빠짐을 지킨다.
@@ -791,8 +795,8 @@ SCR_BOOT_JS = "static/js/runtime/foms-screen-hint-boot.js"
 WIDE_ONLY_SURFACES = (
     ("templates/construction/partials/dashboard_body.html",
      "construction/partials/filters_grid.html"),
-    ("templates/orders/partials/dashboard_main.html",
-     "orders/partials/dashboard_grid.html"),
+    (f"templates/{board_paths.FRAGMENT_TEMPLATE}",
+     board_paths.GRID_TEMPLATE),
 )
 
 
@@ -839,7 +843,7 @@ def test_as_desktop_table_is_not_screen_gated() -> None:
     ``wide_only_surfaces`` 를 붙이면 폰을 가로로 돌리는 순간 화면이 빈다.
     같은 패턴을 복사해 오는 사고를 막으려고 부재를 계약으로 고정한다.
     """
-    body = _read("templates/cs/partials/as_dashboard_body.html")
+    body = as_source("templates/cs/partials/as_dashboard_body.html")
     assert "erp-as-table-wrapper" in body, "AS 표 마커가 사라졌다 — 계약 갱신 필요"
     lines = body.splitlines()
     idx = next(i for i, ln in enumerate(lines) if "erp-as-table-wrapper" in ln)

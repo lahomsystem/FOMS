@@ -1,0 +1,196 @@
+{
+ "moves": {
+  "templates/production_floor/home.html": {
+   "from": [
+    "templates/production/home.html"
+   ]
+  },
+  "templates/production_floor/sheet.html": {
+   "from": [
+    "templates/production/sheet.html"
+   ]
+  },
+  "templates/production_base/layout.html": {
+   "from": [
+    "templates/production/layout.html"
+   ]
+  },
+  "templates/production_floor/partials/home_fragment.html": {
+   "from": [
+    "templates/production/partials/home_fragment.html"
+   ]
+  },
+  "templates/production_floor/partials/home_body.html": {
+   "from": [
+    "templates/production/partials/home_body.html"
+   ]
+  },
+  "templates/production_floor/partials/home_styles.html": {
+   "from": [
+    "templates/production/partials/home_styles.html"
+   ]
+  },
+  "templates/production_floor/partials/home_early.html": {
+   "from": [
+    "templates/production/partials/home_early.html"
+   ]
+  },
+  "templates/production_floor/partials/home_scripts.html": {
+   "from": [
+    "templates/production/partials/home_scripts.html"
+   ]
+  },
+  "templates/production_floor/partials/home_all.html": {
+   "from": [
+    "templates/production/partials/home_all.html"
+   ]
+  },
+  "templates/production_floor/partials/home_changes.html": {
+   "from": [
+    "templates/production/partials/home_changes.html"
+   ]
+  },
+  "templates/production_floor/partials/home_crew.html": {
+   "from": [
+    "templates/production/partials/home_crew.html"
+   ]
+  },
+  "templates/production_floor/partials/home_date.html": {
+   "from": [
+    "templates/production/partials/home_date.html"
+   ]
+  },
+  "templates/production_floor/partials/home_date_macros.html": {
+   "from": [
+    "templates/production/partials/home_date_macros.html"
+   ]
+  },
+  "templates/production_floor/partials/home_day_pane.html": {
+   "from": [
+    "templates/production/partials/home_day_pane.html"
+   ]
+  },
+  "templates/production_floor/partials/home_defects.html": {
+   "from": [
+    "templates/production/partials/home_defects.html"
+   ]
+  },
+  "templates/production_floor/partials/home_mine.html": {
+   "from": [
+    "templates/production/partials/home_mine.html"
+   ]
+  },
+  "templates/production_floor/partials/home_parts.html": {
+   "from": [
+    "templates/production/partials/home_parts.html"
+   ]
+  },
+  "templates/production_floor/partials/home_parts_overlays.html": {
+   "from": [
+    "templates/production/partials/home_parts_overlays.html"
+   ]
+  },
+  "templates/production_floor/partials/home_pc_all.html": {
+   "from": [
+    "templates/production/partials/home_pc_all.html"
+   ]
+  },
+  "templates/production_floor/partials/home_pc_band.html": {
+   "from": [
+    "templates/production/partials/home_pc_band.html"
+   ]
+  },
+  "templates/production_floor/partials/home_pc_day_pane.html": {
+   "from": [
+    "templates/production/partials/home_pc_day_pane.html"
+   ]
+  },
+  "templates/production_floor/partials/home_pc_macros.html": {
+   "from": [
+    "templates/production/partials/home_pc_macros.html"
+   ]
+  },
+  "templates/production_floor/partials/home_pc_sheet.html": {
+   "from": [
+    "templates/production/partials/home_pc_sheet.html"
+   ]
+  },
+  "templates/production_floor/partials/home_pc_steps.html": {
+   "from": [
+    "templates/production/partials/home_pc_steps.html"
+   ]
+  },
+  "templates/production_floor/partials/home_pc_subnav.html": {
+   "from": [
+    "templates/production/partials/home_pc_subnav.html"
+   ]
+  },
+  "templates/production_floor/partials/home_pc_tools.html": {
+   "from": [
+    "templates/production/partials/home_pc_tools.html"
+   ]
+  },
+  "templates/production_floor/partials/home_step_panel.html": {
+   "from": [
+    "templates/production/partials/home_step_panel.html"
+   ]
+  },
+  "templates/production_floor/partials/home_steps.html": {
+   "from": [
+    "templates/production/partials/home_steps.html"
+   ]
+  },
+  "templates/production_floor/partials/lang_toggle.html": {
+   "from": [
+    "templates/production/partials/lang_toggle.html"
+   ]
+  },
+  "templates/production_floor/partials/floor_alarm.html": {
+   "from": [
+    "templates/production/partials/floor_alarm.html"
+   ]
+  },
+  "templates/production_floor/partials/notif_bell.html": {
+   "from": [
+    "templates/production/partials/notif_bell.html"
+   ]
+  },
+  "templates/production_floor/partials/write_omitted_marker.html": {
+   "from": [
+    "templates/production/partials/write_omitted_marker.html"
+   ]
+  },
+  "templates/production_floor/partials/sheet_rework_pick.html": {
+   "from": [
+    "templates/production/partials/sheet_rework_pick.html"
+   ]
+  },
+  "templates/production_floor/partials/sheet_step_confirm.html": {
+   "from": [
+    "templates/production/partials/sheet_step_confirm.html"
+   ]
+  },
+  "templates/production_floor/partials/defect_report_sheet.html": {
+   "from": [
+    "templates/production/partials/defect_report_sheet.html"
+   ]
+  }
+ },
+ "assets": {
+  "css/contexts/production/home.css": "dist/production-floor-home.css",
+  "css/contexts/production/defects.css": "dist/production-floor-defects.css",
+  "css/contexts/production/parts.css": "dist/production-floor-board.css",
+  "css/contexts/production/my-steps.css": "dist/production-floor-my-steps.css",
+  "css/contexts/production/pc.css": "dist/production-floor-pc.css",
+  "css/contexts/production/remake.css": "dist/remake-factory.css",
+  "css/contexts/production/materials.css": "dist/production-materials-sheet.css",
+  "css/contexts/production/sheet.css": "dist/production-floor-sheet.css",
+  "css/contexts/production/defect-report.css": "dist/production-floor-defect-report.css",
+  "css/contexts/production/floor-alarm.css": "dist/production-floor-alarm.css"
+ },
+ "keep_calling": {
+  "templates/production/partials/home_remake.html": "templates/remake/factory_cards.html",
+  "templates/production/partials/materials_macros.html": "templates/production_materials/partials/materials_macros.html",
+  "templates/production/partials/materials_modal.html": "templates/production_materials/partials/materials_modal.html"
+ }
+}

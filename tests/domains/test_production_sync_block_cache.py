@@ -12,11 +12,14 @@
 from __future__ import annotations
 
 
+import time
+
 import pytest
 from sqlalchemy import event
 
 import foms.services.production.sync_blocks as sb
 from db import db_session, engine
+from foms.areas.production_base.service import sync_blocks as new_blocks
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.production.part_mark_gates import HOLD_LEAD_MESSAGE, REVISING_MESSAGE
 from models import Order, PartnerOrg, ProductionPartMark, ProductionRun
@@ -31,6 +34,12 @@ SINCE = "2000-01-01T00:00:00"
 def _막힘만(block: dict) -> dict:
     """도면 목록(dkeys)을 뺀 막힘 칸 — 이 파일은 막힘만 견준다(도면 목록은 아래 dkeys 시험)."""
     return {k: v for k, v in block.items() if k != "dkeys"}
+
+
+@pytest.fixture(autouse=True)
+def _empty_new_cache():
+    """새 코드의 캐시도 시험마다 비운다(옛 캐시는 conftest 가 비운다)."""
+    new_blocks._memo.forget_company()
 
 
 @pytest.fixture
@@ -144,6 +153,7 @@ def test_a_write_that_skips_the_version_is_caught_after_five_minutes(client, mon
     login(client, admin)
     clock = [1000.0]
     monkeypatch.setattr(sb, "_clock", lambda: clock[0])
+    monkeypatch.setattr(time, "monotonic", lambda: clock[0])  # 새 코드의 캐시가 보는 시계
     assert _sync(client, oid)["blocks"][str(oid)]["all"] is None
     patch(oid, production={"steps": [], "hold": {"active": True, "reason": "자재 기다림"}})  # 버전 안 올리는 쓰기 흉내
     clock[0] += sb.CACHE_TTL_SECONDS - 1
@@ -231,3 +241,46 @@ def test_drawing_resend_in_production_bumps_the_version(client, quiet):
     patch(oid, drawing_status="RETURNED")  # 영업 요청으로 통째 고치는 중(대상 없음) — 다시 보내면 풀린다
     login(client, drawer)
     _bumps(client, oid, lambda: _send(client, oid), lambda b: b["all"] is None)
+
+
+@pytest.fixture
+def two_caches(monkeypatch):
+    """옛 캐시와 새 캐시를 비우고 같은 시계를 물린다. 돌려주는 목록의 첫 칸이 지금 시각(초)이다."""
+    now = [1000.0]
+    monkeypatch.setattr(sb, "_clock", lambda: now[0])
+    monkeypatch.setattr(time, "monotonic", lambda: now[0])
+    sb.clear_sync_cache()
+    new_blocks._memo.forget_company()
+    yield now
+    sb.clear_sync_cache()
+    new_blocks._memo.forget_company()
+
+
+def test_new_cache_reads_and_forgets_the_same(two_caches) -> None:
+    """어떤 주문을 다시 읽는지까지 같다. 처음, 다시 부를 때, 버전 · 단계 · 보는 사람이 바뀔 때, 시간이 지날 때, 자리가 찰 때."""
+    held = {"production": {"hold": {"active": True, "reason": "가짜 까닭"}}, "workflow": {"stage": "PRODUCTION"},
+            "drawing_current_files": [{"key": "sync/d0.png", "filename": "d0.png"}]}
+    docs = {1: held, 2: {"workflow": {"stage": "CONSTRUCTION"}}, 3: None}
+
+    def both(heads, lead=False):
+        seen = []
+        for module in (sb, new_blocks):
+            read = []
+            answer = module.cached_blocks(heads, lambda ids, read=read: read.extend(ids) or {i: docs.get(i) for i in ids}, lead=lead)
+            seen.append((answer, read))
+        assert seen[1] == seen[0]
+        return seen[0][1]
+
+    heads = {1: (1, "PRODUCTION", "PRODUCTION"), 2: (None, "CONSTRUCTION", "CONSTRUCTION"), 3: (0, None, None)}
+    assert both(heads) == [1, 2, 3] and both(heads) == [] and both({}) == []
+    assert both(heads, lead=True) == [1, 2, 3]
+    assert both({**heads, 1: (2, "PRODUCTION", "PRODUCTION")}) == [1]
+    assert both({**heads, 2: (0, "CONSTRUCTION", "AS")}) == [2]
+    two_caches[0] += sb.CACHE_TTL_SECONDS - 0.5
+    assert both(heads) == []
+    two_caches[0] += 0.5
+    assert both(heads) == [1, 2, 3]
+    assert (new_blocks.CACHE_SIZE, new_blocks.CACHE_TTL_SECONDS) == (sb.CACHE_SIZE, sb.CACHE_TTL_SECONDS)
+    many = {number: (1, None, None) for number in range(10, 10 + sb.CACHE_SIZE - 1)}
+    assert len(both(many)) == sb.CACHE_SIZE - 1
+    assert both({3: heads[3]}) == [] and both({1: heads[1]}) == [1]  # 가장 늦게 쓴 하나만 남고 먼저 쓴 것은 밀려났다

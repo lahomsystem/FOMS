@@ -22,8 +22,7 @@
         "foms/web/orders/history.py:_HISTORY_KEY_TABLES",
         "foms/web/orders/history.py:_dashboard_has_search_results",
         "foms/web/orders/history.py:_observe_fragment_version",
-        "foms/web/orders/history.py:history_dashboard",
-        "foms/web/orders/history.py:history_tablet_sheet"
+        "foms/web/orders/history.py:history_dashboard"
       ]
     }
   },

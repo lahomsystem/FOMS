@@ -1,0 +1,76 @@
+{
+  "moves": {
+    "frontend/production_floor/board/inspect-upload-draft.ts": {
+      "from": [
+        "static/js/production/foms-production-inspect-upload.js:dirty as isDirty"
+      ]
+    },
+    "frontend/production_floor/board/inspect-upload-cells.ts": {
+      "from": [
+        "static/js/production/foms-production-inspect-upload.js:CAM",
+        "static/js/production/foms-production-inspect-upload.js:PIC",
+        "static/js/production/foms-production-inspect-upload.js:btn as labeledButton",
+        "static/js/production/foms-production-inspect-upload.js:picker",
+        "static/js/production/foms-production-inspect-upload.js:draw as drawCells"
+      ]
+    },
+    "frontend/production_floor/board/inspect-upload.ts": {
+      "from": [
+        "static/js/production/foms-production-inspect-upload.js:API",
+        "static/js/production/foms-production-inspect-upload.js:OFFLINE",
+        "static/js/production/foms-production-inspect-upload.js:call",
+        "static/js/production/foms-production-inspect-upload.js:newKey",
+        "static/js/production/foms-production-inspect-upload.js:upload",
+        "static/js/production/foms-production-inspect-upload.js:erase",
+        "static/js/production/foms-production-inspect-upload.js:saved as isSaved",
+        "static/js/production/foms-production-inspect-upload.js:flush",
+        "static/js/production/foms-production-inspect-upload.js:list"
+      ]
+    },
+    "frontend/production_floor/board/inspect-photos-card.ts": {
+      "from": [
+        "static/js/production/foms-production-inspect-photos.js:read as readPhotos",
+        "static/js/production/foms-production-inspect-photos.js:made as isMade",
+        "static/js/production/foms-production-inspect-photos.js:store as storePhotos",
+        "static/js/production/foms-production-inspect-photos.js:line as drawLine",
+        "static/js/production/foms-production-inspect-photos.js:paint"
+      ]
+    },
+    "frontend/production_floor/board/inspect-photos-draft.ts": {
+      "from": [
+        "static/js/production/foms-production-inspect-photos.js:confirmBox",
+        "static/js/production/foms-production-inspect-photos.js:upBox",
+        "static/js/production/foms-production-inspect-photos.js:draft",
+        "static/js/production/foms-production-inspect-photos.js:draw as drawDraft",
+        "static/js/production/foms-production-inspect-photos.js:drop as dropDraft",
+        "static/js/production/foms-production-inspect-photos.js:begin as beginDraft",
+        "static/js/production/foms-production-inspect-photos.js:look as openViewer"
+      ]
+    },
+    "frontend/production_floor/board/inspect-photos-window.ts": {
+      "from": [
+        "static/js/production/foms-production-inspect-photos.js:fail as showError",
+        "static/js/production/foms-production-inspect-photos.js:show as showWindow",
+        "static/js/production/foms-production-inspect-photos.js:lock",
+        "static/js/production/foms-production-inspect-photos.js:openUp as openUpload",
+        "static/js/production/foms-production-inspect-photos.js:closeUp as closeUpload",
+        "static/js/production/foms-production-inspect-photos.js:save as saveUpload"
+      ]
+    },
+    "frontend/production_floor/board/inspect-photos-delete.ts": {
+      "from": [
+        "static/js/production/foms-production-inspect-photos.js:delBox as deleteBox",
+        "static/js/production/foms-production-inspect-photos.js:gone as asked",
+        "static/js/production/foms-production-inspect-photos.js:see as openPhotos",
+        "static/js/production/foms-production-inspect-photos.js:closeDel as closeDelete",
+        "static/js/production/foms-production-inspect-photos.js:remove as removePhoto"
+      ]
+    },
+    "frontend/production_floor/board/inspect-photos.ts": {
+      "from": [
+        "static/js/production/foms-production-inspect-photos.js:offer as offerPhotos",
+        "static/js/production/foms-production-inspect-photos.js:finish as onRun"
+      ]
+    }
+  }
+}

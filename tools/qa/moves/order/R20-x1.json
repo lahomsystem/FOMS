@@ -5,7 +5,8 @@
       "from": [
         "foms/web/orders/trash.py:delete_order",
         "foms/web/orders/trash.py:trash",
-        "foms/web/orders/trash.py:restore_orders"
+        "foms/web/orders/trash.py:restore_orders",
+        "foms/web/orders/trash.py:_flash_restore_result"
       ]
     },
     "foms/areas/order_trash/service/trash_rows.py": {
@@ -14,13 +15,12 @@
         "foms/web/orders/trash.py:logger",
         "foms/web/orders/trash.py:_build_erp_order_options_summary",
         "foms/web/orders/trash.py:_TRASH_ROW_KEYS",
-        "foms/web/orders/trash.py:_TRASH_COLUMNS",
+        "foms/web/orders/trash.py:_TRASH_COLUMNS as TRASH_COLUMNS",
         "foms/web/orders/trash.py:TrashDisplayRow",
         "foms/web/orders/trash.py:_trash_display_row",
-        "foms/web/orders/trash.py:_build_trash_display_orders",
-        "foms/web/orders/trash.py:_invalidate_dashboard_caches_after_delete",
-        "foms/web/orders/trash.py:_restore_trashed_order",
-        "foms/web/orders/trash.py:_flash_restore_result"
+        "foms/web/orders/trash.py:_build_trash_display_orders as build_trash_display_orders",
+        "foms/web/orders/trash.py:_invalidate_dashboard_caches_after_delete as invalidate_dashboard_caches_after_delete",
+        "foms/web/orders/trash.py:_restore_trashed_order as restore_trashed_order"
       ]
     },
     "foms/areas/order_trash/routes/mobile.py": {
@@ -85,7 +85,29 @@
   },
   "keep_calling": {
     "db:get_db": "foms.core.db:get_db",
-    "foms.web.auth:login_required": "foms.core.auth:login_required"
+    "foms.web.auth:login_required": "foms.core.auth:login_required",
+    "foms.web.auth": "foms.core.auth",
+    "foms.web.auth.routes": "foms.core.auth",
+    "foms.api.files.routes:build_file_view_url": "foms.core.files:file_view_url",
+    "foms.api.files.routes:build_file_download_url": "foms.core.files:file_download_url",
+    "foms.api.notifications:invalidate_badge_cache_for_user_ids": "foms.core.notify:invalidate_badge_cache_for_user_ids",
+    "foms.services.order_date_sync:_resolve_event_actor_and_source": "foms.core.auth:event_actor_and_source",
+    "foms.services.common.dashboard_cache": "foms.core.cache",
+    "foms.services.erp_display:_ensure_dict": "foms.areas.order_rules.service.shared:ensure_dict",
+    "foms.services.orders.draft_guard:is_unrestorable_trashed_draft": "foms.areas.order_rules.service.draft_guard:is_unrestorable_trashed_draft",
+    "foms.services.orders.draft_guard:DRAFT_NOT_RESTORABLE_LABEL": "foms.areas.order_rules.service.draft_guard:DRAFT_NOT_RESTORABLE_LABEL",
+    "foms.services.orders.draft_guard:DRAFT_NOT_RESTORABLE_MESSAGE": "foms.areas.order_rules.service.draft_guard:DRAFT_NOT_RESTORABLE_MESSAGE",
+    "foms.services.erp_display:apply_erp_display_fields": "foms.areas.order_rules.service.display_fields:apply_erp_display_fields",
+    "foms.services.erp_order_flags:is_erp_order_record": "foms.areas.order_rules.service.order_flags:is_erp_order_record",
+    "foms.services.order_display_utils:format_options_for_display": "foms.areas.order_rules.service.display_utils:format_options_for_display",
+    "foms.services.orders.order_mutation_policy:user_can": "foms.areas.order_rules.service.policy_request:user_can",
+    "foms.services.orders.draft_guard:DRAFT_NOT_RESTORABLE_CODE": "foms.areas.order_rules.service.draft_guard:DRAFT_NOT_RESTORABLE_CODE",
+    "foms.services.orders.revision:RevisionError": "foms.areas.order_rules.service.mutation:RevisionError",
+    "foms.services.orders.revision:execute_order_mutation": "foms.areas.order_rules.service.mutation:execute_order_mutation",
+    "foms.services.orders.state_axes:read_deleted": "foms.areas.order_rules.service.state_axes:read_deleted",
+    "foms.services.orders.revision:MutationResult": "foms.areas.order_rules.service.mutation:MutationResult",
+    "foms.services.orders.revision:OrderNotFoundError": "foms.areas.order_rules.service.mutation:OrderNotFoundError",
+    "foms.services.order_timeline_v3:STATUS_TO_STAGE": "foms.areas.order_rules.service.timeline:STATUS_TO_STAGE"
   },
   "lift_imports": true,
   "drop_decorators": [

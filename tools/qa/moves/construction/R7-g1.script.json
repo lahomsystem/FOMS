@@ -1,0 +1,63 @@
+{
+  "moves": {
+    "frontend/construction_home/gate/visit-day.ts": {
+      "about": "완료 확인 창이 다루는 방문 날.",
+      "from": [
+        "static/js/construction/foms-visit-items.js:LOOKBACK_DAYS",
+        "static/js/construction/foms-visit-items.js:pad",
+        "static/js/construction/foms-visit-items.js:todayIso",
+        "static/js/construction/foms-visit-items.js:splitRow",
+        "static/js/construction/foms-visit-items.js:visitDate"
+      ]
+    },
+    "frontend/construction_home/gate/visit-rows.ts": {
+      "about": "'오늘 끝낸 제품' 목록 그리기.",
+      "from": [
+        "static/js/construction/foms-visit-items.js:SECTION_SEL",
+        "static/js/construction/foms-visit-items.js:CHECK_SEL",
+        "static/js/construction/foms-visit-items.js:FAILED",
+        "static/js/construction/foms-visit-items.js:remove as removeVisitItems",
+        "static/js/construction/foms-visit-items.js:el",
+        "static/js/construction/foms-visit-items.js:itemRow",
+        "static/js/construction/foms-visit-items.js:place",
+        "static/js/construction/foms-visit-items.js:shell",
+        "static/js/construction/foms-visit-items.js:render as renderItems",
+        "static/js/construction/foms-visit-items.js:renderLoading",
+        "static/js/construction/foms-visit-items.js:renderRetry"
+      ]
+    },
+    "frontend/construction_home/gate/visit-items.ts": {
+      "about": "완료 확인 창의 '오늘 끝낸 제품' 목록.",
+      "from": [
+        "static/js/construction/foms-visit-items.js:load",
+        "static/js/construction/foms-visit-items.js:mount as mountVisitItems",
+        "static/js/construction/foms-visit-items.js:boxes",
+        "static/js/construction/foms-visit-items.js:selected as pickedRefs",
+        "static/js/construction/foms-visit-items.js:blocked as visitBlocked",
+        "static/js/construction/foms-visit-items.js:leavesRemaining",
+        "static/js/construction/foms-visit-items.js:buttonLabel as visitButtonLabel",
+        "static/js/construction/foms-visit-items.js:extendBody as extendVisitBody",
+        "static/js/construction/foms-visit-items.js:notifyVisit",
+        "static/js/construction/foms-visit-items.js:FomsVisitItems.isStale as isStaleVisit"
+      ]
+    },
+    "frontend/construction_home/gate/thumbs.ts": {
+      "about": "완료 확인 창의 사진 미리보기.",
+      "from": [
+        "static/js/construction/foms-cgate-thumbs.js:applyEvidence",
+        "static/js/construction/foms-cgate-thumbs.js:VIDEO_RE",
+        "static/js/construction/foms-cgate-thumbs.js:kindLabel",
+        "static/js/construction/foms-cgate-thumbs.js:add as addThumb",
+        "static/js/construction/foms-cgate-thumbs.js:done as finishThumb",
+        "static/js/construction/foms-cgate-thumbs.js:seed as seedThumbs",
+        "static/js/construction/foms-cgate-thumbs.js:preview",
+        "static/js/construction/foms-cgate-thumbs.js:remove as removeThumb",
+        "static/js/construction/foms-cgate-thumbs.js:FomsCgateThumbs.init as initThumbs",
+        "static/js/construction/foms-cgate-thumbs.js:@158 as bindThumbs"
+      ]
+    }
+  },
+  "screens": [
+    "templates/construction_home/gate/sheet.html"
+  ]
+}

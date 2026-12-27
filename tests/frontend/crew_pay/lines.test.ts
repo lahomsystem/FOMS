@@ -23,10 +23,10 @@ const asLine = (extra: object = {}): object => ({ order_id: 31, cycle_id: 'c-1',
 
 const asDrawing: Drawing = {
   old: (functions, tab, who, _panel, body) => {
-    for (const line of oldDays(who).flatMap((one) => one.as_lines)) body.append(functions.asProdCell?.(tab, line) as Node);
+    for (const one of oldDays(who)) for (const line of one.as_lines) body.append(functions.asProdCell?.(tab, line, one.day) as Node);
   },
   now: (tab, who, body) => {
-    for (const line of (who.days ?? []).flatMap((one) => one.as_lines ?? []) as AsLine[]) body.append(asProductCell(tab, line));
+    for (const one of who.days ?? []) for (const line of (one.as_lines ?? []) as AsLine[]) body.append(asProductCell(tab, one.day, line));
   },
 };
 
@@ -44,8 +44,8 @@ describe('AS 줄', () => {
     ['월급 기사님', { salaried: true }, '월급 기사님 · 0원'],
     ['월급 기사님이지만 확인 전', { salaried: true, confirmed: false }, '"기사님 확인 전"'],
     ['안 갔다', { absent: true, salaried: true }, '안 갔음 · 0원'],
-    ['시공 잘못이 안 갔음보다 먼저다', { absent: true, fault_own: true, installer_fault: true }, '시공 잘못 · 0원'],
-    ['다른 기사님이 대신 간 시공 잘못', { installer_fault: true }, '"시공 잘못 건"'],
+    ['시공 잘못이 안 갔음보다 먼저다', { absent: true, fault_own: true, installer_fault: true }, '시공자 직접 처리 · 0원'],
+    ['다른 기사님이 대신 간 시공 잘못', { installer_fault: true }, '"시공자 직접 처리 건"'],
     ['유상', { billing: 'paid', customer_amount: '55000' }, '고객 금액 55,000원'],
     ['유상인데 금액이 0', { billing: 'paid', customer_amount: 0 }, '"유상 AS"'],
     ['무상이면 고객 금액을 적지 않는다', { customer_amount: 55000 }, '"무상 AS"'],
@@ -55,7 +55,7 @@ describe('AS 줄', () => {
     ['확인할 까닭', { checks: ['거리 모름', '금액 모름'] }, 's-ip-chip--warn'],
     ['월급 기사님의 확인할 까닭', { checks: ['거리 모름'], salaried: true }, 's-ip-chip--vio'],
     ['글이 모두 있다', { as_content: '<b>문짝</b> 처짐', slot_worker: '하늘', record: { created_by: '나래', created_at: '2026-11-06 09:10' } }, 'AS 확정'],
-    ['글이 모두 비었다', { as_content: '', slot_worker: '', cycle_id: '', installer_fault: true, checks: [] }, '"시공 잘못 건"'],
+    ['글이 모두 비었다', { as_content: '', slot_worker: '', cycle_id: '', installer_fault: true, checks: [] }, '"시공자 직접 처리 건"'],
     ['안 갔음을 확정했다', { absent: true, record: { created_by: '나래', created_at: '2026-11-06', reason: '고객 취소' } }, '안 갔음 확정'],
   ])('%s', async (_name, line, text) => {
     expect(textOfScreen(await drawAs(line))).toContain(text);
@@ -67,7 +67,7 @@ describe('AS 줄', () => {
   });
 });
 
-describe('시공 잘못 표시', () => {
+describe('시공자 직접 처리 표시', () => {
   it.each([[false, true], [true, false]])('지금 %s 이면 %s 를 보내고 다시 받는다', async (isFault, value) => {
     const seen = await drawAs({ installer_fault: isFault }, ({ press }) => press(BUTTON));
     expect(postsOf(seen)).toEqual([{ method: 'POST', path: FAULT_API, body: { cycle_id: 'c-1', value } }]);
@@ -119,7 +119,7 @@ describe('자수를 못 읽은 줄', () => {
         const rows = withPending(one, (one.as_lines ?? []).map((line): DetailRow => ({ kind: 'as', line })));
         for (const { kind, line } of rows) {
           add(body, `${kind} ${line.order_id}`);
-          if (kind === 'pending') add(body, pendingProductCell(line as PendingLine), pendingUnitsCell(tab, line as PendingLine));
+          if (kind === 'pending') add(body, pendingProductCell(line as PendingLine), pendingUnitsCell(tab, one.day, line as PendingLine));
         }
       }
     },

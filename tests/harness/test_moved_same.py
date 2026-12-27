@@ -172,6 +172,19 @@ def test_a_union_of_smaller_tables_is_left_out(sample: Sample, capsys: Said) -> 
     assert "== samples/all.json" not in said
 
 
+def test_a_union_as_small_as_its_only_table_is_left_out(sample: Sample, capsys: Said) -> None:
+    """구역에 표가 하나뿐이라 합본과 줄이 같으면, 어느 컴퓨터에서나 까닭이 적힌 작은 표를 견준다."""
+    sample.change("least=1", "least=0")
+    sample.reasons({"many": WHY})
+    (sample.moves / "S1.json").rename(sample.moves / "R1.json")
+    (sample.moves / "S1.by_hand.json").rename(sample.moves / "R1.by_hand.json")
+    write(sample.moves / "area-sample.json", {"moves": MOVES})
+    assert sample.run() == 0
+    said = capsys.readouterr().out
+    assert "표 1개를 견줌" in said
+    assert "== samples/area-sample.json" not in said
+
+
 def test_another_area_in_the_same_table_is_not_judged(sample: Sample) -> None:
     sample.change("least=1", "least=0")
     write(sample.root / "foms/helpers2.py", "def plain():\n    return 1\n")

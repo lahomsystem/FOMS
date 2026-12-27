@@ -12,11 +12,20 @@ from datetime import datetime, timedelta
 import pytest
 from PIL import Image
 
-import foms.services.notices.images as images_mod
 from db import db_session
-from foms.services.notices.images import KEY_RE, MAX_BYTES, NoticeImageError, redraw, store_image, thumb_key_for
-from foms.services.notices.payload import NoticeInputError, clean_images
-from foms.services.notices.service import notice_summary, visible_notices
+from tests.support.notice_board_paths import (
+    clean_images,
+    KEY_RE,
+    MAX_BYTES,
+    notice_summary,
+    NoticeImageError,
+    NoticeInputError,
+    redraw,
+    store_image,
+    thumb_key_for,
+    visible_notices,
+    patch_target,
+)
 from models import Notice, SecurityLog, User
 from tests.security.partner_fixtures import _client, world  # noqa: F401 — pytest fixture 재노출
 
@@ -49,7 +58,7 @@ class FakeStore:
 @pytest.fixture
 def store(monkeypatch):
     fake = FakeStore()
-    monkeypatch.setattr(images_mod, "get_storage", lambda: fake)
+    monkeypatch.setattr(*patch_target("get_storage"), lambda: fake)
     return fake
 
 

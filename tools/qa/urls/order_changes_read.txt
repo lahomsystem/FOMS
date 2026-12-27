@@ -1,0 +1,43 @@
+# 바뀐 기록 보기. 주문 31 에 기록이 있다(tools/qa/fixtures/orders.py)
+/api/orders/31/events
+/api/orders/31/events?limit=2
+/api/orders/31/events?event_type=DRAWING_ASSIGNEE_SET
+/api/orders/31/events?event_type=DRAWING_ASSIGNEE_SET,STAGE_CHANGED&limit=3
+/api/orders/31/events?limit=%EA%B8%80%EC%9E%90 => 500
+/api/orders/9/events
+/api/orders/15/events
+/api/orders/999999/events
+@sales /api/orders/31/events
+@freelancer /api/orders/22/events
+@freelancer /api/orders/31/events => 404
+@partner /api/orders/20/events => 403
+@viewer /api/orders/31/events
+# 칸마다 바뀐 값. 관리자는 모두, 다른 사람은 제가 바꾼 것
+/api/orders/31/field-changes
+/api/orders/1/field-changes
+/api/orders/999999/field-changes => 404
+@sales /api/orders/31/field-changes
+@viewer /api/orders/31/field-changes
+@partner /api/orders/31/field-changes => 403
+@freelancer /api/orders/31/field-changes => 404
+# 사유 통계와 사유 목록
+/api/orders/change-reason-stats
+/api/orders/change-reason-stats?days=1
+/api/orders/change-reason-stats?days=9999
+/api/orders/change-reason-stats?days=%EA%B8%80%EC%9E%90
+@accounting /api/orders/change-reason-stats => 302
+@sales /api/orders/change-reason-stats => 302
+/api/orders/change-reason-codes
+@sales /api/orders/change-reason-codes
+# 되돌릴 수 있는 기록과 내가 바꾼 기록
+/api/orders/31/change-events
+/api/orders/31/change-events?limit=1
+/api/orders/31/change-events?limit=%EA%B8%80%EC%9E%90 => 500
+/api/orders/1/change-events
+/api/orders/999999/change-events
+@sales /api/orders/31/change-events
+@partner /api/orders/31/change-events => 403
+/api/me/change-events
+/api/me/change-events?limit=1
+@sales /api/me/change-events
+@viewer /api/me/change-events

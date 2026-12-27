@@ -10,8 +10,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from foms.services.shipment.day_load import day_places_refs, day_summary
-from foms.services.shipment.item_load import (
+from tests.support.ship_assign_paths import day_places_refs, day_summary
+from tests.support.ship_assign_paths import (
     LOAD_BOTH,
     UnknownItemError,
     apply_item_load,

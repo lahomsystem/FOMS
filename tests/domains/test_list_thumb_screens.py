@@ -15,9 +15,10 @@ import pytest
 from werkzeug.security import generate_password_hash
 
 from tests.support.asset_urls import asset_url_call
+from tests.support import board_paths
 import foms.api.drawing.erp_orders_drawing as transfer_api
 from db import db_session
-from foms.services import construction_dashboard_display as cons
+from tests.support import construction_home_paths as cons
 from foms.services import erp_mobile_order_display as mob
 from foms.services.production_sheet_view import _prod_sheet_drawing_files, _prod_sheet_drawing_thumb
 from models import Order, User
@@ -84,7 +85,7 @@ def test_queue_preview_item_uses_small_route_without_thumbnail_key():
 
 
 def test_orders_tablet_sheet_strip_uses_thumb():
-    assert 'src="{{ it.thumb }}"' in _read("templates/orders/partials/tablet_dashboard_sheet.html")
+    assert 'src="{{ it.thumb }}"' in _read(f"templates/{board_paths.TABLET_SHEET_TEMPLATE}")
 
 
 # ----------------------------------------------------------------------- 주문 상세 폰 첨부 칸

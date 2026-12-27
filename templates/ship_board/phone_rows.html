@@ -1,0 +1,47 @@
+{#- 휴대폰 출고 화면의 주문 줄과 날짜 묶음.
+    '잔금 완료' 배지는 둘째 줄 맨 앞에 둔다. 첫 줄에 두면 좁은 휴대폰에서 고객 이름이 밀려 안 보인다. -#}
+{%- from 'ship_board/row_ready.html' import ready_badge -%}
+{%- from 'ship_board/row_load.html' import load_chip -%}
+{%- from 'ship_board/row_paid.html' import paid_badge -%}
+
+{%- macro ph_time(r) -%}
+{%- if r.time %}<span class="ship-ph-tm"{% if r.tone %} data-tone="{{ r.tone }}"{% endif %}>{{ r.time }}</span>
+{%- else %}<span class="ship-ph-tm is-none">시간 미정</span>{% endif -%}
+{%- endmacro -%}
+
+{#- 공장 검수 사진 장수. 없으면 내지 않는다. -#}
+{%- macro ph_photos(r) -%}
+{%- if r.photos %}<span class="ship-ph-row__ph" aria-label="검수 사진 {{ r.photos }}장"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.6"/></svg>{{ r.photos }}</span>{% endif -%}
+{%- endmacro -%}
+
+{%- macro ph_sheet_url(r, day) -%}
+{{ url_for('erp_shipment_page.erp_shipment_tablet_sheet', order_id=r.id, date=day, face='phone') }}
+{%- endmacro -%}
+
+{#- 하루 출고표의 줄. -#}
+{%- macro ph_day_row(r, day) -%}
+<button type="button" class="ship-ph-row" data-ship-ph-row="{{ r.id }}" data-ship-ph-sheet="{{ ph_sheet_url(r, day) }}"{% if r.ready %} data-ready="{{ r.ready.key }}"{% endif %}>
+<span class="ship-ph-row__l1">{% if r.is_as %}<span class="ship-ph-as">AS 방문</span>{% else %}<span class="ship-ph-row__no">{{ r.id }}</span>{% endif %}{{ ph_time(r) }}<span class="ship-ph-row__cu">{{ r.customer }}</span>{% if r.ready %}{{ ready_badge(r.ready) }}{% endif %}{% if r.load %}<span class="ship-ph-row__ld" data-ship-row-load data-load-places="{{ r.load|join(',') }}" data-load-chips data-order-id="{{ r.id }}">{% for _pl in r.load %}{{ load_chip(_pl) }}{% endfor %}</span>{% endif %}</span>
+<span class="ship-ph-row__l2">{{ paid_badge(r.paid) }}{% for k, label in r.badges %}<span class="ship-sep-kb" data-sep-kind="{{ k }}">{{ label }}</span>{% endfor %}<span class="ship-ph-row__pr">{{ r.product }}</span>{% if r.address %}<span class="ship-ph-row__ad">{{ r.address }}</span>{% endif %}{{ ph_photos(r) }}</span>
+</button>
+{%- endmacro -%}
+
+{#- 내 주문과 찾은 결과의 줄. 왼쪽 빨간 띠는 도면이 늦을 때만 넣는다. -#}
+{%- macro ph_find_row(r) -%}
+<button type="button" class="ship-ph-row ship-ph-row--find" data-ship-ph-row="{{ r.id }}" data-ship-ph-sheet="{{ ph_sheet_url(r, r.day) }}"{% if r.ready and r.ready.key == 'late' %} data-ready="late"{% endif %}>
+<span class="ship-ph-row__l1">{{ ph_time(r) }}<span class="ship-ph-row__cu">{{ r.customer }}</span>{% if r.is_as %}<span class="ship-ph-as">AS 방문</span>{% elif r.ready %}{{ ready_badge(r.ready) }}{% endif %}{% if r.load %}<span class="ship-ph-row__ld" data-ship-row-load data-load-places="{{ r.load|join(',') }}" data-load-chips data-order-id="{{ r.id }}">{% for _pl in r.load %}{{ load_chip(_pl) }}{% endfor %}</span>{% endif %}</span>
+<span class="ship-ph-row__l2">{{ paid_badge(r.paid) }}{% for k, label in r.badges %}<span class="ship-sep-kb" data-sep-kind="{{ k }}">{{ label }}</span>{% endfor %}<span class="ship-ph-row__pr">{{ r.product }}</span><span class="ship-ph-row__ad">{% if r.workers or r.outsource %}{{ r.workers|join(', ') }}{% if r.outsource %}{{ ' · ' if r.workers }}외주 {{ r.outsource|join(', ') }}{% endif %}{% else %}<span class="ship-ph-unset">시공자 미정</span>{% endif %}</span>{{ ph_photos(r) }}</span>
+</button>
+{%- endmacro -%}
+
+{#- 날짜 머리와 그날의 줄. -#}
+{%- macro ph_find_day(d) -%}
+<section class="ship-ph-day" aria-label="{{ d.label.md }} {{ d.label.wd }}">
+    <h3 class="ship-ph-day__h">{% if d.label.rel %}<span class="ship-ph-day__rel">{{ d.label.rel }}</span>{% endif %}<span{% if d.label.off %} class="is-off"{% endif %}>{{ d.label.md }} {{ d.label.wd }}</span></h3>
+    <div class="ship-ph-card">
+      {%- for r in d.rows %}
+      {{ ph_find_row(r) }}
+      {%- endfor %}
+    </div>
+  </section>
+{%- endmacro -%}

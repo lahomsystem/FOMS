@@ -3,7 +3,7 @@
 PC · 태블릿(dashboard.py)은 별도 상자 이름을 build_tablet_day_sheet 에 넘겼지만 폰(phone_view.py)은 빠뜨려,
 폰 세부 창 이름판에 별도 묶음이 없었다.
 """
-from foms.web.shipment.phone_view import _day_part, _settings_people
+from tests.support.ship_board_paths import _day_part, _settings_people
 
 WORKERS = [{'name': '강민수', 'capacity': 10}, {'name': '고동일', 'capacity': 20}]
 SETTINGS = {'as_technicians': [], 'separate_installers': [{'name': '위드제이(시스템행거)', 'kind': 'outsource'}]}

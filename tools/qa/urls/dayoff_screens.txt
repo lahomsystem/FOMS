@@ -1,0 +1,19 @@
+# 쉬는 날 창에서 누르는 장면. tools/qa/fixtures/shipment.py 자료와 함께 세 크기로 돌린다.
+#   python -X utf8 tools/qa/compare_area.py dayoff <새 코드 폴더> screens
+# 처리 창을 여는 장면은 단추가 크기마다 달라 dayoff_screens_pc.txt 와 dayoff_screens_phone.txt 에 있다(태블릿에는 단추가 없다).
+# 저장하는 단추(신청 보내기 · 받아 주기 · 돌려보내기)는 누르지 않는다. 그 장면은 behave/dayoff*.py 에 있다.
+
+# 처리하는 쪽: 일정판과 출고 설정
+/erp/shipment
+@shipper /erp/shipment
+@installer /erp/shipment
+@freelancer /erp/shipment
+/erp/shipment-settings?tab=workers
+@shipper /erp/shipment-settings?tab=workers
+
+# 신청하는 쪽: 시공팀의 시공 화면
+@installer /erp/construction/dashboard
+@as_installer /erp/construction/dashboard
+@installer /erp/construction/dashboard?dayoff=1
+@as_installer /erp/construction/dashboard?dayoff=1
+/erp/construction/dashboard?dayoff=1

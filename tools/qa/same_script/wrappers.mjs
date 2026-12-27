@@ -59,6 +59,7 @@ export function findWrappers(program) {
     const call = ready ? { fn: ready, given: [], isReady: true } : calledHere(statement);
     if (!call || mayRunAgain(call.fn) || ((around || ready) && call.fn.async)) return;
     const wrapper = {
+      at: statement,
       given: call.given,
       isReady: call.isReady || Boolean(around?.isReady),
       stopsAt: around || ready ? firstReturn(call.fn) : Infinity,
@@ -72,6 +73,8 @@ export function findWrappers(program) {
 
 /** 문장이 부르거나 넘기는 껍데기. 없으면 null. */
 export function wrapperAt(statement, wrappers) {
+  const started = statement.type === 'IfStatement' && [...wrappers].find(([, one]) => one.at === statement);
+  if (started) return { fn: started[0], wrapper: started[1] };
   const call = statement.type === 'ExpressionStatement' && statement.expression.type === 'CallExpression' ? statement.expression : null;
   const fn = [calledAtOnce(statement), ...(call?.arguments ?? [])].find((one) => wrappers.has(one));
   return fn ? { fn, wrapper: wrappers.get(fn) } : null;

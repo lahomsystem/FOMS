@@ -1,3 +1,4 @@
+{% if area_is_new('dayoff') %}{% include 'dayoff/admin_bar.html' %}{% else %}
 {#- 모바일 홈 첫 화면의 시공팀 휴무 신청 줄(사장님 12-17 "첫 화면에도 휴무 줄") — 출고 폰 화면(shipment_phone.html 13줄)과 같은 줄 · 같은 스크립트.
     받을 수 있는 사람 조건은 shipment/partials/dashboard_main.html 의 _dayoff_admin 과 같다(정책 SHIPMENT_REFERENCE). 기다리는 신청이 있을 때만 dayoff-admin.js 가 보인다. -#}
 {%- set _home_dayoff_admin = (current_user is defined and current_user and not is_construction_team|default(false) and not shipment_freelancer_view|default(false)
@@ -7,4 +8,5 @@
 <button type="button" class="fdo-next" data-fdo-admin-bar hidden><b>휴무 신청</b><span>기다리는 신청 <span data-fdo-admin-count>0</span>건</span>›</button>
 <script data-foms-run-once src="{{ asset_url('js/shipment/dayoff-admin-views.js') }}" defer></script>
 <script data-foms-run-once src="{{ asset_url('js/shipment/dayoff-admin.js') }}" defer></script>
+{% endif %}
 {% endif %}

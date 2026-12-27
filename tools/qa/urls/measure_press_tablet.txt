@@ -1,0 +1,5 @@
+# 실측 현황(태블릿)에서 눌러야 나오는 것: 갈래 단추, 목록에서 고른 주문
+/erp/measurement >> :nth-match([data-measure-bucket], 2)
+/erp/measurement >> :nth-match([data-measure-bucket], 4)
+/erp/measurement >> [data-measure-days]
+/erp/measurement >> :nth-match([data-measure-days], 2)

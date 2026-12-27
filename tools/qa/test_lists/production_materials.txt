@@ -1,0 +1,7 @@
+# 생산 자재 구역의 시험. 옛 코드로 한 번, 새 코드로 한 번 돌린다(tools/qa/area_tests.py).
+tests/domains/test_production_materials*.py
+tests/domains/test_production_date_split_sheet.py
+tests/domains/test_production_pin_pages.py
+tests/postgres/test_production_materials_pg.py
+tests/security/test_freelancer_production_home.py
+tests/security/test_freelancer_production_materials_hidden.py

@@ -39,6 +39,7 @@ from typing import Any, Optional
 
 from flask import Flask, g, jsonify, redirect, request, session
 
+from foms.core.area import uses_new
 from foms.services.auth.partner_scope import (
     PARTNER_ALLOWED_POLICIES,
     is_partner_user,
@@ -701,6 +702,10 @@ def enforce_order_mutation_policy() -> Any:
     Returns:
         차단 시 응답, 통과 시 ``None``.
     """
+    if uses_new("order_save"):
+        # 새 문지기가 이 모듈을 쓰는 코드를 불러오므로 맨 위에서 부르면 서로 물린다.
+        from foms.areas.order_save.routes import policy_guard
+        return policy_guard.enforce_order_mutation_policy()
     if request.method not in _WRITE_METHODS:
         return None
     if not _policy_active():
@@ -747,6 +752,10 @@ def register_order_mutation_policy(app: Flask) -> None:
 
 def _template_policy_can(policy_id: str) -> bool:
     """template context: 현재 세션 사용자가 policy_id command 를 할 수 있는지(UI 은닉)."""
+    if uses_new("order_save"):
+        # 새 문지기가 이 모듈을 쓰는 코드를 불러오므로 맨 위에서 부르면 서로 물린다.
+        from foms.areas.order_save.routes import policy_guard
+        return policy_guard._template_policy_can(policy_id)
     return user_can(policy_id, _current_user())
 
 

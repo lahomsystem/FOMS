@@ -1,0 +1,22 @@
+{
+  "naver_ingest_dock_state": {
+    "why": "새 표시를 만드는 일을 service/dock_state.py 로, 연결 줄 읽기를 queries/dock_links.py 로 옮겼다. 주소 함수는 거절 답과 저장 · 기록만 한다",
+    "test": "tests/areas/naver/test_twin_k1a.py::test_누른_표시를_저장하는_일이_같다"
+  },
+  "build_coupon_view": {
+    "why": "못 읽었을 때의 값 · 누가 냈는지 · 내역 한 줄을 함수 셋으로 뺐다",
+    "test": "tests/areas/naver/test_twin_k1a.py::test_쿠폰을_보이는_값이_같다"
+  },
+  "build_dock_payload": {
+    "why": "상품 줄은 dock_lines.py, 머리말은 dock_head.py 로 나누고 돌려줄 값을 덩이별 함수로 이어 붙인다",
+    "test": "tests/areas/naver/test_twin_k1a.py::test_네이버_창에_보일_값이_같다"
+  },
+  "_workbench_link_url": {
+    "why": "service 는 flask 를 부르지 않으므로 url_for 대신 작업대 주소를 상수로 적는다",
+    "test": "tests/areas/naver/test_twin_k1a.py::test_네이버_창에_보일_값이_같다"
+  },
+  "_row_source": {
+    "why": "읽지 못했을 때의 값 · 상품 · 취소와 반품 · 결제와 쿠폰을 함수 넷으로 빼고 돌려줄 값을 차례대로 이어 붙인다",
+    "test": "tests/areas/naver/test_twin_k1b.py::test_취소와_쿠폰이_있는_상품_줄이_같다"
+  }
+}

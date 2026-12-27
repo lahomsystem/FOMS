@@ -19,7 +19,7 @@ import pytest
 
 from db import db_session
 from foms.services.auth.freelancer_scope import FREELANCER_ALLOWED_ENDPOINTS
-from foms.services.foms_unified_search import construction_scope_user, search_unified
+from tests.support.search_paths import construction_scope_user, search_unified
 from models import Order
 from tests.domains.test_auth_finance import _make_user
 from tests.security.test_freelancer_edit_guards import _client, _ensure_link, _freelancer

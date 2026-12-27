@@ -22,6 +22,7 @@ from urllib.parse import urlencode
 import pytest
 
 from tests.support.production_factory_seed import PC, TABLET, set_cookies
+from tests.support.production_floor_assets import with_old_tags
 from tests.support.production_part_claim_seed import HOME, Person, login
 
 __all__ = ["HOME", "PC", "PHONE", "TABLET", "cohort", "get_home", "open_home"]
@@ -74,4 +75,4 @@ def open_home(client, who: Person | None, *, tab: str | None = "parts", part: st
                         device=device, shell=shell)
     where = f"주소 {response.request.full_path} · 상태 {response.status_code}"
     assert response.status_code == 200, f"생산 첫 화면이 열리지 않았습니다. {where}"
-    return response.get_data(as_text=True)
+    return with_old_tags(response.get_data(as_text=True))

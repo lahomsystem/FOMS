@@ -39,16 +39,16 @@ function placeOf({ item_ref: itemRef, order_id: orderId }: ExtraLine, rows: read
 function productCell(tab: Tab, person: Person, day: string, row: TableRow): HTMLTableCellElement {
   switch (row.kind) {
     case 'line': return itemCell(tab, person, day, row.line);
-    case 'as': return asProductCell(tab, row.line);
+    case 'as': return asProductCell(tab, day, row.line);
     case 'pending': return pendingProductCell(row.line);
     case 'remake': return remakeProductCell(row.line);
     default: return add(make('td'), smallText('품목 줄 없음'));
   }
 }
 
-function amountCell(tab: Tab, row: TableRow): HTMLTableCellElement {
+function amountCell(tab: Tab, day: string, row: TableRow): HTMLTableCellElement {
   if (row.kind === 'line') return unitsCell(row.line);
-  return row.kind === 'pending' ? pendingUnitsCell(tab, row.line) : make('td', 's-ipp-num', '—');
+  return row.kind === 'pending' ? pendingUnitsCell(tab, day, row.line) : make('td', 's-ipp-num', '—');
 }
 
 function rowClass({ kind, line }: TableRow, isFirst: boolean): string {
@@ -61,10 +61,11 @@ function tableRow(tab: Tab, person: Person, day: Day, row: TableRow, isFirst: bo
   const line: DayLine = row.line;
   const target = {
     order_id: line.order_id || null, item_ref: itemRefOf(row), item_name: line.item_name || null, customer_name: line.customer_name || '',
+    co_workers: row.kind === 'line' ? row.line.co_workers ?? [] : [],
   };
   const hidesExtra = row.kind === 'pending' && !isFirst && !extras.length;
   const node = add(make('tr', rowClass(row, isFirst)),
-    dayCell(day, isFirst), orderCell(line), productCell(tab, person, day.day, row), amountCell(tab, row),
+    dayCell(day, isFirst), orderCell(line), productCell(tab, person, day.day, row), amountCell(tab, day.day, row),
     workCell(tab, person, day, row, isFirst),
     hidesExtra ? make('td') : extraCell(tab, person, day.day, extras, target),
     isFirst ? freightCell(tab, person, day) : make('td', 's-ipp-num'),

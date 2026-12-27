@@ -1,0 +1,110 @@
+{
+  "productTitle": {
+    "why": "칸 값을 읽는 줄을 readValue 부름으로 합침",
+    "test": "tests/frontend/order_new/n3w.test.ts"
+  },
+  "formatPriceSummaryDisplay": {
+    "why": "window.erpFormatDepositDisplay 를 ask 로 찾아 부름",
+    "test": "tests/frontend/order_new/n3w.test.ts"
+  },
+  "buildSummary": {
+    "why": "규격 모으기를 specTexts · sizeText 로 나눔",
+    "test": "tests/frontend/order_new/n3w.test.ts"
+  },
+  "enhanceHead": {
+    "why": "번호 · 제목 칸, 펼침 단추, 듣기 묶기를 함수 셋으로 나눔",
+    "test": "tests/frontend/order_new/n3w.test.ts"
+  },
+  "bindTitleSync": {
+    "why": "듣기 안의 일을 showTyped 로 빼고 칸 이름 견주기를 목록으로 바꿈",
+    "test": "tests/frontend/order_new/n3w.test.ts"
+  },
+  "window.fomsProductItem.init": {
+    "why": "root 가 없을 때 문서를 쓰는 값을 scope 라는 이름으로 담음",
+    "test": "tests/frontend/order_new/n3w.test.ts"
+  },
+  "toggleWizardRow": {
+    "why": "접힘 모양 맞추기를 showFold 로 나눔",
+    "test": "tests/frontend/order_new/n3w.test.ts"
+  },
+  "initWizardProducts": {
+    "why": "카드 하나 붙이기를 startCard · bindCardHead · bindCardInputs 로 나눔",
+    "test": "tests/frontend/order_new/n3w.test.ts"
+  },
+  "buildWizardSummary": {
+    "why": "규격 한 줄 잇기를 sizeText 로 합침",
+    "test": "tests/frontend/order_new/n3w.test.ts"
+  },
+  "adjustTextareaHeight": {
+    "why": "칸이 없으면 아무 일도 하지 않게 해, 부르는 쪽마다 있던 확인을 없앴다.",
+    "test": "tests/frontend/order_new/n3h.test.ts"
+  },
+  "formatDateToKorean": {
+    "why": "시각을 붙이는 갈래는 부르는 곳이 없어 뺐다. 빈 날짜는 그대로 빈 글이 나온다.",
+    "test": "tests/frontend/order_new/n3h.test.ts"
+  },
+  "updateSpecificField": {
+    "why": "되풀이 대신 이름이 맞는 첫 줄을 찾는다. 찾는 이름에 콜론이 들어 있어 콜론이 없는 줄은 걸리지 않는다.",
+    "test": "tests/frontend/order_new/n3h.test.ts"
+  },
+  "updateCustomerName": {
+    "why": "줄을 찾아 바꾸는 일은 replaceLine 이 하고, 여기서는 칸의 값만 고른다.",
+    "test": "tests/frontend/order_new/n3h.test.ts"
+  },
+  "updatePhone": {
+    "why": "줄을 찾아 바꾸는 일은 replaceLine 이 하고, 여기서는 칸의 값만 고른다.",
+    "test": "tests/frontend/order_new/n3h.test.ts"
+  },
+  "updateAddress": {
+    "why": "줄을 찾아 바꾸는 일은 replaceLine 이 하고, 여기서는 칸의 값만 고른다.",
+    "test": "tests/frontend/order_new/n3h.test.ts"
+  },
+  "updateMeasurementDate": {
+    "why": "줄을 찾아 바꾸는 일은 replaceLine 이 하고, 여기서는 칸의 값만 고른다.",
+    "test": "tests/frontend/order_new/n3h.test.ts"
+  },
+  "updateScheduledDate": {
+    "why": "줄을 찾아 바꾸는 일은 replaceLine 이 하고, 여기서는 칸의 값만 고른다. 날짜가 없으면 '상담'이라고 적는다.",
+    "test": "tests/frontend/order_new/n3h.test.ts"
+  },
+  "updateMeasurementTime": {
+    "why": "줄을 찾아 바꾸는 일은 replaceLine 이 하고, 여기서는 칸의 값만 고른다. 직접 적기면 시각 칸의 값을, 아니면 고른 말을 쓴다.",
+    "test": "tests/frontend/order_new/n3h.test.ts"
+  },
+  "@580": {
+    "why": "보이는 칸 바꾸기를 toggle 로 줄이고, 담기와 높이 맞추기를 keepDirect 와 fitHeight 로 뗐다. 담기만 하고 읽는 곳이 없던 온라인 글은 담지 않는다.",
+    "test": "tests/frontend/order_new/n3h.test.ts"
+  },
+  "@610": {
+    "why": "되풀이를 fill 로 모으고, 복구 단추는 스타일 대신 d-none 을 떼어 보여 준다.",
+    "test": "tests/frontend/order_new/n3h.test.ts"
+  },
+  "@645": {
+    "why": "되풀이를 fill 로 모으고, 스타일 대신 d-none 을 붙여 숨긴다.",
+    "test": "tests/frontend/order_new/n3h.test.ts"
+  },
+  "@660": {
+    "why": "숫자만 남기고 쉼표를 찍는 일을 짧게 적었다. 나오는 값은 같다.",
+    "test": "tests/frontend/order_new/n3h.test.ts"
+  },
+  "@684": {
+    "why": "시각 칸을 스타일 대신 d-none 으로 숨긴다. 옵션 글을 두 번 고치던 것을 한 번으로 줄였다.",
+    "test": "tests/frontend/order_new/n3h.test.ts"
+  },
+  "@723": {
+    "why": "지방 주문 관리 칸을 스타일 대신 d-none 으로 펼치고 접는다.",
+    "test": "tests/frontend/order_new/n3h.test.ts"
+  },
+  "safeJsonParse": {
+    "why": "화면에 적힌 참 · 거짓 값만 읽어 readFlag 로 바꿨다.",
+    "test": "tests/frontend/order_new/n3h.test.ts"
+  },
+  "@789": {
+    "why": "주문서 탭을 누르고 0.1초 뒤 빈칸만 채우는 일을 fillWhenEmpty 로 떼고, 날짜와 시각은 now.ts 로 만든다.",
+    "test": "tests/frontend/order_new/n3h.test.ts"
+  },
+  "static/js/foms/product-item.js:ensureAutosave": {
+    "why": "적어 둔 안내 글을 html 틀로 넣는다. 나오는 HTML 은 같다.",
+    "test": "tests/frontend/order_new/n3w.test.ts::마법사 카드가 같다"
+  }
+}

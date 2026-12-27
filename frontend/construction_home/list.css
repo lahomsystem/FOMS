@@ -1,0 +1,9 @@
+/* 시공 화면의 모양 가운데 본문에서 싣는 것: PC 목록과 태블릿 첫 화면. 다른 화면으로 옮기면 함께 사라진다. */
+@import './css/tablet-first.css';
+@import './css/pc-filters.css';
+@import './css/pc-grid.css';
+@import './css/pc-table.css';
+@import './css/pc-cells.css';
+@import './css/pc-list.css';
+@import './css/pc-small.css';
+@import './css/pc-detail.css';

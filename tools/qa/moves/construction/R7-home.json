@@ -23,27 +23,28 @@
         "foms/services/construction_dashboard_display.py:MEASURE_WAIT_LABEL",
         "foms/services/construction_dashboard_display.py:WAIT_LABELS",
         "foms/services/construction_dashboard_display.py:wait_label_for_stage",
-        "foms/services/construction_dashboard_display.py:construction_stage_badge_modifier"
+        "foms/services/construction_dashboard_display.py:construction_stage_badge_modifier",
+        "foms/services/construction/pc_list_wait.py:PC_WAIT_STAGE_CODES"
       ]
     },
     "foms/areas/construction_home/schemas/preview_items.py": {
       "about": "첨부 한 장을 화면에 보일 작은 그림 값으로 바꾼다(도면인지 · 그림인지 · 주소).",
       "from": [
         "foms/services/construction_dashboard_display.py:_IMAGE_SUFFIXES",
-        "foms/services/construction_dashboard_display.py:_DRAWING_CATEGORIES",
-        "foms/services/construction_dashboard_display.py:_MEASUREMENT_CATEGORIES",
+        "foms/services/construction_dashboard_display.py:_DRAWING_CATEGORIES as DRAWING_CATEGORIES",
+        "foms/services/construction_dashboard_display.py:_MEASUREMENT_CATEGORIES as MEASUREMENT_CATEGORIES",
         "foms/services/construction_dashboard_display.py:_ATTACHMENT_CATEGORIES",
-        "foms/services/construction_dashboard_display.py:_MAX_PREVIEW_COUNT",
-        "foms/services/construction_dashboard_display.py:_preview_categories",
+        "foms/services/construction_dashboard_display.py:_MAX_PREVIEW_COUNT as MAX_PREVIEW_COUNT",
+        "foms/services/construction_dashboard_display.py:_preview_categories as preview_categories",
         "foms/services/construction_dashboard_display.py:_is_image_filename",
         "foms/services/construction_dashboard_display.py:_is_image_file_entry",
-        "foms/services/construction_dashboard_display.py:_url_from_file_entry",
+        "foms/services/construction_dashboard_display.py:_url_from_file_entry as url_from_file_entry",
         "foms/services/construction_dashboard_display.py:_NON_DRAWING_KEY_MARKERS",
-        "foms/services/construction_dashboard_display.py:_is_drawing_file_entry",
+        "foms/services/construction_dashboard_display.py:_is_drawing_file_entry as is_drawing_file_entry",
         "foms/services/construction_dashboard_display.py:_thumb_url_from_attachment",
         "foms/services/construction_dashboard_display.py:_view_url_from_attachment",
-        "foms/services/construction_dashboard_display.py:_preview_item_from_file_entry",
-        "foms/services/construction_dashboard_display.py:_preview_item_from_attachment"
+        "foms/services/construction_dashboard_display.py:_preview_item_from_file_entry as preview_item_from_file_entry",
+        "foms/services/construction_dashboard_display.py:_preview_item_from_attachment as preview_item_from_attachment"
       ]
     },
     "foms/areas/construction_home/queries/orders.py": {
@@ -55,13 +56,14 @@
         "foms/services/construction_read_model.py:fetch_construction_attachment_counts",
         "foms/services/construction_read_model.py:construction_list_order_clauses",
         "foms/services/construction_read_model.py:paginate_construction_orders",
-        "foms/services/construction_read_model.py:apply_construction_search_filter"
+        "foms/services/construction_read_model.py:apply_construction_search_filter",
+        "foms/services/construction/pc_list_wait.py:scheduled_wait_ids"
       ]
     },
     "foms/areas/construction_home/queries/previews.py": {
       "about": "주문마다 미리 보일 도면 · 사진을 DB 에서 모은다.",
       "from": [
-        "foms/services/construction_dashboard_display.py:_collect_preview_items",
+        "foms/services/construction_dashboard_display.py:_collect_preview_items as collect_preview_items",
         "foms/services/construction_dashboard_display.py:count_preview_attachments",
         "foms/services/construction_dashboard_display.py:build_construction_preview_attachments_map"
       ]
@@ -78,7 +80,7 @@
     "foms/areas/construction_home/service/workmode_fields.py": {
       "about": "태블릿 작업 화면 한 줄에 보일 제품 이름과 규격 글을 만든다.",
       "from": [
-        "foms/services/construction_workmode_fields.py:*"
+        "foms/services/construction_workmode_fields.py:_workmode_display_fields as workmode_display_fields"
       ]
     },
     "foms/areas/construction_home/service/address_region.py": {
@@ -90,7 +92,8 @@
     "foms/areas/construction_home/service/pc_list_wait.py": {
       "about": "PC 목록에 아직 시공 단계가 아닌 집의 바라는 날을 붙인다.",
       "from": [
-        "foms/services/construction/pc_list_wait.py:*"
+        "foms/services/construction/pc_list_wait.py:wish_dates_for",
+        "foms/services/construction/pc_list_wait.py:mark_wish_dates"
       ]
     },
     "foms/areas/construction_home/schemas/days.py": {
@@ -98,17 +101,17 @@
       "from": [
         "foms/services/construction/tablet_first.py:STRIP_DAYS",
         "foms/services/construction/tablet_first.py:DAY_ROWS_CAP",
-        "foms/services/construction/tablet_first.py:_WEEKDAYS",
+        "foms/services/construction/tablet_first.py:_WEEKDAYS as WEEKDAYS",
         "foms/services/construction/tablet_first.py:_DATE_RE",
         "foms/services/construction/tablet_first.py:UNDATED_KEY",
         "foms/services/construction/tablet_first.py:_KINDS",
         "foms/services/construction/tablet_first.py:REMAKE_KIND",
         "foms/services/construction/tablet_first.py:schedule_kinds",
-        "foms/services/construction/tablet_first.py:_PAIR_ORDER",
-        "foms/services/construction/tablet_first.py:_PAIR_JOIN",
-        "foms/services/construction/tablet_first.py:_PAIR_KIND",
-        "foms/services/construction/tablet_first.py:_PAIR_KIND_REMAKE",
-        "foms/services/construction/tablet_first.py:_DayRow",
+        "foms/services/construction/tablet_first.py:_PAIR_ORDER as PAIR_ORDER",
+        "foms/services/construction/tablet_first.py:_PAIR_JOIN as PAIR_JOIN",
+        "foms/services/construction/tablet_first.py:_PAIR_KIND as PAIR_KIND",
+        "foms/services/construction/tablet_first.py:_PAIR_KIND_REMAKE as PAIR_KIND_REMAKE",
+        "foms/services/construction/tablet_first.py:_DayRow as DayRow",
         "foms/services/construction/tablet_first.py:parse_day",
         "foms/services/construction/tablet_first.py:strip_dates"
       ]
@@ -116,7 +119,9 @@
     "foms/areas/construction_home/queries/tablet_days.py": {
       "about": "태블릿 첫 화면의 날마다 집 수와 그날 주문을 DB 에서 읽는다.",
       "from": [
-        "foms/services/construction/tablet_first.py:_day_pairs",
+        "foms/services/construction/tablet_first.py:_ONE",
+        "foms/services/construction/tablet_first.py:_ZERO",
+        "foms/services/construction/tablet_first.py:_day_pairs as day_pairs",
         "foms/services/construction/tablet_first.py:scope_conditions",
         "foms/services/construction/tablet_first.py:undated_conditions",
         "foms/services/construction/tablet_first.py:count_houses_by_date",
@@ -142,13 +147,32 @@
     "foms/areas/construction_home/service/tablet_cells.py": {
       "about": "태블릿 한 줄의 시간 · 동네 · 포장 · 도면 · 출고 칸 글을 만든다.",
       "from": [
-        "foms/services/construction/tablet_first_cells.py:*"
+        "foms/services/construction/tablet_first_cells.py:PRODUCTION_STAGE_CODES",
+        "foms/services/construction/tablet_first_cells.py:CONFIRM_STAGE_CODES",
+        "foms/services/construction/tablet_first_cells.py:_CLOCK_RE",
+        "foms/services/construction/tablet_first_cells.py:_time_fields as time_fields",
+        "foms/services/construction/tablet_first_cells.py:_district_split as district_split",
+        "foms/services/construction/tablet_first_cells.py:_packing_fields",
+        "foms/services/construction/tablet_first_cells.py:_drawing_fields as drawing_fields",
+        "foms/services/construction/tablet_first_cells.py:production_progress",
+        "foms/services/construction/tablet_first_cells.py:production_note",
+        "foms/services/construction/tablet_first_cells.py:_stage_label as stage_label",
+        "foms/services/construction/tablet_first_cells.py:_ship_cell as ship_cell"
       ]
     },
     "foms/areas/construction_home/service/tablet_view.py": {
       "about": "태블릿이 첫 화면 · 하루 상세 · 날짜 없는 집 가운데 무엇을 볼지 고르고 줄에 표시를 붙인다.",
       "from": [
-        "foms/services/construction/tablet_view.py:*"
+        "foms/services/construction/tablet_view.py:tablet_mode",
+        "foms/services/construction/tablet_view.py:day_label",
+        "foms/services/construction/tablet_view.py:ROW_IS_WISH_ATTR",
+        "foms/services/construction/tablet_view.py:ROW_WISH_TIME_ATTR",
+        "foms/services/construction/tablet_view.py:resolve_focus_day",
+        "foms/services/construction/tablet_view.py:day_row_kinds",
+        "foms/services/construction/tablet_view.py:build_detail",
+        "foms/services/construction/tablet_view.py:mark_wish_rows",
+        "foms/services/construction/tablet_view.py:build_undated",
+        "foms/services/construction/tablet_view.py:annotate_rows"
       ]
     },
     "foms/areas/construction_home/service/day_absent.py": {
@@ -172,7 +196,6 @@
         "foms/services/construction/phone_home.py:AFTER_PHOTOS_REQUIRED",
         "foms/services/construction/phone_home.py:PHASE_LABELS",
         "foms/services/construction/phone_home.py:_STAGE_TO_PHASE",
-        "foms/services/construction/phone_home.py:_WEEKDAYS",
         "foms/services/construction/phone_home.py:_RING_GAP",
         "foms/services/construction/phone_home.py:date_label",
         "foms/services/construction/phone_home.py:week_dates",
@@ -203,7 +226,22 @@
     "foms/areas/construction_home/service/as_visit_done.py": {
       "about": "AS 방문 카드에 보일 접수 내용과 끝낸 기록을 만든다.",
       "from": [
-        "foms/services/construction/as_visit_done.py:*"
+        "foms/services/construction/as_visit_done.py:STATE_OPEN",
+        "foms/services/construction/as_visit_done.py:STATE_DONE_INSTALLER",
+        "foms/services/construction/as_visit_done.py:STATE_DONE_OFFICE",
+        "foms/services/construction/as_visit_done.py:_month_day",
+        "foms/services/construction/as_visit_done.py:_team_short",
+        "foms/services/construction/as_visit_done.py:_plain",
+        "foms/services/construction/as_visit_done.py:_reception_view",
+        "foms/services/construction/as_visit_done.py:_photo_views",
+        "foms/services/construction/as_visit_done.py:build_as_done_view"
+      ]
+    },
+    "foms/areas/construction_home/queries/done_records.py": {
+      "about": "끝낸 시공 · AS 방문의 증빙과 사진, 오늘 시공 못 한 집을 DB 에서 읽는다.",
+      "from": [
+        "foms/services/construction/as_visit_done.py:_load_by_user as load_by_user",
+        "foms/services/construction/as_visit_done.py:_load_attachments as load_attachments"
       ]
     },
     "foms/areas/construction_home/service/drawing_glance.py": {
@@ -215,17 +253,46 @@
     "foms/areas/construction_home/routes/page.py": {
       "about": "시공 화면의 주소(PC · 태블릿 · 휴대폰).",
       "from": [
-        "foms/web/construction/dashboard.py:_SPLIT_STAGE_CHIPS",
-        "foms/web/construction/dashboard.py:_phone_mode",
-        "foms/web/construction/dashboard.py:_phone_site",
-        "foms/web/construction/dashboard.py:_split_ids",
         "foms/web/construction/dashboard.py:erp_construction_dashboard"
+      ]
+    },
+    "foms/areas/construction_home/schemas/page.py": {
+      "about": "시공 화면 한 번에 쓰는 값 — 요청에서 읽은 것, 그릴 화면의 갈래, 읽어 온 목록.",
+      "from": [
+        "foms/web/construction/dashboard.py:_phone_mode as phone_mode"
+      ]
+    },
+    "foms/areas/construction_home/service/list_page.py": {
+      "about": "시공 화면의 목록 — 주문을 읽고 화면에 보일 줄로 만든다.",
+      "from": [
+        "foms/web/construction/dashboard.py:_SPLIT_STAGE_CHIPS"
+      ]
+    },
+    "foms/areas/construction_home/service/device_page.py": {
+      "about": "태블릿 가로 화면과 휴대폰 화면에만 있는 값.",
+      "from": [
+        "foms/web/construction/dashboard.py:_phone_site"
+      ]
+    },
+    "foms/areas/construction_home/service/screen.py": {
+      "about": "시공 화면 한 장에 보일 값을 차례대로 모은다.",
+      "from": [
+        "foms/web/construction/dashboard.py:_split_ids"
+      ]
+    },
+    "foms/areas/construction_home/service/as_open_label.py": {
+      "about": "열려 있는 AS 의 상태 글.",
+      "from": [
+        "foms/services/orders/as_open_label.py:*"
       ]
     }
   },
   "keep_calling": {
     "db:get_db": "foms.core.db:get_db",
-    "foms.web.auth:login_required": "foms.core.auth:login_required"
+    "foms.web.auth:login_required": "foms.core.auth:login_required",
+    "foms.api.files:build_file_view_url": "foms.core.files:file_view_url",
+    "foms.services.erp_display:_ensure_dict": "foms.core.order_doc:read_doc",
+    "foms.services.common.dashboard_cache": "foms.core.cache"
   },
   "lift_imports": true,
   "drop_decorators": [

@@ -23,6 +23,8 @@ import logging
 import re
 from typing import Any, Optional
 
+from foms.areas.naver_dock.service import dock as new_dock
+from foms.core.area import uses_new
 from foms.services.integrations.naver_commerce.attribution import (
     SPEC_AXES,
     attribute_addons,
@@ -1009,6 +1011,8 @@ def build_dock_payload(db: Any, order: Any, *,
     Returns:
         도크 payload dict. 네이버 수집 링크가 없으면 ``None`` (도크 미렌더).
     """
+    if uses_new("naver_dock"):
+        return new_dock.build_dock_payload(db, order, viewer=viewer)
     from models import ExternalOrderLink
 
     links = (

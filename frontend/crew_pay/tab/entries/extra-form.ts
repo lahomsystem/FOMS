@@ -6,10 +6,11 @@ import { numberIn, withCommas } from '../number-box';
 import type { DayLine } from '../line-types';
 import type { ExtraItem } from '../types';
 import { readDecimal, readWon, won } from '../words';
+import { SplitField, matesOf } from './extra-split';
 import type { ExtraLine } from './types';
 
 /** 추가 금액을 붙일 품목 줄. */
-export type ExtraTarget = Pick<DayLine, 'order_id' | 'item_ref' | 'item_name' | 'customer_name'>;
+export type ExtraTarget = Pick<DayLine, 'order_id' | 'item_ref' | 'item_name' | 'customer_name' | 'co_workers'>;
 
 const OWN = 'own';
 const UNIT = '건';
@@ -87,9 +88,13 @@ export class ExtraForm {
   );
   private readonly formula = make('span', 's-ip-amtbox-sub');
   private readonly total = make('span', 's-ip-amtbox-a', '0원');
+  /** 함께 시공한 분이 있을 때만 있다. 처음에는 나누기를 골라 둔다. */
+  private readonly split: SplitField | null;
 
-  constructor(private readonly items: readonly ExtraItem[], private readonly target: ExtraTarget) {
+  constructor(private readonly items: readonly ExtraItem[], private readonly target: ExtraTarget, worker: string) {
     this.item = itemSelect(items);
+    const mates = matesOf(target);
+    this.split = mates.length ? new SplitField(mates, worker, 'SPLIT') : null;
     this.order = plainNumberInput(target.order_id || '', '주문 번호');
   }
 
@@ -104,6 +109,8 @@ export class ExtraForm {
       add(make('div', 's-ip-amtbox'), make('span', 's-ip-amtbox-l', '금액'), this.formula, this.total),
       this.amountRow,
       orderRow,
+      this.split?.row,
+      this.split?.note,
       field('메모', this.memo),
       savedList(saved, this.items, byLine),
     );
@@ -127,17 +134,21 @@ export class ExtraForm {
   private showCount({ unit_price, unit }: ExtraItem): void {
     const qty = readDecimal(this.qty.value);
     this.formula.textContent = `${won(unit_price)}원 × ${isBad(qty) ? '—' : qty}${unit || UNIT}`;
-    this.total.textContent = isBad(qty) ? '—' : `${won(Math.round(Number(unit_price || 0) * Number(qty)))}원`;
+    const total = isBad(qty) ? null : Math.round(Number(unit_price || 0) * Number(qty));
+    this.total.textContent = total === null ? '—' : `${won(total)}원`;
+    this.split?.tell(total);
   }
 
   private showAmount(): void {
     this.formula.textContent = '직접 넣은 금액';
-    this.total.textContent = `${won(readWon(this.amount.value) || 0)}원`;
+    const amount = readWon(this.amount.value);
+    this.total.textContent = `${won(amount || 0)}원`;
+    this.split?.tell(amount);
   }
 
   /** 서버에 보낼 값. 틀린 칸이 있으면 까닭을 단 Error 를 던진다. */
   values(): object {
-    return { reason: this.memo.value.trim() || null, ...this.orderValues(), ...this.amountValues() };
+    return { reason: this.memo.value.trim() || null, ...this.orderValues(), ...this.amountValues(), ...(this.split ? { together: this.split.mode } : {}) };
   }
 
   /** 주문 번호를 바꾸면 품목은 보내지 않는다. */

@@ -5,10 +5,8 @@
 - 시공 표시 단계: [오늘 시공 끝]으로 방문이 닫히면 "시공대기"(다음 방문은 [시공 시작]부터).
 - PC · 폰 시공 목록에 나눠 시공 생산 단계 주문(남은 제품 · 오늘 이후 시공일)이 "생산 · 부분 시공"으로 든다(쿼리 +1 이하).
 - 태블릿 상세: 나눠 시공 생산 단계 집에 [시공 시작] 단추 + "생산 중 — 먼저 시공하는 제품만 기록해요".
-- 태블릿 첫 화면 줄: 끝난 제품 이름 뒤 " · 끝".
-- 주문 화면 제품 줄 자료(#erp-items[data-item-construction-done]) · [되돌리기] 권한.
-- 새 JS 두 파일이 300줄 래칫 아래이고 화면에 실린다.
-대조군은 같은 자료 안에서 고른다(나눠 시공 아님 · 스위치 끔). 이름 · 주소는 지어낸 것.
+- 태블릿 첫 화면 줄: 끝난 제품 이름 뒤 " · 끝". 주문 화면 제품 줄 자료(#erp-items[data-item-construction-done]) · [되돌리기] 권한.
+- 새 JS 두 파일이 300줄 래칫 아래이고 화면에 실린다. 대조군은 같은 자료 안에서 고른다(나눠 시공 아님 · 스위치 끔). 이름 · 주소는 지어낸 것.
 """
 from __future__ import annotations
 
@@ -23,11 +21,12 @@ from flask import render_template
 from sqlalchemy import event
 from werkzeug.security import generate_password_hash
 
+from tests.support import order_edit_paths as edit_paths
 from tests.support.asset_urls import asset_url_call
 from db import db_session, engine
 from foms.services.common import dashboard_cache as dc
-from foms.services.construction import tablet_first as tf
-from foms.services.construction_dashboard_display import build_construction_row_dtos
+from tests.support import construction_home_paths as home_code
+from tests.support.construction_home_paths import build_construction_row_dtos, patch_target
 from foms.services.datetime_kst import get_today_kst
 from foms.services.orders import item_construction_view as icv
 from foms.services.orders.board_state_display import build_board_state, construction_display_stage
@@ -180,7 +179,7 @@ def test_annotate_split_rows_production_row_gets_buttons(monkeypatch) -> None:
 
 
 def test_row_dtos_keep_split_production_only_when_listed(monkeypatch) -> None:
-    monkeypatch.setattr("foms.services.construction_dashboard_display.build_measurement_manager_phone_map", dict)
+    monkeypatch.setattr(*patch_target("build_measurement_manager_phone_map"), dict)
     split, plain = _Row("PRODUCTION", _split_sd(), 1), _Row("PRODUCTION", _plain_sd(), 2)
     rows = build_construction_row_dtos([split, plain], {}, "")
     assert [r["id"] for r in rows] == [1] and rows[0]["stage"] == "생산중"
@@ -195,10 +194,10 @@ def test_tablet_first_product_text_marks_done_items(monkeypatch) -> None:
             self.shipment_visible_items = sd["items"]
             self.product = "가짜장"
 
-    assert tf._product_text(_R(_split_sd())) == "부엌가구 · 끝, 화장대"
-    assert tf._product_text(_R(_split_sd(done=False))) == "부엌가구 외 1"  # 대조군: 지금 글 그대로
+    assert home_code._product_text(_R(_split_sd())) == "부엌가구 · 끝, 화장대"
+    assert home_code._product_text(_R(_split_sd(done=False))) == "부엌가구 외 1"  # 대조군: 지금 글 그대로
     monkeypatch.setenv(FLAG, "0")
-    assert tf._product_text(_R(_split_sd())) == "부엌가구 외 1"
+    assert home_code._product_text(_R(_split_sd())) == "부엌가구 외 1"
 
 
 @pytest.mark.parametrize("role,team,stage,can", [
@@ -368,7 +367,7 @@ def test_order_screen_items_carry_done_records_only_for_split(client, monkeypatc
     assert m, "제품 줄 자료가 없다"
     cfg = json.loads(m.group(1).replace("&#34;", '"'))
     assert cfg["order_id"] == split and cfg["can_undo"] is True and cfg["records"][0]["uid"] == UID_A
-    assert "erp-item-construction-done.js" in html
+    assert edit_paths.CONSTRUCTION_DONE_JS in html
     assert '<div id="erp-items"></div>' in client.get(f"/edit/{plain}").get_data(as_text=True)  # 대조군 그대로
     monkeypatch.setenv(FLAG, "0")
     assert "data-item-construction-done" not in client.get(f"/edit/{split}").get_data(as_text=True)
@@ -440,7 +439,7 @@ def test_undo_visibility_uses_policy_when_registered(monkeypatch, role, team, ca
 
 def test_stage_chips_and_summary_count_split_production(client) -> None:
     """시공대기 칩 목록 · 숫자판에도 나눠 시공 생산 단계 주문이 든다, 시공완료 칩에는 안 든다(E3-6)."""
-    from foms.services.construction_read_model import (
+    from tests.support.construction_home_paths import (
         apply_construction_list_scope_filter,
         compute_construction_kpis_and_badges,
     )

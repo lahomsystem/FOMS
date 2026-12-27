@@ -1250,6 +1250,11 @@
       "policy_id": "INSTALLER_PAY_WRITE",
       "rule": "/api/installer-pay/inquiries/<int:inquiry_id>"
     },
+    "installer_pay_api.close_day": {
+      "mode": "guard",
+      "policy_id": "INSTALLER_PAY_WRITE",
+      "rule": "/api/installer-pay/day-closings"
+    },
     "installer_pay_api.close_month": {
       "mode": "guard",
       "policy_id": "INSTALLER_PAY_WRITE",
@@ -1289,6 +1294,11 @@
       "mode": "guard",
       "policy_id": "INSTALLER_PAY_WRITE",
       "rule": "/api/installer-pay/closings/<month>/reopen"
+    },
+    "installer_pay_api.reopen_day": {
+      "mode": "guard",
+      "policy_id": "INSTALLER_PAY_WRITE",
+      "rule": "/api/installer-pay/day-closings/<day>/reopen"
     },
     "installer_pay_api.save_settings": {
       "mode": "guard",

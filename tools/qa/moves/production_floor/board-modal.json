@@ -1,0 +1,88 @@
+{
+  "moves": {
+    "frontend/production_floor/board/modal-words.ts": {
+      "from": [
+        "static/js/production/foms-production-parts-modal.js:LABEL as label",
+        "static/js/production/foms-production-parts-modal.js:NAME as me",
+        "static/js/production/foms-production-parts-modal.js:BASIC as basic",
+        "static/js/production/foms-production-parts-modal.js:LEAD as isLead",
+        "static/js/production/foms-production-parts-modal.js:crewOf",
+        "static/js/production/foms-production-parts-modal.js:who as holderOf",
+        "static/js/production/foms-production-parts-modal.js:subj as holderSubject",
+        "static/js/production/foms-production-parts-modal.js:toward",
+        "static/js/production/foms-production-parts-modal.js:plan as planFor",
+        "static/js/production/foms-production-parts-modal.js:bulkPlan",
+        "static/js/production/foms-production-parts-modal.js:heldSince",
+        "static/js/production/foms-production-parts-modal.js:heldTitle",
+        "static/js/production/foms-production-parts-modal.js:newPlan as PLANS",
+        "static/js/production/foms-production-parts-modal.js:ownerNote",
+        "static/js/production/foms-production-parts-modal.js:firstLine",
+        "static/js/production/foms-production-parts-modal.js:nowLine"
+      ]
+    },
+    "frontend/production_floor/board/modal-box.ts": {
+      "from": [
+        "static/js/production/foms-production-parts-modal.js:q as part",
+        "static/js/production/foms-production-parts-modal.js:turn",
+        "static/js/production/foms-production-parts-modal.js:setText",
+        "static/js/production/foms-production-parts-modal.js:runBtn as runButton"
+      ]
+    },
+    "frontend/production_floor/board/modal-item.ts": {
+      "from": [
+        "static/js/production/foms-production-parts-modal.js:listItem"
+      ]
+    },
+    "frontend/production_floor/board/modal-choices.ts": {
+      "from": [
+        "static/js/production/foms-production-parts-modal.js:direct as directButton",
+        "static/js/production/foms-production-parts-modal.js:setDirect as showDirect",
+        "static/js/production/foms-production-parts-modal.js:@141 as finishDirectly",
+        "static/js/production/foms-production-parts-modal.js:renderChoices as drawChoices",
+        "static/js/production/foms-production-parts-modal.js:pick as pickPerson"
+      ]
+    },
+    "frontend/production_floor/board/modal-draw.ts": {
+      "from": [
+        "static/js/production/foms-production-parts-modal.js:LOCK_MS",
+        "static/js/production/foms-production-parts-modal.js:fill",
+        "static/js/production/foms-production-parts-modal.js:busy as setBusy",
+        "static/js/production/foms-production-parts-modal.js:error as showError",
+        "static/js/production/foms-production-parts-modal.js:lost as showLost",
+        "static/js/production/foms-production-parts-modal.js:complete as askComplete"
+      ]
+    },
+    "frontend/production_floor/board/modal.ts": {
+      "from": [
+        "static/js/production/foms-production-parts-modal.js:opened",
+        "static/js/production/foms-production-parts-modal.js:open",
+        "static/js/production/foms-production-parts-modal.js:shown as isShown",
+        "static/js/production/foms-production-parts-modal.js:refocus as focusBack",
+        "static/js/production/foms-production-parts-modal.js:close",
+        "static/js/production/foms-production-parts-modal.js:@286 as keepTabInside"
+      ]
+    },
+    "frontend/production_floor/board/cancel.ts": {
+      "from": [
+        "static/js/production/foms-production-parts-cancel.js:CANCEL_LINE as START_ONLY",
+        "static/js/production/foms-production-parts-cancel.js:UNDO_LINE as WORK_ONLY",
+        "static/js/production/foms-production-parts-cancel.js:ASKS as CANCELS",
+        "static/js/production/foms-production-parts-cancel.js:ASK_URL as PREVIEW_URL",
+        "static/js/production/foms-production-parts-cancel.js:ASK_MS as WAIT_MS",
+        "static/js/production/foms-production-parts-cancel.js:STALE",
+        "static/js/production/foms-production-parts-cancel.js:keyOf",
+        "static/js/production/foms-production-parts-cancel.js:ask as cancelsStart",
+        "static/js/production/foms-production-parts-cancel.js:lineOf",
+        "static/js/production/foms-production-parts-cancel.js:round as askServer",
+        "static/js/production/foms-production-parts-cancel.js:cancelLine",
+        "static/js/production/foms-production-parts-cancel.js:seenCancel",
+        "static/js/production/foms-production-parts-cancel.js:staleCancel"
+      ]
+    },
+    "frontend/production_floor/lib/behind.ts": {
+      "from": [
+        "static/js/production/foms-production-parts-modal.js:setInert as blockBehind"
+      ]
+    }
+  }
+}

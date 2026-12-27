@@ -1,0 +1,14 @@
+{
+  "_link_rows": {
+    "why": "보는 사람이 프리랜서인지를 routes 에서 구해 인자로 넘긴다. DB 읽기는 queries/history_page 로, 연결 줄 펴기와 집 묶기는 따로 함수로 뺐다",
+    "test": "tests/areas/naver/test_twin_d3.py::test_전체_내역_한_쪽의_줄이_같다"
+  },
+  "_history_member_axes": {
+    "why": "취소 · 반품 값을 뽑는 부분을 _history_claim_axis 로 뺐다",
+    "test": "tests/areas/naver/test_twin_d3.py::test_연결_줄_하나에서_뽑는_상태_값이_같다"
+  },
+  "_history_group_axes": {
+    "why": "주문 상태 · 관계 칸과 취소 · 반품 칸을 따로 함수로 뺐다",
+    "test": "tests/areas/naver/test_twin_d3.py::test_집의_상태_칸이_같다"
+  }
+}

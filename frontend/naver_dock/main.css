@@ -1,0 +1,5 @@
+/* 주문 고치기 화면의 네이버 원본 창과 쿠폰 표시의 스타일을 모은다. */
+@import "./css/place.css";
+@import "./css/head.css";
+@import "./css/rows.css";
+@import "./css/coupon.css";

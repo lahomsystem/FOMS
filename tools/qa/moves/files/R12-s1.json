@@ -5,10 +5,10 @@
       "from": [
         "foms/services/order_share.py:SHARE_KINDS",
         "foms/services/order_share.py:SNAPSHOT_KINDS",
-        "foms/services/order_share.py:_DEFAULT_TOKEN_DAYS",
+        "foms/services/order_share.py:_DEFAULT_TOKEN_DAYS as DEFAULT_TOKEN_DAYS",
         "foms/services/order_share.py:SNAPSHOT_MAX_BYTES",
         "foms/services/order_share.py:SNAPSHOT_TOO_LARGE_MSG",
-        "foms/services/order_share.py:_SNAPSHOT_ITEM_KEYS",
+        "foms/services/order_share.py:_SNAPSHOT_ITEM_KEYS as SNAPSHOT_ITEM_KEYS",
         "foms/services/order_share.py:SnapshotTooLargeError",
         "foms/services/order_share.py:VERIFY_OK",
         "foms/services/order_share.py:VERIFY_NOT_FOUND",
@@ -66,15 +66,14 @@
     "foms/areas/share/service/customer_target.py": {
       "about": "고객이 연 링크가 살아 있는지 가리고, 안 되면 안내 화면을 준다.",
       "from": [
-        "foms/api/share.py:_MSG_NOT_FOUND",
-        "foms/api/share.py:_MSG_GONE",
-        "foms/api/share.py:_MSG_UNAVAILABLE",
-        "foms/api/share.py:_error_page",
-        "foms/api/share.py:_resolve_share_target",
-        "foms/api/share.py:_release_db_before_storage",
-        "foms/api/share.py:_is_kakao_inapp",
-        "foms/api/share.py:_live_estimate_snapshot",
-        "foms/api/share.py:_record_view_history"
+        "foms/api/share.py:_MSG_NOT_FOUND as MSG_NOT_FOUND",
+        "foms/api/share.py:_MSG_GONE as MSG_GONE",
+        "foms/api/share.py:_MSG_UNAVAILABLE as MSG_UNAVAILABLE",
+        "foms/api/share.py:_resolve_share_target as resolve_share_target",
+        "foms/api/share.py:_release_db_before_storage as release_db_before_storage",
+        "foms/api/share.py:_is_kakao_inapp as is_kakao_inapp",
+        "foms/api/share.py:_live_estimate_snapshot as live_estimate_snapshot",
+        "foms/api/share.py:_record_view_history as record_view_history"
       ]
     },
     "foms/areas/share/service/drawing_files.py": {
@@ -82,20 +81,19 @@
       "from": [
         "foms/api/share.py:_PRESIGN_SECONDS",
         "foms/api/share.py:_IMAGE_EXTS",
-        "foms/api/share.py:_UNSAFE_NAME_CHARS",
-        "foms/api/share.py:_attachment_disposition",
-        "foms/api/share.py:_is_image",
-        "foms/api/share.py:_collect_drawing_files",
-        "foms/api/share.py:_safe_name_part"
+        "foms/api/share.py:_UNSAFE_NAME_CHARS as UNSAFE_NAME_CHARS",
+        "foms/api/share.py:_attachment_disposition as attachment_disposition",
+        "foms/api/share.py:_is_image as is_image",
+        "foms/api/share.py:_collect_drawing_files as collect_drawing_files",
+        "foms/api/share.py:_safe_name_part as safe_name_part"
       ]
     },
     "foms/areas/share/service/zip.py": {
       "about": "도면을 한 묶음(zip)으로 줄 때의 한도와 파일 이름.",
       "from": [
-        "foms/api/share.py:_ZIP_KINDS",
-        "foms/api/share.py:_ZIP_MAX_TOTAL_BYTES",
+        "foms/api/share.py:_ZIP_KINDS as ZIP_KINDS",
+        "foms/api/share.py:_ZIP_MAX_TOTAL_BYTES as ZIP_MAX_TOTAL_BYTES",
         "foms/api/share.py:_ZIP_SPOOL_MAX_BYTES",
-        "foms/api/share.py:_ZIP_CHUNK_BYTES",
         "foms/api/share.py:_MSG_ZIP_TOO_LARGE",
         "foms/api/share.py:_MSG_ZIP_PARTIAL",
         "foms/api/share.py:_zip_entry_name"
@@ -108,7 +106,6 @@
         "foms/api/share.py:_SHEET_GAP",
         "foms/api/share.py:_SHEET_MAX_PIXELS",
         "foms/api/share.py:_SHEET_IMAGE_ERRORS",
-        "foms/api/share.py:_SHEET_GATE",
         "foms/api/share.py:_SHEET_POOL_NAME",
         "foms/api/share.py:_SHEET_WAIT_SECONDS",
         "foms/api/share.py:_MSG_SHEET_PARTIAL",
@@ -120,13 +117,13 @@
         "foms/api/share.py:_compose_drawing_sheet",
         "foms/api/share.py:_compose_sheet_job",
         "foms/api/share.py:_read_sheet_blobs",
-        "foms/api/share.py:_build_sheet_png"
+        "foms/api/share.py:_build_sheet_png as build_sheet_png"
       ]
     },
     "foms/areas/share/routes/customer.py": {
       "about": "고객이 로그인 없이 여는 공유 화면과 내려받기 주소.",
       "from": [
-        "foms/api/share.py:_share_headers",
+        "foms/api/share.py:_ZIP_CHUNK_BYTES",
         "foms/api/share.py:view_shared_order",
         "foms/api/share.py:download_shared_drawings_zip",
         "foms/api/share.py:download_shared_drawings_sheet"
@@ -135,9 +132,10 @@
     "foms/areas/share/routes/common.py": {
       "about": "직원 쪽 공유 주소가 함께 쓰는 답 모양과 가리는 규칙.",
       "from": [
-        "foms/api/share.py:_SHARE_ROLES",
-        "foms/api/share.py:_envelope",
-        "foms/api/share.py:_share_hidden_from_user"
+        "foms/api/share.py:_SHARE_ROLES as SHARE_ROLES",
+        "foms/api/share.py:_envelope as envelope",
+        "foms/api/share.py:_share_hidden_from_user as share_hidden_from_user",
+        "foms/api/share.py:_error_page as error_page"
       ]
     },
     "foms/areas/share/routes/staff.py": {
@@ -160,39 +158,194 @@
     "foms/areas/share/service/send_text.py": {
       "about": "공유 링크 문자의 글을 짓고, 보내다 안 되면 다른 번호로 한 번 더 보낸다.",
       "from": [
-        "foms/api/share.py:_BRAND_LABEL",
-        "foms/api/share.py:_send_sms_with_fallback",
-        "foms/api/share.py:share_link_message"
+        "foms/api/share.py:_send_sms_with_fallback as send_sms_with_fallback",
+        "foms/api/share.py:share_link_message",
+        "foms/api/share.py:_BRAND_LABEL"
       ]
     },
     "foms/areas/share/service/send_variables.py": {
       "about": "공유 알림톡에 넣을 값과 보내는 번호를 정한다.",
       "from": [
-        "foms/services/orders/share_send_variables.py:*"
+        "foms/services/orders/share_send_variables.py:logger",
+        "foms/services/orders/share_send_variables.py:_manager_sender_phone",
+        "foms/services/orders/share_send_variables.py:_settings_manager_phone",
+        "foms/services/orders/share_send_variables.py:_resolve_sender as resolve_sender",
+        "foms/services/orders/share_send_variables.py:_REGIONAL_CONTACT_PHONE_DEFAULTS",
+        "foms/services/orders/share_send_variables.py:_REGIONAL_CONTACT_PHONE_ENV_PREFIX",
+        "foms/services/orders/share_send_variables.py:_is_regional_order",
+        "foms/services/orders/share_send_variables.py:_regional_contact_phone",
+        "foms/services/orders/share_send_variables.py:_share_contact_name",
+        "foms/services/orders/share_send_variables.py:_share_contact_phone",
+        "foms/services/orders/share_send_variables.py:_share_alimtalk_variables as share_alimtalk_variables",
+        "foms/services/orders/share_send_variables.py:_BOTH_TEMPLATE_ENV_PREFIX",
+        "foms/services/orders/share_send_variables.py:_both_template_id as both_template_id",
+        "foms/services/orders/share_send_variables.py:_share_both_variables as share_both_variables",
+        "foms/services/orders/share_send_variables.py:_share_consult_variables as share_consult_variables",
+        "foms/services/orders/share_send_variables.py:_issue_pair_tokens as issue_pair_tokens"
       ]
     },
     "foms/areas/share/service/bundle_send.py": {
       "about": "도면과 계약서를 한 번에 알림톡으로 보낸다.",
       "from": [
-        "foms/services/orders/share_bundle_send.py:*"
+        "foms/services/orders/share_bundle_send.py:logger",
+        "foms/services/orders/share_bundle_send.py:__all__",
+        "foms/services/orders/share_bundle_send.py:TRIGGERS",
+        "foms/services/orders/share_bundle_send.py:AUTO_EFFECT_TYPE",
+        "foms/services/orders/share_bundle_send.py:AUTO_REQUEST_EVENT_TYPE",
+        "foms/services/orders/share_bundle_send.py:_ERROR_LABELS",
+        "foms/services/orders/share_bundle_send.py:_ERROR_FALLBACK",
+        "foms/services/orders/share_bundle_send.py:error_label",
+        "foms/services/orders/share_bundle_send.py:_label",
+        "foms/services/orders/share_bundle_send.py:_result",
+        "foms/services/orders/share_bundle_send.py:_phone_tail",
+        "foms/services/orders/share_bundle_send.py:_record_early_failure",
+        "foms/services/orders/share_bundle_send.py:_snapshot_too_large",
+        "foms/services/orders/share_bundle_send.py:record_failure_after_rollback",
+        "foms/services/orders/share_bundle_send.py:send_bundle_alimtalk",
+        "foms/services/orders/share_bundle_send.py:_save_status_only",
+        "foms/services/orders/share_bundle_send.py:auto_dedupe_key",
+        "foms/services/orders/share_bundle_send.py:enqueue_auto_bundle_send"
       ]
     },
     "foms/areas/share/service/consult.py": {
       "about": "상담 먼저 알림톡: 고객이 누르면 확인코드를 맞춰 보고 상담 창에 링크를 써 준다.",
       "from": [
-        "foms/services/share_consult.py:*"
+        "foms/services/share_consult.py:logger",
+        "foms/services/share_consult.py:__all__",
+        "foms/services/share_consult.py:CONSULT_TEMPLATE_ENV_PREFIX",
+        "foms/services/share_consult.py:MAX_DELIVERIES",
+        "foms/services/share_consult.py:_CODE_ALPHABET",
+        "foms/services/share_consult.py:_CODE_LEN",
+        "foms/services/share_consult.py:_ORDER_NO_RE",
+        "foms/services/share_consult.py:_CODE_RE",
+        "foms/services/share_consult.py:_BOT_NAME",
+        "foms/services/share_consult.py:consult_template_id",
+        "foms/services/share_consult.py:new_code",
+        "foms/services/share_consult.py:hash_code",
+        "foms/services/share_consult.py:build_consult_record",
+        "foms/services/share_consult.py:parse_consult_message",
+        "foms/services/share_consult.py:_find_request",
+        "foms/services/share_consult.py:_revoked_by_staff",
+        "foms/services/share_consult.py:BaseUrlMissingError",
+        "foms/services/share_consult.py:_public_url as public_url",
+        "foms/services/share_consult.py:_issue_links",
+        "foms/services/share_consult.py:_customer_name",
+        "foms/services/share_consult.py:LinkMessage",
+        "foms/services/share_consult.py:build_link_messages",
+        "foms/services/share_consult.py:_send_link_message",
+        "foms/services/share_consult.py:_order_url",
+        "foms/services/share_consult.py:_note",
+        "foms/services/share_consult.py:_record",
+        "foms/services/share_consult.py:is_customer_message",
+        "foms/services/share_consult.py:handle_user_chat_message"
       ]
     },
     "foms/areas/share/service/consult_sms.py": {
       "about": "상담 먼저 알림톡이 카톡으로 가지 못했으면 링크를 문자로 보낸다.",
       "from": [
-        "foms/api/share_sms_fallback.py:*"
+        "foms/api/share_sms_fallback.py:logger",
+        "foms/api/share_sms_fallback.py:__all__",
+        "foms/api/share_sms_fallback.py:FIRST_CHECK_AFTER",
+        "foms/api/share_sms_fallback.py:GIVE_UP_AFTER",
+        "foms/api/share_sms_fallback.py:_DELIVERED",
+        "foms/api/share_sms_fallback.py:_PENDING",
+        "foms/api/share_sms_fallback.py:_ROUND_TAGS",
+        "foms/api/share_sms_fallback.py:_candidates",
+        "foms/api/share_sms_fallback.py:_mark",
+        "foms/api/share_sms_fallback.py:_send_link_sms",
+        "foms/api/share_sms_fallback.py:_judge_one",
+        "foms/api/share_sms_fallback.py:run_consult_sms_sweep"
+      ]
+    },
+    "foms/areas/share/schemas/consult.py": {
+      "about": "상담 먼저 알림톡이 쓰는 문서 이름표.",
+      "from": [
+        "foms/services/share_consult.py:_KIND_TO_DOCS",
+        "foms/services/share_consult.py:DOC_LABELS",
+        "foms/services/share_consult.py:docs_for_kind"
+      ]
+    },
+    "foms/areas/share/service/send_record.py": {
+      "about": "공유 링크 보내기의 앞뒤 기록: 보내기 전에 자리를 잡고, 보낸 뒤 결과를 적는다.",
+      "from": [
+        "foms/services/orders/share_send_variables.py:_SMS_BUCKET_SECONDS as _BUCKET_SECONDS"
       ]
     }
   },
   "keep_calling": {
     "db:get_db": "foms.core.db:get_db",
-    "foms.web.auth:login_required": "foms.core.auth:login_required"
+    "db:db_session": "foms.core.db:db_session",
+    "foms.web.auth:login_required": "foms.core.auth:login_required",
+    "foms.web.auth:role_required": "foms.core.auth:role_required",
+    "foms.web.auth:log_access": "foms.core.auth:log_access",
+    "foms.web.auth:get_user_by_id": "foms.core.auth:get_user_by_id",
+    "foms.services.storage:get_storage": "foms.core.files:get_storage",
+    "foms.services.sidefx_outbox:enqueue_side_effect": "foms.core.jobs:enqueue_side_effect",
+    "foms.services.files.cpu_offload:run_cpu": "foms.core.jobs:run_cpu",
+    "foms.services.files.cpu_offload:run_cpu_dedicated": "foms.core.jobs:run_cpu_dedicated",
+    "foms.api.files.routes:build_file_view_url": "foms.core.files:file_view_url",
+    "foms.api.files.routes:build_file_download_url": "foms.core.files:file_download_url",
+    "foms.services.common.dashboard_cache:invalidate_dashboard_families": "foms.core.cache:invalidate_dashboard_families",
+    "foms.services.notifications.recipients:fan_out_new_notification": "foms.core.notify:fan_out_new_notification",
+    "foms.services.datetime_kst:now_utc_naive": "foms.core.clock:now_utc_naive",
+    "foms.services.datetime_kst:format_datetime_kst": "foms.core.clock:format_datetime_kst",
+    "foms.services.datetime_kst:get_today_kst": "foms.core.clock:get_today_kst",
+    "foms.services.orders.revision:lock_order_row": "foms.core.order_doc:lock_order_row",
+    "foms.services.jobs.queue:LIST_THUMB_ENQUEUE_DUPLICATE": "foms.core.jobs:LIST_THUMB_ENQUEUE_DUPLICATE",
+    "foms.services.jobs.queue:LIST_THUMB_ENQUEUE_QUEUED": "foms.core.jobs:LIST_THUMB_ENQUEUE_QUEUED",
+    "foms.services.jobs.queue:LIST_THUMB_ENQUEUE_UNAVAILABLE": "foms.core.jobs:LIST_THUMB_ENQUEUE_UNAVAILABLE",
+    "foms.services.jobs.queue:enqueue_channeltalk_inbound": "foms.core.jobs:enqueue_channeltalk_inbound",
+    "foms.services.jobs.queue:enqueue_geocode_order_address": "foms.core.jobs:enqueue_geocode_order_address",
+    "foms.services.jobs.queue:enqueue_heic_conversion": "foms.core.jobs:enqueue_heic_conversion",
+    "foms.services.jobs.queue:enqueue_list_thumb_generation": "foms.core.jobs:enqueue_list_thumb_generation",
+    "foms.services.jobs.queue:enqueue_naver_backfill": "foms.core.jobs:enqueue_naver_backfill",
+    "foms.services.jobs.queue:enqueue_naver_cancel": "foms.core.jobs:enqueue_naver_cancel",
+    "foms.services.jobs.queue:enqueue_naver_cancel_approve": "foms.core.jobs:enqueue_naver_cancel_approve",
+    "foms.services.jobs.queue:enqueue_naver_fulfillment": "foms.core.jobs:enqueue_naver_fulfillment",
+    "foms.services.jobs.queue:enqueue_naver_order_sync": "foms.core.jobs:enqueue_naver_order_sync",
+    "foms.services.jobs.queue:enqueue_naver_refresh": "foms.core.jobs:enqueue_naver_refresh",
+    "foms.services.jobs.queue:enqueue_naver_return": "foms.core.jobs:enqueue_naver_return",
+    "foms.services.jobs.queue:enqueue_naver_return_approve": "foms.core.jobs:enqueue_naver_return_approve",
+    "foms.services.jobs.queue:enqueue_naver_return_reject": "foms.core.jobs:enqueue_naver_return_reject",
+    "foms.services.jobs.queue:enqueue_naver_settle_sync": "foms.core.jobs:enqueue_naver_settle_sync",
+    "foms.services.jobs.queue:enqueue_part_thumb_generation": "foms.core.jobs:enqueue_part_thumb_generation",
+    "foms.services.jobs.queue:enqueue_thumbnail_generation": "foms.core.jobs:enqueue_thumbnail_generation",
+    "foms.services.jobs.queue:get_rq_queue": "foms.core.jobs:get_rq_queue",
+    "foms.services.jobs.queue:get_rq_runtime_status": "foms.core.jobs:get_rq_runtime_status",
+    "foms.services.jobs.queue:release_part_thumb_lock": "foms.core.jobs:release_part_thumb_lock",
+    "foms.services.files.list_thumb:LIST_THUMB_LONG_EDGE": "foms.core.files:LIST_THUMB_LONG_EDGE",
+    "foms.services.files.list_thumb:LIST_THUMB_SIZES": "foms.core.files:LIST_THUMB_SIZES",
+    "foms.services.files.list_thumb:MID_THUMB_LONG_EDGE": "foms.core.files:MID_THUMB_LONG_EDGE",
+    "foms.services.files.list_thumb:is_list_thumb_source": "foms.core.files:is_list_thumb_source",
+    "foms.services.files.list_thumb:list_thumb_key": "foms.core.files:list_thumb_key",
+    "foms.services.files.list_thumb:list_thumb_source_key": "foms.core.files:list_thumb_source_key",
+    "foms.services.files.list_thumb:list_thumb_url": "foms.core.files:list_thumb_url",
+    "foms.services.files.list_thumb:mid_thumb_url": "foms.core.files:mid_thumb_url",
+    "foms.services.common.dashboard_cache:ALL_DASHBOARD_FAMILIES": "foms.core.cache:ALL_DASHBOARD_FAMILIES",
+    "foms.services.common.dashboard_cache:ATTACHMENT_DASHBOARD_FAMILIES": "foms.core.cache:ATTACHMENT_DASHBOARD_FAMILIES",
+    "foms.services.common.dashboard_cache:DASHBOARD_FAMILY_CONSTRUCTION": "foms.core.cache:DASHBOARD_FAMILY_CONSTRUCTION",
+    "foms.services.common.dashboard_cache:DASHBOARD_FAMILY_DRAWING": "foms.core.cache:DASHBOARD_FAMILY_DRAWING",
+    "foms.services.common.dashboard_cache:DASHBOARD_FAMILY_HISTORY": "foms.core.cache:DASHBOARD_FAMILY_HISTORY",
+    "foms.services.common.dashboard_cache:DASHBOARD_FAMILY_MEASUREMENT": "foms.core.cache:DASHBOARD_FAMILY_MEASUREMENT",
+    "foms.services.common.dashboard_cache:DASHBOARD_FAMILY_ORDERS": "foms.core.cache:DASHBOARD_FAMILY_ORDERS",
+    "foms.services.common.dashboard_cache:DASHBOARD_FAMILY_PRODUCTION": "foms.core.cache:DASHBOARD_FAMILY_PRODUCTION",
+    "foms.services.common.dashboard_cache:DASHBOARD_FAMILY_SHIPMENT": "foms.core.cache:DASHBOARD_FAMILY_SHIPMENT",
+    "foms.services.common.dashboard_cache:KEY_VERSION": "foms.core.cache:KEY_VERSION",
+    "foms.services.common.dashboard_cache:MUTATION_CACHE_INTENT_KEY": "foms.core.cache:MUTATION_CACHE_INTENT_KEY",
+    "foms.services.common.dashboard_cache:TTL_ATTACHMENT_COUNT_MAP": "foms.core.cache:TTL_ATTACHMENT_COUNT_MAP",
+    "foms.services.common.dashboard_cache:TTL_PANEL_ROWS": "foms.core.cache:TTL_PANEL_ROWS",
+    "foms.services.common.dashboard_cache:TTL_PAYLOAD_ASSEMBLY": "foms.core.cache:TTL_PAYLOAD_ASSEMBLY",
+    "foms.services.common.dashboard_cache:TTL_SUMMARY_COUNTS": "foms.core.cache:TTL_SUMMARY_COUNTS",
+    "foms.services.common.dashboard_cache:build_dashboard_cache_key": "foms.core.cache:build_dashboard_cache_key",
+    "foms.services.common.dashboard_cache:dashboard_families_for_schedule_change": "foms.core.cache:dashboard_families_for_schedule_change",
+    "foms.services.common.dashboard_cache:format_slice_observations": "foms.core.cache:format_slice_observations",
+    "foms.services.common.dashboard_cache:get_dashboard_redis": "foms.core.cache:get_dashboard_redis",
+    "foms.services.common.dashboard_cache:get_or_compute_dashboard_slice": "foms.core.cache:get_or_compute_dashboard_slice",
+    "foms.services.common.dashboard_cache:invalidate_all_dashboard_slice_caches": "foms.core.cache:invalidate_all_dashboard_slice_caches",
+    "foms.services.common.dashboard_cache:invalidate_dashboard_caches_after_delete_transition": "foms.core.cache:invalidate_dashboard_caches_after_delete_transition",
+    "foms.services.common.dashboard_cache:invalidate_dashboard_families_for_order_save": "foms.core.cache:invalidate_dashboard_families_for_order_save",
+    "foms.services.common.dashboard_cache:invalidate_order_dashboard_families": "foms.core.cache:invalidate_order_dashboard_families",
+    "foms.services.common.dashboard_cache:order_dashboard_cache_axes": "foms.core.cache:order_dashboard_cache_axes"
   },
   "lift_imports": true,
   "drop_decorators": [
@@ -202,5 +355,9 @@
     "share_view_bp.route",
     "share_view_bp.after_request",
     "share_api_bp.route"
+  ],
+  "after": [
+    "R12-f1.json",
+    "R12-a1.json"
   ]
 }

@@ -14,7 +14,7 @@ from __future__ import annotations
 from werkzeug.security import generate_password_hash
 
 from db import db_session
-from foms.services.construction_dashboard_display import build_construction_row_dtos
+from tests.support.construction_home_paths import build_construction_row_dtos
 from foms.services.erp_mobile_order_display import resolve_manager_phone_for_queue
 from foms.services.estimate_service import build_measurement_manager_phone_map
 from foms.services.production_dashboard_display import build_production_home_enriched_rows

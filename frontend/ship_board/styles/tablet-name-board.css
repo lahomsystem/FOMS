@@ -1,0 +1,151 @@
+@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
+  /* --- 이름판(문서 끝에 붙는 떠 있는 판) --- */
+  body.erp-mobile-v2-layout .foms-ship-names {
+    width: 440px;
+  }
+  body.erp-mobile-v2-layout .foms-ship-names__close {
+    flex: 0 0 auto;
+    width: 44px;
+    height: 44px;
+    margin: -10px -10px 0 0;
+    border: 0;
+    background: transparent;
+    font-size: calc(18px * var(--foms-fs, 1));
+    color: var(--foms-text-secondary, #4b525d);
+    cursor: pointer;
+  }
+  body.erp-mobile-v2-layout .foms-ship-names__grid {
+    max-height: calc(calc(100dvh / var(--foms-ui-zoom, 1)) - 260px);
+  }
+  body.erp-mobile-v2-layout .foms-ship-names__nb {
+    height: 56px;
+  }
+  body.erp-mobile-v2-layout .foms-ship-names__nb small {
+    font-size: calc(13px * var(--foms-fs, 1));
+    font-weight: 600;
+    line-height: 1.25;
+    color: var(--foms-text-tertiary, #6b7380);
+  }
+  body.erp-mobile-v2-layout .foms-ship-names__nb small.is-over { color: var(--foms-color-danger-600, #dc2626); }
+  body.erp-mobile-v2-layout .foms-ship-names__foot {
+    grid-template-columns: 1fr 1fr;
+  }
+  body.erp-mobile-v2-layout .foms-ship-names__write {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  body.erp-mobile-v2-layout .foms-ship-names__write[hidden] { display: none; }
+  body.erp-mobile-v2-layout .foms-ship-names__input {
+    height: 44px;
+  }
+  body.erp-mobile-v2-layout .foms-ship-names__btn {
+    height: 44px;
+  }
+
+  /* --- 터치 태블릿에서 누르는 자리 44px: [＋ 날짜 없는 AS]와 이름판의 [닫기] · 아래 단추를 '44px ÷ 배율'로 키워
+     화면 크기 80 · 90 · 100% 모두 44px 로 보이게 한다. 표 안의 시공자 칸은 줄 높이에 묶여 있어 키우지 않는다. --- */
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__addas {
+    min-height: calc(44px / var(--foms-ui-zoom, 1));
+  }
+  body.erp-mobile-v2-layout .foms-ship-names__close {
+    width: calc(44px / var(--foms-ui-zoom, 1));
+    height: calc(44px / var(--foms-ui-zoom, 1));
+  }
+  body.erp-mobile-v2-layout .foms-ship-names__btn,
+  body.erp-mobile-v2-layout .foms-ship-names__input {
+    height: calc(44px / var(--foms-ui-zoom, 1));
+  }
+  /* 나란히 놓인 칸 사이가 8px 로 보이게 한다. 화면 크기 100% 미만에서만 먹는다. */
+  body.erp-mobile-v2-layout:is(html[data-foms-ui-zoom^="0."] > body) .foms-ship-names__foot {
+    gap: calc(8px / var(--foms-ui-zoom, 1));
+  }
+
+  /* --- 고객 칸의 시공일 변경 [확인]도 44px 로 보이게 한다 ---
+     칸이 넘친 것을 자르고 위아래에 빈 자리가 없어 투명한 누름 칸을 늘릴 수 없다. 그래서 [확인] 자체를 '44px ÷ 배율'로 키운다.
+     아직 확인하지 않은 줄만 그만큼 높아지고, 확인하면 배지와 함께 사라져 줄 높이도 돌아온다.
+     마지막 줄이면 아래의 [＋ 날짜 없는 AS]와 너무 붙어 4px 를 더 띄운다. --- */
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__customer .erp-ship-change__ack {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: calc(44px / var(--foms-ui-zoom, 1));
+    min-height: calc(44px / var(--foms-ui-zoom, 1));
+    margin-bottom: calc(4px / var(--foms-ui-zoom, 1));
+  }
+
+  /* --- 품목 줄(제품마다 시공자) ---
+     보통은 품목을 '외 n' 한 줄로 보인다. 사람이 품목마다 다르거나 비어 있는 품목이 있으면 제품 · 규격 · 시공자 칸을 품목 줄로 펼친다.
+     접힌 주문도 시공자 칸을 누르면 같은 모양으로 펼쳐진다(is-items).
+     위 품목과 사람이 같으면(is-cont) 사람 색만 이어지고 "위와 같음 · 이 품목만 바꾸기"가 나온다. --- */
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__row.is-items,
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__row.is-items > td { height: auto; }
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__row.is-items > td.foms-tablet-shipgrid__product,
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__row.is-items > td.foms-tablet-shipgrid__spec,
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__row.is-items > td.foms-tablet-shipgrid__worker { vertical-align: top; }
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__row.is-items > td.foms-tablet-shipgrid__worker { padding: 0 6px; }
+  body.erp-mobile-v2-layout .ship-iw-line {
+    box-sizing: border-box;
+    height: var(--ship-rh);
+    line-height: calc(var(--ship-rh) - 1px);
+    border-bottom: 1px dashed var(--ship-rowline);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  body.erp-mobile-v2-layout .ship-iw-line:last-of-type { border-bottom: 0; }
+  body.erp-mobile-v2-layout .ship-iw { display: flex; flex-direction: column; }
+  body.erp-mobile-v2-layout .ship-iw__btn {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    height: var(--ship-rh);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--ship-text);
+    font: inherit;
+    cursor: pointer;
+  }
+  body.erp-mobile-v2-layout .ship-iw__btn:not(.is-cont) { padding-top: 5px; }
+  body.erp-mobile-v2-layout .ship-iw__btn:not(.is-run) { padding-bottom: 5px; }
+  /* 함께 시공하는 사람은 옆으로 나란히 둔다. 품목 줄이 이어지면 사람마다 색 기둥 하나로 보인다. */
+  body.erp-mobile-v2-layout .ship-iw__blob {
+    flex: 1 1 0;
+    display: flex;
+    flex-direction: row;
+    min-height: 0;
+    overflow: hidden;
+  }
+  body.erp-mobile-v2-layout .ship-iw__btn:not(.is-cont) .ship-iw__blob { border-top-left-radius: 10px; border-top-right-radius: 10px; }
+  body.erp-mobile-v2-layout .ship-iw__btn.is-cont .ship-iw__blob { margin-top: -1px; }
+  body.erp-mobile-v2-layout .ship-iw__btn:not(.is-run) .ship-iw__blob { border-bottom-left-radius: 10px; border-bottom-right-radius: 10px; }
+  body.erp-mobile-v2-layout .ship-iw__blob > .foms-tablet-shipgrid__who { gap: 6px; min-width: 0; }
+  body.erp-mobile-v2-layout .ship-iw__n { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  body.erp-mobile-v2-layout .ship-iw__blob > .foms-tablet-shipgrid__who:has(> .ship-sep-kb) { flex-direction: column; gap: 1px; }
+  body.erp-mobile-v2-layout .ship-iw__blob .ship-sep-kb { min-height: 18px; max-width: 100%; }
+  body.erp-mobile-v2-layout .ship-iw__blob .ship-iw__n { max-width: 100%; }
+  body.erp-mobile-v2-layout .ship-iw__btn.is-cont .ship-iw__blob > .foms-tablet-shipgrid__who > * { visibility: hidden; }
+  body.erp-mobile-v2-layout .ship-iw__same {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 4px;
+    font-size: calc(14px * var(--foms-fs, 1));
+    font-weight: 700;
+    line-height: 1.15;
+    color: var(--ship-text2);
+    text-align: center;
+    white-space: normal;
+    word-break: keep-all;
+    overflow: hidden;
+  }
+  body.erp-mobile-v2-layout .ship-iw__btn.is-open,
+  body.erp-mobile-v2-layout .ship-iw__btn.is-picked { box-shadow: inset 0 0 0 2px var(--ship-text); border-radius: 10px; }
+  body.erp-mobile-v2-layout .ship-iw__btn.is-open .foms-tablet-shipgrid__add { border: 2px solid var(--ship-text); }
+}

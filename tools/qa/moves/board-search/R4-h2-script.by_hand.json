@@ -1,0 +1,6 @@
+{
+  "static/js/orders/history-mobile.js:init": {
+    "why": "따옴표를 같은 파일의 다른 줄에 맞추고, 주문 번호를 끼우는 선택자는 템플릿 글자로 적었다. 찾는 선택자 글자는 옛것과 같다.",
+    "test": "tests/frontend/history/phone.test.ts::주소에 적힌 주문의 카드만 눈에 띄게 하고 그 자리로 옮긴다"
+  }
+}

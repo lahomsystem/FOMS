@@ -1,0 +1,10 @@
+{
+  "foms/services/notifications/realtime_notifications.py:emit_erp_notification_to_users": {
+    "why": "실시간 연결을 바탕의 문(foms.core.realtime)에서 얻는다. 연결이 없을 때와 앱 밖에서 불렸을 때의 답도 전과 같다.",
+    "test": "tests/domains/test_notify_core_doors_same.py::test_live_signal_goes_to_each_persons_room"
+  },
+  "foms/services/notifications/realtime_notifications.py:emit_production_drawing_changed": {
+    "why": "실시간 연결을 바탕의 문(foms.core.realtime)에서 얻는다. 연결이 없을 때와 앱 밖에서 불렸을 때의 답도 전과 같다.",
+    "test": "tests/domains/test_notify_background_gaps_same.py::test_production_drawing_signal"
+  }
+}

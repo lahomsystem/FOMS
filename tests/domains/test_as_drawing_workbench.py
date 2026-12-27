@@ -18,6 +18,7 @@ from tests.domains.test_as_drawing_round import (  # noqa: F401 - 픽스처도 �
     _user,
     storage,
 )
+from tests.support import order_edit_paths as edit_paths  # noqa: E402
 
 
 # --------------------------------------------------------------------------
@@ -230,7 +231,7 @@ def test_order_page_has_as_panel_and_get_view_lets_sales_review(client, storage)
     _as(client, admin)
     page = client.get(f"/edit/{oid}", headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0) Chrome/130"})
     html = page.get_data(as_text=True)
-    assert 'id="erp-as-drawing-panel"' in html and "js/orders/erp-as-drawing-panel" in html
+    assert 'id="erp-as-drawing-panel"' in html and edit_paths.AS_DRAWING_JS in html
 
     _as(client, drafter)
     assert _start(client, oid, memo="m", as_register={"content": "c"}).status_code == 200

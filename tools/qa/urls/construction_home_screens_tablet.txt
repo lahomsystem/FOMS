@@ -1,0 +1,27 @@
+# 시공 화면에서 누르는 장면(태블릿)
+# tools/qa/fixtures/construction.py 자료와 함께 쓴다. 오늘은 2026-12-16 이고 주문 번호는 준비물 맨 위에 있다.
+
+/erp/construction/dashboard
+@installer /erp/construction/dashboard
+@sales /erp/construction/dashboard
+@viewer /erp/construction/dashboard
+/erp/construction/dashboard?date=2026-12-17
+/erp/construction/dashboard?date=2026-12-31
+/erp/construction/dashboard?worker=%EC%8B%9C%ED%97%98%EC%8B%9C%EA%B3%B5
+/erp/construction/dashboard?undated=1
+/erp/construction/dashboard?focus_order=1
+/erp/construction/dashboard?focus_order=78
+/erp/construction/dashboard?focus_order=79
+/erp/construction/dashboard?focus_order=85
+
+# 날짜 띠 · 고르기 · 더보기
+/erp/construction/dashboard >> [data-ship-days-nav]:not(:disabled)
+/erp/construction/dashboard >> [data-ship-day="2026-12-17"]
+/erp/construction/dashboard >> [data-ship-more-toggle]
+/erp/construction/dashboard >> .foms-cons-row__open
+
+# 자세한 표
+/erp/construction/dashboard?focus_order=78 >> [data-cwork-range="tomorrow"]
+/erp/construction/dashboard?focus_order=78 >> [data-cwork-range="week"]
+/erp/construction/dashboard?focus_order=78 >> [data-cwork-range="all"]
+/erp/construction/dashboard?focus_order=78 >> [data-cwork-range="week"] >> [data-cwork-range="today"]

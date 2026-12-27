@@ -1,0 +1,120 @@
+/* 자가실측 주문판의 줄 · 상태 고르는 칸 · 묶음 머리 · 메모 접는 단추. */
+/* 표의 줄. */
+.self-measurement-row {
+    background-color: rgba(13, 202, 240, 0.03) !important; /* noqa: FOMS1 — 공용 스타일이 !important 라 이보다 세야 한다 */
+    border-left: 3px solid #0dcaf0;
+}
+
+.self-measurement-row:hover {
+    background-color: rgba(13, 202, 240, 0.08) !important; /* noqa: FOMS1 — 공용 스타일이 !important 라 이보다 세야 한다 */
+}
+
+/* 상태별 드롭다운 색상. :where 는 다른 화면에 새지 않게 하면서 공용 휴대폰 규칙보다 세지지 않게 한다. */
+:where(.self-measurement-dashboard) .status-dropdown {
+    font-weight: 500;
+    transition: all 0.2s ease;
+    color: white !important; /* noqa: FOMS1 — 공용 스타일이 !important 라 이보다 세야 한다 */
+    width: 80px !important; /* noqa: FOMS1 — 공용 스타일이 !important 라 이보다 세야 한다 */
+    font-size: 0.75rem !important; /* noqa: FOMS1 — 공용 스타일이 !important 라 이보다 세야 한다 */
+    padding: 0.25rem 0.5rem !important; /* noqa: FOMS1 — 공용 스타일이 !important 라 이보다 세야 한다 */
+}
+:where(.self-measurement-dashboard) .status-dropdown option { color: black; background-color: white; }
+:where(.self-measurement-dashboard) .status-dropdown.status-received { background-color: #1976d2 !important; border-color: #1565c0; } /* noqa: FOMS1 — 공용 스타일이 !important 라 이보다 세야 한다 */
+:where(.self-measurement-dashboard) .status-dropdown.status-measured { background-color: #f57c00 !important; border-color: #ef6c00; } /* noqa: FOMS1 — 공용 스타일이 !important 라 이보다 세야 한다 */
+:where(.self-measurement-dashboard) .status-dropdown.status-scheduled { background-color: #d32f2f !important; border-color: #c62828; } /* noqa: FOMS1 — 공용 스타일이 !important 라 이보다 세야 한다 */
+:where(.self-measurement-dashboard) .status-dropdown.status-shipped_pending { background-color: #17a2b8 !important; border-color: #138496; } /* noqa: FOMS1 — 공용 스타일이 !important 라 이보다 세야 한다 */
+:where(.self-measurement-dashboard) .status-dropdown.status-completed { background-color: #2e7d32 !important; border-color: #1b5e20; } /* noqa: FOMS1 — 공용 스타일이 !important 라 이보다 세야 한다 */
+:where(.self-measurement-dashboard) .status-dropdown.status-as_received { background-color: #7b1fa2 !important; border-color: #6a1b9a; } /* noqa: FOMS1 — 공용 스타일이 !important 라 이보다 세야 한다 */
+:where(.self-measurement-dashboard) .status-dropdown.status-as_completed { background-color: #00695c !important; border-color: #004d40; } /* noqa: FOMS1 — 공용 스타일이 !important 라 이보다 세야 한다 */
+:where(.self-measurement-dashboard) .status-dropdown.status-regional_measured { background-color: #8e24aa !important; border-color: #7b1fa2; } /* noqa: FOMS1 — 공용 스타일이 !important 라 이보다 세야 한다 */
+:where(.self-measurement-dashboard) .status-dropdown.status-on_hold { background-color: #616161 !important; border-color: #424242; } /* noqa: FOMS1 — 공용 스타일이 !important 라 이보다 세야 한다 */
+
+/* 버튼 호버 효과 */
+:where(.self-measurement-dashboard) .card-header button:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+/* 설치예정 묶음. */
+.border-left-scheduled {
+    border-left: 4px solid #ffc107;
+}
+
+.header-scheduled {
+    background: linear-gradient(135deg, #ffc107 0%, #ffb300 100%);
+    color: white;
+}
+
+/* 메모 토글 버튼 스타일 */
+.memo-toggle-btn {
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    font-size: calc(12px * var(--foms-fs, 1));
+    line-height: 1;
+    border-radius: 4px;
+    border: 1px solid #dee2e6;
+    background-color: #f8f9fa;
+    color: #6c757d;
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.memo-toggle-btn:hover {
+    background-color: #6c757d;
+    border-color: #6c757d;
+    color: white;
+}
+
+.memo-toggle-btn:focus {
+    box-shadow: 0 0 0 0.2rem rgba(108, 117, 125, 0.25);
+    outline: none;
+}
+
+/* 표 묶음의 음수 여백 때문에 화면이 가로로 12px 넘쳤다. 칸 사이를 없애 위 검색 칸과 왼쪽 끝도 맞춘다. */
+.self-measurement-dashboard > .row {
+    --bs-gutter-x: 0;
+}
+
+/* 표 안의 작은 단추. 공용 단추의 넓은 좌우 여백을 그대로 쓰면 '도면 작업실'이 세 줄로 꺾인다. */
+.self-measurement-dashboard td .btn-sm {
+    padding-left: 10px !important; /* noqa: FOMS1 — 공용 스타일이 !important 라 이보다 세야 한다 */
+    padding-right: 10px !important; /* noqa: FOMS1 — 공용 스타일이 !important 라 이보다 세야 한다 */
+    white-space: nowrap;
+}
+
+/* 폰 검색칸 16px — 16px 미만이면 아이폰이 누를 때 화면을 확대한다. */
+@media (max-width: 991.98px) {
+    .self-measurement-dashboard .erp-pro-filter-form .erp-pro-input {
+        font-size: calc(16px * var(--foms-fs, 1));
+    }
+}
+
+/* 표의 칸 너비와 글 · 날짜 · 단계 칸. 공용 form-control-sm 보다 세야 해서 화면 이름을 앞에 붙인다. */
+.self-measurement-dashboard .self-w-60 { width: 60px; }
+.self-measurement-dashboard .self-w-80 { width: 80px; }
+.self-measurement-dashboard .self-w-90 { width: 90px; }
+.self-measurement-dashboard .self-w-100 { width: 100px; }
+.self-measurement-dashboard .self-w-110 { width: 110px; }
+.self-measurement-dashboard .self-w-120 { width: 120px; }
+.self-measurement-dashboard .self-w-180 { width: 180px; }
+.self-measurement-dashboard .self-w-200 { width: 200px; }
+.self-measurement-dashboard .self-address { max-width: 200px; }
+.self-measurement-dashboard .self-product { max-width: 150px; }
+.self-measurement-dashboard .self-steps { gap: 0.2rem; }
+.self-measurement-dashboard .self-search-body { padding: var(--erp-space-md); }
+.self-measurement-dashboard .self-search-group { flex: 1; }
+
+.self-measurement-dashboard .self-text {
+    font-size: calc(14px * var(--foms-fs, 1));
+    min-height: 32px;
+    resize: none;
+    overflow: hidden;
+}
+
+.self-measurement-dashboard .self-date {
+    font-size: calc(15px * var(--foms-fs, 1));
+    padding: .2rem .4rem;
+}

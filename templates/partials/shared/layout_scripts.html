@@ -61,7 +61,7 @@
     <!-- Bootstrap JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js" defer integrity="sha384-w76AqPfDkMBDXo30jS1Sgez6pr3x5MlQ1ZAGC+nuZB+EYdgRZgiwxhTBTkF7CXvN" crossorigin="anonymous"></script>
     <script src="{{ asset_url('js/foms/photo-capture.js') }}" defer></script>
-<script src="{{ asset_url('js/foms/notification-write.js') }}" defer></script>
+{% if area_is_new('alerts') %}<script type="module" src="{{ asset_url('dist/alerts-write.js') }}"></script>{% else %}<script src="{{ asset_url('js/foms/notification-write.js') }}" defer></script>{% endif %}
 <script src="{{ asset_url('js/foms/visual-viewport.js') }}" defer></script>
 <script src="{{ asset_url('js/foms/theme.js') }}" defer></script>
 <script src="{{ asset_url('js/foms/ui-zoom.js') }}" defer></script>
@@ -77,25 +77,25 @@
 {# 알림 센터 SSOT: PC topnav·모바일 셸·태블릿 레일 공통 시트 + defer JS (layout 1회 include).
    대시보드 옆 칸(?pane=1)에서는 바깥 화면의 것을 쓴다. #}
 {% if current_user and request.args.get('pane') != '1' %}
-{% include 'partials/shared/erp_mobile_notification_panel.html' %}
-<script src="{{ asset_url('js/foms/mobile-notification.js') }}" defer></script>
+{% if area_is_new('alerts') %}{% include 'alerts/panel.html' %}{% else %}{% include 'partials/shared/erp_mobile_notification_panel.html' %}{% endif %}
+{% if area_is_new('alerts') %}<script type="module" src="{{ asset_url('dist/alerts-panel.js') }}"></script>{% else %}<script src="{{ asset_url('js/foms/mobile-notification.js') }}" defer></script>{% endif %}
 {# 공지 알림을 눌러 들어온 주소(?open_notif=번호)면 종 목록을 펼치고 그 줄을 짚는다. mobile-notification.js 뒤에 싣는다. #}
-<script src="{{ asset_url('js/foms/mobile-notification-focus.js') }}" defer></script>
+{% if area_is_new('alerts') %}<script type="module" src="{{ asset_url('dist/alerts-focus.js') }}"></script>{% else %}<script src="{{ asset_url('js/foms/mobile-notification-focus.js') }}" defer></script>{% endif %}
 {# 긴급 호출 공용 창: 맨 위 줄 ⚡(PC·모바일)·도면·주문 화면 공통(SPEC 2026-10-01). #}
-{% include 'partials/shared/urgent_call.html' %}
-<script src="{{ asset_url('js/foms/urgent-call-order.js') }}" defer></script>
-<script src="{{ asset_url('js/foms/urgent-call.js') }}" defer></script>
+{% if area_is_new('alerts') %}{% include 'alerts/urgent_call.html' %}{% else %}{% include 'partials/shared/urgent_call.html' %}{% endif %}
+{% if area_is_new('alerts') %}<script type="module" src="{{ asset_url('dist/alerts-urgent-call.js') }}"></script>{% else %}<script src="{{ asset_url('js/foms/urgent-call-order.js') }}" defer></script>
+<script src="{{ asset_url('js/foms/urgent-call.js') }}" defer></script>{% endif %}
 {# 도면 수정 요청 확인창(ACTION-REQUIRED). 종 배지로는 놓쳐서 90일 21건 중 8건이 미독이었다. #}
 <link rel="stylesheet" href="{{ asset_url('css/components/foms-drawing-alert.css') }}">
 <script src="{{ asset_url('js/foms/foms-drawing-alert.js') }}" defer></script>
 {# FOMS 공지 창(가운데 흰 창, 확인으로만 닫힘) · 메뉴 안 읽음 수 — 긴급 빨간 창과 다른 것. 설계서 2026-11-02-foms-notices §5. #}
-{% include 'partials/shared/notice_popup.html' %}
+{% if area_is_new('notice_board') %}{% include 'notice_board/popup.html' %}{% else %}{% include 'partials/shared/notice_popup.html' %}{% endif %}
 <script type="module" src="{{ asset_url('dist/overlay-fab.js') }}"></script>
 {% if flag_my_tasks %}{% include 'my_tasks/shell.html' %}{% endif %}
 {# 당일 실측 확인창 재조회는 영업(MEASURE 표기 포함)만 — 수신자 규칙 recipients.expand_team_codes('SALES'). #}
 {% set _alert_sync_target = ((current_user.team or '')|string|trim|upper) in ('SALES', 'MEASURE') %}
-<script src="{{ asset_url('js/foms/foms-alert-sync.js') }}" data-alert-sync-target="{{ '1' if _alert_sync_target else '0' }}" defer></script>
-<script src="{{ asset_url('js/foms/mobile-push.js') }}" defer></script>
+{% if area_is_new('alerts') %}<script type="module" src="{{ asset_url('dist/alerts-sync.js') }}" data-alert-sync-target="{{ '1' if _alert_sync_target else '0' }}"></script>{% else %}<script src="{{ asset_url('js/foms/foms-alert-sync.js') }}" data-alert-sync-target="{{ '1' if _alert_sync_target else '0' }}" defer></script>{% endif %}
+{% if area_is_new('alerts') %}<script type="module" src="{{ asset_url('dist/alerts-push.js') }}"></script>{% else %}<script src="{{ asset_url('js/foms/mobile-push.js') }}" defer></script>{% endif %}
 {% endif %}
 {# PWA service worker 등록(전 페이지, 데스크톱 포함) — 데스크톱 full page load의 css/js
    재검증을 SW staticCacheFirst가 흡수하도록 전역 로드. A2HS 설치 배너는 스크립트 내부
@@ -105,14 +105,14 @@
 <script src="{{ asset_url('js/foms/fragment-loader.js') }}" defer></script>
 <script src="{{ asset_url('js/foms/tablet-side-sheet.js') }}" defer></script>
 <script src="{{ asset_url('js/foms/tablet-density-toggle.js') }}" defer></script>
-<script src="{{ asset_url('js/foms/tablet-measure-form.js') }}" defer></script>
+{% if not area_is_new('measure_form') %}<script src="{{ asset_url('js/foms/tablet-measure-form.js') }}" defer></script>{% endif %}
 {# 알림톡 발송 흔적 칩: ERP 주문(PC·모바일)과 태블릿 실측 폼이 같이 쓴다. 태블릿 대시보드는
    셸 변형에 따라 페이지 스크립트 블록이 통째로 빠지는 경로가 있어 전역 1곳에서 싣는다. #}
-<script src="{{ asset_url('js/orders/erp-alimtalk-trace.js') }}" defer></script>
+{% if area_is_new('alimtalk') %}<script type="module" src="{{ asset_url('dist/alimtalk-trace.js') }}"></script>{% else %}<script src="{{ asset_url('js/orders/erp-alimtalk-trace.js') }}" defer></script>{% endif %}
 {# ORDER-REASON-00: 저장 경로는 전 셸 공통이라 사유 표면도 전역이다(ERP 번들에도 실리지만 모듈이 이중 실행을 막는다). #}
-<script src="{{ asset_url('js/orders/order-change-reason.js') }}" defer></script>
-<script src="{{ asset_url('js/orders/order-delete-reason.js') }}" defer></script>
-<script src="{{ asset_url('js/foms/tablet-measurement.js') }}" defer></script>
+{% if area_is_new('order_changes') %}<script src="{{ asset_url('dist/order-changes-reason.js') }}" defer></script>{% else %}<script src="{{ asset_url('js/orders/order-change-reason.js') }}" defer></script>{% endif %}
+{% if area_is_new('order_trash') %}<script src="{{ asset_url('dist/order-trash-delete-reason.js') }}" defer></script>{% else %}<script src="{{ asset_url('js/orders/order-delete-reason.js') }}" defer></script>{% endif %}
+{% if not area_is_new('measure_form') %}<script src="{{ asset_url('js/foms/tablet-measurement.js') }}" defer></script>{% endif %}
 {% if flag_rum_baseline %}
 <script src="{{ asset_url('js/foms/rum-baseline.js') }}" defer></script>
 {# 폰 스크롤 멈춤 기록(사장님 12-14 '위아래 스크롤 안됨') — 밀었는데 안 움직인 순간의 잠금 표시만 STUCK 한 줄로. #}
@@ -1683,11 +1683,11 @@
 {% set _foms_production_work_attr = ' data-foms-production-work="1"'|safe if (current_user and production_work_user()) else '' %}
 {% if request.path.startswith('/erp/') %}
     <script src="{{ asset_url('js/foms/erp-mine-only.js') }}" defer></script>
-    <script src="{{ asset_url('js/foms/erp-quest-approve.js') }}" defer></script>
+    {% if area_is_new('order_quest') %}<script src="{{ asset_url('dist/order-quest.js') }}" defer></script>{% else %}<script src="{{ asset_url('js/foms/erp-quest-approve.js') }}" defer></script>{% endif %}
     <script src="{{ asset_url('js/runtime/erp-shell.js') }}"{{ _foms_prefetch_allow_attr }}{{ _foms_production_work_attr }} defer></script>
-    {% include 'partials/shared/js_chains/erp-dashboard-entry.html' %}<script src="{{ asset_url('js/orders/erp-dashboard-entry.js') }}" defer></script>
+    {% include 'partials/shared/js_chains/erp-dashboard-entry.html' %}{% if area_is_new('order_detail') %}<script src="{{ asset_url('dist/order-detail-entry.js') }}" defer></script>{% else %}<script src="{{ asset_url('js/orders/erp-dashboard-entry.js') }}" defer></script>{% endif %}
     {# 주문·생산·시공 상세 펼침의 제품 여러 건 목록+상세 공용 도우미. 조각(fragment)에 두면 탭 전환마다 다시 읽혀 여기서 한 번만 싣는다. #}
-    <script src="{{ asset_url('js/foms/order-items-md.js') }}" defer></script>
-    <script src="{{ asset_url('js/foms/draft_resume.js') }}" defer></script>
+    {% if area_is_new('order_edit') %}<script src="{{ asset_url('dist/order-edit-items-view.js') }}" defer></script>{% else %}<script src="{{ asset_url('js/foms/order-items-md.js') }}" defer></script>{% endif %}
+    {% if area_is_new('order_new') %}<script src="{{ asset_url('dist/order-new-resume.js') }}" defer></script>{% else %}<script src="{{ asset_url('js/foms/draft_resume.js') }}" defer></script>{% endif %}
     {% endif %}
 {{ mark('shell_scripts') }}

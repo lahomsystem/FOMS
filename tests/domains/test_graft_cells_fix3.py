@@ -16,6 +16,7 @@ import pytest
 
 from tests.domains.test_graft_cells import ROOT, _pages, _switch, world  # noqa: F401 — world 는 pytest 고정물
 from tests.support.asset_urls import css_bundle
+from tests.support import board_paths
 
 NODE = pytest.mark.skipif(shutil.which("node") is None, reason="node 없음")
 CELLS_CSS = ROOT / "static/css/components/foms-graft-cells.css"
@@ -40,7 +41,7 @@ def test_tablet_workqueue_box_scrolls_sideways_instead_of_cutting_columns():
     assert "overscroll-behavior-x: contain;" in wrap and "border-radius: var(--foms-radius-lg, 12px);" in wrap
     pager = _rule(css, ".foms-tablet-workqueue-wrap > .foms-tqgrid-pager")
     assert "position: sticky;" in pager and "left: 0;" in pager
-    grid = (ROOT / "templates/orders/partials/tablet_workqueue_grid.html").read_text(encoding="utf-8")
+    grid = (ROOT / f"templates/{board_paths.TABLET_GRID_TEMPLATE}").read_text(encoding="utf-8")
     assert 'class="mt-4 mb-2 d-flex flex-column align-items-center foms-tqgrid-pager"' in grid
     ship = (ROOT / "static/css/contexts/shipment/tablet-day-sheet.css").read_text(encoding="utf-8")
     ship_wrap = ship[ship.index("body.erp-mobile-v2-layout .foms-tablet-shipgrid-wrap {"):]
@@ -102,7 +103,7 @@ def test_pc_chip_tightens_only_when_the_column_is_narrow_for_its_font():
     assert '.foms-graft-chip-slot > .foms-graft-chip[data-graft-cell="pc"] { gap: 2px; padding-right: 4px; padding-left: 4px; }' in block
     assert '.foms-graft-chip-slot > .foms-graft-chip[data-graft-cell="pc"] > .foms-graft-chip__icon { font-size: 0.85em; }' in block
     assert "font-size: calc(14px * var(--foms-fs, 1));" in _rule(css, ".foms-graft-chip")  # 칩 글은 줄이지 않는다
-    grid = (ROOT / "static/css/contexts/orders/dashboard-grid.css").read_text(encoding="utf-8")
+    grid = (ROOT / f"static/{board_paths.GRID_CSS}").read_text(encoding="utf-8")
     assert re.search(r"\.erp-dashboard \.fas,\s*\.erp-dashboard \.far \{\s*font-size: 0\.95rem;", grid)  # 이긴 까닭(특이도 0,2,0)
 
 

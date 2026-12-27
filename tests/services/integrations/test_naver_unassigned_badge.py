@@ -20,7 +20,7 @@ from foms.services.integrations.naver_commerce.constants import (
     OWNER_USERNAME,
     SOURCE_MARKER,
 )
-from foms.services.orders.dashboard_read_model import compute_unassigned_intake_order_ids
+from tests.support.board_paths import compute_unassigned_intake_order_ids
 from models import Order, OrderAssignment, User
 
 _SEQ = [0]
@@ -113,7 +113,7 @@ def test_page_without_intake_orders_issues_no_query(app):
 
 def test_dto_carries_the_flag_to_the_template(app):
     """DTO 가 집합을 행 플래그로 옮긴다(템플릿이 읽는 자리)."""
-    from foms.services.orders.dashboard_dto import build_orders_row_dtos
+    from tests.support.board_paths import build_orders_row_dtos
 
     holding = _user(OWNER_USERNAME, "미배정")
     flagged = _order(_naver_sd(), owner=holding)
@@ -202,7 +202,7 @@ def test_templates_use_the_canonical_source_marker():
 
 def test_dto_default_keeps_existing_callers_unflagged(app):
     """인자를 안 주면 뱃지 없음 — 기존 호출자 동작 보존."""
-    from foms.services.orders.dashboard_dto import build_orders_row_dtos
+    from tests.support.board_paths import build_orders_row_dtos
 
     order = _order(_naver_sd(), owner=None)
 
@@ -213,7 +213,7 @@ def test_dto_default_keeps_existing_callers_unflagged(app):
 
 def test_manager_name_clears_the_badge_even_while_holding_account_owns_it(app):
     """주문담당자를 적어 넣으면 보류함이 아직 owner 여도 뱃지가 걷힌다."""
-    from foms.services.orders.dashboard_dto import build_orders_row_dtos
+    from tests.support.board_paths import build_orders_row_dtos
 
     sd = _naver_sd()
     sd["parties"]["manager"] = {"name": "강민경"}
@@ -228,7 +228,7 @@ def test_manager_name_clears_the_badge_even_while_holding_account_owns_it(app):
 
 def test_blank_manager_name_still_shows_the_badge(app):
     """공백만 적힌 담당자는 배정이 아니다 — 뱃지 유지."""
-    from foms.services.orders.dashboard_dto import build_orders_row_dtos
+    from tests.support.board_paths import build_orders_row_dtos
 
     sd = _naver_sd()
     sd["parties"]["manager"] = {"name": "   "}

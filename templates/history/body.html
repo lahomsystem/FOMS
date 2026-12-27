@@ -1,0 +1,40 @@
+<link rel="stylesheet" href="{{ asset_url('dist/history.css') }}">
+{% set history_url = url_for('erp_history.history_dashboard') %}
+{% set stages = [
+  ('RECEIVED', '주문접수'),
+  ('MEASURE', '실측'),
+  ('DRAWING', '도면'),
+  ('CONFIRM', '고객컨펌'),
+  ('PRODUCTION', '생산'),
+  ('CONSTRUCTION', '시공'),
+  ('COMPLETED', '완료'),
+  ('AS_RECEIVED', 'AS접수'),
+  ('AS', 'AS처리'),
+  ('AS_COMPLETED', 'AS완료')
+] %}
+{# 쪽을 넘겨도 찾던 조건이 이어지게 주소 뒤에 붙인다. #}
+{% set page_parts = [] %}
+{% for name in ('q', 'stage', 'date_from', 'date_to') if request.args.get(name) %}
+{% set _ = page_parts.append(name ~ '=' ~ request.args.get(name)|urlencode) %}
+{% endfor %}
+{% if from_search %}{% set _ = page_parts.append('from_search=1') %}{% endif %}
+{% set page_query = page_parts|join('&') %}
+
+<div class="container-fluid erp-dashboard erp-pro erp-mobile-shell erp-history-mobile-shell"
+  data-erp-mobile-v2="{{ 'true' if erp_mobile_v2_enabled else 'false' }}">
+  {% if erp_mobile_v2_enabled %}
+    {% include 'partials/shared/erp_mobile_shell.html' %}
+  {% endif %}
+
+  <div class="foms-shell-desktop-only">
+    {% include 'history/pc.html' %}
+  </div>
+
+  {% if erp_mobile_v2_enabled %}
+  <section class="foms-shell-body foms-mobile-v2-dashboard erp-history-mobile-v2" aria-label="이력 모바일">
+    {% include 'history/phone.html' %}
+  </section>
+  {% endif %}
+</div>
+
+<script src="{{ asset_url('dist/history.js') }}" defer></script>

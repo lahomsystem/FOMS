@@ -10,6 +10,8 @@ from werkzeug.security import generate_password_hash
 from db import db_session
 from models import User
 
+from tests.support import board_paths
+
 ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -33,8 +35,8 @@ def _login_admin(client) -> User:
 
 def test_home_mobile_v2_body_removes_chip_rows() -> None:
     """Dashboard mobile v2: stage chips live in filter sheet, not inline sort chip rows."""
-    body = (ROOT / "templates/orders/partials/dashboard_mobile_v2_body.html").read_text(encoding="utf-8")
-    filter_sheet = (ROOT / "templates/orders/partials/dashboard_mobile_filter_sheet.html").read_text(encoding="utf-8")
+    body = (ROOT / f"templates/{board_paths.PHONE_BODY_TEMPLATE}").read_text(encoding="utf-8")
+    filter_sheet = (ROOT / f"templates/{board_paths.PHONE_FILTER_TEMPLATE}").read_text(encoding="utf-8")
     for token in ("foms-mobile-queue-list", "data-foms-mobile-queue-scroll", "foms-shell-fab"):
         assert token in body
     for token in (
@@ -50,7 +52,7 @@ def test_home_mobile_v2_body_removes_chip_rows() -> None:
 
 def test_home_mobile_v2_chunk_partial_exists() -> None:
     """Infinite scroll chunk partial is separated for mobile_chunk=1."""
-    chunk = (ROOT / "templates/orders/partials/dashboard_mobile_v2_chunk.html").read_text(encoding="utf-8")
+    chunk = (ROOT / f"templates/{board_paths.PHONE_CHUNK_TEMPLATE}").read_text(encoding="utf-8")
     assert "data-foms-mobile-queue-chunk" in chunk
 
 

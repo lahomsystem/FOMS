@@ -1,0 +1,110 @@
+# 지도가 읽는 주소. tools/qa/fixtures/site_map.py 자료와 함께 쓴다. 비교 시각은 2026-12-16T14:00:00+09:00 이다.
+# 서버가 만든 지도(generate_map)와 enqueue=1 은 좌표 찾기를 맡기며 DB 를 고쳐서 site_map_write.txt 에 있다.
+
+# 지도 화면: 계정마다
+/map_view
+@accounting /map_view
+@cs_manager /map_view
+@sales /map_view
+@production /map_view
+@installer /map_view
+@freelancer /map_view => 302
+@viewer /map_view
+@measurer /map_view
+@partner /map_view => 302
+/map_view?dashboard=measurement&date=2026-12-16
+/map_view?dashboard=as&bucket=pending
+
+# 실측 지도: 날짜 · 담당 · 찾는 말 · 내 것만 · 몇 건까지
+/api/map_data?dashboard=measurement&date=2026-12-16
+@accounting /api/map_data?dashboard=measurement&date=2026-12-16&mine=1
+@cs_manager /api/map_data?dashboard=measurement&date=2026-12-16&mine=1
+@sales /api/map_data?dashboard=measurement&date=2026-12-16&mine=1
+@production /api/map_data?dashboard=measurement&date=2026-12-16&mine=1
+@installer /api/map_data?dashboard=measurement&date=2026-12-16&mine=1
+@freelancer /api/map_data?dashboard=measurement&date=2026-12-16&mine=1 => 403
+@viewer /api/map_data?dashboard=measurement&date=2026-12-16&mine=1
+@measurer /api/map_data?dashboard=measurement&date=2026-12-16&mine=1
+/api/map_data?dashboard=measurement&date=2026-12-16&mine=1
+/api/map_data?dashboard=measurement&date=2026-12-16&manager=%EC%8B%9C%ED%97%98%EC%8B%A4%EC%B8%A1
+/api/map_data?dashboard=measurement&date=2026-12-16&manager=%EC%97%86%EB%8A%94%EC%82%AC%EB%9E%8C
+/api/map_data?dashboard=measurement&date=2026-12-16&q=%EC%8B%9C%ED%97%98%EC%86%90%EB%8B%98%EA%B2%B9%EC%B9%A8
+/api/map_data?dashboard=measurement&date=2026-12-16&search=%EC%8B%9C%ED%97%98%EC%86%90%EB%8B%98%EA%B2%B9%EC%B9%A8
+/api/map_data?dashboard=measurement&date=2026-12-16&q=11
+/api/map_data?dashboard=measurement&date=2026-12-16&limit=3
+/api/map_data?dashboard=measurement&date=2026-12-16&limit=0
+/api/map_data?dashboard=measurement&date=2026-12-16&limit=%EA%B8%80
+/api/map_data?dashboard=measurement&date=2026-12-16&limit=99999
+/api/map_data?dashboard=measurement&date=2026-12-17
+/api/map_data?dashboard=measurement&date=2026-12-18
+/api/map_data?dashboard=measurement&date=2030-01-01
+/api/map_data?dashboard=measurement
+/api/map_data?dashboard=measurement&date=2026-13-99
+/api/map_data?dashboard=measurement&date=20261216
+
+# 일반 지도: 상태 · 날짜 · 담당 · 찾는 말
+/api/map_data
+@sales /api/map_data
+@viewer /api/map_data
+/api/map_data?date=2026-12-16
+/api/map_data?date=2026-12-16&status=MEASURE
+/api/map_data?status=MEASURED
+/api/map_data?status=ALL
+/api/map_data?status=DRAWING
+/api/map_data?status=measure
+/api/map_data?status=ZZZ
+/api/map_data?manager=%EC%8B%9C%ED%97%98%EC%8B%A4%EC%B8%A1
+/api/map_data?q=%EC%8B%9C%ED%97%98%EC%86%90%EB%8B%98%EA%B2%B9%EC%B9%A8
+/api/map_data?q=%EC%8B%9C%ED%97%98%EB%A1%9C%2014
+/api/map_data?manager=%EC%8B%9C%ED%97%98%EC%8B%A4%EC%B8%A1&q=%EC%8B%9C%ED%97%98%EC%86%90%EB%8B%98%EA%B2%B9%EC%B9%A8
+/api/map_data?limit=2
+/api/map_data?date=2026-12-16&limit=2
+/api/map_data?dashboard=zzz
+/api/map_data?date=2026-12-16&dashboard=zzz
+/api/map_data?date=2026-12-24
+
+# AS 지도: 칸 · 방문할 수 있는 요일과 시간 · 담당 · 찾는 말 · 몇 건까지
+/api/map_data?dashboard=as
+@installer /api/map_data?dashboard=as
+@viewer /api/map_data?dashboard=as
+/api/map_data?dashboard=as&bucket=visit_confirmed
+/api/map_data?dashboard=as&bucket=pending
+/api/map_data?dashboard=as&bucket=unassigned
+/api/map_data?dashboard=as&bucket=paid_unconfirmed
+/api/map_data?dashboard=as&bucket=zzz
+/api/map_data?dashboard=as&avail_days=weekday
+/api/map_data?dashboard=as&avail_days=weekend
+/api/map_data?dashboard=as&avail_days=unknown
+/api/map_data?dashboard=as&avail_days=zzz
+/api/map_data?dashboard=as&avail_time=am
+/api/map_data?dashboard=as&avail_time=pm
+/api/map_data?dashboard=as&avail_time=evening
+/api/map_data?dashboard=as&avail_time=zzz
+/api/map_data?dashboard=as&avail_days=weekday&avail_time=pm
+/api/map_data?dashboard=as&bucket=unassigned&avail_days=weekend
+/api/map_data?dashboard=as&limit=2
+/api/map_data?dashboard=as&q=%EC%8B%9C%ED%97%98%EC%86%90%EB%8B%98%EB%AF%B8%EA%B2%B0
+/api/map_data?dashboard=as&manager=%EC%8B%9C%ED%97%98%EC%98%81%EC%97%85
+/api/map_data?dashboard=as&date=2026-12-16
+/api/map_data?dashboard=as&q=%EC%97%86%EB%8A%94%EB%A7%90
+
+# 출고 지도: 날짜로 · 표 번호로 · 틀린 조각
+/api/map_data?dashboard=shipment
+/api/map_data?dashboard=shipment&date=2026-12-24
+/api/map_data?dashboard=shipment&o=71-1,75-2a
+/api/map_data?dashboard=shipment&date=2026-12-24&o=72-2,71-1,73-3
+/api/map_data?dashboard=shipment&o=71-1,,zz,72-x,a-1,75-3a
+/api/map_data?dashboard=shipment&date=2026-12-24&q=%EC%B6%9C%EA%B3%A0%EB%91%98
+/api/map_data?dashboard=shipment&date=2026-12-24&manager=%EC%97%86%EB%8A%94%EC%82%AC%EB%9E%8C
+/api/map_data?dashboard=shipment&date=2026-12-24&limit=1
+/api/map_data?dashboard=shipment&o=999999-1
+
+# 길 찾기: 되는 것 · 길이 없음 · 고장 · 좌표가 모자람 · 글
+/api/calculate_route?start_lat=37.5&start_lng=127&end_lat=37.6&end_lng=127.1
+@sales /api/calculate_route?start_lat=37.5&start_lng=127&end_lat=37.6&end_lng=127.1
+/api/calculate_route?start_lat=1&start_lng=127&end_lat=37.6&end_lng=127.1 => 400
+/api/calculate_route?start_lat=2&start_lng=127&end_lat=37.6&end_lng=127.1 => 500
+/api/calculate_route?start_lat=37.5 => 400
+/api/calculate_route => 400
+/api/calculate_route?start_lat=0&start_lng=127&end_lat=37.6&end_lng=127.1 => 400
+/api/calculate_route?start_lat=%EA%B8%80&start_lng=127&end_lat=37.6&end_lng=127.1 => 400

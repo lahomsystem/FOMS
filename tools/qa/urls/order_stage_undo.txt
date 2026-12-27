@@ -1,0 +1,30 @@
+# 제품 하나의 시공 끝 되돌리기
+# 제품 시공 끝 되돌리기: 까닭이 없음 · 표시가 없음 · 단계가 다름 · 판 번호 · 같은 열쇠 두 번
+POST /api/orders/27/items/00000000-0000-4000-8000-000000000001/construction-done/undo {} => 400
+POST /api/orders/27/items/00000000-0000-4000-8000-000000000001/construction-done/undo {"reason":"  "} => 400
+POST /api/orders/27/items/00000000-0000-4000-8000-000000000002/construction-done/undo {"reason":"잘못 눌렀어요"} => 404
+POST /api/orders/27/items/nothing/construction-done/undo {"reason":"잘못 눌렀어요"} => 404
+POST /api/orders/27/items/00000000-0000-4000-8000-000000000001/construction-done/undo?header.If-Match=abc {"reason":"잘못 눌렀어요"} => 400
+POST /api/orders/27/items/00000000-0000-4000-8000-000000000001/construction-done/undo?header.If-Match=99 {"reason":"잘못 눌렀어요"} => 409
+POST /api/orders/26/items/00000000-0000-4000-8000-000000000001/construction-done/undo {"reason":"잘못 눌렀어요"} => 404
+POST /api/orders/30/items/00000000-0000-4000-8000-000000000001/construction-done/undo {"reason":"잘못 눌렀어요"} => 409
+POST /api/orders/99999/items/00000000-0000-4000-8000-000000000001/construction-done/undo {"reason":"잘못 눌렀어요"} => 404
+POST /api/orders/15/items/00000000-0000-4000-8000-000000000001/construction-done/undo {"reason":"잘못 눌렀어요"} => 404
+POST /api/orders/18/items/00000000-0000-4000-8000-000000000001/construction-done/undo {"reason":"잘못 눌렀어요"} => 409
+POST /api/orders/47/items/00000000-0000-4000-8000-000000000001/construction-done/undo {"reason":"잘못 눌렀어요"} => 404
+@cs_manager POST /api/orders/49/items/00000000-0000-4000-8000-000000000001/construction-done/undo {"reason":"잘못 눌렀어요"}
+/api/orders/49/structured
+@sales POST /api/orders/27/items/00000000-0000-4000-8000-000000000001/construction-done/undo {"reason":"잘못 눌렀어요"} => 403
+@production POST /api/orders/27/items/00000000-0000-4000-8000-000000000001/construction-done/undo {"reason":"잘못 눌렀어요"} => 403
+@drawing POST /api/orders/27/items/00000000-0000-4000-8000-000000000001/construction-done/undo {"reason":"잘못 눌렀어요"} => 403
+@installer POST /api/orders/27/items/00000000-0000-4000-8000-000000000001/construction-done/undo {"reason":"잘못 눌렀어요"} => 403
+@freelancer POST /api/orders/27/items/00000000-0000-4000-8000-000000000001/construction-done/undo {"reason":"잘못 눌렀어요"} => 403
+@viewer POST /api/orders/27/items/00000000-0000-4000-8000-000000000001/construction-done/undo {"reason":"잘못 눌렀어요"} => 403
+@partner POST /api/orders/27/items/00000000-0000-4000-8000-000000000001/construction-done/undo {"reason":"잘못 눌렀어요"} => 403
+/api/orders/27/structured
+POST /api/orders/27/items/00000000-0000-4000-8000-000000000001/construction-done/undo?header.If-Match=1&header.Idempotency-Key=qa-undo-1 {"reason":"잘못 눌렀어요"}
+POST /api/orders/27/items/00000000-0000-4000-8000-000000000001/construction-done/undo?header.If-Match=1&header.Idempotency-Key=qa-undo-1 {"reason":"잘못 눌렀어요"}
+POST /api/orders/27/items/00000000-0000-4000-8000-000000000001/construction-done/undo?header.Idempotency-Key=qa-undo-1 {"reason":"다른 까닭"} => 409
+POST /api/orders/27/items/00000000-0000-4000-8000-000000000001/construction-done/undo {"reason":"잘못 눌렀어요"} => 404
+/api/orders/27/structured
+/api/orders/27/detail-payload

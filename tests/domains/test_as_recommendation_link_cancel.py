@@ -10,7 +10,7 @@ from sqlalchemy.orm.attributes import flag_modified
 from db import db_session
 from models import Order
 
-from foms.services.shipment_dashboard_display import enrich_shipment_rows
+from tests.support.ship_board_paths import enrich_shipment_rows
 from tests.domains.test_as_schedule_link_api import (  # noqa: F401
     _create_as_order,
     _link,

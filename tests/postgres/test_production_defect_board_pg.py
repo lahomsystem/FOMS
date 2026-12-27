@@ -213,11 +213,13 @@ def _plain_line(db, order_id, defect_id):
 @pytest.mark.parametrize("mode", ["lock", "plain"])
 def test_two_people_resolving_at_once_write_one_name(pg_engine, pg_app, monkeypatch, mode):
     import foms.api.production.defects as defects_api
+    from foms.areas.production_steps.routes import defects as new_defects_api
     from sqlalchemy.orm import sessionmaker
 
     oid, did, lead, admin_id = _seed_race(pg_engine)
     if mode == "plain":
         monkeypatch.setattr(defects_api, "_locked_line", _plain_line)
+        monkeypatch.setattr(new_defects_api, "lock_defect", _plain_line)
     started, done = threading.Event(), threading.Event()
     out: dict = {}
     tb = threading.Thread(target=_hold_and_resolve, args=(pg_engine, did, admin_id, started, done, out))

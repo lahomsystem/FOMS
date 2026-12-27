@@ -1,0 +1,6 @@
+/* 지방 주문판의 스타일을 싣는 차례대로 모은다. 옛 화면이 싣던 차례라서 바꾸면 이기고 지는 규칙이 달라진다. */
+@import './css/missing.css';
+@import './css/phone.css';
+@import './css/sections.css';
+@import './css/jumpbar.css';
+@import './css/cells.css';

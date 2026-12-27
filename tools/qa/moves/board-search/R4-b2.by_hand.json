@@ -1,0 +1,74 @@
+{
+  "parse_orders_dashboard_filters": {
+    "why": "길고 갈래가 많아 작은 함수로 나눴다.",
+    "test": "tests/domains/test_board_orders_same.py::test_same_values_are_read_from_the_address"
+  },
+  "build_orders_dashboard_queries": {
+    "why": "길고 갈래가 많아 작은 함수로 나눴다.",
+    "test": "tests/domains/test_board_orders_same.py::test_every_choice_picks_the_same_orders"
+  },
+  "compute_orders_summary_slice": {
+    "why": "길고 갈래가 많아 작은 함수로 나눴다.",
+    "test": "tests/domains/test_board_rows_same.py::test_summary_counts_are_the_same"
+  },
+  "compute_orders_attachment_assignee_maps": {
+    "why": "DB 를 읽는 부분을 queries 로 옮겼다.",
+    "test": "tests/domains/test_board_rows_same.py::test_attachment_and_assignee_maps_are_the_same"
+  },
+  "build_orders_row_dtos": {
+    "why": "길고 갈래가 많아 작은 함수로 나눴다.",
+    "test": "tests/domains/test_board_rows_same.py::test_every_row_is_the_same"
+  },
+  "_filter_dashboard_orders": {
+    "why": "길고 갈래가 많아 작은 함수로 나눴다.",
+    "test": "tests/domains/test_board_rows_same.py::test_filters_keep_the_same_orders"
+  },
+  "_sort_dashboard_rows": {
+    "why": "길고 갈래가 많아 작은 함수로 나눴다.",
+    "test": "tests/domains/test_board_rows_same.py::test_rows_stand_in_the_same_order"
+  },
+  "_history_more_link": {
+    "why": "현황판에 없는 주문을 세는 읽기를 queries 로 옮겼다.",
+    "test": "tests/domains/test_board_orders_same.py::test_same_link_to_history"
+  },
+  "_dashboard_search_history_redirect_blocked": {
+    "why": "나눈 화면 함수 안에 합쳤다.",
+    "test": "tests/domains/test_board_page_same.py::test_search_is_the_same"
+  },
+  "_redirect_to_history_for_dashboard_search": {
+    "why": "나눈 화면 함수 안에 합쳤다.",
+    "test": "tests/domains/test_board_page_same.py::test_search_is_the_same"
+  },
+  "_channel_desk_url": {
+    "why": "환경 값을 바탕의 함수로 읽는다.",
+    "test": "tests/domains/test_board_page_same.py::test_list_is_the_same"
+  },
+  "erp_dashboard": {
+    "why": "길고 갈래가 많아 작은 함수로 나눴다.",
+    "test": "tests/domains/test_board_page_same.py::test_list_is_the_same"
+  },
+  "erp_dashboard_tablet_sheet": {
+    "why": "길고 갈래가 많아 작은 함수로 나눴다.",
+    "test": "tests/domains/test_board_page_same.py::test_sheet_is_the_same"
+  },
+  "erp_dashboard_field_ops": {
+    "why": "이름을 바꾼 새 템플릿을 그린다.",
+    "test": "tests/domains/test_board_tower_same.py::test_field_list_is_the_same"
+  },
+  "erp_dashboard_field_calendar": {
+    "why": "이름을 바꾼 새 템플릿을 그린다.",
+    "test": "tests/domains/test_board_tower_same.py::test_month_calendar_is_the_same"
+  },
+  "erp_dashboard_construction_day_counts": {
+    "why": "새 자리의 달력 계산과 바탕의 로그인 · DB 함수를 부른다.",
+    "test": "tests/security/test_partner_construction_calendar.py::test_staff_order_screen_construction_day_counts"
+  },
+  "erp_dashboard_calendar_colors_get": {
+    "why": "새 자리의 색 읽기와 바탕의 로그인 · DB 함수를 부른다.",
+    "test": "tests/domains/test_board_tower_same.py::test_broken_saved_colors_read_the_same"
+  },
+  "erp_dashboard_calendar_colors_save": {
+    "why": "새 자리의 색 저장과 바탕의 로그인 · 권한 · 접속 기록 함수를 부른다.",
+    "test": "tests/domains/test_board_tower_same.py::test_saving_colors_is_the_same"
+  }
+}

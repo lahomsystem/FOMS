@@ -10,12 +10,8 @@ from pathlib import Path
 
 from flask import render_template_string
 
-from foms.services.orders.as_log import (
-    append_client_log,
-    append_system_log,
-    append_verdict_log,
-)
-from foms.services.orders.as_round_chart import build_as_round_chart_view
+from tests.support.as_board_paths import build_as_round_chart_view, source as as_source
+from tests.support.as_visits_paths import append_client_log, append_system_log, append_verdict_log
 
 _ROOT = Path(__file__).resolve().parents[2]
 _TODAY = datetime.date(2026, 8, 6)
@@ -166,7 +162,7 @@ def test_stale_past_visit_not_counted_for_new_round():
 def test_system_prefix_pins_match_write_sites():
     """분류 접두어 SSOT = 생성 지점 리터럴. 문구를 바꾸면 여기와 차트 분류를 함께 바꿔라."""
     field_update = (_ROOT / "foms/api/orders/field_update.py").read_text(encoding="utf-8")
-    as_orders = (_ROOT / "foms/api/cs/as_orders.py").read_text(encoding="utf-8")
+    as_orders = as_source("foms/api/cs/as_orders.py")
     assert 'f"방문일 확정: ' in field_update and '"방문일 취소"' in field_update
     assert 'f"가능시간: ' in field_update and '"가능시간 초기화"' in field_update
     assert 'f"방문일 확정: ' in as_orders  # /as/schedule 경로

@@ -1,0 +1,86 @@
+{
+  "static/js/production/foms-production-sheet-page.js:pad": {
+    "why": "이름만 바꿨다.",
+    "test": "tests/frontend/production_floor/sheet-page.test.ts::완료를 저장하고 누가 언제 했는지와 지금 할 공정을 적는다"
+  },
+  "static/js/production/foms-production-sheet-page.js:fmtAt": {
+    "why": "시와 분을 적는 일을 hourMinute 로 뺐다.",
+    "test": "tests/frontend/production_floor/sheet-page.test.ts::완료를 저장하고 누가 언제 했는지와 지금 할 공정을 적는다"
+  },
+  "static/js/production/foms-production-sheet-page.js:failText": {
+    "why": "끊긴 답은 상태 번호가 늘 0 이라 번호만 본다. 답이 없는 경우는 저장 함수가 만들지 않아 뺐다.",
+    "test": "tests/frontend/production_floor/sheet-page.test.ts::끊기면 연결 끊김으로 바꾸고, 다시 저장되면 되돌린다"
+  },
+  "static/js/production/foms-production-sheet-page.js:initRoot.setStatus": {
+    "why": "알림 줄을 시트에서 꺼내 쓴다. 부르는 쪽이 모두 글을 넘기므로 빈 값을 따로 거르지 않는다.",
+    "test": "tests/frontend/production_floor/sheet-page.test.ts::완료를 저장하고 누가 언제 했는지와 지금 할 공정을 적는다"
+  },
+  "static/js/production/foms-production-sheet-page.js:initRoot.renderNet": {
+    "why": "연결 표시와 끊겼는지를 시트에서 꺼내 쓴다.",
+    "test": "tests/frontend/production_floor/sheet-page-open.test.ts::연결이 끊기고 이어지는 대로 바꾼다"
+  },
+  "static/js/production/foms-production-sheet-page.js:initRoot.noteResult": {
+    "why": "끊긴 답은 상태 번호가 늘 0 이라 번호만 보고, 끊겼는지를 시트에 적는다.",
+    "test": "tests/frontend/production_floor/sheet-page.test.ts::끊기면 연결 끊김으로 바꾸고, 다시 저장되면 되돌린다"
+  },
+  "static/js/production/foms-production-sheet-page.js:initRoot.savedText": {
+    "why": "시와 분을 적는 일을 hourMinute 로 뺐다.",
+    "test": "tests/frontend/production_floor/sheet-page.test.ts::완료를 저장하고 누가 언제 했는지와 지금 할 공정을 적는다"
+  },
+  "static/js/production/foms-production-sheet-page.js:initRoot.showDrawing": {
+    "why": "도면 아래 글을 만드는 일을 captionOf 로 빼고, 보이는 도면이 몇째인지를 시트에 적는다.",
+    "test": "tests/frontend/production_floor/sheet-page-open.test.ts::작은 그림 · 앞뒤 단추 · 화살표로 넘기고 끝에서 처음으로 돌아간다"
+  },
+  "static/js/production/foms-production-sheet-page.js:initRoot.openViewer": {
+    "why": "보는 창이 있는지는 openBigPhotos 가 보고, 도면 목록은 그 자리에서 만든다.",
+    "test": "tests/frontend/production_floor/sheet-page-open.test.ts::누르면 보던 도면부터 크게 열고, 보는 창이 없으면 그대로 둔다"
+  },
+  "static/js/production/foms-production-sheet-page.js:initRoot.stepButtons": {
+    "why": "시트를 받아 그 안에서 찾는다.",
+    "test": "tests/frontend/production_floor/sheet-page.test.ts::완료를 저장하고 누가 언제 했는지와 지금 할 공정을 적는다"
+  },
+  "static/js/production/foms-production-sheet-page.js:initRoot.stepLabel": {
+    "why": "칸의 글을 읽는 공용 함수 readText 를 쓴다.",
+    "test": "tests/frontend/production_floor/sheet-page.test.ts::남은 공정을 적고, 저장하는 스크립트까지 가지 않는다"
+  },
+  "static/js/production/foms-production-sheet-page.js:initRoot.completeBlockedText": {
+    "why": "칸 이름을 모으는 두 줄을 names 하나로 묶었다. 글은 같다.",
+    "test": "tests/frontend/production_floor/sheet-page.test.ts::남은 공정을 적고, 저장하는 스크립트까지 가지 않는다"
+  },
+  "static/js/production/foms-production-sheet-page.js:initRoot.syncComplete": {
+    "why": "서버가 답하지 않았을 때 칸을 보는 일을 looksReady 로 뺐다.",
+    "test": "tests/frontend/production_floor/sheet-page.test.ts::서버가 공정을 돌려주지 않으면 누른 칸만 바꾸고 칸을 보고 제작 완료를 켠다"
+  },
+  "static/js/production/foms-production-sheet-page.js:initRoot.renderSteps": {
+    "why": "지금 할 공정을 먼저 찾아 두고, 칸 하나를 바꾸는 일을 setDone 과 showNote 로 뺐다.",
+    "test": "tests/frontend/production_floor/sheet-page.test.ts::완료한 칸을 누르면 완료를 취소하고, 모두 완료하면 제작 완료를 켠다"
+  },
+  "static/js/production/foms-production-sheet-page.js:initRoot.toggleStep": {
+    "why": "보내고 답을 적는 일을 save 로 뺐다.",
+    "test": "tests/frontend/production_floor/sheet-page.test.ts::완료를 저장하고 누가 언제 했는지와 지금 할 공정을 적는다"
+  },
+  "static/js/production/foms-production-sheet-page.js:newKey": {
+    "why": "고르는 차례는 같고 갈래를 두 줄로 나눴다.",
+    "test": "tests/frontend/production_floor/sheet-page-open.test.ts::무작위 이름을 만드는 함수가 없는 브라우저에서는 지금 시각으로 이름을 만든다"
+  },
+  "static/js/production/foms-production-sheet-page.js:initRoot.setReasonsOpen": {
+    "why": "단추와 사유 칸을 시트에서 꺼내 쓴다.",
+    "test": "tests/frontend/production_floor/sheet-page-open.test.ts::사유를 펼치고, 사유를 누르면 알린 뒤 접는다"
+  },
+  "static/js/production/foms-production-sheet-page.js:initRoot.reportDefect": {
+    "why": "마지막 불량을 적는 일을 showRecent 로, 사유 단추를 잠그고 푸는 일을 lock 으로 뺐다.",
+    "test": "tests/frontend/production_floor/sheet-page-open.test.ts::사유를 펼치고, 사유를 누르면 알린 뒤 접는다"
+  },
+  "static/js/production/foms-production-sheet-page.js:initRoot": {
+    "why": "칸을 찾는 일은 readSheet 로, 누른 자리마다 할 일은 표 하나로 뺐다. 창과 문서에 단 듣기는 시트가 사라지면 뗀다.",
+    "test": "tests/frontend/production_floor/sheet-page-open.test.ts::떠나면 듣기를 모두 떼고, 스크립트가 다시 돌아도 한 번만 듣는다"
+  },
+  "static/js/production/foms-production-sheet-page.js:initAll": {
+    "why": "목록을 배열로 바꾸지 않고 바로 돈다.",
+    "test": "tests/frontend/production_floor/sheet-page-open.test.ts::첫 화면이 판을 끼운 뒤 부르면 새 시트를 맡는다"
+  },
+  "static/js/production/foms-production-sheet-page.js:restoreBackLink": {
+    "why": "주소를 견주는 조건을 뒤집어 한 줄로 적었다.",
+    "test": "tests/frontend/production_floor/sheet-page-open.test.ts::온 곳이 %s 돌아간다"
+  }
+}

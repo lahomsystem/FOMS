@@ -1,0 +1,36 @@
+{# 휴대폰 주문 상세에 끼워 넣는 8단계 세로 타임라인(보기만 한다).
+   timeline 값은 order_id, customer_name, current_code, current_label, stages[]{code,label,sc,state,when,who,note} 이다.
+   접기 · 펼치기는 브라우저의 details/summary 로 하고, 지금 단계만 펼친 채 내려간다.
+   단계 색은 class 의 foms-tl-item--sc-<단계> 로 정한다. #}
+{%- set _t = timeline or {} -%}
+{%- set _stages = _t.stages or [] -%}
+{% if _stages %}
+<div class="foms-tl" data-foms-tl-stages="{{ _t.order_id }}">
+  <p class="foms-tl-current">현재 단계 · <strong>{{ _t.current_label or '-' }}</strong></p>
+  {% for s in _stages %}
+  <details class="foms-tl-item foms-tl-item--{{ s.state }} foms-tl-item--sc-{{ s.sc }}"{% if s.state == 'current' %} open{% endif %}>
+    <summary class="foms-tl-summary" aria-label="{{ s.label }} 단계 상세 접기/펼치기">
+      <span class="foms-tl-dot" aria-hidden="true"></span>
+      <span class="foms-tl-label">{{ s.label }}</span>
+      {% if s.state == 'current' %}<span class="foms-tl-now">진행중</span>{% endif %}
+      <span class="foms-tl-meta">
+        {%- if s.when %}{{ s.when }}{% elif s.state == 'pending' %}대기{% else %}기록 없음{% endif -%}
+        {%- if s.who %} · {{ s.who }}{% endif -%}
+      </span>
+      <span class="foms-tl-caret" aria-hidden="true"><i class="fas fa-chevron-down"></i></span>
+    </summary>
+    <div class="foms-tl-body">
+      {% if s.note %}
+      <div class="foms-tl-note">{{ s.note }}</div>
+      {% elif s.state == 'pending' %}
+      <div class="foms-tl-note">아직 진행되지 않은 단계입니다.</div>
+      {% elif s.when %}
+      <div class="foms-tl-note">{{ s.label }} {{ s.when }} 도달{% if s.who %} · {{ s.who }}{% endif %}</div>
+      {% else %}
+      <div class="foms-tl-note">{{ s.label }} 단계 진행 기록.</div>
+      {% endif %}
+    </div>
+  </details>
+  {% endfor %}
+</div>
+{% endif %}

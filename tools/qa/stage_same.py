@@ -7,7 +7,7 @@
 도는 동안에는 스테이징을 쓰는 사람 모두가 새 화면을 보게 된다. 끝나거나 멈추면 스위치를 옛 코드로 돌려놓는다.
 화면이 보내는 저장 요청은 모두 막는다. 계정은 저장소 밖에 있다(`docs/guides/REAL_SERVER_TEST_ACCOUNT.md`).
 옛 코드 → 새 코드 → 옛 코드로 세 번 본다. 그사이 누가 자료를 고쳐 달라진 것을 새 코드 탓으로 돌리지 않으려는 것이다.
-답이 HTML 인 주소는 새 틀로 그려서 늘 '다름' 이다(API 줄의 '화면 HTML'). 눈에 보이는 것이 같은지는 screen 이 본다.
+답이 HTML 인 주소는 뼈대(태그와 속성)와 글을 견준다. 클래스와 싣는 파일만 다르면 '모양만 다른 화면'으로 세고, 모양은 screen 이 본다.
 한 사람이 한 시간에 1,200번까지만 부를 수 있다. 넘으면 견주기를 멈추고, 풀릴 때까지 기다렸다가 스위치를 옛 코드로 돌려놓는다.
 종료 코드: 0 같음 · 1 다른 것이 있음 · 2 로그인하지 못했거나 스위치가 안 바뀜 · 요청이 너무 잦아 막힘.
 """
@@ -21,7 +21,7 @@ import sys
 import tempfile
 import time
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, Callable, NamedTuple
 
@@ -30,6 +30,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from tools.qa.area_profiles import SIZES, AreaProfile, profile_of  # noqa: E402
 from tools.qa.before_after import PC_UA, PHONE_UA, Answer, Client, Visit, changed_lines, clean, is_html, read_list  # noqa: E402
 from tools.qa.behave.tab import MISSED, SCENE  # noqa: E402
+from tools.qa.bones import bones  # noqa: E402
 from tools.qa.cdn_shelf import send  # noqa: E402
 from tools.qa.fixture_browser import AreaSwitch, carry_cookies, still_page  # noqa: E402
 from tools.qa.page_steps import Step, perform  # noqa: E402
@@ -90,8 +91,9 @@ class Stage(Client):
             time.sleep(seconds)
         raise TooMany
 
-    def ask(self, path: str) -> Reply:
-        code, heads, body = self.send(Visit("", path))
+    def ask(self, line: str) -> Reply:
+        """주소 하나를 부른다. 읽기만 하는 POST 는 `POST 주소 {본문}` 으로 적는다."""
+        code, heads, body = self.send(Visit.parse(line))
         return Reply(code, clean(body, BASE), is_html(heads, body))
 
     def get(self, path: str) -> tuple[int, str]:
@@ -119,10 +121,25 @@ def redrawn(old: Reply, new: Reply) -> bool:
     return old.code == new.code and old.html and new.html
 
 
+def only_looks(new: Reply, *olds: Reply) -> bool:
+    """옛 화면 가운데 하나와 뼈대와 글이 같고, 모양을 정하는 것만 다른 화면인지."""
+    return any(redrawn(old, new) and bones(old.body) == bones(new.body) for old in olds)
+
+
 def listed(profile: AreaProfile) -> list[str]:
     """표의 주소 목록에서 관리자가 그냥 여는 읽기 주소."""
     visits = [Visit.parse(line) for run in profile.api for line in read_list(str(URLS / run.urls))]
     return list(dict.fromkeys(visit.path for visit in visits if visit.method == "GET" and not visit.who and not visit.status))
+
+
+def ask_each(stage: Stage, paths: list[str]) -> dict[str, Reply]:
+    """주소마다 처음 쿠키로 묻는다. '내 담당만' 을 기억하는 쿠키가 섞이면 다음 주소의 목록이 통째로 달라 보인다."""
+    start, replies = dict(stage.cookies), {}
+    for path in paths:
+        stage.cookies = dict(start)
+        replies[path] = stage.ask(path)
+    stage.cookies = start
+    return replies
 
 
 def compare_api(stage: Stage, turn: Turn, profile: AreaProfile, folder: Path) -> int:
@@ -132,18 +149,20 @@ def compare_api(stage: Stage, turn: Turn, profile: AreaProfile, folder: Path) ->
     answers = []
     for mode in ("old", "all", "old"):
         turn(mode)
-        answers.append({path: stage.ask(path) for path in paths})
+        answers.append(ask_each(stage, paths))
     old, new, again = answers
-    wrong = [path for path in paths if new[path] not in (old[path], again[path])]
+    unlike = [path for path in paths if new[path] not in (old[path], again[path])]
+    wrong = [path for path in unlike if not only_looks(new[path], old[path], again[path])]
     pages = [path for path in wrong if redrawn(old[path], new[path])]
     for path in wrong:
         was, now = old[path], new[path]
-        rows = changes(was.body.splitlines(), now.body.splitlines())
+        rows = changes(*(bones(one.body) if path in pages else one.body.splitlines() for one in (was, now)))
         (folder / f"api_{paths.index(path)}.diff").write_text("\n".join([path, *rows]), encoding="utf-8")
         print(f"다름 {was.code} -> {now.code}{' HTML' if path in pages else ''} · {len(was.body):,}자 -> {len(now.body):,}자"
               f" · {len(rows)}줄  {masked(path)}", flush=True)
     moved = sum(old[path] != again[path] for path in paths)
-    print(f"API: 비교 {len(paths)} · 다름 {len(wrong)} (화면 HTML {len(pages)}) · 그사이 자료가 바뀐 주소 {moved}"
+    print(f"API: 비교 {len(paths)} · 다름 {len(wrong)} (화면 {len(pages)}) · 모양만 다른 화면 {len(unlike) - len(wrong)}"
+          f" · 그사이 자료가 바뀐 주소 {moved}"
           f" · 상태 {dict(Counter(reply.code for reply in old.values()))}", flush=True)
     return len(wrong)
 
@@ -258,6 +277,8 @@ def run(area: str, what: str, sizes: list[str], folder: Path) -> int:
     stage = Stage()
     if profile.stage_enter:
         profile.stage_enter(stage)
+    if profile.stage_page:
+        profile = replace(profile, page=profile.stage_page(stage.get))
     boss = Stage() if profile.stage_enter else stage
     switch = AreaSwitch(boss, area, profile.page, profile.new_mark, viewer=stage)
 

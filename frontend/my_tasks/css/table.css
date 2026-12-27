@@ -1,0 +1,33 @@
+/* 내 일정의 고객 줄: 머리 줄에 단계 이름, 줄마다 단계 칸 넷. 누르면 그 아래로 펼쳐진다. */
+.mytask-table { border: 1px solid var(--foms-border-subtle, #e2e8f0); border-radius: 12px; background: var(--foms-surface-base, #fff); }
+/* 좁은 화면이나 큰 글자에서는 단계 칸부터 좁아지고 이름 자리는 남는다. */
+.mytask-cols { display: grid; grid-template-columns: calc(56px * var(--foms-fs, 1)) minmax(calc(64px * var(--foms-fs, 1)), 1fr) repeat(4, minmax(0, calc(44px * var(--foms-fs, 1)))); align-items: center; padding: 0 6px 0 10px; }
+/* 목록을 내려도 단계 이름이 보이게 붙여 둔다. 12px 은 목록의 위 여백이다. */
+.mytask-cols-head { position: sticky; top: -12px; z-index: 2; min-height: 30px; border-bottom: 1px solid #cbd5e1; border-radius: 12px 12px 0 0; background: #eef2ff; font-size: calc(12.5px * var(--foms-fs, 1)); font-weight: 800; color: #3730a3; }
+.mytask-cols-head span:nth-child(n+3) { text-align: center; }
+
+.mytask-build { min-width: 0; border-top: 1px solid var(--foms-border-subtle, #e2e8f0); scroll-margin: 34px 0 8px; }
+.mytask-cols-head + .mytask-build { border-top: 0; }
+.mytask-build:last-child { border-radius: 0 0 12px 12px; }
+.mytask-build.is-late { background: #fff5f5; }
+.mytask-build.is-open { border-radius: 10px; outline: 2px solid var(--foms-color-brand-500, #5a67d8); outline-offset: -1px; background: var(--foms-surface-base, #fff); }
+.mytask-face { width: 100%; min-height: 46px; margin: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+
+.mytask-when b { display: block; font-size: calc(14px * var(--foms-fs, 1)); font-weight: 800; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.mytask-when small { display: block; font-size: calc(11.5px * var(--foms-fs, 1)); font-weight: 700; color: var(--foms-text-secondary, #64748b); white-space: nowrap; }
+.mytask-build.is-late .mytask-when b { color: #b91c1c; }
+.mytask-name { min-width: 0; padding-right: 4px; }
+.mytask-name > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mytask-name b { font-size: calc(15px * var(--foms-fs, 1)); font-weight: 800; line-height: 1.25; }
+.mytask-name small { font-size: calc(12px * var(--foms-fs, 1)); color: var(--foms-text-secondary, #64748b); }
+.mytask-name strong { font-weight: 700; color: var(--foms-color-warning-700, #b45309); }
+
+.mytask-cell { display: grid; place-items: center; min-width: 0; padding: 2px 1px; font-size: calc(12px * var(--foms-fs, 1)); font-weight: 800; line-height: 1.2; text-align: center; word-break: keep-all; }
+.mytask-cell em { display: grid; place-items: center; width: 100%; min-height: 36px; border-radius: 8px; font-style: normal; }
+.mytask-cell.is-done { font-size: calc(16px * var(--foms-fs, 1)); color: #059669; }
+.mytask-cell.is-todo em::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #cbd5f5; }
+.mytask-cell.is-now em { background: #e0e7ff; color: #3730a3; }
+.mytask-cell.is-today em { background: #fde68a; color: #78350f; }
+.mytask-cell.is-late em { background: #dc2626; color: #fff; }
+
+.mytask-place { font-size: calc(13px * var(--foms-fs, 1)); color: var(--foms-text-secondary, #64748b); word-break: keep-all; }

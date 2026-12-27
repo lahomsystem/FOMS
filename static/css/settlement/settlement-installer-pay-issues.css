@@ -53,7 +53,8 @@
 .foms-settle .s-ipi-split[hidden] { display: none; }
 
 /* 단추(시안 .btn · .btn.sm · .btn.pri) */
-.foms-settle .s-ipi-btn { min-height: 40px; padding: 0 14px; font-size: calc(15px * var(--s-fs, 1)); font-weight: 700; white-space: nowrap; border-radius: 8px; }
+.foms-settle .s-ipi-btn { min-height: 40px; padding: 0 14px; border-color: transparent; background: transparent; color: var(--foms-color-brand-700, #3a4490); font-size: calc(15px * var(--s-fs, 1)); font-weight: 600; white-space: nowrap; border-radius: 8px; }
+.foms-settle .s-ipi-btn:hover:not(:disabled) { background: var(--foms-color-brand-50, #f3f4ff); }
 .foms-settle .s-ipi-fix .s-ipi-btn { min-height: 36px; padding: 0 12px; }
 .foms-settle .s-ipi-fix .s-ipi-btn--sm { min-height: 30px; padding: 0 10px; font-size: calc(14px * var(--s-fs, 1)); font-weight: 600; }
 .foms-settle .s-ipi-btn--pri { background: var(--foms-color-brand-500, #5a67d8); border-color: var(--foms-color-brand-500, #5a67d8); color: #fff; }

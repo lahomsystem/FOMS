@@ -1,7 +1,7 @@
 /** 시공비 고치기 창의 칸. 새 금액과 차이는 미리 보기이고, 저장할 금액은 서버가 계산한다. */
 
 import { add, make } from '../dom';
-import { field, fieldHelp, numberInput, textArea } from '../fields';
+import { checkedIn, field, fieldHelp, numberInput, radio, textArea } from '../fields';
 import type { DayLine } from '../line-types';
 import type { Person } from '../types';
 import { readWon, signed, unitsExact, won } from '../words';
@@ -42,17 +42,6 @@ const BAD_UNITS = '1자 단가와 자수는 0 이상, 나눌 사람 수는 1 이
 const BAD_AMOUNT = '금액을 0원 이상으로 넣어 주세요.';
 const SAME_AS_AUTO = '원래 금액과 같습니다. 바꿀 금액을 넣어 주세요.';
 const SAME_AS_AUTO_FIXED = '원래 금액과 같습니다. 자동 계산으로 돌리려면 [자동으로 되돌리기]를 누르세요.';
-
-function radio(name: string, value: string, text: string, checked = false): HTMLLabelElement {
-  const box = make('input');
-  box.type = 'radio';
-  box.name = name;
-  box.value = value;
-  box.checked = checked;
-  return add(make('label', 's-ip-mode'), box, make('span', '', text));
-}
-
-const checkedIn = (box: ParentNode): string => box.querySelector<HTMLInputElement>('input:checked')?.value ?? '';
 
 /** 자동 계산한 과정. 이미 고친 줄은 단가가 바뀌었을 수 있어 과정을 적지 않는다. */
 function autoText(fix: Fix): string {

@@ -27,7 +27,7 @@ from db import db_session
 from foms.services.common import dashboard_cache
 from foms.services.datetime_kst import get_today_kst
 from foms.services.erp_permissions import build_mine_sql_filter, is_order_related_to_user, mine_membership_clause
-from foms.services.orders.dashboard_control_tower import build_field_ops_for_day, build_month_calendar
+from tests.support.board_paths import build_field_ops_for_day, build_month_calendar
 from foms.services.sales_commission.links import resync_freelancer_links
 from foms.services.sales_commission.settings import load_settings, save_freelancer
 from models import Order, OrderFreelancerLink

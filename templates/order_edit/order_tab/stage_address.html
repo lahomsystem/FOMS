@@ -1,0 +1,73 @@
+{# 본공정 단계와 AS 단추, 비고, 주소. #}
+<div class="col-md-4">
+    <div class="d-flex align-items-center gap-2 mb-1">
+        <label class="form-label mb-0" for="erp-workflow-stage">본공정 단계</label>
+        {% if erp_as_status_label %}
+        <span class="badge text-bg-info" data-erp-as-status="{{ order.status }}">AS: {{ erp_as_status_label }}</span>
+        {% endif %}
+        {% if erp_as_can_reregister %}
+        <button type="button" class="btn btn-sm btn-outline-info py-0"
+            data-erp-as-reregister-open data-order-id="{{ order.id }}">AS 접수 수정</button>
+        {% elif erp_as_can_receive %}
+        <button type="button" class="btn btn-sm btn-outline-info py-0"
+            data-erp-as-receive-open data-order-id="{{ order.id }}">AS 접수</button>
+        {% endif %}
+    </div>
+    <div class="d-flex gap-1 align-items-start">
+        <select class="form-select form-select-sm" id="erp-workflow-stage"
+            data-erp-as-active="{{ '1' if erp_as_status_label else '' }}"
+            data-erp-as-label="{{ erp_as_status_label or '' }}">
+            <option value="">-</option>
+            <option value="RECEIVED"{% if erp_order_default_stage_received %} selected{% endif %}>주문접수</option>
+            <option value="MEASURE">실측</option>
+            <option value="DRAWING">도면</option>
+            <option value="CONFIRM">고객컨펌</option>
+            <option value="PRODUCTION">생산</option>
+            <option value="CONSTRUCTION">시공</option>
+            <option value="CS">CS</option>
+            <option value="COMPLETED">완료</option>
+        </select>
+        {% if current_user is defined and current_user and current_user.role in ['ADMIN', 'MANAGER'] %}
+        <button type="button" class="btn btn-outline-warning btn-sm text-nowrap"
+            data-erp-stage-override-open
+            data-order-id="{{ order.id if order is defined and order else 0 }}"
+            data-drawing-status="{{ (order.structured_data if order is defined and order else none) | effective_drawing_status }}"
+            title="역행·건너뛰기는 사유 확인 후 강제 변경">
+            <i class="fas fa-exchange-alt"></i> 강제
+        </button>
+        {% endif %}
+    </div>
+</div>
+<div class="col-md-8">
+    <label class="form-label mb-1">비고</label>
+    {# 해피콜 상태는 비고와 따로 저장한다. 실측 · 출고 화면에는 비고에 직접 쓴 글만 보인다. #}
+    <div class="input-group input-group-sm">
+        <select class="form-select form-select-sm flex-grow-0 w-auto" id="erp-happy-call" autocomplete="off" aria-label="해피콜 상태">
+            <option value="">직접입력</option>
+            <option value="부재">부재</option>
+            <option value="콜백">콜백</option>
+        </select>
+        <input type="text" class="form-control form-control-sm" id="erp-notes" placeholder="주문 비고 (대시보드·주문편집과 동일)" autocomplete="off" lang="ko">
+    </div>
+</div>
+<div class="col-12">
+    <div class="d-flex align-items-center gap-2 mb-1">
+        <label class="form-label mb-0">주소</label>
+        <button class="btn btn-outline-primary btn-sm" type="button"
+            id="erp-address-search-btn">
+            <i class="fas fa-search"></i> 찾기
+        </button>
+    </div>
+    <input type="text" class="form-control form-control-sm" id="erp-address"
+        placeholder="주소를 입력하거나 찾기 버튼을 클릭하세요" autocomplete="off" lang="ko">
+    <button class="btn btn-sm btn-link p-0 mt-1 text-secondary text-decoration-none collapsed"
+        id="erp-collapse-address-note-btn" type="button"
+        data-bs-toggle="collapse" data-bs-target="#erp-collapse-address-note"
+        aria-expanded="false" aria-controls="erp-collapse-address-note">
+        <i class="fas fa-chevron-down small"></i> 주소 특이사항
+    </button>
+    <div class="collapse mt-1" id="erp-collapse-address-note">
+        <input type="text" class="form-control form-control-sm" id="erp-address-note"
+            placeholder="예: 주차/출입/엘리베이터/경비실 등" autocomplete="off" lang="ko">
+    </div>
+</div>

@@ -9,7 +9,7 @@
 {# 초안 되찾기 줄(2026-09-11 c8afed459)이 풀페이지에만 실려 탭 첫 진입에서 FOUC 가 났다 —
    erp-shell 은 프래그먼트의 <link rel=stylesheet> 만 preload 한다(감사
    tests/domains/test_shell_fragment_css_fouc_audit.py). 풀페이지 dashboard.html:6 과 같은 주소. #}
-<link rel="stylesheet" href="{{ asset_url('css/components/foms-draft-resume.css') }}">
+{% if area_is_new('order_new') %}<link rel="stylesheet" href="{{ asset_url('dist/order-new-resume.css') }}">{% else %}<link rel="stylesheet" href="{{ asset_url('css/components/foms-draft-resume.css') }}">{% endif %}
 <div class="container-fluid erp-dashboard erp-pro erp-mobile-shell erp-dashboard-orders"
   data-user-id="{{ current_user.id }}"
   data-user-team="{{ current_user.team | default('', true) | e }}"
@@ -219,17 +219,17 @@
      없었다(2026-11-18). 모두 문서 위임 + 싱글턴(또는 늦게 실려도 곧바로 boot)이라 data-foms-run-once 로 문서당 한 번만
      실행한다. 핀은 예전 dashboard.html 과 같다. #}
   {% include "orders/partials/erp_stage_override_modal.html" %}
-  <script data-foms-run-once defer src="{{ asset_url('js/orders/foms-call-log.js') }}"></script>
-  <script data-foms-run-once defer src="{{ asset_url('js/orders/foms-call-filter.js') }}"></script>
-  <script data-foms-run-once defer src="{{ asset_url('js/orders/erp-stage-override.js') }}"></script>
+  {% if area_is_new('order_detail') %}<script data-foms-run-once defer src="{{ asset_url('dist/order-detail-calls.js') }}"></script>{% else %}<script data-foms-run-once defer src="{{ asset_url('js/orders/foms-call-log.js') }}"></script>
+  <script data-foms-run-once defer src="{{ asset_url('js/orders/foms-call-filter.js') }}"></script>{% endif %}
+  {% if area_is_new('order_stage') %}<script data-foms-run-once defer src="{{ asset_url('dist/order-stage.js') }}"></script>{% else %}<script data-foms-run-once defer src="{{ asset_url('js/orders/erp-stage-override.js') }}"></script>{% endif %}
   {# 관리자 강제 진행 재시도(ADMIN-OVERRIDE-01 C8): 시트 include 와 두 스크립트는 반드시 세트다.
      하나라도 빠지면 재시도가 무음으로 실패한다. #}
   {% include 'partials/shared/foms_reason_sheet.html' %}
   <link rel="stylesheet" href="{{ asset_url('css/components/foms-reason-sheet.css') }}">
   <script data-foms-run-once src="{{ asset_url('js/foms/foms-reason-sheet.js') }}" defer></script>
-  <script data-foms-run-once src="{{ asset_url('js/foms/foms-admin-override.js') }}" defer></script>
+  {% if area_is_new('order_stage') %}<script data-foms-run-once src="{{ asset_url('dist/order-stage-admin-ask.js') }}" defer></script>{% else %}<script data-foms-run-once src="{{ asset_url('js/foms/foms-admin-override.js') }}" defer></script>{% endif %}
   {# MOBILE-DELETE-01: 상세에서 삭제 후 목록으로 돌아오면 5초 되돌리기 토스트를 그린다. #}
   <script data-foms-run-once defer src="{{ asset_url('js/foms/mobile-detail-delete.js') }}"></script>
 
-      <link rel="stylesheet" href="{{ asset_url('css/contexts/orders/dashboard-gateway-notifications.css') }}">
+      {% if area_is_new('alerts') %}<link rel="stylesheet" href="{{ asset_url('dist/alerts-pc-bell.css') }}">{% else %}<link rel="stylesheet" href="{{ asset_url('css/contexts/orders/dashboard-gateway-notifications.css') }}">{% endif %}
     </div>

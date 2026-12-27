@@ -1,0 +1,12 @@
+{
+  "screens": {
+    "production-materials": "admin/main.ts",
+    "production-materials-stats": "stats/main.ts",
+    "production-materials-sheet": "sheet/main.ts"
+  },
+  "styles": {
+    "production-materials.css": "admin/main.css",
+    "production-materials-stats.css": "stats/main.css",
+    "production-materials-sheet.css": "sheet/main.css"
+  }
+}

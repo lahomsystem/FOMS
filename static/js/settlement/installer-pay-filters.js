@@ -188,6 +188,13 @@
     };
   };
 
+  /** 일 보기에서는 그날 시공한 사람만 남긴다(12-27 사장님 "해당일 시공 없는 시공기사들은 제외"). 그날 품목을 모두 뺀 사람은 되돌릴 수 있게 남긴다. */
+  P.workedPeople = function (ctx, list) {
+    var st = ctx.state;
+    if (st.mode !== 'day') return list;
+    return list.filter(function (p) { return !!(p.days || []).length || (p.cleared || []).some(function (c) { return c.day === st.day; }); });
+  };
+
   P.filters = true;
   if (typeof P.mountAll === 'function') P.mountAll();
 })();

@@ -1,0 +1,100 @@
+{# 휴대폰 화면의 거르기.
+#}{% set measurement_base_url = url_for('erp_measurement_dashboard.erp_measurement_dashboard') %}
+{% set measurement_today_url = url_for('erp_measurement_dashboard.erp_measurement_dashboard', date=today_date, q=search_q or '') %}
+{% set measurement_map_url = measurement_base_url ~ '?date=' ~ (selected_date or today_date) ~ '&q=' ~ (search_q or '')|urlencode ~ '&open_map=1' %}
+{% if erp_mine_only %}
+  {% set measurement_today_url = measurement_today_url ~ '&mine=1' %}
+  {% set measurement_map_url = measurement_map_url ~ '&mine=1' %}
+{% endif %}
+
+<section class="erp-measurement-mobile-filters foms-mobile-filter-bar" aria-label="실측 모바일 필터">
+  <form method="get" action="{{ measurement_base_url }}" class="foms-mobile-filter-bar__toolbar erp-measurement-mobile-filters__search">
+    {% if erp_mine_only %}
+      <input type="hidden" name="mine" value="1">
+    {% endif %}
+    {# 보고 있던 날짜를 유지한다 — 없으면 다른 날을 보다가 검색해도 오늘로 튄다. #}
+    {% if use_date_range and date_from and date_to %}
+      <input type="hidden" name="date_from" value="{{ date_from }}">
+      <input type="hidden" name="date_to" value="{{ date_to }}">
+    {% elif selected_date %}
+      <input type="hidden" name="date" value="{{ selected_date }}">
+    {% endif %}
+    <label class="visually-hidden" for="erp-measurement-mobile-search">검색</label>
+    <input
+      id="erp-measurement-mobile-search"
+      type="text"
+      name="q"
+      class="erp-measurement-mobile-filters__input"
+      value="{{ search_q }}"
+      placeholder="전체 검색...">
+    <button class="erp-measurement-mobile-filters__submit" type="submit" aria-label="검색">
+      <i class="fas fa-search"></i>
+    </button>
+    <button
+      class="erp-measurement-mobile-filters__open"
+      type="button"
+      data-bs-toggle="offcanvas"
+      data-bs-target="#erp-measurement-mobile-filter-drawer"
+      aria-controls="erp-measurement-mobile-filter-drawer">
+      <i class="fas fa-sliders-h"></i>
+      <span>필터</span>
+    </button>
+  </form>
+
+  {# 이 화면 검색은 고른 날짜의 실측만 본다. 다른 날 실측한 고객은 통합 검색 결과(전 기간)로. #}
+  {% if search_q %}
+    <p class="small text-muted mb-0" role="status">
+      {% if use_date_range and date_from and date_to %}{{ date_from }} ~ {{ date_to }}{% else %}{{ selected_date or today_date }}{% endif %} 실측에서만 찾았습니다 ·
+      <a href="{{ url_for('erp_history.history_dashboard', q=search_q, from_search=1) }}" data-foms-erp-no-shell="1">모든 날짜에서 찾기</a>
+    </p>
+  {% endif %}
+
+  <nav class="chip-strip foms-chip-strip" aria-label="실측 빠른 필터">
+    <a class="chip foms-chip{% if selected_date == today_date %} is-active{% endif %}" href="{{ measurement_today_url }}">
+      <i class="fas fa-calendar-day" aria-hidden="true"></i>오늘
+    </a>
+    {% if not (current_user and is_sales_freelancer()) %}{# 켜진 프리랜서: 지도 · 이력 검색은 문지기가 막는다 #}<a class="chip foms-chip" href="{{ measurement_map_url }}">
+      <i class="fas fa-map-marked-alt" aria-hidden="true"></i>지도
+    </a>{% endif %}
+  </nav>
+
+  <div
+    class="offcanvas offcanvas-bottom erp-measurement-mobile-filters__drawer"
+    tabindex="-1"
+    id="erp-measurement-mobile-filter-drawer"
+    aria-labelledby="erp-measurement-mobile-filter-drawer-label">
+    <div class="offcanvas-header">
+      <h2 class="offcanvas-title" id="erp-measurement-mobile-filter-drawer-label">실측 필터</h2>
+      <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="닫기"></button>
+    </div>
+    <div class="offcanvas-body">
+      <form method="get" action="{{ measurement_base_url }}" class="erp-measurement-mobile-filters__form">
+        <div class="erp-measurement-mobile-filters__field">
+          <label for="erp-measurement-mobile-search-drawer">검색어</label>
+          <input
+            id="erp-measurement-mobile-search-drawer"
+            type="text"
+            name="q"
+            class="form-control"
+            value="{{ search_q }}"
+            placeholder="전체 검색...">
+        </div>
+
+        <div class="erp-measurement-mobile-filters__field">
+          <label for="erp-measurement-mobile-date">실측일</label>
+          <input
+            id="erp-measurement-mobile-date"
+            type="date"
+            name="date"
+            class="form-control"
+            value="{{ selected_date }}">
+        </div>
+
+        <div class="erp-measurement-mobile-filters__actions">
+          <a class="erp-pro-btn erp-pro-btn--secondary" href="{{ measurement_base_url }}">초기화</a>
+          <button class="erp-pro-btn erp-pro-btn--primary" type="submit">적용</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>

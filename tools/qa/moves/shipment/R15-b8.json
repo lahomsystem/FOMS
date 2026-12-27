@@ -1,0 +1,63 @@
+{
+  "moves": {
+    "frontend/ship_board/phone/drawer.ts": {
+      "about": "아래에서 올라오는 세부 창을 여닫고, 누른 줄의 세부를 받아 넣는다.",
+      "from": [
+        "static/js/shipment/phone-ship-sheet.js:rootOf as phoneOf",
+        "static/js/shipment/phone-ship-sheet.js:liveRoot as shownPhone",
+        "static/js/shipment/phone-ship-sheet.js:drawerOf",
+        "static/js/shipment/phone-ship-sheet.js:setMessage as showMessage",
+        "static/js/shipment/phone-ship-sheet.js:markOpen",
+        "static/js/shipment/phone-ship-sheet.js:show as toggle",
+        "static/js/shipment/phone-ship-sheet.js:close",
+        "static/js/shipment/phone-ship-sheet.js:load",
+        "static/js/shipment/phone-ship-sheet.js:open"
+      ]
+    },
+    "frontend/ship_board/phone/drawings.ts": {
+      "about": "[도면 n장]을 누르면 그때 도면 미리보기를 받아 펼친다.",
+      "from": [
+        "static/js/shipment/phone-ship-sheet.js:loadDrawings"
+      ]
+    },
+    "frontend/ship_board/phone/keys.ts": {
+      "about": "세부 창이 열린 동안의 키. Esc 는 닫고, Tab 은 창 안을 돈다.",
+      "from": [
+        "static/js/shipment/phone-ship-sheet.js:FOCUSABLE",
+        "static/js/shipment/phone-ship-sheet.js:trapTab as keepTabInside"
+      ]
+    },
+    "frontend/ship_board/phone/drag.ts": {
+      "about": "세부 창을 아래로 끌어 닫는다. 창 안을 맨 위까지 올렸을 때만 끌린다.",
+      "from": [
+        "static/js/shipment/phone-ship-sheet.js:DRAG_CLOSE_PX as CLOSE_PX",
+        "static/js/shipment/phone-ship-sheet.js:endDrag as isClosing"
+      ]
+    },
+    "frontend/ship_board/phone/saved.ts": {
+      "about": "출고 정보를 저장한 뒤 같은 화면을 다시 받아 줄의 시간과 시공자를 새 값으로 보인다.",
+      "from": [
+        "static/js/shipment/phone-ship-sheet.js:reloadScreen"
+      ]
+    },
+    "frontend/ship_board/phone/edit.ts": {
+      "about": "출고 정보 고치기 창. 누른 단추의 값으로 칸을 채우고, 저장하면 화면을 다시 받는다.",
+      "from": [
+        "templates/shipment/partials/shipment_mobile_edit_sheet.html#1:splitList",
+        "templates/shipment/partials/shipment_mobile_edit_sheet.html#1:setError",
+        "templates/shipment/partials/shipment_mobile_edit_sheet.html#1:setLoading as setSaving",
+        "templates/shipment/partials/shipment_mobile_edit_sheet.html#1:syncShipmentMobileDetail as remember"
+      ]
+    },
+    "frontend/ship_board/phone/sheet.ts": {
+      "about": "휴대폰에서 누른 줄의 세부 창을 연다. 날짜 고르기와 출고 정보 고치기도 여기서 켠다.",
+      "from": [
+        "static/js/shipment/phone-ship-sheet.js:submitOtherDay as goToDay",
+        "static/js/shipment/phone-ship-sheet.js:showSelectedChip"
+      ]
+    }
+  },
+  "screens": [
+    "templates/ship_board/phone_edit.html"
+  ]
+}

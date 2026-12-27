@@ -22,6 +22,7 @@ from werkzeug.security import generate_password_hash
 
 from db import db_session
 from models import Order, OrderAttachment, User
+from tests.support.attachments_paths import patch_target
 from tests.support.session_login import login_user as _login
 
 
@@ -58,8 +59,8 @@ class DummyStorage:
 def _upload_env(app, monkeypatch):
     """storage 목 주입 + before_request 가드 off(route 레벨 방어를 직접 검증)."""
     app.config.pop("AUTH_POLICY_ENABLED", None)
-    monkeypatch.setattr("foms.api.files.direct_upload.get_storage", lambda: DummyStorage())
-    monkeypatch.setattr("foms.api.files.order_routes.get_storage", lambda: DummyStorage())
+    monkeypatch.setattr(*patch_target("direct_upload_get_storage"), lambda: DummyStorage())
+    monkeypatch.setattr(*patch_target("get_storage"), lambda: DummyStorage())
     yield
 
 

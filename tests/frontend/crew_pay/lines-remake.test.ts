@@ -51,7 +51,7 @@ const drawing: Drawing = {
     for (const one of who.days ?? []) {
       for (const first of one.lines ?? []) add(body, remakeMarks(who, one.day, first), firstPayNote(who, one.day, first));
       for (const { kind, line: again } of withRemakes(one, [])) {
-        const row = add(document.createElement('tr'), remakeProductCell(again as RemakeLine), remakeMoney(tab, again as RemakeLine));
+        const row = add(document.createElement('tr'), remakeProductCell(again as RemakeLine), remakeMoney(tab, one.day, again as RemakeLine));
         add(body, `${kind} ${String((again as { total?: unknown }).total)}`, row);
       }
     }

@@ -11,7 +11,7 @@ import re
 from sqlalchemy import event
 
 from db import db_session
-from foms.services.construction.done_photos import build_done_photos
+from tests.support.construction_home_paths import build_done_photos
 from models import Order, OrderAttachment, OrderConstructionAttempt
 from tests.domains.test_as_done_phone_screen import SHELL, URL
 from tests.domains.test_construction_phone_home import TODAY, _order

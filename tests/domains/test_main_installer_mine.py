@@ -12,7 +12,7 @@ from werkzeug.security import generate_password_hash
 
 import foms.services.erp_permissions as erp_permissions
 from db import db_session
-from foms.services.construction import tablet_first
+from tests.support import construction_home_paths as home_code
 from foms.services.cs import completion_feed as feed
 from models import Order, User
 
@@ -140,7 +140,7 @@ def test_tablet_worker_pick_condition_includes_main_installer(app) -> None:
     db_session.commit()
     ids = [as_order.id, now_order.id, other_order.id]
 
-    conds = tablet_first.scope_conditions(user=None, mine_only=False, partner_org="", worker=WORKER)
+    conds = home_code.scope_conditions(user=None, mine_only=False, partner_org="", worker=WORKER)
     worker_cond = conds[-1]  # 마지막 조건 = 시공자 고르기
     rows = db_session.query(Order.id).filter(Order.id.in_(ids)).filter(worker_cond).order_by(Order.id).all()
     assert [row.id for row in rows] == sorted([as_order.id, now_order.id])

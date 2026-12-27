@@ -20,6 +20,7 @@ import pytest
 
 from db import db_session
 from models import Order
+from tests.support import order_edit_paths as edit_paths
 from tests.support.asset_urls import asset_url_call, hashed_asset_ref
 from functools import partial
 from tests.support.session_login import login_admin_user
@@ -99,7 +100,7 @@ def test_edit_page_renders_send_trace_on_both_surfaces(client, monkeypatch: pyte
     mobile = html[html.index('id="erp-order-form-mobile"'):]
     assert 'data-erp-send-trace="wide"' in legacy
     assert 'data-erp-send-trace="fold"' in mobile
-    for asset in ASSETS:
+    for asset in edit_paths.SEND_TRACE_ASSETS:
         assert hashed_asset_ref(asset) in html, asset
     assert 'id="erpAlimtalkTraceModal"' in html
 

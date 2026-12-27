@@ -69,8 +69,12 @@
     },
     "frontend/crew_pay/tab/entries/fix-form.ts": {
       "from": [
-        "static/js/settlement/installer-pay-override.js:radio",
         "static/js/settlement/installer-pay-override.js:autoText"
+      ]
+    },
+    "frontend/crew_pay/tab/fields.ts": {
+      "from": [
+        "static/js/settlement/installer-pay-override.js:radio"
       ]
     },
     "frontend/crew_pay/tab/entries/override.ts": {

@@ -11,6 +11,7 @@ import inspect
 import io
 import logging
 import re
+from datetime import datetime
 from types import SimpleNamespace
 
 import pytest
@@ -110,6 +111,15 @@ def answer(response):
     return response.status_code, {name: response.headers.get(name) for name in kept}, body
 
 
+def both_in_one_minute(ask, method, path, extra):
+    """화면에 '지금 시:분'이 적히므로 옛 쪽과 새 쪽을 같은 분 안에 묻는다. 그사이 분이 바뀌면 다시 묻는다."""
+    while True:
+        minute = datetime.now().minute
+        old, new = (answer(ask(side, method, path, **extra)) for side in ("old", "new"))
+        if datetime.now().minute == minute:
+            return old, new
+
+
 @pytest.mark.parametrize("who", PEOPLE.values(), ids=PEOPLE)
 def test_every_address_answers_the_same(ask, sign_in, ready, monkeypatch, who):
     """주소 스물일곱 개 × 네 사람. 권한에서 막히는 것과 서비스까지 가는 것을 모두 지난다."""
@@ -118,7 +128,7 @@ def test_every_address_answers_the_same(ask, sign_in, ready, monkeypatch, who):
     sign_in(who)
     for number in (turn, 999_999):
         for method, path, extra in REQUESTS:
-            old, new = (answer(ask(side, method, path.format(turn=number), **extra)) for side in ("old", "new"))
+            old, new = both_in_one_minute(ask, method, path.format(turn=number), extra)
             assert _without_tokens(old) == _without_tokens(new), (method, path, number)
     if who in (PEOPLE["상담 직원"], PEOPLE["관리자"]):
         assert ready.calls, "보내기 화면이 상담 글을 읽지 않았다"

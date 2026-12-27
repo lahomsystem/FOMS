@@ -1,0 +1,10 @@
+/* 스크립트가 보이기 전까지 숨겨 두는 칸. 다른 파일의 display 보다 뒤에 와야 한다. */
+
+.site-map-page .map-hidden {
+    display: none;
+}
+
+/* 지도 위에 뜨는 알림 띠의 여백. */
+.site-map-page .map-notice {
+    margin: 8px 12px 0;
+}

@@ -1,7 +1,7 @@
 from datetime import date
 from pathlib import Path
 
-from foms.web.measurement import dashboard as erp_measurement_dashboard
+from tests.support.measure_paths import PAGE_STYLE, patch_target
 from werkzeug.security import generate_password_hash
 
 from db import db_session
@@ -19,7 +19,7 @@ _login_erp_admin = partial(login_admin_user, username="measurement_mobile_admin"
 def test_measurement_mobile_page_renders_queue_card_attachments(client, monkeypatch):
     monkeypatch.setenv("ERP_MOBILE_V2_ENABLED", "true")
     fake_today = date(2026, 4, 8)
-    monkeypatch.setattr(erp_measurement_dashboard, "get_today_kst", lambda: fake_today)
+    monkeypatch.setattr(*patch_target("page_today"), lambda: fake_today)
     user = _login_erp_admin(client)
     monkeypatch.setenv("FOMS_V3_SHELL_COHORT", str(user.id))
 
@@ -83,7 +83,7 @@ def test_measurement_mobile_page_renders_queue_card_attachments(client, monkeypa
 def test_measurement_mobile_page_uses_normalized_manager_name(client, monkeypatch):
     monkeypatch.setenv("ERP_MOBILE_V2_ENABLED", "true")
     fake_today = date(2026, 4, 8)
-    monkeypatch.setattr(erp_measurement_dashboard, "get_today_kst", lambda: fake_today)
+    monkeypatch.setattr(*patch_target("page_today"), lambda: fake_today)
     user = _login_erp_admin(client)
     monkeypatch.setenv("FOMS_V3_SHELL_COHORT", str(user.id))
     manager_user = User(
@@ -148,7 +148,7 @@ def test_measurement_focus_order_lands_outside_date_window(client, monkeypatch):
     """검색 카드 딥링크(?q=&focus_order=)는 실측 날짜가 오늘이 아니어도 큐에 착지해야 한다."""
     monkeypatch.setenv("ERP_MOBILE_V2_ENABLED", "true")
     fake_today = date(2026, 6, 24)
-    monkeypatch.setattr(erp_measurement_dashboard, "get_today_kst", lambda: fake_today)
+    monkeypatch.setattr(*patch_target("page_today"), lambda: fake_today)
     user = _login_erp_admin(client)
     monkeypatch.setenv("FOMS_V3_SHELL_COHORT", str(user.id))
 
@@ -195,7 +195,7 @@ def test_measurement_dashboard_mine_filter_fallback_path(client, monkeypatch):
     build_measurement_main_rows에서 build_mine_sql_filter를 정상 호출해야 한다.
     (read-model 추출 시 해당 lazy import 누락 시 NameError→500 발생했던 잠복버그 방지.)"""
     fake_today = date(2026, 6, 24)
-    monkeypatch.setattr(erp_measurement_dashboard, "get_today_kst", lambda: fake_today)
+    monkeypatch.setattr(*patch_target("page_today"), lambda: fake_today)
     _login_erp_admin(client)
 
     today_str = "2026-06-24"
@@ -229,7 +229,7 @@ def test_measurement_dashboard_mine_filter_fallback_path(client, monkeypatch):
 def test_measurement_dashboard_excludes_stale_legacy_schedule_date(client, monkeypatch):
     monkeypatch.setenv("ERP_MOBILE_V2_ENABLED", "true")
     fake_today = date(2026, 5, 4)
-    monkeypatch.setattr(erp_measurement_dashboard, "get_today_kst", lambda: fake_today)
+    monkeypatch.setattr(*patch_target("page_today"), lambda: fake_today)
     user = _login_erp_admin(client)
     monkeypatch.setenv("FOMS_V3_SHELL_COHORT", str(user.id))
 
@@ -281,7 +281,7 @@ def test_measurement_dashboard_includes_regional_order(client, monkeypatch):
     """지방주문(is_regional)도 실측 대시보드 큐에 표시되어야 한다."""
     monkeypatch.setenv("ERP_MOBILE_V2_ENABLED", "true")
     fake_today = date(2026, 7, 2)
-    monkeypatch.setattr(erp_measurement_dashboard, "get_today_kst", lambda: fake_today)
+    monkeypatch.setattr(*patch_target("page_today"), lambda: fake_today)
     _login_erp_admin(client)
 
     today = fake_today.strftime("%Y-%m-%d")
@@ -333,7 +333,7 @@ def test_measurement_dashboard_includes_regional_order(client, monkeypatch):
 def test_measurement_dashboard_panel_segmented_count_badges(client, monkeypatch):
     """날짜별 패널 뱃지는 전체·지방·수도권 건수를 색상별로 표시한다."""
     fake_today = date(2026, 7, 6)
-    monkeypatch.setattr(erp_measurement_dashboard, "get_today_kst", lambda: fake_today)
+    monkeypatch.setattr(*patch_target("page_today"), lambda: fake_today)
     _login_erp_admin(client)
     target = fake_today.strftime("%Y-%m-%d")
 
@@ -412,7 +412,7 @@ def test_measurement_shell_fragment_includes_page_local_css(client, monkeypatch)
 
     full = client.get("/erp/measurement").get_data(as_text=True)
     assert hashed_asset_ref("css/components/foms-v2-domain-heroes.css") in full
-    assert hashed_asset_ref("css/measurement/foms-route-strip.css") in full
+    assert hashed_asset_ref(PAGE_STYLE) in full
 
     frag_resp = client.get(
         "/erp/measurement?view=fragment",
@@ -421,7 +421,7 @@ def test_measurement_shell_fragment_includes_page_local_css(client, monkeypatch)
     assert frag_resp.status_code == 200
     frag = frag_resp.get_data(as_text=True)
     assert hashed_asset_ref("css/components/foms-v2-domain-heroes.css") in frag
-    assert hashed_asset_ref("css/measurement/foms-route-strip.css") in frag
+    assert hashed_asset_ref(PAGE_STYLE) in frag
     assert "<html" not in frag.lower()
 
 

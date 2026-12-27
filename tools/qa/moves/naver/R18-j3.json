@@ -20,11 +20,11 @@
     "foms/services/integrations/naver_commerce/promotion.py:NAVER_DEPOSIT_BASE_KEY",
     "foms/services/integrations/naver_commerce/promotion.py:_extra_payment_entry",
     "foms/services/integrations/naver_commerce/promotion.py:_apply_extra_payments",
-    "foms/services/integrations/naver_commerce/promotion.py:_stamp_link_marker",
+    "foms/services/integrations/naver_commerce/promotion.py:_stamp_link_marker as stamp_link_marker",
     "foms/services/integrations/naver_commerce/promotion.py:_drop_extra_payments",
     "foms/services/integrations/naver_commerce/promotion.py:_mutation_hashes",
-    "foms/services/integrations/naver_commerce/promotion.py:_record_extra_payments",
-    "foms/services/integrations/naver_commerce/promotion.py:_erase_extra_payments"
+    "foms/services/integrations/naver_commerce/promotion.py:_record_extra_payments as record_extra_payments",
+    "foms/services/integrations/naver_commerce/promotion.py:_erase_extra_payments as erase_extra_payments"
    ]
   },
   "foms/areas/naver/service/attach.py": {
@@ -39,7 +39,7 @@
    "about": "네이버 주문 한 집을 한눈에 보이게 간추린다.",
    "from": [
     "foms/services/integrations/naver_commerce/promotion.py:summarize_link_household",
-    "foms/services/integrations/naver_commerce/promotion.py:_group_siblings_for_attach",
+    "foms/services/integrations/naver_commerce/promotion.py:_group_siblings_for_attach as group_siblings_for_attach",
     "foms/services/integrations/naver_commerce/promotion.py:summarize_snapshot",
     "foms/services/integrations/naver_commerce/promotion.py:_coupon_facts"
    ]
@@ -62,10 +62,18 @@
  "keep_calling": {
   "db:get_db": "foms.core.db:get_db",
   "foms.web.auth:login_required": "foms.core.auth:login_required",
-  "foms.web.auth:log_access": "foms.core.auth:log_access"
+  "foms.web.auth:log_access": "foms.core.auth:log_access",
+  "foms.services.jobs.queue": "foms.core.jobs",
+  "foms.web.auth:role_required": "foms.core.auth:role_required"
  },
  "lift_imports": true,
  "drop_decorators": [
   "admin_bp.route"
+ ],
+ "after": [
+  "R18-c1.json",
+  "R18-f1.json",
+  "R18-f3.json",
+  "R18-j2.json"
  ]
 }

@@ -203,7 +203,11 @@
     if (!t) return null;
     return /^\d+(\.\d+)?$/.test(t) ? t : NaN;
   };
-  P.canWrite = function (ctx) { return !!(ctx.state.data && !ctx.state.data.closed); };
+  /** 고칠 수 있나 — 마감한 달과 일 마감한 날은 못 고친다. day 를 안 주면 지금 보는 날, null 이면 달만 본다(가불). */
+  P.canWrite = function (ctx, day) {
+    var d = ctx.state.data, at = day === undefined && ctx.state.mode === 'day' ? ctx.state.day : day;
+    return !!(d && !d.closed && !(at && (d.day_closes || {})[at]));
+  };
 
   /** 창 위 현장 상자(시안 .ctx). sub = 글 · 또는 줄 목록(줄은 글이나 { b: 굵은 앞글, t: 뒷글 }). */
   function fillContext(box, sub) {

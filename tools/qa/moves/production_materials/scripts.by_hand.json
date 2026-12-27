@@ -1,0 +1,250 @@
+{
+ "static/js/production/foms-production-materials-view.js:catWord": {
+  "why": "이름을 categoryWord 로 풀고, 모르는 종류일 때 쓸 글을 표에서 다시 찾지 않고 \"기타\" 로 바로 적었다.",
+  "test": "tests/frontend/production_materials/sheet-rows.test.ts::늘 보이는 자재, 같은 자재의 다른 번호, 더한 자재, 직접 적은 자재 차례로 줄을 그린다"
+ },
+ "static/js/production/foms-production-materials-view.js:catCls": {
+  "why": "이름을 categoryColor 로 풀고, 모르는 종류의 색을 표에서 다시 찾지 않고 k-etc 로 바로 적었다.",
+  "test": "tests/frontend/production_materials/sheet-picker.test.ts::아직 안 넣은 본사 자재를 종류별로 보이고, 모르는 종류는 기타로 모은다"
+ },
+ "static/js/production/foms-production-materials-view.js:stepOf": {
+  "why": "셈은 같고, 받는 값 이름을 unit 으로 풀어 화살표 함수로 적었다.",
+  "test": "tests/frontend/production_materials/sheet-rows.test.ts::장과 m 는 0.5 씩, 개와 롤은 1 씩 바뀌고 0 아래로는 내려가지 않는다"
+ },
+ "static/js/production/foms-production-materials-view.js:P": {
+  "why": "이름을 materialOf 로 풀고 손으로 돌던 반복문을 find 로 바꿨다. 못 찾으면 null 대신 undefined 를 주고, 부르는 곳은 모두 있는지 없는지만 본다.",
+  "test": "tests/frontend/production_materials/sheet-rows.test.ts::늘 보이는 자재, 같은 자재의 다른 번호, 더한 자재, 직접 적은 자재 차례로 줄을 그린다"
+ },
+ "static/js/production/foms-production-materials-view.js:val": {
+  "why": "이름을 amountOf 로 풀었다. 부르는 곳이 모두 지금 도면이라 도면 번호를 받지 않고, 없을 때만 만드는 일을 ??= 한 줄로 적었다.",
+  "test": "tests/frontend/production_materials/sheet-rows.test.ts::늘 보이는 자재, 같은 자재의 다른 번호, 더한 자재, 직접 적은 자재 차례로 줄을 그린다"
+ },
+ "static/js/production/foms-production-materials-view.js:shown": {
+  "why": "늘 보이는지 가리는 조건을 따로 적지 않고 pinnedNow 를 쓰고, 도면 번호를 안 주면 지금 도면으로 본다.",
+  "test": "tests/frontend/production_materials/sheet-rows.test.ts::늘 보이는 자재, 같은 자재의 다른 번호, 더한 자재, 직접 적은 자재 차례로 줄을 그린다"
+ },
+ "static/js/production/foms-production-materials-view.js:tally": {
+  "why": "배지 셈과 주문 합계를 한 함수에서 함께 더하던 것을 나눴다. usedLines 는 쓴 줄만 모아 주고, 배지는 badgeOf 가, 합계는 drawSum 이 그 줄로 센다.",
+  "test": "tests/frontend/production_materials/sheet-open.test.ts::도면마다 붙는 배지와 주문 합계를 판재 장수와 그 밖의 종수로 센다"
+ },
+ "static/js/production/foms-production-materials-view.js:stepper": {
+  "why": "글자를 이어 붙이고 esc 를 부르던 것을 html 틀로 바꿨다. 보기만 할 때는 − 와 + 자리만 비워 틀 하나로 그린다.",
+  "test": "tests/frontend/production_materials/sheet-rows.test.ts::보기만 하는 화면은 고치는 단추를 그리지 않고 저장도 보내지 않는다"
+ },
+ "static/js/production/foms-production-materials-view.js:bindStep": {
+  "why": "세 가지 줄이 저마다 부르던 것을 줄을 그리는 drawRow 안으로 옮겨, 줄을 만들 때 ± 단추까지 함께 묶는다.",
+  "test": "tests/frontend/production_materials/sheet-rows.test.ts::장과 m 는 0.5 씩, 개와 롤은 1 씩 바뀌고 0 아래로는 내려가지 않는다"
+ },
+ "static/js/production/foms-production-materials-view.js:chips": {
+  "why": "번호 단추를 감싸는 칸과 끝에 붙는 \"+ 다른 번호\" 단추까지 이 함수가 함께 만든다.",
+  "test": "tests/frontend/production_materials/sheet-rows.test.ts::모델 번호를 누르면 그 줄의 번호만 바뀐다"
+ },
+ "static/js/production/foms-production-materials-view.js:bindChips": {
+  "why": "누르면 고른 번호를 적는 일은 같고, 다시 그릴 때 window.FomsMat 의 render 대신 ctx.redraw 를 부른다.",
+  "test": "tests/frontend/production_materials/sheet-rows.test.ts::모델 번호를 누르면 그 줄의 번호만 바뀐다"
+ },
+ "static/js/production/foms-production-materials-view.js:presetRow": {
+  "why": "긴 함수를 mainRow · anotherModelRow · askModel · removeAdded · addAnotherModel 로 나눴다. 칸에 바로 붙이지 않고 만든 줄을 돌려준다.",
+  "test": "tests/frontend/production_materials/sheet-rows.test.ts::같은 자재를 다른 번호로 더하면 안 쓴 번호부터 고르고, 다 썼으면 비워 둔다"
+ },
+ "static/js/production/foms-production-materials-view.js:freeRow": {
+  "why": "줄의 뼈대는 다른 자재와 함께 drawRow 로 그리고, 여기서는 모델 번호를 적는 칸과 빼기만 맡는다. 만든 줄은 돌려준다.",
+  "test": "tests/frontend/production_materials/sheet-rows.test.ts::직접 적은 줄의 모델 번호는 적는 대로 남아 다시 그려도 보인다"
+ },
+ "static/js/production/foms-production-materials-view.js:drawList": {
+  "why": "카드 하나를 만드는 sheetCard 와 그림을 넣는 showThumb 를 떼어 냈다. 고른 도면 표시는 카드를 만들 때 하지 않고 바로 뒤에서 한 번만 한다.",
+  "test": "tests/frontend/production_materials/sheet-save.test.ts::저장하지 않은 것이 있으면 묻고, 넘어가면 저장된 내용으로 되돌린다"
+ },
+ "static/js/production/foms-production-materials-view.js:showCur": {
+  "why": "이름을 scrollToCurrent 로 풀었고 자리를 셈하는 식은 같다.",
+  "test": "tests/frontend/production_materials/sheet-save.test.ts::도면 목록이 가로로 넘치면 고른 도면이 보이는 자리로 옮긴다"
+ },
+ "static/js/production/foms-production-materials.js:emptyState": {
+  "why": "받는 값이 늘 참이나 거짓이라 !! 로 바꾸는 일을 뺐다.",
+  "test": "tests/frontend/production_materials/sheet-rows.test.ts::자재 없음으로 표시하면 줄을 감추고, 다시 넣기를 누르면 빈 줄부터 시작한다"
+ },
+ "static/js/production/foms-production-materials.js:fromSheet": {
+  "why": "목록에서 사라진 자재를 되살리는 일을 keepRemoved 로 떼고, 직접 적은 줄과 둘째 줄을 먼저 걸러 들여쓰기를 줄였다.",
+  "test": "tests/frontend/production_materials/sheet-rows.test.ts::늘 보이는 자재, 같은 자재의 다른 번호, 더한 자재, 직접 적은 자재 차례로 줄을 그린다"
+ },
+ "static/js/production/foms-production-materials.js:payload": {
+  "why": "세 종류의 줄을 먼저 다 만든 뒤 수량이 0 인 줄을 한 번에 뺀다. 도면 번호를 안 주면 지금 도면이다.",
+  "test": "tests/frontend/production_materials/sheet-save.test.ts::지금 도면의 줄만 보내고, 남은 도면 수를 알리고, 목록의 칸을 새 셈으로 바꾼다"
+ },
+ "static/js/production/foms-production-materials.js:sig": {
+  "why": "이름을 signature 로 풀고, 도면 번호를 안 주면 지금 도면으로 본다.",
+  "test": "tests/frontend/production_materials/sheet-save.test.ts::저장하지 않은 것이 있으면 묻고, 넘어가면 저장된 내용으로 되돌린다"
+ },
+ "static/js/production/foms-production-materials.js:dirty": {
+  "why": "이름을 isDirty 로 풀었다. 열린 창이 있을 때만 불리므로 창이 없는지 보는 조건을 뺐다.",
+  "test": "tests/frontend/production_materials/sheet-save.test.ts::저장하지 않은 것이 있으면 묻고, 넘어가면 저장된 내용으로 되돌린다"
+ },
+ "static/js/production/foms-production-materials.js:call": {
+  "why": "답의 꼴을 형으로 정하고, JSON 이 아닌 답은 try 대신 catch 로 null 을 받아 옛것과 같은 글로 알린다.",
+  "test": "tests/frontend/production_materials/sheet-save.test.ts::저장이 거절되면 까닭만 알리고 고치던 내용을 그대로 둔다"
+ },
+ "static/js/production/foms-production-materials.js:fetchAll": {
+  "why": "이름을 fetchSheets 로 풀었다. 부르는 곳이 모두 목록을 새로 받아서, 받아 둔 목록을 다시 쓰는 갈래를 뺐다.",
+  "test": "tests/frontend/production_materials/sheet-save.test.ts::그사이 도면이 바뀌었거나 없어졌으면 알리고 다시 불러온다"
+ },
+ "static/js/production/foms-production-materials.js:dayOf": {
+  "why": "셈은 같고, 날짜 표가 있는지 보는 일을 ?. 로 줄였다.",
+  "test": "tests/frontend/production_materials/sheet-open.test.ts::날짜 줄의 칸을 누르면 줄 링크로 넘어가지 않고 그 날의 안 넣은 도면부터 보인다"
+ },
+ "static/js/production/foms-production-materials.js:firstOf": {
+  "why": "그 날 도면이 하나도 없으면 -1 을 0 으로 올리던 것을, 처음부터 0 을 주도록 풀어 적었다.",
+  "test": "tests/frontend/production_materials/sheet-open.test.ts::그 날 도면을 다 넣었으면 그 날 첫 도면을, 그 날 도면이 없으면 맨 앞 도면을 보인다"
+ },
+ "static/js/production/foms-production-materials.js:paintCells": {
+  "why": "칸에 적을 글을 고르는 일을 cellText 로 떼어 냈다.",
+  "test": "tests/frontend/production_materials/sheet-save.test.ts::다 넣은 주문은 칸을 민트색으로 바꾸고 합계 글이 없으면 다 넣음이라고 적는다"
+ },
+ "static/js/production/foms-production-materials.js:modal": {
+  "why": "이름을 lastModal 로 풀고 마지막 창을 pop 으로 꺼낸다. 없으면 null 대신 undefined 를 준다.",
+  "test": "tests/frontend/production_materials/sheet-open.test.ts::창이 둘이면 뒤엣것을 열고, 하나도 없으면 아무 일도 하지 않는다"
+ },
+ "static/js/production/foms-production-materials.js:load": {
+  "why": "받은 도면을 고쳐 쓰지 않고 그림 주소를 더한 새 도면을 만들며, 그림 주소는 thumbUrl 이 짓는다.",
+  "test": "tests/frontend/production_materials/sheet-save.test.ts::그사이 도면이 바뀌었거나 없어졌으면 알리고 다시 불러온다"
+ },
+ "static/js/production/foms-production-materials.js:heads": {
+  "why": "변수 하나와 끝쪽 반복문으로 나뉘어 있던 일을 rememberHeads 로 모았다. window.__fomsMatHeads 는 옛 스크립트와 그대로 함께 쓴다.",
+  "test": "tests/frontend/production_materials/sheet-open.test.ts::머리 글이 없는 칸은 처음 받은 머리 글을 쓰고, 그것도 없으면 주문 번호를 쓴다"
+ },
+ "static/js/production/foms-production-materials-picker.js:R": {
+  "why": "이름을 find 로 풀고 찾은 요소의 형을 정할 수 있게 했다.",
+  "test": "tests/frontend/production_materials/sheet-picker.test.ts::목록의 자재를 고르면 수량 1 인 줄이 생기고 고르기 칸이 닫힌다"
+ },
+ "static/js/production/foms-production-materials-picker.js:addToList": {
+  "why": "따로 적어 둔 fetch 를 없애고 같은 파일의 call 로 보낸다. 단위는 받아서 쓰고, 넣은 자재나 알릴 글을 바로 돌려준다.",
+  "test": "tests/frontend/production_materials/sheet-picker.test.ts::자재 목록에도 넣기를 고르면 서버에 넣고 받은 자재로 줄을 만든다"
+ },
+ "static/js/production/foms-production-materials-admin-api.js:safeJsonParse": {
+  "why": "화면마다 따로 있던 것을 lib/dom 하나로 모으고, 돌려주는 값의 형식을 부르는 쪽이 정하게 했다. 못 읽으면 대신할 값을 주는 것은 같다.",
+  "test": "tests/frontend/production_materials/admin-draw.test.ts::화면이 적어 준 고를 목록과 주소가 비었거나 깨졌어도 옛 화면처럼 열린다"
+ },
+ "static/js/production/foms-production-materials-admin-api.js:call": {
+  "why": "요청 만들기(requestOf)와 답 읽기(readReply)를 떼어 내고 then 사슬을 await 로 풀었다. 아무도 읽지 않던 status 칸은 돌려주지 않는다. 주소 · 헤더 · 본문은 같다.",
+  "test": "tests/frontend/production_materials/admin-save.test.ts::저장을 거절당하면 까닭을 알리고 원래 값으로 돌린다"
+ },
+ "static/js/production/foms-production-materials-admin-api.js:toast": {
+  "why": "알림 자리를 lib/dom 의 byId 로 찾고, 끄는 시계의 콜백을 화살표 함수로 적었다. 2.6초와 다시 세는 방식은 같다.",
+  "test": "tests/frontend/production_materials/admin-draw.test.ts::알림은 2.6초 뒤에 사라지고, 그사이 새 알림이 뜨면 그때부터 다시 센다"
+ },
+ "static/js/production/foms-production-materials-stats.js:T": {
+  "why": "번역표를 words() 로 찾는다. 글만 받도록 형식을 정해 String() 으로 감싸던 것을 뺐다. 표가 없을 때 빈칸을 채우는 방식은 같다.",
+  "test": "tests/frontend/production_materials/stats.test.ts::영어 화면에서는 글만 영어로 바꾸고 사람이 적은 글에는 옮기지 말라고 표시한다"
+ },
+ "static/js/production/foms-production-materials-stats.js:raw": {
+  "why": "표가 있는지 묻던 if 를 물음표 잇기로 줄이고, 받은 요소의 형식을 그대로 돌려주게 했다.",
+  "test": "tests/frontend/production_materials/stats.test.ts::영어 화면에서는 글만 영어로 바꾸고 사람이 적은 글에는 옮기지 말라고 표시한다"
+ },
+ "static/js/production/foms-production-materials-stats.js:pct": {
+  "why": "겹쳐 쓴 세 갈래 부호 고르기를 sign 이라는 이름으로 떼어 냈다.",
+  "test": "tests/frontend/production_materials/stats.test.ts::이번 달 숫자를 받아 카드와 표 셋을 옛 화면과 똑같이 그린다"
+ },
+ "static/js/production/foms-production-materials-stats.js:periodName": {
+  "why": "if 로 두 번 돌려주던 것을 한 식으로 적었다. 달이면 \"12월\", 아니면 서버가 준 이름이다.",
+  "test": "tests/frontend/production_materials/stats.test.ts::기간과 공장을 고르면 그 조건으로 다시 받고 견주는 말도 바뀐다"
+ },
+ "static/js/production/foms-production-materials-stats.js:emptyRow": {
+  "why": "줄과 칸을 담는 var 를 const 로 바꾸고 받는 값의 형식을 적었다. 만드는 줄은 같다.",
+  "test": "tests/frontend/production_materials/stats.test.ts::넣은 자재가 없는 기간이면 표마다 없다는 글이 나온다"
+ },
+ "static/js/production/foms-production-materials-stats.js:cell": {
+  "why": "한 줄에 몰아 적은 것을 풀고, 클래스를 안 주면 null 대신 빈 채로 el 에 넘긴다. el 은 둘 다 클래스를 달지 않는다.",
+  "test": "tests/frontend/production_materials/stats.test.ts::이번 달 숫자를 받아 카드와 표 셋을 옛 화면과 똑같이 그린다"
+ },
+ "static/js/production/foms-production-materials-stats.js:drawCover": {
+  "why": "coverage 만 받던 것을 다른 그리기 함수처럼 통계 전체를 받게 하고, 글 조각을 append 한 번에 넣는다.",
+  "test": "tests/frontend/production_materials/stats.test.ts::이번 달 숫자를 받아 카드와 표 셋을 옛 화면과 똑같이 그린다"
+ },
+ "static/js/production/foms-production-materials-stats.js:kpi": {
+  "why": "차례로 늘어놓던 값 여섯을 이름 붙은 객체 하나로 받고, 클래스 잇기를 withClass 로 떼어 냈다.",
+  "test": "tests/frontend/production_materials/stats.test.ts::이번 달 숫자를 받아 카드와 표 셋을 옛 화면과 똑같이 그린다"
+ },
+ "static/js/production/foms-production-materials-stats.js:drawKpis": {
+  "why": "자재 카드(materialCard)와 기타 카드(etcCard)를 떼어 냈다. 단위가 없는 카드에서는 옮기지 말라는 표시를 달 자리가 없어 건너뛴다.",
+  "test": "tests/frontend/production_materials/stats.test.ts::이번 달 숫자를 받아 카드와 표 셋을 옛 화면과 똑같이 그린다"
+ },
+ "static/js/production/foms-production-materials-stats.js:overPill": {
+  "why": "제품 한 줄을 통째로 받던 것을 많이 쓴 주문 수만 받게 했다.",
+  "test": "tests/frontend/production_materials/stats.test.ts::이번 달 숫자를 받아 카드와 표 셋을 옛 화면과 똑같이 그린다"
+ },
+ "static/js/production/foms-production-materials-stats.js:drawFamilies": {
+  "why": "표 머리(familyHead)와 한 줄(familyRow)을 떼어 냈다. 제품이 없을 때는 일찍 돌아가지 않고 끝에서 빈 줄을 넣는다.",
+  "test": "tests/frontend/production_materials/stats.test.ts::이번 달 숫자를 받아 카드와 표 셋을 옛 화면과 똑같이 그린다"
+ },
+ "static/js/production/foms-production-materials-stats.js:drawOver": {
+  "why": "한 줄 그리기를 heavyRow 로 떼어 내고, 빈 줄은 다 그린 뒤 줄이 없을 때 넣는다.",
+  "test": "tests/frontend/production_materials/stats.test.ts::이번 달 숫자를 받아 카드와 표 셋을 옛 화면과 똑같이 그린다"
+ },
+ "static/js/production/foms-production-materials-stats.js:drawModels": {
+  "why": "한 줄(modelRow)과 자재 알약(modelPill)을 떼어 냈다. 목록에 있는 이름에만 옮기지 말라는 표시를 다는 것은 같다.",
+  "test": "tests/frontend/production_materials/stats.test.ts::이번 달 숫자를 받아 카드와 표 셋을 옛 화면과 똑같이 그린다"
+ },
+ "static/js/production/foms-production-materials-stats.js:draw": {
+  "why": "drawCover 에 coverage 대신 통계 전체를 넘긴다. 그리는 차례는 같다.",
+  "test": "tests/frontend/production_materials/stats.test.ts::이번 달 숫자를 받아 카드와 표 셋을 옛 화면과 똑같이 그린다"
+ },
+ "static/js/production/foms-production-materials-admin-view.js:optionList": {
+  "why": "indexOf 를 includes 로, concat 을 펼치기로 바꿨다. 지금 값이 목록에 없으면 끝에 덧붙이고, 목록이 비어도 줄 하나를 만드는 것은 같다.",
+  "test": "tests/frontend/production_materials/admin-draw.test.ts::화면이 적어 준 고를 목록과 주소가 비었거나 깨졌어도 옛 화면처럼 열린다"
+ },
+ "static/js/production/foms-production-materials-admin-view.js:field": {
+  "why": "함수와 이름이 같던 인자 field 를 name 으로 바꾸고, 태그에 맞는 요소 형식을 돌려주게 했다.",
+  "test": "tests/frontend/production_materials/admin-draw.test.ts::고칠 수 있는 사람이 열면 자재 표와 새 자재 폼이 옛 화면과 같다"
+ },
+ "static/js/production/foms-production-materials-admin-view.js:switchBox": {
+  "why": "빈 객체를 만들어 칸을 채우던 것을 한 줄로 적고, 인자 label 을 함수 이름과 헷갈리지 않게 name 으로 바꿨다.",
+  "test": "tests/frontend/production_materials/admin-save.test.ts::늘 보이기와 쓰기를 끄고 켜면 그 칸만 보내고, 끈 자재는 맨 아래로 간다"
+ },
+ "static/js/production/foms-production-materials-admin-view.js:chipsCell": {
+  "why": "번호 빼기 단추(removeButton)와 번호 넣는 칸(addModelInput)을 떼어 냈다. 한글을 조합하는 동안의 Enter 를 넘기는 것은 같다.",
+  "test": "tests/frontend/production_materials/admin-save.test.ts::모델 번호를 빼거나 Enter 로 더하면 번호 목록을 통째로 보낸다"
+ },
+ "static/js/production/foms-production-materials-admin-view.js:byText": {
+  "why": "날짜 바꾸기를 A.mdText 대신 import 한 mdText 로 부른다.",
+  "test": "tests/frontend/production_materials/admin-draw.test.ts::고칠 수 있는 사람이 열면 자재 표와 새 자재 폼이 옛 화면과 같다"
+ },
+ "static/js/production/foms-production-materials-admin-view.js:cell": {
+  "why": "클래스가 없으면 빈 글로 바꾸던 것을 뺐다. 이제 모든 곳에서 클래스 글을 꼭 넘긴다.",
+  "test": "tests/frontend/production_materials/admin-draw.test.ts::고칠 수 있는 사람이 열면 자재 표와 새 자재 폼이 옛 화면과 같다"
+ },
+ "static/js/production/foms-production-materials-admin-view.js:stateText": {
+  "why": "함수 선언을 화살표 함수로 바꾸고, 켜짐 알약과 스위치 가운데 고르는 일은 switchCell 로 모았다.",
+  "test": "tests/frontend/production_materials/admin-draw.test.ts::보기만 하는 사람에게는 고치는 칸 없이 글자만 보인다"
+ },
+ "static/js/production/foms-production-materials-admin-view.js:row": {
+  "why": "고치는 칸(editCells)과 보기만 하는 칸(readCells)을 떼어 냈다. 칸 이름을 data-f 에서 되읽지 않고 saveOnChange 에 바로 넘긴다.",
+  "test": "tests/frontend/production_materials/admin-save.test.ts::이름 · 종류 · 단위를 고치면 바뀐 칸과 보던 때만 보낸다"
+ },
+ "static/js/production/foms-production-materials-admin-view.js:filterBar": {
+  "why": "forEach 를 for of 로 바꾸고 종류 이름을 import 한 label 로 부른다.",
+  "test": "tests/frontend/production_materials/admin-draw.test.ts::종류로 거르면 그 종류만 보이고 줄 번호는 전체 차례 그대로다"
+ },
+ "static/js/production/foms-production-materials-admin-view.js:countText": {
+  "why": "거르는 콜백을 화살표 함수로 적고 받는 값의 형식을 적었다. 세는 방식은 같다.",
+  "test": "tests/frontend/production_materials/admin-draw.test.ts::고칠 수 있는 사람이 열면 자재 표와 새 자재 폼이 옛 화면과 같다"
+ },
+ "static/js/production/foms-production-materials-admin-view.js:table": {
+  "why": "콜백을 화살표 함수로 바꾸고, 줄 번호가 전체 차례라는 설명을 함수 위로 올렸다.",
+  "test": "tests/frontend/production_materials/admin-draw.test.ts::종류로 거르면 그 종류만 보이고 줄 번호는 전체 차례 그대로다"
+ },
+ "static/js/production/foms-production-materials-admin-view.js:freeTable": {
+  "why": "한 줄(freeRow)과 넣기 단추 칸(promoteCell)을 떼어 냈다. 없다는 줄은 불러오기 안내와 함께 쓰는 messageRow 가 만든다.",
+  "test": "tests/frontend/production_materials/admin-save.test.ts::직접 적은 자재를 목록에 넣으면 이름과 단위를 보내고 두 목록을 다시 받는다"
+ },
+ "static/js/production/foms-production-materials-admin.js:message": {
+  "why": "이름을 messageRow 로 바꾸고 표 파일로 옮겼다. 여덟 칸으로 정해 두던 너비를 인자로 받아 직접 적은 자재 표도 함께 쓴다.",
+  "test": "tests/frontend/production_materials/admin-draw.test.ts::목록을 못 받으면 까닭을 알리고 표에 다시 열라고 적는다"
+ },
+ "static/js/production/foms-production-materials-admin.js:tidy": {
+  "why": "견주는 함수를 화살표 함수로 적고 자재 형식을 적었다. 켜진 것이 앞이고 그 안에서 순서 · 번호 차례인 것은 같다.",
+  "test": "tests/frontend/production_materials/admin-save.test.ts::늘 보이기와 쓰기를 끄고 켜면 그 칸만 보내고, 끈 자재는 맨 아래로 간다"
+ },
+ "static/js/production/foms-production-materials-admin.js:bindNewForm": {
+  "why": "단추를 눌렀을 때 하는 일(addMaterial)과 폼 비우기(clearForm)를 떼어 내고, 저장은 Desk 의 add 가 한다.",
+  "test": "tests/frontend/production_materials/admin-save.test.ts::새 자재를 넣으면 적은 것을 모두 보내고 폼을 비운다"
+ }
+}

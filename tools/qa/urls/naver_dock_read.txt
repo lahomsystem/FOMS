@@ -1,0 +1,35 @@
+# 주문 고치기 화면의 네이버 창과 실측 화면의 한꺼번에 발송 띠. tools/qa/fixtures/naver_ingest.py 자료와 함께 쓴다.
+# 비교 시각은 2026-12-16T14:00:00+09:00 이다. 이름표가 없으면 관리자다.
+
+# 추가 상품이 붙은 주문 · 다시 결제한 주문 · 일부만 취소 · 반품 요청 · 취소됐는데 남은 주문
+/edit/2
+/edit/5
+/edit/6
+/edit/7
+/edit/8
+/edit/9
+/edit/11
+/edit/12
+/edit/12?open=1
+/edit/15
+# 네이버 줄이 없는 주문
+/edit/1
+# 보는 사람마다
+@accounting /edit/5
+@sales /edit/6
+@outside /edit/12
+@freelancer /edit/12
+@freelancer /edit/5 => 404
+@viewer /edit/12 => 302
+
+# 실측 화면의 발송 띠
+/erp/measurement
+/erp/measurement?date=2026-12-16
+/erp/measurement?date=2026-12-17
+@cs_manager /erp/measurement?date=2026-12-16
+@sales /erp/measurement?date=2026-12-16
+@outside /erp/measurement?date=2026-12-16
+
+# 네이버 창이 쓰는 저장 주소 하나. 저장한 뒤 같은 창을 다시 본다
+POST /admin/naver-ingest/84/dock-state {"checked": true}
+/edit/5

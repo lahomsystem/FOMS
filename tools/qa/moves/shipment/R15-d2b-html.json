@@ -1,0 +1,15 @@
+{
+  "moves": {
+    "templates/dayoff/admin_bar.html": {
+      "about": "모바일 홈의 휴무 신청 줄. 관리자 · 매니저 · 출고팀 직원에게만 싣는다.",
+      "from": [
+        "templates/shipment/partials/dayoff_admin_home_bar.html:1-10"
+      ]
+    }
+  },
+  "assets": {
+    "css/components/foms-dayoff.css": "dist/dayoff-admin.css",
+    "js/shipment/dayoff-admin-views.js": "dist/dayoff-admin.js",
+    "js/shipment/dayoff-admin.js": ""
+  }
+}

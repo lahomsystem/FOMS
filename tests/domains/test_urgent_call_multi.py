@@ -2,6 +2,7 @@
 import pytest
 
 from models import PartnerOrg
+from tests.support.alerts_paths import patch_target
 from tests.domains.test_urgent_call_global import (  # noqa: F401  # _call · db 는 pytest fixture(시험 인자로만 쓰임)
     DomainSideEffectOutbox, Notification, NotificationEvent, NotificationUserState,
     Order, SecurityLog, User, WRITE_HEADERS, _call, _login, _mk_order, _mk_user, db,
@@ -38,7 +39,7 @@ def test_multi_dedupes_commits_once_and_each_user_acks_own_receipt(client, db, m
     commits, emits = [], []
     original = db.commit
     monkeypatch.setattr(db, 'commit', lambda: (commits.append(True), original())[-1])
-    monkeypatch.setattr('foms.services.notifications.realtime_notifications.emit_erp_notification_to_users',
+    monkeypatch.setattr(*patch_target('urgent_emit'),
                         lambda ids, payload: emits.append((list(ids), payload)))
     response = _multi(client, [aid, bid, aid])
     assert response.status_code == 200, response.get_json()
@@ -86,7 +87,7 @@ def test_one_invalid_target_prevents_all_delivery(client, db, monkeypatch, case,
     bad_id = {'self': sender.id, 'unknown': 999999}.get(case, bad.id)
     _login(client, sender)
     emits = []
-    monkeypatch.setattr('foms.services.notifications.realtime_notifications.emit_erp_notification_to_users',
+    monkeypatch.setattr(*patch_target('urgent_emit'),
                         lambda *args: emits.append(args))
     assert _multi(client, [good.id, bad_id]).status_code == status
     assert db.query(Notification).count() == 0
@@ -95,13 +96,12 @@ def test_one_invalid_target_prevents_all_delivery(client, db, monkeypatch, case,
 
 
 def test_second_outbox_failure_rolls_back_first_recipient_too(client, db, monkeypatch):
-    from foms.api import notifications
-
     sender = _mk_user('multi_sender', '보낸이')
     targets = [_mk_user(f'multi_{i}', f'받는이{i}').id for i in range(2)]
     db.commit()
     _login(client, sender)
-    original = notifications.enqueue_side_effect
+    module, name = patch_target('enqueue_side_effect')
+    original = getattr(module, name)
     count, emits = [], []
 
     def fail_second(*args, **kwargs):
@@ -110,8 +110,8 @@ def test_second_outbox_failure_rolls_back_first_recipient_too(client, db, monkey
             raise RuntimeError('second outbox failure')
         return original(*args, **kwargs)
 
-    monkeypatch.setattr(notifications, 'enqueue_side_effect', fail_second)
-    monkeypatch.setattr('foms.services.notifications.realtime_notifications.emit_erp_notification_to_users',
+    monkeypatch.setattr(module, name, fail_second)
+    monkeypatch.setattr(*patch_target('urgent_emit'),
                         lambda *args: emits.append(args))
     assert _multi(client, targets).status_code == 500
     assert len(count) == 2

@@ -1,0 +1,50 @@
+{# 고객과 연락처, 주소. #}
+<section class="erp-form-section" id="erp-mobile-sec-customer" aria-label="고객 정보">
+    <h3 class="erp-form-section__title"><i class="fas fa-user erp-sec-ico" aria-hidden="true"></i>고객</h3>
+    <div class="field-grid-2">
+        <div class="field erp-mobile-inline">
+            <label class="field__label" for="erp-customer-name">고객명</label>
+            <textarea class="foms-textarea erp-autosize-textarea erp-flex-textarea" id="erp-customer-name" rows="1" data-erp-min-height="40" autocomplete="off" lang="ko"></textarea>
+        </div>
+        <div class="field erp-mobile-inline">
+            <label class="field__label" for="erp-customer-phone">연락처</label>
+            <textarea class="foms-textarea foms-tabular erp-autosize-textarea erp-flex-textarea" id="erp-customer-phone" rows="1" data-erp-min-height="40" autocomplete="tel" inputmode="tel" lang="ko"></textarea>
+        </div>
+    </div>
+    <div class="erp-mobile-toggle-row">
+        <label class="erp-mobile-check" for="erp-manual-phone-input">
+            <input class="form-check-input" type="checkbox" id="erp-manual-phone-input" autocomplete="off">
+            <span>수동입력</span>
+        </label>
+        <button class="foms-btn foms-btn--ghost foms-btn--sm" type="button"
+            data-bs-toggle="collapse" data-bs-target="#erp-collapse-phone-note"
+            aria-expanded="false" aria-controls="erp-collapse-phone-note">
+            <i class="fas fa-chevron-down"></i> 연락처 특이사항
+        </button>
+    </div>
+    <div class="collapse" id="erp-collapse-phone-note">
+        <textarea class="foms-textarea erp-autosize-textarea erp-flex-textarea" id="erp-phone-note" rows="1" data-erp-min-height="40"
+            placeholder="부재중/문자 요청/통화 가능 시간" autocomplete="off" lang="ko"></textarea>
+    </div>
+    <div class="field">
+        <label class="field__label" for="erp-address">주소</label>
+        <div class="field__addon">
+            <textarea class="foms-textarea erp-autosize-textarea erp-flex-textarea" id="erp-address" rows="1" data-erp-min-height="40"
+                placeholder="주소 입력 또는 찾기" autocomplete="off" lang="ko"></textarea>
+            <button class="foms-btn foms-btn--secondary erp-mobile-square-action" type="button"
+                id="erp-address-search-btn" aria-label="주소 찾기">
+                <i class="fas fa-search"></i>
+                <span class="visually-hidden">찾기</span>
+            </button>
+        </div>
+        <button class="foms-btn foms-btn--ghost foms-btn--sm collapsed" id="erp-collapse-address-note-btn" type="button"
+            data-bs-toggle="collapse" data-bs-target="#erp-collapse-address-note"
+            aria-expanded="false" aria-controls="erp-collapse-address-note">
+            <i class="fas fa-chevron-down"></i> 주소 특이사항
+        </button>
+        <div class="collapse" id="erp-collapse-address-note">
+            <textarea class="foms-textarea erp-autosize-textarea erp-flex-textarea" id="erp-address-note" rows="1" data-erp-min-height="40"
+                placeholder="주차/출입/엘리베이터/경비실" autocomplete="off" lang="ko"></textarea>
+        </div>
+    </div>
+</section>

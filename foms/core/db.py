@@ -1,4 +1,4 @@
-"""지금 요청의 DB 세션과, 서버 여러 대 가운데 한 곳만 일하게 하는 잠금."""
+"""지금 요청의 DB 세션, 따로 커밋하는 짧은 세션, 서버 여러 대 가운데 한 곳만 일하게 하는 잠금."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from contextlib import contextmanager
 from sqlalchemy import text
 from sqlalchemy.engine import Connection
 from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy.orm import Session, scoped_session
+from sqlalchemy.orm import Session, scoped_session, sessionmaker
 
 from db import Base, db_session, engine
 from db import get_db as _get_db
@@ -27,6 +27,7 @@ __all__ = [
     "hold_lock",
     "is_lock_wait_timeout",
     "lock_wait_timeout_payload",
+    "new_session",
 ]
 
 logger = logging.getLogger(__name__)
@@ -35,6 +36,7 @@ logger = logging.getLogger(__name__)
 _ODD_LOCK_NAMES = {"naver_settle_sync": "foms.naver_settle_sync.run"}
 
 _local_locks: dict[str, threading.Lock] = {}
+_new_session = sessionmaker(bind=engine)
 
 
 def get_db() -> scoped_session:
@@ -57,6 +59,16 @@ def get_estimate_db() -> scoped_session:
     """
     current_company()
     return _get_estimate_db()
+
+
+def new_session() -> Session:
+    """지금 하는 저장과 따로 커밋하는 짧은 세션을 연다. 요청 밖에서 도는 일도 쓰고, 다 쓰면 부르는 쪽이 닫는다.
+
+    Raises:
+        LookupError: 지금 회사가 등록되지 않은 번호일 때.
+    """
+    current_company()
+    return _new_session()
 
 
 @contextmanager

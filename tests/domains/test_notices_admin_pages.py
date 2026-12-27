@@ -20,6 +20,7 @@ from werkzeug.security import generate_password_hash
 from db import db_session
 from foms.services.datetime_kst import now_utc_naive
 from models import Notice, User
+from tests.support import notice_board_paths as notice_paths
 
 ROOT = Path(__file__).resolve().parents[2]
 TEMPLATES = [ROOT / "templates/admin/notices" / name for name in ("list.html", "form.html", "status.html")]
@@ -90,9 +91,16 @@ def test_form_page_has_chip_count_mode_period_and_preview_hooks(client):
                  'data-preview-side="both"', 'data-preview-popup', 'data-preview-list'):
         assert hook in page, hook
     assert page.count('type="datetime-local"') == 2
-    assert re.search(r'/static/js/admin/notices-form\.js\?v=[0-9a-f]{12}', page)
-    assert re.search(r'/static/css/contexts/admin/notices\.css\?v=[0-9a-f]{12}', page)
+    assert _loads(page, notice_paths.admin_form_script)
+    assert _loads(page, notice_paths.admin_style)
     assert _data_attr(page, "data-notice") == {}
+
+
+def _loads(page: str, name: str) -> bool:
+    """스크립트나 CSS 를 싣는지 본다. 옛 파일은 판 번호까지, 빌드해야 생기는 dist 파일은 이름까지 본다."""
+    version = "" if name.startswith("dist/") else r"\?v=[0-9a-f]{12}"
+    tag = "link" if name.endswith(".css") else "script"
+    return bool(re.search(rf"<{tag}[^>]*/static/{re.escape(name)}{version}", page))
 
 
 def test_list_and_status_pages_load_their_scripts(client):
@@ -100,7 +108,7 @@ def test_list_and_status_pages_load_their_scripts(client):
     notice_id = _notice()
     page = client.get("/admin/notices").get_data(as_text=True)
     assert "data-notice-list" in page and 'href="/admin/notices/new"' in page
-    assert re.search(r'/static/js/admin/notices-list\.js\?v=[0-9a-f]{12}', page)
+    assert _loads(page, notice_paths.admin_list_script)
 
     status = client.get(f"/admin/notices/{notice_id}/status")
     assert status.status_code == 200
@@ -109,7 +117,7 @@ def test_list_and_status_pages_load_their_scripts(client):
     assert 'data-status-tab="staff"' in body and 'data-status-tab="partner"' in body
     assert re.search(r'data-status-only-pending\s+checked', body), "'안 한 사람만' 은 기본으로 켠다"
     assert "<progress" in body and "11월 연휴 배송 &lt;안내&gt;" in body
-    assert re.search(r'/static/js/admin/notices-status\.js\?v=[0-9a-f]{12}', body)
+    assert _loads(body, notice_paths.admin_status_script)
 
 
 def test_edit_page_carries_current_values_and_hides_deleted(client):

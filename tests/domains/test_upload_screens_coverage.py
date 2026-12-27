@@ -40,22 +40,67 @@ EXEMPT = {
     "static/js/runtime/save-image.js": "화면을 갈무리한 PNG 한 장을 10분 맡겼다 그대로 내려받는다(줄이면 저장한 그림이 흐려진다, 서버도 PNG 만 받는다)",
     "static/js/runtime/upload-progress.js": "줄이기를 맡은 공용 스크립트 자신이다(화면 시험마다 함께 싣는다)",
     "static/js/partner/partner-upload-shrink.js": "협력사 화면의 줄이기 스크립트 자신이다(협력사 화면 시험에 함께 싣는다)",
+    "frontend/notice_board/admin/images.ts": "공지 그림은 서버가 다시 그린다(foms/areas/notice_board/service/images.py 가 긴 변 맞춰 LANCZOS 로 줄임)",
+    "frontend/construction_home/gate/signature.ts": "손님 서명을 그린 PNG 한 장이다(사진이 아니고 획이 흐려지지 않게 그대로 보낸다)",
     "frontend/partner_admin/price-list/import.ts": "협력사 단가표 HTML 파일만 받는다(accept .html)",
+    "frontend/production_floor/board/inspect-upload.ts": "최종 검수 사진은 하자 다툼 때 보는 증거라 줄이지 않고 원본을 보낸다(설계서 2026-12-23)",
+    "frontend/production_floor/board/inspect-upload-cells.ts": "사진 고르는 칸을 그리기만 한다(보내는 일은 inspect-upload.ts)",
+    "frontend/ship_setup/logos.ts": "발주사 로고 파일이다(서버가 2MB 넘으면 거절한다)",
     "frontend/partner_portal/upload/shrink.ts": "협력사 새 화면의 줄이기 조각 자신이다(부르는 곳은 SHRUNK_NOT_DRIVEN 에 있다)",
     "frontend/shell/bridges/photos.ts": "공용 올리기 스크립트로 넘기는 다리라 줄이기는 그 스크립트가 한다",
+    "frontend/order_edit/estimate/send.ts": "견적서 화면을 갈무리한 PNG 한 장이다(서버도 image/png 만 받는다)",
 }
 
 # 화면째 모는 시험이 없는 화면이 있다. 대신 줄이기를 맡긴 글자를 (파일, 글자 모양)으로 붙든다.
 SHRUNK_NOT_DRIVEN = {
+    # 줄이기는 두 파일이 부르는 공용 올리기 스크립트가 한다.
+    "frontend/as_board/outside.ts": ("frontend/as_board/outside.ts", r"=> ask\('fomsUploadOrderAttachmentsBatch'\)"),
+    "frontend/as_board/reintake-submit.ts": ("frontend/as_board/reintake-submit.ts", r"const result = await upload\(\{"),
     "static/js/cs-agent/edit-detail.js": ("static/js/cs-agent/edit-detail.js", r"var blob = await shrink\(files\[i\]\)"),
+    "frontend/as_installer/verdict-save.ts": ("frontend/as_installer/verdict-save.ts", r"await uploadPhotos\(\{"),
     "frontend/assistant/send/edit_save.ts": ("frontend/assistant/send/edit_detail.ts", r"const blob = await shrink\(files\[i\]"),
     "frontend/completion/lib/photo-upload.ts": ("frontend/completion/lib/photo-upload.ts", r"window\.fomsUploadOrderAttachmentsBatch\?\.\("),
+    "frontend/measure_form/photos.ts": ("frontend/measure_form/photos.ts", r"await shrinkOne\(file, plan\.category\)"),
+    "frontend/construction_home/gate/photos.ts": ("frontend/construction_home/gate/photos.ts", r"await uploadPhotos\(options\)"),
+    "frontend/construction_home/site/as-photos.ts": ("frontend/construction_home/site/as-photos.ts", r"await uploadPhotos\(\{"),
+    "frontend/construction_home/work/upload.ts": ("frontend/construction_home/work/upload.ts", r"await uploadPhotos\(\{"),
     "frontend/my_tasks/actions/call.ts": ("frontend/my_tasks/actions/upload.ts", r"await uploadOne\(orderId, folder, file,"),
     "frontend/my_tasks/actions/upload.ts": ("frontend/my_tasks/actions/upload.ts", r"const shrink = window\.fomsPrepareUploadFiles;"),
+    "frontend/production_floor/actions/defect-report-send.ts": ("frontend/production_floor/actions/defect-report-send.ts", r"await uploadPhotos\(\{"),
+    "frontend/production_floor/pen/request-photos.ts": ("frontend/production_floor/pen/request-photos.ts", r"const file = await shrink\(original\)"),
+    "frontend/remake/report/photos.ts": ("frontend/remake/report/photos.ts", r"await uploadPhotos\(\{"),
     "frontend/partner_portal/order/as-receive-send.ts": ("frontend/partner_portal/order/as-receive-send.ts", r"await shrinkFile\(file\)"),
     "frontend/partner_portal/order/forms.ts": ("frontend/partner_portal/order/forms.ts", r"await shrinkForm\(form\)"),
     "frontend/partner_portal/upload/send.ts": ("frontend/partner_portal/upload/send.ts", r"await shrinkFile\(original,"),
 }
+
+# 화면 시험이 vitest 에 있는 새 화면: 파일 → (줄이기를 맡기는 파일, 글자 모양, 그 파일을 모는 vitest 파일, 싣는 글)
+_EDIT, _NEW = "tests/frontend/order_edit/", "tests/frontend/order_new/"
+_BLUEPRINT = ("frontend/order_edit/page/blueprint.ts", r"ask<Shrink>\('compressImageFile'\)\?\.\(file,",
+              _EDIT + "e2h-b.test.ts", "order_edit/page/blueprint'")
+VITEST_DRIVEN = {
+    "frontend/order_detail/panel/drawing-upload.ts": (
+        "frontend/order_detail/panel/drawing-upload.ts", r"await prepare\(files\)",
+        "tests/frontend/order_detail/d3b-drawing.test.ts", "drawing-gateway-upload"),
+    "frontend/order_edit/page/blueprint.ts": _BLUEPRINT,
+    "frontend/order_edit/page/blueprint-send.ts": _BLUEPRINT,  # 부르는 blueprint.ts 가 줄여서 넘긴다
+    "frontend/order_edit/shared/as-receive-upload.ts": (
+        "frontend/order_edit/shared/as-receive-upload.ts", r"await shrink\(file, \{ quality: 0\.8",
+        _EDIT + "e3-5-both.ts", "order_edit/shared/as-receive'"),
+    "frontend/order_edit/shared/attachment-pending.ts": (
+        "frontend/order_edit/shared/attachment-pending.ts", r"ask<UploadScript>\('fomsUploadOrderAttachmentsBatch'\)",
+        _EDIT + "e3-7-both.ts", "order_edit/shared/attachment-upload'"),
+    "frontend/order_new/send/attachments.ts": (
+        "frontend/order_new/send/attachments.ts", r"compress\(raw, \{ quality: 0\.8",
+        _NEW + "n5b-run.ts", "order_new/send/attachments'"),
+}
+SHRUNK_NOT_DRIVEN.update({name: row[:2] for name, row in VITEST_DRIVEN.items()})
+
+
+@pytest.mark.parametrize("name", sorted(VITEST_DRIVEN))
+def test_vitest_driven_screen_keeps_its_test(name: str) -> None:
+    test_file, loads = VITEST_DRIVEN[name][2:]
+    assert loads in (ROOT / test_file).read_text(encoding="utf-8"), f"{name}: 이 파일을 몰던 vitest 시험이 없어졌다 — {test_file}"
 
 
 def _upload_texts():

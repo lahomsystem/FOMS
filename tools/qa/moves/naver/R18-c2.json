@@ -37,9 +37,9 @@
     "foms/services/integrations/naver_commerce/client.py:default_token_cache",
     "foms/services/integrations/naver_commerce/client.py:build_signature",
     "foms/services/integrations/naver_commerce/client.py:iter_time_windows",
-    "foms/services/integrations/naver_commerce/client.py:_format_ts",
-    "foms/services/integrations/naver_commerce/client.py:_header_text",
-    "foms/services/integrations/naver_commerce/client.py:_header_int"
+    "foms/services/integrations/naver_commerce/client.py:_format_ts as format_ts",
+    "foms/services/integrations/naver_commerce/client.py:_header_text as header_text",
+    "foms/services/integrations/naver_commerce/client.py:_header_int as header_int"
    ]
   },
   "foms/areas/naver/service/client.py": {
@@ -67,7 +67,9 @@
  "keep_calling": {
   "db:get_db": "foms.core.db:get_db",
   "foms.web.auth:login_required": "foms.core.auth:login_required",
-  "foms.web.auth:log_access": "foms.core.auth:log_access"
+  "foms.web.auth:log_access": "foms.core.auth:log_access",
+  "foms.services.jobs.queue": "foms.core.jobs",
+  "foms.web.auth:role_required": "foms.core.auth:role_required"
  },
  "lift_imports": true,
  "drop_decorators": [

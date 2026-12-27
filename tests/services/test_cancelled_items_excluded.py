@@ -26,7 +26,7 @@ def test_production_first_item_and_label_skip_cancelled():
 
 
 def test_shipment_visible_items_and_units_skip_cancelled():
-    from foms.services.shipment_dashboard_helpers import order_spec_units, visible_items_for_dates
+    from tests.support.ship_assign_paths import order_spec_units, visible_items_for_dates
     order = SimpleNamespace(structured_data=_sd(), is_erp_order=True, construction_date=None)
     assert [it["product_name"] for it in visible_items_for_dates(order)] == ["몰딩 여닫이장"]
     only_keep = SimpleNamespace(structured_data={"items": [dict(KEEP)]}, is_erp_order=True)

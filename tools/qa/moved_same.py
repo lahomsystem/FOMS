@@ -115,10 +115,14 @@ def _lines(path: Path, places: tuple[str, ...], suffixes: tuple[str, ...]) -> fr
 
 
 def without_unions(tables: list[MoveTable]) -> list[MoveTable]:
-    """줄이 모두 더 작은 표들에 있는 합본을 뺀다. 같은 함수의 까닭을 두 곳에 적지 않게 한다."""
+    """줄이 모두 더 작은 표들에 있는 합본을 뺀다. 같은 함수의 까닭을 두 곳에 적지 않게 한다.
+
+    작은 표가 하나뿐이면 합본과 줄 수가 같다. 그때는 이름의 차례로 가른다. 윈도우의 Path 는 대문자와 소문자를 한 글자로 보아
+    리눅스와 차례가 다르므로 글자로 견준다.
+    """
     known: set[tuple[str, str]] = set()
     chosen = []
-    for table in sorted(tables, key=lambda one: (len(one.lines), one.path)):
+    for table in sorted(tables, key=lambda one: (len(one.lines), one.path.as_posix())):
         if not table.lines <= known:
             chosen.append(table)
             known |= table.lines

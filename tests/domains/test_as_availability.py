@@ -9,7 +9,7 @@ import pytest
 
 from db import db_session
 from models import Order
-from foms.services.orders.as_availability import (
+from tests.support.as_visits_paths import (
     as_availability_label,
     get_as_availability,
     normalize_as_availability,

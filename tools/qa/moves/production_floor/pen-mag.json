@@ -1,0 +1,91 @@
+{
+  "moves": {
+    "frontend/production_floor/pen/mag-view.ts": {
+      "from": [
+        "static/js/production/foms-production-pen-mag.js:locked as isLocked",
+        "static/js/production/foms-production-pen-mag.js:clamp as moveFrame",
+        "static/js/production/foms-production-pen-mag.js:draw as drawFrame",
+        "static/js/production/foms-production-pen-mag.js:layout",
+        "static/js/production/foms-production-pen-mag.js:paintPad",
+        "static/js/production/foms-production-pen-mag.js:follow",
+        "static/js/production/foms-production-pen-mag.js:start as placeFrame",
+        "static/js/production/foms-production-pen-mag.js:toBase as boardPoint"
+      ]
+    },
+    "frontend/production_floor/pen/mag-drag.ts": {
+      "from": [
+        "static/js/production/foms-production-pen-mag.js:grab",
+        "static/js/production/foms-production-pen-mag.js:onStage as dragFrame",
+        "static/js/production/foms-production-pen-mag.js:onTouch as holdFinger"
+      ]
+    },
+    "frontend/production_floor/pen/mag-fwd.ts": {
+      "from": [
+        "static/js/production/foms-production-pen-mag-fwd.js:wetArrow as drawWet",
+        "static/js/production/foms-production-pen-mag-fwd.js:fitText as keepInside"
+      ]
+    },
+    "frontend/production_floor/pen/mag-write.ts": {
+      "from": [
+        "static/js/production/foms-production-pen-mag.js:FWD_ID as FORWARD_ID",
+        "static/js/production/foms-production-pen-mag.js:thin",
+        "static/js/production/foms-production-pen-mag.js:padPt as padPoint",
+        "static/js/production/foms-production-pen-mag.js:forward",
+        "static/js/production/foms-production-pen-mag.js:wet as drawWet",
+        "static/js/production/foms-production-pen-mag.js:erase",
+        "static/js/production/foms-production-pen-mag.js:padDown as begin",
+        "static/js/production/foms-production-pen-mag.js:padMove",
+        "static/js/production/foms-production-pen-mag.js:padUp"
+      ]
+    },
+    "frontend/production_floor/pen/mag.ts": {
+      "from": [
+        "static/js/production/foms-production-pen-mag.js:ZOOM",
+        "static/js/production/foms-production-pen-mag.js:cur as current",
+        "static/js/production/foms-production-pen-mag.js:bound as heard",
+        "static/js/production/foms-production-pen-mag.js:loop as watch",
+        "static/js/production/foms-production-pen-mag.js:shut as lockButtons",
+        "static/js/production/foms-production-pen-mag.js:setZoom",
+        "static/js/production/foms-production-pen-mag.js:setOn as turn",
+        "static/js/production/foms-production-pen-mag.js:onClick",
+        "static/js/production/foms-production-pen-mag.js:attach"
+      ]
+    },
+    "frontend/production_floor/pen/pen-bar.ts": {
+      "from": [
+        "static/js/production/foms-production-pen.js:toastTimer",
+        "static/js/production/foms-production-pen.js:q as part",
+        "static/js/production/foms-production-pen.js:say",
+        "static/js/production/foms-production-pen.js:bars as showBar",
+        "static/js/production/foms-production-pen.js:put",
+        "static/js/production/foms-production-pen.js:press",
+        "static/js/production/foms-production-pen.js:sync as syncBar"
+      ]
+    },
+    "frontend/production_floor/pen/pen-send.ts": {
+      "from": [
+        "static/js/production/foms-production-pen.js:NOTES",
+        "static/js/production/foms-production-pen.js:MAX_BYTES as MAX_LETTERS",
+        "static/js/production/foms-production-pen.js:REFUSE",
+        "static/js/production/foms-production-pen.js:load as loadNote",
+        "static/js/production/foms-production-pen.js:send"
+      ]
+    },
+    "frontend/production_floor/pen/pen-card.ts": {
+      "from": [
+        "static/js/production/foms-production-pen.js:setNote as markCards"
+      ]
+    },
+    "frontend/production_floor/pen/pen.ts": {
+      "from": [
+        "static/js/production/foms-production-pen.js:cur as current",
+        "static/js/production/foms-production-pen.js:leave",
+        "static/js/production/foms-production-pen.js:cancel",
+        "static/js/production/foms-production-pen.js:done as finishSave",
+        "static/js/production/foms-production-pen.js:save",
+        "static/js/production/foms-production-pen.js:bind as listen",
+        "static/js/production/foms-production-pen.js:start"
+      ]
+    }
+  }
+}

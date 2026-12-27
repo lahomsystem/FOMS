@@ -1,0 +1,126 @@
+{
+  "templates/orders/partials/estimate_pane.html": {
+    "why": "화면에 적어 둔 스타일을 frontend/order_edit/estimate/estimate-*.css 네 파일로 꺼냈다. 인감의 onerror 는 estimate/stamp.ts 로 옮겼고, 로고 주소 둘과 로고 설명글은 회사 값에서 읽는다. 보이는 글과 태그 차례는 같다",
+    "test": "tests/areas/order_edit/test_same_e7h.py"
+  },
+  "templates/orders/partials/edit_order_body.html": {
+    "why": "300줄을 넘어 탭 이름 · 일반 주문 폼 · 지방 주문 진행 · 도면 탭을 조각으로 나눴다. 본문에 적힌 스타일은 frontend/order_edit/page/edit-order-body.css 로 꺼냈고, 스크립트에 넘기던 값은 화면의 data-* 에 적는다. 자동 저장의 화면 가르기 스크립트는 주문서 묶음에 들어 있어 뺐다. 보이는 글과 태그 차례는 같다",
+    "test": "tests/areas/order_edit/test_same_e1h.py"
+  },
+  "templates/orders/partials/edit_order_body.html:107-479": {
+    "why": "숨김과 막대 높이를 클래스로 바꾸고, 안내 글의 상담팀 이름은 회사 값에서 읽는다. 그려진 글은 같다",
+    "test": "tests/areas/order_edit/test_same_e1h.py"
+  },
+  "templates/orders/partials/edit_order_body.html:358-464": {
+    "why": "진행 막대의 높이와 처음 너비를 클래스로 바꿨다. 나머지는 같다",
+    "test": "tests/areas/order_edit/test_same_e1h.py"
+  },
+  "templates/orders/partials/edit_order_body.html:515-575": {
+    "why": "화면에 적힌 단추 동작은 frontend/order_edit/page/blueprint-tab.ts 로, 스타일은 클래스로 옮겼다. 보이는 글과 태그는 같다",
+    "test": "tests/frontend/order_edit/e1h.test.ts"
+  },
+  "templates/orders/partials/erp_order_js.html": {
+    "why": "주문서 묶음에 든 스크립트와 값 스크립트를 빼고 묶음 한 줄로 바꿨다. 값은 화면의 data-* 에서 읽는다. 단계 옮기기 스크립트는 실리자마자 직원의 권한을 읽으므로 묶음 뒤에 둔다. 남은 스크립트의 차례는 같다",
+    "test": "tests/areas/order_edit/test_same_e1h.py"
+  },
+  "templates/partials/shared/foms_order_detail_fragment.html": {
+    "why": "새 조각을 부르고, 나란히 보는 화면이라는 표시를 먼저 적는다. 그려지는 것은 같다",
+    "test": "tests/areas/order_edit/test_same_e1h.py"
+  },
+  "templates/orders/partials/order_detail_split_panel.html": {
+    "why": "새 조각을 부르고, 나란히 보는 화면이라는 표시를 먼저 적는다. 그려지는 것은 같다",
+    "test": "tests/areas/order_edit/test_same_e1h.py"
+  },
+  "static/css/orders/erp-edit-embedded.css": {
+    "why": "묶음의 CSS 는 다른 화면에도 실리므로 주문 고치기 화면 안으로 좁혔다. important 는 선택자의 힘으로 바꾸고, 바깥의 important 를 이겨야 하는 네 곳만 남겼다. 먹는 값은 같다",
+    "test": "tests/areas/order_edit/test_same_e1h.py"
+  },
+  "static/css/orders/erp-items-master-detail.css:1-321": {
+    "why": "감춘 항목 규칙의 !important 를 뺐다. 선택자가 더 세서 보이는 모양은 같고, 크로미움에서 옛것과 견줬다.",
+    "test": "tests/areas/order_edit/test_same_e5c.py::test_rules_keep_their_order_and_values"
+  },
+  "static/css/orders/erp-wdc-split.css": {
+    "why": "선택자만으로 이기는 자리 다섯 곳의 !important 를 뺐다. 크로미움에서 PC 와 휴대폰 너비로 옛것과 견줬다.",
+    "test": "tests/areas/order_edit/test_same_e5c.py::test_rules_keep_their_order_and_values"
+  },
+  "templates/orders/partials/as_drift_banner.html": {
+    "why": "설명글을 새로 쓰고, 싣는 스크립트를 새 묶음으로 바꿨다. 나오는 화면은 그대로다",
+    "test": "tests/areas/order_edit/test_same_e8c.py::test_banner_draws_the_same"
+  },
+  "templates/orders/edit_order.html": {
+    "why": "첫 스크립트의 앞 절반을 frontend/order_edit/page/ 의 다섯 파일로 옮기고, 저장된 실측시간은 #edit-order-page 의 data-measurement-time 으로 넘긴다. 바로 올리기 값은 #erp-order-config 에서, escapeHtml 과 adjustTextareaHeight 는 shared 에서 내놓는다. 나머지 줄은 같다",
+    "test": "tests/areas/order_edit/test_same_e2h_a.py"
+  },
+  "static/css/orders/erp-name-chips.css": {
+    "why": "원래 입력칸을 숨기는 줄의 우선 표시를 뺐다. 빼기 전후를 브라우저에서 견줘 보니 화면이 같았다",
+    "test": "tests/areas/order_edit/test_same_e6c.py"
+  },
+  "templates/orders/partials/erp_order_tab.html": {
+    "why": "300줄을 넘어 자리마다 조각으로 나눴다. 적어 둔 스타일은 frontend/order_edit/page/order-tab.css 로 꺼냈고, 견적서와 창은 새 조각을 부른다. 그려진 글과 태그 차례는 같다",
+    "test": "tests/areas/order_edit/test_same_e3h_a.py"
+  },
+  "templates/orders/partials/erp_order_tab.html:42-80": {
+    "why": "안내 띠를 숨기던 스타일을 클래스로 바꿨다. 나머지는 같다",
+    "test": "tests/areas/order_edit/test_same_e3h_a.py"
+  },
+  "templates/orders/partials/erp_order_tab.html:103-162": {
+    "why": "지방주문 도움말의 상담팀 이름을 회사 값에서 읽는다. 그려진 글은 같다",
+    "test": "tests/areas/order_edit/test_same_e3h_a.py"
+  },
+  "templates/orders/partials/erp_order_tab.html:163-229": {
+    "why": "자사 공장과 상담팀 이름을 회사 값에서 읽는다. 그려진 글은 같다",
+    "test": "tests/areas/order_edit/test_same_e3h_a.py"
+  },
+  "templates/orders/partials/erp_order_tab.html:306-399": {
+    "why": "부르는 조각의 자리만 새 폴더로 바꿨다. 그 조각은 옛것과 글자까지 같다",
+    "test": "tests/areas/order_edit/test_same_e3h_a.py"
+  },
+  "templates/orders/partials/erp_order_tab.html:455-522": {
+    "why": "스타일을 클래스로 바꾸고, 결제 확인 단추의 동작은 frontend/order_edit/page/payment-buttons.ts 로 옮겼다. 금액 줄 셋에 적혀 있던 display: none 은 부트스트랩의 d-flex 에 져서 먹지 않던 것이라 뺐다. 보이는 모양은 같다",
+    "test": "tests/areas/order_edit/test_same_e3h_a.py"
+  },
+  "templates/orders/partials/erp_order_tab.html:580-617": {
+    "why": "첨부 상자의 스타일을 클래스로 바꿨다. 나머지는 같다",
+    "test": "tests/areas/order_edit/test_same_e3h_a.py"
+  },
+  "templates/orders/partials/erp_order_tab.html:635-668": {
+    "why": "맨 위에 이 조각이 무엇인지 알리는 설명 한 줄을 더했다. 나머지는 글자까지 같다",
+    "test": "tests/areas/order_edit/test_same_e3h_a.py"
+  },
+  "templates/orders/partials/erp_order_tab.html:671-828": {
+    "why": "맨 위에 이 조각이 무엇인지 알리는 설명 한 줄을 더했다. 나머지는 글자까지 같다",
+    "test": "tests/areas/order_edit/test_same_e3h_a.py"
+  },
+  "templates/orders/partials/erp_order_tab_mobile.html": {
+    "why": "300줄을 넘어 자리마다 조각으로 나눴다. PUSH 창 둘은 새 조각을 부른다. 그려진 글과 태그 차례는 같다",
+    "test": "tests/areas/order_edit/test_same_e3h_b.py"
+  },
+  "templates/orders/partials/erp_order_tab_mobile.html:31-61": {
+    "why": "안내 띠를 숨기던 스타일을 클래스로 바꿨다. 나머지는 같다",
+    "test": "tests/areas/order_edit/test_same_e3h_b.py"
+  },
+  "templates/orders/partials/erp_order_tab_mobile.html:218-308": {
+    "why": "금액 줄을 숨기던 스타일과 결제 확인 단추의 스타일을 클래스로 바꾸고, 단추의 동작은 frontend/order_edit/page/payment-buttons.ts 로 옮겼다. 보이는 모양은 같다",
+    "test": "tests/areas/order_edit/test_same_e3h_b.py"
+  },
+  "templates/orders/partials/erp_order_tab_mobile.html:310-361": {
+    "why": "첨부 진행 막대의 스타일을 클래스로 바꿨다. 나머지는 같다",
+    "test": "tests/areas/order_edit/test_same_e3h_b.py"
+  },
+  "templates/orders/partials/erp_order_tab_mobile.html:363-473": {
+    "why": "자사 공장과 상담팀 이름을 회사 값에서 읽는다. 그려진 글은 같다",
+    "test": "tests/areas/order_edit/test_same_e3h_b.py"
+  },
+  "templates/orders/partials/erp_order_tab_mobile.html:475-542": {
+    "why": "지방주문 도움말의 상담팀 이름을 회사 값에서 읽고, 접수인 칸은 새 조각을 부른다. 그려진 글은 같다",
+    "test": "tests/areas/order_edit/test_same_e3h_b.py"
+  },
+  "templates/orders/partials/erp_order_tab_mobile.html:594-628": {
+    "why": "HTML 주석을 이 조각이 무엇인지 알리는 설명 한 줄로 바꿨다. 나머지는 글자까지 같다",
+    "test": "tests/areas/order_edit/test_same_e3h_b.py"
+  },
+  "templates/orders/partials/erp_order_tab_mobile.html:630-787": {
+    "why": "HTML 주석을 이 조각이 무엇인지 알리는 설명 한 줄로 바꾸고 설명글을 다시 썼다. 태그와 글은 같다",
+    "test": "tests/areas/order_edit/test_same_e3h_b.py"
+  }
+}

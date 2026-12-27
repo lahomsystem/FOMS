@@ -9,6 +9,7 @@ from flask import request
 from sqlalchemy.exc import SQLAlchemyError
 
 from foms.areas.crew_pay.routes.access import accounting_month, fail, ok
+from foms.areas.crew_pay.service.day_closing import attach_day_closes
 from foms.areas.crew_pay.service.line_tick_view import attach_ticks
 from foms.areas.crew_pay.service.month_extras import STATUS_FILTERS
 from foms.areas.crew_pay.service.month_view import month_issues, month_view
@@ -39,6 +40,7 @@ def api_month():
         settings = load_settings(db)[1]
         attach_phones(db, data.get("people"), settings)   # 회계 화면의 [기사님께 전화] — 폰 쪽 자료에는 넣지 않는다
         attach_ticks(db, month, data.get("people"), settings)   # 회계 체크 — 셈 · 지문 · 사본이 끝난 뒤에 붙여 돈에 닿지 않는다
+        attach_day_closes(db, month, data, day, whole=worker is None and status == "all")
     except SQLAlchemyError:
         db.rollback()
         logger.exception("[INSTALLER_PAY] 달 자료 읽기 실패 month=%s", month)

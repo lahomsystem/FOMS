@@ -1,0 +1,59 @@
+{
+  "moves": {
+    "frontend/board/phone/load.ts": {
+      "about": "휴대폰 현황판의 자료를 받아 온다.",
+      "from": [
+        "static/js/foms/mobile-tower.js:getJson",
+        "static/js/foms/mobile-tower.js:warn"
+      ]
+    },
+    "frontend/board/phone/day-sheet.ts": {
+      "about": "그날 현장 시트. 하루씩 넘기고 현장 종류로 거른다.",
+      "from": [
+        "static/js/foms/mobile-tower.js:shiftIso",
+        "static/js/foms/mobile-tower.js:setTabActive",
+        "static/js/foms/mobile-tower.js:setCounts",
+        "static/js/foms/mobile-tower.js:loadDay",
+        "static/js/foms/mobile-tower.js:openSheet",
+        "static/js/foms/mobile-tower.js:closeSheet"
+      ]
+    },
+    "frontend/board/phone/start.ts": {
+      "about": "휴대폰 현황판에서 누르는 것을 받는다.",
+      "from": [
+        "static/js/foms/mobile-tower.js:bindTower as start",
+        "static/js/foms/mobile-tower.js:initTower as startTower"
+      ]
+    },
+    "frontend/board/phone/colors.ts": {
+      "about": "달력의 칸 색 기준을 고치는 시트. 관리자와 팀장이 고치고 모든 직원이 같은 색을 본다.",
+      "from": [
+        "static/js/foms/mobile-tower-colors.js:state",
+        "static/js/foms/mobile-tower-colors.js:sheetEl",
+        "static/js/foms/mobile-tower-colors.js:showError",
+        "static/js/foms/mobile-tower-colors.js:fill",
+        "static/js/foms/mobile-tower-colors.js:endpoint",
+        "static/js/foms/mobile-tower-colors.js:load",
+        "static/js/foms/mobile-tower-colors.js:open",
+        "static/js/foms/mobile-tower-colors.js:close",
+        "static/js/foms/mobile-tower-colors.js:readMan",
+        "static/js/foms/mobile-tower-colors.js:save",
+        "static/js/foms/mobile-tower-colors.js:reloadCalendar"
+      ]
+    },
+    "frontend/board/phone/calendar.ts": {
+      "about": "월간 현장 달력. 달을 넘기면 달력만 새로 받아 갈아 끼운다.",
+      "from": [
+        "static/js/foms/mobile-tower.js:markActiveCell",
+        "static/js/foms/mobile-tower.js:loadMonth",
+        "static/js/foms/mobile-tower.js:currentMonth as reloadMonth"
+      ]
+    },
+    "frontend/board/phone/tower.ts": {
+      "about": "휴대폰 현황판 하나의 자리와 지금 상태.",
+      "from": [
+        "static/js/foms/mobile-tower.js:mineQuery"
+      ]
+    }
+  }
+}

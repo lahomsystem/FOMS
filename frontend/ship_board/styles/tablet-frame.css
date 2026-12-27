@@ -1,0 +1,430 @@
+/* 태블릿 가로에서 PC 표를 숨기고 하루 출고표(templates/ship_board/tablet_grid.html)를 보인다.
+   표의 모양은 tablet-grid.css 가 맡는다. */
+@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
+
+  /* --- PC 표 숨기기: 부트스트랩의 .table-responsive 를 이기도록 강제로 적는다. --- */
+  body.erp-mobile-v2-layout .erp-dashboard-shipment .shipment-table-wrapper {
+    display: none !important; /* noqa: FOMS1 — 공용 모양과의 세기 차례가 여기에 걸려 있다 */
+  }
+
+  /* --- 하루 출고표 보이기 --- */
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid-wrap {
+    display: block;
+  }
+}
+
+/* 태블릿 가로의 위 줄 · 왼쪽 남은 자수 띠 · PC 머리 숨기기.
+   아래 규칙은 모두 태블릿 가로 조건과 출고 화면 뿌리 안에 있어 PC · 휴대폰 · 태블릿 세로에는 먹지 않는다.
+   다른 화면에서 숨기는 규칙을 먼저 두고, 보이는 규칙을 뒤에 둔다. */
+
+/* 태블릿 가로가 아닌 화면에서는 태블릿에만 있는 것을 숨긴다. 뒤의 규칙이 다시 보이게 하므로 차례를 바꾸지 않는다.
+   PC 표의 묶음 머리 줄은 어느 화면에서도 보이지 않는다. */
+.foms-ship-pcbar,
+.foms-ship-pcbar__filter,
+.foms-ship-cap-strip,
+.foms-tablet-shipgrid-wrap { display: none; }
+#shipment-dashboard-table tbody tr.shipment-grp-row { display: none; }
+
+@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
+
+  /* --- 좌우 여백: 다른 화면은 좌우 12px 틀 안에 놓이지만 출고 화면 뿌리에는 그 틀이 없다.
+     위 줄과 표가 화면 끝에 붙지 않게 같은 12px 를 준다. --- */
+  body.erp-mobile-v2-layout .erp-dashboard-shipment {
+    padding-left: var(--foms-space-3, 0.75rem);
+    padding-right: var(--foms-space-3, 0.75rem);
+  }
+
+  /* --- PC 머리(제목 · 단추)와 날짜별 시공 칸 숨기기: 부트스트랩 규칙을 이기도록 강제로 적는다. --- */
+  body.erp-mobile-v2-layout .erp-dashboard-shipment .erp-pro-header {
+    display: none !important; /* noqa: FOMS1 — 공용 모양과의 세기 차례가 여기에 걸려 있다 */
+  }
+  body.erp-mobile-v2-layout .erp-dashboard-shipment .erp-shipment-scheduler-col {
+    display: none !important; /* noqa: FOMS1 — 공용 모양과의 세기 차례가 여기에 걸려 있다 */
+  }
+  /* PC 의 검색 · 기준일 · 조회 · AS 일정 추천 카드 숨기기. 태블릿은 위 줄의 검색칸이 대신한다.
+     부트스트랩의 d-md-block 을 이기도록 강제로 적는다. */
+  body.erp-mobile-v2-layout .erp-dashboard-shipment .erp-shipment-desktop-filter {
+    display: none !important; /* noqa: FOMS1 — 공용 모양과의 세기 차례가 여기에 걸려 있다 */
+  }
+
+  /* --- 위 줄: 날짜 단추 띠 · 시공자 없음 · 협력사 희망 | 돋보기 · AS 넣기 · 더보기 --- */
+  body.erp-mobile-v2-layout .erp-dashboard-shipment .foms-ship-pcbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--foms-space-3, 0.75rem);
+    margin-bottom: var(--foms-space-3, 0.75rem);
+    min-height: 56px;
+    background: var(--foms-surface-base, #fff);
+    border-bottom: 1px solid var(--foms-border-subtle, #dde1e6);
+  }
+  body.erp-mobile-v2-layout .foms-ship-pcbar__lead {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--foms-space-2, 0.5rem);
+    min-width: 0;
+  }
+  /* --- 날짜 단추 띠(◀ 날짜 14개 ▶)의 모양은 시공 화면과 함께 쓰는 static/css/components/foms-tablet-day-strip.css 에 있다. --- */
+  /* 출고 단추 "10 · AS 3": 14일 가운데 AS 방문이 있는 날이 하루라도 있으면(.has-as) 단추를 모두 같이 넓힌다.
+     ◀ ▶ 는 첫 단추의 너비로 이레씩 민다(tablet/date-bar.ts). 66px 이면 가장 긴 "12 · AS 10"이 들어가고,
+     가로 1280 에 글자 130% 에서도 위 줄이 한 줄로 남는다. AS 글자색은 출고 표의 AS 배지와 같다. */
+  body.erp-mobile-v2-layout .foms-ship-days.has-as {
+    --ship-day-w: calc(66px * var(--foms-fs, 1));
+  }
+  body.erp-mobile-v2-layout .foms-ship-day__as {
+    color: var(--foms-color-danger-600, #dc2626);
+    font-weight: 800;
+  }
+  body.erp-mobile-v2-layout .foms-ship-pcbar__actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--foms-space-2, 0.5rem);
+  }
+  body.erp-mobile-v2-layout .foms-ship-pcbar__btn {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--foms-space-1, 0.25rem);
+    min-height: var(--foms-touch-target-comfortable, 44px);
+    padding: 0 var(--foms-space-4, 1rem);
+    border: 1px solid var(--foms-border-default, #c7ccd4);
+    border-radius: var(--foms-radius-md, 8px);
+    background: var(--foms-surface-base, #fff);
+    color: var(--foms-text-primary, #1f2733);
+    font-size: var(--foms-font-size-sm, 0.875rem);
+    font-weight: var(--foms-font-weight-semibold, 600);
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  /* 돋보기(누르면 아래로 검색칸): 44px 정사각. 찾는 중이면(.is-active) 옆에 찾은 말이 붙고 넘치면 '…' 로 줄인다.
+     검색칸이나 더보기가 열려 있으면 테두리가 진해진다. */
+  body.erp-mobile-v2-layout .foms-ship-pcbar__icon {
+    justify-content: center;
+    min-width: 44px;
+    padding: 0 13px;
+  }
+  body.erp-mobile-v2-layout .foms-ship-pcbar__icon.is-active {
+    border: 2px solid var(--foms-text-primary, #1f2733);
+  }
+  body.erp-mobile-v2-layout .foms-ship-find__q {
+    max-width: 7em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  body.erp-mobile-v2-layout .foms-ship-pcbar__icon[aria-expanded="true"],
+  body.erp-mobile-v2-layout .foms-ship-pcbar__btn[data-ship-more-toggle][aria-expanded="true"] {
+    border: 2px solid var(--foms-text-primary, #1f2733);
+  }
+  /* --- 아래로 펼치는 작은 창 둘: 검색칸과 [더보기 ▾](다른 날짜 고르기 · 날짜별 남은 자수 · 줄 높이 · 이미지 저장).
+     tablet/date-bar.ts 가 [data-ship-pop] 에 is-open 을 붙였다 뗀다. 칸은 44px 이상, 글자는 13px 이상이다. --- */
+  body.erp-mobile-v2-layout .foms-ship-more,
+  body.erp-mobile-v2-layout .foms-ship-find {
+    position: relative;
+  }
+  body.erp-mobile-v2-layout .erp-dashboard-shipment .foms-ship-find.is-open .foms-ship-pcbar__filter,
+  body.erp-mobile-v2-layout .foms-ship-more__menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    z-index: 1060;
+    border: 1px solid var(--foms-border-subtle, #dde1e6);
+    border-radius: 14px;
+    background: var(--foms-surface-base, #fff);
+    box-shadow: 0 12px 32px rgba(20, 23, 28, 0.2);
+  }
+  body.erp-mobile-v2-layout .erp-dashboard-shipment .foms-ship-find.is-open .foms-ship-pcbar__filter {
+    display: flex;
+    align-items: center;
+    gap: var(--foms-space-2, 0.5rem);
+    padding: 8px;
+  }
+  body.erp-mobile-v2-layout .foms-ship-more__menu {
+    display: none;
+    width: 360px;
+    max-width: calc(100vw - 24px);
+    flex-direction: column;
+    padding: 6px;
+  }
+  body.erp-mobile-v2-layout .foms-ship-more.is-open .foms-ship-more__menu {
+    display: flex;
+  }
+  body.erp-mobile-v2-layout .foms-ship-more__item {
+    display: flex;
+    align-items: center;
+    gap: var(--foms-space-2, 0.5rem);
+    width: 100%;
+    min-height: 48px;
+    padding: 0 12px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--foms-text-primary, #1f2733);
+    font-size: calc(15px * var(--foms-fs, 1));
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+  }
+  body.erp-mobile-v2-layout .foms-ship-more__item + .foms-ship-more__item {
+    border-top: 1px solid var(--foms-border-subtle, #dde1e6);
+  }
+  body.erp-mobile-v2-layout .foms-ship-more__row {
+    justify-content: space-between;
+    cursor: default;
+  }
+  body.erp-mobile-v2-layout .foms-ship-more__label {
+    margin: 0;
+    font-size: calc(14px * var(--foms-fs, 1));
+    font-weight: 600;
+    color: var(--foms-text-secondary, #4a515b);
+    white-space: nowrap;
+  }
+  body.erp-mobile-v2-layout .foms-ship-more__row .foms-ship-pcbar__filter-date {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 0 var(--foms-space-2, 0.5rem);
+  }
+  body.erp-mobile-v2-layout .foms-ship-more__go {
+    min-width: 52px;
+    min-height: 44px;
+    padding: 0 10px;
+    border: 1px solid var(--foms-border-default, #c7ccd4);
+    border-radius: var(--foms-radius-md, 8px);
+    background: var(--foms-surface-base, #fff);
+    color: var(--foms-text-primary, #1f2733);
+    font-size: calc(14px * var(--foms-fs, 1));
+    font-weight: 700;
+    cursor: pointer;
+  }
+  /* 띠가 열려 있으면 글 끝에 '켜짐'을 붙인다. */
+  body.erp-mobile-v2-layout .foms-ship-more__item.foms-ship-pcbar__cap-toggle[aria-expanded="true"]::after {
+    content: "켜짐";
+    margin-left: auto;
+    font-size: calc(13px * var(--foms-fs, 1));
+    font-weight: 700;
+    color: var(--foms-text-secondary, #4a515b);
+  }
+  /* --- 위 줄의 [협력사 희망 N]: 누르면 협력사 희망 판이 위에서 내려온다(tablet/partner-drop.ts · partner-board.css).
+     열려 있으면 실선과 옅은 바탕으로 눌린 것을 보인다. --- */
+  body.erp-mobile-v2-layout .foms-ship-pcbar__prb {
+    display: inline-flex;
+    align-items: center;
+    align-self: center;
+    gap: 8px;
+    min-height: var(--foms-touch-target-comfortable, 44px);
+    padding: 0 14px;
+    border: 1.5px dashed var(--foms-border-default, #c7ccd4);
+    border-radius: 999px;
+    background: var(--foms-surface-base, #fff);
+    color: var(--foms-text-primary, #1f2733);
+    font-size: calc(15px * var(--foms-fs, 1));
+    font-weight: 800;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  body.erp-mobile-v2-layout .foms-ship-pcbar__prb[aria-expanded="true"] {
+    border: 2px solid var(--foms-text-primary, #1f2733);
+    background: var(--foms-surface-raised, #f7f8fa);
+  }
+  body.erp-mobile-v2-layout .foms-ship-pcbar__prb-soon {
+    font-size: calc(13px * var(--foms-fs, 1));
+    font-weight: 700;
+    color: var(--foms-text-tertiary, #6b7380);
+  }
+  body.erp-mobile-v2-layout .foms-ship-pcbar__btn[disabled] {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  /* --- 검색칸은 돋보기 아래 작은 창에, 날짜 칸은 [더보기] 안에 있다. form 속성으로 한 폼에 묶여
+     PC 와 같은 주소 인자(date · q)를 보낸다. --- */
+  body.erp-mobile-v2-layout .foms-ship-pcbar__filter-date,
+  body.erp-mobile-v2-layout .foms-ship-pcbar__filter-q {
+    height: 44px;
+    min-height: 44px;
+    padding: 0 var(--foms-space-3, 0.75rem);
+    border: 1px solid var(--foms-border-subtle, #dde1e6);
+    border-radius: var(--foms-radius-lg, 12px);
+    background: var(--foms-surface-base, #fff);
+    color: var(--foms-text-primary, #1f2733);
+    font-size: var(--foms-font-size-sm, 0.875rem);
+  }
+  body.erp-mobile-v2-layout .foms-ship-pcbar__filter-q {
+    width: 260px;
+    max-width: 40vw;
+  }
+  body.erp-mobile-v2-layout .foms-ship-pcbar__filter-date {
+    font-variant-numeric: tabular-nums;
+  }
+  body.erp-mobile-v2-layout .foms-ship-pcbar__filter-go {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
+    border: 1px solid var(--foms-border-subtle, #dde1e6);
+    border-radius: var(--foms-radius-lg, 12px);
+    background: var(--foms-surface-base, #fff);
+    color: var(--foms-text-secondary, #4a515b);
+    cursor: pointer;
+  }
+  body.erp-mobile-v2-layout .foms-ship-pcbar__filter-go:hover {
+    background: var(--foms-surface-subtle, #f6f7f9);
+    color: var(--foms-text-primary, #1f2733);
+  }
+
+  /* --- 왼쪽의 남은 자수 띠(260px): PC 의 날짜별 시공 칸을 대신한다 --- */
+  /* 평소에는 숨기고, [날짜별 남은 자수]를 눌러 뿌리에 .is-ship-cap-open 이 붙었을 때만 보인다. */
+  body.erp-mobile-v2-layout .erp-dashboard-shipment.is-ship-cap-open .foms-ship-cap-strip {
+    display: flex;
+    flex-direction: column;
+    flex: 0 0 260px;
+    max-width: 260px;
+    gap: var(--foms-space-3, 0.75rem);
+    padding: var(--foms-space-2, 0.5rem);
+    align-self: flex-start;
+  }
+  /* 띠의 머리: 왼쪽에 굵은 주 제목, 오른쪽에 흐린 "잔여 자수" */
+  body.erp-mobile-v2-layout .foms-ship-cap-strip__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--foms-space-2, 0.5rem);
+  }
+  body.erp-mobile-v2-layout .foms-ship-cap-strip__title {
+    font-size: var(--foms-font-size-base, 1rem);
+    font-weight: var(--foms-font-weight-bold, 700);
+    color: var(--foms-text-primary, #1f2733);
+  }
+  body.erp-mobile-v2-layout .foms-ship-cap-strip__label {
+    font-size: var(--foms-font-size-sm, 0.875rem);
+    font-weight: var(--foms-font-weight-semibold, 600);
+    color: var(--foms-text-tertiary, #6b7380);
+    white-space: nowrap;
+  }
+  body.erp-mobile-v2-layout .foms-ship-cap-strip__list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--foms-space-2, 0.5rem);
+    max-height: calc(calc(100dvh / var(--foms-ui-zoom, 1)) - 260px);
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  body.erp-mobile-v2-layout .foms-ship-cap-card {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: var(--foms-space-2, 0.5rem) var(--foms-space-3, 0.75rem);
+    border: 1px solid var(--foms-border-subtle, #dde1e6);
+    border-radius: var(--foms-radius-lg, 12px);
+    background: var(--foms-surface-base, #fff);
+    text-decoration: none;
+    color: inherit;
+    min-height: var(--foms-touch-target-min, 48px);
+  }
+  body.erp-mobile-v2-layout .foms-ship-cap-card.is-selected {
+    border-color: var(--foms-interactive-primary, #5a67d8);
+    box-shadow: inset 3px 0 0 var(--foms-interactive-primary, #5a67d8);
+    background: var(--foms-surface-accent, #f3f4ff);
+  }
+  body.erp-mobile-v2-layout .foms-ship-cap-card__top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--foms-space-2, 0.5rem);
+  }
+  body.erp-mobile-v2-layout .foms-ship-cap-card__date {
+    font-size: var(--foms-font-size-base, 1rem);
+    font-weight: var(--foms-font-weight-bold, 700);
+    color: var(--foms-text-primary, #1f2733);
+    white-space: nowrap;
+  }
+  body.erp-mobile-v2-layout .foms-ship-cap-card__val {
+    font-size: var(--foms-font-size-sm, 0.875rem);
+    font-variant-numeric: tabular-nums;
+    color: var(--foms-text-secondary, #4a515b);
+  }
+  body.erp-mobile-v2-layout .foms-ship-cap-card__bar {
+    display: block;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--foms-surface-muted, #eceef1);
+    overflow: hidden;
+  }
+  /* 찬 만큼의 막대. 폭은 태그의 width 값이 정한다. 여기에 width 를 적으면 그 값을 이기니 적지 않는다.
+     off(주말 · 휴일 · 받는 자수 0)는 회색, ok 는 녹색, warn(얼마 안 남음)은 주황이다. */
+  body.erp-mobile-v2-layout .foms-ship-cap-card__bar-fill {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    background: var(--foms-text-tertiary, #9aa2ad);
+  }
+  body.erp-mobile-v2-layout .foms-ship-cap-card.is-ok .foms-ship-cap-card__bar-fill {
+    background: var(--foms-color-success-500, #22a06b);
+  }
+  body.erp-mobile-v2-layout .foms-ship-cap-card.is-warn .foms-ship-cap-card__bar-fill {
+    background: var(--foms-color-warning-500, #d9a441);
+  }
+  body.erp-mobile-v2-layout .foms-ship-cap-card.is-off {
+    opacity: 0.55;
+  }
+  body.erp-mobile-v2-layout .foms-ship-cap-strip__settings {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--foms-space-1, 0.25rem);
+    min-height: var(--foms-touch-target-min, 48px);
+    padding: 0 var(--foms-space-3, 0.75rem);
+    border: 1px solid var(--foms-border-subtle, #dde1e6);
+    border-radius: var(--foms-radius-md, 8px);
+    background: var(--foms-surface-subtle, #f6f7f9);
+    color: var(--foms-text-secondary, #4a515b);
+    font-size: var(--foms-font-size-sm, 0.875rem);
+    font-weight: var(--foms-font-weight-semibold, 600);
+    text-decoration: none;
+  }
+
+  /* PC 표는 태블릿 가로에서 통째로 숨으므로, 묶음 머리 줄과 줄 높이 모양은 tablet-grid.css 에만 둔다. */
+}
+
+/* --- 터치 태블릿에서 누르는 자리 44px ---
+   위 줄의 [돋보기] · [AS 넣기] · [더보기 ▾]와 펼친 창 안의 칸 · 단추를 '44px ÷ 배율'로 키워
+   화면 크기 80 · 90 · 100% 모두 44px 이상으로 보이게 한다. --- */
+@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
+  body.erp-mobile-v2-layout .foms-ship-pcbar__btn,
+  body.erp-mobile-v2-layout .foms-ship-more__go {
+    min-height: calc(44px / var(--foms-ui-zoom, 1));
+  }
+  body.erp-mobile-v2-layout .foms-ship-pcbar__icon {
+    min-width: max(44px, calc(44px / var(--foms-ui-zoom, 1)));
+  }
+  body.erp-mobile-v2-layout .foms-ship-more__go {
+    min-width: max(52px, calc(44px / var(--foms-ui-zoom, 1)));
+  }
+  body.erp-mobile-v2-layout .foms-ship-more__item {
+    min-height: max(48px, calc(44px / var(--foms-ui-zoom, 1)));
+  }
+  body.erp-mobile-v2-layout .foms-ship-pcbar__filter-date,
+  body.erp-mobile-v2-layout .foms-ship-pcbar__filter-q {
+    height: calc(44px / var(--foms-ui-zoom, 1));
+    min-height: calc(44px / var(--foms-ui-zoom, 1));
+  }
+  body.erp-mobile-v2-layout .foms-ship-pcbar__filter-go {
+    width: calc(44px / var(--foms-ui-zoom, 1));
+    height: calc(44px / var(--foms-ui-zoom, 1));
+    min-height: calc(44px / var(--foms-ui-zoom, 1));
+  }
+  /* 나란히 놓인 칸 사이가 8px 로 보이게 한다. 화면 크기 100% 미만에서만 먹는다. */
+  html[data-foms-ui-zoom^="0."] body.erp-mobile-v2-layout .foms-ship-pcbar__actions,
+  html[data-foms-ui-zoom^="0."] body.erp-mobile-v2-layout .erp-dashboard-shipment .foms-ship-find.is-open .foms-ship-pcbar__filter {
+    gap: calc(8px / var(--foms-ui-zoom, 1));
+  }
+}
+
+/* --- 위 줄의 [협력사 희망 N]도 화면 크기와 상관없이 44px 로 보이게 키운다. 100% 에서는 크기가 그대로다. --- */
+@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
+  body.erp-mobile-v2-layout .foms-ship-pcbar__prb {
+    min-height: max(var(--foms-touch-target-comfortable, 44px), calc(44px / var(--foms-ui-zoom, 1)));
+  }
+}

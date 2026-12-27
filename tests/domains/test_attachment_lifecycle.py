@@ -8,7 +8,7 @@
 * **전역 기본 필터**: ``do_orm_execute`` 가 모든 ORM SELECT 에서 삭제 첨부를 제외한다
   (84 파일 사용처 무수정). ``include_deleted`` opt-in 으로만 보인다.
 * **Session 밖 Core/raw SQL 은 필터 미적용(의도)** — purge/worker 경로가 전량을 봐야 한다.
-  대신 카운트 raw SQL 2곳은 스스로 ``AND deleted_at IS NULL`` 을 들고 있어야 하고, 새
+  대신 카운트 raw SQL 은 옛 자리도 새 자리도 스스로 ``AND deleted_at IS NULL`` 을 들고 있어야 하고, 새
   우회가 생기면 allowlist 게이트가 red 가 된다.
 * **이벤트**: 업로드/메타수정/삭제/복구가 각각 ``ATTACHMENT_*`` OrderEvent 를 남기고
   타임라인 라벨이 "기타 변경"으로 떨어지지 않는다.
@@ -20,19 +20,20 @@
 from __future__ import annotations
 
 import ast
+import inspect
 import itertools
 from pathlib import Path
 
 import pytest
 from sqlalchemy import text
 
-import foms.api.files.order_routes as order_routes
-import foms.api.files.routes as file_routes
 from db import db_session
 from foms.services.attachment_visibility import INCLUDE_DELETED_OPTION, include_deleted
 from foms.services.order_event_display import translate_event_type_to_korean
 from models import DomainSideEffectOutbox, Order, OrderAttachment, OrderEvent, User
+from tests.support.attachments_paths import patch_target, upload_routes as order_routes
 from tests.support.client_helpers import client_for_user_or_anon as _client
+from tests.support.files_paths import file_routes
 
 _counter = itertools.count(1)
 _REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -45,7 +46,10 @@ RAW_ORDER_ATTACHMENT_ALLOWLIST = frozenset(
     {
         "foms/services/construction_read_model.py",
         "foms/services/production_read_model.py",
+        # 위 시공 조회를 옮긴 새 자리. 삭제한 첨부를 똑같이 뺀다.
+        "foms/areas/construction_home/queries/orders.py",
         "foms/services/orders/delete_retention.py",
+        "foms/areas/order_upkeep/queries/retention_plan.py",  # 새 주문 구역의 delete_retention
     }
 )
 
@@ -71,7 +75,7 @@ class FakeR2Storage:
 def r2_storage(monkeypatch):
     """파일 라우트의 storage 를 R2 stub 으로 교체한다."""
     monkeypatch.setattr(file_routes, "get_storage", lambda: FakeR2Storage())
-    monkeypatch.setattr(order_routes, "get_storage", lambda: FakeR2Storage())
+    monkeypatch.setattr(*patch_target("get_storage"), lambda: FakeR2Storage())
     return FakeR2Storage()
 
 
@@ -535,8 +539,10 @@ def test_emit_helper_records_added_event(app):
     with app.app_context():
         order = _make_order()
         att = _make_attachment(order.id)
-        order_routes.emit_attachment_event(
-            db_session, att, order_routes.ATTACHMENT_ADDED)
+        emit = order_routes.emit_attachment_event
+        # 새 코드는 올린 사람의 번호를 값으로 받는다.
+        actor = {"actor_id": None} if "actor_id" in inspect.signature(emit).parameters else {}
+        emit(db_session, att, order_routes.ATTACHMENT_ADDED, **actor)
         db_session.commit()
 
         events = _events(order.id, "ATTACHMENT_ADDED")
@@ -546,21 +552,12 @@ def test_emit_helper_records_added_event(app):
 
 def test_upload_routes_emit_attachment_added(app):
     """업로드 라우트 2곳(멀티파트·direct complete) 모두 emit 배선이 있다."""
-    import foms.api.files.direct_upload as direct_upload
+    from tests.support import attachments_paths
 
-    for module, func_name in (
-        (order_routes, "api_order_attachments_upload"),
-        (direct_upload, "api_order_attachments_complete"),
-    ):
-        source = Path(module.__file__).read_text(encoding="utf-8")
-        tree = ast.parse(source)
-        target = next(
-            node for node in ast.walk(tree)
-            if isinstance(node, ast.FunctionDef) and node.name == func_name
-        )
-        body = ast.unparse(target)
+    for name in ("write_upload", "write_direct_upload"):
+        body = inspect.getsource(getattr(attachments_paths, name))
         assert "emit_attachment_event" in body and "ATTACHMENT_ADDED" in body, (
-            f"{func_name} 이 ATTACHMENT_ADDED 를 emit 하지 않는다")
+            f"{name} 이 ATTACHMENT_ADDED 를 emit 하지 않는다")
 
 
 # --------------------------------------------------------------------------
@@ -653,10 +650,13 @@ def test_no_new_raw_order_attachment_sql_outside_allowlist():
 
 @pytest.mark.parametrize(
     "relative_path",
-    ["foms/services/construction_read_model.py", "foms/services/production_read_model.py"],
+    [
+        "foms/services/construction_read_model.py", "foms/services/production_read_model.py",
+        "foms/areas/construction_home/queries/orders.py",
+    ],
 )
 def test_attachment_count_raw_sql_filters_tombstones(relative_path):
-    """카운트 raw SQL 2곳은 삭제 첨부를 스스로 제외한다(대시보드 유령 카운트 0)."""
+    """카운트 raw SQL 은 옛 자리도 새 자리도 삭제 첨부를 스스로 제외한다(대시보드 유령 카운트 0)."""
     body = (_REPO_ROOT / relative_path).read_text(encoding="utf-8")
     assert "FROM order_attachments " in body
     assert "deleted_at IS NULL" in body

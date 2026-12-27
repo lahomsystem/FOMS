@@ -1,0 +1,25 @@
+# 네이버 작업대의 처리 창을 여는 장면(PC · 태블릿). tools/qa/fixtures/naver_ingest.py 자료와 함께 돌린다.
+#   python -X utf8 tools/qa/compare_area.py naver_act <새 코드 폴더> screens --only 'screens-desk-*'
+# 창을 열고 닫기만 한다. 저장하거나 네이버로 보내는 단추는 누르지 않는다.
+
+# 주문 만들기 · 발주확인 · 발송 · 취소 · 반품 창
+/admin/naver-ingest/triage?tab=work&link_id=1 >> #wb-create >> .modal.show [data-bs-dismiss=modal]
+/admin/naver-ingest/triage?tab=work&link_id=1 >> #wb-confirm >> .modal.show [data-bs-dismiss=modal]
+/admin/naver-ingest/triage?tab=work&link_id=1 >> #wb-cancel >> .modal.show [data-bs-dismiss=modal]
+/admin/naver-ingest/triage?tab=work&link_id=97 >> #wb-dispatch >> .modal.show [data-bs-dismiss=modal]
+/admin/naver-ingest/triage?tab=work&link_id=19 >> #wb-return >> .modal.show [data-bs-dismiss=modal]
+/admin/naver-ingest/triage?tab=work&link_id=13 >> #wb-cancel-approve >> .modal.show [data-bs-dismiss=modal]
+/admin/naver-ingest/triage?tab=work&link_id=14 >> #wb-return-reject >> .modal.show .wb-reject-fill >> .modal.show [data-bs-dismiss=modal]
+/admin/naver-ingest/triage?tab=work&link_id=14 >> #wb-return-approve-btn >> .modal.show [data-bs-dismiss=modal]
+@cs_manager /admin/naver-ingest/triage?tab=work&link_id=1 >> #wb-create >> .modal.show [data-bs-dismiss=modal]
+@accounting /admin/naver-ingest/triage?tab=work&link_id=1 >> #wb-confirm >> .modal.show [data-bs-dismiss=modal]
+
+# 있던 주문에 붙이기: 정리 카드 열고 고르고 닫기
+/admin/naver-ingest/triage?tab=work&link_id=1 >> .wb-attach[data-relation=ADDON] >> .wb-fork__pick[value=DISCARD] >> .wb-fork__pick[value=SUCCEED] >> .wb-plan-close
+/admin/naver-ingest/triage?tab=work&link_id=1 >> .wb-attach[data-relation=REPAY] >> .wb-fork__pick[value=DISCARD] >> .wb-plan-close
+
+# 정리 안 된 옛 주문의 원래 결제 취소 · 반품 창
+/admin/naver-ingest/triage >> .wb-origins > summary >> .wb-origin-act >> .modal.show [data-bs-dismiss=modal]
+
+# 한꺼번에 처리하는 창
+/admin/naver-ingest/triage >> .wb-pick[data-group-id="1"] >> #wb-bulk button[data-bs-toggle=modal] >> .modal.show [data-bs-dismiss=modal]

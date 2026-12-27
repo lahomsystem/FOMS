@@ -10,12 +10,12 @@ from urllib.parse import unquote
 import pytest
 
 from foms.platform.request_limits import resolve_body_cap
-from foms.services import image_handoff as store
 from tests.domains.test_admin_user_production_part import (  # noqa: F401 — _reset_rate_limits 는 자동 fixture
     _login,
     _make_user,
     _reset_rate_limits,
 )
+from tests.support.files_paths import image_handoff as store
 
 ROOT = Path(__file__).resolve().parents[2]
 URL = "/api/files/image-handoff"

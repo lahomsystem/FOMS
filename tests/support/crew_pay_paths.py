@@ -324,6 +324,8 @@ _CODE = {
         "foms.services.installer_pay.order_input:order_from_structured",
         "foms.areas.crew_pay.service.order_input:order_from_structured",
     ),
+    # phone_daily
+    "MSG_NO_DAY": ("foms.services.installer_pay.phone_daily:MSG_NO_DAY", "foms.areas.crew_pay.service.phone_daily:MSG_NO_DAY"),
     # phone_view
     "phone_view": ("foms.services.installer_pay.phone_view", "foms.areas.crew_pay.service.phone_view"),
     # phone_view_lines

@@ -10,7 +10,7 @@ Batch 2a 구조-추출: 라우트에서 분리한 파싱·정규화 규칙이 �
 """
 from flask import request
 
-from foms.services.orders.dashboard_filters import (
+from tests.support.board_paths import (
     OrdersDashboardFilters,
     parse_orders_dashboard_filters,
 )

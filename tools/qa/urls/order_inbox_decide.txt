@@ -1,0 +1,23 @@
+# 거절 까닭마다 · 틀린 까닭 · 다시 누름 · 나중에
+POST /api/erp-actions/proposals/1/reject {} => 400
+POST /api/erp-actions/proposals/1/reject {"code":"아무거나"} => 400
+POST /api/erp-actions/proposals/1/reject {"code":"wrong_date","view_ms":900}
+POST /api/erp-actions/proposals/2/reject {"code":"misread","view_ms":900}
+POST /api/erp-actions/proposals/3/reject {"code":"no_slot","view_ms":900}
+POST /api/erp-actions/proposals/4/reject {"code":"already_done","view_ms":900}
+POST /api/erp-actions/proposals/5/reject {"code":"other","view_ms":900}
+POST /api/erp-actions/proposals/1/reject {"code":"other"} => 409
+POST /api/erp-actions/proposals/10/reject {"code":"other"} => 409
+POST /api/erp-actions/proposals/11/reject {"code":"other"}
+POST /api/erp-actions/proposals/999/reject {"code":"other"} => 404
+@viewer POST /api/erp-actions/proposals/6/reject {"code":"other"} => 403
+@partner POST /api/erp-actions/proposals/6/snooze {} => 403
+POST /api/erp-actions/proposals/6/snooze {}
+POST /api/erp-actions/proposals/6/snooze {}
+POST /api/erp-actions/proposals/1/snooze {} => 409
+POST /api/erp-actions/proposals/999/snooze {} => 404
+@sales POST /api/erp-actions/proposals/7/snooze {}
+@sales POST /api/erp-actions/proposals/8/reject {"code":"no_slot"}
+/api/erp-actions/inbox
+/api/erp-actions/badge
+/api/erp-actions/open?order_ids=2,3,19

@@ -7,6 +7,7 @@ import type { Tab } from '../state';
 import type { Closing, Month } from '../types';
 import { koreanDay, monthLabel, won } from '../words';
 import { ACT } from './buttons';
+import { drawDayClose } from './day-close';
 import { blockText, noticeText } from './notices';
 import { unpaidPeople } from './paid';
 
@@ -137,6 +138,7 @@ function draw(tab: Tab): void {
   need(root, 'hint-closed').hidden = !data.closed;
   drawNotices(tab, closing, isYear);
   if (!isYear) drawMonth(tab, data, closing);
+  drawDayClose(tab);
   sayClosing(tab, state.closeMessage?.text ?? '', state.closeMessage?.bad);
   parts.charts.draw();
 }

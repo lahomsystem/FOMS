@@ -10,9 +10,11 @@ import pytest
 from werkzeug.security import generate_password_hash
 
 from db import db_session
-from foms.services.orders import calendar_amount_colors as cc
-from foms.services.orders import dashboard_control_tower as ct
+from tests.support import board_paths as cc
+from tests.support import board_paths as ct
 from models import Order, SecurityLog, SystemSetting, User
+
+from tests.support import board_paths
 
 PATH = "/erp/dashboard/calendar-colors"
 
@@ -167,9 +169,9 @@ def test_gear_only_for_admin_and_manager(client):
     cal = ct._month_calendar(ct._tower_base_query(db_session, None), datetime.date(2026, 10, 14),
                              datetime.date(2026, 10, 1), dict(cc.DEFAULT_COLORS))
     with client.application.test_request_context():
-        shown = render_template("orders/partials/dashboard_mobile_tower_calendar.html",
+        shown = render_template(board_paths.PHONE_CALENDAR_TEMPLATE,
                                 cal=cal, calendar_colors_editable=True)
-        hidden = render_template("orders/partials/dashboard_mobile_tower_calendar.html",
+        hidden = render_template(board_paths.PHONE_CALENDAR_TEMPLATE,
                                  cal=cal, calendar_colors_editable=False)
     assert "data-foms-colors-open" in shown
     assert "data-foms-colors-open" not in hidden

@@ -2,7 +2,8 @@
 
 from types import SimpleNamespace
 
-from foms.services.shipment_dashboard_display import enrich_shipment_rows, shipment_as_content_text
+from tests.support.ship_board_paths import enrich_shipment_rows
+from foms.services.shipment_dashboard_display import shipment_as_content_text
 
 
 def test_enrich_as_row_converts_material_log_html_to_plain_text():

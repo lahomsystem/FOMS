@@ -1,0 +1,4 @@
+{
+  "shared": { "naver-dock": "main.ts" },
+  "styles": { "naver-dock.css": "main.css" }
+}
