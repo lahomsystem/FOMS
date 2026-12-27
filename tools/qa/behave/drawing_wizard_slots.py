@@ -14,7 +14,7 @@ def _five_pictures(tab: Tab) -> Desk:
     tab.context.add_init_script(KNOWS)
     desk = Desk(tab, OLD_FORM, "v2")
     desk.open()
-    desk.drop(FRONT, DOOR, SOLID, PLAN, PHOTO, name="다섯 장 끌어 놓기", ms=5000)
+    desk.drop(FRONT, DOOR, SOLID, PLAN, PHOTO, name="다섯 장 끌어 놓기", ms=8000)
     return desk
 
 

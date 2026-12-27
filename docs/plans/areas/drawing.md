@@ -57,18 +57,18 @@
 | POST /api/orders/drawing-wizard/bom-rules | foms/api/drawing/wizard.py:2013 | 저장 · 표 order_assignments, security_logs, users | foms/areas/drawing_wizard/routes/presets.py (api_post_drawing_wizard_bom_rules) |  |
 | POST /api/orders/<int:order_id>/drawing-wizard/part-memory | foms/api/drawing/wizard.py:2083 | 저장 · 표 drawing_part_memory, orders, users | foms/areas/drawing_wizard/routes/presets.py (api_post_drawing_wizard_part_memory) |  |
 | POST /api/orders/<int:order_id>/drawing-wizard/part-memory/match | foms/api/drawing/wizard.py:2112 | 표 drawing_part_memory, orders, users | foms/areas/drawing_wizard/routes/presets.py (api_post_drawing_wizard_part_memory_match) |  |
-| POST /api/orders/<int:order_id>/production/drawing-request | foms/api/production/drawing_request.py:255 | 대기열 push_for_notification · 바깥 storage.py · 실시간 · 저장 · 표 notification_events, notification_user_states, notifications, order_attachments, order_events, order_freelancer_links, order_mutation_read_resources, order_mutation_receipts, orders, production_drawing_notes, production_part_marks, security_logs, system_settings, users |  |  |
-| POST /api/orders/<int:order_id>/production/drawing-request/photo | foms/api/production/drawing_request.py:301 | 바깥 storage.py · 저장 · 표 orders, security_logs, system_settings |  |  |
-| GET /api/orders/<int:order_id>/quest | foms/api/quest.py:80 | 표 orders |  |  |
-| POST /api/orders/<int:order_id>/quest | foms/api/quest.py:141 | 저장 · 표 orders, security_logs, users |  |  |
-| POST /api/orders/<int:order_id>/quest/approve | foms/api/quest.py:553 | 대기열 push_for_notification, side_effect · 실시간 · 저장 · 표 domain_side_effect_outbox, notification_events, notification_user_states, notifications, order_assignments, order_construction_attempts, order_events, order_field_changes, order_freelancer_links, order_mutation_read_resources, order_mutation_receipts, orders, security_logs, system_settings, users |  |  |
-| PUT /api/orders/<int:order_id>/quest/status | foms/api/quest.py:908 | 저장 · 표 orders, security_logs, users |  |  |
-| GET /api/production/drawing-notes | foms/api/production/drawing_notes.py:161 | 표 orders, production_drawing_notes |  |  |
-| PUT /api/production/drawing-notes | foms/api/production/drawing_notes.py:184 | 대기열 side_effect · 바깥 storage.py · 저장 · 표 domain_side_effect_outbox, order_attachments, order_events, orders, production_drawing_notes, security_logs |  |  |
-| DELETE /api/production/drawing-notes | foms/api/production/drawing_notes.py:198 | 대기열 side_effect · 바깥 storage.py · 저장 · 표 domain_side_effect_outbox, order_attachments, order_events, orders, production_drawing_notes, security_logs |  |  |
-| POST /api/production/pen-log | foms/api/production/pen_log.py:110 |  |  |  |
-| GET /api/production/pen-rec/state | foms/api/production/pen_rec.py:148 |  |  |  |
-| POST /api/production/pen-rec | foms/api/production/pen_rec.py:158 | 바깥 storage.py |  |  |
+| POST /api/orders/<int:order_id>/production/drawing-request | foms/api/production/drawing_request.py:255 | 대기열 push_for_notification · 바깥 storage.py · 실시간 · 저장 · 표 notification_events, notification_user_states, notifications, order_attachments, order_events, order_freelancer_links, order_mutation_read_resources, order_mutation_receipts, orders, production_drawing_notes, production_part_marks, security_logs, system_settings, users | 뺌: 이 구역의 몫이 아님(생산 구역으로 넘긴다) | 옛 자리 그대로 |
+| POST /api/orders/<int:order_id>/production/drawing-request/photo | foms/api/production/drawing_request.py:301 | 바깥 storage.py · 저장 · 표 orders, security_logs, system_settings | 뺌: 이 구역의 몫이 아님(생산 구역으로 넘긴다) | 옛 자리 그대로 |
+| GET /api/orders/<int:order_id>/quest | foms/api/quest.py:80 | 표 orders | 뺌: 이 구역의 몫이 아님(주문 단계 구역으로 넘긴다) | 옛 자리 그대로 |
+| POST /api/orders/<int:order_id>/quest | foms/api/quest.py:141 | 저장 · 표 orders, security_logs, users | 뺌: 이 구역의 몫이 아님(주문 단계 구역으로 넘긴다) | 옛 자리 그대로 |
+| POST /api/orders/<int:order_id>/quest/approve | foms/api/quest.py:553 | 대기열 push_for_notification, side_effect · 실시간 · 저장 · 표 domain_side_effect_outbox, notification_events, notification_user_states, notifications, order_assignments, order_construction_attempts, order_events, order_field_changes, order_freelancer_links, order_mutation_read_resources, order_mutation_receipts, orders, security_logs, system_settings, users | 뺌: 이 구역의 몫이 아님(주문 단계 구역으로 넘긴다) | 옛 자리 그대로 |
+| PUT /api/orders/<int:order_id>/quest/status | foms/api/quest.py:908 | 저장 · 표 orders, security_logs, users | 뺌: 이 구역의 몫이 아님(주문 단계 구역으로 넘긴다) | 옛 자리 그대로 |
+| GET /api/production/drawing-notes | foms/api/production/drawing_notes.py:161 | 표 orders, production_drawing_notes | 뺌: 이 구역의 몫이 아님(생산 구역으로 넘긴다) | 옛 자리 그대로 |
+| PUT /api/production/drawing-notes | foms/api/production/drawing_notes.py:184 | 대기열 side_effect · 바깥 storage.py · 저장 · 표 domain_side_effect_outbox, order_attachments, order_events, orders, production_drawing_notes, security_logs | 뺌: 이 구역의 몫이 아님(생산 구역으로 넘긴다) | 옛 자리 그대로 |
+| DELETE /api/production/drawing-notes | foms/api/production/drawing_notes.py:198 | 대기열 side_effect · 바깥 storage.py · 저장 · 표 domain_side_effect_outbox, order_attachments, order_events, orders, production_drawing_notes, security_logs | 뺌: 이 구역의 몫이 아님(생산 구역으로 넘긴다) | 옛 자리 그대로 |
+| POST /api/production/pen-log | foms/api/production/pen_log.py:110 |  | 뺌: 이 구역의 몫이 아님(생산 구역으로 넘긴다) | 옛 자리 그대로 |
+| GET /api/production/pen-rec/state | foms/api/production/pen_rec.py:148 |  | 뺌: 이 구역의 몫이 아님(생산 구역으로 넘긴다) | 옛 자리 그대로 |
+| POST /api/production/pen-rec | foms/api/production/pen_rec.py:158 | 바깥 storage.py | 뺌: 이 구역의 몫이 아님(생산 구역으로 넘긴다) | 옛 자리 그대로 |
 | GET /api/orders/<int:order_id>/final-pen | foms/api/drawing/final_pen.py:121 | 바깥 storage.py · 표 orders | foms/areas/drawing_pen/routes/final_pen.py (api_order_final_pen_get) | 답 drawing_pen_api, 답 drawing_pen_closed |
 | PUT /api/orders/<int:order_id>/final-pen | foms/api/drawing/final_pen.py:144 | 대기열 auto_bundle_send, list_thumb_generation, part_thumb_generation, push_for_notification, side_effect · 바깥 channel_client.py, storage.py · 실시간 · 저장 · 표 domain_side_effect_outbox, notification_events, notification_user_states, notifications, order_attachments, order_events, order_freelancer_links, order_mutation_read_resources, order_mutation_receipts, orders, production_part_marks, security_logs, system_settings, users | foms/areas/drawing_pen/routes/final_pen.py (api_order_final_pen_put) | 답 drawing_pen_api, 답 drawing_pen_closed |
 | GET /erp/api/drawing-workbench/request-drawer | foms/api/drawing/request_drawer.py:46 | 표 notification_user_states, notifications, orders, users | foms/areas/drawing_workbench/routes/request_drawer.py (api_request_drawer) | 답 drawing_workbench_api, 답 drawing_workbench_closed |
@@ -706,24 +706,24 @@
 
 | 이름 | 옛 위치 | 자세히 | 새 위치 | 확인 |
 |---|---|---|---|---|
-| as-dashboard-drawing-request.js <a> class=d-block small lh-sm | static/js/cs/as-dashboard-drawing-request.js:33 |  |  |  |
-| as-dashboard-drawing-request.js <button> class= | static/js/cs/as-dashboard-drawing-request.js:63 |  |  |  |
-| as-dashboard-drawing-request.js <div> aria-label=도면팀에 정확한 도면 부탁 도면팀에 정확한 도면 부탁 | static/js/cs/as-dashboard-drawing-request.js:205 |  |  |  |
-| as-dashboard-drawing-request.js <textarea> id | static/js/cs/as-dashboard-drawing-request.js:215 |  |  |  |
-| as-dashboard-drawing-request.js <input> data-foms-no-capture | static/js/cs/as-dashboard-drawing-request.js:226 |  |  |  |
-| as-dashboard-drawing-request.js <div> class=erp-as-drawing-req-pop__status | static/js/cs/as-dashboard-drawing-request.js:235 |  |  |  |
-| bom-form.js <button> class= | static/js/drawing/bom-form.js:36 |  |  |  |
-| bom-form.js <select> class= | static/js/drawing/bom-form.js:68, static/js/drawing/bom-form.js:160 |  |  |  |
-| bom-form.js <input> class= | static/js/drawing/bom-form.js:76, static/js/drawing/bom-form.js:87 |  |  |  |
+| as-dashboard-drawing-request.js <a> class=d-block small lh-sm | static/js/cs/as-dashboard-drawing-request.js:33 |  | 뺌: 이 구역의 몫이 아님(AS 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| as-dashboard-drawing-request.js <button> class= | static/js/cs/as-dashboard-drawing-request.js:63 |  | 뺌: 이 구역의 몫이 아님(AS 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| as-dashboard-drawing-request.js <div> aria-label=도면팀에 정확한 도면 부탁 도면팀에 정확한 도면 부탁 | static/js/cs/as-dashboard-drawing-request.js:205 |  | 뺌: 이 구역의 몫이 아님(AS 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| as-dashboard-drawing-request.js <textarea> id | static/js/cs/as-dashboard-drawing-request.js:215 |  | 뺌: 이 구역의 몫이 아님(AS 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| as-dashboard-drawing-request.js <input> data-foms-no-capture | static/js/cs/as-dashboard-drawing-request.js:226 |  | templates/drawing_detail/workbench_as_card.html |  |
+| as-dashboard-drawing-request.js <div> class=erp-as-drawing-req-pop__status | static/js/cs/as-dashboard-drawing-request.js:235 |  | 뺌: 이 구역의 몫이 아님(AS 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| bom-form.js <button> class= | static/js/drawing/bom-form.js:36 |  | frontend/drawing_wizard/bom/form.ts (button) |  |
+| bom-form.js <select> class= | static/js/drawing/bom-form.js:68, static/js/drawing/bom-form.js:160 |  | frontend/drawing_wizard/bom/form.ts (choice) |  |
+| bom-form.js <input> class= | static/js/drawing/bom-form.js:76, static/js/drawing/bom-form.js:87 |  | frontend/drawing_wizard/bom/form.ts (numBox) |  |
 | bom-panel.js <button> class=dws-btn dws-calc-small | static/js/drawing/bom-panel.js:75 |  | frontend/drawing_wizard/bom/panel.ts, frontend/drawing_wizard/bom/form.ts |  |
 | bom-panel.js <div> aria-label=계산 칸 폭 계산 칸 폭 | static/js/drawing/bom-panel.js:119 |  | frontend/drawing_wizard/bom/panel.ts |  |
-| bom-panel.js <button> aria-label=자재표 계산 안내 ⓘ | static/js/drawing/bom-panel.js:193 |  |  |  |
+| bom-panel.js <button> aria-label=자재표 계산 안내 ⓘ | static/js/drawing/bom-panel.js:193 |  | frontend/drawing_wizard/bom/panel.ts (dws-calc-info) |  |
 | bom-panel.js <button> id=dws-calc-note ✕ | static/js/drawing/bom-panel.js:201 |  | frontend/drawing_wizard/bom/panel.ts |  |
 | bom-results.js <button> class=dws-calc-more | static/js/drawing/bom-results.js:83 |  | frontend/drawing_wizard/bom/results.ts |  |
 | bom-rules-dialog.js <dialog> id=dws-calc-rules-dialog | static/js/drawing/bom-rules-dialog.js:58 |  | frontend/drawing_wizard/bom/rules-dialog.ts |  |
-| bom-rules-dialog.js <button> aria-label=규칙 창 닫기 ✕ | static/js/drawing/bom-rules-dialog.js:65 |  |  |  |
+| bom-rules-dialog.js <button> aria-label=규칙 창 닫기 ✕ | static/js/drawing/bom-rules-dialog.js:65 |  | frontend/drawing_wizard/bom/rules-dialog.ts (dws-calc-close) |  |
 | bom-rules-dialog.js <button> class=dws-btn 닫기 | static/js/drawing/bom-rules-dialog.js:88 |  | frontend/drawing_wizard/bom/rules-dialog.ts, frontend/drawing_wizard/bom/rules.ts 등 7곳 |  |
-| bom-rules.js <input> class= | static/js/drawing/bom-rules.js:102, static/js/drawing/bom-rules.js:115 |  |  |  |
+| bom-rules.js <input> class= | static/js/drawing/bom-rules.js:102, static/js/drawing/bom-rules.js:115 |  | frontend/drawing_wizard/bom/rules.ts (dws-calc-rule-input) |  |
 | bom-rules.js <button> class=dws-btn 기본값으로 | static/js/drawing/bom-rules.js:143 |  | frontend/drawing_wizard/bom/rules.ts, frontend/drawing_wizard/bom/rules-dialog.ts 등 7곳 |  |
 | bom-rules.js <button> class=dws-btn dws-btn-primary 규칙 저장 | static/js/drawing/bom-rules.js:144 |  | frontend/drawing_wizard/bom/rules.ts, frontend/drawing_wizard/part/arrange.ts |  |
 | drawing-fix-picks.js <button> class=dfx-chip | static/js/drawing/drawing-fix-picks.js:140 |  | frontend/drawing_base/fix/picks.ts, frontend/drawing_detail/cards/item-link.ts |  |
@@ -741,71 +741,71 @@
 | part-arrange.js <button> class=dws-btn | static/js/drawing/part-arrange.js:177 |  | frontend/drawing_wizard/part/arrange.ts, frontend/drawing_wizard/bom/form.ts 등 7곳 |  |
 | part-status.js <button> class=dws-part-status-chip dws-part-status-unsure | static/js/drawing/part-status.js:141 |  | frontend/drawing_wizard/part/status.ts |  |
 | part-status.js <button> class=dws-part-status-chip dws-part-status-eye | static/js/drawing/part-status.js:146 |  | frontend/drawing_wizard/part/status.ts |  |
-| review-card.js <button> aria-label=AI 도면팀원 검수 메모 AI 도면팀원 검수 메모 | static/js/drawing/review-card.js:29 |  | frontend/drawing_wizard/review/card.ts, frontend/drawing_wizard/core/review.ts |  |
-| review-card.js <button> aria-label=검수 메모 닫기 × | static/js/drawing/review-card.js:55 |  |  |  |
-| save-send.js <input> class= | static/js/drawing/save-send.js:283 |  |  |  |
-| sheet-factory.js <dialog> class= 창(showModal) — 초점 가두기 · Esc 닫기 · 맨 위 겹. | static/js/drawing/sheet-factory.js:59 |  |  |  |
+| review-card.js <button> aria-label=AI 도면팀원 검수 메모 AI 도면팀원 검수 메모 | static/js/drawing/review-card.js:29 |  | frontend/drawing_wizard/review/card.ts |  |
+| review-card.js <button> aria-label=검수 메모 닫기 × | static/js/drawing/review-card.js:55 |  | frontend/drawing_wizard/review/card.ts (dws-review-close) |  |
+| save-send.js <input> class= | static/js/drawing/save-send.js:283 |  | frontend/drawing_wizard/save/send.ts (noteEl) |  |
+| sheet-factory.js <dialog> class= 창(showModal) — 초점 가두기 · Esc 닫기 · 맨 위 겹. | static/js/drawing/sheet-factory.js:59 |  | frontend/drawing_base/fix/sheet-factory.ts (dsf-dialog) |  |
 | sheet-factory.js <dialog> class=dsf-dialog | static/js/drawing/sheet-factory.js:62 |  | frontend/drawing_base/fix/sheet-factory.ts |  |
-| sheet-factory.js <div> id | static/js/drawing/sheet-factory.js:66 |  |  |  |
+| sheet-factory.js <div> id | static/js/drawing/sheet-factory.js:66 |  | frontend/drawing_base/fix/sheet-factory.ts (dsf-dialog__box) |  |
 | sheet-factory.js <button> class=dsf-dialog__btn | static/js/drawing/sheet-factory.js:77 |  | frontend/drawing_base/fix/sheet-factory.ts |  |
 | v2-check.js <div> data-id | static/js/drawing/v2-check.js:116 |  | frontend/drawing_wizard/v2/check.ts |  |
 | v2-check.js <button> class=dws-v2-check-pic | static/js/drawing/v2-check.js:118 |  | frontend/drawing_wizard/v2/check.ts |  |
 | v2-check.js <button> data-label | static/js/drawing/v2-check.js:131 |  | frontend/drawing_wizard/v2/check.ts, frontend/drawing_base/customer/send-self-sms.ts |  |
 | v2-check.js <select> data-label 그 밖 종류 | static/js/drawing/v2-check.js:138 |  | frontend/drawing_wizard/v2/check.ts, frontend/drawing_base/customer/send-self-sms.ts |  |
 | v2-chrome.js <button> class=dws-v2-banner-btn | static/js/drawing/v2-chrome.js:33 |  | frontend/drawing_wizard/v2/chrome.ts |  |
-| v2-chrome.js <button> class= | static/js/drawing/v2-chrome.js:165 |  |  |  |
+| v2-chrome.js <button> class= | static/js/drawing/v2-chrome.js:165 |  | frontend/drawing_wizard/v2/chrome.ts (dws-v2-banner-main) |  |
 | v2-left.js <button> class=dws-v2-thumb | static/js/drawing/v2-left.js:69 |  | frontend/drawing_wizard/v2/left.ts |  |
 | v2-left.js <button> class=dws-v2-choose-btn | static/js/drawing/v2-left.js:95 |  | frontend/drawing_wizard/v2/left.ts |  |
 | v2-left.js <div> data-slot | static/js/drawing/v2-left.js:150 |  | frontend/drawing_wizard/v2/left.ts, frontend/drawing_wizard/v2/notes.ts |  |
 | v2-left.js <button> class=dws-v2-link | static/js/drawing/v2-left.js:179 |  | frontend/drawing_wizard/v2/left.ts, frontend/drawing_wizard/v2/right.ts |  |
 | v2-left.js <button> class=dws-v2-bom-add 자재표 칸 넣기 | static/js/drawing/v2-left.js:196 |  | frontend/drawing_wizard/v2/left.ts |  |
-| v2-notes.js <button> id | static/js/drawing/v2-notes.js:28 |  |  |  |
+| v2-notes.js <button> id | static/js/drawing/v2-notes.js:28 |  | frontend/drawing_wizard/v2/notes.ts (stampRow) |  |
 | v2-notes.js <input> aria-label=특이 사항 특이 사항 | static/js/drawing/v2-notes.js:120 |  | frontend/drawing_wizard/v2/notes.ts, frontend/drawing_wizard/v2/layout.ts 등 5곳 |  |
 | v2-notes.js <div> data-slot=notes | static/js/drawing/v2-notes.js:139 |  | frontend/drawing_wizard/v2/notes.ts |  |
 | v2-notes.js <input> aria-label=특이 사항 더하기 특이 사항 더하기 | static/js/drawing/v2-notes.js:147 |  | frontend/drawing_wizard/v2/notes.ts |  |
 | v2-notes.js <input> aria-label=강조 문구 직접 쓰기 — 넣으면 단추로 남아요 강조 문구 직접 쓰기 — 넣으면 단추로 남아요 | static/js/drawing/v2-notes.js:174 |  | frontend/drawing_wizard/v2/notes.ts |  |
-| v2-right.js <button> class= | static/js/drawing/v2-right.js:84 |  |  |  |
+| v2-right.js <button> class= | static/js/drawing/v2-right.js:84 |  | frontend/drawing_wizard/v2/right.ts (mini) |  |
 | v2-right.js <button> class=dws-v2-split | static/js/drawing/v2-right.js:116 |  | frontend/drawing_wizard/v2/right.ts |  |
 | v2-right.js <button> class=dws-v2-tpl | static/js/drawing/v2-right.js:151, static/js/drawing/v2-right.js:184 |  | frontend/drawing_wizard/v2/right.ts |  |
 | v2-right.js <button> class=dws-v2-link dws-v2-tpl-back 추천 틀로 돌아가기 | static/js/drawing/v2-right.js:169 |  | frontend/drawing_wizard/v2/right.ts |  |
 | v2-right.js <button> class=dws-v2-seen-row | static/js/drawing/v2-right.js:242 |  | frontend/drawing_wizard/v2/right.ts |  |
 | v2-right.js <button> class=dws-v2-toggle | static/js/drawing/v2-right.js:263 |  | frontend/drawing_wizard/v2/right.ts |  |
-| v2-shell.js <select> id | static/js/drawing/v2-shell.js:162 |  |  |  |
+| v2-shell.js <select> id | static/js/drawing/v2-shell.js:162 |  | frontend/drawing_wizard/v2/shell.ts (setMode) |  |
 | v2-size.js <input> class=dws-v2-size-range | static/js/drawing/v2-size.js:42 |  | frontend/drawing_wizard/v2/size.ts |  |
-| v2-size.js <button> aria-label=주 그림 크기(고르게 때 크기 대비 %) 자동으로 | static/js/drawing/v2-size.js:46 |  |  |  |
-| v2-size.js <input> class= | static/js/drawing/v2-size.js:60 |  |  |  |
+| v2-size.js <button> aria-label=주 그림 크기(고르게 때 크기 대비 %) 자동으로 | static/js/drawing/v2-size.js:46 |  | frontend/drawing_wizard/v2/size.ts (dws-v2-size-auto) |  |
+| v2-size.js <input> class= | static/js/drawing/v2-size.js:60 |  | frontend/drawing_wizard/v2/size.ts (dws-v2-size-ends) |  |
 | wizard-as.js <input> name=dws-as-src ' + ' | static/js/drawing/wizard-as.js:134, static/js/drawing/wizard-as.js:138 | type=radio | frontend/drawing_wizard/frame/as.ts |  |
 | wizard-as.js <select> class=dws-as-src-sel | static/js/drawing/wizard-as.js:136 |  | frontend/drawing_wizard/frame/as.ts |  |
 | wizard-as.js <button> data-as-close 닫기 | static/js/drawing/wizard-as.js:140 | type=button | frontend/drawing_wizard/frame/as.ts |  |
 | wizard-as.js <button> data-as-make 만들기 | static/js/drawing/wizard-as.js:141 | type=button | frontend/drawing_wizard/frame/as.ts |  |
-| wizard-as.js <div> aria-label=AS 시트 만들기 AS 시트 만들기 | static/js/drawing/wizard-as.js:127 |  | frontend/drawing_wizard/frame/as.ts, frontend/drawing_wizard/core/core.ts |  |
+| wizard-as.js <div> aria-label=AS 시트 만들기 AS 시트 만들기 | static/js/drawing/wizard-as.js:127 |  | frontend/drawing_wizard/frame/as.ts |  |
 | wizard-factory.js <div> class=dsf-sel | static/js/drawing/wizard-factory.js:72 |  | frontend/drawing_wizard/frame/factory.ts, frontend/drawing_base/fix/hotfix-factory-pick.ts | 누르기 drawing_workbench_board |
 | wizard-factory.js <button> data-fac | static/js/drawing/wizard-factory.js:77 |  | frontend/drawing_wizard/frame/factory.ts, frontend/drawing_base/fix/hotfix-factory-pick.ts | 누르기 drawing_workbench_board |
 | wizard-factory.js <button> id=dsf-fold 공장 지정 | static/js/drawing/wizard-factory.js:102 |  | frontend/drawing_wizard/frame/factory.ts |  |
-| wizard-toast.js <dialog> class= showModal)이 열린 채 뜬 * 알림('다른 사람이 먼저 규칙을 고 | static/js/drawing/wizard-toast.js:6 |  |  |  |
-| wizard.js <dialog> class= showModal — 계산 규칙 창·버전 기록·변경 메모·자동 채움·자동 | static/js/drawing/wizard.js:2056 |  | frontend/drawing_wizard/core/menus.ts, frontend/drawing_wizard/bom/rules-dialog.ts 등 11곳 |  |
-| wizard.js <button> class= 이므로 버튼 중첩 금지 → span + stopPropagation) v | static/js/drawing/wizard.js:4393 |  |  |  |
-| wizard.js <button> class= ) 안에 입력 칸을 넣으면 브라우저마다 Space·클릭이 단추로 새서, | static/js/drawing/wizard.js:4678 |  |  |  |
+| wizard-toast.js <dialog> class= showModal)이 열린 채 뜬 * 알림('다른 사람이 먼저 규칙을 고 | static/js/drawing/wizard-toast.js:6 |  | frontend/drawing_wizard/frame/toast.ts (modal) |  |
+| wizard.js <dialog> class= showModal — 계산 규칙 창·버전 기록·변경 메모·자동 채움·자동 | static/js/drawing/wizard.js:2056 |  | frontend/drawing_wizard/bom/rules-dialog.ts, frontend/drawing_wizard/core/dialog.ts 등 10곳 |  |
+| wizard.js <button> class= 이므로 버튼 중첩 금지 → span + stopPropagation) v | static/js/drawing/wizard.js:4393 |  | frontend/drawing_wizard/core/pending.ts (dws-pending-del) |  |
+| wizard.js <button> class= ) 안에 입력 칸을 넣으면 브라우저마다 Space·클릭이 단추로 새서, | static/js/drawing/wizard.js:4678 |  | frontend/drawing_wizard/core/tabs.ts (renameSheet) |  |
 | wizard.js <button> data-logo | static/js/drawing/wizard.js:800 |  | frontend/drawing_wizard/core/logo.ts |  |
-| wizard.js <input> class= | static/js/drawing/wizard.js:836, static/js/drawing/wizard.js:3234, static/js/drawing/wizard.js:6493, static/js/drawing/wizard.js:7035, static/js/drawing/wizard.js:7049, static/js/foms/wizard.js:788, static/js/foms/wizard.js:1251 |  |  |  |
+| wizard.js <input> class= | static/js/drawing/wizard.js:836, static/js/drawing/wizard.js:3234, static/js/drawing/wizard.js:6493, static/js/drawing/wizard.js:7035, static/js/drawing/wizard.js:7049, static/js/foms/wizard.js:788, static/js/foms/wizard.js:1251 |  | frontend/drawing_wizard/core/wire-buttons.ts (zoomRange) |  |
 | wizard.js <button> class=dws-mt-btn dws-pbadge-ok 맞음 | static/js/drawing/wizard.js:1996 |  | frontend/drawing_wizard/core/part-pick.ts |  |
-| wizard.js <select> class= | static/js/drawing/wizard.js:2527, static/js/drawing/wizard.js:2720, static/js/drawing/wizard.js:4189, static/js/drawing/wizard.js:4600, static/js/drawing/wizard.js:5481, static/js/drawing/wizard.js:6404, static/js/drawing/wizard.js:6705 |  |  |  |
+| wizard.js <select> class= | static/js/drawing/wizard.js:2527, static/js/drawing/wizard.js:2720, static/js/drawing/wizard.js:4189, static/js/drawing/wizard.js:4600, static/js/drawing/wizard.js:5481, static/js/drawing/wizard.js:6404, static/js/drawing/wizard.js:6705 |  | frontend/drawing_wizard/core/tool-mode.ts (setAnnoMode) |  |
 | wizard.js <button> data-product-index | static/js/drawing/wizard.js:4114 |  | frontend/drawing_wizard/core/side-lists.ts |  |
 | wizard.js <button> class=dws-photo | static/js/drawing/wizard.js:4255 |  | frontend/drawing_wizard/core/side-lists.ts |  |
 | wizard.js <button> class=dws-pending-item | static/js/drawing/wizard.js:4378 |  | frontend/drawing_wizard/core/pending.ts |  |
 | wizard.js <button> class=dws-tab | static/js/drawing/wizard.js:4551 |  | frontend/drawing_wizard/core/tabs.ts |  |
 | wizard.js <button> class=dws-tab-add + 시트 | static/js/drawing/wizard.js:4577 |  | frontend/drawing_wizard/core/tabs.ts |  |
-| wizard.js <input> aria-label=시트 이름 시트 이름 | static/js/drawing/wizard.js:4683 |  | frontend/drawing_wizard/core/part-pick.ts, frontend/drawing_wizard/core/part-split.ts 등 6곳 |  |
+| wizard.js <input> aria-label=시트 이름 시트 이름 | static/js/drawing/wizard.js:4683 |  | frontend/drawing_wizard/core/part-memory.ts, frontend/drawing_wizard/core/part-pick.ts 등 6곳 |  |
 | wizard.js <button> class=dws-toast-undo-btn 되돌리기 | static/js/drawing/wizard.js:4778 |  | frontend/drawing_wizard/core/tab-delete.ts |  |
 | wizard.js <div> class=dws-toast dws-toast-error | static/js/drawing/wizard.js:4924 |  | frontend/drawing_wizard/core/toast.ts |  |
 | wizard.js <button> class=dws-toast-retry 다시 시도 | static/js/drawing/wizard.js:4937 |  | frontend/drawing_wizard/core/toast.ts |  |
-| wizard.js <button> aria-label=닫기 × | static/js/drawing/wizard.js:4944 |  |  |  |
+| wizard.js <button> aria-label=닫기 × | static/js/drawing/wizard.js:4944 |  | frontend/drawing_wizard/core/toast.ts (dws-toast-close) |  |
 | wizard.js <button> data-preset | static/js/drawing/wizard.js:4979 |  | frontend/drawing_wizard/core/preset-menu.ts |  |
 | wizard.js <button> class=dws-menu-item dws-preset-ins | static/js/drawing/wizard.js:4991, static/js/drawing/wizard.js:5113 |  | frontend/drawing_wizard/core/edit-toolbar.ts, frontend/drawing_wizard/core/preset-menu.ts |  |
-| wizard.js <button> aria-label=프리셋 삭제 × | static/js/drawing/wizard.js:4999 |  |  |  |
+| wizard.js <button> aria-label=프리셋 삭제 × | static/js/drawing/wizard.js:4999 |  | frontend/drawing_wizard/core/preset-menu.ts (dws-preset-del) |  |
 | wizard.js <button> class=dws-menu-item dws-preset-add + 현재 텍스트를 프리셋으로 저장 | static/js/drawing/wizard.js:5015 |  | frontend/drawing_wizard/core/preset-menu.ts |  |
 | wizard.js <button> class=dws-menu-item | static/js/drawing/wizard.js:5105 |  | frontend/drawing_wizard/core/edit-toolbar.ts, frontend/drawing_wizard/core/preset-menu.ts |  |
-| wizard.js <a> class= | static/js/drawing/wizard.js:5998, static/js/drawing/wizard.js:6222 |  |  |  |
+| wizard.js <a> class= | static/js/drawing/wizard.js:5998, static/js/drawing/wizard.js:6222 |  | frontend/drawing_wizard/core/export.ts (download) |  |
 | wizard.js <button> class=dws-btn dws-version-restore 새 시트로 복원 | static/js/drawing/wizard.js:6299 |  | frontend/drawing_wizard/core/versions.ts |  |
 | workbench-board-actions.js <input> class= | static/js/drawing/workbench-board-actions.js:108 |  | frontend/drawing_workbench/list/board-actions.ts | 시험 tests/frontend/drawing_workbench/board-press.test.ts |
 | workbench-board-as-search.js <a> class=b4-as-it | static/js/drawing/workbench-board-as-search.js:47 |  | frontend/drawing_workbench/list/board-as-search.ts | 누르기 drawing_workbench_board |
@@ -826,14 +826,14 @@
 | workbench-drawing-fix.js <button> class=dfx-btn dfx-btn--cancel | static/js/drawing/workbench-drawing-fix.js:44 |  | frontend/drawing_base/fix/send.ts, frontend/drawing_detail/cards/fix.ts |  |
 | workbench-drawing-fix.js <button> class=dfx-btn | static/js/drawing/workbench-drawing-fix.js:45 |  | frontend/drawing_base/fix/send.ts, frontend/drawing_detail/cards/fix.ts |  |
 | workbench-factory-request.js <dialog> class= (맨 위 층) — 모양은 D2 · D3 확인 창과 같은 dfx-dialo | static/js/drawing/workbench-factory-request.js:10 |  |  |  |
-| workbench-factory-request.js <dialog> aria-label=요청 반려 요청 반려 | static/js/drawing/workbench-factory-request.js:57 |  |  |  |
-| workbench-factory-request.js <textarea> class=dfr-note-input | static/js/drawing/workbench-factory-request.js:64 |  |  |  |
+| workbench-factory-request.js <dialog> aria-label=요청 반려 요청 반려 | static/js/drawing/workbench-factory-request.js:57 |  | frontend/drawing_detail/cards/factory-request.ts, templates/drawing_detail/workbench_fix_requests.html |  |
+| workbench-factory-request.js <textarea> class=dfr-note-input | static/js/drawing/workbench-factory-request.js:64 |  | frontend/drawing_detail/cards/factory-request.ts |  |
 | workbench-factory-request.js <button> class=dfx-btn dfx-btn--cancel 취소 | static/js/drawing/workbench-factory-request.js:74 |  | frontend/drawing_base/fix/send.ts, frontend/drawing_detail/cards/fix.ts |  |
 | workbench-factory-request.js <button> class=dfx-btn dwp-btn--stop 요청 반려 | static/js/drawing/workbench-factory-request.js:75 |  | frontend/drawing_detail/cards/fix.ts |  |
 | workbench-factory-request.js <input> class= | static/js/drawing/workbench-factory-request.js:83 |  |  |  |
 | workbench-request-drawer.js <button> data-dwrd-open= + esc(it.id) + 작업실에서 열기 → | static/js/drawing/workbench-request-drawer.js:113 | type=button | frontend/drawing_base/request_drawer/cards.ts | 누르기 drawing_workbench_board |
 | workbench-request-drawer.js <button> data-dwrd-dismiss= + esc(it.id) + 확인 | static/js/drawing/workbench-request-drawer.js:114 | type=button | frontend/drawing_base/request_drawer/cards.ts | 누르기 drawing_workbench_board |
-| workbench-request-drawer.js <a> href= + esc(it.pen.url) + ' + ' | static/js/drawing/workbench-request-drawer.js:118 |  | frontend/drawing_base/request_drawer/cards.ts |  |
+| workbench-request-drawer.js <a> href= + esc(it.pen.url) + ' + ' | static/js/drawing/workbench-request-drawer.js:118 |  |  |  |
 | workbench-request-drawer.js <button> data-dwrd-src= + k + ' + (k === 'all' ? '전체' : k === 'done' ? | static/js/drawing/workbench-request-drawer.js:164 | type=button | frontend/drawing_base/request_drawer/drawer.ts | 누르기 drawing_workbench_board |
 | workbench-transfer-fix.js <input> id | static/js/drawing/workbench-transfer-fix.js:181 |  |  |  |
 | drawing-customer-send.js <div> class=erp-pro-toast ✓ | static/js/foms/drawing-customer-send.js:174 |  | frontend/drawing_base/customer/send.ts |  |
@@ -850,11 +850,11 @@
 | drawing-remove-one.js <button> data-dw-remove-submit 빼기 | static/js/foms/drawing-remove-one.js:36 | type=button | frontend/drawing_base/items/remove-one.ts |  |
 | drawing-remove-one.js <input> class= | static/js/foms/drawing-remove-one.js:53 |  |  |  |
 | drawing-revision-edit.js <input> id=dw-edit-keep- | static/js/foms/drawing-revision-edit.js:58 |  | frontend/drawing_base/customer/revision-edit.ts |  |
-| foms-drawing-alert.js <button> data-role=ack 확인했습니다 | static/js/foms/foms-drawing-alert.js:97 | type=button |  |  |
-| foms-drawing-alert.js <a> data-role=open 작업실에서 열기 | static/js/foms/foms-drawing-alert.js:98 |  |  |  |
-| foms-drawing-alert.js <a> data-role=open ' + openLabel + ' | static/js/foms/foms-drawing-alert.js:267 |  |  |  |
-| foms-drawing-alert.js <button> data-role=close 닫기 | static/js/foms/foms-drawing-alert.js:268 | type=button |  |  |
-| foms-drawing-alert.js <div> id | static/js/foms/foms-drawing-alert.js:83 |  |  |  |
+| foms-drawing-alert.js <button> data-role=ack 확인했습니다 | static/js/foms/foms-drawing-alert.js:97 | type=button | 뺌: 이 구역의 몫이 아님(알림 구역으로 넘긴다) | 옛 자리 그대로 |
+| foms-drawing-alert.js <a> data-role=open 작업실에서 열기 | static/js/foms/foms-drawing-alert.js:98 |  | 뺌: 이 구역의 몫이 아님(알림 구역으로 넘긴다) | 옛 자리 그대로 |
+| foms-drawing-alert.js <a> data-role=open ' + openLabel + ' | static/js/foms/foms-drawing-alert.js:267 |  | 뺌: 이 구역의 몫이 아님(알림 구역으로 넘긴다) | 옛 자리 그대로 |
+| foms-drawing-alert.js <button> data-role=close 닫기 | static/js/foms/foms-drawing-alert.js:268 | type=button | 뺌: 이 구역의 몫이 아님(알림 구역으로 넘긴다) | 옛 자리 그대로 |
+| foms-drawing-alert.js <div> id | static/js/foms/foms-drawing-alert.js:83 |  | 뺌: 이 구역의 몫이 아님(알림 구역으로 넘긴다) | 옛 자리 그대로 |
 | tablet-drawing-gallery.js <button> data-foms-drawing-select-assign 일괄 배정 | static/js/foms/tablet-drawing-gallery.js:197 | type=button | frontend/drawing_workbench/list/tablet-gallery-pick.ts | 누르기 drawing_workbench_hand |
 | tablet-drawing-gallery.js <button> data-foms-drawing-select-clear 선택 해제 | static/js/foms/tablet-drawing-gallery.js:198 | type=button | frontend/drawing_workbench/list/tablet-gallery-pick.ts | 누르기 drawing_workbench_hand |
 | tablet-drawing-gallery.js <a> class= — 안드/데스크톱 우클릭 콜아웃 차단; iOS 콜아웃은 CSS). doc | static/js/foms/tablet-drawing-gallery.js:372 |  |  |  |
@@ -866,28 +866,28 @@
 | tablet-drawing-review.js <textarea> class=foms-viewer-actions__note | static/js/foms/tablet-drawing-review.js:258 |  | frontend/drawing_workbench/list/tablet-review-bar.ts | 누르기 drawing_workbench_hand |
 | tablet-drawing-review.js <div> class=foms-viewer-actions__row | static/js/foms/tablet-drawing-review.js:263 |  | frontend/drawing_workbench/list/tablet-review-bar.ts | 누르기 drawing_workbench_hand |
 | tablet-drawing-review.js <button> aria-label=안내 닫기 × | static/js/foms/tablet-drawing-review.js:486 |  |  |  |
-| wizard-attachments.js <button> data-attachment-index | static/js/foms/wizard-attachments.js:33 |  |  |  |
-| wizard-enrich.js <input> class= | static/js/foms/wizard-enrich.js:34, static/js/foms/wizard-enrich.js:60, static/js/foms/wizard-enrich.js:64, static/js/foms/wizard-enrich.js:135, static/js/foms/wizard-enrich.js:142, static/js/foms/wizard-enrich.js:145, static/js/foms/wizard-enrich.js:163 |  |  |  |
-| wizard-same-customer.js <a> class= | static/js/foms/wizard-same-customer.js:81 |  |  |  |
+| wizard-attachments.js <button> data-attachment-index | static/js/foms/wizard-attachments.js:33 |  | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| wizard-enrich.js <input> class= | static/js/foms/wizard-enrich.js:34, static/js/foms/wizard-enrich.js:60, static/js/foms/wizard-enrich.js:64, static/js/foms/wizard-enrich.js:135, static/js/foms/wizard-enrich.js:142, static/js/foms/wizard-enrich.js:145, static/js/foms/wizard-enrich.js:163 |  | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| wizard-same-customer.js <a> class= | static/js/foms/wizard-same-customer.js:81 |  | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
 | erp-dashboard-drawing.js <input> class=form-check-input flex-shrink-0 | static/js/orders/dashboard/erp-dashboard-drawing.js:177 |  | frontend/drawing_workbench/list/assign.ts | 누르기 drawing_workbench_board, 누르기 drawing_workbench_hand |
-| erp-as-drawing-panel.js <a> class= | static/js/orders/erp-as-drawing-panel.js:51 |  |  |  |
-| erp-as-drawing-panel.js <button> data-erp-as-act=confirm 확인했어요 | static/js/orders/erp-as-drawing-panel.js:98 |  |  |  |
-| erp-as-drawing-panel.js <button> data-erp-as-act=revision-open 고쳐 주세요 | static/js/orders/erp-as-drawing-panel.js:101 |  |  |  |
+| erp-as-drawing-panel.js <a> class= | static/js/orders/erp-as-drawing-panel.js:51 |  | 뺌: 이 구역의 몫이 아님(AS 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| erp-as-drawing-panel.js <button> data-erp-as-act=confirm 확인했어요 | static/js/orders/erp-as-drawing-panel.js:98 |  | 뺌: 이 구역의 몫이 아님(AS 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| erp-as-drawing-panel.js <button> data-erp-as-act=revision-open 고쳐 주세요 | static/js/orders/erp-as-drawing-panel.js:101 |  | 뺌: 이 구역의 몫이 아님(AS 접수 구역으로 넘긴다) | 옛 자리 그대로 |
 | erp-as-drawing-panel.js <a> class=btn btn-sm btn-outline-secondary 도면 작업실에서 보기 | static/js/orders/erp-as-drawing-panel.js:107 |  | templates/drawing_base/customer_send_modal.html, templates/drawing_base/workbench_item_cancel_modal.html 등 3곳 | 누르기 drawing_workbench_board, 누르기 drawing_workbench_hand |
-| erp-as-drawing-panel.js <div> data-erp-as-revision-form | static/js/orders/erp-as-drawing-panel.js:113 |  |  |  |
-| erp-as-drawing-panel.js <textarea> id=erp-as-revision-reason | static/js/orders/erp-as-drawing-panel.js:117 |  |  |  |
-| erp-as-drawing-panel.js <button> data-erp-as-act=revision 고쳐 달라고 보내기 | static/js/orders/erp-as-drawing-panel.js:121 |  |  |  |
-| erp-as-drawing-panel.js <div> data-erp-as-status | static/js/orders/erp-as-drawing-panel.js:129 |  |  |  |
-| foms-production-drawing-request.js <button> data-pp-rq-no | static/js/production/foms-production-drawing-request.js:65 |  |  |  |
-| foms-production-pen-owners.js <button> data-pp-show | static/js/production/foms-production-pen-owners.js:51 |  |  |  |
-| foms-production-pen-owners.js <span> data-pp-ptag | static/js/production/foms-production-pen-owners.js:93 |  |  |  |
-| foms-production-pen-rec.js <button> class=pp-pb | static/js/production/foms-production-pen-rec.js:47 |  |  |  |
-| foms-production-pen-rec.js <span> data-pp-rec | static/js/production/foms-production-pen-rec.js:63 |  |  |  |
-| foms-production-pen-touch.js <div> data-pp-pendbg | static/js/production/foms-production-pen-touch.js:228 |  |  |  |
-| password_reset_request.html <form> class= | templates/auth/password_reset_request.html:29 |  |  |  |
-| password_reset_request.html <input> id=username | templates/auth/password_reset_request.html:32 | type=text |  |  |
+| erp-as-drawing-panel.js <div> data-erp-as-revision-form | static/js/orders/erp-as-drawing-panel.js:113 |  | 뺌: 이 구역의 몫이 아님(AS 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| erp-as-drawing-panel.js <textarea> id=erp-as-revision-reason | static/js/orders/erp-as-drawing-panel.js:117 |  | 뺌: 이 구역의 몫이 아님(AS 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| erp-as-drawing-panel.js <button> data-erp-as-act=revision 고쳐 달라고 보내기 | static/js/orders/erp-as-drawing-panel.js:121 |  | 뺌: 이 구역의 몫이 아님(AS 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| erp-as-drawing-panel.js <div> data-erp-as-status | static/js/orders/erp-as-drawing-panel.js:129 |  | 뺌: 이 구역의 몫이 아님(AS 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| foms-production-drawing-request.js <button> data-pp-rq-no | static/js/production/foms-production-drawing-request.js:65 |  | 뺌: 이 구역의 몫이 아님(생산 구역으로 넘긴다) | 옛 자리 그대로 |
+| foms-production-pen-owners.js <button> data-pp-show | static/js/production/foms-production-pen-owners.js:51 |  | 뺌: 이 구역의 몫이 아님(생산 구역으로 넘긴다) | 옛 자리 그대로 |
+| foms-production-pen-owners.js <span> data-pp-ptag | static/js/production/foms-production-pen-owners.js:93 |  | 뺌: 이 구역의 몫이 아님(생산 구역으로 넘긴다) | 옛 자리 그대로 |
+| foms-production-pen-rec.js <button> class=pp-pb | static/js/production/foms-production-pen-rec.js:47 |  | templates/drawing_detail/workbench_final_pen.html |  |
+| foms-production-pen-rec.js <span> data-pp-rec | static/js/production/foms-production-pen-rec.js:63 |  | 뺌: 이 구역의 몫이 아님(생산 구역으로 넘긴다) | 옛 자리 그대로 |
+| foms-production-pen-touch.js <div> data-pp-pendbg | static/js/production/foms-production-pen-touch.js:228 |  | 뺌: 이 구역의 몫이 아님(생산 구역으로 넘긴다) | 옛 자리 그대로 |
+| password_reset_request.html <form> class= | templates/auth/password_reset_request.html:29 |  | 뺌: 이 구역의 몫이 아님(계정 구역으로 넘긴다) | 옛 자리 그대로 |
+| password_reset_request.html <input> id=username | templates/auth/password_reset_request.html:32 | type=text | 뺌: 이 구역의 몫이 아님(계정 구역으로 넘긴다) | 옛 자리 그대로 |
 | password_reset_request.html <button> class=btn btn-primary 재설정 요청 | templates/auth/password_reset_request.html:36 | type=submit | templates/drawing_base/customer_send_modal.html, templates/drawing_base/workbench_customer_send_modals.html 등 5곳 | 화면 drawing_workbench_screens_phone, 화면 drawing_workbench_screens |
-| password_reset_request.html <a> href={{ url_for('auth.login') }} 로그인으로 돌아가기 | templates/auth/password_reset_request.html:40 |  |  |  |
+| password_reset_request.html <a> href={{ url_for('auth.login') }} 로그인으로 돌아가기 | templates/auth/password_reset_request.html:40 |  | 뺌: 이 구역의 몫이 아님(계정 구역으로 넘긴다) | 옛 자리 그대로 |
 | agent_note.html <a> href=/erp/drawing-workbench/{{ side.order }} 주문 #{{ side.order }} | templates/drawing/agent_note.html:59 |  | templates/drawing_agent/agent_note.html | 화면 drawing_agent_screens |
 | agent_note.html <button> data-choice={{ key }} {{ text }} | templates/drawing/agent_note.html:67 | type=button | templates/drawing_agent/agent_note.html | 화면 drawing_agent_screens |
 | _mobile_filter_drawer.html <button> data-bs-dismiss=offcanvas 닫기 | templates/drawing/partials/_mobile_filter_drawer.html:10 | type=button | templates/drawing_workbench/_mobile_filter_drawer.html | 화면 drawing_workbench_screens_phone, 화면 drawing_workbench_screens |
@@ -942,38 +942,38 @@
 | tablet_sheet_body.html <textarea> id=dw-sheet-fix-note | templates/drawing/partials/tablet_sheet_body.html:96 |  | templates/drawing_workbench/tablet_sheet_body.html | 시험 tests/areas/drawing_workbench/test_same_tablet_sheet.py |
 | tablet_sheet_body.html <button> data-foms-drawing-transfer 전달할 저장 시트가 없습니다 | templates/drawing/partials/tablet_sheet_body.html:104 | type=button | templates/drawing_workbench/tablet_sheet_body.html | 시험 tests/areas/drawing_workbench/test_same_tablet_sheet.py |
 | tablet_sheet_body.html <a> href={{ wizard_url }} 마법사 열기 | templates/drawing/partials/tablet_sheet_body.html:114 |  | templates/drawing_workbench/tablet_sheet_body.html | 시험 tests/areas/drawing_workbench/test_same_tablet_sheet.py |
-| wizard_v2_canvas.html <button> id=dws-v2-drop | templates/drawing/partials/wizard_v2_canvas.html:2 | type=button |  |  |
-| wizard_v2_canvas.html <select> id=dws-v2-zoom | templates/drawing/partials/wizard_v2_canvas.html:14 |  |  |  |
-| wizard_v2_left.html <button> data-v2-tab=products 제품 | templates/drawing/partials/wizard_v2_left.html:5 | type=button |  |  |
-| wizard_v2_left.html <button> data-v2-tab=slots 그림 | templates/drawing/partials/wizard_v2_left.html:6 | type=button |  |  |
-| wizard_v2_left.html <button> data-v2-tab=photos 실측 사진 | templates/drawing/partials/wizard_v2_left.html:7 | type=button |  |  |
-| wizard_v2_left.html <select> id=dws-v2-kind | templates/drawing/partials/wizard_v2_left.html:14 |  |  |  |
-| wizard_v2_right.html <button> id=dws-v2-detail-toggle 자세히 ▸ | templates/drawing/partials/wizard_v2_right.html:19 | type=button |  |  |
-| wizard_v2_right.html <button> id=dws-v2-relayout 다시 자동 배치 | templates/drawing/partials/wizard_v2_right.html:30 | type=button |  |  |
-| wizard_v2_right.html <button> id=dws-v2-unpin 고정 풀고 모두 다시 | templates/drawing/partials/wizard_v2_right.html:31 | type=button |  |  |
+| wizard_v2_canvas.html <button> id=dws-v2-drop | templates/drawing/partials/wizard_v2_canvas.html:2 | type=button | templates/drawing_wizard/wizard_v2_canvas.html |  |
+| wizard_v2_canvas.html <select> id=dws-v2-zoom | templates/drawing/partials/wizard_v2_canvas.html:14 |  | templates/drawing_wizard/wizard_v2_canvas.html |  |
+| wizard_v2_left.html <button> data-v2-tab=products 제품 | templates/drawing/partials/wizard_v2_left.html:5 | type=button | templates/drawing_wizard/wizard_v2_left.html |  |
+| wizard_v2_left.html <button> data-v2-tab=slots 그림 | templates/drawing/partials/wizard_v2_left.html:6 | type=button | templates/drawing_wizard/wizard_v2_left.html |  |
+| wizard_v2_left.html <button> data-v2-tab=photos 실측 사진 | templates/drawing/partials/wizard_v2_left.html:7 | type=button | templates/drawing_wizard/wizard_v2_left.html |  |
+| wizard_v2_left.html <select> id=dws-v2-kind | templates/drawing/partials/wizard_v2_left.html:14 |  | templates/drawing_wizard/wizard_v2_left.html |  |
+| wizard_v2_right.html <button> id=dws-v2-detail-toggle 자세히 ▸ | templates/drawing/partials/wizard_v2_right.html:19 | type=button | templates/drawing_wizard/wizard_v2_right.html |  |
+| wizard_v2_right.html <button> id=dws-v2-relayout 다시 자동 배치 | templates/drawing/partials/wizard_v2_right.html:30 | type=button | templates/drawing_wizard/wizard_v2_right.html |  |
+| wizard_v2_right.html <button> id=dws-v2-unpin 고정 풀고 모두 다시 | templates/drawing/partials/wizard_v2_right.html:31 | type=button | templates/drawing_wizard/wizard_v2_right.html |  |
 | workbench_as_card.html <a> href={{ f.view_url }} | templates/drawing/partials/workbench_as_card.html:27 |  |  |  |
-| workbench_as_card.html <button> data-dw-as-file-drop={{ s.id }} 빼기 | templates/drawing/partials/workbench_as_card.html:36 | type=button |  |  |
+| workbench_as_card.html <button> data-dw-as-file-drop={{ s.id }} 빼기 | templates/drawing/partials/workbench_as_card.html:36 | type=button | templates/drawing_detail/workbench_as_card.html |  |
 | workbench_as_card.html <a> href={{ url_for('erp_drawing_workbench.erp_drawing_workbench_wizard', order_id=order.id) }} AS 도면 그리기 | templates/drawing/partials/workbench_as_card.html:43 |  |  |  |
-| workbench_as_card.html <button> data-dw-as-file-pick 도면 파일 올리기 | templates/drawing/partials/workbench_as_card.html:46 | type=button |  |  |
-| workbench_as_card.html <input> data-dw-as-file-input | templates/drawing/partials/workbench_as_card.html:47 | type=file |  |  |
-| workbench_as_card.html <button> data-dw-as-act=transfer AS 도면 보내기 ( | templates/drawing/partials/workbench_as_card.html:51 | type=button |  |  |
-| workbench_as_card.html <button> class=btn btn-sm btn-success AS 도면 보내기 ({{ cur.files¦length }}장) | templates/drawing/partials/workbench_as_card.html:53 | type=button |  |  |
-| workbench_as_card.html <button> data-dw-as-act=confirm | templates/drawing/partials/workbench_as_card.html:56 | type=button |  |  |
-| workbench_as_card.html <button> data-dw-as-act=revision-open | templates/drawing/partials/workbench_as_card.html:57 | type=button |  |  |
-| workbench_as_card.html <button> data-dw-as-act=room 채널톡 도면방에 [AS] 보내기 | templates/drawing/partials/workbench_as_card.html:60 | type=button |  |  |
-| workbench_as_card.html <button> data-dw-as-act=channel 채널톡 AS방에 접수 올리기 | templates/drawing/partials/workbench_as_card.html:63 | type=button |  |  |
-| workbench_as_card.html <button> data-dw-as-act=cancel AS 도면 그만두기 | templates/drawing/partials/workbench_as_card.html:66 | type=button |  |  |
-| workbench_as_card.html <textarea> id=dw-as-revision-reason | templates/drawing/partials/workbench_as_card.html:84 |  |  |  |
-| workbench_as_card.html <button> data-dw-as-act=revision 고쳐 달라고 보내기 | templates/drawing/partials/workbench_as_card.html:85 | type=button |  |  |
-| workbench_as_card.html <form> data-dw-as-start-form | templates/drawing/partials/workbench_as_card.html:95 |  |  |  |
-| workbench_as_card.html <textarea> id=dw-as-content | templates/drawing/partials/workbench_as_card.html:103 |  |  |  |
-| workbench_as_card.html <input> id=dw-as-photos | templates/drawing/partials/workbench_as_card.html:105 | type=file |  |  |
-| workbench_as_card.html <input> id=dw-as-memo | templates/drawing/partials/workbench_as_card.html:108 |  |  |  |
-| workbench_as_card.html <input> id=dw-as-channel | templates/drawing/partials/workbench_as_card.html:111 | type=checkbox |  |  |
+| workbench_as_card.html <button> data-dw-as-file-pick 도면 파일 올리기 | templates/drawing/partials/workbench_as_card.html:46 | type=button | templates/drawing_detail/workbench_as_card.html |  |
+| workbench_as_card.html <input> data-dw-as-file-input | templates/drawing/partials/workbench_as_card.html:47 | type=file | templates/drawing_detail/workbench_as_card.html |  |
+| workbench_as_card.html <button> data-dw-as-act=transfer AS 도면 보내기 ( | templates/drawing/partials/workbench_as_card.html:51 | type=button | templates/drawing_detail/workbench_as_card.html |  |
+| workbench_as_card.html <button> class=btn btn-sm btn-success AS 도면 보내기 ({{ cur.files¦length }}장) | templates/drawing/partials/workbench_as_card.html:53 | type=button | templates/drawing_detail/workbench_as_card.html |  |
+| workbench_as_card.html <button> data-dw-as-act=confirm | templates/drawing/partials/workbench_as_card.html:56 | type=button | templates/drawing_detail/workbench_as_card.html |  |
+| workbench_as_card.html <button> data-dw-as-act=revision-open | templates/drawing/partials/workbench_as_card.html:57 | type=button | templates/drawing_detail/workbench_as_card.html |  |
+| workbench_as_card.html <button> data-dw-as-act=room 채널톡 도면방에 [AS] 보내기 | templates/drawing/partials/workbench_as_card.html:60 | type=button | templates/drawing_detail/workbench_as_card.html |  |
+| workbench_as_card.html <button> data-dw-as-act=channel 채널톡 AS방에 접수 올리기 | templates/drawing/partials/workbench_as_card.html:63 | type=button | templates/drawing_detail/workbench_as_card.html |  |
+| workbench_as_card.html <button> data-dw-as-act=cancel AS 도면 그만두기 | templates/drawing/partials/workbench_as_card.html:66 | type=button | templates/drawing_detail/workbench_as_card.html |  |
+| workbench_as_card.html <textarea> id=dw-as-revision-reason | templates/drawing/partials/workbench_as_card.html:84 |  | templates/drawing_detail/workbench_as_card.html |  |
+| workbench_as_card.html <button> data-dw-as-act=revision 고쳐 달라고 보내기 | templates/drawing/partials/workbench_as_card.html:85 | type=button | templates/drawing_detail/workbench_as_card.html |  |
+| workbench_as_card.html <form> data-dw-as-start-form | templates/drawing/partials/workbench_as_card.html:95 |  | templates/drawing_detail/workbench_as_card.html |  |
+| workbench_as_card.html <textarea> id=dw-as-content | templates/drawing/partials/workbench_as_card.html:103 |  | templates/drawing_detail/workbench_as_card.html |  |
+| workbench_as_card.html <input> id=dw-as-photos | templates/drawing/partials/workbench_as_card.html:105 | type=file | templates/drawing_detail/workbench_as_card.html |  |
+| workbench_as_card.html <input> id=dw-as-memo | templates/drawing/partials/workbench_as_card.html:108 |  | templates/drawing_detail/workbench_as_card.html |  |
+| workbench_as_card.html <input> id=dw-as-channel | templates/drawing/partials/workbench_as_card.html:111 | type=checkbox | templates/drawing_detail/workbench_as_card.html |  |
 | workbench_as_card.html <button> class=btn btn-sm btn-primary {{ '시작하기' if asd.open_as else '접수하고 시작' | templates/drawing/partials/workbench_as_card.html:115 | type=submit | templates/drawing_workbench/workbench_dashboard_table.html, templates/drawing_base/customer_send_modal.html | 화면 drawing_workbench_screens, 누르기 drawing_workbench_board |
-| workbench_as_card.html <button> data-dw-as-start-close 닫기 | templates/drawing/partials/workbench_as_card.html:116 | type=button |  |  |
+| workbench_as_card.html <button> data-dw-as-start-close 닫기 | templates/drawing/partials/workbench_as_card.html:116 | type=button | templates/drawing_detail/workbench_as_card.html |  |
 | workbench_as_card.html <a> href={{ m.view_url }} aria-label={{ m.filename }} 동영상 보기 {{ m.filename }} 동영상 보기 | templates/drawing/partials/workbench_as_card.html:132 |  |  |  |
-| workbench_as_card.html <button> data-dw-as-media={{ m.viewer_index }} {{ m.filename }} 크게 보기 | templates/drawing/partials/workbench_as_card.html:135 | type=button |  |  |
+| workbench_as_card.html <button> data-dw-as-media={{ m.viewer_index }} {{ m.filename }} 크게 보기 | templates/drawing/partials/workbench_as_card.html:135 | type=button | templates/drawing_detail/workbench_as_card.html |  |
 | workbench_as_card.html <summary> class=small 지난 AS 도면 {{ asd.past¦length }}개 | templates/drawing/partials/workbench_as_card.html:148 |  | frontend/drawing_detail/cards/as-start.ts, frontend/drawing_wizard/frame/as.ts 등 26곳 |  |
 | workbench_as_card.html <a> href={{ f.view_url }} {{ f.name }} | templates/drawing/partials/workbench_as_card.html:152 |  |  |  |
 | workbench_board_b4.html <button> data-b4-mine 내 할 일만 | templates/drawing/partials/workbench_board_b4.html:12 | type=button | templates/drawing_workbench/workbench_board_b4.html | 화면 drawing_workbench_screens_phone, 화면 drawing_workbench_screens |
@@ -993,7 +993,7 @@
 | workbench_confirm_result.html <summary> class= 제외된 도면 {{ cr.excluded¦length }}장 보기 | templates/drawing/partials/workbench_confirm_result.html:18 |  |  |  |
 | workbench_confirm_result.html <a> href={{ f.view_url }} | templates/drawing/partials/workbench_confirm_result.html:20 |  |  |  |
 | workbench_confirm_result.html <summary> class= 확정 뒤 제품 취소 | templates/drawing/partials/workbench_confirm_result.html:29 |  |  |  |
-| workbench_confirm_result.html <button> data-bs-toggle=modal 이 제품 취소 | templates/drawing/partials/workbench_confirm_result.html:34 | type=button |  |  |
+| workbench_confirm_result.html <button> data-bs-toggle=modal 이 제품 취소 | templates/drawing/partials/workbench_confirm_result.html:34 | type=button | templates/drawing_detail/workbench_confirm_result.html, templates/drawing_detail/workbench_decision_bar.html 등 7곳 |  |
 | workbench_customer_send_modals.html <button> data-bs-dismiss=modal 닫기 | templates/drawing/partials/workbench_customer_send_modals.html:38, templates/drawing/partials/workbench_customer_send_modals.html:141, templates/drawing/partials/workbench_customer_send_modals.html:159, templates/drawing/partials/workbench_customer_send_modals.html:182, templates/drawing/partials/workbench_customer_send_modals.html:234, templates/drawing/partials/workbench_customer_send_modals.html:269, templates/drawing/partials/workbench_customer_send_modals.html:286, templates/drawing/partials/workbench_customer_send_modals.html:293 | type=button | templates/drawing_base/workbench_customer_send_modals.html, templates/drawing_base/customer_send_modal.html 등 5곳 | 화면 drawing_workbench_screens_phone, 화면 drawing_workbench_screens |
 | workbench_customer_send_modals.html <button> data-send-phone-toggle 번호 바꾸기 | templates/drawing/partials/workbench_customer_send_modals.html:56 | type=button | templates/drawing_base/customer_send_modal.html | 누르기 drawing_workbench_hand |
 | workbench_customer_send_modals.html <a> href={{ url_for('order_edit.edit_order', order_id=order.id) }} 번호가 틀리면 주문 화면에서 고쳐요 | templates/drawing/partials/workbench_customer_send_modals.html:58 |  |  |  |
@@ -1053,7 +1053,7 @@
 | workbench_dashboard_body.html <details> class=dw-event-more | templates/drawing/partials/workbench_dashboard_body.html:320 | onclick=event.stopPropagation(); | templates/drawing_workbench/workbench_dashboard_table.html | 시험 tests/areas/drawing_workbench/test_same_r3e_html.py |
 | workbench_dashboard_body.html <summary> class= 외 {{ r.latest_event_parts¦length - 2 }}건 | templates/drawing/partials/workbench_dashboard_body.html:321 |  | templates/drawing_workbench/workbench_dashboard_table.html | 시험 tests/areas/drawing_workbench/test_same_r3e_html.py |
 | workbench_dashboard_body.html <a> href={{ url_for('erp_drawing_workbench.erp_drawing_workbench_detail', order_id=r.id) }}?tab=timeline | templates/drawing/partials/workbench_dashboard_body.html:349 |  | templates/drawing_workbench/workbench_dashboard_table.html | 시험 tests/areas/drawing_workbench/test_same_r3e_html.py |
-| workbench_dashboard_body.html <a> href=?{{ wb.build_page_url(pagination.page - 1) }} aria-label=이전 이전 | templates/drawing/partials/workbench_dashboard_body.html:364 |  | templates/drawing_workbench/workbench_dashboard_pages.html, frontend/drawing_wizard/core/tab-delete.ts 등 3곳 | 화면 drawing_workbench_screens, 누르기 drawing_workbench_board |
+| workbench_dashboard_body.html <a> href=?{{ wb.build_page_url(pagination.page - 1) }} aria-label=이전 이전 | templates/drawing/partials/workbench_dashboard_body.html:364 |  | templates/drawing_workbench/workbench_dashboard_pages.html, frontend/drawing_detail/screen/transfer-words.ts 등 3곳 | 화면 drawing_workbench_screens, 누르기 drawing_workbench_board |
 | workbench_dashboard_body.html <a> href=?{{ wb.build_page_url(1) }} 1 | templates/drawing/partials/workbench_dashboard_body.html:374 |  | frontend/drawing_agent/note/main.ts, templates/drawing_agent/agent_note.html | 화면 drawing_workbench_screens_phone, 화면 drawing_workbench_screens |
 | workbench_dashboard_body.html <a> href=?{{ wb.build_page_url(p) }} {{ p }} | templates/drawing/partials/workbench_dashboard_body.html:383 |  | frontend/drawing_agent/note/main.ts, templates/drawing_agent/agent_note.html | 화면 drawing_workbench_screens_phone, 화면 drawing_workbench_screens |
 | workbench_dashboard_body.html <a> href=?{{ wb.build_page_url(pagination.total_pages) }} {{ pagination.total_pages }} | templates/drawing/partials/workbench_dashboard_body.html:392 |  | frontend/drawing_agent/note/main.ts, templates/drawing_agent/agent_note.html | 화면 drawing_workbench_screens_phone, 화면 drawing_workbench_screens |
@@ -1063,270 +1063,270 @@
 | workbench_dashboard_body.html <button> data-bs-dismiss=modal 취소 | templates/drawing/partials/workbench_dashboard_body.html:454, templates/drawing/partials/workbench_dashboard_body.html:476 | type=button | templates/drawing_base/workbench_customer_send_modals.html, templates/drawing_base/workbench_item_cancel_modal.html 등 5곳 | 화면 drawing_workbench_screens_phone, 화면 drawing_workbench_screens |
 | workbench_dashboard_body.html <button> id=btn-save-batch-assign 저장 | templates/drawing/partials/workbench_dashboard_body.html:455 | type=button | templates/drawing_workbench/workbench_dashboard_assign_modals.html | 화면 drawing_workbench_screens_phone, 화면 drawing_workbench_screens |
 | workbench_dashboard_body.html <button> id=btn-save-single-assign 저장 | templates/drawing/partials/workbench_dashboard_body.html:477 | type=button | templates/drawing_workbench/workbench_dashboard_assign_modals.html | 화면 drawing_workbench_screens_phone, 화면 drawing_workbench_screens |
-| workbench_detail_body.html <button> data-group-key={{ group_key }} {{ t.no }}번 · {{ t.name }} 크게 보기 | templates/drawing/partials/workbench_detail_body.html:5 | type=button onclick=openDrawingGatewayImageViewer(this.dataset.groupKey, Number(this.dataset.index)) |  |  |
-| workbench_detail_body.html <button> data-dw-as-start-open | templates/drawing/partials/workbench_detail_body.html:29 | type=button |  |  |
+| workbench_detail_body.html <button> data-group-key={{ group_key }} {{ t.no }}번 · {{ t.name }} 크게 보기 | templates/drawing/partials/workbench_detail_body.html:5 | type=button onclick=openDrawingGatewayImageViewer(this.dataset.groupKey, Number(this.dataset.index)) | templates/drawing_detail/workbench_as_card.html, templates/drawing_detail/workbench_detail_body.html 등 5곳 |  |
+| workbench_detail_body.html <button> data-dw-as-start-open | templates/drawing/partials/workbench_detail_body.html:29 | type=button | templates/drawing_detail/workbench_detail_body.html |  |
 | workbench_detail_body.html <a> href={{ url_for('erp_drawing_workbench.erp_drawing_workbench_wizard', order_id=order.id) }} | templates/drawing/partials/workbench_detail_body.html:33 |  |  |  |
 | workbench_detail_body.html <a> href={{ url_for('erp_drawing_workbench.erp_drawing_workbench_dashboard') }} | templates/drawing/partials/workbench_detail_body.html:39 |  |  |  |
 | workbench_detail_body.html <a> href={{ url_for('erp_dashboard.erp_dashboard') }} | templates/drawing/partials/workbench_detail_body.html:43 |  |  |  |
-| workbench_detail_body.html <div> data-group-key={{ group_key }} {{ pen_label }} 크게 보기 | templates/drawing/partials/workbench_detail_body.html:84 | onclick=openDrawingGatewayImageViewer(this.dataset.groupKey, Number(this.dataset.index)) |  |  |
+| workbench_detail_body.html <div> data-group-key={{ group_key }} {{ pen_label }} 크게 보기 | templates/drawing/partials/workbench_detail_body.html:84 | onclick=openDrawingGatewayImageViewer(this.dataset.groupKey, Number(this.dataset.index)) | templates/drawing_detail/workbench_as_card.html, templates/drawing_detail/workbench_detail_body.html 등 5곳 |  |
 | workbench_detail_body.html <a> href={{ download_url }} aria-label=내려받기 ⤓ | templates/drawing/partials/workbench_detail_body.html:101 |  |  |  |
 | workbench_detail_body.html <a> href={{ download_url }} | templates/drawing/partials/workbench_detail_body.html:103 |  |  |  |
-| workbench_detail_body.html <button> data-dw-remove-one 빼기 | templates/drawing/partials/workbench_detail_body.html:110 | type=button |  |  |
-| workbench_detail_body.html <button> aria-label=담당자 변경 담당자 변경 | templates/drawing/partials/workbench_detail_body.html:1035 | type=button onclick=openDetailAssignModal() |  |  |
-| workbench_detail_body.html <a> data-handover-review 최종 도면 다시 보기 | templates/drawing/partials/workbench_detail_body.html:1050 |  |  |  |
-| workbench_detail_body.html <button> data-handover-pen 펜으로 확인하고 저장 | templates/drawing/partials/workbench_detail_body.html:1053 | type=button |  |  |
-| workbench_detail_body.html <button> data-handover-upload 최종 도면 올리기 | templates/drawing/partials/workbench_detail_body.html:1056 | type=button |  |  |
-| workbench_detail_body.html <button> data-bar-key=approve_confirm 생산으로 넘기기 | templates/drawing/partials/workbench_detail_body.html:1058 | type=button |  |  |
+| workbench_detail_body.html <button> data-dw-remove-one 빼기 | templates/drawing/partials/workbench_detail_body.html:110 | type=button | templates/drawing_detail/file_macros.html |  |
+| workbench_detail_body.html <button> aria-label=담당자 변경 담당자 변경 | templates/drawing/partials/workbench_detail_body.html:1035 | type=button onclick=openDetailAssignModal() | templates/drawing_detail/workbench_assign_modal.html, templates/drawing_detail/workbench_handover_card.html 등 6곳 |  |
+| workbench_detail_body.html <a> data-handover-review 최종 도면 다시 보기 | templates/drawing/partials/workbench_detail_body.html:1050 |  | templates/drawing_detail/workbench_handover_card.html |  |
+| workbench_detail_body.html <button> data-handover-pen 펜으로 확인하고 저장 | templates/drawing/partials/workbench_detail_body.html:1053 | type=button | templates/drawing_detail/workbench_handover_card.html |  |
+| workbench_detail_body.html <button> data-handover-upload 최종 도면 올리기 | templates/drawing/partials/workbench_detail_body.html:1056 | type=button | templates/drawing_detail/workbench_handover_card.html |  |
+| workbench_detail_body.html <button> data-bar-key=approve_confirm 생산으로 넘기기 | templates/drawing/partials/workbench_detail_body.html:1058 | type=button | templates/drawing_detail/workbench_decision_bar.html, templates/drawing_detail/workbench_handover_card.html 등 3곳 |  |
 | workbench_detail_body.html <a> href={{ production_sheet_url }} 생산 작업 시트 열기 | templates/drawing/partials/workbench_detail_body.html:1074 |  |  |  |
-| workbench_detail_body.html <button> class=btn btn-sm btn-outline-primary ms-2 담당자 변경 | templates/drawing/partials/workbench_detail_body.html:1080 | type=button onclick=openDetailAssignModal() |  |  |
-| workbench_detail_body.html <button> data-dw-order-change-ack 이 주문 변경 {{ order_change_line.line_count | templates/drawing/partials/workbench_detail_body.html:1145 | type=button |  |  |
-| workbench_detail_body.html <button> data-bs-toggle=modal | templates/drawing/partials/workbench_detail_body.html:1166, templates/drawing/partials/workbench_detail_body.html:1708, templates/drawing/partials/workbench_detail_body.html:1872, templates/drawing/partials/workbench_detail_body.html:1887 | type=button |  |  |
-| workbench_detail_body.html <div> data-group-key=dw_pending | templates/drawing/partials/workbench_detail_body.html:1172 | onclick=openDrawingGatewayImageViewer(this.dataset.groupKey, Number(this.dataset.index)) |  |  |
+| workbench_detail_body.html <button> class=btn btn-sm btn-outline-primary ms-2 담당자 변경 | templates/drawing/partials/workbench_detail_body.html:1080 | type=button onclick=openDetailAssignModal() | templates/drawing_detail/workbench_order_head.html |  |
+| workbench_detail_body.html <button> data-dw-order-change-ack 이 주문 변경 {{ order_change_line.line_count | templates/drawing/partials/workbench_detail_body.html:1145 | type=button | templates/drawing_detail/workbench_mobile_thread.html, templates/drawing_detail/workbench_order_change.html |  |
+| workbench_detail_body.html <button> data-bs-toggle=modal | templates/drawing/partials/workbench_detail_body.html:1166, templates/drawing/partials/workbench_detail_body.html:1708, templates/drawing/partials/workbench_detail_body.html:1872, templates/drawing/partials/workbench_detail_body.html:1887 | type=button | templates/drawing_detail/workbench_confirm_result.html, templates/drawing_detail/workbench_decision_bar.html 등 7곳 |  |
+| workbench_detail_body.html <div> data-group-key=dw_pending | templates/drawing/partials/workbench_detail_body.html:1172 | onclick=openDrawingGatewayImageViewer(this.dataset.groupKey, Number(this.dataset.index)) | templates/drawing_detail/workbench_pending_files.html |  |
 | workbench_detail_body.html <button> data-sheet-id={{ p.sheet_id }} &times; | templates/drawing/partials/workbench_detail_body.html:1180 | type=button | frontend/drawing_base/fix/hotfix-factory-pick.ts | 누르기 drawing_workbench_board |
 | workbench_detail_body.html <a> href={{ url_for('order_edit.edit_order', order_id=order.id) }}?open=erp-order | templates/drawing/partials/workbench_detail_body.html:1198 |  |  |  |
-| workbench_detail_body.html <button> data-dw-rail-index={{ loop.index0 }} | templates/drawing/partials/workbench_detail_body.html:1262 | type=button |  |  |
+| workbench_detail_body.html <button> data-dw-rail-index={{ loop.index0 }} | templates/drawing/partials/workbench_detail_body.html:1262 | type=button | templates/drawing_detail/workbench_items.html |  |
 | workbench_detail_body.html <input> class=form-control form-control-sm | templates/drawing/partials/workbench_detail_body.html:1302, templates/drawing/partials/workbench_detail_body.html:1306, templates/drawing/partials/workbench_detail_body.html:1310, templates/drawing/partials/workbench_detail_body.html:1314, templates/drawing/partials/workbench_detail_body.html:1318, templates/drawing/partials/workbench_detail_body.html:1322, templates/drawing/partials/workbench_detail_body.html:1326, templates/drawing/partials/workbench_detail_body.html:1330, templates/drawing/partials/workbench_detail_body.html:1334, templates/drawing/partials/workbench_detail_body.html:1338 |  | templates/drawing_base/workbench_customer_send_modals.html, templates/drawing_base/workbench_item_cancel_modal.html 등 5곳 | 누르기 drawing_workbench_board, 누르기 drawing_workbench_hand |
 | workbench_detail_body.html <textarea> class=form-control form-control-sm {{ item.get('extra_input') or '' }} | templates/drawing/partials/workbench_detail_body.html:1344 |  | templates/drawing_base/workbench_customer_send_modals.html, templates/drawing_base/workbench_item_cancel_modal.html 등 5곳 | 누르기 drawing_workbench_board, 누르기 drawing_workbench_hand |
-| workbench_detail_body.html <div> data-group-key=main_measure_item_{{ item_idx }} | templates/drawing/partials/workbench_detail_body.html:1358 | onclick=openDrawingGatewayImageViewer(this.dataset.groupKey, Number(this.dataset.index)) |  |  |
-| workbench_detail_body.html <div> data-group-key=main_measure_common | templates/drawing/partials/workbench_detail_body.html:1434 | onclick=openDrawingGatewayImageViewer(this.dataset.groupKey, Number(this.dataset.index)) |  |  |
+| workbench_detail_body.html <div> data-group-key=main_measure_item_{{ item_idx }} | templates/drawing/partials/workbench_detail_body.html:1358 | onclick=openDrawingGatewayImageViewer(this.dataset.groupKey, Number(this.dataset.index)) | templates/drawing_detail/workbench_as_card.html, templates/drawing_detail/workbench_detail_body.html 등 5곳 |  |
+| workbench_detail_body.html <div> data-group-key=main_measure_common | templates/drawing/partials/workbench_detail_body.html:1434 | onclick=openDrawingGatewayImageViewer(this.dataset.groupKey, Number(this.dataset.index)) | templates/drawing_detail/workbench_detail_body.html |  |
 | workbench_detail_body.html <summary> class= | templates/drawing/partials/workbench_detail_body.html:1461, templates/drawing/partials/workbench_detail_body.html:1526, templates/drawing/partials/workbench_detail_body.html:1582 |  |  |  |
-| workbench_detail_body.html <button> data-request-at={{ r.at or r.transferred_at or '' }} | templates/drawing/partials/workbench_detail_body.html:1564 |  |  |  |
+| workbench_detail_body.html <button> data-request-at={{ r.at or r.transferred_at or '' }} | templates/drawing/partials/workbench_detail_body.html:1564 |  | templates/drawing_detail/workbench_mobile_thread.html, templates/drawing_detail/workbench_requests.html |  |
 | workbench_detail_body.html <a> href={{ f.view_url }} | templates/drawing/partials/workbench_detail_body.html:1649 |  |  |  |
 | workbench_detail_body.html <a> href={{ f.view_url }} 보기 | templates/drawing/partials/workbench_detail_body.html:1661 |  |  |  |
-| workbench_detail_body.html <button> data-dw-stray-delete 지우기 | templates/drawing/partials/workbench_detail_body.html:1663 | type=button |  |  |
+| workbench_detail_body.html <button> data-dw-stray-delete 지우기 | templates/drawing/partials/workbench_detail_body.html:1663 | type=button | templates/drawing_detail/workbench_current_files.html |  |
 | workbench_detail_body.html <button> class=btn btn-primary btn-sm 요청사항 탭에서 모든 수정 요청을 반영 완료 처리한 뒤 전달할 수 있습니 | templates/drawing/partials/workbench_detail_body.html:1713 | type=button | templates/drawing_workbench/workbench_dashboard_table.html, templates/drawing_base/customer_send_modal.html | 화면 drawing_workbench_screens, 누르기 drawing_workbench_board |
-| workbench_detail_body.html <button> data-bar-key={{ k }} | templates/drawing/partials/workbench_detail_body.html:1743, templates/drawing/partials/workbench_detail_body.html:1749, templates/drawing/partials/workbench_detail_body.html:1763, templates/drawing/partials/workbench_detail_body.html:1778 | type=button |  |  |
-| workbench_detail_body.html <button> id=btn-confirm-receipt | templates/drawing/partials/workbench_detail_body.html:1754 | type=button |  |  |
-| workbench_detail_body.html <a> data-bar-key={{ k }} | templates/drawing/partials/workbench_detail_body.html:1769 |  |  |  |
-| workbench_detail_body.html <button> id=btn-cancel-revision | templates/drawing/partials/workbench_detail_body.html:1774 | type=button |  |  |
-| workbench_detail_body.html <button> id=btn-cancel-transfer | templates/drawing/partials/workbench_detail_body.html:1810 | type=button |  |  |
-| workbench_detail_body.html <button> id=dw-btn-drawing-room-push 전달된 도면이 없습니다. 도면을 먼저 전달해주세요. | templates/drawing/partials/workbench_detail_body.html:1819 | type=button |  |  |
-| workbench_detail_body.html <button> data-bar-key=urgent_call | templates/drawing/partials/workbench_detail_body.html:1826 | type=button |  |  |
+| workbench_detail_body.html <button> data-bar-key={{ k }} | templates/drawing/partials/workbench_detail_body.html:1743, templates/drawing/partials/workbench_detail_body.html:1749, templates/drawing/partials/workbench_detail_body.html:1763, templates/drawing/partials/workbench_detail_body.html:1778 | type=button | templates/drawing_detail/workbench_decision_bar.html, templates/drawing_detail/workbench_handover_card.html 등 3곳 |  |
+| workbench_detail_body.html <button> id=btn-confirm-receipt | templates/drawing/partials/workbench_detail_body.html:1754 | type=button | templates/drawing_detail/workbench_decision_bar.html |  |
+| workbench_detail_body.html <a> data-bar-key={{ k }} | templates/drawing/partials/workbench_detail_body.html:1769 |  | templates/drawing_detail/workbench_decision_bar.html, templates/drawing_detail/workbench_handover_card.html 등 3곳 |  |
+| workbench_detail_body.html <button> id=btn-cancel-revision | templates/drawing/partials/workbench_detail_body.html:1774 | type=button | templates/drawing_detail/workbench_decision_bar.html |  |
+| workbench_detail_body.html <button> id=btn-cancel-transfer | templates/drawing/partials/workbench_detail_body.html:1810 | type=button | templates/drawing_detail/workbench_decision_bar.html |  |
+| workbench_detail_body.html <button> id=dw-btn-drawing-room-push 전달된 도면이 없습니다. 도면을 먼저 전달해주세요. | templates/drawing/partials/workbench_detail_body.html:1819 | type=button | templates/drawing_detail/workbench_decision_bar.html |  |
+| workbench_detail_body.html <button> data-bar-key=urgent_call | templates/drawing/partials/workbench_detail_body.html:1826 | type=button | templates/drawing_detail/workbench_decision_bar.html, templates/drawing_detail/workbench_mobile_handoff.html |  |
 | workbench_detail_body.html <a> href={{ url_for('order_edit.edit_order', order_id=order.id) }}?open=erp-order&focus=attachments&category=drawing | templates/drawing/partials/workbench_detail_body.html:1853 |  |  |  |
-| workbench_detail_body.html <button> id=btn-download-history-json | templates/drawing/partials/workbench_detail_body.html:1858 | type=button |  |  |
+| workbench_detail_body.html <button> id=btn-download-history-json | templates/drawing/partials/workbench_detail_body.html:1858 | type=button | templates/drawing_detail/workbench_detail_body.html |  |
 | workbench_detail_body.html <button> class=btn btn-primary 모든 수정 요청을 반영 완료 처리한 뒤 전달할 수 있습니다. | templates/drawing/partials/workbench_detail_body.html:1876 | type=button | templates/drawing_base/workbench_customer_send_modals.html, templates/drawing_workbench/_mobile_filter_drawer.html 등 5곳 | 화면 drawing_workbench_screens_phone, 화면 drawing_workbench_screens |
 | workbench_detail_body.html <button> class=btn btn-outline-secondary 담당자만 전달할 수 있어요. | templates/drawing/partials/workbench_detail_body.html:1882 | type=button | templates/drawing_base/workbench_item_cancel_modal.html, templates/drawing_workbench/_mobile_filter_drawer.html 등 4곳 | 화면 drawing_workbench_screens_phone, 화면 drawing_workbench_screens |
-| workbench_detail_body.html <button> id=btn-confirm-receipt-mobile | templates/drawing/partials/workbench_detail_body.html:1892 | type=button |  |  |
-| workbench_detail_body.html <button> id=btn-cancel-revision-mobile | templates/drawing/partials/workbench_detail_body.html:1898 | type=button |  |  |
-| workbench_detail_body.html <button> id=dw-btn-drawing-room-push-mobile 전달된 도면이 없습니다. 도면을 먼저 전달해주세요. | templates/drawing/partials/workbench_detail_body.html:1904 | type=button |  |  |
+| workbench_detail_body.html <button> id=btn-confirm-receipt-mobile | templates/drawing/partials/workbench_detail_body.html:1892 | type=button | templates/drawing_detail/workbench_mobile_actions.html |  |
+| workbench_detail_body.html <button> id=btn-cancel-revision-mobile | templates/drawing/partials/workbench_detail_body.html:1898 | type=button | templates/drawing_detail/workbench_mobile_actions.html |  |
+| workbench_detail_body.html <button> id=dw-btn-drawing-room-push-mobile 전달된 도면이 없습니다. 도면을 먼저 전달해주세요. | templates/drawing/partials/workbench_detail_body.html:1904 | type=button | templates/drawing_detail/workbench_mobile_actions.html |  |
 | workbench_detail_body.html <button> data-bs-dismiss=modal | templates/drawing/partials/workbench_detail_body.html:1917, templates/drawing/partials/workbench_detail_body.html:2132 | type=button | templates/drawing_base/workbench_customer_send_modals.html, templates/drawing_base/workbench_item_cancel_modal.html 등 5곳 | 화면 drawing_workbench_screens_phone, 화면 drawing_workbench_screens |
-| workbench_detail_body.html <button> id=dw-pending-select-toggle 전체 해제 | templates/drawing/partials/workbench_detail_body.html:1926 | type=button onclick=toggleAllPendingCards() |  |  |
-| workbench_detail_body.html <input> class=form-check-input dw-pending-checkbox | templates/drawing/partials/workbench_detail_body.html:1945 | type=checkbox |  |  |
+| workbench_detail_body.html <button> id=dw-pending-select-toggle 전체 해제 | templates/drawing/partials/workbench_detail_body.html:1926 | type=button onclick=toggleAllPendingCards() | templates/drawing_detail/workbench_transfer_modal.html |  |
+| workbench_detail_body.html <input> class=form-check-input dw-pending-checkbox | templates/drawing/partials/workbench_detail_body.html:1945 | type=checkbox | templates/drawing_detail/workbench_transfer_modal.html |  |
 | workbench_detail_body.html <select> id=dw-transfer-mode | templates/drawing/partials/workbench_detail_body.html:2006 | onchange=toggleTransferTargetCards() | frontend/drawing_detail/cards/transfer-fix.ts, frontend/drawing_base/fix/hotfix-factory-pick.ts | 누르기 drawing_workbench_board, 누르기 drawing_workbench_hand |
 | workbench_detail_body.html <div> data-key={{ fkey }} | templates/drawing/partials/workbench_detail_body.html:2032, templates/drawing/partials/workbench_detail_body.html:2156 | onclick=toggleRevisionTargetCard(this) | frontend/drawing_base/items/remove-one.ts | 누르기 drawing_workbench_board, 누르기 drawing_workbench_hand |
-| workbench_detail_body.html <input> class=drawing-target-checkbox d-none | templates/drawing/partials/workbench_detail_body.html:2034 | type=checkbox |  |  |
+| workbench_detail_body.html <input> class=drawing-target-checkbox d-none | templates/drawing/partials/workbench_detail_body.html:2034 | type=checkbox | templates/drawing_detail/workbench_transfer_modal.html |  |
 | workbench_detail_body.html <button> class=btn btn-sm btn-outline-secondary | templates/drawing/partials/workbench_detail_body.html:2051, templates/drawing/partials/workbench_detail_body.html:2176 | type=button onclick=selectAllRevisionCards() | templates/drawing_base/workbench_item_cancel_modal.html, templates/drawing_workbench/workbench_dashboard_table.html 등 3곳 | 화면 drawing_workbench_screens_phone, 화면 drawing_workbench_screens |
 | workbench_detail_body.html <textarea> id=dw-transfer-note | templates/drawing/partials/workbench_detail_body.html:2082 |  | frontend/drawing_detail/cards/transfer-fix.ts | 누르기 drawing_workbench_board, 누르기 drawing_workbench_hand |
 | workbench_detail_body.html <input> id=dw-transfer-files | templates/drawing/partials/workbench_detail_body.html:2100 | type=file onchange=handleTransferFilesChange(this) | frontend/drawing_detail/cards/transfer-fix.ts | 누르기 drawing_workbench_board, 누르기 drawing_workbench_hand |
 | workbench_detail_body.html <button> data-bs-dismiss=modal 취소 | templates/drawing/partials/workbench_detail_body.html:2119, templates/drawing/partials/workbench_detail_body.html:2207, templates/drawing/partials/workbench_detail_body.html:2236 | type=button | templates/drawing_base/workbench_customer_send_modals.html, templates/drawing_base/workbench_item_cancel_modal.html 등 5곳 | 화면 drawing_workbench_screens_phone, 화면 drawing_workbench_screens |
-| workbench_detail_body.html <button> id=btn-submit-transfer 전달하기 | templates/drawing/partials/workbench_detail_body.html:2120 | type=button |  |  |
-| workbench_detail_body.html <input> class=revision-target-checkbox d-none | templates/drawing/partials/workbench_detail_body.html:2159 | type=checkbox |  |  |
-| workbench_detail_body.html <textarea> id=dw-revision-note | templates/drawing/partials/workbench_detail_body.html:2185 |  |  |  |
-| workbench_detail_body.html <input> id=dw-revision-files | templates/drawing/partials/workbench_detail_body.html:2194 | type=file onchange=handleRevisionFilesChange(this) |  |  |
-| workbench_detail_body.html <button> id=btn-submit-revision 수정 요청 보내기 | templates/drawing/partials/workbench_detail_body.html:2208 | type=button |  |  |
+| workbench_detail_body.html <button> id=btn-submit-transfer 전달하기 | templates/drawing/partials/workbench_detail_body.html:2120 | type=button | templates/drawing_detail/workbench_transfer_modal.html |  |
+| workbench_detail_body.html <input> class=revision-target-checkbox d-none | templates/drawing/partials/workbench_detail_body.html:2159 | type=checkbox | templates/drawing_detail/workbench_revision_modal.html |  |
+| workbench_detail_body.html <textarea> id=dw-revision-note | templates/drawing/partials/workbench_detail_body.html:2185 |  | templates/drawing_detail/workbench_revision_modal.html |  |
+| workbench_detail_body.html <input> id=dw-revision-files | templates/drawing/partials/workbench_detail_body.html:2194 | type=file onchange=handleRevisionFilesChange(this) | templates/drawing_detail/workbench_revision_modal.html |  |
+| workbench_detail_body.html <button> id=btn-submit-revision 수정 요청 보내기 | templates/drawing/partials/workbench_detail_body.html:2208 | type=button | templates/drawing_detail/workbench_revision_modal.html |  |
 | workbench_detail_body.html <button> data-bs-dismiss=modal Close | templates/drawing/partials/workbench_detail_body.html:2227 | type=button | templates/drawing_workbench/workbench_dashboard_assign_modals.html, templates/drawing_base/workbench_customer_send_modals.html 등 5곳 | 화면 drawing_workbench_screens_phone, 화면 drawing_workbench_screens |
-| workbench_detail_body.html <button> id=btn-save-detail-assign 저장 | templates/drawing/partials/workbench_detail_body.html:2237 | type=button |  |  |
+| workbench_detail_body.html <button> id=btn-save-detail-assign 저장 | templates/drawing/partials/workbench_detail_body.html:2237 | type=button | templates/drawing_detail/workbench_assign_modal.html |  |
 | workbench_detail_body.html <button> data-file-index=${idx} | templates/drawing/partials/workbench_detail_body.html:2567 | type=button onclick=removeFileFromPreview(this, '${previewId}', '${inputId ¦¦ ''}') | frontend/drawing_detail/cards/item-link.ts, frontend/drawing_base/fix/hotfix-factory-pick.ts |  |
-| workbench_final_pen.html <button> data-pp-pen=cancel 취소 | templates/drawing/partials/workbench_final_pen.html:22 | type=button |  |  |
+| workbench_final_pen.html <button> data-pp-pen=cancel 취소 | templates/drawing/partials/workbench_final_pen.html:22 | type=button | templates/drawing_detail/workbench_final_pen.html |  |
 | workbench_final_pen.html <button> data-pp-tool=pen 펜 | templates/drawing/partials/workbench_final_pen.html:26 | type=button | frontend/drawing_detail/cards/final-pen-bar.ts |  |
-| workbench_final_pen.html <button> data-pp-tool=marker 형광펜 | templates/drawing/partials/workbench_final_pen.html:26 | type=button |  |  |
+| workbench_final_pen.html <button> data-pp-tool=marker 형광펜 | templates/drawing/partials/workbench_final_pen.html:26 | type=button | templates/drawing_detail/workbench_final_pen.html |  |
 | workbench_final_pen.html <button> data-pp-tool=text 텍스트 | templates/drawing/partials/workbench_final_pen.html:26 | type=button | frontend/drawing_detail/cards/final-pen-bar.ts |  |
-| workbench_final_pen.html <button> data-pp-tool=arrow 화살표 | templates/drawing/partials/workbench_final_pen.html:26 | type=button |  |  |
+| workbench_final_pen.html <button> data-pp-tool=arrow 화살표 | templates/drawing/partials/workbench_final_pen.html:26 | type=button | templates/drawing_detail/workbench_final_pen.html |  |
 | workbench_final_pen.html <button> data-pp-tool=erase 지우개 | templates/drawing/partials/workbench_final_pen.html:26 | type=button | frontend/drawing_detail/cards/final-pen-bar.ts |  |
 | workbench_final_pen.html <button> data-pp-tool=white 화이트 | templates/drawing/partials/workbench_final_pen.html:26 | type=button | frontend/drawing_detail/cards/final-pen-bar.ts |  |
-| workbench_final_pen.html <button> data-pp-mag-toggle 돋보기 | templates/drawing/partials/workbench_final_pen.html:27 | type=button |  |  |
-| workbench_final_pen.html <button> data-pp-pen=undo 되돌리기 | templates/drawing/partials/workbench_final_pen.html:28 | type=button |  |  |
-| workbench_final_pen.html <button> data-pp-pen=redo 다시 하기 | templates/drawing/partials/workbench_final_pen.html:29 | type=button |  |  |
+| workbench_final_pen.html <button> data-pp-mag-toggle 돋보기 | templates/drawing/partials/workbench_final_pen.html:27 | type=button | templates/drawing_detail/workbench_final_pen.html |  |
+| workbench_final_pen.html <button> data-pp-pen=undo 되돌리기 | templates/drawing/partials/workbench_final_pen.html:28 | type=button | templates/drawing_detail/workbench_final_pen.html |  |
+| workbench_final_pen.html <button> data-pp-pen=redo 다시 하기 | templates/drawing/partials/workbench_final_pen.html:29 | type=button | templates/drawing_detail/workbench_final_pen.html |  |
 | workbench_final_pen.html <button> data-pp-color=#e11d1d 빨강 | templates/drawing/partials/workbench_final_pen.html:30 | type=button | frontend/drawing_detail/cards/final-pen-bar.ts |  |
 | workbench_final_pen.html <button> data-pp-color=#1c62d6 파랑 | templates/drawing/partials/workbench_final_pen.html:30 | type=button | frontend/drawing_detail/cards/final-pen-bar.ts |  |
 | workbench_final_pen.html <button> data-pp-color=#000000 검정 | templates/drawing/partials/workbench_final_pen.html:30 | type=button | frontend/drawing_detail/cards/final-pen-bar.ts |  |
 | workbench_final_pen.html <button> data-pp-color=#ffd400 노랑 | templates/drawing/partials/workbench_final_pen.html:30 | type=button | frontend/drawing_detail/cards/final-pen-bar.ts |  |
 | workbench_final_pen.html <button> data-pp-color=#22e06b 초록 | templates/drawing/partials/workbench_final_pen.html:30 | type=button | frontend/drawing_detail/cards/final-pen-bar.ts |  |
 | workbench_final_pen.html <button> data-pp-color=#ff5fb4 분홍 | templates/drawing/partials/workbench_final_pen.html:30 | type=button | frontend/drawing_detail/cards/final-pen-bar.ts |  |
-| workbench_final_pen.html <input> data-pp-width-range 펜 굵기 | templates/drawing/partials/workbench_final_pen.html:31 | type=range |  |  |
-| workbench_final_pen.html <button> data-pp-eraser=small 작게 | templates/drawing/partials/workbench_final_pen.html:31 | type=button |  |  |
-| workbench_final_pen.html <button> data-pp-eraser=normal 보통 | templates/drawing/partials/workbench_final_pen.html:31 | type=button |  |  |
-| workbench_final_pen.html <button> data-pp-eraser=large 크게 | templates/drawing/partials/workbench_final_pen.html:31 | type=button |  |  |
-| workbench_final_pen.html <button> data-pp-wmode=brush 붓 | templates/drawing/partials/workbench_final_pen.html:31 | type=button |  |  |
-| workbench_final_pen.html <button> data-pp-wmode=rect 네모 | templates/drawing/partials/workbench_final_pen.html:31 | type=button |  |  |
-| workbench_final_pen.html <button> data-pp-pen=fit 100% | templates/drawing/partials/workbench_final_pen.html:33 | type=button |  |  |
-| workbench_final_pen.html <button> data-pp-pen=save 최종 도면으로 저장 | templates/drawing/partials/workbench_final_pen.html:34 | type=button |  |  |
-| workbench_final_pen.html <button> data-pp-pen=keep 계속 쓰기 | templates/drawing/partials/workbench_final_pen.html:40 | type=button |  |  |
-| workbench_final_pen.html <button> data-pp-pen=drop 버리기 | templates/drawing/partials/workbench_final_pen.html:41 | type=button |  |  |
-| workbench_final_pen.html <button> data-pp-v-zoom 도면 | templates/drawing/partials/workbench_final_pen.html:44 | type=button |  |  |
-| workbench_final_pen.html <input> data-pp-ptext 텍스트 | templates/drawing/partials/workbench_final_pen.html:45 | type=text |  |  |
-| workbench_final_pen.html <button> data-pp-mag-next 다음 칸 → | templates/drawing/partials/workbench_final_pen.html:50 | type=button |  |  |
-| workbench_final_pen.html <button> data-pp-mag-line 줄 바꿈 ↵ | templates/drawing/partials/workbench_final_pen.html:51 | type=button |  |  |
-| workbench_final_pen.html <button> data-pp-mag-zoom=2 2배 | templates/drawing/partials/workbench_final_pen.html:52 | type=button |  |  |
-| workbench_final_pen.html <button> data-pp-mag-zoom=3 3배 | templates/drawing/partials/workbench_final_pen.html:52 | type=button |  |  |
-| workbench_final_pen.html <button> data-pp-mag-zoom=4 4배 | templates/drawing/partials/workbench_final_pen.html:52 | type=button |  |  |
+| workbench_final_pen.html <input> data-pp-width-range 펜 굵기 | templates/drawing/partials/workbench_final_pen.html:31 | type=range | templates/drawing_detail/workbench_final_pen.html |  |
+| workbench_final_pen.html <button> data-pp-eraser=small 작게 | templates/drawing/partials/workbench_final_pen.html:31 | type=button | templates/drawing_detail/workbench_final_pen.html |  |
+| workbench_final_pen.html <button> data-pp-eraser=normal 보통 | templates/drawing/partials/workbench_final_pen.html:31 | type=button | templates/drawing_detail/workbench_final_pen.html |  |
+| workbench_final_pen.html <button> data-pp-eraser=large 크게 | templates/drawing/partials/workbench_final_pen.html:31 | type=button | templates/drawing_detail/workbench_final_pen.html |  |
+| workbench_final_pen.html <button> data-pp-wmode=brush 붓 | templates/drawing/partials/workbench_final_pen.html:31 | type=button | templates/drawing_detail/workbench_final_pen.html |  |
+| workbench_final_pen.html <button> data-pp-wmode=rect 네모 | templates/drawing/partials/workbench_final_pen.html:31 | type=button | templates/drawing_detail/workbench_final_pen.html |  |
+| workbench_final_pen.html <button> data-pp-pen=fit 100% | templates/drawing/partials/workbench_final_pen.html:33 | type=button | templates/drawing_detail/workbench_final_pen.html |  |
+| workbench_final_pen.html <button> data-pp-pen=save 최종 도면으로 저장 | templates/drawing/partials/workbench_final_pen.html:34 | type=button | templates/drawing_detail/workbench_final_pen.html |  |
+| workbench_final_pen.html <button> data-pp-pen=keep 계속 쓰기 | templates/drawing/partials/workbench_final_pen.html:40 | type=button | templates/drawing_detail/workbench_final_pen.html |  |
+| workbench_final_pen.html <button> data-pp-pen=drop 버리기 | templates/drawing/partials/workbench_final_pen.html:41 | type=button | templates/drawing_detail/workbench_final_pen.html |  |
+| workbench_final_pen.html <button> data-pp-v-zoom 도면 | templates/drawing/partials/workbench_final_pen.html:44 | type=button | templates/drawing_detail/workbench_final_pen.html |  |
+| workbench_final_pen.html <input> data-pp-ptext 텍스트 | templates/drawing/partials/workbench_final_pen.html:45 | type=text | templates/drawing_detail/workbench_final_pen.html |  |
+| workbench_final_pen.html <button> data-pp-mag-next 다음 칸 → | templates/drawing/partials/workbench_final_pen.html:50 | type=button | templates/drawing_detail/workbench_final_pen.html |  |
+| workbench_final_pen.html <button> data-pp-mag-line 줄 바꿈 ↵ | templates/drawing/partials/workbench_final_pen.html:51 | type=button | templates/drawing_detail/workbench_final_pen.html |  |
+| workbench_final_pen.html <button> data-pp-mag-zoom=2 2배 | templates/drawing/partials/workbench_final_pen.html:52 | type=button | templates/drawing_detail/workbench_final_pen.html |  |
+| workbench_final_pen.html <button> data-pp-mag-zoom=3 3배 | templates/drawing/partials/workbench_final_pen.html:52 | type=button | templates/drawing_detail/workbench_final_pen.html |  |
+| workbench_final_pen.html <button> data-pp-mag-zoom=4 4배 | templates/drawing/partials/workbench_final_pen.html:52 | type=button | templates/drawing_detail/workbench_final_pen.html |  |
 | workbench_fix_progress.html <summary> class= | templates/drawing/partials/workbench_fix_progress.html:11 |  |  |  |
-| workbench_fix_progress.html <button> data-dwp-act=stop 수정 취소 | templates/drawing/partials/workbench_fix_progress.html:43 | type=button |  |  |
-| workbench_fix_progress.html <button> data-dwp-act=start 수정 시작 | templates/drawing/partials/workbench_fix_progress.html:46 | type=button |  |  |
-| workbench_fix_requests.html <button> data-dfr-act=check | templates/drawing/partials/workbench_fix_requests.html:38 | type=button |  |  |
-| workbench_fix_requests.html <button> data-dfr-act=reject 요청 반려 | templates/drawing/partials/workbench_fix_requests.html:42 | type=button |  |  |
+| workbench_fix_progress.html <button> data-dwp-act=stop 수정 취소 | templates/drawing/partials/workbench_fix_progress.html:43 | type=button | templates/drawing_detail/workbench_fix_progress.html |  |
+| workbench_fix_progress.html <button> data-dwp-act=start 수정 시작 | templates/drawing/partials/workbench_fix_progress.html:46 | type=button | templates/drawing_detail/workbench_fix_progress.html |  |
+| workbench_fix_requests.html <button> data-dfr-act=check | templates/drawing/partials/workbench_fix_requests.html:38 | type=button | templates/drawing_detail/workbench_fix_requests.html |  |
+| workbench_fix_requests.html <button> data-dfr-act=reject 요청 반려 | templates/drawing/partials/workbench_fix_requests.html:42 | type=button | templates/drawing_detail/workbench_fix_requests.html |  |
 | workbench_item_cancel_modal.html <button> data-bs-dismiss=modal 닫기 | templates/drawing/partials/workbench_item_cancel_modal.html:10, templates/drawing/partials/workbench_item_cancel_modal.html:39 | type=button | templates/drawing_base/workbench_item_cancel_modal.html, templates/drawing_base/customer_send_modal.html 등 5곳 | 화면 drawing_workbench_screens_phone, 화면 drawing_workbench_screens |
 | workbench_item_cancel_modal.html <input> id=dw-item-cancel-customer | templates/drawing/partials/workbench_item_cancel_modal.html:16 | type=radio | templates/drawing_base/workbench_item_cancel_modal.html |  |
 | workbench_item_cancel_modal.html <input> id=dw-item-cancel-other | templates/drawing/partials/workbench_item_cancel_modal.html:18 | type=radio | templates/drawing_base/workbench_item_cancel_modal.html |  |
 | workbench_item_cancel_modal.html <input> id=dw-item-cancel-note | templates/drawing/partials/workbench_item_cancel_modal.html:22 | type=text | templates/drawing_base/workbench_item_cancel_modal.html |  |
 | workbench_item_cancel_modal.html <input> id=dw-item-cancel-dw-{{ d.no }} | templates/drawing/partials/workbench_item_cancel_modal.html:29 | type=checkbox |  |  |
 | workbench_item_cancel_modal.html <button> data-item-cancel-submit 제품 취소 | templates/drawing/partials/workbench_item_cancel_modal.html:40 | type=button | templates/drawing_base/workbench_item_cancel_modal.html |  |
-| workbench_mobile_handoff.html <a> href={{ url_for('erp_drawing_workbench.erp_drawing_workbench_dashboard') }} aria-label=도면 작업실 목록으로 돌아가기 도면 작업실 목록으로 돌아가기 | templates/drawing/partials/workbench_mobile_handoff.html:55 |  |  |  |
+| workbench_mobile_handoff.html <a> href={{ url_for('erp_drawing_workbench.erp_drawing_workbench_dashboard') }} aria-label=도면 작업실 목록으로 돌아가기 도면 작업실 목록으로 돌아가기 | templates/drawing/partials/workbench_mobile_handoff.html:55 |  | templates/drawing_detail/workbench_mobile_head.html |  |
 | workbench_mobile_handoff.html <a> href={{ mobile_handoff_files[0].detail_url }} {{ mobile_handoff_files[0].no }}번 도면에서 보 | templates/drawing/partials/workbench_mobile_handoff.html:76 |  |  |  |
-| workbench_mobile_handoff.html <button> data-dw-order-change-focus 변경 보기 | templates/drawing/partials/workbench_mobile_handoff.html:79 | type=button |  |  |
+| workbench_mobile_handoff.html <button> data-dw-order-change-focus 변경 보기 | templates/drawing/partials/workbench_mobile_handoff.html:79 | type=button | templates/drawing_detail/workbench_mobile_head.html |  |
 | workbench_mobile_handoff.html <a> href={{ file.detail_url }} aria-label={{ file.no }}번 {{ file.filename }} 보기 {{ file.no }}번 {{ file.filename }} 보기 | templates/drawing/partials/workbench_mobile_handoff.html:178 |  |  |  |
-| workbench_mobile_handoff.html <a> href={{ mobile_handoff_prev_url }} aria-label=이전 도면 이전 도면 | templates/drawing/partials/workbench_mobile_handoff.html:204 |  |  |  |
-| workbench_mobile_handoff.html <a> href={{ mobile_handoff_next_url }} aria-label=다음 도면 다음 도면 | templates/drawing/partials/workbench_mobile_handoff.html:213 |  |  |  |
+| workbench_mobile_handoff.html <a> href={{ mobile_handoff_prev_url }} aria-label=이전 도면 이전 도면 | templates/drawing/partials/workbench_mobile_handoff.html:204 |  | templates/drawing_detail/workbench_mobile_sheet.html, templates/drawing_workbench/tablet_sheet_body.html 등 3곳 |  |
+| workbench_mobile_handoff.html <a> href={{ mobile_handoff_next_url }} aria-label=다음 도면 다음 도면 | templates/drawing/partials/workbench_mobile_handoff.html:213 |  | templates/drawing_detail/workbench_mobile_sheet.html |  |
 | workbench_mobile_handoff.html <a> href={{ mobile_handoff_list_url }} | templates/drawing/partials/workbench_mobile_handoff.html:218 |  |  |  |
 | workbench_mobile_handoff.html <a> href={{ selected.download_url }} aria-label={{ selected.filename }} 다운로드 {{ selected.filename }} 다운로드 | templates/drawing/partials/workbench_mobile_handoff.html:232 |  |  |  |
-| workbench_mobile_handoff.html <button> data-drawing-handoff-open=current {{ selected.filename }} 크게 보기 | templates/drawing/partials/workbench_mobile_handoff.html:237 | type=button |  |  |
-| workbench_mobile_handoff.html <button> data-drawing-handoff-action=drawing-room-push 전달된 도면이 없습니다. 도면을 먼저 전달해주세요. | templates/drawing/partials/workbench_mobile_handoff.html:260 | type=button |  |  |
+| workbench_mobile_handoff.html <button> data-drawing-handoff-open=current {{ selected.filename }} 크게 보기 | templates/drawing/partials/workbench_mobile_handoff.html:237 | type=button | templates/drawing_detail/workbench_mobile_sheet.html |  |
+| workbench_mobile_handoff.html <button> data-drawing-handoff-action=drawing-room-push 전달된 도면이 없습니다. 도면을 먼저 전달해주세요. | templates/drawing/partials/workbench_mobile_handoff.html:260 | type=button | templates/drawing_detail/workbench_mobile_sheet.html |  |
 | workbench_mobile_handoff.html <summary> class= | templates/drawing/partials/workbench_mobile_handoff.html:270 |  |  |  |
-| workbench_mobile_handoff.html <button> data-drawing-handoff-open=reference 참고사진 {{ loop.index }} 크게 보기 | templates/drawing/partials/workbench_mobile_handoff.html:321 | type=button |  |  |
+| workbench_mobile_handoff.html <button> data-drawing-handoff-open=reference 참고사진 {{ loop.index }} 크게 보기 | templates/drawing/partials/workbench_mobile_handoff.html:321 | type=button | templates/drawing_detail/workbench_mobile_thread.html |  |
 | workbench_mobile_handoff.html <a> href={{ ref.view_url }} aria-label={{ ref.filename }} 열기 {{ ref.filename }} 열기 | templates/drawing/partials/workbench_mobile_handoff.html:331 |  |  |  |
-| workbench_mobile_handoff.html <button> data-drawing-handoff-action=revision-check {{ event.at_text }} 수정요청 {{ '반영 완료 해제' i | templates/drawing/partials/workbench_mobile_handoff.html:353 | type=button |  |  |
-| workbench_mobile_handoff.html <button> data-dw-order-change-ack 이 주문 변경 {{ order_change_line.line_count | templates/drawing/partials/workbench_mobile_handoff.html:370 | type=button |  |  |
-| workbench_mobile_handoff.html <button> data-bs-toggle=modal | templates/drawing/partials/workbench_mobile_handoff.html:400 | type=button |  |  |
-| workbench_mobile_handoff.html <button> class=foms-drawing-action-bar__btn foms-drawing-action-bar__btn--primary foms-drawing-action-bar__btn--gated | templates/drawing/partials/workbench_mobile_handoff.html:404 | type=button |  |  |
-| workbench_mobile_handoff.html <button> class=foms-drawing-action-bar__btn | templates/drawing/partials/workbench_mobile_handoff.html:410 | type=button |  |  |
-| workbench_mobile_handoff.html <button> data-dw-cancel-warn | templates/drawing/partials/workbench_mobile_handoff.html:418 | type=button |  |  |
-| workbench_mobile_handoff.html <button> data-drawing-handoff-action=cancel | templates/drawing/partials/workbench_mobile_handoff.html:423 | type=button |  |  |
+| workbench_mobile_handoff.html <button> data-drawing-handoff-action=revision-check {{ event.at_text }} 수정요청 {{ '반영 완료 해제' i | templates/drawing/partials/workbench_mobile_handoff.html:353 | type=button | templates/drawing_detail/workbench_mobile_thread.html |  |
+| workbench_mobile_handoff.html <button> data-dw-order-change-ack 이 주문 변경 {{ order_change_line.line_count | templates/drawing/partials/workbench_mobile_handoff.html:370 | type=button | templates/drawing_detail/workbench_mobile_thread.html, templates/drawing_detail/workbench_order_change.html |  |
+| workbench_mobile_handoff.html <button> data-bs-toggle=modal | templates/drawing/partials/workbench_mobile_handoff.html:400 | type=button | templates/drawing_detail/workbench_mobile_handoff.html, templates/drawing_detail/workbench_mobile_action_bar.html 등 7곳 |  |
+| workbench_mobile_handoff.html <button> class=foms-drawing-action-bar__btn foms-drawing-action-bar__btn--primary foms-drawing-action-bar__btn--gated | templates/drawing/partials/workbench_mobile_handoff.html:404 | type=button | templates/drawing_detail/workbench_mobile_action_bar.html |  |
+| workbench_mobile_handoff.html <button> class=foms-drawing-action-bar__btn | templates/drawing/partials/workbench_mobile_handoff.html:410 | type=button | templates/drawing_detail/workbench_mobile_action_bar.html |  |
+| workbench_mobile_handoff.html <button> data-dw-cancel-warn | templates/drawing/partials/workbench_mobile_handoff.html:418 | type=button | templates/drawing_detail/workbench_mobile_action_bar.html |  |
+| workbench_mobile_handoff.html <button> data-drawing-handoff-action=cancel | templates/drawing/partials/workbench_mobile_handoff.html:423 | type=button | templates/drawing_detail/workbench_mobile_action_bar.html |  |
 | workbench_mobile_handoff.html <a> id | templates/drawing/partials/workbench_mobile_handoff.html:436, templates/drawing/partials/workbench_mobile_handoff.html:462 |  |  |  |
 | workbench_mobile_handoff.html <button> id | templates/drawing/partials/workbench_mobile_handoff.html:440, templates/drawing/partials/workbench_mobile_handoff.html:466 | type=button |  |  |
-| workbench_mobile_handoff.html <button> data-foms-urgent-call | templates/drawing/partials/workbench_mobile_handoff.html:446, templates/drawing/partials/workbench_mobile_handoff.html:474 | type=button |  |  |
-| workbench_mobile_handoff.html <button> data-bs-toggle=dropdown | templates/drawing/partials/workbench_mobile_handoff.html:454 | type=button |  |  |
+| workbench_mobile_handoff.html <button> data-foms-urgent-call | templates/drawing/partials/workbench_mobile_handoff.html:446, templates/drawing/partials/workbench_mobile_handoff.html:474 | type=button | templates/drawing_detail/workbench_mobile_action_bar.html |  |
+| workbench_mobile_handoff.html <button> data-bs-toggle=dropdown | templates/drawing/partials/workbench_mobile_handoff.html:454 | type=button | templates/drawing_detail/workbench_mobile_action_bar.html |  |
 | workbench_mobile_handoff.html <button> data-bs-dismiss=modal 닫기 | templates/drawing/partials/workbench_mobile_handoff.html:496, templates/drawing/partials/workbench_mobile_handoff.html:513 | type=button | templates/drawing_base/workbench_customer_send_modals.html, templates/drawing_base/workbench_item_cancel_modal.html 등 5곳 | 화면 drawing_workbench_screens_phone, 화면 drawing_workbench_screens |
-| workbench_mobile_handoff.html <button> data-dw-cancel-warn-urgent | templates/drawing/partials/workbench_mobile_handoff.html:508 | type=button |  |  |
-| workbench_mobile_handoff.html <button> data-dw-cancel-warn-confirm 그래도 취소 | templates/drawing/partials/workbench_mobile_handoff.html:512 | type=button |  |  |
+| workbench_mobile_handoff.html <button> data-dw-cancel-warn-urgent | templates/drawing/partials/workbench_mobile_handoff.html:508 | type=button | templates/drawing_detail/workbench_mobile_cancel_warn.html |  |
+| workbench_mobile_handoff.html <button> data-dw-cancel-warn-confirm 그래도 취소 | templates/drawing/partials/workbench_mobile_handoff.html:512 | type=button | templates/drawing_detail/workbench_mobile_cancel_warn.html |  |
 | workbench_mobile_queue_card.html <div> data-order-id={{ r.id }} 주문 {{ r.id }} {{ r.customer_name }} 도면 협 | templates/drawing/partials/workbench_mobile_queue_card.html:1 |  | templates/drawing_workbench/workbench_mobile_queue_card.html, frontend/drawing_workbench/list/tablet-review-bar.ts 등 13곳 | 화면 drawing_workbench_screens_phone, 화면 drawing_workbench_screens |
 | workbench_mobile_queue_card.html <a> href={{ url_for('order_edit.edit_order', order_id=r.id, open='erp-order', return_to='erp_drawing_workbench_dashboard') }} aria-label=ERP 주문 수정 ERP 주문 수정 | templates/drawing/partials/workbench_mobile_queue_card.html:66 |  | templates/drawing_workbench/workbench_mobile_queue_card.html | 화면 drawing_workbench_screens_phone, 화면 drawing_workbench_screens |
 | workbench_mobile_queue_card.html <a> href={{ url_for('erp_drawing_workbench.erp_drawing_workbench_detail', order_id=r.id) }}{{ r.primary_action_query¦default('') }} | templates/drawing/partials/workbench_mobile_queue_card.html:73 |  | templates/drawing_workbench/workbench_mobile_queue_card.html | 시험 tests/areas/drawing_workbench/test_same_r3f_html.py |
 | workbench_mobile_queue_card.html <button> class=foms-btn foms-btn--ghost foms-btn--sm foms-drawing-queue-card__assignee 담당자 변경 | templates/drawing/partials/workbench_mobile_queue_card.html:78 | type=button onclick=event.preventDefault(); event.stopPropagation(); openSingleAssignModal({{ r.id }}) | templates/drawing_workbench/workbench_mobile_queue_card.html | 화면 drawing_workbench_screens_phone, 화면 drawing_workbench_screens |
 | workbench_remake_card.html <a> href={{ p.url }} | templates/drawing/partials/workbench_remake_card.html:24 |  |  |  |
-| workbench_remake_card.html <button> data-rmk-route=factory 도면 그대로 공장으로 | templates/drawing/partials/workbench_remake_card.html:30 | type=button |  |  |
-| workbench_remake_card.html <button> data-rmk-route=fix 이 장 도면 고치기 | templates/drawing/partials/workbench_remake_card.html:31 | type=button |  |  |
+| workbench_remake_card.html <button> data-rmk-route=factory 도면 그대로 공장으로 | templates/drawing/partials/workbench_remake_card.html:30 | type=button | templates/drawing_detail/workbench_remake_card.html |  |
+| workbench_remake_card.html <button> data-rmk-route=fix 이 장 도면 고치기 | templates/drawing/partials/workbench_remake_card.html:31 | type=button | templates/drawing_detail/workbench_remake_card.html |  |
 | workbench_request_drawer.html <button> data-dwrd-tab 받은 요청 · 알림 열기 | templates/drawing/partials/workbench_request_drawer.html:7 | type=button | templates/drawing_base/workbench_request_drawer.html | 화면 drawing_workbench_screens_phone, 화면 drawing_workbench_screens |
 | workbench_request_drawer.html <button> data-dwrd-close ✕ | templates/drawing/partials/workbench_request_drawer.html:18 | type=button | templates/drawing_base/workbench_request_drawer.html | 화면 drawing_workbench_screens_phone, 화면 drawing_workbench_screens |
 | workbench_request_drawer.html <input> data-dwrd-opt=unseen | templates/drawing/partials/workbench_request_drawer.html:22 | type=checkbox | templates/drawing_base/workbench_request_drawer.html | 화면 drawing_workbench_screens_phone, 화면 drawing_workbench_screens |
 | workbench_request_drawer.html <input> data-dwrd-opt=open | templates/drawing/partials/workbench_request_drawer.html:23 | type=checkbox | templates/drawing_base/workbench_request_drawer.html | 화면 drawing_workbench_screens_phone, 화면 drawing_workbench_screens |
 | workbench_request_drawer.html <input> data-dwrd-opt=mine | templates/drawing/partials/workbench_request_drawer.html:24 | type=checkbox | templates/drawing_base/workbench_request_drawer.html | 화면 drawing_workbench_screens_phone, 화면 drawing_workbench_screens |
 | workbench_request_drawer.html <a> data-dwrd-bell 알림 전체 보기 → | templates/drawing/partials/workbench_request_drawer.html:29 |  | templates/drawing_base/workbench_request_drawer.html | 화면 drawing_workbench_screens_phone, 화면 drawing_workbench_screens |
-| wizard.html <button> id=dws-btn-exit 도면 작업실로 나가기 | templates/drawing/wizard.html:33 | type=button |  |  |
-| wizard.html <button> id=dws-btn-panel 제품 목록 열기/닫기 | templates/drawing/wizard.html:37 | type=button |  |  |
-| wizard.html <button> data-v2-mode=free 자유 배치 | templates/drawing/wizard.html:52 | type=button |  |  |
-| wizard.html <button> data-v2-mode=auto 자동 배치 | templates/drawing/wizard.html:53 | type=button |  |  |
-| wizard.html <button> id=dws-v2-rearrange 다시 자동 배치 | templates/drawing/wizard.html:55 | type=button |  |  |
-| wizard.html <button> id=dws-btn-select 선택 · 이동 (V) | templates/drawing/wizard.html:58 | type=button |  |  |
-| wizard.html <button> id=dws-btn-add-text 텍스트 추가 (T) | templates/drawing/wizard.html:62 | type=button |  |  |
-| wizard.html <button> id=dws-btn-shape 도형 그리기 (U) | templates/drawing/wizard.html:67 | type=button |  |  |
-| wizard.html <button> data-shape=rect 사각형 | templates/drawing/wizard.html:73 | type=button |  |  |
-| wizard.html <button> data-shape=ellipse 원 | templates/drawing/wizard.html:74 | type=button |  |  |
-| wizard.html <button> data-shape=arrow 화살표 | templates/drawing/wizard.html:75 | type=button |  |  |
-| wizard.html <button> data-shape=line 선 | templates/drawing/wizard.html:76 | type=button |  |  |
-| wizard.html <button> id=dws-btn-pen 펜 · 손그림 (태블릿·펜슬) (P) | templates/drawing/wizard.html:79 | type=button |  |  |
-| wizard.html <button> id=dws-btn-eraser 지우개 · 획 통째 삭제 (펜슬·마우스) (E) | templates/drawing/wizard.html:83 | type=button |  |  |
-| wizard.html <input> id=dws-file-input | templates/drawing/wizard.html:90 | type=file |  |  |
-| wizard.html <button> id=dws-btn-autofill 자동 채움 | templates/drawing/wizard.html:97 | type=button |  |  |
-| wizard.html <button> id=dws-btn-arrange 자동 배치 | templates/drawing/wizard.html:98 | type=button |  |  |
-| wizard.html <button> id=dws-btn-calc 자재표 계산 | templates/drawing/wizard.html:99 | type=button |  |  |
-| wizard.html <button> id=dws-btn-tools 자동 채움 · 자동 배치 · 자재표 계산 | templates/drawing/wizard.html:104 | type=button |  |  |
-| wizard.html <button> data-tools-for=dws-btn-autofill 자동 채움 | templates/drawing/wizard.html:109 | type=button |  |  |
-| wizard.html <button> data-tools-for=dws-btn-arrange 자동 배치 | templates/drawing/wizard.html:110 | type=button |  |  |
-| wizard.html <button> data-tools-for=dws-btn-calc 자재표 계산 | templates/drawing/wizard.html:111 | type=button |  |  |
-| wizard.html <button> data-tools-for=dws-btn-font-dec 표 글자 작게 (A−) | templates/drawing/wizard.html:113 | type=button |  |  |
-| wizard.html <button> data-tools-for=dws-btn-font-inc 표 글자 크게 (A+) | templates/drawing/wizard.html:114 | type=button |  |  |
-| wizard.html <button> data-tools-for=dws-btn-table-reset 표 칸 크기 원상 복구 | templates/drawing/wizard.html:115 | type=button |  |  |
-| wizard.html <button> data-tools-for=dws-btn-zoom-fit 화면 폭 맞춤 (Ctrl+0) | templates/drawing/wizard.html:116 | type=button |  |  |
-| wizard.html <button> id=dws-btn-preset | templates/drawing/wizard.html:121 | type=button |  |  |
-| wizard.html <button> id=dws-btn-undo 실행취소 | templates/drawing/wizard.html:131 | type=button |  |  |
-| wizard.html <button> id=dws-btn-redo 재실행 | templates/drawing/wizard.html:134 | type=button |  |  |
-| wizard.html <button> id=dws-btn-zoom-fit 맞춤 | templates/drawing/wizard.html:141 | type=button |  |  |
-| wizard.html <input> id=dws-zoom-range 줌 (Ctrl+휠 · Alt+휠) | templates/drawing/wizard.html:142 | type=range |  |  |
-| wizard.html <button> id=dws-btn-help ? | templates/drawing/wizard.html:144 | type=button |  |  |
-| wizard.html <button> id=dws-btn-font-dec A− | templates/drawing/wizard.html:148 | type=button |  |  |
-| wizard.html <button> id=dws-btn-font-inc A+ | templates/drawing/wizard.html:149 | type=button |  |  |
-| wizard.html <button> id=dws-btn-table-reset 표 칸 크기 원상 복구 | templates/drawing/wizard.html:150 | type=button |  |  |
-| wizard.html <button> id=dws-btn-save 저장 | templates/drawing/wizard.html:165 | type=button |  |  |
-| wizard.html <button> id=dws-btn-save-all 일괄 저장 | templates/drawing/wizard.html:166 | type=button |  |  |
-| wizard.html <input> data-savesend=send | templates/drawing/wizard.html:171 | type=checkbox |  |  |
-| wizard.html <input> data-savesend=push | templates/drawing/wizard.html:175 | type=checkbox |  |  |
-| wizard.html <textarea> id=dws-savesend-note | templates/drawing/wizard.html:185 |  |  |  |
-| wizard.html <button> data-savesend-cancel 취소 | templates/drawing/wizard.html:192 | type=button |  |  |
-| wizard.html <button> data-savesend-go 저장만 | templates/drawing/wizard.html:193 | type=button |  |  |
-| wizard.html <input> data-savesend-remember 다음에도 이대로 고르기 | templates/drawing/wizard.html:195 | type=checkbox |  |  |
-| wizard.html <button> id=dws-btn-export | templates/drawing/wizard.html:200 | type=button |  |  |
-| wizard.html <button> id=dws-btn-export-png PNG 다운로드 | templates/drawing/wizard.html:205 | type=button |  |  |
-| wizard.html <button> id=dws-btn-export-all 일괄 내보내기 (폴더 저장) | templates/drawing/wizard.html:206 | type=button |  |  |
-| wizard.html <button> id=dws-btn-export-dir-change 지정 | templates/drawing/wizard.html:210 | type=button |  |  |
-| wizard.html <button> id=dws-btn-version-history 버전 이력… | templates/drawing/wizard.html:213 | type=button |  |  |
-| wizard.html <button> data-v2-for=dws-btn-export-png PNG | templates/drawing/wizard.html:221 | type=button |  |  |
-| wizard.html <button> id=dws-v2-more ⋯ | templates/drawing/wizard.html:223 | type=button |  |  |
-| wizard.html <button> data-v2-for=dws-btn-save-all 일괄 저장 | templates/drawing/wizard.html:225 | type=button |  |  |
-| wizard.html <button> data-v2-for=dws-btn-export-all 일괄 내보내기 (폴더 저장) | templates/drawing/wizard.html:226 | type=button |  |  |
-| wizard.html <button> data-v2-for=dws-btn-version-history 버전 이력… | templates/drawing/wizard.html:227 | type=button |  |  |
-| wizard.html <button> data-v2-for=dws-v2-unpin 고정 풀고 모두 다시 | templates/drawing/wizard.html:229 | type=button |  |  |
-| wizard.html <button> data-v2-for=dws-btn-autofill 자동 채움 | templates/drawing/wizard.html:230 | type=button |  |  |
-| wizard.html <button> data-v2-for=dws-btn-calc 자재표 계산 | templates/drawing/wizard.html:231 | type=button |  |  |
-| wizard.html <button> data-v2-for=dws-btn-help 단축키 도움말 | templates/drawing/wizard.html:232 | type=button |  |  |
-| wizard.html <button> data-dws-ui-switch=v1 예전 화면(V1)으로 | templates/drawing/wizard.html:234 | type=button |  |  |
-| wizard.html <button> data-dws-ui-switch=v1 예전 화면 | templates/drawing/wizard.html:237 | type=button |  |  |
-| wizard.html <button> id=dws-btn-room-push 도면방 PUSH | templates/drawing/wizard.html:244 | type=button |  |  |
-| wizard.html <button> id=dws-btn-restore 복원 | templates/drawing/wizard.html:259 | type=button |  |  |
-| wizard.html <button> id=dws-btn-restore-discard 버리기 | templates/drawing/wizard.html:260 | type=button |  |  |
-| wizard.html <button> data-dws-ui-switch=v2 새 화면 V2 써 보기 | templates/drawing/wizard.html:275 | type=button |  |  |
-| wizard.html <button> id=dws-products-toggle ◂ | templates/drawing/wizard.html:288 | type=button |  |  |
-| wizard.html <button> id=dws-photos-toggle ▾ | templates/drawing/wizard.html:296 | type=button |  |  |
-| wizard.html <button> id=dws-pending-toggle ▾ | templates/drawing/wizard.html:305 | type=button |  |  |
-| wizard.html <input> id=dws-orderlist-on 발주 리스트 | templates/drawing/wizard.html:319 | type=checkbox |  |  |
-| wizard.html <button> id=dws-btn-delete-saved × | templates/drawing/wizard.html:320 | type=button |  |  |
-| wizard.html <button> id=dws-empty-add 빈 시트 추가 | templates/drawing/wizard.html:421 | type=button |  |  |
-| wizard.html <button> data-pen-mode=pen 펜 | templates/drawing/wizard.html:440 | type=button |  |  |
-| wizard.html <button> data-pen-mode=hi 형광펜 | templates/drawing/wizard.html:441 | type=button |  |  |
-| wizard.html <button> data-pen-color=#e11d1d 빨강 | templates/drawing/wizard.html:446 | type=button |  |  |
-| wizard.html <button> data-pen-color=#1c62d6 파랑 | templates/drawing/wizard.html:447 | type=button |  |  |
-| wizard.html <button> data-pen-color=#000000 검정 | templates/drawing/wizard.html:448 | type=button |  |  |
-| wizard.html <button> data-pen-color=#ffd43b 노랑 | templates/drawing/wizard.html:449 | type=button |  |  |
-| wizard.html <button> data-pen-color=#ffffff 하양 | templates/drawing/wizard.html:450 | type=button |  |  |
-| wizard.html <button> data-hi-color=#ffd400 노랑 | templates/drawing/wizard.html:454 | type=button |  |  |
-| wizard.html <button> data-hi-color=#a3e635 연두 | templates/drawing/wizard.html:455 | type=button |  |  |
-| wizard.html <button> data-hi-color=#f9a8d4 분홍 | templates/drawing/wizard.html:456 | type=button |  |  |
-| wizard.html <button> data-pen-width=2 가늘게 | templates/drawing/wizard.html:461 | type=button |  |  |
-| wizard.html <button> data-pen-width=4 보통 | templates/drawing/wizard.html:462 | type=button |  |  |
-| wizard.html <button> data-pen-width=7 굵게 | templates/drawing/wizard.html:463 | type=button |  |  |
-| wizard.html <button> data-hi-width=12 가늘게 | templates/drawing/wizard.html:467 | type=button |  |  |
-| wizard.html <button> data-hi-width=16 보통 | templates/drawing/wizard.html:468 | type=button |  |  |
-| wizard.html <button> data-hi-width=20 굵게 | templates/drawing/wizard.html:469 | type=button |  |  |
-| wizard.html <select> id=dws-mt-size 크기 | templates/drawing/wizard.html:476 |  |  |  |
-| wizard.html <button> data-color=#000000 검정 | templates/drawing/wizard.html:486 | type=button | frontend/drawing_wizard/core/object-actions.ts |  |
-| wizard.html <button> data-color=#e03131 빨강 | templates/drawing/wizard.html:487 | type=button | frontend/drawing_wizard/core/object-actions.ts |  |
-| wizard.html <button> data-color=#1c62d6 파랑 | templates/drawing/wizard.html:488 | type=button | frontend/drawing_wizard/core/object-actions.ts |  |
-| wizard.html <button> data-color=#ffd43b 노랑 | templates/drawing/wizard.html:489 | type=button | frontend/drawing_wizard/core/object-actions.ts |  |
-| wizard.html <button> data-color=#ffffff 하양 | templates/drawing/wizard.html:490 | type=button | frontend/drawing_wizard/core/object-actions.ts |  |
-| wizard.html <button> id=dws-mt-bold 굵게 | templates/drawing/wizard.html:491 | type=button |  |  |
-| wizard.html <button> id=dws-mt-align 좌 | templates/drawing/wizard.html:492 | type=button |  |  |
-| wizard.html <button> id=dws-mt-preset-btn 프리셋 ▾ | templates/drawing/wizard.html:495 | type=button |  |  |
-| wizard.html <button> id=dws-mt-eyedrop-text 스포이트 | templates/drawing/wizard.html:498 | type=button |  |  |
-| wizard.html <button> id=dws-mt-lock-text 잠금 | templates/drawing/wizard.html:499 | type=button |  |  |
-| wizard.html <button> id=dws-mt-del-text 삭제 | templates/drawing/wizard.html:500 | type=button |  |  |
-| wizard.html <select> id=dws-mt-part 그림 종류 | templates/drawing/wizard.html:503 |  |  |  |
-| wizard.html <button> id=dws-mt-ratio 비율고정: 켬 | templates/drawing/wizard.html:504 | type=button |  |  |
-| wizard.html <button> id=dws-mt-crop 자르기 | templates/drawing/wizard.html:505 | type=button |  |  |
-| wizard.html <button> id=dws-mt-trim 여백 자르기 | templates/drawing/wizard.html:506 | type=button |  |  |
-| wizard.html <button> id=dws-mt-flip-x 좌우 뒤집기 | templates/drawing/wizard.html:507 | type=button |  |  |
-| wizard.html <button> id=dws-mt-flip-y 상하 뒤집기 | templates/drawing/wizard.html:508 | type=button |  |  |
-| wizard.html <button> id=dws-mt-lock-image 잠금 | templates/drawing/wizard.html:509 | type=button |  |  |
-| wizard.html <button> id=dws-mt-del-image 삭제 | templates/drawing/wizard.html:510 | type=button |  |  |
-| wizard.html <button> data-shape-color=#000000 검정 | templates/drawing/wizard.html:513 | type=button | frontend/drawing_wizard/core/object-actions.ts |  |
-| wizard.html <button> data-shape-color=#e03131 빨강 | templates/drawing/wizard.html:514 | type=button | frontend/drawing_wizard/core/object-actions.ts |  |
-| wizard.html <button> data-shape-color=#1c62d6 파랑 | templates/drawing/wizard.html:515 | type=button | frontend/drawing_wizard/core/object-actions.ts |  |
-| wizard.html <button> data-shape-color=#ffd43b 노랑 | templates/drawing/wizard.html:516 | type=button | frontend/drawing_wizard/core/object-actions.ts |  |
-| wizard.html <button> data-shape-color=#ffffff 하양 | templates/drawing/wizard.html:517 | type=button | frontend/drawing_wizard/core/object-actions.ts |  |
-| wizard.html <select> id=dws-mt-stroke 선 굵기 | templates/drawing/wizard.html:518 |  |  |  |
-| wizard.html <button> id=dws-mt-eyedrop-shape 스포이트 | templates/drawing/wizard.html:523 | type=button |  |  |
-| wizard.html <button> id=dws-mt-lock-shape 잠금 | templates/drawing/wizard.html:524 | type=button |  |  |
-| wizard.html <button> id=dws-mt-del-shape 삭제 | templates/drawing/wizard.html:525 | type=button |  |  |
-| wizard.html <button> id=dws-crop-apply 자르기 (Enter) | templates/drawing/wizard.html:532 | type=button |  |  |
-| wizard.html <button> id=dws-crop-cancel 취소 (Esc) | templates/drawing/wizard.html:533 | type=button |  |  |
+| wizard.html <button> id=dws-btn-exit 도면 작업실로 나가기 | templates/drawing/wizard.html:33 | type=button | templates/drawing_wizard/wizard_appbar.html |  |
+| wizard.html <button> id=dws-btn-panel 제품 목록 열기/닫기 | templates/drawing/wizard.html:37 | type=button | templates/drawing_wizard/wizard_appbar.html |  |
+| wizard.html <button> data-v2-mode=free 자유 배치 | templates/drawing/wizard.html:52 | type=button | templates/drawing_wizard/wizard_draw_tools.html |  |
+| wizard.html <button> data-v2-mode=auto 자동 배치 | templates/drawing/wizard.html:53 | type=button | templates/drawing_wizard/wizard_draw_tools.html |  |
+| wizard.html <button> id=dws-v2-rearrange 다시 자동 배치 | templates/drawing/wizard.html:55 | type=button | templates/drawing_wizard/wizard_draw_tools.html |  |
+| wizard.html <button> id=dws-btn-select 선택 · 이동 (V) | templates/drawing/wizard.html:58 | type=button | templates/drawing_wizard/wizard_draw_tools.html |  |
+| wizard.html <button> id=dws-btn-add-text 텍스트 추가 (T) | templates/drawing/wizard.html:62 | type=button | templates/drawing_wizard/wizard_draw_tools.html |  |
+| wizard.html <button> id=dws-btn-shape 도형 그리기 (U) | templates/drawing/wizard.html:67 | type=button | templates/drawing_wizard/wizard_draw_tools.html |  |
+| wizard.html <button> data-shape=rect 사각형 | templates/drawing/wizard.html:73 | type=button | templates/drawing_wizard/wizard_draw_tools.html |  |
+| wizard.html <button> data-shape=ellipse 원 | templates/drawing/wizard.html:74 | type=button | templates/drawing_wizard/wizard_draw_tools.html |  |
+| wizard.html <button> data-shape=arrow 화살표 | templates/drawing/wizard.html:75 | type=button | templates/drawing_wizard/wizard_draw_tools.html |  |
+| wizard.html <button> data-shape=line 선 | templates/drawing/wizard.html:76 | type=button | templates/drawing_wizard/wizard_draw_tools.html |  |
+| wizard.html <button> id=dws-btn-pen 펜 · 손그림 (태블릿·펜슬) (P) | templates/drawing/wizard.html:79 | type=button | templates/drawing_wizard/wizard_draw_tools.html |  |
+| wizard.html <button> id=dws-btn-eraser 지우개 · 획 통째 삭제 (펜슬·마우스) (E) | templates/drawing/wizard.html:83 | type=button | templates/drawing_wizard/wizard_draw_tools.html |  |
+| wizard.html <input> id=dws-file-input | templates/drawing/wizard.html:90 | type=file | templates/drawing_wizard/wizard_draw_tools.html |  |
+| wizard.html <button> id=dws-btn-autofill 자동 채움 | templates/drawing/wizard.html:97 | type=button | templates/drawing_wizard/wizard_edit_buttons.html |  |
+| wizard.html <button> id=dws-btn-arrange 자동 배치 | templates/drawing/wizard.html:98 | type=button | templates/drawing_wizard/wizard_edit_buttons.html |  |
+| wizard.html <button> id=dws-btn-calc 자재표 계산 | templates/drawing/wizard.html:99 | type=button | templates/drawing_wizard/wizard_edit_buttons.html |  |
+| wizard.html <button> id=dws-btn-tools 자동 채움 · 자동 배치 · 자재표 계산 | templates/drawing/wizard.html:104 | type=button | templates/drawing_wizard/wizard_edit_buttons.html |  |
+| wizard.html <button> data-tools-for=dws-btn-autofill 자동 채움 | templates/drawing/wizard.html:109 | type=button | templates/drawing_wizard/wizard_edit_buttons.html |  |
+| wizard.html <button> data-tools-for=dws-btn-arrange 자동 배치 | templates/drawing/wizard.html:110 | type=button | templates/drawing_wizard/wizard_edit_buttons.html |  |
+| wizard.html <button> data-tools-for=dws-btn-calc 자재표 계산 | templates/drawing/wizard.html:111 | type=button | templates/drawing_wizard/wizard_edit_buttons.html |  |
+| wizard.html <button> data-tools-for=dws-btn-font-dec 표 글자 작게 (A−) | templates/drawing/wizard.html:113 | type=button | templates/drawing_wizard/wizard_edit_buttons.html |  |
+| wizard.html <button> data-tools-for=dws-btn-font-inc 표 글자 크게 (A+) | templates/drawing/wizard.html:114 | type=button | templates/drawing_wizard/wizard_edit_buttons.html |  |
+| wizard.html <button> data-tools-for=dws-btn-table-reset 표 칸 크기 원상 복구 | templates/drawing/wizard.html:115 | type=button | templates/drawing_wizard/wizard_edit_buttons.html |  |
+| wizard.html <button> data-tools-for=dws-btn-zoom-fit 화면 폭 맞춤 (Ctrl+0) | templates/drawing/wizard.html:116 | type=button | templates/drawing_wizard/wizard_edit_buttons.html |  |
+| wizard.html <button> id=dws-btn-preset | templates/drawing/wizard.html:121 | type=button | templates/drawing_wizard/wizard_edit_buttons.html |  |
+| wizard.html <button> id=dws-btn-undo 실행취소 | templates/drawing/wizard.html:131 | type=button | templates/drawing_wizard/wizard_edit_buttons.html |  |
+| wizard.html <button> id=dws-btn-redo 재실행 | templates/drawing/wizard.html:134 | type=button | templates/drawing_wizard/wizard_edit_buttons.html |  |
+| wizard.html <button> id=dws-btn-zoom-fit 맞춤 | templates/drawing/wizard.html:141 | type=button | templates/drawing_wizard/wizard_edit_buttons.html |  |
+| wizard.html <input> id=dws-zoom-range 줌 (Ctrl+휠 · Alt+휠) | templates/drawing/wizard.html:142 | type=range | templates/drawing_wizard/wizard_edit_buttons.html |  |
+| wizard.html <button> id=dws-btn-help ? | templates/drawing/wizard.html:144 | type=button | templates/drawing_wizard/wizard_edit_buttons.html |  |
+| wizard.html <button> id=dws-btn-font-dec A− | templates/drawing/wizard.html:148 | type=button | templates/drawing_wizard/wizard_edit_buttons.html |  |
+| wizard.html <button> id=dws-btn-font-inc A+ | templates/drawing/wizard.html:149 | type=button | templates/drawing_wizard/wizard_edit_buttons.html |  |
+| wizard.html <button> id=dws-btn-table-reset 표 칸 크기 원상 복구 | templates/drawing/wizard.html:150 | type=button | templates/drawing_wizard/wizard_edit_buttons.html |  |
+| wizard.html <button> id=dws-btn-save 저장 | templates/drawing/wizard.html:165 | type=button | templates/drawing_wizard/wizard_save_buttons.html |  |
+| wizard.html <button> id=dws-btn-save-all 일괄 저장 | templates/drawing/wizard.html:166 | type=button | templates/drawing_wizard/wizard_save_buttons.html |  |
+| wizard.html <input> data-savesend=send | templates/drawing/wizard.html:171 | type=checkbox | templates/drawing_wizard/wizard_save_buttons.html |  |
+| wizard.html <input> data-savesend=push | templates/drawing/wizard.html:175 | type=checkbox | templates/drawing_wizard/wizard_save_buttons.html |  |
+| wizard.html <textarea> id=dws-savesend-note | templates/drawing/wizard.html:185 |  | templates/drawing_wizard/wizard_save_buttons.html |  |
+| wizard.html <button> data-savesend-cancel 취소 | templates/drawing/wizard.html:192 | type=button | templates/drawing_wizard/wizard_save_buttons.html |  |
+| wizard.html <button> data-savesend-go 저장만 | templates/drawing/wizard.html:193 | type=button | templates/drawing_wizard/wizard_save_buttons.html |  |
+| wizard.html <input> data-savesend-remember 다음에도 이대로 고르기 | templates/drawing/wizard.html:195 | type=checkbox | templates/drawing_wizard/wizard_save_buttons.html |  |
+| wizard.html <button> id=dws-btn-export | templates/drawing/wizard.html:200 | type=button | templates/drawing_wizard/wizard_more_buttons.html |  |
+| wizard.html <button> id=dws-btn-export-png PNG 다운로드 | templates/drawing/wizard.html:205 | type=button | templates/drawing_wizard/wizard_more_buttons.html |  |
+| wizard.html <button> id=dws-btn-export-all 일괄 내보내기 (폴더 저장) | templates/drawing/wizard.html:206 | type=button | templates/drawing_wizard/wizard_more_buttons.html |  |
+| wizard.html <button> id=dws-btn-export-dir-change 지정 | templates/drawing/wizard.html:210 | type=button | templates/drawing_wizard/wizard_more_buttons.html |  |
+| wizard.html <button> id=dws-btn-version-history 버전 이력… | templates/drawing/wizard.html:213 | type=button | templates/drawing_wizard/wizard_more_buttons.html |  |
+| wizard.html <button> data-v2-for=dws-btn-export-png PNG | templates/drawing/wizard.html:221 | type=button | templates/drawing_wizard/wizard_more_buttons.html |  |
+| wizard.html <button> id=dws-v2-more ⋯ | templates/drawing/wizard.html:223 | type=button | templates/drawing_wizard/wizard_more_buttons.html |  |
+| wizard.html <button> data-v2-for=dws-btn-save-all 일괄 저장 | templates/drawing/wizard.html:225 | type=button | templates/drawing_wizard/wizard_more_buttons.html |  |
+| wizard.html <button> data-v2-for=dws-btn-export-all 일괄 내보내기 (폴더 저장) | templates/drawing/wizard.html:226 | type=button | templates/drawing_wizard/wizard_more_buttons.html |  |
+| wizard.html <button> data-v2-for=dws-btn-version-history 버전 이력… | templates/drawing/wizard.html:227 | type=button | templates/drawing_wizard/wizard_more_buttons.html |  |
+| wizard.html <button> data-v2-for=dws-v2-unpin 고정 풀고 모두 다시 | templates/drawing/wizard.html:229 | type=button | templates/drawing_wizard/wizard_more_buttons.html |  |
+| wizard.html <button> data-v2-for=dws-btn-autofill 자동 채움 | templates/drawing/wizard.html:230 | type=button | templates/drawing_wizard/wizard_more_buttons.html |  |
+| wizard.html <button> data-v2-for=dws-btn-calc 자재표 계산 | templates/drawing/wizard.html:231 | type=button | templates/drawing_wizard/wizard_more_buttons.html |  |
+| wizard.html <button> data-v2-for=dws-btn-help 단축키 도움말 | templates/drawing/wizard.html:232 | type=button | templates/drawing_wizard/wizard_more_buttons.html |  |
+| wizard.html <button> data-dws-ui-switch=v1 예전 화면(V1)으로 | templates/drawing/wizard.html:234 | type=button | templates/drawing_wizard/wizard_more_buttons.html |  |
+| wizard.html <button> data-dws-ui-switch=v1 예전 화면 | templates/drawing/wizard.html:237 | type=button | templates/drawing_wizard/wizard_more_buttons.html |  |
+| wizard.html <button> id=dws-btn-room-push 도면방 PUSH | templates/drawing/wizard.html:244 | type=button | templates/drawing_wizard/wizard_appbar.html |  |
+| wizard.html <button> id=dws-btn-restore 복원 | templates/drawing/wizard.html:259 | type=button | templates/drawing_wizard/wizard_notices.html |  |
+| wizard.html <button> id=dws-btn-restore-discard 버리기 | templates/drawing/wizard.html:260 | type=button | templates/drawing_wizard/wizard_notices.html |  |
+| wizard.html <button> data-dws-ui-switch=v2 새 화면 V2 써 보기 | templates/drawing/wizard.html:275 | type=button | templates/drawing_wizard/wizard_notices.html, templates/drawing_wizard/wizard_more_buttons.html |  |
+| wizard.html <button> id=dws-products-toggle ◂ | templates/drawing/wizard.html:288 | type=button | templates/drawing_wizard/wizard_products.html |  |
+| wizard.html <button> id=dws-photos-toggle ▾ | templates/drawing/wizard.html:296 | type=button | templates/drawing_wizard/wizard_products.html |  |
+| wizard.html <button> id=dws-pending-toggle ▾ | templates/drawing/wizard.html:305 | type=button | templates/drawing_wizard/wizard_products.html |  |
+| wizard.html <input> id=dws-orderlist-on 발주 리스트 | templates/drawing/wizard.html:319 | type=checkbox | templates/drawing_wizard/wizard_canvas.html |  |
+| wizard.html <button> id=dws-btn-delete-saved × | templates/drawing/wizard.html:320 | type=button | templates/drawing_wizard/wizard_canvas.html |  |
+| wizard.html <button> id=dws-empty-add 빈 시트 추가 | templates/drawing/wizard.html:421 | type=button | templates/drawing_wizard/wizard_canvas.html |  |
+| wizard.html <button> data-pen-mode=pen 펜 | templates/drawing/wizard.html:440 | type=button | frontend/drawing_wizard/core/tool-mode.ts, templates/drawing_wizard/wizard_pen.html 등 3곳 |  |
+| wizard.html <button> data-pen-mode=hi 형광펜 | templates/drawing/wizard.html:441 | type=button | frontend/drawing_wizard/core/tool-mode.ts, templates/drawing_wizard/wizard_pen.html |  |
+| wizard.html <button> data-pen-color=#e11d1d 빨강 | templates/drawing/wizard.html:446 | type=button | frontend/drawing_wizard/core/tool-mode.ts, frontend/drawing_wizard/core/wire-buttons.ts 등 3곳 |  |
+| wizard.html <button> data-pen-color=#1c62d6 파랑 | templates/drawing/wizard.html:447 | type=button | frontend/drawing_wizard/core/tool-mode.ts, frontend/drawing_wizard/core/wire-buttons.ts 등 3곳 |  |
+| wizard.html <button> data-pen-color=#000000 검정 | templates/drawing/wizard.html:448 | type=button | frontend/drawing_wizard/core/tool-mode.ts, frontend/drawing_wizard/core/wire-buttons.ts 등 3곳 |  |
+| wizard.html <button> data-pen-color=#ffd43b 노랑 | templates/drawing/wizard.html:449 | type=button | frontend/drawing_wizard/core/tool-mode.ts, frontend/drawing_wizard/core/wire-buttons.ts 등 3곳 |  |
+| wizard.html <button> data-pen-color=#ffffff 하양 | templates/drawing/wizard.html:450 | type=button | frontend/drawing_wizard/core/tool-mode.ts, frontend/drawing_wizard/core/wire-buttons.ts 등 3곳 |  |
+| wizard.html <button> data-hi-color=#ffd400 노랑 | templates/drawing/wizard.html:454 | type=button | frontend/drawing_wizard/core/tool-mode.ts, frontend/drawing_wizard/core/wire-buttons.ts 등 3곳 |  |
+| wizard.html <button> data-hi-color=#a3e635 연두 | templates/drawing/wizard.html:455 | type=button | frontend/drawing_wizard/core/tool-mode.ts, frontend/drawing_wizard/core/wire-buttons.ts 등 3곳 |  |
+| wizard.html <button> data-hi-color=#f9a8d4 분홍 | templates/drawing/wizard.html:456 | type=button | frontend/drawing_wizard/core/tool-mode.ts, frontend/drawing_wizard/core/wire-buttons.ts 등 3곳 |  |
+| wizard.html <button> data-pen-width=2 가늘게 | templates/drawing/wizard.html:461 | type=button | templates/drawing_wizard/wizard_pen.html |  |
+| wizard.html <button> data-pen-width=4 보통 | templates/drawing/wizard.html:462 | type=button | templates/drawing_wizard/wizard_pen.html |  |
+| wizard.html <button> data-pen-width=7 굵게 | templates/drawing/wizard.html:463 | type=button | templates/drawing_wizard/wizard_pen.html |  |
+| wizard.html <button> data-hi-width=12 가늘게 | templates/drawing/wizard.html:467 | type=button | templates/drawing_wizard/wizard_pen.html |  |
+| wizard.html <button> data-hi-width=16 보통 | templates/drawing/wizard.html:468 | type=button | templates/drawing_wizard/wizard_pen.html |  |
+| wizard.html <button> data-hi-width=20 굵게 | templates/drawing/wizard.html:469 | type=button | templates/drawing_wizard/wizard_pen.html |  |
+| wizard.html <select> id=dws-mt-size 크기 | templates/drawing/wizard.html:476 |  | templates/drawing_wizard/wizard_object_tools.html |  |
+| wizard.html <button> data-color=#000000 검정 | templates/drawing/wizard.html:486 | type=button | frontend/drawing_wizard/core/mini-toolbar.ts, templates/drawing_wizard/wizard_object_tools.html |  |
+| wizard.html <button> data-color=#e03131 빨강 | templates/drawing/wizard.html:487 | type=button | frontend/drawing_wizard/core/mini-toolbar.ts, templates/drawing_wizard/wizard_object_tools.html |  |
+| wizard.html <button> data-color=#1c62d6 파랑 | templates/drawing/wizard.html:488 | type=button | frontend/drawing_wizard/core/mini-toolbar.ts, templates/drawing_wizard/wizard_object_tools.html |  |
+| wizard.html <button> data-color=#ffd43b 노랑 | templates/drawing/wizard.html:489 | type=button | frontend/drawing_wizard/core/mini-toolbar.ts, templates/drawing_wizard/wizard_object_tools.html |  |
+| wizard.html <button> data-color=#ffffff 하양 | templates/drawing/wizard.html:490 | type=button | frontend/drawing_wizard/core/mini-toolbar.ts, templates/drawing_wizard/wizard_object_tools.html |  |
+| wizard.html <button> id=dws-mt-bold 굵게 | templates/drawing/wizard.html:491 | type=button | templates/drawing_wizard/wizard_object_tools.html |  |
+| wizard.html <button> id=dws-mt-align 좌 | templates/drawing/wizard.html:492 | type=button | templates/drawing_wizard/wizard_object_tools.html |  |
+| wizard.html <button> id=dws-mt-preset-btn 프리셋 ▾ | templates/drawing/wizard.html:495 | type=button | templates/drawing_wizard/wizard_object_tools.html |  |
+| wizard.html <button> id=dws-mt-eyedrop-text 스포이트 | templates/drawing/wizard.html:498 | type=button | templates/drawing_wizard/wizard_object_tools.html |  |
+| wizard.html <button> id=dws-mt-lock-text 잠금 | templates/drawing/wizard.html:499 | type=button | templates/drawing_wizard/wizard_object_tools.html |  |
+| wizard.html <button> id=dws-mt-del-text 삭제 | templates/drawing/wizard.html:500 | type=button | templates/drawing_wizard/wizard_object_tools.html |  |
+| wizard.html <select> id=dws-mt-part 그림 종류 | templates/drawing/wizard.html:503 |  | templates/drawing_wizard/wizard_object_tools.html |  |
+| wizard.html <button> id=dws-mt-ratio 비율고정: 켬 | templates/drawing/wizard.html:504 | type=button | templates/drawing_wizard/wizard_object_tools.html |  |
+| wizard.html <button> id=dws-mt-crop 자르기 | templates/drawing/wizard.html:505 | type=button | templates/drawing_wizard/wizard_object_tools.html |  |
+| wizard.html <button> id=dws-mt-trim 여백 자르기 | templates/drawing/wizard.html:506 | type=button | templates/drawing_wizard/wizard_object_tools.html |  |
+| wizard.html <button> id=dws-mt-flip-x 좌우 뒤집기 | templates/drawing/wizard.html:507 | type=button | templates/drawing_wizard/wizard_object_tools.html |  |
+| wizard.html <button> id=dws-mt-flip-y 상하 뒤집기 | templates/drawing/wizard.html:508 | type=button | templates/drawing_wizard/wizard_object_tools.html |  |
+| wizard.html <button> id=dws-mt-lock-image 잠금 | templates/drawing/wizard.html:509 | type=button | templates/drawing_wizard/wizard_object_tools.html |  |
+| wizard.html <button> id=dws-mt-del-image 삭제 | templates/drawing/wizard.html:510 | type=button | templates/drawing_wizard/wizard_object_tools.html |  |
+| wizard.html <button> data-shape-color=#000000 검정 | templates/drawing/wizard.html:513 | type=button | frontend/drawing_wizard/core/mini-toolbar.ts, templates/drawing_wizard/wizard_object_tools.html |  |
+| wizard.html <button> data-shape-color=#e03131 빨강 | templates/drawing/wizard.html:514 | type=button | frontend/drawing_wizard/core/mini-toolbar.ts, templates/drawing_wizard/wizard_object_tools.html |  |
+| wizard.html <button> data-shape-color=#1c62d6 파랑 | templates/drawing/wizard.html:515 | type=button | frontend/drawing_wizard/core/mini-toolbar.ts, templates/drawing_wizard/wizard_object_tools.html |  |
+| wizard.html <button> data-shape-color=#ffd43b 노랑 | templates/drawing/wizard.html:516 | type=button | frontend/drawing_wizard/core/mini-toolbar.ts, templates/drawing_wizard/wizard_object_tools.html |  |
+| wizard.html <button> data-shape-color=#ffffff 하양 | templates/drawing/wizard.html:517 | type=button | frontend/drawing_wizard/core/mini-toolbar.ts, templates/drawing_wizard/wizard_object_tools.html |  |
+| wizard.html <select> id=dws-mt-stroke 선 굵기 | templates/drawing/wizard.html:518 |  | templates/drawing_wizard/wizard_object_tools.html |  |
+| wizard.html <button> id=dws-mt-eyedrop-shape 스포이트 | templates/drawing/wizard.html:523 | type=button | templates/drawing_wizard/wizard_object_tools.html |  |
+| wizard.html <button> id=dws-mt-lock-shape 잠금 | templates/drawing/wizard.html:524 | type=button | templates/drawing_wizard/wizard_object_tools.html |  |
+| wizard.html <button> id=dws-mt-del-shape 삭제 | templates/drawing/wizard.html:525 | type=button | templates/drawing_wizard/wizard_object_tools.html |  |
+| wizard.html <button> id=dws-crop-apply 자르기 (Enter) | templates/drawing/wizard.html:532 | type=button | templates/drawing_wizard/wizard_object_tools.html |  |
+| wizard.html <button> id=dws-crop-cancel 취소 (Esc) | templates/drawing/wizard.html:533 | type=button | templates/drawing_wizard/wizard_object_tools.html |  |
 | wizard.html <button> data-align=left 왼쪽 정렬 | templates/drawing/wizard.html:538 | type=button | frontend/drawing_wizard/core/align.ts |  |
 | wizard.html <button> data-align=hcenter 가로 가운데 정렬 | templates/drawing/wizard.html:541 | type=button | frontend/drawing_wizard/core/align.ts |  |
 | wizard.html <button> data-align=right 오른쪽 정렬 | templates/drawing/wizard.html:544 | type=button | frontend/drawing_wizard/core/align.ts |  |
@@ -1335,91 +1335,91 @@
 | wizard.html <button> data-align=bottom 아래쪽 정렬 | templates/drawing/wizard.html:554 | type=button | frontend/drawing_wizard/core/align.ts |  |
 | wizard.html <button> data-align=hdistribute 가로 간격 맞춤 | templates/drawing/wizard.html:558 | type=button | frontend/drawing_wizard/core/align.ts |  |
 | wizard.html <button> data-align=vdistribute 세로 간격 맞춤 | templates/drawing/wizard.html:561 | type=button | frontend/drawing_wizard/core/align.ts |  |
-| wizard.html <button> data-logo=haud 하우드 | templates/drawing/wizard.html:568 | type=button |  |  |
+| wizard.html <button> data-logo=haud 하우드 | templates/drawing/wizard.html:568 | type=button | templates/drawing_wizard/wizard_dialogs.html |  |
 | wizard.html <button> data-logo=lahom 라홈 | templates/drawing/wizard.html:569 | type=button | frontend/drawing_wizard/core/logo.ts |  |
-| wizard.html <dialog> id=dws-version-dialog | templates/drawing/wizard.html:574 |  |  |  |
-| wizard.html <button> id=dws-version-close 닫기 | templates/drawing/wizard.html:580 | type=button |  |  |
-| wizard.html <dialog> id=dws-autofill-dialog | templates/drawing/wizard.html:586 |  |  |  |
-| wizard.html <input> id=dws-autofill-mode-empty 빈 칸만 채우기 | templates/drawing/wizard.html:592 | type=radio |  |  |
-| wizard.html <input> id=dws-autofill-mode-all 모두 덮어쓰기 | templates/drawing/wizard.html:593 | type=radio |  |  |
-| wizard.html <input> id=dws-autofill-scope-current 이 시트만 | templates/drawing/wizard.html:597 | type=radio |  |  |
-| wizard.html <input> id=dws-autofill-scope-all 모든 시트 | templates/drawing/wizard.html:598 | type=radio |  |  |
-| wizard.html <button> id=dws-autofill-cancel 취소 | templates/drawing/wizard.html:602 | type=button |  |  |
-| wizard.html <button> id=dws-autofill-apply 채우기 | templates/drawing/wizard.html:603 | type=button |  |  |
-| wizard.html <dialog> id=dws-note-dialog | templates/drawing/wizard.html:609 |  |  |  |
-| wizard.html <textarea> id=dws-note-input | templates/drawing/wizard.html:613 |  |  |  |
-| wizard.html <button> id=dws-note-cancel 취소 | templates/drawing/wizard.html:619 | type=button |  |  |
-| wizard.html <button> id=dws-note-send 보내기 | templates/drawing/wizard.html:620 | type=button |  |  |
+| wizard.html <dialog> id=dws-version-dialog | templates/drawing/wizard.html:574 |  | templates/drawing_wizard/wizard_dialogs.html |  |
+| wizard.html <button> id=dws-version-close 닫기 | templates/drawing/wizard.html:580 | type=button | templates/drawing_wizard/wizard_dialogs.html |  |
+| wizard.html <dialog> id=dws-autofill-dialog | templates/drawing/wizard.html:586 |  | templates/drawing_wizard/wizard_dialogs.html |  |
+| wizard.html <input> id=dws-autofill-mode-empty 빈 칸만 채우기 | templates/drawing/wizard.html:592 | type=radio | templates/drawing_wizard/wizard_dialogs.html |  |
+| wizard.html <input> id=dws-autofill-mode-all 모두 덮어쓰기 | templates/drawing/wizard.html:593 | type=radio | templates/drawing_wizard/wizard_dialogs.html |  |
+| wizard.html <input> id=dws-autofill-scope-current 이 시트만 | templates/drawing/wizard.html:597 | type=radio | templates/drawing_wizard/wizard_dialogs.html |  |
+| wizard.html <input> id=dws-autofill-scope-all 모든 시트 | templates/drawing/wizard.html:598 | type=radio | templates/drawing_wizard/wizard_dialogs.html |  |
+| wizard.html <button> id=dws-autofill-cancel 취소 | templates/drawing/wizard.html:602 | type=button | templates/drawing_wizard/wizard_dialogs.html |  |
+| wizard.html <button> id=dws-autofill-apply 채우기 | templates/drawing/wizard.html:603 | type=button | templates/drawing_wizard/wizard_dialogs.html |  |
+| wizard.html <dialog> id=dws-note-dialog | templates/drawing/wizard.html:609 |  | templates/drawing_wizard/wizard_dialogs.html |  |
+| wizard.html <textarea> id=dws-note-input | templates/drawing/wizard.html:613 |  | templates/drawing_wizard/wizard_dialogs.html |  |
+| wizard.html <button> id=dws-note-cancel 취소 | templates/drawing/wizard.html:619 | type=button | templates/drawing_wizard/wizard_dialogs.html |  |
+| wizard.html <button> id=dws-note-send 보내기 | templates/drawing/wizard.html:620 | type=button | templates/drawing_wizard/wizard_dialogs.html |  |
 | wizard.html <a> href=/erp/drawing-workbench 도면 작업실로 돌아가기 | templates/drawing/wizard.html:629 |  | templates/drawing_agent/agent_note.html | 화면 drawing_agent_screens |
-| wizard.html <button> id=dws-lightbox-close ✕ | templates/drawing/wizard.html:635 | type=button |  |  |
-| wizard.html <button> id=dws-help-close ✕ | templates/drawing/wizard.html:644 | type=button |  |  |
-| share_drawing_body.html <a> href={{ f.url }} {{ f.label }} | templates/orders/partials/share_drawing_body.html:18 |  |  |  |
-| share_drawing_body.html <a> data-share-download-single 도면 저장 (1개) | templates/orders/partials/share_drawing_body.html:29 |  |  |  |
-| share_drawing_body.html <a> data-share-sheet 도면 전체 저장 ({{ image_count }}장 · 사진 1장) | templates/orders/partials/share_drawing_body.html:37 |  |  |  |
-| share_drawing_body.html <a> data-share-zip 도면 전체 저장 ({{ drawing_count }}개 · ZIP) | templates/orders/partials/share_drawing_body.html:56 |  |  |  |
-| share_drawing_body.html <summary> class=foms-share-dl__each-summary 하나씩 저장 | templates/orders/partials/share_drawing_body.html:72 |  |  |  |
-| share_drawing_body.html <a> href={{ f.url }} {{ f.label }} 내려받기 | templates/orders/partials/share_drawing_body.html:75 |  |  |  |
-| step1_basic.html <input> id=wiz-customer-name | templates/orders/wizard/step1_basic.html:7 |  |  |  |
-| step1_basic.html <input> id=wiz-phone | templates/orders/wizard/step1_basic.html:14 | type=tel |  |  |
-| step1_basic.html <button> id=wiz-contacts-btn 📇 | templates/orders/wizard/step1_basic.html:15 | type=button |  |  |
-| step1_basic.html <select> id=wiz-orderer-mode | templates/orders/wizard/step1_basic.html:23 |  |  |  |
-| step1_basic.html <input> id=wiz-orderer-custom | templates/orders/wizard/step1_basic.html:29 |  |  |  |
-| step1_basic.html <input> id=wiz-orderer | templates/orders/wizard/step1_basic.html:30 | type=hidden |  |  |
-| step1_basic.html <input> id=wiz-address | templates/orders/wizard/step1_basic.html:36 |  |  |  |
-| step1_basic.html <button> id=wiz-address-search 🔍 | templates/orders/wizard/step1_basic.html:37 | type=button |  |  |
-| step1_basic.html <input> id=wiz-received-date | templates/orders/wizard/step1_basic.html:44 | type=date |  |  |
-| step2_products.html <div> data-foms-product-toggle | templates/orders/wizard/step2_products.html:7 |  |  |  |
-| step2_products.html <button> data-foms-product-remove ✕ | templates/orders/wizard/step2_products.html:10 | type=button |  |  |
-| step2_products.html <button> aria-label=펼치기 ▾ | templates/orders/wizard/step2_products.html:11 | type=button |  |  |
-| step2_products.html <input> data-wizard-field | templates/orders/wizard/step2_products.html:17, templates/orders/wizard/step2_products.html:53, templates/orders/wizard/step2_products.html:57, templates/orders/wizard/step2_products.html:70 |  |  |  |
-| step2_products.html <textarea> data-product-field=spec_width 가로(총폭) — 복합 표기 가능 | templates/orders/wizard/step2_products.html:26 |  |  |  |
-| step2_products.html <input> data-product-field=spec_depth 깊이 | templates/orders/wizard/step2_products.html:34 |  |  |  |
-| step2_products.html <input> data-product-field=spec_height 높이 | templates/orders/wizard/step2_products.html:38 |  |  |  |
-| step2_products.html <button> data-spec-del − | templates/orders/wizard/step2_products.html:40 | type=button |  |  |
-| step2_products.html <button> data-spec-add ＋ 규격 1행 추가 | templates/orders/wizard/step2_products.html:44 | type=button |  |  |
-| step2_products.html <textarea> data-wizard-field 상담 | templates/orders/wizard/step2_products.html:48, templates/orders/wizard/step2_products.html:62, templates/orders/wizard/step2_products.html:66 |  |  |  |
-| step2_products.html <textarea> data-wizard-field | templates/orders/wizard/step2_products.html:74 |  |  |  |
-| step2_products.html <button> data-action=camera 📷 촬영 | templates/orders/wizard/step2_products.html:80 | type=button |  |  |
-| step2_products.html <button> data-action=gallery 🖼 갤러리 | templates/orders/wizard/step2_products.html:81 | type=button |  |  |
-| step2_products.html <input> id=wiz-attach-input-0 | templates/orders/wizard/step2_products.html:83 | type=file |  |  |
-| step2_products.html <input> class=visually-hidden foms-photo-capture__gallery-input | templates/orders/wizard/step2_products.html:85 | type=file |  |  |
-| step2_products.html <input> id=wiz-deposit-amount 숫자 입력 시 1,000단위 쉼표가 적용됩니다. | templates/orders/wizard/step2_products.html:101 | type=text |  |  |
-| step2_products.html <button> id=foms-wizard-add-product + 제품 추가 | templates/orders/wizard/step2_products.html:112 | type=button |  |  |
-| step3_schedule.html <input> id=wiz-measurement-date | templates/orders/wizard/step3_schedule.html:8 | type=date |  |  |
-| step3_schedule.html <select> id=wiz-measurement-time-mode | templates/orders/wizard/step3_schedule.html:12 |  |  |  |
-| step3_schedule.html <input> id=wiz-measurement-time-custom | templates/orders/wizard/step3_schedule.html:16 | type=text |  |  |
-| step3_schedule.html <input> id=wiz-measurement-time | templates/orders/wizard/step3_schedule.html:17 | type=hidden |  |  |
-| step3_schedule.html <input> id=wiz-construction-date | templates/orders/wizard/step3_schedule.html:21 | type=date |  |  |
-| step3_schedule.html <select> id=wiz-construction-time-mode | templates/orders/wizard/step3_schedule.html:25 |  |  |  |
-| step3_schedule.html <input> id=wiz-construction-time-custom | templates/orders/wizard/step3_schedule.html:29 | type=text |  |  |
-| step3_schedule.html <input> id=wiz-construction-time | templates/orders/wizard/step3_schedule.html:30 | type=hidden |  |  |
-| step3_schedule.html <select> id=wiz-sales-manager | templates/orders/wizard/step3_schedule.html:37 |  |  |  |
-| step3_schedule.html <select> id=wiz-construction-manager | templates/orders/wizard/step3_schedule.html:44 |  |  |  |
-| step3_schedule.html <input> id=wiz-flag-regional | templates/orders/wizard/step3_schedule.html:55 | type=checkbox |  |  |
-| step3_schedule.html <input> id=wiz-flag-factory2 | templates/orders/wizard/step3_schedule.html:62 | type=checkbox |  |  |
-| step3_schedule.html <input> id=wiz-flag-urgent | templates/orders/wizard/step3_schedule.html:69 | type=checkbox |  |  |
-| step3_schedule.html <select> id=wiz-regional-construction-type | templates/orders/wizard/step3_schedule.html:80 |  |  |  |
-| step3_schedule.html <input> id=wiz-load-date | templates/orders/wizard/step3_schedule.html:87 | type=date |  |  |
-| step3_schedule.html <textarea> id=wiz-urgent-reason | templates/orders/wizard/step3_schedule.html:93 |  |  |  |
-| step3_schedule.html <textarea> id=wiz-notes | templates/orders/wizard/step3_schedule.html:99 |  |  |  |
-| step4_confirm.html <button> data-wizard-goto=1 편집 | templates/orders/wizard/step4_confirm.html:12 | type=button |  |  |
-| step4_confirm.html <button> data-wizard-goto=2 편집 | templates/orders/wizard/step4_confirm.html:20 | type=button |  |  |
-| step4_confirm.html <button> data-wizard-goto=3 편집 | templates/orders/wizard/step4_confirm.html:28 | type=button |  |  |
-| step4_confirm.html <button> id=foms-wizard-alimtalk-btn | templates/orders/wizard/step4_confirm.html:59 | type=button |  |  |
-| step4_confirm.html <button> id=foms-wizard-register-only PUSH 없이 주문만 등록 | templates/orders/wizard/step4_confirm.html:69 | type=button |  |  |
-| step4_confirm.html <input> id=foms-wizard-send-sheet-note | templates/orders/wizard/step4_confirm.html:89 | type=text |  |  |
-| step4_confirm.html <button> id=foms-wizard-send-cancel 취소 | templates/orders/wizard/step4_confirm.html:92 | type=button |  |  |
-| step4_confirm.html <button> id=foms-wizard-send-confirm 발송 | templates/orders/wizard/step4_confirm.html:93 | type=button |  |  |
-| step4_confirm.html <button> id=foms-wizard-send-register-only PUSH 없이 주문만 등록 | templates/orders/wizard/step4_confirm.html:95 | type=button |  |  |
-| wizard_shell.html <button> id=foms-wizard-close ✕ | templates/orders/wizard/wizard_shell.html:27 | type=button |  |  |
-| wizard_shell.html <button> data-wizard-help ? | templates/orders/wizard/wizard_shell.html:29 | type=button |  |  |
-| wizard_shell.html <button> id=foms-wizard-prev 이전 | templates/orders/wizard/wizard_shell.html:49 | type=button |  |  |
-| wizard_shell.html <button> id=foms-wizard-next 다음 → | templates/orders/wizard/wizard_shell.html:50 | type=button |  |  |
-| wizard_shell.html <button> id=foms-wizard-recover-btn 복구 | templates/orders/wizard/wizard_shell.html:55 | type=button |  |  |
-| wizard_shell.html <button> data-conflict=mine 내 변경 유지 | templates/orders/wizard/wizard_shell.html:63 | type=button |  |  |
-| wizard_shell.html <button> data-conflict=remote 다른 기기 내용 | templates/orders/wizard/wizard_shell.html:64 | type=button |  |  |
-| wizard_shell.html <button> data-conflict=merge 병합 | templates/orders/wizard/wizard_shell.html:65 | type=button |  |  |
-| wizard_shell.html <button> data-conflict=dismiss 나중에 | templates/orders/wizard/wizard_shell.html:66 | type=button |  |  |
+| wizard.html <button> id=dws-lightbox-close ✕ | templates/drawing/wizard.html:635 | type=button | templates/drawing_wizard/wizard_dialogs.html |  |
+| wizard.html <button> id=dws-help-close ✕ | templates/drawing/wizard.html:644 | type=button | templates/drawing_wizard/wizard_help.html |  |
+| share_drawing_body.html <a> href={{ f.url }} {{ f.label }} | templates/orders/partials/share_drawing_body.html:18 |  | 뺌: 이 구역의 몫이 아님(공유 링크 구역으로 넘긴다) | 옛 자리 그대로 |
+| share_drawing_body.html <a> data-share-download-single 도면 저장 (1개) | templates/orders/partials/share_drawing_body.html:29 |  | 뺌: 이 구역의 몫이 아님(공유 링크 구역으로 넘긴다) | 옛 자리 그대로 |
+| share_drawing_body.html <a> data-share-sheet 도면 전체 저장 ({{ image_count }}장 · 사진 1장) | templates/orders/partials/share_drawing_body.html:37 |  | 뺌: 이 구역의 몫이 아님(공유 링크 구역으로 넘긴다) | 옛 자리 그대로 |
+| share_drawing_body.html <a> data-share-zip 도면 전체 저장 ({{ drawing_count }}개 · ZIP) | templates/orders/partials/share_drawing_body.html:56 |  | 뺌: 이 구역의 몫이 아님(공유 링크 구역으로 넘긴다) | 옛 자리 그대로 |
+| share_drawing_body.html <summary> class=foms-share-dl__each-summary 하나씩 저장 | templates/orders/partials/share_drawing_body.html:72 |  | 뺌: 이 구역의 몫이 아님(공유 링크 구역으로 넘긴다) | 옛 자리 그대로 |
+| share_drawing_body.html <a> href={{ f.url }} {{ f.label }} 내려받기 | templates/orders/partials/share_drawing_body.html:75 |  | 뺌: 이 구역의 몫이 아님(공유 링크 구역으로 넘긴다) | 옛 자리 그대로 |
+| step1_basic.html <input> id=wiz-customer-name | templates/orders/wizard/step1_basic.html:7 |  | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| step1_basic.html <input> id=wiz-phone | templates/orders/wizard/step1_basic.html:14 | type=tel | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| step1_basic.html <button> id=wiz-contacts-btn 📇 | templates/orders/wizard/step1_basic.html:15 | type=button | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| step1_basic.html <select> id=wiz-orderer-mode | templates/orders/wizard/step1_basic.html:23 |  | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| step1_basic.html <input> id=wiz-orderer-custom | templates/orders/wizard/step1_basic.html:29 |  | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| step1_basic.html <input> id=wiz-orderer | templates/orders/wizard/step1_basic.html:30 | type=hidden | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| step1_basic.html <input> id=wiz-address | templates/orders/wizard/step1_basic.html:36 |  | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| step1_basic.html <button> id=wiz-address-search 🔍 | templates/orders/wizard/step1_basic.html:37 | type=button | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| step1_basic.html <input> id=wiz-received-date | templates/orders/wizard/step1_basic.html:44 | type=date | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| step2_products.html <div> data-foms-product-toggle | templates/orders/wizard/step2_products.html:7 |  | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| step2_products.html <button> data-foms-product-remove ✕ | templates/orders/wizard/step2_products.html:10 | type=button | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| step2_products.html <button> aria-label=펼치기 ▾ | templates/orders/wizard/step2_products.html:11 | type=button | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| step2_products.html <input> data-wizard-field | templates/orders/wizard/step2_products.html:17, templates/orders/wizard/step2_products.html:53, templates/orders/wizard/step2_products.html:57, templates/orders/wizard/step2_products.html:70 |  | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| step2_products.html <textarea> data-product-field=spec_width 가로(총폭) — 복합 표기 가능 | templates/orders/wizard/step2_products.html:26 |  | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| step2_products.html <input> data-product-field=spec_depth 깊이 | templates/orders/wizard/step2_products.html:34 |  | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| step2_products.html <input> data-product-field=spec_height 높이 | templates/orders/wizard/step2_products.html:38 |  | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| step2_products.html <button> data-spec-del − | templates/orders/wizard/step2_products.html:40 | type=button | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| step2_products.html <button> data-spec-add ＋ 규격 1행 추가 | templates/orders/wizard/step2_products.html:44 | type=button | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| step2_products.html <textarea> data-wizard-field 상담 | templates/orders/wizard/step2_products.html:48, templates/orders/wizard/step2_products.html:62, templates/orders/wizard/step2_products.html:66 |  | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| step2_products.html <textarea> data-wizard-field | templates/orders/wizard/step2_products.html:74 |  | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| step2_products.html <button> data-action=camera 📷 촬영 | templates/orders/wizard/step2_products.html:80 | type=button | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| step2_products.html <button> data-action=gallery 🖼 갤러리 | templates/orders/wizard/step2_products.html:81 | type=button | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| step2_products.html <input> id=wiz-attach-input-0 | templates/orders/wizard/step2_products.html:83 | type=file | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| step2_products.html <input> class=visually-hidden foms-photo-capture__gallery-input | templates/orders/wizard/step2_products.html:85 | type=file | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| step2_products.html <input> id=wiz-deposit-amount 숫자 입력 시 1,000단위 쉼표가 적용됩니다. | templates/orders/wizard/step2_products.html:101 | type=text | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| step2_products.html <button> id=foms-wizard-add-product + 제품 추가 | templates/orders/wizard/step2_products.html:112 | type=button | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| step3_schedule.html <input> id=wiz-measurement-date | templates/orders/wizard/step3_schedule.html:8 | type=date | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| step3_schedule.html <select> id=wiz-measurement-time-mode | templates/orders/wizard/step3_schedule.html:12 |  | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| step3_schedule.html <input> id=wiz-measurement-time-custom | templates/orders/wizard/step3_schedule.html:16 | type=text | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| step3_schedule.html <input> id=wiz-measurement-time | templates/orders/wizard/step3_schedule.html:17 | type=hidden | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| step3_schedule.html <input> id=wiz-construction-date | templates/orders/wizard/step3_schedule.html:21 | type=date | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| step3_schedule.html <select> id=wiz-construction-time-mode | templates/orders/wizard/step3_schedule.html:25 |  | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| step3_schedule.html <input> id=wiz-construction-time-custom | templates/orders/wizard/step3_schedule.html:29 | type=text | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| step3_schedule.html <input> id=wiz-construction-time | templates/orders/wizard/step3_schedule.html:30 | type=hidden | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| step3_schedule.html <select> id=wiz-sales-manager | templates/orders/wizard/step3_schedule.html:37 |  | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| step3_schedule.html <select> id=wiz-construction-manager | templates/orders/wizard/step3_schedule.html:44 |  | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| step3_schedule.html <input> id=wiz-flag-regional | templates/orders/wizard/step3_schedule.html:55 | type=checkbox | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| step3_schedule.html <input> id=wiz-flag-factory2 | templates/orders/wizard/step3_schedule.html:62 | type=checkbox | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| step3_schedule.html <input> id=wiz-flag-urgent | templates/orders/wizard/step3_schedule.html:69 | type=checkbox | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| step3_schedule.html <select> id=wiz-regional-construction-type | templates/orders/wizard/step3_schedule.html:80 |  | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| step3_schedule.html <input> id=wiz-load-date | templates/orders/wizard/step3_schedule.html:87 | type=date | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| step3_schedule.html <textarea> id=wiz-urgent-reason | templates/orders/wizard/step3_schedule.html:93 |  | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| step3_schedule.html <textarea> id=wiz-notes | templates/orders/wizard/step3_schedule.html:99 |  | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| step4_confirm.html <button> data-wizard-goto=1 편집 | templates/orders/wizard/step4_confirm.html:12 | type=button | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| step4_confirm.html <button> data-wizard-goto=2 편집 | templates/orders/wizard/step4_confirm.html:20 | type=button | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| step4_confirm.html <button> data-wizard-goto=3 편집 | templates/orders/wizard/step4_confirm.html:28 | type=button | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| step4_confirm.html <button> id=foms-wizard-alimtalk-btn | templates/orders/wizard/step4_confirm.html:59 | type=button | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| step4_confirm.html <button> id=foms-wizard-register-only PUSH 없이 주문만 등록 | templates/orders/wizard/step4_confirm.html:69 | type=button | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| step4_confirm.html <input> id=foms-wizard-send-sheet-note | templates/orders/wizard/step4_confirm.html:89 | type=text | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| step4_confirm.html <button> id=foms-wizard-send-cancel 취소 | templates/orders/wizard/step4_confirm.html:92 | type=button | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| step4_confirm.html <button> id=foms-wizard-send-confirm 발송 | templates/orders/wizard/step4_confirm.html:93 | type=button | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| step4_confirm.html <button> id=foms-wizard-send-register-only PUSH 없이 주문만 등록 | templates/orders/wizard/step4_confirm.html:95 | type=button | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| wizard_shell.html <button> id=foms-wizard-close ✕ | templates/orders/wizard/wizard_shell.html:27 | type=button | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| wizard_shell.html <button> data-wizard-help ? | templates/orders/wizard/wizard_shell.html:29 | type=button | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| wizard_shell.html <button> id=foms-wizard-prev 이전 | templates/orders/wizard/wizard_shell.html:49 | type=button | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| wizard_shell.html <button> id=foms-wizard-next 다음 → | templates/orders/wizard/wizard_shell.html:50 | type=button | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| wizard_shell.html <button> id=foms-wizard-recover-btn 복구 | templates/orders/wizard/wizard_shell.html:55 | type=button | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| wizard_shell.html <button> data-conflict=mine 내 변경 유지 | templates/orders/wizard/wizard_shell.html:63 | type=button | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| wizard_shell.html <button> data-conflict=remote 다른 기기 내용 | templates/orders/wizard/wizard_shell.html:64 | type=button | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| wizard_shell.html <button> data-conflict=merge 병합 | templates/orders/wizard/wizard_shell.html:65 | type=button | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| wizard_shell.html <button> data-conflict=dismiss 나중에 | templates/orders/wizard/wizard_shell.html:66 | type=button | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
 
 ## JS 듣는 움직임 (243)
 
@@ -1427,7 +1427,7 @@
 |---|---|---|---|---|
 | as-dashboard-drawing-request.js change | static/js/cs/as-dashboard-drawing-request.js:252 |  | frontend/drawing_base/request_drawer/drawer.ts, frontend/drawing_detail/cards/as-files.ts 등 25곳 | 누르기 drawing_workbench_board, 누르기 drawing_workbench_hand |
 | as-dashboard-drawing-request.js keydown | static/js/cs/as-dashboard-drawing-request.js:253, static/js/cs/as-dashboard-drawing-request.js:295 |  | frontend/drawing_base/fix/sheet-factory.ts, frontend/drawing_detail/cards/final-pen.ts 등 18곳 | 누르기 drawing_workbench_board, 누르기 drawing_workbench_hand |
-| as-dashboard-drawing-request.js paste | static/js/cs/as-dashboard-drawing-request.js:256 |  |  |  |
+| as-dashboard-drawing-request.js paste | static/js/cs/as-dashboard-drawing-request.js:256 |  | frontend/drawing_detail/screen/dropzone.ts, frontend/drawing_wizard/core/wire-buttons.ts |  |
 | as-dashboard-drawing-request.js dragover | static/js/cs/as-dashboard-drawing-request.js:262 |  | frontend/drawing_wizard/core/image-add.ts, frontend/drawing_wizard/v2/chrome.ts 등 3곳 |  |
 | as-dashboard-drawing-request.js dragleave | static/js/cs/as-dashboard-drawing-request.js:268 |  | frontend/drawing_wizard/core/image-add.ts, frontend/drawing_wizard/v2/chrome.ts 등 3곳 |  |
 | as-dashboard-drawing-request.js drop | static/js/cs/as-dashboard-drawing-request.js:269 |  | frontend/drawing_wizard/core/image-add.ts, frontend/drawing_wizard/v2/chrome.ts 등 3곳 |  |
@@ -1459,7 +1459,7 @@
 | foms-drawing-final-pen-zoom.js touchend | static/js/drawing/foms-drawing-final-pen-zoom.js:213 |  | frontend/drawing_detail/cards/final-pen-gestures.ts, frontend/drawing_wizard/core/wire-view.ts |  |
 | foms-drawing-final-pen-zoom.js touchcancel | static/js/drawing/foms-drawing-final-pen-zoom.js:214 |  | frontend/drawing_detail/cards/final-pen-gestures.ts, frontend/drawing_wizard/core/wire-view.ts |  |
 | foms-drawing-final-pen-zoom.js wheel | static/js/drawing/foms-drawing-final-pen-zoom.js:215 |  | frontend/drawing_detail/cards/final-pen-gestures.ts | 누르기 drawing_workbench_hand |
-| foms-drawing-final-pen-zoom.js mousedown | static/js/drawing/foms-drawing-final-pen-zoom.js:216 |  | frontend/drawing_detail/cards/final-pen-gestures.ts, frontend/drawing_wizard/core/pointer.ts 등 4곳 | 누르기 drawing_workbench_board, 누르기 drawing_workbench_hand |
+| foms-drawing-final-pen-zoom.js mousedown | static/js/drawing/foms-drawing-final-pen-zoom.js:216 |  | frontend/drawing_detail/cards/final-pen-gestures.ts, frontend/drawing_wizard/core/stage.ts 등 4곳 | 누르기 drawing_workbench_board, 누르기 drawing_workbench_hand |
 | foms-drawing-final-pen-zoom.js mousemove | static/js/drawing/foms-drawing-final-pen-zoom.js:224 |  | frontend/drawing_detail/cards/final-pen-gestures.ts, frontend/drawing_wizard/core/selection.ts 등 5곳 |  |
 | foms-drawing-final-pen-zoom.js mouseup | static/js/drawing/foms-drawing-final-pen-zoom.js:225 |  | frontend/drawing_detail/cards/final-pen-gestures.ts, frontend/drawing_wizard/core/selection.ts 등 4곳 |  |
 | foms-drawing-final-pen-zoom.js resize | static/js/drawing/foms-drawing-final-pen-zoom.js:227 |  | frontend/drawing_detail/cards/final-pen-gestures.ts, frontend/drawing_detail/cards/final-pen.ts 등 6곳 | 누르기 drawing_workbench_board, 누르기 drawing_workbench_hand |
@@ -1501,7 +1501,7 @@
 | v2-check.js focusin | static/js/drawing/v2-check.js:145 |  | frontend/drawing_wizard/v2/check.ts |  |
 | v2-check.js focusout | static/js/drawing/v2-check.js:206 |  | frontend/drawing_wizard/v2/check.ts |  |
 | v2-chrome.js click | static/js/drawing/v2-chrome.js:35, static/js/drawing/v2-chrome.js:46, static/js/drawing/v2-chrome.js:52, static/js/drawing/v2-chrome.js:68, static/js/drawing/v2-chrome.js:100 |  | frontend/drawing_agent/note/main.ts | 화면 drawing_agent_screens |
-| v2-chrome.js keydown | static/js/drawing/v2-chrome.js:62 |  | frontend/drawing_wizard/v2/chrome.ts, frontend/drawing_wizard/v2/notes.ts 등 18곳 | 누르기 drawing_workbench_board, 누르기 drawing_workbench_hand |
+| v2-chrome.js keydown | static/js/drawing/v2-chrome.js:62 |  | frontend/drawing_wizard/v2/chrome.ts, frontend/drawing_wizard/v2/parts.ts 등 20곳 | 누르기 drawing_workbench_board, 누르기 drawing_workbench_hand |
 | v2-chrome.js dragover | static/js/drawing/v2-chrome.js:69 |  | frontend/drawing_wizard/v2/chrome.ts, frontend/drawing_wizard/v2/left.ts 등 3곳 |  |
 | v2-chrome.js dragleave | static/js/drawing/v2-chrome.js:70 |  | frontend/drawing_wizard/v2/chrome.ts, frontend/drawing_wizard/v2/left.ts 등 3곳 |  |
 | v2-chrome.js drop | static/js/drawing/v2-chrome.js:71 |  | frontend/drawing_wizard/v2/chrome.ts, frontend/drawing_wizard/v2/left.ts 등 3곳 |  |
@@ -1514,7 +1514,7 @@
 | v2-left.js drop | static/js/drawing/v2-left.js:123 |  | frontend/drawing_wizard/v2/left.ts, frontend/drawing_wizard/v2/chrome.ts 등 3곳 |  |
 | v2-left.js blur | static/js/drawing/v2-left.js:271 |  | frontend/drawing_wizard/v2/left.ts, frontend/drawing_detail/cards/final-pen.ts 등 6곳 |  |
 | v2-notes.js click | static/js/drawing/v2-notes.js:31 |  | frontend/drawing_agent/note/main.ts | 화면 drawing_agent_screens |
-| v2-notes.js keydown | static/js/drawing/v2-notes.js:115, static/js/drawing/v2-notes.js:152, static/js/drawing/v2-notes.js:186 |  | frontend/drawing_wizard/v2/notes.ts, frontend/drawing_wizard/v2/chrome.ts 등 18곳 | 누르기 drawing_workbench_board, 누르기 drawing_workbench_hand |
+| v2-notes.js keydown | static/js/drawing/v2-notes.js:115, static/js/drawing/v2-notes.js:152, static/js/drawing/v2-notes.js:186 |  | frontend/drawing_wizard/v2/chrome.ts, frontend/drawing_wizard/v2/parts.ts 등 20곳 | 누르기 drawing_workbench_board, 누르기 drawing_workbench_hand |
 | v2-notes.js change | static/js/drawing/v2-notes.js:127 |  | frontend/drawing_wizard/v2/notes.ts, frontend/drawing_wizard/v2/check.ts 등 25곳 | 누르기 drawing_workbench_board, 누르기 drawing_workbench_hand |
 | v2-right.js click | static/js/drawing/v2-right.js:58, static/js/drawing/v2-right.js:59, static/js/drawing/v2-right.js:62, static/js/drawing/v2-right.js:118, static/js/drawing/v2-right.js:165, static/js/drawing/v2-right.js:172, static/js/drawing/v2-right.js:194, static/js/drawing/v2-right.js:253, static/js/drawing/v2-right.js:269 |  | frontend/drawing_agent/note/main.ts | 화면 drawing_agent_screens |
 | v2-shell.js DOMContentLoaded | static/js/drawing/v2-shell.js:295 |  | frontend/drawing_base/fix/hotfix-factory-pick.ts, frontend/drawing_base/request_drawer/drawer.ts 등 6곳 |  |
@@ -1553,10 +1553,10 @@
 | wizard.js dragstart | static/js/drawing/wizard.js:4271 |  | frontend/drawing_wizard/core/side-lists.ts, frontend/drawing_wizard/core/stage.ts 등 3곳 |  |
 | wizard.js dblclick | static/js/drawing/wizard.js:4560 |  | frontend/drawing_wizard/core/nodes.ts, frontend/drawing_wizard/core/stage.ts 등 3곳 |  |
 | wizard.js keyup | static/js/drawing/wizard.js:4712, static/js/drawing/wizard.js:6856, static/js/drawing/wizard.js:6898 |  | frontend/drawing_wizard/core/stage.ts, frontend/drawing_wizard/core/tabs.ts 등 3곳 |  |
-| wizard.js mousedown | static/js/drawing/wizard.js:6519, static/js/drawing/wizard.js:6834 |  | frontend/drawing_wizard/core/pointer.ts, frontend/drawing_wizard/core/stage.ts 등 4곳 | 누르기 drawing_workbench_board, 누르기 drawing_workbench_hand |
-| wizard.js paste | static/js/drawing/wizard.js:6615 |  |  |  |
+| wizard.js mousedown | static/js/drawing/wizard.js:6519, static/js/drawing/wizard.js:6834 |  | frontend/drawing_wizard/core/stage.ts, frontend/drawing_wizard/core/wire-minibar.ts 등 4곳 | 누르기 drawing_workbench_board, 누르기 drawing_workbench_hand |
+| wizard.js paste | static/js/drawing/wizard.js:6615 |  | frontend/drawing_wizard/core/wire-buttons.ts, frontend/drawing_detail/screen/dropzone.ts |  |
 | wizard.js copy | static/js/drawing/wizard.js:6670 |  | frontend/drawing_wizard/core/image-add.ts, frontend/drawing_wizard/core/side-lists.ts 등 3곳 |  |
-| wizard.js cut | static/js/drawing/wizard.js:6671 |  |  |  |
+| wizard.js cut | static/js/drawing/wizard.js:6671 |  | frontend/drawing_wizard/core/wire-buttons.ts, frontend/drawing_detail/screen/save.ts |  |
 | wizard.js scroll | static/js/drawing/wizard.js:6801 |  | frontend/drawing_wizard/frame/appbar.ts, frontend/drawing_wizard/image/crop.ts |  |
 | wizard.js resize | static/js/drawing/wizard.js:6802 |  | frontend/drawing_wizard/frame/appbar.ts, frontend/drawing_wizard/image/crop.ts 등 6곳 | 누르기 drawing_workbench_board, 누르기 drawing_workbench_hand |
 | wizard.js wheel | static/js/drawing/wizard.js:6874 |  | frontend/drawing_detail/cards/final-pen-gestures.ts | 누르기 drawing_workbench_hand |
@@ -1564,7 +1564,7 @@
 | wizard.js touchmove | static/js/drawing/wizard.js:6977 |  | frontend/drawing_wizard/core/wire-view.ts, frontend/drawing_detail/cards/final-pen-gestures.ts |  |
 | wizard.js touchend | static/js/drawing/wizard.js:6978 |  | frontend/drawing_wizard/core/wire-view.ts, frontend/drawing_detail/cards/final-pen-gestures.ts |  |
 | wizard.js touchcancel | static/js/drawing/wizard.js:6979 |  | frontend/drawing_wizard/core/wire-view.ts, frontend/drawing_detail/cards/final-pen-gestures.ts |  |
-| wizard.js beforeunload | static/js/drawing/wizard.js:6987 |  |  |  |
+| wizard.js beforeunload | static/js/drawing/wizard.js:6987 |  | frontend/drawing_wizard/core/wire-buttons.ts |  |
 | wizard.js cancel | static/js/drawing/wizard.js:7052 |  | frontend/drawing_wizard/core/room-push.ts, frontend/drawing_wizard/part/arrange.ts 등 7곳 |  |
 | wizard.js DOMContentLoaded | static/js/drawing/wizard.js:7424, static/js/foms/wizard.js:1487 |  | frontend/drawing_base/fix/hotfix-factory-pick.ts, frontend/drawing_base/request_drawer/drawer.ts 등 6곳 |  |
 | workbench-as-files.js click | static/js/drawing/workbench-as-files.js:116 |  | frontend/drawing_agent/note/main.ts | 화면 drawing_agent_screens |
@@ -1656,7 +1656,7 @@
 | wizard-enrich.js input | static/js/foms/wizard-enrich.js:142, static/js/foms/wizard-enrich.js:163 |  | frontend/drawing_wizard/bom/form.ts, frontend/drawing_wizard/bom/rules.ts 등 17곳 | 누르기 drawing_workbench_board, 누르기 drawing_workbench_hand |
 | wizard-send.js click | static/js/foms/wizard-send.js:624 |  | frontend/drawing_agent/note/main.ts | 화면 drawing_agent_screens |
 | wizard-send.js DOMContentLoaded | static/js/foms/wizard-send.js:666 |  | frontend/drawing_base/fix/hotfix-factory-pick.ts, frontend/drawing_base/request_drawer/drawer.ts 등 6곳 |  |
-| wizard.js beforeinput | static/js/foms/wizard.js:784 |  |  |  |
+| wizard.js beforeinput | static/js/foms/wizard.js:784 |  | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
 | drawing-transfer-btn.js click | static/js/measurement/drawing-transfer-btn.js:85 |  | frontend/drawing_agent/note/main.ts | 화면 drawing_agent_screens |
 | erp-as-drawing-panel.js click | static/js/orders/erp-as-drawing-panel.js:174 |  | frontend/drawing_agent/note/main.ts | 화면 drawing_agent_screens |
 | erp-as-drawing-panel.js DOMContentLoaded | static/js/orders/erp-as-drawing-panel.js:184 |  | frontend/drawing_base/fix/hotfix-factory-pick.ts, frontend/drawing_base/request_drawer/drawer.ts 등 6곳 |  |
@@ -1674,8 +1674,8 @@
 | 이름 | 옛 위치 | 자세히 | 새 위치 | 확인 |
 |---|---|---|---|---|
 | as-dashboard-drawing-request.js [data-order-id] | static/js/cs/as-dashboard-drawing-request.js:27 |  | frontend/drawing_detail/cards/as-card.ts, frontend/drawing_base/items/confirmed-item.ts 등 12곳 | 누르기 drawing_workbench_board, 누르기 drawing_workbench_hand |
-| as-dashboard-drawing-request.js [data-act] | static/js/cs/as-dashboard-drawing-request.js:276 |  |  |  |
-| as-dashboard-drawing-request.js [data-as-drawing-request] | static/js/cs/as-dashboard-drawing-request.js:285 |  |  |  |
+| as-dashboard-drawing-request.js [data-act] | static/js/cs/as-dashboard-drawing-request.js:276 |  | 뺌: 이 구역의 몫이 아님(AS 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| as-dashboard-drawing-request.js [data-as-drawing-request] | static/js/cs/as-dashboard-drawing-request.js:285 |  | 뺌: 이 구역의 몫이 아님(AS 접수 구역으로 넘긴다) | 옛 자리 그대로 |
 | agent-note.js .dan-btn[data-choice] | static/js/drawing/agent-note.js:50 |  | frontend/drawing_agent/note/main.ts | 화면 drawing_agent_screens |
 | agent-note.js .dan-q | static/js/drawing/agent-note.js:51 |  | frontend/drawing_agent/note/main.ts | 화면 drawing_agent_screens |
 | foms-drawing-final-pen-zoom.js [data-dw-final-pen] | static/js/drawing/foms-drawing-final-pen-zoom.js:207 |  | frontend/drawing_detail/cards/final-pen-gestures.ts, frontend/drawing_detail/cards/final-pen.ts |  |
@@ -1691,8 +1691,8 @@
 | order-change-banner.js [data-dw-order-change-ack] | static/js/drawing/order-change-banner.js:156 |  | frontend/drawing_detail/cards/order-change-banner.ts |  |
 | part-status.js .dws-appbar | static/js/drawing/part-status.js:153 |  | frontend/drawing_wizard/part/status.ts, frontend/drawing_wizard/frame/appbar.ts |  |
 | save-send.js .dws-savesend-opt | static/js/drawing/save-send.js:99 |  | frontend/drawing_wizard/save/send.ts |  |
-| save-send.js #dws-savesend, #dws-btn-save, #dws-btn-save-all, [data-v2-for="dws-btn-save-all"] | static/js/drawing/save-send.js:294 |  |  |  |
-| sheet-factory.js .modal.show | static/js/drawing/sheet-factory.js:48 |  |  |  |
+| save-send.js #dws-savesend, #dws-btn-save, #dws-btn-save-all, [data-v2-for="dws-btn-save-all"] | static/js/drawing/save-send.js:294 |  | frontend/drawing_wizard/save/send.ts (dws-savesend) |  |
+| sheet-factory.js .modal.show | static/js/drawing/sheet-factory.js:48 |  | frontend/drawing_base/fix/sheet-factory.ts (modal.show) |  |
 | v2-check.js .dws-v2-check-row | static/js/drawing/v2-check.js:90 |  | frontend/drawing_wizard/v2/check.ts |  |
 | v2-check.js .dws-part-status-unsure | static/js/drawing/v2-check.js:194 |  | frontend/drawing_wizard/v2/check.ts |  |
 | v2-chrome.js [data-v2-for] | static/js/drawing/v2-chrome.js:53 |  | frontend/drawing_wizard/v2/chrome.ts, frontend/drawing_wizard/v2/right.ts |  |
@@ -1700,14 +1700,14 @@
 | v2-left.js .dws-v2-note-add | static/js/drawing/v2-left.js:265 |  | frontend/drawing_wizard/v2/left.ts |  |
 | wizard-as.js [data-as-close] | static/js/drawing/wizard-as.js:151 |  | frontend/drawing_wizard/frame/as.ts |  |
 | wizard-as.js [data-as-make] | static/js/drawing/wizard-as.js:152 |  | frontend/drawing_wizard/frame/as.ts |  |
-| wizard-toast.js :modal | static/js/drawing/wizard-toast.js:67 |  |  |  |
-| wizard.js :modal | static/js/drawing/wizard.js:2062 |  |  |  |
+| wizard-toast.js :modal | static/js/drawing/wizard-toast.js:67 |  | frontend/drawing_wizard/frame/toast.ts (:modal) |  |
+| wizard.js :modal | static/js/drawing/wizard.js:2062 |  | frontend/drawing_wizard/core/menus.ts (:modal) |  |
 | wizard.js [data-dws-form-key] | static/js/drawing/wizard.js:2631, static/js/drawing/wizard.js:2644 |  | frontend/drawing_wizard/core/form.ts, frontend/drawing_wizard/core/pointer.ts 등 5곳 |  |
 | wizard.js [data-dws-check] | static/js/drawing/wizard.js:2652 |  | frontend/drawing_wizard/core/form.ts |  |
-| wizard.js #dws-logo-cell | static/js/drawing/wizard.js:2652, static/js/drawing/wizard.js:6609 |  |  |  |
-| wizard.js [data-logo] | static/js/drawing/wizard.js:6596 |  | frontend/drawing_wizard/core/wire-buttons.ts |  |
+| wizard.js #dws-logo-cell | static/js/drawing/wizard.js:2652, static/js/drawing/wizard.js:6609 |  | frontend/drawing_wizard/core/form.ts (dws-logo-cell) |  |
+| wizard.js [data-logo] | static/js/drawing/wizard.js:6596 |  | frontend/drawing_wizard/core/wire-minibar.ts |  |
 | wizard.js .dws-dropdown | static/js/drawing/wizard.js:6606 |  | frontend/drawing_wizard/core/wire-buttons.ts, frontend/drawing_wizard/frame/appbar.ts |  |
-| wizard.js #dws-logo-popup | static/js/drawing/wizard.js:6609 |  |  |  |
+| wizard.js #dws-logo-popup | static/js/drawing/wizard.js:6609 |  | frontend/drawing_wizard/core/wire-buttons.ts (logo) |  |
 | workbench-as-files.js li | static/js/drawing/workbench-as-files.js:90 |  |  |  |
 | workbench-as-files.js #dw-as-card | static/js/drawing/workbench-as-files.js:118 |  |  |  |
 | workbench-as-files.js [data-dw-as-file-pick] | static/js/drawing/workbench-as-files.js:119 |  | frontend/drawing_detail/cards/as-files.ts | 누르기 drawing_workbench_hand, 누르기 drawing_workbench_list |
@@ -1729,9 +1729,9 @@
 | workbench-dashboard.js form | static/js/drawing/workbench-dashboard.js:461, static/js/drawing/workbench-dashboard.js:472 |  | frontend/drawing_workbench/list/go.ts | 시험 tests/frontend/drawing_workbench/dashboard-go.test.ts |
 | workbench-drawing-fix.js [data-dwp] [data-dwp-act] | static/js/drawing/workbench-drawing-fix.js:91 |  | frontend/drawing_detail/cards/fix.ts | 누르기 drawing_workbench_board |
 | workbench-drawing-fix.js [data-dwp] | static/js/drawing/workbench-drawing-fix.js:94 |  | frontend/drawing_detail/cards/fix.ts | 누르기 drawing_workbench_board |
-| workbench-factory-request.js [data-dfr-act] | static/js/drawing/workbench-factory-request.js:105 |  |  |  |
-| workbench-factory-request.js [data-dfr] | static/js/drawing/workbench-factory-request.js:106 |  |  |  |
-| workbench-factory-request.js [data-dfr-row] | static/js/drawing/workbench-factory-request.js:109 |  |  |  |
+| workbench-factory-request.js [data-dfr-act] | static/js/drawing/workbench-factory-request.js:105 |  | frontend/drawing_detail/cards/factory-request.ts |  |
+| workbench-factory-request.js [data-dfr] | static/js/drawing/workbench-factory-request.js:106 |  | frontend/drawing_detail/cards/factory-request.ts |  |
+| workbench-factory-request.js [data-dfr-row] | static/js/drawing/workbench-factory-request.js:109 |  | frontend/drawing_detail/cards/factory-request.ts |  |
 | workbench-remake.js #rmk-card [data-rmk-route] | static/js/drawing/workbench-remake.js:73 |  |  |  |
 | workbench-request-drawer-dismiss.js [data-dwrd-root] | static/js/drawing/workbench-request-drawer-dismiss.js:10 |  | frontend/drawing_base/request_drawer/dismiss.ts, frontend/drawing_base/request_drawer/drawer.ts 등 3곳 | 누르기 drawing_workbench_board, 누르기 drawing_workbench_hand |
 | workbench-request-drawer-dismiss.js [data-dwrd-dismiss] | static/js/drawing/workbench-request-drawer-dismiss.js:35 |  | frontend/drawing_base/request_drawer/dismiss.ts | 누르기 drawing_workbench_board |
@@ -1770,52 +1770,52 @@
 | drawing-urgent-call-pc.js .modal.show | static/js/foms/drawing-urgent-call-pc.js:47 |  |  |  |
 | drawing-urgent-call-pc.js [data-dw-urgent-call] | static/js/foms/drawing-urgent-call-pc.js:108 |  | frontend/drawing_base/customer/urgent-call-pc.ts | 누르기 drawing_workbench_board, 누르기 drawing_workbench_hand |
 | drawing-urgent-call-pc.js [data-cancel-transfer-confirm] | static/js/foms/drawing-urgent-call-pc.js:110 |  | frontend/drawing_base/customer/urgent-call-pc.ts |  |
-| foms-drawing-alert.js [data-role] | static/js/foms/foms-drawing-alert.js:272 |  |  |  |
+| foms-drawing-alert.js [data-role] | static/js/foms/foms-drawing-alert.js:272 |  | 뺌: 이 구역의 몫이 아님(알림 구역으로 넘긴다) | 옛 자리 그대로 |
 | tablet-drawing-gallery.js form | static/js/foms/tablet-drawing-gallery.js:95 |  |  |  |
 | tablet-drawing-gallery.js [data-foms-gallery-size] | static/js/foms/tablet-drawing-gallery.js:384 |  |  |  |
 | tablet-drawing-gallery.js [data-foms-drawing-bulk-assign] | static/js/foms/tablet-drawing-gallery.js:396 |  | frontend/drawing_workbench/list/tablet-gallery-main.ts | 누르기 drawing_workbench_board, 누르기 drawing_workbench_hand |
 | tablet-drawing-gallery.js [data-foms-drawing-transfer] | static/js/foms/tablet-drawing-gallery.js:409 |  | frontend/drawing_workbench/list/tablet-gallery-send.ts | 시험 tests/frontend/drawing_workbench/tablet-gallery-send.test.ts |
 | tablet-drawing-gallery.js .foms-drawing-workshop__autofilter | static/js/foms/tablet-drawing-gallery.js:424 |  | frontend/drawing_workbench/list/tablet-gallery-main.ts | 누르기 drawing_workbench_board, 누르기 drawing_workbench_hand |
 | tablet-drawing-review.js button | static/js/foms/tablet-drawing-review.js:453 |  |  |  |
-| wizard-attachments.js [data-attachment-index] | static/js/foms/wizard-attachments.js:192 |  |  |  |
-| wizard-enrich.js textarea.foms-wizard__autosize | static/js/foms/wizard-enrich.js:164 |  |  |  |
-| wizard-send.js [data-wizard-send] | static/js/foms/wizard-send.js:629 |  |  |  |
-| wizard-send.js [data-wizard-send-close] | static/js/foms/wizard-send.js:638 |  |  |  |
-| wizard-send.js [data-wizard-register-only] | static/js/foms/wizard-send.js:646 |  |  |  |
-| wizard-send.js #foms-wizard-send-confirm | static/js/foms/wizard-send.js:655 |  |  |  |
-| wizard.js [data-spec-row] | static/js/foms/wizard.js:450, static/js/foms/wizard.js:1338 |  |  |  |
-| wizard.js [hidden] | static/js/foms/wizard.js:969 |  |  |  |
-| wizard.js [data-product-field="spec_width"] | static/js/foms/wizard.js:1253 |  |  |  |
-| wizard.js [data-product-field="price"] | static/js/foms/wizard.js:1256 |  |  |  |
-| wizard.js [data-product-field="product_name"] | static/js/foms/wizard.js:1259 |  |  |  |
-| wizard.js [data-foms-product-remove] | static/js/foms/wizard.js:1296 |  |  |  |
+| wizard-attachments.js [data-attachment-index] | static/js/foms/wizard-attachments.js:192 |  | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| wizard-enrich.js textarea.foms-wizard__autosize | static/js/foms/wizard-enrich.js:164 |  | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| wizard-send.js [data-wizard-send] | static/js/foms/wizard-send.js:629 |  | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| wizard-send.js [data-wizard-send-close] | static/js/foms/wizard-send.js:638 |  | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| wizard-send.js [data-wizard-register-only] | static/js/foms/wizard-send.js:646 |  | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| wizard-send.js #foms-wizard-send-confirm | static/js/foms/wizard-send.js:655 |  | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| wizard.js [data-spec-row] | static/js/foms/wizard.js:450, static/js/foms/wizard.js:1338 |  | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| wizard.js [hidden] | static/js/foms/wizard.js:969 |  | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| wizard.js [data-product-field="spec_width"] | static/js/foms/wizard.js:1253 |  | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| wizard.js [data-product-field="price"] | static/js/foms/wizard.js:1256 |  | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| wizard.js [data-product-field="product_name"] | static/js/foms/wizard.js:1259 |  | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| wizard.js [data-foms-product-remove] | static/js/foms/wizard.js:1296 |  | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
 | wizard.js [data-product-index] | static/js/foms/wizard.js:1301, static/js/foms/wizard.js:1325, static/js/foms/wizard.js:1339 |  | frontend/drawing_wizard/core/side-lists.ts |  |
-| wizard.js [data-spec-add] | static/js/foms/wizard.js:1323 |  |  |  |
-| wizard.js [data-spec-del] | static/js/foms/wizard.js:1336 |  |  |  |
-| wizard.js [data-conflict] | static/js/foms/wizard.js:1376 |  |  |  |
-| erp-as-drawing-panel.js [data-erp-as-act] | static/js/orders/erp-as-drawing-panel.js:175 |  |  |  |
-| foms-production-drawing-request.js [data-pp-card], [data-pp-away] | static/js/production/foms-production-drawing-request.js:98 |  |  |  |
-| foms-production-drawing-request.js [data-pp-pane] | static/js/production/foms-production-drawing-request.js:203 |  |  |  |
-| foms-production-drawing-request.js [data-pp-act="bulk"] | static/js/production/foms-production-drawing-request.js:209 |  |  |  |
-| foms-production-drawing-request.js [data-pp-v-req] | static/js/production/foms-production-drawing-request.js:276 |  |  |  |
-| foms-production-drawing-request.js [data-pp-rq-close] | static/js/production/foms-production-drawing-request.js:279 |  |  |  |
-| foms-production-drawing-request.js [data-pp-rq-no] | static/js/production/foms-production-drawing-request.js:280 |  |  |  |
-| foms-production-drawing-request.js [data-pp-rq-add] | static/js/production/foms-production-drawing-request.js:288 |  |  |  |
-| foms-production-drawing-request.js [data-pp-rq-send] | static/js/production/foms-production-drawing-request.js:289 |  |  |  |
-| foms-production-pen-mag.js [data-pp-mag-toggle] | static/js/production/foms-production-pen-mag.js:117 |  |  |  |
-| foms-production-pen-mag.js [data-pp-mag-zoom] | static/js/production/foms-production-pen-mag.js:119 |  |  |  |
-| foms-production-pen-mag.js [data-pp-mag-next] | static/js/production/foms-production-pen-mag.js:120 |  |  |  |
-| foms-production-pen-mag.js [data-pp-mag-line] | static/js/production/foms-production-pen-mag.js:122 |  |  |  |
-| foms-production-pen-owners.js [data-pp-note-req] | static/js/production/foms-production-pen-owners.js:168 |  |  |  |
-| foms-production-pen-owners.js [data-pp-v-req] | static/js/production/foms-production-pen-owners.js:178 |  |  |  |
-| foms-production-pen-owners.js [data-pp-rq-no] | static/js/production/foms-production-pen-owners.js:178 |  |  |  |
+| wizard.js [data-spec-add] | static/js/foms/wizard.js:1323 |  | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| wizard.js [data-spec-del] | static/js/foms/wizard.js:1336 |  | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| wizard.js [data-conflict] | static/js/foms/wizard.js:1376 |  | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| erp-as-drawing-panel.js [data-erp-as-act] | static/js/orders/erp-as-drawing-panel.js:175 |  | 뺌: 이 구역의 몫이 아님(AS 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| foms-production-drawing-request.js [data-pp-card], [data-pp-away] | static/js/production/foms-production-drawing-request.js:98 |  | 뺌: 이 구역의 몫이 아님(생산 구역으로 넘긴다) | 옛 자리 그대로 |
+| foms-production-drawing-request.js [data-pp-pane] | static/js/production/foms-production-drawing-request.js:203 |  | 뺌: 이 구역의 몫이 아님(생산 구역으로 넘긴다) | 옛 자리 그대로 |
+| foms-production-drawing-request.js [data-pp-act="bulk"] | static/js/production/foms-production-drawing-request.js:209 |  | 뺌: 이 구역의 몫이 아님(생산 구역으로 넘긴다) | 옛 자리 그대로 |
+| foms-production-drawing-request.js [data-pp-v-req] | static/js/production/foms-production-drawing-request.js:276 |  | 뺌: 이 구역의 몫이 아님(생산 구역으로 넘긴다) | 옛 자리 그대로 |
+| foms-production-drawing-request.js [data-pp-rq-close] | static/js/production/foms-production-drawing-request.js:279 |  | 뺌: 이 구역의 몫이 아님(생산 구역으로 넘긴다) | 옛 자리 그대로 |
+| foms-production-drawing-request.js [data-pp-rq-no] | static/js/production/foms-production-drawing-request.js:280 |  | 뺌: 이 구역의 몫이 아님(생산 구역으로 넘긴다) | 옛 자리 그대로 |
+| foms-production-drawing-request.js [data-pp-rq-add] | static/js/production/foms-production-drawing-request.js:288 |  | 뺌: 이 구역의 몫이 아님(생산 구역으로 넘긴다) | 옛 자리 그대로 |
+| foms-production-drawing-request.js [data-pp-rq-send] | static/js/production/foms-production-drawing-request.js:289 |  | 뺌: 이 구역의 몫이 아님(생산 구역으로 넘긴다) | 옛 자리 그대로 |
+| foms-production-pen-mag.js [data-pp-mag-toggle] | static/js/production/foms-production-pen-mag.js:117 |  | 뺌: 이 구역의 몫이 아님(생산 구역으로 넘긴다) | 옛 자리 그대로 |
+| foms-production-pen-mag.js [data-pp-mag-zoom] | static/js/production/foms-production-pen-mag.js:119 |  | 뺌: 이 구역의 몫이 아님(생산 구역으로 넘긴다) | 옛 자리 그대로 |
+| foms-production-pen-mag.js [data-pp-mag-next] | static/js/production/foms-production-pen-mag.js:120 |  | 뺌: 이 구역의 몫이 아님(생산 구역으로 넘긴다) | 옛 자리 그대로 |
+| foms-production-pen-mag.js [data-pp-mag-line] | static/js/production/foms-production-pen-mag.js:122 |  | 뺌: 이 구역의 몫이 아님(생산 구역으로 넘긴다) | 옛 자리 그대로 |
+| foms-production-pen-owners.js [data-pp-note-req] | static/js/production/foms-production-pen-owners.js:168 |  | 뺌: 이 구역의 몫이 아님(생산 구역으로 넘긴다) | 옛 자리 그대로 |
+| foms-production-pen-owners.js [data-pp-v-req] | static/js/production/foms-production-pen-owners.js:178 |  | 뺌: 이 구역의 몫이 아님(생산 구역으로 넘긴다) | 옛 자리 그대로 |
+| foms-production-pen-owners.js [data-pp-rq-no] | static/js/production/foms-production-pen-owners.js:178 |  | 뺌: 이 구역의 몫이 아님(생산 구역으로 넘긴다) | 옛 자리 그대로 |
 | foms-production-pen-touch.js [data-pp-viewer] | static/js/production/foms-production-pen-touch.js:130 |  | frontend/drawing_detail/cards/final-pen.ts |  |
 
 ## JS 부르는 주소 (82)
 
 | 이름 | 옛 위치 | 자세히 | 새 위치 | 확인 |
 |---|---|---|---|---|
-| as-dashboard-drawing-request.js /edit/ | static/js/cs/as-dashboard-drawing-request.js:34 |  |  |  |
+| as-dashboard-drawing-request.js /edit/ | static/js/cs/as-dashboard-drawing-request.js:34 |  | 뺌: 이 구역의 몫이 아님(AS 접수 구역으로 넘긴다) | 옛 자리 그대로 |
 | as-dashboard-drawing-request.js /api/orders/ | static/js/cs/as-dashboard-drawing-request.js:115 |  | frontend/drawing_detail/cards/as-card.ts, frontend/drawing_detail/cards/as-start.ts 등 22곳 | 누르기 drawing_workbench_board, 누르기 drawing_workbench_hand |
 | agent-note.js /api/drawing-agent/notes/ | static/js/drawing/agent-note.js:35 |  | frontend/drawing_agent/note/main.ts | 답 drawing_agent_api, 답 drawing_agent_closed |
 | as-room-push.js /api/channel/push-manual | static/js/drawing/as-room-push.js:21 |  | frontend/drawing_base/fix/as-room-push.ts, frontend/drawing_wizard/core/room-push.ts 등 3곳 |  |
@@ -1866,25 +1866,25 @@
 | drawing-urgent-call-pc.js /api/orders/ | static/js/foms/drawing-urgent-call-pc.js:87 |  | frontend/drawing_base/customer/urgent-call-pc.ts, frontend/drawing_base/customer/ok.ts 등 22곳 | 누르기 drawing_workbench_board, 누르기 drawing_workbench_hand |
 | drawing-urgent-call-pc.js /erp/drawing-workbench/ | static/js/foms/drawing-urgent-call-pc.js:98 |  | templates/drawing_agent/agent_note.html | 답 drawing_agent_api, 답 drawing_agent_closed |
 | erp-quest-approve.js /api/orders/ | static/js/foms/erp-quest-approve.js:170 |  | frontend/drawing_base/customer/ok.ts, frontend/drawing_base/customer/revision-edit.ts 등 22곳 | 누르기 drawing_workbench_board, 누르기 drawing_workbench_hand |
-| foms-drawing-alert.js /erp/notifications/ | static/js/foms/foms-drawing-alert.js:74 |  |  |  |
+| foms-drawing-alert.js /erp/notifications/ | static/js/foms/foms-drawing-alert.js:74 |  | 뺌: 이 구역의 몫이 아님(알림 구역으로 넘긴다) | 옛 자리 그대로 |
 | foms-drawing-alert.js /erp/ | static/js/foms/foms-drawing-alert.js:77 |  | templates/drawing_agent/agent_note.html | 답 drawing_agent_api, 답 drawing_agent_closed |
 | foms-drawing-alert.js /erp/api/notifications/ | static/js/foms/foms-drawing-alert.js:125 |  | frontend/drawing_base/request_drawer/drawer.ts | 누르기 drawing_workbench_board, 누르기 drawing_workbench_hand |
 | tablet-drawing-gallery.js /api/orders/ | static/js/foms/tablet-drawing-gallery.js:122, static/js/foms/tablet-drawing-gallery.js:145 |  | frontend/drawing_workbench/list/tablet-gallery-send.ts, frontend/drawing_workbench/list/tablet-review-judge.ts 등 22곳 | 누르기 drawing_workbench_board, 누르기 drawing_workbench_hand |
 | tablet-drawing-review.js /api/orders/ | static/js/foms/tablet-drawing-review.js:382, static/js/foms/tablet-drawing-review.js:413 |  | frontend/drawing_workbench/list/tablet-review-judge.ts, frontend/drawing_workbench/list/tablet-gallery-send.ts 등 22곳 | 누르기 drawing_workbench_board, 누르기 drawing_workbench_hand |
-| wizard-attachments.js /api/erp/order-draft/attachments | static/js/foms/wizard-attachments.js:7 |  |  |  |
+| wizard-attachments.js /api/erp/order-draft/attachments | static/js/foms/wizard-attachments.js:7 |  | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
 | wizard-attachments.js /api/files/view/ | static/js/foms/wizard-attachments.js:231 |  | frontend/drawing_base/fix/picks.ts, frontend/drawing_detail/cards/final-pen-note.ts 등 4곳 | 누르기 drawing_workbench_hand |
-| wizard-send.js /api/erp/order-draft/alimtalk/preview | static/js/foms/wizard-send.js:19 |  |  |  |
-| wizard-send.js /api/erp/order-draft/alimtalk/send | static/js/foms/wizard-send.js:20 |  |  |  |
-| wizard-send.js /api/erp/order-draft/channel-push/preview | static/js/foms/wizard-send.js:24 |  |  |  |
+| wizard-send.js /api/erp/order-draft/alimtalk/preview | static/js/foms/wizard-send.js:19 |  | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| wizard-send.js /api/erp/order-draft/alimtalk/send | static/js/foms/wizard-send.js:20 |  | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| wizard-send.js /api/erp/order-draft/channel-push/preview | static/js/foms/wizard-send.js:24 |  | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
 | wizard-send.js /api/channel/push-manual | static/js/foms/wizard-send.js:28 |  | frontend/drawing_wizard/core/room-push.ts, frontend/drawing_base/fix/as-room-push.ts 등 3곳 |  |
-| wizard-send.js /edit/ | static/js/foms/wizard-send.js:56 |  |  |  |
-| wizard-send.js /erp/dashboard | static/js/foms/wizard-send.js:58 |  |  |  |
-| wizard.js /erp/dashboard | static/js/foms/wizard.js:8 |  |  |  |
+| wizard-send.js /edit/ | static/js/foms/wizard-send.js:56 |  | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| wizard-send.js /erp/dashboard | static/js/foms/wizard-send.js:58 |  | templates/drawing_detail/workbench_mobile_action_bar.html |  |
+| wizard.js /erp/dashboard | static/js/foms/wizard.js:8 |  | templates/drawing_detail/workbench_mobile_action_bar.html |  |
 | drawing-transfer-btn.js /api/orders/ | static/js/measurement/drawing-transfer-btn.js:33, static/js/measurement/drawing-transfer-btn.js:56 |  | frontend/drawing_base/customer/ok.ts, frontend/drawing_base/customer/revision-edit.ts 등 22곳 | 누르기 drawing_workbench_board, 누르기 drawing_workbench_hand |
-| erp-dashboard-drawing.js /api/orders/${orderId}/drawing-gateway-upload | static/js/orders/dashboard/erp-dashboard-drawing.js:26 |  |  |  |
-| erp-dashboard-drawing.js /api/upload/session/batch | static/js/orders/dashboard/erp-dashboard-drawing.js:39 |  |  |  |
-| erp-dashboard-drawing.js /api/upload/session | static/js/orders/dashboard/erp-dashboard-drawing.js:64 |  |  |  |
-| erp-dashboard-drawing.js /api/orders/${orderId}/drawing-gateway/complete | static/js/orders/dashboard/erp-dashboard-drawing.js:83 |  |  |  |
+| erp-dashboard-drawing.js /api/orders/${orderId}/drawing-gateway-upload | static/js/orders/dashboard/erp-dashboard-drawing.js:26 |  | frontend/drawing_detail/screen/upload-references.ts |  |
+| erp-dashboard-drawing.js /api/upload/session/batch | static/js/orders/dashboard/erp-dashboard-drawing.js:39 |  | frontend/drawing_detail/screen/upload-references.ts |  |
+| erp-dashboard-drawing.js /api/upload/session | static/js/orders/dashboard/erp-dashboard-drawing.js:64 |  | frontend/drawing_detail/screen/upload-drawings.ts, frontend/drawing_detail/screen/upload-references.ts |  |
+| erp-dashboard-drawing.js /api/orders/${orderId}/drawing-gateway/complete | static/js/orders/dashboard/erp-dashboard-drawing.js:83 |  | frontend/drawing_detail/screen/upload-drawings.ts, frontend/drawing_detail/screen/upload-references.ts 등 3곳 |  |
 | erp-dashboard-drawing.js /api/orders/${__currentRevisionOrderId}/request-revision | static/js/orders/dashboard/erp-dashboard-drawing.js:142 |  | frontend/drawing_base/customer/revision-edit.ts, frontend/drawing_detail/cards/as.ts 등 4곳 | 누르기 drawing_workbench_hand |
 | erp-dashboard-drawing.js /erp/api/users?team=DRAWING | static/js/orders/dashboard/erp-dashboard-drawing.js:205 |  | frontend/drawing_workbench/list/assign.ts | 누르기 drawing_workbench_board, 누르기 drawing_workbench_hand |
 | erp-dashboard-drawing.js /api/orders/${orderId}/structured | static/js/orders/dashboard/erp-dashboard-drawing.js:219 |  | frontend/drawing_base/customer/save-phone.ts, frontend/drawing_workbench/list/assign.ts | 누르기 drawing_workbench_board, 누르기 drawing_workbench_hand |
@@ -1892,19 +1892,19 @@
 | erp-dashboard-quest.js /api/orders/${orderId}/quest/approve | static/js/orders/dashboard/erp-dashboard-quest.js:29, static/js/orders/dashboard/erp-dashboard-quest.js:48, static/js/orders/dashboard/erp-dashboard-quest.js:93 |  | frontend/drawing_base/customer/ok.ts |  |
 | erp-as-drawing-panel.js /api/orders/ | static/js/orders/erp-as-drawing-panel.js:139, static/js/orders/erp-as-drawing-panel.js:146 |  | frontend/drawing_detail/cards/as-card.ts, frontend/drawing_detail/cards/as-start.ts 등 22곳 | 누르기 drawing_workbench_board, 누르기 drawing_workbench_hand |
 | foms-production-drawing-request.js /api/orders/ | static/js/production/foms-production-drawing-request.js:140, static/js/production/foms-production-drawing-request.js:244 |  | frontend/drawing_base/customer/ok.ts, frontend/drawing_base/customer/revision-edit.ts 등 22곳 | 누르기 drawing_workbench_board, 누르기 drawing_workbench_hand |
-| foms-production-drawing-request.js /production/drawing-request/photo | static/js/production/foms-production-drawing-request.js:140 |  |  |  |
-| foms-production-drawing-request.js /production/drawing-request | static/js/production/foms-production-drawing-request.js:244 |  |  |  |
-| foms-production-pen-native.js /api/production/pen-log | static/js/production/foms-production-pen-native.js:188 |  |  |  |
-| foms-production-pen-rec.js /api/production/pen-rec | static/js/production/foms-production-pen-rec.js:130 |  |  |  |
-| foms-production-pen-rec.js /api/production/pen-rec/state | static/js/production/foms-production-pen-rec.js:203 |  |  |  |
+| foms-production-drawing-request.js /production/drawing-request/photo | static/js/production/foms-production-drawing-request.js:140 |  | 뺌: 이 구역의 몫이 아님(생산 구역으로 넘긴다) | 옛 자리 그대로 |
+| foms-production-drawing-request.js /production/drawing-request | static/js/production/foms-production-drawing-request.js:244 |  | 뺌: 이 구역의 몫이 아님(생산 구역으로 넘긴다) | 옛 자리 그대로 |
+| foms-production-pen-native.js /api/production/pen-log | static/js/production/foms-production-pen-native.js:188 |  | 뺌: 이 구역의 몫이 아님(생산 구역으로 넘긴다) | 옛 자리 그대로 |
+| foms-production-pen-rec.js /api/production/pen-rec | static/js/production/foms-production-pen-rec.js:130 |  | 뺌: 이 구역의 몫이 아님(생산 구역으로 넘긴다) | 옛 자리 그대로 |
+| foms-production-pen-rec.js /api/production/pen-rec/state | static/js/production/foms-production-pen-rec.js:203 |  | 뺌: 이 구역의 몫이 아님(생산 구역으로 넘긴다) | 옛 자리 그대로 |
 
 ## JS 붙이는 표지 (66)
 
 | 이름 | 옛 위치 | 자세히 | 새 위치 | 확인 |
 |---|---|---|---|---|
-| as-dashboard-drawing-request.js data-foms-no-capture | static/js/cs/as-dashboard-drawing-request.js:231 |  |  |  |
+| as-dashboard-drawing-request.js data-foms-no-capture | static/js/cs/as-dashboard-drawing-request.js:231 |  | templates/drawing_detail/workbench_as_card.html |  |
 | as-dashboard-drawing-request.js data-act | static/js/cs/as-dashboard-drawing-request.js:65 |  | frontend/drawing_workbench/list/tablet-review-bar.ts | 누르기 drawing_workbench_hand |
-| as-dashboard-drawing-request.js data-for-order | static/js/cs/as-dashboard-drawing-request.js:206 |  |  |  |
+| as-dashboard-drawing-request.js data-for-order | static/js/cs/as-dashboard-drawing-request.js:206 |  | 뺌: 이 구역의 몫이 아님(AS 접수 구역으로 넘긴다) | 옛 자리 그대로 |
 | drawing-item-link.js data-file-index | static/js/drawing/drawing-item-link.js:139 |  | frontend/drawing_detail/cards/item-link.ts, frontend/drawing_base/fix/hotfix-factory-pick.ts |  |
 | foms-drawing-final-pen.js data-dw-fp-sheet | static/js/drawing/foms-drawing-final-pen.js:109 |  | frontend/drawing_detail/cards/final-pen-bar.ts |  |
 | hotfix-factory-pick.js data-hfp | static/js/drawing/hotfix-factory-pick.js:39 |  | frontend/drawing_base/fix/hotfix-factory-pick.ts |  |
@@ -1941,33 +1941,33 @@
 | drawing-ok-scope.js data-ok-note | static/js/foms/drawing-ok-scope.js:92 |  | frontend/drawing_base/customer/ok-scope.ts |  |
 | drawing-ok-scope.js data-ok-final | static/js/foms/drawing-ok-scope.js:109 |  | frontend/drawing_base/customer/ok-scope.ts |  |
 | drawing-revision-edit.js data-edit-keep-index | static/js/foms/drawing-revision-edit.js:63 |  | frontend/drawing_base/customer/revision-edit.ts |  |
-| foms-drawing-alert.js data-notification-id | static/js/foms/foms-drawing-alert.js:116, static/js/foms/foms-drawing-alert.js:191 |  |  |  |
+| foms-drawing-alert.js data-notification-id | static/js/foms/foms-drawing-alert.js:116, static/js/foms/foms-drawing-alert.js:191 |  | 뺌: 이 구역의 몫이 아님(알림 구역으로 넘긴다) | 옛 자리 그대로 |
 | foms-drawing-alert.js data-kind | static/js/foms/foms-drawing-alert.js:183 |  | frontend/drawing_wizard/core/mini-toolbar.ts |  |
 | tablet-drawing-review.js data-viewer-extra | static/js/foms/tablet-drawing-review.js:186, static/js/foms/tablet-drawing-review.js:231 |  | frontend/drawing_workbench/list/tablet-review-bar.ts | 누르기 drawing_workbench_hand |
 | tablet-drawing-review.js data-foms-drawing-status | static/js/foms/tablet-drawing-review.js:358 |  | frontend/drawing_workbench/list/tablet-review-cards.ts, templates/drawing_workbench/tablet_gallery_body.html | 화면 drawing_workbench_screens_phone, 화면 drawing_workbench_screens |
-| wizard-attachments.js data-empty | static/js/foms/wizard-attachments.js:28 |  |  |  |
-| wizard-attachments.js data-attachment-index | static/js/foms/wizard-attachments.js:36 |  |  |  |
-| wizard-attachments.js data-wizard-preview-bound | static/js/foms/wizard-attachments.js:94 |  |  |  |
-| wizard.js data-target-input | static/js/foms/wizard.js:361, static/js/foms/wizard.js:414 |  |  |  |
-| wizard.js data-current-step | static/js/foms/wizard.js:1096 |  |  |  |
-| wizard.js data-foms-wizard-product-bound | static/js/foms/wizard.js:423 |  |  |  |
-| wizard.js data-foms-wizard-amount-bound | static/js/foms/wizard.js:734 |  |  |  |
-| wizard.js data-foms-wizard-deposit-blur-bound | static/js/foms/wizard.js:817 |  |  |  |
-| erp-as-drawing-panel.js data-erp-as-act | static/js/orders/erp-as-drawing-panel.js:100, static/js/orders/erp-as-drawing-panel.js:103, static/js/orders/erp-as-drawing-panel.js:123 |  |  |  |
-| erp-as-drawing-panel.js data-erp-as-revision-form | static/js/orders/erp-as-drawing-panel.js:114 |  |  |  |
-| erp-as-drawing-panel.js data-erp-as-status | static/js/orders/erp-as-drawing-panel.js:130 |  |  |  |
-| foms-production-drawing-request.js data-pp-rq-no | static/js/production/foms-production-drawing-request.js:68 |  |  |  |
-| foms-production-drawing-request.js data-pp-block | static/js/production/foms-production-drawing-request.js:198 |  |  |  |
-| foms-production-drawing-request.js data-pp-block-text | static/js/production/foms-production-drawing-request.js:199 |  |  |  |
-| foms-production-drawing-request.js data-pp-block-why | static/js/production/foms-production-drawing-request.js:200 |  |  |  |
-| foms-production-drawing-request.js data-pp-unseen-text | static/js/production/foms-production-drawing-request.js:217 |  |  |  |
-| foms-production-drawing-request.js data-pp-req-opts | static/js/production/foms-production-drawing-request.js:230 |  |  |  |
-| foms-production-pen-live.js data-pp-live | static/js/production/foms-production-pen-live.js:66 |  |  |  |
-| foms-production-pen-owners.js data-pp-show | static/js/production/foms-production-pen-owners.js:53 |  |  |  |
-| foms-production-pen-owners.js data-pp-ptag | static/js/production/foms-production-pen-owners.js:95 |  |  |  |
-| foms-production-pen-owners.js data-notes | static/js/production/foms-production-pen-owners.js:107, static/js/production/foms-production-pen-owners.js:112 |  |  |  |
-| foms-production-pen-rec.js data-pp-rec | static/js/production/foms-production-pen-rec.js:66 |  |  |  |
-| foms-production-pen-touch.js data-pp-pendbg | static/js/production/foms-production-pen-touch.js:230 |  |  |  |
+| wizard-attachments.js data-empty | static/js/foms/wizard-attachments.js:28 |  | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| wizard-attachments.js data-attachment-index | static/js/foms/wizard-attachments.js:36 |  | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| wizard-attachments.js data-wizard-preview-bound | static/js/foms/wizard-attachments.js:94 |  | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| wizard.js data-target-input | static/js/foms/wizard.js:361, static/js/foms/wizard.js:414 |  | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| wizard.js data-current-step | static/js/foms/wizard.js:1096 |  | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| wizard.js data-foms-wizard-product-bound | static/js/foms/wizard.js:423 |  | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| wizard.js data-foms-wizard-amount-bound | static/js/foms/wizard.js:734 |  | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| wizard.js data-foms-wizard-deposit-blur-bound | static/js/foms/wizard.js:817 |  | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| erp-as-drawing-panel.js data-erp-as-act | static/js/orders/erp-as-drawing-panel.js:100, static/js/orders/erp-as-drawing-panel.js:103, static/js/orders/erp-as-drawing-panel.js:123 |  | 뺌: 이 구역의 몫이 아님(AS 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| erp-as-drawing-panel.js data-erp-as-revision-form | static/js/orders/erp-as-drawing-panel.js:114 |  | 뺌: 이 구역의 몫이 아님(AS 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| erp-as-drawing-panel.js data-erp-as-status | static/js/orders/erp-as-drawing-panel.js:130 |  | 뺌: 이 구역의 몫이 아님(AS 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| foms-production-drawing-request.js data-pp-rq-no | static/js/production/foms-production-drawing-request.js:68 |  | 뺌: 이 구역의 몫이 아님(생산 구역으로 넘긴다) | 옛 자리 그대로 |
+| foms-production-drawing-request.js data-pp-block | static/js/production/foms-production-drawing-request.js:198 |  | 뺌: 이 구역의 몫이 아님(생산 구역으로 넘긴다) | 옛 자리 그대로 |
+| foms-production-drawing-request.js data-pp-block-text | static/js/production/foms-production-drawing-request.js:199 |  | 뺌: 이 구역의 몫이 아님(생산 구역으로 넘긴다) | 옛 자리 그대로 |
+| foms-production-drawing-request.js data-pp-block-why | static/js/production/foms-production-drawing-request.js:200 |  | 뺌: 이 구역의 몫이 아님(생산 구역으로 넘긴다) | 옛 자리 그대로 |
+| foms-production-drawing-request.js data-pp-unseen-text | static/js/production/foms-production-drawing-request.js:217 |  | 뺌: 이 구역의 몫이 아님(생산 구역으로 넘긴다) | 옛 자리 그대로 |
+| foms-production-drawing-request.js data-pp-req-opts | static/js/production/foms-production-drawing-request.js:230 |  | 뺌: 이 구역의 몫이 아님(생산 구역으로 넘긴다) | 옛 자리 그대로 |
+| foms-production-pen-live.js data-pp-live | static/js/production/foms-production-pen-live.js:66 |  | 뺌: 이 구역의 몫이 아님(생산 구역으로 넘긴다) | 옛 자리 그대로 |
+| foms-production-pen-owners.js data-pp-show | static/js/production/foms-production-pen-owners.js:53 |  | 뺌: 이 구역의 몫이 아님(생산 구역으로 넘긴다) | 옛 자리 그대로 |
+| foms-production-pen-owners.js data-pp-ptag | static/js/production/foms-production-pen-owners.js:95 |  | 뺌: 이 구역의 몫이 아님(생산 구역으로 넘긴다) | 옛 자리 그대로 |
+| foms-production-pen-owners.js data-notes | static/js/production/foms-production-pen-owners.js:107, static/js/production/foms-production-pen-owners.js:112 |  | 뺌: 이 구역의 몫이 아님(생산 구역으로 넘긴다) | 옛 자리 그대로 |
+| foms-production-pen-rec.js data-pp-rec | static/js/production/foms-production-pen-rec.js:66 |  | 뺌: 이 구역의 몫이 아님(생산 구역으로 넘긴다) | 옛 자리 그대로 |
+| foms-production-pen-touch.js data-pp-pendbg | static/js/production/foms-production-pen-touch.js:230 |  | 뺌: 이 구역의 몫이 아님(생산 구역으로 넘긴다) | 옛 자리 그대로 |
 
 ## JS 내보내는 신호 (3)
 
@@ -1975,7 +1975,7 @@
 |---|---|---|---|---|
 | workbench-request-drawer.js foms:dwrd-loaded | static/js/drawing/workbench-request-drawer.js:174 |  | frontend/drawing_base/request_drawer/drawer.ts |  |
 | drawing-customer-send.js foms:self-sms | static/js/foms/drawing-customer-send.js:235 |  |  |  |
-| erp-quest-approve.js foms:quest-approve:before-restore | static/js/foms/erp-quest-approve.js:120 |  |  |  |
+| erp-quest-approve.js foms:quest-approve:before-restore | static/js/foms/erp-quest-approve.js:120 |  | 뺌: 이 구역의 몫이 아님(주문 단계 구역으로 넘긴다) | 옛 자리 그대로 |
 
 ## 화면이 넘기는 주소 (20)
 
@@ -1984,19 +1984,19 @@
 | tablet_gallery_body.html data-foms-sheet-url | templates/drawing/partials/tablet_gallery_body.html | {{ url_for('erp_drawing_workbench.erp_drawing_workbench_tablet_sheet', order_id=r.id) }} | templates/drawing_workbench/tablet_gallery_body.html | 화면 drawing_workbench_screens_phone, 화면 drawing_workbench_screens |
 | tablet_sheet_body.html data-view-url | templates/drawing/partials/tablet_sheet_body.html | {{ s.view_url }} | templates/drawing_workbench/tablet_sheet_body.html | 누르기 drawing_workbench_board, 누르기 drawing_workbench_hand |
 | workbench_as_card.html data-view-url | templates/drawing/partials/workbench_as_card.html | {{ m.view_url }} | templates/drawing_workbench/tablet_sheet_body.html | 누르기 drawing_workbench_board, 누르기 drawing_workbench_hand |
-| workbench_as_card.html data-download-url | templates/drawing/partials/workbench_as_card.html | {{ m.download_url }} |  |  |
+| workbench_as_card.html data-download-url | templates/drawing/partials/workbench_as_card.html | {{ m.download_url }} | templates/drawing_detail/workbench_as_card.html, templates/drawing_detail/workbench_detail_body.html 등 5곳 |  |
 | workbench_dashboard_body.html data-href | templates/drawing/partials/workbench_dashboard_body.html | {{ url_for('erp_drawing_workbench.erp_drawing_workbench_detail', order_id=r.id) }}?tab=timeline | templates/drawing_workbench/workbench_dashboard_table.html, templates/drawing_workbench/workbench_mobile_queue_card.html | 화면 drawing_workbench_screens_phone, 화면 drawing_workbench_screens |
 | workbench_detail_body.html data-view-url | templates/drawing/partials/workbench_detail_body.html | {{ view_url }} | templates/drawing_workbench/tablet_sheet_body.html | 누르기 drawing_workbench_board, 누르기 drawing_workbench_hand |
-| workbench_detail_body.html data-download-url | templates/drawing/partials/workbench_detail_body.html | {{ photo.download_url }} |  |  |
-| workbench_detail_body.html data-ack-url | templates/drawing/partials/workbench_detail_body.html | /api/orders/{{ order.id }}/drawing/ack-order-change |  |  |
-| workbench_detail_body.html data-url | templates/drawing/partials/workbench_detail_body.html | /api/orders/{{ order.id }}/partner-options |  |  |
-| workbench_mobile_handoff.html data-handoff-view-url | templates/drawing/partials/workbench_mobile_handoff.html | {{ ref.view_url }} |  |  |
-| workbench_mobile_handoff.html data-handoff-download-url | templates/drawing/partials/workbench_mobile_handoff.html | {{ ref.download_url }} |  |  |
-| workbench_mobile_handoff.html data-ack-url | templates/drawing/partials/workbench_mobile_handoff.html | /api/orders/{{ order.id }}/drawing/ack-order-change |  |  |
+| workbench_detail_body.html data-download-url | templates/drawing/partials/workbench_detail_body.html | {{ photo.download_url }} | templates/drawing_detail/workbench_as_card.html, templates/drawing_detail/workbench_detail_body.html 등 5곳 |  |
+| workbench_detail_body.html data-ack-url | templates/drawing/partials/workbench_detail_body.html | /api/orders/{{ order.id }}/drawing/ack-order-change | templates/drawing_detail/workbench_mobile_thread.html, templates/drawing_detail/workbench_order_change.html |  |
+| workbench_detail_body.html data-url | templates/drawing/partials/workbench_detail_body.html | /api/orders/{{ order.id }}/partner-options | templates/drawing_detail/workbench_transfer_modal.html |  |
+| workbench_mobile_handoff.html data-handoff-view-url | templates/drawing/partials/workbench_mobile_handoff.html | {{ ref.view_url }} | templates/drawing_detail/workbench_mobile_sheet.html, templates/drawing_detail/workbench_mobile_thread.html |  |
+| workbench_mobile_handoff.html data-handoff-download-url | templates/drawing/partials/workbench_mobile_handoff.html | {{ ref.download_url }} | templates/drawing_detail/workbench_mobile_sheet.html, templates/drawing_detail/workbench_mobile_thread.html |  |
+| workbench_mobile_handoff.html data-ack-url | templates/drawing/partials/workbench_mobile_handoff.html | /api/orders/{{ order.id }}/drawing/ack-order-change | templates/drawing_detail/workbench_mobile_thread.html, templates/drawing_detail/workbench_order_change.html |  |
 | workbench_mobile_queue_card.html data-href | templates/drawing/partials/workbench_mobile_queue_card.html | {{ url_for('erp_drawing_workbench.erp_drawing_workbench_detail', order_id=r.id) }} | templates/drawing_workbench/workbench_mobile_queue_card.html, templates/drawing_workbench/workbench_dashboard_table.html | 화면 drawing_workbench_screens_phone, 화면 drawing_workbench_screens |
-| workbench_remake_card.html data-wizard-url | templates/drawing/partials/workbench_remake_card.html | {{ url_for('erp_drawing_workbench.erp_drawing_workbench_wizard', order_id=order.id) }} |  |  |
+| workbench_remake_card.html data-wizard-url | templates/drawing/partials/workbench_remake_card.html | {{ url_for('erp_drawing_workbench.erp_drawing_workbench_wizard', order_id=order.id) }} | templates/drawing_detail/workbench_remake_card.html |  |
 | workbench_request_drawer.html data-dwrd-url | templates/drawing/partials/workbench_request_drawer.html | /erp/api/drawing-workbench/request-drawer | templates/drawing_base/workbench_request_drawer.html | 화면 drawing_workbench_screens_phone, 화면 drawing_workbench_screens |
-| wizard.html data-head-url | templates/drawing/wizard.html | {{ asset_url('js/drawing/part-head.json') }} |  |  |
+| wizard.html data-head-url | templates/drawing/wizard.html | {{ asset_url('js/drawing/part-head.json') }} | templates/drawing_wizard/wizard.html |  |
 | step4_confirm.html data-lookup-url | templates/orders/wizard/step4_confirm.html | {{ url_for('orders.api_open_orders_for_customer') }} |  |  |
 | wizard_shell.html data-exit-href | templates/orders/wizard/wizard_shell.html | {{ url_for('erp_dashboard.erp_dashboard') }} |  |  |
 | shipment_phone_drawings.html data-foms-erp-attachment-view-url | templates/shipment/partials/shipment_phone_drawings.html | {{ item.view }} |  |  |
@@ -2024,10 +2024,10 @@
 | security_logs.target_id | foms/api/drawing/as_drawing.py, foms/api/drawing/erp_orders_revision.py, foms/api/drawing/erp_orders_sheet_factory.py, foms/services/drawing_wizard_bom_rules.py, foms/services/orders/drawing_hotfix_factory.py, foms/services/production/drawing_note_write.py |  | foms/services/security_log_writer.py | 답 drawing_pen_api, 답 drawing_pen_closed |
 | security_logs.detail | foms/api/drawing/as_drawing.py, foms/api/drawing/erp_orders_revision.py, foms/api/drawing/erp_orders_sheet_factory.py, foms/services/drawing_wizard_bom_rules.py, foms/services/orders/drawing_hotfix_factory.py, foms/services/production/drawing_note_write.py |  | foms/services/security_log_writer.py | 답 drawing_pen_api, 답 drawing_pen_closed |
 | order_events.id | foms/api/drawing/erp_orders_draftsman.py, foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/erp_orders_drawing_fix.py, foms/api/drawing/erp_orders_drawing_remove.py, foms/api/drawing/erp_orders_item_cancel.py, foms/api/drawing/erp_orders_sheet_factory.py, foms/api/drawing/wizard.py, foms/api/production/drawing_request.py, foms/api/quest.py, foms/services/orders/drawing_assignee_write.py, foms/services/orders/drawing_customer_sent_state.py, foms/services/orders/drawing_fix_transfer.py, foms/services/orders/drawing_hotfix_factory.py, foms/services/orders/drawing_receipt_command.py, foms/services/production/drawing_note_write.py |  | foms/services/orders/regional_auto_share.py |  |
-| order_events.order_id | foms/api/drawing/erp_orders_draftsman.py, foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/erp_orders_drawing_fix.py, foms/api/drawing/erp_orders_drawing_remove.py, foms/api/drawing/erp_orders_item_cancel.py, foms/api/drawing/erp_orders_sheet_factory.py, foms/api/drawing/wizard.py, foms/api/production/drawing_request.py, foms/api/quest.py, foms/services/orders/drawing_assignee_write.py, foms/services/orders/drawing_customer_sent_state.py, foms/services/orders/drawing_fix_marks.py, foms/services/orders/drawing_fix_transfer.py, foms/services/orders/drawing_hotfix_factory.py, foms/services/orders/drawing_receipt_command.py, foms/services/production/drawing_note_write.py |  | foms/areas/drawing_handoff/service/transfer.py, foms/services/orders/regional_auto_share.py 등 3곳 | 답 drawing_as_api, 답 drawing_as_closed |
-| order_events.event_type | foms/api/drawing/erp_orders_draftsman.py, foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/erp_orders_drawing_fix.py, foms/api/drawing/erp_orders_drawing_remove.py, foms/api/drawing/erp_orders_item_cancel.py, foms/api/drawing/erp_orders_sheet_factory.py, foms/api/drawing/wizard.py, foms/api/production/drawing_request.py, foms/api/quest.py, foms/services/orders/drawing_assignee_write.py, foms/services/orders/drawing_customer_sent_state.py, foms/services/orders/drawing_fix_marks.py, foms/services/orders/drawing_hotfix_factory.py, foms/services/orders/drawing_receipt_command.py, foms/services/production/drawing_note_write.py |  | foms/areas/drawing_handoff/service/transfer.py, foms/services/orders/regional_auto_share.py 등 3곳 | 답 drawing_as_api, 답 drawing_as_closed |
-| order_events.payload | foms/api/drawing/erp_orders_draftsman.py, foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/erp_orders_drawing_fix.py, foms/api/drawing/erp_orders_drawing_remove.py, foms/api/drawing/erp_orders_item_cancel.py, foms/api/drawing/erp_orders_sheet_factory.py, foms/api/drawing/wizard.py, foms/api/production/drawing_request.py, foms/api/quest.py, foms/services/orders/drawing_assignee_write.py, foms/services/orders/drawing_customer_sent_state.py, foms/services/orders/drawing_fix_marks.py, foms/services/orders/drawing_hotfix_factory.py, foms/services/orders/drawing_receipt_command.py, foms/services/production/drawing_note_write.py |  | foms/areas/drawing_handoff/service/transfer.py, foms/services/orders/regional_auto_share.py 등 3곳 | 답 drawing_as_api, 답 drawing_as_closed |
-| order_events.created_by_user_id | foms/api/drawing/erp_orders_draftsman.py, foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/erp_orders_drawing_fix.py, foms/api/drawing/erp_orders_drawing_remove.py, foms/api/drawing/erp_orders_item_cancel.py, foms/api/drawing/erp_orders_sheet_factory.py, foms/api/drawing/wizard.py, foms/api/production/drawing_request.py, foms/api/quest.py, foms/services/orders/drawing_assignee_write.py, foms/services/orders/drawing_customer_sent_state.py, foms/services/orders/drawing_fix_marks.py, foms/services/orders/drawing_hotfix_factory.py, foms/services/orders/drawing_receipt_command.py, foms/services/production/drawing_note_write.py |  | foms/areas/drawing_handoff/service/transfer.py, foms/services/orders/regional_auto_share.py | 답 drawing_as_api, 답 drawing_as_closed |
+| order_events.order_id | foms/api/drawing/erp_orders_draftsman.py, foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/erp_orders_drawing_fix.py, foms/api/drawing/erp_orders_drawing_remove.py, foms/api/drawing/erp_orders_item_cancel.py, foms/api/drawing/erp_orders_sheet_factory.py, foms/api/drawing/wizard.py, foms/api/production/drawing_request.py, foms/api/quest.py, foms/services/orders/drawing_assignee_write.py, foms/services/orders/drawing_customer_sent_state.py, foms/services/orders/drawing_fix_marks.py, foms/services/orders/drawing_fix_transfer.py, foms/services/orders/drawing_hotfix_factory.py, foms/services/orders/drawing_receipt_command.py, foms/services/production/drawing_note_write.py |  | foms/areas/drawing_confirm/queries/receipt.py, foms/areas/drawing_detail/queries/blueprint.py 등 5곳 | 답 drawing_as_api, 답 drawing_as_closed |
+| order_events.event_type | foms/api/drawing/erp_orders_draftsman.py, foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/erp_orders_drawing_fix.py, foms/api/drawing/erp_orders_drawing_remove.py, foms/api/drawing/erp_orders_item_cancel.py, foms/api/drawing/erp_orders_sheet_factory.py, foms/api/drawing/wizard.py, foms/api/production/drawing_request.py, foms/api/quest.py, foms/services/orders/drawing_assignee_write.py, foms/services/orders/drawing_customer_sent_state.py, foms/services/orders/drawing_fix_marks.py, foms/services/orders/drawing_hotfix_factory.py, foms/services/orders/drawing_receipt_command.py, foms/services/production/drawing_note_write.py |  | foms/areas/drawing_confirm/queries/receipt.py, foms/areas/drawing_confirm/service/customer_sent_state.py 등 6곳 | 답 drawing_as_api, 답 drawing_as_closed |
+| order_events.payload | foms/api/drawing/erp_orders_draftsman.py, foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/erp_orders_drawing_fix.py, foms/api/drawing/erp_orders_drawing_remove.py, foms/api/drawing/erp_orders_item_cancel.py, foms/api/drawing/erp_orders_sheet_factory.py, foms/api/drawing/wizard.py, foms/api/production/drawing_request.py, foms/api/quest.py, foms/services/orders/drawing_assignee_write.py, foms/services/orders/drawing_customer_sent_state.py, foms/services/orders/drawing_fix_marks.py, foms/services/orders/drawing_hotfix_factory.py, foms/services/orders/drawing_receipt_command.py, foms/services/production/drawing_note_write.py |  | foms/areas/drawing_confirm/queries/receipt.py, foms/areas/drawing_detail/queries/blueprint.py 등 5곳 | 답 drawing_as_api, 답 drawing_as_closed |
+| order_events.created_by_user_id | foms/api/drawing/erp_orders_draftsman.py, foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/erp_orders_drawing_fix.py, foms/api/drawing/erp_orders_drawing_remove.py, foms/api/drawing/erp_orders_item_cancel.py, foms/api/drawing/erp_orders_sheet_factory.py, foms/api/drawing/wizard.py, foms/api/production/drawing_request.py, foms/api/quest.py, foms/services/orders/drawing_assignee_write.py, foms/services/orders/drawing_customer_sent_state.py, foms/services/orders/drawing_fix_marks.py, foms/services/orders/drawing_hotfix_factory.py, foms/services/orders/drawing_receipt_command.py, foms/services/production/drawing_note_write.py |  | foms/areas/drawing_confirm/queries/receipt.py, foms/areas/drawing_detail/queries/blueprint.py 등 5곳 | 답 drawing_as_api, 답 drawing_as_closed |
 | users.id | foms/api/drawing/erp_orders_draftsman.py, foms/api/drawing/erp_orders_drawing_fix.py, foms/api/drawing/wizard.py, foms/api/quest.py, foms/services/drawing/request_drawer.py, foms/services/drawing_wizard_bom_rules.py, foms/services/drawing_workbench_display.py, foms/services/erp_quest_display.py, foms/services/notifications/drawing_deadline_plan.py, foms/services/production_drawing_gate_display.py, foms/services/security/account_requests.py, foms/web/drawing/workbench.py |  | foms/services/notifications/choice_catalog.py, foms/services/notifications/muted_teams.py 등 3곳 | 답 drawing_agent_api, 답 drawing_agent_closed |
 | users.name | foms/api/drawing/erp_orders_draftsman.py, foms/api/drawing/wizard.py, foms/api/quest.py, foms/services/drawing_wizard_bom_rules.py, foms/services/drawing_workbench_display.py, foms/services/notifications/drawing_deadline_plan.py, foms/services/notifications/drawing_notice_target.py, foms/services/production_drawing_gate_display.py, foms/services/security/account_requests.py, foms/web/drawing/workbench.py |  | foms/areas/drawing_agent/queries/account.py | 답 drawing_pen_api, 답 drawing_pen_closed |
 | users.role | foms/api/drawing/erp_orders_draftsman.py, foms/api/drawing/wizard.py, foms/api/quest.py, foms/services/drawing/request_drawer.py, foms/services/notifications/drawing_deadline_plan.py, foms/services/notifications/drawing_notice_target.py, foms/services/security/account_requests.py, foms/web/drawing/workbench.py |  | foms/areas/drawing_agent/queries/account.py | 답 drawing_pen_api, 답 drawing_pen_closed |
@@ -2038,24 +2038,24 @@
 | notifications.notification_type | foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/erp_orders_drawing_fix.py, foms/api/drawing/erp_orders_revision.py, foms/api/production/drawing_request.py, foms/services/drawing/request_drawer.py, foms/services/notifications/drawing_customer_confirmed.py, foms/services/notifications/drawing_deadline_alert.py, foms/services/notifications/drawing_file_removed.py, foms/services/notifications/drawing_handed_to_production.py, foms/services/notifications/drawing_handoff_due.py, foms/services/notifications/drawing_order_change.py, foms/services/orders/as_drawing_notify.py, foms/services/security/account_requests.py |  | foms/areas/drawing_agent/queries/notice.py | 답 drawing_pen_api, 답 drawing_pen_closed |
 | notifications.target_type | foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/erp_orders_drawing_fix.py, foms/api/drawing/erp_orders_revision.py, foms/api/production/drawing_request.py, foms/services/notifications/drawing_customer_confirmed.py, foms/services/notifications/drawing_deadline_alert.py, foms/services/notifications/drawing_file_removed.py, foms/services/notifications/drawing_handed_to_production.py, foms/services/notifications/drawing_handoff_due.py, foms/services/orders/as_drawing_notify.py, foms/services/security/account_requests.py |  | foms/services/notifications/production_change.py, foms/services/notifications/remake_notice.py 등 5곳 | 답 drawing_pen_api, 답 drawing_pen_closed |
 | notifications.target_team | foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/erp_orders_revision.py, foms/api/production/drawing_request.py, foms/services/notifications/drawing_customer_confirmed.py, foms/services/notifications/drawing_file_removed.py, foms/services/notifications/drawing_handoff_due.py, foms/services/notifications/drawing_order_change.py, foms/services/orders/as_drawing_notify.py |  | foms/areas/drawing_agent/queries/notice.py | 답 drawing_pen_api, 답 drawing_pen_closed |
-| notifications.target_manager_name | foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/erp_orders_revision.py, foms/services/notifications/drawing_file_removed.py, foms/services/notifications/drawing_order_change.py, foms/services/orders/as_drawing_notify.py |  | foms/areas/drawing_handoff/service/transfer.py, foms/services/notifications/production_change.py | 답 drawing_pen_api, 답 drawing_pen_closed |
-| notifications.target_role | foms/api/drawing/erp_orders_drawing.py, foms/services/notifications/drawing_file_removed.py, foms/services/orders/as_drawing_notify.py, foms/services/security/account_requests.py |  | foms/areas/drawing_handoff/service/transfer.py, foms/services/notifications/production_change.py 등 4곳 | 답 drawing_pen_api, 답 drawing_pen_closed |
+| notifications.target_manager_name | foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/erp_orders_revision.py, foms/services/notifications/drawing_file_removed.py, foms/services/notifications/drawing_order_change.py, foms/services/orders/as_drawing_notify.py |  | foms/areas/drawing_handoff/queries/cancel_transfer.py, foms/areas/drawing_handoff/queries/transfer.py | 답 drawing_pen_api, 답 drawing_pen_closed |
+| notifications.target_role | foms/api/drawing/erp_orders_drawing.py, foms/services/notifications/drawing_file_removed.py, foms/services/orders/as_drawing_notify.py, foms/services/security/account_requests.py |  | foms/areas/drawing_handoff/queries/cancel_transfer.py, foms/areas/drawing_handoff/queries/transfer.py | 답 drawing_pen_api, 답 drawing_pen_closed |
 | notifications.title | foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/erp_orders_drawing_fix.py, foms/api/drawing/erp_orders_revision.py, foms/api/production/drawing_request.py, foms/services/drawing/request_drawer.py, foms/services/notifications/drawing_customer_confirmed.py, foms/services/notifications/drawing_deadline_alert.py, foms/services/notifications/drawing_file_removed.py, foms/services/notifications/drawing_handed_to_production.py, foms/services/notifications/drawing_handoff_due.py, foms/services/notifications/drawing_order_change.py, foms/services/orders/as_drawing_notify.py, foms/services/security/account_requests.py |  | foms/areas/drawing_agent/queries/notice.py | 답 drawing_pen_api, 답 drawing_pen_closed |
 | notifications.message | foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/erp_orders_drawing_fix.py, foms/api/drawing/erp_orders_revision.py, foms/api/production/drawing_request.py, foms/services/drawing/request_drawer.py, foms/services/notifications/drawing_customer_confirmed.py, foms/services/notifications/drawing_deadline_alert.py, foms/services/notifications/drawing_file_removed.py, foms/services/notifications/drawing_handed_to_production.py, foms/services/notifications/drawing_handoff_due.py, foms/services/notifications/drawing_order_change.py, foms/services/orders/as_drawing_notify.py, foms/services/security/account_requests.py |  | foms/areas/drawing_agent/queries/notice.py | 답 drawing_pen_api, 답 drawing_pen_closed |
-| notifications.facts | foms/api/drawing/erp_orders_drawing.py, foms/services/notifications/drawing_file_removed.py, foms/services/notifications/drawing_handoff_due.py, foms/services/notifications/drawing_order_change.py |  | foms/areas/drawing_handoff/service/transfer.py, foms/services/notifications/production_change.py 등 3곳 | 답 drawing_pen_api, 답 drawing_pen_closed |
+| notifications.facts | foms/api/drawing/erp_orders_drawing.py, foms/services/notifications/drawing_file_removed.py, foms/services/notifications/drawing_handoff_due.py, foms/services/notifications/drawing_order_change.py |  | foms/areas/drawing_handoff/queries/transfer.py | 답 drawing_pen_api, 답 drawing_pen_closed |
 | notifications.created_by_user_id | foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/erp_orders_drawing_fix.py, foms/api/drawing/erp_orders_revision.py, foms/api/production/drawing_request.py, foms/services/drawing/request_drawer.py, foms/services/notifications/drawing_customer_confirmed.py, foms/services/notifications/drawing_file_removed.py, foms/services/notifications/drawing_handed_to_production.py, foms/services/notifications/drawing_order_change.py, foms/services/orders/as_drawing_notify.py |  | foms/areas/drawing_agent/queries/notice.py | 답 drawing_pen_api, 답 drawing_pen_closed |
 | notifications.created_by_name | foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/erp_orders_drawing_fix.py, foms/api/drawing/erp_orders_revision.py, foms/api/production/drawing_request.py, foms/services/drawing/request_drawer.py, foms/services/notifications/drawing_customer_confirmed.py, foms/services/notifications/drawing_deadline_alert.py, foms/services/notifications/drawing_file_removed.py, foms/services/notifications/drawing_handed_to_production.py, foms/services/notifications/drawing_handoff_due.py, foms/services/notifications/drawing_order_change.py, foms/services/orders/as_drawing_notify.py |  | foms/areas/drawing_agent/queries/notice.py | 답 drawing_pen_api, 답 drawing_pen_closed |
-| notifications.is_read | foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/erp_orders_revision.py, foms/services/notifications/drawing_customer_confirmed.py, foms/services/notifications/drawing_deadline_alert.py, foms/services/notifications/drawing_file_removed.py, foms/services/notifications/drawing_handed_to_production.py, foms/services/notifications/drawing_handoff_due.py, foms/services/orders/as_drawing_notify.py |  | foms/areas/drawing_handoff/service/transfer.py, foms/services/production/floor_alarm.py | 답 drawing_as_api, 답 drawing_as_closed |
+| notifications.is_read | foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/erp_orders_revision.py, foms/services/notifications/drawing_customer_confirmed.py, foms/services/notifications/drawing_deadline_alert.py, foms/services/notifications/drawing_file_removed.py, foms/services/notifications/drawing_handed_to_production.py, foms/services/notifications/drawing_handoff_due.py, foms/services/orders/as_drawing_notify.py |  | foms/areas/drawing_confirm/queries/receipt.py, foms/areas/drawing_handoff/queries/cancel_transfer.py 등 3곳 | 답 drawing_as_api, 답 drawing_as_closed |
 | orders.mutation_version | foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/erp_orders_sheet_factory.py, foms/api/drawing/final_pen.py, foms/api/production/drawing_request.py |  | foms/areas/drawing_pen/routes/final_pen.py | 답 drawing_pen_api, 답 drawing_pen_closed |
 | order_attachments.id | foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/erp_orders_drawing_remove.py, foms/api/drawing/wizard.py, foms/services/drawing_confirm_cleanup.py, foms/services/drawing_workbench_display.py, foms/services/orders/drawing_key_safety.py, foms/services/production/drawing_note_write.py, foms/services/production/drawing_notes_read.py, foms/services/production/request_pen_copy.py, foms/web/drawing/workbench.py, foms/web/drawing/workbench_board.py |  | foms/areas/drawing_base/queries/key_safety.py, foms/services/orders/as_upload_anchor.py |  |
-| order_attachments.order_id | foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/erp_orders_drawing_remove.py, foms/api/drawing/wizard.py, foms/services/construction/as_visit_drawings.py, foms/services/drawing_confirm_cleanup.py, foms/services/drawing_workbench_as_rows.py, foms/services/drawing_workbench_display.py, foms/services/orders/drawing_key_safety.py, foms/services/production/drawing_note_write.py, foms/services/production/drawing_notes_read.py, foms/services/production/request_pen_copy.py, foms/web/drawing/workbench.py, foms/web/drawing/workbench_board.py |  | foms/areas/drawing_handoff/service/transfer_marks.py | 답 drawing_pen_api, 답 drawing_pen_closed |
-| order_attachments.filename | foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/erp_orders_drawing_remove.py, foms/api/drawing/wizard.py, foms/services/drawing_workbench_as_rows.py, foms/services/drawing_workbench_display.py, foms/services/production/drawing_note_write.py, foms/web/drawing/workbench.py, foms/web/drawing/workbench_board.py |  | foms/areas/drawing_handoff/service/transfer_marks.py | 답 drawing_pen_api, 답 drawing_pen_closed |
-| order_attachments.file_type | foms/api/drawing/erp_orders_drawing.py, foms/services/construction/as_visit_drawings.py, foms/services/drawing_workbench_as_rows.py, foms/services/production/drawing_note_write.py |  | foms/areas/drawing_handoff/service/transfer_marks.py | 답 drawing_pen_api, 답 drawing_pen_closed |
-| order_attachments.category | foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/wizard.py, foms/services/construction/as_visit_drawings.py, foms/services/drawing_confirm_cleanup.py, foms/services/drawing_workbench_as_rows.py, foms/services/production/drawing_note_write.py, foms/web/drawing/workbench.py |  | foms/areas/drawing_handoff/service/transfer_marks.py | 답 drawing_pen_api, 답 drawing_pen_closed |
-| order_attachments.file_size | foms/api/drawing/erp_orders_drawing.py, foms/services/production/drawing_note_write.py |  | foms/areas/drawing_handoff/service/transfer_marks.py | 답 drawing_pen_api, 답 drawing_pen_closed |
-| order_attachments.storage_key | foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/erp_orders_drawing_remove.py, foms/api/drawing/wizard.py, foms/services/construction/as_visit_drawings.py, foms/services/drawing_confirm_cleanup.py, foms/services/drawing_workbench_as_rows.py, foms/services/drawing_workbench_display.py, foms/services/orders/drawing_key_safety.py, foms/services/production/drawing_note_write.py, foms/services/production/drawing_notes_read.py, foms/services/production/request_pen_copy.py, foms/web/drawing/workbench.py, foms/web/drawing/workbench_board.py |  | foms/areas/drawing_handoff/service/transfer_marks.py | 답 drawing_pen_api, 답 drawing_pen_closed |
+| order_attachments.order_id | foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/erp_orders_drawing_remove.py, foms/api/drawing/wizard.py, foms/services/construction/as_visit_drawings.py, foms/services/drawing_confirm_cleanup.py, foms/services/drawing_workbench_as_rows.py, foms/services/drawing_workbench_display.py, foms/services/orders/drawing_key_safety.py, foms/services/production/drawing_note_write.py, foms/services/production/drawing_notes_read.py, foms/services/production/request_pen_copy.py, foms/web/drawing/workbench.py, foms/web/drawing/workbench_board.py |  | foms/areas/drawing_base/queries/confirm_cleanup.py, foms/areas/drawing_base/queries/key_safety.py 등 13곳 | 답 drawing_pen_api, 답 drawing_pen_closed |
+| order_attachments.filename | foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/erp_orders_drawing_remove.py, foms/api/drawing/wizard.py, foms/services/drawing_workbench_as_rows.py, foms/services/drawing_workbench_display.py, foms/services/production/drawing_note_write.py, foms/web/drawing/workbench.py, foms/web/drawing/workbench_board.py |  | foms/areas/drawing_handoff/queries/transfer.py | 답 drawing_pen_api, 답 drawing_pen_closed |
+| order_attachments.file_type | foms/api/drawing/erp_orders_drawing.py, foms/services/construction/as_visit_drawings.py, foms/services/drawing_workbench_as_rows.py, foms/services/production/drawing_note_write.py |  | foms/areas/drawing_handoff/queries/transfer.py | 답 drawing_pen_api, 답 drawing_pen_closed |
+| order_attachments.category | foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/wizard.py, foms/services/construction/as_visit_drawings.py, foms/services/drawing_confirm_cleanup.py, foms/services/drawing_workbench_as_rows.py, foms/services/production/drawing_note_write.py, foms/web/drawing/workbench.py |  | foms/areas/drawing_base/queries/confirm_cleanup.py, foms/areas/drawing_detail/queries/detail_page.py 등 6곳 | 답 drawing_pen_api, 답 drawing_pen_closed |
+| order_attachments.file_size | foms/api/drawing/erp_orders_drawing.py, foms/services/production/drawing_note_write.py |  | foms/areas/drawing_handoff/queries/transfer.py | 답 drawing_pen_api, 답 drawing_pen_closed |
+| order_attachments.storage_key | foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/erp_orders_drawing_remove.py, foms/api/drawing/wizard.py, foms/services/construction/as_visit_drawings.py, foms/services/drawing_confirm_cleanup.py, foms/services/drawing_workbench_as_rows.py, foms/services/drawing_workbench_display.py, foms/services/orders/drawing_key_safety.py, foms/services/production/drawing_note_write.py, foms/services/production/drawing_notes_read.py, foms/services/production/request_pen_copy.py, foms/web/drawing/workbench.py, foms/web/drawing/workbench_board.py |  | foms/areas/drawing_base/queries/confirm_cleanup.py, foms/areas/drawing_base/queries/key_safety.py 등 7곳 | 답 drawing_pen_api, 답 drawing_pen_closed |
 | order_attachments.thumbnail_key | foms/api/drawing/erp_orders_drawing.py, foms/api/drawing/wizard.py, foms/services/construction/as_visit_drawings.py, foms/services/drawing_workbench_as_rows.py, foms/services/drawing_workbench_display.py, foms/services/orders/drawing_key_safety.py, foms/services/production/drawing_note_write.py |  | foms/areas/drawing_base/queries/key_safety.py | 답 drawing_as_api |
-| order_attachments.user_id | foms/api/drawing/erp_orders_drawing.py, foms/services/drawing_workbench_display.py, foms/services/production/drawing_note_write.py |  | foms/areas/drawing_handoff/service/transfer_marks.py | 답 drawing_pen_api, 답 drawing_pen_closed |
+| order_attachments.user_id | foms/api/drawing/erp_orders_drawing.py, foms/services/drawing_workbench_display.py, foms/services/production/drawing_note_write.py |  | foms/areas/drawing_handoff/queries/transfer.py | 답 drawing_pen_api, 답 drawing_pen_closed |
 | notifications.target_user_id | foms/api/drawing/erp_orders_drawing_fix.py, foms/services/notifications/drawing_customer_confirmed.py, foms/services/notifications/drawing_deadline_alert.py, foms/services/notifications/drawing_file_removed.py, foms/services/notifications/drawing_handed_to_production.py, foms/services/notifications/drawing_handoff_due.py, foms/services/orders/as_drawing_notify.py |  | foms/services/notifications/remake_notice.py, foms/services/partners/notify.py 등 3곳 | 답 drawing_as_api, 답 drawing_as_closed |
 | orders.is_erp_order | foms/api/drawing/erp_orders_drawing_fix_read.py, foms/api/drawing/erp_orders_sheet_factory.py, foms/api/drawing/wizard.py, foms/api/production/drawing_request.py, foms/services/drawing/as_search.py, foms/services/notifications/drawing_deadline_plan.py, foms/services/notifications/drawing_handoff_due.py, foms/services/orders/open_order_lookup.py, foms/services/production/drawing_note_write.py, foms/web/drawing/tablet_sheet.py, foms/web/drawing/wizard.py, foms/web/drawing/workbench.py |  | foms/services/orders/open_order_lookup.py | 답 drawing_fix_api, 답 drawing_fix_closed |
 | drawing_wizard_pending.id | foms/api/drawing/wizard.py, foms/services/orders/drawing_wizard_pending.py |  | foms/areas/drawing_wizard/queries/pending.py |  |
@@ -2075,7 +2075,7 @@
 | notification_user_states.user_id | foms/api/production/drawing_request.py, foms/services/drawing/request_drawer.py |  | foms/services/notifications/recipients.py | 답 drawing_agent_api, 답 drawing_agent_closed |
 | orders.erp_stage_code | foms/api/quest.py, foms/services/drawing/as_search.py, foms/services/drawing/request_drawer.py, foms/services/drawing_workbench_read_model.py, foms/services/notifications/drawing_deadline_plan.py, foms/services/notifications/drawing_handoff_due.py, foms/services/orders/open_order_lookup.py, foms/web/drawing/workbench.py, foms/web/drawing/workbench_board.py |  | foms/services/partners/notify.py | 답 drawing_workbench_api, 답 drawing_workbench_closed |
 | orders.phone | foms/areas/my_tasks/service/as_drawings.py, foms/services/drawing/request_drawer.py, foms/services/orders/open_order_lookup.py |  | foms/services/erp_dashboard_search.py | 답 drawing_workbench_api, 답 drawing_workbench_closed |
-| order_attachments.as_kind | foms/services/construction/as_visit_drawings.py |  |  |  |
+| order_attachments.as_kind | foms/services/construction/as_visit_drawings.py |  | 뺌: 이 구역의 몫이 아님(시공 구역으로 넘긴다) | 옛 자리 그대로 |
 | orders.customer_name | foms/services/drawing/as_search.py, foms/services/drawing/request_drawer.py, foms/services/drawing_wizard_part_memory.py, foms/services/drawing_workbench_read_model.py, foms/services/notifications/drawing_deadline_plan.py, foms/services/orders/open_order_lookup.py, foms/web/drawing/tablet_sheet.py, foms/web/drawing/wizard.py, foms/web/drawing/workbench.py, foms/web/drawing/workbench_board.py |  | foms/areas/drawing_wizard/service/part_memory.py | 답 drawing_agent_api |
 | notifications.read_at | foms/services/drawing/request_drawer.py |  | foms/areas/drawing_workbench/queries/request_drawer.py, foms/areas/drawing_workbench/service/request_drawer.py | 답 drawing_workbench_api, 누르기 drawing_workbench_board |
 | notifications.created_at | foms/services/drawing/request_drawer.py, foms/services/notifications/drawing_deadline_alert.py, foms/services/notifications/drawing_order_change.py, foms/services/security/account_requests.py |  | foms/services/partners/notify.py, foms/services/production/floor_alarm.py 등 3곳 | 답 drawing_fix_api |
@@ -2104,7 +2104,7 @@
 | drawing_part_memory.updated_by | foms/services/drawing_wizard_part_memory.py |  | foms/areas/drawing_agent/service/digest.py, foms/areas/drawing_agent/service/notes.py | 답 drawing_agent_api, 답 drawing_agent_closed |
 | drawing_part_memory.created_at | foms/services/drawing_wizard_part_memory.py |  | foms/areas/drawing_agent/queries/memory.py |  |
 | drawing_part_memory.updated_at | foms/services/drawing_wizard_part_memory.py |  | foms/areas/drawing_agent/queries/memory.py | 답 drawing_agent_api |
-| system_settings.updated_at | foms/services/drawing_wizard_part_memory.py |  |  |  |
+| system_settings.updated_at | foms/services/drawing_wizard_part_memory.py |  | foms/areas/drawing_wizard/service/part_memory.py (DrawingPartMemory) |  |
 | system_setting_receipts.read_receipt_id | foms/services/drawing_wizard_presets.py |  | foms/areas/drawing_wizard/service/presets.py |  |
 | system_setting_receipts.actor_user_id | foms/services/drawing_wizard_presets.py |  | foms/areas/drawing_wizard/queries/presets.py |  |
 | system_setting_receipts.setting_key | foms/services/drawing_wizard_presets.py |  | foms/areas/drawing_wizard/service/presets.py |  |
@@ -2147,37 +2147,37 @@
 | drawing_wizard_pending.expires_at | foms/services/orders/drawing_wizard_pending.py |  | foms/areas/drawing_wizard/service/pending.py |  |
 | orders.address | foms/services/orders/open_order_lookup.py |  | foms/services/orders/open_order_lookup.py | 답 drawing_workbench_api, 답 drawing_workbench_closed |
 | orders.erp_phone_digits | foms/services/orders/open_order_lookup.py |  | foms/services/orders/open_order_lookup.py |  |
-| order_schedule_dates.id | foms/services/orders/open_order_lookup.py |  |  |  |
-| order_schedule_dates.order_id | foms/services/orders/open_order_lookup.py |  |  |  |
+| order_schedule_dates.id | foms/services/orders/open_order_lookup.py |  | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
+| order_schedule_dates.order_id | foms/services/orders/open_order_lookup.py |  | 뺌: 이 구역의 몫이 아님(주문 접수 구역으로 넘긴다) | 옛 자리 그대로 |
 | order_schedule_dates.kind | foms/services/orders/open_order_lookup.py |  | foms/services/production/ship_dates.py | 답 drawing_workbench_api, 누르기 drawing_workbench_board |
 | order_schedule_dates.date | foms/services/orders/open_order_lookup.py |  | foms/services/production/ship_dates.py | 답 drawing_workbench_api, 누르기 drawing_workbench_board |
-| order_attachments.deleted_by_user_id | foms/services/production/drawing_note_write.py |  |  |  |
-| production_drawing_notes.id | foms/services/production/drawing_note_write.py, foms/services/production/drawing_notes_read.py, foms/services/production/request_pen_copy.py |  |  |  |
-| production_drawing_notes.order_id | foms/services/production/drawing_note_write.py, foms/services/production/drawing_notes_read.py, foms/services/production/request_pen_copy.py |  |  |  |
-| production_drawing_notes.drawing_key | foms/services/production/drawing_note_write.py, foms/services/production/drawing_notes_read.py, foms/services/production/request_pen_copy.py |  |  |  |
-| production_drawing_notes.objects | foms/services/production/drawing_note_write.py |  |  |  |
-| production_drawing_notes.base_w | foms/services/production/drawing_note_write.py |  |  |  |
-| production_drawing_notes.base_h | foms/services/production/drawing_note_write.py |  |  |  |
-| production_drawing_notes.version | foms/services/production/drawing_note_write.py, foms/services/production/drawing_notes_read.py |  |  |  |
-| production_drawing_notes.attachment_id | foms/services/production/drawing_note_write.py, foms/services/production/drawing_notes_read.py, foms/services/production/request_pen_copy.py |  |  |  |
-| production_drawing_notes.updated_by_name | foms/services/production/drawing_note_write.py, foms/services/production/drawing_notes_read.py |  |  |  |
-| production_drawing_notes.updated_at | foms/services/production/drawing_note_write.py, foms/services/production/drawing_notes_read.py |  |  |  |
-| production_drawing_notes.created_by_user_id | foms/services/production/drawing_note_write.py |  |  |  |
-| production_drawing_notes.created_at | foms/services/production/drawing_note_write.py |  |  |  |
-| production_drawing_notes.owner_user_id | foms/services/production/drawing_note_write.py, foms/services/production/drawing_notes_read.py, foms/services/production/request_pen_copy.py |  |  |  |
-| production_drawing_notes.owner_name | foms/services/production/drawing_note_write.py, foms/services/production/drawing_notes_read.py, foms/services/production/request_pen_copy.py |  |  |  |
-| production_drawing_notes.sheet_id | foms/services/production/drawing_notes_read.py |  |  |  |
-| production_drawing_notes.drawing_no | foms/services/production/drawing_notes_read.py, foms/services/production/request_pen_copy.py |  |  |  |
-| order_assignments.id | foms/services/production_drawing_gate_display.py |  |  |  |
+| order_attachments.deleted_by_user_id | foms/services/production/drawing_note_write.py |  | 뺌: 이 구역의 몫이 아님(생산 구역으로 넘긴다) | 옛 자리 그대로 |
+| production_drawing_notes.id | foms/services/production/drawing_note_write.py, foms/services/production/drawing_notes_read.py, foms/services/production/request_pen_copy.py |  | 뺌: 이 구역의 몫이 아님(생산 구역으로 넘긴다) | 옛 자리 그대로 |
+| production_drawing_notes.order_id | foms/services/production/drawing_note_write.py, foms/services/production/drawing_notes_read.py, foms/services/production/request_pen_copy.py |  | 뺌: 이 구역의 몫이 아님(생산 구역으로 넘긴다) | 옛 자리 그대로 |
+| production_drawing_notes.drawing_key | foms/services/production/drawing_note_write.py, foms/services/production/drawing_notes_read.py, foms/services/production/request_pen_copy.py |  | 뺌: 이 구역의 몫이 아님(생산 구역으로 넘긴다) | 옛 자리 그대로 |
+| production_drawing_notes.objects | foms/services/production/drawing_note_write.py |  | 뺌: 이 구역의 몫이 아님(생산 구역으로 넘긴다) | 옛 자리 그대로 |
+| production_drawing_notes.base_w | foms/services/production/drawing_note_write.py |  | 뺌: 이 구역의 몫이 아님(생산 구역으로 넘긴다) | 옛 자리 그대로 |
+| production_drawing_notes.base_h | foms/services/production/drawing_note_write.py |  | 뺌: 이 구역의 몫이 아님(생산 구역으로 넘긴다) | 옛 자리 그대로 |
+| production_drawing_notes.version | foms/services/production/drawing_note_write.py, foms/services/production/drawing_notes_read.py |  | 뺌: 이 구역의 몫이 아님(생산 구역으로 넘긴다) | 옛 자리 그대로 |
+| production_drawing_notes.attachment_id | foms/services/production/drawing_note_write.py, foms/services/production/drawing_notes_read.py, foms/services/production/request_pen_copy.py |  | 뺌: 이 구역의 몫이 아님(생산 구역으로 넘긴다) | 옛 자리 그대로 |
+| production_drawing_notes.updated_by_name | foms/services/production/drawing_note_write.py, foms/services/production/drawing_notes_read.py |  | 뺌: 이 구역의 몫이 아님(생산 구역으로 넘긴다) | 옛 자리 그대로 |
+| production_drawing_notes.updated_at | foms/services/production/drawing_note_write.py, foms/services/production/drawing_notes_read.py |  | 뺌: 이 구역의 몫이 아님(생산 구역으로 넘긴다) | 옛 자리 그대로 |
+| production_drawing_notes.created_by_user_id | foms/services/production/drawing_note_write.py |  | 뺌: 이 구역의 몫이 아님(생산 구역으로 넘긴다) | 옛 자리 그대로 |
+| production_drawing_notes.created_at | foms/services/production/drawing_note_write.py |  | 뺌: 이 구역의 몫이 아님(생산 구역으로 넘긴다) | 옛 자리 그대로 |
+| production_drawing_notes.owner_user_id | foms/services/production/drawing_note_write.py, foms/services/production/drawing_notes_read.py, foms/services/production/request_pen_copy.py |  | 뺌: 이 구역의 몫이 아님(생산 구역으로 넘긴다) | 옛 자리 그대로 |
+| production_drawing_notes.owner_name | foms/services/production/drawing_note_write.py, foms/services/production/drawing_notes_read.py, foms/services/production/request_pen_copy.py |  | 뺌: 이 구역의 몫이 아님(생산 구역으로 넘긴다) | 옛 자리 그대로 |
+| production_drawing_notes.sheet_id | foms/services/production/drawing_notes_read.py |  | 뺌: 이 구역의 몫이 아님(생산 구역으로 넘긴다) | 옛 자리 그대로 |
+| production_drawing_notes.drawing_no | foms/services/production/drawing_notes_read.py, foms/services/production/request_pen_copy.py |  | 뺌: 이 구역의 몫이 아님(생산 구역으로 넘긴다) | 옛 자리 그대로 |
+| order_assignments.id | foms/services/production_drawing_gate_display.py |  | 뺌: 이 구역의 몫이 아님(생산 구역으로 넘긴다) | 옛 자리 그대로 |
 | order_assignments.order_id | foms/services/production_drawing_gate_display.py |  | foms/services/orders/assignment.py | 답 drawing_as_api, 답 drawing_as_closed |
 | order_assignments.domain | foms/services/production_drawing_gate_display.py |  | foms/services/orders/assignment.py | 답 drawing_as_api, 답 drawing_as_closed |
 | order_assignments.user_id | foms/services/production_drawing_gate_display.py |  | foms/services/orders/assignment.py | 답 drawing_as_api, 답 drawing_as_closed |
 | order_assignments.active | foms/services/production_drawing_gate_display.py |  | foms/services/orders/assignment.py | 답 drawing_as_api, 답 drawing_as_closed |
-| password_reset_requests.id | foms/services/security/account_requests.py |  |  |  |
-| password_reset_requests.username_submitted | foms/services/security/account_requests.py |  |  |  |
-| password_reset_requests.user_id | foms/services/security/account_requests.py |  |  |  |
-| password_reset_requests.status | foms/services/security/account_requests.py |  |  |  |
-| password_reset_requests.created_at | foms/services/security/account_requests.py |  |  |  |
-| password_reset_requests.request_ip | foms/services/security/account_requests.py |  |  |  |
+| password_reset_requests.id | foms/services/security/account_requests.py |  | 뺌: 이 구역의 몫이 아님(계정 구역으로 넘긴다) | 옛 자리 그대로 |
+| password_reset_requests.username_submitted | foms/services/security/account_requests.py |  | 뺌: 이 구역의 몫이 아님(계정 구역으로 넘긴다) | 옛 자리 그대로 |
+| password_reset_requests.user_id | foms/services/security/account_requests.py |  | 뺌: 이 구역의 몫이 아님(계정 구역으로 넘긴다) | 옛 자리 그대로 |
+| password_reset_requests.status | foms/services/security/account_requests.py |  | 뺌: 이 구역의 몫이 아님(계정 구역으로 넘긴다) | 옛 자리 그대로 |
+| password_reset_requests.created_at | foms/services/security/account_requests.py |  | 뺌: 이 구역의 몫이 아님(계정 구역으로 넘긴다) | 옛 자리 그대로 |
+| password_reset_requests.request_ip | foms/services/security/account_requests.py |  | 뺌: 이 구역의 몫이 아님(계정 구역으로 넘긴다) | 옛 자리 그대로 |
 | orders.manager_name | foms/web/drawing/workbench.py |  | foms/areas/drawing_handoff/service/cancel_transfer_save.py |  |
 | orders.remake_status | foms/web/drawing/workbench_board.py |  | foms/areas/drawing_workbench/queries/remake.py | 시험 tests/areas/drawing_workbench/test_same_board.py |
