@@ -8,6 +8,8 @@ import { scheduleList } from './schedule';
 import { todoList } from './todo';
 import { uiZoom } from './zoom';
 
+/** 단계 이름을 적은 머리 줄. 목록 위에 붙어 있어 그 밑에 들어간 줄은 가려진다. */
+const HEAD = '.mytask-cols-head';
 const FOCUSABLE = 'button, a[href], input';
 
 function content(tab: Tab, opened: ReadonlySet<string>): Html {
@@ -58,9 +60,11 @@ export class List {
   /** 펼친 줄의 도면과 단추가 한 화면에 다 들어오게 맞춘다. */
   showRow(key: string): void {
     this.settle(() => {
-      const row = this.rowOf(key)?.getBoundingClientRect();
-      if (!row) return;
-      const { top, bottom } = this.box.getBoundingClientRect();
+      const found = this.rowOf(key);
+      if (!found) return;
+      const row = found.getBoundingClientRect();
+      const { top: boxTop, bottom } = this.box.getBoundingClientRect();
+      const top = boxTop + (found.parentElement?.querySelector(HEAD)?.getBoundingClientRect().height ?? 0);
       if (row.top >= top && (openRow() !== key || row.bottom <= bottom - 6)) return;
       this.box.scrollTop += (row.top - top - 8) / uiZoom();
     });
