@@ -17,6 +17,7 @@ from models import Notice, User
 from tests.security.partner_fixtures import _client, world  # noqa: F401 — pytest fixture 재노출
 from tests.support import notice_board_paths as notice_paths
 from tests.support.asset_urls import css_bundle, hashed_asset_ref
+from tests.support.frame_paths import phone_first_style, with_old_tags
 from tests.support.partner_portal_paths import NOTICE_SCRIPT, create_partner_notice
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -61,14 +62,14 @@ def test_staff_notice_list_uses_mobile_shell_with_back(app, world, monkeypatch):
     _notice("본사 전체 공지", audience_staff_all=True)
     monkeypatch.setenv("ERP_MOBILE_V2_ENABLED", "true")
     monkeypatch.setenv("FOMS_V3_SHELL_COHORT", str(world["staff"]))
-    html = _page(app, world["staff"], "/notices").get_data(as_text=True)
+    html = with_old_tags(_page(app, world["staff"], "/notices").get_data(as_text=True))
     assert "erp-mobile-v2-layout" in html
     assert "data-foms-shell-back" in html and 'data-foms-shell-back-href="/erp/dashboard"' in html
     assert re.search(r'foms-shell-title">\s*공지사항\s*<', html)
     assert "foms-notice-wrap--shell" in html and "본사 전체 공지" in html
     # 셸 틀만 붙고 꾸밈 CSS 가 빠지면 위 단추가 검은 네모로 나온다(11-11 운영 실화면) — 셸 CSS 묶음까지 실려야 한다.
     surfaces = css_bundle("foms-mobile-surfaces")
-    assert [rel for rel in surfaces if hashed_asset_ref(rel) not in html] == [] and "foms-mobile-v2-critical-css" in html
+    assert [rel for rel in surfaces if hashed_asset_ref(rel) not in html] == [] and phone_first_style() in html
 
     monkeypatch.setenv("FOMS_V3_SHELL_COHORT", "0")
     plain = _page(app, world["staff"], "/notices").get_data(as_text=True)

@@ -11,6 +11,7 @@ from models import Order, User
 from tests.support import alimtalk_paths
 from tests.support.asset_urls import css_bundle, hashed_asset_ref
 from tests.support import board_paths
+from tests.support.frame_paths import with_old_tags
 
 
 @pytest.fixture
@@ -167,7 +168,7 @@ def test_add_order_page_renders_thin_erp_order_partial_contract(erp_editor_clien
     response = erp_editor_client.get("/add")
 
     assert response.status_code == 200
-    body = response.get_data(as_text=True)
+    body = with_old_tags(response.get_data(as_text=True))
 
     payment_urls_idx = body.index("window.__ERP_PAYMENT_ICON_URLS")
     erp_order_shared_tag_idx = body.index("js/orders/erp-order-shared.js")
@@ -1675,7 +1676,7 @@ def test_edit_order_page_renders_thin_erp_order_partial_contract(erp_editor_clie
     response = erp_editor_client.get(f"/edit/{order.id}")
 
     assert response.status_code == 200
-    body = response.get_data(as_text=True)
+    body = with_old_tags(response.get_data(as_text=True))
 
     payment_urls_idx = body.index("window.__ERP_PAYMENT_ICON_URLS")
     erp_order_shared_tag_idx = body.index("js/orders/erp-order-shared.js")

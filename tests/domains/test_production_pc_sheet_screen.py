@@ -21,6 +21,7 @@ from tests.support.production_open_home import HOME
 from tests.support.production_open_sheet import press_edit
 from tests.support.production_orders import worker
 from tests.support.production_part_claim_seed import fresh
+from tests.support.frame_paths import with_old_tags as frame_old_tags
 
 ROOT = Path(__file__).resolve().parents[2]
 VIEW_JS = ROOT / "static/js/production/foms-production-pc-sheet.js"
@@ -31,17 +32,17 @@ def test_창_틀_스크립트는_PC_날짜_찾기만_쓰기는_고치기_켬만(
     order = fresh(_seed_five().id)
     admin = _login(client, worker(None, name="관리", role="ADMIN", team="CS"))
     for url in (HOME + f"?day={order.erp_construction_date}", HOME + "?tab=all"):
-        html = with_old_tags(client.get(url).get_data(as_text=True))
+        html = with_old_tags(frame_old_tags(client.get(url).get_data(as_text=True)))
         assert html.count("data-foms-pc-sheet-box") == 1 and 'data-edit="0"' in html, url
         assert "foms-production-pc-sheet.js?v=" in html and "foms-production-sheet-parts.js?v=" in html, url
         assert "foms-reason-sheet.css?v=" in html, url
         assert "foms-production-pc-sheet-write.js" not in html and "data-foms-sheet-confirm" not in html, url
     for url in (HOME + "?tab=steps", HOME + "?tab=changes"):
-        html = with_old_tags(client.get(url).get_data(as_text=True))
+        html = with_old_tags(frame_old_tags(client.get(url).get_data(as_text=True)))
         assert "data-foms-pc-sheet-box" not in html and "foms-production-pc-sheet" not in html, url
     _login(client, admin)
     press_edit(client)
-    html = with_old_tags(client.get(HOME + f"?day={order.erp_construction_date}").get_data(as_text=True))
+    html = with_old_tags(frame_old_tags(client.get(HOME + f"?day={order.erp_construction_date}").get_data(as_text=True)))
     assert 'data-edit="1"' in html and "foms-production-pc-sheet-write.js?v=" in html
     assert html.count("data-foms-sheet-confirm hidden") == 1  # [모두 체크] 확인 창 = 작업 시트와 같은 조각
     assert html.index("foms-production-sheet-parts.js") < html.index("foms-production-pc-sheet.js") < html.index("pc-sheet-write.js")

@@ -93,9 +93,10 @@ def test_history_tab_gone_from_installer_menus(app) -> None:
     from unittest.mock import patch
 
     from foms.services.common.menu_choice import allowed_menu_ids
+    from tests.support.frame_paths import menu_code
 
     team_user = User(id=900001, username="own_only_history_gone", role="STAFF", team="CONSTRUCTION", is_active=True)
-    with app.app_context(), patch("foms.services.common.menu_choice.account_sees_as_tab", return_value=True):
+    with app.app_context(), patch.object(menu_code(), "account_sees_as_tab", return_value=True):
         assert "history" not in allowed_menu_ids(team_user)
     ctx = (ROOT / "foms/services/context_processors.py").read_text(encoding="utf-8")
     block = ctx.split("def inject_menu", 1)[1].split("def inject_foms_flags", 1)[0]

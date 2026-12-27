@@ -22,6 +22,7 @@ from flask import Flask, render_template
 from foms.platform.app_factory import _is_current_static_version
 from foms.services import asset_urls
 from tests.support.asset_urls import expected_asset_version
+from tests.support.frame_paths import with_old_tags
 
 ROOT = Path(__file__).resolve().parents[2]
 LAYOUT_HEAD = ROOT / "templates" / "partials" / "shared" / "layout_head.html"
@@ -235,7 +236,7 @@ def test_foms_tokens_fetched_once_per_page(app, client) -> None:
     """
     resp = client.get("/login")
     assert resp.status_code == 200, f"/login 렌더 실패: {resp.status_code}"
-    pages = {"layout_head(/login)": resp.get_data(as_text=True)}
+    pages = {"layout_head(/login)": with_old_tags(resp.get_data(as_text=True))}
     with app.test_request_context("/channel/wam/"):
         pages["channel/wam_error.html"] = render_template("channel/wam_error.html", message="x")
 

@@ -12,9 +12,9 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from foms.services.common import menu_choice
 from foms.services.common.erp_navigation_contract import ERP_PRIMARY_NAV_PATHS
 from foms.services.foms_split_view import build_split_side_items
+from tests.support.frame_paths import menu_code
 
 _EXPECTED_FULL_IDS = [
     "dashboard",
@@ -59,7 +59,7 @@ def test_none_user_defaults_to_full_menu() -> None:
 
 def test_construction_team_gets_three_stages_no_calculator(monkeypatch) -> None:
     """시공팀: 출고 · 시공 · 완료(설계서 2026-12-20-team-menu-choice 4-2 다 — 이력은 빠졌다), 계산기 없음."""
-    monkeypatch.setattr(menu_choice, "account_sees_as_tab", lambda u, db=None: False)
+    monkeypatch.setattr(menu_code(), "account_sees_as_tab", lambda u, db=None: False)
     items = build_split_side_items(_user(team="CONSTRUCTION"))
     assert [it["id"] for it in items] == ["shipment", "construction", "completion"]
     assert all(it["id"] != "calculator" for it in items)
@@ -67,14 +67,14 @@ def test_construction_team_gets_three_stages_no_calculator(monkeypatch) -> None:
 
 def test_construction_team_with_open_as_gets_as_stage(monkeypatch) -> None:
     """시공팀이 AS 탭을 볼 조건이 맞으면 AS 칸이 생긴다(설계서 4-2 라)."""
-    monkeypatch.setattr(menu_choice, "account_sees_as_tab", lambda u, db=None: True)
+    monkeypatch.setattr(menu_code(), "account_sees_as_tab", lambda u, db=None: True)
     items = build_split_side_items(_user(team="CONSTRUCTION"))
     assert [it["id"] for it in items] == ["shipment", "as", "construction", "completion"]
 
 
 def test_settlement_rows_follow_permission_and_reuse_phone_icons(monkeypatch) -> None:
     """정산 · 협력사 명세서는 권한이 있는 사람에게만, 폰 더보기와 같은 그림으로 열한 줄 차례 끝에 선다(설계서 4-2 마)."""
-    monkeypatch.setattr(menu_choice, "user_can", lambda policy, user: True)
+    monkeypatch.setattr(menu_code(), "user_can", lambda policy, user: True)
     items = build_split_side_items(_user(team="ACCOUNTING"))
     assert [it["id"] for it in items] == [*_EXPECTED_FULL_IDS[:-1], "settlement", "partner_statements", "calculator"]
     by_id = {it["id"]: it for it in items}
@@ -82,7 +82,7 @@ def test_settlement_rows_follow_permission_and_reuse_phone_icons(monkeypatch) ->
         "정산", "fas fa-coins", "/erp/settlement")
     assert (by_id["partner_statements"]["label"], by_id["partner_statements"]["icon"],
             by_id["partner_statements"]["href"]) == ("협력사 명세서", "fas fa-file-invoice", "/erp/partner-statements")
-    monkeypatch.setattr(menu_choice, "user_can", lambda policy, user: False)
+    monkeypatch.setattr(menu_code(), "user_can", lambda policy, user: False)
     assert [it["id"] for it in build_split_side_items(_user(team="ACCOUNTING"))] == _EXPECTED_FULL_IDS
 
 

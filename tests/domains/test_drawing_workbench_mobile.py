@@ -22,6 +22,7 @@ from foms.web.drawing.workbench import (
 )
 from models import Order, User
 from tests.support.asset_urls import css_bundle, hashed_asset_ref
+from tests.support.frame_paths import with_old_tags
 
 
 def _login_drawing_admin(client):
@@ -297,7 +298,7 @@ def test_drawing_workbench_mobile_markup_with_v2_and_thumb(client, monkeypatch):
 
     response = client.get("/erp/drawing-workbench")
     assert response.status_code == 200
-    body = response.get_data(as_text=True)
+    body = with_old_tags(response.get_data(as_text=True))
     assert "erp-drawing-mobile-controls" in body
     assert "erp-drawing-mobile-filter-drawer" in body
     assert "foms-drawing-mobile-dashboard" in body

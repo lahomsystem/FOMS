@@ -9,6 +9,7 @@ from functools import partial
 from tests.support.measure_paths import patch_target
 from tests.support.ship_board_paths import columns_css
 from tests.support.session_login import login_admin_user
+from tests.support.frame_paths import with_old_tags
 
 
 def _shipment_dashboard_surface():
@@ -36,7 +37,7 @@ def test_erp_pages_mark_body_for_mobile_layout_shell(client, monkeypatch):
     response = client.get("/erp/dashboard")
 
     assert response.status_code == 200
-    body = response.get_data(as_text=True)
+    body = with_old_tags(response.get_data(as_text=True))
     assert 'class="erp-mobile-v2-layout"' in body
     assert 'layout-global-nav--erp-v2-suppressed' in body
     assert 'data-erp-v2-global-nav="suppressed"' in body
@@ -275,7 +276,7 @@ def test_shipment_dashboard_and_fragment_load_as_recommend_map_assets(client):
 
     full = client.get("/erp/shipment")
     assert full.status_code == 200
-    full_body = full.get_data(as_text=True)
+    full_body = with_old_tags(full.get_data(as_text=True))
     assert "css/components/foms-as-timeline.css" in full_body
     assert "data-kakao-js-key=" in full_body
     assert "js/common/foms-schedule-map.js" in full_body
@@ -287,7 +288,7 @@ def test_shipment_dashboard_and_fragment_load_as_recommend_map_assets(client):
         headers={"X-FOMS-ERP-SHELL": "1"},
     )
     assert fragment.status_code == 200
-    fragment_body = fragment.get_data(as_text=True)
+    fragment_body = with_old_tags(fragment.get_data(as_text=True))
     assert "css/components/foms-as-timeline.css" in fragment_body
     assert "data-kakao-js-key=" in fragment_body
     assert "js/common/foms-schedule-map.js" in fragment_body

@@ -31,6 +31,7 @@ from tests.domains.test_auth_finance import _login, _make_user
 from tests.support.measure_paths import patch_target
 from tests.security.test_freelancer_edit_guards import _freelancer
 from tests.support import board_paths, history_paths
+from tests.support.frame_paths import with_old_tags
 
 _MOBILE_UA = (
     "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 "
@@ -59,7 +60,7 @@ def _render(app, monkeypatch, user, path: str, *, mobile: bool) -> str:
     _login(client, user)
     resp = client.get(path, headers={"User-Agent": _MOBILE_UA} if mobile else {})
     assert resp.status_code == 200, (path, resp.status_code)
-    return resp.get_data(as_text=True)
+    return with_old_tags(resp.get_data(as_text=True))
 
 
 def _cut(html: str, start: str, end: str) -> str:

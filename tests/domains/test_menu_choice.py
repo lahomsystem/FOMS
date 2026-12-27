@@ -19,6 +19,7 @@ import foms.services.common.menu_choice as mc
 from foms.persistence.main.db import db_session
 from models import SystemSetting, User
 from tests.support import history_paths
+from tests.support.frame_paths import menu_code, menu_read_call, menu_state, set_menu_state
 
 ROOT = Path(__file__).resolve().parents[2]
 ALL_ELEVEN = mc.MENU_IDS
@@ -33,7 +34,7 @@ def _user(team: Optional[str] = "CS", role: str = "STAFF", *, choice: Any = None
 
 def _visible(app: Any, user: User, *, sees_as: bool = False) -> Optional[tuple[str, ...]]:
     """요청 하나 안에서 새 판정 함수가 내는 값."""
-    with patch.object(mc, "account_sees_as_tab", lambda u, db=None: sees_as):
+    with patch.object(menu_code(), "account_sees_as_tab", lambda u, db=None: sees_as):
         with app.test_request_context("/erp/dashboard"):
             g.current_user = user
             return mc.visible_menu_ids(user)
@@ -221,10 +222,10 @@ def test_team_change_is_not_handled_here(app) -> None:
 # ---------------------------------------------------------------------------
 def test_per_request_memo_counts_once_and_invalidates_on_change(app) -> None:
     user = _user("CS", "STAFF", choice={"add": [], "remove": ["history"]})
-    with patch.object(mc, "account_sees_as_tab", lambda u, db=None: False):
+    with patch.object(menu_code(), "account_sees_as_tab", lambda u, db=None: False):
         with app.test_request_context("/erp/dashboard"):
             g.current_user = user
-            with patch.object(mc, "_compute_visible", wraps=mc._compute_visible) as spy:
+            with patch.object(menu_code(), "_compute_visible", wraps=menu_code()._compute_visible) as spy:
                 first = mc.visible_menu_ids(user)
                 assert mc.visible_menu_ids(user) is first and mc.visible_menu_ids_for_current_user() is first
                 assert spy.call_count == 1
@@ -236,14 +237,14 @@ def test_per_request_memo_counts_once_and_invalidates_on_change(app) -> None:
                 assert spy.call_count == 3
     with app.test_request_context("/erp/dashboard"):  # 새 요청은 기억이 없다
         g.current_user = user
-        with patch.object(mc, "_compute_visible", wraps=mc._compute_visible) as spy:
+        with patch.object(menu_code(), "_compute_visible", wraps=menu_code()._compute_visible) as spy:
             mc.visible_menu_ids(user)
             assert spy.call_count == 1
 
 
 def test_memo_is_per_person_and_follows_team_default_version(app) -> None:
     one, two = _user("CS", "STAFF", uid=910011), _user("CS", "STAFF", uid=910012, choice={"add": [], "remove": ["history"]})
-    with patch.object(mc, "account_sees_as_tab", lambda u, db=None: False):
+    with patch.object(menu_code(), "account_sees_as_tab", lambda u, db=None: False):
         with app.test_request_context("/erp/dashboard"):
             assert "history" in mc.visible_menu_ids(one) and "history" not in mc.visible_menu_ids(two)
             assert "history" in mc.visible_menu_ids(one)  # 다른 사람 판정이 앞사람 기억을 덮지 않는다
@@ -255,7 +256,7 @@ def test_memo_does_not_carry_over_when_only_the_role_differs(app) -> None:
     """같은 id 의 다른 사용자 객체(전환 · 시험)가 역할만 다르면 권한이 달라지므로 앞 판정을 물려받지 않는다."""
     staff, admin = _user("CS", "STAFF", uid=910021), _user("CS", "ADMIN", uid=910021)
     only_admin = lambda name, user: user.role == "ADMIN"  # noqa: E731 — 정산 · 명세서 권한이 관리자에게만 있다고 친다
-    with patch.object(mc, "account_sees_as_tab", lambda u, db=None: False), patch.object(mc, "user_can", only_admin):
+    with patch.object(menu_code(), "account_sees_as_tab", lambda u, db=None: False), patch.object(menu_code(), "user_can", only_admin):
         with app.test_request_context("/erp/dashboard"):
             assert "settlement" not in mc.visible_menu_ids(staff)
             assert "settlement" in mc.visible_menu_ids(admin)  # 역할이 다르니 다시 센다
@@ -263,7 +264,7 @@ def test_memo_does_not_carry_over_when_only_the_role_differs(app) -> None:
 
 
 def test_no_request_context_still_computes(app) -> None:
-    with patch.object(mc, "account_sees_as_tab", lambda u, db=None: False):
+    with patch.object(menu_code(), "account_sees_as_tab", lambda u, db=None: False):
         assert "dashboard" in mc.visible_menu_ids(_user("CS", "STAFF"))
 
 
@@ -327,7 +328,7 @@ def test_save_team_defaults_rejects_unknown_team_id_and_shape(app) -> None:
 def test_defaults_cache_lives_30_seconds_and_row_write_clears_it(app) -> None:
     _store(_hidden(CS=["history"]), version=3)
     assert mc.team_defaults_fingerprint() == "3"
-    with patch.object(mc.db_session, "query", side_effect=AssertionError("30초 안에는 DB 를 다시 읽지 않는다")):
+    with patch.object(mc.db_session, menu_read_call(), side_effect=AssertionError("30초 안에는 DB 를 다시 읽지 않는다")):
         assert mc.team_defaults_fingerprint() == "3" and "history" not in mc.team_default_ids("CS")
     row = db_session.query(SystemSetting).filter_by(setting_key=mc.SETTINGS_KEY).one()
     row.setting_value = _hidden(CS=[])
@@ -345,7 +346,7 @@ def test_defaults_cache_expires_after_ttl(app) -> None:
     db_session.commit()
     # 일괄 갱신은 이벤트를 안 부른다 — 기억은 그대로
     assert "history" not in mc.team_default_ids("CS")
-    with patch.object(mc.time, "monotonic", return_value=mc._STATE[0] + 1):  # type: ignore[index]
+    with patch.object(mc.time, "monotonic", return_value=menu_state()[0] + 1):  # type: ignore[index]
         assert "history" in mc.team_default_ids("CS") and mc.team_defaults_fingerprint() == "2"
 
 
@@ -353,32 +354,32 @@ def test_read_failure_uses_first_defaults_and_is_not_cached(app) -> None:
     from sqlalchemy.exc import OperationalError
 
     mc.clear_cache()
-    with patch.object(mc.db_session, "query", side_effect=OperationalError("x", {}, Exception("끊김"))):
+    with patch.object(mc.db_session, menu_read_call(), side_effect=OperationalError("x", {}, Exception("끊김"))):
         assert mc.team_default_ids("PRODUCTION") == mc.first_default_ids("PRODUCTION")
-    assert mc._STATE is None  # 다음에 다시 읽는다
+    assert menu_state() is None  # 다음에 다시 읽는다
 
 
 def test_rollback_clears_defaults_cache_only_for_a_session_that_wrote_the_row(app) -> None:
     _store(_hidden(CS=["history"]))
     mc.team_defaults_fingerprint()
-    assert mc._STATE is not None
+    assert menu_state() is not None
     db_session.rollback()  # 팀 기본값 줄을 안 건드린 세션의 되돌림 — 30초 기억은 그대로
-    assert mc._STATE is not None
+    assert menu_state() is not None
     db_session.query(SystemSetting).filter_by(setting_key=mc.SETTINGS_KEY).one().setting_value = _hidden(CS=[])
-    mc._STATE = mc._read_state(mc.time.monotonic())
+    set_menu_state(menu_code()._read_state(mc.time.monotonic()))
     db_session.rollback()  # (쓰던 줄이 기억에 다시 들어간 채) 팀 기본값 줄을 건드린 세션이 되돌려졌다 — 기억을 비운다
-    assert mc._STATE is None
+    assert menu_state() is None
     mc.team_defaults_fingerprint()
     db_session.rollback()  # 표지는 한 번 쓰면 내려간다
-    assert mc._STATE is not None
+    assert menu_state() is not None
 
 
 def test_commit_of_a_written_session_clears_defaults_cache_again(app) -> None:
     _store(_hidden(CS=["history"]))
     db_session.query(SystemSetting).filter_by(setting_key=mc.SETTINGS_KEY).one().setting_value = _hidden(CS=[])
-    mc._STATE = mc._read_state(mc.time.monotonic())  # 커밋 전에 다른 요청이 옛 값을 다시 들고 있는 모습
+    set_menu_state(menu_code()._read_state(mc.time.monotonic()))  # 커밋 전에 다른 요청이 옛 값을 다시 들고 있는 모습
     db_session.commit()
-    assert mc._STATE is None
+    assert menu_state() is None
 
 
 def test_snapshot_lists_all_eight_teams(app) -> None:

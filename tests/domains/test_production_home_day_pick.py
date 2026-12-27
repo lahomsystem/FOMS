@@ -26,6 +26,7 @@ from tests.support.production_floor_assets import with_old_tags
 from tests.support.production_open_home import HOME, PC, cohort, get_home, open_home  # noqa: F401
 from tests.support.production_orders import plain_order, put_mark, worker
 from tests.support.production_roles import FIRST_WORK, LOOK, NEXT_WORK, label
+from tests.support.frame_paths import with_old_tags as frame_old_tags
 
 ROOT = Path(__file__).resolve().parents[2]
 JS_DIR = ROOT / "static/js/production"
@@ -119,7 +120,7 @@ def test_home_serves_shell_fragment_with_its_css_and_scripts(client, cohort):  #
     me, park = worker(FIRST_WORK, name="김재단"), worker(FIRST_WORK, name="박재단")
     _seed_two_days(me, park)
     resp = get_home(client, me, view="fragment", shell=True)
-    body = with_old_tags(resp.get_data(as_text=True))
+    body = with_old_tags(frame_old_tags(resp.get_data(as_text=True)))
     assert resp.status_code == 200 and resp.headers.get(enc.ERP_FRAGMENT_RESPONSE_HEADER) == "1"
     assert "<!DOCTYPE" not in body and "<body" not in body and "data-foms-prod-home" in body
     for asset in ("home.css?v=", "parts.css?v=", "foms-production-home.js?v=", "foms-production-home-days.js?v=",
@@ -132,7 +133,7 @@ def test_home_serves_shell_fragment_with_its_css_and_scripts(client, cohort):  #
     assert page.index("foms-production-home-days.js?v=") < page.index("</head>") < page.index("js/runtime/erp-shell.js?v=")
     # 대조군: 셸 머리글이 없으면 온전한 페이지(view=fragment 만으로는 조각이 아니다)
     full = get_home(client, None, tab=None, view="fragment")
-    assert full.headers.get(enc.ERP_FRAGMENT_RESPONSE_HEADER) != "1" and "<!DOCTYPE" in full.get_data(as_text=True)
+    assert full.headers.get(enc.ERP_FRAGMENT_RESPONSE_HEADER) != "1" and "<!DOCTYPE" in frame_old_tags(full.get_data(as_text=True))
 
 
 # --------------------------------------------------------------------------- #

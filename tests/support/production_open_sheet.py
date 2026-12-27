@@ -10,6 +10,7 @@ import time
 from typing import Any
 
 from foms.services.production.pc_view import EDIT_COOKIE, EDIT_COOKIE_PATH
+from tests.support.frame_paths import with_old_tags as frame_old_tags
 from tests.support.production_factory_seed import TABLET, set_cookies
 from tests.support.production_floor_assets import with_old_tags
 from tests.support.production_part_claim_seed import Person, login
@@ -48,4 +49,4 @@ def open_sheet(client, who: Person | None, order: Any, *, device: dict[str, str]
     response = get_sheet(client, who, order, device=device, edit=edit)
     where = f"주소 {response.request.path} · 상태 {response.status_code}"
     assert response.status_code == 200, f"생산 작업 시트가 열리지 않았습니다. {where}"
-    return with_old_tags(response.get_data(as_text=True))
+    return with_old_tags(frame_old_tags(response.get_data(as_text=True)))

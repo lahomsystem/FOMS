@@ -41,6 +41,7 @@ import foms.services.context_processors as context_processors
 from foms.services.foms_split_view import build_split_side_items, build_tablet_rail_items
 from models import User
 from tests.domains.menu_choice_day_one_table import DAY_ONE, EXPECTED_DIFFS, expected_after_diffs  # noqa: F401
+from tests.support.frame_paths import app_shell_template, menu_code
 
 #: 주문 메뉴 열한 줄(설계서 3절 차례).
 MENU_IDS: tuple[str, ...] = (
@@ -60,7 +61,6 @@ _SHELL_STUB = (
     "PRIMARY={{ _primary_items | map(attribute='id') | join(',') }};"
     "DRAWER={{ _drawer_items | map(attribute='id') | join(',') }}"
 )
-_SHELL_STUB_NAME = "partials/shared/foms_app_shell.html"
 
 
 def user_keys() -> list[tuple[str | None, str, bool]]:
@@ -83,7 +83,7 @@ def _make_user(team: str | None, role: str, index: int) -> User:
 def _shell_stub(app: Any) -> Iterator[None]:
     """폰 셸이 포함하는 앱 셸을 id 만 찍는 대역으로 바꿔 끼운다(끝나면 원래 로더로)."""
     original = app.jinja_env.loader
-    app.jinja_env.loader = ChoiceLoader([DictLoader({_SHELL_STUB_NAME: _SHELL_STUB}), original])
+    app.jinja_env.loader = ChoiceLoader([DictLoader({app_shell_template(): _SHELL_STUB}), original])
     try:
         yield
     finally:
@@ -154,7 +154,7 @@ def compute_user_menu_ids(app: Any, team: str | None, role: str, sees_as: bool, 
 
     menu_choice.clear_cache()
     with patch.object(context_processors, "account_sees_as_tab", _sees_as), \
-            patch.object(menu_choice, "account_sees_as_tab", _sees_as):  # 폰 셸은 새 판정 함수가 그린다(단위 3)
+            patch.object(menu_code(), "account_sees_as_tab", _sees_as):  # 폰 셸은 새 판정 함수가 그린다(단위 3)
         with app.test_request_context("/erp/dashboard"):
             g.current_user = user
             drawer, primary = _render_mobile(app)
@@ -248,7 +248,7 @@ def _visible_for(app: Any, team: str | None, role: str, sees_as: bool, index: in
         return bool(sees_as) and (getattr(u, "team", None) or "") == "CONSTRUCTION"
 
     menu_choice.clear_cache()
-    with patch.object(menu_choice, "account_sees_as_tab", _sees_as):
+    with patch.object(menu_code(), "account_sees_as_tab", _sees_as):
         with app.test_request_context("/erp/dashboard"):
             g.current_user = user
             yield menu_choice.visible_menu_ids(user)

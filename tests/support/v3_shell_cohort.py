@@ -6,6 +6,7 @@ from werkzeug.security import generate_password_hash
 
 from db import db_session
 from models import User
+from tests.support.frame_paths import with_old_tags
 
 
 def login_cohort_admin(client, monkeypatch, username: str, *, cohort: bool = True) -> None:
@@ -28,4 +29,4 @@ def fragment_body(client, path: str, cookies: dict[str, str], headers: dict[str,
         client.set_cookie(name, value, domain="localhost")
     response = client.get(f"{path}?view=fragment", headers=headers)
     assert response.status_code == 200, f"{path} -> {response.status_code}"
-    return response.get_data(as_text=True)
+    return with_old_tags(response.get_data(as_text=True))

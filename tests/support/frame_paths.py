@@ -4,8 +4,14 @@
 """
 from __future__ import annotations
 
+import os
 import re
+from types import ModuleType
+from typing import Any
 
+from foms.areas.frame import menu as new_menu
+from foms.services.common import menu_choice as old_menu
+from tests.support.area_paths import AREAS_ENV
 from tests.support.asset_urls import hashed_asset_ref
 
 _FOMS, _RUNTIME, _COMMON = "js/foms/", "js/runtime/", "js/common/"
@@ -114,3 +120,46 @@ def with_old_tags(html: str) -> str:
         return "\n".join(plain.replace(address[0], f'{kind}="/static/{hashed_asset_ref(old)}"') for old in OLD_FILES[address[2]])
 
     return _TAG.sub(spread, html)
+
+
+def _is_new() -> bool:
+    return "frame" in os.environ.get(AREAS_ENV, "").split(",")
+
+
+def app_shell_template() -> str:
+    """휴대폰 틀이 맨 끝에 부르는 템플릿. 이 자리만 대역으로 바꾸는 시험이 쓴다."""
+    return "frame/shell/app_shell.html" if _is_new() else "partials/shared/foms_app_shell.html"
+
+
+def phone_first_style() -> str:
+    """휴대폰 화면이 뜨자마자 먹어야 하는 꾸밈. 옛 틀은 화면 속 스타일 줄이고 새 틀은 파일이다."""
+    return "dist/frame-phone-first.css" if _is_new() else 'id="foms-mobile-v2-critical-css"'
+
+
+def old_shell_scripts() -> frozenset[str]:
+    """갈림 줄의 옛쪽에만 있어, 스위치를 켜면 휴대폰 틀이 더는 싣지 않는 스크립트."""
+    names = ("alpine-store", "bottom-nav-shell", "haptic", "lightbox", "voice-input")
+    return frozenset() if _is_new() else frozenset(f"{_FOMS}{name}.js" for name in names)
+
+
+def menu_code() -> ModuleType:
+    """메뉴를 정하는 코드. 권한이나 AS 탭 판정을 가짜로 바꿀 때는 이 모듈의 이름을 바꿔야 실제로 쓰인다."""
+    return new_menu if _is_new() else old_menu
+
+
+def menu_state() -> Any:
+    """메뉴 코드가 들고 있는 팀 기본값. 아직 안 읽었으면 ``None``."""
+    return new_menu._Remembered.state if _is_new() else old_menu._STATE
+
+
+def set_menu_state(state: Any) -> None:
+    """팀 기본값 기억을 시험이 정한 값으로 바꾼다."""
+    if _is_new():
+        new_menu._Remembered.state = state
+    else:
+        old_menu._STATE = state
+
+
+def menu_read_call() -> str:
+    """팀 기본값을 읽을 때 DB 세션에서 부르는 함수 이름. DB 읽기를 막는 시험이 이 이름을 바꾼다."""
+    return "get" if _is_new() else "query"

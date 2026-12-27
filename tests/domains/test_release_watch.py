@@ -25,6 +25,7 @@ from foms.services.common import fragment_revalidation as fr
 from foms.services.common.release_watch import RELEASE_HEADER, public_release_id
 from models import User
 from tests.support.dashboard_runtime_reset import reset_dashboard_cache_runtime as _reset_dashboard_cache_runtime  # noqa: F401
+from tests.support.frame_paths import with_old_tags
 
 _SCRIPT_RE = re.compile(r'<script src="[^"]*foms-release-watch\.js\?v=[0-9a-f]+" data-foms-release="([^"]*)" defer>')
 
@@ -92,7 +93,7 @@ def test_full_page_embeds_its_release_and_header(client, stable_release):
     resp = client.get("/erp/dashboard")
     assert resp.status_code == 200
     assert resp.headers.get(RELEASE_HEADER) == stable_release
-    found = _SCRIPT_RE.findall(resp.get_data(as_text=True))
+    found = _SCRIPT_RE.findall(with_old_tags(resp.get_data(as_text=True)))
     assert found == [stable_release], "로그인 문서에는 감시 스크립트가 한 번, 그린 릴리스와 함께 실린다"
 
 

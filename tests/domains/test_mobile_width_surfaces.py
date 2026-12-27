@@ -186,7 +186,10 @@ def test_dashboard_template_gates_surface_and_leaves_marker(_path, tpl, _markers
 
 def test_marker_partial_emits_inert_marker() -> None:
     text = (ROOT / "templates" / MARKER_PARTIAL).read_text(encoding="utf-8")
-    assert in_use(text).strip() == f"<template {MARKER_ATTR}></template>"
+    shown = in_use(text)
+    if new := re.search(r"{% include '([^']+)' %}", shown):
+        shown = (ROOT / "templates" / new[1]).read_text(encoding="utf-8")
+    assert re.sub(r"{#.*?#}", "", shown, flags=re.S).strip() == f"<template {MARKER_ATTR}></template>"
 
 
 # --- 3. ETag · 프래그먼트 버전 키 ------------------------------------------------
