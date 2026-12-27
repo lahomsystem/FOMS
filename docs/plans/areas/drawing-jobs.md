@@ -117,6 +117,38 @@ css 시험 · by_hand · paths 끝. 남음: 두 갈래 pytest(two.sh 도는 중)
 - 한 장면은 1분 안쪽, 이름은 하는 일로. 파일은 300줄 안팎, 넘으면 `drawing_detail_<뜻>.py` 로 나눈다. `tools/qa/profiles/drawing_detail.py` 에 `behave=(BehaveRun(…), …)` 을 묶음 다섯 안팎으로 더한다(본보기 `profiles/drawing_wizard.py`). 새 주문이 꼭 필요하면 준비물 맨 뒤에만 더하고 보고한다.
 - 끝 기준: 모든 장면이 옛것끼리 `못 누름 0 · 다름 0`, `ruff check` 깨끗, 일부러 틀리게 한 값이 잡히는지 한 장면에서 확인.
 
+## 조각 miss1: 구역 시험이 지나가지 않은 줄을 옛것과 견주는 시험으로 메우기
+
+사본: `/tmp/r19-miss1`. 만드는 것은 `tests/areas/drawing_fix` 아래 시험뿐이다. 제품 코드는 고치지 않는다.
+
+지나가지 않은 줄의 목록: `/tmp/lc/miss-fix.txt` (파일 · 줄 번호 · 그 줄의 글). 옛 시험(`tests/domains`)은 이 줄을 지나가지만, 옛 함수와 새 함수에 같은 것을 넣어 답이 같은지 보는 시험이 없다.
+
+할 일:
+1. 목록의 함수마다 옛 이름을 찾는다(`tools/qa/moves/drawing/R19-*.json` 의 표). 같은 폴더의 `test_same_*.py` 가 쓰는 방식 그대로, 옛 함수와 새 함수에 같은 입력을 넣고 답 · 바뀐 JSON · DB 줄이 같은지 본다. 이미 있는 준비물과 도우미를 다시 쓴다.
+2. 입력은 뜻이 있는 갈래를 모두 지나가게 고른다. 비어 있음 · 모양이 깨진 값 · 경계(딱 한도, 한도 하나 넘음) · 권한(관리자 · 도면 · 생산 · 영업 · 없음) · 공장 둘. 경우가 많으면 `parametrize` 나 조합으로 짧게 쓴다. 긴 글을 넣는 `parametrize` 에는 `ids=short`(`tests/support/short_ids.py`)를 준다.
+3. 옛것과 새것이 다르게 답하는 자리를 찾으면 고치지 말고 보고에 입력과 두 답을 적는다.
+4. 시험 파일 하나는 300줄 안쪽, 함수 50줄 안쪽. 설명글은 쉬운 우리말. 사람 이름은 홍길동 · 김철수 · 이영희만.
+
+다 되면 줄 세기를 다시 돌려 남은 줄을 본다(메모리와 CPU 를 아끼려고 한 번에 하나만):
+`cd /tmp/r19-miss1; . /tmp/foms-env.sh; LC_DIR=foms/areas/<구역> LC_OUT=/tmp/lc/miss1-<짧은 이름>.json PYTHONPATH=/tmp/lc FOMS_NEW_AREAS=<구역> FOMS_NEW_AREAS_PARTIAL=1 python -m pytest -q -p linecov -p no:cacheprovider tests/areas/<구역>; python /tmp/lc/miss.py miss1-<짧은 이름>`
+마지막에 스위치 없이도 새 시험이 통과하는지, ruff(`--line-length 120`)와 `tools/qa/clean_area.py` 가 깨끗한지 본다. 지나갈 수 없는 줄은 까닭과 함께 보고한다.
+
+## 조각 miss2: 구역 시험이 지나가지 않은 줄을 옛것과 견주는 시험으로 메우기
+
+사본: `/tmp/r19-miss2`. 만드는 것은 `tests/areas/drawing_as · drawing_confirm` 아래 시험뿐이다. 제품 코드는 고치지 않는다.
+
+지나가지 않은 줄의 목록: `/tmp/lc/miss-as.txt` · `/tmp/lc/miss-confirm.txt` (파일 · 줄 번호 · 그 줄의 글). 옛 시험(`tests/domains`)은 이 줄을 지나가지만, 옛 함수와 새 함수에 같은 것을 넣어 답이 같은지 보는 시험이 없다.
+
+할 일:
+1. 목록의 함수마다 옛 이름을 찾는다(`tools/qa/moves/drawing/R19-*.json` 의 표). 같은 폴더의 `test_same_*.py` 가 쓰는 방식 그대로, 옛 함수와 새 함수에 같은 입력을 넣고 답 · 바뀐 JSON · DB 줄이 같은지 본다. 이미 있는 준비물과 도우미를 다시 쓴다.
+2. 입력은 뜻이 있는 갈래를 모두 지나가게 고른다. 비어 있음 · 모양이 깨진 값 · 경계(딱 한도, 한도 하나 넘음) · 권한(관리자 · 도면 · 생산 · 영업 · 없음) · 공장 둘. 경우가 많으면 `parametrize` 나 조합으로 짧게 쓴다. 긴 글을 넣는 `parametrize` 에는 `ids=short`(`tests/support/short_ids.py`)를 준다.
+3. 옛것과 새것이 다르게 답하는 자리를 찾으면 고치지 말고 보고에 입력과 두 답을 적는다.
+4. 시험 파일 하나는 300줄 안쪽, 함수 50줄 안쪽. 설명글은 쉬운 우리말. 사람 이름은 홍길동 · 김철수 · 이영희만.
+
+다 되면 줄 세기를 다시 돌려 남은 줄을 본다(메모리와 CPU 를 아끼려고 한 번에 하나만):
+`cd /tmp/r19-miss2; . /tmp/foms-env.sh; LC_DIR=foms/areas/<구역> LC_OUT=/tmp/lc/miss2-<짧은 이름>.json PYTHONPATH=/tmp/lc FOMS_NEW_AREAS=<구역> FOMS_NEW_AREAS_PARTIAL=1 python -m pytest -q -p linecov -p no:cacheprovider tests/areas/<구역>; python /tmp/lc/miss.py miss2-<짧은 이름>`
+마지막에 스위치 없이도 새 시험이 통과하는지, ruff(`--line-length 120`)와 `tools/qa/clean_area.py` 가 깨끗한지 본다. 지나갈 수 없는 줄은 까닭과 함께 보고한다.
+
 ## 작업실 목록의 템플릿 · CSS (r3e · r3f 가 함께 보는 글)
 
 옛 화면: `foms/web/drawing/workbench.py`(목록) · `tablet_sheet.py`. 새 서버(`foms/areas/drawing_workbench/routes/{list_page,tablet_sheet}.py`)와 스크립트(`frontend/drawing_workbench/`)는 끝났고 옛 템플릿을 부르고 있다. 스위치를 켜면 view 가 통째로 새것으로 가므로 옛 템플릿에 갈림 줄은 넣지 않는다.
