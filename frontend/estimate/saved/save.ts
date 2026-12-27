@@ -50,7 +50,7 @@ function collectData(estimates: EstimateItem[]): EstimateData | null {
   }
 }
 
-async function send(body: object): Promise<Answer & { estimate_id?: Id }> {
+async function postEstimate(body: object): Promise<Answer & { estimate_id?: Id }> {
   const response = await fetch('/api/wdcalculator/save-estimate', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -81,7 +81,7 @@ async function save(button: HTMLButtonElement): Promise<void> {
   button.disabled = true;
   setHtml(button, html`<i class="fas fa-spinner fa-spin"></i> 저장 중...`);
   try {
-    const answer = await send(body);
+    const answer = await postEstimate(body);
     release();
     if (!answer.success) {
       alert(answer.message || '견적 저장 중 오류가 발생했습니다.');
