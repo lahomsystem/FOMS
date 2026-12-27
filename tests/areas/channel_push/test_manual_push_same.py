@@ -296,6 +296,18 @@ def test_as_drawing_goes_to_the_drawing_room(app: Flask, status: str) -> None:
     assert saved["channeltalk_push_as_drawing_room"]["attachment_ids"] == []
 
 
+def test_as_drawing_keeps_its_own_name_without_a_customer(app: Flask) -> None:
+    def story(desk: Desk) -> Any:
+        sent = [{"key": "as/1.pdf", "filename": "문짝.pdf"}, {"key": "as/2.png"}, {"key": 3, "filename": "서랍.png"}]
+        desk.order(1, round_doc(*sent), customer_name=" ")
+        desk.order(2, round_doc())
+        return [desk.press(order_id=number, push_kind="drawing_room", as_drawing=True) for number in (1, 2)]
+
+    answers, desk, _ = both(app, story)
+    assert answers[0][0]["files_count"] == 3
+    assert [each["fileName"] for each in desk.sent[0]["dto"]["files"]] == ["문짝.pdf", "AS.png", "서랍.png"]
+
+
 def test_as_mark_counts_only_for_the_drawing_room(app: Flask) -> None:
     """도면방으로 보낼 때가 아니면 ``as_drawing`` 이 와도 고른 종류의 방과 이력 칸을 그대로 쓴다."""
     def story(desk: Desk) -> Any:
