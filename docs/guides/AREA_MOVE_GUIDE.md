@@ -109,7 +109,7 @@
 
 ## 4. 스테이징에 올리는 차례
 
-1. 넓게 바뀐 것은 먼저 `git push origin HEAD:refs/heads/deploy-check/<이름>` 으로 자동 검사만 돌린다. 끝나면 가지를 지운다.
+1. 넓게 바뀐 것은 먼저 `git push origin HEAD:refs/heads/deploy-check/<이름>` 으로 자동 검사만 돌린다. 끝나면 가지를 지운다. 올리기 전에 이 PC 에서 `tests/harness/test_clean_area.py` 와 `tests/areas` 전체, 화면 시험 전체(`TZ=UTC npx vitest run`), 이번에 만든 시험 전체를 먼저 돌린다. 이미 옮긴 다른 구역의 시험이 새 갈림 줄에 걸리는 일은 구역 하나만 시험해서는 보이지 않는다.
 2. `git fetch` → `git rebase --no-autostash origin/deploy` → `python tools/harness/deploy_push.py`. 종료 코드 0 올림 · 1 실패 · 2 부딪힘 · 3 남의 커밋이 섞임. 도는 동안 작업 폴더를 건드리지 않는다.
 3. `python tools/ops/release_watch.py --target staging ci <커밋>` 으로 자동 검사가 **모두** 끝날 때까지, `… watch <커밋>` 으로 서버 넷이 새 커밋으로 바뀔 때까지 본다.
 4. 올리기 도구가 판정 일꾼을 부르라고 하면 부른다. 스테이징의 채널톡 방은 진짜 방이다. 채널톡 · 알림톡 · 문자 · 푸시로 나가는 단추는 누르지 않는다.
@@ -207,6 +207,9 @@
 - 서버가 준 까닭은 `frontend/shell/api.ts` 의 `reasonText(answer.error)` 로 감싸서 보여 준다. 서버 오류일 때는 까닭이 글이 아니라 묶음으로 온다.
 - 화면 시험(Vitest)에서 전화 링크를 누르면 흉내 브라우저의 주소가 `tel:…` 로 바뀐 채 남고, 다음 시험의 주소를 풀지 못한다. 노드 판에 따라 이 PC 에서는 통과하고 GitHub 에서만 깨지기도 한다. 주소를 보는 시험은 시작할 때 서버 주소로 되돌린다(예 `tests/frontend/measure/glance-page.ts` 의 `visit()`).
 - 새 시험은 `static/dist` 가 없어도 통과해야 한다. GitHub 의 시험 갈래 넷 가운데 셋에는 빌드한 파일이 없어서 주소에 `?v=` 가 붙지 않는다. 시험을 돕는 파일도 500줄을 넘기지 않는다.
+- **새 시험은 한국 시간에서도 세계 표준시(UTC)에서도 통과해야 한다.** 클라우드와 GitHub 는 UTC, 이 PC 는 한국 시간이다. 시간대를 적지 않은 시각을 `.astimezone()` 하는 함수에 넘기거나 `created_at` 을 모델이 알아서 채우게 두면 한쪽에서만 깨진다. 시각에는 시간대를 붙이고, 심는 행에는 `created_at` 을 직접 준다. 명령 앞에 `TZ=UTC` 를 붙이면 이 PC 에서도 UTC 로 돌려 볼 수 있다.
+- **갈림 줄을 넣으면 그 템플릿을 읽는 시험도 함께 본다.** 저만의 작은 Jinja 환경으로 템플릿을 그리는 시험에는 `area_is_new=lambda area: False` 를 넣고, 템플릿을 글자로 읽는 시험은 갈림 줄의 옛 쪽을 골라 읽게 한다. 먼저 옮긴 구역의 새 템플릿에 갈림 줄을 넣었으면 그 구역의 시험까지 돌린다.
+- 뒤에서 도는 일(알림 보내기 · 밤 작업)도 `foms/core` 의 문을 쓴다. 따로 커밋하는 세션은 `db.new_session`, 어디까지 했는지 적는 줄은 `settings.job_record`, 열려 있는 화면에 바로 보내는 신호는 `realtime.live_socket` 이다. 바탕을 거치지 않은 자리는 까닭을 적고 넘어갈 수 없으니, 넘기기 전에 `clean_area.py <스위치>` 가 '모두 지킴' 인지 본다.
 - 옛 코드에서 따라온 작업 번호(REV-00 · T11 꼴), 영어 설명, 만든 사람만 아는 말은 옮길 때 지운다. 시험과 설명글의 사람 이름은 홍길동 · 김철수 · 이영희로 바꾼다. 옮겨 온 이름은 실제 직원이나 손님일 수 있다.
 - 백업 · 서버 상태처럼 프로그램 자체를 돌보는 화면은 `role_required(["ADMIN"])` 대신 `foms.core.auth` 의 `operator_required` 로 막는다.
 - 저장소는 공개다. 손님 · 직원의 이름, 전화, 주소, 스테이징에서 받은 내용, 보안 약점은 코드 · 문서 · 커밋 · PR · GitHub 견주기 어디에도 넣지 않는다.
