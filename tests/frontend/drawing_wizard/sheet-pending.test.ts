@@ -121,6 +121,11 @@ test('그림을 누르면 크게 보이고, 목록은 접고 편다', async () =
   }, (page) => { page.server.on(LIST, listed(TWO)); });
 });
 
+test('열람 전용이면 목록은 보여도 전달본 지우기 단추는 없다', async () => {
+  const seen = await sameSaving({ loaded: { ...sheets({}).loaded, can_save: false } }, (hands) => Promise.resolve(known(hands)), (page) => { page.server.on(LIST, listed(TWO)); });
+  expect(String(seen[0])).toContain('저장된 도면 3');
+});
+
 test('목록 자리가 없는 화면에서는 묻지도 않는다', async () => {
   await sameSaving(sheets({}), async (hands) => {
     hands.call('togglePending');

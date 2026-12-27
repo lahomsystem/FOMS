@@ -87,6 +87,15 @@ test('같이 올린 묶음을 놓을 때의 알림 · 기다림 · 묻는 창이
   await sameInBoth(open('v1', many(3), {}, { can_save: false }), async (hands) => { await openMinds(hands); return watchAll(hands, [() => { hands.call('autoArrangeImages', false); }]); }, beforeMinds);
 });
 
+test('크기가 같아 짝 자리에 놓은 그림은 사람이 고른 것만 빼고 옛것처럼 알린다', async () => {
+  const pair = (src: string): object[] => [picture('가', '정면·내부'), picture('나', '서랍 단면', { part: { label: '서랍 단면', src } }), picture('다', '사진', { natural_w: 500 })];
+  const seen = await sameInBoth(open('v1', []), async (hands) => {
+    await openMinds(hands);
+    return watchAll(hands, ['ai', 'user'].map((src) => () => { lay(hands, pair(src)); hands.call('autoArrangeImages', false); }));
+  }, beforeMinds);
+  expect(seen[0]).toContain('자리에 놓은 그림 1장');
+});
+
 test('v2 에서는 옛것처럼 스스로 놓지 않고 알리기만 한다', async () => {
   await sameInBoth(open('v2', many(3)), async (hands) => { await openMinds(hands); return watchAll(hands, [() => { hands.call('autoArrangeImages', false); }, () => { hands.call('autoArrangeImages', true, null); }, () => { hands.call('autoArrangeImages'); }]); }, beforeMinds);
 });
@@ -122,6 +131,7 @@ test('시트를 나누고 되돌리는 일이 옛것과 같다', async () => {
       () => { reset(); split(hands); }, () => { sheet(1).form.color = '손댐'; hands.call('undo'); return sheet(1).objects.length; },
       () => { reset(); split(hands); }, () => { sheet(1).objects.push(text('새 글', '손댐') as SheetObject); sheet(0).objects[0]!.x = 1; hands.call('recordUndo'); hands.call('undo'); }, () => { hands.call('undo'); }, () => { go(hands, 1); hands.call('undo'); },
       () => { reset(); split(hands); }, () => { hands.state.sheets.splice(0, 0, { ...structuredClone(sheet(0)), id: '앞', objects: [] }); hands.set('current', 1); hands.call('undo'); },
+      () => { reset(); split(hands); }, () => { hands.state.sheets.push(hands.state.sheets.shift()!); hands.set('current', hands.state.sheets.length - 1); hands.call('undo'); return hands.get('current'); },
       () => { reset(); split(hands, many(2)); }, () => { while (hands.state.sheets.length < 10) hands.state.sheets.push({ ...structuredClone(sheet(0)), id: `더${hands.state.sheets.length}` }); split(hands); },
       () => { reset(); hands.call('partSplitUndone'); hands.call('partSplitHint', false); hands.call('partSplitHint', true); },
       () => hands.state.sheets.map((one) => [hands.call('partSheetSig', one), hands.call('partSheetSig', { ...one, objects: undefined, form: undefined, attachment_id: 3 })]),

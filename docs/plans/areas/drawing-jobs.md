@@ -205,6 +205,8 @@ side-names.test 씀. 다음 side-arrange·side-split·side-calc
 side-arrange·side-calc 통과. 다음: 틀린 사본 → by_hand/table → same_script → build → clean
 틀린 사본 도는 중(/tmp/r19-w5e-w{l,n,a}.txt). 그동안 by_hand/table
 by_hand·table 씀. 남은 것: 틀린 사본 결과, build, clean, 마지막 시험, 보고
+tsc·재기·clean·build 깨끗. 틀린 사본 결과만 기다린 뒤 전체 시험 1번 → 보고
+놓친 것 시험 더함(27개 통과). 놓친 것만 다시 확인 중 → 전체 시험 → 보고
 
 ## w5e: 그림 종류 · 자동 배치 · 왼쪽 목록
 `jobs/wiz-common.md` 를 먼저 읽는다. 몫은 `core/` 의 아래 파일이다.
@@ -220,6 +222,8 @@ by_hand·table 씀. 남은 것: 틀린 사본 결과, build, clean, 마지막 �
 도우미 정리 끝, 기존 시험 539/540(step17만 빨강). 새 시험 sheet-tabs · sheet-pending · sheet-status 쓰는 중
 새 시험 셋 고침(sheet-status: 45초 넘지 않게). 다음: 틀린 사본, by_hand, 길이 재기, build
 by_hand 씀. 틀린 사본 71개 도는 중(/tmp/r19-w5f-wrong.txt)
+틀린 사본 끝, 놓친 것 살피는 중
+틀린 사본 다시: 9/9 잡음(남은 8곳은 결과가 같은 자리). 남음: clean_area, tsc, build, 구역 시험 전체, 보고
 
 ## w5f: 시트와 저장 상태
 `jobs/wiz-common.md` 를 먼저 읽는다. 몫은 `core/` 의 아래 파일이다.

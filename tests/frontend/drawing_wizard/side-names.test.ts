@@ -56,6 +56,24 @@ test.each(both)('종류가 제때 오든 늦게 오든 안 오든 이름표 · �
   if (ui === 'v1') expect(seen.join('')).toContain('종류가 늦게 와서 다시 배치했어요');
 });
 
+test('묶음을 올리는 사이 다른 일을 하거나 시트를 옮겨도 옛것과 같다', async () => {
+  const seen = await sameInBoth(open('v1', []), async (hands) => {
+    const minds = await openMinds(hands), img = loaded(new Image());
+    let batch: Batch = {};
+    const start = (...ids: string[]): void => { hands.state.sheets.length = 1; hands.set('current', 0); hands.call('bindSheetHistory'); lay(hands, []); batch = hands.call('newPartBatch', ids.length); upload(hands, ids, batch, img); };
+    const move = (): void => { hands.state.sheets.push({ ...structuredClone(hands.state.sheets[0]!), id: 's2' }); hands.set('current', 1); hands.call('bindSheetHistory'); hands.call('rebuildAnno'); };
+    const late = (): void => { vi.advanceTimersByTime(30001); };
+    return watchAll(hands, [
+      () => { start('가', '나'); hands.call('recordBatchUndo', batch); }, () => { hands.call('recordUndo'); objectsOf(hands)[0]!.x = 3; hands.call('recordBatchUndo', batch); }, () => { hands.call('undo'); },
+      () => answer(minds, null, null), () => { start('다', '라'); move(); }, () => answer(minds, guess('정면·내부'), guess('정면·도어')),
+      () => { start('마', '바'); late(); move(); }, () => answer(minds, guess('정면·내부'), guess('정면·도어')), () => { hands.set('current', 0); hands.call('bindSheetHistory'); },
+      () => { const ids = LABELS.slice(0, 9).map((_, at) => `작${at}`); ids.forEach((id) => { hands.get<Record<string, number>>('partTextH')[`${id}.png`] = 9; }); start(...ids); late(); return batch; },
+      async () => { await answer(minds, ...Array.from({ length: 9 }, () => null)); return batch; }, () => choose('그래도'),
+    ], minds.log);
+  }, beforeMinds);
+  expect(seen[10]).toContain('글자가 작아져요');
+});
+
 test('모델이 있는지 모르거나 없을 때 진행 칩의 글이 옛것과 같다', async () => {
   for (const cached of ['wait', 'no', 'yes', 'fail'] as const) {
     const seen = await sameInBoth(open('v1', []), async (hands) => {
@@ -106,6 +124,12 @@ test.each(both)('사람이 이름표를 고르고 굳히고 한꺼번에 바꾸�
       () => { hands.call('deselect'); document.getElementById('dws-mt-part')!.dispatchEvent(new Event('change')); document.querySelector<HTMLElement>('.dws-pbadge-ok')!.click(); },
       () => { hands.call('selectById', '바'); document.querySelector<HTMLElement>('.dws-pbadge-ok')!.click(); },
       () => [hands.call('partThreshold'), hands.call('initPartSelect'), window.localStorage.getItem('foms.drawingWizard.partLearnTip')],
+      () => {
+        lay(hands, [picture('가', '정면·내부'), picture('나', '정면·내부')]);
+        minds.alike = () => [{ id: '나', sim: 1 }];
+        hands.call('setPartLabel', '가', '사진');
+        hands.state.sheets.push({ ...structuredClone(hands.state.sheets[0]!), id: 's3' }); hands.set('current', hands.state.sheets.length - 1);
+      }, () => objectsOf(hands),
     ], minds.log);
   }, beforeMinds);
 });

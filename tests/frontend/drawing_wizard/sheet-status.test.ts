@@ -1,7 +1,9 @@
 /** 알림 · 실패한 까닭 · 저장 상태 · 이 브라우저에 남기기 · 나가기 · 검수 메모가 옛것과 같은지 본다. */
 import { expect, test, vi } from 'vitest';
+import { cut } from '../support/server';
 import { mixer } from './mixed-values';
-import { image, look, sameSaving, settle, sheets, text, type SaveHands } from './save-kit';
+import { API } from './old-wizard';
+import { done, image, look, sameSaving, settle, sheets, text, type SaveHands } from './save-kit';
 
 const press = (target: Element | null | undefined): unknown => target?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
 const BACKUP = 'dws-backup:1';
@@ -45,6 +47,14 @@ test('저장할 권한과 고친 것에 따라 단추 · 띠 · 저장 상태가
       }
       hands.set('dirty', false);
       hands.set('autosaveSuspended', true);
+      hands.call('updateSaveState');
+      looks.push(look(hands));
+      hands.set('dirty', true);
+      hands.call('updateSaveState');
+      looks.push(look(hands));
+      hands.set('dirty', false);
+      hands.on(`GET ${API}`, () => cut);   // 시트가 있는데 다시 불러오지 못하면 서버에 있다고 말하지 않는다
+      looks.push(await done(hands, 'load'));
       hands.call('updateSaveState');
       return [...looks, look(hands)];
     });
@@ -183,7 +193,8 @@ test('검수하다 넘어지거나 권한이 없으면 메모를 내지 않는�
   for (const canSave of [true, false]) {
     await sameSaving({ loaded: { ...sheets({ objects: CROWDED }).loaded, can_save: canSave } }, (hands) => {
       const broken = { id: 'x', name: '깨짐', get review(): never { throw new Error('깨짐'); }, form: {}, objects: [] };
-      return Promise.resolve([JSON.stringify(hands.call('reviewSheets', [broken, ...hands.state.sheets])), look(hands)]);
+      const calm = { id: 'y', name: '메모 없음', review: { seen: [] }, form: { customer_name: '홍길동', phone: '000', address: '주소', sales_manager: '김철수' }, objects: [] };
+      return Promise.resolve([JSON.stringify(hands.call('reviewSheets', [broken, calm, ...hands.state.sheets])), calm, look(hands)]);
     });
   }
 });

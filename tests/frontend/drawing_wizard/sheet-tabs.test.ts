@@ -37,6 +37,18 @@ test.each([[true, 'v1'], [false, 'v1'], [true, 'v2']] as const)('탭을 그리�
   }
 });
 
+test('시트를 옮기기 전에 적던 칸에서 먼저 나온다', async () => {
+  const seen = await sameSaving(sheets({}, {}), async (hands) => {
+    const cell = document.querySelector<HTMLElement>('#dws-form [data-dws-form-key]')!, left: unknown[] = [];
+    cell.tabIndex = 0;
+    cell.addEventListener('blur', () => { left.push(hands.get('current')); });
+    cell.focus();
+    hands.call('switchSheet', 1);
+    return [left, look(hands)];
+  });
+  expect(seen[0]).toBe('[0]');
+});
+
 test('새 시트 이름은 시트 · 전달본 · 지운 시트의 이름을 피한다', async () => {
   const wants = [undefined, null, '', '  ', '도면', '거실', ' 거실 ', '거실 2', '가'.repeat(60), '가'.repeat(50), '나'.repeat(48), '도면 4', 0 as unknown as string, '안방'];
   const names = ['거실', '거실 2', '도면 4', '가'.repeat(50), '나'.repeat(48), '', '안방', ' 도면 5 ', '도면 7'];
@@ -72,7 +84,7 @@ test('시트를 베끼면 첨부 · 제품과 끊기고 id 가 새로 생긴다'
 
 test('시트 이름을 탭 자리에서 바꾼다', async () => {
   const keys: [string, KeyboardEventInit][][] = [
-    [['keydown', { key: 'Enter' }]], [['keydown', { key: 'Escape' }]], [['keydown', { key: 'Enter', isComposing: true }], ['keyup', { key: 'Enter' }]],
+    [['keydown', { key: 'Escape' }]], [['keydown', { key: 'Enter' }]], [['keydown', { key: 'Enter', isComposing: true }], ['keyup', { key: 'Enter' }]],
     [['keydown', { key: 'Process', keyCode: 229 } as KeyboardEventInit], ['keyup', { key: 'a' }]], [['keydown', { key: 'Escape', isComposing: true }]], [['keydown', { key: 's', ctrlKey: true }]], [['keydown', { key: 's', metaKey: true }]],
   ];
   await sameSaving(sheets({ name: '거실' }, { name: '안방' }), async (hands) => {
@@ -97,8 +109,8 @@ test('시트 이름을 탭 자리에서 바꾼다', async () => {
 });
 
 test('시트를 지우고 되살리면 보던 시트와 되돌리기 기록까지 돌아온다', async () => {
-  for (const [current, target] of [[0, 0], [2, 2], [2, 0], [0, 2], [1, 1]] as const) {
-    await sameSaving(sheets({ name: '첫째' }, { name: '둘째' }, { name: '' }), async (hands) => {
+  for (const [current, target] of [[0, 0], [2, 2], [2, 0], [0, 2], [1, 1], [1, 0]] as const) {
+    await sameSaving(sheets({ name: '첫째' }, { name: '둘째' }, { name: '' }, { name: '넷째' }), async (hands) => {
       hands.call('switchSheet', target);
       hands.call('recordUndo');
       hands.state.sheets[target]!.form.color = '흰색';
@@ -150,6 +162,13 @@ test('되살릴 자리가 없거나 그림이 다른 시트에 있으면 옛것�
   await sameSaving(many(10), async (hands) => {
     hands.call('deleteSheet', 9);
     hands.call('addSheet');
+    press(undoButtons()[0]);
+    return deep(hands);
+  });
+  await sameSaving(sheets({}, {}), async (hands) => {   // 글은 id 가 다른 시트의 그림과 같아도 되살린다
+    hands.state.sheets[1]!.objects = [text('a')] as Sheet['objects'];
+    hands.call('deleteSheet', 1);
+    hands.state.sheets[0]!.objects = [image('a')] as Sheet['objects'];
     press(undoButtons()[0]);
     return deep(hands);
   });
