@@ -1,5 +1,4 @@
 {#- 작업실 목록의 뼈대. 화면 크기와 켜 둔 기능에 따라 날짜 판 · 표 · 휴대폰 카드 · 태블릿 도면 모음을 골라 싣는다. -#}
-<link rel="stylesheet" href="{{ asset_url('dist/drawing-workbench-dashboard.css') }}">
 <div class="erp-pro erp-mobile-shell{% if dw_pc_same %} dw-pc-same{% endif %}" data-erp-mobile-v2="{{ 'true' if erp_mobile_v2_enabled else 'false' }}">
   {% if erp_mobile_v2_enabled %}
     {% include 'partials/shared/erp_mobile_shell.html' %}

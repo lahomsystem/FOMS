@@ -136,15 +136,18 @@ by_hand·build·clean 됨. 남은 것 보고
 | d 그리기 · 글 · 그림 넣기 | tool-mode 105 · pointer 75 · shape-draw 111 · pen-draw 171 · text-edit 222 · edit-toolbar 106 · preset-menu 130 · image-add 199 · image-trim 84 | onStageMouseDown(45/23) · onStagePointerDown(17/17) · startPenStroke(60/5) · startEditText(110/12, 안의 commit 39/11) · bindCanvasDnd(55/2) · applyImageCrop(21/11) · image-trim 55줄 안쪽(25/18) |
 - `armEyedrop` 을 내보낸다. 시험 도우미 `tests/frontend/drawing_wizard/both-wizards.ts`(옛것과 새것을 함께 띄움)를 쓴다. 바닥 판 · 노드 · 양식(`stage` `nodes` `form` `form-layout` `node-size`)은 타입이 달렸다.
 - (w5g 가 넘김) `commitActiveEdit` 에 타입이 달리면 `sheet-png.ts` 의 `finishTyping` 단언을 뗀다.
+- (w5c 가 넘김) `text-edit.ts` 의 `editCtx` 에 타입이 달리면 `clipboard.ts` 의 `(editCtx as { area: HTMLElement } | null)!` 을 걷어 낸다.
 
 ## w5e: 그림 종류 · 자동 배치 · 왼쪽 목록
 `jobs/wiz-common.md` 를 먼저 읽는다. 몫은 `core/` 의 아래 파일이다.
 | e 그림 종류 · 자동 배치 · 왼쪽 목록 | part-label 150 · part-memory 125 · part-pick 200 · part-arrange 187 · part-split 125 · calc-panel 57 · side-lists 251 | finishPartBatch(15/11) · partProgress(17/18) · part-label 119줄 안쪽(15/15) · latePartName(13/12) · part-arrange 71줄 안쪽(9/13) · autoArrangeImages(16/13) · onBomPanelOpenChange(22/13) |
+- (w5c 가 넘김) `core/part-label.ts` 의 `partHint` 를 아무도 안 부르면 지운다.
 
 ## w5f: 시트와 저장 상태
 `jobs/wiz-common.md` 를 먼저 읽는다. 몫은 `core/` 의 아래 파일이다.
 | f 시트와 저장 상태 | tabs 217 · tab-delete 106 · pending 180 · toast 74 · save-status 73 · server 60 · backup 100 · core-events 18 · review 81 | renderPending(55/8) · deletePending 안쪽(16/11) · reviewLook(17/14) |
 - (w5g 가 넘김) `toast.ts` · `save-status.ts` · `pending.ts` 의 `window.FomsSaveStatus` / `FomsWizardToast` 를 import 로 바꾼다. 그 뒤 시험 도우미 `save-kit.ts` 의 `nameNewFiles` 를 지우고, `toast` 의 둘째 인자는 선택으로 해서 `, undefined` 를 뗀다. 서버 답 타입은 `core/answer.ts`, 창 여닫기는 `core/dialog.ts`.
+- (w5c 가 넘김) `emitCore` 의 둘째 값도 선택으로 하고 `, undefined` 를 뺀다. `both-wizards.ts` 가 싣는 옛 `wizard-toast.js` 줄도 지운다.
 
 ## 일꾼 메모 w5g
 
