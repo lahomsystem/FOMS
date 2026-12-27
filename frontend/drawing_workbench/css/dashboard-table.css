@@ -17,7 +17,7 @@
 /* 표 감싸개에 여백이 따로 있어, 이보다 넓히면 다음 액션 칸이 좁아진다. */
 .erp-drawing-workbench-table-wrap th:last-child,
 .erp-drawing-workbench-table-wrap td:last-child {
-  padding-right: 12px;
+  padding-right: 12px !important; /* noqa: FOMS1 — 셸로 다녀온 현황판의 CSS 가 !important 로 문서에 남아 있다 */
   white-space: nowrap;
 }
 
@@ -46,7 +46,7 @@
 }
 .dw-process-map .erp-pro-pipeline__stage {
   min-width: 92px;
-  padding: 0.45rem 0.5rem;
+  padding: 0.45rem 0.5rem !important; /* noqa: FOMS1 — 셸로 다녀온 현황판의 CSS 가 !important 로 문서에 남아 있다 */
   cursor: pointer;
 }
 .dw-process-map .erp-pro-pipeline__count {
@@ -72,15 +72,15 @@
 
 .dw-order-change-badge {
   font-weight: 600;
-  background: #fce7f3;
-  color: #9d174d;
+  background: #fce7f3 !important; /* noqa: FOMS1 — 셸로 다녀온 현황판의 CSS 가 !important 로 문서에 남아 있다 */
+  color: #9d174d !important; /* noqa: FOMS1 — 셸로 다녀온 현황판의 CSS 가 !important 로 문서에 남아 있다 */
   border: 1px solid #f9a8d4;
 }
 
 .dw-order-unassigned-badge {
   font-weight: 600;
-  background: #fee2e2;
-  color: #b91c1c;
+  background: #fee2e2 !important; /* noqa: FOMS1 — 셸로 다녀온 현황판의 CSS 가 !important 로 문서에 남아 있다 */
+  color: #b91c1c !important; /* noqa: FOMS1 — 셸로 다녀온 현황판의 CSS 가 !important 로 문서에 남아 있다 */
   border: 1px solid #fca5a5;
 }
 

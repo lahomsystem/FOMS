@@ -77,8 +77,8 @@ def list_picks(tab: Tab) -> None:
     tab.click("#select-all", name="모두 고르기 한 번 더")
     tab.click(".order-checkbox", 1)
     tab.click("text=선택 해제")
-    tab.click(ROW, 0, name="줄 누르기", ms=1800)
-    tab.back()
+    tab.click(ROW, 0, name="줄 누르기", ms=4000)
+    tab.back("뒤로 가기", 2600)
 
 
 def list_filters(tab: Tab) -> None:
@@ -98,7 +98,7 @@ def list_mine(tab: Tab) -> None:
     """내 것만 켜면 목록이 아니라 날짜 판이 뜬다."""
     _open(tab, LIST)
     tab.click(".auto-submit-checkbox[name=mine]", name="내 것 켜기", ms=4000)
-    tab.back()
+    tab.back("뒤로 가기", 2600)
 
 
 def list_assign_one(tab: Tab) -> None:

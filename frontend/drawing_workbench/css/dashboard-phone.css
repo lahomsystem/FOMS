@@ -17,7 +17,7 @@
 
 @media (max-width: 991.98px) {
   .erp-mobile-shell[data-erp-mobile-v2='true'] .erp-drawing-workbench-table-wrap {
-    display: none;
+    display: none !important; /* noqa: FOMS1 — 셸로 다녀온 현황판의 CSS 가 !important 로 문서에 남아 있다 */
   }
 
   .erp-mobile-shell[data-erp-mobile-v2='true'] .erp-drawing-mobile-list {
